@@ -343,20 +343,29 @@ private theorem exists_eventually_abs_second_deriv_le (hE : |E| < 2) (R : ℝ) :
         · exact hdiag hv
     _ = _ := by rw [mul_self_sqrt zero_le_two]
 
+/-- Real functions on `ℝ × ℝ` converge locally uniformly if on every box `[-R, R]²` they are
+eventually within every `ε > 0` of the limit. -/
+private theorem tendstoLocallyUniformly_of_eventually_abs_sub_le {ι : Type*} {l : Filter ι}
+    {F : ι → ℝ × ℝ → ℝ} {f : ℝ × ℝ → ℝ}
+    (h : ∀ R > 0, ∀ ε > 0, ∀ᶠ i in l, ∀ u v, |u| ≤ R → |v| ≤ R → |F i (u, v) - f (u, v)| ≤ ε) :
+    TendstoLocallyUniformly F f l := by
+  rw [Metric.tendstoLocallyUniformly_iff]
+  refine fun ε hε p ↦ ⟨_, Metric.closedBall_mem_nhds p one_pos, ?_⟩
+  filter_upwards [h (‖p‖ + 1) (by positivity) (ε / 2) (half_pos hε)] with i hi q hq
+  have hq' : ‖q‖ ≤ ‖p‖ + 1 := norm_le_norm_add_const_of_dist_le hq
+  rw [dist_comm, Real.dist_eq]
+  exact (hi q.1 q.2 ((norm_fst_le q).trans hq') ((norm_snd_le q).trans hq')).trans_lt
+    (half_lt_self hε)
+
 /-- The derivatives of the rescaled Hermite kernels converge locally uniformly: the kernels do,
 and their second derivatives are locally bounded. -/
 private theorem tendstoLocallyUniformly_hermiteDefectDeriv (hE : |E| < 2) :
     TendstoLocallyUniformly (hermiteDefectDeriv E) 0 atTop := by
   refine TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith one_pos ?_
     (.of_forall fun m ↦ hasDerivAt_hermiteDefect E m) fun p ↦ ?_
-  · rw [Metric.tendstoLocallyUniformly_iff]
-    refine fun ε hε p ↦ ⟨_, Metric.closedBall_mem_nhds p one_pos, ?_⟩
-    filter_upwards [eventually_abs_goeStep_mul_hermiteKernel_sub_le hE (‖p‖ + 1) (half_pos hε)]
-      with m hm q hq
-    have hq' : ‖q‖ ≤ ‖p‖ + 1 := norm_le_norm_add_const_of_dist_le hq
-    rw [Pi.zero_apply, dist_comm, dist_zero_right, Real.norm_eq_abs]
-    exact (hm q.1 q.2 ((norm_fst_le q).trans hq') ((norm_snd_le q).trans hq')).trans_lt
-      (half_lt_self hε)
+  · refine tendstoLocallyUniformly_of_eventually_abs_sub_le fun R _ ε hε ↦ ?_
+    simpa only [hermiteDefect, Pi.zero_apply, sub_zero] using
+      eventually_abs_goeStep_mul_hermiteKernel_sub_le hE R hε
   · obtain ⟨C, hC⟩ := exists_eventually_abs_second_deriv_le hE (‖p‖ + 1)
     obtain ⟨C', hC'⟩ := isCompact_Icc.exists_bound_of_continuousOn
       (s := Icc (-(2 * (‖p‖ + 1))) (2 * (‖p‖ + 1)))
@@ -425,21 +434,10 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
       goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))) p.1 p.2 σ τ)
       (fun p ↦ goeSineKernel p.1 p.2 σ τ) atTop := by
   simp only [← goeStep_def, goeRescaledKernel_apply]
-  rw [Metric.tendstoLocallyUniformly_iff]
-  refine fun ε hε p ↦ ⟨_, Metric.closedBall_mem_nhds p one_pos, ?_⟩
-  have hR : 0 < ‖p‖ + 1 := by positivity
-  suffices h : ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ ‖p‖ + 1 → |v| ≤ ‖p‖ + 1 →
-      |![goeStep E m, 1] σ * goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) σ τ *
-        ![goeStep E m, 1] τ - goeSineKernel u v σ τ| ≤ ε / 2 by
-    filter_upwards [h] with m hm q hq
-    have hq' : ‖q‖ ≤ ‖p‖ + 1 := norm_le_norm_add_const_of_dist_le hq
-    rw [dist_comm, Real.dist_eq]
-    exact (hm q.1 q.2 ((norm_fst_le q).trans hq') ((norm_snd_le q).trans hq')).trans_lt
-      (half_lt_self hε)
-  have h01 := eventually_abs_goeRescaledKernel_zero_one_sub_le hE (‖p‖ + 1) (half_pos hε)
+  refine tendstoLocallyUniformly_of_eventually_abs_sub_le fun R hR ε hε ↦ ?_
+  have h01 := eventually_abs_goeRescaledKernel_zero_one_sub_le hE R hε
   fin_cases σ <;> fin_cases τ
-  · filter_upwards [eventually_abs_goeRescaledKernel_zero_zero_sub_le hE (‖p‖ + 1) (half_pos hε)]
-      with m hm u v hu hv
+  · filter_upwards [eventually_abs_goeRescaledKernel_zero_zero_sub_le hE R hε] with m hm u v hu hv
     simpa [pow_two, mul_right_comm] using hm u v hu hv
   · filter_upwards [h01] with m hm u v hu hv
     simpa using hm u v hu hv
@@ -452,8 +450,7 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
       goeSineKernel_apply_one_zero, sineKernel_comm u v]
     refine le_of_eq_of_le (congrArg _ ?_) h
     ring
-  · filter_upwards [eventually_abs_goeKernel_one_one_sub_le hE hR (half_pos hε)]
-      with m hm u v hu hv
+  · filter_upwards [eventually_abs_goeKernel_one_one_sub_le hE hR hε] with m hm u v hu hv
     simpa using hm u v hu hv
 
 /-- The rescaled kernels converge uniformly on `[-R, R]²`. -/

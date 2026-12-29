@@ -63,10 +63,10 @@ theorem TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith {β : �
     (inter_mem hu (hu'.mem_nhds (hxu' rfl))) (Metric.ball_mem_nhds y₀ (half_pos hr)), ?_⟩
   filter_upwards [hderiv, hC, hD'] with i hi hCi hDi
   rintro ⟨x, y⟩ ⟨⟨hxu, hxu'⟩, hy⟩
-  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hy
-  have hsub : Icc (y - δ) (y + δ) ⊆ Metric.ball y₀ r := fun z hz ↦ by
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith [hz.1, hz.2, hy.1, hy.2]
+  have hsub : Icc (y - δ) (y + δ) ⊆ Metric.ball y₀ r := by
+    rw [← Real.closedBall_eq_Icc]
+    exact Metric.closedBall_subset_ball'
+      ((add_lt_add hδr (Metric.mem_ball.1 hy)).trans_eq (add_halves r))
   have h := ((hCi x).mono fun z hz ↦ huv ⟨hxu, hrv (hsub hz)⟩).norm_le_of_hasDerivWithinAt_Icc
     (fun z _ ↦ (hi x z).hasDerivWithinAt)
     (fun z hz ↦ by simpa using (hDi (x, z) (huv' ⟨hxu', hv'

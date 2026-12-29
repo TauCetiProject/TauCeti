@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.Probability.PointProcess.ConsistentDensity
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Correlation functions of finite Pfaffian ensembles
@@ -108,9 +109,7 @@ theorem fredholmPfaffian_map {𝕜 F : Type*} [RCLike 𝕜] [MeasurableSpace F]
   have := e.sigmaFinite_map (μ := μ)
   have h := Measure.pi_map_pi (μ := fun _ : Fin k ↦ μ) (f := fun _ ↦ e)
     fun _ ↦ e.measurable.aemeasurable
-  -- Mathlib states the coordinatewise action only for the underlying `Equiv.piCongrRight`
-  have he : ⇑(MeasurableEquiv.piCongrRight fun _ : Fin k ↦ e) = fun x i ↦ e (x i) :=
-    funext₂ fun x i ↦ Equiv.piCongrRight_apply (fun _ : Fin k ↦ e.toEquiv) x i
+  have he := MeasurableEquiv.coe_piCongrRight fun _ : Fin k ↦ e
   simp only [kernelPfaffian_comp K e, Function.comp_def]
   rw [← h, ← he, integral_map_equiv, he]
 
