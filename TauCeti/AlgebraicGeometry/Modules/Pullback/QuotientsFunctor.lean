@@ -42,6 +42,8 @@ are not used to represent the classes, because pullback does not preserve monomo
 * `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_id` and
   `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_pullbackQuotient`: pullback of classes of
   quotients along identities and composites.
+* `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_monotone`: pullback of classes of quotients
+  preserves the order, in which a quotient lies below those through which it factors.
 
 ## References
 
@@ -76,6 +78,12 @@ theorem pullbackQuotient_mk (hg : h ≫ g = g') {M : T.Modules} (p : (pullback g
   subst hg
   rw [pullbackQuotient, Functor.mapSubobject_mk, Subobject.map_mk]
   simp [baseChangeHom_def]
+
+/-- Pullback of classes of quotients preserves the order: if a quotient `p` factors through a
+quotient `q`, then the pullback of `p` factors through the pullback of `q`. -/
+theorem pullbackQuotient_monotone (hg : h ≫ g = g') :
+    Monotone (pullbackQuotient (E := E) hg) :=
+  (Subobject.map _).monotone.comp ((pullback h).op.mapSubobject _).monotone
 
 /-- Pullback along the identity fixes every class of quotients. -/
 @[simp]

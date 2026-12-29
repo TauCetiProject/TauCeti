@@ -253,12 +253,13 @@ theorem isReversible_birthDeathKernel [IsSFiniteKernel Q] (hφ : Measurable φ)
     setLIntegral_accepted hφ hW hh hQ hB hA, add_left_comm]
   simp_rw [mul_comm (A.indicator (1 : Finset S → ℝ≥0∞) ∅)]
 
-/-- **Invariance of the target.** If `μ` has no atoms in `W` and the proposal is Markov, the
-normalised target `configLaw μ W h` is invariant under the birth–death Metropolis–Hastings
-kernel. -/
-theorem invariant_birthDeathKernel [IsMarkovKernel Q] (hφ : Measurable φ)
+/-- **Invariance of the target.** If `μ` has no atoms in `W` and `p ≤ 1`, the normalised target
+`configLaw μ W h` is invariant under the birth–death Metropolis–Hastings kernel. As for
+reversibility, there is no condition on `∫_W φ dμ`. -/
+theorem invariant_birthDeathKernel [IsSFiniteKernel Q] (hp : p ≤ 1) (hφ : Measurable φ)
     (hh : Measurable h) (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) :
     (birthDeathKernel μ W φ p h Q).Invariant (configLaw μ W h) := by
+  have := isMarkovKernel_birthDeathKernel_of_apply_eq (h := h) hp hQ
   rw [configLaw_eq_weighted hh.aemeasurable, Measure.weighted_def]
   exact ((isReversible_birthDeathKernel hφ hh hQ).smul _).invariant
 
@@ -271,9 +272,8 @@ theorem birthDeathKernel_isReversible [IsSFiniteKernel Q] (hs : IsBirthDeathSett
       (birthDeathKernel μ W φ p h Q).IsReversible
         ((poissonConfigLaw μ W).withDensity fun x ↦ (h x : ℝ≥0∞)) ∧
       (birthDeathKernel μ W φ p h Q).Invariant (configLaw μ W h) := by
-  have : IsMarkovKernel Q := ⟨fun x ↦ hQ x ▸ isProbabilityMeasure_birthDeathProposal
-    hs.lintegral_ne_zero hs.lintegral_ne_top hs.lt_one.le x⟩
-  exact ⟨inferInstance, isReversible_birthDeathKernel hs.measurable_φ hs.measurable_h hQ,
-    invariant_birthDeathKernel hs.measurable_φ hs.measurable_h hQ⟩
+  exact ⟨isMarkovKernel_birthDeathKernel_of_apply_eq hs.lt_one.le hQ,
+    isReversible_birthDeathKernel hs.measurable_φ hs.measurable_h hQ,
+    invariant_birthDeathKernel hs.lt_one.le hs.measurable_φ hs.measurable_h hQ⟩
 
 end TauCeti

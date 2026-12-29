@@ -17,8 +17,9 @@ In the first examples the window is the whole unit interval with Lebesgue measur
 is the constant `β`, so that `∫_W φ dμ = β`, and the target has the unnormalised density `β ^ n(x)`
 or its restriction to at most `n₀` points. The last two examples have settings of their own.
 
-* The acceptance probability of a birth is `min 1 ((1 - p) β / (p (n + 1)))` and that of a death is
-  `min 1 (p n / ((1 - p) β))`.
+* For the target `β ^ n(x)` without a bound on the number of points (`n₀ = ⊤`), the acceptance
+  probability of a birth at a configuration of `n` points is `min 1 ((1 - p) β / (p (n + 1)))` and
+  that of a death is `min 1 (p n / ((1 - p) β))`.
 * The birth and death probabilities `p · min 1 (…)` and `(1 - p) · min 1 (…)` are in detailed
   balance with the weights `β ^ n / n!` of a Poisson law. It is not shown here that the number of
   points is a Markov chain with these transition probabilities.
@@ -72,7 +73,8 @@ theorem isBirthDeathSetting {β p : ℝ≥0} (hβ : β ≠ 0) (hp : 0 < p) (hp' 
   pos := hp
   lt_one := hp'
 
-/-- A birth at a configuration of `n` points is accepted with probability
+/-- For the target `β ^ n(x)` without a bound on the number of points, a birth at a configuration of
+`n` points is accepted with probability
 `min 1 ((1 - p) β / (p (n + 1)))`. -/
 example {β p : ℝ≥0} (hβ : β ≠ 0) {x : Finset I} {ξ : I} (hξ : ξ ∉ x) :
     birthDeathAcceptance volume Set.univ (fun _ ↦ β) p (density β ⊤) x (insert ξ x) =
@@ -84,7 +86,8 @@ example {β p : ℝ≥0} (hβ : β ≠ 0) {x : Finset I} {ξ : I} (hξ : ξ ∉ 
   simp only [density, le_top, ↓reduceIte, Finset.card_insert_of_notMem hξ, ENNReal.coe_pow]
   congr 2 <;> ring
 
-/-- A death at a configuration of `n` points is accepted with probability
+/-- For the target `β ^ n(x)` without a bound on the number of points, a death at a configuration of
+`n` points is accepted with probability
 `min 1 (p n / ((1 - p) β))`. -/
 example {β p : ℝ≥0} (hβ : β ≠ 0) {x : Finset I} {η : I} (hη : η ∈ x) :
     birthDeathAcceptance volume Set.univ (fun _ ↦ β) p (density β ⊤) x (x.erase η) =

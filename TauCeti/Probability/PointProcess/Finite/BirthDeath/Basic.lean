@@ -54,7 +54,9 @@ example a Polish space with its Borel `σ`-algebra.
   is almost everywhere measurable on the window.
 * `TauCeti.birthDeathAcceptance_insert`, `TauCeti.birthDeathAcceptance_erase`: the acceptance
   probabilities of a birth and of a death.
-* `TauCeti.isMarkovKernel_birthDeathKernel`: the kernel is Markov if the proposal kernel is.
+* `TauCeti.isMarkovKernel_birthDeathKernel`: the kernel is Markov if the proposal kernel is Markov
+  or zero. `TauCeti.isMarkovKernel_birthDeathKernel_of_apply_eq`: it is Markov for the birth–death
+  proposal if `p ≤ 1`, without conditions on `∫_W φ dμ`.
 * `TauCeti.birthDeathKernel_apply_of_eq_zero`: from a configuration of density zero the kernel
   moves by the proposal.
 * `TauCeti.measurable_birthDeathProposal`, `TauCeti.isProbabilityMeasure_birthDeathProposal`,
@@ -217,6 +219,16 @@ private theorem ite_dirac_erase_univ (x : Finset S) :
   · have : Nonempty x := (Finset.ne_empty_iff_nonempty.1 hx).to_subtype
     exact measure_univ
 
+/-- For `p ≤ 1` the birth–death proposal has mass at most `1`, for every birth density. If
+`∫_W φ dμ` is `0` or `∞`, no birth is proposed and the mass is `1 - p`. -/
+theorem birthDeathProposal_univ_le_one (hp : p ≤ 1) (x : Finset S) :
+    birthDeathProposal μ W φ p x Set.univ ≤ 1 := by
+  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
+    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
+    Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
+  refine (add_le_add_left (mul_le_of_le_one_right' prob_le_one) _).trans_eq ?_
+  rw [← ENNReal.coe_add, add_tsub_cancel_of_le hp, ENNReal.coe_one]
+
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal is a
 probability measure. -/
 theorem isProbabilityMeasure_birthDeathProposal (hc : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ 0)
@@ -337,12 +349,22 @@ theorem measurable_birthDeathAcceptance [MeasurableSpace.CountablySeparated S] (
   · exact measurable_sum_comp_config_sdiff measurable_snd measurable_fst
       ((((hy.mul hφ').mul_const _).mul hn).div ((hx.mul_const _).mul_const _))
 
-/-- The birth–death Metropolis–Hastings kernel of a Markov proposal kernel is a Markov kernel. -/
+/-- The birth–death Metropolis–Hastings kernel of a proposal kernel that is Markov or zero is a
+Markov kernel. -/
 instance isMarkovKernel_birthDeathKernel (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
-    (h : Finset S → ℝ≥0) (Q : Kernel (Finset S) (Finset S)) [IsMarkovKernel Q] :
+    (h : Finset S → ℝ≥0) (Q : Kernel (Finset S) (Finset S)) [IsZeroOrMarkovKernel Q] :
     IsMarkovKernel (birthDeathKernel μ W φ p h Q) := by
   rw [birthDeathKernel_def]
   exact Kernel.isMarkovKernel_metropolisHastings Q (birthDeathAcceptance_le_one μ W φ p h)
+
+/-- For `p ≤ 1` the birth–death Metropolis–Hastings kernel of the birth–death proposal is a Markov
+kernel, also if `∫_W φ dμ` is `0` or `∞`. -/
+theorem isMarkovKernel_birthDeathKernel_of_apply_eq {Q : Kernel (Finset S) (Finset S)}
+    [IsSFiniteKernel Q] (hp : p ≤ 1) (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) :
+    IsMarkovKernel (birthDeathKernel μ W φ p h Q) := by
+  rw [birthDeathKernel_def]
+  exact Q.isMarkovKernel_metropolisHastings_of_apply_univ_le_one
+    (fun x ↦ hQ x ▸ birthDeathProposal_univ_le_one hp x) (birthDeathAcceptance_le_one μ W φ p h)
 
 /-- From a configuration of density zero every proposal is accepted, so the birth–death
 Metropolis–Hastings kernel moves by the proposal kernel. -/

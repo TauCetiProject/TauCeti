@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
 # Laurent expansions of rational functions
@@ -62,6 +63,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   `TauCeti.LaurentSeries.expand_comp_algebraMap_ratFunc`: evaluating `r(X ^ N)` in `K⸨X⸩` agrees
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
+* `RatFunc.derivative_algebraMap_ratFunc`: the quotient rule for the Laurent expansion of a
+  rational function.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
 * `TauCeti.RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes
   rational gauge equivalence of constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
@@ -315,6 +318,20 @@ namespace RatFunc
 variable {K : Type*} [Field K]
 
 open TauCeti.RatFunc
+
+/-- The formal derivative of the Laurent expansion of a rational function `p / q` is the expansion
+of `(p' q - p q') / q²`. -/
+theorem derivative_algebraMap_ratFunc (r : K⟮X⟯) :
+    LaurentSeries.derivative K (algebraMap K⟮X⟯ K⸨X⸩ r) =
+      algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯
+        (Polynomial.derivative r.num * r.denom - r.num * Polynomial.derivative r.denom) /
+          algebraMap K[X] K⟮X⟯ r.denom ^ 2) := by
+  have h (p : K[X]) : LaurentSeries.derivative K (algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯ p)) =
+      algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯ (Polynomial.derivative p)) := by
+    simp only [← RatFunc.coePolynomial_eq_algebraMap, ← RatFunc.coe_coe,
+      ← PowerSeries.coe_derivative, PowerSeries.derivative_coe]
+  conv_lhs => rw [← r.num_div_denom, map_div₀, LaurentSeries.derivative_div, h, h]
+  simp only [map_div₀, map_sub, map_mul, map_pow]
 
 /-- The initial coefficient at zero of `f(qX)` is `q ^ ord₀ f` times that of `f`. -/
 @[simp] theorem leadingCoeffAtZero_rescale (q : Kˣ) (f : RatFunc K) :

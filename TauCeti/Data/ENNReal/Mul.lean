@@ -9,6 +9,7 @@ public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -40,6 +41,7 @@ how a strict inequality between two ratios is separated by a rational number.
   factor, including when that factor is infinite.
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
+* `ENNReal.mul_two_sub_le_one`: `x (2 - x) ≤ 1` for every `x`, with truncated subtraction.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
@@ -196,6 +198,18 @@ theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 
     calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
       _ = k * x ^ 2 := by ring
       _ ≤ _ := le_self_add
+
+/-- For every `x` in `ℝ≥0∞`, `x * (2 - x) ≤ 1`, with equality at `x = 1`. The subtraction is
+truncated, so the product vanishes for `2 ≤ x`. -/
+theorem mul_two_sub_le_one (x : ℝ≥0∞) : x * (2 - x) ≤ 1 := by
+  obtain h | h := le_total 2 x
+  · simp [tsub_eq_zero_of_le h]
+  lift x to ℝ≥0 using (h.trans_lt ofNat_lt_top).ne
+  have hx : x ≤ 2 := by exact_mod_cast h
+  have key : x * (2 - x) ≤ 1 := by
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub hx]
+    exact TauCeti.mul_two_sub_le_one (x : ℝ)
+  exact_mod_cast key
 
 /-- Cancel a nonzero `ℝ≥0` scale across an arbitrary extended-real factor. -/
 theorem coe_inv_mul_mul_coe_mul {b : ℝ≥0} (hb : b ≠ 0) (D : ℝ≥0) (X : ℝ≥0∞) :
