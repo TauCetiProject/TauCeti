@@ -227,7 +227,7 @@ theorem prod_toffoliLadder_apply {k : ℕ} (hc : Set.InjOn c (Set.Iic k))
     (hvc : ∀ i ≤ k + 1, ∀ j ≤ k, v i ≠ c j) {j : ℕ} (hj : j ≤ k) (x : W → ZMod 2) :
     (toffoliLadder v c k).prod x (c j) = x (c j) + ∏ i ∈ range (j + 2), x (v i) := by
   have hidem (z : ZMod 2) : IsIdempotentElem z := by
-    change z * z = z
+    rw [isIdempotentElem_iff]
     decide +revert
   induction k generalizing j x with
   | zero =>
@@ -238,9 +238,8 @@ theorem prod_toffoliLadder_apply {k : ℕ} (hc : Set.InjOn c (Set.Iic k))
       controlledNot_subtype_apply_self (by simp [h0.symm, h1.symm]),
       prod_pair_of_isIdempotentElem (hidem _), prod_range_succ, prod_range_one]
   | succ k ih =>
-    have hcne (i : ℕ) (hi : i ≤ k) : c i ≠ c (k + 1) := fun h ↦ by
-      have := hc (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 le_rfl) h
-      omega
+    have hcne (i : ℕ) (hi : i ≤ k) : c i ≠ c (k + 1) :=
+      hc.ne (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 le_rfl) (by omega)
     have hvne (i : ℕ) (hi : i ≤ k + 2) : v i ≠ c (k + 1) := hvc i hi _ le_rfl
     have ih' := @ih (hc.mono (Set.Iic_subset_Iic.2 k.le_succ))
       (fun i hi l hl ↦ hvc i (by omega) l (by omega))
@@ -291,18 +290,15 @@ theorem prod_toffoliLadder_mul_prod_toffoliLadder {k : ℕ} (hv : Set.InjOn v (S
     rw [prod_toffoliLadder_apply hc hvc hj, prod_congr rfl fun i hi ↦ hfix x i (by
       have := mem_range.1 hi; omega)]
     obtain hj' | rfl := Nat.le_succ_iff.1 hj
-    · have hne : c j ≠ c (k + 1) := fun h ↦ by
-        have := hc (Set.mem_Iic.2 hj) (Set.mem_Iic.2 le_rfl) h
-        omega
+    · have hne : c j ≠ c (k + 1) :=
+        hc.ne (Set.mem_Iic.2 hj) (Set.mem_Iic.2 le_rfl) (by omega)
       rw [prod_toffoliLadder_apply hc' hvc' hj', controlledNot_apply_of_ne _ hne, add_assoc,
         CharTwo.add_self_eq_zero, add_zero]
     · rw [controlledNot_subtype_apply_self hmem, prod_image fun i hi l hl h ↦ hv
           (Set.mem_Iic.2 (by have := mem_range.1 (mem_coe.1 hi); omega))
           (Set.mem_Iic.2 (by have := mem_range.1 (mem_coe.1 hl); omega)) h,
         prod_toffoliLadder_apply_of_forall_ne]
-      intro l hl h
-      have := hc (Set.mem_Iic.2 le_rfl) (Set.mem_Iic.2 (by omega)) h
-      omega
+      exact fun l hl ↦ hc.ne (Set.mem_Iic.2 le_rfl) (Set.mem_Iic.2 (by omega)) (by omega)
   · push Not at hw
     rw [prod_toffoliLadder_apply_of_forall_ne hw,
       prod_toffoliLadder_apply_of_forall_ne fun j hj ↦ hw j (by omega),
@@ -315,12 +311,11 @@ theorem toffoliLadderGate_mem_toffoliGates {k : ℕ} (hv : Set.InjOn v (Set.Iic 
   cases j with
   | zero =>
     refine controlledNot_subtype_mem_toffoliGates ?_
-      (card_pair fun h ↦ zero_ne_one (hv (by simp) (by simp) h))
+      (card_pair (hv.ne (by simp) (by simp) zero_ne_one))
     simp [(hvc 0 (by omega) 0 hj).symm, (hvc 1 (by omega) 0 hj).symm]
   | succ j =>
-    have hcc : c (j + 1) ≠ c j := fun h ↦ by
-      have := hc (Set.mem_Iic.2 hj) (Set.mem_Iic.2 (by omega)) h
-      omega
+    have hcc : c (j + 1) ≠ c j :=
+      hc.ne (Set.mem_Iic.2 hj) (Set.mem_Iic.2 (by omega)) (by omega)
     refine controlledNot_subtype_mem_toffoliGates ?_ (card_pair (hvc _ (by omega) _ (by omega)))
     simp [(hvc (j + 2) (by omega) (j + 1) hj).symm, hcc]
 
