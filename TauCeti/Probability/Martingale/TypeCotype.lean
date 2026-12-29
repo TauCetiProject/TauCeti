@@ -30,10 +30,10 @@ By design, the predicates `TauCeti.MartingaleTypeBound` and `TauCeti.MartingaleC
 only martingales on finite probability spaces. Hytönen–van Neerven–Veraar–Weis define martingale
 type and cotype `p` through general `Lᵖ` martingale difference sequences, with a single exponent.
 For exponents at least `1`, `TauCeti.Probability.Martingale.TypeCotype.OnCover` shows by
-approximation that the finite tests admit the same constants as all martingales on a cover with
-`Lʳ` levels; for equal inner and outer exponents (`r = t` for type, `r = q` for cotype) this is
-their notion. For `r` different from the inner exponent, comparing with their notion also needs
-the change-of-exponent theorem.
+approximation that the finite tests admit the same constants as all martingales on a cover, on
+filtrations whose initial level is σ-finite; for equal inner and outer exponents (`r = t` for type,
+`r = q` for cotype) this is their notion. For `r` different from the inner exponent, comparing with
+their notion also needs the change-of-exponent theorem.
 
 The exponents are meant to be positive (the type and cotype theory uses exponents at least `1`),
 and the space is meant to be complete. As usual, the definitions accept every real exponent and
@@ -102,6 +102,8 @@ We prove the elementary facts about these notions:
   with the constant multiplied by `c ‖L‖`.
 * `TauCeti.jumpMax_le_jumpNorm`, `TauCeti.MartingaleCotypeBound.eLpNorm_jumpMax_le`: the maximal
   jump is at most every jump norm, so a cotype bound also bounds the maximal jump.
+* `TauCeti.eLpNorm_jumpMax_le_two_mul_eLpNorm_biSup_eNorm`: the `Lᵖ` norm of the maximal jump is
+  at most twice that of the running maximum of the norms.
 * `TauCeti.MartingaleTypeBound.one_le`, `TauCeti.MartingaleCotypeBound.one_le`: for positive inner
   and outer exponents, the constants of a nontrivial space are at least `1`.
 * `MeasureTheory.Martingale.eLpNorm_jumpNorm_two`: for a Hilbert-valued martingale, the
@@ -413,6 +415,16 @@ theorem eLpNorm_jumpMax_le_eLpNorm_jumpNorm [MeasurableSpace Ω] {μ : Measure �
     (p : ℝ≥0∞) : eLpNorm (jumpMax f N) p μ ≤ eLpNorm (jumpNorm f N s) p μ :=
   eLpNorm_mono_eNorm (aemeasurable_jumpMax hf).aestronglyMeasurable fun ω ↦ by
     simpa only [eNorm_eq_self] using jumpMax_le_jumpNorm f N hs ω
+
+/-- The `Lᵖ` norm of the maximal jump up to time `N` is at most twice that of the running maximum
+of the norms up to time `N`. -/
+theorem eLpNorm_jumpMax_le_two_mul_eLpNorm_biSup_eNorm [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : ℕ → Ω → E} {N : ℕ} (hf : ∀ n ≤ N, AEStronglyMeasurable (f n) μ) (p : ℝ≥0∞) :
+    eLpNorm (jumpMax f N) p μ ≤ 2 * eLpNorm (fun ω ↦ ⨆ j ≤ N, ‖f j ω‖ₑ) p μ :=
+  eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (aemeasurable_jumpMax hf).aestronglyMeasurable <|
+    .of_forall fun ω ↦ by
+      simpa only [eNorm_eq_self] using jumpMax_le_two_mul fun j hj ↦
+        le_iSup₂ (f := fun j (_ : j ≤ N) ↦ ‖f j ω‖ₑ) j hj
 /-- On a finite space with a finite measure, the `p`-th power of the `Lᵖ` norm of the jump norm
 with exponent `p > 0` is the sum of the `p`-th moments of the initial value and of the
 differences. -/
