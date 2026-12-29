@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Problem.CompProd
 public import TauCeti.Computability.Problem.KonigLemma.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.Order.SuccPred.Archimedean
 import TauCeti.Computability.Primrec.List
 
 /-!
@@ -166,71 +167,40 @@ private theorem primrec_decodeUnary : Primrec decodeUnary := by
       fun _ ⟨⟨l, n⟩, b⟩ => by cases b <;> rfl
   exact Primrec.list_foldl Primrec.id (Primrec.const ([], 0)) hstep
 
+private theorem unaryEncode_injective : Function.Injective unaryEncode := fun σ τ h => by
+  have h₁ : σ <+: τ := isPrefix_of_unaryEncode_isPrefix (by rw [h])
+  have h₂ : τ <+: σ := isPrefix_of_unaryEncode_isPrefix (by rw [h])
+  exact h₁.eq_of_length (le_antisymm h₁.length_le h₂.length_le)
+
 private def unaryBinaryTree (T : Set (List ℕ)) : Set (List Bool) :=
   {w | ∃ σ ∈ T, w <+: unaryEncode σ}
 
-private theorem isInfiniteBinaryTree_unaryBinaryTree {T : Set (List ℕ)}
-    (hT : IsInfiniteTree T) (hfin : IsFinitelyBranching T) :
-    IsInfiniteBinaryTree (unaryBinaryTree T) := by
-  refine isInfiniteTree_iff.2 ⟨isTree_iff.2 fun w a ⟨σ, hσ, hw⟩ =>
-    ⟨σ, hσ, (List.prefix_append w [a]).trans hw⟩, ?_⟩
-  obtain ⟨f, hf⟩ := hT.exists_isPath_of_isFinitelyBranching hfin
-  refine Set.infinite_of_injective_forall_mem
-    (f := fun n => unaryEncode (Descriptive.Tree.initialSegment f n))
-    (fun m n h => by
-      dsimp only at h
-      have hm : Descriptive.Tree.initialSegment f m <+: Descriptive.Tree.initialSegment f n :=
-        isPrefix_of_unaryEncode_isPrefix (by rw [h])
-      have hn : Descriptive.Tree.initialSegment f n <+: Descriptive.Tree.initialSegment f m :=
-        isPrefix_of_unaryEncode_isPrefix (by rw [h])
-      have hlen : m ≤ n := by simpa using hm.length_le
-      have hlen' : n ≤ m := by simpa using hn.length_le
-      omega)
-    fun n => ⟨Descriptive.Tree.initialSegment f n, isPath_iff.1 hf n, List.prefix_rfl⟩
+private theorem isInfiniteBinaryTree_unaryBinaryTree {T : Set (List ℕ)} (hT : T.Infinite) :
+    IsInfiniteBinaryTree (unaryBinaryTree T) :=
+  isInfiniteTree_iff.2 ⟨isTree_iff.2 fun w a ⟨σ, hσ, hw⟩ =>
+    ⟨σ, hσ, (List.prefix_append w [a]).trans hw⟩,
+    (hT.image unaryEncode_injective.injOn).mono (by
+      rintro _ ⟨σ, hσ, rfl⟩; exact ⟨σ, hσ, List.prefix_rfl⟩)⟩
 
 private theorem decodeUnary_initialSegment_mono (g : ℕ → Bool) {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂) :
     (decodeUnary (Descriptive.Tree.initialSegment g m₁)).1 <+:
       (decodeUnary (Descriptive.Tree.initialSegment g m₂)).1 := by
-  have hcat : Descriptive.Tree.initialSegment g m₁ ++ (List.range' m₁ (m₂ - m₁)).map g =
-      Descriptive.Tree.initialSegment g m₂ := by
-    refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ => ?_
-    by_cases hi : i < m₁
-    · rw [List.getElem_append_left (by simpa using hi)]
-      simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn]
-    · rw [List.getElem_append_right (by simpa using Nat.le_of_not_lt hi)]
-      rw [List.getElem_map, List.getElem_range']
-      simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, List.length_ofFn,
-        Nat.one_mul]
-      congr 1
-      omega
-  exact hcat ▸ decodeUnary_fst_prefix_append _ _
+  obtain ⟨cs, hcs⟩ := Descriptive.Tree.initialSegment_prefix_initialSegment g hle
+  exact hcs ▸ decodeUnary_fst_prefix_append _ cs
 
 private theorem exists_stabilized_decodeUnary_length (g : ℕ → Bool) {N : ℕ}
     (hbdd : ∀ m, (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length < N) :
     ∃ m₀ : ℕ, ∀ m ≥ m₀,
       (decodeUnary (Descriptive.Tree.initialSegment g m)).1 =
         (decodeUnary (Descriptive.Tree.initialSegment g m₀)).1 := by
-  by_contra hne
-  have hstrict : ∀ m, ∃ m' > m,
-      (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length <
-        (decodeUnary (Descriptive.Tree.initialSegment g m')).1.length := fun m => by
-    by_contra hall
-    push Not at hall
-    refine hne ⟨m, fun m' hm' => ?_⟩
-    rcases Nat.eq_or_lt_of_le hm' with rfl | hlt
-    · rfl
-    · have hpref := decodeUnary_initialSegment_mono g hm'
-      exact (hpref.eq_of_length (le_antisymm hpref.length_le (hall m' hlt))).symm
-  have hgrow : ∀ k : ℕ, ∃ m, k ≤ (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length := by
-    intro k
-    induction k with
-    | zero => exact ⟨0, Nat.zero_le _⟩
-    | succ k ih =>
-      obtain ⟨m, hm⟩ := ih
-      obtain ⟨m', -, hlt⟩ := hstrict m
-      exact ⟨m', by omega⟩
-  obtain ⟨m, hm⟩ := hgrow N
-  exact Nat.not_lt_of_ge hm (hbdd m)
+  obtain ⟨_, ⟨m₀, rfl⟩, hmax⟩ :=
+    BddAbove.exists_isGreatest_of_nonempty
+      (S := Set.range fun m => (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length)
+      ⟨N, by rintro _ ⟨m, rfl⟩; exact (hbdd m).le⟩
+      (Set.range_nonempty _)
+  refine ⟨m₀, fun m hm => ?_⟩
+  have hpref := decodeUnary_initialSegment_mono g hm
+  exact (hpref.eq_of_length (le_antisymm hpref.length_le (hmax ⟨m, rfl⟩))).symm
 
 private theorem decodeUnary_length_unbounded {T : Set (List ℕ)} (hT : IsTree T)
     (hfin : IsFinitelyBranching T) {g : ℕ → Bool}
@@ -350,51 +320,23 @@ private theorem setOf_exists_unaryBinaryPred (T : Set (List ℕ)) :
       encodeTree (unaryBinaryTree T) := by
   classical
   ext n
-  simp only [Set.mem_ofPred_eq, unaryBinaryPred]
+  simp only [Set.mem_ofPred_eq, unaryBinaryPred, mem_encodeTree_iff_decode₂]
   cases hdw : Encodable.decode₂ (List Bool) n with
-  | none =>
-    simp only [Bool.false_eq_true, exists_false, false_iff, encodeTree_def]
-    rintro ⟨w, -, rfl⟩
-    have : Encodable.decode₂ (List Bool) (Encodable.encode w) = some w :=
-      Encodable.decode₂_eq_some.2 rfl
-    rw [hdw] at this
-    cases this
+  | none => simp
   | some w =>
-    have hwenc : Encodable.encode w = n := Encodable.decode₂_eq_some.1 hdw
     constructor
     · rintro ⟨k, hk⟩
       cases hdσ : Encodable.decode₂ (List ℕ) (k - 1) with
       | none => simp [hdσ] at hk
       | some σ =>
-        simp only [hdσ, Bool.and_eq_true, decide_eq_true_eq, List.getElem?_map] at hk
-        obtain ⟨⟨hk0, hmem⟩, hpre⟩ := hk
-        have hσenc : Encodable.encode σ = k - 1 := Encodable.decode₂_eq_some.1 hdσ
-        have hmem' : (encodeNatTree T).indicator 1 (k - 1) = 1 := by
-          simpa [List.getElem?_range (by omega : k - 1 < k)] using hmem
-        have hσT : σ ∈ T := by
-          by_contra hnot
-          have hnotmem : k - 1 ∉ encodeNatTree T := by
-            rw [← hσenc]
-            exact fun h => hnot (by
-              have : Encodable.encode σ ∈ encodeTree T := h
-              simpa only [encodeTree_def, Encodable.encode_injective.mem_set_image] using this)
-          have := Set.indicator_of_notMem hnotmem (1 : ℕ → ℕ)
-          omega
-        rw [encodeTree_def]
-        exact ⟨w, ⟨σ, hσT, hpre⟩, hwenc⟩
-    · rw [encodeTree_def]
-      rintro ⟨w', ⟨σ, hσT, hpre⟩, heq⟩
-      have hww : w' = w := Encodable.encode_injective (heq.trans hwenc.symm)
-      subst hww
+        simp only [hdσ, Bool.and_eq_true, decide_eq_true_eq,
+          getElem?_map_range_indicator_eq_some_one_iff] at hk
+        obtain ⟨⟨-, -, hσmem⟩, hpre⟩ := hk
+        rw [← Encodable.decode₂_eq_some.1 hdσ, encode_mem_encodeTree_iff] at hσmem
+        exact ⟨σ, hσmem, hpre⟩
+    · rintro ⟨σ, hσT, hpre⟩
       refine ⟨Encodable.encode σ + 1, ?_⟩
-      simp only [Nat.add_sub_cancel, Encodable.decode₂_eq_some.2 rfl, Bool.and_eq_true,
-        decide_eq_true_eq, List.getElem?_map, List.getElem?_range (Nat.lt_succ_self _),
-        Option.map_some, Option.some.injEq]
-      refine ⟨⟨Nat.succ_ne_zero _, ?_⟩, hpre⟩
-      have hσmem : Encodable.encode σ ∈ encodeNatTree T :=
-        (encode_mem_encodeTree_iff).2 hσT
-      rw [Set.indicator_of_mem hσmem]
-      rfl
+      simp [Encodable.decode₂_eq_some.2 rfl, hσT, hpre]
 
 private def decodeUnaryStepOpt (q : ℕ × ℕ × List ℕ) : Option Bool :=
   let σ := (decodeUnary (q.2.2.map fun x => decide (x = 1))).1
@@ -416,14 +358,6 @@ private theorem primrec_decodeUnaryStepOpt : Primrec decodeUnaryStepOpt := by
         ((Primrec.list_getD 0).comp hσ (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)))
         (Primrec.snd.comp (Primrec.unpair.comp Primrec.fst))).decide))
     (Primrec.const none)
-
-private theorem map_range_pathSet_indicator (g : ℕ → Bool) (k : ℕ) :
-    ((List.range k).map ((pathSet g).indicator 1)).map (fun x => decide (x = 1)) =
-      Descriptive.Tree.initialSegment g k := by
-  refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
-  simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, List.getElem_map,
-    List.getElem_range]
-  cases hgi : g i <;> simp [mem_pathSet_iff, hgi]
 
 private theorem computesCharFun_decodeUnary_of_isPath {T : Set (List ℕ)} (hT : IsTree T)
     (hfin : IsFinitelyBranching T) {g : ℕ → Bool} (hg : IsPath g (unaryBinaryTree T))
@@ -461,7 +395,8 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
     ⟨inferInstance, Computable.const false⟩
   obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e_bin.encodeCode})
     (Primrec.eq.comp Primrec.id (Primrec.const e_bin.encodeCode)).computablePred
-  obtain ⟨cdec, hcdec⟩ := exists_code_computesCharFun_rfindOpt_answers primrec_decodeUnaryStepOpt
+  obtain ⟨cdec, hcdec⟩ :=
+    exists_code_computesCharFun_of_total_sound_answers primrec_decodeUnaryStepOpt
   refine strongWeihrauchReducible_iff.2
     ⟨j (j c0 .oracle) cs, cdec.subst cR, fun X hX => ?_⟩
   obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX
@@ -474,7 +409,7 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
     intro Y hY
     rw [Problem.mem_solutions_tj.1 hY]
     exact ⟨encodeTree (unaryBinaryTree T),
-      Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_unaryBinaryTree hT hfin),
+      Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_unaryBinaryTree hT.infinite),
       he_bin⟩
   refine ⟨encodeCompProdInst ∅ (encodeNatTree T) e_bin,
     Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨by simp, hall⟩,

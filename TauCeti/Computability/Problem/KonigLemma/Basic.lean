@@ -10,6 +10,8 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
+import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
+import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
 # Weak König's lemma and König's lemma as problems
@@ -24,7 +26,8 @@ that König's lemma codes the Turing jump.
   through `T`.
 
 Both problems are total by König's lemma. By the relativized Kleene basis theorem every
-instance `X` of `WKL` has a solution computable in the jump `X'`.
+instance `X` of `WKL` has a solution computable in the jump `X'`; by the relativized low basis
+and cone-avoidance basis theorems, `WKL` also admits low solutions and cone avoidance.
 
 König's lemma is much stronger: it codes the jump. For a Boolean matrix `b`, the
 *witness code* `witnessCode b i` is `0` when `b (i, s)` is `false` for every `s`, and one more
@@ -49,6 +52,9 @@ gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that
   `TauCeti.ReverseMathematics.Problem.kl_isTotal`: both problems are total.
 * `TauCeti.ReverseMathematics.Problem.exists_mem_solutions_wkl_turingReducible_jump`: every
   instance of `WKL` has a solution computable in its jump.
+* `TauCeti.ReverseMathematics.Problem.wkl_admitsLowSolutions`,
+  `TauCeti.ReverseMathematics.Problem.wkl_admitsConeAvoidance`: `WKL` admits low solutions and
+  cone avoidance.
 * `TauCeti.ReverseMathematics.isPath_witnessCodeTree_iff`: `witnessCode b` is the unique path
   through `witnessCodeTree b`.
 * `TauCeti.ReverseMathematics.turingReducible_encodeNatTree_witnessCodeTree`: the witness-code
@@ -121,6 +127,29 @@ theorem exists_mem_solutions_wkl_turingReducible_jump (hX : X ∈ wkl.instances)
   obtain ⟨T, hT, rfl⟩ := mem_instances_wkl.1 hX
   obtain ⟨f, hf, hfc⟩ := hT.exists_isPath_turingReducible_jump (TuringReducible.refl _)
   exact ⟨pathSet f, pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfc⟩
+
+/-- Weak König's lemma admits low solutions (relativized low basis theorem). -/
+theorem wkl_admitsLowSolutions : wkl.AdmitsLowSolutions := by
+  rw [admitsLowSolutions_iff]
+  intro A X hX hXA
+  obtain ⟨T, hT, rfl⟩ := mem_instances_wkl.1 hX
+  let T' : Descriptive.tree Bool := ⟨T, isTree_def.1 hT.isTree⟩
+  obtain ⟨f, hf, hlow⟩ := low_basis_theorem A T' hT.infinite (encodeTree_def (T := T) ▸ hXA)
+  refine ⟨pathSet f,
+    pathSet_mem_solutions_wkl.2 ⟨hT, isPath_iff.2 (Descriptive.Tree.mem_body.1 hf)⟩, ?_⟩
+  rwa [pathSet_def]
+
+/-- Weak König's lemma admits cone avoidance (relativized cone-avoidance basis theorem). -/
+theorem wkl_admitsConeAvoidance : wkl.AdmitsConeAvoidance := by
+  rw [admitsConeAvoidance_iff]
+  intro A C X hCA hX hXA
+  obtain ⟨T, hT, rfl⟩ := mem_instances_wkl.1 hX
+  let T' : Descriptive.tree Bool := ⟨T, isTree_def.1 hT.isTree⟩
+  obtain ⟨f, hf, havoid⟩ := exists_path_not_turingReducible_join hCA T' hT.infinite
+    (encodeTree_def (T := T) ▸ hXA)
+  refine ⟨pathSet f,
+    pathSet_mem_solutions_wkl.2 ⟨hT, isPath_iff.2 (Descriptive.Tree.mem_body.1 hf)⟩, ?_⟩
+  rwa [pathSet_def]
 
 /-! ### König's lemma -/
 

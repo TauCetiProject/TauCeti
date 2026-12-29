@@ -17,6 +17,12 @@ bounded diagonal computation succeeds. Its bits converge to the jump's character
 function. Running a bounded computation against these approximate bits and returning zero
 on failure gives a total approximation to any total function computable in `Z'`.
 
+This file also provides the Boolean version `Set.jumpApproximationBool` and the finite-prefix
+list evaluator `TauCeti.Approximation.jumpApproximationList` (with primitive recursiveness and
+agreement on prefixes of length at least the stage fuel), together with the existential
+characterizations `Set.mem_jump_iff_exists_jumpApproximation` and
+`Set.mem_jump_iff_exists_jumpApproximationBool`.
+
 Together with the computation of a limit in the jump, this proves both directions of the
 relativized Limit Lemma, for total functions between primitive-codable types and for
 characteristic functions. No stabilization modulus is supplied or assumed computable.
@@ -98,9 +104,79 @@ theorem converges_jumpApproximation (Z : Set ℕ) :
         ⟨d.output, Code.evaln_sound hd (by simp)⟩))
     simp [jumpApproximation, hn, he]
 
+/-- An index belongs to `Z.jump` exactly when its bounded diagonal-halting approximation equals
+`1` at some stage. -/
+theorem mem_jump_iff_exists_jumpApproximation {Z : Set ℕ} {e : ℕ} :
+    e ∈ Z.jump ↔ ∃ s, Z.jumpApproximation s e = 1 := by
+  classical
+  constructor
+  · intro he
+    obtain ⟨s, hs⟩ := (converges_iff_eventually.1 Z.converges_jumpApproximation e).exists
+    exact ⟨s, by simpa [he] using hs⟩
+  · rintro ⟨s, hs⟩
+    obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 ((jumpApproximation_eq_one_iff Z s e).1 hs)
+    exact mem_jump.2 (Part.dom_iff_mem.2 ⟨d.output, Code.evaln_sound hd (by simp)⟩)
+
+/-- Boolean version of `Set.jumpApproximation`: `true` when the bounded diagonal run at fuel `s`
+succeeds against `Z`, `false` otherwise. -/
+noncomputable def jumpApproximationBool (Z : Set ℕ) (s e : ℕ) : Bool :=
+  (Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e).isSome
+
+/-- Unfolding the Boolean bounded diagonal-halting approximation. -/
+theorem jumpApproximationBool_def (Z : Set ℕ) (s e : ℕ) :
+    Z.jumpApproximationBool s e =
+      (Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e).isSome :=
+  (rfl)
+
+/-- The Boolean jump approximation is `true` exactly when `Set.jumpApproximation` equals `1`. -/
+theorem jumpApproximationBool_eq_true_iff (Z : Set ℕ) (s e : ℕ) :
+    Z.jumpApproximationBool s e = true ↔ Z.jumpApproximation s e = 1 := by
+  rw [jumpApproximationBool_def, jumpApproximation_eq_one_iff]
+
+/-- An index belongs to `Z.jump` exactly when its Boolean bounded diagonal-halting approximation
+is `true` at some stage. -/
+theorem mem_jump_iff_exists_jumpApproximationBool {Z : Set ℕ} {e : ℕ} :
+    e ∈ Z.jump ↔ ∃ s, Z.jumpApproximationBool s e = true :=
+  mem_jump_iff_exists_jumpApproximation.trans
+    (exists_congr fun _ => (jumpApproximationBool_eq_true_iff Z _ _).symm)
+
 end Set
 
 namespace TauCeti.Approximation
+
+/-- Boolean bounded diagonal-halting approximation evaluated against a finite oracle prefix `l`
+answering `l[z]?` at address `z`. -/
+def jumpApproximationList (l : List ℕ) (s e : ℕ) : Bool :=
+  (Code.evaln (fun z => l[z]?) s (Denumerable.ofNat Code e) e).isSome
+
+/-- Unfolding `TauCeti.Approximation.jumpApproximationList`. -/
+theorem jumpApproximationList_def (l : List ℕ) (s e : ℕ) :
+    jumpApproximationList l s e =
+      (Code.evaln (fun z => l[z]?) s (Denumerable.ofNat Code e) e).isSome :=
+  (rfl)
+
+/-- The finite-prefix Boolean jump approximation is primitive recursive in `(l, s, e)`. -/
+theorem primrec_jumpApproximationList :
+    Primrec fun q : List ℕ × ℕ × ℕ => jumpApproximationList q.1 q.2.1 q.2.2 :=
+  Primrec.option_isSome.comp <| Code.primrec_evaln_list.comp <|
+    Primrec.fst.pair <| (Primrec.fst.comp Primrec.snd).pair <|
+      ((Primrec.ofNat Code).comp (Primrec.snd.comp Primrec.snd)).pair
+        (Primrec.snd.comp Primrec.snd)
+
+/-- On an indicator prefix of length `k ≥ s`, `jumpApproximationList` agrees with
+`Set.jumpApproximationBool` at stage `s`. -/
+theorem jumpApproximationList_range_map_indicator {Z : Set ℕ} {k s e : ℕ} (hs : s ≤ k) :
+    jumpApproximationList ((List.range k).map (Z.indicator 1)) s e =
+      Z.jumpApproximationBool s e := by
+  rw [jumpApproximationList_def, Set.jumpApproximationBool_def]
+  congr 1
+  apply Option.ext
+  intro d
+  constructor <;> intro hd <;> refine Code.evaln_eq_some_of_eqOn hd fun z hz => ?_
+  · have hzk : z < k := ((Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)).trans_le hs
+    rw [List.getElem?_map, List.getElem?_range hzk, Option.map_some, Code.setAnswers_apply]
+  · have hzk : z < k := ((Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)).trans_le hs
+    rw [List.getElem?_map, List.getElem?_range hzk, Option.map_some, Code.setAnswers_apply]
 
 private theorem exists_computableIn_converges_of_computableIn_jump_nat {Z : Set ℕ} {g : ℕ → ℕ}
     (hg : ComputableIn {Z.jump.oracle} g) :

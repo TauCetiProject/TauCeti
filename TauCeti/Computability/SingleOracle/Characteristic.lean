@@ -9,6 +9,7 @@ public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Combinators
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Staged.Search
@@ -41,17 +42,23 @@ projection from and construction of parity joins.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_const`: an oracle-independent program for any
   computable set.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_answers_pred`: uniform computation of a
-  bounded primitive-recursive predicate on the oracle prefix.
-* `TauCeti.Oracle.Single.exists_code_computesCharFun_rfindOpt_answers`: uniform computation via
-  least-stage search over primitive-recursive optional Boolean tables on oracle prefixes.
+  computably bounded primitive-recursive predicate on the oracle prefix.
+* `TauCeti.Oracle.Single.exists_code_computesCharFun_of_total_sound_answers`: uniform computation
+  from a total, sound primitive-recursive optional Boolean stage table on oracle prefixes.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_jump_exists_answers`: uniform computation from
   `A.jump` of an existential primitive-recursive predicate on prefixes of `A`.
+* `TauCeti.Oracle.Single.getElem?_map_range_indicator_eq_some_one_iff`,
+  `TauCeti.Oracle.Single.find?_range_map_indicator_eq_some_iff`: membership and unique-entry search
+  characterizations for finite oracle indicator prefixes.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_preimage`: uniform computation of computable
   preimages.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_join_left`,
   `TauCeti.Oracle.Single.exists_code_computesCharFun_join_right`,
-  `TauCeti.Oracle.Single.exists_code_computesCharFun_join`: uniform projections from and
-  construction of parity joins.
+  `TauCeti.Oracle.Single.exists_code_computesCharFun_join`,
+  `TauCeti.Oracle.Single.exists_code_computesCharFun_join_map`,
+  `TauCeti.Oracle.Single.exists_code_computesCharFun_join_assoc`,
+  `TauCeti.Oracle.Single.exists_code_computesCharFun_join_assoc_symm`: uniform projections,
+  construction, componentwise mapping, and reassociation of parity joins.
 -/
 
 public section
@@ -101,18 +108,12 @@ theorem ComputesCharFun.compl {O : ℕ →. ℕ} {Φ : Code} {Y : Set ℕ}
 
 /-- Every computable set is computed by a single program relative to every partial oracle. -/
 theorem exists_code_computesCharFun_const {A : Set ℕ} (hA : ComputablePred (· ∈ A)) :
-    ∃ c : Code, ∀ O : ℕ →. ℕ, ComputesCharFun O c A := by
-  classical
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable
-    (g := fun n : ℕ => bif decide (n ∈ A) then 1 else 0)
-    (Computable.cond hA.decide (Computable.const 1) (Computable.const 0))
-  refine ⟨c, fun O => funext fun n => ?_⟩
-  rw [hc O n, Set.oracle_apply]
-  by_cases hn : n ∈ A <;> simp [hn]
+    ∃ c : Code, ∀ O : ℕ →. ℕ, ComputesCharFun O c A :=
+  Code.exists_forall_eval_eq_of_partrec (Partrec.nat_iff.1 ((Set.partrec_oracle_iff A).2 hA))
 
 /-- Uniform characteristic-oracle computation of a primitive-recursive predicate depending on the
-input `n` and a primitive-recursively bounded prefix of the set oracle. -/
-theorem exists_code_computesCharFun_answers_pred {b : ℕ → ℕ} (hb : Primrec b)
+input `n` and a computably bounded prefix of the set oracle. -/
+theorem exists_code_computesCharFun_answers_pred {b : ℕ → ℕ} (hb : Computable b)
     {p : ℕ × List ℕ → Bool} (hp : Primrec p) :
     ∃ c : Code, ∀ A : Set ℕ,
       ComputesCharFun A.oracle c {n | p (n, (List.range (b n)).map (A.indicator 1)) = true} := by
@@ -121,15 +122,16 @@ theorem exists_code_computesCharFun_answers_pred {b : ℕ → ℕ} (hb : Primrec
     (g := fun q : ℕ × ℕ × List ℕ => (p (q.1, q.2.2)).toNat)
     (Primrec.bool_toNat.comp (hp.comp (Primrec.fst.pair (Primrec.snd.comp Primrec.snd))))
   obtain ⟨cb, hcb⟩ := Code.exists_code_of_computable (g := fun n => Nat.pair n (b n))
-    (Primrec₂.natPair.comp Primrec.id hb).to_comp
+    (Primrec₂.natPair.to_comp.comp Computable.id hb)
   refine ⟨.comp ca cb, fun A => funext fun n => ?_⟩
   rw [Set.oracle_eq_indicator A, Code.eval_comp, hcb, PFun.some_bind, hca, Set.oracle_apply]
   cases hpval : p (n, (List.range (b n)).map (A.indicator 1)) <;>
     simp [hpval]
 
-/-- Uniform characteristic-oracle computation via least-stage search over a primitive-recursive
-table of optional Booleans depending on `(n, k)` and the oracle prefix of length `k`. -/
-theorem exists_code_computesCharFun_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option Bool}
+/-- Uniform characteristic-oracle computation from a primitive-recursive optional Boolean stage
+table that, for every input `n`, produces a value at some stage and agrees with `Y` at every stage
+where it produces a value. -/
+theorem exists_code_computesCharFun_of_total_sound_answers {g : ℕ × ℕ × List ℕ → Option Bool}
     (hg : Primrec g) :
     ∃ c : Code, ∀ (A Y : Set ℕ),
       (∀ n, (∃ k b, g (n, k, (List.range k).map (A.indicator 1)) = some b) ∧
@@ -217,5 +219,74 @@ theorem exists_code_computesCharFun_join :
   rw [hJ n he₁ he₂, Set.oracle_apply, Part.some_inj]
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;>
     simp [hn, Set.indicator_apply, Set.mem_join]
+
+/-- Entry `m` of the length-`k` indicator prefix of `A` equals `some 1` exactly when `m < k` and
+`m ∈ A`. -/
+theorem getElem?_map_range_indicator_eq_some_one_iff {A : Set ℕ} {k m : ℕ} :
+    ((List.range k).map (A.indicator 1))[m]? = some 1 ↔ m < k ∧ m ∈ A := by
+  classical
+  by_cases hm : m < k
+  · simp [hm, Set.indicator_eq_one_iff_mem ℕ]
+  · rw [List.getElem?_eq_none (by simp only [List.length_map, List.length_range]; omega)]
+    simp [hm]
+
+/-- Bounded search over `List.range m` for an address `a j` belonging to `A` returns `some v`
+exactly when `v` equals the unique positive witness `t`, with `a t < k` and `t < m`. -/
+theorem find?_range_map_indicator_eq_some_iff {A : Set ℕ} {a : ℕ → ℕ} {t m k v : ℕ}
+    (ha : ∀ j, a j ∈ A ↔ j = t) :
+    ((List.range m).find? fun j =>
+        decide (((List.range k).map (A.indicator 1))[a j]? = some 1)) = some v ↔
+      v = t ∧ a t < k ∧ t < m := by
+  classical
+  rw [List.find?_eq_some_iff_getElem]
+  constructor
+  · rintro ⟨hsat, idx, hidx, hget, -⟩
+    have hv : idx = v := by simpa [List.getElem_range] using hget
+    rw [List.length_range] at hidx
+    simp only [decide_eq_true_eq, getElem?_map_range_indicator_eq_some_one_iff, ha] at hsat
+    obtain ⟨hlt, rfl⟩ := hsat
+    exact ⟨rfl, hlt, hv ▸ hidx⟩
+  · rintro ⟨rfl, hat, htm⟩
+    refine ⟨?_, v, by simp [htm], by simp, fun j hj => ?_⟩
+    · simp [ha, hat]
+    · simp only [List.getElem_range, Bool.not_eq_true', decide_eq_false_iff_not,
+        getElem?_map_range_indicator_eq_some_one_iff, ha]
+      omega
+
+/-- There is a uniform program combinator applying two oracle programs componentwise to a parity
+join: given programs computing `A'` from `A` and `B'` from `B`, it computes `A' ⊕ B'` from
+`A ⊕ B`. -/
+theorem exists_code_computesCharFun_join_map :
+    ∃ f : Code → Code → Code,
+      ∀ (c₁ c₂ : Code) (A B A' B' : Set ℕ),
+        ComputesCharFun A.oracle c₁ A' → ComputesCharFun B.oracle c₂ B' →
+          ComputesCharFun (A.join B).oracle (f c₁ c₂) (A'.join B') := by
+  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
+  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  exact ⟨fun c₁ c₂ => j (c₁.subst cL) (c₂.subst cR),
+    fun c₁ c₂ A B A' B' h₁ h₂ => hj _ _ _ _ _ ((hcL A B).subst h₁) ((hcR A B).subst h₂)⟩
+
+/-- There is a single program reassociating `(A ⊕ B) ⊕ C` to `A ⊕ (B ⊕ C)`. -/
+theorem exists_code_computesCharFun_join_assoc :
+    ∃ c : Code, ∀ A B C : Set ℕ,
+      ComputesCharFun ((A.join B).join C).oracle c (A.join (B.join C)) := by
+  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
+  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  refine ⟨j (cL.subst cL) (j (cR.subst cL) cR), fun A B C => ?_⟩
+  exact hj _ _ _ _ _ ((hcL _ C).subst (hcL A B))
+    (hj _ _ _ _ _ ((hcL _ C).subst (hcR A B)) (hcR _ C))
+
+/-- There is a single program reassociating `A ⊕ (B ⊕ C)` to `(A ⊕ B) ⊕ C`. -/
+theorem exists_code_computesCharFun_join_assoc_symm :
+    ∃ c : Code, ∀ A B C : Set ℕ,
+      ComputesCharFun (A.join (B.join C)).oracle c ((A.join B).join C) := by
+  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
+  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  refine ⟨j (j cL (cL.subst cR)) (cR.subst cR), fun A B C => ?_⟩
+  exact hj _ _ _ _ _ (hj _ _ _ _ _ (hcL A _) ((hcR A _).subst (hcL B C)))
+    ((hcR A _).subst (hcR B C))
 
 end TauCeti.Oracle.Single

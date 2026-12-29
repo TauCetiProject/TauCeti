@@ -13,6 +13,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.List
+import TauCeti.Computability.SingleOracle.Characteristic
 import TauCeti.Data.List.Sections
 import TauCeti.Order.KonigLemma
 
@@ -228,6 +229,21 @@ theorem encode_mem_encodeTree_iff [Encodable α] {σ : List α} :
     Encodable.encode σ ∈ encodeTree T ↔ σ ∈ T :=
   Encodable.encode_injective.mem_set_image
 
+/-- Membership in an encoded tree characterized by `Encodable.decode₂`. -/
+theorem mem_encodeTree_iff_decode₂ [Encodable α] {n : ℕ} :
+    n ∈ encodeTree T ↔
+      match Encodable.decode₂ (List α) n with
+      | none => False
+      | some σ => σ ∈ T := by
+  cases hd : Encodable.decode₂ (List α) n with
+  | none =>
+    simp only [mem_encodeTree_iff, iff_false, not_exists, not_and]
+    intro σ _ hσ
+    exact Option.not_mem_none σ (hd ▸ Encodable.mem_decode₂.2 hσ)
+  | some σ =>
+    have henc : Encodable.encode σ = n := Encodable.decode₂_eq_some.1 hd
+    simpa only [← henc] using encode_mem_encodeTree_iff (T := T) (σ := σ)
+
 /-- A tree is determined by its encoding. -/
 theorem encodeTree_injective [Encodable α] :
     Function.Injective (encodeTree : Set (List α) → Set ℕ) :=
@@ -285,6 +301,16 @@ theorem pathSet_injective : Function.Injective pathSet := fun _ _ h =>
 @[simp]
 theorem pathSet_inj {f g : ℕ → Bool} : pathSet f = pathSet g ↔ f = g :=
   pathSet_injective.eq_iff
+
+/-- Decoding the length-`k` indicator prefix of `pathSet f` back to Booleans recovers
+`Descriptive.Tree.initialSegment f k`. -/
+theorem map_range_pathSet_indicator (f : ℕ → Bool) (k : ℕ) :
+    ((List.range k).map ((pathSet f).indicator 1)).map (fun x => decide (x = 1)) =
+      Descriptive.Tree.initialSegment f k := by
+  refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
+  simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, List.getElem_map,
+    List.getElem_range]
+  cases hfi : f i <;> simp [mem_pathSet_iff, hfi]
 
 /-- The encoding of a tree is Turing reducible to `X` exactly when membership in the tree is
 decidable relative to `X`. -/
@@ -344,6 +370,16 @@ theorem encodeNatPath_injective : Function.Injective encodeNatPath := fun _ _ h 
 @[simp]
 theorem encodeNatPath_inj {f g : ℕ → ℕ} : encodeNatPath f = encodeNatPath g ↔ f = g :=
   encodeNatPath_injective.eq_iff
+
+/-- Searching `List.range m` for the unique `w` with `Nat.pair i w` set in the length-`k` indicator
+prefix of `encodeNatPath f` returns `some v` exactly when `v = f i`, `Nat.pair i (f i) < k`, and
+`f i < m`. -/
+theorem find?_encodeNatPath_eq_some_iff (f : ℕ → ℕ) (i m k v : ℕ) :
+    ((List.range m).find? fun w =>
+        decide (((List.range k).map ((encodeNatPath f).indicator 1))[Nat.pair i w]? = some 1)) =
+      some v ↔ v = f i ∧ Nat.pair i (f i) < k ∧ f i < m :=
+  TauCeti.Oracle.Single.find?_range_map_indicator_eq_some_iff fun w => by
+    rw [pair_mem_encodeNatPath_iff, eq_comm]
 
 /-- The graph coding `encodeNatPath f` is the preimage of the graph of `f` under `Nat.unpair`. -/
 theorem encodeNatPath_eq_preimage_unpair_graph (f : ℕ → ℕ) :

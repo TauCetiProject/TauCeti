@@ -54,6 +54,8 @@ particular not `REC`—is a jump ideal.
 * `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_empty`,
   `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_setOf_turingReducible`,
   `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_REC`: negative examples.
+* `TauCeti.ReverseMathematics.modelsProblem_tj_iff_isJumpIdeal`: a Turing ideal satisfies
+  `Problem.tj` exactly when it is a jump ideal.
 
 ## References
 
@@ -220,3 +222,14 @@ theorem not_isJumpIdeal_REC : ¬ IsJumpIdeal REC := by
   exact not_isJumpIdeal_setOf_turingReducible ∅
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+/-- A Turing ideal satisfies `Problem.tj` exactly when it is a jump ideal. -/
+theorem modelsProblem_tj_iff_isJumpIdeal {S : Set (Set ℕ)}
+    (hS : SecondOrderArithmetic.IsTuringIdeal S) :
+    ModelsProblem S Problem.tj ↔ SecondOrderArithmetic.IsJumpIdeal S := by
+  rw [modelsProblem_tj_iff, SecondOrderArithmetic.isJumpIdeal_iff]
+  exact ⟨fun h => ⟨hS, fun {_} => h _⟩, fun h _ => h.2⟩
+
+end TauCeti.ReverseMathematics

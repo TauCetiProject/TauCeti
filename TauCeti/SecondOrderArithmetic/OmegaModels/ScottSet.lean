@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Low
+public import TauCeti.Computability.Problem.KonigLemma.Basic
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
-import TauCeti.Computability.Problem.KonigLemma.Basic
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
@@ -62,6 +62,8 @@ Theorem).
 * `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_forall_notMem`,
   `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_notMem`: countable cone-avoiding Scott
   sets.
+* `TauCeti.ReverseMathematics.modelsProblem_wkl_iff_isScottSet`: a Turing ideal satisfies
+  `Problem.wkl` exactly when it is a Scott set.
 
 ## References
 
@@ -252,3 +254,24 @@ theorem exists_isScottSet_mem_notMem {X C : Set ℕ} (hCX : ¬ C.oracle ≤ᵀ X
   ⟨S, hS, hcnt, hXS, hnot ()⟩
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+/-- A Turing ideal satisfies `Problem.wkl` exactly when it is a Scott set. -/
+theorem modelsProblem_wkl_iff_isScottSet {S : Set (Set ℕ)}
+    (hS : SecondOrderArithmetic.IsTuringIdeal S) :
+    ModelsProblem S Problem.wkl ↔ SecondOrderArithmetic.IsScottSet S := by
+  rw [modelsProblem_iff, SecondOrderArithmetic.isScottSet_iff]
+  constructor
+  · intro h
+    refine ⟨hS, fun {T} hT hTS => ?_⟩
+    obtain ⟨Y, hY, hYS⟩ := h (SecondOrderArithmetic.encodeTree T)
+      (Problem.encodeTree_mem_instances_wkl.2 hT) hTS
+    obtain ⟨T', -, hT'eq, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
+    exact ⟨f, SecondOrderArithmetic.encodeTree_injective hT'eq ▸ hf, hYS⟩
+  · rintro ⟨-, hpath⟩ X hX hXS
+    obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
+    obtain ⟨f, hf, hfS⟩ := hpath hT hXS
+    exact ⟨SecondOrderArithmetic.pathSet f, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfS⟩
+
+end TauCeti.ReverseMathematics
