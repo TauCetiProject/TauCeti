@@ -10,7 +10,7 @@ import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex.SlitPlaneZero
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.DifferentiableIncrement
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -233,9 +233,12 @@ private theorem tendsto_regularizedGaussHypergeometric_sub_div_one_sub_cpow_of_s
       (𝓝 (Gamma c)⁻¹) := by
     simpa using ((analyticOnNhd_regularizedGaussHypergeometric a b c 0 (by simp)
       ).continuousAt.tendsto).mono_left nhdsWithin_le_nhds
-  have hlim := (((((analyticOnNhd_regularizedGaussHypergeometric a b (a + b - c + 1) 0
-    (by simp)).differentiableAt.tendsto_sub_div_cpow_nhdsWithin_slitPlane hre).const_mul
-      (Gamma (c - a) * Gamma (c - b))⁻¹).sub
+  have hinc : Tendsto (fun w => (regularizedGaussHypergeometric a b (a + b - c + 1) w -
+      regularizedGaussHypergeometric a b (a + b - c + 1) 0) / w ^ (c - a - b))
+      (𝓝[slitPlane] 0) (𝓝 0) := by
+    simpa using ((analyticOnNhd_regularizedGaussHypergeometric a b (a + b - c + 1) 0
+      (by simp)).differentiableAt.tendsto_sub_div_sub_cpow hre).mono_left nhdsWithin_le_nhds
+  have hlim := (((hinc.const_mul (Gamma (c - a) * Gamma (c - b))⁻¹).sub
       ((hG (c - a) (c - b) (c - a - b + 1)).const_mul (Gamma a * Gamma b)⁻¹)).const_mul
         (π / sin (π * (c - a - b)))).comp tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane
   have hval : π / sin (π * (c - a - b)) * ((Gamma (c - a) * Gamma (c - b))⁻¹ * 0 -
