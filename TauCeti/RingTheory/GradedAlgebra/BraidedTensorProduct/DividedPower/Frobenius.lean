@@ -20,17 +20,27 @@ Let `H` be a graded algebra with a graded algebra homomorphism `Δ : H → H ⊗
 `π : H → B` with `π (E i (ℓ i * n)) = E' i n` and `π (E i n) = 0` if `ℓ i` does not divide `n`. A
 splitting of it is a graded algebra homomorphism `γ : B → H` with `γ (E' i n) = E i (ℓ i * n)`.
 
-If `Δ' : B → B ⊗_χ B` is given on the `E' i n` by the divided-power formula with the scalars
-`c i ^ (ℓ i) ^ 2`, then `π` commutes with the coproducts and `γ` is a homomorphism of comodules for
-the coaction `(id ⊗ π) Δ` on `H`. Let `K` be the algebra of coinvariants of this coaction, and let
-`K₊` be the set of elements of `K` which `π` sends to zero. Suppose that `E i 0 = 1`, that the
-`E i n` generate `H` and the `E' i n` generate `B`, and that `B` has an augmentation which vanishes
-on the pieces of nonzero degree and on the `E' i n` with `n ≠ 0`. Suppose also that the base is a
-commutative ring, that `B` is flat, and that the pieces of `B` of height zero, for an additive
-height `G → ℕ`, consist of scalars. Then multiplication `x ⊗ b ↦ x * γ b` is a bijection
-`K ⊗ B → H`, and if `H` is a ring, then `ker π = K₊ H`. If moreover the `E' i 1` are homogeneous and
-generate `B`, and the values of `χ` at their degrees are units, then also `ker π = H K₊`. These
-results do not mention `Δ'`: the homomorphism `(π ⊗ π) Δ γ` has the required values.
+Suppose first that a graded algebra homomorphism `Δ' : B → B ⊗_χ B` is given on the `E' i n` by the
+divided-power formula with the scalars `c i ^ (ℓ i) ^ 2`. If the `E i n` generate `H`, then `π`
+commutes with the coproducts. If the `E' i n` generate `B`, then `γ` is a homomorphism of comodules
+for the coaction `(id ⊗ π) Δ` on `H`. If the `E' i n` generate `B`, then also
+`π γ = id`; this involves neither `Δ` nor `Δ'`.
+
+Let `K` be the algebra of coinvariants of the coaction `(id ⊗ π) Δ`, and let `K₊` be the set of
+elements of `K` which `π` sends to zero. The results on `K` do not mention `Δ'`. They assume all of
+the following.
+
+* The base is a commutative ring.
+* `E i 0 = 1` for all `i`, the `E i n` generate `H`, and the `E' i n` generate `B`.
+* `B` has an augmentation which vanishes on the pieces of nonzero degree and on the `E' i n` with
+  `n ≠ 0`.
+* `B` is flat, and for some additive height `G → ℕ` the pieces of `B` of height zero consist of
+  scalars.
+
+Then the multiplication `x ⊗ b ↦ x * γ b` is a bijection `K ⊗ B → H`. If moreover `H` is a ring,
+then `ker π = K₊ H`. If in addition the `E' i 1` are homogeneous of degree `deg i` and generate `B`,
+and `χ (deg i) g` is a unit for all `i` and all degrees `g`, then also `ker π = H K₊`. In the proofs
+the homomorphism `(π ⊗ π) Δ γ` takes the place of `Δ'`.
 
 In the intended application `H` is the positive half of Lusztig's form of a quantized enveloping
 algebra of `g` at a root of unity `ζ`, the `E i n` are the divided powers of the simple generators,
@@ -41,14 +51,21 @@ natural numbers `ℓ i`.
 
 ## Main results
 
-* `TauCeti.BraidedTensorProduct.mapGraded_comp_of_dividedPower`: `(π ⊗ π) Δ = Δ' π`.
-* `TauCeti.BraidedTensorProduct.corestrict_comp_of_dividedPower`: `(id ⊗ π) Δ γ = (γ ⊗ id) Δ'`.
-* `TauCeti.BraidedTensorProduct.comp_eq_id_of_dividedPower`: `π γ = id`.
+Each result holds under the hypotheses given for it above.
+
+* `TauCeti.BraidedTensorProduct.mapGraded_comp_of_dividedPower`: `(π ⊗ π) Δ = Δ' π`, if the `E i n`
+  generate `H`.
+* `TauCeti.BraidedTensorProduct.corestrict_comp_of_dividedPower`: `(id ⊗ π) Δ γ = (γ ⊗ id) Δ'`, if
+  the `E' i n` generate `B`.
+* `TauCeti.BraidedTensorProduct.comp_eq_id_of_dividedPower`: `π γ = id`, if the `E' i n` generate
+  `B`.
 * `TauCeti.BraidedTensorProduct.coinvariantsMul_bijective_of_dividedPower`: the bijection
   `K ⊗ B → H`.
-* `TauCeti.BraidedTensorProduct.coinvariants_inf_ker_mul_top_of_dividedPower` and
-  `TauCeti.BraidedTensorProduct.top_mul_coinvariants_inf_ker_of_dividedPower`:
-  `K₊ H = ker π = H K₊`.
+* `TauCeti.BraidedTensorProduct.coinvariants_inf_ker_mul_top_of_dividedPower`: `K₊ H = ker π`, if
+  `H` is a ring.
+* `TauCeti.BraidedTensorProduct.top_mul_coinvariants_inf_ker_of_dividedPower`: `H K₊ = ker π`, if
+  `H` is a ring, the `E' i 1` are homogeneous and generate `B`, and the values `χ (deg i) g` are
+  units.
 
 ## References
 
@@ -78,7 +95,9 @@ variable {R G H B I : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
   (hπ : ∀ i n, π (E i (ℓ i * n)) = E' i n) (hπ₀ : ∀ i n, ¬ℓ i ∣ n → π (E i n) = 0)
 
 include hΔ hπ hπ₀ in
-/-- The value of `(f ⊗ π) Δ` at `E i (ℓ i * n)`, for a graded algebra homomorphism `f`. -/
+/-- The value of `(f ⊗ π) Δ` at `E i (ℓ i * n)`, for a graded algebra homomorphism `f`, if `Δ` is
+given by the divided-power formula with scalars `c i`, `π (E i (ℓ i * n)) = E' i n`, and
+`π (E i n) = 0` when `ℓ i` does not divide `n`. If `ℓ i = 0`, then only `n = 0` is allowed. -/
 private theorem mapGraded_comul_mul {C : Type*} [Semiring C] [Algebra R C] {𝒞 : G → Submodule R C}
     [GradedAlgebra 𝒞] (f : ℋ →ₐᵍ[R] 𝒞) (i : I) {n : ℕ} (hn : ℓ i = 0 → n = 0) :
     mapGraded χ f π (Δ (E i (ℓ i * n))) = ∑ p ∈ Finset.antidiagonal n,
@@ -98,7 +117,11 @@ private theorem mapGraded_comul_mul {C : Type*} [Semiring C] [Algebra R C] {𝒞
     rw [map_smul, mapGraded_tmul, hπ₀ i p.2 hp, tmul_zero, smul_zero]
 
 include hΔ hΔ' hc hπ hπ₀ in
-/-- `(f ⊗ π) Δ` and `(g ⊗ id) Δ'` agree at `E i (ℓ i * n)` and `E' i n`, if `f` and `g` do. -/
+/-- Let `Δ` and `Δ'` be given by the divided-power formulas with scalars `c i` and
+`c' i = c i ^ (ℓ i) ^ 2`, and let `π (E i (ℓ i * n)) = E' i n`, and `π (E i n) = 0` when `ℓ i` does
+not divide `n`. If `f` and `g` are graded algebra homomorphisms with
+`f (E i (ℓ i * n)) = g (E' i n)` for all `i` and `n`, then the value of `(f ⊗ π) Δ` at
+`E i (ℓ i * n)` is that of `(g ⊗ id) Δ'` at `E' i n`. -/
 private theorem mapGraded_comul_mul_eq {C : Type*} [Semiring C] [Algebra R C]
     {𝒞 : G → Submodule R C} [GradedAlgebra 𝒞] (f : ℋ →ₐᵍ[R] 𝒞) (g : ℬ →ₐᵍ[R] 𝒞)
     (hfg : ∀ i n, f (E i (ℓ i * n)) = g (E' i n)) (i : I) (n : ℕ) :
@@ -113,10 +136,11 @@ private theorem mapGraded_comul_mul_eq {C : Type*} [Semiring C] [Algebra R C]
   rw [map_smul, mapGraded_tmul, hfg, hc, GradedAlgHom.id_apply]
 
 include hΔ hΔ' hc hπ hπ₀ in
-/-- **A Frobenius map commutes with the coproducts.** Let `Δ` and `Δ'` be given by the divided-power
-formulas with scalars `c i` and `c' i = c i ^ (ℓ i) ^ 2`, on elements `E i n` that generate `H` and
-on elements `E' i n` of `B`. If `π (E i (ℓ i * n)) = E' i n`, and `π (E i n) = 0` when `ℓ i` does
-not divide `n`, then `(π ⊗ π) Δ = Δ' π`. -/
+/-- **A Frobenius map commutes with the coproducts.** Let `Δ`, `Δ'` and `π : H → B` be graded
+algebra homomorphisms. Let `Δ` and `Δ'` be given by the divided-power formulas with scalars `c i`
+and `c' i = c i ^ (ℓ i) ^ 2`, on elements `E i n` that generate `H` and on elements `E' i n` of `B`.
+If `π (E i (ℓ i * n)) = E' i n`, and `π (E i n) = 0` when `ℓ i` does not divide `n`, then
+`(π ⊗ π) Δ = Δ' π`. -/
 theorem mapGraded_comp_of_dividedPower
     (hgen : Algebra.adjoin R (Set.range fun p : I × ℕ ↦ E p.1 p.2) = ⊤) :
     (mapGraded χ π π).comp Δ = Δ'.comp π := by
@@ -139,9 +163,10 @@ variable (hγ : ∀ i n, γ (E' i n) = E i (ℓ i * n))
   (hgen' : Algebra.adjoin R (Set.range fun p : I × ℕ ↦ E' p.1 p.2) = ⊤)
 
 include hΔ hΔ' hc hπ hπ₀ hγ hgen' in
-/-- **The splitting of a Frobenius map is a homomorphism of comodules.** Let `Δ` and `Δ'` be given
-by the divided-power formulas with scalars `c i` and `c' i = c i ^ (ℓ i) ^ 2`, on elements `E i n`
-of `H` and on elements `E' i n` that generate `B`. If `π (E i (ℓ i * n)) = E' i n`,
+/-- **The splitting of a Frobenius map is a homomorphism of comodules.** Let `Δ`, `Δ'`,
+`π : H → B` and `γ : B → H` be graded algebra homomorphisms. Let `Δ` and `Δ'` be given by the
+divided-power formulas with scalars `c i` and `c' i = c i ^ (ℓ i) ^ 2`, on elements `E i n` of `H`
+and on elements `E' i n` that generate `B`. If `π (E i (ℓ i * n)) = E' i n`,
 `π (E i n) = 0` when `ℓ i` does not divide `n`, and `γ (E' i n) = E i (ℓ i * n)`, then
 `(id ⊗ π) Δ γ = (γ ⊗ id) Δ'`. -/
 theorem corestrict_comp_of_dividedPower :
@@ -153,8 +178,9 @@ theorem corestrict_comp_of_dividedPower :
     rw [GradedAlgHom.id_apply, hγ]]
 
 include hπ hγ hgen' in
-/-- If `π (E i (ℓ i * n)) = E' i n` and `γ (E' i n) = E i (ℓ i * n)`, for elements `E' i n` that
-generate `B`, then `π γ = id`. -/
+/-- Let `π : H → B` and `γ : B → H` be graded algebra homomorphisms. If
+`π (E i (ℓ i * n)) = E' i n` and `γ (E' i n) = E i (ℓ i * n)`, for elements `E' i n` that generate
+`B`, then `π γ = id`. -/
 theorem comp_eq_id_of_dividedPower : π.comp γ = .id R ℬ := by
   refine GradedAlgHom.coe_toAlgHom_injective (AlgHom.ext_of_adjoin_eq_top hgen' ?_)
   rintro _ ⟨⟨i, n⟩, rfl⟩
@@ -164,7 +190,8 @@ theorem comp_eq_id_of_dividedPower : π.comp γ = .id R ℬ := by
 variable {ε : B →ₐ[R] R} (hεE : ∀ i n, n ≠ 0 → ε (E' i n) = 0)
 
 include hπ hπ₀ hεE in
-/-- The augmentation `ε π` vanishes on the `E i n` with `n ≠ 0`. -/
+/-- If `ε` vanishes on the `E' i n` with `n ≠ 0`, `π (E i (ℓ i * n)) = E' i n`, and `π (E i n) = 0`
+when `ℓ i` does not divide `n`, then the augmentation `ε π` vanishes on the `E i n` with `n ≠ 0`. -/
 private theorem augmentation_comp_apply (i : I) (n : ℕ) (hn : n ≠ 0) :
     ε.comp π.toAlgHom (E i n) = 0 := by
   rw [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom]
@@ -174,8 +201,10 @@ private theorem augmentation_comp_apply (i : I) (n : ℕ) (hn : n ≠ 0) :
   · rw [hπ₀ i n h, map_zero]
 
 include hΔ hπ hπ₀ hγ hεE in
-/-- If `Δ` is given by the divided-power formula with scalars `c i` and `π` is a Frobenius map with
-splitting `γ`, then `(π ⊗ π) Δ γ` is given by the formula with scalars `c i ^ (ℓ i) ^ 2`. -/
+/-- Let `Δ` be given by the divided-power formula with scalars `c i`, and let `E i 0 = 1`. Let
+`π (E i (ℓ i * n)) = E' i n`, `π (E i n) = 0` when `ℓ i` does not divide `n`, and
+`γ (E' i n) = E i (ℓ i * n)`. If some augmentation of `B` vanishes on the `E' i n` with `n ≠ 0`,
+then `(π ⊗ π) Δ γ` is given on the `E' i n` by the formula with scalars `c i ^ (ℓ i) ^ 2`. -/
 private theorem comul_comp_apply (hE : ∀ i, E i 0 = 1) (i : I) (n : ℕ) :
     ((mapGraded χ π π).comp Δ).comp γ (E' i n) = ∑ p ∈ Finset.antidiagonal n,
       (c i ^ ℓ i ^ 2) ^ (p.1 * p.2) • tmul ℬ ℬ χ (E' i p.1) (E' i p.2) := by
@@ -203,8 +232,9 @@ variable [Semiring H] [Algebra R H] [Semiring B] [Algebra R B]
   {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
   {π : ℋ →ₐᵍ[R] ℬ} {E : I → ℕ → H} {E' : I → ℕ → B} {ε : B →ₐ[R] R}
 
-/-- **The decomposition of `H` along a Frobenius map.** Let `R` be a commutative ring, and let `Δ`
-be given by the divided-power formula on elements `E i n` that generate `H`, with `E i 0 = 1`. Let
+/-- **The decomposition of `H` along a Frobenius map.** Let `R` be a commutative ring, and let
+`Δ : H → H ⊗_χ H` be a graded algebra homomorphism, given by the divided-power formula with scalars
+`c i` on elements `E i n` that generate `H`, with `E i 0 = 1`. Let
 `π : H → B` and `γ : B → H` be graded algebra homomorphisms, and let `E' i n` be elements that
 generate `B`, with `π (E i (ℓ i * n)) = E' i n`, `π (E i n) = 0` when `ℓ i` does not divide `n`, and
 `γ (E' i n) = E i (ℓ i * n)`. Let `ε : B → R` be an algebra homomorphism that vanishes on every
