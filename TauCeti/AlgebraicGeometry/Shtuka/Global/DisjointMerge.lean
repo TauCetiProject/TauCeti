@@ -174,13 +174,16 @@ def repartitionCompCoarsen :
     Functor.isoWhiskerLeft (coarsenEquivalence h).functor (coarsenEquivalence h').counitIso ≪≫
       Functor.rightUnitor _
 
-@[simp] theorem repartitionCompCoarsen_hom_app (E : GlobalShtuka ha c n x) :
+/-- The components of `repartitionCompCoarsen` are those of the counit of `coarsenEquivalence`. This is
+not a simp lemma, since the counit is given by a choice of preimages. -/
+theorem repartitionCompCoarsen_hom_app (E : GlobalShtuka ha c n x) :
     (repartitionCompCoarsen h h').hom.app E = (coarsenEquivalence h').counitIso.hom.app
       ((coarsen s h.map_zero h.map_last h.le).obj E) :=
   -- By definition, the associator and the unitor have identity components.
   (Category.id_comp _).trans (Category.comp_id _)
 
-@[simp] theorem repartitionCompCoarsen_inv_app (E : GlobalShtuka ha c n x) :
+/-- The components of the inverse of `repartitionCompCoarsen`, see `repartitionCompCoarsen_hom_app`. -/
+theorem repartitionCompCoarsen_inv_app (E : GlobalShtuka ha c n x) :
     (repartitionCompCoarsen h h').inv.app E = (coarsenEquivalence h').counitIso.inv.app
       ((coarsen s h.map_zero h.map_last h.le).obj E) :=
   -- By definition, the associator and the unitor have identity components.

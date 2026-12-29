@@ -68,16 +68,13 @@ theorem isDisjointMerge_legsCompl [IsSeparated f] {s : Fin (m' + 1) →o Fin (m 
     subst hi
     exact mem_legsCompl_iff.mp (hz (c i) (hcd i).1 (hcd i).2) i rfl
   codisjoint j l l' h₁ hl h₂ := by
-    refine codisjoint_iff.mpr (top_le_iff.mp fun z _ ↦ ?_)
-    by_contra hz
-    simp only [TopologicalSpace.Opens.mem_sup, mem_legsCompl_iff, not_or, not_forall,
-      not_not] at hz
-    obtain ⟨⟨i, rfl, hi⟩, i', rfl, hi'⟩ := hz
+    refine codisjoint_iff.mpr (legsCompl_sup_legsCompl_eq_top ?_)
+    rintro i i' rfl rfl
     have hl' := Fin.castSucc_lt_castSucc_iff.mpr hl
     -- The blocks of `c` between `s j` and `s (j + 1)` are those merged into the block `j` of `d`.
     have hj : d i = j := s.monotone.eq_of_castSucc_le_and_lt_succ (hcd i) ⟨h₁, hl'.trans h₂⟩
     have hj' : d i' = j := s.monotone.eq_of_castSucc_le_and_lt_succ (hcd i') ⟨h₁.trans hl'.le, h₂⟩
-    exact Set.disjoint_left.mp (hx i i' (hj.trans hj'.symm) hl) hi hi'
+    exact hx i i' (hj.trans hj'.symm) hl
 
 /-- **Merging two adjacent blocks.** Let `f` be separated. If the graphs of the legs in the block
 `i` are disjoint from those of the legs in the block `i + 1`, then the complements of the legs
@@ -87,13 +84,7 @@ theorem isDisjointMerge_legsCompl_succAbove [IsSeparated f] {c : I → Fin (m + 
       Disjoint (Set.range (graphSection (x j))) (Set.range (graphSection (x j')))) :
     IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom (legsCompl c x)
       (legsCompl (fun j ↦ i.predAbove (c j)) x) := by
-  refine isDisjointMerge_legsCompl ?_ ?_ (fun j ↦ ?_) fun j j' h h' ↦ ?_
-  · simp only [Fin.ext_iff, OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply,
-      Fin.val_succAbove, Fin.val_zero, Fin.val_castSucc, Fin.val_succ]
-    grind
-  · simp only [Fin.ext_iff, OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply,
-      Fin.val_succAbove, Fin.val_last, Fin.val_castSucc, Fin.val_succ]
-    grind
+  refine isDisjointMerge_legsCompl (by simp) (by simp) (fun j ↦ ?_) fun j j' h h' ↦ ?_
   · simp only [Fin.le_def, Fin.lt_def, OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply,
       Fin.val_succAbove, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ]
     grind

@@ -337,8 +337,11 @@ def repartitionCompIteratePartialFrobenius :
     (repartitionCompIteratePartialFrobeniusCompCoarsen h h₁ h' hs hs' ht ht' hss' htt')
 
 /-- The isomorphism `repartitionCompIteratePartialFrobenius` is characterized by its image under the
-merge to the common coarsening, a fully faithful functor. There it is the composite of the
-isomorphisms `iteratePartialFrobeniusCompCoarsen` for the two partitions. -/
+merge to the common coarsening, a fully faithful functor. There it is the composite of
+`iteratePartialFrobeniusCompCoarsen` for the second partition, the partial Frobenius of
+`repartitionCompCoarsen` for the given legs, the inverse of `iteratePartialFrobeniusCompCoarsen` for
+the first partition, and the inverse of `repartitionCompCoarsen` for the legs moved by the partial
+Frobenius functors. -/
 theorem coarsen_map_repartitionCompIteratePartialFrobenius_hom_app
     (E : GlobalShtuka ha (c 0) n (x 0)) :
     (coarsen t' ht'.map_zero ht'.map_last ht'.le).map
@@ -350,8 +353,23 @@ theorem coarsen_map_repartitionCompIteratePartialFrobenius_hom_app
               hs'.map_zero hs'.map_last hs'.le hss').inv.app E ≫
             (repartitionCompCoarsen hs' ht').inv.app ((iteratePartialFrobenius h).obj E) := by
   have := isEquivalence_coarsen (ha := ha) (n := n) ht'
-  simp [repartitionCompIteratePartialFrobenius, repartitionCompIteratePartialFrobeniusCompCoarsen,
-    -repartitionCompCoarsen_hom_app, -repartitionCompCoarsen_inv_app]
+  simp [repartitionCompIteratePartialFrobenius, repartitionCompIteratePartialFrobeniusCompCoarsen]
+
+/-- The image of the inverse of `repartitionCompIteratePartialFrobenius` under the merge to the
+common coarsening. It is the composite of the inverses of the isomorphisms in
+`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`, in the opposite order. -/
+theorem coarsen_map_repartitionCompIteratePartialFrobenius_inv_app
+    (E : GlobalShtuka ha (c 0) n (x 0)) :
+    (coarsen t' ht'.map_zero ht'.map_last ht'.le).map
+        ((repartitionCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss' htt').inv.app E) =
+      (repartitionCompCoarsen hs' ht').hom.app ((iteratePartialFrobenius h).obj E) ≫
+        (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
+            hs'.map_zero hs'.map_last hs'.le hss').hom.app E ≫
+          (partialFrobenius h').map ((repartitionCompCoarsen hs ht).inv.app E) ≫
+            (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le ht'.map_zero
+              ht'.map_last ht'.le htt').inv.app ((repartition hs ht).functor.obj E) := by
+  have := isEquivalence_coarsen (ha := ha) (n := n) ht'
+  simp [repartitionCompIteratePartialFrobenius, repartitionCompIteratePartialFrobeniusCompCoarsen]
 
 end Repartition
 
