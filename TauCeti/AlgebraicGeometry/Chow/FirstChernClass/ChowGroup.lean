@@ -87,13 +87,9 @@ private lemma exists_isNormalScheme_map_div_eq :
   have hdim := (IsModification.birational ν).topologicalKrullDim_eq_of_locallyOfFiniteType
     (ν ≫ W ↘ Spec (.of κ)) (W ↘ Spec (.of κ))
   refine ⟨_, ν, inferInstance, hN, inferInstance,
-    isNormalScheme_normalization_of_field (K := W.functionField) _, fun m hm ↦ ?_,
+    isNormalScheme_normalization_of_field (K := W.functionField) _,
+    fun _ ↦ genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq hdim,
     fun r ↦ ⟨_, IsModification.map_height_div ν κ r⟩⟩
-  obtain ⟨d, hd, hdm⟩ := mem_pointsOfDimension.mp hm
-  refine mem_pointsOfDimension.mpr ⟨d, ?_, hdm⟩
-  rw [← (genericPoint_spec W).height_eq_topologicalKrullDim, hd,
-    ← (genericPoint_spec _).height_eq_topologicalKrullDim] at hdim
-  exact_mod_cast hdim
 
 end Normalization
 
@@ -101,8 +97,8 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X] (κ : Type u) [Field κ]
   [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
 
 /-- **The first Chern class respects rational equivalence** (Fulton, *Intersection Theory*,
-Theorem 2.4 (b)). On a scheme locally of finite type over a field, `c₁(L) ∩ α` vanishes for every
-cycle `α` rationally equivalent to zero. -/
+Proposition 2.5 (a)). On a scheme locally of finite type over a field, `c₁(L) ∩ α` vanishes for
+every cycle `α` rationally equivalent to zero. -/
 theorem cyclesC1_eq_zero_of_mem_ratEquiv {k : ℤ} (a : LineBundleClass X)
     {α : cyclesOfDimension X (k + 1)} (hα : α ∈ RatEquiv X (k + 1)) : cyclesC1 κ k a α = 0 := by
   classical
@@ -155,6 +151,16 @@ noncomputable def c1 (k : ℤ) (a : LineBundleClass X) : ChowGroup X (k + 1) →
 theorem c1_cycleClass {k : ℤ} (a : LineBundleClass X) (α : cyclesOfDimension X (k + 1)) :
     c1 κ k a (cycleClass α) = cyclesC1 κ k a α :=
   ChowGroup.lift_cycleClass _ _ α
+
+/-- `c₁(L) ∩ -` commutes with the identification `Chow.ChowGroup.congr` of Chow groups in equal
+dimensions. Read from right to left, it moves the identification produced by `Chow.flatPullback_c1`
+past an inner `c₁(M) ∩ -`, as needed to iterate that formula. -/
+@[simp]
+theorem c1_congr {k k' : ℤ} (h : k + 1 = k' + 1) (a : LineBundleClass X)
+    (α : ChowGroup X (k + 1)) :
+    c1 κ k' a (ChowGroup.congr h α) = ChowGroup.congr (add_right_cancel h) (c1 κ k a α) := by
+  obtain rfl : k = k' := add_right_cancel h
+  simp
 
 /-- `c₁(L ⊗ M) ∩ - = c₁(L) ∩ - + c₁(M) ∩ -`. -/
 @[simp]

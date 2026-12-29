@@ -75,13 +75,8 @@ private noncomputable def imageFamily : RatEquivFamily Y n where
   ι := ImageIndex f F
   W j := (F.i j.val ≫ f).image
   i j := (F.i j.val ≫ f).imageι
-  genericPoint_mem j := by
-    obtain ⟨d, hd, hn⟩ := mem_pointsOfDimension.mp (F.genericPoint_mem j.val)
-    refine mem_pointsOfDimension.mpr ⟨d, ?_, hn⟩
-    have he := j.property
-    rw [← (genericPoint_spec (F.W j.val)).height_eq_topologicalKrullDim, hd,
-      ← (genericPoint_spec (F.i j.val ≫ f).image).height_eq_topologicalKrullDim] at he
-    exact_mod_cast he
+  genericPoint_mem j := genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq j.property
+    (F.genericPoint_mem j.val)
   r j := imageNorm f F j.val
   locallyFinite := locallyFinite_image f F
 

@@ -110,6 +110,18 @@ lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimensi
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
 
 variable {X} in
+/-- Irreducible schemes of the same Krull dimension have generic points of the same dimension. -/
+lemma genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq {Y : Scheme.{u}}
+    [IrreducibleSpace X] [IrreducibleSpace Y] (h : topologicalKrullDim Y = topologicalKrullDim X)
+    {k : ℤ} (hX : genericPoint X ∈ pointsOfDimension X k) :
+    genericPoint Y ∈ pointsOfDimension Y k := by
+  obtain ⟨d, hd, hdk⟩ := mem_pointsOfDimension.mp hX
+  refine mem_pointsOfDimension.mpr ⟨d, ?_, hdk⟩
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, hd,
+    ← (genericPoint_spec Y).height_eq_topologicalKrullDim] at h
+  exact_mod_cast h
+
+variable {X} in
 /-- If an element `x` of a preorder, for instance a point of another scheme, has height at most `b`
 with `b + 1 < k`, then its height is less than that of a point of dimension `k` by more than one. -/
 lemma height_add_one_lt_height_of_mem_pointsOfDimension {P : Type*} [Preorder P] {x : P} {v : X}
