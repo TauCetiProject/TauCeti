@@ -205,8 +205,9 @@ theorem kernel_compCompₗ_weighted (A : SchattenClass 𝕜 2 (Lp 𝕜 2 weighte
         A) (i, j) =
       !![A.kernel (0, 0), ((√3 : ℝ) : 𝕜) * A.kernel (0, 1);
         ((√3 : ℝ) : 𝕜) * A.kernel (1, 0), 3 * A.kernel (1, 1)] i j := by
-  have h3 : ((√3 : ℝ) : 𝕜) * ((√3 : ℝ) : 𝕜) = 3 := by
-    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (by norm_num), RCLike.ofReal_ofNat]
+  have h3 (x : 𝕜) : ((√3 : ℝ) : 𝕜) * x * ((√3 : ℝ) : 𝕜) = 3 * x := by
+    rw [mul_right_comm, ← RCLike.ofReal_mul, Real.mul_self_sqrt (by norm_num),
+      RCLike.ofReal_ofNat]
   rw [ae_iff_of_countable.1 (SchattenClass.kernel_compCompₗ_rnDerivL2Isometry _ _ A) (i, j)
     (by simp)]
   simp only [rnDeriv_weighted_count]
@@ -214,7 +215,7 @@ theorem kernel_compCompₗ_weighted (A : SchattenClass 𝕜 2 (Lp 𝕜 2 weighte
   · simp
   · simp [mul_comm]
   · simp
-  · simp [mul_right_comm, h3]
+  · simp [h3]
 
 /-- **Check: the masses `(1, 3)`.** The symbol `[[1, 2], [2, 1]]` has `‖S_M‖_p = 2` for the measure
 with masses `1` and `3`, as for counting measure. -/
