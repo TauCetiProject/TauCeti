@@ -59,6 +59,31 @@ namespace TauCeti.AssociatedBundle
 
 open PrincipalBundle
 
+section OneForm
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HB M] [IsManifold IB ∞ M]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+
+/-- The gauge action of `u` on `ad P`-valued one-forms corresponds to the pullback of tensorial
+one-forms along `Φ_{u⁻¹}`. -/
+theorem clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection (u : gaugeGroup G P IB IG)
+    (η : adTensorialForms G P IB IG 1) :
+    (gaugeActionOneForm (AdjointModule IG G) u).clmApply (adTensorialOneFormsEquivSection η) =
+      adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η) := by
+  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
+  exact (clmApply_gaugeActionOneForm_apply_apply u _ x X).trans
+    (adTensorialOneFormsEquivSection_gaugePullback_inv u η x X).symm
+
+end OneForm
+
 section Sobolev
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -96,11 +121,16 @@ theorem sobolevGaugeTransform_ofContMDiffSection (u : gaugeGroup G P 𝓘(ℝ, E
   rw [sobolevGaugeTransform, SquareChartPartition.sobolevMapCLM_ofContMDiffSection,
     gaugeTransform_eq_gaugePullback_inv_add hΘ u η, LinearEquiv.map_add, LinearMap.map_add]
   refine congrArg (fun σ ↦ B.ofContMDiffSection s σ + _) ?_
-  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
-  refine (DFunLike.congr_fun (ContMDiffSection.clmApply_apply
-    (gaugeActionOneForm (AdjointModule IG G) u) (adTensorialOneFormsEquivSection η) x) X).trans ?_
-  exact (gaugeActionOneForm_apply_apply u x _ X).trans
-    (adTensorialOneFormsEquivSection_gaugePullback_inv u η x X).symm
+  exact clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection u η
+
+/-- For `u` in the stabilizer of `Θ` the gauge transform `a ↦ u • (Θ + a) - Θ` is linear: it is the
+gauge action `ρ(u) ∘ a` on one-forms. -/
+theorem sobolevGaugeTransform_eq_sobolevMapCLM {u : gaugeGroup G P 𝓘(ℝ, E) IG}
+    (hu : u ∈ gaugeStabilizer Θ) (a : B.sobolevSpace s) :
+    sobolevGaugeTransform hΘ B s u a =
+      B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a := by
+  rw [sobolevGaugeTransform, (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, LinearEquiv.map_zero,
+    LinearMap.map_zero, add_zero]
 
 /-- A smooth gauge transformation acts continuously on the connections of class `H^s`. -/
 theorem continuous_sobolevGaugeTransform (u : gaugeGroup G P 𝓘(ℝ, E) IG) :

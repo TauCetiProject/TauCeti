@@ -87,6 +87,13 @@ theorem gaugeTransform_eq_gaugePullback_inv_add (hΘ : IsConnectionForm Θ) (u :
     ← gaugeGroup_smul_def, smul_add, ZeroMemClass.coe_zero, add_zero]
   abel
 
+/-- The gauge transform fixes the origin, which stands for the connection form `Θ`, exactly for the
+gauge transformations in the stabilizer of `Θ`. -/
+theorem gaugeTransform_zero_eq_zero_iff (hΘ : IsConnectionForm Θ) {u : gaugeGroup G P IB IG} :
+    gaugeTransform hΘ u 0 = 0 ↔ u ∈ gaugeStabilizer Θ := by
+  rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff, Subtype.ext_iff,
+    coe_gaugeTransform, ZeroMemClass.coe_zero, add_zero, sub_eq_zero]
+
 /-- The unit of the gauge group acts trivially. -/
 @[simp]
 theorem gaugeTransform_one (hΘ : IsConnectionForm Θ) (η : adTensorialForms G P IB IG 1) :

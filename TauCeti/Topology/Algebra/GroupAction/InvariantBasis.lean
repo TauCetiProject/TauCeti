@@ -24,6 +24,12 @@ algebraic closure of `ℚ_p` with its `p`-adic topology.
 
 A basis of `G`-stable neighbourhoods of zero also makes the action of `G` on a uniform additive
 group uniformly equicontinuous (`TauCeti.uniformEquicontinuous_smul_of_hasBasis`).
+
+Invariant neighbourhoods also come from small orbits. Let a group, with no topology, act by
+homeomorphisms on a space `X`. If points near `x` have their whole orbits in a set `s`, as for an
+equicontinuous action and a neighbourhood `s` of a fixed point `x`, then `x` has a `G`-stable open
+neighbourhood in `s`
+(`TauCeti.exists_isOpen_forall_smul_mem_subset_of_eventually`).
 -/
 
 public section
@@ -64,5 +70,21 @@ theorem uniformEquicontinuous_smul_of_hasBasis {G M : Type*} [AddGroup M] [Unifo
   refine (hs.uniformity_of_nhds_zero.uniformEquicontinuous_iff hs.uniformity_of_nhds_zero).2
     fun i hi ↦ ⟨i, hi, fun x y hxy g ↦ ?_⟩
   simpa only [Set.mem_ofPred_eq, ← smul_sub] using hinv i hi g _ hxy
+
+/-- **Invariant neighbourhoods from small orbits.** Let a group act by homeomorphisms. If the orbits
+of all points near `x` lie in `s`, then `x` has an invariant open neighbourhood contained in `s`:
+the interior of the set of points whose orbit lies in `s`. For a jointly continuous action of a
+compact monoid see `TauCeti.exists_isOpen_forall_smul_mem_subset`. -/
+theorem exists_isOpen_forall_smul_mem_subset_of_eventually {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ContinuousConstSMul G X] {x : X} {s : Set X}
+    (hs : ∀ᶠ y in 𝓝 x, ∀ g : G, g • y ∈ s) :
+    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ W ⊆ s := by
+  refine ⟨interior {y | ∀ g : G, g • y ∈ s}, isOpen_interior, mem_interior_iff_mem_nhds.2 hs,
+    fun g y hy ↦ ?_, fun y hy ↦ by simpa using interior_subset hy 1⟩
+  rw [mem_interior_iff_mem_nhds] at hy ⊢
+  have h := (continuous_const_smul g⁻¹).continuousAt (x := g • y)
+  rw [ContinuousAt, inv_smul_smul] at h
+  filter_upwards [h hy] with z hz k
+  simpa [mul_smul] using hz (k * g)
 
 end TauCeti
