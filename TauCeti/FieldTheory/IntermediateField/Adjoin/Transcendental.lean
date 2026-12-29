@@ -105,8 +105,8 @@ theorem _root_.Transcendental.linearIndependent_mul_pow_fin (hx : _root_.Transce
       exact Prod.ext hpq.1 hpq.2)
   simpa [Function.comp_def] using h
 
-/-- Multiplying a family by `q(x)`, where `q` is a nonzero polynomial over a ring `R` that maps to `k`
-and `x` is transcendental over `R`, does not affect its linear independence over `k⟮x⟯`. -/
+/-- Multiplying a family by `q(x)`, where `q` is a nonzero polynomial over a ring `R` that maps to
+`k` and `x` is transcendental over `R`, does not affect its linear independence over `k⟮x⟯`. -/
 theorem _root_.Transcendental.linearIndependent_aeval_mul_iff {R ι : Type*} [CommRing R]
     [Algebra R k] [Algebra R F] [IsScalarTower R k F] (hx : _root_.Transcendental R x)
     {q : Polynomial R} (hq : q ≠ 0) {v : ι → F} :

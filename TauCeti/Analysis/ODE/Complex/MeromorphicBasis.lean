@@ -100,13 +100,10 @@ independent solutions meromorphic at `α`, then its order is exactly `n`. -/
 theorem HasMeromorphicSolutionBasisAt.last_ne_zero {a : Fin (n + 1) → meromorphicGerms ℂ α}
     (h : HasMeromorphicSolutionBasisAt a) (ha : a ≠ 0) : a (Fin.last n) ≠ 0 := by
   obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 h
-  intro h0
-  -- Otherwise the other coefficients are in the left kernel of the Wronskian matrix of the `y j`.
-  refine derivation.wronskian_ne_zero_of_linearIndependent
-    (fun _ ↦ derivation_eq_zero_iff.1) hy ?_
-  rw [Derivation.wronskian_def, ← Matrix.exists_vecMul_eq_zero_iff]
-  refine ⟨Fin.init a, fun h ↦ ha (funext (Fin.lastCases h0 (congrFun h))), funext fun j ↦ ?_⟩
-  simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_castSucc, h0, Fin.init] using hsol j
+  refine fun h0 ↦ ha (funext (Fin.lastCases h0 (congrFun (f := Fin.init a) (g := 0) ?_)))
+  refine derivation.eq_zero_of_sum_mul_iterate_eq_zero (fun _ ↦ derivation_eq_zero_iff.1) hy
+    fun j ↦ ?_
+  simpa [Fin.sum_univ_castSucc, h0, Fin.init] using hsol j
 
 /-! ### Meromorphic and analytic coefficients -/
 

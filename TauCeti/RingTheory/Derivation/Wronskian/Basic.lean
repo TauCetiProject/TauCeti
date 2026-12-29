@@ -29,9 +29,11 @@ This criterion supplies the nonvanishing required to define ramification divisor
 series by Wronskians. The differential-field argument follows the Wronskian method in
 D. M. Goldschmidt, *Algebraic Functions and Projective Curves*, GTM 215, Springer, 2003.
 
-The criterion also shows that, in a differential field, `n` solutions of a linear differential
-equation of order at most `n`, whose coefficients are not all zero, span all its solutions over the
-constant field if they are linearly independent over it
+The criterion also shows that, in a differential field, a linear differential equation with `n`
+linearly independent solutions over the constant field has order at least `n`, unless all its
+coefficients are zero (`Derivation.eq_zero_of_sum_mul_iterate_eq_zero`). Hence `n` solutions of a
+linear differential equation of order at most `n`, whose coefficients are not all zero, span all its
+solutions over the constant field if they are linearly independent over it
 (`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the equation and these `n` solutions
 are defined over a differential subfield that contains the constants, then every solution in the
 larger field lies in the subfield (`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
@@ -220,6 +222,19 @@ theorem wronskian_ne_zero_iff [CommSemiring k] [Field F] [Algebra k F]
 
 /-! ### Solutions of linear differential equations -/
 
+/-- **Independent solutions bound the order.** In a differential field whose constants all come from
+`k`, a linear differential equation `∑ i < n, aᵢ y⁽ⁱ⁾ = 0` with `n` linearly independent solutions
+over `k` has only zero coefficients. -/
+theorem eq_zero_of_sum_mul_iterate_eq_zero [CommSemiring k] [Field F] [Algebra k F]
+    (D : Derivation k F F) (hconst : ∀ y : F, D y = 0 → ∃ a : k, algebraMap k F a = y) {n : ℕ}
+    {a f : Fin n → F} (hf : LinearIndependent k f) (hfa : ∀ j, ∑ i, a i * D^[i] (f j) = 0) :
+    a = 0 := by
+  by_contra ha
+  -- Otherwise `a` is a nonzero vector in the left kernel of the Wronskian matrix.
+  refine D.wronskian_ne_zero_of_linearIndependent hconst hf ?_
+  rw [wronskian_def, ← Matrix.exists_vecMul_eq_zero_iff]
+  exact ⟨a, ha, funext fun j ↦ by simpa [Matrix.vecMul, dotProduct] using hfa j⟩
+
 section Solutions
 
 variable [Field k] [Field F] [Algebra k F] {n : ℕ}
@@ -233,13 +248,11 @@ theorem mem_span_range_of_sum_mul_iterate_eq_zero (D : Derivation k F F)
     {f : Fin n → F} (hf : LinearIndependent k f) (hfa : ∀ j, ∑ i, a i * D^[i] (f j) = 0) {g : F}
     (hg : ∑ i, a i * D^[i] g = 0) : g ∈ Submodule.span k (Set.range f) := by
   by_contra h
-  refine D.wronskian_ne_zero_of_linearIndependent hconst (hf.finSnoc h) ?_
-  -- The vector `a` is in the left kernel of the Wronskian matrix of `f₁, …, fₙ, g`.
-  rw [wronskian_def, ← Matrix.exists_vecMul_eq_zero_iff]
-  refine ⟨a, ha, funext fun j ↦ ?_⟩
-  refine Fin.lastCases ?_ (fun j ↦ ?_) j
-  · simpa [Matrix.vecMul, dotProduct] using hg
-  · simpa [Matrix.vecMul, dotProduct] using hfa j
+  -- Otherwise `f₁, …, fₙ, g` are `n + 1` independent solutions.
+  refine ha <| D.eq_zero_of_sum_mul_iterate_eq_zero hconst (hf.finSnoc h) <|
+    Fin.lastCases ?_ fun j ↦ ?_
+  · simpa using hg
+  · simpa using hfa j
 
 /-- **A full solution basis in a subfield contains all solutions.** Let `L : E → F` be a map of
 differential fields, where the constants of `F` all come from `k`. If a linear differential equation
