@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Graded
 import TauCeti.GroupTheory.Subgroup.KernelCriterion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.AbsNorm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 
 /-!
 # Tate's criterion for the graded steps
@@ -60,14 +61,16 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {F : Type*} [Field F] [Al
 `S`-units, the residues of `G` generate the units of the residue field, and `W ⊆ C U₁`,
 `C G ⊆ C U₁`. If the elements of `C` with residue one lie in `U₁`, then `U₁` is the kernel of the
 reduction and the graded residue of Tate's filtration at `v` is an isomorphism. -/
-theorem tateCriterion [Finite (IsLocalRing.ResidueField (v.valuation F).valuationSubring)]
-    (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F) (hπv : (v.valuation F).ord (π : F) = 1)
+theorem tateCriterion [Finite (R ⧸ v.asIdeal)] (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
+    (hπv : (v.valuation F).ord (π : F) = 1)
     {W C G : Set (S.unit F)} (hW : Subgroup.closure W = ⊤) (hWC : W ⊆ C * tateUnitSubgroup S π)
     (hCG : C * G ⊆ C * tateUnitSubgroup S π)
     (hG : Subgroup.closure (Set.unitResidue hv '' G) = ⊤)
     (hC : ∀ c ∈ C, Set.unitResidue hv c = 1 → c ∈ tateUnitSubgroup S π) :
     (Set.unitResidue hv : S.unit F →* _).ker = tateUnitSubgroup S π ∧
       Function.Bijective (tateGradedResidue F hv) := by
+  have : Finite (IsLocalRing.ResidueField (v.valuation F).valuationSubring) :=
+    Nat.finite_of_card_ne_zero (v.natCard_residueField_valuationSubring.trans_ne Nat.card_pos.ne')
   have hker := (Set.unitResidue hv).ker_eq_of_mul_subset
     (tateUnitSubgroup_le_ker_unitResidue hv (by simp [hπv])) hW hWC hCG hG
     (fun _ _ ↦ isOfFinOrder_of_finite _) hC
