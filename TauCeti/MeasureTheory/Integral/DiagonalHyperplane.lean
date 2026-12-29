@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Constructions.Pi.Append
 
 /-!
 # Lebesgue measure on `ℝⁿ⁺¹` along the diagonal and the sum-zero hyperplane
@@ -99,15 +100,12 @@ theorem measurePreserving_const_add_snoc_neg_sum :
   -- `(t, u) ↦ Fin.snoc u t`
   have h₄ : MeasurePreserving (fun p : ℝ × (Fin n → ℝ) ↦ Fin.snoc (α := fun _ ↦ ℝ) p.2 p.1)
       (volume.prod (k • volume)) (k • volume) := by
-    have h := (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm
-    have hfun : ⇑(MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm =
-        fun p : ℝ × (Fin n → ℝ) ↦ Fin.snoc (α := fun _ ↦ ℝ) p.2 p.1 := by
-      ext p
-      simp [MeasurableEquiv.piFinSuccAbove_symm_apply]
-    rw [hfun] at h
+    have h : MeasurePreserving (fun p : ℝ × (Fin n → ℝ) ↦ Fin.snoc (α := fun _ ↦ ℝ) p.2 p.1)
+        (volume.prod volume) volume :=
+      (measurePreserving_finSnoc fun _ : Fin (n + 1) ↦ (volume : Measure ℝ)).comp
+        Measure.measurePreserving_swap
     refine ⟨h.measurable, ?_⟩
-    rw [Measure.prod_smul_right, ← Measure.volume_eq_prod,
-      Measure.map_smul _ h.measurable.aemeasurable, h.map_eq]
+    rw [Measure.prod_smul_right, Measure.map_smul _ h.measurable.aemeasurable, h.map_eq]
   convert h₄.comp (h₃.comp (Measure.measurePreserving_swap.comp h₁)) using 1
   ext p i
   refine Fin.lastCases ?_ (fun i ↦ ?_) i

@@ -60,7 +60,8 @@ of the series with `w = 0` is `conj(z + l)^ν (∑ᵢ hᵢ |zᵢ + lᵢ|²)^(-s)
 private theorem kroneckerTerm_zero_eq_mul_cpow_neg {h : Fin (n + 1) → ℝ} (hh : ∀ i, 0 < h i)
     (hzl : ∀ i, z i + l i ≠ 0) (s : ℂ) :
     kroneckerTerm h ν z 0 s l =
-      (∏ i, conj (z i + l i) ^ ν i) * ((∑ i, ‖z i + l i‖ ^ 2 * h i : ℝ) : ℂ) ^ (-s) := by
+      (∏ i, conj (z i + l i) ^ ν i) *
+        (∑ i, ((‖z i + l i‖ ^ 2 : ℝ) : ℂ) * ((h i : ℝ) : ℂ)) ^ (-s) := by
   have hl : l ≠ -z := fun h ↦ hzl 0 (by simp [h])
   rw [kroneckerTerm_eq_cpow ν z 0 s hh hl, hermitianPairing_self, cpow_neg]
   simp [div_eq_mul_inv, mul_comm]
@@ -74,8 +75,8 @@ private theorem Gamma_mul_kroneckerTerm_mul_prod_cpow_eq (hzl : ∀ i, z i + l i
           (∑ i, a i) l *
         ∏ i, ((Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ) ^ a i =
       (∏ i, conj (z i + l i) ^ ν i) * (Gamma (∑ i, a i) *
-        ((∑ i, ‖z i + l i‖ ^ 2 * Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ) ^
-          (-∑ i, a i) *
+        (∑ i, ((‖z i + l i‖ ^ 2 : ℝ) : ℂ) *
+          ((Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ)) ^ (-∑ i, a i) *
         ∏ i, ((Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ) ^ a i) := by
   rw [kroneckerTerm_zero_eq_mul_cpow_neg ν (fun i ↦ Real.exp_pos _) hzl]
   ring
@@ -95,7 +96,7 @@ theorem integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (hzl : ∀ i, z 
         ∏ i, Gamma (a i) * ((‖z i + l i‖ ^ 2 : ℝ) : ℂ) ^ (-a i) := by
   simp_rw [Gamma_mul_kroneckerTerm_mul_prod_cpow_eq ν hzl]
   rw [integral_const_mul, mul_left_comm, integral_Gamma_mul_cpow_mul_prod_cpow_exp_snoc ha
-    fun i ↦ pow_pos (norm_pos_iff.2 (hzl i)) 2]
+    fun i ↦ by rw [ofReal_re]; exact pow_pos (norm_pos_iff.2 (hzl i)) 2]
 
 /-- The fibre integrand `y ↦ Γ(∑ᵢ aᵢ) K_r(z + l) ∏ᵢ rᵢ^aᵢ` of
 `TauCeti.EisensteinKronecker.integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc` is
@@ -108,6 +109,6 @@ theorem integrable_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (hzl : ∀ i, 
         ∏ i, ((Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ) ^ a i := by
   simp_rw [Gamma_mul_kroneckerTerm_mul_prod_cpow_eq ν hzl]
   exact (integrable_Gamma_mul_cpow_mul_prod_cpow_exp_snoc ha
-    fun i ↦ pow_pos (norm_pos_iff.2 (hzl i)) 2).const_mul _
+    fun i ↦ by rw [ofReal_re]; exact pow_pos (norm_pos_iff.2 (hzl i)) 2).const_mul _
 
 end TauCeti.EisensteinKronecker
