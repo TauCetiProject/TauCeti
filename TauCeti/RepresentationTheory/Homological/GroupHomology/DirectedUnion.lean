@@ -200,7 +200,11 @@ theorem subsingleton_groupHomology_of_forall_span {R : Type*} [Ring R] {M : Type
   have hG : ⨆ s, S s = ⊤ := eq_top_iff.2 fun a _ ↦ Subgroup.mem_iSup_of_mem {a.toAdd} <|
     (Multiplicative.mem_toSubgroup _ _).2 <|
       Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_singleton_self _))
-  exact ModuleCat.subsingleton_of_isZero <| isZero_groupHomology_of_directed hS hG fun s ↦
-    ModuleCat.isZero_iff_subsingleton.2 (h s)
+  refine ModuleCat.subsingleton_of_isZero (isZero_groupHomology_of_directed hS hG fun s ↦ ?_)
+  -- Both inclusions reduce to `Subtype.val` on the same underlying span.
+  have hι : (S s).subtype =
+      (Submodule.span R (s : Set M)).subtype.toAddMonoidHom.toMultiplicative := rfl
+  rw [hι]
+  exact ModuleCat.isZero_iff_subsingleton.2 (h s)
 
 end TauCeti.groupHomology
