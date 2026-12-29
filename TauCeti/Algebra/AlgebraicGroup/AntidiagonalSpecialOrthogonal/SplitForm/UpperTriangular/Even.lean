@@ -238,25 +238,6 @@ theorem pointsMulEquiv_mapPointsFunctor_evenRestriction {A : Type w} [CommRing A
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (CommHopfAlgCat.mkQuotient _ _)] at hO
   rw [← QuadraticOrthogonal.pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply _ _ _ p, hO]
 
-/-- The matrix of a point of `SO(q_{2n})` has determinant one and preserves `q_{2n}`. -/
-theorem pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup {A : Type w} [CommRing A]
-    [Algebra R A]
-    (p : HopfAlgebra.points (R := R)
-      (H := QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)
-      (CommAlgCat.of R A)) :
-    (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
-        (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
-          (CommAlgCat.of R A) p) : GL (Fin (2 * n)) A) ∈
-      QuadraticOrthogonal.detKernelPointsSubgroup R (2 * n) (splitForm R (2 * n)) A := by
-  have h0 : splitEvenDickson (QuadraticOrthogonal.splitPointsMulEquiv R n A
-      (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
-        (CommAlgCat.of R A) p)) = 0 := by
-    rw [← QuadraticOrthogonal.coe_splitDicksonKernelPointsMulEquiv]
-    exact mem_splitEvenDicksonKernel.mp (Subtype.property _)
-  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨Subtype.property _, ?_⟩
-  rw [QuadraticOrthogonal.det_pointsMulEquiv_eq_det_splitPointsMulEquiv,
-    det_eq_one_sub_two_mul_splitEvenDickson, h0, mul_zero, sub_zero]
-
 /-- Functions on `GL_{2n}` vanishing on `ker(det) ⊆ O(q_{2n})` vanish on `SO(q_{2n})`: the points of
 `SO(q_{2n})` have determinant one. -/
 theorem evenRestriction_eq_zero_of_mem {x : GeneralLinear.coordinateHopfAlgebra R (2 * n)}
@@ -268,8 +249,8 @@ theorem evenRestriction_eq_zero_of_mem {x : GeneralLinear.coordinateHopfAlgebra 
       QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal,
       ← GeneralLinear.pointsMulEquiv_apply]
     -- The generic point of `SO(q_{2n})`.
-    have h := pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup R n
-      (toConv (AlgHom.id R _))
+    have h := QuadraticOrthogonal.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
+      (n := n) (toConv (AlgHom.id R _))
     rwa [← pointsMulEquiv_mapPointsFunctor_evenRestriction,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp] at h
   exact hdet hx

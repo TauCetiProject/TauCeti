@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Split maximal tori that are their own centralizers
@@ -79,7 +79,8 @@ noncomputable def ofCentralizer : SplitMaximalTorus R H r where
     have hrange : CommHopfAlgCat.quotientPointsSubgroup H (HopfIdeal.kerOfSurjective π.hom hπ)
         (CommAlgCat.of R k) = (BialgHom.mapDomain (A := k) π.hom).range :=
       HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π.hom hπ (CommAlgCat.of R k)
-    refine HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points k _ ?_ ?_
+    refine HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points k _ ?_
+      (MonoidHom.id _) Function.injective_id (Subgroup.map_id _) ?_
     · rw [splitTorusCommHopfAlgProperty_iff]
       exact ⟨r, ⟨(ObjectProperty.isoMk _
         (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso π hπ)).symm⟩⟩
@@ -117,14 +118,18 @@ theorem isDiag_of_forall_commute_mapDomain {k : Type u} [Field k] [Infinite k] [
     (hp : ∀ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] k),
       Commute (BialgHom.mapDomain (A := k) π.hom t) p) :
     (φ k p : Matrix ι ι k).IsDiag := by
-  intro i j hij
-  obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := k) (hwt.ne hij)
-  obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := k)).surjective s
-  have hcomm := (hp t).map (φ k)
-  rw [hφ] at hcomm
-  have hmat := hcomm.units_val
-  rw [GeneralLinearGroup.coe_diagonal_apply] at hmat
-  exact apply_eq_zero_of_commute_diagonal hmat fun h ↦ hs (Units.ext h)
+  have hsep : Pairwise fun i j ↦
+      ∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] k),
+        torusCharacter (SplitTorus.pointsMulEquiv t) (wt i) ≠
+          torusCharacter (SplitTorus.pointsMulEquiv t) (wt j) := fun i j hij ↦ by
+    obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := k) (hwt.ne hij)
+    obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := k)).surjective s
+    exact ⟨t, hs⟩
+  refine (mem_centralizer_range_iff_isDiag_of_coe_eq_diagGL (P := ⊤)
+    (T := fun t ↦ ⟨φ k (BialgHom.mapDomain (A := k) π.hom t), Subgroup.mem_top _⟩) (hφ k) hsep
+    ⟨φ k p, Subgroup.mem_top _⟩).mp (Subgroup.mem_centralizer_iff.mpr ?_)
+  rintro _ ⟨t, rfl⟩
+  exact Subtype.ext ((hp t).map (φ k)).eq
 
 variable (hdiag : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k]
   (p : WithConv (H →ₐ[R] k)), (φ k p : Matrix ι ι k).IsDiag →

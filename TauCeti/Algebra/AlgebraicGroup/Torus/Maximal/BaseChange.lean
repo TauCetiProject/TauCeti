@@ -68,17 +68,19 @@ namespace HopfIdeal
 universe u
 
 /-- **Maximality of a split torus on a geometric fiber, from points.** Let `T` be a closed subgroup
-of an affine group over a commutative ring `R` which is a split torus. If its points over an
-algebraically closed `R`-algebra `k` are a maximal commutative subgroup of the `k`-points of the
-group, then the base change of `T` to `k` is a maximal torus. -/
+of an affine group over a commutative ring `R` which is a split torus. If, for an algebraically
+closed `R`-algebra `k`, an injective homomorphism `φ` from the `k`-points of the group into a group
+`G` maps the `k`-points of `T` onto a maximal commutative subgroup of `G`, then the base change of
+`T` to `k` is a maximal torus. -/
 theorem isMaximalTorus_baseChangeHopfIdeal_of_maximal_points {R : Type u} [CommRing R]
     {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] (k : Type u) [Field k] [Algebra R k]
     [IsAlgClosed k] (T : HopfIdeal R H)
     (hT : splitTorusCommHopfAlgProperty R
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of R H) T))
-    (hmax : ∀ (P : Subgroup (WithConv (H →ₐ[R] k))) [IsMulCommutative P],
-      CommHopfAlgCat.quotientPointsSubgroup H T (CommAlgCat.of R k) ≤ P →
-        P = CommHopfAlgCat.quotientPointsSubgroup H T (CommAlgCat.of R k)) :
+    {G : Type*} [Group G] (φ : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R k) →* G)
+    (hφ : Function.Injective φ) {S : Subgroup G}
+    (hpoints : (CommHopfAlgCat.quotientPointsSubgroup H T (CommAlgCat.of R k)).map φ = S)
+    (hmax : ∀ (P : Subgroup G) [IsMulCommutative P], S ≤ P → P = S) :
     IsMaximalTorus k (CommHopfAlgCat.baseChange (K := k) H)
       (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T) := by
   -- The `k`-points of the fiber are the `k`-points of the group.
@@ -92,7 +94,9 @@ theorem isMaximalTorus_baseChangeHopfIdeal_of_maximal_points {R : Type u} [CommR
       (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := k) T).symm)
       ((hT.baseChange k).torus k _)
   refine isMaximalTorus_of_maximal_points (K := k) _ htorus
-    e.symm.toMonoidHom e.symm.injective ?_ hmax
+    (φ.comp e.symm.toMonoidHom) (hφ.comp e.symm.injective) ?_ hmax
+  rw [← hpoints, ← Subgroup.map_map]
+  refine congrArg (Subgroup.map φ) ?_
   ext g
   exact (Subgroup.mem_map_equiv (f := e.symm)).trans
     (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem

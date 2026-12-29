@@ -146,14 +146,6 @@ theorem mem_range_splitFormDiagonalTorusPoints_iff_isDiag {A : Type w} [CommRing
     rw [detKernelPointsMulEquiv_splitFormDiagonalTorusPoints]
     exact hs.symm
 
-/-- Pre-composition with the coordinate morphism of the diagonal torus of `ker(det) ⊆ O(q_l)` is
-the homomorphism `splitFormDiagonalTorusPoints`. -/
-theorem mapDomain_splitFormDiagonalTorusCoordinateMap (A : Type w) [CommRing A] [Algebra R A] :
-    BialgHom.mapDomain (A := A) (splitFormDiagonalTorusCoordinateMap R l).hom =
-      splitFormDiagonalTorusPoints R l A :=
-  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-  MonoidHom.ext fun p ↦ (splitFormDiagonalTorusPoints_apply R l A p).symm
-
 /-- **The diagonal torus is a split maximal torus of `ker(det) ⊆ O(q_l)`**, of rank `l / 2`, over
 every commutative ring and in every characteristic. For odd `l` the group is `SO(q_l)`. -/
 noncomputable def splitFormSplitMaximalTorus :
@@ -202,22 +194,13 @@ theorem mem_range_splitEvenDiagonalTorusPoints_iff_isDiag {A : Type w} [CommRing
     exact isDiag_diagonal _
   · intro hp
     obtain ⟨s, hs⟩ := exists_eq_diagonal_torusCharacter_of_isDiag R (2 * n)
-      (SplitFormUpperTriangular.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup R n p)
-      hp
+      (QuadraticOrthogonal.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup p) hp
     obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := A)).surjective s
     refine ⟨t, CommHopfAlgCat.quotientPointsHom_injective _ _ _
       ((QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).injective
         (Subtype.ext ?_))⟩
     rw [pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints]
     exact hs.symm
-
-/-- Pre-composition with the coordinate morphism of the diagonal torus of `SO(q_{2n})` is the
-homomorphism `splitEvenDiagonalTorusPoints`. -/
-theorem mapDomain_splitEvenDiagonalTorusCoordinateMap (A : Type w) [CommRing A] [Algebra R A] :
-    BialgHom.mapDomain (A := A) (splitEvenDiagonalTorusCoordinateMap R n).hom =
-      splitEvenDiagonalTorusPoints R n A :=
-  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-  MonoidHom.ext fun p ↦ (splitEvenDiagonalTorusPoints_apply p).symm
 
 /-- **The diagonal torus is a split maximal torus of `SO(q_{2n})`**, the kernel of the Dickson
 invariant, of rank `2n / 2 = n`, over every commutative ring and in every characteristic. -/
