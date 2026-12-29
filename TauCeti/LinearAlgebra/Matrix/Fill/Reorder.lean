@@ -29,8 +29,10 @@ factor the reordered matrix, and by uniqueness the reordered Cholesky factor is 
 factor. The graph-level statement, that the filled graph
 and the elimination tree of the reordered graph are the reordered ones, is
 `SimpleGraph.filledGraph_map_of_isTopological`. For a positive definite matrix `A`, the
-Cholesky results below use `A.reindex σ` to bundle the reordered matrix with its proof of
-positive definiteness.
+corresponding Cholesky results in `TauCeti.LinearAlgebra.Matrix.Fill` use `A.reindex σ` to bundle
+the reordered matrix with its proof of positive definiteness. See
+`TauCeti.cholesky_eq_reindex_of_isTopological` and
+`TauCeti.card_filter_cholesky_ne_zero_eq_of_isTopological`.
 
 Some condition on `σ` is needed: a positive definite matrix whose graph is the path `0 – 1 – 2`
 has a Cholesky factor without fill, and exchanging `0` and `1` turns its graph into the star with
@@ -42,10 +44,6 @@ matrix has a nonzero entry `(2, 1)`, the fill edge `{1, 2}` of the star.
 * `Matrix.IsLU.reindex_of_isTopological`: over an integral domain, if the proper leading principal
   minors of `A` are nonzero and `A = L * U`, then reordering `A`, `L` and `U` by a topological
   ordering of the elimination tree gives an LU factorization of the reordered matrix.
-* `TauCeti.cholesky_reindex_of_isTopological`: the Cholesky factor of the reordered positive
-  definite matrix is the reordered Cholesky factor.
-* `TauCeti.card_cholesky_ne_zero_reindex_of_isTopological`: the two Cholesky factors have the same
-  number of nonzero entries.
 
 ## References
 
@@ -82,31 +80,3 @@ theorem IsLU.reindex_of_isTopological [CommRing K] [IsDomain K] {A L U : Matrix 
   · rw [reindex_apply, reindex_apply, submatrix_mul_equiv, h.mul_eq, reindex_apply]
 
 end Matrix
-
-namespace TauCeti
-
-variable {n : ℕ}
-
-/-- **The Cholesky factor of a topological reordering.** If `σ` numbers every vertex of the
-elimination tree of `matrixGraph A` before its parent, then the Cholesky factor of `A.reindex σ`
-is the Cholesky factor of `A` renumbered by `σ`. -/
-theorem cholesky_reindex_of_isTopological (A : PosDefMatrix n) (σ : Equiv.Perm (Fin n))
-    (hσ : ∀ i j, (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i →
-      σ j < σ i) :
-    (cholesky (A.reindex σ)).val = Matrix.reindex σ σ (cholesky A).val :=
-  cholesky_eq_reindex_of_isTopological (A := A) (σ := σ) (PosDefMatrix.coe_reindex σ A) hσ
-
-/-- **Fill counts of a topological reordering.** If `σ` numbers every vertex of the elimination
-tree of `matrixGraph A` before its parent, the Cholesky factors of `A.reindex σ` and `A` have
-the same number of nonzero entries. -/
-theorem card_cholesky_ne_zero_reindex_of_isTopological (A : PosDefMatrix n)
-    (σ : Equiv.Perm (Fin n))
-    (hσ : ∀ i j, (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i →
-      σ j < σ i) :
-    Fintype.card {p : Fin n × Fin n // (cholesky (A.reindex σ)).val p.1 p.2 ≠ 0} =
-      Fintype.card {p : Fin n × Fin n // (cholesky A).val p.1 p.2 ≠ 0} := by
-  rw [cholesky_reindex_of_isTopological A σ hσ]
-  -- the entry `(σ i, σ j)` of the reordered factor is the entry `(i, j)` of the factor
-  exact Fintype.card_congr ((σ.prodCongr σ).symm.subtypeEquiv fun p ↦ by simp)
-
-end TauCeti
