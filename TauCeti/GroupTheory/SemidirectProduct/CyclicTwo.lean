@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
+public import TauCeti.GroupTheory.GroupAction.Involution
 
 /-!
 # Semidirect products by the cyclic group of order two
@@ -63,28 +64,17 @@ theorem inversionAction_ofAdd_one : inversionAction G (.ofAdd 1) = MulEquiv.inv 
 /-- The action of `ℤˣ = {1, -1}` on a commutative group `G` in which `u` acts by `z ↦ z ^ u`, so
 that `-1` acts by inversion. Composed with a sign character `Γ →* ℤˣ` it gives the action of `Γ`
 in which the elements of sign `-1` act by inversion. -/
-def zpowMulAut : ℤˣ →* MulAut G where
-  toFun u :=
-    { toFun z := z ^ (u : ℤ)
-      invFun z := z ^ ((u⁻¹ : ℤˣ) : ℤ)
-      left_inv z := by simp [← zpow_mul]
-      right_inv z := by simp [← zpow_mul]
-      map_mul' z w := mul_zpow z w _ }
-  map_one' := by ext; simp
-  map_mul' u v := by
-    ext z
-    -- The value of the composite of the two automorphisms just built is this iterated power.
-    exact zpow_mul' z (u : ℤ) (v : ℤ)
+def zpowMulAut : ℤˣ →* MulAut G :=
+  intUnitsHomOfMulSelfEqOne (MulEquiv.inv G) (MulEquiv.ext fun _ ↦ by simp)
+
+/-- The unit `-1` acts by inversion. -/
+theorem zpowMulAut_neg_one : zpowMulAut G (-1) = MulEquiv.inv G :=
+  intUnitsHomOfMulSelfEqOne_neg_one _ _
 
 variable {G}
 
 @[simp]
-theorem zpowMulAut_apply (u : ℤˣ) (z : G) : zpowMulAut G u z = z ^ (u : ℤ) := (rfl)
-
-variable (G) in
-/-- The unit `-1` acts by inversion. -/
-theorem zpowMulAut_neg_one : zpowMulAut G (-1) = MulEquiv.inv G := by
-  ext z
-  simp
+theorem zpowMulAut_apply (u : ℤˣ) (z : G) : zpowMulAut G u z = z ^ (u : ℤ) := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [zpowMulAut_neg_one]
 
 end TauCeti

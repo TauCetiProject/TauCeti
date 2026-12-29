@@ -96,6 +96,20 @@ theorem inducedTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
     (inducedTorusMulEquiv A b hb x).right = x.right :=
   permutationMulEquiv_right ..
 
+/-- The point with prescribed units takes these units on the dual basis of cocharacters. -/
+@[simp]
+theorem inducedTorusMulEquiv_symm_left_single
+    (x : (S → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) (s : S) :
+    ((inducedTorusMulEquiv (R := R) A b hb).symm x).left.ofConv
+      (MonoidAlgebra.single (.ofAdd (cocharacterBasis b s)) 1) = x.left s :=
+  permutationMulEquiv_symm_left_single ..
+
+@[simp]
+theorem inducedTorusMulEquiv_symm_right
+    (x : (S → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) :
+    ((inducedTorusMulEquiv (R := R) A b hb).symm x).right = x.right :=
+  permutationMulEquiv_symm_right ..
+
 end Induced
 
 section WeilRestriction
@@ -126,6 +140,22 @@ theorem weilRestrictionMulEquiv_right
     (weilRestrictionMulEquiv A B x).right = x.right :=
   inducedTorusMulEquiv_right ..
 
+/-- The point with prescribed units takes the unit at `τ` on the cocharacter dual to the character
+of `τ`. -/
+@[simp]
+theorem weilRestrictionMulEquiv_symm_left_single
+    (x : ((B →ₐ[k] AlgebraicClosure k) → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k)
+    (τ : B →ₐ[k] AlgebraicClosure k) :
+    ((weilRestrictionMulEquiv (R := R) A B).symm x).left.ofConv (MonoidAlgebra.single
+      (.ofAdd (cocharacterBasis (multiplicativeGroupCharacterBasis k B) τ)) 1) = x.left τ :=
+  inducedTorusMulEquiv_symm_left_single ..
+
+@[simp]
+theorem weilRestrictionMulEquiv_symm_right
+    (x : ((B →ₐ[k] AlgebraicClosure k) → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) :
+    ((weilRestrictionMulEquiv (R := R) A B).symm x).right = x.right :=
+  inducedTorusMulEquiv_symm_right ..
+
 end WeilRestriction
 
 section RankOne
@@ -154,6 +184,20 @@ theorem coe_rankOneTorusMulEquiv_left (x : LGroup (T.dualAction R) A) :
 theorem rankOneTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
     (rankOneTorusMulEquiv A v x).right = x.right :=
   signMulEquiv_right ..
+
+/-- The point with a prescribed unit takes this unit on the chosen cocharacter. -/
+@[simp]
+theorem rankOneTorusMulEquiv_symm_left_single
+    (x : Aˣ ⋊[(zpowMulAut Aˣ).comp T.dualSign] Field.absoluteGaloisGroup k) :
+    ((rankOneTorusMulEquiv (R := R) A v).symm x).left.ofConv
+      (MonoidAlgebra.single (.ofAdd (v default)) 1) = x.left :=
+  signMulEquiv_symm_left_single ..
+
+@[simp]
+theorem rankOneTorusMulEquiv_symm_right
+    (x : Aˣ ⋊[(zpowMulAut Aˣ).comp T.dualSign] Field.absoluteGaloisGroup k) :
+    ((rankOneTorusMulEquiv (R := R) A v).symm x).right = x.right :=
+  signMulEquiv_symm_right ..
 
 end RankOne
 

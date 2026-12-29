@@ -19,8 +19,8 @@ split, the Galois group acts trivially on its based root datum
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.generalLinearEquiv`: the L-group of a trivial action on `GL_n` is
-  `GL_n(A) × W`, as a topological group.
+* `TauCeti.Langlands.LGroup.generalLinearContinuousMulEquiv`: the L-group of a trivial action on
+  `GL_n` is `GL_n(A) × W`, as a topological group.
 
 ## References
 
@@ -43,15 +43,24 @@ variable {R : Type u} [CommRing R] {W : Type*} [Group W] [TopologicalSpace W] {n
 
 /-- **The L-group of `GL_n`** is the direct product `GL_n(A) × W`, for the trivial action `σ` of `W`
 on `GL_n`. -/
-def generalLinearEquiv : LGroup σ A ≃ₜ* Matrix.GeneralLinearGroup (Fin n) A × W :=
+def generalLinearContinuousMulEquiv :
+    LGroup σ A ≃ₜ* Matrix.GeneralLinearGroup (Fin n) A × W :=
   (SemidirectProduct.continuousMulEquivProd (by rw [hσ, pointsAction_one])).trans <|
     .prodCongr (GeneralLinear.pointsContinuousMulEquiv n) (.refl W)
 
 @[simp]
-theorem generalLinearEquiv_apply (x : LGroup σ A) :
-    generalLinearEquiv hσ A x = (GeneralLinear.pointsMulEquiv n x.left, x.right) := by
-  rw [generalLinearEquiv, ContinuousMulEquiv.trans_apply, continuousMulEquivProd_apply,
+theorem generalLinearContinuousMulEquiv_apply (x : LGroup σ A) :
+    generalLinearContinuousMulEquiv hσ A x = (GeneralLinear.pointsMulEquiv n x.left, x.right) := by
+  rw [generalLinearContinuousMulEquiv, ContinuousMulEquiv.trans_apply, continuousMulEquivProd_apply,
     ContinuousMulEquiv.prodCongr_apply, GeneralLinear.pointsContinuousMulEquiv_apply,
     ContinuousMulEquiv.refl_apply]
+
+@[simp]
+theorem generalLinearContinuousMulEquiv_symm_apply
+    (x : Matrix.GeneralLinearGroup (Fin n) A × W) :
+    (generalLinearContinuousMulEquiv hσ A).symm x =
+      ⟨(GeneralLinear.pointsMulEquiv n).symm x.1, x.2⟩ := by
+  rw [ContinuousMulEquiv.symm_apply_eq, generalLinearContinuousMulEquiv_apply,
+    MulEquiv.apply_symm_apply]
 
 end TauCeti.Langlands.LGroup

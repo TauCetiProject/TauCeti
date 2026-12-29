@@ -28,7 +28,7 @@ if `G` is a torus, then this is the dual group of the maximal torus of `G` with 
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.dualTorusSplittingAction_comp`: the action factors through the Galois
+* `TauCeti.AbsoluteRootData.dualTorusAction_factor`: the action factors through the Galois
   group of the splitting field. This is the input for the finite forms of the L-group.
 * `TauCeti.AbsoluteRootData.dualTorusAction_hom_comp_mapDomain_cocharacterEquiv`: the comparison
   with the dual group of the maximal torus.
@@ -65,8 +65,8 @@ noncomputable abbrev dualTorusSplittingAction : Gal(D.splittingField/k) →*
 
 /-- **The Galois action on the dual torus factors through the Galois group of the splitting
 field.** -/
-theorem dualTorusSplittingAction_comp :
-    (D.dualTorusSplittingAction R).comp D.restrictSplittingField = D.dualTorusAction R := by
+theorem dualTorusAction_factor :
+    D.dualTorusAction R = (D.dualTorusSplittingAction R).comp D.restrictSplittingField := by
   rw [dualTorusSplittingAction, ← MonoidHom.diagonalizableAction_comp, dualTorusAction]
   congr 1
   ext σ y

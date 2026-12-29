@@ -14,10 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 /-!
 # `GL_n` is its own dual group
 
-The standard pinning of `GL_{n+1}` over a domain `R`, for example `R = ℤ`, realizes the diagonal
-based root datum: characters of the diagonal torus are integer vectors, the roots are the
-differences `e_i - e_j`, the simple roots for the upper triangular Borel subgroup are the
-`e_i - e_{i+1}`, and the Weyl group is the symmetric group.
+The standard pinning of `GL_{n+1}` over a ring `R` with connected spectrum, for example `R = ℤ`,
+realizes the diagonal based root datum: characters of the diagonal torus are integer vectors, the
+roots are the differences `e_i - e_j`, the simple roots for the upper triangular Borel subgroup are
+the `e_i - e_{i+1}`, and the Weyl group is the symmetric group.
 
 The based root datum of `GL_{n+1}` is isomorphic to its dual. So the same torus and Borel subgroup
 realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
@@ -47,11 +47,11 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
-variable (R : Type u) [CommRing R] [IsDomain R] (n : ℕ)
+variable (R : Type u) [CommRing R] [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)] (n : ℕ)
 
 /-- **The standard pinning of `GL_{n+1}` realizes the diagonal based root datum**, over every
-domain. The identification of the weight lattice with the characters of the torus is the
-identity. -/
+ring with connected spectrum. The identification of the weight lattice with the
+characters of the torus is the identity. -/
 def rootModel : (standardPinning R n).torus.RootModel (standardPinning R n).borel
     (diagonalRootBase.{u} n) where
   characterEquiv := .refl ℤ _
@@ -66,6 +66,8 @@ def rootModel : (standardPinning R n).torus.RootModel (standardPinning R n).bore
       (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := R))
   weylGroupEquiv_apply w x := by
     rw [MulEquiv.trans_apply, diagonalTorusWeylGroupMulEquivWeylGroup_smul]
+    -- The identification of weights with characters is the identity.
+    rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply]
     exact congrArg (fun v : MulAut _ ↦ Multiplicative.toAdd (v (.ofAdd x)))
       (MulEquiv.subgroupCongr_apply _ w)
 
@@ -73,8 +75,8 @@ def rootModel : (standardPinning R n).torus.RootModel (standardPinning R n).bore
 @[simp]
 theorem rootModel_characterEquiv : (rootModel R n).characterEquiv = .refl ℤ _ := (rfl)
 
-/-- **`GL_{n+1}` is its own dual group**: over every domain, the standard pinning of `GL_{n+1}`
-also realizes the dual of the diagonal based root datum. -/
+/-- **`GL_{n+1}` is its own dual group**: over every ring with connected spectrum, the
+standard pinning of `GL_{n+1}` also realizes the dual of the diagonal based root datum. -/
 def dualRootModel : (standardPinning R n).torus.RootModel (standardPinning R n).borel
     (diagonalRootBase.{u} n).flip :=
   (rootModel R n).map (diagonalRootDatumEquivFlip (n + 1))
@@ -86,7 +88,7 @@ with the same coordinates. -/
 theorem dualRootModel_characterEquiv_apply (y : ULift.{u} (Fin (n + 1)) → ℤ) :
     ⇑((dualRootModel R n).characterEquiv y) = y := by
   rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv_apply, rootModel_characterEquiv,
-    LinearEquiv.refl_apply, ← diagonalRootDatumEquivFlip_weightMap_apply]
-  exact (diagonalRootDatumEquivFlip.{u} (n + 1)).weightEquiv.apply_symm_apply y
+    LinearEquiv.refl_apply, ← diagonalRootDatumEquivFlip_weightMap_apply,
+    RootPairing.Equiv.weightMap_weightEquiv_symm]
 
 end TauCeti.GeneralLinear

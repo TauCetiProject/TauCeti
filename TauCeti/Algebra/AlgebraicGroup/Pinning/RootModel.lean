@@ -174,21 +174,19 @@ section Map
 
 variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
 
-private theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
-    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i :=
-  (LinearEquiv.symm_apply_eq _).2 (RootPairing.Hom.root_weightMap_apply P Q i e.toHom).symm
-
 /-- **Transport of a root model along an isomorphism of based root data.** If `e : P ≃ Q` carries
 the base `b` to the base `c`, a model of `(P, b)` on a torus is also a model of `(Q, c)`. -/
 def map (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) : T.RootModel B c where
   characterEquiv := e.weightEquiv.symm.trans M.characterEquiv
   range_root_eq := by
     rw [← M.range_root_eq, ← e.indexEquiv.surjective.range_comp]
-    simp only [Function.comp_def, LinearEquiv.trans_apply, weightEquiv_symm_root]
+    simp only [Function.comp_def, LinearEquiv.trans_apply,
+      RootPairing.Equiv.weightEquiv_symm_root]
   isSimpleRoot_root_iff i := by
     classical
     obtain ⟨i, rfl⟩ := e.indexEquiv.surjective i
-    rw [LinearEquiv.trans_apply, weightEquiv_symm_root, M.isSimpleRoot_root_iff, ← h]
+    rw [LinearEquiv.trans_apply, RootPairing.Equiv.weightEquiv_symm_root,
+      M.isSimpleRoot_root_iff, ← h]
     simp
   weylGroupEquiv := M.weylGroupEquiv.trans e.weylGroupEquiv
   weylGroupEquiv_apply w x := by

@@ -91,18 +91,19 @@ noncomputable def diagonalizableAction :
 @[simp]
 theorem diagonalizableAction_single (γ : Γ) (g : G) (r : R) :
     (dsimp% only ((β.diagonalizableAction R γ).asIso.hom.hom (MonoidAlgebra.single g r))) =
-      MonoidAlgebra.single (β γ g) r :=
-  monoidAlgebraAut_single R (MulAut G) G (β γ) g r
+      MonoidAlgebra.single (β γ g) r := by
+  rw [diagonalizableAction, comp_apply]
+  exact (monoidAlgebraAut_single R (MulAut G) G (β γ) g r).trans (by rw [MulAut.smul_def])
 
 /-- The trivial action on characters gives the trivial action on `R[G]`. -/
 @[simp]
-theorem diagonalizableAction_one : (1 : Γ →* MulAut G).diagonalizableAction R = 1 :=
-  comp_one _
+theorem diagonalizableAction_one : (1 : Γ →* MulAut G).diagonalizableAction R = 1 := by
+  rw [diagonalizableAction, comp_one]
 
 /-- Restricting the action on characters along `f` restricts the action on `R[G]` along `f`. -/
 theorem diagonalizableAction_comp (f : Γ' →* Γ) :
-    (β.comp f).diagonalizableAction R = (β.diagonalizableAction R).comp f :=
-  (rfl)
+    (β.comp f).diagonalizableAction R = (β.diagonalizableAction R).comp f := by
+  rw [diagonalizableAction, diagonalizableAction, comp_assoc]
 
 /-- An element that acts trivially on `G` acts trivially on `R[G]`. -/
 theorem ker_le_ker_diagonalizableAction : β.ker ≤ (β.diagonalizableAction R).ker := fun γ hγ ↦ by

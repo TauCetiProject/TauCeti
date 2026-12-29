@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
+public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.ToMultiplicative
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # The dual group of a torus with its Galois action
@@ -87,29 +88,23 @@ defined over a finite extension. -/
 theorem isOpen_ker_dualAction :
     IsOpen ((T.dualAction R).ker : Set (Field.absoluteGaloisGroup k)) := by
   have := cocharacterLattice_module_finite T
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℤ)
-    (M := cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T))
-  -- An element fixing the finitely many generators in `s` fixes every cocharacter.
-  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) <| Filter.mem_of_superset
-    ((isOpen_biInter_finset fun y (_ : y ∈ s) ↦
-      stabilizer_cocharacterLattice_isOpen _ y).mem_nhds (by simp)) fun σ hσ ↦ ?_
+  have : (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).IsSmooth :=
+    (Representation.isSmooth_iff _).2 fun y ↦ by
+      convert stabilizer_cocharacterLattice_isOpen _ y using 1
+      ext σ
+      simp only [SetLike.mem_coe, Representation.mem_stabilizer, MulAction.mem_stabilizer_iff,
+        cocharacterLattice_smul_def]
+  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) (Representation.IsSmooth.isOpen_ker
+    (ρ := cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)))
   refine MonoidHom.ker_le_ker_diagonalizableAction _ R (MulEquiv.ext fun y ↦ ?_)
-  have h : cocharacterGaloisRepresentation _ σ = LinearMap.id :=
-    LinearMap.ext_on hs fun y hy ↦ Set.mem_iInter₂.1 hσ y hy
-  simp [h]
+  simp [MonoidHom.mem_ker.1 hσ]
 
 section Sign
 
 /-- The sign character of a torus: the determinant of the action of the absolute Galois group on
 its cocharacter lattice. -/
-noncomputable def dualSign : Field.absoluteGaloisGroup k →* ℤˣ :=
-  (LinearMap.det.comp (cocharacterGaloisRepresentation
-    (toMultiplicativeTypeCommHopfAlgCat T))).toHomUnits
-
-@[simp]
-theorem coe_dualSign (σ : Field.absoluteGaloisGroup k) :
-    (T.dualSign σ : ℤ) = LinearMap.det (cocharacterGaloisRepresentation
-      (toMultiplicativeTypeCommHopfAlgCat T) σ) := (rfl)
+noncomputable abbrev dualSign : Field.absoluteGaloisGroup k →* ℤˣ :=
+  (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).detChar
 
 variable {T} (hT : Module.finrank ℤ
   (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) ≤ 1)
@@ -126,7 +121,7 @@ theorem cocharacterGaloisRepresentation_eq_dualSign_smul (σ : Field.absoluteGal
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hT with h | h
   · have := Module.finrank_zero_iff.1 h
     exact Subsingleton.elim _ _
-  · rw [coe_dualSign]
+  · rw [Representation.coe_detChar_apply]
     exact LinearMap.apply_eq_det_smul_of_finrank_eq_one h _ y
 
 /-- **The sign character of a torus of rank at most one is trivial exactly when the torus is
@@ -136,9 +131,9 @@ theorem dualSign_eq_one_iff : T.dualSign = 1 ↔ splitTorusCommHopfAlgProperty k
   refine ⟨fun h σ y ↦ ?_, fun h ↦ MonoidHom.ext fun σ ↦ Units.ext ?_⟩
   · rw [cocharacterLattice_smul_def, cocharacterGaloisRepresentation_eq_dualSign_smul hT, h]
     simp
-  · have hσ : cocharacterGaloisRepresentation _ σ = LinearMap.id := LinearMap.ext (h σ)
-    rw [coe_dualSign, hσ, LinearMap.det_id]
-    rfl
+  · have hσ : cocharacterGaloisRepresentation _ σ = LinearMap.id :=
+      LinearMap.ext fun y ↦ by rw [← cocharacterLattice_smul_def, h σ y, LinearMap.id_apply]
+    rw [Representation.coe_detChar_apply, hσ, LinearMap.det_id, one_apply, Units.val_one]
 
 end Sign
 

@@ -55,7 +55,9 @@ the L-group of `D(G)` is `(G →* Aˣ) ⋊ Γ`, where `γ` acts by `χ ↦ χ �
 def diagonalizableMulEquiv :
     LGroup (β.diagonalizableAction R) A ≃* (G →* Aˣ) ⋊[β.dualAction Aˣ] Γ :=
   SemidirectProduct.congr (pointsMulEquiv (R := R)) (.refl Γ) fun γ ↦
-    MulEquiv.ext (β.pointsMulEquiv_pointsAction_diagonalizableAction R γ)
+    MulEquiv.ext fun x ↦ by
+      rw [MulEquiv.trans_apply, MulEquiv.trans_apply]
+      exact β.pointsMulEquiv_pointsAction_diagonalizableAction R γ x
 
 @[simp]
 theorem diagonalizableMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) :
@@ -102,12 +104,24 @@ def permutationMulEquiv :
 theorem coe_permutationMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) (s : S) :
     ((permutationMulEquiv v A hβ x).left s : A) =
       x.left.ofConv (MonoidAlgebra.single (ofAdd (v s)) 1) := by
-  rw [permutationMulEquiv, MulEquiv.trans_apply]
-  exact congrArg Units.val (v.charEquiv_apply _ s) |>.trans (charOfPoint_apply_coe ..)
+  rw [permutationMulEquiv, MulEquiv.trans_apply, SemidirectProduct.congr_apply_left,
+    diagonalizableMulEquiv_left, Module.Basis.charEquiv_apply, pointsMulEquiv_apply,
+    charOfPoint_apply_coe]
 
 @[simp]
 theorem permutationMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
     (permutationMulEquiv v A hβ x).right = x.right := (rfl)
+
+/-- The point with prescribed units takes these units on the basis. -/
+@[simp]
+theorem permutationMulEquiv_symm_left_single (x : (S → Aˣ) ⋊[mulAutArrow] Γ) (s : S) :
+    ((permutationMulEquiv (R := R) v A hβ).symm x).left.ofConv
+      (MonoidAlgebra.single (ofAdd (v s)) 1) = x.left s := by
+  rw [← coe_permutationMulEquiv_left v A hβ, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem permutationMulEquiv_symm_right (x : (S → Aˣ) ⋊[mulAutArrow] Γ) :
+    ((permutationMulEquiv (R := R) v A hβ).symm x).right = x.right := (rfl)
 
 end Permutation
 
@@ -134,12 +148,24 @@ def signMulEquiv :
 theorem coe_signMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) :
     ((signMulEquiv v A ε hβ x).left : A) =
       x.left.ofConv (MonoidAlgebra.single (ofAdd (v default)) 1) := by
-  rw [signMulEquiv, MulEquiv.trans_apply]
-  exact congrArg Units.val (v.charEquiv_apply _ default) |>.trans (charOfPoint_apply_coe ..)
+  rw [signMulEquiv, MulEquiv.trans_apply, SemidirectProduct.congr_apply_left,
+    diagonalizableMulEquiv_left, MulEquiv.trans_apply, MulEquiv.funUnique_apply,
+    Module.Basis.charEquiv_apply, pointsMulEquiv_apply, charOfPoint_apply_coe]
 
 @[simp]
 theorem signMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
     (signMulEquiv v A ε hβ x).right = x.right := (rfl)
+
+/-- The point with a prescribed unit takes this unit on the basis vector. -/
+@[simp]
+theorem signMulEquiv_symm_left_single (x : Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ) :
+    ((signMulEquiv (R := R) v A ε hβ).symm x).left.ofConv
+      (MonoidAlgebra.single (ofAdd (v default)) 1) = x.left := by
+  rw [← coe_signMulEquiv_left v A ε hβ, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem signMulEquiv_symm_right (x : Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ) :
+    ((signMulEquiv (R := R) v A ε hβ).symm x).right = x.right := (rfl)
 
 end Sign
 
