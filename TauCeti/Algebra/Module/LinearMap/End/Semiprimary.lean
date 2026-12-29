@@ -47,9 +47,7 @@ namespace TauCeti
 instance Module.End.isSemiprimaryRing {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]
     [Module R M] [IsNoetherian R M] [IsArtinian R M] : IsSemiprimaryRing (Module.End R M) :=
   have : IsSemiprimaryRing (End (ModuleCat.of R M)) :=
-    isSemiprimaryRing_end_of_length_ne_top (by
-      rw [ModuleCat.length_eq]
-      exact Module.length_ne_top)
+    isSemiprimaryRing_end_of_length_ne_top (ModuleCat.length_ne_top _)
   (ModuleCat.endRingEquiv (ModuleCat.of R M)).isSemiprimaryRing
 
 end TauCeti
