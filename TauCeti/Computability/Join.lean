@@ -86,6 +86,13 @@ theorem two_mul_mem_join {x : ℕ} : 2 * x ∈ A.join B ↔ x ∈ A := by
 theorem two_mul_add_one_mem_join {x : ℕ} : 2 * x + 1 ∈ A.join B ↔ x ∈ B := by
   simp [mem_join, Nat.mul_add_div]
 
+/-- The parity join is injective in both arguments. -/
+@[simp]
+theorem join_inj {A₁ B₁ A₂ B₂ : Set ℕ} : A₁.join B₁ = A₂.join B₂ ↔ A₁ = A₂ ∧ B₁ = B₂ := by
+  refine ⟨fun h => ⟨Set.ext fun x => ?_, Set.ext fun x => ?_⟩, fun ⟨h₁, h₂⟩ => by rw [h₁, h₂]⟩
+  · simpa only [two_mul_mem_join] using Set.ext_iff.1 h (2 * x)
+  · simpa only [two_mul_add_one_mem_join] using Set.ext_iff.1 h (2 * x + 1)
+
 /-- `A` one-one reduces to `A ⊕ B`, by `x ↦ 2x`. -/
 theorem oneOneReducible_join_left : OneOneReducible (· ∈ A) (· ∈ A.join B) :=
   ⟨fun x => 2 * x, (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp,

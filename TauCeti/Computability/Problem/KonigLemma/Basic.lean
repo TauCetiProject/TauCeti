@@ -260,7 +260,7 @@ theorem isPath_witnessCodeTree_iff {f : ℕ → ℕ} :
 
 /-- Membership in the witness-code tree only inspects `b` below the length and the entries of the
 node. -/
-private theorem mem_witnessCodeTree_iff_bounded {σ : List ℕ} :
+theorem mem_witnessCodeTree_iff_bounded {σ : List ℕ} :
     σ ∈ witnessCodeTree b ↔ ∀ i < σ.length,
       (σ.getD i 0 = 0 ∧ ∀ s < σ.length, b (i, s) = false) ∨
       (σ.getD i 0 ≠ 0 ∧ b (i, σ.getD i 0 - 1) = true ∧
