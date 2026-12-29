@@ -8,30 +8,32 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Generator
 public import TauCeti.CategoryTheory.Monoidal.SubquotientHull
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
-import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Rigid.Exact
 import TauCeti.CategoryTheory.Semisimple.Multiplicity
 import TauCeti.CategoryTheory.Semisimple.Object
+import TauCeti.CategoryTheory.Simple.Biproduct
 
 /-!
 # Families of simple objects closed under Cartan products
 
 The irreducible representations of a split reductive group in characteristic zero are indexed by
 the monoid of dominant weights, and the tensor product `V_μ ⊗ V_ν` contains `V_(μ + ν)`, the
-*Cartan product* of `V_μ` and `V_ν`. This file isolates that structure in an arbitrary monoidal
-category `C`. A *Cartan family* (`TauCeti.IsCartanFamily`) is a family `S : M → C` of pairwise
-nonisomorphic simple objects, indexed by a type `M` with an addition, such that every object of `C`
-is a finite direct sum of members and `S (μ + ν)` is a subquotient of a finite sum of copies of
-`S μ ⊗ S ν`. Nothing is assumed about the other constituents of `S μ ⊗ S ν`, and the members need
-not have scalar endomorphisms.
+*Cartan product* of `V_μ` and `V_ν`. This file isolates that structure in a preadditive monoidal
+category `C` with finite biproducts. A *Cartan family* (`TauCeti.IsCartanFamily`) is a family
+`S : M → C` of pairwise nonisomorphic simple objects, indexed by a type `M` with an addition, such
+that every object of `C` is a finite direct sum of members and `S (μ + ν)` is a subquotient of a
+finite sum of copies of `S μ ⊗ S ν`. Nothing is assumed about the other constituents of
+`S μ ⊗ S ν`, and the members need not have scalar endomorphisms.
 
-Two properties of the index `M` then control the tensor structure of `C`.
+Two properties of the index `M` then control the tensor structure of an abelian `C`.
 
-* If `M` is finitely generated, the sum of the `S g` over a finite set of generators
-  tensor-generates `C` (`TauCeti.IsCartanFamily.exists_isTensorGenerator`).
-* If the multiples of every nonzero `μ` are pairwise distinct, then a tensor-closed hull of a
-  single object consists of sums of units (`TauCeti.IsCartanFamily.isSumOfUnits_of_tensorLE`). A
-  hull containing `S μ` and closed under tensor products contains all the `S (n • μ)`, `n ≥ 1`, but
-  the hull of one object contains only finitely many simple objects up to isomorphism.
+* Suppose that every object of `C` has a right dual. If finitely many `g i` generate `M`, the sum of
+  the `S (g i)` tensor-generates `C` (`TauCeti.IsCartanFamily.isTensorGenerator_biproduct`).
+* Suppose that `M` is a monoid and that the unit of `C` is simple. If the multiples of every nonzero
+  `μ` are pairwise distinct, then a tensor-closed hull of a single object consists of sums of units
+  (`TauCeti.IsCartanFamily.isSumOfUnits_of_tensorLE`). A hull containing `S μ` and closed under
+  tensor products contains all the `S (n • μ)`, `n ≥ 1`, but the hull of one object contains only
+  finitely many simple objects up to isomorphism.
 
 For the representations of an affine group scheme these are the categorical forms of being of finite
 type and of being connected (Deligne–Milne, Proposition 2.20 and Corollary 2.22).
@@ -49,11 +51,16 @@ everything. It also needs the members to be nonisomorphic: the powers `sgn ^ n` 
 * `TauCeti.IsCartanFamily.of_isFiniteSemisimpleCategory` and
   `TauCeti.IsSplitSimpleFamily.isCartanFamily`: Cartan families from the simple objects of a finite
   semisimple category, and from a split simple family.
-* `TauCeti.isCartanFamily_obj_iff`: Cartan families correspond under a monoidal equivalence.
-* `TauCeti.exists_isTensorGenerator_of_isAddFG`: tensor generation, without simplicity.
-* `TauCeti.IsCartanFamily.nonempty_iso_tensorUnit`: the member at `0` is the unit.
+* `CategoryTheory.Equivalence.isCartanFamily_obj_iff`: Cartan families correspond under a monoidal
+  equivalence.
+* `TauCeti.IsCartanFamily.isTensorGenerator_biproduct` and
+  `TauCeti.IsCartanFamily.exists_isTensorGenerator`: tensor generators of a right rigid category.
+* `TauCeti.IsCartanFamily.nonempty_iso_tensorUnit`: the member at `0` is the unit, if the unit is
+  simple.
 * `TauCeti.IsCartanFamily.finite_setOf_subquotientHull`: a hull contains finitely many members.
-* `TauCeti.IsCartanFamily.isSumOfUnits_of_tensorLE`: tensor-closed hulls are trivial.
+* `TauCeti.IsCartanFamily.isSumOfUnits_of_tensorLE`: if the unit is simple and the multiples of
+  every nonzero index are pairwise distinct, an object with a tensor-closed hull is a
+  finite sum of units.
 
 ## References
 
@@ -71,7 +78,7 @@ namespace TauCeti
 
 universe v u v' u'
 
-section Definition
+section Preadditive
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
   [MonoidalCategory C] {M : Type*}
@@ -103,7 +110,54 @@ theorem IsSplitSimpleFamily.isCartanFamily {k : Type*} [Field k] [CategoryTheory
     exact ⟨κ, inferInstance, f, e⟩
   subquotientHull_tensor := h
 
-end Definition
+namespace IsCartanFamily
+
+variable [Add M] {S : M → C} (hS : IsCartanFamily S)
+include hS
+
+/-- Every simple object is isomorphic to a member of a Cartan family. -/
+theorem exists_nonempty_iso (X : C) [Simple X] : ∃ μ, Nonempty (S μ ≅ X) := by
+  obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  obtain ⟨k, hk⟩ := exists_nonempty_iso_of_iso_biproduct e
+  exact ⟨f k, hk⟩
+
+/-- A family isomorphic to a Cartan family is a Cartan family. -/
+theorem of_iso {T : M → C} (e : ∀ μ, S μ ≅ T μ) : IsCartanFamily T where
+  simple μ := have := hS.simple μ; Simple.of_iso (e μ).symm
+  eq_of_iso {μ ν} i := hS.eq_of_iso (e μ ≪≫ i ≪≫ (e ν).symm)
+  exists_iso_biproduct X := by
+    obtain ⟨κ, _, f, ⟨i⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨κ, inferInstance, f, ⟨i ≪≫ biproduct.mapIso fun k ↦ e (f k)⟩⟩
+  subquotientHull_tensor μ ν := (subquotientHull _).prop_of_iso (e (μ + ν))
+    ((hS.subquotientHull_tensor μ ν).mono_left (e μ ⊗ᵢ e ν).hom)
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasFiniteBiproducts D]
+  [MonoidalCategory D]
+
+/-- A monoidal equivalence sends Cartan families to Cartan families. -/
+theorem map_equivalence (E : C ≌ D) [E.functor.Monoidal] :
+    IsCartanFamily fun μ ↦ E.functor.obj (S μ) where
+  simple μ := have := hS.simple μ; simple_obj E.functor (S μ)
+  eq_of_iso i := hS.eq_of_iso (E.functor.preimageIso i)
+  exists_iso_biproduct X := by
+    obtain ⟨κ, _, f, ⟨i⟩⟩ := hS.exists_iso_biproduct (E.inverse.obj X)
+    exact ⟨κ, inferInstance, f,
+      ⟨(E.counitIso.app X).symm ≪≫ E.functor.mapIso i ≪≫ E.functor.mapBiproduct _⟩⟩
+  subquotientHull_tensor μ ν := ((E.subquotientHull_obj_iff _ _).2
+    (hS.subquotientHull_tensor μ ν)).mono_left (Functor.Monoidal.μIso E.functor _ _).inv
+
+end IsCartanFamily
+
+/-- A monoidal equivalence preserves and reflects Cartan families. -/
+@[simp]
+theorem _root_.CategoryTheory.Equivalence.isCartanFamily_obj_iff {D : Type u'} [Category.{v'} D]
+    [Preadditive D] [HasFiniteBiproducts D] [MonoidalCategory D] [Add M] {S : M → C} (E : C ≌ D)
+    [E.functor.Monoidal] : (IsCartanFamily fun μ ↦ E.functor.obj (S μ)) ↔ IsCartanFamily S := by
+  let := E.inverseMonoidal
+  exact ⟨fun h ↦ (h.map_equivalence E.symm).of_iso fun μ ↦ (E.unitIso.app (S μ)).symm,
+    fun h ↦ h.map_equivalence E⟩
+
+end Preadditive
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
@@ -124,83 +178,7 @@ theorem IsCartanFamily.of_isFiniteSemisimpleCategory {C : Type u} [Category.{v} 
     exact ⟨κ, inferInstance, f, ⟨e ≪≫ biproduct.mapIso fun k ↦ (i k).some⟩⟩
   subquotientHull_tensor := h
 
-section Transport
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
-  {D : Type u'} [Category.{v'} D] [Abelian D] [MonoidalCategory D] {M : Type*} [Add M] {S : M → C}
-
-/-- A family isomorphic to a Cartan family is a Cartan family. -/
-theorem IsCartanFamily.of_iso (hS : IsCartanFamily S) {T : M → C} (e : ∀ μ, S μ ≅ T μ) :
-    IsCartanFamily T where
-  simple μ := have := hS.simple μ; Simple.of_iso (e μ).symm
-  eq_of_iso {μ ν} i := hS.eq_of_iso (e μ ≪≫ i ≪≫ (e ν).symm)
-  exists_iso_biproduct X := by
-    obtain ⟨κ, _, f, ⟨i⟩⟩ := hS.exists_iso_biproduct X
-    exact ⟨κ, inferInstance, f, ⟨i ≪≫ biproduct.mapIso fun k ↦ e (f k)⟩⟩
-  subquotientHull_tensor μ ν := subquotientHull_le_of_mem
-    ((subquotientHull _).prop_of_iso (e μ ⊗ᵢ e ν).symm subquotientHull_self) _
-    ((subquotientHull _).prop_of_iso (e (μ + ν)) (hS.subquotientHull_tensor μ ν))
-
-/-- A monoidal equivalence sends Cartan families to Cartan families. -/
-theorem IsCartanFamily.map_equivalence (hS : IsCartanFamily S) (E : C ≌ D) [E.functor.Monoidal] :
-    IsCartanFamily fun μ ↦ E.functor.obj (S μ) where
-  simple μ := have := hS.simple μ; simple_obj E.functor (S μ)
-  eq_of_iso i := hS.eq_of_iso (E.functor.preimageIso i)
-  exists_iso_biproduct X := by
-    obtain ⟨κ, _, f, ⟨i⟩⟩ := hS.exists_iso_biproduct (E.inverse.obj X)
-    exact ⟨κ, inferInstance, f,
-      ⟨(E.counitIso.app X).symm ≪≫ E.functor.mapIso i ≪≫ E.functor.mapBiproduct _⟩⟩
-  subquotientHull_tensor μ ν := subquotientHull_le_of_mem
-    ((subquotientHull _).prop_of_iso (Functor.Monoidal.μIso E.functor _ _) subquotientHull_self) _
-    ((E.subquotientHull_obj_iff _ _).2 (hS.subquotientHull_tensor μ ν))
-
-/-- A monoidal equivalence preserves and reflects Cartan families. -/
-@[simp]
-theorem isCartanFamily_obj_iff (E : C ≌ D) [E.functor.Monoidal] :
-    (IsCartanFamily fun μ ↦ E.functor.obj (S μ)) ↔ IsCartanFamily S := by
-  let := E.inverseMonoidal
-  exact ⟨fun h ↦ (h.map_equivalence E.symm).of_iso fun μ ↦ (E.unitIso.app (S μ)).symm,
-    fun h ↦ h.map_equivalence E⟩
-
-end Transport
-
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] {M : Type*} {S : M → C}
-
-/-- **Tensor generators from generators of the index.** Let `S : M → C` be a family of objects of a
-rigid abelian category, indexed by a type `M` with an addition, such that every object is a
-subquotient of a finite direct sum of members and `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If
-`M` is finitely generated, then `C` has a tensor generator, namely the sum of the `S g` over a
-finite set of generators `g`. The members of `S` need not be simple. -/
-theorem exists_isTensorGenerator_of_isAddFG [RigidCategory C] [Add M] [IsAddFG M]
-    (hS : ∀ X : C, ∃ (κ : Type) (_ : Finite κ) (f : κ → M), subquotientHull (⨁ fun k ↦ S (f k)) X)
-    (hadd : ∀ μ ν : M, subquotientHull (S μ ⊗ S ν) (S (μ + ν))) :
-    ∃ X : C, IsTensorGenerator X := by
-  -- Tensoring has adjoints on both sides, so it is additive.
-  have := monoidalPreadditive_of_isLeftAdjoint C
-  obtain ⟨T, hT⟩ := AddSemigroup.exists_of_isAddFG M
-  obtain ⟨n, ⟨σ⟩⟩ := Finite.exists_equiv_fin T
-  let F (i : Fin n) : C := S (σ.symm i)
-  have hSμ (μ : M) : ∃ W, tensorPowRetractHull (⨁ F) W ∧ subquotientHull W (S μ) := by
-    have hμ : μ ∈ AddSubsemigroup.closure (T : Set M) := hT ▸ AddSubsemigroup.mem_top μ
-    induction hμ using AddSubsemigroup.closure_induction with
-    | mem g hg =>
-      -- A generator is a summand of `⨁ F`.
-      have hF : F (σ ⟨g, hg⟩) = S g := by simp [F]
-      rw [← hF]
-      exact ⟨_, (tensorPowRetractHull (⨁ F)).prop_of_retract
-        ⟨biproduct.ι F _, biproduct.π F _, biproduct.ι_π_self F _⟩ (tensorPowRetractHull_self _),
-        subquotientHull_self⟩
-    | add μ ν _ _ hμ hν =>
-      obtain ⟨V, hV, hVμ⟩ := hμ
-      obtain ⟨W, hW, hWν⟩ := hν
-      exact ⟨V ⊗ W, ObjectProperty.prop_tensor hV hW,
-        subquotientHull_le_of_mem (hVμ.tensor hWν) _ (hadd μ ν)⟩
-  refine ⟨⨁ F, .of_tensorPowRetractHull fun Y ↦ ?_⟩
-  obtain ⟨κ, _, f, hf⟩ := hS Y
-  choose W hW hWf using fun k ↦ hSμ (f k)
-  refine ⟨⨁ W, tensorPowRetractHull_biproduct hW, subquotientHull_le_of_mem ?_ _ hf⟩
-  exact subquotientHull_biproduct _ fun k ↦ subquotientHull_le_of_mem
-    ((subquotientHull (⨁ W)).prop_of_mono (biproduct.ι W k) subquotientHull_self) _ (hWf k)
 
 namespace IsCartanFamily
 
@@ -215,21 +193,30 @@ theorem isFiniteSemisimpleCategory : IsFiniteSemisimpleCategory C where
     obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
     exact IsSemisimpleObject.of_iso_biproduct (fun k ↦ hS.simple (f k)) e
 
-/-- **A finitely generated Cartan family gives a tensor generator.** -/
-theorem exists_isTensorGenerator [RigidCategory C] [IsAddFG M] :
-    ∃ X : C, IsTensorGenerator X :=
-  exists_isTensorGenerator_of_isAddFG (S := S) (fun X ↦ by
-    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-    exact ⟨κ, inferInstance, f, (subquotientHull _).prop_of_iso e.symm subquotientHull_self⟩)
-    hS.subquotientHull_tensor
-
-/-- Every simple object is isomorphic to a member of a Cartan family. -/
-theorem exists_nonempty_iso (X : C) [Simple X] : ∃ μ, Nonempty (S μ ≅ X) := by
+/-- **Tensor generators from generators of the index.** If a finite family `g` generates `M`, the
+sum of the members `S (g i)` of a Cartan family tensor-generates a right rigid category. -/
+theorem isTensorGenerator_biproduct [RightRigidCategory C] {ι : Type*} [Finite ι] {g : ι → M}
+    (hg : AddSubsemigroup.closure (Set.range g) = ⊤) : IsTensorGenerator (⨁ fun i ↦ S (g i)) := by
+  have := RightRigidCategory.monoidalPreadditive C
+  have := hS.isFiniteSemisimpleCategory
+  -- By rigidity `X ⊗ -` preserves monomorphisms and `- ⊗ X` preserves epimorphisms. The other two
+  -- conditions hold since monomorphisms and epimorphisms split.
+  have (X : C) : (tensorRight X).PreservesMonomorphisms :=
+    ⟨fun f _ ↦ have := isSplitMono_of_mono f; inferInstance⟩
+  have (X : C) : (tensorLeft X).PreservesEpimorphisms :=
+    ⟨fun f _ ↦ have := (IsFiniteSemisimpleCategory.isSemisimpleObject _).isSplitEpi f
+      inferInstance⟩
+  refine isTensorGenerator_biproduct_of_closure_eq_top (fun X ↦ ?_) hS.subquotientHull_tensor hg
   obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-  have hf (k : κ) := hS.simple (f k)
-  obtain ⟨a, ha⟩ := exists_equiv_of_iso_biproduct_simples (fun _ : Unit ↦ X) _
-    (biproductUniqueIso (fun _ : Unit ↦ X) ≪≫ e)
-  exact ⟨f (a ()), (ha ()).map Iso.symm⟩
+  exact ⟨κ, inferInstance, f, (subquotientHull _).prop_of_iso e.symm subquotientHull_self⟩
+
+/-- **A Cartan family with finitely generated index gives a tensor generator** of a right rigid
+category, namely the sum of the members at finitely many generators
+(`TauCeti.IsCartanFamily.isTensorGenerator_biproduct`). -/
+theorem exists_isTensorGenerator [RightRigidCategory C] [IsAddFG M] :
+    ∃ X : C, IsTensorGenerator X := by
+  obtain ⟨T, hT⟩ := AddSemigroup.exists_of_isAddFG M
+  exact ⟨_, hS.isTensorGenerator_biproduct (g := ((↑) : T → M)) (by simpa using hT)⟩
 
 /-- The hull of an object contains only finitely many members of a Cartan family. -/
 theorem finite_setOf_subquotientHull (X : C) : {μ | subquotientHull X (S μ)}.Finite := by
@@ -247,23 +234,23 @@ theorem finite_setOf_subquotientHull (X : C) : {μ | subquotientHull X (S μ)}.F
 
 end Add
 
-section AddMonoid
-
-variable [AddMonoid M] (hS : IsCartanFamily S)
-include hS
-
 /-- **The member at zero is the unit**, if the unit is simple. -/
-theorem nonempty_iso_tensorUnit [Simple (𝟙_ C)] : Nonempty (S 0 ≅ 𝟙_ C) := by
+theorem nonempty_iso_tensorUnit [AddZeroClass M] (hS : IsCartanFamily S) [Simple (𝟙_ C)] :
+    Nonempty (S 0 ≅ 𝟙_ C) := by
   obtain ⟨μ, ⟨e⟩⟩ := hS.exists_nonempty_iso (𝟙_ C)
   have := hS.simple
   -- `S μ = S (0 + μ)` is a constituent of `S 0 ⊗ S μ ≅ S 0`, so it is isomorphic to `S 0`.
-  have h : subquotientHull (S 0) (S (0 + μ)) := subquotientHull_le_of_mem
-    ((subquotientHull (S 0)).prop_of_iso (whiskerLeftIso _ e ≪≫ ρ_ _).symm subquotientHull_self) _
-    (hS.subquotientHull_tensor 0 μ)
+  have h : subquotientHull (S 0) (S (0 + μ)) :=
+    (hS.subquotientHull_tensor 0 μ).mono_left (whiskerLeftIso _ e ≪≫ ρ_ _).hom
   rw [zero_add] at h
   obtain ⟨f, hf⟩ := (IsSemisimpleObject.of_simple (S 0)).subquotientHull_iff_exists_ne_zero.1 h
   have := isIso_of_hom_simple hf
   exact ⟨(asIso f).symm ≪≫ e⟩
+
+section AddMonoid
+
+variable [AddMonoid M] (hS : IsCartanFamily S)
+include hS
 
 /-- A tensor-closed hull which contains `S μ` contains `S (n • μ)` for all `n ≠ 0`. -/
 theorem subquotientHull_nsmul {X : C}

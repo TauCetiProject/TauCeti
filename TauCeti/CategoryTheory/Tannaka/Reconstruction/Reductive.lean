@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CartanFamily
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
+public import TauCeti.CategoryTheory.Tannaka.Reconstruction.LinearlyReductive
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.Monoid
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiniteSemisimple
 
 /-!
 # Reductivity of the group of a rigid neutral Tannakian category
@@ -29,12 +29,13 @@ a geometrically connected group of finite type is reductive exactly when `C` is 
 
 Finite type and connectedness can be read off from the simple objects of `C` when these are indexed
 by weights: suppose that `C` has a Cartan family `S : M → C` (`TauCeti.IsCartanFamily`), that is,
-the `S μ` are the simple objects of `C`, every object is a finite direct sum of simple objects, and
-`S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If `M` is finitely generated and the multiples of
-every nonzero element of `M` are pairwise distinct, then in characteristic zero the group is
-reductive. The monoid of dominant weights of a root pairing over `ℤ` with finitely generated weight
-lattice has both properties, so a neutral Tannakian category whose simple objects are indexed by
-dominant weights in this way is the category of representations of a reductive group
+the `S μ` represent each isomorphism class of simple objects of `C` exactly once, every object is a
+finite direct sum of members, and `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If `M` is finitely
+generated and the multiples of every nonzero element of `M` are pairwise distinct, then in
+characteristic zero the group is reductive. The monoid of dominant weights of a root pairing over
+`ℤ` with finitely generated weight lattice has both properties, so a neutral Tannakian category
+whose simple objects are indexed by dominant weights in this way is the category of representations
+of a reductive group
 (`CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_dominantWeights`). For the Satake
 category of a reductive group, with the intersection cohomology sheaves indexed by dominant
 coweights, this is how the dual group is shown to be reductive. The indexing root pairing is only
@@ -43,8 +44,6 @@ group.
 
 ## Main results
 
-* `CategoryTheory.Functor.isLinearlyReductive_reconstructionCoalgebra_iff`: linear reductivity is
-  finite semisimplicity.
 * `CategoryTheory.Functor.reductive_reconstructionCoalgebra_iff`: reductivity is finite
   semisimplicity, for a connected group of finite type in characteristic zero.
 * `CategoryTheory.Functor.finiteType_reconstructionCoalgebra_of_isCartanFamily`,
@@ -78,15 +77,6 @@ variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.
   [Abelian C] (ω : C ⥤ ModuleCat.{u} K) [ω.Additive] [PreservesFiniteLimits ω]
   [ω.PreservesEpimorphisms] [∀ X, Module.Finite K (ω.obj X)]
   [CategoryTheory.Linear K C] [ω.Linear K] [ω.Faithful]
-
-/-- **Linear reductivity is semisimplicity.** The coalgebra of an abelian category with a fibre
-functor is linearly reductive exactly when the category is finite semisimple. The tensor product
-plays no role. -/
-theorem isLinearlyReductive_reconstructionCoalgebra_iff :
-    Coalgebra.IsLinearlyReductive.{u, u, u} K ω.ReconstructionCoalgebra ↔
-      IsFiniteSemisimpleCategory C :=
-  Coalgebra.isLinearlyReductive_iff_isFiniteSemisimpleCategory.trans
-    (IsFiniteSemisimpleCategory.iff_of_equivalence ω.reconstructionEquivalence).symm
 
 variable [MonoidalCategory C] [BraidedCategory C] [ω.Braided] [LeftRigidCategory C]
 

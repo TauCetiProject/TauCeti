@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subsemigroup.Basic
 public import TauCeti.CategoryTheory.Abelian.SubquotientHull
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
+import TauCeti.CategoryTheory.Monoidal.SubquotientHull
 
 /-!
 # Tensor generators
@@ -40,6 +42,9 @@ comodules be read on any category monoidally equivalent to them.
   `TauCeti.isTensorGenerator_iff`.
 * `TauCeti.IsTensorGenerator.of_tensorPow` and `TauCeti.IsTensorGenerator.of_tensorPowRetractHull`:
   it suffices to reach every object from tensor powers of `X`, without its dual.
+* `TauCeti.isTensorGenerator_biproduct_of_closure_eq_top`: for a family `S : M → C` which reaches
+  every object and in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`, finitely many generators
+  `g i` of `M` give the tensor generator `⨁ i, S (g i)`.
 * `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
@@ -94,11 +99,52 @@ theorem IsTensorGenerator.of_tensorPowRetractHull {C : Type u} [Category.{v} C] 
   refine .of_tensorPow fun Y ↦ ?_
   obtain ⟨W, hW, hY⟩ := h Y
   obtain ⟨ι, _, Z, i, p, _, hp⟩ := subquotientHull_iff.1 hY
-  obtain ⟨κ, _, a, ⟨r⟩⟩ := (tensorPowRetractHull_iff X W).1 hW
-  exact ⟨Σ _ : ι, κ, inferInstance, fun j ↦ a j.2, Z,
-    i ≫ biproduct.map (fun _ ↦ r.i) ≫
-      (biproductBiproductIso (fun _ : ι ↦ κ) fun _ k ↦ tensorPow X (a k)).hom, p,
-    inferInstance, hp⟩
+  -- The sum of the copies of `W` is itself a retract of a finite sum of tensor powers.
+  obtain ⟨κ, _, a, ⟨r⟩⟩ :=
+    (tensorPowRetractHull_iff X _).1 (tensorPowRetractHull_biproduct fun _ : ι ↦ hW)
+  exact ⟨κ, inferInstance, a, Z, i ≫ r.i, p, mono_comp _ _, hp⟩
+
+section Family
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+/-- **Tensor generators from generators of an index.** Let `S : M → C` be a family of objects of an
+abelian monoidal category, indexed by a type `M` with an addition, such that every object is a
+subquotient of a finite direct sum of members and `S (μ + ν)` is a subquotient of a finite sum of
+copies of `S μ ⊗ S ν`. If the finite family `g` generates `M`, then the sum of the objects `S (g i)`
+tensor-generates `C`, provided that it has a right dual and that tensoring is additive and preserves
+monomorphisms and epimorphisms in each variable. -/
+theorem isTensorGenerator_biproduct_of_closure_eq_top {C : Type u} [Category.{v} C] [Abelian C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [∀ X : C, (tensorLeft X).PreservesMonomorphisms]
+    [∀ X : C, (tensorRight X).PreservesMonomorphisms]
+    [∀ X : C, (tensorLeft X).PreservesEpimorphisms]
+    [∀ X : C, (tensorRight X).PreservesEpimorphisms] {M : Type*} [Add M] {S : M → C}
+    (hS : ∀ X : C, ∃ (κ : Type) (_ : Finite κ) (f : κ → M), subquotientHull (⨁ fun k ↦ S (f k)) X)
+    (hadd : ∀ μ ν : M, subquotientHull (S μ ⊗ S ν) (S (μ + ν))) {ι : Type*} [Finite ι] {g : ι → M}
+    (hg : AddSubsemigroup.closure (Set.range g) = ⊤) [HasRightDual (⨁ fun i ↦ S (g i))] :
+    IsTensorGenerator (⨁ fun i ↦ S (g i)) := by
+  let G : C := ⨁ fun i ↦ S (g i)
+  -- Every member is a subquotient of a retract of a finite sum of tensor powers of `G`.
+  have hSμ (μ : M) : ∃ W, tensorPowRetractHull G W ∧ subquotientHull W (S μ) := by
+    have hμ : μ ∈ AddSubsemigroup.closure (Set.range g) := hg ▸ AddSubsemigroup.mem_top μ
+    induction hμ using AddSubsemigroup.closure_induction with
+    | mem _ h =>
+      obtain ⟨i, rfl⟩ := h
+      exact ⟨S (g i), (tensorPowRetractHull G).prop_of_retract
+        ((biproduct.bicone fun i ↦ S (g i)).retract i) (tensorPowRetractHull_self G),
+        subquotientHull_self⟩
+    | add μ ν _ _ hμ hν =>
+      obtain ⟨V, hV, hVμ⟩ := hμ
+      obtain ⟨W, hW, hWν⟩ := hν
+      exact ⟨V ⊗ W, ObjectProperty.prop_tensor hV hW,
+        subquotientHull_le_of_mem (hVμ.tensor hWν) _ (hadd μ ν)⟩
+  refine .of_tensorPowRetractHull fun Y ↦ ?_
+  obtain ⟨κ, _, f, hf⟩ := hS Y
+  choose W hW hWf using fun k ↦ hSμ (f k)
+  exact ⟨⨁ W, tensorPowRetractHull_biproduct hW, subquotientHull_le_of_mem
+    (subquotientHull_biproduct _ fun k ↦ (hWf k).mono_left (biproduct.ι W k)) _ hf⟩
+
+end Family
 
 end TauCeti
 

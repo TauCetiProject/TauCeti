@@ -13,9 +13,9 @@ import TauCeti.CategoryTheory.Monoidal.Mono
 /-!
 # Subquotient hulls and tensor products
 
-If the tensor product preserves monomorphisms and epimorphisms in each variable, the tensor product
-of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of `X ⊗ X'`
-(`TauCeti.subquotientHull.tensor`).
+If the tensor product is additive and preserves monomorphisms and epimorphisms in each variable, the
+tensor product of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of
+`X ⊗ X'` (`TauCeti.subquotientHull.tensor`).
 
 A monoidal equivalence identifies the hulls of corresponding objects, including the condition
 that these hulls are closed under tensor products. Together with transport of sums of units,
@@ -39,7 +39,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
 
 /-- **Tensor products of subquotients.** If `Y` is a subquotient of a finite sum of copies of `X`,
 and `Y'` of a finite sum of copies of `X'`, then `Y ⊗ Y'` is a subquotient of a finite sum of copies
-of `X ⊗ X'`, provided that tensoring preserves monomorphisms and epimorphisms. -/
+of `X ⊗ X'`, provided that tensoring is additive and preserves monomorphisms and epimorphisms in
+each variable. -/
 theorem subquotientHull.tensor [∀ X : C, (tensorLeft X).PreservesMonomorphisms]
     [∀ X : C, (tensorRight X).PreservesMonomorphisms]
     [∀ X : C, (tensorLeft X).PreservesEpimorphisms]
