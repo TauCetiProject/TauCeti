@@ -52,6 +52,9 @@ nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebra
   slopes are equal.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
   with entries `π ^ μ i` has the Newton slopes `μ i`.
+* `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal`: if the `r`-fold
+  twisted norm of `b` is the diagonal matrix with entries `π ^ a i`, the class of `b` has the Newton
+  slopes `a i / r`.
 * `MonoidHom.TwistedConjClasses.bijOn_kottwitzInvariant_isBasic`: in positive rank the Kottwitz
   invariant is a bijection from the basic classes to `ℤ`.
 
@@ -177,6 +180,20 @@ theorem hasNewtonSlopes_mk_diagonal_zpow (σ : L →+* L) (ϖ : Lˣ) (μ : ι �
   rcases eq_or_ne j i with rfl | hj
   · simp
   · simp [hj]
+
+/-- Let `r ≠ 0`. If the `r`-fold twisted norm `b σ(b) ⋯ σ ^ (r - 1)(b)` is the diagonal matrix with
+entries `π ^ a i`, then the class of `b` has the Newton slopes `a i / r`. -/
+theorem hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal {b : GeneralLinearGroup ι L} {r : ℕ}
+    (hr : r ≠ 0) {a : ι → ℤ}
+    (h : ((GeneralLinearGroup.map σ).twistedNorm r b : Matrix ι ι L) =
+      diagonal fun i ↦ π ^ a i) :
+    (mk (GeneralLinearGroup.map σ) b).HasNewtonSlopes π fun i ↦ (a i / r : ℚ) := by
+  refine hasNewtonSlopes_mk.2
+    (LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal (Pi.basisFun L ι) hr ?_)
+  rw [toMatrix_basisFun_mulVecSemilinear, ← h]
+  exact (map_twistedNorm (Units.coeHom (Matrix ι ι L)) (τ := GeneralLinearGroup.map σ)
+    (τ' := (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom)
+    (fun x ↦ Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply σ i j x) r b).symm
 
 /-- **Uniqueness of the Newton slopes of a class.** If `σ` preserves a valuation `v` with
 `v π ≠ 1`, any two tuples of Newton slopes of a class agree after a reindexing. -/
