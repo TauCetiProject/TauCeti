@@ -41,7 +41,7 @@ theorem contDiffOn_of_contDiffOn_sub_intervalIntegral {f : ℝ → E} {a L : ℝ
   | succ k ih =>
     have ih := ih ((Nat.cast_le.2 k.le_succ).trans hk)
     have hint {b c : ℝ} (hb : a < b) (hc : a < c) : IntervalIntegrable f volume b c :=
-      (hf.mono fun _ hu ↦ (lt_min hb hc).trans_le (mem_Icc.1 hu).1).intervalIntegrable
+      (hf.mono (ordConnected_Ioi.uIcc_subset hb hc)).intervalIntegrable
     have ha : a < a + 1 := lt_add_one a
     -- the primitive of `f` has one more derivative than `f`
     have hprim : ContDiffOn ℝ (k + 1 : ℕ) (fun t ↦ ∫ u in (a + 1)..t, f u) (Ioi a) := by

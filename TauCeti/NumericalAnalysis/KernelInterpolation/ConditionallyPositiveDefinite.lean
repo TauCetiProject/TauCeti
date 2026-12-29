@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -60,6 +62,8 @@ augmented interpolant reproduces the polynomials of degree `< m`
   `< 2 m` in `(x, y)`, in particular the powers `(‖x - y‖²) ^ j`, `j < m`.
 * `TauCeti.IsCondPosSemidef.sum_sum_nonneg`, `TauCeti.IsCondPosDef.sum_sum_pos`: the quadratic
   form at centres indexed by a finite type.
+* `TauCeti.IsCondPosSemidef.neg_fwdDiff_sq_norm`: for a radial kernel `φ (‖x - y‖²)` and `h ≥ 0`,
+  the differences `φ t - φ (t + h)` lower the order and the dimension by one.
 * `TauCeti.existsUnique_augmentedInterpolant`: unique solvability of the augmented system.
 * `TauCeti.eq_zero_and_eq_of_augmentedInterpolant_eval`: polynomial reproduction.
 
@@ -310,6 +314,40 @@ theorem IsCondPosSemidef.sum_sum_nonneg (hK : IsCondPosSemidef m K) {ι : Type*}
     0 ≤ ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
   rw [← Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm α x K]
   exact hK _ (annihilatesPolynomials_mapDomain x hann)
+
+/-- If `φ (‖x - y‖²)` is conditionally positive semidefinite of order `m + 1` on `ℝᵈ⁺¹` and
+`h ≥ 0`, then `φ (‖x - y‖²) - φ (‖x - y‖² + h)` is conditionally positive semidefinite of order `m`
+on `ℝᵈ`: up to the factor `2` it is the kernel on `ℝᵈ⁺¹` at two parallel copies of `ℝᵈ` at distance
+`√h`, with opposite signs. -/
+theorem IsCondPosSemidef.neg_fwdDiff_sq_norm {φ : ℝ → ℝ}
+    (hφ : IsCondPosSemidef (m + 1) fun x y : EuclideanSpace ℝ (Fin (d + 1)) ↦ φ (‖x - y‖ ^ 2))
+    {h : ℝ} (hh : 0 ≤ h) :
+    IsCondPosSemidef m fun x y : EuclideanSpace ℝ (Fin d) ↦ -fwdDiff h φ (‖x - y‖ ^ 2) := by
+  refine isCondPosSemidef_iff.2 fun c hc ↦ ?_
+  let e (a : ℝ) (x : EuclideanSpace ℝ (Fin d)) := EuclideanSpace.consEquivL ℝ d (a, x)
+  have he (a b : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
+      ‖e a x - e b y‖ ^ 2 = ‖x - y‖ ^ 2 + (a - b) ^ 2 := by
+    rw [← dist_eq_norm, EuclideanSpace.dist_consEquivL_sq, Real.dist_eq, sq_abs, dist_eq_norm,
+      add_comm]
+  have key := hφ.sum_sum_nonneg (ι := c.support ⊕ c.support)
+    (Sum.elim (fun x ↦ e 0 x) fun x ↦ e √h x) (α := Sum.elim (fun x ↦ c x) fun x ↦ -c x)
+    fun p hp ↦ by
+      have hsum := hc.sum_mul_eval_cons_sub_eq_zero hp 0 √h
+      rw [Finsupp.sum, ← Finset.sum_coe_sort] at hsum
+      simp only [mul_sub, Finset.sum_sub_distrib] at hsum
+      simpa only [e, EuclideanSpace.consEquivL_apply, Fintype.sum_sum_type, Sum.elim_inl,
+        Sum.elim_inr, neg_mul, Finset.sum_neg_distrib, ← sub_eq_add_neg] using hsum
+  have hsame (a : ℝ) (x y : EuclideanSpace ℝ (Fin d)) : ‖e a x - e a y‖ ^ 2 = ‖x - y‖ ^ 2 := by
+    simp [he]
+  have hcross (x y : EuclideanSpace ℝ (Fin d)) : ‖e 0 x - e √h y‖ ^ 2 = ‖x - y‖ ^ 2 + h := by
+    simp [he, Real.sq_sqrt hh]
+  have hcross' (x y : EuclideanSpace ℝ (Fin d)) : ‖e √h x - e 0 y‖ ^ 2 = ‖x - y‖ ^ 2 + h := by
+    simp [he, Real.sq_sqrt hh]
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hsame, hcross, hcross',
+    ← Finset.sum_add_distrib] at key
+  refine nonneg_of_mul_nonneg_right (key.trans_eq ?_) two_pos
+  simp only [Finsupp.sum, fwdDiff, Finset.mul_sum, ← Finset.sum_coe_sort c.support]
+  exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
 
 /-- At distinct centres indexed by a finite type, a conditionally positive definite kernel has
 a positive quadratic form on every nonzero coefficient family annihilating the polynomials of
