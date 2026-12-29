@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -34,7 +35,7 @@ for the eigenspaces of `A`.
 
 public section
 
-open Matrix
+open Matrix TauCeti.PDE
 
 namespace Matrix
 
@@ -45,7 +46,7 @@ private theorem PosSemidef.exists_transpose_eq_neg_diagonal [DecidableEq m] {B :
     (hB : B.PosSemidef) {lam : m → ℝ}
     (h : ∀ c : ℝ, ∀ x : m → ℝ, x ≠ 0 → (∀ i, lam i ≠ c → x i = 0) → B *ᵥ x ≠ 0) :
     ∃ S : Matrix m m ℝ, Sᵀ = -S ∧
-      ((1 / 2 : ℝ) • (S * diagonal lam + (S * diagonal lam)ᵀ) + B).PosDef := by
+      (coefficientSymmetricPart (S * diagonal lam) + B).PosDef := by
   have hsymm (i j : m) : B i j = B j i := by simpa using (hB.isHermitian.apply i j).symm
   refine ⟨of fun i j ↦ if lam i = lam j then 0 else 2 * B i j / (lam i - lam j), ?_, ?_⟩
   · ext i j
@@ -59,8 +60,8 @@ private theorem PosSemidef.exists_transpose_eq_neg_diagonal [DecidableEq m] {B :
       ring
   · convert hB.posDef_blockDiagonalPart h using 1
     ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply, mul_diagonal, of_apply,
-      smul_eq_mul, blockDiagonalPart_apply]
+    simp only [Matrix.add_apply, coefficientSymmetricPart_apply, mul_diagonal, of_apply,
+      blockDiagonalPart_apply]
     by_cases hij : lam i = lam j
     · simp [hij]
     · have h₁ : lam i - lam j ≠ 0 := sub_ne_zero.2 hij
@@ -76,7 +77,7 @@ for a real `μ`. Then there is a matrix `K` such that `K A₀` is skew-symmetric
 theorem PosDef.exists_compensatingMatrix {A₀ A B : Matrix m m ℝ} (hA₀ : A₀.PosDef) (hA : A.IsSymm)
     (hB : B.PosSemidef) (h : ∀ φ : m → ℝ, φ ≠ 0 → B *ᵥ φ = 0 → ∀ μ : ℝ, A *ᵥ φ ≠ μ • A₀ *ᵥ φ) :
     ∃ K : Matrix m m ℝ, (K * A₀)ᵀ = -(K * A₀) ∧
-      ((1 / 2 : ℝ) • (K * A + (K * A)ᵀ) + B).PosDef := by
+      (coefficientSymmetricPart (K * A) + B).PosDef := by
   classical
   obtain ⟨P, lam, hP₀, hP⟩ :=
     hA₀.exists_simultaneous_diagonal_real (isHermitian_iff_isSymm.2 hA)
@@ -110,11 +111,8 @@ theorem PosDef.exists_compensatingMatrix {A₀ A B : Matrix m m ℝ} (hA₀ : A�
     have hKA : Qᵀ * (Rᵀ * S * Qᵀ * A) * Q = S * diagonal lam := by
       rw [← hP]
       simp only [← Matrix.mul_assoc, hQRt, Matrix.one_mul]
-    have hKAt : Qᵀ * (Rᵀ * S * Qᵀ * A)ᵀ * Q = (S * diagonal lam)ᵀ := by
-      rw [← hKA]
-      simp [transpose_mul, Matrix.mul_assoc]
-    convert hSB using 1
-    rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
-      Matrix.add_mul, hKA, hKAt]
+    have hsymm := coefficientSymmetricPart_mul_mul_transpose Qᵀ (Rᵀ * S * Qᵀ * A)
+    rw [transpose_transpose, hKA] at hsymm
+    rwa [Matrix.mul_add, Matrix.add_mul, ← hsymm]
 
 end Matrix

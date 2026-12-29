@@ -11,10 +11,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.PDE.EllipticSystem.Legendre
+public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symbol
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.PDE.HyperbolicParabolic.Compensator
@@ -55,10 +56,12 @@ those of the heat equation, and large ones at a uniform exponential rate.
 
 public section
 
-open Matrix Module.End Set
+open Matrix Module.End Set NormedSpace
 open scoped ContDiff Topology
 
 namespace TauCeti
+
+open PDE
 
 variable {ι m : Type*} [Fintype ι]
 
@@ -135,8 +138,7 @@ structure IsCompensatingSymbol (A₀ : Matrix m m ℝ) (A : ι → Matrix m m �
   transpose_mul_eq_neg (σ : EuclideanSpace ℝ ι) : (K σ * A₀)ᵀ = -(K σ * A₀)
   /-- On the unit sphere, the symmetric part of `K(σ) A(σ)` compensates the kernel of `B(σ)`. -/
   posDef {σ : EuclideanSpace ℝ ι} (hσ : ‖σ‖ = 1) :
-    ((1 / 2 : ℝ) • (K σ * advectionSymbol A σ + (K σ * advectionSymbol A σ)ᵀ) +
-      systemSymbol B σ.ofLp).PosDef
+    (coefficientSymmetricPart (K σ * advectionSymbol A σ) + systemSymbol B σ.ofLp).PosDef
 
 variable {A₀ : Matrix m m ℝ} {A : ι → Matrix m m ℝ} {B : Matrix (m × ι) (m × ι) ℝ}
 
@@ -179,8 +181,7 @@ covectors. -/
 private def compensatingSet (A₀ : Matrix m m ℝ) (A : ι → Matrix m m ℝ)
     (B : Matrix (m × ι) (m × ι) ℝ) (σ : EuclideanSpace ℝ ι) : Set (Matrix m m ℝ) :=
   {K | ‖σ‖ = 1 → (K * A₀)ᵀ = -(K * A₀) ∧
-    ((1 / 2 : ℝ) • (K * advectionSymbol A σ + (K * advectionSymbol A σ)ᵀ) +
-      systemSymbol B σ.ofLp).PosDef}
+    (coefficientSymmetricPart (K * advectionSymbol A σ) + systemSymbol B σ.ofLp).PosDef}
 
 private theorem convex_compensatingSet (σ : EuclideanSpace ℝ ι) :
     Convex ℝ (compensatingSet A₀ A B σ) := by
@@ -193,7 +194,8 @@ private theorem convex_compensatingSet (σ : EuclideanSpace ℝ ι) :
     have hB : systemSymbol B σ.ofLp = a • systemSymbol B σ.ofLp + b • systemSymbol B σ.ofLp := by
       rw [← add_smul, hab, one_smul]
     conv_lhs => rw [hB]
-    simp only [Matrix.add_mul, Matrix.smul_mul, transpose_add, transpose_smul]
+    simp only [Matrix.add_mul, Matrix.smul_mul, coefficientSymmetricPart_add,
+      coefficientSymmetricPart_smul]
     module
 
 /-- Near every covector there is a matrix that is compensating for all nearby covectors. -/
@@ -204,13 +206,14 @@ private theorem ShizutaKawashimaCondition.exists_eventually_mem_compensatingSet
   by_cases hσ : ‖σ‖ = 1
   · obtain ⟨K, hK₀, hK⟩ := hA₀.exists_compensatingMatrix (isSymm_advectionSymbol hA σ) (hB σ.ofLp)
       (h σ (norm_ne_zero_iff.1 (hσ ▸ one_ne_zero)))
-    have hsa (τ : EuclideanSpace ℝ ι) : (1 / 2 : ℝ) • (K * advectionSymbol A τ +
-        (K * advectionSymbol A τ)ᵀ) + systemSymbol B τ.ofLp ∈ selfAdjoint (Matrix m m ℝ) := by
+    have hsa (τ : EuclideanSpace ℝ ι) : coefficientSymmetricPart (K * advectionSymbol A τ) +
+        systemSymbol B τ.ofLp ∈ selfAdjoint (Matrix m m ℝ) := by
       rw [selfAdjoint.mem_iff, star_eq_conjTranspose]
       exact isHermitian_iff_isSymm.2
-        (((isSymm_add_transpose_self _).smul _).add (hB τ.ofLp).isHermitian.isSymm)
+        ((coefficientSymmetricPart_isSymm _).add (hB τ.ofLp).isHermitian.isSymm)
     have hcont : Continuous fun τ ↦ (⟨_, hsa τ⟩ : selfAdjoint (Matrix m m ℝ)) := by
       refine Continuous.subtype_mk ?_ hsa
+      simp only [coefficientSymmetricPart_def]
       fun_prop
     refine ⟨K, ?_⟩
     filter_upwards [(isOpen_setOfPred_posDef_selfAdjoint.preimage hcont).mem_nhds hK]
@@ -225,33 +228,30 @@ theorem ShizutaKawashimaCondition.exists_isCompensatingSymbol
     (modelWithCornersSelf ℝ (EuclideanSpace ℝ ι)) (t := compensatingSet A₀ A B)
     convex_compensatingSet (h.exists_eventually_mem_compensatingSet hA₀ hA hB)
   have hLs : ContDiff ℝ ∞ L := L.contMDiff.contDiff
-  have hnorm {σ : EuclideanSpace ℝ ι} (hσ : σ ≠ 0) : ‖‖σ‖⁻¹ • σ‖ = 1 :=
-    norm_smul_inv_norm (𝕜 := ℝ) hσ
   -- Make the smooth selection odd and homogeneous of degree zero.
-  refine ⟨fun σ ↦ (1 / 2 : ℝ) • (L (‖σ‖⁻¹ • σ) - L (-(‖σ‖⁻¹ • σ))), fun i j ↦ ?_, fun hr σ ↦ ?_,
+  refine ⟨fun σ ↦ (1 / 2 : ℝ) • (L (normalize σ) - L (-normalize σ)), fun i j ↦ ?_, fun hr σ ↦ ?_,
     fun σ ↦ ?_, fun σ ↦ ?_, fun {σ} hσ ↦ ?_⟩
-  · have hdir : ContDiffOn ℝ ∞ (fun σ : EuclideanSpace ℝ ι ↦ ‖σ‖⁻¹ • σ) {0}ᶜ := fun σ hσ ↦
-      (((contDiffAt_norm ℝ hσ).inv (norm_ne_zero_iff.2 hσ)).smul contDiffAt_id).contDiffWithinAt
+  · have hdir : ContDiffOn ℝ ∞ (normalize : EuclideanSpace ℝ ι → _) {0}ᶜ := contDiffOn_normalize
     have hK : ContDiffOn ℝ ∞ (fun σ : EuclideanSpace ℝ ι ↦
-        (1 / 2 : ℝ) • (L (‖σ‖⁻¹ • σ) - L (-(‖σ‖⁻¹ • σ)))) {0}ᶜ :=
+        (1 / 2 : ℝ) • (L (normalize σ) - L (-normalize σ))) {0}ᶜ :=
       ((hLs.comp_contDiffOn hdir).sub (hLs.comp_contDiffOn hdir.neg)).const_smul _
     exact contDiffOn_pi.1 (contDiffOn_pi.1 hK i) j
-  · simp only [norm_smul, Real.norm_of_nonneg hr.le, smul_smul, mul_inv]
-    rw [mul_right_comm, inv_mul_cancel₀ hr.ne', one_mul]
-  · simp only [norm_neg, neg_neg, ← smul_neg, neg_sub]
+  · simp only [normalize_smul_of_pos hr]
+  · simp only [normalize_neg, neg_neg, ← smul_neg, neg_sub]
   · rcases eq_or_ne σ 0 with rfl | hσ
     · simp
-    · have h₁ := (hL (‖σ‖⁻¹ • σ) (hnorm hσ)).1
-      have h₂ := (hL (-(‖σ‖⁻¹ • σ)) (by rw [norm_neg, hnorm hσ])).1
+    · have hnorm : ‖normalize σ‖ = 1 := norm_normalize_eq_one_iff.2 hσ
+      have h₁ := (hL (normalize σ) hnorm).1
+      have h₂ := (hL (-normalize σ) (by rw [norm_neg, hnorm])).1
       simp only [Matrix.smul_mul, Matrix.sub_mul, transpose_smul, transpose_sub, h₁, h₂]
       module
   · have h : PosDef _ := convex_setOfPred_posDef (𝕜 := ℝ) (hL σ hσ).2
       (hL (-σ) (by rwa [norm_neg])).2 (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
     convert h using 1
-    simp only [hσ, inv_one, one_smul, advectionSymbol_neg, WithLp.ofLp_neg,
-      systemSymbol_neg_right, Matrix.smul_mul, Matrix.sub_mul, Matrix.mul_neg, transpose_smul,
-      transpose_sub, transpose_neg]
+    simp only [normalize_eq_self_of_norm_eq_one hσ, advectionSymbol_neg, WithLp.ofLp_neg,
+      systemSymbol_neg_right, Matrix.smul_mul, Matrix.sub_mul, Matrix.mul_neg,
+      coefficientSymmetricPart_smul, coefficientSymmetricPart_sub, coefficientSymmetricPart_neg]
     module
 
 end Existence
@@ -359,8 +359,7 @@ private theorem mul_sq_le_neg_mul_of_mulVec_eq_zero {A₀ A B K : Matrix m m ℝ
     (hA₁ : ∀ v : m → ℝ, v ⬝ᵥ A₀ *ᵥ v ≤ a₁ * (v ⬝ᵥ v))
     (hT : ∀ v : m → ℝ, v ⬝ᵥ ((K * A₀)ᵀ * (K * A₀)) *ᵥ v ≤ κ * (v ⬝ᵥ v))
     (hKB : ∀ v : m → ℝ, v ⬝ᵥ (K * B * Kᵀ) *ᵥ v ≤ k₂ * (v ⬝ᵥ v))
-    (hc : ∀ v : m → ℝ,
-      c₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ ((1 / 2 : ℝ) • (K * A + (K * A)ᵀ) + B) *ᵥ v)
+    (hc : ∀ v : m → ℝ, c₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (coefficientSymmetricPart (K * A) + B) *ᵥ v)
     (hτ : 0 < τ) (hτk : τ * k₂ ≤ c₀) {x y : m → ℝ} (hxy : x ≠ 0 ∨ y ≠ 0) {p q r : ℝ}
     (hp : p ≤ 0) (hr : 0 ≤ r) (hx : A₀ *ᵥ (p • x - q • y) - r • A *ᵥ y + r ^ 2 • B *ᵥ x = 0)
     (hy : A₀ *ᵥ (p • y + q • x) + r • A *ᵥ x + r ^ 2 • B *ᵥ y = 0) :
@@ -372,10 +371,7 @@ private theorem mul_sq_le_neg_mul_of_mulVec_eq_zero {A₀ A B K : Matrix m m ℝ
   have hKB' (v : m → ℝ) : Kᵀ *ᵥ v ⬝ᵥ B *ᵥ (Kᵀ *ᵥ v) ≤ k₂ * (v ⬝ᵥ v) := by
     simpa only [transpose_transpose, ← dotProduct_transpose_mul_mul_mulVec] using hKB v
   have hc' (v : m → ℝ) : c₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (K * A) *ᵥ v + v ⬝ᵥ B *ᵥ v := by
-    have h := hc v
-    rw [add_mulVec, smul_mulVec, add_mulVec, dotProduct_add, dotProduct_smul, dotProduct_add,
-      dotProduct_transpose_mulVec, smul_eq_mul] at h
-    linarith
+    simpa only [add_mulVec, dotProduct_add, dotProduct_coefficientSymmetricPart_mulVec] using hc v
   refine mul_sq_le_mul_of_energy (neg_nonneg.2 hp) hn hr hτ
     (a := x ⬝ᵥ A₀ *ᵥ x + y ⬝ᵥ A₀ *ᵥ y) (b := x ⬝ᵥ B *ᵥ x + y ⬝ᵥ B *ᵥ y) (k₂ := k₂)
     (s := x ⬝ᵥ (K * A₀) *ᵥ y - y ⬝ᵥ (K * A₀) *ᵥ x)
@@ -414,8 +410,9 @@ theorem IsCompensatingSymbol.exists_re_le {K : EuclideanSpace ℝ ι → Matrix 
   obtain ⟨k₂, hk₂, hKB⟩ := hS.exists_forall_dotProduct_mulVec_le
     (A := fun σ ↦ K σ * systemSymbol B σ.ofLp * (K σ)ᵀ) (by fun_prop)
   obtain ⟨c₀, hc₀, hc⟩ := hS.exists_forall_mul_dotProduct_self_le
-    (A := fun σ ↦ (1 / 2 : ℝ) • (K σ * advectionSymbol A σ + (K σ * advectionSymbol A σ)ᵀ) +
-      systemSymbol B σ.ofLp) (by fun_prop) fun σ hσ ↦ hK.posDef (mem_sphere_zero_iff_norm.1 hσ)
+    (A := fun σ ↦ coefficientSymmetricPart (K σ * advectionSymbol A σ) + systemSymbol B σ.ofLp)
+    (by simp only [coefficientSymmetricPart_def]; fun_prop)
+    fun σ hσ ↦ hK.posDef (mem_sphere_zero_iff_norm.1 hσ)
   set τ : ℝ := c₀ / (k₂ + 1) with hτ_def
   have hτ : 0 < τ := by positivity
   have hτk : τ * k₂ ≤ c₀ := by
@@ -433,8 +430,8 @@ theorem IsCompensatingSymbol.exists_re_le {K : EuclideanSpace ℝ ι → Matrix 
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simpa using hp
   obtain ⟨σ, hσ, r, hr, rfl⟩ : ∃ σ ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ∃ r > 0, ξ = r • σ :=
-    ⟨‖ξ‖⁻¹ • ξ, by simpa using norm_smul_inv_norm (𝕜 := ℝ) hξ, ‖ξ‖, norm_pos_iff.2 hξ,
-      by rw [smul_inv_smul₀ (norm_ne_zero_iff.2 hξ)]⟩
+    ⟨normalize ξ, mem_sphere_zero_iff_norm.2 (norm_normalize_eq_one_iff.2 hξ), ‖ξ‖,
+      norm_pos_iff.2 hξ, (norm_smul_normalize ξ).symm⟩
   have hrσ : ‖r • σ‖ = r := by
     rw [norm_smul, mem_sphere_zero_iff_norm.1 hσ, mul_one, Real.norm_of_nonneg hr.le]
   rw [advectionSymbol_smul, WithLp.ofLp_smul, systemSymbol_smul_right, smul_mulVec,
