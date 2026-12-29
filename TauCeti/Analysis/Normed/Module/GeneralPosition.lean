@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Normed.Affine.Generic
 
 /-!
@@ -26,11 +27,17 @@ balls, families in general position are dense.
 
 This is the general-position step in approximating maps into `ℝⁿ` by maps missing `0`: a convex
 combination of at most `k` points, every `k` of which are linearly independent, is nonzero.
+
+Over a nontrivially normed field `𝕜`, linearly independent pairs of vectors of `𝕜²` are dense
+(`TauCeti.dense_setOf_linearIndependent_pair`): moving a pair `(v₁, v₂)` to
+`(v₁ + (t, 0), v₂ + (0, t))` makes its determinant a monic quadratic polynomial in `t`, which does
+not vanish at three distinct values of `t`.
 -/
 
 public section
 
 open Module Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -104,5 +111,47 @@ theorem exists_forall_mem_and_linearIndepOn {ι : Type*} [Finite ι] {k : ℕ}
     rw [Finset.coe_insert] at hs
     exact linearIndepOn_update hy
       (fun u hut huk ↦ Submodule.mem_toAffineSubspace.not.1 (hzS ⟨u, hut, huk⟩)) hs hsk
+
+/-- **Linearly independent pairs are dense.** Over a nontrivially normed field `𝕜`, the pairs
+`(v₁, v₂)` of vectors of `𝕜²` which are linearly independent are dense. -/
+theorem dense_setOf_linearIndependent_pair {𝕜 : Type*} [NontriviallyNormedField 𝕜] :
+    Dense {v : (𝕜 × 𝕜) × 𝕜 × 𝕜 | LinearIndependent 𝕜 ![v.1, v.2]} := by
+  -- A pair with nonzero determinant is independent.
+  let p (v : (𝕜 × 𝕜) × 𝕜 × 𝕜) : 𝕜 := v.1.1 * v.2.2 - v.1.2 * v.2.1
+  have hp (v : (𝕜 × 𝕜) × 𝕜 × 𝕜) (hv : p v ≠ 0) : LinearIndependent 𝕜 ![v.1, v.2] := by
+    refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
+    have h₁ : s * v.1.1 + t * v.2.1 = 0 := congrArg Prod.fst hst
+    have h₂ : s * v.1.2 + t * v.2.2 = 0 := congrArg Prod.snd hst
+    constructor
+    · refine (mul_eq_zero.1 (?_ : s * p v = 0)).resolve_right hv
+      linear_combination v.2.2 * h₁ - v.2.1 * h₂
+    · refine (mul_eq_zero.1 (?_ : t * p v = 0)).resolve_right hv
+      linear_combination v.1.1 * h₂ - v.1.2 * h₁
+  refine dense_iff_inter_open.2 fun N hN ⟨a, haN⟩ ↦ ?_
+  -- Along `t ↦ a + ((t, 0), (0, t))` the determinant is a monic quadratic polynomial in `t`, and
+  -- there are three distinct such points in `N`.
+  let γ (t : 𝕜) : (𝕜 × 𝕜) × 𝕜 × 𝕜 := a + ((t, 0), (0, t))
+  have hev : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), γ t ∈ N := by
+    have h : Continuous γ := by fun_prop
+    refine ((h.tendsto 0).eventually (hN.mem_nhds ?_)).filter_mono nhdsWithin_le_nhds
+    simpa only [γ, Prod.mk_zero_zero, add_zero] using haN
+  have hex {F : Set 𝕜} (hF : F.Finite) : ∃ t, γ t ∈ N ∧ t ∉ F :=
+    (hev.and (nhdsNE_le_cofinite 0 hF.compl_mem_cofinite)).exists
+  obtain ⟨t, ht, -⟩ := hex finite_empty
+  obtain ⟨s, hs, hst⟩ := hex (finite_singleton t)
+  obtain ⟨r, hr, hrts⟩ := hex ((finite_singleton s).insert t)
+  simp only [mem_singleton_iff, mem_insert_iff, not_or] at hst hrts
+  -- A monic quadratic polynomial does not vanish at three distinct points.
+  have key : p (γ t) ≠ 0 ∨ p (γ s) ≠ 0 ∨ p (γ r) ≠ 0 := by
+    by_contra! hc
+    obtain ⟨e₁, e₂, e₃⟩ := hc
+    simp only [p, γ, Prod.fst_add, Prod.snd_add] at e₁ e₂ e₃
+    have hs' := (mul_eq_zero.1 (by linear_combination e₂ - e₁ :
+      (s - t) * (s + t + a.1.1 + a.2.2) = 0)).resolve_left (sub_ne_zero.2 hst)
+    have hr' := (mul_eq_zero.1 (by linear_combination e₃ - e₁ :
+      (r - t) * (r + t + a.1.1 + a.2.2) = 0)).resolve_left (sub_ne_zero.2 hrts.1)
+    exact hrts.2 (by linear_combination hr' - hs')
+  rcases key with h | h | h
+  exacts [⟨_, ht, hp _ h⟩, ⟨_, hs, hp _ h⟩, ⟨_, hr, hp _ h⟩]
 
 end TauCeti

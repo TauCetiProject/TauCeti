@@ -168,6 +168,14 @@ private theorem hasFDerivAt_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
   ext
   simp
 
+/-- The derivative of `z ↦ graphMap u A (W (2 z))`, applied to a vector. -/
+private theorem fderiv_graphMap_comp_apply {W : ℂ → ℂ × G} {z : ℂ}
+    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).1) (v : ℂ) :
+    fderiv ℝ (fun z ↦ graphMap u A (W (2 * z))) z v =
+      (2 : ℝ) • graphDeriv u A (W (2 * z)) (fderiv ℝ W (2 * z) v) := by
+  rw [(hasFDerivAt_graphMap_comp hW hu).fderiv, _root_.smul_apply,
+    ContinuousLinearMap.comp_apply]
+
 /-- The map `graphMap u A` carries `graphStructure J u A`-holomorphic discs to `J`-holomorphic
 ones. -/
 private theorem cauchyRiemann_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
@@ -179,10 +187,7 @@ private theorem cauchyRiemann_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
         (fderiv ℝ (fun z ↦ graphMap u A (W (2 * z))) z I) = 0 := by
   have h := congr(graphDeriv u A (W (2 * z)) $hCR)
   rw [map_add, graphDeriv_graphStructure, map_zero] at h
-  rw [(hasFDerivAt_graphMap_comp hW hu).fderiv]
-  change (2 : ℝ) • graphDeriv u A (W (2 * z)) (fderiv ℝ W (2 * z) 1) +
-    J _ ((2 : ℝ) • graphDeriv u A (W (2 * z)) (fderiv ℝ W (2 * z) I)) = 0
-  rw [map_smul, ← smul_add]
+  rw [fderiv_graphMap_comp_apply hW hu, fderiv_graphMap_comp_apply hW hu, map_smul, ← smul_add]
   exact (congrArg _ h).trans (smul_zero _)
 
 /-- If two points of `ℂ × G` differ by `s (0, δ)` up to `‖s‖ ‖δ‖ / 8`, and `A⁻¹ ∘ u` is
@@ -373,10 +378,8 @@ private theorem exists_perturbation_of_discs {U : Set ℂ} (hu : ContDiffAt ℝ 
       (A.contDiff.contDiffAt.comp (v, z) h.snd)).contDiffWithinAt
   · simp [graphJet_zero, hWline, graphMap]
   · have h0 : (0 : ℂ) ∈ ball (0 : ℂ) r := mem_ball_self hr
-    rw [(hasFDerivAt_graphMap_comp (hdW hv h0) (hdu hv h0)).fderiv]
-    change (2 : ℝ) • graphDeriv u A (W (graphJet A v) (2 * 0))
-      (fderiv ℝ (W (graphJet A v)) (2 * 0) 1) = _
-    rw [mul_zero, hW0, (hW _ (hξ hv).le).1, graphDeriv_apply, smul_add, ← map_smul, ← map_smul]
+    rw [fderiv_graphMap_comp_apply (hdW hv h0) (hdu hv h0), mul_zero, hW0, (hW _ (hξ hv).le).1,
+      graphDeriv_apply, smul_add, ← map_smul, ← map_smul]
     simp [graphJet]
   · have h := hWsub _ _ (hξ hv).le (hξ hv').le _ (hz2 hz)
     rw [norm_graphJet_sub, graphJet_sub] at h

@@ -87,22 +87,6 @@ variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
 
-/-- On a four-dimensional real vector space, a complex structure has a frame `ℂ² ≃ E`. -/
-private theorem exists_complexFrame [FiniteDimensional ℝ E] (hE : finrank ℝ E = 4)
-    (K : E →L[ℝ] E) (hK : ∀ v, K (K v) = -v) :
-    ∃ Φ : (ℂ × ℂ) ≃L[ℝ] E, ∀ v, K (Φ v) = Φ (Complex.I • v) := by
-  obtain ⟨n, Ψ, hΨ⟩ := K.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
-    (by ext v; simpa using hK v)
-  have hn : finrank ℂ (ℂ × ℂ) = finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
-    have h₁ : finrank ℝ (EuclideanSpace ℂ (Fin n)) = 4 := Ψ.toLinearEquiv.finrank_eq.trans hE
-    rw [finrank_real_of_complex, finrank_euclideanSpace_fin] at h₁
-    rw [finrank_euclideanSpace_fin, finrank_prod, finrank_self]
-    lia
-  let Θ : (ℂ × ℂ) ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
-  let Θ' : (ℂ × ℂ) ≃L[ℝ] EuclideanSpace ℂ (Fin n) := Θ.restrictScalars' ℝ
-  refine ⟨Θ'.trans Ψ, fun v ↦ ?_⟩
-  simpa [Θ'] using congr($hΨ (Θ v))
-
 variable (J) in
 /-- The structure `J` read in the chart at `x₀` and in the frame `Φ`. -/
 private def frameStructure (x₀ : X) (Φ : (ℂ × ℂ) ≃L[ℝ] E) (y : ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
@@ -152,7 +136,7 @@ private theorem frameCurve_props [FiniteDimensional ℝ E] {S : Type*} [Topologi
           (fderiv ℝ (frameCurve I x₀ Φ u x) z Complex.I) = 0 := by
   subst hx
   obtain ⟨B, hBo, -, hxB, -, -, hcd, hJ, hCR⟩ :=
-    hJu.exists_chartBall ∞ (hJu.contMDiff hu) x
+    hJu.exists_isOpen_contDiffOn_cauchyRiemann_writtenInExtChartAt ∞ (hJu.contMDiff hu) x
   set w := writtenInExtChartAt 𝓘(ℝ, ℂ) I x u
   have hw : frameCurve I (u x) Φ u x = Φ.symm ∘ w := by
     funext z
@@ -219,15 +203,18 @@ private theorem localIndex_frame_eq_one (hE : finrank ℝ E = 4) (K : AlmostComp
   have hinj : Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, E) Φ v) := by
     rw [hd]
     exact Φ.injective
-  rw [horient, Manifold.Orientation.localIndex_toHomologicalOrientation,
-    Manifold.Orientation.orientationSign_of_isOrientationPreservingAt]
-  · exact isOrientationPreservingAt_prod_orientation Complex.finrank_real_complex
-      Complex.finrank_real_complex hE (x := v.1) (y := v.2)
+  rw [horient]
+  refine Manifold.Orientation.localIndex_toHomologicalOrientation_of_isOrientationPreservingAt _ hE
+    _ _ _ ((ofComplexManifold ℂ ℂ).isOrientationPreservingAt_prod_orientation
+      Complex.finrank_real_complex (ofComplexManifold ℂ ℂ) Complex.finrank_real_complex hE
+      (x := v.1) (y := v.2)
       (mfderiv_apply_commute_of_hasFDerivAt K ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.1
         (hasFDerivAt_prodMk_left v.1 v.2)) fun w ↦ by simpa using (hΦ (w, 0)).symm)
-      (mfderiv_apply_commute_of_hasFDerivAt K ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.2
-        (hasFDerivAt_prodMk_right v.1 v.2)) fun w ↦ by simpa using (hΦ (0, w)).symm) hinj
-  · exact ⟨Φ, hd.symm⟩
+      (fun ν ↦ ⟨0, ?_⟩) hinj)
+  -- The derivative along the second factor is exactly complex linear.
+  rw [map_zero, eq_comm, sub_eq_zero]
+  exact (mfderiv_apply_commute_of_hasFDerivAt K ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.2
+    (hasFDerivAt_prodMk_right v.1 v.2)) (fun w ↦ by simpa using (hΦ (0, w)).symm) ν).symm
 
 /-- The preferred chart of `X` at `x₀` has local index one there, for the complex orientation of
 `X` and the orientation of `E` given by `J` at `x₀`. -/
@@ -248,7 +235,7 @@ private theorem localIndex_chart_eq_one (hE : finrank ℝ E = 4) (x₀ : X) {S :
       ((AlmostComplexStructure.constSmooth_apply (V := E) (J.almostComplexStructureAt x₀)
         (extChartAt I x₀ x₀) w).trans (J.almostComplexStructureAt_apply x₀ w)).symm
   have hJ := hextJ.comp (isPseudoholomorphic_iff.1 (J.isPseudoholomorphic_subtype_val S) ⟨x₀, hx₀⟩)
-  rw [comap_subtypeVal_toHomologicalOrientation_orientation hE]
+  rw [Manifold.Orientation.comap_subtypeVal_toHomologicalOrientation, restrict_orientation]
   rw [← hfun] at hJ hd
   refine localIndex_toHomologicalOrientation_orientation_eq_one hE hE φS hJ.mfderiv_apply_commute ?_
   rw [hd.mfderiv]
@@ -406,7 +393,12 @@ theorem intersectionIndex_pos_of_isPseudoholomorphic (hE : finrank ℝ E = 4) (f
     0 < ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
       (complexHomologicalOrientation S₂)).intersectionIndex
         ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) := by
-  obtain ⟨Φ, hΦ⟩ := exists_complexFrame hE (J.toEndomorphism (f a)) (J.apply_apply (f a))
+  obtain ⟨Φ, hΦ'⟩ :=
+    ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq
+      (V := ℂ × ℂ) (E := E) (J.toEndomorphism (f a))
+      (ContinuousLinearMap.ext fun v ↦ J.apply_apply (f a) v)
+      ((by simp : finrank ℝ (ℂ × ℂ) = 4).trans hE.symm)
+  have hΦ (v : ℂ × ℂ) : J.toEndomorphism (f a) (Φ v) = Φ (Complex.I • v) := congr($hΦ' v)
   obtain ⟨G, hG, hGi⟩ := exists_eventuallyEq_and_intersectionIndex_eq (J := J) hE f g hab Φ hΦ
   rw [hGi]
   have ha₀ : frameCurve I (f a) Φ f a (chartAt ℂ a a) = Φ.symm (extChartAt I (f a) (f a)) := by
@@ -423,8 +415,9 @@ theorem intersectionIndex_pos_of_isPseudoholomorphic (hE : finrank ℝ E = 4) (f
   rwa [hGq]
 
 /-- **The sign of the intersection index of pseudoholomorphic curves.** The intersection index of
-two `J`-holomorphic curves in dimension four, for the complex orientations, is positive at the
-isolated coincidences and vanishes at all other pairs of points. -/
+two `J`-holomorphic curves in dimension four, for the complex orientations, is positive exactly at
+the isolated coincidences. With `TauCeti.intersectionIndex_nonneg_of_isPseudoholomorphic`, it
+vanishes at all other pairs of points. -/
 theorem intersectionIndex_pos_iff_of_isPseudoholomorphic (hE : finrank ℝ E = 4) (f : C(S₁, X))
     (hf : ContMDiff 𝓘(ℝ, ℂ) I 1 f) (hJf : IsPseudoholomorphic (ofComplexManifold ℂ S₁) J f)
     (g : C(S₂, X)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
@@ -488,11 +481,8 @@ private theorem exists_intersectionForm_eq_sum (hE : finrank ℝ E = 4) (f : C(S
   refine ⟨_, fun q hq ↦ ?_,
     HomologicalOrientation.intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex I _ hE
       _ _ Complex.finrank_real_complex Complex.finrank_real_complex f g hfin⟩
-  refine intersectionIndex_pos_of_isPseudoholomorphic hE f hf hJf g hg hJg
-    (hfin.mem_toFinset.1 hq) (eventually_nhdsWithin_iff.2 ?_)
-  filter_upwards [(hfin.subset (sdiff_subset (t := {q}))).isClosed.isOpen_compl.mem_nhds
-    (fun h ↦ h.2 rfl)] with p hp hpq h
-  exact hp ⟨h, hpq⟩
+  exact intersectionIndex_pos_of_isPseudoholomorphic hE f hf hJf g hg hJg
+    (hfin.mem_toFinset.1 hq) (nhdsNE_le_cofinite q hfin.compl_mem_cofinite)
 
 /-- **Positivity of intersections of closed pseudoholomorphic curves.** Let `X` be a closed
 connected four-manifold oriented by an almost complex structure `J`, and let `f : S₁ → X` and

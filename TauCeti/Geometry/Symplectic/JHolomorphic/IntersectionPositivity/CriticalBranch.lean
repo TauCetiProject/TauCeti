@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
+import TauCeti.Analysis.Normed.Module.GeneralPosition
 import TauCeti.Analysis.Normed.Operator.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.LinearAlgebra.Complex.Module
@@ -22,8 +23,10 @@ import TauCeti.LinearAlgebra.LinearMap.Coprod
 # Positivity of local intersections of pseudoholomorphic discs, critical branches included
 
 Let `J` be an almost complex structure on `ℂ²`, not necessarily integrable, and let `u₁` and `u₂`
-be `J`-holomorphic discs with `u₁(a) = u₂(b)`. If this intersection is isolated, its local index,
-the local index at `(a, b)` of the map `(z, w) ↦ u₁(z) - u₂(w)`, is positive
+be `J`-holomorphic discs with `u₁(a) = u₂(b) = x₀`, where `J(x₀) = i`. This normalization makes
+the orientation of `ℂ²` induced by `J` at `x₀` the standard one; some such orientation condition
+is needed. If the intersection is isolated, its local index, the local index at `(a, b)` of the
+map `(z, w) ↦ u₁(z) - u₂(w)` for the same orientation of `ℂ²` on source and target, is positive
 (`TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`). Neither disc is assumed to be
 immersed, and either may be multiply covered. When one of the two is immersed, positivity follows
 from the similarity principle in coordinates adapted to it
@@ -40,14 +43,16 @@ theorem its zeros other than `(a, b)` are transverse for a dense set of `(v₁, 
 itself, which remains a zero, the derivative depends only on the two first jets, which are
 independent over `ℂ` for a suitable choice in this dense set. At each of these transverse zeros the
 derivative is a real isomorphism from `(ℂ², i)` to `(ℂ², J)` that is complex linear, and `J` is
-close to `i` there, so the local index is `1`. The local degree on a small ball about `(a, b)` is
-unchanged by the perturbation. Hence the local index is the number of zeros of the perturbed
-difference in this ball, which is at least one.
+close to `i` there because `J(x₀) = i`, so the local index is `1`. The local degree on a small ball
+about `(a, b)` is unchanged by the perturbation. Hence the local index is the number of zeros of
+the perturbed difference in this ball, which is at least one
+(`TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`).
 
 ## Main results
 
 * `TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`: the local index of an isolated
-  intersection of two pseudoholomorphic discs in `ℂ²` is positive.
+  intersection of two pseudoholomorphic discs in `ℂ²` at a point `x₀` with `J(x₀) = i` is
+  positive, for the same orientation of `ℂ²` on source and target.
 
 ## References
 
@@ -75,41 +80,19 @@ dense set which makes two given vectors of `ℂ²` linearly independent. -/
 private theorem exists_mem_linearIndependent {S : Set ((ℂ × ℂ) × ℂ × ℂ)} (hS : Dense S)
     {N : Set ((ℂ × ℂ) × ℂ × ℂ)} (hN : N ∈ 𝓝 0) (a₁ a₂ : ℂ × ℂ) :
     ∃ v ∈ N, v ∈ S ∧ LinearIndependent ℂ ![a₁ + v.1, a₂ + v.2] := by
-  let p (v : (ℂ × ℂ) × ℂ × ℂ) : ℂ :=
-    (a₁ + v.1).1 * (a₂ + v.2).2 - (a₁ + v.1).2 * (a₂ + v.2).1
-  have hp : Continuous p := by fun_prop
-  -- Along `t ↦ ((t, 0), (0, t))` the determinant `p` is a monic polynomial of degree two in `t`.
-  let γ (t : ℂ) : (ℂ × ℂ) × ℂ × ℂ := ((t, 0), (0, t))
-  have hγ : Continuous γ := by fun_prop
-  have hne : (interior N ∩ {v | p v ≠ 0}).Nonempty := by
-    by_contra hempty
-    have h0 (t : ℂ) (ht : γ t ∈ interior N) : p (γ t) = 0 := by
-      by_contra h
-      exact hempty ⟨γ t, ht, h⟩
-    have hnhds (k : ℂ) : ∀ᶠ t in 𝓝[≠] (0 : ℂ), γ (k * t) ∈ interior N := by
-      have h : Continuous fun t ↦ γ (k * t) := by fun_prop
-      exact ((h.tendsto 0).eventually (isOpen_interior.mem_nhds
-        (show γ (k * 0) ∈ interior N by
-          rw [mul_zero]
-          exact mem_interior_iff_mem_nhds.2 hN))).filter_mono nhdsWithin_le_nhds
-    obtain ⟨t, ⟨h₁, h₂, h₃⟩, ht⟩ :=
-      (((hnhds 1).and ((hnhds 2).and (hnhds 3))).and self_mem_nhdsWithin).exists
-    have h₁ := h0 _ h₁
-    have h₂ := h0 _ h₂
-    have h₃ := h0 _ h₃
-    simp only [p, γ, Prod.fst_add, Prod.snd_add] at h₁ h₂ h₃
-    have : 2 * t ^ 2 = 0 := by linear_combination h₃ - 2 * h₂ + h₁
-    exact ht (by simpa using this)
-  obtain ⟨v, ⟨hvN, hvp⟩, hvS⟩ := hS.inter_open_nonempty _
-    (isOpen_interior.inter (isOpen_ne_fun hp continuous_const)) hne
-  refine ⟨v, interior_subset hvN, hvS, LinearIndependent.pair_iff.2 fun s t hst ↦ ?_⟩
-  have h₁ : s * (a₁ + v.1).1 + t * (a₂ + v.2).1 = 0 := congrArg Prod.fst hst
-  have h₂ : s * (a₁ + v.1).2 + t * (a₂ + v.2).2 = 0 := congrArg Prod.snd hst
-  constructor
-  · refine (mul_eq_zero.1 (?_ : s * p v = 0)).resolve_right hvp
-    linear_combination (a₂ + v.2).2 * h₁ - (a₂ + v.2).1 * h₂
-  · refine (mul_eq_zero.1 (?_ : t * p v = 0)).resolve_right hvp
-    linear_combination (a₁ + v.1).1 * h₂ - (a₁ + v.1).2 * h₁
+  -- The perturbations making the two vectors independent form a dense open set.
+  let L : Set ((ℂ × ℂ) × ℂ × ℂ) := {v | LinearIndependent ℂ ![a₁ + v.1, a₂ + v.2]}
+  have hL : L = (fun v ↦ (a₁, a₂) + v) ⁻¹' {w | LinearIndependent ℂ ![w.1, w.2]} := rfl
+  have hLo : IsOpen L := by
+    rw [hL]
+    have hc : Continuous fun w : (ℂ × ℂ) × ℂ × ℂ ↦ ![w.1, w.2] :=
+      continuous_fst.matrixVecCons (continuous_snd.matrixVecCons continuous_const)
+    exact (isOpen_setOfPred_linearIndependent.preimage hc).preimage (by fun_prop)
+  have hLd : Dense L := hL ▸ dense_setOf_linearIndependent_pair.preimage
+    (Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).isOpenMap
+  obtain ⟨v, ⟨hvN, hvL⟩, hvS⟩ := hS.inter_open_nonempty _ (isOpen_interior.inter hLo)
+    (hLd.inter_open_nonempty _ isOpen_interior ⟨0, mem_interior_iff_mem_nhds.2 hN⟩)
+  exact ⟨v, interior_subset hvN, hvS, hvL⟩
 
 /-- The family of perturbations of the disc `u` centred at `a` provided by
 `TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`. -/
@@ -192,87 +175,33 @@ private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁
   rw [← ball_prod_same] at hq
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv
   rcases not_and_or.1 (fun h ↦ hqab (Prod.ext h.1 h.2) : ¬ (q.1 = a ∧ q.2 = b)) with hz | hw
-  · have hd := hG.comp v.1 ((hasFDerivAt_const q v.1).prodMk
+  · let i : V →L[ℝ] (ℂ × ℂ) × V × V :=
+      (0 : V →L[ℝ] ℂ × ℂ).prod ((ContinuousLinearMap.id ℝ V).prod 0)
+    have hd := hG.comp v.1 ((hasFDerivAt_const q v.1).prodMk
       ((hasFDerivAt_id (𝕜 := ℝ) v.1).prodMk (hasFDerivAt_const v.2 v.1)))
-    have he : fderiv ℝ (fun x ↦ Φ₁ x q.1) v.1 = _ :=
+    have he : fderiv ℝ (fun x ↦ Φ₁ x q.1) v.1 = (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp i :=
       (hd.add_const (Φ₂ v.2 q.2)).congr_of_eventuallyEq
         (.of_forall fun x ↦ by simp [perturbedDiff]) |>.fderiv
     have hs := h₁.surjective_fderiv hc₁ hv.1 hq.1 hz
-    rw [he] at hs
+    rw [he, ContinuousLinearMap.coe_comp] at hs
     exact Surjective.of_comp hs
-  · have hd := hG.comp v.2 ((hasFDerivAt_const q v.2).prodMk
+  · let i : V →L[ℝ] (ℂ × ℂ) × V × V :=
+      (0 : V →L[ℝ] ℂ × ℂ).prod ((0 : V →L[ℝ] V).prod (ContinuousLinearMap.id ℝ V))
+    have hd := hG.comp v.2 ((hasFDerivAt_const q v.2).prodMk
       ((hasFDerivAt_const v.1 v.2).prodMk (hasFDerivAt_id (𝕜 := ℝ) v.2)))
-    have he : (fderiv ℝ (fun x ↦ Φ₂ x q.2) v.2) = _ :=
+    have he : fderiv ℝ (fun x ↦ Φ₂ x q.2) v.2 = -(fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp i :=
       (hd.const_sub (Φ₁ v.1 q.1)).congr_of_eventuallyEq
         (.of_forall fun x ↦ by simp [perturbedDiff]) |>.fderiv
     have hs := h₂.surjective_fderiv hc₂ hv.2 hq.2 hw
     rw [he] at hs
     intro y
     obtain ⟨x, hx⟩ := hs (-y)
-    exact ⟨_, neg_injective hx⟩
+    rw [neg_apply, ContinuousLinearMap.comp_apply, neg_inj] at hx
+    exact ⟨i x, hx⟩
 
 end PerturbedDiff
 
 /-! ### Counting the intersections of a perturbation -/
-
-/-- **Positivity from a perturbation.** Let `F : ℂ² → ℂ²` have no zero in the closed ball of radius
-`s > 0` about `q₀` other than `q₀`. Suppose that there are maps `g` arbitrarily close to `F` on this
-closed ball, vanishing at `q₀`, each of whose zeros in the open ball is isolated and of local index
-one. Then `F` has positive local index at `q₀`, the number of zeros of `g` in the ball. -/
-private theorem localIndex_pos_of_forall_exists {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {n : ℕ} (hE : finrank ℝ E = n) (o : HomologicalOrientation E E n)
-    {F : C(E, E)} {q₀ : E} {s : ℝ} (hs : 0 < s) (hF₀ : F q₀ = 0)
-    (hF : ∀ q ∈ closedBall q₀ s, F q = 0 → q = q₀)
-    (h : ∀ β > 0, ∃ g : C(E, E), (∀ q ∈ closedBall q₀ s, ‖g q - F q‖ < β) ∧ g q₀ = 0 ∧
-      ∀ q ∈ ball q₀ s, g q = 0 → (∀ᶠ p in 𝓝[≠] q, g p ≠ 0) ∧ o.localIndex o g q = 1) :
-    0 < o.localIndex o F q₀ := by
-  let U : Opens E := ⟨ball q₀ s, isOpen_ball⟩
-  have hU : IsCompact (closure (U : Set E)) := by
-    simpa [U, closure_ball q₀ hs.ne'] using isCompact_closedBall q₀ s
-  have hfr : frontier (U : Set E) = sphere q₀ s := frontier_ball q₀ hs.ne'
-  obtain ⟨β, hβ, hβF, hdeg⟩ := o.exists_pos_forall_localDegree_restrict_eq o hE hE hU (f := F)
-    (y := 0) fun x hx hx0 ↦ by
-      rw [hfr] at hx
-      rw [hF x (sphere_subset_closedBall hx) hx0] at hx
-      exact hs.ne (by simpa using hx)
-  obtain ⟨g, hgF, hg₀, hg⟩ := h β hβ
-  have hfrK {x} (hx : x ∈ frontier (U : Set E)) : x ∈ closedBall q₀ s :=
-    sphere_subset_closedBall (hfr ▸ hx)
-  -- The zeros of `g` in the closed ball are interior and isolated, so there are finitely many.
-  have hint {x} (hx : x ∈ closedBall q₀ s) (hgx : g x = 0) : x ∈ ball q₀ s := by
-    by_contra hxb
-    have hxf : x ∈ frontier (U : Set E) := by
-      rw [hfr, mem_sphere]
-      exact le_antisymm hx (not_lt.1 hxb)
-    have h₁ := hgF x hx
-    rw [hgx, zero_sub, norm_neg] at h₁
-    exact absurd (hβF x hxf) (by simpa using h₁)
-  have hfin : (g ⁻¹' {0} ∩ U).Finite := by
-    have hK : (g ⁻¹' {0} ∩ closedBall q₀ s).Finite := by
-      refine ((isCompact_closedBall q₀ s).inter_left
-        (isClosed_singleton.preimage g.continuous)).finite_of_finite_nhdsWithin fun x hx ↦ ?_
-      refine ⟨{x}, ?_, finite_singleton x⟩
-      have h₁ := eventually_nhdsWithin_iff.1 (hg x (hint hx.2 hx.1) hx.1).1
-      filter_upwards [mem_nhdsWithin_of_mem_nhds h₁, self_mem_nhdsWithin] with p hp hpg
-      by_contra hpx
-      exact hp hpx hpg.1
-    exact hK.subset (inter_subset_inter_right _ ball_subset_closedBall)
-  have hFU : F ⁻¹' {0} ∩ U = {q₀} := by
-    ext x
-    refine ⟨fun hx ↦ hF x (ball_subset_closedBall hx.2) hx.1, ?_⟩
-    rintro rfl
-    exact ⟨hF₀, mem_ball_self hs⟩
-  have hFfin : (F ⁻¹' {0} ∩ U).Finite := hFU ▸ finite_singleton q₀
-  have key := hdeg g fun x hx ↦ hgF x (hfrK hx)
-  rw [o.localDegree_restrict_eq_sum_localIndex o hE hE hfin,
-    o.localDegree_restrict_eq_sum_localIndex o hE hE hFfin,
-    Finset.sum_congr rfl fun x hx ↦ (hg x ((hfin.mem_toFinset.1 hx).2)
-      (hfin.mem_toFinset.1 hx).1).2] at key
-  have hsing : hFfin.toFinset = {q₀} := by ext x; simp [hFU]
-  rw [hsing, Finset.sum_singleton] at key
-  rw [← key]
-  have : hfin.toFinset.Nonempty := ⟨q₀, hfin.mem_toFinset.2 ⟨hg₀, mem_ball_self hs⟩⟩
-  simpa using this.card_pos
 
 /-- At a transverse intersection of two discs which are holomorphic for a complex structure `K`
 there, close to `i`, the local index is one. -/
@@ -295,8 +224,7 @@ private theorem eventually_ne_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ 
     simp [hlin _ hCR₁, hlin _ hCR₂]) hinj
   refine ⟨hD.eventually_ne ⟨_, (((fderiv ℝ ψ₁ q.1).coprod
     (-fderiv ℝ ψ₂ q.2)).toContinuousLinearEquivOfDetNeZero hdet.ne').antilipschitzWith⟩, ?_⟩
-  rw [o.localIndex_eq_sign_det hn hD hdet.ne', sign_pos hdet]
-  rfl
+  rw [o.localIndex_eq_sign_det hn hD hdet.ne', sign_pos hdet, SignType.coe_one]
 
 /-- The perturbed discs meet at the centre transversely if their first jets are independent. -/
 private theorem injective_coprod_of_linearIndependent {ψ₁ ψ₂ : ℂ →L[ℝ] ℂ × ℂ}
@@ -396,8 +324,8 @@ private theorem IsPerturbation.exists_pos_forall_mem {u : ℂ → ℂ × ℂ} {c
   rw [← ball_prod_same]
   exact ⟨hv, hz⟩
 
-/-- The maps required by `localIndex_pos_of_forall_exists`: arbitrarily small perturbations of the
-two discs all of whose intersections count one. -/
+/-- The maps required by `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`:
+arbitrarily small perturbations of the two discs all of whose intersections count one. -/
 private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
     (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (hr : 0 < r) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
@@ -491,8 +419,7 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
       hs'.trans_le ((min_le_right _ _).trans (min_le_left _ _)),
       hs'.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
   have hsub : closedBall (a, b) s ⊆ ball (a, b) ε := closedBall_subset_ball hsε
-  refine localIndex_pos_of_forall_exists hn o hs ?_ (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
-  · rw [hF.self_of_nhds, hab, sub_self]
+  refine o.localIndex_pos_of_forall_exists o hn hn hs (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
   · by_contra h
     exact (hball q (hsub hq)).2 h hFq
   · obtain ⟨g, hg, h⟩ := exists_perturbation_localIndex_eq_one hn o hr hc₁ hc₂ hP₁ hP₂ hJi hab hs

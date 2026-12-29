@@ -61,13 +61,14 @@ preserves the complex orientations
 (`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`), since complex
 linear equivalences carry complex orientations to complex orientations
 (`TauCeti.AlmostComplexStructure.map_orientation`). More generally, a map out of a product
-`M × V` into `M₂`, with `V` a vector space with a linear complex structure, whose differential is
-injective, with `dim M + dim V = dim M₂`, preserves the complex orientations when its differential
-is complex linear along `M` and complex linear modulo the image of `M` along `V`
-(`TauCeti.SmoothAlmostComplexStructure.`
-`isOrientationPreservingAt_prod_model_orientation`). For a tube around a pseudoholomorphic curve
-this compares the complex orientation of the ambient manifold with the orientations of the curve
-and of the normal fibre.
+`M × N` of almost complex manifolds into `M₂` whose differential is injective, with
+`dim M + dim N = dim M₂`, preserves the complex orientations when its differential is complex
+linear along `M` and complex linear modulo the image of `M` along `N`
+(`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_orientation`); for a vector
+space `N` with a linear complex structure this is
+`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`. For a tube
+around a pseudoholomorphic curve this compares the complex orientation of the ambient manifold
+with the orientations of the curve and of the normal fibre.
 
 Rescaling `σ` by `c > 0` keeps its symplectic orientation, and so does rescaling by `c < 0` in
 dimension `4 m`, while in dimension `4 m + 2` a negative factor reverses it
@@ -98,10 +99,12 @@ constant symplectic form on a vector space is its constant linear symplectic ori
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
   injective complex-linear differentials between almost complex manifolds of the same dimension
   preserve the complex orientations.
-* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`: a map
-  `M × V → M₂` with injective differential, complex linear along `M` and complex linear modulo
-  the image of `M` along `V`, carries the product of the complex orientations of `M` and `V` to
+* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_orientation`: a map
+  `M × N → M₂` with injective differential, complex linear along `M` and complex linear modulo
+  the image of `M` along `N`, carries the product of the complex orientations of `M` and `N` to
   the complex orientation of `M₂`.
+* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`: the
+  same for a vector space `V` with a linear complex structure in place of `N`.
 * `TauCeti.SmoothTwoForm.Tames.orientation_eq`: the symplectic orientation of a form taming `J`
   is the complex orientation of `J`.
 * `TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`: on a complex manifold, the
@@ -236,18 +239,60 @@ theorem isOrientationPreservingAt_orientation (hk₂ : finrank ℝ E₂ = k) {f 
   exact hD v
 
 /-- **Maps out of a product complex linear along the first factor, and modulo it along the
-second, preserve the complex orientations.** Let `V` be a real vector space with a linear almost
-complex structure `K`, and let `τ : M × V → M₂` have injective differential at `(x, v)` (so `τ` is
-differentiable there), with `dim M + dim V = dim M₂`. Suppose that the derivative `i` of the core
-`y ↦ τ (y, v)` at `x` intertwines `J` and `J₂`, and that the derivative `l` of the fibre
-`z ↦ τ (x, z)` at `v` intertwines `K` and `J₂` modulo the range of `i`: every
-`J₂ (l ν) - l (K ν)` is some `i w`. Then `τ` carries the product of the complex orientation of `M`
-with the constant orientation of `V` given by `K` to the complex orientation of `M₂` at `(x, v)`.
+second, preserve the complex orientations.** Let `(N, J')` be an almost complex manifold and let
+`τ : M × N → M₂` have injective differential at `(x, y)` (so `τ` is differentiable there), with
+`dim M + dim N = dim M₂`. Suppose that the derivative `i` of the core `z ↦ τ (z, y)` at `x`
+intertwines `J` and `J₂`, and that the derivative `l` of the fibre `z ↦ τ (x, z)` at `y`
+intertwines `J'` and `J₂` modulo the range of `i`: every `J₂ (l ν) - l (J' ν)` is some `i w`. Then
+`τ` carries the product of the complex orientations of `M` and `N` to the complex orientation of
+`M₂` at `(x, y)`.
 
 For a tube `τ` around a pseudoholomorphic curve, this says that the complex orientation of the
 ambient manifold along the curve is the complex orientation of the curve followed by that of the
 normal fibre, as soon as the fibre derivative of the tube is complex linear modulo the tangent
-space of the curve. -/
+space of the curve. When the fibre derivative is exactly complex linear, take `w = 0`. -/
+theorem isOrientationPreservingAt_prod_orientation {F H' N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+    (J' : SmoothAlmostComplexStructure I' N) {n : ℕ} (hn : finrank ℝ F = n)
+    (hk₂ : finrank ℝ E₂ = k + n) {τ : M × N → M₂} {x : M} {y : N}
+    (hD : ∀ w, mfderiv I I₂ (fun z ↦ τ (z, y)) x (J x w) =
+      J₂ (τ (x, y)) (mfderiv I I₂ (fun z ↦ τ (z, y)) x w))
+    (hl : ∀ ν, ∃ w, mfderiv I I₂ (fun z ↦ τ (z, y)) x w =
+      J₂ (τ (x, y)) (mfderiv I' I₂ (fun z ↦ τ (x, z)) y ν) -
+        mfderiv I' I₂ (fun z ↦ τ (x, z)) y (J' y ν))
+    (hinj : Function.Injective (mfderiv (I.prod I') I₂ τ (x, y))) :
+    Manifold.Orientation.IsOrientationPreservingAt ((J.orientation hk).prod (J'.orientation hn))
+      (J₂.orientation hk₂) τ (x, y) := by
+  -- The differential is invertible, since the two tangent spaces have the same dimension.
+  have hdim : finrank ℝ (E × F) = finrank ℝ E₂ := by rw [finrank_prod, hk, hn, hk₂]
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj hdim,
+    Manifold.Orientation.orientationAt_prod, orientationAt_orientation, orientationAt_orientation,
+    orientationAt_orientation]
+  -- The differential is the sum of the partial derivatives along the two factors.
+  refine AlmostComplexStructure.map_prod_orientation_of_sub_mem_range
+    (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv (I.prod I') I₂ τ (x, y)).toLinearMap hinj
+      hdim : (TangentSpace I x × TangentSpace I' y) ≃ₗ[ℝ] TangentSpace I₂ (τ (x, y)))
+    (i := (mfderiv I I₂ (fun z ↦ τ (z, y)) x).toLinearMap)
+    (l := (mfderiv I' I₂ (fun z ↦ τ (x, z)) y).toLinearMap)
+    (fun (p : E × F) ↦
+      mfderiv_prod_eq_add_apply (v := p) (mdifferentiableAt_of_mfderiv_injective hinj))
+    ((isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_) (fun ν ↦ ?_) hk hn hk₂
+  · simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using hD w
+  · obtain ⟨w, hw⟩ := hl ν
+    refine ⟨w, ?_⟩
+    simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using hw
+
+/-- **Maps out of `M × V` complex linear along `M`, and modulo it along `V`, preserve the complex
+orientations.** The case of
+`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_orientation` in which the
+second factor is a real vector space `V` with a linear almost complex structure `K`, oriented by
+the constant orientation given by `K`: let `τ : M × V → M₂` have injective differential at
+`(x, v)`, with `dim M + dim V = dim M₂`, let the derivative `i` of the core `y ↦ τ (y, v)` at `x`
+intertwine `J` and `J₂`, and let every `J₂ (l ν) - l (K ν)` be some `i w`, where `l` is the
+derivative of the fibre `z ↦ τ (x, z)` at `v`. Then `τ` carries the product of the complex
+orientation of `M` with the constant orientation of `V` given by `K` to the complex orientation of
+`M₂` at `(x, v)`. -/
 theorem isOrientationPreservingAt_prod_model_orientation {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] (K : AlmostComplexStructure V) {n : ℕ}
     (hn : finrank ℝ V = n) (hk₂ : finrank ℝ E₂ = k + n) {τ : M × V → M₂} {x : M} {v : V}
@@ -261,26 +306,18 @@ theorem isOrientationPreservingAt_prod_model_orientation {V : Type*} [NormedAddC
       ((J.orientation hk).prod
         (Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn])))
       (J₂.orientation hk₂) τ (x, v) := by
-  -- The differential is invertible, since the two tangent spaces have the same dimension.
-  have hdim : finrank ℝ (E × V) = finrank ℝ E₂ := by rw [finrank_prod, hk, hn, hk₂]
-  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj hdim,
-    Manifold.Orientation.orientationAt_prod, orientationAt_orientation,
-    Manifold.Orientation.orientationAt_model, orientationAt_orientation]
-  -- The differential is the sum of the partial derivatives along the two factors.
-  refine AlmostComplexStructure.map_prod_orientation_of_sub_mem_range
-    (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv (I.prod 𝓘(ℝ, V)) I₂ τ (x, v)).toLinearMap hinj
-      hdim : (TangentSpace I x × V) ≃ₗ[ℝ] TangentSpace I₂ (τ (x, v)))
-    (i := (mfderiv I I₂ (fun y ↦ τ (y, v)) x).toLinearMap)
-    (l := (mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v).toLinearMap)
-    (fun (p : E × V) ↦
-      mfderiv_prod_eq_add_apply (v := p) (mdifferentiableAt_of_mfderiv_injective hinj))
-    ((isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_) (fun ν ↦ ?_) hk hn hk₂
-  · simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using hD w
-  · obtain ⟨w, hw⟩ := hl ν
-    refine ⟨w, ?_⟩
-    simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe]
-    -- The two sides differ only in the path to the instance `Semiring ℝ` of the coercions.
-    convert hw using 2
+  -- The complex orientation of the constant structure given by `K` is the constant orientation.
+  have hK : K.constSmooth.orientation hn =
+      Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn]) :=
+    Manifold.Orientation.ext fun z ↦ by
+      rw [orientationAt_orientation, Manifold.Orientation.orientationAt_model]
+      -- At every point, the constant structure given by `K` is `K`.
+      exact congrArg (AlmostComplexStructure.orientation · hn)
+        (K.constSmooth_almostComplexStructureAt z)
+  rw [← hK]
+  exact J.isOrientationPreservingAt_prod_orientation hk K.constSmooth hn hk₂ hD
+    (fun ν ↦ (hl ν).imp fun w hw ↦ hw.trans (congrArg
+      (_ - mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v ·) (K.constSmooth_apply v ν).symm)) hinj
 
 /-- **Maps out of `M × ℂ` complex linear along `M`, and modulo it along `ℂ`, preserve the complex
 orientations.** The case of the fibre `ℂ` of
