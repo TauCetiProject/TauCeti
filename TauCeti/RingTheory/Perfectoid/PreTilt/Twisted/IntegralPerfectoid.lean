@@ -213,12 +213,15 @@ private theorem mem_ker_fontaineTheta {x : RamifiedWittVector π T} : x ∈ ker�
 theorem associated_teichmuller₀_coeff_zero_of_isDistinguished {ξ : RamifiedWittVector π T}
     (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) :
     Associated (ξ.coeff 0)♯ (algebraMap O R π) := by
-  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit algebraMap_uniformizer_eq_zero
-    (powMulEquiv T (Nat.card (ResidueField O))).surjective).1 hd
-  have h := hξ
-  rw [hu, map_add, map_mul, fontaineTheta_teichmuller, AlgHom.commutes, add_eq_zero_iff_eq_neg,
-    ← mul_neg] at h
-  exact h ▸ associated_mul_unit_left _ _ (u.isUnit.map θ).neg
+  -- `θ_Q` factors through `W_π(R^(♭,Q)) ⧸ (ξ)`, where `[ξ_0]` and `π` are associated.
+  let φ : RamifiedWittVector π T ⧸ Ideal.span {ξ} →+* R := Ideal.Quotient.lift (Ideal.span {ξ})
+    (θ : RamifiedWittVector π T →+* R)
+    ((Ideal.span_singleton_le_iff_mem kerθ).2 (mem_ker_fontaineTheta.2 hξ))
+  have hφ (x : RamifiedWittVector π T) : φ (Ideal.Quotient.mk (Ideal.span {ξ}) x) = θ x :=
+    Ideal.Quotient.lift_mk _ _ _
+  have h := (hd.associated_mk_teichmuller algebraMap_uniformizer_eq_zero
+    (powMulEquiv T (Nat.card (ResidueField O))).surjective).symm.map φ
+  rwa [hφ, hφ, fontaineTheta_teichmuller, AlgHom.commutes] at h
 
 section IntegralPerfectoid
 

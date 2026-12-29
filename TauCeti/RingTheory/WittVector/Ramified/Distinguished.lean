@@ -253,18 +253,6 @@ theorem isDistinguished_iff_exists_unit (hA : Function.Surjective fun a : A ↦ 
   · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← hunit]
     exact u.isUnit
 
-/-- If `π` vanishes in `A`, the `q`-power map of `A` is surjective, `ξ` is distinguished and
-`ξ_0 a = 0`, then `ξ` divides `π [a]`. -/
-theorem IsDistinguished.dvd_algebraMap_mul_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
-    {ξ : W A} (h : ξ.IsDistinguished) {a : A} (ha : ξ.coeff 0 * a = 0) :
-    ξ ∣ algebraMap O (W A) π * teichmuller a := by
-  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ hA).1 h
-  have h₀ : (teichmuller (ξ.coeff 0) : W A) * teichmuller a = 0 := by
-    rw [← map_mul, ha, teichmuller_zero]
-  -- `ξ [a] = u π [a]`
-  refine (Units.dvd_mul_left (u := u)).1 ⟨teichmuller a, ?_⟩
-  linear_combination -(teichmuller a : W A) * hu - h₀
-
 /-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
 the `q`-power map of `A` is surjective. -/
 theorem IsDistinguished.associated_mk_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
@@ -276,6 +264,16 @@ theorem IsDistinguished.associated_mk_teichmuller (hA : Function.Surjective fun 
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_neg, ← map_mul]
   rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton']
   exact ⟨-1, by linear_combination -hu⟩
+
+/-- If `π` vanishes in `A`, the `q`-power map of `A` is surjective, `ξ` is distinguished and
+`ξ_0 a = 0`, then `ξ` divides `π [a]`. -/
+theorem IsDistinguished.dvd_algebraMap_mul_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
+    {ξ : W A} (h : ξ.IsDistinguished) {a : A} (ha : ξ.coeff 0 * a = 0) :
+    ξ ∣ algebraMap O (W A) π * teichmuller a := by
+  -- modulo `ξ`, the product `π [a]` is associated to `[ξ_0] [a] = 0`
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_mul,
+    ((h.associated_mk_teichmuller hπ hA).mul_right _).eq_zero_iff, ← map_mul, ← map_mul, ha,
+    teichmuller_zero, map_zero]
 
 end Residual
 
