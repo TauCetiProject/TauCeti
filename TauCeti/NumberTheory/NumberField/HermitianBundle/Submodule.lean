@@ -550,6 +550,11 @@ variable {F} in
 theorem rank_ofSubmodule_eq_zero : (Ē.ofSubmodule F).rank = 0 ↔ F = ⊥ := by
   rw [rank_ofSubmodule, Submodule.finrank_eq_zero]
 
+/-- The sub-bundle on `F` has rank at most the rank of `Ē`. -/
+theorem rank_ofSubmodule_le : (Ē.ofSubmodule F).rank ≤ Ē.rank := by
+  rw [rank_ofSubmodule, rank_def]
+  exact Submodule.finrank_le F
+
 /-- The sub-bundle on all of `Ē` has the rank of `Ē`. -/
 @[simp]
 theorem rank_ofSubmodule_top : (Ē.ofSubmodule ⊤).rank = Ē.rank := by

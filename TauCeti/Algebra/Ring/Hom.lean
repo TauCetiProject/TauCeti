@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
+public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Equiv
 import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
@@ -79,6 +80,7 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
+* `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
@@ -246,6 +248,11 @@ theorem natCast_pow_mul_apply_mem {R S F : Type*} [Semiring R] [Semiring S]
   simpa only [map_mul, map_pow, map_natCast] using hf hx
 
 end Set.MapsTo
+
+/-- The powers of a surjective ring endomorphism are surjective. -/
+instance RingHomSurjective.pow {R : Type*} [Semiring R] (σ : R →+* R) [RingHomSurjective σ]
+    (n : ℕ) : RingHomSurjective (σ ^ n) :=
+  ⟨by simpa using σ.surjective.iterate n⟩
 
 namespace MulHom
 

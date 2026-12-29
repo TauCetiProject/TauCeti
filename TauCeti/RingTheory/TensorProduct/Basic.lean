@@ -45,7 +45,11 @@ The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
 `TauCeti.Algebra.TensorProduct.toRingHom_includeLeft` and
 `TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom` rewrite the underlying ring
 homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
-`includeLeftRingHom`.
+`includeLeftRingHom`. If `R → A` is surjective, a map which is an `R`-algebra homomorphism on the
+tensors `1 ⊗ b` fixes the image of this structure map
+(`Algebra.TensorProduct.apply_algebraMap_of_one_tmul`). A map from `A ⊗[R] B` to `C ⊗[S] D` which
+is given on the tensors `a ⊗ 1` by a map `A → C` over `σ : R → S` lies over `σ`
+(`Algebra.TensorProduct.apply_algebraMap_of_tmul_one`).
 -/
 
 public section
@@ -156,6 +160,26 @@ theorem subsingleton_of_natCast_eq_zero {R A B : Type*} [CommSemiring R] [Semiri
   subsingleton_of_zero_eq_one <| by
     simpa [Algebra.TensorProduct.natCast_def, h0, one_def] using
       natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
+
+/-- Let `R → A` be surjective. A map `A ⊗[R] B → A ⊗[R] C` which is given by an `R`-algebra
+homomorphism `f` on the tensors `1 ⊗ b` fixes the coefficients in `A`. -/
+theorem apply_algebraMap_of_one_tmul {R A B C F : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Semiring C] [Algebra R A] [Algebra R B] [Algebra R C] [FunLike F B C]
+    [AlgHomClass F R B C] (hA : Function.Surjective (algebraMap R A)) {e : A ⊗[R] B → A ⊗[R] C}
+    {f : F} (he : ∀ b, e ((1 : A) ⊗ₜ[R] b) = 1 ⊗ₜ[R] f b) (a : A) :
+    e (algebraMap A (A ⊗[R] B) a) = algebraMap A (A ⊗[R] C) a := by
+  obtain ⟨r, rfl⟩ := hA a
+  rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, algebraMap_apply',
+    algebraMap_apply', he, AlgHomClass.commutes]
+
+/-- Let `φ : A → C` be a map over a map `σ : R → S` of the ground rings. A map
+`A ⊗[R] B → C ⊗[S] D` which is given by `φ` on the tensors `a ⊗ 1` also lies over `σ`. -/
+theorem apply_algebraMap_of_tmul_one {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
+    [Semiring A] [Semiring B] [Semiring C] [Semiring D] [Algebra R A] [Algebra R B] [Algebra S C]
+    [Algebra S D] {σ : R → S} {φ : A → C} {e : A ⊗[R] B → C ⊗[S] D}
+    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap S C (σ r)) (he : ∀ a, e (a ⊗ₜ 1) = φ a ⊗ₜ 1)
+    (r : R) : e (algebraMap R (A ⊗[R] B) r) = algebraMap S (C ⊗[S] D) (σ r) := by
+  rw [algebraMap_apply, he, hφ, algebraMap_apply]
 
 end Algebra.TensorProduct
 

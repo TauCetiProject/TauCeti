@@ -35,8 +35,11 @@ Floer equation of the cylindrical datum `H_∞(t) dt`. The *pre-glued compositio
   longitudinal coordinate on the end at `∞` is at least `1 - R` it is `u'(w)`
   (`TauCeti.Floer.preglueComposition_realChart_plumbingMap`), because the end chart of `q` at
   `z + L` is the image under `ψ` of the end chart of `∞` at `z`
-  (`TauCeti.Floer.endChart_add_eq_realChart_plumbingMap`). So the pre-glued composition is a map on
-  the plumbed four-punctured sphere which pulls back to `u'` along the plumbing map
+  (`TauCeti.Floer.endChart_add_eq_realChart_plumbingMap`); in the positive end charts, height `s` on
+  the end `q` is height `L - s` on the end `∞`
+  (`TauCeti.Floer.positiveEndChart_eq_realChart_plumbingMap`,
+  `TauCeti.Floer.fst_positiveEndCoord_realChart_plumbingMap`). So the pre-glued composition is a
+  map on the plumbed four-punctured sphere which pulls back to `u'` along the plumbing map
   (`TauCeti.Floer.preglueComposition_comp_realChart_plumbingMap_eventuallyEq`), and is `u' ∘ ψ⁻¹`
   near the image of the inserted part
   (`TauCeti.Floer.preglueComposition_eventuallyEq_comp_realChart`).
@@ -124,6 +127,35 @@ theorem endChart_add_eq_realChart_plumbingMap (q : Puncture) (L : ℝ) (y : ℝ 
     simp
   rw [endChart_apply, endChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply, h,
     cylindricalEndLift_add_ofReal]
+
+/-- **The plumbing law in the positive end charts.** For an input `q`, the point at height `s` and
+angle `t` of the end `q` is the image under the plumbing map of neck length `L` of the point at
+height `L - s` and angle `-t` of the end `∞`. -/
+theorem positiveEndChart_eq_realChart_plumbingMap {q : Puncture} (hq : q ≠ inf) (L s t : ℝ) :
+    positiveEndChart q (s, t) =
+      realChart (q.plumbingMap L) (positiveEndChart inf (L - s, -t)) := by
+  rw [positiveEndChart_of_endSign_eq_one (Puncture.endSign_eq_one hq), positiveEndChart_inf,
+    ← endChart_add_eq_realChart_plumbingMap]
+  simp
+
+/-- If the image of `w` under the plumbing chart of the end `q` lies on the pair of pants, then `w`
+is not the pole of the plane, which the chart sends to the center of the end. -/
+theorem equivRealProdCLM_symm_ne_zero_of_realChart_plumbingMap_mem {q : Puncture} {L : ℝ}
+    {w : ℝ × ℝ} (hw : realChart (q.plumbingMap L) w ∈ thricePuncturedSphereReal) :
+    Complex.equivRealProdCLM.symm w ≠ 0 := fun h ↦ by
+  refine Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hw) q ?_
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, Puncture.plumbingMap_zero]
+
+/-- **Heights in the plumbing chart.** For an input `q` and a point `w` other than the pole of the
+plane, the height on the end `q` of the image of `w` under the plumbing chart of neck length `L` is
+`L` plus the real part of the end coordinate of `w` at `∞`, that is, `L` minus the height of `w` on
+the end of the plane. -/
+theorem fst_positiveEndCoord_realChart_plumbingMap {q : Puncture} (hq : q ≠ inf) (L : ℝ)
+    {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ≠ 0) :
+    (positiveEndCoord q (realChart (q.plumbingMap L) w)).1 =
+      (inf.endCoord (Complex.equivRealProdCLM.symm w)).re + L := by
+  rw [fst_positiveEndCoord, Puncture.endSign_eq_one hq, one_mul,
+    TauCeti.Complex.equivRealProdCLM_symm_realChart, Puncture.re_endCoord_plumbingMap q L hw]
 
 /-- **The plumbing law read in the inserted pair of pants.** The end chart of an input `q`, read
 through the inverse `z ↦ (z - c_q) / ψ'` of the plumbing map of neck length `L`, is the end chart of
@@ -220,6 +252,24 @@ theorem preglueComposition_eventuallyEq_comp_realChart (hq : q ≠ inf) (hR : 0 
   rw [← leftInverse_realChart_plumbingMap q (2 * R) w] at h'
   filter_upwards [hgc.continuousAt.eventually h'] with z hz
   rwa [comp_apply, rightInverse_realChart_plumbingMap] at hz
+
+/-- Near a point other than the center of the end `q` whose signed longitudinal coordinate on `q`
+is greater than `R + 1`, the pre-glued composition agrees with `u' ∘ ψ⁻¹`. -/
+theorem preglueComposition_eventuallyEq_of_add_one_lt (hq : q ≠ inf) (hR : 0 ≤ R)
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : R + 1 < (positiveEndCoord q z).1) :
+    preglueComposition q x u u' R =ᶠ[𝓝 z]
+      u' ∘ realChart fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R) := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  have h' := preglueComposition_eventuallyEq_comp_realChart (x := x) (u := u) (u' := u') hq hR
+    (w := realChart (fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R)) z)
+    (by
+      rw [Complex.equivRealProdCLM_symm_realChart]
+      exact q.sub_endCenter_div_plumbingFactor_ne_zero _ hz)
+    (by
+      rw [Complex.equivRealProdCLM_symm_realChart, re_endCoord_inf_sub_endCenter_div q _ hz]
+      linarith)
+  rwa [rightInverse_realChart_plumbingMap] at h'
 
 /-- **The pre-glued composition in the end chart.** If the loop `x` has period one and `R ≥ 1`, the
 pre-glued composition read in the positive end chart of `q` is the pre-glued map of `u ∘ φ'_q` and

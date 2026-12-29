@@ -103,13 +103,9 @@ K-groups. -/
 theorem map_comp (g : S →+* T) (f : R →+* S) (n : ℕ) :
     map (g.comp f) n = (map g n).comp (map f n) := by
   rw [map_def, map_def, map_def, ← SmallKGroup.map_comp.{u}]
-  -- `T ⊗_R P ≅ T ⊗_T (T ⊗_R P) ≅ T ⊗_S (S ⊗_R P)`.
+  -- `T ⊗_R P ≅ T ⊗_S (S ⊗_R P)`.
   exact SmallKGroup.map_eq_of_iso.{u} _ _
-    ((Functor.rightUnitor _).symm ≪≫
-      Functor.isoWhiskerLeft _
-        ((RingHom.id T).finiteProjectiveModulesExtendScalarsIdIso rfl).symm ≪≫
-      RingHom.finiteProjectiveModulesExtendScalarsCompIso (g.comp f) (RingHom.id T) f g
-        (RingHom.id_comp _)) n
+    (RingHom.finiteProjectiveModulesExtendScalarsOfCompIso f g _ rfl) n
 
 /-- Applying the maps of two composable ring homomorphisms is applying that of their composite. -/
 @[simp]

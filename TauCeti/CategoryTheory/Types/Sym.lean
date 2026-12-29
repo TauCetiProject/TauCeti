@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.Data.Sym.Basic
 
 /-!
@@ -26,12 +28,16 @@ out of the second one are the natural maps out of the first one that are invaria
   `symFunctor.π` from ordered tuples.
 * `TauCeti.CategoryTheory.symFunctor.homEquiv`: the universal property of `F ⋙ symFunctor d`, with
   inverse `symFunctor.desc`.
+* `TauCeti.CategoryTheory.symFunctor.append`: appending of unordered tuples.
 
 ## Main results
 
 * `TauCeti.CategoryTheory.tupleFunctor.isLimit`: `F ⋙ tupleFunctor d` is the product of `d` copies
   of `F`.
 * `TauCeti.CategoryTheory.symFunctor.isTerminalZero`: `F ⋙ symFunctor 0` is terminal.
+* `TauCeti.CategoryTheory.symFunctor.append_assoc`, `symFunctor.lift_snd_fst_append`,
+  `symFunctor.append_zero`, `symFunctor.zero_append`: appending is associative, commutative and
+  unital.
 
 ## References
 
@@ -45,7 +51,7 @@ out of the second one are the natural maps out of the first one that are invaria
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 
 namespace TauCeti.CategoryTheory
 
@@ -219,6 +225,86 @@ theorem homEquiv_symm_apply
       (σ : Equiv.Perm (Fin d)), f.app X (x ∘ σ) = f.app X x}) :
     (homEquiv F G d).symm f = desc f.val f.property :=
   (rfl)
+
+variable (F) in
+/-- Appending unordered tuples, `Sym (F(X)) d × Sym (F(X)) e → Sym (F(X)) (d + e)`, naturally in
+`X`. -/
+def append (d e : ℕ) : (F ⋙ symFunctor d) ⊗ (F ⋙ symFunctor e) ⟶ F ⋙ symFunctor (d + e) where
+  app X := ↾fun p : Sym (F.obj X) d × Sym (F.obj X) e ↦ p.1.append p.2
+  naturality _ _ g := by
+    ext ⟨s, t⟩
+    exact (Sym.map_append (F.map g) s t).symm
+
+variable (F) in
+/-- The value of `symFunctor.append` on a pair of unordered tuples. -/
+@[simp]
+theorem append_app_apply (d e : ℕ) (X : D) (s : Sym (F.obj X) d) (t : Sym (F.obj X) e) :
+    dsimp% (append F d e).app X (s, t) = s.append t :=
+  (rfl)
+
+/-- Appending is natural in the functor. -/
+@[reassoc]
+theorem append_comp_whiskerRight (φ : F ⟶ G) (d e : ℕ) :
+    append F d e ≫ Functor.whiskerRight φ (symFunctor (d + e)) =
+      (Functor.whiskerRight φ (symFunctor d) ⊗ₘ Functor.whiskerRight φ (symFunctor e)) ≫
+        append G d e := by
+  ext X ⟨s, t⟩
+  -- Both sides are values of `Sym` operations after the functors unfold on the pair `(s, t)`.
+  exact Sym.map_append (φ.app X) s t
+
+variable (F) in
+/-- Transporting unordered tuples along an equality of lengths is `Sym.cast`. -/
+theorem eqToHom_app_apply {m n : ℕ} (h : m = n) (X : D) (s : Sym (F.obj X) m) :
+    (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) h)).app X s = Sym.cast h s := by
+  subst h
+  rfl
+
+variable (F) in
+/-- Appending is associative. -/
+@[reassoc]
+theorem append_assoc (d e f : ℕ) :
+    (α_ _ _ _).hom ≫ ((F ⋙ symFunctor d) ◁ append F e f) ≫ append F d (e + f) =
+      (append F d e ▷ (F ⋙ symFunctor f)) ≫ append F (d + e) f ≫
+        eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_assoc d e f)) := by
+  ext X ⟨⟨s, t⟩, u⟩
+  -- `refine`: `rw` cannot use `eqToHom_app_apply` here, because the values of the functors are
+  -- types of unordered tuples only by unfolding.
+  refine Eq.trans ?_ (eqToHom_app_apply F (add_assoc d e f) X ((s.append t).append u)).symm
+  exact Sym.coe_injective (add_assoc _ _ _).symm
+
+variable (F) in
+/-- Appending is commutative. -/
+@[reassoc]
+theorem lift_snd_fst_append (d e : ℕ) :
+    lift (snd _ _) (fst _ _) ≫ append F e d =
+      append F d e ≫ eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_comm d e)) := by
+  ext X ⟨s, t⟩
+  -- `refine`: `rw` cannot use `eqToHom_app_apply` here, because the values of the functors are
+  -- types of unordered tuples only by unfolding.
+  refine Eq.trans ?_ (eqToHom_app_apply F (add_comm d e) X (s.append t)).symm
+  exact Sym.coe_injective (add_comm _ _)
+
+variable (F) in
+/-- The empty tuple is a right unit of appending. -/
+@[simp]
+theorem append_zero (d : ℕ) : append F d 0 = fst (F ⋙ symFunctor d) (F ⋙ symFunctor 0) := by
+  ext X ⟨s, t⟩
+  obtain rfl : t = Sym.nil := Sym.eq_nil_of_card_zero t
+  -- Both sides are values of `Sym` operations after the functors unfold on the pair `(s, Sym.nil)`.
+  exact Sym.coe_injective (add_zero _)
+
+variable (F) in
+/-- The empty tuple is a left unit of appending. -/
+@[simp]
+theorem zero_append (d : ℕ) :
+    append F 0 d = snd (F ⋙ symFunctor 0) (F ⋙ symFunctor d) ≫
+      eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (zero_add d).symm) := by
+  ext X ⟨s, t⟩
+  obtain rfl : s = Sym.nil := Sym.eq_nil_of_card_zero s
+  -- `refine`: `rw` cannot use `eqToHom_app_apply` here, because the values of the functors are
+  -- types of unordered tuples only by unfolding.
+  refine Eq.trans ?_ (eqToHom_app_apply F (zero_add d).symm X t).symm
+  exact Sym.coe_injective (zero_add _)
 
 variable (F) in
 /-- The functor `X ↦ Sym (F(X)) 0` of empty tuples is terminal. -/

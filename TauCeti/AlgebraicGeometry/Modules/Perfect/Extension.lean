@@ -244,12 +244,9 @@ theorem exists_isPerfect_nonempty_retract_derivedRestrict
     rw [ObjectProperty.singleton_le_iff]
     exact isCompactForCoproducts_of_isPerfect (isPerfect_derivedRestrict W.ι hG)
   -- `G|_W` generates `D_QCoh(𝒪_W)`, so its compact objects are the thick closure of `G|_W`.
-  have hgen : (P.shiftClosure ℤ).rightOrthogonal = IsZero := by
-    ext N
-    rw [ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff]
-    exact ⟨fun h ↦ IsZero.of_full_of_faithful_of_isZero (DQCoh W).ι N
-      (W.ι.isZero_of_forall_shift_derivedRestrict_hom_eq_zero hGgen N.property h),
-      fun h n f ↦ ((DQCoh W).ι.map_isZero h).eq_of_tgt _ _⟩
+  have hgen : (P.shiftClosure ℤ).rightOrthogonal = IsZero :=
+    ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_eq_isZero G'
+      fun _ hN ↦ W.ι.isZero_of_forall_shift_derivedRestrict_hom_eq_zero hGgen hN
   have hle : P.triangEnvelope ≤ (restrictPerfect W).retractClosure.inverseImage (DQCoh W).ι := by
     rw [ObjectProperty.triangEnvelope_le_iff, ObjectProperty.singleton_le_iff]
     exact ObjectProperty.le_retractClosure _ _ ((isPerfect X).prop_map_obj _ hG)

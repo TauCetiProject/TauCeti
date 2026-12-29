@@ -149,15 +149,15 @@ def thomPairCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + 
       (thomPair F₂ E₂).singularCohomology S k N q →ₗ[k]
         (thomPair (F₁ × F₂) (E₁ ×ᵇ E₂)).singularCohomology T k L n :=
   TopCat.singularRelativeCupPullback k u μ (totalSpaceProdFst F₁ E₁ F₂ E₂)
-    (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
-    (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h
+    (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl ℝ F₁ E₁)
+    (isOpen_zeroSectionCompl ℝ F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h
 
 variable (F₁ E₁ F₂ E₂) in
 theorem thomPairCup_def (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n) :
     thomPairCup k F₁ E₁ F₂ E₂ u μ p q n h =
       TopCat.singularRelativeCupPullback k u μ (totalSpaceProdFst F₁ E₁ F₂ E₂)
-        (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
-        (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h :=
+        (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl ℝ F₁ E₁)
+        (isOpen_zeroSectionCompl ℝ F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h :=
   (rfl)
 
 /-- **The product of Thom pair classes on a fibre.** Restricted to the fibre pair over `b`, the
@@ -188,7 +188,7 @@ theorem singularCohomologyMap_fiberThomPairMap_thomPairCup (u : T ⟶ R ⊗ S) (
   rw [fiberThomPairMap_eq_ofSubsetMap (F := F₁) (E := E₁),
     fiberThomPairMap_eq_ofSubsetMap (F := F₂) (E := E₂)]
   refine Eq.trans ?_ (TopCat.singularRelativeCupPullback_singularCohomologyMap k u μ _ _ _ _
-    (isOpen_zeroSectionCompl F₁ E₁) (isOpen_zeroSectionCompl F₂ E₂) _ _ _ _ _
+    (isOpen_zeroSectionCompl ℝ F₁ E₁) (isOpen_zeroSectionCompl ℝ F₂ E₂) _ _ _ _ _
     ?hZ₂ p q n h a a').symm
   case hZ₂ => exact fun x hx ↦ hZ x hx
   have h₁ : (TopCat.ofHom ⟨@TotalSpace.mk B (F₁ × F₂) (E₁ ×ᵇ E₂) b,

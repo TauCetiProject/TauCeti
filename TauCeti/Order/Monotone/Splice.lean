@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Monotone.Basic
-public import Mathlib.Order.WellFounded
+import Mathlib.Order.Interval.Set.Basic
+import TauCeti.Data.Set.UnionLift
 
 /-!
 # Diagonal splicing of sequences
@@ -31,15 +32,8 @@ namespace TauCeti
 every stage `σ j` on its first `N j` terms. -/
 theorem exists_forall_lt_eq_of_strictMono {α : Type*} (σ : ℕ → ℕ → α) {N : ℕ → ℕ}
     (hN : StrictMono N) (hσ : ∀ j, ∀ k < N j, σ (j + 1) k = σ j k) :
-    ∃ e : ℕ → α, ∀ j, ∀ k < N j, e k = σ j k := by
-  -- Later stages keep the terms of earlier stages.
-  have hstable {j j' : ℕ} (hjj' : j ≤ j') {k : ℕ} (hk : k < N j) : σ j' k = σ j k := by
-    induction j', hjj' using Nat.le_induction with
-    | base => rfl
-    | succ j' hjj' ih => exact (hσ j' k (hk.trans_le (hN.monotone hjj'))).trans ih
-  refine ⟨fun k => σ (k + 1) k, fun j k hk => ?_⟩
-  rcases le_total (k + 1) j with hkj | hjk
-  · exact (hstable hkj ((Nat.lt_succ_self k).trans_le (hN.id_le (k + 1)))).symm
-  · exact hstable hjk hk
+    ∃ e : ℕ → α, ∀ j, ∀ k < N j, e k = σ j k :=
+  exists_forall_eqOn_of_monotone (s := fun j ↦ Set.Iio (N j))
+    (fun _ _ h ↦ Set.Iio_subset_Iio (hN.monotone h)) hσ
 
 end TauCeti

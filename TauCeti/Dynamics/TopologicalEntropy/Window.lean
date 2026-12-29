@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Asymptotics.ExpGrowth
 If closeness at a coarse scale `V` during a window of times forces closeness at a fine scale `U`,
 then dynamical nets at the fine scale give dynamical nets at the coarse scale for a slightly
 longer time. Since a shift of the time does not change the exponential growth rate
-(`Monotone.expGrowthSup_comp_add`), the topological entropy is then computed at the single
+(`ExpGrowth.expGrowthSup_comp_add`), the topological entropy is then computed at the single
 scale `V`.
 
 ## Main results
@@ -154,7 +154,7 @@ theorem coverEntropy_eq_netEntropyEntourage_of_window {ι : Sort*} {p : ι → P
       ≤ expGrowthSup fun n ↦ (netMaxcard T F V (n + N) : ℝ≥0∞) :=
         expGrowthSup_monotone fun n ↦ ENat.toENNReal_mono (hN n)
     _ = netEntropyEntourage T F V :=
-        (ENat.toENNReal_mono.comp (netMaxcard_monotone_time T F V)).expGrowthSup_comp_add N
+        expGrowthSup_comp_add (fun n ↦ (netMaxcard T F V n : ℝ≥0∞)) N
 
 /-- **Finite entropy from a window.** Under the hypotheses of
 `TauCeti.coverEntropy_eq_netEntropyEntourage_of_window`, the topological entropy of `T` on a

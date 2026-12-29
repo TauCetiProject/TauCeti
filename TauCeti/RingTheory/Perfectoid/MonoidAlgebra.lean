@@ -15,13 +15,15 @@ import TauCeti.RingTheory.Ideal.Quotient.MonoidAlgebra
 # Perfected Tate algebras are perfectoid
 
 Let `R` be a perfectoid Tate ring, `R⁺` a ring of integral elements of `R`, and `ϖ ∈ R⁺` a
-unit of `R` with `ϖ ^ p ∣ p` in `R⁺`, for example a pseudouniformiser. Let `M` be an additive
+unit of `R` with `ϖ ^ p ∣ p` in `R⁺`. Let `M` be an additive
 commutative monoid on which multiplication by `p` is bijective, and let `A₀` be the `ϖ`-adic
 completion of the monoid algebra `R⁺[M]`. Then `A₀[1/ϖ]`, with the topology whose neighbourhoods of
 zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring.
 
-For `R⁺ = R°` and `M` the finitely supported functions from a set `Σ` to `ℤ[1/p]_{≥0}`, the ring
-`A₀[1/ϖ]` is the perfected Tate algebra `R⟨T_s^{1/p^∞} : s ∈ Σ⟩`. For functions with values in
+For the perfected Tate algebras, take `R⁺ = R°` and assume in addition that `ϖ` is a
+pseudouniformiser of `R` with `ϖ ^ p ∣ p` in `R°`. For `M` the finitely supported functions
+from a set `Σ` to `ℤ[1/p]_{≥0}`, the ring `A₀[1/ϖ]` is the perfected Tate algebra
+`R⟨T_s^{1/p^∞} : s ∈ Σ⟩`. For functions with values in
 `ℤ[1/p]` it is the Laurent variant `R⟨T_s^{±1/p^∞} : s ∈ Σ⟩`. The set `Σ` can be infinite.
 
 ## Main results
@@ -83,12 +85,15 @@ theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra
       AddMonoidAlgebra.frobeniusModPow_surjective hbij.2 hM.2 hdvd₁⟩
   exact isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow h hdvd₁ hreg hbij₁
 
-/-- **Perfected Tate algebras are perfectoid.** Let `R⁺` be a ring of integral elements of a
-perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a unit of `R` with `ϖ ^ p ∣ p` in `R⁺`, and
+/-- **Completed monoid algebras on finitely supported functions.** Let `R⁺` be a ring of
+integral elements of a perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a unit of `R` with
+`ϖ ^ p ∣ p` in `R⁺`, and
 let `N` be an additive commutative monoid on which multiplication by `p` is bijective. Let `A₀` be
 the `ϖ`-adic completion of the monoid algebra over `R⁺` of the finitely supported functions
 `Σ → N`, for a set `Σ` which can be infinite. Then `A = A₀[1/ϖ]`, with the topology whose
-neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring. -/
+neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring.
+For `R⁺ = R°` and a pseudouniformiser `ϖ` satisfying the divisibility above, this gives
+the perfected Tate algebra for `N = ℤ[1/p]_{≥0}` and its Laurent variant for `N = ℤ[1/p]`. -/
 theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra_finsupp
     (hplus : IsRingOfIntegralElements Rplus)
     (hϖ : IsUnit (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))

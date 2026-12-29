@@ -20,6 +20,7 @@ import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -61,6 +62,11 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
+* `TauCeti.hessianOperator_const_smul`: the Hessian operator is homogeneous in the function, with
+  no regularity assumption.
+* `TauCeti.hessianOperator_add` and `TauCeti.hessianOperator_sum`: at a point near which the
+  functions are differentiable and at which their gradients are differentiable, the Hessian
+  operator of a sum is the sum of the Hessian operators.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
@@ -88,6 +94,10 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.isNondegenerateCriticalPoint_iff_neg_gradient_linearization`: nondegenerate critical
   points are exactly the equilibria with invertible negative-gradient linearization, under `C²`
   regularity.
+* `LinearMap.IsSymmetric.hessianOperator_inner_apply_self_div_two` and
+  `LinearMap.IsSymmetric.isNondegenerateCriticalPoint_inner_apply_self_div_two`: the quadratic
+  function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` has Hessian operator `S`, and `0` is a
+  nondegenerate critical point of it when `S` is invertible.
 
 ## References
 
@@ -188,6 +198,36 @@ theorem hessianOperator_neg (f : E → ℝ) (x : E) :
   ext v
   refine ext_inner_right ℝ fun w ↦ ?_
   simp [h, fderiv_neg]
+
+/-- The Hessian operator of `c • f` is `c` times the Hessian operator of `f`, with no regularity
+assumption: both sides use Mathlib's totalized derivatives. -/
+@[simp]
+theorem hessianOperator_const_smul (c : ℝ) (f : E → ℝ) (x : E) :
+    hessianOperator (c • f) x = c • hessianOperator f x := by
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [fderiv_fderiv_const_smul, real_inner_smul_left]
+
+/-- The Hessian operator is additive at a point near which both functions are differentiable and at
+which both gradients are differentiable. -/
+theorem hessianOperator_add (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y)
+    (hf₂ : DifferentiableAt ℝ (∇ f) x) (hg : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y)
+    (hg₂ : DifferentiableAt ℝ (∇ g) x) :
+    hessianOperator (f + g) x = hessianOperator f x + hessianOperator g x := by
+  have h : ∇ (f + g) =ᶠ[𝓝 x] ∇ f + ∇ g := by
+    filter_upwards [hf, hg] with y hfy hgy using gradient_add hfy hgy
+  simp only [← fderiv_gradient, h.fderiv_eq, fderiv_add hf₂ hg₂]
+
+/-- The Hessian operator of a finite sum of functions that are differentiable near a point, with
+gradients differentiable at that point, is the sum of their Hessian operators there. -/
+theorem hessianOperator_sum {ι : Type*} {s : Finset ι} {f : ι → E → ℝ}
+    (hf : ∀ i ∈ s, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (f i) y)
+    (hf₂ : ∀ i ∈ s, DifferentiableAt ℝ (∇ (f i)) x) :
+    hessianOperator (∑ i ∈ s, f i) x = ∑ i ∈ s, hessianOperator (f i) x := by
+  have h : ∇ (∑ i ∈ s, f i) =ᶠ[𝓝 x] ∑ i ∈ s, ∇ (f i) := by
+    filter_upwards [(eventually_all_finset s).2 hf] with y hy
+    rw [gradient_sum hy, Finset.sum_apply]
+  simp only [← fderiv_gradient, h.fderiv_eq, fderiv_sum hf₂]
 
 end TauCeti
 
@@ -525,3 +565,31 @@ theorem isNondegenerateCriticalPoint_iff_neg_gradient_linearization :
     simpa only [Pi.neg_apply, neg_eq_zero] using hzero
 
 end TauCeti
+
+/-! ### Quadratic functions -/
+
+namespace LinearMap.IsSymmetric
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {S : E →L[ℝ] E}
+
+/-- The Hessian operator of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is
+`S`, at every point. -/
+theorem hessianOperator_inner_apply_self_div_two (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    hessianOperator (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x = S := by
+  rw [← fderiv_gradient, funext hS.gradient_inner_apply_self_div_two, S.fderiv]
+
+/-- The origin is a nondegenerate critical point of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of an
+invertible symmetric operator `S`. In finite dimensions, it is enough that `S` is injective, by
+`ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq`. -/
+theorem isNondegenerateCriticalPoint_inner_apply_self_div_two (hS : (S : E →ₗ[ℝ] E).IsSymmetric)
+    (hinv : S.IsInvertible) :
+    IsNondegenerateCriticalPoint (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) 0 := by
+  refine isNondegenerateCriticalPoint_iff_gradient.2
+    ⟨((S.contDiff.inner ℝ contDiff_id).div_const 2).contDiffAt, ?_, ?_⟩
+  · rw [hS.gradient_inner_apply_self_div_two, map_zero]
+  · rwa [hS.hessianOperator_inner_apply_self_div_two]
+
+end LinearMap.IsSymmetric
