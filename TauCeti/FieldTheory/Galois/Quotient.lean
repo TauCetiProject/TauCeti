@@ -162,7 +162,7 @@ theorem AlgHom.coe_restrictNormalContinuousMonoidHom (f : M →ₐ[F] E) :
 /-- The homomorphism underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
 @[simp]
 theorem AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom (f : M →ₐ[F] E) :
-    f.restrictNormalContinuousMonoidHom.toMonoidHom = f.restrictNormalHom :=
+    (f.restrictNormalContinuousMonoidHom : Gal(E/F) →* Gal(M/F)) = f.restrictNormalHom :=
   (rfl)
 
 /-- Restricting along an embedding of a normal extension induces the quotient Krull topology

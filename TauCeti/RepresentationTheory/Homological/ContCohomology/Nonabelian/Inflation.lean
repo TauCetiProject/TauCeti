@@ -261,8 +261,10 @@ private theorem mem_range_subgroupSubtype (a : A)
 `H¹(G ⧸ N, Aᴺ) → H¹(G, A)` is injective. No continuity of the multiplication of `A` or of the
 action of `G` on `A` is needed. -/
 theorem infl_injective : Function.Injective (infl (A := A) N) :=
-  map_injective_of_surjective (subgroupSubtype_quotientMk_smul N) (QuotientGroup.mk'_surjective N)
-    Subtype.val_injective (mem_range_subgroupSubtype N)
+  map_injective_of_surjective (subgroupSubtype_quotientMk_smul N)
+    (funext (QuotientTopGroup.mk_apply N) ▸ QuotientGroup.mk_surjective)
+    (fun a b h ↦ Subtype.ext <| by simpa using h)
+    (mem_range_subgroupSubtype N)
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]
@@ -481,8 +483,12 @@ inflated from `H¹(G ⧸ N, Aᴺ)`. -/
 theorem res_eq_one_iff [ContinuousMul A] [ContinuousSMul G A] {c : NonabelianH1 G A} :
     res N c = 1 ↔ c ∈ Set.range (infl N) := by
   have h := mem_range_map_iff_res_ker_eq_one (c := c) (subgroupSubtype_quotientMk_smul N)
-    (QuotientGroup.isQuotientMap_mk N) .subtypeVal (mem_range_subgroupSubtype N)
-  have hN : (QuotientTopGroup.mk N).toMonoidHom.ker = N := QuotientGroup.ker_mk' N
+    (funext (QuotientTopGroup.mk_apply N) ▸ QuotientGroup.isQuotientMap_mk N)
+    (by simpa only [funext (ContinuousMonoidHom.subgroupSubtype_apply _)] using .subtypeVal)
+    (mem_range_subgroupSubtype N)
+  have hN : (QuotientTopGroup.mk N).toMonoidHom.ker = N := by
+    ext g
+    simp
   rw [hN] at h
   exact h.symm
 

@@ -52,8 +52,8 @@ coboundary.
   trivial.
 * `TauCeti.GaloisPoints.exists_mem_range_infl_val`: every class is inflated from a finite Galois
   extension.
-* `TauCeti.GaloisPoints.subsingleton_nonabelianH1`: vanishing of `H¹` can be checked on finite
-  Galois extensions.
+* `TauCeti.GaloisPoints.subsingleton_nonabelianH1_of_forall_finiteGaloisIntermediateField`:
+  vanishing of `H¹` can be checked on finite Galois extensions.
 
 ## References
 
@@ -76,7 +76,8 @@ section Inflation
 variable (A) in
 /-- Extension of scalars `G(L) → G(M)` is equivariant along the restriction `Gal(M/k) → Gal(L/k)`.
 This is the compatibility that defines the inflation map. -/
-theorem mapValue_restrictNormal_smul (τ : L →ₐ[k] M) (g : Gal(M/k)) (x : GaloisPoints k A L) :
+theorem mapValue_restrictNormalContinuousMonoidHom_smul (τ : L →ₐ[k] M) (g : Gal(M/k))
+    (x : GaloisPoints k A L) :
     mapValue A τ (τ.restrictNormalContinuousMonoidHom g • x) = g • mapValue A τ x :=
   mapValue_smul (fun y ↦ by simp) x
 
@@ -87,14 +88,14 @@ on `τ`. -/
 noncomputable def infl (τ : L →ₐ[k] M) :
     NonabelianH1 Gal(L/k) (GaloisPoints k A L) → NonabelianH1 Gal(M/k) (GaloisPoints k A M) :=
   NonabelianH1.map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
-    (mapValue_restrictNormal_smul A τ)
+    (mapValue_restrictNormalContinuousMonoidHom_smul A τ)
 
 /-- The inflation of the class of a cocycle `c` is the class of the composite of the restriction to
 `L`, of `c`, and of the inclusion `G(L) → G(M)`. -/
 @[simp]
 theorem infl_mk (τ : L →ₐ[k] M) (c : NonabelianH1.Cocycle Gal(L/k) (GaloisPoints k A L)) :
     infl A τ (.mk c) = .mk (c.map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
-      (mapValue_restrictNormal_smul A τ)) :=
+      (mapValue_restrictNormalContinuousMonoidHom_smul A τ)) :=
   NonabelianH1.map_mk _ _ _ c
 
 /-- Inflation preserves the base point. -/
@@ -123,8 +124,8 @@ theorem infl_comp {N : Type*} [Field N] [Algebra k N] [Normal k M] (υ : M →�
     (c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)) :
     infl A (υ.comp τ) c = infl A υ (infl A τ c) := by
   rw [infl, infl, infl, NonabelianH1.map_map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
-    (mapValue_restrictNormal_smul A τ) υ.restrictNormalContinuousMonoidHom (mapValue A υ)
-    (mapValue_restrictNormal_smul A υ)]
+    (mapValue_restrictNormalContinuousMonoidHom_smul A τ) υ.restrictNormalContinuousMonoidHom
+    (mapValue A υ) (mapValue_restrictNormalContinuousMonoidHom_smul A υ)]
   exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp)
     fun x ↦ by simp [mapValue_comp]) c
 
@@ -134,9 +135,11 @@ theorem map_infl {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →�
     NonabelianH1.map (.id _) (map M φ) (fun σ x ↦ map_smul φ σ x) (infl B τ c) =
       infl A τ (NonabelianH1.map (.id _) (map L φ) (fun σ x ↦ map_smul φ σ x) c) := by
   rw [infl, infl, NonabelianH1.map_map τ.restrictNormalContinuousMonoidHom (mapValue B τ)
-    (mapValue_restrictNormal_smul B τ) (.id _) (map M φ) (fun σ x ↦ map_smul φ σ x),
+    (mapValue_restrictNormalContinuousMonoidHom_smul B τ) (.id _) (map M φ)
+    (fun σ x ↦ map_smul φ σ x),
     NonabelianH1.map_map (.id _) (map L φ) (fun σ x ↦ map_smul φ σ x)
-      τ.restrictNormalContinuousMonoidHom (mapValue A τ) (mapValue_restrictNormal_smul A τ)]
+      τ.restrictNormalContinuousMonoidHom (mapValue A τ)
+      (mapValue_restrictNormalContinuousMonoidHom_smul A τ)]
   exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp)
     fun x ↦ by simp [map_mapValue]) c
 
@@ -149,7 +152,7 @@ variable (A) in
 noncomputable def inflHom (τ : L →ₐ[k] M) :
     NonabelianH1 Gal(L/k) (GaloisPoints k A L) →* NonabelianH1 Gal(M/k) (GaloisPoints k A M) :=
   NonabelianH1.mapHom τ.restrictNormalContinuousMonoidHom (mapValue A τ)
-    (mapValue_restrictNormal_smul A τ)
+    (mapValue_restrictNormalContinuousMonoidHom_smul A τ)
 
 @[simp]
 theorem inflHom_apply (τ : L →ₐ[k] M) (c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)) :
@@ -162,7 +165,7 @@ end Inflation
 
 section Descent
 
-private theorem mem_range_of_forall_restrictNormal (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
+private theorem mem_range_mapValue_of_forall_smul_eq (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
     (x : GaloisPoints k A M) (h : ∀ g, τ.restrictNormalContinuousMonoidHom g = 1 → g • x = x) :
     x ∈ Set.range (mapValue A τ) :=
   (mem_range_mapValue_iff τ).2 fun g hg ↦ h g <| by
@@ -177,7 +180,7 @@ theorem infl_injective (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M] :
     Function.Injective (infl A τ) :=
   NonabelianH1.map_injective_of_surjective _
     (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.restrictNormalHom_surjective)
-    (mapValue_injective τ.injective) (mem_range_of_forall_restrictNormal τ)
+    (mapValue_injective τ.injective) (mem_range_mapValue_of_forall_smul_eq τ)
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]
@@ -199,7 +202,7 @@ theorem mem_range_infl_iff (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
   rw [← τ.ker_restrictNormalHom, ← τ.toMonoidHom_restrictNormalContinuousMonoidHom]
   exact NonabelianH1.mem_range_map_iff_res_ker_eq_one _
     (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.isQuotientMap_restrictNormalHom)
-    (isEmbedding_mapValue τ.injective) (mem_range_of_forall_restrictNormal τ)
+    (isEmbedding_mapValue τ.injective) (mem_range_mapValue_of_forall_smul_eq τ)
 
 /-- **Inflation is bijective if `G` has no cohomology over `L`.** Let `L ⊆ M` be normal extensions
 of `k` with `M/L` Galois, such that `H¹(Gal(M/L), G_L(M))` is trivial. Suppose that `Gal(M/k)` acts
@@ -210,16 +213,19 @@ theorem infl_bijective [Algebra L M] [IsScalarTower k L M] [IsGalois L M]
     Function.Bijective (infl A (IsScalarTower.toAlgHom k L M)) := by
   let τ := IsScalarTower.toAlgHom k L M
   have : IsGalois τ.fieldRange M :=
-    .of_equiv_equiv (f := τ.equivFieldRange.toRingEquiv) (g := .refl M) (RingHom.ext fun _ ↦ rfl)
+    .of_equiv_equiv (f := τ.equivFieldRange.toRingEquiv) (g := .refl M) <|
+      RingHom.ext τ.equivFieldRange_apply_coe
   refine ⟨infl_injective A τ, fun c ↦ (mem_range_infl_iff τ).2 ?_⟩
   induction c using NonabelianH1.induction_on with | mk f =>
   -- The restriction of `f` to `Gal(M/L)`, as a cocycle with values in `G_L(M)`, is a coboundary.
   let ρ : Gal(M/L) →ₜ* Gal(M/k) :=
     ⟨AlgEquiv.restrictScalarsHom k, AlgEquiv.continuous_restrictScalarsHom k L M⟩
+  -- By the definition of the local abbreviation `ρ`.
+  have hρg (g : Gal(M/L)) : ρ g = AlgEquiv.restrictScalars k g := rfl
   have hρ (g : Gal(M/L)) (x : GaloisPoints k A M) :
       GaloisPoints.baseChange L A (.id k M) (ρ g • x) =
         g • GaloisPoints.baseChange L A (.id k M) x :=
-    baseChange_smul L (fun _ ↦ rfl) x
+    baseChange_smul L (fun _ ↦ by simp [hρg]) x
   obtain ⟨b, hb⟩ := NonabelianH1.mk_eq_one_iff.1 (Subsingleton.elim
     (NonabelianH1.mk (f.map ρ (GaloisPoints.baseChange L A (.id k M)) hρ)) 1)
   obtain ⟨b, rfl⟩ := (baseChange_id_bijective k L A M).surjective b
@@ -227,8 +233,6 @@ theorem infl_bijective [Algebra L M] [IsScalarTower k L M] [IsGalois L M]
   refine ⟨b, fun ⟨g, hg⟩ ↦ (baseChange_id_bijective k L A M).injective ?_⟩
   rw [← embeddingSubgroup_def, ← range_restrictScalarsHom_eq_embeddingSubgroup] at hg
   obtain ⟨g, rfl⟩ := hg
-  -- By the definition of the local abbreviation `ρ`.
-  have hρg : ρ g = AlgEquiv.restrictScalars k g := rfl
   simpa [← hρ, hρg] using hb g
 
 end ContinuousSMul
@@ -247,9 +251,10 @@ theorem exists_mem_range_infl_val (c : NonabelianH1 Gal(M/k) (GaloisPoints k A M
   induction c using NonabelianH1.induction_on with | mk f =>
   obtain ⟨F, hF⟩ := exists_ker_restrictNormalHom_subset
     (((isOpen_discrete {1}).preimage f.continuous).mem_nhds f.apply_one)
-  obtain ⟨e, he⟩ := NonabelianH1.Cocycle.exists_map_eq (mapValue_restrictNormal_smul A F.val)
+  obtain ⟨e, he⟩ := NonabelianH1.Cocycle.exists_map_eq
+    (mapValue_restrictNormalContinuousMonoidHom_smul A F.val)
     (F.val.coe_restrictNormalContinuousMonoidHom ▸ F.val.isQuotientMap_restrictNormalHom)
-    (isEmbedding_mapValue F.val.injective) (mem_range_of_forall_restrictNormal F.val) (f := f)
+    (isEmbedding_mapValue F.val.injective) (mem_range_mapValue_of_forall_smul_eq F.val) (f := f)
     fun g hg ↦ hF (by simpa using hg)
   exact ⟨F, .mk e, by rw [infl_mk, he]⟩
 
@@ -257,7 +262,7 @@ omit [Normal k L] in
 /-- **Vanishing of `H¹` can be checked at finite level.** Let `G` be an affine group over `k`. If
 every cocycle of `Gal(F/k)` with values in `G(F)` is a coboundary for every finite Galois extension
 `F/k` in `M`, then the continuous cohomology `H¹(Gal(M/k), G(M))` is trivial. -/
-theorem subsingleton_nonabelianH1
+theorem subsingleton_nonabelianH1_of_forall_finiteGaloisIntermediateField
     (h : ∀ F : FiniteGaloisIntermediateField k M,
       Subsingleton (NonabelianH1 Gal(F/k) (GaloisPoints k A F))) :
     Subsingleton (NonabelianH1 Gal(M/k) (GaloisPoints k A M)) :=

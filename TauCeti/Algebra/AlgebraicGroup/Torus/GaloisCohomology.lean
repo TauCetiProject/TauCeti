@@ -76,7 +76,7 @@ theorem subsingleton_nonabelianH1_of_norm_surjective
       (F : IntermediateField K F'), Function.Surjective (Algebra.norm F : F' → F))
     (M : Type u) [Field M] [Algebra K M] [IsGalois K M] :
     Subsingleton (NonabelianH1 Gal(M/K) (GaloisPoints K T M)) :=
-  GaloisPoints.subsingleton_nonabelianH1 fun _ ↦
+  GaloisPoints.subsingleton_nonabelianH1_of_forall_finiteGaloisIntermediateField fun _ ↦
     GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue fun c _ ↦
       hT.exists_eq_inv_mul_mapValue_of_norm_surjective hN c
 
