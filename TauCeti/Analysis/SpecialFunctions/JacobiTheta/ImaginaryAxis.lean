@@ -28,6 +28,8 @@ maps `it` to `i/t` and interchanges `k` and `k′`.
   and the moduli are real on the imaginary axis; `Real.ofReal_re_jacobiThetaThree_zero_I_mul`,
   `Real.ofReal_re_jacobiThetaFour_zero_I_mul`, `Real.ofReal_re_thetaModulus_I_mul`,
   `Real.ofReal_re_thetaComplModulus_I_mul`: the same in the form `((f (it)).re : ℂ) = f (it)`.
+* `TauCeti.hasSum_int_jacobiThetaFour_zero_I_mul_re`: the series of `θ₄(0|it)` over the integers,
+  with real terms.
 * `TauCeti.one_le_jacobiThetaThree_zero_I_mul_re`, `TauCeti.jacobiThetaFour_zero_I_mul_re_pos`:
   `1 ≤ θ₃(0|it)` and `0 < θ₄(0|it)` for `t > 0`.
 * `Real.thetaModulus_I_mul_inv`, `Real.thetaComplModulus_I_mul_inv`: `k(i/t) = k′(it)` and
@@ -73,6 +75,19 @@ namespace TauCeti
 @[simp] theorem _root_.Real.ofReal_re_jacobiThetaFour_zero_I_mul (t : ℝ) :
     ((jacobiThetaFour 0 (I * t)).re : ℂ) = jacobiThetaFour 0 (I * t) :=
   conj_eq_iff_re.1 (Real.conj_jacobiThetaFour_zero_I_mul t)
+
+/-- The real series `θ₄(0|it) = ∑_{n ∈ ℤ} (-1)ⁿ e^{-π t n²}` for `t > 0`. -/
+theorem hasSum_int_jacobiThetaFour_zero_I_mul_re {t : ℝ} (ht : 0 < t) :
+    HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n * Real.exp (-(π * t * n ^ 2)))
+      (jacobiThetaFour 0 (I * t)).re := by
+  have h := hasSum_int_jacobiThetaFour 0 (τ := I * t) (by simpa using ht)
+  rw [← Real.ofReal_re_jacobiThetaFour_zero_I_mul] at h
+  rw [← Complex.hasSum_ofReal]
+  refine h.congr_fun fun n ↦ ?_
+  push_cast
+  rw [mul_zero, Complex.exp_zero, mul_one]
+  congr 2
+  linear_combination (-(π : ℂ) * t * n ^ 2) * I_sq
 
 /-- `1 ≤ θ₃(0|it)` for `t > 0`: every term of `θ₃(0|it) = 1 + 2 ∑_{n≥1} e^{-πn²t}` is
 positive. -/
