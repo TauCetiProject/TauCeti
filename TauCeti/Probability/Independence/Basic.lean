@@ -18,7 +18,11 @@ A dependent family of random variables is independent if all but at most one coo
 almost surely constant; no measurability assumption or restriction on the index type is needed
 (`TauCeti.Probability.iIndepFun_of_ae_eq_const_outside_subsingleton`).
 
-Under a zero or probability measure `P`, a random variable `Z` is independent of a sub-σ-algebra `m`
+For a family indexed by a linear order, successive independence gives joint independence: if the
+coordinates after each time are jointly independent of the coordinate at that time, then all
+coordinates are mutually independent (`TauCeti.Probability.iIndepFun_of_indep_iSup_comap`).
+
+Under a zero or probability measure `P`, a random variable `Z` is independent of a σ-algebra `m`
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
@@ -26,7 +30,10 @@ event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A �
 `ProbabilityTheory.Indep.hasLaw_restrict`.
 
 Two independent random variables almost surely differ when the law of the second one has no
-point masses (`ProbabilityTheory.IndepFun.ae_ne`).
+point masses (`ProbabilityTheory.IndepFun.ae_ne`). So the values of a countable family of pairwise
+independent random variables whose laws have no point masses are almost surely pairwise distinct
+(`ProbabilityTheory.ae_injective_of_pairwise_indepFun`,
+`ProbabilityTheory.ae_injective_of_pairwise_indepFun_of_identDistrib`).
 
 Two independent σ-algebras, and in particular two independent functions, force a finite measure to
 be zero or a probability measure (`ProbabilityTheory.Indep.isZeroOrProbabilityMeasure`,
@@ -219,6 +226,33 @@ theorem iIndepFun_of_ae_eq_const_outside_subsingleton {f : ∀ i, Ω → β i} {
   let : Subsingleton s := ⟨fun i j ↦ Subtype.ext (hs i.property j.property)⟩
   exact (iIndepFun.of_subsingleton (f := fun i : s ↦ f i.val)).of_subtype_of_ae_eq_const_outside hf
 
+/-- **Successive independence gives joint independence.** If for every `k ∈ s` the coordinates of
+`s` after time `k` are jointly independent of `Xₖ`, then the coordinates of `s` are mutually
+independent. The coordinates need not be measurable. This is a converse of
+`TauCeti.indep_iSup_comap_of_iIndepFun`; for coordinates adapted to a filtration `ℱ`, with future
+independent of `ℱₖ`, see `TauCeti.iIndepFun_of_indep_iSup_comap_filtration`. -/
+theorem iIndepFun_of_indep_iSup_comap [LinearOrder ι] {X : ∀ i, Ω → β i} {s : Set ι}
+    (hfut : ∀ k ∈ s, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j),
+      MeasurableSpace.comap (X j) inferInstance) (MeasurableSpace.comap (X k) inferInstance) μ) :
+    iIndepFun (fun j : s ↦ X j) μ := by
+  refine iIndepFun_iff_measure_inter_preimage_eq_mul.2 fun S A hA ↦ ?_
+  induction S using Finset.induction_on_min with
+  | empty => simp
+  | insert a T ha ih =>
+    -- The event at the first time `a` depends on `X a`; the others depend on the future.
+    have hfirst : MeasurableSet[MeasurableSpace.comap (X a) inferInstance] (X a ⁻¹' A a) :=
+      ⟨A a, hA a (Finset.mem_insert_self a T), rfl⟩
+    have hrest : MeasurableSet[⨆ (j) (_ : j ∈ s) (_ : (a : ι) < j),
+        MeasurableSpace.comap (X j) inferInstance] (⋂ j ∈ T, X j ⁻¹' A j) :=
+      .biInter T.countable_toSet fun j hj ↦
+        have hle : MeasurableSpace.comap (X j) inferInstance ≤
+            ⨆ (j) (_ : j ∈ s) (_ : (a : ι) < j), MeasurableSpace.comap (X j) inferInstance :=
+          le_iSup₂_of_le (j : ι) j.property (le_iSup_of_le (ha j hj) le_rfl)
+        hle _ ⟨A j, hA j (Finset.mem_insert_of_mem hj), rfl⟩
+    rw [Finset.set_biInter_insert, Finset.prod_insert fun h ↦ (ha a h).false, Set.inter_comm,
+      (Indep_iff _ _ μ).1 (hfut a a.property) _ _ hrest hfirst,
+      ih fun j hj ↦ hA j (Finset.mem_insert_of_mem hj), mul_comm]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory
@@ -227,12 +261,12 @@ open Set
 
 variable {Ω β : Type*} [MeasurableSpace β]
 
-/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a
-sub-σ-algebra `m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z`
-in the ambient σ-algebra is not required beyond the almost-everywhere measurability carried by
-`HasLaw`. -/
+/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a σ-algebra
+`m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z` in the ambient
+σ-algebra is not required beyond the almost-everywhere measurability carried by `HasLaw`, and `m`
+need not be contained in the ambient σ-algebra. -/
 theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} (hm : m ≤ mΩ)
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β}
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P A • ν) (P.restrict A)) :
     Indep (.comap Z inferInstance) m P := by
   rcases eq_zero_or_isProbabilityMeasure P with rfl | hP
@@ -242,7 +276,8 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
   rintro _ A ⟨C, hC, rfl⟩ hA
   have hZA := h A hA
   calc
-    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) := (Measure.restrict_apply' (hm A hA)).symm
+    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) :=
+      (Measure.restrict_apply₀ (hZA.aemeasurable.nullMeasurableSet_preimage hC)).symm
     _ = Measure.map Z (P.restrict A) C :=
       (Measure.map_apply_of_aemeasurable hZA.aemeasurable hC).symm
     _ = (P A • ν) C := by rw [hZA.map_eq]
@@ -250,7 +285,7 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
     _ = Measure.map Z P C * P A := by rw [hZ.map_eq]
     _ = P (Z ⁻¹' C) * P A := by rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable hC]
 
-/-- If `Z` is independent of a sub-σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
+/-- If `Z` is independent of a σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
 an event `A` of `m` gives `Z` the law `P A • ν`. This is the converse of
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict`, for an arbitrary measure `P`. -/
 theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : Measure β}
@@ -266,12 +301,12 @@ theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν 
 
 /-- Under a zero or probability measure, restricted scalar-multiple laws on `A ∩ F` for every
 `m`-event `A` and an almost-surely holding event `F` imply that `Z` is independent of `m`. -/
-theorem indep_comap_of_forall_hasLaw_restrict_inter {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω} (hm : m ≤ mΩ)
+theorem indep_comap_of_forall_hasLaw_restrict_inter {m _ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω}
     (hF : ∀ᵐ ω ∂P, ω ∈ F)
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P (A ∩ F) • ν) (P.restrict (A ∩ F))) :
     Indep (.comap Z inferInstance) m P :=
-  indep_comap_of_forall_hasLaw_restrict hm fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
+  indep_comap_of_forall_hasLaw_restrict fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
 
 /-- Every independent, identically distributed family of random variables admits a measurable
 version agreeing almost everywhere at each index, preserving independence, identical distribution
@@ -395,6 +430,31 @@ theorem IndepFun.ae_ne {Ω β : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpa
   rw [ae_iff, hdiag, ← Measure.map_apply_of_aemeasurable (hX.prodMk hY) measurableSet_diagonal,
     hXY.map_prod_eq_prod_map_map hX hY, Measure.prod_apply measurableSet_diagonal]
   simp [hsec]
+
+/-- The values of a countable family of pairwise independent random variables whose laws give every
+point mass zero are almost surely pairwise distinct. -/
+theorem ae_injective_of_pairwise_indepFun {Ω ι β : Type*} {mΩ : MeasurableSpace Ω} [Countable ι]
+    [MeasurableSpace β] [MeasurableEq β] {P : Measure Ω} [IsFiniteMeasure P] {X : ι → Ω → β}
+    (h : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hX : ∀ i, AEMeasurable (X i) P)
+    [∀ i, NullSingletonClass (P.map (X i))] :
+    ∀ᵐ ω ∂P, Function.Injective (X · ω) := by
+  simp only [Function.injective_iff_pairwise_ne, Pairwise]
+  exact ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ Filter.eventually_imp_distrib_left.2 fun hij ↦
+    (h hij).ae_ne (hX i) (hX j)
+
+/-- The values of a countable family of pairwise independent random variables with the law of `Y`
+are almost surely pairwise distinct if `Y` takes every value with probability zero. -/
+theorem ae_injective_of_pairwise_indepFun_of_identDistrib {Ω Ω' ι β : Type*}
+    {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} [Countable ι] [MeasurableSpace β]
+    [MeasurableEq β] {P : Measure Ω} [IsFiniteMeasure P] {Q : Measure Ω'} {X : ι → Ω → β}
+    {Y : Ω' → β} (h : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
+    (hid : ∀ i, IdentDistrib (X i) Y P Q) (hY : ∀ y, Q {ω | Y ω = y} = 0) :
+    ∀ᵐ ω ∂P, Function.Injective (X · ω) := by
+  have (i : ι) : NullSingletonClass (P.map (X i)) := ⟨fun y ↦ by
+    rw [(hid i).map_eq, Measure.map_apply_of_aemeasurable (hid i).aemeasurable_snd
+      (measurableSet_singleton y)]
+    exact hY y⟩
+  exact ae_injective_of_pairwise_indepFun h fun i ↦ (hid i).aemeasurable_fst
 
 /-- A function into a nonempty countably separated measurable space that is independent of itself
 is almost everywhere constant. No measurability of the function and no finiteness of the measure

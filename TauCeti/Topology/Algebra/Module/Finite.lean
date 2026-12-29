@@ -47,6 +47,8 @@ topology on `M` from typeclass search.
   first-countable topological ring is first countable.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
+* `TauCeti.nonarchimedeanRing_of_isModuleTopology`: a finite algebra over a nonarchimedean ring,
+  with its module topology, is a nonarchimedean ring.
 * `TauCeti.completeSpace_of_isModuleTopology` and `TauCeti.completeSpace_moduleTopology`: over a
   complete first-countable ring it is complete for every uniform additive group structure inducing
   it, in particular for its canonical right uniformity.
@@ -98,6 +100,16 @@ theorem nonarchimedeanAddGroup_moduleTopology [TopologicalSpace A]
   exact NonarchimedeanAddGroup.nonarchimedean_of_isOpenMap f
     (IsModuleTopology.continuous_of_linearMap f).continuousAt
     (IsModuleTopology.isOpenQuotientMap_of_surjective hf).isOpenMap
+
+/-- **A finite algebra over a nonarchimedean ring is a nonarchimedean ring** in its module
+topology. The algebra need not be commutative. -/
+theorem nonarchimedeanRing_of_isModuleTopology (A : Type*) [CommRing A] [TopologicalSpace A]
+    [NonarchimedeanRing A] (B : Type*) [Ring B] [Algebra A B] [Module.Finite A B]
+    [TopologicalSpace B] [IsModuleTopology A B] : NonarchimedeanRing B := by
+  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing A B
+  have h := nonarchimedeanAddGroup_moduleTopology (A := A) (M := B)
+  rw [← eq_moduleTopology A B] at h
+  exact { is_nonarchimedean := h.is_nonarchimedean }
 
 /-- **A finite module with its module topology over a complete first-countable ring is complete**,
 for any uniform additive group structure inducing that topology. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.Pi
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.InformationTheory.Coding.Elementary.Basic
 A word of the single-parity-check code `TauCeti.singleParityCheckCode R ι` is determined by its
 coordinates other than one coordinate `q`: the coordinate at `q` is minus the sum of the others.
 Over a ring, restriction to the coordinates other than `q` is a linear equivalence of the code
-onto `{i // i ≠ q} → R`. A relabelling of the coordinates carries the code onto the code.
+onto `{i // i ≠ q} → R`. A relabelling of the coordinates carries the code onto the code, and so
+does adding the coordinates over the fibres of a surjection of the index types.
 
 ## Main definitions
 
@@ -29,6 +31,9 @@ onto `{i // i ≠ q} → R`. A relabelling of the coordinates carries the code o
 
 * `TauCeti.map_funCongrLeft_singleParityCheckCode`: a relabelling of the coordinates carries the
   single-parity-check code onto the single-parity-check code.
+
+* `TauCeti.map_funOnFinite_linearMap_singleParityCheckCode`: adding the coordinates over the fibres
+  of a surjection carries the single-parity-check code onto the single-parity-check code.
 
 ## References
 
@@ -53,6 +58,28 @@ theorem map_funCongrLeft_singleParityCheckCode [Semiring R] [Fintype κ] (e : ι
   rw [Submodule.map_equiv_eq_comap_symm]
   ext z
   simp [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply, Equiv.sum_comp]
+
+/-- Adding the coordinates over the fibres of a surjection `g : ι → κ` carries the
+single-parity-check code of length `ι` onto the single-parity-check code of length `κ`. -/
+theorem map_funOnFinite_linearMap_singleParityCheckCode [Semiring R] [Fintype κ] {g : ι → κ}
+    (hg : Function.Surjective g) :
+    (singleParityCheckCode R ι).map (FunOnFinite.linearMap R R g) = singleParityCheckCode R κ := by
+  classical
+  have hsum (w : ι → R) : ∑ k, FunOnFinite.linearMap R R g w k = ∑ i, w i := by
+    simp only [FunOnFinite.linearMap_apply_apply]
+    exact Finset.sum_fiberwise _ _ _
+  refine le_antisymm ?_ fun u hu ↦ ?_
+  · rintro _ ⟨w, hw, rfl⟩
+    rw [SetLike.mem_coe, mem_singleParityCheckCode] at hw
+    rw [mem_singleParityCheckCode, hsum, hw]
+  · -- Put the coordinate at `k` at a chosen point of the fibre over `k`.
+    let w : ι → R := ∑ k, u k • Pi.single (Function.surjInv hg k) 1
+    have hw : FunOnFinite.linearMap R R g w = u := by
+      simp only [w, map_sum, map_smul, FunOnFinite.linearMap_piSingle, Function.surjInv_eq hg]
+      exact (pi_eq_sum_univ' u).symm
+    refine ⟨w, ?_, hw⟩
+    rw [SetLike.mem_coe, mem_singleParityCheckCode, ← hsum, hw]
+    exact (mem_singleParityCheckCode R _).1 hu
 
 variable [Ring R] [DecidableEq ι]
 

@@ -10,8 +10,10 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.VectorField
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
@@ -38,7 +40,9 @@ It is `CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq` on 
 module `W⁺ ⊕ W⁻`, with `dθ(u, w) = ⟪∇_u θ♯, w⟫ - ⟪∇_w θ♯, u⟫`.
 
 The section `c(θ♯) ψ` is smooth when `ψ` is
-(`TauCeti.SpinCStructure.contMDiff_cliffordMul_metricDual`).
+(`TauCeti.SpinCStructure.contMDiff_cliffordMul_metricDual`). Conversely, when `W⁺` has rank two and
+`ψ` has no zeros, every smooth section of `W⁻` is `c(θ♯) ψ` for a smooth real one-form `θ`
+(`TauCeti.SpinCStructure.exists_forall_cliffordMul_metricDual_eq`).
 
 ## References
 
@@ -144,16 +148,62 @@ theorem contMDiff_cliffordMul_metricDual {ε ε' : ℂ} (hε : ε' = -ε)
   simpa only [cliffordMulL_apply_apply] using
     (s.contMDiff_cliffordMulL hs hε).clm_bundle_apply₂ θ.contMDiff_metricDual hψ
 
+omit [SigmaCompactSpace B] in
+include hs in
+/-- **Division by a nowhere-vanishing half-spinor.** If `W^ε` has complex rank two and `ψ` is a
+smooth section of `W^ε` without zeros, then every smooth section `χ` of `W^{ε'}`, `ε' = -ε`, is
+`c(θ♯) ψ` for a smooth real one-form `θ`, namely `θ(v) = Re⟪χ, c(v) ψ⟫ / ‖ψ‖²`. -/
+theorem exists_forall_cliffordMul_metricDual_eq {ε ε' : ℂ} (hε : ε' = -ε)
+    (h₂ : finrank ℂ (Module.End.eigenspace (ρ (chirality Q o)) ε) = 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y))) (hψ₀ : ∀ y, ψ y ≠ 0)
+    {χ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε' y}
+    (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y (χ y))) :
+    ∃ θ : SmoothForm IB B ℝ 1, ∀ x, s.cliffordMul o hQ b ρ hρ hε x (θ♯ x) (ψ x) = χ x := by
+  -- The covector `v ↦ Re⟪χ, c(v) ψ⟫ / ‖ψ‖²`.
+  let α (x : B) : TangentSpace IB x →L[ℝ] ℝ := (‖ψ x‖ ^ 2)⁻¹ •
+    ((Complex.reCLM ∘L (innerSL ℂ (χ x)).restrictScalars ℝ) ∘L
+      (s.cliffordMulL o hQ b ρ hρ hε x).flip (ψ x))
+  have hα (x : B) (v : TangentSpace IB x) :
+      α x v = (‖ψ x‖ ^ 2)⁻¹ * (⟪χ x, s.cliffordMul o hQ b ρ hρ hε x v (ψ x)⟫_ℂ).re := by
+    simp [α, cliffordMulL_apply_apply]
+  have hsmooth : ContMDiff IB (IB.prod 𝓘(ℝ, EB →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (EB →L[ℝ] ℝ) (E := fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)
+        x (α x)) := by
+    refine (Manifold.contMDiff_hom_iff (W := Bundle.Trivial B ℝ) α).2 fun Y hY ↦ ?_
+    have h : ContMDiff IB 𝓘(ℝ) ∞ fun x ↦ α x (Y x) := by
+      simp only [hα, ← cliffordMulL_apply_apply]
+      exact (s.contMDiff_inv_norm_sq_halfSpinorBundle hψ hψ₀).mul
+        (Complex.reCLM.contMDiff.comp (hχ.inner_associatedBundle (𝕜 := ℂ)
+          ((s.contMDiff_cliffordMulL hs hε).clm_bundle_apply₂ hY hψ)))
+    intro x
+    rw [contMDiffAt_section_iff]
+    simpa only [Trivial.eq_trivialization B ℝ, Trivial.trivialization_apply] using h x
+  refine ⟨SmoothForm.degreeOneEquiv.symm ⟨α, hsmooth⟩, fun x ↦ ?_⟩
+  obtain ⟨w, hw⟩ := (s.bijective_cliffordMul_apply hε h₂ (hψ₀ x)).2 (χ x)
+  rw [← hw]
+  dsimp only
+  congr 2
+  refine (RoughForm.eq_metricDual_iff.2 fun v ↦ ?_).symm
+  have hx : ‖ψ x‖ ^ 2 ≠ 0 := by simpa using hψ₀ x
+  rw [SmoothForm.degreeOneEquiv_symm_apply_apply, ContMDiffSection.coeFn_mk, Matrix.cons_val_zero,
+    hα, ← hw, re_inner_cliffordMul_cliffordMul]
+  exact ((inv_mul_eq_iff_eq_mul₀ hx).2 (mul_comm _ _)).symm
+
+variable (A') in
 /-- **The Dirac operator of `c(θ♯) ψ`.** Let `B` be a Riemannian four-manifold with its Levi-Civita
-connection, `s` a smooth `Spinᶜ` structure on `TB` and `A'` a connection form on its determinant
-circle bundle. For a smooth real one-form `θ` and a section `ψ` of `W⁺` differentiable at `x`,
+connection, `s` a smooth `Spinᶜ` structure on `TB` and `A'` a one-form, such as a connection form,
+on its determinant circle bundle. For a smooth real one-form `θ` and a section `ψ` of `W⁺`
+differentiable at `x`,
 
 `D_A⁻ (c(θ♯) ψ) = -c(θ♯) D_A⁺ ψ - 2 ∇_(A, θ♯) ψ - (div θ♯) ψ - i C(dθ) ψ`
 
 at `x`, where `dθ` is read as a two-vector and `C` is the Clifford map
 `TauCeti.SpinCStructure.cliffordRestriction`. -/
-theorem halfSpinorDiracOperator_cliffordMul_metricDual (hA' : IsConnectionForm A')
-    (θ : SmoothForm IB B ℝ 1) {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
+theorem halfSpinorDiracOperator_cliffordMul_metricDual (θ : SmoothForm IB B ℝ 1)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) :
     (D⁻) (fun y ↦ c⁺[y] (θ♯ y) (ψ y)) x =
@@ -181,7 +231,7 @@ theorem halfSpinorDiracOperator_cliffordMul_metricDual (hA' : IsConnectionForm A
       ⟨hψ, (contMDiff_zeroSection ℝ _ (n := 1) x).mdifferentiableAt one_ne_zero⟩
   have h := congrArg Prod.fst <|
     ((s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b) (ρ := ρ)
-      (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC hA').isCliffordCompatibleAt x
+      (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC).isCliffordCompatibleAt x
         ).diracOperator_clifford_eq hcl (θ.mdifferentiableAt_metricDual x) hpair e
   -- The curvature term is the Clifford map of `dθ`.
   have hC := congrArg (Complex.I • ·)

@@ -8,6 +8,7 @@ module
 import TauCeti.NumberTheory.Padics.Cohomology.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Padic.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Checks: rationalisation of lattice cohomology
@@ -19,6 +20,11 @@ inclusion `ℤ_p → ℚ_p` with the trivial action of a compact group `G`, so t
 For `G = ℤ_p` with the trivial action, first cohomology is computed on both sides of the
 comparison: `H¹(ℤ_p, ℤ_p) = ℤ_p` and `H¹(ℤ_p, ℚ_p) = Hom_cts(ℤ_p, ℚ_p) = ℚ_p`, by evaluation of
 a continuous character at `1` (`TauCeti.padicIntH1LinearEquiv`).
+
+A local condition `L` on `Hⁿ(G, V)` with torsion-free quotient propagates along `T ⟶ V` to a
+preimage with torsion-free quotient (`Submodule.isTorsionFree_quotient_comap`) and along `V ⟶ W`
+to a divisible image (`TauCeti.ContinuousCohomology.isSMulDivisible_map_coeffMap`). For the
+trivial representation `ℚ_p` the cohomology is divisible by `p`.
 -/
 
 open CategoryTheory TauCeti.ContinuousCohomology
@@ -73,3 +79,28 @@ example [i : DistribMulAction (Multiplicative ℤ_[p]) ℚ_[p]]
   simp [Algebra.smul_def, div_eq_mul_inv]
 
 end PadicIntH1
+
+section Propagation
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] {T V W : TopRep.{0} ℤ_[p] G} (n : ℕ)
+  (L : Submodule ℤ_[p] (continuousCohomology n V))
+
+/-- The condition propagated to a lattice `T ⟶ V` has torsion-free quotient. -/
+example (ι : T ⟶ V) [Module.IsTorsionFree ℤ_[p] (continuousCohomology n V ⧸ L)] :
+    Module.IsTorsionFree ℤ_[p] (continuousCohomology n T ⧸
+      L.comap ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap) :=
+  Submodule.isTorsionFree_quotient_comap _ _
+
+/-- The condition propagated to a quotient `V ⟶ W` is divisible by `p`. -/
+example [Module ℚ_[p] V] [IsScalarTower ℤ_[p] ℚ_[p] V] [ContinuousConstSMul ℚ_[p] V]
+    (π : V ⟶ W) [Module.IsTorsionFree ℤ_[p] (continuousCohomology n V ⧸ L)] :
+    TauCeti.IsSMulDivisible (p : ℤ_[p])
+      (L.map ((continuousCohomologyFunctor _ _ n).map π).hom.toLinearMap) :=
+  isSMulDivisible_map_coeffMap ℚ_[p] π n L (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+
+/-- The cohomology of the trivial representation `ℚ_p` is divisible by `p`. -/
+example : TauCeti.IsSMulDivisible (p : ℤ_[p])
+    (continuousCohomology n (TopRep.of (ContRepresentation.trivial ℤ_[p] G ℚ_[p]))) :=
+  isSMulDivisible_continuousCohomology ℚ_[p] n (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+
+end Propagation

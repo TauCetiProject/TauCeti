@@ -17,12 +17,12 @@ A real score `h : X → ℝ` classifies a feature `x` as `true` exactly when `h 
 `Φ : ℝ → ℝ` charges `Φ (-y h(x))` at a labelled point `(x, b)` with `y = labelSign b = ±1`. The
 surrogate risk `surrogateRisk P Φ h` under a law `P` on `X × Bool` is the lower integral of
 `ENNReal.ofReal (Φ (-y h(x)))`, valued in `ℝ≥0∞`: negative values of `Φ` count as `0`, so it is the
-expectation of `Φ (-Y h(X))` only for a nonnegative loss (such as the hinge loss), and then a
-non-integrable loss has risk `⊤` rather than a junk value.
+expectation of `Φ (-Y h(X))` only for a nonnegative loss (such as the hinge loss), and then an
+almost everywhere measurable loss that is not integrable has risk `⊤` rather than a junk value.
 
-Given a regression function `η` of `P`, the surrogate risk of a measurable score is the integral,
-over the feature marginal, of the conditional surrogate risk
-`condSurrogateRisk Φ (η x) (h x) = η(x) Φ(-h(x)) + (1 - η(x)) Φ(h(x))`
+Given a regression function `η` of a finite measure `P`, the surrogate risk of a measurable score
+for a measurable nonnegative loss is the integral, over the feature marginal, of the conditional
+surrogate risk `condSurrogateRisk Φ (η x) (h x) = η(x) Φ(-h(x)) + (1 - η(x)) Φ(h(x))`
 (`TauCeti.IsRegressionFunction.surrogateRisk_eq_lintegral`). This reduces comparisons between
 surrogate and misclassification risks to pointwise inequalities in `η(x)` and `h(x)`.
 
@@ -37,9 +37,9 @@ surrogate and misclassification risks to pointwise inequalities in `η(x)` and `
 * `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk`: for a margin loss at
   least `1` at nonnegative arguments and a measurable score `h`, the misclassification
   risk of `signClassifier h` is at most the surrogate risk of `h`.
-* `TauCeti.IsRegressionFunction.surrogateRisk_eq_lintegral`: for a measurable nonnegative loss
-  and a measurable score, the surrogate risk is the integral of the conditional surrogate risk
-  against the feature marginal.
+* `TauCeti.IsRegressionFunction.surrogateRisk_eq_lintegral`: for a finite measure, a measurable
+  nonnegative loss and a measurable score, the surrogate risk is the integral of the conditional
+  surrogate risk against the feature marginal.
 
 ## References
 

@@ -83,8 +83,9 @@ theorem exists_pullback_fromPerfectionStage_iso [CompactSpace X] [QuasiSeparated
     (L : InvertibleSheaf (X.perfection p hX)) :
     ∃ (n : ℕ) (M : InvertibleSheaf X),
       Nonempty ((InvertibleSheaf.pullback (X.fromPerfectionStage p hX n)).obj M ≅ L) := by
-  obtain ⟨i, M, h⟩ :=
-    (X.isLimitPerfectionConeWhisker p hX).exists_pullback_obj_iso_of_invertibleSheaf L
+  obtain ⟨i, -, M, h⟩ :=
+    (X.isLimitPerfectionConeWhisker p hX).exists_pullback_obj_iso_of_invertibleSheaf
+      (frobeniusTowerIndexEquiv.inverse.obj (op 0)) L
   exact ⟨(frobeniusTowerIndexEquiv.functor.obj i).unop, M, h⟩
 
 /-- Two morphisms of line bundles on `X` have the same pullback to the perfection, along the

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
-public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField.Basic
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex.Basic
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -92,7 +92,7 @@ theorem interiorProduct_app_exteriorPowerSections (D : X.VectorField k) (U : X.O
         ((X.relativeDifferentials k).exteriorPowerSections U p
           (koszulDifferential (SheafOfModules.sectionsFunctional (R := X.sheaf)
             ((X.relativeDifferentialsHomEquiv k _).symm D) (op U)) p x)) :=
-  (Modules.eqToHom_conjugate_app _ (differentialForms_def k X p) _ U _).trans
+  (Modules.eqToHom_comp_comp_eqToHom_app _ _ (differentialForms_def k X p).symm U _).trans
     (congrArg _ (Modules.koszulDifferential_app_exteriorPowerSections _ U p x))
 
 /-- On sections over any open, `ι_D (dv₀ ∧ ⋯ ∧ dvₚ)` is the sum over `i` of

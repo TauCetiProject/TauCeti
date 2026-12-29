@@ -94,6 +94,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.isReversible_id`, `ProbabilityTheory.Kernel.isReversible_zero`: every
   measure satisfies detailed balance for the identity kernel and for the zero kernel.
+* `ProbabilityTheory.Kernel.isReversible_const`: every measure satisfies detailed balance for the
+  constant kernel with that measure as its rows.
 * `ProbabilityTheory.Kernel.isReversible_of_ae_eq_withDensity`: a kernel whose rows have a
   symmetric density with respect to `π` satisfies detailed balance with respect to `π`.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_bind`: under detailed balance, the law
@@ -316,6 +318,12 @@ theorem isReversible_id (π : Measure α) : Kernel.id.IsReversible π := by
 @[simp]
 theorem isReversible_zero (π : Measure α) : (0 : Kernel α α).IsReversible π := fun _ _ _ _ => by
   simp
+
+/-- Every measure `μ` satisfies detailed balance for the constant kernel all of whose rows are `μ`:
+the flux from `A` to `B` is `μ A * μ B`. -/
+@[simp]
+theorem isReversible_const (μ : Measure α) : (Kernel.const α μ).IsReversible μ := fun _ _ _ _ => by
+  simp only [Kernel.const_apply, MeasureTheory.setLIntegral_const, mul_comm]
 
 /-- A kernel whose rows have a symmetric density with respect to `π`, `κ x = π.withDensity (k x)`
 for `π`-almost every `x` with `k x y = k y x`, satisfies detailed balance with respect to `π`. -/

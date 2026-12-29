@@ -26,7 +26,8 @@ For finite projective bialgebras the scalar in these equations is precisely the 
 of `TauCeti.ConvolutionDual`, so `rightCointegralsConvEquiv` and `leftCointegralsConvEquiv`
 identify right and left cointegrals with right and left integrals in `ConvolutionDual`.
 
-Right and left cointegrals are preserved under `ᵐᵒᵖ`
+Right and left cointegrals are preserved under equivalences of coalgebras that fix `1`
+(`isRightCointegral_comp_coalgEquiv_iff`, `isLeftCointegral_comp_coalgEquiv_iff`) and under `ᵐᵒᵖ`
 (`isRightCointegral_comp_opLinearEquiv_symm_iff`, `isLeftCointegral_comp_opLinearEquiv_symm_iff`)
 and swapped under `TauCeti.Coop` and `(TauCeti.Coop ·)ᵐᵒᵖ`
 (`isLeftCointegral_comp_coopLinearEquiv_iff`, `isRightCointegral_comp_coopLinearEquiv_iff`,
@@ -298,6 +299,34 @@ private theorem cointegral_comp_iff {K H : Type*} [AddCommMonoid K] [One K] [Mod
   refine forall_congr' fun x ↦ ?_
   rw [← e.injective.eq_iff, hlid, ← hcomul x]
   simp [he1]
+
+/-- Precomposing with an equivalence of coalgebras that fixes `1` preserves and reflects right
+cointegrals. -/
+theorem isRightCointegral_comp_coalgEquiv_iff {K : Type*} [AddCommMonoid K] [One K] [Module k K]
+    [Coalgebra k K] (e : K ≃ₗc[k] H) (he : e 1 = 1) (φ : Module.Dual k H) :
+    IsRightCointegral (φ ∘ₗ e.toLinearMap) ↔ IsRightCointegral φ :=
+  cointegral_comp_iff e.toLinearEquiv he LinearMap.id LinearMap.id
+    (fun x ↦ (CoalgHomClass.map_comp_comul_apply e x).symm) φ
+
+/-- Precomposing with an equivalence of coalgebras that fixes `1` preserves and reflects left
+cointegrals. -/
+theorem isLeftCointegral_comp_coalgEquiv_iff {K : Type*} [AddCommMonoid K] [One K] [Module k K]
+    [Coalgebra k K] (e : K ≃ₗc[k] H) (he : e 1 = 1) (φ : Module.Dual k H) :
+    IsLeftCointegral (φ ∘ₗ e.toLinearMap) ↔ IsLeftCointegral φ := by
+  rw [isLeftCointegral_iff_lid_comm, isLeftCointegral_iff_lid_comm]
+  exact cointegral_comp_iff e.toLinearEquiv he (TensorProduct.comm k K K).toLinearMap
+    (TensorProduct.comm k H H).toLinearMap
+    (fun x ↦ (congrArg (TensorProduct.comm k H H)
+      (CoalgHomClass.map_comp_comul_apply e x).symm).trans (TensorProduct.map_comm _ _ _).symm) φ
+
+/-- A left cointegral with value `1` at `1` passes along an equivalence of coalgebras that fixes
+`1`. -/
+theorem exists_isLeftCointegral_apply_one_eq_one_of_coalgEquiv {K : Type*} [AddCommMonoid K] [One K]
+    [Module k K] [Coalgebra k K] (e : K ≃ₗc[k] H) (he : e 1 = 1)
+    (h : ∃ φ : Module.Dual k H, IsLeftCointegral φ ∧ φ 1 = 1) :
+    ∃ φ : Module.Dual k K, IsLeftCointegral φ ∧ φ 1 = 1 := by
+  obtain ⟨φ, hφ, h1⟩ := h
+  exact ⟨_, (isLeftCointegral_comp_coalgEquiv_iff e he φ).mpr hφ, (congrArg φ he).trans h1⟩
 
 /-- Precomposing with `MulOpposite.opLinearEquiv.symm` preserves and reflects right
 cointegrals: a functional on `H` is a right cointegral iff its pushforward to `Hᵐᵒᵖ` is. -/

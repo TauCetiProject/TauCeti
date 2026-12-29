@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GeometricFiber
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
-import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -167,27 +166,20 @@ theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
     ∃ (U : S.Opens) (a : (ZMod N)ˣ), s ∈ U ∧
       U.ι ≫ Q.left = U.ι ≫ (P ^ (a.val.cast : ℤ)).left := by
   have : NeZero N := ⟨fun h ↦ hN s (by simp [h])⟩
-  -- on the fibre over `s` the two points are unit multiples of each other
-  obtain ⟨a, ha⟩ : ∃ a : (ZMod N)ˣ, Q.left s = (P ^ (a.val.cast : ℤ)).left s := by
-    let t := S.fromSpecAlgebraicClosure s
-    obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (S.residueField s)))) := inferInstance
-    have hg := E.isPullback_baseChange t
-    have h0 : (E.baseChange t).zero ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ =
-        t ≫ E.zero := by simp
-    obtain ⟨a, ha⟩ := (multiplesDivisor_eq_iff (hP.pointsPullback hg h0).pow_eq_one
-      (Q := EllipticCurveGeom.pointsPullback hg h0 Q)).1
-      (by simp only [multiplesDivisor_pointsPullback, h])
-    refine ⟨a, ?_⟩
-    rw [← map_zpow] at ha
-    have hp := congrArg (fun R ↦ (R.left ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _) p) ha
-    simpa only [pointsPullback_left_comp, Scheme.Hom.comp_apply, t,
-      Scheme.fromSpecAlgebraicClosure_apply] using hp
-  -- `Q` and `aP` are killed by `N`, so they agree on an open subscheme
-  have hQN := (hP.of_multiplesDivisor_eq h).comp_mulBy_eq_one
-  have hPN := (hP.zpow (m := a.val.cast) (by simp)).comp_mulBy_eq_one
-  have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one (by exact_mod_cast hN) hQN hPN
-  obtain ⟨U, hs, hU⟩ := exists_opens_ι_comp_left_eq Q (P ^ (a.val.cast : ℤ))
-    ((range_equalizer_ι_left_of_section Q _).ge ha)
+  -- on the geometric fibre over `s` the two points are unit multiples of each other
+  let t := S.fromSpecAlgebraicClosure s
+  have hg := E.isPullback_baseChange t
+  have h0 : (E.baseChange t).zero ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ = t ≫ E.zero := by
+    simp
+  obtain ⟨a, ha⟩ := (multiplesDivisor_eq_iff (hP.pointsPullback hg h0).pow_eq_one
+    (Q := EllipticCurveGeom.pointsPullback hg h0 Q)).1
+    (by simp only [multiplesDivisor_pointsPullback, h])
+  rw [← map_zpow] at ha
+  -- `Q` and `aP` are killed by `N`, so they agree near `s`
+  obtain ⟨U, hs, hU⟩ := E.exists_opens_ι_comp_left_eq_of_mulBy_eq_one (by exact_mod_cast hN)
+    (hP.of_multiplesDivisor_eq h).comp_mulBy_eq_one
+    (hP.zpow (m := a.val.cast) (by simp)).comp_mulBy_eq_one hg h0 ha
+    (S.fromSpecAlgebraicClosure_apply s default)
   exact ⟨U, a, hs, hU⟩
 
 end Base

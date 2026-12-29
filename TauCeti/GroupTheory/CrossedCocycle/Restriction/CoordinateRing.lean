@@ -24,6 +24,8 @@ commutes with the gauge action.
 
 ## Main results
 
+* `TauCeti.crossedCocycleFunctor.comapHom_hom_homEquiv_id_apply`: the restriction along a
+  homomorphism on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.surjective_of_homEquiv_apply_eq`: the restriction along a
   surjective map is surjective on coordinate rings.
 * `TauCeti.crossedCocycleFunctor.surjective_algebraMap_of_subsingleton`: the coordinate ring of
@@ -41,11 +43,46 @@ public section
 
 open CategoryTheory WithConv
 
-universe u v w w' a
+universe u v w w' a b
 
 namespace TauCeti.crossedCocycleFunctor
 
 open ComoduleAlgebra
+
+section Coordinates
+
+variable {k : Type u} [CommRing k] {H : Type a} [Semiring H] [_root_.HopfAlgebra k H]
+  {Γ : Type w} [Monoid Γ] {Δ : Type w'} [Monoid Δ]
+  {φ : ∀ R, Γ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (g : R ⟶ T) (γ : Γ)
+    (n : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map g (φ R γ n) =
+      φ T γ ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g n)}
+  {ψ : ∀ R, Δ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)}
+  {hψ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (g : R ⟶ T) (δ : Δ)
+    (n : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map g (ψ R δ n) =
+      ψ T δ ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g n)}
+  {D D' : CommAlgCat.{b} k}
+  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) ψ
+    hψ).CorepresentableBy D)
+  (E' : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+    hφ).CorepresentableBy D')
+  (f : Δ →* Γ) (h : ∀ R, (φ R).comp f = ψ R)
+
+/-- Restriction along `f` sends the coordinate `x` of the universal crossed cocycle of `Δ` at `δ` to
+the coordinate `x` of the universal crossed cocycle of `Γ` at `f δ`. -/
+@[simp]
+theorem comapHom_hom_homEquiv_id_apply (δ : Δ) (x : H) :
+    (comapHom E E' f h).hom (WithConv.ofConv (A := H →ₐ[k] D)
+        (DFunLike.coe (F := CrossedCocycle (ψ D)) (E.homEquiv (𝟙 D)) δ) x) =
+      WithConv.ofConv (A := H →ₐ[k] D')
+        (DFunLike.coe (F := CrossedCocycle (φ D')) (E'.homEquiv (𝟙 D')) (f δ)) x :=
+  (HopfAlgebra.pointsFunctor_map_apply_apply _ _ x).symm.trans
+    (congrArg (fun p : WithConv (H →ₐ[k] D') ↦ p.ofConv x)
+      (map_comapHom_homEquiv_id_apply E E' f h δ))
+
+end Coordinates
 
 variable {k : Type u} [CommRing k] (N : CommAlgCat.{a} k ⥤ GrpCat.{a})
   {Δ : Type w} [Monoid Δ] {Δ' : Type w'} [Monoid Δ']
