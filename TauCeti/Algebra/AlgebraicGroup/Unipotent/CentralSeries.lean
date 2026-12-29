@@ -398,7 +398,7 @@ theorem exists_isDescendingCentralSeries
         I N = HopfIdeal.augmentation k H ∧
         ∀ m, ∃ x : H, Bialgebra.IsPrimitiveElem k (Ideal.Quotient.mk (I m).toIdeal x) ∧
           (I (m + 1)).toIdeal = (I m).toIdeal ⊔ Ideal.span {x} := by
-  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_coordinateBialgHom_surjective
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_isUpperUnitriangular_coordinateBialgHom_surjective
   exact Comodule.exists_isDescendingCentralSeries_of_isUpperUnitriangular b hb
     (Comodule.upperUnitriangularCoordinateBialgHom_surjective_of_coordinateBialgHom_surjective
       b hb hsurj)

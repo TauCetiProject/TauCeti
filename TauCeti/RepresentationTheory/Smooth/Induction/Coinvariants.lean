@@ -209,8 +209,9 @@ theorem subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B) [N
     (X : SmoothRep.{max v w} A G) :
     Subsingleton (Coinvariants ((X.obj.ρ.comp B.subtype).comp N.subtype)) ↔
       ∀ (Z : SmoothRep.{max v w} A (B ⧸ N)) (F : X ⟶ (indFunctor A B).obj
-        ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)), F = 0 := by
-  -- `Rep.quotientToCoinvariants` is an abbreviation with underlying module the coinvariants.
+        ((resFunctor A (QuotientTopGroup.mk N)).obj Z)), F = 0 := by
+  -- `quotientToCoinvariantsIndHomEquiv` is stated with the homomorphism that `QuotientTopGroup.mk N`
+  -- is by definition. The module of `Rep.quotientToCoinvariants` is by definition the coinvariants.
   refine (Rep.isZero_iff ((Rep.res B.subtype X.obj).quotientToCoinvariants N)).symm.trans
     ⟨fun h Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective (h.eq_of_src _ _),
       fun h ↦ (Limits.IsZero.iff_id_eq_zero _).mpr ?_⟩

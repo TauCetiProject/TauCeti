@@ -34,12 +34,12 @@ No hypothesis of smoothness or connectedness is needed, and `F` may have positiv
 
 ## Main results
 
-* `TauCeti.unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder`: the
-  statement for a unipotent group.
-* `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder`: the statement for a unipotent
-  closed subgroup of an affine group.
-* `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints`: the
-  statement for the unipotent radical of a closed subgroup, such as a parabolic subgroup.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top`:
+  the statement for a unipotent group.
+* `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq`: the statement for a
+  unipotent closed subgroup of an affine group.
+* `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_unipotentRadicalPoints`:
+  the statement for the unipotent radical of a closed subgroup, such as a parabolic subgroup.
 * `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on every compact
   subgroup is trivial on the rational points of each unipotent radical.
 
@@ -65,13 +65,13 @@ variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
 /-- **The rational points of a unipotent group over a nonarchimedean local field form an increasing
 union of compact subgroups** of pro-order invertible in `A`, if the residue characteristic of the
 field is a unit in `A`. -/
-theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder
+theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top
     {H : Type v} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
     (hH : unipotentCommHopfAlgProperty F (CommHopfAlgCat.of F H)) (hp : IsUnit (p : A)) :
     ∃ K : ℕ → Subgroup (WithConv (H →ₐ[F] F)), Monotone K ∧ ⨆ i, K i = ⊤ ∧
       ∀ i, CompactSpace (K i) ∧ HasUnitProOrder A (K i) := by
   -- Realize `H` as a closed subgroup of the upper unitriangular group.
-  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_coordinateBialgHom_surjective
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_isUpperUnitriangular_coordinateBialgHom_surjective
   let e := GeneralLinear.pointsContinuousMulEquiv (k := F) (R := F) n
   let f : WithConv (H →ₐ[F] F) →* Matrix.GeneralLinearGroup (Fin n) F :=
     e.toMonoidHom.comp (BialgHom.mapDomain (Comodule.coordinateBialgHom (H := H) b))
@@ -109,7 +109,7 @@ subgroups.** Let `I` cut out a unipotent closed subgroup of an affine group `Spe
 nonarchimedean local field `F` whose residue characteristic is a unit in `A`. Then its group of
 rational points is the union of an increasing sequence of compact subgroups of `Spec H (F)` of
 pro-order invertible in `A`. -/
-theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder
+theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq
     {H : _root_.CommHopfAlgCat.{v} F} {I : HopfIdeal F H}
     [Algebra.FiniteType F (CommHopfAlgCat.quotient H I)]
     (hI : unipotentCommHopfAlgProperty F (CommHopfAlgCat.quotient H I)) (hp : IsUnit (p : A)) :
@@ -117,7 +117,7 @@ theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder
       CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F) = ⨆ i, K i ∧
       ∀ i, CompactSpace (K i) ∧ HasUnitProOrder A (K i) := by
   obtain ⟨K, hmono, hK, h⟩ :=
-    unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder
+    unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top
       (H := CommHopfAlgCat.quotient H I) hI hp
   let f := BialgHom.mapDomain (A := F) (CommHopfAlgCat.mkQuotient H I).hom
   have hf : Continuous f := BialgHom.continuous_mapDomain _
@@ -134,11 +134,11 @@ theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder
 increasing union of compact subgroups** of pro-order invertible in `A`, if the residue
 characteristic of the nonarchimedean local field is a unit in `A`. For `B` a parabolic subgroup,
 this is the hypothesis under which the Jacquet functor is exact. -/
-theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints
+theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_unipotentRadicalPoints
     {G : FiniteTypeCommHopfAlgCat.{u, u} F} (B : HopfIdeal F G) (hp : IsUnit (p : A)) :
     ∃ K : ℕ → Subgroup (WithConv (G →ₐ[F] F)), Monotone K ∧ B.unipotentRadicalPoints = ⨆ i, K i ∧
       ∀ i, CompactSpace (K i) ∧ HasUnitProOrder A (K i) :=
-  exists_monotone_compactSpace_hasUnitProOrder
+  exists_monotone_compactSpace_hasUnitProOrder_iSup_eq
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
       B.smoothUnipotent_unipotentRadical).2 hp
 
@@ -151,7 +151,7 @@ theorem _root_.MonoidHom.eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoi
       ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}
     (hg : g ∈ I.unipotentRadicalPoints) : χ g = 1 := by
   obtain ⟨K, -, hK, h⟩ :=
-    I.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints (A := PUnit.{1})
+    I.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_unipotentRadicalPoints (A := PUnit.{1})
       (p := ringChar 𝓀[F]) (isUnit_of_subsingleton _)
   have hle : I.unipotentRadicalPoints ≤ χ.ker :=
     hK ▸ iSup_le fun i g hg ↦ hχ (K i) (isCompact_iff_compactSpace.mpr (h i).1) g hg

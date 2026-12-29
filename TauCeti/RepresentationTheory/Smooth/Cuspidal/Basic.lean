@@ -103,7 +103,7 @@ theorem isQuasiCuspidal_iff_coinvariantsKer_eq_top :
     IsQuasiCuspidal ρ ↔ IsSmooth ρ ∧ ∀ I : HopfIdeal F G, I.IsParabolic F G.obj → I ≠ ⊥ →
       Coinvariants.ker (ρ.comp I.unipotentRadicalPoints.subtype) = ⊤ := by
   rw [isQuasiCuspidal_iff]
-  exact and_congr_right fun _ ↦ forall₃_congr fun _ _ _ ↦ Submodule.Quotient.subsingleton_iff
+  exact and_congr_right fun _ ↦ forall₃_congr fun _ _ _ ↦ subsingleton_coinvariants_iff _
 
 /-- For a quasi-cuspidal representation, the submodule `V(N)` spanned by the vectors `n v - v` with
 `n ∈ N(F)` is all of `V`, for the unipotent radical `N` of each proper parabolic subgroup. -/
@@ -168,12 +168,10 @@ theorem IsQuasiCuspidal.of_exact [IsQuasiCuspidal ρ] [IsQuasiCuspidal τ] [IsSm
     let N := I.unipotentRadicalPoints
     have := IsQuasiCuspidal.subsingleton_coinvariants (ρ := ρ) hI hI'
     have := IsQuasiCuspidal.subsingleton_coinvariants (ρ := τ) hI hI'
-    have h := IntertwiningMap.exact_coinvariantsMap (i := i.res N.subtype) (f := f.res N.subtype)
-      (by rwa [IntertwiningMap.coe_res, IntertwiningMap.coe_res])
-      (by rwa [IntertwiningMap.coe_res])
-    refine subsingleton_of_forall_eq 0 fun w ↦ ?_
-    obtain ⟨v, rfl⟩ := (h w).mp (Subsingleton.elim _ _)
-    rw [Subsingleton.elim v 0, map_zero]
+    exact subsingleton_of_exact <|
+      IntertwiningMap.exact_coinvariantsMap (i := i.res N.subtype) (f := f.res N.subtype)
+        (by rwa [IntertwiningMap.coe_res, IntertwiningMap.coe_res])
+        (by rwa [IntertwiningMap.coe_res])
 
 /-- The direct sum of two quasi-cuspidal representations is quasi-cuspidal. -/
 instance IsQuasiCuspidal.prod [IsQuasiCuspidal ρ] [IsQuasiCuspidal σ] :
@@ -236,7 +234,7 @@ theorem isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le {S : Set (H
   refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨h₁, fun I hI hI' ↦ top_le_iff.mp ?_⟩
   obtain ⟨J, hJ, g, hg⟩ := h I hI hI'
   have hJtop : Coinvariants.ker (ρ.comp J.unipotentRadicalPoints.subtype) = ⊤ :=
-    Submodule.Quotient.subsingleton_iff.mp (h₂ J hJ)
+    (subsingleton_coinvariants_iff _).mp (h₂ J hJ)
   have hgtop := ρ.map_coinvariantsKer_comp_subtype g J.unipotentRadicalPoints
   rw [hJtop, Submodule.map_top, LinearMap.range_eq_top.mpr (ρ.apply_bijective g).2,
     ← HopfIdeal.unipotentRadicalPoints_conjugate] at hgtop
@@ -309,7 +307,7 @@ theorem IsQuasiCuspidal.of_injective (hp : IsUnit (p : A)) [IsQuasiCuspidal σ]
   have hsmooth : IsSmooth ρ := .of_injective f hf
   refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨hsmooth, fun I hI hI' ↦ ?_⟩
   obtain ⟨K, hmono, hK, h⟩ :=
-    I.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalPoints hp
+    I.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_unipotentRadicalPoints hp
   have := fun i ↦ (h i).1
   refine eq_top_iff.mpr fun v _ ↦ ?_
   rw [← f.apply_mem_coinvariantsKer_iff_of_injective hf hmono.directed_le hK fun i ↦ (h i).2,

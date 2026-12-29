@@ -15,6 +15,7 @@ public import TauCeti.Topology.Instances.Matrix
 
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -193,11 +194,10 @@ theorem exists_openSubgroup_isCompact_isProP (E : Type*) [Field E] [ValuativeRel
     (coordinateHopfAlgebra 𝒪[E] (Fintype.card m)) p
   let e := (pointsContinuousMulEquiv (k := 𝒪[E]) (R := E) (Fintype.card m)).trans
     (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv E (Fintype.equivFin m).symm)
-  refine ⟨U.comap e.symm.toMonoidHom e.symm.continuous,
-    e.symm.toHomeomorph.isCompact_preimage.mpr hUc, ?_⟩
-  exact hU.of_surjective ((e.toMonoidHom.comp U.toSubgroup.subtype).codRestrict _ fun x ↦ by simp)
-    ((e.continuous.comp continuous_subtypeVal).subtype_mk _)
-    fun y ↦ ⟨⟨e.symm y, y.property⟩, Subtype.ext (e.apply_symm_apply y)⟩
+  -- The image of `U` under `e`.
+  refine ⟨⟨_, ?_⟩, ?_, hU.of_equiv (e.subgroupMap U.toSubgroup)⟩
+  · exact e.toHomeomorph.isOpenMap _ U.isOpen
+  · exact hUc.image e.continuous
 
 end GeneralLinear
 

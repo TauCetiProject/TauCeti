@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical.Topology
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
-public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.Induction.Coinvariants
 
@@ -61,7 +61,7 @@ theorem isQuasiCuspidal_iff_forall_hom_parabolicInd_eq_zero
   refine forall_congr' fun I ↦ forall₂_congr fun _ _ ↦ ?_
   -- `N(F)` is regarded as a subgroup of `G(F)` in the definition, and of `P(F)` in the induction.
   rw [← X.obj.ρ.coinvariantsKer_comp_subtype_subgroupOf I.unipotentRadicalPoints_le,
-    ← Submodule.Quotient.subsingleton_iff]
+    ← subsingleton_coinvariants_iff]
   exact subsingleton_coinvariants_iff_forall_hom_ind_eq_zero _ X
 
 /-- A quasi-cuspidal representation has no nonzero map to a representation parabolically induced
