@@ -19,8 +19,8 @@ different vertices, which may overlap. Over a graph with one vertex it is the op
 the iterated function system of the maps (`TauCeti.GraphIFS.openSetCondition_iff_toIFS`).
 
 If the maps are injective, the images of the sets `U w` under the composites along two walks from
-the same vertex, neither of which is a prefix of the other, are disjoint
-(`TauCeti.GraphIFS.disjoint_wordMap_image`).
+the same vertex, neither of which is a prefix of the other, are disjoint; this is
+`TauCeti.GraphIFS.disjoint_wordMap_image`, in the file `GraphDirected/Disjoint.lean`.
 
 ## References
 
@@ -31,7 +31,7 @@ the same vertex, neither of which is a prefix of the other, are disjoint
 
 public section
 
-open Function Set
+open Set
 
 namespace TauCeti.GraphIFS
 
@@ -68,32 +68,5 @@ theorem openSetCondition_iff_toIFS [Subsingleton V] [Nonempty V] :
     · simpa only [Subsingleton.elim _ v] using hdisj he (Subsingleton.elim _ _)
   · rintro ⟨U, hUo, hU₀, hU, hdisj⟩
     exact ⟨fun _ ↦ U, fun _ ↦ hUo, fun _ ↦ hU₀, hU, fun e e' he _ ↦ hdisj he⟩
-
-/-- Let the map of each edge be injective on the set `U` of its target and send it into the set of
-its source, with disjoint images for distinct edges with the same source. Then the images of the
-sets of the last vertices under two walks from the same vertex, neither of which is a prefix of the
-other, are disjoint. -/
-theorem disjoint_wordMap_image {U : V → Set X} (hinj : ∀ e, InjOn (G e) (U (G.tgt e)))
-    (hU : ∀ e, MapsTo (G e) (U (G.tgt e)) (U (G.src e)))
-    (hdisj : Pairwise fun e e' ↦ G.src e = G.src e' →
-      Disjoint (G e '' U (G.tgt e)) (G e' '' U (G.tgt e')))
-    {v w w' : V} {σ τ : List ι} (hσ : G.IsWalk v w σ) (hτ : G.IsWalk v w' τ) (hστ : ¬σ <+: τ)
-    (hτσ : ¬τ <+: σ) : Disjoint (G.wordMap σ '' U w) (G.wordMap τ '' U w') := by
-  induction hσ generalizing τ with
-  | nil v => exact absurd List.nil_prefix hστ
-  | @cons e w σ hσ ih =>
-    cases τ with
-    | nil => exact absurd List.nil_prefix hτσ
-    | cons e' τ =>
-      obtain ⟨he, hτ⟩ := MultiDigraph.isWalk_cons.1 hτ
-      have hσU := (mapsTo_wordMap_of_isWalk hU hσ).image_subset
-      have hτU := (mapsTo_wordMap_of_isWalk hU hτ).image_subset
-      rw [IFS.wordMap_cons, IFS.wordMap_cons, image_comp, image_comp]
-      by_cases hee : e = e'
-      · subst hee
-        simp only [List.cons_prefix_cons, true_and] at hστ hτσ
-        rw [disjoint_iff_inter_eq_empty, ← (hinj e).image_inter hσU hτU,
-          (ih hτ hστ hτσ).inter_eq, image_empty]
-      · exact (hdisj hee he.symm).mono (image_mono hσU) (image_mono hτU)
 
 end TauCeti.GraphIFS

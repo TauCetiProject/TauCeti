@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Basic
 
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Weights
+
 /-!
 # Upper bounds for the Hausdorff measure of graph-directed sets
 
@@ -39,30 +41,13 @@ of `n`.
 
 public section
 
-open Filter Function Metric MeasureTheory Set Topology
+open Filter Metric MeasureTheory Set Topology
 open scoped NNReal ENNReal
 
 namespace TauCeti.GraphIFS
 
 variable {V ι X : Type*} [DecidableEq V] [Fintype ι] [MetricSpace X] {G : GraphIFS V ι X} {s : ℝ}
   {h : V → ℝ≥0}
-
-/-- If positive weights `h` on the vertices satisfy
-`∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e) ≤ h v` for every vertex `v`, and every vertex is
-the source of an edge, then `s` is nonnegative. -/
-theorem nonneg_of_sum_ratio_rpow_mul_le [Nonempty V] (hsrc : Surjective G.src)
-    (hpos : ∀ v, 0 < h v)
-    (hs : ∀ v, ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e) ≤ h v) : 0 ≤ s := by
-  -- Consider an edge leaving a vertex of least weight.
-  have := Finite.of_surjective G.src hsrc
-  obtain ⟨v, hv⟩ := Finite.exists_min h
-  obtain ⟨e, rfl⟩ := hsrc v
-  have hle : G.ratio e ^ s * h (G.tgt e) ≤ h (G.tgt e) :=
-    (Finset.single_le_sum (f := fun e ↦ G.ratio e ^ s * h (G.tgt e)) (fun _ _ ↦ zero_le)
-      (by simp)).trans ((hs _).trans (hv _))
-  by_contra! hneg
-  exact hle.not_gt (lt_mul_of_one_lt_left (hpos _)
-    (NNReal.one_lt_rpow_of_pos_of_lt_one_of_neg (G.ratio_pos e) (G.ratio_lt_one e) hneg))
 
 namespace IsAttractor
 

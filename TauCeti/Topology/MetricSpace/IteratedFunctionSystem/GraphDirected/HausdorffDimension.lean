@@ -11,8 +11,11 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
+import TauCeti.MeasureTheory.Measure.Hausdorff.BallCover
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.DimensionUpperBound
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Disjoint
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Weights
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
 
 /-!
@@ -38,12 +41,12 @@ Williams. Here the graph need not be strongly connected, and in the first statem
 weights may vanish.
 
 The proof is a counting form of the argument of Mauldin and Williams. Let finitely many sets `W j`
-of diameters at most `ρ j < 1` cover `K v`. Every long walk from `v` begins with a stopping word at
-one of the scales `ρ j` whose image of the attractor meets `W j`. Splitting the weight `h v` along
-walks bounds it by a constant times the sum of the `s`-th powers of the ratios of these stopping
-words (`TauCeti.GraphIFS.le_mul_sum_wordRatio_rpow`). By the open set condition and a comparison of
-volumes, their number is bounded for each `j`, independently of the cover, so `h v` is at most a
-constant times `∑ j, ρ j ^ s`.
+of diameters less than `ρ j`, where `0 < ρ j < 1`, cover `K v`. Every long walk from `v` begins with
+a stopping word at one of the scales `ρ j` whose image of the attractor meets `W j`. Splitting the
+weight `h v` along walks bounds it by a constant times the sum of the `s`-th powers of the ratios of
+these stopping words (`TauCeti.GraphIFS.le_mul_sum_wordRatio_rpow`). By the open set condition and a
+comparison of volumes, their number is bounded for each `j`, independently of the cover, so `h v` is
+at most a constant times `∑ j, ρ j ^ s`.
 
 ## References
 
@@ -55,67 +58,10 @@ constant times `∑ j, ρ j ^ s`.
 
 public section
 
-open Filter Function Metric MeasureTheory Module Set Topology
+open Filter Metric MeasureTheory Module Set Topology
 open scoped NNReal ENNReal
 
 namespace TauCeti.GraphIFS
-
-section Metric
-
-variable {V ι X : Type*} [DecidableEq V] [Fintype ι] [MetricSpace X] {G : GraphIFS V ι X} {s : ℝ}
-  {h : V → ℝ≥0}
-
-/-- **Splitting a weight along walks.** Let the weights `h` on the vertices be at most `H` and
-satisfy `h v ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e)` for every vertex `v`. If every walk
-of length `n` from `v` begins with a list in the finite set `T`, then `h v` is at most `H` times the
-sum of the `s`-th powers of the ratios of the lists in `T`. -/
-theorem le_mul_sum_wordRatio_rpow {H : ℝ≥0} (hH : ∀ v, h v ≤ H)
-    (hs : ∀ v, h v ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e)) {n : ℕ} {v : V}
-    {T : Finset (List ι)}
-    (hT : ∀ w σ, G.IsWalk v w σ → σ.length = n → ∃ τ ∈ T, τ <+: σ) :
-    h v ≤ H * ∑ τ ∈ T, G.wordRatio τ ^ s := by
-  classical
-  have hnil_mem {v : V} {T : Finset (List ι)} (hT : [] ∈ T) :
-      h v ≤ H * ∑ τ ∈ T, G.wordRatio τ ^ s :=
-    calc h v ≤ H * G.wordRatio [] ^ s := by simpa using hH v
-      _ ≤ H * ∑ τ ∈ T, G.wordRatio τ ^ s := by
-        gcongr
-        exact Finset.single_le_sum (f := fun τ ↦ G.wordRatio τ ^ s) (fun _ _ ↦ zero_le) hT
-  induction n generalizing v T with
-  | zero =>
-    obtain ⟨τ, hτ, hτn⟩ := hT v [] (.nil v) rfl
-    obtain rfl := List.prefix_nil.1 hτn
-    exact hnil_mem hτ
-  | succ n ih =>
-    by_cases hnil : [] ∈ T
-    · exact hnil_mem hnil
-    -- `S e` is the set of the lists `σ` with `e :: σ ∈ T`.
-    let S (e : ι) : Finset (List ι) := T.preimage (e :: ·) List.cons_injective.injOn
-    have hS (e : ι) (he : e ∈ G.outEdges v) : h (G.tgt e) ≤ H * ∑ σ ∈ S e, G.wordRatio σ ^ s := by
-      refine ih fun w σ hσ hn ↦ ?_
-      obtain ⟨τ, hτ, hτσ⟩ := hT w (e :: σ)
-        (MultiDigraph.isWalk_cons.2 ⟨(G.mem_outEdges).1 he, hσ⟩) (by simp [hn])
-      obtain rfl | ⟨τ, rfl, _⟩ := List.prefix_cons_iff.1 hτσ
-      · exact absurd hτ hnil
-      · exact ⟨τ, Finset.mem_preimage.2 hτ, (List.cons_prefix_cons.1 hτσ).2⟩
-    have hsub : ((G.outEdges v).sigma S).image (fun p ↦ p.1 :: p.2) ⊆ T := by
-      simp only [Finset.image_subset_iff, Finset.mem_sigma]
-      exact fun p hp ↦ Finset.mem_preimage.1 hp.2
-    calc h v ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e) := hs v
-      _ ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * (H * ∑ σ ∈ S e, G.wordRatio σ ^ s) := by
-        gcongr with e he
-        exact hS e he
-      _ = H * ∑ p ∈ (G.outEdges v).sigma S, G.wordRatio (p.1 :: p.2) ^ s := by
-        simp only [Finset.sum_sigma, Finset.mul_sum, IFS.wordRatio_cons, NNReal.mul_rpow]
-        exact Finset.sum_congr rfl fun e _ ↦ Finset.sum_congr rfl fun σ _ ↦ by ring
-      _ = H * ∑ τ ∈ ((G.outEdges v).sigma S).image (fun p ↦ p.1 :: p.2), G.wordRatio τ ^ s := by
-        rw [Finset.sum_image]
-        rintro ⟨e, σ⟩ - ⟨e', σ'⟩ - hp
-        obtain ⟨rfl, rfl⟩ := List.cons.inj hp
-        rfl
-      _ ≤ H * ∑ τ ∈ T, G.wordRatio τ ^ s := by gcongr
-
-end Metric
 
 variable {V ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {G : GraphIFS V ι E} {K : V → Set E}
@@ -175,62 +121,62 @@ private theorem IsAttractor.exists_card_le_of_openSetCondition [Finite ι] (hK :
 variable [DecidableEq V] [Fintype ι] {s : ℝ} {h : V → ℝ≥0}
 
 /-- The estimate behind the theorem of Mauldin and Williams: under its hypotheses the weight of `v`
-is at most a constant times `∑ j ∈ J, ρ j ^ s` whenever `K v` is covered by nonempty sets `t j`,
-`j ∈ J`, of diameters at most `ρ j`, where `0 < ρ j < 1`. -/
+is at most a constant times `∑ ρ ^ s` over the pairs `(t, ρ)` of a finite set `J` whenever the sets
+`t` are nonempty, have diameters less than `ρ < 1`, and cover `K v`. -/
 private theorem IsAttractor.exists_forall_le_mul_sum_rpow (hK : G.IsAttractor K)
     (hG : G.IsSimilarity) (hO : G.OpenSetCondition) (hs₀ : 0 ≤ s)
     (hs : ∀ v, h v ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e)) (v : V) :
-    ∃ C : ℝ≥0, ∀ (J : Finset ℕ) (t : ℕ → Set E) (ρ : ℕ → ℝ≥0), K v ⊆ ⋃ j ∈ J, t j →
-      (∀ j ∈ J, (t j).Nonempty ∧ 0 < ρ j ∧ ρ j < 1 ∧ ediam (t j) ≤ ρ j) →
-        h v ≤ C * ∑ j ∈ J, ρ j ^ s := by
+    ∃ C : ℝ≥0, ∀ J : Finset (Set E × ℝ≥0), K v ⊆ ⋃ j ∈ J, j.1 →
+      (∀ j ∈ J, j.1.Nonempty ∧ ediam j.1 < j.2 ∧ j.2 < 1) → h v ≤ C * ∑ j ∈ J, j.2 ^ s := by
   classical
   have : Nonempty V := ⟨v⟩
   have := Finite.of_surjective G.src hK.surjective_src
   obtain ⟨w₀, hw₀⟩ := Finite.exists_max h
   obtain ⟨N, hN⟩ := hK.exists_card_le_of_openSetCondition hG hO v
-  refine ⟨h w₀ * N, fun J t ρ hKt ht ↦ ?_⟩
-  -- `S j` consists of the walks from `v` that are stopping words at scale `ρ j` and whose image of
-  -- the attractor meets `t j`.
-  let S (j : ℕ) : Finset (List ι) := (G.finite_stoppingWords (ρ j)).toFinset.filter fun σ ↦
-    ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ t j
-  have hS {j : ℕ} {σ : List ι} : σ ∈ S j ↔ σ ∈ G.stoppingWords (ρ j) ∧
-      ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ t j := by
+  refine ⟨h w₀ * N, fun J hKt ht ↦ ?_⟩
+  have hpos (j : Set E × ℝ≥0) (hj : j ∈ J) : 0 < j.2 := ENNReal.coe_pos.1 (pos_of_gt (ht j hj).2.1)
+  -- For a pair `j = (t, ρ)`, `S j` consists of the walks from `v` that are stopping words at scale
+  -- `ρ` and whose image of the attractor meets `t`.
+  let S (j : Set E × ℝ≥0) : Finset (List ι) := (G.finite_stoppingWords j.2).toFinset.filter fun σ ↦
+    ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ j.1
+  have hS {j : Set E × ℝ≥0} {σ : List ι} : σ ∈ S j ↔ σ ∈ G.stoppingWords j.2 ∧
+      ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ j.1 := by
     simp only [S, Finset.mem_filter, Finite.mem_toFinset]
-  have hcard (j : ℕ) (hj : j ∈ J) : (S j).card ≤ N := by
-    obtain ⟨⟨x, hx⟩, hρ₀, -, hd⟩ := ht j hj
-    refine hN (ρ j) hρ₀ x (S j) fun σ hσ ↦ ?_
+  have hcard (j : Set E × ℝ≥0) (hj : j ∈ J) : (S j).card ≤ N := by
+    obtain ⟨⟨x, hx⟩, hd, -⟩ := ht j hj
+    refine hN j.2 (hpos j hj) x (S j) fun σ hσ ↦ ?_
     obtain ⟨hσρ, w, hw, k, hk, hkt⟩ := hS.1 hσ
     refine ⟨hσρ, w, hw, k, hk, ?_⟩
-    have := (edist_le_ediam_of_mem hkt hx).trans hd
+    have := (edist_le_ediam_of_mem hkt hx).trans hd.le
     rwa [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist] at this
   -- Every sufficiently long walk from `v` begins with a list in one of the sets `S j`.
-  obtain ⟨n, hn⟩ : ∃ n, ∀ j ∈ J, G.maxRatio ^ n ≤ ρ j :=
+  obtain ⟨n, hn⟩ : ∃ n, ∀ j ∈ J, G.maxRatio ^ n ≤ j.2 :=
     ((Finset.eventually_all J).2 fun j hj ↦
       (NNReal.tendsto_pow_atTop_nhds_zero_of_lt_one G.maxRatio_lt_one).eventually_le_const
-        (ht j hj).2.1).exists
+        (hpos j hj)).exists
   have hprefix (w : V) (σ : List ι) (hσ : G.IsWalk v w σ) (hσn : σ.length = n) :
-      ∃ τ ∈ (J.sigma S).image Sigma.snd, τ <+: σ := by
+      ∃ τ ∈ J.biUnion S, τ <+: σ := by
     obtain ⟨y, hy⟩ := hK.nonempty w
     obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hKt (hK.mapsTo_wordMap hσ hy))
-    obtain ⟨τ, hτ, σ', rfl⟩ := IFS.exists_mem_stoppingWords_prefix (ht j hj).2.2.1
+    obtain ⟨τ, hτ, σ', rfl⟩ := IFS.exists_mem_stoppingWords_prefix (ht j hj).2.2
       ((G.wordRatio_le_maxRatio_pow σ).trans (hσn ▸ hn j hj))
     obtain ⟨w', hw', hσ'⟩ := MultiDigraph.isWalk_append.1 hσ
     rw [IFS.wordMap_append] at hyj
-    exact ⟨τ, Finset.mem_image.2 ⟨⟨j, τ⟩, Finset.mem_sigma.2
-      ⟨hj, hS.2 ⟨hτ, w', hw', _, hK.mapsTo_wordMap hσ' hy, hyj⟩⟩, rfl⟩, List.prefix_append _ _⟩
-  calc h v ≤ h w₀ * ∑ τ ∈ (J.sigma S).image Sigma.snd, G.wordRatio τ ^ s :=
+    exact ⟨τ, Finset.mem_biUnion.2 ⟨j, hj, hS.2 ⟨hτ, w', hw', _, hK.mapsTo_wordMap hσ' hy, hyj⟩⟩,
+      List.prefix_append _ _⟩
+  calc h v ≤ h w₀ * ∑ τ ∈ J.biUnion S, G.wordRatio τ ^ s :=
         le_mul_sum_wordRatio_rpow hw₀ hs hprefix
     _ ≤ h w₀ * ∑ j ∈ J, ∑ τ ∈ S j, G.wordRatio τ ^ s := by
         gcongr
-        exact (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans_eq (Finset.sum_sigma _ _ _)
-    _ ≤ h w₀ * ∑ j ∈ J, N * ρ j ^ s := by
+        exact Finset.sum_biUnion_le fun _ _ ↦ zero_le
+    _ ≤ h w₀ * ∑ j ∈ J, N * j.2 ^ s := by
         gcongr with j hj
-        refine (Finset.sum_le_card_nsmul _ _ (ρ j ^ s) fun τ hτ ↦
+        refine (Finset.sum_le_card_nsmul _ _ (j.2 ^ s) fun τ hτ ↦
           NNReal.rpow_le_rpow (IFS.mem_stoppingWords.1 (hS.1 hτ).1).1 hs₀).trans ?_
         rw [nsmul_eq_mul]
         gcongr
         exact hcard j hj
-    _ = h w₀ * N * ∑ j ∈ J, ρ j ^ s := by rw [← Finset.mul_sum, mul_assoc]
+    _ = h w₀ * N * ∑ j ∈ J, j.2 ^ s := by rw [← Finset.mul_sum, mul_assoc]
 
 /-- **The theorem of Mauldin and Williams: positive measure.** Let `G` be a graph-directed system of
 similarities with finitely many edges on a finite-dimensional real normed space, satisfying the open
@@ -248,10 +194,10 @@ theorem IsAttractor.hausdorffMeasure_pos_of_openSetCondition (hK : G.IsAttractor
       (Measure.hausdorffMeasure_mono hs₀ _))
   obtain ⟨C, hC⟩ := hK.exists_forall_le_mul_sum_rpow hG hO hs₀ hs v
   refine (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hv) (ENNReal.coe_ne_top (r := C))).trans_le
-    ((hK.isCompact v).le_hausdorffMeasure_of_forall_finset_cover one_pos fun J t ρ hKt ht ↦ ?_)
+    ((hK.isCompact v).le_hausdorffMeasure_of_forall_finset_cover one_pos fun J hKJ hJ ↦ ?_)
   refine ENNReal.div_le_of_le_mul' ?_
   simp_rw [← ENNReal.coe_rpow_of_nonneg _ hs₀]
-  exact_mod_cast hC J t ρ hKt ht
+  exact_mod_cast hC J hKJ fun j hj ↦ (hJ j hj).2
 
 end Borel
 

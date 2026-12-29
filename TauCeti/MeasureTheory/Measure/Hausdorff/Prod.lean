@@ -92,8 +92,8 @@ private theorem exists_cover_prod_tsum_le {Y : Type v} [EMetricSpace Y] [Measura
     ∃ (ι : Type v) (_ : Countable ι) (t : ι → Set (X × Y)), A ×ˢ B ⊆ ⋃ i, t i ∧
       (∀ i, ediam (t i) ≤ 2 * δ) ∧
       ∑' i, ediam (t i) ^ (α + β) ≤ C * 2 ^ (α + β) * (μH[α] A + δ) := by
-  obtain ⟨ι, hι, t, r, hAt, hr, hsum⟩ :=
-    exists_cover_radii_tsum_rpow_lt (ENNReal.lt_add_right hA (ENNReal.coe_ne_zero.2 hδ.ne')) hδ
+  obtain ⟨ι, hι, t, r, -, hAt, hr, hsum⟩ := exists_isOpen_cover_radii_tsum_rpow_lt
+    (ENNReal.lt_add_right hA (ENNReal.coe_ne_zero.2 hδ.ne')) hδ
   have hr0 (i : ι) : 0 < r i := ENNReal.coe_pos.1 (pos_of_gt (hr i).2.1)
   have hBr (i : ι) := hB (r i) (hr0 i) (hr i).2.2
   have (i : ι) : Countable (minimalCover (r i) B) := finite_minimalCover.countable.to_subtype

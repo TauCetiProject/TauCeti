@@ -105,8 +105,6 @@ gives the corresponding estimate on preimages within the domain.
   continuous and `A \ S` has almost-everywhere null fibers.
 * `TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`: if `μH[d] s < M`, then `s` has countable covers
   by arbitrarily small open sets with `d`-dimensional sum less than `M`.
-* `IsCompact.le_hausdorffMeasure_of_forall_finset_cover`: a lower bound for `μH[d]` of a compact set
-  from finite covers by small sets.
 * `TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover`: an upper bound for `μH[d]` from
   countable covers by small closed balls.
 * `TauCeti.exists_pos_forall_le_tsum_ediam_rpow`: a set of nonzero `μH[d]`, `d ≥ 0`, has
@@ -501,57 +499,6 @@ theorem exists_isOpen_cover_tsum_ediam_rpow_lt {d : ℝ} {s : Set X} {M : ℝ≥
   simp only [openContent, iInf_lt_iff] at hc
   obtain ⟨t, hto, hst, htr, ht⟩ := hc
   exact ⟨t, hto, hst, fun n ↦ (htr n).trans hk.le, ht⟩
-
-/-- **Lower bound for the Hausdorff measure of a compact set from finite covers.** Let `K` be
-compact and `r > 0`. Suppose that `c ≤ ∑ j ∈ J, ρ j ^ d` whenever finitely many nonempty sets `t j`,
-`j ∈ J`, cover `K` and the numbers `ρ j ∈ (0, r)` bound their diameters. Then `c ≤ μH[d] K`. The
-bounds `ρ j` are positive even for sets of diameter `0`, so they can serve as scales. -/
-theorem _root_.IsCompact.le_hausdorffMeasure_of_forall_finset_cover {K : Set X} (hK : IsCompact K)
-    {d : ℝ} {c : ℝ≥0∞} {r : ℝ≥0} (hr : 0 < r)
-    (h : ∀ (J : Finset ℕ) (t : ℕ → Set X) (ρ : ℕ → ℝ≥0), K ⊆ ⋃ j ∈ J, t j →
-      (∀ j ∈ J, (t j).Nonempty ∧ 0 < ρ j ∧ ρ j < r ∧ ediam (t j) ≤ ρ j) →
-        c ≤ ∑ j ∈ J, (ρ j : ℝ≥0∞) ^ d) : c ≤ μH[d] K := by
-  classical
-  refine ENNReal.le_of_forall_pos_le_add fun η hη hfin ↦ ?_
-  have hη₂ : (η / 2 : ℝ≥0∞) ≠ 0 := by simpa using hη.ne'
-  obtain ⟨t, hto, hKt, htr, hsum⟩ := exists_isOpen_cover_tsum_ediam_rpow_lt
-    (ENNReal.lt_add_right hfin.ne hη₂) (ENNReal.half_pos (ENNReal.coe_pos.2 hr).ne')
-  obtain ⟨ε, hε, hεsum⟩ := ENNReal.exists_pos_sum_of_countable hη₂ ℕ
-  -- Enlarge the diameter of each nonempty set of the cover to a number `ρ j` in `(0, r)`.
-  have hρ (j : ℕ) (hj : (t j).Nonempty) : ∃ ρ : ℝ≥0, 0 < ρ ∧ ρ < r ∧ ediam (t j) ≤ ρ ∧
-      (ρ : ℝ≥0∞) ^ d ≤ ediam (t j) ^ d + ε j := by
-    have hlt : ediam (t j) < r := (htr j).trans_lt
-      (ENNReal.half_lt_self (ENNReal.coe_pos.2 hr).ne' ENNReal.coe_ne_top)
-    have htop : ediam (t j) ^ d ≠ ∞ := by
-      have := (le_tsum (fun n ↦ ⨆ _ : (t n).Nonempty, ediam (t n) ^ d) j).trans_lt hsum
-      rw [iSup_pos hj] at this
-      exact this.ne_top
-    have hev : ∀ᶠ x in 𝓝[>] ediam (t j), x ^ d < ediam (t j) ^ d + ε j :=
-      (ENNReal.continuous_rpow_const.tendsto _).mono_left nhdsWithin_le_nhds
-        |>.eventually_lt_const (ENNReal.lt_add_right htop (ENNReal.coe_ne_zero.2 (hε j).ne'))
-    have : (𝓝[>] ediam (t j)).NeBot := nhdsGT_neBot_of_exists_gt ⟨r, hlt⟩
-    obtain ⟨x, hx, hx₁, hx₂⟩ := (hev.and (Ioo_mem_nhdsGT hlt)).exists
-    lift x to ℝ≥0 using hx₂.ne_top
-    exact ⟨x, ENNReal.coe_pos.1 (pos_of_gt hx₁), ENNReal.coe_lt_coe.1 hx₂, hx₁.le, hx.le⟩
-  choose! ρ hρ₀ hρr hρt hρd using hρ
-  obtain ⟨J, hJ⟩ := hK.elim_finite_subcover t hto hKt
-  have hmem (j : ℕ) (hj : j ∈ J.filter fun j ↦ (t j).Nonempty) : (t j).Nonempty :=
-    (Finset.mem_filter.1 hj).2
-  calc c ≤ ∑ j ∈ J.filter fun j ↦ (t j).Nonempty, (ρ j : ℝ≥0∞) ^ d := by
-        refine h _ t ρ (fun x hx ↦ ?_) fun j hj ↦ ⟨hmem j hj, hρ₀ j (hmem j hj),
-          hρr j (hmem j hj), hρt j (hmem j hj)⟩
-        obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hJ hx)
-        exact mem_iUnion₂.2 ⟨j, Finset.mem_filter.2 ⟨hj, x, hxj⟩, hxj⟩
-    _ ≤ ∑ j ∈ J.filter fun j ↦ (t j).Nonempty,
-          ((⨆ _ : (t j).Nonempty, ediam (t j) ^ d) + ε j) :=
-        Finset.sum_le_sum fun j hj ↦ by
-          rw [iSup_pos (hmem j hj)]
-          exact hρd j (hmem j hj)
-    _ ≤ (∑' j, ⨆ _ : (t j).Nonempty, ediam (t j) ^ d) + ∑' j, (ε j : ℝ≥0∞) := by
-        rw [← tsum_add]
-        exact sum_le_tsum _
-    _ ≤ (μH[d] K + η / 2) + η / 2 := add_le_add hsum.le hεsum.le
-    _ = μH[d] K + η := by rw [add_assoc, ENNReal.add_halves]
 
 /-- **Hausdorff measure from closed-ball covers.** If for every `δ > 0` and `ε > 0` the set `A` is
 covered by countably many closed balls of radii at most `δ` with `∑ (2 rᵢ) ^ d ≤ M + ε`, then

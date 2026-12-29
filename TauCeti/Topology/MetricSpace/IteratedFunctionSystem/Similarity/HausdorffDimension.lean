@@ -42,7 +42,7 @@ of `K` meets a closed ball of radius `ρ` lie in a ball of radius `(1 + diam U) 
 constant number of them meet the ball, independently of its centre and of `ρ` (Bishop and Peres,
 Lemma 2.2.5). The count needs only that the volumes of the images add up to at most the volume of
 their union, and `U` may depend on the word as long as it stays in one bounded set and its volume is
-bounded below; it is stated in that form in
+uniformly bounded away from zero; it is stated in that form in
 `TauCeti.IFS.IsSimilarity.exists_card_le_of_sum_hausdorffMeasure_le`.
 
 The measure is the image under a coding map of the product measure on `ℕ → ι` with marginal
