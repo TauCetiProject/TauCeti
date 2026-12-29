@@ -20,13 +20,15 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.MeasureTheory.Measure.Prod.NullMeasurable
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
 
 A finite product of independent integrable variables is integrable
-(`ProbabilityTheory.iIndepFun.integrable_fun_prod`). Products of functions of members of an
-independent family that read disjoint sets of members are independent
+(`ProbabilityTheory.iIndepFun.integrable_fun_prod`), and a finite product of independent variables
+in `Lᵖ` is in `Lᵖ` (`ProbabilityTheory.iIndepFun.memLp_finsetProd`). Products of functions of
+members of an independent family that read disjoint sets of members are independent
 (`ProbabilityTheory.iIndepFun.indepFun_fun_prod_comp_of_disjoint`), so such a product has
 expectation zero as soon as one member is read exactly once, through a factor of mean zero
 (`ProbabilityTheory.iIndepFun.integral_fun_prod_comp_eq_zero`). This is the vanishing of
@@ -64,6 +66,8 @@ against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegr
 If the sections of an event of two independent variables have probability at most `b`, restricting
 to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
 (`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
+The probability of an event of two independent variables is the mean, over the first variable, of
+the probability of its section (`ProbabilityTheory.IndepFun.measureReal_preimage_eq_integral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -132,6 +136,30 @@ theorem integrable_finsetProd {Ω ι E : Type*} [MeasurableSpace Ω]
   · simpa only [Finset.prod_empty] using integrable_const (1 : E)
   · exact hprod.mono' (s.aestronglyMeasurable_fun_prod fun i hi ↦ (hX i hi).aestronglyMeasurable)
       (.of_forall fun ω ↦ s.norm_prod_le' hs (fun i ↦ X i ω))
+
+/-- A product over a finite set of indices of members of an independent family in `Lᵖ` is in
+`Lᵖ`. -/
+theorem memLp_finsetProd {Ω κ R : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NormedCommRing R]
+    [MeasurableSpace R] [OpensMeasurableSpace R] {z : κ → Ω → R} (hi : iIndepFun z μ)
+    (s : Finset κ) {p : ℝ≥0∞} (hz : ∀ q ∈ s, MemLp (z q) p μ) :
+    MemLp (fun ω ↦ ∏ q ∈ s, z q ω) p μ := by
+  have := hi.isProbabilityMeasure
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simpa only [Finset.prod_empty] using memLp_const (1 : R)
+  have hm : AEStronglyMeasurable (fun ω ↦ ∏ q ∈ s, z q ω) μ :=
+    s.aestronglyMeasurable_fun_prod fun q hq ↦ (hz q hq).aestronglyMeasurable
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simpa using MemLp.fun_prod (p := fun _ ↦ ∞) hz
+  -- The `p`-th powers of the norms are independent and integrable.
+  have hint : Integrable (fun ω ↦ ∏ q ∈ s, ‖z q ω‖ ^ p.toReal) μ :=
+    (hi.comp (fun _ c ↦ ‖c‖ ^ p.toReal) fun _ ↦ by fun_prop).integrable_finsetProd s fun q hq ↦
+      (integrable_norm_rpow_iff (hz q hq).aestronglyMeasurable hp0 hp).2 (hz q hq)
+  refine (integrable_norm_rpow_iff hm hp0 hp).1 (hint.mono' (by fun_prop) (.of_forall fun ω ↦ ?_))
+  rw [Real.norm_of_nonneg (by positivity), Real.finsetProd_rpow _ _ fun _ _ ↦ norm_nonneg _]
+  gcongr
+  exact s.norm_prod_le' hs fun q ↦ z q ω
 
 /-- A finite product of independent integrable random variables is integrable. -/
 theorem integrable_fun_prod {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
@@ -403,6 +431,21 @@ theorem setLIntegral_comp_le_mul_lintegral {Ω α β : Type*}
         gcongr
     _ = b * ∫⁻ ω, f (X ω) ∂P := by
         rw [lintegral_const_mul _ hf, lintegral_map' hf.aemeasurable hX]
+
+/-- The probability of an event of two independent random variables is the mean of the probability
+of its section at the first variable. The section is measured under the law of the second
+variable. -/
+theorem measureReal_preimage_eq_integral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : NullMeasurableSet s ((P.map X).prod (P.map Y))) :
+    P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) = ∫ ω, (P.map Y).real (Prod.mk (X ω) ⁻¹' s) ∂P := by
+  have hprod := hXY.map_prod_eq_prod_map_map hX hY
+  have hm := hs.aemeasurable_measure_prodMk_left
+  rw [measureReal_def, ← Measure.map_apply₀ (hX.prodMk hY) (hprod ▸ hs), hprod,
+    Measure.prod_apply₀ hs, lintegral_map' hm hX]
+  exact (integral_toReal (hm.comp_aemeasurable hX) (.of_forall fun _ ↦ measure_lt_top _ _)).symm
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/

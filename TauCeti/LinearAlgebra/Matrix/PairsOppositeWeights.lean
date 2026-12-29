@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -30,6 +31,8 @@ and for invertible `A` over a nontrivial ring each set of weights occurs as ofte
 * `Matrix.PairsOppositeWeights.inv`: `A⁻¹` also pairs only opposite weights.
 * `Matrix.PairsOppositeWeights.card_subtype_eq`: for invertible `A`, each set of weights occurs as
   often as its negative.
+* `Matrix.PairsOppositeWeights.kronecker`: a Kronecker product pairs only opposite weights for the
+  summed weights `(a, b) ↦ w a + v b`.
 
 ## Provenance
 
@@ -46,6 +49,8 @@ count uses a right inverse of a block of `A`, a block of `A⁻¹`.
 -/
 
 public section
+
+open scoped Kronecker
 
 variable {R : Type*} {n : Type*}
 
@@ -86,6 +91,24 @@ theorem apply_eq_zero (hw : A.PairsOppositeWeights w) {a b : n} (hab : w a + w b
   by_contra fun h ↦ hab (hw a b h)
 
 end Zero
+
+section Kronecker
+
+variable {m : Type*} [MulZeroClass R]
+
+/-- The **Kronecker product** of two matrices pairing only opposite weights `w`, `v` pairs only
+opposite weights for the summed weights `(a, b) ↦ w a + v b`. -/
+theorem kronecker {A : Matrix n n R} {B : Matrix m m R} {w : n → ℤ} {v : m → ℤ}
+    (hA : A.PairsOppositeWeights w) (hB : B.PairsOppositeWeights v) :
+    (A ⊗ₖ B).PairsOppositeWeights fun r : n × m ↦ w r.1 + v r.2 := by
+  rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ hab
+  rw [kronecker_apply] at hab
+  have h₁ := hA a₁ b₁ (left_ne_zero_of_mul hab)
+  have h₂ := hB a₂ b₂ (right_ne_zero_of_mul hab)
+  change w a₁ + v a₂ + (w b₁ + v b₂) = 0
+  omega
+
+end Kronecker
 
 variable [Fintype n] [DecidableEq n]
 

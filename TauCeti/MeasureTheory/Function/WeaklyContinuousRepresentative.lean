@@ -82,7 +82,7 @@ theorem exists_ae_eq_forall_continuousOn_inner {u : ℝ → H} {a b C : ℝ}
       ∀ g, Tendsto (fun s ↦ ⟪u s, g⟫) (𝓝[S] t) (𝓝 ⟪w, g⟫) :=
     have := mem_closure_iff_nhdsWithin_neBot.1 (hSc ht)
     exists_norm_le_forall_tendsto_inner (eventually_nhdsWithin_of_forall fun s hs ↦ hs.2.1)
-      hD'd fun d hd ↦ ⟨_, hGlim d hd t ht⟩
+      (hD'd.mono Submodule.subset_span) fun d hd ↦ ⟨_, hGlim d hd t ht⟩
   choose! w hwC hwlim using hw
   have hwG (d : H) (hd : d ∈ D') (t : ℝ) (ht : t ∈ Icc a b) : ⟪w t, d⟫ = G d t :=
     have := mem_closure_iff_nhdsWithin_neBot.1 (hSc ht)

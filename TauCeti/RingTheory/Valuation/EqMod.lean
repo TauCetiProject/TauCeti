@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Precision
 
 /-!
 # Agreement locus of two ring homomorphisms modulo a valuation
@@ -58,17 +59,8 @@ def eqModSubring {R : Type*} [Ring R] (v : Valuation L Γ₀) (f g : R →+* L)
     rw [Set.mem_ofPred_eq, _root_.map_neg, _root_.map_neg, neg_sub_neg, ← neg_sub, v.map_neg]
     exact hx
   mul_mem' {x y} hx hy := by
-    have hfx : v (f x) ≤ 1 := by
-      simpa only [sub_add_cancel] using
-        (v.map_add (f x - g x) (g x)).trans (max_le hx.le (hg x))
-    have hmul : f x * f y - g x * g y = (f x - g x) * g y + f x * (f y - g y) := by
-      rw [sub_mul, mul_sub, add_comm, sub_add_sub_cancel]
-    rw [Set.mem_ofPred_eq, map_mul, map_mul, hmul]
-    refine v.map_add_lt ?_ ?_
-    · rw [map_mul]
-      exact (mul_le_of_le_one_right' (hg y)).trans_lt hx
-    · rw [map_mul]
-      exact (mul_le_of_le_one_left' hfx).trans_lt hy
+    rw [Set.mem_ofPred_eq, map_mul, map_mul]
+    exact v.map_mul_sub_mul_lt_one hx hy (hg x) (hg y)
 
 /-- Membership in `Valuation.eqModSubring` is characterized by `v (f x - g x) < 1`. -/
 @[simp]

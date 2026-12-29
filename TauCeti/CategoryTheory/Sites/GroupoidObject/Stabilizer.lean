@@ -36,7 +36,9 @@ this convention the stabilizer of an action groupoid multiplies as the group doe
 * `TauCeti.CategoryTheory.GroupoidObject.isPullback_stabilizer`,
   `TauCeti.CategoryTheory.GroupoidObject.exists_comp_stabilizerι_iff`: it is the fibre product, and
   a morphism to `R` factors through it if and only if its composites with `s` and `t` agree.
-  `TauCeti.CategoryTheory.GroupoidObject.stabilizerHomEquiv` describes its points over `X`.
+  `TauCeti.CategoryTheory.GroupoidObject.stabilizerHomEquiv` describes its points over `X`, and
+  `TauCeti.CategoryTheory.GroupoidObject.stabilizer_hom_ext` says that they are determined by the
+  arrows which they define on sections.
 * `TauCeti.CategoryTheory.GroupoidObject.grpObjStabilizer`: the group law, computed on sections by
   `coe_stabilizer_mul_app`, `coe_stabilizer_one_app` and `coe_stabilizer_inv_app`.
 * `TauCeti.CategoryTheory.GroupoidObject.isIso_stabilizer_hom_iff`,
@@ -250,7 +252,9 @@ private lemma t_left_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
     G.t.app U (Subtype.val (a.left.app U y)) = A.hom.app U y :=
   congr($(left_comp_t a).app U y)
 
-private lemma hom_ext_app {a b : A ⟶ G.stabilizer}
+/-- Two morphisms over `X` to the stabilizer are equal if they define the same arrows on
+sections. -/
+lemma stabilizer_hom_ext {a b : A ⟶ G.stabilizer}
     (h : ∀ (U : Cᵒᵖ) (y : A.left.obj U), Subtype.val (a.left.app U y) =
       Subtype.val (b.left.app U y)) : a = b := by
   refine Over.OverMorphism.ext (NatTrans.ext (funext fun U ↦ ?_))
@@ -301,17 +305,17 @@ private lemma coe_comp_left_app {A' : Over G.X} (f : A' ⟶ A) (a : A ⟶ G.stab
   rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply]
 
 private lemma homOne_homMul (a : A ⟶ G.stabilizer) : homMul (homOne G A) a = a :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     simp only [coe_homMul_app, coe_homOne_app]
     exact G.c_e' _ _ _
 
 private lemma homInv_homMul (a : A ⟶ G.stabilizer) : homMul (homInv a) a = homOne G A :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     simp only [coe_homMul_app, coe_homInv_app, coe_homOne_app, G.c_i, s_left_app]
 
 private lemma homMul_assoc (a b c : A ⟶ G.stabilizer) :
     homMul (homMul a b) c = homMul a (homMul b c) :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     simp only [coe_homMul_app]
     exact (G.c_assoc _ _ _ _ _).symm
 
@@ -325,13 +329,13 @@ private def homGroup : Group (A ⟶ G.stabilizer) :=
   Group.ofLeftAxioms homMul_assoc homOne_homMul homInv_homMul
 
 private lemma comp_homOne {A' : Over G.X} (f : A' ⟶ A) : f ≫ homOne G A = homOne G A' :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     rw [coe_comp_left_app, coe_homOne_app, coe_homOne_app]
     exact congrArg (G.e.app U) congr($(Over.w f).app U y)
 
 private lemma comp_homMul {A' : Over G.X} (f : A' ⟶ A) (a b : A ⟶ G.stabilizer) :
     f ≫ homMul a b = homMul (f ≫ a) (f ≫ b) :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     simp only [coe_comp_left_app, coe_homMul_app]
 
 variable (G) in
@@ -554,7 +558,7 @@ private lemma coe_map_comp_overStabilizerMap {A : Over G.X} (a : A ⟶ G.stabili
 
 private lemma map_one_comp_overStabilizerMap (A : Over G.X) :
     (Over.map F.homX).map (1 : A ⟶ G.stabilizer) ≫ F.overStabilizerMap = 1 :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     refine (F.coe_map_comp_overStabilizerMap _ y).trans ?_
     rw [coe_stabilizer_one_app, F.homR_e, coe_stabilizer_one_app, Over.map_obj_hom,
       NatTrans.comp_app, ConcreteCategory.comp_apply]
@@ -563,7 +567,7 @@ private lemma map_mul_comp_overStabilizerMap {A : Over G.X} (a b : A ⟶ G.stabi
     (Over.map F.homX).map (a * b) ≫ F.overStabilizerMap =
       ((Over.map F.homX).map a ≫ F.overStabilizerMap) *
         ((Over.map F.homX).map b ≫ F.overStabilizerMap) :=
-  hom_ext_app fun U y ↦ by
+  stabilizer_hom_ext fun U y ↦ by
     refine (F.coe_map_comp_overStabilizerMap _ y).trans ?_
     rw [coe_stabilizer_mul_app, F.homR_c, coe_stabilizer_mul_app]
     exact G'.c_congr (F.coe_map_comp_overStabilizerMap b y).symm
@@ -580,32 +584,26 @@ noncomputable def stabilizerComparison :
 /-- The first component of the comparison morphism is the morphism of stabilizers. -/
 @[reassoc (attr := simp)]
 lemma stabilizerComparison_left_fst :
-    F.stabilizerComparison.left ≫ pullback.fst G'.stabilizer.hom F.homX = F.stabilizerMap := by
-  have h := Over.mapPullbackAdj_homEquiv_symm_left F.homX _ _ F.stabilizerComparison
-  rw [stabilizerComparison, Equiv.symm_apply_apply] at h
-  exact h.symm
+    F.stabilizerComparison.left ≫ pullback.fst G'.stabilizer.hom F.homX = F.stabilizerMap :=
+  Over.mapPullbackAdj_homEquiv_left_fst _ _
+
+/-- The second component of the comparison morphism is the structure morphism to `X`. -/
+@[reassoc (attr := simp)]
+lemma stabilizerComparison_left_snd :
+    F.stabilizerComparison.left ≫ pullback.snd G'.stabilizer.hom F.homX = G.stabilizer.hom :=
+  Over.mapPullbackAdj_homEquiv_left_snd _ _
 
 /-- **The comparison of stabilizers is a homomorphism of group objects.** -/
-instance isMonHom_stabilizerComparison : IsMonHom F.stabilizerComparison := by
-  refine (isMonHom_iff_forall_one_comp_mul_comp _).2 fun A ↦ ⟨?_, fun x y ↦ ?_⟩ <;>
-    apply ((Over.mapPullbackAdj F.homX).homEquiv _ _).symm.injective
-  · rw [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_one,
-      stabilizerComparison, Equiv.symm_apply_apply, map_one_comp_overStabilizerMap]
-  · rw [Adjunction.homEquiv_symm_mul, Adjunction.homEquiv_naturality_left_symm,
-      Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_naturality_left_symm,
-      stabilizerComparison, Equiv.symm_apply_apply, map_mul_comp_overStabilizerMap]
+instance isMonHom_stabilizerComparison : IsMonHom F.stabilizerComparison :=
+  ((Over.mapPullbackAdj F.homX).isMonHom_homEquiv_iff_forall_map_comp _).2 fun A ↦
+    ⟨F.map_one_comp_overStabilizerMap A, F.map_mul_comp_overStabilizerMap⟩
 
 variable {F} in
 /-- The comparison of stabilizers is an isomorphism if the square of stabilizers is cartesian. -/
 lemma isIso_stabilizerComparison_of_isPullback
     (h : IsPullback F.stabilizerMap G.stabilizer.hom G'.stabilizer.hom F.homX) :
-    IsIso F.stabilizerComparison := by
-  have h' : (Over.forget _).map F.stabilizerComparison = h.isoPullback.hom :=
-    -- both sides are the morphism to the fibre product with the same two components
-    pullback.hom_ext ((F.stabilizerComparison_left_fst).trans h.isoPullback_hom_fst.symm)
-      ((Over.w F.stabilizerComparison).trans h.isoPullback_hom_snd.symm)
-  have : IsIso ((Over.forget _).map F.stabilizerComparison) := h' ▸ h.isoPullback.isIso_hom
-  exact isIso_of_reflects_iso _ (Over.forget _)
+    IsIso F.stabilizerComparison :=
+  (Over.isIso_mapPullbackAdj_homEquiv_iff _ _).2 h
 
 end Comparison
 

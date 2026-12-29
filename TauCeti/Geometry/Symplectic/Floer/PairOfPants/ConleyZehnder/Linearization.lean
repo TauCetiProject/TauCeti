@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Cap
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Orbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OrbitFrame
 
 /-!
 # The index of the linearized Floer operator along a pair of pants in a symplectic manifold
@@ -213,7 +214,7 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
     (fun q ↦ orbitLinearizedFlow_zero (hX₁ q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX₁ q) (x q)).1 (hx q))
     (fun q ↦ (hΘ q).contDiff_trivializedCoeff)
-    (fun q ↦ periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hX₁ q) (hX' q) (hH q) (hΘ q))
+    (fun q ↦ (hΘ q).periodic_trivializedCoeff_of_positiveEnd (hX₁ q) (hX' q) (hH q))
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hω) hSi hSo hC
     (.of_forall fun z b d ↦ ?_) hend
     (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))

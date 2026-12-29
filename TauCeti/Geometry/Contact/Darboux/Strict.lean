@@ -175,7 +175,7 @@ private theorem SmoothForm.IsContactForm.exists_reebSlice (hα : α.IsContactFor
   -- A ball about `y₀` in the chart target, and a cutoff of the identity of `K` into it.
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (isOpen_extChartAt_target x₀) y₀
     (mem_extChartAt_target x₀)
-  obtain ⟨ρ, hρ, hρid, hρr⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := K) hr
+  obtain ⟨ρ, hρ, hρid, hρr, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := K) hr
   have hρ0 : ρ 0 = 0 := hρid.eq_of_nhds
   have hmem (k : K) : y₀ + (ρ k : E) ∈ e.target :=
     hball (by simpa [dist_eq_norm] using hρr k)
@@ -444,7 +444,7 @@ theorem SmoothForm.IsContactForm.exists_strictDarbouxChart_of_finrank_eq
     rw [← hψψ0]
     exact ψ.map_source hψ0
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 ψ.open_target 0 h0t
-  obtain ⟨ρ, hρ, hρid, hρr⟩ :=
+  obtain ⟨ρ, hρ, hρid, hρr, -⟩ :=
     exists_contDiff_eventuallyEq_id_forall_mem_ball
       (E := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) hr
   set ι' := ι ∘ ψ.symm ∘ ρ

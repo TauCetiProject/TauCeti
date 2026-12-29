@@ -103,7 +103,7 @@ class `[(u)]` of the unit `u`. -/
 @[simp]
 theorem toAlgebraicK1_ofUnits (u : I.asIdeal.principalUnitGroup) :
     toAlgebraicK1 I (ofUnits I u) = AlgebraicK1.ofUnits R u := by
-  rw [ofUnits_apply, toAlgebraicK1_mk, AlgebraicK1.ofUnits_apply, AlgebraicK1.mk_apply]
+  rw [ofUnits_apply, toAlgebraicK1_mk_of, AlgebraicK1.ofUnits_apply]
 
 /-- The homomorphism `u ↦ [(u)]` is natural in morphisms of pairs `(R, I) → (S, J)`. -/
 @[simp]
