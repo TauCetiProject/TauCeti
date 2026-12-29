@@ -274,20 +274,20 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {B : Set V} {u₀ : ℝ × ℝ → V} {xm xp : ℝ → V}
 
 /-- **The continuation cylinders of a compact family have bounded energy.** Let `H_{p,(s, t)}` be a
-family of homotopies, smooth in `(p, (s, t), x)` for `p` in the open set `O`, of period one in `t`,
-equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, and let `J_p` be a smooth family that is
-cylindrical near the ends and tamed by `ω` on the compact set `B`. If `C ⊆ O` is compact, there is
-one bound for the energy of all Floer cylinders in `B` from the orbit `x₋` of `H₋` to the orbit `x₊`
-of `H₊` for the data at the parameters `p ∈ C`. -/
+family of homotopies, smooth in `(p, (s, t), x)` for `p` in the open set `O`, and let `C ⊆ O` be
+compact. For `p ∈ C`, let `H_p` be of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for
+`s ≥ R`, and let `J_p` be smooth, cylindrical near the ends and tamed by `ω` on the compact set `B`.
+Then there is one bound for the energy of all Floer cylinders in `B` from the orbit `x₋` of `H₋` to
+the orbit `x₊` of `H₊` for the data at the parameters `p ∈ C`. -/
 theorem exists_forall_connectingCylinderSet_subset_floerCylinderSet {P : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
     {H : P → ℝ × ℝ → V → ℝ} {O C : Set P} (hO : IsOpen O) (hC : IsCompact C) (hCO : C ⊆ O)
-    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (fun _ _ ↦ 0) (H p) Jm Jp Hm Hp R u₀)
+    (hcyl : ∀ p ∈ C, IsCylindricalNearEnds (J p) (fun _ _ ↦ 0) (H p) Jm Jp Hm Hp R u₀)
     (hH : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry H)) ((O ×ˢ univ) ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
-      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
-    (hHper : ∀ p ∈ O, ∀ s t, H p (s, t + 1) = H p (s, t)) (hB : IsCompact B)
-    (hJt : ∀ p ∈ O, ∀ z, ∀ x ∈ B, ω.Tames (J p z x))
+    (hJ : ∀ p ∈ C, ContDiff ℝ (⊤ : ℕ∞)
+      fun q : (ℝ × ℝ) × V ↦ (J p q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hHper : ∀ p ∈ C, ∀ s t, H p (s, t + 1) = H p (s, t)) (hB : IsCompact B)
+    (hJt : ∀ p ∈ C, ∀ z, ∀ x ∈ B, ω.Tames (J p z x))
     (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
     (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) :
     ∃ E, ∀ p ∈ C, ω.connectingCylinderSet (J p) (fun _ _ ↦ 0) (H p) B xm xp ⊆
@@ -305,9 +305,8 @@ theorem exists_forall_connectingCylinderSet_subset_floerCylinderSet {P : Type*}
   obtain ⟨c, hc⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod (hC.prod hB)).exists_bound_of_continuousOn
     (hcont.mono fun q hq ↦ ⟨mem_univ _, hCO hq.2.1, mem_univ _⟩)
-  refine ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p (hCO hp))
-    (hH.contDiff_slice (hCO hp)) (hJ.contDiff_slice (hCO hp)) (hHper p (hCO hp)) hB
-    (hJt p (hCO hp)) hxm hxp
+  refine ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p hp)
+    (hH.contDiff_slice (hCO hp)) (hJ p hp) (hHper p hp) hB (hJt p hp) hxm hxp
     (b := (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator fun _ ↦ c) ?_ fun z hz x hx ↦ ?_⟩
   · exact ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
       (continuousOn_const.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))).integrableOn
@@ -315,8 +314,8 @@ theorem exists_forall_connectingCylinderSet_subset_floerCylinderSet {P : Type*}
     · rw [indicator_of_mem h]
       exact (neg_le_abs _).trans (hc (z, p, x) ⟨h, hp, hx⟩)
     · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
-        (fun s hs t ↦ (hcyl p (hCO hp)).hamiltonianT_eq_of_le_neg (s, t) hs)
-        (fun s hs t ↦ (hcyl p (hCO hp)).hamiltonianT_eq_of_le (s, t) hs) x
+        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le_neg (s, t) hs)
+        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le (s, t) hs) x
         fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
 
 /-- **The continuation cylinders between two orbits have bounded energy.** Let `H_{(s, t)}` be a
@@ -340,7 +339,7 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet
   -- This is the case of a constant family over a point.
   obtain ⟨E, hE⟩ := exists_forall_connectingCylinderSet_subset_floerCylinderSet (P := Unit)
     (J := fun _ ↦ J) (H := fun _ ↦ H) isOpen_univ isCompact_univ subset_rfl (fun _ _ ↦ hcyl)
-    (hH.comp hslice).contDiffOn (hJ.comp hslice).contDiffOn (fun _ _ ↦ hHper) hB (fun _ _ ↦ hJt)
+    (hH.comp hslice).contDiffOn (fun _ _ ↦ hJ) (fun _ _ ↦ hHper) hB (fun _ _ ↦ hJt)
     hxm hxp
   exact ⟨E, hE () (mem_univ _)⟩
 

@@ -138,39 +138,6 @@ theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinder
       (contDiff_of_mem_floerCylinderSet hu) hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn
       hδm hLp hHp₃ hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp⟩
 
-/-- **A regular continuation cylinder does not lower the Conley–Zehnder index.** Under the
-hypotheses of `TauCeti.SymplecticForm.`
-`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the linearized
-operator of a Floer cylinder from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊` is surjective,
-then the Conley–Zehnder index of `x₋` is at most that of `x₊`. -/
-theorem orbitConleyZehnderIndex_le_of_mem_floerCylinderSet
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
-    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
-    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
-    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
-    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
-    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
-    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
-    (hsurj : Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
-    ω.orbitConleyZehnderIndex hHm (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ≤
-      ω.orbitConleyZehnderIndex hHp
-        (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) := by
-  have hidx := (isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl
-    hKs hKt hJ hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup).2
-  rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast] at hidx
-  exact sub_nonneg.1 (hidx ▸ Nat.cast_nonneg _)
-
 /-- **The index inequality for a cylinder with surjective stabilization.** Under the hypotheses of
 `TauCeti.SymplecticForm.`
 `isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the extension
@@ -213,6 +180,41 @@ theorem orbitConleyZehnderIndex_le_add_finrank_of_mem_floerCylinderSet
     (ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ S hsurj)
   rw [hidx] at hnonneg
   linarith
+
+/-- **A regular continuation cylinder does not lower the Conley–Zehnder index.** Under the
+hypotheses of `TauCeti.SymplecticForm.`
+`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the linearized
+operator of a Floer cylinder from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊` is surjective,
+then the Conley–Zehnder index of `x₋` is at most that of `x₊`. -/
+theorem orbitConleyZehnderIndex_le_of_mem_floerCylinderSet
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
+    ω.orbitConleyZehnderIndex hHm (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ≤
+      ω.orbitConleyZehnderIndex hHp
+        (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) := by
+  -- This is the case of the stabilization by the zero space.
+  have := orbitConleyZehnderIndex_le_add_finrank_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
+    hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup
+    (S := (0 : Unit →L[ℝ] MeasureTheory.Lp F 2 StripSobolev.stripMeasure))
+    fun y ↦ (hsurj y).elim fun ξ hξ ↦ ⟨(ξ, ()), by simpa using hξ⟩
+  rwa [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero] at this
 
 /-- **A regular continuation cylinder of index zero has a bijective linearized operator.** Under the
 hypotheses of `TauCeti.SymplecticForm.`

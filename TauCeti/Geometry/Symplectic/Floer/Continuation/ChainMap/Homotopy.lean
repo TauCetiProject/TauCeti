@@ -294,7 +294,8 @@ theorem continuationMatrix_add_eq_iff :
         not_imp_comm.1 floerDegree_eq_of_continuationMatrix_ne_zero h
       rw [Matrix.add_apply, Matrix.add_apply, hΦ, hΦ, h₁, h₂]
 
-/-- **Homotopic continuation maps agree on homology.** Under the hypotheses of
+/-- **If the boundary points are even in number, the two continuation maps agree on cycles up to
+a boundary.** Under the hypotheses of
 `TauCeti.SymplecticForm.finite_cylinderPathBoundary`, suppose that the number of boundary points of
 the path in `B` is even between any two orbits of the same degree. If the coefficients `f` on the
 orbits of `H₋` are a cycle, `f ᵥ* ∂₋ = 0`, then its images under the continuation maps of the data

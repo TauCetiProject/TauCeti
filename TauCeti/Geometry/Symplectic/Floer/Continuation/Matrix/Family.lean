@@ -21,9 +21,11 @@ the data at `p`, with values in `B` (`TauCeti.SymplecticForm.connectingCylinderF
 The matrix `TauCeti.SymplecticForm.continuationFamilyMatrix` has its rows indexed by the
 one-periodic orbits of `H₋` in `B` and its columns by those of `H₊`. Its entry at `(x, y)` is the
 number modulo two of the solutions from `x` to `y` if `deg y + dim P = deg x`, and zero otherwise.
-So it lowers the degree by `dim P`. For `P = ℝ` and `C = [0, 1]` it is the matrix of the chain
-homotopy between the continuation maps of the data at `0` and at `1`
-(`TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`).
+So it lowers the degree by `dim P`. For `P = ℝ` and `C = [0, 1]` it is the candidate for a chain
+homotopy between the continuation maps of the data at `0` and at `1`. For a regular path it is one
+exactly when the numbers of boundary points are even
+(`TauCeti.SymplecticForm.continuationMatrix_add_eq_iff`, in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`), which is not proved here.
 
 The results are about data `(J_p, 0, H_p)` that are smooth over an open neighbourhood of `C`, of
 period one in `t`, and equal to `(J₋, H₋)` and `(J₊, H₊)` near the ends, and about compact sets `B`
@@ -89,7 +91,7 @@ theorem mem_connectingCylinderFamilySet {xm xp : ℝ → V} {q : P × (ℝ × �
       q.1 ∈ C ∧ q.2 ∈ ω.connectingCylinderSet (J q.1) (Ks q.1) (Kt q.1) B xm xp :=
   .rfl
 
-variable [NormedAddCommGroup P] [NormedSpace ℝ P] {Hm Hp : ℝ → V → ℝ}
+variable [AddCommGroup P] [Module ℝ P] {Hm Hp : ℝ → V → ℝ}
 
 /-- **The matrix of the mod-two count of a family of continuation data** `(J_p, K_{s,p}, K_{t,p})`
 between `H₋` and `H₊`, over the set `C` of parameters and for solutions with values in `B`. The rows
@@ -141,7 +143,7 @@ end Defs
 
 section Action
 
-variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+variable {P V : Type*} [AddCommGroup P] [Module ℝ P]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {H : P → ℝ × ℝ → V → ℝ}
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
@@ -271,15 +273,29 @@ theorem finite_connectingCylinderFamilySet_of_floerDegree_add_finrank_eq
     push_cast
     ring
   -- All these cylinders have energy below one bound `E`.
-  obtain ⟨E, hE⟩ := exists_forall_connectingCylinderSet_subset_floerCylinderSet hO hC hCO hcyl hH hJ
-    hHper hB (fun p hp z x _ ↦ (hJc p hp z x).tames) (periodicOrbitsIn.hasDerivAt x)
-    (periodicOrbitsIn.hasDerivAt y)
+  obtain ⟨E, hE⟩ := exists_forall_connectingCylinderSet_subset_floerCylinderSet hO hC hCO
+    (fun p hp ↦ hcyl p (hCO hp)) hH (fun p hp ↦ hJ.contDiff_slice (hCO hp))
+    (fun p hp ↦ hHper p (hCO hp)) hB (fun p hp z x _ ↦ (hJc p (hCO hp) z x).tames)
+    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y)
   exact (finite_setOf_mem_floerCylinderSet_family_of_orbitConleyZehnderIndex_sub_add_finrank_eq_zero
     hω hO hcyl contDiffOn_const hH hJ (fun _ _ _ _ ↦ rfl) hHper hJper hHm hHp hB hJc hLm hLp hndm
     hndp hC hCO (fun p hp ↦ hreg p hp E) hregm hregp (periodicOrbitsIn.hasDerivAt x)
     (periodicOrbitsIn.hasDerivAt y) hindex).subset fun q hq ↦ by
       obtain ⟨-, hum, hup⟩ := mem_connectingCylinderSet.1 hq.2
       exact ⟨hq.1, hE q.1 hq.1 hq.2, hum.tendsto_at 0, hup.tendsto_at 0⟩
+
+end Regular
+
+section RegularData
+
+variable {P F : Type*} [AddCommGroup P] [Module ℝ P]
+  [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {ω : SymplecticForm F} {J : P → ℝ × ℝ → F → AlmostComplexStructure F}
+  {Ks Kt : P → ℝ × ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ}
+  {R : ℝ} {u₀ : ℝ × ℝ → F} {B : Set F} {C : Set P} {Lm Lp : ℝ≥0}
+  {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
+
+attribute [local instance] InnerProductSpace.complexToReal
 
 /-- **The matrix of a family of regular data vanishes.** Under the hypotheses of
 `TauCeti.SymplecticForm.floerDegree_le_add_finrank_of_nonempty_connectingCylinderFamilySet` on the
@@ -317,6 +333,6 @@ theorem continuationFamilyMatrix_eq_zero_of_surjective
     (hndm x) (hndp y) ⟨u, hu⟩
   omega
 
-end Regular
+end RegularData
 
 end TauCeti.SymplecticForm
