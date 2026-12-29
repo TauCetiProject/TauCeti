@@ -8,6 +8,7 @@ module
 import Mathlib.Combinatorics.SimpleGraph.Hasse
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Threshold
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Sorted Laplacian eigenvalues of small graphs
@@ -73,10 +74,9 @@ example : List.ofFn (pathGraph 3).lapEigenvalues = [3, 1, 0] ∧
     exact isThreshold_starGraph 1
   constructor
   · rw [funext ht.lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 3)]
-    simp [List.ofFn_succ, conjDegree_def]
+    simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true, conjDegree_def]
     norm_cast
   · rw [algebraicConnectivity_of_two_le _ (by simp), ht.lapEigenvalues_eq, conjDegree_def]
-    simp
     norm_cast
 
 -- The star `K_(1,4)` has eigenvalues `5, 1, 1, 1, 0`. The largest one is at index `0`.
@@ -84,7 +84,7 @@ example : List.ofFn (starGraph (0 : Fin 5)).lapEigenvalues = [5, 1, 1, 1, 0] ∧
     (starGraph (0 : Fin 5)).largestLapEigenvalue = 5 := by
   constructor
   · rw [funext (isThreshold_starGraph 0).lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 5)]
-    simp [List.ofFn_succ, conjDegree_def]
+    simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true, conjDegree_def]
     norm_cast
   · rw [largestLapEigenvalue_def, (isThreshold_starGraph 0).lapEigenvalues_eq, conjDegree_def]
     norm_cast
@@ -101,24 +101,32 @@ example : List.ofFn (cycleGraph 5).lapEigenvalues =
     intro i j hij
     simp only [hf_def]
     split_ifs <;> first | omega | nlinarith [sqrt_nonneg 5]
-  -- The adjacency eigenvalues `2 cos (2πj/5)` from `cos (π/5) = (1 + √5)/4`.
-  have h2 : cos (2 * π / 5) = (√5 - 1) / 4 := by
-    rw [show 2 * π / 5 = 2 * (π / 5) by ring, cos_two_mul, cos_pi_div_five]
-    nlinarith
-  have h4 : cos (2 * π * 2 / 5) = -((1 + √5) / 4) := by
-    rw [show 2 * π * 2 / 5 = π - π / 5 by ring, cos_pi_sub, cos_pi_div_five]
-  have h6 : cos (2 * π * 3 / 5) = -((1 + √5) / 4) := by
-    rw [show 2 * π * 3 / 5 = π / 5 + π by ring, cos_add_pi, cos_pi_div_five]
-  have h8 : cos (2 * π * 4 / 5) = (√5 - 1) / 4 := by
-    rw [show 2 * π * 4 / 5 = -(2 * π / 5) + 2 * π by ring, cos_add_two_pi, cos_neg, h2]
+  -- The Laplacian eigenvalues `2 - 2 cos (2πj/5)`, from `2 cos (2π/5) = -ψ` and
+  -- `2 cos (4π/5) = -φ`.
+  have hψ := TauCeti.two_mul_cos_two_pi_div_five_eq_neg_goldenConj
+  have hφ := TauCeti.two_mul_cos_four_pi_div_five_eq_neg_goldenRatio
+  have e0 : (2 : ℝ) - 2 * cos (2 * π * 0 / 5) = 0 := by
+    rw [mul_zero, zero_div, cos_zero, mul_one, sub_self]
+  have e1 : (2 : ℝ) - 2 * cos (2 * π * 1 / 5) = (5 - √5) / 2 := by
+    rw [mul_one, hψ, Real.goldenConj]
+    ring
+  have e2 : (2 : ℝ) - 2 * cos (2 * π * 2 / 5) = (5 + √5) / 2 := by
+    rw [show 2 * π * 2 / 5 = 4 * π / 5 by ring, hφ, Real.goldenRatio]
+    ring
+  have e3 : (2 : ℝ) - 2 * cos (2 * π * 3 / 5) = (5 + √5) / 2 := by
+    rw [show 2 * π * 3 / 5 = -(4 * π / 5) + 2 * π by ring, cos_add_two_pi, cos_neg, hφ,
+      Real.goldenRatio]
+    ring
+  have e4 : (2 : ℝ) - 2 * cos (2 * π * 4 / 5) = (5 - √5) / 2 := by
+    rw [show 2 * π * 4 / 5 = -(2 * π / 5) + 2 * π by ring, cos_add_two_pi, cos_neg, hψ,
+      Real.goldenConj]
+    ring
   have hspec : (cycleGraph 5).lapSpectrum = (Multiset.range (Fintype.card (Fin 5))).map f := by
     have hreg : (cycleGraph 5).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
     rw [hreg.lapSpectrum_eq_map_adjSpectrum, adjSpectrum_cycleGraph (by norm_num)]
     simp only [Fintype.card_fin, Multiset.range_succ, Multiset.range_zero, Multiset.map_cons,
-      Multiset.map_zero, hf_def]
-    norm_num [h2, h4, h6, h8]
-    rw [show (2 : ℝ) - 2 * ((√5 - 1) / 4) = (5 - √5) / 2 by ring,
-      show (2 : ℝ) + 2 * ((1 + √5) / 4) = (5 + √5) / 2 by ring]
+      Multiset.map_zero, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero, e0, e1, e2, e3, e4, hf_def,
+      Nat.reduceLT, ↓reduceIte]
     simp only [← Multiset.singleton_add, add_comm, add_left_comm, add_assoc]
   refine List.ext_getElem (by simp) fun j _ hj ↦ ?_
   rw [List.getElem_ofFn, (cycleGraph 5).lapEigenvalues_eq_of_lapSpectrum_eq hf hspec]
@@ -152,15 +160,14 @@ example : List.ofFn (fromRel fun a b : Fin 3 ↦ a = 0 ∧ b = 1).lapEigenvalues
     rw [ht.lapEigenvalues_eq, conjDegree_def]
   have hl : List.ofFn G.lapEigenvalues = [2, 0, 0] := by
     rw [funext h, List.ofFn_congr (Fintype.card_fin 3)]
-    simp [List.ofFn_succ, G]
+    simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true]
     norm_cast
   -- The eigenvalue at index `0` is nonzero and the one at index `1` vanishes, so `c = 2`.
-  have h0 := (G.lapEigenvalues_eq_zero_iff ⟨0, by simp⟩).not.1 (by rw [h]; simp [G]; norm_cast)
-  have h1 := (G.lapEigenvalues_eq_zero_iff ⟨1, by simp⟩).1 (by rw [h]; simp [G]; norm_cast)
+  have h0 := (G.lapEigenvalues_eq_zero_iff ⟨0, by simp⟩).not.1 (by rw [h]; norm_cast)
+  have h1 := (G.lapEigenvalues_eq_zero_iff ⟨1, by simp⟩).1 (by rw [h]; norm_cast)
   simp only [Fintype.card_fin] at h0 h1
   have ha : G.algebraicConnectivity = 0 := by
     rw [algebraicConnectivity_of_two_le _ (by simp), h]
-    simp [G]
     norm_cast
   have hc : Fintype.card G.ConnectedComponent = 2 := by omega
   refine ⟨hl, hc, ha, fun hG ↦ ?_⟩

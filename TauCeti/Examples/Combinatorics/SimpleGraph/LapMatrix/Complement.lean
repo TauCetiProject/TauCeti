@@ -60,9 +60,8 @@ example : (starGraph (0 : Fin 5)).largestLapEigenvalue = Fintype.card (Fin 5) �
 example : (cycleGraph 5).largestLapEigenvalue < Fintype.card (Fin 5) ∧
     (cycleGraph 5)ᶜ.Connected := by
   have h : (cycleGraph 5).largestLapEigenvalue < Fintype.card (Fin 5) := by
-    have hreg : (cycleGraph 5).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
     have := (cycleGraph 5).lapEigenvalues_le_two_mul_maxDegree ⟨0, Fintype.card_pos⟩
-    rw [hreg.maxDegree_eq] at this
+    rw [maxDegree_cycleGraph (by norm_num)] at this
     have h5 : (Fintype.card (Fin 5) : ℝ) = 5 := by simp
     rw [largestLapEigenvalue_def, h5]
     push_cast at this

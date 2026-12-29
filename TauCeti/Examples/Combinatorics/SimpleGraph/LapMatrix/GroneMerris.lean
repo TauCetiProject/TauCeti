@@ -41,9 +41,7 @@ example {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRe
 example : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold ∧
     (fromRel fun a _ : Fin 4 ↦ a = 0).largestLapEigenvalue = 4 ∧
     (fromRel fun a _ : Fin 4 ↦ a = 0).maxDegree = 3 := by
-  have hstar : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold :=
-    isThreshold_def.2 ⟨fun a ↦ if a = 0 then 1 else 0, 0, fun x y hxy ↦ by
-      by_cases hx : x = 0 <;> by_cases hy : y = 0 <;> simp_all⟩
+  have hstar : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold := isThreshold_starGraph 0
   refine ⟨hstar, ?_, by decide⟩
   rw [largestLapEigenvalue_def, hstar.lapEigenvalues_eq, conjDegree_def]
   exact_mod_cast (by decide : #{x | 0 + 1 ≤ (fromRel fun a _ : Fin 4 ↦ a = 0).degree x} = 4)

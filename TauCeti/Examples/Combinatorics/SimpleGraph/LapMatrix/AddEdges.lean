@@ -40,7 +40,7 @@ example : pathGraph 3 ≤ ⊤ ∧ #((⊤ : SimpleGraph (Fin 3)).edgeFinset \ (pa
     exact isThreshold_starGraph 1
   refine ⟨le_top, by decide, ?_, ?_⟩
   · rw [funext ht.lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 3)]
-    simp [List.ofFn_succ, conjDegree_def]
+    simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true, conjDegree_def]
     norm_cast
   · rw [funext isThreshold_top.lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 3)]
     simp [List.ofFn_succ, conjDegree_def]
