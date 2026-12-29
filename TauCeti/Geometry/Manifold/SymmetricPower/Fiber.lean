@@ -214,7 +214,7 @@ theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
   intro y₀
   set F := f.fiberSym hp u
   -- The chosen chart `C` at the tuple over `y₀` is built from disjoint coordinate patches `V i`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
   set C := symChartAt (K := ℂ) (F y₀)
   have hφ (i : ↥(symChartSupport (F y₀))) : chartAt ℂ (i : Z) ∈ atlas ℂ Z := chart_mem_atlas ℂ _
   have hsrc (s) : s ∈ C.source ↔ s ∈ range (Sym.sumSubtype V m hm) := by

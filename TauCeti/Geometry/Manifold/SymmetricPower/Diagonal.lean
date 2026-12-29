@@ -183,7 +183,7 @@ coordinates. -/
 theorem exists_mvPolynomial_nodup_iff_symChartAt [T2Space α] [ChartedSpace K α] (t : Sym α n) :
     ∃ P : MvPolynomial (Fin n) K, ∀ s ∈ (symChartAt (K := K) t).source,
       ((s : Multiset α).Nodup ↔ MvPolynomial.eval (symChartAt (K := K) t s) P ≠ 0) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, h⟩ := symChartAt_spec (K := K) t
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, -, -, h⟩ := symChartAt_spec (K := K) t
   -- the product over the blocks of the generic discriminants, each in its own block of variables
   refine ⟨∏ i, MvPolynomial.rename (fun k => e ⟨i, k⟩)
     (Polynomial.freeMonic K (m i)).discr,

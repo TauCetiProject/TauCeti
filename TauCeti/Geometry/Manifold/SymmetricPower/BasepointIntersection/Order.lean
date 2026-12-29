@@ -266,7 +266,7 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
         (fun t ↦ ((f t : Multiset α).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
   -- The chosen chart `C` at `f w` is built from disjoint coordinate patches `V i`; the points of
   -- `f w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (f w)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (f w)
   set C := symChartAt (K := ℂ) (f w)
   have hsrc (s : Sym α n) : s ∈ C.source ↔ s ∈ Set.range (Sym.sumSubtype V m hm) := by
     rw [hC, symOpenPartialHomeomorph_source]

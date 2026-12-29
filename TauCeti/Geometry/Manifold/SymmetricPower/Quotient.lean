@@ -167,7 +167,7 @@ the coordinate of the patch. -/
 private theorem exists_analyticAt_symChartAt_ofFn (p : Fin n → α) :
     ∃ T : (Fin n → ℂ) → Fin n → ℂ, AnalyticAt ℂ T (fun j => chartAt ℂ (p j) (p j)) ∧
       ∀ᶠ w in 𝓝 p, symChartAt (K := ℂ) (ofFn p) (ofFn w) = T fun j => chartAt ℂ (p j) (w j) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (ofFn p)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (ofFn p)
   have hsrc (s) : s ∈ (symChartAt (K := ℂ) (ofFn p)).source ↔ s ∈ range (sumSubtype V m hm) := by
     rw [hC, symOpenPartialHomeomorph_source]
   obtain ⟨hp₀, hcard₀⟩ := (mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source _))
