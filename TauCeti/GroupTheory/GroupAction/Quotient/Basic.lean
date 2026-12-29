@@ -169,6 +169,7 @@ instance QuotientGroup.mulDistribMulAction (N : Subgroup B) [N.Normal]
 open scoped Pointwise in
 /-- The quotient map `B → B ⧸ N` by a normal subgroup `N` that `M` preserves carries the translate
 `m • H` of a subgroup `H` to the translate by `m` of the image of `H`. -/
+@[simp]
 theorem QuotientGroup.map_mk'_pointwise_smul (N : Subgroup B) [N.Normal]
     [MulAction.QuotientAction M N] (m : M) (H : Subgroup B) :
     (m • H).map (QuotientGroup.mk' N) = m • H.map (QuotientGroup.mk' N) := by
