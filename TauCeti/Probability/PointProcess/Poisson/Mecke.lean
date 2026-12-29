@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.Independence
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Law
 import TauCeti.Probability.PointProcess.Poisson.Sampling.Counts
@@ -282,9 +283,8 @@ theorem IsPoissonRandomMeasure.lintegral_mecke_lintegral [SigmaFinite Λ]
     hg.indicator_lintegral_measure (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ)
   have hmeq {x : X} {μ : Measure X} (hμ : ∀ n, μ (spanningSets Λ n) ≠ ∞) :
       m x μ = ∫⁻ y, g x y ∂μ := indicator_of_mem (s := G) hμ _
-  have hfin : ∀ᵐ ω ∂P, ∀ n, N ω (spanningSets Λ n) ≠ ∞ := ae_all_iff.2 fun n ↦
-    (h.ae_lt_top (measurableSet_spanningSets Λ n) (measure_spanningSets_lt_top Λ n)).mono
-      fun _ hω ↦ hω.ne
+  have hfin : ∀ᵐ ω ∂P, ∀ n, N ω (spanningSets Λ n) ≠ ∞ :=
+    ae_all_iff.2 h.ae_ne_top_spanningSets
   have hmecke := h.lintegral_mecke (f := fun x μ ↦ F x (m x μ))
     (hF.comp (measurable_fst.prodMk hm))
   refine Eq.trans (lintegral_congr_ae ?_) (hmecke.trans (lintegral_congr fun x ↦ ?_))
