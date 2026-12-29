@@ -190,14 +190,22 @@ private lemma sum_sphereCount_mul_sq {q α : ℝ} (B : ℝ) (hq : q ^ 2 = s * t)
     · rw [hk h0 (mem_range.1 hi).le, ite_eq_left (mem_range.1 hi), ite_eq_right h0.ne', sub_zero]
   have hcos : cos (G.diam * α) ^ 2 = 1 := by
     rw [cos_sq', hα, zero_pow two_ne_zero, sub_zero]
-  have hsum := sum_range_sq_mul_cos_add_mul_sin hα' 1 B hα
-  simp only [one_mul, one_pow] at hsum
+  -- the last term, where `sin (dα) = 0`
+  have hlast : (G.sphereCount G.diam : ℝ) *
+      (q⁻¹ ^ G.diam * (cos (G.diam * α) + B * sin (G.diam * α))) ^ 2 = 1 / t := by
+    rw [hk (by omega) le_rfl]
+    simp [hα, hcos]
+  -- the terms before it, where the term of `0` differs from the others by `1 / t`
+  have hinit : ∑ i ∈ range G.diam, (G.sphereCount i : ℝ) *
+      (q⁻¹ ^ i * (cos (i * α) + B * sin (i * α))) ^ 2 =
+        (t + 1) / t * (G.diam * (1 + B ^ 2) / 2) - 1 / t := by
+    have hsum := sum_range_sq_mul_cos_add_mul_sin hα' 1 B hα
+    simp only [one_mul, one_pow] at hsum
+    have hd0 : G.diam ≠ 0 := by omega
+    rw [sum_congr rfl hterm, sum_sub_distrib, ← mul_sum, hsum]
+    simp [hd0]
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ (G.sphereCount i : ℝ) *
-      (q⁻¹ ^ i * (cos (i * α) + B * sin (i * α))) ^ 2), sum_range_succ, sum_congr rfl hterm,
-    sum_sub_distrib, ← mul_sum, hsum, sum_ite_eq',
-    ite_eq_left (mem_range.2 (by omega)), hk (by omega) le_rfl, ite_eq_right (lt_irrefl _), hα,
-    mul_zero, add_zero, hcos]
-  ring
+    (q⁻¹ ^ i * (cos (i * α) + B * sin (i * α))) ^ 2), sum_range_succ, hinit, hlast, sub_add_cancel]
 
 /-- **The eigenvalue multiplicities of a generalized polygon.** Let `G` be a distance-regular graph
 of diameter `d` with `b_0 = s (t + 1)`, `b_i = st` and `c_i = 1` for `0 < i < d`, and
