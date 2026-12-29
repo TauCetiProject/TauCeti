@@ -36,10 +36,10 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 /-- Equivariant maps to any `G`-set form a sheaf on smooth sets. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
-      ((Action.homPresheaf (Action.isSmooth G).ι).obj X) :=
+      ((Functor.homPresheaf (Action.isSmooth G).ι).obj X) :=
   -- SmoothSet.forgetToType forgets the action after the inclusion. Its map on
   -- points is therefore the action map used in both the cover and the lift.
-  Action.isSheaf_homPresheaf (Action.isSmooth G).ι
+  Functor.isSheaf_homPresheaf (Action.isSmooth G).ι
     (fun h ↦ mem_toGrothendieck_jointlySurjectivePretopology_iff.1 h)
     (fun f k t v h ↦
       Types.exists_of_isPullback ((IsPullback.of_hasPullback f k).map (forgetToType G)) t v h) X
@@ -47,19 +47,19 @@ theorem isSheaf_homPresheaf (X : Action (Type u) G) :
 /-- Equivariant functions form a sheaf of modules for the jointly surjective topology. -/
 theorem isSheaf_modulePresheaf :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
-      (Action.modulePresheaf (Action.isSmooth G).ι ρ) :=
-  Action.isSheaf_modulePresheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+      (Functor.modulePresheaf (Action.isSmooth G).ι ρ) :=
+  Functor.isSheaf_modulePresheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
 
 /-- The sheaf of equivariant functions with values in a representation. -/
 noncomputable def moduleSheaf :
     Sheaf (jointlySurjectivePretopology G).toGrothendieck (ModuleCat.{u} Λ) :=
-  Action.moduleSheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+  Functor.moduleSheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
 
 /-- The underlying presheaf of equivariant functions on smooth sets. -/
 @[simp]
 theorem moduleSheaf_obj :
-    (moduleSheaf ρ).obj = Action.modulePresheaf (Action.isSmooth G).ι ρ :=
-  Action.moduleSheaf_obj (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+    (moduleSheaf ρ).obj = Functor.modulePresheaf (Action.isSmooth G).ι ρ :=
+  Functor.moduleSheaf_obj (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
 
 end Action.SmoothSet
 
@@ -75,7 +75,7 @@ noncomputable def moduleSheafFunctor :
     SmoothRep.{u} Λ G ⥤
       Sheaf (jointlySurjectivePretopology G).toGrothendieck (ModuleCat.{u} Λ) :=
   (isSmoothProperty Λ G).ι ⋙
-    Action.moduleSheafFunctor (Action.isSmooth G).ι Λ isSheaf_homPresheaf
+    Functor.moduleSheafFunctor (Action.isSmooth G).ι Λ isSheaf_homPresheaf
 
 variable {Λ G}
 
@@ -88,7 +88,7 @@ theorem moduleSheafFunctor_obj (V : SmoothRep.{u} Λ G) :
 /-- Sections of the sheaf of a smooth representation are equivariant functions. -/
 noncomputable def moduleSheafFunctorObjEquiv (V : SmoothRep.{u} Λ G) (S : Action.SmoothSet G) :
     ((moduleSheafFunctor Λ G).obj V).obj.obj (op S) ≃ₗ[Λ] (V.obj.ρ.funLeft S.obj.V).invariants :=
-  Action.modulePresheafObjEquiv (Action.isSmooth G).ι V.obj.ρ S
+  Functor.modulePresheafObjEquiv (Action.isSmooth G).ι V.obj.ρ S
 
 /-- Restriction of a section is precomposition with the map of smooth sets. -/
 @[simp]
@@ -96,7 +96,7 @@ theorem moduleSheafFunctorObjEquiv_map_apply (V : SmoothRep.{u} Λ G) {S T : Act
     (f : T ⟶ S) (φ : ((moduleSheafFunctor Λ G).obj V).obj.obj (op S)) (t : T.obj.V) :
     (moduleSheafFunctorObjEquiv V T (((moduleSheafFunctor Λ G).obj V).obj.map f.op φ)).val t =
       (moduleSheafFunctorObjEquiv V S φ).val (f.hom.hom t) :=
-  Action.modulePresheafObjEquiv_map_apply (Action.isSmooth G).ι V.obj.ρ f φ t
+  Functor.modulePresheafObjEquiv_map_apply (Action.isSmooth G).ι V.obj.ρ f φ t
 
 /-- An intertwiner acts on sections by postcomposition. -/
 @[simp]
@@ -104,6 +104,6 @@ theorem moduleSheafFunctorObjEquiv_map_app {V W : SmoothRep.{u} Λ G} (f : V ⟶
     (S : Action.SmoothSet G) (φ : ((moduleSheafFunctor Λ G).obj V).obj.obj (op S)) (s : S.obj.V) :
     (moduleSheafFunctorObjEquiv W S (((moduleSheafFunctor Λ G).map f).hom.app (op S) φ)).val s =
       f.hom.hom ((moduleSheafFunctorObjEquiv V S φ).val s) :=
-  Action.modulePresheafObjEquiv_modulePresheafMap_app (Action.isSmooth G).ι f.hom.hom S φ s
+  Functor.modulePresheafObjEquiv_modulePresheafMap_app (Action.isSmooth G).ι f.hom.hom S φ s
 
 end TauCeti.SmoothRep

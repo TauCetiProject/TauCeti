@@ -23,10 +23,10 @@ Descent for those maps therefore gives descent for the modules of sections.
 
 ## Main declarations
 
-* `Action.modulePresheaf` restricts sections by precomposition.
-* `Action.modulePresheafMap` acts by postcomposition with an intertwiner.
-* `Action.moduleSheaf` bundles the presheaf when the underlying maps form a sheaf.
-* `Action.moduleSheafFunctor` makes this construction functorial in the representation.
+* `Functor.modulePresheaf` restricts sections by precomposition.
+* `Functor.modulePresheafMap` acts by postcomposition with an intertwiner.
+* `Functor.moduleSheaf` bundles the presheaf when the underlying maps form a sheaf.
+* `Functor.moduleSheafFunctor` makes this construction functorial in the representation.
 -/
 
 public section
@@ -35,7 +35,7 @@ open CategoryTheory Opposite
 
 universe u
 
-namespace Action
+namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {G : Type u} [Group G] (F : C ⥤ Action (Type u) G)
   {Λ : Type*} [CommRing Λ] {M : Type u} [AddCommGroup M] [Module Λ M]
@@ -44,13 +44,12 @@ variable {C : Type*} [Category* C] {G : Type u} [Group G] (F : C ⥤ Action (Typ
 /-- The presheaf of equivariant functions, with restriction by precomposition. -/
 noncomputable def modulePresheaf : Cᵒᵖ ⥤ ModuleCat.{u} Λ where
   obj S := ModuleCat.of Λ (ρ.funLeft (F.obj S.unop).V).invariants
-  map f := ModuleCat.ofHom
-    { toFun φ := ⟨φ.val ∘ (F.map f.unop).toMulActionHom,
-        (Representation.mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
-          simp only [Function.comp_apply, map_smul,
-            (Representation.mem_invariants_funLeft_iff ρ).1 φ.property]⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+  map f := ModuleCat.ofHom <|
+    (LinearMap.funLeft Λ M (F.map f.unop).toMulActionHom).restrict fun φ hφ ↦
+      (Representation.mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
+        rw [LinearMap.funLeft_apply, LinearMap.funLeft_apply,
+          (F.map f.unop).toMulActionHom.map_smul]
+        exact (Representation.mem_invariants_funLeft_iff ρ).1 hφ g _
   map_id S := by
     apply ModuleCat.hom_ext
     apply LinearMap.ext
@@ -96,7 +95,7 @@ noncomputable def modulePresheafCompForgetIso :
   -- The action on M in ρ.toAction is MulAction.compHom M ρ, so g acts by ρ g.
   -- Both directions and restriction keep the same function.
   NatIso.ofComponents (fun S ↦ Equiv.toIso
-    { toFun φ := Hom.ofMulActionHom
+    { toFun φ := Action.Hom.ofMulActionHom
         (⟨φ.val, (Representation.mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
           (F.obj S.unop).V →[G] ρ.toAction.V)
       invFun φ :=
@@ -114,7 +113,7 @@ theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : C)
       (modulePresheafObjEquiv F ρ S φ).val s := by
   rw [homPresheafObjEquiv_apply]
   -- The comparison uses ofMulActionHom on the same underlying function.
-  exact Hom.ofMulActionHom_hom_apply _ s
+  exact Action.Hom.ofMulActionHom_hom_apply _ s
 
 variable {J : GrothendieckTopology C}
 
@@ -147,14 +146,14 @@ variable {ρ} {N : Type u} {P : Type u} [AddCommGroup N] [Module Λ N] [AddCommG
 /-- An intertwining map acts by postcomposition on equivariant sections. -/
 noncomputable def modulePresheafMap (f : ρ.IntertwiningMap ρ') :
     modulePresheaf F ρ ⟶ modulePresheaf F ρ' :=
-  { app S := ModuleCat.ofHom
-      { toFun φ := ⟨f ∘ φ.val,
-          (Representation.mem_invariants_funLeft_iff ρ').2 fun g s ↦ by
-            simp only [Function.comp_apply,
-              (Representation.mem_invariants_funLeft_iff ρ).1 φ.property]
-            exact f.isIntertwining _ _ g (φ.val s)⟩
-        map_add' φ ψ := Subtype.ext (funext fun s ↦ map_add _ _ _)
-        map_smul' c φ := Subtype.ext (funext fun s ↦ map_smul _ _ _) }
+  { app S := ModuleCat.ofHom <|
+      (f.toLinearMap.compLeft _).restrict fun φ hφ ↦
+        (Representation.mem_invariants_funLeft_iff ρ').2 fun g s ↦ by
+          -- compLeft acts by pointwise application of the intertwiner.
+          change f (φ (g • s)) = ρ' g (f (φ s))
+          simp only [
+            (Representation.mem_invariants_funLeft_iff ρ).1 hφ]
+          exact f.isIntertwining _ _ g (φ s)
     naturality _ _ _ := rfl }
 
 /-- Evaluation of the induced map of presheaves. -/
@@ -207,4 +206,4 @@ theorem moduleSheafFunctor_map_hom (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf 
     ((moduleSheafFunctor F Λ h).map f).hom = modulePresheafMap F f.hom :=
   (rfl)
 
-end Action
+end CategoryTheory.Functor

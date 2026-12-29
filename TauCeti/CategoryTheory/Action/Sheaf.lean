@@ -21,8 +21,8 @@ compatible maps glue uniquely. Equivariance of the glued map can be checked on t
 
 ## Main declarations
 
-* `Action.homPresheaf` is functorial in the target.
-* `Action.isSheaf_homPresheaf` gives descent under the two conditions above.
+* `Functor.homPresheaf` is functorial in the target.
+* `Functor.isSheaf_homPresheaf` gives descent under the two conditions above.
 -/
 
 public section
@@ -31,7 +31,7 @@ open CategoryTheory Limits Opposite
 
 universe u
 
-namespace Action
+namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {G : Type*} [Monoid G] (F : C ⥤ Action (Type u) G)
 
@@ -41,9 +41,7 @@ variable {C : Type*} [Category* C] {G : Type*} [Monoid G] (F : C ⥤ Action (Typ
 def homPresheaf : Action (Type u) G ⥤ Cᵒᵖ ⥤ Type u :=
   Presheaf.restrictedYoneda F
 
-/-- A section of `(homPresheaf F).obj X` over `S` is a `G`-map from `S` to `X`. -/
--- The finite-site germ map uses the inverse equivalence on sections.
-@[expose]
+/-- A section of `(homPresheaf F).obj X` over `S` is a `G`-map from `F.obj S` to `X`. -/
 def homPresheafObjEquiv (X : Action (Type u) G) (S : C) :
     ((homPresheaf F).obj X).obj (op S) ≃ ((F.obj S).V →[G] X.V) :=
   Action.homEquivMulActionHom
@@ -53,8 +51,8 @@ def homPresheafObjEquiv (X : Action (Type u) G) (S : C) :
 theorem homPresheafObjEquiv_apply (X : Action (Type u) G) (S : C)
     (φ : ((homPresheaf F).obj X).obj (op S)) (s : (F.obj S).V) :
     homPresheafObjEquiv F X S φ s = φ.hom s :=
-  (congrArg (fun ψ : (F.obj S).V →[G] X.V ↦ ψ s) (homEquivMulActionHom_apply φ)).trans
-    (Hom.toMulActionHom_apply φ s)
+  (congrArg (fun ψ : (F.obj S).V →[G] X.V ↦ ψ s) (Action.homEquivMulActionHom_apply φ)).trans
+    (Action.Hom.toMulActionHom_apply φ s)
 
 /-- Restriction of `G`-maps is precomposition. -/
 @[simp]
@@ -112,7 +110,7 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
         y ((F.map f).hom a) = homPresheafObjEquiv F X T (x f hf) a :=
       hy T f hf a
     have eq := map_smul (F.map f).toMulActionHom g t
-    rw [Hom.toMulActionHom_apply, Hom.toMulActionHom_apply] at eq
+    rw [Action.Hom.toMulActionHom_apply, Action.Hom.toMulActionHom_apply] at eq
     rw [← ht, value t, ← eq, value (g • t)]
     exact (homPresheafObjEquiv F X T (x f hf)).map_smul g t
   · refine homPresheafObj_ext F fun t ↦ ?_
@@ -128,4 +126,4 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
     rw [Equiv.apply_symm_apply]
     exact MulActionHom.ext fun s ↦ congrFun eq s
 
-end Action
+end CategoryTheory.Functor

@@ -285,7 +285,7 @@ of `G`-maps into it. -/
 noncomputable def toModuleSheaf :
     SmoothRep.{u} Λ G ⥤ Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) :=
   (SmoothRep.isSmoothProperty Λ G).ι ⋙
-    Action.moduleSheafFunctor (toAction G) Λ isSheaf_homPresheaf
+    Functor.moduleSheafFunctor (toAction G) Λ isSheaf_homPresheaf
 
 variable {Λ G}
 
@@ -313,7 +313,7 @@ theorem toModuleSheaf_obj (V : SmoothRep.{u} Λ G) :
 @[simp]
 theorem toModuleSheaf_map_hom {V W : SmoothRep.{u} Λ G} (f : V ⟶ W) :
     ((toModuleSheaf Λ G).map f).hom = modulePresheafMap f.hom.hom :=
-  (Action.moduleSheafFunctor_map_hom (toAction G) (Λ := Λ) isSheaf_homPresheaf f.hom).trans
+  (Functor.moduleSheafFunctor_map_hom (toAction G) (Λ := Λ) isSheaf_homPresheaf f.hom).trans
     (modulePresheafMap_eq f.hom.hom).symm
 
 variable (Λ G)

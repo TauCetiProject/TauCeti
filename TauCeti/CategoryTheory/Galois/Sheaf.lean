@@ -195,7 +195,7 @@ def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
 -- The stalk and germ constructions use the presheaf on sections.
 @[expose]
 def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u :=
-  Action.homPresheaf (toAction G)
+  Functor.homPresheaf (toAction G)
 
 variable {G}
 
@@ -208,11 +208,17 @@ theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
   (rfl)
 
 /-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
--- The germ map uses the inverse equivalence by reduction.
-@[expose]
 def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
     ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
-  Action.homPresheafObjEquiv (toAction G) X S
+  Functor.homPresheafObjEquiv (toAction G) X S
+
+omit [IsTopologicalGroup G] in
+/-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
+-- Use this comparison explicitly so simp can apply the finite-site restriction
+-- and postcomposition laws before passing to the generic equivalence.
+theorem homPresheafObjEquiv_toAction (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+    homPresheafObjEquiv X S = Functor.homPresheafObjEquiv (toAction G) X S :=
+  (rfl)
 
 omit [IsTopologicalGroup G] in
 /-- Restriction of `G`-maps is precomposition. -/
@@ -221,7 +227,7 @@ theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction Fintyp
     (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
     homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
       homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
-  (Action.homPresheafObjEquiv_map (toAction G) X f φ t).trans
+  (Functor.homPresheafObjEquiv_map (toAction G) X f φ t).trans
     (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
 
 omit [IsTopologicalGroup G] in
@@ -232,19 +238,19 @@ theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
     (s : S.obj.V) :
     homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
       f.hom (homPresheafObjEquiv X S φ s) :=
-  Action.homPresheafObjEquiv_map_app (toAction G) f S φ s
+  Functor.homPresheafObjEquiv_map_app (toAction G) f S φ s
 
 omit [IsTopologicalGroup G] in
 /-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
 theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
     {φ ψ : ((homPresheaf G).obj X).obj (op S)}
     (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
-  Action.homPresheafObj_ext (toAction G) h
+  Functor.homPresheafObj_ext (toAction G) h
 
 /-- `G`-maps into a fixed `G`-set form a sheaf for the jointly surjective topology. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) :=
-  Action.isSheaf_homPresheaf (toAction G)
+  Functor.isSheaf_homPresheaf (toAction G)
     (fun h s ↦ by
       obtain ⟨T, f, hf, t, ht⟩ := mem_jointlySurjectiveTopology_iff.1 h s
       exact ⟨T, f, hf, t, (toAction_map_hom_apply f t).trans ht⟩)
