@@ -13,14 +13,14 @@ public import TauCeti.Topology.Instances.AddCircle.GraphCircle
 
 The vertical torus shear by a smooth function `k` sends the graph of `g` to the graph of
 `g + t k` at time `t`. When `h - g` is smooth, the shear by `h - g` carries the graph of `g`
-to the graph of `h` at time one. The torus check in TeichmullerGeometry §5.5 uses this move
-from a graph of smooth height to the constant half-period graph. The latter is disjoint
-from the horizontal straight circle by `TauCeti.range_graphCircleMap_const_inter_straightCircle`.
+to the graph of `h` at time one. In particular, the graph of any smooth height can be carried
+to the constant half-period graph, which is disjoint from the straight horizontal circle by
+`TauCeti.range_graphCircleMap_const_inter_straightCircle`.
 
 ## Main results
 
 * `TauCeti.torusShearDiffeotopy_apply_graphCircleMap` computes the vertical shear on a graph.
-* `TauCeti.exists_diffeotopy_final_graphCircleMap_eq` gives an ambient diffeotopy that carries
+* `ContMDiff.exists_diffeotopy_final_graphCircleMap_eq` gives an ambient diffeotopy that carries
   one parametrized graph to another when their height difference is smooth.
 -/
 
@@ -45,7 +45,7 @@ theorem torusShearDiffeotopy_apply_graphCircleMap (g : UnitAddCircle → ℝ)
 
 /-- When the height difference `h - g` is smooth, a smooth ambient diffeotopy carries
 the graph of `g` to the graph of `h` at time one, with the same parametrization. -/
-theorem exists_diffeotopy_final_graphCircleMap_eq {g h : UnitAddCircle → ℝ}
+theorem _root_.ContMDiff.exists_diffeotopy_final_graphCircleMap_eq {g h : UnitAddCircle → ℝ}
     (hs : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (fun x ↦ h x - g x)) :
     ∃ Φ : Diffeotopy (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) ∞ (UnitAddTorus (Fin 2)),
       ∀ θ, Φ.final (graphCircleMap g θ) = graphCircleMap h θ := by
