@@ -14,6 +14,7 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Primitive
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Gibbs measure of an eigentriple of the Ruelle operator
@@ -121,8 +122,8 @@ theorem isProbabilityMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h 
 `h` is strictly positive. -/
 theorem absolutelyContinuous_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν) :
     ν ≪ ruelleGibbsMeasure h ν :=
-  withDensity_absolutelyContinuous' h.continuous.measurable.ennreal_ofReal.aemeasurable
-    (ae_of_all _ fun x ↦ (ENNReal.ofReal_pos.2 (H.eigenfunction_pos x)).ne')
+  absolutelyContinuous_withDensity_ofReal h.continuous.measurable.aemeasurable
+    (ae_of_all _ H.eigenfunction_pos)
 
 /-- **Correlations for the Gibbs measure.** For the Gibbs measure `μ = h ν` of an eigentriple,
 `∫ (f ∘ σ^n) g dμ = ∫ f (r^(-n) L^n (g h)) dν`. -/
@@ -311,7 +312,7 @@ theorem exists_measureReal_sftCylinder_div_mem_Icc (H : IsRuelleEigentriple φ r
       Real.exp (-(n * Real.log r) + birkhoffSum (sftShift A) φ n x) ∈ Icc C⁻¹ C := by
   obtain ⟨a, b, ha, hab⟩ := H.exists_le_measureReal_sftCylinder_le hA hθ₁ hφ
   obtain ⟨C, hC, h⟩ := exists_forall_div_mem_Icc_inv (ι := ℕ × sftOneSided A)
-    (fun _ ↦ Real.exp_pos _) ha fun i ↦ hab i.1 i.2
+    (fun _ ↦ Real.exp_pos _) ha (fun i ↦ (hab i.1 i.2).1) fun i ↦ (hab i.1 i.2).2
   exact ⟨C, hC, fun n x ↦ h (n, x)⟩
 
 /-- **Gibbs bounds.** Let the transition matrix be primitive and the potential Lipschitz for `d_θ`,
@@ -339,12 +340,13 @@ theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc (H : IsRuelleEige
   obtain ⟨C, hC, h'⟩ := exists_forall_div_mem_Icc_inv (ι := ℕ × sftOneSided A)
     (u := fun i ↦ (ruelleGibbsMeasure h ν).real (sftCylinder i.2 i.1))
     (fun i ↦ Real.exp_pos (-(i.1 * Real.log r) + birkhoffSum (sftShift A) φ i.1 i.2))
-    (mul_pos hm ha) (b := ‖h‖ * b) fun i ↦ by
-      refine ⟨le_trans ?_ (hbd i.1 i.2).1, (hbd i.1 i.2).2.trans ?_⟩
-      · rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (hab i.1 i.2).1 hm.le
-      · rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (hab i.1 i.2).2 (norm_nonneg h)
+    (mul_pos hm ha) (b := ‖h‖ * b)
+    (fun i ↦ by
+      rw [mul_assoc]
+      exact (mul_le_mul_of_nonneg_left (hab i.1 i.2).1 hm.le).trans (hbd i.1 i.2).1)
+    fun i ↦ by
+      rw [mul_assoc]
+      exact (hbd i.1 i.2).2.trans (mul_le_mul_of_nonneg_left (hab i.1 i.2).2 (norm_nonneg h))
   exact ⟨C, hC, fun n x ↦ h' (n, x)⟩
 
 omit [DecidableEq α] in

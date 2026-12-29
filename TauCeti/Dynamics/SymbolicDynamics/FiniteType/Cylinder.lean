@@ -56,25 +56,28 @@ theorem sftCylinder_eq_preimage_cylinder (x : sftOneSided A) (n : ℕ) :
   (rfl)
 
 @[simp]
-theorem mem_sftCylinder : y ∈ sftCylinder x n ↔ ∀ k < n, y.val k = x.val k :=
-  PiNat.mem_cylinder_iff
+theorem mem_sftCylinder : y ∈ sftCylinder x n ↔ ∀ k < n, y.val k = x.val k := by
+  rw [sftCylinder_eq_preimage_cylinder, mem_preimage, PiNat.mem_cylinder_iff]
 
 theorem self_mem_sftCylinder (x : sftOneSided A) (n : ℕ) : x ∈ sftCylinder x n :=
-  PiNat.self_mem_cylinder x.val n
+  mem_sftCylinder.2 fun _ _ ↦ rfl
 
 @[simp]
 theorem sftCylinder_zero (x : sftOneSided A) : sftCylinder x 0 = univ := by
-  rw [sftCylinder, PiNat.cylinder_zero, preimage_univ]
+  rw [sftCylinder_eq_preimage_cylinder, PiNat.cylinder_zero, preimage_univ]
 
 /-- A cylinder is determined by its length and any of its points, so two cylinders of the same
 length are equal or disjoint. -/
-theorem mem_sftCylinder_iff_eq : y ∈ sftCylinder x n ↔ sftCylinder y n = sftCylinder x n :=
-  ⟨fun h ↦ congrArg (Subtype.val ⁻¹' ·) (PiNat.mem_cylinder_iff_eq.1 h),
-    fun h ↦ h ▸ self_mem_sftCylinder y n⟩
+theorem mem_sftCylinder_iff_eq : y ∈ sftCylinder x n ↔ sftCylinder y n = sftCylinder x n := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ self_mem_sftCylinder y n⟩
+  rw [sftCylinder_eq_preimage_cylinder, mem_preimage, PiNat.mem_cylinder_iff_eq] at h
+  rw [sftCylinder_eq_preimage_cylinder, h, sftCylinder_eq_preimage_cylinder]
 
 /-- Longer cylinders are smaller. -/
 theorem sftCylinder_antitone (x : sftOneSided A) : Antitone (sftCylinder x) :=
-  fun _ _ hmn ↦ preimage_mono (PiNat.cylinder_anti x.val hmn)
+  fun m n hmn ↦ by
+    simp only [sftCylinder_eq_preimage_cylinder]
+    exact preimage_mono (PiNat.cylinder_anti x.val hmn)
 
 /-- A cylinder contains at most one point of every fibre of the `n`-th iterate of the shift. -/
 theorem injOn_sftShift_iterate_sftCylinder (x : sftOneSided A) (n : ℕ) :
@@ -117,6 +120,7 @@ theorem isClopen_sftCylinder (x : sftOneSided A) (n : ℕ) : IsClopen (sftCylind
   have h : IsClosed (PiNat.cylinder x.val n) := by
     rw [PiNat.cylinder_eq_pi]
     exact isClosed_set_pi fun _ _ ↦ isClosed_discrete _
+  rw [sftCylinder_eq_preimage_cylinder]
   exact IsClopen.preimage ⟨h, PiNat.isOpen_cylinder _ x.val n⟩ continuous_subtypeVal
 
 end Topology

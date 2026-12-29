@@ -55,6 +55,8 @@ essential temperedness at one `ι` does not imply that the eigenvalues are algeb
 * `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_iff_of_N_eq_zero`: without monodromy,
   the condition says that `Ad ∘ φ` is bounded at `ι`.
 * `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_conj_iff`: invariance under conjugation.
+* `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_centralTwist_iff`: invariance under
+  twisting by a homomorphism to the centre of `G`.
 * `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`: the comparison
   with purity in the sense of Weil numbers.
 * `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq` and
@@ -75,6 +77,7 @@ essential temperedness at one `ι` does not imply that the eigenvalues are algeb
 public section
 
 open Module TauCeti.Langlands WithConv
+open scoped IsMulCommutative
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Derivation.adjointComodule
@@ -128,6 +131,29 @@ theorem IsEssentiallyTempered.conj (h : D.IsEssentiallyTempered ι) (g : WithCon
 theorem isEssentiallyTempered_conj_iff (g : WithConv (H →ₐ[E] E)) :
     (D.conj g).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι :=
   ⟨fun h ↦ by simpa [← conj_mul] using h.conj g⁻¹, fun h ↦ h.conj g⟩
+
+/-- A central twist of an essentially tempered parameter is essentially tempered: central points
+act trivially in the adjoint representation, so twisting `ψ` does not change `Ad ∘ ψ|_W`. -/
+theorem IsEssentiallyTempered.centralTwist (h : D.IsEssentiallyTempered ι)
+    (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
+    (D.centralTwist z hz).IsEssentiallyTempered ι := by
+  obtain ⟨ψ, χ, hχ, hψ, rfl, hb⟩ := h
+  refine ⟨ψ.centralTwist z, χ, hχ, _, centralTwist_ofArthurHom ψ χ hχ hψ z hz, ?_⟩
+  convert hb using 1
+  refine MonoidHom.ext fun w ↦ ?_
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ArthurHom.weil_centralTwist_apply, map_mul,
+    Derivation.basePointsRepresentation_eq_one_of_isCentralPoint
+      (HopfAlgebra.mem_center.1 (z w).property), one_mul]
+
+/-- **Essential temperedness is insensitive to central twists**: twisting the homomorphism of a
+parameter by a homomorphism with open kernel to the centre of the group does not change whether
+the parameter is essentially tempered. -/
+@[simp]
+theorem isEssentiallyTempered_centralTwist_iff (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    (D.centralTwist z hz).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.centralTwist z hz⟩
+  simpa using h.centralTwist z⁻¹ (MonoidHom.ker_inv z ▸ hz)
 
 /-- For a parameter without monodromy, essential temperedness at `ι` says that `Ad ∘ φ` is bounded
 at `ι`. No finiteness of the inertia image is assumed. The square root `χ` exists if `E` is

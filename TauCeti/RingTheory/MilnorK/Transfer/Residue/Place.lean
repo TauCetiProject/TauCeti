@@ -31,6 +31,8 @@ places over `P` are the extensions of its valuation ring to `F'`
 ## Main results
 
 * `TauCeti.Place.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the residue formula.
+* `TauCeti.Place.degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime`: the same
+  formula for a class whose residues vanish at all the places over `P` but one.
 
 ## References
 
@@ -83,5 +85,45 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F F']
         existsUnique_restrict_eq_and_integers_eq (k' := k') P
           (hA.trans P.integers_def.symm))
     t ht s hs h h' hp x
+
+/-- **The residue formula at a place of a function field, with a single contribution.** Let
+`F' / F` be a normal extension of prime degree of the function field `F / k`, let `k' / k` be
+algebraic, and let `P'` be a place of `F' / k'` over the place `P` of `F / k`. If the residues of
+`x ∈ K_{n+1}ᴹ(F')` vanish at all the other places over `P`, then
+`∂_P(N_{F'/F} x) = N_{F'_{P'}/F_P}(∂_{P'} x)`, the transfers being taken along any generating
+lists. -/
+theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Normal F F']
+    (hF : IsFunctionField k F) (hp : (finrank F F').Prime) (P : Place k F)
+    (t : Fˣ) (ht : P.valuation.ord (t : F) = 1)
+    (s : {P' : Place k' F' // P'.restrict k F = P} → F'ˣ)
+    (hs : ∀ P', P'.val.valuation.ord (s P' : F') = 1)
+    {l : List F'} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
+    (P' : {P' : Place k' F' // P'.restrict k F = P})
+    {l' : List (IsLocalRing.ResidueField P'.val.valuation.valuationSubring)}
+    (h' : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
+      {b | b ∈ l'} = ⊤) {n : ℕ} (x : MilnorK.degree F' (n + 1))
+    (hx : ∀ Q, Q ≠ P' → Q.val.valuation.degreeMilnorResidue (s Q) (hs Q) n x = 0) :
+    P.valuation.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
+      towerTransfer h' n (P'.val.valuation.degreeMilnorResidue (s P') (hs P') n x) := by
+  classical
+  have : Finite {P' : Place k' F' // P'.restrict k F = P} := finite_setOf_restrict_eq k F P
+  let := Fintype.ofFinite {P' : Place k' F' // P'.restrict k F = P}
+  -- Generating lists of all the residue fields, with the transfer along `l'` at `P'`.
+  have hex (Q : {P' : Place k' F' // P'.restrict k F = P}) :
+      ∃ (m : List (IsLocalRing.ResidueField Q.val.valuation.valuationSubring))
+        (hm : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
+          {b | b ∈ m} = ⊤),
+        Q = P' → towerTransfer hm n (Q.val.valuation.degreeMilnorResidue (s Q) (hs Q) n x) =
+          towerTransfer h' n (P'.val.valuation.degreeMilnorResidue (s P') (hs P') n x) := by
+    by_cases hQ : Q = P'
+    · subst hQ
+      exact ⟨l', h', fun _ ↦ rfl⟩
+    · obtain ⟨m, hm⟩ := IntermediateField.fg_top
+        (IsLocalRing.ResidueField P.valuation.valuationSubring)
+        (IsLocalRing.ResidueField Q.val.valuation.valuationSubring)
+      exact ⟨m.toList, by simpa using hm, fun h ↦ absurd h hQ⟩
+  choose m hm hmP using hex
+  rw [degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime hF hp P t ht s hs h hm x,
+    Finset.sum_eq_single P' (fun Q _ hQ ↦ by rw [hx Q hQ, map_zero]) (by simp), hmP P' rfl]
 
 end TauCeti.Place

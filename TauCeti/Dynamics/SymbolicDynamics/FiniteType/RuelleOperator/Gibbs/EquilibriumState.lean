@@ -68,10 +68,10 @@ variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, �
 /-- **The measure `h ν` is a Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. For every metric that defines the topology of
 `sftOneSided A`, the Bowen balls satisfy the Gibbs bounds for `h ν`. -/
-theorem isGibbsMeasure_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
+theorem isGibbsMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
+    {d : PseudoMetricSpace (sftOneSided A)}
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype)
-    (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
-    (hφ : φ ∈ sftLipschitz A θ) :
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
     IsGibbsMeasure (sftShift A) φ (ruelleGibbsMeasure h ν) := by
   have := H.isProbabilityMeasure_ruelleGibbsMeasure
   -- The pressure needs a uniformity on the alphabet, the discrete one.
@@ -162,10 +162,11 @@ variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, �
 /-- **Uniqueness of the invariant Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. An invariant probability that is a Gibbs measure for `φ`,
 for some metric that defines the topology, is the Gibbs measure `h ν` of the eigentriple. -/
-theorem eq_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
+theorem eq_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
+    {d : PseudoMetricSpace (sftOneSided A)}
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype)
-    (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
-    (hφ : φ ∈ sftLipschitz A θ) {μ : ProbabilityMeasure (sftOneSided A)}
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ)
+    {μ : ProbabilityMeasure (sftOneSided A)}
     (hμ : μ ∈ invariantProbabilities (sftShift A)) (hG : IsGibbsMeasure (sftShift A) φ μ) :
     (μ : Measure (sftOneSided A)) = ruelleGibbsMeasure h ν := by
   -- The pressure needs a uniformity on the alphabet, the discrete one.

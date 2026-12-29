@@ -39,8 +39,8 @@ property of the derived completion at `S`.
 ## Main results
 
 * `TauCeti.derivedCompleteAt_restrictScalars_iff`: derived completeness can be tested after
-  restriction of scalars. In one direction it suffices that `T` is contained in the image of `S`
-  (`TauCeti.derivedCompleteAt.restrictScalars`).
+  restriction of scalars. In one direction it suffices that `T` is contained in the saturation
+  of the image of `S` (`TauCeti.derivedCompleteAt.restrictScalars`).
 * `TauCeti.derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp`: the
   restriction of the unit of the derived completion at `T` has the universal property of the
   derived completion at `S`.
@@ -103,11 +103,12 @@ theorem derivedCompleteAt_restrictScalars_iff (M : DerivedCategory (ModuleCat.{u
 
 variable {f} in
 /-- Restriction of scalars along `f : A → B` sends derived `T`-complete objects of `D(B)` to derived
-`S`-complete objects of `D(A)` as soon as `T` is contained in the image of `S`. -/
+`S`-complete objects of `D(A)` as soon as `T` is contained in the saturation of the image of `S`,
+for instance in the image itself. -/
 theorem derivedCompleteAt.restrictScalars {M : DerivedCategory (ModuleCat.{u} B)}
-    (hM : derivedCompleteAt T M) (h : T ≤ S.map f) :
+    (hM : derivedCompleteAt T M) (h : T ≤ (S.map f).saturation.toSubmonoid) :
     derivedCompleteAt S ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.obj M) :=
-  (derivedCompleteAt_restrictScalars_iff f rfl M).2 (derivedCompleteAt_mono h M hM)
+  (derivedCompleteAt_restrictScalars_iff f rfl M).2 (derivedCompleteAt_mono_of_le_saturation h M hM)
 
 include h in
 /-- For a complex `K` of `B`-modules, the restriction of `Hom_B(T⁻¹B, K)` to `D(A)` has no nonzero
@@ -145,13 +146,13 @@ theorem derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_
     ObjectProperty.trW.mk P hT <| P.prop_of_iso ((R.commShiftIso (1 : ℤ)).app _).symm
       (P.le_shift (1 : ℤ) _ (leftOrthogonal_restrictScalars_ihom f h J))
   -- The unit is this restricted map up to the isomorphism `M ≅ Q.obj J`.
-  let e : M ≅ Q.obj J :=
-    asIso (inv ((kInjectiveReplacementAdjunction (ModuleCat.{u} B)).counit.app M) ≫
-      (quotientCompQhIso (ModuleCat.{u} B)).hom.app J)
+  let e : M ≅ Q.obj J := M.QObjKInjectiveReplacementIso.symm
   have hfac : R.map ((derivedCompletionAtUnit T).app M) = R.map e.hom ≫ R.map (Q.map
-      (CochainComplex.mappingCone.inr (localizationEvalComplex T J))) :=
-    (congrArg R.map ((derivedCompletionAtUnit_app T M).trans (Category.assoc _ _ _).symm)).trans
-      (R.map_comp _ _)
+      (CochainComplex.mappingCone.inr (localizationEvalComplex T J))) := by
+    rw [show e.hom = M.QObjKInjectiveReplacementIso.inv from Iso.symm_hom _,
+      QObjKInjectiveReplacementIso_inv]
+    exact (congrArg R.map ((derivedCompletionAtUnit_app T M).trans
+      (Category.assoc _ _ _).symm)).trans (R.map_comp _ _)
   have hunit : P.trW (R.map ((derivedCompletionAtUnit T).app M)) := by
     rw [hfac]
     exact (P.trW.cancel_left_of_respectsIso _ _).2 hinr

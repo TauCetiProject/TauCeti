@@ -19,18 +19,21 @@ import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 /-!
 # Lipschitz functions on a one-sided subshift of finite type
 
-For `θ ∈ [0, 1)`, the continuous functions on `sftOneSided A` that are Lipschitz for the distance
-`d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric if `0 < θ` and a pseudometric if `θ = 0`, are those
-with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m` coordinates. They form the
-submodule `TauCeti.sftLipschitz A θ` of the continuous functions.
+For `θ ∈ [0, 1)`, let `d_θ x y = θ ^ min {k | x k ≠ y k}` for `x ≠ y`, and `d_θ x x = 0`. For
+`0 < θ` this is a metric on `sftOneSided A`; for `θ = 0` it is a pseudometric, not necessarily a
+metric, since `d_0 x y = 0` whenever `x 0 = y 0`, even if `x ≠ y`. A function `f` on `sftOneSided A`
+is Lipschitz for `d_θ` if and only if, for some `K`, `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
+agree on the first `m` coordinates. The continuous functions with this property form the submodule
+`TauCeti.sftLipschitz A θ`. The same bound makes sense for every real `θ`, and outside `[0, 1)` the
+phrase *Lipschitz for `d_θ`* below refers to the bound.
 
-For a potential with such a bound, the Birkhoff sums over `n` steps at two points that agree on the
-first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
+For `θ < 1` and a potential with such a bound, the Birkhoff sums over `n` steps at two points that
+agree on the first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
 `TauCeti.abs_birkhoffSum_sftShift_sub_le`).
 
 ## Main definitions
 
-* `TauCeti.sftLipschitz A θ`: the submodule of continuous functions that are Lipschitz for `d_θ`.
+* `TauCeti.sftLipschitz A θ`: the submodule of continuous functions satisfying this bound.
 
 ## Main results
 
@@ -42,12 +45,12 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 * `TauCeti.sftLipschitz_mono`: the submodule `sftLipschitz A θ` is monotone in `θ`.
 * `TauCeti.exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow`: a complex function with such
   a bound is `u + i v` for continuous real `u`, `v` with the same bound.
-* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums; in particular they
-  vary by a bounded amount on cylinders
+* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums, for `θ < 1`; in
+  particular they vary by a bounded amount on cylinders
   (`TauCeti.exists_forall_abs_birkhoffSum_sftShift_sub_le`).
 * `TauCeti.mul_mem_sftLipschitz`: products of Lipschitz functions are Lipschitz.
-* `TauCeti.dense_sftLipschitz`: for `0 < θ` over a finite alphabet, the Lipschitz functions are
-  dense in the continuous functions.
+* `TauCeti.dense_sftLipschitz`: for `0 < θ` over a finite discrete alphabet, the Lipschitz functions
+  are dense in the continuous functions.
 -/
 
 public section
@@ -108,9 +111,10 @@ theorem exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow [DiscreteTopolo
     (hosc : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
       ‖F x - F y‖ ≤ M * τ ^ m) :
     ∃ u v : C(sftOneSided A, ℝ), (F = fun x ↦ u x + Complex.I * v x) ∧
-      ∀ w ∈ ({u, v} : Set C(sftOneSided A, ℝ)), ‖w‖ ≤ M ∧
-        ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-          |w x - w y| ≤ M * τ ^ m := by
+      ‖u‖ ≤ M ∧ (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+        |u x - u y| ≤ M * τ ^ m) ∧
+      ‖v‖ ≤ M ∧ ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+        |v x - v y| ≤ M * τ ^ m := by
   have hre (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
       |(F x).re - (F y).re| ≤ M * τ ^ m := by
     rw [← Complex.sub_re]
@@ -124,10 +128,9 @@ theorem exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow [DiscreteTopolo
     exact hosc m x y hxy
   refine ⟨⟨fun x ↦ (F x).re, Complex.continuous_re.comp hFc⟩,
     ⟨fun x ↦ (F x).im, Complex.continuous_im.comp hFc⟩,
-    funext fun x ↦ by simp [mul_comm Complex.I, Complex.re_add_im], ?_⟩
-  rintro w (rfl | rfl)
-  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_re_le_norm _).trans (hF x), hre⟩
-  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_im_le_norm _).trans (hF x), him⟩
+    funext fun x ↦ by simp [mul_comm Complex.I, Complex.re_add_im],
+    (ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_re_le_norm _).trans (hF x), hre,
+    (ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_im_le_norm _).trans (hF x), him⟩
 
 end Submodule
 
@@ -166,8 +169,8 @@ theorem _root_.HolderWith.mem_sftLipschitz [TopologicalSpace α] {f : C(sftOneSi
 
 end Holder
 
-/-- Bounded distortion: if `x` and `y` agree on the first `n + m` coordinates, the Birkhoff sums
-over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
+/-- Bounded distortion, for `θ < 1`: if `x` and `y` agree on the first `n + m` coordinates, the
+Birkhoff sums over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
 `K / (1 - θ) * θ ^ m`. -/
 theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ} (hθ₁ : θ < 1)
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)

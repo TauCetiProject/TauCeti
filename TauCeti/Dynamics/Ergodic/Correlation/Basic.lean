@@ -199,8 +199,10 @@ the real observables `u`, `v` with `p`, `q` are at most `b`, then the correlatio
 theorem _root_.MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_mul_le
     [IsFiniteMeasure μ] (hS : MeasurePreserving S μ μ) {u v p q : X → ℝ} (hu : MemLp u 2 μ)
     (hv : MemLp v 2 μ) (hp : MemLp p 2 μ) (hq : MemLp q 2 μ)
-    {b : ℝ} (hb : ∀ f ∈ ({u, v} : Set (X → ℝ)), ∀ g ∈ ({p, q} : Set (X → ℝ)),
-      |∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ| ≤ b) :
+    {b : ℝ} (hup : |∫ x, u (S x) * p x ∂μ - (∫ x, u x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+    (huq : |∫ x, u (S x) * q x ∂μ - (∫ x, u x ∂μ) * ∫ x, q x ∂μ| ≤ b)
+    (hvp : |∫ x, v (S x) * p x ∂μ - (∫ x, v x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+    (hvq : |∫ x, v (S x) * q x ∂μ - (∫ x, v x ∂μ) * ∫ x, q x ∂μ| ≤ b) :
     ‖observableCorrelation μ S (fun x ↦ u x + Complex.I * v x) fun x ↦ p x + Complex.I * q x‖ ≤
       4 * b := by
   have hI {f : X → ℝ} (hf : MemLp f 2 μ) : MemLp (fun x ↦ Complex.I * f x) 2 μ :=
@@ -209,25 +211,27 @@ theorem _root_.MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_
   have h2 {f g : X → ℂ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
       Integrable (fun x ↦ f (S x) * conj (g x)) μ :=
     (hf.comp_measurePreserving hS).integrable_mul hg.star
-  have hreal {f g : X → ℝ} (hf : f ∈ ({u, v} : Set (X → ℝ))) (hg : g ∈ ({p, q} : Set (X → ℝ))) :
+  have hreal {f g : X → ℝ} (h : |∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ| ≤ b) :
       ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ g x‖ ≤ b := by
-    rw [observableCorrelation_ofReal, Complex.norm_real]
-    exact hb f hf g hg
-  have hright {f : X → ℝ} (hf : f ∈ ({u, v} : Set (X → ℝ))) (hf' : MemLp f 2 μ) :
+    rwa [observableCorrelation_ofReal, Complex.norm_real]
+  -- The correlation of a real observable `f` with `p + i q` is at most `b + b`.
+  have hright {f : X → ℝ} (hf : MemLp f 2 μ)
+      (hfp : |∫ x, f (S x) * p x ∂μ - (∫ x, f x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+      (hfq : |∫ x, f (S x) * q x ∂μ - (∫ x, f x ∂μ) * ∫ x, q x ∂μ| ≤ b) :
       ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ p x + Complex.I * q x‖ ≤ b + b := by
     have h := observableCorrelation_add_right (S := S) (f := fun x ↦ (f x : ℂ))
-      (h1 hp.ofReal) (h1 (hI hq)) (h2 hf'.ofReal hp.ofReal) (h2 hf'.ofReal (hI hq))
+      (h1 hp.ofReal) (h1 (hI hq)) (h2 hf.ofReal hp.ofReal) (h2 hf.ofReal (hI hq))
     rw [observableCorrelation_const_mul_right] at h
-    refine (congrArg norm h).trans_le ((norm_add_le _ _).trans (add_le_add (hreal hf (by simp)) ?_))
+    refine (congrArg norm h).trans_le ((norm_add_le _ _).trans (add_le_add (hreal hfp) ?_))
     rw [norm_mul, RCLike.norm_conj, Complex.norm_I, one_mul]
-    exact hreal hf (by simp)
+    exact hreal hfq
   have hpq := hp.ofReal.add (hI hq)
   have h := observableCorrelation_add_left (h1 hu.ofReal) (h1 (hI hv)) (h2 hu.ofReal hpq)
     (h2 (hI hv) hpq)
   rw [observableCorrelation_const_mul_left] at h
   refine (congrArg norm h).trans_le ((norm_add_le _ _).trans ?_)
   rw [norm_mul, Complex.norm_I, one_mul]
-  exact (add_le_add (hright (by simp) hu) (hright (by simp) hv)).trans_eq (by ring)
+  exact (add_le_add (hright hu hup huq) (hright hv hvp hvq)).trans_eq (by ring)
 
 /-- Exchanging the observables and replacing a measure-preserving map by a left inverse conjugates
 the correlation, when `f` and `g ∘ S'` are a.e. strongly measurable. -/

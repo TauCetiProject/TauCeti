@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import Mathlib.FieldTheory.AlgebraicClosure
+import TauCeti.Algebra.Ring.Subring.Countable
 
 /-!
 # Embeddings into an algebraically closed field of large transcendence degree
@@ -52,6 +53,8 @@ of cardinality at most the continuum.
 * `TauCeti.IsAlgClosed.exists_ringEquiv_extend`: Steinitz extension of injective embeddings of a
   countable commutative ring into two uncountable algebraically closed fields of the same
   cardinality.
+* `RingHom.exists_ringEquiv_apply_eq_of_countable`: two ring homomorphisms from a field into an
+  uncountable algebraically closed field `Ω` agree up to an automorphism of `Ω` on a countable set.
 * `TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le`: extension of an embedding of a
   countable commutative ring into an uncountable algebraically closed field `E` along an embedding
   into an integral domain `K` with `#K ≤ #E`, yielding an injective ring homomorphism `K →+* E`.
@@ -176,6 +179,19 @@ theorem exists_ringEquiv_extend {E : Type u} {L : Type v} {K : Type*} [Field E] 
     rw [TauCeti.trdeg_eq_cardinalMk hE, TauCeti.trdeg_eq_cardinalMk hL, h_mk]
   exact ⟨φ.toRingEquiv, fun a ↦ by
     simpa only [AlgEquiv.coe_toRingEquiv, RingHom.algebraMap_toAlgebra] using φ.commutes a⟩
+
+/-- **Ring embeddings agree up to an automorphism on a countable set.** Two ring homomorphisms
+`φ, ψ` from a field `K` to an uncountable algebraically closed field `Ω` differ by a ring
+automorphism of `Ω` on any countable subset `s` of `K`: some `τ` has `τ (φ x) = ψ x` on `s`. -/
+theorem _root_.RingHom.exists_ringEquiv_apply_eq_of_countable {Ω K : Type*} [Field Ω]
+    [IsAlgClosed Ω] [Field K] (hΩ : ℵ₀ < #Ω) (φ ψ : K →+* Ω) {s : Set K} (hs : s.Countable) :
+    ∃ τ : Ω ≃+* Ω, ∀ x ∈ s, τ (φ x) = ψ x := by
+  -- `s` generates a countable subring, on which `φ` and `ψ` are conjugate.
+  let R := Subring.closure s
+  have : Countable R := (Subring.countable_closure hs).to_subtype
+  obtain ⟨τ, hτ⟩ := exists_ringEquiv_extend hΩ rfl (φ.comp R.subtype) (ψ.comp R.subtype)
+    (φ.injective.comp Subtype.val_injective) (ψ.injective.comp Subtype.val_injective)
+  exact ⟨τ, fun x hx ↦ hτ ⟨x, Subring.subset_closure hx⟩⟩
 
 /-- Let `D` be a countable commutative ring, `E` an uncountable algebraically closed field, `K` an
 integral domain with `#K ≤ #E`, and `f : D →+* K`, `φ : D →+* E` injective ring homomorphisms.

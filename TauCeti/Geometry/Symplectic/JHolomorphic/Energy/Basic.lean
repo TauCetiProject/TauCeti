@@ -61,6 +61,8 @@ integrated over a measure space in
   `TauCeti.SymplecticForm.two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity`.
 * `TauCeti.SymplecticForm.stdComplexLineEnergyDensity_eq_two_mul_symplecticForm_iff`: equality
   holds exactly for complex-linear (constant-structure `J`-holomorphic) maps.
+* `TauCeti.SymplecticForm.mul_opNorm_sq_le_of_isComplexLinearMap`: the area of a complex-linear map
+  from the standard complex line controls its operator norm.
 * `TauCeti.stdComplexSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a
   real-linear map `F` out of the standard complex line for the standard triple is
   `|F ∂s|² + |F ∂t|²`.
@@ -471,6 +473,33 @@ lemma two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity
         (fderivWithin ℝ f s x stdComplexLineImag) ≤
       ω.stdComplexLineEnergyDensity J (fderivWithin ℝ f s x).toLinearMap :=
   two_mul_symplecticForm_le_stdComplexLineEnergyDensity hcompat (fderivWithin ℝ f s x).toLinearMap
+
+/-- **Coercivity of the area of a complex-linear map.** The operator norm of a complex-linear map
+`F` from the standard complex line, for a structure `J` with `‖J a‖ ≤ M ‖a‖` and
+`c ‖a‖² ≤ ω(a, J a)`, is controlled by its area: `c ‖F‖² ≤ (1 + M)² ω(F(1, 0), F(0, 1))`. Applied
+to `F = du`, this bounds `‖du‖²` by a multiple of the area density of a pseudoholomorphic map. -/
+theorem mul_opNorm_sq_le_of_isComplexLinearMap (ω : SymplecticForm W)
+    {J₀ : AlmostComplexStructure W} {c M : ℝ} (hc : 0 < c) (hJc : ∀ a, c * ‖a‖ ^ 2 ≤ ω a (J₀ a))
+    (hJM : ∀ a, ‖J₀ a‖ ≤ M * ‖a‖) {F : ℝ × ℝ →L[ℝ] W}
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀ (F : ℝ × ℝ →ₗ[ℝ] W)) :
+    c * ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ω (F stdComplexLineReal) (F stdComplexLineImag) := by
+  set a := F stdComplexLineReal
+  have hb : F stdComplexLineImag = J₀ a := by simpa using hF.apply_stdComplexLineImag
+  -- `‖F‖ ≤ ‖F(1, 0)‖ + ‖F(0, 1)‖ ≤ (1 + M) ‖a‖`.
+  have hF : ‖F‖ ≤ (1 + M) * ‖a‖ := by
+    have hM : 0 ≤ (1 + M) * ‖a‖ := by nlinarith [hJM a, norm_nonneg a, norm_nonneg (J₀ a)]
+    refine F.opNorm_le_bound hM fun z ↦ ?_
+    rw [F.apply_stdComplexLine z]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, hb]
+    have h1 := mul_le_mul_of_nonneg_right (norm_fst_le z) (norm_nonneg a)
+    have h2 := mul_le_mul (norm_snd_le z) (hJM a) (norm_nonneg _) (norm_nonneg z)
+    nlinarith
+  have hsq : ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ‖a‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg F) hF 2
+  rw [hb]
+  nlinarith [hJc a, sq_nonneg (1 + M)]
 
 end Fderiv
 

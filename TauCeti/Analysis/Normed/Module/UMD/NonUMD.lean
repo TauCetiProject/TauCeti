@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.Independence.FairBits
 import TauCeti.Probability.Martingale.PaleyWalsh.SupNorm
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
@@ -154,13 +153,8 @@ exponent, over either real or complex scalars. -/
     beta 𝕜 C₀(ι, 𝕜) p = ∞ := by
   refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_ge (r * 2)
-  -- The supremum-norm space on `2 ^ n` points embeds isometrically by extension by zero.
-  let e : Fin (2 ^ n) ↪ ι := Fin.valEmbedding.trans (Infinite.natEmbedding ι)
-  have he : Topology.IsOpenEmbedding e :=
-    .of_continuous_injective_isOpenMap continuous_of_discreteTopology e.injective
-      (fun _ _ ↦ isOpen_discrete _)
-  let T := (ZeroAtInftyContinuousMap.extendZeroₗᵢ 𝕜 he).comp
-    (ZeroAtInftyContinuousMap.equivFunOnFintype 𝕜 𝕜).symm.toLinearIsometry
+  obtain ⟨T⟩ := ZeroAtInftyContinuousMap.nonempty_linearIsometry_pi
+    (R := 𝕜) (E := 𝕜) (I := ι) (α := Fin (2 ^ n))
   refine le_trans ?_ ((log_div_two_le_beta_pi hp).trans (T.beta_le p))
   rw [Fintype.card_fin, Nat.log_pow one_lt_two,
     ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]

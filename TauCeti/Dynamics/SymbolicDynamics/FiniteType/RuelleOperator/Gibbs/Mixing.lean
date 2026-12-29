@@ -147,23 +147,23 @@ theorem isExponentiallyMixingMap_ruelleGibbsMeasure (H : IsRuelleEigentriple φ 
         exacts [le_add_of_nonneg_left zero_le_one, le_max_right _ _]
   refine isExponentiallyMixingMap_iff.2 ⟨4 * C * c ^ 2, -Real.log ρ,
     neg_pos.2 (Real.log_neg hρ₀ hρ₁), fun n F G ↦ ?_⟩
-  obtain ⟨u, v, hF, huv⟩ := hparts F
-  obtain ⟨p, q, hG, hpq⟩ := hparts G
+  obtain ⟨u, v, hF, hu, -, hv, -⟩ := hparts F
+  obtain ⟨p, q, hG, hp, hp', hq, hq'⟩ := hparts G
   have hexp : Real.exp (-(-Real.log ρ * n)) = ρ ^ n := by
     rw [neg_mul, neg_neg, mul_comm, Real.exp_natCast_mul, Real.exp_log hρ₀]
   rw [mapCorrelation_eq_observableCorrelation, hexp, hF, hG]
   have hL (w : C(sftOneSided A, ℝ)) : MemLp w 2 (ruelleGibbsMeasure h ν) :=
     w.continuous.memLp_of_hasCompactSupport (.of_compactSpace _)
-  refine ((H.measurePreserving_sftShift_ruelleGibbsMeasure.iterate
-    n).norm_observableCorrelation_add_I_mul_le (b := C * ρ ^ n * (c * ‖F‖) * (c * ‖G‖))
-    (hL u) (hL v) (hL p) (hL q) fun f hf g hg ↦ ?_).trans_eq (by ring)
-  obtain ⟨f, hfuv, rfl⟩ : ∃ f' ∈ ({u, v} : Set C(sftOneSided A, ℝ)), ⇑f' = f := by
-    simpa [eq_comm] using hf
-  obtain ⟨g, hgpq, rfl⟩ : ∃ g' ∈ ({p, q} : Set C(sftOneSided A, ℝ)), ⇑g' = g := by
-    simpa [eq_comm] using hg
-  refine (hdecay f g _ (hpq g hgpq).1 (hpq g hgpq).2 n).trans ?_
-  gcongr
-  exact (huv f hfuv).1
+  have hcor {f g : C(sftOneSided A, ℝ)} (hf : ‖f‖ ≤ c * ‖F‖) (hg : ‖g‖ ≤ c * ‖G‖)
+      (hg' : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+        |g x - g y| ≤ c * ‖G‖ * τ ^ m) :
+      |∫ x, f ((sftShift A)^[n] x) * g x ∂ruelleGibbsMeasure h ν -
+        (∫ x, f x ∂ruelleGibbsMeasure h ν) * ∫ x, g x ∂ruelleGibbsMeasure h ν| ≤
+          C * ρ ^ n * (c * ‖F‖) * (c * ‖G‖) :=
+    (hdecay f g _ hg hg' n).trans (by gcongr)
+  exact ((H.measurePreserving_sftShift_ruelleGibbsMeasure.iterate
+    n).norm_observableCorrelation_add_I_mul_le (hL u) (hL v) (hL p) (hL q) (hcor hu hp hp')
+      (hcor hu hq hq') (hcor hv hp hp') (hcor hv hq hq')).trans_eq (by ring)
 
 end Metric
 

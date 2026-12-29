@@ -206,16 +206,21 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
     (hδ : 0 < δ) (hT : Continuous T) (hμT : MeasurePreserving T μ μ)
     (hνT : MeasurePreserving T ν ν) (hνμ : ν ⟂ₘ μ) :
     (measureEntropy ν T : EReal) + ∫ x, φ x ∂ν < topologicalPressure T φ := by
-  let e : X ≃ᵐ X := ⟨T, hT.measurable, hT.continuous_symm_of_equiv_compact_to_t2.measurable⟩
-  have hcoe : ⇑e = ⇑T := MeasurableEquiv.coe_mk T _ _
   have hT' : Continuous T.symm := hT.continuous_symm_of_equiv_compact_to_t2
+  -- `T` as a measurable equivalence `e`, whose underlying equivalence is `T` by definition.
+  let e : X ≃ᵐ X := ⟨T, hT.measurable, hT'.measurable⟩
+  have he : e.toEquiv = T := rfl
+  have hcoe : ⇑e = ⇑T := by rw [← MeasurableEquiv.coe_toEquiv, he]
   refine measureEntropy_add_integral_lt_of_mutuallySingular_aux hμ hδ hT
     (h.coverEntropy_lt_top hT hT' hδ) (fun ε hε ↦ ?_) (fun n N ℓ hℓ hsmall ↦ ?_) hμT hνT hνμ
   · obtain ⟨m, hm⟩ := h.exists_forall_dist_iterate_lt hT hT' hε
     exact ⟨m, fun x y hxy ↦ hm _ x y hxy m le_rfl (by omega)⟩
-  · rw [← hcoe]
-    exact IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy (e := e) h
-      (hcoe ▸ hνT) hℓ hsmall
+  · have h' : IsExpansive e.toEquiv δ := by rwa [he]
+    have hνe : MeasurePreserving e ν ν := by rwa [hcoe]
+    rw [← hcoe]
+    refine h'.natCast_mul_measureEntropy_le_countablePartitionEntropy hνe hℓ fun y z hyz k hk ↦ ?_
+    rw [hcoe]
+    exact hsmall y z hyz k hk
 
 /-- **Bowen's inequality for singular measures.** Let `T` be a positively expansive
 continuous map of a compact metric space, and `μ` an invariant Gibbs probability for a continuous
