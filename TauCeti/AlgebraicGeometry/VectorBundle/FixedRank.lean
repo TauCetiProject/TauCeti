@@ -245,6 +245,30 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) :=
   ((Category.id_comp _).trans (congrArg _ (Category.comp_id _))).symm
 
+/-- On underlying finite locally free sheaves, the composition comparison of fixed-rank pullback,
+followed by the transport along `f ≫ g = h`, is
+`FiniteLocallyFreeSheaf.pullbackCompIsoOfEq`. -/
+theorem pullbackComp_hom_app_comp_eqToHom_hom {Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (w : f ≫ g = h) (E : FixedRank Z r) :
+    ((pullbackComp f g).hom.app E ≫ eqToHom (congrArg (fun q ↦ (pullback q).obj E) w)).hom =
+      (pullbackCompIsoOfEq w).hom.app E.obj := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl, eqToHom_refl, Category.comp_id]
+  -- The `eqToHom`s of `pullbackComp_hom_app_hom` are identities by definition.
+  exact (pullbackComp_hom_app_hom f g E).trans ((Category.id_comp _).trans (Category.comp_id _))
+
+/-- On underlying finite locally free sheaves, the transport along `f ≫ g = h`, followed by the
+inverse composition comparison of fixed-rank pullback, is the inverse of
+`FiniteLocallyFreeSheaf.pullbackCompIsoOfEq`. -/
+theorem eqToHom_comp_pullbackComp_inv_app_hom {Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (w : f ≫ g = h) (E : FixedRank Z r) :
+    (eqToHom (congrArg (fun q ↦ (pullback q).obj E) w.symm) ≫ (pullbackComp f g).inv.app E).hom =
+      (pullbackCompIsoOfEq w).inv.app E.obj := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl, eqToHom_refl, Category.id_comp]
+  -- The `eqToHom`s of `pullbackComp_inv_app_hom` are identities by definition.
+  exact (pullbackComp_inv_app_hom f g E).trans ((Category.id_comp _).trans (Category.comp_id _))
+
 variable (r) in
 -- The body is exposed because the statements of the lemmas below about the unit and the counit
 -- typecheck only by unfolding the two functors.

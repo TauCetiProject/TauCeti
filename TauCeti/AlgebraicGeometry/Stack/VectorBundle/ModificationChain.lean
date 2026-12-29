@@ -447,7 +447,8 @@ private lemma pointModification_restrict_comp (x : (modificationChainStack n U).
       (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom Y'.hom ⁻¹ᵁ U' j).ι).map
           ((mappingRestrictObjEquivIso n g T).hom.app
             (((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
-        Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).map g).app T) (preimage_snd_le T g (h j))
+        Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).map g).app T)
+          (preimage_snd_le_preimage_fiberProduct_map_app T g (h j))
           (pointModification x j).iso.hom.hom :=
   -- The isomorphisms of the restricted chain are those of `Stack.isoChain.stepIso_map_app_obj_hom`.
   (congrArg (fun q ↦ (restrictOpensHomEquiv (U' j) _ _ q).iso.hom.hom ≫ _)
@@ -463,7 +464,8 @@ def restrictObjEquivIso :
       (modificationChainStack.objEquiv n U T).functor ⋙
         (ModificationChain.pullback (U := fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
           (W := fun j ↦ pullback.snd T.hom Y'.hom ⁻¹ᵁ U' j)
-          (((Over.fiberProduct S).map g).app T) fun j ↦ preimage_snd_le T g (h j)).core :=
+          (((Over.fiberProduct S).map g).app T)
+          fun j ↦ preimage_snd_le_preimage_fiberProduct_map_app T g (h j)).core :=
   NatIso.ofComponents
     (fun x ↦ Core.isoMk <| ModificationChain.isoMk
       (fun j ↦ (Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso

@@ -172,6 +172,7 @@ lemma chain_app_map_restrict_app_map (T : LocallyDiscrete (Over S.left)ᵒᵖ)
 
 /-- The Frobenius isomorphism of the restriction of a shtuka is the restriction of its Frobenius
 isomorphism, up to the commutation of restriction with the Frobenius twist. -/
+@[simp]
 lemma structureIso_restrict_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (shtukaStack ha c n x).obj T) :
     (Stack.isoInserter.structureIso.{u + 1, u}
@@ -240,6 +241,7 @@ lemma bundle_app_obj_trivialChain_app_obj (j : Fin (m + 1)) (T : LocallyDiscrete
 
 /-- The Frobenius isomorphism of the trivial shtuka is the identification of the Frobenius twist
 of the free bundle with the free bundle. -/
+@[simp]
 lemma structureIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
     (Stack.isoInserter.structureIso.{u + 1, u}

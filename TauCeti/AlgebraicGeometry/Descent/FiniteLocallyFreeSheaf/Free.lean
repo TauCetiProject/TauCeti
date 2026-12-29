@@ -155,8 +155,8 @@ lemma mapFreeVectorBundleIso_inv_comp_mapComp'_hom_app (f : X ⟶ Y) (g : Y ⟶ 
 
 /-- `isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso` in terms of the inverses of the identifications
 for `g` and `f'`. -/
-lemma mapFreeVectorBundleIso_hom_comp_inv {Y' : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g') :
+lemma mapFreeVectorBundleIso_hom_comp_mapFreeVectorBundleIso_inv {Y' : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g') :
     (mapFreeVectorBundleIso n f).hom ≫ (mapFreeVectorBundleIso n f').inv =
       (((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map
           (mapFreeVectorBundleIso n g).inv ≫
@@ -218,8 +218,8 @@ noncomputable def freeVectorBundlePointIso (α : Ψ ⟶ Φ) :
       rw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Pseudofunctor.StrongTrans.comp_naturality_hom_app]
       -- The components of the whiskerings and of the points are the terms of the lemma by
       -- definition.
-      exact mapFreeVectorBundleIso_hom_comp_inv n (α.app _) (Φ.map g.as.unop) (Ψ.map g.as.unop)
-        (α.app _) (α.naturality g.as.unop).symm)
+      exact mapFreeVectorBundleIso_hom_comp_mapFreeVectorBundleIso_inv n (α.app _)
+        (Φ.map g.as.unop) (Ψ.map g.as.unop) (α.app _) (α.naturality g.as.unop).symm)
 
 /-- The components of `freeVectorBundlePointIso` are the identifications of the pullbacks of free
 sheaves. -/

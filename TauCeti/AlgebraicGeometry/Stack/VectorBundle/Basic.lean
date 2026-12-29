@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.CategoryTheory.Core
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Core
 
 /-!
@@ -327,7 +328,7 @@ theorem mappingRestrictObjEquivIso_commSq_iso_hom_hom {W X Y Z : Over B} {t : W 
 
 section Formal
 
-/-! Formal lemmas for the proof of `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`. -/
+/-! A formal lemma for the proof of `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`. -/
 
 private lemma conj_comp_eq_of_isos {C : Type*} [Category* C]
     {a a' a'' b b' b'' x x' x'' y y' y'' : C}
@@ -344,26 +345,6 @@ private lemma conj_comp_eq_of_isos {C : Type*} [Category* C]
   rw [Iso.inv_comp_eq] at h₁
   simp only [Category.assoc, h₁, reassoc_of% h₂, ← reassoc_of% h₃, reassoc_of% h,
     Iso.inv_hom_id_assoc]
-
-private lemma natIso_conj_comp_eq {C D D' : Type*} [Category* C] [Category* D] [Category* D']
-    {I : C ⥤ D} {P : D ⥤ D'} {J : C ⥤ D'} (v : I ⋙ P ≅ J) {M N M' N' : C}
-    {p₀ : M ⟶ M'} {p₁ : N ⟶ N'} {x : I.obj M ⟶ I.obj N} {y : I.obj M' ⟶ I.obj N'}
-    (h : x ≫ I.map p₁ = I.map p₀ ≫ y) :
-    (v.inv.app M ≫ P.map x ≫ v.hom.app N) ≫ J.map p₁ =
-      J.map p₀ ≫ v.inv.app M' ≫ P.map y ≫ v.hom.app N' := by
-  have h₀ := v.inv.naturality p₀
-  have h₁ := v.hom.naturality p₁
-  simp only [Functor.comp_map] at h₀ h₁
-  rw [reassoc_of% h₀, Category.assoc, Category.assoc, ← h₁, ← P.map_comp_assoc, h,
-    P.map_comp_assoc]
-
-private lemma map_inv_as_app_comp_map_hom_as_app {D : Type*} [Category* D] {C : Type*}
-    [Bicategory C] {K M : C ⥤ᵖ Cat} {η θ : K ⟶ M} (e : η ≅ θ) (A : C) (G : M.obj A ⥤ D)
-    (E : K.obj A) :
-    G.map ((e.inv.as.app A).toNatTrans.app E) ≫ G.map ((e.hom.as.app A).toNatTrans.app E) =
-      𝟙 _ :=
-  (G.map_comp _ _).symm.trans ((congrArg (fun q ↦ G.map ((q.as.app A).toNatTrans.app E))
-    e.inv_hom_id).trans (G.map_id _))
 
 end Formal
 
@@ -506,17 +487,6 @@ lemma restrictOpensHomEquiv_iso_hom_hom (V : X.left.Opens)
           (pullbackCompIsoOfEq
             (preimageSndIso_hom_comp_fiberProduct_map_app T V)).hom.app
               ((objEquiv n X T).functor.obj F).of.obj := by
-  -- On sheaves, the composition comparison of fixed rank followed by an equality of pullbacks is
-  -- `pullbackCompIsoOfEq`.
-  have hc {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hh : f ≫ g = h)
-      (G : FixedRank Z n) :
-      ((FixedRank.pullbackComp f g).hom.app G ≫
-        eqToHom (congrArg (fun q ↦ (FixedRank.pullback q).obj G) hh)).hom =
-      (pullbackCompIsoOfEq hh).hom.app G.obj := by
-    subst hh
-    rw [pullbackCompIsoOfEq_rfl, eqToHom_refl, Category.comp_id]
-    exact (FixedRank.pullbackComp_hom_app_hom f g G).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
   let P := FiniteLocallyFreeSheaf.pullback (preimageSndIso T V).hom
   let c := pullbackCompIsoOfEq (preimageSndIso_hom_comp_fiberProduct_map_app T V)
   let L := Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree (pullback.snd T.hom X.hom ⁻¹ᵁ V) n
@@ -526,7 +496,7 @@ lemma restrictOpensHomEquiv_iso_hom_hom (V : X.left.Opens)
       P.mapIso (L'.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).app M)) ≪≫
         c.app ((objEquiv n X T).functor.obj M).of.obj :=
     Iso.ext ((congrArg (fun q ↦ q.hom) (restrictOpensObjEquivIso_hom_app_iso_hom n T V M)).trans
-      (congrArg (_ ≫ ·) (hc _ _)))
+      (congrArg (_ ≫ ·) (FixedRank.pullbackComp_hom_app_comp_eqToHom_hom _ _)))
   have hassoc {C D : Type _} [Category C] [Category D] (G : C ⥤ D) {a b c d : C} {x y : D}
       (u : x ⟶ G.obj a) (v : a ⟶ b) (w : b ⟶ c) (t : c ⟶ d) (z : G.obj d ⟶ y) :
       (u ≫ G.map v) ≫ G.map w ≫ G.map t ≫ z = u ≫ G.map (v ≫ w ≫ t) ≫ z := by simp
@@ -560,7 +530,8 @@ lemma restrictOpensHomEquiv_mappingRestrict_iso_hom_hom {Y : Over B} (g : Y ⟶ 
         ((mappingRestrictObjEquivIso n g T).hom.app F).iso.hom.hom =
     (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ W).ι).map
         ((mappingRestrictObjEquivIso n g T).hom.app E).iso.hom.hom ≫
-      Scheme.Hom.pullbackOpenHom (((Over.fiberProduct B).map g).app T) (preimage_snd_le T g h)
+      Scheme.Hom.pullbackOpenHom (((Over.fiberProduct B).map g).app T)
+        (preimage_snd_le_preimage_fiberProduct_map_app T g h)
         (restrictOpensHomEquiv V E F s).iso.hom.hom := by
   -- The comparison squares of `T ×_B W ⟶ T ×_B V ⟶ T ×_B X` and of the projections.
   have hsq := (((CommSq.mk (Scheme.overOpensMap_comp_overOpensι g h)).map
@@ -579,7 +550,10 @@ lemma restrictOpensHomEquiv_mappingRestrict_iso_hom_hom {Y : Over B} (g : Y ⟶ 
       (((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
         ⟨Scheme.overOpensMap_comp_overOpensι g h⟩).hom.as.app (.mk (op T))).toNatTrans.app E)) =
           𝟙 _ :=
-    map_inv_as_app_comp_map_hom_as_app _ _ ((objEquiv n _ T).functor ⋙ L) E
+    (((objEquiv n _ T).functor ⋙ L).map_comp _ _).symm.trans
+      ((congrArg ((objEquiv n _ T).functor ⋙ L).map
+        (Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app _ _ E)).trans
+          (CategoryTheory.Functor.map_id _ _))
   let K := Core.inclusion (FixedRank (((Over.fiberProduct B).obj (Scheme.overOpens X V)).obj T) n) ⋙
     FixedRank.toFiniteLocallyFree _ n ⋙
       FiniteLocallyFreeSheaf.pullback (((Over.fiberProduct B).map (Scheme.overOpensMap g h)).app T)
@@ -597,10 +571,13 @@ lemma restrictOpensHomEquiv_mappingRestrict_iso_hom_hom {Y : Over B} (g : Y ⟶ 
     (L.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensMap g h) T).app _))
     hκ' (hκ E) (hκ F) hq hα
   rw [restrictOpensHomEquiv_iso_hom_hom, restrictOpensHomEquiv_iso_hom_hom]
+  let P := FiniteLocallyFreeSheaf.pullback (preimageSndIso T W).hom
+  let c := pullbackCompIsoOfEq (preimageSndIso_hom_comp_fiberProduct_map_app T W)
   -- `hB` is the claim over `T ×_B W`, up to the definition of `L` and `K`.
-  exact (natIso_conj_comp_eq (pullbackCompIsoOfEq
-    (preimageSndIso_hom_comp_fiberProduct_map_app T W)) hB).trans
-      (congrArg (_ ≫ ·) (Scheme.Hom.pullbackOpenHom_conj (preimage_snd_le T g h)
+  exact ((NatIso.comp_map_conj_iff c.symm c _ _ _ _).mpr
+    ((P.map_comp _ _).symm.trans ((congrArg P.map hB).trans (P.map_comp _ _)))).trans
+      (congrArg (_ ≫ ·) (Scheme.Hom.pullbackOpenHom_conj
+        (preimage_snd_le_preimage_fiberProduct_map_app T g h)
         (preimageSndIso_hom_comp_fiberProduct_map_app T V)
         (preimageSndIso_hom_comp_fiberProduct_map_app T W) (commSq_preimageSndIso T g h) hsq
         (e.inv.app E ≫ (objEquiv n _ T).functor.map s ≫ e.hom.app F).iso.hom.hom).symm)

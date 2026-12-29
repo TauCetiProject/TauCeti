@@ -110,6 +110,22 @@ lemma StrongTrans.isoApp_inv {F G : B ⥤ᵖ C} {η θ : F ⟶ G} (e : η ≅ θ
     (isoApp e a).inv = e.inv.as.app a :=
   (rfl)
 
+/-- For pseudofunctors to `Cat`, the components of an invertible modification at an object `x` of
+`F a` are isomorphisms, inverse to those of its inverse. -/
+@[reassoc (attr := simp)]
+lemma StrongTrans.hom_inv_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u₃}} {η θ : F ⟶ G}
+    (e : η ≅ θ) (a : B) (x : F.obj a) :
+    (e.hom.as.app a).toNatTrans.app x ≫ (e.inv.as.app a).toNatTrans.app x = 𝟙 _ :=
+  Cat.Hom.hom_inv_id_toNatTrans_app (isoApp e a) x
+
+/-- For pseudofunctors to `Cat`, the components of the inverse of an invertible modification at an
+object `x` of `F a` are inverse to those of the modification. -/
+@[reassoc (attr := simp)]
+lemma StrongTrans.inv_hom_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u₃}} {η θ : F ⟶ G}
+    (e : η ≅ θ) (a : B) (x : F.obj a) :
+    (e.inv.as.app a).toNatTrans.app x ≫ (e.hom.as.app a).toNatTrans.app x = 𝟙 _ :=
+  Cat.Hom.inv_hom_id_toNatTrans_app (isoApp e a) x
+
 /-- A modification of strong transformations is invertible if all its components are. -/
 lemma StrongTrans.isIso_of_isIso_app {F G : B ⥤ᵖ C} {η θ : F ⟶ G} (Θ : η ⟶ θ)
     [∀ a, IsIso (Θ.as.app a)] : IsIso Θ := by

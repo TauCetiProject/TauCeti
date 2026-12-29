@@ -72,7 +72,7 @@ variable {Y : Over B} (g : Y ⟶ X) {V : X.left.Opens} {W : Y.left.Opens} (h : W
 include h in
 /-- For a morphism `g : Y ⟶ X` over `B` and opens `W ⊆ g⁻¹ V`, the morphism `T ×_B Y ⟶ T ×_B X`
 maps the preimage of `W` into that of `V`. -/
-lemma preimage_snd_le :
+lemma preimage_snd_le_preimage_fiberProduct_map_app :
     pullback.snd T.hom Y.hom ⁻¹ᵁ W ≤
       (((Over.fiberProduct B).map g).app T) ⁻¹ᵁ (pullback.snd T.hom X.hom ⁻¹ᵁ V) := by
   have hg : ((Over.fiberProduct B).map g).app T ≫ pullback.snd T.hom X.hom =
@@ -87,7 +87,8 @@ lemma preimage_snd_le :
 over `B` and opens `W ⊆ g⁻¹ V`, the restriction of `T ×_B Y ⟶ T ×_B X` to the preimages of `W` and
 `V` corresponds to `T ×_B W ⟶ T ×_B V`. -/
 lemma commSq_preimageSndIso :
-    CommSq (Scheme.Hom.resLE (((Over.fiberProduct B).map g).app T) _ _ (preimage_snd_le T g h))
+    CommSq (Scheme.Hom.resLE (((Over.fiberProduct B).map g).app T) _ _
+        (preimage_snd_le_preimage_fiberProduct_map_app T g h))
       (preimageSndIso T W).hom (preimageSndIso T V).hom
       (((Over.fiberProduct B).map (Scheme.overOpensMap g h)).app T) := by
   have hsq := congr_app (congrArg (Over.fiberProduct B).map

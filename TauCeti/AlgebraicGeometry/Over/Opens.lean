@@ -122,6 +122,19 @@ lemma overOpensMap_comp_overOpensι :
   simp only [Over.comp_left, overOpensMap_left, overOpensι, Over.homMk_left]
   exact Hom.resLE_comp_ι _ _
 
+@[simp]
+lemma overOpensMap_id (h : W ≤ Over.Hom.left (𝟙 T) ⁻¹ᵁ W) : overOpensMap (𝟙 T) h = 𝟙 _ := by
+  rw [← cancel_mono (overOpensι T W), overOpensMap_comp_overOpensι, Category.id_comp,
+    Category.comp_id]
+
+@[reassoc (attr := simp)]
+lemma overOpensMap_comp_overOpensMap {T'' : Over S} (g : T'' ⟶ T') {W'' : T''.left.Opens}
+    (h' : W'' ≤ g.left ⁻¹ᵁ W') :
+    overOpensMap g h' ≫ overOpensMap f h =
+      overOpensMap (g ≫ f) (h'.trans (g.left.preimage_mono h)) := by
+  rw [← cancel_mono (overOpensι T W), Category.assoc, overOpensMap_comp_overOpensι,
+    overOpensMap_comp_overOpensι_assoc, overOpensMap_comp_overOpensι]
+
 end opensMap
 
 section complMap
@@ -143,17 +156,15 @@ lemma overComplMap_comp_overOpensι :
   overOpensMap_comp_overOpensι f _
 
 @[simp]
-lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap (𝟙 T) h = 𝟙 _ := by
-  rw [← cancel_mono (overOpensι T Z.compl), overComplMap_comp_overOpensι, Category.id_comp,
-    Category.comp_id]
+lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap (𝟙 T) h = 𝟙 _ :=
+  overOpensMap_id _
 
 @[reassoc (attr := simp)]
 lemma overComplMap_comp_overComplMap {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
     (h' : g.left ⁻¹' Z' ⊆ Z'') :
     overComplMap g h' ≫ overComplMap f h =
-      overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) := by
-  rw [← cancel_mono (overOpensι T Z.compl), Category.assoc, overComplMap_comp_overOpensι,
-    overComplMap_comp_overOpensι_assoc, overComplMap_comp_overOpensι]
+      overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) :=
+  overOpensMap_comp_overOpensMap f _ g _
 
 end complMap
 

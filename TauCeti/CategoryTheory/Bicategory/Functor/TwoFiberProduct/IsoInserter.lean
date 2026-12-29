@@ -104,6 +104,7 @@ def pasteIso : (a₀ ≫ a) ≫ r₀' ≅ (a₁ ≫ a) ≫ r₁' :=
 
 /-- The components of `pasteIso e κ₀ κ₁` are the images under `b` of the components of `e`,
 conjugated by the components of `κ₀` and `κ₁`. -/
+@[simp]
 lemma pasteIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) :
     ((pasteIso e κ₀ κ₁).hom.as.app X).toNatTrans.app x =
       (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫
@@ -119,6 +120,7 @@ lemma pasteIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ) (x : K.ob
 
 /-- The components of the inverse of `pasteIso e κ₀ κ₁`, as in
 `pasteIso_hom_as_app_toNatTrans_app`. -/
+@[simp]
 lemma pasteIso_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) :
     ((pasteIso e κ₀ κ₁).inv.as.app X).toNatTrans.app x =
       (κ₁.inv.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫
@@ -559,6 +561,23 @@ lemma structureIso_map_app_obj_inv (k : (isoInserter.{u', v'} α β).obj X) :
   exact (structureIso_lift_app_obj_inv α' β' (forget.{u', v'} α β ≫ a)
     (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
       (pasteIso_inv_as_app_toNatTrans_app _ _ _ X k)
+
+/-- The object underlying `map a b κα κβ` is the underlying object followed by `a`. -/
+def mapCompForget :
+    map a b κα κβ ≫ forget.{u', v'} α' β' ≅ forget.{u', v'} α β ≫ a :=
+  liftCompForget _ _ _ _
+
+/-- The components of `mapCompForget` are identities. -/
+@[simp]
+lemma mapCompForget_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompForget a b κα κβ).hom.as.app X = 𝟙 _ :=
+  liftCompForget_hom_as_app _ _ _ _ X
+
+/-- The components of the inverse of `mapCompForget` are identities. -/
+@[simp]
+lemma mapCompForget_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompForget a b κα κβ).inv.as.app X = 𝟙 _ :=
+  liftCompForget_inv_as_app _ _ _ _ X
 
 end map
 

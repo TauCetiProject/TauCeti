@@ -418,32 +418,6 @@ lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Sche
 
 end OpenHom
 
-/-- **Conjugating by comparisons of pullbacks, for a pasted square.** Let `sq''` be the pasting of
-the commutative squares `sq` and `sq'` along `b`. The pullback along `t` of a morphism `φ` over `Z`,
-conjugated by the comparison for `r ≫ r' = r''`, is the pullback along `l` of `b^* φ` conjugated by
-the comparison for `sq'`, up to the comparison for `sq''`. -/
-lemma pullback_map_conj_comp_pullbackCompIsoOfCommSq_hom_app
-    {X Y Z W W' Z' : Scheme.{u}}
-    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
-    {b' : W' ⟶ Z'} {l'' : X ⟶ W'} {r'' : Y ⟶ Z'} (hl : l ≫ l' = l'') (hr : r ≫ r' = r'')
-    (sq : CommSq t l r b) (sq' : CommSq b l' r' b') (sq'' : CommSq t l'' r'' b')
-    {E F : FiniteLocallyFreeSheaf Z'} (φ : (pullback r').obj E ⟶ (pullback r').obj F) :
-    (pullback t).map ((pullbackCompIsoOfEq hr).inv.app E ≫ (pullback r).map φ ≫
-        (pullbackCompIsoOfEq hr).hom.app F) ≫ (pullbackCompIsoOfCommSq sq'').hom.app F =
-      (pullbackCompIsoOfCommSq sq'').hom.app E ≫
-        (pullbackCompIsoOfEq hl).inv.app ((pullback b').obj E) ≫
-          (pullback l).map ((pullbackCompIsoOfCommSq sq').inv.app E ≫ (pullback b).map φ ≫
-            (pullbackCompIsoOfCommSq sq').hom.app F) ≫
-              (pullbackCompIsoOfEq hl).hom.app ((pullback b').obj F) := by
-  have hE := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' E
-  have hF := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' F
-  have hn := (pullbackCompIsoOfCommSq sq).hom.naturality φ
-  simp only [Functor.comp_map] at hn
-  rw [← cancel_epi ((pullback t).map ((pullbackCompIsoOfEq hr).hom.app E)), reassoc_of% hE]
-  simp only [Functor.map_comp, Category.assoc, hF, reassoc_of% hn, Iso.hom_inv_id_app_assoc]
-  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id_app, Iso.hom_inv_id_app_assoc]
-  simp
-
 /-- **Pullback of a morphism on an open given on another model.** Let `π` and `π'` compare opens
 `O ⊆ P` and `O' ⊆ G⁻¹ O` with schemes `A ⟶ P` and `A' ⟶ P'`, compatibly with `G : P' ⟶ P` and
 `q : A' ⟶ A`. If a morphism on `O` corresponds to `φ` on `A`, its pullback along `G` to `O'`

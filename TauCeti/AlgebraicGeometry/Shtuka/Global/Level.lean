@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.FiberProduct
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
@@ -83,10 +84,11 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace GlobalShtuka
 
-/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. -/
+/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`, which is
+`pullbackFstMap S i` without its structure over `S`. -/
 abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
-  pullback.mapSnd S.hom f N.hom i.left (Over.w i)
+  (pullbackFstMap S i).left
 
 /-- The morphisms `id_S × i` are compatible with composition. -/
 lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
@@ -636,7 +638,8 @@ with the pullback of `A` to `Spec Ω × N`. -/
   have hsnd : (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop ≫
         (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
       u.left.appTop ≫ (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N'.hom).appTop := by
-    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, pullback.mapSnd_snd]
+    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop]
+    exact congrArg Scheme.Hom.appTop (by simp)
   -- Pulling `A` back to `Spec Ω × N` and then to `Spec Ω × N'` is pulling it back to `N'` first.
   have hA : ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
         ULift.down.{u} ULift.down.{u}).map (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
