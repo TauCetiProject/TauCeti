@@ -69,25 +69,13 @@ variable {A : AbelianScheme (Spec (.of ℂ))} [IsCommMonObj A.toOver] {L : Type*
 
 variable (hL : finrank ℚ L = 2 * A.relativeDimension (IsLocalRing.closedPoint ℂ))
 
-omit [IsCommMonObj A.toOver] in
-include hL in
-private theorem finrank_tangentPeriodLattice_eq :
-    finrank ℤ A.tangentPeriodLattice = finrank ℚ L :=
-  A.finrank_tangentPeriodLattice.trans hL.symm
-
-omit [IsCommMonObj A.toOver] in
-include hL in
-private theorem finrank_eq_two_mul_finrank_tangentSpace :
-    finrank ℚ L = 2 * finrank ℂ A.toAbelianVariety.TangentSpace := by
-  rw [finrank_tangentSpace_toAbelianVariety, hL]
-
 include hL in
 private theorem exists_span_range_tangentAction_eq_top :
     ∃ v : A.toAbelianVariety.TangentSpace,
       Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ tangentAction ρ a v) = ⊤ :=
   TauCeti.NumberField.exists_span_range_action_eq_top (ρ := tangentAction ρ)
     (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice_eq_top
-    (finrank_tangentPeriodLattice_eq hL)
+    (A.finrank_tangentPeriodLattice.trans hL.symm)
 
 /-! ### The CM type -/
 
@@ -96,7 +84,7 @@ private theorem exists_span_range_tangentAction_eq_top :
 of embeddings `L →+* ℂ` through which `𝓞 L` acts on a line of the tangent space at zero. -/
 def tangentCMType : CMType L :=
   CMType.ofAction (tangentAction ρ) (exists_span_range_tangentAction_eq_top ρ hL)
-    (finrank_eq_two_mul_finrank_tangentSpace hL)
+    (by rw [finrank_tangentSpace_toAbelianVariety, hL])
 
 variable {ρ hL}
 
@@ -148,7 +136,7 @@ theorem exists_isUniformization_tangentCMType [Fintype (tangentCMType ρ hL)] :
         e z = 0 ↔ ∃ b ∈ 𝔟, (tangentCMType ρ hL).evaluation b = z := by
   obtain ⟨F, 𝔟, h𝔟, hF, hmem⟩ := CMType.exists_linearEquiv_mem_iff (ρ := tangentAction ρ)
     (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice_eq_top
-    (finrank_tangentPeriodLattice_eq hL) (tangentCMType ρ hL) fun _ ↦ mem_tangentCMType
+    (A.finrank_tangentPeriodLattice.trans hL.symm) (tangentCMType ρ hL) fun _ ↦ mem_tangentCMType
   -- The chosen uniformisation by `ℂᵍ`, precomposed with `ℂ^Φ ≃ T₀A ≃ ℂᵍ`.
   let E := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
   let G := (F.trans E.symm).toContinuousLinearEquiv
@@ -203,7 +191,7 @@ theorem exists_tangentPeriodLattice_tensorRat_linearEquiv :
         a * J (1 ⊗ₜ x) :=
   TauCeti.NumberField.exists_tensorRat_linearEquiv_of_action (ρ := tangentAction ρ)
     (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv)
-    (finrank_tangentPeriodLattice_eq hL)
+    (A.finrank_tangentPeriodLattice.trans hL.symm)
 
 omit [IsCommMonObj A.toOver] in
 /-- `firstHomologyEquivPeriodLattice_singularHomologyMap` for a morphism `g` over `Spec ℂ` that is

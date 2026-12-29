@@ -185,8 +185,8 @@ hypothesis of `TauCeti.CMType.ofAction`. -/
 theorem exists_span_range_action_eq_top (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
     (hspan : Submodule.span k (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) :
     ∃ v : V, Submodule.span k (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤ :=
-  let ⟨v, hv, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    fun h : Λ = ⊥ ↦ (finrank_pos (R := ℚ) (M := L)).ne' (by rw [← hrank, h, finrank_bot])
+  let ⟨v, hv, h0⟩ := Submodule.exists_mem_ne_zero_of_rank_pos
+    (rank_pos_of_finrank_pos (hrank ▸ finrank_pos))
   ⟨v, span_range_action_eq_top hΛ hspan hrank hv h0⟩
 
 end TauCeti.NumberField

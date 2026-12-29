@@ -51,14 +51,6 @@ private theorem tensorEnd_tmul (ρ : 𝓞 L →+* Module.End K V) (z : K) (a : �
   haveI : SMulCommClass (𝓞 L) K V := SMul.comp.smulCommClass ρ
   tensorToModuleEnd_tmul z a v
 
-private theorem tensorEnd_one_tmul (ρ : 𝓞 L →+* Module.End K V) (a : 𝓞 L) (v : V) :
-    tensorEnd ρ (1 ⊗ₜ a) v = ρ a v := by
-  rw [tensorEnd_tmul, one_smul]
-
-private theorem embeddingEval_one_tmul (σ : L →+* K) (a : 𝓞 L) :
-    embeddingEval L K K σ (1 ⊗ₜ a) = σ (a : L) := by
-  rw [embeddingEval_tmul, one_mul, embeddingRingHom_self_apply]
-
 /-- On the eigenspace at `σ`, the algebra `K ⊗ 𝓞 L` acts through evaluation at `σ`. -/
 private theorem tensorEnd_apply_of_mem {ρ : 𝓞 L →+* Module.End K V} {σ : L →+* K} {v : V}
     (hv : v ∈ ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L))) (t : K ⊗[ℤ] 𝓞 L) :
@@ -98,7 +90,8 @@ private theorem tensorEnd_idem_apply (ρ : 𝓞 L →+* Module.End K V) (v₀ : 
 
 private theorem action_component (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) (σ : L →+* K) (a : 𝓞 L) :
     ρ a (component hK ρ v₀ σ) = σ (a : L) • component hK ρ v₀ σ := by
-  rw [← tensorEnd_one_tmul, tensorEnd_component, embeddingEval_one_tmul]
+  simpa only [tensorEnd_tmul, one_smul, embeddingEval_tmul, one_mul, embeddingRingHom_self_apply]
+    using tensorEnd_component hK ρ v₀ σ (1 ⊗ₜ a)
 
 private theorem sum_component (ρ : 𝓞 L →+* Module.End K V) (v₀ : V) :
     ∑ σ, component hK ρ v₀ σ = v₀ := by
@@ -122,7 +115,7 @@ private theorem exists_tensorEnd_eq
     rintro _ ⟨a, rfl⟩
     refine LinearMap.mem_range.2 ⟨1 ⊗ₜ a, ?_⟩
     rw [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply,
-      tensorEnd_one_tmul]
+      tensorEnd_tmul, one_smul]
   simpa only [LinearMap.mem_range, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
     AlgHom.toLinearMap_apply] using h (hv₀ ▸ Submodule.mem_top (x := v))
 

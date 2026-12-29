@@ -217,8 +217,8 @@ theorem exists_linearEquiv_mem_iff [Module.Finite ℤ Λ] (hΛ : ∀ a, ∀ v �
       (∀ (a : 𝓞 L) (c : Φ → ℂ), F (Φ.evaluation (a : L) * c) = ρ a (F c)) ∧
       ∀ c : Φ → ℂ, F c ∈ Λ ↔ ∃ b ∈ 𝔟, Φ.evaluation b = c := by
   have : IsTorsionFree ℤ V := .trans_faithfulSMul ℤ ℂ V
-  obtain ⟨v₀, hv₀, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    fun h : Λ = ⊥ ↦ (finrank_pos (R := ℚ) (M := L)).ne' (by rw [← hrank, h, finrank_bot])
+  obtain ⟨v₀, hv₀, h0⟩ := Submodule.exists_mem_ne_zero_of_rank_pos
+    (rank_pos_of_finrank_pos (hrank ▸ finrank_pos))
   obtain ⟨F, hF, hFmul⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top
     (Embeddings.card L ℂ) (Submodule.span_eq_top_of_span_eq_top ℝ ℂ _
       (span_range_action_eq_top hΛ hspan hrank hv₀ h0)) (P := (· ∈ Φ)) hΦ

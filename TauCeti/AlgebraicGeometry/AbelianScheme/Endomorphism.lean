@@ -43,33 +43,20 @@ private theorem toOverHom_toAbelianVarietyHom_homEquivCommGrp_symm
       f.hom.hom.hom :=
   (toOverHom_toAbelianVarietyHom _).trans (toOverHom_homEquivCommGrp_symm_apply f)
 
-variable {A} in
-/-- The endomorphism of the abelian scheme `A` with the same underlying morphism as an endomorphism
-of the abelian variety `A.toAbelianVariety`. The abelian scheme of `A.toAbelianVariety` is `A` by
-definition. -/
-private noncomputable def ofAbelianVarietyHom (f : A.toAbelianVariety ⟶ A.toAbelianVariety) :
-    A ⟶ A :=
-  ofAbelianVarietyFunctor.map f
-
-omit [IsCommMonObj A.toOver] in
-variable {A} in
-private theorem toOverHom_ofAbelianVarietyHom (f : A.toAbelianVariety ⟶ A.toAbelianVariety) :
-    toOverHom (ofAbelianVarietyHom f) = AbelianVariety.Hom.toOverHom f :=
-  toOverHom_ofAbelianVarietyFunctor_map f
-
 /-- **The endomorphism ring of the commutative group scheme `A` is that of the abelian variety
 `A`**: over a field, the ring isomorphism to the endomorphism ring of `A.toAbelianVariety` that
 keeps the underlying morphism. -/
 noncomputable def toAbelianVarietyEnd :
     End (CommGrp.mk A.toOver) ≃+* AbelianVariety.End A.toAbelianVariety where
   toFun e := AbelianVariety.End.ofHom (toAbelianVarietyHom ((homEquivCommGrp A A).symm e.asHom))
-  invFun x := End.of (homEquivCommGrp A A (ofAbelianVarietyHom x.toHom))
+  -- The abelian scheme of `A.toAbelianVariety` is `A` by definition.
+  invFun x := End.of (homEquivCommGrp A A (ofAbelianVarietyFunctor.map x.toHom))
   left_inv e := End.ext <| (homEquivCommGrp A A).symm.injective <| toOverHom_injective <| by
     rw [Equiv.symm_apply_apply, AbelianVariety.End.toHom_ofHom]
-    exact (toOverHom_ofAbelianVarietyHom _).trans (toOverHom_toAbelianVarietyHom _)
+    exact (toOverHom_ofAbelianVarietyFunctor_map _).trans (toOverHom_toAbelianVarietyHom _)
   right_inv x := AbelianVariety.End.ext <| AbelianVariety.Hom.toOverHom_injective <| by
     rw [AbelianVariety.End.toHom_ofHom, Equiv.symm_apply_apply]
-    exact (toOverHom_toAbelianVarietyHom _).trans (toOverHom_ofAbelianVarietyHom _)
+    exact (toOverHom_toAbelianVarietyHom _).trans (toOverHom_ofAbelianVarietyFunctor_map _)
   map_mul' e e' := AbelianVariety.End.ext <| by
     rw [AbelianVariety.End.toHom_mul, AbelianVariety.End.toHom_ofHom,
       AbelianVariety.End.toHom_ofHom, AbelianVariety.End.toHom_ofHom, End.mul_asHom,
@@ -99,6 +86,6 @@ of the commutative group scheme `A` have the same underlying morphism. -/
 @[simp]
 theorem toAbelianVarietyEnd_symm_apply_hom_hom_hom (x : AbelianVariety.End A.toAbelianVariety) :
     (A.toAbelianVarietyEnd.symm x).asHom.hom.hom.hom = AbelianVariety.Hom.toOverHom x.toHom :=
-  (homEquivCommGrp_apply_hom_hom_hom _).trans (toOverHom_ofAbelianVarietyHom _)
+  (homEquivCommGrp_apply_hom_hom_hom _).trans (toOverHom_ofAbelianVarietyFunctor_map _)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

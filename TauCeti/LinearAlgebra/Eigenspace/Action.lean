@@ -33,7 +33,7 @@ public section
 
 namespace RingHom
 
-variable {S K V : Type*} [Semiring S] [CommRing K] [AddCommGroup V] [Module K V]
+variable {S K V : Type*} [NonAssocSemiring S] [CommRing K] [AddCommGroup V] [Module K V]
 
 /-- The **eigenspace** `V(χ)` of an action `ρ` of `S` on a `K`-module `V` at a ring homomorphism
 `χ : S →+* K`: the largest submodule on which every `a : S` acts as the scalar `χ a`. -/
