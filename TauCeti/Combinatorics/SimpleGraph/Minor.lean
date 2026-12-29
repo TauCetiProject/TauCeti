@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
-public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Data.Fin.VecNotation
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Graph minors
@@ -20,7 +21,8 @@ when such a model exists. On finite graphs this is the usual notion of a graph o
 by deleting edges, deleting isolated vertices and contracting edges (A. E. Brouwer and
 W. H. Haemers, *Spectra of Graphs*, Springer, 2012, Section 7.2).
 
-No finiteness is assumed anywhere in this file.
+Only `IsMinor.finite` and `IsMinor.card_le` assume a finite vertex type. The degree formulation
+of the `K_{1,3}` criterion assumes local finiteness.
 
 ## Main definitions
 
@@ -40,10 +42,10 @@ No finiteness is assumed anywhere in this file.
 * `SimpleGraph.IsMinor.card_le`: a minor of a finite graph has at most as many vertices.
 * `SimpleGraph.isMinor_top_fin_three_iff_not_isAcyclic`: `K₃` is a minor of `G` if and only if
   `G` has a cycle.
-* `SimpleGraph.isMinor_completeBipartiteGraph_iff`: `K_{1,3}` is a minor of `G` if and only if
-  some vertex has at least three neighbours, and
-  `SimpleGraph.isMinor_completeBipartiteGraph_iff_exists_degree` is the same with degrees for a
-  locally finite graph.
+* `SimpleGraph.isMinor_completeBipartiteGraph_fin_one_fin_three_iff` characterizes
+  `K_{1,3}` minors by the existence of a vertex with at least three neighbours.
+  `SimpleGraph.isMinor_completeBipartiteGraph_fin_one_fin_three_iff_exists_three_le_degree`
+  gives the degree formulation for locally finite graphs.
 -/
 
 public section
@@ -54,6 +56,7 @@ variable {V W U : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : SimpleGrap
 
 /-- A **minor model** of `H` in `G`: disjoint connected (so nonempty) branch sets, one for each
 vertex of `H`, with an edge of `G` between the branch sets of adjacent vertices of `H`. -/
+@[ext]
 structure MinorModel (G : SimpleGraph V) (H : SimpleGraph W) where
   /-- The branch set of a vertex of `H`. -/
   branch : W → Set V
@@ -79,7 +82,7 @@ theorem isMinor (M : G.MinorModel H) : G.IsMinor H :=
   ⟨M⟩
 
 /-- Branch sets are nonempty. -/
-theorem nonempty_branch (M : G.MinorModel H) (w : W) : (M.branch w).Nonempty :=
+@[simp] theorem nonempty_branch (M : G.MinorModel H) (w : W) : (M.branch w).Nonempty :=
   Set.nonempty_coe_sort.1 (M.connected w).nonempty
 
 /-- A vertex of `G` lies in the branch set of at most one vertex of `H`. -/
@@ -98,26 +101,21 @@ theorem connected_induce_biUnion (M : G.MinorModel H) {s : Set W}
   have hin : ∀ (w : s) x (hx : x ∈ M.branch w) y (hy : y ∈ M.branch w),
       (G.induce T).Reachable ⟨x, hsub w w.prop hx⟩ ⟨y, hsub w w.prop hy⟩ := fun w x hx y hy ↦
     ((M.connected w).preconnected ⟨x, hx⟩ ⟨y, hy⟩).map (induceHomOfLE G (hsub w w.prop)).toHom
-  -- follow a walk in `H.induce s`, crossing between branch sets along the joining edges
-  have key : ∀ (w w' : s) (_ : (H.induce s).Walk w w') x (hx : x ∈ M.branch w) y
-      (hy : y ∈ M.branch w'),
-      (G.induce T).Reachable ⟨x, hsub w w.prop hx⟩ ⟨y, hsub w' w'.prop hy⟩ := by
-    intro w w' p
-    induction p with
-    | nil => exact hin _
-    | @cons w₁ w₂ w₃ h _ ih =>
-      intro x hx y hy
-      obtain ⟨x', hx', y', hy', hxy⟩ := M.exists_adj _ _ (induce_adj.1 h)
-      have hadj : (G.induce T).Adj ⟨x', hsub w₁ w₁.prop hx'⟩ ⟨y', hsub w₂ w₂.prop hy'⟩ :=
-        induce_adj.2 hxy
-      exact (hin _ x hx x' hx').trans (hadj.reachable.trans (ih y' hy' y hy))
   obtain ⟨w₀⟩ := hs.nonempty
   obtain ⟨x₀, hx₀⟩ := M.nonempty_branch w₀
   rw [connected_iff_exists_forall_reachable]
   refine ⟨⟨x₀, hsub w₀ w₀.prop hx₀⟩, ?_⟩
   rintro ⟨y, hy⟩
   obtain ⟨w, hw, hyw⟩ := Set.mem_iUnion₂.1 hy
-  exact key w₀ ⟨w, hw⟩ (hs.preconnected _ _).some x₀ hx₀ y hyw
+  refine (hs.preconnected w₀ ⟨w, hw⟩).imp_of_adj
+    (p := fun u : s ↦ ∀ z (hz : z ∈ M.branch u),
+      (G.induce T).Reachable ⟨x₀, hsub w₀ w₀.prop hx₀⟩ ⟨z, hsub u u.prop hz⟩)
+    ?_ (hin w₀ x₀ hx₀) y hyw
+  intro u v huv h z hz
+  obtain ⟨a, ha, b, hb, hab⟩ := M.exists_adj _ _ (induce_adj.1 huv)
+  have hadj : (G.induce T).Adj ⟨a, hsub u u.prop ha⟩ ⟨b, hsub v v.prop hb⟩ :=
+    induce_adj.2 hab
+  exact (h a ha).trans (hadj.reachable.trans (hin v b hb z hz))
 
 /-- The minor model of an injective homomorphism `f : H →g G`: the branch set of `w` is the
 singleton `{f w}`. -/
@@ -177,13 +175,21 @@ theorem IsMinor.trans (h₁ : G.IsMinor H) (h₂ : H.IsMinor K) : G.IsMinor K :=
   let ⟨M₂⟩ := h₂
   (M₁.trans M₂).isMinor
 
-/-- A minor of a graph on a finite vertex type has at most as many vertices. -/
-theorem IsMinor.card_le [Finite V] (h : G.IsMinor H) : Nat.card W ≤ Nat.card V := by
+/-- Choosing one vertex per branch embeds the vertex type of a minor into that of the graph. -/
+theorem IsMinor.nonempty_embedding (h : G.IsMinor H) : Nonempty (W ↪ V) := by
   obtain ⟨M⟩ := h
   choose f hf using M.nonempty_branch
-  have hinj : Function.Injective f := fun w w' h ↦ M.eq_of_mem_branch (hf w) (h ▸ hf w')
-  have : Finite W := Finite.of_injective f hinj
-  exact Nat.card_le_card_of_injective f hinj
+  exact ⟨⟨f, fun w w' he ↦ M.eq_of_mem_branch (hf w) (he ▸ hf w')⟩⟩
+
+/-- A minor of a finite graph has finitely many vertices. -/
+theorem IsMinor.finite [Finite V] (h : G.IsMinor H) : Finite W :=
+  let ⟨f⟩ := h.nonempty_embedding
+  Finite.of_injective f f.injective
+
+/-- A minor of a graph on a finite vertex type has at most as many vertices. -/
+theorem IsMinor.card_le [Finite V] (h : G.IsMinor H) : Nat.card W ≤ Nat.card V :=
+  let ⟨f⟩ := h.nonempty_embedding
+  Nat.card_le_card_of_injective f f.injective
 
 /-! ### `K₃` minors and cycles -/
 
@@ -191,8 +197,7 @@ theorem IsMinor.card_le [Finite V] (h : G.IsMinor H) : Nat.card W ≤ Nat.card V
 private theorem isMinor_top_fin_three_of_not_isAcyclic (h : ¬ G.IsAcyclic) :
     G.IsMinor (⊤ : SimpleGraph (Fin 3)) := by
   -- on a cycle `v a z ... w v`, take the branch sets `{v}`, `{a}` and `{z, ..., w}`
-  simp only [IsAcyclic, not_forall, not_not] at h
-  obtain ⟨v, c, hc⟩ := h
+  obtain ⟨v, c, hc⟩ := not_isAcyclic_iff_exists_isCycle.mp h
   cases c with
   | nil => exact absurd hc Walk.not_isCycle_nil
   | @cons _ a _ hva p =>
@@ -272,7 +277,7 @@ theorem isMinor_top_fin_three_iff_not_isAcyclic :
     G.IsMinor (⊤ : SimpleGraph (Fin 3)) ↔ ¬ G.IsAcyclic :=
   ⟨not_isAcyclic_of_isMinor_top_fin_three, isMinor_top_fin_three_of_not_isAcyclic⟩
 
-/-! ### `K_{1,3}` minors and vertices of degree three -/
+/-! ### `K_{1,3}` minors and vertices with at least three neighbours -/
 
 /-- Let `p` be a path from `u` to `v`, with a neighbour `a` of `u` and a neighbour `b ≠ a` of `v`
 off the path. A vertex `s` of the path with a further neighbour `n` off the path, other than `a`
@@ -310,8 +315,8 @@ private theorem Walk.IsPath.exists_three_adj_of_walk {u v a b s t n : V} {p : G.
     · exact ⟨s, hp.exists_three_adj hua hvb hab ha hb hs hsn hn hna hnb⟩
     · exact ih ht hqa.2 hqb.2 hss'.symm hs (Ne.symm hqa.1) (Ne.symm hqb.1)
 
-/-- A connected vertex set `B` with three distinct outside neighbours `l₁`, `l₂`, `l₃`, adjacent
-to `b₁`, `b₂`, `b₃ ∈ B`, contains a vertex with three distinct neighbours. -/
+/-- If a connected vertex set `B` has three distinct outside neighbours `l₁`, `l₂`, `l₃`, adjacent
+to `b₁`, `b₂`, `b₃ ∈ B`, then some vertex of `G` has three distinct neighbours. -/
 private theorem exists_three_adj_of_connected {B : Set V} (hB : (G.induce B).Connected)
     {b₁ b₂ b₃ l₁ l₂ l₃ : V} (hb₁ : b₁ ∈ B) (hb₂ : b₂ ∈ B) (hb₃ : b₃ ∈ B) (hl₁ : l₁ ∉ B)
     (hl₂ : l₂ ∉ B) (hl₃ : l₃ ∉ B) (h₁ : G.Adj b₁ l₁) (h₂ : G.Adj b₂ l₂) (h₃ : G.Adj b₃ l₃)
@@ -320,11 +325,8 @@ private theorem exists_three_adj_of_connected {B : Set V} (hB : (G.induce B).Con
   classical
   let f : G.induce B →g G := (Embedding.induce B).toHom
   -- walks of `G.induce B`, mapped to `G`, stay in `B`
-  have hsupp : ∀ {x y : B} (r : (G.induce B).Walk x y), ∀ z ∈ (r.map f).support, z ∈ B := by
-    intro x y r z hz
-    rw [Walk.support_map, List.mem_map] at hz
-    obtain ⟨z, -, rfl⟩ := hz
-    exact z.prop
+  have hsupp : ∀ {x y : B} (r : (G.induce B).Walk x y), ∀ z ∈ (r.map f).support, z ∈ B :=
+    fun r ↦ r.forall_mem_support_map_induce
   let p := (hB.preconnected ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩).some.toPath
   let q := (hB.preconnected ⟨b₃, hb₃⟩ ⟨b₁, hb₁⟩).some
   have hp : (p.val.map f).IsPath := Walk.IsPath.map Subtype.val_injective p.isPath
@@ -336,7 +338,7 @@ private theorem exists_three_adj_of_connected {B : Set V} (hB : (G.induce B).Con
 
 /-- **`K_{1,3}` minors**: `K_{1,3}` is a minor of `G` if and only if some vertex of `G` has at
 least three neighbours. -/
-theorem isMinor_completeBipartiteGraph_iff :
+theorem isMinor_completeBipartiteGraph_fin_one_fin_three_iff :
     G.IsMinor (completeBipartiteGraph (Fin 1) (Fin 3)) ↔ ∃ v, 3 ≤ (G.neighborSet v).encard := by
   constructor
   · rintro ⟨M⟩
@@ -352,27 +354,21 @@ theorem isMinor_completeBipartiteGraph_iff :
     rw [← Set.encard_eq_three.2 ⟨x, y, z, hxy, hxz, hyz, rfl⟩]
     exact Set.encard_le_encard (by simp [Set.insert_subset_iff, hx, hy, hz])
   · rintro ⟨v, hv⟩
-    obtain ⟨t, hts, ht⟩ := Set.exists_subset_encard_eq hv
-    obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Set.encard_eq_three.1 ht
-    simp only [Set.insert_subset_iff, Set.singleton_subset_iff, mem_neighborSet] at hts
-    obtain ⟨hx, hy, hz⟩ := hts
-    refine IsMinor.of_injective ⟨Sum.elim (fun _ ↦ v) ![x, y, z], ?_⟩ ?_
+    obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective (G.neighborSet v) 3).1 hv
+    have hadj : ∀ i, G.Adj v (f i) := hf
+    refine IsMinor.of_injective ⟨Sum.elim (fun _ ↦ v) f, ?_⟩ ?_
     · rintro (i | i) (j | j) h <;> simp at h
-      · fin_cases j
-        exacts [hx, hy, hz]
-      · fin_cases i
-        exacts [hx.symm, hy.symm, hz.symm]
-    · refine Function.Injective.sumElim (fun _ _ _ ↦ Subsingleton.elim _ _) ?_ ?_
-      · intro i j h
-        fin_cases i <;> fin_cases j <;> simp_all
-      · intro _ j
-        fin_cases j
-        exacts [hx.ne, hy.ne, hz.ne]
+      · exact hadj j
+      · exact (hadj i).symm
+    · exact Function.Injective.sumElim (fun _ _ _ ↦ Subsingleton.elim _ _) hfi
+        (fun _ j ↦ (hadj j).ne)
 
 /-- **`K_{1,3}` minors**, locally finite form: `K_{1,3}` is a minor of a locally finite graph `G`
 if and only if some vertex of `G` has degree at least `3`. -/
-theorem isMinor_completeBipartiteGraph_iff_exists_degree [G.LocallyFinite] :
+theorem isMinor_completeBipartiteGraph_fin_one_fin_three_iff_exists_three_le_degree
+    [G.LocallyFinite] :
     G.IsMinor (completeBipartiteGraph (Fin 1) (Fin 3)) ↔ ∃ v, 3 ≤ G.degree v := by
-  simp only [isMinor_completeBipartiteGraph_iff, encard_neighborSet, Nat.ofNat_le_cast]
+  simp only [isMinor_completeBipartiteGraph_fin_one_fin_three_iff, encard_neighborSet,
+    Nat.ofNat_le_cast]
 
 end SimpleGraph
