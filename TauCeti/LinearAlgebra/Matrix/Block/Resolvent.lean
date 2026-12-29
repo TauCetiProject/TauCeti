@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Algebra.Resolvent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Resolvent
 
 /-!
 # Inverses and resolvents of block diagonal matrices
@@ -49,8 +50,7 @@ theorem inv_smul_one_sub_conj_reindex_blockDiagonal' [Finite ι] (e : (Σ k, m k
       Z * reindex e e (blockDiagonal' fun k ↦ (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹) * Z⁻¹ := by
   have := Fintype.ofFinite ι
   have hconj := spectrum.resolvent_units_conjugate (reindex e e (blockDiagonal' J)) hZ.unit z
-  simp only [resolvent, ← nonsing_inv_eq_ringInverse, Algebra.algebraMap_eq_smul_one,
-    coe_units_inv, IsUnit.unit_spec] at hconj
+  simp only [resolvent_eq_nonsing_inv, coe_units_inv, IsUnit.unit_spec] at hconj
   have hsub : z • (1 : Matrix n n K) - reindex e e (blockDiagonal' J) =
       reindex e e (blockDiagonal' fun k ↦ z • (1 : Matrix (m k) (m k) K) - J k) := by
     have h : (fun k ↦ z • (1 : Matrix (m k) (m k) K) - J k) =
