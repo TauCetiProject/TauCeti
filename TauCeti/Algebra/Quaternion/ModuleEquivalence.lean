@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.CategoryTheory.Endofunctor.Algebra
-public import Mathlib.CategoryTheory.InducedCategory
+public import TauCeti.Algebra.Category.ModuleCat.ConjLinearSpace
 public import TauCeti.Algebra.Quaternion.ConjLinear
 public import TauCeti.Algebra.Quaternion.LinearMap
 
@@ -32,70 +30,9 @@ universe u
 
 namespace TauCeti
 
-/-- A complex vector space with a conjugate-linear operator of prescribed square. -/
-structure ConjLinearSpace (c : ℝ) where
-  /-- The underlying complex space. -/
-  space : ModuleCat.{u} ℂ
-  /-- The conjugate-linear operator. -/
-  j : space →ₛₗ[starRingEnd ℂ] space
-  /-- The operator squares to multiplication by the real parameter. -/
-  j_sq : ∀ x, j (j x) = (c : ℂ) • x
-
 -- This abbreviation shares the induced category and all its morphism lemmas at square -1.
 /-- A complex vector space with a quaternionic structure. -/
 abbrev QuaternionicSpace := ConjLinearSpace (-1)
-
-namespace ConjLinearSpace
-
-attribute [simp] j_sq
-
-variable {c : ℝ} {X Y Z : ConjLinearSpace.{u} c}
-
-/-- View the operator as a structure map into the conjugation twist. -/
-def toCoalgebra (X : ConjLinearSpace.{u} c) :
-    Endofunctor.Coalgebra (ModuleCat.restrictScalars (starRingEnd ℂ)) :=
-  ⟨X.space, ModuleCat.semilinearMapAddEquiv _ _ _ X.j⟩
-
-/-- Morphisms are coalgebra maps for the conjugation twist. -/
-instance : Category.{u} (ConjLinearSpace.{u} c) :=
-  inferInstanceAs (Category (InducedCategory _ (toCoalgebra (c := c))))
-
-/-- The underlying complex-linear map of a morphism. -/
-def hom (f : X ⟶ Y) : X.space ⟶ Y.space := f.hom.f
-
-/-- A morphism intertwines the operators. -/
-theorem comm (f : X ⟶ Y) (x : X.space) : hom f (X.j x) = Y.j (hom f x) :=
-  ConcreteCategory.congr_hom f.hom.h x
-
-/-- Lift a complex-linear map that intertwines the operators. -/
-def homMk (f : X.space ⟶ Y.space) (h : ∀ x, f (X.j x) = Y.j (f x)) : X ⟶ Y :=
-  InducedCategory.homMk (F := toCoalgebra (c := c))
-    ⟨f, ModuleCat.hom_ext (LinearMap.ext h)⟩
-
-/-- Morphisms are determined by their underlying maps. -/
-@[ext] theorem hom_ext {f g : X ⟶ Y} (h : hom f = hom g) : f = g :=
-  InducedCategory.hom_ext (Endofunctor.Coalgebra.ext h)
-
-/-- The lift has the supplied underlying map. -/
-@[simp] theorem hom_homMk (f : X.space ⟶ Y.space) (h : ∀ x, f (X.j x) = Y.j (f x)) :
-    hom (homMk (X := X) (Y := Y) f h) = f := (rfl)
-
-/-- Forgetting the operator preserves identities. -/
-@[simp] theorem hom_id (X : ConjLinearSpace c) : hom (𝟙 X) = 𝟙 X.space := (rfl)
-
-/-- Forgetting the operator preserves composition. -/
-@[simp] theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : hom (f ≫ g) = hom f ≫ hom g := (rfl)
-
-/-- Lift an isomorphism by checking the forward intertwining equation. -/
-def isoMk (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) : X ≅ Y :=
-  InducedCategory.isoMk (F := toCoalgebra (c := c))
-    (Endofunctor.Coalgebra.isoMk e (ModuleCat.hom_ext (LinearMap.ext h)))
-
-/-- The lifted isomorphism has the original forward map. -/
-@[simp] theorem hom_isoMk_hom (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
-    hom (isoMk (X := X) (Y := Y) e h).hom = e.hom := (rfl)
-
-end ConjLinearSpace
 
 end TauCeti
 
@@ -146,22 +83,31 @@ def restrictHamiltonObj (M : ModuleCat.{u} ℍ) : QuaternionicSpace.{u} :=
 
 variable {M N : ModuleCat.{u} ℍ}
 
+/-- The restricted linear map with source and target expressed through the lifted objects. -/
+private def restrictedLinear (f : M ⟶ N) :
+    M.restrictHamiltonObj.space ⟶ N.restrictHamiltonObj.space :=
+  (restrictScalars ofComplex.toRingHom).map f
+
+/-- The restricted morphism intertwines the second generators. -/
+private theorem restrictedLinear_comm (f : M ⟶ N) (x : M.restrictHamiltonObj.space) :
+    restrictedLinear f (M.restrictHamiltonObj.j x) =
+      N.restrictHamiltonObj.j (restrictedLinear f x) := by
+  -- The carrier annotation recovers the source module before evaluating its generator.
+  have h := map_smul f.hom 𝐣 (show M from x)
+  exact (congrArg (restrictedLinear f) (M.restrictHamiltonObj_j x)).trans
+    (h.trans (N.restrictHamiltonObj_j (f x)).symm)
+
 /-- Restriction to complex scalars with the second generator as operator. -/
 def restrictHamilton : ModuleCat.{u} ℍ ⥤ QuaternionicSpace.{u} where
   obj := restrictHamiltonObj
   map := fun {M N} f ↦ ConjLinearSpace.homMk
     (X := M.restrictHamiltonObj) (Y := N.restrictHamiltonObj)
-    ((ModuleCat.restrictScalars ofComplex.toRingHom).map f) fun x ↦ by
-      -- This annotation selects the source module before rewriting the generator action.
-      have h := map_smul f.hom 𝐣 (show M from x)
-      exact (congrArg ((ModuleCat.restrictScalars ofComplex.toRingHom).map f)
-        (M.restrictHamiltonObj_j x)).trans
-        (h.trans (N.restrictHamiltonObj_j (f x)).symm)
-  -- Projecting the lifted maps gives the original restriction maps. Rewriting hom_homMk
-  -- cannot match the restricted carriers at implicit transparency.
+    (restrictedLinear f) (restrictedLinear_comm f)
   map_id M := ConjLinearSpace.hom_ext (by
+    rw [ConjLinearSpace.hom_homMk, ConjLinearSpace.hom_id]
     exact (restrictScalars ofComplex.toRingHom).map_id M)
   map_comp f g := ConjLinearSpace.hom_ext (by
+    simp only [ConjLinearSpace.hom_comp, ConjLinearSpace.hom_homMk]
     exact (restrictScalars ofComplex.toRingHom).map_comp f g)
 
 /-- Restriction on objects retains the quaternionic operator. -/
@@ -177,7 +123,9 @@ theorem restrictHamilton_space (M : ModuleCat.{u} ℍ) :
 @[simp] theorem Hom.restrictHamilton_map_apply (f : M ⟶ N) (x : M) :
     ConjLinearSpace.hom (restrictHamilton.map f) (eqToHom M.restrictHamilton_space.symm x) =
       eqToHom N.restrictHamilton_space.symm (f x) := by
-  exact restrictScalars.map_apply ofComplex.toRingHom f x
+  have h := ConjLinearSpace.hom_homMk (X := M.restrictHamiltonObj) (Y := N.restrictHamiltonObj)
+    (restrictedLinear f) (restrictedLinear_comm f)
+  exact (ConcreteCategory.congr_hom h x).trans (restrictScalars.map_apply ofComplex.toRingHom f x)
 
 /-- Hamilton-linear maps correspond to complex-linear maps between the restricted modules
 that intertwine their quaternionic operators. -/
@@ -195,13 +143,18 @@ def restrictHamiltonHomEquiv (M N : ModuleCat.{u} ℍ) :
   { toFun := restrictHamilton.map
     invFun := fun f ↦ ofHom (e.symm (lift f))
     left_inv := fun f ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦
-      linearMapEquivCommuteJ_symm_apply (complex_smul M) (complex_smul N)
-        (lift (restrictHamilton.map f)) x)
+      (linearMapEquivCommuteJ_symm_apply (complex_smul M) (complex_smul N)
+        (lift (restrictHamilton.map f)) x).trans (Hom.restrictHamilton_map_apply f x))
     right_inv := fun f ↦ ConjLinearSpace.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦
-      linearMapEquivCommuteJ_symm_apply (complex_smul M) (complex_smul N) (lift f) x)) }
+      (Hom.restrictHamilton_map_apply (ofHom (e.symm (lift f))) x).trans
+        (linearMapEquivCommuteJ_symm_apply (complex_smul M) (complex_smul N) (lift f) x))) }
+
+/-- The forward hom equivalence is the restriction functor on morphisms. -/
+@[simp] theorem restrictHamiltonHomEquiv_apply (f : M ⟶ N) :
+    M.restrictHamiltonHomEquiv N f = restrictHamilton.map f := (rfl)
 
 /-- The recovered Hamilton-linear map has the input morphism's values. -/
-@[simp] theorem Hom.restrictHamiltonHomEquiv_symm_apply
+@[simp] theorem restrictHamiltonHomEquiv_symm_apply (M : ModuleCat.{u} ℍ)
     (f : restrictHamilton.obj M ⟶ restrictHamilton.obj N) (x : M) :
     eqToHom N.restrictHamilton_space.symm ((M.restrictHamiltonHomEquiv N).symm f x) =
       ConjLinearSpace.hom f (eqToHom M.restrictHamilton_space.symm x) := by
@@ -239,29 +192,46 @@ theorem smul_toHamilton (q : ℍ) (x : X.space) :
   let := IsScalarTower.restrictScalars ℝ ℂ X.space
   exact actionOfConjLinear_apply X.j (square X) q x
 
-/-- Restricting the extension returns the given space by the identity on vectors. -/
-def restrictHamiltonIso : restrictHamilton.obj X.toHamiltonModule ≅ X := by
+/-- The linear comparison before lifting it to the category with operator. -/
+private def restrictHamiltonLinearIso :
+    (restrictHamilton.obj X.toHamiltonModule).space ≅ X.space := by
   let := Module.restrictScalars ℝ ℂ X.space
   let := IsScalarTower.restrictScalars ℝ ℂ X.space
   have hc (z : ℂ) (x : X.space) :
       (z : ℍ) • X.toHamilton x = X.toHamilton (z • x) :=
     actionOfConjLinear_coeComplex X.j (square X) z x
-  have hj (x : X.space) : 𝐣 • X.toHamilton x = X.toHamilton (X.j x) :=
-    actionOfConjLinear_j X.j (square X) x
   let f : (restrictHamilton.obj X.toHamiltonModule).space →ₗ[ℂ] X.space :=
     { toFun := X.toHamilton.symm
       map_add' := map_add _
       map_smul' := fun z x ↦ (complex_smul X.toHamiltonModule z x).symm.trans (hc z x) }
   let e := LinearEquiv.ofBijective f X.toHamilton.symm.bijective
-  refine ConjLinearSpace.isoMk e.toModuleIso fun x ↦ ?_
+  exact e.toModuleIso
+
+/-- The comparison of complex modules intertwines the quaternionic operators. -/
+private theorem restrictHamiltonLinearIso_comm
+    (x : (restrictHamilton.obj X.toHamiltonModule).space) :
+    X.restrictHamiltonLinearIso.hom ((restrictHamilton.obj X.toHamiltonModule).j x) =
+      X.j (X.restrictHamiltonLinearIso.hom x) := by
+  let := Module.restrictScalars ℝ ℂ X.space
+  let := IsScalarTower.restrictScalars ℝ ℂ X.space
+  have hj (y : X.space) : 𝐣 • X.toHamilton y = X.toHamilton (X.j y) :=
+    actionOfConjLinear_j X.j (square X) y
   exact (congrArg X.toHamilton.symm (X.toHamiltonModule.restrictHamiltonObj_j x)).trans
     (hj x)
+
+/-- Restricting the extension returns the given space by the identity on vectors. -/
+def restrictHamiltonIso : restrictHamilton.obj X.toHamiltonModule ≅ X :=
+  ConjLinearSpace.isoMk (restrictHamiltonLinearIso X) X.restrictHamiltonLinearIso_comm
 
 /-- The comparison returns each original vector. -/
 @[simp] theorem restrictHamiltonIso_hom_apply (x : X.space) :
     ConjLinearSpace.hom X.restrictHamiltonIso.hom
-      (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x)) = x :=
-  X.toHamilton.symm_apply_apply x
+      (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x)) = x := by
+  have h := ConjLinearSpace.hom_isoMk_hom (X := restrictHamilton.obj X.toHamiltonModule)
+    (Y := X) X.restrictHamiltonLinearIso X.restrictHamiltonLinearIso_comm
+  exact (ConcreteCategory.congr_hom h
+    (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x))).trans
+      (X.toHamilton.symm_apply_apply x)
 
 end TauCeti.QuaternionicSpace
 
@@ -288,7 +258,16 @@ def moduleEquivalence : ModuleCat.{u} ℍ ≌ QuaternionicSpace.{u} :=
 /-- The explicit extension agrees up to isomorphism with the inverse equivalence. -/
 def inverseIso (X : QuaternionicSpace.{u}) :
     X.toHamiltonModule ≅ moduleEquivalence.inverse.obj X :=
-  ModuleCat.restrictHamilton.preimageIso
-    (X.restrictHamiltonIso ≪≫ (moduleEquivalence.counitIso.app X).symm)
+  moduleEquivalence.functor.preimageIso
+    (eqToIso (congrArg (fun F ↦ F.obj X.toHamiltonModule) moduleEquivalence_functor) ≪≫
+      X.restrictHamiltonIso ≪≫ (moduleEquivalence.counitIso.app X).symm)
+
+/-- The inverse comparison lifts the explicit restriction isomorphism followed by the
+inverse counit, after identifying the forward functor with restriction. -/
+theorem inverseIso_def (X : QuaternionicSpace.{u}) :
+    X.inverseIso =
+      moduleEquivalence.functor.preimageIso
+        (eqToIso (congrArg (fun F ↦ F.obj X.toHamiltonModule) moduleEquivalence_functor) ≪≫
+          X.restrictHamiltonIso ≪≫ (moduleEquivalence.counitIso.app X).symm) := (rfl)
 
 end TauCeti.QuaternionicSpace
