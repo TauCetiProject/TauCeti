@@ -31,6 +31,13 @@ of the pair groupoid on a smooth map `p` with regular value `m₀` is smooth exa
 trivialisation is a diffeomorphism
 (`TauCeti.PairGroupoid.isLieGroupoidAction_iff_contMDiff_equivProdFiber`).
 
+Without a base point, a smooth action on a smooth map `p : X → M` is a coherent family of
+identifications of the fibres of `p`, bijections `θ m n : p⁻¹(m) ≃ p⁻¹(n)` with
+`θ n k ∘ θ m n = θ m k`, for which the total map `X × M → X`, `(x, n) ↦ θ (p x) n x`, is smooth
+(`TauCeti.PairGroupoid.isLieGroupoidAction_ofFiberIdentification_iff`). The total map is defined on
+the whole product `X × M`, so its smoothness involves neither the fibre product on which an action
+is defined nor the manifold structures of the fibres.
+
 ## Main definitions
 
 * `TauCeti.PairGroupoid.diffeomorphProdFiber`: the smooth trivialisation `X ≃ M × p⁻¹(m₀)` of the
@@ -43,6 +50,10 @@ trivialisation is a diffeomorphism
 * `TauCeti.PairGroupoid.isLieGroupoidAction_prod`: the pair groupoid acts smoothly on `M × F → M`.
 * `TauCeti.PairGroupoid.isLieGroupoidAction_iff_contMDiff_equivProdFiber`: smoothness of an action
   is smoothness of its trivialisation and of the inverse.
+* `TauCeti.PairGroupoid.isLieGroupoidAction_iff_contMDiff_act`: an action of the pair groupoid on a
+  smooth map `p : X → M` is smooth exactly when `(x, n) ↦ (n, p x) · x` is smooth on `X × M`.
+* `TauCeti.PairGroupoid.isLieGroupoidAction_ofFiberIdentification_iff`: for smooth `p`, the action
+  given by coherent identifications of the fibres is smooth exactly when their total map is.
 
 ## References
 
@@ -223,5 +234,44 @@ theorem isLieGroupoidAction_iff_contMDiff_equivProdFiber {p : X → Codiscrete M
       fun r ↦ GroupoidAction.act_eq_equivProdFiber_symm m₀ r.val.1 r.val.2 r.property⟩
   exact h.2.comp <| ((contMDiff_objects_iff.1 (IsLieGroupoid.contMDiff_target I (I.prod I)
     (Codiscrete M))).comp contMDiff_fst).prodMk (h.1.comp contMDiff_snd).snd
+
+/-! ### Smoothness without a base point -/
+
+/-- **Smoothness of an action of the pair groupoid, without a base point.** An action of the pair
+groupoid of `M` on a smooth map `p : X → M` is smooth exactly when the map `(x, n) ↦ (n, p x) · x`,
+which moves the point `x` to the fibre over `n`, is smooth on `X × M`. -/
+theorem isLieGroupoidAction_iff_contMDiff_act {p : X → Codiscrete M}
+    [GroupoidAction (Codiscrete M) p] (hp : ContMDiff K I ∞ p) :
+    IsLieGroupoidAction I (I.prod I) K p ↔
+      ContMDiff (K.prod I) K ∞ fun q : X × M ↦
+        GroupoidAction.act (⟨p q.1, Codiscrete.mk q.2, default⟩ : Quiver.Total (Codiscrete M))
+          q.1 rfl := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ isLieGroupoidAction_of_eq I (I.prod I) hp
+    (Φ := fun r ↦ GroupoidAction.act
+      (⟨p r.2, r.1.right, default⟩ : Quiver.Total (Codiscrete M)) r.2 rfl) ?_ fun r ↦ ?_⟩
+  · have ha : ContMDiff (K.prod I) (I.prod I) ∞ fun q : X × M ↦
+        (⟨p q.1, Codiscrete.mk q.2, default⟩ : Quiver.Total (Codiscrete M)) :=
+      contMDiff_arrows_iff.2 ⟨hp.comp contMDiff_fst, contMDiff_objects_iff.2 contMDiff_snd⟩
+    exact ha.groupoidAct I (I.prod I) le_rfl contMDiff_fst fun _ ↦ rfl
+  · exact h.comp <| contMDiff_snd.prodMk <| (contMDiff_objects_iff.1
+      (IsLieGroupoid.contMDiff_target I (I.prod I) (Codiscrete M))).comp contMDiff_fst
+  · obtain ⟨⟨⟨m, n, f⟩, x⟩, h : m = p x⟩ := r
+    subst h
+    exact GroupoidAction.act_congr (congrArg (Quiver.Total.mk _ _) (Subsingleton.elim _ _)) rfl _ _
+
+/-- **Smooth actions of the pair groupoid are smooth coherent identifications of the fibres.** For a
+smooth map `p : X → M` and bijections `θ m n : p⁻¹(m) ≃ p⁻¹(n)` with `θ n k ∘ θ m n = θ m k`, the
+corresponding action of the pair groupoid is smooth exactly when `(x, n) ↦ θ (p x) n x` is smooth on
+`X × M`. -/
+theorem isLieGroupoidAction_ofFiberIdentification_iff {p : X → Codiscrete M}
+    (hp : ContMDiff K I ∞ p)
+    (θ : ∀ m n : M, {x : X // p x = Codiscrete.mk m} ≃ {x : X // p x = Codiscrete.mk n})
+    (hθ : ∀ m n k y, θ n k (θ m n y) = θ m k y) :
+    letI := GroupoidAction.ofFiberIdentification θ hθ
+    IsLieGroupoidAction I (I.prod I) K p ↔
+      ContMDiff (K.prod I) K ∞ fun q : X × M ↦ (θ (p q.1).as q.2 ⟨q.1, rfl⟩ : X) :=
+  letI := GroupoidAction.ofFiberIdentification θ hθ
+  (isLieGroupoidAction_iff_contMDiff_act I K hp).trans <| contMDiff_congr fun q ↦
+    GroupoidAction.act_ofFiberIdentification θ hθ ⟨p q.1, Codiscrete.mk q.2, default⟩ q.1 rfl
 
 end TauCeti.PairGroupoid

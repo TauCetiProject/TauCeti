@@ -33,7 +33,11 @@ identifications of the fibres of `p`: the families of bijections `θ m n : p⁻�
 equivariant maps are the maps over `M` commuting with these identifications
 (`TauCeti.GroupoidAction.isEquivariant_codiscrete_iff`).
 
-The smooth version is in `TauCeti.Geometry.Manifold.Groupoid.PairAction`.
+The smooth versions of the trivialisation and of both correspondences are in
+`TauCeti.Geometry.Manifold.Groupoid.PairAction`, that of the trivialisation with one base point for
+each piece of the base is in `TauCeti.Geometry.Manifold.Groupoid.PairAction.Components`, and the
+independence of the fibre functors from the base point is in
+`TauCeti.Geometry.Manifold.Groupoid.PairAction.FiberIdentification`.
 
 ## Main definitions
 
@@ -257,19 +261,10 @@ pair groupoid of `M` on `p : X → M` gives the bijection `x ↦ (p x, (b i, p x
 from `X` onto the disjoint union of the products `π⁻¹(i) × p⁻¹(b i)`, with inverse
 `(m, y) ↦ (m, b i) · y`. The point `b i` need not lie in `π⁻¹(i)`. -/
 def equivSigmaProdFiber {ι : Type*} (π : M → ι) (b : ι → M) :
-    X ≃ Σ i, {m : M // π m = i} × {x : X // p x = Codiscrete.mk (b i)} where
-  toFun x := ⟨π (p x).as, ⟨(p x).as, rfl⟩, (equivProdFiber p (b (π (p x).as)) x).2⟩
-  invFun z := (equivProdFiber p (b z.1)).symm (z.2.1, z.2.2)
-  left_inv x := (Equiv.symm_apply_eq _).2 (Prod.ext (equivProdFiber_apply_fst _ x).symm rfl)
-  right_inv z := by
-    obtain ⟨i, ⟨m, hm⟩, y⟩ := z
-    have h := (equivProdFiber p (b i)).apply_symm_apply (m, y)
-    dsimp only
-    generalize (equivProdFiber p (b i)).symm (m, y) = x at h ⊢
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
-    obtain rfl : (p x).as = m := (equivProdFiber_apply_fst _ x).symm.trans h₁
-    subst hm
-    exact Sigma.ext rfl (heq_of_eq (Prod.ext rfl h₂))
+    X ≃ Σ i, {m : M // π m = i} × {x : X // p x = Codiscrete.mk (b i)} :=
+  (Equiv.sigmaFiberEquiv fun x ↦ π (p x).as).symm.trans <| Equiv.sigmaCongrRight fun i ↦
+    ((equivProdFiber p (b i)).subtypeEquiv fun _ ↦ Iff.rfl).trans
+      (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun m ↦ π m = i))
 
 /-- Over the piece `π⁻¹(i)` the componentwise trivialisation is the trivialisation with base point
 `b i`. -/
@@ -278,6 +273,27 @@ theorem equivSigmaProdFiber_apply {ι : Type*} (π : M → ι) (b : ι → M) {i
     equivSigmaProdFiber p π b x = ⟨i, ⟨(p x).as, h⟩, (equivProdFiber p (b i) x).2⟩ := by
   subst h
   rfl
+
+/-- The componentwise trivialisation sends `x` to the summand of the piece containing `p x`. -/
+@[simp]
+theorem equivSigmaProdFiber_apply_fst {ι : Type*} (π : M → ι) (b : ι → M) (x : X) :
+    (equivSigmaProdFiber p π b x).1 = π (p x).as :=
+  (rfl)
+
+/-- The componentwise trivialisation lies over `M`. -/
+@[simp]
+theorem coe_equivSigmaProdFiber_apply_snd_fst {ι : Type*} (π : M → ι) (b : ι → M) (x : X) :
+    ((equivSigmaProdFiber p π b x).2.1 : M) = (p x).as :=
+  (rfl)
+
+/-- The fibre component of the componentwise trivialisation at `x` is `(b i, p x) · x`, where
+`i = π (p x)`. -/
+@[simp]
+theorem coe_equivSigmaProdFiber_apply_snd_snd {ι : Type*} (π : M → ι) (b : ι → M) (x : X) :
+    ((equivSigmaProdFiber p π b x).2.2 : X) =
+      act ⟨p x, Codiscrete.mk (b (π (p x).as)), default⟩ x rfl := by
+  rw [equivSigmaProdFiber_apply π b x rfl]
+  exact coe_equivProdFiber_apply_snd _ x
 
 /-- The inverse of the componentwise trivialisation sends `(m, y)` in `π⁻¹(i) × p⁻¹(b i)` to
 `(m, b i) · y`. -/

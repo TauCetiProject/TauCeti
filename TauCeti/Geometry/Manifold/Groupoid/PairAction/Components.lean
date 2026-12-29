@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.PairAction
 public import TauCeti.Geometry.Manifold.Instances.Sigma
-import TauCeti.Analysis.Convex.PathConnected
+public import TauCeti.Geometry.Manifold.Topology
+public import TauCeti.Topology.LocallyConstant.ConnectedComponents
 import TauCeti.Geometry.Manifold.ContMDiff.Sigma
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
@@ -127,24 +128,14 @@ end LocallyConstant
 
 section Components
 
-include I in
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] in
-/-- The map sending a point of a manifold to its connected component is locally constant. -/
-theorem isLocallyConstant_connectedComponentsMk :
-    IsLocallyConstant (ConnectedComponents.mk : M → ConnectedComponents M) :=
-  have := I.convex_range.locallyPathConnectedSpace'
-  have : LocallyConnectedSpace H :=
-    I.isClosedEmbedding.isEmbedding.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  (IsLocallyConstant.iff_continuous _).2 ConnectedComponents.continuous_coe
-
 /-- **Over a disconnected base a smooth action of the pair groupoid is trivial componentwise, with
 one base point for each component.** For a choice of points `b c : M`, one for every connected
 component `c` of `M`, the diffeomorphism `x ↦ (p x, (b c, p x) · x)`, for `p x` in the component
 `c`, from `X` onto the disjoint union of the products `c × p⁻¹(b c)`. -/
 abbrev diffeomorphSigmaComponents (b : ConnectedComponents M → M) :=
-  diffeomorphSigmaFiber I K p (isLocallyConstant_connectedComponentsMk I) b
+  diffeomorphSigmaFiber I K p
+    (haveI := I.locallyPathConnectedSpace_of_chartedSpace M
+     isLocallyConstant_connectedComponentsMk) b
 
 end Components
 

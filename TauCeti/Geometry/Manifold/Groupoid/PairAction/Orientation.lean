@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.PairAction
 public import TauCeti.Geometry.Manifold.Instances.MoebiusBand
-import TauCeti.Geometry.Manifold.Immersion.Diffeomorph
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.Submersion
 import TauCeti.Geometry.Manifold.Orientation.AddCircle
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
 # The Möbius band has no pair-groupoid action over the circle
@@ -107,10 +107,9 @@ theorem SmoothMappingTorus.not_exists_isLieGroupoidAction_proj {E H F : Type*}
     rw [range_mk]
     ext z
     simp
-  have hmk := isSmoothEmbedding_mk φ 0
-  let e := (hmk.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)).diffeomorphOfImmersions
-    hmk.isImmersion (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
-      hreg).isImmersion (funext fun _ ↦ rfl)
+  obtain ⟨e, _⟩ := (isSmoothEmbedding_mk φ 0).exists_diffeomorph_of_range_eq
+    (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) hreg)
+    (hrange.trans Subtype.range_coe.symm)
   have : IsManifold I 1 F := .of_le (n := ∞) (by simp)
   exact (e.orientable_iff (by simp)).1
     ⟨⟨o.reindex (finCongr ((Fintype.card_fin m).symm.trans o.card_eq))⟩⟩
