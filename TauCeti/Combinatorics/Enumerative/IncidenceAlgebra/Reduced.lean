@@ -42,6 +42,8 @@ the exponential ones.
   particular the Möbius function is.
 * `TauCeti.IsBinomialPoset.coe_ringInverse_reducedIncidenceAlgebra`: inverses in the reduced
   incidence algebra are those of the incidence algebra.
+* `TauCeti.IsBinomialPoset.mk_smul_mul_mk_smul`: products of the power series `∑_n f(n) xⁿ / B(n)`,
+  computed by sums over intervals.
 * `TauCeti.IsBinomialPoset.sum_range_mu`,
   `TauCeti.IsBinomialPoset.reducedEquivPowerSeries_mu`: the recursion for the values `μ(n)`, and
   `∑_n μ(n) xⁿ / B(n) = (∑_n xⁿ / B(n))⁻¹`.
@@ -359,6 +361,13 @@ private theorem ofPowerSeries_apply (h : IsBinomialPoset P B) (p : K⟦X⟧) {s 
 
 variable [Algebra ℚ K]
 
+private theorem ofPowerSeries_mk_apply (h : IsBinomialPoset P B) (a : ℕ → K) {s t : P}
+    (hst : s ≤ t) :
+    (h.ofPowerSeries (.mk fun n ↦ (B n : ℚ)⁻¹ • a n) : IncidenceAlgebra K P) s t =
+      a (grade ℕ t - grade ℕ s) := by
+  rw [h.ofPowerSeries_apply _ hst, coeff_mk, mul_smul_comm,
+    inv_natCast_smul_natCast_mul (h.factorial_pos _).ne']
+
 private theorem ofPowerSeries_bijective (h : IsBinomialPoset P B) :
     Function.Bijective (h.ofPowerSeries (K := K)) := by
   refine ⟨fun p q hpq ↦ ?_, fun f ↦ ?_⟩
@@ -369,8 +378,7 @@ private theorem ofPowerSeries_bijective (h : IsBinomialPoset P B) :
       (h.factorial_pos (grade ℕ t)).ne'] using ht
   · obtain ⟨a, ha⟩ := isReducedFun_iff_exists.1 f.property
     refine ⟨.mk fun n ↦ (B n : ℚ)⁻¹ • a n, Subtype.ext <| IncidenceAlgebra.ext fun s t hst ↦ ?_⟩
-    rw [h.ofPowerSeries_apply _ hst, coeff_mk, mul_smul_comm,
-      inv_natCast_smul_natCast_mul (h.factorial_pos _).ne', ha s t hst]
+    rw [h.ofPowerSeries_mk_apply a hst, ha s t hst]
 
 variable (K) in
 /-- **The reduced incidence algebra as an algebra of power series**: over a `ℚ`-algebra `K`, the
@@ -410,12 +418,47 @@ theorem reducedEquivPowerSeries_eq_mk (h : IsBinomialPoset P B) {f : h.reducedIn
   obtain ⟨t, rfl⟩ := h.exists_grade_eq n
   simpa [ha ⊥ t bot_le] using h.coeff_reducedEquivPowerSeries f (bot_le (a := t))
 
+/-- The reduced function with power series `∑ n, a n / B n * X ^ n` has value `a n` on the intervals
+of length `n`. -/
+-- The priority is above that of `reducedEquivPowerSeries_symm_apply`, which would leave the factors
+-- `B n` and `(B n)⁻¹` in the result.
+@[simp high]
+theorem reducedEquivPowerSeries_symm_mk (h : IsBinomialPoset P B) (a : ℕ → K) {s t : P}
+    (hst : s ≤ t) :
+    ((h.reducedEquivPowerSeries K).symm (.mk fun n ↦ (B n : ℚ)⁻¹ • a n) :
+      IncidenceAlgebra K P) s t = a (grade ℕ t - grade ℕ s) :=
+  h.ofPowerSeries_mk_apply a hst
+
+omit [DecidableEq P] in
+/-- The product of `∑ n, a n / B n * X ^ n` and `∑ n, b n / B n * X ^ n` is
+`∑ n, c n / B n * X ^ n` if the convolution of the reduced functions with values `a n` and `b n` on
+the intervals of length `n` has the values `c n`. -/
+theorem mk_smul_mul_mk_smul (h : IsBinomialPoset P B) {a b c : ℕ → K}
+    (habc : ∀ s t : P, s ≤ t → ∑ u ∈ Icc s t, a (grade ℕ u - grade ℕ s) *
+      b (grade ℕ t - grade ℕ u) = c (grade ℕ t - grade ℕ s)) :
+    (.mk fun n ↦ (B n : ℚ)⁻¹ • a n : K⟦X⟧) * .mk (fun n ↦ (B n : ℚ)⁻¹ • b n) =
+      .mk fun n ↦ (B n : ℚ)⁻¹ • c n := by
+  classical
+  refine (h.reducedEquivPowerSeries K).symm.injective (Subtype.ext ?_)
+  ext s t hst
+  rw [map_mul, Subalgebra.coe_mul, IncidenceAlgebra.mul_apply,
+    h.reducedEquivPowerSeries_symm_mk c hst, ← habc s t hst]
+  refine sum_congr rfl fun u hu ↦ ?_
+  rw [h.reducedEquivPowerSeries_symm_mk a (mem_Icc.1 hu).1,
+    h.reducedEquivPowerSeries_symm_mk b (mem_Icc.1 hu).2]
+
 /-- The power series of the zeta function is `∑ n, X ^ n / B n`. -/
 theorem reducedEquivPowerSeries_zeta (h : IsBinomialPoset P B) [DecidableLE P] :
     h.reducedEquivPowerSeries K ⟨zeta K, h.mem_reducedIncidenceAlgebra.2 isReducedFun_zeta⟩ =
       .mk fun n ↦ algebraMap ℚ K (B n : ℚ)⁻¹ := by
   rw [h.reducedEquivPowerSeries_eq_mk (a := 1) fun s t hst ↦ zeta_of_le hst]
   simp [Algebra.algebraMap_eq_smul_one]
+
+omit [DecidableEq P] in
+/-- The series `∑ n, X ^ n / B n` has constant coefficient `1`. -/
+theorem constantCoeff_mk_inv_factorial (h : IsBinomialPoset P B) :
+    constantCoeff (.mk fun n ↦ algebraMap ℚ K (B n : ℚ)⁻¹) = 1 := by
+  rw [constantCoeff_mk, h.factorial_zero, Nat.cast_one, inv_one, map_one]
 
 end CommSemiring
 

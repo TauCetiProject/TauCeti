@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
 # The integer twists of a projective bundle
@@ -41,18 +43,33 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
   bundles on `P(E)`.
 * `tensorZPowTwistingSheafIso S E n`: the isomorphism `𝒪(1)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`,
   compatible with multiplication by `𝒪(1)`.
+* `twistingSheafObjTensorIso S E h` and `tensorPowTwistingSheafIso S E m n`: the isomorphisms
+  `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(k)` for `m + n = k` and `𝒪(m)ⁿ ≅ 𝒪(n * m)` of the underlying `𝒪`-modules.
+* `tensorTwistingSheafIso S E F h`: the isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` for
+  `m + n = k`, natural in the module `F`.
+* `tensorRightTwistingSheafZeroIso S E`: the isomorphism between `- ⊗ 𝒪(0)` and the identity
+  functor.
+* `tensorTwistingSheafAdjunction S E h`: for `m + n = 0`, the adjunction between `- ⊗ 𝒪(m)` and
+  `- ⊗ 𝒪(n)`, whose unit and counit are isomorphisms.
+* `pullbackTwistAdjunction S E n`: the adjunction between `π^*(-) ⊗ 𝒪(-n)` and `π_*(- ⊗ 𝒪(n))`, for
+  the projection `π : P(E) ⟶ S`.
 
-When `E` is of finite type, the projection `P(E) ⟶ S` is proper, in particular quasi-compact, so
-the positive twists `𝒪(n)` are relatively ample for it.
+When the projection `P(E) ⟶ S` is quasi-compact, for instance when `E` is of finite type, the
+positive twists `𝒪(n)` are relatively ample for it.
 
 ## Main results
 
 * `twistingSheafTensorObjIso_right_unitality`: tensoring `𝒪 ≅ 𝒪(0)` with `𝒪(m)` on the left and
   then multiplying, `𝒪(m) ⊗ 𝒪 ≅ 𝒪(m) ⊗ 𝒪(0) ≅ 𝒪(m)`, is the right unitor.
+* `isFiniteLocallyFree_pullback_tensor_twistingSheaf`: for a vector bundle `V` on `S`, the twists
+  `π^* V ⊗ 𝒪(n)` are vector bundles.
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
-* `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
-  relatively ample for the projection `P(E) ⟶ S`.
+* `isRelativelyAmple_twistingSheaf`: if the projection `P(E) ⟶ S` is quasi-compact and `n > 0`, the
+  twist `𝒪(n)` is relatively ample for it.
+* `AlgebraicGeometry.Scheme.isRelativelyAmple_pullback_twistingSheaf`: if `Y` is affine over `P(E)`
+  and quasi-compact over `S`, and `n > 0`, the pullback of `𝒪(n)` to `Y` is relatively ample over
+  `S`.
 
 ## References
 
@@ -197,6 +214,185 @@ theorem tensorZPowTwistingSheafIso_one :
     tensorZPowTwistingSheafIso S E 1 = ρ_ (twistingSheaf S E 1) :=
   (symAlg S E).relativeProjTensorZPowTwistingSheafIso_one _
 
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(k)` of `𝒪`-modules for `m + n = k`: the isomorphism underlying
+`twistingSheafTensorObjIso`, with the degree of the target up to equality. -/
+def twistingSheafObjTensorIso {m n k : ℤ} (h : m + n = k) :
+    (twistingSheaf S E m).obj ⊗ (twistingSheaf S E n).obj ≅ (twistingSheaf S E k).obj :=
+  (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+    (twistingSheafTensorObjIso S E m n ≪≫ eqToIso (congrArg (twistingSheaf S E) h))
+
+/-- In degree `m + n`, the isomorphism `twistingSheafObjTensorIso` is the one underlying
+`twistingSheafTensorObjIso`. -/
+@[simp]
+theorem twistingSheafObjTensorIso_rfl_hom (m n : ℤ) :
+    (twistingSheafObjTensorIso S E (rfl : m + n = m + n)).hom =
+      (twistingSheafTensorObjIso S E m n).hom.hom := by
+  simp [twistingSheafObjTensorIso]
+
+open MonoidalCategory in
+/-- Twisting a module `F` on `P(E)` by `𝒪(m)` and then by `𝒪(n)` is twisting it by `𝒪(k)`, for
+`m + n = k`. -/
+def tensorTwistingSheafIso (F : (projectiveBundle S E).Modules) {m n k : ℤ} (h : m + n = k) :
+    (F ⊗ (twistingSheaf S E m).obj) ⊗ (twistingSheaf S E n).obj ≅ F ⊗ (twistingSheaf S E k).obj :=
+  α_ _ _ _ ≪≫ whiskerLeftIso F (twistingSheafObjTensorIso S E h)
+
+open MonoidalCategory in
+/-- Twisting by `𝒪(0)` is isomorphic to the identity functor. -/
+def tensorRightTwistingSheafZeroIso :
+    tensorRight (twistingSheaf S E 0).obj ≅ 𝟭 (projectiveBundle S E).Modules :=
+  (tensoringRight _).mapIso ((SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+    (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ rightUnitorNatIso _
+
+open MonoidalCategory in
+@[simp]
+theorem tensorRightTwistingSheafZeroIso_hom_app (F : (projectiveBundle S E).Modules) :
+    (tensorRightTwistingSheafZeroIso S E).hom.app F =
+      F ◁ (tensorUnitIsoTwistingSheafZero S E).inv.hom ≫ (ρ_ F).hom :=
+  (rfl)
+
+open MonoidalCategory in
+@[simp]
+theorem tensorRightTwistingSheafZeroIso_inv_app (F : (projectiveBundle S E).Modules) :
+    (tensorRightTwistingSheafZeroIso S E).inv.app F =
+      (ρ_ F).inv ≫ F ◁ (tensorUnitIsoTwistingSheafZero S E).hom.hom :=
+  (rfl)
+
+open MonoidalCategory in
+/-- `tensorTwistingSheafIso` is the associator followed by `F ⊗ (𝒪(m) ⊗ 𝒪(n)) ≅ F ⊗ 𝒪(k)`. -/
+theorem tensorTwistingSheafIso_hom (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).hom =
+      (α_ _ _ _).hom ≫ F ◁ (twistingSheafObjTensorIso S E h).hom :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The inverse of `tensorTwistingSheafIso` is `F ⊗ 𝒪(k) ≅ F ⊗ (𝒪(m) ⊗ 𝒪(n))` followed by the
+inverse associator. -/
+theorem tensorTwistingSheafIso_inv (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).inv =
+      F ◁ (twistingSheafObjTensorIso S E h).inv ≫ (α_ _ _ _).inv :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` is natural in `F`. -/
+@[reassoc]
+theorem tensorTwistingSheafIso_hom_naturality {F G : (projectiveBundle S E).Modules} (f : F ⟶ G)
+    {m n k : ℤ} (h : m + n = k) :
+    f ▷ (twistingSheaf S E m).obj ▷ (twistingSheaf S E n).obj ≫
+        (tensorTwistingSheafIso S E G h).hom =
+      (tensorTwistingSheafIso S E F h).hom ≫ f ▷ (twistingSheaf S E k).obj := by
+  simp [tensorTwistingSheafIso_hom, whisker_exchange]
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪` for `m + n = 0`. -/
+private def twistingSheafObjTensorUnitIso {m n : ℤ} (h : m + n = 0) :
+    (twistingSheaf S E m).obj ⊗ (twistingSheaf S E n).obj ≅ 𝟙_ (projectiveBundle S E).Modules :=
+  twistingSheafObjTensorIso S E h ≪≫
+    ((SheafOfModules.isInvertible _).ι.mapIso (tensorUnitIsoTwistingSheafZero S E)).symm
+
+open MonoidalCategory in
+/-- For `m + n = 0`, twisting by `𝒪(m)` is left adjoint to twisting by `𝒪(n)`. The counit is the
+isomorphism `(F ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ F` (`tensorTwistingSheafAdjunction_counit_app`). The unit is an
+isomorphism as well, by `CategoryTheory.Adjunction.instIsIsoFunctorUnitOfIsEquivalence`, since
+tensoring with an invertible sheaf is an equivalence of categories. -/
+def tensorTwistingSheafAdjunction {m n : ℤ} (h : m + n = 0) :
+    tensorRight (twistingSheaf S E m).obj ⊣ tensorRight (twistingSheaf S E n).obj :=
+  (tensorRightEquivalenceOfIso (twistingSheafObjTensorUnitIso S E h)
+    (twistingSheafObjTensorUnitIso S E (add_comm n m ▸ h))).toAdjunction
+
+/-- The counit of `tensorTwistingSheafAdjunction` is `(F ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ F ⊗ 𝒪(0) ≅ F`. -/
+@[simp, reassoc]
+theorem tensorTwistingSheafAdjunction_counit_app {m n : ℤ} (h : m + n = 0)
+    (F : (projectiveBundle S E).Modules) :
+    (tensorTwistingSheafAdjunction S E h).counit.app F =
+      (tensorTwistingSheafIso S E F (add_comm n m ▸ h)).hom ≫
+        (tensorRightTwistingSheafZeroIso S E).hom.app F := by
+  simp [tensorTwistingSheafAdjunction, tensorTwistingSheafIso_hom, twistingSheafObjTensorUnitIso]
+
+open MonoidalCategory in
+/-- The unit `F ⟶ (F ⊗ 𝒪(m)) ⊗ 𝒪(n)` of `tensorTwistingSheafAdjunction`, twisted by `𝒪(m)`, is the
+inverse of `((F ⊗ 𝒪(m)) ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ (F ⊗ 𝒪(m)) ⊗ 𝒪(0) ≅ F ⊗ 𝒪(m)`. This determines the unit, as
+twisting is faithful. -/
+@[reassoc]
+theorem tensorTwistingSheafAdjunction_unit_app_whiskerRight {m n : ℤ} (h : m + n = 0)
+    (F : (projectiveBundle S E).Modules) :
+    (tensorTwistingSheafAdjunction S E h).unit.app F ▷ (twistingSheaf S E m).obj ≫
+        (tensorTwistingSheafIso S E (F ⊗ (twistingSheaf S E m).obj) (add_comm n m ▸ h)).hom ≫
+          (tensorRightTwistingSheafZeroIso S E).hom.app (F ⊗ (twistingSheaf S E m).obj) =
+      𝟙 (F ⊗ (twistingSheaf S E m).obj) := by
+  rw [← tensorTwistingSheafAdjunction_counit_app S E h]
+  exact (tensorTwistingSheafAdjunction S E h).left_triangle_components F
+
+open MonoidalCategory in
+/-- The functor `N ↦ π^* N ⊗ 𝒪(-n)` is left adjoint to `F ↦ π_*(F ⊗ 𝒪(n))`. -/
+def pullbackTwistAdjunction (n : ℤ) :
+    Scheme.Modules.pullback (projection S E) ⋙ tensorRight (twistingSheaf S E (-n)).obj ⊣
+      tensorRight (twistingSheaf S E n).obj ⋙ Scheme.Modules.pushforward (projection S E) :=
+  (Scheme.Modules.pullbackPushforwardAdjunction (projection S E)).comp
+    (tensorTwistingSheafAdjunction S E (neg_add_cancel n))
+
+open MonoidalCategory in
+/-- The unit `N ⟶ π_*((π^* N ⊗ 𝒪(-n)) ⊗ 𝒪(n))` is the unit `N ⟶ π_* π^* N`, up to an
+isomorphism. -/
+@[simp, reassoc]
+theorem pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) :
+    (pullbackTwistAdjunction S E n).unit.app N =
+      (Scheme.Modules.pullbackPushforwardAdjunction (projection S E)).unit.app N ≫
+        (Scheme.Modules.pushforward (projection S E)).map
+          ((tensorTwistingSheafAdjunction S E (neg_add_cancel n)).unit.app
+            ((Scheme.Modules.pullback (projection S E)).obj N)) :=
+  Adjunction.comp_unit_app _ _ N
+
+open MonoidalCategory in
+/-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is the counit for `F ⊗ 𝒪(n)`, twisted by
+`𝒪(-n)`, up to an isomorphism. -/
+@[simp, reassoc]
+theorem pullbackTwistAdjunction_counit_app (n : ℤ) (F : (projectiveBundle S E).Modules) :
+    (pullbackTwistAdjunction S E n).counit.app F =
+      (Scheme.Modules.pullbackPushforwardAdjunction (projection S E)).counit.app
+        (F ⊗ (twistingSheaf S E n).obj) ▷ (twistingSheaf S E (-n)).obj ≫
+          (tensorTwistingSheafAdjunction S E (neg_add_cancel n)).counit.app F :=
+  Adjunction.comp_counit_app _ _ F
+
+open MonoidalCategory in
+/-- The tensor powers of a twisting sheaf: `𝒪(m)ⁿ ≅ 𝒪(n * m)` for `m ∈ ℤ` and `n ∈ ℕ`. -/
+def tensorPowTwistingSheafIso (m : ℤ) : (n : ℕ) →
+    (TauCeti.tensorPow (twistingSheaf S E m).obj n ≅ (twistingSheaf S E (n * m)).obj)
+  | 0 => (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+      (tensorUnitIsoTwistingSheafZero S E ≪≫
+        eqToIso (congrArg (twistingSheaf S E) (by simp : (0 : ℤ) = (0 : ℕ) * m)))
+  | n + 1 => whiskerLeftIso _ (tensorPowTwistingSheafIso m n) ≪≫
+      twistingSheafObjTensorIso S E (by push_cast; ring)
+
+/-- The isomorphism `𝒪(m)⁰ ≅ 𝒪(0 * m)` is the identification `𝒪 ≅ 𝒪(0)`. -/
+@[simp]
+theorem tensorPowTwistingSheafIso_zero (m : ℤ) :
+    tensorPowTwistingSheafIso S E m 0 =
+      (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+        (tensorUnitIsoTwistingSheafZero S E ≪≫
+          eqToIso (congrArg (twistingSheaf S E) (by simp : (0 : ℤ) = (0 : ℕ) * m))) :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m)ⁿ⁺¹ ≅ 𝒪((n + 1) * m)` is multiplication by `𝒪(m)` after
+`𝒪(m)ⁿ ≅ 𝒪(n * m)`. -/
+theorem tensorPowTwistingSheafIso_succ (m : ℤ) (n : ℕ) :
+    tensorPowTwistingSheafIso S E m (n + 1) =
+      whiskerLeftIso _ (tensorPowTwistingSheafIso S E m n) ≪≫
+        twistingSheafObjTensorIso S E (by push_cast; ring) :=
+  (rfl)
+
+open MonoidalCategory in
+/-- For a vector bundle `V` on `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles. -/
+theorem isFiniteLocallyFree_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) (n : ℤ) :
+    Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)
+      ((Scheme.Modules.pullback (projection S E)).obj V.obj ⊗ (twistingSheaf S E n).obj) :=
+  (Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)).prop_tensor
+    (Scheme.Modules.isFiniteLocallyFree_pullback _ V.property)
+    ((InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S E n)).property
+
 /-- **`𝒪(m) ≅ 𝒪(1)^{⊗ m}` on a projective bundle**: in the group of line-bundle classes of `P(E)`,
 the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`, for every `m ∈ ℤ`. -/
 theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
@@ -204,17 +400,29 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
   CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow _
     (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) m
 
-/-- **The positive twists of the projective bundle of a finite-type module are relatively
-ample.** For `E` of finite type and `n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively
-ample for the projection `P(E) ⟶ S`. -/
-theorem isRelativelyAmple_twistingSheaf [E.IsFiniteType] {n : ℤ} (hn : 0 < n) :
+/-- **Positive twists on a scheme affine over a projective bundle are relatively ample.** If
+`g : Y ⟶ P(E)` is an affine morphism, `Y` is quasi-compact over `S` and `n > 0`, the pullback to `Y`
+of the twisting sheaf `𝒪(n)` of `P(E)` is relatively ample over `S`. The projective bundle itself
+need not be quasi-compact over `S`. -/
+theorem _root_.AlgebraicGeometry.Scheme.isRelativelyAmple_pullback_twistingSheaf {Y : Scheme.{u}}
+    (g : Y ⟶ projectiveBundle S E) [IsAffineHom g] [QuasiCompact (g ≫ projection S E)]
+    {n : ℤ} (hn : 0 < n) :
+    (LineBundleClass.pullback g (LineBundleClass.mk (twistingSheaf S E n))).IsRelativelyAmple
+      (g ≫ projection S E) :=
+  -- The projection of `P(E)` is that of the relative `Proj` of `Sym E`.
+  (@CommMon.isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top _ _ _
+    (iSup_basicOpen_symAlg_eq_top S E) _ g ‹IsAffineHom g› _ hn).mpr
+    ‹QuasiCompact (g ≫ projection S E)›
+
+/-- **The positive twists of a projective bundle quasi-compact over the base are relatively
+ample.** If the projection `P(E) ⟶ S` is quasi-compact, for instance if `E` is of finite type, and
+`n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively ample for this projection. -/
+theorem isRelativelyAmple_twistingSheaf [QuasiCompact (projection S E)] {n : ℤ} (hn : 0 < n) :
     (LineBundleClass.mk (twistingSheaf S E n)).IsRelativelyAmple (projection S E) :=
-  -- `Sym E` is generated in degree one, and the projection is proper, so quasi-compact.
+  -- `Sym E` is generated in degree one, and the projection is that of its relative `Proj`.
   (CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff _
-    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr <|
-    have : IsProper (projection S E) :=
-      isProper_relativeProjToBase_gradedSymmetricAlgebra ⟨E, inferInstance⟩
-    inferInstance
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr
+      ‹QuasiCompact (projection S E)›
 
 end projectiveBundle
 

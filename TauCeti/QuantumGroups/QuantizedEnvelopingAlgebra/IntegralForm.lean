@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
@@ -49,6 +51,10 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main results
 
+* `algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one`: `[n choose r]` in `vᵢ` maps to
+  `n choose r` in a ring in which `v^dᵢ = 1`.
+* `isUnit_laurentQuantumBinomialAt_iff`: `[n choose r]` in `vᵢ` is a unit of `A` exactly when
+  `r = 0` or `r = n`.
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
   `k_mem_integralForm`, `simpleToralBinomial_mem_integralForm`, `toralBinomial_mem_integralForm`,
   and, when `vᵢ ≠ vᵢ⁻¹`, `e_mem_integralForm` and `f_mem_integralForm`.
@@ -60,10 +66,15 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
 * `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
   `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
-  anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`: so is `U_A^+` under `reverse`.
+  anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`,
+  `reverse_mem_integralFormNegative_iff`: so are `U_A^+` and `U_A^-` under `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
+* `antipodeLinearEquiv_symm_mem_integralForm`: `U_A` is stable under the inverse of the antipode.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
+* `integralFormPositiveEquivNegative`: the isomorphism `U_A^+ ≃ U_A^-` given by the Chevalley
+  involution; `chevalleyInvolution_mem_integralFormNegative_iff`,
+  `chevalleyInvolution_mem_integralFormPositive_iff`: the statements for elements.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -114,14 +125,38 @@ theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) 
     laurentQuantumBinomialAt D i n r = 0 := by
   simp [laurentQuantumBinomialAt_def, h]
 
+/-- `[2 choose 1] = vᵢ + vᵢ⁻¹`. -/
+theorem laurentQuantumBinomialAt_two_one (i : ι) :
+    laurentQuantumBinomialAt D i 2 1 = T (D.symmetrizer i) + T (-D.symmetrizer i) := by
+  have h := laurentQuantumInteger_natCast_eq_sum 2
+  rw [Nat.cast_ofNat] at h
+  have hinv : ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit⁻¹ : ℤ[T;T⁻¹]ˣ) =
+      (T (-D.symmetrizer i) : ℤ[T;T⁻¹]) := by
+    simpa using val_isUnit_T_unit_inv_pow (R := ℤ) (D.symmetrizer i) 1
+  simp [laurentQuantumBinomialAt_def, h, sum_range_succ, laurentEval_T, hinv, add_comm]
+
+/-- The Gaussian binomial `[n choose r]` in `vᵢ` is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or
+`r = n`: at `v = 1` it is the binomial coefficient `n.choose r`. -/
+theorem isUnit_laurentQuantumBinomialAt_iff (i : ι) {n r : ℕ} :
+    IsUnit (laurentQuantumBinomialAt D i n r) ↔ r = 0 ∨ r = n := by
+  rw [laurentQuantumBinomialAt_def, isUnit_laurentEval_laurentQuantumBinomial_iff]
+
 /-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
 @[simp]
 theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι)
     (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
+  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval_laurentQuantumBinomial]
   simp
+
+/-- If `v^dᵢ = 1` in a ring `R` over `ℤ[v, v⁻¹]`, for example if `v = 1`, then `[n choose r]` in
+`vᵢ` is `n choose r` in `R`. -/
+theorem algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one {R : Type*} [Ring R]
+    [Algebra ℤ[T;T⁻¹] R] {i : ι} (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n r) = n.choose r := by
+  rw [laurentQuantumBinomialAt_def, algebraMap_laurentEval_of_eq_one (by rwa [IsUnit.unit_spec]),
+    laurentEval_one_laurentQuantumBinomial]
 
 end LaurentQuantumBinomialAt
 
@@ -178,12 +213,13 @@ theorem subset_integralForm : integralFormGenerators D K ⊆ integralForm D K :=
 @[simp] theorem adjoin_preimage_integralFormGenerators :
     Algebra.adjoin ℤ[T;T⁻¹]
       ((↑) ⁻¹' integralFormGenerators D K : Set (integralForm D K)) = ⊤ := by
-  have h (S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)))
-      (hS : S = Algebra.adjoin ℤ[T;T⁻¹] (integralFormGenerators D K)) :
-      Algebra.adjoin ℤ[T;T⁻¹] ((↑) ⁻¹' integralFormGenerators D K : Set S) = ⊤ := by
-    subst hS
-    exact Algebra.adjoin_adjoin_coe_preimage
-  exact h _ (integralForm_def D K)
+  have h := Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
+    (S := integralForm D K)
+    (fun x : integralFormGenerators D K => ⟨x, subset_integralForm D K x.property⟩)
+    (by rw [Subtype.range_coe, integralForm_def])
+  convert h using 2
+  ext x
+  simp [Subtype.ext_iff]
 
 variable {D K}
 
@@ -516,6 +552,14 @@ theorem chevalleyInvolution_mem_integralForm
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
 
+/-- The inverse of the antipode maps `U_A` into itself. -/
+theorem antipodeLinearEquiv_symm_mem_integralForm
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
+    (antipodeLinearEquiv D (laurentParameter K)).symm x ∈ integralForm D K := by
+  rw [antipodeLinearEquiv_symm_apply]
+  exact chevalleyInvolution_mem_integralForm
+    (antipodeLinearEquiv_mem_integralForm (chevalleyInvolution_mem_integralForm hx))
+
 variable (D K) in
 /-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
 noncomputable def integralFormChevalleyInvolution :
@@ -588,6 +632,26 @@ theorem reverse_mem_integralFormPositive_iff
     reverse D (laurentParameter K) x ∈ integralFormPositive D K ↔ x ∈ integralFormPositive D K :=
   ⟨fun h => by simpa using reverse_mem_integralFormPositive h, reverse_mem_integralFormPositive⟩
 
+/-- The anti-involution `reverse` maps `U_A^-` into itself. -/
+theorem reverse_mem_integralFormNegative
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormNegative D K) :
+    reverse D (laurentParameter K) x ∈ integralFormNegative D K := by
+  refine integralFormNegative_induction (fun i n => ?_) (fun a => ?_) (fun x y hx hy => ?_)
+    (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_f_mem_integralFormNegative (D := D) (K := K) i n
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · rw [map_add]; exact add_mem hx hy
+  · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The anti-involution `reverse` preserves `U_A^-`. -/
+@[simp]
+theorem reverse_mem_integralFormNegative_iff
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    reverse D (laurentParameter K) x ∈ integralFormNegative D K ↔ x ∈ integralFormNegative D K :=
+  ⟨fun h => by simpa using reverse_mem_integralFormNegative h, reverse_mem_integralFormNegative⟩
+
 variable (D K) in
 /-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
 @[simp]
@@ -613,6 +677,52 @@ theorem map_chevalleyInvolution_integralFormNegative :
         AlgHom.id ℤ[T;T⁻¹] _ := AlgHom.ext fun x => by simp
   rw [← map_chevalleyInvolution_integralFormPositive, Subalgebra.map_map, h, Subalgebra.map_id]
 
+variable (D K) in
+/-- The isomorphism from `U_A^+` onto `U_A^-` given by the Chevalley involution. -/
+noncomputable def integralFormPositiveEquivNegative :
+    integralFormPositive D K ≃ₐ[ℤ[T;T⁻¹]] integralFormNegative D K :=
+  (((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ (by
+      rw [AlgEquiv.toAlgHom_restrictScalars, map_chevalleyInvolution_integralFormPositive]))
+
+/-- The isomorphism `U_A^+ ≃ U_A^-` is the Chevalley involution on underlying elements. -/
+@[simp]
+theorem coe_integralFormPositiveEquivNegative (x : integralFormPositive D K) :
+    (integralFormPositiveEquivNegative D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x := by
+  rw [integralFormPositiveEquivNegative, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, AlgEquiv.restrictScalars_apply]
+
+/-- The inverse isomorphism `U_A^- ≃ U_A^+` is the Chevalley involution on underlying elements. -/
+@[simp]
+theorem coe_integralFormPositiveEquivNegative_symm (x : integralFormNegative D K) :
+    ((integralFormPositiveEquivNegative D K).symm x :
+        QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x := by
+  obtain ⟨y, rfl⟩ := (integralFormPositiveEquivNegative D K).surjective x
+  rw [AlgEquiv.symm_apply_apply, coe_integralFormPositiveEquivNegative,
+    chevalleyInvolution_chevalleyInvolution]
+
+/-- The Chevalley involution maps `x` into `U_A^-` exactly when `x` is in `U_A^+`. -/
+@[simp]
+theorem chevalleyInvolution_mem_integralFormNegative_iff
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    chevalleyInvolution D (laurentParameter K) x ∈ integralFormNegative D K ↔
+      x ∈ integralFormPositive D K := by
+  constructor
+  · intro h
+    simpa using ((integralFormPositiveEquivNegative D K).symm ⟨_, h⟩).property
+  · intro h
+    simpa using (integralFormPositiveEquivNegative D K ⟨x, h⟩).property
+
+/-- The Chevalley involution maps `x` into `U_A^+` exactly when `x` is in `U_A^-`. -/
+@[simp]
+theorem chevalleyInvolution_mem_integralFormPositive_iff
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    chevalleyInvolution D (laurentParameter K) x ∈ integralFormPositive D K ↔
+      x ∈ integralFormNegative D K := by
+  rw [← chevalleyInvolution_mem_integralFormNegative_iff, chevalleyInvolution_chevalleyInvolution]
+
 /-- An element of `f` has image in `U_A^-` under `negativeHalf` exactly when it has image in `U_A^+`
 under `positiveHalf`. -/
 theorem negativeHalf_mem_integralFormNegative_iff
@@ -623,6 +733,22 @@ theorem negativeHalf_mem_integralFormNegative_iff
   rw [← map_chevalleyInvolution_integralFormPositive, ← chevalleyInvolution_positiveHalf]
   simp only [Subalgebra.mem_map, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply,
     EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
+
+/-- The isomorphism `U_A^+ ≃ U_A^-` sends `Eᵢ^(n)` to `Fᵢ^(n)`. -/
+@[simp]
+theorem integralFormPositiveEquivNegative_quantumDividedPower (i : ι) (n : ℕ) :
+    integralFormPositiveEquivNegative D K
+        ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ =
+      ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ :=
+  Subtype.ext ((coe_integralFormPositiveEquivNegative _).trans (by simp))
+
+/-- The inverse isomorphism `U_A^- ≃ U_A^+` sends `Fᵢ^(n)` to `Eᵢ^(n)`. -/
+@[simp]
+theorem integralFormPositiveEquivNegative_symm_quantumDividedPower (i : ι) (n : ℕ) :
+    (integralFormPositiveEquivNegative D K).symm
+        ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ =
+      ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ :=
+  Subtype.ext ((coe_integralFormPositiveEquivNegative_symm _).trans (by simp))
 
 /-! ### Rescaling the generators by units of `ℤ[v, v⁻¹]` -/
 

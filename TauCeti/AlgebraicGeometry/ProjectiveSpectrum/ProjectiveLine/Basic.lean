@@ -449,6 +449,13 @@ theorem polynomialChartι_over (i : Fin 2) :
   intro c
   exact (awayEquivPolynomial R i).commutes c
 
+/-- The standard polynomial charts of the projective line are affine morphisms. -/
+instance isAffineHom_polynomialChartι (i : Fin 2) : IsAffineHom (polynomialChartι R i) := by
+  have : IsAffineHom (polynomialChartι R i ≫ (projectiveLine R ↘ Spec (.of R))) := by
+    rw [polynomialChartι_over]
+    infer_instance
+  exact .of_comp _ (projectiveLine R ↘ Spec (.of R))
+
 /-- The image of the polynomial chart is the standard projective basic open. -/
 theorem opensRange_polynomialChartι (i : Fin 2) :
     (polynomialChartι R i).opensRange = Proj.basicOpen 𝒜 (coord R i) := by
@@ -979,6 +986,18 @@ theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
 
 variable [IsDomain R]
 
+/-- The constant polynomial `C a` on either chart has generic germ equal to the image of
+`a` in the function field of the projective line over a domain. -/
+@[simp] theorem germToFunctionField_chartSectionsEquiv_symm_C (i : Fin 2) (a : R) :
+    (projectiveLine R).germToFunctionField (awayι R i ''ᵁ ⊤)
+        ((chartSectionsEquiv R i).symm (C a)) =
+      algebraMap R (projectiveLine R).functionField a := by
+  rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToFunctionField_eq_comp_appLE R _ (awayι R i ''ᵁ ⊤), RingHom.comp_apply]
+  congr 1
+  rw [RingEquiv.symm_apply_eq, CommRingCat.comp_apply, chartSectionsEquiv_appLE,
+    Iso.inv_hom_id_apply]
+
 /-- **The function field of the projective line over a domain `R` is `R(X)`**, as an `R`-algebra:
 it is the fraction field of the ring `R[X]` of functions on the chart `D₊(X₀)`, the function
 `X₁ / X₀` on that chart going to `X` (`functionFieldEquiv_germToFunctionField`). -/
@@ -1007,6 +1026,7 @@ theorem functionFieldEquiv_germToFunctionField (a : Γ(projectiveLine R, awayι 
 /-- The identification of the function field of the projective line with `R(X)` sends the
 function `X₁ / X₀`, the function on the chart `D₊(X₀)` restricting to `X₁ / X₀`
 (`chartSectionsEquiv_symm_X`), to `X`. -/
+@[simp ←]
 theorem functionFieldEquiv_symm_X :
     (functionFieldEquiv R).symm RatFunc.X =
       (projectiveLine R).germToFunctionField _ ((chartSectionsEquiv R 0).symm X) := by
@@ -1052,6 +1072,15 @@ theorem germToFunctionField_affineCoordinate_one :
   rw [map_mul, map_one, TopCat.Presheaf.germ_res_apply,
     TopCat.Presheaf.germ_res_apply, germToFunctionField_affineCoordinate_zero] at h
   exact eq_inv_of_mul_eq_one_right h
+
+/-- The generic germ of the polynomial variable on the second chart is the reciprocal coordinate. -/
+@[simp]
+theorem germToFunctionField_chartSectionsEquiv_one_symm_X :
+    (projectiveLine R).germToFunctionField (awayι R 1 ''ᵁ ⊤)
+      ((chartSectionsEquiv R 1).symm X) = (coordinateFunction R)⁻¹ := by
+  rw [chartSectionsEquiv_symm_X_eq_affineCoordinate, ← germToFunctionField_affineCoordinate_one]
+  exact TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
+    (eqToHom (image_awayι_top R 1)) _ _ _
 
 end projectiveLine
 

@@ -99,7 +99,7 @@ theorem exists_op_smul_mem_connectedComponent [PreconnectedSpace B]
   -- `f` is invariant under the right action, so constant along the fibres.
   have hfib (y z : ManifoldTotalSpace G P)
       (h : ManifoldTotalSpace.proj G P y = ManifoldTotalSpace.proj G P z) : f y = f z := by
-    obtain ⟨k, rfl⟩ := exists_op_smul_eq_of_proj_eq h
+    obtain ⟨k, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G h
     refine propext ⟨fun ⟨g, hg⟩ ↦ ⟨k⁻¹ * g, ?_⟩, fun ⟨g, hg⟩ ↦ ⟨k * g, ?_⟩⟩
     · simpa [smul_smul, ← op_mul] using hg
     · simpa [smul_smul, ← op_mul] using hg

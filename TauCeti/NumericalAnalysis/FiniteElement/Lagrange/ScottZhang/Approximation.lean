@@ -32,10 +32,19 @@ approximation estimates for `u ∈ W^{s+1,p}`, `s ≤ k`, with constants dependi
   `‖u - I u‖_{Lᵖ(K)} ≤ C ∑_{K' ∩ K ≠ ∅} h_K'^(s+1) |u|_{s+1,p,K'}` and
   `‖∇(u - I u)‖_{Lᵖ(K)} ≤ C ∑_{K' ∩ K ≠ ∅} h_K'^s |u|_{s+1,p,K'}` if `d ≥ 2`, and in dimension one
   the same estimates with only the term `K' = K` in the sums;
-* summed over the mesh (`TauCeti.SimplicialMesh.exists_scottZhang`),
+* on one cell, for `u ∈ W^{1,p}`
+  (`TauCeti.SimplicialMesh.exists_inv_cellDiam_mul_norm_value_sub_add_norm_gradient_sub_le`),
+  `h_K⁻¹ ‖u - I u‖_{Lᵖ(K)} + ‖∇(u - I u)‖_{Lᵖ(K)} ≤ C ∑_{K' ∩ K ≠ ∅} ‖∇u‖_{Lᵖ(K')}`;
+* summed over the mesh
+  (`TauCeti.SimplicialMesh.exists_sum_rpow_le_of_isScottZhangNodeFunctional`),
   `∑_K ‖u - I u‖_{Lᵖ(K)}^p ≤ C ∑_K (h_K^(s+1) |u|_{s+1,p,K})^p` and
-  `∑_K ‖∇(u - I u)‖_{Lᵖ(K)}^p ≤ C ∑_K (h_K^s |u|_{s+1,p,K})^p`,
-  for a bounded projection onto the Lagrange space that preserves `W₀^{1,p}`.
+  `∑_K ‖∇(u - I u)‖_{Lᵖ(K)}^p ≤ C ∑_K (h_K^s |u|_{s+1,p,K})^p`.
+
+Like the local estimates, the summed ones are stated for every Lagrange function whose nodal values
+are Scott–Zhang moments of `u`, so they can be combined with the other estimates of
+`ScottZhang/Stability.lean` and `ScottZhang/Infinity.lean` for the same functionals.
+`TauCeti.SimplicialMesh.exists_scottZhang` gives them for a bounded projection onto the Lagrange
+space that preserves `W₀^{1,p}`.
 
 Unlike nodal interpolation, `I` needs no point values of `u`, so the estimates hold whatever the
 dimension. With Céa's lemma they give convergence rates of the finite element method.
@@ -214,18 +223,6 @@ private theorem exists_abs_apply_sub_le_sum (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ
 
 /-! ### Estimates on one cell -/
 
-/-- Cells that meet have comparable diameters in dimension at least two, and a cell is comparable
-to itself in every dimension. -/
-private theorem cellDiam_le_max_mul_cellDiam {σ : ℝ}
-    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) (hM : M.HasConnectedStars)
-    {i j : Fin M.numCells} (h : i = j ∨ n ≠ 0)
-    (hij : ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty) :
-    (M.cell i).cellDiam ≤ max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1 * (M.cell j).cellDiam := by
-  obtain rfl | hn := h
-  · exact le_mul_of_one_le_left (M.cell i).cellDiam_nonneg (le_max_right _ _)
-  · exact (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM hij).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
-
 open scoped Classical in
 /-- The scaled interpolation error on a cell is bounded by the scaled errors of any polynomials
 chosen on the cells meeting it, weighted by powers of the ratios of the diameters. Only the cells
@@ -376,7 +373,8 @@ theorem exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (hn : 1 
     exists_norm_value_sub_add_mul_norm_gradient_sub_le_of_isScottZhangNodeFunctional
       (n := n) hp hk hs σ
   set e : ℝ := (n + 1) * (1 / p).toReal
-  set κ : ℝ := max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1
+  -- Neighbouring cells have comparable diameters.
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1) σ
   refine ⟨C * κ ^ e * κ ^ (s + 1), by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
   refine (happrox M hM L hL u v hv i fun j _ ↦ hσ j).trans ?_
   simp only [Finset.mul_sum]
@@ -384,16 +382,11 @@ theorem exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (hn : 1 
   have hij := (Finset.mem_filter.1 hj).right
   have hh := (M.cell i).cellDiam_nonneg
   have hhj := (M.cell j).cellDiam_nonneg
-  -- Neighbouring cells have comparable diameters.
-  have hcmp {a b : Fin M.numCells}
-      (hab : ((M.cell a).closedInterior ∩ (M.cell b).closedInterior).Nonempty) :
-      (M.cell a).cellDiam ≤ κ * (M.cell b).cellDiam :=
-    cellDiam_le_max_mul_cellDiam hσ hM (.inr (by omega)) hab
   have hratio : (M.cell i).cellDiam / (M.cell j).cellDiam ≤ κ :=
-    (div_le_iff₀ (M.cell j).cellDiam_pos).2 (hcmp hij)
+    (div_le_iff₀ (M.cell j).cellDiam_pos).2 (hcmp M hσ hM (.inr (by omega)) hij)
   have hpow : (M.cell j).cellDiam ^ (s + 1) ≤ κ ^ (s + 1) * (M.cell i).cellDiam ^ (s + 1) := by
     rw [← mul_pow]
-    exact pow_le_pow_left₀ hhj (hcmp (by rwa [inter_comm])) _
+    exact pow_le_pow_left₀ hhj (hcmp M hσ hM (.inr (by omega)) (by rwa [inter_comm])) _
   calc _ ≤ C * (κ ^ e * (κ ^ (s + 1) * (M.cell i).cellDiam ^ (s + 1)) *
         Wkp.seminorm (s + 1) (s + 1) le_rfl
           (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u)) := by
@@ -434,8 +427,7 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
               (M.cell j).cellDiam ^ s * E j := by
   obtain ⟨C₁, hC₁, hBH⟩ := exists_cellSeminorm_firstOrder_sub_le (d := n + 1) (p := p) k σ
   obtain ⟨C₂, hC₂, hcell⟩ := exists_cellSeminorm_sub_le_sum (n := n) hp hk σ
-  set κ : ℝ := max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1
-  have hκ : 1 ≤ κ := le_max_right _ _
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1) σ
   set e : ℝ := (n + 1) * (1 / p).toReal
   set D : ℝ := C₂ * (κ ^ e * C₁)
   refine ⟨D * κ, by positivity, fun M hσ hM L hL s hs u v hv i ↦ ?_⟩
@@ -456,7 +448,7 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
     -- The ratios of the diameters are bounded.
     exact mul_le_mul (Real.rpow_le_rpow (div_nonneg (M.cell i).cellDiam_nonneg
       (M.cell j).cellDiam_nonneg) ((div_le_iff₀ (M.cell j).cellDiam_pos).2
-        (cellDiam_le_max_mul_cellDiam hσ hM (hj.imp_left Eq.symm) hij)) (by positivity)) (hq j)
+        (hcmp M hσ hM (hj.imp Eq.symm (by omega)) hij)) (by positivity)) (hq j)
       (apply_nonneg _ _) (by positivity)
   constructor
   · calc ‖W1p.value w‖ ≤ _ := (M.cell i).norm_value_le_cellSeminorm w
@@ -472,7 +464,7 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
       obtain ⟨-, hj, hij⟩ := Finset.mem_filter.1 hj
       rw [pow_succ', mul_assoc]
       exact mul_le_mul_of_nonneg_right
-        (cellDiam_le_max_mul_cellDiam hσ hM hj (inter_comm _ _ ▸ hij)) (hE j s)
+        (hcmp M hσ hM (hj.imp_right (by omega)) (inter_comm _ _ ▸ hij)) (hE j s)
     refine le_of_mul_le_mul_left ?_ (M.cell i).cellDiam_pos
     calc (M.cell i).cellDiam * ‖W1p.gradient w‖
         ≤ _ := (M.cell i).cellDiam_mul_norm_gradient_le_cellSeminorm w
@@ -481,7 +473,118 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
           gcongr
       _ = _ := by ring
 
+open scoped Classical in
+/-- **Local approximation of a `W^{1,p}` function by Scott–Zhang interpolation.** Let
+`1 ≤ p < ∞`, `0 < k` and `σ` be given. There is `C ≥ 0` such that on every mesh with connected
+stars whose cells satisfy `h ≤ σ ρ`, if `L_a` are Scott–Zhang moment functionals at the global
+nodes, `u ∈ W^{1,p}` and `v` is the Lagrange function of degree `k` with `v(a) = L_a u`, then on
+every cell `K`
+
+`h_K⁻¹ ‖u - v‖_{Lᵖ(K)} + ‖∇(u - v)‖_{Lᵖ(K)} ≤ C ∑_{K' ∩ K ≠ ∅} ‖∇u‖_{Lᵖ(K')}`.
+
+This is the case `s = 0` of
+`TauCeti.SimplicialMesh.exists_norm_value_sub_le_and_norm_gradient_sub_le`, with the error in `Lᵖ`
+scaled by the diameter of `K` itself. Only the gradient of `u` enters, which is what a Fortin
+operator bounded in the `W^{1,p}` seminorm needs. -/
+theorem exists_inv_cellDiam_mul_norm_value_sub_add_norm_gradient_sub_le (hp : p ≠ ⊤) (hk : 0 < k)
+    (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ L : M.globalNodes k → StrongDual ℝ (W1p volume M.domainOpens p),
+      (∀ a, M.IsScottZhangNodeFunctional hp a (L a)) →
+      ∀ (u : W1p volume M.domainOpens p) (v : M.lagrangeSpace k),
+      (∀ a : M.globalNodes k, v.val a = L a u) → ∀ i : Fin M.numCells,
+        let w := W1p.restrictL (M.cellOpen_le_domainOpens i)
+          (u - (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p))
+        (M.cell i).cellDiam⁻¹ * ‖W1p.value w‖ + ‖W1p.gradient w‖ ≤
+          C * ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+            ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖ := by
+  obtain ⟨C, hC, happrox⟩ := exists_norm_value_sub_le_and_norm_gradient_sub_le (n := n) hp hk σ
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1) σ
+  refine ⟨C * κ + C, by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
+  intro w
+  -- `u` is a Sobolev function of order `0 + 1`, whose top seminorm on a cell is the gradient norm.
+  let u' : Wkp volume M.domainOpens p (0 + 1) := u
+  have hE (j : Fin M.numCells) : Wkp.seminorm (0 + 1) (0 + 1) le_rfl
+      (Wkp.restrictL (M.cellOpen_le_domainOpens j) (0 + 1) u') =
+        ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖ := by
+    rw [Wkp.seminorm_one_apply 0 le_rfl, Wkp.firstOrder_restrictL, Wkp.firstOrder_zero]
+  obtain ⟨h₀, h₁⟩ := happrox M hσ hM L hL 0 k.zero_le u' v
+    (fun a ↦ by rw [Wkp.firstOrder_zero]; exact hv a) i
+  simp only [hE] at h₀ h₁
+  simp only [zero_add, pow_zero, pow_one, one_mul, Wkp.firstOrder_zero] at h₀ h₁
+  set S := Finset.univ.filter fun j ↦ (j = i ∨ n ≠ 0) ∧
+    ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty
+  set E : Fin M.numCells → ℝ := fun j ↦
+    ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖
+  have hE₀ (j : Fin M.numCells) : 0 ≤ E j := norm_nonneg _
+  have hhi := (M.cell i).cellDiam_pos
+  -- The cells of `S` have diameter at most `κ h_K`.
+  have hval : (M.cell i).cellDiam⁻¹ * ‖W1p.value w‖ ≤ C * κ * ∑ j ∈ S, E j := by
+    rw [inv_mul_le_iff₀ hhi]
+    refine h₀.trans ?_
+    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun j hj ↦ ?_
+    obtain ⟨-, hj, hij⟩ := Finset.mem_filter.1 hj
+    have hji := hcmp M hσ hM (i := j) (j := i) (hj.imp_right (by omega))
+      (inter_comm _ _ ▸ hij)
+    calc C * ((M.cell j).cellDiam * E j) ≤ C * ((κ * (M.cell i).cellDiam) * E j) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hji (hE₀ j)) hC
+      _ = (M.cell i).cellDiam * (C * κ * E j) := by ring
+  have hsub : ∑ j ∈ S, E j ≤
+      ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, E j :=
+    Finset.sum_le_sum_of_subset_of_nonneg
+      (fun j hj ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hj).2.2⟩)
+      fun j _ _ ↦ hE₀ j
+  calc _ ≤ C * κ * ∑ j ∈ S, E j + C * ∑ j ∈ S, E j := add_le_add hval h₁
+    _ = (C * κ + C) * ∑ j ∈ S, E j := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hsub (by positivity)
+
 /-! ### The global estimate -/
+
+/-- **Global approximation by Scott–Zhang interpolation.** Let `1 ≤ p < ∞`, `0 < k` and `σ` be
+given. There is `C ≥ 0` such that on every mesh with connected stars whose cells satisfy `h ≤ σ ρ`,
+if `L_a` are Scott–Zhang moment functionals at the global nodes, `s ≤ k`, `u ∈ W^{s+1,p}` and `v` is
+the Lagrange function of degree `k` with `v(a) = L_a u`, then
+`∑_K ‖u - v‖_{Lᵖ(K)}^p ≤ C ∑_K (h_K^(s+1) |u|_{s+1,p,K})^p` and
+`∑_K ‖∇(u - v)‖_{Lᵖ(K)}^p ≤ C ∑_K (h_K^s |u|_{s+1,p,K})^p`. -/
+theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (hk : 0 < k) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ L : M.globalNodes k → StrongDual ℝ (W1p volume M.domainOpens p),
+      (∀ a, M.IsScottZhangNodeFunctional hp a (L a)) →
+      ∀ s ≤ k, ∀ (u : Wkp volume M.domainOpens p (s + 1)) (v : M.lagrangeSpace k),
+      (∀ a : M.globalNodes k, v.val a = L a (Wkp.firstOrder s u)) →
+        let w (i : Fin M.numCells) := W1p.restrictL (M.cellOpen_le_domainOpens i)
+          (Wkp.firstOrder s u - (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p))
+        ∑ i, ‖W1p.value (w i)‖ ^ p.toReal ≤
+            C * ∑ i, ((M.cell i).cellDiam ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl
+              (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)) ^ p.toReal ∧
+          ∑ i, ‖W1p.gradient (w i)‖ ^ p.toReal ≤
+            C * ∑ i, ((M.cell i).cellDiam ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl
+              (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)) ^ p.toReal := by
+  classical
+  obtain ⟨C, hC, hloc⟩ :=
+    exists_norm_value_sub_le_and_norm_gradient_sub_le (n := n) hp hk σ
+  have hr : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp Fact.out
+  set N : ℕ := (n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊
+  refine ⟨C ^ p.toReal * ((N : ℝ) ^ (p.toReal - 1) * N), by positivity,
+    fun M hσ hM L hL s hs u v hv ↦ ?_⟩
+  have h := hloc M hσ hM L hL s hs u v hv
+  have hE (m : ℕ) (j : Fin M.numCells) : 0 ≤ (M.cell j).cellDiam ^ m *
+      Wkp.seminorm (s + 1) (s + 1) le_rfl
+        (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u) :=
+    mul_nonneg (pow_nonneg (M.cell j).cellDiam_nonneg _) (apply_nonneg _ _)
+  -- The local estimates are weakened to sums over all cells meeting `i`, also in dimension one.
+  have hsub (m : ℕ) (i : Fin M.numCells) := mul_le_mul_of_nonneg_left
+    (Finset.sum_le_sum_of_subset_of_nonneg (s := {j | (j = i ∨ n ≠ 0) ∧
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty})
+      (fun j hj ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hj).2.2⟩)
+      fun j _ _ ↦ hE m j) hC
+  exact ⟨M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
+      fun i ↦ (h i).1.trans (hsub _ i),
+    M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
+      fun i ↦ (h i).2.trans (hsub _ i)⟩
 
 /-- **Existence and approximation properties of Scott–Zhang interpolation.** Let `1 ≤ p < ∞`,
 `0 < k` and `σ` be given. There is `C ≥ 0` such that every mesh with connected stars whose cells
@@ -513,31 +616,15 @@ theorem exists_scottZhang (hp : p ≠ ⊤) (hk : 0 < k) (σ : ℝ) :
               (Wkp.firstOrder s u - I (Wkp.firstOrder s u)))‖ ^ p.toReal ≤
             C * ∑ i, ((M.cell i).cellDiam ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl
               (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)) ^ p.toReal := by
-  classical
-  obtain ⟨C, hC, hloc⟩ :=
-    exists_norm_value_sub_le_and_norm_gradient_sub_le (n := n) hp hk σ
-  have hr : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp Fact.out
-  set N : ℕ := (n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊
-  refine ⟨C ^ p.toReal * ((N : ℝ) ^ (p.toReal - 1) * N), by positivity, fun M hσ hM ↦ ?_⟩
+  obtain ⟨C, hC, happrox⟩ :=
+    exists_sum_rpow_le_of_isScottZhangNodeFunctional (n := n) hp hk σ
+  refine ⟨C, hC, fun M hσ hM ↦ ?_⟩
   obtain ⟨I, L, hL, hIL, hproj, -, hzero⟩ := M.exists_scottZhangProjection (p := p) hk hp
   refine ⟨(M.lagrangeSubmoduleW1p k M.domainOpens p).subtypeL ∘L I, fun u ↦ (I u).property,
     fun v hv ↦ congrArg Subtype.val (hproj ⟨v, hv⟩), fun u hu ↦ (hzero u hu).2, fun s hs u ↦ ?_⟩
-  have h := hloc M hσ hM L hL s hs u ((M.lagrangeEquivW1p k p).symm (I (Wkp.firstOrder s u)))
-    (hIL _)
-  simp only [LinearEquiv.apply_symm_apply] at h
-  have hE (m : ℕ) (j : Fin M.numCells) : 0 ≤ (M.cell j).cellDiam ^ m *
-      Wkp.seminorm (s + 1) (s + 1) le_rfl
-        (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u) :=
-    mul_nonneg (pow_nonneg (M.cell j).cellDiam_nonneg _) (apply_nonneg _ _)
-  -- The local estimates are weakened to sums over all cells meeting `i`, also in dimension one.
-  have hsub (m : ℕ) (i : Fin M.numCells) := mul_le_mul_of_nonneg_left
-    (Finset.sum_le_sum_of_subset_of_nonneg (s := {j | (j = i ∨ n ≠ 0) ∧
-        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty})
-      (fun j hj ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hj).2.2⟩)
-      fun j _ _ ↦ hE m j) hC
-  exact ⟨M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
-      fun i ↦ (h i).1.trans (hsub _ i),
-    M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
-      fun i ↦ (h i).2.trans (hsub _ i)⟩
+  -- `I u` is the Sobolev version of the Lagrange function with nodal values `L_a u`.
+  simpa only [LinearEquiv.apply_symm_apply, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply] using
+    happrox M hσ hM L hL s hs u _ (hIL (Wkp.firstOrder s u))
 
 end TauCeti.SimplicialMesh

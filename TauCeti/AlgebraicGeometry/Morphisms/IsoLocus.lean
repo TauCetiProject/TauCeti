@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -39,6 +40,8 @@ open neighbourhood of that point.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ext_of_dense_preimage_isoLocus`: two lifts from a reduced
+  scheme through a separated morphism agree if the preimage of its iso locus is dense.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_iSup`: an isomorphism over each of a
   family of opens is an isomorphism over their union.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_iff`: an open lies in the iso locus exactly when `f`
@@ -53,6 +56,8 @@ open neighbourhood of that point.
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
   its iso locus.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_mem_isoLocus`: a point over a closed point
+  of `Y` lying in the iso locus is closed.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -121,16 +126,9 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
 /-- A base change is an isomorphism over the inverse image of the original iso locus. -/
 theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
     {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
-    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
-  let U := f.isoLocus
-  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
-  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
-    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
-  apply g.le_isoLocus_iff.mpr
-  simpa only [resLE_eq_morphismRestrict] using
-    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
-      isIso_morphismRestrict_isoLocus f)
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus :=
+  g.le_isoLocus_iff.mpr ((h.flip.restrictTarget (le_refl (b ⁻¹ᵁ f.isoLocus))).isIso_snd_of_isIso
+    (isIso_morphismRestrict_isoLocus f))
 
 /-- A commutative square `i ≫ f = e ≫ j` whose left map `e` is an isomorphism and whose bottom map
 `j` lands in the iso locus of `f` is cartesian: over its iso locus `f` changes nothing, so `A` is
@@ -237,6 +235,13 @@ theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
   have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
   exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
 
+/-- A point over a closed point of `Y` lying in the iso locus is closed: it is the whole fibre. -/
+theorem isClosed_singleton_of_mem_isoLocus (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) : IsClosed ({x} : Set X) := by
+  rw [← (f.subsingleton_preimage_singleton_of_mem_isoLocus h).eq_singleton_of_mem
+    (Set.mem_singleton (f x))]
+  exact hfx.preimage f.continuous
+
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
 theorem centre_eq_empty_iff (f : X ⟶ Y) : f.centre = ∅ ↔ IsIso f := by
@@ -321,6 +326,18 @@ theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y
   congr 1
   rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
   simp [hh]
+
+/-- Two lifts from a reduced scheme through a separated morphism agree if the preimage
+of its iso locus is dense. -/
+theorem ext_of_dense_preimage_isoLocus {S : Scheme.{u}} [IsReduced X] (q : Y ⟶ S)
+    [IsSeparated q] {a b : X ⟶ Y} (h : a ≫ q = b ≫ q)
+    (hd : Dense ((a ≫ q) ⁻¹ᵁ q.isoLocus : Set X)) : a = b := by
+  let U := (a ≫ q) ⁻¹ᵁ q.isoLocus
+  have := Opens.isDominant_ι hd
+  have hr : Set.range (U.ι ≫ a ≫ q) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
+  apply ext_of_isDominant_of_isSeparated q h U.ι
+  exact (q.eq_liftOfRangeSubsetIsoLocus hr _ (Category.assoc ..)).trans
+    (q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, h])).symm
 
 /-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
 @[reassoc]

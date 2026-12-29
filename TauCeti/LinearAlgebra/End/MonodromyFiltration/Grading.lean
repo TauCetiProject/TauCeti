@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.Module.Filtration.Splitting
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 
@@ -42,11 +43,18 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
   degrees `≤ a` is a monodromy filtration centred at `c`.
 * `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the kernel-image filtration in
   degree `a` is the sum of the pieces of degree at most `c + a`.
+* `Module.End.IsMonodromyGrading.isFiltrationSplitting`: a monodromy grading splits the monodromy
+  filtration.
+* `Module.End.IsMonodromyGrading.finrank_eq`: two monodromy gradings of the same endomorphism with
+  the same centre have pieces of the same dimensions.
 * `Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq` and
   `Module.End.IsMonodromyGrading.eq_bot_of_le`: the degrees of the nonzero pieces are symmetric
   about the centre and form unbroken strings with step two.
 * `Module.End.IsMonodromyGrading.eq_of_isMonodromyGrading`: a grading of a nonzero space has at most
   one centre, even for two different endomorphisms.
+* `Module.End.IsMonodromyGrading.eq_of_le_iSup_inf`: two monodromy gradings of the same
+  endomorphism with the same centre are equal if the pieces of one are sums of their intersections
+  with the pieces of the other.
 
 ## References
 
@@ -144,6 +152,31 @@ theorem IsMonodromyGrading.monodromyFiltration_eq_biSup_le [Module.Finite R V]
     (h : N.IsMonodromyGrading c G) (a : ℤ) : N.monodromyFiltration a = ⨆ k ≤ c + a, G k :=
   h.isMonodromyFiltration.monodromyFiltration_eq a
 
+/-- A monodromy grading centred at `c`, with the degree counted from `c`, splits the monodromy
+filtration: `G (c + a)` is a complement of the step `a - 1` in the step `a`. -/
+theorem IsMonodromyGrading.isFiltrationSplitting [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) :
+    TauCeti.IsFiltrationSplitting (fun a ↦ G (c + a)) N.monodromyFiltration := by
+  have hsplit (a : ℤ) : N.monodromyFiltration a = G (c + a) ⊔ N.monodromyFiltration (a - 1) := by
+    simp only [h.monodromyFiltration_eq_biSup_le, biSup_le_eq_sup (i := c + a), sup_comm (G _),
+      ← add_sub_assoc, Int.le_sub_one_iff]
+  refine ⟨fun a ↦ ?_, fun a ↦ ?_, fun a ↦ ?_⟩
+  · rw [Submodule.restrictScalars_self, hsplit]
+    exact le_sup_left
+  · rw [Submodule.restrictScalars_self, Submodule.restrictScalars_self, hsplit]
+  · rw [Submodule.restrictScalars_self, h.monodromyFiltration_eq_biSup_le]
+    exact h.isInternal.submodule_iSupIndep.disjoint_biSup (y := Set.Iic (c + (a - 1)))
+      (by simp)
+
+/-- **The dimensions of the pieces are determined by the endomorphism.** Two monodromy gradings of
+the same endomorphism with the same centre have pieces of the same rank in every degree, although
+the pieces themselves may differ. -/
+theorem IsMonodromyGrading.finrank_eq [Module.Finite R V] {G' : ℤ → Submodule R V}
+    (h : N.IsMonodromyGrading c G) (h' : N.IsMonodromyGrading c G') (k : ℤ) :
+    Module.finrank R (G k) = Module.finrank R (G' k) := by
+  have key := (h.isFiltrationSplitting.comparison h'.isFiltrationSplitting (k - c)).finrank_eq
+  rwa [add_sub_cancel] at key
+
 /-- The piece of degree `c - j` of a monodromy grading is the image of the piece of degree `c + j`
 under `N ^ j`. -/
 theorem IsMonodromyGrading.map_pow_eq (h : N.IsMonodromyGrading c G) (j : ℕ) :
@@ -208,5 +241,28 @@ theorem IsMonodromyGrading.eq_of_isMonodromyGrading [Module.Finite R V] [Nontriv
     {N' : Module.End R V} {c' : ℤ} (h : N.IsMonodromyGrading c G)
     (h' : N'.IsMonodromyGrading c' G) : c = c' :=
   (h'.le_of_isMonodromyGrading h).antisymm (h.le_of_isMonodromyGrading h')
+
+/-- **Uniqueness of a compatible monodromy grading.** Two monodromy gradings `G` and `G'` of the
+same endomorphism, with the same centre, are equal if every piece of `G'` is the sum of its
+intersections with the pieces of `G`. In general, monodromy gradings with the same centre determine
+the same filtration, but they need not be equal. -/
+theorem IsMonodromyGrading.eq_of_le_iSup_inf [Module.Finite R V] (h : N.IsMonodromyGrading c G)
+    {G' : ℤ → Submodule R V} (h' : N.IsMonodromyGrading c G')
+    (hle : ∀ j, G' j ≤ ⨆ k, G' j ⊓ G k) : G' = G := by
+  have hF (a : ℤ) : ⨆ k ≤ a, G k = ⨆ k ≤ a, G' k := by
+    simpa using (h.monodromyFiltration_eq_biSup_le (a - c)).symm.trans
+      (h'.monodromyFiltration_eq_biSup_le (a - c))
+  -- For `k < j` the piece `k` of one grading lies in the filtration step `k` of the other, which
+  -- does not meet the piece `j` of the latter.
+  have hdisj {A B : ℤ → Submodule R V} (hA : iSupIndep A) (hAB : ∀ a, ⨆ k ≤ a, A k = ⨆ k ≤ a, B k)
+      {j k : ℤ} (hkj : k < j) : Disjoint (A j) (B k) :=
+    (hA.disjoint_biSup (y := Set.Iic k) (by simpa using hkj)).mono_right
+      ((le_iSup₂ (f := fun i (_ : i ≤ k) ↦ B i) k le_rfl).trans (hAB k).ge)
+  refine (h.isInternal.submodule_iSupIndep.le_iff_eq_of_iSup_eq_top
+    h'.isInternal.submodule_iSup_eq_top).1 fun j ↦ (hle j).trans (iSup_le fun k ↦ ?_)
+  rcases lt_trichotomy k j with hkj | rfl | hjk
+  · exact (hdisj h'.isInternal.submodule_iSupIndep (fun a ↦ (hF a).symm) hkj).le_bot.trans bot_le
+  · exact inf_le_right
+  · exact (hdisj h.isInternal.submodule_iSupIndep hF hjk).symm.le_bot.trans bot_le
 
 end Module.End

@@ -23,6 +23,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
@@ -66,6 +67,10 @@ Splitting off these summands one at a time shows that `M` is free.
   finitely generated submodule `N` is generated modulo `𝔪 • N` by fewer elements than `N` is.
 * `TauCeti.IsLocalRing.exists_mem_span_singleton_eq_top_of_finrank_eq_one`: a free module of
   rank one over a local ring is spanned by one element of any spanning set.
+* `TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top`: every spanning set of a finite flat
+  module over a local ring contains a basis.
+* `Set.Nonempty.exists_span_range_eq_of_finrank_le`: choose a generating family of prescribed
+  size from a nonempty set whose finite flat span has rank at most that size.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
@@ -98,6 +103,8 @@ Splitting off these summands one at a time shows that `M` is free.
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
 * `Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton`: a principal submodule
   spanned by a set over a local ring is zero or is spanned by one element of the set.
+* `Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton`: if the set has a nonzero
+  element, then the submodule is spanned by a nonzero element of the set.
 * `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
   is principal.
 
@@ -178,6 +185,42 @@ theorem span_singleton_eq_top_iff_one_tmul_ne_zero [Module.Finite R M]
   have := Module.nontrivial_of_finrank_eq_succ h
   rw [h0, Submodule.span_zero_singleton] at hs
   exact bot_ne_top hs
+
+/-- **Every spanning set of a finite flat module over a local ring contains a basis.** The module is
+free, and the basis is indexed by `Fin (finrank R M)`. Over a division ring this is
+`Module.Basis.exists_forall_mem_of_span_eq_top`. -/
+theorem exists_basis_forall_mem_of_span_eq_top [Module.Finite R M] [Module.Flat R M] {s : Set M}
+    (hs : Submodule.span R s = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank R M)) R M, ∀ i, b i ∈ s := by
+  have : Module.Free R M := Module.free_of_flat_of_isLocalRing
+  have : Module.FinitePresentation R M := Module.finitePresentation_of_projective R M
+  obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
+    (Subtype.val : s → M) (by rwa [Subtype.range_coe])
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite κ
+  refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
+  rw [Module.Basis.reindex_apply, hb]
+  exact (a _).property
+
+open Submodule Set Function in
+/-- A nonempty set whose span over a local ring is finite flat of rank at most `n` contains
+a family of `n` elements with the same span, allowing repetitions. -/
+theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs : s.Nonempty)
+    [Module.Finite R (span R s)] [Module.Flat R (span R s)]
+    {n : ℕ} (h : Module.finrank R (span R s) ≤ n) :
+    ∃ v : Fin n → M, range v ⊆ s ∧ span R (range v) = span R s := by
+  obtain ⟨x, hx⟩ := hs
+  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top
+    (span_span_coe_preimage (R := R) (s := s))
+  have hspan := b.span_range_coe
+  let v := Function.extend (Fin.castLEEmb h) (fun i ↦ (b i : M)) (fun _ ↦ x)
+  have hsub : range v ⊆ s :=
+    (Set.range_extend_subset _ _ _).trans
+      (union_subset (range_subset_iff.mpr hb) (image_subset_iff.mpr fun _ _ ↦ hx))
+  refine ⟨v, hsub, le_antisymm (span_mono hsub) (hspan.ge.trans (span_mono ?_))⟩
+  unfold v
+  rw [Set.range_extend (Fin.castLEEmb h).injective]
+  exact subset_union_left
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,
@@ -577,6 +620,19 @@ theorem Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton {
     rw [ha] at hxm
     exact hxm (smul_mem_smul ((IsLocalRing.mem_maximalIdeal _).2 hc) (mem_span_singleton_self a))
   exact ⟨_, hx, by rw [ha, span_singleton_smul_eq hc]⟩
+
+/-- Over a local ring, a principal submodule spanned by a set `s` with a nonzero element is spanned
+by a single nonzero element of `s`. -/
+theorem Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton {R M : Type*}
+    [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M}
+    (hs : (span R s).IsPrincipal) (h : ∃ x ∈ s, x ≠ 0) :
+    ∃ x ∈ s, x ≠ 0 ∧ span R s = R ∙ x := by
+  obtain ⟨y, hy, hy0⟩ := h
+  have hne : span R s ≠ ⊥ := fun h ↦ hy0 (span_eq_bot.1 h y hy)
+  obtain ⟨x, hx, hspan⟩ := hs.span_eq_bot_or_exists_mem_span_eq_span_singleton.resolve_left hne
+  refine ⟨x, hx, ?_, hspan⟩
+  rintro rfl
+  exact hne (by simpa using hspan)
 
 /-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
 local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is

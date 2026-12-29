@@ -178,16 +178,18 @@ theorem cellAverage_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E
     cellAverage Δx (fun x ↦ c • u x) j = c • cellAverage Δx u j := by
   simp only [cellAverage_def, intervalIntegral.integral_smul, smul_comm Δx⁻¹ c]
 
-/-- Almost everywhere bounds on a cell also hold for its average. -/
-theorem cellAverage_mem_Icc (hΔx : Δx ≠ 0) {u₀ : ℝ → ℝ} {j : ℤ}
-    (hu₀ : IntervalIntegrable u₀ volume (j * Δx) ((j + 1) * Δx)) {m M : ℝ}
-    (h : ∀ᵐ x ∂volume.restrict (uIoc (j * Δx) ((j + 1) * Δx)), u₀ x ∈ Icc m M) :
-    cellAverage Δx u₀ j ∈ Icc m M := by
+/-- If the data lie almost everywhere in a closed convex set on a cell of nonzero width,
+then the cell average belongs to that set. -/
+theorem _root_.Convex.cellAverage_mem [CompleteSpace E] {S : Set E} (hS : Convex ℝ S)
+    (hSc : IsClosed S) (hΔx : Δx ≠ 0) {u₀ : ℝ → E} {j : ℤ}
+    (hu₀ : IntervalIntegrable u₀ volume (j * Δx) ((j + 1) * Δx))
+    (h : ∀ᵐ x ∂volume.restrict (uIoc (j * Δx) ((j + 1) * Δx)), u₀ x ∈ S) :
+    cellAverage Δx u₀ j ∈ S := by
   have hlen : (j + 1) * Δx - j * Δx = Δx := by ring
   have havg := interval_average_eq u₀ (j * Δx) ((j + 1) * Δx)
   rw [hlen] at havg
   rw [cellAverage_def, ← havg]
-  refine (convex_Icc m M).set_average_mem isClosed_Icc ?_ (by finiteness) h
+  refine hS.set_average_mem hSc ?_ (by finiteness) h
     (intervalIntegrable_iff.mp hu₀)
   rw [Real.volume_uIoc, hlen]
   exact (ENNReal.ofReal_pos.mpr (abs_pos.mpr hΔx)).ne'

@@ -61,7 +61,7 @@ exactly when `K → Kʰ` is an isomorphism.
 
 ## References
 
-* [Stacks Project, Lemma 15.125.6](https://stacks.math.columbia.edu/tag/0ASK)
+* [Stacks Project, Lemma 15.127.6](https://stacks.math.columbia.edu/tag/0ASK)
 * [Stacks Project, Lemma 15.12.3](https://stacks.math.columbia.edu/tag/0A03), the universal
   property of the henselization of a local ring.
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §5.2,

@@ -8,8 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
+public import TauCeti.CategoryTheory.Adjunction.WeakSerre
 public import TauCeti.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Sites.Pullback.RepresentablyFlat
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.Sites.Point.Corepresentable
+
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The comparison morphism from the big étale site of a scheme to its small étale site
@@ -27,10 +33,24 @@ is an isomorphism (`CategoryTheory.Functor.isIso_sheafAdjunctionContinuous_unit`
 image is fully faithful (`AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`): on an étale
 `X`-scheme `V`, `π_X⁻¹ F (V) = F (V)`.
 
+Both functors of `π_X` are exact, as used in the proof of Stacks, Lemma 59.99.4. The inclusion
+preserves finite limits, so the left Kan extension along it, and with it the inverse image, is left
+exact (`AlgebraicGeometry.Scheme.preservesFiniteLimits_piXPullback`, by
+`CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_representablyFlat`). Restriction
+along the cocontinuous inclusion has a right adjoint, the right Kan extension, so the direct image
+is right exact (`AlgebraicGeometry.Scheme.preservesFiniteColimits_piXPushforward`). As `π_X⁻¹` is
+moreover fully faithful, its essential image `A'_X`, the big étale sheaves of the form `π_X⁻¹ F`,
+is a weak Serre subcategory of the abelian big étale sheaves (Stacks, Lemma 59.100.5): it is closed
+under kernels and cokernels (`CategoryTheory.Functor.isClosedUnderKernels_essImage`,
+`CategoryTheory.Functor.isClosedUnderCokernels_essImage`) and under extensions
+(`AlgebraicGeometry.Scheme.isClosedUnderExtensions_essImage_piXPullback`).
+
 For a morphism `f : T ⟶ X`, the morphism `π` is compatible with base change: the direct images
 commute with the small étale direct image along `f` and the big direct image along `f`
 (`AlgebraicGeometry.Scheme.piXPushforwardBaseChangeIso`), hence so do the inverse images
-(`AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`). Combining the two, restricting `π_X⁻¹ F`
+(`AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`). So `A'_X` is stable under base change
+(`AlgebraicGeometry.Scheme.essImage_piXPullback_overMapPullback`, Cohomology on Sites,
+Situation 21.30.1 (2)). Combining the two, restricting `π_X⁻¹ F`
 along `i_f : T.Etale ⥤ Over X`, `(V → T) ↦ (V → T → X)`, is the small étale inverse image
 `f⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackRestrictIso`), and in particular
 `π_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`), the formula of
@@ -56,8 +76,15 @@ is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopo
 * `AlgebraicGeometry.Scheme.piXPushforward`, `AlgebraicGeometry.Scheme.piXPullback`,
   `AlgebraicGeometry.Scheme.piXAdjunction`: the morphism `π_X`.
 * `AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`: its inverse image is fully faithful.
+* `AlgebraicGeometry.Scheme.preservesFiniteLimits_piXPullback`,
+  `AlgebraicGeometry.Scheme.preservesFiniteColimits_piXPushforward`: both functors of `π_X` are
+  exact.
+* `AlgebraicGeometry.Scheme.isClosedUnderExtensions_essImage_piXPullback`: `A'_X` is closed under
+  extensions, hence a weak Serre subcategory.
 * `AlgebraicGeometry.Scheme.piXPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`: compatibility with base change.
+* `AlgebraicGeometry.Scheme.essImage_piXPullback_overMapPullback`: `A'_X` is stable under base
+  change.
 * `AlgebraicGeometry.Scheme.piXPullbackRestrictIso`, `AlgebraicGeometry.Scheme.piXPullbackObjIso`:
   the sections of `π_X⁻¹ F` over an `X`-scheme `f : T ⟶ X` are the sections of `f⁻¹ F` over `T`.
   `AlgebraicGeometry.Scheme.unit_piXPullbackRestrictIso_inv` characterizes the former through the
@@ -74,6 +101,10 @@ is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopo
 ## References
 
 * [Stacks Project, Lemma 59.39.2](https://stacks.math.columbia.edu/tag/09XN).
+* [Stacks Project, Lemma 59.99.4](https://stacks.math.columbia.edu/tag/0DDI).
+* [Stacks Project, Lemma 59.100.5](https://stacks.math.columbia.edu/tag/0F0H).
+* [Stacks Project, Section 21.30](https://stacks.math.columbia.edu/tag/0EZ1), *Comparing two
+  topologies*, Situation 21.30.1.
 * [Stacks Project, Section 59.100](https://stacks.math.columbia.edu/tag/0DDK), *Comparing
   fppf and étale topologies*.
 -/
@@ -117,7 +148,74 @@ example : IsIso (piXAdjunction X A).unit := inferInstance
 noncomputable def fullyFaithfulPiXPullback : (piXPullback X A).FullyFaithful :=
   (piXAdjunction X A).fullyFaithfulLOfIsIsoUnit
 
+/-- The inverse image of `π_X` is full. -/
+instance full_piXPullback : (piXPullback X A).Full := (fullyFaithfulPiXPullback X A).full
+
+/-- The inverse image of `π_X` is faithful. -/
+instance faithful_piXPullback : (piXPullback X A).Faithful :=
+  (fullyFaithfulPiXPullback X A).faithful
+
 end Pullback
+
+/-! ### Exactness of `π_X` -/
+
+section Exactness
+
+/-- **The inverse image of `π_X` is left exact**, for coefficients with finite limits, colimits of
+size `(u, u + 1)` and exact filtered colimits of that size, provided big étale sheafification is
+left exact. In particular this applies to `AddCommGrpCat.{u + 1}`. -/
+instance preservesFiniteLimits_piXPullback [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A]
+    [AB5OfSize.{u, u + 1} A] [HasSheafify (etaleTopology.over X) A] :
+    PreservesFiniteLimits (piXPullback X A) :=
+  (Etale.forget X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
+
+/-- **The direct image of `π_X` is right exact**, when the right Kan extensions along the
+inclusion of étale `X`-schemes among all `X`-schemes exist. -/
+instance preservesFiniteColimits_piXPushforward
+    [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F] :
+    PreservesFiniteColimits (piXPushforward X A) := by
+  -- As the inclusion is cocontinuous, restriction is left adjoint to the right Kan extension.
+  have := ((Etale.forget X).sheafAdjunctionCocontinuous A (smallEtaleTopology X)
+    (etaleTopology.over X)).leftAdjoint_preservesColimits
+  infer_instance
+
+/-! ### The class `A'_X` of sheaves `π_X⁻¹ F` -/
+
+section WeakSerre
+
+variable [Abelian A] [HasSheafify (etaleTopology.over X) A]
+  [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
+  [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F]
+
+/- The inverse image `π_X⁻¹` is fully faithful (`fullyFaithfulPiXPullback`) and exact, so its
+essential image `A'_X` is closed under kernels and cokernels, by
+`CategoryTheory.Functor.isClosedUnderKernels_essImage` and
+`CategoryTheory.Functor.isClosedUnderCokernels_essImage`. -/
+example [HasSheafify (smallEtaleTopology X) A] :
+    (piXPullback X A).essImage.IsClosedUnderKernels ∧
+    (piXPullback X A).essImage.IsClosedUnderCokernels :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- **The sheaves `π_X⁻¹ F` are closed under extensions** (Stacks, Lemma 59.100.5): an extension of
+`π_X⁻¹ F'` by `π_X⁻¹ F` on the big étale site of `X` is isomorphic to `π_X⁻¹ F''` for an étale
+sheaf `F''` on `X`. Together with the closure under kernels and cokernels, the essential image
+`A'_X` of `π_X⁻¹` is a weak Serre subcategory of the abelian big étale sheaves. -/
+instance isClosedUnderExtensions_essImage_piXPullback :
+    (piXPullback X A).essImage.IsClosedUnderExtensions :=
+  (piXAdjunction X A).isClosedUnderExtensions_essImage
+
+end WeakSerre
+
+/- The exactness of `π_X` and the weak Serre property of `A'_X` apply to abelian sheaves with
+coefficients in `AddCommGrpCat.{u + 1}`, the coefficients of big fppf cohomology. -/
+example : PreservesFiniteLimits (piXPullback X AddCommGrpCat.{u + 1}) ∧
+    PreservesFiniteColimits (piXPushforward X AddCommGrpCat.{u + 1}) ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderKernels ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderCokernels ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderExtensions :=
+  ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
+
+end Exactness
 
 /-! ### Compatibility of `π` with base change -/
 
@@ -197,6 +295,14 @@ theorem unit_piXPullbackBaseChangeIso_hom :
           (piXPushforwardBaseChangeIso A f).hom := by
   rw [piXPullbackBaseChangeIso, Adjunction.unit_leftAdjointUniq_hom]
   simp [Adjunction.ofNatIsoRight]
+
+/-- **`A'_X` is stable under base change** (Cohomology on Sites, Situation 21.30.1 (2)). For
+`f : T ⟶ X`, the restriction along `f` of a big étale sheaf `π_X⁻¹ F` on `X`-schemes is
+`π_T⁻¹ (f⁻¹ F)` on `T`-schemes. -/
+theorem essImage_piXPullback_overMapPullback {G : Sheaf (etaleTopology.over X) A}
+    (hG : (piXPullback X A).essImage G) :
+    (piXPullback T A).essImage ((etaleTopology.overMapPullback A f).obj G) :=
+  Functor.essImage.ofCompIso (piXPullbackBaseChangeIso A f) hG
 
 /-! ### Sections of the inverse image of `π` -/
 

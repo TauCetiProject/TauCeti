@@ -7,15 +7,20 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Topology.Separation.CompletelyRegular
+public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+public import Mathlib.Topology.Separation.GDelta
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
@@ -49,11 +54,18 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
   distribution exactly when the constants converge.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
+* `MeasureTheory.TendstoInDistribution.if'` — a family that is, at each index, a member of one of
+  two families with the same limit in distribution has this limit.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
   spaces).
+* `MeasureTheory.TendstoInDistribution.comp_hasLaw` — replace the points of the probability spaces
+  by random variables with the laws of these spaces.
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.tendstoInDistribution_of_forall_integral_tendsto` — convergence in distribution on
+  varying spaces, along a nontrivial filter, from bounded continuous test functions, without
+  assuming that the limit is measurable.
 * `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto` — convergence in
   distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
@@ -84,6 +96,9 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
+* `MeasureTheory.TendstoInDistribution.isTightMeasureSet_range_map` — the laws of a sequence of
+  random variables that converges in distribution are tight, in a second countable, completely
+  pseudometrizable space, for instance a Polish space.
 -/
 
 public section
@@ -128,6 +143,18 @@ protected theorem TendstoInDistribution.mono_left {l₁ l₂ : Filter ι}
     TendstoInDistribution X l₁ Z μ μ' :=
   h.comp_tendsto (tendsto_id'.2 hl)
 
+/-- If `X i` and `Y i` both converge in distribution to `Z`, then so does the family that is `X i`
+for the indices `i` satisfying `p` and `Y i` for the others. -/
+protected theorem TendstoInDistribution.if' {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
+    {p : ι → Prop} [DecidablePred p] (hX : TendstoInDistribution X l Z μ μ')
+    (hY : TendstoInDistribution Y l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ if p i then X i ω else Y i ω) l Z μ μ' where
+  forall_aemeasurable i := by
+    split_ifs
+    exacts [hX.forall_aemeasurable i, hY.forall_aemeasurable i]
+  aemeasurable_limit := hX.aemeasurable_limit
+  tendsto := (hX.tendsto.if' (p := p) hY.tendsto).congr fun i ↦ by split_ifs <;> rfl
+
 /-- Convergence in distribution depends only on the eventual pushforward laws of the random
 variables and the law of the limit, allowing both the index sample spaces and the limit space to
 change. Pointwise almost-everywhere measurability of the replacement family and limit is required
@@ -152,6 +179,17 @@ protected theorem TendstoInDistribution.congr_map {l : Filter ι}
     refine h.tendsto.congr' ?_
     filter_upwards [hXY] with i hi
     exact Subtype.ext hi
+
+/-- If `X i` converges in distribution to `Z` on the probability spaces `(S i, ν i)`, and the random
+variables `T i` have the laws `ν i`, then `X i ∘ T i` converges in distribution to `Z`. -/
+theorem TendstoInDistribution.comp_hasLaw {l : Filter ι} {S : ι → Type*}
+    [∀ i, MeasurableSpace (S i)] {ν : ∀ i, Measure (S i)} [∀ i, IsProbabilityMeasure (ν i)]
+    {X : ∀ i, S i → E} {Z : Ω' → E} {T : ∀ i, Ω i → S i} (h : TendstoInDistribution X l Z ν μ')
+    (hT : ∀ i, HasLaw (T i) (ν i) (μ i)) :
+    TendstoInDistribution (fun i ω ↦ X i (T i ω)) l Z μ μ' :=
+  have hX (i : ι) := (hasLaw_map (h.forall_aemeasurable i)).fun_comp (hT i)
+  h.congr_map (fun i ↦ (hX i).aemeasurable) h.aemeasurable_limit
+    (.of_forall fun i ↦ (hX i).map_eq.symm) rfl
 
 /-- Convergence in distribution is preserved when the random variables are modified on null sets
 eventually along the index filter and at the limit. Pointwise almost-everywhere measurability of
@@ -214,6 +252,29 @@ theorem _root_.Topology.IsInducing.tendstoInDistribution_comp_iff [BorelSpace E]
   have hgm (ν : Measure E) : AEMeasurable g ν := hg.continuous.aemeasurable
   simpa only [Measure.toProbabilityMeasure_map_map (hgm _) (hX _),
     Measure.toProbabilityMeasure_map_map (hgm _) hZ] using h.tendsto
+
+/-- **Convergence in distribution from bounded continuous test functions**, along a nontrivial
+filter and on varying spaces, for random variables in a perfectly normal space, for instance a
+pseudometrizable space, with a countably generated Borel σ-algebra. The limit `Z` need not be
+assumed almost everywhere measurable: if it were not, some `f ∘ Z` and `f ∘ Z + 1` would both have
+the integral `0` by convention. -/
+theorem tendstoInDistribution_of_forall_integral_tendsto [PerfectlyNormalSpace E] [BorelSpace E]
+    [MeasurableSpace.CountablyGenerated E] {l : Filter ι} [l.NeBot]
+    {X : (i : ι) → Ω i → E} {Z : Ω' → E} (hX : ∀ i, AEMeasurable (X i) (μ i))
+    (h : ∀ f : E →ᵇ ℝ, Tendsto (fun i ↦ ∫ ω, f (X i ω) ∂μ i) l (𝓝 (∫ ω, f (Z ω) ∂μ'))) :
+    TendstoInDistribution X l Z μ μ' := by
+  refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX
+    (TauCeti.aemeasurable_iff_forall_boundedContinuousFunction.2 fun f ↦ ?_)).2 h
+  suffices hint : Integrable (fun ω ↦ f (Z ω)) μ' from hint.aemeasurable
+  by_contra hf
+  have hf1 : ¬ Integrable (fun ω ↦ (f + 1) (Z ω)) μ' := by
+    simpa [integrable_add_const_iff] using hf
+  have hlim : Tendsto (fun i ↦ ∫ ω, (f + 1) (X i ω) ∂μ i) l (𝓝 (0 + 1)) := by
+    refine ((integral_undef hf ▸ h f).add_const 1).congr fun i ↦ ?_
+    have hfX : Integrable (fun ω ↦ f (X i ω)) (μ i) := (f.integrable _).comp_aemeasurable (hX i)
+    simp [integral_add hfX (integrable_const 1)]
+  exact one_ne_zero ((zero_add 1).symm.trans
+    (tendsto_nhds_unique hlim (integral_undef hf1 ▸ h (f + 1))))
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
 varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
@@ -480,6 +541,17 @@ theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
   rw [Measure.coe_toProbabilityMeasure, Measure.map_apply_of_aemeasurable
     (h.forall_aemeasurable i) (measurableSet_le measurable_const (by fun_prop))] at hi
   simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
+
+/-- The laws of a sequence of random variables that converges in distribution in a second countable,
+completely pseudometrizable space, for instance a Polish space, form a tight set. -/
+theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [MeasurableSpace E]
+    [TopologicalSpace E] [OpensMeasurableSpace E] [SecondCountableTopology E]
+    [TopologicalSpace.IsCompletelyPseudoMetrizableSpace E] {Ω : ℕ → Type*}
+    {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {Z : Ω' → E} (h : TendstoInDistribution X atTop Z μ μ') :
+    IsTightMeasureSet (Set.range fun i ↦ (μ i).map (X i)) := by
+  simpa only [Measure.coe_toProbabilityMeasure] using
+    TauCeti.isTightMeasureSet_range_of_tendsto h.tendsto
 
 end BoundedInProbability
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 
 /-!
 # Symmetry of complex interpolation
@@ -189,12 +190,17 @@ theorem toSum_swap_symm (u : C.swap.ComplexMethodSpace (1 - θ)) :
   rw [← toSum_swap]
   simp only [LinearIsometryEquiv.apply_symm_apply]
 
-/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) :=
+/-- Every element of `[X₀, X₁]_θ` lies in the closure of `X₁` in the sum space `X₀ + X₁`. -/
+theorem toSum_mem_closure_range_sndToSum (u : C.ComplexMethodSpace θ) :
+    toSum u ∈ closure (Set.range C.sndToSum) := by
   -- By symmetry, `[X₀, X₁]_θ = [X₁, X₀]_{1 - θ}`.
-  have := subsingleton_of_subsingleton_fst (C := C.swap) (1 - θ)
-  (ComplexMethodSpace.swap C θ).injective.subsingleton
+  have hu := toSum_mem_closure_range_fstToSum (swap C θ u)
+  rw [toSum_swap] at hu
+  have hmap : Set.MapsTo C.sumSwap.symm (Set.range C.swap.fstToSum) (Set.range C.sndToSum) := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨x, C.sumSwap.eq_symm_apply.2 (C.sumSwap_sndToSum x)⟩
+  have h := map_mem_closure C.sumSwap.symm.continuous hu hmap
+  rwa [LinearIsometryEquiv.symm_apply_apply] at h
 
 end ComplexMethodSpace
 

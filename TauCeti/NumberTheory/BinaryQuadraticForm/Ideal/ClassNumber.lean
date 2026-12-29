@@ -10,6 +10,9 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.PrimitiveReduced
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
+public import Mathlib.RingTheory.PicardGroup
+import TauCeti.RingTheory.PicardGroup.BaseChange
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.RingTheory.ClassGroup.ExtendedHom
@@ -54,6 +57,8 @@ is not a unique factorization domain.
   discriminant `-n` without repetition.
 * `TauCeti.BinaryQuadraticForm.nat_card_pic`: that Picard group has
   `#(primitiveReducedForms n)` elements.
+* `TauCeti.BinaryQuadraticForm.nat_card_pic_complexOrder`: the same count for the Picard group of
+  the order embedded in `ℂ`.
 * `sum_reducedFormWeight_primitiveReducedForms_eq_card_pic_div_card_units`: the weighted count of
   the primitive reduced forms of discriminant `-n`, their contribution to the Hurwitz class
   number, is twice the order of that Picard group divided by the number of units of the order.
@@ -108,6 +113,18 @@ theorem nat_card_pic :
     Nat.card (Pic (QuadraticOrder.numberFieldOrder (-n) hn)) = #(primitiveReducedForms n) :=
   (Nat.card_eq_of_bijective _ (picClass_primitiveReducedForms_bijective n hn)).symm.trans
     (Nat.card_eq_finsetCard _)
+
+/-- The Picard group of the complex order of discriminant `-n` has as many elements as
+there are primitive reduced forms of that discriminant. -/
+theorem nat_card_pic_complexOrder :
+    Nat.card (CommRing.Pic (QuadraticOrder.complexOrder (-n) (by simp) hn)) =
+      #(primitiveReducedForms n) := by
+  let e := QuadraticOrder.equivComplexOrder (-n) (by simpa using NeZero.pos n) hn
+  rw [← Nat.card_congr (CommRing.Pic.mapRingEquiv e.toRingEquiv).toEquiv]
+  have h := nat_card_pic n hn
+  rw [Pic, Nat.card_congr (ClassGroup.equivPic _).toEquiv,
+    QuadraticOrder.numberFieldOrder_toSubalgebra] at h
+  exact h
 
 /-- **The weighted count of the primitive reduced forms as class number over units.** The
 weighted count of the primitive reduced forms of discriminant `-n` is `2 h / w`, for `h` the order
