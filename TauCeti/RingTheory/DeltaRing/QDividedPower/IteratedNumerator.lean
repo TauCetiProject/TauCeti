@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.QInteger
@@ -279,8 +279,7 @@ private theorem mem_saturatedFiltration_ideal {α i n : ℕ} {y : D} :
       (AlgFiltration.adjoin ![1, α]
         ![(frobenius p D)^[i] x, (cyclotomic (p ^ i) D).eval q]).ideal n := by
   rw [saturatedFiltration, AlgFiltration.comap_ideal, Ideal.mem_comap, AlgFiltration.map_ideal,
-    IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers (p : D))]
-  simp [Submonoid.mem_powers_iff]
+    IsLocalization.Away.algebraMap_mem_map_algebraMap_iff (p : D)]
 
 /-- The prime `p` can be cancelled in the saturated filtration. -/
 private theorem natCast_mul_mem_saturatedFiltration_ideal_iff {α i n : ℕ} {y : D} :
@@ -389,18 +388,12 @@ theorem iteratedDenominator_dvd_iteratedNumerator_pow (hq : delta p q = 0) {α :
     refine Finset.prod_dvd_of_coprime (fun i _ j _ hij ↦ ?_) fun i hi ↦ ?_
     · refine IsCoprime.pow ((isCoprime_cyclotomic_of_factorization_ne hp ?_).map (evalRingHom _))
       simpa [(Fact.out : p.Prime).factorization_pow] using hij
-    · obtain ⟨k, hk⟩ := exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (x := x) hab hq hα hx
-        (mem_range.1 hi)
-      have h := map_dvd f hk
-      rw [map_mul, map_pow, map_pow, map_natCast, (hp.pow k).dvd_mul_left, ← eval_map_apply,
-        map_cyclotomic] at h
-      exact h
-  have hmem : f (iteratedNumerator p q b x n ^ α) ∈
-      (Ideal.span {iteratedDenominator p q n}).map f := by
-    rwa [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
-  obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
-    (IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers (p : D)) _ _ _).1 hmem
-  exact dvd_of_dvd_mul_left_of_isSMulRegular_quotient (hreg.pow k) (Ideal.mem_span_singleton.1 hk)
+    · have h := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := Localization.Away (p : D))
+        (p : D)).2 (exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (x := x) hab hq hα hx
+          (mem_range.1 hi))
+      rwa [map_pow, ← eval_map_apply, map_cyclotomic] at h
+  obtain ⟨k, hk⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (p : D)).1 hdvd
+  exact dvd_of_dvd_mul_left_of_isSMulRegular_quotient (hreg.pow k) hk
 
 end Saturated
 
