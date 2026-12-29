@@ -56,7 +56,8 @@ multiply both maps by it. For the lift, this is `lowerChainLift` of `Chain/Lower
   and `transposedTriangleLift`.
 * `TauCeti.OneSidedBound.AdmissibleData.pairWeilRep_triangleDatum_of_mem_principalUnitaryLevel`:
   elements of the principal level of the triangle modulus fix `triangleDatum`.
-* `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel`,
+*
+  `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel`,
   `TauCeti.OneSidedBound.AdmissibleData.transposedTriangleLift_mem_formsOfTypeOfLevel`: the
   transposed lift is right invariant under the principal level of the triangle modulus.
 

@@ -67,7 +67,8 @@ but its differential `E²_{2,0} ⟶ E²_{0,1}` is an isomorphism.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality`,
   `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality`: these
   isomorphisms are natural in maps over `B`, which act on the module `M`.
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality_of_isTrivial`:
+*
+  `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality_of_isTrivial`:
   for the homology of the fibres over `b`, they act by the map of fibres.
 * `TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_singularHomology`: over
   every base, a trivialization with fibre `M` gives `E²_{n,q} ≅ H_n(B; M)`.

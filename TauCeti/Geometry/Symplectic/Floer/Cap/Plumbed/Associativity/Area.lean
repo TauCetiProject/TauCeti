@@ -45,7 +45,8 @@ those of the sphere of the member `0` from the middle of the neck on
 
 * `TauCeti.Floer.HasLoopLimit.comp_associativityFlow`: the loops of a map along an input end, read
   through the flow on the plumbed sphere, converge in `C¹` to the same loop.
-* `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue`:
+*
+  `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue`:
   the integrals of `u^* σ` over the truncations converge to the area of the glued cap class minus
   the areas of the input cap classes.
 * `TauCeti.Floer.SphericalCapClass.setIntegral_eq_area_associativityGlue_sub`: if `u^* σ` is

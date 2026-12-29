@@ -57,7 +57,8 @@ for a smooth `u` by solvability in smooth sections
   `TauCeti.IsSectionClassicalElliptic`: solvability of `P u = f` on the Hölder spaces.
 * `isTopCompl_range_holderSectionPseudodifferentialCLM_of_isFormalAdjoint`, in the same namespace:
   the range of `P` and the smooth kernel of the formal adjoint are topological complements.
-* `existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint`,
+*
+  `existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint`,
   in the same namespace: existence and uniqueness of the solution orthogonal to the kernel.
 
 ## References

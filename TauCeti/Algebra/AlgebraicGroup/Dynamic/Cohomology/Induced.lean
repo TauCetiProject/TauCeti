@@ -46,7 +46,8 @@ positive if `m ≤ n`. Otherwise exchange `χ` and `ψ`.
 
 * `BialgHom.isZero_cohomology_one_tensor_induced_parabolic`: `H¹(G, X ⊗ Ind V) = 0` if the weights
   of `l` on `X` and `V` are at most `a` and `-a`.
-* `BialgHom.isZero_cohomology_one_tensor_leftWeightSubcomodule_parabolic_of_weightFiltration_eq_bot`:
+*
+  `BialgHom.isZero_cohomology_one_tensor_leftWeightSubcomodule_parabolic_of_weightFiltration_eq_bot`:
   `H¹(G, X ⊗ ∇(χ)) = 0` if the weights of `l` on `X` are at most `-n`, for `n` the weight of `χ`.
 * `BialgHom.isZero_cohomology_one_leftWeightSubcomodule_parabolic`: `H¹(G, ∇(χ)) = 0` if the weight
   of `l` on `χ` is not positive.

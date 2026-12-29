@@ -34,9 +34,11 @@ order conjugates it to its opposite.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.isZero_cohomology_one_leftWeightSubcomodule_weightParabolicWeightGroupLike`:
+*
+  `TauCeti.GeneralLinear.isZero_cohomology_one_leftWeightSubcomodule_weightParabolicWeightGroupLike`:
   `H¹(GLₙ, ∇(d)) = 0`.
-* `TauCeti.GeneralLinear.isZero_cohomology_one_tensor_leftWeightSubcomodule_weightParabolicWeightGroupLike`:
+*
+  `TauCeti.GeneralLinear.isZero_cohomology_one_tensor_leftWeightSubcomodule_weightParabolicWeightGroupLike`:
   `H¹(GLₙ, ∇(d) ⊗ ∇(e)) = 0`.
 
 ## References

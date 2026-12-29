@@ -44,7 +44,8 @@ basis vectors of floor above `a` is `r_a`, and `|u|^{r_a + 1/2}` is `TauCeti.flo
   characters of `n^ε x` and `n y` differ on `𝒩_a` by the frequency `ξ`, the partial correlation at
   `(n^ε x, n y)` for `n = ν(ω, β)` is the integral over floor `a + 1` of `ψ(-ξ h(ω, σ⁻¹ f_{a+1}))`
   times the partial correlation of the next floor.
-* `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_floorHeisenbergParam_eq_integral_of_splitWeylElement`:
+*
+  `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_floorHeisenbergParam_eq_integral_of_splitWeylElement`:
   the frequency for the quotient `w_q⁻¹ w_p` of two Weyl elements of length `j ≤ a + 1`.
 * `TauCeti.PlaceData.IsPairingKernel.lintegral_floorHeisenbergMeasure_le`: Parseval's inequality
   along `𝒩_a`.

@@ -43,7 +43,8 @@ short.
   `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_of_coe_eq_radicalElem`: a radical
   element `Matrix.radicalElem J' T` is within `6 t` of `1` at an infinite place where `‖T‖ ≤ t ≤ 1`,
   and lies in `K(M)` at the finite places when `T` is `M` times an integral matrix.
-* `TauCeti.FramedHermitianSpace.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ`:
+*
+  `TauCeti.FramedHermitianSpace.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ`:
   for any rational isotropic matrix `X` (`Xᴴ J X = 0`), the rational points `Γ_V ∩ N_X` are
   cocompact in the adelic unipotent radical `N_X`.
 

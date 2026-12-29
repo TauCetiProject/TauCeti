@@ -47,7 +47,8 @@ rank, so is `V`.
 * `TauCeti.SymplecticSimilitude.isFaithful_standardComodule`: for `m ≠ 0` the standard comodule
   is faithful, since the matrix projection is a closed immersion
   (`TauCeti.SymplecticSimilitude.inl_comp_coordinateMap_surjective`).
-* `TauCeti.SymplecticSimilitude.corestrict_standardComodule_diagonalTorusCoordinateMap_eq_ofWeights`:
+*
+  `TauCeti.SymplecticSimilitude.corestrict_standardComodule_diagonalTorusCoordinateMap_eq_ofWeights`:
   on the diagonal torus the standard basis vectors have the weights `eᵢ` and `e_t - eᵢ`.
 * `TauCeti.SymplecticSimilitude.corestrict_standardComodule_kernelInclusionCoordinateMap`: the
   restriction to `Sp₂ₘ` is the standard comodule of `Sp₂ₘ`.

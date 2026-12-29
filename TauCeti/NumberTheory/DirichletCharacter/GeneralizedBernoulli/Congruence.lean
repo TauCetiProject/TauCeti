@@ -43,7 +43,8 @@ therefore has negative valuation.
 
 * `DirichletCharacter.exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli`:
   `N Bₙ,χ ≡ ∑ₐ χ(a) aⁿ (mod N)` for odd `N`.
-* `DirichletCharacter.exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one`:
+*
+  `DirichletCharacter.exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one`:
   `ℓ Bₙ,ω⁻ⁿ ≡ -1 (mod ker red)` for `ω` lifting reduction modulo `ℓ`.
 * `DirichletCharacter.map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq`:
   for injective `A → R`, if `d Bₙ,ω⁻ⁿ` is the image of an element of `A`, then `red d = 0`.

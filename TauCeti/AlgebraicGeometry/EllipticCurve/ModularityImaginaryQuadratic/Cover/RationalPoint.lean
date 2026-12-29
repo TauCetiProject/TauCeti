@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Quotient
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.ReflectionTwist
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Reflection.Twist
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist

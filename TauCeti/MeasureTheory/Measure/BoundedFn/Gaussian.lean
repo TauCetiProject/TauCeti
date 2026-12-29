@@ -28,7 +28,8 @@ concentrated on `UC(T, ρ)` (van der Vaart, Lemma 18.15).
 * `TauCeti.BoundedFn.totallyBounded_of_isTightMeasureSet_of_gaussian`: for a tight Borel law `L` on
   `ℓ^∞(T)` with Gaussian increments, `(T, ρ)` is totally bounded for
   `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
-* `TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_gaussian`:
+*
+  `TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_gaussian`:
   for a tight Borel law `L` on `ℓ^∞(T)` with Gaussian increments, `L (UC(T, ρ))ᶜ = 0` for
   `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
 

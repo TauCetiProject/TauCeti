@@ -35,7 +35,8 @@ assuming integrability of the integrand or separability of `F`.
   lower semicontinuity on `Lp F p μ`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.convex_setOf_lintegral_ofReal_apply_Lp_le`: convexity
   of sublevel sets for convex Carathéodory integrands.
-* `MeasureTheory.Measure.AbsolutelyContinuous.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm`:
+*
+  `MeasureTheory.Measure.AbsolutelyContinuous.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm`:
   weak lower semicontinuity on `WeakSpace ℝ (Lp F p μ)`.
 
 ## References

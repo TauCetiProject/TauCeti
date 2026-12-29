@@ -51,7 +51,8 @@ a discretely valued field is an immediate extension too; see
 * `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff`: an
   extension of valued fields is immediate exactly when every nonzero element is approximated by
   an element of the base, with `Valuation.HasExtension.exists_map_sub_lt` the forward direction.
-* `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot`:
+*
+  `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot`:
   a finite Galois extension with trivial decomposition group is immediate.
 * `Valuation.ValuationIndependent.extendScalars_of_ramificationIdx_eq_one`: valuation independence
   over `K` implies valuation independence over an immediate extension `F` of `K`.

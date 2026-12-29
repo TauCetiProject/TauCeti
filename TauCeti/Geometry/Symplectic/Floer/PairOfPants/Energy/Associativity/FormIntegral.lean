@@ -34,7 +34,8 @@ length and belong to the core.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_associativityPerturbation_le_of_floer`:
+*
+  `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_associativityPerturbation_le_of_floer`:
   the integral of a closed two-form over the truncations of a solution is bounded in terms of the
   energy, uniformly over compact sets of members.
 

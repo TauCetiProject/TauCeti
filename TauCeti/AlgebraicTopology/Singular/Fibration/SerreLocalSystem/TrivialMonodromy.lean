@@ -30,7 +30,8 @@ the monodromy (`Representation.isTrivial_of_subsingleton`).
 
 * `TauCeti.TopCat.serreFiberLocalSystemIsoConstantOfIsTrivial_inv_app`: the inverse of this
   isomorphism is transport along any path from `b`.
-* `TauCeti.TopCat.serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemIsoConstantOfIsTrivial_hom`:
+*
+  `TauCeti.TopCat.serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemIsoConstantOfIsTrivial_hom`:
   a map over `B` corresponds to the map it induces on the homology of the fibre over `b`.
 
 ## References

@@ -66,7 +66,8 @@ The statements for `diag(X^λ)` hold over every commutative ring.
 * `TauCeti.AffineGrassmannian.single_mem_curveTangentMatrices_diagonal`,
   `TauCeti.AffineGrassmannian.diagonal_single_mem_span_curveTangentMatrices_diagonal`: the root
   directions and the diagonal directions given by curves through `diag(X^λ)`.
-* `TauCeti.AffineGrassmannian.coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded`:
+*
+  `TauCeti.AffineGrassmannian.coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded`:
   the tangent matrices of curves in `Gr_{≤μ}` span the tangent matrices of the bound on minors.
 * `TauCeti.AffineGrassmannian.span_curveTangentMatrices_eq_span_tangentMatrices`,
   `TauCeti.AffineGrassmannian.coe_span_tangentMatrices_eq_tangentMatrices_minorBoundedLatticeSubfunctor`:

@@ -37,7 +37,8 @@ automorphic functions (`mem_rapidDecayAutomorphicFunctionsOfLevel_bot_iff`).
   complex conjugation.
 * `TauCeti.FramedHermitianSpace.mul_mem_rapidDecayAutomorphicFunctionsOfLevel`: stability under
   products with automorphic functions of moderate growth and level `K`.
-* `TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_isCompact_rationalPoints_mul_eq_univ`:
+*
+  `TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_isCompact_rationalPoints_mul_eq_univ`:
   every automorphic function decays rapidly when `Γ_V` is cocompact in `G(s)`.
 
 ## Attribution

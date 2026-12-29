@@ -39,7 +39,8 @@ coefficients along the curves.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator.intCohomologyPoincareDualEquiv_vsub_mem_range`:
+*
+  `TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator.intCohomologyPoincareDualEquiv_vsub_mem_range`:
   the dual of the difference of the classes of vector fields is carried near the trajectories
   through the points which are not common.
 * `TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator.intCohomologyPoincareDualEquiv_mem_range`:

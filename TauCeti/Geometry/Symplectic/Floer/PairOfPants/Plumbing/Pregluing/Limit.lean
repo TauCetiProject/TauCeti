@@ -65,7 +65,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto`: the
   orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(ρ_{R_k} ds dt)`.
-* `exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition_of_regular`:
+*
+  `exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition_of_regular`:
   solutions converging to two regular pairs of pants broken at an orbit are eventually glued.
 * `eventually_eq_preglueComposition_add_continuousValue_of_tendsto`: if the solution near `w_R` is
   unique, as it is for rigid regular pieces, solutions converging to the broken configuration are

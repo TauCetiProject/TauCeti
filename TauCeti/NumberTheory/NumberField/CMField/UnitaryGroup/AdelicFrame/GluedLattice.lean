@@ -26,12 +26,14 @@ coordinates in the glued basis are integral.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff`:
+*
+  `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff`:
   membership of a finite adelic vector in the closure of the lattice of `V`, in the coordinates of
   the glued basis.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.mem_lattice_iff`: the lattice of `V` in the
   coordinates of the glued basis.
-* `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd`:
+*
+  `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd`:
   for an odd string, membership of a finite adelic vector in the closure of the glued lattice in
   terms of its definite and string coordinates.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.definiteRows_apply_mem_integralAdeles`: for an
