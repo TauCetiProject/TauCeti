@@ -133,6 +133,8 @@ parties, even with no party, where a tensor is a scalar.
   unit coordinate contains the unit tensor `1`.
 * `TauCeti.CoordTensor.zero_restrictLE`, `TauCeti.CoordTensor.restrictLE_self_add`: with at least
   one party, `0` is a restriction of every tensor, and `s` is a restriction of `s + t`.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_add_of_coeff_eq_zero`: `s + t` is equivalent to `s`
+  when the coordinates of `t` vanish.
 * `TauCeti.CoordTensor.hasDecomposition_card`: a decomposition whose terms are indexed by a finite
   type is one with as many terms as the cardinality of that type.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
@@ -1014,6 +1016,16 @@ theorem zero_restrictLE [Nonempty ι] (t : CoordTensor F ι) : (0 : CoordTensor 
 theorem restrictLE_self_add [Nonempty ι] (s t : CoordTensor F ι) : s.restrictLE (s + t) :=
   (antisymmRel_restrictLE_zero_add s).2.trans <|
     ((zero_restrictLE t).add (restrictLE_refl s)).trans (antisymmRel_restrictLE_add_comm t s).1
+
+/-- Adding to `s` a tensor `t` with zero coordinates, of any format, gives a tensor equivalent to
+`s`. -/
+theorem antisymmRel_restrictLE_add_of_coeff_eq_zero (s : CoordTensor F ι) {t : CoordTensor F ι}
+    (ht : t.coeff = 0) : AntisymmRel restrictLE (s + t) s := by
+  have h0 : (0 : CoordTensor F ι).coeff = 0 := funext fun x => coeff_zero x
+  have ht₀ : AntisymmRel restrictLE t 0 :=
+    ⟨restrictLE_zero_iff.2 ht, restrictLE_iff.2 ⟨fun _ => 0, by rw [ht, h0, mulVec_zero]⟩⟩
+  exact (antisymmRel_restrictLE_add_congr (AntisymmRel.refl _ s) ht₀).trans
+    ((antisymmRel_restrictLE_add_comm s 0).trans (antisymmRel_restrictLE_zero_add s))
 
 end SemiringLaws
 

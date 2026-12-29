@@ -36,6 +36,7 @@ does, the flattening has a single column or a single row, so the flattening rank
 * `TauCeti.CoordTensor.flattening_map`, `TauCeti.CoordTensor.flatRank_map`: a map applied to the
   coordinates is applied to the entries of the flattening, and a homomorphism of fields does not
   change the flattening rank.
+* `TauCeti.CoordTensor.flattening_apply_restrict`: every coordinate is an entry of the flattening.
 * `TauCeti.CoordTensor.flattening_mul`, `TauCeti.CoordTensor.exists_flattening_mul_eq_submatrix`:
   the flattening of a Kronecker product `s * t` is the Kronecker product of the flattenings, read
   through the indices of `s * t`.
@@ -59,6 +60,8 @@ does, the flattening has a single column or a single row, so the flattening rank
   `TauCeti.CoordTensor.flatRank_le_card_mul_of_coeff_eq_sum`: the flattening rank does not
   increase under restriction, and a sum of `m` restrictions of `t` has flattening rank at most
   `m` times that of `t`.
+* `TauCeti.CoordTensor.flatRank_eq_of_antisymmRel`: equivalent tensors have the same flattening
+  ranks.
 -/
 
 public section
@@ -92,6 +95,14 @@ theorem flattening_map {G : Type*} (t : CoordTensor F ι) (f : F → G) (S : Fin
   ext x y
   simp only [flattening_apply, coeff_map, Matrix.map_apply, dim_map]
 
+/-- Every coordinate of `t` is an entry of its flattening: the entry at the two parts of an index
+tuple `x` is the coordinate at `x`. -/
+theorem flattening_apply_restrict (t : CoordTensor F ι) (S : Finset ι) [DecidablePred (· ∈ S)]
+    (x : ∀ p, Fin (t.dim p)) : t.flattening S (fun p => x p) (fun p => x p) = t.coeff x := by
+  rw [flattening_apply]
+  exact congrArg t.coeff (Equiv.symm_apply_apply
+    (Equiv.piEquivPiSubtypeProd (· ∈ S) fun p => Fin (t.dim p)) x)
+
 /-- The flattening of `t` at `S` is zero exactly when all the coordinates of `t` vanish. -/
 @[simp]
 theorem flattening_eq_zero_iff [Zero F] {t : CoordTensor F ι} {S : Finset ι}
@@ -99,10 +110,7 @@ theorem flattening_eq_zero_iff [Zero F] {t : CoordTensor F ι} {S : Finset ι}
   constructor
   · intro h
     funext x
-    have hx := congrFun (congrFun h
-      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).1)
-      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).2
-    rwa [flattening_apply, Prod.mk.eta, Equiv.symm_apply_apply] at hx
+    rw [← flattening_apply_restrict t S x, h, Matrix.zero_apply, Pi.zero_apply]
   · intro h
     ext x y
     rw [flattening_apply, h, Pi.zero_apply, Matrix.zero_apply]
@@ -375,6 +383,11 @@ theorem flatRank_le_of_coeff_eq_kroneckerPi_mulVec [CommSemiring F] [StrongRankC
 theorem restrictLE.flatRank_le [CommSemiring F] [StrongRankCondition F] {s t : CoordTensor F ι}
     (h : s.restrictLE t) : s.flatRank S ≤ t.flatRank S :=
   flatRank_le_of_coeff_eq_kroneckerPi_mulVec S (restrictLE_iff.1 h).choose_spec
+
+/-- Equivalent tensors, restrictions of each other, have the same flattening ranks. -/
+theorem flatRank_eq_of_antisymmRel [CommSemiring F] [StrongRankCondition F] {s t : CoordTensor F ι}
+    (h : AntisymmRel restrictLE s t) : s.flatRank S = t.flatRank S :=
+  (restrictLE.flatRank_le S h.1).antisymm (restrictLE.flatRank_le S h.2)
 
 /-- A tensor whose coordinates are a sum of `|κ|` restrictions of `t` has flattening rank at most
 `|κ|` times that of `t`. -/

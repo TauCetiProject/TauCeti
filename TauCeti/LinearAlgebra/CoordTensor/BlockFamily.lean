@@ -31,7 +31,9 @@ For the flattening rank across a cut `S`, over a commutative domain, this law re
 
 * If `S` contains some site and misses another, the members have disjoint nonzero rows and disjoint
   nonzero columns in the flattening at `S`, so the flattening rank of the sum is the sum of the
-  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
+  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`). A direct sum
+  `s + t` is the sum of a block family with two members, so its flattening rank is the sum of those
+  of `s` and `t` (`TauCeti.CoordTensor.flatRank_add`).
 * With at least one site, if every site lies on one side of `S`, all these ranks are at most `1`,
   and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
@@ -91,6 +93,8 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
   respectively disjoint columns.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
+* `TauCeti.CoordTensor.flatRank_add`: across a cut that contains a site and misses another, the
+  flattening rank is additive under the direct sum.
 * `TauCeti.CoordTensor.flatRank_diagonal_le`: a diagonal tensor with diagonal of length `q` has
   flattening rank at most `q` across every cut.
 
@@ -515,6 +519,38 @@ theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] (h : IsBlockFamily 
   exact Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
     (IsBlockFamily.pairwise_disjoint_support_row_flattening h ha)
     (IsBlockFamily.pairwise_disjoint_support_col_flattening h hb)
+
+/-- **Flattening ranks are additive.** Over a commutative domain, if the cut `S` contains a site and
+misses another, the flattening rank at `S` of a direct sum is the sum of the flattening ranks. Both
+hypotheses on `S` are needed: when every site lies in `S`, or none does, flattening ranks are at
+most `1` (`flatRank_le_one_of_forall_mem`, `flatRank_le_one_of_forall_notMem`). -/
+theorem flatRank_add [CommRing K] [IsDomain K] [Fintype ι] {a b : ι} (ha : a ∈ S) (hb : b ∉ S)
+    (s t : CoordTensor K ι) : (s + t).flatRank S = s.flatRank S + t.flatRank S := by
+  classical
+  -- The two blocks of `s + t` are the direct sums with one summand replaced by zero coordinates.
+  -- They are equivalent to `s` and to `t`.
+  let s₀ : CoordTensor K ι := ⟨s.dim, 0⟩
+  let t₀ : CoordTensor K ι := ⟨t.dim, 0⟩
+  let f : Bool → (∀ p, Fin ((s + t).dim p)) → K := fun i =>
+    bif i then (s + t₀).coeff else (s₀ + t).coeff
+  have hs {x} (h : f true x ≠ 0) (p : ι) : (x p : ℕ) < s.dim p := by
+    by_contra hp
+    exact h (by simp [f, t₀, coeff_add, show ¬∀ p, (x p : ℕ) < s.dim p from fun h => hp (h p)])
+  have ht {x} (h : f false x ≠ 0) (p : ι) : s.dim p ≤ x p := by
+    by_contra hp
+    exact h (by simp [f, s₀, coeff_add, show ¬∀ p, s.dim p ≤ x p from fun h => hp (h p)])
+  have hf : IsBlockFamily f := isBlockFamily_iff.2 fun i j hij x y hx hy p hxy => by
+    cases i <;> cases j <;> try exact hij rfl
+    · exact (ht hx p).not_gt (hxy ▸ hs hy p)
+    · exact (ht hy p).not_gt (hxy ▸ hs hx p)
+  have hsum : s + t = ⟨(s + t).dim, ∑ i, f i⟩ :=
+    CoordTensor.ext rfl fun x => by simp [f, s₀, t₀, coeff_add]
+  rw [hsum, hf.flatRank_sum ha hb, Fintype.sum_bool,
+    ← flatRank_eq_of_antisymmRel S (antisymmRel_restrictLE_add_of_coeff_eq_zero s (t := t₀) rfl),
+    ← flatRank_eq_of_antisymmRel S ((antisymmRel_restrictLE_add_comm s₀ t).trans
+      (antisymmRel_restrictLE_add_of_coeff_eq_zero t rfl))]
+  -- By definition, `f true` and `f false` are the coordinates of `s + t₀` and of `s₀ + t`.
+  rfl
 
 /-- **Flattening ranks on one side of a cut.** Over a domain with the strong rank condition,
 such as a commutative domain or a field, and with at least one site, if every site lies in `S` or
