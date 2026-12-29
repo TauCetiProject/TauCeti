@@ -158,7 +158,8 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
   calc Manifold.riemannianEDist I x (maximalIntegralCurve (-mgradient I f) x T)
       ≤ Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) 0 T :=
         Manifold.riemannianEDist_le_pathELength
-          ((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).mono (by simp [huniv])) h0 rfl hT
+          (((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).of_le one_le_two).mono
+            (by simp [huniv])) h0 rfl hT
     _ ≤ _ := hlen
     _ ≤ _ := ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
       (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.2 hb) _)) (mul_pos hc (sub_pos.2 hθ)).le)
