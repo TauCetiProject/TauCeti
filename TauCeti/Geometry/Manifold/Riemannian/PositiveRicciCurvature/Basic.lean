@@ -20,6 +20,8 @@ with the metric installed on the tangent fibres. We say that `g` has **positive 
 `Ricₓ(v, v) > 0` for every point `x` and every nonzero tangent vector `v`. Equivalently, the
 quadratic form of the Ricci tensor at every point is positive definite
 (`Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_iff_posDef`).
+The positivity and transport API follows that of positive scalar curvature in
+`TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic`.
 
 The constant-rescaling law for the Ricci tensor makes positive Ricci curvature invariant under
 positive constant rescaling: unlike scalar curvature, the Ricci tensor of a metric does not
@@ -228,21 +230,9 @@ theorem ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry
       (∀ u : TangentSpace I x, u ≠ 0 → 0 < g.ricciTensor x u u) := by
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
-  constructor
-  · intro h u hu
-    have hmu : mfderiv I J f x u ≠ 0 :=
-      (map_ne_zero_iff (mfderiv I J f x) (hf.isInvertible_mfderiv x).injective).2 hu
-    have h1 := h _ hmu
-    rw [ricciTensor_def] at h1 ⊢
-    rwa [← hf.ricciTensor_mfderiv x u u]
-  · intro h v hv
-    obtain ⟨u, rfl⟩ := hf.mfderiv_surjective x v
-    have hu : u ≠ 0 := by
-      rintro rfl
-      exact hv (map_zero _)
-    have h1 := h u hu
-    rw [ricciTensor_def] at h1 ⊢
-    rwa [hf.ricciTensor_mfderiv x u u]
+  rw [(hf.mfderiv_surjective x).forall]
+  simp only [map_ne_zero_iff _ (hf.mfderiv_injective x), ricciTensor_def,
+    hf.ricciTensor_mfderiv x]
 
 variable {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   {g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)}
@@ -266,23 +256,24 @@ theorem hasPositiveRicciCurvature_iff_of_isLocalRiemannianIsometry
           TauCeti.IsLocalRiemannianIsometry I J f)
     (hsurj : Function.Surjective f) :
     g.HasPositiveRicciCurvature ↔ g'.HasPositiveRicciCurvature := by
-  constructor
-  · intro h y
-    obtain ⟨x, rfl⟩ := hsurj y
-    exact (ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g g' hf x).2 (h x)
-  · exact fun h ↦ h.pullback_of_isLocalRiemannianIsometry hf
+  simp only [HasPositiveRicciCurvature]
+  rw [hsurj.forall]
+  exact forall_congr' fun x ↦
+    (ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g g' hf x).symm
 
 /-- The pullback of a metric along a diffeomorphism has positive Ricci curvature exactly when the
 metric does. -/
 @[simp]
 theorem hasPositiveRicciCurvature_pullback_iff
     (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y))
-    (Φ : M ≃ₘ^∞⟮I, J⟯ N) (hf : ContMDiff I J (∞ + 1) Φ)
-    (hinj : ∀ x, Function.Injective (mfderiv I J Φ x)) :
-    (g.pullback Φ hf hinj).HasPositiveRicciCurvature ↔ g.HasPositiveRicciCurvature :=
+    (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
+    (g.pullback Φ (by simpa using Φ.contMDiff)
+      (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).HasPositiveRicciCurvature ↔
+      g.HasPositiveRicciCurvature :=
   hasPositiveRicciCurvature_iff_of_isLocalRiemannianIsometry
-    (g := g.pullback Φ hf hinj) (g' := g) (f := Φ)
-    (g.isLocalRiemannianIsometry_pullback_of_isInvertible hf
+    (g := g.pullback Φ (by simpa using Φ.contMDiff)
+      (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)) (g' := g) (f := Φ)
+    (g.isLocalRiemannianIsometry_pullback_of_isInvertible (by simpa using Φ.contMDiff)
       (fun x ↦ Φ.isInvertible_mfderiv (by simp)))
     Φ.surjective
 
@@ -303,8 +294,7 @@ theorem HasPositiveRicciCurvature.pullback (h : g.HasPositiveRicciCurvature)
     (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
     (g.pullback Φ (by simpa using Φ.contMDiff)
       (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).HasPositiveRicciCurvature :=
-  (hasPositiveRicciCurvature_pullback_iff g Φ (by simpa using Φ.contMDiff)
-    (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).2 h
+  (hasPositiveRicciCurvature_pullback_iff g Φ).2 h
 
 end Pullback
 
