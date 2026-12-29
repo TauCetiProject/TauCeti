@@ -126,10 +126,8 @@ theorem eulerDegree_fiber_eq_of_mk_eq_abelMap_app {d : ℕ} {T : Over S}
     letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
     ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
       (T.left.residueField t) = d := by
-  have hdeg := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f
-    (T.left.fromSpecResidueField t) (LineBundleClass.mk L)
-  rw [h, LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] at hdeg
-  exact hdeg.symm.trans (relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property)
+  rw [← relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber, h]
+  exact relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property
 
 variable {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
 

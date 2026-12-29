@@ -184,25 +184,11 @@ theorem eulerDegree_fiber_eq_relativePicardFppfSheafDegree {T : Over S}
       relativePicardFppfSheafDegree f (T := op T)
         ((relativePicardToFppfSheaf f).app (op T)
           (relativePicardAddPresheafMk f (op T) (LineBundleClass.mk L))) t := by
-  -- The field-extension comparison is stated for the pullback along the residue point.
+  -- The comparison needs these instances on the pullback along the residue point.
   rw [Scheme.Hom.fiber] at hCompact hSep
-  let : (pullback (pullback.fst T.hom f) (T.left.fromSpecResidueField t)).Over
-    (Spec (T.left.residueField t)) := ⟨pullback.snd _ _⟩
-  -- Unfolding `fiber` and its projections in the goal leaves the dependent `Over` instance
-  -- on the opaque fibre object, preventing the subsequent rewrite by `pullback_mk`.
-  -- Use `change` to present the pullback object, first projection and its second-projection
-  -- structure map together, so that the residue-field Euler degree has matching instances.
-  change ((InvertibleSheaf.pullback
-    (pullback.fst (pullback.fst T.hom f) (T.left.fromSpecResidueField t))).obj L).eulerDegree
-    (T.left.residueField t) = _
-  let ξ := T.left.fromSpecResidueField t
-  have hξ : ξ default = t := T.left.fromSpecResidueField_apply t default
-  rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk]
-  have h := relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
-    f (T := op T) ξ t hξ (LineBundleClass.mk L)
-  have he := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := T) ξ
-    (LineBundleClass.mk L)
-  exact he.symm.trans h.symm
+  exact (relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber f L t).symm.trans
+    (relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace f (T := op T)
+      _ t (T.left.fromSpecResidueField_apply t default) (LineBundleClass.mk L)).symm
 
 omit [QuasiCompact f] [QuasiSeparated f] in
 open scoped PullbackFirstProjection in
