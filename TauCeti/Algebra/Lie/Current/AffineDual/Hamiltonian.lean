@@ -142,17 +142,17 @@ theorem evalConnection_affineHamiltonian [TopologicalSpace k] [ContinuousAdd k]
 
 section Lift
 
-variable {S : Type*} [CommRing S] [Algebra k S]
-
 /-- Continuous homomorphisms from the functions on connections to a Hausdorff algebra are determined
 by their values on the functions `H_v`. -/
-theorem algHom_ext_of_forall_affineHamiltonian [TopologicalSpace S] [T2Space S]
-    {φ ψ : LaurentCoordinateAlgebra ι k →ₐ[k] S} (hφ : Continuous φ) (hψ : Continuous ψ)
+theorem algHom_ext_of_forall_affineHamiltonian {S : Type*} [Semiring S] [Algebra k S]
+    [TopologicalSpace S] [T2Space S] {φ ψ : LaurentCoordinateAlgebra ι k →ₐ[k] S}
+    (hφ : Continuous φ) (hψ : Continuous ψ)
     (h : ∀ v, φ (affineHamiltonian b hκ hκs v) = ψ (affineHamiltonian b hκ hκs v)) : φ = ψ :=
   algHom_ext_of_forall_hamiltonian b hφ hψ fun x ↦ by simpa using h (ofProd cκ (x, 0))
 
 /-- The images of the coordinates of high pole order under a continuous functional are small. -/
-private theorem exists_forall_apply_mem [TopologicalSpace S] (ℓ : ĝ →L[k] S) :
+private theorem exists_forall_apply_mem {S : Type*} [AddCommMonoid S] [Module k S]
+    [TopologicalSpace S] (ℓ : ĝ →L[k] S) :
     ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ),
       ℓ (inl cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i)) ∈ U := by
   intro U hU
@@ -160,8 +160,8 @@ private theorem exists_forall_apply_mem [TopologicalSpace S] (ℓ : ĝ →L[k] S
     ((ℓ.comp (inl cκ)).continuous.continuousAt.preimage_mem_nhds (t := U) (by rwa [map_zero]))
   exact ⟨N.toNat, fun i j hj ↦ hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _)⟩
 
-variable [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S] [CompleteSpace S]
-  [IsTopologicalRing S] [T2Space S]
+variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
+  [IsLinearTopology S S] [CompleteSpace S] [IsTopologicalRing S] [T2Space S]
 
 /-- The continuous homomorphism from the functions on connections with `H_x ↦ ℓ x` for every current
 `x`, for a continuous linear map `ℓ` from the central extension to a complete Hausdorff linearly
