@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Hill.Floquet
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -219,12 +220,9 @@ theorem eventually_exp_div_two_le_hillDiscriminant_re (hQ : Continuous Q) :
     simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       mul_zero, sub_zero, Complex.re_ofNat, Complex.im_ofNat] at this
     linarith [neg_abs_le ((hillDiscriminant Q lam).re - 2 * Real.cosh (π * t))]
-  have hcosh : Real.exp (π * t) ≤ 2 * Real.cosh (π * t) := by
-    rw [Real.cosh_eq]
-    linarith [Real.exp_pos (-(π * t))]
   have hCt : C * Real.exp (π * t) / t ≤ Real.exp (π * t) / 2 := by
     rw [div_le_iff₀ (by linarith)]
     nlinarith [Real.exp_pos (π * t)]
-  linarith
+  linarith [Real.exp_le_two_mul_cosh (π * t)]
 
 end TauCeti
