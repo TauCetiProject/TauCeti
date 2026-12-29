@@ -132,14 +132,14 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
 /-- **Homogenizing invariants.** Let `H` be flat, let the coaction of `A` preserve a grading `𝒜` by
 degrees in `ℕ`, and let `φ : A → B` be a surjective equivariant algebra map that is injective on
 each `𝒜 i`. If `φ t = 1` for some `t` of degree one, then `φ` maps the invariants of `A` onto those
-of `B`. The proof multiplies the components of a preimage by powers of `t` to make it
-homogeneous. -/
+of `B`. -/
 theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Submodule R A}
     [GradedAlgebra 𝒜]
     (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
     (hi : ∀ i, Set.InjOn φ (𝒜 i)) {t : A} (ht : t ∈ 𝒜 1) (hφt : φ t = 1)
     (hs : Function.Surjective φ) : Function.Surjective (coinvariantsMap φ hφ) := fun b ↦ by
   obtain ⟨a, ha⟩ := hs b
+  -- Multiply the components of `a` by powers of `t` to obtain a homogeneous preimage `p`.
   obtain ⟨n, p, hp, hφp⟩ := GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
   have hpb : φ p = b := (hφp (φ : A →+* B) hφt).trans ha
   exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) (h𝒜 n) hp

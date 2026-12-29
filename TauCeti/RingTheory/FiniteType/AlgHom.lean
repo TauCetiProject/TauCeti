@@ -85,9 +85,8 @@ theorem AlgHom.finitePresentation_of_isNoetherianRing {k A B : Type*} [CommRing 
 theorem AlgHom.finite_of_isIntegral {k A B : Type*} [CommRing k] [CommRing A] [Algebra k A]
     [CommRing B] [Algebra k B] [Algebra.FiniteType k B] (f : A →ₐ[k] B)
     (hf : f.toRingHom.IsIntegral) : f.Finite :=
-  RingHom.finite_iff_isIntegral_and_finiteType.2 ⟨hf,
-    RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A)
-      (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)⟩
+  hf.to_finite <| RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A)
+    (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)
 
 /-- **Artin–Tate for integral homomorphisms.** The range of an integral algebra homomorphism to an
 algebra of finite type over a Noetherian base ring is of finite type. -/
