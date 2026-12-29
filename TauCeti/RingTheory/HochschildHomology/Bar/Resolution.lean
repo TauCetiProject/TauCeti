@@ -306,6 +306,9 @@ augmentations of the bar complexes. -/
 theorem hochschildBarπ_hochschildBarComplexSemilinearMap (x : hochschildBarChains k A 0) :
     ((hochschildBarπ k' A').f 0).hom (((hochschildBarComplexSemilinearMap σ φ hφ e he).f 0).hom x) =
       φ (((hochschildBarπ k A).f 0).hom x) :=
+  -- Restriction of scalars along `e` does not change the underlying type, so an element of the
+  -- degree-zero term of the target is an element of `hochschildBarChains k' A' 0`. The steps are
+  -- composed as terms because `rw` does not identify the two types.
   (hochschildBarπ_f_zero_hom_apply k' A' _).trans <|
     (congrArg (hochschildBarAugmentation k' A')
       (hochschildBarComplexSemilinearMap_f_hom_apply σ φ hφ e he 0 x)).trans <|

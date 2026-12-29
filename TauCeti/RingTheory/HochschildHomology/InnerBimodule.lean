@@ -310,11 +310,9 @@ theorem map_id : map (AlgHom.id k A) = LinearMap.id :=
 /-- The maps induced by algebra homomorphisms compose. -/
 theorem map_comp {C : Type*} [Semiring C] [Algebra k C] (ψ : B →ₐ[k] C) :
     map (ψ.comp φ) = map ψ ∘ₗ map φ :=
-  haveI : RingHomCompTriple (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ)
-      (Algebra.TensorProduct.map ψ ψ.op : B ⊗[k] Bᵐᵒᵖ →+* C ⊗[k] Cᵐᵒᵖ)
-      (Algebra.TensorProduct.map (ψ.comp φ) (ψ.comp φ).op : A ⊗[k] Aᵐᵒᵖ →+* C ⊗[k] Cᵐᵒᵖ) :=
-    ⟨congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp ψ φ ψ.op φ.op).symm⟩
-  semilinearMap_comp _ _ _ _ _ _ _ _ _ _ _ _
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by
+    have : (ψ.comp φ).op = ψ.op.comp φ.op := rfl
+    simp [this, Algebra.TensorProduct.map_comp]
 
 /-- The map intertwines the inner left actions. -/
 @[simp]
