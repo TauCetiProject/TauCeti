@@ -208,18 +208,35 @@ theorem IsCompatible.directSum {J : Type*} {V : J → Type*} [∀ j, AddCommGrou
   · rintro f _ ⟨_, ⟨j, rfl⟩, v, rfl⟩
     exact (key f j v).2
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **Twists of compatible modules by characters of the pair**: the twist by `χ` is compatible if
+the character of `K` is smooth and its differential at `1` is the character of `𝔤` composed with
+`ι`. -/
+theorem IsCompatible.twist (hM : M.IsCompatible ι) {χ : PairCharacter Ad}
+    (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ.toMonoidHom g : k))
+    (hχ' : ∀ X : GroupLieAlgebra I K,
+      mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ.toMonoidHom g : k)) 1 X = χ.toLieCharacter (ι X)) :
+    (M.twist χ).IsCompatible ι := by
+  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
+  let f' : Module.Dual k V :=
+    f ∘ₗ (LieCharacterTwist.linearEquiv χ.toLieCharacter V).symm.toLinearMap
+  have hf (w : LieCharacterTwist χ.toLieCharacter V) : f w = f' w.ofTwist := by simp [f']
+  have hχd : HasDifferential (I := I) (fun g ↦ (χ.toMonoidHom g : k))
+      fun X ↦ χ.toLieCharacter (ι X) := ⟨hχ, hχ'⟩
+  simpa [hf, mul_comm] using hχd.mul (isCompatible_iff_hasDifferential.1 hM f' v.ofTwist)
+
 /-- **Twists of compatible modules**: the twist by a character `χ` of `K` is compatible if `χ` is
 smooth with zero differential at `1`. The twist does not change the action of `𝔤`, so the
 differential of `χ` has to vanish. -/
 theorem IsCompatible.charTwist (hM : M.IsCompatible ι) {χ : K →* kˣ}
     (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ g : k))
     (hχ' : mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ g : k)) 1 = 0) : (M.charTwist χ).IsCompatible ι := by
-  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
-  have h := isCompatible_iff_hasDifferential.1 hM f v
-  simp only [charTwist_ρ, Representation.charTwist_apply_apply, map_smul, smul_eq_mul]
-  have hχd : HasDifferential (I := I) (fun g ↦ (χ g : k)) fun _ ↦ 0 := ⟨hχ, fun X ↦
-    (DFunLike.congr_fun hχ' X).trans (zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X)⟩
-  simpa using hχd.mul h
+  rw [← PairCharacter.toMonoidHom_ofMonoidHom (Ad := Ad) χ] at hχ hχ'
+  refine (hM.twist (χ := .ofMonoidHom χ) hχ fun X ↦ ?_).of_surjective
+    (M.twistOfMonoidHom χ) (M.twistOfMonoidHom_bijective χ).2
+  exact (DFunLike.congr_fun hχ' X).trans
+    ((zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X).trans (by simp))
 
 /-- The twist of a compatible module by a locally constant character of `K` is compatible. For
 `K = O(2)` this applies to the determinant. -/
@@ -229,22 +246,5 @@ theorem IsCompatible.charTwist_of_isLocallyConstant (hM : M.IsCompatible ι) {χ
     (hχ.eventually_eq g).mono fun _ hg ↦ congrArg Units.val hg
   exact hM.charTwist (fun g ↦ contMDiffAt_const.congr_of_eventuallyEq (h g))
     ((h 1).mfderiv_eq.trans mfderiv_const)
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- **Twists of compatible modules by characters of the pair**: the twist by `χ` is compatible if
-the character of `K` is smooth and its differential at `1` is the character of `𝔤` composed with
-`ι`. -/
-theorem IsCompatible.twist (hM : M.IsCompatible ι) {χ : PairCharacter Ad}
-    (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ.toMonoidHom g : k))
-    (hχ' : ∀ X : GroupLieAlgebra I K,
-      mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ.toMonoidHom g : k)) 1 X = χ.lie (ι X)) :
-    (M.twist χ).IsCompatible ι := by
-  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
-  let f' : Module.Dual k V := f ∘ₗ (LieCharacterTwist.linearEquiv χ.lie V).symm.toLinearMap
-  have hf (w : LieCharacterTwist χ.lie V) : f w = f' w.ofTwist := by simp [f']
-  have hχd : HasDifferential (I := I) (fun g ↦ (χ.toMonoidHom g : k)) fun X ↦ χ.lie (ι X) :=
-    ⟨hχ, hχ'⟩
-  simpa [hf, mul_comm] using hχd.mul (isCompatible_iff_hasDifferential.1 hM f' v.ofTwist)
 
 end TauCeti.GKModule

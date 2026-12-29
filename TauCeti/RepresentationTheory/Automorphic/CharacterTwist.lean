@@ -47,9 +47,9 @@ quotient, this says that the twist of an automorphic representation is automorph
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
-* `TauCeti.adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mem_range`:
-  twisting preserves the irreducible admissible subquotients of a space of functions stable under
-  `χ`.
+* `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
+  `TauCeti.adelicSmoothFunctions`: twisting preserves the irreducible admissible subquotients of a
+  space of functions stable under `χ`.
 
 ## References
 
@@ -77,8 +77,13 @@ variable (I G D) in
 /-- The group of characters of `G × D` that are smooth functions of finite level. -/
 def smoothCharacters : Subgroup (G × D →* ℂˣ) where
   carrier := {χ | (fun p ↦ (χ p : ℂ)) ∈ adelicSmoothFunctions I G D}
-  one_mem' := one_mem (adelicSmoothFunctions I G D)
-  mul_mem' h h' := mul_mem h h'
+  one_mem' := by
+    have h : (fun p ↦ ((1 : G × D →* ℂˣ) p : ℂ)) = 1 := funext fun p ↦ by simp
+    simpa only [Set.mem_ofPred_eq, h] using one_mem (adelicSmoothFunctions I G D)
+  mul_mem' {χ ψ} h h' := by
+    have e : (fun p ↦ ((χ * ψ) p : ℂ)) = (fun p ↦ (χ p : ℂ)) * fun p ↦ (ψ p : ℂ) :=
+      funext fun p ↦ by simp
+    simpa only [Set.mem_ofPred_eq, e] using mul_mem h h'
   inv_mem' {χ} h := by
     obtain ⟨J, h⟩ := mem_iff.mp h
     have hJ := mem_level_iff.mp h
@@ -184,7 +189,7 @@ def differential (χ : smoothCharacters I G D) :
       rw [LieHom.map_lie, Module.End.commutator_apply, hb, ha, map_smul, map_smul, ha, hb,
         smul_comm, sub_self]
     rw [LieRing.of_associative_ring_bracket, mul_comm, sub_self]
-    exact congrArg (fun f ↦ f.val 1) h
+    simpa using congrArg (fun f ↦ f.val 1) h
 
 /-- The differential of `χ` at `X` is the value at `1` of the right derivative of `χ` along `X`. -/
 theorem differential_apply (χ : smoothCharacters I G D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
@@ -373,15 +378,15 @@ smooth characters. -/
 def pairCharacter (j : K →* G) :
     smoothCharacters I G D →* GKModule.PairCharacter ((Lie.complexAd I G).comp j) where
   toFun χ :=
-    { lie := differential χ
+    { toLieCharacter := differential χ
       toMonoidHom := χ.val.comp ((MonoidHom.inl G D).comp j)
-      lie_ad := fun a X ↦ differential_complexAd χ (j a) X }
+      toLieCharacter_ad := fun a X ↦ differential_complexAd χ (j a) X }
   map_one' := GKModule.PairCharacter.ext differential_one (MonoidHom.one_comp _)
   map_mul' χ ψ := GKModule.PairCharacter.ext (differential_mul χ ψ) (MonoidHom.mul_comp _ _ _)
 
 @[simp]
-theorem pairCharacter_lie (j : K →* G) (χ : smoothCharacters I G D) :
-    (pairCharacter j χ).lie = differential χ :=
+theorem pairCharacter_toLieCharacter (j : K →* G) (χ : smoothCharacters I G D) :
+    (pairCharacter j χ).toLieCharacter = differential χ :=
   (rfl)
 
 @[simp]
@@ -407,7 +412,7 @@ For the space of automorphic forms and a character of moderate growth, together 
 the automorphic quotient, stability holds by `mulCharacter_mem_leftInvariant_iff`,
 `isGFinite_mulCharacter_iff`, `isCenterFinite_mulCharacter_iff` and
 `hasModerateGrowth_mulCharacter_iff`. -/
-theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mem_range
+theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff
     (χ : smoothCharacters I G D)
     {A : M.CommutingAction D} {B : N.CommutingAction D}
     (r : V →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ adelicSmoothFunctions I G D)
@@ -421,14 +426,18 @@ theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mem_range
   let F₀ := (mulCharacterLieModuleHom χ).comp (LieCharacterTwist.map (differential χ) r)
   have hF₀ (v) : F₀ v = mulCharacter χ (r v.ofTwist) := by simp [F₀]
   -- The character of the Lie algebra in `pairCharacter j χ` is `differential χ` by definition.
-  let F : LieCharacterTwist (pairCharacter j χ).lie V →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ _ := F₀
+  let F : LieCharacterTwist (pairCharacter j χ).toLieCharacter V
+      →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ _ := F₀
   have hF (v) : F v = mulCharacter χ (r v.ofTwist) := hF₀ v
-  have hFr (v) : F.toLinearMap v ∈ LinearMap.range r.toLinearMap :=
-    (hF v).symm ▸ (hχ (r v.ofTwist)).mpr ⟨v.ofTwist, rfl⟩
+  have hFr (v) : F.toLinearMap v ∈ LinearMap.range r.toLinearMap := by
+    rw [LieModuleHom.coe_toLinearMap, hF, ← LieModuleHom.toSubmodule_range,
+      LieSubmodule.mem_toSubmodule]
+    exact (hχ _).mpr ((LieModuleHom.mem_range _ _).mpr ⟨v.ofTwist, rfl⟩)
   let m := F.toLinearMap.codRestrictOfInjective r.toLinearMap hr hFr
   have hm (v) : r (m v) = F v :=
     LinearMap.codRestrictOfInjective_comp_apply F.toLinearMap r.toLinearMap hr hFr v
-  let q₀ : LieCharacterTwist (pairCharacter j χ).lie V →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ V :=
+  let q₀ : LieCharacterTwist (pairCharacter j χ).toLieCharacter V
+      →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ V :=
     { toLinearMap := m
       map_lie' := fun {X v} ↦ hr <| by simp [hm] }
   have hq₀ (v) : r (q₀ v) = mulCharacter χ (r v.ofTwist) := (hm v).trans (hF v)

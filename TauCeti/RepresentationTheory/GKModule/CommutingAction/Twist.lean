@@ -61,34 +61,35 @@ variable [Monoid G] (A : CommutingAction M G) (B : CommutingAction N G)
 /-- **The twist of a joint action** by a character `χ` of the pair `(𝔤, K)` and a character `ω` of
 `G`: the module `M.twist χ`, on which `g ∈ G` acts by `ω g • g`. -/
 def twist : (M.twist χ).CommutingAction G where
-  ρ := (Representation.charTwist ω A.ρ).transport (LieCharacterTwist.linearEquiv χ.lie V).symm
+  ρ := (Representation.charTwist ω A.ρ).transport
+    (LieCharacterTwist.linearEquiv χ.toLieCharacter V).symm
   map_lie g x v := ofTwist_injective <| by
-    simp [A.map_lie, smul_comm (ω g : k) (χ.lie x)]
+    simp [A.map_lie, smul_comm (ω g : k) (χ.toLieCharacter x)]
   map_ρ g a v := ofTwist_injective <| by
     simp [A.map_ρ, smul_comm (ω g : k) (χ.toMonoidHom a : k)]
 
 @[simp]
-theorem ofTwist_twist_ρ (g : G) (v : LieCharacterTwist χ.lie V) :
+theorem ofTwist_twist_ρ (g : G) (v : LieCharacterTwist χ.toLieCharacter V) :
     ofTwist ((A.twist χ ω).ρ g v) = (ω g : k) • A.ρ g (ofTwist v) := by
   simp [twist]
 
 /-- The action of `G` on the twist is the action of its twist by the character of `G`. -/
-theorem twist_ρ_toTwist (g : G) (v : V) : (A.twist χ ω).ρ g (toTwist χ.lie v) =
-    toTwist χ.lie (Representation.charTwist ω A.ρ g v) :=
+theorem twist_ρ_toTwist (g : G) (v : V) : (A.twist χ ω).ρ g (toTwist χ.toLieCharacter v) =
+    toTwist χ.toLieCharacter (Representation.charTwist ω A.ρ g v) :=
   ofTwist_injective (by simp)
 
 /-- As a representation of `G`, the twist of a joint action is the twist by the character of `G`. -/
 def twistρEquivCharTwist : (A.twist χ ω).ρ.Equiv (Representation.charTwist ω A.ρ) :=
-  (transportEquiv _ (LieCharacterTwist.linearEquiv χ.lie V).symm).symm
+  (transportEquiv _ (LieCharacterTwist.linearEquiv χ.toLieCharacter V).symm).symm
 
 @[simp]
-theorem twistρEquivCharTwist_apply (v : LieCharacterTwist χ.lie V) :
+theorem twistρEquivCharTwist_apply (v : LieCharacterTwist χ.toLieCharacter V) :
     A.twistρEquivCharTwist χ ω v = ofTwist v :=
   (transportEquiv_symm_apply _ _ v).trans (linearEquiv_apply v)
 
 @[simp]
 theorem twistρEquivCharTwist_symm_apply (v : V) :
-    (A.twistρEquivCharTwist χ ω).symm v = toTwist χ.lie v :=
+    (A.twistρEquivCharTwist χ ω).symm v = toTwist χ.toLieCharacter v :=
   (transportEquiv_apply _ _ v).trans (linearEquiv_symm_apply v)
 
 variable {A} in
@@ -97,7 +98,7 @@ variable {A} in
 theorem isStable_twist_iff {S : GKSubmodule (M.twist χ)} :
     (A.twist χ ω).IsStable S ↔ A.IsStable (M.gkSubmoduleTwistOrderIso χ S) := by
   let p := (M.gkSubmoduleTwistOrderIso χ S).toLieSubmodule.toSubmodule
-  have hp (v : V) : v ∈ p ↔ toTwist χ.lie v ∈ S := mem_gkSubmoduleTwistOrderIso M χ
+  have hp (v : V) : v ∈ p ↔ toTwist χ.toLieCharacter v ∈ S := mem_gkSubmoduleTwistOrderIso M χ
   rw [isStable_iff, isStable_iff]
   refine ⟨fun h g v hv ↦ apply_mem_of_charTwist_apply_mem (χ := ω) (p := p)
     (fun g v hv ↦ ?_) g hv, fun h g v hv ↦ ?_⟩
@@ -113,7 +114,7 @@ variable {A} in
 theorem isIrreducible_twist_iff : (A.twist χ ω).IsIrreducible ↔ A.IsIrreducible := by
   let e := M.gkSubmoduleTwistOrderIso χ
   constructor <;> rintro ⟨hn, h⟩
-  · refine ⟨(LieCharacterTwist.equiv χ.lie V).symm.nontrivial, fun U hU hne ↦ ?_⟩
+  · refine ⟨(LieCharacterTwist.equiv χ.toLieCharacter V).symm.nontrivial, fun U hU hne ↦ ?_⟩
     rw [← e.apply_symm_apply U, h (e.symm U) ?_ (by simpa [e] using hne), map_top]
     rwa [isStable_twist_iff, e.apply_symm_apply]
   · refine ⟨inferInstance, fun U hU hne ↦ ?_⟩
@@ -193,9 +194,9 @@ theorem IsAdmissible.twist (hA : A.IsAdmissible) (hω : IsSmoothCharacter ω) :
     have hJg : g.val ∈ J := (OpenSubgroup.mem_inf.mp g.property).1
     have h := congrArg ofTwist ((mem_invariants _).mp v.property ⟨g, hJg⟩)
     simpa [hg] using h
-  let i : T.toLieSubmodule →ₗ[k] LieCharacterTwist χ.lie S.toLieSubmodule :=
-    (LieCharacterTwist.linearEquiv χ.lie _).symm.toLinearMap ∘ₗ
-      ((LieCharacterTwist.linearEquiv χ.lie V).toLinearMap ∘ₗ
+  let i : T.toLieSubmodule →ₗ[k] LieCharacterTwist χ.toLieCharacter S.toLieSubmodule :=
+    (LieCharacterTwist.linearEquiv χ.toLieCharacter _).symm.toLinearMap ∘ₗ
+      ((LieCharacterTwist.linearEquiv χ.toLieCharacter V).toLinearMap ∘ₗ
         T.toLieSubmodule.toSubmodule.subtype).codRestrict S.toLieSubmodule.toSubmodule
           fun v ↦ by simpa using hle v
   have hi (v : T.toLieSubmodule) : ((ofTwist (i v) : S.toLieSubmodule) : V) = ofTwist v.val := by
