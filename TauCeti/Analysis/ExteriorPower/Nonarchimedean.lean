@@ -53,9 +53,10 @@ theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
     v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
   classical
   by_cases he : Function.Injective e
-  · obtain ⟨σ, hσ⟩ := x.exists_det_submatrix_eq_sign_mul_plucker ⟨e, he⟩
-    simp only [Function.Embedding.coeFn_mk] at hσ
-    rw [hσ, ← zsmul_eq_mul, ← Units.smul_def, v.map_units_int_smul]
+  · obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := K) ⟨e, he⟩
+    have hdet := hσ x
+    simp only [Function.Embedding.coeFn_mk] at hdet
+    rw [hdet, ← zsmul_eq_mul, ← Units.smul_def, v.map_units_int_smul]
     exact Finite.le_ciSup_of_le _ le_rfl
   · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp he
     rw [Matrix.det_zero_of_column_eq hne (fun k ↦ by simp [hij]), map_zero]

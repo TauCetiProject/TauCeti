@@ -121,10 +121,9 @@ theorem plucker_apply (x : Fin p → ι → R) (s : powersetCard ι p) :
     plucker x s = (Matrix.of fun i j ↦ x i (ofFinEmbEquiv.symm s j)).det := (rfl)
 
 /-- A maximal minor on any enumeration of its columns is the Plücker coordinate on its sorted
-range, multiplied by a permutation sign. -/
-theorem _root_.Matrix.exists_det_submatrix_eq_sign_mul_plucker (A : Matrix (Fin p) ι R)
-    (e : Fin p ↪ ι) :
-    ∃ σ : Equiv.Perm (Fin p), (A.submatrix id e).det =
+range, multiplied by a permutation sign depending only on the enumeration. -/
+theorem _root_.Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (e : Fin p ↪ ι) :
+    ∃ σ : Equiv.Perm (Fin p), ∀ A : Matrix (Fin p) ι R, (A.submatrix id e).det =
       (σ.sign : R) * plucker A.row (ofFinEmb p ι e) := by
   set s := ofFinEmb p ι e
   set t := ofFinEmbEquiv.symm s
@@ -132,12 +131,13 @@ theorem _root_.Matrix.exists_det_submatrix_eq_sign_mul_plucker (A : Matrix (Fin 
     rw [mem_range_ofFinEmbEquiv_symm_iff_mem, mem_ofFinEmb_iff_mem_range]
   let σ : Equiv.Perm (Fin p) := (Equiv.ofInjective e e.injective).trans
     ((Set.equivOfEq hrange.symm).trans (Equiv.ofInjective t t.injective).symm)
+  refine ⟨σ, fun A ↦ ?_⟩
   have he : A.submatrix id e = (A.submatrix id t).submatrix id σ := by
     ext i j
     simp [σ, Equiv.apply_ofInjective_symm]
   have hp : (A.submatrix id t).det = plucker A.row s :=
     (plucker_apply A.row s).symm
-  exact ⟨σ, by rw [he, Matrix.det_permute', hp]⟩
+  rw [he, Matrix.det_permute', hp]
 
 /-- The empty family has Plücker coordinate `1`. -/
 @[simp]
@@ -458,10 +458,10 @@ theorem plucker_ne_zero_iff [IsDomain R] [Finite ι] (x : Fin p → ι → R) :
   · intro hx
     obtain ⟨e, he⟩ := (Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero
       (A := Matrix.of x)).1 hx
-    obtain ⟨σ, hσ⟩ := (Matrix.of x).exists_det_submatrix_eq_sign_mul_plucker e
+    obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := R) e
     refine Function.ne_iff.2 ⟨ofFinEmb p ι e, ?_⟩
     intro h
-    exact he (by simp [hσ, h])
+    exact he (by simp [hσ (Matrix.of x), h])
 
 section Field
 

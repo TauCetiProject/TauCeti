@@ -284,8 +284,8 @@ theorem minorGcd_eq_gcd_plucker {ι : Type*} [Fintype ι] [LinearOrder ι] {p : 
     (TauCeti.plucker_apply A.row s).symm
   refine dvd_antisymm_of_normalize_eq (normalize_minorGcd A) Finset.normalize_gcd
     (Finset.dvd_gcd fun s _ ↦ hp s ▸ minorGcd_dvd A _) (dvd_minorGcd_iff.2 fun e ↦ ?_)
-  obtain ⟨σ, hσ⟩ := A.exists_det_submatrix_eq_sign_mul_plucker e
-  rw [hσ]
+  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := R) e
+  rw [hσ A]
   exact (Finset.gcd_dvd (Finset.mem_univ _)).mul_left _
 
 end Gcd
