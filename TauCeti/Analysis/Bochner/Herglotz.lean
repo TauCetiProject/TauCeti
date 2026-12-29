@@ -331,7 +331,7 @@ theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_circle_po
   have hmass (ν : FiniteMeasure Circle) :
       (ν.mass : ℝ) = (∫ z : Circle, (z : ℂ) ^ 0 ∂(ν : Measure Circle)).re := by
     simp [Measure.real_def, ← FiniteMeasure.ennreal_mass]
-  refine NNReal.tendsto_coe.1 ?_
+  refine Tendsto.isBoundedUnder_le (a := μ.mass) (NNReal.tendsto_coe.1 ?_)
   simp only [hmass]
   exact (continuous_re.tendsto _).comp (h 0)
 

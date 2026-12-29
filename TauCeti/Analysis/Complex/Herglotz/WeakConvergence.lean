@@ -81,6 +81,7 @@ theorem tendsto_finiteMeasure_of_re_herglotzTransform_tendsto {ι : Type*} {l : 
     (fun z ↦ continuous_re.comp (continuous_herglotzTransform_finiteMeasure
       (Set.disjoint_left.1 sphere_disjoint_ball.symm z.property)))
     (fun ν hν ↦ FiniteMeasure.toMeasure_injective
-      (Measure.ext_of_re_herglotzTransform_eq fun z hz ↦ hν ⟨z, hz⟩)) hm fun z ↦ h z z.property
+      (Measure.ext_of_re_herglotzTransform_eq fun z hz ↦ hν ⟨z, hz⟩))
+    hm.isBoundedUnder_le fun z ↦ h z z.property
 
 end TauCeti
