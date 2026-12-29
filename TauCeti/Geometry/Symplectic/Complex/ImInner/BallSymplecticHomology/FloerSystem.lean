@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
+public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.Quadratic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Monotone
@@ -92,17 +93,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 section Generators
 
 variable {a : ℝ} {B : Set G}
-
-/-- **The degree of the generator.** At a slope `a ∉ π ℤ` the one-periodic orbit of `a ‖z‖²` has
-Floer degree `-n (2 ⌊a / π⌋ + 1)`, for `n` the complex dimension. -/
-theorem floerDegree_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
-    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2))
-    (x : (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :
-    floerDegree hH x = -(finrank ℂ G * (2 * ⌊a / Real.pi⌋ + 1)) := by
-  rw [floerDegree_def, orbitConleyZehnderIndex_mul_norm_sq_of_periodic ha hH
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.periodic x), Int.floor_eq_iff]
-  push_cast
-  constructor <;> linarith
 
 /-- **The Floer differential vanishes at a non-resonant slope.** For `a ∉ π ℤ` the Floer matrix of
 `a ‖z‖²` is zero, for every `J` and every `B`: there is at most one generator. -/
