@@ -47,20 +47,6 @@ namespace IsLipschitzChart
 
 variable {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {K : ℝ≥0} {h r : ℝ}
 
-/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
-corresponds to a segment of `Ω`. -/
-private theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
-    {z w : WithLp 2 (ℝ × E)}
-    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
-    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
-  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
-    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
-  rw [← himage]
-  rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨huC, hug⟩ := hzw u hu
-  rw [hc.mem_iff (by simpa using huC)]
-  simpa using hug
-
 omit [NormedSpace ℝ E] in
 /-- Lifting a point of the half-height cylinder by `τ < h / 2` in the normal direction stays in
 the full cylinder. -/
@@ -93,21 +79,15 @@ private theorem lt_fst_of_mem_segment_add_toLp_add_toLp (hγ : LipschitzWith K �
     {z w u : WithLp 2 (ℝ × E)} {τ : ℝ} (hz : γ z.snd < z.fst) (hτ : (K + 1) * ‖w - z‖ ≤ τ)
     (hu : u ∈ segment ℝ (z + WithLp.toLp 2 (τ, 0)) (w + WithLp.toLp 2 (τ, 0))) :
     γ u.snd < u.fst := by
-  rw [segment_eq_image'] at hu
-  obtain ⟨θ, ⟨hθ0, hθ1⟩, rfl⟩ := hu
-  have hlip := hγ.dist_le_mul (z.snd + θ • (w - z).snd) z.snd
-  rw [dist_comm (z.snd + _), dist_self_add_right, norm_smul, Real.norm_of_nonneg hθ0,
-    Real.dist_eq] at hlip
-  simp only [add_sub_add_right_eq_sub, WithLp.add_fst, WithLp.add_snd, WithLp.smul_fst,
-    WithLp.smul_snd, WithLp.toLp_fst, WithLp.toLp_snd, smul_eq_mul, add_zero]
-  have hs : ‖(w - z).snd‖ ≤ ‖w - z‖ := WithLp.norm_snd_le (x := w - z)
-  have hf : |(w - z).fst| ≤ ‖w - z‖ := by
-    simpa only [Real.norm_eq_abs] using WithLp.norm_fst_le (x := w - z)
-  have h1 : (K : ℝ) * (θ * ‖(w - z).snd‖) ≤ K * ‖w - z‖ :=
-    mul_le_mul_of_nonneg_left (by nlinarith [norm_nonneg (w - z).snd]) K.coe_nonneg
-  have h2 : -‖w - z‖ ≤ θ * (w - z).fst := by
-    nlinarith [mul_le_mul_of_nonneg_left (abs_le.1 hf).1 hθ0, norm_nonneg (w - z)]
-  linarith [le_abs_self (γ (z.snd + θ • (w - z).snd) - γ z.snd)]
+  refine hγ.lt_fst_of_mem_segment ?_ ?_ hu <;>
+    simp only [WithLp.add_snd, WithLp.toLp_snd, add_zero, WithLp.add_fst, WithLp.toLp_fst]
+  · have hτ₀ : 0 ≤ τ := le_trans (by positivity) hτ
+    exact hz.trans_le (le_add_of_nonneg_right hτ₀)
+  · have hs : ‖w.snd - z.snd‖ ≤ ‖w - z‖ := by
+      simpa only [WithLp.sub_snd] using WithLp.norm_snd_le (x := w - z)
+    have hf : |w.fst - z.fst| ≤ ‖w - z‖ := by
+      simpa only [Real.norm_eq_abs, WithLp.sub_fst] using WithLp.norm_fst_le (x := w - z)
+    linarith only [hz, hτ, (abs_le.mp hf).1, mul_le_mul_of_nonneg_left hs K.coe_nonneg]
 
 /-- **Short paths in a chart.** Let `x, y ∈ Ω` have chart coordinates in the half-height cylinder
 `normalCylinder (h / 2) r`, with `(K + 1) ‖x - y‖ < h / 2`. Then `x` and `y` are joined in `Ω` by
