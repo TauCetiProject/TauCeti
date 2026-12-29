@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.TorusMajorant
 
 /-!
@@ -99,15 +98,10 @@ theorem exists_continuousLinearMap_thetaIntegral_of_isEmpty :
     ∃ L : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ, ∀ f,
       (W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral (T.rationalPoints.cutoffMeasure μ) f g =
         L f := by
-  let ω := W.pairWeilRep s s' a b h₄ h₇
-  obtain ⟨L, hL⟩ :=
-    ContinuousLinearMap.exists_apply_eq_integral
-      (F := fun h ↦ θ.comp (ω.toContRepresentation (g, h))) fun f ↦ by
-        simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply, ω]
-          using D.integrable_apply_pairWeilRep_of_isEmpty T W hθ h₄ h₇ μ hp a b g f
-  refine ⟨L, fun f ↦ ?_⟩
-  simpa only [ThetaKernel.thetaIntegral_def, WeilData.pairThetaKernel_omega,
-    WeilData.pairThetaKernel_theta, ContinuousLinearMap.comp_apply,
-    ContinuousRep.toContRepresentation_apply, ω] using (hL f).symm
+  refine (W.pairThetaKernel a b h₄ h₇ hθ).exists_continuousLinearMap_thetaIntegral_of_integrable
+    (T.rationalPoints.cutoffMeasure μ) ?_
+  intro f
+  simpa only [WeilData.pairThetaKernel_omega, WeilData.pairThetaKernel_theta] using
+    D.integrable_apply_pairWeilRep_of_isEmpty T W hθ h₄ h₇ μ hp a b g f
 
 end TauCeti.IsotropicSplitting
