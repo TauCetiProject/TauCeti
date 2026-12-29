@@ -182,12 +182,6 @@ theorem lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure (a :
   refine lintegral_congr fun y ↦ ?_
   rw [kernelPfaffian_goeRescaledKernel, ENNReal.ofReal_mul (by positivity), mul_left_comm]
 
-/-- The number of rescaled points in a window is the number of points in its preimage. -/
-private theorem particleCount_inv_mul_sub {n : ℕ} (x : Fin n → ℝ) (a h : ℝ) (B : Set ℝ) :
-    particleCount (fun i ↦ h⁻¹ * (x i - a)) B =
-      particleCount x ((fun t ↦ h⁻¹ * (t - a)) ⁻¹' B) :=
-  particleCount_preimage (fun t ↦ h⁻¹ * (t - a)) x B
-
 /-- **The density of the rescaled GOE eigenvalues.** For the GOE of size `2m`, a point `a` and a
 step `h > 0`, the expected number of rescaled eigenvalues `(λᵢ - a) / h` in a measurable window
 `B` is the integral over `B` of the diagonal `L(y, y)₀₁` of the rescaled GOE kernel `L`. -/
@@ -201,7 +195,8 @@ theorem lintegral_particleCount_rescaled_orderedEigenvalues_goeMeasure (a : ℝ)
     (B.indicator fun y ↦ ENNReal.ofReal (goeKernel m (a + h * y) (a + h * y) 0 1)) hh.ne' a
   simp only [indicator_apply, smul_eq_mul, mul_inv_cancel_left₀ hh.ne', add_sub_cancel,
     Module.finrank_self, pow_one, abs_of_pos hh] at hcv
-  simp only [particleCount_inv_mul_sub]
+  change ∫⁻ H, particleCount ((fun t ↦ h⁻¹ * (t - a)) ∘ orderedEigenvalues H) B ∂_ = _
+  simp only [particleCount_preimage fun t ↦ h⁻¹ * (t - a)]
   rw [lintegral_particleCount_orderedEigenvalues_goeMeasure (hg hB), ← lintegral_indicator (hg hB)]
   simp only [indicator_apply, mem_preimage]
   rw [hcv, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hB]
@@ -236,7 +231,9 @@ theorem measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero
     rw [← hr, he, hmap, Measure.restrict_smul, ENNReal.smul_def, smul_smul, Module.finrank_self,
       pow_one, abs_of_pos (inv_pos.2 hh), h1, one_smul]
   have := e.sigmaFinite_map (μ := volume.restrict B)
-  simp only [particleCount_inv_mul_sub]
+  change (goeMeasure (2 * m)).real
+    {H | particleCount ((fun t ↦ h⁻¹ * (t - a)) ∘ orderedEigenvalues H) B = 0} = _
+  simp only [particleCount_preimage fun t ↦ h⁻¹ * (t - a)]
   rw [measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_zero (hg hB), hμ,
     fredholmPfaffian_smul_measure, fredholmPfaffian_map]
   simp only [he, Real.coe_toNNReal h hh.le, RCLike.ofReal_real_eq_id, id, smul_eq_mul,

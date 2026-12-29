@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Probability.Pfaffian.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Pfaffian
+import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Interpolation
 import TauCeti.Analysis.Matrix.DeterminantBound.Pfaffian
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Bulk
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Primitive
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Probability.Pfaffian.Convergence
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -118,20 +121,10 @@ private theorem tendsto_goeStep (E : ℝ) : Tendsto (goeStep E) atTop (𝓝 0) :
 
 /-- The rescaled windows `E + h [-R, R]` lie in every neighbourhood `[-b, b]` of `E`. -/
 private theorem eventually_abs_add_goeStep_mul_le {b : ℝ} (hb : |E| < b) (R : ℝ) :
-    ∀ᶠ m : ℕ in atTop, ∀ u, |u| ≤ R → |E + goeStep E m * u| ≤ b := by
-  have h : Tendsto (fun m ↦ |E| + goeStep E m * R) atTop (𝓝 |E|) := by
-    simpa using ((tendsto_goeStep E).mul_const R).const_add |E|
-  filter_upwards [h.eventually (gt_mem_nhds hb)] with m hm u hu
-  refine (abs_add_le _ _).trans ((add_le_add_right ?_ _).trans hm.le)
-  rw [abs_mul, abs_of_nonneg (goeStep_nonneg E m)]
-  exact mul_le_mul_of_nonneg_left hu (goeStep_nonneg E m)
-
-/-- The chain rule for the affine change of variables `v ↦ E + h v`. -/
-private theorem hasDerivAt_comp_add_goeStep_mul {f : ℝ → ℝ} {f' v : ℝ} (m : ℕ)
-    (hf : HasDerivAt f f' (E + goeStep E m * v)) :
-    HasDerivAt (fun v ↦ f (E + goeStep E m * v)) (goeStep E m * f') v :=
-  (hf.comp v (((hasDerivAt_id v).const_mul (goeStep E m)).const_add E)).congr_deriv
-    (by rw [mul_one, mul_comm])
+    ∀ᶠ m : ℕ in atTop, ∀ u, |u| ≤ R → |E + goeStep E m * u| ≤ b :=
+  (isCompact_Icc.eventually_forall_add_smul_mem_of_tendsto tendsto_const_nhds (tendsto_goeStep E)
+    (Icc_mem_nhds (abs_lt.1 hb).1 (abs_lt.1 hb).2)).mono fun _ hm u hu ↦
+      abs_le.2 (hm u (abs_le.1 hu))
 
 /-! ### Uniform bounds for the Hermite functions of the ensemble -/
 
@@ -381,7 +374,7 @@ private theorem hasDerivAt_hermiteDefect (E : ℝ) (m : ℕ) (u v : ℝ) :
     have hd : DifferentiableAt ℝ (hermiteEnsembleFunction (2 * m) k) (E + goeStep E m * v) := by
       rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
       exact (hasDerivAt_dilatedHermiteFunction _ k _).differentiableAt
-    exact hasDerivAt_comp_add_goeStep_mul m hd.hasDerivAt
+    exact hd.hasDerivAt.comp_const_add_mul
   have hS : HasDerivAt (fun v ↦ sineKernel u v) (-deriv (fun t ↦ sinc (π * t)) (u - v)) v := by
     simp only [sineKernel_def]
     exact ((contDiff_sinc_pi_mul.differentiable one_ne_zero) (u - v)).hasDerivAt.comp_const_sub u v
@@ -405,7 +398,7 @@ private theorem hasDerivAt_hermiteDefectDeriv (E : ℝ) (m : ℕ) (u v : ℝ) :
     have hd := hasDerivAt_deriv_dilatedHermiteFunction √m k (E + goeStep E m * v)
     rw [mul_pow, sq_sqrt (Nat.cast_nonneg m), ← sqrt_two_mul_div_two,
       ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at hd
-    exact hasDerivAt_comp_add_goeStep_mul m hd
+    exact hd.comp_const_add_mul
   have hS : HasDerivAt (fun v ↦ deriv (fun t ↦ sinc (π * t)) (u - v))
       (-deriv (deriv fun t ↦ sinc (π * t)) (u - v)) v :=
     (contDiff_sinc_pi_mul.differentiable_deriv_two (u - v)).hasDerivAt.comp_const_sub u v
@@ -601,26 +594,15 @@ theorem tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk (hE : |E| 
   exact (tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk hE R k).mono
     fun x hx i _ ↦ abs_le.1 ((norm_le_pi_norm x i).trans (hR x hx))
 
-/-- The correlation functions of the rescaled GOE eigenvalues converge at every point. -/
-private theorem tendsto_kernelPfaffian_goeRescaledKernel_bulk (hE : |E| < 2) {k : ℕ}
-    (x : Fin k → ℝ) : Tendsto (fun m : ℕ ↦
-      kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
-      atTop (𝓝 (kernelPfaffian goeSineKernel x)) :=
-  (tendstoLocallyUniformlyOn_univ.2
-    (tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk hE k)).tendsto_at (mem_univ x)
-
 /-- The Pfaffians of the matrix sine kernel are nonnegative, being limits of correlation
 functions of the GOE. -/
 theorem kernelPfaffian_goeSineKernel_nonneg {k : ℕ} (x : Fin k → ℝ) :
     0 ≤ kernelPfaffian goeSineKernel x :=
-  ge_of_tendsto (tendsto_kernelPfaffian_goeRescaledKernel_bulk (E := 0) (by simp) x)
+  ge_of_tendsto
+    ((tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk (E := 0) (by simp) k).tendsto_at
+      x)
     (.of_forall fun m ↦ kernelPfaffian_goeRescaledKernel_nonneg m 0
       (goeStep_def 0 m ▸ goeStep_nonneg 0 m) x)
-
-/-- The scale `N ρ_sc(E)` is the inverse of the step. -/
-private theorem goeRate_eq_inv (E : ℝ) (m : ℕ) :
-    (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) = (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))⁻¹ :=
-  (inv_div _ _).symm
 
 /-- **The bulk gap probability of the GOE** (Anderson–Guionnet–Zeitouni, §3.9). For `|E| < 2` and a
 bounded measurable `A`, the probability that no eigenvalue of the GOE of size `N = 2m`, rescaled
@@ -643,7 +625,7 @@ theorem tendsto_measureReal_goeMeasure_particleCount_bulk_eq_zero (hE : |E| < 2)
     (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with m hm
-  rw [goeRate_eq_inv]
+  rw [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
   exact (measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero E
     (goeStep_def E m ▸ goeStep_pos hE hm) hA).symm
 
@@ -687,11 +669,11 @@ theorem tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk (hE :
     · rw [lintegral_mul_const _ hf]
       exact ENNReal.mul_ne_top hfi ENNReal.ofReal_ne_top
     · exact ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal
-        (tendsto_kernelPfaffian_goeRescaledKernel_bulk hE y))
+        ((tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk hE k).tendsto_at y))
         (.inr hy.ne)
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with m hm
-  simp only [goeRate_eq_inv]
+  simp only [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
   exact (lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure E
     (goeStep_def E m ▸ goeStep_pos hE hm) hf).symm
 
@@ -727,7 +709,7 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
   rw [setLIntegral_one] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with m hm
-  simp only [goeRate_eq_inv]
+  simp only [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
   exact (lintegral_particleCount_rescaled_orderedEigenvalues_goeMeasure E
     (goeStep_def E m ▸ goeStep_pos hE hm) hB).symm
 

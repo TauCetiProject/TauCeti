@@ -48,16 +48,14 @@ theorem TauCeti.norm_kernelPfaffian_le {E κ : Type*} [Fintype κ] [LinearOrder 
     (hK : ∀ i j, (K (x j) (x i))ᵀ = -K (x i) (x j)) {c : ℝ}
     (hc : ∀ i j σ τ, ‖K (x i) (x j) σ τ‖ ≤ c) :
     ‖kernelPfaffian K x‖ ≤ (√(2 * Fintype.card κ : ℝ) * c) ^ Fintype.card κ := by
-  have hskew : (kernelPairMatrix K x)ᵀ = -kernelPairMatrix K x := by
-    ext p q
-    simpa using congrFun₂ (hK (ofLex p).1 (ofLex q).1) (ofLex p).2 (ofLex q).2
   have hcard : Fintype.card (κ ×ₗ Fin 2) = 2 * Fintype.card κ := by
     rw [Fintype.card_lex, Fintype.card_prod, Fintype.card_fin, mul_comm]
-  have h := norm_pfaffian_sq_le hskew (c := c) fun p q ↦ by
-    rw [kernelPairMatrix_apply]
-    exact hc _ _ _ _
-  rw [hcard, Nat.cast_mul, Nat.cast_ofNat, mul_comm 2 (Fintype.card κ), pow_mul] at h
-  rw [kernelPfaffian_def]
+  have h := norm_pfaffian_sq_le (c := c)
+    (kernelPairMatrix_transpose (K := fun i j ↦ K (x i) (x j)) hK id) fun p q ↦ by
+      rw [kernelPairMatrix_apply]
+      exact hc _ _ _ _
+  rw [← kernelPfaffian_def, kernelPfaffian_comp K x, Function.comp_id, hcard, Nat.cast_mul,
+    Nat.cast_ofNat, mul_comm 2 (Fintype.card κ), pow_mul] at h
   refine (sq_le_sq₀ (norm_nonneg _) ?_).1 h
   rcases isEmpty_or_nonempty κ with _ | ⟨⟨i⟩⟩
   · simp
