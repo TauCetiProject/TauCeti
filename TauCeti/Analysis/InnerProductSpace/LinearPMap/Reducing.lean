@@ -49,6 +49,8 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
 * `LinearPMap.IsReducing.orthogonal`: if `U` reduces `A`, so does `Uᗮ`.
 * `LinearPMap.IsFormalAdjoint.isReducing_of_le_ker`: a subspace of the kernel of a symmetric map
   reduces it.
+* `LinearPMap.isReducing_top`: the whole space reduces every partial linear map.
+* `LinearPMap.IsReducing.inner_apply_self`: the quadratic form of `A` splits along `U ⊕ Uᗮ`.
 * `LinearPMap.isReducing_iff_starProjection_mem_graph`: `U` reduces `A` exactly when the
   orthogonal projection onto `U` commutes with `A`.
 * `LinearPMap.isReducing_iff_intertwines_starProjection`: equivalently, the orthogonal projection
@@ -168,6 +170,34 @@ theorem isReducing_iff_starProjection_mem_graph :
   · have hg := h _ _ (A.mem_graph x)
     rw [(U.starProjection_apply_eq_zero_iff).2 hx] at hg
     exact (U.starProjection_apply_eq_zero_iff).1 (A.graph_fst_eq_zero_snd hg rfl)
+
+/-- The whole space reduces every partial linear map. -/
+@[simp]
+theorem isReducing_top (A : E →ₗ.[𝕜] E) : A.IsReducing ⊤ :=
+  isReducing_iff_starProjection_mem_graph.2 fun x y hxy ↦ by
+    simpa only [Submodule.starProjection_eq_self_iff.2 (Submodule.mem_top : x ∈ ⊤),
+      Submodule.starProjection_eq_self_iff.2 (Submodule.mem_top : y ∈ ⊤)] using hxy
+
+/-- **The quadratic form splits along a reducing subspace.** If `U` reduces `A` and `P` is the
+orthogonal projection onto `U`, then `⟪A x, x⟫` is the sum of `⟪A (P x), P x⟫` and
+`⟪A (x - P x), x - P x⟫` for every `x` in the domain of `A`. -/
+theorem IsReducing.inner_apply_self (hR : A.IsReducing U) (x : A.domain) :
+    ⟪A x, (x : E)⟫_𝕜 =
+      ⟪A ⟨_, hR.starProjection_mem_domain x.property⟩, U.starProjection (x : E)⟫_𝕜 +
+        ⟪A ⟨_, hR.sub_starProjection_mem_domain x.property⟩, x - U.starProjection (x : E)⟫_𝕜 := by
+  set p : A.domain := ⟨_, hR.starProjection_mem_domain x.property⟩
+  set q : A.domain := ⟨_, hR.sub_starProjection_mem_domain x.property⟩
+  have hx : x = p + q := Subtype.ext (add_sub_cancel _ _).symm
+  have hpU : (p : E) ∈ U := U.starProjection_apply_mem x
+  have hqU : (q : E) ∈ Uᗮ := U.sub_starProjection_mem_orthogonal x
+  have h₁ : ⟪A p, (q : E)⟫_𝕜 = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (hR.isInvariant.apply_mem p hpU) hqU
+  have h₂ : ⟪A q, (p : E)⟫_𝕜 = 0 :=
+    Submodule.inner_left_of_mem_orthogonal hpU (hR.isInvariant_orthogonal.apply_mem q hqU)
+  calc ⟪A x, (x : E)⟫_𝕜 = ⟪A (p + q), ((p + q : A.domain) : E)⟫_𝕜 := by rw [← hx]
+    _ = ⟪A p, (p : E)⟫_𝕜 + ⟪A q, (q : E)⟫_𝕜 := by
+      rw [map_add, Submodule.coe_add, inner_add_left, inner_add_right, inner_add_right, h₁, h₂,
+        add_zero, zero_add]
 
 /-- **Reduction is self-intertwining of the projection.** A subspace reduces a partial linear map
 exactly when the orthogonal projection onto it intertwines the map with itself. -/

@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 Let `q` be a closed semibounded form on a dense subspace of a Hilbert space `H` over `ℝ` or `ℂ`,
 and let `q.operator hd` be the self-adjoint operator it represents. The domain of the operator is
 dense in every form space of `q`, that is, it is a form core
-(`TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`). On the domain of the operator
+(`TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`), and dense in `H`
+(`TauCeti.SemiboundedForm.dense_domain_operator`). On the domain of the operator
 the form is `⟪A u, v⟫_𝕜`, so the operator determines the form: two closed forms with the same
 operator have the same form domain and the same values (`TauCeti.SemiboundedForm.operator_inj`),
 and the form and its operator have the same lower bounds
@@ -75,6 +76,16 @@ theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
     ← ContinuousLinearMap.domain_closedFormOperator (q.inclusion hα) (q.inclusion_injective hα)
       (q.denseRange_inclusion hα hd), ← q.operator_eq_closedFormOperator hα hd] at hw
   exact ⟨⟨u, hw⟩, rfl⟩
+
+/-- The operator of a closed form with dense domain is densely defined. The ambient space need not
+be complete. -/
+theorem dense_domain_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) :
+    Dense ((q.operator hd).domain : Set H) := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  refine ((q.denseRange_inclusion hα hd).comp (denseRange_toFormSpace_domain_operator hq hd hα)
+    (q.inclusion hα).continuous).mono ?_
+  rintro _ ⟨x, rfl⟩
+  exact x.property
 
 /-- **Lower bounds of a closed form are those of its operator.** -/
 theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
