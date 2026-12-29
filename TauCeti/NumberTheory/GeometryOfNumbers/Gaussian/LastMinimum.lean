@@ -51,8 +51,7 @@ theorem successiveMin_last_mul_successiveMin_dual_zero_le_finrank (L : Submodule
     rw [← h2, Nat.cast_ofNat]
     exact div_le_self zero_le_two (one_le_sqrt.mpr (by norm_num))
   let d := successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩
-  have hd : 0 < d := successiveMin_pos (dual L)
-    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _
+  have hd : 0 < d := successiveMin_pos (dual L) ConvexBody.zero_mem_interior_closedUnitBall _
   have hmax := successiveMin_last_le_two_mul_of_cover (by omega)
     (L.exists_mem_norm_sub_le_finrank_div_two_mul_successiveMin_dual hn)
   calc
@@ -67,7 +66,7 @@ theorem successiveMin_le_finrank_div_of_le_norm_dual (L : Submodule ℤ E)
     (hdual : ∀ u ∈ dual L, u ≠ 0 → ρ ≤ ‖u‖) (i : Fin (finrank ℝ E)) :
     successiveMin L (ConvexBody.closedUnitBall E) i ≤ finrank ℝ E / ρ := by
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+    ConvexBody.zero_mem_interior_closedUnitBall
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) i.pos
   have hlower : ρ ≤ successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩ :=
     le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) (by omega) hdual

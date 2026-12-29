@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
+import TauCeti.Analysis.Normed.Group.Pointwise
+
 /-!
 # The distance to a pointed cone
 
@@ -42,15 +44,11 @@ theorem AddSubmonoidClass.infDist_add_le {T : Type*} [SetLike T E] [AddSubmonoid
     (C : T) (x y : E) :
     infDist (x + y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
   have hC : (C : Set E).Nonempty := ⟨0, zero_mem C⟩
-  -- For `z, w ∈ C`, `z + w ∈ C` is at distance at most `dist x z + dist y w` from `x + y`.
-  suffices h : infDist (x + y) (C : Set E) - infDist y (C : Set E) ≤ infDist x (C : Set E) by
-    linarith
-  refine (le_infDist hC).2 fun z hz ↦ ?_
-  suffices h : infDist (x + y) (C : Set E) - dist x z ≤ infDist y (C : Set E) by linarith
-  refine (le_infDist hC).2 fun w hw ↦ ?_
-  have h₁ := infDist_le_dist_of_mem (x := x + y) (add_mem hz hw : z + w ∈ C)
-  have h₂ : dist (x + y) (z + w) ≤ dist x z + dist y w := dist_add_add_le x y z w
-  linarith
+  rw [infDist, infDist, infDist,
+    ← ENNReal.toReal_add (infEDist_ne_top hC) (infEDist_ne_top hC)]
+  exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨infEDist_ne_top hC, infEDist_ne_top hC⟩) <|
+    (infEDist_anti (Set.add_subset_iff.2 fun _ ha _ hb ↦ add_mem ha hb)).trans
+      (infEDist_add_add_le x y C C)
 
 namespace Metric
 

@@ -58,7 +58,7 @@ theorem IsPosDef.successiveMinimum_eq_successiveMin_realModel_sq (hM : M.IsPosDe
   set E := M.RealModelSpace hM
   have hK : ((ConvexBody.closedUnitBall E : ConvexBody E) : Set E) = Metric.closedBall 0 1 :=
     ConvexBody.coe_closedUnitBall
-  have hK0 := ConvexBody.zero_mem_interior_of_coe_eq_closedBall hK
+  have hK0 := ConvexBody.zero_mem_interior_closedUnitBall (E := E)
   -- The squared norm of `1 ⊗ x` is the integral norm of `x`.
   have hnorm (x : M) : ‖M.realModelMap hM x‖ ^ 2 = (M.integralNorm x : ℝ) := by
     rw [norm_sq_realModelMap, ← M.integralNorm_cast, Rat.cast_intCast]

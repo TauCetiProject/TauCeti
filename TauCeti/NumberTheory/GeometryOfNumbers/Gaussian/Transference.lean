@@ -128,7 +128,7 @@ private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le 
   have hB : ConvexBody.closedUnitBall E = ConvexBody.closedBall 0 1 zero_le_one :=
     SetLike.coe_injective (by rw [ConvexBody.coe_closedUnitBall, ConvexBody.coe_closedBall])
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+    ConvexBody.zero_mem_interior_closedUnitBall
   set a := successiveMin L (ConvexBody.closedUnitBall E) i
   set b := successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev
   have ha : 0 < a := successiveMin_pos L hK i

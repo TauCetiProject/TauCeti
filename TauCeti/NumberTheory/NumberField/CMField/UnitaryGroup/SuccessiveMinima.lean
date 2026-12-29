@@ -75,8 +75,7 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
           (Submodule.IsFullLattice.span_eq_top (M := B)) hx₀ hx
   have hi : i ≤ (⟨n - 1, by omega⟩ : Fin n) := Fin.le_def.mpr (by
     simpa only [Fin.val_mk, n, Nat.pred_eq_sub_one] using Nat.le_pred_of_lt i.isLt)
-  have hm := ZLattice.monotone_successiveMin A
-    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) hi
+  have hm := ZLattice.monotone_successiveMin A ConvexBody.zero_mem_interior_closedUnitBall hi
   have htrans := ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hn
   have hp := mul_le_mul hm hlower (Real.sqrt_nonneg _) (ZLattice.successiveMin_nonneg A K _)
   have hs : (ZLattice.successiveMin A K i * √(d * q ^ (-d⁻¹))) ^ 2 ≤

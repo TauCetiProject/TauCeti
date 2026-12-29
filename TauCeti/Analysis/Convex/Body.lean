@@ -13,11 +13,14 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -227,35 +230,24 @@ theorem eventually_notMem_of_notMem {K : ConvexBody V} {x : V} (hx : x ∉ K) :
 Hausdorff metric. -/
 theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
     (hx : x ∈ interior (K : Set V)) : ∀ᶠ L in 𝓝 K, x ∈ L := by
-  obtain ⟨ε, hε, hball⟩ := isOpen_iff.1 isOpen_interior x hx
+  obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
   by_contra hxL
-  /- Separate `x` from `L` by a functional `f`, and move from `x` by almost `ε` in a direction
+  /- Separate `x` from `L` by a functional `f`, and move from `x` by `ε` in a direction
   where `f` grows at least at half its norm; the point reached lies in `K` but is farther than
   `ε / 2` from `L`. -/
   obtain ⟨f, u, hfL, hfx⟩ := geometric_hahn_banach_closed_point L.convex L.isClosed hxL
   rcases (norm_nonneg f).eq_or_lt with hf | hf
   · obtain ⟨y, hy⟩ := L.nonempty
-    have h0 (v : V) : f v = 0 :=
-      norm_le_zero_iff.1 <| (f.le_opNorm v).trans_eq (by rw [← hf, zero_mul])
-    linarith [hfL y hy, h0 y, h0 x]
-  obtain ⟨w, hw, hfw⟩ : ∃ w : V, ‖w‖ < 1 ∧ ‖f‖ / 2 < f w := by
-    obtain ⟨v, hv⟩ := f.exists_mul_lt_of_lt_opNorm (by positivity) (by linarith : 3 / 4 * ‖f‖ < ‖f‖)
-    have hvpos : 0 < ‖v‖ := by by_contra h; nlinarith [f.le_opNorm v, norm_nonneg v]
-    set u := (3 / 4 / ‖v‖) • v
-    have hu : ‖u‖ < 1 := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hvpos.ne']
-      norm_num
-    have hfu : ‖f‖ / 2 < ‖f u‖ := by
-      rw [map_smul, norm_smul, Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div,
-        lt_div_iff₀ hvpos]
-      nlinarith
-    rcases le_total 0 (f u) with h | h
-    · exact ⟨u, hu, by rwa [Real.norm_of_nonneg h] at hfu⟩
-    · exact ⟨-u, by rwa [norm_neg], by rwa [map_neg, ← Real.norm_of_nonpos h]⟩
-  have hz : x + ε • w ∈ K := interior_subset <| hball <| by
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
-    exact mul_lt_of_lt_one_right hε hw
+    have h0 := f.opNorm_zero_iff'.1 hf.symm
+    simp only [h0, zero_apply] at hfL hfx
+    exact (hfL y hy).not_gt hfx
+  obtain ⟨w, hw, hfw⟩ := f.exists_norm_le_one_lt_re_apply (half_lt_self hf)
+  simp only [RCLike.re_to_real] at hfw
+  have hz : x + ε • w ∈ K := hball <| by
+    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
+      Real.norm_of_nonneg hε.le]
+    exact mul_le_of_le_one_right hε.le hw
   have hKL : hausdorffDist (K : Set V) L < ε / 2 := by rw [hausdorffDist_coe, dist_comm]; exact hL
   obtain ⟨y, hy, hzy⟩ := exists_dist_lt_of_hausdorffDist_lt hz hKL hausdorffEDist_ne_top
   have hle : f (x + ε • w - y) ≤ ‖f‖ * dist (x + ε • w) y :=
