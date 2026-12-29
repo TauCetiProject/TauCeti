@@ -71,12 +71,8 @@ variable (K) in
 equals the multiplicity above. -/
 theorem mult_mul_localDegree_inr (w : InfinitePlace L) :
     (w.comap (algebraMap K L)).mult * localDegree K (.inr w) = w.mult := by
-  rw [localDegree_inr]
-  by_cases h : w.IsUnramified K
-  · rw [InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, h⟩, mul_one, h.eq]
-  · obtain ⟨hc, hr⟩ := InfinitePlace.not_isUnramified_iff.mp h
-    rw [InfinitePlace.inertiaDeg_eq_two ⟨inferInstance, h⟩, hr.mult_eq_one,
-      hc.mult_eq_two, one_mul]
+  let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
+  rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
 
 section Tower
 
