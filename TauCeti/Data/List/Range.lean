@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
+public import Mathlib.Algebra.Notation.Pi.Basic
+public import Mathlib.Algebra.NeZero
 public import Mathlib.Data.List.Range
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
@@ -34,6 +37,9 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
 * `List.map_range_getD_mul_append`: if `c` is positive and the length of `l₁` is a multiple of `c`,
   then the entries of `l₁ ++ l₂` at the multiples of `c` are those of `l₁` followed by those of
   `l₂`.
+* `List.getElem?_map_range_indicator_eq_some_one_iff`,
+  `List.find?_range_map_indicator_eq_some_iff`: membership and unique-entry search
+  characterizations for finite indicator prefixes over `List.range`.
 -/
 
 public section
@@ -100,5 +106,43 @@ of `[0, …, n - 1]`. -/
 theorem Nodup.perm_range {l : List ℕ} {n : ℕ} (hnd : l.Nodup) (hlt : ∀ x ∈ l, x < n)
     (hlen : n ≤ l.length) : l ~ range n :=
   (hnd.subperm fun x hx => mem_range.mpr (hlt x hx)).perm_of_length_le (by simpa using hlen)
+
+/-- Entry `m` of the length-`k` indicator prefix of `A` equals `some 1` exactly when `m < k` and
+`m ∈ A`. -/
+theorem getElem?_map_range_indicator_eq_some_one_iff {M : Type*} [Zero M] [One M] [NeZero (1 : M)]
+    {A : Set ℕ} {k m : ℕ} :
+    ((range k).map (A.indicator (1 : ℕ → M)))[m]? = some 1 ↔ m < k ∧ m ∈ A := by
+  classical
+  by_cases hm : m < k
+  · rw [getElem?_map, getElem?_range hm, Option.map_some, Option.some.injEq, Set.indicator_apply]
+    by_cases hA : m ∈ A
+    · simp [hm, hA]
+    · simp [hA, (NeZero.ne (1 : M)).symm]
+  · rw [getElem?_eq_none (by simp only [length_map, length_range]; omega)]
+    simp [hm]
+
+/-- Bounded search over `List.range m` for an address `a j` belonging to `A` returns `some v`
+exactly when `v` equals the unique positive witness `t`, with `a t < k` and `t < m`. -/
+theorem find?_range_map_indicator_eq_some_iff {M : Type*} [Zero M] [One M] [NeZero (1 : M)]
+    [DecidableEq M] {A : Set ℕ} {a : ℕ → ℕ} {t m k v : ℕ}
+    (ha : ∀ j, a j ∈ A ↔ j = t) :
+    ((range m).find? fun j =>
+        decide (((range k).map (A.indicator (1 : ℕ → M)))[a j]? = some 1)) = some v ↔
+      v = t ∧ a t < k ∧ t < m := by
+  classical
+  rw [find?_eq_some_iff_getElem]
+  constructor
+  · rintro ⟨hsat, idx, hidx, hget, -⟩
+    have hv : idx = v := by simpa [getElem_range] using hget
+    rw [length_range] at hidx
+    simp only [decide_eq_true_eq, getElem?_map_range_indicator_eq_some_one_iff, ha] at hsat
+    obtain ⟨hlt, rfl⟩ := hsat
+    exact ⟨rfl, hlt, hv ▸ hidx⟩
+  · rintro ⟨rfl, hat, htm⟩
+    refine ⟨?_, v, by simp [htm], by simp, fun j hj => ?_⟩
+    · simp [ha, hat]
+    · simp only [getElem_range, Bool.not_eq_true', decide_eq_false_iff_not,
+        getElem?_map_range_indicator_eq_some_one_iff, ha]
+      omega
 
 end List

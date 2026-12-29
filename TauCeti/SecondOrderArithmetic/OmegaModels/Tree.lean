@@ -13,7 +13,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.Characteristic
+import TauCeti.Data.List.Range
 import TauCeti.Data.List.Sections
 import TauCeti.Order.KonigLemma
 
@@ -378,7 +378,7 @@ theorem find?_encodeNatPath_eq_some_iff (f : ℕ → ℕ) (i m k v : ℕ) :
     ((List.range m).find? fun w =>
         decide (((List.range k).map ((encodeNatPath f).indicator 1))[Nat.pair i w]? = some 1)) =
       some v ↔ v = f i ∧ Nat.pair i (f i) < k ∧ f i < m :=
-  TauCeti.Oracle.Single.find?_range_map_indicator_eq_some_iff fun w => by
+  List.find?_range_map_indicator_eq_some_iff fun w => by
     rw [pair_mem_encodeNatPath_iff, eq_comm]
 
 /-- The graph coding `encodeNatPath f` is the preimage of the graph of `f` under `Nat.unpair`. -/

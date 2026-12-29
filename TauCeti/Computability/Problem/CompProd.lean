@@ -9,6 +9,7 @@ public import TauCeti.Computability.Problem.Reducibility
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Universal
+import TauCeti.Data.List.Range
 
 /-!
 # The compositional product of instance–solution problems
@@ -44,11 +45,14 @@ two-call adaptive Weihrauch reducibility (`weihrauchReducible_compProd_iff`).
   `TauCeti.ReverseMathematics.two_mul_mem_encodeCompProdInst`,
   `TauCeti.ReverseMathematics.two_mul_add_one_mem_encodeCompProdInst`: membership characterization
   for `encodeCompProdInst`.
-* `TauCeti.ReverseMathematics.primrec_compProdInstInnerPrefix`,
+* `TauCeti.ReverseMathematics.compProdInstInnerPrefix_def`,
+  `TauCeti.ReverseMathematics.primrec_compProdInstInnerPrefix`,
   `TauCeti.ReverseMathematics.compProdInstInnerPrefix_range_map_indicator`,
+  `TauCeti.ReverseMathematics.findCompProdInstCode_def`,
   `TauCeti.ReverseMathematics.primrec_findCompProdInstCode`,
   `TauCeti.ReverseMathematics.findCompProdInstCode_range_map_indicator_eq_some_iff`:
-  primitive-recursiveness and correctness of finite-prefix decoders for `encodeCompProdInst`.
+  unfolding lemmas, primitive-recursiveness, and correctness of finite-prefix decoders for
+  `encodeCompProdInst`.
 * `TauCeti.ReverseMathematics.Problem.compProd_isTotal`: the compositional product of total
   problems is total.
 * `TauCeti.ReverseMathematics.modelsProblem_compProd`: every Turing ideal satisfying `Q` and `P`
@@ -109,19 +113,18 @@ theorem two_mul_add_one_mem_encodeCompProdInst {Z U : Set ℕ} {e : Code} {x : �
 theorem encodeCompProdInst_inj {Z₁ U₁ Z₂ U₂ : Set ℕ} {e₁ e₂ : Code} :
     encodeCompProdInst Z₁ U₁ e₁ = encodeCompProdInst Z₂ U₂ e₂ ↔
       Z₁ = Z₂ ∧ U₁ = U₂ ∧ e₁ = e₂ := by
-  simp only [encodeCompProdInst_def, Set.join_inj, Set.singleton_eq_singleton_iff]
-  constructor
-  · rintro ⟨⟨rfl, rfl⟩, he⟩
-    refine ⟨rfl, rfl, ?_⟩
-    have := congrArg Code.ofNatCode he
-    simpa only [Code.ofNatCode_encodeCode] using this
-  · rintro ⟨rfl, rfl, rfl⟩
-    exact ⟨⟨rfl, rfl⟩, rfl⟩
+  simp only [encodeCompProdInst_def, Set.join_inj, Set.singleton_eq_singleton_iff,
+    ← Code.encodeCode_eq, Encodable.encode_inj, and_assoc]
 
 /-- Extract the inner indicator prefix `(List.range (l.length / 4)).map (U.indicator 1)` from a
 finite indicator prefix `l` of `encodeCompProdInst Z U e`. -/
 def compProdInstInnerPrefix (l : List ℕ) : List ℕ :=
   (List.range (l.length / 4)).map fun z => l.getD (4 * z + 2) 0
+
+/-- Unfolding lemma for `compProdInstInnerPrefix`. -/
+theorem compProdInstInnerPrefix_def (l : List ℕ) :
+    compProdInstInnerPrefix l = (List.range (l.length / 4)).map fun z => l.getD (4 * z + 2) 0 :=
+  (rfl)
 
 /-- `compProdInstInnerPrefix` is primitive recursive. -/
 theorem primrec_compProdInstInnerPrefix : Primrec compProdInstInnerPrefix :=
@@ -133,6 +136,7 @@ theorem primrec_compProdInstInnerPrefix : Primrec compProdInstInnerPrefix :=
 
 /-- On a length-`k` indicator prefix of `encodeCompProdInst Z U e`, `compProdInstInnerPrefix`
 recovers the length-`k / 4` indicator prefix of `U`. -/
+@[simp]
 theorem compProdInstInnerPrefix_range_map_indicator {Z U : Set ℕ} {e : Code} {k : ℕ} :
     compProdInstInnerPrefix ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) =
       (List.range (k / 4)).map (U.indicator 1) := by
@@ -151,6 +155,12 @@ second-stage program `e.encodeCode`. -/
 def findCompProdInstCode (l : List ℕ) : Option ℕ :=
   (List.range (l.length / 2)).find? fun c => decide (l[2 * c + 1]? = some 1)
 
+/-- Unfolding lemma for `findCompProdInstCode`. -/
+theorem findCompProdInstCode_def (l : List ℕ) :
+    findCompProdInstCode l =
+      (List.range (l.length / 2)).find? fun c => decide (l[2 * c + 1]? = some 1) :=
+  (rfl)
+
 /-- `findCompProdInstCode` is primitive recursive. -/
 theorem primrec_findCompProdInstCode : Primrec findCompProdInstCode :=
   Primrec.list_find?
@@ -162,11 +172,12 @@ theorem primrec_findCompProdInstCode : Primrec findCompProdInstCode :=
 
 /-- Searching a length-`k` indicator prefix of `encodeCompProdInst Z U e` returns `some c`
 exactly when `c = e.encodeCode` and `2 * e.encodeCode + 1 < k`. -/
+@[simp]
 theorem findCompProdInstCode_range_map_indicator_eq_some_iff {Z U : Set ℕ} {e : Code} {k c : ℕ} :
     findCompProdInstCode ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) = some c ↔
       c = e.encodeCode ∧ 2 * e.encodeCode + 1 < k := by
   simp only [findCompProdInstCode, List.length_map, List.length_range]
-  exact (find?_range_map_indicator_eq_some_iff
+  exact (List.find?_range_map_indicator_eq_some_iff
     (a := fun j => 2 * j + 1) (t := e.encodeCode) (m := k / 2) (k := k)
     fun _ => two_mul_add_one_mem_encodeCompProdInst).trans
     (and_congr_right fun _ => ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩)

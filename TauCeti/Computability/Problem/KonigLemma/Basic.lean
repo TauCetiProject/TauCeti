@@ -9,15 +9,14 @@ public import TauCeti.Computability.Problem.Basic
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Hierarchy.One
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
 # Weak König's lemma and König's lemma as problems
 
-This file states weak König's lemma and König's lemma as instance–solution problems and proves
-that König's lemma codes the Turing jump.
+This file states weak König's lemma and König's lemma as instance–solution problems and builds
+the witness-code tree used to show that König's lemma computes and codes the Turing jump.
 
 * `Problem.wkl`: an instance is the code `encodeTree T` of an infinite binary tree `T`, and its
   solutions are the coded sets `pathSet f` of the infinite paths `f` through `T`.
@@ -29,15 +28,14 @@ Both problems are total by König's lemma. By the relativized Kleene basis theor
 instance `X` of `WKL` has a solution computable in the jump `X'`; by the relativized low basis
 and cone-avoidance basis theorems, `WKL` also admits low solutions and cone avoidance.
 
-König's lemma is much stronger: it codes the jump. For a Boolean matrix `b`, the
-*witness code* `witnessCode b i` is `0` when `b (i, s)` is `false` for every `s`, and one more
-than the least `s` with `b (i, s) = true` otherwise. The *witness-code tree*
-`witnessCodeTree b` consists of the finite sequences `σ` which, at every position `i`, either
-agree with `witnessCode b i` or guess `0` while no witness `s < σ.length` has appeared yet. It is
-a finitely branching tree, it is computable from `b`, and `witnessCode b` is its unique infinite
-path. Applied to a matrix `b` computable in `A` with `A' = {i | ∃ s, b (i, s) = true}`, this
-gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that `Y ⊕ A` computes
-`A'`. Consequently `KL` admits neither computable solutions, low solutions nor cone avoidance.
+For a Boolean matrix `b`, the *witness code* `witnessCode b i` is `0` when `b (i, s)` is `false`
+for every `s`, and one more than the least `s` with `b (i, s) = true` otherwise. The
+*witness-code tree* `witnessCodeTree b` consists of the finite sequences `σ` which, at every
+position `i`, either agree with `witnessCode b i` or guess `0` while no witness `s < σ.length` has
+appeared yet. It is a finitely branching tree, it is computable from `b`, and `witnessCode b` is
+its unique infinite path. In `TauCeti.Computability.Problem.KonigLemma.Reducibility`, applying
+this construction to the bounded halting matrix for `A'` yields `TJ ≤_sW KL`, from which
+`Problem.kl_codesJump` and the non-basis corollaries follow directly.
 
 ## Main definitions
 
@@ -59,7 +57,6 @@ gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that
   through `witnessCodeTree b`.
 * `TauCeti.ReverseMathematics.turingReducible_encodeNatTree_witnessCodeTree`: the witness-code
   tree of a matrix computable in `A` is computable in `A`.
-* `TauCeti.ReverseMathematics.Problem.kl_codesJump`: König's lemma codes the jump.
 
 ## References
 
@@ -337,42 +334,5 @@ theorem turingReducible_encodeNatTree_witnessCodeTree {A : Set ℕ}
   exact turingReducible_encodeTree_iff.2 hnode
 
 end WitnessCode
-
-namespace Problem
-
-/-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
-set `A`, the witness-code tree of a matrix enumerating `A'` is an `A`-computable instance of `KL`
-each of whose solutions `Y` satisfies that `Y ⊕ A` computes `A'`. -/
-theorem kl_codesJump : kl.CodesJump := by
-  refine codesJump_iff.2 fun A => ?_
-  obtain ⟨b, hb, hjump⟩ := isSigma_one_iff.1 (isSigma_one_jump (Z := A))
-  refine ⟨encodeNatTree (witnessCodeTree b),
-    encodeNatTree_mem_instances_kl.2 ⟨isInfiniteTree_witnessCodeTree,
-      isFinitelyBranching_witnessCodeTree⟩,
-    turingReducible_encodeNatTree_witnessCodeTree hb, fun Y hY => ?_⟩
-  obtain ⟨T, -, -, hT, f, hf, rfl⟩ := mem_solutions_kl.1 hY
-  obtain rfl := encodeTree_injective hT
-  obtain rfl := isPath_witnessCodeTree_iff.1 hf
-  -- `i ∈ A'` exactly when `⟨i, 0⟩` is not on the graph of the witness code
-  have hmem : IsSigma (encodeNatPath (witnessCode b)) 0 (· ∈ A.jump) :=
-    (isPi_zero_iff.1 (isPi_not_iff.2
-      ((isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)).preimage
-        (Primrec₂.natPair.comp Primrec.id (Primrec.const 0)).computableIn))).of_eq
-      fun i => by simp [hjump]
-  exact (isSigma_zero_mem_iff_turingReducible.1 hmem).trans Set.turingReducible_join_left
-
-/-- König's lemma does not admit computable solutions. -/
-theorem kl_not_admitsComputableSolutions : ¬kl.AdmitsComputableSolutions :=
-  kl_codesJump.not_admitsComputableSolutions
-
-/-- König's lemma does not admit low solutions. -/
-theorem kl_not_admitsLowSolutions : ¬kl.AdmitsLowSolutions :=
-  kl_codesJump.not_admitsLowSolutions
-
-/-- König's lemma does not admit cone avoidance. -/
-theorem kl_not_admitsConeAvoidance : ¬kl.AdmitsConeAvoidance :=
-  kl_codesJump.not_admitsConeAvoidance
-
-end Problem
 
 end TauCeti.ReverseMathematics

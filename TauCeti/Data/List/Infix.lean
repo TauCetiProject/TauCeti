@@ -27,10 +27,11 @@ entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list whi
 n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
 that is an infix of `l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes.
 A list has extensions with a prescribed entry at any position at or beyond its length
-(`List.exists_prefix_getElem?_eq_some`). A bijection of lists preserving and reflecting prefixes
-preserves the parent `l ↦ l.dropLast`. In the tree of lists, with an edge between each nonempty list
-and its parent, a path from `[]` out of a set containing `[]` crosses an edge that leaves the set
-(`List.exists_prefix_notMem_and_dropLast_mem`).
+(`List.exists_prefix_getElem?_eq_some`). A prefix-monotone sequence of lists of bounded length
+eventually stabilizes (`List.exists_eq_of_forall_prefix_succ_of_length_le`). A bijection of lists
+preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`. In the tree of lists,
+with an edge between each nonempty list and its parent, a path from `[]` out of a set containing
+`[]` crosses an edge that leaves the set (`List.exists_prefix_notMem_and_dropLast_mem`).
 -/
 
 public section
@@ -148,21 +149,54 @@ theorem replicate_append_eq_replicate_append_iff {x : α} {m n : ℕ} {v₁ v₂
   · rintro ⟨rfl, rfl⟩
     rfl
 
+/-- Along a sequence of lists where each term is a prefix of the next, every earlier term is a
+prefix of every later term. -/
+theorem prefix_of_forall_prefix_succ {σs : ℕ → List α} (hpref : ∀ s, σs s <+: σs (s + 1))
+    {m n : ℕ} (h : m ≤ n) : σs m <+: σs n := by
+  induction h with
+  | refl => exact prefix_rfl
+  | step _ ih => exact ih.trans (hpref _)
+
 /-- Along a prefix-monotone sequence of lists `σs`, any two terms defining index `x` assign the
 same entry there. -/
 theorem eq_of_forall_prefix_succ_of_getElem?_eq_some {σs : ℕ → List α}
     (hpref : ∀ s, σs s <+: σs (s + 1)) {s₁ s₂ x : ℕ} {b₁ b₂ : α}
     (h₁ : (σs s₁)[x]? = some b₁) (h₂ : (σs s₂)[x]? = some b₂) : b₁ = b₂ := by
-  have hle : ∀ {m n}, m ≤ n → σs m <+: σs n := by
-    intro m n h
-    induction h with
-    | refl => exact prefix_rfl
-    | step _ ih => exact ih.trans (hpref _)
   rcases Nat.le_total s₁ s₂ with h | h
   · obtain ⟨hlt₁, rfl⟩ := getElem?_eq_some_iff.1 h₁
-    exact Option.some.inj ((prefix_iff_getElem?.1 (hle h) x hlt₁).symm.trans h₂)
+    exact Option.some.inj
+      ((prefix_iff_getElem?.1 (prefix_of_forall_prefix_succ hpref h) x hlt₁).symm.trans h₂)
   · obtain ⟨hlt₂, rfl⟩ := getElem?_eq_some_iff.1 h₂
-    exact Option.some.inj (h₁.symm.trans (prefix_iff_getElem?.1 (hle h) x hlt₂))
+    exact Option.some.inj
+      (h₁.symm.trans (prefix_iff_getElem?.1 (prefix_of_forall_prefix_succ hpref h) x hlt₂))
+
+/-- A prefix-monotone sequence of lists whose lengths are uniformly bounded eventually
+stabilizes. -/
+theorem exists_eq_of_forall_prefix_succ_of_length_le {σs : ℕ → List α} {N : ℕ}
+    (hpref : ∀ s, σs s <+: σs (s + 1)) (hbdd : ∀ s, (σs s).length ≤ N) :
+    ∃ m₀, ∀ m ≥ m₀, σs m = σs m₀ := by
+  have haux : ∀ k m, (∀ s ≥ m, (σs s).length < (σs m).length + k) →
+      ∃ m₀ ≥ m, ∀ s ≥ m₀, σs s = σs m₀ := by
+    intro k
+    induction k with
+    | zero =>
+      intro m hm
+      have := hm m le_rfl
+      omega
+    | succ k ih =>
+      intro m hm
+      by_cases hgt : ∃ s ≥ m, (σs m).length < (σs s).length
+      · obtain ⟨s, hs, hlen⟩ := hgt
+        obtain ⟨m₀, hm₀, heq⟩ := ih s fun t ht => by
+          have := hm t (hs.trans ht)
+          omega
+        exact ⟨m₀, hs.trans hm₀, heq⟩
+      · refine ⟨m, le_rfl, fun s hs => ?_⟩
+        have hp := prefix_of_forall_prefix_succ hpref hs
+        have hle : (σs s).length ≤ (σs m).length := Nat.le_of_not_lt fun h => hgt ⟨s, hs, h⟩
+        exact (hp.eq_of_length (le_antisymm hp.length_le hle)).symm
+  obtain ⟨m₀, -, heq⟩ := haux (N + 1) 0 fun s _ => by have := hbdd s; omega
+  exact ⟨m₀, heq⟩
 
 /-- A list extends to one with a prescribed entry at any position at or beyond its length. -/
 theorem exists_prefix_getElem?_eq_some (l : List α) {n : ℕ} (hn : l.length ≤ n) (a : α) :

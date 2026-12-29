@@ -10,6 +10,7 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.JumpIdeal
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Range
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 /-!
@@ -38,6 +39,10 @@ This file places `Problem.wkl`, `Problem.kl`, and `Problem.tj` in the Weihrauch,
   `TauCeti.ReverseMathematics.wkl_strongComputableReducible_tj`,
   `TauCeti.ReverseMathematics.wkl_strongWeihrauchReducible_kl`,
   `TauCeti.ReverseMathematics.tj_strongWeihrauchReducible_kl`.
+* `TauCeti.ReverseMathematics.Problem.kl_codesJump`,
+  `TauCeti.ReverseMathematics.Problem.kl_not_admitsComputableSolutions`,
+  `TauCeti.ReverseMathematics.Problem.kl_not_admitsLowSolutions`,
+  `TauCeti.ReverseMathematics.Problem.kl_not_admitsConeAvoidance`.
 * `TauCeti.ReverseMathematics.wkl_compProd_tj_strongWeihrauchReducible_kl`,
   `TauCeti.ReverseMathematics.kl_strongWeihrauchEquivalent_wkl_compProd_tj`.
 * `TauCeti.ReverseMathematics.kl_omegaModelEquivalent_tj`,
@@ -91,34 +96,23 @@ private theorem isPath_singletonPathTree_iff {X : Set ℕ} {f : ℕ → Bool} :
     rw [isPath_iff, Descriptive.Tree.mem_body]
     rfl
   rw [hbody, singletonPathTree, isClosed_singleton.body_initialSegmentTree, Set.mem_singleton_iff]
-  constructor
-  · intro hf
-    ext i
-    simp [mem_pathSet_iff, hf]
-  · intro h
-    funext i
-    have hm : i ∈ pathSet f ↔ i ∈ X := by rw [h]
-    rw [mem_pathSet_iff] at hm
-    cases hf : f i <;> simp_all
+  have hpath : pathSet (fun i => decide (i ∈ X)) = X := Set.ext fun i => by simp
+  conv_rhs => rw [← hpath]
+  exact pathSet_inj.symm
 
 private def singletonTreePred (q : ℕ × List ℕ) : Bool :=
   match Encodable.decode₂ (List Bool) q.1 with
   | none => false
-  | some w => (List.range w.length).all fun i => decide (w.getD i false = decide (q.2[i]? = some 1))
+  | some w => decide (q.2.map (fun x => decide (x = 1)) = w)
 
 private theorem primrec_singletonTreePred : Primrec singletonTreePred := by
-  have hinner : Primrec₂ fun (q : (ℕ × List ℕ) × List Bool) (i : ℕ) =>
-      decide (q.2.getD i false = decide (q.1.2[i]? = some 1)) :=
-    (Primrec.eq.comp
-      ((Primrec.list_getD false).comp (Primrec.snd.comp Primrec.fst) Primrec.snd)
-      ((Primrec.eq.comp (Primrec.list_getElem?.comp
-        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)
-        (Primrec.const (some 1))).decide)).decide.to₂
-  have hall : Primrec₂ fun (q : ℕ × List ℕ) (w : List Bool) =>
-      (List.range w.length).all fun i => decide (w.getD i false = decide (q.2[i]? = some 1)) :=
-    (Primrec.list_all (Primrec.list_range.comp (Primrec.list_length.comp Primrec.snd)) hinner).to₂
+  have hmap : Primrec fun l : List ℕ => l.map fun x => decide (x = 1) :=
+    Primrec.list_map Primrec.id ((Primrec.eq.comp Primrec.snd (Primrec.const 1)).decide).to₂
+  have hbody : Primrec₂ fun (q : ℕ × List ℕ) (w : List Bool) =>
+      decide (q.2.map (fun x => decide (x = 1)) = w) :=
+    (Primrec.eq.comp (hmap.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd).decide.to₂
   refine (Primrec.option_casesOn ((Primrec.decode₂ (α := List Bool)).comp Primrec.fst)
-    (Primrec.const false) hall).of_eq fun ⟨n, l⟩ => ?_
+    (Primrec.const false) hbody).of_eq fun ⟨n, l⟩ => ?_
   unfold singletonTreePred
   cases Encodable.decode₂ (List Bool) n <;> simp
 
@@ -137,34 +131,17 @@ theorem id_strongWeihrauchReducible_wkl : Problem.id ≤_sW Problem.wkl := by
       ?_, fun Y hY => ⟨X, Problem.mem_solutions_id.2 rfl, ?_⟩⟩⟩
   · have hset : {n | singletonTreePred (n, (List.range (b n)).map (X.indicator 1)) = true} =
         encodeTree (singletonPathTree X : Set (List Bool)) := by
+      let f : ℕ → Bool := fun i => decide (i ∈ X)
+      have hf : pathSet f = X := Set.ext fun i => by simp [f]
       ext n
       rw [Set.mem_ofPred_eq, singletonTreePred, mem_encodeTree_iff_decode₂]
       cases hd : Encodable.decode₂ (List Bool) n with
       | none => simp
       | some w =>
-        simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq, b, hd, Option.elim_some,
-          singletonPathTree, SetLike.mem_coe, Descriptive.Tree.mem_initialSegmentTree,
-          Set.mem_singleton_iff, exists_eq_left]
-        constructor
-        · intro h
-          refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
-          rw [Descriptive.Tree.getElem_initialSegment _ _ hi₁]
-          have hget : (List.map (X.indicator (1 : ℕ → ℕ)) (List.range w.length))[i]? =
-              some (X.indicator (1 : ℕ → ℕ) i) := by
-            rw [List.getElem?_map, List.getElem?_range hi₂, Option.map_some]
-          have hwi := h i hi₂
-          rw [hget, List.getD_eq_getElem _ _ hi₂] at hwi
-          by_cases hxi : i ∈ X <;> simpa [hxi] using hwi
-        · intro h i hi
-          have hget : (List.map (X.indicator (1 : ℕ → ℕ)) (List.range w.length))[i]? =
-              some (X.indicator (1 : ℕ → ℕ) i) := by
-            rw [List.getElem?_map, List.getElem?_range hi, Option.map_some]
-          rw [hget, List.getD_eq_getElem _ _ hi]
-          have hwi : w[i] = decide (i ∈ X) := by
-            rw [← Descriptive.Tree.getElem_initialSegment (fun i => decide (i ∈ X)) w.length
-              (by simpa using hi)]
-            simp [h]
-          by_cases hxi : i ∈ X <;> simp [hxi, hwi]
+        simp only [b, hd, Option.elim_some, decide_eq_true_eq, singletonPathTree, SetLike.mem_coe,
+          Descriptive.Tree.mem_initialSegmentTree, Set.mem_singleton_iff, exists_eq_left]
+        rw [show X.indicator (1 : ℕ → ℕ) = (pathSet f).indicator 1 by rw [hf],
+          map_range_pathSet_indicator, eq_comm]
     simpa only [hset] using hΦ X
   · obtain ⟨T, -, hT, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
     obtain rfl := encodeTree_injective hT
@@ -233,7 +210,7 @@ private theorem setOf_natTreeOfBoolPred (T : Set (List Bool)) :
   | none => simp
   | some σ =>
     simp only [Option.elim_some, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
-      getElem?_map_range_indicator_eq_some_one_iff, Nat.lt_succ_self, true_and,
+      List.getElem?_map_range_indicator_eq_some_one_iff, Nat.lt_succ_self, true_and,
       encode_mem_encodeTree_iff]
     constructor
     · rintro ⟨hlt, hwT⟩
@@ -409,6 +386,25 @@ theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
       rw [Set.mem_compl_iff, Set.mem_preimage, pair_mem_encodeNatPath_iff,
         ← ne_eq, witnessCode_ne_zero_iff, Set.mem_jump_iff_exists_jumpApproximationBool]
     simpa only [hcomp] using (hc₀ (encodeNatPath (witnessCode (jumpMat A)))).compl
+
+/-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
+set `A`, there is an `A`-computable instance of `KL` each of whose solutions `Y` satisfies that
+`Y ⊕ A` computes `A'`. -/
+theorem Problem.kl_codesJump : Problem.kl.CodesJump :=
+  codesJump_iff_tj_computableReducible.2
+    tj_strongWeihrauchReducible_kl.weihrauchReducible.computableReducible
+
+/-- König's lemma does not admit computable solutions. -/
+theorem Problem.kl_not_admitsComputableSolutions : ¬Problem.kl.AdmitsComputableSolutions :=
+  Problem.kl_codesJump.not_admitsComputableSolutions
+
+/-- König's lemma does not admit low solutions. -/
+theorem Problem.kl_not_admitsLowSolutions : ¬Problem.kl.AdmitsLowSolutions :=
+  Problem.kl_codesJump.not_admitsLowSolutions
+
+/-- König's lemma does not admit cone avoidance. -/
+theorem Problem.kl_not_admitsConeAvoidance : ¬Problem.kl.AdmitsConeAvoidance :=
+  Problem.kl_codesJump.not_admitsConeAvoidance
 
 end BasicReductions
 
@@ -639,13 +635,16 @@ private def compProdEvalCheck (l σ : List ℕ) (c : ℕ) : Bool :=
 
 private theorem primrec_compProdEvalCheck :
     Primrec fun p : (List ℕ × List ℕ) × ℕ => compProdEvalCheck p.1.1 p.1.2 p.2 := by
+  have hofNat : Primrec Code.ofNatCode := by
+    rw [← Code.ofNatCode_eq]
+    exact Primrec.ofNat Code
   have heval : Primrec fun q : ((List ℕ × List ℕ) × ℕ) × ℕ =>
       Code.evaln (approxJoinOracleList q.1.1.1 q.1.1.2) q.1.1.2.length (Code.ofNatCode q.1.2)
         (Encodable.encode ((q.1.1.2.take q.2).map fun x => decide (x.unpair.2 = 1))) :=
     (Code.primrec_evaln primrec₂_approxJoinOracleList).comp <|
       (Primrec.fst.comp Primrec.fst).pair <|
         (Primrec.list_length.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).pair <|
-          ((Primrec.ofNat Code).comp (Primrec.snd.comp Primrec.fst)).pair <|
+          (hofNat.comp (Primrec.snd.comp Primrec.fst)).pair <|
             Primrec.encode.comp <|
               Primrec.list_map
                 (Primrec.list_take.comp Primrec.snd

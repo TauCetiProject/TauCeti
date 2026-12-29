@@ -9,7 +9,6 @@ public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Combinators
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
-import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.PFun.Basic
@@ -46,9 +45,6 @@ projection from and construction of parity joins.
   from a total, sound primitive-recursive optional Boolean stage table on oracle prefixes.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_jump_exists_answers`: uniform computation from
   `A.jump` of an existential primitive-recursive predicate on prefixes of `A`.
-* `TauCeti.Oracle.Single.getElem?_map_range_indicator_eq_some_one_iff`,
-  `TauCeti.Oracle.Single.find?_range_map_indicator_eq_some_iff`: membership and unique-entry search
-  characterizations for finite oracle indicator prefixes.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_preimage`: uniform computation of computable
   preimages.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_join_left`,
@@ -216,39 +212,6 @@ theorem exists_code_computesCharFun_join :
   rw [hJ n he₁ he₂, Set.oracle_apply, Part.some_inj]
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;>
     simp [hn, Set.indicator_apply, Set.mem_join]
-
-/-- Entry `m` of the length-`k` indicator prefix of `A` equals `some 1` exactly when `m < k` and
-`m ∈ A`. -/
-theorem getElem?_map_range_indicator_eq_some_one_iff {A : Set ℕ} {k m : ℕ} :
-    ((List.range k).map (A.indicator 1))[m]? = some 1 ↔ m < k ∧ m ∈ A := by
-  classical
-  by_cases hm : m < k
-  · simp [hm, Set.indicator_eq_one_iff_mem ℕ]
-  · rw [List.getElem?_eq_none (by simp only [List.length_map, List.length_range]; omega)]
-    simp [hm]
-
-/-- Bounded search over `List.range m` for an address `a j` belonging to `A` returns `some v`
-exactly when `v` equals the unique positive witness `t`, with `a t < k` and `t < m`. -/
-theorem find?_range_map_indicator_eq_some_iff {A : Set ℕ} {a : ℕ → ℕ} {t m k v : ℕ}
-    (ha : ∀ j, a j ∈ A ↔ j = t) :
-    ((List.range m).find? fun j =>
-        decide (((List.range k).map (A.indicator 1))[a j]? = some 1)) = some v ↔
-      v = t ∧ a t < k ∧ t < m := by
-  classical
-  rw [List.find?_eq_some_iff_getElem]
-  constructor
-  · rintro ⟨hsat, idx, hidx, hget, -⟩
-    have hv : idx = v := by simpa [List.getElem_range] using hget
-    rw [List.length_range] at hidx
-    simp only [decide_eq_true_eq, getElem?_map_range_indicator_eq_some_one_iff, ha] at hsat
-    obtain ⟨hlt, rfl⟩ := hsat
-    exact ⟨rfl, hlt, hv ▸ hidx⟩
-  · rintro ⟨rfl, hat, htm⟩
-    refine ⟨?_, v, by simp [htm], by simp, fun j hj => ?_⟩
-    · simp [ha, hat]
-    · simp only [List.getElem_range, Bool.not_eq_true', decide_eq_false_iff_not,
-        getElem?_map_range_indicator_eq_some_one_iff, ha]
-      omega
 
 /-- There is a uniform program combinator applying two oracle programs componentwise to a parity
 join: given programs computing `A'` from `A` and `B'` from `B`, it computes `A' ⊕ B'` from
