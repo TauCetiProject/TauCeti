@@ -31,6 +31,8 @@ Flatness of `U_A^+` is a hypothesis here.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.integralTriangularEquiv_toLinearMap`: the linear map
+  underlying `integralTriangularEquiv` is the multiplication map `AlgHom.triangularMap`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularMap_inclusion_bijective`: the multiplication map
   `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is bijective when `U_A^+` is flat over `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.flat_integralForm`: `U_A` is flat over `A` when `U_A^+` is.
@@ -126,13 +128,18 @@ theorem coe_integralTriangularEquiv_tmul [Module.Flat ℤ[T;T⁻¹] (integralFor
     (integralTriangularEquiv D K (x ⊗ₜ (t ⊗ₜ y)) : U) = (x : U) * ((t : U) * (y : U)) :=
   AlgHom.triangularMap_tmul _ _ _ x t y
 
+/-- The linear map underlying the triangular decomposition is the multiplication map
+`U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A`. -/
+@[simp]
+theorem integralTriangularEquiv_toLinearMap [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)] :
+    (integralTriangularEquiv D K).toLinearMap = μ_A :=
+  TensorProduct.ext_threefold' fun x t y => Subtype.ext (by simp)
+
 /-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is bijective when `U_A^+` is flat over
 `A = ℤ[v, v⁻¹]`. -/
 theorem triangularMap_inclusion_bijective [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)] :
     Function.Bijective μ_A := by
-  have h : μ_A = (integralTriangularEquiv D K).toLinearMap :=
-    TensorProduct.ext_threefold' fun x t y => Subtype.ext (by simp)
-  rw [h, LinearEquiv.coe_toLinearMap]
+  rw [← integralTriangularEquiv_toLinearMap, LinearEquiv.coe_toLinearMap]
   exact (integralTriangularEquiv D K).bijective
 
 /-- The triangular coordinates of an ordered product `x t y` are `x ⊗ (t ⊗ y)`. -/

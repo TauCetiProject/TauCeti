@@ -33,6 +33,8 @@ here; nothing is assumed about `R`.
   `(R ⊗ U_A⁻) ⊗ ((R ⊗ U_A⁰) ⊗ (R ⊗ U_A⁺)) → R ⊗ U_A` is surjective, without a flatness hypothesis.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularMap_toForm_bijective`: the multiplication map is
   bijective when `U_A⁺` is flat over `A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedTriangularEquiv_toLinearMap`: the linear map
+  underlying `specializedTriangularEquiv` is the multiplication map `AlgHom.triangularMap`.
 
 ## References
 
@@ -76,6 +78,14 @@ noncomputable def specializedTriangularEquiv :
     NegativeBaseChange D R ⊗[R] (TorusBaseChange D R ⊗[R] PositiveBaseChange D R) ≃ₗ[R]
       IntegralFormBaseChange D R :=
   .ofBijective _ (triangularMap_toForm_bijective D R)
+
+/-- The linear map underlying the triangular decomposition is the multiplication map
+`(R ⊗ U_A⁻) ⊗ ((R ⊗ U_A⁰) ⊗ (R ⊗ U_A⁺)) → R ⊗ U_A`. -/
+@[simp]
+theorem specializedTriangularEquiv_toLinearMap : (specializedTriangularEquiv D R).toLinearMap =
+    (negativeToForm D R R).triangularMap (torusToForm D R R) (positiveToForm D R R) :=
+  LinearMap.ext fun x => by
+    rw [LinearEquiv.coe_toLinearMap, specializedTriangularEquiv, LinearEquiv.ofBijective_apply]
 
 @[simp]
 theorem specializedTriangularEquiv_tmul (x : NegativeBaseChange D R) (t : TorusBaseChange D R)
