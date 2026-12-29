@@ -52,6 +52,10 @@ places.
   hypotheses stated there.
 * `TauCeti.GaloisRep.IsKummerMap.sum_mul_eq_zero`: the reciprocity law at split primes, in terms
   of the Kummer map.
+* `TauCeti.GaloisRep.IsKummerMap.apply_eq_zero_of_notMem`: a Kummer map vanishes at the `g`
+  whose restriction to `K` lies outside `U`.
+* `TauCeti.GaloisRep.IsKummerMap.zero`, `.add`, `.neg`, `.mono`: the Kummer maps off `T` contain
+  `0`, are closed under sums and negation, and are Kummer maps off every larger set.
 
 ## Provenance
 
@@ -183,6 +187,40 @@ theorem sum_mul_eq_zero (hψ : IsKummerMap D T ψ) {J : Type*} [Fintype J]
   apply (ZMod.toRatAddCircle_eq_zero (ℓ ^ ν)).mp
   rw [map_sum, ← hy.sum_eq_zero p hp hT z hz]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [← hg j, hyψ]
+
+/-- A Kummer map vanishes at every `g ∈ Gal(Ω/E)` whose restriction to `K` lies outside the
+subgroup `U` of `D`. -/
+theorem apply_eq_zero_of_notMem (hψ : IsKummerMap D T ψ) {g : Gal(Ω/E)}
+    (hg : AlgEquiv.restrictScalarsHom K g ∉ D.subgroup) : ψ g = 0 := by
+  have : NeZero (ℓ ^ ν) := ⟨D.pos.ne'⟩
+  obtain ⟨y, hy, hyψ⟩ := hψ
+  rw [← ZMod.toRatAddCircle_eq_zero (ℓ ^ ν), ← one_mul (ψ g), ← hyψ,
+    (RelationSetting.mem_relations.1 hy).eq_zero_of_notMem _ hg]
+  rfl
+
+/-- The zero map is a Kummer map, for the zero relation. -/
+theorem zero : IsKummerMap D T (0 : Gal(Ω/E) → ZMod (ℓ ^ ν)) :=
+  ⟨0, zero_mem _, fun _ _ ↦ by simp⟩
+
+/-- The sum of two Kummer maps off `T` is a Kummer map off `T`, for the sum of the relations. -/
+theorem add {ψ' : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : IsKummerMap D T ψ) (hψ' : IsKummerMap D T ψ') :
+    IsKummerMap D T (ψ + ψ') := by
+  obtain ⟨y, hy, hyψ⟩ := hψ
+  obtain ⟨y', hy', hyψ'⟩ := hψ'
+  exact ⟨y + y', add_mem hy hy', fun g a ↦ by
+    rw [Pi.add_apply, add_apply, hyψ, hyψ', Pi.add_apply, mul_add, map_add]⟩
+
+/-- The negation of a Kummer map off `T` is a Kummer map off `T`, for the negated relation. -/
+theorem neg (hψ : IsKummerMap D T ψ) : IsKummerMap D T (-ψ) := by
+  obtain ⟨y, hy, hyψ⟩ := hψ
+  exact ⟨-y, neg_mem hy, fun g a ↦ by
+    rw [Pi.neg_apply, neg_apply, hyψ, Pi.neg_apply, mul_neg, map_neg]⟩
+
+/-- A Kummer map off `T` is a Kummer map off every larger set `T'`. -/
+theorem mono {T' : Finset (HeightOneSpectrum (𝓞 K))} (hψ : IsKummerMap D T ψ) (h : T ⊆ T') :
+    IsKummerMap D T' ψ := by
+  obtain ⟨y, hy, hyψ⟩ := hψ
+  exact ⟨y, RelationSetting.relations_mono h hy, hyψ⟩
 
 end IsKummerMap
 
