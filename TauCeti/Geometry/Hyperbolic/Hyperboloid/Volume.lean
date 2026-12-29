@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Algebra.BigOperators.Ring.PowerSum
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Sq.Add
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -164,6 +165,7 @@ private theorem setLIntegral_cone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ�
       rw [Finset.sum_smul_pow, ← abs_of_pos hr0, ← Real.sqrt_sq_mul, mul_add, mul_one, sq_abs]
     rw [hs, div_mul_cancel_left₀ hr0.ne', hyperboloidChart_def]
     congr 2
+    -- Matrix.vecCons is Fin.cons, and scalar multiplication on ℝ is multiplication.
     exact (Matrix.smul_cons r (√(1 + ∑ i, y i ^ 2)) y).symm
   rw [← lintegral_indicator (measurableSet_cone n),
     ← (volume_preserving_finCons ℝ n).lintegral_comp hmeas, Measure.volume_eq_prod,
@@ -281,9 +283,8 @@ theorem lintegral_hyperbolicMeasure_polar (hn : n ≠ 0) {f : (Fin (n + 1) → �
     (fun t _ ↦ (Real.hasDerivAt_sinh t).hasDerivWithinAt)
     (Real.sinh_strictMono.monotone.monotoneOn _)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  have hnorm : ‖Real.sinh t • (u : EuclideanSpace ℝ (Fin n))‖ = Real.sinh t := by
-    rw [norm_smul, norm_eq_of_mem_sphere u, mul_one,
-      Real.norm_of_nonneg (Real.sinh_pos_iff.2 ht).le]
+  have hnorm : ‖Real.sinh t • (u : EuclideanSpace ℝ (Fin n))‖ = Real.sinh t :=
+    norm_smul_of_mem_sphere (Real.sinh_pos_iff.2 ht).le u
   have hcosh : √(1 + Real.sinh t ^ 2) = Real.cosh t := by
     rw [← Real.cosh_sq', Real.sqrt_sq (Real.cosh_pos t).le]
   have hcancel : ENNReal.ofReal (Real.cosh t) * ENNReal.ofReal (Real.cosh t)⁻¹ = 1 := by
