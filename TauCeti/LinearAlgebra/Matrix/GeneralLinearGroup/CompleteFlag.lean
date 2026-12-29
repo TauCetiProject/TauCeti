@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.CompleteFlag
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # The complete flag of an invertible matrix
@@ -34,6 +35,8 @@ exactly when `g⁻¹ g' ∈ B`, and that every complete flag of `Kⁿ` is of the
   initial segments of the columns of `g`.
 * `Matrix.GeneralLinearGroup.flagOf_eq_flagOf_iff`: `g E = g' E` exactly when `g⁻¹ g' ∈ B`.
 * `Matrix.GeneralLinearGroup.flagOf_surjective`: every complete flag of `Kⁿ` is `g E` for some `g`.
+* `Matrix.GeneralLinearGroup.instIsPretransitiveFlag`: `GLₙ(K)` acts transitively on the complete
+  flags of `Kⁿ`.
 
 ## References
 
@@ -146,6 +149,11 @@ theorem flagOf_surjective :
   obtain ⟨g, rfl⟩ := toLin.surjective h
   exact ⟨g, by rw [flagOf_eq_smul, toLin_smul_flag]⟩
 
+/-- `GLₙ(K)` acts transitively on the complete flags of `Kⁿ`. -/
+instance instIsPretransitiveFlag :
+    IsPretransitive (GL (Fin n) K) (Flag (Submodule K (Fin n → K))) :=
+  .of_orbit fun Φ ↦ (flagOf_surjective Φ).imp fun g hg ↦ (flagOf_eq_smul g).symm.trans hg
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti
@@ -158,9 +166,8 @@ quotient of `GLₙ(K)` by the group `B` of upper triangular matrices onto the co
 where `E` is the standard complete flag. -/
 noncomputable def flagQuotientEquiv :
     GL (Fin n) K ⧸ upperTriangularGroup (Fin n) K ≃ Flag (Submodule K (Fin n → K)) :=
-  (Quotient.congrRight fun _ _ ↦
-    QuotientGroup.leftRel_apply.trans flagOf_eq_flagOf_iff.symm).trans
-      (Setoid.quotientKerEquivOfSurjective flagOf flagOf_surjective)
+  (Subgroup.quotientEquivOfEq (stabilizer_toFlag_basisFun K n).symm).trans
+    (quotientStabilizerEquiv (GL (Fin n) K) (Pi.basisFun K (Fin n)).toFlag)
 
 end TauCeti
 
@@ -170,8 +177,9 @@ open TauCeti
 
 @[simp]
 theorem flagQuotientEquiv_mk (g : GL (Fin n) K) :
-    flagQuotientEquiv K n (QuotientGroup.mk g) = flagOf g :=
-  (rfl)
+    flagQuotientEquiv K n (QuotientGroup.mk g) = flagOf g := by
+  rw [flagQuotientEquiv, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
+    quotientStabilizerEquiv_mk, flagOf_eq_smul]
 
 /-- The coset of the flag `g E` is `g B`. -/
 @[simp]
