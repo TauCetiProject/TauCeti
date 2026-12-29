@@ -23,11 +23,11 @@ is not, since `μ(⊥, ⊤) = 0`; its ab-index is `a`, which is not a polynomial
 The proof is Stanley's. The ab-index is a sum over chains, which satisfies a recursion given by the
 last step of a chain (`TauCeti.abChainSum_eq_add_sum_Ioo`). Möbius inversion turns it into a second
 recursion (`TauCeti.abChainSum_eq_neg_mu_smul_add_sum_Ioo`), valid for the elements `u ≠ ⊥` of every
-locally finite `ℕ`-graded poset with a least element `⊥`. If `P` is Eulerian, the sum of the two
-recursions only involves polynomials in `c` and `d`. The sum computes `2 Ψ_P`, so this argument
-needs `2` to be invertible, and we apply it over `ℚ`. Since `Ψ_P` has integer coefficients, so has
-the polynomial in `c` and `d` (`Function.Injective.lift_ι_mem_range_cdSubst_iff`). Hence the result
-holds over `ℤ`, and then over every commutative ring.
+locally finite `ℕ`-graded poset with a least element `⊥` and `ρ(⊥) = 0`. If `P` is Eulerian, the sum
+of the two recursions only involves polynomials in `c` and `d`. The sum computes `2 Ψ_P`, so this
+argument needs `2` to be invertible, and we apply it over `ℚ`. Since `Ψ_P` has integer coefficients,
+so has the polynomial in `c` and `d` (`Function.Injective.lift_ι_mem_range_cdSubst_iff`). Hence the
+result holds over `ℤ`, and then over every commutative ring.
 
 ## Main results
 
@@ -62,8 +62,8 @@ variable {P A : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [
   [GradeMinOrder ℕ P] [Ring A]
 
 /-- **Möbius inversion of the chain recursion.** In a locally finite `ℕ`-graded poset with
-least element `⊥`, for `u ≠ ⊥`, the sums of the words of chains satisfy a second recursion, with
-coefficients `-μ(t, u)` and with the letter `b` replaced by `a + b`. -/
+least element `⊥` and `grade ℕ ⊥ = 0`, for `u ≠ ⊥`, the sums of the words of chains satisfy a
+second recursion, with coefficients `-μ(t, u)` and with the letter `b` replaced by `a + b`. -/
 theorem abChainSum_eq_neg_mu_smul_add_sum_Ioo (a b : A) {u : P} (hu : u ≠ ⊥) :
     abChainSum a b u = -(mu ℤ ⊥ u • a ^ (grade ℕ u - 1) +
       ∑ t ∈ Ioo ⊥ u, mu ℤ t u •
@@ -183,10 +183,11 @@ private theorem abChainSum_sub_mem_adjoin_of_isUnit_two (h2 : IsUnit (2 : R)) (u
           (fun s v hsv hvt => hP s v hsv (hvt.trans (mem_Ioo.1 ht).2.le)) rfl) (by omega)
     exact (Submodule.smul_mem_iff_of_isUnit (Algebra.adjoin R _).toSubmodule h2).1 hmem
 
-/-- Let `u` be an element of a locally finite `ℕ`-graded poset with least element `⊥`, such that
-`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t ≤ u`. Then the sum of the words of the chains from
-`⊥` to `u` in the letters `a - b` and `b` is a polynomial in `a + b` and `ab + ba`, with
-coefficients in any commutative ring `R`. The coefficients can be chosen to be integers. -/
+/-- Let `u` be an element of a locally finite `ℕ`-graded poset with least element `⊥` and
+`ρ(⊥) = 0`, such that `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t ≤ u`. Then the sum of the
+words of the chains from `⊥` to `u` in the letters `a - b` and `b` is a polynomial in `a + b` and
+`ab + ba`, with coefficients in any commutative ring `R`. The coefficients can be chosen to be
+integers. -/
 theorem abChainSum_sub_mem_adjoin (u : P)
     (hP : ∀ s t : P, s ≤ t → t ≤ u → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)) (a b : A) :
     abChainSum (a - b) b u ∈ Algebra.adjoin R {a + b, a * b + b * a} := by

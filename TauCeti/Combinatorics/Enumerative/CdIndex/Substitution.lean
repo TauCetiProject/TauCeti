@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Fib.Basic
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.List.Finite
 
 /-!
@@ -99,10 +100,8 @@ variable {R}
 algebra is evaluating `f` at `a + b` and `ab + ba`. -/
 theorem lift_cdSubst {A : Type*} [Semiring A] [Algebra R A] (a b : A) (f : FreeAlgebra R (Fin 2)) :
     lift R ![a, b] (cdSubst R f) = lift R ![a + b, a * b + b * a] f := by
-  rw [cdSubst_def, hom_map_lift]
-  congr 2
-  ext i
-  fin_cases i <;> simp
+  rw [cdSubst_def, hom_map_lift, Matrix.comp_vec2]
+  simp
 
 /-- The substitution `c ↦ a + b`, `d ↦ ab + ba` commutes with extension of scalars. -/
 theorem _root_.FreeAlgebra.lift_ι_cdSubst {S : Type*} [CommSemiring S] [Algebra R S]

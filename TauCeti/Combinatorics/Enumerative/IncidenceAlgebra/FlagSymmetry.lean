@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Interval
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
@@ -290,10 +291,10 @@ theorem IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton {P : Type*} [Partia
     (hP : IsEulerian P) :
     ∑ k ∈ range (grade ℕ (⊤ : P) + 1), (-1 : ℤ) ^ k * flagF P {k} = 0 := by
   rw [← (forall_mu_eq_neg_one_pow_iff (R := ℤ) grade_mono).1 (fun _ _ h => hP.mu_eq ℤ h) (⊥ : P) ⊤
-    bot_lt_top, ← sum_fiberwise_of_maps_to (g := grade ℕ) (t := range (grade ℕ (⊤ : P) + 1))
-      fun x _ => mem_range_succ_iff.2 (grade_mono le_top)]
+    bot_lt_top, ← sum_card_filter_nsmul_eq_sum_comp (t := range (grade ℕ (⊤ : P) + 1))
+      (fun x _ => mem_range_succ_iff.2 (grade_mono le_top)) fun k => (-1 : ℤ) ^ k]
   refine sum_congr rfl fun k _ => ?_
-  rw [sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2], sum_const, nsmul_eq_mul, mul_comm,
-    flagF_singleton, Nat.subtype_card {x ∈ Icc (⊥ : P) ⊤ | grade ℕ x = k} (by simp)]
+  rw [nsmul_eq_mul, mul_comm, flagF_singleton,
+    Nat.subtype_card {x ∈ Icc (⊥ : P) ⊤ | grade ℕ x = k} (by simp)]
 
 end TauCeti

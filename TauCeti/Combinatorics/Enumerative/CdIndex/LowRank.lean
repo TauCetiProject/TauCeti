@@ -52,9 +52,7 @@ open Finset FreeAlgebra
 theorem cdIndex_of_grade_top_le_one {P : Type*} [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] (hn : grade ℕ (⊤ : P) ≤ 1) (R : Type*) [CommRing R] : cdIndex P R = 1 := by
   have hIoo : Ioo 0 (grade ℕ (⊤ : P)) = ∅ := by
-    ext i
-    simp only [mem_Ioo, notMem_empty, iff_false]
-    omega
+    rwa [← coe_eq_empty, coe_Ioo, Order.Ioo_eq_empty_iff_le_succ]
   refine cdIndex_eq_of_cdSubst_eq ?_
   rw [abIndex_def, hIoo]
   simp [Nat.sub_eq_zero_of_le hn]
@@ -81,12 +79,13 @@ theorem cdIndex_of_grade_top_eq_three (hP : IsEulerian P) (hn : grade ℕ (⊤ :
   have h₂ := hP.flagH_compl (S := {1}) (by rw [hn]; decide)
   rw [hn, show Ioo 0 3 \ ∅ = {1, 2} by decide, flagH_empty] at h₁₂
   rw [hn, show Ioo 0 3 \ {1} = {2} by decide, flagH_singleton P 1] at h₂
-  have hab : abIndex P R = ι R 0 * ι R 0 +
-      ((flagF P {1} : R) - 1) • (ι R 0 * ι R 1 + ι R 1 * ι R 0) + ι R 1 * ι R 1 := by
+  -- The four terms are those of `∅`, `{2}`, `{1}` and `{1, 2}`, in this order.
+  have hab : abIndex P R =
+      ι R 0 * ι R 0 + ((flagF P {1} : R) - 1) • (ι R 0 * ι R 1) +
+        (((flagF P {1} : R) - 1) • (ι R 1 * ι R 0) + ι R 1 * ι R 1) := by
     rw [abIndex_def, hn, show Ioo 0 3 = {1, 2} by decide]
     simp [sum_powerset_insert, show ({2} : Finset ℕ).powerset = {∅, {2}} by decide, abWord_def,
-      show List.Ico 1 3 = [1, 2] by decide, h₁₂, h₂, flagH_singleton, Algebra.smul_def, mul_add]
-    abel
+      show List.Ico 1 3 = [1, 2] by decide, h₁₂, h₂, flagH_singleton, Algebra.smul_def]
   refine cdIndex_eq_of_cdSubst_eq ?_
   simp only [hab, map_add, map_pow, map_mul, cdSubst_ι_zero, cdSubst_ι_one, Algebra.smul_def,
     map_sub, map_natCast, map_ofNat, map_one]
@@ -119,16 +118,20 @@ theorem cdIndex_of_grade_top_eq_four (hP : IsEulerian P) (hn : grade ℕ (⊤ : 
     rw [flagH_singleton]
     linarith
   rw [h₂, hn, show Ioo 0 4 \ {2} = {1, 3} by decide] at h₁₃
-  have hab : abIndex P R = ι R 0 * ι R 0 * ι R 0 +
-      ((flagF P {1} : R) - 1) • (ι R 1 * ι R 0 * ι R 0 + ι R 0 * ι R 1 * ι R 1) +
-      ((flagF P {1} : R) + flagF P {3} - 3) • (ι R 0 * ι R 1 * ι R 0 + ι R 1 * ι R 0 * ι R 1) +
-      ((flagF P {3} : R) - 1) • (ι R 0 * ι R 0 * ι R 1 + ι R 1 * ι R 1 * ι R 0) +
-      ι R 1 * ι R 1 * ι R 1 := by
+  -- The eight terms are those of `∅`, `{3}`, `{2}`, `{2, 3}`, `{1}`, `{1, 3}`, `{1, 2}` and
+  -- `{1, 2, 3}`, in this order.
+  have hab : abIndex P R =
+      ι R 0 * (ι R 0 * ι R 0) + ((flagF P {3} : R) - 1) • (ι R 0 * (ι R 0 * ι R 1)) +
+        (((flagF P {1} : R) + flagF P {3} - 3) • (ι R 0 * (ι R 1 * ι R 0)) +
+          ((flagF P {1} : R) - 1) • (ι R 0 * (ι R 1 * ι R 1))) +
+      (((flagF P {1} : R) - 1) • (ι R 1 * (ι R 0 * ι R 0)) +
+          ((flagF P {1} : R) + flagF P {3} - 3) • (ι R 1 * (ι R 0 * ι R 1)) +
+        (((flagF P {3} : R) - 1) • (ι R 1 * (ι R 1 * ι R 0)) +
+          ι R 1 * (ι R 1 * ι R 1))) := by
     rw [abIndex_def, hn, show Ioo 0 4 = {1, 2, 3} by decide]
     simp [sum_powerset_insert, show ({3} : Finset ℕ).powerset = {∅, {3}} by decide, abWord_def,
       show List.Ico 1 4 = [1, 2, 3] by decide, h₁₂₃, h₂₃, h₁₃, h₁₂, h₂, flagH_singleton,
-      Algebra.smul_def, map_ofNat, mul_add, mul_assoc]
-    abel
+      Algebra.smul_def, map_ofNat]
   refine cdIndex_eq_of_cdSubst_eq ?_
   simp only [hab, map_add, map_pow, map_mul, cdSubst_ι_zero, cdSubst_ι_one,
     Algebra.smul_def, map_sub, map_natCast, map_ofNat, map_one]
@@ -138,25 +141,28 @@ end IsEulerian
 
 section Finset
 
-variable {α : Type*} [Fintype α] [DecidableEq α]
+variable {α : Type*} [Fintype α]
 
 /-- The cd-index of the boolean algebra of subsets of a two-element set is `c`. -/
 theorem cdIndex_finset_of_card_eq_two (hα : Fintype.card α = 2) (R : Type*) [CommRing R] :
-    cdIndex (Finset α) R = ι R 0 :=
-  (isEulerian_finset α).cdIndex_of_grade_top_eq_two (by simpa using hα) R
+    cdIndex (Finset α) R = ι R 0 := by
+  classical
+  exact (isEulerian_finset α).cdIndex_of_grade_top_eq_two (by simpa using hα) R
 
 /-- The cd-index of the boolean algebra of subsets of a three-element set is `c² + d`. -/
 theorem cdIndex_finset_of_card_eq_three (hα : Fintype.card α = 3) (R : Type*) [CommRing R] :
     cdIndex (Finset α) R = ι R 0 ^ 2 + ι R 1 := by
+  classical
   rw [(isEulerian_finset α).cdIndex_of_grade_top_eq_three (by simpa using hα),
-    Nat.flagF_finset_singleton, hα]
+    flagF_finset_singleton, hα]
   norm_num
 
 /-- The cd-index of the boolean algebra of subsets of a four-element set is `c³ + 2cd + 2dc`. -/
 theorem cdIndex_finset_of_card_eq_four (hα : Fintype.card α = 4) (R : Type*) [CommRing R] :
     cdIndex (Finset α) R = ι R 0 ^ 3 + 2 * (ι R 0 * ι R 1) + 2 * (ι R 1 * ι R 0) := by
+  classical
   rw [(isEulerian_finset α).cdIndex_of_grade_top_eq_four (by simpa using hα),
-    Nat.flagF_finset_singleton, Nat.flagF_finset_singleton, hα]
+    flagF_finset_singleton, flagF_finset_singleton, hα]
   norm_num [Nat.choose, two_smul, two_mul]
 
 end Finset
