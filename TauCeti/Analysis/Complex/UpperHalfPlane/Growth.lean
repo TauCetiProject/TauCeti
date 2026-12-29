@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
@@ -36,16 +35,15 @@ So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a fun
 
 Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
-such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
-for an `h`-periodic function an exponential bound on one half-open period strip `0 ≤ Re τ < h` is a
-bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_isBigO_exp_strip`), since every point
-is the translate of a point of the strip by an integer multiple of `h`.
+such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. For a
+periodic function, an exponential bound on one period strip is a bound at `i∞`; that statement uses
+the canonical strip representatives of `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip`.
 
 -/
 
 public section
 
-open Asymptotics Filter Function Set UpperHalfPlane
+open Asymptotics Filter Set UpperHalfPlane
 
 namespace TauCeti.UpperHalfPlane
 
@@ -66,33 +64,6 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
-
-/-- Every value of a positive-width periodic function is attained at the same height
-in the standard half-open period strip. -/
-theorem exists_re_mem_Ico_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w : ℝ}
-    (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w) (τ : ℍ) :
-    ∃ τ' : ℍ, τ'.re ∈ Ico 0 w ∧ τ'.im = τ.im ∧ f τ = f τ' := by
-  have htranslate := periodic_comp_ofComplex_iff.mp hper
-  have hperiodic : Periodic (fun x : ℝ ↦ f (x +ᵥ τ)) w := fun x ↦ by
-    simpa only [add_comm x w, add_vadd] using htranslate (x +ᵥ τ)
-  obtain ⟨x, hx, hval⟩ := hperiodic.exists_mem_Ico hw 0 (-τ.re)
-  refine ⟨x +ᵥ τ, ?_, vadd_im x τ, by simpa only [zero_vadd] using hval⟩
-  rw [vadd_re]
-  exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-
-/-- A periodic function with an exponential bound on one period strip has the same growth rate
-globally at `i∞`. -/
-theorem isBigO_exp_of_isBigO_exp_strip {E : Type*} [Norm E] {f : ℍ → E} {w C : ℝ}
-    (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w)
-    (hbound : f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}]
-      fun τ ↦ Real.exp (C * τ.im)) :
-    f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  obtain ⟨A, hA⟩ := hbound.bound
-  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp (eventually_inf_principal.mp hA)
-  refine IsBigO.of_bound A ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
-  obtain ⟨τ', hre, him, heq⟩ := exists_re_mem_Ico_im_eq_of_periodic hw hper τ
-  simp only [mem_ofPred_eq, heq, ← him]
-  exact hY τ' (him ▸ hτ) hre
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by
@@ -216,6 +187,5 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
     funext fun τ ↦ by rw [UpperHalfPlane.coe_im, ModularGroup.im_T_zpow_smul]
   simp only [Function.comp_def, h]
   exact tendsto_comap
-
 
 end TauCeti.UpperHalfPlane

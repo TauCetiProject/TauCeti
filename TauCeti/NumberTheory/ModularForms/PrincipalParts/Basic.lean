@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic

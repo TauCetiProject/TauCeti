@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
@@ -320,9 +321,9 @@ theorem eventually_hasSum_component_of_isBigO_exp_strip_component {F : ℍ → V
 /-- The finite family has a common lower Laurent support bound. -/
 theorem exists_coeff_eq_zero_of_lt [Finite ι] (F : ℍ → V) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 := by
-  obtain ⟨N, hN⟩ := Finite.exists_ge fun j ↦ (UpperHalfPlane.laurentQExpansion D.width
-    (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order
-  exact ⟨N, fun j _ hn ↦ HahnSeries.coeff_eq_zero_of_lt_order (hn.trans_le (hN j))⟩
+  obtain ⟨K, hK⟩ := UpperHalfPlane.exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg
+    D.width fun j ↦ UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)
+  exact ⟨-K, fun j n hn ↦ by rw [coeff_eq]; exact hK j n hn⟩
 
 /-- Every normalized shift stored in `D` has zero imaginary part. -/
 def HasRealShifts : Prop := ∀ j, (D.shift j).im = 0
