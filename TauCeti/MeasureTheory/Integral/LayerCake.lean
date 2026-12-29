@@ -103,8 +103,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 
 ## Main statements
 
-* `MeasureTheory.Integrable.integrable_and_integral_le_of_measure_level_le` — comparison of
-  integrals by superlevel measures, with transfer of integrability;
+* `MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_superlevel_le` —
+  comparison of integrals by superlevel measures, with transfer of integrability;
 * `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
   against a weight, as the integral over the levels of its integrals over the superlevel sets of
   the weight;
@@ -189,7 +189,7 @@ variable {α : Type*} [MeasurableSpace α]
 
 /-- For a nonnegative measurable function, domination of strict superlevel measures by
 weak superlevel measures transfers integrability and orders the integrals. -/
-theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_measure_level_le
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_superlevel_le
     {m n : Measure α} {f : α → ℝ} (hn : Integrable f n) (hf : Measurable f) (h0 : ∀ x, 0 ≤ f x)
     (h : ∀ s > 0, m {x | s < f x} ≤ n {x | s ≤ f x}) :
     Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ x, f x ∂n := by

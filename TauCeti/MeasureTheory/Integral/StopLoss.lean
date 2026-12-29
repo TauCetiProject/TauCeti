@@ -110,7 +110,7 @@ theorem
     (h : ∀ u, t < u → μ (Ioi u) ≤ ν (Ioi u)) :
     Integrable (fun x ↦ max (x - t) 0) μ ∧
       ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
-  refine hν.integrable_and_integral_le_of_measure_level_le (by fun_prop)
+  refine hν.integrable_and_integral_le_of_forall_measure_superlevel_le (by fun_prop)
     (fun _ ↦ le_max_right _ _) fun s hs ↦ ?_
   refine le_trans ?_ (measure_mono (ofPred_subset_ofPred_of_imp fun _ ↦ le_of_lt))
   rw [setOf_lt_max_sub_zero hs.le]
@@ -124,7 +124,7 @@ theorem
     (h : ∀ u < t, μ (Iic u) ≤ ν (Iic u)) :
     Integrable (fun x ↦ max (t - x) 0) μ ∧
       ∫ x, max (t - x) 0 ∂μ ≤ ∫ x, max (t - x) 0 ∂ν := by
-  refine hν.integrable_and_integral_le_of_measure_level_le (by fun_prop)
+  refine hν.integrable_and_integral_le_of_forall_measure_superlevel_le (by fun_prop)
     (fun _ ↦ le_max_right _ _) fun s hs ↦ ?_
   refine le_trans (measure_mono (ofPred_subset_ofPred_of_imp fun _ ↦ le_of_lt)) ?_
   have heq : {x | s ≤ max (t - x) 0} = Iic (t - s) := by
