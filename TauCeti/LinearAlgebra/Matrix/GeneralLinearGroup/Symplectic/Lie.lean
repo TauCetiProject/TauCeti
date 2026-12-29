@@ -101,6 +101,51 @@ theorem tangentMatrix_injective (root : RootSubgroupIndex m) :
   | negativeSum i j hij =>
       simpa [hij.ne] using congrFun (congrFun h (.inr i)) (.inl j)
 
+section Coefficient
+
+variable {α : Type*}
+
+/-- The coefficient of a root in a matrix: its entry at the place where the root matrix has its
+parameter. -/
+def coefficient (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) : RootSubgroupIndex m → α
+  | .positiveLong i => N (.inl i) (.inr i)
+  | .negativeLong i => N (.inr i) (.inl i)
+  | .difference i j _ => N (.inl i) (.inl j)
+  | .positiveSum i j _ => N (.inl i) (.inr j)
+  | .negativeSum i j _ => N (.inr i) (.inl j)
+
+/-- The coefficient of `2eᵢ` is an entry of the upper right block. -/
+@[simp]
+theorem coefficient_positiveLong (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) (i : Fin m) :
+    (positiveLong i).coefficient N = N (.inl i) (.inr i) := (rfl)
+
+/-- The coefficient of `-2eᵢ` is an entry of the lower left block. -/
+@[simp]
+theorem coefficient_negativeLong (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) (i : Fin m) :
+    (negativeLong i).coefficient N = N (.inr i) (.inl i) := (rfl)
+
+/-- The coefficient of `eᵢ - eⱼ` is an entry of the upper left block. -/
+@[simp]
+theorem coefficient_difference (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) {i j : Fin m}
+    (hij : i ≠ j) : (difference i j hij).coefficient N = N (.inl i) (.inl j) := (rfl)
+
+/-- The coefficient of `eᵢ + eⱼ` is an entry of the upper right block. -/
+@[simp]
+theorem coefficient_positiveSum (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) {i j : Fin m}
+    (hij : i < j) : (positiveSum i j hij).coefficient N = N (.inl i) (.inr j) := (rfl)
+
+/-- The coefficient of `-(eᵢ + eⱼ)` is an entry of the lower left block. -/
+@[simp]
+theorem coefficient_negativeSum (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) α) {i j : Fin m}
+    (hij : i < j) : (negativeSum i j hij).coefficient N = N (.inr i) (.inl j) := (rfl)
+
+end Coefficient
+
+/-- A root matrix has zero diagonal. -/
+theorem tangentMatrix_apply_self (root : RootSubgroupIndex m) (c : R) (x : Fin m ⊕ Fin m) :
+    root.tangentMatrix c x x = 0 := by
+  cases root <;> cases x <;> simp [Matrix.single_apply] <;> grind
+
 /-- The root one-parameter subgroup is the identity plus its linear term.
 This includes all long and short roots, over every commutative ring. -/
 theorem hom_apply_matrix (root : RootSubgroupIndex m) (c : Multiplicative R) :

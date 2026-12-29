@@ -92,6 +92,8 @@ namespace TauCeti.SymplecticSimilitude
 denotes the character `t^m z₁^u₁ ⋯ z_g^u_g` of `diag(z₁, …, z_g, t/z₁, …, t/z_g)`. -/
 abbrev Weight (g : ℕ) := ℤ × (Fin g → ℤ)
 
+universe u
+
 variable {g : ℕ}
 
 /-! ### Distinguished weights and the central degree -/
@@ -242,7 +244,7 @@ theorem mem_range_coverPullback {x : (Fin g → ℤ) × ℤ} :
 
 /-- **The comparison with the lattice of the root datum** `TauCeti.gspRootDatum`: the weight
 `(m, u)` corresponds to `(u, m)`, the multiplier coordinate written last. -/
-noncomputable def toGspCharacterLattice (g : ℕ) : Weight g ≃+ (ULift.{0} (Fin g) →₀ ℤ) × ℤ where
+noncomputable def toGspCharacterLattice (g : ℕ) : Weight g ≃+ (ULift.{u} (Fin g) →₀ ℤ) × ℤ where
   toFun wt := (Finsupp.equivFunOnFinite.symm fun i ↦ wt.2 i.down, wt.1)
   invFun x := (x.2, fun i ↦ x.1 (ULift.up i))
   left_inv wt := by simp
@@ -252,17 +254,18 @@ noncomputable def toGspCharacterLattice (g : ℕ) : Weight g ≃+ (ULift.{0} (Fi
     ext <;> simp
 
 @[simp]
-theorem toGspCharacterLattice_apply_fst_apply (wt : Weight g) (i : ULift.{0} (Fin g)) :
-    (toGspCharacterLattice g wt).1 i = wt.2 i.down :=
+theorem toGspCharacterLattice_apply_fst_apply (wt : Weight g) (i : ULift.{u} (Fin g)) :
+    (toGspCharacterLattice.{u} g wt).1 i = wt.2 i.down :=
   (rfl)
 
 @[simp]
-theorem toGspCharacterLattice_apply_snd (wt : Weight g) : (toGspCharacterLattice g wt).2 = wt.1 :=
+theorem toGspCharacterLattice_apply_snd (wt : Weight g) :
+    (toGspCharacterLattice.{u} g wt).2 = wt.1 :=
   (rfl)
 
 @[simp]
-theorem toGspCharacterLattice_symm_apply (x : (ULift.{0} (Fin g) →₀ ℤ) × ℤ) :
-    (toGspCharacterLattice g).symm x = (x.2, fun i ↦ x.1 (ULift.up i)) :=
+theorem toGspCharacterLattice_symm_apply (x : (ULift.{u} (Fin g) →₀ ℤ) × ℤ) :
+    (toGspCharacterLattice.{u} g).symm x = (x.2, fun i ↦ x.1 (ULift.up i)) :=
   (rfl)
 
 /-- **The simple roots**: `eᵢ - eᵢ₊₁` at the nodes `i` with `i + 1 < g`, and `2eᵢ - e_t` at the
@@ -386,7 +389,7 @@ theorem rootLE_iff_exists_nat {μ lam : Weight g} :
   rw [rootLE, RootPairing.rootLE_iff_sub_mem_posRootCone,
     mem_posRootCone_iff_exists_nat_of_bijOn _ _ (bijOn_diagonalSimpleRootIndex_gspBase g)]
   refine exists_congr fun n ↦ ?_
-  rw [← map_sub, ← (toGspCharacterLattice g).injective.eq_iff, map_sum]
+  rw [← map_sub, ← (toGspCharacterLattice.{0} g).injective.eq_iff, map_sum]
   simp only [map_nsmul, toGspCharacterLattice_simpleRoot]
 
 /-- The root order is reflexive. -/

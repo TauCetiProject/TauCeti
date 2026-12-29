@@ -63,21 +63,10 @@ variable (m : ℕ)
 
 /-- **The weight lattice of `GSp₂ₘ` as the character lattice of a split torus of rank `m + 1`**: the
 coordinate `0` is the exponent of the multiplier `t`, and the coordinate `i + 1` that of `zᵢ`. -/
-noncomputable def weightEquiv : Weight m ≃+ (ULift.{u} (Fin (m + 1)) →₀ ℤ) where
-  toFun wt := Finsupp.equivFunOnFinite.symm fun k ↦
-    (Fin.cons wt.1 wt.2 : Fin (m + 1) → ℤ) k.down
-  invFun x := (x (ULift.up 0), fun i ↦ x (ULift.up i.succ))
-  left_inv wt := by simp
-  right_inv x := by
-    ext ⟨k⟩
-    induction k using Fin.cases with
-    | zero => simp
-    | succ i => simp
-  map_add' v wt := by
-    ext ⟨k⟩
-    induction k using Fin.cases with
-    | zero => simp
-    | succ i => simp
+noncomputable def weightEquiv : Weight m ≃+ (ULift.{u} (Fin (m + 1)) →₀ ℤ) :=
+  (Fin.consLinearEquiv ℤ fun _ : Fin (m + 1) ↦ ℤ).toAddEquiv.trans
+    ((Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin (m + 1))).symm.toAddEquiv.trans
+      (Finsupp.domCongr Equiv.ulift.symm))
 
 variable {m}
 
@@ -93,29 +82,27 @@ theorem weightEquiv_apply_succ (wt : Weight m) (i : Fin m) :
   (rfl)
 
 /-- The multiplier weight is the coordinate vector `ε₀`. -/
-theorem coe_weightEquiv_multiplierWeight :
-    ⇑(weightEquiv.{u} m (multiplierWeight m)) = Pi.single (ULift.up 0) 1 := by
-  funext ⟨k⟩
+theorem weightEquiv_multiplierWeight :
+    weightEquiv.{u} m (multiplierWeight m) = Finsupp.single (ULift.up 0) 1 := by
+  ext ⟨k⟩
   induction k using Fin.cases with
   | zero => simp
-  | succ i => simp [Fin.succ_ne_zero]
+  | succ i => simp
 
 /-- The standard weight `eᵢ` is the coordinate vector `ε_{i+1}`. -/
-theorem coe_weightEquiv_standardWeight (i : Fin m) :
-    ⇑(weightEquiv.{u} m (standardWeight i)) = Pi.single (ULift.up i.succ) 1 := by
-  funext ⟨k⟩
+theorem weightEquiv_standardWeight (i : Fin m) :
+    weightEquiv.{u} m (standardWeight i) = Finsupp.single (ULift.up i.succ) 1 := by
+  ext ⟨k⟩
   induction k using Fin.cases with
-  | zero => simp [(Fin.succ_ne_zero i).symm]
-  | succ j => simp [Pi.single_apply]
+  | zero => simp
+  | succ j => simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
 
 /-- The paired weight `e_t - eᵢ` is `ε₀ - ε_{i+1}`. -/
-theorem coe_weightEquiv_pairedWeight (i : Fin m) :
-    ⇑(weightEquiv.{u} m (pairedWeight i)) =
-      Pi.single (ULift.up 0) 1 - Pi.single (ULift.up i.succ) 1 := by
-  have h : pairedWeight i = multiplierWeight m - standardWeight i := by
-    rw [← standardWeight_add_pairedWeight i, add_sub_cancel_left]
-  rw [h, map_sub, FunLike.coe_sub, coe_weightEquiv_multiplierWeight,
-    coe_weightEquiv_standardWeight]
+theorem weightEquiv_pairedWeight (i : Fin m) :
+    weightEquiv.{u} m (pairedWeight i) =
+      Finsupp.single (ULift.up 0) 1 - Finsupp.single (ULift.up i.succ) 1 := by
+  rw [← weightEquiv_multiplierWeight, ← weightEquiv_standardWeight, ← map_sub,
+    ← standardWeight_add_pairedWeight i, add_sub_cancel_left]
 
 variable {A : Type w} [CommRing A] (s : ULift.{u} (Fin (m + 1)) → Aˣ)
 
@@ -123,21 +110,21 @@ variable {A : Type w} [CommRing A] (s : ULift.{u} (Fin (m + 1)) → Aˣ)
 @[simp]
 theorem torusCharacter_weightEquiv_multiplierWeight :
     torusCharacter s (weightEquiv.{u} m (multiplierWeight m)) = s (ULift.up 0) := by
-  rw [coe_weightEquiv_multiplierWeight, torusCharacter_single, zpow_one]
+  rw [weightEquiv_multiplierWeight, Finsupp.coe_single, torusCharacter_single, zpow_one]
 
 /-- The standard weight `eᵢ` takes the value `s_{i+1}` at the torus point `s`. -/
 @[simp]
 theorem torusCharacter_weightEquiv_standardWeight (i : Fin m) :
     torusCharacter s (weightEquiv.{u} m (standardWeight i)) = s (ULift.up i.succ) := by
-  rw [coe_weightEquiv_standardWeight, torusCharacter_single, zpow_one]
+  rw [weightEquiv_standardWeight, Finsupp.coe_single, torusCharacter_single, zpow_one]
 
 /-- The paired weight `e_t - eᵢ` takes the value `s₀ / s_{i+1}` at the torus point `s`. -/
 @[simp]
 theorem torusCharacter_weightEquiv_pairedWeight (i : Fin m) :
     torusCharacter s (weightEquiv.{u} m (pairedWeight i)) =
       s (ULift.up 0) / s (ULift.up i.succ) := by
-  rw [coe_weightEquiv_pairedWeight, torusCharacter_sub, torusCharacter_single,
-    torusCharacter_single, zpow_one, zpow_one]
+  rw [weightEquiv_pairedWeight, FunLike.coe_sub, Finsupp.coe_single, Finsupp.coe_single,
+    torusCharacter_sub, torusCharacter_single, torusCharacter_single, zpow_one, zpow_one]
 
 /-- The exponent vectors of the `2m` diagonal entries are pairwise distinct. -/
 theorem coe_weightEquiv_letterWeight_injective :

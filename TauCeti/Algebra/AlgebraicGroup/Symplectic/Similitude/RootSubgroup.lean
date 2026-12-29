@@ -106,10 +106,20 @@ theorem rootWeight_negativeSum {i j : Fin m} (hij : i < j) :
   rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
   abel
 
+/-- The weight of the opposite root is the negative of the weight of the root. -/
+@[simp]
+theorem rootWeight_opposite (root : RootSubgroupIndex m) :
+    rootWeight root.opposite = -rootWeight root := by
+  cases root <;> simp only [RootSubgroupIndex.opposite_positiveLong,
+    RootSubgroupIndex.opposite_negativeLong, RootSubgroupIndex.opposite_difference,
+    RootSubgroupIndex.opposite_positiveSum, RootSubgroupIndex.opposite_negativeSum,
+    rootWeight_positiveLong, rootWeight_negativeLong, rootWeight_difference,
+    rootWeight_positiveSum, rootWeight_negativeSum] <;> abel
+
 /-- **The roots of the root subgroups are the roots of `TauCeti.gspRootDatum`**, under the
 identification of the weight lattice with the lattice of the root datum. -/
 theorem toGspCharacterLattice_rootWeight (root : RootSubgroupIndex m) :
-    toGspCharacterLattice m (rootWeight root) = (gspRootDatum.{0} m).root root := by
+    toGspCharacterLattice.{u} m (rootWeight root) = (gspRootDatum.{u} m).root root := by
   rw [gspRootDatum_root]
   cases root with
   | positiveLong i =>
@@ -160,53 +170,40 @@ theorem diagonal_diagonalTorusEntries_mul_rootSubgroup_mul_inv
         (GeneralLinearGroup.diagonal (diagonalTorusEntries χ))⁻¹ =
       ((root.hom (R := A) (.ofAdd ((χ (.ofAdd (rootWeight root)) : A) * a)) :
         GLSymplecticFin m A) : GL (Fin (m + m)) A) := by
-  cases root with
-  | positiveLong i =>
-    rw [RootSubgroupIndex.hom_positiveLong, GLSymplecticFin.positiveLongRootTransvectionHom_apply,
-      GLSymplecticFin.positiveLongRootTransvectionHom_apply, toAdd_ofAdd, toAdd_ofAdd,
+  cases root <;>
+    simp only [RootSubgroupIndex.hom_positiveLong, RootSubgroupIndex.hom_negativeLong,
+      RootSubgroupIndex.hom_difference, RootSubgroupIndex.hom_positiveSum,
+      RootSubgroupIndex.hom_negativeSum, GLSymplecticFin.positiveLongRootTransvectionHom_apply,
+      GLSymplecticFin.negativeLongRootTransvectionHom_apply,
+      GLSymplecticFin.differenceShortRootHom_apply, GLSymplecticFin.positiveSumShortRootHom_apply,
+      GLSymplecticFin.negativeSumShortRootHom_apply, toAdd_ofAdd,
       GLSymplecticFin.coe_positiveLongRootTransvectionUnit,
-      GLSymplecticFin.coe_positiveLongRootTransvectionUnit, diagGL_mul_transvectionUnit_mul_inv,
-      entries_conj χ (.inl i) (.inr i) (wt := rootWeight (.positiveLong i)) rfl]
-  | negativeLong i =>
-    rw [RootSubgroupIndex.hom_negativeLong, GLSymplecticFin.negativeLongRootTransvectionHom_apply,
-      GLSymplecticFin.negativeLongRootTransvectionHom_apply, toAdd_ofAdd, toAdd_ofAdd,
       GLSymplecticFin.coe_negativeLongRootTransvectionUnit,
-      GLSymplecticFin.coe_negativeLongRootTransvectionUnit, diagGL_mul_transvectionUnit_mul_inv,
-      entries_conj χ (.inr i) (.inl i) (wt := rootWeight (.negativeLong i)) rfl]
-  | difference i j hij =>
+      GLSymplecticFin.coe_differenceShortRootUnit, GLSymplecticFin.coe_positiveSumShortRootUnit,
+      GLSymplecticFin.coe_negativeSumShortRootUnit, ← conj_mul, diagGL_mul_transvectionUnit_mul_inv]
+  case positiveLong i =>
+    rw [entries_conj χ (.inl i) (.inr i) (wt := rootWeight (.positiveLong i)) rfl]
+  case negativeLong i =>
+    rw [entries_conj χ (.inr i) (.inl i) (wt := rootWeight (.negativeLong i)) rfl]
+  case difference i j hij =>
     have h : letterWeight (.inr j) - letterWeight (.inr i) = rootWeight (.difference i j hij) := by
       rw [rootWeight_difference, letterWeight_inr, letterWeight_inr, sub_eq_sub_iff_add_eq_add,
         add_comm, standardWeight_add_pairedWeight, standardWeight_add_pairedWeight]
-    rw [RootSubgroupIndex.hom_difference, GLSymplecticFin.differenceShortRootHom_apply,
-      GLSymplecticFin.differenceShortRootHom_apply, toAdd_ofAdd, toAdd_ofAdd,
-      GLSymplecticFin.coe_differenceShortRootUnit, GLSymplecticFin.coe_differenceShortRootUnit,
-      ← MulAut.conj_apply, map_mul, MulAut.conj_apply, MulAut.conj_apply,
-      diagGL_mul_transvectionUnit_mul_inv, diagGL_mul_transvectionUnit_mul_inv,
-      entries_conj χ (.inl i) (.inl j) (wt := rootWeight (.difference i j hij)) rfl,
+    rw [entries_conj χ (.inl i) (.inl j) (wt := rootWeight (.difference i j hij)) rfl,
       entries_conj χ (.inr j) (.inr i) h, mul_neg]
-  | positiveSum i j hij =>
+  case positiveSum i j hij =>
     have h : letterWeight (.inl j) - letterWeight (.inr i) = rootWeight (.positiveSum i j hij) := by
       rw [rootWeight_positiveSum, letterWeight_inl, letterWeight_inr,
         ← standardWeight_add_pairedWeight i]
       abel
-    rw [RootSubgroupIndex.hom_positiveSum, GLSymplecticFin.positiveSumShortRootHom_apply,
-      GLSymplecticFin.positiveSumShortRootHom_apply, toAdd_ofAdd, toAdd_ofAdd,
-      GLSymplecticFin.coe_positiveSumShortRootUnit, GLSymplecticFin.coe_positiveSumShortRootUnit,
-      ← MulAut.conj_apply, map_mul, MulAut.conj_apply, MulAut.conj_apply,
-      diagGL_mul_transvectionUnit_mul_inv, diagGL_mul_transvectionUnit_mul_inv,
-      entries_conj χ (.inl i) (.inr j) (wt := rootWeight (.positiveSum i j hij)) rfl,
+    rw [entries_conj χ (.inl i) (.inr j) (wt := rootWeight (.positiveSum i j hij)) rfl,
       entries_conj χ (.inl j) (.inr i) h]
-  | negativeSum i j hij =>
+  case negativeSum i j hij =>
     have h : letterWeight (.inr j) - letterWeight (.inl i) = rootWeight (.negativeSum i j hij) := by
       rw [rootWeight_negativeSum, letterWeight_inl, letterWeight_inr,
         ← standardWeight_add_pairedWeight j]
       abel
-    rw [RootSubgroupIndex.hom_negativeSum, GLSymplecticFin.negativeSumShortRootHom_apply,
-      GLSymplecticFin.negativeSumShortRootHom_apply, toAdd_ofAdd, toAdd_ofAdd,
-      GLSymplecticFin.coe_negativeSumShortRootUnit, GLSymplecticFin.coe_negativeSumShortRootUnit,
-      ← MulAut.conj_apply, map_mul, MulAut.conj_apply, MulAut.conj_apply,
-      diagGL_mul_transvectionUnit_mul_inv, diagGL_mul_transvectionUnit_mul_inv,
-      entries_conj χ (.inr i) (.inl j) (wt := rootWeight (.negativeSum i j hij)) rfl,
+    rw [entries_conj χ (.inr i) (.inl j) (wt := rootWeight (.negativeSum i j hij)) rfl,
       entries_conj χ (.inr j) (.inl i) h]
 
 end Conjugation

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RootSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
@@ -51,25 +50,23 @@ section RootDatum
 
 variable (m : ℕ)
 
-/-- The character lattice of `TauCeti.gspRootDatum` as the weight lattice of `GSp₂ₘ`. -/
-private noncomputable def weightLatticeEquiv :
-    ((ULift.{u} (Fin m) →₀ ℤ) × ℤ) ≃+ Weight m where
-  toFun x := (x.2, fun i ↦ x.1 (ULift.up i))
-  invFun wt := (Finsupp.equivFunOnFinite.symm fun i ↦ wt.2 i.down, wt.1)
-  left_inv x := by ext <;> simp
-  right_inv wt := by ext <;> simp
-  map_add' x y := by ext <;> simp
-
 /-- The character lattice of `TauCeti.gspRootDatum` as the character lattice `ℤ^{m+1}` of the
 diagonal torus: `(x, k)` goes to the exponent vector of the weight `k e_t + ∑ᵢ xᵢ eᵢ`. -/
 noncomputable def latticeEquiv :
     ((ULift.{u} (Fin m) →₀ ℤ) × ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin (m + 1)) →₀ ℤ) :=
-  ((weightLatticeEquiv m).trans (weightEquiv.{u} m)).toIntLinearEquiv
+  ((toGspCharacterLattice.{u} m).symm.trans (weightEquiv.{u} m)).toIntLinearEquiv
 
 /-- The lattice comparison goes through the weight lattice. -/
 theorem latticeEquiv_apply (x : (ULift.{u} (Fin m) →₀ ℤ) × ℤ) :
-    latticeEquiv m x = weightEquiv.{u} m (x.2, fun i ↦ x.1 (ULift.up i)) :=
+    latticeEquiv m x = weightEquiv.{u} m ((toGspCharacterLattice.{u} m).symm x) :=
   (rfl)
+
+/-- The lattice comparison sends the image of a weight in the lattice of `TauCeti.gspRootDatum` to
+its exponent vector. -/
+@[simp]
+theorem latticeEquiv_toGspCharacterLattice (wt : Weight m) :
+    latticeEquiv m (toGspCharacterLattice.{u} m wt) = weightEquiv.{u} m wt := by
+  rw [latticeEquiv_apply, AddEquiv.symm_apply_apply]
 
 /-- **The root datum of `GSp₂ₘ` on the character lattice of its diagonal torus.** -/
 noncomputable def splitRootDatum :
@@ -86,24 +83,7 @@ theorem splitRootDatum_root (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).root root = weightEquiv.{u} m (rootWeight root) := by
   have h : (splitRootDatum.{u} m).root root = latticeEquiv m ((gspRootDatum.{u} m).root root) := by
     simp [splitRootDatum, RootPairing.map]
-  rw [h, latticeEquiv_apply]
-  congr 1
-  cases root with
-  | positiveLong i =>
-    rw [rootWeight_positiveLong, gspRootDatum_root_positiveLong]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | negativeLong i =>
-    rw [rootWeight_negativeLong, gspRootDatum_root_negativeLong]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | difference i j hij =>
-    rw [rootWeight_difference, gspRootDatum_root_difference]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | positiveSum i j hij =>
-    rw [rootWeight_positiveSum, gspRootDatum_root_positiveSum]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | negativeSum i j hij =>
-    rw [rootWeight_negativeSum, gspRootDatum_root, Symplectic.diagonalRootDatum_root_negativeSum]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+  rw [h, ← toGspCharacterLattice_rootWeight, latticeEquiv_toGspCharacterLattice]
 
 /-- The coroots of `GSp₂ₘ` are those of `TauCeti.gspRootDatum`. -/
 @[simp]
@@ -116,18 +96,16 @@ theorem splitRootDatum_toLinearMap_weightEquiv_coroot (wt : Weight m)
     (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).toLinearMap (weightEquiv.{u} m wt)
       ((splitRootDatum.{u} m).coroot root) = ∑ i, wt.2 i * root.corootVector i := by
-  have h : weightEquiv.{u} m wt =
-      latticeEquiv m (Finsupp.equivFunOnFinite.symm fun i ↦ wt.2 i.down, wt.1) := by
-    rw [latticeEquiv_apply]
-    rfl
   have hmap (x : (ULift.{u} (Fin m) →₀ ℤ) × ℤ) (y : (ULift.{u} (Fin m) → ℤ) × ℤ) :
       (splitRootDatum.{u} m).toLinearMap (latticeEquiv m x) y =
         (gspRootDatum.{u} m).toLinearMap x y := by
     simp [splitRootDatum, RootPairing.map]
-  rw [h, hmap, splitRootDatum_coroot, gspRootDatum_toLinearMap_apply, gspRootDatum_coroot,
-    mul_zero, add_zero, SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+  rw [← latticeEquiv_toGspCharacterLattice, hmap, splitRootDatum_coroot,
+    gspRootDatum_toLinearMap_apply, gspRootDatum_coroot, mul_zero, add_zero,
+    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
   refine Fintype.sum_equiv Equiv.ulift _ _ fun i ↦ ?_
-  exact congrArg (wt.2 i.down * ·) (Symplectic.diagonalRootDatum_coroot_apply root i)
+  simp only [toGspCharacterLattice_apply_fst_apply, Symplectic.diagonalRootDatum_coroot_apply,
+    Equiv.ulift_apply]
 
 /-- The pairing of the weights of the standard representation with a coroot. -/
 theorem splitRootDatum_toLinearMap_letterWeight_coroot (x : Fin m ⊕ Fin m)
@@ -143,16 +121,6 @@ theorem splitRootDatum_toLinearMap_multiplierWeight_coroot (root : RootSubgroupI
       ((splitRootDatum.{u} m).coroot root) = 0 := by
   rw [splitRootDatum_toLinearMap_weightEquiv_coroot]
   simp
-
-/-- The weight of the opposite root is the negative of the weight of the root. -/
-@[simp]
-theorem rootWeight_opposite (root : RootSubgroupIndex m) :
-    rootWeight root.opposite = -rootWeight root := by
-  cases root <;> simp only [RootSubgroupIndex.opposite_positiveLong,
-    RootSubgroupIndex.opposite_negativeLong, RootSubgroupIndex.opposite_difference,
-    RootSubgroupIndex.opposite_positiveSum, RootSubgroupIndex.opposite_negativeSum,
-    rootWeight_positiveLong, rootWeight_negativeLong, rootWeight_difference,
-    rootWeight_positiveSum, rootWeight_negativeSum] <;> abel
 
 /-- The reflection in a root exchanges it with the opposite root. -/
 @[simp]
@@ -216,15 +184,16 @@ noncomputable def rootGroups : (splitMaximalTorus R m).RootGroups (splitRootDatu
     exact range_splitTorus_sup_iSup_range_rootSubgroup_eq_top R m
   mapDomain_mul_opposite root A _ _ a b c hc := by
     rw [splitRootDatum_reflectionPerm_self]
+    have hpoint (r : RootSubgroupIndex m) (x : A) :
+        (pointsMulEquiv R m A (BialgHom.mapDomain (A := A) (rootSubgroupCoordinateMap R r).hom
+          (gaPointsMulEquiv.symm (.ofAdd x))) : GL (Fin (m + m)) A × Aˣ) =
+          (((r.hom (R := A) (.ofAdd x) : GLSymplecticFin m A) : GL (Fin (m + m)) A), 1) := by
+      rw [coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap, MulEquiv.apply_symm_apply]
     apply (pointsMulEquiv R m A).injective
     apply Subtype.ext
     rw [map_mul, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_mul,
-      coe_pointsMulEquiv_corootPoints, coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-      coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-      coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-      coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap, MulEquiv.apply_symm_apply,
-      MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
-      Prod.mk_mul_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one, mul_one]
+      coe_pointsMulEquiv_corootPoints, hpoint, hpoint, hpoint, hpoint]
+    simp only [Prod.mk_mul_mk, mul_one]
     exact congrArg (Prod.mk · 1) (root.hom_mul_hom_opposite a b c hc)
 
 /-- The root groups of `GSp₂ₘ` are its root subgroups. -/

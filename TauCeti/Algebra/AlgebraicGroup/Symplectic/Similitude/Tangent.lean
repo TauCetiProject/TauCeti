@@ -17,12 +17,12 @@ import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.RootLine
 A tangent vector at the identity of `GSp₂ₘ` is given by a matrix `M` and a scalar `μ` with
 `M J + J Mᵀ = μ J`. In blocks, `M = [[A, B], [C, μ - Aᵀ]]` with `B` and `C` symmetric. Hence every
 tangent vector is the sum of one tangent vector of the diagonal torus and one tangent vector of
-every root subgroup. This holds over every commutative ring, in characteristic two as well.
+every root subgroup: off the diagonal `M` is the sum of its root components, by
+`TauCeti.Symplectic.sum_tangentMatrix_coefficient_apply`. This holds over every commutative ring, in
+characteristic two as well.
 
 ## Main declarations
 
-* `TauCeti.GLSymplecticFin.RootSubgroupIndex.sum_tangentMatrix_coefficient_apply`: off the diagonal,
-  a matrix with the symmetries above is the sum of its root components.
 * `TauCeti.SymplecticSimilitude.submatrix_tangentMatrix_rootSubgroup` and
   `TauCeti.SymplecticSimilitude.submatrix_tangentMatrix_splitTorus`: the differentials of the root
   subgroups and of the diagonal torus.
@@ -42,71 +42,6 @@ open TauCeti.GLSymplecticFin (RootSubgroupIndex)
 namespace TauCeti
 
 universe u v
-
-/-! ### The root components of a matrix -/
-
-namespace GLSymplecticFin.RootSubgroupIndex
-
-variable {m : ℕ} {R : Type*} [CommRing R]
-
-/-- The coefficient of a root in a matrix: its entry at the place where the root matrix has its
-parameter. -/
-def coefficient (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) : RootSubgroupIndex m → R
-  | .positiveLong i => N (.inl i) (.inr i)
-  | .negativeLong i => N (.inr i) (.inl i)
-  | .difference i j _ => N (.inl i) (.inl j)
-  | .positiveSum i j _ => N (.inl i) (.inr j)
-  | .negativeSum i j _ => N (.inr i) (.inl j)
-
-/-- A root matrix has zero diagonal. -/
-theorem tangentMatrix_apply_self (root : RootSubgroupIndex m) (c : R) (x : Fin m ⊕ Fin m) :
-    root.tangentMatrix c x x = 0 := by
-  cases root <;> cases x <;> simp [Matrix.single_apply] <;> grind
-
-/-- An entry which vanishes for the integral root matrix vanishes for every parameter. -/
-private theorem tangentMatrix_apply_eq_zero {root : RootSubgroupIndex m} {x y : Fin m ⊕ Fin m}
-    (h : root.tangentMatrix (1 : ℤ) x y = 0) (c : R) : root.tangentMatrix c x y = 0 := by
-  have h₁ : root.tangentMatrix (1 : R) x y = 0 := by
-    have h' := congrFun (congrFun (root.map_tangentMatrix (Int.castAddHom R) 1) x) y
-    rw [Matrix.map_apply, h, map_zero] at h'
-    simpa using h'.symm
-  have h₂ : root.tangentMatrix c = c • root.tangentMatrix (1 : R) := by
-    rw [← map_smul, smul_eq_mul, mul_one]
-  rw [h₂, Matrix.smul_apply, h₁, smul_zero]
-
-/-- **Off the diagonal, a matrix `[[A, B], [C, D]]` with `B` and `C` symmetric and with `D` equal to
-`-Aᵀ` off the diagonal is the sum of its root components.** -/
-theorem sum_tangentMatrix_coefficient_apply [Fintype (RootSubgroupIndex m)]
-    {N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R}
-    (hB : ∀ i j, N (.inl i) (.inr j) = N (.inl j) (.inr i))
-    (hC : ∀ i j, N (.inr i) (.inl j) = N (.inr j) (.inl i))
-    (hD : ∀ i j, i ≠ j → N (.inr i) (.inr j) = -N (.inl j) (.inl i))
-    {x y : Fin m ⊕ Fin m} (hxy : x ≠ y) :
-    ∑ root : RootSubgroupIndex m, root.tangentMatrix (coefficient N root) x y = N x y := by
-  -- Exactly one root occupies the place `(x, y)`.
-  obtain ⟨root, hne, hroot⟩ : ∃ root : RootSubgroupIndex m, root.tangentMatrix (1 : ℤ) x y ≠ 0 ∧
-      root.tangentMatrix (coefficient N root) x y = N x y := by
-    rcases x with i | i <;> rcases y with j | j
-    · have hij : i ≠ j := fun h ↦ hxy (congrArg _ h)
-      exact ⟨.difference i j hij, by simp [coefficient]⟩
-    · rcases lt_trichotomy i j with h | rfl | h
-      · exact ⟨.positiveSum i j h, by simp [coefficient, h.ne]⟩
-      · exact ⟨.positiveLong i, by simp [coefficient]⟩
-      · exact ⟨.positiveSum j i h, by simp [coefficient, h.ne, hB i j]⟩
-    · rcases lt_trichotomy i j with h | rfl | h
-      · exact ⟨.negativeSum i j h, by simp [coefficient, h.ne]⟩
-      · exact ⟨.negativeLong i, by simp [coefficient]⟩
-      · exact ⟨.negativeSum j i h, by simp [coefficient, h.ne, hC i j]⟩
-    · have hij : i ≠ j := fun h ↦ hxy (congrArg _ h)
-      exact ⟨.difference j i hij.symm, by simp [coefficient, hD i j hij]⟩
-  rw [Finset.sum_eq_single root (fun root' _ h ↦ tangentMatrix_apply_eq_zero ?_ _)
-    (fun h ↦ absurd (Finset.mem_univ _) h), hroot]
-  by_contra hne'
-  exact h ((Symplectic.diagonalRootDatum.{0} m).root.injective
-    (((Symplectic.tangentMatrix_apply_ne_zero_iff_root_eq root' x y).mp hne').trans
-      ((Symplectic.tangentMatrix_apply_ne_zero_iff_root_eq root x y).mp hne).symm))
-
-end GLSymplecticFin.RootSubgroupIndex
 
 namespace SymplecticSimilitude
 
@@ -186,8 +121,7 @@ private theorem rootSubgroupCoordinateMap_matrixCoord :
       (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R))) =
         .ofAdd (SymmetricAlgebra.ι R R 1) := by
     apply Multiplicative.toAdd.injective
-    rw [AdditiveGroup.toAdd_gaPointsMulEquiv]
-    rfl
+    rw [AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, AlgHom.id_apply, toAdd_ofAdd]
   rw [hga] at h
   have h₁ := (ConstantFormSimilitude.pointsMulEquiv_fst R (m + m) (JFin m R) _).symm.trans
     (congrArg (fun p ↦ p.1.val) h)
@@ -255,19 +189,6 @@ variable (R m) in
 /-- The coordinate ring of the split torus of rank `m + 1`. -/
 private abbrev TorusRing := MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))
 
-variable (R m) in
-/-- The generic point of the split torus. -/
-private noncomputable def genericTorusPoint : WithConv (TorusRing R m →ₐ[R] TorusRing R m) :=
-  toConv (AlgHom.id R (TorusRing R m))
-
-private theorem torusCharacter_genericTorusPoint (wt : Weight m) :
-    ((torusCharacter (SplitTorus.pointsMulEquiv (genericTorusPoint R m)) (weightEquiv.{u} m wt) :
-      (TorusRing R m)ˣ) : TorusRing R m) =
-      MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m wt)) 1 := by
-  rw [← pointsMulEquiv_mapDomain_weightCoordinateIso,
-    coe_pointsMulEquiv_mapDomain_weightCoordinateIso, genericTorusPoint]
-  rfl
-
 /-- The diagonal torus sends the matrix coordinates to the entries of the diagonal matrix of the
 characters `letterWeight`. -/
 private theorem splitTorusCoordinateMap_matrixCoord :
@@ -276,12 +197,17 @@ private theorem splitTorusCoordinateMap_matrixCoord :
         ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom x)) =
       Matrix.diagonal fun k ↦ (MonoidAlgebra.single
         (.ofAdd (weightEquiv.{u} m (letterWeight (finSumFinEquiv.symm k)))) 1 : TorusRing R m) := by
-  have h := (ConstantFormSimilitude.pointsMulEquiv_fst R (m + m) (JFin m R) _).symm.trans
-    (congrArg (fun g ↦ g.val)
-      (fst_pointsMulEquiv_mapDomain_splitTorusCoordinateMap (genericTorusPoint R m)))
-  simp only [BialgHom.mapDomain_apply_apply, GeneralLinearGroup.coe_diagonal_apply,
-    torusCharacter_genericTorusPoint] at h
-  exact h
+  refine Matrix.ext fun i j ↦ ?_
+  have h := congrArg (weightCoordinateIso R m).hom.hom
+    (congrFun (congrFun (diagonalTorusCoordinateMap_matrixCoord (R := R) (g := m)) i) j)
+  rw [Matrix.map_apply] at h
+  rw [Matrix.map_apply, splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.coe_comp, Function.comp_apply, h]
+  obtain rfl | hij := eq_or_ne i j
+  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
+    -- `exact`, since the two sides differ in the instances on the character group.
+    exact weightCoordinateIso_hom_single R m _ 1
+  · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
 
 /-- The diagonal torus sends the multiplier to the character `e_t`. -/
 private theorem splitTorusCoordinateMap_multiplierCoord :
@@ -290,13 +216,13 @@ private theorem splitTorusCoordinateMap_multiplierCoord :
         (ConstantFormSimilitude.multiplierCoord R (m + m))) =
       (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (multiplierWeight m))) 1 :
         TorusRing R m) := by
-  have h := congrArg (fun p ↦ (p.2 : TorusRing R m))
-    (coe_pointsMulEquiv_mapDomain_splitTorusCoordinateMap (genericTorusPoint R m))
-  have h₃ := (ConstantFormSimilitude.pointsMulEquiv_snd R (m + m) (JFin m R) _).symm.trans h
-  rw [ConstantFormSimilitude.multiplierCoordinateMap_def, BialgHom.mapDomain_apply_apply] at h₃
-  rw [ConstantFormSimilitude.multiplierCoord_def, ← torusCharacter_genericTorusPoint,
-    torusCharacter_weightEquiv_multiplierWeight]
-  exact h₃
+  have h := diagonalTorusCoordinateMap_multiplier (R := R) (g := m)
+  rw [ConstantFormSimilitude.multiplierCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.coe_comp, Function.comp_apply, ← ConstantFormSimilitude.multiplierCoord_def] at h
+  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp,
+    Function.comp_apply, h]
+  -- `exact`, since the two sides differ in the instances on the character group.
+  exact weightCoordinateIso_hom_single R m _ 1
 
 /-- The value of a tangent vector of the split torus on a character. -/
 private noncomputable def characterValue
@@ -318,16 +244,6 @@ private theorem characterValue_add
     MonoidAlgebra.counit_single, Bialgebra.counit_one, map_one, one_mul, one_mul, add_comm]
 
 variable (v : ULift.{u} (Fin (m + 1)) → B)
-
-private theorem weightEquiv_multiplierWeight :
-    weightEquiv.{u} m (multiplierWeight m) = Finsupp.single (ULift.up 0) 1 :=
-  DFunLike.coe_injective ((coe_weightEquiv_multiplierWeight).trans
-    (Finsupp.coe_single _ _).symm)
-
-private theorem weightEquiv_standardWeight (i : Fin m) :
-    weightEquiv.{u} m (standardWeight i) = Finsupp.single (ULift.up i.succ) 1 :=
-  DFunLike.coe_injective ((coe_weightEquiv_standardWeight i).trans
-    (Finsupp.coe_single _ _).symm)
 
 private theorem characterValue_multiplierWeight :
     characterValue ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)
@@ -358,9 +274,8 @@ theorem submatrix_tangentMatrix_splitTorus :
   refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R (TorusRing R m) B
     ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v x)) hcoord).trans ?_
   obtain rfl | hab := eq_or_ne a b
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, Equiv.symm_apply_apply]
-    refine (?_ : characterValue ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)
-      (letterWeight a) = _)
+  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, Equiv.symm_apply_apply,
+      ← characterValue]
     rcases a with i | i
     · rw [letterWeight_inl, characterValue_standardWeight, Sum.elim_inl]
     · rw [letterWeight_inr, Sum.elim_inr, eq_sub_iff_add_eq,
@@ -419,7 +334,7 @@ theorem derivation_eq_splitTorus_add_sum_rootSubgroup [Fintype (RootSubgroupInde
       · rw [tangentMatrix_inr_inr, ite_eq_left rfl]
         simp
     · rw [Matrix.diagonal_apply_ne _ hxy, zero_add,
-        RootSubgroupIndex.sum_tangentMatrix_coefficient_apply (fun i j ↦ ?_) (fun i j ↦ ?_)
+        Symplectic.sum_tangentMatrix_coefficient_apply (fun i j ↦ ?_) (fun i j ↦ ?_)
           (fun i j hij ↦ ?_) hxy, Matrix.submatrix_apply]
       · exact tangentMatrix_inl_inr_comm d i j
       · exact tangentMatrix_inr_inl_comm d i j

@@ -83,16 +83,17 @@ theorem tangentMatrix_apply (d : 𝔤) (i j : Fin n) :
     tangentMatrix d i j = Bialgebra.CounitAlgebra.algEquivSelf R (coordinateHopfAlgebra R n C) B
       (d ((coordinateMap R n C).hom ((inl R n).hom (GeneralLinear.genericMatrix R n i j)))) := by
   rw [tangentMatrix_eq, GeneralLinear.tangentMatrix_apply, algEquivSelf_derivationComp_apply,
-    GeneralLinear.genericMatrix_apply]
-  rfl
+    GeneralLinear.genericMatrix_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_toAlgHom,
+    BialgHom.coe_comp, Function.comp_apply]
 
 /-- The scalar of a tangent vector is its value on the multiplier coordinate. -/
 theorem tangentMultiplier_apply (d : 𝔤) :
     tangentMultiplier d = Bialgebra.CounitAlgebra.algEquivSelf R (coordinateHopfAlgebra R n C) B
       (d ((coordinateMap R n C).hom (multiplierCoord R n))) := by
   rw [tangentMultiplier_eq, MultiplicativeGroup.tangentLinearEquiv_apply,
-    algEquivSelf_derivationComp_apply, multiplierCoord_def, multiplierCoordinateMap_def]
-  rfl
+    algEquivSelf_derivationComp_apply, multiplierCoord_def, multiplierCoordinateMap_def,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_toAlgHom, BialgHom.coe_comp,
+    Function.comp_apply]
 
 /-- **The linearized similitude relation** `M C + C Mᵀ = μ C` for the matrix `M` and the scalar `μ`
 of a tangent vector. -/
