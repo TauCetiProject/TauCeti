@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
@@ -17,7 +18,7 @@ projective comodule `M` then has a left dual in the monoidal category `FGComodul
 linear dual `leftDual hS M` with the coaction twisted by `S⁻¹`. This is the contravariant dual
 `TauCeti.Comodule.contravariantDual` for the coalgebra morphism `S⁻²`. The evaluation
 `M ⊗ ᘁM ⟶ 𝟙_` is `m ⊗ φ ↦ φ m`. With the right duals, which exist for each Hopf algebra,
-over a field all finite-dimensional comodules form a rigid category.
+all finite comodules form a rigid category over a semisimple commutative ring.
 The algebra `H` need not be commutative.
 
 The triangle identities come from the right duality of `leftDual hS M`, by
@@ -31,8 +32,9 @@ are definitions and not instances.
 * `TauCeti.FGComoduleCat.leftDualEvaluation`, `TauCeti.FGComoduleCat.leftDualCoevaluation`:
   evaluation and coevaluation as morphisms of comodules.
 * `TauCeti.FGComoduleCat.leftExactPairing`: `leftDual hS M` is a left dual of `M`.
-* `TauCeti.FGComoduleCat.rigidCategory`: over a field and for bijective antipode, the
-  finite-dimensional comodules form a rigid category.
+* `TauCeti.FGComoduleCat.rigidCategory`: over a semisimple commutative ring, finite
+  comodules form a rigid category when the antipode is bijective.
+
 ## References
 
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Sections 2.10 and 5.3.
@@ -103,19 +105,21 @@ theorem leftExactPairing_coevaluation :
 
 end Projective
 
-section Field
+section Semisimple
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [CommRing k] [IsSemisimpleRing k]
 
-/-- Finite-dimensional comodules over a Hopf algebra with bijective antipode form a rigid monoidal
-category. The left duals are twisted by the inverse antipode, the right duals by the antipode. -/
+attribute [local instance] Module.projective_of_isSemisimpleRing
+
+/-- Over a semisimple commutative ring, every finite comodule is projective as a module.
+For a Hopf algebra with bijective antipode, these comodules form a rigid monoidal category. -/
 -- Expose the body, so that `rigidCategory_evaluation` type checks: its left side is a morphism on
 -- `ᘁM` and its right side a morphism on `leftDual hS M`.
 @[expose, instance_reducible]
 def rigidCategory {H : Type v} [Semiring H] [HopfAlgebra k H]
     (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
     RigidCategory (FGComoduleCat.{u, v, u} k H) where
-  toRightRigidCategory := instRightRigidCategory k H
+  rightDual M := instHasRightDual k H M
   leftDual M := { leftDual := leftDual hS M, exact := leftExactPairing hS M }
 
 /-- The chosen left dual of `rigidCategory` is `leftDual`. -/
@@ -143,7 +147,7 @@ theorem rigidCategory_coevaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     η_ (ᘁM) M = leftDualCoevaluation hS M :=
   (rfl)
 
-end Field
+end Semisimple
 
 variable {k : Type u} [CommSemiring k]
 
