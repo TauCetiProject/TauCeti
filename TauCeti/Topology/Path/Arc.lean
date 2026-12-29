@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Path
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Arcs: ranges of injective paths in Hausdorff spaces
@@ -27,6 +28,9 @@ an arc is a closed one-dimensional disc whose boundary sphere is the pair of end
 
 * `Path.exists_injective_path_range_eq_iff`: in a Hausdorff space, the arcs are the subsets
   homeomorphic to the unit interval.
+* `Path.exists_injective_path_range_eq_iff_exists_homeomorph`: in a Hausdorff space, the arcs from
+  `x` to `y` are the subsets homeomorphic to the unit interval by a homeomorphism carrying `x` to
+  `0` and `y` to `1`.
 * `Path.closure_image_Ioo`: the closure of the set traced by a path on `(0, 1)` is its range.
 * `Path.exists_homeomorph_range_closedBall`: the range of an injective path is homeomorphic to the
   closed unit ball of a one-dimensional real normed space, by a homeomorphism carrying the
@@ -52,14 +56,21 @@ theorem exists_injective_path_range_eq_iff {A : Set X} :
   · rintro ⟨e⟩
     exact ⟨_, _, e.exists_injective_path_range_eq⟩
 
+/-- **Arcs from `x` to `y` are the copies of the unit interval with ends `x` and `y`.** In a
+Hausdorff space a subset `A` is the range of an injective path from `x` to `y` exactly when there is
+a homeomorphism from `A` onto the unit interval carrying `x` to `0` and `y` to `1`. -/
+theorem exists_injective_path_range_eq_iff_exists_homeomorph {A : Set X} :
+    (∃ γ : Path x y, Injective γ ∧ range γ = A) ↔
+      ∃ e : A ≃ₜ unitInterval, (e.symm 0 : X) = x ∧ (e.symm 1 : X) = y :=
+  exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range
+    fun _ _ γ ↦ (isCompact_range γ.continuous).isClosed
+
 /-- The closure of the set traced by a path in a Hausdorff space on the open interval `(0, 1)` is
 the whole range of the path. -/
 theorem closure_image_Ioo (γ : Path x y) : closure (γ '' Ioo 0 1) = range γ := by
   refine (closure_minimal (image_subset_range _ _)
     (isCompact_range γ.continuous).isClosed).antisymm ?_
-  have h : closure (Ioo 0 1 : Set unitInterval) = univ := by
-    rw [closure_Ioo zero_ne_one, unitInterval.univ_eq_Icc]
-  rw [← image_univ, ← h]
+  rw [← image_univ, ← unitInterval.dense_Ioo.closure_eq]
   exact image_closure_subset_closure_image γ.continuous
 
 /-- **An arc is a closed one-dimensional disc.** The range of an injective path in a Hausdorff

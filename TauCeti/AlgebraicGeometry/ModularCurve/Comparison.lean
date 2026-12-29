@@ -40,7 +40,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
    `[Γ(N)] ⟶ [Γ(N)]_naive` (`ModuliProblem.gammaToGammaNaive`) and the isomorphism
    `[Γ(N)] ≅ [Γ(N)]_naive` (`ModuliProblem.gammaIsoGammaNaive`). Over such a base, `[Γ(N)]`
    therefore inherits from `[Γ(N)]_naive` freeness of the `GL₂(ℤ/Nℤ)`-action over nonempty bases
-   (`ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`), rigidity for `N ≥ 3`
+   (`ModuliProblem.actsFreely_gammaAction`), rigidity for `N ≥ 3`
    (`ModuliProblem.isRigid_gamma`), and étaleness over `Ell/B`
    (`ModuliProblem.hasProperty_etale_gammaRelRepData`), making `[Γ(N)]` finite étale over
    `Ell/B` together with `ModuliProblem.hasProperty_isFinite_gammaRelRepData`.
@@ -49,6 +49,8 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneToGammaOneNaive B N hN`: the morphism from
   Drinfeld to naive `[Γ₁(N)]`-structures over a base `B` on which `N` is invertible.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOne B N hN`: the morphism
+  `(P, Q) ↦ Q` from naive `[Γ(N)]`-structures to Drinfeld `[Γ₁(N)]`-structures over such a base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGamma B N`: the morphism from naive to
   Drinfeld `[Γ(N)]`-structures over an arbitrary base `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaToGammaNaive B N hN` and
@@ -61,6 +63,8 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
   naive structure of a point `P` of exact order `N` sends `a` to `aP`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isIso_gammaOneToGammaOneNaive`: the comparison is an
   isomorphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGammaOne`: on the
+  point `Q`, an upper triangular matrix acts by the diamond operator of its first diagonal entry.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRepresentableBy`: `Y₁(N)` represents the
   Drinfeld problem for `N ≥ 4` invertible on the base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaOne`: where `N` is invertible on `B`,
@@ -78,7 +82,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction_hom_comp_gammaToGammaNaive`: the comparison
   morphisms between `[Γ(N)]` and `[Γ(N)]_naive` are `GL₂(ℤ/Nℤ)`-equivariant.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`: where `N` is
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaAction`: where `N` is
   invertible on `B`, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gamma`: where `N` is invertible on `B`,
   `[Γ(N)]` is rigid for `N ≥ 3` (Katz–Mazur 2.7.2).
@@ -197,6 +201,42 @@ theorem gammaOneEquiv_inv_gammaOneToGammaOneNaive_app (X : EllObj B)
   have hp := congrArg (fun β ↦ (naiveLevelEquiv X β).val (Multiplicative.ofAdd 1)) h
   simpa only [NatIso.isIso_inv_app,
     naiveLevelEquiv_gammaOneToGammaOneNaive_app_one] using hp
+
+variable (B N) in
+/-- **The point projection `[Γ(N)] ⟶ [Γ₁(N)]`** to Drinfeld structures, where `N` is invertible: it
+sends a basis `(P, Q)` of the `N`-torsion to the point `Q`, which has exact order `N`. -/
+noncomputable def gammaNaiveToGammaOne (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    gammaNaive B N ⟶ gammaOne B N :=
+  gammaNaiveToGammaOneNaive B N ≫ inv (gammaOneToGammaOneNaive B N hN)
+
+/-- The point projection to Drinfeld structures followed by the comparison with naive structures is
+the point projection to naive structures. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveToGammaOne_comp_gammaOneToGammaOneNaive :
+    gammaNaiveToGammaOne B N hN ≫ gammaOneToGammaOneNaive B N hN =
+      gammaNaiveToGammaOneNaive B N := by
+  simp [gammaNaiveToGammaOne]
+
+/-- The Drinfeld point of exact order `N` of a basis `(P, Q)` is `Q`. -/
+@[simp]
+theorem gammaOneEquiv_gammaNaiveToGammaOne_app (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaOneEquiv X ((gammaNaiveToGammaOne B N hN).app (op X) α)).val =
+      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
+  simp [gammaNaiveToGammaOne]
+
+/-- **An upper triangular matrix acts on `Q` by its first diagonal entry.** For
+`g = !![a, b; 0, d]`, the second vector of the basis `(P, Q)ᵀ · g` is `aQ`, so on `[Γ₁(N)]` the
+matrix `g` induces the diamond operator of `a`. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (g : GL2Borel (ZMod N)) :
+    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOne B N hN =
+      gammaNaiveToGammaOne B N hN ≫ gammaOneDiamondHom (GL2Borel.diag g).1 := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  have hg := GL2Borel.mem_iff.mp g.property
+  have h : (.ofAdd (0, g.val 0 0) : Multiplicative (ZMod N × ZMod N)) =
+      .ofAdd (0, 1) ^ ((g.val 0 0).cast : ℤ) := by
+    simp [← ofAdd_zsmul]
+  simp [Matrix.adjugate_fin_two, hg, h]
 
 /-- For `N ≥ 4` invertible on `B`, the existing fine curve `Y₁(N)` also represents the
 integral Drinfeld `[Γ₁(N)]` problem restricted to `B`. -/
@@ -349,15 +389,10 @@ theorem gammaAction_hom_comp_gammaToGammaNaive (g : (GL (Fin 2) (ZMod N))ᵐᵒ�
   simp
 
 /-- **Where `N` is invertible, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.** -/
-theorem eq_one_of_gammaAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ}
-    {α : (gamma B N).obj (op X)} (h : (gammaAction B N g).asIso.hom.app (op X) α = α) :
-    g = 1 := by
-  apply eq_one_of_gammaNaiveAction_hom_app_eq_self (α := (gammaToGammaNaive B N hN).app (op X) α)
-  have h' := congrArg ((gammaToGammaNaive B N hN).app (op X)) h
-  have hcomp := congrArg (fun f : gamma B N ⟶ gammaNaive B N ↦ f.app (op X) α)
-    (gammaAction_hom_comp_gammaToGammaNaive (hN := hN) g)
-  exact hcomp.symm.trans h'
+theorem actsFreely_gammaAction (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaAction B N) :=
+  .of_hom (gammaToGammaNaive B N hN) gammaAction_hom_comp_gammaToGammaNaive
+    actsFreely_gammaNaiveAction
 
 variable (B N) in
 /-- **`[Γ(N)]` is rigid for `N ≥ 3` where `N` is invertible** (Katz–Mazur, 2.7.2). Over a base `B`

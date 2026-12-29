@@ -76,6 +76,9 @@ through the unit then follow from its definition by regular functions. So every 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.exists_isUniformization`: every abelian scheme over
   `Spec ℂ` is uniformised by `ℂᵍ`, for `g` its relative dimension. The version
   `exists_isUniformization_of_smoothOfRelativeDimension` takes `g` as an argument.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_eq_of_isUniformization`: every complex normed
+  space that uniformises an abelian scheme of relative dimension `g` has complex dimension `g`;
+  `finiteDimensional_of_isUniformization`: such a space is finite-dimensional.
 
 ## References
 
@@ -260,7 +263,7 @@ theorem exists_isUniformization_of_chart (A : AbelianScheme (Spec (.of ℂ))) {V
   refine ⟨_, isUniformization_chartExp (φ := fun x ↦ c x - c 1) (ψ := fun v ↦ c.symm (v + c 1))
     (sub_self _) ?_ ?_ ?_ ?_ (fun P _ _ γ w hγ hγ1 ↦ (hca P γ w hγ hγ1).sub analyticAt_const)
     (fun P _ _ γ w hγ hγ1 v hv ↦ by rw [fderiv_sub_const]; exact hcd P γ w hγ hγ1 v hv)
-    fun n hn ↦ A.surjective_pow_points (Nat.cast_ne_zero.2 hn)⟩
+    fun _ ↦ A.surjective_pow_points⟩
   · filter_upwards [c.open_source.mem_nhds h1] with x hx
     simp [c.left_inv hx]
   · filter_upwards [hcont.eventually (c.open_target.mem_nhds (c.map_source h1))] with v hv
@@ -302,10 +305,27 @@ theorem exists_isUniformization_of_smoothOfRelativeDimension (A : AbelianScheme 
 uniformised by `ℂᵍ`, for `g` the relative dimension of `A`. -/
 theorem exists_isUniformization (A : AbelianScheme (Spec (.of ℂ))) :
     ∃ e : (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) →+
-      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e := by
-  have : Subsingleton (Spec (.of ℂ)) := inferInstanceAs (Subsingleton (PrimeSpectrum ℂ))
-  have := (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
-    congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint ℂ))
-  exact A.exists_isUniformization_of_smoothOfRelativeDimension _
+      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e :=
+  A.exists_isUniformization_of_smoothOfRelativeDimension _
+
+/-- **The dimension of a uniformising space.** A complex normed space that uniformises an abelian
+scheme over `Spec ℂ`, smooth of relative dimension `g`, has complex dimension `g`. -/
+theorem finrank_eq_of_isUniformization (A : AbelianScheme (Spec (.of ℂ))) {g : ℕ}
+    [SmoothOfRelativeDimension g A.toOver.hom] {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+    (he : IsUniformization e) : Module.finrank ℂ V = g := by
+  obtain ⟨u, hu⟩ := A.exists_isUniformization_of_smoothOfRelativeDimension g
+  rw [hu.finrank_eq he, Module.finrank_fin_fun]
+
+
+/-- A complex normed space that uniformises an abelian scheme over `Spec ℂ` is finite-dimensional:
+it is isomorphic to the space `ℂᵍ` of
+`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isUniformization`. -/
+theorem finiteDimensional_of_isUniformization (A : AbelianScheme (Spec (.of ℂ))) {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+    (he : IsUniformization e) : FiniteDimensional ℂ V := by
+  obtain ⟨e', he'⟩ := A.exists_isUniformization
+  obtain ⟨F, -⟩ := he.exists_linearEquiv he'
+  exact F.finiteDimensional
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

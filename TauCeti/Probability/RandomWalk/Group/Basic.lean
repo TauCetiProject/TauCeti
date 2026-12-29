@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.MonoidAlgebra.Order
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.Finsupp.Order
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -32,14 +34,20 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and the `limsup` of the
-even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
-(`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`); conversely, a bound
-`r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`); more generally, for
+`0 ≤ r`, a bound `p_n ≤ K rⁿ` for all large `n` gives `ρ(μ) ≤ r`
+(`TauCeti.walkSpectralRadius_le_of_returnProb_le_mul_pow`).
+The `limsup` of the roots `p_{n k}^(1/(n k))` along the multiples of `n ≠ 0` is at most `ρ(μ)`
+(`TauCeti.limsup_returnProb_mul_rpow_le_walkSpectralRadius`), in particular that of the even
+roots `p_{2n}^(1/(2n))` (`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`);
+conversely, a bound `r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
-(`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
-(`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`). For symmetric `μ` the
-convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
+(`TauCeti.pow_returnProb_le_returnProb_mul`), so `p_n^(1/n) ≤ p_{n k}^(1/(n k))` for `k ≠ 0`
+(`TauCeti.returnProb_rpow_inv_le_returnProb_mul_rpow_inv`), in particular
+`p_n^(1/n) ≤ p_{2n}^(1/(2n))` (`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`),
+and every return probability is bounded by the spectral radius, `p_n ≤ ρ(μ)ⁿ`
+(`TauCeti.returnProb_le_walkSpectralRadius_pow`).
+For symmetric `μ` the convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
 `p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`), more generally
 `p_{j+n} = ∑' g, μ^{*j}(g) μ^{*n}(g)` (`TauCeti.tsum_convPow_mul_convPow`), and `p_n² ≤ p_{2n}`
 (`TauCeti.sq_returnProb_le`); if moreover `μ` is nonnegative and nonzero, then `p_{2n} > 0`
@@ -49,7 +57,15 @@ convolution powers, and spectral radius in `[0, 1]`.
 For an element `x` of the monoid algebra `MonoidAlgebra ℝ M`, whose product is convolution of
 finitely supported functions, the convolution powers of the coefficient function are the
 coefficient functions of the powers of `x` (`MonoidAlgebra.convPow_coeff`), so walks with finitely
-supported steps can be computed with ring powers.
+supported steps can be computed with ring powers. For nonnegative `x` and a monoid homomorphism `φ`,
+the image walk with step `MonoidAlgebra.mapDomain φ x` is back at `1` whenever the original walk
+is, so its return probabilities are at least those of `x`
+(`MonoidAlgebra.returnProb_coeff_le_returnProb_coeff_mapDomain`) and, since return probabilities
+that are eventually greater or equal give a greater or equal spectral radius
+(`TauCeti.walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le`), so is its spectral radius
+(`MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain`). The image of a
+symmetric step measure under a group homomorphism is again one
+(`TauCeti.IsSymmetricStep.mapDomain`).
 
 ## References
 
@@ -184,22 +200,29 @@ theorem pow_returnProb_le_returnProb_mul {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ 
           rw [mul_add_one]
           exact returnProb_mul_returnProb_le h0 hμ _ _
 
-/-- For nonnegative summable `μ`, `p_n^(1/n) ≤ p_{2n}^(1/(2n))`, since `p_n² ≤ p_{2n}`. -/
-theorem returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
-    (hμ : Summable μ) (n : ℕ) :
-    returnProb μ n ^ (n : ℝ)⁻¹ ≤ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+/-- For nonnegative summable `μ` and `k ≠ 0`, `p_n^(1/n) ≤ p_{n k}^(1/(n k))`, since
+`p_n ^ k ≤ p_{n k}`. -/
+theorem returnProb_rpow_inv_le_returnProb_mul_rpow_inv {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) (n : ℕ) {k : ℕ} (hk : k ≠ 0) :
+    returnProb μ n ^ (n : ℝ)⁻¹ ≤ returnProb μ (n * k) ^ (((n * k : ℕ) : ℝ))⁻¹ := by
   have hp := returnProb_nonneg h0 n
-  calc returnProb μ n ^ (n : ℝ)⁻¹ = (returnProb μ n ^ (2 : ℝ)) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
-        rw [← Real.rpow_mul hp]
+  calc returnProb μ n ^ (n : ℝ)⁻¹ = (returnProb μ n ^ k) ^ (((n * k : ℕ) : ℝ))⁻¹ := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hp]
         rcases eq_or_ne n 0 with rfl | hn
         · simp
         · congr 1
           push_cast
           field_simp
-    _ ≤ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+    _ ≤ returnProb μ (n * k) ^ (((n * k : ℕ) : ℝ))⁻¹ := by
         gcongr
-        rw [Real.rpow_two, sq, two_mul]
-        exact returnProb_mul_returnProb_le h0 hμ n n
+        exact pow_returnProb_le_returnProb_mul h0 hμ n k
+
+/-- For nonnegative summable `μ`, `p_n^(1/n) ≤ p_{2n}^(1/(2n))`, since `p_n² ≤ p_{2n}`. -/
+theorem returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) (n : ℕ) :
+    returnProb μ n ^ (n : ℝ)⁻¹ ≤ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+  simpa only [mul_comm n 2] using
+    returnProb_rpow_inv_le_returnProb_mul_rpow_inv h0 hμ n two_ne_zero
 
 /-! ### The spectral radius -/
 
@@ -214,20 +237,17 @@ theorem walkSpectralRadius_def (μ : M → ℝ) :
     walkSpectralRadius μ = limsup (fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹) atTop :=
   (rfl)
 
-/-- For nonnegative `μ` with sum `m`, `p_n^(1/n) ≤ m` for every `n ≠ 0`. -/
-theorem returnProb_rpow_inv_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m)
-    {n : ℕ} (hn : n ≠ 0) : returnProb μ n ^ (n : ℝ)⁻¹ ≤ m :=
-  calc returnProb μ n ^ (n : ℝ)⁻¹ ≤ (m ^ n) ^ (n : ℝ)⁻¹ := by
-        gcongr
-        · exact returnProb_nonneg h0 n
-        · exact returnProb_le_pow h0 hμ n
-    _ = m := Real.pow_rpow_inv_natCast (hμ.nonneg h0) hn
+/-- For nonnegative `μ` and `0 ≤ r`, if `p_n ≤ rⁿ` for some `n ≠ 0`, then `p_n^(1/n) ≤ r`. -/
+theorem returnProb_rpow_inv_le {μ : M → ℝ} {r : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hr : 0 ≤ r) {n : ℕ}
+    (h : returnProb μ n ≤ r ^ n) (hn : n ≠ 0) : returnProb μ n ^ (n : ℝ)⁻¹ ≤ r :=
+  (Real.rpow_le_rpow (returnProb_nonneg h0 n) h (by positivity)).trans_eq
+    (Real.pow_rpow_inv_natCast hr hn)
 
 /-- For nonnegative summable `μ`, the sequence `p_n^(1/n)` is bounded above. -/
 theorem isBoundedUnder_returnProb_rpow {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ) :
     IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹ :=
   ⟨∑' g, μ g, eventually_map.2 <| (eventually_ne_atTop 0).mono fun _ hn ↦
-    returnProb_rpow_inv_le h0 hμ.hasSum hn⟩
+    returnProb_rpow_inv_le h0 (hμ.hasSum.nonneg h0) (returnProb_le_pow h0 hμ.hasSum _) hn⟩
 
 /-- The spectral radius of a nonnegative function is nonnegative. -/
 theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 ≤ walkSpectralRadius μ := by
@@ -236,24 +256,86 @@ theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 
   obtain ⟨n, hn⟩ := ha.exists
   exact (Real.rpow_nonneg (returnProb_nonneg h0 n) _).trans hn
 
+/-- **Upper bounds on the spectral radius.** For nonnegative `μ` on a monoid and `0 ≤ r`, if
+`p_n ≤ K rⁿ` for all large `n`, then `ρ(μ) ≤ r`. -/
+theorem walkSpectralRadius_le_of_returnProb_le_mul_pow {μ : M → ℝ} {r K : ℝ}
+    (h0 : ∀ g, 0 ≤ μ g) (hr : 0 ≤ r) (h : ∀ᶠ n in atTop, returnProb μ n ≤ K * r ^ n) :
+    walkSpectralRadius μ ≤ r := by
+  -- with `K' = max K 1 > 0`, `p_n ≤ (K'^(1/n) r)ⁿ` for large `n`, and `K'^(1/n) r` tends to `r`
+  set K' := max K 1
+  have hK' : 0 < K' := lt_max_of_lt_right one_pos
+  have hv : Tendsto (fun n : ℕ ↦ K' ^ (n : ℝ)⁻¹ * r) atTop (𝓝 r) := by
+    simpa only [one_mul, Function.comp_def] using
+      ((Real.tendsto_const_rpow_inv_atTop hK'.ne').comp tendsto_natCast_atTop_atTop).mul_const r
+  have hle : ∀ᶠ n : ℕ in atTop, returnProb μ n ^ (n : ℝ)⁻¹ ≤ K' ^ (n : ℝ)⁻¹ * r :=
+    (h.and (eventually_ne_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦
+      returnProb_rpow_inv_le h0 (by positivity) (by
+        rw [mul_pow, Real.rpow_inv_natCast_pow hK'.le hn0]
+        exact hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hr n))) hn0
+  rw [walkSpectralRadius_def, ← hv.limsup_eq]
+  exact limsup_le_limsup hle (isCoboundedUnder_le_of_le atTop fun n ↦
+    Real.rpow_nonneg (returnProb_nonneg h0 n) _) hv.isBoundedUnder_le
+
 /-- The spectral radius of a nonnegative function is at most its total mass. -/
 theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) :
     walkSpectralRadius μ ≤ m :=
-  limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
-      Real.rpow_nonneg (returnProb_nonneg h0 n) _)
-    ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
+  walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (hμ.nonneg h0)
+    (.of_forall fun n ↦ (one_mul (m ^ n)).symm ▸ returnProb_le_pow h0 hμ n)
+
+/-- The zero function has spectral radius `0`. -/
+@[simp]
+theorem walkSpectralRadius_zero : walkSpectralRadius (0 : M → ℝ) = 0 :=
+  (walkSpectralRadius_le (fun _ ↦ le_rfl) hasSum_zero).antisymm
+    (walkSpectralRadius_nonneg fun _ ↦ le_rfl)
+
+/-- **Comparison of spectral radii.** For nonnegative `μ` on `M` and nonnegative summable `ν` on
+`N`, if the return probabilities of `μ` are eventually at most those of `ν`, then
+`ρ(μ) ≤ ρ(ν)`. -/
+theorem walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le {N : Type*} [Monoid N]
+    {μ : M → ℝ} {ν : N → ℝ} (hμ0 : ∀ g, 0 ≤ μ g) (hν0 : ∀ g, 0 ≤ ν g) (hν : Summable ν)
+    (h : ∀ᶠ n in atTop, returnProb μ n ≤ returnProb ν n) :
+    walkSpectralRadius μ ≤ walkSpectralRadius ν :=
+  limsup_le_limsup (h.mono fun n hn ↦ Real.rpow_le_rpow (returnProb_nonneg hμ0 n) hn
+      (inv_nonneg.2 n.cast_nonneg))
+    (isCoboundedUnder_le_of_le atTop fun n ↦ Real.rpow_nonneg (returnProb_nonneg hμ0 n) _)
+    (isBoundedUnder_returnProb_rpow hν0 hν)
+
+/-- For nonnegative summable `μ` and `n ≠ 0`, the `limsup` of the roots `p_{n k}^(1/(n k))` at
+the multiples of `n` is at most `ρ(μ)`, since the multiples of `n` are a subsequence. -/
+theorem limsup_returnProb_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) {n : ℕ} (hn : n ≠ 0) :
+    limsup (fun k : ℕ ↦ returnProb μ (n * k) ^ (((n * k : ℕ) : ℝ)⁻¹)) atTop ≤
+      walkSpectralRadius μ := by
+  rw [walkSpectralRadius_def]
+  exact Tendsto.limsup_comp_le_limsup (u := fun m : ℕ ↦ returnProb μ m ^ (m : ℝ)⁻¹)
+    (v := fun k : ℕ ↦ n * k) (tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hn))
+    (isCoboundedUnder_le_of_le _ fun m ↦ Real.rpow_nonneg (returnProb_nonneg h0 m) _)
+    (isBoundedUnder_returnProb_rpow h0 hμ)
 
 /-- For nonnegative summable `μ`, the `limsup` of the even roots `p_{2n}^(1/(2n))` is at most
 `ρ(μ)`, since the even times are a subsequence. -/
 theorem limsup_returnProb_two_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
     (hμ : Summable μ) :
     limsup (fun n : ℕ ↦ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ)⁻¹)) atTop ≤
-      walkSpectralRadius μ := by
-  rw [walkSpectralRadius_def]
-  exact Tendsto.limsup_comp_le_limsup (u := fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹)
-    (v := fun n : ℕ ↦ 2 * n) (tendsto_id.const_mul_atTop' two_pos)
-    (isCoboundedUnder_le_of_le _ fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _)
-    (isBoundedUnder_returnProb_rpow h0 hμ)
+      walkSpectralRadius μ :=
+  limsup_returnProb_mul_rpow_le_walkSpectralRadius h0 hμ two_ne_zero
+
+/-- For nonnegative summable `μ`, every return probability is at most the corresponding power of
+the spectral radius: `p_n ≤ ρ(μ)ⁿ`. -/
+theorem returnProb_le_walkSpectralRadius_pow {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+    (n : ℕ) : returnProb μ n ≤ walkSpectralRadius μ ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hp := returnProb_nonneg h0 n
+  -- `p_n^(1/n)` is at most every root `p_{n k}^(1/(n k))`, hence at most their `limsup`
+  have hle : returnProb μ n ^ (n : ℝ)⁻¹ ≤ walkSpectralRadius μ :=
+    (le_limsup_of_frequently_le ((eventually_ne_atTop 0).mono fun _ hk ↦
+        returnProb_rpow_inv_le_returnProb_mul_rpow_inv h0 hμ n hk).frequently
+      ((tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hn)).isBoundedUnder_comp
+        (isBoundedUnder_returnProb_rpow h0 hμ))).trans
+      (limsup_returnProb_mul_rpow_le_walkSpectralRadius h0 hμ hn)
+  calc returnProb μ n = (returnProb μ n ^ (n : ℝ)⁻¹) ^ n := (Real.rpow_inv_natCast_pow hp hn).symm
+    _ ≤ walkSpectralRadius μ ^ n := pow_le_pow_left₀ (Real.rpow_nonneg hp _) hle n
 
 /-- **Lower bounds on the spectral radius.** For nonnegative summable `μ` on a monoid, if
 `r^(2n) ≤ K p_{2n}` for all large `n`, then `r ≤ ρ(μ)`. -/
@@ -269,11 +351,9 @@ theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
   set K' := max K 1
   have hK' : 0 < K' := lt_max_of_lt_right one_pos
   have hv : Tendsto (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop (𝓝 r) := by
-    have h2 : Tendsto (fun n : ℕ ↦ (((2 * n : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp
-        (tendsto_id.const_mul_atTop' two_pos))
-    have hc := (Real.continuousAt_const_rpow (a := K'⁻¹) (b := 0) (by positivity)).tendsto.comp h2
-    simpa only [Real.rpow_zero, one_mul, Function.comp_def] using hc.mul_const r
+    have hc := (Real.tendsto_const_rpow_inv_atTop (inv_ne_zero hK'.ne')).comp
+      (tendsto_natCast_atTop_atTop.comp (tendsto_id.const_mul_atTop' two_pos))
+    simpa only [one_mul, Function.comp_def, id] using hc.mul_const r
   have hle : ∀ᶠ n in atTop, K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r ≤ u (2 * n) :=
     (h.and (eventually_gt_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦ by
       have hp := returnProb_nonneg h0 (2 * n)
@@ -401,4 +481,85 @@ theorem returnProb_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) :
     returnProb ⇑x.coeff n = (x ^ n).coeff 1 := by
   rw [returnProb_def, convPow_coeff]
 
+variable {N : Type*} [Monoid N]
+
+/-- The return probability of the image under a homomorphism `φ` of a finitely supported step `x`
+is the value at `1` of the image under `φ` of the law `xⁿ` of the original walk at time `n`. -/
+theorem returnProb_coeff_mapDomain (φ : M →* N) (x : MonoidAlgebra ℝ M) (n : ℕ) :
+    returnProb ⇑(mapDomain φ x).coeff n = Finsupp.mapDomain φ (x ^ n).coeff 1 := by
+  have h : mapDomain φ x ^ n = mapDomain φ (x ^ n) := (map_pow (mapDomainRingHom ℝ φ) x n).symm
+  rw [returnProb_coeff, h, coeff_mapDomain]
+
+/-- **Return probabilities of an image walk.** The return probability `p_n` of the image under a
+homomorphism `φ` of a finitely supported step `x` is the mass that the law `xⁿ` of the original
+walk at time `n` gives to the kernel of `φ`. -/
+theorem hasSum_ker_coeff_pow {G : Type*} [Group G] (φ : G →* M) (x : MonoidAlgebra ℝ G) (n : ℕ) :
+    HasSum (fun g : φ.ker ↦ (x ^ n).coeff g) (returnProb ⇑(mapDomain φ x).coeff n) := by
+  classical
+  have h0 : ∀ g ∉ (x ^ n).coeff.support, (φ.ker : Set G).indicator ⇑(x ^ n).coeff g = 0 :=
+    fun g hg ↦ by simp [Finsupp.notMem_support_iff.1 hg]
+  -- both sides are the sum of `xⁿ` over the elements `g` of its support with `φ g = 1`
+  have hsum : returnProb ⇑(mapDomain φ x).coeff n =
+      ∑ g ∈ (x ^ n).coeff.support, (φ.ker : Set G).indicator ⇑(x ^ n).coeff g := by
+    have h := Finsupp.mapDomain_apply_eq_sum φ (x ^ n).coeff (a := 1)
+    simp only [map_one] at h
+    simp only [returnProb_coeff_mapDomain, h, Finset.sum_filter, Set.indicator_apply,
+      SetLike.mem_coe, MonoidHom.mem_ker]
+  rw [hsum]
+  exact (hasSum_subtype_iff_indicator (s := (φ.ker : Set G))).2 (hasSum_sum_of_ne_finset_zero h0)
+
+/-- **Return probabilities of an image walk.** Pushing a nonnegative finitely supported step
+forward along a monoid homomorphism `φ` does not decrease its return probabilities: the image
+walk is back at `1` whenever the original walk is. -/
+theorem returnProb_coeff_le_returnProb_coeff_mapDomain {x : MonoidAlgebra ℝ M}
+    (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) (n : ℕ) :
+    returnProb ⇑x.coeff n ≤ returnProb ⇑(mapDomain φ x).coeff n := by
+  rw [returnProb_coeff, returnProb_coeff_mapDomain]
+  simpa only [map_one] using
+    Finsupp.apply_le_mapDomain_apply (fun g ↦ coeff_pow_nonneg hx n g) φ 1
+
+/-- **Spectral radius of an image walk.** Pushing a nonnegative finitely supported step forward
+along a monoid homomorphism `φ` does not decrease its spectral radius. -/
+theorem walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain {x : MonoidAlgebra ℝ M}
+    (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) :
+    walkSpectralRadius ⇑x.coeff ≤ walkSpectralRadius ⇑(mapDomain φ x).coeff :=
+  walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le hx
+    (coeff_mapDomain_nonneg hx φ)
+    (summable_of_hasFiniteSupport (mapDomain φ x).coeff.hasFiniteSupport)
+    (.of_forall (returnProb_coeff_le_returnProb_coeff_mapDomain hx φ))
+
 end MonoidAlgebra
+
+namespace TauCeti.IsSymmetricStep
+
+open MonoidAlgebra
+
+variable {G H : Type*} [Group G] [Group H]
+
+/-- The image of a finitely supported symmetric step measure under a group homomorphism is a
+symmetric step measure. -/
+theorem mapDomain {x : MonoidAlgebra ℝ G} (hx : IsSymmetricStep ⇑x.coeff) (φ : G →* H) :
+    IsSymmetricStep ⇑(MonoidAlgebra.mapDomain φ x).coeff where
+  nonneg := coeff_mapDomain_nonneg hx.nonneg φ
+  hasSum := by
+    -- the total mass of a finitely supported function is its `Finsupp.sum`, which `φ` preserves
+    have hG : HasSum ⇑x.coeff (x.coeff.sum fun _ c ↦ c) :=
+      hasSum_sum_of_ne_finset_zero fun _ hg ↦ Finsupp.notMem_support_iff.1 hg
+    have hH : HasSum ⇑(Finsupp.mapDomain φ x.coeff) ((Finsupp.mapDomain φ x.coeff).sum
+        fun _ c ↦ c) :=
+      hasSum_sum_of_ne_finset_zero fun _ hg ↦ Finsupp.notMem_support_iff.1 hg
+    rw [coeff_mapDomain]
+    simpa [Finsupp.sum_mapDomain_index, hG.unique hx.hasSum] using hH
+  apply_inv h := by
+    -- the coefficients of `x` are invariant under the inversion `g ↦ g⁻¹`, which `φ` intertwines
+    have hinv : Finsupp.mapDomain (·⁻¹) x.coeff = x.coeff := by
+      ext g
+      simpa [hx.apply_inv] using Finsupp.mapDomain_apply_of_injective inv_injective x.coeff g⁻¹
+    rw [coeff_mapDomain, ← Finsupp.mapDomain_apply_of_injective inv_injective,
+      ← Finsupp.mapDomain_comp, inv_inv]
+    conv_rhs => rw [← hinv, ← Finsupp.mapDomain_comp]
+    congr 2
+    funext g
+    simp
+
+end TauCeti.IsSymmetricStep

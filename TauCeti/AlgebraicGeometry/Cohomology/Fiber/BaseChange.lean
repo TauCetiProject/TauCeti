@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 
 /-!
 # Cohomology of fibres under arbitrary base change
@@ -22,11 +24,10 @@ need not be flat. Quasi-compactness and quasi-separatedness suffice for the fami
 The comparison uses the existing scheme-module cohomology and its canonical residue-field
 actions. It does not assert the higher-direct-image sheaf base-change theorem.
 
-Two special cases identify the fibre cohomology with more familiar groups. Over the spectrum
-of a field `K`, the fibre at the unique point has the same finrank as the cohomology of the
-family itself over `K`. Over `Spec R`, the fibre at a prime `p` has the same finrank as the
-cohomology of the pullback along `Spec κ(p) ⟶ Spec R`. This is the form used by the affine
-semicontinuity theorems.
+At any field-valued point, the cohomology of the pullback has the same finrank as the fibre
+cohomology at its image. In particular, over `Spec R` the fibre at a prime `p` has the same
+finrank as the cohomology of the pullback along `Spec κ(p) ⟶ Spec R`. This is the form used
+by the affine semicontinuity theorems.
 
 `Scheme.Hom.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField`
 compares cohomology vanishing on the fibre over `hU.fromSpec p` with vanishing on the pullback
@@ -198,21 +199,6 @@ section Field
 variable {K : Type u} [Field K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))] (N : Y.Modules)
   (s : Spec (.of K))
 
-/-- Over the spectrum of a field `K`, the fibre of `Y ⟶ Spec K` at its point is the base change of
-`Y` along the isomorphism `Spec κ(s) ≅ Spec K`, written as the spectrum of a ring map `K ⟶ κ(s)`
-whose spectrum is the canonical morphism, such as the one of
-`AlgebraicGeometry.Spec.exists_algebra_residueField`. -/
-private lemma isPullback_fiberι_of_field [Algebra K ((Spec (.of K)).residueField s)]
-    (he : Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s))) =
-      (Spec (.of K)).fromSpecResidueField s) :
-    letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-    IsPullback ((Y ↘ Spec (.of K)).fiberι s)
-      ((Y ↘ Spec (.of K)).fiber s ↘ Spec (.of ((Spec (.of K)).residueField s)))
-      (Y ↘ Spec (.of K))
-      (Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s)))) := by
-  rw [he]
-  exact IsPullback.of_hasPullback _ _
-
 /-- **Fibre cohomology over a field.** For a quasi-compact quasi-separated scheme `Y` over a field
 `K`, the fibre cohomology finrank of `Y ⟶ Spec K` at the point of `Spec K` is the dimension of
 `Hⁿ(Y, N)` over `K`. -/
@@ -222,7 +208,8 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology [CompactSpace Y] [QuasiSepa
   let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
   obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
   rw [fiberCohomologyFinrank_def]
-  exact finrank_cohomology_pullback_eq_of_isPullback (isPullback_fiberι_of_field s he) N n
+  exact finrank_cohomology_pullback_eq_of_isPullback
+    (Scheme.Hom.isPullback_fiberι_over_spec s he) N n
 
 /-- **Fibre cohomology over a field vanishes exactly when `Hⁿ(Y, N)` does.** For a
 scheme `Y` over a field `K`, the cohomology of `N` on the fibre of
@@ -238,22 +225,63 @@ theorem subsingleton_cohomology_fiber_iff_of_field (n : ℕ) :
 
 end Field
 
+end AlgebraicGeometry.Scheme.Modules
+
+namespace CategoryTheory.IsPullback
+
+/-- **Fibre cohomology at a field-valued point.** Let `t : Spec k ⟶ S` be a point of `S` with values
+in a field, with image `s`, such that the fibre `X_s` of `π : X ⟶ S` is quasi-compact and
+quasi-separated, and let `Y = X ×_S Spec k`. If the pullback `M_s` of `M` to `X_s` is
+quasi-coherent, then the cohomology in degree `n` of the pullback of `M` to `Y`, over `k`, and
+`Hⁿ(X_s, M_s)`, over `κ(s)`, have the same finrank. This is an equality of dimensions when they are
+finite-dimensional. -/
+theorem finrank_cohomology_pullback_eq_fiberCohomologyFinrank
+    {π : X ⟶ S} {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S}
+    (H : IsPullback g (Y ↘ Spec (.of k)) π t) (M : X.Modules) (n : ℕ) (x : Spec (.of k))
+    [CompactSpace (π.fiber (t x))] [QuasiSeparatedSpace (π.fiber (t x))]
+    [((Scheme.Modules.pullback (π.fiberι (t x))).obj M).IsQuasicoherent] :
+    Module.finrank k (Cohomology ((Scheme.Modules.pullback g).obj M) n) =
+      fiberCohomologyFinrank M π n (t x) := by
+  obtain rfl : x = IsLocalRing.closedPoint k := Subsingleton.elim _ _
+  -- `Y` is the base change of the fibre along the extension of `κ(s)` given by `t`.
+  obtain ⟨l, rfl, hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  let := π.fiberOverSpecResidueField (t (IsLocalRing.closedPoint k))
+  let K : Type u := S.residueField (t (IsLocalRing.closedPoint k))
+  let : Algebra K k := (S.descResidueField (Scheme.stalkClosedPointTo t)).hom.toAlgebra
+  have e : CommRingCat.ofHom (algebraMap K k) =
+      S.descResidueField (Scheme.stalkClosedPointTo t) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact CommRingCat.ofHom_hom _
+  rw [← e] at hl
+  rw [fiberCohomologyFinrank_def,
+    ← finrank_cohomology_congr k ((pullbackComp l (π.fiberι _)).app M) n]
+  exact finrank_cohomology_pullback_eq_of_isPullback hl _ n
+
+/-- **Fibre cohomology at a field-valued point.** Let `Y` be the base change of a quasi-compact
+quasi-separated morphism `π` along `t : Spec k ⟶ S`, for a field `k`. For a quasi-coherent sheaf `M`
+on `X`, the cohomology of `M` vanishes on the fibre of `π` over the image of `t` if and only if the
+cohomology of the pullback of `M` to `Y` vanishes. -/
+theorem subsingleton_cohomology_fiber_iff_of_field
+    {π : X ⟶ S} [QuasiCompact π] [QuasiSeparated π]
+    {k : Type u} [Field k] {Y : Scheme.{u}} {g : Y ⟶ X} {q : Y ⟶ Spec (.of k)}
+    {t : Spec (.of k) ⟶ S} (H : IsPullback g q π t) (M : X.Modules) [M.IsQuasicoherent]
+    (n : ℕ) (x : Spec (.of k)) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (π.fiberι (t x))).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
+  let : Y.Over (Spec (.of k)) := ⟨q⟩
+  exact (H.subsingleton_cohomology_fiber_baseChange_iff M n x).symm.trans
+    (Scheme.Modules.subsingleton_cohomology_fiber_iff_of_field (K := k) _ x n)
+
+end CategoryTheory.IsPullback
+
+namespace AlgebraicGeometry.Scheme.Modules
+
 section Spec
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
   (M : X.Modules) [M.IsQuasicoherent] (p : PrimeSpectrum R)
-
-/-- The base change of a quasi-compact quasi-separated scheme over `Spec R` to the residue field of
-a prime is quasi-compact and quasi-separated. -/
-private lemma compactSpace_quasiSeparatedSpace_pullback :
-    CompactSpace ↥(Limits.pullback (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) ∧
-      QuasiSeparatedSpace ↥(Limits.pullback (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) := by
-  let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-  exact ⟨QuasiCompact.compactSpace_of_compactSpace (Limits.pullback.snd (X ↘ Spec (.of R)) ξ),
-    quasiSeparatedSpace_of_quasiSeparated (Limits.pullback.snd (X ↘ Spec (.of R)) ξ)⟩
 
 /-- **Fibre cohomology over a prime.** For a quasi-compact quasi-separated scheme `X` over
 `Spec R` and a prime `p` of `R`, the fibre cohomology finrank of `X ⟶ Spec R` at `p` is the
@@ -264,12 +292,14 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology_pullback (n : ℕ) :
         (Cohomology ((Scheme.Modules.pullback (Limits.pullback.fst (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n) := by
   let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-  obtain ⟨_, _⟩ := compactSpace_quasiSeparatedSpace_pullback (X := X) p
-  have h := (IsPullback.of_hasPullback (X ↘ Spec (.of R)) ξ).fiberCohomologyFinrank_baseChange M n
-    (IsLocalRing.closedPoint p.asIdeal.ResidueField)
+  let K := p.asIdeal.ResidueField
+  let Y := Limits.pullback (X ↘ Spec (.of R)) ξ
+  have H : IsPullback (Limits.pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) ξ :=
+    .of_hasPullback _ _
+  have h := H.finrank_cohomology_pullback_eq_fiberCohomologyFinrank (k := K) (Y := Y) M n
+    (IsLocalRing.closedPoint K)
   rw [Spec.map_algebraMap_residueField_closedPoint p] at h
-  rw [← h]
-  exact fiberCohomologyFinrank_eq_finrank_cohomology _ _ n
+  exact h.symm
 
 omit [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
   [M.IsQuasicoherent] in
@@ -316,9 +346,8 @@ theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChan
   let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
   have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
     Spec.map_preimage _
-  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
-    rw [hmap]
-    exact IsPullback.of_hasPullback _ _
+  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) :=
+    Scheme.Hom.isPullback_fiberι_over_spec y hmap
   have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj M) 0) :=
     Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def M π 0 y) ▸ hp)
   exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H.toCommSq M (h H)

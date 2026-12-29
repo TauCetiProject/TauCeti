@@ -16,10 +16,10 @@ import TauCeti.RepresentationTheory.Irreducible
 # Isotropic invariants of fully ramified representations
 
 Let `k` be a field, `J` a finite group, `H ≤ J` a subgroup containing every commutator, and
-`θ : H →* kˣ` a fully ramified character (`MonoidHom.IsFullyRamified`) that is invariant under
-conjugation by `J`. Then `(g, x) ↦ θ(g x g⁻¹ x⁻¹)` is a pairing on `J`, multiplicative in each
-variable (`MonoidHom.IsFullyRamified.commutatorPairing`), trivial on `H` and nondegenerate modulo
-`H`; it is the commutator pairing on the finite abelian group `J / H`. For a subgroup `U ≤ J` let
+`θ : H →* kˣ` a fully ramified character (`MonoidHom.IsFullyRamified`). Then
+`(g, x) ↦ θ(g x g⁻¹ x⁻¹)` is a pairing on `J`, multiplicative in each variable
+(`MonoidHom.IsFullyRamified.commutatorPairing`), trivial on `H` and nondegenerate modulo `H`; it is
+the commutator pairing on the finite abelian group `J / H`. For a subgroup `U ≤ J` let
 `Q = {q ∈ J | θ(q u q⁻¹ u⁻¹) = 1 for all u ∈ U}` be its orthogonal
 (`MonoidHom.IsFullyRamified.orthogonal`). The pairing is perfect: `[J : Q] = [U : U ∩ H]`.
 
@@ -87,16 +87,14 @@ private theorem map_mk_eq_one {a : J} (ha : a ∈ H) (h : a = 1) : θ ⟨a, ha�
   exact θ.map_one
 
 /-- **The commutator pairing of a fully ramified character.** For a fully ramified character `θ`
-of `H` that is invariant under conjugation by `J`, the pairing `(g, x) ↦ θ(g x g⁻¹ x⁻¹)`, which is
-multiplicative in each variable, as a homomorphism from `J` to the characters of `J`. -/
-def commutatorPairing (hθ : θ.IsFullyRamified)
-    (hinv : ∀ (g : J) (h : H), θ ⟨g * h * g⁻¹, hθ.normal.conj_mem h h.property g⟩ = θ h) :
-    J →* J →* kˣ where
+of `H`, the pairing `(g, x) ↦ θ(g x g⁻¹ x⁻¹)`, which is multiplicative in each variable, as a
+homomorphism from `J` to the characters of `J`. -/
+def commutatorPairing (hθ : θ.IsFullyRamified) : J →* J →* kˣ where
   toFun g :=
     { toFun x := θ ⟨g * x * g⁻¹ * x⁻¹, hθ.commutator_mem g x⟩
       map_one' := map_mk_eq_one _ (by group)
       map_mul' x y := by
-        rw [← hinv x ⟨_, hθ.commutator_mem g y⟩, ← map_mul]
+        rw [← hθ.apply_conj x ⟨_, hθ.commutator_mem g y⟩, ← map_mul]
         exact congrArg θ (Subtype.ext (by simp only [Subgroup.coe_mul]; group)) }
   map_one' := MonoidHom.ext fun x ↦ by
     simp only [MonoidHom.coe_mk, OneHom.coe_mk, one_apply]
@@ -104,82 +102,79 @@ def commutatorPairing (hθ : θ.IsFullyRamified)
   map_mul' g g' := MonoidHom.ext fun x ↦ by
     rw [mul_apply, mul_comm]
     dsimp only [MonoidHom.coe_mk, OneHom.coe_mk]
-    rw [← hinv g ⟨_, hθ.commutator_mem g' x⟩, ← map_mul]
+    rw [← hθ.apply_conj g ⟨_, hθ.commutator_mem g' x⟩, ← map_mul]
     exact congrArg θ (Subtype.ext (by simp only [Subgroup.coe_mul]; group))
 
 variable (hθ : θ.IsFullyRamified)
-  (hinv : ∀ (g : J) (h : H), θ ⟨g * h * g⁻¹, hθ.normal.conj_mem h h.property g⟩ = θ h)
 
 /-- The commutator pairing evaluated at `(g, x)` is `θ(g x g⁻¹ x⁻¹)`. -/
 @[simp]
 theorem commutatorPairing_apply (g x : J) :
-    hθ.commutatorPairing hinv g x = θ ⟨g * x * g⁻¹ * x⁻¹, hθ.commutator_mem g x⟩ :=
+    hθ.commutatorPairing g x = θ ⟨g * x * g⁻¹ * x⁻¹, hθ.commutator_mem g x⟩ :=
   (rfl)
 
 /-- Exchanging the two variables inverts the commutator pairing. -/
 theorem commutatorPairing_apply_swap (g x : J) :
-    hθ.commutatorPairing hinv x g = (hθ.commutatorPairing hinv g x)⁻¹ := by
+    hθ.commutatorPairing x g = (hθ.commutatorPairing g x)⁻¹ := by
   rw [commutatorPairing_apply, commutatorPairing_apply, ← map_inv]
   exact congrArg θ (Subtype.ext (by simp only [InvMemClass.coe_inv]; group))
 
 /-- The commutator pairing is trivial when its second variable lies in `H`. -/
 theorem commutatorPairing_apply_of_mem (g : J) {x : J} (hx : x ∈ H) :
-    hθ.commutatorPairing hinv g x = 1 := by
-  have e : (⟨g * x * g⁻¹ * x⁻¹, hθ.commutator_mem g x⟩ : H) =
-      ⟨g * x * g⁻¹, hθ.normal.conj_mem x hx g⟩ * (⟨x, hx⟩ : H)⁻¹ :=
-    Subtype.ext (by simp only [Subgroup.coe_mul, InvMemClass.coe_inv])
-  rw [commutatorPairing_apply, e, map_mul, hinv g ⟨x, hx⟩, map_inv, mul_inv_cancel]
+    hθ.commutatorPairing g x = 1 := by
+  rw [commutatorPairing_apply]
+  exact hθ.apply_commutator_eq_one g ⟨x, hx⟩
 
 /-- **The orthogonal of a subgroup for the commutator pairing.** For a subgroup `U ≤ J`, the
 elements `q ∈ J` with `θ(q u q⁻¹ u⁻¹) = 1` for every `u ∈ U`. -/
 def orthogonal (U : Subgroup J) : Subgroup J :=
-  ((MonoidHom.domRestrictHom U kˣ).comp (hθ.commutatorPairing hinv)).ker
+  ((MonoidHom.domRestrictHom U kˣ).comp (hθ.commutatorPairing)).ker
 
 /-- Membership in the orthogonal of `U`: `θ(q u q⁻¹ u⁻¹) = 1` for every `u ∈ U`. -/
 @[simp]
 theorem mem_orthogonal {U : Subgroup J} {q : J} :
-    q ∈ hθ.orthogonal hinv U ↔ ∀ u ∈ U, θ ⟨q * u * q⁻¹ * u⁻¹, hθ.commutator_mem q u⟩ = 1 := by
+    q ∈ hθ.orthogonal U ↔ ∀ u ∈ U, θ ⟨q * u * q⁻¹ * u⁻¹, hθ.commutator_mem q u⟩ = 1 := by
   simp [orthogonal, MonoidHom.ext_iff]
 
 /-- The orthogonal of any subgroup contains `H`. -/
-theorem le_orthogonal (U : Subgroup J) : H ≤ hθ.orthogonal hinv U := fun h hh ↦
-  (hθ.mem_orthogonal hinv).2 fun u _ ↦ by
-    rw [← commutatorPairing_apply hθ hinv, commutatorPairing_apply_swap,
-      commutatorPairing_apply_of_mem hθ hinv u hh, inv_one]
+theorem le_orthogonal (U : Subgroup J) : H ≤ hθ.orthogonal U := fun h hh ↦
+  (hθ.mem_orthogonal).2 fun u _ ↦ by
+    rw [← commutatorPairing_apply hθ, commutatorPairing_apply_swap,
+      commutatorPairing_apply_of_mem hθ u hh, inv_one]
 
 /-- The orthogonal of a subgroup is normal. -/
-theorem normal_orthogonal (U : Subgroup J) : (hθ.orthogonal hinv U).Normal :=
+theorem normal_orthogonal (U : Subgroup J) : (hθ.orthogonal U).Normal :=
   .of_commutator_le J <| by
     rw [_root_.commutator_def, Subgroup.commutator_le]
-    exact fun g _ x _ ↦ hθ.le_orthogonal hinv U (hθ.commutator_mem g x)
+    exact fun g _ x _ ↦ hθ.le_orthogonal U (hθ.commutator_mem g x)
 
 /-- **A subgroup on which `θ` is trivial modulo `H` is isotropic.** If `θ` is trivial on `U ∩ H`,
 then `H ⊔ U` lies in the orthogonal of `U`. -/
 theorem sup_le_orthogonal {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
-    H ⊔ U ≤ hθ.orthogonal hinv U :=
-  sup_le (hθ.le_orthogonal hinv U) fun _ hu ↦ (hθ.mem_orthogonal hinv).2 fun _ hv ↦
+    H ⊔ U ≤ hθ.orthogonal U :=
+  sup_le (hθ.le_orthogonal U) fun _ hu ↦ (hθ.mem_orthogonal).2 fun _ hv ↦
     hU _ _ (U.mul_mem (U.mul_mem (U.mul_mem hu hv) (U.inv_mem hu)) (U.inv_mem hv))
 
 /-- **The commutator pairing is perfect.** The orthogonal `Q` of a subgroup `U` of the finite
 group `J` has index `[J : Q] = [U : U ∩ H]`. -/
 theorem index_orthogonal [Finite J] (U : Subgroup J) :
-    (hθ.orthogonal hinv U).index = H.relIndex U := by
+    (hθ.orthogonal U).index = H.relIndex U := by
   have := hθ.normal
-  have := hθ.normal_orthogonal hinv U
+  have := hθ.normal_orthogonal U
   refine le_antisymm (MonoidHom.index_ker_le_index _ (H.subgroupOf U) fun g u hu ↦
-    hθ.commutatorPairing_apply_of_mem hinv g (Subgroup.mem_subgroupOf.1 hu)) ?_
+    hθ.commutatorPairing_apply_of_mem g (Subgroup.mem_subgroupOf.1 hu)) ?_
   -- The pairing read from `U` into the characters of `J`; by nondegeneracy its kernel lies in
   -- `U ∩ H`.
-  let P : U →* J →* kˣ := (hθ.commutatorPairing hinv).flip.comp U.subtype
+  let P : U →* J →* kˣ := (hθ.commutatorPairing).flip.comp U.subtype
   have hker : P.ker ≤ H.subgroupOf U := fun u hu ↦ by
     by_contra hnot
     obtain ⟨x, hx⟩ := hθ.exists_ne_one (u : J) (Subgroup.mem_subgroupOf.not.1 hnot)
     refine hx ?_
-    rw [← commutatorPairing_apply hθ hinv, commutatorPairing_apply_swap, inv_eq_one]
+    rw [← commutatorPairing_apply hθ, commutatorPairing_apply_swap, inv_eq_one]
     exact DFunLike.congr_fun (P.mem_ker.1 hu) x
   calc H.relIndex U ≤ P.ker.index := Subgroup.index_antitone hker
-    _ ≤ (hθ.orthogonal hinv U).index :=
-        MonoidHom.index_ker_le_index P _ fun u q hq ↦ (hθ.mem_orthogonal hinv).1 hq u u.property
+    _ ≤ (hθ.orthogonal U).index :=
+        MonoidHom.index_ker_le_index P _ fun u q hq ↦ (hθ.mem_orthogonal).1 hq u u.property
 
 end Pairing
 
@@ -241,97 +236,95 @@ theorem relIndex_mul_finrank_invariants [Finite J] [CharZero k] [FiniteDimension
   field_simp at h
   exact_mod_cast h.symm
 
-variable (hinv : ∀ (g : J) (h : H), θ ⟨g * h * g⁻¹, hθ.normal.conj_mem h h.property g⟩ = θ h)
-
 /-- **The `U`-invariants as a representation of the orthogonal.** If `H` acts on `E` by `θ`, the
 `U`-invariants of `ρ` form a subrepresentation of the restriction of `ρ` to the orthogonal `Q` of
 `U` (`MonoidHom.IsFullyRamified.apply_mem_invariants_comp_subtype`). -/
 noncomputable def invariantsSubrepresentation (U : Subgroup J) :
-    Subrepresentation (ρ.comp (hθ.orthogonal hinv U).subtype) where
+    Subrepresentation (ρ.comp (hθ.orthogonal U).subtype) where
   toSubmodule := invariants (ρ.comp U.subtype)
   apply_mem_toSubmodule q _ hξ :=
-    hθ.apply_mem_invariants_comp_subtype ρ hρ ((hθ.mem_orthogonal hinv).1 q.property) hξ
+    hθ.apply_mem_invariants_comp_subtype ρ hρ ((hθ.mem_orthogonal).1 q.property) hξ
 
 /-- The underlying submodule of `MonoidHom.IsFullyRamified.invariantsSubrepresentation` is the
 space of `U`-invariants. -/
 @[simp]
 theorem toSubmodule_invariantsSubrepresentation (U : Subgroup J) :
-    (hθ.invariantsSubrepresentation ρ hρ hinv U).toSubmodule = invariants (ρ.comp U.subtype) :=
+    (hθ.invariantsSubrepresentation ρ hρ U).toSubmodule = invariants (ρ.comp U.subtype) :=
   (rfl)
 
 /-- Membership in `MonoidHom.IsFullyRamified.invariantsSubrepresentation`: a vector lies in it
 exactly when it is fixed by every element of `U`. -/
 @[simp]
 theorem mem_invariantsSubrepresentation {U : Subgroup J} {ξ : E} :
-    ξ ∈ hθ.invariantsSubrepresentation ρ hρ hinv U ↔ ∀ u : U, ρ u ξ = ξ :=
+    ξ ∈ hθ.invariantsSubrepresentation ρ hρ U ↔ ∀ u : U, ρ u ξ = ξ :=
   Iff.rfl
 
 /-- **Dimension of the `U`-invariants and the orthogonal.** In characteristic zero, if `H` acts on
-the finite-dimensional space `E` by a fully ramified, invariant `θ` that is trivial on `U ∩ H`,
+the finite-dimensional space `E` by a fully ramified `θ` that is trivial on `U ∩ H`,
 then `[J : Q] · dim E^U = dim E` for the orthogonal `Q` of `U`. -/
 theorem index_orthogonal_mul_finrank_invariants [Finite J] [CharZero k] [FiniteDimensional k E]
     {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
-    (hθ.orthogonal hinv U).index * finrank k (invariants (ρ.comp U.subtype)) = finrank k E := by
-  rw [hθ.index_orthogonal hinv U, hθ.relIndex_mul_finrank_invariants ρ hρ hU]
+    (hθ.orthogonal U).index * finrank k (invariants (ρ.comp U.subtype)) = finrank k E := by
+  rw [hθ.index_orthogonal U, hθ.relIndex_mul_finrank_invariants ρ hρ hU]
 
 /-- In an irreducible representation, every nonzero subrepresentation of the restriction to the
 orthogonal `Q` of `U` has dimension at least `dim E^U`, since its translates span `E`. -/
 private theorem finrank_invariants_le [Finite J] [CharZero k] [FiniteDimensional k E]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1)
-    (S : Subrepresentation (ρ.comp (hθ.orthogonal hinv U).subtype)) (hS : S ≠ ⊥) :
+    (S : Subrepresentation (ρ.comp (hθ.orthogonal U).subtype)) (hS : S ≠ ⊥) :
     finrank k (invariants (ρ.comp U.subtype)) ≤ finrank k S.toSubmodule := by
   have hS' : S.toSubmodule ≠ ⊥ := fun h ↦
     hS (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm))
   have hle := S.finrank_le_index_mul_finrank_of_iSup_map_eq_top (IsIrreducible.iSup_map_eq_top hS')
-  rw [← hθ.index_orthogonal_mul_finrank_invariants ρ hρ hinv hU] at hle
+  rw [← hθ.index_orthogonal_mul_finrank_invariants ρ hρ hU] at hle
   exact Nat.le_of_mul_le_mul_left hle (Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite)
 
 private theorem invariantsSubrepresentation_ne_bot [Finite J] [CharZero k] [FiniteDimensional k E]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
-    hθ.invariantsSubrepresentation ρ hρ hinv U ≠ ⊥ := by
+    hθ.invariantsSubrepresentation ρ hρ U ≠ ⊥ := by
   intro h
   have hdim := hθ.relIndex_mul_finrank_invariants ρ hρ hU
-  rw [← toSubmodule_invariantsSubrepresentation hθ ρ hρ hinv, h,
+  rw [← toSubmodule_invariantsSubrepresentation hθ ρ hρ, h,
     Subrepresentation.toSubmodule_bot, finrank_bot, mul_zero] at hdim
   exact (inferInstance : ρ.IsIrreducible).finrank_pos.ne hdim
 
 /-- **The `U`-invariants are irreducible under the orthogonal.** In characteristic zero, if `ρ` is
-irreducible and `H` acts on it by a fully ramified, invariant `θ` that is trivial on `U ∩ H`, then
+irreducible and `H` acts on it by a fully ramified `θ` that is trivial on `U ∩ H`, then
 the `U`-invariants form an irreducible representation of the orthogonal `Q` of `U`. -/
 theorem isIrreducible_toRepresentation_invariantsSubrepresentation [Finite J] [CharZero k]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
-    (hθ.invariantsSubrepresentation ρ hρ hinv U).toRepresentation.IsIrreducible := by
+    (hθ.invariantsSubrepresentation ρ hρ U).toRepresentation.IsIrreducible := by
   have := ρ.asModuleEquiv.finiteDimensional
   refine isIrreducible_toRepresentation_of_isAtom
-    ⟨hθ.invariantsSubrepresentation_ne_bot ρ hρ hinv hU, fun S hS ↦ ?_⟩
+    ⟨hθ.invariantsSubrepresentation_ne_bot ρ hρ hU, fun S hS ↦ ?_⟩
   by_contra hS0
   have hle : S.toSubmodule ≤ invariants (ρ.comp U.subtype) := fun _ hx ↦ hS.le hx
   exact hS.ne (Subrepresentation.toSubmodule_injective
-    (Submodule.eq_of_le_of_finrank_le hle (hθ.finrank_invariants_le ρ hρ hinv hU S hS0)))
+    (Submodule.eq_of_le_of_finrank_le hle (hθ.finrank_invariants_le ρ hρ hU S hS0)))
 
 /-- **An irreducible representation is induced from its `U`-invariants.** In characteristic zero,
-if `ρ` is irreducible and `H` acts on it by a fully ramified, invariant `θ` that is trivial on
+if `ρ` is irreducible and `H` acts on it by a fully ramified `θ` that is trivial on
 `U ∩ H`, then `ρ` is induced from the representation of the orthogonal `Q` of `U` on the
 `U`-invariants. -/
 theorem nonempty_equiv_ind_invariantsSubrepresentation [Finite J] [CharZero k]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
-    Nonempty (ρ.Equiv (ind (hθ.orthogonal hinv U).subtype
-      (hθ.invariantsSubrepresentation ρ hρ hinv U).toRepresentation)) := by
+    Nonempty (ρ.Equiv (ind (hθ.orthogonal U).subtype
+      (hθ.invariantsSubrepresentation ρ hρ U).toRepresentation)) := by
   have := ρ.asModuleEquiv.finiteDimensional
-  have hW := hθ.invariantsSubrepresentation_ne_bot ρ hρ hinv hU
+  have hW := hθ.invariantsSubrepresentation_ne_bot ρ hρ hU
   refine Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top _
     (IsIrreducible.iSup_map_eq_top fun h ↦ hW (Subrepresentation.toSubmodule_injective
       (h.trans Subrepresentation.toSubmodule_bot.symm))) ?_
   rw [toSubmodule_invariantsSubrepresentation,
-    hθ.index_orthogonal_mul_finrank_invariants ρ hρ hinv hU]
+    hθ.index_orthogonal_mul_finrank_invariants ρ hρ hU]
 
 /-- **The dimension count of the `U`-invariants.** Over an algebraically closed field of
-characteristic zero, if `ρ` is irreducible and `H` acts on it by a fully ramified, invariant `θ`
+characteristic zero, if `ρ` is irreducible and `H` acts on it by a fully ramified `θ`
 that is trivial on `U ∩ H`, then `(dim E^U)² · |H U| = |Q|` for the orthogonal `Q` of `U`. -/
 theorem finrank_invariants_sq_mul_card_sup [Finite J] [IsAlgClosed k] [CharZero k]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
     finrank k (invariants (ρ.comp U.subtype)) ^ 2 * Nat.card ↥(H ⊔ U) =
-      Nat.card (hθ.orthogonal hinv U) := by
+      Nat.card (hθ.orthogonal U) := by
   have := ρ.asModuleEquiv.finiteDimensional
   have := hθ.normal
   have hdim := hθ.relIndex_mul_finrank_invariants ρ hρ hU
@@ -347,9 +340,9 @@ theorem finrank_invariants_sq_mul_card_sup [Finite J] [IsAlgClosed k] [CharZero 
         H.relIndex U
       _ = Nat.card H * (H.relIndex U * finrank k (invariants (ρ.comp U.subtype))) ^ 2 := by ring
       _ = Nat.card H * H.index := by rw [hdim, hsq]
-      _ = Nat.card (hθ.orthogonal hinv U) * H.relIndex U := by
-        rw [H.card_mul_index, ← (hθ.orthogonal hinv U).card_mul_index,
-          hθ.index_orthogonal hinv U]
+      _ = Nat.card (hθ.orthogonal U) * H.relIndex U := by
+        rw [H.card_mul_index, ← (hθ.orthogonal U).card_mul_index,
+          hθ.index_orthogonal U]
 
 end Invariants
 

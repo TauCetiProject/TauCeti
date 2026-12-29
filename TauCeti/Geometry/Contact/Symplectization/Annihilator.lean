@@ -324,7 +324,7 @@ def annihilatorPunctured :
     TopologicalSpace.Opens (TotalSpace (Fin 1 → ℝ) fun x ↦ annihilatorSpace I ξ x) :=
   letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
   haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
-  ⟨zeroSectionCompl (Fin 1 → ℝ) _, isOpen_zeroSectionCompl (Fin 1 → ℝ) _⟩
+  ⟨zeroSectionCompl (Fin 1 → ℝ) _, isOpen_zeroSectionCompl ℝ (Fin 1 → ℝ) _⟩
 
 @[simp]
 theorem mem_annihilatorPunctured {z : TotalSpace (Fin 1 → ℝ) fun x ↦ annihilatorSpace I ξ x} :

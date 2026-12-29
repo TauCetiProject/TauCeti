@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 
@@ -76,8 +77,10 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `⟨x, y⟩_c = ⟨psumScale c x, y⟩ = ⟨x, psumScale c y⟩`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
+  `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner_compl₁₂_lof`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
-  nondegenerate for non-zero-divisor weights, and positive definite for positive weights.
+  nondegenerate for non-zero-divisor weights, also in each degree, and positive definite for
+  positive weights.
 * `TauCeti.SymmetricFunction.macdonaldHallInner_of_stablePsumPart_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.macdonaldHallInner_of_of_of_ne`:
   `⟨p_λ, p_μ⟩_(q,t) = δ_(λμ) z_λ ∏ᵢ (1 - q^λᵢ) / (1 - t^λᵢ)`, and different degrees are orthogonal.
@@ -85,9 +88,10 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   product when `q` is not a root of unity.
 * `TauCeti.SymmetricFunction.isSymm_macdonaldHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_macdonaldHallInner`,
+  `TauCeti.SymmetricFunction.nondegenerate_macdonaldHallInner_compl₁₂_lof`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_macdonaldHallInner`: the `(q, t)`-scalar product
-  is symmetric, nondegenerate when neither `q` nor `t` is a root of unity, and positive definite
-  for `|q| < 1` and `|t| < 1`.
+  is symmetric, nondegenerate, also in each degree, when neither `q` nor `t` is a root of unity, and
+  positive definite for `|q| < 1` and `|t| < 1`.
 * `TauCeti.SymmetricFunction.macdonaldHallInner_inv_inv_of_of`: for nonzero `q` and `t`,
   `⟨f, g⟩_(q⁻¹,t⁻¹) = (t / q)ⁿ ⟨f, g⟩_(q,t)` for symmetric functions `f` and `g` of degree `n`.
 * `TauCeti.SymmetricFunction.jackHallInner_of_stablePsumPart_of_stablePsumPart`,
@@ -213,18 +217,23 @@ theorem weightedHallInner_of_of_of_ne (c : ℕ → R) {m : ℕ} (h : n ≠ m)
   rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
   simp [key]
 
+/-- The restriction of the weighted form to degree `n`, as a bilinear form. -/
+private theorem weightedHallInner_compl₁₂_lof (c : ℕ → R) (n : ℕ) :
+    (weightedHallInner R c).compl₁₂ (lof R ℕ (fun k => stableSymmetricSubmodule R k) n)
+      (lof R ℕ (fun k => stableSymmetricSubmodule R k) n) =
+      (stablePsumPartBasis R n).weightedToDual fun μ => (zPart μ : R) * (μ.parts.map c).prod :=
+  LinearMap.BilinForm.ext_basis (stablePsumPartBasis R n) fun μ ν => by
+    rw [LinearMap.compl₁₂_apply, Module.Basis.weightedToDual_apply]
+    simp [lof_eq_of]
+
 /-- **The weighted form in degree `n`** is the weighted bilinear form of the power-sum basis of the
 symmetric functions of degree `n`, for the weights `μ ↦ z_μ ∏ᵢ c(μᵢ)`. -/
 theorem weightedHallInner_of_of (c : ℕ → R) (f g : stableSymmetricSubmodule R n) :
     weightedHallInner R c (of _ n f) (of _ n g) =
       (stablePsumPartBasis R n).weightedToDual
         (fun μ => (zPart μ : R) * (μ.parts.map c).prod) f g := by
-  have h : (weightedHallInner R c).compl₁₂ (lof R ℕ _ n) (lof R ℕ _ n) =
-      (stablePsumPartBasis R n).weightedToDual fun μ => (zPart μ : R) * (μ.parts.map c).prod :=
-    LinearMap.BilinForm.ext_basis (stablePsumPartBasis R n) fun μ ν => by
-      rw [LinearMap.compl₁₂_apply, Module.Basis.weightedToDual_apply]
-      simp [lof_eq_of]
-  simpa only [LinearMap.compl₁₂_apply, lof_eq_of] using LinearMap.congr_fun₂ h f g
+  simpa only [LinearMap.compl₁₂_apply, lof_eq_of] using
+    LinearMap.congr_fun₂ (weightedHallInner_compl₁₂_lof c n) f g
 
 /-- **The single power sums are orthogonal for the weighted form**: `⟨p_m, p_n⟩_c = δ_(mn) n c(n)`
 for positive `m` and `n`, since `z_((n)) = n`. -/
@@ -258,19 +267,31 @@ theorem weightedHallInner_pow_mul_of_of (a : R) (c : ℕ → R) (f g : stableSym
   rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
   simp [key, Finset.mul_sum, mul_left_comm (a ^ n)]
 
-/-- **The weighted form is nondegenerate when the weights are non-zero-divisors**: if `c(r)` is a
-non-zero-divisor for every `r ≥ 1`, then so is every `z_μ ∏ᵢ c(μᵢ)`, since `z_μ` is a unit in the
-`ℚ`-algebra `R`. -/
-theorem nondegenerate_weightedHallInner {c : ℕ → R} (hc : ∀ r, 0 < r → c r ∈ nonZeroDivisors R) :
-    (weightedHallInner R c).Nondegenerate := by
-  refine (psumPartBasis R).nondegenerate_weightedToDual fun ν => mul_mem ?_ ?_
-  · have hu : IsUnit (algebraMap ℚ R (zPart ν.2 : ℚ)) :=
-      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (zPart_pos ν.2).ne')).map _
-    rw [map_natCast] at hu
-    exact hu.mem_nonZeroDivisors
+/-- If every `c(r)`, `r ≥ 1`, is a non-zero-divisor, then so is every `z_μ ∏ᵢ c(μᵢ)`, since `z_μ` is
+a unit in the `ℚ`-algebra `R`. -/
+private theorem zPart_mul_prod_mem_nonZeroDivisors {c : ℕ → R}
+    (hc : ∀ r, 0 < r → c r ∈ nonZeroDivisors R) (μ : n.Partition) :
+    (zPart μ : R) * (μ.parts.map c).prod ∈ nonZeroDivisors R := by
+  refine mul_mem ?_ ?_
+  · exact (isUnit_natCast_of_ne_zero ℚ (zPart_pos μ).ne').mem_nonZeroDivisors
   · refine Submonoid.multiset_prod_mem _ _ fun a ha => ?_
     obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp ha
-    exact hc r (ν.2.parts_pos hr)
+    exact hc r (μ.parts_pos hr)
+
+/-- **The weighted form is nondegenerate when the weights are non-zero-divisors.** -/
+theorem nondegenerate_weightedHallInner {c : ℕ → R} (hc : ∀ r, 0 < r → c r ∈ nonZeroDivisors R) :
+    (weightedHallInner R c).Nondegenerate :=
+  (psumPartBasis R).nondegenerate_weightedToDual fun ν =>
+    zPart_mul_prod_mem_nonZeroDivisors hc ν.2
+
+/-- **The weighted form is nondegenerate in each degree when the weights are non-zero-divisors.** -/
+theorem nondegenerate_weightedHallInner_compl₁₂_lof {c : ℕ → R}
+    (hc : ∀ r, 0 < r → c r ∈ nonZeroDivisors R) (n : ℕ) :
+    ((weightedHallInner R c).compl₁₂ (lof R ℕ (fun k => stableSymmetricSubmodule R k) n)
+      (lof R ℕ (fun k => stableSymmetricSubmodule R k) n)).Nondegenerate := by
+  rw [weightedHallInner_compl₁₂_lof]
+  exact (stablePsumPartBasis R n).nondegenerate_weightedToDual
+    (zPart_mul_prod_mem_nonZeroDivisors hc)
 
 /-- **The weighted form is positive definite when the weights are positive**: over a linearly
 ordered `ℚ`-algebra, if `c(r) > 0` for every `r ≥ 1`, then `⟨x, x⟩_c > 0` for every `x ≠ 0`. -/
@@ -434,12 +455,27 @@ theorem macdonaldHallInner_of_of_of_ne (q t : F) {m : ℕ} (h : n ≠ m)
 theorem isSymm_macdonaldHallInner (q t : F) : (macdonaldHallInner F q t).IsSymm :=
   isSymm_weightedHallInner _
 
-/-- **The `(q, t)`-scalar product is nondegenerate when neither `q` nor `t` is a root of unity**:
-every weight `(1 - qʳ) / (1 - tʳ)`, `r ≥ 1`, is then nonzero. -/
+omit [CharZero F] in
+/-- When neither `q` nor `t` is a root of unity, every weight `(1 - qʳ) / (1 - tʳ)`, `r ≥ 1`, is a
+non-zero-divisor. -/
+private theorem macdonaldWeight_mem_nonZeroDivisors {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1)
+    (ht : ∀ r, 0 < r → t ^ r ≠ 1) (r : ℕ) (hr : 0 < r) :
+    (1 - q ^ r) / (1 - t ^ r) ∈ nonZeroDivisors F :=
+  mem_nonZeroDivisors_of_ne_zero <|
+    div_ne_zero (sub_ne_zero.mpr (hq r hr).symm) (sub_ne_zero.mpr (ht r hr).symm)
+
+/-- **The `(q, t)`-scalar product is nondegenerate when neither `q` nor `t` is a root of unity.** -/
 theorem nondegenerate_macdonaldHallInner {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1)
     (ht : ∀ r, 0 < r → t ^ r ≠ 1) : (macdonaldHallInner F q t).Nondegenerate :=
-  nondegenerate_weightedHallInner fun r hr => mem_nonZeroDivisors_of_ne_zero <|
-    div_ne_zero (sub_ne_zero.mpr (hq r hr).symm) (sub_ne_zero.mpr (ht r hr).symm)
+  nondegenerate_weightedHallInner (macdonaldWeight_mem_nonZeroDivisors hq ht)
+
+/-- **The `(q, t)`-scalar product is nondegenerate in each degree when neither `q` nor `t` is a root
+of unity.** -/
+theorem nondegenerate_macdonaldHallInner_compl₁₂_lof {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1)
+    (ht : ∀ r, 0 < r → t ^ r ≠ 1) (n : ℕ) :
+    ((macdonaldHallInner F q t).compl₁₂ (lof F ℕ (fun k => stableSymmetricSubmodule F k) n)
+      (lof F ℕ (fun k => stableSymmetricSubmodule F k) n)).Nondegenerate :=
+  nondegenerate_weightedHallInner_compl₁₂_lof (macdonaldWeight_mem_nonZeroDivisors hq ht) n
 
 /-- **The `(q, q)`-scalar product is the Hall inner product** when `q` is not a root of unity, since
 then every weight `(1 - qʳ) / (1 - qʳ)`, `r ≥ 1`, is `1`. -/

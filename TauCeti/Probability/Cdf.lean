@@ -14,7 +14,10 @@ public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Cumulative distribution functions
@@ -35,6 +38,9 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 * `MeasureTheory.Measure.integral_indicator_Iic_one_eq_cdf` identifies the integral of a
   half-line indicator with the cdf of a real probability measure;
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
+* `MeasureTheory.Measure.cdf_smul_add_smul` and
+  `MeasureTheory.Measure.cdf_ofReal_smul_add_ofReal_smul` compute the cdf of a convex
+  combination of real probability laws, in particular of a contamination `(1 - ε) F + ε H`;
 * `MeasureTheory.Measure.memLp_cdf_comp` proves `Lᵖ` membership of a cdf composed with an
   a.e. measurable function on a finite measure space;
 * `MeasureTheory.Measure.cdf_map` computes the cdf of an almost-everywhere measurable pushforward;
@@ -249,8 +255,7 @@ theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure
   rw [cdf_eq_real]
   have hg0 : 0 ≤ᵐ[ρ] g :=
     ae_of_all _ fun x ↦ (indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h x)
-  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0)
-    (hg.measure_le_integral hg0 fun x hx ↦ by simpa [hx] using h x)
+  exact hg.measureReal_le_integral hg0 fun x hx ↦ by simpa [hx] using h x
 
 /-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
 theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
@@ -258,9 +263,7 @@ theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure
     (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
     ∫ x, g x ∂ρ ≤ cdf ρ q := by
   rw [cdf_eq_real]
-  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top ρ (Iic q))).1
-    (integral_le_measure (s := Iic q) (fun x hx ↦ by simpa [hx] using h x)
-      fun x hx ↦ by simpa only [indicator_of_notMem hx] using h x)
+  exact integral_le_measureReal (measure_ne_top ρ _) (ae_of_all _ h)
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
@@ -346,6 +349,27 @@ theorem cdf_conv (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityM
   apply integral_congr_ae
   filter_upwards [] with z
   simp only [indicator_apply, Pi.one_apply, mem_Iic, le_sub_iff_add_le, add_comm y z]
+
+/-- The cdf of a convex combination `a • μ + b • ν`, `a + b = 1`, of real probability laws is the
+same convex combination of their cdfs. -/
+theorem cdf_smul_add_smul {a b : ℝ≥0∞} (hab : a + b = 1) (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (x : ℝ) :
+    cdf (a • μ + b • ν) x = a.toReal * cdf μ x + b.toReal * cdf ν x := by
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hab μ ν
+  simp only [cdf_eq_real]
+  exact TauCeti.MeasureTheory.measureReal_smul_add_smul_apply
+    (ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add))
+    (ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self))
+
+/-- The cdf of the contamination `(1 - ε) F + ε H` of a real probability law `F` by a real
+probability law `H`, for `0 ≤ ε ≤ 1`, is `(1 - ε) cdf F + ε cdf H`. -/
+theorem cdf_ofReal_smul_add_ofReal_smul {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (F H : Measure ℝ)
+    [IsProbabilityMeasure F] [IsProbabilityMeasure H] (x : ℝ) :
+    cdf (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • H) x =
+      (1 - ε) * cdf F x + ε * cdf H x := by
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul h0 h1 F H
+  simp only [cdf_eq_real,
+    TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply h0 h1 F H]
 
 /-- Below the level `1` some point has cumulative mass at least the level, because the cumulative
 distribution function tends to `1` at `+∞`. -/
@@ -518,8 +542,7 @@ theorem measureReal_singleton_eq_cdf_sub_leftLim (ν : Measure ℝ) [IsProbabili
 if and only if `ν` assigns mass zero to `{x}`. -/
 theorem continuousAt_cdf_iff (ν : Measure ℝ) [IsProbabilityMeasure ν] (x : ℝ) :
     ContinuousAt (cdf ν) x ↔ ν {x} = 0 := by
-  rw [(cdf ν).mono.continuousAt_iff_leftLim_eq_rightLim, ((cdf ν).right_continuous x).rightLim_eq,
-    ← measureReal_eq_zero_iff, measureReal_singleton_eq_cdf_sub_leftLim, sub_eq_zero, eq_comm]
+  rw [(cdf ν).continuousAt_iff_measure_singleton_eq_zero, measure_cdf]
 
 /-- **CDF continuity from null singletons.** The cumulative distribution function of a
 probability measure on `ℝ` is continuous when every singleton has measure zero. -/
@@ -592,6 +615,19 @@ theorem ae_not_of_lt_of_cdf_eq (ν : Measure ℝ) [IsProbabilityMeasure ν] (y :
     ∀ᶠ x in ae ν, ¬ (y < x ∧ cdf ν y = cdf ν x) :=
   ae_iff.mpr <| by simpa using measure_plateau_eq_zero (ν := ν) (y := y)
 
+/-- For almost every sample, comparison with its cdf value detects all upper bounds
+on the sample simultaneously, even when the cdf has plateaus. -/
+theorem ae_cdf_le_cdf_iff (ν : Measure ℝ) [IsZeroOrProbabilityMeasure ν] :
+    ∀ᵐ y ∂ν, ∀ x, cdf ν y ≤ cdf ν x ↔ y ≤ x := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | h
+  · simp [ae_zero]
+  have hq : ∀ᵐ y ∂ν, ∀ q : ℚ, ¬ ((q : ℝ) < y ∧ cdf ν q = cdf ν y) :=
+    ae_all_iff.2 fun q ↦ ν.ae_not_of_lt_of_cdf_eq q
+  filter_upwards [hq] with y hy x
+  refine ⟨fun h ↦ le_of_not_gt fun hxy ↦ ?_, fun h ↦ monotone_cdf ν h⟩
+  obtain ⟨q, hxq, hqy⟩ := exists_rat_btwn hxy
+  exact hy q ⟨hqy, le_antisymm (monotone_cdf ν hqy.le) (h.trans (monotone_cdf ν hxq.le))⟩
+
 /-- The left limit of the cumulative distribution function of a real probability law at a point is
 the mass of the open ray to the left of that point. -/
 theorem leftLim_cdf (ν : Measure ℝ) [IsProbabilityMeasure ν] (x : ℝ) :
@@ -620,8 +656,7 @@ theorem measureReal_Iio_le_iff_forall_cdf_le (ν : Measure ℝ) [IsProbabilityMe
 function between its endpoints. -/
 theorem measureReal_Ioc_eq_cdf_sub (ν : Measure ℝ) [IsProbabilityMeasure ν] {a b : ℝ}
     (hab : a ≤ b) : ν.real (Ioc a b) = cdf ν b - cdf ν a := by
-  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic, cdf_eq_real,
-    cdf_eq_real]
+  rw [cdf_eq_real, cdf_eq_real, measureReal_Ioc_eq_sub hab]
 
 /-- A probability measure with no mass below `c` has cdf zero at every point strictly below `c`. -/
 theorem cdf_eq_zero_of_lt_of_measure_Iio_eq_zero (ν : Measure ℝ) [IsProbabilityMeasure ν]

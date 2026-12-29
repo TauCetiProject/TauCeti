@@ -257,9 +257,9 @@ theorem Base.exists_weylSign_eq_neg_one_pow_length (b : P.Base) (l : List (ι ×
   | cons p l ih =>
     obtain ⟨w, hw, hsign⟩ := ih
     refine ⟨weylGroup.ofIdx P p.1 * w, fun z ↦ ?_, ?_⟩
-    · rw [List.map_cons, List.prod_cons, ← AffineEquiv.linearHom_apply, map_mul]
-      simp only [mul_apply_eq_comp, AffineEquiv.linearHom_apply, hw, linear_affineCoreflection,
-        coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul]
+    · simp only [List.map_cons, List.prod_cons, AffineEquiv.linear_mul, mul_apply_eq_comp, hw,
+        linear_affineCoreflection, coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul,
+        Equiv.reflection_smul]
     · rw [map_mul, weylSign_ofIdx, hsign, List.length_cons, pow_succ']
 
 end RootPairing

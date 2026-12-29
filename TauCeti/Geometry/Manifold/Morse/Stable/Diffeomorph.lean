@@ -38,8 +38,6 @@ other end.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `span_mtangentConeAt_flow_sup_eq_top_iff`: transversality of an unstable and a stable manifold
-  holds at a point exactly when it holds at any point of its orbit.
 * `IsMorseSmalePair.pullback`: the Morse–Smale condition for a pair pulls back along a
   diffeomorphism intertwining the fields.
 * `IsMorseSmale.pullback`: the Morse–Smale condition pulls back along a diffeomorphism
@@ -98,21 +96,6 @@ theorem stableSet_mpullback (q : M) :
     (σ.mfderiv_apply_mpullback (by simp) X') q).symm
 
 end Pullback
-
-/-- **Transversality along a trajectory.** The unstable manifold of `a` and the stable manifold of
-`b` are transverse at a point `y` exactly when they are transverse at any point of the orbit of
-`y`. -/
-theorem span_mtangentConeAt_flow_sup_eq_top_iff {f : M → ℝ}
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X) (t : ℝ) (a b y : M) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) (hX.flow t y)) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) (hX.flow t y)) = ⊤ ↔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) y) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤ := by
-  have h := (hX.flowDiffeomorph t).span_mtangentConeAt_preimage_sup_eq_top_iff (by simp)
-    (hX.flow.unstableSet a) (hX.flow.stableSet b) y
-  rw [preimage_flowDiffeomorph_unstableSet, preimage_flowDiffeomorph_stableSet,
-    flowDiffeomorph_apply] at h
-  exact h.symm
 
 /-- **The Morse–Smale condition for a pair pulls back along a diffeomorphism.** If `σ` intertwines
 `X₀` with `X₀'` and `X₁` with `X₁'`, and `(X₀', X₁')` is a Morse–Smale pair, then so is

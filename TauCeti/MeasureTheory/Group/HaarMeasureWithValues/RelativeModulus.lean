@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Separation.Connected
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+
+/-!
+# The relative modulus of a closed subgroup
+
+Let `G` be a locally profinite group with a compact open subgroup `U₀` whose pro-order is
+invertible in a commutative semiring `A`, and let `H` be a closed subgroup of `G`. The trace
+`U₀ ∩ H` is a compact open subgroup of `H` whose pro-order is invertible in `A`, so both groups
+have a character of right translation on their `A`-valued Haar measures. Write
+`δ_G(g) = μ(g U₀ g⁻¹) / μ(U₀)` for the modular character of `G`, where `μ` is normalised on `U₀`;
+it is the inverse of the character of right translation. The **relative modulus** is the character
+
+`δ_H / δ_G : H →* Aˣ`
+
+(`TauCeti.HaarMeasureWithValues.relativeModulus`). It is the character by which the smooth dual of
+a compactly induced representation differs from the induction of the smooth dual. When `G` is
+unimodular it is the modular character of `H`, and then
+`δ_H(h) = [h W h⁻¹ : h W h⁻¹ ∩ W] / [W : h W h⁻¹ ∩ W]` with `W = U₀ ∩ H`.
+
+## Main definitions
+
+* `TauCeti.HaarMeasureWithValues.relativeModulus`: the character `δ_H / δ_G` of `H`.
+
+## Main results
+
+* `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_subgroupInvTransporter`: the volume of
+  `H ∩ g K g⁻¹` is a unit if the pro-order of `K` is invertible, over any semiring `A`.
+* `TauCeti.HaarMeasureWithValues.relativeModulus_eq`: it does not depend on `U₀`.
+* `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on `H ∩ U` for every
+  compact open subgroup `U` of `G`.
+* `TauCeti.HaarMeasureWithValues.coe_relativeModulus_apply_eq_relIndex`: the index formula when
+  `G` is unimodular.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
+
+## References
+
+* W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
+  groups*, §1.5 and §2.4.
+* C. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §§3.1–3.5.
+-/
+
+public section
+
+open Topology TopologicalSpace
+open scoped Pointwise
+
+namespace TauCeti
+
+variable {A G : Type*} [Group G] [TopologicalSpace G] {U₀ : OpenSubgroup G} {H : Subgroup G}
+
+namespace HaarMeasureWithValues
+
+/-- If the pro-order of the compact open subgroup `K` of `G` is invertible, then so is the volume of
+the set of the `h ∈ H` with `h⁻¹ g ∈ g K`, that is of `H ∩ g K g⁻¹`, for the Haar measure of the
+closed subgroup `H` normalised on a compact open subgroup `W` of `H` of invertible pro-order. -/
+theorem isUnit_normalized_apply_subgroupInvTransporter [IsTopologicalGroup G]
+    [TotallyDisconnectedSpace G] [Semiring A] {W : OpenSubgroup H} (hW : IsCompact (W : Set H))
+    (hWA : HasUnitProOrder A W) (hH : IsClosed (H : Set G)) {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) (g : G) :
+    IsUnit (normalized A W hW hWA
+      (CompactOpens.subgroupInvTransporter hH (g • K.toCompactOpens hK) g)) := by
+  rw [CompactOpens.subgroupInvTransporter_smul_toCompactOpens]
+  exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
+    (HasUnitProOrder.smul_compactOpenSubgroup (U := ⟨K, hK⟩) hKA _).comap_subtype
+      (CompactOpenSubgroup.isCompact _) H
+
+variable [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [CommSemiring A]
+  (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀) (hH : IsClosed (H : Set G))
+
+variable (A) in
+/-- The **relative modulus** `δ_H / δ_G` of a closed subgroup `H` of `G`, a character of `H` with
+values in the units of `A`: the character of right translation of `G`, restricted to `H`, divided
+by that of `H`. Here `δ_G(g) = μ(g U₀ g⁻¹) / μ(U₀)` for `μ` normalised on `U₀`, the inverse of the
+character of right translation. -/
+noncomputable def relativeModulus : H →* Aˣ :=
+  (rightTranslationCharacter A hU₀ h).comp H.subtype *
+    (rightTranslationCharacter A (OpenSubgroup.isCompact_comap_subtype hU₀ hH)
+      (h.comap_subtype hU₀ H))⁻¹
+
+/-- The relative modulus is the quotient of the two characters of right translation. This is not a
+`simp` lemma: the relative modulus is the simpler side, and `simp` would continue to the volumes
+that define the two characters. -/
+theorem relativeModulus_apply (x : H) :
+    relativeModulus A hU₀ h hH x = rightTranslationCharacter A hU₀ h x *
+      (rightTranslationCharacter A (OpenSubgroup.isCompact_comap_subtype hU₀ hH)
+        (h.comap_subtype hU₀ H) x)⁻¹ :=
+  (rfl)
+
+/-- The relative modulus does not depend on the compact open subgroup used to compute it. -/
+theorem relativeModulus_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
+    (h₁ : HasUnitProOrder A U₁) :
+    relativeModulus A hU₀ h hH = relativeModulus A hU₁ h₁ hH := by
+  rw [relativeModulus, relativeModulus, rightTranslationCharacter_eq hU₀ h hU₁ h₁,
+    rightTranslationCharacter_eq (OpenSubgroup.isCompact_comap_subtype hU₀ hH)
+      (h.comap_subtype hU₀ H)
+      (OpenSubgroup.isCompact_comap_subtype hU₁ hH) (h₁.comap_subtype hU₁ H)]
+
+/-- The relative modulus is trivial on the elements of `H` that lie in a compact open subgroup of
+`G`. -/
+theorem relativeModulus_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G)) {x : H}
+    (hx : (x : G) ∈ U₁) : relativeModulus A hU₀ h hH x = 1 := by
+  rw [relativeModulus_apply, rightTranslationCharacter_apply_of_mem hU₀ h hU₁ hx,
+    rightTranslationCharacter_apply_of_mem _ _ (OpenSubgroup.isCompact_comap_subtype hU₁ hH)
+      (OpenSubgroup.mem_comap.2 hx), inv_one, mul_one]
+
+/-- The relative modulus is a smooth character. -/
+theorem isSmoothCharacter_relativeModulus : IsSmoothCharacter (relativeModulus A hU₀ h hH) :=
+  ((isSmoothCharacter_rightTranslationCharacter hU₀ h).comp continuous_subtypeVal).mul
+    (isSmoothCharacter_rightTranslationCharacter _ _).inv
+
+/-- **Unimodular ambient group.** If right translations of `G` preserve its Haar measures, the
+relative modulus of `H` is the modular character `δ_H`, the inverse of the character of right
+translation of `H`. -/
+theorem relativeModulus_eq_inv (hG : rightTranslationCharacter A hU₀ h = 1) :
+    relativeModulus A hU₀ h hH =
+      (rightTranslationCharacter A (OpenSubgroup.isCompact_comap_subtype hU₀ hH)
+        (h.comap_subtype hU₀ H))⁻¹ :=
+  MonoidHom.ext fun x ↦ by rw [relativeModulus_apply, hG, one_apply, one_mul, inv_apply]
+
+/-- **Index formula for the relative modulus.** If `G` is unimodular and `W = U₀ ∩ H`, then
+`δ_H(x) = [x W x⁻¹ : x W x⁻¹ ∩ W] * [W : x W x⁻¹ ∩ W]⁻¹`. -/
+theorem coe_relativeModulus_apply_eq_relIndex (hG : rightTranslationCharacter A hU₀ h = 1)
+    (x : H) :
+    (relativeModulus A hU₀ h hH x : A) =
+      (((U₀ : Subgroup G).subgroupOf H).relIndex
+        (ConjAct.toConjAct x • (U₀ : Subgroup G).subgroupOf H) : A) *
+        Ring.inverse ((ConjAct.toConjAct x • (U₀ : Subgroup G).subgroupOf H).relIndex
+          ((U₀ : Subgroup G).subgroupOf H) : A) := by
+  have key := coe_rightTranslationCharacter_apply_eq_relIndex (A := A)
+    (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (h.comap_subtype hU₀ H) x⁻¹
+  have hW : ((U₀.comap H.subtype continuous_subtypeVal : OpenSubgroup H) : Subgroup H) =
+      (U₀ : Subgroup G).subgroupOf H :=
+    (OpenSubgroup.toSubgroup_comap _ _ _).trans (Subgroup.comap_subtype _ _)
+  rw [inv_inv, hW] at key
+  rw [relativeModulus_eq_inv hU₀ h hH hG, inv_apply, ← map_inv, key]
+
+end HaarMeasureWithValues
+
+end TauCeti

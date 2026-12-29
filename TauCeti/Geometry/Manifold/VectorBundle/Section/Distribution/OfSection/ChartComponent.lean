@@ -69,7 +69,7 @@ theorem chartComponent_ofSection (hcα : ∀ x ∈ c.source, c x = extChartAt I 
       (hu.locallyIntegrableOn_target c.toPartialEquiv
         (hct.trans (baseSet_trivializationAt_dualDensity α).le) hcα))
   ext φ
-  rw [Bundle.Trivialization.chartComponent_apply,
+  rw [Bundle.Trivialization.chartComponent_apply, Complex.coe_algebraMap,
     ← Bundle.Trivialization.chartDistributionCLM_apply_apply,
     chartDistributionCLM_ofSection_apply_apply c hc hct hcα hu, Distribution.ofFun_apply hloc,
     ← integral_complex_ofReal]

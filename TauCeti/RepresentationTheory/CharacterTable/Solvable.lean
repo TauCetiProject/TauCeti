@@ -160,11 +160,19 @@ end ClassSize
 
 section Burnside
 
+/-- A group whose order divides a product of powers of nonzero numbers is finite, as `Nat.card` is
+zero on an infinite group. -/
+private theorem finite_of_card_dvd_prime_pow_mul_prime_pow {G : Type*} {p q : ℕ} (hp : p ≠ 0)
+    (hq : q ≠ 0) {a b : ℕ} (hdvd : Nat.card G ∣ p ^ a * q ^ b) : Finite G :=
+  Nat.finite_of_card_ne_zero <| ne_zero_of_dvd_ne_zero
+    (mul_ne_zero (pow_ne_zero a hp) (pow_ne_zero b hq)) hdvd
+
 /-- The simple case of Burnside's `pᵃqᵇ` theorem: a finite simple group whose order divides
 `pᵃqᵇ`, for primes `p` and `q`, is solvable. -/
-private theorem isSolvable_of_isSimpleGroup {G : Type u} [Group G] [Finite G] [IsSimpleGroup G]
+private theorem isSolvable_of_isSimpleGroup {G : Type u} [Group G] [IsSimpleGroup G]
     {p q : ℕ} (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (hdvd : Nat.card G ∣ p ^ a * q ^ b) :
     Group.IsSolvable G := by
+  have := finite_of_card_dvd_prime_pow_mul_prime_pow hp.ne_zero hq.ne_zero hdvd
   have : Fact p.Prime := ⟨hp⟩
   have : Fact q.Prime := ⟨hq⟩
   by_cases hqdvd : q ∣ Nat.card G
@@ -191,11 +199,12 @@ private theorem isSolvable_of_isSimpleGroup {G : Type u} [Group G] [Finite G] [I
 
 /-- The induction behind Burnside's `pᵃqᵇ` theorem, on the order of the group. -/
 private theorem isSolvable_aux {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (a b : ℕ) (n : ℕ) :
-    ∀ (G : Type u) [Group G] [Finite G], Nat.card G = n → Nat.card G ∣ p ^ a * q ^ b →
+    ∀ (G : Type u) [Group G], Nat.card G = n → Nat.card G ∣ p ^ a * q ^ b →
       Group.IsSolvable G := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    rintro G _ _ rfl hdvd
+    rintro G _ rfl hdvd
+    have := finite_of_card_dvd_prime_pow_mul_prime_pow hp.ne_zero hq.ne_zero hdvd
     rcases subsingleton_or_nontrivial G with hsub | hnt
     · exact inferInstance
     by_cases hN : IsSimpleGroup G
@@ -209,15 +218,16 @@ private theorem isSolvable_aux {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (a b : 
         ih _ (N.card_quotient_lt_card_of_ne_bot hbot) (G ⧸ N) rfl
           ((Subgroup.card_quotient_dvd_card N).trans hdvd)⟩
 
-/-- **Burnside's `pᵃqᵇ` theorem**, in the form the induction runs in: a finite group whose order
-divides a product of two prime powers is solvable. -/
-theorem isSolvable_of_card_dvd_prime_pow_mul_prime_pow {G : Type u} [Group G] [Finite G] {p q : ℕ}
+/-- **Burnside's `pᵃqᵇ` theorem**, in the form the induction runs in: a group whose order divides a
+product of two prime powers is solvable. Such a group is finite, since the order `Nat.card G` of an
+infinite group is `0`. -/
+theorem isSolvable_of_card_dvd_prime_pow_mul_prime_pow {G : Type u} [Group G] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G ∣ p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_aux hp hq a b (Nat.card G) G rfl h
 
-/-- **Burnside's `pᵃqᵇ` theorem**: a finite group of order `pᵃqᵇ`, for primes `p` and `q`, is
+/-- **Burnside's `pᵃqᵇ` theorem**: a group of order `pᵃqᵇ`, for primes `p` and `q`, is
 solvable. -/
-theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] [Finite G] {p q : ℕ}
+theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G = p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq (by rw [h])
 

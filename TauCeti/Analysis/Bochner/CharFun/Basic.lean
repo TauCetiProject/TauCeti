@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
-measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
+measure (`TauCeti.integrable_exp_inner_mul_I`, and `TauCeti.integrable_exp_mul_mul_I` for the kernel
+`exp (t x i)` on the real line), and its conjugate is the kernel at the opposite
 frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
 kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
 characteristic function of a measure that is not finite is zero
@@ -29,10 +31,16 @@ measurable (`[OpensMeasurableSpace E]`), the characteristic function of every me
 continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
 characteristic function with the conjugate of another, and the squared distance between two
 characteristic functions, are integrable against every finite measure
-(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
+(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`), and a
+characteristic function `φ` is integrable against a locally finite measure as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is (`MeasureTheory.Integrable.integrable_charFun_of_norm_mul`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
-this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
+this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`,
+with the integrability `TauCeti.integrable_cos_mul`), equivalently
+`μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ` (`TauCeti.measureReal_univ_sub_re_charFun`), an
+integral that is nonnegative for every measure
+(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
@@ -160,6 +168,16 @@ theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := 
   · rw [charFun_of_not_isFiniteMeasure hμ]
     exact continuous_zero
 
+/-- A characteristic function `φ` is integrable against a locally finite measure `ρ` as soon as
+`t ↦ ‖t‖ * ‖φ t‖` is: it is continuous, so integrable near the origin. The measure `μ` with
+characteristic function `φ` need not be finite. -/
+theorem _root_.MeasureTheory.Integrable.integrable_charFun_of_norm_mul {ρ : Measure E}
+    [IsLocallyFiniteMeasure ρ] (h : Integrable (fun t ↦ ‖t‖ * ‖charFun μ t‖) ρ) :
+    Integrable (charFun μ) ρ :=
+  have hφ : Continuous (charFun μ) := continuous_charFun_of_opensMeasurableSpace
+  (hφ.locallyIntegrable 0).integrable_of_integrable_dist_mul_norm hφ.aestronglyMeasurable
+    (by simpa using h)
+
 /-- The product of a characteristic function with the conjugate of another is integrable against
 every finite measure: it is continuous and bounded by `μ(E) ν(E)`. Neither `μ` nor `ν` needs to
 be finite. -/
@@ -240,6 +258,16 @@ theorem integral_cos_inner_eq_re_charFun (t : E) :
   simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
   rw [charFun_apply, hre]
 
+/-- The cosine of a real inner product is integrable against any finite measure. -/
+theorem integrable_cos_inner (t : E) : Integrable (fun x ↦ Real.cos ⟪x, t⟫) μ :=
+  Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦ Real.abs_cos_le_one _)
+
+/-- The deficit of the real part from the total mass is the integral of one minus cosine. -/
+theorem measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (t : E) :
+    μ.real Set.univ - (charFun μ t).re = ∫ x, (1 - Real.cos ⟪x, t⟫) ∂μ := by
+  rw [integral_sub (integrable_const _) (integrable_cos_inner _), integral_cos_inner_eq_re_charFun,
+    integral_const, smul_eq_mul, mul_one]
+
 end InnerProductSpace
 
 section Real
@@ -252,6 +280,21 @@ theorem _root_.MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_cons
   simp
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
+theorem integrable_cos_mul (u : ℝ) : Integrable (fun w ↦ Real.cos (u * w)) μ :=
+  by simpa [mul_comm] using integrable_cos_inner (μ := μ) u
+
+omit [IsFiniteMeasure μ] in
+/-- For every measure `μ` on `ℝ`, `0 ≤ ∫ (1 - cos (t x)) dμ`. -/
+theorem _root_.MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg (μ : Measure ℝ) (t : ℝ) :
+    0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂μ :=
+  integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x))
+
+/-- The characteristic-function kernel `x ↦ exp (t x i)` on `ℝ` is integrable against every finite
+measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
+theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
+  simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
 
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
@@ -269,6 +312,12 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
     simp [sub_eq_add_neg]
   rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
   simp [mul_comm]
+
+/-- For a finite measure `μ` on `ℝ`, `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`. -/
+theorem measureReal_univ_sub_re_charFun (t : ℝ) :
+    μ.real Set.univ - (charFun μ t).re = ∫ x, (1 - Real.cos (t * x)) ∂μ := by
+  simpa [mul_comm] using
+    measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (μ := μ) t
 
 omit [IsFiniteMeasure μ] in
 /-- A measure `μ` on `ℝ` carried by `[-a, a]` has

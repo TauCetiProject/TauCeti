@@ -179,29 +179,24 @@ theorem homologyClass_mem_range :
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
           TopCat.of (range C.toFun) ⟶ TopCat.of X)).hom := by
-  let g : C(C.carrier, range C.toFun) := ⟨rangeFactorization C.toFun,
-    C.continuous.subtype_mk _⟩
-  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range C.toFun, X)).comp g =
-      C.toContinuousMap :=
-    ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).symm
-  refine ⟨(complexHomologicalOrientation C.carrier).mapFundamentalClass
-    Complex.finrank_real_complex g, ?_⟩
-  rw [← HomologicalOrientation.mapFundamentalClass_comp, hg, homologyClass_def]
+  rw [homologyClass_def]
+  exact (complexHomologicalOrientation C.carrier).mapFundamentalClass_mem_range
+    Complex.finrank_real_complex C.toContinuousMap
 
-/-- A map `e` between the parametrizing surfaces of two embedded pseudoholomorphic curves with
-`u' ∘ e = u` is holomorphic, as soon as it is continuous: the immersion `u'` makes `e` a `C¹` map,
-and the Cauchy–Riemann equations of `u` and `u'` together with the injectivity of `du'` make its
-derivative complex linear. -/
-theorem mdifferentiable_of_toFun_comp_eq {e : C.carrier → C'.carrier} (he : Continuous e)
-    (hcomp : C'.toFun ∘ e = C.toFun) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e := fun x ↦ by
-  refine isPseudoholomorphicAt_ofComplexManifold_iff.1 ?_
-  refine IsPseudoholomorphicAt.of_comp (v := C'.toFun) ?_
-    (isPseudoholomorphic_iff.1 C'.isPseudoholomorphic (e x))
-    (C'.isImmersion.mfderiv_injective one_ne_zero (e x))
-    (((ContMDiff.iff_comp_isImmersion C'.isImmersion).2
-      ⟨he, hcomp.symm ▸ C.isImmersion.contMDiff⟩).mdifferentiable one_ne_zero x)
-  rw [hcomp]
-  exact isPseudoholomorphic_iff.1 C.isPseudoholomorphic x
+/-- **Lifts through an embedded curve are holomorphic.** Let `g : S → X` be a pseudoholomorphic map
+of class `C¹` from a Riemann surface and `e : S → Σ` a continuous map to the parametrizing surface
+of an embedded pseudoholomorphic curve `u : Σ → X` with `u ∘ e = g`. Then `e` is holomorphic: the
+immersion `u` makes `e` a `C¹` map, and the Cauchy–Riemann equations of `g` and `u` together with
+the injectivity of `du` make its derivative complex linear. -/
+theorem mdifferentiable_of_toFun_comp_eq {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {g : S → X} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
+    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) {e : S → C.carrier}
+    (he : Continuous e) (hcomp : C.toFun ∘ e = g) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e := fun x ↦ by
+  subst hcomp
+  exact isPseudoholomorphicAt_ofComplexManifold_iff.1 <| IsPseudoholomorphicAt.of_comp
+    (isPseudoholomorphic_iff.1 hJg x) (isPseudoholomorphic_iff.1 C.isPseudoholomorphic (e x))
+    (C.isImmersion.mfderiv_injective one_ne_zero (e x))
+    (((ContMDiff.iff_comp_isImmersion C.isImmersion).2 ⟨he, hg⟩).mdifferentiable one_ne_zero x)
 
 /-- **Reparametrization of an embedded curve.** The composite of an embedded pseudoholomorphic curve
 `u : Σ → X` with a biholomorphism `e : S ≃ Σ` is an embedded pseudoholomorphic curve parametrized
@@ -261,11 +256,12 @@ biholomorphism `u'⁻¹ ∘ u : Σ ≃ Σ'` (`TauCeti.EmbeddedPseudoholomorphicC
 def reparam (h : range C.toFun = range C'.toFun) :
     C.carrier ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ C'.carrier where
   toEquiv := (reparamHomeomorph C C' h).toEquiv
-  contMDiff_toFun := (mdifferentiable_of_toFun_comp_eq C C' (reparamHomeomorph C C' h).continuous
+  contMDiff_toFun := (C'.mdifferentiable_of_toFun_comp_eq C.isImmersion.contMDiff
+    C.isPseudoholomorphic (reparamHomeomorph C C' h).continuous
     (funext (toFun_reparamHomeomorph C C' h))).contMDiff
   contMDiff_invFun := by
-    refine (mdifferentiable_of_toFun_comp_eq C' C (reparamHomeomorph C C' h).symm.continuous ?_
-      ).contMDiff
+    refine (C.mdifferentiable_of_toFun_comp_eq C'.isImmersion.contMDiff C'.isPseudoholomorphic
+      (reparamHomeomorph C C' h).symm.continuous ?_).contMDiff
     funext y
     rw [Function.comp_apply, ← toFun_reparamHomeomorph C C' h, Homeomorph.apply_symm_apply]
 
@@ -405,6 +401,12 @@ end IsEmbeddedPseudoholomorphicImage
 theorem embeddedCurveClass_of_not {S : Set X} (hS : ¬IsEmbeddedPseudoholomorphicImage J S) :
     embeddedCurveClass J S = 0 :=
   dite_eq_right hS
+
+/-- A subset of nonzero class is an embedded pseudoholomorphic image: every other subset has
+class `0`. -/
+theorem isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_ne_zero {S : Set X}
+    (h : embeddedCurveClass J S ≠ 0) : IsEmbeddedPseudoholomorphicImage J S :=
+  not_not.1 fun hS ↦ h (embeddedCurveClass_of_not hS)
 
 variable {A : secondHomology X} {l : Set X →₀ ℕ}
 

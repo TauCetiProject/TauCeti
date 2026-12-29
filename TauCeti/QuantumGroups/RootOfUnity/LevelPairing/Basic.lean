@@ -55,6 +55,12 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 
 ## Main results
 
+* `TauCeti.natCast_rootLevel_dvd_iff` and `TauCeti.natCast_rootLevel_dvd_iff_of_ne_zero`: `ℓ_β`
+  divides `n` exactly when `ℓ` divides `d_β n`, if `ℓ ≠ 0` or `d_β ≠ 0`.
+* `TauCeti.rootLevel_eq_or_eq_mul`: if `d_γ = p d_β` for a prime `p`, then `ℓ_γ = ℓ_β` and `p` does
+  not divide `ℓ_β`, or `ℓ_β = p ℓ_γ`.
+* `RootPairing.IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn`: `ℓ_j` divides
+  `ℓ_i ⟨α_i, α_j^∨⟩`.
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
 * `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`,
   `RootPairing.instLevelPairingIsIrreducible`: the level-`ℓ` pairing is crystallographic and
@@ -108,11 +114,49 @@ theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d 
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
 
+/-- Let `p` be a prime and `d_j = p d_i`. Either `ℓ_j = ℓ_i` and `p` does not divide `ℓ_i`, or
+`ℓ_i = p ℓ_j`. -/
+theorem rootLevel_eq_or_eq_mul {i j : ι} {p : ℕ} (hp : p.Prime) (h : d j = p * d i) :
+    (rootLevel d ℓ j = rootLevel d ℓ i ∧ ¬ p ∣ rootLevel d ℓ i) ∨
+      rootLevel d ℓ i = p * rootLevel d ℓ j := by
+  obtain rfl | hℓ := Nat.eq_zero_or_pos ℓ
+  · exact .inr (by simp [rootLevel_def])
+  have hg : 0 < ℓ.gcd (d i) := Nat.gcd_pos_of_pos_left _ hℓ
+  have hi := rootLevel_mul_gcd (d := d) (ℓ := ℓ) i
+  have hj := rootLevel_mul_gcd (d := d) (ℓ := ℓ) j
+  -- `gcd(ℓ, d_j) = gcd(ℓ_i, p) gcd(ℓ, d_i)`
+  have hgcd : ℓ.gcd (d j) = (rootLevel d ℓ i).gcd p * ℓ.gcd (d i) := by
+    have hc : (rootLevel d ℓ i).Coprime (d i / ℓ.gcd (d i)) := by
+      rw [rootLevel_def]
+      exact Nat.coprime_div_gcd_div_gcd hg
+    calc ℓ.gcd (d j) = (rootLevel d ℓ i * ℓ.gcd (d i)).gcd
+          (p * (d i / ℓ.gcd (d i)) * ℓ.gcd (d i)) := by
+          rw [hi, h, mul_assoc, Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+      _ = _ := by rw [Nat.gcd_mul_right, hc.symm.gcd_mul_right_cancel_right]
+  rw [hgcd, ← mul_assoc] at hj
+  have hj' := Nat.eq_of_mul_eq_mul_right hg (hj.trans hi.symm)
+  by_cases hdvd : p ∣ rootLevel d ℓ i
+  · right
+    rw [Nat.gcd_eq_right hdvd] at hj'
+    rw [← hj', mul_comm]
+  · left
+    rw [((Nat.Prime.coprime_iff_not_dvd hp).mpr hdvd).symm.gcd_eq_one, mul_one] at hj'
+    exact ⟨hj', hdvd⟩
+
 /-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
 theorem natCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
     (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
   simp only [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, rootLevel_def]
   exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).symm
+
+/-- The form of `TauCeti.natCast_rootLevel_dvd_iff` that allows `ℓ = 0`, where `ℓ_β = 0`: if
+`d_β ≠ 0`, then `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem natCast_rootLevel_dvd_iff_of_ne_zero {i : ι} (h : d i ≠ 0) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  obtain rfl | hℓ := eq_or_ne ℓ 0
+  · simp [rootLevel_def, h]
+  · have : NeZero ℓ := ⟨hℓ⟩
+    exact natCast_rootLevel_dvd_iff i n
 
 end TauCeti
 
@@ -126,6 +170,15 @@ theorem IsSymmetrizer.rootLevel_reflectionPerm {ι R M N : Type*} [CommRing R] [
     [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (i j : ι) :
     rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j := by
   rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]
+
+/-- `ℓ_j` divides `ℓ_i ⟨α_i, α_j^∨⟩`. -/
+theorem IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn {ι R M N : Type*} [CommRing R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ)
+    (i j : ι) : (rootLevel d ℓ j : ℤ) ∣ rootLevel d ℓ i * P.pairingIn ℤ i j := by
+  obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (ℓ := ℓ) (hd.pos i).ne' _).mp dvd_rfl
+  refine (natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos j).ne' _).mpr ⟨k * P.pairingIn ℤ j i, ?_⟩
+  linear_combination rootLevel d ℓ i * hd.mul_pairingIn j i + P.pairingIn ℤ j i * hk
 
 /-- **The level of a root is invariant under the Weyl group**: `ℓ_(w β) = ℓ_β`, when the levels are
 invariant under the reflections. They are for a symmetrizer `d`

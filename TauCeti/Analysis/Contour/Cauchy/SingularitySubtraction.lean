@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Contour.Cauchy.Circle
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -132,8 +133,7 @@ private theorem differentiableAt_gluedRegular_of_mem_ball {f : ℂ → E}
   classical
   have hr' : 0 < r' := hr.trans hrr'
   have hcont_r' := continuousOn_sphere_of_closedBall_subset hr' le_rfl hP' hdisj' hd.continuousOn hρ
-  have hz' : z ∉ sphere ρ |r'| := by
-    rw [abs_of_pos hr', mem_sphere]; exact ne_of_lt (mem_ball.1 hz)
+  have hz' : z ∉ sphere ρ |r'| := sphere_abs_disjoint_ball.notMem_of_mem_right hz
   have hint : DifferentiableAt ℂ (fun s ↦ (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ, r'), (w - s)⁻¹ • f w)
       z := (hasDerivAt_circleIntegral_sub_inv_smul
         (hcont_r'.circleIntegrable hr'.le) hz').differentiableAt.const_smul _

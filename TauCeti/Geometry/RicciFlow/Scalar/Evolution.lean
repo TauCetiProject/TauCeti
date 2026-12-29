@@ -8,12 +8,11 @@ module
 public import TauCeti.Geometry.RicciFlow.Equation
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ScalarVariation
-import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Family
-import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Local
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Geometry.RicciFlow.ConnectionVariation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
 
@@ -316,21 +315,20 @@ private theorem hasDerivAt_scalarCurvature_sum_leviCivitaConnection_of_ricciFlow
   let cov (s : ℝ) : CovariantDerivative I E (TangentSpace I : M → Type _) :=
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r s).toRiemannianMetric⟩
     leviCivitaConnection I M
-  have (s : ℝ) : ContMDiffCovariantDerivative (cov s) ∞ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+  have hcov : (g.metric t).IsLeviCivitaConnection (cov t) :=
+    g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner
+      (g.apply_eq_inner_of_metric_eq (hr t))
+  have : ContMDiffCovariantDerivative (cov t) ∞ := by
     dsimp only [cov]
     infer_instance
   have hmetric (s : ℝ) (y : M) (u v : TangentSpace I y) : g (s, y) u v = (r s).inner y u v := by
-    rw [← metric_apply, hr s, (r s).toNondegenerateMetric_apply]
-  have hcov (s : ℝ) : (g.metric s).IsLeviCivitaConnection (cov s) := by
-    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r s).toRiemannianMetric⟩
-    exact g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner (p := s)
-      (fun y u v ↦ by rw [hmetric, (r s).inner_eq])
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
-  exact g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r (.of_forall hr) (hcov t)
+    exact (g.apply_eq_inner_of_metric_eq (hr s) y u v).trans ((r s).inner_eq y u v)
+  exact g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r (.of_forall hr) (cov := cov t)
+    hcov
     (fun y u v ↦ by rw [hmetric, (r t).inner_eq])
-    (fun y u v ↦ by simpa only [← metric_apply, hr, cov,
-      (r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl y,
-      Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply] using hflow.hasDerivAt y u v)
+    (fun y u v ↦ by simpa only [hmetric, cov,
+      (r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl y] using hflow.hasDerivAt y u v)
     x (stdOrthonormalBasis ℝ (TangentSpace I x))
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
@@ -355,14 +353,9 @@ theorem hasDerivAt_scalarCurvature_sum {s : Set ℝ} (hf : IsRicciFlowOn r s)
         2 * ∑ i, ∑ j, ((r t).ricciTensor x
           (stdOrthonormalBasis ℝ (TangentSpace I x) i)
           (stdOrthonormalBasis ℝ (TangentSpace I x) j)) ^ 2) t := by
-  obtain ⟨f, hfs, hmem, hnear⟩ := exists_contDiff_timeMap_of_mem_interior ht
-  let r' : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _) := r ∘ f
-  have hrr : r' =ᶠ[𝓝 t] r := by
-    filter_upwards [hnear] with q hq
-    exact congrArg r hq
+  obtain ⟨r', g, hrr, hg⟩ :=
+    hf.isSmoothMetricFamilyOn.exists_nondegenerateMetricFamily_eventuallyEq ht
   have heq := hrr.eq_of_nhds
-  obtain ⟨g, hg⟩ := ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric r'
-    (contMDiff_inner_comp_time r hf.isSmoothMetricFamilyOn.contMDiffOn hfs.contMDiff hmem)
   have hf' := (hf.isRicciFlowAt ht).congr_of_eventuallyEq hrr
   have hd := g.hasDerivAt_scalarCurvature_sum_leviCivitaConnection_of_ricciFlow
     r' hg hf' x

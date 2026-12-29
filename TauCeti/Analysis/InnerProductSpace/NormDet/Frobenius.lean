@@ -42,7 +42,6 @@ theorem LinearMap.normDet_le_frobenius_div_sqrt_pow {𝕜 E F : Type*} [RCLike �
   rw [frobenius_apply b]
   simpa only [Finset.card_univ, Fintype.card_fin] using
     Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow Finset.univ (fun i ↦ ‖A (b i)‖)
-      (fun i _ ↦ norm_nonneg _)
 
 open scoped Matrix.Norms.Frobenius in
 /-- For a square matrix of size `n`, the norm of the determinant is at most `(‖A‖_F / √n) ^ n`,

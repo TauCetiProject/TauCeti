@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Semisimple
 
 /-!
@@ -42,9 +42,9 @@ theorem quasiIso_tensorHom_of_isSemisimpleRing {k : Type u} [CommRing k] [IsSemi
     {K₁ K₂ L₁ L₂ : HomologicalComplex (ModuleCat.{u} k) c} [HasTensor K₁ K₂] [HasTensor L₁ L₂]
     (f : K₁ ⟶ L₁) (g : K₂ ⟶ L₂) [QuasiIso f] [QuasiIso g] :
     QuasiIso (tensorHom f g) := by
-  let e := HomotopyEquiv.mapBifunctor (MonoidalCategory.curriedTensor (ModuleCat.{u} k)) c
-    (HomotopyEquiv.ofQuasiIso f) (HomotopyEquiv.ofQuasiIso g)
-  have : QuasiIso e.hom := inferInstance
-  simpa only [e, HomotopyEquiv.mapBifunctor_hom, HomotopyEquiv.ofQuasiIso_hom] using this
+  refine ⟨fun n ↦ ?_⟩
+  simpa only [HomotopyEquiv.ofQuasiIso_hom] using
+    (HomotopyEquiv.ofQuasiIso f).quasiIsoAt_mapBifunctorMap (curriedTensor (ModuleCat.{u} k)) c
+      (HomotopyEquiv.ofQuasiIso g) n
 
 end HomologicalComplex

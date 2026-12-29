@@ -30,8 +30,8 @@ namespace TauCeti.DirectedDiagram
 
 noncomputable section
 
--- The class universe is independent of the ambient lattices and Lie algebra. For `scat` it
--- must contain the initial index type and the correction index supplied by existence.
+-- The correction indices supplied by existence are in `Type`, so only the initial wall
+-- index universe imposes a lower bound on the class universe.
 universe a b c u v
 
 variable {Γ : Type u} {V : Type v} {Λ R L : Type*}
@@ -47,9 +47,9 @@ variable {ι : Type a} {κ : Type b}
 /-- The transport class of an outgoing completion of a diagram of full affine hyperplanes. -/
 def scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
     (hfull : D.HasFullHyperplaneWalls) :
-    TransportClass.{_, _, _, _, _, max w a u v} d h H :=
+    TransportClass.{_, _, _, _, _, max w a} d h H :=
   let hex := D.exists_outgoingCompletion hfull
-  hex.choose_spec.choose_spec.1.consistent.transportClass.{_, _, _, _, _, _, max w u v}
+  hex.choose_spec.choose_spec.choose_spec.1.consistent.transportClass.{_, _, _, _, _, _, w}
 
 /-- Any outgoing completion represents the class `scat`. -/
 theorem scat_eq_transportClass.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H ι}
@@ -57,12 +57,12 @@ theorem scat_eq_transportClass.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d 
     (hfull : D.HasFullHyperplaneWalls)
     (hE : D.IsOutgoingCompletion E) :
     D.scat.{_, _, _, _, _, _, max w b} hfull =
-      hE.consistent.transportClass.{_, _, _, _, _, _, max w u v} := by
+      hE.consistent.transportClass.{_, _, _, _, _, _, w} := by
   let hex := D.exists_outgoingCompletion hfull
-  have hF := hex.choose_spec.choose_spec.1
-  apply (transportClass_eq_iff.{_, _, _, _, _, _, _, max w u v a b}
+  have hF := hex.choose_spec.choose_spec.choose_spec.1
+  apply (transportClass_eq_iff.{_, _, _, _, _, _, _, w}
     hF.consistent hE.consistent).mpr
-  exact hex.choose_spec.choose.outgoingCompletion_unique E
+  exact hex.choose_spec.choose_spec.choose.outgoingCompletion_unique E
     (fun j => (hF.wall_inl j).trans (hE.wall_inl j).symm)
     hF.consistent hE.consistent (fun _ j _ => hF.outgoing j) (fun _ j _ => hE.outgoing j)
 
@@ -71,7 +71,7 @@ theorem scat_reindex.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H 
     (hfull : D.HasFullHyperplaneWalls) (e : κ ≃ ι) :
     (D.reindex e).scat.{_, _, _, _, _, _, max w a} (hfull.reindex e) =
       D.scat.{_, _, _, _, _, _, max w b} hfull := by
-  obtain ⟨η, E, hE, -⟩ := D.exists_outgoingCompletion hfull
+  obtain ⟨η, -, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   let e' := e.sumCongr (Equiv.refl η)
   have hE' : (D.reindex e).IsOutgoingCompletion (E.reindex e') :=
     { wall_inl := fun j => by
@@ -81,7 +81,7 @@ theorem scat_reindex.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H 
           hE.outgoing j
       consistent := (E.isConsistent_reindex_iff e').mpr hE.consistent }
   exact (scat_eq_transportClass.{_, _, _, _, _, _, _, max w a} (hfull.reindex e) hE').trans
-    ((hE.consistent.reindex_transportClass.{_, _, _, _, _, _, _, max w u v} e').trans
+    ((hE.consistent.reindex_transportClass.{_, _, _, _, _, _, _, w} e').trans
       (scat_eq_transportClass.{_, _, _, _, _, _, _, max w b} hfull hE).symm)
 
 /-- The order-`k` completion classes agree when active initial supports, coorientations and
@@ -95,13 +95,13 @@ theorem level_scat_eq_of_wall_data.{w} [Module.Free ℤ Γ]
       (∃ r : ℝ, 0 < r ∧ h.realCharacter (E.wall j).normal =
         r • h.realCharacter (D.wall j).normal) ∧
       CompletedGroup.projection k (D.wall j).label = CompletedGroup.projection k (E.wall j).label) :
-    (D.scat.{_, _, _, _, _, _, max w u v} hD).level k =
-      (E.scat.{_, _, _, _, _, _, max w u v} hE).level k := by
-  obtain ⟨κ, C, hC, -⟩ := D.exists_outgoingCompletion hD
-  obtain ⟨μ, F, hF, -⟩ := E.exists_outgoingCompletion hE
+    (D.scat.{_, _, _, _, _, _, w} hD).level k =
+      (E.scat.{_, _, _, _, _, _, w} hE).level k := by
+  obtain ⟨κ, -, C, hC, -⟩ := D.exists_outgoingCompletion hD
+  obtain ⟨μ, -, F, hF, -⟩ := E.exists_outgoingCompletion hE
   rw [scat_eq_transportClass.{_, _, _, _, _, _, _, w} hD hC,
     scat_eq_transportClass.{_, _, _, _, _, _, _, w} hE hF]
-  refine (level_transportClass_eq_iff.{_, _, _, _, _, _, _, max w u v a}
+  refine (level_transportClass_eq_iff.{_, _, _, _, _, _, _, w}
     hC.consistent hF.consistent k).mpr
     (C.levelTransportEquiv_of_outgoingCompletion F k ?_ (C.isConsistent_iff.mp hC.consistent k)
       (F.isConsistent_iff.mp hF.consistent k) (fun j _ => hC.outgoing j) (fun j _ => hF.outgoing j))
@@ -124,7 +124,7 @@ theorem map_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
     (hfull : D.HasFullHyperplaneWalls) :
     (D.scat.{_, _, _, _, _, _, w} hfull).map f hf = (D.map f hf).scat.{_, _, _, _, _, _, w}
       (hfull.map f hf) := by
-  obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
+  obtain ⟨κ, -, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, w} hfull hE
   refine (congrArg (fun q => TransportClass.map f hf q) hs).trans
     ((hE.consistent.map_transportClass f hf).trans ?_)
@@ -166,16 +166,16 @@ theorem image_scat.{w} [Module.Free ℤ Γ]
     (D : DirectedDiagram (d := d) h H ι)
     (hfull : D.HasFullHyperplaneWalls) :
     letI : Module.Free ℤ Γ' := Module.Free.of_equiv F.degreeEquiv.toIntLinearEquiv
-    (D.scat.{_, _, _, _, _, _, max w b c} hfull).image e F hF =
-      (D.image e F hF).scat.{_, _, _, _, _, _, max w u v}
+    (D.scat.{_, _, _, _, _, _, w} hfull).image e F hF =
+      (D.image e F hF).scat.{_, _, _, _, _, _, w}
       (hfull.image e F hF) := by
   let _ : Module.Free ℤ Γ' := Module.Free.of_equiv F.degreeEquiv.toIntLinearEquiv
-  obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
-  have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c} hfull hE
+  obtain ⟨κ, -, E, hE, -⟩ := D.exists_outgoingCompletion hfull
+  have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, w} hfull hE
   refine (congrArg (fun q => TransportClass.image e F hF q) hs).trans
     ((hE.consistent.image_transportClass e F hF).trans ?_)
   symm
-  exact scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c}
+  exact scat_eq_transportClass.{_, _, _, _, _, _, _, w}
     (hfull.image e F hF) (hE.image e F hF)
 
 end Affine

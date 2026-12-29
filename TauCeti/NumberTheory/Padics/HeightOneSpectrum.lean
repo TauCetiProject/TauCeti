@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Basic
@@ -23,6 +24,11 @@ The ideal identities build on Mathlib's `Rat.HeightOneSpectrum.span_natGenerator
 bijection `Rat.HeightOneSpectrum.primesEquiv` (including its inverse ideal-transport construction
 along `Rat.IsIntegralClosure.intEquiv R`).
 
+## Main definitions
+
+* `Rat.HeightOneSpectrum.primePlace hp`: the finite place of `ℚ` at a prime `p`, as a height-one
+  prime of `ℤ`.
+
 ## Main results
 
 * `Infinite (HeightOneSpectrum R)`: any ring of integers of `ℚ` has infinitely many height-one
@@ -32,6 +38,9 @@ along `Rat.IsIntegralClosure.intEquiv R`).
 * `Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator` and
   `Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm`: the height-one prime `v` is the ideal
   `(natGenerator v)`, and the height-one prime corresponding to `p` is `(p)`.
+* `Rat.HeightOneSpectrum.asIdeal_primePlace`, `Rat.HeightOneSpectrum.natCast_mem_asIdeal_primePlace`
+  and `Rat.HeightOneSpectrum.not_span_le_asIdeal_primePlace`: the ideal of the place at `p` is
+  `(p)`, it contains `p`, and it does not contain `(N)` for `p ∤ N`.
 * `Rat.HeightOneSpectrum.natGenerator_injective`: distinct height-one primes have distinct rational
   primes.
 * `Rat.HeightOneSpectrum.liesOver_asIdeal_iff`: a proper ideal of an `R`-algebra lies over `v`
@@ -43,6 +52,8 @@ along `Rat.IsIntegralClosure.intEquiv R`).
   valuation `exp (-1)` at `v` and `1` at every other height-one prime.
 * `Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast`: a squarefree integer has valuation at
   least `exp (-1)` at every height-one prime of any Dedekind domain with fraction field `ℚ`.
+* `Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat`: the valuation of a nonzero rational
+  number `x` at `v` is `exp (-v_p(x))`.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_padicValRat_eq_zero`: a nonzero rational number is
   a unit at `v` exactly when its `p`-adic valuation vanishes.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_not_dvd`: a rational number is a unit at `v` exactly
@@ -124,6 +135,27 @@ theorem asIdeal_primesEquiv_symm (p : Nat.Primes) :
     ((primesEquiv (R := R)).symm p).asIdeal = Ideal.span {((p : ℕ) : R)} := by
   rw [asIdeal_eq_span_natGenerator, natGenerator_primesEquiv_symm]
 
+/-- The finite place of `ℚ` at a prime `p`, as a height-one prime of `ℤ`. -/
+noncomputable abbrev primePlace {p : ℕ} (hp : p.Prime) : HeightOneSpectrum ℤ :=
+  (primesEquiv (R := ℤ)).symm ⟨p, hp⟩
+
+/-- The prime ideal of the place at `p` is `p ℤ`. -/
+theorem asIdeal_primePlace {p : ℕ} (hp : p.Prime) :
+    (primePlace hp).asIdeal = Ideal.span {(p : ℤ)} :=
+  asIdeal_primesEquiv_symm (R := ℤ) ⟨p, hp⟩
+
+/-- The prime `p` lies in the ideal of the place at `p`. -/
+theorem natCast_mem_asIdeal_primePlace {p : ℕ} (hp : p.Prime) :
+    (p : ℤ) ∈ (primePlace hp).asIdeal :=
+  asIdeal_primePlace hp ▸ Ideal.mem_span_singleton_self _
+
+/-- For a prime `p ∤ N`, the ideal `(N)` is not contained in the ideal of the place at `p`. -/
+theorem not_span_le_asIdeal_primePlace {N p : ℕ} (hp : p.Prime) (hpN : p.Coprime N) :
+    ¬ Ideal.span {(N : ℤ)} ≤ (primePlace hp).asIdeal := by
+  rw [Ideal.span_singleton_le_iff_mem, asIdeal_primePlace, Ideal.mem_span_singleton,
+    Int.natCast_dvd_natCast]
+  exact (Nat.Prime.coprime_iff_not_dvd hp).mp hpN
+
 end PrimesEquiv
 
 section Valuation
@@ -165,6 +197,15 @@ theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum R) {n : ℤ}
     (v.valuation_surjective ℚ) (fun r ↦ by simpa using (v.valuation ℚ).map_intCast_le_one r)
   rw [← hu, ← map_intCast (algebraMap ℤ ℚ), u.valuation_of_algebraMap, Int.cast_id]
   exact u.exp_neg_one_le_intValuation_of_squarefree hn
+
+/-- The valuation of a nonzero rational number `x` at a height-one prime `v` of a ring of integers
+of `ℚ` is `exp (-v_p(x))`, for `p` the rational prime corresponding to `v`. -/
+theorem valuation_eq_exp_neg_padicValRat (v : HeightOneSpectrum R) {x : ℚ} (hx : x ≠ 0) :
+    v.valuation ℚ x = WithZero.exp (-padicValRat (natGenerator v) x) := by
+  have : Fact (primesEquiv v : ℕ).Prime := ⟨(primesEquiv v).property⟩
+  rw [Valuation.eq_of_isEquiv_of_surjective (v.valuation_surjective ℚ)
+    (Rat.surjective_padicValuation _) (valuation_equiv_padicValuation v),
+    Rat.padicValuation_of_ne_zero hx, coe_primesEquiv]
 
 /-- A nonzero rational number is a unit at the height-one prime `v` exactly when its `p`-adic
 valuation vanishes, for `p` the rational prime corresponding to `v`. -/

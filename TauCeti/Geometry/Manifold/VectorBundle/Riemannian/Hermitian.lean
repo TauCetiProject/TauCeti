@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Average
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Smooth Hermitian metrics on complex bundles over real manifolds
@@ -17,6 +19,13 @@ public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 A real bundle metric becomes invariant under multiplication by `i` after averaging with its
 pullback by `i`. The original real and complex scalar actions and fibre topology are retained.
 The invariant metric gives the native complex inner product with that same real norm.
+
+The real part of the Hermitian metric of a smooth `i`-invariant real metric `g` is `g`, so it is
+smooth (`Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_complexInnerProductSpace`),
+and the fibre norm of a smooth Hermitian metric is continuous
+(`TauCeti.ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal`). Every smooth complex
+vector bundle of finite rank over a σ-compact Hausdorff manifold has such a metric, with continuous
+fibre norm (`TauCeti.exists_contMDiffRiemannianMetric_continuousFiberNorm`).
 
 ## References
 
@@ -140,6 +149,27 @@ theorem complexInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F V)
   rw [TauCeti.AlmostComplexStructure.complexInnerProductSpace_inner,
     TauCeti.AlmostComplexStructure.ofComplexModule_apply, g.inner_eq, g.inner_eq]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The real part of the Hermitian metric of an `i`-invariant `C^n` real metric `g` is `g`, so it is
+a `C^n` Riemannian metric. -/
+theorem isContMDiffRiemannianBundle_complexInnerProductSpace
+    (g : ContMDiffRiemannianMetric IB n F V)
+    (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
+    letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+    letI := g.complexInnerProductSpace hI
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+    IsContMDiffRiemannianBundle IB n F V := by
+  -- The given real scalar multiplications are the restrictions of the complex ones.
+  obtain rfl : ‹∀ x, Module ℝ (V x)› = fun x ↦ Module.complexToReal (V x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
+  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hI
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
+  refine (real_inner_eq_re_inner ℂ v w).trans ?_
+  rw [g.complexInnerProductSpace_inner hI]
+  simp
+
 variable {XM HM M : Type*} [NormedAddCommGroup XM] [NormedSpace ℝ XM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ XM HM}
   [TopologicalSpace M] [ChartedSpace HM M]
@@ -170,6 +200,28 @@ end Bundle.ContMDiffRiemannianMetric
 
 namespace TauCeti
 
+section FiberNorm
+
+variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [TopologicalSpace H]
+  {IB : ModelWithCorners ℝ X H} [TopologicalSpace B] [ChartedSpace H B]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω}
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V]
+  [VectorBundle ℝ F V]
+
+/-- The fibre norm of a smooth Hermitian metric is continuous: its real part is a smooth, hence
+continuous, real metric. -/
+theorem ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal
+    (hV : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+      IsContMDiffRiemannianBundle IB n F V) :
+    ContinuousFiberNorm F V := by
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IB) (n := n)
+  infer_instance
+
+end FiberNorm
+
 variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [FiniteDimensional ℝ X] [TopologicalSpace H] {IB : ModelWithCorners ℝ X H}
   [TopologicalSpace B] [ChartedSpace H B] [T2Space B] [SigmaCompactSpace B]
@@ -194,5 +246,25 @@ theorem exists_contMDiffRiemannianMetric_inner_smul_I {n : ℕ∞}
   let : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := IB) (n := n) (F := F) (E := V)
   exact ⟨g.hermitianAverage, g.hermitianAverage_inner_smul_I⟩
+
+/-- **Existence of smooth Hermitian metrics.** A smooth complex vector bundle of finite rank over a
+real σ-compact Hausdorff manifold has a smooth Riemannian metric `g` invariant under multiplication
+by `i`, whose Hermitian inner products have a continuous norm and a smooth real part. -/
+theorem exists_contMDiffRiemannianMetric_continuousFiberNorm {n : ℕ∞}
+    [ContMDiffVectorBundle n F V IB] :
+    ∃ (g : ContMDiffRiemannianMetric IB n F V)
+      (hg : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w),
+      letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+      letI := g.complexInnerProductSpace hg
+      ContinuousFiberNorm F V ∧
+        (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+        IsContMDiffRiemannianBundle IB n F V) := by
+  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I (IB := IB) (n := n) (F := F)
+    (V := V)
+  refine ⟨g, hg, ?_⟩
+  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hg
+  have h := g.isContMDiffRiemannianBundle_complexInnerProductSpace hg
+  exact ⟨.of_isContMDiffRiemannianBundle_rclikeToReal h, h⟩
 
 end TauCeti

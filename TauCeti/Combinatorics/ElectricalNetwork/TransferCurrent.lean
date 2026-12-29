@@ -17,21 +17,26 @@ The transfer current `Y(e, f)` between two ordered pairs `e` and `f` of vertices
 current from `e.1` to `e.2`, evaluated across `f` from `f.1` to `f.2`. It is
 `c(f) (v_e(f.1) - v_e(f.2))`, where `v_e` is the voltage of the unit current from `e.1` to `e.2`.
 
-By the four-point reciprocity of voltages, also `Y(e, f) = c(f) (v_f(e.1) - v_f(e.2))`. Green's
-identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the projection identity
-`½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. In
-the basis of the edges, `Y` is the matrix of the orthogonal projection onto the star space.
+By the four-point reciprocity of voltages, also `Y(e, f) = c(f) (v_f(e.1) - v_f(e.2))`. On a
+connected network Green's identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give
+the projection identity `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over
+all ordered pairs; on a disconnected network both sides are `0`. On a connected network, take the
+unit flows along the edges of `N.graph`, each with one orientation, as a basis of the antisymmetric
+functions on these edges. In this basis the projection onto the star space that is orthogonal for
+the inner product weighted by the resistances sends the unit flow along `e` to the function
+`Y(e, ·)`, so its matrix, acting on column vectors, is the transpose of `Y`.
 
-The matrix `Y` is not symmetric, but rescaling by the square roots of the conductances makes it
+The matrix `Y` need not be symmetric, but rescaling by the square roots of the conductances makes it
 so: the symmetrized transfer current `K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))` is symmetric
 by the reciprocity of voltages, satisfies the same projection identity, and is therefore positive
 semidefinite, being half its own Gram matrix. For pairs of positive conductance
 `K(e, f) = √(c(e) / c(f)) Y(e, f)`, a diagonal similarity, so the minor of `Y` on any family of
 pairs is the minor of `K` on it, also when some pair has conductance `0`. Hence these minors are
 nonnegative and obey the Hadamard--Fischer inequality: the minor on the concatenation of two
-families of pairs is at most the product of the two minors. For distinct edges the minors are the
-probabilities that the weighted uniform spanning tree contains them (the transfer-current theorem
-of Burton and Pemantle), and the inequality is the negative correlation of disjoint edge sets.
+families of pairs is at most the product of the two minors. For distinct edges of a connected
+network the minors are the probabilities that the weighted uniform spanning tree contains them (the
+transfer-current theorem of Burton and Pemantle), and the inequality is the negative correlation of
+disjoint edge sets.
 
 ## Main definitions
 
@@ -49,7 +54,7 @@ of Burton and Pemantle), and the inequality is the negative correlation of disjo
   and of `K` on a family of pairs agree.
 * `TauCeti.ElectricalNetwork.det_transferCurrent_nonneg`: the minors of `Y` are nonnegative.
 * `TauCeti.ElectricalNetwork.det_transferCurrent_sumElim_le`: the Hadamard--Fischer inequality for
-  the minors of `Y`.
+  the minors of `Y`; `det_transferCurrent_union_le` is its form for disjoint finite sets.
 
 ## References
 
@@ -134,6 +139,17 @@ theorem cond_mul_transferCurrent_comm (e f : V × V) :
   rw [transferCurrent_apply, transferCurrent_eq_cond_mul_voltage_sub N f e]
   ring
 
+/-- The transfer current as a Laplacian pairing of voltages:
+`Y(e, f) = c(f) (v_e ⬝ᵥ L v_f)`. No connectivity is assumed: on a disconnected network every
+voltage is `0`. -/
+theorem transferCurrent_eq_cond_mul_dotProduct (e f : V × V) :
+    N.transferCurrent e f =
+      N.cond f.1 f.2 * (N.voltage e.1 e.2 ⬝ᵥ (N.laplacian *ᵥ N.voltage f.1 f.2)) := by
+  by_cases hN : N.graph.Connected
+  · rw [N.laplacian_mulVec_voltage hN.preconnected, transferCurrent_apply]
+    simp only [dotProduct_sub, dotProduct_single, mul_one]
+  · simp [transferCurrent_eq_zero_of_not_connected N hN, N.voltage_eq_zero_of_not_connected hN]
+
 /-- The sum of the projection identity as a Laplacian pairing:
 `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = c(f) (v_e ⬝ᵥ L v_f)`. No connectivity is assumed. -/
 theorem sum_transferCurrent_mul_transferCurrent_eq_dotProduct (e f : V × V) :
@@ -154,11 +170,8 @@ transfer current is `0`. -/
 theorem sum_transferCurrent_mul_transferCurrent (e f : V × V) :
     (1 / 2 : ℝ) * ∑ x, ∑ y, transferCurrent N e (x, y) * transferCurrent N (x, y) f =
       transferCurrent N e f := by
-  by_cases hN : N.graph.Connected
-  · rw [sum_transferCurrent_mul_transferCurrent_eq_dotProduct,
-      N.laplacian_mulVec_voltage hN.preconnected, transferCurrent_apply]
-    simp only [dotProduct_sub, dotProduct_single, mul_one]
-  · simp [transferCurrent_eq_zero_of_not_connected N hN]
+  rw [sum_transferCurrent_mul_transferCurrent_eq_dotProduct,
+    transferCurrent_eq_cond_mul_dotProduct]
 
 section Symmetrized
 
@@ -321,6 +334,22 @@ theorem det_transferCurrent_sumElim_le (e₁ : ι → V × V) (e₂ : ι' → V 
         (Matrix.of fun i j => N.transferCurrent (e₂ i) (e₂ j)).det := by
   simp only [det_transferCurrent_eq_det_symmTransferCurrent]
   exact (N.posSemidef_symmTransferCurrent.submatrix (Sum.elim e₁ e₂)).det_le_det_toBlocks
+
+/-- **The Hadamard--Fischer inequality for transfer currents over disjoint sets**: on every
+network, for a map `o` into ordered pairs and disjoint finite sets `S₁` and `S₂`, the minor of the
+transfer-current matrix on the pairs `o i` with `i ∈ S₁ ∪ S₂` is at most the product of the minors
+over `S₁` and over `S₂`. -/
+theorem det_transferCurrent_union_le {α : Type*} [DecidableEq α] (o : α → V × V)
+    {S₁ S₂ : Finset α} (h : Disjoint S₁ S₂) :
+    (Matrix.of fun i j : ↥(S₁ ∪ S₂) => N.transferCurrent (o i) (o j)).det ≤
+      (Matrix.of fun i j : S₁ => N.transferCurrent (o i) (o j)).det *
+        (Matrix.of fun i j : S₂ => N.transferCurrent (o i) (o j)).det := by
+  have ho (i : S₁ ⊕ S₂) : o (Equiv.Finset.union S₁ S₂ h i) =
+      Sum.elim (fun i : S₁ => o i) (fun i : S₂ => o i) i := by
+    cases i <;> simp
+  rw [← det_submatrix_equiv_self (Equiv.Finset.union S₁ S₂ h)]
+  simpa only [submatrix, of_apply, ho] using
+    N.det_transferCurrent_sumElim_le (fun i : S₁ => o i) (fun i : S₂ => o i)
 
 end Symmetrized
 

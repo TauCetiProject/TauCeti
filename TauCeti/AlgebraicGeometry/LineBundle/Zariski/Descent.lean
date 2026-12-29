@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Zariski.FrameTorsor
+public import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Frame.Torsor
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 
 /-!

@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.HittingTime
 import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.OptimalStopping.Odds.LowerBound
+import TauCeti.Probability.OptimalStopping.Odds.Optimality
+import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -30,17 +36,30 @@ so whatever `X 0` does, exactly one observation of all `n + 1` exceeds `z` with 
 Since the odds sum to one, the inequality of arithmetic and geometric means
 (`Real.prod_one_add_le_one_add_div_card_pow`) gives `A ≥ (n / (n + 1)) ^ n`.
 
+The bound is sharp. Let `X 0` be uniform on `(0, 1)` and, for `1 ≤ i ≤ n`, let `X i` be uniform on
+`(i + 1, i + 2)` with probability `1 / (n + 1)` and uniform on `(-i - 1, -i)` otherwise. Almost
+surely the positive values among `X 0, …, X n` then increase with the index, so the largest
+observation is the last positive one. Selecting it is the odds problem for the trials `X i > 0`,
+with success probabilities `1, 1 / (n + 1), …, 1 / (n + 1)`, and Bruss's odds theorem
+(`TauCeti.integral_stoppedValue_lastSuccessReward_le`) bounds its value by `(n / (n + 1)) ^ n`: the
+odds threshold is trial `1`, from which the `n` odds `1 / n` sum to one.
+
 ## Main results
 
 * `TauCeti.exists_stoppingTime_pow_le_bestChoice`: for independent strongly measurable real
   observations `X 0, …, X n` such that `X 1, …, X n` have no atoms, some stopping time `τ ≤ n` of
   the natural filtration selects the largest observation with probability at least
   `(n / (n + 1)) ^ n`.
+* `TauCeti.bestChoice_le_pow_of_extremal`: for the extremal laws above, no stopping time `τ ≤ n`
+  of the natural filtration does better than `(n / (n + 1)) ^ n`.
+* `TauCeti.isGreatest_bestChoice_of_extremal`: for the extremal laws, `(n / (n + 1)) ^ n` is the
+  optimal probability of selecting the largest observation.
 
 ## References
 
 * P. C. Allaart and J. A. Islas, *A sharp lower bound for choosing the maximum of an independent
-  sequence*, arXiv:1511.02211v2 (2016), Theorem 1.1. The proof here does not reduce to two-point
+  sequence*, arXiv:1511.02211v2 (2016), Theorem 1.1, its proof and Lemma 3.2, for the bound and
+  the extremal laws. The proof of the bound here does not reduce to two-point
   laws as theirs does: it uses one level, at which the odds of the later observations sum to one,
   as in Bruss's odds theorem.
 * F. T. Bruss, *Sum the odds to one and stop*, Ann. Probab. 28 (2000), 1384–1391.
@@ -49,6 +68,7 @@ Since the odds sum to one, the inequality of arithmetic and geometric means
 public section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -140,11 +160,7 @@ private lemma pow_le_prod_of_sum_prod_ite_eq {ι : Type*} [Fintype ι] [Decidabl
     Finset.prod_const_one] at hamgm
   calc ((Fintype.card ι : ℝ) / (Fintype.card ι + 1)) ^ Fintype.card ι
       = ((1 + 1 / (Fintype.card ι : ℝ)) ^ Fintype.card ι)⁻¹ := by
-        rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
-        · simp [h0]
-        · rw [← inv_pow]
-          congr 1
-          field_simp
+        rw [div_add_one_pow_eq_inv, one_div]
     _ ≤ (1 / ∏ j, g j)⁻¹ := inv_anti₀ (by positivity) hamgm
     _ = ∏ j, g j := by rw [one_div, inv_inv]
 
@@ -252,5 +268,175 @@ theorem exists_stoppingTime_pow_le_bestChoice {Ω : Type*} {m0 : MeasurableSpace
   -- The arithmetic–geometric mean inequality bounds that probability below.
   simpa using pow_le_prod_of_sum_prod_ite_eq (g := fun k : Fin n ↦ μ.real (X (k + 1) ⁻¹' Iic z))
     (fun k ↦ by linarith [hhalf k]) hlevel
+
+/-! ### Sharpness: the extremal laws -/
+
+/-- In the extremal family, `X 0, …, X n` are almost everywhere measurable: their laws have no
+atoms, so none is the Dirac mass that `Measure.map` returns for a map that is not. -/
+private lemma aemeasurable_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
+    {n : ℕ} {X : ℕ → Ω → ℝ}
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i)))
+    {i : ℕ} (hi : i ≤ n) : AEMeasurable (X i) μ := by
+  refine Measure.aemeasurable_of_forall_map_ne_dirac fun b h ↦ ?_
+  have hb : μ.map (X i) {b} = 0 := by
+    rcases Nat.eq_zero_or_pos i with rfl | hi₀
+    · simp [hlaw₀]
+    · simp [hlaw i (Finset.mem_Icc.2 ⟨hi₀, hi⟩)]
+  simp [h] at hb
+
+/-- In the extremal family, almost surely `X 0` lies in `(0, 1)` and each `X i`, `1 ≤ i ≤ n`, in
+one of the two intervals carrying its law. -/
+private lemma ae_mem_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n : ℕ}
+    {X : ℕ → Ω → ℝ}
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i))) :
+    ∀ᵐ ω ∂μ, X 0 ω ∈ Ioo 0 1 ∧ ∀ i ∈ Finset.Icc 1 n,
+      X i ω ∈ Ioo ((i : ℝ) + 1) (i + 2) ∪ Ioo (-(i : ℝ) - 1) (-i) := by
+  refine (ae_of_ae_map (aemeasurable_of_extremal hlaw₀ hlaw n.zero_le) ?_).and
+    ((Filter.eventually_all_finset _).2 fun i hi ↦
+      ae_of_ae_map (aemeasurable_of_extremal hlaw₀ hlaw (Finset.mem_Icc.1 hi).2) ?_)
+  · rw [hlaw₀]
+    exact ae_restrict_mem measurableSet_Ioo
+  · rw [hlaw i hi, ae_add_measure_iff]
+    exact ⟨Measure.ae_smul_measure ((ae_restrict_mem measurableSet_Ioo).mono fun _ ↦ Or.inl) _,
+      Measure.ae_smul_measure ((ae_restrict_mem measurableSet_Ioo).mono fun _ ↦ Or.inr) _⟩
+
+/-- In the extremal family, `X 0` is positive almost surely and `X i`, `1 ≤ i ≤ n`, is positive
+with probability `1 / (n + 1)`. -/
+private lemma measureReal_pos_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
+    {n : ℕ} {X : ℕ → Ω → ℝ}
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i)))
+    {j : ℕ} (hj : j < n + 1) :
+    (if j = 0 then 1 else 1 / ((n : ℝ) + 1)) = μ.real {ω | X j ω ∈ Ioi (0 : ℝ)} := by
+  have hmap : μ.real {ω | X j ω ∈ Ioi (0 : ℝ)} = (μ.map (X j)).real (Ioi 0) :=
+    (map_measureReal_apply_of_aemeasurable (aemeasurable_of_extremal hlaw₀ hlaw (by omega))
+      measurableSet_Ioi).symm
+  have hj₀ : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  rw [hmap]
+  rcases Nat.eq_zero_or_pos j with rfl | hj₁
+  · rw [hlaw₀, measureReal_def, Measure.restrict_apply measurableSet_Ioi,
+      inter_eq_right.2 Ioo_subset_Ioi_self, Real.volume_Ioo]
+    simp
+  -- The upper interval lies in `(0, ∞)` and the lower one does not meet it.
+  have hI : Ioi (0 : ℝ) ∩ Ioo ((j : ℝ) + 1) (j + 2) = Ioo ((j : ℝ) + 1) (j + 2) :=
+    inter_eq_right.2 fun x hx ↦ mem_Ioi.2 (by linarith [hx.1])
+  have hJ : Ioi (0 : ℝ) ∩ Ioo (-(j : ℝ) - 1) (-j) = ∅ :=
+    eq_empty_of_forall_notMem fun x hx ↦ by linarith [hx.2.2, mem_Ioi.1 hx.1]
+  have hn₁ : ((n : ℝ≥0∞) + 1).toReal = n + 1 := by
+    rw [← Nat.cast_add_one, ENNReal.toReal_natCast, Nat.cast_add_one]
+  rw [hlaw j (Finset.mem_Icc.2 ⟨hj₁, by omega⟩)]
+  norm_num [hj₁.ne', measureReal_def, Measure.restrict_apply measurableSet_Ioi, hI, hJ,
+    ENNReal.toReal_inv, hn₁]
+
+/-- In the extremal family, an observation `X k` that is the largest of `X 0, …, X n` is positive,
+and every later observation is not: the positive values of `X 0, …, X n` increase with the
+index. -/
+private lemma pos_and_forall_le_zero_of_extremal {n : ℕ} {x : ℕ → ℝ} (h₀ : x 0 ∈ Ioo 0 1)
+    (h : ∀ i ∈ Finset.Icc 1 n, x i ∈ Ioo ((i : ℝ) + 1) (i + 2) ∪ Ioo (-(i : ℝ) - 1) (-i))
+    {k : ℕ} (hmax : ∀ j ≤ n, x j ≤ x k) :
+    0 < x k ∧ ∀ l ∈ Finset.Ioo k (n + 1), ¬0 < x l := by
+  refine ⟨h₀.1.trans_le (hmax 0 (Nat.zero_le _)), fun l hl hpos' ↦ ?_⟩
+  obtain ⟨hkl, hln⟩ := Finset.mem_Ioo.1 hl
+  -- The largest observation lies below `k + 2`.
+  have hub : x k < k + 2 := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk₀
+    · simpa using h₀.2.trans one_lt_two
+    · rcases h k (Finset.mem_Icc.2 ⟨hk₀, by omega⟩) with h' | h'
+      · exact h'.2
+      · linarith [h'.2, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  -- A later positive observation lies above `l + 1 ≥ k + 2`.
+  rcases h l (Finset.mem_Icc.2 ⟨by omega, by omega⟩) with h' | h'
+  · have hkl' : (k : ℝ) + 2 ≤ l + 1 := by exact_mod_cast (by omega : k + 2 ≤ l + 1)
+    linarith [h'.1, hmax l (by omega)]
+  · linarith [h'.2, (Nat.cast_nonneg l : (0 : ℝ) ≤ l)]
+
+/-- **The lower bound for full information is sharp** (Allaart and Islas, proof of Theorem 1.1).
+Let `X 0, …, X n` be independent strongly measurable real random variables, `X 0` uniform on
+`(0, 1)` and, for `1 ≤ i ≤ n`, `X i` uniform on `(i + 1, i + 2)` with probability `1 / (n + 1)` and
+uniform on `(-i - 1, -i)` otherwise. Then no stopping time `τ ≤ n` of the natural filtration of `X`
+selects the largest of `X 0, …, X n` with probability above `(n / (n + 1)) ^ n`, the bound of
+`TauCeti.exists_stoppingTime_pow_le_bestChoice`. -/
+theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
+    {n : ℕ} {X : ℕ → Ω → ℝ} (hX : ∀ i, StronglyMeasurable (X i))
+    (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i)))
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime (Filtration.natural X hX) τ)
+    (hτn : ∀ ω, τ ω ≤ n) :
+    μ.real {ω | stoppedValue X τ ω =
+      (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one fun i ↦ X i ω} ≤
+      ((n : ℝ) / (n + 1)) ^ n := by
+  have := hindep.isProbabilityMeasure
+  have hXm (i : ℕ) : Measurable (X i) := (hX i).measurable
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  set R := lastSuccessReward (n + 1) fun j ↦ {ω | X j ω ∈ Ioi (0 : ℝ)}
+  -- Bruss's odds theorem for these trials.
+  have hodds := integral_stoppedValue_lastSuccessReward_le
+    (Filtration.stronglyAdapted_natural hX).adapted measurableSet_Ioi
+    (fun i hi ↦ hindep.indep_comap_natural_of_lt_of_lt hX i.lt_succ_self hi)
+    (fun j hj ↦ measureReal_pos_of_extremal hlaw₀ hlaw hj) hτ
+    (fun ω ↦ (hτn ω).trans_lt (Nat.cast_lt.2 n.lt_succ_self))
+  -- The last `n` trials have success probability `1 / (n + 1)`, so the threshold is trial `1`.
+  have hvalue := oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one (a := 1)
+    (p := fun j ↦ if j = 0 then 1 else 1 / ((n : ℝ) + 1)) hn.ne'
+    fun j hj ↦ ite_eq_right (Nat.one_le_iff_ne_zero.1 (Finset.mem_Ico.1 hj).1)
+  rw [Nat.add_comm 1 n] at hvalue
+  rw [hvalue] at hodds
+  refine le_trans ?_ hodds
+  -- The expected reward is the probability of the event `W` of stopping on the last success.
+  set W := {ω | stoppedValue R τ ω = 1}
+  rw [integral_stoppedValue_lastSuccessReward (A := fun j ↦ {ω | X j ω ∈ Ioi (0 : ℝ)})
+    (fun l _ ↦ (hXm l measurableSet_Ioi).nullMeasurableSet) hτ.measurable'.aemeasurable]
+  -- Almost surely, selecting the largest observation is stopping on the last positive one.
+  refine ENNReal.toReal_mono (measure_ne_top μ W) (measure_mono_ae ?_)
+  filter_upwards [ae_mem_of_extremal hlaw₀ hlaw] with ω ⟨h₀, h⟩ hwin
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (WithTop.natCast_ne_top n)
+    (hτn ω))
+  have hkn : k ≤ n := by simpa [← hk] using hτn ω
+  replace hk : τ ω = k := by rw [← hk, Nat.cast_withTop]
+  have hwin' : X k ω = _ := (stoppedValue_of_eq_natCast hk).symm.trans hwin
+  obtain ⟨hpos, hlater⟩ := pos_and_forall_le_zero_of_extremal (x := (X · ω)) (k := k) h₀ h
+    fun j hj ↦ hwin' ▸ Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_range.2 (by omega))
+  -- Membership in `W` is the equation defining it.
+  change stoppedValue R τ ω = 1
+  rw [stoppedValue_of_eq_natCast hk, lastSuccessReward_apply_eq_one_iff]
+  exact ⟨by omega, hpos, fun l hl ↦ hlater l hl⟩
+
+/-- **The full-information problem for the extremal laws** (Allaart and Islas, Theorem 1.1 and
+its proof). For the independent laws of `TauCeti.bestChoice_le_pow_of_extremal`, the largest
+probability with which a stopping time `τ ≤ n` of the natural filtration selects the largest of
+`X 0, …, X n` is exactly `(n / (n + 1)) ^ n`. -/
+theorem isGreatest_bestChoice_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
+    {n : ℕ} {X : ℕ → Ω → ℝ} (hX : ∀ i, StronglyMeasurable (X i))
+    (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i))) :
+    IsGreatest {x | ∃ τ : Ω → WithTop ℕ, IsStoppingTime (Filtration.natural X hX) τ ∧
+        (∀ ω, τ ω ≤ n) ∧ μ.real {ω | stoppedValue X τ ω =
+          (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one fun i ↦ X i ω} = x}
+      (((n : ℝ) / (n + 1)) ^ n) := by
+  -- The laws of `X 1, …, X n` have no atoms.
+  have hatom (i : ℕ) (hi : i ∈ Finset.Icc 1 n) (x : ℝ) : μ {ω | X i ω = x} = 0 := by
+    have hmap : μ {ω | X i ω = x} = μ.map (X i) {x} :=
+      (Measure.map_apply (hX i).measurable (measurableSet_singleton x)).symm
+    simp [hmap, hlaw i hi]
+  obtain ⟨τ, hτ, hτn, hle⟩ := exists_stoppingTime_pow_le_bestChoice hX hindep hatom
+  refine ⟨⟨τ, hτ, hτn, le_antisymm (bestChoice_le_pow_of_extremal hX hindep hlaw₀ hlaw hτ hτn)
+    hle⟩, ?_⟩
+  rintro _ ⟨σ, hσ, hσn, rfl⟩
+  exact bestChoice_le_pow_of_extremal hX hindep hlaw₀ hlaw hσ hσn
 
 end TauCeti

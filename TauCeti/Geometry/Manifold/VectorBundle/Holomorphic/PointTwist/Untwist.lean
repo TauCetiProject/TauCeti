@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.BumpFunction
 public import TauCeti.Analysis.Calculus.FDeriv.NormComparison
-public import TauCeti.Analysis.Convex.Segment
+public import TauCeti.Analysis.Convex.Segment.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.RealSmooth

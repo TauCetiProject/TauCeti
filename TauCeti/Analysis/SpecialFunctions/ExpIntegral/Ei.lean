@@ -37,7 +37,8 @@ through `Ei(x) = li(eˣ)`.
 * `TauCeti.Real.li_eq_expIntegralEi_log`, `TauCeti.Real.expIntegralEi_eq_li_exp`:
   `li(x) = Ei(ln x)` and `Ei(x) = li(eˣ)` for every real `x`.
 * `TauCeti.Real.expIntegralEi_eq_add_tsum`: the series `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)`
-  (DLMF 6.6.2).
+  for every real `x` (DLMF 6.6.1, stated there for `x > 0`; at `x = 0` both sides are the junk
+  value `γ`).
 * `TauCeti.Real.ofReal_expIntegralEi`, `TauCeti.Real.ofReal_expIntegralEi_neg`:
   `Ei(±x) = −Ein(∓x) + ln x + γ` (DLMF 6.2.7).
 * `TauCeti.Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one`:
@@ -49,6 +50,8 @@ through `Ei(x) = li(eˣ)`.
   `TauCeti.Real.tendsto_expIntegralEi_atTop`: `Ei(x) → −∞` as `x → 0`, `Ei(x) → 0` as
   `x → −∞` and `Ei(x) → +∞` as `x → +∞`; more precisely `Ei(x) − ln |x| → γ` as `x → 0`
   (`TauCeti.Real.tendsto_expIntegralEi_sub_log`).
+* `TauCeti.Real.expIntegralEi_neg_of_neg`: `Ei(x) < 0` for `x < 0`;
+  `TauCeti.Real.existsUnique_expIntegralEi_eq_zero`: `Ei` has exactly one positive zero.
 * `TauCeti.Real.tendsto_expIntegralEi`, `TauCeti.Real.tendsto_expIntegralEi_Ici`: the two
   principal-value integrals DLMF 6.2.5, `Ei(x) = ⨍_{−∞}^x eᵗ/t dt = −⨍_{−x}^∞ e^{−t}/t dt`, as
   limits of the integrals over the complement of `(−ε, ε)`, for every `x ≠ 0`;
@@ -126,8 +129,8 @@ theorem li_eq_expIntegralEi_log (x : ℝ) : li x = expIntegralEi (Real.log x) :=
 theorem expIntegralEi_eq_li_exp (x : ℝ) : expIntegralEi x = li (Real.exp x) := by
   rw [li_eq_expIntegralEi_log, Real.log_exp]
 
-/-- **DLMF 6.6.2**: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every real `x`, written with
-`n = k + 1`; at `x = 0` both sides take the junk value `γ`. -/
+/-- **DLMF 6.6.1**, stated there for `x > 0`: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every
+real `x`, written with `n = k + 1`; at `x = 0` both sides take the junk value `γ`. -/
 theorem expIntegralEi_eq_add_tsum (x : ℝ) :
     expIntegralEi x = Real.eulerMascheroniConstant + Real.log |x| +
       ∑' n : ℕ, x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by
@@ -234,6 +237,20 @@ theorem tendsto_expIntegralEi_atBot : Tendsto expIntegralEi atBot (𝓝 0) := by
 theorem tendsto_expIntegralEi_atTop : Tendsto expIntegralEi atTop atTop := by
   rw [funext expIntegralEi_eq_li_exp]
   exact tendsto_li_atTop.comp Real.tendsto_exp_atTop
+
+/-! ### Sign and the positive zero -/
+
+/-- `Ei(x) < 0` for `x < 0`. -/
+theorem expIntegralEi_neg_of_neg {x : ℝ} (hx : x < 0) : expIntegralEi x < 0 := by
+  rw [expIntegralEi_eq_li_exp]
+  exact li_neg (Real.exp_pos x) (Real.exp_lt_one_iff.mpr hx)
+
+/-- `Ei` has exactly one positive zero, the logarithm of the zero of `li` on `(1, ∞)`. -/
+theorem existsUnique_expIntegralEi_eq_zero : ∃! x : ℝ, 0 < x ∧ expIntegralEi x = 0 := by
+  obtain ⟨μ, ⟨hμ, hμ0⟩, huniq⟩ := existsUnique_li_eq_zero
+  refine ⟨Real.log μ, ⟨Real.log_pos hμ, by rw [← li_eq_expIntegralEi_log, hμ0]⟩, fun y hy ↦ ?_⟩
+  rw [← huniq (Real.exp y) ⟨Real.one_lt_exp_iff.mpr hy.1, by rw [← expIntegralEi_eq_li_exp, hy.2]⟩,
+    Real.log_exp]
 
 /-! ### The principal-value integrals DLMF 6.2.5 -/
 

@@ -27,7 +27,8 @@ the matrix algebra, bundled as a Lie subalgebra of its endomorphisms.
 In terms of matrices, the differential of `GLₙ → PGLₙ` sends a matrix `A` to the tangent vector
 `tangentOfMatrix n A`. Every tangent vector arises in this way (`tangentOfMatrix_surjective`), and
 two matrices give the same one exactly when they differ by a scalar matrix
-(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`).
+(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`)
+and compatible with extension of scalars (`tangentScalarExtensionEquiv_tmul_tangentOfMatrix`).
 
 ## References
 
@@ -38,6 +39,7 @@ two matrices give the same one exactly when they differ by a scalar matrix
 public section
 
 open Matrix
+open scoped TensorProduct
 
 namespace TauCeti.ProjectiveGeneralLinear
 
@@ -167,13 +169,12 @@ theorem mem_range_tangentEnd_iff_leibniz
       ∀ x y, f (x * y) = f x * y + x * f y := by
   let e := GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (n * n)
   let X := LinearMap.toMatrix (matrixUnitBasis n B) (matrixUnitBasis n B) f
-  have hX : e (e.symm X) = X := e.apply_symm_apply X
   have hf : Matrix.toLinAlgEquiv (matrixUnitBasis n B) X = f := by
     exact (Matrix.toLinAlgEquiv (matrixUnitBasis n B)).apply_symm_apply f
   have hmem : e.symm X ∈ (definingHopfIdeal n R).lieSubalgebra (B := B) ↔
       ∀ x y, f (x * y) = f x * y + x * f y := by
     rw [ConstantMultiplication.mem_lieSubalgebra_definingHopfIdeal_iff]
-    rw [← GeneralLinear.tangentLieEquivMatrix_apply, hX]
+    rw [GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm]
     exact ConstantMultiplication.toMatrix_leibniz_iff (R := R)
       (structureMatrix n R) (matrixUnitBasis n B)
       (toMatrix_mulLeft_matrixUnitBasis n B R) f
@@ -192,7 +193,7 @@ theorem mem_range_tangentEnd_iff_leibniz
     let d := q.symm ⟨e.symm X, hd⟩
     have hqd := (definingHopfIdeal n R).quotientLieHom_quotientLieEquiv_symm ⟨e.symm X, hd⟩
     refine ⟨d, ?_⟩
-    rw [tangentEnd_apply, ← GeneralLinear.tangentLieEquivMatrix_apply, hqd, hX, hf]
+    rw [tangentEnd_apply, hqd, GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm, hf]
 
 /-- The tangent Lie algebra of `PGLₙ` consists exactly of inner associative derivations
 of the matrix algebra. This includes ranks zero and one and every characteristic. -/
@@ -257,6 +258,18 @@ theorem mapValue_tangentOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B 
   rw [GeneralLinear.tangentLinearEquivMatrix_apply, tangentOfMatrix_tangentMatrix,
     Derivation.mapValue_derivationComp, ← tangentOfMatrix_tangentMatrix,
     GeneralLinear.tangentMatrix_mapValue]
+
+/-- Under the extension of scalars of the Lie algebra of `PGLₙ` to `B`, a tangent vector given by a
+matrix `X` over `R`, with coefficient `b`, becomes the tangent vector of the matrix `b X`. -/
+theorem tangentScalarExtensionEquiv_tmul_tangentOfMatrix
+    [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra n R))]
+    (b : B) (X : Matrix (Fin n) (Fin n) R) :
+    Derivation.tangentScalarExtensionEquiv
+        (b ⊗ₜ[R] (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm (tangentOfMatrix n X)) =
+      tangentOfMatrix (R := R) n (b • X.map (algebraMap R B)) := by
+  rw [Derivation.tangentScalarExtensionEquiv_tmul, LinearEquiv.apply_symm_apply,
+    mapValue_tangentOfMatrix, map_smul, show ⇑(Algebra.ofId R B) = algebraMap R B from
+      funext (Algebra.ofId_apply B)]
 
 /-- The tangent Lie algebra of `PGLₙ` is the Lie subalgebra of inner derivations of its
 matrix algebra, bundled as the range of `LieAlgebra.ad`. This holds over every commutative

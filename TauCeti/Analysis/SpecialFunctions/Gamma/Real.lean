@@ -30,6 +30,7 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Complex.digamma_ofReal`: at every real point, complex digamma is the coercion of real digamma.
 * `Real.hasDerivAt_log_Gamma`, `Real.digamma_eq_deriv_log_Gamma`: at every regular real point,
   real digamma is the derivative of `log ∘ Gamma`.
+* `Real.log_Gamma_add_one`: the recurrence `log Γ(x + 1) = log x + log Γ(x)`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
@@ -46,6 +47,8 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
 * `Real.tendsto_digamma_sub_log_atTop`, `Real.tendsto_digamma_add_sub_log_atTop`: for every
   fixed real `c`, `ψ(x) − log x` and `ψ(x + c) − log x` tend to zero at infinity.
+* `Real.tendsto_sum_range_inv_add_sub_log`: the shifted harmonic sums satisfy
+  `∑_{k < N} (x + k)⁻¹ - log N → -ψ(x)` at every regular real point.
 * `TauCeti.contDiffOn_digamma_Ioi`, `TauCeti.iteratedDeriv_digamma_ofReal`: `C^∞` smoothness of
   `Real.digamma` on `(0, ∞)`, and coercion of higher derivatives from `Complex.digamma` at every
   real point off the poles.
@@ -124,6 +127,13 @@ theorem differentiableAt_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)
 theorem digamma_eq_deriv_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     digamma x = deriv (log ∘ Gamma) x := (hasDerivAt_log_Gamma hx).deriv.symm
 
+/-- The logarithm of Gamma satisfies `log Γ(x + 1) = log x + log Γ(x)` at every regular real point.
+Here `Real.log x = log |x|`, so this holds for negative `x` too. -/
+theorem log_Gamma_add_one {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    log (Gamma (x + 1)) = log x + log (Gamma x) := by
+  have hx₀ : x ≠ 0 := by simpa using hx 0
+  rw [Gamma_add_one hx₀, log_mul hx₀ (Gamma_ne_zero hx)]
+
 /-- The value of real digamma at one is minus Euler's constant. -/
 theorem digamma_one : digamma 1 = -eulerMascheroniConstant := by
   apply Complex.ofReal_injective
@@ -149,9 +159,8 @@ theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n 
 private theorem log_Gamma_slope {x : ℝ} (hx : 0 < x) :
     slope (log ∘ Gamma) x (x + 1) = log x := by
   rw [slope_def_field, Function.comp_apply, Function.comp_apply,
-    show x + 1 - x = 1 by ring, div_one,
-    Gamma_add_one hx.ne', log_mul hx.ne' (Gamma_pos_of_pos hx).ne']
-  ring
+    add_sub_cancel_left, div_one, log_Gamma_add_one (Real.ne_neg_natCast_of_pos hx),
+    add_sub_cancel_right]
 
 /-- Positive real digamma lies below the logarithm, and its next shift lies above it. -/
 theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
@@ -187,6 +196,18 @@ theorem tendsto_digamma_add_sub_log_atTop (c : ℝ) :
   rw [add_zero] at h
   refine h.congr fun x => ?_
   simp only [Function.comp_apply, id]
+  ring
+
+/-- **Shifted harmonic sums.** For every real `x` which is not a pole of the digamma function,
+`∑_{k < N} (x + k)⁻¹ - log N → -ψ(x)` as `N → ∞`. At `x = 1` this is the limit defining the
+Euler–Mascheroni constant. -/
+theorem tendsto_sum_range_inv_add_sub_log {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (x + k)⁻¹ - log N) atTop (𝓝 (-digamma x)) := by
+  have h := ((tendsto_digamma_add_sub_log_atTop x).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))).sub_const (digamma x)
+  rw [zero_sub] at h
+  refine h.congr fun N ↦ ?_
+  rw [Function.comp_apply, add_comm (N : ℝ) x, digamma_apply_add_nat hx]
   ring
 
 /-- Real digamma is monotone on the positive real axis. -/

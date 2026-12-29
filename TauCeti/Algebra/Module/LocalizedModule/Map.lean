@@ -32,6 +32,8 @@ cokernel of `g` is `S`-torsion when the localization is surjective.
   regularly is injective if its localization is.
 * `IsLocalizedModule.exists_smul_mem_range_of_map_surjective`: a map whose localization is
   surjective has `S`-torsion cokernel.
+* `IsLocalizedModule.map_eq_id_of_comp_eq`: a map whose composite with a localization is another
+  localization with the same target induces the identity.
 * `IsLocalizedModule.iff_of_bijective_semilinearMap`: a linear map identified, along a ring
   homomorphism `σ : R →+* A`, with an `A`-linear map is a localization at `S` exactly when the
   `A`-linear map is a localization at the image of `S`.
@@ -113,6 +115,12 @@ theorem exists_smul_mem_range_of_map_surjective (h : Function.Surjective (map S 
   rw [Function.uncurry_apply_pair, map_mk', mk'_eq_iff, ← LinearMap.map_smul_of_tower] at hp
   obtain ⟨c, hc⟩ := exists_of_eq (S := S) hp
   exact ⟨c * s, c • x, by rw [LinearMap.map_smul_of_tower, hc, mul_smul]⟩
+
+/-- If localizations `f : M → M'` and `f₂ : N → M'` at `S` share their target and `f₂ ∘ g = f`,
+then the map induced by `g` on localizations is the identity of `M'`. -/
+theorem map_eq_id_of_comp_eq (f₂ : N →ₗ[R] M') [IsLocalizedModule S f₂] {g : M →ₗ[R] N}
+    (h : f₂ ∘ₗ g = f) : map S f f₂ g = LinearMap.id :=
+  linearMap_ext S f f₂ (by rw [map_comp, h, LinearMap.id_comp])
 
 end Map
 

@@ -207,15 +207,13 @@ theorem setLIntegral_gwRecursion_succ (n : ℕ)
       lintegral_map (by fun_prop) measurable_prodMk_right] at h
     exact h
   calc
-    _ = ∫⁻ p, f p ∂(μ.restrict s).map (fun ω => (Z ω, L n ω)) := by
-      rw [lintegral_map hf (hZm.prodMk (hL n))]
-      simp [f, Z]
+    _ = ∫⁻ ω in s, f (Z ω, L n ω) ∂μ := by simp [f, Z]
     _ = _ := by
-      rw [map_restrict_prodMk_eq_prod_of_indep ((drawFiltration L hL).le n) hZ (hL n) hi hs,
-        hlaw.map_eq, lintegral_prod _ hf.aemeasurable]
+      rw [setLIntegral_comp_prodMk_of_indep ((drawFiltration L hL).le n) hZ
+        (hL n).aemeasurable hi hs hf, hlaw.map_eq]
       simp_rw [hrow]
-      rw [lintegral_map (by fun_prop) hZm, lintegral_add_right _ measurable_const,
-        lintegral_mul_const _ (by fun_prop), setLIntegral_const]
+      rw [lintegral_add_right _ measurable_const, lintegral_mul_const _ (by fun_prop),
+        setLIntegral_const]
 
 /-- With fixed immigration and finite offspring mean, each generation is integrable. -/
 theorem integrable_gwRecursion (hind : iIndepFun L μ)

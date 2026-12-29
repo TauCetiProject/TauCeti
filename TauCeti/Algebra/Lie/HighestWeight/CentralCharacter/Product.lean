@@ -88,6 +88,15 @@ theorem productCentralCharacter_productCenterEquiv_symm_tmul (ζ : Module.Dual K
       _root_.SymmetricAlgebra.lift ζ a * vermaCentralCharacter b lam c := by
   simp [productCentralCharacter]
 
+variable {Z} in
+/-- The dot action on the semisimple weight preserves the product central character. -/
+@[simp]
+theorem productCentralCharacter_dotAction (ζ : Module.Dual K Z)
+    (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
+    productCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =
+      productCentralCharacter b ζ lam := by
+  simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
+
 variable [IsAlgClosed K]
 
 /-! ### The isomorphisms -/
@@ -238,6 +247,6 @@ theorem productCentralCharacter_eq_iff {ζ ζ' : Module.Dual K Z} {lam mu : Modu
     have := congr($h ((productCenterEquiv K Z S).symm (1 ⊗ₜ c)))
     simpa using this
   · rintro ⟨rfl, w, rfl⟩
-    simp only [productCentralCharacter, vermaCentralCharacter_dotAction]
+    exact (productCentralCharacter_dotAction b ζ w lam).symm
 
 end TauCeti

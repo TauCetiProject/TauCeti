@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # Transfer of Paley–Walsh bounds under finite representability
@@ -20,6 +24,11 @@ dimensional, so almost isometric embeddings suffice to transfer the test. The bi
 have any joint law: measurability of their terminal prefix is the only assumption. The
 scalar coefficients are arbitrary, so the result applies both to real signs and to complex
 phases and contractions.
+
+For cotype, take the product of counting measure on the jump indices with the
+s-finite measure driving the bits. The same finite-dimensional comparison transfers
+the bound at each depth. On uniform cubes, `paleyWalshProcess_finiteWordBits` then
+gives the test for reflexivity in every finitely representable Banach space.
 
 ## References
 
@@ -102,5 +111,65 @@ theorem FinitelyRepresentable.paleyWalshProcess_transform_bound
         T.toLinearMap.map_paleyWalshProcess r 0 (fun k e ↦ a k • w k e) n ω
     rw [hm c, hm (fun _ ↦ 1)]
     simpa only [one_smul] using hF (fun k e ↦ T (w k e))
+
+private theorem aestronglyMeasurable_paleyWalshIncrement_prod {G : Type*}
+    [Neg G] [TopologicalSpace G] {n : ℕ} (hr : AEMeasurable (bitPrefix r n) μ)
+    (v : (j : ℕ) → (Fin j → Bool) → G) :
+    AEStronglyMeasurable (fun z : Fin n × Ω ↦ paleyWalshIncrement r v z.1 z.2)
+      (Measure.count.prod μ) := by
+  refine aestronglyMeasurable_uncurry_of_countable
+    (f := fun i : Fin n ↦ paleyWalshIncrement r v i) fun i ↦ ?_
+  rw [paleyWalshIncrement_eq_comp_bitPrefix]
+  refine StronglyMeasurable.of_discrete.aestronglyMeasurable.comp_aemeasurable
+    (aemeasurable_pi_iff.mpr fun j ↦ ?_)
+  simpa only [bitPrefix_apply, Fin.val_castLE] using hr.eval (Fin.castLE i.isLt j)
+
+-- Counting the jumps makes the left side of the cotype estimate a single Lᵠ seminorm.
+private theorem rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod {G : Type*} [SeminormedAddCommGroup G]
+    [SFinite μ] {n : ℕ} (hr : AEMeasurable (bitPrefix r n) μ) {q : ℝ} (hq : 0 < q)
+    (v : (j : ℕ) → (Fin j → Bool) → G) :
+    (∑ i : Fin n, eLpNorm (paleyWalshIncrement r v i) (.ofReal q) μ ^ q) ^ (1 / q) =
+      eLpNorm (fun z : Fin n × Ω ↦ paleyWalshIncrement r v z.1 z.2)
+        (.ofReal q) (Measure.count.prod μ) := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (aestronglyMeasurable_paleyWalshIncrement_prod hr v),
+    eLpNorm_count_eq_tsum (by simpa using hq) ENNReal.ofReal_ne_top, tsum_fintype,
+    ENNReal.toReal_ofReal hq.le]
+  simp only [eNorm_eq_self]
+
+/-- At each depth, a cotype estimate on zero-start Paley–Walsh paths passes to a
+finitely representable space with the same constant. The bits may have any joint law
+with a.e. measurable terminal prefix under an s-finite measure. -/
+theorem FinitelyRepresentable.paleyWalshProcess_cotype_bound [SFinite μ]
+    (h : FinitelyRepresentable 𝕜 E F) (n : ℕ) (hr : AEMeasurable (bitPrefix r n) μ)
+    {q : ℝ} (hq : 0 < q) {C : ℝ≥0∞}
+    (hF : ∀ v : (j : ℕ) → (Fin j → Bool) → F,
+      (∑ i : Fin n, eLpNorm (paleyWalshIncrement r v i) (.ofReal q) μ ^ q) ^ (1 / q) ≤
+        C * eLpNorm (paleyWalshProcess r 0 v n) (.ofReal q) μ)
+    (v : (j : ℕ) → (Fin j → Bool) → E) :
+    (∑ i : Fin n, eLpNorm (paleyWalshIncrement r v i) (.ofReal q) μ ^ q) ^ (1 / q) ≤
+      C * eLpNorm (paleyWalshProcess r 0 v n) (.ofReal q) μ := by
+  obtain ⟨S, hS, w, hw⟩ := exists_finiteDimensional_amplitudes (𝕜 := 𝕜) v n
+  let := hS
+  let d (z : Fin n × Ω) := paleyWalshIncrement r w z.1 z.2
+  have ht : eLpNorm d (.ofReal q) (Measure.count.prod μ) ≤
+      C * eLpNorm (paleyWalshProcess r 0 w n) (.ofReal q) μ := by
+    apply (h.submodule S).eLpNorm_le_of_forall_comp
+      (aestronglyMeasurable_paleyWalshIncrement_prod hr w)
+      (aestronglyMeasurable_paleyWalshProcess_of_aemeasurable_bitPrefix 0 w n (by simpa using hr))
+    intro T
+    have hT := hF (fun k e ↦ T (w k e))
+    rw [rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod hr hq] at hT
+    have hm := T.toLinearMap.map_paleyWalshProcess r 0 w n
+    simp only [ContinuousLinearMap.coe_coe, map_zero] at hm
+    simpa only [Function.comp_def, d, hm, map_paleyWalshIncrement _ (fun _ _ ↦ T)] using hT
+  rw [← S.subtypeₗᵢ.eLpNorm_comp d, ← S.subtypeₗᵢ.eLpNorm_comp (paleyWalshProcess r 0 w n)] at ht
+  rw [rpow_sum_eLpNorm_paleyWalshIncrement_eq_prod hr hq]
+  have hcoe (z : Fin n × Ω) : (d z : E) = paleyWalshIncrement r v z.1 z.2 := by
+    simp only [d, paleyWalshIncrement_apply]
+    split <;> simp [hw _ z.1.isLt]
+  have hterm (e) : ↑(paleyWalshProcess r 0 w n e : S) = paleyWalshProcess r 0 v n e := by
+    simp only [paleyWalshProcess_zero_eq_sum, Submodule.coe_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ hcoe (i, e)
+  simpa only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype, hcoe, hterm] using ht
 
 end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Underlying sets and residue fields of fibre products
@@ -41,12 +42,17 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
+* `AlgebraicGeometry.Scheme.Pullback.range_section_of_isPullback`: the points of a base change
+  lying over the image of a section form the image of the base-changed section.
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
+* `AlgebraicGeometry.Scheme.isEmpty_pullback_SpecMap_localizationAway_iff`: the base change of a
+  basic open `Spec R[1/r] ⟶ Spec R` along `t` is empty exactly when `r` vanishes at every point
+  of the source of `t`.
 * `AlgebraicGeometry.Scheme.Pullback.ofPointTensor_surjective`: `κ(x) ⊗[κ(s)] κ(y) ⟶ κ(t)` is
   surjective when `κ(x)` is integral over `κ(s)`.
 * `AlgebraicGeometry.Scheme.Pullback.closure_range_residueFieldMap_eq_top`: in that case `κ(t)`
@@ -78,6 +84,18 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
+
+/-- **The points over a section are the base-changed section.** Let `Y'` be the base change of
+`p : Y ⟶ S` along `t : S' ⟶ S`, with projections `πY : Y' ⟶ Y` and `q : Y' ⟶ S'`. If `s` is a
+section of `p` and `s'` a section of `q` with `s' ≫ πY = t ≫ s`, then the points of `Y'` lying
+over the image of `s` are exactly the image of `s'`. For instance, the base change of a rational
+point of a scheme over a field `K` along a field extension `K'/K` is the only point lying over
+it. -/
+theorem range_section_of_isPullback {S S' Y Y' : Scheme.{u}} {p : Y ⟶ S} {q : Y' ⟶ S'}
+    {t : S' ⟶ S} {πY : Y' ⟶ Y} (hY : IsPullback πY q p t) {s : S ⟶ Y} (hs : s ≫ p = 𝟙 S)
+    {s' : S' ⟶ Y'} (hs' : s' ≫ q = 𝟙 S') (w : s' ≫ πY = t ≫ s) :
+    Set.range s' = πY ⁻¹' Set.range s :=
+  range_fst_of_isPullback (hY.of_sections hs hs' w)
 
 /-- The first projection sends the image of a point under the diagonal back to that point. -/
 theorem fst_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
@@ -217,5 +235,22 @@ theorem natCard_preimage_fst_singleton_of_isPullback (H : IsPullback fst snd f g
     Nat.card (fst ⁻¹' {x}) = Nat.card (g ⁻¹' {f x}) := by
   rw [← Nat.card_image_of_injective hsnd, Scheme.image_preimage_eq_of_isPullback H,
     Set.image_singleton]
+
+/-- The base change of the basic open `Spec R[1/r] ⟶ Spec R` along `t : T ⟶ Spec R` is empty
+exactly when `r` lies in the image under `t` of every point of `T`. Here `R[1/r]` is any
+localization `A` of `R` away from `r`. -/
+theorem isEmpty_pullback_SpecMap_localizationAway_iff {R : Type u} [CommRing R] (r : R)
+    (A : Type u) [CommRing A] [Algebra R A] [IsLocalization.Away r A]
+    {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
+    IsEmpty ↥(pullback t (Spec.map (CommRingCat.ofHom (algebraMap R A)))) ↔
+      ∀ x : T, r ∈ (t x).asIdeal := by
+  -- On points, `Spec.map` of the localization map is `PrimeSpectrum.comap` (`Spec.map_apply`,
+  -- which holds by `rfl`), whose range is the basic open `D(r)`.
+  have h : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R A))) =
+      (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) :=
+    PrimeSpectrum.localization_away_comap_range A r
+  rw [← Set.range_eq_empty_iff (f := ⇑(pullback.fst t _)), Pullback.range_fst, h,
+    Set.eq_empty_iff_forall_notMem]
+  exact forall_congr' fun x => (not_congr (PrimeSpectrum.mem_basicOpen r (t x))).trans not_not
 
 end AlgebraicGeometry.Scheme
