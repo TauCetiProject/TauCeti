@@ -38,13 +38,15 @@ ideals they generate to be prime.
 
 ## Main definitions
 
-* `MvPolynomial.kroneckerAlgHom S L j`: the Kronecker substitution, which solves the equations
-  `P i = 0`, `i ∈ S`, for the coefficients of the pure powers of `X j`.
+* `TauCeti.MvPolynomial.kroneckerAlgHom S L j`: the Kronecker substitution, which solves the
+  equations `P i = 0`, `i ∈ S`, for the coefficients of the pure powers of `X j` in an algebra `L`
+  in which `X j` is invertible.
 
 ## Main results
 
-* `MvPolynomial.kroneckerAlgHom_eq_zero_iff`: the kernel of the Kronecker substitution consists of
-  the polynomials multiplied into the ideal of the forms by a power of `X j`.
+* `TauCeti.MvPolynomial.kroneckerAlgHom_eq_zero_iff`: the kernel of the Kronecker substitution with
+  values in the localization away from `X j` consists of the polynomials multiplied into the ideal
+  of the forms by a power of `X j`.
 * `TauCeti.MvPolynomial.isSMulRegular_X_quotient_span_genericForm`,
   `TauCeti.MvPolynomial.X_pow_mul_mem_span_genericForm_iff`: Hurwitz's theorem.
 * `TauCeti.MvPolynomial.isWeaklyRegular_map_genericForm`,
@@ -60,7 +62,7 @@ ideals they generate to be prime.
 ## Implementation notes
 
 Regularity and Hurwitz's theorem are proved together by induction on the number of forms. If `X j`
-is invertible, the equations `P i = 0` can be solved for the coefficients of the powers of `X j`;
+is invertible, the equations `P i = 0` can be solved for the coefficients of its pure powers;
 this *Kronecker substitution* shows that a further form is a nonzerodivisor modulo the given ones
 as soon as `X j` is one. In the induction step a variable is set to zero. We do not pass to a
 polynomial ring in fewer variables, but keep the ring and remove the terms containing this variable
@@ -138,8 +140,7 @@ private theorem coeff_truncForm_eq_zero_or (T : Set (CoeffIndex σ d)) (i : ι) 
       exact h ⟨t.property, ht⟩
     · simp
 
-/-- A nonempty truncated generic form is a nonzerodivisor: its leading coefficient is an
-indeterminate. -/
+/-- A truncated generic form in which at least one coefficient is kept is a nonzerodivisor. -/
 private theorem truncForm_mem_nonZeroDivisors {T : Set (CoeffIndex σ d)} {c : CoeffIndex σ d}
     (hc : c ∈ T) : truncForm k T c.1 ∈ nonZeroDivisors (FormRing k σ d) := by
   nontriviality FormRing k σ d
@@ -167,12 +168,13 @@ omit [Fintype σ] in
 private theorem setZero_X_self (j : σ) : setZero k d j (X j) = 0 := by simp [setZero]
 
 omit [Fintype σ] in
-private theorem sub_setZero_mem (j : σ) (f : FormRing k σ d) :
+private theorem sub_setZero_mem_span_X (j : σ) (f : FormRing k σ d) :
     f - setZero k d j f ∈ Ideal.span {(X j : FormRing k σ d)} := by
   rw [setZero, RingHom.coe_coe, Ideal.mem_span_singleton]
   exact X_dvd_sub_aeval_update_X_zero j f
 
-/-- Setting the variable `X j` to `0` truncates the generic forms. -/
+/-- Setting the variable `X j` to `0` removes the terms containing `X j` from the truncated generic
+forms. -/
 private theorem setZero_truncForm (T : Set (CoeffIndex σ d)) (j : σ) (i : ι) :
     setZero k d j (truncForm k T i) = truncForm k (T ∩ {c | c.2.val j = 0}) i := by
   classical
@@ -200,15 +202,17 @@ section Kronecker
 
 /-! ### The Kronecker substitution
 
-Solving the equations `P i = 0` for one coefficient of each form identifies the localization of the
-quotient by the forms with a localized polynomial ring. -/
+Solving the equations `P i = 0` for one coefficient of each form gives a map to the localization
+away from a monomial. A polynomial in its kernel is multiplied into the ideal of the forms by a
+power of that monomial. -/
 
 variable (T : Set (CoeffIndex σ d)) (S : Set ι) (a : ∀ i : ι, {s : σ →₀ ℕ // s.degree = d i})
   (L : Type*) [CommRing L] [Algebra (MvPolynomial σ (CoeffRing k σ d)) L]
 
 open scoped Classical in
-/-- The Kronecker substitution. It sends the coefficient `U_{i, a i}` to
-`U_{i, a i} - P i / X ^ a i` for `i ∈ S` and fixes the other coefficients and the variables. -/
+/-- The Kronecker substitution for the truncated generic forms `P i`. For `i ∈ S`, it sends the
+coefficient `U_{i, a i}` to `U_{i, a i} - P i / X ^ a i` if the monomial `X ^ a i` is invertible in
+`L`, and fixes it otherwise. It fixes the other coefficients and the variables. -/
 private noncomputable def kroneckerHom : FormRing k σ d →+* L :=
   eval₂Hom (eval₂Hom ((algebraMap (FormRing k σ d) L).comp (C.comp C)) fun c ↦
       algebraMap (FormRing k σ d) L (C (X c)) -
@@ -251,7 +255,8 @@ private theorem kroneckerHom_monomial_X_of_not (s : σ →₀ ℕ) {c : CoeffInd
   rw [kroneckerHom_monomial, kroneckerHom_C_X, ite_eq_right h, sub_zero, ← map_mul, C_mul_monomial,
     mul_one]
 
-/-- The Kronecker substitution subtracts the whole form from the term it solves for. -/
+/-- The Kronecker substitution subtracts the whole form from the term it solves for, if the monomial
+of this term is invertible in the target. -/
 private theorem kroneckerHom_monomial_X_self {i : ι} (hi : i ∈ S)
     (hu : IsUnit (algebraMap (FormRing k σ d) L (monomial (a i).val 1))) :
     kroneckerHom T S a L (monomial (a i).val (X ⟨i, a i⟩) : FormRing k σ d) =
@@ -261,7 +266,7 @@ private theorem kroneckerHom_monomial_X_self {i : ι} (hi : i ∈ S)
   rw [kroneckerHom_monomial, kroneckerHom_C_X, ite_eq_left ⟨hi, rfl⟩, sub_mul, mul_right_comm,
     Ring.inverse_mul_cancel _ hu, one_mul, ← map_mul, C_mul_monomial, mul_one]
 
-private theorem kroneckerHom_sub_mem (f : FormRing k σ d) :
+private theorem kroneckerHom_sub_algebraMap_mem_map_span (f : FormRing k σ d) :
     kroneckerHom T S a L f - algebraMap (FormRing k σ d) L f ∈
       (Ideal.span (truncForm k T '' S)).map (algebraMap (FormRing k σ d) L) := by
   classical
@@ -329,8 +334,9 @@ private theorem kroneckerHom_of_notMem_vars {p : FormRing k σ d}
     exact hp c.1 hcS s (hca ▸ hc)
 
 variable {T S L} in
-/-- The Kronecker substitution that solves for the coefficients of the pure powers of `X j` kills
-the forms, as soon as `X j` is invertible in the target. -/
+/-- The Kronecker substitution that solves for the coefficients of the pure powers of `X j`, with
+values in the localization away from `X j`, kills the ideal of the truncated generic forms indexed
+by `S`, if these coefficients are kept. -/
 private theorem span_le_ker_kroneckerHom {j : σ} [IsLocalization.Away (X j : FormRing k σ d) L]
     (hT : ∀ i ∈ S, (⟨i, purePower d j i⟩ : CoeffIndex σ d) ∈ T) :
     Ideal.span (truncForm k T '' S) ≤ RingHom.ker (kroneckerHom T S (purePower d j) L) := by
@@ -343,10 +349,10 @@ private theorem span_le_ker_kroneckerHom {j : σ} [IsLocalization.Away (X j : Fo
 variable {T S L} in
 /-- A power of `x` multiplies an element killed by a Kronecker substitution with values in the
 localization away from `x` into the ideal of the forms. -/
-private theorem exists_pow_mul_mem_of_kroneckerHom_eq_zero (x : FormRing k σ d)
+private theorem exists_pow_mul_mem_span_of_kroneckerHom_eq_zero (x : FormRing k σ d)
     [IsLocalization.Away x L] {f : FormRing k σ d} (hf : kroneckerHom T S a L f = 0) :
     ∃ n : ℕ, x ^ n * f ∈ Ideal.span (truncForm k T '' S) := by
-  have hmem := kroneckerHom_sub_mem T S a L f
+  have hmem := kroneckerHom_sub_algebraMap_mem_map_span T S a L f
   rw [hf, zero_sub, neg_mem_iff,
     IsLocalization.algebraMap_mem_map_algebraMap_iff (.powers x)] at hmem
   obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hmem
@@ -357,28 +363,35 @@ section KroneckerAlgHom
 variable (j : σ) [Algebra k L] [IsScalarTower k (MvPolynomial σ (CoeffRing k σ d)) L]
 
 /-- The **Kronecker substitution** for the generic forms `P i`, `i ∈ S`, and the variable `X j`,
-with values in an algebra `L` in which `X j` is invertible, such as the localization away from
-`X j`. It sends the coefficient `U` of `X j ^ d i` in `P i` to `U - P i / X j ^ d i`, for `i ∈ S`,
-and fixes the other coefficients and the variables. -/
-noncomputable def _root_.MvPolynomial.kroneckerAlgHom :
-    MvPolynomial σ (CoeffRing k σ d) →ₐ[k] L where
+with values in an algebra `L`. It is meant for an `L` in which `X j` is invertible, such as the
+localization away from `X j`. Then it sends the coefficient `U` of `X j ^ d i` in `P i` to
+`U - P i / X j ^ d i`, for `i ∈ S`, and fixes the other coefficients and the variables.
+
+The definition does not require `X j` to be invertible: it divides by `X j ^ d i` with
+`Ring.inverse`, so if `X j ^ d i` is not a unit in `L`, the coefficient of `X j ^ d i` in `P i` is
+fixed as well. -/
+-- `AlgHom` is spelled out because the source dot-notation lint reads a `→ₐ` result as a function
+-- arrow taking an explicit `MvPolynomial` argument, which `kroneckerAlgHom` does not have.
+noncomputable def kroneckerAlgHom : AlgHom k (MvPolynomial σ (CoeffRing k σ d)) L where
   toRingHom := kroneckerHom Set.univ S (purePower d j) L
   commutes' r := by
     rw [IsScalarTower.algebraMap_apply k (MvPolynomial σ (CoeffRing k σ d)) L]
     simp [kroneckerHom, algebraMap_apply]
 
-private theorem _root_.MvPolynomial.kroneckerAlgHom_apply (f : MvPolynomial σ (CoeffRing k σ d)) :
+private theorem kroneckerAlgHom_apply {f : MvPolynomial σ (CoeffRing k σ d)} :
     kroneckerAlgHom S L j f = kroneckerHom Set.univ S (purePower d j) L f := rfl
 
+/-- The Kronecker substitution fixes the variables. -/
 @[simp]
-theorem _root_.MvPolynomial.kroneckerAlgHom_X (v : σ) :
+theorem kroneckerAlgHom_X (v : σ) :
     kroneckerAlgHom S L j (X v : MvPolynomial σ (CoeffRing k σ d)) =
       algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (X v) := by
   rw [kroneckerAlgHom_apply, kroneckerHom_X]
 
 variable {S} in
-/-- The Kronecker substitution on the coefficients it solves for. -/
-theorem _root_.MvPolynomial.kroneckerAlgHom_C_X_of_mem
+/-- With values in the localization away from `X j`, the Kronecker substitution sends the
+coefficient `U` of `X j ^ d i` in `P i`, for `i ∈ S`, to `U - P i / X j ^ d i`. -/
+theorem kroneckerAlgHom_C_X_of_mem
     [IsLocalization.Away (X j : MvPolynomial σ (CoeffRing k σ d)) L] {c : CoeffIndex σ d}
     (hc : c.1 ∈ S) (hcj : c.2.val = Finsupp.single j (d c.1)) :
     kroneckerAlgHom S L j (C (X c) : MvPolynomial σ (CoeffRing k σ d)) =
@@ -395,7 +408,7 @@ theorem _root_.MvPolynomial.kroneckerAlgHom_C_X_of_mem
     purePower, ← X_pow_eq_monomial, hinv]
 
 /-- The Kronecker substitution fixes the coefficients it does not solve for. -/
-theorem _root_.MvPolynomial.kroneckerAlgHom_C_X_of_not {c : CoeffIndex σ d}
+theorem kroneckerAlgHom_C_X_of_not {c : CoeffIndex σ d}
     (h : ¬(c.1 ∈ S ∧ c.2.val = Finsupp.single j (d c.1))) :
     kroneckerAlgHom S L j (C (X c) : MvPolynomial σ (CoeffRing k σ d)) =
       algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (C (X c)) := by
@@ -406,12 +419,12 @@ theorem _root_.MvPolynomial.kroneckerAlgHom_C_X_of_not {c : CoeffIndex σ d}
 /-- **The kernel of the Kronecker substitution.** With values in the localization away from `X j`,
 the Kronecker substitution kills exactly the polynomials multiplied into the ideal of the generic
 forms indexed by `S` by a power of `X j`. The set `S` is arbitrary. -/
-theorem _root_.MvPolynomial.kroneckerAlgHom_eq_zero_iff
+theorem kroneckerAlgHom_eq_zero_iff
     [IsLocalization.Away (X j : MvPolynomial σ (CoeffRing k σ d)) L]
     {f : MvPolynomial σ (CoeffRing k σ d)} :
     kroneckerAlgHom S L j f = 0 ↔ ∃ n : ℕ, X j ^ n * f ∈ Ideal.span (genericForm k d '' S) := by
   rw [kroneckerAlgHom_apply, ← truncForm_univ]
-  refine ⟨exists_pow_mul_mem_of_kroneckerHom_eq_zero _ _, fun ⟨n, hn⟩ ↦ ?_⟩
+  refine ⟨exists_pow_mul_mem_span_of_kroneckerHom_eq_zero _ _, fun ⟨n, hn⟩ ↦ ?_⟩
   have := span_le_ker_kroneckerHom (j := j) (L := L) (fun _ _ ↦ Set.mem_univ _) hn
   rw [RingHom.mem_ker, map_mul, map_pow, kroneckerHom_X] at this
   exact ((IsLocalization.Away.algebraMap_isUnit (X j : FormRing k σ d)).pow
@@ -427,7 +440,8 @@ section Induction
 
 /-- If a pure power of `X j` occurs in every form and `X j` is regular modulo the forms indexed by
 `S`, then so is every further form. -/
-private theorem isSMulRegular_truncForm {T : Set (CoeffIndex σ d)} {S : Set ι} {j : σ}
+private theorem isSMulRegular_truncForm_quotient_span_truncForm {T : Set (CoeffIndex σ d)}
+    {S : Set ι} {j : σ}
     (hT : ∀ i, (⟨i, purePower d j i⟩ : CoeffIndex σ d) ∈ T)
     (hX : IsSMulRegular (FormRing k σ d ⧸ Ideal.span (truncForm k T '' S)) (X j : FormRing k σ d))
     {i : ι} (hi : i ∉ S) :
@@ -436,7 +450,7 @@ private theorem isSMulRegular_truncForm {T : Set (CoeffIndex σ d)} {S : Set ι}
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   intro f hf
   suffices h0 : kroneckerHom T S (purePower d j) L f = 0 by
-    obtain ⟨n, hn⟩ := exists_pow_mul_mem_of_kroneckerHom_eq_zero _ (X j) h0
+    obtain ⟨n, hn⟩ := exists_pow_mul_mem_span_of_kroneckerHom_eq_zero _ (X j) h0
     exact mem_of_isSMulRegular_quotient_of_smul_mem (hX.pow n) hn
   have := span_le_ker_kroneckerHom (L := L) (fun l _ ↦ hT l) hf
   rw [RingHom.mem_ker, smul_eq_mul, map_mul, kroneckerHom_truncForm_of_notMem T S _ L hi,
@@ -453,7 +467,7 @@ private theorem map_setZero_span_truncForm (T : Set (CoeffIndex σ d)) (S : Set 
 
 /-- If the form of index `i` is regular modulo the forms indexed by `S` after setting `X j` to
 zero, then it is regular modulo `X j` and these forms. -/
-private theorem isSMulRegular_truncForm_quotient_sup {T : Set (CoeffIndex σ d)} {S : Set ι}
+private theorem isSMulRegular_truncForm_quotient_span_X_sup {T : Set (CoeffIndex σ d)} {S : Set ι}
     {i : ι} {j : σ}
     (h : IsSMulRegular
       (FormRing k σ d ⧸ Ideal.span (truncForm k (T ∩ {c | c.2.val j = 0}) '' S))
@@ -465,7 +479,7 @@ private theorem isSMulRegular_truncForm_quotient_sup {T : Set (CoeffIndex σ d)}
     rw [← map_setZero_span_truncForm, Ideal.map_le_iff_le_comap]
     intro f hf
     rw [Ideal.mem_comap, ← sub_sub_cancel f (setZero k d j f)]
-    exact sub_mem (Ideal.mem_sup_right hf) (Ideal.mem_sup_left (sub_setZero_mem j f))
+    exact sub_mem (Ideal.mem_sup_right hf) (Ideal.mem_sup_left (sub_setZero_mem_span_X j f))
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   intro c hc
   have hc' := Ideal.mem_map_of_mem (setZero k d j) hc
@@ -473,12 +487,13 @@ private theorem isSMulRegular_truncForm_quotient_sup {T : Set (CoeffIndex σ d)}
     Ideal.span_singleton_eq_bot.mpr rfl, bot_sup_eq, map_setZero_span_truncForm, smul_eq_mul,
     map_mul, setZero_truncForm] at hc'
   rw [← sub_add_cancel c (setZero k d j c)]
-  exact add_mem (Ideal.mem_sup_left (sub_setZero_mem j c))
+  exact add_mem (Ideal.mem_sup_left (sub_setZero_mem_span_X j c))
     (hle (mem_of_isSMulRegular_quotient_of_smul_mem h hc'))
 
-/-- The inductive form of Hurwitz's theorem. The variables outside `J` may have been set to zero,
-that is, only those in `J` need to have all their pure powers left. -/
-private theorem isSMulRegular_X_quotient_truncForm (S : Finset ι) :
+/-- Hurwitz's theorem for truncated generic forms: if `S` has fewer elements than `J` and the
+coefficients of the pure powers of the variables in `J` are kept in every form, then every variable
+in `J` is a nonzerodivisor modulo the truncated forms indexed by `S`. -/
+private theorem isSMulRegular_X_quotient_span_truncForm (S : Finset ι) :
     ∀ (T : Set (CoeffIndex σ d)) (J : Finset σ),
       (∀ j ∈ J, ∀ i, (⟨i, purePower d j i⟩ : CoeffIndex σ d) ∈ T) → S.card < J.card → ∀ j ∈ J,
         IsSMulRegular (FormRing k σ d ⧸ Ideal.span (truncForm k T '' S))
@@ -500,8 +515,9 @@ private theorem isSMulRegular_X_quotient_truncForm (S : Finset ι) :
     obtain ⟨v, hv⟩ : (J.erase j).Nonempty := Finset.card_pos.mp (by omega)
     rw [Finset.coe_insert, Set.image_insert_eq, Ideal.span_insert]
     exact isSMulRegular_quotient_span_singleton_sup_of_swap (ih T J hT (by omega) j hj)
-      (isSMulRegular_truncForm_quotient_sup
-        (isSMulRegular_truncForm (hT' v hv) (ih _ _ hT' hcard' v hv) (Finset.mem_coe.not.mpr hi)))
+      (isSMulRegular_truncForm_quotient_span_X_sup
+        (isSMulRegular_truncForm_quotient_span_truncForm (hT' v hv) (ih _ _ hT' hcard' v hv)
+          (Finset.mem_coe.not.mpr hi)))
 
 end Induction
 
@@ -514,7 +530,7 @@ are variables. -/
 theorem isSMulRegular_X_quotient_span_genericForm {S : Finset ι} (hS : S.card < Fintype.card σ)
     (j : σ) : IsSMulRegular (MvPolynomial σ (CoeffRing k σ d) ⧸ Ideal.span (genericForm k d '' S))
       (X j : MvPolynomial σ (CoeffRing k σ d)) := by
-  have := isSMulRegular_X_quotient_truncForm (k := k) S (Set.univ : Set (CoeffIndex σ d))
+  have := isSMulRegular_X_quotient_span_truncForm (k := k) S (Set.univ : Set (CoeffIndex σ d))
     Finset.univ (fun _ _ _ ↦ Set.mem_univ _) hS j (Finset.mem_univ j)
   rwa [truncForm_univ] at this
 
@@ -527,8 +543,8 @@ theorem isSMulRegular_monomial_one_quotient_span_genericForm {S : Finset ι}
   exact Finset.prod_induction _ (IsSMulRegular _) (fun _ _ ↦ .mul) (.one _)
     fun j _ ↦ (isSMulRegular_X_quotient_span_genericForm hS j).pow _
 
-/-- **Hurwitz's theorem**, in terms of inertia forms: if a power of a variable multiplies `p` into
-the ideal of fewer generic forms than there are variables, then `p` lies in this ideal. -/
+/-- **Hurwitz's theorem**, in terms of inertia forms: a power of a variable multiplies `p` into the
+ideal of fewer generic forms than there are variables if and only if `p` lies in this ideal. -/
 theorem X_pow_mul_mem_span_genericForm_iff {S : Finset ι} (hS : S.card < Fintype.card σ)
     (j : σ) (n : ℕ) {p : MvPolynomial σ (CoeffRing k σ d)} :
     X j ^ n * p ∈ Ideal.span (genericForm k d '' S) ↔ p ∈ Ideal.span (genericForm k d '' S) :=
@@ -542,8 +558,8 @@ theorem isSMulRegular_genericForm_quotient_span_genericForm {S : Finset ι}
     IsSMulRegular (MvPolynomial σ (CoeffRing k σ d) ⧸ Ideal.span (genericForm k d '' S))
       (genericForm (σ := σ) k d i) := by
   obtain ⟨j⟩ : Nonempty σ := Fintype.card_pos_iff.mp (by omega)
-  have := isSMulRegular_truncForm (k := k) (T := (Set.univ : Set (CoeffIndex σ d)))
-    (j := j) (fun _ ↦ Set.mem_univ _)
+  have := isSMulRegular_truncForm_quotient_span_truncForm (k := k)
+    (T := (Set.univ : Set (CoeffIndex σ d))) (j := j) (fun _ ↦ Set.mem_univ _)
     (by rw [truncForm_univ]; exact isSMulRegular_X_quotient_span_genericForm hS j)
     (Finset.mem_coe.not.mpr hi)
   rwa [truncForm_univ] at this
@@ -637,8 +653,9 @@ theorem mem_span_genericForm_of_X_pow_mul_mem_span_insert {S : Finset ι}
   exact (X_pow_mul_mem_span_genericForm_iff hS j n).mp (mem_of_isSMulRegular_quotient_of_smul_mem
     ((isSMulRegular_monomial_one_quotient_span_genericForm hS c.2.val).pow m) hm)
 
-/-- An inertia form of at most as many generic forms as there are variables, in which some
-coefficient of the form of index `c.1` does not occur, is a combination of the other forms. -/
+/-- Let there be at most as many generic forms as variables. If a power of a variable multiplies `p`
+into the ideal of all the forms, and some coefficient `U_c` of the form of index `c.1` does not
+occur in `p`, then `p` lies in the ideal of the other forms. -/
 theorem mem_span_genericForm_compl_of_X_pow_mul_mem_span_range [Fintype ι]
     (hcard : Fintype.card ι ≤ Fintype.card σ) {c : CoeffIndex σ d}
     {p : MvPolynomial σ (CoeffRing k σ d)} (hp : ∀ s, c ∉ MvPolynomial.vars (p.coeff s)) {j : σ}

@@ -75,7 +75,8 @@ noncomputable def genericForm : MvPolynomial σ (CoeffRing k σ d) :=
 theorem genericForm_def :
     genericForm k d i = ∑ s : {s : σ →₀ ℕ // s.degree = d i}, monomial s.val (X ⟨i, s⟩) := (rfl)
 
-/-- The coefficient of an exponent of degree `d i` in the generic form is an indeterminate. -/
+/-- The coefficient of `X ^ s` in the generic form of index `i`, for `s` of degree `d i`, is the
+indeterminate `U_{i,s}`. -/
 @[simp]
 theorem coeff_genericForm (s : {s : σ →₀ ℕ // s.degree = d i}) :
     (genericForm k d i).coeff s.val = X ⟨i, s⟩ := by
@@ -111,6 +112,7 @@ variable (k : Type*) [CommSemiring k] {R : Type*} [CommSemiring R] [Algebra k R]
 noncomputable def coeffEval (F : ι → MvPolynomial σ R) : CoeffRing k σ d →ₐ[k] R :=
   aeval fun c ↦ (F c.1).coeff c.2.val
 
+/-- The specialization to `F` sends `U_{i,s}` to the coefficient of `X ^ s` in `F i`. -/
 @[simp]
 theorem coeffEval_X (F : ι → MvPolynomial σ R) (c : CoeffIndex σ d) :
     coeffEval k d F (X c) = (F c.1).coeff c.2.val :=
@@ -133,7 +135,8 @@ theorem coeffEval_genericForm (k' : Type*) [CommSemiring k'] [Algebra k k'] :
   ext <;> simp [algebraMap_apply]
 
 /-- **The generic forms specialize to every family of forms of the given degrees**, and only to
-those. -/
+those: specializing the coefficients to those of `F` takes the generic form of index `i` to `F i`
+exactly when `F i` is homogeneous of degree `d i`. -/
 theorem map_coeffEval_genericForm_iff {F : ι → MvPolynomial σ R} {i : ι} :
     (genericForm k d i).map (coeffEval k d F : CoeffRing k σ d →+* R) = F i ↔
       (F i).IsHomogeneous (d i) := by
@@ -144,7 +147,8 @@ theorem map_coeffEval_genericForm_iff {F : ι → MvPolynomial σ R} {i : ι} :
   · rw [coeff_genericForm k d i ⟨s, hs⟩, RingHom.coe_coe, coeffEval_X]
   · rw [coeff_genericForm_of_degree_ne k d i hs, map_zero, hF.coeff_eq_zero hs]
 
-/-- The generic forms specialize to every family of forms of the given degrees. -/
+/-- If `F i` is homogeneous of degree `d i`, then specializing the coefficients to those of `F`
+takes the generic form of index `i` to `F i`. -/
 alias ⟨_, map_coeffEval_genericForm⟩ := map_coeffEval_genericForm_iff
 
 end CoeffEval
