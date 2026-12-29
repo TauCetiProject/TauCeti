@@ -210,7 +210,7 @@ variable {f : ℂ → ℂ} {c z : ℂ} {ρ : ℝ} {k : ℕ}
 /-- **Centered Borel–Carathéodory inequality.** If the real part of a holomorphic
 function rises by at most `M` above its value at the center, this controls the full
 complex displacement. This includes the case of zero rise. -/
-theorem norm_sub_le_of_forall_mem_ball_re_sub_le {M : ℝ}
+theorem _root_.DifferentiableOn.norm_sub_le_of_forall_mem_ball_re_sub_le {M : ℝ}
     (hf : DifferentiableOn ℂ f (ball c ρ))
     (hM : ∀ w ∈ ball c ρ, (f w).re - (f c).re ≤ M) (hz : z ∈ ball c ρ) :
     ‖f z - f c‖ ≤ 2 * M * ‖z - c‖ / (ρ - ‖z - c‖) := by
