@@ -471,6 +471,15 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
 
+/-- A cell whose vertices are vertices of the cell `j` is the cell `j`. -/
+theorem eq_of_range_points_subset {i j : Fin M.numCells}
+    (h : range (M.cell i).points ⊆ range (M.cell j).points) : i = j := by
+  by_contra hij
+  have hK : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using convexHull_mono (𝕜 := ℝ) h
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty
+    ((M.disjoint_interior_closedInterior hij).eq_bot_of_le (interior_mono hK))
+
 /-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
 since their open cells are disjoint. -/
 theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
@@ -478,12 +487,7 @@ theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (
       ((M.cell i).faceOpposite a).closedInterior := by
   obtain ⟨a, ha⟩ : ∃ a, (M.cell i).points a ∉ range (M.cell j).points := by
     by_contra! h
-    have hsub : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
-      rw [← Affine.Simplex.convexHull_eq_closedInterior,
-        ← Affine.Simplex.convexHull_eq_closedInterior]
-      exact convexHull_mono (range_subset_iff.2 h)
-    obtain ⟨x, hx⟩ := (M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin
-    exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
+    exact hij (M.eq_of_range_points_subset (range_subset_iff.2 h))
   refine ⟨a, ?_⟩
   rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
     Affine.Simplex.range_faceOpposite_points]
