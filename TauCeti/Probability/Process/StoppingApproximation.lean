@@ -26,7 +26,9 @@ are the least points above it of growing finite sets of times. If the stopping t
 `t`, they can be chosen bounded by `t`
 (`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
 an almost surely right-continuous process along times which tend to a finite time and are eventually
-above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The rest of
+above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The process
+stopped at such times converges at every deterministic time
+(`TauCeti.tendsto_stoppedProcess_of_tendsto_of_le`), also if the limit time is infinite. The rest of
 the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
 
 Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity unchanged. The
@@ -251,6 +253,22 @@ theorem ae_tendsto_stoppedValue_of_tendsto_of_le {α Ω E ι : Type*} [Topologic
   exact tendsto_stoppedValue_of_tendsto_of_le X hτω hσω hleω
     (continuousWithinAt_Ioi_iff_Ici.1 (hXω _))
 
+/-- At every deterministic time `t`, the values of a process stopped at random times which tend from
+above to `τ` converge to its value stopped at `τ`, if the path is right-continuous at `min t τ`. The
+time `τ` may be infinite, and no measurability is needed. -/
+theorem tendsto_stoppedProcess_of_tendsto_of_le {α Ω E ι : Type*} [TopologicalSpace E]
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [Nonempty ι]
+    (X : ι → Ω → E) {l : Filter α} {σ : α → Ω → WithTop ι} {τ : Ω → WithTop ι} (t : ι) {ω : Ω}
+    (hσ : Tendsto (σ · ω) l (𝓝 (τ ω))) (hle : ∀ᶠ a in l, τ ω ≤ σ a ω)
+    (hX : ContinuousWithinAt (X · ω) (Ici (min (t : WithTop ι) (τ ω)).untopA)
+      (min (t : WithTop ι) (τ ω)).untopA) :
+    Tendsto (fun a ↦ stoppedProcess X (σ a) t ω) l (𝓝 (stoppedProcess X τ t ω)) := by
+  simp only [stoppedProcess_eq_stoppedValue_apply]
+  exact tendsto_stoppedValue_of_tendsto_of_le X
+    (σ := fun a ω ↦ min (t : WithTop ι) (σ a ω)) (τ := fun ω ↦ min (t : WithTop ι) (τ ω))
+    (min_lt_of_left_lt (WithTop.coe_lt_top t)).ne (tendsto_const_nhds.min hσ)
+    (hle.mono fun _ h ↦ min_le_min_left _ h) hX
+
 /-- Right-continuous paths converge along the dyadic approximations at a finite random time.
 No measurability hypothesis is needed for this pathwise assertion. -/
 theorem tendsto_stoppedValue_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E]
@@ -268,17 +286,9 @@ theorem tendsto_stoppedProcess_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E
     (hX : ContinuousWithinAt (fun u => X u ω)
       (Ici (min (t : WithTop ℝ≥0) (τ ω)).untopA) (min (t : WithTop ℝ≥0) (τ ω)).untopA) :
     Tendsto (fun n => stoppedProcess X (fun ω => dyadicCeilTime n (τ ω)) t ω)
-      atTop (𝓝 (stoppedProcess X τ t ω)) := by
-  have hfinite : min (t : WithTop ℝ≥0) (τ ω) ≠ ⊤ :=
-    ne_of_lt (lt_of_le_of_lt (min_le_left _ _) (WithTop.coe_lt_top t))
-  have hmin : Tendsto (fun n => min (t : WithTop ℝ≥0) (dyadicCeilTime n (τ ω)))
-      atTop (𝓝 (min (t : WithTop ℝ≥0) (τ ω))) :=
-    tendsto_const_nhds.min (tendsto_dyadicCeilTime (τ ω))
-  simp only [stoppedProcess_eq_stoppedValue_apply]
-  exact tendsto_stoppedValue_of_tendsto_of_le X
-      (σ := fun n ω => min (t : WithTop ℝ≥0) (dyadicCeilTime n (τ ω)))
-      (τ := fun ω => min (t : WithTop ℝ≥0) (τ ω)) (ω := ω) hfinite hmin
-      (Eventually.of_forall fun n => min_le_min_left _ (le_dyadicCeilTime n _)) hX
+      atTop (𝓝 (stoppedProcess X τ t ω)) :=
+  tendsto_stoppedProcess_of_tendsto_of_le X t (tendsto_dyadicCeilTime (τ ω))
+    (Eventually.of_forall fun n => le_dyadicCeilTime n _) hX
 
 end TauCeti
 
