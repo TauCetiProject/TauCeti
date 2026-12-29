@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Complex
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
-import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # The Hodge star of differential forms with values in a vector bundle
