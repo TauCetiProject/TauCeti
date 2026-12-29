@@ -163,8 +163,9 @@ theorem lieTreeMultilinearMap_apply_leaves (v : X → L) (t : FreeMagma X) :
 
 /-- **Relabelling the leaf occurrences.** For arbitrary new labels `r i` of the leaf occurrences of
 `t`, there is a tree with leaves `r 0, r 1, …`, in order, whose evaluation at every family `v` is
-the multilinear map of `t` at the values `v (r i)`. In particular, expanding the arguments of the
-multilinear map in a spanning family gives evaluations of trees at that family. -/
+the multilinear map of `t` at the values `v (r i)`. In particular, expanding the arguments in a
+spanning family writes the value of the multilinear map as a linear combination of evaluations of
+trees at that family. -/
 theorem exists_lieTreeMultilinearMap_eq_lieTreeEval (t : FreeMagma X) (r : Fin t.length → Y) :
     ∃ t' : FreeMagma Y, t'.leaves = List.ofFn r ∧
       ∀ v : Y → L, lieTreeMultilinearMap R L t (fun i => v (r i)) = lieTreeEval v t' := by
