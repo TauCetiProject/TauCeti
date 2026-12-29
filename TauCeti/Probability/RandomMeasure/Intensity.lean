@@ -81,7 +81,7 @@ theorem _root_.AEMeasurable.intensity_apply_eq_zero_iff (hN : AEMeasurable N P) 
   exact (bind_apply₀ hB hN).trans (lintegral_eq_zero_of_ae_eq_zero h)
 
 /-- Finite intensity on a measurable set makes its real mass integrable. -/
-theorem _root_.AEMeasurable.integrable_measureReal_of_intensity_ne_top
+theorem _root_.AEMeasurable.integrable_toReal_of_intensity_ne_top
     (hN : AEMeasurable N P) {B : Set X}
     (hB : MeasurableSet B) (hfin : intensity P N B ≠ ∞) :
     Integrable (fun ω ↦ (N ω B).toReal) P := by

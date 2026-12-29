@@ -93,7 +93,7 @@ theorem integrable_intensityEstimator (hN : AEMeasurable N P) (μ : Measure S)
     Integrable (fun ω ↦ μ.intensityEstimator W (N ω)) P := by
   simp_rw [intensityEstimator_eq_toReal_div]
   have hN' := PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  exact (hN'.integrable_measureReal_of_intensity_ne_top hW hfin).div_const _
+  exact (hN'.integrable_toReal_of_intensity_ne_top hW hfin).div_const _
 
 /-- **Mean of the intensity estimator.** If the intensity measure `Λ` of an almost everywhere
 measurable point process is finite on the measurable window `W`, the estimator has mean
@@ -155,7 +155,7 @@ theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
-  exact (hN.memLp_two_measureReal_of_factorialMomentMeasure_ne_top hW hfin₂).mul_const _
+  exact (hN.memLp_two_toReal_of_factorialMomentMeasure_ne_top hW hfin₂).mul_const _
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure
 `α₂` is finite on `W × W`, then `Var λ̂ = (Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²` in `ℝ`. -/
@@ -166,8 +166,8 @@ theorem variance_intensityEstimator [IsProbabilityMeasure P] (hN : AEMeasurable 
       ((intensity P (fun ω ↦ (N ω : Measure S)) W).toReal +
           (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal -
           (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal ^ 2) / (μ W).toReal ^ 2 := by
-  have hmem := hN.memLp_two_measureReal_of_factorialMomentMeasure_ne_top hW hfin₂
-  have hsq := hN.integral_measureReal_sq_eq_factorialMomentMeasure_add_intensity hW hfin₂
+  have hmem := hN.memLp_two_toReal_of_factorialMomentMeasure_ne_top hW hfin₂
+  have hsq := hN.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hW hfin₂
   have hfin := hN.intensity_ne_top_of_factorialMomentMeasure_ne_top hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
   rw [variance_mul_const, variance_eq_sub hmem]
