@@ -31,15 +31,8 @@ base ring.
 ## References
 
 * [Stacks, Theorem 30.20.5](https://stacks.math.columbia.edu/tag/02OC) for the comparison map.
-* [Stacks, Lemma 52.28.2](https://stacks.math.columbia.edu/tag/0EL2) for the stalkwise use of
-  Krull intersection. The argument extends the section detection for functions in
-  `TauCeti.AlgebraicGeometry.AdicThickeningSystem.GlobalSections` to module sections.
-* The completed-base separation argument adapts
-  `Scheme.Hom.completionToInfinitesimalFiberSections_injective` in
-  `TauCeti.AlgebraicGeometry.AdicThickeningSystem.InfinitesimalFiberSections`, which draws on
-  [QPainleve's ideal-sheaf completion
-  file](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Completion.lean)
-  (Apache-2.0).
+* `TauCeti.AlgebraicGeometry.AdicThickeningSystem.ModuleSections` for section detection
+  on thickenings and the sources of the separation argument.
 -/
 
 public section
@@ -89,12 +82,10 @@ private noncomputable def infinitesimalFiberSectionsQuotientMap (n : ℕ) :
   refine ((J ^ (n + 1) • ⊤ : Submodule R Γ(M, ⊤)).liftQ
     (g.pullbackSectionsBaseLinear M ⊤ sq) (Submodule.smul_le.mpr ?_)).toAddMonoidHom
   intro r hr s _
-  rw [LinearMap.mem_ker, Hom.pullbackSectionsBaseLinear_apply,
-    base_smul_globalSections, LinearMap.map_smulₛₗ]
-  have hz : (g.app ⊤).hom (baseRingToGlobalSections R X r) = 0 := by
-    rw [baseRingToGlobalSections_apply]
-    exact (pX).appTop_baseRingToGlobalSections_eq_zero_on_infinitesimalFiber J n hr
-  rw [hz, zero_smul]
+  have hr' : algebraMap R S r = 0 := by
+    rw [Ideal.Quotient.algebraMap_eq]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
+  rw [LinearMap.mem_ker, _root_.map_smul, ← algebraMap_smul S r, hr', zero_smul]
 
 @[simp]
 private theorem infinitesimalFiberSectionsQuotientMap_mk (n : ℕ) (s : Γ(M, ⊤)) :
@@ -102,6 +93,8 @@ private theorem infinitesimalFiberSectionsQuotientMap_mk (n : ℕ) (s : Γ(M, �
       (M.toFormalSections K s).val n := by
   rw [coe_toFormalSections_apply, Hom.pullbackSectionsLE_top]
   dsimp only [infinitesimalFiberSectionsQuotientMap]
+  -- The lift carries local scalar instances for sections over the preimage of `⊤`.
+  -- The goal uses sections over `⊤`, where instance search cannot recover these instances.
   erw [LinearMap.toAddMonoidHom_coe, Submodule.liftQ_apply]
   exact @Hom.pullbackSectionsBaseLinear_apply ..
 
@@ -126,8 +119,7 @@ a completed section modulo `J ^ (n + 1)` and restricts the result to the fibre. 
 noncomputable def completedSectionsToFormalSections :
     AdicCompletion J Γ(M, ⊤) →+ M.formalSections K := by
   let T := M.formalSectionsTower K
-  let P := AdicCompletion J Γ(M, ⊤)
-  exact @Tower.limLift T P inferInstance (completedSectionsToFormalSectionsComponent M J)
+  exact T.limLift (completedSectionsToFormalSectionsComponent M J)
     (infinitesimalFiberSectionsQuotientMap_compatible M J)
 
 /-- If a global section represents a completed section modulo `J ^ (n + 1)`, their
@@ -137,10 +129,9 @@ theorem completedSectionsToFormalSections_apply_of_eval_eq (x : AdicCompletion J
       Submodule.Quotient.mk s) :
     (M.completedSectionsToFormalSections J x).val n = (M.toFormalSections K s).val n := by
   let T := M.formalSectionsTower K
-  let P := AdicCompletion J Γ(M, ⊤)
   have h : (M.completedSectionsToFormalSections J x).val n =
       completedSectionsToFormalSectionsComponent M J n x :=
-    @Tower.coe_limLift_apply T P inferInstance (completedSectionsToFormalSectionsComponent M J)
+    T.coe_limLift_apply (completedSectionsToFormalSectionsComponent M J)
       (infinitesimalFiberSectionsQuotientMap_compatible M J) x n
   exact h.trans ((congrArg (infinitesimalFiberSectionsQuotientMap M J n) hs).trans
     (infinitesimalFiberSectionsQuotientMap_mk M J n s))
@@ -195,8 +186,8 @@ private theorem pullbackSections_completedSection_eq_of_eval_eq
   exact h
 
 /-- For a coherent module on a proper scheme over a Noetherian affine base, the degree-zero
-comparison is injective. Flat base change to the completed base identifies the source with the
-global sections of the pulled-back module. -/
+comparison is injective. A completed section is zero if its restriction to every infinitesimal
+fibre is zero. -/
 theorem completedSectionsToFormalSections_injective
     [IsProper pX] [M.IsFinitePresentation] :
     Function.Injective (M.completedSectionsToFormalSections J) := by

@@ -35,8 +35,14 @@ says that the ring `Γ(X, 𝒪_X)` is the limit of the rings `Γ(V(I ^ (n + 1)),
 neighbourhoods (`Scheme.Modules.bijective_toFormalSections_unit_iff`).
 
 The transitions of the tower are the restriction maps of the presheaf `(T, h) ↦ Γ(T, h^* M)` on the
-schemes over `X` (`Scheme.Modules.bigSectionsRestrictLE`). No finiteness or quasi-coherence of `M`
-is assumed.
+schemes over `X` (`Scheme.Modules.bigSectionsRestrictLE`).
+These constructions apply to arbitrary modules.
+
+For finite type quasi-coherent modules on a locally Noetherian scheme,
+`Scheme.Modules.toFormalSections_injective` detects sections when every point specializes to
+the support of the ideal sheaf. For a closed map to an affine base,
+`Scheme.Modules.toFormalSections_injective_of_isClosedMap` applies to fibres over an ideal
+in the Jacobson radical.
 
 ## Main definitions
 
@@ -51,6 +57,14 @@ is assumed.
 
 * [The Stacks Project, Lemma 52.15.1](https://stacks.math.columbia.edu/tag/0EKP), which relates the
   bijectivity of this comparison for vector bundles to the full faithfulness of completion.
+* [Stacks, Lemma 52.28.2](https://stacks.math.columbia.edu/tag/0EL2) for stalkwise Krull
+  intersection.
+* The section detection argument extends the structure-sheaf proof formerly in
+  `AdicThickeningSystem.GlobalSections` and the completed-base argument in
+  `AdicThickeningSystem.InfinitesimalFiberSections`. Both draw on
+  [QPainleve's ideal-sheaf completion
+  file](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Completion.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -154,6 +168,15 @@ theorem bijective_toFormalSections_iff_of_iso (e : M ≅ N) :
 
 /-! ### Functions -/
 
+private theorem toFormalSections_unit_apply (I : X.IdealSheafData) (s : Γ(X, ⊤)) (n : ℕ) :
+    ((𝟙_ X.Modules).toFormalSections I s).val n =
+      (pullbackObjUnitIso (toScheme X I n)).inv.app ⊤ ((toScheme X I n).appTop s) :=
+  (coe_toFormalSections_apply (𝟙_ X.Modules) I s n).trans <|
+    ((toScheme X I n).pullbackSectionsLE_top (𝟙_ X.Modules) s).trans <|
+    (Iso.modules_hom_inv_id_app_apply (pullbackObjUnitIso (toScheme X I n)) ⊤ _).symm.trans <|
+      congrArg ((pullbackObjUnitIso (toScheme X I n)).inv.app ⊤)
+        (Hom.pullbackObjUnitIso_hom_app_pullbackSections (toScheme X I n) ⊤ s)
+
 /-- **Formal sections of the structure sheaf are formal functions.** Every formal section of `𝒪_X`
 along `V(I)` comes from a unique global section if and only if the ring `Γ(X, 𝒪_X)` is the limit of
 the rings `Γ(V(I ^ (n + 1)), 𝒪)` of functions on the infinitesimal neighbourhoods. -/
@@ -175,10 +198,7 @@ theorem bijective_toFormalSections_unit_iff :
       (bigSectionsRestrict_pullbackObjUnitIso_inv f r)
   have ht (n : ℕ) (f : Γ(X, ⊤)) : ((𝟙_ X.Modules).toFormalSections I f).val n =
       e n ((toScheme X I n).appTop f) :=
-    (coe_toFormalSections_apply (𝟙_ X.Modules) I f n).trans <|
-      ((toScheme X I n).pullbackSectionsLE_top (𝟙_ X.Modules) f).trans <|
-      (Iso.modules_hom_inv_id_app_apply (pullbackObjUnitIso (toScheme X I n)) ⊤ _).symm.trans <|
-        congrArg (e n) (Hom.pullbackObjUnitIso_hom_app_pullbackSections (toScheme X I n) ⊤ f)
+    toFormalSections_unit_apply I f n
   rw [Function.bijective_iff_existsUnique]
   refine ⟨fun h ↦ ⟨fun n ↦ ?_, fun a ha ↦ ?_⟩, fun h x ↦ ?_⟩
   · rw [← CommRingCat.hom_comp, ← Hom.comp_appTop, ι_toScheme]
@@ -219,8 +239,10 @@ theorem toFormalSections_injective {X : Scheme.{u}} [IsLocallyNoetherian X]
       let i := formalCompletion.toScheme X I n
       have hres : i.pullbackSections M ⊤ s = 0 := by
         have h := congrArg (fun t : M.formalSections I ↦ t.val n) hs
-        have hzero : (0 : M.formalSections I).val n = 0 := rfl
-        rw [coe_toFormalSections_apply, hzero] at h
+        -- Display the subgroup coercion so that `AddSubgroup.coe_zero` can rewrite it.
+        change (M.toFormalSections I s : ∀ n, (M.formalSectionsTower I).obj n) n =
+          ((0 : M.formalSections I) : ∀ n, (M.formalSectionsTower I).obj n) n at h
+        rw [coe_toFormalSections_apply, AddSubgroup.coe_zero, Pi.zero_apply] at h
         exact (i.pullbackSectionsLE_top M s).symm.trans h
       let η := (pullbackPushforwardAdjunction i).unit.app M
       have hker := i.ker_stalkₗ_unit_app_of_isClosedImmersion M y
@@ -236,6 +258,44 @@ theorem toFormalSections_injective {X : Scheme.{u}} [IsLocallyNoetherian X]
   rw [← M.presheaf.germ_stalkSpecializes (Opens.mem_top y) hxy]
   simp only [ConcreteCategory.comp_apply, map_zero, hgerm y hy]
 
+end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open Modules formalCompletion
+
+/-- On a locally Noetherian scheme where every point specializes to the support of `I`, a
+global function vanishing on every positive thickening defined by `I` is zero. -/
+theorem eq_zero_of_forall_formalCompletionToScheme_appTop_eq_zero
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (I : X.IdealSheafData)
+    (hI : ∀ x : X, ∃ y ∈ I.support, x ⤳ y) {s : Γ(X, ⊤)}
+    (hs : ∀ n : ℕ, (toScheme X I n).appTop s = 0) : s = 0 := by
+  apply (toFormalSections_injective (𝟙_ X.Modules) I hI)
+  apply Tower.lim_ext _
+  intro n
+  have hz : (((𝟙_ X.Modules).toFormalSections I) (0 : Γ(𝟙_ X.Modules, ⊤)) :
+      ∀ n, ((𝟙_ X.Modules).formalSectionsTower I).obj n) n = 0 := by
+    rw [map_zero, AddSubgroup.coe_zero, Pi.zero_apply]
+  exact (toFormalSections_unit_apply I s n).trans <|
+    (congrArg ((pullbackObjUnitIso (toScheme X I n)).inv.app ⊤) (hs n)).trans <|
+      (map_zero _).trans hz.symm
+
+end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open IdealSheafData in
+/-- Under a closed map to an affine base, every point specializes into the inverse image of
+the vanishing locus of an ideal contained in the Jacobson radical. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_specializes_mem_support_comap_ofIdealSpec
+    {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+    (hf : IsClosedMap f) (J : Ideal R) (hJ : J ≤ Ring.jacobson R) (x : X) :
+    ∃ y ∈ ((ofIdealSpec J).comap f).support, x ⤳ y := by
+  obtain ⟨y, hxy, hy⟩ := hf.exists_specializes_le_asIdeal hJ x
+  refine ⟨y, ?_, hxy⟩
+  rw [support_comap]
+  exact (mem_support_ofIdealSpec_iff (R := .of R) J (f y)).mpr hy
+
 open IdealSheafData in
 /-- For a closed map from a locally Noetherian scheme to an affine base, restriction to the
 infinitesimal fibres of an ideal in the Jacobson radical detects global sections of a
@@ -244,16 +304,12 @@ theorem toFormalSections_injective_of_isClosedMap {R : Type u} [CommRing R]
     {X : Scheme.{u}} [IsLocallyNoetherian X] (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
     (f : X ⟶ Spec (.of R)) (hf : IsClosedMap f)
     (J : Ideal R) (hJ : J ≤ Ring.jacobson R) :
-    Function.Injective (M.toFormalSections ((ofIdealSpec J).comap f)) := by
-  apply M.toFormalSections_injective
-  intro x
-  obtain ⟨y, hxy, hy⟩ := hf.exists_specializes_le_asIdeal hJ x
-  refine ⟨y, ?_, hxy⟩
-  rw [support_comap]
-  exact (mem_support_ofIdealSpec_iff (R := .of R) J (f y)).mpr hy
+    Function.Injective (M.toFormalSections ((ofIdealSpec J).comap f)) :=
+  M.toFormalSections_injective _ (f.exists_specializes_mem_support_comap_ofIdealSpec hf J hJ)
 
-/-- Pullback along a morphism of formal completions preserves vanishing of global sections
-on each infinitesimal neighbourhood. -/
+/-- For a morphism `a : Y ⟶ X` with `I.comap a ≤ L`, a global section vanishing on the `n`-th
+infinitesimal neighbourhood of `V(I)` pulls back to a section vanishing on the `n`-th
+infinitesimal neighbourhood of `V(L)`. -/
 theorem pullbackSections_zero_on_thickening {X Y : Scheme.{u}} (M : X.Modules)
     (a : Y ⟶ X) (I : X.IdealSheafData) (L : Y.IdealSheafData) (hL : I.comap a ≤ L)
     (n : ℕ) (s : Γ(M, ⊤))
@@ -264,11 +320,12 @@ theorem pullbackSections_zero_on_thickening {X Y : Scheme.{u}} (M : X.Modules)
   let iY := formalCompletion.toScheme Y L n
   let m := (formalCompletion.map a hL).app n
   have sq : CommSq m iY iX a := ⟨formalCompletion.map_app_toScheme a hL n⟩
-  have h := pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M
-    ⊤ ⊤ iX.preimage_top.ge ⊤ a.preimage_top.ge ⊤ m.preimage_top.ge iY.preimage_top.ge s
-  have hs' : iX.pullbackSectionsLE M ⊤ ⊤ iX.preimage_top.ge s = 0 :=
-    (iX.pullbackSectionsLE_top M s).trans hs
-  rw [hs', map_zero, map_zero, Hom.pullbackSectionsLE_top, Hom.pullbackSectionsLE_top] at h
-  exact h.symm
+  have h := pullbackCompIsoOfCommSq_hom_app_pullbackSections sq M s
+  -- The two pullbacks along the top and left edges preserve the zero section.
+  refine h.symm.trans ?_
+  exact (congrArg (fun t : Γ((pullback iX).obj M, ⊤) ↦
+    ((pullbackCompIsoOfCommSq sq).hom.app M).app ⊤
+      (m.pullbackSections ((pullback iX).obj M) ⊤ t)) hs).trans
+      ((congrArg _ (map_zero (m.pullbackSections ((pullback iX).obj M) ⊤))).trans (map_zero _))
 
 end AlgebraicGeometry.Scheme.Modules
