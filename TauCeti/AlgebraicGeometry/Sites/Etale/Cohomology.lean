@@ -46,9 +46,10 @@ variable {Y : Scheme.{u}} [HasExt.{t'} (Sheaf (smallEtaleTopology Y) AddCommGrpC
 /-- The pullback `Hⁿ(Y, F) → Hⁿ(X, f^* F)` on étale cohomology along a morphism of schemes
 `f : X ⟶ Y`, where `f^* F` is the inverse image as a sheaf of `Λ`-modules. This abbreviates
 `CategoryTheory.Sheaf.H.pullbackModule` for the base change functor between the small étale sites,
-whose lemmas apply to it: it is natural in `F` by `CategoryTheory.Sheaf.H.pullbackModule_map`, and
-`CategoryTheory.Sheaf.extConstantEquivH_mapExtPrecomp` describes it on the groups `Extⁿ(Λ, F)` for
-the constant sheaf `Λ`. -/
+whose lemmas apply to it: it is natural in `F` by `CategoryTheory.Sheaf.H.pullbackModule_map`,
+commutes with connecting homomorphisms by `CategoryTheory.Sheaf.H.pullbackModule_δ`, and is
+described on the groups `Extⁿ(Λ, F)` for the constant sheaf `Λ` by
+`CategoryTheory.Sheaf.extConstantEquivH_mapExtPrecomp`. -/
 abbrev Hom.etaleHPullback (F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
     EtaleH.{t'} F n →+ EtaleH.{t} ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj F) n :=
   Sheaf.H.pullbackModule (smallEtaleTopology X) f.smallEtaleBaseChange F n

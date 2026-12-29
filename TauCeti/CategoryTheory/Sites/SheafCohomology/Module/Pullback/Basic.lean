@@ -32,6 +32,7 @@ abelian sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.constantIntToForget`)
 
 * `CategoryTheory.Sheaf.H.pullbackModule`: the pullback `Hⁿ(F) → Hⁿ(u^* F)`.
 * `CategoryTheory.Sheaf.H.pullbackModule_map`: its naturality in `F`.
+* `CategoryTheory.Sheaf.H.pullbackModule_δ`: its compatibility with connecting homomorphisms.
 * `CategoryTheory.Functor.sheafPullback_map_constantIntToForget`: compatibility of the morphisms
   `ℤ ⟶ Λ` with inverse image.
 * `CategoryTheory.Sheaf.extConstantEquivH_mapExtPrecomp`: the description of the pullback on
@@ -96,6 +97,30 @@ lemma H.pullbackModule_map {F G : Sheaf J (ModuleCat.{w} Λ)} (φ : F ⟶ G) {n 
   rw [Functor.comp_map, Functor.comp_map] at h
   rw [H.pullbackModule_apply, H.pullbackModule_apply, H.pullback_naturality]
   simp only [H.map_apply, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
+
+/-- The pullback on the cohomology of sheaves of modules commutes with the connecting homomorphisms
+of a short exact sequence of sheaves of `Λ`-modules and of its inverse image. -/
+lemma H.pullbackModule_δ [HasSheafify J (ModuleCat.{w} Λ)] [HasSheafify K (ModuleCat.{w} Λ)]
+    [PreservesFiniteLimits (u.sheafPullback (ModuleCat.{w} Λ) J K)]
+    {S : ShortComplex (Sheaf J (ModuleCat.{w} Λ))} (hS : S.ShortExact) (n₀ n₁ : ℕ)
+    (h : n₀ + 1 = n₁)
+    (x : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj S.X₃) n₀) :
+    H.pullbackModule.{t₁, t₂} K u S.X₁ n₁
+        (H.δ (hS.map_of_exact (sheafCompose J (forget₂ _ AddCommGrpCat.{w}))) n₀ n₁ h x) =
+      H.δ ((hS.map_of_exact (u.sheafPullback (ModuleCat.{w} Λ) J K)).map_of_exact
+          (sheafCompose K (forget₂ _ AddCommGrpCat.{w}))) n₀ n₁ h
+        (H.pullbackModule.{t₁, t₂} K u S.X₃ n₀ x) := by
+  rw [H.pullbackModule_apply, H.pullbackModule_apply]
+  -- `(S.map F).map G` is `S.map (F ⋙ G)` by definition, and the comparison is natural.
+  let φ : (S.map (sheafCompose J (forget₂ _ AddCommGrpCat.{w}))).map
+      (u.sheafPullback AddCommGrpCat.{w} J K) ⟶
+      (S.map (u.sheafPullback (ModuleCat.{w} Λ) J K)).map
+        (sheafCompose K (forget₂ _ AddCommGrpCat.{w})) :=
+    S.mapNatTrans
+      (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}))
+  exact H.map_pullback_δ (u.sheafPullback AddCommGrpCat.{w} J K)
+    (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv
+    (hS.map_of_exact _) ((hS.map_of_exact _).map_of_exact _) φ n₀ n₁ h x
 
 end Sheaf
 

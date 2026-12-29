@@ -20,8 +20,8 @@ The cup product `CategoryTheory.ShiftedHom.derivedCup` has values in the cohomol
 tensor product. This file composes it with the morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`
 (`TauCeti.derivedTensorSingle`) to define
 `Hⁱ(A) × Hʲ(B) → Hⁿ(A ⊗ B)` for `i + j = n`, on Mathlib's groups `Ext`, and proves that it is
-bilinear, natural in `A` and `B`, compatible with exact monoidal functors, and given in degree `0`
-by the tensor product of morphisms.
+bilinear, graded commutative, natural in `A` and `B`, compatible with exact monoidal functors, and
+given in degree `0` by the tensor product of morphisms.
 
 ## Main declarations
 
@@ -31,6 +31,7 @@ by the tensor product of morphisms.
 * `CategoryTheory.Abelian.Ext.cup_hom`: its description in any derived category of `C`.
 * `CategoryTheory.Abelian.Ext.cupLinearMap`: the cup product as a bilinear map.
 * `CategoryTheory.Abelian.Ext.cup_naturality`: naturality in both coefficients.
+* `CategoryTheory.Abelian.Ext.cup_comm`: graded commutativity.
 * `CategoryTheory.Abelian.Ext.mk₀_cup`, `CategoryTheory.Abelian.Ext.cup_mk₀`,
   `CategoryTheory.Abelian.Ext.mk₀_cup_mk₀`: cup products with classes of degree `0`.
 * `CategoryTheory.Functor.mapExtUnit`: the map `Hⁿ(A) → Hⁿ(F A)` for an exact lax monoidal functor
@@ -93,6 +94,16 @@ theorem cup_naturality (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
       x.cup y h ≫ ((singleFunctor C 0).map (f ⊗ₘ g))⟦n⟧' := by
   rw [cup_eq, cup_eq, derivedCup_naturality, Category.assoc, Category.assoc, ← Functor.map_comp,
     ← Functor.map_comp, Category.assoc, derivedTensorSingle_naturality]
+
+/-- **Graded commutativity.** The braiding `A ⊗ B ≅ B ⊗ A` sends `x ∪ y` to
+`(-1)^(i*j) • (y ∪ x)`. -/
+theorem cup_comm (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
+    (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) (h : i + j = n) :
+    x.cup y h ≫ ((singleFunctor C 0).map (β_ A B).hom)⟦n⟧' =
+      (i * j).negOnePow • y.cup x ((add_comm j i).trans h) := by
+  rw [cup_eq, cup_eq, Category.assoc, ← Functor.map_comp,
+    ← derivedTensorBraiding_hom_comp_derivedTensorSingle, Functor.map_comp, ← Category.assoc,
+    derivedCup_comm, Linear.units_smul_comp]
 
 /-- The unit class is a left unit for the cup product with values in `A ⊗ B`. -/
 @[simp]
@@ -393,6 +404,16 @@ theorem cup_naturality (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (
   let := HasDerivedCategory.standard C
   ext
   simp only [cup_hom, comp_hom, mk₀_hom, ShiftedHom.comp_mk₀, ShiftedHom.cup_naturality]
+
+/-- **Graded commutativity of the cup product.** For `x ∈ Hⁱ(A)` and `y ∈ Hʲ(B)`, the braiding
+`A ⊗ B ≅ B ⊗ A` sends `x ∪ y` to `(-1)^(i*j) • (y ∪ x)`. -/
+theorem cup_comm (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (h : i + j = n) :
+    (x.cup y h).comp (mk₀ (β_ A B).hom) (add_zero n) =
+      (i * j : ℤ).negOnePow • y.cup x ((add_comm j i).trans h) := by
+  let := HasDerivedCategory.standard C
+  ext
+  rw [comp_hom, mk₀_hom, ShiftedHom.comp_mk₀, cup_hom, ShiftedHom.cup_comm, ← cup_hom,
+    Units.smul_def, Units.smul_def, ← homAddEquiv_apply, ← homAddEquiv_apply, map_zsmul]
 
 /-- The cup product with a class of degree `0` on the left. -/
 @[simp]

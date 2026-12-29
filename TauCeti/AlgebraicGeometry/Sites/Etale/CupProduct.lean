@@ -59,7 +59,8 @@ variable {X : Scheme.{u}} {Λ : Type u} [CommRing Λ]
 /-- **The cup product on étale cohomology.** For étale sheaves of `Λ`-modules `F` and `G` on a
 scheme `X`, the biadditive map `Hⁱ(X, F) × Hʲ(X, G) → Hⁿ(X, F ⊗ G)` for `i + j = n`. This
 abbreviates `CategoryTheory.Sheaf.H.cup` for the small étale site, whose lemmas apply to it: it is
-natural in `F` and `G` by `CategoryTheory.Sheaf.H.map_cup_map`, `Λ`-linear in each class by
+natural in `F` and `G` by `CategoryTheory.Sheaf.H.map_cup_map`, graded commutative by
+`CategoryTheory.Sheaf.H.cup_comm`, `Λ`-linear in each class by
 `CategoryTheory.Sheaf.H.map_smul_cup` and `CategoryTheory.Sheaf.H.cup_map_smul`, and has a two-sided
 unit by `CategoryTheory.Sheaf.H.mk₀_intToForgetUnit_cup` and
 `CategoryTheory.Sheaf.H.cup_mk₀_intToForgetUnit`. -/
