@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Algebra.Lie.Orthogonal.TypeD.Basic
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Basic lemmas for the split odd orthogonal Lie algebra
@@ -20,7 +21,7 @@ type-`D` relations `LieAlgebra.Orthogonal.typeD.apply_inr_inr`,
 
 ## Main results
 
-* `LieAlgebra.Orthogonal.typeB.mem_iff` and `LieAlgebra.Orthogonal.typeB.fromBlocks_mem_iff`:
+* `LieAlgebra.Orthogonal.typeB.mem_iff` and `Matrix.fromBlocks_mem_typeB_iff`:
   characterizations of membership in the split type-`B` Lie algebra as a matrix equation and by
   anisotropic/isotropic blocks.
 * `LieAlgebra.Orthogonal.typeB.ofTypeD` and `LieAlgebra.Orthogonal.typeB.toTypeD`:
@@ -58,7 +59,7 @@ theorem mem_iff (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) :
 /-- A block matrix `[[a, b], [c, d]]` lies in the split type-`B` Lie algebra if and only if
 `4 • a = 0`, the anisotropic column satisfies `c = -(2 • (JD * bᵀ))`, and the isotropic block `d`
 lies in the split type-`D` Lie algebra. -/
-theorem fromBlocks_mem_iff {a : Matrix Unit Unit R} {b : Matrix Unit (ι ⊕ ι) R}
+theorem _root_.Matrix.fromBlocks_mem_typeB_iff {a : Matrix Unit Unit R} {b : Matrix Unit (ι ⊕ ι) R}
     {c : Matrix (ι ⊕ ι) Unit R} {d : Matrix (ι ⊕ ι) (ι ⊕ ι) R} :
     fromBlocks a b c d ∈ typeB ι R ↔
       (4 : R) • a = 0 ∧ c = -((2 : R) • (JD ι R * bᵀ)) ∧ d ∈ typeD ι R := by
@@ -96,7 +97,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 column. -/
 def ofTypeD : typeD ι R →ₗ⁅R⁆ typeB ι R where
   toFun X := ⟨fromBlocks 0 0 0 (X : Matrix (ι ⊕ ι) (ι ⊕ ι) R),
-    fromBlocks_mem_iff.mpr ⟨by simp, by simp, X.property⟩⟩
+    fromBlocks_mem_typeB_iff.mpr ⟨by simp, by simp, X.property⟩⟩
   map_add' X Y := by
     apply Subtype.ext
     simp only [AddMemClass.coe_add, fromBlocks_add, add_zero]
@@ -105,23 +106,19 @@ def ofTypeD : typeD ι R →ₗ⁅R⁆ typeB ι R where
     simp only [SetLike.val_smul, fromBlocks_smul, smul_zero, RingHom.id_apply]
   map_lie' {X Y} := by
     apply Subtype.ext
-    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, fromBlocks_multiply,
-      Matrix.zero_mul, Matrix.mul_zero, zero_add, sub_eq_add_neg, fromBlocks_add,
-      fromBlocks_neg, neg_zero, add_zero]
+    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.fromBlocks_mul_sub_mul,
+      Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add, sub_self]
 
 /-- The isotropic block of a native type-`B` matrix. -/
 def toTypeD : typeB ι R →ₗ[R] typeD ι R where
   toFun X := ⟨(X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R).toBlocks₂₂,
-    (fromBlocks_mem_iff.mp (by rw [fromBlocks_toBlocks]; exact X.property)).2.2⟩
+    (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact X.property)).2.2⟩
   map_add' X Y := by
     apply Subtype.ext
-    ext i j
-    simp only [AddMemClass.coe_add, Matrix.toBlocks₂₂, Matrix.of_apply, Matrix.add_apply]
+    simp only [AddMemClass.coe_add, Matrix.toBlocks₂₂_add]
   map_smul' c X := by
     apply Subtype.ext
-    ext i j
-    simp only [SetLike.val_smul, RingHom.id_apply, Matrix.toBlocks₂₂, Matrix.of_apply,
-      Matrix.smul_apply]
+    simp only [SetLike.val_smul, RingHom.id_apply, Matrix.toBlocks₂₂_smul]
 
 /-- Zero extension has a zero anisotropic row and column. -/
 @[simp]
@@ -157,14 +154,11 @@ section EntryRelations
 theorem apply_inl_inl (A : typeB ι R) (h2 : IsRegular (2 : R)) (u v : Unit) :
     (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) (.inl u) (.inl v) = 0 := by
   have h := congrFun (congrFun
-    (fromBlocks_mem_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).1 u) v
+    (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).1 u) v
   simp only [Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul, toBlocks₁₁, Matrix.of_apply] at h
   have h22 : (2 : R) * 2 = 4 := by norm_num
-  apply h2.left
-  apply h2.left
-  dsimp only
-  rw [mul_zero, mul_zero, ← mul_assoc, h22]
-  exact h
+  have h4 : IsRegular (4 : R) := by simpa only [h22] using h2.mul h2
+  exact h4.left.mul_left_eq_zero_iff.mp h
 
 /-- In a type-`B` matrix, the anisotropic column at the first isotropic half is determined by the
 anisotropic row at the second. -/
@@ -173,7 +167,7 @@ theorem apply_inr_inl_inl (A : typeB ι R) (i : ι) (u : Unit) :
     (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) (.inr (.inl i)) (.inl u) =
       -(2 * (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) (.inl u) (.inr (.inr i))) := by
   have h := congrFun (congrFun
-    (fromBlocks_mem_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).2.1 (.inl i)) u
+    (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).2.1 (.inl i)) u
   simpa [toBlocks₂₁, toBlocks₁₂, JD, Matrix.mul_apply, Matrix.one_apply] using h
 
 /-- In a type-`B` matrix, the anisotropic column at the second isotropic half is determined by the
@@ -183,7 +177,7 @@ theorem apply_inr_inr_inl (A : typeB ι R) (i : ι) (u : Unit) :
     (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) (.inr (.inr i)) (.inl u) =
       -(2 * (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) R) (.inl u) (.inr (.inl i))) := by
   have h := congrFun (congrFun
-    (fromBlocks_mem_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).2.1 (.inr i)) u
+    (fromBlocks_mem_typeB_iff.mp (by rw [fromBlocks_toBlocks]; exact A.property)).2.1 (.inr i)) u
   simpa [toBlocks₂₁, toBlocks₁₂, JD, Matrix.mul_apply, Matrix.one_apply] using h
 
 /-- In a type-`B` matrix, the upper-right isotropic block is skew-symmetric. -/
