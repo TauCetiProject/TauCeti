@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
+import TauCeti.Analysis.Calculus.Deriv.Second
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
@@ -92,10 +92,8 @@ theorem analyticOnNhd_discPullback [NormedAddCommGroup E] [NormedSpace ℂ E]
   let q : ℂ → ℂ := fun w ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)
   have hq : AnalyticAt ℂ q w := analyticOnNhd_discCoordinateHomeomorph_symm z w hw
   have hw' : ‖w‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using hw
-  have hqpos : 0 < (q w).im := by
-    have hpos := ((discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw')).im_pos
-    rw [← coe_im, coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk] at hpos
-    simpa only [q] using hpos
+  have hqpos : 0 < (q w).im :=
+    z.im_discCoordinateInv_pos (Complex.UnitDisc.mk w hw')
   have hF : AnalyticAt ℂ (fun w ↦ f (ofComplex (q w))) w := by
     have hfq := (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hf
       hqpos).comp hq
@@ -152,14 +150,10 @@ theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self [MulAction �
   have hD : denom (mapGL ℝ g) τ ≠ 0 := denom_ne_zero _ _
   have hcoord : discCoordinate z (g • τ) =
       denom (mapGL ℝ g) z ^ (-2 : ℤ) * discCoordinate z τ := by
-    rw [discCoordinate_specialLinearGroup_smul_of_smul_eq_self hg]
-    have hmap : mapGL ℝ g = toGL g := by
-      ext i j
-      simp [mapGL_coe_matrix]
-    rw [← hmap]
-    rw [Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self hg]
-    rw [div_eq_mul_inv]
-    norm_num [zpow_neg, pow_two, mul_inv_rev]
+    simpa only [pslMk_smul, Matrix.SpecialLinearGroup.smulDeriv_coe,
+      zpow_neg, zpow_ofNat] using
+      discCoordinate_psl_smul_of_smul_eq_self
+        (q := (g : PSL(2, ℝ))) (by rwa [pslMk_smul]) τ
   rw [← hcoord, discPullback_discCoordinate, discPullback_discCoordinate, hf]
   have hdisp := coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hg τ
   have hscalar : (((g • τ : ℍ) : ℂ) - conj (z : ℂ)) ^ k *
