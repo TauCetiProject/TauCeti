@@ -39,7 +39,7 @@ When `S` is compact and connected, `f` takes a single value on the image of `i`,
 constant `lam` works on a whole neighbourhood of the image
 (`IsNondegenerateCriticalSubmanifold.exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet`).
 
-Consequently a negative gradient trajectory converging to a point of a Morse–Bott critical
+Consequently a negative gradient trajectory with a cluster point on a Morse–Bott critical
 submanifold converges to it exponentially fast in the Riemannian distance
 (`exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` in the same namespace), by
 the decay theorem `TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`
@@ -70,7 +70,7 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 * `exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet`: the same with one constant on a
   neighbourhood of a compact connected Morse–Bott critical submanifold.
 * `exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`: a trajectory of
-  `-grad f` converging to a point of the submanifold converges to it exponentially fast.
+  `-grad f` with a cluster point on the submanifold converges to it exponentially fast.
 
 In the namespace `TauCeti.IsMorseBottFamily`:
 
@@ -142,22 +142,22 @@ theorem exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet
   rintro _ ⟨s, rfl⟩
   exact hconst s ▸ hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s
 
-/-- **A trajectory converging to a point of a Morse–Bott critical submanifold converges to it
+/-- **A trajectory with a cluster point on a Morse–Bott critical submanifold converges to it
 exponentially fast.** Let `i : S → M` be a nondegenerate critical submanifold of a `C²` function
 `f`, with `i` of class `C²`, and let the metric be `C¹`. If the maximal integral curve `γ` of
-`-grad f` through `x` converges to a point `i s` of the submanifold, then the Riemannian distance
+`-grad f` through `x` has a cluster point `i s` on the submanifold, then the Riemannian distance
 from `γ t` to `i s` is at most `C * exp (-μ * t)` for some `μ, C > 0` and all large `t`. -/
 theorem exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient [T2Space M]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     (hi : i.IsNondegenerateCriticalSubmanifold f) (hn : 2 ≤ n) (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    {x : M} {s : S} (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 (i s))) :
+    {x : M} {s : S} (hs : MapClusterPt (i s) atTop (maximalIntegralCurve (-mgradient I f) x)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) (i s) ≤
         ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   exact TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
-    (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s) hconv hf
+    (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s) hs hf
 
 end SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 

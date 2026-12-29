@@ -58,8 +58,8 @@ fails, so neither the convergence theorem for isolated critical points nor the e
 of a Morse–Bott function applies.
 
 The tails of these trajectories have finite length, with a bound that is uniform on each level of
-`f`. For every value `b` there is one constant `c > 0` such that every trajectory `γ` converging to
-a point at level `b` has, for all large `t`, tail length and distance to its limit `p` after time
+`f`. For every value `b` there is one constant `c > 0` such that every trajectory `γ` with a
+cluster point `p` at level `b` has, for large `t`, tail length and distance to `p` after time
 `t` at most
 
 `4 (f (γ t) - b) ^ (1 / 4) / c`
@@ -227,12 +227,12 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
 /-- **The tails of the negative gradient flow of the norm square of a torus moment map have
 uniformly bounded length.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`,
 for every value `b` there is a constant `c > 0` with the following property. If the maximal
-integral curve `γ` of `-grad f` through `x`, for `f = ‖T ∘ μ‖²`, converges to a point `p` with
+integral curve `γ` of `-grad f` through `x`, for `f = ‖T ∘ μ‖²`, has a cluster point `p` with
 `f p = b`, then for all large `t` both the Riemannian length of every piece of `γ` starting at time
 `t` and the Riemannian distance from `γ t` to `p` are at most `4 (f (γ t) - b) ^ (1 / 4) / c`. -/
 theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ) :
     ∃ c > 0, ∀ x p, ‖T (μ p)‖ ^ 2 = b →
-      Tendsto (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) atTop (𝓝 p) →
+      MapClusterPt p atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) →
       ∀ᶠ t in atTop,
         (∀ s, Manifold.pathELength I'
           (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) t s ≤
@@ -249,7 +249,7 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   -- One Łojasiewicz constant serves the whole level set `f⁻¹(b)`, which is compact.
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T
     ((isClosed_singleton.preimage hf.continuous).isCompact) (b := b) fun _ hx ↦ hx
-  refine ⟨c, hc, fun x p hp hconv ↦ ?_⟩
+  refine ⟨c, hc, fun x p hp hcl ↦ ?_⟩
   have hfp : f p = b := hp
   have hlojp : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' f y‖ := by
     rw [hfp]
@@ -259,9 +259,9 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
     field_simp
   filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf
-    (by norm_num) hc hlojp hconv,
+    (by norm_num) hc hlojp hcl,
     eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf
-    (by norm_num) hc hlojp hconv] with t hlen hdist
+    (by norm_num) hc hlojp hcl] with t hlen hdist
   rw [hbound, hfp] at hlen hdist
   exact ⟨hlen, hdist⟩
 
