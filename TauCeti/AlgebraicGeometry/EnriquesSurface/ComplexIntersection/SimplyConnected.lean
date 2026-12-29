@@ -13,8 +13,8 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 
 import TauCeti.AlgebraicTopology.Homotopy.Relative.ConnectedMap
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Data.Fin.Sum
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Exact
 import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -67,67 +67,10 @@ private theorem enriquesPrefix_homogeneous {k : ℕ} (hk : k ≤ 3) (j : Fin k) 
     (enriquesPrefix hk j).IsHomogeneous 2 :=
   isHomogeneous_enriquesQuadric _
 
-/-- Each Enriques equation is nonzero, as evaluation at the first coordinate vector gives one. -/
-theorem enriquesQuadric_ne_zero (j : Fin 3) : enriquesQuadric j ≠ 0 := by
-  intro h
-  have hv := eval_enriquesQuadric (Pi.single (0 : Fin 6) (1 : ℂ)) j
-  rw [h, map_zero] at hv
-  simp [Pi.single_apply] at hv
-
-private theorem enriquesPrefix_card_support {k : ℕ} (hk : k ≤ 3) {v : Fin 6 → ℂ}
-    (hv : v ≠ 0) (hz : ∀ j, eval v (enriquesPrefix hk j) = 0) :
-    k < #{i | v i ≠ 0} := by
-  classical
-  let s : Finset (Fin 6) := Finset.univ.filter fun i ↦ v i ≠ 0
-  by_contra! hs
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
-  have hnode : Injective (fun i : Fin 6 ↦ (i.val + 1 : ℂ)) :=
-    (add_left_injective 1).comp (Nat.cast_injective.comp Fin.val_injective)
-  obtain ⟨j, hj, hsum⟩ := exists_lt_card_sum_mul_pow_ne_zero (s := s) (w := fun i ↦ v i ^ 2)
-    hnode.injOn ⟨i, by simpa [s] using hi, pow_ne_zero 2 hi⟩
-  have hz' := hz ⟨j, hj.trans_le hs⟩
-  change eval v (enriquesQuadric ⟨j, (hj.trans_le hs).trans_le hk⟩) = 0 at hz'
-  rw [eval_enriquesQuadric] at hz'
-  apply hsum
-  calc
-    ∑ i ∈ s, v i ^ 2 * (i.val + 1 : ℂ) ^ j =
-        ∑ i ∈ s, (i.val + 1 : ℂ) ^ j * v i ^ 2 :=
-      Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-    _ = ∑ i, (i.val + 1 : ℂ) ^ j * v i ^ 2 :=
-      Finset.sum_subset (Finset.subset_univ s) fun i _ hi' ↦ by
-        have : v i = 0 := by simpa [s] using hi'
-        simp [this]
-    _ = 0 := hz'
-
-private theorem enriquesPrefix_rank {k : ℕ} (hk : k ≤ 3) {v : Fin 6 → ℂ}
-    (hv : v ≠ 0) (hz : ∀ j, eval v (enriquesPrefix hk j) = 0) :
-    Surjective (jacobiMatrixAt (enriquesPrefix hk) v).mulVec := by
-  classical
-  by_cases h : k = 3
-  · subst k
-    exact mulVec_surjective_jacobiMatrixAt_enriquesQuadric hv hz
-  have hc := enriquesPrefix_card_support hk hv hz
-  obtain ⟨t, ht, htc⟩ := Finset.exists_subset_card_eq hc.le
-  let e : Fin k ≃ t := (t.equivFinOfCardEq htc).symm
-  have hvₑ (j : Fin k) : v (e j) ≠ 0 := by simpa using ht (e j).property
-  have hnode : Injective (fun i : Fin 6 ↦ (i.val + 1 : ℂ)) :=
-    (add_left_injective 1).comp (Nat.cast_injective.comp Fin.val_injective)
-  refine LinearIndependent.mulVec_surjective (Fintype.linearIndependent_iff.mpr fun c hc' ↦ ?_)
-  refine congrFun (Matrix.eq_zero_of_forall_index_sum_mul_pow_eq_zero
-    (f := fun j ↦ ((e j : Fin 6).val + 1 : ℂ))
-    (hnode.comp (Subtype.val_injective.comp e.injective)) fun j ↦ ?_)
-  have hj := congrFun hc' (e j)
-  simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, jacobiMatrixAt_apply,
-    enriquesPrefix, eval_pderiv_enriquesQuadric, Fin.val_castLE, smul_eq_mul, Pi.zero_apply] at hj
-  have h' : (2 * v (e j)) * ∑ i, c i * ((e j : Fin 6).val + 1 : ℂ) ^ (i : ℕ) = 0 := by
-    rw [← hj, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  exact (mul_eq_zero.mp h').resolve_left (mul_ne_zero two_ne_zero (hvₑ j))
-
 private theorem enriquesPrefix_rank_rep {k : ℕ} (hk : k ≤ 3)
     (L : ℙ ℂ (Fin 6 → ℂ)) (hL : L ∈ complexProjectiveZeroLocus (enriquesPrefix hk)) :
     Surjective (jacobiMatrixAt (enriquesPrefix hk) L.rep).mulVec :=
-  enriquesPrefix_rank hk L.rep_ne_zero
+  mulVec_surjective_jacobiMatrixAt_enriquesQuadric_castLE hk L.rep_ne_zero
     ((mem_complexProjectiveZeroLocus_iff_eval_rep (enriquesPrefix_homogeneous hk) L).mp hL)
 
 /-- The Enriques cover contains the line of a vector with squared coordinates
@@ -232,16 +175,16 @@ theorem isSmoothEmbedding_enriquesPrefixInclusion (k : ℕ) (hk : k + 1 ≤ 3) :
     (isSmoothEmbedding_enriquesPrefix (k + 1) hk)
     (isSmoothEmbedding_enriquesPrefix k (Nat.le_of_succ_le hk))
 
-/-- The ordering that appends the next equation after the previous prefix. -/
-private def enriquesAppendIndex (k : ℕ) : Fin k ⊕ Unit ≃ Fin (k + 1) :=
-  (Equiv.sumCongr (Equiv.refl _) finOneEquiv.symm).trans finSumFinEquiv
-
 private theorem enriquesPrefix_sumElim {k : ℕ} (hk : k + 1 ≤ 3) :
     Sum.elim (enriquesPrefix (Nat.le_of_succ_le hk))
         (fun _ : Unit ↦ enriquesQuadric ⟨k, by omega⟩) =
-      enriquesPrefix hk ∘ enriquesAppendIndex k := by
+      enriquesPrefix hk ∘ finSumUnitEquiv k := by
   funext j
-  rcases j with j | ⟨⟩ <;> rfl
+  rcases j with j | ⟨⟩
+  · simp only [Sum.elim_inl, Function.comp_apply, finSumUnitEquiv_inl]
+    rfl
+  · simp only [Sum.elim_inr, Function.comp_apply, finSumUnitEquiv_inr]
+    rfl
 
 private theorem enriquesPrefix_succ_eq_inter {k : ℕ} (hk : k + 1 ≤ 3) :
     enriquesPrefixZeroSet (k + 1) hk =
@@ -249,7 +192,7 @@ private theorem enriquesPrefix_succ_eq_inter {k : ℕ} (hk : k + 1 ≤ 3) :
         complexProjectiveZeroLocus (fun _ : Unit ↦ enriquesQuadric ⟨k, by omega⟩) := by
   unfold enriquesPrefixZeroSet
   rw [← complexProjectiveZeroLocus_sumElim, enriquesPrefix_sumElim hk]
-  exact (complexProjectiveZeroLocus_comp_of_surjective _ (enriquesAppendIndex k).surjective).symm
+  exact (complexProjectiveZeroLocus_comp_of_surjective _ (finSumUnitEquiv k).surjective).symm
 
 private theorem enriquesPrefix_sumElim_rank {k : ℕ} (hk : k + 1 ≤ 3) :
     ∀ L ∈ complexProjectiveZeroLocus (Sum.elim (enriquesPrefix (Nat.le_of_succ_le hk))
@@ -257,13 +200,16 @@ private theorem enriquesPrefix_sumElim_rank {k : ℕ} (hk : k + 1 ≤ 3) :
       Surjective (jacobiMatrixAt (Sum.elim (enriquesPrefix (Nat.le_of_succ_le hk))
         (fun _ : Unit ↦ enriquesQuadric ⟨k, by omega⟩)) L.rep).mulVec := by
   rw [enriquesPrefix_sumElim hk,
-    complexProjectiveZeroLocus_comp_of_surjective _ (enriquesAppendIndex k).surjective]
-  intro L hL y
-  let e := enriquesAppendIndex k
-  obtain ⟨w, hw⟩ := enriquesPrefix_rank_rep hk L hL (y ∘ e.symm)
-  refine ⟨w, funext fun i ↦ ?_⟩
-  simpa only [Matrix.mulVec, dotProduct, jacobiMatrixAt_apply, Function.comp_apply,
-    Equiv.symm_apply_apply] using congrFun hw (e i)
+    complexProjectiveZeroLocus_comp_of_surjective _ (finSumUnitEquiv k).surjective]
+  intro L hL
+  have hmat : (jacobiMatrixAt (enriquesPrefix hk ∘ finSumUnitEquiv k) L.rep).mulVec =
+      (fun g ↦ g ∘ finSumUnitEquiv k) ∘ (jacobiMatrixAt (enriquesPrefix hk) L.rep).mulVec := by
+    funext w
+    ext i
+    simp [Matrix.mulVec, dotProduct, jacobiMatrixAt_apply]
+  rw [hmat]
+  exact (finSumUnitEquiv k).injective.surjective_comp_right.comp
+    (enriquesPrefix_rank_rep hk L hL)
 
 /-- **Successive Enriques sections have 2-connected inclusions.** The relative Lefschetz range
 covers both degrees one and two in all three parent dimensions. The section in the parent
@@ -292,11 +238,8 @@ theorem enriquesPrefixInclusion_isNConnected (k : ℕ) (hk : k + 1 ≤ 3) :
       exact subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_hypersurface
         hp hg (by decide) hX htrans hd b
   have hpre : (Subtype.val ⁻¹' Y : Set X) = B := by
-    ext x
-    change (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Y ↔
-      (x : ℙ ℂ (Fin 6 → ℂ)) ∈ complexProjectiveZeroLocus (fun _ : Unit ↦ g)
-    rw [show Y = _ from enriquesPrefix_succ_eq_inter hk, mem_inter_iff]
-    exact and_iff_right x.property
+    rw [show Y = _ from enriquesPrefix_succ_eq_inter hk]
+    exact Subtype.preimage_coe_self_inter X _
   let e : Y ≃ₜ B := (Homeomorph.Set.preimageVal
     (enriquesPrefixZeroSet_succ_subset k hk)).symm.trans (Homeomorph.setCongr hpre)
   have hcomp : enriquesPrefixInclusion k hk = (ContinuousMap.subtypeVal B).comp e.toContinuousMap :=
@@ -308,15 +251,13 @@ private noncomputable def enriquesPrefixZeroHomeomorph :
     enriquesPrefixZeroSet 0 (by decide) ≃ₜ ℙ ℂ (Fin 6 → ℂ) :=
   (Homeomorph.setCongr enriquesPrefixZeroSet_zero).trans (Homeomorph.Set.univ _)
 
-/-- The first quadric embeds 2-connectedly in the ambient native projective space. -/
+/-- The first quadric embeds 2-connectedly in the ambient native projective space. The subtype
+map is the inclusion of its range in the empty prefix, which is everything. -/
 theorem enriquesFirstSection_isNConnected :
-    (ContinuousMap.subtypeVal (enriquesPrefixZeroSet 1 (by decide))).IsNConnected 2 := by
-  have heq : ContinuousMap.subtypeVal (enriquesPrefixZeroSet 1 (by decide)) =
-      enriquesPrefixZeroHomeomorph.toContinuousMap.comp
-        (enriquesPrefixInclusion 0 (by decide)) :=
-    ContinuousMap.ext fun _ ↦ rfl
-  rw [heq, enriquesPrefixZeroHomeomorph.isWeakHomotopyEquivalence.isNConnected_comp_iff]
-  exact enriquesPrefixInclusion_isNConnected 0 (by decide)
+    (ContinuousMap.subtypeVal (enriquesPrefixZeroSet 1 (by decide))).IsNConnected 2 :=
+  (ContinuousMap.isNConnected_iff_isNConnected_inclusion IsEmbedding.subtypeVal Subtype.range_val
+    (enriquesPrefixZeroSet_succ_subset 0 (by decide)) enriquesPrefixZeroSet_zero).2
+    (enriquesPrefixInclusion_isNConnected 0 (by decide))
 
 private theorem enriquesZeroSet_subset_secondSection :
     enriquesZeroSet ⊆ enriquesPrefixZeroSet 2 (by decide) :=
