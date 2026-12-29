@@ -184,6 +184,8 @@ lemma actionLeftEquivalence_unitIso_inv_app (g : G) (d : D) :
     (actionLeftEquivalence D g).unitIso.inv.app d =
       (αₗ (Discrete.mk g⁻¹) (Discrete.mk g) d).inv ≫
         (Discrete.eqToIso (inv_mul_cancel g)).hom ⊵ₗ d ≫ (λₗ d).hom := by
+  -- Work on the concrete action objects first, since the equivalence functors
+  -- agree with these objects definitionally but are not reducible for rewriting.
   let f : Discrete.mk g⁻¹ ⊙ₗ (Discrete.mk g ⊙ₗ d) ⟶ d :=
     (αₗ (Discrete.mk g⁻¹) (Discrete.mk g) d).inv ≫
       (Discrete.eqToIso (inv_mul_cancel g)).hom ⊵ₗ d ≫ (λₗ d).hom
@@ -191,9 +193,9 @@ lemma actionLeftEquivalence_unitIso_inv_app (g : G) (d : D) :
       (αₗ (Discrete.mk g⁻¹) (Discrete.mk g) d).hom) ≫ f = 𝟙 d := by
     simp only [f, Category.assoc, Iso.hom_inv_id_assoc, inv_hom_actionHomLeft_assoc,
       Iso.inv_hom_id]
-  apply (cancel_epi ((actionLeftEquivalence D g).unitIso.hom.app d)).mp
-  exact (Iso.hom_inv_id_app _ _).trans
-    ((congrArg (fun u => u ≫ f) (actionLeftEquivalence_unitIso_hom_app D g d)).trans h).symm
+  have hw : (actionLeftEquivalence D g).unitIso.hom.app d ≫ f = 𝟙 d :=
+    (congrArg (fun u => u ≫ f) (actionLeftEquivalence_unitIso_hom_app D g d)).trans h
+  exact Iso.inv_ext (f := (actionLeftEquivalence D g).unitIso.app d) hw
 
 /-- The inverse counit at `d` of the action of `g`. -/
 @[simp]

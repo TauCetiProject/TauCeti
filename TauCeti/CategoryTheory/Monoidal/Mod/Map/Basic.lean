@@ -26,6 +26,8 @@ example modules with almost modules.
 * `CategoryTheory.Functor.mapMod`: the functor `Mod C A ⥤ Mod D (F.obj A)`.
 * `CategoryTheory.Adjunction.mapMod`: for such an adjunction `F ⊣ G`, the adjunction between
   `F.mapMod A` and `G.mapMod (F.obj A)` followed by restriction of scalars along the unit.
+* `CategoryTheory.Adjunction.isIso_mapMod_unit`: if the unit of `F ⊣ G` is an isomorphism, so
+  is the unit of `CategoryTheory.Adjunction.mapMod`.
 * `CategoryTheory.Adjunction.isIso_mapMod_counit`: if the counit of `F ⊣ G` is an isomorphism, so
   is the counit of `CategoryTheory.Adjunction.mapMod`.
 
@@ -146,6 +148,15 @@ theorem mapMod_unit_app_hom (M : Mod C A) :
 theorem mapMod_counit_app_hom (N : Mod D (F.obj A)) :
     ((adj.mapMod A).counit.app N).hom = adj.counit.app N.X :=
   (rfl)
+
+/-- If the unit is an isomorphism, so is the unit of the adjunction on module objects. -/
+instance isIso_mapMod_unit [IsIso adj.unit] : IsIso (adj.mapMod A).unit := by
+  have (M : Mod C A) : IsIso ((adj.mapMod A).unit.app M) := by
+    have : IsIso ((Mod.forget A).map ((adj.mapMod A).unit.app M)) := by
+      rw [Mod.forget_map, mapMod_unit_app_hom]
+      exact inferInstanceAs (IsIso (adj.unit.app M.X))
+    exact isIso_of_reflects_iso _ (Mod.forget A)
+  exact NatIso.isIso_of_isIso_app _
 
 /-- If the counit of a monoidal adjunction is an isomorphism, so is the counit of the adjunction on
 module objects. -/
