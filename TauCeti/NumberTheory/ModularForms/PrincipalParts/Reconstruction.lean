@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.JAction
 public import Mathlib.Algebra.Polynomial.Module.AEval
-import TauCeti.LinearAlgebra.Basis.OfTriangular
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 import TauCeti.Algebra.Polynomial.Module.AEval
-import TauCeti.Data.Finsupp.Pi
+import TauCeti.LinearAlgebra.Finsupp.Pi
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
@@ -382,7 +381,7 @@ theorem polynomialReconstruction_reconstructionData (P : PrincipalCoordinates W 
 
 section
 
-variable [Fintype ι] [DecidableEq ι]
+variable [Finite ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
 /-- The basis of principal-part preimages `X(i;n)`, characterized by having principal datum
@@ -408,57 +407,6 @@ theorem principalCoordinateBasis_apply (P : PrincipalCoordinates W B exponents)
       P.equiv.symm (Finsupp.single n (Pi.single i 1)) := by
   simp only [principalCoordinateBasis, Module.Basis.map_apply, Finsupp.coe_basis,
     Pi.basisFun_apply]
-
-/-- A power section differs from its principal-coordinate basis vector only at lower
-principal indices. -/
-private theorem jPowSection_sub_mem_span (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
-    (a : Σ _ : ℕ, ι) :
-    P.jPowSection hJ a.1 (Pi.single a.2 1) - (1 : ℂ) • P.principalCoordinateBasis a ∈
-      Submodule.span ℂ (P.principalCoordinateBasis '' {b | b.1 < a.1}) := by
-  classical
-  apply (P.principalCoordinateBasis).mem_span_image.2
-  intro b hb
-  by_contra hn
-  -- Express set exclusion as the rank inequality in the triangular-basis hypothesis.
-  change ¬ b.1 < a.1 at hn
-  have hzero : (P.principalCoordinateBasis).repr
-      (P.jPowSection hJ a.1 (Pi.single a.2 1) - P.principalCoordinateBasis a) b = 0 := by
-    rw [map_sub, sub_apply, P.principalCoordinateBasis_repr_apply,
-      Module.Basis.repr_self]
-    rcases a with ⟨n, i⟩
-    rcases b with ⟨m, j⟩
-    -- Name the principal indices to eliminate the sigma projections in the bound.
-    change ¬ m < n at hn
-    by_cases heq : m = n
-    · subst m
-      rw [P.equiv_jPowSection_self]
-      simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
-    · rw [P.equiv_jPowSection_of_lt hJ n m (by omega)]
-      simp [heq]
-  exact (Finsupp.mem_support_iff.1 hb) (by simpa only [one_smul] using hzero)
-
-/-- A complex basis whose vectors are `jⁿ · basisSection i`, obtained by the unitriangular
-change from the principal-coordinate basis, ranked by the principal index `n`. -/
-def reconstructionBasis (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W) :
-    Module.Basis (Σ _ : ℕ, ι) ℂ W :=
-  (P.principalCoordinateBasis).ofTriangular Sigma.fst (fun _ ↦ isUnit_one)
-    (P.jPowSection_sub_mem_span hJ)
-
-/-- A basis vector is the indicated power of `j` times a normalized section. -/
-@[simp]
-theorem reconstructionBasis_apply (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
-    (n : ℕ) (i : ι) :
-    P.reconstructionBasis hJ ⟨n, i⟩ = P.jPowSection hJ n (Pi.single i 1) := by
-  exact Module.Basis.ofTriangular_apply _ _ _ _ _
-
-/-- The degree-zero reconstruction basis vectors are the normalized basis sections. -/
-theorem reconstructionBasis_zero_apply (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
-    (i : ι) : P.reconstructionBasis hJ ⟨0, i⟩ = P.basisSection i := by
-  simp [basisSection]
 
 end
 
@@ -526,27 +474,33 @@ theorem polynomialReconstructionEquiv_symm_apply (P : PrincipalCoordinates W B e
 
 section
 
-variable [Fintype ι] [DecidableEq ι]
+variable [Finite ι] [DecidableEq ι]
 
-private theorem reconstructionBasisEquiv_toLinearMap
-    (P : PrincipalCoordinates W B exponents)
+omit [DecidableEq ι] in
+/-- A complex basis whose vectors are `jⁿ · basisSection i`: the image under
+`polynomialReconstructionEquiv` of the standard basis of finitely supported vector polynomials,
+indexed by the degree `n` and the coordinate `i`. -/
+def reconstructionBasis (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W) :
-    ((Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ ι).repr.trans
-      (P.reconstructionBasis hJ).repr.symm).toLinearMap =
-        P.polynomialReconstruction hJ := by
-  apply Finsupp.lhom_ext'
-  intro n
-  apply (Pi.basisFun ℂ ι).ext
-  intro i
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Pi.basisFun_apply,
-    polynomialReconstruction_single, LinearEquiv.coe_toLinearMap]
-  have hb : (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ ι) ⟨n, i⟩ =
-      Finsupp.single n (Pi.single i 1) := by
-    simp only [Finsupp.coe_basis, Pi.basisFun_apply]
-  rw [← hb]
-  simp only [LinearEquiv.trans_apply, Module.Basis.repr_self,
-    Module.Basis.repr_symm_single_one, reconstructionBasis_apply]
+    Module.Basis (Σ _ : ℕ, ι) ℂ W :=
+  (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ ι).map (P.polynomialReconstructionEquiv hJ)
 
+/-- A basis vector is the indicated power of `j` times a normalized section. -/
+@[simp]
+theorem reconstructionBasis_apply (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
+    (n : ℕ) (i : ι) :
+    P.reconstructionBasis hJ ⟨n, i⟩ = P.jPowSection hJ n (Pi.single i 1) := by
+  simp only [reconstructionBasis, Module.Basis.map_apply, Finsupp.coe_basis, Pi.basisFun_apply,
+    polynomialReconstructionEquiv_apply, polynomialReconstruction_single]
+
+/-- The degree-zero reconstruction basis vectors are the normalized basis sections. -/
+theorem reconstructionBasis_zero_apply (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
+    (i : ι) : P.reconstructionBasis hJ ⟨0, i⟩ = P.basisSection i := by
+  simp [basisSection]
+
+omit [DecidableEq ι] in
 /-- A reconstruction-basis coordinate is the corresponding inverse polynomial coefficient. -/
 @[simp]
 theorem reconstructionBasis_repr_apply (P : PrincipalCoordinates W B exponents)
@@ -554,20 +508,8 @@ theorem reconstructionBasis_repr_apply (P : PrincipalCoordinates W B exponents)
     (F : W) (n : ℕ) (i : ι) :
     (P.reconstructionBasis hJ).repr F ⟨n, i⟩ =
       (P.polynomialReconstructionEquiv hJ).symm F n i := by
-  have heq : (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ ι).repr.trans
-      (P.reconstructionBasis hJ).repr.symm = P.polynomialReconstructionEquiv hJ := by
-    apply LinearEquiv.ext
-    intro p
-    rw [P.polynomialReconstructionEquiv_apply]
-    exact congrArg (fun f : (ℕ →₀ (ι → ℂ)) →ₗ[ℂ] W ↦ f p)
-      (P.reconstructionBasisEquiv_toLinearMap hJ)
-  have h : (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ ι).repr
-      ((P.polynomialReconstructionEquiv hJ).symm F) = (P.reconstructionBasis hJ).repr F := by
-    rw [← heq]
-    simp only [LinearEquiv.symm_trans_apply, LinearEquiv.apply_symm_apply,
-      LinearEquiv.symm_symm]
-  simpa only [Finsupp.basis_repr, Pi.basisFun_repr] using
-    (congrArg (fun c ↦ c ⟨n, i⟩) h).symm
+  simp only [reconstructionBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    Finsupp.basis_repr, Pi.basisFun_repr]
 
 end
 
