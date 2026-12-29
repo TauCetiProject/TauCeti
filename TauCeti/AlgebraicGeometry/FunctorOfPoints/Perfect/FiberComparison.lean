@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
@@ -81,15 +82,8 @@ private theorem Corresponds.unique (hj : ∀ i, IsFiber π (g i) (j i))
     (h : Corresponds j j' i A y z) (h' : Corresponds j j' i A y z') : z = z' := by
   obtain ⟨T, ψ, t, rfl, rfl⟩ := h
   obtain ⟨T', ψ', t', hy, rfl⟩ := h'
-  have hθ : perfectStructureMap T ≫ ψ = perfectStructureMap T' ≫ ψ' :=
-    (hg i).injective (by rw [← (hj i).app_map_app t, ← (hj i).app_map_app t', hy])
-  obtain ⟨A', e, he⟩ := exists_iso_perfectRestrictScalars_obj (perfectStructureMap T ≫ ψ)
-  obtain ⟨χ, hχ⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
-    ((Category.assoc _ _ _).symm.trans he)
-  obtain ⟨χ', hχ'⟩ := exists_perfectRestrictScalars_map_eq (ψ' ≫ e.hom)
-    ((Category.assoc _ _ _).symm.trans (hθ ▸ he))
-  have ht : (X i).map χ t = (X i).map χ' t' := (hj i).injective A' <| by
-    simp only [NatTrans.naturality_apply, Functor.comp_map, hχ, hχ', Functor.map_comp_apply, hy]
+  obtain ⟨A', e, χ, χ', hχ, hχ', ht⟩ :=
+    (hj i).exists_map_eq_of_map_app_eq (hg i).injective hy.symm
   refine (ConcreteCategory.bijective_of_isIso (H.map e.hom)).injective ?_
   have := congrArg ((j' i).app A') ht
   simpa only [NatTrans.naturality_apply, Functor.comp_map, hχ, hχ', Functor.map_comp_apply]
@@ -194,11 +188,10 @@ theorem exists_iso_of_isFiber [Preorder ι] [Fact p.Prime]
   have hb := (perfectZariskiTopology p R).W_of_isLocallyBijective_type b
   have hF' := (isSheaf_iff_isSheaf_of_type _ _).2 hF
   have hH' := (isSheaf_iff_isSheaf_of_type _ _).2 hH
-  obtain ⟨f, hf : a ≫ f = b⟩ := (ha _ hH').2 b
-  have : IsIso f := (ObjectProperty.isLocal_iff_isIso _ f hF' hH').1
-    ((perfectZariskiTopology p R).W.of_precomp a f ha (hf ▸ hb))
-  have hfπ : f ≫ Functor.whiskerLeft _ π' = Functor.whiskerLeft _ π := by
-    have h : a ≫ f ≫ Functor.whiskerLeft _ π' = a ≫ Functor.whiskerLeft _ π := by
+  let f := ObjectProperty.isoOfIsLocal ha hb hF' hH'
+  have hf : a ≫ f.hom = b := ObjectProperty.comp_isoOfIsLocal_hom ha hb hF' hH'
+  have hfπ : f.hom ≫ Functor.whiskerLeft _ π' = Functor.whiskerLeft _ π := by
+    have h : a ≫ f.hom ≫ Functor.whiskerLeft _ π' = a ≫ Functor.whiskerLeft _ π := by
       refine (reassoc_of% hf) _ |>.trans ?_
       ext A ⟨⟨y, z⟩, i, T, ψ, t, hy, hz⟩
       exact (congrArg (π'.app _) hz).symm.trans <| ((hj' i).app_map_app t ψ).trans <|
@@ -209,8 +202,7 @@ theorem exists_iso_of_isFiber [Preorder ι] [Fact p.Prime]
       .trans ?_ (NatTrans.naturality_apply (Functor.whiskerLeft _ π) _ _)
     rw [← hx]
     exact congr($(h).app (op B) x)
-  refine ⟨NatIso.ofComponents (fun A ↦ (asIso f).app (op (op A))) fun φ ↦ f.naturality φ.op.op,
-    ?_, fun i ↦ ?_⟩
+  refine ⟨Functor.isoWhiskerLeft (opOp _) f, ?_, fun i ↦ ?_⟩
   · ext A y
     exact congr($(hfπ).app (op (op A)) y)
   · ext T t

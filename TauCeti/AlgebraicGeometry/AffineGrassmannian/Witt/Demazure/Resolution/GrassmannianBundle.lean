@@ -101,11 +101,15 @@ private theorem ker_universalReduction_le (U : X.left.affineOpens) :
 private theorem map_universalReduction {U V : X.left.affineOpens} (h : V.val ≤ U.val)
     (v : (universalPoint e₀ U).lattice.toSubmodule) :
     (reducedLatticeBundle
-        (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n μ k)).obj.presheaf.map
+        (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n μ k)).obj.val.restrictₛₗ
           (homOfLE h).op (universalReduction e₀ U v) =
       universalReduction e₀ V (awayNatCastBaseChangeMap _
         (lattice_awayNatCastBaseChange_eq_of_map_eq (X.perfectSectionsAlgMap_hom_hom h)
           (map_universalPoint e₀ h)) v) := by
+  let E := (reducedLatticeBundle
+    (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n μ k)).obj
+  refine (E.val.restrictₛₗ_apply (homOfLE h).op _).trans <|
+    (E.val.presheaf_map_apply_coe (homOfLE h).op _).symm.trans ?_
   -- By definition `universalReduction` is `affineOpenLatticeToBundle` after an identity map.
   refine (map_affineOpenLatticeToBundle _ h _).trans <|
     congrArg (affineOpenLatticeToBundle _ V) (Subtype.ext ?_)
@@ -159,9 +163,9 @@ theorem exists_iso_grassmannianOver_reducedLatticeBundle :
       map_wittDemazureResolutionReductionFiberMap_app hμ (S := X.perfectSectionsAlg U.val)
         (S' := X.perfectSectionsAlg V.val) (y := universalPoint e₀ U) (y' := universalPoint e₀ V)
         _ _ (X.perfectSectionsAlgMap_hom_hom h) _ _ (map_universalPoint e₀ h)
-        (Scheme.Modules.sectionsRestrictionSemilinearMap _ h)
-        (fun v ↦ (Scheme.Modules.sectionsRestrictionSemilinearMap_apply ..).trans
-          (map_universalReduction e₀ h v)) T φ hφ hN
+        ((reducedLatticeBundle (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k)
+          ).obj.val.restrictₛₗ (homOfLE h).op)
+        (map_universalReduction e₀ h) T φ hφ hN
 
 end Step
 

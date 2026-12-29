@@ -140,7 +140,8 @@ private theorem exists_toSchemeHom_comp_grassmannianChartMap_eq {X : Scheme.{u}}
     letI := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
     ∃ N' : G(d, T ⊗[Γ(X, U.val)] Γ(E, U.val); T),
       (∀ z, z ∈ N'.toSubmodule ↔
-        (E.sectionsRestrictionSemilinearMap h).restrictScalarsTensorMap T z ∈ N.toSubmodule) ∧
+        LinearMap.restrictScalarsTensorMap (σ := (X.presheaf.map (homOfLE h).op).hom)
+          (E.val.restrictₛₗ (homOfLE h).op) T z ∈ N.toSubmodule) ∧
       Module.Grassmannian.toSchemeHom N ≫ grassmannianChartMap E d h =
         Module.Grassmannian.toSchemeHom N' := by
   let := Scheme.restrictionAlgebra h
@@ -150,10 +151,12 @@ private theorem exists_toSchemeHom_comp_grassmannianChartMap_eq {X : Scheme.{u}}
   have : IsScalarTower Γ(X, U.val) Γ(X, V.val) T := .of_algebraMap_eq' rfl
   have hf := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
   have hs : (E.sectionsRestrictionLinearMap h fun _ ↦ rfl).toSemilinearMapOfCompHom
-      (fun a m ↦ (algebraMap_smul Γ(X, V.val) a m).symm) = E.sectionsRestrictionSemilinearMap h :=
-    LinearMap.ext fun s ↦ by
-      rw [LinearMap.coe_toSemilinearMapOfCompHom, sectionsRestrictionLinearMap_apply,
-        sectionsRestrictionSemilinearMap_apply]
+      (fun a m ↦ (algebraMap_smul Γ(X, V.val) a m).symm) =
+        E.val.restrictₛₗ (homOfLE h).op :=
+    LinearMap.ext fun s ↦ (congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) s).trans <|
+      (sectionsRestrictionLinearMap_apply ..).trans <|
+        (E.val.presheaf_map_apply_coe (homOfLE h).op s).trans
+          (E.val.restrictₛₗ_apply (homOfLE h).op s).symm
   refine ⟨(hf.grassmannianFunctorIso d).inv.app T N,
     fun _ ↦ hs ▸ hf.mem_grassmannianFunctorIso_inv_iff, ?_⟩
   rw [grassmannianChartMap_eq]
@@ -211,7 +214,8 @@ theorem exists_iso_perfectPointsFunctor_grassmannianOver {F : PerfectFpAlgCat.{u
       (N' : (Grassmannian.perfectFunctor p Γ(E, U.val) d).obj
         ((perfectRestrictScalars (X.left.presheaf.map (homOfLE h).op).hom).obj T))
       (_ : ∀ z, z ∈ N'.toSubmodule ↔
-        (E.sectionsRestrictionSemilinearMap h).restrictScalarsTensorMap T.obj z ∈ N.toSubmodule),
+        LinearMap.restrictScalarsTensorMap (σ := (X.left.presheaf.map (homOfLE h).op).hom)
+          (E.val.restrictₛₗ (homOfLE h).op) T.obj z ∈ N.toSubmodule),
       F.map ψ ((j U).app _ N') = (j V).app T N) :
     ∃ e : F ≅ (perfectPointsFunctor p R).obj (grassmannianOver X E d),
       e.hom ≫ (perfectPointsFunctor p R).map (grassmannianOverToBase X E d) = π := by

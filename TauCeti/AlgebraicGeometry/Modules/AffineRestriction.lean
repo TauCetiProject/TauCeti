@@ -38,8 +38,6 @@ scalars.
   `Γ(X, U) → Γ(X, V)`.
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsRestrictionLinearMap`: the same for
   restriction of sections as a named linear map `Scheme.Modules.sectionsRestrictionLinearMap`.
-* `AlgebraicGeometry.Scheme.Modules.sectionsRestrictionSemilinearMap`: restriction of sections as a
-  semilinear map, which needs no action of `Γ(X, U)` on `Γ(M, V)`.
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_of_sectionsRestriction_comm`: the same for any
   linear map identified with restriction of sections through linear equivalences.
 * `AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le`: a morphism of quasi-coherent
@@ -192,22 +190,6 @@ def _root_.AlgebraicGeometry.Scheme.Modules.sectionsRestrictionLinearMap (hVU : 
 theorem _root_.AlgebraicGeometry.Scheme.Modules.sectionsRestrictionLinearMap_apply (hVU : V ≤ U)
     (hA : ∀ r, algebraMap Γ(X, U) Γ(X, V) r = X.presheaf.map (homOfLE hVU).op r) (s : Γ(M, U)) :
     M.sectionsRestrictionLinearMap hVU hA s = M.presheaf.map (homOfLE hVU).op s :=
-  (rfl)
-
-/-- Restriction of sections `Γ(M, U) → Γ(M, V)` as a map which is semilinear over restriction of
-functions. In contrast to `Scheme.Modules.sectionsRestrictionLinearMap`, no action of `Γ(X, U)` on
-`Γ(M, V)` is needed. -/
-def _root_.AlgebraicGeometry.Scheme.Modules.sectionsRestrictionSemilinearMap (N : X.Modules)
-    {U V : X.Opens} (hVU : V ≤ U) :
-    Γ(N, U) →ₛₗ[(X.presheaf.map (homOfLE hVU).op).hom] Γ(N, V) :=
-  (ModuleCat.semilinearMapAddEquiv (X.presheaf.map (homOfLE hVU).op).hom _ _).symm
-    (N.val.map (homOfLE hVU).op)
-
-/-- `Scheme.Modules.sectionsRestrictionSemilinearMap` applies the restriction map of the module. -/
-@[simp]
-theorem _root_.AlgebraicGeometry.Scheme.Modules.sectionsRestrictionSemilinearMap_apply
-    (N : X.Modules) {U V : X.Opens} (hVU : V ≤ U) (s : Γ(N, U)) :
-    N.sectionsRestrictionSemilinearMap hVU s = N.presheaf.map (homOfLE hVU).op s :=
   (rfl)
 
 /-- For a quasi-coherent `M` and affine opens `V ≤ U`, the restriction map
