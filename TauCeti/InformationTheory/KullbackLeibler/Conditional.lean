@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Posterior
 
-import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 
@@ -16,38 +15,46 @@ import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 # The conditional Kullback–Leibler divergence
 
 The conditional Kullback–Leibler divergence of two kernels `κ`, `η : Kernel α β` given a measure
-`μ` on `α` is `condKL κ η μ = klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)`: the divergence of the laws of a pair whose
-first coordinate has law `μ` in both cases, and whose second coordinate is drawn from `κ` or from
-`η`. This definition makes sense on arbitrary measurable spaces, and so do the chain rules. When
-`α` is countable or `β` is countably generated, `a ↦ klDiv (κ a) (η a)` is measurable, and
-`condKL κ η μ` is its integral.
+`μ` on `α` is `κ.condKL η μ = klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)`. For Markov kernels it is the divergence of
+the laws of a pair whose first coordinate has law `μ` in both cases, and whose second coordinate is
+drawn from `κ` or from `η`. This definition makes sense on arbitrary measurable spaces. For finite
+`μ`, `κ` and `η`, when `α` is countable or `β` is countably generated, `a ↦ klDiv (κ a) (η a)` is
+measurable, and `κ.condKL η μ` is its integral.
 
-The divergence of two joint laws can be split along either coordinate. Along the first one it is
-the divergence of the first marginals plus the conditional divergence of the kernels. Along the
-second one it is the divergence of the second marginals plus the conditional divergence of the
-posteriors. When the first coordinate is a bit, the conditional divergence is a weighted sum of two
-divergences.
+The divergence of two joint laws can be split along either coordinate. Along the first one, for
+finite measures and Markov kernels on arbitrary measurable spaces, it is the divergence of the first
+marginals plus the conditional divergence of the kernels. Along the second one, for finite measures
+and finite kernels, it is the divergence of the second marginals plus the conditional divergence of
+the posteriors; this needs `α` to be a nonempty standard Borel space, so that posteriors exist. When
+the first coordinate is a bit, the conditional divergence is a weighted sum of two divergences.
 
 ## Main definitions
 
-* `TauCeti.condKL κ η μ`: the conditional Kullback–Leibler divergence `klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)`.
+* `ProbabilityTheory.Kernel.condKL`: the conditional Kullback–Leibler divergence
+  `κ.condKL η μ = klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)`.
 
 ## Main statements
 
-* `TauCeti.condKL_eq_lintegral`: `condKL κ η μ = ∫⁻ a, klDiv (κ a) (η a) ∂μ`, if `α` is countable or
-  `β` is countably generated, and `TauCeti.condKL_eq_tsum`, its form as a sum on a countable space.
-* `TauCeti.condKL_ne_top_iff`: when the conditional divergence is finite.
-* `TauCeti.klDiv_comp_le_condKL`: the divergence of the laws of the output is at most the
-  conditional divergence.
-* `TauCeti.klDiv_compProd_eq_add_condKL`: the chain rule
-  `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + condKL κ η μ`.
-* `TauCeti.condKL_compProd`: the chain rule for the conditional divergence,
-  `condKL (κ₁ ⊗ₖ κ₂) (η₁ ⊗ₖ η₂) μ = condKL κ₁ η₁ μ + condKL κ₂ η₂ (μ ⊗ₘ κ₁)`.
-* `TauCeti.klDiv_compProd_eq_add_condKL_posterior`: the chain rule with posteriors,
-  `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv (κ ∘ₘ μ) (η ∘ₘ ν) + condKL (κ†μ) (η†ν) (κ ∘ₘ μ)`.
-* `TauCeti.klDiv_compProd_boolKernel_prod` and `TauCeti.klDiv_prod_compProd_boolKernel`: the
-  divergence between `ρ ⊗ₘ boolKernel μ ν` and `ρ.prod ξ`, in both directions, for a finite measure
-  `ρ` on `Bool`.
+Measures and kernels are finite in all these statements, and Markov where indicated.
+
+* `TauCeti.condKL_eq_lintegral`: `κ.condKL η μ = ∫⁻ a, klDiv (κ a) (η a) ∂μ`, if `α` is countable or
+  `β` is countably generated, and `TauCeti.condKL_eq_tsum`, its form as a sum on a countable space
+  with measurable singletons.
+* `TauCeti.condKL_ne_top_iff`: when the conditional divergence is finite, if `α` is countable or `β`
+  is countably generated.
+* `ProbabilityTheory.Kernel.klDiv_comp_le_condKL`: the divergence of the laws of the output is at
+  most the conditional divergence.
+* `MeasureTheory.Measure.klDiv_compProd_eq_add_condKL`: the chain rule
+  `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + κ.condKL η μ`, for Markov kernels `κ` and `η`.
+* `MeasureTheory.Measure.condKL_compProd`: the chain rule for the conditional divergence,
+  `(κ₁ ⊗ₖ κ₂).condKL (η₁ ⊗ₖ η₂) μ = κ₁.condKL η₁ μ + κ₂.condKL η₂ (μ ⊗ₘ κ₁)`, for Markov kernels
+  `κ₂` and `η₂`.
+* `MeasureTheory.Measure.klDiv_compProd_eq_add_condKL_posterior`: the chain rule with posteriors,
+  `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv (κ ∘ₘ μ) (η ∘ₘ ν) + (κ†μ).condKL (η†ν) (κ ∘ₘ μ)`, if `α` is a
+  nonempty standard Borel space.
+* `MeasureTheory.Measure.klDiv_compProd_boolKernel_prod` and
+  `MeasureTheory.Measure.klDiv_prod_compProd_boolKernel`: the divergence between
+  `ρ ⊗ₘ boolKernel μ ν` and `ρ.prod ξ`, in both directions, for a measure `ρ` on `Bool`.
 
 ## Provenance
 
@@ -67,10 +74,10 @@ public section
 open InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {α β γ : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {mγ : MeasurableSpace γ} {μ ν : Measure α} {κ κ' η η' : Kernel α β}
+
+namespace ProbabilityTheory.Kernel
 
 /-- The **conditional Kullback–Leibler divergence** of the kernels `κ` and `η` given the measure
 `μ`: the divergence `klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η)` of the two joint laws. If `α` is countable or `β` is
@@ -86,26 +93,12 @@ theorem condKL_def (κ η : Kernel α β) (μ : Measure α) :
 /-! ### First properties -/
 
 @[simp]
-theorem condKL_self (κ : Kernel α β) [IsFiniteKernel κ] (μ : Measure α) [IsFiniteMeasure μ] :
-    condKL κ κ μ = 0 := by
+theorem condKL_self (κ : Kernel α β) (μ : Measure α) [SigmaFinite (μ ⊗ₘ κ)] : condKL κ κ μ = 0 := by
   rw [condKL_def, klDiv_self]
 
 @[simp]
 theorem condKL_zero_measure (κ η : Kernel α β) : condKL κ η 0 = 0 := by
   simp [condKL_def]
-
-/-- The conditional divergence only depends on the kernels up to `μ`-almost everywhere equality. -/
-theorem condKL_congr [IsSFiniteKernel κ] [IsSFiniteKernel κ'] [IsSFiniteKernel η]
-    [IsSFiniteKernel η'] (hκ : κ =ᵐ[μ] κ') (hη : η =ᵐ[μ] η') : condKL κ η μ = condKL κ' η' μ := by
-  rw [condKL_def, condKL_def, Measure.compProd_congr hκ, Measure.compProd_congr hη]
-
-/-- The conditional divergence of two constant kernels is the divergence of their values, scaled by
-the mass of the conditioning measure. -/
-@[simp]
-theorem condKL_const (ξ : Measure α) [IsFiniteMeasure ξ] (P Q : Measure β) [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] :
-    condKL (Kernel.const α P) (Kernel.const α Q) ξ = ξ univ * klDiv P Q := by
-  rw [condKL_def, Measure.compProd_const, Measure.compProd_const, Measure.klDiv_prod_right]
 
 /-- The divergence of the laws `κ ∘ₘ μ` and `η ∘ₘ μ` of the output is at most the conditional
 divergence of the kernels. -/
@@ -113,6 +106,15 @@ theorem klDiv_comp_le_condKL (κ η : Kernel α β) [IsFiniteKernel κ] [IsFinit
     (μ : Measure α) [IsFiniteMeasure μ] : klDiv (κ ∘ₘ μ) (η ∘ₘ μ) ≤ condKL κ η μ := by
   rw [condKL_def, ← Measure.snd_compProd, ← Measure.snd_compProd]
   exact klDiv_map_le _ _ measurable_snd
+
+end ProbabilityTheory.Kernel
+
+namespace TauCeti
+
+/-- The conditional divergence only depends on the kernels up to `μ`-almost everywhere equality. -/
+theorem condKL_congr [IsSFiniteKernel κ] [IsSFiniteKernel κ'] [IsSFiniteKernel η]
+    [IsSFiniteKernel η'] (hκ : κ =ᵐ[μ] κ') (hη : η =ᵐ[μ] η') : κ.condKL η μ = κ'.condKL η' μ := by
+  rw [Kernel.condKL_def, Kernel.condKL_def, Measure.compProd_congr hκ, Measure.compProd_congr hη]
 
 /-! ### The conditional divergence as an integral -/
 
@@ -123,20 +125,20 @@ variable [MeasurableSpace.CountableOrCountablyGenerated α β] [IsFiniteMeasure 
 
 /-- The conditional divergence is the average of the divergences of the kernels, if `α` is countable
 or `β` is countably generated. -/
-theorem condKL_eq_lintegral : condKL κ η μ = ∫⁻ a, klDiv (κ a) (η a) ∂μ :=
+theorem condKL_eq_lintegral : κ.condKL η μ = ∫⁻ a, klDiv (κ a) (η a) ∂μ :=
   klDiv_compProd_right
 
 /-- The conditional divergence of two finite kernels is zero exactly when they agree almost
 everywhere. -/
 @[simp]
-theorem condKL_eq_zero_iff : condKL κ η μ = 0 ↔ κ =ᵐ[μ] η := by
-  rw [condKL_def, klDiv_eq_zero_iff, Kernel.compProd_eq_iff]
+theorem condKL_eq_zero_iff : κ.condKL η μ = 0 ↔ κ =ᵐ[μ] η := by
+  rw [Kernel.condKL_def, klDiv_eq_zero_iff, Kernel.compProd_eq_iff]
 
 /-- The conditional divergence is finite exactly when almost all the pairs `κ a`, `η a` have finite
 divergence, that is `κ a ≪ η a` with an integrable log-likelihood ratio, and this divergence is an
 integrable function of `a`. -/
 theorem condKL_ne_top_iff :
-    condKL κ η μ ≠ ∞ ↔ (∀ᵐ a ∂μ, κ a ≪ η a) ∧ (∀ᵐ a ∂μ, Integrable (llr (κ a) (η a)) (κ a)) ∧
+    κ.condKL η μ ≠ ∞ ↔ (∀ᵐ a ∂μ, κ a ≪ η a) ∧ (∀ᵐ a ∂μ, Integrable (llr (κ a) (η a)) (κ a)) ∧
       Integrable (fun a ↦ (klDiv (κ a) (η a)).toReal) μ := by
   have hm := (Kernel.measurable_klDiv κ η).aemeasurable (μ := μ)
   rw [← and_assoc, ← Filter.eventually_and, condKL_eq_lintegral]
@@ -147,8 +149,8 @@ theorem condKL_ne_top_iff :
 
 /-- When it is finite, the conditional divergence is the Bochner integral of the real divergences of
 the kernels. -/
-theorem toReal_condKL (h : condKL κ η μ ≠ ∞) :
-    (condKL κ η μ).toReal = ∫ a, (klDiv (κ a) (η a)).toReal ∂μ := by
+theorem toReal_condKL (h : κ.condKL η μ ≠ ∞) :
+    (κ.condKL η μ).toReal = ∫ a, (klDiv (κ a) (η a)).toReal ∂μ := by
   have hm := (Kernel.measurable_klDiv κ η).aemeasurable (μ := μ)
   rw [condKL_eq_lintegral] at h ⊢
   rw [integral_toReal hm (ae_lt_top' hm h)]
@@ -159,18 +161,30 @@ end Integral
 divergences of the kernels weighted by the masses of the points. -/
 theorem condKL_eq_tsum [Countable α] [MeasurableSingletonClass α] [IsFiniteMeasure μ]
     [IsFiniteKernel κ] [IsFiniteKernel η] :
-    condKL κ η μ = ∑' a, μ {a} * klDiv (κ a) (η a) := by
+    κ.condKL η μ = ∑' a, μ {a} * klDiv (κ a) (η a) := by
   simp_rw [condKL_eq_lintegral, lintegral_countable', mul_comm]
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- The conditional divergence of two constant kernels is the divergence of their values, scaled by
+the mass of the conditioning measure. -/
+@[simp]
+theorem condKL_const (ξ : Measure α) [IsFiniteMeasure ξ] (P Q : Measure β) [IsFiniteMeasure P]
+    [IsFiniteMeasure Q] :
+    (Kernel.const α P).condKL (Kernel.const α Q) ξ = ξ univ * klDiv P Q := by
+  rw [Kernel.condKL_def, Measure.compProd_const, Measure.compProd_const, Measure.klDiv_prod_right]
 
 /-! ### Chain rules -/
 
 /-- **Chain rule** for the Kullback–Leibler divergence, on arbitrary measurable spaces: the
 divergence of two joint laws is that of the first marginals plus the conditional divergence of the
 kernels. This is Mathlib's `InformationTheory.klDiv_compProd_eq_add`, written with
-`TauCeti.condKL`. -/
+`ProbabilityTheory.Kernel.condKL`. -/
 theorem klDiv_compProd_eq_add_condKL (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (κ η : Kernel α β) [IsMarkovKernel κ] [IsMarkovKernel η] :
-    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + condKL κ η μ :=
+    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + κ.condKL η μ :=
   klDiv_compProd_eq_add μ ν κ η
 
 /-- **Chain rule** for the conditional Kullback–Leibler divergence, on arbitrary measurable spaces:
@@ -178,17 +192,17 @@ the conditional divergence of two composition-products is that of the first kern
 second kernels given the joint law `μ ⊗ₘ κ₁`. -/
 theorem condKL_compProd (μ : Measure α) [IsFiniteMeasure μ] (κ₁ η₁ : Kernel α β) [IsFiniteKernel κ₁]
     [IsFiniteKernel η₁] (κ₂ η₂ : Kernel (α × β) γ) [IsMarkovKernel κ₂] [IsMarkovKernel η₂] :
-    condKL (κ₁ ⊗ₖ κ₂) (η₁ ⊗ₖ η₂) μ = condKL κ₁ η₁ μ + condKL κ₂ η₂ (μ ⊗ₘ κ₁) := by
-  rw [condKL_def, ← Measure.compProd_assoc', ← Measure.compProd_assoc',
-    Measure.klDiv_map_measurableEquiv, klDiv_compProd_eq_add_condKL, ← condKL_def]
+    (κ₁ ⊗ₖ κ₂).condKL (η₁ ⊗ₖ η₂) μ = κ₁.condKL η₁ μ + κ₂.condKL η₂ (μ ⊗ₘ κ₁) := by
+  rw [Kernel.condKL_def, ← Measure.compProd_assoc', ← Measure.compProd_assoc',
+    Measure.klDiv_map_measurableEquiv, klDiv_compProd_eq_add_condKL, ← Kernel.condKL_def]
 
 /-- **Chain rule with posteriors**: the divergence of two joint laws is that of the laws of the
 second coordinate plus the conditional divergence of the posteriors of the first coordinate given
-the second one. -/
+the second one. The posteriors are defined because `α` is a nonempty standard Borel space. -/
 theorem klDiv_compProd_eq_add_condKL_posterior [StandardBorelSpace α] [Nonempty α] (μ ν : Measure α)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (κ η : Kernel α β) [IsFiniteKernel κ]
     [IsFiniteKernel η] :
-    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv (κ ∘ₘ μ) (η ∘ₘ ν) + condKL (κ†μ) (η†ν) (κ ∘ₘ μ) := by
+    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv (κ ∘ₘ μ) (η ∘ₘ ν) + (κ†μ).condKL (η†ν) (κ ∘ₘ μ) := by
   rw [← klDiv_compProd_eq_add_condKL, compProd_posterior_eq_map_swap,
     compProd_posterior_eq_map_swap]
   exact (Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm).symm
@@ -206,7 +220,7 @@ from `ν` to the second factor, weighted by the masses of the two values of the 
 theorem klDiv_compProd_boolKernel_prod :
     klDiv (ρ ⊗ₘ Kernel.boolKernel μ ν) (ρ.prod ξ) =
       ρ {false} * klDiv μ ξ + ρ {true} * klDiv ν ξ := by
-  rw [← Measure.compProd_const, ← condKL_def, condKL_eq_tsum, tsum_bool]
+  rw [← Measure.compProd_const, ← Kernel.condKL_def, TauCeti.condKL_eq_tsum, tsum_bool]
   simp
 
 /-- The divergence from a product law on `Bool × α` to the joint law of a bit and an observation,
@@ -216,9 +230,9 @@ the bit. -/
 theorem klDiv_prod_compProd_boolKernel :
     klDiv (ρ.prod ξ) (ρ ⊗ₘ Kernel.boolKernel μ ν) =
       ρ {false} * klDiv ξ μ + ρ {true} * klDiv ξ ν := by
-  rw [← Measure.compProd_const, ← condKL_def, condKL_eq_tsum, tsum_bool]
+  rw [← Measure.compProd_const, ← Kernel.condKL_def, TauCeti.condKL_eq_tsum, tsum_bool]
   simp
 
 end Bool
 
-end TauCeti
+end MeasureTheory.Measure

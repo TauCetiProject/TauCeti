@@ -15,7 +15,8 @@ import TauCeti.Probability.Kernel.Disintegration.Countable
 /-!
 # The Kullback–Leibler divergence along a discrete statistic
 
-Let `f` be a measurable map from `Ω` to a countable space, for instance the indicator of an event.
+Let `f` be a measurable map from `Ω` to a countable space with measurable singletons, for instance
+the indicator of an event.
 The Kullback–Leibler divergence of two finite measures on `Ω` is the divergence of the laws of `f`,
 plus the average of the divergences of the measures conditioned on the fibres of `f`. No hypothesis
 is made on `Ω`: conditioning on a fibre is the elementary `ProbabilityTheory.cond`.
@@ -25,7 +26,8 @@ does not contribute. If a fibre is null for the second measure only, both sides 
 
 ## Main statements
 
-* `TauCeti.klDiv_eq_klDiv_map_add_tsum_cond`: the chain rule along a map to a countable space.
+* `TauCeti.klDiv_eq_klDiv_map_add_tsum_cond`: the chain rule along a measurable map to a
+  countable space with measurable singletons.
 * `TauCeti.klDiv_eq_klDiv_map_decide_add_add`: the **chain rule for an event** `s`, in which the
   first term is the divergence of the laws of the indicator of `s` and the other terms are weighted
   by `μ s` and `μ sᶜ`.
@@ -51,10 +53,10 @@ section Countable
 
 variable [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] {f : Ω → ι}
 
-/-- **Chain rule along a discrete statistic.** For a measurable map `f` to a countable space, the
-divergence of two finite measures is the divergence of the laws of `f`, plus the sum over the values
-`i` of `f` of the divergences of the measures conditioned on `f = i`, weighted by the mass of
-`f = i` under the first measure. -/
+/-- **Chain rule along a discrete statistic.** For a measurable map `f` to a countable space with
+measurable singletons, the divergence of two finite measures is the divergence of the laws of `f`,
+plus the sum over the values `i` of `f` of the divergences of the measures conditioned on `f = i`,
+weighted by the mass of `f = i` under the first measure. -/
 theorem klDiv_eq_klDiv_map_add_tsum_cond [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hf : Measurable f) :
     klDiv μ ν = klDiv (μ.map f) (ν.map f) +
@@ -67,7 +69,7 @@ theorem klDiv_eq_klDiv_map_add_tsum_cond [IsFiniteMeasure μ] [IsFiniteMeasure �
     conv_lhs => rw [← Measure.compProd_countableCondKernel (ρ.map fun x ↦ (f x, x)),
       Measure.fst_map_prodMk hf measurable_id']
   rw [← Measure.klDiv_map_of_leftInverse μ ν hg measurable_snd fun _ ↦ rfl, hdis μ, hdis ν,
-    klDiv_compProd_eq_add_condKL, condKL_eq_tsum]
+    Measure.klDiv_compProd_eq_add_condKL, condKL_eq_tsum]
   -- If the law of `f` is not absolutely continuous, both sides are infinite.
   by_cases hac : μ.map f ≪ ν.map f
   swap

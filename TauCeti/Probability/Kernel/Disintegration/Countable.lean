@@ -38,7 +38,8 @@ no `σ`-mass to begin with (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_e
   `MeasureTheory.Measure.countableCondKernel_apply_of_eq_zero` — the defining formula and its two
   branches, made explicit;
 * `MeasureTheory.Measure.countableCondKernel_map_prodMk_of_ne_zero` — for the joint law of two
-  maps `f` and `g`, the kernel at `y` is the law of `g` conditionally on `f = y`;
+  measurable maps `f` and `g` under `μ`, the kernel at `y` is the law of `g` conditionally on
+  `f = y`, provided `μ (f ⁻¹' {y}) ≠ 0`;
 * `MeasureTheory.Measure.compProd_countableCondKernel` — **the disintegration**,
   `σ.fst ⊗ₘ σ.countableCondKernel = σ` for σ-finite `σ.fst`, registered as a
   `MeasureTheory.Measure.IsCondKernel` instance;
