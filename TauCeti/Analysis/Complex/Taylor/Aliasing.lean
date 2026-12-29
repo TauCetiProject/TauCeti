@@ -35,8 +35,6 @@ rule on a circle a certified method for computing Taylor coefficients.
 
 ## Main results
 
-* `DifferentiableOn.summable_norm_fourierCoeffOn_circleMap`: the Fourier coefficients of
-  `θ ↦ g (c + r e^{iθ})` are absolutely summable when `|r| < ρ`.
 * `DifferentiableOn.hasSum_sampleDFT_circleMap`: the one-sided alias sum for `d_k`.
 * `DiffContOnCl.norm_sampleDFT_circleMap_sub_le`: the geometric bound on the aliasing error.
 
@@ -54,37 +52,6 @@ public section
 open Complex Metric Set
 open scoped Nat Real
 
-/-- If `g` is complex differentiable on the disc `ball c ρ` and `|r| < ρ`, then the Fourier
-coefficients on `[0, 2π]` of `θ ↦ g (c + r e^{iθ})` are absolutely summable. -/
-theorem DifferentiableOn.summable_norm_fourierCoeffOn_circleMap {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {g : ℂ → E} {c : ℂ} {ρ r : ℝ} (hg : DifferentiableOn ℂ g (ball c ρ))
-    (hr : |r| < ρ) :
-    Summable fun n : ℤ ↦
-      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n‖ := by
-  -- Without completeness every Fourier coefficient is the junk value `0` of the integral.
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral,
-      MeasureTheory.integral_of_not_completeSpace hE]
-  -- Cauchy's estimate on an intermediate circle of radius `ρ'` gives a geometric majorant.
-  set ρ' := (|r| + ρ) / 2
-  have h₁ : |r| < ρ' := by simp only [ρ']; linarith
-  have h₂ : ρ' < ρ := by simp only [ρ']; linarith
-  have hρ' : 0 < ρ' := (abs_nonneg r).trans_lt h₁
-  obtain ⟨M, hM⟩ := (isCompact_sphere c ρ').exists_bound_of_continuousOn
-    (hg.continuousOn.mono (sphere_subset_ball h₂))
-  have hdc : DiffContOnCl ℂ g (ball c ρ') :=
-    (hg.mono (closedBall_subset_ball h₂)).diffContOnCl_ball Subset.rfl
-  have hterm (n : ℕ) :
-      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n‖ ≤
-        M * (|r| / ρ') ^ n := by
-    rw [hg.fourierCoeffOn_circleMap_natCast hr, smul_comm]
-    simpa using hdc.norm_taylorSeries_term_le hρ' hM n (z := c + r) (by simp)
-  refine Summable.of_nat_of_neg_add_one ?_ (summable_zero.congr fun n ↦ ?_)
-  · exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
-      ((summable_geometric_of_lt_one (by positivity) ((div_lt_one hρ').2 h₁)).mul_left M)
-  · rw [hg.fourierCoeffOn_circleMap_eq_zero_of_neg hr (by omega), norm_zero]
-
 /-- **The one-sided alias sum.** Let `H` be complex differentiable on the disc `ball c ρ`, with
 `|r| < ρ`. For `0 ≤ k < N`, the normalized discrete Fourier transform of the `N` equispaced samples
 `H (c + r e^{2πij/N})` is the sum over `l ≥ 0` of the aliases `a_{k + lN} r^{k + lN}`, where
@@ -95,6 +62,7 @@ theorem DifferentiableOn.hasSum_sampleDFT_circleMap {H : ℂ → ℂ} {c : ℂ} 
     HasSum (fun l : ℕ ↦
         ((k + l * N) ! : ℂ)⁻¹ * iteratedDeriv (k + l * N) H c * (r : ℂ) ^ (k + l * N))
       (TauCeti.sampleDFT N (fun θ ↦ H (circleMap c r θ)) k) := by
+  have hd : DiffContOnCl ℂ H (ball c |r|) := hH.diffContOnCl_ball (closedBall_subset_ball hr)
   have hcont : ContinuousOn (fun θ ↦ H (circleMap c r θ)) (Icc 0 (2 * π)) :=
     (hH.continuousOn.comp_continuous (continuous_circleMap c r) fun θ ↦
       sphere_subset_ball hr (circleMap_mem_sphere' c r θ)).continuousOn
@@ -106,13 +74,13 @@ theorem DifferentiableOn.hasSum_sampleDFT_circleMap {H : ℂ → ℂ} {c : ℂ} 
     have hl : l < 0 := by
       by_contra! hl
       exact hrange ⟨l.toNat, Int.toNat_of_nonneg hl⟩
-    refine hH.fourierCoeffOn_circleMap_eq_zero_of_neg hr ?_
+    refine hd.fourierCoeffOn_circleMap_eq_zero_of_neg ?_
     have : l * (N : ℤ) ≤ -N := by nlinarith
     omega
   refine ((Nat.cast_injective.hasSum_iff hneg).2 h).congr_fun fun l ↦ ?_
   simp only [Function.comp_apply]
   rw [show (k : ℤ) + (l : ℤ) * N = ((k + l * N : ℕ) : ℤ) by push_cast; ring,
-    hH.fourierCoeffOn_circleMap_natCast hr, smul_eq_mul, smul_eq_mul]
+    hd.fourierCoeffOn_circleMap_natCast, smul_eq_mul, smul_eq_mul]
   ring
 
 /-- **The geometric aliasing error.** Let `H` be complex differentiable on the disc `ball c ρ` and
