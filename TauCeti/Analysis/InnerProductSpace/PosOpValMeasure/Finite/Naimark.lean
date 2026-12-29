@@ -67,13 +67,8 @@ theorem sum_rank_le_card_of_dilation (M : FinitePOVM ι Ω)
     (hcomp : ∀ i, M.effect i = Vᴴ * Q i * V) :
     ∑ i, (M.effect i).rank ≤ Fintype.card κ := by
   have hrank_le (i : Ω) : (M.effect i).rank ≤ (Q i).rank := by
-    have hfac : M.effect i = (Q i * V)ᴴ * (Q i * V) := by
-      have hQh : (Q i)ᴴ = Q i := (hQstar i).isSelfAdjoint.star_eq
-      rw [Matrix.conjTranspose_mul, hQh,
-        Matrix.mul_assoc, ← Matrix.mul_assoc (Q i), (hQstar i).isIdempotentElem.eq,
-        ← Matrix.mul_assoc, hcomp i]
-    rw [hfac, Matrix.rank_conjTranspose_mul_self]
-    exact Matrix.rank_mul_le_left (Q i) V
+    rw [hcomp i]
+    exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
   have hsum_Q : ∑ i, (Q i).rank = Fintype.card κ := by
     have hc : (∑ i, (Q i).rank : ℂ) = (Fintype.card κ : ℂ) := by
       simp_rw [← Matrix.IsIdempotentElem.trace_eq_rank (hQstar _).isIdempotentElem]
@@ -116,17 +111,14 @@ theorem exists_minimal_dilation (M : FinitePOVM ι Ω) :
       (by rw [Fintype.card_fin, ← Matrix.rank_conjTranspose_mul_self (B i), ← hB i])
   have hspan : Submodule.span ℂ {v : Fin (∑ i, (M.effect i).rank) → ℂ | ∃ (i : Ω) (ξ : ι → ℂ),
       v = (Q i * V).mulVec ξ} = ⊤ := by
-    rw [eq_top_iff]
-    intro v _
-    rw [← LinearMap.sum_single_apply (fun _ : Fin (∑ i, (M.effect i).rank) => ℂ) v]
-    refine Submodule.sum_mem _ fun r _ => ?_
-    rw [show (Pi.single r (v r) : Fin (∑ i, (M.effect i).rank) → ℂ) = v r • Pi.single r (1 : ℂ) by
-      ext s; simp [Pi.single_apply]]
-    refine Submodule.smul_mem _ _ ?_
+    rw [eq_top_iff, ← (Pi.basisFun ℂ (Fin (∑ i, (M.effect i).rank))).span_eq]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨r, rfl⟩
+    rw [Pi.basisFun_apply]
     obtain ⟨i, ξ, hξ⟩ :=
       Matrix.exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
         B hsurj e r
-    exact Submodule.subset_span ⟨i, ξ, hξ.symm⟩
+    exact ⟨i, ξ, hξ.symm⟩
   exact ⟨V, Q, hViso, fun _ => Matrix.isStarProjection_diagonal_indicator_one _,
     fun _ _ hij => Matrix.diagonal_indicator_one_mul_eq_zero_of_disjoint
       (Set.disjoint_singleton.mpr hij |>.preimage _),

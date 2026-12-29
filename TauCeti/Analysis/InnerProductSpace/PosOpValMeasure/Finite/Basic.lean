@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Finite-outcome positive operator-valued measures
@@ -181,9 +182,7 @@ theorem toPosOpValMeasure_diag_singleton [MeasurableSingletonClass Ω]
     (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) (i : Ω) :
     M.toPosOpValMeasure.diag ξ {i} =
       ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re := by
-  classical
-  rw [toPosOpValMeasure_diag, Measure.sum_apply _ (MeasurableSet.singleton i), tsum_fintype]
-  simp [Measure.dirac_apply' _ (MeasurableSet.singleton i), Set.indicator_apply]
+  rw [toPosOpValMeasure_diag, Measure.sum_smul_dirac_singleton]
 
 end Measurable
 
@@ -207,7 +206,7 @@ noncomputable def toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) 
     simp_rw [LinearEquiv.apply_symm_apply]
     have hsum : ∑ i : Ω, E.effect {i} (MeasurableSet.singleton i) =
         ContinuousLinearMap.id ℂ (EuclideanSpace ℂ ι) := by
-      rw [← E.effect_finset Finset.univ (by simp),
+      rw [E.sum_effect_singleton Finset.univ (by simp),
         E.effect_congr Finset.coe_univ _ MeasurableSet.univ, E.effect_univ]
     simpa [map_sum] using congrArg ContinuousLinearMap.toLinearMap hsum
 
@@ -237,7 +236,7 @@ theorem toPosOpValMeasure_toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace �
   have hs : (s : Set Ω) = B := by ext x; simp [s]
   rw [PosOpValMeasure.effect_congr _ hs.symm hB (hs.symm ▸ hB),
     E.toFinitePOVM.toPosOpValMeasure_effect s,
-    E.effect_congr hs.symm hB (hs.symm ▸ hB), E.effect_finset s]
+    E.effect_congr hs.symm hB (hs.symm ▸ hB), ← E.sum_effect_singleton s]
   ext ξ k
   simp only [LinearMap.coe_toContinuousLinearMap', map_sum, toFinitePOVM_effect,
     LinearEquiv.apply_symm_apply, sum_apply, ContinuousLinearMap.coe_coe]

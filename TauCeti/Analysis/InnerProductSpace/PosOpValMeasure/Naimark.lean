@@ -55,10 +55,10 @@ norm bound on projection tails.
 * `PosOpValMeasure.naimark`: existential statement of minimal Naimark dilation.
 * `PosOpValMeasure.Naimark`, `naimarkOp`, `naimarkPVM`, `naimarkPVM_proj`: a chosen minimal
   Naimark dilation of `E` and the formula for its projections.
-* `PosOpValMeasure.isometry_naimarkOp`, `naimark_effect`,
+* `PosOpValMeasure.isometry_naimarkOp`, `compression_naimarkPVM_proj`,
   `integral_eq_compression_of_effect_eq_compression`,
-  `naimark_integral`, `topologicalClosure_span_naimark`: isometry, compression identities (on sets
-  and bounded Borel symbols), and minimality.
+  `compression_naimarkPVM_integral`, `topologicalClosure_span_naimark`: isometry, compression
+  identities (on sets and bounded Borel symbols), and minimality.
 * `PosOpValMeasure.isometry_of_effect_eq_compression`: any dilation identity forces `V` to be an
   isometry.
 * `PosOpValMeasure.existsUnique_unitary_of_minimal`, `naimarkEquiv`, `naimarkEquiv_unique`,
@@ -145,24 +145,6 @@ private lemma norm_sq_proj_apply_of_inter
   exact_mod_cast hinner
 
 include hinter hstar hempty heff in
-private lemma tendsto_norm_tail_on_gen
-    {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f))
-    (B : Set X) (hB : MeasurableSet B) (ξ : H) :
-    Tendsto
-      (fun N => ‖(q (⋃ n, f n) (MeasurableSet.iUnion hf) -
-        ∑ k ∈ Finset.range N, q (f k) (hf k)) (q B hB (V ξ))‖)
-      atTop (𝓝 0) := by
-  have hPo := pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj
-  have hPQ := proj_mul_iUnion_eq q hinter hf
-  refine tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := (E.diag ξ).restrict B)
-    (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint (measure_ne_top _ _)
-    (fun _ => norm_nonneg _) fun N => ?_
-  rw [ContinuousLinearMap.norm_sub_sum_apply_sq_of_isStarProjection
-      (fun k _ => hstar _ _) (hPo.set_pairwise _) (fun k _ => hPQ k),
-    norm_sq_proj_apply_of_inter q hinter hstar E V heff hB (MeasurableSet.iUnion hf)]
-  simp_rw [norm_sq_proj_apply_of_inter q hinter hstar E V heff hB (hf _)]
-
-include hinter hstar hempty heff in
 private lemma tendsto_norm_tail_of_dense
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
@@ -182,8 +164,11 @@ private lemma tendsto_norm_tail_of_dense
   have hspan (y : K) (hy : y ∈ (S : Set K)) : Tendsto (fun N => R N y) atTop (𝓝 0) := by
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
     · rintro _ ⟨B, hB, ξ, rfl⟩
-      exact tendsto_zero_iff_norm_tendsto_zero.mpr
-        (tendsto_norm_tail_on_gen q hinter hstar hempty E V heff hf hdisj B hB ξ)
+      have h := tendsto_sum_apply_of_isStarProjection_of_inter hstar hempty hinter hf hdisj
+        (μ := (E.diag ξ).restrict B) (measure_ne_top _ _)
+        (fun C hC => norm_sq_proj_apply_of_inter q hinter hstar E V heff hB hC ξ)
+      simpa only [R, sub_apply, sub_self] using
+        (tendsto_const_nhds (x := q (⋃ n, f n) (MeasurableSet.iUnion hf) (q B hB (V ξ)))).sub h
     · simp
     · intro u v _ _ hu hv; simpa only [map_add, add_zero] using hu.add hv
     · intro c u _ hu; simpa only [map_smul, smul_zero] using hu.const_smul c
@@ -231,14 +216,6 @@ private lemma starAlgHom_indicator_mul (B₁ B₂ : Set X) (hB₁ : MeasurableSe
       π (BoundedBorelFunction.indicator (B₁ ∩ B₂) (hB₁.inter hB₂) 1) := by
   rw [← map_mul, BoundedBorelFunction.indicator_mul_indicator, mul_one]
 
-private lemma isStarProjection_starAlgHom_indicator (B : Set X) (hB : MeasurableSet B) :
-    IsStarProjection (π (BoundedBorelFunction.indicator B hB 1)) :=
-  (isStarProjection_iff' (p := π (BoundedBorelFunction.indicator B hB 1))).mpr
-    ⟨(starAlgHom_indicator_mul π B B hB hB).trans
-        (proj_congr_of_eq (fun B hB => π (BoundedBorelFunction.indicator B hB 1)) _ _
-          (Set.inter_self B)),
-     by rw [← map_star, BoundedBorelFunction.star_indicator_one]⟩
-
 private lemma topologicalClosure_span_starAlgHom_indicator
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (V : H →L[ℂ] K)
     (hmin : (Submodule.span ℂ
@@ -273,7 +250,7 @@ private lemma hasSum_inner_starAlgHom_indicator
   have h := hasSum_proj_apply
     (fun B hB => π (BoundedBorelFunction.indicator B hB 1))
     (starAlgHom_indicator_mul π)
-    (isStarProjection_starAlgHom_indicator π)
+    (fun B hB => (BoundedBorelFunction.isStarProjection_indicator_one B hB).map π)
     (starAlgHom_indicator_empty π)
     E V
     (fun B hB => by
@@ -296,7 +273,7 @@ private noncomputable def pvmOfStarAlgHom
     (PosOpValMeasure.mkOfEffect
       (fun B hB => π (BoundedBorelFunction.indicator B hB 1))
       (fun B hB => ContinuousLinearMap.nonneg_iff_isPositive.mp
-        (isStarProjection_starAlgHom_indicator π B hB).nonneg)
+        ((BoundedBorelFunction.isStarProjection_indicator_one B hB).map π).nonneg)
       (starAlgHom_indicator_univ π)
       (hasSum_inner_starAlgHom_indicator π E V hdil hmin))
     (fun B₁ B₂ hB₁ hB₂ => by
@@ -398,24 +375,6 @@ abbrev Naimark (E : PosOpValMeasure X H) : Type (max u v) :=
   letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
   E.integralCP.Stinespring
 
-noncomputable instance instNormedAddCommGroupNaimark (E : PosOpValMeasure X H) :
-    NormedAddCommGroup E.Naimark :=
-  letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-  letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  inferInstance
-
-noncomputable instance instInnerProductSpaceNaimark (E : PosOpValMeasure X H) :
-    InnerProductSpace ℂ E.Naimark :=
-  letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-  letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  inferInstance
-
-instance instCompleteSpaceNaimark (E : PosOpValMeasure X H) :
-    CompleteSpace E.Naimark :=
-  letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-  letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  inferInstance
-
 /-- The isometric embedding `H →L[ℂ] E.Naimark` of the canonical minimal Naimark dilation. -/
 noncomputable def naimarkOp (E : PosOpValMeasure X H) : H →L[ℂ] E.Naimark :=
   letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
@@ -464,7 +423,7 @@ theorem isometry_naimarkOp (E : PosOpValMeasure X H) : Isometry E.naimarkOp := b
 /-- The compression identity `(Q(B)).compression V = E(B)` for the canonical minimal Naimark
 dilation. -/
 @[simp]
-theorem naimark_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+theorem compression_naimarkPVM_proj (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
     (E.naimarkPVM.proj B hB).compression E.naimarkOp = E.effect B hB := by
   let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
@@ -475,10 +434,10 @@ theorem naimark_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet
 /-- The integral compression identity `(Q.integral f).compression V = E.integral f` for the
 canonical minimal Naimark dilation. -/
 @[simp]
-theorem naimark_integral (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
+theorem compression_naimarkPVM_integral (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
     (E.naimarkPVM.integral f).compression E.naimarkOp = E.integral f :=
   (E.integral_eq_compression_of_effect_eq_compression E.naimarkOp E.naimarkPVM
-    (fun B hB => (E.naimark_effect B hB).symm) f).symm
+    (fun B hB => (E.compression_naimarkPVM_proj B hB).symm) f).symm
 
 /-- Minimality of the canonical Naimark dilation: the span of `{Q(B) (V ξ)}` is dense in
 `E.Naimark`. -/
@@ -507,7 +466,7 @@ theorem naimark (E : PosOpValMeasure X H) :
         {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
           x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤ :=
   ⟨E.Naimark, inferInstance, inferInstance, inferInstance, E.naimarkOp, E.naimarkPVM,
-    E.isometry_naimarkOp, fun B hB => (E.naimark_effect B hB).symm,
+    E.isometry_naimarkOp, fun B hB => (E.compression_naimarkPVM_proj B hB).symm,
     E.topologicalClosure_span_naimark⟩
 
 /-! ## Unitary uniqueness of minimal dilations -/
@@ -578,7 +537,8 @@ theorem existsUnique_naimarkEquiv :
       ∀ (B : Set X) (hB : MeasurableSet B) (x : E.Naimark),
         U (E.naimarkPVM.proj B hB x) = Q.proj B hB (U x) :=
   E.existsUnique_unitary_of_minimal E.naimarkOp E.naimarkPVM V Q
-    (fun B hB => (E.naimark_effect B hB).symm) E.topologicalClosure_span_naimark hE hmin
+    (fun B hB => (E.compression_naimarkPVM_proj B hB).symm)
+    E.topologicalClosure_span_naimark hE hmin
 
 /-- The unique unitary equivalence from `E.Naimark` to any minimal Naimark dilation `(K, V, Q)`
 of `E`. -/

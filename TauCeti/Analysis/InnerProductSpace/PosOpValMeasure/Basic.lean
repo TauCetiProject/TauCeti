@@ -32,6 +32,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -59,7 +60,7 @@ classical weak-operator countably additive axioms.
   to the identity on countable measurable partitions.
 * `TauCeti.PosOpValMeasure.isSelfAdjoint_effect`, `isPositive_effect`, `effect_nonneg`,
   `effect_le_one`, `effect_mono`, `norm_effect_le_one`, `effect_union`, `effect_biUnion_finset`,
-  `effect_finset`, `effect_compl`, `effect_empty`: the classical effect and additivity laws.
+  `sum_effect_singleton`, `effect_compl`, `effect_empty`: the classical effect and additivity laws.
 * `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`,
   `diag_real_eq_re_inner_effect`, `diag_smul`, `diag_neg`, `diag_add_add_diag_sub`: diagonal
   scalar measure properties.
@@ -173,12 +174,8 @@ lemma effect_union (E : PosOpValMeasure X H) {B₁ B₂ : Set X}
     (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (hd : Disjoint B₁ B₂) :
     E.effect (B₁ ∪ B₂) (hB₁.union hB₂) = E.effect B₁ hB₁ + E.effect B₂ hB₂ := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
-  simp only [add_apply, inner_add_right, E.inner_effect,
-    measure_union hd hB₂,
-    ENNReal.toReal_add (measure_ne_top (μ := E.diag ξ) (s := B₁))
-      (measure_ne_top (μ := E.diag ξ) (s := B₂))]
-  push_cast
-  ring
+  simp only [add_apply, inner_add_right, E.inner_effect, ← measureReal_def]
+  rw [measureReal_union hd hB₂ (measure_ne_top _ _) (measure_ne_top _ _), Complex.ofReal_add]
 
 /-- For a finite pairwise disjoint family of measurable sets, the effect of their union is the
 sum of their effects. -/
@@ -187,32 +184,19 @@ lemma effect_biUnion_finset {ι : Type*} (E : PosOpValMeasure X H) (s : Finset �
     (hdisj : (s : Set ι).Pairwise (Disjoint on f)) :
     E.effect (⋃ i ∈ s, f i) (Finset.measurableSet_biUnion s fun i _ => hf i) =
       ∑ i ∈ s, E.effect (f i) (hf i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact (E.effect_congr (by simp) _ MeasurableSet.empty).trans E.effect_empty
-  | @insert a t hat ih =>
-    have hdt : (t : Set ι).Pairwise (Disjoint on f) :=
-      hdisj.mono (by simp [Finset.coe_insert])
-    have hd : Disjoint (f a) (⋃ i ∈ t, f i) :=
-      Set.disjoint_iUnion_right.mpr fun i => Set.disjoint_iUnion_right.mpr fun hi =>
-        hdisj (Finset.mem_insert_self a t) (Finset.mem_insert_of_mem hi)
-          (ne_of_mem_of_not_mem hi hat).symm
-    rw [Finset.sum_insert hat, ← ih hdt,
-      ← E.effect_union (hf a) (Finset.measurableSet_biUnion t fun i _ => hf i) hd]
-    exact E.effect_congr (by simp) _ _
+  refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
+  simp only [sum_apply, inner_sum, E.inner_effect, ← measureReal_def]
+  rw [measureReal_biUnion_finset hdisj (fun i _ => hf i) (fun i _ => measure_ne_top _ _),
+    Complex.ofReal_sum]
 
-/-- For a finite set in a measurable space with measurable singletons, the effect of the set is
-the sum of its singleton effects. -/
-lemma effect_finset [MeasurableSingletonClass X] (E : PosOpValMeasure X H) (s : Finset X)
+/-- For a finite set in a measurable space with measurable singletons, the sum of its singleton
+effects is the effect of the set. -/
+lemma sum_effect_singleton [MeasurableSingletonClass X] (E : PosOpValMeasure X H) (s : Finset X)
     (h : MeasurableSet (s : Set X)) :
-    E.effect (s : Set X) h = ∑ x ∈ s, E.effect {x} (MeasurableSet.singleton x) := by
-  have hdisj : (s : Set X).Pairwise (Disjoint on fun x : X => ({x} : Set X)) :=
-    fun _ _ _ _ hne => Set.disjoint_singleton.mpr hne
-  have hbi : (⋃ x ∈ s, ({x} : Set X)) = (s : Set X) := by ext y; simp
-  exact (E.effect_congr hbi.symm h _).trans
-    (E.effect_biUnion_finset s (fun x => MeasurableSet.singleton x) hdisj)
+    ∑ x ∈ s, E.effect {x} (MeasurableSet.singleton x) = E.effect (s : Set X) h := by
+  refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
+  simp only [sum_apply, inner_sum, E.inner_effect, ← measureReal_def, ← Complex.ofReal_sum,
+    sum_measureReal_singleton]
 
 /-- The effect of a complement is the complementary effect `1 - E(B)`. -/
 @[simp]
@@ -330,21 +314,13 @@ theorem hasSum_inner_effect_of_pairwise_disjoint {ι : Type*} [Countable ι]
     (hdisj : Pairwise (Disjoint on f)) (η ξ : H) :
     HasSum (fun i => ⟪η, E.effect (f i) (hf i) ξ⟫_ℂ)
       ⟪η, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
-  have h1 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ + η)
-  have h2 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ + Complex.I • η)
-  have h3 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ - η)
-  have h4 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ - Complex.I • η)
-  have hcomb := (((h1.add (h2.mul_left Complex.I)).sub h3).sub (h4.mul_left Complex.I)).mul_left
-    (1 / 4 : ℂ)
   have hpol (B : Set X) (hB : MeasurableSet B) :
-      (1 / 4 : ℂ) *
-        (⟪ξ + η, E.effect B hB (ξ + η)⟫_ℂ +
-          Complex.I * ⟪ξ + Complex.I • η, E.effect B hB (ξ + Complex.I • η)⟫_ℂ -
-          ⟪ξ - η, E.effect B hB (ξ - η)⟫_ℂ -
-          Complex.I * ⟪ξ - Complex.I • η, E.effect B hB (ξ - Complex.I • η)⟫_ℂ) =
-        ⟪η, E.effect B hB ξ⟫_ℂ :=
-    LinearMap.inner_polarization (E.effect B hB).toLinearMap η ξ
-  simpa only [hpol] using hcomb
+      polarizedMeasure E.diag η ξ B = ⟪η, E.effect B hB ξ⟫_ℂ := by
+    rw [polarizedMeasure_apply _ η ξ hB]
+    have h := LinearMap.inner_polarization (E.effect B hB) η ξ
+    simpa only [ContinuousLinearMap.coe_coe, E.inner_effect, measureReal_def] using h
+  simpa only [hpol _ (hf _), hpol _ (MeasurableSet.iUnion hf)] using
+    (polarizedMeasure E.diag η ξ).hasSum_of_disjoint_iUnion hf hdisj
 
 /-! ## Constructor from weak-operator countable additivity -/
 

@@ -380,6 +380,15 @@ theorem indicator_mul_indicator (s t : Set X) (hs : MeasurableSet s) (ht : Measu
     star (indicator s hs (1 : BoundedBorelFunction X)) = indicator s hs 1 := by
   rw [← map_star, star_one]
 
+/-- The indicator of a measurable set with value `1` is a star projection. -/
+theorem isStarProjection_indicator_one (s : Set X) (hs : MeasurableSet s) :
+    IsStarProjection (indicator s hs (1 : BoundedBorelFunction X)) where
+  isIdempotentElem := by
+    rw [IsIdempotentElem, indicator_mul_indicator, mul_one]
+    ext x
+    simp [indicator_apply]
+  isSelfAdjoint := star_indicator_one s hs
+
 /-- The indicator of a disjoint union of measurable sets is the sum of their indicators. -/
 theorem indicator_union_of_disjoint {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
     (hst : Disjoint s t) (f : BoundedBorelFunction X) :

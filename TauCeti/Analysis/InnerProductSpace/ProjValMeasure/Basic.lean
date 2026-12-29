@@ -49,7 +49,8 @@ from the structure's laws.
   `P(B)` is the orthogonal projection onto it.
 * `hasSum_proj_of_pairwise_disjoint`: unconditional strong countable additivity
   (`HasSum`) on a pairwise-disjoint measurable family; `tendsto_sum_proj_of_pairwise_disjoint`
-  gives convergence of the natural-order partial sums.
+  gives convergence of the natural-order partial sums (via
+  `tendsto_sum_apply_of_isStarProjection_of_inter`).
 * `diag`, `enorm_sq_proj_apply`, `diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`,
   `diag_neg`, `diag_add_add_diag_sub`, `diag_add_le`, `diag_proj`: the finite diagonal scalar
   measures carried by the structure, their real/extended-real total masses, and
@@ -471,6 +472,45 @@ theorem norm_orthogonalProjectionOnto_comp_comp_subtypeL_le_of_subset
     simpa [ContinuousLinearMap.comp_apply, hQv] using
       (P.proj s hs ∘L C ∘L Q.proj t ht).le_opNorm (v : F)
 
+end ProjValMeasure
+
+/-! ## Strong countable additivity for multiplicative star-projection families -/
+
+/-- For a multiplicative family of star projections `q` with `q ∅ = 0` whose squared norms on a
+vector `x` match a measure `μ` finite on `⋃ k, f k`, the finite partial sums over a pairwise
+disjoint measurable sequence converge to the projection of the union applied to `x`. -/
+theorem tendsto_sum_apply_of_isStarProjection_of_inter
+    {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
+    (hstar : ∀ B hB, IsStarProjection (q B hB))
+    (hempty : q ∅ MeasurableSet.empty = 0)
+    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
+    {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f))
+    {x : H} {μ : Measure X} (hfin : μ (⋃ k, f k) ≠ ∞)
+    (hnorm : ∀ (B : Set X) (hB : MeasurableSet B), ‖q B hB x‖ ^ 2 = (μ B).toReal) :
+    Tendsto (fun n => (∑ k ∈ Finset.range n, q (f k) (hf k)) x) atTop
+      (𝓝 (q (⋃ k, f k) (MeasurableSet.iUnion hf) x)) := by
+  have hcongr {B₁ B₂ : Set X} (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂)
+      (h : B₁ = B₂) : q B₁ hB₁ = q B₂ hB₂ := by subst h; rfl
+  have hPo : Pairwise (fun i j => IsStarOrtho (q (f i) (hf i)) (q (f j) (hf j))) := fun i j hij =>
+    (hstar (f i) (hf i)).isSelfAdjoint.isStarOrtho_iff.2
+      ⟨by rw [hinter, hcongr _ MeasurableSet.empty (hdisj hij).inter_eq, hempty],
+       by rw [hinter, hcongr _ MeasurableSet.empty (hdisj hij.symm).inter_eq, hempty]⟩
+  have hPQ (k : ℕ) :
+      q (f k) (hf k) * q (⋃ j, f j) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
+    rw [hinter]
+    exact hcongr _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
+  refine tendsto_iff_norm_sub_tendsto_zero.2 <|
+    tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := μ)
+      (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint hfin
+      (fun _ => norm_nonneg _) fun n => ?_
+  rw [norm_sub_rev, ← sub_apply,
+    ContinuousLinearMap.norm_sub_sum_apply_sq_of_isStarProjection
+      (fun k _ => hstar (f k) (hf k)) (hPo.set_pairwise _) (fun k _ => hPQ k) x,
+    hnorm]
+  simp_rw [hnorm]
+
+namespace ProjValMeasure
+
 /-! ## Strong countable additivity
 
 For a pairwise-disjoint measurable family `(B_k)` with measurable union `B`,
@@ -486,24 +526,10 @@ theorem tendsto_sum_proj_of_pairwise_disjoint {P : ProjValMeasure X H} {f : ℕ 
     (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ξ : H) :
     Tendsto (fun n => (∑ k < n, P.proj (f k) (hf k) : H →L[ℂ] H) ξ) Filter.atTop
         (𝓝 (P.proj (⋃ k, f k) (MeasurableSet.iUnion hf) ξ)) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 <|
-    tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := P.diag ξ)
-      (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint (measure_ne_top _ _)
-      (fun _ => norm_nonneg _) fun n => ?_
-  have hPo : (Finset.range n : Set ℕ).Pairwise
-      (fun i j => IsStarOrtho (P.proj (f i) (hf i)) (P.proj (f j) (hf j))) :=
-    fun i _ j _ hij =>
-      (P.isSelfAdjoint_proj (f i) (hf i)).isStarOrtho_iff.2
-        ⟨P.proj_mul_eq_zero_of_disjoint (hf i) (hf j) (hdisj hij),
-         P.proj_mul_eq_zero_of_disjoint (hf j) (hf i) (hdisj hij.symm)⟩
-  have hPQ : ∀ k ∈ Finset.range n,
-      P.proj (f k) (hf k) * P.proj (⋃ j, f j) (MeasurableSet.iUnion hf) = P.proj (f k) (hf k) :=
-    fun k _ => P.proj_mul_eq_left_of_subset (Set.subset_iUnion f k) (hf k) _
-  rw [Nat.Iio_eq_range, norm_sub_rev, ← sub_apply,
-    ContinuousLinearMap.norm_sub_sum_apply_sq_of_isStarProjection
-      (fun k _ => P.isStarProjection_proj (f k) (hf k)) hPo hPQ ξ,
-    P.norm_sq_proj_apply]
-  simp_rw [P.norm_sq_proj_apply]
+  simpa only [Nat.Iio_eq_range] using
+    tendsto_sum_apply_of_isStarProjection_of_inter
+      P.isStarProjection_proj P.proj_empty P.proj_inter hf hdisj
+      (measure_ne_top (P.diag ξ) _) (fun B hB => P.norm_sq_proj_apply B hB ξ)
 
 /-- **Unconditional** strong countable additivity: disjoint measurable-set
 projections form a summable family of vectors, and their sum is the projection

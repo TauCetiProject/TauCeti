@@ -256,20 +256,13 @@ theorem integral_star (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
 /-- The integral of a pointwise nonnegative bounded Borel symbol is a positive operator. -/
 theorem isPositive_integral_of_nonneg (E : PosOpValMeasure X H) {f : BoundedBorelFunction X}
     (hf : ∀ x, 0 ≤ f x) : (E.integral f).IsPositive := by
-  have hfeq := f.eq_ofRealFunction_re_of_nonneg hf
-  have hstar : star f = f := by
-    rw [hfeq]
-    exact BoundedBorelFunction.isSelfAdjoint_ofRealFunction _ _ _
+  have hstar : star f = f :=
+    BoundedBorelFunction.isSelfAdjoint_iff.mpr fun x => (hf x).isSelfAdjoint.star_eq
   have hsa : IsSelfAdjoint (E.integral f) := by
     rw [IsSelfAdjoint, ← E.integral_star, hstar]
   refine (ContinuousLinearMap.isPositive_iff' _).mpr ⟨hsa, fun ξ => ?_⟩
-  rw [← inner_conj_symm, ← E.integral_diag_eq_inner_integral f ξ, hfeq,
-    BoundedBorelFunction.coe_ofRealFunction]
-  have hofReal : (∫ x, ((f x).re : ℂ) ∂(E.diag ξ)) = ((∫ x, (f x).re ∂(E.diag ξ) : ℝ) : ℂ) :=
-    integral_ofReal
-  rw [hofReal]
-  exact star_nonneg_iff.mpr <| Complex.nonneg_iff.mpr
-    ⟨by simpa using integral_nonneg fun x => (Complex.nonneg_iff.mp (hf x)).1, by simp⟩
+  rw [← inner_conj_symm, ← E.integral_diag_eq_inner_integral f ξ]
+  exact star_nonneg_iff.mpr (MeasureTheory.integral_nonneg (E := ℂ) hf)
 
 /-- The integral of a pointwise nonnegative bounded Borel symbol is nonnegative in the Loewner
 order. -/
