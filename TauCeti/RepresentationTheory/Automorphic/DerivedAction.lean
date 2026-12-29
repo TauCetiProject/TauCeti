@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
@@ -197,14 +198,13 @@ theorem derivedAction_algebraMap (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) (c : ℂ
   refine ext fun t ↦ ?_
   rw [slice_derivedAction, AlgHom.commutes, Derivation.map_algebraMap, map_zero]
 
-/-- The enveloping algebra acts on constants through the augmentation, the algebra homomorphism
-extending the zero character of the Lie algebra. -/
+/-- The enveloping algebra acts on constants through the augmentation, which is its counit. -/
 theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (c : ℂ) :
     representation ℂ _ (adelicSmoothFunctions I G D) u
         (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
-      UniversalEnvelopingAlgebra.lift ℂ (0 : (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ⁅ℂ⁆ ℂ) u •
-        algebraMap ℂ (adelicSmoothFunctions I G D) c := by
+      Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
+  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
   apply LieHom.representation_apply_of_lie_eq_smul
   intro X
   rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]

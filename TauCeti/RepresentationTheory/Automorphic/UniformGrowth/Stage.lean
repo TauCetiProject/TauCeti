@@ -28,6 +28,8 @@ Hausdorff.
 ## Main definitions
 
 * `TauCeti.UniformGrowthStage I H Γ J N`: the space with its topology.
+* `TauCeti.UniformGrowthStage.restrict`: the linear map between two stages given by an operator on
+  smooth functions which maps the first to the second.
 * `TauCeti.UniformGrowthStage.seminorm u`: the seminorm `p_u`.
 
 ## Main results
@@ -57,7 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {D : Type*} [Group D] [TopologicalSpace D]
-  {H : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J : Subgroup D} {N : ℝ}
+  {H H' : GroupHeight (G × D)} {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} {N N' : ℝ}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -110,6 +112,21 @@ theorem toSmooth_mk (f : adelicSmoothFunctions I G D) (hf : f ∈ uniformGrowthS
 @[simp]
 theorem mk_toSmooth (f : UniformGrowthStage I H Γ J N) :
     mk (toSmooth I H Γ J N f) (toSmooth_mem f) = f :=
+  (rfl)
+
+/-- An operator on smooth functions of finite level which maps one stage to another, as a linear map
+between the stages. -/
+def restrict (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
+    (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, T f ∈ uniformGrowthStage I H' Γ' J' N') :
+    UniformGrowthStage I H Γ J N →ₗ[ℂ] UniformGrowthStage I H' Γ' J' N' :=
+  -- The stages are by definition the submodules `uniformGrowthStage`.
+  LinearMap.restrict T hT
+
+@[simp]
+theorem toSmooth_restrict (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
+    (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, T f ∈ uniformGrowthStage I H' Γ' J' N')
+    (f : UniformGrowthStage I H Γ J N) :
+    toSmooth I H' Γ' J' N' (restrict T hT f) = T (toSmooth I H Γ J N f) :=
   (rfl)
 
 /-! ### The seminorms -/
@@ -210,8 +227,10 @@ theorem continuous_seminorm (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] Gr
     Continuous (seminorm u : Seminorm ℂ (UniformGrowthStage I H Γ J N)) :=
   (withSeminorms I H Γ J N).continuous_seminorm u
 
-/-- **The seminorms separate points**: the seminorm of `1` is a weighted supremum norm. -/
+/-- **The topology of the stage is T1**, hence Hausdorff, since the stage is a topological additive
+group. -/
 instance instT1Space : T1Space (UniformGrowthStage I H Γ J N) :=
+  -- The seminorm of `1` is a weighted supremum norm, so the seminorms separate points.
   (withSeminorms I H Γ J N).T1_of_separating fun f hf ↦ ⟨1, fun h ↦ hf <| ext <| Subtype.ext <|
     funext fun x ↦ by
       rw [seminormFamily_apply] at h

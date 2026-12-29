@@ -19,8 +19,9 @@ import TauCeti.Topology.Algebra.Group.Metrizable
 Let `G` be a finite-dimensional real Lie group, `D` a topological group, `H` a height on `G × D`,
 `Γ` a subgroup of `G × D`, `J` an open subgroup of `D` and `N` a real number. This file proves that
 `UniformGrowthStage I H Γ J N`, the space of functions of level `J` which are left invariant under
-`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable and complete. It is
-also locally convex, so it is a Fréchet space.
+`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable, and that it is complete
+if the model with corners of `G` is boundaryless. It is also locally convex, so in that case it is a
+Fréchet space.
 
 The topology is metrizable since the enveloping algebra has a countable basis, by the
 Poincaré–Birkhoff–Witt theorem.
@@ -37,7 +38,8 @@ The level must be open: without a common open level the limit need not have fini
 ## Main results
 
 * `TauCeti.UniformGrowthStage.instMetrizableSpace`: the topology of the stage is metrizable.
-* `TauCeti.UniformGrowthStage.completeSpace`: the stage of an open level is complete.
+* `TauCeti.UniformGrowthStage.completeSpace`: the stage of an open level is complete, for a
+  boundaryless model with corners.
 
 ## References
 
@@ -129,7 +131,7 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
   exact hpt t w x
 
 /-- **The space of functions of uniform moderate growth with a fixed open level and a fixed exponent
-is complete.** With `instLocallyConvexSpace` and `instMetrizableSpace` it is a Fréchet space. -/
+is complete**, for a Lie group over a boundaryless model. With `instLocallyConvexSpace` and `instMetrizableSpace` it is a Fréchet space. -/
 theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
     CompleteSpace (UniformGrowthStage I H Γ J N) := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)

@@ -106,9 +106,15 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
   exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
 
+/-- The real powers of a height increase with the exponent, in the form of a bound up to a constant
+factor. The constant can be taken to be `1`. -/
+theorem exists_rpow_le_rpow {N N' : ℝ} (h : N ≤ N') :
+    ∃ C : ℝ, ∀ x, H x ^ N ≤ C * H x ^ N' :=
+  ⟨1, fun x ↦ by simpa using Real.rpow_le_rpow_of_exponent_le (H.one_le x) h⟩
+
 /-- Right translation by a fixed element changes every real power of a height, also a negative one,
 by at most a constant factor. -/
-theorem exists_rpow_mul_le (N : ℝ) (y : G) :
+theorem exists_mul_rpow_le (N : ℝ) (y : G) :
     ∃ C : ℝ, 0 < C ∧ ∀ x, H (x * y) ^ N ≤ C * H x ^ N := by
   obtain ⟨C, hC, h⟩ := H.exists_mul_le
   rcases le_total 0 N with hN | hN
