@@ -14,6 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Diagonal
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
+import TauCeti.CategoryTheory.Monoidal.Braided.ListTensor
+import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 
 /-!
@@ -44,6 +47,8 @@ stated in `TauCeti.FGComoduleCat.exists_isLeftResolution_iteratedTensorProduct`.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.sumsOfExteriorProducts_le`: the finite sums of exterior products, a class
+  which is closed under finite sums, lie in every such class which contains the exterior products.
 * `CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExteriorProducts`: finite sums of
   exterior products contain enough free comodules, if the classes of the factors do.
 * `TauCeti.FGComoduleCat.sumsOfExteriorProducts_le_tensorPowRetractHull`: comparison with the tensor
@@ -86,13 +91,19 @@ private instance (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))
     (sumsOfListTensor 𝒰 l).IsClosedUnderIsomorphisms :=
   ⟨fun e ⟨κ, hκ, M, hM, ⟨e'⟩⟩ ↦ ⟨κ, hκ, M, hM, ⟨e.symm ≪≫ e'⟩⟩⟩
 
+private theorem sumsOfListTensor_le_of_perm
+    (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))) {l l' : List ι} (h : l.Perm l') :
+    sumsOfListTensor 𝒰 l ≤ sumsOfListTensor 𝒰 l' :=
+  fun _ ⟨κ, hκ, M, hM, ⟨e⟩⟩ ↦
+    ⟨κ, hκ, M, hM, ⟨e ≪≫ biproduct.mapIso fun _ ↦ listTensorPermIso _ h⟩⟩
+
 /-- **Finite sums of exterior products.** Let `𝒰 i` be a class of representations of `G i` for each
 `i` in the finite set `ι`. A representation of the product of the `G i` belongs to
 `sumsOfExteriorProducts 𝒰` if it is isomorphic to a finite direct sum of exterior products
 `⊠ i, M i` with `M i` in `𝒰 i`. The exterior product is the tensor product of the inflations of the
 `M i` along the projections to the `G i`, in the order of a list which contains each `i` exactly
-once. The list may depend on the representation. Another order gives an isomorphic exterior product,
-since the tensor product of representations is symmetric (`TauCeti.listTensorPermIso`). -/
+once. The list may depend on the representation, but every such list gives the same class
+(`sumsOfExteriorProducts_iff_of_nodup`). -/
 def sumsOfExteriorProducts (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))) :
     ObjectProperty (FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)) := fun X ↦
   ∃ l : List ι, l.Nodup ∧ (∀ i, i ∈ l) ∧ sumsOfListTensor 𝒰 l X
@@ -107,9 +118,34 @@ theorem sumsOfExteriorProducts_iff {X : FGComoduleCat.{u, u, u} R (iteratedTenso
           listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M k i)) l) :=
   .rfl
 
+/-- The finite sums of exterior products can be described with one fixed list `l` which contains each
+`i` exactly once, since the tensor product of representations is symmetric. -/
+theorem sumsOfExteriorProducts_iff_of_nodup {l : List ι} (hl : l.Nodup) (hl' : ∀ i, i ∈ l)
+    {X : FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)} :
+    sumsOfExteriorProducts 𝒰 X ↔
+      ∃ (κ : Type) (_ : Finite κ) (M : κ → ∀ i, FGComoduleCat.{u, u, u} R (H i)),
+        (∀ k i, 𝒰 i (M k i)) ∧ Nonempty (X ≅ ⨁ fun k ↦
+          listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M k i)) l) :=
+  ⟨fun ⟨_, hm, hm', h⟩ ↦ sumsOfListTensor_le_of_perm 𝒰
+    ((List.perm_ext_iff_of_nodup hm hl).mpr fun i ↦ iff_of_true (hm' i) (hl' i)) _ h,
+    fun h ↦ ⟨l, hl, hl', h⟩⟩
+
 /-- The class of finite sums of exterior products is closed under isomorphisms. -/
 instance : (sumsOfExteriorProducts 𝒰).IsClosedUnderIsomorphisms :=
   ⟨fun e ⟨l, hl, hl', h⟩ ↦ ⟨l, hl, hl', (sumsOfListTensor 𝒰 l).prop_of_iso e h⟩⟩
+
+/-- The class of finite sums of exterior products is closed under finite sums. -/
+instance : (sumsOfExteriorProducts 𝒰).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ X hX ↦ by
+    classical
+    have := Fintype.ofFinite ι
+    have hl := Finset.nodup_toList (Finset.univ : Finset ι)
+    have hl' (i : ι) : i ∈ (Finset.univ : Finset ι).toList := by simp
+    choose κ _ M hM e using fun j ↦ (sumsOfExteriorProducts_iff_of_nodup hl hl').mp (hX j)
+    exact (sumsOfExteriorProducts_iff_of_nodup hl hl').mpr ⟨Σ j, κ j, inferInstance,
+      fun k ↦ M k.1 k.2, fun k ↦ hM k.1 k.2,
+      ⟨biproduct.mapIso (fun j ↦ (e j).some) ≪≫ biproductBiproductIso _ fun j k ↦ listTensor
+        (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M j k i)) _⟩⟩
 
 /-- An exterior product of objects of the `𝒰 i` is a finite sum of exterior products. -/
 theorem sumsOfExteriorProducts_listTensor {M : ∀ i, FGComoduleCat.{u, u, u} R (H i)}
