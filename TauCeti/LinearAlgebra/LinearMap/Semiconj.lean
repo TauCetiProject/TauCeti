@@ -23,7 +23,7 @@ If a linear map `g : M → N` semiconjugates `f` to `f'`, then `p ⊓ g⁻¹(q)`
 for all stable submodules `p` of `M` and `q` of `N` (`LinearMap.mem_inf_comap_of_semiconj`,
 `LinearMap.mem_sup_map_of_semiconj`). For the identity `g` this says that the stable submodules are
 a sublattice, `LinearMap.invtSubmodule f`. For linear `f` it is Mathlib's `Module.End.invtSubmodule`
-(`LinearMap.invtSubmodule_eq_end`).
+(`LinearMap.invtSubmodule_eq_end_invtSubmodule`).
 -/
 
 public section
@@ -72,9 +72,34 @@ theorem mem_invtSubmodule {f : M →ₛₗ[σ] M} {p : Submodule R M} :
     p ∈ f.invtSubmodule ↔ ∀ x ∈ p, f x ∈ p :=
   Iff.rfl
 
+namespace invtSubmodule
+
+variable (f : M →ₛₗ[σ] M)
+
+@[simp]
+protected theorem bot_mem : ⊥ ∈ f.invtSubmodule := by simp
+
+@[simp]
+protected theorem top_mem : ⊤ ∈ f.invtSubmodule := by simp
+
+/-- The least and the greatest stable submodule are `⊥` and `⊤`. -/
+instance : BoundedOrder f.invtSubmodule where
+  bot := ⟨⊥, invtSubmodule.bot_mem f⟩
+  top := ⟨⊤, invtSubmodule.top_mem f⟩
+  bot_le p := bot_le (a := p.val)
+  le_top p := le_top (a := p.val)
+
+@[simp]
+theorem coe_bot : ((⊥ : f.invtSubmodule) : Submodule R M) = ⊥ := (rfl)
+
+@[simp]
+theorem coe_top : ((⊤ : f.invtSubmodule) : Submodule R M) = ⊤ := (rfl)
+
+end invtSubmodule
+
 /-- For a linear endomorphism, `LinearMap.invtSubmodule` is Mathlib's lattice of invariant
 submodules. -/
-theorem invtSubmodule_eq_end (f : Module.End R M) :
+theorem invtSubmodule_eq_end_invtSubmodule (f : Module.End R M) :
     LinearMap.invtSubmodule f = Module.End.invtSubmodule f :=
   SetLike.ext fun _ ↦ mem_invtSubmodule.trans f.mem_invtSubmodule_iff_forall_mem_of_mem.symm
 

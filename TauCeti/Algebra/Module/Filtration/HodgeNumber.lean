@@ -122,8 +122,8 @@ theorem hodgeNumber_comap_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V
     hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil :=
   hodgeNumber_comap_of_surjective g.surjective Fil
 
-/-- The filtrations induced on the range of a linear map and along the map itself have the same Hodge
-number. -/
+/-- The filtrations induced on the range of a linear map and along the map itself have the same
+Hodge number. -/
 theorem hodgeNumber_comap_range_subtype {U : Type*} [AddCommGroup U] [Module K U] (g : U →ₗ[K] V)
     (Fil : ℤ → Submodule K V) :
     hodgeNumber (fun i ↦ (Fil i).comap (LinearMap.range g).subtype) =

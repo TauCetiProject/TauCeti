@@ -67,7 +67,7 @@ theorem isWeaklyAdmissiblePair_iff_forall_groupLike :
   TauCeti.isWeaklyAdmissiblePair_iff_forall_groupLike (discreteNormalization_frobenius E)
     fun _ ↦ frobenius_eq_self_iff.1
 
-/-- **Nonemptiness of the weakly admissible locus.** Let `T → G` be a homomorphism from a
+/-- **Existence of a weakly admissible conjugate.** Let `T → G` be a homomorphism from a
 commutative affine group, given by the morphism `φ` of coordinate rings, such that every character
 of `T` over `E` has a nonzero power which comes from a character of `G`. The motivating example is
 an elliptic maximal torus of a reductive group; the hypothesis is not proved for it here.

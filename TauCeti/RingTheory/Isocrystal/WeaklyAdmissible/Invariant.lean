@@ -46,10 +46,9 @@ open scoped TensorProduct WithZero
 
 namespace LinearMap
 
-variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] [FiniteDimensional L N] {σ : L →+* L} {v : Valuation L ℤᵐ⁰}
-  {Φ : N →ₛₗ[σ] N}
-
-variable {K : Type*} [Field K] [Algebra L K] {Fil : ℤ → Submodule K (K ⊗[L] N)}
+variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] [FiniteDimensional L N]
+  {σ : L →+* L} {v : Valuation L ℤᵐ⁰} {Φ : N →ₛₗ[σ] N} {K : Type*} [Field K] [Algebra L K]
+  {Fil : ℤ → Submodule K (K ⊗[L] N)}
 
 /-- Let `f` be an endomorphism of `N` whose base change preserves the filtration `Fil` of `K ⊗ N`.
 Passing from subspaces `P` and `Q` of `N` to `P ⊓ f⁻¹ Q` and `Q ⊔ f P` does not lower the sum of the
@@ -130,39 +129,37 @@ theorem isWeaklyAdmissible_of_forall_invariant [RingHomSurjective σ] (hv : ∀ 
   let D := stableRankDegree hv hΦ hFil htop hbot
   have hrank (P) : D.rank P = finrank L P.val := rfl
   have hD (P) : D.degree P = stableDegree v Fil P := rfl
-  let z : Φ.invtSubmodule := ⟨⊥, by simp⟩
-  let t : Φ.invtSubmodule := ⟨⊤, by simp⟩
-  have hz : stableDegree v Fil z = 0 := by
-    have : Subsingleton (K ⊗[L] (⊥ : Submodule L N)) := inferInstance
-    simp [stableDegree, z, TauCeti.hodgeNumber_def, finrank_zero_of_subsingleton,
+  have hbot₀ : stableDegree v Fil (⊥ : Φ.invtSubmodule) = 0 := by
+    have : Subsingleton ((⊥ : Φ.invtSubmodule) : Submodule L N) := by
+      rw [invtSubmodule.coe_bot]; infer_instance
+    simp [stableDegree, TauCeti.hodgeNumber_def, finrank_zero_of_subsingleton,
       newtonNumber_eq_neg_log hv _ (Basis.empty (ι := Empty) _)]
   refine ⟨h, fun W hW ↦ ?_⟩
   by_contra! hlt
   let w : Φ.invtSubmodule := ⟨W, mem_invtSubmodule.2 hW⟩
   have hw : 0 < stableDegree v Fil w := sub_pos.2 hlt
-  have hzw : z < w := lt_of_le_of_ne (bot_le (a := W)) fun h ↦ hw.ne (h ▸ hz.symm)
-  obtain ⟨c, hc⟩ := D.exists_isMaxDestabilizing (b := t) (hzw.trans_le (le_top (a := W)))
+  have hbw : ⊥ < w := bot_lt_iff_ne_bot.2 fun h ↦ hw.ne (h ▸ hbot₀.symm)
+  obtain ⟨c, hc⟩ := D.exists_isMaxDestabilizing (hbw.trans_le le_top)
   -- the maximal destabilizing subspace `c` is stable under `S`
   have hcΦ := mem_invtSubmodule.1 c.property
   have hcS (f) (hf : f ∈ S) : c.val ≤ c.val.comap f := by
     have := hc.eq_of_rank_add_rank_eq
       (x := ⟨_, mem_invtSubmodule.2 (mem_inf_comap_of_semiconj (hS f hf) hcΦ hcΦ)⟩)
       (y := ⟨_, mem_invtSubmodule.2 (mem_sup_map_of_semiconj (hS f hf) hcΦ hcΦ)⟩)
-      (bot_le (a := c.val ⊓ c.val.comap f)) (le_top (a := c.val ⊓ c.val.comap f))
-      (bot_le (a := c.val ⊔ c.val.map f)) (le_top (a := c.val ⊔ c.val.map f))
+      bot_le le_top bot_le le_top
       (by simpa only [hrank] using c.val.finrank_inf_comap_add_finrank_sup_map f c.val) (by
         simpa only [hD, ← Int.cast_add, Int.cast_le] using
           stableDegree_add_le hv hΦ hFil htop hbot (hS f hf) (hSFil f hf) c c)
     exact Submodule.map_le_iff_le_comap.1 (sup_eq_left.1 (congrArg Subtype.val this))
   -- its slope is at least that of `W`, so its degree is positive
-  have hμ : 0 < D.slope z c := by
-    refine lt_of_lt_of_le ?_ (hc.slope_le w hzw (le_top (a := W)))
+  have hμ : 0 < D.slope ⊥ c := by
+    refine lt_of_lt_of_le ?_ (hc.slope_le w hbw le_top)
     rw [D.slope_def]
-    refine div_pos ?_ (D.cast_rank_sub_cast_rank_pos hzw)
-    simpa [hD, hz] using hw
+    refine div_pos ?_ (D.cast_rank_sub_cast_rank_pos hbw)
+    simpa [hD, hbot₀] using hw
   have hc₀ := D.degree_sub_degree_eq_slope_mul hc.left_lt.le ▸
     mul_pos hμ (D.cast_rank_sub_cast_rank_pos hc.left_lt)
-  have : 0 < stableDegree v Fil c := by simpa [hD, hz] using hc₀
+  have : 0 < stableDegree v Fil c := by simpa [hD, hbot₀] using hc₀
   exact (sub_pos.1 this).not_ge (hle c.val hcΦ hcS)
 
 end LinearMap

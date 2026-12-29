@@ -44,10 +44,12 @@ Let `T → G` be a homomorphism to an affine group `G` over `E` such that every 
 `E` has a nonzero power which comes from a character of `G`. The motivating example is a maximal
 torus `T` of a reductive group `G` which is elliptic, that is, anisotropic modulo the center of `G`.
 The hypothesis on characters is assumed here; it is not proved for elliptic tori. The image of
-`(b, l)` in `G` is then weakly admissible if and only if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ` of `G`
-over `E`. This condition does not change if `l` is conjugated in `G`, and it is necessary for every
-pair in `G`. So it decides whether a conjugate of `l` is weakly admissible for `b`, that is, whether
-the weakly admissible locus in the flag variety of `l` has a point over `K`.
+`(b, l)` in `G` is then weakly admissible if and only if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ`
+of `G` over `E`. This condition does not change if `l` is conjugated in `G`, and it is necessary for
+every pair in `G`. So it decides whether a conjugate of `l` by a point of `G` over `K` is weakly
+admissible for `b`. For reductive `G` these conjugates are the points over `K` of the flag variety
+of `l`, so this is the nonemptiness of the weakly admissible locus; that identification is not
+proved here.
 
 ## Main results
 
@@ -159,7 +161,8 @@ theorem isWeaklyAdmissiblePair_iff_forall_groupLike :
     isWeaklyAdmissible_of_forall_groupLike hv hσ h _⟩
 
 /-- Let `σ` preserve the valuation `v` and have fixed field `E`. If all characters over `E` of a
-commutative affine group have finite order, then every pair is weakly admissible. The motivating example is an anisotropic torus. -/
+commutative affine group have finite order, then every pair is weakly admissible. The motivating
+example is an anisotropic torus. -/
 theorem isWeaklyAdmissiblePair_of_forall_isOfFinOrder (h : ∀ χ : GroupLike E H, IsOfFinOrder χ) :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l :=
   (isWeaklyAdmissiblePair_iff_forall_groupLike hv hσ).2 fun χ ↦ by
@@ -184,7 +187,7 @@ theorem isWeaklyAdmissiblePair_mapDomain_iff {H' : Type*} [CommRing H'] [Bialgeb
   obtain ⟨n, hn, ψ, hψ⟩ := hφ χ
   exact apply_one_tmul_eq_T_of_pow hn (hψ ▸ h ψ)
 
-/-- **Nonemptiness of the weakly admissible locus.** Let `σ` preserve the valuation `v` and have
+/-- **Existence of a weakly admissible conjugate.** Let `σ` preserve the valuation `v` and have
 fixed field `E`. Let `T → G` be as in `TauCeti.isWeaklyAdmissiblePair_mapDomain_iff`, let
 `b ∈ T(L)` and let `l` be a cocharacter of `T`.
 Some conjugate of `l` by a point of `G` over `K` forms a weakly admissible pair with the image of
