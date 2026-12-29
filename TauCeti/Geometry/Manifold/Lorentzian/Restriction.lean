@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.OpensModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Restriction
 
 /-!
@@ -13,13 +14,18 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Restric
 
 The restriction of a Lorentzian metric `g` of class `C^k` on `M` to an open submanifold `U` is
 again Lorentzian, because restricting a nondegenerate metric keeps its signature
-(`TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_restrictOpenTangentSpace`).
+(`TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_restrictOpenTangentSpace`). On an open
+subset of a normed space, a `C^k` field of Lorentzian forms is a Lorentzian metric; this is how a
+metric is given by its components in a coordinate domain.
 
 ## Main definitions
 
 * `TauCeti.Manifold.LorentzianMetric.restrictOpenTangentSpace`: the restriction of a Lorentzian
   metric to an open submanifold, with
   `TauCeti.Manifold.LorentzianMetric.restrictOpenTangentSpace_apply`.
+* `TauCeti.Manifold.LorentzianMetric.ofContDiffOn`: the Lorentzian metric on an open subset of a
+  normed space with a given field of components, with
+  `TauCeti.Manifold.LorentzianMetric.ofContDiffOn_apply`.
 
 ## Main results
 
@@ -77,5 +83,32 @@ theorem apply_mfderiv_subtype_val (g : LorentzianMetric I M k) (U : Opens M) (x 
       g.restrictOpenTangentSpace U x v w := by
   rw [← val_apply g x, ContMDiffNondegenerateMetric.apply_mfderiv_subtype_val,
     ← val_restrictOpenTangentSpace, val_apply]
+
+/-! ### Metrics given by components on an open subset of a normed space -/
+
+/-- The Lorentzian metric of class `C^k` on an open subset `U` of a normed space `E` whose value at
+`x` is `b x`, for a field `b` of continuous bilinear forms on `E` that is `C^k` on `U` and
+Lorentzian at the points of `U`. -/
+def ofContDiffOn (U : Opens E) (b : E → E →L[ℝ] E →L[ℝ] ℝ) (hb : ContDiffOn ℝ k b U)
+    (hL : ∀ x ∈ U, (b x).toBilinForm.IsLorentzian) : LorentzianMetric 𝓘(ℝ, E) U k :=
+  ⟨.ofContDiffOn U b hb (fun x hx ↦ (hL x hx).isSymm) fun x hx ↦ (hL x hx).nondegenerate, by
+    rw [ContMDiffNondegenerateMetric.isLorentzian_iff_signature]
+    intro x
+    rw [ContMDiffNondegenerateMetric.signature_ofContDiffOn, (hL x x.property).sigNeg_eq_one]⟩
+
+variable (U : Opens E) (b : E → E →L[ℝ] E →L[ℝ] ℝ) (hb : ContDiffOn ℝ k b U)
+  (hL : ∀ x ∈ U, (b x).toBilinForm.IsLorentzian)
+
+/-- The underlying nondegenerate metric of `ofContDiffOn U b` is the one with components `b`. -/
+theorem val_ofContDiffOn :
+    (ofContDiffOn U b hb hL).val = .ofContDiffOn U b hb (fun x hx ↦ (hL x hx).isSymm)
+      fun x hx ↦ (hL x hx).nondegenerate :=
+  (rfl)
+
+/-- The metric `ofContDiffOn U b` pairs tangent vectors at `x` by `b x`. -/
+@[simp]
+theorem ofContDiffOn_apply (x : U) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    ofContDiffOn U b hb hL x v w = b x v w := by
+  rw [← val_apply, val_ofContDiffOn, ContMDiffNondegenerateMetric.ofContDiffOn_apply]
 
 end TauCeti.Manifold.LorentzianMetric
