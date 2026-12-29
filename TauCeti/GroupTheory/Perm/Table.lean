@@ -43,8 +43,8 @@ instance for a part of it, stated for a definition that stands for that part.
   reads its values from a stored number, and of any permutation from its values.
 * `Equiv.Perm.eq_of_table`, `Equiv.Perm.eq_one_of_table`: equality of permutations from their
   tables.
-* `Equiv.Perm.table_eq_table_iff`, `Equiv.Perm.table_eq_oneTable_iff`: a permutation determines its
-  table, so these criteria are equivalences.
+* `Equiv.Perm.table_inj`, `Equiv.Perm.table_eq_oneTable_iff`: a permutation determines its table, so
+  these criteria are equivalences.
 -/
 
 public section
@@ -89,8 +89,6 @@ class HasTable (w r m : outParam ℕ) (σ : Perm (Fin n)) where
   table_lt : table < 2 ^ (w * n)
 
 attribute [simp] HasTable.bitField_table
-
-namespace HasTable
 
 variable {σ τ : Perm (Fin n)}
 
@@ -165,6 +163,8 @@ theorem powTable_lt {T : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w) (hT : T < 2 ^ (w 
     · exact hT
     · exact mulTable_lt hn.1 ..
     · exact mulTable_lt hn.1 ..
+
+namespace HasTable
 
 /-- The table of a permutation whose images are given by a function `f` on the numbers of the
 points. -/
@@ -252,24 +252,24 @@ end HasTable
 open HasTable
 
 /-- Two permutations with the same table are equal. -/
-theorem eq_of_table {r' m' : ℕ} {σ τ : Perm (Fin n)} [HasTable w r m σ] [HasTable w r' m' τ]
+theorem eq_of_table {r' m' : ℕ} [HasTable w r m σ] [HasTable w r' m' τ]
     (h : table σ = table τ) : σ = τ :=
   Equiv.ext fun x ↦ Fin.ext <| by rw [← bitField_table, ← bitField_table, h]
 
 /-- Two permutations have the same table exactly if they are equal. -/
 @[simp]
-theorem table_eq_table_iff {r' m' : ℕ} {σ τ : Perm (Fin n)} [s : HasTable w r m σ]
+theorem table_inj {r' m' : ℕ} [s : HasTable w r m σ]
     [t : HasTable w r' m' τ] : table σ = table τ ↔ σ = τ :=
   ⟨eq_of_table, by rintro rfl; exact s.table_eq t.bitField_table t.table_lt⟩
 
 /-- A permutation is the identity if its table is the table of the identity. -/
-theorem eq_one_of_table {σ : Perm (Fin n)} [HasTable w r m σ] (h : table σ = oneTable w r m) :
+theorem eq_one_of_table [HasTable w r m σ] (h : table σ = oneTable w r m) :
     σ = 1 :=
   Equiv.ext fun x ↦ Fin.ext <| by rw [← bitField_table, h, bitField_oneTable (size σ)]
 
 /-- The table of a permutation is the table of the identity exactly if it is the identity. -/
 @[simp]
-theorem table_eq_oneTable_iff {σ : Perm (Fin n)} [HasTable w r m σ] :
+theorem table_eq_oneTable_iff [HasTable w r m σ] :
     table σ = oneTable w r m ↔ σ = 1 :=
   ⟨eq_one_of_table, by
     rintro rfl
