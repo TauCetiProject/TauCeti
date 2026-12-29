@@ -10,8 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.PartialSums.Coeff
 /-!
 # The polynomials of the fixed-ratio expansions of the incomplete Gamma functions
 
-For fixed `λ ≠ 1`, `γ(a, λa)` and `Γ(a, λa)` have expansions in powers of `a^{−1}` whose
-coefficients are, up to sign, `b_k(λ)/(λ − 1)^{2k+1}` (DLMF 8.11.6–8.11.7), where `b_0 = 1` and
+Divided by `(λa)^a e^{−λa}/a`, the functions `γ(a, λa)` for fixed `0 < λ < 1` and `Γ(a, λa)` for
+fixed `λ > 1` have expansions in powers of `a^{−1}` whose coefficients are, up to sign,
+`b_k(λ)/(λ − 1)^{2k+1}` (DLMF 8.11.6–8.11.7), where `b_0 = 1` and
 `b_{k+1}(λ) = λ(1 − λ) b_k′(λ) + (2k + 1) λ b_k(λ)` (DLMF 8.11.9). For `k ≥ 1`, `b_k(λ) = λ p_k(λ)`
 with `p_k` the numerator polynomials `TauCeti.expPartialSumPoly` of the expansion of the exponential
 partial sums, so the positivity and size of `b_k` follow from those of `p_k`.

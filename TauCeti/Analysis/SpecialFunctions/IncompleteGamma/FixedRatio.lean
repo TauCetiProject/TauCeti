@@ -10,9 +10,11 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RatioPoly
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
+import TauCeti.Analysis.Calculus.Deriv.ChordGraph
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -54,9 +56,12 @@ mean value inequality along any path that leads to a point where the remainder i
 and no contour has to be deformed. For `Re a > 0` the path is the real axis, towards `+∞` for
 `λ > 1` and towards `−∞` for `λ < 1`; there `|e^{a(v − e^v)} (e^v − 1)|` is, up to sign, the
 derivative of `|e^{a(v − e^v)}|/Re a`, which gives the explicit bound. For the other values of
-`ph a` the path turns into a vertical segment, on which `Re (a (v − e^v))` decreases, and ends where
-`|ph (a e^v)| < π/2` and `Complex.norm_upperIncompleteGammaLog_le` applies. When `Re a < 0` it first
-follows the real axis almost to the saddle point `v = 0`.
+`ph a` the path turns into a vertical segment and ends where `|ph (a e^v)| < π/2` and
+`Complex.norm_upperIncompleteGammaLog_le` applies. For `|ph a|` close to `π/2` the segment starts at
+`v = log λ`, and `Re (a (v − e^v))` decreases along it at a fixed rate. When `Re a < 0` the path
+first follows the real axis almost to the saddle point `v = 0`. The phase need not decrease along
+the vertical segment that starts there, but `Re (a (v − e^v − (log λ − λ)))` is at most a fixed
+negative multiple of `|a|` on all of it.
 
 ## References
 
@@ -95,6 +100,13 @@ private theorem ofReal_ratioCoeff (k : ℕ) (x : ℝ) :
     ((ratioCoeff k x : ℝ) : ℂ) = ratioCoeff k (x : ℂ) := by
   simp only [ratioCoeff, ofReal_div, ofReal_mul, ofReal_pow, ofReal_neg, ofReal_one, ofReal_sub,
     Polynomial.ofReal_aeval]
+
+private theorem norm_ratioCoeff_ofReal (k : ℕ) (x : ℝ) :
+    ‖ratioCoeff k (x : ℂ)‖ = |ratioCoeff k x| := by
+  rw [← ofReal_ratioCoeff, norm_real, Real.norm_eq_abs]
+
+private theorem norm_ofReal_sub_one (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
+  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
 
 /-- `s q_k′(s) = (s − 1) q_{k+1}(s)`, which is the recurrence DLMF 8.11.9. -/
 private theorem hasDerivAt_ratioCoeff [NontriviallyNormedField 𝕜] (k : ℕ) {s : 𝕜} (hs0 : s ≠ 0)
@@ -249,15 +261,11 @@ private theorem norm_remainder_sub_le {p d : ℂ} {s t : ℝ} (hst : s ≤ t)
   have hd (x : ℝ) (hx : x ∈ Set.Icc s t) :=
     ((hasDerivAt_remainder l n α (hne x hx)).comp (x : ℂ)
       (((hasDerivAt_id (x : ℂ)).mul_const d).const_add p)).comp_ofReal
-  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary'
-    (f := fun x : ℝ => remainder l n α (p + x * d) - remainder l n α (p + s * d))
-    (B := fun x => B x - B s) (a := s) (b := t)
-    (fun x hx => ((hd x hx).sub_const _).continuousAt.continuousWithinAt)
-    (fun x hx => ((hd x (Set.Ico_subset_Icc_self hx)).sub_const _).hasDerivWithinAt)
-    (by simp) (fun x hx => ((hB x hx).sub_const _).continuousAt.continuousWithinAt)
-    (fun x hx => ((hB x (Set.Ico_subset_Icc_self hx)).sub_const _).hasDerivWithinAt)
-    (fun x hx => ?_) ⟨hst, le_rfl⟩
-  refine (le_of_eq ?_).trans (hle x (Set.Ico_subset_Icc_self hx))
+  refine (norm_sub_le_mul_sub_of_norm_deriv_le_mul_deriv (ε := 1)
+    (w := fun x : ℝ => remainder l n α (p + x * d)) (fun x hx => (hB x hx).hasDerivWithinAt)
+    (fun x hx => (hd x hx).hasDerivWithinAt) (fun x hx => ?_) ⟨le_rfl, hst⟩
+    ⟨hst, le_rfl⟩).trans_eq (one_mul _)
+  refine (le_of_eq ?_).trans ((hle x (Set.Ico_subset_Icc_self hx)).trans_eq (one_mul _).symm)
   simp only [norm_mul, norm_neg, norm_div, norm_pow, norm_exp, one_mul]
   ring
 
@@ -328,8 +336,7 @@ private theorem norm_remainder_ofReal_sub_le {s t ε M : ℝ} (hst : s ≤ t)
       rw [hcast, ← re_mul_ofReal]
       push_cast
       ring_nf
-    rw [hre, hcast, ← ofReal_ratioCoeff, ← ofReal_one, ← ofReal_sub, norm_real, norm_real,
-      Real.norm_eq_abs, Real.norm_eq_abs, hε x hx, norm_real, norm_one, mul_one]
+    rw [hre, hcast, norm_ofReal_sub_one, norm_ratioCoeff_ofReal, hε x hx, norm_one, mul_one]
     have h1 : 0 ≤ ε * (Real.exp x - 1) := hε x hx ▸ abs_nonneg _
     calc _ = |ratioCoeff n (Real.exp x)| / ‖cexp α‖ ^ n * (ε * (Real.exp x - 1)) *
           Real.exp (A * (x - Real.exp x - (Real.log l - l))) := by ring
@@ -370,7 +377,7 @@ private theorem tendsto_remainder_atTop (l : ℝ) (n : ℕ) (hα : |α.im| < π 
     rw [norm_div, norm_pow]
     gcongr
     refine (hM k (mem_range.1 hk).le _ ?_).1
-    rw [← ofReal_exp, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+    rw [← ofReal_exp, norm_ofReal_sub_one]
     exact (by linarith [Real.add_one_le_exp x] : 1 ≤ Real.exp x - 1).trans (le_abs_self _)
   have h := norm_remainder_le (l := l) (le_max_right _ _) (le_max_left _ _) (by simpa using hα)
     (hxc.trans_eq (hre x).symm) hS
@@ -503,9 +510,9 @@ private theorem norm_sum_ratioCoeff_le {v : ℂ} {M : ℝ} (hα : 1 ≤ ‖cexp 
     exact (div_le_self (norm_nonneg _) (one_le_pow₀ hα)).trans (hM k (mem_range.1 hk).le)
   simpa using h
 
-/-- For `π/2 < ψ ≤ 3π/2` there is a vertical segment from the saddle `v = 0` along which the phase
+/-- For `π/2 < ψ < 3π/2` there is a vertical segment from the saddle `v = 0` along which the phase
 `Re (e^{iψ} (1 + v − e^v))` stays nonpositive, and which ends in the half-plane where `Γ` is
-elementary. -/
+elementary. The hypothesis `cos ψ < 0` excludes the endpoint `ψ = 3π/2`. -/
 private theorem exists_descent {ψ : ℝ} (hψ : ψ ≤ 3 * π / 2) (hψ' : π / 2 < ψ)
     (hcos : Real.cos ψ < 0) :
     ∃ y₁ ∈ Set.Icc 0 π, Real.cos (ψ - y₁) = -Real.cos ψ ∧ |ψ - y₁| < π / 2 ∧
@@ -561,10 +568,12 @@ private theorem exists_descent {ψ : ℝ} (hψ : ψ ≤ 3 * π / 2) (hψ' : π /
 
 /-! #### Vertical segments -/
 
+/-- Mathlib's `Complex.abs_one_sub_rexp_re_le` at the point `x − iσy` of a vertical segment. -/
 private theorem exp_sub_one_le_norm_vertical (σ x y : ℝ) :
     Real.exp x - 1 ≤ ‖cexp (x + y * (-σ * I)) - 1‖ := by
-  refine le_trans (le_of_eq ?_) (norm_sub_norm_le _ _)
-  simp [norm_exp]
+  have h := abs_one_sub_rexp_re_le (x + y * (-σ * I))
+  rw [abs_sub_comm, norm_sub_rev] at h
+  simpa using (le_abs_self _).trans h
 
 /-- The increment of the remainder along the vertical segment from `x` to `x − iσy₁`. -/
 private theorem norm_remainder_vertical_sub_le {σ x y₁ M : ℝ} (hσ : σ = 1 ∨ σ = -1) (hx : 0 < x)
@@ -602,14 +611,6 @@ private theorem norm_remainder_vertical_le {σ ψ x y₁ c τ κ M : ℝ} (hσ :
     (norm_sum_ratioCoeff_le hr fun k hk =>
       hM k hk _ (exp_sub_one_le_norm_vertical σ x y₁))).trans ?_
   gcongr
-
-/-- The remainder at the end of a path: an exponentially small term is of the order of the first
-neglected term. -/
-private theorem exp_neg_mul_mul_add_le {κ r K K' : ℝ} (hκ : 0 < κ) (hr : 0 < r) (hK : 0 ≤ K)
-    (n : ℕ) : Real.exp (-(κ * r)) * K + K' / r ^ n ≤ ((n ! : ℝ) / κ ^ n * K + K') / r ^ n := by
-  have h := TauCeti.exp_neg_le_factorial_div_pow (mul_pos hκ hr) n
-  calc _ ≤ (n ! : ℝ) / (κ * r) ^ n * K + K' / r ^ n := by gcongr
-    _ = _ := by rw [mul_pow]; field_simp
 
 /-! #### The left half-plane -/
 
@@ -650,8 +651,8 @@ private theorem norm_remainder_log_sub_ofReal_le {η x₀ M : ℝ} (hl : 0 < l) 
   · rw [one_mul, abs_of_nonneg]
     linarith [Real.add_one_le_exp x, hx.1]
   · have h := hM (Real.exp x) ?_
-    · rwa [← ofReal_ratioCoeff, norm_real] at h
-    · rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+    · rwa [norm_ratioCoeff_ofReal] at h
+    · rw [norm_ofReal_sub_one]
       exact (sub_le_sub_right (Real.exp_le_exp.2 hx.1) 1).trans (le_abs_self _)
   · rw [Real.exp_log hl, sub_self, mul_zero, Real.exp_zero]
     calc _ = M / ‖cexp α‖ ^ n * ((1 - Real.exp ((cexp α).re *
@@ -683,8 +684,8 @@ private theorem exists_norm_remainder_log_le_of_cos_neg (hl : 1 < l) (n : ℕ) {
     linarith
   obtain ⟨M, hM0, hM⟩ := exists_norm_ratioCoeff_le n
     (by linarith [Real.add_one_le_exp x₀] : 0 < Real.exp x₀ - 1)
-  refine ⟨_, fun α σ ψ hσ hα hψ hψ' hcos hr => le_trans ?_ (exp_neg_mul_mul_add_le
-    (K := M * π + (η⁻¹ + n * M)) (K' := M / η) hκ (by linarith) (by positivity) (n + 1))⟩
+  refine ⟨_, fun α σ ψ hσ hα hψ hψ' hcos hr => le_trans ?_ (exp_neg_mul_mul_add_div_pow_le
+    (K := M * π + (η⁻¹ + n * M)) hκ (by linarith) (by positivity) (M / η) (n + 1))⟩
   obtain ⟨y₁, ⟨hy₁0, hy₁π⟩, hcos₁, habs, hdesc⟩ := exists_descent hψ' hψ (by linarith)
   have hphase (y : ℝ) (hy : y ∈ Set.Icc 0 y₁) :=
     re_phase_vertical_le (l := l) hσ hα hη hcos hκη hκ hx₀ hx₀κ (hdesc y hy)
@@ -829,9 +830,9 @@ private theorem exists_norm_remainder_log_le_of_abs_cos_le (hl : 1 < l) (n : ℕ
   have hν : 0 < (l - 1) / 8 := by linarith
   obtain ⟨M, hM0, hM⟩ := exists_norm_ratioCoeff_le n (by linarith : 0 < Real.exp (Real.log l) - 1)
   refine ⟨min (1 / 2) (min ((l - 1) / 8 / l) (Real.sin y₁ / 8)), by positivity, _,
-    fun α σ ψ hσ hα hψ hψ' hcos hr => le_trans ?_ (exp_neg_mul_mul_add_le
-      (K := (Real.sin y₁ / 4)⁻¹ + n * M) (K' := M / ((l - 1) / 8)) (mul_pos hν hy₁0)
-        (by linarith) (by positivity) (n + 1))⟩
+    fun α σ ψ hσ hα hψ hψ' hcos hr => le_trans ?_ (exp_neg_mul_mul_add_div_pow_le
+      (K := (Real.sin y₁ / 4)⁻¹ + n * M) (mul_pos hν hy₁0) (by linarith) (by positivity)
+        (M / ((l - 1) / 8)) (n + 1))⟩
   have hcos₁ : |Real.cos ψ| ≤ 1 / 2 := hcos.trans (min_le_left _ _)
   have hcos₂ : |Real.cos ψ| * l ≤ (l - 1) / 8 := by
     rw [← le_div_iff₀ (by linarith)]
@@ -918,8 +919,9 @@ private theorem exists_norm_remainder_log_le (hl : 1 < l) (n : ℕ) {δ : ℝ} (
 
 /-- **DLMF 8.11.7**: for fixed `λ > 1`, as `a → ∞` in `|ph a| ≤ 3π/2 − δ`,
 `Γ(a, λa) ∼ (λa)^a e^{−λa} a^{−1} ∑ (−1)^k b_k(λ)/((λ − 1)^{2k+1} a^k)`. The function is the
-continuation of `Γ(a, z)`, in the logarithmic coordinate `α` of `a = e^α`: the remainder after `n`
-terms is `O(e^{−nα})` as `Re α → ∞` with `|Im α| ≤ 3π/2 − δ`. -/
+continuation of `Γ(a, z)`, in the logarithmic coordinate `α` of `a = e^α`: after division by
+`(λa)^a e^{−λa} a^{−1}`, the remainder after `n` terms is `O(e^{−nα})` as `Re α → ∞` with
+`|Im α| ≤ 3π/2 − δ`. -/
 theorem hasAsymptoticExpansion_upperIncompleteGammaLog_exp_add_log (hl : 1 < l) {δ : ℝ}
     (hδ : 0 < δ) :
     HasAsymptoticExpansion (comap re atTop ⊓ 𝓟 {α | |α.im| ≤ 3 * π / 2 - δ})
@@ -952,11 +954,8 @@ private theorem exp_mul_exp_log_eq (hl : 0 < l) {a : ℂ} (ha : a ≠ 0) :
 
 private theorem upperIncompleteGammaLog_log_add_log (hl : 0 < l) {a : ℂ} (ha : a ∈ slitPlane) :
     upperIncompleteGammaLog a (log a + Real.log l) = upperIncompleteGamma a (l * a) := by
-  have hla : (l * a : ℂ) ∈ slitPlane := by
-    rw [mem_slitPlane_iff_arg, arg_ofReal_mul hl a]
-    exact ⟨(mem_slitPlane_iff_arg.1 ha).1, mul_ne_zero (ofReal_ne_zero.2 hl.ne')
-      (slitPlane_ne_zero ha)⟩
-  rw [← upperIncompleteGammaLog_log hla, log_ofReal_mul hl (slitPlane_ne_zero ha), add_comm]
+  rw [← upperIncompleteGammaLog_log (ofReal_mul_mem_slitPlane hl ha),
+    log_ofReal_mul hl (slitPlane_ne_zero ha), add_comm]
 
 /-- **DLMF 8.11.7 on the principal sheet**: for fixed `λ > 1`,
 `Γ(a, λa) ∼ (λa)^a e^{−λa} a^{−1} ∑ (−1)^k b_k(λ)/((λ − 1)^{2k+1} a^k)` as `a → ∞` in the slit
@@ -966,19 +965,12 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma_ofReal_mul (hl : 1 < l) :
       (fun k a => (a ^ k)⁻¹)
       (fun k => (-1) ^ k * aeval (l : ℂ) (incompleteGammaRatioPoly k) / (l - 1) ^ (2 * k + 1))
       (fun a => a * ((l * a) ^ (-a) * cexp (l * a)) * upperIncompleteGamma a (l * a)) := by
-  have hlog : Tendsto log (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane)
-      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - π / 2}) := by
-    refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z _ => ?_)
-    rw [Set.mem_ofPred_eq, log_im]
+  refine ((hasAsymptoticExpansion_upperIncompleteGammaLog_exp_add_log hl
+    (half_pos Real.pi_pos)).comp_log (T := slitPlane) fun z _ => ?_).congr' ?_
+  · rw [Set.mem_ofPred_eq, log_im]
     linarith [abs_arg_le_pi z]
-  have hmem : ∀ᶠ z : ℂ in Bornology.cobounded ℂ ⊓ 𝓟 slitPlane, z ∈ slitPlane :=
-    mem_inf_of_right (mem_principal_self _)
-  refine (((hasAsymptoticExpansion_upperIncompleteGammaLog_exp_add_log hl
-    (half_pos Real.pi_pos)).comp_tendsto hlog).congr_scale fun k => ?_).congr' ?_
-  · filter_upwards [hmem] with a ha
-    rw [exp_neg, exp_natCast_mul, exp_log (slitPlane_ne_zero ha)]
-  · filter_upwards [hmem] with a ha
-    rw [Function.comp_apply, exp_mul_exp_log_eq (by linarith) (slitPlane_ne_zero ha),
+  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with a ha
+    rw [exp_mul_exp_log_eq (by linarith) (slitPlane_ne_zero ha),
       exp_log (slitPlane_ne_zero ha), upperIncompleteGammaLog_log_add_log (by linarith) ha]
 
 /-- **The remainder of DLMF 8.11.7 in the right half-plane**: for `λ > 1` and `Re a > 0`, the
@@ -1013,7 +1005,6 @@ theorem norm_mul_lowerIncompleteGamma_ofReal_mul_sub_sum_le (hl0 : 0 < l) (hl : 
           (1 - l) ^ (2 * k + 1) / a ^ k‖ ≤
       ‖a‖ / a.re * (aeval l (incompleteGammaRatioPoly n) / (1 - l) ^ (2 * n + 1) / ‖a‖ ^ n) := by
   have ha0 : a ≠ 0 := by rintro rfl; simp at ha
-  have hla : (l * a : ℂ) ∈ slitPlane := Or.inl (by rw [re_ofReal_mul]; positivity)
   have h := exp_mul_remainder_log hl0 n (log a)
   have hr := norm_remainder_log_sub_le hl0 hl n (α := log a) (by
     rw [log_im]; exact abs_arg_lt_pi_div_two_iff.2 (Or.inl ha))
@@ -1027,7 +1018,8 @@ theorem norm_mul_lowerIncompleteGamma_ofReal_mul_sub_sum_le (hl0 : 0 < l) (hl : 
   have hK := exp_mul_exp_log_eq hl0 ha0
   rw [hK, exp_log ha0, upperIncompleteGammaLog_log_add_log hl0 (Or.inl ha)] at h
   rw [exp_log ha0] at hK
-  have hsplit := upperIncompleteGamma_add_lowerIncompleteGamma (ne_neg_natCast_of_re_pos ha) hla
+  have hsplit := upperIncompleteGamma_add_lowerIncompleteGamma (ne_neg_natCast_of_re_pos ha)
+    (ofReal_mul_mem_slitPlane hl0 (Or.inl ha))
   rw [show a * ((l * a) ^ (-a) * cexp (l * a)) * lowerIncompleteGamma a (l * a) -
         ∑ k ∈ range n, (-1) ^ k * aeval (l : ℂ) (incompleteGammaRatioPoly k) /
           (1 - l) ^ (2 * k + 1) / a ^ k =

@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The upper incomplete Gamma function as a Laplace integral along a ray
@@ -187,8 +188,8 @@ theorem norm_upperIncompleteGammaLog_le {a w : ℂ} {c : ℝ} (hc : 0 ≤ c) (ha
     (hw : |w.im| < π / 2) (hcw : c < (cexp w).re) :
     ‖upperIncompleteGammaLog a w‖ ≤ ‖cexp (a * w - cexp w)‖ * ((cexp w).re - c)⁻¹ := by
   rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace a (θ := 0) (by simpa using Real.pi_pos)
-    (by simpa using hw), norm_mul, TauCeti.rayLaplace_def]
-  simp only [ofReal_zero, zero_mul, exp_zero, one_mul, add_zero, mul_one, smul_eq_mul]
+    (by simpa using hw), norm_mul, TauCeti.rayLaplace_zero_angle]
+  simp only [smul_eq_mul]
   have hx : 0 < (cexp w).re - c := sub_pos.2 hcw
   have hval : ∫ r in Ioi (0 : ℝ), Real.exp (-((cexp w).re - c) * r) = ((cexp w).re - c)⁻¹ := by
     rw [integral_exp_mul_Ioi (by linarith), mul_zero, Real.exp_zero, neg_div_neg_eq, one_div]
@@ -197,11 +198,8 @@ theorem norm_upperIncompleteGammaLog_le {a w : ℂ} {c : ℝ} (hc : 0 ≤ c) (ha
   refine norm_integral_le_of_norm_le (exp_neg_integrableOn_Ioi 0 hx) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
   have hcast : (1 + r : ℂ) = ((1 + r : ℝ) : ℂ) := by push_cast; rfl
-  -- `(1 + r)^{Re a − 1} ≤ (1 + r)^c ≤ e^{cr}`
-  have hpow : (1 + r) ^ (a.re - 1) ≤ Real.exp (c * r) := by
-    refine (Real.rpow_le_rpow_of_exponent_le (by linarith) hac).trans ?_
-    rw [mul_comm c, Real.exp_mul]
-    exact Real.rpow_le_rpow (by linarith) (by linarith [Real.add_one_le_exp r]) hc
+  have hpow : (1 + r) ^ (a.re - 1) ≤ Real.exp (c * r) :=
+    (Real.one_add_rpow_le_exp hr.le _).trans (by gcongr; exact max_le hac hc)
   rw [norm_mul, norm_exp, hcast, norm_cpow_eq_rpow_re_of_pos (by linarith), sub_re, one_re, neg_re,
     re_mul_ofReal]
   calc _ ≤ Real.exp (-((cexp w).re * r)) * Real.exp (c * r) := by gcongr
