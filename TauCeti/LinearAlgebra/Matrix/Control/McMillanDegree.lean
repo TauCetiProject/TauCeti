@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.BlockHankel
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -16,7 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.Range
 The McMillan degree of a realizable Markov sequence `M` is the least element of
 `TauCeti.realizationDims M`, the set of possible state dimensions. Over a field, every block
 Hankel matrix has rank at most this degree. Once both block horizons reach the degree, its
-rank is exactly the degree (`IsLeast.rank_blockHankelMatrix`).
+rank is exactly the degree (`IsLeast.rank_blockHankelMatrix`). For the upper bound alone,
+any realization gives a bound, even for infinite input and output families
+(`TauCeti.rank_blockHankelMatrix_le_of_mem_realizationDims`).
 
 Over a field, a minimal realization must be controllable: a basis of the reachable subspace
 gives a realization on just that many states, with no need to extend the basis. Applying
@@ -50,6 +53,33 @@ theorem mem_realizationDims_iff {M : ℕ → Matrix p m R} {d : ℕ} :
       ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
         ∀ k : ℕ, C * A ^ k * B = M k :=
   Iff.rfl
+
+/-- A realization on any finite state type contributes its cardinality to
+`realizationDims M`. Renumbering the states does not change the Markov sequence. -/
+theorem card_mem_realizationDims {n : Type*} [Fintype n] [DecidableEq n]
+    {M : ℕ → Matrix p m R} {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R}
+    (h : ∀ k : ℕ, C * A ^ k * B = M k) :
+    Fintype.card n ∈ realizationDims M := by
+  let e := Fintype.equivFin n
+  refine mem_realizationDims_iff.mpr ⟨Matrix.reindexRingEquiv R e A,
+    B.submatrix e.symm id, C.submatrix id e.symm, fun k => ?_⟩
+  rw [← map_pow, Matrix.coe_reindexRingEquiv, Matrix.reindex_apply,
+    Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
+  exact h k
+
+open Matrix in
+/-- Every realization dimension bounds the rank of every block Hankel matrix of `M`.
+Neither the input nor the output index type needs to be finite. -/
+theorem rank_blockHankelMatrix_le_of_mem_realizationDims {S : Type*} [CommSemiring S]
+    [StrongRankCondition S] {M : ℕ → Matrix p m S} {d : ℕ} (hd : d ∈ realizationDims M)
+    (s t : ℕ) : (blockHankelMatrix M s t).rank ≤ d := by
+  obtain ⟨A, B, C, h⟩ := mem_realizationDims_iff.mp hd
+  rw [← funext h, ← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix]
+  refine le_trans ?_ ((rank_le_card_width (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ).trans
+    (Fintype.card_fin d).le)
+  rw [← finrank_span_range_col, span_col_mul, LinearMap.restrictScalars_self,
+    ← finrank_range_mulVecLin]
+  exact Submodule.finrank_mono LinearMap.map_le_range
 
 end TauCeti
 
@@ -133,19 +163,11 @@ theorem _root_.TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable
       simpa only [transpose_mul, transpose_pow, transpose_transpose, Matrix.mul_assoc] using
         congrArg Matrix.transpose (h' k)
   · rintro ⟨hc, ho⟩
-    constructor
-    · have hdim : finrank K (reachableSubspace A B) = Fintype.card n := by
-        rw [(isControllable_iff A B).mp hc, finrank_top, finrank_fintype_fun_eq_card]
-      rw [← hdim, mem_realizationDims_iff]
-      obtain ⟨U, V, W, hw⟩ := exists_realization_finrank_reachableSubspace A B C
-      exact ⟨U, V, W, fun k => (hw k).trans (h k)⟩
-    · intro d hd
-      obtain ⟨U, V, W, h'⟩ := mem_realizationDims_iff.mp hd
-      have he := hc.rank_blockHankelMatrix ho le_rfl le_rfl
-      simp only [h] at he
-      have hl := rank_blockHankelMatrix_le_card U V W (Fintype.card n) (Fintype.card n)
-      simp only [h', Fintype.card_fin] at hl
-      exact he.symm.le.trans hl
+    refine ⟨card_mem_realizationDims h, ?_⟩
+    intro d hd
+    have he := hc.rank_blockHankelMatrix ho le_rfl le_rfl
+    simp only [h] at he
+    exact he.symm.le.trans (rank_blockHankelMatrix_le_of_mem_realizationDims hd _ _)
 
 omit [Fintype m] in
 /-- **Over a field, the McMillan degree is the eventual Hankel rank.** If the least dimension
@@ -160,11 +182,9 @@ theorem _root_.IsLeast.rank_blockHankelMatrix [Finite m] {M : ℕ → Matrix p m
   have hmin : IsLeast (realizationDims M) (Fintype.card (Fin r)) := by
     simpa only [Fintype.card_fin] using h
   obtain ⟨hc, ho⟩ := (TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable he).mp hmin
-  constructor
-  · intro s t
-    simpa only [he, Fintype.card_fin] using rank_blockHankelMatrix_le_card A B C s t
-  · intro s t hs ht
-    rw [← Fintype.card_fin r] at hs ht
-    simpa only [he, Fintype.card_fin] using hc.rank_blockHankelMatrix ho hs ht
+  refine ⟨rank_blockHankelMatrix_le_of_mem_realizationDims h.1, ?_⟩
+  intro s t hs ht
+  rw [← Fintype.card_fin r] at hs ht
+  simpa only [he, Fintype.card_fin] using hc.rank_blockHankelMatrix ho hs ht
 
 end Matrix
