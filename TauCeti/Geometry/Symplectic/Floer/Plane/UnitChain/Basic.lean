@@ -157,6 +157,15 @@ private theorem tendsto_hamiltonianAction_endSign_mul (hH : Periodic H 1)
   simpa only [comp_def, endSign_negative, neg_one_mul, TauCeti.Complex.realChart_mk] using
     ((mem_negativePSSPlanes hH).1 hu).2.2.2.2.1.comp tendsto_neg_atTop_atBot
 
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- A bound `H(t) ≤ h(t)` on `B` along a map into `B`, in the one-sided form `-ε H(t, u) ≤ h(t)`
+used for the negative plane, whose end has sign `ε = -1`. -/
+private theorem neg_endSign_mul_le_of_forall_le {h : ℝ → ℝ}
+    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ B, H t y ≤ h t) (hB : ∀ z, u z ∈ B) :
+    ∀ t ∈ Icc (0 : ℝ) 1, ∀ z, -(negative.endSign * H t (u z)) ≤ h t := fun t ht z ↦ by
+  rw [endSign_negative, neg_one_mul, neg_neg]
+  exact hle t ht _ (hB z)
+
 /-- **The output action of a negative PSS plane.** If `H(t) ≤ h(t)` on `B`, the end `x` of a
 negative PSS plane in `B` has action at most `∫₀¹ h(t) dt`. For compact `B` the best such `h(t)` is
 the maximum of `H(t)` on `B`. No bound of `H` from below, or outside `B`, is needed. -/
@@ -170,7 +179,7 @@ theorem hamiltonianAction_le_integral_of_mem_negativePSSPlanes (hH : Periodic H 
   have := neg_integral_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation
     (p := negative) ω hH (hHs.of_le (by norm_num))
     (contDiff_of_mem_negativePSSPlanes (ℓ := 2) hH (by exact_mod_cast hHs) hJ hu) hh
-    (by simpa using fun t h₀ h₁ y z ↦ hle t ⟨h₀, h₁⟩ _ (hB (y, z)))
+    (neg_endSign_mul_le_of_forall_le hle hB)
     (fun z ↦ hJt z _ (hB z)) hfl (tendsto_hamiltonianAction_endSign_mul hH hu)
   simpa using this
 
@@ -189,7 +198,7 @@ theorem lintegral_floerEnergyDensity_le_of_mem_negativePSSPlanes (hH : Periodic 
   have := lintegral_floerEnergyDensity_pssPlanePerturbation_le_of_forall_le
     (p := negative) ω hH (hHs.of_le (by norm_num))
     (contDiff_of_mem_negativePSSPlanes (ℓ := 2) hH (by exact_mod_cast hHs) hJ hu) hh
-    (by simpa using fun t h₀ h₁ y z ↦ hle t ⟨h₀, h₁⟩ _ (hB (y, z)))
+    (neg_endSign_mul_le_of_forall_le hle hB)
     (fun z ↦ hJt z _ (hB z)) hfl (tendsto_hamiltonianAction_endSign_mul hH hu)
   simpa [neg_add_eq_sub] using this
 

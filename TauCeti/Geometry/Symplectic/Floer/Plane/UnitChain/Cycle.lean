@@ -220,8 +220,7 @@ theorem finite_negativePSSPlanes_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
     (periodicOrbitsIn.hasDerivAt x) hindex.symm).subset fun u hu ↦ ⟨mem_floerPlanes.2 ?_,
       (mem_negativePSSPlanes_iff_exists_mem_floerPlanes.1 hu).2⟩
   · obtain ⟨y, hy⟩ := exists_mem_negativePSSPlanes_of_mem_floerPlanes hH hHs hB hJeq
-      (fun t y _ ↦ (by simpa using
-        (hJeq (min 0 (-T₀), t) (min_le_right _ _) ▸ hJc _ y : ω.Compatible (Je t y)).tames))
+      (fun t y _ ↦ by rw [← hJeq (-T₀, t) le_rfl]; exact (hJc _ y).tames)
       hL hnd hJ hu
     exact hreg y u hy
   · obtain ⟨⟨E, hE⟩, -⟩ := mem_negativePSSPlanes_iff_exists_mem_floerPlanes.1 hu
