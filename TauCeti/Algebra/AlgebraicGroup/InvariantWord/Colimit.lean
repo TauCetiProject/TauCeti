@@ -186,8 +186,9 @@ theorem _root_.CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val
   refine ⟨s, fun S c c' hs F ↦ ?_⟩
   have key (c : CrossedCocycle ((φ S).comp η)) (F : cocycleInvariants N φ hφ η) :
       F.val S c = ((e.homEquiv (Y := S)).symm c).hom (E F) :=
-    (congrArg (F.val S) ((e.homEquiv (Y := S)).apply_symm_apply c).symm).trans
-      (val_homEquiv N φ hφ η e F _)
+    (congrArg (F.val S) ((e.homEquiv (Y := S)).apply_symm_apply c).symm).trans <|
+      (val_homEquiv N φ hφ η e F _).trans <|
+        congrArg ((e.homEquiv (Y := S)).symm c).hom (evalUniversal_apply N φ hφ η e F).symm
   rw [key, key]
   refine h _ _ (fun x hx ↦ ?_) ⟨F, rfl⟩
   obtain ⟨F, hF, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
