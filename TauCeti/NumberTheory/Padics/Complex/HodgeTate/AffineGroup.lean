@@ -20,7 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Polynomial
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 
 /-!
 # The Hodge–Tate cocharacter in an affine group
