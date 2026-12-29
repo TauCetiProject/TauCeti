@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
-public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.Related
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
+import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.Morse.Trajectory
-import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
 # Negative gradient trajectories of a pullback along a Riemannian submersion
@@ -42,25 +41,27 @@ points of the image of `f`. Projection, lifting and length comparison allow boun
   of `W` and a point over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`).
   The correspondence sends `γ` to `(f ∘ γ, γ 0)`. The lift of `(c, z)` is the maximal trajectory
   of `V` through `z`.
-* **Convergence into the critical fibres.** Assume now that both manifolds are boundaryless.
-  Suppose `λ * |g y - g x| ≤ ‖grad g y‖²` near `x` for some `λ > 0`.
-  This includes nondegenerate critical points
-  (`TauCeti.IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradient_sq`).
-  If the trajectory of `W` through `f z` converges to `x` and the forward lift through `z` stays
-  in a compact set, then `x` is critical and the lift converges to a point of `f ⁻¹' {x}`,
-  exponentially fast in the Riemannian distance (`TauCeti.IsRiemannianSubmersion.` +
-  `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`), and on
-  a compact `M` the same holds in backward time (`TauCeti.IsRiemannianSubmersion.` +
+* **Convergence of trapped lifts.** Suppose `M` is boundaryless and the base trajectory
+  converges to `x` in forward or backward time. Assume a Łojasiewicz inequality
+  `c * |g y - g x| ^ θ ≤ ‖grad g y‖` near `x` with `c > 0` and `θ < 1`. A lift trapped in a
+  compact set in the corresponding time direction converges to a point of the fibre over `x`
+  (`TauCeti.IsRiemannianSubmersion.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
+  `TauCeti.IsRiemannianSubmersion.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
+  Indeed any cluster point of the lift lies over `x`, where the inequality pulls back by
+  equality of gradient norms. The base may have boundary and `g` need only be `C²` on the image.
+* **Exponential decay.** If `λ * |g y - g x| ≤ ‖grad g y‖²` near `x` for some `λ > 0`, as at a
+  nondegenerate critical point, convergence is exponential in the Riemannian distance
+  (`TauCeti.IsRiemannianSubmersion.` +
+  `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
+  `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
-  The critical fibre need not be a single point, so the Morse decay estimates do not apply to `V`
-  directly. Instead the tail length of the lift is bounded by that of the base trajectory, which the
-  Łojasiewicz inequality at `x` bounds by `K * sqrt (g (c t) - g x)` (`TauCeti.` +
-  `IsRiemannianSubmersion.exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`),
-  and a curve whose tail lengths tend to zero converges to each of its cluster points
-  (`TauCeti.Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le`).
-* **Stable and unstable sets of the critical fibres.** On a compact `M`, the points whose
-  trajectory converges in forward, respectively backward, time into the fibre over such a
-  point `x` are exactly the preimage of the stable, respectively unstable, set of `x`
+  For a boundaryless base and globally `C²` potential, the forward tail length estimate also
+  holds without trapping the lift or assuming a boundaryless source
+  (`TauCeti.IsRiemannianSubmersion.` +
+  `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
+* **Stable and unstable sets.** The points whose trajectories converge into the fibre form
+  the preimage of the corresponding set on the base, assuming directional existence over
+  `x` and a compact trap for each lift over a trajectory converging to `x`
   (`TauCeti.IsRiemannianSubmersion.setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
@@ -224,6 +225,24 @@ theorem tendsto_maximalIntegralCurve_of_tendsto
   ((h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ).congr'
     (hdom.mono fun _ ht ↦ h.apply_maximalIntegralCurve hg ht)
 
+-- Only points starting in the fibre can converge into it by taking their default value.
+private theorem setOf_exists_tendsto_subset_preimage {l : Filter ℝ} {x : N}
+    (hdom : ∀ z, f z = x → ∀ᶠ t in l, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
+      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
+    {z | ∃ z' ∈ f ⁻¹' {x},
+        Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')} ⊆
+      f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) l (𝓝 x)} := by
+  rintro z ⟨z', hz', hγ⟩
+  change f z' = x at hz'
+  subst x
+  refine h.tendsto_maximalIntegralCurve_of_tendsto hg ?_ hγ
+  by_cases he : z' = z
+  · subst z'
+    exact hdom z rfl
+  have : T1Space M := I.t1Space M
+  filter_upwards [hγ.eventually_ne he] with t ht _
+  exact not_not.mp (mt maximalIntegralCurve_eq_of_not_mem ht)
+
 end
 
 variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -333,24 +352,11 @@ theorem coe_liftIntegralCurveEquiv_symm
       maximalIntegralCurve (-mgradient I (g ∘ f)) p.2 :=
   (rfl)
 
--- The projection direction is the same for the stable and unstable sets.
-private theorem setOf_exists_tendsto_subset_preimage [BoundarylessManifold I M] [CompactSpace M]
-    {l : Filter ℝ} {x : N} :
-    {z | ∃ z' ∈ f ⁻¹' {x},
-        Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')} ⊆
-      f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) l (𝓝 x)} := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have hV := isCompleteVectorField_of_compactSpace
-    (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))
-  rintro z ⟨z', hz', hγ⟩
-  exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg
-    (Eventually.of_forall fun t _ ↦ hV.mem_maximalIntegralCurveInterval z t) hγ
-
 end Flow
 
-/-! ### Convergence into the critical fibres -/
+/-! ### Tail length without a compact trap -/
 
-section Convergence
+section TailLength
 
 variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   [T2Space N] [BoundarylessManifold J N]
@@ -406,146 +412,211 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
   rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo]
   exact lintegral_mono_set inter_subset_right
 
-variable [BoundarylessManifold I M]
+end TailLength
 
-/-- **Lifted trajectories converge exponentially fast into the critical fibre.** Let the maximal
-trajectory `c` of `-grad g` through `f z` converge to a point `x` satisfying the local
-Łojasiewicz inequality `hloj`. Assume the forward lift `γ` through `z` stays in a compact set
-`K`. Then `γ` converges to a point `z'` of `K` in the fibre over `x`, and the Riemannian distance
-from `γ t` to `z'` is at most `C * exp (-μ * t)` for some `μ, C > 0` and all large `t`. -/
+/-! ### Convergence of a trapped lift -/
+
+section Convergence
+
+variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  [T2Space N] [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [T2Space M] [BoundarylessManifold I M]
+  (h : IsRiemannianSubmersion I J f) (hg : ∀ z, ContMDiffAt J 𝓘(ℝ) 2 g (f z))
+  {x : N} {z : M} {K : Set M}
+include h hg
+
+section Forward
+
+variable
+  (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x))
+  (hK : IsCompact K)
+  (hmem : MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+    (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ici 0) K)
+include hconv hK hmem
+
+/-- **Convergence of a trapped lift.** Suppose the projected trajectory converges to `x` and
+a Łojasiewicz gradient inequality with exponent below one holds near `x`. If the forward lift
+stays in a compact set `K`, it converges to a point of `K` over `x`. -/
+theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
+    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ y in 𝓝 x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖) :
+    ∃ z' ∈ K, f z' = x ∧
+      Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z') := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  have : IsManifold J 1 N := IsManifold.of_le one_le_two
+  have hgf := h.contMDiff_comp hg
+  have hIci := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem hgf
+  let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
+  obtain ⟨p, hpK, hp⟩ := hK.exists_mapClusterPt (f := atTop) (u := γ) (tendsto_principal.2
+    (by filter_upwards [eventually_ge_atTop 0] with t ht using hmem ⟨hIci ht, ht⟩))
+  have hproj : Tendsto (f ∘ γ) atTop (𝓝 x) :=
+    hconv.congr' ((eventually_ge_atTop 0).mono fun _ ht ↦
+      (h.apply_maximalIntegralCurve hg (fun _ ↦ hIci ht)).symm)
+  have hfp : f p = x := eq_of_nhds_neBot
+    ((hp.continuousAt_comp h.isSubmersion.contMDiff.continuous.continuousAt).clusterPt.mono hproj)
+  refine ⟨p, hpK, hfp, tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hgf hIci hp ?_⟩
+  obtain ⟨θ, hθ, c, hc, hU⟩ := hloj
+  refine ⟨θ, hθ, c, hc, ?_⟩
+  rw [← hfp] at hU
+  filter_upwards [(h.isSubmersion.contMDiff.continuous.tendsto p).eventually hU] with y hy
+  rw [h.norm_mgradient_comp ((hg y).mdifferentiableAt two_ne_zero)]
+  exact hy
+
+/-- **Exponential convergence of a trapped lift.** At exponent `1 / 2` the distance from the
+lift to its limit in the fibre decays exponentially. -/
 theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-    {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x))
-    {K : Set M} (hK : IsCompact K)
-    (hmem : MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
-      (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ici 0) K) :
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
     ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z') ∧
       ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
         Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I (g ∘ f)) z t) z' ≤
           ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
-  set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
-  set c := maximalIntegralCurve (-mgradient J g) (f z)
-  have hgf := h.contMDiff_comp (fun _ ↦ hg _)
-  have hIci : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z :=
-    Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo
-      (contMDiff_neg_mgradient_one hgf) hK hmem
-  have hγC : CMDiff[Ici 0] 1 γ := (contMDiffOn_maximalIntegralCurve_neg_mgradient hgf).mono hIci
-  -- The tail lengths of `γ` tend to zero with the energy of `c`.
-  obtain ⟨L, hL, hlen⟩ :=
-    h.exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp hg hloj hconv
-  have henergy : Tendsto (fun t ↦ ENNReal.ofReal (L * √(g (c t) - g x))) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun t ↦ g (c t) - g x) atTop (𝓝 (g x - g x)) :=
-      ((hg.continuous.tendsto x).comp hconv).sub_const _
-    rw [sub_self] at hlim
-    simpa using ENNReal.tendsto_ofReal
-      ((tendsto_const_nhds (x := L)).mul ((Real.continuous_sqrt.tendsto 0).comp hlim))
-  have htail : ∀ ε > 0, ∀ᶠ t in atTop, ∀ s, Manifold.pathELength I γ t s ≤ ε := fun ε hε ↦ by
-    filter_upwards [hlen, ENNReal.tendsto_nhds_zero.1 henergy ε hε] with t ht hε s
-    exact (ht s).trans hε
-  -- A cluster point of `γ` in `K` is its limit, and it lies over `x`.
-  obtain ⟨z', hz'K, hz'⟩ := hK.exists_mapClusterPt (f := atTop) (u := γ) (tendsto_principal.2
-    (by filter_upwards [eventually_ge_atTop 0] with t ht using hmem ⟨hIci ht, ht⟩))
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have hγz' : Tendsto γ atTop (𝓝 z') :=
-    Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le hγC hz' htail
-  have hfz' : f z' = x :=
-    tendsto_nhds_unique (h.tendsto_maximalIntegralCurve_of_tendsto (fun _ ↦ hg _)
-      ((eventually_ge_atTop 0).mono fun _ ht _ ↦ hIci ht) hγz') hconv
-  refine ⟨z', hz'K, hfz', hγz', ?_⟩
-  -- The rate: the distance to `z'` is at most the tail length, and the energy decays.
-  have hx := h.mem_criticalPoints_of_forward_lift hg hIci hconv
-  obtain ⟨μ, hμ, C, hC, hdecay⟩ :=
-    exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient hg hx hloj hconv
-  refine ⟨μ / 2, by positivity, L * √C, by positivity, ?_⟩
-  filter_upwards [hlen, hdecay, eventually_ge_atTop 0] with t ht hte ht0
-  refine (Manifold.riemannianEDist_le_of_tendsto_of_forall_pathELength_le
-    (hγC.mono (Ici_subset_Ici.2 ht0)) hγz' ht).trans (ENNReal.ofReal_le_ofReal ?_)
-  calc L * √(g (c t) - g x) ≤ L * √(C * Real.exp (-(μ * t))) := by gcongr
-    _ = L * √C * Real.exp (-(μ / 2 * t)) := by
-        rw [Real.sqrt_mul hC.le, ← Real.exp_half, mul_assoc]
-        ring_nf
+  have : IsManifold J 1 N := IsManifold.of_le one_le_two
+  obtain ⟨lam, hlam, hU⟩ := hloj
+  obtain ⟨p, hpK, hfp, hp⟩ := h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
+    hg hconv hK hmem ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
+      hU.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy⟩
+  have hgf := h.contMDiff_comp hg
+  have hcrit := mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient
+    hK hmem hgf hp.mapClusterPt
+  refine ⟨p, hpK, hfp, hp,
+    exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hcrit
+      ⟨lam, hlam, ?_⟩ hp hgf⟩
+  rw [← hfp] at hU
+  filter_upwards [(h.isSubmersion.contMDiff.continuous.tendsto p).eventually hU] with y hy
+  rw [h.norm_mgradient_comp ((hg y).mdifferentiableAt two_ne_zero)]
+  exact hy
 
-/-- **Lifted trajectories converge into the critical fibre in backward time too.** On a compact
-manifold, if the trajectory of `-grad g` through `f z` converges as `t → -∞` to a point
-`x` satisfying the local Łojasiewicz inequality `hloj`, the lift `γ` through `z` converges as
-`t → -∞` to a point `z'` of the fibre over `x`, and the Riemannian distance from `γ t` to `z'` is
-at most `C * exp (μ * t)` for some `μ, C > 0` and all `t` near `-∞`. -/
+end Forward
+
+section Backward
+
+variable
+  (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x))
+  (hK : IsCompact K)
+  (hmem : MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+    (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Iic 0) K)
+include hconv hK hmem
+
+-- Reverse the trapped lift first. The base potential need only be regular on the image of
+-- the submersion, so we compare projections on this ray instead of reversing the whole base flow.
+private theorem reverse_trapped_lift :
+    Tendsto (maximalIntegralCurve (-mgradient J (-g)) (f z)) atTop (𝓝 x) ∧
+    MapsTo (maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z)
+      (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K ∧
+    maximalIntegralCurve (-mgradient I (g ∘ f)) z =ᶠ[atBot]
+      fun t ↦ maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z (-t) := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  have hV := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
+  have hIic := Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo hV hK hmem
+  let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
+  let δ := maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z
+  have hrev : IsMIntegralCurveOn (fun t ↦ γ (-t)) (-mgradient I ((-g) ∘ f)) (Ici 0) := by
+    have hfield : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) :=
+      funext fun _ ↦ mgradient_neg (f := g ∘ f)
+    rw [hfield]
+    exact (isMIntegralCurveOn_maximalIntegralCurve hV).comp_neg.mono
+      fun t ht ↦ hIic (neg_nonpos.mpr ht)
+  have hg' : ∀ y, ContMDiffAt J 𝓘(ℝ) 2 (-g) (f y) := fun y ↦ (hg y).neg
+  have hgf' := h.contMDiff_comp hg'
+  have heq := hrev.eqOn_maximalIntegralCurve_of_contMDiffAt (x := z) isPreconnected_Ici
+    (fun _ _ ↦ (contMDiff_neg_mgradient_one hgf').contMDiffAt) self_mem_Ici
+    (by simp [γ, maximalIntegralCurve_zero])
+  have hK' : MapsTo δ (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K := by
+    rintro t ⟨ht, ht0⟩
+    rw [show δ t = γ (-t) from heq ⟨ht0, ht⟩]
+    exact hmem ⟨hIic (neg_nonpos.mpr ht0), neg_nonpos.mpr ht0⟩
+  have hIci := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hK' hgf'
+  refine ⟨(hconv.comp tendsto_neg_atTop_atBot).congr' ?_, hK', ?_⟩
+  · filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [comp_apply, ← h.apply_maximalIntegralCurve hg (fun _ ↦ hIic (neg_nonpos.mpr ht)),
+      ← h.apply_maximalIntegralCurve hg' (fun _ ↦ hIci ht)]
+    exact congrArg f (heq ⟨ht, hIci ht⟩).symm
+  · filter_upwards [eventually_le_atBot 0] with t ht
+    have ht' : -t ∈ Ici (0 : ℝ) := neg_nonneg.mpr ht
+    simpa only [neg_neg] using (heq ⟨ht', hIci ht'⟩).symm
+
+/-- **Convergence of a backward lift.** A compact trap on the negative ray and a local
+Łojasiewicz inequality at the base limit suffice, even on a noncompact source. -/
+theorem exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
+    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ y in 𝓝 x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖) :
+    ∃ z' ∈ K, f z' = x ∧
+      Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z') := by
+  obtain ⟨hc, hm, heq⟩ := h.reverse_trapped_lift hg hconv hK hmem
+  obtain ⟨p, hpK, hfp, hp⟩ := h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
+    (g := -g) (fun y ↦ (hg y).neg) hc hK hm (by
+      simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm, mgradient_neg, norm_neg] using hloj)
+  exact ⟨p, hpK, hfp, (hp.comp tendsto_neg_atBot_atTop).congr' heq.symm⟩
+
+/-- **Exponential convergence of a backward lift.** Under the square-gradient inequality near
+the base limit, any lift trapped in `K` in negative time approaches a point of `K` in the
+limiting fibre at an exponential rate. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-    [CompactSpace M] {z : M}
-    (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x)) :
-    ∃ z' ∈ f ⁻¹' {x},
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
+    ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z') ∧
       ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot,
         Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I (g ∘ f)) z t) z' ≤
           ENNReal.ofReal (C * Real.exp (μ * t)) := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have : IsManifold J 1 N := IsManifold.of_le one_le_two
-  set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
-  set c := maximalIntegralCurve (-mgradient J g) (f z)
-  have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp (fun _ ↦ hg _))
-  have hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f)) := isMIntegralCurve_maximalIntegralCurve hV1
-  have hc : IsMIntegralCurve c (-mgradient J g) := by
-    have hfc : f ∘ γ = c :=
-      h.comp_maximalIntegralCurve (fun _ ↦ hg _) fun _ _ ↦
-        (isCompleteVectorField_of_compactSpace hV1).mem_maximalIntegralCurveInterval z _
-    rw [← hfc]
-    exact h.isMIntegralCurve_comp (fun _ ↦ hg.mdifferentiable two_ne_zero _) hγ
-  -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
-  have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
-  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp (fun _ ↦ hg _)) hγ
-  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg hg hc
-  have htop : Tendsto (fun t : ℝ ↦ t * -1) atTop atBot := by
-    simpa only [mul_neg_one] using tendsto_neg_atTop_atBot
-  have hbot : Tendsto (fun t : ℝ ↦ t * -1) atBot atTop := by
-    simpa only [mul_neg_one] using tendsto_neg_atBot_atTop
-  have hloj' : ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |(-g) y - (-g) x| ≤ ‖mgradient J (-g) y‖ ^ 2 := by
-    simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm, mgradient_neg, norm_neg] using hloj
-  obtain ⟨z', -, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
+  obtain ⟨hc, hm, heq⟩ := h.reverse_trapped_lift hg hconv hK hmem
+  obtain ⟨p, hpK, hfp, hp, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-      hg' hloj' (z := z) (by rw [hcrev]; exact hconv.comp htop) isCompact_univ
-      (mapsTo_univ _ _)
-  rw [hγrev] at hlim hrate
-  refine ⟨z', hz', ?_, μ, hμ, C, hC, ?_⟩
-  · simpa [Function.comp_def] using hlim.comp hbot
-  · filter_upwards [hbot.eventually hrate] with t ht
-    simpa [Function.comp_def, mul_comm μ t] using ht
+      (g := -g) (fun y ↦ (hg y).neg) hc hK hm (by
+        simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm, mgradient_neg, norm_neg] using hloj)
+  refine ⟨p, hpK, hfp, (hp.comp tendsto_neg_atBot_atTop).congr' heq.symm, μ, hμ, C, hC, ?_⟩
+  filter_upwards [heq, tendsto_neg_atBot_atTop.eventually hrate] with t ht hbound
+  rw [ht]
+  simpa only [mul_neg, neg_neg] using hbound
 
-/-- **The stable set of a fibre.** On a compact manifold, if a point `x`
-satisfies the local Łojasiewicz inequality `hloj`, the points whose trajectories converge in
-forward time to a point of the fibre over `x` form the preimage of the stable set of `x`. -/
+end Backward
+
+/-! ### Stable and unstable sets -/
+
+variable (hloj : ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ y in 𝓝 x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖)
+include hloj
+
+/-- **The stable set of a fibre.** At points over `x`, require eventual forward existence
+upstairs whenever the base trajectory exists. For each trajectory converging to `x` downstairs,
+assume the forward lift stays in a compact set, which may depend on its starting point. With
+a Łojasiewicz inequality at `x`, the stable set upstairs is then a preimage under `f`. -/
 theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
-    [CompactSpace M] :
+    (hdom : ∀ z, f z = x → ∀ᶠ t in atTop, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
+      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
+    (htrap : ∀ z, Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x) →
+      ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+        (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ici 0) K) :
     {z | ∃ z' ∈ f ⁻¹' {x},
         Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z')} =
       f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) atTop (𝓝 x)} := by
-  refine Subset.antisymm (h.setOf_exists_tendsto_subset_preimage (fun _ ↦ hg _)) ?_
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  refine Subset.antisymm (h.setOf_exists_tendsto_subset_preimage hg hdom) ?_
   intro z hconv
-  obtain ⟨z', -, hz', hγ, -⟩ :=
-    h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp hg
-      hloj hconv isCompact_univ (mapsTo_univ _ _)
-  exact ⟨z', hz', hγ⟩
+  obtain ⟨K, hK, hmem⟩ := htrap z hconv
+  obtain ⟨p, -, hfp, hp⟩ :=
+    h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp hg hconv hK hmem hloj
+  exact ⟨p, hfp, hp⟩
 
-/-- **The unstable set of a fibre.** On a compact manifold, if a point `x`
-satisfies the local Łojasiewicz inequality `hloj`, the points whose trajectories converge in
-backward time to a point of the fibre over `x` form the preimage of the unstable set of `x`. -/
+/-- **The unstable set of a fibre.** At points over `x`, require eventual backward existence
+upstairs whenever the base trajectory exists. For each trajectory converging to `x` downstairs,
+assume the backward lift stays in a compact set, which may depend on its starting point. With
+a Łojasiewicz inequality at `x`, the unstable set upstairs is then a preimage under `f`. -/
 theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
-    [CompactSpace M] :
+    (hdom : ∀ z, f z = x → ∀ᶠ t in atBot, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
+      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
+    (htrap : ∀ z, Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x) →
+      ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+        (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Iic 0) K) :
     {z | ∃ z' ∈ f ⁻¹' {x},
         Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z')} =
       f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) atBot (𝓝 x)} := by
-  refine Subset.antisymm (h.setOf_exists_tendsto_subset_preimage (fun _ ↦ hg _)) ?_
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  refine Subset.antisymm (h.setOf_exists_tendsto_subset_preimage hg hdom) ?_
   intro z hconv
-  obtain ⟨z', hz', hγ, -⟩ :=
-    h.exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-      hg hloj hconv
-  exact ⟨z', hz', hγ⟩
+  obtain ⟨K, hK, hmem⟩ := htrap z hconv
+  obtain ⟨p, -, hfp, hp⟩ :=
+    h.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp hg hconv hK hmem hloj
+  exact ⟨p, hfp, hp⟩
 
 end Convergence
 
