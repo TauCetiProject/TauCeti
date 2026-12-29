@@ -35,6 +35,9 @@ entropy, and around each `ν` such a label with `ν`-null frontiers exists.
 * `TauCeti.upperSemicontinuousAt_partitionEntropyRate`: for a continuous map and a finite label
   whose atoms have null frontiers for an invariant probability `ν`, the entropy rate of the label
   is upper semicontinuous at `ν`.
+* `TauCeti.upperSemicontinuousOn_measureEntropy_of_forall_small`: if all finite labels with small
+  atoms compute the entropy of every invariant probability, the entropy map is upper semicontinuous
+  on the invariant probabilities.
 * `TauCeti.IsPositivelyExpansive.upperSemicontinuousOn_measureEntropy`: the entropy map of a
   continuous positively expansive map of a compact metric space is upper semicontinuous on its
   invariant probabilities.
@@ -85,7 +88,7 @@ variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [Borel
 /-- If every finite measurable label whose fibres have diameter at most `δ > 0` computes the
 entropy of every invariant probability, then entropy is upper semicontinuous on the invariant
 probabilities. -/
-private theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Continuous T)
+theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Continuous T)
     (hδ : 0 < δ)
     (h : ∀ (m : ℕ) (a : X → Fin m), Measurable a → (∀ x y, a x = a y → dist x y ≤ δ) →
       ∀ η ∈ invariantProbabilities T,
