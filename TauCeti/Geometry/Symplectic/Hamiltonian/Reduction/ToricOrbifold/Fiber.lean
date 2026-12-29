@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity
+import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Symplectic.Duality
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.PresymplecticSlice
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Topology.Algebra.GroupAction.Orbit.ConnectedFiber
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -70,8 +73,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `eventually_exists_smul_eq`: the points of the fibre through `x` near `x` lie in its orbit.
 * `preimage_singleton_eq_orbit`: every fibre of `μ` is an orbit of `G`.
 * `apply_eq_apply_iff_exists_smul_eq`: `μ x = μ y` exactly when `g • x = y` for some `g`.
-* `exists_isOpen_preimage_subset_of_smul_mem`: an invariant open set contains the preimage of an
-  open set of the polytope around each of its points.
+* `exists_isOpen_preimage_eq_of_smul_mem`: every invariant open set is the preimage under `μ` of an
+  open set.
 * `natCard_stabilizer_ker_eq`, `map_stabilizer_eq_of_apply_eq`: the order of the orbifold isotropy
   group and the isotropy group in `T` depend only on the value of `μ`.
 
@@ -107,6 +110,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G P] [ContMDiffSMul I IP ∞ G P]
   {σ : SmoothTwoForm IP P} {π : G →* T} {μ : P → Dual ℝ (GroupLieAlgebra IT T)}
 
+omit [I.Boundaryless] [LieGroup I ∞ G] [LieGroup IT ∞ T] [FiniteDimensional ℝ E]
+  [FiniteDimensional ℝ EP] [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P] in
+/-- Reading `𝔱*` as the continuous dual of the model space `ET` loses nothing. The Lie algebra
+`GroupLieAlgebra IT T` is the tangent space of `T` at `1`, which is `ET` by definition, so the
+elements of its dual are linear forms on `ET`. -/
+private theorem toContinuousLinearMap_eq_iff {ν ν' : Dual ℝ (GroupLieAlgebra IT T)} :
+    (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) = LinearMap.toContinuousLinearMap ν' ↔
+      ν = ν' :=
+  (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET) (F' := ℝ)).injective.eq_iff
+
 /-! ### The moment map on a slice for the kernel -/
 
 section Slice
@@ -127,6 +140,7 @@ private theorem fderiv_comp_slice_apply (h : σ.IsToricOrbifoldPresentation I π
   have hf : MDifferentiableAt IP 𝓘(ℝ, StrongDual ℝ ET) f (s 0) :=
     h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp)
   have hd : DifferentiableAt ℝ (f ∘ s) 0 := (hf.comp _ hs).differentiableAt
+  -- `GroupLieAlgebra IT T` is the model space `ET` by definition, so `dπ ξ` is a vector of `ET`.
   let τ : ET := π.groupLieAlgebraMap I IT ξ
   have h1 : fderiv ℝ (fun z ↦ f (s z) τ) 0 v = fderiv ℝ (f ∘ s) 0 v τ :=
     congr($(((ContinuousLinearMap.apply ℝ ℝ τ).hasFDerivAt.comp _ hd.hasFDerivAt).fderiv) v)
@@ -225,26 +239,6 @@ private theorem orbitDirections_eq_zero_iff (h : σ.IsToricOrbifoldPresentation 
     refine (hA _ v).trans ((h.fderiv_comp_slice_apply hs ξ v).trans ?_)
     rw [hiso.1 hξ, ← SmoothForm.bilinFormAt_apply, map_zero, LinearMap.zero_apply]
 
-omit [FiniteDimensional ℝ ET] in
-/-- If `f : ℂⁿ → 𝔱*` is invariant near `0` under the rotations with weights `β`, and `A : 𝔱 → ℂⁿ`
-is dual to its derivative at `0`, then `A τ` has no coordinates of nonzero weight. -/
-private theorem coord_eq_zero_of_comp_weightRotation_eventuallyEq {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {β : Fin n → StrongDual ℝ F}
-    {f : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → StrongDual ℝ ET}
-    (hf : ∀ η, (fun z ↦ f (weightRotation (fun k ↦ β k η) z)) =ᶠ[𝓝 0] f)
-    {A : ET →ₗ[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hA : ∀ τ v, stdSymplecticForm (A τ) v = fderiv ℝ f 0 v τ) (τ : ET) (k : Fin n)
-    (hk : β k ≠ 0) : (A τ).1 k = 0 ∧ (A τ).2 k = 0 := by
-  have hz (a b : ℝ) : stdSymplecticForm (A τ)
-      (EuclideanSpace.single k a, EuclideanSpace.single k b) = 0 := by
-    rw [hA, fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq hf fun j hj ↦ ?_]
-    · exact zero_apply _
-    · have hjk : j ≠ k := by rintro rfl; exact hk hj
-      simp [hjk]
-  constructor
-  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 0 1
-  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 1 0
-
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **Sweeping a part of a slice.** Let `s` be a slice transverse to the null directions of `σ`, and
 let `S ⊆ ℂⁿ` be a subspace which together with vectors that `ds` maps to orbit directions spans
@@ -304,12 +298,17 @@ private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresen
   obtain ⟨A, hA, hdir, hωA⟩ := h.exists_orbitDirections hs0 hspan hform
   set f := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ∘ s
   have hfμ {z z'} : f z = f z' ↔ μ (s z) = μ (s z') :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET) (F' := ℝ)).injective.eq_iff
+    toContinuousLinearMap_eq_iff
   have hker : LinearMap.ker A = LinearMap.range i.toLinearMap := by
     ext τ
-    exact (h.orbitDirections_eq_zero_iff hs0 hA hdir τ).trans (iff_of_eq (hrange ▸ rfl))
-  have hAβ := coord_eq_zero_of_comp_weightRotation_eventuallyEq (β := β)
-    (fun η ↦ by filter_upwards [hU.mem_nhds h0] with z hz using hfμ.2 (hinv z hz η)) hA
+    have hτ : A τ = 0 ↔ τ ∈ range i := by
+      rw [hrange]
+      exact h.orbitDirections_eq_zero_iff hs0 hA hdir τ
+    rw [LinearMap.mem_ker, hτ, mem_range, LinearMap.mem_range]
+    simp only [ContinuousLinearMap.coe_coe]
+  have hAβ (τ : ET) (k : Fin n) (hk : β k ≠ 0) : (A τ).1 k = 0 ∧ (A τ).2 k = 0 :=
+    coord_eq_zero_of_comp_weightRotation_eventuallyEq
+      (fun η ↦ by filter_upwards [hU.mem_nhds h0] with z hz using hfμ.2 (hinv z hz η)) hA τ hk
   have hfd : ContDiffAt ℝ ∞ f 0 := contMDiffAt_iff_contDiffAt.1
     (h.contMDiff_toContinuousLinearMap.contMDiffAt.comp 0 (hs.contMDiffAt (hU.mem_nhds h0)))
   -- The slice `S` meets the fibre near `0` only in `0`; sweep it by the action of `G`.
@@ -319,6 +318,7 @@ private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresen
     (fun w hw τ ↦ by rw [hA, hw]; exact zero_apply _) (by
       filter_upwards [hU.mem_nhds h0] with z hz hfz
       ext η
+      -- `i η` is a vector of `ET`, which is `GroupLieAlgebra IT T` by definition.
       exact left_eq_add.1 ((congr($(hfμ.1 hfz) (i η))).symm.trans (hmodel z hz η)))
   filter_upwards [h.eventually_exists_smul_slice_mem_eq hU h0 hs hspan
     (fun v ↦ let ⟨τ, w, hw, hv⟩ := hS v; let ⟨ξ, _, hξ⟩ := hdir τ
@@ -451,41 +451,10 @@ theorem preimage_singleton_eq_orbit (h : σ.IsToricOrbifoldPresentation I π μ)
     μ ⁻¹' {μ x} = orbit G x := by
   have := h.properSMul
   have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
-  refine Subset.antisymm (fun z hz ↦ ?_) (by rintro _ ⟨g, rfl⟩; exact h.apply_smul_eq g x)
-  let q : P → Quotient (orbitRel π.ker P) := Quotient.mk _
-  have hq : IsOpenQuotientMap q := isOpenQuotientMap_quotientMk
-  -- Being in the orbit of `x` depends only on the class in `P / K`.
-  have hqO {y y' : P} (hy : q y = q y') (hy' : y' ∈ orbit G x) : y ∈ orbit G x := by
-    obtain ⟨k, rfl⟩ := Quotient.exact hy
-    obtain ⟨g, rfl⟩ := hy'
-    exact ⟨k * g, mul_smul (k : G) g x⟩
-  let V : Set P := {y | ∀ᶠ y' in 𝓝 y, μ y' = μ x → y' ∈ orbit G x}
-  have hV (y) (hy : y ∈ orbit G x) : y ∈ V := by
-    obtain ⟨g, rfl⟩ := hy
-    filter_upwards [h.eventually_exists_smul_eq (g • x)] with y' hy' hμ
-    obtain ⟨g', rfl⟩ := hy' (hμ.trans (h.apply_smul_eq g x).symm)
-    exact ⟨g' * g, mul_smul g' g x⟩
-  -- The images of `V` and of the complement of the orbit are open and cover the connected image of
-  -- the fibre, and they do not meet there.
-  have hcases := isPreconnected_iff_subset_of_disjoint.1
-    (h.isPreconnected_image_preimage_singleton (μ x)) (q '' V) (q '' (orbit G x)ᶜ)
-    (hq.isOpenMap _ isOpen_setOfPred_eventually_nhds)
-    (hq.isOpenMap _ (ProperSMul.isClosed_orbit x).isOpen_compl)
-    (by
-      rintro _ ⟨y, -, rfl⟩
-      exact (em (y ∈ orbit G x)).imp (fun hy ↦ ⟨y, hV y hy, rfl⟩) fun hy ↦ ⟨y, hy, rfl⟩)
-    (eq_empty_iff_forall_notMem.2 ?_)
-  · rcases hcases with hs | hs
-    · obtain ⟨y, hy, hyz⟩ := hs ⟨z, hz, rfl⟩
-      obtain ⟨k, rfl⟩ := Quotient.exact hyz
-      exact hqO hyz.symm (hy.self_of_nhds ((h.apply_smul_eq (k : G) z).trans hz))
-    · obtain ⟨y, hy, hyx⟩ := hs ⟨x, rfl, rfl⟩
-      exact absurd (hqO hyx (mem_orbit_self x)) hy
-  · rintro _ ⟨⟨y, hy, rfl⟩, ⟨y₁, hy₁, h₁⟩, y₂, hy₂, h₂⟩
-    obtain ⟨k, hk⟩ := Quotient.exact h₁
-    have hy₁x : y₁ ∈ orbit G x :=
-      hy₁.self_of_nhds (by rw [← hk]; exact (h.apply_smul_eq (k : G) y).trans hy)
-    exact hy₂ (hqO (h₂.trans h₁.symm) hy₁x)
+  exact TauCeti.MulAction.preimage_singleton_eq_orbit_of_isPreconnected_image h.apply_smul_eq
+    (q := Quotient.mk (orbitRel π.ker P)) isOpenQuotientMap_quotientMk.isOpenMap
+    (fun _ _ hy ↦ orbit_subgroup_subset _ _ (Quotient.exact hy)) (ProperSMul.isClosed_orbit x)
+    (h.isPreconnected_image_preimage_singleton (μ x)) fun y _ ↦ h.eventually_exists_smul_eq y
 
 /-- **The moment map of a toric orbifold separates orbits.** Let `σ`, `π : G → T` and `μ` be a toric
 orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the kernel of
@@ -502,18 +471,12 @@ private theorem isQuotientMap_rangeFactorization (h : σ.IsToricOrbifoldPresenta
     IsQuotientMap (rangeFactorization
       fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) := by
   obtain ⟨μ', hμ'⟩ := h.exists_forall_quotientMk_eq
-  let f (q : Quotient (orbitRel π.ker P)) :
-      range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) :=
-    ⟨LinearMap.toContinuousLinearMap (μ' q), by
-      induction q using Quotient.inductionOn with
-      | h y => exact ⟨y, congrArg _ (hμ' y).symm⟩⟩
-  have hf : Continuous f := (h.continuous_toContinuousLinearMap_quotient hμ').subtype_mk _
-  have hfq : f ∘ Quotient.mk _ = rangeFactorization
-      fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) :=
-    funext fun y ↦ Subtype.ext (congrArg LinearMap.toContinuousLinearMap (hμ' y))
-  rw [← hfq]
-  exact (hf.isClosedMap.isQuotientMap hf
-    (Surjective.of_comp (hfq ▸ rangeFactorization_surjective))).comp isQuotientMap_quotient_mk'
+  have hc := h.continuous_toContinuousLinearMap_quotient hμ'
+  have hstrict := isQuotientMap_quotient_mk'.isStrictMap_iff.1 (hc.isClosedMap.isStrictMap hc)
+  rw [← isStrictMap_iff_isQuotientMap_rangeFactorization]
+  exact (funext fun y ↦ congrArg LinearMap.toContinuousLinearMap (hμ' y) :
+    (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ ET)) ∘ Quotient.mk _ =
+      fun y ↦ LinearMap.toContinuousLinearMap (μ y)) ▸ hstrict
 
 /-- **The orbit space of a toric orbifold is its moment polytope.** Let `σ`, `π : G → T` and `μ` be
 a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the
@@ -525,7 +488,7 @@ def orbitRelQuotientHomeomorph (h : σ.IsToricOrbifoldPresentation I π μ) :
       range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) :=
   h.isQuotientMap_rangeFactorization.orbitRelQuotientHomeomorph fun _ _ ↦
     (rangeFactorization_eq_rangeFactorization_iff _ _).trans <|
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET) (F' := ℝ)).injective.eq_iff.trans <|
+      toContinuousLinearMap_eq_iff.trans <|
         eq_comm.trans (h.apply_eq_apply_iff_exists_smul_eq.trans mem_orbit_iff.symm)
 
 /-- The orbit space homeomorphism sends the orbit of `x` to `μ x`. -/
@@ -534,7 +497,7 @@ theorem coe_orbitRelQuotientHomeomorph_mk (h : σ.IsToricOrbifoldPresentation I 
     (h.orbitRelQuotientHomeomorph (Quotient.mk _ x) : StrongDual ℝ ET) =
       LinearMap.toContinuousLinearMap (μ x) := by
   rw [orbitRelQuotientHomeomorph, IsQuotientMap.orbitRelQuotientHomeomorph_mk]
-  rfl
+  exact subtypeVal_rangeFactorization _ _
 
 /-- The inverse of the orbit space homeomorphism sends `μ x` to the orbit of `x`. -/
 @[simp]
@@ -543,28 +506,25 @@ theorem orbitRelQuotientHomeomorph_symm_apply (h : σ.IsToricOrbifoldPresentatio
         ⟨LinearMap.toContinuousLinearMap (μ x), mem_range_self x⟩ = Quotient.mk _ x :=
   IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply _ _ x
 
-/-- **Invariant open sets of a toric orbifold are preimages locally on the polytope.** Let `σ`,
-`π : G → T` and `μ` be a toric orbifold presentation with `T` compact, such that the orbifold
-`P / K`, where `K` is the kernel of `π`, is compact and connected. Then an open subset `S` of `P`
-invariant under `G` contains, for each of its points `x`, the preimage under `μ`, read in the
-continuous dual of `𝔱`, of an open neighbourhood `W` of `μ x`. -/
-theorem exists_isOpen_preimage_subset_of_smul_mem (h : σ.IsToricOrbifoldPresentation I π μ)
-    {S : Set P} (hS : IsOpen S) (hSg : ∀ g : G, ∀ x ∈ S, g • x ∈ S) {x : P} (hx : x ∈ S) :
+/-- **Invariant open sets of a toric orbifold are preimages of open sets.** Let `σ`, `π : G → T` and
+`μ` be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is
+the kernel of `π`, is compact and connected. Then an open subset `S` of `P` invariant under `G` is
+the preimage under `μ`, read in the continuous dual of `𝔱`, of an open set `W`. -/
+theorem exists_isOpen_preimage_eq_of_smul_mem (h : σ.IsToricOrbifoldPresentation I π μ)
+    {S : Set P} (hS : IsOpen S) (hSg : ∀ g : G, ∀ x ∈ S, g • x ∈ S) :
     ∃ W : Set (StrongDual ℝ ET), IsOpen W ∧
-      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ∈ W ∧
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ⁻¹' W ⊆ S := by
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ⁻¹' W = S := by
   have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
   let e := h.orbitRelQuotientHomeomorph
   -- The image of `S` in `P / G` is open, so it is the preimage of an open set `W`.
   obtain ⟨W, hW, hWS⟩ := isOpen_induced_iff.1
     (e.isOpenMap _ (isOpenQuotientMap_quotientMk.isOpenMap S hS))
-  have hmem (y : P) : (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET) ∈ W ↔ y ∈ S := by
-    refine (iff_of_eq (congrArg (· ∈ W) (h.coe_orbitRelQuotientHomeomorph_mk y))).symm.trans ?_
-    rw [← mem_preimage, hWS, e.injective.mem_set_image]
-    refine ⟨fun ⟨z, hz, hzy⟩ ↦ ?_, fun hy ↦ ⟨y, hy, rfl⟩⟩
-    obtain ⟨g, rfl⟩ := Quotient.exact hzy.symm
-    exact hSg g z hz
-  exact ⟨W, hW, (hmem x).2 hx, fun y hy ↦ (hmem y).1 hy⟩
+  refine ⟨W, hW, ext fun y ↦ ?_⟩
+  refine (iff_of_eq (congrArg (· ∈ W) (h.coe_orbitRelQuotientHomeomorph_mk y))).symm.trans ?_
+  rw [← mem_preimage, hWS, e.injective.mem_set_image]
+  refine ⟨fun ⟨z, hz, hzy⟩ ↦ ?_, fun hy ↦ ⟨y, hy, rfl⟩⟩
+  obtain ⟨g, rfl⟩ := Quotient.exact hzy.symm
+  exact hSg g z hz
 
 /-! ### Isotropy over a point of the polytope -/
 
@@ -577,9 +537,8 @@ theorem natCard_stabilizer_ker_eq (h : σ.IsToricOrbifoldPresentation I π μ) {
     (hxy : μ x = μ y) : Nat.card (stabilizer π.ker x) = Nat.card (stabilizer π.ker y) := by
   obtain ⟨g, rfl⟩ := h.apply_eq_apply_iff_exists_smul_eq.1 hxy
   -- Conjugation by `g` maps the stabilizer of `x` in the normal subgroup `K` onto that of `g • x`.
-  refine Nat.card_congr ((MulAut.conjNormal g : MulAut π.ker).toEquiv.subtypeEquiv fun k ↦ ?_)
-  simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, mem_stabilizer_iff, Subgroup.smul_def,
-    MulAut.conjNormal_apply, mul_smul, inv_smul_smul, smul_left_cancel_iff]
+  rw [TauCeti.MulAction.stabilizer_smul_eq_conjNormal_smul]
+  exact Nat.card_congr (Subgroup.equivSMul _ _).toEquiv
 
 /-- **The isotropy groups of the torus are functions on the polytope.** Let `σ`, `π : G → T` and `μ`
 be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the
