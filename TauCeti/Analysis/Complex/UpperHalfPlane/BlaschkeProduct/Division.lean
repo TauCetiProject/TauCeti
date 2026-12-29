@@ -16,14 +16,15 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 /-!
 # Dividing a bounded holomorphic function by the Blaschke product of its zeros
 
-Let `θ` be holomorphic on the upper half-plane `ℂ₊` with `|θ| ≤ 1`, and not identically zero. Let
-`(aᵢ)` be a family of zeros of `θ` in `ℂ₊`, repeated at most according to multiplicity: each `z` in
-`ℂ₊` is `aᵢ` for at most `ord_z θ` indices `i`. Then the `aᵢ` satisfy the **Blaschke condition**
+Let `θ` be holomorphic on the upper half-plane `ℂ₊`, with values in a complete complex normed space
+such as `ℂ`. Suppose that `|θ| ≤ 1`, where `|·|` is the norm, and that `θ` is not identically zero.
+Let `(aᵢ)` be a family of zeros of `θ` in `ℂ₊`, repeated at most according to multiplicity: each `z`
+in `ℂ₊` is `aᵢ` for at most `ord_z θ` indices `i`. Then the `aᵢ` satisfy the **Blaschke condition**
 `∑ Im aᵢ / (1 + |aᵢ|²) < ∞`
 (`DifferentiableOn.summable_im_div_of_encard_le_analyticOrderAt`), and `θ = B φ` on `ℂ₊` with `B`
 their Blaschke product and `φ` holomorphic, `|φ| ≤ 1`
-(`DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_mul`). If the family lists all zeros of
-`θ` in `ℂ₊` with their multiplicities, then `φ` has no zeros.
+(`DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul`). If the family lists all zeros
+of `θ` in `ℂ₊` with their multiplicities, then `φ` has no zeros.
 
 The Schwarz lemma on `ℂ₊`, `|θ| ≤ |b_l|` for `θ(l) = 0` and the Blaschke factor `b_l`
 (`DifferentiableOn.norm_le_norm_upperHalfPlaneBlaschkeFactor`), shows that dividing by one factor
@@ -47,7 +48,7 @@ open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
 
 namespace TauCeti
 
-variable {θ : ℂ → ℂ} {l z : ℂ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {θ : ℂ → E} {l z : ℂ}
 
 /-! ### One factor -/
 
@@ -77,13 +78,15 @@ theorem _root_.DifferentiableOn.norm_le_norm_upperHalfPlaneBlaschkeFactor
   rwa [Function.comp_apply, hgz, UpperHalfPlane.discCoordinate_def, norm_div,
     ← norm_upperHalfPlaneBlaschkeFactor hl] at h
 
+variable [CompleteSpace E]
+
 /-- **Division by a Blaschke factor**: a holomorphic `θ` with `|θ| ≤ 1` and `θ(l) = 0` is
 `b_l φ` on the upper half-plane, with `φ` holomorphic and `|φ| ≤ 1`. -/
-theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeFactor_mul
+theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeFactor_smul
     (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (hb : ∀ w ∈ upperHalfPlaneSet, ‖θ w‖ ≤ 1)
     (hl : 0 < l.im) (h0 : θ l = 0) :
-    ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ upperHalfPlaneSet ∧ (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
-      EqOn θ (fun w ↦ upperHalfPlaneBlaschkeFactor l w * φ w) upperHalfPlaneSet := by
+    ∃ φ : ℂ → E, DifferentiableOn ℂ φ upperHalfPlaneSet ∧ (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
+      EqOn θ (fun w ↦ upperHalfPlaneBlaschkeFactor l w • φ w) upperHalfPlaneSet := by
   have hba (z : ℂ) (hz : z ∈ upperHalfPlaneSet) :
       AnalyticAt ℂ (upperHalfPlaneBlaschkeFactor l) z :=
     analyticAt_upperHalfPlaneBlaschkeFactor
@@ -104,24 +107,24 @@ theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeFactor_mul
 variable {ι : Type*} {a : ι → ℂ}
 
 /-- The order at `z` of `b_l φ` is the order of `φ`, plus `1` if `z = l`. -/
-private theorem analyticOrderAt_of_eqOn_upperHalfPlaneBlaschkeFactor_mul {φ : ℂ → ℂ}
+private theorem analyticOrderAt_of_eqOn_upperHalfPlaneBlaschkeFactor_smul {φ : ℂ → E}
     (hφ : DifferentiableOn ℂ φ upperHalfPlaneSet) (hl : 0 < l.im)
-    (h : EqOn θ (fun w ↦ upperHalfPlaneBlaschkeFactor l w * φ w) upperHalfPlaneSet)
+    (h : EqOn θ (fun w ↦ upperHalfPlaneBlaschkeFactor l w • φ w) upperHalfPlaneSet)
     (hz : 0 < z.im) :
     analyticOrderAt θ z = (if l = z then 1 else 0) + analyticOrderAt φ z := by
   have hzU : upperHalfPlaneSet ∈ 𝓝 z := isOpen_upperHalfPlaneSet.mem_nhds hz
   have hzl : z ≠ conj l := sub_ne_zero.1 (sub_conj_ne_zero_of_im_nonneg hz.le hl)
   rw [analyticOrderAt_congr (h.eventuallyEq_of_mem hzU),
     ← analyticOrderAt_upperHalfPlaneBlaschkeFactor hl hzl]
-  exact analyticOrderAt_mul (analyticAt_upperHalfPlaneBlaschkeFactor hzl) (hφ.analyticAt hzU)
+  exact analyticOrderAt_smul (analyticAt_upperHalfPlaneBlaschkeFactor hzl) (hφ.analyticAt hzU)
 
 /-- A finite Blaschke product formed with zeros of `θ`, repeated at most according to multiplicity,
 divides `θ` with a quotient that is still bounded by `1`. -/
-private theorem exists_eqOn_prod_mul (s : Finset ι) (ha : ∀ i ∈ s, 0 < (a i).im) (θ : ℂ → ℂ)
+private theorem exists_eqOn_prod_smul (s : Finset ι) (ha : ∀ i ∈ s, 0 < (a i).im) (θ : ℂ → E)
     (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (hb : ∀ w ∈ upperHalfPlaneSet, ‖θ w‖ ≤ 1)
     (hord : ∀ z : ℂ, 0 < z.im → (↑s ∩ {i | a i = z}).encard ≤ analyticOrderAt θ z) :
-    ∃ φ : ℂ → ℂ, (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
-      EqOn θ (fun w ↦ (∏ i ∈ s, upperHalfPlaneBlaschkeFactor (a i) w) * φ w)
+    ∃ φ : ℂ → E, (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
+      EqOn θ (fun w ↦ (∏ i ∈ s, upperHalfPlaneBlaschkeFactor (a i) w) • φ w)
         upperHalfPlaneSet := by
   classical
   induction s using Finset.induction_on generalizing θ with
@@ -133,11 +136,11 @@ private theorem exists_eqOn_prod_mul (s : Finset ι) (ha : ∀ i ∈ s, 0 < (a i
       have hdiv := hord (a j) haj
       rw [h, nonpos_iff_eq_zero, encard_eq_zero] at hdiv
       exact notMem_empty j (hdiv ▸ ⟨Finset.mem_coe.2 (Finset.mem_insert_self j s), rfl⟩)
-    obtain ⟨θ', hd', hb', h'⟩ := hd.exists_eqOn_upperHalfPlaneBlaschkeFactor_mul hb haj h0
+    obtain ⟨θ', hd', hb', h'⟩ := hd.exists_eqOn_upperHalfPlaneBlaschkeFactor_smul hb haj h0
     obtain ⟨φ, hφ, hφ'⟩ := ih (fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)) θ' hd' hb'
       fun z hz ↦ by
         have h2 := hord z hz
-        rw [analyticOrderAt_of_eqOn_upperHalfPlaneBlaschkeFactor_mul hd' haj h' hz,
+        rw [analyticOrderAt_of_eqOn_upperHalfPlaneBlaschkeFactor_smul hd' haj h' hz,
           Finset.coe_insert] at h2
         split_ifs at h2 with hjz
         · rw [insert_inter_of_mem (mem_ofPred (p := fun i ↦ a i = z) |>.2 hjz),
@@ -149,7 +152,7 @@ private theorem exists_eqOn_prod_mul (s : Finset ι) (ha : ∀ i ∈ s, 0 < (a i
     refine ⟨φ, hφ, fun w hw ↦ ?_⟩
     rw [h' hw]
     dsimp only
-    rw [hφ' hw, Finset.prod_insert hj, mul_assoc]
+    rw [hφ' hw, Finset.prod_insert hj, mul_smul]
 
 /-- **A function is bounded by the finite Blaschke products of its zeros**: if `θ` is holomorphic on
 `ℂ₊` with `|θ| ≤ 1` and the zeros `aᵢ`, `i ∈ s`, are repeated at most according to multiplicity,
@@ -160,8 +163,8 @@ theorem _root_.DifferentiableOn.norm_le_prod_norm_upperHalfPlaneBlaschkeFactor
     (hord : ∀ z : ℂ, 0 < z.im → (↑s ∩ {i | a i = z}).encard ≤ analyticOrderAt θ z)
     (hz : 0 < z.im) :
     ‖θ z‖ ≤ ∏ i ∈ s, ‖upperHalfPlaneBlaschkeFactor (a i) z‖ := by
-  obtain ⟨φ, hφ, h⟩ := exists_eqOn_prod_mul s ha θ hd hb hord
-  rw [h hz, norm_mul, norm_prod]
+  obtain ⟨φ, hφ, h⟩ := exists_eqOn_prod_smul s ha θ hd hb hord
+  rw [h hz, norm_smul, norm_prod]
   exact mul_le_of_le_one_right (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _) (hφ z hz)
 
 /-! ### The Blaschke condition -/
@@ -197,12 +200,12 @@ theorem _root_.DifferentiableOn.summable_im_div_of_encard_le_analyticOrderAt
 `|θ| ≤ 1`, and not identically zero, and let `(aᵢ)` be a family of zeros of `θ` in `ℂ₊`, repeated at
 most according to multiplicity, with Blaschke product `B`. Then `θ = B φ` on `ℂ₊` with `φ`
 holomorphic and `|φ| ≤ 1`; and `φ(z) ≠ 0` at each `z` that is `aᵢ` for exactly `ord_z θ` indices. -/
-theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_mul
+theorem _root_.DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul
     (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (hb : ∀ w ∈ upperHalfPlaneSet, ‖θ w‖ ≤ 1)
     (h0 : ∃ w : ℂ, 0 < w.im ∧ θ w ≠ 0) (ha : ∀ i, 0 < (a i).im)
     (hord : ∀ z : ℂ, 0 < z.im → {i | a i = z}.encard ≤ analyticOrderAt θ z) :
-    ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ upperHalfPlaneSet ∧ (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
-      EqOn θ (fun w ↦ upperHalfPlaneBlaschkeProduct a w * φ w) upperHalfPlaneSet ∧
+    ∃ φ : ℂ → E, DifferentiableOn ℂ φ upperHalfPlaneSet ∧ (∀ w ∈ upperHalfPlaneSet, ‖φ w‖ ≤ 1) ∧
+      EqOn θ (fun w ↦ upperHalfPlaneBlaschkeProduct a w • φ w) upperHalfPlaneSet ∧
       ∀ z : ℂ, 0 < z.im → analyticOrderAt θ z = {i | a i = z}.encard → φ z ≠ 0 := by
   set B := upperHalfPlaneBlaschkeProduct a
   have hs := hd.summable_im_div_of_encard_le_analyticOrderAt hb h0 ha hord

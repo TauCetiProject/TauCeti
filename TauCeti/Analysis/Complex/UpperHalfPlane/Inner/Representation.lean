@@ -35,7 +35,7 @@ formula for `|θ'|` holds at every real point. This is the following theorem of 
 `exists_eq_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct_of_meromorphicNFOn`.
 
 For the proof, `θ = B φ` with `φ` holomorphic, zero-free and bounded by `1` on `ℂ₊`
-(`DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_mul`). At each real point the
+(`DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul`). At each real point the
 meromorphic extension of `θ` in normal form and `B` are continuous with modulus `1`, so `|φ| → 1`
 there, and `φ = α e^{icz}` (`DifferentiableOn.exists_eqOn_const_mul_cexp_of_tendsto_norm`).
 
@@ -84,7 +84,7 @@ theorem exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct (hθ : IsMe
   have hord' (z : ℂ) (hz : 0 < z.im) := (hord z hz).ge
   have hs := hin.summable_im_div ha hord'
   obtain ⟨φ, hφd, hφ1, hφ, hφ0⟩ :=
-    hin.differentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_mul (fun _ ↦ hin.norm_le_one)
+    hin.differentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul (fun _ ↦ hin.norm_le_one)
       hin.exists_ne_zero ha hord'
   obtain ⟨Θ, ⟨hΘ, hθΘ⟩, -⟩ := hθ.existsUnique_meromorphicNFOn
   have hΘin := hθΘ.isUpperHalfPlaneInner_iff.1 hin
@@ -105,11 +105,11 @@ theorem exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct (hθ : IsMe
         exact h.mono_left nhdsWithin_le_nhds
       refine hlim.congr' ?_
       filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hB.eventually_ne hB0)] with z hz hz0
-      rw [← hθΘ hz, hφ hz, norm_mul, mul_div_cancel_left₀ _ (norm_ne_zero_iff.2 hz0)]
+      rw [← hθΘ hz, hφ hz, norm_smul, mul_div_cancel_left₀ _ (norm_ne_zero_iff.2 hz0)]
   refine ⟨α, c, hα, hc, fun z hz ↦ ?_⟩
   rw [hφ hz]
   dsimp only
-  rw [h hz, mul_comm]
+  rw [h hz, smul_eq_mul, mul_comm]
 
 end IsMeromorphicInner
 

@@ -21,7 +21,7 @@ A nonnegative harmonic function on the upper half-plane `ℂ₊` that tends to `
 is `c Im z` for some `c ≥ 0`
 (`InnerProductSpace.HarmonicOnNhd.exists_eq_mul_im_of_tendsto_zero`): in its representation
 `c Im + P[ν]` the measure `ν` is the vague limit of `u(x + iy) dx` as `y → 0⁺`, which is `0`
-(`TauCeti.tendsto_integral_smul_add_mul_I`).
+(`ContinuousOn.tendsto_integral_smul_add_mul_I`).
 
 Consequently a holomorphic function `φ` without zeros on `ℂ₊`, with `|φ| ≤ 1` there and `|φ| → 1` at
 every real point, is `α e^{icz}` with `|α| = 1` and `c ≥ 0`
@@ -50,7 +50,7 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.exists_eq_mul_im_of_tendsto_zero 
   have := hν.isFiniteMeasureOnCompacts
   have hν0 : ν = 0 := by
     refine Measure.ext_of_integral_eq_on_compactlySupported fun φ ↦ ?_
-    have hlim := tendsto_integral_smul_add_mul_I (g := fun _ ↦ 0) hu.continuousOn h0 φ.continuous
+    have hlim := hu.continuousOn.tendsto_integral_smul_add_mul_I (g := fun _ ↦ 0) h0 φ.continuous
       φ.hasCompactSupport
     simp only [smul_eq_mul, mul_zero, integral_zero] at hlim
     rw [integral_zero_measure]

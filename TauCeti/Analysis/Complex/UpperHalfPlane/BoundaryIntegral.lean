@@ -17,8 +17,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 Let `u` be continuous on the open upper half-plane `ℂ₊`, with a limit `g(x)` at every real point
 `x`. Then `∫ φ(x) u(x + iy) dx → ∫ φ(x) g(x) dx` as `y → 0⁺` for every continuous compactly
-supported `φ` (`TauCeti.tendsto_integral_smul_add_mul_I`). No bound on `u` is assumed: `u` extends
-continuously to the closed half-plane, so it is bounded near the support of `φ`.
+supported `φ` (`ContinuousOn.tendsto_integral_smul_add_mul_I`). No bound on `u` is assumed: `u`
+extends continuously to the closed half-plane, so it is bounded near the support of `φ`.
 -/
 
 public section
@@ -30,8 +30,8 @@ namespace TauCeti
 
 /-- If `u` is continuous on the upper half-plane and tends to `g(x)` at every real point `x`, then
 `∫ φ(x) u(x + iy) dx → ∫ φ(x) g(x) dx` as `y → 0⁺` for continuous compactly supported `φ`. -/
-theorem tendsto_integral_smul_add_mul_I {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {u : ℂ → E} {g : ℝ → E} (hu : ContinuousOn u upperHalfPlaneSet)
+theorem _root_.ContinuousOn.tendsto_integral_smul_add_mul_I {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : ℂ → E} {g : ℝ → E} (hu : ContinuousOn u upperHalfPlaneSet)
     (hg : ∀ x : ℝ, Tendsto u (𝓝[upperHalfPlaneSet] x) (𝓝 (g x))) {φ : ℝ → ℝ} (hφ : Continuous φ)
     (hφc : HasCompactSupport φ) :
     Tendsto (fun y : ℝ ↦ ∫ x : ℝ, φ x • u (x + y * I)) (𝓝[>] 0) (𝓝 (∫ x : ℝ, φ x • g x)) := by

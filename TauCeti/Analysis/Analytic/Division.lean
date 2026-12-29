@@ -23,7 +23,7 @@ If `U` is open and `‖f‖ ≤ ‖g‖` on `U`, the condition on the orders hol
 When the orders of `f` and `g` agree at each point of `U`, `φ` has no zeros on `U`. The theorem
 `TauCeti.exists_differentiableOn_eqOn_mul_exp_of_divisor_eq` in
 `TauCeti/Analysis/Complex/DivisorFactorization.lean` applies this case to functions with equal
-divisors. The argument by normal forms is adapted from its proof.
+divisors. The argument by normal forms is due, for that case, to the authors of that file.
 -/
 
 public section
