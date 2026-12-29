@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import TauCeti.Combinatorics.Tiling.Rectangle.Grid.Basic
+public import TauCeti.Combinatorics.Tiling.Rectangle.Multigraph
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Poles
 import TauCeti.Combinatorics.Tiling.Rectangle.Resistance
@@ -27,8 +28,9 @@ path on the `m + 1` segments of the grid. The `k` tiles of a row are parallel wi
 * `TauCeti.RectTiling.voltage_grid`: the voltage of the unit current from the top to the bottom
   edge grows linearly with the level.
 * `TauCeti.RectTiling.sum_prod_edgeCond_grid`: the total weight of the spanning trees is
-  `(k u / v) ^ m`. For square tiles it is `k ^ m`: a spanning tree of the network with
-  one wire per tile chooses one tile from each row.
+  `(k u / v) ^ m`.
+* `TauCeti.RectTiling.card_spanningTree_smithMultigraph_grid`: for square tiles, the multigraph with
+  one wire per tile has `k ^ m` spanning trees, since each of them chooses one tile from each row.
 
 ## References
 
@@ -142,6 +144,15 @@ theorem sum_prod_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph
   rw [mem_edgeFinset, mem_edgeSet] at he
   rw [ElectricalNetwork.edgeCond_mk, smithNetwork_cond, smithCond_gridSegment,
     ite_eq_left ((pathGraphIsoSmithNetworkGrid k m hu hv).map_adj_iff.1 he)]
+
+/-- The Smith multigraph of a grid of squares with `k` columns and `m` rows has `k ^ m` spanning
+trees, the number of ways to choose one square from each row. -/
+theorem card_spanningTree_smithMultigraph_grid :
+    Nat.card (grid k m hu hu).smithMultigraph.SpanningTree = k ^ m := by
+  classical
+  have h := (grid k m hu hu).card_spanningTree_smithMultigraph fun i => by simp
+  rw [sum_prod_edgeCond_grid, div_self hu.ne', mul_one] at h
+  exact_mod_cast h
 
 end RectTiling
 
