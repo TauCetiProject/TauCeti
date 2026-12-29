@@ -14,7 +14,6 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Order.Filter.Ultrafilter
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Regularly varying sequences
