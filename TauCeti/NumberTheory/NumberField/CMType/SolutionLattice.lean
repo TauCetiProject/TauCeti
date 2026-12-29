@@ -28,6 +28,9 @@ at `2 β` (`TauCeti.eval_one_localTerm_charpoly`).
 
 ## Main results
 
+* `TauCeti.CMType.matrixAction_mem_map_frameLattice`,
+  `TauCeti.CMType.matrixAction_mem_solutionLattice`: `w ∈ GL_n(E)` with `x'⁻¹ w x` integral carries
+  the lattice and the solutions for `x` to those for `x'`.
 * `TauCeti.CMType.card_solutionLattice_quotient`: the number of solutions modulo `Λ`.
 
 ## Provenance
@@ -59,11 +62,40 @@ def solutionLattice (x : GL n 𝔸ᶠ[E]) (z : Matrix n n E) (β : 𝓞 E) : Add
 
 variable {Φ} {x : GL n 𝔸ᶠ[E]} {z : Matrix n n E} {β : 𝓞 E}
 
+/-- If `x'⁻¹ z x` is integral, then `z` carries the image of `Eⁿ ∩ x Ôⁿ` into that of
+`Eⁿ ∩ x' Ôⁿ`. -/
+theorem matrixAction_mem_map_frameLattice {x' : GL n 𝔸ᶠ[E]}
+    (hz : ∀ i j, ((↑x'⁻¹ : Matrix n n 𝔸ᶠ[E]) *
+      z.map (algebraMap E 𝔸ᶠ[E]) * (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈
+        FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    {P : Φ → n → ℂ} (hP : P ∈ x.frameLattice.toAddSubgroup.map Φ.vecEmbedding) :
+    Φ.matrixAction z P ∈ x'.frameLattice.toAddSubgroup.map Φ.vecEmbedding := by
+  obtain ⟨y, hy, rfl⟩ := AddSubgroup.mem_map.1 hP
+  rw [Submodule.mem_toAddSubgroup] at hy
+  rw [matrixAction_vecEmbedding]
+  exact AddSubgroup.mem_map_of_mem _
+    ((Submodule.mem_toAddSubgroup _).2 (GeneralLinearGroup.mulVec_mem_frameLattice hz hy))
+
 /-- `P` is a solution when `(1 - 2 β z) P` lies in the image of `Eⁿ ∩ x Ôⁿ`. -/
 theorem mem_solutionLattice_iff {P : Φ → n → ℂ} :
     P ∈ Φ.solutionLattice x z β ↔ Φ.matrixAction (1 - (2 * (β : E)) • z) P ∈
       x.frameLattice.toAddSubgroup.map Φ.vecEmbedding :=
   Iff.rfl
+
+/-- **Solutions under a change of basis**: if `w ∈ GL_n(E)` and `x'⁻¹ w x` is integral, then `w`
+carries the solutions for `(x, z)` to solutions for `(x', w z w⁻¹)`. -/
+theorem matrixAction_mem_solutionLattice {x' : GL n 𝔸ᶠ[E]} {w : GL n E}
+    (hw : ∀ i j, ((↑x'⁻¹ : Matrix n n 𝔸ᶠ[E]) * (w : Matrix n n E).map (algebraMap E 𝔸ᶠ[E]) *
+      (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    {P : Φ → n → ℂ} (hP : P ∈ Φ.solutionLattice x z β) :
+    Φ.matrixAction w P ∈
+      Φ.solutionLattice x' ((w : Matrix n n E) * z * (↑w⁻¹ : Matrix n n E)) β := by
+  have h : (1 - (2 * (β : E)) • ((w : Matrix n n E) * z * (↑w⁻¹ : Matrix n n E))) * w =
+      w * (1 - (2 * (β : E)) • z) := by
+    simp only [sub_mul, mul_sub, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, mul_assoc,
+      Units.inv_mul]
+  rw [mem_solutionLattice_iff, ← matrixAction_mul_apply, h, matrixAction_mul_apply]
+  exact matrixAction_mem_map_frameLattice hw (mem_solutionLattice_iff.1 hP)
 
 section Integral
 

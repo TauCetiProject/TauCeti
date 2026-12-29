@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduct
 public import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel.ValuativeExtension
 public import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.AdicCompletion
+import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 
@@ -85,17 +86,10 @@ theorem nsmul_ker_nonsingularReductionHom_bijective_of_localField {n : ℕ} (hn 
   classical
   let ρ := W.toAffine.nonsingularReductionHom (valuation K)
   have hzero (P : W.toAffine.nonsingularReduction (valuation K)) (hP : ρ P = 0)
-      (hnP : n • P = 0) : P = 0 := by
-    apply Subtype.ext
-    by_contra hP0
-    have hpole := ((nonsingularReductionHom_eq_zero_iff (valuation K) P).mp hP).resolve_left hP0
-    have : IsIntegral ((TauCeti.maximalPrime K).valuation K).valuationSubring W := by
-      rw [TauCeti.valuationSubring_valuation_maximalPrime]
-      infer_instance
-    have hle := Point.valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero
-      (TauCeti.maximalPrime K) (TauCeti.natCast_notMem_maximalPrime (L := K) hn) hP0
-      (congrArg Subtype.val hnP)
-    exact hpole.not_ge ((TauCeti.isEquiv_valuation_maximalPrime K).le_one_iff_le_one.mp hle.1)
+      (hnP : n • P = 0) : P = 0 :=
+    Point.eq_zero_of_nonsingularReductionHom_eq_zero_of_zsmul_eq_zero (valuation K) (n := n)
+      (by simpa using TauCeti.valuation_natCast_eq_one_of_residueField_natCast_ne_zero (L := K) hn)
+      hP (by rw [natCast_zsmul, ← AddSubgroup.coe_nsmul, hnP, ZeroMemClass.coe_zero])
   constructor
   · intro P Q h
     apply sub_eq_zero.mp

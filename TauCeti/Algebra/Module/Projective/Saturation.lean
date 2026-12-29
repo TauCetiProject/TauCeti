@@ -19,13 +19,15 @@ import TauCeti.RingTheory.GrothendieckRing
 
 Let `V` be a projective module over a commutative ring `R`, possibly not finitely generated, and
 let `P ≤ V` be a finitely generated submodule. The saturation of `P` is the set of `v` with
-`r • v ∈ P` for some nonzerodivisor `r`. It is again finitely generated if `R` is noetherian. If `R`
-is a Dedekind domain, it is moreover a direct summand of `V`. So every finitely generated submodule
-of a projective module over a Dedekind domain lies in a finitely generated direct summand.
+`r • v ∈ P` for some nonzerodivisor `r`. It is again finitely generated if `R` is noetherian: this
+holds in every module whose points are separated by linear functionals, see
+`Submodule.FG.saturation_nonZeroDivisors` in `TauCeti.LinearAlgebra.Dual.Torsionless`. This file
+proves that if `R` is a Dedekind domain, the saturation is moreover a direct summand of `V`. So
+every finitely generated submodule of a projective module over a Dedekind domain lies in a finitely
+generated direct summand.
 
 ## Main results
 
-* `Submodule.FG.saturation_nonZeroDivisors`: the saturation is finitely generated.
 * `Submodule.FG.exists_leftInverse_subtype_saturation`: the saturation is a retract.
 * `AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree`: if an additive monoid `M` embeds in a
   projective `ℤ`-module `V` so that its span is finitely generated with torsion-free quotient, then
@@ -52,13 +54,6 @@ private theorem FG.exists_end_eq_self [IsNoetherianRing R] (hP : P.FG) :
   obtain ⟨c, hc, hcv⟩ := mem_saturation_iff.mp hv
   refine (Module.IsTorsionFree.isSMulRegular (M := V) (isRegular_iff_mem_nonZeroDivisors.mpr hc)) ?_
   simpa using LinearMap.congr_fun hab ⟨_, hcv⟩
-
-/-- The saturation of a finitely generated submodule of a projective module over a noetherian
-commutative ring is finitely generated. -/
-theorem FG.saturation_nonZeroDivisors [IsNoetherianRing R] (hP : P.FG) :
-    (saturation (nonZeroDivisors R) P).FG := by
-  obtain ⟨e, he, heP⟩ := hP.exists_end_eq_self
-  exact he.of_le fun v hv ↦ ⟨v, heP v hv⟩
 
 /-- The saturation of a finitely generated submodule of a projective module over a Dedekind domain
 is a retract of the module. -/

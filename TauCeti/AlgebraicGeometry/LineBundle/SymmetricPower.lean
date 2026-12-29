@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.TensorPow
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.VectorBundle.SymmetricPower.Basic
 
@@ -30,6 +31,10 @@ sheaf (`TauCeti.AlgebraicGeometry.isIso_tensorPowToSymmetricPower`). Symmetric p
 to endofunctors of invertible sheaves (`TauCeti.AlgebraicGeometry.InvertibleSheaf.symmetricPower`),
 and the tensor power `L^{⊗n}` of an invertible sheaf `L` is its `n`-th symmetric power
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.objTensorPowIsoSymmetricPower`), naturally in `L`.
+For a morphism `g' : X' ⟶ X`, the graded symmetric algebra of an invertible sheaf commutes with
+pullback
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso`):
+this is `pullbackGradedSymmetricAlgebraIso` for the underlying quasicoherent sheaf, natural in `L`.
 
 On `X`, the multiplication `Symⁱ L ⊗ Symʲ L ⟶ Symⁱ⁺ʲ L` of symmetric powers corresponds to the
 block decomposition of tensor powers
@@ -51,6 +56,9 @@ relative `Proj` recovers a polarised scheme (SGA 1, Exposé VIII, §7).
   invertible sheaves.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.objTensorPowIsoSymmetricPower`: the isomorphism
   `L^{⊗n} ≅ Symⁿ L`, natural in `L` (`objTensorPowIsoSymmetricPower_hom_hom_naturality`).
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso`:
+  the isomorphism `g'^* Sym L ≅ Sym (g'^* L)` of graded symmetric algebras, natural in `L`
+  (`pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality`).
 
 ## References
 
@@ -153,6 +161,45 @@ theorem objTensorPowIsoSymmetricPower_hom_hom_naturality {L L' : InvertibleSheaf
     TauCeti.tensorPowMap φ.hom n ≫ (L'.objTensorPowIsoSymmetricPower n).hom.hom =
       (L.objTensorPowIsoSymmetricPower n).hom.hom ≫ ((symmetricPower X n).map φ).hom :=
   SheafOfModules.tensorPowToSymmetricPower_naturality (R := X.sheaf) φ.hom n
+
+variable {X' : Scheme.{u}}
+
+/-- The comparison `g'^* Sym L ≅ Sym (g'^* L)` of graded symmetric algebras with pullback, for an
+invertible sheaf `L`: `pullbackGradedSymmetricAlgebraIso` for the underlying quasicoherent sheaf,
+followed by the identification of `g'^* L` as a quasicoherent sheaf. -/
+noncomputable def pullbackGradedSymmetricAlgebraToQuasicoherentIso (g' : X' ⟶ X)
+    (L : InvertibleSheaf X) :
+    (GradedQuasicoherentAlgebra.pullback g').obj
+        ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)) ≅
+      (gradedSymmetricAlgebra X').obj ((toQuasicoherent X').obj ((pullback g').obj L)) :=
+  pullbackGradedSymmetricAlgebraIso g' _ ≪≫
+    (gradedSymmetricAlgebra X').mapIso ((pullbackToQuasicoherentIso g').app L).symm
+
+/-- The comparison `g'^* Sym L ⟶ Sym (g'^* L)` is that of the underlying quasicoherent sheaf,
+followed by the symmetric algebra of the identification of `g'^* L` as a quasicoherent sheaf. -/
+theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom (g' : X' ⟶ X)
+    (L : InvertibleSheaf X) :
+    (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom =
+      (pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
+        (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L) :=
+  -- `Iso.trans_hom`, `Functor.mapIso_hom`, `Iso.symm_hom` and `Iso.app_hom` hold by definition
+  (rfl)
+
+/-- The comparison `g'^* Sym L ≅ Sym (g'^* L)` is natural in the invertible sheaf `L`. -/
+@[reassoc]
+theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality (g' : X' ⟶ X)
+    {L K : InvertibleSheaf X} (φ : L ⟶ K) :
+    (GradedQuasicoherentAlgebra.pullback g').map
+        ((gradedSymmetricAlgebra X).map ((toQuasicoherent X).map φ)) ≫
+        (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' K).hom =
+      (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom ≫
+        (gradedSymmetricAlgebra X').map ((toQuasicoherent X').map ((pullback g').map φ)) := by
+  rw [pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraIso_hom_naturality_assoc, Category.assoc, ← Functor.map_comp,
+    ← Functor.map_comp]
+  exact congrArg (_ ≫ (gradedSymmetricAlgebra X').map ·)
+    ((pullbackToQuasicoherentIso g').inv.naturality φ)
 
 end InvertibleSheaf
 

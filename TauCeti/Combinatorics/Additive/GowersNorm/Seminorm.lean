@@ -175,19 +175,25 @@ theorem boxNorm_le_eLpNorm {F : (∀ i, X i) → ℂ} (hF : MemLp F (2 ^ k) (Mea
   rw [boxNorm_pow_eq_re_boxInner]
   simpa using (Complex.re_le_norm _).trans (norm_boxInner_le_prod_eLpNorm μ fun _ ↦ hF)
 
+/-- The box inner product of functions bounded almost everywhere by `C` in norm is at most
+`C ^ 2 ^ k` in norm. No measurability is assumed. -/
+theorem norm_boxInner_le_of_ae_norm_le {F : (Fin k → Bool) → (∀ i, X i) → ℂ} {C : ℝ}
+    (hF : ∀ ω, ∀ᵐ x ∂Measure.pi μ, ‖F ω x‖ ≤ C) : ‖boxInner μ F‖ ≤ C ^ 2 ^ k := by
+  rw [boxInner_def]
+  refine (norm_integral_le_of_norm_le_const (C := C ^ 2 ^ k) ?_).trans_eq (by simp)
+  filter_upwards [ae_all_iff.2 fun ω ↦
+    (measurePreserving_select μ ω).quasiMeasurePreserving.ae (hF ω)] with x hx
+  simp only [norm_prod, norm_conjPow]
+  exact (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ω _ ↦ hx ω).trans_eq (by simp)
+
 /-- A function bounded almost everywhere by `C` in norm has box norm at most `C`. No measurability
 is assumed. -/
 theorem boxNorm_le_of_ae_norm_le {F : (∀ i, X i) → ℂ} {C : ℝ}
     (hF : ∀ᵐ x ∂Measure.pi μ, ‖F x‖ ≤ C) : boxNorm μ F ≤ C := by
   obtain ⟨x, hx⟩ := hF.exists
   refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ((norm_nonneg _).trans hx) ?_
-  rw [boxNorm_pow_eq_re_boxInner, boxInner_def]
-  refine (Complex.re_le_norm _).trans ?_
-  refine (norm_integral_le_of_norm_le_const (C := C ^ 2 ^ k) ?_).trans_eq (by simp)
-  filter_upwards [ae_all_iff.2 fun ω ↦
-    (measurePreserving_select μ ω).quasiMeasurePreserving.ae hF] with x hx
-  simp only [norm_prod, norm_conjPow]
-  exact (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ω _ ↦ hx ω).trans_eq (by simp)
+  rw [boxNorm_pow_eq_re_boxInner]
+  exact (Complex.re_le_norm _).trans (norm_boxInner_le_of_ae_norm_le μ fun _ ↦ hF)
 
 /-! ### The triangle inequality -/
 
