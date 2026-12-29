@@ -29,6 +29,7 @@ For `Im k ≥ 0` and `s ≥ 0` the exponential in the integral has modulus at mo
 ## Main definitions and results
 
 * `TauCeti.jostKernel`: the kernel `D_k(s)`.
+* `TauCeti.jostKernel_def`: its interval-integral formula for all spectral parameters.
 * `TauCeti.jostKernel_of_ne_zero`: the closed form for `k ≠ 0`.
 * `TauCeti.norm_jostKernel_le`, `TauCeti.norm_jostKernel_le_inv_norm`,
   `TauCeti.norm_jostKernel_le_div`: the three bounds.
@@ -53,6 +54,10 @@ namespace TauCeti
 `-f'' + q f = k² f`. It is `s` for `k = 0` and `(e^{2iks} - 1) / (2ik)` otherwise; see
 `TauCeti.jostKernel_zero_left` and `TauCeti.jostKernel_of_ne_zero`. -/
 def jostKernel (k : ℂ) (s : ℝ) : ℂ := ∫ t in (0 : ℝ)..s, Complex.exp (2 * Complex.I * k * t)
+
+/-- The kernel as an interval integral, including at the spectral parameter `k = 0`. -/
+theorem jostKernel_def (k : ℂ) (s : ℝ) :
+    jostKernel k s = ∫ t in (0 : ℝ)..s, Complex.exp (2 * Complex.I * k * t) := (rfl)
 
 /-- At spectral parameter zero the kernel is the identity. -/
 @[simp]
