@@ -48,15 +48,10 @@ theorem natCard_ker_zpowGroupHom_of_isSepClosed (A : CommGrp (Over S)) (n : ℤ)
   let f := (CommGrp.forget₂Grp (Over S)).map (n : End A).asHom
   have : IsFinite (kernel f).X.hom := torsion_eq_kernel A n ▸ ‹_›
   have : Etale (kernel f).X.hom := torsion_eq_kernel A n ▸ ‹_›
-  have hf : IsMonHom.monoidHom f.hom.hom (Over.mk x) = zpowGroupHom n := by
-    refine MonoidHom.ext fun (y : Over.mk x ⟶ A.X) ↦ ?_
-    simp only [f, CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom]
-    -- `f` has the same underlying scheme `A.X` as source and target.
-    change y ≫ (𝟙 A.X ^ n) = y ^ n
-    rw [GrpObj.comp_zpow, Category.comp_id]
-  rw [torsion_eq_kernel, ← natCard_ker_eq_finrank_kernel f x, hf]
-  -- `rfl`: the two sides differ by the identification of `(CommGrp.forget₂Grp _).obj A` with `A`.
-  rfl
+  have e := (torsionPointsMulEquiv A n (Over.mk x)).symm.toEquiv
+  rw [torsion_eq_kernel] at e ⊢
+  exact (Nat.card_congr (e.trans (kernelPointsMulEquiv f (Over.mk x)).toEquiv)).trans
+    (natCard_ker_eq_finrank_kernel f x)
 
 /-- If the finite étale `ℓ`-torsion has rank `ℓ ^ r` at the image of `x`, its points above `x`
 form an elementary abelian group of rank `r`. -/
