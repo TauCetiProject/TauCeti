@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DG.Functor.Category
+public import TauCeti.CategoryTheory.DG.Composition
+public import TauCeti.CategoryTheory.DG.Functor.Evaluation.HomotopyCategory
 public import TauCeti.CategoryTheory.DG.QuasiEquivalence
 public import TauCeti.CategoryTheory.DG.Representable
 
@@ -371,6 +372,51 @@ theorem dgRepresentableHomIso_hom_f_apply {n : ℤ}
       ⟨F⟩) :
     ((dgRepresentableHomIso R X F).hom.f n).hom η = dgRepresentableHomEquiv R X F n η :=
   (rfl)
+
+/-- The DG Yoneda isomorphism intertwines postcomposition by a closed module map with
+its evaluated cochain map. -/
+@[reassoc]
+theorem dgRepresentableHomIso_hom_naturality (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
+    dgHomComplexPostcomp (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟨f, hf⟩ ≫
+        (dgRepresentableHomIso R X N.toEnrichedFunctor).hom =
+      (dgRepresentableHomIso R X M.toEnrichedFunctor).hom ≫
+        DGFunctor.evaluationChainMap R (op X) f hf := by
+  ext n : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro g
+  have hcomp := DGFunctor.dgApp_dgComp R g f (add_zero n) (op X)
+  rw [dgComp_degree_zero_right, ← DGFunctor.ofHom_evaluationChainMap R (op X) f hf] at hcomp
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    dgHomComplexPostcomp_f_apply]
+  -- The component formula uses the DG functor rebuilt from its enriched functor.
+  change dgRepresentableHomEquiv R X N.toEnrichedFunctor n (dgComp R g f (add_zero n)) =
+    (DGFunctor.evaluationChainMap R (op X) f hf).f n
+      (dgRepresentableHomEquiv R X M.toEnrichedFunctor n g)
+  rw [dgRepresentableHomEquiv_apply, hcomp,
+    Cochain.comp_v _ _ (add_zero n) 0 n n (zero_add n) (add_zero n),
+    Cochain.ofHom_v, ModuleCat.hom_comp]
+  exact congrArg ((DGFunctor.evaluationChainMap R (op X) f hf).f n)
+    (dgRepresentableHomEquiv_apply R X M.toEnrichedFunctor g).symm
+
+/-- In degree-zero homology the conjugate of the evaluated cochain map is postcomposition
+by the homotopy class of the closed map. -/
+theorem homologyMap_dgRepresentableHomIso_postcomp (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N)
+    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶
+      DGHomotopyCategory.of R M) :
+    (HomologicalComplex.homologyMap
+      ((dgRepresentableHomIso R X M.toEnrichedFunctor).hom ≫
+        DGFunctor.evaluationChainMap R (op X) f hf ≫
+        (dgRepresentableHomIso R X N.toEnrichedFunctor).inv) 0).hom g =
+      g ≫ DGHomotopyCategory.homOf R f hf := by
+  rw [← dgRepresentableHomIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact homologyMap_dgHomComplexPostcomp_apply f hf g
 
 /-- On closed degree-zero morphisms the Yoneda bijection is the Yoneda bijection
 `TauCeti.dgYonedaEquiv` for DG natural transformations. -/
