@@ -307,6 +307,20 @@ def formDualComplexSplitting {S : ShortComplex (ChainComplex (ModuleCat.{v} R) �
     simpa [formDualComplexMap_f, add_comm] using
       congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).id)).hom))
 
+/-- The retraction of the dual splitting in degree `i` is the dual of the section in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_r {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).r = ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom) :=
+  (rfl)
+
+/-- The section of the dual splitting in degree `i` is the dual of the retraction in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_s {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).s = ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom) :=
+  (rfl)
+
 variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
 `DK ⇄ DP ⇄ DL`, the image of the opposite bicone under `formDualComplexFunctor`. Dualizing

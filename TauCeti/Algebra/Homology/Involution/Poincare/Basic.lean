@@ -13,7 +13,7 @@ import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
-import TauCeti.Algebra.Homology.HomotopyCofiber.DegreewiseSplit
+import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.CategoryTheory.Preadditive.IsIso
@@ -55,8 +55,9 @@ structures on `C` are the case `K = DC`.
 * `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X`: for
   complexes concentrated in degree zero, a class of pairings of degree zero is nonsingular if and
   only if its component `K₀ → D(L₀)` is bijective.
-* `TauCeti.ModuleWithInvolution.isNonsingularPairing_of_splitting`: two out of three for compatible
-  pairings of degreewise split sequences.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_of_splitting`: for compatible pairings
+  of degreewise split sequences, if those of the first terms and of the middle terms are
+  nonsingular, then so is that of the third terms.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyMap_iff`: homotopy invariance.
 * `TauCeti.ModuleWithInvolution.isPoincare_orthogonalSum_iff`: an orthogonal sum is Poincaré if and
   only if both summands are.
@@ -168,7 +169,7 @@ theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb 
         (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
         (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
 
-/-- **Two out of three for nonsingular pairings.** Let `X₁ ⟶ X₂ ⟶ X₃` and `Y₁ ⟶ Y₂ ⟶ Y₃` be
+/-- **Nonsingular pairings of degreewise split sequences.** Let `X₁ ⟶ X₂ ⟶ X₃` and `Y₁ ⟶ Y₂ ⟶ Y₃` be
 degreewise split sequences of chain complexes. Let `z₁`, `z₂` and `z₃` be cycles of pairings of `X₁`
 with `Y₃`, of `X₂` with `Y₂` and of `X₃` with `Y₁` which agree on `X₁` and `Y₂`, and on `X₂` and
 `Y₁`. If the classes of `z₁` and `z₂` are nonsingular, then so is that of `z₃`. -/
@@ -194,8 +195,8 @@ theorem isNonsingularPairing_of_splitting {S S' : ShortComplex (ChainComplex (Mo
     { τ₁ := J.dualityMap S.X₁ S'.X₃ n z₁
       τ₂ := J.dualityMap S.X₂ S'.X₂ n z₂
       τ₃ := J.dualityMap S.X₃ S'.X₁ n z₃
-      comm₁₂ := h₁₂'
-      comm₂₃ := h₂₃' }
+      comm₁₂ := by simpa [F] using h₁₂'
+      comm₂₃ := by simpa [F] using h₂₃' }
     (embeddingUpIntDownInt.splittingRestriction σ)
     (fun i ↦ (embeddingUpIntDownInt.splittingRestriction (J.formDualComplexSplitting σ')
       (-n + i)).ofIso (ShortComplex.mapNatIso _ (CochainComplex.shiftEval _ (-n) i _ rfl).symm))

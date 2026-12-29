@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Homology.Involution.Poincare.Pair
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Homology.AddCommGrpCat.HomotopyCofiber
+import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.HomotopyCofiber.DegreewiseSplit
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
 /-!
 # Gluing symmetric Poincaré pairs
@@ -315,17 +317,10 @@ private lemma exists_quotient_of_retraction {X B W : ChainComplex (ModuleCat.{v}
     ∃ (E : ChainComplex (ModuleCat.{v} R) ℤ) (π : W ⟶ E) (w : (antidiag X B ≫ f) ≫ π = 0)
       (_ : ∀ i, ((ShortComplex.mk _ π w).map (eval _ _ i)).Splitting) (h : X ⊞ B ⟶ E),
       foldMap X B ≫ h = f ≫ π := by
-  let S := ShortComplex.cokernelSequence (antidiag X B ≫ f)
-  have : Mono (antidiag X B ≫ f) := mono_of_mono_f _ fun i ↦ mono_of_mono_fac (hr i)
-  have hS := (shortExact_iff_degreewise_shortExact S).1
-    { exact := ShortComplex.cokernelSequence_exact _ }
-  refine ⟨_, _, cokernel.condition _,
-    fun i ↦ .ofExactOfRetraction _ (hS i).exact (r i) (hr i) (hS i).epi_g,
-    biprod.map (𝟙 _) biprod.inl ≫ f ≫ cokernel.π _, ?_⟩
-  have h := (antidiagSplitting X B).id =≫ (f ≫ cokernel.π (antidiag X B ≫ f))
-  have h₀ : antidiag X B ≫ f ≫ cokernel.π (antidiag X B ≫ f) = 0 := by
-    rw [← Category.assoc, cokernel.condition]
-  simpa [antidiagSplitting, h₀] using h
+  exact ⟨_, _, cokernel.condition _, cokernelSequenceSplitting _ r hr,
+    (antidiagSplitting X B).s ≫ f ≫ cokernel.π _,
+    (antidiagSplitting X B).g_s_comp_eq_of_f_comp_eq_zero _
+      (by rw [← Category.assoc, cokernel.condition])⟩
 
 /-! ### The boundary structure -/
 

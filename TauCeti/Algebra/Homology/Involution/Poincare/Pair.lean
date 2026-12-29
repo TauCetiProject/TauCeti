@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
-import TauCeti.Algebra.Homology.HomotopyCofiber.DegreewiseSplit
+import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.Preadditive.Comma

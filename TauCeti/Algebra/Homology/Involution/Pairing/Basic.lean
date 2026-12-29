@@ -880,7 +880,8 @@ theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
 
 /-- The pairing underlying the pullback of an element `φ` of `Hom_R(K, DK)^{hC₂}` along `f` is
 `(x, y) ↦ φ₀ (f x, f y)`. -/
-@[simp]
+-- Not a `simp` lemma: `simp` rewrites the projection to the coefficient `φ₀` by
+-- `homotopyFixedPointsπ_f`, and then uses `symmetricPairingComplexMap_f_coeff_apply`.
 theorem homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply (f : K' ⟶ K) {n : ℤ}
     (φ : (J.symmetricPairingComplex K).X n) (p q : ℤ) (h : p + q + n = 0) (x : K'.X p)
     (y : K'.X q) :
