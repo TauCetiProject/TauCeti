@@ -75,11 +75,6 @@ private theorem arcPath_apply (g : C(I, X)) (t : I) : arcPath g t = g t := rfl
 
 private theorem toContinuousMap_arcPath (g : C(I, X)) : (arcPath g).toContinuousMap = g := rfl
 
-/-- Rewriting the endpoints of a path does not change the underlying continuous map. -/
-private theorem toContinuousMap_cast {x y x' y' : X} (β : Path x y) (hx : x' = x) (hy : y' = y) :
-    (β.cast hx hy).toContinuousMap = β.toContinuousMap :=
-  ContinuousMap.ext (congrFun (β.cast_coe hx hy))
-
 private theorem pathMk_subpath_add {x y : X} (β : Path x y) (r s t : I) :
     pathMk k γ (β.subpath r s) + pathMk k γ (β.subpath s t) = pathMk k γ (β.subpath r t) := by
   rw [← sub_eq_zero, pathMk, pathMk, pathMk, ← map_add, ← map_sub, Submodule.mkQ_apply,
@@ -95,7 +90,7 @@ private theorem pathMk_subpath_self {x y : X} (β : Path x y) (t : I) :
 private theorem pathMk_arcPath_zero_one (a : ι) :
     pathMk k γ ((arcPath (γ a)).subpath 0 1) = 0 := by
   rw [pathMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Path.subpath_zero_one,
-    toContinuousMap_cast, toContinuousMap_arcPath]
+    Path.toContinuousMap_cast, toContinuousMap_arcPath]
   exact Submodule.mem_sup_right (Submodule.subset_span ⟨a, rfl⟩)
 
 /-- Two initial pieces of arcs ending at the same point agree modulo boundaries and arcs. -/
@@ -183,7 +178,7 @@ private theorem pathMk_add_sub_eq_zero (γ : ι → C(I, X)) {κ : Type*} {N : �
       abel
   have h := key (Fin.last n)
   have hone : pathMk k γ (β.subpath 0 1) = pathMk k γ β := by
-    rw [pathMk, pathMk, Path.subpath_zero_one, toContinuousMap_cast]
+    rw [pathMk, pathMk, Path.subpath_zero_one, Path.toContinuousMap_cast]
   rwa [ht1, hone, β.target] at h
 
 /-- The points of the arcs have open neighbourhoods `N q`, and there is a function `L` on `X` whose
@@ -199,7 +194,8 @@ private theorem exists_isOpen_exists_pathMk_add_sub_eq_zero [T2Space X] [Complet
   choose O hO hOz hOW hOγ using fun x ↦ Path.exists_isOpen_forall_uIcc_subset γ (hW x)
   have hA : IsCompact (⋃ a, range (γ a)) :=
     isCompact_iUnion fun a ↦ isCompact_range (γ a).continuous
-  obtain ⟨N, hN, hxN, hNc, hNO⟩ := hA.exists_isOpen_isPathConnected_subset hO hOz
+  obtain ⟨N, hN, hxN, hNc, hNO⟩ := hA.exists_isOpen_isPathConnected_subset hO
+    fun x _ ↦ mem_iUnion.2 ⟨x, hOz x⟩
   have hmem (p : ι × I) : γ p.1 p.2 ∈ ⋃ a, range (γ a) := mem_iUnion.2 ⟨p.1, mem_range_self _⟩
   let U := ⋃ p : ι × I, N (γ p.1 p.2)
   -- Every point of `U` is joined to a point of an arc by a short path.

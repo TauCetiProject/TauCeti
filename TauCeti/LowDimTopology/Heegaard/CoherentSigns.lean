@@ -53,8 +53,11 @@ generator (`CoherentSigns.ofCharacter`). So when every two generators are joined
 avoiding the basepoints, the coherent sign systems up to gauge transformations are the characters
 of the periodic domains with values in `ℤˣ` (`CoherentSigns.quotientRangeCoboundaryEquiv`). On a
 geometric singly pointed diagram of `Y` the periodic domains are `H₂(Y; ℤ) ≅ ℤ^{b₁(Y)}`, which gives
-the `2^{b₁(Y)}` equivalence classes of orientation systems of Ozsváth and Szabó; that
-identification is geometric and is not formalized here.
+the `2^{b₁(Y)}` equivalence classes of orientation systems of Ozsváth and Szabó. The isomorphism of
+the periodic domains with `H₂(Y; ℤ)` is proved in
+`TauCeti.LowDimTopology.Heegaard.AttachingCurve.PeriodicDomains`, for a diagram whose surface is
+decomposed into its regions and in which every curve meets the other family. The comparison with
+orientation systems on Whitney disks is not formalized.
 
 **Signed counts.** For a sign `ε(x, y, D) ∈ ℤˣ` on domains, standing for the signs of the counted
 disks in a reference orientation system, the signed hat coefficient

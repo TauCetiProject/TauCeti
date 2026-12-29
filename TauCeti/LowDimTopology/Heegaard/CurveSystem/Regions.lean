@@ -122,10 +122,10 @@ private theorem disjoint_range_curveArc (hR : d.IsRegionDrawing o R) (r : Region
       (range_subset_iff.2 fun t ↦ CircleSystem.arc_mem_support ..)
 
 /-- **The domain of a chain bounded by arcs.** Let a region system be drawn on an oriented surface
-with its regions. There is a sign `κ`, depending only on the orientations, such that every singular
-`2`-chain `b` whose boundary is the chain drawn by a `1`-chain `c` of `α ∪ β` has a domain with
-boundary `c`: its multiplicity in a region is `κ` times the degree of `b` at the points of the
-region. -/
+with its regions. There is one sign `κ` for the given drawing and regions, independent of `b` and
+`c`, such that every singular `2`-chain `b` whose boundary is the chain drawn by a `1`-chain `c` of
+`α ∪ β` has a domain with boundary `c`: its multiplicity in a region is `κ` times the degree of `b`
+at the points of the region. -/
 theorem exists_domainBoundary_eq_of_d_eq (hR : d.IsRegionDrawing o R)
     (hE : finrank ℝ E = 2) :
     ∃ κ : ℤˣ, ∀ (c : (Point → ℤ) × (Point → ℤ)) (b : ((singularChains ℤ).obj (TopCat.of X)).X 2),

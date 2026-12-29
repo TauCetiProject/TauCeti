@@ -17,6 +17,7 @@ import TauCeti.Topology.UnitInterval.PathConnected
 
 ## Main declarations
 
+* `Path.toContinuousMap_cast`: rewriting the endpoints of a path does not change its continuous map.
 * `Path.trans_mem_of_mem`: a concatenation of two paths lying in a set lies in that set.
 * `Path.image_Ioo_eq_range_sdiff_endpoints`: an injective path carries `(0, 1)` onto its range
   minus its endpoints.
@@ -75,6 +76,12 @@ theorem trans_mem_of_mem {x y z : X} (P : Path x y) (Q : Path y z) {s : Set X}
     union_subset (range_subset_iff.2 hP) (range_subset_iff.2 hQ)
 
 variable {x y : X}
+
+/-- Rewriting the endpoints of a path does not change the underlying continuous map. -/
+@[simp]
+theorem toContinuousMap_cast {x' y' : X} (γ : Path x y) (hx : x' = x) (hy : y' = y) :
+    (γ.cast hx hy).toContinuousMap = γ.toContinuousMap :=
+  ContinuousMap.ext (congrFun (γ.cast_coe hx hy))
 
 /-- The restriction of a map on the real line evaluates at the given unit interval parameter. -/
 @[simp]

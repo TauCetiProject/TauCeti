@@ -21,8 +21,8 @@ the connected components of `Σ ∖ (α ∪ β)`
 (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition`), and let every curve carry an
 intersection point. A domain `D` is an integer combination of regions. This file realizes it by a
 singular `2`-chain of `Σ`: there is a chain that covers the points of each region `D r` times, up to
-a sign depending only on the orientations, and whose boundary is exactly the `1`-chain of arcs
-that `H` records as the boundary of `D`
+one sign, the same for all domains and all regions of the drawing, and whose boundary is exactly the
+`1`-chain of arcs that `H` records as the boundary of `D`
 (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.exists_d_eq_arcChain_domainBoundary`).
 
 Hence the boundaries of domains are null-homologous in `Σ`. Together with the converse
@@ -39,8 +39,8 @@ does not see a circle without one, and such a circle may be part of the boundary
 
 The closure of a region need not be a surface with boundary, and no triangulation is used. Local
 homology along compact sets gives a chain `b₀` with degree `κ * D r` on the part of each region `r`
-outside a small neighbourhood `U` of the curves, where `κ = ±1` is a sign depending only on the
-orientations
+outside a small neighbourhood `U` of the curves, where `κ = ±1` is one sign for all domains and all
+regions
 (`TauCeti.HomologicalOrientation.exists_forall_chainDegree_eq`). Its boundary is a cycle in `U`, so
 it is homologous to a combination of the arcs
 (`TauCeti.HurewiczOne.exists_isOpen_forall_exists_d_eq_sub_sum`), through a chain `w` that misses a
@@ -174,8 +174,8 @@ theorem exists_d_eq_arcChain_domainBoundary [CompactSpace X]
   obtain ⟨b₀, hb₀, hdeg⟩ := o.exists_forall_chainDegree_eq (n := 1) hE hU.isClosed_compl.isCompact
     (hf.mono hUR)
   rw [compl_compl] at hb₀
-  obtain ⟨c, w, hw, hdw⟩ := hUy _ (mem_singularRelativeCycles_iff.1 hb₀) (by
-    rw [← ModuleCat.comp_apply, HomologicalComplex.d_comp_d]; rfl)
+  obtain ⟨c, w, hw, hdw⟩ := hUy _ (mem_singularRelativeCycles_iff.1 hb₀)
+    (HomologicalComplex.d_comp_d_apply _ _ _ _ _)
   -- Correct it near the curves, so that its boundary runs along the arcs.
   have hdb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 (b₀ - w) =
       d.arcChain (c ∘ Sum.inl, c ∘ Sum.inr) := by
@@ -286,8 +286,7 @@ theorem exists_periodicDomains_addEquiv_ker (hR : d.IsRegionDecomposition o R) [
   · -- A periodic domain without boundary is constant, and it vanishes at the basepoint.
     have hP₀ : H.domainBoundary P = 0 := by
       have hP' : m P = 0 := congrArg Subtype.val hP
-      rw [hm P, hP']
-      rfl
+      rw [hm P, hP', Prod.fst_zero, Prod.snd_zero, Pi.zero_comp, Pi.zero_comp, Prod.mk_zero_zero]
     obtain ⟨z⟩ := ‹Nonempty Basepoint›
     exact ((hR.domainBoundary_eq_zero_iff hE hα hβ).1 hP₀ r (H.basepoint z)).trans
       (basepoint_eq_zero_of_mem_periodicDomains P.property z)

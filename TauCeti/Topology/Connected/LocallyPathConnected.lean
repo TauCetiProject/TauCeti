@@ -124,15 +124,16 @@ theorem exists_isCompact_isPreconnected_between [R1Space X] [LocallyCompactSpace
   · rintro z ⟨_, ⟨x, hx, rfl⟩, hz⟩
     exact hz.elim (fun hz => hMU (hclM x hz)) fun hz => hSU x (htK x hx) hz
 
-/-- Points of a compact set `A` have path-connected neighbourhoods so small that the union of one
-of them with two others meeting it lies in a single member of a given open cover. -/
+/-- **Small path-connected neighbourhoods along a compact set.** Let the open sets `O i` cover the
+compact set `A`. Every point `x` of the space has an open path-connected neighbourhood `N x` such
+that, for each `x ∈ A`, a single member of the cover contains every `N y` that meets `N x`. -/
 theorem _root_.IsCompact.exists_isOpen_isPathConnected_subset [CompletelyRegularSpace X]
-    [LocallyPathConnectedSpace X] {A : Set X} (hA : IsCompact A) {O : X → Set X}
-    (hO : ∀ z, IsOpen (O z)) (hOz : ∀ z, z ∈ O z) :
+    [LocallyPathConnectedSpace X] {A : Set X} (hA : IsCompact A) {ι : Sort*} {O : ι → Set X}
+    (hO : ∀ i, IsOpen (O i)) (hAO : A ⊆ ⋃ i, O i) :
     ∃ N : X → Set X, (∀ x, IsOpen (N x)) ∧ (∀ x, x ∈ N x) ∧ (∀ x, IsPathConnected (N x)) ∧
-      ∀ x ∈ A, ∃ z, ∀ y, (N y ∩ N x).Nonempty → N y ⊆ O z := by
+      ∀ x ∈ A, ∃ i, ∀ y, (N y ∩ N x).Nonempty → N y ⊆ O i := by
   obtain ⟨_, rfl⟩ := CompletelyRegularSpace.exists_uniformSpace (X := X)
-  obtain ⟨V, hV, hVO⟩ := lebesgue_number_lemma hA hO fun z _ ↦ mem_iUnion.2 ⟨z, hOz z⟩
+  obtain ⟨V, hV, hVO⟩ := lebesgue_number_lemma hA hO hAO
   obtain ⟨S, hS, hSV⟩ := comp3_mem_uniformity hV
   obtain ⟨S', hS', hsymm, hSS'⟩ := symm_of_uniformity hS
   have hb (x : X) : x ∈ interior (SetRel.ball S' x) :=
@@ -143,8 +144,8 @@ theorem _root_.IsCompact.exists_isOpen_isPathConnected_subset [CompletelyRegular
   have hsub (x y : X) (h : y ∈ pathComponentIn (interior (SetRel.ball S' x)) x) :
       (y, x) ∈ S' :=
     interior_subset (s := SetRel.ball S' x) (pathComponentIn_subset h)
-  obtain ⟨z, hz⟩ := hVO x hx
-  refine ⟨z, fun y ⟨v, hvy, hvx⟩ w hw ↦ hz (hSV ?_)⟩
+  obtain ⟨i, hi⟩ := hVO x hx
+  refine ⟨i, fun y ⟨v, hvy, hvx⟩ w hw ↦ hi (hSV ?_)⟩
   exact ⟨y, hSS' (hsub y w hw), v, hSS' (hsymm.symm _ _ (hsub y v hvy)), hSS' (hsub x v hvx)⟩
 
 end TauCeti

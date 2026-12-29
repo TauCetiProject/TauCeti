@@ -152,17 +152,8 @@ theorem isComponentFamily_iUnion_of_isOpen {U : ι → Set X} (hU : ∀ a, IsOpe
     (hc : ∀ a, IsConnected (U a)) (hdisj : Pairwise (Disjoint on U)) :
     IsComponentFamily (⋃ a, U a) U where
   nonempty a := (hc a).nonempty
-  eq_connectedComponentIn a x hx := by
-    have hxU : x ∈ ⋃ a, U a := mem_iUnion.2 ⟨a, hx⟩
-    refine ((hc a).isPreconnected.subset_connectedComponentIn hx (subset_iUnion U a)).antisymm
-      (isPreconnected_connectedComponentIn.subset_left_of_subset_union (hU a)
-        (isOpen_iUnion fun b : {b // b ≠ a} ↦ hU b)
-        (disjoint_iUnion_right.2 fun b ↦ hdisj b.property.symm) (fun y hy ↦ ?_)
-        ⟨x, mem_connectedComponentIn hxU, hx⟩)
-    obtain ⟨b, hb⟩ := mem_iUnion.1 (connectedComponentIn_subset _ _ hy)
-    rcases eq_or_ne b a with rfl | hba
-    · exact .inl hb
-    · exact .inr (mem_iUnion.2 ⟨⟨b, hba⟩, hb⟩)
+  eq_connectedComponentIn a _ hx :=
+    ((hc a).isPreconnected.connectedComponentIn_iUnion_eq hU hdisj hx).symm
   injective a b hab := hdisj.eq fun h ↦ by
     rw [onFun, hab, disjoint_self] at h
     exact (hc b).nonempty.ne_empty h
