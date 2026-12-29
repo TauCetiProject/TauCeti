@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Descent.FixedField
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RepresentationTheory.GaloisDescent.FinitelyGenerated
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Effective descent of affine schemes from a finitely generated extension
@@ -75,11 +76,7 @@ private theorem span_range_appTop {R Ω : Type u} [CommRing R] [CommRing Ω] [Al
     Modules.isScalarTower_baseRingToStructurePresheaf_app π₀ ⊤ hP₀.toCommSq
   have h : Algebra.IsPushout R Ω Γ(X₀, ⊤) Γ(P, ⊤) :=
     algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen hP₀ (isAffineOpen_top X₀)
-  refine (Submodule.eq_top_iff').2 fun x ↦ ?_
-  induction x using h.out.inductionOn with
-  | tmul a => exact Submodule.subset_span ⟨a, rfl⟩
-  | smul a _ hx => exact Submodule.smul_mem _ a hx
-  | add _ _ hx hy => exact add_mem hx hy
+  exact h.out.span_range_eq_top
 
 /-- An affine scheme `P` over `Ω` whose global functions are the base change of an `E`-subalgebra
 `S` is the base change of `Spec S`. -/
@@ -191,8 +188,10 @@ theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZer
   let : Algebra E Γ(P, ⊤) := Algebra.compHom Γ(P, ⊤) (algebraMap E Ω)
   have : IsScalarTower E Ω Γ(P, ⊤) := .of_algebraMap_eq' rfl
   -- The model is the spectrum of the ring of invariant global functions.
-  let S : Subalgebra E Γ(P, ⊤) := ⨅ g, AlgHom.equalizer (act g).toAlgHom (AlgHom.id E _)
-  have hS (x) : x ∈ S ↔ ∀ g, act g x = x := by simp [S, Algebra.mem_iInf, AlgHom.mem_equalizer]
+  let : MulSemiringAction Gal(Ω/E) Γ(P, ⊤) := .compHom _ act
+  have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g ↦ map_smul (act g)⟩
+  let S := FixedPoints.subalgebra E Γ(P, ⊤) Gal(Ω/E)
+  have hS (x) : x ∈ S ↔ ∀ g, act g x = x := FixedPoints.mem_subalgebra
   refine ⟨_, _, _, inferInstance, hbc S (act.isBaseChange_fixedSubalgebra_of_fg hΩ
     (fun g a x ↦ ?_) hL ?_ S hS), fun g ↦ ?_⟩
   · rw [hact, hact, Algebra.smul_def, map_mul, hsemi, ← Algebra.smul_def]

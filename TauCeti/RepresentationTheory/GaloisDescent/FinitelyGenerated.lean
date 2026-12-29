@@ -12,18 +12,21 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.Algebra.Polynomial.GroupRingAction
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FiniteIndex
-import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Adjoin.SubmoduleRelation
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Embedding
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
-import TauCeti.RepresentationTheory.GaloisDescent.FixedSubalgebra
 import TauCeti.RepresentationTheory.GaloisDescent.Injective
 import TauCeti.RepresentationTheory.OfAlgEquiv
-import TauCeti.RingTheory.TensorProduct.AlgEquiv
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Semilinear descent from a finitely generated extension
@@ -148,11 +151,6 @@ private theorem mem_fixedBy {K : IntermediateField E Ω} {v : V} :
     v ∈ fixedBy ρ K ↔ ∀ g ∈ K.fixingSubgroup, ρ g v = v := by
   simp [fixedBy, Representation.mem_invariants]
 
-omit [Module Ω V] in
-private theorem fixedBy_mono {K K' : IntermediateField E Ω} (h : K ≤ K') :
-    fixedBy ρ K ≤ fixedBy ρ K' := fun _ hv ↦
-  mem_fixedBy.mpr fun g hg ↦ mem_fixedBy.mp hv g (fixingSubgroup_antitone h hg)
-
 /-- The conjugate of a polynomial function by an automorphism is a polynomial function. -/
 private theorem polyFun_twist (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
     (g : Gal(Ω/E)) {f : Ω → V} (hf : f ∈ polyFun Ω V) :
@@ -165,17 +163,23 @@ private theorem polyFun_twist (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ 
   | add f f' _ _ hf hf' => simpa [Pi.add_def] using add_mem hf hf'
   | smul a f _ hf => simpa [hsemi, Pi.smul_def] using Submodule.smul_mem _ (g a) hf
 
+/-- The operator `ρ g`, as a map semilinear along `g`. -/
+private def semilinearEnd (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
+    (g : Gal(Ω/E)) : V →ₛₗ[(g : Ω →+* Ω)] V :=
+  { ρ g with map_smul' := hsemi g }
+
+private theorem semilinearEnd_apply
+    (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v) (g : Gal(Ω/E)) (v : V) :
+    semilinearEnd hsemi g v = ρ g v := rfl
+
 /-- The span of the vectors fixed over `K` is stable under the automorphisms over `K`. -/
 private theorem apply_mem_span_fixedBy
     (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
     {K : IntermediateField E Ω} {g : Gal(Ω/E)} (hg : g ∈ K.fixingSubgroup) {v : V}
     (hv : v ∈ Submodule.span Ω (fixedBy ρ K : Set V)) :
     ρ g v ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-  induction hv using Submodule.span_induction with
-  | mem v hv => rw [mem_fixedBy.mp hv g hg]; exact Submodule.subset_span hv
-  | zero => simp
-  | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
-  | smul a v _ hv => rw [hsemi]; exact Submodule.smul_mem _ _ hv
+  refine Submodule.mapsTo_span (f := semilinearEnd hsemi g) (fun w hw ↦ ?_) hv
+  rwa [semilinearEnd_apply, mem_fixedBy.mp hw g hg]
 
 /-- In a basis of vectors fixed over `K`, a vector fixed over `K` has coordinates in `K`. -/
 private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
@@ -186,12 +190,11 @@ private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
   obtain ⟨a, ha⟩ := (TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed (K := K) (b.repr v i)).2
     fun τ ↦ by
       have hτ := K.restrictScalars_mem_fixingSubgroup τ
-      have h : v = (b.repr v).sum fun i a ↦ τ a • b i := by
-        conv_lhs => rw [← mem_fixedBy.mp hv _ hτ, ← b.linearCombination_repr v,
-          Finsupp.linearCombination_apply, map_finsuppSum]
-        exact Finsupp.sum_congr fun j _ ↦ by rw [hsemi, mem_fixedBy.mp (hb j) _ hτ]; rfl
-      conv_rhs => rw [h]
-      classical simp [Finsupp.sum, Finsupp.single_apply]
+      have hF {x : V} (hx : x ∈ fixedBy ρ K) :
+          Function.IsFixedPt (semilinearEnd hsemi (τ.restrictScalars E)) x :=
+        (semilinearEnd_apply hsemi _ x).trans (mem_fixedBy.mp hx _ hτ)
+      simpa [Function.IsFixedPt] using
+        (b.isFixedPt_iff_forall_repr fun j ↦ hF (hb j)).mp (hF hv) i
   exact ha ▸ a.property
 
 /-- The field `K(t)`, as an intermediate field of `Ω / E`. -/
@@ -199,10 +202,7 @@ private def adj (K : IntermediateField E Ω) (t : Ω) : IntermediateField E Ω :
   K⟮t⟯.restrictScalars E
 
 private theorem le_adj (K : IntermediateField E Ω) (t : Ω) : K ≤ adj K t := by
-  rw [adj, restrictScalars_adjoin_eq_sup]; exact le_sup_left
-
-private theorem mem_adj (K : IntermediateField E Ω) (t : Ω) : t ∈ adj K t :=
-  mem_adjoin_simple_self K t
+  rw [adj]; exact le_of_isScalarTower
 
 private theorem fg_adj {K : IntermediateField E Ω} (hK : K.FG) (t : Ω) : (adj K t).FG := by
   rw [adj, restrictScalars_adjoin_eq_sup]
@@ -225,16 +225,6 @@ private theorem adj_le {K L : IntermediateField E Ω} (h : K ≤ L) {t : Ω} (ht
     adj K t ≤ L := by
   rw [adj, restrictScalars_adjoin_eq_sup, sup_le_iff, adjoin_simple_le_iff]
   exact ⟨h, ht⟩
-
-private theorem transc_comm {K : IntermediateField E Ω} {s t : Ω} (ht : Transcendental K t)
-    (hs : Transcendental (adj K t) s) : Transcendental (adj K s) t :=
-  ht.adjoin_simple_comm hs
-
-private theorem transc_mono {K L : IntermediateField E Ω} (h : K ≤ L) {s : Ω}
-    (hs : Transcendental L s) : Transcendental K s := by
-  let := (IntermediateField.inclusion h).toAlgebra
-  have : IsScalarTower K L Ω := .of_algebraMap_eq fun _ ↦ rfl
-  exact hs.restrictScalars (IntermediateField.inclusion h).injective
 
 /-- Let `d` and `U` be a polynomial and a polynomial function with coefficients fixed over `K(t)`,
 and `y` a vector with `d(s) • y = U(s)`. Let `τ` be an automorphism over `K` fixing `s` and `y`,
@@ -307,24 +297,29 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
   refine mem_fixedBy.2 fun τ hτ ↦ ?_
   obtain ⟨r, hr⟩ := exists_transcendental_of_trdeg_lt
     ((fg_adj (fg_adj (fg_adj hK t) s) (τ t)).trdeg_lt_aleph0.trans_le hΩ)
-  have hrts : Transcendental (adj (adj K t) s) r := transc_mono (le_adj _ _) hr
-  have hrt : Transcendental (adj K t) r := transc_mono (le_adj _ _) hrts
-  have hrs : Transcendental (adj K s) r :=
-    transc_mono (adj_le ((le_adj _ _).trans (le_adj _ _)) (mem_adj _ _)) hrts
-  have hrτ : Transcendental (adj K (τ t)) r := transc_mono
-    (adj_le ((le_adj _ _).trans ((le_adj _ _).trans (le_adj _ _))) (mem_adj _ _)) hr
+  have hrts : Transcendental (adj (adj K t) s) r := hr.of_tower_top_of_subalgebra_le (le_adj _ _)
+  have hrt : Transcendental (adj K t) r := hrts.of_tower_top_of_subalgebra_le (le_adj _ _)
+  have hles : adj K s ≤ adj (adj K t) s :=
+    adj_le ((le_adj _ _).trans (le_adj _ _)) (mem_adjoin_simple_self _ s)
+  have hleτ : adj K (τ t) ≤ adj (adj (adj K t) s) (τ t) :=
+    adj_le ((le_adj _ _).trans ((le_adj _ _).trans (le_adj _ _))) (mem_adjoin_simple_self _ (τ t))
+  have hrs : Transcendental (adj K s) r := hrts.of_tower_top_of_subalgebra_le hles
+  have hrτ : Transcendental (adj K (τ t)) r := hr.of_tower_top_of_subalgebra_le hleτ
   have hτt : Transcendental K (τ t) := by
     let φ : Gal(Ω/K) := K.fixingSubgroupEquiv ⟨τ, hτ⟩
-    exact fun h ↦ ht ((isAlgebraic_algHom_iff φ.toAlgHom φ.injective).1 h)
+    exact (transcendental_algHom_iff φ φ.injective).2 ht
+  have hst : Transcendental (adj K s) t := ht.adjoin_simple_comm hs
+  have hrt' : Transcendental (adj K r) t := ht.adjoin_simple_comm hrt
+  have hrτ' : Transcendental (adj K r) (τ t) := hτt.adjoin_simple_comm hrτ
+  have hsr : Transcendental (adj (adj K t) r) s := hs.adjoin_simple_comm hrts
   -- move `t` to `r`, fixing `s`
-  obtain ⟨τ₁, hτ₁, hτ₁t⟩ := exists_mem_fixingSubgroup_apply_eq (transc_comm ht hs) hrs
+  obtain ⟨τ₁, hτ₁, hτ₁t⟩ := exists_mem_fixingSubgroup_apply_eq hst hrs
   -- move `t` to `τ t`, fixing `r`
-  obtain ⟨τ₂, hτ₂, hτ₂t⟩ := exists_mem_fixingSubgroup_apply_eq (transc_comm ht hrt)
-    (transc_comm hτt hrτ)
+  obtain ⟨τ₂, hτ₂, hτ₂t⟩ := exists_mem_fixingSubgroup_apply_eq hrt' hrτ'
   have hτ₁' := mem_fixingSubgroup_adj.1 hτ₁
   have hτ₂' := mem_fixingSubgroup_adj.1 hτ₂
-  have h₁ : ρ τ₁ e = e := apply_eq_of_moves hsemi hτ₁'.1 hτ₁'.2 hτ₁t
-    (transc_comm hs hrts) hUp hd hU (mem_fixedBy.1 hy _ hτ₁) hsy hc hdc
+  have h₁ : ρ τ₁ e = e := apply_eq_of_moves hsemi hτ₁'.1 hτ₁'.2 hτ₁t hsr
+    hUp hd hU (mem_fixedBy.1 hy _ hτ₁) hsy hc hdc
   have h₂ : ρ (τ₁⁻¹ * τ₂ * τ₁) e = e := mem_fixedBy.1 he _ <|
     conj_mem_fixingSubgroup_adj hτ₁'.1 hτ₁t hτ₂'.1 hτ₂'.2
   have h₃ : ρ (τ₂⁻¹ * τ) e = e := mem_fixedBy.1 he _ <| mem_fixingSubgroup_adj.2
@@ -369,19 +364,22 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
     (hw : w ∈ fixedBy ρ (adj K t)) :
     w ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
   obtain ⟨s, hs⟩ := exists_transcendental_of_trdeg_lt ((fg_adj hK t).trdeg_lt_aleph0.trans_le hΩ)
-  obtain ⟨σ, hσ, hσt⟩ := exists_mem_fixingSubgroup_apply_eq ht (transc_mono (le_adj K t) hs)
+  obtain ⟨σ, hσ, hσt⟩ := exists_mem_fixingSubgroup_apply_eq ht
+    (hs.of_tower_top_of_subalgebra_le (le_adj K t))
   let b := Module.Basis.ofSpan hspan.ge
   have hb (i) : b i ∈ fixedBy ρ (adj K t) := Module.Basis.ofSpan_subset hspan.ge ⟨i, rfl⟩
   set y := ρ σ w with hyw
-  have hy : y ∈ fixedBy ρ (adj K s) := mem_fixedBy.2 fun g hg ↦ by
+  have hy : y ∈ fixedBy ρ (adj K s) := by
+    refine ρ.invariants_comp_subtype_antitone (fun g hg ↦ ?_)
+      ((ρ.map_invariants_comp_subtype σ _).le (Submodule.mem_map_of_mem hw))
     have hg' := mem_fixingSubgroup_adj.1 hg
-    have h := mem_fixedBy.1 hw (σ⁻¹ * g * σ) <|
-      conj_mem_fixingSubgroup_adj hσ hσt hg'.1 hg'.2
-    rw [hyw, ← mul_apply_eq_comp, ← map_mul, show g * σ = σ * (σ⁻¹ * g * σ) by group, map_mul,
-      mul_apply_eq_comp, h]
+    exact ⟨σ⁻¹ * g * σ, conj_mem_fixingSubgroup_adj hσ hσt hg'.1 hg'.2, by simp [mul_assoc]⟩
+  have hles : adj K s ≤ adj (adj K t) s :=
+    adj_le ((le_adj _ _).trans (le_adj _ _)) (mem_adjoin_simple_self _ s)
   have hrepr (i) : b.repr y i ∈ adj (adj K t) s :=
-    repr_mem hsemi b (fun i ↦ fixedBy_mono (le_adj _ _) (hb i))
-      (fixedBy_mono (adj_le ((le_adj _ _).trans (le_adj _ _)) (mem_adj _ _)) hy) i
+    repr_mem hsemi b
+      (fun i ↦ ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone (le_adj _ _)) (hb i))
+      (ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone hles) hy) i
   obtain ⟨q, P, hq, hsy⟩ := exists_aeval_smul_eq_sum b hrepr
   let U : Ω → V := fun x ↦ ∑ i ∈ (b.repr y).support, aeval x (P i) • b i
   have hUp : U ∈ polyFun Ω V := by
@@ -400,8 +398,8 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
     exact Submodule.smul_mem _ _ (Submodule.subset_span this)
   have hinf : ((K : Set Ω) \ {x | IsRoot (q.map (algebraMap _ Ω)) x}).Infinite := by
     have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap E Ω).injective
-    refine Set.Infinite.sdiff ((Set.infinite_range_of_injective (Nat.cast_injective (R := Ω))).mono
-      (Set.range_subset_iff.2 fun n ↦ _root_.natCast_mem K n)) (finite_setOfPred_isRoot ?_)
+    refine Set.Infinite.sdiff (Set.infinite_of_injective_forall_mem
+      (Nat.cast_injective (R := Ω)) fun n ↦ _root_.natCast_mem K n) (finite_setOfPred_isRoot ?_)
     rintro h
     exact hq (by rw [← eval_map_algebraMap, h, eval_zero])
   have hys : y ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
@@ -415,22 +413,16 @@ private theorem mem_span_of_adj_algebraic
     {K : IntermediateField E Ω} {x : Ω} (hx : IsAlgebraic K x) {w : V}
     (hw : w ∈ fixedBy ρ (adj K x)) :
     w ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-  have hint : IsIntegral (fixedField K.fixingSubgroup) x := by
-    let i := IntermediateField.inclusion
-      ((le_fixedField_iff_le_fixingSubgroup (K := K) (H := K.fixingSubgroup)).2 le_rfl)
-    refine ⟨(minpoly K x).map i.toRingHom, (minpoly.monic hx.isIntegral).map _, ?_⟩
-    rw [eval₂_map]
-    exact minpoly.aeval K x
-  have horb := finite_orbit_of_isIntegral_fixedField hint
+  have horb := finite_orbit_of_isIntegral_fixedField
+    (hx.isIntegral.tower_top (A := fixedField K.fixingSubgroup))
   have hcomap : (adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype =
       MulAction.stabilizer K.fixingSubgroup x := by
     ext g
     rw [Subgroup.mem_comap, mem_fixingSubgroup_adj, MulAction.mem_stabilizer_iff,
       Subgroup.smul_def, AlgEquiv.smul_def]
     exact and_iff_right g.property
-  have : ((adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype).FiniteIndex := ⟨by
-    rw [hcomap, MulAction.index_stabilizer]
-    exact Set.ncard_ne_zero_of_mem (MulAction.mem_orbit_self x) horb⟩
+  have : ((adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype).FiniteIndex :=
+    hcomap ▸ (MulAction.finite_orbit_iff_finiteIndex_stabilizer x).mp horb
   refine mem_span_invariants_of_finiteIndex (F := Ω) (τ := ρ.comp K.fixingSubgroup.subtype)
     K.fixingSubgroup.subtype (adj K x).fixingSubgroup (fun g hg ↦ ?_)
     (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦ mem_fixedBy.1 hw g hg
@@ -475,7 +467,7 @@ theorem span_invariants_eq_top_iff_exists_fg [IsAlgClosed Ω] [CharZero E]
         (Representation.invariants (ρ.comp L.fixingSubgroup.subtype) : Set V) = ⊤ := by
   refine ⟨fun h ↦ ⟨⊥, fg_bot, ?_⟩, fun ⟨L, hL, h⟩ ↦ span_invariants_eq_top_of_fg hΩ hsemi hL h⟩
   rw [eq_top_iff, ← h]
-  exact Submodule.span_mono fun v hv g ↦ (ρ.mem_invariants v).1 hv g
+  exact Submodule.span_mono (ρ.invariants_le_invariants_comp _)
 
 /-- **Effectivity of a semilinear system split over a finitely generated extension.** Under the
 assumptions of `span_invariants_eq_top_of_fg`, the canonical map `Ω ⊗[E] ρ.invariants → V` is
@@ -502,17 +494,17 @@ theorem _root_.MonoidHom.isBaseChange_fixedSubalgebra_of_fg {A : Type*} [Ring A]
     (hspan : Submodule.span Ω {x : A | ∀ g ∈ L.fixingSubgroup, act g x = x} = ⊤)
     (S : Subalgebra E A) (hS : ∀ x, x ∈ S ↔ ∀ g, act g x = x) :
     IsBaseChange Ω S.val.toLinearMap := by
-  refine IsBaseChange.iff_liftEquiv_bijective.mpr
-    ⟨act.liftEquiv_fixedSubalgebra_injective hact S fun x hx ↦ (hS x).mp hx, ?_⟩
-  have hinv := span_invariants_eq_top_of_fg (ρ := act.toRepresentation) hΩ
+  have h := liftBaseChange_invariants_bijective_of_fg (ρ := act.toRepresentation) hΩ
     (fun g a x ↦ by simpa using hact g a x) hL (by
       rw [← hspan]
       congr 1
       ext x
       simp [Representation.mem_invariants])
-  refine (LinearMap.range_eq_top (f := (AlgHom.liftEquiv E Ω S A S.val).toLinearMap)).mp ?_
-  rw [AlgHom.liftEquiv_toLinearMap, LinearMap.range_liftBaseChange, eq_top_iff, ← hinv]
-  exact Submodule.span_mono fun x hx ↦ ⟨⟨x, (hS x).mpr (by simpa using hx)⟩, rfl⟩
+  have hinv : act.toRepresentation.invariants = Subalgebra.toSubmodule S := by
+    ext x
+    simp [Representation.mem_invariants, hS]
+  rw [hinv, Subalgebra.toSubmodule_subtype] at h
+  exact IsBaseChange.iff_liftBaseChange_bijective.mpr h
 
 end Descent
 
