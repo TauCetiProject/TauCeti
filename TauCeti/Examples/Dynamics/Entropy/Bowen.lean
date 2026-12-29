@@ -18,14 +18,13 @@ import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Compact
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Ergodic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Expansive
-import TauCeti.Dynamics.LocalProduct.FullShift
-import TauCeti.Dynamics.LocalProduct.Specification
 import TauCeti.Dynamics.SymbolicDynamics.Expansive
-import TauCeti.Dynamics.SymbolicDynamics.TopologicalMixing
+import TauCeti.Examples.Dynamics.LocalProduct.BowenProperty
+import TauCeti.Examples.Dynamics.Specification.FullShift
 import TauCeti.Examples.Dynamics.Specification.Swap
-import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.InformationTheory.PartitionEntropy.ProductMeasure
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -45,6 +44,7 @@ import TauCeti.Topology.MetricSpace.SeparatedBalls
 public section
 
 open Dynamics MeasureTheory Set SymbolicDynamics.FullShift
+open TauCeti.Examples.FullShiftBowen (hasBowenProperty_shift_comp_eval_zero)
 
 namespace TauCeti.Examples.BowenUniqueness
 
@@ -53,24 +53,6 @@ section FullShift
 attribute [local instance] twoSidedMetricSpace
 
 variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
-
-/-- A potential depending on the coordinate `0` has the Bowen property on the two-sided full
-shift, with the constant `0`. -/
-theorem hasBowenProperty_shift_comp_eval_zero (f : α → ℝ) :
-    HasBowenProperty (shift (1 : ℤ)) fun x : ℤ → α ↦ f (x 0) := by
-  refine hasBowenProperty_iff.2 ⟨1 / 2, by norm_num, 0, le_rfl, fun n x y h ↦ ?_⟩
-  suffices h' : birkhoffSum (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0)) n x =
-      birkhoffSum (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0)) n y by simp [h']
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  exact congrArg f (dist_twoSided_le_iff.1 ((h j (Finset.mem_range.1 hj)).trans_eq
-    (pow_one _).symm) 0 (by simp))
-
-/-- The two-sided full shift over a finite alphabet has weak specification. -/
-theorem hasWeakSpecification_shift [Finite α] [Nonempty α] :
-    HasWeakSpecification (shift (1 : ℤ) : (ℤ → α) → ℤ → α) := by
-  have := (isTopologicallyMixing_shiftHomeomorph (A := α)).isTopologicallyTransitive
-  rw [← coe_shiftHomeomorph]
-  exact hasHyperbolicLocalProductStructure_shiftHomeomorph.hasWeakSpecification
 
 variable [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
@@ -81,8 +63,13 @@ private theorem measureEntropy_shift_add_integral_le (f : α → ℝ) {η : Prob
     (measureEntropy (η : Measure (ℤ → α)) (shift (1 : ℤ)) : EReal) +
       (∫ x, f (x 0) ∂(η : Measure (ℤ → α)) : ℝ) ≤ (Real.log (∑ b, Real.exp (f b)) : EReal) := by
   let e : (ℤ → α) ≃ᵐ (ℤ → α) := (shiftHomeomorph (1 : ℤ)).toMeasurableEquiv
-  have hcoe : ⇑e = shift (1 : ℤ) := coe_shiftHomeomorph 1
-  have hexp : IsExpansive e.toEquiv (1 / 2) := isExpansive_shiftHomeomorph
+  have hcoe : ⇑e = shift (1 : ℤ) := by
+    simp only [e, Homeomorph.toMeasurableEquiv_coe, coe_shiftHomeomorph]
+  have he : e.toEquiv = (shiftHomeomorph (1 : ℤ)).toEquiv := DFunLike.coe_injective <| by
+    rw [MeasurableEquiv.coe_toEquiv, hcoe, Homeomorph.coe_toEquiv, coe_shiftHomeomorph]
+  have hexp : IsExpansive e.toEquiv (1 / 2) := by
+    rw [he]
+    exact isExpansive_shiftHomeomorph
   rw [← hcoe] at hη ⊢
   -- The entropy is at most that of the zeroth coordinate, and Gibbs' inequality applies.
   have hent : measureEntropy (η : Measure (ℤ → α)) e ≤
@@ -108,14 +95,8 @@ private theorem measureEntropy_shift_add_integral_infinitePi (f : α → ℝ) (p
     (measureEntropy (Measure.infinitePi fun _ : ℤ ↦ p) (shift (1 : ℤ)) : EReal) +
       (∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) : ℝ) =
         (Real.log (∑ b, Real.exp (f b)) : EReal) := by
-  have hint : ∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) = ∫ a, f a ∂p := by
-    have h := integral_map (μ := Measure.infinitePi fun _ : ℤ ↦ p) (φ := Function.eval 0)
-      (measurable_pi_apply 0).aemeasurable (Measurable.of_discrete (f := f)).aestronglyMeasurable
-    rw [Measure.infinitePi_map_eval] at h
-    exact h.symm
-  rw [measureEntropy_bernoulliShift_twoSided p, countablePartitionEntropy_eq_ofReal_labelEntropy,
-    EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add,
-    labelEntropy_add_integral_of_measureReal_singleton_eq hp Function.injective_id]
+  rw [measureEntropy_bernoulliShift_twoSided p,
+    countablePartitionEntropy_add_integral_eval_infinitePi hp]
 
 /-- **Check: Bernoulli measures as equilibrium states.** On the two-sided full shift over a finite
 alphabet, the Bernoulli measure whose letter `a` has mass `exp (f a) / ∑ b, exp (f b)` is the only
@@ -129,16 +110,20 @@ theorem isEquilibriumState_shift_iff_eq_infinitePi (f : α → ℝ) (p : Measure
   let φ : C(ℤ → α, ℝ) := ⟨fun x ↦ f (x 0), by fun_prop⟩
   let T : Equiv.Perm (ℤ → α) := (shiftHomeomorph (1 : ℤ)).toEquiv
   let μ : ProbabilityMeasure (ℤ → α) := ⟨Measure.infinitePi fun _ : ℤ ↦ p, inferInstance⟩
-  have hcoe : ⇑T = shift (1 : ℤ) := coe_shiftHomeomorph 1
-  have hT : Continuous T := (shiftHomeomorph (1 : ℤ)).continuous
+  have hcoe : ⇑T = shift (1 : ℤ) := by
+    simp only [T, Homeomorph.coe_toEquiv, coe_shiftHomeomorph]
+  have hshift : Continuous (shift (1 : ℤ) : (ℤ → α) → ℤ → α) := by
+    rw [← coe_shiftHomeomorph]
+    exact (shiftHomeomorph (1 : ℤ)).continuous
   have hμ : μ ∈ invariantProbabilities (shift (1 : ℤ)) := mem_invariantProbabilities.2
     (Measure.ergodic_shift_one_infinitePi_const p).toMeasurePreserving
   have hμe : IsEquilibriumState (shift (1 : ℤ)) φ μ :=
-    (isEquilibriumState_iff_isMaxOn (hcoe ▸ hT) φ.continuous).2 ⟨hμ, isMaxOn_iff.2 fun η hη ↦
+    (isEquilibriumState_iff_isMaxOn hshift φ.continuous).2 ⟨hμ, isMaxOn_iff.2 fun η hη ↦
       (measureEntropy_shift_add_integral_le f hη).trans_eq
         (measureEntropy_shift_add_integral_infinitePi f p hp).symm⟩
   obtain ⟨μ₀, -, -, -, hμ₀⟩ := IsExpansive.exists_forall_isEquilibriumState_iff_eq (T := T)
-    isExpansive_shiftHomeomorph (by norm_num) hT (hcoe ▸ hasWeakSpecification_shift) φ
+    isExpansive_shiftHomeomorph (by norm_num) (hcoe ▸ hshift)
+    (hcoe ▸ hasStrongSpecification_shift_twoSided.hasWeakSpecification) φ
     (hcoe ▸ hasBowenProperty_shift_comp_eval_zero f)
   rw [hcoe] at hμ₀
   rw [← (hμ₀ μ).1 hμe] at hμ₀
@@ -152,11 +137,12 @@ theorem isGibbsMeasure_shift_infinitePi (f : α → ℝ) (p : Measure α) [IsPro
       (Measure.infinitePi fun _ : ℤ ↦ p) := by
   have := nonempty_of_isProbabilityMeasure p
   have h := (isEquilibriumState_shift_iff_eq_infinitePi f p hp).2 rfl
-  have hspec := hasWeakSpecification_shift (α := α)
+  have hspec := (hasStrongSpecification_shift_twoSided (α := α)).hasWeakSpecification
   have hφ := hasBowenProperty_shift_comp_eval_zero f
-  rw [← coe_shiftHomeomorph] at h hspec hφ ⊢
+  rw [← coe_shiftHomeomorph, ← Homeomorph.coe_toEquiv] at h hspec hφ ⊢
   exact ((isExpansive_shiftHomeomorph.isEquilibriumState_iff_isGibbsMeasure (by norm_num)
-    (shiftHomeomorph (1 : ℤ)).continuous hspec ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
+    (by rw [Homeomorph.coe_toEquiv]; exact (shiftHomeomorph (1 : ℤ)).continuous) hspec
+    ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
 
 end FullShift
 
@@ -181,15 +167,17 @@ theorem exists_ergodic_forall_isEquilibriumState_iff_eq {T : X → X}
   have hsep (x y : X) (hxy : x ≠ y) : δ < dist x y := hδρ.trans_le (hdist hxy)
   have hexp : IsExpansive (hinv.toPerm T) δ :=
     isExpansive_iff.2 fun x y hxy ↦ ⟨0, by simpa using hsep x y hxy⟩
-  have hφ : HasBowenProperty (hinv.toPerm T) φ := by
+  have hφ : HasBowenProperty T φ := by
     refine hasBowenProperty_iff.2 ⟨δ, hδ, 0, le_rfl, fun n x y h ↦ ?_⟩
     rcases n.eq_zero_or_pos with rfl | hn
     · simp
     · obtain rfl : x = y := by_contra fun hxy ↦ (h 0 hn).not_gt (hsep x y hxy)
       simp
   obtain ⟨μ, hμ, -, -, h⟩ := hexp.exists_forall_isEquilibriumState_iff_eq hδ
-    continuous_of_discreteTopology (hasWeakSpecification_of_eq_or_apply_eq hswap)
-    ⟨φ, continuous_of_discreteTopology⟩ hφ
+    continuous_of_discreteTopology
+    (by rw [hinv.coe_toPerm]; exact hasWeakSpecification_of_eq_or_apply_eq hswap)
+    ⟨φ, continuous_of_discreteTopology⟩ (by rw [hinv.coe_toPerm]; exact hφ)
+  rw [hinv.coe_toPerm] at hμ h
   exact ⟨μ, hμ, h⟩
 
 end Swap

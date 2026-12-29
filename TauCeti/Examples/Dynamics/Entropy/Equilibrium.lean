@@ -15,8 +15,7 @@ import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.Entropy.Pressure.FullShift
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
-import TauCeti.InformationTheory.LabelEntropy.Gibbs
-import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.InformationTheory.PartitionEntropy.ProductMeasure
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Process.PathLaw.Basic
 import TauCeti.Topology.Algebra.Equicontinuity
@@ -55,19 +54,12 @@ theorem isEquilibriumState_infinitePi (f : α → ℝ) (p : Measure α) [IsProba
     (hp : ∀ a, p.real {a} = Real.exp (f a) / ∑ b, Real.exp (f b)) :
     IsEquilibriumState (SymbolicDynamics.FullShift.shift (1 : ℕ)) (fun x : ℕ → α ↦ f (x 0))
       (⟨Measure.infinitePi fun _ : ℕ ↦ p, inferInstance⟩ : ProbabilityMeasure (ℕ → α)) := by
-  have hint : ∫ x : ℕ → α, f (x 0) ∂Measure.infinitePi (fun _ : ℕ ↦ p) = ∫ a, f a ∂p := by
-    have h := integral_map (μ := Measure.infinitePi fun _ : ℕ ↦ p) (φ := Function.eval 0)
-      (measurable_pi_apply 0).aemeasurable (Measurable.of_discrete (f := f)).aestronglyMeasurable
-    rw [Measure.infinitePi_map_eval] at h
-    exact h.symm
   refine .of_mem_invariantProbabilities (mem_invariantProbabilities.2 ?_) ?_
   · rw [Probability.fullShift_shift_one_eq_shift]
     exact (Measure.ergodic_shift_infinitePi_const p).toMeasurePreserving
   · rw [ProbabilityMeasure.coe_mk, topologicalPressure_shift_nat_comp_eval_zero,
       Probability.fullShift_shift_one_eq_shift, measureEntropy_bernoulliShift,
-      countablePartitionEntropy_eq_ofReal_labelEntropy, EReal.coe_ennreal_ofReal,
-      max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add,
-      labelEntropy_add_integral_of_measureReal_singleton_eq hp Function.injective_id]
+      countablePartitionEntropy_add_integral_eval_infinitePi hp]
 
 /-- The uniform Bernoulli measure on the one-sided full shift has maximal entropy. -/
 theorem isMeasureOfMaximalEntropy_infinitePi (p : Measure α) [IsProbabilityMeasure p]

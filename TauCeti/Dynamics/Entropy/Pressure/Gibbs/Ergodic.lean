@@ -16,7 +16,6 @@ import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Specification
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique
 import TauCeti.Dynamics.Ergodic.PartialMixing
 import TauCeti.Dynamics.Expansive.FiniteWindow
-import TauCeti.Dynamics.Specification.Entropy
 import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.MeasureTheory.Measure.Regular
@@ -53,8 +52,7 @@ Mixing itself can fail: the swap of two points has weak specification.
 * `TauCeti.IsExpansive.isEquilibriumState_iff_isGibbsMeasure`: the equilibrium states are the
   invariant Gibbs probabilities.
 * `TauCeti.IsExpansive.existsUnique_isMeasureOfMaximalEntropy`: there is a unique measure of maximal
-  entropy. On an infinite space its entropy is positive
-  (`TauCeti.IsMeasureOfMaximalEntropy.measureEntropy_pos_of_isExpansive`).
+  entropy.
 
 Mixing up to a bounded gap and ergodicity hold also for positively expansive maps, with the same
 names in the namespace `TauCeti.IsPositivelyExpansive`.
@@ -426,16 +424,6 @@ theorem IsExpansive.existsUnique_isMeasureOfMaximalEntropy (h : IsExpansive T δ
     ∃! μ, IsMeasureOfMaximalEntropy T μ := by
   simpa only [isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero, FunLike.coe_zero] using
     h.existsUnique_isEquilibriumState hδ hT hspec 0 (hasBowenProperty_const T 0)
-
-omit [CompactSpace X] [BorelSpace X] in
-/-- For an expansive permutation of an infinite metric space with weak specification, every
-measure of maximal entropy has positive entropy. -/
-theorem IsMeasureOfMaximalEntropy.measureEntropy_pos_of_isExpansive [Infinite X]
-    {μ : ProbabilityMeasure X} (hμ : IsMeasureOfMaximalEntropy T μ) (h : IsExpansive T δ)
-    (hδ : 0 < δ) (hspec : HasWeakSpecification T) : 0 < measureEntropy (μ : Measure X) T := by
-  have := hspec.coverEntropy_pos_of_isExpansive h hδ
-  rw [← hμ.measureEntropy_eq] at this
-  exact_mod_cast this
 
 end Uniqueness
 
