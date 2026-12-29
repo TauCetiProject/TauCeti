@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.LaplaceTransform.Basic
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.Fourier.Inversion
+import Mathlib.Analysis.MellinInversion
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Fourier.Integrable
+import TauCeti.Analysis.MellinTransform.Basic
 
 /-!
 # The two-sided Laplace transform
@@ -114,36 +115,22 @@ theorem fourierLaplace_inversion {Φ : ℝ → ℂ} {a θ : ℝ} (hΦ : Continuo
     (hi : Integrable fun θ : ℝ ↦ Φ θ * cexp (a * θ))
     (hF : Integrable fun t : ℝ ↦ fourierLaplace Φ (a + t * I)) :
     (2 * π)⁻¹ * ∫ t : ℝ, fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ) = Φ θ := by
-  have h2π : -(2 * π) ≠ 0 := neg_ne_zero.2 Real.two_pi_pos.ne'
-  -- the Fourier transform of `θ ↦ Φ(θ) e^{aθ}` is the transform on the line `Re λ = a`, read at
-  -- `t = -2π ξ`
-  have hFf (ξ : ℝ) : 𝓕 (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) ξ =
-      fourierLaplace Φ (a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) := by
-    rw [fourierLaplace_add_mul_I_eq_fourier]
-    field_simp
-  have hfi : Integrable (𝓕 fun θ : ℝ ↦ Φ θ * cexp (a * θ)) := by
-    simpa only [← hFf] using hF.comp_mul_left' h2π
-  have hcont : ContinuousAt (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) θ := hΦ.mul (by fun_prop)
-  have hinv := hi.fourierInv_fourier_eq hfi hcont
-  rw [Real.fourierInv_eq'] at hinv
-  -- substitute `t = -2π ξ` in the inversion integral
-  have hpt (ξ : ℝ) : fourierLaplace Φ (a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) *
-      cexp (-(a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) * θ) =
-      cexp (-(a * θ)) * (cexp ((2 * π * inner ℝ ξ θ : ℝ) * I) •
-        𝓕 (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) ξ) := by
-    rw [hFf, smul_eq_mul, ← mul_assoc, ← Complex.exp_add, mul_comm (fourierLaplace _ _)]
-    congr 2
-    simp only [RCLike.inner_apply, conj_trivial]
-    push_cast
-    ring
-  have hsub := Measure.integral_comp_mul_left
-    (fun t : ℝ ↦ fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ)) (-(2 * π))
-  simp only [hpt, integral_const_mul, hinv, abs_inv, abs_neg, abs_of_pos Real.two_pi_pos] at hsub
-  rw [← inv_smul_eq_iff₀ (inv_ne_zero Real.two_pi_pos.ne'), inv_inv, Complex.real_smul] at hsub
-  rw [← hsub, mul_left_comm (cexp _) (Φ θ), ← Complex.exp_add, neg_add_cancel, Complex.exp_zero,
-    mul_one]
-  push_cast
-  field_simp
+  -- under `x = e^θ` the transform of `Φ` is the Mellin transform of `x ↦ Φ(log x)`
+  have hmellin (s : ℂ) : mellin (fun x ↦ Φ (Real.log x)) s = fourierLaplace Φ s := by
+    rw [mellin_eq_integral_exp_smul, fourierLaplace_def,
+      ← integral_neg_eq_self fun θ : ℝ ↦ Φ θ * cexp (s * θ)]
+    simp [mul_comm]
+  have hconv : MellinConvergent (fun x ↦ Φ (Real.log x)) a := by
+    rw [mellinConvergent_iff_integrable_exp_smul]
+    simpa [mul_comm] using hi.comp_neg
+  have hcont : ContinuousAt (fun x ↦ Φ (Real.log x)) (Real.exp θ) :=
+    ContinuousAt.comp (by rwa [Real.log_exp]) (Real.continuousAt_log (Real.exp_ne_zero θ))
+  have h := mellinInv_mellin_eq a (fun x ↦ Φ (Real.log x)) (Real.exp_pos θ) hconv
+    (by simpa only [VerticalIntegrable, hmellin] using hF) hcont
+  have hpow (s : ℂ) : cexp θ ^ s = cexp (s * θ) := by
+    rw [cpow_def_of_ne_zero (Complex.exp_ne_zero _), ← ofReal_exp,
+      ← ofReal_log (Real.exp_pos θ).le, Real.log_exp, mul_comm]
+  simpa [mellinInv, hmellin, hpow, mul_comm] using h
 
 /-- For smooth `Φ` with compact support the two-sided Laplace transform is integrable along every
 vertical line `Re λ = a`, so `TauCeti.fourierLaplace_inversion` applies to it. -/
@@ -153,10 +140,7 @@ theorem integrable_fourierLaplace_add_mul_I {Φ : ℝ → ℂ} (hΦ : ContDiff �
   have hsmooth : ContDiff ℝ ∞ fun θ : ℝ ↦ Φ θ * cexp (a * θ) :=
     hΦ.mul (contDiff_const.mul ofRealCLM.contDiff).cexp
   have hsupp : HasCompactSupport fun θ : ℝ ↦ Φ θ * cexp (a * θ) := hc.mul_right
-  have h := (𝓕 (hsupp.toSchwartzMap hsmooth)).integrable (μ := volume)
-  have hcoe : ⇑(hsupp.toSchwartzMap hsmooth) = fun θ : ℝ ↦ Φ θ * cexp (a * θ) :=
-    funext fun θ ↦ by simp
-  rw [SchwartzMap.fourier_coe, hcoe] at h
+  have h := hsmooth.integrable_fourier_of_hasCompactSupport (μ := volume) hsupp
   refine (h.comp_mul_left' (R := -(2 * π)⁻¹) (by simp [Real.pi_ne_zero])).congr
     (.of_forall fun t ↦ ?_)
   simp only [fourierLaplace_add_mul_I_eq_fourier, neg_mul, inv_mul_eq_div]

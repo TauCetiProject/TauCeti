@@ -37,7 +37,7 @@ smooth `Φ` with compact support qualifies.
   `((r, 0), 0)` as an integral operator on the transform.
 * `TauCeti.ISO11.fourierLaplace_hyperbolaAction_translation`: the same for smooth `Φ` with
   compact support.
-* `TauCeti.ISO11.fourierLaplace_hyperbolaAction_translation_eq_besselK`: the kernel is
+* `TauCeti.ISO11.fourierLaplace_hyperbolaAction_translation_eq_integral_besselK`: the kernel is
   `π⁻¹ K_{λ - a - it}(R r) dt`.
 * `TauCeti.ISO11.fourierLaplace_hyperbolaAction_boost_mul_translation_mul_boost`: the kernel of
   `(0, ψ)((r, 0), 0)(0, s - ψ)`.
@@ -54,8 +54,9 @@ smooth `Φ` with compact support qualifies.
 
 The statement of the translation formula is that of B. Braams, `lean-SFVK`
 (<https://github.com/bjbraams/lean-SFVK>), `SFVK/MotionGroups/Hyperbola.lean`
-(`fourierLaplace_hyperbolaAction_translation`). Here it is proved from Mathlib's Fourier inversion
-theorem and Tau Ceti's Schläfli integral for `K_ν`.
+(`fourierLaplace_hyperbolaAction_translation`). Here it is proved by inverting the two-sided Laplace
+transform and exchanging the integrals; Schläfli's integral then identifies the inner integral as
+`2 K_{λ - a - it}(R r)`.
 -/
 
 public section
@@ -128,7 +129,7 @@ theorem fourierLaplace_hyperbolaAction_translation {R : ℂ} {r : ℝ} (hRr : 0 
 of `TauCeti.ISO11.fourierLaplace_hyperbolaAction_translation_of_integrable`,
 `F_g(λ) = π⁻¹ ∫ K_{λ - a - it}(R r) F(a + it) dt` for `g = ((r, 0), 0)`, that is the kernel
 `(1 / πi) K_{λ - μ}(R r) dμ` on the line `μ = a + it`. -/
-theorem fourierLaplace_hyperbolaAction_translation_eq_besselK {R : ℂ} {r : ℝ}
+theorem fourierLaplace_hyperbolaAction_translation_eq_integral_besselK {R : ℂ} {r : ℝ}
     (hRr : 0 < R.re * r) {a : ℝ} {Φ : ℝ → ℂ} (hΦ : Continuous Φ)
     (hi : Integrable fun θ : ℝ ↦ Φ θ * cexp (a * θ))
     (hF : Integrable fun t : ℝ ↦ fourierLaplace Φ (a + t * I)) (lam : ℂ) :
@@ -147,7 +148,7 @@ theorem fourierLaplace_hyperbolaAction_translation_eq_besselK {R : ℂ} {r : ℝ
 
 /-- **The kernel of `(0, ψ)((r, 0), 0)(0, s - ψ)`** in the Laplace realization: under the
 hypotheses of `TauCeti.ISO11.fourierLaplace_hyperbolaAction_translation_of_integrable`, this
-element of the semigroup `|a₂| < a₁` acts by
+element (which lies in the semigroup `|a₂| < a₁` when `r > 0`) acts by
 `F_g(λ) = π⁻¹ ∫ e^{λψ} K_{λ - a - it}(R r) e^{(a + it)(s - ψ)} F(a + it) dt`, the kernel
 `e^{λψ} (1 / πi) K_{λ - μ}(R r) e^{μ(s - ψ)} dμ` on the line `μ = a + it`. -/
 theorem fourierLaplace_hyperbolaAction_boost_mul_translation_mul_boost {R : ℂ} {r : ℝ}
@@ -180,7 +181,7 @@ theorem fourierLaplace_hyperbolaAction_boost_mul_translation_mul_boost {R : ℂ}
     congr 2
     simp
   rw [hyperbolaAction_mul, hyperbolaAction_mul, fourierLaplace_hyperbolaAction_boost,
-    fourierLaplace_hyperbolaAction_translation_eq_besselK hRr hΦc hic hFc, mul_left_comm,
+    fourierLaplace_hyperbolaAction_translation_eq_integral_besselK hRr hΦc hic hFc, mul_left_comm,
     ← integral_const_mul]
   simp_rw [fourierLaplace_hyperbolaAction_boost]
   congr 1
