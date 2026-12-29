@@ -47,6 +47,8 @@ follows.
 * `TauCeti.lintegral_rpow_mul_heatKernel`: the Riesz kernel as an average of heat kernels.
 * `TauCeti.lintegral_enorm_sub_rpow_mul_enorm_rpow`: the composition formula as a lower integral.
 * `TauCeti.integral_rpow_mul_rpow`: the composition formula as a Bochner integral.
+* `TauCeti.lintegral_enorm_sub_rpow_mul_enorm_sub_rpow`: the composition formula with the two
+  kernels centred at arbitrary points.
 * `TauCeti.rieszPotential_rieszPotential`: the composition of Riesz potentials,
   `I_α (I_β f) = A(n, α + β) / (A(n, α) A(n, β)) I_{α+β} f`.
 
@@ -256,6 +258,27 @@ theorem lintegral_enorm_sub_rpow_mul_enorm_rpow {α β : ℝ} (hα : 0 < α) (h�
     ← ENNReal.ofReal_mul (mul_pos (hcpos α hα hαn) (hcpos β hβ hβn)).le]
   congr 2
   exact (composition_const hα hβ hαn hβn).symm
+
+/-- **The composition formula for Riesz kernels with two centres**: for `α, β > 0` with
+`α + β < n` and all `x, y`,
+
+`∫ ‖z - x‖ ^ (α - n) ‖z - y‖ ^ (β - n) dz = A(n, α + β) / (A(n, α) A(n, β)) ‖x - y‖ ^ (α + β - n)`,
+
+where `n = finrank ℝ E` and `A(n, α)` is `TauCeti.rieszPotentialConst`. This is the form in
+which the formula enters double integrals against measures, such as mutual energies. Both sides
+are `∞` when `x = y`. -/
+theorem lintegral_enorm_sub_rpow_mul_enorm_sub_rpow {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    (hαβ : α + β < finrank ℝ E) (x y : E) :
+    ∫⁻ z, ‖z - x‖ₑ ^ (α - finrank ℝ E) * ‖z - y‖ₑ ^ (β - finrank ℝ E) =
+      ENNReal.ofReal (rieszPotentialConst (finrank ℝ E) (α + β) /
+        (rieszPotentialConst (finrank ℝ E) α * rieszPotentialConst (finrank ℝ E) β)) *
+        ‖x - y‖ₑ ^ (α + β - finrank ℝ E) := by
+  -- Translate by `y` to centre the second kernel at the origin.
+  rw [← lintegral_enorm_sub_rpow_mul_enorm_rpow hα hβ hαβ (x - y),
+    ← lintegral_add_right_eq_self
+      (fun z ↦ ‖z - x‖ₑ ^ (α - finrank ℝ E) * ‖z - y‖ₑ ^ (β - finrank ℝ E)) y]
+  refine lintegral_congr fun w ↦ ?_
+  rw [add_sub_cancel_right, ← eNorm_neg (w + y - x), neg_sub, sub_add_eq_sub_sub_swap]
 
 /-- **The composition formula for Riesz kernels** ([L, (1.1.3)], p. 45): for `α, β > 0` with
 `α + β < n` and every `x`,
