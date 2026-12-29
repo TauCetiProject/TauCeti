@@ -127,7 +127,8 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
     intro ξ hξ hξc
     simp only [ηc, innerSL_apply_apply, ← floerJetCoeff_jet]
     exact integral_inner_jet_eq_zero_of_forall_inner_jetOperator_eq_zero hM hMc
-      (floerJetCoeff_add_one ω hJper hHper huper)
+      (floerJetCoeff_add_one ω (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)
+        (fun t y ↦ by rw [hJper]) hHper huper)
       (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩) hg hgper hgη
       (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
   -- It also annihilates the variations of the Floer operator along `J + τ Y`.

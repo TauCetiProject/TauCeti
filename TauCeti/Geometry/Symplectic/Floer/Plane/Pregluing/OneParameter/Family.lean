@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
@@ -164,20 +165,13 @@ theorem IsFloerPlane.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
     hJeper hB hJet hL hx (hnd x hu.periodic hx (hu.asymptotic_mem hB.isClosed)) hx₁
     (hnd x₁ hv.right_periodic hx₁ (hv.right_mem hB.isClosed))
   -- Weaken the estimates to the smaller rate and the larger constant.
-  have hlexp {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
-      C' * Real.exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * Real.exp (-(min κ₁ κ₂ * |s|)) := by
-    gcongr
-  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
-  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
-  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_⟩
-  · filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
-    have h := hlexp (min_le_left _ _) hC₁ s
-    rw [abs_of_nonneg hs0] at h
-    exact (hs t).trans h
-  · filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using ((h₂ s t ht).1 hs).trans (hlexp (min_le_right _ _) hC₂ s)
-  · filter_upwards [eventually_ge_atTop R₂, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using ((h₂ s t ht).2 hs).trans (hlexp (min_le_right _ _) hC₂ s)
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  obtain ⟨hv₀, hv₁⟩ := eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+    ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right _ _)
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, hv₀, hv₁⟩
+  filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
+  exact (hs t).trans (mul_exp_neg_mul_le_mul_exp_neg_mul ((le_abs_self _).trans
+    (le_max_left _ _)) hC0 (min_le_left _ _) hs0)
 
 /-- **A priori bounds along a broken PSS plane.** The derivative of the plane, in the orthonormal
 frame of the cylindrical metric, the derivative of the trajectory, and the coefficients of the
@@ -254,6 +248,49 @@ private theorem floerOperator_and_floerConformalW1pOperator_congr (p : ℝ≥0�
     exact ω.floerOperator_congr_data_of_eventuallyEq u (by rw [hJz]) (hKz _ 1) (hKz _ Complex.I)
   · filter_upwards [eventually_nhdsSet_iff_forall.1 hK _ (hu z)] with y hy
     exact ⟨by rw [(hy z).1], ((hy z).2 _ 1).eq_of_nhds, ((hy z).2 _ Complex.I).eq_of_nhds⟩
+
+/-- Near the pre-glued planes, data that agree with `J`, `J_e` and `H` near `B` give the same
+Floer equation: for small `η` and large `R`, the map `w_R + η` solves the Floer equation of one
+almost everywhere exactly when it solves that of the other. -/
+private theorem exists_pos_eventually_ae_floerConformal_iff (hB : IsCompact B)
+    (hu : ω.IsFloerPlane (positive.perturbation H) J B x u)
+    (hv : ω.IsConnectingTrajectory H Je B x x₁ v)
+    (h : ∀ᶠ y in 𝓝ˢ B, (∀ z, J' z y = J z y) ∧ ∀ t, Je' t y = Je t y ∧ H' t y = H t y)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ r > 0, ∀ᶠ R in atTop, ∀ η : W1p V univ cylindricalWeight p, ‖η‖ ≤ r →
+      ((∀ᵐ z ∂areaMeasure univ cylindricalWeight,
+          (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (1, 0) +
+              ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 +
+            (J' z (preglueEnd x u v R z +
+                continuousValue p hasBoundedGeometry_cylindricalWeight η z)).toLinearMap
+              ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (0, 1) +
+                ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2) +
+            ω.floerConformalZerothOrder cylindricalWeight
+              (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y Complex.I) z
+              (preglueEnd x u v R z +
+                continuousValue p hasBoundedGeometry_cylindricalWeight η z) = 0) ↔
+        (∀ᵐ z ∂areaMeasure univ cylindricalWeight,
+          (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (1, 0) +
+              ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 +
+            (J z (preglueEnd x u v R z +
+                continuousValue p hasBoundedGeometry_cylindricalWeight η z)).toLinearMap
+              ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (0, 1) +
+                ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2) +
+            ω.floerConformalZerothOrder cylindricalWeight
+              (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) z
+              (preglueEnd x u v R z +
+                continuousValue p hasBoundedGeometry_cylindricalWeight η z) = 0)) := by
+  obtain ⟨r, hr, hU⟩ := exists_pos_eventually_preglueEnd_add_continuousValue_mem hB hu.mem hv.mem
+    hu.tendstoUniformly hv.tendstoUniformly_atBot
+      (eventually_nhdsSet_forall_perturbation_eventuallyEq h) p
+  refine ⟨r, hr, hU.mono fun R hR η hη ↦ eventually_congr (.of_forall fun z ↦ ?_)⟩
+  obtain ⟨hJz, hKz⟩ := hR η hη z z
+  simp only [hJz, floerConformalZerothOrder_def, floerZerothOrder_def,
+    ω.hamiltonianVectorField_congr_of_eventuallyEq (hKz _ _)]
 
 /-- The family glued from a broken PSS plane, given data that agree with `J`, `J_e` and `H` near `B`
 and satisfy the bounds of the Newton iteration, the decay of the broken plane, and right inverses
@@ -361,19 +398,14 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
   -- Near the pre-glued planes the truncated data and the original ones give the same equation.
   have hξ0 : Tendsto ξ atTop (𝓝 0) := squeeze_zero_norm' (hξ.mono fun _ hR ↦ hR.2.1)
     (Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ)
-  obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_preglueEnd_add_continuousValue_mem hB hu.mem hv.mem
-    hu.tendstoUniformly hv.tendstoUniformly_atBot
-      (eventually_nhdsSet_forall_perturbation_eventuallyEq h) p
+  obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_ae_floerConformal_iff hB hu hv h p
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 ((hξ.and hU).and
     (hξ0.norm.eventually_le_const (u := min r₁ r₂) (by simpa using ⟨hr₁, hr₂⟩)))
   refine ⟨min r₁ r₂, lt_min hr₁ hr₂, max R₁ R₂, ξ, hξ0,
     hξc.mono (Ioi_subset_Ioi (le_max_left _ _)), fun R hR ↦ ?_⟩
   obtain ⟨⟨⟨h0, -, -, huniq, -⟩, hRU⟩, hRr⟩ := hR₂ R ((le_max_right _ _).trans hR.le)
-  refine ⟨h0, hRr, fun η hη hηr ↦ Iff.trans (eventually_congr (.of_forall fun z ↦ ?_))
+  exact ⟨h0, hRr, fun η hη hηr ↦ (hRU η (hηr.trans (min_le_right _ _))).symm.trans
     (huniq η hη (hηr.trans (min_le_left _ _)))⟩
-  obtain ⟨hJz, hKz⟩ := hRU η (hηr.trans (min_le_right _ _)) z z
-  simp only [hJz, floerConformalZerothOrder_def, floerZerothOrder_def,
-    ω.hamiltonianVectorField_congr_of_eventuallyEq (hKz _ _)]
 
 end Truncation
 

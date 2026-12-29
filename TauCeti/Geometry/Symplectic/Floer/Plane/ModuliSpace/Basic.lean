@@ -32,8 +32,10 @@ planes the conditions at the end are stable.
   `H(t) dt`, that `B` is compact and `ω` tames `J` on `B`, and that the one-periodic orbits of `H`
   in `B` are nondegenerate. Then every solution with values in `B` is a Floer plane asymptotic to
   one of these orbits (`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`).
-* **The asymptotic orbit is locally constant.** Solutions in `B` uniformly close to a Floer plane
-  have the same asymptotic orbit
+* **The asymptotic orbit is locally constant.** A solution in `B` whose loops far out on the end
+  stay close to a nondegenerate orbit is asymptotic to it
+  (`TauCeti.SymplecticForm.exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le`), so solutions
+  in `B` uniformly close to a Floer plane have the same asymptotic orbit
   (`TauCeti.SymplecticForm.IsFloerPlane.exists_pos_forall_isFloerPlane_of_norm_sub_le`).
 * **Action and energy.** Floer planes asymptotic to `x` have uniformly bounded energy, and the
   actions of their loops tend to that of `x`
@@ -188,8 +190,8 @@ theorem exists_isFloerPlane_and_tendsto_hamiltonianAction
         (fun t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t))) atTop
         (𝓝 (ω.hamiltonianAction H y)) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   obtain ⟨E, hE⟩ := ω.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact hKH hH hB hJt hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   obtain ⟨y, -, hy, -, hA, κ, hκ, C, h⟩ :=
@@ -198,6 +200,44 @@ theorem exists_isFloerPlane_and_tendsto_hamiltonianAction
   exact ⟨y, hy, ⟨hu, huB, hfl, tendstoUniformlyOn_univ.1 <| tendstoUniformlyOn_of_dist_le
     (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) (h.mono fun s hs t _ ↦
       (dist_eq_norm _ _).trans_le ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)))⟩, hA⟩
+
+/-- **Nondegenerate orbits are isolated asymptotic orbits.** For data as in
+`TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, let `x` be a
+one-periodic orbit of `H` in `B`. There is `ε > 0` such that a `C¹` solution `u` with values in
+`B` is a Floer plane asymptotic to `x` as soon as, along some path `γ` with `γ(s) → x(0)`, its
+values `(u ∘ φ)(s, 0)` in the end lift `φ` eventually stay within `ε` of `γ(s)`. -/
+theorem exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hxper : Periodic x 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxB : ∀ t, x t ∈ B) :
+    ∃ ε > 0, ∀ u : ℝ × ℝ → V, ContDiff ℝ 1 u → (∀ z, u z ∈ B) →
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) →
+      ∀ γ : ℝ → V, Tendsto γ atTop (𝓝 (x 0)) →
+      (∀ᶠ s in atTop, ‖(u ∘ realChart positive.cylindricalEndLift) (s, 0) - γ s‖ ≤ ε) →
+      ω.IsFloerPlane K J B x u := by
+  obtain ⟨ε, hε, hiso⟩ :=
+    ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx (hnd x hxper hx hxB)
+  refine ⟨ε / 2, half_pos hε, fun u hu huB hfl γ hγ huγ ↦ ?_⟩
+  obtain ⟨y, hy, huy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL
+    hnd hKs hKt hJ hu huB hfl
+  have hyx : dist (y 0) (x 0) ≤ ε / 2 := by
+    rw [dist_eq_norm]
+    exact le_of_tendsto ((huy.tendstoUniformly.tendsto_at 0).sub hγ).norm huγ
+  exact hiso y huy.periodic hy (hyx.trans_lt (half_lt_self hε)) ▸ huy
 
 namespace IsFloerPlane
 
@@ -254,16 +294,10 @@ theorem exists_pos_forall_isFloerPlane_of_norm_sub_le
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ z, ‖u z - w z‖ ≤ ε) → ω.IsFloerPlane K J B x u := by
   have hx := (hw.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL hnd hKs hKt hJ).1
-  obtain ⟨ε, hε, hiso⟩ := ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx
-    (hnd x hw.periodic hx (hw.asymptotic_mem hB.isClosed))
-  refine ⟨ε / 2, half_pos hε, fun u hu huB hfl huw ↦ ?_⟩
-  obtain ⟨y, hy, huy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL
-    hnd hKs hKt hJ hu huB hfl
-  have hyx : dist (y 0) (x 0) ≤ ε / 2 := by
-    rw [dist_eq_norm]
-    exact le_of_tendsto ((huy.tendstoUniformly.tendsto_at 0).sub
-      (hw.tendstoUniformly.tendsto_at 0)).norm (.of_forall fun s ↦ huw _)
-  exact hiso y huy.periodic hy (hyx.trans_lt (half_lt_self hε)) ▸ huy
+  obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le hKH hH hB hJt
+    hJeq hL hnd hKs hKt hJ hw.periodic hx (hw.asymptotic_mem hB.isClosed)
+  exact ⟨ε, hε, fun u hu huB hfl huw ↦ hiso u hu huB hfl _ (hw.tendstoUniformly.tendsto_at 0)
+    (.of_forall fun s ↦ huw _)⟩
 
 /-- **Floer planes asymptotic to an orbit have its action and bounded energy.** For data as in
 `TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, there is a constant `E`

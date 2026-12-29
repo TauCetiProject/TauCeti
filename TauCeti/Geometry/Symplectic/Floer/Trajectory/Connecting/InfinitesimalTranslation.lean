@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
@@ -214,9 +215,9 @@ theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K
   have hper : Periodic (fun t ↦ ω.floerJetCoeff
       (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
         (ζ.1, t)) 1 :=
-    floerJetCoeff_add_one ω (fun t y ↦ congrFun (hJper t) y) hHper (fun s t ↦ h.periodic s t) ζ.1
-  have hζ := hper.sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
-  rw [mul_one, Int.self_sub_floor] at hζ
+    floerJetCoeff_add_one ω (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)
+      (fun t y ↦ by rw [hJper t]) hHper (fun s t ↦ h.periodic s t) ζ.1
+  have hζ := hper.apply_fract ζ.2
   refine (congrArg norm hζ).symm.trans_le ?_
   have ht : Int.fract ζ.2 ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
   refine hC _ ht (hCu _ (h.mem _)) ?_

@@ -355,20 +355,18 @@ theorem floerJetCoeff_comp_add_right (ω : SymplecticForm V) (J : ℝ × ℝ →
 
 /-- The coefficient field on jets of the linearized Floer operator along a map of period one in
 `t`, for data `(J_t, 0, H_t dt)` of period one in `t`, has period one in `t`. -/
-theorem floerJetCoeff_add_one (ω : SymplecticForm V) {J : ℝ → V → AlmostComplexStructure V}
+theorem floerJetCoeff_add_one (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
     (hJper : ∀ t y, J (t + 1) y = J t y) {H : ℝ → V → ℝ} (hHper : Periodic H 1)
     {u : ℝ × ℝ → V} (huper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
-    ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) u (s, t + 1) =
-      ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) u (s, t) := by
-  have h := ω.floerJetCoeff_comp_add_right
-    (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
+    ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
+      ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
+  have h := ω.floerJetCoeff_comp_add_right (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
     ((0 : ℝ), (1 : ℝ)) (s, t)
   have hu : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) = u := by
     funext ⟨a, b⟩
     simp [huper]
-  simp only [Prod.snd_add, add_zero, hJper, hHper _, hu, Prod.mk_add_mk] at h
+  have hJ (t : ℝ) : J (t + 1) = J t := funext (hJper t)
+  simp only [Prod.snd_add, add_zero, hJ, hHper _, hu, Prod.mk_add_mk] at h
   exact h.symm
 
 /-- **Moving the map is moving the data.** The coefficient field on jets at `z` along the map

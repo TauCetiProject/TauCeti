@@ -180,33 +180,27 @@ private theorem exists_pos_forall_isFloerPlane_preglueEnd_add_continuousValue (h
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
   obtain ⟨hKH, hJeq', -, -, -, hx, hx₁⟩ := hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by simp)
-  obtain ⟨ε, hε, hiso⟩ := ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx₁
-    (hnd x₁ hv.right_periodic hx₁ (hv.right_mem hB.isClosed))
+  obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_isFloerPlane_of_eventually_norm_sub_le hKH hH hB hJt
+    hJeq' hL hnd (hK 1) (hK Complex.I) hJ hv.right_periodic hx₁ (hv.right_mem hB.isClosed)
   set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
-  refine ⟨ε / 2 / (‖T‖ + 1), by positivity, fun R hR ξ hξ hmem hfl ↦ ?_⟩
+  refine ⟨ε / (‖T‖ + 1), by positivity, fun R hR ξ hξ hmem hfl ↦ ?_⟩
   have hxc : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHs2 hx
-  -- By elliptic regularity `w_R + ξ` is a classical solution, so it is asymptotic to an orbit.
+  -- By elliptic regularity `w_R + ξ` is a classical solution.
   obtain ⟨hc, hF⟩ := ω.contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
     hasBoundedGeometry_cylindricalWeight hp hpt le_top hJ.contDiffOn
     ((hK 1).of_le (by simp)).contDiffOn ((hK Complex.I).of_le (by simp)).contDiffOn
     (contDiff_preglueEnd (n := 1) (hxc.of_le one_le_two) hu.periodic hu.contDiff (hv.contDiff_nat 1)
       hv.periodic hR).contDiffOn hfl
-  obtain ⟨y, hy, hwy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq' hL
-    hnd (hK 1) (hK Complex.I) hJ ((contDiffOn_univ.1 hc).of_le (by simp)) hmem
-    fun z ↦ (ω.floerOperator_eq_zero_iff J _ _ _ z).1 (hF z (mem_univ z))
-  -- That orbit is close to `x₁`.
-  have hval (z : ℝ × ℝ) : ‖T ξ z‖ ≤ ε / 2 :=
-    ((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ)
-  have hvR : Tendsto (fun s ↦ v (s - 2 * R, 0)) atTop (𝓝 (x₁ 0)) :=
-    (hv.tendstoUniformly_atTop.tendsto_at 0).comp (tendsto_atTop_add_const_right _ _ tendsto_id)
-  have hyx : dist (y 0) (x₁ 0) ≤ ε / 2 := by
-    rw [dist_eq_norm]
-    refine le_of_tendsto ((hwy.tendstoUniformly.tendsto_at 0).sub hvR).norm ?_
-    filter_upwards [eventually_ge_atTop (R + 1)] with s hs
-    rw [comp_apply, preglueEnd_realChart_of_add_one_le hu.periodic hv.periodic (by linarith) hs,
-      add_sub_cancel_left]
-    exact hval _
-  exact hiso y hwy.periodic hy (hyx.trans_lt (half_lt_self hε)) ▸ hwy
+  -- Far out on the end it is uniformly close to a translate of `v`, whose loops tend to `x₁`.
+  refine hiso _ ((contDiffOn_univ.1 hc).of_le (by simp)) hmem
+    (fun z ↦ (ω.floerOperator_eq_zero_iff J _ _ _ z).1 (hF z (mem_univ z)))
+    (fun s ↦ v (s - 2 * R, 0))
+    ((hv.tendstoUniformly_atTop.tendsto_at 0).comp (tendsto_atTop_add_const_right _ _ tendsto_id))
+    ?_
+  filter_upwards [eventually_ge_atTop (R + 1)] with s hs
+  rw [comp_apply, preglueEnd_realChart_of_add_one_le hu.periodic hv.periodic (by linarith) hs,
+    add_sub_cancel_left]
+  exact ((T ξ).norm_coe_le_norm _).trans (T.norm_apply_le_of_norm_le_div hξ)
 
 /-- **The glued planes are different.** Let `ξ_R → 0` in `W^{1,p}(ℂ)` satisfy the end constraint of
 a functional `m` at `z₀` with `m (∂s v z₀) ≠ 0`, and suppose that the maps `w_R + ξ_R` are Floer
