@@ -5,146 +5,43 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
+public import Mathlib.CategoryTheory.Monoidal.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 
 /-!
 # The reversed dual action by precomposition
 
-The monoidal opposite of the category of scalar-linear module endofunctors acts on module
-functors by precomposition. Postcomposition is a strong equivariant functor for this action,
-and module natural transformations induce equivariant transformations between the resulting
-postcomposition functors. Identity and composition comparisons supply the corresponding
-coherence data.
+The monoidal opposite `(ModuleFunctor R C M M)ᴹᵒᵖ` of the category of scalar-linear module
+endofunctors of `M` acts on `ModuleFunctor R C M N` by precomposition: `mop F` sends `H` to
+`comp F H`. The monoidal opposite appears because the tensor product of module endofunctors is
+`F ⊗ G = comp G F`. This exhibits `Fun_C(M, N)` as a module category over the reversed dual
+category of `M`.
+
+Postcomposition by a module functor `K` is a strong equivariant functor for this action, and an
+equivariant transformation `κ : K ⟶ K'` induces an equivariant transformation of the
+postcomposition functors. The identity and composition comparisons of postcomposition, which
+live in `ModuleFunctor/Basic.lean`, are equivariant as well.
+
+## Main declarations
+
+* `TauCeti.ModuleFunctor.dualPrecompositionAction`: the action of `(ModuleFunctor R C M M)ᴹᵒᵖ`
+  on `ModuleFunctor R C M N` by precomposition;
+* `TauCeti.ModuleFunctor.postcomposeLeftLinear`: the strong left-linear structure of
+  `ModuleFunctor.postcompose K` for this action, with lineators the associativity isomorphisms
+  `postcompose_μₗ` and `postcompose_δₗ`;
+* `TauCeti.ModuleFunctor.isLeftLinear_postcomposeMap`,
+  `TauCeti.ModuleFunctor.isLeftLinear_postcomposeId_hom`,
+  `TauCeti.ModuleFunctor.isLeftLinear_postcomposeComp_hom` and their inverse forms: the
+  transformation induced by `κ` and the comparisons `ModuleFunctor.postcomposeId` and
+  `ModuleFunctor.postcomposeComp` are equivariant.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], Definition 7.2.2
+  and (7.8), Definition 7.12.2, Example 7.12.3 and Remark 7.12.5. These are the source of the
+  module-functor and dual-category conventions used here, including the order of the tensor
+  product of module endofunctors.
 -/
-
-open CategoryTheory MonoidalCategory MonoidalCategory.MonoidalLeftAction MonoidalOpposite
-open scoped MonoidalLeftAction MonoidalRightAction
-
-namespace TauCeti.ModuleFunctor
-
-public section
-
-noncomputable section
-
-variable {R C M N : Type*} [Semiring R] [Category* C] [MonoidalCategory C]
-  [Category* M] [Preadditive M] [Linear R M] [MonoidalLeftAction C M]
-  [Category* N] [Preadditive N] [Linear R N] [MonoidalLeftAction C N]
-
-local notation "D" => ModuleFunctor R C M M
-local notation "HOM" => ModuleFunctor R C M N
-
-/-- The reversed monoidal category of module endofunctors acts by precomposition. -/
-@[expose, instance_reducible] def dualPrecompositionAction : MonoidalLeftAction Dᴹᵒᵖ HOM where
-  actionObj F H := (precompose F.unmop).obj H
-  actionHomLeft τ H := compWhiskerRight H τ.unmop
-  actionHomRight F {_ _} σ := (precompose F.unmop).map σ
-  actionAssocIso F G H := compAssoc F.unmop G.unmop H
-  actionUnitIso H := idComp H
-  actionHom_def _ _ := rfl
-  actionHomRight_id F H := (precompose F.unmop).map_id H
-  id_actionHomLeft F H := compWhiskerRight_id H
-  actionHom_comp τ υ σ ζ := by
-    ext x
-    simp [NatTrans.naturality_assoc, Category.assoc]
-  actionAssocIso_hom_naturality τ υ σ := by
-    apply hom_ext
-    ext x
-    simp only [unmop_tensorObj, Functor.comp_obj, unmop_tensorHom, Category.assoc, comp_val,
-      compWhiskerRight_val, tensorHom_val, compWhiskerLeft_val, compAssoc_hom_val,
-      NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.hcomp_app, Functor.map_comp,
-      Functor.whiskerLeft_app, Functor.associator_hom_app, NatTrans.naturality_assoc,
-      compWhiskerLeft_comp, Functor.whiskerLeft_twice, Functor.comp_map,
-      Functor.associator_inv_app, Category.comp_id, Category.id_comp,
-      NatTrans.naturality, NatTrans.naturality_map]
-    -- The identity components come from the composite module functor and are matched only up
-    -- to unfolding `comp`, hence `erw`.
-    erw [Category.comp_id, Category.id_comp]
-    rfl
-  actionUnitIso_hom_naturality σ := (idComp_hom_naturality _ σ).symm
-  whiskerLeft_actionHomLeft F {_ _} τ H := by
-    apply hom_ext
-    ext x
-    simp only [unmop_tensorObj, Functor.comp_obj, unmop_whiskerLeft, compWhiskerRight_val,
-      whiskerRight_val, Functor.whiskerRight_app, Functor.whiskerLeft_app, comp_val,
-      compAssoc_hom_val, compWhiskerLeft_val, compAssoc_inv_val, NatTrans.comp_app,
-      Functor.associator_hom_app, Functor.associator_inv_app, Category.comp_id]
-    -- The identity components come from the composite module functor and are matched only up
-    -- to unfolding `comp`, hence `erw`.
-    erw [Category.id_comp]
-  whiskerRight_actionHomLeft {_ _} G τ H := by
-    apply hom_ext
-    ext x
-    simp [whiskerLeft_eq_compWhiskerRight]
-  associator_actionHom F G H K := by
-    apply hom_ext
-    ext x
-    simp only [unmop_tensorObj, Functor.comp_obj, unmop_hom_associator, comp_val,
-      compWhiskerRight_val, associator_inv_val, compAssoc_hom_val, compWhiskerLeft_val,
-      NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_hom_app,
-      Functor.whiskerLeft_app]
-    rw [K.toFunctor.map_id (H.unmop.toFunctor.obj (G.unmop.toFunctor.obj
-      (F.unmop.toFunctor.obj x)))]
-    -- The remaining components are identities of the underlying functors; `change` states them
-    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
-    change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _ ≫ 𝟙 _
-    simp only [Category.comp_id]
-  leftUnitor_actionHom F H := by
-    apply hom_ext
-    ext x
-    simp only [unmop_tensorObj, unmop_tensorUnit, Functor.comp_obj, unmop_hom_leftUnitor,
-      compWhiskerRight_val, rightUnitor_hom_val, Functor.whiskerRight_app,
-      Functor.leftUnitor_hom_app, comp_val, compAssoc_hom_val, idComp_hom_val,
-      NatTrans.comp_app, Functor.associator_hom_app]
-    rw [H.toFunctor.map_id (F.unmop.toFunctor.obj x)]
-    -- The remaining components are identities of the underlying functors; `change` states them
-    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
-    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
-    simp only [Category.id_comp]
-  rightUnitor_actionHom F H := by
-    apply hom_ext
-    ext x
-    simp only [unmop_tensorObj, unmop_tensorUnit, Functor.comp_obj, unmop_hom_rightUnitor,
-      compWhiskerRight_val, leftUnitor_hom_val, Functor.whiskerRight_app,
-      Functor.rightUnitor_hom_app, comp_val, compAssoc_hom_val, compWhiskerLeft_val,
-      idComp_hom_val, NatTrans.comp_app, Functor.associator_hom_app,
-      Functor.whiskerLeft_app, Functor.leftUnitor_hom_app]
-    rw [H.toFunctor.map_id (F.unmop.toFunctor.obj x)]
-    -- The remaining components are identities of the underlying functors; `change` states them
-    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
-    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
-    simp only [Category.id_comp]
-
-section Components
-
-attribute [local instance] dualPrecompositionAction
-
-theorem dualPrecomposition_action_obj (F : D) (H : HOM) :
-    mop F ⊙ₗ H = comp F H := rfl
-
-theorem dualPrecomposition_action_hom_app {F F' : D} {H H' : HOM}
-    (τ : F ⟶ F') (σ : H ⟶ H') (m : M) :
-    ((τ.mop ⊙ₗₘ σ).val.app m) =
-      H.toFunctor.map (τ.val.app m) ≫ σ.val.app (F'.toFunctor.obj m) := rfl
-
-theorem dualPrecomposition_action_hom_app_alt {F F' : D} {H H' : HOM}
-    (τ : F ⟶ F') (σ : H ⟶ H') (m : M) :
-    ((τ.mop ⊙ₗₘ σ).val.app m) =
-      σ.val.app (F.toFunctor.obj m) ≫ H'.toFunctor.map (τ.val.app m) :=
-  NatTrans.naturality σ.val (τ.val.app m)
-
-theorem dualPrecomposition_action_assoc (F G : D) (H : HOM) :
-    αₗ (mop F) (mop G) H = compAssoc F G H := rfl
-
-theorem dualPrecomposition_action_unit (H : HOM) :
-    λₗ[Dᴹᵒᵖ] H = idComp H := rfl
-
-end Components
-
-
-end
-end
-end TauCeti.ModuleFunctor
 
 open CategoryTheory MonoidalCategory MonoidalCategory.MonoidalLeftAction MonoidalOpposite
 open scoped MonoidalLeftAction
@@ -161,298 +58,205 @@ variable {R C M N P : Type*} [Semiring R] [Category* C] [MonoidalCategory C]
   [Category* P] [Preadditive P] [Linear R P] [MonoidalLeftAction C P]
 
 local notation "D" => ModuleFunctor R C M M
-local notation "MN" => ModuleFunctor R C M N
-local notation "MP" => ModuleFunctor R C M P
+local notation "HOM" => ModuleFunctor R C M N
+
+/-- The left action of `(ModuleFunctor R C M M)ᴹᵒᵖ` on `ModuleFunctor R C M N` in which `mop F`
+sends `H` to `comp F H`; the monoidal opposite appears because `F ⊗ G` is `comp G F`. -/
+@[expose, instance_reducible] def dualPrecompositionAction : MonoidalLeftAction Dᴹᵒᵖ HOM where
+  actionObj F H := comp F.unmop H
+  actionHomLeft τ H := compWhiskerRight H τ.unmop
+  actionHomRight F {_ _} σ := compWhiskerLeft F.unmop σ
+  actionAssocIso F G H := compAssoc F.unmop G.unmop H
+  actionUnitIso H := idComp H
+  actionHom_def _ _ := rfl
+  actionHomRight_id F H := compWhiskerLeft_id F.unmop
+  id_actionHomLeft F H := compWhiskerRight_id H
+  actionHom_comp τ υ σ ζ := by
+    simp only [unmop_comp, compWhiskerRight_comp, compWhiskerLeft_comp, Category.assoc,
+      compWhiskerLeft_comp_compWhiskerRight_assoc]
+  actionAssocIso_hom_naturality {F₁ F₂ G₁ G₂ H₁ H₂} τ υ σ := by
+    -- The three naturality squares of `compAssoc` and the interchange law, with the monoidal
+    -- opposite swapping the order of the two acting factors.
+    have h : compWhiskerRight H₁ (υ.unmop ⊗ₘ τ.unmop) ≫
+          compWhiskerLeft (comp F₂.unmop G₂.unmop) σ ≫ (compAssoc F₂.unmop G₂.unmop H₂).hom =
+        (compAssoc F₁.unmop G₁.unmop H₁).hom ≫
+          compWhiskerRight (comp G₁.unmop H₁) τ.unmop ≫
+            compWhiskerLeft F₂.unmop
+              (compWhiskerRight H₁ υ.unmop ≫ compWhiskerLeft G₂.unmop σ) := by
+      simp only [tensorHom_def, whiskerLeft_eq_compWhiskerRight,
+        whiskerRight_eq_compWhiskerLeft, compWhiskerRight_comp, compWhiskerLeft_comp,
+        Category.assoc, compAssoc_hom_naturality_right, compAssoc_hom_naturality_left_assoc,
+        compAssoc_hom_naturality_middle_assoc, compWhiskerLeft_comp_compWhiskerRight]
+    rw [unmop_tensorHom, Category.assoc]
+    exact h
+  actionUnitIso_hom_naturality σ := (idComp_hom_naturality _ σ).symm
+  whiskerLeft_actionHomLeft F {_ _} τ H := by
+    rw [unmop_whiskerLeft, whiskerRight_eq_compWhiskerLeft, ← Category.assoc,
+      Iso.eq_comp_inv]
+    exact compAssoc_hom_naturality_middle F.unmop _ H τ.unmop
+  whiskerRight_actionHomLeft {_ _} G τ H := by
+    rw [unmop_whiskerRight, whiskerLeft_eq_compWhiskerRight, ← Category.assoc,
+      Iso.eq_comp_inv]
+    exact compAssoc_hom_naturality_left _ G.unmop H τ.unmop
+  associator_actionHom F G H K := by
+    rw [unmop_hom_associator, associator_eq_compAssoc_symm, Iso.symm_inv]
+    exact compAssoc_pentagon F.unmop G.unmop H.unmop K
+  leftUnitor_actionHom F H := by
+    rw [unmop_hom_leftUnitor, rightUnitor_eq_idComp]
+    exact (idComp_triangle F.unmop H).symm
+  rightUnitor_actionHom F H := by
+    rw [unmop_hom_rightUnitor, leftUnitor_eq_compId]
+    exact (compAssoc_triangle F.unmop H).symm
 
 attribute [local instance] dualPrecompositionAction
 
+section Components
 
-@[local simp] private theorem dualPrecompose_actor_map {F G : Dᴹᵒᵖ} {B : Type*} [Category* B]
-    [Preadditive B] [Linear R B] [MonoidalLeftAction C B]
-    (τ : F ⟶ G) (H : ModuleFunctor R C M B) :
-    τ ⊵ₗ H = compWhiskerRight H τ.unmop := rfl
+/-- `mop F` acts on `H` as the composite `comp F H`, which applies `F` first. -/
+@[simp] theorem dualPrecompositionAction_actionObj (F : Dᴹᵒᵖ) (H : HOM) :
+    F ⊙ₗ H = comp F.unmop H := (rfl)
 
-@[local simp] private theorem dualPrecompose_module_map (F : Dᴹᵒᵖ) {B : Type*} [Category* B]
-    [Preadditive B] [Linear R B] [MonoidalLeftAction C B]
-    {H H' : ModuleFunctor R C M B} (σ : H ⟶ H') :
-    F ⊴ₗ σ = compWhiskerLeft F.unmop σ := rfl
+/-- An equivariant transformation of module endofunctors acts on `H` by right whiskering. -/
+@[simp] theorem dualPrecompositionAction_actionHomLeft {F G : Dᴹᵒᵖ} (τ : F ⟶ G) (H : HOM) :
+    τ ⊵ₗ H = compWhiskerRight H τ.unmop := (rfl)
 
-@[local simp] private theorem dualPrecompose_assoc (F G : Dᴹᵒᵖ) {B : Type*} [Category* B]
-    [Preadditive B] [Linear R B] [MonoidalLeftAction C B] (H : ModuleFunctor R C M B) :
-    αₗ F G H = compAssoc F.unmop G.unmop H := rfl
+/-- `mop F` acts on an equivariant transformation by left whiskering. -/
+@[simp] theorem dualPrecompositionAction_actionHomRight (F : Dᴹᵒᵖ) {H H' : HOM} (σ : H ⟶ H') :
+    F ⊴ₗ σ = compWhiskerLeft F.unmop σ := (rfl)
 
-@[local simp] private theorem dualPrecompose_unit {B : Type*} [Category* B]
-    [Preadditive B] [Linear R B] [MonoidalLeftAction C B] (H : ModuleFunctor R C M B) :
-    λₗ[Dᴹᵒᵖ] H = idComp H := rfl
+/-- The bifunctorial action of `τ` and `σ` applies `τ` before `σ`. -/
+@[simp] theorem dualPrecompositionAction_actionHom_val_app {F G : Dᴹᵒᵖ} {H H' : HOM}
+    (τ : F ⟶ G) (σ : H ⟶ H') (m : M) :
+    (τ ⊙ₗₘ σ).val.app m =
+      H.toFunctor.map (τ.unmop.val.app m) ≫ σ.val.app (G.unmop.toFunctor.obj m) := by
+  rw [MonoidalLeftAction.actionHom_def]
+  simp
 
-/-- Postcomposition by a scalar-linear equivariant functor, on the chosen module lineators. -/
-abbrev dualPostcompose (K : ModuleFunctor R C N P) : MN ⥤ MP where
-  obj H := comp H K
-  map τ := compWhiskerRight K τ
-  map_id _ := compWhiskerRight_id K
-  map_comp τ σ := compWhiskerRight_comp K τ σ
+/-- The bifunctorial action of `τ` and `σ`, with `σ` applied before `τ`. -/
+theorem dualPrecompositionAction_actionHom_val_app_eq_app_comp_map {F G : Dᴹᵒᵖ} {H H' : HOM}
+    (τ : F ⟶ G) (σ : H ⟶ H') (m : M) :
+    (τ ⊙ₗₘ σ).val.app m =
+      σ.val.app (F.unmop.toFunctor.obj m) ≫ H'.toFunctor.map (τ.unmop.val.app m) := by
+  rw [dualPrecompositionAction_actionHom_val_app]
+  exact NatTrans.naturality σ.val (τ.unmop.val.app m)
 
-/-- The lax left-linear structure of postcomposition by `K`, whose lineators are the inverse
-associators of module-functor composition. -/
-@[instance_reducible] def dualPostcomposeLax (K : ModuleFunctor R C N P) :
-    (dualPostcompose (M := M) K).LaxLeftLinear Dᴹᵒᵖ where
-  μₗ F H := (compAssoc F.unmop H K).inv
-  μₗ_naturality_left τ H := by
-    ext x
-    simp only [Functor.comp_obj, dualPrecompose_actor_map, comp_val, compWhiskerRight_val,
-      compAssoc_inv_val, NatTrans.comp_app, Functor.whiskerRight_app, Functor.comp_map,
-      Functor.associator_inv_app, Functor.whiskerRight_twice, Iso.inv_hom_id_assoc,
-      Category.comp_id]
-    exact Category.comp_id _
-  μₗ_naturality_right F {_ _} σ := by
-    ext x
-    simp only [Functor.comp_obj, dualPrecompose_module_map, comp_val, compWhiskerLeft_val,
-      compWhiskerRight_val, compAssoc_inv_val, NatTrans.comp_app, Functor.whiskerLeft_app,
-      Functor.whiskerRight_app, Functor.associator_inv_app]
-    -- The identity components come from the composite module functor and are matched only up
-    -- to unfolding `comp`, hence `erw`.
-    erw [Category.comp_id, Category.id_comp]
-  μₗ_associativity F G H := by
-    ext x
-    simp only [Functor.comp_obj, unmop_tensorObj, dualPrecompose_assoc, comp_val,
-      compAssoc_inv_val, compWhiskerRight_val, compAssoc_hom_val, NatTrans.comp_app,
-      Functor.associator_inv_app, Functor.whiskerRight_app, Functor.associator_hom_app,
-      dualPrecompose_module_map, compWhiskerLeft_val, Functor.whiskerLeft_app]
-    rw [K.toFunctor.map_id (H.toFunctor.obj (G.unmop.toFunctor.obj
-      (F.unmop.toFunctor.obj x)))]
-    -- The remaining components are identities of the underlying functors; `change` states them
-    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
-    change 𝟙 _ ≫ 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _
-    simp only [Category.comp_id]
-  μₗ_unitality H := by
-    ext x
-    simp only [Functor.comp_obj, dualPrecompose_unit, idComp_hom_val,
-      Functor.leftUnitor_hom_app, unmop_tensorUnit, comp_val, compAssoc_inv_val,
-      compWhiskerRight_val, NatTrans.comp_app, Functor.associator_inv_app,
-      Functor.whiskerRight_app]
-    rw [K.toFunctor.map_id (H.toFunctor.obj x)]
-    -- The remaining components are identities of the underlying functors; `change` states them
-    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
-    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
-    simp only [Category.id_comp]
+/-- The associativity isomorphism of the action is the associativity of composition. -/
+@[simp] theorem dualPrecompositionAction_actionAssocIso (F G : Dᴹᵒᵖ) (H : HOM) :
+    αₗ F G H = compAssoc F.unmop G.unmop H := (rfl)
 
-/-- Postcomposition by `K` is left linear for the precomposition action: its lax lineators are
-isomorphisms. -/
-@[instance_reducible] def dualPostcomposeLeftLinear (K : ModuleFunctor R C N P) :
-    (dualPostcompose (M := M) K).LeftLinear Dᴹᵒᵖ := by
-  letI := dualPostcomposeLax (M := M) K
-  letI (F : Dᴹᵒᵖ) (H : MN) : IsIso (Functor.LaxLeftLinear.μₗ (dualPostcompose K) F H) :=
-    (compAssoc F.unmop H K).isIso_inv
-  exact Functor.LeftLinear.ofLaxLeftLinear (dualPostcompose K)
+/-- The unit isomorphism of the action removes the identity module functor. -/
+@[simp] theorem dualPrecompositionAction_actionUnitIso (H : HOM) :
+    λₗ[Dᴹᵒᵖ] H = idComp H := (rfl)
 
+end Components
 
-theorem dualPostcompose_μₗ (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ) (H : MN) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    Functor.LaxLeftLinear.μₗ (dualPostcompose K) F H = (compAssoc F.unmop H K).inv := by
-  let _ := dualPostcomposeLax (M := M) K
-  let _ (F : Dᴹᵒᵖ) (H : MN) : IsIso (Functor.LaxLeftLinear.μₗ (dualPostcompose K) F H) :=
-    (compAssoc F.unmop H K).isIso_inv
-  exact Functor.LeftLinear.ofLaxLeftLinear_μₗ (dualPostcompose K) F H
+section Postcomposition
 
-theorem dualPostcompose_δₗ (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ) (H : MN) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    Functor.OplaxLeftLinear.δₗ (dualPostcompose K) F H = (compAssoc F.unmop H K).hom := by
-  let _ := dualPostcomposeLax (M := M) K
-  let _ (F : Dᴹᵒᵖ) (H : MN) : IsIso (Functor.LaxLeftLinear.μₗ (dualPostcompose K) F H) :=
-    (compAssoc F.unmop H K).isIso_inv
-  exact (Functor.LeftLinear.ofLaxLeftLinear_δₗ (dualPostcompose K) F H).trans
-    (IsIso.inv_eq_of_hom_inv_id (compAssoc F.unmop H K).inv_hom_id)
+variable {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q] [MonoidalLeftAction C Q]
 
-/-- A module natural transformation induces a transformation between postcomposition functors. -/
-@[expose] def dualPostcomposeMap {K K' : ModuleFunctor R C N P} (κ : K ⟶ K') :
-    dualPostcompose (M := M) K ⟶ dualPostcompose (M := M) K' where
-  app H := compWhiskerLeft H κ
-  naturality {_ _} σ := compWhiskerLeft_comp_compWhiskerRight σ κ |>.symm
+/-- The oplax left-linear structure of postcomposition by `K`, whose lineators are the
+associativity isomorphisms of module-functor composition. -/
+@[instance_reducible] private def postcomposeOplaxLeftLinear (K : ModuleFunctor R C N P) :
+    (postcompose (M := M) K).OplaxLeftLinear Dᴹᵒᵖ where
+  δₗ F H := (compAssoc F.unmop H K).hom
+  δₗ_naturality_left τ H := compAssoc_hom_naturality_left _ H K τ.unmop
+  δₗ_naturality_right F {_ _} σ := compAssoc_hom_naturality_middle F.unmop _ K σ
+  δₗ_associativity F G H := (compAssoc_pentagon F.unmop G.unmop H K).symm
+  δₗ_unitality_inv H := idComp_triangle_inv H K
 
-theorem dualPostcomposeMap_leftLinear {K K' : ModuleFunctor R C N P} (κ : K ⟶ K') :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    letI := dualPostcomposeLeftLinear (M := M) K'
-    NatTrans.IsLeftLinear (dualPostcomposeMap (M := M) κ) Dᴹᵒᵖ := by
-  let _ := dualPostcomposeLeftLinear (M := M) K
-  let _ := dualPostcomposeLeftLinear (M := M) K'
-  constructor
-  intro F H
-  rw [dualPostcompose_μₗ, dualPostcompose_μₗ]
-  -- Unfold the action of `F` on `dualPostcomposeMap κ` to the whiskered transformation.
-  change (compAssoc F.unmop H K).inv ≫ compWhiskerLeft (comp F.unmop H) κ =
-    compWhiskerLeft F.unmop (compWhiskerLeft H κ) ≫ (compAssoc F.unmop H K').inv
-  let a := compAssoc F.unmop H K
-  let b := compAssoc F.unmop H K'
-  have h : compWhiskerLeft (comp F.unmop H) κ ≫ b.hom =
-      a.hom ≫ compWhiskerLeft F.unmop (compWhiskerLeft H κ) :=
-    compAssoc_hom_naturality_right _ _ _ κ
-  have h' := congrArg (fun p => a.inv ≫ p ≫ b.inv) h
-  simpa only [Category.assoc, b.hom_inv_id, Category.comp_id, a.inv_hom_id_assoc] using h'
+/-- Postcomposition by `K` is left linear for the precomposition action: its oplax lineators,
+the associativity isomorphisms, are isomorphisms. -/
+@[instance_reducible] def postcomposeLeftLinear (K : ModuleFunctor R C N P) :
+    (postcompose (M := M) K).LeftLinear Dᴹᵒᵖ :=
+  letI := postcomposeOplaxLeftLinear (M := M) K
+  letI (F : Dᴹᵒᵖ) (H : ModuleFunctor R C M N) :
+      IsIso (Functor.OplaxLeftLinear.δₗ (postcompose K) F H) :=
+    (compAssoc F.unmop H K).isIso_hom
+  Functor.LeftLinear.ofOplaxLeftLinear (postcompose K)
 
+/-- The lax lineator of postcomposition by `K` is the inverse associativity isomorphism. -/
+@[simp] theorem postcompose_μₗ (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ)
+    (H : ModuleFunctor R C M N) :
+    letI := postcomposeLeftLinear (M := M) K
+    Functor.LaxLeftLinear.μₗ (postcompose K) F H = (compAssoc F.unmop H K).inv := by
+  let _ := postcomposeOplaxLeftLinear (M := M) K
+  let _ (F : Dᴹᵒᵖ) (H : ModuleFunctor R C M N) :
+      IsIso (Functor.OplaxLeftLinear.δₗ (postcompose K) F H) :=
+    (compAssoc F.unmop H K).isIso_hom
+  exact (Functor.LeftLinear.ofOplaxLeftLinear_μₗ (postcompose K) F H).trans
+    (IsIso.inv_eq_of_hom_inv_id (compAssoc F.unmop H K).hom_inv_id)
 
-section Coherence
+/-- The oplax lineator of postcomposition by `K` is the associativity isomorphism. -/
+@[simp] theorem postcompose_δₗ (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ)
+    (H : ModuleFunctor R C M N) :
+    letI := postcomposeLeftLinear (M := M) K
+    Functor.OplaxLeftLinear.δₗ (postcompose K) F H = (compAssoc F.unmop H K).hom := by
+  let _ := postcomposeLeftLinear (M := M) K
+  rw [← cancel_epi (Functor.LaxLeftLinear.μₗ (postcompose K) F H),
+    Functor.LeftLinear.μₗ_comp_δₗ, postcompose_μₗ, Iso.inv_hom_id]
 
-variable {Q S : Type*}
-  [Category* Q] [Preadditive Q] [Linear R Q] [MonoidalLeftAction C Q]
-  [Category* S] [Preadditive S] [Linear R S] [MonoidalLeftAction C S]
+/-- The transformation of postcomposition functors induced by `κ` is equivariant for the
+precomposition action. -/
+theorem isLeftLinear_postcomposeMap {K K' : ModuleFunctor R C N P} (κ : K ⟶ K') :
+    letI := postcomposeLeftLinear (M := M) K
+    letI := postcomposeLeftLinear (M := M) K'
+    NatTrans.IsLeftLinear (postcomposeMap (M := M) κ) Dᴹᵒᵖ := by
+  let _ := postcomposeLeftLinear (M := M) K
+  let _ := postcomposeLeftLinear (M := M) K'
+  refine NatTrans.IsLeftLinear.of_app_comp_δₗ _ fun F H ↦ ?_
+  simp only [postcompose_δₗ, postcomposeMap_app, dualPrecompositionAction_actionHomRight]
+  exact compAssoc_hom_naturality_right F.unmop H K κ
 
-/-- Postcomposition by the identity module functor is isomorphic to the identity. -/
-@[expose] def dualPostcomposeId :
-    dualPostcompose (M := M) (id : ModuleFunctor R C N N) ≅ 𝟭 MN :=
-  NatIso.ofComponents compId (fun σ => compId_hom_naturality _ σ)
+/-- The comparison of postcomposition by the identity module functor with the identity functor
+is equivariant for the precomposition action. -/
+theorem isLeftLinear_postcomposeId_hom :
+    letI := postcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
+    NatTrans.IsLeftLinear (postcomposeId (R := R) (C := C) (M := M) (N := N)).hom Dᴹᵒᵖ := by
+  let _ := postcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
+  refine NatTrans.IsLeftLinear.of_app_comp_δₗ _ fun F H ↦ ?_
+  simp only [postcompose_δₗ, postcomposeId_hom_app, dualPrecompositionAction_actionHomRight,
+    Functor.OplaxLeftLinear.id_δₗ, Category.comp_id]
+  exact (compId_triangle F.unmop H).symm
 
-/-- Iterated postcomposition compares with postcomposition by the composite module functor. -/
-@[expose] def dualPostcomposeComp
-    (K : ModuleFunctor R C N P) (L : ModuleFunctor R C P Q) :
-    dualPostcompose (M := M) K ⋙ dualPostcompose (M := M) L ≅
-      dualPostcompose (M := M) (comp K L) :=
-  NatIso.ofComponents (fun H => compAssoc H K L) (fun σ => compAssoc_hom_naturality_left _ _ _ σ)
-
-theorem dualPostcomposeId_hom_app (H : MN) :
-    (dualPostcomposeId (R := R) (C := C) (M := M) (N := N)).hom.app H = (compId H).hom := rfl
-
-theorem dualPostcomposeId_inv_app (H : MN) :
-    (dualPostcomposeId (R := R) (C := C) (M := M) (N := N)).inv.app H = (compId H).inv := rfl
-
-theorem dualPostcomposeComp_hom_app (K : ModuleFunctor R C N P)
-    (L : ModuleFunctor R C P Q) (H : MN) :
-    (dualPostcomposeComp (M := M) K L).hom.app H = (compAssoc H K L).hom := rfl
-
-theorem dualPostcomposeComp_inv_app (K : ModuleFunctor R C N P)
-    (L : ModuleFunctor R C P Q) (H : MN) :
-    (dualPostcomposeComp (M := M) K L).inv.app H = (compAssoc H K L).inv := rfl
-
-theorem dualPostcomposeId_hom_leftLinear :
-    letI := dualPostcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
-    NatTrans.IsLeftLinear (dualPostcomposeId (R := R) (C := C) (M := M) (N := N)).hom Dᴹᵒᵖ := by
-  let _ := dualPostcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
-  constructor
-  intro F H
-  rw [dualPostcompose_μₗ]
-  ext x
-  simp [dualPostcomposeId_hom_app]
-
-theorem dualPostcomposeComp_hom_leftLinear (K : ModuleFunctor R C N P)
+/-- The comparison of iterated postcomposition with postcomposition by the composite is
+equivariant for the precomposition action. -/
+theorem isLeftLinear_postcomposeComp_hom (K : ModuleFunctor R C N P)
     (L : ModuleFunctor R C P Q) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    letI := dualPostcomposeLeftLinear (M := M) L
-    letI := dualPostcomposeLeftLinear (M := M) (comp K L)
-    NatTrans.IsLeftLinear (dualPostcomposeComp (M := M) K L).hom Dᴹᵒᵖ := by
-  let _ := dualPostcomposeLeftLinear (M := M) K
-  let _ := dualPostcomposeLeftLinear (M := M) L
-  let _ := dualPostcomposeLeftLinear (M := M) (comp K L)
-  constructor
-  intro F H
-  rw [Functor.LaxLeftLinear.comp_μₗ, dualPostcompose_μₗ, dualPostcompose_μₗ,
-    dualPostcompose_μₗ]
-  ext x
-  simp only [dualPostcomposeComp_hom_app, Functor.comp_obj, Category.assoc, comp_val,
-    compAssoc_inv_val, compAssoc_hom_val,
-    compWhiskerRight_val, NatTrans.comp_app, Functor.associator_inv_app,
-    Functor.associator_hom_app, Functor.whiskerRight_app, dualPrecompose_module_map,
-    compWhiskerLeft_val, Functor.whiskerLeft_app]
-  rw [L.toFunctor.map_id (K.toFunctor.obj (H.toFunctor.obj (F.unmop.toFunctor.obj x)))]
-  simp only [Category.comp_id]
+    letI := postcomposeLeftLinear (M := M) K
+    letI := postcomposeLeftLinear (M := M) L
+    letI := postcomposeLeftLinear (M := M) (comp K L)
+    NatTrans.IsLeftLinear (postcomposeComp (M := M) K L).hom Dᴹᵒᵖ := by
+  let _ := postcomposeLeftLinear (M := M) K
+  let _ := postcomposeLeftLinear (M := M) L
+  let _ := postcomposeLeftLinear (M := M) (comp K L)
+  refine NatTrans.IsLeftLinear.of_app_comp_δₗ _ fun F H ↦ ?_
+  simp only [Functor.OplaxLeftLinear.comp_δₗ, postcompose_δₗ, postcomposeComp_hom_app,
+    dualPrecompositionAction_actionHomRight, Category.assoc]
+  exact (compAssoc_pentagon F.unmop H K L).symm
 
-theorem dualPostcomposeId_inv_leftLinear :
-    letI := dualPostcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
-    NatTrans.IsLeftLinear (dualPostcomposeId (R := R) (C := C) (M := M) (N := N)).inv Dᴹᵒᵖ := by
-  let _ := dualPostcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
-  let _ := dualPostcomposeId_hom_leftLinear (R := R) (C := C) (M := M) (N := N)
+/-- The inverse comparison of postcomposition by the identity module functor is equivariant. -/
+theorem isLeftLinear_postcomposeId_inv :
+    letI := postcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
+    NatTrans.IsLeftLinear (postcomposeId (R := R) (C := C) (M := M) (N := N)).inv Dᴹᵒᵖ := by
+  let _ := postcomposeLeftLinear (M := M) (id : ModuleFunctor R C N N)
+  let _ := isLeftLinear_postcomposeId_hom (R := R) (C := C) (M := M) (N := N)
   infer_instance
 
-theorem dualPostcomposeComp_inv_leftLinear (K : ModuleFunctor R C N P)
+/-- The inverse comparison of iterated postcomposition is equivariant. -/
+theorem isLeftLinear_postcomposeComp_inv (K : ModuleFunctor R C N P)
     (L : ModuleFunctor R C P Q) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    letI := dualPostcomposeLeftLinear (M := M) L
-    letI := dualPostcomposeLeftLinear (M := M) (comp K L)
-    NatTrans.IsLeftLinear (dualPostcomposeComp (M := M) K L).inv Dᴹᵒᵖ := by
-  let _ := dualPostcomposeLeftLinear (M := M) K
-  let _ := dualPostcomposeLeftLinear (M := M) L
-  let _ := dualPostcomposeLeftLinear (M := M) (comp K L)
-  let _ := dualPostcomposeComp_hom_leftLinear (M := M) K L
+    letI := postcomposeLeftLinear (M := M) K
+    letI := postcomposeLeftLinear (M := M) L
+    letI := postcomposeLeftLinear (M := M) (comp K L)
+    NatTrans.IsLeftLinear (postcomposeComp (M := M) K L).inv Dᴹᵒᵖ := by
+  let _ := postcomposeLeftLinear (M := M) K
+  let _ := postcomposeLeftLinear (M := M) L
+  let _ := postcomposeLeftLinear (M := M) (comp K L)
+  let _ := isLeftLinear_postcomposeComp_hom (M := M) K L
   infer_instance
 
-
-theorem dualPostcomposeComp_naturality_left {K K' : ModuleFunctor R C N P}
-    (κ : K ⟶ K') (L : ModuleFunctor R C P Q) (H : MN) :
-    (dualPostcompose (M := M) L).map ((dualPostcomposeMap (M := M) κ).app H) ≫
-      (dualPostcomposeComp (M := M) K' L).hom.app H =
-    (dualPostcomposeComp (M := M) K L).hom.app H ≫
-      (dualPostcomposeMap (M := M) (compWhiskerRight L κ)).app H :=
-  compAssoc_hom_naturality_middle H K L κ
-
-theorem dualPostcomposeComp_naturality_right (K : ModuleFunctor R C N P)
-    {L L' : ModuleFunctor R C P Q} (υ : L ⟶ L') (H : MN) :
-    (dualPostcomposeMap (M := M) υ).app ((dualPostcompose (M := M) K).obj H) ≫
-      (dualPostcomposeComp (M := M) K L').hom.app H =
-    (dualPostcomposeComp (M := M) K L).hom.app H ≫
-      (dualPostcomposeMap (M := M) (compWhiskerLeft K υ)).app H :=
-  compAssoc_hom_naturality_right H K L υ
-
-theorem dualPostcompose_left_unit (K : ModuleFunctor R C N P) (H : MN) :
-    (dualPostcomposeComp (M := M) (id : ModuleFunctor R C N N) K).hom.app H ≫
-      (dualPostcomposeMap (M := M) (idComp K).hom).app H =
-    (dualPostcompose (M := M) K).map
-      ((dualPostcomposeId (R := R) (C := C) (M := M) (N := N)).hom.app H) :=
-  compAssoc_triangle H K
-
-theorem dualPostcompose_right_unit (K : ModuleFunctor R C N P) (H : MN) :
-    (dualPostcomposeComp (M := M) K (id : ModuleFunctor R C P P)).hom.app H ≫
-      (dualPostcomposeMap (M := M) (compId K).hom).app H =
-    (dualPostcomposeId (R := R) (C := C) (M := M) (N := P)).hom.app
-      ((dualPostcompose K).obj H) := by
-  ext x
-  simp [dualPostcomposeComp_hom_app, dualPostcomposeId_hom_app, dualPostcomposeMap, dualPostcompose]
-
-theorem dualPostcompose_associativity (K : ModuleFunctor R C N P)
-    (L : ModuleFunctor R C P Q) (J : ModuleFunctor R C Q S) (H : MN) :
-    (dualPostcompose (M := M) J).map ((dualPostcomposeComp (M := M) K L).hom.app H) ≫
-      (dualPostcomposeComp (M := M) (comp K L) J).hom.app H ≫
-      (dualPostcomposeMap (M := M) (compAssoc K L J).hom).app H =
-    (dualPostcomposeComp (M := M) L J).hom.app ((dualPostcompose K).obj H) ≫
-      (dualPostcomposeComp (M := M) K (comp L J)).hom.app H :=
-  compAssoc_pentagon H K L J
-
-
-
-theorem dualPostcomposeMap_id (K : ModuleFunctor R C N P) :
-    dualPostcomposeMap (M := M) (𝟙 K) = 𝟙 (dualPostcompose (M := M) K) := by
-  apply NatTrans.ext
-  funext H
-  exact compWhiskerLeft_id H
-
-theorem dualPostcomposeMap_comp {K K' K'' : ModuleFunctor R C N P}
-    (κ : K ⟶ K') (υ : K' ⟶ K'') :
-    dualPostcomposeMap (M := M) (κ ≫ υ) =
-      dualPostcomposeMap (M := M) κ ≫ dualPostcomposeMap (M := M) υ := by
-  apply NatTrans.ext
-  funext H
-  exact compWhiskerLeft_comp H κ υ
-
-theorem dualPostcompose_μₗ_val_app
-    (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ) (H : MN) (x : M) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    (Functor.LaxLeftLinear.μₗ (dualPostcompose K) F H).val.app x =
-      𝟙 (K.toFunctor.obj (H.toFunctor.obj (F.unmop.toFunctor.obj x))) := by
-  rw [dualPostcompose_μₗ]
-  rfl
-
-theorem dualPostcompose_δₗ_val_app
-    (K : ModuleFunctor R C N P) (F : Dᴹᵒᵖ) (H : MN) (x : M) :
-    letI := dualPostcomposeLeftLinear (M := M) K
-    (Functor.OplaxLeftLinear.δₗ (dualPostcompose K) F H).val.app x =
-      𝟙 (K.toFunctor.obj (H.toFunctor.obj (F.unmop.toFunctor.obj x))) := by
-  dsimp only
-  rw [dualPostcompose_δₗ]
-  rfl
-
-
-end Coherence
-
-
+end Postcomposition
 
 end
 end
 end TauCeti.ModuleFunctor
-
