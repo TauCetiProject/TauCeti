@@ -196,7 +196,8 @@ noncomputable def closedSubschemePointsEquiv (J : E.carrier.IdealSheafData)
     {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
     (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker) :
     {P // p P} ≃ (Over.mk f ⟶ E.closedSubschemeOver J) where
-  toFun P := closedImmersionOverLift (E.closedSubschemeι J) (pointsBaseChangeEquiv hg h0 P.val) <| by
+  toFun P := closedImmersionOverLift (E.closedSubschemeι J)
+      (pointsBaseChangeEquiv hg h0 P.val) <| by
     rw [closedSubschemeι_left, Scheme.IdealSheafData.ker_subschemeι, pointsBaseChangeEquiv_left]
     exact (hp P.val).mp P.property
   invFun y := ⟨(pointsBaseChangeEquiv hg h0).symm (y ≫ E.closedSubschemeι J), by
@@ -296,6 +297,14 @@ theorem toBaseChangeSelf_fst (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap) 
     toBaseChangeSelf hg P' ≫ (E.baseChangeIso E.structureMap).hom ≫
       pullback.fst E.structureMap E.structureMap = g :=
   (E.isPullback_baseChange E.structureMap).lift_fst _ _ _
+
+/-- The inverse image in `E'` of a closed subscheme of `E` is the inverse image along
+`toBaseChangeSelf` of its inverse image in the base change of `E` to `E`. -/
+theorem comap_toBaseChangeSelf_comap (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap)
+    (I : E.carrier.IdealSheafData) :
+    (I.comap ((E.baseChangeIso E.structureMap).hom ≫ pullback.fst _ _)).comap
+      (toBaseChangeSelf hg P') = I.comap g := by
+  rw [← Scheme.IdealSheafData.comap_comp, toBaseChangeSelf_fst]
 
 /-- `toBaseChangeSelf` lies over the morphism `S' ⟶ E` given by the point `P'`. -/
 theorem toBaseChangeSelf_structureMap (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap) :

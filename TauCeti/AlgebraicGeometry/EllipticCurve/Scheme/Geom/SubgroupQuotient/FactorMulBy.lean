@@ -88,7 +88,7 @@ theorem kerFactorMulBy_def : Q.kerFactorMulBy h = E.zero.ker.comap (Q.factorMulB
 /-- The inverse image in `E` of the kernel of `E/C ⟶ E` is `E[n]`. -/
 @[simp]
 theorem comap_π_kerFactorMulBy : (Q.kerFactorMulBy h).comap Q.π = (E.torsionι n).left.ker := by
-  rw [kerFactorMulBy, ker_torsionι_left, ← Q.π_factorMulBy h]
+  rw [kerFactorMulBy_def, ker_torsionι_left, ← Q.π_factorMulBy h]
   exact (comap_comp _ _ _).symm
 
 /-- **The kernel of `E/C ⟶ E` is `E[n]/C`**: it is the only closed subscheme of `E/C` whose inverse
@@ -191,7 +191,7 @@ instance flat_kerFactorMulBy :
       apply (cancel_epi Q.π).mp
       rw [π_factorMulBy, π_structureMap_assoc, mulBy_zero_left]
     have hk : Q.kerFactorMulBy h = ⊥ := by
-      rw [kerFactorMulBy, hz]
+      rw [kerFactorMulBy_def, hz]
       exact (le_ker_iff_comap_eq_bot _ _).mp (Scheme.Hom.le_ker_comp _ _)
     rw [hk]
     have : Smooth Q.toEllipticCurveGeom.structureMap := Q.smooth_structureMap
@@ -215,7 +215,8 @@ theorem comap_baseChangeHom_kerFactorMulBy {S' : Scheme.{u}} {E' : EllipticCurve
     {I' : E'.carrier.IdealSheafData} (hI : I' = I.comap g) (Q' : E'.SubgroupQuotient I')
     (h' : I'.subschemeι ≫ (E'.mulBy n).left = I'.subschemeι ≫ E'.structureMap ≫ E'.zero) :
     (Q.kerFactorMulBy h).comap (Q.baseChangeHom hg h₀ hI Q') = Q'.kerFactorMulBy h' := by
-  rw [kerFactorMulBy, kerFactorMulBy, hg.ker_eq_comap_of_comp_eq_id E.zero_comp E'.zero_comp h₀]
+  rw [kerFactorMulBy_def, kerFactorMulBy_def,
+    hg.ker_eq_comap_of_comp_eq_id E.zero_comp E'.zero_comp h₀]
   exact (comap_comp _ _ _).symm.trans <|
     (congrArg E.zero.ker.comap (Q.baseChangeHom_factorMulBy hg h₀ hI Q' h h')).trans
       (comap_comp _ _ _)

@@ -301,7 +301,8 @@ noncomputable instance : Unique (E.BalancedGammaOneStructure 1) where
     { point := 1
       isOfExactOrder := isOfExactOrder_one_iff.mpr rfl
       dualPoint := 1
-      multiplesDivisor_dualPoint := SubgroupQuotient.multiplesDivisor_one_one_eq_kerFactorMulBy _ _ }
+      multiplesDivisor_dualPoint :=
+        SubgroupQuotient.multiplesDivisor_one_one_eq_kerFactorMulBy _ _ }
   uniq := by
     rintro ⟨P, hP, D, hD⟩
     obtain rfl := isOfExactOrder_one_iff.mp hP

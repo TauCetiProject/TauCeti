@@ -107,9 +107,7 @@ theorem multiplesDivisor_eq_comap_iff {S' : Scheme.{u}} {E' : EllipticCurveGeom 
   -- `P'` is the base change of the universal point along `toBaseChangeSelf`
   rw [generatorLocus,
     equalityLocus_le_ker_iff_of_isPullback _ _ (isPullback_toBaseChangeSelf hg P'),
-    ← multiplesDivisor_pointsPullback (isPullback_toBaseChangeSelf hg P')
-      (zero_toBaseChangeSelf hg h0 P'), pointsPullback_universalPoint hg h0 P', ← comap_comp,
-    toBaseChangeSelf_fst]
+    comap_toBaseChangeSelf_multiplesDivisor_universalPoint hg h0, comap_toBaseChangeSelf_comap]
 
 section BaseChange
 
@@ -153,9 +151,8 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
     rw [hP, ker_subschemeι, generatorLocus, equalityLocus_eq_sup]
     exact le_sup_right
   rw [incidenceLocus_le_ker_iff_of_isPullback _ _ (isPullback_toBaseChangeSelf hg P),
-    ← multiplesDivisor_pointsPullback (isPullback_toBaseChangeSelf hg P)
-      (zero_toBaseChangeSelf hg (by simp) P), pointsPullback_universalPoint hg (by simp) P,
-    ← comap_comp, toBaseChangeSelf_fst] at h
+    comap_toBaseChangeSelf_multiplesDivisor_universalPoint hg (by simp),
+    comap_toBaseChangeSelf_comap] at h
   -- and `P` lies on its divisor
   have h' := h.trans (multiplesDivisor_le_ker (a := 0) (NeZero.pos N))
   rwa [zero_add, pow_one, ← le_map_iff_comap_le, map_ker, hP, ker_subschemeι] at h'
