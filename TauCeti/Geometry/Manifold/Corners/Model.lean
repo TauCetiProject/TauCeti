@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # The faces of the Euclidean quadrant model
@@ -55,6 +56,12 @@ zero `LinearIsometry.piLpExtendByZero` along `Fin.succAboveEmb i`. -/
 def euclideanQuadrantFaceParam (i : Fin (m + 1)) :
     EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
   (LinearIsometry.piLpExtendByZero 2 ℝ ℝ i.succAboveEmb).toContinuousLinearMap
+
+/-- The coordinate face parametrization is extension by zero along `Fin.succAboveEmb`. -/
+theorem euclideanQuadrantFaceParam_def (i : Fin (m + 1)) :
+    euclideanQuadrantFaceParam i =
+      (LinearIsometry.piLpExtendByZero 2 ℝ ℝ i.succAboveEmb).toContinuousLinearMap :=
+  (rfl)
 
 @[simp]
 theorem euclideanQuadrantFaceParam_apply_self (i : Fin (m + 1)) (q : EuclideanSpace ℝ (Fin m)) :
@@ -250,19 +257,12 @@ theorem euclideanQuadrantFaceParam_comp_faceParam {n : ℕ}
     (euclideanQuadrantFaceParam i).comp (euclideanQuadrantFaceParam j) =
       (euclideanQuadrantFaceParam (i.succAbove j)).comp
         (euclideanQuadrantFaceParam (j.predAbove i)) := by
+  have h {m : ℕ} (k : Fin (m + 1)) (v : EuclideanSpace ℝ (Fin m)) :
+      ⇑(euclideanQuadrantFaceParam k v) = k.insertNth 0 ⇑v := by
+    rw [Fin.eq_insertNth_iff]
+    exact ⟨by simp, funext fun l ↦ by simp [Fin.removeNth]⟩
   ext v k
-  simp only [ContinuousLinearMap.comp_apply]
-  refine Fin.succAboveCases i ?_ (fun k ↦ ?_) k
-  · rw [euclideanQuadrantFaceParam_apply_self]
-    have h := euclideanQuadrantFaceParam_apply_succAbove (i.succAbove j)
-      (euclideanQuadrantFaceParam (j.predAbove i) v) (j.predAbove i)
-    rw [Fin.succAbove_succAbove_predAbove, euclideanQuadrantFaceParam_apply_self] at h
-    exact h.symm
-  · refine Fin.succAboveCases j ?_ (fun k ↦ ?_) k
-    · simp
-    · rw [euclideanQuadrantFaceParam_apply_succAbove,
-        euclideanQuadrantFaceParam_apply_succAbove,
-        ← Fin.succAbove_succAbove_succAbove_predAbove i j k,
-        euclideanQuadrantFaceParam_apply_succAbove, euclideanQuadrantFaceParam_apply_succAbove]
+  simpa only [ContinuousLinearMap.comp_apply, h] using
+    congrFun (Fin.insertNth_insertNth i j (0 : ℝ) 0 ⇑v) k
 
 end TauCeti

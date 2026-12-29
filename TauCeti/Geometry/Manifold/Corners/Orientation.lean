@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Corners.Model
-public import TauCeti.Geometry.Manifold.Boundary.LinearAlgebra
-import TauCeti.Data.Fin.SuccAbove
+public import TauCeti.Geometry.Manifold.Boundary.LinearAlgebra.Basic
+import Mathlib.Data.Fin.Parity
 import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -23,6 +23,11 @@ track of both deleted coordinates. Together with positivity on the normal quotie
 is the change-of-coordinates law needed to compare orientations in face charts.
 The two induced orientations of a coordinate corner are opposite, using the same
 parametrization of the corner in either order. Zero-dimensional faces are included.
+
+The determinant and outward-first characterization proofs generalize the original formal
+proofs of `ContinuousLinearMap.det_eq_normal_mul_boundary`,
+`EuclideanSpace.det_cons_boundary`, and `Orientation.halfSpaceBoundaryOrientation_spec`.
+Those half-space statements are now obtained by specializing these results at coordinate zero.
 
 ## References
 
@@ -48,7 +53,8 @@ theorem det_cons_quadrantFace {n : ℕ} (i : Fin (n + 1))
   rw [Module.Basis.det_apply, Matrix.det_succ_row _ i]
   rw [Finset.sum_eq_single (0 : Fin (n + 1))]
   · simp only [Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-      Fin.cons_zero, Fin.val_zero, add_zero, Fin.succAbove_zero]
+      EuclideanSpace.basisFun_repr, Fin.cons_zero, Fin.val_zero, add_zero, Fin.succAbove_zero]
+    rw [Module.Basis.det_apply]
     congr 2
     ext j k
     simp [Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply]
@@ -75,9 +81,7 @@ theorem det_eq_normal_mul_quadrantFace {n : ℕ}
   have ht (k l : Fin (n + 1)) : T k l = A (b l) k := by
     simp [T, b, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply]
   have hp (k : Fin n) : euclideanQuadrantFaceParam i (c k) = b (i.succAbove k) := by
-    ext l
-    refine Fin.succAboveCases i ?_ (fun l ↦ ?_) l <;>
-      simp [b, c, EuclideanSpace.basisFun_apply]
+    simp [b, c, EuclideanSpace.basisFun_apply, euclideanQuadrantFaceParam_def]
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix b]
   -- Fold the chosen coordinate matrix before expanding its determinant.
   change T.det = _
@@ -107,6 +111,14 @@ def quadrantFaceOrientation {n : ℕ}
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)))
     (i : Fin (n + 1)) : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n) :=
   (-1 : ℝˣ) ^ (i : ℕ) • halfSpaceBoundaryOrientation o
+
+/-- Every coordinate face differs from the half-space boundary orientation by the sign
+of moving its normal coordinate to the front. -/
+theorem quadrantFaceOrientation_def {n : ℕ}
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)))
+    (i : Fin (n + 1)) : quadrantFaceOrientation o i =
+      (-1 : ℝˣ) ^ (i : ℕ) • halfSpaceBoundaryOrientation o :=
+  (rfl)
 
 /-- The standard quadrant gives coordinate face `i` the sign `(-1)^(i+1)`. -/
 @[simp]
@@ -204,17 +216,16 @@ theorem map_quadrantFaceOrientation {n : ℕ}
 
 /-- Each coordinate face orientation changes the standard-basis sign by `(-1)^(i+1)`,
 including when the face is zero-dimensional. -/
-@[simp]
+@[simp↓]
 theorem signBasis_quadrantFaceOrientation {n : ℕ}
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)))
     (i : Fin (n + 1)) :
     signBasis (quadrantFaceOrientation o i) (EuclideanSpace.basisFun (Fin n) ℝ).toBasis =
       (-1 : ℤˣ) ^ ((i : ℕ) + 1) *
         signBasis o (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis := by
-  rcases (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.orientation_eq_or_eq_neg o with
-    rfl | rfl <;>
-    rcases Nat.even_or_odd ((i : ℕ) + 1) with hi | hi <;>
-    simp [hi.neg_one_pow, Module.Ray.neg_units_smul, Module.Ray.neg_neg]
+  rw [quadrantFaceOrientation, pow_succ]
+  rcases Nat.even_or_odd (i : ℕ) with hi | hi <;>
+    simp [hi.neg_one_pow, Module.Ray.neg_units_smul, signBasis_halfSpaceBoundaryOrientation]
 
 /-- The two orders of taking the boundary at a coordinate corner give opposite orientations,
 read in the same order of the remaining coordinates. This is the sign cancellation for the
@@ -224,20 +235,11 @@ theorem quadrantFaceOrientation_quadrantFaceOrientation {n : ℕ}
     (i : Fin (n + 1 + 1)) (j : Fin (n + 1)) :
     quadrantFaceOrientation (quadrantFaceOrientation o i) j =
       -quadrantFaceOrientation (quadrantFaceOrientation o (i.succAbove j)) (j.predAbove i) := by
-  have hs {m : ℕ} (p : Orientation ℝ (EuclideanSpace ℝ (Fin (m + 1))) (Fin (m + 1)))
-      (k : ℕ) : halfSpaceBoundaryOrientation ((-1 : ℝˣ) ^ k • p) =
-        (-1 : ℝˣ) ^ k • halfSpaceBoundaryOrientation p := by
-    rcases Nat.even_or_odd k with h | h <;>
-      simp [h.neg_one_pow, Module.Ray.neg_units_smul]
-  simp only [quadrantFaceOrientation, hs, smul_smul, ← pow_add]
-  have hsum : (j : ℕ) + i + 1 = (j.predAbove i : ℕ) + i.succAbove j ∨
-      (j : ℕ) + i = (j.predAbove i : ℕ) + i.succAbove j + 1 := by
-    simp only [Fin.val_predAbove, Fin.val_succAbove]
-    split_ifs <;> omega
-  rcases hsum with h | h
-  · rw [← h, pow_succ, mul_smul, Module.Ray.neg_units_smul, one_smul,
-      Module.Ray.units_smul_neg, Module.Ray.neg_neg]
-  · rw [h, pow_succ, mul_smul, Module.Ray.neg_units_smul, one_smul,
-      Module.Ray.units_smul_neg]
+  simp only [quadrantFaceOrientation,
+    Module.Ray.units_smul_of_map_neg halfSpaceBoundaryOrientation_neg,
+    smul_smul, ← pow_add]
+  rw [add_comm (j : ℕ), add_comm (j.predAbove i : ℕ),
+    Fin.neg_one_pow_succAbove_add_predAbove]
+  simp [Module.Ray.neg_units_smul, Module.Ray.neg_neg]
 
 end Orientation
