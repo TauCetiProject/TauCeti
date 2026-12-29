@@ -106,6 +106,7 @@ theorem dividedMonomial_def (j : ℕ) : dividedMonomial W n j =
 variable {W n}
 
 /-- The divided monomial as an element of `W[z] ⊗ ℚ`. -/
+@[simp]
 theorem val_dividedMonomial (j : ℕ) :
     (dividedMonomial W n j).val = (X ^ j : W[X]) ⊗ₜ[ℤ] ((j / n)! : ℚ)⁻¹ := by
   rw [dividedMonomial_def, MulMemClass.coe_mul, val_dpowGen, Subalgebra.coe_algebraMap,
