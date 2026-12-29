@@ -55,6 +55,8 @@ without assuming that `X` itself is `T`-periodic or that `T ≠ 0`. If every `T`
 nondegenerate, meaning that its initial point is a nondegenerate fixed point of the return map
 `timeDependentFlowOf X s (s + T)` (`TauCeti.IsNondegenerateFixedPt`), this compact set is discrete,
 so there are only finitely many `T`-periodic solutions (`TauCeti.finite_periodicSolutions`).
+The same holds if every `T`-periodic solution is merely isolated among the `T`-periodic solutions
+at one time (`TauCeti.finite_periodicSolutions_of_eventually_eq`).
 
 This is the manifold counterpart of `TauCeti.periodicSolutionEquivFixedPoints` in
 `TauCeti.Dynamics.Flow.Periodic.Basic`, which treats globally Lipschitz fields on Banach spaces.
@@ -149,8 +151,9 @@ orbit at that end.
   not depend on the initial time.
 * `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff`: on a boundaryless
   Banach manifold, shifting time preserves nondegeneracy of a periodic solution of a periodic field.
-* `TauCeti.finite_periodicSolutions`: on a compact boundaryless manifold, a jointly `C¹` field
-  whose `T`-periodic solutions are all nondegenerate has finitely many of them.
+* `TauCeti.finite_periodicSolutions_of_eventually_eq`, `TauCeti.finite_periodicSolutions`: on a
+  compact boundaryless manifold, a jointly `C¹` field whose `T`-periodic solutions are all isolated
+  at one time, for instance because they are all nondegenerate, has finitely many of them.
 * `TauCeti.finite_contractiblePeriodicSolutions`: the same for the contractible `T`-periodic
   solutions, assuming only that they are nondegenerate.
 
@@ -926,6 +929,37 @@ section Compact
 
 variable [BoundarylessManifold I M] [CompactSpace M]
 
+/-- **Finiteness of isolated periodic solutions.** Let `X` be a jointly `C¹` time-dependent vector
+field on a compact boundaryless manifold. If every `T`-periodic solution `γ` is isolated at time
+`s`, in the sense that no other `T`-periodic solution starts near `γ s` at time `s`, then `X` has
+only finitely many `T`-periodic solutions. -/
+theorem finite_periodicSolutions_of_eventually_eq (s : ℝ)
+    (h : ∀ γ ∈ periodicSolutions X T, ∀ᶠ y in 𝓝 (γ s), ∀ γ' ∈ periodicSolutions X T,
+      γ' s = y → γ' = γ) :
+    (periodicSolutions X T).Finite := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · have : IsEmpty (ℝ → M) := ⟨fun γ ↦ hM.false (γ 0)⟩
+    exact Set.toFinite _
+  have := FiniteDimensional.of_locallyCompact_manifold M I
+  have hc := isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX
+  -- The initial points of `T`-periodic solutions form a compact set, which is discrete because the
+  -- solutions are isolated, so there are finitely many of them.
+  set S := {x : M | ∀ t, timeDependentFlowOf X s (t + T) x = timeDependentFlowOf X s t x}
+  have hsol {x : M} (hx : x ∈ S) := timeDependentFlowOf_mem_periodicSolutions_of_periodic hX hc hx
+  have hSfin : S.Finite := by
+    refine (isClosed_setOf_forall_timeDependentFlowOf_add_eq hX hc s T).isCompact.finite
+      (isDiscrete_iff_nhdsNE.2 fun x hx ↦ inf_principal_eq_bot.2 ?_)
+    filter_upwards [nhdsWithin_le_nhds (timeDependentFlowOf_self X s x ▸ h _ (hsol hx)),
+      self_mem_nhdsWithin] with y hy hyx hyS
+    refine hyx (mem_singleton_iff.2 ?_)
+    simpa only [timeDependentFlowOf_self] using
+      congrFun (hy _ (hsol hyS) (timeDependentFlowOf_self X s y)) s
+  refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) (hSfin.subset ?_)
+    fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁ hγ₂ hs
+  rintro _ ⟨γ, hγ, rfl⟩ t
+  rw [timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1,
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1, hγ.2]
+
 /-- **Finiteness of nondegenerate periodic solutions.** Let `X` be a jointly `C¹` time-dependent
 vector field on a compact boundaryless manifold (whose model space is then automatically
 finite-dimensional if the manifold is nonempty). If every `T`-periodic solution `γ` is
@@ -939,18 +973,8 @@ theorem finite_periodicSolutions (s : ℝ)
   · have : IsEmpty (ℝ → M) := ⟨fun γ ↦ hM.false (γ 0)⟩
     exact Set.toFinite _
   have := FiniteDimensional.of_locallyCompact_manifold M I
-  have hc := isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX
-  -- The initial points of `T`-periodic solutions form a closed, hence compact, set of nondegenerate
-  -- fixed points of the return map, so there are finitely many of them.
-  have hSfin := (isClosed_setOf_forall_timeDependentFlowOf_add_eq hX hc s T).isCompact
-    |>.finite_of_isNondegenerateFixedPt (I := I) fun x hx ↦ by
-      simpa only [timeDependentFlowOf_self] using
-        h _ (timeDependentFlowOf_mem_periodicSolutions_of_periodic hX hc hx)
-  refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) (hSfin.subset ?_)
-    fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁ hγ₂ hs
-  rintro _ ⟨γ, hγ, rfl⟩ t
-  rw [timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1,
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1, hγ.2]
+  exact finite_periodicSolutions_of_eventually_eq hX s fun γ hγ ↦
+    (h γ hγ).eventually_forall_mem_periodicSolutions_eq hX hγ
 
 /-- **Finiteness of nondegenerate contractible periodic solutions.** Let `X` be a jointly `C¹`
 time-dependent vector field on a compact boundaryless manifold (whose model space is then

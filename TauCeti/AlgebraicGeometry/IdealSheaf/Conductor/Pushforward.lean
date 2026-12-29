@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Subscheme
 public import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
-import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 
 /-!
@@ -44,6 +44,11 @@ conductor: `δ = dim_k (Õ ⧸ 𝔠) - dim_k (𝒪 ⧸ 𝔠)`, summed over the s
   (`AlgebraicGeometry.Scheme.Hom.conductorSheafIso_hom`), compatibly with the inclusions into
   `𝒪_Y` and `f_* 𝒪_X`
   (`AlgebraicGeometry.Scheme.IdealSheafData.toPushforwardComap_map_sheafι`).
+* `AlgebraicGeometry.Scheme.Hom.tensorConductorIsoPushforward`: for a finite locally free sheaf `E`
+  on `Y`, the projection formula gives `E ⊗ I ≅ f_* (f^* E ⊗ J)`.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyTensorConductorIso`: hence
+  `H^q(Y, E ⊗ I) ≅ H^q(X, f^* E ⊗ J)`, and one of the two groups vanishes exactly when the other
+  does (`AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_tensor_conductor_iff`).
 * `AlgebraicGeometry.Scheme.Hom.finrank_globalSections_cokernel_add_finrank_conductor`: the
   dimension count above.
 
@@ -127,6 +132,71 @@ the conductor of `f`, given by pulling back functions along `f`. -/
 theorem conductorSheafIso_inv [IsSchemeTheoreticallyDominant f] :
     f.conductorSheafIso.inv = inv (f.conductor.toPushforwardComap f) :=
   (rfl)
+
+section Twist
+
+open MonoidalCategory
+
+variable [IsSchemeTheoreticallyDominant f] (E : FiniteLocallyFreeSheaf Y) (q : ℕ)
+
+/-- **Twists of the conductor are direct images.** Let `f : X ⟶ Y` be a finite
+scheme-theoretically dominant morphism with conductor ideal sheaf `I` on `Y`, and let
+`J = I.comap f` be its inverse image on `X`. For a finite locally free sheaf `E` on `Y`, this is
+the isomorphism `E ⊗ I ≅ E ⊗ f_* J ≅ f_* (f^* E ⊗ J)` given by
+`AlgebraicGeometry.Scheme.Hom.conductorSheafIso` and the projection formula. -/
+def tensorConductorIsoPushforward :
+    E.obj ⊗ f.conductor.sheaf ≅ (Scheme.Modules.pushforward f).obj
+      (((FiniteLocallyFreeSheaf.pullback f).obj E).obj ⊗ (f.conductor.comap f).sheaf) :=
+  whiskerLeftIso E.obj f.conductorSheafIso ≪≫
+    (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E).app (f.conductor.comap f).sheaf
+
+/-- The forward map of `tensorConductorIsoPushforward` is `E ⊗ I ⟶ E ⊗ f_* J` followed by the
+projection formula. -/
+@[simp]
+theorem tensorConductorIsoPushforward_hom :
+    (f.tensorConductorIsoPushforward E).hom = E.obj ◁ f.conductorSheafIso.hom ≫
+      (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E).hom.app (f.conductor.comap f).sheaf :=
+  (rfl)
+
+/-- The inverse of `tensorConductorIsoPushforward` is the inverse of the projection formula
+followed by `E ⊗ f_* J ⟶ E ⊗ I`. -/
+@[simp]
+theorem tensorConductorIsoPushforward_inv :
+    (f.tensorConductorIsoPushforward E).inv =
+      (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E).inv.app (f.conductor.comap f).sheaf ≫
+        E.obj ◁ f.conductorSheafIso.inv :=
+  (rfl)
+
+/-- **Cohomology of a twist of the conductor.** Let `f : X ⟶ Y` be a finite scheme-theoretically
+dominant morphism with conductor ideal sheaf `I` on `Y`, and let `J = I.comap f` be its inverse
+image on `X`. For a finite locally free sheaf `E` on `Y` and every `q`, this is the isomorphism
+`H^q(Y, E ⊗ I) ≅ H^q(X, f^* E ⊗ J)`: `E ⊗ I` is the direct image of `f^* E ⊗ J`
+(`AlgebraicGeometry.Scheme.Hom.tensorConductorIsoPushforward`), and `f` is affine. -/
+def cohomologyTensorConductorIso :
+    AddCommGrpCat.of (Cohomology (E.obj ⊗ f.conductor.sheaf) q) ≅
+      AddCommGrpCat.of (Cohomology
+        (((FiniteLocallyFreeSheaf.pullback f).obj E).obj ⊗ (f.conductor.comap f).sheaf) q) :=
+  (cohomologyFunctor Y q).mapIso (f.tensorConductorIsoPushforward E) ≪≫
+    f.cohomologyPushforwardIsoOfIsAffineHom _ q
+
+/-- The forward map of `cohomologyTensorConductorIso` is the map induced by
+`tensorConductorIsoPushforward` followed by the comparison for the affine morphism `f`. -/
+theorem cohomologyTensorConductorIso_hom :
+    (f.cohomologyTensorConductorIso E q).hom =
+      (cohomologyFunctor Y q).map (f.tensorConductorIsoPushforward E).hom ≫
+        (f.cohomologyPushforwardIsoOfIsAffineHom _ q).hom :=
+  (rfl)
+
+/-- For a finite scheme-theoretically dominant morphism `f : X ⟶ Y` with conductor ideal sheaf `I`
+on `Y` and inverse image `J = I.comap f` on `X`, a finite locally free sheaf `E` on `Y` and every
+`q`, the group `H^q(Y, E ⊗ I)` vanishes exactly when `H^q(X, f^* E ⊗ J)` does. -/
+theorem subsingleton_cohomology_tensor_conductor_iff :
+    Subsingleton (Cohomology (E.obj ⊗ f.conductor.sheaf) q) ↔
+      Subsingleton (Cohomology
+        (((FiniteLocallyFreeSheaf.pullback f).obj E).obj ⊗ (f.conductor.comap f).sheaf) q) :=
+  (f.cohomologyTensorConductorIso E q).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr
+
+end Twist
 
 end Hom
 
