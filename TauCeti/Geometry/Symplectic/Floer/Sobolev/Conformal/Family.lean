@@ -73,10 +73,10 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `IsCompactlyVaryingFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is
   differentiable in the parameter.
-* `IsCompactlyVaryingFloerFamily.contDiffAt_floerConformalFamilySection`: `Ψ` is jointly `C^m`,
-  `m ≤ n + 1`, if the section `Ψ(·, a)` of the base data is `C^m`.
+* `IsCompactlyVaryingFloerFamily.contDiffAt_floerConformalFamilySection`: `Ψ` is `C^m` at `(ξ, q)`,
+  `m ≤ n + 1`, if the section `Ψ(·, a)` of the base data is `C^m` at `ξ`.
 * `IsCompactlyVaryingFloerFamily.fderiv_floerConformalFamilySection`: the derivative of `Ψ` at a
-  map `u` is the extended operator, if the section of the base data is `C¹`.
+  map `u` is the extended operator, if the section of the base data is `C¹` there.
 * `IsCompactlyVaryingFloerFamily.floerConformalFamilySection_eq_zero`: solutions are zeros of `Ψ`.
 
 ## References
@@ -353,7 +353,7 @@ variable [FiniteDimensional ℝ P]
 /-- **The extended operator is Fredholm.** If the linearized operator `D_{q,u}` is Fredholm and the
 parameter space `P` has finite dimension, the extended operator is Fredholm, of index
 `ind D_{q,u} + dim P`. -/
-theorem isFredholm_floerConformalExtendedOperator (ω : SymplecticForm V)
+theorem isFredholm_and_index_floerConformalExtendedOperator (ω : SymplecticForm V)
     (hD : (ω.floerConformalW1pOperator U ρ p (J q) (Ks q) (Kt q) u).IsFredholm) :
     (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q).IsFredholm ∧
       (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q).index =
@@ -373,7 +373,8 @@ theorem bijective_floerConformalExtendedOperator (ω : SymplecticForm V)
     (hi : (ω.floerConformalW1pOperator U ρ p (J q) (Ks q) (Kt q) u).index +
       Module.finrank ℝ P ≤ 0) :
     Bijective (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q) := by
-  obtain ⟨hF, hind⟩ := ω.isFredholm_floerConformalExtendedOperator (J := J) (Ks := Ks) (Kt := Kt) hD
+  obtain ⟨hF, hind⟩ :=
+    ω.isFredholm_and_index_floerConformalExtendedOperator (J := J) (Ks := Ks) (Kt := Kt) hD
   exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hF.finite_ker hs (hind ▸ hi)
 
 end FiniteDimensional
@@ -611,11 +612,11 @@ theorem coeFn_floerConformalFamilySection
 /-- **The section of a family is jointly smooth in the map and the parameter.** Let the data be a
 family of order `n` that varies over a compact set, let `2 < p < ∞`, and let `w` be as in
 `TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily.coeFn_floerConformalFamilySection`. If the
-conformal Floer section of the data at the base parameter is of class `C^m`, `m ≤ n + 1`, then the
-section
-`(ξ, q) ↦ ρ^(-1/2) F_q(w + ξ)` of the family is `C^m` at every pair with `q ∈ O`. For `m = 1` the
-hypothesis on the base data is provided by `TauCeti.SymplecticForm.contDiff_floerConformalSection`,
-and for `m = 2` by `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`. -/
+conformal Floer section of the data at the base parameter is of class `C^m` at `ξ`, `m ≤ n + 1`,
+then the section `(ξ, q) ↦ ρ^(-1/2) F_q(w + ξ)` of the family is `C^m` at `(ξ, q)` for every
+`q ∈ O`. For `m = 1` the hypothesis on the base data is provided by
+`TauCeti.SymplecticForm.contDiff_floerConformalSection`, and for `m = 2` by
+`TauCeti.SymplecticForm.contDiff_two_floerConformalSection`. -/
 theorem contDiffAt_floerConformalFamilySection
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p)
@@ -623,11 +624,13 @@ theorem contDiffAt_floerConformalFamilySection
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
       (areaMeasure U ρ)) {m : WithTop ℕ∞} (hm : m ≤ n + 1)
-    (hS : ContDiff ℝ m (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w))
-    {r : ConformalSobolev.W1p V U ρ p × P} (hr : r.2 ∈ O) :
+    {r : ConformalSobolev.W1p V U ρ p × P}
+    (hS : ContDiffAt ℝ m
+      (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w) r.1)
+    (hr : r.2 ∈ O) :
     ContDiffAt ℝ m (ω.floerConformalFamilySection hρ J Ks Kt w) r := by
   obtain ⟨T, hT, hTr⟩ := h.exists_floerConformalFamilySection_eq hρ hp hpt hw hwB hwF
-  refine ((hS.contDiffAt.comp r contDiffAt_fst).add ((hT r hr).of_le hm)).congr_of_eventuallyEq ?_
+  refine ((hS.comp r contDiffAt_fst).add ((hT r hr).of_le hm)).congr_of_eventuallyEq ?_
   filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hr)] with r' hr'
   exact (hTr r' hr').1
 
@@ -787,10 +790,10 @@ private theorem floerConformalExtendedOperator_ae_eq
 /-- **The derivative of the section of a family is the extended operator.** Let the data be a family
 that varies over a compact set, let `2 < p < ∞`, let `w` be a reference map as in
 `TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily.coeFn_floerConformalFamilySection`,
-differentiable on `U`, and let the section of the base data be `C¹`. Let `u` be `C¹` on `U` with
-`ρ^(-1/2) ∂t u` bounded, and let `x ∈ W^{1,p}_0(U, V)` be the class of the orthonormal jet of `u -
-w`. Then for every parameter `q ∈ O` the derivative of the section of the family at `(x, q)` is the
-extended operator `(η, μ) ↦ D_{q,u} η + S μ`. -/
+differentiable on `U`. Let `u` be `C¹` on `U` with `ρ^(-1/2) ∂t u` bounded, let
+`x ∈ W^{1,p}_0(U, V)` be the class of the orthonormal jet of `u - w`, and let the section of the
+base data be `C¹` at `x`. Then for every parameter `q ∈ O` the derivative of the section of the
+family at `(x, q)` is the extended operator `(η, μ) ↦ D_{q,u} η + S μ`. -/
 theorem fderiv_floerConformalFamilySection
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p)
@@ -798,16 +801,18 @@ theorem fderiv_floerConformalFamilySection
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
       (areaMeasure U ρ))
-    (hS : ContDiff ℝ 1 (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w))
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hS : ContDiffAt ℝ 1
+      (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) w) x)
     (hq : q ∈ O) (hu : ContDiffOn ℝ 1 u U) {B' : ℝ}
-    (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B') {x : ConformalSobolev.W1p V U ρ p}
+    (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B')
     (hx : (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (u - w)) :
     fderiv ℝ (ω.floerConformalFamilySection hρ J Ks Kt w) (x, q) =
       ω.floerConformalExtendedOperator U ρ p J Ks Kt u q := by
   have hUo := hρ.isWeight.isOpen
   have hwc : ContinuousOn w U := fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt
   have hΨ := (h.contDiffAt_floerConformalFamilySection hρ hp hpt hwc hwB hwF
-    (by exact_mod_cast Nat.le_add_left 1 n) hS (r := (x, q)) hq).differentiableAt one_ne_zero
+    (by exact_mod_cast Nat.le_add_left 1 n) (r := (x, q)) hS hq).differentiableAt one_ne_zero
   refine ContinuousLinearMap.ext fun ⟨η, μ⟩ ↦ Lp.ext ?_
   -- Along a line the section is represented by the Floer operator in jet form, whose derivative is
   -- computed at every point.

@@ -104,13 +104,13 @@ private theorem add_mul_supportedInCarrierMap_zero (q : P) :
 
 /-- **The perturbed data are a family over the parameters and the perturbations.** Let the data vary
 over the compact set `Z ⊆ U`, let `C ⊆ U × V` be compact, and let `χ` be a function of the parameter
-of class `C^(n+2)`. Then the data `(J_q, K_{s,q} + χ(q) h, K_{t,q})`, with parameter the pair of
-`q ∈ O` and of an element `h` of the separable Banach carrier of smooth Hamiltonians supported in
+of class `C^(n+2)` on `O`. Then the data `(J_q, K_{s,q} + χ(q) h, K_{t,q})`, with parameter the pair
+of `q ∈ O` and of an element `h` of the separable Banach carrier of smooth Hamiltonians supported in
 `C`, are a family that varies over the union of `Z` and the projection of `C` to `U`, with base
 parameter `(a, 0)`. -/
 theorem IsCompactlyVaryingFloerFamily.perturbed
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ) :
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 2) χ O) :
     IsCompactlyVaryingFloerFamily ω U ρ (Z ∪ Prod.fst '' (C : Set ((ℝ × ℝ) × V)))
       (O ×ˢ (univ : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C))) (a, 0) n (fun r ↦ J r.1)
       (fun r z y ↦ Ks r.1 z y + χ r.1 * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2 (z, y))
@@ -121,10 +121,11 @@ theorem IsCompactlyVaryingFloerFamily.perturbed
   subset := union_subset h.subset (image_subset_iff.2 fun _ hz ↦ (hCU hz).1)
   contDiffOn_structure := h.contDiffOn_structure.comp_prodMap_prodMap_fst univ
   contDiffOn_ds := (h.contDiffOn_ds.comp_prodMap_prodMap_fst univ).add
-    ((hχ.comp contDiff_fst.fst.fst).mul
+    ((hχ.comp (s := ((O ×ˢ univ) ×ˢ U) ×ˢ univ) contDiff_fst.fst.fst.contDiffOn
+      fun _ hr ↦ hr.1.1.1).mul
       (((contDiff_supportedInCarrierMap_apply ((ℝ × ℝ) × V) ℝ ⊤ C).of_le
         (WithTop.coe_le_coe.2 (le_top (a := ((n + 2 : ℕ) : ℕ∞))))).comp
-        (contDiff_fst.fst.snd.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))).contDiffOn
+        (contDiff_fst.fst.snd.prodMk (contDiff_fst.snd.prodMk contDiff_snd))).contDiffOn)
   contDiffOn_dt := h.contDiffOn_dt.comp_prodMap_prodMap_fst univ
   eq_base := fun r hr z hz hzZ ↦ by
     obtain ⟨h₁, h₂, h₃⟩ := h.eq_base r.1 hr.1 z hz fun hz' ↦ hzZ (.inl hz')
@@ -142,7 +143,7 @@ theorem IsCompactlyVaryingFloerFamily.perturbed
 direction `k` it is `-χ(q) X_k(u)`. -/
 private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inr
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 2) χ O)
     (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (b k : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
     ω.floerParameterDeriv (fun r : P × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C ↦ J r.1)
       (fun r z y ↦ Ks r.1 z y + χ r.1 * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2 (z, y))
@@ -186,7 +187,7 @@ private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inr
 family perturbed by a fixed Hamiltonian. -/
 private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inl
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hU : IsOpen U)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 2) χ O)
     (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (b : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
     ω.floerParameterDeriv J
         (fun q z y ↦ Ks q z y + χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C b (z, y)) Kt u q z =
@@ -205,7 +206,7 @@ Hamiltonian `b`, and in the direction of a perturbation `k` it is `χ(q)` times 
 variation of `k` along `u`. -/
 private theorem IsCompactlyVaryingFloerFamily.floerConformalExtendedOperator_perturbed_apply
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : IsWeight U ρ)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 2) χ) (hq : q ∈ O)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 2) χ O) (hq : q ∈ O)
     (hu : ContDiffOn ℝ 1 u U) (b k : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)
     (η : ConformalSobolev.W1p V U ρ p) (μ : P) :
     ω.floerConformalExtendedOperator U ρ p
@@ -254,7 +255,7 @@ parameters and the perturbations is onto at `(q, b)`. -/
 private theorem IsCompactlyVaryingFloerFamily.surjective_floerConformalExtendedOperator_perturbed
     [UniformConvexSpace V] (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
     (hρ : IsWeight U ρ) (hUc : IsPreconnected U) (hp : 1 < p) (hpt : p ≠ ∞)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ) (hq : q ∈ O)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 3) χ O) (hq : q ∈ O)
     (hχq : χ q ≠ 0) (hJJ : ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
     (hu : ∀ z ∈ U, ContDiffAt ℝ 2 u z) {B : ℝ}
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -267,7 +268,7 @@ private theorem IsCompactlyVaryingFloerFamily.surjective_floerConformalExtendedO
       (fun r z y ↦ Ks r.1 z y + χ r.1 * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2 (z, y))
       (fun r ↦ Kt r.1) u (q, b)) := by
   have hu₁ : ContDiffOn ℝ 1 u U := fun z hz ↦ ((hu z hz).of_le one_le_two).contDiffWithinAt
-  have hχ' : ContDiff ℝ ((n + 1 : ℕ) + 2) χ := by exact_mod_cast hχ
+  have hχ' : ContDiffOn ℝ ((n + 1 : ℕ) + 2) χ O := by exact_mod_cast hχ
   have hP := h.perturbed hCU hχ'
   have hqb : (q, b) ∈ O ×ˢ (univ : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)) :=
     ⟨hq, mem_univ _⟩
@@ -297,7 +298,7 @@ its derivative in the pair is the extended operator of the family perturbed by `
 private theorem IsCompactlyVaryingFloerFamily.exists_universalSection
     [UniformConvexSpace V] (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 3) χ O)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
     (hw : ∀ z ∈ U, DifferentiableAt ℝ w z) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
@@ -320,7 +321,7 @@ private theorem IsCompactlyVaryingFloerFamily.exists_universalSection
               χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C b (z, y)) (Kt q) u).IsFredholm →
             Surjective (fderiv ℝ Φ ((x, q), b))) := by
   have hwc : ContinuousOn w U := fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt
-  have hχ' : ContDiff ℝ ((n + 1 : ℕ) + 2) χ := by exact_mod_cast hχ
+  have hχ' : ContDiffOn ℝ ((n + 1 : ℕ) + 2) χ O := by exact_mod_cast hχ
   have hP := h.perturbed hCU hχ'
   -- The hypotheses on the base data, for the perturbed family at the base parameter `(a, 0)`.
   rw [← add_mul_supportedInCarrierMap_zero (Ks := Ks) (χ := χ) (C := C) a] at hwF hS
@@ -332,13 +333,14 @@ private theorem IsCompactlyVaryingFloerFamily.exists_universalSection
     (fun r z y ↦ Ks r.1 z y + χ r.1 * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2 (z, y))
     (fun r ↦ Kt r.1) w ∘ e, fun r hr ↦ ContDiffAt.comp r
       (hP.contDiffAt_floerConformalFamilySection hρ hp hpt hwc hwB hwF hle
-        (by exact_mod_cast hS) (r := e r) ⟨hr, mem_univ _⟩) e.contDiff.contDiffAt,
+        (r := e r) (by exact_mod_cast hS.contDiffAt) ⟨hr, mem_univ _⟩) e.contDiff.contDiffAt,
     fun b q hq u ⟨hu, ⟨x, hx⟩, ⟨B', hB'⟩, huF⟩ ↦ ⟨x, ?_, ?_⟩⟩
   · exact hP.floerConformalFamilySection_eq_zero hρ hp hpt hw hwB hwF (q := (q, b))
       ⟨hq, mem_univ _⟩ (fun z hz ↦ (hu z hz).differentiableAt two_ne_zero) huF hx
   have hu₁ : ContDiffOn ℝ 1 u U := fun z hz ↦ ((hu z hz).of_le one_le_two).contDiffWithinAt
   have hd := hP.fderiv_floerConformalFamilySection hρ hp hpt hw hwB hwF
-    (hS.of_le (by exact_mod_cast Nat.le_add_left 1 n)) (q := (q, b)) ⟨hq, mem_univ _⟩ hu₁ hB' hx
+    (hS.of_le (by exact_mod_cast Nat.le_add_left 1 n)).contDiffAt (q := (q, b))
+    ⟨hq, mem_univ _⟩ hu₁ hB' hx
   rw [e.comp_right_fderiv, ContinuousLinearEquiv.prodAssoc_apply, hd]
   refine ⟨ContinuousLinearMap.ext fun ⟨η, μ⟩ ↦ ?_, fun hχq hC hD ↦ ?_⟩
   · refine (h.floerConformalExtendedOperator_perturbed_apply hρ.isWeight hCU hχ' hq hu₁ b 0 η
@@ -354,9 +356,10 @@ connected with a weight `ρ` of bounded geometry, and let `2 < p < ∞`. Let `(J
 `q ∈ O`, be a family of Floer data that varies over a compact subset of `U`
 (`TauCeti.SymplecticForm.IsCompactlyVaryingFloerFamily`), with a finite-dimensional space `P` of
 parameters, with `J_q² = -1`, of class `C^(n+2)` for `J` and `C^(n+3)` for the Hamiltonians. Let `C
-⊆ U × V` be compact, and let `χ : P → ℝ` be `C^(n+3)`. Let `w` be a reference map, differentiable on
-`U` with `ρ^(-1/2) ∂t w` bounded, whose Floer operator `ρ^(-1/2) F_a(w)` for the base data lies in
-`Lᵖ`, and let the conformal Floer section of the base data around `w` be of class `C^(n+1)`.
+⊆ U × V` be compact, and let `χ : P → ℝ` be `C^(n+3)` on `O`. Let `w` be a reference map,
+differentiable on `U` with `ρ^(-1/2) ∂t w` bounded, whose Floer operator `ρ^(-1/2) F_a(w)` for the
+base data lies in `Lᵖ`, and let the conformal Floer section of the base data around `w` be of class
+`C^(n+1)`.
 
 Then for all perturbations `h` in a residual subset of the separable Banach carrier of smooth
 Hamiltonians supported in `C`, the family `(J_q, K_{s,q} + χ(q) h, K_{t,q})` is regular where
@@ -369,7 +372,7 @@ theorem mem_residual_setOf_forall_surjective_floerConformalExtendedOperator
     [FiniteDimensional ℝ P] [UniformConvexSpace V]
     (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a (n + 1) J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ (n + 3) χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ (n + 3) χ O)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
     (hw : ∀ z ∈ U, DifferentiableAt ℝ w z) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
@@ -407,8 +410,9 @@ theorem mem_residual_setOf_forall_surjective_floerConformalExtendedOperator
   · have := hr.2.2.2
     exact_mod_cast (show (D r).index.toNat + 1 ≤ n + 1 by omega)
   obtain ⟨x, hx₀, hx₁, hx₂⟩ := hsol b q hq u hu
-  obtain ⟨hF, hi⟩ := ω.isFredholm_floerConformalExtendedOperator (J := J) (Ks := fun q z y ↦
-    Ks q z y + χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C b (z, y)) (Kt := Kt) hD
+  obtain ⟨hF, hi⟩ := ω.isFredholm_and_index_floerConformalExtendedOperator (J := J)
+    (Ks := fun q z y ↦ Ks q z y + χ q * supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C b (z, y))
+    (Kt := Kt) hD
   have hDx : D ((x, q), b) = _ := hx₁
   have hreg := isRegularParameterOn_iff.1 hb (x, q)
     ⟨hq, hx₂ hχq hC hD, hDx ▸ hF, by rw [hDx, hi]; exact hind⟩ hx₀
@@ -436,7 +440,7 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator
     {B : ι → ℝ} {n : ι → ℕ}
     (h : ∀ i, IsCompactlyVaryingFloerFamily ω U ρ Z O a (n i + 1) J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ∀ i, ContDiff ℝ (n i + 3) χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ∀ i, ContDiffOn ℝ (n i + 3) χ O)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
     (hw : ∀ i, ∀ z ∈ U, DifferentiableAt ℝ (w i) z)
     (hwB : ∀ i z, ‖(√(ρ z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ B i)
@@ -484,7 +488,7 @@ theorem frequently_nhds_zero_forall_bijective_floerConformalExtendedOperator
     [FiniteDimensional ℝ P] [UniformConvexSpace V] {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → V}
     {B : ι → ℝ} (h : IsCompactlyVaryingFloerFamily ω U ρ Z O a 1 J Ks Kt)
     (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiff ℝ 3 χ)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ContDiffOn ℝ 3 χ O)
     (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
     (hw : ∀ i, ∀ z ∈ U, DifferentiableAt ℝ (w i) z)
     (hwB : ∀ i z, ‖(√(ρ z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ B i)
