@@ -45,9 +45,9 @@ theorem isBoundedAtImInfty_of_norm_le_mul_im_pow {f : ℍ → ℂ} (hf : MDiff f
   have hgb {w : ℂ} (hw : 0 ≤ w.im) : ‖g w‖ ≤ |A| * (w.im + b) ^ n := by
     have hpos : 0 < (w + b * Complex.I).im := him w ▸ add_pos_of_nonneg_of_pos hw hb
     have hτ := h ⟨_, hpos⟩ (by
-      rw [UpperHalfPlane.im, him]
+      rw [UpperHalfPlane.mk_im, him]
       exact (le_max_left B 1).trans (le_add_of_nonneg_left hw))
-    rw [UpperHalfPlane.im, him] at hτ
+    rw [UpperHalfPlane.mk_im, him] at hτ
     simp only [hg, Function.comp_apply, ofComplex_apply_of_im_pos hpos]
     exact hτ.trans (mul_le_mul_of_nonneg_right (le_abs_self A) (by positivity))
   have hbound {w : ℂ} (hw : 0 ≤ w.im) : ‖g w‖ ≤ |A| * b ^ n := by

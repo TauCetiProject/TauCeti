@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.PolynomialGrowth
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
@@ -35,10 +36,11 @@ up to one of finitely many constant factors, one of finitely many translates of 
 `g • i`, so it is `O(Im (g • i)^{|k|/2})`; and `Im (g • i) ≤ H(x)²`.
 
 **From the height to the cusps.** The height is right invariant under `GL₂(Ô)`, which contains the
-diagonal image of `SL₂(ℤ)`. So moderate growth of `φ` bounds `f ∣[k] δ` on a vertical strip by a
-power of `Im z`, uniformly in `δ ∈ SL₂(ℤ)`. Replacing `δ` by `δ Tᵐ` gives the same bound on every
-translate of the strip, and a holomorphic function with such a bound is bounded at `i∞` by the
-Phragmén–Lindelöf principle. This direction needs no hypothesis on `J` or `η`.
+diagonal image of `SL₂(ℤ)`. So moderate growth of `φ` bounds `f ∣[k] δ` on the part `Im z ≥ 1` of a
+vertical strip by a power of `Im z`, uniformly in `δ ∈ SL₂(ℤ)`. Replacing `δ` by `δ Tᵐ` gives the
+same bound on every translate of this region, and a holomorphic function with such a bound is
+bounded at `i∞` by the Phragmén–Lindelöf principle. This direction needs no hypothesis on `J` or
+`η`.
 
 ## Main results
 
@@ -71,37 +73,12 @@ namespace AdelicGL2
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂˣ} {k : ℤ} {f : ℍ → ℂ}
   {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
 
-/-- The diagonal image of `SL₂(ℤ)` in `GL₂(𝔸_f)` lies in `GL₂(Ô)`. -/
-private theorem map_mapGL_mem_range_integralGL (δ : SL(2, ℤ)) :
-    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ) ∈
-      (integralGL ℚ (Fin 2) (R := ℤ)).range := by
-  have hint : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ) =
-      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL := by
-    ext i j
-    simp [mapGL_coe_matrix]
-  rw [hint, ← principalLevel_top]
-  exact map_algebraMap_mem_principalLevel fun _ _ ↦ Submodule.mem_top
-
 /-- The kernel of `η`, as a subgroup of `GL₂(𝔸_f)`, is open. -/
 private theorem isOpen_map_ker (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hη : IsOpen (η.ker : Set J)) :
     IsOpen ((η.ker.map J.subtype : Subgroup _) : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
   rw [Subgroup.coe_map]
   exact hJ.isOpenMap_subtypeVal _ hη
-
-/-- If `f ∣[k] δ` is bounded at `i∞` for `δ ∈ SL₂(ℤ)`, then so is `f ∣[k] q` for `q ∈ GL₂(ℚ)`. -/
-private theorem isBoundedAtImInfty_slash_rat
-    (H : ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)))
-    (q : GL (Fin 2) ℚ) :
-    IsBoundedAtImInfty (f ∣[k] GeneralLinearGroup.map (algebraMap ℚ ℝ) q) := by
-  obtain ⟨δ, hδ⟩ := OnePoint.exists_mem_SL2 ℤ (q • (∞ : OnePoint ℚ))
-  have ht : ((mapGL ℚ δ)⁻¹ * q) 1 0 = 0 :=
-    OnePoint.smul_infty_eq_self_iff.mp (by rw [mul_smul, ← hδ, inv_smul_smul])
-  have hq : GeneralLinearGroup.map (algebraMap ℚ ℝ) q =
-      mapGL ℝ δ * GeneralLinearGroup.map (algebraMap ℚ ℝ) ((mapGL ℚ δ)⁻¹ * q) := by
-    rw [← map_mapGL (S := ℚ) (T := ℝ), ← map_mul, mul_inv_cancel_left]
-  rw [hq, SlashAction.slash_mul]
-  exact IsBoundedAtImInfty.slash k (by rw [GeneralLinearGroup.map_apply, ht, map_zero]) (H δ)
 
 /-! ### From the cusps to the height -/
 
@@ -193,7 +170,9 @@ theorem IsAdelicLift.hasModerateGrowth
     (H : ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ))) :
     HasModerateGrowth height φ := by
   obtain ⟨C, hC0, hC⟩ := exists_bound_mul_ofFinite_of_mem_range_integralGL hJ hdet hη
-    hf h (isBoundedAtImInfty_slash_rat H)
+    hf h (fun q ↦ by
+      simpa only [ModularForm.rat_slash] using
+        isBoundedAtImInfty_rat_slash_of_forall_SL2Z H q)
   refine hasModerateGrowth_iff.mpr ⟨2 * (|(k : ℝ)| / 2), by positivity, C, hC0, fun x ↦ ?_⟩
   obtain ⟨γ, g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq
     (isOpenEmbedding_integralGL ℚ (Fin 2) (R := ℤ)).isOpen_range
@@ -201,7 +180,7 @@ theorem IsAdelicLift.hasModerateGrowth
   -- Move `g • i` into the fundamental domain.
   obtain ⟨δ, hδ⟩ := ModularGroup.exists_smul_mem_fd (g • UpperHalfPlane.I)
   set δf := GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ) with hδf
-  have hδK : δf ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range := map_mapGL_mem_range_integralGL δ
+  have hδK : δf ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range := map_mapGL_mem_range_integralGL ℚ δ
   have hx : ofRat γ * ofReal g * ofFinite u =
       ofRat (γ * (mapGL ℚ δ)⁻¹) * ofReal (mapGL ℝ δ * g) * ofFinite (δf * u) :=
     glEquiv.injective (by simp [hδf, mul_assoc])
@@ -238,8 +217,8 @@ private theorem IsAdelicLift.norm_slash_mapGL (h : IsAdelicLift J η k f φ) (δ
     map_mapGL, unitarySlash_mapGL, Units.val_one, one_mul, norm_mul, norm_zpow, Complex.norm_real,
     Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
-/-- Moderate growth of `φ` bounds `f ∣[k] δ` on a vertical strip, uniformly in `δ ∈ SL₂(ℤ)`: the
-height is right invariant under `SL₂(ℤ)`, embedded at the finite places. -/
+/-- Moderate growth of `φ` bounds `f ∣[k] δ` on the part `Im z ≥ 1` of a vertical strip, uniformly
+in `δ ∈ SL₂(ℤ)`: the height is right invariant under `SL₂(ℤ)`, embedded at the finite places. -/
 private theorem IsAdelicLift.exists_norm_slash_le (h : IsAdelicLift J η k f φ)
     (hφ : HasModerateGrowth height φ) :
     ∃ (A : ℝ) (n : ℕ), ∀ (δ : SL(2, ℤ)) (τ : ℍ), |τ.re| ≤ 1 → 1 ≤ τ.im →
@@ -253,7 +232,7 @@ private theorem IsAdelicLift.exists_norm_slash_le (h : IsAdelicLift J η k f φ)
     rw [h.norm_slash_mapGL]
     refine (hC _).trans (mul_le_mul (le_abs_self C) ?_ (pow_nonneg (height_pos _).le m)
       (abs_nonneg C))
-    rw [height_mul_ofFinite _ (inv_mem (map_mapGL_mem_range_integralGL δ))]
+    rw [height_mul_ofFinite _ (inv_mem (map_mapGL_mem_range_integralGL ℚ δ))]
     refine pow_le_pow_left₀ (height_pos _).le ((le_self_pow₀ (one_le_height _) two_ne_zero).trans
       ((height_ofReal_toSL2R_sq_le hre hτ).trans_eq ?_)) m
     norm_num

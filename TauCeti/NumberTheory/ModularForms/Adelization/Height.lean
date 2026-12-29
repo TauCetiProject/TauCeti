@@ -10,8 +10,8 @@ public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
-import Mathlib.NumberTheory.NumberField.ProductFormula
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 /-!
 # The height on `GL₂(𝔸)` over `ℚ`
@@ -24,7 +24,7 @@ over `AdeleRing (𝓞 ℚ) ℚ`; the two are compared along `NumberField.adeleEx
 This file compares the height with the imaginary part on the upper half-plane. Write
 `x = γ g u` with `γ ∈ GL₂(ℚ)`, `g ∈ GL₂(ℝ)` and `u ∈ GL₂(Ô)`. Then `Im (g • i) ≤ H(x)²`, whatever
 the decomposition. In the other direction the height of the section `z ↦ toSL2R z` satisfies
-`H² = O(Im z)` on vertical strips.
+`H² = O(Im z)` on the part `Im z ≥ 1` of a vertical strip.
 
 ## Main definitions
 
@@ -34,10 +34,12 @@ the decomposition. In the other direction the height of the section `z ↦ toSL2
 
 * `TauCeti.AdelicGL2.one_le_height`, `TauCeti.AdelicGL2.height_inv`,
   `TauCeti.AdelicGL2.height_mul_le`: the basic properties of the height.
+* `TauCeti.AdelicGL2.continuous_height`: the height is continuous.
 * `TauCeti.AdelicGL2.height_mul_ofFinite`: the height is right invariant under `GL₂(Ô)`.
 * `TauCeti.AdelicGL2.height_ofReal`: the height of a real matrix.
 * `TauCeti.AdelicGL2.im_smul_I_le_height_sq`: the bound `Im (g • i) ≤ H(γ g u)²`.
-* `TauCeti.AdelicGL2.height_ofReal_toSL2R_sq_le`: the bound on vertical strips.
+* `TauCeti.AdelicGL2.height_ofReal_toSL2R_sq_le`: the bound on the part `Im z ≥ 1` of a
+  vertical strip.
 
 ## References
 
@@ -81,6 +83,12 @@ theorem height_mul_le (x y : GL (Fin 2) (AdeleRing ℤ ℚ)) :
     height (x * y) ≤ height x * height y := by
   rw [height_def, map_mul]
   exact dualAugmentedHeight_mul_le _ _
+
+/-- The height is continuous. -/
+@[fun_prop]
+theorem continuous_height : Continuous height :=
+  continuous_dualAugmentedHeight.comp
+    (continuous_adeleExtension ℤ ℚ (𝓞 ℚ) ℚ).generalLinearGroup_map
 
 /-! ### The local factors -/
 
@@ -135,9 +143,6 @@ private theorem entriesAndInv_glEquiv_snd (x : GL (Fin 2) (AdeleRing ℤ ℚ))
   · rw [entriesAndInv_inl, entriesAndInv_inl, glEquiv_snd_apply]
   · rw [entriesAndInv_inr, entriesAndInv_inr, ← Prod.snd_inv, ← map_inv, glEquiv_snd_apply]
 
-private theorem mult_infinitePlace : Rat.infinitePlace.mult = 1 :=
-  InfinitePlace.mult_isReal ⟨_, Rat.isReal_infinitePlace⟩
-
 /-- The height is the local height of the real component times the product of the local heights of
 the finite components. -/
 private theorem height_eq (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
@@ -147,7 +152,8 @@ private theorem height_eq (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
           (GeneralLinearGroup.map (finiteComponent v) (glEquiv x).2).entriesAndInv := by
   rw [height_def, dualAugmentedHeight_def, adelicTupleHeight_def]
   congr 1
-  · rw [Fintype.prod_subsingleton _ Rat.infinitePlace, mult_infinitePlace, pow_one,
+  · rw [Fintype.prod_subsingleton _ Rat.infinitePlace,
+      Rat.isReal_infinitePlace.mult_eq_one, pow_one,
       euclideanLocalHeight_def, euclideanLocalHeight_def]
     simp only [entriesAndInv_map, Function.comp_apply, norm_adeleExtension_fst,
       entriesAndInv_glEquiv_fst]
@@ -187,16 +193,11 @@ private theorem supLocalHeight_map_of_mem_range_integralGL {u : GL (Fin 2) (Fini
 theorem height_mul_ofFinite (x : GL (Fin 2) (AdeleRing ℤ ℚ))
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     height (x * ofFinite u) = height x := by
-  have hle (b : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) {w : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-      (hw : w ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) (v : HeightOneSpectrum (𝓞 ℚ)) :
-      supLocalHeight (GeneralLinearGroup.map (finiteComponent v) (b * w)).entriesAndInv ≤
-        supLocalHeight (GeneralLinearGroup.map (finiteComponent v) b).entriesAndInv := by
-    rw [map_mul]
-    exact (supLocalHeight_entriesAndInv_mul_le _ _).trans_eq
-      (by rw [supLocalHeight_map_of_mem_range_integralGL hw, mul_one])
   rw [height_eq, height_eq, map_mul, glEquiv_ofFinite, Prod.fst_mul, Prod.snd_mul, mul_one]
-  refine congrArg _ (finprod_congr fun v ↦ (hle _ hu v).antisymm ?_)
-  simpa only [mul_inv_cancel_right] using hle ((glEquiv x).2 * u) (inv_mem hu) v
+  refine congrArg _ (finprod_congr fun v ↦ ?_)
+  rw [map_mul]
+  exact supLocalHeight_entriesAndInv_mul_of_eq_one _
+    (supLocalHeight_map_of_mem_range_integralGL hu v)
 
 /-- **The height of a real matrix** is the local height of its entries and those of its inverse. -/
 theorem height_ofReal (g : GL (Fin 2) ℝ) :
@@ -205,25 +206,6 @@ theorem height_ofReal (g : GL (Fin 2) ℝ) :
   simp only [map_one, supLocalHeight_entriesAndInv_one, finprod_one, mul_one]
 
 /-! ### The imaginary part is bounded by the height -/
-
-/-- If `b_v` bounds the `v`-adic absolute value of `c ∈ ℚ^×` for every finite place `v`, then
-`1 ≤ |c| ∏ b_v`, by the product formula. -/
-private theorem one_le_abs_mul_finprod {c : ℚ} (hc : c ≠ 0) {b : HeightOneSpectrum (𝓞 ℚ) → ℝ}
-    (hb : Function.HasFiniteMulSupport b)
-    (h : ∀ v, ‖algebraMap ℚ (v.adicCompletion ℚ) c‖ ≤ b v) : 1 ≤ |(c : ℝ)| * ∏ᶠ v, b v := by
-  have hv (v : HeightOneSpectrum (𝓞 ℚ)) :
-      FinitePlace.equivHeightOneSpectrum.symm v c = ‖algebraMap ℚ (v.adicCompletion ℚ) c‖ := by
-    rw [FinitePlace.equivHeightOneSpectrum_symm_apply,
-      Subsingleton.elim (algebraMap ℚ (v.adicCompletion ℚ)) (FinitePlace.embedding v)]
-  have hinf : Rat.infinitePlace c = |(c : ℝ)| := by simp
-  have hprod := prod_abs_eq_one (K := ℚ) hc
-  rw [Fintype.prod_subsingleton _ Rat.infinitePlace, mult_infinitePlace, pow_one, hinf,
-    ← finprod_comp_equiv FinitePlace.equivHeightOneSpectrum.symm] at hprod
-  rw [← hprod]
-  refine mul_le_mul_of_nonneg_left (finprod_le_finprod₀ ?_ (fun v ↦ apply_nonneg _ c) hb
-    fun v ↦ (hv v).trans_le (h v)) (abs_nonneg _)
-  exact (FinitePlace.hasFiniteMulSupport hc).comp_of_injective
-    FinitePlace.equivHeightOneSpectrum.symm.injective
 
 /-- A nonzero entry of `γ` or `γ⁻¹`, for `γ ∈ GL₂(ℚ)`, is at least the inverse of the product of the
 local heights of `γ` at the finite places. -/
@@ -234,18 +216,15 @@ private theorem one_le_abs_entriesAndInv_mul_finprod {γ : GL (Fin 2) ℚ}
   have hγ := hasFiniteMulSupport_supLocalHeight_map
     (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ)
   simp only [map_finiteComponent_map_algebraMap] at hγ
-  refine one_le_abs_mul_finprod hs hγ fun v ↦ ?_
-  simpa only [entriesAndInv_map, Function.comp_apply] using norm_apply_le_supLocalHeight
-    (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv s
-
-private theorem sq_add_sq_le_euclideanLocalHeight_sq {ι : Type*} [Fintype ι] (x : ι → ℝ) {s t : ι}
-    (hst : s ≠ t) : x s ^ 2 + x t ^ 2 ≤ euclideanLocalHeight x ^ 2 := by
-  classical
-  refine le_trans ?_ (sum_norm_sq_le_euclideanLocalHeight_sq x)
-  have h := Finset.sum_le_univ_sum_of_nonneg (s := {s, t}) (f := fun i ↦ ‖x i‖ ^ 2)
-    fun i ↦ sq_nonneg _
-  rw [Finset.sum_pair hst] at h
-  simpa only [Real.norm_eq_abs, sq_abs] using h
+  have hinf : Rat.infinitePlace (γ.entriesAndInv s) = |((γ.entriesAndInv s : ℚ) : ℝ)| := by simp
+  have h := one_le_prod_mul_finprod_of_norm_le hs hγ fun v ↦ by
+    -- The two `ℚ`-algebra structures on the completion agree, as ring homomorphisms from `ℚ` do.
+    refine (congrArg norm (RingHom.congr_fun
+      (Subsingleton.elim _ (algebraMap ℚ (v.adicCompletion ℚ))) _)).trans_le ?_
+    simpa only [entriesAndInv_map, Function.comp_apply] using norm_apply_le_supLocalHeight
+      (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv s
+  rwa [Fintype.prod_subsingleton _ Rat.infinitePlace, Rat.isReal_infinitePlace.mult_eq_one,
+    pow_one, hinf] at h
 
 private theorem one_le_sq_add_sq_mul_sq {e a b m n E P : ℝ} (he : e = a * m + b * n)
     (hmn : m ^ 2 + n ^ 2 ≤ E ^ 2) (h : 1 ≤ |e| * P) : 1 ≤ (a ^ 2 + b ^ 2) * (E * P) ^ 2 := by
@@ -332,8 +311,9 @@ theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)
     · have h := congrArg (fun A : GL (Fin 2) ℝ ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) 1 j) hinv
       simpa only [← map_inv, GeneralLinearGroup.map_apply, eq_ratCast, Units.val_mul,
         Matrix.mul_apply, Fin.sum_univ_two] using h
-    · simpa only [entriesAndInv_inr] using sq_add_sq_le_euclideanLocalHeight_sq M.entriesAndInv
-        (s := .inr (0, j)) (t := .inr (1, j)) (by simp)
+    · simpa only [entriesAndInv_inr, Real.norm_eq_abs, sq_abs] using
+        norm_sq_add_norm_sq_le_euclideanLocalHeight_sq M.entriesAndInv
+          (i := .inr (0, j)) (j := .inr (1, j)) (by simp)
   · -- The left column of `γ = M g⁻¹` has a nonzero entry.
     obtain ⟨i, hi⟩ : ∃ i, γ i 0 ≠ 0 := by
       by_contra! h
@@ -348,8 +328,9 @@ theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)
         Fin.sum_univ_two] at h
       rw [h]
       ring
-    · simpa only [entriesAndInv_inl] using sq_add_sq_le_euclideanLocalHeight_sq M.entriesAndInv
-        (s := .inl (i, 0)) (t := .inl (i, 1)) (by simp)
+    · simpa only [entriesAndInv_inl, Real.norm_eq_abs, sq_abs] using
+        norm_sq_add_norm_sq_le_euclideanLocalHeight_sq M.entriesAndInv
+          (i := .inl (i, 0)) (j := .inl (i, 1)) (by simp)
 
 /-! ### The height on vertical strips -/
 
