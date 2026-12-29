@@ -140,54 +140,27 @@ private theorem isSigma_zero_validSuffix {A E : Set ℕ}
     (Primrec.list_length.comp Primrec.snd).computableIn
   exact ((IsSigma.imp hbit hmem).forall_lt hlen).of_eq fun _ => Iff.rfl
 
-/-- Truncating the reservoir of `c` to elements at or above `m`. -/
-private def CohesiveCond.restrictGe {A : Set ℕ} (c : CohesiveCond A) (m : ℕ)
-    (hm : c.bits.length ≤ m) :
+/-- Appending a suffix `δ` to `c.bits` and cutting the reservoir to `≥ (c.bits ++ δ).length`. -/
+private def CohesiveCond.extendSuffix {A : Set ℕ} (c : CohesiveCond A) (δ : List Bool) :
     CohesiveCond A where
-  bits := c.bits
-  reservoir := c.reservoir ∩ Set.Ici m
+  bits := c.bits ++ δ
+  reservoir := c.reservoir ∩ Set.Ici (c.bits ++ δ).length
   infinite := by
-    have heq : c.reservoir ∩ Set.Ici m = c.reservoir \ Set.Iio m := by
+    have heq : c.reservoir ∩ Set.Ici (c.bits ++ δ).length =
+        c.reservoir \ Set.Iio (c.bits ++ δ).length := by
       ext x
       simp [Set.mem_Ici, Set.mem_Iio, not_lt]
     rw [heq]
-    exact c.infinite.sdiff (Set.finite_Iio m)
+    exact c.infinite.sdiff (Set.finite_Iio (c.bits ++ δ).length)
   turingReducible :=
     c.turingReducible.inter_oracle
-      ((Primrec.nat_le.comp (Primrec.const m) Primrec.id).computablePred.oracle_turingReducible _)
-  ge_length _ hx := hm.trans hx.2
-
-private theorem CohesiveCond.restrictGe_reservoir_subset {A : Set ℕ} (c : CohesiveCond A)
-    (m : ℕ) (hm : c.bits.length ≤ m) : (c.restrictGe m hm).reservoir ⊆ c.reservoir :=
-  Set.inter_subset_left
-
-private theorem CohesiveCond.restrictGe_reservoir_ge {A : Set ℕ} (c : CohesiveCond A)
-    (m : ℕ) (hm : c.bits.length ≤ m) {x : ℕ} (hx : x ∈ (c.restrictGe m hm).reservoir) :
-    m ≤ x :=
-  hx.2
-
-private theorem CohesiveCond.le_of_restrictGe {A : Set ℕ} (c : CohesiveCond A) (m : ℕ)
-    (hm : c.bits.length ≤ m) : c ≤ c.restrictGe m hm :=
-  ⟨List.prefix_rfl, fun _ hG => ⟨hG.1, fun x hlo hx =>
-    c.restrictGe_reservoir_subset m hm (hG.2 x hlo hx)⟩⟩
-
-/-- Appending a suffix `δ` to `c.bits` and cutting the reservoir to `≥ (c.bits ++ δ).length`. -/
-private def CohesiveCond.extendSuffix {A : Set ℕ} (c : CohesiveCond A) (δ : List Bool) :
-    CohesiveCond A :=
-  let c₁ := c.restrictGe (c.bits ++ δ).length (by simp)
-  { bits := c.bits ++ δ
-    reservoir := c₁.reservoir
-    infinite := c₁.infinite
-    turingReducible := c₁.turingReducible
-    ge_length := fun _ hx => hx.2 }
+      ((Primrec.nat_le.comp (Primrec.const (c.bits ++ δ).length)
+        Primrec.id).computablePred.oracle_turingReducible _)
+  ge_length _ hx := hx.2
 
 private theorem CohesiveCond.extendSuffix_bits {A : Set ℕ} (c : CohesiveCond A) (δ : List Bool) :
     (c.extendSuffix δ).bits = c.bits ++ δ :=
   rfl
-
-private theorem CohesiveCond.extendSuffix_reservoir_subset {A : Set ℕ} (c : CohesiveCond A)
-    (δ : List Bool) : (c.extendSuffix δ).reservoir ⊆ c.reservoir :=
-  Set.inter_subset_left
 
 private theorem CohesiveCond.compat_of_extendSuffix {A : Set ℕ} {c : CohesiveCond A}
     {δ : List Bool} {G : Set ℕ} (hδ : ValidSuffix c.bits c.reservoir δ)
@@ -198,7 +171,7 @@ private theorem CohesiveCond.compat_of_extendSuffix {A : Set ℕ} {c : CohesiveC
       rw [List.getElem?_eq_getElem hhi, Option.some.injEq]
       exact (hG.1.mem_iff_getElem hhi).1 hx
     exact validSuffix_of_getElem? hδ hlo hhi hget
-  · exact c.extendSuffix_reservoir_subset δ (hG.2 x (Nat.le_of_not_lt hhi) hx)
+  · exact Set.inter_subset_left (hG.2 x (Nat.le_of_not_lt hhi) hx)
 
 private theorem exists_validSuffix_evaln_of_mem_eval_join {A G : Set ℕ} {c : CohesiveCond A}
     (hG : c.Compat G) {e : Code} {n y : ℕ} (hy : y ∈ Code.eval (G.join A).oracle e n) :
@@ -208,20 +181,14 @@ private theorem exists_validSuffix_evaln_of_mem_eval_join {A G : Set ℕ} {c : C
   classical
   obtain ⟨k, d, hout, hk⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hy
   let m := max c.bits.length k
-  let w' := (List.range m).map fun z => decide (z ∈ G)
   obtain ⟨δ, hδeq⟩ := hG.1.prefix_map_range (le_max_left c.bits.length k)
-  have hδeq' : c.bits ++ δ = w' := hδeq
-  have hw'ext : G.ExtendsBits w' := Set.extendsBits_map_range G m
-  have hvalid : ValidSuffix c.bits c.reservoir δ := by
-    intro i hi htrue
-    have hlt : c.bits.length + i < w'.length := by rw [← hδeq', List.length_append]; omega
-    have hbit : w'[c.bits.length + i] = true := by
-      simp only [← hδeq', List.getElem_append_right (Nat.le_add_right _ _),
-        Nat.add_sub_cancel_left]
-      rwa [List.getD_eq_getElem _ _ hi] at htrue
-    exact hG.2 _ (Nat.le_add_right _ _) ((hw'ext.mem_iff_getElem hlt).2 hbit)
+  have hw'ext : G.ExtendsBits (c.bits ++ δ) := hδeq.symm ▸ Set.extendsBits_map_range G m
+  have hvalid : ValidSuffix c.bits c.reservoir δ := fun i hi htrue =>
+    hG.2 _ (Nat.le_add_right _ _)
+      (((Set.extendsBits_append.1 hw'ext).2 (List.getElem?_eq_getElem hi)).2
+        (by rwa [List.getD_eq_getElem _ _ hi] at htrue))
   exact ⟨δ, k, d, hvalid,
-    hδeq'.symm ▸ hk (A.joinBits w') hw'ext.join_joinBits (by simp [w', m]; omega), hout⟩
+    hk (A.joinBits (c.bits ++ δ)) hw'ext.join_joinBits (by simp [hδeq]; omega), hout⟩
 
 /-- Total decoder of candidate suffix/fuel pairs from natural-number codes. -/
 private def decodeAvoidCand (m : ℕ) : List Bool × ℕ :=
@@ -448,7 +415,7 @@ private theorem exists_avoidStep {A : Set ℕ} (c : CohesiveCond A) {T : Set (Li
           rw [heq, Set.oracle_apply]; exact Part.mem_some _
         obtain ⟨δ', k', d, hδ', hd, -⟩ := exists_validSuffix_evaln_of_mem_eval_join hG hmem
         rw [CohesiveCond.extendSuffix_bits] at hd hδ'
-        exact hdiv δ' k' (fun i hi ht => c.extendSuffix_reservoir_subset δ (hδ' i hi ht))
+        exact hdiv δ' k' (fun i hi ht => Set.inter_subset_left (hδ' i hi ht))
           (Option.isSome_iff_exists.2 ⟨d, by simpa [List.append_assoc] using hd⟩)
     · push Not at htree
       obtain ⟨δ, k, σ, hδ, hσ, hnotT⟩ := htree
@@ -462,14 +429,14 @@ private theorem exists_avoidStep {A : Set ℕ} (c : CohesiveCond A) {T : Set (Li
     rw [heq, Set.oracle_apply, Part.mem_some_iff] at hmem
     by_cases hn : n ∈ pathSet f <;> simp [hn] at hmem <;> contradiction
 
-/-- Forcing step that adds one element to the committed prefix and restricts the reservoir to
-either `S` or `Sᶜ`. -/
+/-- Forcing step that adds an element `m ≥ i` to the committed prefix and restricts the reservoir
+to either `S` or `Sᶜ`. -/
 private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
-    (hSA : TuringReducible S.oracle A.oracle) :
+    (hSA : TuringReducible S.oracle A.oracle) (i : ℕ) :
     ∃ c' : CohesiveCond A, c ≤ c' ∧
-      (∃ m ∈ c.reservoir, m < c'.bits.length ∧ c'.bits[m]? = some true) ∧
+      (∃ m, i ≤ m ∧ m < c'.bits.length ∧ c'.bits[m]? = some true) ∧
       (c'.reservoir ⊆ S ∨ c'.reservoir ⊆ Sᶜ) := by
-  obtain ⟨m, hm⟩ := c.infinite.nonempty
+  obtain ⟨m, hm, him⟩ := c.infinite.exists_gt i
   have hmlen : c.bits.length ≤ m := c.ge_length m hm
   let δ := List.replicate (m - c.bits.length) false ++ [true]
   have hδvalid : ValidSuffix c.bits c.reservoir δ := by
@@ -493,24 +460,24 @@ private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
       fun x hx => c₁.ge_length x hx.1⟩,
       ⟨List.prefix_append _ _, fun G hG =>
         c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩⟩,
-      ⟨m, hm, hm_lt, hm_bit⟩, Or.inl Set.inter_subset_right⟩
+      ⟨m, him.le, hm_lt, hm_bit⟩, Or.inl Set.inter_subset_right⟩
   · have hScA : TuringReducible Sᶜ.oracle A.oracle :=
       (S.oracle_compl_turingEquivalent).1.trans hSA
     refine ⟨⟨c₁.bits, c₁.reservoir ∩ Sᶜ, hinf, c₁.turingReducible.inter_oracle hScA,
       fun x hx => c₁.ge_length x hx.1⟩,
       ⟨List.prefix_append _ _, fun G hG =>
         c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩⟩,
-      ⟨m, hm, hm_lt, hm_bit⟩, Or.inr Set.inter_subset_right⟩
+      ⟨m, him.le, hm_lt, hm_bit⟩, Or.inr Set.inter_subset_right⟩
 
 private theorem CohesiveCond.compat_bitLimit {A : Set ℕ} {seq : ℕ → CohesiveCond A}
-    (hmono : Monotone seq) (hlen : ∀ x, ∃ t, x < (seq t).bits.length) (s : ℕ) :
+    (hmono : Monotone seq) (s : ℕ) :
     (seq s).Compat (TauCeti.bitLimit fun t => (seq t).bits) := by
   have hpref : ∀ t, (seq t).bits <+: (seq (t + 1)).bits := fun t => (hmono (Nat.le_succ t)).1
   refine ⟨TauCeti.extendsBits_bitLimit hpref s, fun x hlo hx => ?_⟩
-  obtain ⟨t₀, ht₀⟩ := hlen x
+  obtain ⟨t₀, ht₀⟩ := TauCeti.mem_bitLimit.1 hx
   let t := max s t₀
   have hxlt : x < (seq t).bits.length :=
-    lt_of_lt_of_le ht₀ (hmono (le_max_right s t₀)).1.length_le
+    lt_of_lt_of_le (List.getElem?_eq_some_iff.1 ht₀).1 (hmono (le_max_right s t₀)).1.length_le
   have hbit : (seq t).bits[x]? = some true :=
     (TauCeti.mem_bitLimit_iff_getElem?_of_lt hpref hxlt).1 hx
   let G₀ : Set ℕ := {z | (seq t).bits[z]? = some true}
@@ -535,10 +502,8 @@ theorem exists_isCohesive_forall_isPath_not_turingReducible_join {A : Set ℕ} {
     | Sum.inl i =>
       ⟨{c | (c.reservoir ⊆ R i ∨ c.reservoir ⊆ (R i)ᶜ) ∧
           ∃ m, i ≤ m ∧ m < c.bits.length ∧ c.bits[m]? = some true}, fun c => by
-        let c₁ := c.restrictGe (max c.bits.length i) (le_max_left _ _)
-        obtain ⟨c', hle, ⟨m, hm, hm_lt, hm_bit⟩, hdiv⟩ := exists_cohesiveStep c₁ (hR i)
-        exact ⟨c', ⟨hdiv, m, (le_max_right _ _).trans (c.restrictGe_reservoir_ge _ _ hm),
-          hm_lt, hm_bit⟩, (c.le_of_restrictGe _ _).trans hle⟩⟩
+        obtain ⟨c', hle, hm, hdiv⟩ := exists_cohesiveStep c (hR i) i
+        exact ⟨c', ⟨hdiv, hm⟩, hle⟩⟩
     | Sum.inr e =>
       ⟨{c | ∀ G, c.Compat G → ∀ f : ℕ → Bool, IsPath f T →
           Code.eval (G.join A).oracle e ≠ (pathSet f).oracle}, fun c => by
@@ -549,10 +514,7 @@ theorem exists_isCohesive_forall_isPath_not_turingReducible_join {A : Set ℕ} {
   have hmono : Monotone seq := Order.sequenceOfCofinals.monotone c₀ 𝒟
   have hmem : ∀ q, ∃ s, seq s ∈ 𝒟 q := fun q => ⟨_, Order.sequenceOfCofinals.encode_mem c₀ 𝒟 q⟩
   let G := TauCeti.bitLimit fun s => (seq s).bits
-  have hcompat : ∀ s, (seq s).Compat G :=
-    CohesiveCond.compat_bitLimit hmono fun x => by
-      obtain ⟨s, -, m, hge, hlt, -⟩ := hmem (Sum.inl (x + 1))
-      exact ⟨s, by omega⟩
+  have hcompat : ∀ s, (seq s).Compat G := CohesiveCond.compat_bitLimit hmono
   refine ⟨G, Set.isCohesive_iff.2 ⟨Set.infinite_of_forall_exists_gt fun a => ?_, fun i => ?_⟩,
     fun f hf hfc => ?_⟩
   · obtain ⟨s, -, m, hge, -, hbit⟩ := hmem (Sum.inl (a + 1))
