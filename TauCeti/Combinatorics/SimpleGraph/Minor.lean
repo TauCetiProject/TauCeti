@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 
 /-!
 # Graph minors
@@ -229,13 +229,15 @@ private theorem isMinor_top_fin_three_of_not_isAcyclic (h : ¬ G.IsAcyclic) :
           · simp
           · exact r.connected_induce_support
         · intro i j hij
-          fin_cases i <;> fin_cases j <;>
-            simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Fin.reduceFinMk, top_adj, ne_eq,
-              zero_ne_one, one_ne_zero, Fin.reduceEq, not_false_eq_true, SimpleGraph.irrefl,
-              Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Set.mem_singleton_iff,
-              Set.mem_ofPred_eq, exists_eq_left] at hij ⊢
-          exacts [hva, ⟨w, r.start_mem_support, hvw⟩, hva.symm, ⟨z, r.end_mem_support, haz⟩,
-            ⟨w, r.start_mem_support, hvw.symm⟩, ⟨z, r.end_mem_support, haz.symm⟩]
+          -- The branch vector reduces to the two singletons and the support of r.
+          fin_cases i <;> fin_cases j <;> first
+            | exact (hij.ne rfl).elim
+            | exact ⟨v, rfl, a, rfl, hva⟩
+            | exact ⟨a, rfl, v, rfl, hva.symm⟩
+            | exact ⟨v, rfl, w, r.start_mem_support, hvw⟩
+            | exact ⟨w, r.start_mem_support, v, rfl, hvw.symm⟩
+            | exact ⟨a, rfl, z, r.end_mem_support, haz⟩
+            | exact ⟨z, r.end_mem_support, a, rfl, haz.symm⟩
 
 /-- A graph with `K₃` as a minor has a cycle. -/
 private theorem not_isAcyclic_of_isMinor_top_fin_three (h : G.IsMinor (⊤ : SimpleGraph (Fin 3))) :
@@ -290,13 +292,13 @@ theorem isMinor_completeBipartiteGraph_fin_one_fin_three_iff :
       Sum.inr_ne_inl (M.eq_of_mem_branch (hl i) h)
     have hll : ∀ {i j}, i ≠ j → l i ≠ l j := fun hij h ↦
       hij (Sum.inr_injective (M.eq_of_mem_branch (hl _) (h ▸ hl _)))
-    obtain ⟨w, _, hw⟩ := (M.connected _).exists_three_le_encard_neighborSet
+    obtain ⟨w, _, hw⟩ := (M.connected _).preconnected.exists_three_le_encard_neighborSet
       (hb 0) (hb 1) (hb 2) (hlB 0) (hlB 1) (hlB 2) (hbl 0) (hbl 1) (hbl 2)
       (hll (by decide)) (hll (by decide)) (hll (by decide))
     exact ⟨w, hw⟩
   · rintro ⟨v, hv⟩
     obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective (G.neighborSet v) 3).1 hv
-    have hadj : ∀ i, G.Adj v (f i) := hf
+    have hadj : ∀ i, G.Adj v (f i) := fun i ↦ (G.mem_neighborSet v (f i)).mp (hf i)
     refine IsMinor.of_injective ⟨Sum.elim (fun _ ↦ v) f, ?_⟩ ?_
     · rintro (i | i) (j | j) h <;> simp at h
       · exact hadj j

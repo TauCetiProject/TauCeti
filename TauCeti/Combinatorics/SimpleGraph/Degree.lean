@@ -12,9 +12,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -123,58 +121,6 @@ theorem ConnectedComponent.degree_induce_supp {V : Type*} {G : SimpleGraph V}
     (f := Embedding.induce (G := G) c.supp) (v := v) ?_
   intro w hw
   exact ⟨⟨w, (c.mem_supp_congr_adj hw).mp v.property⟩, rfl⟩
-
-section
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- If a connected vertex set `B` has three distinct outside neighbours `l₁`, `l₂`, `l₃`, adjacent
-to `b₁`, `b₂`, `b₃ ∈ B`, then some vertex in `B` has three distinct neighbours. -/
-theorem Connected.exists_three_le_encard_neighborSet {B : Set V} (hB : (G.induce B).Connected)
-    {b₁ b₂ b₃ l₁ l₂ l₃ : V} (hb₁ : b₁ ∈ B) (hb₂ : b₂ ∈ B) (hb₃ : b₃ ∈ B) (hl₁ : l₁ ∉ B)
-    (hl₂ : l₂ ∉ B) (hl₃ : l₃ ∉ B) (h₁ : G.Adj b₁ l₁) (h₂ : G.Adj b₂ l₂) (h₃ : G.Adj b₃ l₃)
-    (h₁₂ : l₁ ≠ l₂) (h₁₃ : l₁ ≠ l₃) (h₂₃ : l₂ ≠ l₃) :
-    ∃ w ∈ B, 3 ≤ (G.neighborSet w).encard := by
-  classical
-  let f : G.induce B →g G := (Embedding.induce B).toHom
-  -- walks of `G.induce B`, mapped to `G`, stay in `B`
-  have hsupp : ∀ {x y : B} (r : (G.induce B).Walk x y), ∀ z ∈ (r.map f).support, z ∈ B :=
-    fun r ↦ r.forall_mem_support_map_induce
-  let p := (hB.preconnected ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩).some.toPath
-  let q := (hB.preconnected ⟨b₃, hb₃⟩ ⟨b₁, hb₁⟩).some
-  -- The induced embedding sends each subtype vertex to its underlying vertex.
-  let r : G.Walk b₁ b₂ := p.val.map f
-  let t : G.Walk b₃ b₁ := q.map f
-  have hp : r.IsPath := Walk.IsPath.map Subtype.val_injective p.isPath
-  -- Extend the path at both ends so that every original vertex is interior.
-  let P := Walk.cons h₁.symm (r.concat h₂)
-  have ha : l₁ ∉ r.support := fun h ↦ hl₁ (hsupp p.val _ h)
-  have hb : l₂ ∉ r.support := fun h ↦ hl₂ (hsupp p.val _ h)
-  have hP : P.IsPath := (hp.concat hb h₂).cons (by simp [Walk.support_concat, ha, h₁₂])
-  -- The walk from the third neighbour enters the original path along an extra edge.
-  let Q := Walk.cons h₃.symm t
-  obtain ⟨d, hd, hn, hs⟩ := Q.exists_boundary_dart {x | x ∉ r.support}
-    (fun h ↦ hl₃ (hsupp p.val _ h)) (fun h ↦ h r.start_mem_support)
-  change d.fst ∉ r.support at hn
-  have hw : d.snd ∈ r.support := not_not.mp hs
-  have hwB := hsupp p.val _ hw
-  have hends : d.fst ≠ l₁ ∧ d.fst ≠ l₂ := by
-    rcases List.mem_cons.mp (Q.dart_fst_mem_support_of_mem_darts hd) with he | he
-    · rw [he]
-      exact ⟨h₁₃.symm, h₂₃.symm⟩
-    · have hmem := hsupp q _ he
-      exact ⟨ne_of_mem_of_not_mem hmem hl₁, ne_of_mem_of_not_mem hmem hl₂⟩
-  have hoff : d.fst ∉ P.support := by simp [P, Walk.support_concat, hn, hends.1, hends.2]
-  obtain ⟨x, y, hxy, hx, hy⟩ := hP.exists_ne_toSubgraph_adj
-    (show d.snd ∈ P.support by simp [P, Walk.support_concat, hw])
-    (ne_of_mem_of_not_mem hwB hl₁) (ne_of_mem_of_not_mem hwB hl₂)
-  have hne : ∀ z ∈ P.toSubgraph.verts, z ≠ d.fst :=
-    fun z hz he ↦ hoff (he ▸ P.mem_verts_toSubgraph.mp hz)
-  refine ⟨d.snd, hwB, ?_⟩
-  rw [← Set.encard_eq_three.2 ⟨x, y, d.fst, hxy, hne _ hx.snd_mem, hne _ hy.snd_mem, rfl⟩]
-  exact Set.encard_le_encard (by simp [Set.insert_subset_iff, hx.adj_sub, hy.adj_sub, d.adj.symm])
-
-end
 
 /-- **`k` distinct neighbours of `v` other than a given vertex `x`, indexed by `Fin k`, from a
 degree greater than `k`.** -/
