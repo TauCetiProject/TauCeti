@@ -166,8 +166,10 @@ instance faithfulSMul_quotient_fixedPointsSubfield (U : OpenNormalSubgroup Gal(L
     rw [QuotientGroup.eq]
     refine (IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen).le
       ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_)
-    have hx' : x ∈ FixedPoints.subfield U.toSubgroup L := fun u ↦
-      (IntermediateField.mem_fixedField_iff _ _).1 hx u u.property
+    -- Membership in `FixedPoints.subfield` is by definition the condition `∀ u, u • x = x`.
+    have hx' : x ∈ FixedPoints.subfield U.toSubgroup L := fun u ↦ by
+      rw [Subgroup.smul_def, AlgEquiv.smul_def]
+      exact (IntermediateField.mem_fixedField_iff _ _).1 hx u u.property
     have h₁₂ : σ₁ x = σ₂ x := by
       simpa using congrArg Subtype.val (h ⟨x, hx'⟩)
     rw [AlgEquiv.mul_apply, ← h₁₂, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
