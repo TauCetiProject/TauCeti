@@ -265,22 +265,31 @@ theorem exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs {ι : Type*} {
       (∀ᶠ s in atTop, ∀ t ∈ I, b₁ s t ≤ C * exp (-(κ * s))) ∧
       (∀ᶠ s in atBot, ∀ t ∈ I, a₂ s t ≤ C * exp (κ * s)) ∧
       ∀ᶠ s in atTop, ∀ t ∈ I, b₂ s t ≤ C * exp (-(κ * s)) := by
-  -- Weaken both estimates to the smaller rate and the larger constant.
-  have hle {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
-      C' * exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * exp (-(min κ₁ κ₂ * |s|)) :=
-    mul_exp_neg_mul_le_mul_exp_neg_mul hC' ((abs_nonneg _).trans (le_max_left _ _)) hκ'
-      (abs_nonneg s)
-  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
-  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
-  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_, ?_⟩
-  · filter_upwards [eventually_le_atBot (-R₁), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using ((h₁ s t ht).1 hs).trans (hle (min_le_left _ _) hC₁ s)
-  · filter_upwards [eventually_ge_atTop R₁, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using ((h₁ s t ht).2 hs).trans (hle (min_le_left _ _) hC₁ s)
-  · filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using ((h₂ s t ht).1 hs).trans (hle (min_le_right _ _) hC₂ s)
-  · filter_upwards [eventually_ge_atTop R₂, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using ((h₂ s t ht).2 hs).trans (hle (min_le_right _ _) hC₂ s)
+  -- Reflect the bounds near `-∞` to `+∞` and combine the four of them.
+  have hend {f : ℝ → ι → ℝ} {κ' C' R' : ℝ} (hκ' : 0 < κ')
+      (hf : ∀ s, R' ≤ s → ∀ t ∈ I, f s t ≤ C' * exp (-(κ' * |s|))) :
+      ∃ κ > 0, ∃ A, ∀ᶠ s in atTop, ∀ t : I, f s t ≤ A * exp (-(κ * s)) :=
+    ⟨κ', hκ', C', by
+      filter_upwards [eventually_ge_atTop R', eventually_ge_atTop 0] with s hs hs0 t
+      simpa only [abs_of_nonneg hs0] using hf s hs t t.property⟩
+  obtain ⟨κ, hκ, C, h⟩ := exists_pos_eventually_forall_le_mul_exp (α := I)
+    (f := ![fun s t ↦ a₁ (-s) t, fun s t ↦ b₁ s t, fun s t ↦ a₂ (-s) t, fun s t ↦ b₂ s t])
+    fun i ↦ by
+      fin_cases i
+      · exact hend hκ₁ fun s hs t ht ↦ by simpa using (h₁ (-s) t ht).1 (neg_le_neg hs)
+      · exact hend hκ₁ fun s hs t ht ↦ (h₁ s t ht).2 hs
+      · exact hend hκ₂ fun s hs t ht ↦ by simpa using (h₂ (-s) t ht).1 (neg_le_neg hs)
+      · exact hend hκ₂ fun s hs t ht ↦ (h₂ s t ht).2 hs
+  have hbot := tendsto_neg_atBot_atTop.eventually h
+  refine ⟨κ, hκ, C, ?_, ?_, ?_, ?_⟩
+  · filter_upwards [hbot] with s hs t ht
+    simpa using hs 0 ⟨t, ht⟩
+  · filter_upwards [h] with s hs t ht
+    simpa using hs 1 ⟨t, ht⟩
+  · filter_upwards [hbot] with s hs t ht
+    simpa using hs 2 ⟨t, ht⟩
+  · filter_upwards [h] with s hs t ht
+    simpa using hs 3 ⟨t, ht⟩
 
 /-- **One choice of constants for the neck, beyond it and on the ends.** Bounds
 `f_k(s, t) ≤ C_A e^{-κ_A (R_k - |s - R_k|)}` on the neck `|s - R_k| ≤ R_k - ρ_A` and

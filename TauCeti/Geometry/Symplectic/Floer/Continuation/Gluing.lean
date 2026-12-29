@@ -260,10 +260,11 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
         ((fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
           ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁ ↔ η = ξ R))
     {G : ℝ → C(ℝ × ℝ, V)}
-    (hG : ∀ R z, G R z = preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0))) :
+    (hG : ∀ R > R₀, ∀ z,
+      G R z = preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0))) :
     ContinuousOn G (Ioi R₀) := by
   have hmem {R : ℝ} (hR : R > R₀) : ⇑(G R) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁ :=
-    funext (hG R) ▸ ((hξ R hR).2.2 _ (hξ R hR).1 (hξ R hR).2.1).2 rfl
+    funext (hG R hR) ▸ ((hξ R hR).2.2 _ (hξ R hR).1 (hξ R hR).2.1).2 rfl
   obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hK hJt hx₀
     hx₁
   intro R' hR'
@@ -282,7 +283,7 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
   -- By uniqueness `f` is the cylinder at `R'`.
   obtain ⟨η, hηr, rfl, hη⟩ := exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly hq
     hqt ((contDiff_uncurry_preglue_of_mem hcyl hH hJ hx hu hv).of_le (by simp))
-    (fun n ↦ (hξ _ (haR n)).2.1) ha (fun n ↦ hG (a n))
+    (fun n ↦ (hξ _ (haR n)).2.1) ha (fun n ↦ hG (a n) (haR n))
     (fun n ↦ contDiff_of_mem_floerCylinderSet (hE (hmem (haR n))))
     (contDiff_of_mem_floerCylinderSet hf) hlim hdlim
   have hη0 : pointConstraint q (zu - (R', 0)) lu η = 0 := by
@@ -293,7 +294,7 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
     exact ((pointConstraint_apply _ _ _).symm.trans (hξ _ (haR n)).1).symm
   have hηξ : η = ξ R' := ((hξ R' hR').2.2 η hη0 hηr).1
     (mem_connectingCylinderSet_of_mem_floerCylinderSet hcyl hH hHper hJ hK hJt hx hu hv hq hqt hf)
-  rwa [hηξ, ← funext (hG R')] at hlim
+  rwa [hηξ, ← funext (hG R' hR')] at hlim
 
 end Weak
 
@@ -602,7 +603,7 @@ theorem exists_continuousOn_connectingCylinderSpace_tendstoLocallyUniformly
   have hGv : TendstoLocallyUniformly (fun R ↦ ⇑(G R)) v atTop :=
     tendstoLocallyUniformly_preglue_add_continuousValue_add hξ0
   refine ⟨R₀, G, continuousOn_of_forall_mem_connectingCylinderSet_iff hcyl hH hHper hJ hK hJt hx
-    (hu.mono hsub) hv' hq hqt hx₀ hx₁ hξ hG,
+    (hu.mono hsub) hv' hq hqt hx₀ hx₁ hξ fun R _ ↦ hG R,
     fun R hR ↦ mem_connectingCylinderSpace.2 (((hξ R hR).2.2 _ (hξ R hR).1 (hξ R hR).2.1).2 rfl),
     ?_, hGv, fun C hCs hC ↦ ?_⟩
   · refine (tendstoLocallyUniformly_preglue_add_continuousValue_sub (x := x) (v := v) hξ0).congr

@@ -187,85 +187,6 @@ theorem eventually_exists_rightInverse_floerStripSobolevOperator_preglue (ω : S
 
 /-! ### The gluing theorem -/
 
-/-- **The Newton correction of an approximate strip for the datum `K = H_t dt`.** Under the bounds
-on `J`, `∂_y J` and `∂_y G` of `TauCeti.SymplecticForm.`
-`exists_eventually_exists_mem_range_ae_floer_preglue_add_continuousValueIccExtend`, let `w` be
-a continuous map with `∂t w` bounded by `B'`, let `Q` be a right inverse of `D_w` on `W^{1,q}_F`
-of norm at most `A`, and let the Floer operator of `w` lie in `L^q` with norm at most `δ`. If
-`2 A² Λ δ < 1`, `A Λ r < 1` and `2 A δ ≤ r`, where `Λ ≥ ‖e‖ (2 K + M B' + N)` for the norm
-`‖e‖` of the Sobolev embedding `e = continuousValueIccExtend F₀ F₁ q`, then there is a section `ξ`
-in the range of `Q`, of norm at most `2 A δ`, which is the unique `η` in the range of `Q` with
-`‖η‖ ≤ r` for which `w + η` is a weak solution of the Floer equation. -/
-private theorem exists_mem_range_ae_floer_add_continuousValueIccExtend_iff (ω : SymplecticForm V)
-    (hq : 2 < q) (hqt : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H)) {C₀ : ℝ} {K L M N : ℝ≥0} (hJC : ∀ t y, ‖J t y‖ ≤ C₀)
-    (hJ'K : ∀ t y, ‖fderiv ℝ (J t) y‖ ≤ K) (hJ'L : ∀ t, LipschitzWith M (fderiv ℝ (J t)))
-    (hG'K : ∀ z y,
-      ‖fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y‖ ≤ L)
-    (hG'L : ∀ z, LipschitzWith N
-      (fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)))
-    {w : ℝ × ℝ → V} (hw : Continuous w) {B' : ℝ} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B')
-    {Q : Lp V q stripMeasure →L[ℝ] W1p F₀ F₁ q}
-    (hQ : (ω.floerStripSobolevOperator q F₀ F₁ (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-      w).comp Q = ContinuousLinearMap.id ℝ _)
-    (hF : MemLp (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) q stripMeasure)
-    {A δ Λ r : ℝ} (hQA : ‖Q‖ ≤ A)
-    (hFδ : (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) q
-      stripMeasure).toReal ≤ δ)
-    (hΛ : ‖continuousValueIccExtend F₀ F₁ q‖ * (2 * K + M * B' + N) ≤ Λ)
-    (hδ : 2 * A ^ 2 * Λ * δ < 1) (hr : A * Λ * r < 1) (hδr : 2 * A * δ ≤ r) :
-    ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * δ ∧ ∀ η ∈ range Q, ‖η‖ ≤ r → ((∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w z + continuousValueIccExtend F₀ F₁ q η z) (fderiv ℝ w z (0, 1) +
-          ((η : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValueIccExtend F₀ F₁ q η z)) = 0) ↔
-        η = ξ) := by
-  set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-  set D := ω.floerStripSobolevOperator q F₀ F₁ (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w
-  set Λ' := ‖continuousValueIccExtend F₀ F₁ q‖ * (2 * K + M * B' + N)
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
-  have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
-  have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
-  have hΛ'0 : 0 ≤ Λ' := by positivity
-  have hF0 : 0 ≤ (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) q
-      stripMeasure).toReal := ENNReal.toReal_nonneg
-  have hQA2 : 2 * ‖Q‖ ≤ 2 * A := by linarith
-  have hsmall : 2 * ‖Q‖ ^ 2 * Λ' * (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) w) q stripMeasure).toReal ≤ 2 * A ^ 2 * Λ * δ := by
-    have h₂ : 2 * ‖Q‖ ^ 2 ≤ 2 * A ^ 2 := by nlinarith [norm_nonneg Q]
-    exact mul_le_mul (mul_le_mul h₂ hΛ hΛ'0 (by positivity)) hFδ hF0
-      (mul_nonneg (by positivity) (hΛ'0.trans hΛ))
-  -- The Newton iteration around `w` has a solution of norm at most `2 ‖Q‖ ‖F(w)‖ ≤ 2 A δ`.
-  obtain ⟨ξ, hξQ, hξn, hξF⟩ := exists_mem_range_norm_le_ae_floer_add_continuousValueIccExtend
-    (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc hGc hJ'c
-    hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd (fun z y ↦ hJ'K z.2 y)
-    (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun z ↦ (hX z (w z)).1) (fun z ↦ (hX z (w z)).2) hQ hF
-    (hsmall.trans_lt hδ)
-  have hξ : ‖ξ‖ ≤ 2 * A * δ := hξn.trans (mul_le_mul hQA2 hFδ hF0 (by linarith))
-  have hr0 : 0 ≤ r := (norm_nonneg ξ).trans (hξ.trans hδr)
-  -- An element of the range of `Q` is its own image under `Q ∘ D`.
-  have hrange {η : W1p F₀ F₁ q} (hη : η ∈ range Q) : η - Q (D η) = 0 := by
-    obtain ⟨a, rfl⟩ := hη
-    rw [show D (Q a) = a from DFunLike.congr_fun hQ a, sub_self]
-  -- The weak Floer equation with `G` is the one with the Hamiltonian vector field of `H`.
-  have hform (η : W1p F₀ F₁ q) := ae_floer_add_iff (ω := ω) (J := fun p ↦ J p.2)
-    (Ks := fun _ _ ↦ 0) (Kt := fun p ↦ H p.2) (w := w) (e := continuousValueIccExtend F₀ F₁ q) η
-  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hform
-  refine ⟨ξ, hξQ, hξ, fun η hηQ hηr ↦ ⟨fun hη ↦ ?_, ?_⟩⟩
-  · -- Two solutions in the `r`-ball with the same (zero) kernel component coincide.
-    have hlip := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add_continuousValueIccExtend
-      (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc hGc hJ'c
-      hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd (fun z y ↦ hJ'K z.2 y)
-      (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun z ↦ (hX z (w z)).1) (fun z ↦ (hX z (w z)).2) Q hηr
-      (hξ.trans hδr) ((hform η).2 hη) hξF
-    rw [hrange hηQ, hrange hξQ, sub_self, norm_zero] at hlip
-    have hpos : 0 < 1 - ‖Q‖ * Λ' * r :=
-      sub_pos.2 ((mul_le_mul_of_nonneg_right (mul_le_mul hQA hΛ hΛ'0 hA) hr0).trans_lt hr)
-    exact sub_eq_zero.1 (norm_eq_zero.1 (le_antisymm
-      (nonpos_of_mul_nonpos_right hlip hpos) (norm_nonneg _)))
-  · rintro rfl
-    exact (hform _).1 hξF
-
 /-- **Gluing two Floer strips broken at a chord.** Let `2 < q < ∞` and let `F₀`, `F₁` be subspaces
 of `V`. Let `J` be a `C¹` family of endomorphisms and `H` a `C²` Hamiltonian, with `J`, its
 derivative `∂_y J` and the derivative `∂_y G` of the zeroth-order term `G = -J X_H` of the Floer
@@ -358,9 +279,14 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add_continuousValueI
   obtain ⟨hM, hMn⟩ := hF q Fact.out
   have hR₂' : 2 * (8 * S) * (C'' * Real.exp (-(κ * R))) ≤ r := by
     simpa only [mul_assoc] using hR₂.le
-  obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_ae_floer_add_continuousValueIccExtend_iff ω hq hqt
-    hJ hH hJC hJ'K hJ'L hG'K hG'L (contDiff_preglue hx₁ hu hv).continuous (hB' R) hQ hM hQn hMn
-    (Λ := Λ) le_rfl (by simpa only [mul_assoc] using hR₁) hr₁ hR₂'
+  have hpt {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) := by fun_prop
+  obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq
+    (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) hq hqt (hJ.comp hpt)
+    contDiff_const (hH.comp hpt) (contDiff_preglue hx₁ hu hv).continuous.aestronglyMeasurable
+    (hB' R) (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG'K hG'L hQ hQn hM hMn
+    (by simpa only [mul_assoc, S, Λ] using hR₁) hR₂' hr₁
+  -- Move the Hamiltonian vector field into the `t`-derivative term.
+  simp only [ae_floer_add_iff, hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hξη
   exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩
 
 end TauCeti.SymplecticForm
