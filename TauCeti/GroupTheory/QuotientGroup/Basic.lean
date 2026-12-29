@@ -252,12 +252,10 @@ theorem _root_.Subgroup.eq_of_forall_mem_natCard_fixedBy_le {H K : Subgroup G}
     obtain ⟨⟨x, hx⟩⟩ := (Nat.card_pos_iff.mp
       (lt_of_lt_of_le (Nat.card_pos (α := fixedBy (G ⧸ K) g)) (h g hg))).1
     rw [mem_fixedBy, QuotientGroup.smul_eq_mk_mul] at hx
-    exact (QuotientGroup.eq_one_iff g).mp (mul_right_cancel (hx.trans (one_mul x).symm))
+    exact (QuotientGroup.eq_one_iff g).mp (mul_eq_right.mp hx)
   have hi : K.index ≤ H.index := by
     simpa [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h 1 K.one_mem
-  have heq := hi.antisymm (Nat.le_of_dvd index_pos (index_dvd_of_le hle))
-  have := finiteIndex_of_le hle
-  exact (eq_of_index_dvd_index hle heq.dvd).symm
+  exact (hle.eq_of_not_lt fun hlt ↦ hi.not_gt (index_strictAnti hlt)).symm
 
 /-- Left translation on the cosets of the trivial subgroup is left translation in the group.
 
