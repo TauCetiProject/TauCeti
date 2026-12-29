@@ -72,6 +72,8 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
 * `TauCeti.CoordTensor.coeff_diagonal_eq_ite`: the coordinates of a diagonal tensor.
+* `TauCeti.CoordTensor.diagonal_one_eq_unaryCast`: the diagonal tensor with all diagonal entries
+  `1` and one index of dimension `q` at every site is the unit tensor `Nat.unaryCast q`.
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.kroneckerPi_mulVec_coeff_diagonal`: a restriction of a diagonal tensor.
@@ -338,6 +340,14 @@ theorem isIntegralRestriction_sum_tag [CommSemiring K] [Fintype ι] [DecidableEq
     split_ifs <;> simp_all
 
 end Tag
+
+/-- **Labels are unit tensors.** The diagonal tensor with one index of dimension `q` at every site
+and all diagonal entries `1`, the label `Δ(q)`, is the natural number `Nat.unaryCast q`, the unit
+tensor `⟨q⟩`. -/
+theorem diagonal_one_eq_unaryCast [CommSemiring K] [Fintype ι] (q : ℕ) :
+    diagonal (fun _ : ι => q) (1 : Fin q → K) = Nat.unaryCast q := by
+  refine CoordTensor.ext (funext fun p => (dim_unaryCast q p).symm) fun x => ?_
+  simp [coeff_diagonal, coeff_unaryCast, Fintype.prod_boole]
 
 section Restriction
 

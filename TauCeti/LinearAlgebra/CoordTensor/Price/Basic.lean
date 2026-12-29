@@ -47,6 +47,8 @@ restrictions of each other.
   price is nonnegative at a tensor with a unit coordinate, so on nonzero tensors over a field.
 * `TauCeti.IsPrice.apply_eq_of_antisymmRel`: a price takes one value on nonzero tensors that are
   restrictions of each other.
+* `TauCeti.IsPrice.apply_add_le`: with at least one party, the sum constant also bounds direct
+  sums of nonzero tensors.
 * `TauCeti.isPrice_zero`: the zero function is a price.
 
 ## References
@@ -119,10 +121,32 @@ theorem apply_one [Nontrivial K] (hH : IsPrice H) : H 1 = 0 := by
 
 /-- A price takes one value on nonzero tensors that are restrictions of each other. -/
 theorem apply_eq_of_antisymmRel (hH : IsPrice H) {U T : CoordTensor K ι}
-    (h : AntisymmRel restrictLE U T) (hT : T.coeff ≠ 0) : H U = H T := by
-  have hU : U.coeff ≠ 0 := fun hU =>
-    hT (restrictLE_zero_iff.1 (h.2.trans (restrictLE_zero_iff.2 hU)))
-  exact le_antisymm (hH.mono hU hT h.1) (hH.mono hT hU h.2)
+    (h : AntisymmRel restrictLE U T) (hT : T.coeff ≠ 0) : H U = H T :=
+  have hU : U.coeff ≠ 0 := h.2.coeff_ne_zero hT
+  le_antisymm (hH.mono hU hT h.1) (hH.mono hT hU h.2)
+
+/-- **The sum constant bounds direct sums.** With at least one party, a price with sum constant `c`
+gives the direct sum `T + U` of two nonzero tensors at most the larger of their values plus `c`.
+The direct sum is the ordinary sum, in its format, of `T` and `U` each padded by a block of zeros,
+and these padded tensors are equivalent to `T` and `U`. -/
+theorem apply_add_le [Nonempty ι] (hH : IsPrice H) {c : ℝ} (hc : HasSumConst H c)
+    {T U : CoordTensor K ι} (hT : T.coeff ≠ 0) (hU : U.coeff ≠ 0) :
+    H (T + U) ≤ max (H T) (H U) + c := by
+  -- `T` and `U` padded to the format of `T + U` by the zero tensors of the formats of `U`, `T`.
+  have h₁ : AntisymmRel restrictLE (T + ⟨U.dim, 0⟩) T :=
+    antisymmRel_restrictLE_add_of_coeff_eq_zero T rfl
+  have h₂ : AntisymmRel restrictLE (⟨T.dim, 0⟩ + U) U :=
+    (antisymmRel_restrictLE_add_comm _ _).trans (antisymmRel_restrictLE_add_of_coeff_eq_zero U rfl)
+  have hsum : (T + ⟨U.dim, 0⟩).coeff + (⟨T.dim, 0⟩ + U).coeff = (T + U).coeff := by
+    funext x
+    simp only [coeff_add, Pi.add_apply, Pi.zero_apply, dite_eq_ite, ite_self, add_zero, zero_add]
+  have key := hasSumConst_iff.1 hc (T + U).dim _ _ (h₁.2.coeff_ne_zero hT)
+    (h₂.2.coeff_ne_zero hU) (hsum ▸ (restrictLE_self_add T U).coeff_ne_zero hT)
+  -- The tensors `⟨(T + U).dim, _⟩` of `key` are the padded tensors, whose formats agree with that
+  -- of `T + U` by the definition of the direct sum.
+  rw [hsum] at key
+  rw [← hH.apply_eq_of_antisymmRel h₁ hT, ← hH.apply_eq_of_antisymmRel h₂ hU]
+  exact key
 
 /-- With at least one party, a price is nonnegative at a tensor with a unit coordinate: the unit
 tensor `1` is a restriction of such a tensor, and `H 1 = 0`. -/

@@ -287,6 +287,22 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
 theorem coeff_one_ne_zero [Zero F] [One F] [NeZero (1 : F)] : (1 : CoordTensor F ι).coeff ≠ 0 :=
   Function.ne_iff.2 ⟨fun _ => ⟨0, by simp⟩, by simp⟩
 
+/-- Over a semiring without zero divisors, a Kronecker product of tensors has all its coordinates
+zero exactly when one of the factors does. -/
+theorem coeff_mul_eq_zero_iff [MulZeroClass F] [NoZeroDivisors F] {s t : CoordTensor F ι} :
+    (s * t).coeff = 0 ↔ s.coeff = 0 ∨ t.coeff = 0 := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_contra! hst
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hst.1
+    obtain ⟨y, hy⟩ := Function.ne_iff.1 hst.2
+    -- The index pairing `x p` with `y p` at every party, read back by `divNat` and `modNat`.
+    have hxy (p : ι) := finProdFinEquiv.symm_apply_apply (x p, y p)
+    simp only [finProdFinEquiv_symm_apply, Prod.ext_iff] at hxy
+    have h' := congrFun h fun p => finProdFinEquiv (x p, y p)
+    simp only [coeff_mul, fun p => (hxy p).1, fun p => (hxy p).2, Pi.zero_apply] at h'
+    exact mul_ne_zero hx hy h'
+  · rintro (h | h) <;> funext z <;> simp [h]
+
 /-- The unit tensor is a two-sided unit for the Kronecker product, as an equality of tensors: the
 dimensions of `1 * t` and `t * 1` are those of `t`. -/
 instance [MulOneClass F] : MulOneClass (CoordTensor F ι) where
@@ -868,6 +884,12 @@ theorem restrictLE_zero_iff {t : CoordTensor F ι} : t.restrictLE 0 ↔ t.coeff 
     rw [hA, h0, mulVec_zero]
   · rw [h, h0, mulVec_zero]
 
+/-- A tensor of which a tensor with a nonzero coordinate is a restriction has a nonzero
+coordinate itself. -/
+theorem restrictLE.coeff_ne_zero {s t : CoordTensor F ι} (h : s.restrictLE t) (hs : s.coeff ≠ 0) :
+    t.coeff ≠ 0 :=
+  fun ht => hs (restrictLE_zero_iff.1 (h.trans (restrictLE_zero_iff.2 ht)))
+
 /-- With at least one party, a tensor with a unit coordinate contains the unit tensor `1`. -/
 theorem one_restrictLE_of_isUnit_coeff [Nonempty ι] {t : CoordTensor F ι}
     {x : ∀ p, Fin (t.dim p)} (hx : IsUnit (t.coeff x)) :
@@ -896,6 +918,24 @@ theorem zero_restrictLE [Nonempty ι] (t : CoordTensor F ι) : (0 : CoordTensor 
 theorem restrictLE_self_add [Nonempty ι] (s t : CoordTensor F ι) : s.restrictLE (s + t) :=
   (antisymmRel_restrictLE_zero_add s).2.trans <|
     ((zero_restrictLE t).add (restrictLE_refl s)).trans (antisymmRel_restrictLE_add_comm t s).1
+
+/-- With at least one party, the unit tensors `⟨m⟩` grow with `m`. Over a nontrivial commutative
+semiring and with at least two parties the converse is
+`TauCeti.CoordTensor.unaryCast_restrictLE_unaryCast_iff`. -/
+theorem unaryCast_restrictLE_unaryCast [Nonempty ι] {m n : ℕ} (h : m ≤ n) :
+    (Nat.unaryCast m : CoordTensor F ι).restrictLE (Nat.unaryCast n) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  exact (restrictLE_self_add _ _).trans (antisymmRel_restrictLE_unaryCast_add m k).2
+
+omit [DecidableEq ι] in
+/-- With at least one party over a nontrivial semiring, the unit tensor `⟨n⟩` has a nonzero
+coordinate for `n ≠ 0`: it contains `⟨1⟩`, which is equivalent to the unit tensor `1`. -/
+theorem coeff_unaryCast_ne_zero [Nonempty ι] [Nontrivial F] {n : ℕ} (hn : n ≠ 0) :
+    (Nat.unaryCast n : CoordTensor F ι).coeff ≠ 0 := by
+  classical
+  exact (antisymmRel_restrictLE_unaryCast_one.2.trans
+    (unaryCast_restrictLE_unaryCast (Nat.one_le_iff_ne_zero.2 hn))).coeff_ne_zero
+      coeff_one_ne_zero
 
 /-- Adding to `s` a tensor `t` with zero coordinates, of any format, gives a tensor equivalent to
 `s`. -/

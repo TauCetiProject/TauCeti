@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.CoordTensor.Price.SpectralPoint
 public import TauCeti.LinearAlgebra.CoordTensor.Price.System
 public import TauCeti.LinearAlgebra.CoordTensor.WidthFunction
 
@@ -30,10 +31,12 @@ each finite set `S` of sites.
   is `0` on nonzero tensors with all legs at one site, and padding and the value of wires are those
   of `F`.
 
-For nonempty `S` with `W S > 0` such a price is `W S · log₂` of a spectral point on `S` by the
-normalisation lemma for prices; that lemma is not proved here. For `W S = 0` it vanishes on nonzero
-tensors
-(`TauCeti.IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero`).
+* *Spectral points.* For nonempty `S` with `W S > 0`, `S` has at least two sites, since `W`
+  vanishes on single sites, and the normalisation lemma for prices
+  (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`) makes `F` equal to `W S · log₂ Φ` on nonzero
+  tensors, for a point `Φ` of the asymptotic spectrum of restriction of tensors on `S`
+  (`TauCeti.IsLocalPrice.exists_mem_asymptoticSpectrum`). For `W S = 0` it vanishes on nonzero
+  tensors (`TauCeti.IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero`).
 
 ## Main definitions
 
@@ -48,6 +51,8 @@ tensors
   is a price on every finite set of sites.
 * `TauCeti.IsLocalPrice.sharedBitPrice_priceSystem`: on nonempty sets, the shared-bit price of
   its price system is the width function.
+* `TauCeti.IsLocalPrice.exists_mem_asymptoticSpectrum`: on a nonempty set of positive width, a
+  local price for the trivial absolute value is the width times `log₂` of a spectral point.
 
 ## References
 
@@ -149,6 +154,28 @@ theorem sharedBitPrice_priceSystem [PseudoMetricSpace X] (hdist : ∀ a b : X, d
     {S : Finset X} (hS : S.Nonempty) : (hF.priceSystem hdist).sharedBitPrice S = W S := by
   rw [PriceSystem.sharedBitPrice_def, price_priceSystem, hF.apply_diagonal_one_two hS,
     WithBot.unbotD_coe]
+
+/-- **A local price is the width times the logarithm of a spectral point.** On a nonempty finite set
+`S` of sites with `W S > 0`, a local price for the trivial absolute value is `W S · log₂ Φ` on
+nonzero tensors, for a point `Φ` of the asymptotic spectrum of restriction of tensors on `S`. -/
+theorem exists_mem_asymptoticSpectrum {S : Finset X} (hS : S.Nonempty) (hW : 0 < W S) :
+    ∃ Φ ∈ asymptoticSpectrum (restrictLE : CoordTensor K S → CoordTensor K S → Prop),
+      ∀ T : CoordTensor K S, T.coeff ≠ 0 → F S T = ((W S * Real.logb 2 (Φ T) : ℝ) : WithBot ℝ) := by
+  -- `W` vanishes on single sites, so `S` has at least two.
+  have : Nontrivial S := by
+    rcases hS.exists_eq_singleton_or_nontrivial with ⟨a, rfl⟩ | h
+    · exact absurd (hF.width_singleton a) hW.ne'
+    · exact Set.nontrivial_coe_sort.2 h
+  have hδ : (F S (diagonal (fun _ => 2) (1 : Fin 2 → K))).unbotD 0 = W S := by
+    rw [hF.apply_diagonal_one_two hS, WithBot.unbotD_coe]
+  obtain ⟨Φ, hΦ, h⟩ :=
+    (hF.isPrice_unbotD_of_trivial S).exists_mem_asymptoticSpectrum (hδ.symm ▸ hW)
+  refine ⟨Φ, hΦ, fun T hT => ?_⟩
+  have hT' := h T hT
+  rw [hδ] at hT'
+  lift F S T to ℝ using (hF.eq_bot_iff S T).not.2 hT with x hx
+  rw [WithBot.unbotD_coe] at hT'
+  rw [hT']
 
 end IsLocalPrice
 
