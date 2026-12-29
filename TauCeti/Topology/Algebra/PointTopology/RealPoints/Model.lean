@@ -7,26 +7,24 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
-public import TauCeti.RepresentationTheory.GKModule.Irreducible.Admissible
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
-# The full real group in the relative discrete series test
+# Lie structures on the real points of an affine group
 
 For a real coordinate Hopf algebra, use the point topology on the full group of real points.
 A model specifies Lie charts, smoothness of regular functions and a maximal compact subgroup.
-The closed-subgroup theorem supplies its embedded Lie structure. The complexified Lie
-algebra and the compact differential then determine the type of local Harish-Chandra modules.
+The closed-subgroup theorem supplies the Lie structure on this subgroup. Its inclusion
+induces an injective map of real Lie algebras into the complexified Lie algebra of the group.
 
 The map from complex regular functions to smooth functions on the real group is determined by
-evaluation. Its differential is used to compare infinitesimal characters. Keeping the full
-compact subgroup also retains the action of central signs.
+evaluation. Both the real group and the maximal compact subgroup retain every component.
 
 See Buzzard–Gee §3.2 and Adams–Vogan, _Contragredient representations and characterizing
 the local Langlands correspondence_, Proposition 4.6 and Definition 6.6.
@@ -37,11 +35,11 @@ public noncomputable section
 open TauCeti.Lie WithConv Manifold
 open scoped ContDiff Manifold TensorProduct
 
-namespace TauCeti.Langlands.RealPoints
+namespace TauCeti.RealPoints
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-universe u w
+universe u
 
 /-- Real points with their point topology, including all connected components. -/
 abbrev points (H : Type*) [Semiring H] [Algebra ℝ H] := WithConv (H →ₐ[ℝ] ℝ)
@@ -117,11 +115,6 @@ theorem compactDifferential_injective : Function.Injective m.compactDifferential
   exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
     m.embeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype
 
-/-- An irreducible admissible module with the differential of the full compact subgroup. -/
-abbrev IrreducibleAdmissible :=
-  TauCeti.GKModule.IrreducibleAdmissible.{w} ((complexAd 𝓘(ℝ, m.E) (points H)).comp m.K.subtype)
-    m.compactDifferential
-
 private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; ℝ⟯ where
   toFun a := ⟨fun g ↦ g.ofConv a, m.smooth a⟩
   map_zero' := ContMDiffMap.ext fun g ↦ map_zero g.ofConv
@@ -151,4 +144,4 @@ theorem eval_unique (f : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), poin
 
 end Model
 
-end TauCeti.Langlands.RealPoints
+end TauCeti.RealPoints

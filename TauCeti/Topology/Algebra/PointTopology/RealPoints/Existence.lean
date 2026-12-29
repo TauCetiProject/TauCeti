@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Langlands.RealPoints.Model
+public import TauCeti.Topology.Algebra.PointTopology.RealPoints.Model
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.Smooth
 import TauCeti.Analysis.Matrix.Normed
@@ -28,7 +28,7 @@ public section
 open TauCeti.Lie Matrix
 open scoped ContDiff Manifold MatrixGroups Matrix.Norms.Operator
 
-namespace TauCeti.Langlands.RealPoints.Model
+namespace TauCeti.RealPoints.Model
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace
   LieGroup.minSmoothness_of_isRCLikeNormedField ContMDiffMul.boundarylessManifold
@@ -71,4 +71,4 @@ instance : Nonempty (Model.{0} H) := by
   obtain ⟨m, _⟩ := IsCompact.exists_realPointsModel_le (H := H) (K := ⊥) (by simp)
   exact ⟨m⟩
 
-end TauCeti.Langlands.RealPoints.Model
+end TauCeti.RealPoints.Model
