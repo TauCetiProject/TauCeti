@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
 import TauCeti.Combinatorics.ElectricalNetwork.Bridge
 import TauCeti.Combinatorics.ElectricalNetwork.Series
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
 /-!
 # Birth–death chains
@@ -34,13 +35,17 @@ The edges are indexed by `k : Fin m`, the edge `k` joining `k.castSucc` to `k.su
 ## Main results
 
 All statements concern a network `N` on `Fin (m + 1)` whose graph is
-`SimpleGraph.pathGraph (m + 1)`.
+`SimpleGraph.pathGraph (m + 1)`; for the first one it is enough that the graph is contained in it.
 
+* `TauCeti.ElectricalNetwork.sum_cond_mul_sub_of_graph_le_pathGraph`: the current a potential sends
+  into a state comes only from its two neighbours.
 * `TauCeti.ElectricalNetwork.effResistance_eq_sum_of_graph_eq_pathGraph`: the series resistance.
 * `TauCeti.ElectricalNetwork.voltage_eq_sum_of_graph_eq_pathGraph` and
   `TauCeti.ElectricalNetwork.voltage_eq_sum_of_graph_eq_pathGraph_of_ge`: the voltages of the unit
   currents upwards and downwards.
-* `TauCeti.ElectricalNetwork.hitBefore_eq_div_of_graph_eq_pathGraph`: the equilibrium potential.
+* `TauCeti.ElectricalNetwork.hitBefore_eq_div_of_graph_eq_pathGraph` and
+  `TauCeti.ElectricalNetwork.hitBefore_eq_div_of_graph_eq_pathGraph_of_ge`: the equilibrium
+  potentials of the lower and of the upper of two states.
 * `TauCeti.ElectricalNetwork.capacity_eq_inv_of_graph_eq_pathGraph`: the capacity between two sets.
 * `TauCeti.ElectricalNetwork.meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_le` and
   `TauCeti.ElectricalNetwork.meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_ge`: the mean hitting
@@ -59,6 +64,36 @@ open Finset MeasureTheory SimpleGraph
 namespace TauCeti.ElectricalNetwork
 
 variable {m : ℕ} {N : ElectricalNetwork (Fin (m + 1))} {i j : Fin (m + 1)}
+
+/-- **The current into a state of a path.** On a network whose graph is contained in the path
+`0 — 1 — ⋯ — m`, the net current `∑ y, c x y * (f y - f x)` that a potential `f` sends into the
+state `x` (`TauCeti.ElectricalNetwork.netInwardCurrent`) is the sum of the currents through the
+edges from `x` to its neighbours `x + 1` (if `x ≠ m`) and `x - 1` (if `x ≠ 0`). -/
+theorem sum_cond_mul_sub_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 1))
+    (f : Fin (m + 1) → ℝ) (x : Fin (m + 1)) :
+    ∑ y, N.cond x y * (f y - f x) =
+      (if h : x = Fin.last m then 0 else
+        N.cond x (x.castPred h).succ * (f (x.castPred h).succ - f x)) +
+      if h : x = 0 then 0 else N.cond x (x.pred h).castSucc * (f (x.pred h).castSucc - f x) := by
+  classical
+  -- Only the neighbours of `x` in the path contribute.
+  rw [← sum_subset (subset_univ ((pathGraph (m + 1)).neighborFinset x)) fun y _ hy => ?_,
+    sum_neighborFinset_pathGraph, add_comm]
+  · congr 1
+    · by_cases h : x = Fin.last m
+      · rw [dite_eq_left h, dite_eq_right (by rw [h, Fin.val_last]; omega)]
+      · have hlt : (x : ℕ) + 1 < m + 1 := by have := Fin.val_lt_last h; omega
+        rw [dite_eq_right h, dite_eq_left hlt,
+          show (x.castPred h).succ = ⟨(x : ℕ) + 1, hlt⟩ from Fin.ext (by simp)]
+    · by_cases h : x = 0
+      · rw [dite_eq_left h, dite_eq_right (by rw [h, Fin.val_zero]; omega)]
+      · have hpos : 0 < (x : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_zero_iff.2 h)
+        rw [dite_eq_right h, dite_eq_left hpos,
+          show (x.pred h).castSucc = ⟨(x : ℕ) - 1, by omega⟩ from Fin.ext (by simp)]
+  · by_cases hxy : x = y
+    · rw [hxy, sub_self, mul_zero]
+    · rw [N.cond_eq_zero_of_not_adj hxy fun hadj => hy (mem_neighborFinset _ _ _ |>.2 (hN hadj)),
+        zero_mul]
 
 /-- On a birth–death chain, resistances add up along the path. -/
 private theorem effResistance_add_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1))
@@ -151,6 +186,18 @@ theorem hitBefore_eq_div_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1)
         ∑ k : Fin m with i ≤ k.castSucc ∧ k.castSucc < j, (N.cond k.castSucc k.succ)⁻¹ := by
   rw [hitBefore_singleton_eq_voltage_div (preconnected_of_graph_eq_pathGraph hN),
     voltage_eq_sum_of_graph_eq_pathGraph hN hij, effResistance_eq_sum_of_graph_eq_pathGraph hN hij]
+
+/-- **The equilibrium potential of a birth–death chain, for the upper state**: for `j ≤ i`, the walk
+from `x` enters `i` before `j` with probability the resistance of the edges between `j` and `i`
+below `x` over the resistance of all the edges between `j` and `i`. -/
+theorem hitBefore_eq_div_of_graph_eq_pathGraph_of_ge (hN : N.graph = pathGraph (m + 1))
+    (hji : j ≤ i) (x : Fin (m + 1)) :
+    N.hitBefore {i} {j} x =
+      (∑ k : Fin m with j ≤ k.castSucc ∧ k.castSucc < min i x, (N.cond k.castSucc k.succ)⁻¹) /
+        ∑ k : Fin m with j ≤ k.castSucc ∧ k.castSucc < i, (N.cond k.castSucc k.succ)⁻¹ := by
+  rw [hitBefore_singleton_eq_voltage_div (preconnected_of_graph_eq_pathGraph hN),
+    voltage_eq_sum_of_graph_eq_pathGraph_of_ge hN hji, N.effResistance_comm i j,
+    effResistance_eq_sum_of_graph_eq_pathGraph hN hji]
 
 /-- **The capacity on a birth–death chain** is the inverse of a series resistance: if `i < j`, `i`
 is the largest element of `A` and `j` the least element of `B`, then
