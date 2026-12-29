@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk.DomainOfAttraction
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Stable.Operations
@@ -23,6 +24,8 @@ The step paths of random walks converge in distribution to Lévy processes, by
   centering;
 * the largest absolute value of `n` standard Cauchy steps, divided by `n`, which is at most `r > 0`
   with probability tending to `exp (-2 / (π r))`;
+* a walk for which `0` is an exceptional level: the paths `t ↦ ⌊n t⌋ / (n (n + 1))` converge to the
+  zero path, but they pass `0` at time `1 / n`, while the zero path never does;
 * the need to center the path at time `t` by `⌊n t⌋ b n / n`: if `a n = √n` and `b n = n m` with
   `m ≠ 0`, the paths centered by `b n` at all times differ at time `1 / 2` from the correctly
   centered ones by an amount which tends to `-∞` for `m > 0` and to `+∞` for `m < 0`, and their laws
@@ -30,7 +33,7 @@ The step paths of random walks converge in distribution to Lévy processes, by
 -/
 
 open Filter Finset MeasureTheory ProbabilityTheory TauCeti.Cadlag TauCeti.Probability
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 public section
 
@@ -82,6 +85,50 @@ example {r : ℝ} (hr : 0 < r) :
   have hlim := hiid.iIndepFun.tendsto_measureReal_sup_nnnorm_sub_div_le_of_stableMeasure
     (hiid.identDistrib · 0) (b := 0) (α := 1) (β := 0) (s := 1) (m := 0) (by simpa using h) 1 hr
   simpa [stableTailConstant_one, div_eq_mul_inv, mul_assoc, mul_comm r⁻¹] using hlim
+
+/-! ### An exceptional level for the first-passage times -/
+
+/-- Let all steps be `0`, with `a n = 1` and `b n = -1 / (n + 1)`. The centered sums `1 / (n + 1)`
+converge to `0`, so the limiting Lévy process is the zero path, which never passes `0`. But the
+centered walk `j / (n (n + 1))` passes `0` at `j = 1`, and `1 / n` does not tend to `∞`. So `0` is
+an exceptional level in
+`ProbabilityTheory.iIndepFun.countable_setOf_not_tendstoInDistribution_firstPassage_levy`. -/
+example :
+    let b (n : ℕ) : ℝ := -1 / (n + 1)
+    TendstoInDistribution (fun n (_ : Unit) ↦ (∑ _i ∈ range n, (0 : ℝ) - b n) / 1) atTop id
+        (fun _ ↦ Measure.dirac ()) (Measure.dirac 0) ∧
+      IsLevyProcess (fun t (_ : Unit) ↦ const (0 : ℝ) t) (Measure.dirac ()) ∧
+      (Measure.dirac ()).map (fun _ : Unit ↦ const (0 : ℝ) 1) = Measure.dirac 0 ∧
+      ¬TendstoInDistribution (fun (n : ℕ) (_ : Unit) ↦
+          ⨅ (j : ℕ) (_ : 0 < (∑ _i ∈ range j, (0 : ℝ) - j * b n / n) / 1), (j / n : ℝ≥0∞)) atTop
+        (fun _ ↦ (const (0 : ℝ)).firstPassage 0) (fun _ ↦ Measure.dirac ())
+        (Measure.dirac ()) := by
+  intro b
+  have hb : Tendsto (fun n ↦ (0 - b n) / 1) atTop (𝓝 0) := by
+    simpa [b, neg_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hsum : TendstoInDistribution (fun n (_ : Unit) ↦ (∑ _i ∈ range n, (0 : ℝ) - b n) / 1) atTop
+      (fun _ : Unit ↦ (0 : ℝ)) (fun _ ↦ Measure.dirac ()) (Measure.dirac ()) := by
+    simpa only [sum_const_zero] using tendstoInDistribution_const_iff.2 hb
+  refine ⟨hsum.congr_map hsum.forall_aemeasurable (by fun_prop) (.of_forall fun _ ↦ rfl) (by simp),
+    by simpa using IsLevyProcess.drift 0, by simp, fun h ↦ ?_⟩
+  have hwalk (n j : ℕ) (hn : n ≠ 0) :
+      (∑ _i ∈ range j, (0 : ℝ) - j * b n / n) / 1 = j * (1 / ((n + 1) * n)) := by
+    simp only [b, sum_const_zero]
+    field_simp
+    ring
+  -- The walk passes `0` at its first step.
+  have hpass (n : ℕ) (hn : n ≠ 0) :
+      ⨅ (j : ℕ) (_ : 0 < (∑ _i ∈ range j, (0 : ℝ) - j * b n / n) / 1), (j / n : ℝ≥0∞) =
+        (n : ℝ≥0∞)⁻¹ := by
+    have hfirst := firstPassage_stepPath_eq_div (c := n) (a := 0) (j := 1)
+      (s := fun j ↦ (∑ _i ∈ range j, (0 : ℝ) - j * b n / n) / 1)
+      (by rw [hwalk n 1 hn]; positivity)
+      fun i hi ↦ by rw [hwalk n i hn, Nat.lt_one_iff.1 hi]; simp
+    simpa only [firstPassage_stepPath, ENNReal.coe_natCast, Nat.cast_one, one_div] using hfirst
+  rw [tendstoInDistribution_const_iff] at h
+  have h0 := ENNReal.tendsto_inv_nat_nhds_zero.congr' <| by
+    filter_upwards [eventually_ne_atTop 0] with n hn using (hpass n hn).symm
+  simpa using tendsto_nhds_unique h h0
 
 /-! ### Centering by `b n` at all times
 

@@ -192,7 +192,8 @@ private theorem HasCompactSpatialSupport.exists_integral_norm_fourierInv_cutoff_
         𝓕 (fun y ↦ a.coefficient (y, (2 * π) • ζ)) θ) x‖ ≤
         C * (2 ^ k) ^ m * (1 + ‖θ‖ ^ 2) ^ (-ρ / 2) := by
   choose B hB0 hB using fun i : ℕ ↦ ha.exists_norm_iteratedFDeriv_fourier_slice_smul_le i ρ
-  choose Bχ _ hBχ using fun k : ℕ ↦ φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le L k
+  choose Bχ _ hBχ using
+    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_nonneg_and_norm_iteratedFDeriv_le
   obtain ⟨α, β, hα, hαβ⟩ := φ.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley L
   obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_cutoff_smul_le_of_finiteDimensional
     (E := CoordinateSpace n) (G := V →L[ℂ] W) m (N := n + 1) (by simp; omega) (b := β) hα Bχ

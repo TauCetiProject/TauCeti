@@ -31,6 +31,8 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
   compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
   `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
+* The inverse of Mathlib's `R[X]`-linear identification `PolynomialModule.equivPolynomialSelf`
+  preserves coefficients (`PolynomialModule.coeff_equivPolynomialSelf_symm`).
 * For a commutative ring `R`, an `R`-linear map `φ : M → M'` induces the `R[X]`-linear map
   `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
@@ -103,6 +105,13 @@ theorem eval_equivPolynomial (q : PolynomialModule R R) (t : R) :
     (equivPolynomial q).eval t = eval t q := by
   rw [← Polynomial.coe_aeval_eq_eval, aeval_equivPolynomial, Algebra.linearMap_self,
     eval_map', LinearMap.id_apply]
+
+/-- The element of `PolynomialModule R R` corresponding to a polynomial `f` under
+`equivPolynomialSelf` has the same coefficients as `f`. -/
+@[simp]
+theorem coeff_equivPolynomialSelf_symm (f : R[X]) (n : ℕ) :
+    (equivPolynomialSelf.symm f).coeff n = f.coeff n :=
+  rfl
 
 section Map
 

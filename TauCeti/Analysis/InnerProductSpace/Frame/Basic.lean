@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Finite frames: analysis, synthesis, frame and Gram operators
@@ -72,6 +73,10 @@ with eigenvalues assume `E` finite-dimensional.
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
   (`TauCeti.adjoint_synthesisMap_comp_synthesisMap`).
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
+* `TauCeti.norm_frameOperator_apply_le`,
+  `TauCeti.norm_frameOperator_apply_le_of_forall_norm_sq_le`: the upper frame bounds
+  `‖frameOperator 𝕜 v x‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖` and, when `‖vᵢ‖² ≤ B`,
+  `‖frameOperator 𝕜 v x‖ ≤ (card ι) B ‖x‖`.
 * `TauCeti.frameOperator_eq_zero_iff`: the frame operator is zero only for the zero family.
 * `TauCeti.gram_mul_gram_of_frameOperator_eq_smul_id`: if the frame operator is `c I`, then the
   Gram matrix `G` satisfies `G * G = c • G`.
@@ -333,6 +338,23 @@ theorem isPositive_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsPositiv
 /-- The Gram operator is symmetric. -/
 theorem isSymmetric_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsSymmetric :=
   (isPositive_gramOperator v).isSymmetric
+
+/-! ### The upper frame bound -/
+
+/-- The frame operator is bounded by the total squared norm of the family:
+`‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖`. So `∑ᵢ ‖vᵢ‖²` bounds its operator norm. -/
+theorem norm_frameOperator_apply_le (v : ι → E) (x : E) :
+    ‖frameOperator 𝕜 v x‖ ≤ (∑ i, ‖v i‖ ^ 2) * ‖x‖ := by
+  simpa [frameOperator_apply, sq] using Finset.univ.norm_sum_inner_smul_le v v x
+
+/-- If the vectors of the family are uniformly bounded, `‖vᵢ‖² ≤ B`, the frame operator is bounded
+by `(card ι) B`: `‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (card ι) B ‖x‖`. -/
+theorem norm_frameOperator_apply_le_of_forall_norm_sq_le {v : ι → E} {B : ℝ}
+    (hv : ∀ i, ‖v i‖ ^ 2 ≤ B) (x : E) :
+    ‖frameOperator 𝕜 v x‖ ≤ (Fintype.card ι : ℝ) * B * ‖x‖ := by
+  simpa [frameOperator_apply] using
+    norm_sum_inner_smul_le_of_forall_norm_mul_le (s := Finset.univ) (u := v) (w := v)
+      (fun i _ ↦ by simpa [sq] using hv i) x
 
 /-! ### Transport of frame operators along maps -/
 

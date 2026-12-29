@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+public import TauCeti.Analysis.Sobolev.W1p.Holder.Embedding
 
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.W1p.Restriction

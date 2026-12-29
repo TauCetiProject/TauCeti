@@ -52,6 +52,8 @@ shape `α = 2` and the scale `s = 0`, for which the Lévy measure is zero.
 * `TauCeti.HasLevyTriplet.levyMeasure_setOf_abs_eq_of_stableMeasure`,
   `TauCeti.HasLevyTriplet.measureReal_levyMeasure_abs_gt_of_stableMeasure`: its masses of
   `{x | |x| = r}` and `{y | x < |y|}`.
+* `TauCeti.HasLevyTriplet.gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stableMeasure`: the triplet
+  has `σ² = 0` and `∫ min (1, |x|) dν < ∞` if and only if `α < 1`, for a positive scale.
 * `TauCeti.Probability.mapAffine_stableLevyTriplet_one_drift`: its drift for `α = 1`.
 
 ## References
@@ -227,6 +229,25 @@ theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_abs_gt_of_stableMe
   rw [T.measureReal_abs_gt_eq_add hx, h.measureReal_levyMeasure_Ioi_of_stableMeasure hx,
     h.measureReal_levyMeasure_Iio_of_stableMeasure hx]
   ring
+
+/-- For a stable law of index `α ∈ (0, 2]` and positive scale, `σ² = 0` and `∫ min (1, |x|) dν < ∞`
+if and only if `α < 1`. For `α = 2` the law is normal and `σ² ≠ 0`; for `1 ≤ α < 2` the integral
+over the small jumps is infinite. -/
+theorem _root_.TauCeti.HasLevyTriplet.gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) (hs : s ≠ 0) :
+    T.gaussVar = 0 ∧ ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure < ∞ ↔ α < 1 := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · rw [stableMeasure_two hβ] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _), hs]
+  · have hσ : T.gaussVar = 0 := by
+      simp [h.unique (hasLevyTriplet_stableMeasure ⟨hα.1, hα2⟩ hβ hs m),
+        LevyTriplet.mapAffine_gaussVar]
+    have hc : 0 < ENNReal.ofReal ((s : ℝ) ^ α) := by positivity
+    rw [and_iff_right hσ, h.levyMeasure_of_stableMeasure, lintegral_smul_measure, smul_eq_mul,
+      ← lintegral_min_one_abs_stableLevyMeasure_lt_top_iff ⟨hα.1, hα2⟩ hβ]
+    exact ⟨fun h ↦ ENNReal.lt_top_of_mul_ne_top_right h.ne hc.ne',
+      ENNReal.mul_lt_top ENNReal.ofReal_lt_top⟩
 
 end
 

@@ -16,6 +16,7 @@ public import Mathlib.Order.Interval.Set.Defs
 import TauCeti.Combinatorics.Tree.Plane.ForestContour
 import TauCeti.Data.List.FindIdx
 import TauCeti.Data.List.GetD
+import TauCeti.Data.List.GetD.Map
 import TauCeti.Data.List.Lex
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -45,12 +46,18 @@ vertex, so statements on the vertex visited at a given step need the addresses.
   `TauCeti.PlaneTree.idxOf_contourAddresses_getD_vertices` and
   `TauCeti.PlaneTree.contour_getD_two_mul_sub` state this with the height function `H`: the first
   visit of the `i`-th vertex is at the step `2 * i - H_i`, where the contour equals `H_i`.
+* `TauCeti.PlaneTree.even_length_contourAddr_iff`: during the walk, the depth has the parity of the
+  number of steps.
 * `TauCeti.PlaneTree.isLeast_contour_Icc`: between two steps at which the walk visits `u` and `v`,
   the least value of the contour is the length of the longest common prefix of `u` and `v`, which
   is the depth of their most recent common ancestor.
   `TauCeti.PlaneTree.isLeast_contour_Icc_idxOf` states it for the first visits of `u ≤ v`, and
   `TauCeti.PlaneTree.isLeast_contour_commonAncestor` states it for the `i`-th and the `j`-th
   vertices.
+* `TauCeti.PlaneTree.contourAddr_add_two_of_child` and
+  `TauCeti.PlaneTree.contourAddr_add_two_of_parent`: after a step to a child, the walk goes to the
+  first child of that child, or back if it is a leaf; after a step to a parent, it goes to the next
+  child of that parent, or to the parent's own parent, and it stays at the root when it has ended.
 
 So the distance `|u| + |v| - 2 * |u ∧ v|` between two vertices of the tree, with `u ∧ v` their
 longest common prefix, is read on the contour at and between any two visits of these vertices.
@@ -92,6 +99,15 @@ namespace PlaneForest
       t.contourAddresses.map (i :: ·) ++ [] :: childContourAddresses ts (i + 1) := by
   rw [childContourAddresses]
 
+/-- Numbering the trees of a forest from `i + 1` instead of `i` adds `1` to the first letter of
+each nonroot address visited by the walk. -/
+theorem childContourAddresses_add_one (ts : PlaneForest α) (i : ℕ) :
+    childContourAddresses ts (i + 1) =
+      (childContourAddresses ts i).map (List.modifyHead (· + 1)) := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [ih (i + 1), Function.comp_def]
+
 end PlaneForest
 
 namespace PlaneTree
@@ -99,6 +115,13 @@ namespace PlaneTree
 @[simp] theorem contourAddresses_node (a : α) (ts : PlaneForest α) :
     (node a ts).contourAddresses = [] :: PlaneForest.childContourAddresses ts 1 := by
   rw [contourAddresses]
+
+/-- The walk around `node a (t :: ts)` starts at the root, goes around the first child `t`, and then
+goes around `node a ts`, whose children are numbered from `2` instead of `1`. -/
+theorem contourAddresses_node_cons (a : α) (t : PlaneTree α) (ts : PlaneForest α) :
+    (node a (t :: ts)).contourAddresses = [] :: t.contourAddresses.map (1 :: ·) ++
+      (node a ts).contourAddresses.map (List.modifyHead (· + 1)) := by
+  simp [PlaneForest.childContourAddresses_add_one ts 1]
 
 /-- The walk around a tree with one vertex stays at the root. -/
 @[simp] theorem contourAddresses_leaf (a : α) : (leaf a).contourAddresses = [[]] := by
@@ -333,6 +356,17 @@ theorem exists_sym2_contourAddr_eq (t : PlaneTree α) (i : ℕ) :
 theorem contourAddr_ne_contourAddr_add_one (t : PlaneTree α) {i : ℕ}
     (hi : i < 2 * (t.size - 1)) : t.contourAddr i ≠ t.contourAddr (i + 1) := by
   obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi <;> simp [hj]
+
+/-- During the walk, the depth has the parity of the number of steps. The bound is needed: after its
+end, the walk stays at the root, also at odd steps. -/
+theorem even_length_contourAddr_iff (t : PlaneTree α) {i : ℕ} (hi : i ≤ 2 * (t.size - 1)) :
+    Even (t.contourAddr i).length ↔ Even i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [Nat.even_add_one, ← ih (by omega)]
+    rcases t.length_contourAddr_add_one (i := i) (by omega) with h | h <;> rw [h] <;>
+      simp [Nat.even_add_one]
 
 /-- The walk around a tree with `n` edges visits the addresses `t.contourAddr i` for `i ≤ 2 * n`. -/
 theorem ofFn_contourAddr {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) :
@@ -601,6 +635,13 @@ end PlaneTree
 
 /-! ### The most recent common ancestor -/
 
+/-- An entry of a mapped block of addresses followed by a tail list is the mapped entry of the
+block at the same index. -/
+private theorem PlaneTree.getD_map_append {t : PlaneTree α} {i : ℕ} {R : List (List ℕ)} {l : ℕ}
+    (hl : l < t.contourAddresses.length) :
+    (t.contourAddresses.map (i :: ·) ++ R).getD l [] = i :: t.contourAddresses.getD l [] := by
+  rw [List.getD_append _ _ _ _ (by simpa using hl), List.getD_map_of_lt hl (i :: ·) [] []]
+
 /-- A vertex in a tree numbered `i` and a vertex visited by the walk around trees numbered from
 `i + 1` have the root as most recent common ancestor. -/
 private theorem PlaneForest.commonPrefixLength_cons_getD_childContourAddresses
@@ -641,9 +682,8 @@ private theorem PlaneForest.isLeast_length_nil_cons_childContourAddresses :
     set R := [] :: PlaneForest.childContourAddresses ts (i + 1) with hR
     have hget {l : ℕ} (hl : l < A.length) :
         (A ++ R).getD l [] = i :: t.contourAddresses.getD l [] := by
-      have hl' : l < t.contourAddresses.length := by simpa [hA] using hl
-      rw [List.getD_append _ _ _ _ hl, List.getD_eq_getElem _ _ hl, List.getD_eq_getElem _ _ hl']
-      simp [hA]
+      rw [hA]
+      exact PlaneTree.getD_map_append (by simpa [hA] using hl)
     rcases lt_or_ge k A.length with hk | hk
     · -- Both steps are in the walk around `t`.
       have hlt : ∀ l ∈ Set.Icc j k, l < t.contourAddresses.length := fun l hl ↦
@@ -713,5 +753,310 @@ theorem PlaneTree.isLeast_contour_commonAncestor (t : PlaneTree α) {i j : ℕ} 
   rcases hij.eq_or_lt with rfl | hlt
   · exact le_rfl
   · exact (List.pairwise_iff_getElem.1 t.pairwise_lt_vertices i j hi' hj' hlt).le
+
+/-! ### Local steps of the depth-first walk -/
+
+namespace PlaneForest
+
+private theorem childContourAddresses_getD_zero (ts : PlaneForest α) (h : ts ≠ []) (i : ℕ) :
+    (childContourAddresses ts i).getD 0 [] = [i] := by
+  cases ts with
+  | nil => exact absurd rfl h
+  | cons t ts =>
+    have ht : 0 < t.contourAddresses.length := by
+      rw [PlaneTree.length_contourAddresses]; have := t.size_pos; omega
+    rw [childContourAddresses_cons, PlaneTree.getD_map_append ht, ← PlaneTree.contourAddr_def,
+      PlaneTree.contourAddr_zero]
+
+end PlaneForest
+
+namespace PlaneTree
+
+/-- At step `1` of the walk around a tree with more than one vertex, the walk is at the first
+child `[1]` of the root. -/
+theorem contourAddr_one_eq_of_one_lt_size (t : PlaneTree α) (h : 1 < t.size) :
+    t.contourAddr 1 = [1] := by
+  cases t with
+  | node a ts =>
+    have hts : ts ≠ [] := by rintro rfl; simp at h
+    rw [contourAddr_def, contourAddresses_node, List.getD_cons_succ]
+    exact PlaneForest.childContourAddresses_getD_zero ts hts 1
+
+end PlaneTree
+
+namespace PlaneForest
+
+private theorem childContourAddresses_getD_one (a : α) (ps ts : PlaneForest α) (j : ℕ)
+    (hj : (childContourAddresses ts (ps.length + 1)).getD 0 [] = [j]) :
+    (childContourAddresses ts (ps.length + 1)).getD 1 [] =
+      if (PlaneTree.node a (ps ++ ts)).degreeAt
+          ((childContourAddresses ts (ps.length + 1)).getD 0 []) = 0 then []
+        else (childContourAddresses ts (ps.length + 1)).getD 0 [] ++ [1] := by
+  cases ts with
+  | nil => simp at hj
+  | cons t ts =>
+    set i := ps.length + 1 with hi
+    have h0 : (childContourAddresses (t :: ts) i).getD 0 [] = [i] :=
+      childContourAddresses_getD_zero _ (by simp) i
+    have hji : j = i := by simpa using (h0.symm.trans hj).symm
+    subst hji
+    have hget : (ps ++ t :: ts)[ps.length]? = some t := by simp
+    rw [h0, show (PlaneTree.node a (ps ++ t :: ts)).degreeAt [i] = t.degreeAt [] by
+      rw [hi, PlaneTree.degreeAt_node_succ_cons, hget]; simp, childContourAddresses_cons]
+    cases t with
+    | node b us =>
+      cases us with
+      | nil => simp
+      | cons v vs =>
+        have hsize : 1 < (PlaneTree.node b (v :: vs)).size := by
+          have hlt : v.size < (PlaneTree.node b (v :: vs)).size :=
+            PlaneTree.size_lt_size_of_mem (by simp)
+          have := v.size_pos; omega
+        rw [PlaneTree.getD_map_append (t := PlaneTree.node b (v :: vs)) (i := i)
+            (R := [] :: childContourAddresses ts (i + 1))
+            (by rw [PlaneTree.length_contourAddresses]; omega),
+          ← PlaneTree.contourAddr_def,
+          PlaneTree.contourAddr_one_eq_of_one_lt_size _ hsize]
+        simp [PlaneTree.degreeAt_nil]
+
+end PlaneForest
+
+/-- The rule for three consecutive addresses `x, y, z` of the walk around a tree with numbers of
+children `deg`: the first clause gives `z` when `y` is a child of `x`, the second when `x` is a
+child of `y`. -/
+private def StepOK (deg : List ℕ → ℕ) (x y z : List ℕ) : Prop :=
+  (∀ j, y = x ++ [j] → z = if deg y = 0 then x else y ++ [1]) ∧
+  (∀ j, x = y ++ [j] → z = if j < deg y then y ++ [j + 1] else y.dropLast)
+
+/-- Any three consecutive entries of `L`, read with default `[]`, satisfy `StepOK deg`. -/
+private def WalkRule (deg : List ℕ → ℕ) (L : List (List ℕ)) : Prop :=
+  ∀ i, StepOK deg (L.getD i []) (L.getD (i + 1) []) (L.getD (i + 2) [])
+
+private theorem stepOK_append_right {deg : List ℕ → ℕ} {P L : List (List ℕ)}
+    (h : WalkRule deg L) {m : ℕ} (hm : P.length ≤ m) :
+    StepOK deg ((P ++ L).getD m []) ((P ++ L).getD (m + 1) [])
+      ((P ++ L).getD (m + 2) []) := by
+  have e : ∀ k, P.length ≤ k → (P ++ L).getD k [] = L.getD (k - P.length) [] :=
+    fun k hk ↦ List.getD_append_right _ _ _ _ hk
+  have h1 : m + 1 - P.length = m - P.length + 1 := by omega
+  have h2 : m + 2 - P.length = m - P.length + 2 := by omega
+  rw [e m hm, e (m + 1) (by omega), e (m + 2) (by omega), h1, h2]
+  exact h (m - P.length)
+
+/-- The rule at three consecutive entries of the walk around `t`, with `i` added in front. -/
+private theorem stepOK_map_block (t : PlaneTree α) (i : ℕ) {deg : List ℕ → ℕ}
+    (hdeg : ∀ v, deg (i :: v) = t.degreeAt v)
+    (hT : WalkRule t.degreeAt t.contourAddresses) {m : ℕ}
+    (hm : m + 2 < t.contourAddresses.length) :
+    StepOK deg (i :: t.contourAddresses.getD m []) (i :: t.contourAddresses.getD (m + 1) [])
+      (i :: t.contourAddresses.getD (m + 2) []) := by
+  have hTstep := hT m
+  unfold StepOK at hTstep ⊢
+  constructor
+  · intro j hstep
+    simp only [List.cons_append, List.cons.injEq, true_and] at hstep
+    rw [hdeg (t.contourAddresses.getD (m + 1) []), hTstep.1 j hstep]
+    split_ifs <;> simp [List.cons_append]
+  · intro j hstep
+    simp only [List.cons_append, List.cons.injEq, true_and] at hstep
+    rw [hdeg (t.contourAddresses.getD (m + 1) []), hTstep.2 j hstep]
+    split_ifs with hlt
+    · simp [List.cons_append]
+    · have hne : t.contourAddresses.getD (m + 1) [] ≠ [] := by
+        intro hnil
+        have hcontra := t.contourAddr_ne_contourAddr_add_one (i := m + 1) (by
+          have := t.length_contourAddresses; omega)
+        simp only [PlaneTree.contourAddr_def] at hcontra
+        rw [hTstep.2 j hstep] at hcontra
+        rw [hnil] at hcontra hlt
+        rw [ite_eq_right hlt] at hcontra
+        simp at hcontra
+      rw [List.dropLast_cons_of_ne_nil hne]
+
+/-- The rule at the last two entries of a mapped block, followed by its separator. -/
+private theorem stepOK_map_last (t : PlaneTree α) (i : ℕ) {deg : List ℕ → ℕ}
+    (hdeg : ∀ v, deg (i :: v) = t.degreeAt v)
+    (hT : WalkRule t.degreeAt t.contourAddresses) {m : ℕ}
+    (hm : m + 2 = t.contourAddresses.length) :
+    StepOK deg (i :: t.contourAddresses.getD m []) [i] [] := by
+  have hy' : t.contourAddresses.getD (m + 1) [] = [] :=
+    t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)
+  unfold StepOK
+  refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
+  · simp at hj
+  · simp only [List.cons_append, List.cons.injEq, true_and, List.nil_append] at hj
+    have hT := (hT m).2 j (by rw [hy']; simpa)
+    rw [hy', t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)] at hT
+    have hnot : ¬ j < t.degreeAt [] := by
+      by_contra hlt; rw [ite_eq_left hlt] at hT; simp at hT
+    rw [hdeg [], ite_eq_right hnot]; simp
+
+/-- The rule at the last entry of a mapped block, its separator and the next block. -/
+private theorem stepOK_map_cross (i k : ℕ) {deg : List ℕ → ℕ} {L' : List (List ℕ)}
+    (hroot : deg [] = i + k)
+    (hL'0 : L'.getD 0 [] = if k = 0 then [] else [i + 1]) :
+    StepOK deg [i] [] (L'.getD 0 []) := by
+  unfold StepOK
+  refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
+  · simp at hj
+  · have hj' : j = i := by simpa using hj.symm
+    rw [hj', hroot, hL'0]
+    rcases Nat.eq_zero_or_pos k with hk | hk
+    · rw [hk]; simp
+    · rw [ite_eq_right (Nat.ne_of_gt hk), ite_eq_left (by omega)]; simp
+
+/-- The rule at a separator, at the first two entries of the next block. -/
+private theorem stepOK_after_block {deg : List ℕ → ℕ} {L : List (List ℕ)}
+    (hL : ∀ j, L.getD 0 [] = [j] →
+      L.getD 1 [] = if deg (L.getD 0 []) = 0 then [] else L.getD 0 [] ++ [1]) :
+    StepOK deg [] (L.getD 0 []) (L.getD 1 []) := by
+  unfold StepOK
+  refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
+  · exact hL j (by simpa using hj)
+  · simp at hj
+
+/-- Prefixing a walk by the empty address preserves the walk rule when the first two entries
+satisfy the rule at a separator. -/
+private theorem walkRule_cons_nil {deg : List ℕ → ℕ} {L : List (List ℕ)}
+    (hL : WalkRule deg L)
+    (hbound : ∀ j, L.getD 0 [] = [j] →
+      L.getD 1 [] = if deg (L.getD 0 []) = 0 then [] else L.getD 0 [] ++ [1]) :
+    WalkRule deg ([] :: L) := by
+  intro i
+  cases i with
+  | zero =>
+    simp only [Nat.zero_add, List.getD_cons_zero, List.getD_cons_succ]
+    exact stepOK_after_block hbound
+  | succ k =>
+    simpa only [Nat.add_succ, List.getD_cons_succ] using hL k
+
+/-- The walk rule on a block of addresses followed by the separator and the rest of the walk. -/
+private theorem stepOK_append_block (t : PlaneTree α) (i : ℕ) (L' : List (List ℕ))
+    {deg : List ℕ → ℕ} {k : ℕ}
+    (hdeg : ∀ v, deg (i :: v) = t.degreeAt v)
+    (hT : WalkRule t.degreeAt t.contourAddresses)
+    (hL'rule : WalkRule deg L')
+    (hL'bound : ∀ j, L'.getD 0 [] = [j] →
+      L'.getD 1 [] = if deg (L'.getD 0 []) = 0 then [] else L'.getD 0 [] ++ [1])
+    (hroot : deg [] = i + k)
+    (hL'0 : L'.getD 0 [] = if k = 0 then [] else [i + 1]) :
+    WalkRule deg (t.contourAddresses.map (i :: ·) ++ [] :: L') := by
+  set B := t.contourAddresses.map (i :: ·) with hBdef
+  have hBlen : B.length = t.contourAddresses.length := by rw [hBdef, List.length_map]
+  have hBL : ∀ {m : ℕ}, m < B.length →
+      (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] := fun hm ↦ by
+    rw [hBdef]
+    exact PlaneTree.getD_map_append (t := t) (i := i) (R := [] :: L') (hBlen ▸ hm)
+  intro m; by_cases h1 : m + 2 < B.length
+  · rw [hBL (by omega), hBL (by omega), hBL h1]
+    exact stepOK_map_block t i hdeg hT (by rwa [hBlen] at h1)
+  · by_cases h2 : m + 2 = B.length
+    · have hLm : (B ++ [] :: L').getD m [] = i :: t.contourAddresses.getD m [] :=
+        hBL (by omega)
+      have hLm1 : (B ++ [] :: L').getD (m + 1) [] = [i] := by
+        rw [hBL (by omega),
+          t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)]
+      have hLm2 : (B ++ [] :: L').getD (m + 2) [] = [] := by
+        rw [h2, List.getD_append_right _ _ _ _ le_rfl]; simp
+      rw [hLm, hLm1, hLm2]
+      exact stepOK_map_last t i hdeg hT (by omega)
+    · by_cases h3 : m + 1 = B.length
+      · have hidx : m + 2 - B.length = 1 := by omega
+        have hLm : (B ++ [] :: L').getD m [] = i :: [] := by
+          rw [hBL (by omega),
+            t.contourAddresses_getD_of_le (by have := t.length_contourAddresses; omega)]
+        have hLm1 : (B ++ [] :: L').getD (m + 1) [] = [] := by
+          rw [h3, List.getD_append_right _ _ _ _ le_rfl]; simp
+        have hLm2 : (B ++ [] :: L').getD (m + 2) [] = L'.getD 0 [] := by
+          rw [List.getD_append_right _ _ _ _ (by omega), hidx, List.getD_cons_succ]
+        rw [hLm, hLm1, hLm2]
+        exact stepOK_map_cross i k hroot hL'0
+      · have hcons := walkRule_cons_nil hL'rule hL'bound
+        exact stepOK_append_right (h := hcons) (P := B) (m := m) (by omega)
+
+mutual
+private theorem PlaneTree.walkRule_contourAddresses : ∀ t : PlaneTree α,
+    WalkRule t.degreeAt t.contourAddresses
+  | .node a ts => by
+    rw [PlaneTree.contourAddresses_node]
+    have hL : WalkRule (PlaneTree.node a ts).degreeAt
+        (PlaneForest.childContourAddresses ts 1) := by
+      simpa using PlaneForest.walkRule_childContourAddresses a [] ts
+    have hb := PlaneForest.childContourAddresses_getD_one a [] ts
+    exact walkRule_cons_nil hL (by simpa using hb)
+private theorem PlaneForest.walkRule_childContourAddresses (a : α) :
+    ∀ (ps ts : PlaneForest α),
+      WalkRule (PlaneTree.node a (ps ++ ts)).degreeAt
+        (PlaneForest.childContourAddresses ts (ps.length + 1))
+  | ps, [] => by
+    simp only [PlaneForest.childContourAddresses_nil]
+    intro i
+    unfold StepOK
+    constructor <;> intro j h <;> simp at h
+  | ps, t :: ts => by
+    set i := ps.length + 1 with hi
+    set T : PlaneTree α := PlaneTree.node a (ps ++ t :: ts) with hTdef
+    set L' := PlaneForest.childContourAddresses ts (i + 1) with hL'def
+    have hL_eq : PlaneForest.childContourAddresses (t :: ts) (ps.length + 1) =
+        t.contourAddresses.map (i :: ·) ++ [] :: L' := by
+      rw [PlaneForest.childContourAddresses_cons, ← hi]
+    rw [hL_eq]
+    have hTtree := PlaneTree.walkRule_contourAddresses t
+    have hL'rule : WalkRule T.degreeAt L' := by
+      have h := PlaneForest.walkRule_childContourAddresses a (ps ++ [t]) ts
+      simpa [T, L', i, List.append_assoc] using h
+    have hL'bound : ∀ j, L'.getD 0 [] = [j] →
+        L'.getD 1 [] =
+          if T.degreeAt (L'.getD 0 []) = 0 then [] else L'.getD 0 [] ++ [1] := by
+      have h := PlaneForest.childContourAddresses_getD_one a (ps ++ [t]) ts
+      simpa [T, L', i, List.append_assoc] using h
+    have hdeg : ∀ v, T.degreeAt (i :: v) = t.degreeAt v := by
+      intro v
+      rw [hTdef, hi, PlaneTree.degreeAt_node_succ_cons]
+      simp
+    have hroot : T.degreeAt [] = i + ts.length := by
+      rw [hTdef, PlaneTree.degreeAt_nil, hi]
+      simp [PlaneTree.children_node]; omega
+    have hL'0 : L'.getD 0 [] = if ts.length = 0 then [] else [i + 1] := by
+      rcases Nat.eq_zero_or_pos ts.length with hk | hk
+      · rw [ite_eq_left hk, hL'def, List.length_eq_zero_iff.1 hk]; simp
+      · rw [ite_eq_right (Nat.ne_of_gt hk), hL'def]
+        exact PlaneForest.childContourAddresses_getD_zero ts
+          (List.length_pos_iff.1 hk) (i + 1)
+    exact stepOK_append_block t i L' hdeg hTtree hL'rule hL'bound hroot hL'0
+end
+
+namespace PlaneTree
+
+/-- The walk around a plane tree takes the next step after a step to a child from the vertex
+reached `t.contourAddr (i + 1)`: back to `t.contourAddr i` when that vertex is a leaf
+(`t.degreeAt (t.contourAddr (i + 1)) = 0`), and to its first child
+`t.contourAddr (i + 1) ++ [1]` otherwise. Past the end of the walk `contourAddr` is `[]`, so the
+hypothesis is impossible and no bound on `i` is needed. -/
+theorem contourAddr_add_two_of_child (t : PlaneTree α) {i j : ℕ}
+    (h : t.contourAddr (i + 1) = t.contourAddr i ++ [j]) :
+    t.contourAddr (i + 2) =
+      if t.degreeAt (t.contourAddr (i + 1)) = 0 then t.contourAddr i
+        else t.contourAddr (i + 1) ++ [1] := by
+  have h' : t.contourAddresses.getD (i + 1) [] = t.contourAddresses.getD i [] ++ [j] := by
+    simpa [contourAddr_def] using h
+  simpa [contourAddr_def] using (walkRule_contourAddresses t i).1 j h'
+
+/-- The walk around a plane tree takes the next step after a step to a parent
+`t.contourAddr (i + 1)` from its child `t.contourAddr i = t.contourAddr (i + 1) ++ [j]`: to the
+parent's next child `t.contourAddr (i + 1) ++ [j + 1]` when
+`j < t.degreeAt (t.contourAddr (i + 1))`, and to its own parent
+`(t.contourAddr (i + 1)).dropLast` otherwise (so `[]` at the end of the walk). Past the end of the
+walk `contourAddr` is `[]`, so the hypothesis is impossible and no bound on `i` is needed. -/
+theorem contourAddr_add_two_of_parent (t : PlaneTree α) {i j : ℕ}
+    (h : t.contourAddr i = t.contourAddr (i + 1) ++ [j]) :
+    t.contourAddr (i + 2) =
+      if j < t.degreeAt (t.contourAddr (i + 1)) then t.contourAddr (i + 1) ++ [j + 1]
+        else (t.contourAddr (i + 1)).dropLast := by
+  have h' : t.contourAddresses.getD i [] = t.contourAddresses.getD (i + 1) [] ++ [j] := by
+    simpa [contourAddr_def] using h
+  simpa [contourAddr_def] using (walkRule_contourAddresses t i).2 j h'
+
+end PlaneTree
 
 end TauCeti
