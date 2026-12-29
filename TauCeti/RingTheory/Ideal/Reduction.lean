@@ -397,13 +397,13 @@ theorem comap_integralClosure_map_of_faithfullyFlat (I : Ideal R) :
   comap_integralClosure_map_of_comap_map_eq _
     fun K _ _ ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)
 
-/-- An inclusion of the integral closure of one power of `I` in another one descends along a
-faithfully flat algebra: if `((I S) ^ m)‾ ≤ (I S) ^ n`, then `(I ^ m)‾ ≤ I ^ n`. -/
-theorem integralClosure_pow_le_pow_of_faithfullyFlat {m n : ℕ}
-    (h : ((I.map (algebraMap R S)) ^ m).integralClosure ≤ (I.map (algebraMap R S)) ^ n) :
-    (I ^ m).integralClosure ≤ I ^ n := by
-  rw [← comap_integralClosure_map_of_faithfullyFlat S (I ^ m),
-    ← (I ^ n).comap_map_eq_self_of_faithfullyFlat (B := S), Ideal.map_pow, Ideal.map_pow]
+/-- An inclusion of an integral closure in an ideal descends along a faithfully flat algebra: if
+`(I S)‾ ≤ K S`, then `I‾ ≤ K`. -/
+theorem integralClosure_le_of_faithfullyFlat {K : Ideal R}
+    (h : (I.map (algebraMap R S)).integralClosure ≤ K.map (algebraMap R S)) :
+    I.integralClosure ≤ K := by
+  rw [← comap_integralClosure_map_of_faithfullyFlat S I,
+    ← K.comap_map_eq_self_of_faithfullyFlat (B := S)]
   exact comap_mono h
 
 end FaithfullyFlat

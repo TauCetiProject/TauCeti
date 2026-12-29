@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Ideal.Reduction
-public import Mathlib.RingTheory.AdicCompletion.LocalRing
+public import Mathlib.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -29,7 +29,8 @@ instance for `I = 0` if `R` is reduced and `R̂` is not. But `R → R̂` is fait
 bounds `(I ^ (n + k))‾ ≤ I ^ n` descend from `R̂` to `R`. If `R̂` is reduced, they can moreover be
 tested in the complete local domains `R̂ ⧸ P`, for `P` a minimal prime of `R̂`. This reduces Rees's
 theorem, that such bounds exist for every ideal of a Noetherian local ring with reduced completion,
-to complete local domains.
+to complete local domains. The reduction works for the completion of any Noetherian ring along an
+ideal in its Jacobson radical.
 
 ## Main results
 
@@ -41,8 +42,8 @@ to complete local domains.
   `Ideal.integralClosure_map_adicCompletion_pow_add_eq_iff`: linear bounds on, and stability of, the
   integral closures of the powers of `I` can be checked after completion if `J ≤ √I`.
 * `Ideal.exists_forall_integralClosure_pow_add_le_of_forall_minimalPrimes_adicCompletion`: over a
-  Noetherian local ring with reduced completion `R̂`, linear bounds for the images of `I` in the
-  quotients of `R̂` by its minimal primes give one for `I`.
+  Noetherian ring whose completion `R̂` along an ideal in the Jacobson radical is reduced, linear
+  bounds for the images of `I` in the quotients of `R̂` by its minimal primes give one for `I`.
 
 ## References
 
@@ -53,8 +54,6 @@ to complete local domains.
 
 public section
 
-open IsLocalRing
-
 namespace Ideal
 
 variable {R : Type*} [CommRing R] {I J : Ideal R}
@@ -64,21 +63,12 @@ section Radical
 variable (hJ : J.FG) (hJI : J ≤ I.radical)
 include hJ hJI
 
-/-- If `J` is finitely generated and `J ≤ √I`, then every ideal containing a power of `I` is
-contracted from its extension to the `J`-adic completion. -/
-private theorem comap_map_algebraMap_adicCompletion_of_le_radical {K : Ideal R} {n : ℕ}
-    (hK : I ^ n ≤ K) :
-    (K.map (algebraMap R (AdicCompletion J R))).comap (algebraMap R (AdicCompletion J R)) = K := by
+/-- If `J` is finitely generated and `J ≤ √I`, then every ideal containing a power of `I` contains
+a power of `J`. -/
+private theorem exists_pow_le_of_le_radical {K : Ideal R} {n : ℕ} (hK : I ^ n ≤ K) :
+    ∃ N : ℕ, J ^ N ≤ K := by
   obtain ⟨N, hN⟩ := exists_pow_le_of_le_radical_of_fg hJI hJ
-  exact Ideal.ext fun _ ↦ AdicCompletion.algebraMap_mem_map_iff
-    ⟨N * n, pow_mul J N n ▸ (pow_right_mono hN n).trans hK⟩
-
-/-- If `J` is finitely generated and `J ≤ √I`, then inclusions into ideals containing a power of `I`
-can be checked in the `J`-adic completion. -/
-private theorem map_algebraMap_adicCompletion_le_iff {K L : Ideal R} {n : ℕ} (hL : I ^ n ≤ L) :
-    K.map (algebraMap R (AdicCompletion J R)) ≤ L.map (algebraMap R (AdicCompletion J R)) ↔
-      K ≤ L := by
-  rw [map_le_iff_le_comap, comap_map_algebraMap_adicCompletion_of_le_radical hJ hJI hL]
+  exact ⟨N * n, pow_mul J N n ▸ (pow_right_mono hN n).trans hK⟩
 
 /-- **Integral closure commutes with completion.** If `J` is finitely generated and `J ≤ √I`, then
 the integral closure of the extension of `I` to the `J`-adic completion is the extension of the
@@ -88,7 +78,8 @@ theorem integralClosure_map_adicCompletion :
     (I.map (algebraMap R (AdicCompletion J R))).integralClosure =
       I.integralClosure.map (algebraMap R (AdicCompletion J R)) := by
   refine integralClosure_map_of_comap_map_eq _
-    (fun _ _ ↦ comap_map_algebraMap_adicCompletion_of_le_radical hJ hJI) fun s ↦ ?_
+    (fun _ _ hK ↦ AdicCompletion.comap_map_algebraMap (exists_pow_le_of_le_radical hJ hJI hK))
+    fun s ↦ ?_
   obtain ⟨N, hN⟩ := exists_pow_le_of_le_radical_of_fg hJI hJ
   exact (AdicCompletion.exists_sub_algebraMap_mem_map_pow hJ N s).imp fun _ h ↦ map_mono hN h
 
@@ -110,7 +101,8 @@ theorem integralClosure_map_adicCompletion_eq_self_iff :
       I.map (algebraMap R (AdicCompletion J R)) ↔ I.integralClosure = I := by
   rw [integralClosure_map_adicCompletion hJ hJI]
   refine ⟨fun h ↦ le_antisymm ?_ (le_integralClosure I), fun h ↦ by rw [h]⟩
-  exact (map_algebraMap_adicCompletion_le_iff hJ hJI (pow_one I).le).mp h.le
+  exact (AdicCompletion.map_algebraMap_le_map_algebraMap_iff
+    (exists_pow_le_of_le_radical hJ hJI (pow_one I).le)).mp h.le
 
 /-- If `J` is finitely generated and `J ≤ √I`, then an inclusion `(I ^ m)‾ ≤ I ^ n` can be checked
 in the `J`-adic completion. -/
@@ -118,7 +110,8 @@ theorem integralClosure_map_adicCompletion_pow_le_pow_iff {m n : ℕ} :
     ((I.map (algebraMap R (AdicCompletion J R))) ^ m).integralClosure ≤
       (I.map (algebraMap R (AdicCompletion J R))) ^ n ↔ (I ^ m).integralClosure ≤ I ^ n := by
   rw [integralClosure_map_adicCompletion_pow hJ hJI, ← Ideal.map_pow,
-    map_algebraMap_adicCompletion_le_iff hJ hJI le_rfl]
+    AdicCompletion.map_algebraMap_le_map_algebraMap_iff
+      (exists_pow_le_of_le_radical hJ hJI le_rfl)]
 
 /-- If `J` is finitely generated and `J ≤ √I`, then an equality `(I ^ (n + k))‾ = I ^ n * (I ^ k)‾`
 can be checked in the `J`-adic completion. -/
@@ -129,27 +122,34 @@ theorem integralClosure_map_adicCompletion_pow_add_eq_iff {n k : ℕ} :
       (I ^ (n + k)).integralClosure = I ^ n * (I ^ k).integralClosure := by
   rw [integralClosure_map_adicCompletion_pow hJ hJI, integralClosure_map_adicCompletion_pow hJ hJI,
     ← Ideal.map_pow, ← Ideal.map_mul, le_antisymm_iff, le_antisymm_iff,
-    map_algebraMap_adicCompletion_le_iff hJ hJI (n := n + k)
-      (pow_add I n k ▸ mul_mono_right (le_integralClosure _)),
-    map_algebraMap_adicCompletion_le_iff hJ hJI (le_integralClosure (I ^ (n + k)))]
+    AdicCompletion.map_algebraMap_le_map_algebraMap_iff
+      (exists_pow_le_of_le_radical hJ hJI (n := n + k)
+        (pow_add I n k ▸ mul_mono_right (le_integralClosure _))),
+    AdicCompletion.map_algebraMap_le_map_algebraMap_iff
+      (exists_pow_le_of_le_radical hJ hJI (le_integralClosure (I ^ (n + k))))]
 
 end Radical
 
-/-- **Reduction of Rees's theorem to complete local domains.** Let `R` be a Noetherian local ring
-with reduced completion `R̂`, and let `I` be an ideal of `R`. If for every minimal prime `P` of `R̂`
-the image `I'` of `I` in the complete local domain `R̂ ⧸ P` has a `k` with
-`(I' ^ (n + k))‾ ≤ I' ^ n` for all `n`, then `I` has a `k` with `(I ^ (n + k))‾ ≤ I ^ n` for all `n`
-(Huneke–Swanson, proof of Theorem 9.1.2, (1) ⇒ (2)). -/
+/-- **Reduction of Rees's theorem to quotients of the completion by minimal primes.** Let `R` be a
+Noetherian ring and `J` an ideal in its Jacobson radical such that the `J`-adic completion `R̂` is
+reduced, and let `I` be an ideal of `R`. If for every minimal prime `P` of `R̂` the image `I'` of
+`I` in the domain `R̂ ⧸ P` has a `k` with `(I' ^ (n + k))‾ ≤ I' ^ n` for all `n`, then `I` has a
+`k` with `(I ^ (n + k))‾ ≤ I ^ n` for all `n`. For a Noetherian local ring and `J` its maximal
+ideal, where the hypothesis `hJ` is `(IsLocalRing.ringJacobson_eq_maximalIdeal R).ge` and the
+`R̂ ⧸ P` are complete local domains, this is a step of Huneke–Swanson, proof of Theorem 9.1.2, (1)
+⇒ (2). -/
 theorem exists_forall_integralClosure_pow_add_le_of_forall_minimalPrimes_adicCompletion
-    [IsLocalRing R] [IsNoetherianRing R] [IsReduced (AdicCompletion (maximalIdeal R) R)]
-    (h : ∀ P ∈ minimalPrimes (AdicCompletion (maximalIdeal R) R), ∃ k, ∀ n,
-      ((I.map (algebraMap R (AdicCompletion (maximalIdeal R) R ⧸ P))) ^ (n + k)).integralClosure ≤
-        (I.map (algebraMap R (AdicCompletion (maximalIdeal R) R ⧸ P))) ^ n) :
+    [IsNoetherianRing R] [IsReduced (AdicCompletion J R)] (hJ : J ≤ Ring.jacobson R)
+    (h : ∀ P ∈ minimalPrimes (AdicCompletion J R), ∃ k, ∀ n,
+      ((I.map (algebraMap R (AdicCompletion J R ⧸ P))) ^ (n + k)).integralClosure ≤
+        (I.map (algebraMap R (AdicCompletion J R ⧸ P))) ^ n) :
     ∃ k, ∀ n, (I ^ (n + k)).integralClosure ≤ I ^ n := by
+  have := AdicCompletion.faithfullyFlat_of_le_jacobson hJ
   obtain ⟨k, hk⟩ := exists_forall_integralClosure_pow_add_le_of_forall_minimalPrimes
-    (I := I.map (algebraMap R (AdicCompletion (maximalIdeal R) R))) fun P hP ↦ by
+    (I := I.map (algebraMap R (AdicCompletion J R))) fun P hP ↦ by
       simpa only [map_map, Quotient.mk_comp_algebraMap] using h P hP
-  exact ⟨k, fun n ↦ integralClosure_pow_le_pow_of_faithfullyFlat _ (hk n)⟩
+  exact ⟨k, fun n ↦ integralClosure_le_of_faithfullyFlat (AdicCompletion J R) <| by
+    simpa only [Ideal.map_pow] using hk n⟩
 
 end Ideal
 
