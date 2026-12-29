@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
-import Mathlib.RingTheory.LocalRing.Length
-import Mathlib.RingTheory.OrderOfVanishing.Basic
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -216,21 +214,13 @@ is finite over that of `R`. If the maximal ideal of `R` does not map to zero, th
 theorem finite_of_isPrecomplete [IsPrecomplete (maximalIdeal R) R]
     [Module.Finite (ResidueField R) (ResidueField A)]
     (h : (maximalIdeal R).map (algebraMap R A) ≠ ⊥) : Module.Finite R A := by
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  obtain ⟨n, hn⟩ := _root_.IsDiscreteValuationRing.ideal_eq_span_pow_irreducible h hπ
-  -- `A / 𝔪_R A` has finite length over `A`, and so over `R`, as the residue extension is finite.
-  have hA : Module.length A (A ⧸ (maximalIdeal R).map (algebraMap R A)) ≠ ⊤ := by
-    rw [hn, Module.length_ne_top_iff]
-    exact isFiniteLength_quotient_span_singleton A
-      (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero n hπ.ne_zero))
-  have hR : Module.length R (A ⧸ (maximalIdeal R).map (algebraMap R A)) ≠ ⊤ := by
-    rw [IsLocalRing.length_restrictScalars R A]
-    exact WithTop.mul_ne_top hA Module.length_ne_top
-  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hR)).1
-  have : Module.Finite R (A ⧸ (maximalIdeal R • ⊤ : Submodule R A)) := by
-    rw [Ideal.smul_top_eq_map]
-    exact .equiv (Submodule.Quotient.restrictScalarsEquiv R _).symm
-  exact .of_finite_quotient_maximalIdeal_smul_top (S := A) A
+  have : Module.Finite R (ResidueField A) := .trans (ResidueField R) _
+  -- The extension of the maximal ideal is a positive power of the maximal ideal of `A`.
+  refine .of_radical_map_maximalIdeal_eq R A ?_
+  have he : (maximalIdeal A).ramificationIdx R ≠ 0 :=
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain _ h).ne'
+  rw [map_maximalIdeal_eq_pow_ramificationIdx h, Ideal.radical_pow _ he,
+    Ideal.IsPrime.radical inferInstance]
 
 /-- **The powers of a uniformizer span.** Let `R` be a local ring and `A` a discrete valuation ring
 that is finite over `R` and has the residue field of `R`. Then the powers `1, π, …, π ^ (e - 1)` of
@@ -241,10 +231,9 @@ theorem span_pow_eq_top [Module.Finite R A]
     Submodule.span R
       (Set.range fun i : Fin ((maximalIdeal A).ramificationIdx R) => π ^ (i : ℕ)) = ⊤ := by
   have hone : Submodule.span (ResidueField R) (Set.range (residue A ∘ fun _ : Unit ↦ 1)) = ⊤ := by
-    refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
-    obtain ⟨r, rfl⟩ := hres x
-    simpa [Set.range_comp, Algebra.smul_def] using
-      Submodule.mem_span_singleton.mpr ⟨r, Algebra.smul_def r (1 : ResidueField A)⟩
+    rw [Set.range_comp, Set.range_const, Set.image_singleton, map_one, ← Submodule.one_eq_span,
+      Submodule.one_eq_range]
+    exact LinearMap.range_eq_top.mpr hres
   rw [← span_range_pow_mul_eq_top hπ hone]
   congr 1
   ext x
