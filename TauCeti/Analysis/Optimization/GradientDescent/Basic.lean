@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
@@ -40,8 +41,6 @@ gradient descent on a nonconvex smooth function.
   every step size.
 * `TauCeti.LipschitzSmoothWith.apply_gradientStep_le_sub_mul`: sufficient decrease for a gradient
   step, `f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2` for every real `η`.
-* `TauCeti.div_two_le_mul_one_sub_mul_div_two`: for a nonnegative step with `η * K ≤ 1`,
-  the sufficient decrease coefficient is at least `η / 2`.
 * `TauCeti.LipschitzSmoothWith.apply_gradientStep_le`: for `0 ≤ η` with `η * K ≤ 1`, a gradient
   step decreases `f` by at least `η / 2 * ‖∇ f x‖ ^ 2`.
 * `TauCeti.LipschitzSmoothWith.antitone_apply_gradientDescent`: for `0 ≤ η` with `η * K ≤ 2`, the
@@ -67,13 +66,6 @@ open Filter Finset Topology
 open scoped NNReal InnerProductSpace Gradient
 
 namespace TauCeti
-
-/-- For a nonnegative step size `η` with `η * K ≤ 1`, the sufficient decrease coefficient
-`η * (1 - η * K / 2)` is at least half the step size. -/
-theorem div_two_le_mul_one_sub_mul_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] {η K : 𝕜} (hη : 0 ≤ η) (hηK : η * K ≤ 1) :
-    η / 2 ≤ η * (1 - η * K / 2) := by
-  linarith only [mul_le_mul_of_nonneg_left hηK hη]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {K : ℝ≥0} {f : E → ℝ} {η m : ℝ}

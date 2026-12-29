@@ -132,6 +132,8 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
+* `TauCeti.div_two_le_mul_one_sub_mul_div_two`: for a nonnegative step with `η * K ≤ 1`,
+  the sufficient decrease coefficient is at least `η / 2`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
 * `TauCeti.inv_sub_le_two_div`: `(b - a)⁻¹ ≤ 2 / b` for `0 < b` and `2 a < b`.
@@ -198,6 +200,13 @@ theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOr
     _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
       mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
     _ = _ := by ring
+
+/-- For a nonnegative step size `η` with `η * K ≤ 1`, the sufficient decrease coefficient
+`η * (1 - η * K / 2)` is at least half the step size. -/
+theorem div_two_le_mul_one_sub_mul_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {η K : 𝕜} (hη : 0 ≤ η) (hηK : η * K ≤ 1) :
+    η / 2 ≤ η * (1 - η * K / 2) := by
+  linarith only [mul_le_mul_of_nonneg_left hηK hη]
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]

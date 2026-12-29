@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.Polar.Stiefel.Pullback
 public import TauCeti.Analysis.Matrix.Stiefel.Gradient
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
-import TauCeti.Analysis.Optimization.GradientDescent.Basic
 
 /-!
 # Gradient descent with the Stiefel polar retraction
@@ -72,7 +72,8 @@ theorem transpose_polarStepSeq_mul_self {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
     intro Y hY
     exact transpose_polarFactor_add_mul_self_eq_one_of_tangent _ hY
       (transpose_mul_smul_stiefelProj_add hY _ _)
-  exact hm.iterate k (show X ∈ S from hX)
+  have hxS : X ∈ S := by simpa only [S, Set.mem_ofPred_eq] using hX
+  exact hm.iterate k hxS
 
 variable {g η X₀} {f : Matrix m n ℝ → ℝ} {L G : ℝ}
 

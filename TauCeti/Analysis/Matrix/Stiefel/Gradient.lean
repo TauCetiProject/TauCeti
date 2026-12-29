@@ -79,18 +79,18 @@ noncomputable def stiefelProj (X : Matrix m n ℝ) : Matrix m n ℝ →ₗ[ℝ] 
       (mulRightLinearMap n ℝ X).comp (transposeLinearEquiv m n ℝ ℝ).toLinearMap))
 
 /-- Formula for the tangent projection. -/
-theorem stiefelProj_def (X Y : Matrix m n ℝ) :
+theorem stiefelProj_apply (X Y : Matrix m n ℝ) :
     X.stiefelProj Y = Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)) := (rfl)
 
 private theorem stiefelProj_eq_sub_mul (X Y : Matrix m n ℝ) :
     X.stiefelProj Y = Y - X * coefficientSymmetricPart (Xᵀ * Y) := by
-  rw [stiefelProj_def, coefficientSymmetricPart_def, transpose_mul, transpose_transpose]
+  rw [stiefelProj_apply, coefficientSymmetricPart_def, transpose_mul, transpose_transpose]
 
 /-- The tangency equation alone makes the projection fix a direction. -/
 @[simp]
 theorem stiefelProj_eq_self_of_tangent {X Y : Matrix m n ℝ}
     (hY : Xᵀ * Y + Yᵀ * X = 0) : X.stiefelProj Y = Y := by
-  simp [stiefelProj_def, hY]
+  simp [stiefelProj_apply, hY]
 
 /-- The projection preserves the Frobenius pairing with every tangent direction, even
 without assuming that the base matrix has orthonormal columns. -/
