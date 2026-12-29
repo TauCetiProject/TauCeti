@@ -78,6 +78,14 @@ theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
       (mapValue_injective (algebraMap K L).injective)), MulEquiv.apply_symm_apply,
     MonoidHom.codRestrict_apply, Subtype.coe_mk, _root_.prod_apply]
 
+/-- The lemma `TauCeti.mapValue_galoisNorm` in the form for `simp`, which unfolds
+`AlgHom.mapValue`. -/
+@[simp]
+theorem toConv_toAlgHom_comp_galoisNorm (t : WithConv (H →ₐ[R] L)) :
+    toConv ((IsScalarTower.toAlgHom R K L).comp (galoisNorm K t).ofConv) =
+      ∏ γ : Gal(L/K), toConv (((γ : L →ₐ[K] L).restrictScalars R).comp t.ofConv) := by
+  simpa only [mapValue_apply] using mapValue_galoisNorm K t
+
 variable {K}
 
 /-- The norm of a point `b` with values in `K` is the power `b ^ [L : K]`. -/
@@ -169,5 +177,15 @@ theorem _root_.BialgHom.galoisNorm_mapDomain {H' : Type*} [Semiring H'] [Bialgeb
   refine mapValue_injective (φ := IsScalarTower.toAlgHom R K L) (algebraMap K L).injective ?_
   rw [mapValue_galoisNorm, ← BialgHom.mapDomain_mapValue_apply, mapValue_galoisNorm, map_prod]
   exact Finset.prod_congr rfl fun γ _ ↦ (BialgHom.mapDomain_mapValue_apply ..).symm
+
+/-- The lemma `BialgHom.galoisNorm_mapDomain` in the form for `simp`, which unfolds
+`BialgHom.mapDomain`. -/
+@[simp]
+theorem _root_.BialgHom.galoisNorm_toConv_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    [Coalgebra.IsCocomm R H'] (φ : H →ₐc[R] H') (f : H' →ₐ[R] L) :
+    galoisNorm K (toConv (f.comp (φ : H →ₐ[R] H'))) =
+      toConv ((galoisNorm K (toConv f)).ofConv.comp (φ : H →ₐ[R] H')) := by
+  simpa only [BialgHom.mapDomain_apply, ofConv_toConv] using
+    BialgHom.galoisNorm_mapDomain (K := K) φ (toConv f)
 
 end TauCeti

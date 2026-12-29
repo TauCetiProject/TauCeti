@@ -143,7 +143,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
     (splitTorusCommHopfAlgProperty M).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
-  have := CommHopfAlgCat.isMulTorsionFree_characterGroup T.obj (hT.geometricallyReduced K T)
+  have := T.obj.isMulTorsionFree_characterGroup (hT.geometricallyReduced K T)
     (hT.geometricallyConnected K T) M
   have hsplit : MultiplicativeType.SplitsOver K M T :=
     MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2

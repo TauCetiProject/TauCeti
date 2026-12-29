@@ -91,6 +91,7 @@ variable {k K M L H : Type*} [CommSemiring k] [Field K] [CommRing M] [NoZeroDivi
 
 /-- **The norm on the points of a split torus.** If `T` splits over `M ⊆ K`, the value of a
 character at the norm of a point `t` with values in `L` is the norm of its value at `t`. -/
+@[simp]
 theorem splitPointsMulEquiv_galoisNorm (t : WithConv (H →ₐ[k] L)) :
     splitPointsMulEquiv K hsplit (galoisNorm K t) =
       (Algebra.normUnits K).comp (splitPointsMulEquiv L hsplit t) := by
@@ -118,6 +119,7 @@ theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : Wit
 
 /-- The norm of the point `λ(u)`, for a cocharacter `λ` over `M ⊆ K` and a unit `u` of `L`, is the
 point `λ(N(u))`, where `N` is the norm of fields. -/
+@[simp]
 theorem galoisNorm_pointOfCocharacter (u : Lˣ) (l : Multiplicative (CocharacterGroup k M H)) :
     galoisNorm K (pointOfCocharacter hsplit u l) =
       pointOfCocharacter hsplit (Algebra.normUnits K u) l := by

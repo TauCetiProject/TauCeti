@@ -32,7 +32,7 @@ a finite Galois extension `L` of `Breve E` that contains `M` and to which `σ` e
   `v(N(u)) = 1`. Since the residue field of `Breve E` is algebraically closed, these `u` are the
   uniformizers of `L`.
 
-If `M` is Galois over `E`, a suitable field `L` exists, namely a compositum of `Breve E` and `M`
+If `M` is Galois over `E`, a suitable field `L` exists
 (`TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`). The isomorphism does not
 change if `L` is replaced by a larger field, compatibly with the embeddings of `M`, and the class of
 `N(λ(u))` does not depend on `u`.
@@ -175,7 +175,7 @@ theorem TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants
     [IsGalois E M] (hsplit : SplitsOver E M T.obj) :
     Nonempty (KottwitzSet E T.obj ≃*
       Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) := by
-  have := CommHopfAlgCat.isMulTorsionFree_characterGroup T.obj.obj
+  have := T.obj.obj.isMulTorsionFree_characterGroup
     (T.property.geometricallyReduced E T.obj) (T.property.geometricallyConnected E T.obj) M
   obtain ⟨L, _, _, _, _, _, _, _, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   exact ⟨torusNormKottwitzMulEquiv (L := L) hsplit hφ⟩

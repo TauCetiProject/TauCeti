@@ -34,9 +34,10 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
-* `Subgroup.exists_prod_smul_units_eq_of_norm_surjective`: for a finite subgroup `S` of `Gal(L/K)`
-  such that the norm from `L` to the fixed field of `S` is surjective, every unit of `L` fixed by
-  `S` is a product `∏ s • y`.
+* `IsGaloisGroup.exists_prod_smul_units_eq_of_norm_surjective`: if moreover the norm is surjective,
+  every unit of `B` fixed by `G` is a product `∏ g • y`.
+  `Subgroup.exists_prod_smul_units_eq_of_norm_surjective` is the case of a finite subgroup of
+  `Gal(L/K)` and its fixed field.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
@@ -105,6 +106,15 @@ theorem algebraMap_norm_eq_prod (x : B) :
     Algebra.norm_eq_prod_automorphisms, map_prod]
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
+/-- Let `G` be a finite Galois group of a free extension `B/A` of domains such that the norm from `B`
+to `A` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
+theorem exists_prod_smul_units_eq_of_norm_surjective
+    (hN : Function.Surjective (Algebra.norm A : B → A)) (x : Bˣ) (hx : ∀ g : G, g • (x : B) = x) :
+    ∃ y : Bˣ, ∏ g : G, g • (y : B) = x := by
+  obtain ⟨a, rfl⟩ := TauCeti.Algebra.IsInvariant.exists_unitsMap_eq (A := A) hx
+  obtain ⟨y, rfl⟩ := hN.normUnits a
+  exact ⟨y, by simp [← algebraMap_norm_eq_prod G A]⟩
+
 end IsGaloisGroup
 
 /-- If the norm from `L` to the field fixed by a subgroup `S` of `Gal(L/K)` is surjective, then the
@@ -114,13 +124,10 @@ theorem Subgroup.exists_prod_smul_units_eq_of_norm_surjective {K L : Type*}
       (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
     (x : Lˣ) (hx : ∀ s : S, s • x = x) :
     ∃ y : Lˣ, ∏ s : S, s • y = x := by
-  obtain ⟨a, rfl⟩ := TauCeti.Algebra.IsInvariant.exists_unitsMap_eq
-    (A := IntermediateField.fixedField S) (G := S) (u := x) fun s ↦ by
+  obtain ⟨y, hy⟩ := IsGaloisGroup.exists_prod_smul_units_eq_of_norm_surjective S
+    (IntermediateField.fixedField S) hN x fun s ↦ by
       simpa [smul_def, AlgEquiv.smul_units_def] using congrArg Units.val (hx s)
-  obtain ⟨y, rfl⟩ := hN.normUnits a
-  refine ⟨y, Units.ext ?_⟩
-  simpa [smul_def, AlgEquiv.smul_units_def] using
-    (IsGaloisGroup.algebraMap_norm_eq_prod S (IntermediateField.fixedField S) (y : L)).symm
+  exact ⟨y, Units.ext (by simpa [smul_def, AlgEquiv.smul_units_def] using hy)⟩
 
 namespace Algebra
 

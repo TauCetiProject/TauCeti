@@ -42,7 +42,7 @@ group, so in particular no nontrivial `μ_n`-quotient.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.isMulTorsionFree_characterGroup`: the characters over any extension of the
+* `CommHopfAlgCat.isMulTorsionFree_characterGroup`: the characters over any extension of the
   base field of a geometrically reduced, geometrically connected commutative Hopf algebra form a
   torsion-free group.
 * `TauCeti.CommHopfAlgCat.isMulTorsionFree_geometricCharacterGroup`: **the geometric character
@@ -76,7 +76,7 @@ namespace CommHopfAlgCat
 
 /-- The characters over any extension `M` of the base field of a geometrically reduced,
 geometrically connected commutative Hopf algebra form a torsion-free group. -/
-theorem isMulTorsionFree_characterGroup
+theorem _root_.CommHopfAlgCat.isMulTorsionFree_characterGroup
     (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H)
     (M : Type u) [Field M] [Algebra k M] :
@@ -93,7 +93,7 @@ theorem isMulTorsionFree_geometricCharacterGroup
     (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
     IsMulTorsionFree (CommHopfAlgCat.geometricCharacterGroup H) :=
-  isMulTorsionFree_characterGroup H hred hconn (AlgebraicClosure k)
+  H.isMulTorsionFree_characterGroup hred hconn (AlgebraicClosure k)
 
 /-- The additive character group of a geometrically reduced, geometrically connected commutative
 Hopf algebra has no additive torsion. -/

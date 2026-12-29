@@ -253,11 +253,12 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
     (c : G → X →+ M) (hc : ∀ g h x, c (g * h) x = g • c h (g⁻¹ • x) + c g x) :
     ∃ b : X →+ M, ∀ g x, c g x = g • b (g⁻¹ • x) - b x := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
+  have := Module.free_int_of_isAddTorsionFree X
   obtain ⟨b, hb⟩ := exists_linearMap_eq_smul_sub_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
-    (fun g ↦ (c g).toULiftIntLinearMap)
-    (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hc)
-  exact ⟨b.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    (fun g ↦ (c g).toIntLinearMap.restrictScalars (ULift.{u} ℤ))
+    (by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap] using hc)
+  exact ⟨b.toAddMonoidHom, by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap,
     LinearMap.toAddMonoidHom_coe] using hb⟩
 
 /-- **Cocycles of homomorphisms from a lattice, written multiplicatively.** Let a finite group `G`
@@ -300,10 +301,11 @@ theorem exists_addMonoidHom_eq_sum_smul_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →+ M, ∀ x, b x = ∑ g : G, g • c (g⁻¹ • x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
+  have := Module.free_int_of_isAddTorsionFree X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
-    b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
-  exact ⟨c.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    (b.toIntLinearMap.restrictScalars (ULift.{u} ℤ)) (by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap] using hb)
+  exact ⟨c.toAddMonoidHom, by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap,
     LinearMap.toAddMonoidHom_coe] using hc⟩
 
 /-- **Homomorphisms from a lattice with vanishing norm.** Let a finite group `G` act on an abelian
@@ -319,10 +321,11 @@ theorem exists_addMonoidHom_eq_sum_smul_sub_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ x, ∑ g : G, g • b (g⁻¹ • x) = 0) :
     ∃ c : G → X →+ M, ∀ x, b x = ∑ g : G, (g • c g (g⁻¹ • x) - c g x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
+  have := Module.free_int_of_isAddTorsionFree X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
     (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
-    b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
-  exact ⟨fun g ↦ (c g).toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    (b.toIntLinearMap.restrictScalars (ULift.{u} ℤ)) (by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap] using hb)
+  exact ⟨fun g ↦ (c g).toAddMonoidHom, by simpa only [LinearMap.restrictScalars_apply, AddMonoidHom.coe_toIntLinearMap,
     LinearMap.toAddMonoidHom_coe] using hc⟩
 
 end Additive

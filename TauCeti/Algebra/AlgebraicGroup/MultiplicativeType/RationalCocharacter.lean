@@ -109,6 +109,14 @@ theorem _root_.AlgEquiv.cocharacterRepresentation_apply_ofMul (σ : L ≃ₐ[k] 
   rw [cocharacterRepresentation_def, dual_apply, Module.Dual.transpose_apply,
     LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
 
+/-- A cocharacter is Galois invariant exactly when it is a Galois-invariant function on
+characters. -/
+theorem mem_invariants_cocharacterRepresentation_iff {l : CocharacterGroup k L H} :
+    l ∈ (cocharacterRepresentation k L H).invariants ↔
+      ∀ (σ : L ≃ₐ[k] L) (χ : CharacterGroup k L H), l (.ofMul (σ • χ)) = l (.ofMul χ) := by
+  rw [cocharacterRepresentation_def, TauCeti.Representation.mem_invariants_dual_iff]
+  simp only [ofMulDistribMulAction_apply_apply, Additive.forall, toMul_ofMul]
+
 /-- **The Galois action is adjoint to the action on characters**: pairing `σ x` with the character
 `χ` is pairing `x` with `σ⁻¹ χ`. -/
 @[simp]

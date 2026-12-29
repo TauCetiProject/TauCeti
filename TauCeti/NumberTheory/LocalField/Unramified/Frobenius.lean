@@ -347,8 +347,7 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
     ← hz, RingHom.coe_pow, RingHom.coe_coe]
 
 /-- **Extension of Frobenius to a finite extension.** Every finite Galois extension `M` of `E` is
-contained in a finite Galois extension `L` of `Breve E` to which Frobenius extends, namely in a
-compositum of `Breve E` and `M`. -/
+contained in a finite Galois extension `L` of `Breve E` to which Frobenius extends. -/
 theorem exists_isGalois_algEquiv_frobenius {E : Type u} [Field E] [ValuativeRel E]
     [TopologicalSpace E] [IsNonarchimedeanLocalField E] (M : Type v) [Field M]
     [Algebra E M] [FiniteDimensional E M] [IsGalois E M] :
