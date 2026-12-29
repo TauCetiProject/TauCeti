@@ -21,7 +21,7 @@ public section
 open Filter Topology
 
 /-- If `f n / n → L` and `m i / d i → c` with `m i → ∞`, then `f (m i) / d i → L * c`. -/
-theorem Filter.Tendsto.comp_div_of_tendsto_div {ι 𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+theorem Filter.Tendsto.comp_div_of_tendsto_div {ι 𝕜 : Type*} [DivisionSemiring 𝕜] [CharZero 𝕜]
     [TopologicalSpace 𝕜] [ContinuousMul 𝕜] {l : Filter ι} {f : ℕ → 𝕜} {m : ι → ℕ} {d : ι → 𝕜}
     {L c : 𝕜} (hf : Tendsto (fun n ↦ f n / n) atTop (𝓝 L)) (hm : Tendsto m l atTop)
     (hc : Tendsto (fun i ↦ (m i : 𝕜) / d i) l (𝓝 c)) :

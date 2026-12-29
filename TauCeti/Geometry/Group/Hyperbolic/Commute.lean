@@ -37,7 +37,8 @@ a constant multiple of `p`.
   Gromov hyperbolic word metric, `b` of positive stable length, there are products `a ^ p * b ^ q`
   with `p > 0` whose word length is arbitrarily small in comparison with `p`.
 * `Group.IsHyperbolic.map_mul_map_eq_of_commute`: in a hyperbolic group, the values of two
-  homomorphisms to `ℝ` on a commuting pair are proportional.
+  homomorphisms to `ℝ` on a commuting pair are proportional. The version for additive groups is
+  `AddGroup.IsHyperbolic.map_mul_map_eq_of_addCommute`.
 
 ## References
 
@@ -58,6 +59,7 @@ namespace Generators
 variable (P : Generators G ι) {a b : G}
 
 /-- The four-point inequality for the points `1`, `u`, `v` and `u * v` of a commuting pair. -/
+@[to_additive]
 private theorem wordLength_mul_add_wordLength_mul_inv_le {δ : ℝ}
     (h : IsHyperbolicWith P.WithWordMetric δ) {u v : G} (huv : Commute u v) :
     (P.wordLength (u * v) + P.wordLength (u * v⁻¹) : ℝ) ≤
@@ -72,6 +74,7 @@ private theorem wordLength_mul_add_wordLength_mul_inv_le {δ : ℝ}
 
 /-- For a commuting pair `u`, `v`, one of `u * v` and `u * v⁻¹` is short. This combines the
 four-point inequalities for the pairs `u`, `v` and `u * v`, `u * v⁻¹`. -/
+@[to_additive]
 private theorem min_wordLength_mul_le {δ : ℝ} (h : IsHyperbolicWith P.WithWordMetric δ) {u v : G}
     (huv : Commute u v) :
     min (P.wordLength (u * v) : ℝ) (P.wordLength (u * v⁻¹)) ≤
@@ -93,6 +96,11 @@ private theorem min_wordLength_mul_le {δ : ℝ} (h : IsHyperbolicWith P.WithWor
 Gromov hyperbolic and let `a` and `b` commute. If the word length of `b ^ n` grows at least
 linearly, then there are products `a ^ p * b ^ q`, `p > 0`, whose word length is arbitrarily small
 in comparison with `p`. -/
+@[to_additive
+/-- **Commuting elements of a hyperbolic additive group are almost dependent.** Let the word metric
+of `P` be Gromov hyperbolic and let `a` and `b` commute. If the word length of `n • b` grows at
+least linearly, then there are sums `p • a + q • b`, `p > 0`, whose word length is arbitrarily small
+in comparison with `p`. -/]
 theorem exists_wordLength_pow_mul_zpow_lt (h : IsGromovHyperbolic P.WithWordMetric)
     (hab : Commute a b) {r : ℝ} (hr : 0 < r) (hb : ∀ n : ℕ, r * n ≤ P.wordLength (b ^ n))
     {ε : ℝ} (hε : 0 < ε) :
@@ -145,6 +153,63 @@ theorem exists_wordLength_pow_mul_zpow_lt (h : IsGromovHyperbolic P.WithWordMetr
   · exact ⟨q p, by rwa [zpow_natCast]⟩
   · exact ⟨-q p, by rwa [zpow_neg, zpow_natCast]⟩
 
+/-- A function to `ℝ` that turns products into sums turns powers into multiples. -/
+@[to_additive /-- A function to `ℝ` that preserves sums preserves multiples. -/]
+private theorem apply_zpow {χ : G → ℝ} (hχ : ∀ x y, χ (x * y) = χ x + χ y) (g : G) (q : ℤ) :
+    χ (g ^ q) = q * χ g := by
+  have h1 : χ 1 = 0 := by simpa using hχ 1 1
+  have hpow (n : ℕ) : χ (g ^ n) = n * χ g := by
+    induction n with
+    | zero => simpa using h1
+    | succ n ih => rw [pow_succ, hχ, ih, Nat.cast_succ, add_one_mul]
+  obtain ⟨n, rfl | rfl⟩ := q.eq_nat_or_neg
+  · rw [zpow_natCast, hpow, Int.cast_natCast]
+  · have h := hχ (g ^ n)⁻¹ (g ^ n)
+    rw [inv_mul_cancel, h1, hpow] at h
+    rw [zpow_neg, zpow_natCast, Int.cast_neg, Int.cast_natCast]
+    linarith
+
+/-- The proportionality in `Group.IsHyperbolic.map_mul_map_eq_of_commute`, for functions to `ℝ` that
+turn products into sums. In this form, without homomorphisms from `Additive G`, it has an additive
+version. The hypothesis `hbdd` holds for every finite family, by
+`Group.Generators.exists_norm_map_le_mul_wordLength`. -/
+@[to_additive mul_eq_mul_of_addCommute /-- The proportionality in
+`AddGroup.IsHyperbolic.map_mul_map_eq_of_addCommute`, for functions to `ℝ` that preserve sums. -/]
+private theorem mul_eq_mul_of_commute (h : IsGromovHyperbolic P.WithWordMetric) (hab : Commute a b)
+    (hbdd : ∀ χ : G → ℝ, (∀ x y, χ (x * y) = χ x + χ y) →
+      ∃ M : ℝ, 0 < M ∧ ∀ g, ‖χ g‖ ≤ M * P.wordLength g)
+    {φ ψ : G → ℝ} (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hψ : ∀ x y, ψ (x * y) = ψ x + ψ y) :
+    φ a * ψ b = φ b * ψ a := by
+  by_contra hne
+  -- One of the functions does not vanish at `b`, so the length of `b ^ n` grows linearly.
+  obtain ⟨χ, hχ, hχb⟩ : ∃ χ : G → ℝ, (∀ x y, χ (x * y) = χ x + χ y) ∧ χ b ≠ 0 := by
+    by_contra! h0
+    simp [h0 φ hφ, h0 ψ hψ] at hne
+  obtain ⟨M, hM0, hM⟩ := hbdd χ hχ
+  have hlin (n : ℕ) : ‖χ b‖ / M * n ≤ P.wordLength (b ^ n) := by
+    have hn := hM (b ^ (n : ℤ))
+    rw [apply_zpow hχ, Int.cast_natCast, norm_mul, Real.norm_natCast, zpow_natCast] at hn
+    rwa [div_mul_eq_mul_div, div_le_iff₀' hM0, mul_comm]
+  -- The function `θ` vanishes at `b` and not at `a`.
+  let θ (g : G) : ℝ := ψ b * φ g - φ b * ψ g
+  have hθ (x y : G) : θ (x * y) = θ x + θ y := by
+    simp only [θ, hφ, hψ]
+    ring
+  have hθb : θ b = 0 := by
+    simp only [θ]
+    ring
+  have hθa : θ a ≠ 0 := fun h0 ↦ hne <| by
+    simp only [θ] at h0
+    linear_combination h0
+  obtain ⟨M', hM'0, hM'⟩ := hbdd θ hθ
+  obtain ⟨p, -, q, hpq⟩ := P.exists_wordLength_pow_mul_zpow_lt h hab
+    (r := ‖χ b‖ / M) (by positivity) hlin (ε := ‖θ a‖ / M') (by positivity)
+  have h1 := hM' (a ^ (p : ℤ) * b ^ q)
+  rw [div_mul_eq_mul_div, lt_div_iff₀' hM'0] at hpq
+  rw [hθ, apply_zpow hθ, apply_zpow hθ, hθb, mul_zero, add_zero, Int.cast_natCast, norm_mul,
+    Real.norm_natCast, zpow_natCast] at h1
+  linarith
+
 end Generators
 
 /-- **Real characters of a hyperbolic group are proportional on commuting elements.** If `a` and `b`
@@ -155,32 +220,21 @@ theorem IsHyperbolic.map_mul_map_eq_of_commute [IsHyperbolic G] {a b : G} (hab :
     (φ ψ : Additive G →+ ℝ) :
     φ (.ofMul a) * ψ (.ofMul b) = φ (.ofMul b) * ψ (.ofMul a) := by
   obtain ⟨n, P, hP⟩ := isHyperbolic_iff_exists_generators_fin.1 ‹IsHyperbolic G›
-  by_contra hne
-  -- Some homomorphism does not vanish at `b`, so the length of `b ^ n` grows linearly.
-  obtain ⟨χ, hχ⟩ : ∃ χ : Additive G →+ ℝ, χ (.ofMul b) ≠ 0 := by
-    by_contra! h0
-    simp [h0] at hne
-  obtain ⟨M, hM0, hM⟩ := P.exists_norm_map_ofMul_le_mul_wordLength χ
-  have hlin (n : ℕ) : ‖χ (.ofMul b)‖ / M * n ≤ P.wordLength (b ^ n) := by
-    have hn := hM (b ^ n)
-    rw [ofMul_pow, map_nsmul, nsmul_eq_mul, norm_mul, Real.norm_natCast] at hn
-    rwa [div_mul_eq_mul_div, div_le_iff₀' hM0, mul_comm]
-  -- The homomorphism `θ` vanishes at `b` and not at `a`.
-  let θ : Additive G →+ ℝ := ψ (.ofMul b) • φ - φ (.ofMul b) • ψ
-  have hθ (g : G) : θ (.ofMul g) =
-      ψ (.ofMul b) * φ (.ofMul g) - φ (.ofMul b) * ψ (.ofMul g) := by
-    simp [θ]
-  have hθb : θ (.ofMul b) = 0 := by rw [hθ]; ring
-  have hθa : θ (.ofMul a) ≠ 0 := fun h0 ↦ hne <| by
-    rw [hθ] at h0
-    linear_combination h0
-  obtain ⟨M', hM'0, hM'⟩ := P.exists_norm_map_ofMul_le_mul_wordLength θ
-  obtain ⟨p, -, q, hpq⟩ := P.exists_wordLength_pow_mul_zpow_lt hP hab
-    (r := ‖χ (.ofMul b)‖ / M) (by positivity) hlin (ε := ‖θ (.ofMul a)‖ / M') (by positivity)
-  have h1 := hM' (a ^ p * b ^ q)
-  rw [div_mul_eq_mul_div, lt_div_iff₀' hM'0] at hpq
-  have h2 : θ (.ofMul (a ^ p * b ^ q)) = p * θ (.ofMul a) := by simp [hθb]
-  rw [h2, norm_mul, Real.norm_natCast] at h1
-  linarith
+  refine P.mul_eq_mul_of_commute hP hab (fun χ hχ ↦ ?_) (φ := fun g ↦ φ (.ofMul g))
+    (ψ := fun g ↦ ψ (.ofMul g)) (fun x y ↦ by rw [ofMul_mul, map_add])
+    (fun x y ↦ by rw [ofMul_mul, map_add])
+  let f : G →* Multiplicative ℝ :=
+    MonoidHom.mk' (fun g ↦ .ofAdd (χ g)) fun x y ↦ by rw [hχ, ofAdd_add]
+  simpa only [f, MonoidHom.mk'_apply, norm_ofAdd] using P.exists_norm_map_le_mul_wordLength f
 
 end Group
+
+/-- **Real characters of a hyperbolic additive group are proportional on commuting elements.** If
+`a` and `b` commute in a hyperbolic additive group, then the images of `(a, b)` under any two
+homomorphisms to `ℝ` are linearly dependent. -/
+theorem AddGroup.IsHyperbolic.map_mul_map_eq_of_addCommute {A : Type*} [AddGroup A]
+    [AddGroup.IsHyperbolic A] {a b : A} (hab : AddCommute a b) (φ ψ : A →+ ℝ) :
+    φ a * ψ b = φ b * ψ a := by
+  obtain ⟨n, P, hP⟩ := AddGroup.isHyperbolic_iff_exists_generators_fin.1 ‹AddGroup.IsHyperbolic A›
+  exact P.mul_eq_mul_of_addCommute hP hab
+    (fun χ hχ ↦ P.exists_norm_map_le_mul_wordLength (AddMonoidHom.mk' χ hχ)) (map_add φ) (map_add ψ)

@@ -128,19 +128,16 @@ theorem norm_map_le_mul_wordLength {E : Type*} [SeminormedGroup E] (f : G →* E
     rw [wordProd_cons, map_mul, List.length_cons, Nat.cast_succ, mul_add_one, add_comm]
     exact norm_mul_le_of_le' hs ih
 
+/-- Over a finite generating family, a homomorphism to a seminormed group is bounded by a constant
+multiple of the word length. -/
+@[to_additive exists_norm_map_le_mul_wordLength
 /-- Over a finite generating family, a homomorphism to a seminormed additive group, for example to
-`ℝ`, is bounded by a constant multiple of the word length. -/
-theorem exists_norm_map_ofMul_le_mul_wordLength [Finite ι] {E : Type*} [SeminormedAddGroup E]
-    (f : Additive G →+ E) :
-    ∃ M : ℝ, 0 < M ∧ ∀ g : G, ‖f (.ofMul g)‖ ≤ M * P.wordLength g := by
-  have hnorm (g : G) : ‖f.toMultiplicativeRight g‖ = ‖f (.ofMul g)‖ := by
-    rw [AddMonoidHom.toMultiplicativeRight_apply_apply, norm_ofAdd]
-  obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ ‖f (.ofMul (P.val i))‖).bddAbove
-  refine ⟨max M 1, by positivity, fun g ↦ ?_⟩
-  rw [← hnorm]
-  refine P.norm_map_le_mul_wordLength f.toMultiplicativeRight (fun i ↦ ?_) g
-  rw [hnorm]
-  exact (hM (Set.mem_range_self i)).trans (le_max_left _ _)
+`ℝ`, is bounded by a constant multiple of the word length. -/]
+theorem exists_norm_map_le_mul_wordLength [Finite ι] {E : Type*} [SeminormedGroup E] (f : G →* E) :
+    ∃ M : ℝ, 0 < M ∧ ∀ g : G, ‖f g‖ ≤ M * P.wordLength g := by
+  obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ ‖f (P.val i)‖).bddAbove
+  exact ⟨max M 1, by positivity, P.norm_map_le_mul_wordLength f fun i ↦
+    (hM (Set.mem_range_self i)).trans (le_max_left _ _)⟩
 
 /-- If `f` maps each generator of `P` to an element of `Q`-length at most `M`, then
 `Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/
