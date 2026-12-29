@@ -50,6 +50,8 @@ the image of the Haar measure `volume` of `AddCircle (2π)` under `AddCircle.hom
 * `TauCeti.Billiard.sideReflection_trans_sideReflection`: `σ_d ∘ σ_e = rotation ((d · e⁻¹)²)`.
 * `TauCeti.Billiard.measurePreserving_directionReflection`: `σ_d` preserves the arclength
   measure `TauCeti.circleArcLength`.
+* `TauCeti.Billiard.exists_measurePreserving_circle`: every linear isometry of `ℂ` acts on
+  directions by a map preserving `TauCeti.circleArcLength`.
 
 ## References
 
@@ -280,5 +282,19 @@ theorem measurePreserving_directionReflection (d : Circle) :
   refine ⟨hσ, ?_⟩
   rw [circleArcLength_def, Measure.map_map hσ hh, hcomp, ← Measure.map_map hh hsub.measurable,
     hsub.map_eq]
+
+/-- **Linear isometries of the plane preserve arclength on directions.** The action of a linear
+isometry `f` of `ℂ` on unit vectors is a map `ψ` of `Circle` that preserves the arclength measure
+`TauCeti.circleArcLength`. -/
+theorem exists_measurePreserving_circle (f : ℂ ≃ₗᵢ[ℝ] ℂ) :
+    ∃ ψ : Circle → Circle, (∀ v, (ψ v : ℂ) = f v) ∧
+      MeasurePreserving ψ circleArcLength circleArcLength := by
+  rcases exists_eq_rotation_or_eq_conjReflection f with ⟨a, rfl⟩ | ⟨b, rfl⟩
+  · exact ⟨(a * ·), fun v => by rw [Circle.coe_mul, rotation_apply],
+      measurePreserving_mul_left circleArcLength a⟩
+  · exact ⟨fun v => b * v⁻¹, fun v => by
+        rw [Circle.coe_mul, Circle.coe_inv_eq_conj, conjReflection_apply],
+      (measurePreserving_mul_left circleArcLength b).comp
+        (Measure.measurePreserving_inv circleArcLength)⟩
 
 end TauCeti.Billiard

@@ -39,13 +39,18 @@ inverse is the time reversal of the forward motion of the time-reversed state.
 * `TauCeti.PolygonalTable.vadd_mem_singularSet_iff`: the singular set and its complement, the
   regular states, are invariant.
 * `TauCeti.PolygonalTable.PhaseSpace.inwardRep_vadd`: regular states move along their trajectories.
+* `TauCeti.PolygonalTable.PhaseSpace.vadd_mk_of_forall_mem_interior`: a state moves in a straight
+  line at unit speed as long as the line runs through the interior of the table.
 * `TauCeti.PolygonalTable.PhaseSpace.flip_vadd`: the flow is reversible.
 * `TauCeti.PolygonalTable.lipschitzWith_position_vadd`: the position of a moving state is
   `1`-Lipschitz in time.
 * `TauCeti.PolygonalTable.instMeasurableVAdd₂RealPhaseSpace`: the flow is jointly measurable in
   time and state.
 
-The flow is not a continuous flow: it is discontinuous at singular states.
+The flow is not a continuous flow: it is discontinuous at the singular states with interior position
+(`TauCeti.PolygonalTable.eventually_not_continuousAt_const_vadd`). It is continuous on the regular
+states (`TauCeti.PolygonalTable.continuousOn_vadd`) and preserves the Liouville measure
+(`TauCeti.PolygonalTable.instVAddInvariantMeasureLiouville`).
 
 ## References
 
@@ -57,7 +62,7 @@ The flow is not a continuous flow: it is discontinuous at singular states.
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set Topology
 
 namespace TauCeti
 
@@ -264,6 +269,82 @@ theorem PhaseSpace.flip_vadd (t : ℝ) (z : T.PhaseSpace) :
   · rw [neg_zero, flow_zero, flow_zero]
   · rw [flow_of_nonneg ht.le, flow_of_neg (neg_neg_of_pos ht), neg_neg, backward,
       PhaseSpace.flip_flip]
+
+/-- The position of a regular state is not a vertex. -/
+theorem PhaseSpace.position_notMem_vertexSet {z : T.PhaseSpace} (hz : z ∉ T.singularSet) :
+    (z.position : ℂ) ∉ T.vertexSet := by
+  rw [← PhaseSpace.inwardRep_fst]
+  exact (notMem_singularSet_iff.1 hz).1.notMem_vertexSet
+
+/-- Straight motion, forward in time. -/
+private theorem vadd_mk_of_forall_mem_Ioo {x : T.carrier} {v : Circle} {t : ℝ}
+    (hz : PhaseSpace.mk (x, v) ∉ T.singularSet) (ht : 0 ≤ t)
+    (h : ∀ u ∈ Ioo 0 t, (x : ℂ) + u * (v : ℂ) ∈ interior T.carrier)
+    (hmem : (x : ℂ) + t * (v : ℂ) ∈ T.carrier) :
+    t +ᵥ PhaseSpace.mk (x, v) = PhaseSpace.mk (⟨_, hmem⟩, v) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · rw [zero_vadd]
+    exact congrArg PhaseSpace.mk (Prod.ext (Subtype.ext (by simp)) rfl)
+  have hin : T.PointsInward x v := by
+    rw [pointsInward_iff]
+    filter_upwards [Ioo_mem_nhdsGT ht] with u hu using h u hu
+  have hrep : (PhaseSpace.mk (x, v)).inwardRep = ((x : ℂ), v) :=
+    PhaseSpace.inwardRep_mk_of_pointsInward (p := (x, v)) hin
+  have hreg := (notMem_singularSet_iff.1 hz).1
+  rw [hrep] at hreg
+  have hle : t ≤ T.flightTime x v := by
+    by_contra! hlt
+    have hf := hin.hitPoint_mem_frontier
+    rw [hitPoint_def] at hf
+    exact Set.disjoint_left.1 disjoint_interior_frontier (h _ ⟨hin.flightTime_pos, hlt⟩) hf
+  refine PhaseSpace.inwardRep_injective ?_
+  rw [PhaseSpace.inwardRep_vadd hz ht.le, hrep]
+  rcases hle.lt_or_eq with hlt | rfl
+  · rw [trajectory_of_mem_Ico_flightTime (q := ((x : ℂ), v)) ⟨ht.le, hlt⟩]
+    exact (PhaseSpace.inwardRep_mk_of_pointsInward (p := (⟨_, hmem⟩, v))
+      (pointsInward_of_mem_interior (hin.add_mul_mem_interior ⟨ht, hlt⟩) v)).symm
+  · -- The line ends at the first collision, where the state is represented by either direction.
+    have hb : T.bounce ((x : ℂ), v) =
+        ((x : ℂ) + T.flightTime x v * (v : ℂ),
+          T.reflectAt ((x : ℂ) + T.flightTime x v * (v : ℂ)) v) :=
+      Prod.ext (by rw [bounce_fst, hitPoint_def]) (by rw [bounce_snd, hitPoint_def])
+    have hbin := hreg.bounce.pointsInward
+    rw [trajectory_flightTime (q := ((x : ℂ), v)) hbin.flightTime_pos,
+      ← PhaseSpace.mk_reflectAt ⟨_, hmem⟩ v, hb]
+    rw [hb] at hbin
+    exact (PhaseSpace.inwardRep_mk_of_pointsInward (p := (⟨_, hmem⟩, T.reflectAt _ v)) hbin).symm
+
+/-- **States move in straight lines at unit speed through the interior of the table.** Let `(x, v)`
+be a regular state. If the points `x + u v`, for the times `u` strictly between `0` and `t`, lie in
+the interior of the table and `x + t v` lies in the table, then the flow moves `(x, v)` to
+`(x + t v, v)` in the time `t`, which may be negative. -/
+theorem PhaseSpace.vadd_mk_of_forall_mem_interior {x : T.carrier} {v : Circle} {t : ℝ}
+    (hz : PhaseSpace.mk (x, v) ∉ T.singularSet)
+    (h : ∀ u ∈ uIoo 0 t, (x : ℂ) + u * (v : ℂ) ∈ interior T.carrier)
+    (hmem : (x : ℂ) + t * (v : ℂ) ∈ T.carrier) :
+    t +ᵥ PhaseSpace.mk (x, v) = PhaseSpace.mk (⟨_, hmem⟩, v) := by
+  rcases le_total 0 t with ht | ht
+  · exact vadd_mk_of_forall_mem_Ioo hz ht (by rwa [uIoo_of_le ht] at h) hmem
+  -- Backward in time, the time-reversed state moves forward.
+  have hneg (u : ℝ) : (x : ℂ) + ((-u : ℝ) : ℂ) * ((-v : Circle) : ℂ) = x + u * (v : ℂ) := by
+    rw [Circle.coe_neg]
+    push_cast
+    ring
+  have hflip : PhaseSpace.mk (x, -v) = PhaseSpace.flip (PhaseSpace.mk (x, v)) :=
+    (PhaseSpace.flip_mk (x, v)).symm
+  have hz' : PhaseSpace.mk (x, -v) ∉ T.singularSet := by
+    rwa [hflip, flip_mem_singularSet_iff]
+  have h' : ∀ u ∈ Ioo 0 (-t), (x : ℂ) + u * ((-v : Circle) : ℂ) ∈ interior T.carrier := by
+    intro u hu
+    rw [← neg_neg u, hneg]
+    refine h _ ?_
+    rw [uIoo_of_ge ht]
+    exact ⟨by linarith [hu.2], by linarith [hu.1]⟩
+  have hmem' : (x : ℂ) + ((-t : ℝ) : ℂ) * ((-v : Circle) : ℂ) ∈ T.carrier := by rwa [hneg]
+  have key := congrArg PhaseSpace.flip
+    (vadd_mk_of_forall_mem_Ioo hz' (neg_nonneg.2 ht) h' hmem')
+  rw [PhaseSpace.flip_vadd, neg_neg, hflip, PhaseSpace.flip_flip, PhaseSpace.flip_mk] at key
+  exact key.trans (congrArg PhaseSpace.mk (Prod.ext (Subtype.ext (hneg t)) (neg_neg v)))
 
 /-- Forward in time, a state moves at most at unit speed. -/
 private theorem dist_position_vadd_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (z : T.PhaseSpace) :
