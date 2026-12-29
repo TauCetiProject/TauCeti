@@ -83,9 +83,13 @@ noncomputable def ramanujanLens : Set ℂ :=
   Metric.ball (1 / 4 + √3 / 4 * I) (√3 / 2) ∩ Metric.ball (1 / 4 - √3 / 4 * I) (√3 / 2)
 
 /-- Membership in Ramanujan's lens amounts to the two disk inequalities. -/
-theorem mem_ramanujanLens {z : ℂ} : z ∈ ramanujanLens ↔
+@[simp] theorem mem_ramanujanLens {z : ℂ} : z ∈ ramanujanLens ↔
     ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2 := by
   simp only [ramanujanLens, Set.mem_inter_iff, Metric.mem_ball, dist_eq_norm]
+
+/-- Ramanujan's lens is open as the intersection of two open disks. -/
+theorem isOpen_ramanujanLens : IsOpen ramanujanLens :=
+  Metric.isOpen_ball.inter Metric.isOpen_ball
 
 /-- Ramanujan's lens is convex as the intersection of two disks. -/
 theorem convex_ramanujanLens : Convex ℝ ramanujanLens :=
