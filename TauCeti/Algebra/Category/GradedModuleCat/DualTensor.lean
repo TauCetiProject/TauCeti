@@ -135,6 +135,21 @@ private theorem dualTmul_apply (ξ : Module.Dual k N) (m : M) :
     dualTmul ξ m = BalancedTensorProduct.tmul k A (toDual N ξ) (toObj M m) :=
   BalancedTensorProduct.mk_apply (M := dualModule N) (N := toModuleCat.obj M) k A _ _
 
+/-- Under `dualTensorIso N`, the pure tensors of `dualModule N` and `M` are the pure tensors
+`dualTmul ξ m`, where `ξ` is the linear form on `N` with the same values as `x`. -/
+theorem dualTensorIso_hom_app_tmul (x : dualModule N) (ξ : Module.Dual k N)
+    (h : ∀ n : N, x n = ULift.up (ξ n)) (m : M) :
+    letI := BalancedTensorProduct.moduleRight k (dualModule N)
+    letI := BalancedTensorProduct.moduleLeft k (toModuleCat.obj M)
+    (dualTensorIso N).hom.app M (BalancedTensorProduct.tmul k A x (m : toModuleCat.obj M)) =
+      dualTmul ξ m := by
+  have hx : x = toDual N ξ := BalancedTensorProduct.homRight_obj_ext k fun n ↦ by
+    obtain ⟨n, rfl⟩ := (toObj N).surjective n
+    exact (h n).trans (toDualAddEquiv_apply ξ n).symm
+  rw [hx, dualTmul_apply]
+  -- `dualTensorIso N` is the identity, and so is `toObj M`.
+  rfl
+
 /-- The tensor product `N^∨ ⊗_A M` is balanced: `(ξ · a) ⊗ m = ξ ⊗ a m`. -/
 theorem dualTmul_comp_lsmul (a : A) (ξ : Module.Dual k N) (m : M) :
     dualTmul (ξ ∘ₗ Algebra.lsmul k k N a) m = dualTmul ξ (a • m) := by
@@ -155,6 +170,7 @@ theorem dualTensor_map_dualTmul (f : M ⟶ M') (ξ : Module.Dual k N) (m : M) :
 @[ext]
 theorem dualTensor_hom_ext {P : ModuleCat.{max uk v} k} {φ ψ : (dualTensor N).obj M ⟶ P}
     (h : ∀ (ξ : Module.Dual k N) (m : M), φ (dualTmul ξ m) = ψ (dualTmul ξ m)) : φ = ψ :=
+  -- `(dualTensor N).obj M` is `tensorObj k (dualModule N) (toModuleCat.obj M)`, by definition.
   BalancedTensorProduct.tensorObj_hom_ext k fun x m ↦ by
     obtain ⟨ξ, rfl⟩ := (toDual N).surjective x
     obtain ⟨m, rfl⟩ := (toObj M).surjective m
@@ -181,6 +197,8 @@ theorem dualTensorDesc_dualTmul {P : ModuleCat.{max uk v} k}
       b (ξ ∘ₗ Algebra.lsmul k k N a) m = b ξ (a • m)) (ξ : Module.Dual k N) (m : M) :
     dualTensorDesc b hb (dualTmul ξ m) = b ξ m := by
   rw [dualTmul_apply]
+  -- `dualTensorDesc` is `ModuleCat.ofHom` of a `BalancedTensorProduct.lift`, by definition; `rw`
+  -- cannot unfold it here, as the pure tensor is an element of `(dualTensor N).obj M`.
   refine (BalancedTensorProduct.lift_tmul _ _ _ _).trans ?_
   simp
 
@@ -204,6 +222,7 @@ def dualEval : (dualTensor N).obj N ⟶ ModuleCat.of k (ULift.{v} k) :=
 theorem dualEval_dualTmul (ξ : Module.Dual k N) (n : N) :
     dualEval N (dualTmul ξ n) = ULift.up (ξ n) := by
   rw [dualTmul_apply]
+  -- `dualEval N` is the counit by definition, and `toDual N` has the values of `toDualAddEquiv N`.
   exact (BalancedTensorProduct.homRightAdjunction_counit_app_hom_tmul k (toModuleCat.obj N) _
     (toDual N ξ) (toObj N n)).trans (toDualAddEquiv_apply ξ n)
 
@@ -263,7 +282,7 @@ private theorem toLinearMap_apply (φ : (dualTensor N).obj M ⟶ ModuleCat.of k 
     DirectSum.decomposeLinearEquiv_apply_coe M.grading.piece p ⟨m, hm⟩, DirectSum.toModule_lof]
   simp
 
-private theorem toLinearMap_smul [GradedAlgebra 𝒜]
+private theorem toLinearMap_smul [DirectSum.Decomposition 𝒜]
     (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k)) (a : A) (m : M) :
     toLinearMap φ (a • m) = a • toLinearMap φ m := by
   induction a using DirectSum.Decomposition.inductionOn 𝒜 with
@@ -279,7 +298,7 @@ private theorem toLinearMap_smul [GradedAlgebra 𝒜]
       rw [toLinearMap_apply φ hm, toLinearMap_apply φ m.property,
         coe_component_smul φ (add_comm p i) a.property]
 
-variable [GradedAlgebra 𝒜]
+variable [DirectSum.Decomposition 𝒜]
 
 /-- The graded map `M ⟶ N` with components `component φ p`, for a linear form `φ` on
 `N^∨ ⊗_A M`. -/
@@ -364,7 +383,7 @@ def linearYonedaRetractDualTensor : Retract ((linearYoneda k (GradedModuleCat.{m
 
 /-- The inclusion of `linearYonedaRetractDualTensor` sends a graded map `g : M ⟶ N` to the linear
 form `ξ ⊗ m ↦ ξ (g m)`. -/
-@[simp]
+@[simp↓]
 theorem linearYonedaRetractDualTensor_i_app_apply (g : M ⟶ N) :
     (linearYonedaRetractDualTensor N).i.app (.op M) g = (dualTensor N).map g ≫ dualEval N :=
   (rfl)

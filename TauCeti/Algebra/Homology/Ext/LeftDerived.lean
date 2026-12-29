@@ -136,15 +136,16 @@ private theorem extInclusion_naturality (x : Ext.{t} X Y n) :
 include φ in
 private theorem extProjection_naturality (f : (T.leftDerived n).obj X ⟶ E) :
     extProjection.{t} r n P' ((T.leftDerived n).map α ≫ f) =
-      (mk₀ α).comp (extProjection r n P f) (zero_add n) :=
-  (congrArg (P'.homologyLinearYonedaEquiv n)
-    (ConcreteCategory.congr_hom (homologyRetract_r_naturality r n φ) f)).trans
-      (P.homologyLinearYonedaEquiv_naturality P' φ n _)
+      (mk₀ α).comp (extProjection r n P f) (zero_add n) := by
+  simp only [extProjection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [← P.homologyLinearYonedaEquiv_naturality P' φ n]
+  exact congrArg _ (ConcreteCategory.congr_hom (homologyRetract_r_naturality r n φ) f)
 
 private theorem extProjection_extInclusion (P : ProjectiveResolution X) (x : Ext.{t} X Y n) :
-    extProjection r n P (extInclusion r n P x) = x :=
-  (congrArg (P.homologyLinearYonedaEquiv n) (ConcreteCategory.congr_hom
-    (homologyRetract r n P).retract _)).trans (LinearEquiv.apply_symm_apply _ x)
+    extProjection r n P (extInclusion r n P x) = x := by
+  simp only [extProjection, extInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [← LinearEquiv.eq_symm_apply]
+  exact ConcreteCategory.congr_hom (homologyRetract r n P).retract _
 
 end Retract
 
@@ -194,6 +195,8 @@ theorem retractHomLeftDerived_i_app_up (x : Ext.{t} X Y n) :
   have h := extInclusion_naturality r n
     (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) x
   rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
+  -- By definition, the left side is `ULift.up` of `extInclusion` at the chosen resolution, and the
+  -- right side is `ULift.up` of `extInclusion` at `P`.
   exact congrArg ULift.up h
 
 /-- On any projective resolution `P` of `X`, the projection of `retractHomLeftDerived` is the map
@@ -206,6 +209,7 @@ theorem retractHomLeftDerived_r_app_up (f : (T.leftDerived n).obj X ⟶ E) :
   have h := extProjection_naturality.{t} r n
     (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) f
   rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
+  -- As above, both sides are `ULift.up` of `extProjection`, by definition.
   exact congrArg ULift.up h
 
 end RetractHomLeftDerived

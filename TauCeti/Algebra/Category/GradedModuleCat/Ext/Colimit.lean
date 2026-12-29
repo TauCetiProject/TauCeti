@@ -9,11 +9,10 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Injective
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.DualTensor
 import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
+import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 import TauCeti.Algebra.Homology.BalancedTor.Colimits
 import TauCeti.Algebra.Homology.Ext.LeftDerived
 
@@ -87,12 +86,6 @@ variable {k : Type uk} {A : Type uA} [Field k] [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
   (N : GradedModuleCat.{max uk uA v} 𝒜) (n : ℕ)
 
-/-- Over a field `k`, the module `k` is injective, also in larger universes. -/
-private theorem injective_ulift (k : Type uk) [Field k] :
-    Injective (ModuleCat.of k (ULift.{v} k)) :=
-  have := Module.injective_of_isSemisimpleRing k (ULift.{v} k)
-  Module.injective_object_of_injective_module k _
-
 /-! Instance search does not find the following two instances of general ones, as it would have to
 solve `max uk uA v = max uA ?w` for the universe `?w`. -/
 
@@ -126,7 +119,6 @@ instance preservesCofilteredLimits_linearExtFunctor_flip_obj :
     PreservesCofilteredLimitsOfSize.{max uk uA v, max uk uA v}
       ((linearExtFunctor.{t} k (GradedModuleCat.{max uk uA v} 𝒜) n).flip.obj N) where
   preserves_cofiltered_limits J _ _ :=
-    have := injective_ulift.{max uA v} k
     have := preservesColimitsOfShape_leftDerived_dualTensor.{v} N n Jᵒᵖ
     Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj
       (linearYonedaRetractDualTensor.{max uA v} N) n
@@ -137,7 +129,6 @@ private theorem preservesCofilteredLimits_linearExtFunctor_flip_obj_comp_forget 
     PreservesCofilteredLimitsOfSize.{max uk uA v, max uk uA v}
       ((linearExtFunctor.{t} k (GradedModuleCat.{max uk uA v} 𝒜) n).flip.obj N ⋙ forget _) where
   preserves_cofiltered_limits J _ _ :=
-    have := injective_ulift.{max uA v} k
     have := preservesColimitsOfShape_leftDerived_dualTensor.{v} N n Jᵒᵖ
     Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj_comp_forget
       (linearYonedaRetractDualTensor.{max uA v} N) n
