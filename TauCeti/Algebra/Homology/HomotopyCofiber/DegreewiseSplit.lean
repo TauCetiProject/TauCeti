@@ -46,8 +46,9 @@ variable {S₁ S₂ : ShortComplex (HomologicalComplex C c)} (φ : S₁ ⟶ S₂
 /-- The short complex `cone φ₁ ⟶ cone φ₂ ⟶ cone φ₃` of the mapping cones of the components of a
 morphism `φ` of short complexes of homological complexes. For cochain complexes indexed by `ℤ` it is
 also available as `CochainComplex.mappingCone.mapShortComplex`. -/
--- Exposed so that the `simps` lemmas are definitional.
-@[expose, simps]
+-- Exposed so that the `simps` lemmas are definitional, and implicitly reducible, so that `simp`
+-- recognises its terms as mapping cones.
+@[expose, simps, implicit_reducible]
 noncomputable def mapShortComplex : ShortComplex (HomologicalComplex C c) where
   X₁ := homotopyCofiber φ.τ₁
   X₂ := homotopyCofiber φ.τ₂
@@ -67,32 +68,24 @@ noncomputable def mapShortComplexSplitting {i : ι} (hi : c.Rel i (c.next i))
     ((mapShortComplex hc φ).map (eval C c i)).Splitting where
   r := fstX φ.τ₂ i _ hi ≫ σ₁.r ≫ inlX φ.τ₁ _ i hi + sndX φ.τ₂ i ≫ σ₂.r ≫ inrX φ.τ₁ i
   s := fstX φ.τ₃ i _ hi ≫ σ₁.s ≫ inlX φ.τ₂ _ i hi + sndX φ.τ₃ i ≫ σ₂.s ≫ inrX φ.τ₂ i
-  -- In each field the evaluations in degree `i` are unfolded, by definition, to the maps of cones.
   f_r := by
-    have h₁ : S₁.f.f (c.next i) ≫ σ₁.r = 𝟙 _ := σ₁.f_r
-    have h₂ : S₂.f.f i ≫ σ₂.r = 𝟙 _ := σ₂.f_r
-    change (mapArrowHom φ.τ₁ φ.τ₂ hc (Arrow.homMk S₁.f S₂.f φ.comm₁₂.symm)).f i ≫ _ =
-      𝟙 ((homotopyCofiber φ.τ₁).X i)
+    have h₁ : S₁.f.f (c.next i) ≫ σ₁.r = 𝟙 _ := by simpa using σ₁.f_r
+    have h₂ : S₂.f.f i ≫ σ₂.r = 𝟙 _ := by simpa using σ₂.f_r
     apply ext_from_X φ.τ₁ _ _ hi
     · simp [reassoc_of% h₁]
     · simp [reassoc_of% h₂]
   s_g := by
-    have h₁ : σ₁.s ≫ S₁.g.f (c.next i) = 𝟙 _ := σ₁.s_g
-    have h₂ : σ₂.s ≫ S₂.g.f i = 𝟙 _ := σ₂.s_g
-    change _ ≫ (mapArrowHom φ.τ₂ φ.τ₃ hc (Arrow.homMk S₁.g S₂.g φ.comm₂₃.symm)).f i =
-      𝟙 ((homotopyCofiber φ.τ₃).X i)
+    have h₁ : σ₁.s ≫ S₁.g.f (c.next i) = 𝟙 _ := by simpa using σ₁.s_g
+    have h₂ : σ₂.s ≫ S₂.g.f i = 𝟙 _ := by simpa using σ₂.s_g
     apply ext_from_X φ.τ₃ _ _ hi
     · simp [reassoc_of% h₁]
     · simp [reassoc_of% h₂]
   id := by
     have h₁ : (σ₁.r ≫ S₁.f.f (c.next i) : S₁.X₂.X (c.next i) ⟶ S₁.X₂.X (c.next i)) +
-      (S₁.g.f (c.next i) ≫ σ₁.s : S₁.X₂.X (c.next i) ⟶ S₁.X₂.X (c.next i)) = 𝟙 _ := σ₁.id
+      (S₁.g.f (c.next i) ≫ σ₁.s : S₁.X₂.X (c.next i) ⟶ S₁.X₂.X (c.next i)) = 𝟙 _ := by
+        simpa using σ₁.id
     have h₂ : (σ₂.r ≫ S₂.f.f i : S₂.X₂.X i ⟶ S₂.X₂.X i) +
-      (S₂.g.f i ≫ σ₂.s : S₂.X₂.X i ⟶ S₂.X₂.X i) = 𝟙 _ := σ₂.id
-    change (_ ≫ (mapArrowHom φ.τ₁ φ.τ₂ hc (Arrow.homMk S₁.f S₂.f φ.comm₁₂.symm)).f i :
-        (homotopyCofiber φ.τ₂).X i ⟶ (homotopyCofiber φ.τ₂).X i) +
-      ((mapArrowHom φ.τ₂ φ.τ₃ hc (Arrow.homMk S₁.g S₂.g φ.comm₂₃.symm)).f i ≫ _ :
-        (homotopyCofiber φ.τ₂).X i ⟶ (homotopyCofiber φ.τ₂).X i) = 𝟙 _
+      (S₂.g.f i ≫ σ₂.s : S₂.X₂.X i ⟶ S₂.X₂.X i) = 𝟙 _ := by simpa using σ₂.id
     apply ext_from_X φ.τ₂ _ _ hi
     · simpa using h₁ =≫ inlX φ.τ₂ _ i hi
     · simpa using h₂ =≫ inrX φ.τ₂ i
