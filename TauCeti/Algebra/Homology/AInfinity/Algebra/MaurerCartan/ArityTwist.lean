@@ -80,8 +80,9 @@ theorem arityTwistTaylor_eq_twistTaylor (α : A) (K : ℕ) :
 
 variable {𝒜} {α : A} {T : ℕ → ℕ}
 
-/-- If every operation vanishes on a block of `N + 1` copies of a homogeneous letter,
-the insertion sum has at most `N` copies in each gap in any surviving term.
+/-- Suppose every operation vanishes on a block of `N + 1` consecutive copies of a
+homogeneous letter. Inserting more than `(n + 1) * N` copies into a word of positive
+length `n` then gives zero after applying the Taylor map.
 Homogeneity makes the suspension signs on the block scalars. -/
 theorem isArityInsertionBound_of_m_eq_zero_of_block {d : ℤ} {N : ℕ}
     (hα : α ∈ 𝒜.grading.piece d)

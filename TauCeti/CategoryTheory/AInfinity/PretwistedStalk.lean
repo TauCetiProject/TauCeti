@@ -136,6 +136,17 @@ noncomputable def IsTriangularWith.twistedAlgebra (h : P.IsTriangularWith F)
   A.additiveEnlargement.arityTwist _ ((h.isMaurerCartan_iff A).mpr hMC)
     _ (h.isArityInsertionBound A)
 
+/-- The stalk twist agrees with the arity twist for any valid family of insertion cutoffs,
+including cutoffs sharper than those supplied by the filtration. -/
+theorem IsTriangularWith.twistedAlgebra_eq_arityTwist (h : P.IsTriangularWith F)
+    (hMC : A.additiveEnlargement.maurerCartanSum (homInclusion P.obj P.obj P.twist) N = 0)
+    {U : ℕ → ℕ}
+    (g : A.additiveEnlargement.IsArityInsertionBound (homInclusion P.obj P.obj P.twist) U) :
+    h.twistedAlgebra A hMC =
+      A.additiveEnlargement.arityTwist _ ((h.isMaurerCartan_iff A).mpr hMC) U g := by
+  rw [twistedAlgebra]
+  exact AInfinityAlgebra.arityTwist_eq_arityTwist _ (h.isArityInsertionBound A) g
+
 /-- The twist preserves the total grading. -/
 @[simp]
 theorem IsTriangularWith.twistedAlgebra_grading (h : P.IsTriangularWith F)
@@ -160,9 +171,8 @@ theorem IsTriangularWith.twistedAlgebra_eq {M : ℕ} {G : Filtration P.obj M}
     (h : P.IsTriangularWith F) (g : P.IsTriangularWith G)
     (hMC : A.additiveEnlargement.maurerCartanSum (homInclusion P.obj P.obj P.twist) N = 0) :
     h.twistedAlgebra A hMC =
-      g.twistedAlgebra A ((g.isMaurerCartan_iff A).mp ((h.isMaurerCartan_iff A).mpr hMC)) :=
-  AInfinityAlgebra.arityTwist_eq_arityTwist ((h.isMaurerCartan_iff A).mpr hMC)
-    (h.isArityInsertionBound A) (g.isArityInsertionBound A)
+      g.twistedAlgebra A ((g.isMaurerCartan_iff A).mp ((h.isMaurerCartan_iff A).mpr hMC)) := by
+  rw [h.twistedAlgebra_eq_arityTwist A hMC (g.isArityInsertionBound A), twistedAlgebra]
 
 end PretwistedStalk
 
