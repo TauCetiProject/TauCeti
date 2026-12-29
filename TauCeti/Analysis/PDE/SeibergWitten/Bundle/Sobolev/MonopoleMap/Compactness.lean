@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.CoulombGauge
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Bootstrap
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Sobolev
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 
 /-!
@@ -25,11 +25,11 @@ determinant line. Every solution `(A, ψ)` of the Seiberg–Witten equations `(F
 This file proves that these Coulomb representatives are bounded in `H^(t + 1)`, uniformly over all
 solutions whose perturbations have self-dual parts bounded in `H^t`, for `t > 2`
 (`TauCeti.SpinCStructure.MonopoleConfiguration.`
-`exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le`).
+`exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution`).
 Indeed `θ` is bounded in `L²` in this gauge
 (`TauCeti.SpinCStructure.MonopoleConfiguration.`
 `exists_forall_isSolution_exists_smul_codifferential_eq_zero_and_norm_toL2Form_le`), hence in `H⁰`
-(`TauCeti.SquareChartPartition.exists_norm_ofContMDiffSection_zero_le_norm_toL2Form`), and the
+(`TauCeti.SquareChartPartition.exists_norm_ofContMDiffSection_zero_le_mul_norm_toL2Form`), and the
 elliptic bootstrap
 (`TauCeti.SpinCStructure.`
 `exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`)
@@ -47,7 +47,7 @@ regularity, are not proved here.
 ## Main results
 
 * `TauCeti.SpinCStructure.MonopoleConfiguration.`
-  `exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le`:
+  `exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution`:
   uniform `H^(t + 1)` bounds for the Coulomb representatives of solutions.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.`
   `exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`: a subsequence of Coulomb
@@ -146,15 +146,11 @@ private theorem exists_forall_norm_selfDualPartForm_le {J : Type*}
     (hη : ∃ C, ∀ j, ‖P₃.ofContMDiffSection t
       (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η j)))‖ ≤ C) :
     ∃ N, ∀ j x, ‖s.selfDualPartForm o hQ b x ((η j).val x)‖ ≤ N := by
-  obtain ⟨C, hC⟩ := hη
-  have h : finrank ℝ (CoordinateSpace n) = 4 :=
-    (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = _).symm.trans finrank_euclideanSpace_fin
-  obtain ⟨K, hK, hKη⟩ := P₃.exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le (s := t)
-    (by rw [h]; push_cast; linarith) C
+  obtain ⟨K, hK, hKη⟩ := exists_isCompact_forall_selfDualTwoFormBundle_mem P₃ ht hη
   obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn (ContinuousFiberNorm.continuous_norm
     (F := selfDual o hQ b) (E := s.selfDualTwoFormBundle o hQ b)).continuousOn
   refine ⟨N, fun j x ↦ (le_abs_self _).trans ?_⟩
-  have hx := hN _ (hKη _ (hC j) x)
+  have hx := hN _ (hKη j x)
   rwa [selfDualPartSection_apply, SmoothBundleForm.toContMDiffSection_apply] at hx
 
 include hs hom h₂ in
@@ -166,7 +162,7 @@ perturbations `η j` whose self-dual parts are bounded in `H^t`, with `t > 2`. T
 constant `C` such that every `c j` has a gauge transform `u • c j` whose connection is `A₀ + i θ`,
 with `d*θ = 0` and harmonic periods of `θ` in `[0, 4π)`, and such that `θ` and the spinor of
 `u • c j` are bounded by `C` in `H^(t + 1)`. -/
-theorem exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le
+theorem exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution
     {J : Type*} {η : J → SmoothForm I₀ X ℝ 2}
     {c : J → s.MonopoleConfiguration o hQ b ρ hρ I₀}
     (hc : ∀ j, (c j).IsSolution hs (isMetricCompatible_leviCivitaConnection I₀) (η j))
@@ -188,7 +184,7 @@ theorem exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMD
     (hρ := hρ) hs om hom h₂ A₀ N
   choose u θ hθ hδ hper hθR using fun j ↦ hR (η j) (hN j) (c j) (hc j)
   -- They are bounded in `H⁰`.
-  obtain ⟨C₀, hC₀⟩ := P₁.exists_norm_ofContMDiffSection_zero_le_norm_toL2Form
+  obtain ⟨C₀, hC₀⟩ := P₁.exists_norm_ofContMDiffSection_zero_le_mul_norm_toL2Form
   have hθ₀ : ∃ C, ∀ j,
       ‖P₁.ofContMDiffSection 0 (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ C :=
     ⟨|C₀| * R, fun j ↦ (hC₀ (θ j)).trans <| (mul_le_mul_of_nonneg_right (le_abs_self C₀)
@@ -207,7 +203,7 @@ theorem exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMD
 include hs hom h₂ in
 /-- **Seiberg–Witten solutions in Coulomb gauge subconverge in `H^t`.** Under the hypotheses of
 `TauCeti.SpinCStructure.MonopoleConfiguration.`
-`exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le`, every
+`exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution`, every
 sequence `(c j)` of solutions has gauge transforms `u j • c j` with connections `A₀ + i θ j` in
 Coulomb gauge, with harmonic periods in `[0, 4π)`, such that along a subsequence both the `θ j`
 and the spinors of the `u j • c j` converge in `H^t`. -/
@@ -229,20 +225,17 @@ theorem exists_strictMono_tendsto_ofContMDiffSection_of_isSolution
           (SmoothBundleForm.toContMDiffSection (θ (φ j)))) atTop (𝓝 θ') ∧
         Tendsto (fun j ↦ P₂.ofContMDiffSection t (u (φ j) • c (φ j)).spinor) atTop (𝓝 ψ') := by
   obtain ⟨C, hC⟩ :=
-    exists_forall_isSolution_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le hs hom h₂
-      A₀ P₁ P₂ P₃ hc ht hη
+    exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution hs hom
+      h₂ A₀ P₁ P₂ P₃ hc ht hη
   choose u θ hθ hδ hper hθC hψC using hC
   refine ⟨u, θ, fun j ↦ ⟨hθ j, hδ j, hper j⟩, ?_⟩
   -- The `H^(t + 1)` bounds and the compactness of `H^(t + 1) ⊆ H^t` give a convergent subsequence.
   have ht' : t < t + 1 := lt_add_one t
-  obtain ⟨K₁, hK₁, hK₁C⟩ := (P₁.isCompactOperator_inclusion ht').image_closedBall_subset_compact C
-  obtain ⟨K₂, hK₂, hK₂C⟩ := (P₂.isCompactOperator_inclusion ht').image_closedBall_subset_compact C
-  have hmem (j : ℕ) : (P₁.ofContMDiffSection t (SmoothBundleForm.toContMDiffSection (θ j)),
-      P₂.ofContMDiffSection t (u j • c j).spinor) ∈ K₁ ×ˢ K₂ := by
-    rw [← P₁.inclusion_ofContMDiffSection ht'.le, ← P₂.inclusion_ofContMDiffSection ht'.le]
-    exact ⟨hK₁C ⟨_, mem_closedBall_zero_iff.2 (hθC j), rfl⟩,
-      hK₂C ⟨_, mem_closedBall_zero_iff.2 (hψC j), rfl⟩⟩
-  obtain ⟨⟨θ', ψ'⟩, -, φ, hφ, hlim⟩ := (hK₁.prod hK₂).tendsto_subseq hmem
-  exact ⟨φ, θ', ψ', hφ, (continuous_fst.tendsto _).comp hlim, (continuous_snd.tendsto _).comp hlim⟩
+  obtain ⟨θ', φ₁, hφ₁, hθ'⟩ := (P₁.isCompactOperator_inclusion ht').exists_subseq_tendsto hθC
+  obtain ⟨ψ', φ₂, hφ₂, hψ'⟩ := (P₂.isCompactOperator_inclusion ht').exists_subseq_tendsto
+    fun j ↦ hψC (φ₁ j)
+  simp only [ContinuousLinearMap.coe_coe, SquareChartPartition.inclusion_ofContMDiffSection]
+    at hθ' hψ'
+  exact ⟨φ₁ ∘ φ₂, θ', ψ', hφ₁.comp hφ₂, hθ'.comp hφ₂.tendsto_atTop, hψ'⟩
 
 end TauCeti.SpinCStructure.MonopoleConfiguration
