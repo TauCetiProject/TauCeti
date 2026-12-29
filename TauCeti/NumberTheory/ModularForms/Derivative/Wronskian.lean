@@ -26,8 +26,8 @@ of a vector-valued modular form of weight `k` for a representation `ρ`, i.e.
 `f_i ∣[k] γ = ∑ₗ ρ(γ)_{il} f_l`, then column `j` transforms with weight `k + 2j` and the
 determinant picks up the factor `det ρ(γ)` once, so `W` transforms like a scalar modular form of
 weight `∑_{j < s} (k + 2j) = s (k + s - 1)` with multiplier `det ρ`: it satisfies the
-corresponding slash law and is holomorphic on `ℍ`. A common exponential cusp bound for the
-components gives an exponential bound for the determinant.
+corresponding slash law and is holomorphic on `ℍ`. Exponential cusp bounds for the components
+give an exponential bound for the determinant, with the sum of their rates.
 
 The same argument applies to any square determinant of Serre iterates, with an arbitrary choice
 of iterate in each column; its weight is the sum of the column weights. This also gives the
@@ -49,11 +49,11 @@ whose columns are all iterates up to order `s` with one omitted.
 * `TauCeti.mdifferentiable_modularWronskian`: the modular Wronskian is holomorphic.
 * `TauCeti.modularWronskian_slash`: the modular Wronskian has weight `s (k + s - 1)` and
   multiplier `det A`, where `A` is the matrix of the slash action on `F`.
-* `TauCeti.modularWronskian_pow_twelve_slash`: if `(det A)¹² = 1`, the twelfth power of the
-  modular Wronskian is invariant under the weight `12 s (k + s - 1)` slash action.
+* `TauCeti.modularWronskian_pow_slash`: if `(det A)ⁿ = 1`, the `n`th power of the modular
+  Wronskian is invariant under the weight `n s (k + s - 1)` slash action.
 
-* `TauCeti.det_serreIter_isBigO_exp`, `TauCeti.modularWronskian_isBigO_exp`: a common
-  exponential cusp rate for the rows scales by their number in the determinant.
+* `TauCeti.det_serreIter_isBigO_exp`, `TauCeti.modularWronskian_isBigO_exp`: exponential cusp
+  rates for the rows add up in the determinant.
 
 ## References
 
@@ -171,52 +171,50 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
   rw [hW, ← sum_fin_add_two_mul_val k s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
 
-/-- If the determinant of the slash matrix `A` has twelfth power one, then the twelfth power of
-the modular Wronskian is invariant under the weight `12 s (k + s - 1)` slash action. -/
-theorem modularWronskian_pow_twelve_slash {s : ℕ} {F : Fin s → ℍ → ℂ}
+/-- If the determinant of the slash matrix `A` satisfies `(det A)ⁿ = 1`, then the `n`th power of
+the modular Wronskian is invariant under the weight `n s (k + s - 1)` slash action. -/
+theorem modularWronskian_pow_slash (n : ℕ) {s : ℕ} {F : Fin s → ℍ → ℂ}
     (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix (Fin s) (Fin s) ℂ}
-    (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (hdet : A.det ^ 12 = 1) :
-    (modularWronskian k F ^ 12) ∣[12 * ((s : ℤ) * (k + s - 1))] γ =
-      modularWronskian k F ^ 12 := by
-  rw [show 12 * ((s : ℤ) * (k + s - 1)) =
-      ((12 : ℕ) : ℤ) * ((s : ℤ) * (k + s - 1)) by norm_num,
-    ModularForm.pow_slash_SL2 12 ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F),
+    (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (hdet : A.det ^ n = 1) :
+    (modularWronskian k F ^ n) ∣[(n : ℤ) * ((s : ℤ) * (k + s - 1))] γ =
+      modularWronskian k F ^ n := by
+  rw [ModularForm.pow_slash_SL2 n ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F),
     modularWronskian_slash hF hA]
   funext τ
   simp only [Pi.pow_apply, mul_pow, hdet, one_mul]
 
-/-- A common exponential cusp rate for the rows gives the rate `card ι * C` for any square
-determinant of Serre iterates, regardless of the orders chosen for the columns. -/
-theorem det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {C : ℝ}
-    (hgrowth : ∀ i, F i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (c : ι → ℕ) :
+/-- Exponential cusp rates `C i` for the rows give the rate `∑ i, C i` for any square
+determinant of Serre iterates, regardless of the orders chosen for the columns. The rates may be
+negative. -/
+theorem det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {C : ι → ℝ}
+    (hgrowth : ∀ i, F i =O[atImInfty] fun τ ↦ Real.exp (C i * τ.im)) (c : ι → ℕ) :
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =O[atImInfty]
-      fun τ ↦ Real.exp ((Fintype.card ι * C) * τ.im) := by
+      fun τ ↦ Real.exp ((∑ i, C i) * τ.im) := by
   classical
   simp_rw [Matrix.det_apply', Matrix.of_apply]
   have hσ : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm ι)),
       (fun τ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, serreIter k (c i) (F (σ i)) τ)
-        =O[atImInfty] fun τ ↦ Real.exp ((Fintype.card ι * C) * τ.im) := by
+        =O[atImInfty] fun τ ↦ Real.exp ((∑ i, C i) * τ.im) := by
     intro σ _
     refine Asymptotics.IsBigO.const_mul_left ?_ _
     have hprod := Asymptotics.IsBigO.finsetProd (s := Finset.univ)
       (f := fun i τ ↦ serreIter k (c i) (F (σ i)) τ)
-      (g := fun _ τ ↦ Real.exp (C * τ.im)) fun i _ ↦
+      (g := fun i τ ↦ Real.exp (C (σ i) * τ.im)) fun i _ ↦
         isBigO_exp_serreIter k (c i) (hF (σ i)) (hgrowth (σ i))
     refine hprod.trans (Asymptotics.isBigO_of_le _ fun τ ↦ le_of_eq ?_)
-    simp only [Finset.prod_const, Finset.card_univ, ← Real.exp_natCast_mul]
-    rw [mul_assoc]
+    rw [← Real.exp_sum, ← Finset.sum_mul, Equiv.sum_comp σ C]
   convert Asymptotics.IsBigO.sum hσ using 1
   funext τ
   simp only [Finset.sum_apply]
 
-/-- A common exponential rate `C` for a holomorphic family `f : Fin s → ℍ → ℂ` gives the rate
-`s C` for its modular Wronskian. -/
+/-- Exponential rates `C i` for a holomorphic family `f : Fin s → ℍ → ℂ` give the rate
+`∑ i, C i` for its modular Wronskian. -/
 theorem modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
-    (hf : ∀ i, MDiff (f i)) {C : ℝ}
-    (hgrowth : ∀ i, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℂ) :
-    modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp (((s : ℝ) * C) * τ.im) := by
+    (hf : ∀ i, MDiff (f i)) {C : Fin s → ℝ}
+    (hgrowth : ∀ i, f i =O[atImInfty] fun τ ↦ Real.exp (C i * τ.im)) (k : ℂ) :
+    modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp ((∑ i, C i) * τ.im) := by
   rw [funext (modularWronskian_apply k f)]
-  simpa only [Fintype.card_fin] using det_serreIter_isBigO_exp hf hgrowth (fun j : Fin s ↦ (j : ℕ))
+  exact det_serreIter_isBigO_exp hf hgrowth (fun j : Fin s ↦ (j : ℕ))
 
 /-- Exponential cusp bounds for each row give one for the square determinant of Serre iterates. -/
 theorem exists_det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
@@ -224,11 +222,7 @@ theorem exists_det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF :
     ∃ C : ℝ, (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
   choose C hC using hgrowth
-  let C₀ : ℝ := ∑ i, |C i|
-  have hle (i : ι) : C i ≤ C₀ := (le_abs_self _).trans
-    (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i))
-  exact ⟨_, det_serreIter_isBigO_exp hF
-    (fun i ↦ TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (hle i) (hC i)) c⟩
+  exact ⟨_, det_serreIter_isBigO_exp hF hC c⟩
 
 /-- An exponential cusp bound for each member of a holomorphic family gives one for its modular
 Wronskian. -/

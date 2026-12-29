@@ -437,10 +437,10 @@ private theorem modularWronskian_pow_mul_slash (ρ : SL(2, ℤ) →* GL (Fin s) 
     (modularWronskian k F ^ 12 * _root_.ModularForm.discriminant ^ N) ∣[
         12 * ((s : ℤ) * (k + s - 1)) + 12 * N] γ =
       modularWronskian k F ^ 12 * _root_.ModularForm.discriminant ^ N := by
-  rw [_root_.ModularForm.mul_slash_SL2,
-    modularWronskian_pow_twelve_slash hF (hρ γ)
-      (ModularGroup.det_apply_pow_twelve_eq_one ρ γ),
-    _root_.ModularForm.discriminant_pow_slash N γ]
+  have hW := modularWronskian_pow_slash 12 hF (hρ γ)
+    (ModularGroup.det_apply_pow_twelve_eq_one ρ γ)
+  rw [Nat.cast_ofNat] at hW
+  rw [_root_.ModularForm.mul_slash_SL2, hW, _root_.ModularForm.discriminant_pow_slash N γ]
 
 /-- For a family `F` transforming under a representation `ρ` of `SL(2, ℤ)` with a semisimple cusp
 expansion whose total shift satisfies `12 ∑ rᵢ = m ∈ ℤ`, and for `N` with `m + N ≥ 0`, the function

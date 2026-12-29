@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.Modular.Abelianization
 import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 
 /-!
 # Sturm argument for uniform coefficient determination
@@ -73,15 +74,16 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_slash
     (modularWronskian k F.scalarCoordinate ^ (12 : ℕ))
         ∣[12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1))] γ =
       modularWronskian k F.scalarCoordinate ^ (12 : ℕ) := by
-  apply modularWronskian_pow_twelve_slash (A := F.restrictedMatrix γ)
-    F.mdifferentiable_scalarCoordinate
+  have hdet : (F.restrictedMatrix γ).det ^ 12 = 1 := by
+    have hχ := congrArg Units.val
+      (TauCeti.ModularGroup.apply_pow_twelve_eq_one F.determinantCharacter γ)
+    simpa only [F.restrictedMatrix_det, Units.val_pow_eq_pow_val, Units.val_one] using hχ
+  have hW := modularWronskian_pow_slash 12 F.mdifferentiable_scalarCoordinate
     (fun i ↦ by
       rw [F.scalarCoordinate_slash γ i]
       funext τ
-      simp [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul])
-  have hχ := congrArg Units.val
-    (TauCeti.ModularGroup.apply_pow_twelve_eq_one F.determinantCharacter γ)
-  simpa only [F.restrictedMatrix_det, Units.val_pow_eq_pow_val, Units.val_one] using hχ
+      simp [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]) hdet
+  rwa [Nat.cast_ofNat] at hW
 /-- The actual invariant Wronskian power has the cusp growth required of a weak form. -/
 theorem exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
     {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
@@ -101,6 +103,7 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_isBigO_of_le_exponent
   have hW := modularWronskian_isBigO_exp F.mdifferentiable_scalarCoordinate
     (F.scalarCoordinate_isBigO_exp_of_le_exponent C hcoeff) k
   exact (pow_isBigO_exp hW 12).congr_right fun τ ↦ by
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     congr 1
     ring
 /-- An exponential bound at infinity makes the twelfth Wronskian power a scalar weak form. -/
@@ -198,8 +201,9 @@ theorem hasEffectiveBoundedCoefficient_of_ne_zero
   have hwidthPos : 0 < Γ.strictWidthInfty := by
     simpa only [Γ, ← MonoidHom.range_eq_map, Subgroup.strictWidthInfty_SL2Z] using
       (one_pos : (0 : ℝ) < 1)
-  have horder := ModularForm.qExpansion_order_gt_of_isBigO_exp G hwidthPos
-    Γ.strictWidthInfty_mem_strictPeriods hdecay N (by
+  have horder := qExpansion_order_gt_of_isBigO_exp hwidthPos
+    (SlashInvariantFormClass.periodic_comp_ofComplex G Γ.strictWidthInfty_mem_strictPeriods)
+    (ModularFormClass.holo G) hdecay (N := N) (by
       simpa only [Γ, ← MonoidHom.range_eq_map, Subgroup.strictWidthInfty_SL2Z, one_mul] using hNR)
   apply hGne
   refine ModularForm.sturm_bound_finiteIndex_SL2Z G ?_
