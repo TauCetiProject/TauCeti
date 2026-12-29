@@ -100,7 +100,7 @@ open scoped ENNReal Topology
 namespace BoundedVariationOn
 
 variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
-  {E : Type*} [NormedAddCommGroup E] {f g : α → E} {a b : α}
+  {E : Type*} [NormedAddCommGroup E] {f : α → E} {a b : α}
 
 variable [CompleteSpace E] [SecondCountableTopology α] [mα : MeasurableSpace α] [BorelSpace α]
 
@@ -240,7 +240,8 @@ theorem eq_stieltjesMeasure_of_apply_Ioc (hf : BoundedVariationOn f univ) {μ : 
   · rw [botSet_eq_singleton_of_isBot ha, hbot a ha, hf.stieltjesMeasure_singleton_of_isBot ha]
 
 /-- The Stieltjes vector measure is additive in the function. -/
-theorem stieltjesMeasure_add (hf : BoundedVariationOn f univ) (hg : BoundedVariationOn g univ) :
+theorem stieltjesMeasure_add {g : α → E} (hf : BoundedVariationOn f univ)
+    (hg : BoundedVariationOn g univ) :
     (hf.add hg).stieltjesMeasure = hf.stieltjesMeasure + hg.stieltjesMeasure := by
   have h (a : α) : (f + g).rightLim a = f.rightLim a + g.rightLim a :=
     rightLim_add ⟨_, hf.tendsto_rightLim a⟩ ⟨_, hg.tendsto_rightLim a⟩
