@@ -619,6 +619,18 @@ lemma boundary_app_of {m : ℕ} {A : C} (t : (functor R (m + 1)).obj A) :
   rw [NatTrans.app_zsmul, Functor.whiskerRight_app]
   exact congrArg ((-1 : ℤ) ^ j.val • ·) (FreeAddCommGroup.map_of_apply t)
 
+/-- The boundary of a cochain `φ` on a point `t` is the alternating sum of the values of `φ` on the
+faces of `t`. -/
+lemma boundary_comp_app_freeMk {m : ℕ} {H : C ⥤ AddCommGrpCat.{w}}
+    (φ : functor R m ⋙ AddCommGrpCat.free ⟶ H) {A : C} (t : (functor R (m + 1)).obj A) :
+    (boundary R m ≫ φ).app A (AddCommGrpCat.freeMk t) =
+      ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val •
+        φ.app A (AddCommGrpCat.freeMk ((reindex R j.succAbove).app A t)) := by
+  rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, boundary_app_of]
+  refine (map_sum (φ.app A).hom _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [AddCommGrpCat.freeMk_eq_of]
+  exact map_zsmul (φ.app A).hom _ _
+
 /-- A point of `V` admitting a witness maps to zero in `cokernel (boundary R 0)`. -/
 lemma cokernel_π_boundary_zero_of_exists {A : C} {t : (functor R 0).obj A}
     (h : ∃ l : L.obj A, (t.val.fst, l) ∈ R.obj A) :

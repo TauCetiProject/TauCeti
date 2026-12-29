@@ -206,18 +206,13 @@ lemma boundary_comp_eq_zero_of_app_freeMk_reindex {V L : HodgePair.{u} k ⥤ Typ
           ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))) :
     Witnessed.boundary rel d ≫ φ = 0 := by
   refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
-  rw [NatTrans.comp_app, AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_comp_apply,
-    Witnessed.boundary_app_of]
-  refine (map_sum (φ.app X).hom _ _).trans ?_
-  have e (j : Fin (d + 1)) : (φ.app X).hom ((-1 : ℤ) ^ (j : ℕ) •
-      (FreeAddCommGroup.of ((Witnessed.reindex rel j.succAbove).app X t) :
-        (Witnessed.functor rel d ⋙ AddCommGrpCat.free).obj X)) =
+  refine (Witnessed.boundary_comp_app_freeMk φ t).trans ?_
+  have e (j : Fin (d + 1)) : (-1 : ℤ) ^ (j : ℕ) •
+      φ.app X (AddCommGrpCat.freeMk ((Witnessed.reindex rel j.succAbove).app X t)) =
       ((-1 : ℤ) ^ (j : ℕ) • ((B X t).submatrix j.succAbove id).det) •
         (w X t : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :=
-    (map_zsmul (φ.app X).hom _ _).trans ((congrArg _ ((congrArg _
-      (AddCommGrpCat.freeMk_eq_of _)).symm.trans (hφ X t j))).trans
-      (smul_assoc (_ : ℤ) (_ : X.baseAlg)
-        (_ : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))).symm)
+    (congrArg _ (hφ X t j)).trans (smul_assoc (_ : ℤ) (_ : X.baseAlg)
+      (_ : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))).symm
   have hz : ∑ j : Fin (d + 1), ((-1 : ℤ) ^ (j : ℕ) • ((B X t).submatrix j.succAbove id).det) •
       (w X t : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) = 0 := by
     rw [← Finset.sum_smul,
@@ -429,16 +424,13 @@ private lemma zsmul_minorCochain_app_face {n : ℕ}
     (f : Fin (n + 1) → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) (i j : Fin (n + 1))
     (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) {X : HodgePair.{u} k}
     (t : (Witnessed.functor (fracRel e f) (n + 1)).obj X) :
-    (((-1 : ℤ) ^ (i : ℕ) • minorCochain e f i x).app X).hom ((-1 : ℤ) ^ (j : ℕ) •
-      (FreeAddCommGroup.of ((Witnessed.reindex (fracRel e f) j.succAbove).app X t) :
-        (Witnessed.functor (fracRel e f) n ⋙ AddCommGrpCat.free).obj X)) =
+    (-1 : ℤ) ^ (j : ℕ) • ((-1 : ℤ) ^ (i : ℕ) • minorCochain e f i x).app X
+        (AddCommGrpCat.freeMk ((Witnessed.reindex (fracRel e f) j.succAbove).app X t)) =
       (((-1 : X.baseAlg) ^ ((j : ℕ) + (i : ℕ)) *
         (submatrix (fun a b ↦ ((t.val.2 a).2 b).fst) j.succAbove i.succAbove).det) •
           ExteriorAlgebra.semilinearMap (e.homEquiv.symm t.val.1).mod x :
             ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) := by
-  have hm := (congrArg ((minorCochain e f i x).app X).hom
-    (AddCommGrpCat.freeMk_eq_of ((Witnessed.reindex (fracRel e f) j.succAbove).app X t)).symm
-    ).trans (minorCochain_app_freeMk e f i x _)
+  have hm := minorCochain_app_freeMk e f i x ((Witnessed.reindex (fracRel e f) j.succAbove).app X t)
   rw [Witnessed.reindex_app_fst] at hm
   simp only [Witnessed.reindex_app_snd] at hm
   have hs (D : X.baseAlg) (y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
@@ -446,8 +438,7 @@ private lemma zsmul_minorCochain_app_face {n : ℕ}
         ((-1 : X.baseAlg) ^ ((j : ℕ) + (i : ℕ)) * D) • y := by
     rw [smul_smul, ← pow_add, ← smul_assoc, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
       Int.cast_one]
-  refine (map_zsmul (((-1 : ℤ) ^ (i : ℕ) • minorCochain e f i x).app X).hom _ _).trans
-    (Eq.trans (congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) ?_) (hs _ _))
+  refine Eq.trans (congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) ?_) (hs _ _)
   rw [NatTrans.app_zsmul]
   exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) hm
 
@@ -462,8 +453,8 @@ private lemma fracCocycle_fst_smul {n : ℕ}
   refine (cancel_epi (cokernel.π _)).1 ?_
   rw [cokernel_π_fracCocycle, Witnessed.cokernel_π_boundaryFromCoker_assoc]
   refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
-  rw [fracCochain_app_freeMk, ExteriorAlgebra.semilinearMap_smul, NatTrans.comp_app,
-    AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_comp_apply, Witnessed.boundary_app_of]
+  rw [fracCochain_app_freeMk, ExteriorAlgebra.semilinearMap_smul,
+    Witnessed.boundary_comp_app_freeMk]
   have hl (j : Fin (n + 1)) : (fun b ↦ ((t.val.2 j).2 b).fst) ⬝ᵥ
       (fun b ↦ (e.homEquiv.symm t.val.1).alg.hom (f b).fst) = 1 := by
     have h := ((mem_fracRel_iff e f).mp (t.property j)).2
@@ -471,8 +462,7 @@ private lemma fracCocycle_fst_smul {n : ℕ}
     refine (congrArg (_ ⬝ᵥ ·) (funext fun b ↦ ?_)).trans h
     exact ((congrArg TrivSqZeroExt.fst (tupleMap_app_apply e f t.val.1 b)).trans
       (fst_sqZeroExt_map_hom_apply _ (f b))).symm
-  refine Eq.trans ?_ ((map_sum (((-1 : ℤ) ^ (i : ℕ) • minorCochain e f i x).app X).hom _ _).trans
-    (Finset.sum_congr rfl fun j _ ↦ zsmul_minorCochain_app_face e f i j x t)).symm
+  refine Eq.trans ?_ (Finset.sum_congr rfl fun j _ ↦ zsmul_minorCochain_app_face e f i j x t).symm
   refine Eq.trans ?_ (Finset.sum_smul (R := X.baseAlg)
     (M := ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)))
   rw [sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one _ _ i hl, mul_comm,
