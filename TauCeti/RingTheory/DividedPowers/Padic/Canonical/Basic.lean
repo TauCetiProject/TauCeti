@@ -57,6 +57,8 @@ compatibly with this structure.
 * `TauCeti.DividedPowers.ordCompl_mul_spanNatCast_dpow_natCast`,
   `TauCeti.DividedPowers.spanNatCast_dpow_natCast_eq_iff`: `γₙ(p) = y` if and only if
   `ordCompl[p] n ! * y = p ^ (n - (n !).factorization p)`.
+* `TauCeti.DividedPowers.spanNatCast_dpow_natCast_eq_iff_factorial_mul_eq`: if `p` is a
+  non-zero-divisor of `A`, then `γₙ(p) = y` if and only if `n ! * y = p ^ n`.
 * `TauCeti.DividedPowers.map_spanNatCast_dpow_natCast`: every ring map from `A` to a division
   semiring of characteristic zero sends `γₙ(p)` to `pⁿ / n!`.
 * `TauCeti.natCast_pow_div_factorial_mem_image_span`: for `n ≠ 0`, the rational number `pⁿ / n!`
@@ -186,6 +188,15 @@ theorem spanNatCast_dpow_natCast_eq_iff {n : ℕ} {y : A} :
   ⟨fun hy ↦ hy ▸ ordCompl_mul_spanNatCast_dpow_natCast p h n, fun hy ↦
     (h _ (coprime_ordCompl hp.out (factorial_ne_zero n))).mul_left_cancel
       ((ordCompl_mul_spanNatCast_dpow_natCast p h n).trans hy.symm)⟩
+
+/-- If `p` is a non-zero-divisor of `A`, the value `γₙ(p)` of `TauCeti.DividedPowers.spanNatCast p h`
+is the unique `y : A` with `n ! * y = p ^ n`. -/
+theorem spanNatCast_dpow_natCast_eq_iff_factorial_mul_eq (hreg : IsSMulRegular A (p : A)) {n : ℕ}
+    {y : A} : (spanNatCast p h).dpow n (p : A) = y ↔ (n ! : A) * y = p ^ n := by
+  have hp := factorial_mul_dpow_eq_pow (spanNatCast p h) (n := n)
+    (Ideal.mem_span_singleton_self (p : A))
+  exact ⟨fun hy ↦ hy ▸ hp, fun hy ↦
+    hreg.natCast_of_coprime_isUnit h (factorial_ne_zero n) (hp.trans hy.symm)⟩
 
 /-- Every ring map `f` from `A` to a division semiring `K` of characteristic zero sends the value
 `γₙ(p)` of `TauCeti.DividedPowers.spanNatCast p h` to `pⁿ / n!`. For `A = ℤ₍ₚ₎` and its embedding

@@ -16,12 +16,14 @@ import TauCeti.RingTheory.Jacobson.Basic
 
 Let `ψ : R⟦X⟧ →+* S` be a ring homomorphism, not assumed continuous for any topology. This file
 gives a sufficient criterion for `ψ` to be local, in terms of its restriction to the constants and
-of the element `ψ X`.
+of the element `ψ X`, and determines `ψ` if `ψ X = 0`.
 
 ## Main results
 
 * `RingHom.isLocalHom_of_comp_C`: `ψ` is local if it is local on the constants and `ψ X` lies in
   the Jacobson radical.
+* `RingHom.apply_eq_apply_C_constantCoeff`: if `ψ X = 0`, then `ψ f` only depends on the constant
+  coefficient of `f`.
 -/
 
 public section
@@ -40,5 +42,11 @@ theorem isLocalHom_of_comp_C (ψ : R⟦X⟧ →+* S) [IsLocalHom (ψ.comp C)]
     rw [eq_shift_mul_X_add_const g, map_add, map_mul, add_comm,
       TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_left _ _ hX)] at hg
     exact isUnit_iff_constantCoeff.mpr (isUnit_of_map_unit (ψ.comp C) _ hg)
+
+/-- A ring homomorphism out of `R⟦X⟧` that kills `X` only depends on the constant coefficient. No
+continuity is assumed. -/
+theorem apply_eq_apply_C_constantCoeff {R S : Type*} [Semiring R] [NonAssocSemiring S]
+    {ψ : R⟦X⟧ →+* S} (hX : ψ X = 0) (f : R⟦X⟧) : ψ f = ψ (C (constantCoeff f)) := by
+  conv_lhs => rw [eq_shift_mul_X_add_const f, map_add, map_mul, hX, mul_zero, zero_add]
 
 end RingHom

@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
 import TauCeti.RingTheory.Polynomial.QInteger
-import TauCeti.RingTheory.PowerSeries.QInteger
+import TauCeti.RingTheory.QHodge.DividedPowerLift
 
 /-!
 # The obstruction to lifting `x ^ p / p` to the naive `q`-Hodge filtration
@@ -146,11 +146,8 @@ theorem exists_mem_naiveFiltration_ideal_apply_eq_gamma (hpK : IsUnit (p : K)) {
     rw [this, ← mul_neg, mul_pow]
   let w := t * (v * delta p x + (q - 1) ^ (p - 2) * e)
   refine ⟨gamma p q x + (q - 1) * w, ?_, by simp [H.proj_self_eq_zero]⟩
-  have hcq : c q = 1 + X := by rw [← H.map_self, map_sub, map_one, add_sub_cancel]
-  have hu : IsUnit (c (qInteger q p)) := by
-    rwa [map_qInteger, hcq, isUnit_qInteger_one_add_X_iff]
-  rw [naiveFiltration_ideal, Ideal.mem_comap, ← Ideal.unit_mul_mem_iff_mem _ hu, ← map_mul,
-    ← Ideal.mem_comap, ← naiveFiltration_ideal, H.gamma_add_mem_iff hx hxF hv]
+  rw [naiveFiltration_ideal, Ideal.mem_comap, ← Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_qInteger hpK),
+    ← map_mul, ← Ideal.mem_comap, ← naiveFiltration_ideal, H.gamma_add_mem_iff hx hxF hv]
   have hδe : delta p x - p * e ∈ (naiveFiltration F c).ideal 1 :=
     H.mem_naiveFiltration_ideal_one_of_map_mem (by
       rwa [map_sub, map_mul, map_natCast, ← hab, mul_comm, add_sub_cancel_right])

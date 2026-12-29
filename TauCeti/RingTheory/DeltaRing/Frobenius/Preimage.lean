@@ -100,8 +100,8 @@ theorem exists_faithfullyFlat_frobenius_eq_mul {S : Type v} (d : S → A) :
   refine ⟨k, ⟨hk, ?_, hky, fun s ↦ ?_⟩, fun l ⟨hl, hli, hly, hlz⟩ ↦ hu l ⟨hl, ?_, hly⟩⟩
   · rw [← RingHom.comp_assoc, hkj]; exact g.val.comp_algebraMap
   · rw [← RingHom.comp_apply, hkj]; exact hg s
-  · let l' : P →ₐ[A] D := { l.comp j with commutes' := fun a ↦ RingHom.congr_fun hli a }
-    exact congrArg AlgHom.toRingHom (FreeDeltaAlgebra.isDeltaMap_ext (f := l') (g := g.val)
-      (hl.comp hδ) g.property fun s ↦ (hlz s).trans (hg s).symm)
+  · refine FreeDeltaAlgebra.isDeltaMap_ringHom_ext (hl.comp hδ) g.property ?_ fun s ↦ ?_
+    · rw [RingHom.comp_assoc, hli]; exact g.val.comp_algebraMap.symm
+    · rw [RingHom.comp_apply, hlz]; exact (hg s).symm
 
 end TauCeti.DeltaRing

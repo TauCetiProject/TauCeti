@@ -93,7 +93,7 @@ distinguished exactly when its constant coefficient is.
   `TauCeti.DeltaRing.constantCoeff_delta_powerSeriesOneAddX`: the same for
   `TauCeti.DeltaRing.powerSeriesOneAddX`, with `δ (1 + X) = 0`.
 * `TauCeti.DeltaRing.isDeltaMap_map_powerSeries`: applying a `δ`-map to the coefficients is a
-  `δ`-map, if `δ (1 + X) = 0`.
+  `δ`-map, if `δ (1 + X) = 0` and `p` is a nonzerodivisor of the target coefficient ring.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_powerSeriesOneAddX_iff`,
   `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.
@@ -358,9 +358,9 @@ theorem isDistinguished_powerSeriesOneAddX_iff (f : A⟦X⟧) :
   let := powerSeriesOneAddX p A hA
   exact (isDistinguished_map_iff (isDeltaMap_constantCoeff_powerSeriesOneAddX hA)).symm
 
-/-- **Coefficientwise application of a `δ`-map is a `δ`-map**, for any `δ`-structures on `A⟦X⟧` and
-`B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`, where `q = 1 + X`, for instance
-`TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these structures is assumed. -/
+/-- **Coefficientwise application of a `δ`-map `A → B` is a `δ`-map**, if `p` is a nonzerodivisor of
+`B`, for any `δ`-structures on `A⟦X⟧` and `B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`,
+where `q = 1 + X`, for instance `TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these structures is assumed. -/
 theorem isDeltaMap_map_powerSeries {B : Type*} [CommRing B] [DeltaRing p B] [DeltaRing p A⟦X⟧]
     [DeltaRing p B⟦X⟧] (hCA : IsDeltaMap p (PowerSeries.C (R := A)))
     (hCB : IsDeltaMap p (PowerSeries.C (R := B)))

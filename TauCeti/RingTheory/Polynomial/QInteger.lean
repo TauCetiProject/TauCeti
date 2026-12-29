@@ -41,6 +41,8 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
   `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a` and `b`.
+* `TauCeti.span_sub_one_natCast_le_radical_span_natCast_qInteger`: in every commutative ring,
+  `(q - 1, p) ⊆ √(p, [p]_q)`.
 
 ## References
 
@@ -223,5 +225,14 @@ theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [Ring R] (q : R) :
   refine ⟨aeval q a, aeval q b, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
     Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hab
+
+/-- For a prime `p` and an element `q` of a commutative ring, `(q - 1, p)` lies in the radical of
+`(p, [p]_q)`, because `[p]_q ≡ (q - 1) ^ (p - 1)` modulo `p`. -/
+theorem span_sub_one_natCast_le_radical_span_natCast_qInteger [CommRing R] (q : R) :
+    Ideal.span {q - 1, (p : R)} ≤ (Ideal.span {(p : R), QCrys.qInteger q p}).radical := by
+  obtain ⟨w, hw⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p q
+  refine Ideal.span_le.2 (Set.pair_subset ⟨p - 1, ?_⟩ (Ideal.le_radical (Ideal.subset_span ?_)))
+  · exact Ideal.mem_span_pair.2 ⟨-(1 + (q - 1) * w), 1, by rw [hw]; ring⟩
+  · exact Set.mem_insert _ _
 
 end TauCeti
