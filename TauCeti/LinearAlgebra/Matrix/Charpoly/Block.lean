@@ -31,7 +31,8 @@ characteristic polynomial is the product of those of the two diagonal blocks
 diagonal, its characteristic polynomial is `(X - M i i)` times that of the square block on the
 other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix over a commutative
 ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
-bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
+bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`). So such a matrix is
+not scalar, if it has size at least two (`Matrix.notMem_range_scalar_of_irreducible_charpoly`).
 
 For the partition of the indices into singletons, the diagonal block at `a` is the `1 × 1` matrix
 `M a a`, with characteristic polynomial `X - M a a` (`Matrix.charpoly_toSquareBlock_id`).
@@ -172,6 +173,16 @@ theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreduci
     exact not_isUnit_charpoly _ h_unit
   · have : Nonempty {x : n // ¬ ¬ p x} := ⟨⟨j, not_not.mpr hj⟩⟩
     exact not_isUnit_charpoly _ h_unit
+
+/-- A matrix of size at least two over a commutative ring with irreducible characteristic polynomial
+is not scalar. -/
+theorem notMem_range_scalar_of_irreducible_charpoly [Nontrivial n] {A : Matrix n n R}
+    (hA : Irreducible A.charpoly) : A ∉ Set.range (scalar n) := by
+  rintro ⟨r, rfl⟩
+  obtain ⟨i, j, hij⟩ := exists_pair_ne n
+  obtain ⟨a, b, rfl, hb, hab⟩ :=
+    exists_ne_zero_of_irreducible_charpoly hA (p := (· = i)) ⟨i, rfl⟩ ⟨j, hij.symm⟩
+  exact hab (by simpa using diagonal_apply_ne' (fun _ ↦ r) hb)
 
 end ColumnBlock
 
