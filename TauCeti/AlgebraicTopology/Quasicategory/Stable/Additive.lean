@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.RightFibration
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Lifting
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.BinaryProduct
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.MorphismLifting
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.HomotopyCategory
@@ -70,8 +72,7 @@ private lemma nonempty_naturalAddition_loop (z : C _⦋0⦌) :
     Nonempty (NaturalAddition ((loop ho).obj (mk z))) := by
   let p : Δ[0] ⟶ C := const z
   -- A vertex `e` of the slice over `z` with cone point `o`.
-  obtain ⟨g⟩ := ho.isInitialVertex.nonempty_edge (p.app _ (yonedaEquiv (𝟙 _)))
-  obtain ⟨e, he, -⟩ := g.exists_slice_leg_edge_eq_of_vertex
+  obtain ⟨e, he⟩ := ho.isInitialVertex.exists_slice_π_app_eq p
   have he' : C.IsZeroVertex ((slice.π p).app _ e) := he ▸ ho
   have := hasBinaryProducts_of_forall_exists_isLimit fun x y ↦
     exists_isLimit_slice p (boundary.descOne x y)
@@ -117,8 +118,7 @@ private lemma nonempty_naturalAddition_op_suspension (x : C _⦋0⦌) :
     Nonempty (NaturalAddition (op ((suspension ho).obj (mk x)))) := by
   let p : Δ[0] ⟶ C := const x
   -- A vertex `e` of the coslice under `x` with cone point `o`.
-  obtain ⟨g⟩ := ho.isTerminalVertex.nonempty_edge (p.app _ (yonedaEquiv (𝟙 _)))
-  obtain ⟨e, he, -⟩ := g.exists_coslice_leg_edge_eq_of_vertex
+  obtain ⟨e, he⟩ := ho.isTerminalVertex.exists_coslice_π_app_eq p
   have he' : C.IsZeroVertex ((coslice.π p).app _ e) := he ▸ ho
   have := hasBinaryCoproducts_of_forall_exists_isColimit fun x y ↦
     exists_isColimit_coslice p (boundary.descOne x y)

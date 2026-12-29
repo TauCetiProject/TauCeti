@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
-public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 
 /-!
 # Right and left fibrations via Cartesian edges
@@ -15,11 +14,6 @@ A map is a right fibration if and only if it is a Cartesian fibration in which e
 edge is Cartesian. In dimension one, a last horn prescribes the target of an edge.
 In higher dimensions, the last edge of the horn is already present, so the Cartesian
 horn criterion applies. Reversing simplices gives the criterion for left fibrations.
-
-In particular a Cartesian fibration lifts edges with prescribed target, that is, it has the right
-lifting property against `Λ[1, 1] ⟶ Δ[1]`, and a coCartesian fibration lifts edges with prescribed
-source (`SSet.CartesianFibration.hasLiftingProperty_horn₁₁`,
-`SSet.CoCartesianFibration.hasLiftingProperty_horn₁₀`).
 
 This is the all-edges criterion of Higher Topos Theory, Proposition 2.4.2.4.
 -/
@@ -33,22 +27,6 @@ universe u
 namespace SSet
 
 variable {X S : SSet.{u}} (p : X ⟶ S)
-
-/-- A Cartesian fibration lifts edges with prescribed target. -/
-instance CartesianFibration.hasLiftingProperty_horn₁₁ [CartesianFibration p] :
-    HasLiftingProperty Λ[1, 1].ι p :=
-  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 0) (by decide) fun y e he ↦ by
-    obtain ⟨_, f, -, hf⟩ := CartesianFibration.exists_isCartesian_lift (p := p) (y := y)
-      (Edge.mk e rfl he)
-    exact ⟨f.edge, f.tgt_eq, hf⟩
-
-/-- A coCartesian fibration lifts edges with prescribed source. -/
-instance CoCartesianFibration.hasLiftingProperty_horn₁₀ [CoCartesianFibration p] :
-    HasLiftingProperty Λ[1, 0].ι p :=
-  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 1) (by decide) fun x e he ↦ by
-    obtain ⟨_, f, -, hf⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) (x := x)
-      (Edge.mk e he rfl)
-    exact ⟨f.edge, f.src_eq, hf⟩
 
 /-- Every edge of a right fibration is Cartesian. -/
 theorem Edge.isCartesian_of_rightFibration [RightFibration p] {x y : X _⦋0⦌}

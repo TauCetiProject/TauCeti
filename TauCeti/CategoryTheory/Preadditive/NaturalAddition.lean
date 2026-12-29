@@ -260,10 +260,9 @@ theorem _root_.CategoryTheory.Functor.exists_naturalAddition_op_obj_coprod_self
       A.add (F.map (coprod.desc a b)).op (F.map (coprod.desc b c)).op =
         (F.map (coprod.desc a c)).op := by
   -- The opposite of the square of `e` is the square of `op e`.
-  have : HasBinaryProduct (op e) (op e) :=
-    ⟨⟨⟨_, BinaryCofan.IsColimit.op (coprodIsCoprod e e)⟩⟩⟩
-  let i : op (e ⨿ e) ≅ op e ⨯ op e :=
-    (BinaryCofan.IsColimit.op (coprodIsCoprod e e)).conePointUniqueUpToIso (limit.isLimit _)
+  let P := BinaryCofan.IsColimit.op (colimit.isColimit (pair e e))
+  have : HasBinaryProduct (op e) (op e) := ⟨⟨⟨_, P⟩⟩⟩
+  let i : op (e ⨿ e) ≅ op e ⨯ op e := P.conePointUniqueUpToIso (limit.isLimit _)
   -- The hypotheses on objects over `op e` are those on objects under `e`.
   let α : Over.forget (op e) ⋙ F.op ≅
       (Over.opEquivOpUnder e).functor ⋙ (Under.forget e ⋙ F).op := Iso.refl _
@@ -274,14 +273,8 @@ theorem _root_.CategoryTheory.Functor.exists_naturalAddition_op_obj_coprod_self
   have : (Over.post (X := op e) F.op).EssSurj := Functor.essSurj_of_iso β.symm
   obtain ⟨A, hA⟩ := F.op.exists_naturalAddition_obj_prod_self (op e)
   -- The isomorphism `i` identifies the morphism given by `(a, b)` with the pair `(a.op, b.op)`.
-  have hi₁ : i.hom ≫ prod.fst = coprod.inl.op :=
-    IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.left)
-  have hi₂ : i.hom ≫ prod.snd = coprod.inr.op :=
-    IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.right)
-  have hi {T : E} (a b : e ⟶ T) : (coprod.desc a b).op ≫ i.hom = prod.lift a.op b.op := by
-    ext
-    · rw [Category.assoc, hi₁, prod.lift_fst, ← op_comp, coprod.inl_desc]
-    · rw [Category.assoc, hi₂, prod.lift_snd, ← op_comp, coprod.inr_desc]
+  have hi {T : E} (a b : e ⟶ T) : (coprod.desc a b).op ≫ i.hom = prod.lift a.op b.op :=
+    P.lift_comp_conePointUniqueUpToIso_hom (r := BinaryFan.mk a.op b.op) (limit.isLimit _)
   have hFi {T : E} (a b : e ⟶ T) :
       (F.map (coprod.desc a b)).op ≫ F.op.map i.hom = F.op.map (prod.lift a.op b.op) :=
     (F.op.map_comp _ _).symm.trans (congrArg F.op.map (hi a b))

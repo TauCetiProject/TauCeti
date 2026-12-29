@@ -19,9 +19,9 @@ with prescribed source (compare Kerodon Example 4.4.1.11).
 
 ## Main results
 
-* `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂`,
-  `SSet.Edge.exists_edge_of_hasLiftingProperty_horn_one`: lifting against `Λ[2, 2] ⟶ Δ[2]` and
-  against either horn `Λ[1, i] ⟶ Δ[1]`, in terms of edges and `2`-simplices.
+* `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂`: lifting against `Λ[2, 2] ⟶ Δ[2]`, in
+  terms of edges and `2`-simplices. For `Λ[1, 1] ⟶ Δ[1]` see
+  `SSet.Edge.exists_edge_of_hasLiftingProperty_horn_one`.
 * `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₂₂`: for a map lifting `Λ[2, 2]`, two lifts of
   an edge whose final endpoints are joined by an edge over a degenerate edge have initial endpoints
   joined by an edge over a degenerate edge.
@@ -104,39 +104,6 @@ lemma exists_edge_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
     (CompStruct.idComp e).simplex ((CompStruct.idComp e).d₀.trans hg'.symm)
     (CompStruct.idComp e).d₁
   exact ⟨e', he'.trans (CompStruct.idComp e).d₂⟩
-
-/-- Lifting edges with prescribed `j`-th face, that is with prescribed target for `j = 0` and with
-prescribed source for `j = 1`, suffices to lift against `Λ[1, i] ⟶ Δ[1]` for `i ≠ j`. -/
-lemma hasLiftingProperty_horn_one_of_exists_edge (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
-    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ j e = q.app _ x →
-      ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = e) :
-    HasLiftingProperty Λ[1, i].ι q where
-  sq_hasLift {a b} sq := by
-    let x := yonedaEquiv (horn.ι i j hj ≫ a)
-    have hx : Y.δ j (yonedaEquiv b) = q.app _ x := by
-      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
-        (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.w.symm
-    obtain ⟨g, hg, hqg⟩ := lift x _ hx
-    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
-    · apply (horn.δ_yonedaEquiv_eq_iff_one hj).1
-      simpa only [Equiv.apply_symm_apply] using hg
-    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
-
-/-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, i] ⟶ Δ[1]` and `j ≠ i`,
-every edge of `Y` whose `j`-th face is the image of a vertex `x` of `X` is the image of an edge of
-`X` with `j`-th face `x`. So `Λ[1, 1]` lifts edges with prescribed target, and `Λ[1, 0]` lifts edges
-with prescribed source. -/
-lemma exists_edge_of_hasLiftingProperty_horn_one (q : X ⟶ Y) {i j : Fin 2} (hj : j ≠ i)
-    [HasLiftingProperty Λ[1, i].ι q] (x : X _⦋0⦌) (f : Y _⦋1⦌) (hf : Y.δ j f = q.app _ x) :
-    ∃ g : X _⦋1⦌, X.δ j g = x ∧ q.app _ g = f := by
-  have := horn.isIso_ι_one i j hj
-  have sq : CommSq (inv (horn.ι i j hj) ≫ yonedaEquiv.symm x) Λ[1, i].ι q (yonedaEquiv.symm f) :=
-    ⟨((horn.δ_yonedaEquiv_eq_iff_one hj).1 (by simp [hf, yonedaEquiv_const])).symm⟩
-  obtain ⟨g, hg⟩ := yonedaEquiv.symm.surjective sq.lift
-  refine ⟨g, ?_, yonedaEquiv.symm.injective ?_⟩
-  · have := (horn.δ_yonedaEquiv_eq_iff_one hj).2 sq.fac_left
-    rwa [← hg, IsIso.hom_inv_id_assoc, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at this
-  · rw [← yonedaEquiv_symm_comp, hg, sq.fac_right]
 
 /-- If `q` lifts `Λ[2, 2]`, an edge `e : x₀ ⟶ x₁` of `X` whose image is an equivalence has a
 right inverse `v` up to a `2`-simplex, with `v ≫ e = id x₁`, whose image is again an
