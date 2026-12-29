@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.GroupTheory.DoubleCoset.Identity
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.SpecialLinear
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 
 /-!
 # Examples of level quotients
@@ -28,17 +30,14 @@ open TauCeti.GeneralLinear (coordinateHopfAlgebra)
 
 namespace TauCeti.Examples.LevelQuotient
 
-/-- The level `GL₁(ℤ̂) = ℤ̂^×` of `GL₁` over `ℚ`: the finite adelic points whose determinant, the
-single entry of their matrix, is an everywhere-integral unit. -/
-noncomputable def integralLevel :
-    Subgroup (FiniteAdelicPoints ℤ ℚ (coordinateHopfAlgebra ℚ 1)) :=
-  (integralUnits ℤ ℚ).comap
-    (Matrix.GeneralLinearGroup.det.comp (GeneralLinear.pointsMulEquiv (R := ℚ) 1).toMonoidHom)
-
-/-- **`GL₁` over `ℚ`**: the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a point. -/
-example : Subsingleton (LevelQuotient integralLevel
+/-- **`GL₁` over `ℚ`**: the level quotient `ℚ^×\𝔸_ℚ^×/ℝ^× ℤ̂^×` is a point. The level
+`GL₁(ℤ̂) = ℤ̂^×` is the range of `integralGL`, read on points through
+`GeneralLinear.pointsMulEquiv`. -/
+example : Subsingleton (LevelQuotient
+    ((integralGL ℚ (Fin 1) (R := ℤ)).range.comap
+      (GeneralLinear.pointsMulEquiv (R := ℚ) 1).toMonoidHom)
     (⊤ : Subgroup (InfinitePoints ℚ (coordinateHopfAlgebra ℚ 1)))) := by
-  rw [(LevelQuotient.classSetHomeomorph integralLevel).toEquiv.subsingleton_congr]
+  rw [(LevelQuotient.classSetHomeomorph _).toEquiv.subsingleton_congr]
   -- every finite adelic point `x` is `γ u` with `γ` rational and `u ∈ GL₁(ℤ̂)`
   rw [subsingleton_doubleCosetQuotient_iff, Set.eq_univ_iff_forall]
   intro x
@@ -57,9 +56,10 @@ example : Subsingleton (LevelQuotient integralLevel
       Matrix.GeneralLinearGroup.map_det, Matrix.GeneralLinearGroup.det_scalar]
     ext
     simp [unitEmbedding_apply]
-  rw [integralLevel, SetLike.mem_coe, Subgroup.mem_comap]
-  simpa only [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.comp_apply, map_mul, map_inv,
-    hγ, ← hqu, inv_mul_cancel_left] using hu
+  rw [SetLike.mem_coe, Subgroup.mem_comap, integralGL_def,
+    Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range,
+    range_units_map_val_eq_integralUnits]
+  simpa only [MulEquiv.coe_toMonoidHom, map_mul, map_inv, hγ, ← hqu, inv_mul_cancel_left] using hu
 
 /-- **`SLₙ`**: by strong approximation, the level quotient `SLₙ(K)\SLₙ(𝔸_K)/SLₙ(K_∞)U` is a
 point for every open level `U`. -/
