@@ -23,9 +23,8 @@ This file compares the topologies of two valuations. A nontrivial coarsening of 
 topology of `v`, and two valuations, one of them nontrivial, induce the same topology exactly when
 they are dependent, that is, when some valuation subring other than `K` contains both valuation
 subrings. Independence is Mathlib's `Codisjoint` for the order on `ValuationSubring K`, as in
-`TauCeti.RingTheory.Valuation.Independent.Basic`. For finitely many pairwise independent
-nontrivial valuations the approximation theorem says that `K` is dense in the product of its copies
-carrying the different topologies.
+`TauCeti.RingTheory.Valuation.Independent.Basic`. For any family of pairwise independent
+nontrivial valuations, `K` is dense in the product of its copies carrying the different topologies.
 
 ## Main results
 
@@ -94,10 +93,10 @@ theorem subgroups_basis_topology_eq_iff (hv : v.IsNontrivial) :
     exact (subgroups_basis_topology_eq_of_le hvC hCv).trans
       (subgroups_basis_topology_eq_of_le hwC hCv).symm
 
-/-- The approximation theorem in topological form: for finitely many pairwise independent
-nontrivial valuations `v i` on a field `K`, the diagonal image of `K` is dense in the product of
-the copies `WithVal (v i)` of `K`, each with the topology of its valuation. -/
-theorem denseRange_toVal_pi_of_pairwise_codisjoint {ι : Type*} [Finite ι] {Γ₀ : ι → Type*}
+/-- For a family of pairwise independent nontrivial valuations `v i` on a field `K`, the diagonal
+image of `K` is dense in the product of the copies `WithVal (v i)` of `K`, each with the topology
+of its valuation. -/
+theorem denseRange_toVal_pi_of_pairwise_codisjoint {ι : Type*} {Γ₀ : ι → Type*}
     [∀ i, LinearOrderedCommGroupWithZero (Γ₀ i)] (v : ∀ i, Valuation K (Γ₀ i))
     (hv : ∀ i, (v i).IsNontrivial)
     (hind : Pairwise fun i j ↦ Codisjoint (v i).valuationSubring (v j).valuationSubring) :
@@ -105,14 +104,13 @@ theorem denseRange_toVal_pi_of_pairwise_codisjoint {ι : Type*} [Finite ι] {Γ�
   intro a
   rw [mem_closure_iff_nhds_basis (nhds_pi (a := a) ▸ Filter.hasBasis_pi fun i ↦
     ((v i).hasBasis_nhds_zero_withVal.nhds_of_zero (a i)))]
-  rintro ⟨I, b⟩ ⟨-, hb⟩
-  classical
-  obtain ⟨x, hx⟩ := exists_forall_sub_lt_of_pairwise_codisjoint v hv hind (fun i ↦ (a i).ofVal)
-    (fun i ↦ if i ∈ I then (b i).ofVal else 1) fun i ↦ by
-      split_ifs with hi
-      · exact (WithVal.ofVal_eq_zero (v i) (b i)).not.mpr (hb i hi)
-      · exact one_ne_zero
+  rintro ⟨I, b⟩ ⟨hI, hb⟩
+  have : Finite I := hI.to_subtype
+  obtain ⟨x, hx⟩ := exists_forall_sub_lt_of_pairwise_codisjoint
+    (fun i : I ↦ v i) (fun i ↦ hv i) (hind.comp_of_injective Subtype.val_injective)
+    (fun i ↦ (a i).ofVal) (fun i ↦ (b i).ofVal) fun i ↦
+      (WithVal.ofVal_eq_zero (v i) (b i)).not.mpr (hb i i.property)
   refine ⟨_, Set.mem_range_self x, fun i hi ↦ ?_⟩
-  simpa [hi] using hx i
+  simpa using hx ⟨i, hi⟩
 
 end Valuation
