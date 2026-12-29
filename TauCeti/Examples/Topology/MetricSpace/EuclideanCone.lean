@@ -105,14 +105,16 @@ section Chordal
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
+/-- Antipodal points of the chordal unit sphere are at distance `2`. -/
+private theorem dist_self_neg_sphere (u : sphere (0 : V) 1) : dist u (-u) = 2 := by
+  rw [Subtype.dist_eq, dist_eq_norm, coe_neg_sphere, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
+    norm_eq_of_mem_sphere, Real.norm_ofNat, mul_one]
+
 /-- Over antipodal points of the chordal unit sphere, the points of the cone at radius `1` are at
 distance `2 sin 1`. -/
 theorem dist_mk_one_mk_one_neg (u : sphere (0 : V) 1) :
     dist (mk 1 u) (mk 1 (-u)) = 2 * sin 1 := by
-  have h : dist u (-u) = 2 := by
-    rw [Subtype.dist_eq, dist_eq_norm, coe_neg_sphere, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
-      norm_eq_of_mem_sphere, Real.norm_ofNat, mul_one]
-  rw [dist_mk_mk_eq_two_mul_sin zero_le_one, h, min_eq_right two_le_pi]
+  rw [dist_mk_mk_eq_two_mul_sin zero_le_one, dist_self_neg_sphere, min_eq_right two_le_pi]
   norm_num
 
 /-- The map `[r, u] ↦ r • u` from the cone over the chordal unit sphere is not an isometry when the
@@ -121,9 +123,8 @@ theorem not_isometry_chordal (u : sphere (0 : V) 1) (f : EuclideanCone (sphere (
     (hf : ∀ (r : ℝ) (v : sphere (0 : V) 1), 0 < r → f (mk r v) = r • (v : V)) : ¬ Isometry f := by
   intro h
   have h2 := h.dist_eq (mk 1 u) (mk 1 (-u))
-  rw [hf 1 _ one_pos, hf 1 _ one_pos, dist_mk_one_mk_one_neg, one_smul, one_smul, dist_eq_norm,
-    coe_neg_sphere, sub_neg_eq_add, ← two_smul ℝ, norm_smul, norm_eq_of_mem_sphere,
-    Real.norm_ofNat, mul_one] at h2
+  rw [hf 1 _ one_pos, hf 1 _ one_pos, dist_mk_one_mk_one_neg, one_smul, one_smul,
+    ← Subtype.dist_eq, dist_self_neg_sphere] at h2
   linarith [sin_lt (x := 1) one_pos]
 
 end Chordal

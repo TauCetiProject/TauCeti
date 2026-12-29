@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
 public import TauCeti.Topology.MetricSpace.Intrinsic.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -83,11 +83,10 @@ theorem cos_dist (u v : AngleSphere V) : cos (dist u v) = inner ℝ (u.val : V) 
 
 /-- The chord of the angle `θ` is `2 sin (θ / 2)`. -/
 theorem dist_val_val (u v : AngleSphere V) : dist u.val v.val = 2 * sin (dist u v / 2) := by
-  have hsin : 0 ≤ sin (dist u v / 2) :=
-    sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [dist_le_pi u v, pi_nonneg])
-  rw [← sq_eq_sq₀ dist_nonneg (by positivity), Subtype.dist_eq, dist_eq_norm, norm_sub_sq_real,
-    norm_eq_of_mem_sphere, norm_eq_of_mem_sphere, ← cos_dist, mul_pow, sin_sq_eq_half_sub,
-    mul_div_cancel₀ _ (two_ne_zero' ℝ)]
+  rw [← sqrt_two_sub_two_mul_cos dist_nonneg (by linarith [dist_le_pi u v, pi_nonneg]), eq_comm,
+    sqrt_eq_iff_mul_self_eq (by linarith [cos_le_one (dist u v)]) dist_nonneg, ← sq,
+    Subtype.dist_eq, dist_eq_norm, norm_sub_sq_real, cos_dist]
+  simp only [norm_eq_of_mem_sphere]
   ring
 
 /-- The chord is at most the angle. -/
@@ -140,34 +139,6 @@ theorem edist_le_intrinsicEDist_val (u v : AngleSphere V) :
   rw [edist_dist, edist_dist, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal
     (dist_le_mul_dist_val hc (hsmall.trans (min_le_left _ _)) (hsmall.trans (min_le_right _ _)))
-
-/-- In dimension at least two every unit vector `v` lies on a great circle through `u`, at the
-angle between them. -/
-private theorem exists_eq_cos_smul_add_sin_smul (h : 1 < Module.rank ℝ V)
-    (u v : sphere (0 : V) 1) : ∃ w : sphere (0 : V) 1, inner ℝ (u : V) (w : V) = 0 ∧
-      (v : V) = cos (angle (u : V) v) • (u : V) + sin (angle (u : V) v) • (w : V) := by
-  have hu : ‖(u : V)‖ = 1 := norm_eq_of_mem_sphere u
-  have hv : ‖(v : V)‖ = 1 := norm_eq_of_mem_sphere v
-  have hcos : inner ℝ (u : V) (v : V) = cos (angle (u : V) v) :=
-    inner_eq_cos_angle_of_norm_eq_one hu hv
-  have hnorm : ‖(v : V) - inner ℝ (u : V) v • (u : V)‖ = sin (angle (u : V) v) := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (sin_angle_nonneg _ _), norm_sub_sq_real, norm_smul, hu, hv,
-      real_inner_smul_right, real_inner_comm (u : V) (v : V), sin_sq, ← hcos, mul_one,
-      Real.norm_eq_abs, sq_abs]
-    ring
-  by_cases hv0 : (v : V) - inner ℝ (u : V) v • (u : V) = 0
-  · -- `v = ± u`: any unit vector orthogonal to `u` will do.
-    obtain ⟨w, hw, huw⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank h (u : V)
-    refine ⟨⟨w, mem_sphere_zero_iff_norm.2 hw⟩, huw, ?_⟩
-    rw [← hnorm, hv0, norm_zero, zero_smul, add_zero, ← hcos]
-    exact sub_eq_zero.1 hv0
-  · -- Otherwise normalize the part of `v` orthogonal to `u`.
-    refine ⟨⟨‖(v : V) - inner ℝ (u : V) v • (u : V)‖⁻¹ • ((v : V) - inner ℝ (u : V) v • (u : V)),
-      by simp [norm_smul, norm_ne_zero_iff.2 hv0]⟩, ?_, ?_⟩
-    · rw [real_inner_smul_right, inner_sub_right, real_inner_smul_right,
-        real_inner_self_eq_norm_sq, hu]
-      ring
-    · rw [← hnorm, smul_inv_smul₀ (norm_ne_zero_iff.2 hv0), ← hcos, add_sub_cancel]
 
 /-- **The angle is the intrinsic metric of the sphere.** In a real inner product space of dimension
 at least two, the infimum of the lengths of the paths on the chordal unit sphere from `u` to `v` is

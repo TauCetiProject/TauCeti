@@ -55,10 +55,9 @@ private theorem isometry_coneToSpace : Isometry (coneToSpace V) := by
     | mk s v hs =>
       rw [← sq_eq_sq₀ dist_nonneg dist_nonneg, EuclideanCone.dist_mk_mk_sq hr.le hs.le,
         min_eq_right (dist_le_pi u v), cos_dist, coneToSpace, EuclideanCone.lift_mk _ _ hr,
-        EuclideanCone.lift_mk _ _ hs, dist_eq_norm, norm_sub_sq_real, norm_smul, norm_smul,
-        norm_eq_of_mem_sphere, norm_eq_of_mem_sphere, real_inner_smul_left,
-        real_inner_smul_right, Real.norm_eq_abs,
-        Real.norm_eq_abs, mul_one, mul_one, sq_abs, sq_abs]
+        EuclideanCone.lift_mk _ _ hs]
+      simp only [dist_eq_norm, norm_sub_sq_real, norm_smul, norm_eq_of_mem_sphere,
+        real_inner_smul_left, real_inner_smul_right, Real.norm_eq_abs, abs_of_pos hr, abs_of_pos hs]
       ring
 
 private theorem surjective_coneToSpace : Function.Surjective (coneToSpace V) := by

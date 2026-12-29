@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.MetricSpace.DilationEquiv
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The Euclidean cone over a metric space
@@ -246,17 +248,6 @@ private theorem dist_mk_mk_eq_planeSide {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s
   rw [mk_of_pos hr, mk_of_pos hs]
   rfl
 
-private theorem angle_mem (z w : Z) : 0 ≤ min π (dist z w) ∧ min π (dist z w) ≤ π :=
-  ⟨le_min pi_nonneg dist_nonneg, min_le_left _ _⟩
-
-private theorem angle_triangle (x y z : Z) :
-    min π (dist x z) ≤ min π (dist x y) + min π (dist y z) := by
-  have h := dist_triangle x y z
-  have hxy := dist_nonneg (x := x) (y := y)
-  have hyz := dist_nonneg (x := y) (y := z)
-  have hπ := pi_nonneg
-  grind
-
 /-- The Euclidean cone over a pseudometric space is a pseudometric space. -/
 instance : PseudoMetricSpace (EuclideanCone Z) where
   dist_self x := by
@@ -284,8 +275,10 @@ instance : PseudoMetricSpace (EuclideanCone Z) where
     obtain ⟨t, ht, z, rfl⟩ := exists_eq_mk z
     rw [dist_mk_mk_eq_planeSide hr ht, dist_mk_mk_eq_planeSide hr hs,
       dist_mk_mk_eq_planeSide hs ht]
-    exact planeSide_triangle hr hs ht (angle_mem _ _).2 (angle_mem _ _).1 (angle_mem _ _).2
-      (angle_mem _ _).1 (angle_mem _ _).2 (angle_triangle _ _ _)
+    refine planeSide_triangle hr hs ht (min_le_left _ _) (le_min pi_nonneg dist_nonneg)
+      (min_le_left _ _) (le_min pi_nonneg dist_nonneg) (min_le_left _ _) ?_
+    simpa only [min_comm π] using
+      min_le_min_add_min dist_nonneg dist_nonneg pi_nonneg (dist_triangle x y z)
 
 variable {r s : ℝ}
 
@@ -316,12 +309,11 @@ theorem dist_mk_mk_of_pi_le (hr : 0 ≤ r) (hs : 0 ≤ s) {z w : Z} (h : π ≤ 
 `min π (dist z w)`. -/
 theorem dist_mk_mk_eq_two_mul_sin (hr : 0 ≤ r) (z w : Z) :
     dist (mk r z) (mk r w) = 2 * r * sin (min π (dist z w) / 2) := by
-  have h := angle_mem z w
-  have hsin : 0 ≤ sin (min π (dist z w) / 2) :=
-    sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [pi_nonneg])
-  rw [← sq_eq_sq₀ dist_nonneg (by positivity), dist_mk_mk_sq hr hr, mul_pow, sin_sq_eq_half_sub,
-    mul_div_cancel₀ _ (two_ne_zero' ℝ)]
-  ring
+  have hπ : min π (dist z w) ≤ 2 * π := (min_le_left _ _).trans (by linarith [pi_nonneg])
+  rw [mul_right_comm, ← sqrt_two_sub_two_mul_cos (le_min pi_nonneg dist_nonneg) hπ,
+    dist_mk_mk hr hr,
+    show r ^ 2 + r ^ 2 - 2 * r * r * cos (min π (dist z w)) =
+      (2 - 2 * cos (min π (dist z w))) * r ^ 2 by ring, sqrt_mul' _ (sq_nonneg r), sqrt_sq hr]
 
 /-- The radius does not increase distances. -/
 theorem lipschitzWith_radius : LipschitzWith 1 (radius : EuclideanCone Z → ℝ) := by
@@ -351,7 +343,8 @@ instance [MetricSpace Z] : MetricSpace (EuclideanCone Z) where
         subst hr'
         have hc : cos (min π (dist z w)) = 1 := by nlinarith
         have h0 : min π (dist z w) = 0 :=
-          injOn_cos (angle_mem z w) ⟨le_rfl, pi_nonneg⟩ (hc.trans cos_zero.symm)
+          injOn_cos ⟨le_min pi_nonneg dist_nonneg, min_le_left _ _⟩ ⟨le_rfl, pi_nonneg⟩
+            (hc.trans cos_zero.symm)
         have hzw : dist z w = 0 := by
           rcases min_choice π (dist z w) with h1 | h1
           · exact absurd (h1.symm.trans h0) pi_ne_zero
