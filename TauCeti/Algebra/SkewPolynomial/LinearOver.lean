@@ -134,38 +134,25 @@ theorem isLinearOver_twistedEval_natCard_X_right (f : SkewPolynomial R) :
     (twistedEval (Nat.card K) f (Polynomial.X : R[X])).IsLinearOver K :=
   Polynomial.isLinearOver_iff_mem_span.2 ((range_twistedEval _ Polynomial.X).subset ⟨f, rfl⟩)
 
+-- The number of elements of the finite field `K` vanishes in every `K`-algebra.
+include K in
+private theorem natCast_natCard_eq_zero : (Nat.card K : R) = 0 := by
+  have := Fintype.ofFinite K
+  rw [← map_natCast (algebraMap K R), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero, map_zero]
+
 /-- The derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`. -/
 @[simp]
 theorem derivative_twistedEval_natCard_X_right (f : SkewPolynomial R) :
     Polynomial.derivative (twistedEval (Nat.card K) f (Polynomial.X : R[X])) =
-      Polynomial.C (f.coeff 0) := by
-  have hq : (Nat.card K : R) = 0 := by
-    have := Fintype.ofFinite K
-    rw [← map_natCast (algebraMap K R), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
-      map_zero]
-  induction f using SkewPolynomial.induction with
-  | h0 => simp
-  | ha n a f _ _ ih =>
-    rw [twistedEval_add, Polynomial.derivative_add, ih, twistedEval_monomial, coeff_add,
-      Polynomial.C_add, Polynomial.algebraMap_eq, Polynomial.derivative_C_mul_X_pow,
-      coeff_monomial]
-    rcases n with _ | n <;> simp [hq]
+      Polynomial.C (f.coeff 0) :=
+  derivative_twistedEval_X_right _ (natCast_natCard_eq_zero K) f
 
 variable {K} in
 /-- The polynomial `∑ aᵢ X ^ q ^ i` is separable exactly when `a₀` is a unit. -/
 theorem separable_twistedEval_natCard_X_right_iff {f : SkewPolynomial R} :
-    (twistedEval (Nat.card K) f (Polynomial.X : R[X])).Separable ↔ IsUnit (f.coeff 0) := by
-  rw [Polynomial.separable_def, derivative_twistedEval_natCard_X_right]
-  refine ⟨fun ⟨a, b, h⟩ ↦ ?_, fun h ↦ ?_⟩
-  swap
-  · obtain ⟨b, hb⟩ := (h.map Polynomial.C).exists_left_inv
-    exact ⟨0, b, by rw [zero_mul, zero_add, hb]⟩
-  -- The polynomial vanishes at `0`, so evaluating the Bézout identity there inverts `a₀`.
+    (twistedEval (Nat.card K) f (Polynomial.X : R[X])).Separable ↔ IsUnit (f.coeff 0) :=
   have : NeZero (Nat.card K) := ⟨Nat.card_pos.ne'⟩
-  have h0 := congrArg (Polynomial.aeval (0 : R)) h
-  rw [map_add, map_mul, map_mul, aeval_twistedEval_X_right, twistedEval_zero_right, mul_zero,
-    zero_add, Polynomial.aeval_C, map_one] at h0
-  exact .of_mul_eq_one_right _ h0
+  separable_twistedEval_X_right_iff _ (natCast_natCard_eq_zero K)
 
 end SkewPolynomial
 

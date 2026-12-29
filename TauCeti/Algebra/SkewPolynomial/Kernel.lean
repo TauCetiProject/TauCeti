@@ -8,9 +8,10 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.SkewPolynomial.LinearOver
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.SkewPolynomial.Division
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.FieldTheory.Galois.AdditivePolynomial
+import TauCeti.RingTheory.Invariant.AdditivePolynomial
 
 /-!
 # Kernels and right divisors of twisted polynomials
@@ -270,7 +271,8 @@ theorem exists_coeff_zero_eq_one_and_twistedKer_eq [IsGalois L E]
   have : Fintype V.toAddSubgroup := .ofFinite V
   set W := V.toAddSubgroup
   -- The additive polynomial of `V` descends to `P` over `L`, and `P` is again `K`-linear.
-  obtain ⟨P, hP⟩ := (Polynomial.mem_lifts _).1 (W.additivePolynomial_mem_lifts_iff.2 hV)
+  obtain ⟨P, hP⟩ := (Polynomial.mem_lifts _).1 <|
+    (W.additivePolynomial_mem_lifts_iff (A := L) Gal(E/L)).2 hV
   have hinj := (algebraMap L E).injective
   have hP1 : P.coeff 1 ≠ 0 := fun h ↦ W.coeff_one_additivePolynomial_ne_zero <| by
     rw [← hP, Polynomial.coeff_map, h, map_zero]
