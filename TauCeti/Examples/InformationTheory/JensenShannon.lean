@@ -31,19 +31,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.JensenShannonExamples
 
-/-- The Dirac masses at two distinct points have Jensen–Shannon divergence the binary entropy of the
-weight, on any measurable space that separates points. -/
-theorem jensenShannon_dirac_of_ne {X : Type*} [MeasurableSpace X]
-    [MeasurableSpace.SeparatesPoints X] {α : ℝ≥0} (hα : α ≤ 1) {x y : X} (hxy : x ≠ y) :
-    jensenShannon α (.dirac x) (.dirac y) = ENNReal.ofReal (binEntropy α) := by
-  rcases eq_zero_or_pos α with rfl | hα0
-  · simp
-  rcases hα.eq_or_lt with rfl | hα1
-  · simp
-  rw [jensenShannon_eq_binEntropy_iff hα0 hα1]
-  obtain ⟨s, hs, hxs, hys⟩ := MeasurableSpace.exists_measurableSet_of_ne hxy
-  exact ⟨sᶜ, hs.compl, by simp [hs.compl, hxs], by simp [hs, hys]⟩
-
 /-- For equal weights, distinct Dirac masses have Jensen–Shannon divergence `log 2`. -/
 example : jensenShannon (1 / 2) (.dirac true) (.dirac false) = ENNReal.ofReal (log 2) := by
   rw [jensenShannon_dirac_of_ne (by norm_num) (by decide)]

@@ -13,6 +13,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # The Jensen–Shannon divergence
@@ -160,21 +161,17 @@ theorem mul_klDiv_add_mul_klDiv_eq_jensenShannon_add (hα : α ≤ 1) (μ ν ξ 
     α * klDiv μ ξ + (1 - α : ℝ≥0) * klDiv ν ξ =
       jensenShannon α μ ν + klDiv (α • μ + (1 - α) • ν) ξ := by
   -- This is the compensation identity for the kernel `boolKernel μ ν` and a Bernoulli prior.
-  set p : unitInterval := ⟨α, α.coe_nonneg, by exact_mod_cast hα⟩
-  have hp : unitInterval.toNNReal p = α := rfl
-  have hp' : unitInterval.toNNReal (unitInterval.symm p) = 1 - α := by
-    ext
-    simp [p, NNReal.coe_sub hα]
+  obtain ⟨p, hp⟩ := unitInterval.mem_range_toNNReal.2 hα
   have hπ (f : Bool → ℝ≥0∞) :
       ∫⁻ b, f b ∂bernoulliMeasure false true p = α * f false + (1 - α : ℝ≥0) * f true := by
-    rw [Probability.lintegral_bernoulliMeasure, hp, hp']
+    rw [Probability.lintegral_bernoulliMeasure, unitInterval.toNNReal_symm, hp]
     simp only [ENNReal.smul_def, smul_eq_mul]
   have hmix : Kernel.boolKernel μ ν ∘ₘ bernoulliMeasure false true p = α • μ + (1 - α) • ν := by
     rw [boolKernel_comp_measure, bernoulliMeasure_apply_singleton_left p (by simp),
-      bernoulliMeasure_apply_singleton_right p (by simp), hp, hp', add_comm]
+      bernoulliMeasure_apply_singleton_right p (by simp), unitInterval.toNNReal_symm, hp, add_comm]
     simp only [Measure.coe_nnreal_smul]
-  have h := lintegral_klDiv_eq_lintegral_klDiv_comp_add (μ := bernoulliMeasure false true p)
-    (κ := Kernel.boolKernel μ ν) ξ
+  have h := ξ.lintegral_klDiv_eq_lintegral_klDiv_comp_add (μ := bernoulliMeasure false true p)
+    (κ := Kernel.boolKernel μ ν)
   rw [hmix, hπ, hπ] at h
   simpa [jensenShannon_def] using h
 

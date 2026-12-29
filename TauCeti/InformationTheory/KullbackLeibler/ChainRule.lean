@@ -15,6 +15,7 @@ import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Projection
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -72,10 +73,10 @@ hypothesis on the measurable spaces.
   `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
 * `TauCeti.klDiv_compProd_eq_klDiv_iff`: when `klDiv μ ν` is finite, the chain rule loses nothing
   exactly when `κ a = η a` for `μ`-almost every `a`.
-* `TauCeti.lintegral_klDiv_eq_lintegral_klDiv_comp_add`: the compensation identity
+* `MeasureTheory.Measure.lintegral_klDiv_eq_lintegral_klDiv_comp_add`: the compensation identity
   `∫⁻ a, klDiv (κ a) ν ∂μ = ∫⁻ a, klDiv (κ a) (κ ∘ₘ μ) ∂μ + klDiv (κ ∘ₘ μ) ν` for a probability
-  measure `μ`, and `TauCeti.klDiv_comp_le_lintegral`: the relative entropy of a mixture `κ ∘ₘ μ`
-  against a fixed finite measure is at most the average of those of its components.
+  measure `μ`, and `MeasureTheory.Measure.klDiv_comp_le_lintegral`: the relative entropy of a
+  mixture `κ ∘ₘ μ` against a fixed finite measure is at most the average of those of its components.
 * `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel` and `TauCeti.klDiv_eq_klDiv_fst_iff`: the
   same two statements for finite measures on `α × Ω`, through their conditional kernels.
 * `TauCeti.klDiv_compProd_prodMkLeft_eq_add`: if `rev` is the conditional law of `g` given `b`
@@ -334,7 +335,7 @@ measure on its source. The average over `μ` of the relative entropies of the co
 a finite measure `ν` is their average relative entropy from the mixture `κ ∘ₘ μ`, plus the relative
 entropy of the mixture from `ν`. Both sides may be infinite. In particular the mixture is the
 reference measure with the least average. -/
-theorem lintegral_klDiv_eq_lintegral_klDiv_comp_add
+theorem _root_.MeasureTheory.Measure.lintegral_klDiv_eq_lintegral_klDiv_comp_add
     [MeasurableSpace.CountableOrCountablyGenerated α β] [IsProbabilityMeasure μ] [IsFiniteKernel κ]
     (ν : Measure β) [IsFiniteMeasure ν] :
     ∫⁻ a, klDiv (κ a) ν ∂μ = ∫⁻ a, klDiv (κ a) (κ ∘ₘ μ) ∂μ + klDiv (κ ∘ₘ μ) ν := by
@@ -346,18 +347,19 @@ theorem lintegral_klDiv_eq_lintegral_klDiv_comp_add
           simp only [Kernel.const_apply]
       _ = klDiv ((μ ⊗ₘ κ).map Prod.swap) (ξ.prod μ) := by
           rw [← Measure.prod_swap (μ := μ) (ν := ξ)]
-          exact (Measure.klDiv_map_measurableEquiv (μ ⊗ₘ κ) (μ.prod ξ)
-            MeasurableEquiv.prodComm).symm
+          simpa only [MeasurableEquiv.coe_prodComm] using
+            (Measure.klDiv_map_measurableEquiv (μ ⊗ₘ κ) (μ.prod ξ) MeasurableEquiv.prodComm).symm
   rw [key ν, key (κ ∘ₘ μ), klDiv_eq_klDiv_fst_add_klDiv_prod, Measure.fst_map_swap,
     Measure.snd_compProd, add_comm]
 
 /-- **Convexity of relative entropy along a mixture.** The relative entropy of the mixture
 `κ ∘ₘ μ` against a fixed finite measure `ν` is at most the average of the relative entropies of
 its components `κ a`. -/
-theorem klDiv_comp_le_lintegral [MeasurableSpace.CountableOrCountablyGenerated α β]
-    [IsProbabilityMeasure μ] [IsFiniteKernel κ] (ν : Measure β) [IsFiniteMeasure ν] :
+theorem _root_.MeasureTheory.Measure.klDiv_comp_le_lintegral
+    [MeasurableSpace.CountableOrCountablyGenerated α β] [IsProbabilityMeasure μ] [IsFiniteKernel κ]
+    (ν : Measure β) [IsFiniteMeasure ν] :
     klDiv (κ ∘ₘ μ) ν ≤ ∫⁻ a, klDiv (κ a) ν ∂μ := by
-  rw [lintegral_klDiv_eq_lintegral_klDiv_comp_add]
+  rw [ν.lintegral_klDiv_eq_lintegral_klDiv_comp_add (μ := μ) (κ := κ)]
   exact le_add_self
 
 /-- **Tensorization** of relative entropy for finite measures whose second factors have the

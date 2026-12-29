@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.InformationTheory.JensenShannon.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Smul
 
@@ -70,31 +68,15 @@ theorem jensenShannon_eq_lintegral (hα : α ≤ 1) (μ ν : Measure X) [IsFinit
           log (μ.rnDeriv (α • μ + (1 - α) • ν) x).toReal) +
         (1 - α) * ((ν.rnDeriv (α • μ + (1 - α) • ν) x).toReal *
           log (ν.rnDeriv (α • μ + (1 - α) • ν) x).toReal)) ∂(α • μ + (1 - α) • ν) := by
-  set ξ := α • μ + (1 - α) • ν with hξ
-  have hα1 : 0 ≤ (1 - α : ℝ) := sub_nonneg.2 (by exact_mod_cast hα)
-  have hmeas (ρ : Measure X) : Measurable fun x ↦ klFun (ρ.rnDeriv ξ x).toReal :=
-    measurable_klFun.comp (ρ.measurable_rnDeriv ξ).ennreal_toReal
-  -- A measure `ρ` with `c • ρ ≤ ξ` satisfies `ρ ≪ ξ` unless `c = 0`.
-  have key (c : ℝ≥0) (ρ : Measure X) [IsFiniteMeasure ρ] (h : c • ρ ≤ ξ) :
-      c * klDiv ρ ξ = ∫⁻ x, ENNReal.ofReal (c * klFun (ρ.rnDeriv ξ x).toReal) ∂ξ := by
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    have hac : ρ ≪ ξ := by
-      rw [← Measure.coe_nnreal_smul] at h
-      exact Measure.absolutelyContinuous_of_smul_le (ENNReal.coe_ne_zero.2 hc) h
-    rw [klDiv_eq_lintegral_klFun_of_ac hac,
-      ← lintegral_const_mul _ (hmeas ρ).ennreal_ofReal]
-    simp_rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  rw [jensenShannon_def, ← hξ, key α μ (Measure.le_add_right le_rfl),
-    key (1 - α) ν (Measure.le_add_left le_rfl),
-    ← lintegral_add_left ((hmeas μ).const_mul _).ennreal_ofReal]
+  -- For `0 < α < 1` both measures are dominated by the mixture; otherwise one weight is `0`.
+  rw [jensenShannon_def, mul_klDiv_add_mul_klDiv_eq_lintegral_klFun
+    (fun h ↦ Measure.absolutelyContinuous_smul_add_smul_left h (1 - α) μ ν)
+    (fun h ↦ Measure.absolutelyContinuous_smul_add_smul_right α h μ ν)]
   refine lintegral_congr_ae ?_
   have hsum := Measure.mul_toReal_rnDeriv_add_mul_toReal_rnDeriv_eq_one μ ν α (1 - α)
-  rw [← hξ, NNReal.coe_sub hα, NNReal.coe_one] at hsum
+  rw [NNReal.coe_sub hα, NNReal.coe_one] at hsum
   filter_upwards [hsum] with x hx
-  rw [NNReal.coe_sub hα, NNReal.coe_one,
-    ← ENNReal.ofReal_add (mul_nonneg α.coe_nonneg (klFun_nonneg ENNReal.toReal_nonneg))
-      (mul_nonneg hα1 (klFun_nonneg ENNReal.toReal_nonneg)), klFun_apply, klFun_apply]
+  rw [NNReal.coe_sub hα, NNReal.coe_one, klFun_apply, klFun_apply]
   congr 1
   linear_combination -hx
 

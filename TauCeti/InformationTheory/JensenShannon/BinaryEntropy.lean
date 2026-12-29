@@ -28,6 +28,7 @@ The bound is pointwise in the integral formula `TauCeti.jensenShannon_eq_lintegr
 * `TauCeti.jensenShannon_le_binEntropy`: `JS_α(μ, ν) ≤ h(α)` for probability measures.
 * `TauCeti.jensenShannon_eq_binEntropy_iff`: for `0 < α < 1`, equality holds exactly when the
   probability measures are mutually singular.
+* `TauCeti.jensenShannon_dirac_of_ne`: the value `h(α)` for Dirac masses at distinct points.
 
 ## References
 
@@ -44,19 +45,6 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {α : ℝ≥0} {μ ν : Measure X}
 
-/-- If `c > 0` and `0 ≤ c t ≤ 1`, then `c t log t ≤ c t log c⁻¹`, and equality holds exactly if
-`t = 0` or `c t = 1`. -/
-private lemma mul_mul_log_le {c t : ℝ} (hc : 0 < c) (ht : 0 ≤ t) (h : c * t ≤ 1) :
-    c * (t * log t) ≤ c * t * log c⁻¹ ∧
-      (c * (t * log t) = c * t * log c⁻¹ ↔ t = 0 ∨ c * t = 1) := by
-  rcases ht.eq_or_lt with rfl | ht
-  · simp
-  have hle : t ≤ c⁻¹ := by rwa [← one_div, le_div_iff₀' hc]
-  rw [← mul_assoc]
-  refine ⟨mul_le_mul_of_nonneg_left (log_le_log ht hle) (by positivity), ?_⟩
-  rw [mul_right_inj' (by positivity), log_injOn_pos.eq_iff ht (inv_pos.2 hc), or_iff_right ht.ne',
-    ← one_div, eq_div_iff hc.ne', mul_comm]
-
 /-- For `0 < α < 1` and nonnegative `u`, `v` with `α u + (1 - α) v = 1`, the entropy bound
 `α u log u + (1 - α) v log v ≤ α u log α⁻¹ + (1 - α) v log (1 - α)⁻¹`. Equality holds exactly if
 `u = 0` or `v = 0`. -/
@@ -68,15 +56,17 @@ private lemma mul_mul_log_add_le {a u v : ℝ} (ha0 : 0 < a) (ha1 : a < 1) (hu :
   have h1 : 0 < 1 - a := sub_pos.2 ha1
   have hau := mul_nonneg ha0.le hu
   have hav := mul_nonneg h1.le hv
-  obtain ⟨hu1, hu2⟩ := mul_mul_log_le ha0 hu (by linarith)
-  obtain ⟨hv1, hv2⟩ := mul_mul_log_le h1 hv (by linarith)
-  refine ⟨add_le_add hu1 hv1, ?_⟩
-  rw [add_eq_add_iff_eq_and_eq hu1 hv1, hu2, hv2]
-  have hu3 : a * u = 1 ↔ v = 0 := by
+  -- The difference of the two sides is the binary entropy of `a u`.
+  have key : a * u * log a⁻¹ + (1 - a) * v * log (1 - a)⁻¹ -
+      (a * (u * log u) + (1 - a) * (v * log v)) = binEntropy (a * u) := by
+    rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, ← eq_sub_of_add_eq' h, negMulLog_mul,
+      negMulLog_mul]
+    simp only [negMulLog, log_inv]
+    ring
+  refine ⟨sub_nonneg.1 (key ▸ binEntropy_nonneg hau (by linarith)), ?_⟩
+  have hv0 : a * u = 1 ↔ v = 0 := by
     rw [← h, left_eq_add, mul_eq_zero, or_iff_right h1.ne']
-  have hv3 : (1 - a) * v = 1 ↔ u = 0 := by
-    rw [show (1 - a) * v = 1 - a * u by linarith, sub_eq_self, mul_eq_zero, or_iff_right ha0.ne']
-  tauto
+  rw [eq_comm, ← sub_eq_zero, key, binEntropy_eq_zero, hv0, mul_eq_zero, or_iff_right ha0.ne']
 
 /-- The integral over the mixture `α μ + (1 - α) ν` of `α u log α⁻¹ + (1 - α) v log (1 - α)⁻¹`, with
 `u` and `v` the densities of `μ` and `ν`, is the binary entropy of `α` for probability measures. -/
@@ -144,5 +134,18 @@ theorem jensenShannon_eq_binEntropy_iff (hα0 : 0 < α) (hα1 : α < 1) [IsProba
   have hle := mul_mul_log_add_le h0 h1 ENNReal.toReal_nonneg ENNReal.toReal_nonneg hx
   rw [ENNReal.ofReal_eq_ofReal_iff h0x (h0x.trans hle.1), hle.2,
     ENNReal.toReal_eq_zero_iff, ENNReal.toReal_eq_zero_iff, or_iff_left hμx.ne, or_iff_left hνx.ne]
+
+/-- The Dirac masses at two distinct points have Jensen–Shannon divergence the binary entropy of the
+weight, on any measurable space that separates points. -/
+theorem jensenShannon_dirac_of_ne [MeasurableSpace.SeparatesPoints X] (hα : α ≤ 1) {x y : X}
+    (hxy : x ≠ y) :
+    jensenShannon α (.dirac x) (.dirac y) = ENNReal.ofReal (binEntropy α) := by
+  rcases eq_zero_or_pos α with rfl | hα0
+  · simp
+  rcases hα.eq_or_lt with rfl | hα1
+  · simp
+  rw [jensenShannon_eq_binEntropy_iff hα0 hα1]
+  obtain ⟨s, hs, hxs, hys⟩ := MeasurableSpace.exists_measurableSet_of_ne hxy
+  exact ⟨sᶜ, hs.compl, by simp [hs.compl, hxs], by simp [hs, hys]⟩
 
 end TauCeti
