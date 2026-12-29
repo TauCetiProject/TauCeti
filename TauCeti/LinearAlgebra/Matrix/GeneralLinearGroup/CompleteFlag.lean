@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.CompleteFlag
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The complete flag of an invertible matrix
@@ -55,11 +55,13 @@ variable {K : Type*} [Field K] {n : ℕ}
 
 namespace Matrix.GeneralLinearGroup
 
-/-- An invertible matrix acts on the flags of subspaces of `Kᵐ` as the automorphism `toLin g`. -/
-theorem toLin_smul_flag {m : Type*} [Fintype m] [DecidableEq m] (g : GL m K)
-    (Φ : Flag (Submodule K (m → K))) : toLin g • Φ = g • Φ := by
+/-- An invertible matrix over a commutative ring `R` acts on the flags of submodules of `Rᵐ` as the
+automorphism `toLin g`. -/
+theorem toLin_smul_flag {R m : Type*} [CommRing R] [Fintype m] [DecidableEq m] (g : GL m R)
+    (Φ : Flag (Submodule R (m → R))) : toLin g • Φ = g • Φ := by
+  have h (W : Submodule R (m → R)) : toLin g • W = g • W := rfl
   ext p
-  simp only [Flag.coe_pointwise_smul, Set.mem_smul_set, toLin_smul_submodule]
+  simp only [Flag.coe_pointwise_smul, Set.mem_smul_set, h]
 
 /-- The complete flag `g E` of `Kⁿ` attached to an invertible matrix `g`, where `E` is the standard
 complete flag: its `i`-th member is spanned by the first `i` columns of `g`. -/
@@ -133,8 +135,8 @@ namespace Matrix.GeneralLinearGroup
 matrix on the right. -/
 theorem flagOf_eq_flagOf_iff {g g' : GL (Fin n) K} :
     flagOf g = flagOf g' ↔ g⁻¹ * g' ∈ TauCeti.upperTriangularGroup (Fin n) K := by
-  rw [← TauCeti.stabilizer_toFlag_basisFun, mem_stabilizer_iff, mul_smul, inv_smul_eq_iff,
-    flagOf_eq_smul, flagOf_eq_smul, eq_comm]
+  rw [flagOf_eq_smul, flagOf_eq_smul, TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer,
+    TauCeti.stabilizer_toFlag_basisFun]
 
 /-- **Every complete flag of `Kⁿ` is the flag `g E` of an invertible matrix** `g`. -/
 theorem flagOf_surjective :
@@ -160,6 +162,12 @@ noncomputable def flagQuotientEquiv :
     QuotientGroup.leftRel_apply.trans flagOf_eq_flagOf_iff.symm).trans
       (Setoid.quotientKerEquivOfSurjective flagOf flagOf_surjective)
 
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
+
 @[simp]
 theorem flagQuotientEquiv_mk (g : GL (Fin n) K) :
     flagQuotientEquiv K n (QuotientGroup.mk g) = flagOf g :=
@@ -180,4 +188,4 @@ theorem flagQuotientEquiv_smul (g : GL (Fin n) K)
   | H h => rw [MulAction.Quotient.smul_mk, flagQuotientEquiv_mk, flagQuotientEquiv_mk,
       smul_eq_mul, flagOf_mul]
 
-end TauCeti
+end Matrix.GeneralLinearGroup

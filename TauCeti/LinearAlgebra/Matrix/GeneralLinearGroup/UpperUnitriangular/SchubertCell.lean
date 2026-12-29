@@ -36,10 +36,10 @@ The cells are treated as sets of flags; no variety structure is constructed.
 * `TauCeti.toFlag_mem_schubertCell_iff`: the flag of a basis lies in `Ω_w` exactly when its relative
   position to `E` is `w`.
 * `TauCeti.eq_of_mem_schubertCell`, `TauCeti.iUnion_schubertCell` and
-  `TauCeti.existsUnique_mem_schubertCell`: the Schubert cells are pairwise disjoint, and their union
-  is the set of all complete flags.
-* `TauCeti.existsUnique_flagOf_mul_permutationGL_eq`: every complete flag is `j P_w E` for exactly
-  one `w` and one `j ∈ U_w`.
+  `Flag.existsUnique_mem_schubertCell`: the Schubert cells are pairwise disjoint, and their union is
+  the set of all complete flags.
+* `Flag.existsUnique_flagOf_mul_permutationGL_eq`: every complete flag is `j P_w E` for exactly one
+  `w` and one `j ∈ U_w`.
 * `TauCeti.natCard_schubertCell_eq_pow_length`: `|Ω_w| = q ^ ℓ(w)`.
 
 ## References
@@ -73,7 +73,7 @@ noncomputable def schubertCell (w : Equiv.Perm (Fin n)) : Set (Flag (Submodule K
 variable {K}
 
 /-- The Schubert cell of `w` is the image of the Bruhat cell of `w` in the complete flags. -/
-theorem schubertCell_def (w : Equiv.Perm (Fin n)) :
+theorem _root_.Equiv.Perm.schubertCell_def (w : Equiv.Perm (Fin n)) :
     schubertCell K w = flagQuotientEquiv K n '' bruhatCell K w :=
   (rfl)
 
@@ -87,8 +87,8 @@ theorem flagQuotientEquiv_mem_schubertCell_iff {w : Equiv.Perm (Fin n)}
 theorem mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {Φ : Flag (Submodule K (Fin n → K))} :
     Φ ∈ schubertCell K w ↔
       ∃ j ∈ unitriangularInversionGroup K w, flagOf (j * permutationGL (k := K) w) = Φ := by
-  simp only [schubertCell_def, Set.mem_image, mem_bruhatCell_iff, exists_exists_and_eq_and,
-    flagQuotientEquiv_mk]
+  simp only [Equiv.Perm.schubertCell_def, Set.mem_image, mem_bruhatCell_iff,
+    exists_exists_and_eq_and, flagQuotientEquiv_mk]
 
 /-- The flag `g E` lies in the Schubert cell of `w` exactly when `g` lies in the double coset
 `B P_w B`. -/
@@ -98,8 +98,8 @@ theorem flagOf_mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {g : GL (Fin n) K} 
       (upperTriangularGroup (Fin n) K) (upperTriangularGroup (Fin n) K) := by
   rw [mem_schubertCell_iff, mem_doubleCoset_permutationGL_iff]
   refine exists_congr fun j ↦ and_congr_right fun _ ↦ ?_
-  rw [flagOf_eq_flagOf_iff]
-  exact ⟨fun h ↦ ⟨_, h, by group⟩, by rintro ⟨b, hb, rfl⟩; rwa [inv_mul_cancel_left]⟩
+  rw [flagOf_eq_flagOf_iff, ← SetLike.mem_coe, ← mem_leftCoset_iff, Set.mem_smul_set]
+  simp only [smul_eq_mul, SetLike.mem_coe, eq_comm]
 
 /-- **The Schubert cell as a relative position**: the flag of a basis `b` of `Kⁿ` lies in the
 Schubert cell of `w` exactly when `w` is the relative position of `b` with respect to the standard
@@ -121,12 +121,12 @@ theorem eq_of_mem_schubertCell {v w : Equiv.Perm (Fin n)} {Φ : Flag (Submodule 
 
 /-- **The Schubert cells cover the complete flags** of `Kⁿ`. -/
 theorem iUnion_schubertCell : ⋃ w : Equiv.Perm (Fin n), schubertCell K w = Set.univ := by
-  simp only [schubertCell_def, ← Set.image_iUnion, iUnion_bruhatCell, Set.image_univ,
+  simp only [Equiv.Perm.schubertCell_def, ← Set.image_iUnion, iUnion_bruhatCell, Set.image_univ,
     Equiv.range_eq_univ]
 
 /-- **The Schubert decomposition**: every complete flag of `Kⁿ` lies in exactly one Schubert
 cell. -/
-theorem existsUnique_mem_schubertCell (Φ : Flag (Submodule K (Fin n → K))) :
+theorem _root_.Flag.existsUnique_mem_schubertCell (Φ : Flag (Submodule K (Fin n → K))) :
     ∃! w : Equiv.Perm (Fin n), Φ ∈ schubertCell K w := by
   obtain ⟨w, hw⟩ := Set.mem_iUnion.mp (iUnion_schubertCell.ge (Set.mem_univ Φ))
   exact ⟨w, hw, fun _ hv ↦ eq_of_mem_schubertCell hv hw⟩
@@ -134,7 +134,7 @@ theorem existsUnique_mem_schubertCell (Φ : Flag (Submodule K (Fin n → K))) :
 /-- **The normal form of a complete flag**: every complete flag of `Kⁿ` is `j P_w E` for exactly one
 pair of a permutation `w` and an element `j ∈ U_w`. The columns of `j P_w` form the canonical basis
 of the flag. -/
-theorem existsUnique_flagOf_mul_permutationGL_eq (Φ : Flag (Submodule K (Fin n → K))) :
+theorem _root_.Flag.existsUnique_flagOf_mul_permutationGL_eq (Φ : Flag (Submodule K (Fin n → K))) :
     ∃! p : Σ w : Equiv.Perm (Fin n), unitriangularInversionGroup K w,
       flagOf ((p.2 : GL (Fin n) K) * permutationGL (k := K) p.1) = Φ := by
   simpa using ((sigmaUnitriangularInversionGroupEquivQuotient K n).trans
@@ -159,12 +159,12 @@ noncomputable def unitriangularInversionGroupEquivSchubertCell (w : Equiv.Perm (
     unitriangularInversionGroup K w ≃ schubertCell K w :=
   ((unitriangularInversionGroupEquivBruhatCell K w).trans
     (Equiv.Set.image _ _ (flagQuotientEquiv K n).injective)).trans
-      (Set.equivOfEq (schubertCell_def w).symm)
+      (Set.equivOfEq w.schubertCell_def.symm)
 
 /-- The point of the Schubert cell attached to `j ∈ U_w` is the flag `j P_w E`. -/
 @[simp]
-theorem coe_unitriangularInversionGroupEquivSchubertCell_apply (w : Equiv.Perm (Fin n))
-    (j : unitriangularInversionGroup K w) :
+theorem _root_.Equiv.Perm.coe_unitriangularInversionGroupEquivSchubertCell_apply
+    (w : Equiv.Perm (Fin n)) (j : unitriangularInversionGroup K w) :
     (unitriangularInversionGroupEquivSchubertCell K w j : Flag (Submodule K (Fin n → K))) =
       flagOf ((j : GL (Fin n) K) * permutationGL (k := K) w) := by
   simp [unitriangularInversionGroupEquivSchubertCell]
@@ -174,7 +174,7 @@ variable (K) in
 is infinite, this reads `0 = 0` for `w ≠ 1`. -/
 theorem natCard_schubertCell_eq_pow_length (w : Equiv.Perm (Fin n)) :
     Nat.card (schubertCell K w) = Nat.card K ^ (permCoxeterSystem n).length w := by
-  rw [schubertCell_def, Nat.card_image_of_injective (flagQuotientEquiv K n).injective,
+  rw [Equiv.Perm.schubertCell_def, Nat.card_image_of_injective (flagQuotientEquiv K n).injective,
     natCard_bruhatCell_eq_pow_length]
 
 end TauCeti
