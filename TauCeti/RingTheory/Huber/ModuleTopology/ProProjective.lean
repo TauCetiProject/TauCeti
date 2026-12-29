@@ -19,6 +19,8 @@ public import Mathlib.Topology.UniformSpace.Cauchy
 * `IsProProjective.of_truncations` applies to pointwise convergent truncations through
   finite projective modules when each truncation fixes the included terms at its level
   and all earlier levels.
+* `IsProProjective.exists_monotone_dense_iUnion` gives an increasing sequence of finite
+  projective submodules with dense union.
 
 ## References
 
@@ -83,5 +85,20 @@ theorem IsProProjective.of_truncations [CompleteSpace B] [TopologicalSpace.Metri
     rw [LinearMap.comp_assoc, LinearMap.subtype_comp_rangeRestrict, hcomp n n le_rfl]
   exact ⟨Module.Finite.of_surjective s (LinearMap.surjective_of_comp_eq_id t s hsplit),
     Module.Projective.of_split t s hsplit⟩
+
+/-- The images of the approximating projectors form an increasing sequence of finite
+projective submodules with dense union. -/
+theorem IsProProjective.exists_monotone_dense_iUnion (h : IsProProjective A B) :
+    ∃ S : ℕ → Submodule A B, Monotone S ∧
+      (∀ n, Module.Finite A (S n) ∧ Module.Projective A (S n)) ∧
+      Dense (⋃ n, (S n : Set B)) := by
+  obtain ⟨p, hfin, hfix, hlim⟩ := h.out
+  refine ⟨fun n ↦ (p n).toLinearMap.range, ?_, hfin, ?_⟩
+  · intro k l hkl x hx
+    obtain ⟨y, rfl⟩ := hx
+    exact ⟨p k y, DFunLike.congr_fun (hfix k l hkl) y⟩
+  · intro x
+    exact mem_closure_of_tendsto (hlim x) (Eventually.of_forall fun n ↦
+      Set.mem_iUnion.mpr ⟨n, x, rfl⟩)
 
 end TauCeti.Huber

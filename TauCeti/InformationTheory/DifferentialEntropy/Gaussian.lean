@@ -26,7 +26,8 @@ in `EReal`, with `d` the dimension and `h` the differential entropy
 `h(μ) = ⊥`, for instance when `μ` has no density
 (`TauCeti.differentialEntropy_of_not_absolutelyContinuous`). Since the divergence is nonnegative,
 `h(μ) ≤ (1/2) log ((2π)^d det S) + (1/2) ∫ ⟪x - m, S⁻¹ (x - m)⟫ dμ(x)`
-(`TauCeti.differentialEntropy_le_log_det_add_integral_inner`). The identity comes from writing
+(`TauCeti.differentialEntropy_le_log_det_add_integral_inner`), and in particular `h(μ) ≠ ⊤`
+(`TauCeti.differentialEntropy_ne_top`). The identity comes from writing
 `N(m, S)` as Lebesgue measure tilted by `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`
 (`TauCeti.Probability.multivariateGaussian_eq_tilted`) and changing the reference measure of the
 Boltzmann entropy (`TauCeti.klDiv_tilted_eq_boltzmannEntropy`). Against the standard Gaussian it
@@ -112,6 +113,16 @@ theorem differentialEntropy_le_log_det_add_integral_inner [IsProbabilityMeasure 
   have h := EReal.coe_ennreal_nonneg (klDiv μ (multivariateGaussian m S))
   rwa [klDiv_multivariateGaussian_eq_sub_differentialEntropy hμ hS m,
     EReal.sub_nonneg (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _))] at h
+
+omit [DecidableEq ι] in
+/-- The differential entropy of a probability measure with a finite second moment is not `⊤`. It is
+`⊥` when the measure has no density
+(`TauCeti.differentialEntropy_of_not_absolutelyContinuous`). -/
+theorem differentialEntropy_ne_top [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) :
+    differentialEntropy μ ≠ ⊤ := by
+  classical
+  exact ((differentialEntropy_le_log_det_add_integral_inner hμ Matrix.PosDef.one 0).trans_lt
+    (EReal.coe_lt_top _)).ne
 
 /-- **Divergence from the standard Gaussian law.** For a probability measure `μ` with a finite
 second moment, `klDiv μ N(0, 1) = (d log (2π) + ∫ ‖x‖² dμ) / 2 - h(μ)` in `EReal`, where `d` is
