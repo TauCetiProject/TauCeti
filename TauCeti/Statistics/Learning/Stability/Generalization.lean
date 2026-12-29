@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Statistics.Samples.EmpiricalMean
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.McDiarmid.Basic
-import TauCeti.Probability.Moments.SubGamma
 import TauCeti.Statistics.Learning.Stability.Average
 
 /-!
@@ -53,7 +52,7 @@ The proof of the high-probability bound is adapted from B. Braams, `lean-CKSD`
 public section
 
 open MeasureTheory Set Function
-open scoped NNReal BigOperators
+open scoped BigOperators
 
 variable {Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P] {n : ℕ}
   {L : (Fin n → Z) → Z → ℝ} {M β : ℝ}
@@ -177,26 +176,16 @@ theorem stable_generalization (hn : 0 < n)
       (.of_mem_Icc 0 M hL.aemeasurable (ae_of_all _ fun q ↦ hLM q.1 q.2))
       fun i ↦ .of_mem_Icc 0 M (hd i).aemeasurable (ae_of_all _ fun S ↦ hLM S (S i))]
     exact (le_abs_self _).trans (abs_averageStability_le hn.ne' hβ)
-  have hsub := Probability.hasSubgaussianMGF_of_bounded_differences_fin (fun _ : Fin n ↦ P) gap
-    hgap (2 * β + M / n) fun S i w ↦
-      abs_integral_sub_empiricalMean_update_sub_le (hLS S) (hLS _)
-        (abs_sub_le_of_nonneg_of_le (hLM _ _).1 (hLM _ _).2 (hLM _ _).1 (hLM _ _).2) (hβ S i w)
-  obtain ⟨S₀⟩ := nonempty_of_isProbabilityMeasure Pn
-  have hβ0 : 0 ≤ β := (abs_nonneg _).trans (hβ S₀ ⟨0, hn⟩ (S₀ ⟨0, hn⟩) (S₀ ⟨0, hn⟩))
-  have hM0 : 0 ≤ M := (hLM S₀ (S₀ ⟨0, hn⟩)).1.trans (hLM S₀ (S₀ ⟨0, hn⟩)).2
-  set a := Real.log (1 / δ)
-  -- the deviation is the quantile of the sub-Gaussian tail of the gap at the level `exp (-a) = δ`
-  have hthr : √(2 * ((n * ((2 * β + M / n).toNNReal / 2) ^ 2 : ℝ≥0) : ℝ) * a) =
-      (2 * n * β + M) * √(a / (2 * n)) := by
-    rw [← Real.sqrt_sq (by positivity : 0 ≤ 2 * n * β + M), ← Real.sqrt_mul (sq_nonneg _)]
-    congr 1
-    push_cast
-    rw [Real.coe_toNNReal _ (by positivity)]
+  have hbd (i : Fin n) (S T : Fin n → Z) (h : ∀ j, j ≠ i → S j = T j) :
+      |gap S - gap T| ≤ (2 * n * β + M) / n := by
+    rw [show S = update T i (S i) from eq_update_iff.2 ⟨rfl, h⟩]
+    refine (abs_integral_sub_empiricalMean_update_sub_le (hLS T) (hLS _)
+      (abs_sub_le_of_nonneg_of_le (hLM _ _).1 (hLM _ _).2 (hLM _ _).1 (hLM _ _).2)
+      (hβ T i (S i))).trans_eq ?_
     field_simp
-  have htail := hsub.hasSubgammaMGF.measureReal_gt_sqrt_add_le a
-  rw [NNReal.coe_zero, zero_mul, add_zero, hthr, Real.exp_neg, Real.exp_log (by positivity),
-    one_div, inv_inv] at htail
-  refine (measureReal_mono fun S hS ↦ ?_).trans htail
+  refine (measureReal_mono fun S hS ↦ ?_).trans
+    (Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+      (fun _ : Fin n ↦ P) hgap hbd hδ)
   simp only [mem_ofPred_eq, gap] at hS hmean ⊢
   linarith
 
