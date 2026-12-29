@@ -213,6 +213,8 @@ lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditi
     [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))] :
     H.map F.towerDifference ≫ piComparison H (fun n : ℕ ↦ F.obj (op n)) =
       piComparison H (fun n : ℕ ↦ F.obj (op n)) ≫ (F ⋙ H).towerDifference := by
+  -- By definition `(F ⋙ H).obj (op n)` is `H.obj (F.obj (op n))`. Use a map `e` into the
+  -- product of the composite family so that the projection lemmas match its target syntactically.
   suffices h : ∀ e : H.obj (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ ∏ᶜ fun n : ℕ ↦ (F ⋙ H).obj (op n),
       (∀ n, e ≫ Pi.π _ n = H.map (Pi.π _ n)) →
         H.map F.towerDifference ≫ e = e ≫ (F ⋙ H).towerDifference from

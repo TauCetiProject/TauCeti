@@ -23,7 +23,9 @@ preserves it.
 
 ## Main results
 
-* `CategoryTheory.Limits.hasProduct_comp`: a local instance for products of composite families.
+* `CategoryTheory.Limits.hasProduct_comp`: a product of the family `G.obj (K.obj (f n))`
+  gives a product of `(K ⋙ G).obj (f n)`. This theorem is not a global instance.
+  Use `attribute [local instance] CategoryTheory.Limits.hasProduct_comp` to enable it locally.
 * `CategoryTheory.Limits.piComparison_id`: the comparison for an existing product under
   the identity functor is the identity morphism.
 * `CategoryTheory.Limits.piComparison_comp`, `CategoryTheory.Limits.sigmaComparison_comp`: the

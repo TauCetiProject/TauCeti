@@ -12,10 +12,13 @@ public import TauCeti.CategoryTheory.Triangulated.HomologyShortExactSequence
 /-!
 # The Milnor sequence for a homological functor
 
-For a distinguished triangle whose second arrow is the product difference of a tower,
-`CategoryTheory.Functor.milnorShortExactSequence_shortExact` identifies the two ends of the
-triangle sequence when the product comparisons in degrees `q - 1` and `q` are isomorphisms. Taking
-`H := DerivedCategory.homologyFunctor C 0` gives the cohomology case of the triangle argument
+Let `F` be a tower and let `L` be the first object of a distinguished triangle whose second
+arrow is the product difference of `F`. Write `H^q` for `H.shift q` for a homological functor `H`.
+When the product comparisons in degrees `q - 1` and `q` are isomorphisms,
+`CategoryTheory.Functor.milnorShortExactSequence_shortExact` gives the short exact sequence
+`0 ⟶ lim¹ H^(q-1)(Fₙ) ⟶ H^q(L) ⟶ lim H^q(Fₙ) ⟶ 0`.
+Here lim¹ is the cokernel of the product difference in degree `q - 1`.
+Taking `H := DerivedCategory.homologyFunctor C 0` gives the cohomology case of the triangle argument
 in [Stacks Project, Tag 0D6K](https://stacks.math.columbia.edu/tag/0D6K).
 -/
 
@@ -107,7 +110,7 @@ lemma milnorι_milnorπ :
 
 /-- The Milnor complex from lim¹ in degree `q - 1` to the limit in degree `q`. -/
 -- Expose the projections for the same `simps` interface as `Triangle.homologyShortExactSequence`.
-@[expose, simps]
+@[expose, simps, implicit_reducible]
 def milnorShortExactSequence : ShortComplex A :=
   ShortComplex.mk (F.milnorι H i p hT q) (F.milnorπ H i p hT q)
     (F.milnorι_milnorπ H i p hT q)
@@ -117,15 +120,18 @@ theorem milnorShortExactSequence_shortExact [IsIso (cmp F H q)] :
     (F.milnorShortExactSequence H i p hT q).ShortExact := by
   refine ShortComplex.shortExact_of_iso ?_
     (Triangle.homologyShortExactSequence_shortExact T H hT q)
+  -- The objects `X₁`, `X₂` and `X₃` of `milnorShortExactSequence` reduce to the mapped
+  -- tower's lim¹ in degree `q - 1`, `(H.shift q).obj L` and the mapped tower's limit in degree `q`.
+  -- This identifies the sources and targets of the two squares with those of the comparison maps.
   refine ShortComplex.isoMk (F.towerLimOneComparisonIso (H.shift (q - 1)))
     (Iso.refl ((H.shift q).obj L)) (F.towerLimComparisonIso (H.shift q)) ?_ ?_
   · simp only [Triangle.homologyShortExactSequence_f, milnorShortExactSequence_f, Iso.refl_hom,
-      milnorι]
-    exact ((F.towerLimOneComparisonIso (H.shift (q - 1))).hom_inv_id_assoc
-      (Triangle.homologyι T H hT q)).trans
-      (Category.comp_id _).symm
+      milnorι, Iso.hom_inv_id_assoc]
+    -- The middle object reduces to `(H.shift q).obj L` on both sides.
+    exact (Category.comp_id _).symm
   · simp only [Triangle.homologyShortExactSequence_g, milnorShortExactSequence_g, Iso.refl_hom,
       milnorπ_eq]
+    -- The same middle object is the source of the projection.
     exact Category.id_comp _
 
 end CategoryTheory.Functor
