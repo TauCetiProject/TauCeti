@@ -69,8 +69,7 @@ variable {B : Type u} [TopologicalSpace B] {b : B} {H : Type*} {R : Type u} [Com
 /-- **The augmentations of Brown models with the same cocycle differ by a unit.** Let `M` and `N` be
 Brown models at `b` with equal cocycles, whose generators have nonnegative indices. Then there is a
 unit `u` of the ground ring such that `ε(g_N(x)) = u ε(g_M(x))` on every generator `x` of index
-zero: the identity of the cocycle multiplies the augmentations by a scalar from `M` to `N`, and by
-its inverse from `N` to `M`. -/
+zero. -/
 theorem exists_units_augmentation_comparison_eq_mul {M N : BrownModel B b H R P ind}
     (h : M.cocycle = N.cocycle) (hind : ∀ x, 0 ≤ ind x) :
     ∃ u : Rˣ, ∀ x, ind x = 0 →
@@ -81,6 +80,8 @@ theorem exists_units_augmentation_comparison_eq_mul {M N : BrownModel B b H R P 
   have hν' (O : BrownModel B b H R P ind) (y : P) :
       linearCombination (loopChainAlgebra B b R) O.comparison (ν.ν y) = O.comparison y := by
     rw [hν, RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul]
+  -- So `ν` multiplies the augmentations by a scalar `r` from `M` to `N`, and by a scalar `s` from
+  -- `N` to `M`, and these are inverse to each other.
   obtain ⟨r, hr, -⟩ := M.existsUnique_augmentation_eq_mul (N.copy _ h.symm) hind ν
   obtain ⟨s, hs, -⟩ := (N.copy _ h.symm).existsUnique_augmentation_eq_mul M hind ν
   have hsr : s * r = 1 :=

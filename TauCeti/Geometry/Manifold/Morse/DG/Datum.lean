@@ -145,12 +145,14 @@ theorem evalMapHomotopy_apply (t : unitInterval) (x : M) :
   (rfl)
 
 include D in
-/-- **The target of a weak homotopy equivalence with a DG Morse datum is path connected.** Every
-path component of the closed manifold `M` contains a minimum of the Morse function, a critical
-point, which the evaluation map sends to `y₀`. So the evaluation map, which is homotopic to `p`,
-takes `M` into the path component of `y₀`, and `p` meets every path component of `Y`. -/
+/-- **The target of a weak homotopy equivalence with a DG Morse datum is path connected**: if a
+closed manifold `M` has a DG Morse datum for a weak homotopy equivalence `p : M → Y`, then `Y` is
+path connected. So statements about such data need not assume it. -/
 theorem pathConnectedSpace (hp : p.IsWeakHomotopyEquivalence) : PathConnectedSpace Y := by
   have := ChartedSpace.locallyPathConnectedSpace E M
+  -- The evaluation map is homotopic to `p`, so it meets every path component of `Y`. Every path
+  -- component of `M` contains a minimum of the Morse function, a critical point, which the
+  -- evaluation map sends to `y₀`.
   have hy₀ (y : Y) : Joined y₀ y := by
     obtain ⟨m, hm⟩ := (hp.of_homotopic ⟨D.evalMapHomotopy⟩).exists_joined y
     obtain ⟨x, hx, hmin⟩ := (IsClosed.pathComponent m).isCompact.exists_isMinOn
@@ -442,6 +444,8 @@ def squareFibrationHomologyIso (n : ℕ) :
   (isoOfQuasiIsoAt (D.dgMorseComplexFunctor.map (fibrationLocalSystemSquareMap k l g hsq hg))
     (-n)).symm ≪≫ D.fibrationHomologyIso hp q n
 
+-- Not a `simp` lemma, because the `simp` lemma `dgMorseComplexFunctor_map` rewrites its left-hand
+-- side.
 /-- The map of DG Morse homology induced by the square on coefficients, followed by the fibration
 isomorphism with pulled-back coefficients, is the fibration isomorphism of `q`. -/
 @[reassoc]
