@@ -157,13 +157,9 @@ variable (X : EllObj B) (β : (gammaOne B N).obj (op X))
 /-- For a point `β = P` of exact order `N` on `X = (E/S)`, the scheme over `S` of generators of the
 kernel `E[N]/⟨P⟩` of the dual isogeny `E/⟨P⟩ ⟶ E`. It represents the balanced structures with first
 point `P` (`balancedGammaOneLiftsEquiv`). -/
-noncomputable def dualGeneratorScheme : Over X.base :=
+noncomputable abbrev dualGeneratorScheme : Over X.base :=
   (gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorScheme
     (gammaOneEquiv X β).property.dualKernel N
-
-/-- The scheme of generators of `E[N]/⟨P⟩` is finite over `S`. -/
-instance isFinite_dualGeneratorScheme_hom : IsFinite (dualGeneratorScheme X β).hom :=
-  EllipticCurveGeom.isFinite_generatorScheme_hom _ _ _
 
 /-- For a scheme `T` over the base of `X`, the balanced structures on `E_T` with first point the
 base change of `P` are the morphisms from `T` to the scheme of generators of `E[N]/⟨P⟩`. -/
@@ -183,6 +179,41 @@ noncomputable def balancedGammaOneLiftsEquiv (T : Over X.base) :
         ((X.baseChangeFunctorHom T).zero_total.trans
           (congrArg (· ≫ _) (EllObj.baseChangeFunctorHom_base T)))
         (gammaOneEquiv X β).property)
+
+/-- The morphism attached to a balanced structure on `E_T`, followed by the inclusion of the scheme
+of generators in `E/⟨P⟩`, is the second point of the structure followed by the morphism `m` between
+the quotients compatible with the projection `E_T ⟶ E`. -/
+@[reassoc]
+theorem balancedGammaOneLiftsEquiv_left_comp (T : Over X.base)
+    (α : {α : (balancedGammaOne B N).obj (op (X.baseChangeFunctor.obj T)) //
+      (balancedGammaOneToGammaOne B N).app _ α =
+        (gammaOne B N).map (X.baseChangeFunctorHom T).op β})
+    {m : (balancedGammaOneEquiv _ α.val).isOfExactOrder.quotient.carrier ⟶
+      (gammaOneEquiv X β).property.quotient.carrier}
+    (hm : (balancedGammaOneEquiv _ α.val).isOfExactOrder.quotient.π ≫ m =
+      (X.baseChangeFunctorHom T).total ≫ (gammaOneEquiv X β).property.quotient.π) :
+    (balancedGammaOneLiftsEquiv X β T α).left ≫
+        ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
+          (gammaOneEquiv X β).property.dualKernel N).subschemeι =
+      (balancedGammaOneEquiv _ α.val).dualPoint.left ≫ m :=
+  EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_left_comp _ _ _ ⟨_, _⟩ hm
+
+/-- The second point of the balanced structure on `E_T` attached to a morphism `y` from `T` to the
+scheme of generators, followed by the morphism `m` between the quotients compatible with the
+projection `E_T ⟶ E`, is the image of `y` in `E/⟨P⟩`. -/
+@[reassoc]
+theorem balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp (T : Over X.base)
+    (y : T ⟶ dualGeneratorScheme X β)
+    {m : (balancedGammaOneEquiv _
+        ((balancedGammaOneLiftsEquiv X β T).symm y).val).isOfExactOrder.quotient.carrier ⟶
+      (gammaOneEquiv X β).property.quotient.carrier}
+    (hm : (balancedGammaOneEquiv _
+        ((balancedGammaOneLiftsEquiv X β T).symm y).val).isOfExactOrder.quotient.π ≫ m =
+      (X.baseChangeFunctorHom T).total ≫ (gammaOneEquiv X β).property.quotient.π) :
+    (balancedGammaOneEquiv _ ((balancedGammaOneLiftsEquiv X β T).symm y).val).dualPoint.left ≫ m =
+      y.left ≫ ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
+        (gammaOneEquiv X β).property.dualKernel N).subschemeι := by
+  rw [← balancedGammaOneLiftsEquiv_left_comp X β T _ hm, Equiv.apply_symm_apply]
 
 /-- The correspondence `balancedGammaOneLiftsEquiv` is natural in `T`. -/
 theorem balancedGammaOneLiftsEquiv_map {T T' : Over X.base} (k : T' ⟶ T)
@@ -215,6 +246,21 @@ theorem balancedGammaOneToGammaOne_app_universalBalancedLift :
     (balancedGammaOneToGammaOne B N).app _ (universalBalancedLift X β) =
       (gammaOne B N).map (X.baseChangeFunctorHom _).op β :=
   ((balancedGammaOneLiftsEquiv X β _).symm (𝟙 _)).property
+
+/-- The second point of the universal balanced structure is the tautological generator: followed by
+the morphism `m` between the quotients compatible with the projection to `E`, it is the inclusion of
+the scheme of generators in `E/⟨P⟩`. -/
+@[reassoc]
+theorem universalBalancedLift_dualPoint_left_comp
+    {m : (balancedGammaOneEquiv _ (universalBalancedLift X β)).isOfExactOrder.quotient.carrier ⟶
+      (gammaOneEquiv X β).property.quotient.carrier}
+    (hm : (balancedGammaOneEquiv _ (universalBalancedLift X β)).isOfExactOrder.quotient.π ≫ m =
+      (X.baseChangeFunctorHom _).total ≫ (gammaOneEquiv X β).property.quotient.π) :
+    (balancedGammaOneEquiv _ (universalBalancedLift X β)).dualPoint.left ≫ m =
+      ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
+        (gammaOneEquiv X β).property.dualKernel N).subschemeι :=
+  (balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp X β _ (𝟙 _) hm).trans
+    (Category.id_comp _)
 
 /-- Every balanced structure on `E_T` with first point the base change of `P` is the pull-back of
 the universal one along a unique morphism from `T` to the scheme of generators of `E[N]/⟨P⟩`. -/

@@ -109,26 +109,9 @@ morphisms `T ⟶ E.exactOrderScheme N` over `S`: a point `P` corresponds to the 
 in `E` is `P ≫ g` (`exactOrderPointsEquivOfIsPullback_apply_left_comp`). -/
 noncomputable def exactOrderPointsEquivOfIsPullback :
     {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.IsOfExactOrder P N} ≃
-      (T ⟶ E.exactOrderScheme N) where
-  toFun P := Over.homMk
-    (IsClosedImmersion.lift (E.exactOrderLocus N).subschemeι (P.val.left ≫ g) (by
-      rw [Scheme.IdealSheafData.ker_subschemeι]
-      exact (isOfExactOrder_iff_exactOrderLocus_le_ker_comp hg h0 P.val N).mp P.property))
-    (by simp [hg.w])
-  invFun y := ⟨Over.homMk (hg.lift (y ≫ E.exactOrderSchemeι N).left (𝟙 T.left)
-      (by simpa using Over.w (y ≫ E.exactOrderSchemeι N))) (by simp), by
-    -- the image of `y` in `E` factors through the closed subscheme of the exact-order locus
-    rw [isOfExactOrder_iff_exactOrderLocus_le_ker_comp hg h0]
-    simp only [Over.homMk_left, hg.lift_fst, Over.comp_left, exactOrderSchemeι_left]
-    exact (Scheme.IdealSheafData.ker_subschemeι _).symm.le.trans (y.left.le_ker_comp _)⟩
-  left_inv P := by
-    ext1
-    ext1
-    refine hg.hom_ext ?_ (by simp)
-    simp
-  right_inv y := (cancel_mono (E.exactOrderSchemeι N)).mp <| by
-    ext1
-    simp
+      (T ⟶ E.exactOrderScheme N) :=
+  closedSubschemePointsEquiv hg h0 (E.exactOrderLocus N)
+    fun P ↦ isOfExactOrder_iff_exactOrderLocus_le_ker_comp hg h0 P N
 
 /-- The morphism to the exact-order scheme of a point `P` of exact order `N` of `E'`, followed by
 the inclusion in `E`, is `P ≫ g`. -/
@@ -136,16 +119,17 @@ the inclusion in `E`, is `P ≫ g`. -/
 theorem exactOrderPointsEquivOfIsPullback_apply_left_comp
     (P : {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.IsOfExactOrder P N}) :
     (exactOrderPointsEquivOfIsPullback N hg h0 P).left ≫ (E.exactOrderLocus N).subschemeι =
-      P.val.left ≫ g := by
-  simp [exactOrderPointsEquivOfIsPullback]
+      P.val.left ≫ g :=
+  closedSubschemePointsEquiv_apply_left_comp hg h0 _ _ P
 
 /-- The point of exact order `N` of `E'` attached to a morphism `y` from `T` to the exact-order
 scheme lies over the image of `y` in `E`. -/
 @[reassoc (attr := simp)]
 theorem exactOrderPointsEquivOfIsPullback_symm_apply_left_comp (y : T ⟶ E.exactOrderScheme N) :
     ((exactOrderPointsEquivOfIsPullback N hg h0).symm y).val.left ≫ g =
-      (y ≫ E.exactOrderSchemeι N).left :=
-  hg.lift_fst _ _ _
+      (y ≫ E.exactOrderSchemeι N).left := by
+  rw [Over.comp_left, exactOrderSchemeι_left]
+  exact closedSubschemePointsEquiv_symm_apply_left_comp hg h0 _ _ y
 
 end BaseChange
 

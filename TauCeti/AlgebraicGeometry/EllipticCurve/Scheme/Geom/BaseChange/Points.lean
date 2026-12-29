@@ -34,6 +34,9 @@ along base change; closed subgroup schemes are treated in
   `E` to `S'`-points of `E'`, as a group homomorphism.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsBaseChangeEquiv hg h0`: the group
   equivalence between points of `E'` and points of `E` valued in `S'`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.closedSubschemePointsEquiv hg h0 J hp`: the points
+  of `E'` with a property which cuts out the closed subscheme `V(J)` of `E` are the morphisms
+  `S' ⟶ V(J)` over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.universalPoint E`: the diagonal section of
   `E ×_S E`, as a point of the base change of `E` to `E`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.toBaseChangeSelf hg P'`: the morphism from `E'` to
@@ -155,6 +158,47 @@ theorem pointsBaseChangeEquiv_left (P : 𝟙_ (Over S') ⟶ Over.mk E'.structure
 theorem pointsBaseChangeEquiv_symm_apply_left_comp (x : Over.mk f ⟶ Over.mk E.structureMap) :
     ((pointsBaseChangeEquiv hg h0).symm x).left ≫ g = x.left :=
   hg.lift_fst _ _ _
+
+/-- **Points of a base change in a closed subscheme.** Let `J` be an ideal sheaf on `E`, and let `p`
+be a property of the `S'`-points of `E'` which holds for a point `P` exactly when `P ≫ g` factors
+through the closed subscheme `V(J)` of `E`. Then the points with the property `p` are the morphisms
+`S' ⟶ V(J)` over `S`: a point `P` corresponds to the morphism whose image in `E` is `P ≫ g`
+(`closedSubschemePointsEquiv_apply_left_comp`). -/
+noncomputable def closedSubschemePointsEquiv (J : E.carrier.IdealSheafData)
+    {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
+    (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker) :
+    {P // p P} ≃ (Over.mk f ⟶ Over.mk (J.subschemeι ≫ E.structureMap)) where
+  toFun P := Over.homMk
+    (IsClosedImmersion.lift J.subschemeι (P.val.left ≫ g) (by
+      rw [Scheme.IdealSheafData.ker_subschemeι]
+      exact (hp P.val).mp P.property)) (by simp [hg.w])
+  invFun y := ⟨(pointsBaseChangeEquiv hg h0).symm (y ≫ Over.homMk J.subschemeι), by
+    rw [hp, pointsBaseChangeEquiv_symm_apply_left_comp]
+    -- the image of `y` in `E` factors through the closed subscheme
+    exact (Scheme.IdealSheafData.ker_subschemeι _).symm.le.trans (y.left.le_ker_comp _)⟩
+  left_inv P := Subtype.ext <| (pointsBaseChangeEquiv hg h0).symm_apply_eq.mpr <| by ext1; simp
+  right_inv y := by
+    ext1
+    exact (cancel_mono J.subschemeι).mp (by simp)
+
+/-- The morphism to the closed subscheme attached to a point `P`, followed by the inclusion in `E`,
+is `P ≫ g`. -/
+@[reassoc (attr := simp)]
+theorem closedSubschemePointsEquiv_apply_left_comp (J : E.carrier.IdealSheafData)
+    {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
+    (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker) (P : {P // p P}) :
+    (closedSubschemePointsEquiv hg h0 J hp P).left ≫ J.subschemeι = P.val.left ≫ g := by
+  simp [closedSubschemePointsEquiv]
+
+/-- The point attached to a morphism `y` to the closed subscheme lies over the image of `y` in
+`E`. -/
+@[reassoc (attr := simp)]
+theorem closedSubschemePointsEquiv_symm_apply_left_comp (J : E.carrier.IdealSheafData)
+    {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
+    (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker)
+    (y : Over.mk f ⟶ Over.mk (J.subschemeι ≫ E.structureMap)) :
+    ((closedSubschemePointsEquiv hg h0 J hp).symm y).val.left ≫ g = y.left ≫ J.subschemeι :=
+  pointsBaseChangeEquiv_symm_apply_left_comp hg h0 _
 
 /-- The base change `P'` of a point `P` satisfies `P' ≫ g = f ≫ P`. -/
 @[reassoc (attr := simp)]
