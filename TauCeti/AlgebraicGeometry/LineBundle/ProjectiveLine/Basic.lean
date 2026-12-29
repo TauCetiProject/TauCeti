@@ -26,7 +26,8 @@ Consequently every line bundle on `ℙ¹_k` is isomorphic to exactly one twistin
 In particular, a rational point defines the class of `𝒪(1)`, not the trivial class, and
 the abstract degree-zero Picard group is trivial.
 A scheme identified with the projective line over `κ` is a scheme over `κ` through that
-identification (`projectiveLine.overOfIso`).
+identification (`projectiveLine.overOfIso`), and its ring of global functions is isomorphic to `κ`
+(`projectiveLine.nonempty_ringEquiv_globalSections`).
 
 The Picard group computation applies over arbitrary fields, including imperfect fields.
 
@@ -199,6 +200,12 @@ theorem isOver_hom_of_iso (e : projectiveLine κ ≅ Y) :
     e.hom.IsOver (Spec (.of κ)) :=
   letI := overOfIso e
   ⟨e.hom_inv_id_assoc _⟩
+
+/-- The ring of global functions on a scheme isomorphic to `ℙ¹_R` is isomorphic to `R`. -/
+theorem nonempty_ringEquiv_globalSections {R : Type u} [CommRing R] (e : projectiveLine R ≅ Y) :
+    Nonempty (R ≃+* Γ(Y, ⊤)) :=
+  ⟨(RingEquiv.ofBijective _ (bijective_baseRingToGlobalSections R)).trans
+    (Scheme.Γ.mapIso e.symm.op).commRingCatIsoToRingEquiv⟩
 
 end OverOfIso
 
