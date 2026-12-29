@@ -47,8 +47,6 @@ compactness of `K` shows that the orbit is closed. This argument does not use th
   contains a minimal vector.
 * `Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`: the minimal vectors in the orbit of a
   minimal vector `w` are the elements of `K w`.
-* `Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff_eq_zero`: if `0` is the only minimal
-  vector, only the orbit of `0` is closed.
 
 ## References
 
@@ -378,17 +376,6 @@ theorem isClosed_orbit_iff (hG : G.IsRealReductiveLinearGroup) (v : V) :
   · rintro ⟨w, hwv, hw⟩
     rw [← MulAction.orbit_eq_iff.2 hwv]
     exact hG.isClosed_orbit_of_mem_minimalVectors hw
-
-/-- If `0` is the only minimal vector of a real reductive linear group on a finite-dimensional real
-inner product space, then the orbit of `v` is closed only for `v = 0`. -/
-theorem isClosed_orbit_iff_eq_zero (hG : G.IsRealReductiveLinearGroup)
-    (h : G.minimalVectors = {0}) : IsClosed (MulAction.orbit G v) ↔ v = 0 := by
-  rw [hG.isClosed_orbit_iff, h, inter_singleton_nonempty]
-  constructor
-  · rintro ⟨g, hg⟩
-    exact (smul_eq_zero_iff_eq g).1 hg
-  · rintro rfl
-    exact MulAction.mem_orbit_self 0
 
 end IsRealReductiveLinearGroup
 

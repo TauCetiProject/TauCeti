@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.Matrix.Exponential.Log
-import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal
+import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal.Basic
 
 /-!
 # Smooth functional calculus for positive operators in finite dimension

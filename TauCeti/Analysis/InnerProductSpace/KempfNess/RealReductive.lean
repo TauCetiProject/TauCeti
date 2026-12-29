@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.MaximalCommuting
-public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormalSubgroup
+public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal.Subgroup
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian

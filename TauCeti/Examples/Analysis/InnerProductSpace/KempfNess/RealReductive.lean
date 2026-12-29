@@ -49,7 +49,7 @@ theorem isRealReductiveLinearGroup_top :
 /-- The orbit of `v` under `GL(V)` is closed only for `v = 0`. -/
 theorem isClosed_orbit_top_iff (v : V) :
     IsClosed (MulAction.orbit (⊤ : Subgroup (V →L[ℝ] V)ˣ) v) ↔ v = 0 :=
-  isRealReductiveLinearGroup_top.isClosed_orbit_iff_eq_zero Subgroup.minimalVectors_top
+  Subgroup.isClosed_orbit_iff_eq_zero_of_minimalVectors_eq Subgroup.minimalVectors_top
 
 /-- The special orthogonal group `SO(V)`, as a subgroup of `GL(V)`. -/
 noncomputable def specialOrthogonal (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -199,8 +199,7 @@ theorem minimalVectors_positiveDilations : positiveDilations.minimalVectors = {0
 the other orbits are open half-lines. -/
 theorem isClosed_orbit_positiveDilations_iff (v : ℝ) :
     IsClosed (MulAction.orbit positiveDilations v) ↔ v = 0 :=
-  isRealReductiveLinearGroup_positiveDilations.isClosed_orbit_iff_eq_zero
-    minimalVectors_positiveDilations
+  Subgroup.isClosed_orbit_iff_eq_zero_of_minimalVectors_eq minimalVectors_positiveDilations
 
 /-- For every `v`, the vectors `exp (-t) v` converge, as `t → ∞`, to `0`, whose orbit `{0}` is
 closed. -/

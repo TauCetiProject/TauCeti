@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal
+public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Subgroup.Units
 

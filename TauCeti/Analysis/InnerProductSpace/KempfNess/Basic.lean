@@ -69,6 +69,8 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
   vector has least norm in the closure of its orbit.
 * `Subgroup.exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le`: on a finite-dimensional
   space the closure of every orbit, of any subgroup, contains a minimal vector of least norm.
+* `Subgroup.isClosed_orbit_iff_eq_zero_of_minimalVectors_eq`: hence, if `0` is the only minimal
+  vector, only the orbit of `0` is closed.
 
 ## References
 
@@ -317,6 +319,24 @@ theorem exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le [FiniteDimens
   refine ⟨w, hw, mem_minimalVectors_of_forall_norm_le fun g hg ↦ hle _ ?_, hle⟩
   refine map_mem_closure (g : V →L[ℝ] V).continuous hw fun z hz ↦ ?_
   exact MulAction.mem_orbit_of_mem_orbit (⟨g, hg⟩ : G) hz
+
+/-- If `0` is the only minimal vector of a subgroup of `GL(V)` on a finite-dimensional space, then
+the orbit of `v` is closed only for `v = 0`. -/
+theorem isClosed_orbit_iff_eq_zero_of_minimalVectors_eq [FiniteDimensional ℝ V]
+    (h : G.minimalVectors = {0}) : IsClosed (MulAction.orbit G v) ↔ v = 0 := by
+  constructor
+  · intro hv
+    obtain ⟨w, hw, hmin, -⟩ := G.exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le v
+    rw [hv.closure_eq] at hw
+    rw [h, mem_singleton_iff] at hmin
+    obtain ⟨g, hg⟩ := hw
+    exact (smul_eq_zero_iff_eq g).1 (hg.trans hmin)
+  · rintro rfl
+    have h0 : MulAction.orbit G (0 : V) = {0} := by
+      ext w
+      simp only [MulAction.mem_orbit_iff, smul_zero, exists_const, mem_singleton_iff, eq_comm]
+    rw [h0]
+    exact isClosed_singleton
 
 /-- For a group of isometries every vector is minimal. -/
 theorem minimalVectors_eq_univ_of_forall_norm_apply_eq
