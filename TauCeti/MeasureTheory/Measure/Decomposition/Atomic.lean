@@ -61,8 +61,9 @@ finite atoms and an atomless remainder.
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.le_of_forall_singleton`: a measure carried by a countable set is dominated
   by every measure that dominates its singleton masses.
-* `MeasureTheory.Measure.exists_le_forall_measure_singleton_le_one`: an infinite σ-finite measure
-  dominates finite measures of arbitrarily large mass with singleton masses at most `1`.
+* `Measure.exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ`: an
+  infinite σ-finite measure dominates finite measures of arbitrarily large mass with singleton
+  masses at most `1`.
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.AbsolutelyContinuous.atomicPart`: a countably carried measure absolutely
@@ -359,38 +360,29 @@ theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable
       exact tsum_le_tsum fun x ↦ h x x.property.2
     _ ≤ ρ s := measure_mono inter_subset_left
 
-open Filter in
 /-- **Finite minorants with small atoms.** A σ-finite measure `ν` of infinite total mass dominates
-finite measures of arbitrarily large total mass whose singletons all have mass at most `1`.
-
-If infinitely many points have mass at least `1` under `ν`, the counting measure on finitely many
-of them will do. Otherwise `ν` is still infinite off the finitely many such points, and its
-restrictions there to sets of finite measure will do. -/
-theorem exists_le_forall_measure_singleton_le_one (ν : Measure X) [SigmaFinite ν]
-    (hν : ν univ = ∞) (N : NNReal) :
+finite measures of arbitrarily large total mass whose singletons all have mass at most `1`. -/
+theorem exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ (ν : Measure X)
+    [SigmaFinite ν] (hν : ν univ = ∞) (N : NNReal) :
     ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (N : ℝ≥0∞) ≤ ρ univ := by
   set D := {x | 1 ≤ ν {x}}
   rcases D.finite_or_infinite with hD | hD
-  · -- `ν` is infinite off the finite set `D`, which it charges only finitely.
+  · -- `ν` is infinite off the finite set `D`, which it charges only finitely; restrict it to a
+    -- subset of `Dᶜ` of finite measure larger than `N`.
     have hDc : ν Dᶜ = ∞ := by
       have h := measure_add_measure_compl (μ := ν) hD.measurableSet
       rw [hν] at h
       exact (ENNReal.add_eq_top.1 h).resolve_left hD.measure_lt_top_of_sigmaFinite.ne
-    have hlim : Tendsto (fun n ↦ ν.restrict Dᶜ (spanningSets ν n)) atTop (nhds ∞) := by
-      have h := tendsto_measure_iUnion_atTop (μ := ν.restrict Dᶜ) (monotone_spanningSets ν)
-      rwa [iUnion_spanningSets, restrict_apply_univ, hDc] at h
-    obtain ⟨n, hn⟩ := (hlim.eventually_const_lt ENNReal.coe_lt_top).exists
-    rw [restrict_apply (measurableSet_spanningSets ν n)] at hn
-    refine ⟨ν.restrict (spanningSets ν n ∩ Dᶜ), restrict_le_self, ?_, fun x ↦ ?_, ?_⟩
-    · exact isFiniteMeasure_restrict.2 ((measure_mono inter_subset_left).trans_lt
-        (measure_spanningSets_lt_top ν n)).ne
+    obtain ⟨t, -, htD, hNt, htfin⟩ :=
+      ν.exists_subset_measure_lt_top hD.measurableSet.compl (hDc ▸ ENNReal.coe_lt_top)
+    refine ⟨ν.restrict t, restrict_le_self, isFiniteMeasure_restrict.2 htfin.ne, fun x ↦ ?_, ?_⟩
     · by_cases hx : x ∈ D
       · rw [restrict_apply (measurableSet_singleton x),
-          singleton_inter_eq_empty.2 (by simp [hx]), measure_empty]
+          singleton_inter_eq_empty.2 fun hxt ↦ htD hxt hx, measure_empty]
         exact zero_le
       · exact (restrict_apply_le _ _).trans (not_le.1 hx).le
     · rw [restrict_apply_univ]
-      exact hn.le
+      exact hNt.le
   · -- Count finitely many points of `D`.
     obtain ⟨F, hFD, hF⟩ := hD.exists_subset_card_eq ⌈N⌉₊
     have hcount (x : X) : count.restrict (F : Set X) {x} ≤ 1 :=

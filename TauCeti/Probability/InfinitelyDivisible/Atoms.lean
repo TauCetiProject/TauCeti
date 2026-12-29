@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -46,28 +45,10 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} {T : LevyTriplet}
 
-/-- A measure `ρ` below the Lévy measure of `T` bounds the real part of the exponent by the
-compound Poisson exponent of `ρ`: `Re ψ(t) ≤ Re (charFun ρ t) - ρ(ℝ)`. -/
-private theorem LevyTriplet.re_exponent_le_of_le (T : LevyTriplet) {ρ : Measure ℝ}
-    (hρ : ρ ≤ T.levyMeasure) (t : ℝ) :
-    (T.exponent t).re ≤ (charFun ρ t).re - ρ.real univ := by
-  -- For an infinite `ρ` the right side is `0 - 0`.
-  by_cases hρf : IsFiniteMeasure ρ
-  swap
-  · simpa [charFun_of_not_isFiniteMeasure hρf, measureReal_def, not_isFiniteMeasure_iff.1 hρf]
-      using T.re_exponent_nonpos t
-  have h1 := measureReal_univ_sub_re_charFun (μ := ρ) t
-  have h2 : ∫ x, (1 - Real.cos (t * x)) ∂ρ ≤ ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure :=
-    integral_mono_measure hρ (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
-      (T.integrable_one_sub_cos_mul t)
-  have h3 : 0 ≤ (T.gaussVar : ℝ) * t ^ 2 / 2 := by positivity
-  rw [T.re_exponent]
-  linarith
-
-/-- A positive Gaussian variance makes a law with a triplet diffuse: `|φ(t)| ≤ exp (-σ² t² / 2)`
-tends to `0`, and an eventual bound on `|φ|` bounds every atom. -/
+/-- A positive Gaussian variance makes a law with a triplet diffuse. -/
 private theorem HasLevyTriplet.measure_singleton_eq_zero_of_gaussVar_pos (h : HasLevyTriplet μ T)
     (hσ : 0 < T.gaussVar) (a : ℝ) : μ {a} = 0 := by
+  -- `|φ(t)| ≤ exp (-σ² t² / 2)` tends to `0`, and an eventual bound on `|φ|` bounds every atom.
   have := h.isProbabilityMeasure
   have hlim : Tendsto (fun t : ℝ ↦ Real.exp (-(T.gaussVar * t ^ 2 / 2))) atTop (𝓝 0) :=
     Real.tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.comp <|
@@ -88,7 +69,8 @@ private theorem HasLevyTriplet.tsum_measureReal_singleton_sq_eq_zero (h : HasLev
   -- For every `n`, compare `|φ|` with a compound Poisson modulus of jump mass at least `n + 1`.
   have hle (n : ℕ) : ∑' x : ℝ, μ.real {x} ^ 2 ≤ Real.exp (-(n + 1)) + 4 * (1 / (n + 1)) := by
     obtain ⟨ρ, hρν, hρfin, hρ1, hρN⟩ :=
-      T.levyMeasure.exists_le_forall_measure_singleton_le_one hν (n + 1)
+      T.levyMeasure.exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ
+        hν (n + 1)
     have hb := tsum_measureReal_singleton_sq_le_of_norm_charFun_le μ ρ fun t ↦ by
       rw [h.norm_charFun]
       exact Real.exp_le_exp.2 (T.re_exponent_le_of_le hρν t)
@@ -112,9 +94,10 @@ private theorem HasLevyTriplet.tsum_measureReal_singleton_sq_eq_zero (h : HasLev
   exact le_antisymm (ge_of_tendsto' hlim hle) (tsum_nonneg fun _ ↦ sq_nonneg _)
 
 /-- A law with a triplet whose Gaussian variance vanishes and whose Lévy measure is finite has an
-atom: `|φ(t)| ≥ exp (-2 ν(ℝ))` for every `t`. -/
+atom. -/
 private theorem HasLevyTriplet.exists_measure_singleton_ne_zero (h : HasLevyTriplet μ T)
     (hσ : T.gaussVar = 0) (hν : T.levyMeasure univ ≠ ∞) : ∃ x, μ {x} ≠ 0 := by
+  -- `|φ(t)| ≥ exp (-2 ν(ℝ))` for every `t`, so the squared atoms sum to at least `exp (-4 ν(ℝ))`.
   have := h.isProbabilityMeasure
   have : IsFiniteMeasure T.levyMeasure := ⟨hν.lt_top⟩
   have hc (t : ℝ) : Real.exp (-(2 * T.levyMeasure.real univ)) ≤ ‖charFun μ t‖ := by

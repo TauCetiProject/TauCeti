@@ -29,8 +29,8 @@ averages of `|charFun σ t|²` tend to `0` (`TauCeti.tendsto_average_norm_charFu
 This is the criterion through which weak mixing of a measure-preserving flow is read off the
 spectral measures of its Koopman group.
 
-Comparing `|charFun σ|` with other moduli bounds the atoms. A lower bound `c ≤ |charFun σ t|`
-gives `c² ≤ ∑' ξ, σ({ξ})²`
+Comparing `|charFun σ|` with other moduli bounds the atoms. A lower bound
+`0 ≤ c ≤ |charFun σ t|` for every `t` gives `c² ≤ ∑' ξ, σ({ξ})²`
 (`TauCeti.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun`). An upper bound by the modulus
 `exp (Re (charFun ρ t) - ρ(ℝ))` of a compound Poisson characteristic function, with `ρ` finite,
 gives `∑' ξ, σ({ξ})² ≤ exp (-ρ(ℝ)) + 4 / ρ(ℝ)² * ∑' ξ, ρ({ξ})²`
@@ -262,10 +262,10 @@ theorem sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun (μ : Measure ℝ
   rw [le_inv_mul_iff₀ hT]
   linarith
 
-/-- If `|r| ≤ M`, then `exp (2 (r - M)) ≤ exp (-M) + 4 r² / M²`: either `r ≤ M / 2`, or
-`r > M / 2` and then the second term is at least `1`. -/
+/-- If `|r| ≤ M`, then `exp (2 (r - M)) ≤ exp (-M) + 4 r² / M²`. -/
 private theorem exp_two_mul_sub_le {r M : ℝ} (h : |r| ≤ M) :
     Real.exp (2 * (r - M)) ≤ Real.exp (-M) + 4 / M ^ 2 * r ^ 2 := by
+  -- Either `r ≤ M / 2`, or `r > M / 2` and then the second term is at least `1`.
   rcases le_or_gt r (M / 2) with hle | hgt
   · exact (Real.exp_le_exp.2 (by linarith)).trans (le_add_of_nonneg_right (by positivity))
   · have hM : 0 < M := by linarith [le_abs_self r]
