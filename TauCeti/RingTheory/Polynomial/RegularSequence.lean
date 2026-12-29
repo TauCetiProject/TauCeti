@@ -19,9 +19,9 @@ Over a nontrivial commutative ring `R`, the one-element list `[X]` is a regular 
 `R[X]` (`Polynomial.isRegular_singleton_X`): `X` is a nonzerodivisor, and it is not a unit, so
 `R[X] ⧸ (X)` is nonzero.
 
-A monic polynomial `f` and a nonzerodivisor `r` of `R` form a weakly regular sequence in `R[X]`, for
-any commutative ring `R`. Hence, if an `R`-algebra `D` is flat over `R[X]` by `X ↦ q`, then `r` is a
-nonzerodivisor modulo `f(q)` (`Polynomial.Monic.isSMulRegular_quotient_span_aeval_of_flat`).
+For any commutative ring `R`, if an `R`-algebra `D` is flat over `R[X]` by `X ↦ q` and `f` is a
+monic polynomial, then every nonzerodivisor of `R` is a nonzerodivisor modulo `f(q)`
+(`Polynomial.Monic.isSMulRegular_quotient_span_aeval_of_flat`).
 -/
 
 public section
@@ -45,6 +45,7 @@ theorem Monic.isSMulRegular_quotient_span_aeval_of_flat {D : Type*} [CommRing D]
     {q : D} (hq : (aeval q : R[X] →ₐ[R] D).toRingHom.Flat) {f : R[X]} (hf : f.Monic) {r : R}
     (hr : IsLeftRegular r) :
     IsSMulRegular (D ⧸ Ideal.span {aeval q f}) (algebraMap R D r) := by
+  -- Flatness carries the weakly regular sequence `[f, r]` of `R[X]` to `D`.
   have hreg : IsWeaklyRegular R[X] [f, C r] := isWeaklyRegular_pair_of_dvd_mul_left
     hf.isRegular.left.isSMulRegular fun _ ↦ hf.dvd_of_dvd_C_mul dvd_rfl hr
   algebraize [(aeval q : R[X] →ₐ[R] D).toRingHom]
