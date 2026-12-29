@@ -257,7 +257,7 @@ theorem liftsEquiv_symm_apply_dualPoint_left_comp
     ((liftsEquiv hg₁ h₁ hP).symm y).val.dualPoint.left ≫ m =
       (y ≫ generatorSchemeι _ _ _).left := by
   rw [← liftsEquiv_left_comp hg₁ h₁ hP _ hm, Equiv.apply_symm_apply, Over.comp_left,
-    closedSubschemeι_left]
+    Scheme.IdealSheafData.subschemeOverι_left]
 
 /-- **Naturality of `liftsEquiv`**: along a morphism `k : T' ⟶ T` of schemes over `S`, the morphism
 attached to the base change of a structure is the composite of `k` with the morphism attached to the
@@ -284,8 +284,8 @@ theorem liftsEquiv_pullback {g₂ : E₂.carrier ⟶ E.carrier}
     SubgroupQuotient.π_baseChangeHom _ _ _ _ _
   refine (cancel_mono (generatorSchemeι _ _ _)).mp ?_
   ext1
-  rw [Over.comp_left, Over.comp_left, Over.comp_left, Category.assoc, closedSubschemeι_left,
-    liftsEquiv_left_comp hg₁ h₁ hP α hm₁,
+  rw [Over.comp_left, Over.comp_left, Over.comp_left, Category.assoc,
+    Scheme.IdealSheafData.subschemeOverι_left, liftsEquiv_left_comp hg₁ h₁ hP α hm₁,
     liftsEquiv_left_comp hg₂ h₂ hP ⟨_, hα⟩ (m := m₂ ≫ m₁)
       (by rw [reassoc_of% hm₂, hm₁, reassoc_of% hlg])]
   exact α.val.pullback_dualPoint_left_comp_assoc hl hl₀ hm₂ m₁

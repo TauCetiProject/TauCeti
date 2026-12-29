@@ -54,6 +54,8 @@ structure given in two steps, the second depending on the first.
   projection to `U` classifies the image under `φ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.homOfNatTrans_base_mem`: properties of the
   morphism between the bases of any two objects representing `𝒫` and `𝒬`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.mapRep_ofLifts`: for `ofLifts`, the morphism
+  `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `φ` is the structure morphism of `Z X`.
 
 ## References
 
@@ -334,6 +336,31 @@ theorem ofLifts_homEquiv {X : EllObj B} {T : Over X.base}
     (congrArg (t ≫ ·) (eqToHom_refl _ _)).trans (Category.comp_id t)
   refine (fibreRepresentableBy_homEquiv _ _ _ t f hf (ht.trans (congrArg _ ht'))).trans ?_
   rw [representableByBaseChange_homEquiv, Functor.Monoidal.tensorObj_map_apply_fst]
+
+/-- **The morphism of representing schemes induced by `φ`** is the structure morphism of `Z X` over
+`𝒬_{E/S}`. The representing scheme of `ofLifts` is identified with `Z X` through `ofLifts_rep`. -/
+@[simp]
+theorem mapRep_ofLifts (X : EllObj B) :
+    mapRep (D.ofLifts φ Z ξ hξ h) D φ X =
+      eqToHom (D.ofLifts_rep φ Z ξ hξ h X) ≫ Over.homMk (Z X).hom := by
+  refine (D.representableBy X).homEquiv.injective ?_
+  let p : Over.mk ((Z X).hom ≫ (D.rep X).hom) ⟶ D.rep X := Over.homMk (Z X).hom
+  let t := eqToHom (D.ofLifts_rep φ Z ξ hξ h X)
+  -- the arrow over `X` with morphism of bases `t`
+  let f := EllObj.Hom.lift (EllObj.baseChangeFunctorHom _ (Z X))
+    (X.baseChangeFunctor.map (t ≫ p)) t.left (by
+      rw [EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctor_map_base, Over.comp_left]
+      -- the composites are typed through the base of `X.baseChangeFunctor.obj (D.rep X)`, which is
+      -- `(D.rep X).left` by definition
+      rfl)
+  have hf : f ≫ EllObj.baseChangeFunctorHom _ (Z X) = X.baseChangeFunctor.map (t ≫ p) :=
+    EllObj.Hom.lift_comp _ _ _ _
+  rw [homEquiv_mapRep, ← representableBy_homEquiv_id,
+    D.ofLifts_homEquiv φ Z ξ hξ h (𝟙 _) f
+      (by rw [reassoc_of% hf, EllObj.baseChangeFunctor_map_baseChangeFunctorHom])
+      ((EllObj.Hom.lift_base _ _ _ _).trans (by rw [Category.id_comp])),
+    NatTrans.naturality_apply, hξ, ← Functor.map_comp_apply, ← op_comp, hf,
+    map_baseChangeFunctor_map_universal]
 
 variable {D φ Z ξ hξ h} in
 /-- If `𝒬` has a property `W` of morphisms of schemes stable under composition, and the schemes of

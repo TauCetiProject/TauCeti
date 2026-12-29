@@ -44,6 +44,9 @@ exact-order scheme represents `[bal.Γ₁(N)]`, by `ModuliProblem.RelRepData.ofL
   generators of `E[N]/⟨P⟩` represents the balanced structures with first point `P`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.balancedGammaOneRelRepData_homEquiv`: every balanced
   structure on a base change is a pull-back of the universal one.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.mapRep_balancedGammaOneToGammaOne`: the morphism of
+  representing schemes induced by `(P, P') ↦ P` is the structure morphism of the scheme of
+  generators over the exact-order scheme.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_balancedGammaOneRelRepData`:
   `[bal.Γ₁(N)]` is finite over `Ell/B`.
 
@@ -242,6 +245,7 @@ noncomputable def universalBalancedLift :
   ((balancedGammaOneLiftsEquiv X β _).symm (𝟙 _)).val
 
 /-- The first point of the universal balanced structure is the base change of `P`. -/
+@[simp]
 theorem balancedGammaOneToGammaOne_app_universalBalancedLift :
     (balancedGammaOneToGammaOne B N).app _ (universalBalancedLift X β) =
       (gammaOne B N).map (X.baseChangeFunctorHom _).op β :=
@@ -262,8 +266,25 @@ theorem universalBalancedLift_dualPoint_left_comp
   (balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp X β _ (𝟙 _) hm).trans
     (Category.id_comp _)
 
+/-- The pull-back of the universal balanced structure along a morphism `k` from `T` to the scheme of
+generators of `E[N]/⟨P⟩` is the balanced structure on `E_T` which corresponds to `k`. -/
+@[simp]
+theorem map_universalBalancedLift {T : Over X.base} (k : T ⟶ dualGeneratorScheme X β) :
+    (balancedGammaOne B N).map (X.baseChangeFunctor.map k).op (universalBalancedLift X β) =
+      ((balancedGammaOneLiftsEquiv X β T).symm k).val := by
+  have hl : (balancedGammaOneToGammaOne B N).app _
+      ((balancedGammaOne B N).map (X.baseChangeFunctor.map k).op (universalBalancedLift X β)) =
+        (gammaOne B N).map (X.baseChangeFunctorHom T).op β := by
+    rw [NatTrans.naturality_apply, balancedGammaOneToGammaOne_app_universalBalancedLift,
+      ← Functor.map_comp_apply, ← op_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom]
+  have he := balancedGammaOneLiftsEquiv_map X β k
+    ((balancedGammaOneLiftsEquiv X β _).symm (𝟙 _)) hl
+  rw [Equiv.apply_symm_apply, Category.comp_id] at he
+  exact congrArg Subtype.val ((Equiv.eq_symm_apply _).mpr he)
+
 /-- Every balanced structure on `E_T` with first point the base change of `P` is the pull-back of
-the universal one along a unique morphism from `T` to the scheme of generators of `E[N]/⟨P⟩`. -/
+the universal one along a unique morphism from `T` to the scheme of generators of `E[N]/⟨P⟩`,
+namely the one given by `balancedGammaOneLiftsEquiv` (`map_universalBalancedLift`). -/
 theorem existsUnique_map_universalBalancedLift (T : Over X.base)
     (α : (balancedGammaOne B N).obj (op (X.baseChangeFunctor.obj T)))
     (hα : (balancedGammaOneToGammaOne B N).app _ α =
@@ -271,21 +292,10 @@ theorem existsUnique_map_universalBalancedLift (T : Over X.base)
     ∃! k : T ⟶ dualGeneratorScheme X β,
       (balancedGammaOne B N).map (X.baseChangeFunctor.map k).op (universalBalancedLift X β) =
         α := by
-  -- the pull-back of the universal lift along `k` is the lift with classifying morphism `k`
-  have hk (k : T ⟶ dualGeneratorScheme X β) :
-      (balancedGammaOne B N).map (X.baseChangeFunctor.map k).op (universalBalancedLift X β) = α ↔
-        k = balancedGammaOneLiftsEquiv X β T ⟨α, hα⟩ := by
-    have hl : (balancedGammaOneToGammaOne B N).app _
-        ((balancedGammaOne B N).map (X.baseChangeFunctor.map k).op (universalBalancedLift X β)) =
-          (gammaOne B N).map (X.baseChangeFunctorHom T).op β := by
-      rw [NatTrans.naturality_apply, balancedGammaOneToGammaOne_app_universalBalancedLift,
-        ← Functor.map_comp_apply, ← op_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom]
-    have he := balancedGammaOneLiftsEquiv_map X β k
-      ((balancedGammaOneLiftsEquiv X β _).symm (𝟙 _)) hl
-    rw [Equiv.apply_symm_apply, Category.comp_id] at he
-    exact ⟨fun h ↦ he.symm.trans (congrArg _ (Subtype.ext h)),
-      fun h ↦ congrArg Subtype.val ((balancedGammaOneLiftsEquiv X β T).injective (he.trans h))⟩
-  exact ⟨_, (hk _).mpr rfl, fun k h ↦ (hk k).mp h⟩
+  simp only [map_universalBalancedLift]
+  exact ⟨balancedGammaOneLiftsEquiv X β T ⟨α, hα⟩,
+    congrArg Subtype.val (Equiv.symm_apply_apply _ _),
+    fun k hk ↦ (Equiv.symm_apply_eq _).mp (Subtype.ext hk)⟩
 
 variable (B N) in
 /-- **The moduli problem `[bal.Γ₁(N)]` is relatively representable** (Katz–Mazur, §3.3 and 3.6.0),
@@ -325,6 +335,18 @@ theorem balancedGammaOneRelRepData_homEquiv {X : EllObj B} {T : Over X.base}
     ((balancedGammaOneRelRepData B N).representableBy X).homEquiv t =
       (balancedGammaOne B N).map f.op (universalBalancedLift _ _) :=
   RelRepData.ofLifts_homEquiv _ _ _ _ _ _ t f hf ht
+
+/-- **The morphism of representing schemes which forgets the second point.** The morphism from the
+scheme representing `[bal.Γ₁(N)]`-structures to the one representing `[Γ₁(N)]`-structures, induced
+by `(P, P') ↦ P`, is the structure morphism of the scheme of generators of `E[N]/⟨P⟩` over the
+exact-order scheme. The source is identified through `balancedGammaOneRelRepData_rep`. -/
+@[simp]
+theorem mapRep_balancedGammaOneToGammaOne (X : EllObj B) :
+    (balancedGammaOneRelRepData B N).mapRep (gammaOneRelRepData B N)
+        (balancedGammaOneToGammaOne B N) X =
+      eqToHom (balancedGammaOneRelRepData_rep X) ≫
+        Over.homMk (dualGeneratorScheme _ ((gammaOneRelRepData B N).universal X)).hom :=
+  RelRepData.mapRep_ofLifts _ _ _ _ _ _ X
 
 variable (B N) in
 /-- **The moduli problem `[bal.Γ₁(N)]` is finite over `Ell/B`** (Katz–Mazur, 3.6.0): the scheme of

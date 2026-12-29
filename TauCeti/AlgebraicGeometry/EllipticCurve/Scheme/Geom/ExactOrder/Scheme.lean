@@ -68,11 +68,11 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (N : ℕ)
 the points of exact order `N` of the base change of `E` to `T`
 (`exactOrderPointsEquivOfIsPullback`). -/
 noncomputable abbrev exactOrderScheme : Over S :=
-  E.closedSubschemeOver (E.exactOrderLocus N)
+  (E.exactOrderLocus N).subschemeOver E.structureMap
 
 /-- The inclusion of the exact-order scheme in `E`, a closed immersion. -/
 noncomputable abbrev exactOrderSchemeι : E.exactOrderScheme N ⟶ Over.mk E.structureMap :=
-  E.closedSubschemeι (E.exactOrderLocus N)
+  (E.exactOrderLocus N).subschemeOverι E.structureMap
 
 variable {E N}
 

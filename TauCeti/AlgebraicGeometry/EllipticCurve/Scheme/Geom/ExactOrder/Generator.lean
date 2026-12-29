@@ -78,11 +78,11 @@ out by the generator locus, as a scheme over `S`. If `V(I)` is finite locally fr
 points with values in a scheme `T` over `S` are the generators of the base change of `V(I)` to `T`
 (`EllipticCurveGeom.generatorPointsEquivOfIsPullback`). -/
 noncomputable abbrev generatorScheme : Over S :=
-  E.closedSubschemeOver (E.generatorLocus I N)
+  (E.generatorLocus I N).subschemeOver E.structureMap
 
 /-- The inclusion of the generator scheme in `E`, a closed immersion. -/
 noncomputable abbrev generatorSchemeι : E.generatorScheme I N ⟶ Over.mk E.structureMap :=
-  E.closedSubschemeι (E.generatorLocus I N)
+  (E.generatorLocus I N).subschemeOverι E.structureMap
 
 section FiniteLocallyFree
 
@@ -143,7 +143,7 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
   let P := (pointsBaseChangeEquiv hg (by simp)).symm (E.generatorSchemeι I N)
   have hP : P.left ≫ (E.baseChangeIso (E.generatorScheme I N).hom).hom ≫ pullback.fst _ _ =
       (E.generatorLocus I N).subschemeι :=
-    (pointsBaseChangeEquiv_symm_apply_left_comp hg _ _).trans (closedSubschemeι_left _)
+    (pointsBaseChangeEquiv_symm_apply_left_comp hg _ _).trans (subschemeOverι_left _ _)
   have h : incidenceLocus (E.baseChange E.structureMap).structureMap
       (I.comap ((E.baseChangeIso E.structureMap).hom ≫ pullback.fst _ _))
       ((E.baseChange E.structureMap).multiplesDivisor E.universalPoint N) ≤
@@ -161,7 +161,7 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
 closed subscheme of `V(I)`. -/
 instance isFinite_generatorScheme_hom [IsFinite (I.subschemeι ≫ E.structureMap)] [NeZero N] :
     IsFinite (E.generatorScheme I N).hom := by
-  dsimp only [generatorScheme, closedSubschemeOver, Over.mk_hom]
+  dsimp only [generatorScheme, subschemeOver, Over.mk_hom]
   rw [← inclusion_subschemeι (E.le_generatorLocus I N), Category.assoc]
   infer_instance
 

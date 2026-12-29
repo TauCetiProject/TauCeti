@@ -17,12 +17,17 @@ import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 If `X` is a scheme over `S` and `I` is an ideal sheaf on `X`, the closed subscheme `V(I)` is a
 scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is then an
-`S`-morphism.
+`S`-morphism. The same closed subscheme and inclusion are also given as an object and a morphism of
+the category `Over S`, for a structure morphism `f : X ⟶ S` which is an explicit argument.
 
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.instOverSubscheme`: the structure of scheme over `S`
   on `V(I)`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.subschemeOver I f`: the closed subscheme `V(I)` as an
+  object of `Over S`, for a morphism `f : X ⟶ S`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.subschemeOverι I f`: the inclusion of `V(I)` in `X`, as a
+  morphism of `Over S`.
 
 ## Main results
 
@@ -104,6 +109,36 @@ theorem discreteTopology_subscheme [IsLocallyArtinian S]
     [LocallyQuasiFinite (I.subschemeι ≫ X ↘ S)] : DiscreteTopology I.subscheme :=
   have : IsLocallyArtinian I.subscheme := .of_locallyQuasiFinite (I.subschemeι ≫ X ↘ S)
   inferInstance
+
+/-! ### Closed subschemes as objects of `Over S` -/
+
+section OverCategory
+
+variable {X S : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ S)
+
+/-- The closed subscheme `V(I)` of a scheme `X` over `S`, as an object of `Over S`. -/
+abbrev subschemeOver : Over S :=
+  Over.mk (I.subschemeι ≫ f)
+
+/-- The inclusion of the closed subscheme `V(I)` in `X`, as a morphism of `Over S`. -/
+def subschemeOverι : I.subschemeOver f ⟶ Over.mk f :=
+  Over.homMk I.subschemeι
+
+/-- The morphism of schemes underlying `subschemeOverι` is the inclusion of `V(I)`. -/
+@[simp]
+theorem subschemeOverι_left : (I.subschemeOverι f).left = I.subschemeι :=
+  (rfl)
+
+/-- The inclusion of `V(I)` in `X` is a closed immersion. -/
+instance isClosedImmersion_subschemeOverι_left : IsClosedImmersion (I.subschemeOverι f).left := by
+  rw [subschemeOverι_left]
+  infer_instance
+
+/-- The inclusion of `V(I)` in `X` is a monomorphism of `Over S`. -/
+instance mono_subschemeOverι : Mono (I.subschemeOverι f) :=
+  Over.mono_of_mono_left _
+
+end OverCategory
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
