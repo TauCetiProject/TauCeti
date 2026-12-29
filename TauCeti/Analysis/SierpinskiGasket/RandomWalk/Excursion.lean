@@ -13,7 +13,7 @@ import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.MarkovChain.HitBefore
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Excursions of the random walk on the Sierpiński gasket
