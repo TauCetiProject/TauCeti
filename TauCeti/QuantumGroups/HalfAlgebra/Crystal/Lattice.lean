@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Grading
 public import TauCeti.RepresentationTheory.Crystal.Basis.ResidueClass
+import TauCeti.QuantumGroups.HalfAlgebra.PieceIndependence
 
 /-!
 # Kashiwara's lattice `L(∞)` of the half algebra and the set `B(∞)`
@@ -105,11 +106,6 @@ theorem quantumDividedPower_mem_halfCrystalLattice (i : I) (n : ℕ) :
 
 /-! ### The graded pieces -/
 
-omit O [CommSemiring O] [Algebra O K] in
-private theorem isHomogeneous_halfKashiwaraF (i : I) :
-    (𝐟 i).IsHomogeneous (halfGradedPiece χ hχ) (halfGradedPiece χ hχ) (Finsupp.single i 1) :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hP => halfKashiwaraF_mem_halfGradedPiece (ht i) (hgen i) hP
-
 /-- `L(∞)` is the sum of its intersections with the graded pieces of the half algebra. -/
 theorem halfCrystalLattice_le_iSup_inf_halfGradedPiece :
     halfCrystalLattice χ hχ ht hgen O ≤ ⨆ ν, halfCrystalLattice χ hχ ht hgen O ⊓
@@ -121,17 +117,14 @@ section Ring
 
 variable {O : Type*} [CommRing O] [Algebra O K]
 
-omit O [CommRing O] [Algebra O K] in
-private theorem iSupIndep_halfGradedPiece : iSupIndep (halfGradedPiece χ hχ) :=
-  (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
-
 /-- The intersection of `L(∞)` with a graded piece of the half algebra is a finitely generated
 `O`-module. -/
 theorem fg_halfCrystalLattice_inf_halfGradedPiece (ν : I →₀ ℕ) :
     (halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ ν).restrictScalars O).FG := by
   rw [halfCrystalLattice_def]
-  exact fg_wordLattice_inf (F := 𝐟) iSupIndep_halfGradedPiece
-    (Finsupp.linearIndependent_single_one ℕ I) (isHomogeneous_halfKashiwaraF ht hgen)
+  exact fg_wordLattice_inf (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ)) ν
 
 /-- The part of `L(∞)` in degree zero is `O 1`. -/
@@ -139,8 +132,9 @@ theorem halfCrystalLattice_inf_halfGradedPiece_zero :
     halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ 0).restrictScalars O =
       Submodule.span O {1} := by
   rw [halfCrystalLattice_def]
-  exact wordLattice_inf_eq_span_singleton (F := 𝐟) iSupIndep_halfGradedPiece
-    (Finsupp.linearIndependent_single_one ℕ I) (isHomogeneous_halfKashiwaraF ht hgen)
+  exact wordLattice_inf_eq_span_singleton (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ))
 
 /-- If `O` is a valuation ring that embeds into `K`, then `L(∞)` is a free `O`-module. -/
@@ -148,8 +142,9 @@ theorem free_halfCrystalLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K
     Module.Free O (halfCrystalLattice χ hχ ht hgen O) := by
   have : Module.IsTorsionFree O (Half χ hχ) := .trans_faithfulSMul O K _
   rw [halfCrystalLattice_def]
-  exact free_wordLattice (F := 𝐟) iSupIndep_halfGradedPiece
-    (Finsupp.linearIndependent_single_one ℕ I) (isHomogeneous_halfKashiwaraF ht hgen)
+  exact free_wordLattice (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ))
 
 end Ring
@@ -196,8 +191,9 @@ theorem mk_one_mem_halfCrystalClasses :
     Submodule.Quotient.mk ⟨1, one_mem_halfCrystalLattice ht hgen⟩ ∈
       halfCrystalClasses χ hχ ht hgen O := by
   rw [halfCrystalClasses_def]
-  exact mk_self_mem_wordResidueClasses (F := 𝐟) iSupIndep_halfGradedPiece
-    (Finsupp.linearIndependent_single_one ℕ I) (isHomogeneous_halfKashiwaraF ht hgen)
+  exact mk_self_mem_wordResidueClasses (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+    (Finsupp.linearIndependent_single_one ℕ I)
+    (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ)) one_ne_zero (halfCrystalLattice_def ..)
 
 /-- If the class of `P ∈ L(∞)` lies in `B(∞)`, then so does the class of `𝐟ᵢ P`, unless

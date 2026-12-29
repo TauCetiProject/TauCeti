@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.LinearAlgebra.Graded.ListProd
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSums
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.Span.Independent
@@ -153,21 +154,8 @@ end Tower
 
 section Weight
 
-variable {κ X K O V : Type*} [Semiring K]
-
-/-- If `v ∈ P μ₀` and `Fₖ` maps `P μ` into `P (μ + αₖ)` for all `k` and `μ`, then
-`F_(k₁) ⋯ F_(kₗ) v` lies in `P (μ₀ + α_(k₁) + ⋯ + α_(kₗ))`. -/
-theorem list_prod_apply_mem_of_isHomogeneous [AddCommMonoid V] [Module K V] [AddCommMonoid X]
-    {F : κ → End K V} {v : V} {P : X → Submodule K V} {α : κ → X} {μ₀ : X}
-    (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (w : List κ) :
-    (w.map F).prod v ∈ P (μ₀ + (w.map α).sum) := by
-  have := AddSubmonoidClass.nsmulMemClass (S := Submodule K V)
-  exact (LinearMap.mem_homogeneousSubmodule.1 (SetLike.list_prod_map_mem_graded
-    (A := LinearMap.homogeneousSubmodule (S := ℕ) P P) w α F
-      fun k _ => LinearMap.mem_homogeneousSubmodule.2 (hF k))).map_mem hv
-
-variable [AddCommGroup V] [Module K V] {F : κ → End K V} {v : V} {P : X → Submodule K V}
-  {α : κ → X} {μ₀ : X}
+variable {κ X K O V : Type*} [Semiring K] [AddCommGroup V] [Module K V] {F : κ → End K V} {v : V}
+  {P : X → Submodule K V} {α : κ → X} {μ₀ : X}
 
 section Pieces
 
@@ -182,7 +170,7 @@ theorem wordLattice_inf_eq_span [AddCommMonoid X] (hP : iSupIndep P)
       Submodule.span O ((fun w : List κ => (w.map F).prod v) '' {w | μ₀ + (w.map α).sum = μ}) := by
   rw [wordLattice_def]
   exact ((Submodule.iSupIndep_restrictScalars_iff O).2 hP).span_range_inf_eq
-    (fun w => list_prod_apply_mem_of_isHomogeneous hF hv w) μ
+    (fun _ => (LinearMap.IsHomogeneous.list_prod_map fun k _ => hF k).map_mem hv) μ
 
 variable {S : Type*} [Semiring S] [CharZero S] [AddCommMonoid X] [IsLeftCancelAdd X]
   [Module S X] (hP : iSupIndep P) (hα : LinearIndependent S α)

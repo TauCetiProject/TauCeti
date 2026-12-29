@@ -127,14 +127,6 @@ theorem crystalLattice_le_iSup_inf_weightSpace :
   wordLattice_le_iSup_inf highestVector_mem_weightSpace fun i μ =>
     ⟨μ - D.root i, fun _ hx => kashiwaraF_mem_weightSpace _ _ hx⟩
 
-omit O [CommSemiring O] [Algebra O K] in
-private theorem isHomogeneous_kashiwaraF (i : ι) :
-    (𝐟 i).IsHomogeneous (weightSpace D q (IrreducibleIntegrable D q lam))
-      (weightSpace D q (IrreducibleIntegrable D q lam)) (-D.root i) :=
-  LinearMap.isHomogeneous_def.2 fun μ _ hx => by
-    rw [← sub_eq_add_neg]
-    exact kashiwaraF_mem_weightSpace _ _ hx
-
 section Ring
 
 variable {O : Type*} [CommRing O] [Algebra O K]
@@ -144,7 +136,8 @@ theorem fg_crystalLattice_inf_weightSpace (μ : X) : (crystalLattice D hq O lam 
     (weightSpace D q (IrreducibleIntegrable D q lam) μ).restrictScalars O).FG := by
   rw [crystalLattice_def]
   exact fg_wordLattice_inf (F := 𝐟) (α := fun i => -D.root i) (iSupIndep_weightSpace hq)
-    D.linearIndependent_root.neg (isHomogeneous_kashiwaraF hq) highestVector_mem_weightSpace μ
+    D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
+    highestVector_mem_weightSpace μ
 
 /-- `L(λ) ∩ V(λ)_λ = O u_λ`. -/
 theorem crystalLattice_inf_weightSpace_self : crystalLattice D hq O lam ⊓
@@ -152,7 +145,8 @@ theorem crystalLattice_inf_weightSpace_self : crystalLattice D hq O lam ⊓
       Submodule.span O {highestVector D q lam} := by
   rw [crystalLattice_def]
   exact wordLattice_inf_eq_span_singleton (F := 𝐟) (α := fun i => -D.root i)
-    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg (isHomogeneous_kashiwaraF hq)
+    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
+    (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace
 
 /-- If `O` is a valuation ring that embeds into `K`, then `L(λ)` is a free `O`-module. -/
@@ -161,7 +155,8 @@ theorem free_crystalLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K] :
   have : Module.IsTorsionFree O (IrreducibleIntegrable D q lam) := .trans_faithfulSMul O K _
   rw [crystalLattice_def]
   exact free_wordLattice (F := 𝐟) (α := fun i => -D.root i) (iSupIndep_weightSpace hq)
-    D.linearIndependent_root.neg (isHomogeneous_kashiwaraF hq) highestVector_mem_weightSpace
+    D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
+    highestVector_mem_weightSpace
 
 end Ring
 
@@ -216,7 +211,8 @@ theorem mk_highestVector_mem_crystalClasses (hlam : D.IsDominant lam) :
     Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ ∈ crystalClasses D hq O lam := by
   rw [crystalClasses_def]
   exact mk_self_mem_wordResidueClasses (F := 𝐟) (α := fun i => -D.root i)
-    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg (isHomogeneous_kashiwaraF hq)
+    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
+    (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam) (crystalLattice_def ..)
 
 /-- If the class of `x ∈ L(λ)` lies in `B(λ)`, then so does the class of `𝐟ᵢ x`, unless

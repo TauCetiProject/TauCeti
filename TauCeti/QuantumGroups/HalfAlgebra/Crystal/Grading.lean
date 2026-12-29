@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Operators
 
 import TauCeti.Algebra.DirectSum.Lowering
@@ -40,6 +41,7 @@ nilpotent.
 * `TauCeti.halfKashiwaraF_mem_halfGradedPiece`, `TauCeti.halfKashiwaraE_mem_halfGradedPiece`,
   `TauCeti.halfKashiwaraE_eq_zero_of_mem_halfGradedPiece`: the multidegree of
   `halfKashiwaraF P` and `halfKashiwaraE P`.
+* `TauCeti.isHomogeneous_halfKashiwaraF`: `halfKashiwaraF` as a homogeneous linear map.
 * `TauCeti.decompose_halfKashiwaraF`, `TauCeti.decompose_halfKashiwaraE`: the components of
   `halfKashiwaraF P` and `halfKashiwaraE P`.
 * `TauCeti.iterate_halfKashiwaraE_eq_zero_of_mem_halfGradedPiece`: the vanishing of the
@@ -177,6 +179,11 @@ theorem halfKashiwaraF_mem_halfGradedPiece (hP : P ∈ 𝒜 ν) :
   rintro _ ⟨n, μ, c, rfl, hc, hμ, rfl⟩
   rw [halfKashiwaraF_quantumDividedPower_mul ht hgen hc, add_assoc, ← Finsupp.single_add]
   exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hμ i t (n + 1)
+
+/-- `halfKashiwaraF` is a homogeneous linear map of degree `αᵢ`. -/
+theorem isHomogeneous_halfKashiwaraF :
+    (halfKashiwaraF χ hχ i ht hgen).IsHomogeneous 𝒜 𝒜 (single i 1) :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hP => halfKashiwaraF_mem_halfGradedPiece ht hgen hP
 
 /-- `halfKashiwaraE` vanishes in the multidegrees `ν` with `νᵢ = 0`. -/
 theorem halfKashiwaraE_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hP : P ∈ 𝒜 ν) :

@@ -25,8 +25,8 @@ then this is his set `B(λ)` or `B(∞)`.
 If `L` is stable under the `Fₖ`, then `Fₖ` maps each of these classes to zero or to another one. For
 `L = wordLattice O F v` the classes span `L / 𝔪 L`. That they are linearly independent, and that
 they are permuted up to zero by the raising operators, is a deep theorem for `L(λ)` and `L(∞)`,
-which is not proved here. If `L` has a crystal basis that contains `v`, then these classes are the
-classes of its members.
+which is not proved here. If `L = wordLattice O F v` has a crystal basis that contains `v`, then
+these classes are the classes of its members.
 
 ## Main definitions
 
@@ -38,8 +38,8 @@ classes of its members.
 * `TauCeti.span_wordResidueClasses`: the classes span `L / 𝔪 L` for `L = wordLattice O F v`.
 * `TauCeti.mk_self_mem_wordResidueClasses`: the class of `v` is one of them, if the operators are
   homogeneous with linearly independent degrees and `v ≠ 0`.
-* `TauCeti.IsCrystalBasis.wordResidueClasses_eq_range_residueBasis`: the comparison with a crystal
-  basis that contains `v`.
+* `TauCeti.IsCrystalBasis.wordResidueClasses_eq_range_residueBasis`: for `L = wordLattice O F v`,
+  the comparison with a crystal basis that contains `v`.
 
 ## References
 

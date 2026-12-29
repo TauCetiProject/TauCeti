@@ -19,6 +19,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.Grading
+import TauCeti.QuantumGroups.HalfAlgebra.PieceIndependence
 
 /-!
 # The localized integral form of Lusztig's half algebra
@@ -275,9 +276,8 @@ private theorem halfIntegralPiece_le (ν : I →₀ ℕ) :
 
 /-- The integral word spans of distinct multidegrees form an independent family. -/
 theorem iSupIndep_halfIntegralPiece : iSupIndep (halfIntegralPiece D) :=
-  ((Submodule.iSupIndep_restrictScalars_iff 𝓡).mpr
-    (DirectSum.Decomposition.isInternal (halfGradedPiece χF hF)).submodule_iSupIndep).mono
-      fun ν => by simpa only [halfGradedPiece_eq_wordSpan] using halfIntegralPiece_le D ν
+  ((Submodule.iSupIndep_restrictScalars_iff 𝓡).mpr (iSupIndep_halfGradedPiece χF hF)).mono
+    fun ν => by simpa only [halfGradedPiece_eq_wordSpan] using halfIntegralPiece_le D ν
 
 /-- The degree-ν component of the localized integral form as a submodule of that algebra. -/
 abbrev halfIntegralGradedPiece (ν : I →₀ ℕ) : Submodule 𝓡 (halfIntegralForm D) :=
