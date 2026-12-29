@@ -10,12 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedActi
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
-import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Height
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -105,11 +103,8 @@ private theorem exists_forall_norm_le_and_norm_fderiv_le_of_mem_floerPlanes
     ∃ C, ∀ z ∈ (univ : Set (ℝ × ℝ)), ‖(J z (v z)).toLinearMap.toContinuousLinearMap‖ ≤ C ∧
       ‖fderiv ℝ (fun z ↦ (J z (v z)).toLinearMap.toContinuousLinearMap) z‖ ≤
         C * √(cylindricalWeight z) := by
-  have hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
-    contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (by simp))
-  have hJeper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
+  obtain ⟨-, hJe, hJeper⟩ := contDiff_and_periodic_endData (m := 2) hKH hH hJeq hKs hKt
+    (hJ.of_le (by simp))
   have hv₁ := contDiff_one_of_mem_floerPlanes hv
   have hJ₁ : ContDiff ℝ 1 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) :=
     hJ.of_le (mod_cast le_top)
@@ -153,10 +148,11 @@ private theorem exists_forall_norm_le_and_norm_fderiv_le_of_mem_floerPlanes
   exact h.trans (by gcongr; exact le_max_right _ _)
 
 /-- **The linearized operator along a Floer plane is a Cauchy–Riemann operator.** Under the
-hypotheses of `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPlanes`, the
-coefficients of the linearized Floer operator along a Floer plane `v` in `B`, on the conformal jets
-of the cylindrical weight, form a Cauchy–Riemann field for that weight and the complex structures
-`J(z, v z)`: these are bounded, with bounded gradient in the cylindrical metric. -/
+hypotheses of `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPlanes`, with the
+perturbation and `J(z, x)` smooth, the coefficients of the linearized Floer operator along a Floer
+plane `v` in `B`, on the conformal jets of the cylindrical weight, form a Cauchy–Riemann field for
+that weight and the complex structures `J(z, v z)`: these are bounded, with bounded gradient in the
+cylindrical metric. -/
 theorem isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPlanes
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
@@ -184,7 +180,8 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPlanes
   exists_norm_le := exists_forall_norm_le_and_norm_fderiv_le_of_mem_floerPlanes hKH hH hB hJet hJeq
     hL hnd hKs hKt hJ hv
   memLp := MemLp.mono_ac_top (E := V × V × V →L[ℝ] V)
-    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
+    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd
+      (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp)) hv)
     ConformalSobolev.areaMeasure_absolutelyContinuous
   apply_eq := .of_forall fun z b d ↦ by simp [floerConformalJetCoeff_apply]
 
@@ -192,7 +189,7 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPlanes
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **The Fredholm index of a Floer plane does not depend on the exponent.** For data as in
+/-- **The Fredholm index of a Floer plane does not depend on the exponent.** For smooth data as in
 `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPlanes`, let `v` be a Floer plane
 in `B` whose linearized operator `D_v : W^{1,2}(ℂ, V) → L²(ℂ, V)`, for the cylindrical weight of the
 plane, is Fredholm. Then for every `2 ≤ p < ∞` the operator `D_v : W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`, for
@@ -235,7 +232,7 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPlanes
     hKs hKt hJ hv).isFredholm_and_index_eq_of_H1 hasBoundedGeometry_cylindricalWeight
       isHeight_cylindricalHeight hp hpt hF
 
-/-- **Regularity of a Floer plane does not depend on the exponent.** For data as in
+/-- **Regularity of a Floer plane does not depend on the exponent.** For smooth data as in
 `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPlanes`, let `v` be a Floer plane
 in `B` whose linearized operator `D_v : W^{1,2}(ℂ, V) → L²(ℂ, V)` is Fredholm, and let `2 ≤ p < ∞`.
 Then `D_v` is onto as an operator `W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`, for the norms of the cylindrical
