@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Corner.Atlas
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Uniqueness
 public import TauCeti.Geometry.Manifold.Boundary.Collar.GlobalDepth
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
+import TauCeti.Order.Filter.Basic
 
 /-!
 # Independence of the rounded product from the collars
@@ -160,15 +161,14 @@ theorem exists_diffeomorph_roundedChartedSpace (c c' : SmoothCollar p k M)
       G (roundedCorner c d v) = roundedCorner c' d' v := by
     simp only [roundedCorner_apply]
     exact hcorner _ _ _ _ hv.1 hv.2
-  refine ⟨roundedDiffeomorph c d c' d' le_rfl G
-      (fun x ↦ ⟨id, contMDiffAt_id, by
-        filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
-        exact hGc v hv⟩)
-      (fun x ↦ ⟨id, contMDiffAt_id, by
-        filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
-        simp only [comp_apply, id_eq]
-        rw [← hGc v hv]
-        exact G.symm_apply_apply _⟩), ?_⟩
+  have hforward (x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) :
+      G ∘ roundedCorner c d =ᶠ[𝓝 (x, roundedSquareHomeomorph
+        (normalIioOpensZero one_pos, normalIioOpensZero one_pos))] roundedCorner c' d' ∘ id := by
+    filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
+    exact hGc v hv
+  refine ⟨roundedDiffeomorph c d c' d' le_rfl G (fun x ↦ ⟨id, contMDiffAt_id, hforward x⟩)
+      (fun x ↦ ⟨id, contMDiffAt_id,
+        G.toEquiv.symm_comp_eventuallyEq_iff.2 (hforward x).symm⟩), ?_⟩
   simp only [coe_roundedDiffeomorph]
   exact ⟨hsupp, ⟨δ, hδ, hcorner⟩, hb₁, hb₂⟩
 
