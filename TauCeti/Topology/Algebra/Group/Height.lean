@@ -106,6 +106,22 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
   exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
 
+/-- Right translation by a fixed element changes every real power of a height, also a negative one,
+by at most a constant factor. -/
+theorem exists_rpow_mul_le (N : ℝ) (y : G) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x, H (x * y) ^ N ≤ C * H x ^ N := by
+  obtain ⟨C, hC, h⟩ := H.exists_mul_le
+  rcases le_total 0 N with hN | hN
+  · refine ⟨(C * H y) ^ N, Real.rpow_pos_of_pos (mul_pos hC (H.pos y)) N, fun x ↦ ?_⟩
+    rw [← Real.mul_rpow (mul_pos hC (H.pos y)).le (H.nonneg x)]
+    exact Real.rpow_le_rpow (H.nonneg _) ((h x y).trans_eq (by ring)) hN
+  · have hpos : 0 < (C * H y⁻¹)⁻¹ := inv_pos.2 (mul_pos hC (H.pos y⁻¹))
+    refine ⟨(C * H y⁻¹)⁻¹ ^ N, Real.rpow_pos_of_pos hpos N, fun x ↦ ?_⟩
+    rw [← Real.mul_rpow hpos.le (H.nonneg x)]
+    refine Real.rpow_le_rpow_of_nonpos (mul_pos hpos (H.pos x)) ?_ hN
+    rw [inv_mul_le_iff₀ (mul_pos hC (H.pos y⁻¹))]
+    simpa [mul_assoc, mul_comm (H y⁻¹)] using h (x * y) y⁻¹
+
 /-! ### Examples -/
 
 /-- The constant height `1`. -/
