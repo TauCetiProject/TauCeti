@@ -122,23 +122,21 @@ theorem tendsto_lozengeLiquidMeasure_real_setOf_forall_and_forall_vadd
 theorem addMixingAlong_lozengeLiquidMeasure (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
     AddMixingAlong (ℤ × ℤ) (TriEdge → Bool)
       (lozengeLiquidMeasure w hw : Measure (TriEdge → Bool)) cofinite := by
-  refine AddMixingAlong.of_isPiSystem measurableSpace_pi_eq_generateFrom_cylinder_true ?_ ?_
-  · convert FullShift.isPiSystem_cylinder_fixed fun _ : TriEdge => true using 1
-    ext
-    simp [eq_comm]
-  · rintro _ ⟨F, rfl⟩ _ ⟨E, rfl⟩
-    have hset (D : Finset TriEdge) : FullShift.cylinder D (fun _ : TriEdge => true) =
-        {ω | ∀ i : D, ω (i : TriEdge) = true} := by
-      ext ω
-      simp [FullShift.mem_cylinder]
-    simp only [hset]
-    -- The preimage under `d +ᵥ ·` asks for the translates by `-d` of the edges of `E`.
-    refine ((tendsto_lozengeLiquidMeasure_real_setOf_forall_and_forall_vadd hw
-      (e := fun i : F => (i : TriEdge)) (f := fun j : E => (j : TriEdge)) Subtype.val_injective
-      Subtype.val_injective).comp neg_injective.tendsto_cofinite).congr fun d => ?_
-    rw [Function.comp_apply]
-    refine congrArg (Measure.real _) (ext fun ω => ?_)
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, vadd_config_apply]
+  refine AddMixingAlong.of_isPiSystem measurableSpace_pi_eq_generateFrom_cylinder_true
+    (FullShift.isPiSystem_cylinder_fixed _) ?_
+  rintro _ ⟨F, rfl⟩ _ ⟨E, rfl⟩
+  have hset (D : Finset TriEdge) : FullShift.cylinder D (fun _ : TriEdge => true) =
+      {ω | ∀ i : D, ω (i : TriEdge) = true} := by
+    ext ω
+    simp [FullShift.mem_cylinder]
+  simp only [hset]
+  -- The preimage under `d +ᵥ ·` asks for the translates by `-d` of the edges of `E`.
+  refine ((tendsto_lozengeLiquidMeasure_real_setOf_forall_and_forall_vadd hw
+    (e := fun i : F => (i : TriEdge)) (f := fun j : E => (j : TriEdge)) Subtype.val_injective
+    Subtype.val_injective).comp neg_injective.tendsto_cofinite).congr fun d => ?_
+  rw [Function.comp_apply]
+  refine congrArg (Measure.real _) (ext fun ω => ?_)
+  simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, vadd_config_apply]
 
 /-- **Mixing of `μ^w`, for translated events**: `μ^w(A ∩ τ_d B) → μ^w(A) μ^w(B)` as `d` leaves
 every finite subset of `ℤ × ℤ`, for all measurable `A` and `B`. -/

@@ -85,17 +85,13 @@ theorem frozenAverage_real_singleton_inter_vadd (d : ℤ × ℤ) :
     frozenAverage.real ({frozen 0} ∩ (d +ᵥ ({frozen 0} : Set (TriEdge → Bool)))) = 1 / 3 := by
   rw [vadd_set_singleton, vadd_decide_k_eq, inter_self, frozenAverage_real_singleton]
 
-/-- **`ν₃` is not mixing** as `d → ∞`: the correlations of `{M₁}` with its translates are `1/3`,
-not `1/9`. -/
+/-- **`ν₃` is not mixing** as `d → ∞`, since it is not ergodic. The correlations of `{M₁}` with its
+translates are `1/3`, not `1/9`: see `frozenAverage_real_singleton_inter_vadd`. -/
 theorem not_addMixingAlong_frozenAverage :
     ¬AddMixingAlong (ℤ × ℤ) (TriEdge → Bool) frozenAverage cofinite := by
   intro h
-  have h' := h.tendsto (measurableSet_singleton (frozen 0)) (measurableSet_singleton (frozen 0))
-  have hc (d : ℤ × ℤ) :
-      frozenAverage.real ({frozen 0} ∩ (d +ᵥ ·) ⁻¹' {frozen 0}) = 1 / 3 := by
-    rw [preimage_vadd_singleton_decide_k_eq d 0, inter_self, frozenAverage_real_singleton]
-  rw [frozenAverage_real_singleton] at h'
-  have := tendsto_nhds_unique (h'.congr hc) tendsto_const_nhds
-  norm_num at this
+  obtain ⟨hG, _⟩ := mem_lozengeGibbsInvariant_iff.1 frozenAverage_mem_lozengeGibbsInvariant
+  have := hG.isProbabilityMeasure
+  exact not_ergodicVAdd_frozenAverage h.ergodicVAdd
 
 end TauCeti.Examples.LozengeMixing
