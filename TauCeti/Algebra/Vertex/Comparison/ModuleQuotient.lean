@@ -7,9 +7,7 @@ Authors: Jin-Cheng Guu, Leonardo Rastelli, Fedor K. Popov
 module
 
 public import TauCeti.Algebra.Vertex.Comparison.Jacobi
-public import TauCeti.Algebra.Vertex.Module.Quotient
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
-public import Mathlib.Basic.Complex.Basic
 
 /-!
 # Generated and quotient exponent weak modules
@@ -52,6 +50,40 @@ def IsCoefficientStable (Y : StateCoefficients R V M) (P : Submodule R M) : Prop
 def coefficientStableClosure (Y : StateCoefficients R V M) (P : Submodule R M) :
     Submodule R M :=
   sInf {Q | P ≤ Q ∧ IsCoefficientStable Y Q}
+
+variable {Y : StateCoefficients R V M}
+
+/-- Coefficient stability says that every coefficient endomorphism maps the subspace into
+itself. -/
+theorem isCoefficientStable_iff_le_comap (P : Submodule R M) :
+    IsCoefficientStable Y P ↔ ∀ a j, P ≤ P.comap (Y a j) :=
+  Iff.rfl
+
+/-- A vector lies in the generated coefficient-stable subspace exactly when it lies in every
+coefficient-stable subspace containing the initial subspace. -/
+theorem mem_coefficientStableClosure_iff (P : Submodule R M) (x : M) :
+    x ∈ coefficientStableClosure Y P ↔
+      ∀ Q : Submodule R M, P ≤ Q → IsCoefficientStable Y Q → x ∈ Q := by
+  rw [coefficientStableClosure, Submodule.mem_sInf]
+  exact ⟨fun hx Q hP hQ ↦ hx Q ⟨hP, hQ⟩, fun hx Q hQ ↦ hx Q hQ.1 hQ.2⟩
+
+/-- The generated coefficient-stable subspace contains its initial subspace. -/
+theorem le_coefficientStableClosure (P : Submodule R M) :
+    P ≤ coefficientStableClosure Y P :=
+  le_sInf fun _ hQ ↦ hQ.1
+
+/-- Every exponent coefficient preserves the generated coefficient-stable subspace. -/
+theorem isCoefficientStable_coefficientStableClosure (P : Submodule R M) :
+    IsCoefficientStable Y (coefficientStableClosure Y P) := by
+  intro a j x hx
+  rw [mem_coefficientStableClosure_iff] at hx ⊢
+  exact fun Q hP hQ ↦ hQ a j x (hx Q hP hQ)
+
+/-- Minimality: the generated coefficient-stable subspace lies in a coefficient-stable `Q`
+exactly when the initial subspace does. -/
+theorem coefficientStableClosure_le_iff (P Q : Submodule R M) (hQ : IsCoefficientStable Y Q) :
+    coefficientStableClosure Y P ≤ Q ↔ P ≤ Q :=
+  ⟨(le_coefficientStableClosure P).trans, fun hP ↦ sInf_le ⟨hP, hQ⟩⟩
 
 end Stability
 
@@ -97,6 +129,7 @@ def quotientExponentCoefficients (P : Submodule R M) (hP : IsCoefficientStable Y
       ((isCoefficientStable_iff A Y hR hV hJ P).mp hP))
 
 /-- The complete structure round trip recovers the native quotient, not just its fields. -/
+@[simp]
 theorem quotientExponentCoefficients_toNative (P : Submodule R M)
     (hP : IsCoefficientStable Y P) :
     exponentCoefficientsEquivWeakModule A (quotientExponentCoefficients A Y hR hV hJ P hP) =
@@ -105,15 +138,23 @@ theorem quotientExponentCoefficients_toNative (P : Submodule R M)
   (exponentCoefficientsEquivWeakModule A).apply_symm_apply _
 
 /-- Every exponent coefficient commutes with the canonical projection on every representative. -/
+@[simp]
+theorem quotientExponentCoefficients_mk (P : Submodule R M)
+    (hP : IsCoefficientStable Y P) (a : V) (j : ℤ) (x : M) :
+    (quotientExponentCoefficients A Y hR hV hJ P hP).val a j (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (Y a j x) := by
+  have hj : -(-j - 1) - 1 = j := by omega
+  simp only [quotientExponentCoefficients, exponentCoefficientsEquivWeakModule_symm_apply_val,
+    LinearMap.toVertexExponentCoefficients_apply, VertexOperator.coeff_eq_ncoeff,
+    FormalVertexAxioms.WeakModule.quotient_field_apply,
+    VertexOperator.ncoeff_quotient_mk_apply, toNativeWeakModule_field, ncoeff_toNativeFields, hj]
+
+/-- The representative equation through the bundled projection `P.mkQ`. -/
 theorem quotientExponentCoefficients_mkQ (P : Submodule R M)
     (hP : IsCoefficientStable Y P) (a : V) (j : ℤ) (x : M) :
     (quotientExponentCoefficients A Y hR hV hJ P hP).val a j (P.mkQ x) =
       P.mkQ (Y a j x) := by
-  have hj : -(-j - 1) - 1 = j := by omega
-  simp only [quotientExponentCoefficients, exponentCoefficientsEquivWeakModule_symm_apply_val,
-    LinearMap.toVertexExponentCoefficients_apply, VertexOperator.coeff_eq_ncoeff,
-    FormalVertexAxioms.WeakModule.quotient_field_apply, Submodule.mkQ_apply,
-    VertexOperator.ncoeff_quotient_mk_apply, toNativeWeakModule_field, ncoeff_toNativeFields, hj]
+  simp only [Submodule.mkQ_apply, quotientExponentCoefficients_mk]
 
 section UniversalProperty
 
@@ -139,28 +180,20 @@ theorem coefficient_quotient_existsUnique (P : Submodule R M) (hP : IsCoefficien
         LinearMap.toVertexExponentCoefficients_toNativeFields] using hf⟩
     have hF : F.toLinearMap = f := exponentHomEquivNative_apply_toLinearMap A B C _
     have hkerF : P ≤ LinearMap.ker F.toLinearMap := by rwa [hF]
-    let g := (F.quotientLift P ((isCoefficientStable_iff A Y hR hV hJ P).mp hP) hkerF).toLinearMap
+    let G := F.quotientLift P ((isCoefficientStable_iff A Y hR hV hJ P).mp hP) hkerF
+    let g := G.toLinearMap
     have hg : g ∘ₗ P.mkQ = f := by
-      ext x
-      simp only [g, FormalVertexAxioms.WeakModule.Hom.toLinearMap_quotientLift,
-        hF, LinearMap.comp_apply,
-        Submodule.mkQ_apply, Submodule.liftQ_apply]
-    refine ⟨g, ⟨?_, ?_⟩, ?_⟩
-    · intro a j q
-      obtain ⟨x, rfl⟩ := P.mkQ_surjective q
-      rw [quotientExponentCoefficients_mkQ]
-      simpa only [g, FormalVertexAxioms.WeakModule.Hom.toLinearMap_quotientLift,
-        hF, Submodule.mkQ_apply,
-        Submodule.liftQ_apply] using hf a j x
-    · exact hg
-    · intro g' hg'
-      apply P.linearMap_qext
-      exact hg'.2.trans hg.symm
-  · rintro ⟨g, hg, -⟩ x hx
-    have hzero : P.mkQ x = 0 := by
-      exact (Submodule.Quotient.mk_eq_zero P).mpr hx
-    have h := DFunLike.congr_fun hg.2 x
-    simpa only [LinearMap.comp_apply, hzero, map_zero, LinearMap.mem_ker] using h.symm
+      simp only [g, G, FormalVertexAxioms.WeakModule.Hom.toLinearMap_quotientLift,
+        Submodule.liftQ_mkQ, hF]
+    refine ⟨g, ⟨?_, hg⟩, fun g' hg' ↦ P.linearMap_qext (hg'.2.trans hg.symm)⟩
+    have hG := ((exponentHomEquivNative A _ C).symm G).property
+    simp only [exponentHomEquivNative_symm_apply_val] at hG
+    intro a j q
+    simpa only [g, quotientExponentCoefficients, exponentCoefficientsEquivWeakModule_symm_apply_val,
+      C, exponentCoefficientsEquivWeakModule_apply_field,
+      LinearMap.toVertexExponentCoefficients_toNativeFields] using hG a j q
+  · rintro ⟨g, hg, -⟩
+    simpa only [Submodule.ker_mkQ, hg.2] using LinearMap.ker_le_ker_comp P.mkQ g
 
 end UniversalProperty
 
@@ -168,21 +201,22 @@ end Weak
 
 section SuppliedGenerators
 
-variable {V M : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup M] [Module ℂ M]
-  (A : VertexOperatorAlgebraAxioms ℂ V) (Y : StateCoefficients ℂ V M)
+variable {K V M : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+  [AddCommGroup M] [Module K M]
+  (A : VertexOperatorAlgebraAxioms K V) (Y : StateCoefficients K V M)
   (hR : IsRegular Y) (hV : HasExponentVacuum A.toFormalVertexAxioms Y)
   (hJ : HasExponentJacobi A.toFormalVertexAxioms Y)
 
 /-- Given generators keep their generation, homogeneous weights, specified lowest support and
 separate nonzero-bottom condition. This applies in particular to any supplied finite seed;
 finiteness is not needed for the transport itself. -/
-theorem suppliedLowestGenerators_iff (S : Set M) (μ : M → ℂ)
-    (W : ℂ → Submodule ℂ M) (h : ℂ) (requireBottom : Prop) :
-    (coefficientStableClosure Y (Submodule.span ℂ S) = ⊤ ∧
+theorem suppliedHomogeneousGenerators_iff (S : Set M) (μ : M → K)
+    (W : K → Submodule K M) (h : K) (requireBottom : Prop) :
+    (coefficientStableClosure Y (Submodule.span K S) = ⊤ ∧
       (∀ x ∈ S, x ∈ W (μ x) ∧ Y A.conformalVector (-2) x = μ x • x) ∧
       (∀ α, W α ≠ ⊥ → ∃ n : ℕ, α = h + n) ∧ (requireBottom → W h ≠ ⊥)) ↔
     ((toNativeWeakModule A.toFormalVertexAxioms Y hR hV hJ).stableClosure
-        (Submodule.span ℂ S) = ⊤ ∧
+        (Submodule.span K S) = ⊤ ∧
       (∀ x ∈ S, x ∈ W (μ x) ∧
         (toNativeWeakModule A.toFormalVertexAxioms Y hR hV hJ).L 0 x = μ x • x) ∧
       (∀ α, W α ≠ ⊥ → ∃ n : ℕ, α = h + n) ∧ (requireBottom → W h ≠ ⊥)) := by
