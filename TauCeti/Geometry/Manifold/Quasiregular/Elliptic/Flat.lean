@@ -16,7 +16,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Orientation
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Orientation
-import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.OrientedJacobian
 
 /-!
 # Conformal maps and flat manifolds as quasiregularly elliptic manifolds
@@ -207,17 +207,8 @@ theorem orientedJacobian_mfderiv_mk (x : ℝ^n) :
     letI := (euclideanSpace n).fact_finrank_tangentSpace x
     letI := (orientation n).fact_finrank_tangentSpace (mk x)
     ((euclideanSpace n).orientationAt x).orientedJacobian ((orientation n).orientationAt (mk x))
-      (mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x).toLinearMap = 1 := by
-  let := (euclideanSpace n).fact_finrank_tangentSpace x
-  let := (orientation n).fact_finrank_tangentSpace (mk x)
-  obtain ⟨e, he⟩ := (isLocalRiemannianIsometry_mk (n := n)).exists_linearIsometryEquiv_eq_mfderiv x
-  have he' : (mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x).toLinearMap = e.toLinearIsometry.toLinearMap :=
-    LinearMap.ext fun v ↦ (he v).symm
-  have hpos := isOrientationPreservingAt_iff_orientedJacobian_pos.1
-    (isOrientationPreservingAt_mk x)
-  rw [he'] at hpos ⊢
-  exact (abs_of_pos hpos).symm.trans
-    (_root_.Orientation.abs_orientedJacobian_linearIsometry _ _ e.toLinearIsometry)
+      (mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x).toLinearMap = 1 :=
+  isLocalRiemannianIsometry_mk.orientedJacobian_mfderiv_eq_one (isOrientationPreservingAt_mk x)
 
 end FlatTorus
 
