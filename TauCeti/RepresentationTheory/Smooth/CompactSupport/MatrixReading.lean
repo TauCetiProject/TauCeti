@@ -43,8 +43,9 @@ namespace TauCeti
 
 variable {A R M m m' n n' k : Type*} [TopologicalSpace A]
 
-/-- If the reading of `f` vanishes off matrices whose transpose has a left inverse, then `f`
-vanishes off the corresponding pairs of indices. -/
+/-- If the reading of `f` along `e` and `e'` vanishes off the matrices whose transpose has a left
+inverse, then `f y ≠ 0` implies that the transpose of the `m' × n'` matrix with entries `y` has a
+left inverse. -/
 theorem transpose_mem_unimodularFrames_of_matrixReadingHomeomorph [Ring A] [Fintype n]
     [Fintype n'] [DecidableEq m] [DecidableEq m'] [Zero M] (e : m ≃ m') (e' : n ≃ n')
     {f : (m' × n' → A) → M}
@@ -63,8 +64,9 @@ section CompactSupport
 variable [Semiring R] [AddCommMonoid M] [Module R M]
 
 variable (R) in
-/-- A locally constant function on matrices with compact support is the reading of one on pairs
-of indices, along any equivalences of the row and column indices. -/
+/-- A locally constant function with compact support on matrices is the reading, along any
+equivalences of the row and column indices, of a locally constant function with compact support on
+the space `m' × n' → A` of functions on pairs of indices. -/
 theorem exists_eq_comp_matrixReadingHomeomorph (e : m ≃ m') (e' : n ≃ n') {Φ : Matrix m n A → M}
     (hl : IsLocallyConstant Φ) (hc : HasCompactSupport Φ) :
     ∃ f : LocallyConstant.compactlySupported R (m' × n' → A) M,
