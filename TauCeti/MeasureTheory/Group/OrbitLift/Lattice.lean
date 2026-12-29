@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Group.OrbitLift.FundamentalDomain
 import TauCeti.MeasureTheory.Group.OrbitLift.Haar
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.MeasureTheory.Measure.Map.Basic
-import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Covering
 import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
@@ -117,10 +117,7 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
     (hpos : 0 < μ (orbit G y)) (hfin : μ (orbit G y) < ∞)
     (m : Measure G) [m.IsHaarMeasure] :
     (stabilizer G y).IsLattice m := by
-  have hs : IsClosed (stabilizer G y : Set G) := TauCeti.isClosed_stabilizer hc
-  have : T2Space G := IsTopologicalGroup.t2Space_iff_one_closed.mpr (by
-    simpa only [Set.image_singleton, Subgroup.coe_one] using
-      hs.isClosedEmbedding_subtypeVal.isClosedMap ({1} : Set (stabilizer G y)) isClosed_singleton)
+  have := ContinuousAt.t2Space_of_discreteTopology_stabilizer hc.continuousAt
   have hO := measurableSet_orbit G y hc
   let ρ := μ.restrict (orbit G y)
   have : IsFiniteMeasure ρ := isFiniteMeasure_restrict.mpr hfin.ne

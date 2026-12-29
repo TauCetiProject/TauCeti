@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Measure.Map.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 
@@ -200,10 +200,7 @@ theorem map_mul_left_eq_self {g : G} (hm : Measurable (g * ·))
     rintro _ ⟨h, rfl⟩
     simp only [Function.comp_apply, a.periodize_smul, ← mul_smul, mul_assoc]
   have hp := Measure.map_eq_map_of_ae_eq_comp hg h₂ h₁.aemeasurable he
-  calc
-    _ = ∫⁻ z, z ∂μ.map (a.periodize (f ∘ (g * ·))) := (lintegral_map measurable_id h₁).symm
-    _ = ∫⁻ z, z ∂μ.map (a.periodize f) := by rw [hp]
-    _ = _ := lintegral_map measurable_id h₂
+  exact ProbabilityTheory.IdentDistrib.lintegral_eq ⟨h₁.aemeasurable, h₂.aemeasurable, hp⟩
 
 /-- For a countable stabilizer with measurable right translations, an injective
 chart has the mass of its image. It suffices to identify the image on the orbit. -/
@@ -224,7 +221,7 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
   filter_upwards [a.ae_mem_orbit] with x hx hw
   obtain ⟨g, hg, heq⟩ := (he x hx).mp hw
   have hs : (a.repr x)⁻¹ * g ∈ stabilizer G y := by
-    change g • y = x at heq
+    dsimp only at heq
     rw [mem_stabilizer_iff, mul_smul, heq, inv_smul_eq_iff, a.repr_smul x hx]
   exact mem_iUnion.mpr ⟨⟨_, hs⟩, by simpa only [B, mem_preimage, mul_inv_cancel_left] using hg⟩
 
@@ -261,9 +258,9 @@ theorem measure_transversal
   filter_upwards [a.ae_mem_orbit] with x hx _
   exact a.mem_transversal.mpr (congrArg a.repr (a.repr_smul x hx))
 
-/-- For a countable stabilizer with measurable right translations, a measurable
-orbit map and measurable left multiplication by `g` suffice to compute the mass
-of the preimage under the action of `g`. -/
+/-- Suppose the stabilizer is countable and its right translations are measurable.
+If the diagonal of `G`, the orbit map at `y` and left multiplication by `g` are measurable,
+the lift computes the mass of a preimage under the action of `g` on `X`. -/
 theorem measure_preimage_transversal {g : G} (hy : Measurable (fun k : G ↦ k • y))
     (hm : Measurable (g * ·)) {W : Set X} (hW : MeasurableSet W) :
     a.measure ((g * ·) ⁻¹' (a.transversal ∩ (fun k : G ↦ k • y) ⁻¹' W)) =
@@ -290,9 +287,9 @@ theorem measure_preimage_transversal {g : G} (hy : Measurable (fun k : G ↦ k �
   · rintro ⟨k, hk, rfl⟩
     simpa only [mem_preimage, mul_smul] using hk.2
 
-/-- With a measurable orbit map and countable stabilizer with measurable right
-translations, a measurable left translation that scales the lift scales the orbit
-measure by the same factor. -/
+/-- Suppose the diagonal of `G` and the orbit map at `y` are measurable and the stabilizer
+is countable with measurable right translations. A measurable left translation that scales
+the lift scales the orbit measure by the same factor. -/
 theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
     (hy : Measurable (fun k : G ↦ k • y)) (hm : Measurable (g * ·))
     (hg : a.measure.map (g * ·) = c • a.measure) :
@@ -308,7 +305,9 @@ theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
     exact measurable_id
   simpa using a.measure_preimage_transversal hy h1 hW
 
-/-- For a finite measure, the scale factor disappears after projection to the orbit. -/
+/-- Suppose the diagonal of `G` and the orbit map at `y` are measurable and the stabilizer
+is countable with measurable right translations. If the orbit measure is finite, a measurable
+left translation that scales the lift preserves the orbit measure. -/
 theorem map_smul_eq_self_of_map_mul_left [IsFiniteMeasure μ] {g : G} {c : ℝ≥0∞}
     (hy : Measurable (fun k : G ↦ k • y)) (hm : Measurable (g * ·))
     (hg : a.measure.map (g * ·) = c • a.measure) : μ.map (g • ·) = μ := by
@@ -316,19 +315,10 @@ theorem map_smul_eq_self_of_map_mul_left [IsFiniteMeasure μ] {g : G} {c : ℝ�
   by_cases h0 : μ = 0
   · simp [h0]
   have h := congrArg (fun ν : Measure X ↦ ν univ) he
-  rw [Measure.map_apply_of_aemeasurable (a.aemeasurable_const_smul hy hm) MeasurableSet.univ,
-    preimage_univ, smul_apply, smul_eq_mul] at h
-  have hc : c = 1 := (ENNReal.mul_left_inj (mt Measure.measure_univ_eq_zero.mp h0)
-    (measure_ne_top μ univ)).mp (h.symm.trans (one_mul _).symm)
+  rw [Measure.map_apply_univ (a.aemeasurable_const_smul hy hm), smul_apply, smul_eq_mul] at h
+  have hc : c = 1 := (ENNReal.mul_eq_right (mt Measure.measure_univ_eq_zero.mp h0)
+    (measure_ne_top μ univ)).mp h.symm
   simpa [hc] using he
-
-/-- A measurable translation scaling the lift of a finite orbit measure preserves
-that measure if the translation on the space is measurable. -/
-theorem measurePreserving_of_map_mul_left [IsFiniteMeasure μ] {g : G} {c : ℝ≥0∞}
-    (hy : Measurable (fun k : G ↦ k • y)) (hm : Measurable (g * ·))
-    (ht : Measurable (fun x : X ↦ g • x)) (hg : a.measure.map (g * ·) = c • a.measure) :
-    MeasurePreserving (g • ·) μ μ :=
-  ⟨ht, a.map_smul_eq_self_of_map_mul_left hy hm hg⟩
 
 end OrbitLift
 

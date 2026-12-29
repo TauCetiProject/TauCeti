@@ -10,16 +10,20 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
+import TauCeti.MeasureTheory.Group.TranslationStabilizer
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Covering
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Invariance from a normal subgroup and a stabilizer
 
-Lift a nonzero finite measure on a single group orbit to a locally finite measure on
-the group. The point stabilizer acts on the right and preserves the lift.
-A normal subgroup that preserves the measure acts on the right by a
-scale factor. If these two subgroups generate a dense subgroup, every left
+Take a second-countable locally compact group and a continuous orbit map into a
+Hausdorff space with its Borel sigma algebra. Lift a nonzero finite measure on the
+orbit to a locally finite measure on the group. The discrete point stabilizer acts
+on the right and preserves the lift. If a normal subgroup preserves the orbit measure,
+its closure preserves the lift on the left and acts on the right by a scale factor.
+If the normal subgroup and the stabilizer generate a dense subgroup, every left
 translation scales the lift and preserves the original measure.
 
 ## References
@@ -37,15 +41,16 @@ open scoped ENNReal NNReal
 namespace MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+  [LocallyCompactSpace G] [SecondCountableTopology G]
   [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] {μ : Measure X} [IsFiniteMeasure μ]
 
-/-- Let a finite measure be carried by an orbit with continuous orbit map and discrete stabilizer.
-If a normal subgroup N preserves it and N together with the stabilizer generates
-a dense subgroup, then all of G preserves it. -/
+/-- Let a second-countable locally compact group act on a Hausdorff space with its Borel
+sigma algebra. Let a finite measure be carried by an orbit with continuous orbit map and
+discrete stabilizer. If a normal subgroup `N` preserves this measure and generates a dense
+subgroup together with the stabilizer, then the whole group preserves the measure. -/
 theorem smulInvariantMeasure_of_dense_sup_stabilizer
-    {N : Subgroup G} [N.Normal] [LocallyCompactSpace N] [SMulInvariantMeasure N X μ]
+    {N : Subgroup G} [N.Normal] [SMulInvariantMeasure N X μ]
     {y : X} [DiscreteTopology (stabilizer G y)] (hc : Continuous (fun g : G ↦ g • y))
     (hy : μ (orbit G y)ᶜ = 0)
     (hd : Dense ((N ⊔ stabilizer G y : Subgroup G) : Set G)) :
@@ -54,6 +59,7 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   · subst μ
     exact ⟨by simp⟩
   have : NeZero μ := ⟨h0⟩
+  have := ContinuousAt.t2Space_of_discreteTopology_stabilizer hc.continuousAt
   borelize G
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
@@ -69,11 +75,16 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
       (fun _ ht ↦ SMulInvariantMeasure.measure_preimage_smul n ht)
     exact Measure.measure_preimage_of_map_eq_self he (measurable_const_mul n.val).aemeasurable
       hs.nullMeasurableSet
+  have : N.topologicalClosure.Normal := Subgroup.is_normal_topologicalClosure N
+  have : LocallyCompactSpace N.topologicalClosure :=
+    N.isClosed_topologicalClosure.locallyCompactSpace
+  have : SMulInvariantMeasure N.topologicalClosure G a.measure :=
+    SMulInvariantMeasure.topologicalClosure
   have hr : ∀ g ∈ (N ⊔ stabilizer G y : Subgroup G), ∃ c : ℝ≥0, a.measure.map (· * g) =
       c • a.measure := by
     intro g hg
     obtain ⟨n, hn, s, hs, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp hg
-    let b : N := ⟨n, hn⟩
+    let b : N.topologicalClosure := ⟨n, N.le_topologicalClosure hn⟩
     refine ⟨Measure.modularCharacter b, ?_⟩
     calc
       _ = (a.measure.map (· * b.val)).map (· * s) :=
