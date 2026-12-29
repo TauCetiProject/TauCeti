@@ -39,7 +39,8 @@ The second and third derivatives of a product map `Prod.map g₁ g₂` act facto
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
-(`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
+(`ContDiffAt.uncurry_left`). Likewise `q ↦ f q x` is `C^n` at `p` (`ContDiffAt.uncurry_right`).
+The same holds for the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
 `(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
@@ -257,6 +258,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem uncurry_left {n : WithTop ℕ∞} {f : P → E → X}
     (hf : ContDiffAt 𝕜 n (Function.uncurry f) (p, x)) : ContDiffAt 𝕜 n (f p) x :=
   hf.comp x (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- The slice `q ↦ f q x` of a family that is jointly `C^n` at `(p, x)` is `C^n` at `p`. -/
+theorem uncurry_right {n : WithTop ℕ∞} {f : P → E → X}
+    (hf : ContDiffAt 𝕜 n (Function.uncurry f) (p, x)) : ContDiffAt 𝕜 n (fun q ↦ f q x) p :=
+  hf.comp p (contDiffAt_id.prodMk contDiffAt_const)
 
 /-- A slice `(x, y) ↦ H ((p, x), y)` of a family `H` on `(P × E) × G` that is jointly `C^n` at
 `((p, x), y)` is `C^n` at `(x, y)`. -/

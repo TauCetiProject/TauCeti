@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative.Prod
 
 /-!
@@ -27,7 +29,8 @@ a (1 - a) sin² θ cos² φ`, follows from them for `a ≠ 0`). Then, as a funct
 `sin² θ (K_θθ + ((1 - 2γ) tan θ + (2(δ + ε) - 1) cot θ) K_θ - 4αβ K)
   + K_φφ + ((2δ - 1) cot φ - (2ε - 1) tan φ) K_φ = (4 sin² θ / (t - z)) (D_z K - D_t K)`
 
-wherever `z ≠ t` and `sin θ`, `cos θ`, `sin φ`, `cos φ` are nonzero. Hence `D_z K = D_t K` holds
+provided that `Z` and `T` are `C²` at `(θ, φ)`, `K` is `C²` at `(z, t)`, `z ≠ t`, and
+`cos θ`, `sin φ`, `cos φ` are nonzero. If also `sin θ ≠ 0`, then `D_z K = D_t K` holds
 at `(z, t)` if and only if the left side vanishes at `(θ, φ)`: this is DLMF 31.10.8, with the
 coefficient of `K_φ` corrected (DLMF prints `(1 - 2δ) cot φ - (1 - 2ε) tan φ`). No condition on
 `a` is needed, and the relations need only hold near the point.
@@ -38,9 +41,9 @@ with the second-order chain rule `ContDiffAt.deriv_deriv_comp_prodMk`.
 
 ## Main results
 
-* `TauCeti.heunKernel_angular_eq_mul_sub`: the angular operator of DLMF 31.10.8 applied to
+* `TauCeti.heun_angular_eq_mul_sub`: the angular operator of DLMF 31.10.8 applied to
   `K(z(θ, φ), t(θ, φ))` is `4 sin² θ / (t - z)` times `D_z K - D_t K`.
-* `TauCeti.heunOperator_eq_heunOperator_iff_heunKernel_angular_eq_zero`: the kernel equation
+* `TauCeti.heunOperator_eq_heunOperator_iff_heun_angular_eq_zero`: the kernel equation
   `D_z K = D_t K` holds at `(z, t)` if and only if the angular equation 31.10.8 holds at
   `(θ, φ)`.
 
@@ -50,7 +53,7 @@ with the second-order chain rule `ContDiffAt.deriv_deriv_comp_prodMk`.
   §6.2, (6.2.11)–(6.2.16), pp. 68–70.
 * *NIST Digital Library of Mathematical Functions*, §31.10, equations 31.10.7–31.10.8.
 
-The algebraic part of the proof is adapted from B. Braams, `lean-DLMF`, file
+The coefficient identities and implicit differentiation are adapted from B. Braams, `lean-DLMF`,
 `DLMF/Heun/KernelAngles.lean` <https://github.com/bjbraams/lean-DLMF>.
 -/
 
@@ -63,8 +66,8 @@ namespace TauCeti
 
 namespace HeunKernel
 
-/-- The first-order coefficient identities of 31.10.8 (the coefficients of the second
-derivatives of `𝒦`), from the solved first derivatives of `z, t` along the coordinate lines. -/
+/-- The coefficients of `K_zz` and the mixed derivative `K_zt` in the angular operator,
+computed from the first derivatives of `z` and `t` along the coordinate lines. -/
 private theorem coefficient_identities_first {a Z T C u CP v zt tt zp tp : ℂ}
     (hTZ : T - Z ≠ 0) (hC : C = 1 - u) (hCP : CP = 1 - v)
     (hT : T = 1 + a * C - (1 - a) * u * v - Z)
@@ -91,15 +94,16 @@ private theorem coefficient_identities_first {a Z T C u CP v zt tt zp tp : ℂ}
       ^ 2 * u * v ^ 2 - 2 * a ^ 2 * u * v + a ^ 2 * u + a ^ 2 * v - a ^ 2 - 2 * a * u * v ^ 2 + 2 *
       a * u * v + u * v ^ 2 - v)) * hz2
 
-/-- The pure square, mixed and first derivative coefficients for one choice of root.
-The mixed coefficient cancels the products in the second derivative relations. -/
+/-- The coefficients of `K_zz`, `K_zt` and `K_z` in the angular operator.
+Exchanging `z` and `t` gives the coefficients of `K_tt` and `K_t`. -/
 private theorem coefficient_identities_root {a γ δ ε Z T C u CP v zt tt zp tp Ztt Ttt Zpp Tpp : ℂ}
     (hTZ : T - Z ≠ 0) (hC : C = 1 - u) (hCP : CP = 1 - v)
     (r1 : Z * T = a * C) (r2 : (Z - 1) * (T - 1) = (1 - a) * u * v)
-    (a1 : zt * T + Z * tt = -2 * a) (b1 : zt * (T - 1) + (Z - 1) * tt = 2 * (1 - a) * v)
+    (a1 : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z))
+    (b1 : tt = -2 * a - 2 * (1 - a) * v - zt)
     (a2 : Ztt * T + 2 * (C * u * zt * tt) + Z * Ttt = -2 * a * (C - u))
     (b2 : Ztt * (T - 1) + 2 * (C * u * zt * tt) + (Z - 1) * Ttt = 2 * (1 - a) * (C - u) * v)
-    (c1 : zp * T + Z * tp = 0) (d1 : zp * (T - 1) + (Z - 1) * tp = 2 * (1 - a) * u)
+    (c1 : zp = -Z * (-2 * (1 - a) * u) / (T - Z)) (d1 : tp = -2 * (1 - a) * u - zp)
     (c2 : Zpp * T + 2 * (CP * v * zp * tp) + Z * Tpp = 0)
     (d2 : Zpp * (T - 1) + 2 * (CP * v * zp * tp) + (Z - 1) * Tpp = 2 * (1 - a) * u * (CP - v)) :
     u * (C * u * zt ^ 2) + CP * v * zp ^ 2 = 4 * u / (T - Z) * (Z * (Z - 1) * (Z - a)) ∧
@@ -110,42 +114,38 @@ private theorem coefficient_identities_root {a γ δ ε Z T C u CP v zt tt zp tp
   have hT : T = 1 + a * C - (1 - a) * u * v - Z := by linear_combination r1 - r2
   have hz2 : Z ^ 2 = (1 + a * C - (1 - a) * u * v) * Z - a * C := by
     linear_combination -r1 + Z * hT
-  have hzt : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination a1 - Z * (a1 - b1)
-  have htt : tt = -2 * a - 2 * (1 - a) * v - zt := by linear_combination a1 - b1
-  have hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination c1 - Z * (c1 - d1)
-  have htp : tp = -2 * (1 - a) * u - zp := by linear_combination c1 - d1
   have hZtt : Ztt = (-2 * a * (C - u) - 2 * (C * u * zt * tt) -
       Z * (-2 * a * (C - u) - 2 * (1 - a) * (C - u) * v)) / (T - Z) := by
     rw [eq_div_iff hTZ]; linear_combination a2 - Z * (a2 - b2)
   have hZpp : Zpp = (-2 * (CP * v * zp * tp) - Z * (-2 * (1 - a) * u * (CP - v))) /
       (T - Z) := by
     rw [eq_div_iff hTZ]; linear_combination c2 - Z * (c2 - d2)
-  obtain ⟨hsq, hmix⟩ := coefficient_identities_first hTZ hC hCP hT hz2 hzt htt hzp htp
+  obtain ⟨hsq, hmix⟩ := coefficient_identities_first hTZ hC hCP hT hz2 a1 b1 c1 d1
   refine ⟨hsq, hmix, ?_⟩
   subst hZtt hZpp
-  have ht := (eq_div_iff hTZ).mp hzt
-  have hp := (eq_div_iff hTZ).mp hzp
+  have ht := (eq_div_iff hTZ).mp a1
+  have hp := (eq_div_iff hTZ).mp c1
   field_simp
   subst hC hCP
+  -- The mixed coefficient cancels the products in the second derivative relations.
   linear_combination -4 * u * (γ + δ + ε) * hz2 - 2 * hmix +
     u * ((1 - 2 * γ) * u + (2 * δ + 2 * ε - 1) * (1 - u)) * ht +
     ((2 * δ - 1) * (1 - v) - (2 * ε - 1) * v) * hp
 
 /-- The algebraic core of 31.10.8. The quantities `zt, tt` (resp. `zp, tp`) are the first
-partial derivatives of `z, t` in `θ` divided by `cos θ sin θ` (resp. in `φ` divided by
-`cos φ sin φ`), `Ztt, Ttt, Zpp, Tpp` the second partial derivatives, `u = sin²θ`, `C = cos²θ`,
-`v = sin²φ`, `CP = cos²φ`. The hypotheses are the relations 31.10.7 and their first and second
-derivatives along the coordinate lines; the conclusions are the coefficient identities of the
-change of variables, with factor `4u/(t - z)`. -/
+partial derivatives of `z, t` in `θ` (resp. `φ`) with the common factor `cos θ sin θ`
+(resp. `cos φ sin φ`) extracted, `Ztt, Ttt, Zpp, Tpp` the second partial derivatives,
+`u = sin²θ`, `C = cos²θ`, `v = sin²φ`, `CP = cos²φ`. The hypotheses are the relations 31.10.7
+and their first and second derivatives along the coordinate lines. The conclusions are the
+coefficient identities of the change of variables, with factor `4u/(t - z)`. -/
 private theorem coefficient_identities {a γ δ ε Z T C u CP v zt tt zp tp Ztt Ttt Zpp Tpp : ℂ}
     (hTZ : T - Z ≠ 0) (hC : C = 1 - u) (hCP : CP = 1 - v)
     (r1 : Z * T = a * C) (r2 : (Z - 1) * (T - 1) = (1 - a) * u * v)
-    (a1 : zt * T + Z * tt = -2 * a) (b1 : zt * (T - 1) + (Z - 1) * tt = 2 * (1 - a) * v)
+    (a1 : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z))
+    (b1 : tt = -2 * a - 2 * (1 - a) * v - zt)
     (a2 : Ztt * T + 2 * (C * u * zt * tt) + Z * Ttt = -2 * a * (C - u))
     (b2 : Ztt * (T - 1) + 2 * (C * u * zt * tt) + (Z - 1) * Ttt = 2 * (1 - a) * (C - u) * v)
-    (c1 : zp * T + Z * tp = 0) (d1 : zp * (T - 1) + (Z - 1) * tp = 2 * (1 - a) * u)
+    (c1 : zp = -Z * (-2 * (1 - a) * u) / (T - Z)) (d1 : tp = -2 * (1 - a) * u - zp)
     (c2 : Zpp * T + 2 * (CP * v * zp * tp) + Z * Tpp = 0)
     (d2 : Zpp * (T - 1) + 2 * (CP * v * zp * tp) + (Z - 1) * Tpp = 2 * (1 - a) * u * (CP - v)) :
     u * (C * u * zt ^ 2) + CP * v * zp ^ 2 = 4 * u / (T - Z) * (Z * (Z - 1) * (Z - a)) ∧
@@ -164,38 +164,12 @@ private theorem coefficient_identities {a γ δ ε Z T C u CP v zt tt zp tp Ztt 
     (Ztt := Ttt) (Ttt := Ztt) (Zpp := Tpp) (Tpp := Zpp)
     (sub_ne_zero.mpr (sub_ne_zero.mp hTZ).symm) hC hCP
     (by rw [mul_comm, r1]) (by rw [mul_comm, r2])
-    (by linear_combination a1) (by linear_combination b1)
+    (by rw [b1, a1, ← neg_sub T Z]; field_simp; ring) (by rw [b1]; ring)
     (by linear_combination a2) (by linear_combination b2)
-    (by linear_combination c1) (by linear_combination d1)
+    (by rw [d1, c1, ← neg_sub T Z]; field_simp; ring) (by rw [d1]; ring)
     (by linear_combination c2) (by linear_combination d2)
   rw [← neg_sub T Z, div_neg, ← neg_div, ← neg_mul] at htt ht
   exact ⟨hzz, htt, hzt, hz, ht⟩
-
-/-- Implicit differentiation of a relation `f g = h k` holding near `x`, to first and second
-order. -/
-private theorem deriv_mul_eq_deriv_mul {f g h k : ℂ → ℂ} {x : ℂ} (hf : ContDiffAt ℂ 2 f x)
-    (hg : ContDiffAt ℂ 2 g x) (hh : ContDiffAt ℂ 2 h x) (hk : ContDiffAt ℂ 2 k x)
-    (hrel : ∀ᶠ y in 𝓝 x, f y * g y = h y * k y) :
-    deriv f x * g x + f x * deriv g x = deriv h x * k x + h x * deriv k x ∧
-      deriv (deriv f) x * g x + 2 * (deriv f x * deriv g x) + f x * deriv (deriv g) x =
-        deriv (deriv h) x * k x + 2 * (deriv h x * deriv k x) + h x * deriv (deriv k) x := by
-  have hrel' : (fun y ↦ f y * g y) =ᶠ[𝓝 x] fun y ↦ h y * k y := hrel
-  refine ⟨?_, ?_⟩
-  · rw [← deriv_fun_mul (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero),
-      hrel'.deriv_eq, deriv_fun_mul (hh.differentiableAt two_ne_zero)
-        (hk.differentiableAt two_ne_zero)]
-  · have h1 := iteratedDeriv_two_fun_mul hf hg
-    have h2 := iteratedDeriv_two_fun_mul hh hk
-    rw [hrel'.iteratedDeriv_eq 2, h2] at h1
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using h1.symm
-
-/-- A function of `(θ, φ)` that is `C²` at a point is `C²` along both coordinate lines through
-it. -/
-private theorem contDiffAt_coordinate_lines {F : ℂ → ℂ → ℂ} {θ φ : ℂ}
-    (hF : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ F p.1 p.2) (θ, φ)) :
-    ContDiffAt ℂ 2 (fun σ ↦ F σ φ) θ ∧ ContDiffAt ℂ 2 (fun σ ↦ F θ σ) φ :=
-  ⟨ContDiffAt.comp (g := fun p : ℂ × ℂ ↦ F p.1 p.2) θ hF (contDiffAt_id.prodMk contDiffAt_const),
-    ContDiffAt.comp (g := fun p : ℂ × ℂ ↦ F p.1 p.2) φ hF (contDiffAt_const.prodMk contDiffAt_id)⟩
 
 /-- Implicit differentiation of the relations `z t = a cos² θ`,
 `(z - 1)(t - 1) = (1 - a) sin² θ sin² φ` along the coordinate lines through `(θ, φ)`, with the
@@ -212,15 +186,15 @@ private theorem exists_coordinate_derivative_relations {a θ φ : ℂ} {Z T : �
       deriv (fun σ ↦ T σ φ) θ = cos θ * sin θ * tt ∧
       deriv (fun σ ↦ Z θ σ) φ = cos φ * sin φ * zp ∧
       deriv (fun σ ↦ T θ σ) φ = cos φ * sin φ * tp ∧
-      zt * T θ φ + Z θ φ * tt = -2 * a ∧
-      zt * (T θ φ - 1) + (Z θ φ - 1) * tt = 2 * (1 - a) * sin φ ^ 2 ∧
+      zt = (-2 * a - Z θ φ * (-2 * a - 2 * (1 - a) * sin φ ^ 2)) / (T θ φ - Z θ φ) ∧
+      tt = -2 * a - 2 * (1 - a) * sin φ ^ 2 - zt ∧
       deriv (deriv fun σ ↦ Z σ φ) θ * T θ φ + 2 * (cos θ ^ 2 * sin θ ^ 2 * zt * tt) +
           Z θ φ * deriv (deriv fun σ ↦ T σ φ) θ = -2 * a * (cos θ ^ 2 - sin θ ^ 2) ∧
       deriv (deriv fun σ ↦ Z σ φ) θ * (T θ φ - 1) + 2 * (cos θ ^ 2 * sin θ ^ 2 * zt * tt) +
           (Z θ φ - 1) * deriv (deriv fun σ ↦ T σ φ) θ =
         2 * (1 - a) * (cos θ ^ 2 - sin θ ^ 2) * sin φ ^ 2 ∧
-      zp * T θ φ + Z θ φ * tp = 0 ∧
-      zp * (T θ φ - 1) + (Z θ φ - 1) * tp = 2 * (1 - a) * sin θ ^ 2 ∧
+      zp = -Z θ φ * (-2 * (1 - a) * sin θ ^ 2) / (T θ φ - Z θ φ) ∧
+      tp = -2 * (1 - a) * sin θ ^ 2 - zp ∧
       deriv (deriv fun σ ↦ Z θ σ) φ * T θ φ + 2 * (cos φ ^ 2 * sin φ ^ 2 * zp * tp) +
           Z θ φ * deriv (deriv fun σ ↦ T θ σ) φ = 0 ∧
       deriv (deriv fun σ ↦ Z θ σ) φ * (T θ φ - 1) + 2 * (cos φ ^ 2 * sin φ ^ 2 * zp * tp) +
@@ -228,8 +202,10 @@ private theorem exists_coordinate_derivative_relations {a θ φ : ℂ} {Z T : �
         2 * (1 - a) * sin θ ^ 2 * (cos φ ^ 2 - sin φ ^ 2) := by
   have hrθ := (by fun_prop : ContinuousAt (fun σ : ℂ ↦ (σ, φ)) θ).tendsto.eventually hrel
   have hrφ := (by fun_prop : ContinuousAt (fun σ : ℂ ↦ (θ, σ)) φ).tendsto.eventually hrel
-  obtain ⟨hZθ, hZφ⟩ := contDiffAt_coordinate_lines hZ
-  obtain ⟨hTθ, hTφ⟩ := contDiffAt_coordinate_lines hT
+  have hZθ := ContDiffAt.uncurry_right (f := Z) hZ
+  have hTθ := ContDiffAt.uncurry_right (f := T) hT
+  have hZφ := ContDiffAt.uncurry_left (f := Z) hZ
+  have hTφ := ContDiffAt.uncurry_left (f := T) hT
   have hcos (c : ℂ) {x : ℂ} : ContDiffAt ℂ 2 (fun σ ↦ c * cos σ) x := by fun_prop
   have hsin (c : ℂ) {x : ℂ} : ContDiffAt ℂ 2 (fun σ ↦ c * sin σ) x := by fun_prop
   obtain ⟨A1, A2⟩ := deriv_mul_eq_deriv_mul hZθ hTθ (hcos a) (hcos 1)
@@ -267,16 +243,18 @@ private theorem exists_coordinate_derivative_relations {a θ φ : ℂ} {Z T : �
     linear_combination C1 - D1 - hZp
   rw [hZt, hTt] at A2 B2
   rw [hZp, hTp] at C2 D2
-  exact ⟨_, _, _, _, hZt, hTt, hZp, hTp, by field_simp; ring, by field_simp; ring,
-    by linear_combination A2, by linear_combination B2, by field_simp; ring, by field_simp; ring,
+  exact ⟨_, _, _, _, hZt, hTt, hZp, hTp, rfl, rfl,
+    by linear_combination A2, by linear_combination B2, rfl, rfl,
     by linear_combination C2, by linear_combination D2⟩
 
 end HeunKernel
 
 open HeunKernel in
 /-- **The kernel equation in angular variables** (DLMF 31.10.7–31.10.8, with the coefficient of
-`∂K/∂φ` corrected). Let `z = Z θ φ`, `t = T θ φ` satisfy `z t = a cos² θ` and
-`(z - 1)(t - 1) = (1 - a) sin² θ sin² φ` near `(θ, φ)`, with `z ≠ t` and `sin θ`, `cos θ`,
+`∂K/∂φ` corrected). Let `Z` and `T` be `C²` at `(θ, φ)`, with `z = Z θ φ` and `t = T θ φ`
+satisfying `z t = a cos² θ` and
+`(z - 1)(t - 1) = (1 - a) sin² θ sin² φ` near `(θ, φ)`, with `z ≠ t` and
+`cos θ`,
 `sin φ`, `cos φ` nonzero. For `K` that is `C²` at `(z, t)` and `ε = α + β + 1 - γ - δ`, the
 function `𝒦(θ, φ) = K(z, t)` satisfies
 
@@ -284,12 +262,12 @@ function `𝒦(θ, φ) = K(z, t)` satisfies
   + 𝒦_φφ + ((2δ - 1) cot φ - (2ε - 1) tan φ) 𝒦_φ = (4 sin² θ / (t - z)) (D_z K - D_t K)`,
 
 where `D` is Heun's operator acting on the indicated variable. -/
-theorem heunKernel_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ → ℂ → ℂ}
+theorem heun_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ → ℂ → ℂ}
     (hZ : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ Z p.1 p.2) (θ, φ))
     (hT : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ T p.1 p.2) (θ, φ))
     (hrel : ∀ᶠ p : ℂ × ℂ in 𝓝 (θ, φ), Z p.1 p.2 * T p.1 p.2 = a * cos p.1 ^ 2 ∧
       (Z p.1 p.2 - 1) * (T p.1 p.2 - 1) = (1 - a) * sin p.1 ^ 2 * sin p.2 ^ 2)
-    (hZT : Z θ φ ≠ T θ φ) (hs : sin θ ≠ 0) (hc : cos θ ≠ 0) (hs' : sin φ ≠ 0)
+    (hZT : Z θ φ ≠ T θ φ) (hc : cos θ ≠ 0) (hs' : sin φ ≠ 0)
     (hc' : cos φ ≠ 0) (hK : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ K p.1 p.2) (Z θ φ, T θ φ)) :
     sin θ ^ 2 * (deriv (deriv fun θ' ↦ K (Z θ' φ) (T θ' φ)) θ +
           ((1 - 2 * γ) * tan θ + (2 * (δ + heunEps α β γ δ) - 1) * cot θ) *
@@ -300,8 +278,10 @@ theorem heunKernel_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ �
       4 * sin θ ^ 2 / (T θ φ - Z θ φ) *
         (heunOperator a α β γ δ (fun z ↦ K z (T θ φ)) (Z θ φ) -
           heunOperator a α β γ δ (K (Z θ φ)) (T θ φ)) := by
-  obtain ⟨hZθ, hZφ⟩ := contDiffAt_coordinate_lines hZ
-  obtain ⟨hTθ, hTφ⟩ := contDiffAt_coordinate_lines hT
+  have hZθ := ContDiffAt.uncurry_right (f := Z) hZ
+  have hTθ := ContDiffAt.uncurry_right (f := T) hT
+  have hZφ := ContDiffAt.uncurry_left (f := Z) hZ
+  have hTφ := ContDiffAt.uncurry_left (f := T) hT
   -- the chain rule along the two coordinate lines
   have Dθ1 := (hK.differentiableAt two_ne_zero).deriv_comp_prodMk (x := fun σ ↦ Z σ φ)
     (y := fun σ ↦ T σ φ) (hZθ.differentiableAt two_ne_zero) (hTθ.differentiableAt two_ne_zero)
@@ -322,14 +302,17 @@ theorem heunKernel_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ �
   set c' := cos φ
   set Z0 := Z θ φ
   set T0 := T θ φ
-  have hC : c ^ 2 = 1 - s ^ 2 := Complex.cos_sq' θ
-  have hCP : c' ^ 2 = 1 - s' ^ 2 := Complex.cos_sq' φ
   have hTZ : T0 - Z0 ≠ 0 := sub_ne_zero.2 (Ne.symm hZT)
   obtain ⟨Ezz, Ett, Ezt, Ez, Et⟩ := coefficient_identities (γ := γ) (δ := δ)
-    (ε := heunEps α β γ δ) hTZ hC hCP r1 (by linear_combination r2) a1 b1 a2 b2 c1 d1 c2 d2
-  have key1 (w : ℂ) : ((1 - 2 * γ) * (s / c) + (2 * (δ + heunEps α β γ δ) - 1) * (c / s)) *
-      (c * s * w) = ((1 - 2 * γ) * s ^ 2 + (2 * δ + 2 * heunEps α β γ δ - 1) * c ^ 2) * w := by
-    field_simp
+    (ε := heunEps α β γ δ) hTZ (Complex.cos_sq' θ) (Complex.cos_sq' φ) r1
+    (by linear_combination r2) a1 b1 a2 b2 c1 d1 c2 d2
+  have key1 (w : ℂ) :
+      s ^ 2 * (((1 - 2 * γ) * (s / c) + (2 * (δ + heunEps α β γ δ) - 1) * (c / s)) *
+        (c * s * w)) =
+      s ^ 2 * (((1 - 2 * γ) * s ^ 2 + (2 * δ + 2 * heunEps α β γ δ - 1) * c ^ 2) * w) := by
+    rcases eq_or_ne s 0 with hs | hs
+    · simp [hs]
+    · field_simp
   have key2 (w : ℂ) : ((2 * δ - 1) * (c' / s') - (2 * heunEps α β γ δ - 1) * (s' / c')) *
       (c' * s' * w) = ((2 * δ - 1) * c' ^ 2 - (2 * heunEps α β γ δ - 1) * s' ^ 2) * w := by
     field_simp
@@ -341,17 +324,18 @@ theorem heunKernel_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ �
   set g1 := deriv (fun u ↦ K u T0) Z0
   set g2 := deriv (fun v ↦ K Z0 v) T0
   linear_combination H11 * Ezz + H22 * Ett + H12 * Ezt + g1 * Ez + g2 * Et +
-    s ^ 2 * key1 (zt * g1 + tt * g2) + key2 (zp * g1 + tp * g2) + α * β * K Z0 T0 * eK
+    key1 (zt * g1 + tt * g2) + key2 (zp * g1 + tp * g2) + α * β * K Z0 T0 * eK
 
 /-- **The kernel equation is equivalent to its angular form** (DLMF 31.10.7–31.10.8, with the
-coefficient of `∂K/∂φ` corrected). Under the hypotheses of `heunKernel_angular_eq_mul_sub`,
+coefficient of `∂K/∂φ` corrected). Under the hypotheses of `heun_angular_eq_mul_sub` and
+assuming `sin θ ≠ 0`,
 `D_z K = D_t K` holds at `(z, t) = (Z θ φ, T θ φ)` if and only if `𝒦(θ, φ) = K(z, t)` satisfies
 
 `sin² θ (𝒦_θθ + ((1 - 2γ) tan θ + (2(δ + ε) - 1) cot θ) 𝒦_θ - 4αβ 𝒦)
   + 𝒦_φφ + ((2δ - 1) cot φ - (2ε - 1) tan φ) 𝒦_φ = 0`
 
 at `(θ, φ)`, where `ε = α + β + 1 - γ - δ`. -/
-theorem heunOperator_eq_heunOperator_iff_heunKernel_angular_eq_zero {a α β γ δ θ φ : ℂ}
+theorem heunOperator_eq_heunOperator_iff_heun_angular_eq_zero {a α β γ δ θ φ : ℂ}
     {Z T K : ℂ → ℂ → ℂ} (hZ : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ Z p.1 p.2) (θ, φ))
     (hT : ContDiffAt ℂ 2 (fun p : ℂ × ℂ ↦ T p.1 p.2) (θ, φ))
     (hrel : ∀ᶠ p : ℂ × ℂ in 𝓝 (θ, φ), Z p.1 p.2 * T p.1 p.2 = a * cos p.1 ^ 2 ∧
@@ -368,7 +352,7 @@ theorem heunOperator_eq_heunOperator_iff_heunKernel_angular_eq_zero {a α β γ 
           deriv (fun φ' ↦ K (Z θ φ') (T θ φ')) φ = 0 := by
   have hfac : 4 * sin θ ^ 2 / (T θ φ - Z θ φ) ≠ 0 :=
     div_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hs)) (sub_ne_zero.2 hZT.symm)
-  rw [heunKernel_angular_eq_mul_sub hZ hT hrel hZT hs hc hs' hc' hK, mul_eq_zero, sub_eq_zero,
+  rw [heun_angular_eq_mul_sub hZ hT hrel hZT hc hs' hc' hK, mul_eq_zero, sub_eq_zero,
     or_iff_right hfac]
 
 end TauCeti

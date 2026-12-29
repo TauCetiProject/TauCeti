@@ -29,7 +29,6 @@ symmetry of the second derivative is used, so the field `𝕜` is arbitrary.
 
 * `TauCeti.fderiv_fderiv_apply_one_zero_one_zero`, `TauCeti.fderiv_fderiv_apply_zero_one_zero_one`:
   the diagonal second derivatives are the second derivatives of the slices.
-* `DifferentiableAt.deriv_comp_prodMk`: the first-order chain rule along `σ ↦ (x σ, y σ)`.
 * `ContDiffAt.deriv_deriv_comp_prodMk`: the second-order chain rule along `σ ↦ (x σ, y σ)`.
 -/
 
@@ -41,36 +40,26 @@ open scoped Topology
 namespace TauCeti
 
 variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  {f : 𝕜 × 𝕜 → G} {x y : 𝕜 → 𝕜} {a b t : 𝕜}
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The second derivative of a `C²` map `f` at `(a, b)` on `((1, 0), (1, 0))` is the second
 derivative of the slice `u ↦ f (u, b)` at `a`. -/
-theorem fderiv_fderiv_apply_one_zero_one_zero (hf : ContDiffAt 𝕜 2 f (a, b)) :
+theorem fderiv_fderiv_apply_one_zero_one_zero {f : 𝕜 × E → G} {a : 𝕜} {b : E}
+    (hf : ContDiffAt 𝕜 2 f (a, b)) :
     fderiv 𝕜 (fderiv 𝕜 f) (a, b) (1, 0) (1, 0) = deriv (deriv fun u ↦ f (u, b)) a := by
   have h := iteratedDeriv_two_comp (γ := fun u : 𝕜 ↦ (u, b)) (t := a) hf (by fun_prop)
   have hd : deriv (fun u : 𝕜 ↦ (u, b)) = fun _ ↦ (1, 0) :=
-    funext fun u ↦ (HasDerivAt.prodMk (hasDerivAt_id u) (hasDerivAt_const u b)).deriv
+    funext fun u ↦ (hasDerivAt_prodMk_left u b).deriv
   rw [iteratedDeriv_succ, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_one, hd,
     deriv_const', map_zero, add_zero] at h
   exact h.symm
 
 /-- The second derivative of a `C²` map `f` at `(a, b)` on `((0, 1), (0, 1))` is the second
 derivative of the slice `v ↦ f (a, v)` at `b`. -/
-theorem fderiv_fderiv_apply_zero_one_zero_one (hf : ContDiffAt 𝕜 2 f (a, b)) :
+theorem fderiv_fderiv_apply_zero_one_zero_one {f : E × 𝕜 → G} {a : E} {b : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f (a, b)) :
     fderiv 𝕜 (fderiv 𝕜 f) (a, b) (0, 1) (0, 1) = deriv (deriv fun v ↦ f (a, v)) b := by
   rw [← fderiv_fderiv_slice_right_apply hf, fderiv_fderiv_apply_one_one]
-
-/-- **The chain rule along a curve in `𝕜 × 𝕜`.** The derivative of `σ ↦ f (x σ, y σ)` is
-`x′ ∂₁f + y′ ∂₂f`, with the partial derivatives those of the slices through `(x t, y t)`. -/
-theorem _root_.DifferentiableAt.deriv_comp_prodMk (hf : DifferentiableAt 𝕜 f (x t, y t))
-    (hx : DifferentiableAt 𝕜 x t) (hy : DifferentiableAt 𝕜 y t) :
-    deriv (fun σ ↦ f (x σ, y σ)) t =
-      deriv x t • deriv (fun u ↦ f (u, y t)) (x t) +
-        deriv y t • deriv (fun v ↦ f (x t, v)) (y t) := by
-  have h : HasDerivAt (fun σ ↦ f (x σ, y σ)) (fderiv 𝕜 f (x t, y t) (deriv x t, deriv y t)) t :=
-    hf.hasFDerivAt.comp_hasDerivAt t (HasDerivAt.prodMk hx.hasDerivAt hy.hasDerivAt)
-  rw [h.deriv, fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
-  simp only [fderiv_eq_smul_deriv]
 
 /-- **The second-order chain rule along a curve in `𝕜 × 𝕜`.** For `f` that is `C²` at
 `(x t, y t)` and `x`, `y` that are `C²` at `t`, the second derivative of `σ ↦ f (x σ, y σ)` is
@@ -78,7 +67,8 @@ theorem _root_.DifferentiableAt.deriv_comp_prodMk (hf : DifferentiableAt 𝕜 f 
 derivatives `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` those of the slices through `(x t, y t)` and `∂₁₂f`,
 `∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. (Over
 `ℝ` or `ℂ` the two mixed entries agree, by `ContDiffAt.isSymmSndFDerivAt`.) -/
-theorem _root_.ContDiffAt.deriv_deriv_comp_prodMk (hf : ContDiffAt 𝕜 2 f (x t, y t))
+theorem _root_.ContDiffAt.deriv_deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y : 𝕜 → 𝕜} {t : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f (x t, y t))
     (hx : ContDiffAt 𝕜 2 x t) (hy : ContDiffAt 𝕜 2 y t) :
     deriv (deriv fun σ ↦ f (x σ, y σ)) t =
       deriv x t ^ 2 • deriv (deriv fun u ↦ f (u, y t)) (x t) +
