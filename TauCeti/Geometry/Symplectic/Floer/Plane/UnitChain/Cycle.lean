@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differenti
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
@@ -141,9 +142,7 @@ theorem isFredholm_and_index_eq_finrank_sub_orbitConleyZehnderIndex_of_mem_negat
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs₂ hH hnd)
     (contDiff_uncurry_perturbation (n := 4) hH hHs 1)
     (contDiff_uncurry_perturbation (n := 4) hH hHs Complex.I) hJ hJc hE
-    (hx.comp continuous_neg) fun t ↦ by
-      simpa only [comp_def, ← realChart_negative_cylindricalEndLift_neg] using
-        (hux.tendsto_at (-t)).comp tendsto_neg_atTop_atBot
+    (hx.comp continuous_neg) (tendstoUniformly_comp_realChart_negative_iff.1 hux).tendsto_at
   rwa [ω.orbitConleyZehnderIndex_comp_neg hHs₂ hH hx hxp, ← sub_eq_add_neg] at h
 
 /-- **Regular negative PSS planes end at orbits of degree at most `n`.** Under the hypotheses of the

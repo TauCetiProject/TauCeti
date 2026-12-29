@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedActi
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
@@ -133,9 +134,8 @@ theorem mem_negativePSSPlanes (hH : Periodic H 1) :
 
 /-- A loop at which a negative PSS plane ends is one-periodic. -/
 theorem periodic_of_mem_negativePSSPlanes (hu : u ∈ ω.negativePSSPlanes J H B x) :
-    Periodic x 1 := fun t ↦
-  tendsto_nhds_unique (hu.2.tendsto_at (t + 1)) <| (hu.2.tendsto_at t).congr fun s ↦
-    (periodic_comp_realChart_cylindricalEndLift negative u s t).symm
+    Periodic x 1 :=
+  periodic_of_tendsto_comp_realChart_cylindricalEndLift _ hu.2.tendsto_at
 
 /-- **Negative PSS planes are as regular as the data.** If `J(z, x)` is of class `C^ℓ` and `H` is
 one-periodic and of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, every negative PSS plane is of class `C^ℓ`. -/
@@ -320,11 +320,11 @@ theorem exists_mem_negativePSSPlanes_of_floer_plane (hH : Periodic H 1)
   · have hA := ω.hamiltonianAction_comp_neg hH hxp
     simp only [neg_neg] at hA
     rwa [← hA]
-  · have huy := tendstoUniformly_of_eventually_norm_sub_le
+  · refine tendstoUniformly_comp_realChart_negative_iff.2 ?_
+    simp only [neg_neg]
+    exact tendstoUniformly_of_eventually_norm_sub_le
       (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
       (hexp.mono fun s hs t ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
-    refine fun U hU ↦ (tendsto_neg_atBot_atTop.eventually (huy U hU)).mono fun s hs t ↦ ?_
-    simpa only [comp_apply, ← realChart_negative_cylindricalEndLift_neg, neg_neg] using hs (-t)
 
 end Asymptotics
 
