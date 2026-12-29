@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Conjugacy
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCoweight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Basic
@@ -40,10 +41,10 @@ This gives the comparison of real parts at two places. Let `N` be a closed subgr
 example to keep in mind is the dual group in an `L`-group. Let `γ` and `γ'` be points of `G`, such
 as the images of Frobenius elements at two places with residue fields of `q` and `q'` elements, both
 pure of the same weight on the graded pieces of one finite increasing filtration of a faithful
-representation of `G`. If the semisimple parts of `γ` and `γ'` have, after conjugation by points of
-`N`, real parts `ν` and `ν'` along a diagonalizable subgroup of `N`, then `ν` and `ν'` have the same
-weight multiplicities on every representation of `N`. If the diagonalizable subgroup is a maximal
-torus of `N`, they are conjugate under its Weyl group.
+representation of `G`. If the conjugacy classes of `γ` and `γ'` under `N` have real parts `ν` and
+`ν'` along a diagonalizable subgroup of `N` (`TauCeti.DiagonalizableGroup.HasConjRealPart`), then
+`ν` and `ν'` have the same weight multiplicities on every representation of `N`. If the
+diagonalizable subgroup is a maximal torus of `N`, they are conjugate under its Weyl group.
 
 The comparison takes place in `N`, although `γ` and `γ'` need not lie in `N`: their weight
 cocharacters do, and these have the same weight filtration on the faithful representation.
@@ -64,10 +65,10 @@ decomposition, if `s` is the image of a point of a diagonalizable group.
   multiplicities of the real part are the multiplicities of the weights of the point. In
   `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count_of_conj_semisimplePart`,
   `ν` is a real part of a conjugate of the semisimple part of the point.
-* `TauCeti.HopfAlgebra.realWeightMultiplicity_eq_of_isGradedPure`: the real parts at two places have
-  the same weight multiplicities.
-* `TauCeti.HopfAlgebra.exists_mem_weylGroup_comp_eq_of_isGradedPure`: the real parts at two places
-  are conjugate under the Weyl group.
+* `TauCeti.DiagonalizableGroup.HasConjRealPart.realWeightMultiplicity_eq_of_isGradedPure`: the real
+  parts at two places have the same weight multiplicities.
+* `TauCeti.DiagonalizableGroup.HasConjRealPart.exists_mem_weylGroup_comp_eq_of_isGradedPure`: the
+  real parts at two places are conjugate under the Weyl group.
 * `TauCeti.HopfAlgebra.pointsHom_weightCocharacter_eq_mapDomain_realPoint`: over `ℂ`, the value of
   the weight cocharacter at `√q` is `q ^ ν`.
 * `TauCeti.HopfAlgebra.mapDomain_mul_pointsHom_weightCocharacter_inv`: dividing a mixed point of a
@@ -185,7 +186,7 @@ theorem realWeightMultiplicity_eq_count_of_conj_semisimplePart (hπ : Function.S
 
 end TauCeti.DiagonalizableGroup.HasRealPart
 
-namespace TauCeti.HopfAlgebra
+namespace TauCeti.DiagonalizableGroup.HasConjRealPart
 
 universe u v
 
@@ -195,23 +196,21 @@ variable {k K V : Type u} {X : Type v} [Field k] [IsAlgClosed k] [Algebra ℚ k]
 
 /-- Let `N` be a closed subgroup of `G`, let `D(X)` be a closed diagonalizable subgroup of `N`, and
 let `γ` be a point of `G` pure of weight `w` on the graded pieces of a finite increasing filtration
-`F` of a faithful representation of `G`. If a conjugate of the semisimple part of `γ` by a point of
-`N` has real part `ν` along `D(X)`, then `ν` is geometric, and `N` has a cocharacter with the weight
-multiplicities of `ν`, whose opposite has the filtration `F`, up to the sign and a shift of the
-index. -/
+`F` of a faithful representation of `G`. If the conjugacy class of `γ` under `N` has real part `ν`
+along `D(X)`, then `ν` is geometric, and `N` has a cocharacter with the weight multiplicities of
+`ν`, whose opposite has the filtration `F`, up to the sign and a shift of the index. -/
 private theorem isGeometric_and_exists_weightFiltration_eq {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V}
     [FiniteDimensional k V] {H : Type u} [CommRing H] [_root_.HopfAlgebra k H] [Comodule k H V]
     {γ : WithConv (H →ₐ[k] k)} (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
     (hF : Monotone F) (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤)
     (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
     {f : H →ₐc[k] K} (hf : Function.Surjective f) {π : K →ₐc[k] MonoidAlgebra k X}
-    (hπ : Function.Surjective π) {x : WithConv (K →ₐ[k] k)}
-    (hν : HasRealPart ι q (π.comp f)
-      (mapDomain f x * Point.semisimplePart k H k γ * (mapDomain f x)⁻¹) ν) :
+    (hπ : Function.Surjective π) (hν : HasConjRealPart ι q f π γ ν) :
     ν.IsGeometric ∧ ∃ l : K →ₐc[k] LaurentPolynomial k,
       (∀ a, (l.comp f).oppositeCocharacter.weightFiltration V a = F (-a - w)) ∧
       ∀ (U : Type u) [AddCommGroup U] [Module k U] [Comodule k K U] [FiniteDimensional k U] (i : ℤ),
         realWeightMultiplicity U π ν i = finrank k (l.cocharacterWeightSpace U i) := by
+  obtain ⟨x, hν⟩ := (hasConjRealPart_iff ..).mp hν
   have hπf : Function.Surjective (π.comp f) := by
     rw [BialgHom.coe_comp]
     exact hπ.comp hf
@@ -243,10 +242,10 @@ variable {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V} [FiniteDimensional k V]
 of `G`, for example the neutral component, and let `D(X)` be a closed diagonalizable subgroup of
 `N`. Let the points `γ` and `γ'` of `G` be pure of the same weight, relative to `q` and `q'`, on the
 graded pieces of one finite increasing filtration of a faithful representation of `G`. Suppose that
-the semisimple parts of `γ` and `γ'` have real parts `ν` and `ν'` along `D(X)`, after conjugation by
-points of `N`. Then `ν` and `ν'` have the same weight multiplicities on every finite-dimensional
-representation of `N`, which need not extend to `G`. The embeddings `ι` and `ι'` of `k` in `ℂ` used
-for the real parts may differ. -/
+the conjugacy classes of `γ` and `γ'` under `N` have real parts `ν` and `ν'` along `D(X)`. Then `ν`
+and `ν'` have the same weight multiplicities on every finite-dimensional representation of `N`,
+which need not extend to `G`. The embeddings `ι` and `ι'` of `k` in `ℂ` used for the real parts may
+differ. -/
 theorem realWeightMultiplicity_eq_of_isGradedPure {H : Type u} [CommRing H]
     [_root_.HopfAlgebra k H] [Comodule k H V] {γ γ' : WithConv (H →ₐ[k] k)}
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F)
@@ -254,11 +253,8 @@ theorem realWeightMultiplicity_eq_of_isGradedPure {H : Type u} [CommRing H]
     (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
     (h' : IsGradedPure q' w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ'))
     {f : H →ₐc[k] K} (hf : Function.Surjective f) {π : K →ₐc[k] MonoidAlgebra k X}
-    (hπ : Function.Surjective π) {x x' : WithConv (K →ₐ[k] k)}
-    (hν : HasRealPart ι q (π.comp f)
-      (mapDomain f x * Point.semisimplePart k H k γ * (mapDomain f x)⁻¹) ν)
-    (hν' : HasRealPart ι' q' (π.comp f)
-      (mapDomain f x' * Point.semisimplePart k H k γ' * (mapDomain f x')⁻¹) ν')
+    (hπ : Function.Surjective π) (hν : HasConjRealPart ι q f π γ ν)
+    (hν' : HasConjRealPart ι' q' f π γ' ν')
     (U : Type u) [AddCommGroup U] [Module k U] [Comodule k K U] [FiniteDimensional k U] (i : ℤ) :
     realWeightMultiplicity U π ν i = realWeightMultiplicity U π ν' i := by
   obtain ⟨-, l, hl, hU⟩ :=
@@ -278,9 +274,9 @@ theorem realWeightMultiplicity_eq_of_isGradedPure {H : Type u} [CommRing H]
 /-- **Real parts at two places are conjugate under the Weyl group.** Let `N` be a closed subgroup of
 `G`, for example the dual group in an `L`-group, and let `T = D(X)` be a maximal torus of `N`. Let
 the points `γ` and `γ'` of `G` be pure of the same weight, relative to `q` and `q'`, on the graded
-pieces of one finite increasing filtration of a faithful representation of `G`. If the semisimple
-parts of `γ` and `γ'` have real parts `ν` and `ν'` along `T`, after conjugation by points of `N`,
-then `ν` and `ν'` are conjugate under the Weyl group of `T` in `N`. -/
+pieces of one finite increasing filtration of a faithful representation of `G`. If the conjugacy
+classes of `γ` and `γ'` under `N` have real parts `ν` and `ν'` along `T`, then `ν` and `ν'` are
+conjugate under the Weyl group of `T` in `N`. -/
 theorem exists_mem_weylGroup_comp_eq_of_isGradedPure {K : FiniteTypeCommHopfAlgCat.{u, u} k}
     {H X : Type u} [CommRing H] [_root_.HopfAlgebra k H] [Comodule k H V] [CommGroup X]
     {ν ν' : Additive X →+ ℝ} {γ γ' : WithConv (H →ₐ[k] k)}
@@ -291,11 +287,7 @@ theorem exists_mem_weylGroup_comp_eq_of_isGradedPure {K : FiniteTypeCommHopfAlgC
     {f : H →ₐc[k] K} (hf : Function.Surjective f) {π : K →ₐc[k] MonoidAlgebra k X}
     {hπ : Function.Surjective π}
     (hT : HopfIdeal.IsMaximalTorus k K.obj (HopfIdeal.kerOfSurjective π hπ))
-    {x x' : WithConv (K →ₐ[k] k)}
-    (hν : HasRealPart ι q (π.comp f)
-      (mapDomain f x * Point.semisimplePart k H k γ * (mapDomain f x)⁻¹) ν)
-    (hν' : HasRealPart ι' q' (π.comp f)
-      (mapDomain f x' * Point.semisimplePart k H k γ' * (mapDomain f x')⁻¹) ν') :
+    (hν : HasConjRealPart ι q f π γ ν) (hν' : HasConjRealPart ι' q' f π γ' ν') :
     ∃ σ ∈ weylGroup π hπ, ν'.comp (MonoidHom.toAdditive σ.toMonoidHom) = ν := by
   -- In characteristic zero every affine group is reduced.
   have : CharZero k := algebraRat.charZero k
@@ -305,6 +297,12 @@ theorem exists_mem_weylGroup_comp_eq_of_isGradedPure {K : FiniteTypeCommHopfAlgC
     (isGeometric_and_exists_weightFiltration_eq hV hF ha₀ hb₀ h' hf hπ hν').1).mp ?_
   exact fun U _ _ _ _ i ↦
     realWeightMultiplicity_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hπ hν hν' U i
+
+end TauCeti.DiagonalizableGroup.HasConjRealPart
+
+namespace TauCeti.HopfAlgebra
+
+universe v
 
 /-! ### The compact part of the polar decomposition -/
 

@@ -32,6 +32,8 @@ semisimple part is.
 * `TauCeti.HopfAlgebra.maxGenEigenspace_basePointsRepresentation_semisimplePart`: the maximal
   generalized eigenspaces.
 * `TauCeti.HopfAlgebra.hasEigenvalue_basePointsRepresentation_semisimplePart_iff`: the eigenvalues.
+* `TauCeti.HopfAlgebra.hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff`: the
+  eigenvalues of a conjugate of the semisimple part.
 * `TauCeti.HopfAlgebra.exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow`: over an
   algebraically closed field, points whose semisimple parts have conjugate `n`-th powers, for some
   `n ≠ 0`, have the same eigenvalues up to `n`-th roots of unity.
@@ -79,6 +81,17 @@ theorem hasEigenvalue_basePointsRepresentation_semisimplePart_iff :
       (Comodule.basePointsRepresentation (R := k) (H := H) M g).HasEigenvalue μ := by
   rw [← Module.End.maxGenEigenspace_ne_bot_iff, ← Module.End.maxGenEigenspace_ne_bot_iff,
     maxGenEigenspace_basePointsRepresentation_semisimplePart]
+
+/-- On every representation, a point has the same eigenvalues as every conjugate of its semisimple
+part. -/
+theorem hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff (x : WithConv (H →ₐ[k] k)) :
+    (Comodule.basePointsRepresentation (R := k) (H := H) M
+      (x * Point.semisimplePart k H k g * x⁻¹)).HasEigenvalue μ ↔
+      (Comodule.basePointsRepresentation (R := k) (H := H) M g).HasEigenvalue μ := by
+  rw [← Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
+    Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff,
+    Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
+    hasEigenvalue_basePointsRepresentation_semisimplePart_iff]
 
 /-- Over an algebraically closed field, if the semisimple parts of `g` and `g'` have conjugate
 `n`-th powers for some `n ≠ 0`, then on every representation each eigenvalue of `g` has the same
