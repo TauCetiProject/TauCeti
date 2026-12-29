@@ -10,9 +10,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Rename
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Data.Finsupp.MapDomain
-import TauCeti.QuantumGroups.HalfAlgebra.Extensionality
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
-import TauCeti.RingTheory.GradedAlgebra.Reindex
+import TauCeti.RingTheory.GradedAlgebra.Generators.Reindex
 
 /-!
 # The half algebra of a set of simple roots

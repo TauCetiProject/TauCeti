@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Multiset
 import TauCeti.Algebra.FreeMonoid.Content
 
 /-!
@@ -16,6 +16,8 @@ with given letter counts lift along maps of letters.
 
 ## Main results
 
+* `List.sum_map_single_one_eq_iff`: a list has the letter counts `μ` exactly when its multiset is
+  `μ.toMultiset`.
 * `List.exists_map_eq_of_sum_map_single_one_eq_mapDomain`: a list with the letter counts
   `ν.mapDomain f` is the image under `f` of a list with the letter counts `ν`.
 -/
@@ -26,7 +28,7 @@ namespace List
 
 /-- A list has the letter counts `μ` exactly when its multiset is that of `μ`: the letter counts are
 the content `FreeMonoid.content` of the word. -/
-private theorem sum_map_single_one_eq_iff {α : Type*} {l : List α} {μ : α →₀ ℕ} :
+theorem sum_map_single_one_eq_iff {α : Type*} {l : List α} {μ : α →₀ ℕ} :
     (l.map fun k => Finsupp.single k 1).sum = μ ↔ (l : Multiset α) = μ.toMultiset := by
   rw [← FreeMonoid.toList_ofList l, ← FreeMonoid.toAdd_content, ← toAdd_ofAdd μ,
     Multiplicative.toAdd.apply_eq_iff_eq, FreeMonoid.content_eq_ofAdd_iff, toAdd_ofAdd]
