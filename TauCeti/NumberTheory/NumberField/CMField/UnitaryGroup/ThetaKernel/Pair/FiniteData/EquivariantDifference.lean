@@ -340,36 +340,27 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
   obtain ⟨ΛL, hΛL⟩ := W.exists_linearMap_eq_thetaLarge h₄ h₇
     (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 hS)
     hθ μ hne hv
-  -- `J` forgets that a function is locally constant with compact support; `J'` is a left inverse.
-  let J := FunLike.coeLinearMap ℂ (LocallyConstant
-      (Matrix a (b ⊕ a) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) ℂ) ∘ₗ
-    (LocallyConstant.compactlySupported ℂ _ ℂ).subtype
-  have hJ (Φ) : J Φ = Φ.val := by
-    rw [LinearMap.comp_apply, FunLike.coeLinearMap_apply, Submodule.subtype_apply]
-  obtain ⟨J', hJ'⟩ := J.exists_leftInverse_of_injective <| LinearMap.ker_eq_bot.mpr fun _ _ hΦ ↦
-    LocallyConstant.compactlySupported.coeFn_injective (by simpa only [hJ] using hΦ)
-  let F := LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (matrixReadingHomeomorph
-    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) (.refl a) σ)
-  -- On row data vanishing unless `xᵀ` has a left inverse, `ΛL ∘ F ∘ J'` is the theta integral.
+  let read := matrixReading
+    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ ℂ (.refl a) σ
+  obtain ⟨L, hL⟩ := read.exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr (matrixReading_injective (.refl a) σ))
+  -- On row data supported on transposed frames, the left inverse recovers the theta integral.
   have hΛ (f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
       (hf : ∀ x, f.val (matrixReadingHomeomorph (.refl a) σ x) ≠ 0 →
         xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
-      (ΛL ∘ₗ F.toLinearMap ∘ₗ J') (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) =
+      (ΛL ∘ₗ L) (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) =
         W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
-    have hJf : (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) = J (F.symm f) := by
+    have hread : read f = (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) := by
       funext x
-      rw [hJ, LocallyConstant.compactlySupported.congrLeftₗ_symm,
-        LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_symm]
-    have hJ'J : J' (J (F.symm f)) = F.symm f := by
-      rw [← LinearMap.comp_apply, hJ', LinearMap.id_apply]
-    simp only [hJf, LinearMap.comp_apply, hJ'J, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply]
+      simp only [read, matrixReading_apply, matrixReadingHomeomorph_apply]
+    have hLf : L (read f) = f := by rw [← LinearMap.comp_apply, hL, LinearMap.id_apply]
+    rw [← hread, LinearMap.comp_apply, hLf]
     exact hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
       (transpose_mem_unimodularFrames_of_matrixReadingHomeomorph (.refl a) σ hf hx)
-  refine ⟨ΛL ∘ₗ F.toLinearMap ∘ₗ J', fun g Φ hl hc hs ↦ ?_, hΛ⟩
+  refine ⟨ΛL ∘ₗ L, fun g Φ hl hc hs ↦ ?_, hΛ⟩
   obtain ⟨f, rfl⟩ := exists_eq_comp_matrixReadingHomeomorph ℂ (.refl a) σ hl hc
   -- `x ↦ f(g x)` is the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ` has a left
   -- inverse.
@@ -389,7 +380,7 @@ pairs `(Φ, Ψ)` of the row character, where `Λ` is `I_large(v, ·)` on row dat
 the reading of `f` and the reading of `Ψ` form such a pair, then for `g ∈ U(X)(𝔸_f)` integral
 outside `S ∪ conj S`, `T(Ψ(g_S⁻¹ ·))(x) = (υ |·|^{1/2})(det g_S)^{#b} · T(Ψ)(x g)`, for the readings
 along `σ`. -/
-private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
+private theorem apply_matrixReading_compactlySupportedRep [DecidableEq b]
     (h : Φ.HasWeightTamePart e ψ ν)
     (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
@@ -414,21 +405,21 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
     {Ψ : LocallyConstant.compactlySupported ℂ
       (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
-    (hp : (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x), colReading ℂ ℂ σ Ψ) ∈
+    (hp : (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x), matrixReading ℂ ℂ σ (.refl b) Ψ) ∈
       sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')
     {g : finiteAdelicUnitaryGroup E n}
     (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n
       ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ)
     (x : adelicUnitaryGroup E s) :
-    T (colReading ℂ ℂ σ (compactlySupportedRep ℂ
+    T (matrixReading ℂ ℂ σ (.refl b) (compactlySupportedRep ℂ
         (GL (n × b) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
         (kroneckerHom (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]), 1))
         Ψ)) x =
       (((W.υ * normPow E 2⁻¹) ^ Fintype.card b).finitePart (GeneralLinearGroup.det
         ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
           (g : GL n 𝔸ᶠ[E]))) : ℂ) *
-        T (colReading ℂ ℂ σ Ψ) (x * adelicUnitaryGroup.ofFinite E s g) := by
+        T (matrixReading ℂ ℂ σ (.refl b) Ψ) (x * adelicUnitaryGroup.ofFinite E s g) := by
   obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
   have hp' := sameSectionPairs.translate_mem hp (GeneralLinearGroup.reindex _ σ.symm
     (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))
@@ -437,7 +428,8 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
       (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))).val.det = GeneralLinearGroup.det
         (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])) := by
     simp [GeneralLinearGroup.val_det_apply]
-  rw [colReading_compactlySupportedRep, hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul, hΛ, hdet,
+  rw [matrixReading_compactlySupportedRep_left, hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul,
+    hΛ, hdet,
     W.rowCharacter_mul_thetaLarge h₄ h₇ hθ v h hν hS σ f hg x, hT _ _ hp, hΛ f hs]
   -- the translate vanishes unless `xᵀ` has a left inverse, since it is in a same-section pair
   obtain ⟨-, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp'
@@ -462,7 +454,8 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
           ((W.υ * normPow E 2⁻¹) ^ Fintype.card b) M 𝒟 ∧
         ∀ f f', (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
             (semilocalIntegerCharacter S.finite_toSet ν)
-            (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x)) (colReading ℂ ℂ σ f') →
+            (fun x ↦ f.val (matrixReadingHomeomorph (.refl a) σ x))
+            (matrixReading ℂ ℂ σ (.refl b) f') →
           f' ∈ M ∧ 𝒟 f' = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
             S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
   have hR := isValuationPair_piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))
@@ -475,8 +468,9 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     (isOpen_setOf_isUnit_piIntegers S.finite_toSet) _ hr_inv r' Λ hΛg
   -- `M` is the space of the column data whose reading along `σ` is in a same-section pair.
   let M := (Submodule.map (LinearMap.snd ℂ _ _) (sameSectionPairs
-    (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')).comap (colReading ℂ ℂ σ)
-  have hM {Ψ} : Ψ ∈ M ↔ ∃ Φ, (Φ, colReading ℂ ℂ σ Ψ) ∈ sameSectionPairs
+    (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')).comap
+      (matrixReading ℂ ℂ σ (.refl b))
+  have hM {Ψ} : Ψ ∈ M ↔ ∃ Φ, (Φ, matrixReading ℂ ℂ σ (.refl b) Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' := by
     simp [M]
   have hpair {Φ Ψ} (hp : (Φ, Ψ) ∈ sameSectionPairs
@@ -489,11 +483,11 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
     obtain ⟨f, rfl⟩ := exists_eq_comp_matrixReadingHomeomorph ℂ (.refl a) σ hl hc
     exact ⟨f, rfl, hs, (hT _ _ hp).trans (hΛf f hs)⟩
-  refine ⟨M, T ∘ₗ colReading ℂ ℂ σ, ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
+  refine ⟨M, T ∘ₗ matrixReading ℂ ℂ σ (.refl b), ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
     fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨-, -, -, -, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp
-    exact mem_unimodularFrames_of_colReading σ hs' hy
+    exact mem_unimodularFrames_of_matrixReading σ (.refl b) hs' hy
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨f, rfl, hs, hf⟩ := hpair hp
     rw [LinearMap.comp_apply, hf]
@@ -501,17 +495,18 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
       mem_unimodularFrames_iff.mp <|
         transpose_mem_unimodularFrames_of_matrixReadingHomeomorph (.refl a) σ hs hx
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    rw [hM, colReading_compactlySupportedRep]
+    rw [hM, matrixReading_compactlySupportedRep_left]
     exact ⟨_, sameSectionPairs.translate_mem hp _⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨f, rfl, -⟩ := hpair hp
     rw [LinearMap.comp_apply, LinearMap.comp_apply]
-    exact W.apply_colReading_compactlySupportedRep h₄ h₇ hθ v h.hasWeightTamePart h.apply_principal
-      h.conjPlace_notMem σ hT hΛf hp hg x
+    exact W.apply_matrixReading_compactlySupportedRep h₄ h₇ hθ v h.hasWeightTamePart
+      h.apply_principal h.conjPlace_notMem σ hT hΛf hp hg x
   · have hχ := h.hasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter h.conjPlace_notMem
     rw [← W.domRestrict_rowCharacter ν (Fintype.card n / 2) (Fintype.card n)] at hm hχ
     have hp := hm.mem_sameSectionPairs (readsAt_restrictAt S.finite_toSet).isOpen
-      (readsAt_restrictAt S.finite_toSet).isCompact hχ (isLocallyConstant_colReading σ f') hr hr'
+      (readsAt_restrictAt S.finite_toSet).isCompact hχ
+      (isLocallyConstant_matrixReading σ (.refl b) f') hr hr'
     obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
     exact ⟨hM.2 ⟨_, hp⟩, by rw [LinearMap.comp_apply, hT _ _ hp, hΛf f hs]⟩
 
@@ -612,7 +607,7 @@ theorem exists_isEquivariantLift_eq_thetaLarge_sub_smul [DecidableEq (InfinitePl
   refine ⟨M, 𝒟 - c • Λ, h𝒟.sub (hΛ.smul c), fun f f' hff' ↦ ?_⟩
   obtain ⟨hf', heq⟩ := hm f f' (by
     simpa only [matrixReadingHomeomorph_apply, Equiv.refl_symm, Equiv.refl_apply,
-      funext (colReading_apply σ f')] using hff')
+      funext (matrixReading_apply σ (.refl b) f')] using hff')
   exact ⟨hf', by rw [LinearMap.sub_apply, LinearMap.smul_apply, heq, hΛM f' hf']⟩
 
 end WeilData

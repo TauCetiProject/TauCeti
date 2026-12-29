@@ -380,21 +380,24 @@ theorem mem_of_areMatrixPartners_of_compactlySupported (hOc : IsCompact (O : Set
     {Φ : Matrix a (b ⊕ a) A → ℂ} {Ψ : LocallyConstant.compactlySupported ℂ (n × b → A) ℂ}
     (hm : O.AreMatrixPartners χ Φ fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) : Ψ ∈ N := by
   have hP (g : GL (b ⊕ a) A) (f : Matrix (b ⊕ a) b A → ℂ)
-      (hf : f ∈ N.map (TauCeti.colReading ℂ ℂ σ)) :
-      (fun y ↦ f (g.val * y)) ∈ N.map (TauCeti.colReading ℂ ℂ σ) := by
+      (hf : f ∈ N.map (TauCeti.matrixReading ℂ ℂ σ (.refl b))) :
+      (fun y ↦ f (g.val * y)) ∈ N.map (TauCeti.matrixReading ℂ ℂ σ (.refl b)) := by
     obtain ⟨Ψ', hΨ', rfl⟩ := hf
     refine ⟨_, hN (GeneralLinearGroup.reindex A σ g)⁻¹ Ψ' hΨ', ?_⟩
-    rw [TauCeti.colReading_compactlySupportedRep, map_inv, inv_inv, ← symm_reindex,
+    rw [TauCeti.matrixReading_compactlySupportedRep_left, map_inv, inv_inv, ← symm_reindex,
       MulEquiv.symm_apply_apply]
-  have hr : (fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) = TauCeti.colReading ℂ ℂ σ Ψ :=
-    funext fun y ↦ (TauCeti.colReading_apply σ Ψ y).symm
+  have hr : (fun y ↦ Ψ.val fun i ↦ y (σ.symm i.1) i.2) = TauCeti.matrixReading ℂ ℂ σ (.refl b) Ψ :=
+    funext fun y ↦ by
+      simpa only [Equiv.refl_symm, Equiv.refl_apply] using
+        (TauCeti.matrixReading_apply σ (.refl b) Ψ y).symm
   rw [hr] at hm
   obtain ⟨Ψ', hΨ', h⟩ := mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP hm
-    (TauCeti.isLocallyConstant_colReading σ Ψ) hj (p := TauCeti.colReading ℂ ℂ σ Ψs)
-    (Submodule.mem_map_of_mem hΨs) (TauCeti.isLocallyConstant_colReading σ Ψs)
-    (by simpa only [TauCeti.colReading_apply] using hs)
-    (by simpa only [TauCeti.colReading_apply] using hsx')
-  rwa [← TauCeti.colReading_injective σ h]
+    (TauCeti.isLocallyConstant_matrixReading σ (.refl b) Ψ) hj
+    (p := TauCeti.matrixReading ℂ ℂ σ (.refl b) Ψs)
+    (Submodule.mem_map_of_mem hΨs) (TauCeti.isLocallyConstant_matrixReading σ (.refl b) Ψs)
+    (by simpa only [TauCeti.matrixReading_apply, Equiv.refl_symm, Equiv.refl_apply] using hs)
+    (by simpa only [TauCeti.matrixReading_apply, Equiv.refl_symm, Equiv.refl_apply] using hsx')
+  rwa [← TauCeti.matrixReading_injective σ (.refl b) h]
 
 end CompactSupport
 
