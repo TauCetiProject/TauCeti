@@ -655,60 +655,6 @@ theorem hasInverseRelativeError_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
     exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers fun i _ ↦ hx i)
       (roundedEval_mem h.mem_numbers fun i _ ↦ hx i) hab).2⟩
 
-/-- One addition in the bounds of Rump and of Jeannerod and Rump. Let `a`, `b` be computed sums of
-two groups of terms, with exact sums `A`, `B`, absolute sums `S`, `T` and errors at most
-`(M u + ε) S` and `(N u + ε) T`, where `M, N ≥ 0` and `ε ≤ u`. If the rounded sum `y` of `a + b`
-has error at most `u / (1 + u) |a + b|`, `|a|` and `|b|`, then its error from `A + B` is at most
-`((M + N + 1) u + ε) (S + T)`. -/
-private theorem abs_sub_add_le_of_abs_sub_le_min {A B a b y S T M N u ε : ℝ} (hM : 0 ≤ M)
-    (hN : 0 ≤ N) (hε : ε ≤ u) (hA : |A| ≤ S) (hB : |B| ≤ T) (ha : |a - A| ≤ (M * u + ε) * S)
-    (hb : |b - B| ≤ (N * u + ε) * T) (hy : |y - (a + b)| ≤ u / (1 + u) * |a + b|)
-    (hymin : |y - (a + b)| ≤ min |a| |b|) :
-    |y - (A + B)| ≤ ((M + N + 1) * u + ε) * (S + T) := by
-  have hS : 0 ≤ S := (abs_nonneg A).trans hA
-  have hT : 0 ≤ T := (abs_nonneg B).trans hB
-  have ha' : |a| ≤ S + (M + 1) * u * S := by
-    linarith [abs_sub_abs_le_abs_sub a A, mul_le_mul_of_nonneg_right hε hS]
-  have hb' : |b| ≤ T + (N + 1) * u * T := by
-    linarith [abs_sub_abs_le_abs_sub b B, mul_le_mul_of_nonneg_right hε hT]
-  have hra := (le_min_iff.1 hymin).1
-  have hrb := (le_min_iff.1 hymin).2
-  -- The rounding error at this addition is within the budget `(N + 1) u S + (M + 1) u T` left by
-  -- the subtree errors.
-  have hδ : |y - (a + b)| ≤ (N + 1) * u * S + (M + 1) * u * T := by
-    rcases lt_or_ge u 0 with hu | hu₀
-    · -- For `u < 0` both error budgets are negative, so `S = T = 0` and `a = 0`.
-      have hS0 : S = 0 := by
-        by_contra hS0
-        have := mul_neg_of_neg_of_pos (by nlinarith : M * u + ε < 0) (hS.lt_of_ne' hS0)
-        linarith [abs_nonneg (a - A)]
-      have hT0 : T = 0 := by
-        by_contra hT0
-        have := mul_neg_of_neg_of_pos (by nlinarith : N * u + ε < 0) (hT.lt_of_ne' hT0)
-        linarith [abs_nonneg (b - B)]
-      subst hS0 hT0
-      linarith [abs_nonneg a]
-    have hMu := mul_nonneg hM hu₀
-    have hNu := mul_nonneg hN hu₀
-    have hu1 : 0 < 1 + u := by linarith
-    rw [div_mul_eq_mul_div, le_div_iff₀ hu1] at hy
-    have hab := mul_le_mul_of_nonneg_left ((abs_add_le a b).trans (add_le_add ha' hb')) hu₀
-    -- Bound the error by the summand of the smaller absolute sum if that sum is at most `u` times
-    -- the other one, and by `u / (1 + u) |a + b|` otherwise.
-    rcases le_total S T with hST | hTS
-    · rcases le_or_gt S (u * T) with hSu | hSu
-      · nlinarith [mul_nonneg hNu hS, mul_nonneg hMu (sub_nonneg.2 hST)]
-      · nlinarith [abs_nonneg (y - (a + b)), mul_nonneg hN (sub_nonneg.2 hSu.le),
-          mul_nonneg hNu hS, mul_nonneg hM hT, mul_nonneg hMu (sub_nonneg.2 hST)]
-    · rcases le_or_gt T (u * S) with hTu | hTu
-      · nlinarith [mul_nonneg hMu hT, mul_nonneg hNu (sub_nonneg.2 hTS)]
-      · nlinarith [abs_nonneg (y - (a + b)), mul_nonneg hM (sub_nonneg.2 hTu.le),
-          mul_nonneg hMu hT, mul_nonneg hN hS, mul_nonneg hNu (sub_nonneg.2 hTS)]
-  have hsplit : y - (A + B) = (y - (a + b)) + (a - A) + (b - B) := by ring
-  rw [hsplit]
-  refine ((abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)).trans ?_
-  linarith
-
 /-- **The Jeannerod–Rump bound on a tree.** Let `rnd` round to nearest in a format `F` with unit
 roundoff `u`, and let the leaves `x̂ᵢ` of a tree with `k` leaves be numbers of `F` approximating
 reals `pᵢ` with relative error at most `ε ≤ u`. If no addition overflows, the computed sum of the
