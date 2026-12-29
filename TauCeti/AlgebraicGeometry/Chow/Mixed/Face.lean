@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Mixed.Basic
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.Data.Fin.SuccAbove
