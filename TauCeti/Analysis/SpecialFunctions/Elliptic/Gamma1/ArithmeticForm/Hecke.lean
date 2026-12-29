@@ -117,7 +117,7 @@ theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hp : p.Prime)
     rw [zpow_sub_one₀ hp0]
     ring
   · refine (congrArg _ (heckeSum_pointedWeierstrassCurve_of_dvd
-      (hp.dvd_iff_not_coprime.mpr hpN) hs z hτ)).trans ?_
+      (hp.dvd_iff_not_coprime.mpr hpN) _ z hτ)).trans ?_
     rw [diamondOpNat_of_not_coprime k hpN]
     simp only [Function.comp_apply, LinearMap.zero_apply, FunLike.coe_zero,
       SlashAction.zero_slash, Pi.zero_apply, add_zero]

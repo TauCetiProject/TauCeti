@@ -184,7 +184,6 @@ theorem addOrderOf_smul_point : addOrderOf (C • X).point = addOrderOf X.point 
 
 /-- The identification of the points of `C • X` with those of `X` matches the marked points, on the
 trivial base changes. -/
-@[simp]
 theorem pointEquivVariableChange_equivBaseChangeSelf_smul_point :
     X.curve.pointEquivVariableChange F C
       (equivBaseChangeSelf (C • X.curve).toAffine (C • X).point) =
