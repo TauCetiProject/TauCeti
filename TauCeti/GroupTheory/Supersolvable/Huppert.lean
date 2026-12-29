@@ -35,13 +35,12 @@ One direction holds for every supersolvable group, finite or not. The other is a
 
 Let `G` be finite with all maximal subgroups of prime index, and argue by induction on the order;
 the hypothesis passes to quotients. Counting Sylow subgroups shows that the Sylow `p`-subgroup `P`
-is normal for the largest prime divisor `p` of the order. If `G` has two distinct minimal normal
-subgroups, then it embeds in the product of the two quotients. Otherwise the unique minimal normal
-subgroup `N` is a central subgroup of `P` of exponent `p`, and `G ⧸ N` is supersolvable. If some
-maximal subgroup does not contain `N`, it complements `N`, so `N` has prime order. If all of them
-contain `N`, let `K` be a complement of `P`. The elements of `K` that centralize `P ⧸ N` form a
-subgroup `K₀`, and coprime action gives `P = C_P(K₀) N`; this forces `C_P(K₀)` to be a nontrivial
-normal subgroup of `G`, so that `K₀` centralizes `N`. As `K` acts on the chief factors of `P ⧸ N`
+is normal for the largest prime divisor `p` of the order. A minimal normal subgroup `N ≤ P` of `G`
+is a central subgroup of `P` of exponent `p`, and `G ⧸ N` is supersolvable; it remains to see that
+`N` has prime order. If some maximal subgroup does not contain `N`, it complements `N`, so `N` has
+prime order. If all of them contain `N`, that is, if `N` lies in the Frattini subgroup, let `K` be a
+complement of `P`. The elements of `K` that centralize `P ⧸ N` form a normal subgroup `K₀` of `K`,
+and by coprime action `K₀` centralizes `P`, hence `N`. As `K` acts on the chief factors of `P ⧸ N`
 through groups of order dividing `p - 1`, the commutators and the `(p - 1)`-st powers of elements of
 `K` lie in `K₀`. Hence `G` acts on `N` through a commutative group of exponent dividing `p - 1`, and
 `N` again has prime order.
@@ -141,94 +140,40 @@ private theorem commute_of_coprime_orderOf {p : ℕ} (hp : p.Prime) {H : Type*} 
     (mem_centralizer_iff.mp hkL _ hmem).symm) (hk.coprime_dvd_right (hLcard ▸ ?_))
   exact orderOf_dvd_natCard L hmem
 
-/-- A step of Huppert's theorem. Let `P` be a normal `p`-subgroup with complement `K`, and `N ≤ P` a
-normal subgroup, centralized by `P`, that lies in all maximal subgroups and in all nontrivial normal
-subgroups of `G`. A normal subgroup of `K` that centralizes `P ⧸ N` also centralizes `N`. -/
-private theorem le_centralizer_of_forall_commutator_mem [Finite G] {p : ℕ} [Fact p.Prime]
-    {P N K K₀ : Subgroup G} [hPn : P.Normal] [hNn : N.Normal] (hP : IsPGroup p P)
-    (hcop : (Nat.card K).Coprime p) (hPK : IsComplement' P K) (hNP : N ≤ P) (hN : N ≠ ⊥)
-    (hPN : P ≤ centralizer (N : Set G))
-    (hmax : ∀ M : Subgroup G, IsCoatom M → N ≤ M)
-    (hmin : ∀ D : Subgroup G, D.Normal → D ≠ ⊥ → N ≤ D) (hK₀ : K₀ ≤ K)
-    (hK₀n : ∀ k ∈ K, ∀ x ∈ K₀, k * x * k⁻¹ ∈ K₀) (hcomm : ∀ k ∈ K₀, ∀ x ∈ P, ⁅k, x⁆ ∈ N) :
-    K₀ ≤ centralizer (N : Set G) := by
-  have hNp : IsPGroup p N := hP.to_le hNP
-  have : Group.IsNilpotent N := hNp.isNilpotent
-  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp hNp
-  have hcop₀ : (Nat.card K₀).Coprime (Nat.card N) :=
-    hn ▸ (hcop.coprime_dvd_left (card_dvd_of_le hK₀)).pow_right n
-  -- By coprime action the centralizer `D` of `K₀` in `P` satisfies `P = D N`.
-  let D : Subgroup G := P ⊓ centralizer (K₀ : Set G)
-  have hcover {x : G} (hx : x ∈ P) : ∃ c ∈ D, x⁻¹ * c ∈ N := by
-    obtain ⟨c, hc, hxc⟩ := exists_mem_centralizer_inv_mul_mem_of_coprime hcop₀ (.inr inferInstance)
-      (g := x) fun k hk ↦ by
-        have := hNn.conj_mem _ (hcomm k hk x hx) x⁻¹
-        rwa [show x⁻¹ * ⁅k, x⁆ * x⁻¹⁻¹ = x⁻¹ * (k * x * k⁻¹) by
-          rw [commutatorElement_def]; group] at this
-    refine ⟨c, mem_inf.mpr ⟨?_, hc⟩, hxc⟩
-    rw [← mul_inv_cancel_left x c]
-    exact mul_mem hx (hNP hxc)
-  have hDK {k d : G} (hk : k ∈ K) (hd : d ∈ D) : k * d * k⁻¹ ∈ D := by
-    refine mem_inf.mpr ⟨hPn.conj_mem d (mem_inf.mp hd).1 k, mem_centralizer_iff.mpr fun x hx ↦ ?_⟩
-    have hx' : k⁻¹ * x * k ∈ K₀ := by simpa using hK₀n k⁻¹ (inv_mem hk) x hx
-    have h := mem_centralizer_iff.mp (mem_inf.mp hd).2 _ hx'
-    calc x * (k * d * k⁻¹) = k * (k⁻¹ * x * k * d) * k⁻¹ := by group
-      _ = k * d * k⁻¹ * x := by rw [h]; group
-  -- As `N` is central in `P`, the subgroup `D` is normal in `G = P K`.
-  have hDn : D.Normal := by
-    refine ⟨fun d hd g ↦ ?_⟩
-    obtain ⟨x, hx, k, hk, rfl⟩ := mem_sup_of_normal_left.mp (hPK.sup_eq_top ▸ mem_top g)
-    obtain ⟨c, hc, hxc⟩ := hcover hx
-    have hd' := hDK hk hd
-    have h := mem_centralizer_iff.mp (hPN (mem_inf.mp hd').1) _ hxc
-    have : x * k * d * (x * k)⁻¹ = c * (k * d * k⁻¹) * c⁻¹ := by
-      calc x * k * d * (x * k)⁻¹
-          = x * (k * d * k⁻¹ * (x⁻¹ * c)) * c⁻¹ := by group
-        _ = c * (k * d * k⁻¹) * c⁻¹ := by rw [← h]; group
-    rw [this]
-    exact mul_mem (mul_mem hc hd') (inv_mem hc)
-  have hD : D ≠ ⊥ := by
-    -- Otherwise `P = N`, and a maximal subgroup containing `K` contains `P K = G`.
-    intro hD
-    have hPN' : P ≤ N := fun x hx ↦ by
-      obtain ⟨c, hc, hxc⟩ := hcover hx
-      have hc1 : c = 1 := mem_bot.mp (hD ▸ hc)
-      rw [hc1, mul_one] at hxc
-      exact inv_mem_iff.mp hxc
-    have hK : K ≠ ⊤ := fun hK ↦ hN (eq_bot_iff.mpr
-      (hNP.trans (disjoint_top.mp (hK ▸ hPK.disjoint)).le))
-    obtain ⟨M, hM, hKM⟩ := (eq_top_or_exists_le_coatom K).resolve_left hK
-    exact hM.1 (top_le_iff.mp (hPK.sup_eq_top ▸ sup_le (hPN'.trans (hmax M hM)) hKM))
-  exact le_centralizer_iff.mp ((hmin D hDn hD).trans inf_le_right)
-
 /-- A step of Huppert's theorem. If the finite group `G` has a normal Sylow `p`-subgroup `P`, and a
-minimal normal subgroup `N ≤ P` that lies in all maximal subgroups and in all nontrivial normal
-subgroups of `G`, and for which `G ⧸ N` is supersolvable, then `N` has order `p`. -/
-private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact p.Prime]
+minimal normal subgroup `N ≤ P` that lies in the Frattini subgroup of `G` and for which `G ⧸ N` is
+supersolvable, then `N` has order `p`. -/
+private theorem natCard_eq_of_le_frattini [Finite G] {p : ℕ} [hp : Fact p.Prime]
     (P : Sylow p G) [hPn : (P : Subgroup G).Normal] {N : Subgroup G} [N.Normal]
-    [IsSupersolvable (G ⧸ N)] (hN : N.IsMinimalNormal) (hNP : N ≤ P)
-    (hmax : ∀ M : Subgroup G, IsCoatom M → N ≤ M)
-    (hmin : ∀ D : Subgroup G, D.Normal → D ≠ ⊥ → N ≤ D) : Nat.card N = p := by
+    [IsSupersolvable (G ⧸ N)] (hN : N.IsMinimalNormal) (hNP : N ≤ P) (hNΦ : N ≤ frattini G) :
+    Nat.card N = p := by
   have : Group.IsNilpotent (P : Subgroup G) := P.isPGroup.isNilpotent
   have hPN : (P : Subgroup G) ≤ centralizer (N : Set G) := hN.le_centralizer_of_isNilpotent
   obtain ⟨K, hK⟩ := exists_right_complement'_of_coprime P.card_coprime_index
   have hcop : (Nat.card K).Coprime p := by
     rw [← hK.symm.index_eq_card]
     exact ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr P.not_dvd_index).symm
+  have hcopP : (Nat.card K).Coprime (Nat.card (P : Subgroup G)) := by
+    rw [← hK.symm.index_eq_card]
+    exact P.card_coprime_index.symm
   let π := QuotientGroup.mk' N
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective _
   have := hPn.map π hπ
   -- `K₀` consists of the elements of `K` that centralize `P ⧸ N`.
   let K₀ : Subgroup G := K ⊓ (centralizer ((P : Subgroup G).map π : Set (G ⧸ N))).comap π
+  have hKK₀ : K ≤ normalizer (K₀ : Set G) := le_normalizer_iff.mpr fun k hk x hx ↦
+    mem_inf.mpr ⟨mul_mem (mul_mem hk (mem_inf.mp hx).1) (inv_mem hk),
+      (inferInstance : (comap π (centralizer _)).Normal).conj_mem x (mem_inf.mp hx).2 k⟩
+  have hcomm : ⁅K₀, (P : Subgroup G)⁆ ≤ N := commutator_le.mpr fun k hk x hx ↦ by
+    have h := mem_centralizer_iff.mp (mem_comap.mp (mem_inf.mp hk).2) (π x) (mem_map_of_mem π hx)
+    rw [← QuotientGroup.ker_mk' N, MonoidHom.mem_ker, map_commutatorElement]
+    exact commutatorElement_eq_one_iff_mul_comm.mpr h.symm
   have hK₀ : K₀ ≤ centralizer (N : Set G) := by
-    refine le_centralizer_of_forall_commutator_mem P.isPGroup hcop hK hNP hN.ne_bot hPN hmax hmin
-      inf_le_left (fun k hk x hx ↦ ?_) fun k hk x hx ↦ ?_
-    · exact mem_inf.mpr ⟨mul_mem (mul_mem hk (mem_inf.mp hx).1) (inv_mem hk),
-        (inferInstance : (comap π (centralizer _)).Normal).conj_mem x (mem_inf.mp hx).2 k⟩
-    · have h := mem_centralizer_iff.mp (mem_comap.mp (mem_inf.mp hk).2) (π x)
-        (mem_map_of_mem π hx)
-      rw [← QuotientGroup.ker_mk' N, MonoidHom.mem_ker, map_commutatorElement]
-      exact commutatorElement_eq_one_iff_mul_comm.mpr h.symm
+    refine (le_centralizer_of_commutator_le_frattini_of_coprime ?_ ?_ (hcomm.trans hNΦ)).trans
+      (centralizer_le (SetLike.coe_subset_coe.mpr hNP))
+    · exact (hcopP.coprime_dvd_left (card_dvd_of_le inf_le_left)).coprime_dvd_right
+        (card_dvd_of_le (hcomm.trans hNP))
+    · exact top_le_iff.mp (hK.sup_eq_top.ge.trans (sup_le_sup_left hKK₀ _))
   have hmem {k : G} (hk : k ∈ K) (hk' : π k ∈ commutator (G ⧸ N) ∨ ∃ a, π k = a ^ (p - 1)) :
       k ∈ centralizer (N : Set G) := by
     refine hK₀ (mem_inf.mpr ⟨hk, mem_comap.mpr (mem_centralizer_iff.mpr fun y hy ↦ ?_)⟩)
@@ -268,18 +213,10 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
   obtain ⟨N, hN, hNP⟩ := exists_isMinimalNormal_le hP
   have := hN.normal
   have := hquot N hN.ne_bot
-  by_cases huniq : ∃ L : Subgroup G, L.IsMinimalNormal ∧ L ≠ N
-  · obtain ⟨L, hL, hLN⟩ := huniq
-    have := hL.normal
-    have := hquot L hL.ne_bot
-    exact .of_disjoint (hL.disjoint_of_ne hN hLN)
-  push Not at huniq
-  have hmin (D : Subgroup G) (hD : D.Normal) (hDbot : D ≠ ⊥) : N ≤ D := by
-    obtain ⟨L, hL, hLD⟩ := exists_isMinimalNormal_le hDbot
-    exact huniq L hL ▸ hLD
   have hprime : (Nat.card N).Prime := by
     by_cases hmax : ∀ M : Subgroup G, IsCoatom M → N ≤ M
-    · exact natCard_eq_of_forall_isCoatom_le P hN hNP hmax hmin ▸ Fact.out
+    · have hNΦ : N ≤ frattini G := by simpa [frattini, Order.radical] using hmax
+      exact natCard_eq_of_le_frattini P hN hNP hNΦ ▸ Fact.out
     push Not at hmax
     obtain ⟨M, hM, hNM⟩ := hmax
     have : Group.IsNilpotent N := (P.isPGroup.to_le hNP).isNilpotent

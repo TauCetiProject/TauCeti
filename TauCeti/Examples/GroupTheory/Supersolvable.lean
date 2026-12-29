@@ -78,9 +78,10 @@ theorem not_isSupersolvable_alternatingGroup_fin_four :
 /-- Supersolvable groups are not closed under extensions: the alternating group on four letters has
 the Klein four-group as a supersolvable normal subgroup, with cyclic quotient of order three, yet it
 is not supersolvable. -/
-example : ∃ N : Subgroup (alternatingGroup (Fin 4)), ∃ _ : N.Normal, IsSupersolvable N ∧
-    IsSupersolvable (alternatingGroup (Fin 4) ⧸ N) ∧
-      ¬ IsSupersolvable (alternatingGroup (Fin 4)) := by
+theorem exists_normal_isSupersolvable_quotient_and_not_isSupersolvable_alternatingGroup_fin_four :
+    ∃ N : Subgroup (alternatingGroup (Fin 4)), ∃ _ : N.Normal, IsSupersolvable N ∧
+      IsSupersolvable (alternatingGroup (Fin 4) ⧸ N) ∧
+        ¬ IsSupersolvable (alternatingGroup (Fin 4)) := by
   have h4 : Nat.card (Fin 4) = 4 := Nat.card_fin 4
   let V := alternatingGroup.kleinFour (Fin 4)
   have hVn : V.Normal := alternatingGroup.normal_kleinFour h4

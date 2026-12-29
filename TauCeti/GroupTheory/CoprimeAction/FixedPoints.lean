@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Conj
@@ -43,6 +44,11 @@ needs only `|H|` coprime to `|S|` and `S` or `H` solvable. Passing to the larges
 subgroup of `H`, so does every coset `g H` of any subgroup `H` with `s • g ∈ g H` for all `s`.
 These counts are what compare the `S`-invariant characters of `Γ` with the characters of `C`.
 
+For subgroups acting by conjugation in a finite group `Γ` there is a consequence for the Frattini
+subgroup `Φ(Γ)`. If `⁅A, P⁆ ≤ Φ(Γ)` has order coprime to `|A|`, then every element of `P` is the
+product of an element of `C_Γ(A)` and one of `Φ(Γ)`. If moreover `P` and the normalizer of `A`
+generate `Γ`, this normalizer is therefore `Γ`, so `⁅A, P⁆ ≤ A` is trivial and `A` centralizes `P`.
+
 ## Main results
 
 * `TauCeti.exists_forall_inr_smul_inl_smul_eq_of_coprime`: an `S`-invariant `X`-orbit contains an
@@ -58,6 +64,9 @@ These counts are what compare the `S`-invariant characters of `Γ` with the char
   `S`-invariant coset) meets `C_Γ(S)`.
 * `TauCeti.exists_mem_centralizer_inv_mul_mem_of_coprime`: the same for a subgroup `K` acting by
   conjugation, whose fixed points are the centralizer of `K`.
+* `TauCeti.le_centralizer_of_commutator_le_frattini_of_coprime`: in a finite group, if
+  `⁅A, P⁆ ≤ Φ(Γ)` has order coprime to `|A|`, and `P` and the normalizer of `A` generate `Γ`, then
+  `A` centralizes `P`.
 * `TauCeti.bijOn_conjClasses_map_subtype_fixedPoints_subgroup_of_coprime` and
   `TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`:
   the conjugacy classes of `C_Γ(S)` correspond to the `S`-invariant conjugacy classes of `Γ`.
@@ -341,6 +350,32 @@ theorem exists_mem_centralizer_inv_mul_mem_of_coprime {K H : Subgroup Γ}
   refine ⟨c, Subgroup.mem_centralizer_iff.mpr fun k hk ↦ mul_inv_eq_iff_eq_mul.mp ?_, hgc⟩
   rw [← he ⟨k, hk⟩]
   exact (FixedPoints.mem_subgroup S Γ c).mp hc _
+
+/-- **Coprime action modulo the Frattini subgroup.** Let `A` and `P` be subgroups of a finite group
+`Γ` such that `P` and the normalizer of `A` generate `Γ`. If the subgroup `⁅A, P⁆` lies in the
+Frattini subgroup of `Γ` and has order coprime to that of `A`, then `A` centralizes `P`. -/
+theorem le_centralizer_of_commutator_le_frattini_of_coprime [Finite Γ] {A P : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card A) (Nat.card (⁅A, P⁆ : Subgroup Γ)))
+    (hP : P ⊔ Subgroup.normalizer (A : Set Γ) = ⊤) (hAP : ⁅A, P⁆ ≤ frattini Γ) :
+    A ≤ Subgroup.centralizer (P : Set Γ) := by
+  have := frattini_nilpotent (G := Γ)
+  have hsolv : Group.IsSolvable (⁅A, P⁆ : Subgroup Γ) :=
+    Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hAP)
+  -- By coprime action the centralizer of `A` covers `P` modulo the Frattini subgroup.
+  have hle : P ≤ Subgroup.normalizer (A : Set Γ) ⊔ frattini Γ := fun x hx ↦ by
+    obtain ⟨c, hc, hxc⟩ := exists_mem_centralizer_inv_mul_mem_of_coprime hcop (.inr hsolv)
+      (g := x) fun k hk ↦ by
+        rw [Subgroup.commutator_comm A P]
+        simpa [commutatorElement_def, mul_assoc] using
+          Subgroup.commutator_mem_commutator (inv_mem hx) hk
+    have hx' : x = c * (x⁻¹ * c)⁻¹ := by simp
+    rw [hx']
+    exact Subgroup.mul_mem_sup (Subgroup.centralizer_le_normalizer _ hc) (hAP (inv_mem hxc))
+  -- So `A` is normal, and `⁅A, P⁆` is a subgroup of `A` of order coprime to that of `A`.
+  have hA : A.Normal := Subgroup.normalizer_eq_top_iff.mp <| frattini_nongenerating <|
+    top_le_iff.mp (hP.ge.trans (sup_le hle le_sup_left))
+  exact Subgroup.commutator_eq_bot_iff_le_centralizer.mp
+    ((Subgroup.disjoint_of_coprime_natCard hcop).eq_bot_of_ge (Subgroup.commutator_le_left A P))
 
 end Translation
 
