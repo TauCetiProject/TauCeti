@@ -82,7 +82,7 @@ example (n : ℕ) :
   have hm : Monotone fun s : ℕ => Finset.range (s / 2) :=
     fun _ _ h => Finset.range_subset_range.mpr (Nat.div_le_div_right h)
   have hi : (stageLimit fun s : ℕ => Finset.range (s / 2)).Infinite := by
-    apply (stageLimit_infinite_iff hm).mpr
+    apply (stageLimit_infinite_iff hm.directed_le).mpr
     intro k
     refine ⟨2 * k, ?_⟩
     simp

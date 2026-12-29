@@ -61,13 +61,13 @@ theorem stageAtCard_dom {A : ℕ → Finset α} {n : ℕ} :
 /-- An increasing enumeration with infinite limit has a total cardinality clock. -/
 def cardClock (A : ℕ → Finset α) (hA : Monotone A) (hInf : (stageLimit A).Infinite)
     (n : ℕ) : ℕ :=
-  Nat.find ((stageLimit_infinite_iff hA).mp hInf n)
+  Nat.find ((stageLimit_infinite_iff hA.directed_le).mp hInf n)
 
 /-- The total cardinality clock gives the result of the partial search. -/
 theorem cardClock_mem_stageAtCard {A : ℕ → Finset α} (hA : Monotone A)
     (hInf : (stageLimit A).Infinite) (n : ℕ) : cardClock A hA hInf n ∈ stageAtCard A n := by
   rw [mem_stageAtCard, cardClock]
-  let H := (stageLimit_infinite_iff hA).mp hInf n
+  let H := (stageLimit_infinite_iff hA.directed_le).mp hInf n
   exact ⟨Nat.find_spec H, fun _ ht => Nat.lt_of_not_ge (Nat.find_min H ht)⟩
 
 /-- By stage `s` the cardinality clock for `n` has rung exactly when the source has at least
@@ -204,7 +204,7 @@ theorem computableIn_cardClock {ι : Type*} [Primcodable ι] {O : Set (ℕ →. 
     (hm : ∀ i, Monotone (A i)) (hi : ∀ i, (stageLimit (A i)).Infinite) :
     ComputableIn₂ O fun i n => cardClock (A i) (hm i) (hi i) n :=
   ComputableIn.find (computableIn_cardTest hA)
-    fun p => (stageLimit_infinite_iff (hm p.1)).mp (hi p.1) p.2
+    fun p => (stageLimit_infinite_iff (hm p.1).directed_le).mp (hi p.1) p.2
 
 /-- Reading effective stages at their cardinality clocks is uniformly computable in the
 same oracles. -/

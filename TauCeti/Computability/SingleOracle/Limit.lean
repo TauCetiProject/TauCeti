@@ -141,7 +141,7 @@ theorem evaln_setAnswers_eq_some_of_forall_notMem_fresh (hA : Monotone A)
     (hst : s ≤ t) (hfresh : ∀ t', s ≤ t' → t' < t → ∀ z, z < d.use → z ∉ fresh A t') :
     evaln (setAnswers (A t)) k c n = some d :=
   evaln_eq_some_of_eqOn h <| eqOn_setAnswers_iff.2 fun z hz =>
-    agrees_of_no_fresh_below hA hst hfresh z hz
+    mem_iff_mem_of_forall_notMem_fresh hst (hA hst) fun t' h₁ h₂ => hfresh t' h₁ h₂ z hz
 
 /-- **Preservation in the limit.** Under monotone stages, if a run against the set oracle of `A s`
 succeeds and no number below its use enters after stage `s`, then it succeeds with the same output
@@ -151,7 +151,8 @@ theorem evaln_setAnswers_stageLimit_eq_some_of_forall_notMem_fresh (hA : Monoton
     (hfresh : ∀ t, s ≤ t → ∀ z, z < d.use → z ∉ fresh A t) :
     evaln (setAnswers (stageLimit A)) k c n = some d :=
   evaln_eq_some_of_eqOn h <| eqOn_setAnswers_iff.2 fun z hz =>
-    limit_agrees_of_no_fresh_below hA hfresh z hz
+    mem_iff_mem_stageLimit_of_forall_notMem_fresh (fun _ hr => hA hr.le)
+      fun t ht => hfresh t ht z hz
 
 end Oracle.Single.Code
 
