@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
@@ -30,6 +31,9 @@ and surjectivity without choosing a presentation of derivations on the determina
 ## Main declarations
 
 * `TauCeti.GeneralLinear.tangentMatrix`: evaluate a tangent derivation on the generic entries.
+* `TauCeti.GeneralLinear.map_fst_pointsMulEquiv_dualNumberPoint` and
+  `TauCeti.GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint`: the matrix of the dual-number
+  point `1 + ε d` is `1 + ε X`, for `X` the matrix of `d`.
 * `TauCeti.GeneralLinear.trace_tangentMatrix`: the derivative of the determinant is matrix trace.
 * `TauCeti.GeneralLinear.iterate_leftInvariantDerivation_genericMatrix`: the left-invariant vector
   field of a tangent vector acts on the generic matrix `x` by `Dᵐ x = x Xᵐ`.
@@ -60,7 +64,7 @@ namespace TauCeti
 
 namespace GeneralLinear
 
-open TrivSqZeroExt WithConv
+open _root_.TrivSqZeroExt WithConv
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -120,6 +124,25 @@ theorem tangentMatrix_mapValue {C : Type*} [CommRing C] [Algebra R C]
   ext i j
   rw [Matrix.map_apply, tangentMatrix_apply, tangentMatrix_apply, Derivation.mapValue_apply]
   exact Bialgebra.CounitAlgebra.algEquivSelf_map φ _
+
+/-- The matrix of the dual-number point `1 + ε d` of `GLₙ` is `1` modulo `ε`. -/
+theorem map_fst_pointsMulEquiv_dualNumberPoint (d : Derivation R (H (R := R) n)
+    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) :
+    (pointsMulEquiv n d.dualNumberPoint : Matrix (Fin n) (Fin n) (DualNumber B)).map fst = 1 := by
+  ext i j
+  rw [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    Derivation.dualNumberPoint_apply, coordinateHopfAlgebra_counit_X, fst_add, fst_inl, fst_inr,
+    add_zero, Matrix.one_apply, apply_ite (algebraMap R B), map_one, map_zero]
+
+/-- The infinitesimal part of the matrix of the dual-number point `1 + ε d` of `GLₙ` is the matrix
+of the tangent vector `d`. -/
+theorem map_snd_pointsMulEquiv_dualNumberPoint (d : Derivation R (H (R := R) n)
+    (Bialgebra.CounitAlgebra R (H (R := R) n) B)) :
+    (pointsMulEquiv n d.dualNumberPoint : Matrix (Fin n) (Fin n) (DualNumber B)).map snd =
+      tangentMatrix n d := by
+  ext i j
+  rw [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    Derivation.dualNumberPoint_apply, tangentMatrix_apply, snd_add, snd_inl, snd_inr, zero_add]
 
 private theorem tangentPoint_matrix_snd (d : Derivation R (H (R := R) n)
     (Bialgebra.CounitAlgebra R (H (R := R) n) B)) (i j : Fin n) :

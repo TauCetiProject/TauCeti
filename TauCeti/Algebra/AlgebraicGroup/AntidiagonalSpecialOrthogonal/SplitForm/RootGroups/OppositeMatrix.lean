@@ -63,7 +63,7 @@ theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' :
   have h2 := r.i_ne_rev
   have h3 := r.j_ne_rev
   have h4 := r.j_ne_rev_i
-  have h5 : r.i ≠ r.j.rev := fun h ↦ h4 (by rw [h, Fin.rev_rev])
+  have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
   refine mulVec_injective (funext fun x ↦ ?_)
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
   ext p
@@ -186,7 +186,7 @@ theorem splitFormRootMatrix_mul_splitFormRootMatrix_opposite (α : SplitFormRoot
     have h2 := r.i_ne_rev
     have h3 := r.j_ne_rev
     have h4 := r.j_ne_rev_i
-    have h5 : r.i ≠ r.j.rev := fun h ↦ h4 (by rw [h, Fin.rev_rev])
+    have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
     simp only [SplitFormRootIndex.root_long_dotProduct_self,
       SplitFormRootIndex.diagonalTorusWeight_dotProduct_root, SplitFormRootIndex.i_long,
       SplitFormRootIndex.j_long] at he

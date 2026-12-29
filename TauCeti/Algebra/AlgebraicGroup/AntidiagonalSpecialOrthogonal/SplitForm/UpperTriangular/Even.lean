@@ -38,6 +38,12 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular
   `mem_quotientPointsSubgroup_evenHopfIdeal_iff`: a point of `SO(q_{2n})` lies in `B` exactly when
   its matrix is upper triangular.
 
+In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
+
+* `splitEvenDetKernelRestriction`: the coordinate morphism of the closed immersion
+  `SO(q_{2n}) → ker(det)`, with `splitEvenDetKernelRestriction_comp` to compare morphisms out of
+  the two coordinate algebras.
+
 ## References
 
 * B. Conrad, *Reductive group schemes*, Appendix C, Definition C.2.10 (p. 317), for
@@ -296,3 +302,54 @@ theorem mem_quotientPointsSubgroup_evenHopfIdeal_iff {A : Type w} [CommRing A] [
     ← pointsMulEquiv_mapPointsFunctor_evenRestriction]
 
 end TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular
+
+/-! ### The inclusion of `SO(q_{2n})` into `ker(det)` -/
+
+namespace TauCeti.AntidiagonalSpecialOrthogonal
+
+universe u
+
+variable (R : Type u) [CommRing R] (n : ℕ) [NeZero n]
+
+/-- **Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})`**: the coordinate
+morphism of the closed immersion of the kernel of the Dickson invariant into `ker(det)`. -/
+noncomputable def splitEvenDetKernelRestriction :
+    QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶
+      QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n :=
+  CommHopfAlgCat.liftQuotient _ (SplitFormUpperTriangular.evenRestriction R n)
+    fun _ hx ↦ SplitFormUpperTriangular.evenRestriction_eq_zero_of_mem R n hx
+
+/-- Restricting functions from `GL_{2n}` to `ker(det)` and then to `SO(q_{2n})` is restricting them
+to `SO(q_{2n})`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_splitEvenDetKernelRestriction :
+    CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+        (QuadraticOrthogonal.detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+      splitEvenDetKernelRestriction R n = SplitFormUpperTriangular.evenRestriction R n :=
+  CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` is surjective. -/
+theorem splitEvenDetKernelRestriction_surjective :
+    Function.Surjective (splitEvenDetKernelRestriction R n).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    (SplitFormUpperTriangular.evenRestriction_surjective R n)
+
+variable {R n} in
+/-- A morphism `g` out of the coordinate algebra of `SO(q_{2n})` and a morphism `f` out of that of
+`ker(det)` which agree on functions on `O(q_{2n})` agree on functions on `ker(det)`. -/
+theorem splitEvenDetKernelRestriction_comp {K : CommHopfAlgCat.{u} R}
+    {g : QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n ⟶ K}
+    {f : QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶ K}
+    (h : CommHopfAlgCat.mkQuotient
+        (QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+        (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) ≫ g =
+      CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+            (splitForm R (2 * n))) ≫ f) :
+    splitEvenDetKernelRestriction R n ≫ g = f := by
+  refine CommHopfAlgCat.mkQuotient_hom_ext ?_
+  rw [mkQuotient_comp_splitEvenDetKernelRestriction_assoc,
+    SplitFormUpperTriangular.evenRestriction_def, Category.assoc, h,
+    CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc]
+
+end TauCeti.AntidiagonalSpecialOrthogonal

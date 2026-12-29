@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootGroups.Index
 public import Mathlib.Algebra.DualNumber
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
+import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 
 /-!
 # The infinitesimal matrices preserving the split quadratic form
@@ -34,7 +34,7 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 public section
 
 open Matrix DualNumber
-open TauCeti.QuadraticForm (splitForm polar_splitForm_single map_splitForm map_polar_splitForm)
+open TauCeti.QuadraticForm (splitForm polar_splitForm_single map_splitForm)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
@@ -89,19 +89,9 @@ theorem polar_splitForm_mulVec_eq_zero_of_dualNumber {N : Matrix (Fin l) (Fin l)
     (hN : N.map TrivSqZeroExt.fst = 1)
     (h : ∀ x, splitForm A[ε] l (N *ᵥ x) = splitForm A[ε] l x) (x : Fin l → A) :
     QuadraticMap.polar (splitForm A l) x (N.map TrivSqZeroExt.snd *ᵥ x) = 0 := by
-  let f : A →+* A[ε] := TrivSqZeroExt.inlHom A A
-  have hx : N *ᵥ (f ∘ x) = f ∘ x + (ε : A[ε]) • (f ∘ (N.map TrivSqZeroExt.snd *ᵥ x)) := by
-    funext i
-    refine TrivSqZeroExt.ext ?_ ?_
-    · have h1 := congrFun (congrArg (· *ᵥ x) hN) i
-      simp only [one_mulVec] at h1
-      simpa [mulVec, dotProduct, f, TrivSqZeroExt.fst_sum] using h1
-    · simp [mulVec, dotProduct, f, TrivSqZeroExt.fst_sum, TrivSqZeroExt.snd_sum, mul_comm]
-  have h2 := h (f ∘ x)
-  rw [hx, QuadraticMap.map_add (splitForm A[ε] l), QuadraticMap.map_smul,
-    QuadraticMap.polar_smul_right, ← map_polar_splitForm, DualNumber.eps_mul_eps, zero_smul,
-    add_zero, add_eq_left] at h2
-  simpa [f] using congrArg TrivSqZeroExt.snd h2
+  have hext : splitForm A[ε] l = (splitForm A l).extendScalars A[ε] :=
+    (QuadraticForm.eq_extendScalars_iff A[ε]).mpr fun v ↦ (map_splitForm (algebraMap A A[ε]) v).symm
+  exact QuadraticForm.polar_map_snd_mulVec_eq_zero_of_dualNumber _ hN (by rwa [← hext]) x
 
 section Decomposition
 

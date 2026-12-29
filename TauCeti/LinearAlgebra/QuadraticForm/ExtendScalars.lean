@@ -93,6 +93,8 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   with a vector with coordinates in `K` is the linear form with coefficients `b_Q(a, eᵢ)`.
 * `QuadraticForm.extendScalars_apply_inl_add_inr`: over the dual numbers, the coefficient of
   `ε` is the polar pairing.
+* `QuadraticForm.polar_map_snd_mulVec_eq_zero_of_dualNumber`: if `1 + ε M` preserves the extension
+  to the dual numbers, then `x` and `M x` are orthogonal for the polar form.
 * `QuadraticForm.toMatrix'_polarBilin_extendScalars`: the Gram matrix of the polar form of the
   extension is the image of the Gram matrix of the polar form of `Q`.
 * `QuadraticForm.extendScalars_self`, `QuadraticForm.extendScalars_extendScalars`: extension to
@@ -137,7 +139,7 @@ public section
 
 noncomputable section
 
-open scoped Polynomial TensorProduct
+open scoped Matrix Polynomial TensorProduct
 
 open LinearMap (BilinForm)
 
@@ -280,6 +282,26 @@ theorem extendScalars_apply_inl_add_inr (Q : QuadraticForm K (ι → K)) (v w : 
     polar_smul_right, polar_extendScalars_algebraMap_comp]
   simp only [hinr, f, smul_eq_mul, ε, DualNumber.eps_pow_two, zero_mul, add_zero,
     TrivSqZeroExt.algebraMap_eq_inl]
+
+/-- If the matrix `N = 1 + ε M` over the dual numbers preserves the extension of `Q`, then `x` and
+`M x` are orthogonal for the polar form of `Q`, for every `x`. -/
+theorem polar_map_snd_mulVec_eq_zero_of_dualNumber (Q : QuadraticForm K (ι → K))
+    {N : Matrix ι ι (DualNumber K)} (hN : N.map TrivSqZeroExt.fst = 1)
+    (h : ∀ x, Q.extendScalars (DualNumber K) (N *ᵥ x) = Q.extendScalars (DualNumber K) x)
+    (x : ι → K) : polar Q x (N.map TrivSqZeroExt.snd *ᵥ x) = 0 := by
+  have hx : N *ᵥ (algebraMap K (DualNumber K) ∘ x) = fun i ↦
+      TrivSqZeroExt.inl (x i) + TrivSqZeroExt.inr ((N.map TrivSqZeroExt.snd *ᵥ x) i) := by
+    funext i
+    refine TrivSqZeroExt.ext ?_ ?_
+    · have h1 := congrFun (congrArg (· *ᵥ x) hN) i
+      simp only [Matrix.one_mulVec] at h1
+      simpa [Matrix.mulVec, dotProduct, TrivSqZeroExt.fst_sum, TrivSqZeroExt.algebraMap_eq_inl]
+        using h1
+    · simp [Matrix.mulVec, dotProduct, TrivSqZeroExt.snd_sum, TrivSqZeroExt.algebraMap_eq_inl,
+        mul_comm]
+  have h2 := h (algebraMap K (DualNumber K) ∘ x)
+  rw [hx, extendScalars_apply_inl_add_inr, extendScalars_apply_algebraMap_comp] at h2
+  simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h2
 
 /-- The Gram matrix of the polar form of the extension is the image of the Gram matrix of the
 polar form of `Q`. -/

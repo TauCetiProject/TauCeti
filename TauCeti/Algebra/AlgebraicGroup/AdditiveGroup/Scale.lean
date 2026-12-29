@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
 # Scaling the additive group
@@ -38,38 +39,27 @@ section Hom
 variable {R : Type u} [CommSemiring R]
 
 /-- **Multiplication by `c` on `𝔾ₐ`**, as the endomorphism `x ↦ c x` of its coordinate bialgebra
-`R[x]`. -/
+`R[x]`: the bialgebra map induced by multiplication by `c` on `R`. -/
 noncomputable def scaleBialgHom (c : R) : SymmetricAlgebra R R →ₐc[R] SymmetricAlgebra R R :=
-  BialgHom.ofAlgHom (SymmetricAlgebra.lift (ι R R ∘ₗ LinearMap.lsmul R R c))
-    (by
-      apply SymmetricAlgebra.algHom_ext
-      apply LinearMap.ext_ring
-      simp [algebraMapInv_ι])
-    (by
-      apply SymmetricAlgebra.algHom_ext
-      apply LinearMap.ext_ring
-      simp [comul_ι])
+  mapBialgHom (LinearMap.lsmul R R c)
 
 /-- Multiplication by `c` sends the coordinate function `ι r` to `ι (c r)`. -/
 @[simp]
-theorem scaleBialgHom_ι (c r : R) : scaleBialgHom c (ι R R r) = ι R R (c * r) :=
-  (SymmetricAlgebra.lift_ι_apply _ _).trans (by simp)
+theorem scaleBialgHom_ι (c r : R) : scaleBialgHom c (ι R R r) = ι R R (c * r) := by
+  rw [scaleBialgHom, mapBialgHom_ι, LinearMap.lsmul_apply, smul_eq_mul]
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem scaleBialgHom_one : scaleBialgHom (1 : R) = BialgHom.id R (SymmetricAlgebra R R) := by
-  apply BialgHom.coe_toAlgHom_injective
-  apply SymmetricAlgebra.algHom_ext
-  apply LinearMap.ext_ring
-  simp
+  have h : LinearMap.lsmul R R (1 : R) = LinearMap.id := LinearMap.ext fun r ↦ by simp
+  rw [scaleBialgHom, h, mapBialgHom_id]
 
 /-- Multiplication by `c` and then by `d` is multiplication by `c * d`. -/
 theorem scaleBialgHom_comp_scaleBialgHom (c d : R) :
     (scaleBialgHom c).comp (scaleBialgHom d) = scaleBialgHom (c * d) := by
-  apply BialgHom.coe_toAlgHom_injective
-  apply SymmetricAlgebra.algHom_ext
-  apply LinearMap.ext_ring
-  simp
+  have h : LinearMap.lsmul R R c ∘ₗ LinearMap.lsmul R R d = LinearMap.lsmul R R (c * d) :=
+    LinearMap.ext fun r ↦ by simp [mul_assoc]
+  rw [scaleBialgHom, scaleBialgHom, mapBialgHom_comp_mapBialgHom, h, scaleBialgHom]
 
 /-- Multiplication by a unit is an automorphism, so it is surjective on functions. -/
 theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :

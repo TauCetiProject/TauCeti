@@ -57,17 +57,6 @@ open TauCeti.QuadraticForm (splitForm)
 
 universe u v w
 
-/-- A torus acting on `x : 𝔾ₐ → G` through a character, after a closed immersion `G → G'`, does so
-in `G`. -/
-theorem BialgHom.HasConjugationWeight.of_comp {R H H' X : Type*} [CommSemiring R] [CommSemiring H]
-    [Bialgebra R H] [CommSemiring H'] [Bialgebra R H'] [CommMonoid X]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    {f : H' →ₐc[R] H} (hf : Function.Surjective f)
-    (h : (x.comp f).HasConjugationWeight (π.comp f) α) : x.HasConjugationWeight π α := by
-  rw [hasConjugationWeight_iff] at h ⊢
-  apply mapDomain_injective_of_surjective f hf
-  simpa only [mapDomain_comp, MonoidHom.comp_apply, ← map_mul] using h
-
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
 variable {R : Type u} [CommRing R] {l : ℕ}
@@ -106,37 +95,6 @@ theorem hasConjugationWeight_splitFormRootSubgroupCoordinateMap (α : SplitFormR
     splitFormDiagonalTorusPoints_mul_splitFormRootSubgroupPoints_mul_inv,
     DiagonalizableGroup.charOfPoint_apply_coe, MulEquiv.apply_symm_apply, toAdd_ofAdd]
 
-/-! ### The tangent matrix of a dual-number point -/
-
-section Tangent
-
-variable (d : Derivation R (GeneralLinear.coordinateHopfAlgebra R l)
-  (Bialgebra.CounitAlgebra R (GeneralLinear.coordinateHopfAlgebra R l) R))
-
-/-- The matrix of the point `1 + ε d` of `GL_l` is `1` modulo `ε`. -/
-private theorem map_fst_pointsMulEquiv_dualNumberPoint :
-    (GeneralLinear.pointsMulEquiv l d.dualNumberPoint : Matrix (Fin l) (Fin l) (DualNumber R)).map
-      TrivSqZeroExt.fst = 1 := by
-  ext i j
-  rw [Matrix.map_apply, GeneralLinear.pointsMulEquiv_apply,
-    GeneralLinear.pointToGeneralLinear_apply,
-    Derivation.dualNumberPoint_apply, GeneralLinear.coordinateHopfAlgebra_counit_X,
-    TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, add_zero,
-    Algebra.algebraMap_self, RingHom.id_apply, Matrix.one_apply]
-
-/-- The infinitesimal part of the matrix of the point `1 + ε d` of `GL_l` is the matrix of the
-tangent vector `d`. -/
-private theorem map_snd_pointsMulEquiv_dualNumberPoint :
-    (GeneralLinear.pointsMulEquiv l d.dualNumberPoint : Matrix (Fin l) (Fin l) (DualNumber R)).map
-      TrivSqZeroExt.snd = GeneralLinear.tangentMatrix l d := by
-  ext i j
-  rw [Matrix.map_apply, GeneralLinear.pointsMulEquiv_apply,
-    GeneralLinear.pointToGeneralLinear_apply,
-    Derivation.dualNumberPoint_apply, GeneralLinear.tangentMatrix_apply, TrivSqZeroExt.snd_add,
-    TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add]
-
-end Tangent
-
 /-! ### Root groups of a closed subgroup containing the torus and the root subgroups -/
 
 section ClosedSubgroup
@@ -171,8 +129,7 @@ private theorem pointsMulEquiv_restriction {A : Type w} [CommRing A] [Algebra R 
     (GeneralLinear.pointsMulEquiv l ((restriction ρ).mapDomain p) : Matrix (Fin l) (Fin l) A) =
       matrixOf ρ p := by
   rw [matrixOf, ← QuadraticOrthogonal.detKernelPointsMulEquiv_coe, restriction,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  rfl
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply, CommHopfAlgCat.coe_quotientPointsHom]
 
 variable {x : SplitFormRootIndex l → (H ⟶ AdditiveGroup.coordinateHopfAlgebra R)}
   (hx : ∀ α, ρ ≫ x α = splitFormRootSubgroupCoordinateMap α R)
@@ -188,7 +145,8 @@ private theorem matrixOf_signedRootHom (α : SplitFormRootIndex l) {A : Type w} 
     [Algebra R A] (a : A) :
     matrixOf ρ ((signedRootHom x α).hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
       splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
-  have h : (signedRootHom x α).hom = (scaleBialgHom ((α.sign : ℤ) : R)).comp (x α).hom := rfl
+  have h : (signedRootHom x α).hom = (scaleBialgHom ((α.sign : ℤ) : R)).comp (x α).hom := by
+    rw [signedRootHom, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
   have h' : (splitFormRootSubgroupCoordinateMap α R).hom = (x α).hom.comp ρ.hom := by
     rw [← hx, _root_.CommHopfAlgCat.hom_comp]
   rw [h, BialgHom.mapDomain_scaleBialgHom_comp, matrixOf, ← MonoidHom.comp_apply,
@@ -229,8 +187,8 @@ private theorem exists_dualNumber_matrix (z : Module.Dual R (Bialgebra.Cotangent
     (ρ.hom.mapDomain D.dualNumberPoint)).property, ?_⟩
   have h := pointsMulEquiv_restriction ρ D.dualNumberPoint
   rw [Derivation.mapDomain_dualNumberPoint, matrixOf] at h
-  rw [← h, map_fst_pointsMulEquiv_dualNumberPoint, map_snd_pointsMulEquiv_dualNumberPoint,
-    tangentMap_apply]
+  rw [← h, GeneralLinear.map_fst_pointsMulEquiv_dualNumberPoint,
+    GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint, tangentMap_apply]
   exact ⟨rfl, rfl⟩
 
 include hx in
@@ -244,7 +202,7 @@ private theorem splitFormRootTangent_mem (α : SplitFormRootIndex l) :
   have h : tangentMap ρ (Derivation.dualCotangentMap (signedRootHom x α).hom y) =
       ((α.sign : ℤ) : R) • splitFormRootTangent α := by
     rw [tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
-      LinearEquiv.apply_symm_apply, ← map_snd_pointsMulEquiv_dualNumberPoint,
+      LinearEquiv.apply_symm_apply, ← GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint,
       ← Derivation.mapDomain_dualNumberPoint, ← Derivation.mapDomain_dualNumberPoint,
       dualNumberPoint_gaTangentLinearEquiv_symm, pointsMulEquiv_restriction,
       matrixOf_signedRootHom ρ hx]
@@ -274,8 +232,8 @@ private theorem single_sub_single_rev_mem {i : Fin l} (hi : i ≠ i.rev) :
   have hπ : T.coordinateMap.hom.comp (restriction ρ) =
       GeneralLinear.weightTorusCoordinateBialgHom (S := R) (diagonalTorusWeight.{u} l) := by
     rw [← GeneralLinear.hom_weightTorusCoordinateMap,
-      ← mkQuotient_comp_splitFormDiagonalTorusCoordinateMap, ← hT]
-    rfl
+      ← mkQuotient_comp_splitFormDiagonalTorusCoordinateMap, ← hT, restriction,
+      _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_assoc]
   rw [tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
     LinearEquiv.apply_symm_apply, ← LinearMap.comp_apply (derivationComp T.coordinateMap.hom),
     ← derivationComp_comp,
@@ -286,8 +244,8 @@ private theorem single_sub_single_rev_mem {i : Fin l} (hi : i ≠ i.rev) :
       (Finsupp.equivFunOnFinite.symm (diagonalTorusWeight.{u} l a)))).toAdd =
         (if a = i then 1 else 0) - (if a = i.rev then 1 else 0) := by
     rw [← diagonalTorusWeight_dotProduct, ← DiagonalizableGroup.pairing_def,
-      SplitTorus.pairing_ofAdd_cocharEquiv_symm]
-    rfl
+      SplitTorus.pairing_ofAdd_cocharEquiv_symm, dotProduct]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.equivFunOnFinite_symm_apply_apply]
   ext p q
   simp only [hw, Matrix.sub_apply, single_apply, diagonal_apply]
   by_cases h : p = q
@@ -382,8 +340,7 @@ noncomputable def rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) : T.
           (SplitFormRootIndex.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩)).opposite := by
       refine (SplitFormRootIndex.isStandard_ofRoot _).opposite.ofRoot_eq ?_ _
       rw [SplitFormRootIndex.root_opposite, SplitFormRootIndex.root_ofRoot,
-        P.root_reflectionPerm, P.reflection_apply_self]
-      rfl
+        P.root_reflectionPerm, P.reflection_apply_self, FunLike.coe_neg]
     apply matrixOf_injective hρ
     rw [hopp]
     simp only [matrixOf_mul, matrixOf_signedRootHom ρ hx]
@@ -395,6 +352,14 @@ noncomputable def rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) : T.
     congr 2
     exact funext fun j ↦ SplitTorus.toAdd_weightCharacter _ j
 
+/-- The root groups of `rootGroupsOfSurjective` are the signed root subgroups of the standard
+indices. -/
+private theorem rootHom_rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) (i : ι) :
+    (rootGroupsOfSurjective ρ hx hT hroot hcoroot hρ).rootHom i =
+      signedRootHom x (.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩)) :=
+  -- The field `rootHom` of the structure `rootGroupsOfSurjective`.
+  (rfl)
+
 /-- On points, the root group of a root `P.root i` is `a ↦ x_α(sign α · a)`, where `α` is the
 standard index of the root. -/
 theorem detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (hρ : Function.Surjective ρ.hom)
@@ -404,9 +369,8 @@ theorem detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (hρ : Functio
         ((rootGroupsOfSurjective ρ hx hT hroot hcoroot hρ).rootPoints i (.ofAdd a))) :
       GL (Fin l) A) : Matrix (Fin l) (Fin l) A) =
         splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
-  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, ← matrixOf_signedRootHom ρ hx,
-    ← hα.ofRoot_eq h ((hroot _).mp ⟨i, rfl⟩)]
-  rfl
+  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, rootHom_rootGroupsOfSurjective,
+    hα.ofRoot_eq h, ← matrixOf_signedRootHom ρ hx, matrixOf]
 
 end ClosedSubgroup
 

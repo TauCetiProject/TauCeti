@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 # The root data of the split special orthogonal groups on the character lattice of a split torus
 
 The character lattice of a split torus of rank `m` is `ULift (Fin m) →₀ ℤ`. The root datum of
-`SO_{2m+1}` (`TauCeti.soOddRootDatum`) has the weight lattice `ULift (Fin m) → ℤ`, and that of
+`SO_{2m+1}` (`TauCeti.soOddRootDatum`), which is the dual of that of `Sp₂ₘ`
+(`TauCeti.Symplectic.diagonalRootDatum`), has the weight lattice `ULift (Fin m) → ℤ`, and that of
 `SO_{2m}` (`TauCeti.DynkinType.typeDClassicalRootDatum`) has the weight lattice `Fin m → ℤ`. This
 file transports both to `ULift (Fin m) →₀ ℤ`.
 
@@ -45,28 +46,6 @@ universe u
 
 variable {m : ℕ}
 
-/-- An integral vector of squared length `2` is `e_a - e_b`, `e_a + e_b` or `-(e_a + e_b)`, for
-distinct `a` and `b`. -/
-theorem exists_eq_single_sub_or_add_or_neg_add {x : ULift.{u} (Fin m) → ℤ} (hx : x ⬝ᵥ x = 2) :
-    ∃ a b : Fin m, a ≠ b ∧ (x = Pi.single (ULift.up a) 1 - Pi.single (ULift.up b) 1 ∨
-      x = Pi.single (ULift.up a) 1 + Pi.single (ULift.up b) 1 ∨
-      x = -(Pi.single (ULift.up a) 1 + Pi.single (ULift.up b) 1)) := by
-  have hy : (fun k ↦ x (ULift.up k)) ⬝ᵥ (fun k ↦ x (ULift.up k)) = 2 := by
-    rw [← hx]
-    exact Equiv.ulift.symm.sum_comp fun k ↦ x k * x k
-  obtain ⟨a, b, hab, h⟩ :=
-    TypeDRoot.exists_eq_single_sub_or_add_or_neg_add ⟨fun k ↦ x (ULift.up k), hy⟩
-  have hs (k c : Fin m) : (Pi.single k 1 : Fin m → ℤ) c =
-      (Pi.single (ULift.up k) 1 : ULift.{u} (Fin m) → ℤ) (ULift.up c) := by
-    simp only [Pi.single_apply, ULift.up_inj]
-  refine ⟨a, b, hab, h.imp ?_ (Or.imp ?_ ?_)⟩
-  all_goals
-    intro h
-    funext ⟨c⟩
-    have h' := congrFun h c
-    simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, hs] at h' ⊢
-    exact h'
-
 /-! ### Odd rank -/
 
 section Odd
@@ -83,25 +62,26 @@ noncomputable def oddRootDatum :
 
 variable {m}
 
-/-- The coordinates of a root of `oddRootDatum` are those of the root of `soOddRootDatum`. -/
+/-- The coordinates of a root of `oddRootDatum` are those of the corresponding coroot of the root
+datum of `Sp₂ₘ` (`TauCeti.Symplectic.diagonalRootDatum`), which is the dual of that of
+`SO_{2m+1}`. -/
 @[simp]
 theorem coe_oddRootDatum_root (i : GLSymplecticFin.RootSubgroupIndex m) :
     ⇑((oddRootDatum.{u} m).root i) = (Symplectic.diagonalRootDatum.{u} m).coroot i := by
-  rw [← soOddRootDatum_root]
-  rfl
+  simp [oddRootDatum, RootPairing.map]
 
-/-- The coroots of `oddRootDatum` are those of `soOddRootDatum`. -/
+/-- The coroots of `oddRootDatum` are the corresponding roots of the root datum of `Sp₂ₘ`
+(`TauCeti.Symplectic.diagonalRootDatum`). -/
 @[simp]
 theorem oddRootDatum_coroot (i : GLSymplecticFin.RootSubgroupIndex m) :
     (oddRootDatum.{u} m).coroot i = (Symplectic.diagonalRootDatum.{u} m).root i := by
-  rw [← soOddRootDatum_coroot]
-  rfl
+  simp [oddRootDatum, RootPairing.map]
 
 /-- The pairing of `oddRootDatum` is the split-torus dot pairing. -/
+@[simp]
 theorem oddRootDatum_toLinearMap_apply (x y : ULift.{u} (Fin m) →₀ ℤ) :
     (oddRootDatum.{u} m).toLinearMap x y = SplitTorus.dotPairing y ⇑x := by
-  rw [← soOddRootDatum_toLinearMap_apply]
-  rfl
+  simp [oddRootDatum, RootPairing.map]
 
 /-- **The coroots of `SO_{2m+1}`**: `(α · α) ⟨x, α^∨⟩ = 2 (x · α)`. -/
 theorem dotProduct_self_mul_oddRootDatum_toLinearMap_coroot
@@ -130,7 +110,9 @@ theorem exists_oddRootDatum_root_eq_iff {x : ULift.{u} (Fin m) → ℤ} :
     | positiveSum i j hij => simp [hij.ne, hij.ne']
     | negativeSum i j hij => simp [hij.ne, hij.ne']
   · rintro (hx | hx)
-    · obtain ⟨a, b, hab, rfl | rfl | rfl⟩ := exists_eq_single_sub_or_add_or_neg_add hx
+    · obtain ⟨⟨a⟩, ⟨b⟩, hab, rfl | rfl | rfl⟩ :=
+        exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two hx
+      all_goals replace hab : a ≠ b := fun h ↦ hab (congrArg ULift.up h)
       · exact ⟨.difference a b hab, by simp⟩
       · rcases lt_or_gt_of_ne hab with h | h
         · exact ⟨.positiveSum a b h, by simp⟩
@@ -164,21 +146,18 @@ variable {m}
 @[simp]
 theorem evenRootDatum_root_apply (x : TypeDRoot m) (k : ULift.{u} (Fin m)) :
     (evenRootDatum.{u} m).root x k = x.val k.down := by
-  rw [← typeDClassicalRootDatum_root]
-  rfl
+  simp [evenRootDatum, RootPairing.map]
 
 /-- The coroot of the root `x` of `evenRootDatum` is the vector `x`. -/
 @[simp]
 theorem evenRootDatum_coroot (x : TypeDRoot m) : (evenRootDatum.{u} m).coroot x = x.val := by
-  rw [← typeDClassicalRootDatum_coroot]
-  rfl
+  simp [evenRootDatum, RootPairing.map]
 
 /-- The pairing of `evenRootDatum` is the dot product. -/
 @[simp]
 theorem evenRootDatum_toLinearMap_apply (x : ULift.{u} (Fin m) →₀ ℤ) (y : Fin m → ℤ) :
     (evenRootDatum.{u} m).toLinearMap x y = (fun k ↦ x (ULift.up k)) ⬝ᵥ y := by
-  rw [← typeDClassicalRootDatum_toLinearMap_apply]
-  rfl
+  simp [evenRootDatum, RootPairing.map, dotProduct]
 
 /-- The dot product of a vector with a root of `evenRootDatum`. -/
 private theorem dotProduct_evenRootDatum_root (y : ULift.{u} (Fin m) → ℤ) (x : TypeDRoot m) :

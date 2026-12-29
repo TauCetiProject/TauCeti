@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.ReducedComul
 public import TauCeti.Algebra.WordFiltration.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Primitive
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -38,6 +39,8 @@ the statement is false: `x ^ p` is primitive in `SymmetricAlgebra k k`.
   values.
 * `SymmetricAlgebra.bialgHomEquivPrimitive`: bialgebra maps `SymmetricAlgebra R M → A` are the
   linear maps from `M` to the primitive elements of `A`.
+* `SymmetricAlgebra.mapBialgHom`: the bialgebra map `SymmetricAlgebra R M → SymmetricAlgebra R N`
+  induced by a linear map `M → N`, functorial in it.
 * `SymmetricAlgebra.liftBialgHom_injective`: over a field of characteristic zero it is injective
   when the linear map is.
 
@@ -119,6 +122,42 @@ theorem bialgHomEquivPrimitive_symm_apply_ι (f : M →ₗ[R] Coalgebra.skewPrim
   liftBialgHom_ι ((Coalgebra.skewPrimitive R (1 : A) 1).subtype ∘ₗ f) (fun m ↦ (f m).property) m
 
 end Lift
+
+section Map
+
+variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P]
+
+/-- The bialgebra map between symmetric algebras induced by a linear map. Its underlying algebra map
+is `SymmetricAlgebra.map R f`. -/
+noncomputable def mapBialgHom (f : M →ₗ[R] N) : SymmetricAlgebra R M →ₐc[R] SymmetricAlgebra R N :=
+  liftBialgHom (ι R N ∘ₗ f) fun m ↦ isPrimitiveElem_ι (f m)
+
+/-- As an algebra map, `mapBialgHom f` is `SymmetricAlgebra.map R f`. -/
+@[simp]
+theorem mapBialgHom_apply (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
+    mapBialgHom f x = map R f x :=
+  DFunLike.congr_fun ((map_unique R f (mapBialgHom f : _ →ₐ[R] _)).mp fun m ↦
+    liftBialgHom_ι (ι R N ∘ₗ f) (fun m ↦ isPrimitiveElem_ι (f m)) m) x
+
+/-- `mapBialgHom f` acts on the generators by `f`. -/
+theorem mapBialgHom_ι (f : M →ₗ[R] N) (m : M) : mapBialgHom f (ι R M m) = ι R N (f m) := by
+  simp
+
+/-- The identity linear map induces the identity bialgebra map. -/
+@[simp]
+theorem mapBialgHom_id :
+    mapBialgHom (LinearMap.id : M →ₗ[R] M) = BialgHom.id R (SymmetricAlgebra R M) :=
+  BialgHom.ext fun x ↦ by simp
+
+/-- Composition of linear maps becomes composition of the induced bialgebra maps. -/
+@[simp]
+theorem mapBialgHom_comp_mapBialgHom (g : N →ₗ[R] P) (f : M →ₗ[R] N) :
+    (mapBialgHom g).comp (mapBialgHom f) = mapBialgHom (g ∘ₗ f) :=
+  BialgHom.ext fun x ↦ by
+    simp only [BialgHom.comp_apply, mapBialgHom_apply, ← map_comp_map, AlgHom.comp_apply]
+
+end Map
 
 section Filtration
 

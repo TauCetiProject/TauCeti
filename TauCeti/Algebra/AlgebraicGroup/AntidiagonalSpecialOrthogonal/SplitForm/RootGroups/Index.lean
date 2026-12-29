@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
-import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootDatum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -24,7 +23,6 @@ roots.
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 
-* `diagonalTorusWeight_dotProduct`: the dot products of the weights `w_k`.
 * `SplitFormRootIndex.opposite`: the index of the opposite root.
 * `SplitFormRootIndex.IsStandard`: the standard indices.
 * `SplitFormRootIndex.exists_isStandard_root_eq` and
@@ -49,37 +47,6 @@ universe u
 
 variable {l : ℕ}
 
-/-! ### Dot products of the weights -/
-
-/-- An index is one of the first `l / 2`, a mirror image of one of them, or the middle index. -/
-private theorem exists_castLE_eq_or_rev_castLE_eq_or_rev_eq (i : Fin l) :
-    (∃ k, Fin.castLE (Nat.div_le_self l 2) k = i) ∨
-      (∃ k, (Fin.castLE (Nat.div_le_self l 2) k).rev = i) ∨ i.rev = i := by
-  have h := Fin.val_rev i
-  by_cases h1 : (i : ℕ) < l / 2
-  · exact .inl ⟨⟨i, h1⟩, Fin.ext rfl⟩
-  by_cases h2 : (i.rev : ℕ) < l / 2
-  · exact .inr (.inl ⟨⟨i.rev, h2⟩, Fin.rev_eq_iff.mpr (Fin.ext rfl)⟩)
-  · exact .inr (.inr (Fin.ext (by omega)))
-
-/-- **The dot products of the weights of the diagonal torus**: `w_i · w_j` is `1` if `i = j`, `-1`
-if `i` is the mirror image of `j`, and `0` otherwise. For the middle index both terms cancel. -/
-theorem diagonalTorusWeight_dotProduct (i j : Fin l) :
-    diagonalTorusWeight.{u} l i ⬝ᵥ diagonalTorusWeight.{u} l j =
-      (if i = j then 1 else 0) - (if i = j.rev then 1 else 0) := by
-  have key (k : Fin (l / 2)) : diagonalTorusWeight.{u} l i ⬝ᵥ
-      diagonalTorusWeight.{u} l (Fin.castLE (Nat.div_le_self l 2) k) =
-        (if i = Fin.castLE (Nat.div_le_self l 2) k then 1 else 0) -
-          (if i = (Fin.castLE (Nat.div_le_self l 2) k).rev then 1 else 0) := by
-    rw [diagonalTorusWeight_castLE, dotProduct_single, mul_one, diagonalTorusWeight_apply]
-    congr 2
-    · simp only [Fin.ext_iff, Fin.val_castLE]
-    · rw [← Fin.rev_eq_iff, Fin.ext_iff, Fin.val_castLE]
-  rcases exists_castLE_eq_or_rev_castLE_eq_or_rev_eq j with ⟨k, rfl⟩ | ⟨k, rfl⟩ | hj
-  · exact key k
-  · rw [diagonalTorusWeight_rev, dotProduct_neg, key, Fin.rev_rev, neg_sub]
-  · rw [diagonalTorusWeight_eq_zero_of_rev_eq hj, dotProduct_zero, hj, sub_self]
-
 /-! ### Opposite indices -/
 
 /-- The index `(j, i)` of the root opposite to that of `(i, j)`. -/
@@ -95,6 +62,15 @@ theorem RootSubgroupIndex.i_opposite (r : RootSubgroupIndex l) : r.opposite.i = 
 theorem RootSubgroupIndex.j_opposite (r : RootSubgroupIndex l) : r.opposite.j = r.i :=
   (rfl)
 
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem RootSubgroupIndex.opposite_opposite (r : RootSubgroupIndex l) : r.opposite.opposite = r :=
+  (rfl)
+
+/-- The row index `i` of a root index `(i, j)` is not the mirror image of `j`. -/
+theorem RootSubgroupIndex.i_ne_rev_j (r : RootSubgroupIndex l) : r.i ≠ r.j.rev :=
+  r.opposite.j_ne_rev_i
+
 /-- The index `(i', m)` of the short root opposite to that of `(i, m)`. -/
 def ShortRootIndex.opposite (s : ShortRootIndex l) : ShortRootIndex l :=
   ⟨s.i.rev, s.m, s.rev_m, s.rev_ne_m⟩
@@ -106,6 +82,12 @@ theorem ShortRootIndex.i_opposite (s : ShortRootIndex l) : s.opposite.i = s.i.re
 @[simp]
 theorem ShortRootIndex.m_opposite (s : ShortRootIndex l) : s.opposite.m = s.m :=
   (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem ShortRootIndex.opposite_opposite (s : ShortRootIndex l) : s.opposite.opposite = s := by
+  cases s
+  simp [ShortRootIndex.opposite]
 
 namespace SplitFormRootIndex
 
@@ -121,6 +103,11 @@ theorem opposite_long (r : RootSubgroupIndex l) : (long r).opposite = long r.opp
 @[simp]
 theorem opposite_short (s : ShortRootIndex l) : (short s).opposite = short s.opposite :=
   (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem opposite_opposite (α : SplitFormRootIndex l) : α.opposite.opposite = α := by
+  cases α <;> simp
 
 /-- The root of the opposite index is the opposite root. -/
 @[simp]
@@ -144,10 +131,9 @@ theorem diagonalTorusWeight_dotProduct_root (α : SplitFormRootIndex l) (k : Fin
 /-- The long roots have squared length `2`. -/
 theorem root_long_dotProduct_self (r : RootSubgroupIndex l) :
     (long r).root.{u} ⬝ᵥ (long r).root.{u} = 2 := by
-  have h : r.i ≠ r.j.rev := fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])
   nth_rw 1 [root_def]
   rw [sub_dotProduct, diagonalTorusWeight_dotProduct_root, diagonalTorusWeight_dotProduct_root]
-  simp [r.ne, r.ne.symm, r.i_ne_rev, r.j_ne_rev, r.j_ne_rev_i, h]
+  simp [r.ne, r.ne.symm, r.i_ne_rev, r.j_ne_rev, r.j_ne_rev_i, r.i_ne_rev_j]
 
 /-- The short roots have squared length `1`. -/
 theorem root_short_dotProduct_self (s : ShortRootIndex l) :
@@ -188,8 +174,7 @@ theorem exists_isStandard_root_eq (α : SplitFormRootIndex l) :
   cases α with
   | short s => exact ⟨short s, isStandard_short s, rfl⟩
   | long r =>
-    have h : r.i ≠ r.j.rev := fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])
-    rcases lt_or_gt_of_ne h with h | h
+    rcases lt_or_gt_of_ne r.i_ne_rev_j with h | h
     · exact ⟨long r, (isStandard_long r).mpr h, rfl⟩
     · refine ⟨long ⟨r.j.rev, r.i.rev, fun e ↦ r.ne (Fin.rev_injective e).symm,
         fun e ↦ r.j_ne_rev (Fin.rev_injective e), fun e ↦ r.i_ne_rev (Fin.rev_injective e),
@@ -204,10 +189,10 @@ private theorem i_eq_or_eq_rev_of_root_eq {r t : RootSubgroupIndex l}
     (h : (long r).root.{u} = (long t).root.{u}) : r.i = t.i ∨ r.i = t.j.rev := by
   by_contra hne
   rw [not_or] at hne
-  have h' : r.i ≠ r.j.rev := fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])
   have h1 := diagonalTorusWeight_dotProduct_root.{u} (long r) r.i
   rw [h, diagonalTorusWeight_dotProduct_root] at h1
-  simp only [i_long, j_long, hne.1, hne.2, r.ne, r.i_ne_rev, h', ite_true, ite_false] at h1
+  simp only [i_long, j_long, hne.1, hne.2, r.ne, r.i_ne_rev, r.i_ne_rev_j, ite_true,
+    ite_false] at h1
   split_ifs at h1 <;> omega
 
 /-- If a long index `(p, q)` has the root of `(i, j)`, then `j` is `q` or `p'`. -/
@@ -261,10 +246,11 @@ section Roots
 /-- The integral vectors of squared length two are long roots. -/
 private theorem exists_root_eq_of_dotProduct_self_eq_two {x : ULift.{u} (Fin (l / 2)) → ℤ}
     (hx : x ⬝ᵥ x = 2) : ∃ α : SplitFormRootIndex l, α.root.{u} = x := by
-  obtain ⟨a, b, hab, h⟩ := exists_eq_single_sub_or_add_or_neg_add hx
+  obtain ⟨⟨a⟩, ⟨b⟩, hab, h⟩ :=
+    exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two hx
   have ha := a.isLt
   have hb := b.isLt
-  have hab' : (a : ℕ) ≠ b := fun h ↦ hab (Fin.ext h)
+  have hab' : (a : ℕ) ≠ b := fun h ↦ hab (congrArg ULift.up (Fin.ext h))
   simp only [← diagonalTorusWeight_castLE] at h
   rcases h with rfl | rfl | rfl
   · refine ⟨.long ⟨Fin.castLE (Nat.div_le_self l 2) a, Fin.castLE (Nat.div_le_self l 2) b,

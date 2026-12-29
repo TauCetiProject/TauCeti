@@ -137,6 +137,8 @@ inequality on the cross term.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
+* `TauCeti.exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two`: the integral vectors
+  of norm two are `eₐ - e_b`, `eₐ + e_b` and `-(eₐ + e_b)`, for `a ≠ b`.
 
 ## References
 
@@ -678,6 +680,25 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
     v ∈ signedCoordinateVectors ι ↔ v ⬝ᵥ v = 1 := by
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
+
+/-- **An integral vector of norm two is `eₐ - e_b`, `eₐ + e_b` or `-(eₐ + e_b)`**, for distinct `a`
+and `b`. -/
+theorem exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two {v : ι → ℤ}
+    (hv : v ⬝ᵥ v = 2) :
+    ∃ a b, a ≠ b ∧ (v = Pi.single a 1 - Pi.single b 1 ∨ v = Pi.single a 1 + Pi.single b 1 ∨
+      v = -(Pi.single a 1 + Pi.single b 1)) := by
+  have h : ((Finsupp.equivFunOnFinite.symm v).sum fun _ c ↦ c ^ 2) = 2 := by
+    rw [Finsupp.sum_fintype _ _ fun _ ↦ zero_pow two_ne_zero, ← hv]
+    simp [dotProduct, sq]
+  obtain ⟨a, b, hab, c, d, hcd⟩ := finsuppSum_sq_eq_two_iff.mp h
+  have hv' : v = Pi.single a (c : ℤ) + Pi.single b (d : ℤ) := by
+    simpa only [← DFunLike.coe_fn_eq, Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_add,
+      Finsupp.coe_single] using hcd
+  rcases Int.units_eq_one_or c with rfl | rfl <;> rcases Int.units_eq_one_or d with rfl | rfl
+  · exact ⟨a, b, hab, .inr (.inl (by simpa using hv'))⟩
+  · exact ⟨a, b, hab, .inl (by simpa [Pi.single_neg, sub_eq_add_neg] using hv')⟩
+  · exact ⟨b, a, hab.symm, .inl (by simpa [Pi.single_neg, sub_eq_add_neg, add_comm] using hv')⟩
+  · exact ⟨a, b, hab, .inr (.inr (by simpa [Pi.single_neg, add_comm] using hv'))⟩
 
 /-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
 zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
