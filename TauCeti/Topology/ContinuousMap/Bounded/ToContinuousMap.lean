@@ -28,6 +28,7 @@ theorem toContinuousMap_injective : Function.Injective (toContinuousMap : (α �
 
 /-- Forgetting boundedness is continuous from the uniform topology on bounded continuous functions
 to the compact-open topology on continuous maps. -/
+@[fun_prop]
 theorem continuous_toContinuousMap : Continuous (toContinuousMap : (α →ᵇ β) → C(α, β)) :=
   ContinuousMap.continuous_of_continuous_uncurry _ ContinuousEval.continuous_eval
 

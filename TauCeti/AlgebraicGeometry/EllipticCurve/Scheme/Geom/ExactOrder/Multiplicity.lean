@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
+import TauCeti.AlgebraicGeometry.GroupScheme.Rank
+import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
+
+/-!
+# Multiplicities of finite subgroup schemes over a field
+
+Let `E` be an elliptic curve over a field `K`, and `C` a finite subgroup scheme of `E` of rank `N`.
+Since `C` is stable under translation by its rational points, they all have the same multiplicity in
+the divisor `C` (`EllipticCurveGeom.exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow`). If `K` is
+algebraically closed and the rational points of `C` are the multiples of one point `P`, then it
+follows that `C` is the divisor `[P] + [2P] + ⋯ + [NP]`
+(`EllipticCurveGeom.eq_multiplesDivisor_of_forall_mem_zpowers`). The characteristic of `K` may
+divide `N`.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.4.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+variable {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
+  {I : E.carrier.IdealSheafData} {N : ℕ}
+
+/-- Among the first `n` multiples of a point `P` of order `n`, only `(a + 1) P` contributes to the
+divisor `[P] + ⋯ + [nP]` near `(a + 1) P`. -/
+private theorem stalkIdeal_multiplesDivisor_of_lt_orderOf
+    {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {a : ℕ} (ha : a < orderOf P)
+    {z : Spec (.of K)} :
+    (E.multiplesDivisor P (orderOf P)).stalkIdeal ((P ^ (a + 1)).left z) =
+      (Scheme.Hom.ker (Y := E.carrier) (P ^ (a + 1)).left).stalkIdeal ((P ^ (a + 1)).left z) := by
+  rw [multiplesDivisor_eq_pointsDivisor, pointsDivisor_def, Scheme.IdealSheafData.stalkIdeal_prod,
+    Finset.prod_eq_single ⟨a, ha⟩ (fun b _ hba ↦ ?_) (by simp)]
+  have := (P ^ (b.val + 1)).left.isClosedImmersion_of_comp_eq_id (f := E.structureMap) (Over.w _)
+  refine ((P ^ (b.val + 1)).left.stalkIdeal_ker_eq_top_of_notMem_range ?_).trans
+    Ideal.one_eq_top.symm
+  rintro ⟨w, hw⟩
+  rw [Subsingleton.elim (α := Spec (.of K)) w z, left_apply_eq_iff_eq, pow_succ, pow_succ,
+    mul_left_inj] at hw
+  exact hba (Fin.ext (pow_injOn_Iio_orderOf b.isLt ha hw))
+
+/-- **The rational points of a locally quasi-finite subgroup scheme, for instance of a finite one,
+all have the same multiplicity**: near each of its rational points `Q`, the subgroup scheme `V(I)`
+is the divisor `k [Q]`, with `k` independent of `Q`. -/
+theorem exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    [LocallyQuasiFinite (I.subschemeι ≫ E.structureMap)] :
+    ∃ k : ℕ, ∀ Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, I ≤ Q.left.ker → ∀ y,
+      I.stalkIdeal (Q.left y) =
+        (Scheme.Hom.ker (Y := E.carrier) Q.left ^ k).stalkIdeal (Q.left y) := by
+  obtain ⟨k, h0⟩ : ∃ k : ℕ, I.stalkIdeal (E.zero (IsLocalRing.closedPoint K)) =
+      (E.zero.ker ^ k).stalkIdeal (E.zero (IsLocalRing.closedPoint K)) :=
+    ⟨_, (Scheme.IdealSheafData.stalkIdeal_section_eq_stalkIdeal_ker_pow E.zero_comp _).trans
+      (Scheme.IdealSheafData.stalkIdeal_pow _ _ _).symm⟩
+  refine ⟨k, fun Q hQ y ↦ ?_⟩
+  -- the translation `t : z ↦ z - Q` preserves `V(I)` and carries `Q` to `0`
+  let t := (leftTranslation Q).inv.left
+  have hzt : E.zero.ker.comap t = Q.left.ker := by
+    simpa [t, leftTranslation_inv, hom_one_left] using
+      ker_comap_leftTranslation_hom Q⁻¹ (1 : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
+  have hy : t (Q.left y) = E.zero (IsLocalRing.closedPoint K) := by
+    have h : Q.left ≫ t = E.zero := by
+      rw [← Over.comp_left, leftTranslation_inv, comp_leftTranslation_hom]
+      simp [hom_one_left]
+    rw [← Scheme.Hom.comp_apply, h]
+    exact congrArg E.zero (Subsingleton.elim (α := Spec (.of K)) _ _)
+  rw [← hy] at h0
+  have hIt : I.comap t = I :=
+    GroupScheme.comap_leftTranslation_inv_of_le_ker (G := Over.mk E.structureMap) hI hQ
+  conv_lhs => rw [← hIt, Scheme.IdealSheafData.stalkIdeal_comap, h0]
+  rw [← hzt, ← Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.stalkIdeal_comap]
+
+/-- **Finite subgroups with cyclic group of points, over an algebraically closed field.** Let `V(I)`
+be a finite subgroup scheme of `E` of rank `N`, and `P` a rational point of `V(I)`. If every
+rational point of `V(I)` is a multiple of `P`, then `V(I)` is the divisor `[P] + ⋯ + [NP]`. The
+characteristic may divide `N`; then `V(I)` need not be reduced, and `P` may have order less
+than `N`. -/
+theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    [IsFinite (I.subschemeι ≫ E.structureMap)]
+    (hrank : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N)
+    {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} (hP : I ≤ P.left.ker)
+    (h : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
+      I ≤ x.left.ker → x ∈ Subgroup.zpowers P) :
+    I = E.multiplesDivisor P N := by
+  have hPN := GroupScheme.pow_eq_one_of_finrank_of_le_ker hI inferInstance inferInstance hrank hP
+  have hN : 0 < N := by
+    obtain ⟨_, _⟩ := hI
+    exact (GroupScheme.finrank_pos (IsLocalRing.closedPoint K)).trans_eq (hrank _)
+  obtain ⟨k, hk⟩ := exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow hI
+  have hfin : IsOfFinOrder P := isOfFinOrder_iff_pow_eq_one.mpr ⟨N, hN, hPN⟩
+  -- it suffices that `V(I)` is `[P] + ⋯ + [nP]` counted `k` times, for `n` the order of `P`
+  suffices hIk : I = E.multiplesDivisor P (orderOf P * k) by
+    obtain ⟨s⟩ : Nonempty (Spec (.of K)) := inferInstance
+    have hs := congrFun (finrank_multiplesDivisor P (orderOf P * k)) s
+    rw [← hIk, hrank] at hs
+    rwa [hs]
+  rw [multiplesDivisor_mul_of_pow_eq_one (pow_orderOf_eq_one P)]
+  have hpow (a : ℕ) : I ≤ (P ^ a).left.ker := by
+    obtain ⟨_, _⟩ := hI
+    let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
+      Over.homMk I.subschemeι
+    have : IsClosedImmersion i.left := inferInstanceAs (IsClosedImmersion I.subschemeι)
+    have hi : i.left.ker = I := Scheme.IdealSheafData.ker_subschemeι _
+    exact hi.ge.trans (Over.Hom.le_ker_pow i P (hi.trans_le hP) a)
+  have hstalk (y : E.carrier) :
+      I.stalkIdeal y = (E.multiplesDivisor P (orderOf P) ^ k).stalkIdeal y := by
+    by_cases hy : y ∈ I.support
+    · -- `y` is a rational point of the finite `K`-scheme `V(I)`, as `K` is algebraically closed
+      obtain ⟨w, rfl⟩ : y ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+      obtain ⟨p, hp, hpw⟩ :=
+        (I.subschemeι ≫ E.structureMap).exists_comp_eq_and_apply_eq_of_isAlgClosed (Ω := K) w
+      obtain ⟨x, z, hx, hxw⟩ : ∃ (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
+          (z : Spec (.of K)), I ≤ x.left.ker ∧ x.left z = I.subschemeι w :=
+        ⟨Over.homMk (p ≫ I.subschemeι) (by simpa using hp), IsLocalRing.closedPoint K,
+          by simpa using p.le_ker_comp I.subschemeι,
+          (Scheme.Hom.comp_apply _ _ _).trans (congrArg I.subschemeι (hpw _))⟩
+      rw [← hxw]
+      obtain ⟨a, ha, rfl⟩ : ∃ a < orderOf P, x = P ^ (a + 1) := by
+        classical
+        obtain ⟨a, ha, hax⟩ := Finset.mem_image.mp (hfin.mem_zpowers_iff_mem_range_orderOf.mp
+          (mul_mem (h x hx) (inv_mem (Subgroup.mem_zpowers P))))
+        exact ⟨a, Finset.mem_range.mp ha, by rw [pow_succ, hax, inv_mul_cancel_right]⟩
+      rw [hk _ hx z, Scheme.IdealSheafData.stalkIdeal_pow, Scheme.IdealSheafData.stalkIdeal_pow,
+        stalkIdeal_multiplesDivisor_of_lt_orderOf ha]
+    · have hy' : y ∉ (E.multiplesDivisor P (orderOf P)).support := by
+        rw [← SetLike.mem_coe, coe_support_multiplesDivisor, Set.mem_iUnion₂]
+        rintro ⟨a, -, z, rfl⟩
+        exact hy (Scheme.IdealSheafData.support_antitone (hpow (a + 1))
+          ((P ^ (a + 1)).left.range_subset_ker_support ⟨z, rfl⟩))
+      rw [I.stalkIdeal_eq_top_of_notMem_support hy, Scheme.IdealSheafData.stalkIdeal_pow,
+        Scheme.IdealSheafData.stalkIdeal_eq_top_of_notMem_support _ hy', Ideal.top_pow]
+  exact le_antisymm (Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le.mpr fun y ↦ (hstalk y).le)
+    (Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le.mpr fun y ↦ (hstalk y).ge)
+
+end TauCeti.AlgebraicGeometry.EllipticCurveGeom
