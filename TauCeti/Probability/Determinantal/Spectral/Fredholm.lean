@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Determinantal.Kernel.FiniteRank
 public import TauCeti.Probability.Determinantal.Spectral.Form
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Fredholm determinants of spectral forms
@@ -67,8 +68,9 @@ theorem fredholmDet_mul_sum_range (a : 𝕜) (n : ℕ) :
   have hint (i j : Fin n) : Integrable (fun x ↦ φ' i x * ψ j x) (μ.restrict W) := by
     by_cases hj : F.eigenvalue j = 0
     · simp [ψ, hj]
-    · simpa [φ', ψ, hj, mul_assoc] using
-        (F.integrable_eigenfunction_mul_conj i j).const_mul (a * F.eigenvalue i)
+    · simpa [φ', ψ, hj, mul_assoc, RCLike.inner_apply] using
+        ((F.memLp_eigenfunction j).integrable_inner (𝕜 := 𝕜)
+          (F.memLp_eigenfunction i)).const_mul (a * F.eigenvalue i)
   have hG : (Matrix.of fun i j ↦ ∫ x, φ' i x * ψ j x ∂μ.restrict W) =
       Matrix.diagonal fun k : Fin n ↦ a * F.eigenvalue k := by
     ext i j

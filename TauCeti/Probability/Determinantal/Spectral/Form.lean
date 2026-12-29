@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Spectral forms of kernels on windows
@@ -235,17 +236,6 @@ theorem setIntegral_re_apply_self (hW : MeasurableSet W) :
     ← ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg F.summable_eigenvalue,
     ENNReal.toReal_ofReal (tsum_nonneg F.eigenvalue_nonneg)]
 
-/-- The products of two eigenfunctions, one of them conjugated, are integrable on the window. -/
-theorem integrable_eigenfunction_mul_conj (i j : ℕ) :
-    Integrable (fun x ↦ F.eigenfunction i x * conj (F.eigenfunction j x)) (μ.restrict W) :=
-  (F.memLp_eigenfunction i).integrable_mul (F.memLp_eigenfunction j).star
-
-/-- The eigenvalues are square summable. -/
-theorem summable_eigenvalue_sq : Summable fun k ↦ F.eigenvalue k ^ 2 := by
-  simpa only [sq, Function.comp_def] using
-    (F.summable_eigenvalue.mul_of_nonneg F.summable_eigenvalue F.eigenvalue_nonneg
-      F.eigenvalue_nonneg).comp_injective (i := fun k ↦ (k, k)) fun _ _ h ↦ congrArg Prod.fst h
-
 /-- **Parseval's identity for the eigenfunctions**: if the coefficients vanish at zero
 eigenvalues in `s`, then `∫_W ‖∑_{k ∈ s} c k conj (φₖ(y))‖² dμ = ∑_{k ∈ s} ‖c k‖²`. -/
 theorem setIntegral_norm_sum_mul_conj_sq {c : ℕ → 𝕜} (s : Finset ℕ)
@@ -279,12 +269,9 @@ theorem setIntegral_norm_apply_sq (hW : MeasurableSet W) {x : S} (hx : x ∈ F.c
   set c : ℕ → 𝕜 := fun k ↦ F.eigenvalue k * F.eigenfunction k x
   have hnc (k : ℕ) : ‖c k‖ ^ 2 = F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
     simp [c, norm_mul, abs_of_nonneg (F.eigenvalue_nonneg k), mul_pow]
-  have hsum : Summable fun k ↦ F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
-    simpa only [sq, mul_assoc, Function.comp_def] using (F.summable_eigenvalue.mul_of_nonneg
-      (F.hasSum_re_apply_self hx).summable F.eigenvalue_nonneg
-      fun k ↦ mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)).comp_injective
-      (i := fun k ↦ (k, k)) fun _ _ h ↦ congrArg Prod.fst h
-  refine tendsto_nhds_unique ?_ hsum.hasSum.tendsto_sum_nat
+  symm
+  apply HasSum.tsum_eq
+  rw [hasSum_iff_tendsto_nat_of_nonneg (fun k ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _))]
   have hpart (n : ℕ) : ∫ y in W, ‖∑ k ∈ Finset.range n, c k * conj (F.eigenfunction k y)‖ ^ 2 ∂μ =
       ∑ k ∈ Finset.range n, F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
     rw [F.setIntegral_norm_sum_mul_conj_sq _ (fun k _ hk ↦ by simp [c, hk])]
@@ -323,7 +310,7 @@ theorem setIntegral_setIntegral_norm_sq (hW : MeasurableSet W) :
     simp_rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _))]
     exact hk k
   rw [integral_congr_ae ((F.ae_mem_carrier hW).mono fun x hx ↦ F.setIntegral_norm_apply_sq hW hx),
-    ← integral_tsum_of_summable_integral_norm hint (hnorm ▸ F.summable_eigenvalue_sq)]
+    ← integral_tsum_of_summable_integral_norm hint (hnorm ▸ F.summable_eigenvalue.sq)]
   simp_rw [hk]
 
 /-- On a measurable window, the kernel matrices of a spectral form are positive semidefinite at

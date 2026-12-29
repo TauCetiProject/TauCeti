@@ -11,6 +11,7 @@ public import TauCeti.Probability.Determinantal.SecondMoment
 public import TauCeti.Probability.Determinantal.Spectral.Fredholm
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Probability.GeneratingFunction
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The count of a determinantal point process on a window with a spectral form
@@ -136,7 +137,7 @@ theorem variance_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSe
     (by rw [IntegrableOn, hWW]; exact F.integrable_re_apply_self hW)
   simp only [PointMeasure.count_restrict_self, hWW] at this
   rw [this, F.setIntegral_re_apply_self hW, F.setIntegral_setIntegral_norm_sq hW,
-    ← F.summable_eigenvalue.tsum_sub F.summable_eigenvalue_sq]
+    ← F.summable_eigenvalue.tsum_sub F.summable_eigenvalue.sq]
   exact tsum_congr fun k ↦ by ring
 
 /-- **The void probability of a window with a spectral form** is `∏ₖ (1 - λₖ)`. -/
