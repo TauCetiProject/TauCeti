@@ -68,8 +68,7 @@ def coordinateRealizationHomeomorph
   letI := h.finite_vertex_type_of_coordinate_subdivision hJ
   have : Finite J.faces := hJ.to_subtype
   have hspace : J.space = range fun x : Realization K => (x.val : ι → ℝ) := by
-    rw [h.space_eq, space_imageComplex]
-    exact congrArg range (funext linearExtension_single_apply)
+    rw [h.space_eq, K.space_imageComplex_single]
   exact ((J.realizationHomeomorph (locallyFinite_of_finite _)).trans
     (Homeomorph.setCongr hspace)).trans (K.realizationHomeomorphRange (toFinite _)).symm
 

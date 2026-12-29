@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Complex
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Glue
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
 
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Secant
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Rectification
 
 /-!
@@ -153,7 +155,7 @@ private theorem mem_map_of_mem_preimage
 
 /-- A point of the edgewise subdivision of `K` which `f ∘ π` sends into `φ⁻¹(U)` lies in the
 image of the edgewise subdivision of `chartComplex`. -/
-private theorem mem_range_of_mem_preimage
+theorem mem_range_of_mem_preimage
     (hfine : ∀ σ : Face K,
       (∃ z, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
       range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
@@ -197,7 +199,286 @@ private theorem source_and_eq_sum_of_eq_sum {α β X : Type*} [DecidableEq β]
   rw [StandardSimplex.sum_image_smul_eq_sum_comap_smul z fun b => φ (G (vertex K b))]
   simp only [hv]
 
+/-- An injective replacement on a chart subcomplex is globally injective if its moved
+values can only coincide with old values on that subcomplex. -/
+private theorem injective_chart_patch {X Y Z : Type*} {j : X → Y}
+    {old G : Y → Z} {patch : X → Z} {near : Set X} {U : Set Z}
+    (hold : Injective old) (hpatch : Injective patch)
+    (hin : ∀ z, G (j z) = patch z) (hout : ∀ y ∉ range j, G y = old y)
+    (hmove : ∀ z ∈ near, patch z ∈ U) (hfix : ∀ z ∉ near, patch z = old (j z))
+    (hcover : ∀ y, old y ∈ U → y ∈ range j) : Injective G := by
+  rw [← injOn_univ, ← union_compl_self (range j)]
+  refine (injOn_union disjoint_compl_right).mpr ⟨?_, ?_, ?_⟩
+  · rintro _ ⟨z, rfl⟩ _ ⟨z', rfl⟩ h
+    rw [hin, hin] at h
+    exact congrArg j (hpatch h)
+  · intro y hy y' hy' h
+    rw [hout y hy, hout y' hy'] at h
+    exact hold h
+  · rintro _ ⟨z, rfl⟩ y hy
+    rw [hin, hout y hy]
+    intro h
+    by_cases hz : z ∈ near
+    · exact hy (hcover y (h ▸ hmove z hz))
+    · exact hy ⟨z, hold ((hfix z hz).symm.trans h)⟩
+
+/-- The chart patch preserves a supporting hyperplane when its Euclidean patch does. -/
+private theorem eq_hyperplane_of_chart_patch
+    {T : Set M} {ℓ : E →ₗ[ℝ] ℝ} {c : ℝ}
+    {g : Realization ((chartComplex I f x₀).edgewiseSubdivision k) → E}
+    {G : Realization (K.edgewiseSubdivision k) → M}
+    (hT : ∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c)
+    (hfT : ∀ x, f x ∈ (extChartAt I x₀).source →
+      (f x ∈ T ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ T))
+    (hℓ : ∀ z : Realization (chartComplex I f x₀),
+      c ≤ ℓ (extChartAt I x₀ (f ((chartMap I f x₀).realizationMap z))))
+    (hhyp :
+      let F := extChartAt I x₀ ∘ f ∘ (chartMap I f x₀).realizationMap
+      (∀ z, c ≤ ℓ (F z)) →
+      (∀ z, ℓ (F z) = c ↔ ∀ v ∈ z.val.support, ℓ (F (vertex _ v)) = c) →
+        ∀ y, ℓ (g y) = c ↔ ℓ (F (edgewiseSubdivisionRealizationMap _ k y)) = c)
+    (hgt : ∀ y, g y ∈ (extChartAt I x₀).target)
+    (hGchart : ∀ y, G ((edgewiseChartMap I f x₀ k).realizationMap y) =
+      (extChartAt I x₀).symm (g y))
+    (hGout : ∀ x ∉ range (edgewiseChartMap I f x₀ k).realizationMap,
+      G x = f (edgewiseSubdivisionRealizationMap K k x))
+    (x : Realization (K.edgewiseSubdivision k)) :
+    G x ∈ T ↔ f (edgewiseSubdivisionRealizationMap K k x) ∈ T := by
+  let φ := extChartAt I x₀
+  let j := (chartMap I f x₀).realizationMap
+  have hsrc (z) : f (j z) ∈ φ.source := apply_realizationMap_chartMap_mem_extChartAt_source z
+  have hvertices (z : Realization (chartComplex I f x₀)) :
+      ℓ (φ (f (j z))) = c ↔ ∀ v ∈ z.val.support, ℓ (φ (f (j (vertex _ v)))) = c := by
+    rw [← hT _ (hsrc z), hfT _ (hsrc z)]
+    change (∀ v ∈ ((chartMap I f x₀).realizationMap z).val.support, _) ↔ _
+    rw [support_realizationMap, Finset.forall_mem_image]
+    refine forall₂_congr fun v _ => ?_
+    rw [← PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex]
+    exact hT _ (hsrc _)
+  by_cases hx : x ∈ range (edgewiseChartMap I f x₀ k).realizationMap
+  · obtain ⟨y, rfl⟩ := hx
+    rw [hGchart, edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap,
+      hT _ (φ.map_target (hgt y)), φ.right_inv (hgt y), hT _ (hsrc _)]
+    exact hhyp hℓ hvertices y
+  · rw [hGout x hx]
+
 end ChartRectification
+
+open ChartRectification in
+/-- Rectify in a manifold chart by the given smooth cutoff. The chart formula uses the secant
+on the entire edgewise subdivision, which enables compatibility on shared subcomplexes. -/
+theorem IsStarMImmersion.eventually_exists_manifold_rectification_of_cutoff [Finite ι]
+    [FiniteDimensional ℝ E] [IsManifold I n M] (h : IsStarMImmersion I n f)
+    (hn : 1 ≤ n) (hf : Injective f) {A : Set E}
+    {δ r : ℝ} (hδ : 0 < δ) (hδU : cthickening δ A ⊆ U) (hr : 0 < r)
+    {θ : E → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθ01 : MapsTo θ univ (Icc 0 1))
+    (hθsup : Function.support θ ⊆ thickening (δ / 2) A)
+    (hθone : EqOn θ (fun _ => 1) (cthickening r A))
+    (hAU : A ⊆ U) (hUt : U ∩ range I ⊆ (extChartAt I x₀).target)
+    (hfine : ∀ σ : Face K,
+      (∃ z, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
+      range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, ∃ G : Realization (K.edgewiseSubdivision k) → M,
+      IsStarMImmersion I (min n ∞) G ∧ Injective G ∧
+      (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ (extChartAt I x₀).source →
+        G x ∈ (extChartAt I x₀).source ∧
+          ‖extChartAt I x₀ (G x) - extChartAt I x₀ (f (edgewiseSubdivisionRealizationMap K k x))‖ <
+            ε) ∧
+      (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉
+          (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U →
+        G x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
+      (∀ ρ : Face (K.edgewiseSubdivision k),
+        (∃ z, G (faceInclusion _ ρ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' A) →
+        ∀ z : StandardSimplex ρ.val, G (faceInclusion _ ρ z) ∈ (extChartAt I x₀).source ∧
+          extChartAt I x₀ (G (faceInclusion _ ρ z)) =
+            ∑ a : ρ.val, z.val a • extChartAt I x₀ (G (vertex _ a))) ∧
+      (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈
+          (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' thickening (δ / 2) A →
+        let w := AffineMap.lineMap
+          (extChartAt I x₀ (f (edgewiseSubdivisionRealizationMap K k x)))
+          ((K.edgewiseSubdivision k).secantMap
+            (extChartAt I x₀ ∘ f ∘ edgewiseSubdivisionRealizationMap K k) x)
+          (θ (extChartAt I x₀ (f (edgewiseSubdivisionRealizationMap K k x))))
+        w ∈ U ∧ G x = (extChartAt I x₀).symm w) ∧
+      (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉
+          (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' thickening (δ / 2) A →
+        G x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
+      (∀ (T : Set M) (S : Set E), Convex ℝ S →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ extChartAt I x₀ y ∈ S) →
+        (∀ x x' : Realization K,
+          f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U → f x ∈ T →
+            x'.val.support ⊆ x.val.support → f x' ∈ T) →
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ T → G x ∈ T) ∧
+      ∀ (T : Set M) (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ w ∈ (extChartAt I x₀).target, c ≤ ℓ w) →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c) →
+        (∀ x, f x ∈ (extChartAt I x₀).source →
+          (f x ∈ T ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ T)) →
+        ∀ x, G x ∈ T ↔ f (edgewiseSubdivisionRealizationMap K k x) ∈ T := by
+  set φ := extChartAt I x₀
+  have : IsManifold I 1 M := IsManifold.of_le hn
+  have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
+  -- Read `f` in the chart on the subcomplex `chartComplex` which it maps into the chart source.
+  set j₀ := (chartMap I f x₀).realizationMap
+  have hsrc : range (f ∘ j₀) ⊆ φ.source := by
+    rintro _ ⟨y, rfl⟩
+    exact apply_realizationMap_chartMap_mem_extChartAt_source y
+  set F₀ := φ ∘ f ∘ j₀
+  have hF₀s : IsStarImmersion n F₀ :=
+    (h.comp_realizationMap_of_injective _ chartMap_injective).isStarImmersion_extChartAt_comp
+      hsrc
+  have hj₀ : Injective j₀ := realizationMap_chartMap_injective
+  have hF₀i : Injective F₀ := fun y y' hyy' =>
+    hj₀ (hf (φ.injOn (hsrc ⟨y, rfl⟩) (hsrc ⟨y', rfl⟩) hyy'))
+  -- The Euclidean perturbation moves only points within `δ / 2` of `A`, by less than `δ / 2`.
+  have hnear {w w' : E} (hw : w ∈ thickening (δ / 2) A) (hww' : dist w' w < δ / 2) : w' ∈ U := by
+    refine hδU (thickening_subset_cthickening _ _ ?_)
+    have := thickening_thickening_subset (δ / 2) (δ / 2) A
+      (mem_thickening_iff.mpr ⟨w, hw, hww'⟩)
+    rwa [add_halves] at this
+  have hcl : closure (thickening (δ / 2) A) ⊆ U :=
+    (closure_thickening_subset_cthickening _ _).trans
+      ((cthickening_mono (half_le_self hδ.le) A).trans hδU)
+  let _ := Fintype.ofFinite (chartVertices I f x₀)
+  filter_upwards [hF₀s.eventually_exists_rectification_of_cutoff hn hF₀i hr hθ hθ01
+    hθsup hθone (lt_min (half_pos hδ) hε)]
+    with k ⟨g, hg, hgi, hclose, hout, hlin, hconv, hformula, _, hhyp⟩
+  set π := edgewiseSubdivisionRealizationMap K k
+  set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
+  have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
+  -- The gluing lemma below takes the relabelling `edgewiseChartMap I f x₀ k` in the form
+  -- `ofMapLE`; the facts about it are read off the `edgewiseChartMap` API through `hψ`.
+  set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
+  have hψ : edgewiseChartMap I f x₀ k = ψ := edgewiseChartMap_eq_ofMapLE
+  have hψj : Injective ψ.realizationMap := by
+    rw [← hψ]
+    exact realizationMap_edgewiseChartMap_injective
+  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) := by
+    rw [← hψ]
+    exact edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
+  have hfψ (y) : f (π (ψ.realizationMap y)) ∈ φ.source := hπψ y ▸ hsrc ⟨π₀ y, rfl⟩
+  have hφψ (y) : φ (f (π (ψ.realizationMap y))) = F₀ (π₀ y) := by rw [hπψ]; rfl
+  -- The perturbation `g` stays in the range of the model, which is convex, and so in the chart
+  -- target.
+  have hF₀I (z) : F₀ z ∈ range I :=
+    extChartAt_target_subset_range x₀ (φ.map_source (hsrc ⟨z, rfl⟩))
+  have hgI (y) : g y ∈ range I :=
+    hconv _ I.convex_range (fun _ z' _ _ _ => hF₀I z') y (hF₀I _)
+  have hgt (y) : g y ∈ φ.target := by
+    by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
+    · exact hUt ⟨hnear hy ((dist_eq_norm _ _).trans_lt
+        ((hclose y).trans_le (min_le_left _ _))), hgI y⟩
+    · rw [hout y hy]
+      exact φ.map_source (hsrc ⟨π₀ y, rfl⟩)
+  -- Where `g` is not moved, `φ⁻¹ ∘ g` is `f ∘ π`.
+  have hfix (y) (hy : F₀ (π₀ y) ∉ thickening (δ / 2) A) :
+      φ.symm (g y) = f (π (ψ.realizationMap y)) := by
+    rw [hout y hy, ← hφψ, φ.left_inv (hfψ y)]
+  -- Patch `φ⁻¹ ∘ g` into `f ∘ π`.
+  have hgM : IsStarMImmersion I (min n ∞) (φ.symm ∘ g) :=
+    hg.isStarMImmersion_extChartAt_symm_comp (range_subset_iff.mpr hgt)
+  have hfπ : IsStarMImmersion I (min n ∞) (f ∘ π) :=
+    (h.comp_edgewiseSubdivisionRealizationMap k).of_le (min_le_left _ _)
+  obtain ⟨G, hG, hGψ, hGout⟩ := hfπ.exists_isStarMImmersion_comp_realizationMap_eq hle hgM
+    fun y ⟨σ, hσ, z, hz⟩ => by
+      -- Near `y`, the map `φ ∘ f ∘ π` stays outside the closed region where `g` moves.
+      have hyU : F₀ (π₀ y) ∉ closure (thickening (δ / 2) A) := fun hyA => hσ (by
+        refine mem_map_of_mem_preimage hfine σ ⟨z, ?_⟩
+        rw [hz]
+        refine ⟨hfψ y, ?_⟩
+        rw [mem_preimage, hφψ]
+        exact hcl hyA)
+      have hopen : IsOpen {y' | F₀ (π₀ y') ∉ closure (thickening (δ / 2) A)} :=
+        isClosed_closure.isOpen_compl.preimage
+          (hF₀s.continuous.comp continuous_edgewiseSubdivisionRealizationMap)
+      filter_upwards [hopen.mem_nhds hyU] with y' hy'
+      exact hfix y' fun h' => hy' (subset_closure h')
+  have hGψ' (y) : G (ψ.realizationMap y) = φ.symm (g y) := congrFun hGψ y
+  -- A point which `f ∘ π` sends into `φ⁻¹(U)` lies over `chartComplex`, so `φ⁻¹ ∘ g` never takes
+  -- a value of `f ∘ π` off it.
+  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap := by
+    rw [← hψ]
+    exact mem_range_of_mem_preimage hfine q hq
+  have hGinj : Injective G :=
+    injective_chart_patch (hf.comp edgewiseSubdivisionRealizationMap_injective)
+      (fun _ _ h => hgi (φ.symm.injOn (hgt _) (hgt _) h)) hGψ' hGout
+      (near := {y | F₀ (π₀ y) ∈ thickening (δ / 2) A}) (fun y hy => by
+        have hgU := hnear hy ((dist_eq_norm _ _).trans_lt
+          ((hclose y).trans_le (min_le_left _ _)))
+        exact ⟨φ.map_target (hgt y), by rwa [mem_preimage, φ.right_inv (hgt y)]⟩)
+      hfix hrange
+  refine ⟨G, hG, hGinj, fun x hx => ?_, fun x hx => ?_, fun ρ hρ => ?_,
+    fun x hx => ?_, fun x hx => ?_,
+    fun T S hS hTS hfT x hx => ?_, fun T ℓ c hℓ hTℓ hfT x => ?_⟩
+  · -- Closeness in the chart.
+    by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      rw [hGψ', φ.right_inv (hgt y), hφψ]
+      exact ⟨φ.map_target (hgt y), (hclose y).trans_le (min_le_right _ _)⟩
+    · rw [hGout x hxψ, comp_apply, sub_self, norm_zero]
+      exact ⟨hx, hε⟩
+  · -- Agreement outside `φ⁻¹(U)`.
+    by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      rw [hGψ']
+      refine hfix y fun hy => hx ⟨hfψ y, ?_⟩
+      rw [mem_preimage, hφψ]
+      exact hcl (subset_closure hy)
+    · exact hGout x hxψ
+  · -- Rectilinearity on closed simplices meeting `φ⁻¹(A)`: such a simplex lies over the
+    -- subdivision of `chartComplex`, where `G` is `φ⁻¹ ∘ g` and `g` is rectilinear.
+    obtain ⟨z₀, hz₀s, hz₀A⟩ := hρ
+    have hz₀ : faceInclusion _ ρ z₀ ∈ range ψ.realizationMap := by
+      by_contra hn
+      rw [hGout _ hn] at hz₀s hz₀A
+      exact hn (hrange _ ⟨hz₀s, hAU hz₀A⟩)
+    obtain ⟨y₀, hy₀⟩ := hz₀
+    rw [← hy₀, hGψ', mem_preimage, φ.right_inv (hgt y₀)] at hz₀A
+    have hmem := mem_map_of_mem_preimage hfine ρ ⟨z₀, by
+      rw [← hy₀]
+      refine ⟨hfψ y₀, ?_⟩
+      rw [mem_preimage, hφψ]
+      refine hcl (subset_closure (mem_thickening_iff.mpr ⟨g y₀, hz₀A, ?_⟩))
+      rw [dist_comm, dist_eq_norm]
+      exact (hclose y₀).trans_le (min_le_left _ _)⟩
+    obtain ⟨ρv, hρK⟩ := ρ
+    obtain ⟨ρ', hρ', rfl⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hmem
+    have hρ'z₀ := realizationMap_ofMapLE_faceInclusion_comap hle hρ' z₀
+    have hlin' := hlin ⟨ρ', hρ'⟩ ⟨StandardSimplex.comap z₀, by
+      rw [hψj (hρ'z₀.trans hy₀.symm)]
+      exact hz₀A⟩
+    exact source_and_eq_sum_of_eq_sum hle hgt hGψ' hρ' hlin' hρK
+  · obtain ⟨y, rfl⟩ := hrange x ⟨hx.1, hcl (subset_closure hx.2)⟩
+    have hread : (φ ∘ f ∘ π) ∘ ψ.realizationMap = F₀ ∘ π₀ := funext hφψ
+    dsimp only
+    rw [secantMap_realizationMap, hread, hφψ, ← hformula]
+    refine ⟨hnear ?_ ((dist_eq_norm _ _).trans_lt
+      ((hclose y).trans_le (min_le_left _ _))), hGψ' y⟩
+    rw [← hφψ]
+    exact hx.2
+  · by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      exact (hGψ' y).trans (hfix y fun hy => hx ⟨hfψ y, by simpa only [mem_preimage, hφψ]⟩)
+    · exact hGout x hxψ
+  · -- A set read in the chart as a convex set `S`: over `chartComplex`, the Euclidean perturbation
+    -- keeps `S`, and off it `G` is `f ∘ π`.
+    by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      have hgS : g y ∈ S := hconv S hS
+        (fun _ _ hzA hzS hzz' => extChartAt_mem_of_support_subset hTS hfT
+          (hcl (subset_closure hzA)) hzS hzz') y (by rw [← hφψ]; exact (hTS _ (hfψ y)).mp hx)
+      rw [hGψ']
+      exact (hTS _ (φ.map_target (hgt y))).mpr (by rwa [φ.right_inv (hgt y)])
+    · rw [hGout x hxψ]
+      exact hx
+  · have hGchart (y) : G ((edgewiseChartMap I f x₀ k).realizationMap y) = φ.symm (g y) := by
+      rw [hψ]
+      exact hGψ' y
+    exact eq_hyperplane_of_chart_patch hTℓ hfT (fun z => hℓ _ (φ.map_source (hsrc ⟨z, rfl⟩)))
+      (hhyp ℓ c) hgt hGchart (fun y hy => by
+        rw [hψ] at hy
+        exact hGout y hy) x
 
 open ChartRectification in
 /-- **Making an embedded complex rectilinear in a chart.** Let `f` be an injective `Cⁿ` star
@@ -261,179 +542,15 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
         (∀ x, f x ∈ (extChartAt I x₀).source →
           (f x ∈ T ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ T)) →
         ∀ x, G x ∈ T ↔ f (edgewiseSubdivisionRealizationMap K k x) ∈ T := by
-  set φ := extChartAt I x₀
-  have : IsManifold I 1 M := IsManifold.of_le hn
-  have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
-  -- Read `f` in the chart on the subcomplex `chartComplex` which it maps into the chart source.
-  set j₀ := (chartMap I f x₀).realizationMap
-  have hsrc : range (f ∘ j₀) ⊆ φ.source := by
-    rintro _ ⟨y, rfl⟩
-    exact apply_realizationMap_chartMap_mem_extChartAt_source y
-  set F₀ := φ ∘ f ∘ j₀
-  have hF₀s : IsStarImmersion n F₀ :=
-    (h.comp_realizationMap_of_injective _ chartMap_injective).isStarImmersion_extChartAt_comp
-      hsrc
-  have hj₀ : Injective j₀ := realizationMap_chartMap_injective
-  have hF₀i : Injective F₀ := fun y y' hyy' =>
-    hj₀ (hf (φ.injOn (hsrc ⟨y, rfl⟩) (hsrc ⟨y', rfl⟩) hyy'))
-  -- The Euclidean perturbation moves only points within `δ / 2` of `A`, by less than `δ / 2`.
   obtain ⟨δ, hδ, hδU⟩ := hA.exists_cthickening_subset_open hU hAU
-  have hnear {w w' : E} (hw : w ∈ thickening (δ / 2) A) (hww' : dist w' w < δ / 2) : w' ∈ U := by
-    refine hδU (thickening_subset_cthickening _ _ ?_)
-    have := thickening_thickening_subset (δ / 2) (δ / 2) A
-      (mem_thickening_iff.mpr ⟨w, hw, hww'⟩)
-    rwa [add_halves] at this
-  have hcl : closure (thickening (δ / 2) A) ⊆ U :=
-    (closure_thickening_subset_cthickening _ _).trans
-      ((cthickening_mono (half_le_self hδ.le) A).trans hδU)
-  filter_upwards [hF₀s.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hF₀i hA
-    isOpen_thickening (self_subset_thickening (half_pos hδ) A) (lt_min (half_pos hδ) hε)]
-    with k ⟨g, hg, hgi, hclose, hout, hlin, hconv, hhyp⟩
-  set π := edgewiseSubdivisionRealizationMap K k
-  set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
-  have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
-    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
-  -- The gluing lemma below takes the relabelling `edgewiseChartMap I f x₀ k` in the form
-  -- `ofMapLE`; the facts about it are read off the `edgewiseChartMap` API through `hψ`.
-  set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
-  have hψ : edgewiseChartMap I f x₀ k = ψ := edgewiseChartMap_eq_ofMapLE
-  have hψj : Injective ψ.realizationMap := by
-    rw [← hψ]
-    exact realizationMap_edgewiseChartMap_injective
-  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) := by
-    rw [← hψ]
-    exact edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
-  have hfψ (y) : f (π (ψ.realizationMap y)) ∈ φ.source := hπψ y ▸ hsrc ⟨π₀ y, rfl⟩
-  have hφψ (y) : φ (f (π (ψ.realizationMap y))) = F₀ (π₀ y) := by rw [hπψ]; rfl
-  -- The perturbation `g` stays in the range of the model, which is convex, and so in the chart
-  -- target.
-  have hF₀I (z) : F₀ z ∈ range I :=
-    extChartAt_target_subset_range x₀ (φ.map_source (hsrc ⟨z, rfl⟩))
-  have hgI (y) : g y ∈ range I :=
-    hconv _ I.convex_range (fun _ z' _ _ _ => hF₀I z') y (hF₀I _)
-  have hgt (y) : g y ∈ φ.target := by
-    by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
-    · exact hUt ⟨hnear hy ((dist_eq_norm _ _).trans_lt
-        ((hclose y).trans_le (min_le_left _ _))), hgI y⟩
-    · rw [hout y hy]
-      exact φ.map_source (hsrc ⟨π₀ y, rfl⟩)
-  -- Where `g` is not moved, `φ⁻¹ ∘ g` is `f ∘ π`.
-  have hfix (y) (hy : F₀ (π₀ y) ∉ thickening (δ / 2) A) :
-      φ.symm (g y) = f (π (ψ.realizationMap y)) := by
-    rw [hout y hy, ← hφψ, φ.left_inv (hfψ y)]
-  -- Patch `φ⁻¹ ∘ g` into `f ∘ π`.
-  have hgM : IsStarMImmersion I (min n ∞) (φ.symm ∘ g) :=
-    hg.isStarMImmersion_extChartAt_symm_comp (range_subset_iff.mpr hgt)
-  have hfπ : IsStarMImmersion I (min n ∞) (f ∘ π) :=
-    (h.comp_edgewiseSubdivisionRealizationMap k).of_le (min_le_left _ _)
-  obtain ⟨G, hG, hGψ, hGout⟩ := hfπ.exists_isStarMImmersion_comp_realizationMap_eq hle hgM
-    fun y ⟨σ, hσ, z, hz⟩ => by
-      -- Near `y`, the map `φ ∘ f ∘ π` stays outside the closed region where `g` moves.
-      have hyU : F₀ (π₀ y) ∉ closure (thickening (δ / 2) A) := fun hyA => hσ (by
-        refine mem_map_of_mem_preimage hfine σ ⟨z, ?_⟩
-        rw [hz]
-        refine ⟨hfψ y, ?_⟩
-        rw [mem_preimage, hφψ]
-        exact hcl hyA)
-      have hopen : IsOpen {y' | F₀ (π₀ y') ∉ closure (thickening (δ / 2) A)} :=
-        isClosed_closure.isOpen_compl.preimage
-          (hF₀s.continuous.comp continuous_edgewiseSubdivisionRealizationMap)
-      filter_upwards [hopen.mem_nhds hyU] with y' hy'
-      exact hfix y' fun h' => hy' (subset_closure h')
-  have hGψ' (y) : G (ψ.realizationMap y) = φ.symm (g y) := congrFun hGψ y
-  -- A point which `f ∘ π` sends into `φ⁻¹(U)` lies over `chartComplex`, so `φ⁻¹ ∘ g` never takes
-  -- a value of `f ∘ π` off it.
-  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap := by
-    rw [← hψ]
-    exact mem_range_of_mem_preimage hfine q hq
-  have hsep (y q) (hq : q ∉ range ψ.realizationMap) : φ.symm (g y) ≠ f (π q) := by
-    intro hyq
-    by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
-    · have hgU : g y ∈ U := hnear hy ((dist_eq_norm _ _).trans_lt
-        ((hclose y).trans_le (min_le_left _ _)))
-      refine hq (hrange q ⟨hyq ▸ φ.map_target (hUt ⟨hgU, hgI y⟩), ?_⟩)
-      rw [mem_preimage, ← hyq, φ.right_inv (hUt ⟨hgU, hgI y⟩)]
-      exact hgU
-    · rw [hfix y hy] at hyq
-      exact hq ⟨y, edgewiseSubdivisionRealizationMap_injective (hf hyq)⟩
-  refine ⟨G, hG, ?_, fun x hx => ?_, fun x hx => ?_, fun ρ hρ => ?_,
-    fun T S hS hTS hfT x hx => ?_, fun T ℓ c hℓ hTℓ hfT x => ?_⟩
-  · -- Injectivity: compare the two pieces, the image of `ψ` and its complement.
-    rw [← injOn_univ, ← union_compl_self (range ψ.realizationMap)]
-    refine (injOn_union disjoint_compl_right).mpr ⟨?_, ?_, ?_⟩
-    · rintro _ ⟨y, rfl⟩ _ ⟨y', rfl⟩ hyy'
-      rw [hGψ', hGψ'] at hyy'
-      exact congrArg _ (hgi (φ.symm.injOn (hgt y) (hgt y') hyy'))
-    · intro p hp q hq hpq
-      rw [hGout p hp, hGout q hq] at hpq
-      exact edgewiseSubdivisionRealizationMap_injective (hf hpq)
-    · rintro _ ⟨y, rfl⟩ q hq
-      rw [hGψ', hGout q hq]
-      exact hsep y q hq
-  · -- Closeness in the chart.
-    by_cases hxψ : x ∈ range ψ.realizationMap
-    · obtain ⟨y, rfl⟩ := hxψ
-      rw [hGψ', φ.right_inv (hgt y), hφψ]
-      exact ⟨φ.map_target (hgt y), (hclose y).trans_le (min_le_right _ _)⟩
-    · rw [hGout x hxψ, comp_apply, sub_self, norm_zero]
-      exact ⟨hx, hε⟩
-  · -- Agreement outside `φ⁻¹(U)`.
-    by_cases hxψ : x ∈ range ψ.realizationMap
-    · obtain ⟨y, rfl⟩ := hxψ
-      rw [hGψ']
-      refine hfix y fun hy => hx ⟨hfψ y, ?_⟩
-      rw [mem_preimage, hφψ]
-      exact hcl (subset_closure hy)
-    · exact hGout x hxψ
-  · -- Rectilinearity on closed simplices meeting `φ⁻¹(A)`: such a simplex lies over the
-    -- subdivision of `chartComplex`, where `G` is `φ⁻¹ ∘ g` and `g` is rectilinear.
-    obtain ⟨z₀, hz₀s, hz₀A⟩ := hρ
-    have hz₀ : faceInclusion _ ρ z₀ ∈ range ψ.realizationMap := by
-      by_contra hn
-      rw [hGout _ hn] at hz₀s hz₀A
-      exact hn (hrange _ ⟨hz₀s, hAU hz₀A⟩)
-    obtain ⟨y₀, hy₀⟩ := hz₀
-    rw [← hy₀, hGψ', mem_preimage, φ.right_inv (hgt y₀)] at hz₀A
-    have hmem := mem_map_of_mem_preimage hfine ρ ⟨z₀, by
-      rw [← hy₀]
-      refine ⟨hfψ y₀, ?_⟩
-      rw [mem_preimage, hφψ]
-      refine hcl (subset_closure (mem_thickening_iff.mpr ⟨g y₀, hz₀A, ?_⟩))
-      rw [dist_comm, dist_eq_norm]
-      exact (hclose y₀).trans_le (min_le_left _ _)⟩
-    obtain ⟨ρv, hρK⟩ := ρ
-    obtain ⟨ρ', hρ', rfl⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hmem
-    have hρ'z₀ := realizationMap_ofMapLE_faceInclusion_comap hle hρ' z₀
-    have hlin' := hlin ⟨ρ', hρ'⟩ ⟨StandardSimplex.comap z₀, by
-      rw [hψj (hρ'z₀.trans hy₀.symm)]
-      exact hz₀A⟩
-    exact source_and_eq_sum_of_eq_sum hle hgt hGψ' hρ' hlin' hρK
-  · -- A set read in the chart as a convex set `S`: over `chartComplex`, the Euclidean perturbation
-    -- keeps `S`, and off it `G` is `f ∘ π`.
-    by_cases hxψ : x ∈ range ψ.realizationMap
-    · obtain ⟨y, rfl⟩ := hxψ
-      have hgS : g y ∈ S := hconv S hS
-        (fun _ _ hzA hzS hzz' => extChartAt_mem_of_support_subset hTS hfT
-          (hcl (subset_closure hzA)) hzS hzz') y (by rw [← hφψ]; exact (hTS _ (hfψ y)).mp hx)
-      rw [hGψ']
-      exact (hTS _ (φ.map_target (hgt y))).mpr (by rwa [φ.right_inv (hgt y)])
-    · rw [hGout x hxψ]
-      exact hx
-  · -- A set read in the chart as the boundary hyperplane of a half-space containing the target:
-    -- read in the chart, `f` meets it exactly on the faces of `chartComplex` with all vertices in
-    -- it, so the Euclidean perturbation meets it exactly where `φ ∘ f ∘ π` does.
-    have hF₀ (z : Realization (chartComplex I f x₀)) :
-        ℓ (F₀ z) = c ↔ ∀ v ∈ z.val.support, ℓ (F₀ (vertex _ v)) = c := by
-      have hz : f (j₀ z) ∈ φ.source := hsrc ⟨z, rfl⟩
-      rw [show ℓ (F₀ z) = c ↔ f (j₀ z) ∈ T from (hTℓ _ hz).symm, hfT _ hz,
-        support_realizationMap, Finset.forall_mem_image]
-      refine forall₂_congr fun v _ => ?_
-      rw [← PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex]
-      exact hTℓ _ (hsrc ⟨_, rfl⟩)
-    have hgT := hhyp ℓ c (fun z => hℓ _ (φ.map_source (hsrc ⟨z, rfl⟩))) hF₀
-    by_cases hxψ : x ∈ range ψ.realizationMap
-    · obtain ⟨y, rfl⟩ := hxψ
-      rw [hGψ', hTℓ _ (φ.map_target (hgt y)), φ.right_inv (hgt y), hgT y, hTℓ _ (hfψ y), hφψ]
-    · rw [hGout x hxψ, comp_apply]
+  obtain ⟨r, hr, hrU⟩ := hA.exists_cthickening_subset_open isOpen_thickening
+    (self_subset_thickening (half_pos hδ) A)
+  obtain ⟨θ, hθ, hθ01, hθU, hθ1⟩ :=
+    exists_contDiff_support_eq_eq_one_iff (n := ⊤) isOpen_thickening isClosed_cthickening hrU
+  filter_upwards [h.eventually_exists_manifold_rectification_of_cutoff hn hf hδ hδU hr hθ
+    (fun _ _ => hθ01 (mem_range_self _)) hθU.le
+    (fun w hw => (hθ1 w).mp hw) hAU hUt hfine hε]
+    with k ⟨G, hstar, hi, hclose, hout, hlin, _, _, hconv, hhyp⟩
+  exact ⟨G, hstar, hi, hclose, hout, hlin, hconv, hhyp⟩
 
 end TauCeti

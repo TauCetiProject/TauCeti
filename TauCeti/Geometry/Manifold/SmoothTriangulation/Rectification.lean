@@ -12,6 +12,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Approximation
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Edgewise
+import TauCeti.Geometry.Manifold.SmoothTriangulation.Lipschitz.Basic
 
 /-!
 # Making an embedding of a complex rectilinear near a compact set
@@ -97,6 +98,115 @@ variable {ι : Type*} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsStarImmersion
 
+private theorem exists_cutoff_and_source_extensions (h : IsStarImmersion n f) (hn : 1 ≤ n)
+    {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (σ : Face K) :
+    (∃ Φ : (σ.val → ℝ) → ℝ,
+      (∀ x : StandardSimplex σ.val, Φ (fun a => x.val a) = ψ (f (faceInclusion K σ x))) ∧
+        ContDiffOn ℝ (min n ∞) Φ (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights)) ∧
+    (∃ F : (σ.val → ℝ) → E,
+      (∀ x : StandardSimplex σ.val, F (fun a => x.val a) = f (faceInclusion K σ x)) ∧
+        ContDiffOn ℝ 1 F (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights)) := by
+  obtain ⟨F, hFf, hF, -⟩ := isSimplexImmersion_iff.mp (h.isSimplexImmersion σ)
+  have hF' := contMDiffOn_iff_contDiffOn.mp hF
+  exact ⟨⟨ψ ∘ F, fun x => congrArg ψ (hFf x),
+    (hψ.of_le (min_le_right _ _)).comp_contDiffOn (hF'.of_le (min_le_left _ _))⟩,
+    ⟨F, hFf, hF'.of_le hn⟩⟩
+
+omit [NormedSpace ℝ E] in
+private theorem mem_cthickening_of_two_norm_sub_lt {A : Set E} {a b c : E} {δ r : ℝ}
+    (ha : a ∈ A) (hcb : ‖c - b‖ < δ) (hab : ‖a - b‖ < δ) (hδ : δ ≤ r / 2) :
+    c ∈ cthickening r A := by
+  refine mem_cthickening_of_dist_le _ _ _ _ ha ?_
+  calc
+    dist c a ≤ dist c b + dist b a := dist_triangle _ _ _
+    _ ≤ r := by
+      rw [dist_eq_norm c b, dist_eq_norm b a, norm_sub_rev b a]
+      linarith
+
+/-- A prescribed cutoff gives the rectilinear perturbation by an explicit formula. One may use
+the same cutoff for two embeddings and make each change arbitrarily small in the original
+coordinate Lipschitz norm by taking sufficiently fine subdivisions. -/
+theorem eventually_exists_rectification_of_cutoff
+    [Fintype ι] [LinearOrder ι] [FiniteDimensional ℝ E] (h : IsStarImmersion n f) (hn : 1 ≤ n)
+    (hf : Injective f) {A U : Set E} {r : ℝ} (hr : 0 < r) {ψ : E → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψ01 : MapsTo ψ univ (Icc 0 1)) (hψU : Function.support ψ ⊆ U)
+    (hψ1 : EqOn ψ (fun _ => 1) (cthickening r A)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, ∃ g : Realization (K.edgewiseSubdivision k) → E,
+      IsStarImmersion (min n ∞) g ∧ Injective g ∧
+      (∀ x, ‖g x - f (edgewiseSubdivisionRealizationMap K k x)‖ < ε) ∧
+      (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉ U →
+        g x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
+      (∀ ρ : Face (K.edgewiseSubdivision k),
+        (∃ x : StandardSimplex ρ.val, g (faceInclusion _ ρ x) ∈ A) →
+        ∀ x : StandardSimplex ρ.val,
+          g (faceInclusion _ ρ x) = ∑ a : ρ.val, x.val a • g (vertex _ a)) ∧
+      (∀ S : Set E, Convex ℝ S →
+        (∀ x x' : Realization K, f x ∈ U → f x ∈ S → x'.val.support ⊆ x.val.support →
+          f x' ∈ S) →
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ S → g x ∈ S) ∧
+      (∀ x, g x = AffineMap.lineMap (f (edgewiseSubdivisionRealizationMap K k x))
+        ((K.edgewiseSubdivision k).secantMap (f ∘ edgewiseSubdivisionRealizationMap K k) x)
+        (ψ (f (edgewiseSubdivisionRealizationMap K k x)))) ∧
+      (∀ x y,
+        ‖(g x - f (edgewiseSubdivisionRealizationMap K k x)) -
+          (g y - f (edgewiseSubdivisionRealizationMap K k y))‖ ≤
+          ε * ‖((edgewiseSubdivisionRealizationMap K k x).val : ι → ℝ) -
+            (edgewiseSubdivisionRealizationMap K k y).val‖) ∧
+      ∀ (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ x, c ≤ ℓ (f x)) →
+        (∀ x, ℓ (f x) = c ↔ ∀ v ∈ x.val.support, ℓ (f (vertex K v)) = c) →
+        ∀ x, ℓ (g x) = c ↔ ℓ (f (edgewiseSubdivisionRealizationMap K k x)) = c := by
+  set δ := min (r / 2) ε
+  have hδ : 0 < δ := lt_min (half_pos hr) hε
+  have hext := exists_cutoff_and_source_extensions h hn hψ
+  have hφ (σ : Face K) := (hext σ).1
+  have hf1 (σ : Face K) := (hext σ).2
+  have hn' : (1 : WithTop ℕ∞) ≤ min n ∞ := le_min hn (by exact_mod_cast le_top)
+  have hφ1 (σ : Face K) : ∃ Φ : (σ.val → ℝ) → ℝ,
+      (∀ x : StandardSimplex σ.val, Φ (fun a => x.val a) = ψ (f (faceInclusion K σ x))) ∧
+        ContDiffOn ℝ 1 Φ (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights) :=
+    (hφ σ).imp fun _ hΦ => ⟨hΦ.1, hΦ.2.of_le hn'⟩
+  filter_upwards [h.eventually_isStarImmersion_and_injective_lineMap_secantMap hn hf
+      hn' (φ := fun y => ψ (f y)) hφ,
+    h.continuous.eventually_norm_secantMap_sub_lt_edgewiseSubdivision (toFinite K.faces) hδ,
+    h.continuous.eventually_norm_sub_lt_edgewiseSubdivision (toFinite K.faces) hδ,
+    eventually_norm_lineMap_secantMap_sub_sub_le_edgewiseSubdivision
+      (φ := fun y => ψ (f y)) hf1 hφ1 hε]
+    with k ⟨hsi, hinj⟩ happrox hsmall hlip
+  set π := edgewiseSubdivisionRealizationMap K k
+  set g := fun x => AffineMap.lineMap (f (π x)) ((K.edgewiseSubdivision k).secantMap (f ∘ π) x)
+    (ψ (f (π x))) with hg
+  -- The interpolation moves `f ∘ π` by at most the secant error, less than `δ`.
+  have hclose (x : Realization (K.edgewiseSubdivision k)) : ‖g x - f (π x)‖ < δ := by
+    have h01 := hψ01 (mem_univ (f (π x)))
+    rw [hg, ← vsub_eq_sub, AffineMap.lineMap_vsub_left, vsub_eq_sub, norm_smul,
+      Real.norm_of_nonneg h01.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) h01.2).trans_lt (happrox x)
+  -- Outside `U` the cut-off vanishes, so `g` is `f ∘ π`.
+  have hout (x) (hx : f (π x) ∉ U) : g x = f (π x) := by
+    have h0 : ψ (f (π x)) = 0 := notMem_support.mp (fun hmem => hx (hψU hmem))
+    simp [hg, h0]
+  refine ⟨g, by rwa [← min_assoc, min_self] at hsi, hinj,
+    fun x => (hclose x).trans_le (min_le_right _ _), hout,
+    fun ρ ⟨x₀, hx₀⟩ => lineMap_secantMap_faceInclusion_eq_sum (f := f ∘ π)
+      (φ := fun y => ψ (f (π y))) ρ ?_, (fun S hS hfS x hx => ?_), fun _ => rfl, hlip, ?_⟩
+  · -- On a closed simplex whose image under `g` meets `A`, `f ∘ π` stays within `2 * δ ≤ r`
+    -- of `A`, where `ψ = 1`.
+    rintro _ ⟨y, rfl⟩
+    exact hψ1 (mem_cthickening_of_two_norm_sub_lt hx₀ (hsmall ρ y x₀)
+      (hclose (faceInclusion _ ρ x₀)) (min_le_left _ _))
+  · -- In `U`, the secant map at `x` is a convex combination of points of the closed carrier
+    -- simplex of `π x`, which `f` maps into `S`; so is the point `g x` of the segment from
+    -- `f (π x)` to it.
+    by_cases hxU : f (π x) ∈ U
+    · refine hS.lineMap_mem hx (hS.secantMap_mem fun u hu => ?_)
+        (hψ01 (mem_univ _))
+      exact hfS _ _ hxU hx (support_edgewiseSubdivisionRealizationMap_vertex_subset hu)
+    · rw [hout x hxU]
+      exact hx
+  · intro ℓ c hfhalf hfface x
+    exact ℓ.apply_lineMap_secantMap_comp_eq_iff_of_le f hfhalf hfface π
+      val_edgewiseSubdivisionRealizationMap_eq_linearExtension x (hψ01 (mem_univ _))
+
 /-- **Making an embedding rectilinear near a compact set.** Let `f` be an injective `Cⁿ` star
 immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into a finite-dimensional real normed
 space, let `A` be compact and `U` an open neighbourhood of `A`, and let `ε > 0`. For all
@@ -134,63 +244,15 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
       ∀ (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ x, c ≤ ℓ (f x)) →
         (∀ x, ℓ (f x) = c ↔ ∀ v ∈ x.val.support, ℓ (f (vertex K v)) = c) →
         ∀ x, ℓ (g x) = c ↔ ℓ (f (edgewiseSubdivisionRealizationMap K k x)) = c := by
-  -- A smooth cut-off `ψ` with support `U`, equal to one exactly on a closed neighbourhood
-  -- `cthickening r A` of `A`.
+  let := Fintype.ofFinite ι
   obtain ⟨r, hr, hrU⟩ := hA.exists_cthickening_subset_open hU hAU
   obtain ⟨ψ, hψ, hψ01, hψU, hψ1⟩ :=
     exists_contDiff_support_eq_eq_one_iff (n := ⊤) hU isClosed_cthickening hrU
-  set δ := min (r / 2) ε
-  have hδ : 0 < δ := lt_min (half_pos hr) hε
-  -- On every closed simplex, the cut-off `ψ ∘ f` is the restriction of a `C^(min n ∞)` map in
-  -- barycentric coordinates.
-  have hφ (σ : Face K) : ∃ Φ : (σ.val → ℝ) → ℝ,
-      (∀ x : StandardSimplex σ.val, Φ (fun a => x.val a) = ψ (f (faceInclusion K σ x))) ∧
-        ContDiffOn ℝ (min n ∞) Φ (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights) := by
-    obtain ⟨F, hFf, hF, -⟩ := isSimplexImmersion_iff.mp (h.isSimplexImmersion σ)
-    exact ⟨ψ ∘ F, fun x => congrArg ψ (hFf x), (hψ.of_le (min_le_right _ _)).comp_contDiffOn
-      ((contMDiffOn_iff_contDiffOn.mp hF).of_le (min_le_left _ _))⟩
-  filter_upwards [h.eventually_isStarImmersion_and_injective_lineMap_secantMap hn hf
-      (le_min hn (by exact_mod_cast le_top)) (φ := fun y => ψ (f y)) hφ,
-    h.continuous.eventually_norm_secantMap_sub_lt_edgewiseSubdivision (toFinite K.faces) hδ,
-    h.continuous.eventually_norm_sub_lt_edgewiseSubdivision (toFinite K.faces) hδ]
-    with k ⟨hsi, hinj⟩ happrox hsmall
-  set π := edgewiseSubdivisionRealizationMap K k
-  set g := fun x => AffineMap.lineMap (f (π x)) ((K.edgewiseSubdivision k).secantMap (f ∘ π) x)
-    (ψ (f (π x))) with hg
-  -- The interpolation moves `f ∘ π` by at most the secant error, less than `δ`.
-  have hclose (x : Realization (K.edgewiseSubdivision k)) : ‖g x - f (π x)‖ < δ := by
-    have h01 := hψ01 (mem_range_self (f (π x)))
-    rw [hg, ← vsub_eq_sub, AffineMap.lineMap_vsub_left, vsub_eq_sub, norm_smul,
-      Real.norm_of_nonneg h01.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) h01.2).trans_lt (happrox x)
-  -- Outside `U` the cut-off vanishes, so `g` is `f ∘ π`.
-  have hout (x) (hx : f (π x) ∉ U) : g x = f (π x) := by
-    have h0 : ψ (f (π x)) = 0 := notMem_support.mp (hψU ▸ hx)
-    simp [hg, h0]
-  refine ⟨g, by rwa [← min_assoc, min_self] at hsi, hinj,
-    fun x => (hclose x).trans_le (min_le_right _ _), hout,
-    fun ρ ⟨x₀, hx₀⟩ => lineMap_secantMap_faceInclusion_eq_sum (f := f ∘ π)
-      (φ := fun y => ψ (f (π y))) ρ ?_, (fun S hS hfS x hx => ?_), ?_⟩
-  · -- On a closed simplex whose image under `g` meets `A`, `f ∘ π` stays within `2 * δ ≤ r`
-    -- of `A`, where `ψ = 1`.
-    rintro _ ⟨y, rfl⟩
-    refine (hψ1 _).mp (mem_cthickening_of_dist_le _ _ _ _ hx₀ ?_)
-    rw [dist_eq_norm, ← sub_add_sub_cancel _ (f (π (faceInclusion _ ρ x₀)))]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_sub_rev (f (π (faceInclusion _ ρ x₀)))]
-    linarith [hsmall ρ y x₀, hclose (faceInclusion _ ρ x₀), min_le_left (r / 2) ε]
-  · -- In `U`, the secant map at `x` is a convex combination of points of the closed carrier
-    -- simplex of `π x`, which `f` maps into `S`; so is the point `g x` of the segment from
-    -- `f (π x)` to it.
-    by_cases hxU : f (π x) ∈ U
-    · refine hS.lineMap_mem hx (hS.secantMap_mem fun u hu => ?_)
-        (hψ01 (mem_range_self _))
-      exact hfS _ _ hxU hx (support_edgewiseSubdivisionRealizationMap_vertex_subset hu)
-    · rw [hout x hxU]
-      exact hx
-  · intro ℓ c hfhalf hfface x
-    exact ℓ.apply_lineMap_secantMap_comp_eq_iff_of_le f hfhalf hfface π
-      val_edgewiseSubdivisionRealizationMap_eq_linearExtension x (hψ01 (mem_range_self _))
+  filter_upwards [h.eventually_exists_rectification_of_cutoff hn hf hr hψ
+    (fun _ _ => hψ01 (mem_range_self _)) hψU.le
+    (fun w hw => (hψ1 w).mp hw) hε]
+    with k ⟨g, hstar, hi, hclose, hout, hlin, hconv, _, _, hhyp⟩
+  exact ⟨g, hstar, hi, hclose, hout, hlin, hconv, hhyp⟩
 
 end IsStarImmersion
 

@@ -203,6 +203,14 @@ theorem injective_linearExtension_single [DecidableEq ι] :
   Subtype.ext (DFunLike.coe_injective (by rwa [linearExtension_single_apply,
     linearExtension_single_apply] at h))
 
+/-- The coordinate complex has the barycentric-coordinate image of the realization as its
+underlying space. -/
+theorem space_imageComplex_single [DecidableEq ι] (K : AbstractSimplicialComplex ι) :
+    (K.imageComplex _ (injective_linearExtension_single K)).space =
+      range (fun x : Realization K => (x.val : ι → ℝ)) := by
+  rw [space_imageComplex]
+  exact congrArg range (funext linearExtension_single_apply)
+
 /-- A point of the realization of `K` has its barycentric coordinate vector in the coordinate
 polyhedron of a complex `L` on the same vertex type exactly when its carrier is a face of `L`. -/
 theorem coe_mem_space_imageComplex_single_iff [DecidableEq ι] {L : AbstractSimplicialComplex ι}
@@ -229,9 +237,7 @@ theorem exists_space_eq_range_coe [Finite ι] (K : AbstractSimplicialComplex ι)
       L.space = range fun y : Realization K => (y.val : ι → ℝ) := by
   classical
   refine ⟨K.imageComplex _ (injective_linearExtension_single K),
-    finite_faces_imageComplex_iff.2 (toFinite _), ?_⟩
-  rw [space_imageComplex]
-  exact congrArg range (funext linearExtension_single_apply)
+    finite_faces_imageComplex_iff.2 (toFinite _), K.space_imageComplex_single⟩
 
 /-- **Subdividing a complex compatibly with a triangulation of the image of a subcomplex.** Let
 `L` be a subcomplex of a complex `K` on a finite vertex type, and `p : ι → E` vertex data whose

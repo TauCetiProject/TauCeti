@@ -83,6 +83,11 @@ theorem isPLOnCoords_iff {H : Realization K → Realization L} {S : Set (Realiza
           ∀ x ∈ S, f x.val = (H x).val :=
   Iff.rfl
 
+/-- Every map of realizations is PL in barycentric coordinates on the empty set. -/
+theorem isPLOnCoords_empty (H : Realization K → Realization L) : IsPLOnCoords H ∅ := by
+  refine isPLOnCoords_iff.mpr ⟨fun _ => 0, ?_, by simp⟩
+  simp [TauCeti.isPLOn_iff]
+
 /-- A map PL in barycentric coordinates on `S` is so on every subset of `S`. -/
 theorem IsPLOnCoords.mono {H : Realization K → Realization L} {S S' : Set (Realization K)}
     (h : IsPLOnCoords H S) (hS : S' ⊆ S) : IsPLOnCoords H S' :=
