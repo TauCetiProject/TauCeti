@@ -59,7 +59,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.coe_ιMulti_two`: in the exterior algebra, `m ∧ a` is the product `ι m * ι a`.
 * `TauCeti.exteriorPower.subsingleton_of_le`: if `⋀ᵏ M = 0`, then `⋀ⁱ M = 0` for `i ≥ k`.
 * `exteriorPower.eq_zero_of_finrank_lt` states that every element of `⋀[R]^d M` is zero when
-  `Module.finrank R M < d`.
+  `Module.finrank R M < d`; over a nontrivial ring this characterises the vanishing exterior
+  powers (`exteriorPower.subsingleton_iff_finrank_lt`).
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
@@ -230,6 +231,14 @@ theorem eq_zero_of_finrank_lt (d : ℕ) (h : Module.finrank R M < d) (x : ⋀[R]
     · exact exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Module.finBasis R M)
         (Module.finBasis R M).span_eq d (by simpa using h)
   exact Subsingleton.elim x 0
+
+/-- Over a nontrivial ring, an exterior power of a finite free module vanishes exactly above the
+rank of the module. -/
+theorem subsingleton_iff_finrank_lt [Nontrivial R] {d : ℕ} :
+    Subsingleton (⋀[R]^d M) ↔ Module.finrank R M < d := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ ⟨fun x y ↦ by rw [eq_zero_of_finrank_lt d h x,
+    eq_zero_of_finrank_lt d h y]⟩⟩
+  rw [← Nat.choose_eq_zero_iff, ← exteriorPower.finrank_eq, Module.finrank_zero_of_subsingleton]
 
 end Vanishing
 
