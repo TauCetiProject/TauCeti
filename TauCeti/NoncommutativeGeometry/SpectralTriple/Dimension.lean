@@ -9,6 +9,7 @@ public import TauCeti.NoncommutativeGeometry.SpectralTriple.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EigenvalueCount
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Modulus
 
@@ -90,13 +91,6 @@ theorem dimensionCondition_of_nonpos (S : SpectralTriple A H) {p : ℝ} (hp : p 
 
 /-! ### The counting form of the dimension bound -/
 
-private theorem sqrt_one_add_sq_le {R : ℝ} (hR : 0 ≤ R) : √(1 + R ^ 2) ≤ 1 + R :=
-  Real.sqrt_le_iff.mpr ⟨by linarith, by nlinarith⟩
-
-private theorem one_add_le_sqrt_two_mul_sqrt (R : ℝ) : 1 + R ≤ √2 * √(1 + R ^ 2) := by
-  rw [← Real.sqrt_mul (by norm_num)]
-  exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (R - 1)])
-
 /-- The dimension bound at `p > 0` bounds the eigenvalue counting function: at most
 `C (1 + R)^p` eigenvalues of `D`, counted with multiplicity, have absolute value at most `R`. -/
 theorem DimensionCondition.exists_eigenvalueCount_le {S : SpectralTriple A H} {p : ℝ}
@@ -120,7 +114,9 @@ theorem DimensionCondition.exists_eigenvalueCount_le {S : SpectralTriple A H} {p
     nlinarith [Real.sqrt_nonneg (1 + R ^ 2)]
   have hbound : ((n : ℝ) + 1) ^ (1 / p) ≤ max C 0 * (1 + R) := by
     rw [max_eq_left hC0]
-    exact hlow.trans (by rw [mul_comm]; exact mul_le_mul_of_nonneg_left (sqrt_one_add_sq_le hR) hC0)
+    have hsqrt : √(1 + R ^ 2) ≤ 1 + R := by
+      simpa [Real.norm_of_nonneg hR] using sqrt_one_add_norm_sq_le R
+    exact hlow.trans (by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hsqrt hC0)
   calc (S.operator.eigenvalueCount S.isSelfAdjoint_operator R : ℝ)
       = (((n : ℝ) + 1) ^ (1 / p)) ^ p := by
         rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hp.ne', Real.rpow_one, hn,
@@ -166,7 +162,9 @@ theorem DimensionCondition.of_eigenvalueCount_le {S : SpectralTriple A H} {p C :
         rw [Real.mul_rpow hC0.le (by positivity), ← Real.rpow_mul (by linarith),
           mul_one_div_cancel hp.ne', Real.rpow_one]
       _ ≤ C ^ (1 / p) * (√2 * √(1 + R ^ 2)) :=
-        mul_le_mul_of_nonneg_left (one_add_le_sqrt_two_mul_sqrt R) (by positivity)
+        mul_le_mul_of_nonneg_left
+          (by simpa [Real.norm_of_nonneg hR] using one_add_norm_le_sqrt_two_mul_sqrt R)
+          (by positivity)
       _ = √2 * C ^ (1 / p) * √(1 + R ^ 2) := by ring
   rw [le_div_iff₀ hx]
   calc μ * ((j : ℝ) + 1) ^ (1 / p) ≤ μ * (√2 * max C 0 ^ (1 / p) * μ⁻¹) := by gcongr
