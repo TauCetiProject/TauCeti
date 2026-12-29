@@ -174,8 +174,8 @@ theorem topologicalKrullDim_lt (hY : IsIrreducible Y) (hZ : IsClosed Z) (hZY : Z
   (IsEmbedding.inclusion hZY.subset).isInducing.topologicalKrullDim_lt (fun h ↦
     hZY.not_subset <| hZ.closure_eq ▸ (denseRange_inclusion_iff _).mp h) hZd
 
-/-- A closed subset `Z` of a topological space contained in an irreducible subset `Y` of dimension at
-most `n` is equal to `Y` if its dimension is at least `n`. -/
+/-- A closed subset `Z` of a topological space contained in an irreducible subset `Y` of dimension
+at most `n` is equal to `Y` if its dimension is at least `n`. -/
 theorem eq_of_le_topologicalKrullDim {n : ℕ} (hY : IsIrreducible Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) (hYn : topologicalKrullDim Y ≤ n) (hZn : n ≤ topologicalKrullDim Z) : Z = Y := by
   refine hZY.eq_or_ssubset.resolve_right fun h ↦ ?_

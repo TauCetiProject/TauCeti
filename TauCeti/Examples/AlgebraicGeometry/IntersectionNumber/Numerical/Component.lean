@@ -239,7 +239,8 @@ example (hV : Module.finrank k V = 3) {v w : V} (h : LinearIndependent k ![v, w]
         · exact ⟨.inl (subset_closure rfl), hdim⟩
         · exact ⟨.inr (subset_closure rfl), hdim'⟩
     rw [hset, finsum_mem_pair hne, hdeg, hdeg', one_add_one_eq_two]
-  · refine (IsClosed.topologicalKrullDim_union (Closeds.isClosed _) (Closeds.isClosed _)).trans_le ?_
+  · refine (IsClosed.topologicalKrullDim_union (Closeds.isClosed _)
+      (Closeds.isClosed _)).trans_le ?_
     rw [hη, hη', hdim, hdim', sup_idem, Fintype.card_unit, Nat.cast_one]
 
 end Plane

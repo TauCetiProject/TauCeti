@@ -55,6 +55,9 @@ scheme-theoretic support of `M`.
 * `AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pullback_vanishingIdeal`: the intersection
   number along an integral closed subscheme is the one along the reduced closure of its generic
   point.
+* `AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pullback_vanishingIdeal_apply`: the
+  intersection number along the reduced closure of a point of a closed subscheme can be computed in
+  the subscheme or in the ambient scheme.
 
 In the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`:
 
@@ -106,6 +109,22 @@ theorem eulerIntersectionNumber_pullback_vanishingIdeal (i : Z ⟶ X) [IsClosedI
     ⟨by rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, reassoc_of% he, comp_over]⟩
   simp only [← he, ← LineBundleClass.pullback_comp]
   exact (LineBundleClass.eulerIntersectionNumber_pullback_of_isIso k e _).symm
+
+/-- For a point `z` of a closed subscheme `i : Z ⟶ X`, the numerical intersection numbers along the
+reduced closures of `z` in `Z` and of `i z` in `X` agree. -/
+theorem eulerIntersectionNumber_pullback_vanishingIdeal_apply (i : Z ⟶ X) [IsClosedImmersion i]
+    [i.IsOver (Spec (.of k))] (z : Z) (a : ι → LineBundleClass X) :
+    LineBundleClass.eulerIntersectionNumber k (fun j ↦ LineBundleClass.pullback
+        (vanishingIdeal ⟨closure {i z}, isClosed_closure⟩).subschemeι (a j)) =
+      LineBundleClass.eulerIntersectionNumber k fun j ↦ LineBundleClass.pullback
+        (vanishingIdeal ⟨closure {z}, isClosed_closure⟩).subschemeι
+          (LineBundleClass.pullback i (a j)) := by
+  let J := vanishingIdeal (⟨closure {z}, isClosed_closure⟩ : Closeds Z)
+  have h := (J.subschemeι ≫ i).eulerIntersectionNumber_pullback_vanishingIdeal k a
+  rw [comp_apply, Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+    at h
+  rw [h]
+  simp only [J, LineBundleClass.pullback_comp]
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -265,9 +284,9 @@ private theorem eulerIntersectionNumber_eq_componentSum
 /-- **The component formula for a coherent module.** Let `M` be a coherent module on a proper scheme
 `X` over a field `k`, with support of dimension at most `|ι|`. The numerical intersection number
 `(∏ᵢ aᵢ · M)` is the sum of `length(M_ξ) · (∏ᵢ aᵢ · closure {ξ})` over the points `ξ` whose closure
-has dimension `|ι|`, each closure with its reduced structure. The stalk `M_ξ` is nonzero only for
-the finitely many `ξ` that are generic points of components of the support of `M`, where its length
-is finite. -/
+has dimension `|ι|`, each closure with its reduced structure. Among these points, the stalk `M_ξ` is
+nonzero only at the finitely many generic points of components of the support of `M`, where its
+length is finite. -/
 @[stacks 0BEN "its consequence for intersection numbers"]
 theorem eulerIntersectionNumber_eq_finsum (M : X.Modules) [M.IsFinitePresentation]
     (hM : topologicalKrullDim {x : X | Nontrivial (M.presheaf.stalk x)} ≤ Fintype.card ι)
@@ -297,11 +316,7 @@ theorem eulerIntersectionNumber_eq_finsum (M : X.Modules) [M.IsFinitePresentatio
   -- The two sums have the same weights, by functoriality of pullback.
   congr 1
   funext z
-  have h := ((vanishingIdeal (⟨closure {z}, isClosed_closure⟩ : Closeds _)).subschemeι ≫ i)
-    |>.eulerIntersectionNumber_pullback_vanishingIdeal k a
-  rw [Scheme.Hom.comp_apply,
-    Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton] at h
-  simpa only [LineBundleClass.pullback_comp, Function.comp_def] using h.symm
+  exact (i.eulerIntersectionNumber_pullback_vanishingIdeal_apply k z a).symm
 
 end AlgebraicGeometry.Scheme.Modules
 
@@ -325,7 +340,8 @@ theorem eulerIntersectionNumber_eq_finsum_genericPoints
   rw [eulerIntersectionNumber_def, Scheme.Modules.eulerIntersectionNumber_eq_finsum k _
     ((topologicalKrullDim_subspace_le X _).trans hX)]
   refine finsum_mem_congr (Set.ext fun ξ ↦ ⟨fun hξ ↦
-    ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hX (Eq.ge hξ), hξ⟩, And.right⟩) fun ξ _ ↦ ?_
+    ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hX (Eq.ge hξ), hξ⟩, And.right⟩)
+      fun ξ _ ↦ ?_
   -- Instance search does not find the module structure on the stalk of the unit sheaf.
   let := Scheme.Modules.stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) ξ
   rw [(Scheme.Modules.length_stalk_congr (InvertibleSheaf.trivialObjIsoUnit X) ξ).trans
@@ -345,13 +361,8 @@ theorem eulerIntersectionNumber_pullback_subschemeι_eq_finsum (I : X.IdealSheaf
           eulerIntersectionNumber k fun j ↦ pullback
             (vanishingIdeal ⟨closure {I.subschemeι ξ}, isClosed_closure⟩).subschemeι (a j) := by
   rw [eulerIntersectionNumber_eq_finsum_genericPoints k hI]
-  refine finsum_mem_congr rfl fun ξ _ ↦ ?_
-  let J := vanishingIdeal (⟨closure {ξ}, isClosed_closure⟩ : Closeds I.subscheme)
-  have h := (J.subschemeι ≫ I.subschemeι).eulerIntersectionNumber_pullback_vanishingIdeal k a
-  rw [Scheme.Hom.comp_apply,
-    Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton] at h
-  rw [h]
-  simp only [J, pullback_comp]
+  exact finsum_mem_congr rfl fun ξ _ ↦ by
+    rw [I.subschemeι.eulerIntersectionNumber_pullback_vanishingIdeal_apply k ξ a]
 
 /-- **The component formula for a reduced scheme.** On a reduced proper scheme `X` of dimension at
 most `|ι|` over a field `k`, the numerical intersection number of a family of line-bundle classes is
@@ -394,11 +405,6 @@ theorem eulerIntersectionNumber_pullback_vanishingIdeal_eq_finsum (T : Closeds X
     obtain ⟨z, rfl⟩ : ξ ∈ Set.range i := hrange ▸ hξ
     have hz := (hi.topologicalKrullDim_closure_singleton z).symm.trans hξd
     exact ⟨z, ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hdim hz.ge, hz⟩, rfl⟩
-  · let J := vanishingIdeal (⟨closure {z}, isClosed_closure⟩ : Closeds _)
-    have h := (J.subschemeι ≫ i).eulerIntersectionNumber_pullback_vanishingIdeal k a
-    rw [Scheme.Hom.comp_apply,
-      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton] at h
-    rw [h]
-    simp only [J, i, pullback_comp]
+  · exact (i.eulerIntersectionNumber_pullback_vanishingIdeal_apply k z a).symm
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
