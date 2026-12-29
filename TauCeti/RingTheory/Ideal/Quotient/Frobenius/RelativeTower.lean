@@ -57,6 +57,38 @@ theorem tensor_eq_smul_mk (b : B) (c : R) :
     tensor R B p n b c = c • AlgebraTwist.mk ((iterateFrobeniusEquiv R p n).symm : R →+* R) B b :=
   (rfl)
 
+-- Keep both additivity rules explicit so that simp does not expand sums into more tensors.
+/-- A pure tensor is additive in the algebra factor. -/
+theorem tensor_add_left (b b' : B) (c : R) :
+    tensor R B p n (b + b') c = tensor R B p n b c + tensor R B p n b' c := by
+  simp only [tensor_eq_smul_mk, map_add, smul_add]
+
+/-- A pure tensor is additive in the scalar factor. -/
+theorem tensor_add_right (b : B) (c c' : R) :
+    tensor R B p n b (c + c') = tensor R B p n b c + tensor R B p n b c' := by
+  simp only [tensor_eq_smul_mk, add_smul]
+
+/-- A pure tensor with zero algebra factor vanishes. -/
+@[simp]
+theorem tensor_zero_left (c : R) : tensor R B p n 0 c = 0 := by
+  rw [tensor_eq_smul_mk, map_zero, smul_zero]
+
+/-- A pure tensor with zero scalar factor vanishes. -/
+@[simp]
+theorem tensor_zero_right (b : B) : tensor R B p n b 0 = 0 := by
+  rw [tensor_eq_smul_mk, zero_smul]
+
+/-- The tensor of the two units is the unit of the stage. -/
+@[simp]
+theorem tensor_one_one : tensor R B p n 1 1 = 1 := by
+  rw [tensor_eq_smul_mk, one_smul, map_one]
+
+/-- Scalars act on the right factor of a pure tensor. -/
+@[simp]
+theorem smul_tensor (r : R) (b : B) (c : R) :
+    r • tensor R B p n b c = tensor R B p n b (r * c) := by
+  rw [tensor_eq_smul_mk, tensor_eq_smul_mk, smul_smul]
+
 /-- Move a scalar through the twisted tensor product. -/
 @[simp]
 theorem tensor_smul (r : R) (b : B) (c : R) :
@@ -145,6 +177,20 @@ theorem stageSuccEquiv_symm_tensor (b : B) (c : R) :
       tensor R B p (n + 1) b ((frobeniusEquiv R p).symm c) := by
   rw [RingEquiv.symm_apply_eq, stageSuccEquiv_tensor, frobeniusEquiv_symm_pow_p]
 
+/-- The inverse change of twist acts by inverse Frobenius on the scalar map. -/
+@[simp]
+theorem stageSuccEquiv_symm_algebraMap (c : R) :
+    (stageSuccEquiv R B p n).symm (algebraMap R (Stage R B p n) c) =
+      algebraMap R (Stage R B p (n + 1)) ((frobeniusEquiv R p).symm c) := by
+  rw [RingEquiv.symm_apply_eq, stageSuccEquiv_algebraMap, frobeniusEquiv_symm_pow_p]
+
+/-- The inverse change of twist is semilinear over inverse Frobenius. -/
+@[simp]
+theorem stageSuccEquiv_symm_smul (c : R) (x : Stage R B p n) :
+    (stageSuccEquiv R B p n).symm (c • x) =
+      (frobeniusEquiv R p).symm c • (stageSuccEquiv R B p n).symm x := by
+  rw [Algebra.smul_def, map_mul, stageSuccEquiv_symm_algebraMap, Algebra.smul_def]
+
 variable (t : R)
 
 /-- The marked element from the right scalar factor. -/
@@ -164,6 +210,13 @@ theorem parameter_eq_algebraMap :
 theorem stageSuccEquiv_parameter :
     stageSuccEquiv R B p n (parameter R B p (n + 1) t) = parameter R B p n t ^ p := by
   rw [parameter_eq_algebraMap, parameter_eq_algebraMap, stageSuccEquiv_algebraMap, map_pow]
+
+/-- The inverse change of twist marks the next stage by the Frobenius root of `t`. -/
+@[simp]
+theorem stageSuccEquiv_symm_parameter :
+    (stageSuccEquiv R B p n).symm (parameter R B p n t) =
+      parameter R B p (n + 1) ((frobeniusEquiv R p).symm t) := by
+  rw [parameter_eq_algebraMap, parameter_eq_algebraMap, stageSuccEquiv_symm_algebraMap]
 
 end Twists
 
