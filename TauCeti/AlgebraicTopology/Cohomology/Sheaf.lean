@@ -13,6 +13,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.AlgebraicTopology.Singular.Subspace
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Relative
+public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.ShortExact
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
@@ -49,6 +52,10 @@ a global extension, and every first-plus cochain has a raw representative on the
 Hence the first-plus presheaves are flasque. These constructions do not assert higher exactness or
 higher-degree flasqueness of the sheafification on arbitrary spaces.
 
+For nested opens, the extended relative cochains map to the mapping cocone of restriction
+on sections of the singular cochain sheaf. The comparison is natural in squares of inclusions
+and is a quasi-isomorphism when the two maps from cochains to sections are quasi-isomorphisms.
+
 ## References
 
 The presheaf complex, its constant-coefficient augmentation, sheafification and surjectivity
@@ -57,6 +64,9 @@ of restrictions and first-plus descent are adapted from Paul-Lez/HodgeConjecture
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
 * [Degree-zero descent](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainDescent.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
+* The relative comparison is adapted from the Formal Conjectures authors' work in
+  [RelativeCochainConeNaturality](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/RelativeCochainConeNaturality.lean)
+  and [GlobalRestriction](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/GlobalRestriction.lean).
 -/
 
 public section
@@ -593,3 +603,324 @@ instance singularCochainSheafComplex_X_zero_isFlasque :
   exact h
 
 end TopCat
+
+@[expose] section relativeComparison
+
+open CategoryTheory Category Limits Opposite TopologicalSpace HomologicalComplex
+open CochainComplex CochainComplex.mappingCocone
+
+namespace CochainComplex.mappingCocone
+
+variable {A : Type*} [Category* A] [Abelian A]
+
+/-- A square with quasi-isomorphisms on its vertical sides induces a quasi-isomorphism of
+mapping cocones. Transposing the double cone expresses its acyclicity in terms of the two
+acyclic cones on the vertical maps. -/
+lemma quasiIso_map_of_quasiIso {K L K' L' : CochainComplex A ℤ}
+    (f : K ⟶ L) (g : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L')
+    (w : f ≫ b = a ≫ g) (ha : QuasiIso a) (hb : QuasiIso b) :
+    QuasiIso (map f g a b w) := by
+  refine (quasiIso_shift_iff (mappingCone.map f g a b w) (-1)).2 ?_
+  rw [quasiIso_iff_acyclic_mappingCone,
+    ← HomotopyCategory.quotient_obj_mem_subcategoryAcyclic_iff_acyclic]
+  let Q := HomotopyCategory.quotient A (ComplexShape.up ℤ)
+  let D := HomotopyCategory.subcategoryAcyclic A
+  have ha' : D (Q.obj (mappingCone a)) :=
+    (HomotopyCategory.quotient_obj_mem_subcategoryAcyclic_iff_acyclic _).2
+      ((quasiIso_iff_acyclic_mappingCone a).1 ha)
+  have hb' : D (Q.obj (mappingCone b)) :=
+    (HomotopyCategory.quotient_obj_mem_subcategoryAcyclic_iff_acyclic _).2
+      ((quasiIso_iff_acyclic_mappingCone b).1 hb)
+  have h := D.ext_of_isTriangulatedClosed₃ _
+    (HomotopyCategory.mappingCone_triangleh_distinguished (mappingCone.map a b f g w.symm))
+    ha' hb'
+  exact D.prop_of_iso (Q.mapIso (mappingCone.transposeIso f g a b w)).symm h
+
+/-- The connecting morphism of the cocone triangle is natural in the square. -/
+@[reassoc]
+lemma triangle_mor₃_naturality {K L K' L' : CochainComplex A ℤ}
+    (f : K ⟶ L) (g : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L')
+    (w : f ≫ b = a ≫ g) :
+    (triangle f).mor₃ ≫ (map f g a b w)⟦(1 : ℤ)⟧' = b ≫ (triangle g).mor₃ := by
+  ext n : 1
+  rw [comp_f, comp_f, ← cancel_mono
+    (((mappingCocone g).shiftFunctorObjXIso 1 n (n + 1) rfl).hom)]
+  rw [assoc, assoc, shiftFunctor_map_f', triangle_mor₃_f_shiftFunctorObjXIso_hom g n (n + 1) rfl]
+  have h := HomComplex.Cochain.congr_v (inr_comp_ofHom_map f g a b w) n (n + 1) rfl
+  simp only [HomComplex.Cochain.comp_zero_cochain_v, HomComplex.Cochain.zero_cochain_comp_v,
+    HomComplex.Cochain.ofHom_v] at h
+  have hf := triangle_mor₃_f_shiftFunctorObjXIso_hom f n (n + 1) rfl
+  simp only [shiftFunctorObjXIso, XIsoOfEq, eqToIso_refl, Iso.refl_hom] at hf ⊢
+  refine (congrArg ((triangle f).mor₃.f n ≫ ·) (comp_id _)).trans ?_
+  have hf' := hf.symm.trans (comp_id _)
+  exact (congrArg (· ≫ (map f g a b w).f (n + 1)) hf'.symm).trans h
+
+end CochainComplex.mappingCocone
+
+namespace TopPair
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (P : TopPair.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+
+/-- The short exact sequence of singular cochains of a pair, extended by zero to integer degrees. -/
+abbrev singularCochainSequenceInt : ShortComplex (CochainComplex (ModuleCat.{v} k) ℤ) :=
+  (P.singularCochainComplexShortComplex R k M).map
+    (ComplexShape.embeddingUpNat.extendFunctor _)
+
+lemma shortExact_singularCochainSequenceInt :
+    (P.singularCochainSequenceInt R k M).ShortExact :=
+  (P.shortExact_singularCochainComplexShortComplex R k M).extend _
+
+/-- The inclusion of relative cochains into the mapping cocone of restriction. -/
+def singularCochainToCocone :
+    (P.singularCochainSequenceInt R k M).X₁ ⟶
+      mappingCocone (P.singularCochainSequenceInt R k M).g :=
+  lift _ (P.singularCochainSequenceInt R k M).f 0 (by
+    rw [(P.singularCochainSequenceInt R k M).zero]
+    simp)
+
+lemma quasiIso_singularCochainToCocone :
+    QuasiIso (P.singularCochainToCocone R k M) :=
+  quasiIso_lift_of_shortExact (P.shortExact_singularCochainSequenceInt R k M)
+
+@[reassoc]
+lemma singularCochainToCocone_fst :
+    P.singularCochainToCocone R k M ≫ mappingCocone.fst (P.singularCochainSequenceInt R k M).g =
+      (P.singularCochainSequenceInt R k M).f :=
+  lift_fst _ _ _ _
+
+/-- The comparison with the mapping cocone carries the boundary of the pair to the
+connecting map of the cocone triangle. -/
+@[reassoc]
+lemma singularCochainToCocone_δ (n m : ℤ) (h : n + 1 = m) :
+    (P.shortExact_singularCochainSequenceInt R k M).δ n m h ≫
+        homologyMap (P.singularCochainToCocone R k M) m =
+      (homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0).shiftMap
+        (triangle (P.singularCochainSequenceInt R k M).g).mor₃ n m (by omega) :=
+  δ_comp_homologyMap_lift (P.shortExact_singularCochainSequenceInt R k M) n m h
+
+variable {P} {Q : TopPair.{w}}
+
+/-- A map of pairs induces a map of their integer-graded cochain sequences. -/
+def singularCochainSequenceIntMap (f : P ⟶ Q) :
+    Q.singularCochainSequenceInt R k M ⟶ P.singularCochainSequenceInt R k M :=
+  (ComplexShape.embeddingUpNat.extendFunctor _).mapShortComplex.map
+    (singularCochainComplexShortComplexMap (R := R) (k := k) (M := M) f)
+
+/-- The cocone comparison is natural in maps of pairs. -/
+@[reassoc]
+lemma singularCochainToCocone_naturality (f : P ⟶ Q) :
+    Q.singularCochainToCocone R k M ≫
+        mappingCocone.map (Q.singularCochainSequenceInt R k M).g
+          (P.singularCochainSequenceInt R k M).g (singularCochainSequenceIntMap R k M f).τ₂
+          (singularCochainSequenceIntMap R k M f).τ₃
+          (singularCochainSequenceIntMap R k M f).comm₂₃.symm =
+      (singularCochainSequenceIntMap R k M f).τ₁ ≫ P.singularCochainToCocone R k M := by
+  let a := singularCochainSequenceIntMap R k M f
+  exact lift_comp_map (Q.singularCochainSequenceInt R k M).g
+    (P.singularCochainSequenceInt R k M).g a.τ₂ a.τ₃ a.comm₂₃.symm
+    (Q.singularCochainSequenceInt R k M).f (P.singularCochainSequenceInt R k M).f
+    a.τ₁ a.comm₁₂.symm 0 0 (by simp) _ _
+
+/-- In nonnegative degrees the comparison identifies the original singular cohomology
+of the pair with the cohomology of the mapping cocone. -/
+def singularCohomologyIsoCocone (n : ℕ) :
+    P.singularCohomology R k M n ≅
+      (mappingCocone (P.singularCochainSequenceInt R k M).g).homology (n : ℤ) := by
+  have := P.quasiIso_singularCochainToCocone R k M
+  exact ((P.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).symm ≪≫
+      asIso (homologyMap (P.singularCochainToCocone R k M) (n : ℤ))
+
+/-- The comparison carries the original singular connecting map to the cocone boundary. -/
+@[reassoc]
+lemma singularCohomologyIsoCocone_δ (n : ℕ) :
+    P.singularCohomologyδ R k M n (n + 1) ≫ (P.singularCohomologyIsoCocone R k M (n + 1)).hom =
+      ((P.snd.singularCochainComplex R k M).extendHomologyIso
+        ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).inv ≫
+      (homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0).shiftMap
+        (triangle (P.singularCochainSequenceInt R k M).g).mor₃ n (n + 1) (by omega) := by
+  let h := P.shortExact_singularCochainComplexShortComplex R k M
+  have hd := h.extend_δ_comp_extendHomologyIso_hom ComplexShape.embeddingUpNat
+    (show (ComplexShape.up ℕ).Rel n (n + 1) from rfl)
+    (show _ = (n : ℤ) from rfl) (show _ = ((n + 1 : ℕ) : ℤ) from rfl) (by simp)
+  rw [← P.singularCochainToCocone_δ R k M n (n + 1) rfl]
+  simp only [singularCohomologyIsoCocone, Iso.trans_hom, Iso.symm_hom, asIso_hom, ← assoc]
+  congr 1
+  apply (cancel_epi ((P.snd.singularCochainComplex R k M).extendHomologyIso
+    ComplexShape.embeddingUpNat (show _ = (n : ℤ) from rfl)).hom).1
+  erw [Iso.hom_inv_id_assoc, ← assoc, ← hd, assoc, Iso.hom_inv_id, comp_id]
+  rfl
+
+end TopPair
+
+namespace TopCat
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (X : TopCat.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+  [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{v} k)]
+  {U V : Opens X}
+
+/-- The pair of spaces associated to an inclusion of opens. -/
+abbrev openPair (i : U ⟶ V) : TopPair.{w} :=
+  TopPair.of ((Opens.toTopCat X).map i)
+    ((Opens.isOpenEmbedding V).isEmbedding.of_comp_iff.mp
+      (Opens.isOpenEmbedding U).isEmbedding)
+
+/-- The singular cochain sheaf, viewed as a complex of presheaves. -/
+abbrev singularCochainSheafPresheaf : CochainComplex (X.Presheaf (ModuleCat.{v} k)) ℕ :=
+  ((sheafToPresheaf (Opens.grothendieckTopology X) _).mapHomologicalComplex
+    (ComplexShape.up ℕ)).obj (X.singularCochainSheafComplex R k M)
+
+/-- On an open set the sheafification unit sends ordinary cochains to sections. -/
+def singularCochainToSections (W : Opens X) :
+    ((Opens.toTopCat X).obj W).singularCochainComplex R k M ⟶
+      (X.singularCochainSheafPresheaf R k M).asFunctor.obj (op W) :=
+  eqToHom (X.singularCochainPresheafComplex_evaluation_obj R k M W).symm ≫
+    (complexOfFunctorsToFunctorToComplex.map (X.singularCochainSheafificationUnit R k M)).app
+      (op W)
+
+/-- Restriction of ordinary cochains agrees with restriction of their germs. -/
+@[reassoc]
+lemma singularCochainToSections_naturality (i : U ⟶ V) :
+    singularCochainComplexMap ((Opens.toTopCat X).map i) ≫
+        X.singularCochainToSections R k M U =
+      X.singularCochainToSections R k M V ≫
+        (X.singularCochainSheafPresheaf R k M).asFunctor.map i.op := by
+  let a := complexOfFunctorsToFunctorToComplex.map (X.singularCochainSheafificationUnit R k M)
+  let e := X.singularCochainPresheafComplex_evaluation_obj R k M
+  have he : singularCochainComplexMap (R := R) (k := k) (M := M)
+      ((Opens.toTopCat X).map i) ≫ eqToHom (e U).symm =
+        eqToHom (e V).symm ≫ (X.singularCochainPresheafComplex R k M).asFunctor.map i.op := by
+    apply (cancel_epi (eqToHom (e V))).1
+    erw [← assoc, ← X.singularCochainPresheafComplex_asFunctor_map R k M i]
+  unfold singularCochainToSections
+  exact (assoc _ _ _).symm.trans
+    ((congrArg (· ≫ a.app (op U)) he).trans
+      ((assoc _ _ _).trans ((congrArg (eqToHom (e V).symm ≫ ·) (a.naturality i.op)).trans
+        (assoc _ _ _).symm)))
+
+/-- The restriction on sections of the singular cochain sheaf, in integer degrees. -/
+abbrev singularSectionRestrictionInt (i : U ⟶ V) :=
+  extendMap ((X.singularCochainSheafPresheaf R k M).asFunctor.map i.op)
+    ComplexShape.embeddingUpNat
+
+/-- The comparison on the two restriction maps in integer degrees. -/
+lemma singularCochainToSections_naturality_int (i : U ⟶ V) :
+    ((X.openPair i).singularCochainSequenceInt R k M).g ≫
+        extendMap (X.singularCochainToSections R k M U) ComplexShape.embeddingUpNat =
+      extendMap (X.singularCochainToSections R k M V) ComplexShape.embeddingUpNat ≫
+        X.singularSectionRestrictionInt R k M i := by
+  change extendMap (singularCochainComplexMap ((Opens.toTopCat X).map i)) _ ≫ _ = _
+  rw [singularSectionRestrictionInt, ← extendMap_comp, ← extendMap_comp,
+    singularCochainToSections_naturality]
+
+/-- Relative cochains of two nested opens map to the mapping cocone of restriction on
+sections of the singular cochain sheaf. -/
+def relativeSingularCochainToSections (i : U ⟶ V) :
+    ((X.openPair i).singularCochainSequenceInt R k M).X₁ ⟶
+      mappingCocone (X.singularSectionRestrictionInt R k M i) :=
+  (X.openPair i).singularCochainToCocone R k M ≫
+    mappingCocone.map _ _ _ _ (X.singularCochainToSections_naturality_int R k M i)
+
+/-- Forgetting the relative condition after comparison agrees with the ordinary sheafification
+map on the ambient open. -/
+@[reassoc]
+lemma relativeSingularCochainToSections_fst (i : U ⟶ V) :
+    X.relativeSingularCochainToSections R k M i ≫
+        mappingCocone.fst (X.singularSectionRestrictionInt R k M i) =
+      ((X.openPair i).singularCochainSequenceInt R k M).f ≫
+        extendMap (X.singularCochainToSections R k M V) ComplexShape.embeddingUpNat := by
+  rw [relativeSingularCochainToSections, assoc, map_fst, ← assoc,
+    TopPair.singularCochainToCocone_fst]
+
+/-- The connecting map on relative cohomology is carried to the boundary for restriction of
+sheaf sections. -/
+@[reassoc]
+lemma relativeSingularCochainToSections_δ (i : U ⟶ V) (n m : ℤ) (h : n + 1 = m) :
+    ((X.openPair i).shortExact_singularCochainSequenceInt R k M).δ n m h ≫
+        homologyMap (X.relativeSingularCochainToSections R k M i) m =
+      homologyMap (extendMap (X.singularCochainToSections R k M U)
+        ComplexShape.embeddingUpNat) n ≫
+          (homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0).shiftMap
+            (triangle (X.singularSectionRestrictionInt R k M i)).mor₃ n m (by omega) := by
+  rw [relativeSingularCochainToSections, homologyMap_comp, ← assoc,
+    TopPair.singularCochainToCocone_δ]
+  let F := homologyFunctor (ModuleCat.{v} k) (ComplexShape.up ℤ) 0
+  let w := X.singularCochainToSections_naturality_int R k M i
+  have eq := triangle_mor₃_naturality _ _ _ _ w
+  have e := congrArg (fun t => F.shiftMap t n m (by omega)) eq
+  rw [Functor.shiftMap_comp, Functor.shiftMap_comp'] at e
+  exact e
+
+/-- If the two maps from cochains to sections are quasi-isomorphisms, so is the relative
+comparison. -/
+lemma quasiIso_relativeSingularCochainToSections (i : U ⟶ V)
+    (hU : QuasiIso (X.singularCochainToSections R k M U))
+    (hV : QuasiIso (X.singularCochainToSections R k M V)) :
+    QuasiIso (X.relativeSingularCochainToSections R k M i) := by
+  have := hU
+  have := hV
+  have := (X.openPair i).quasiIso_singularCochainToCocone R k M
+  have := quasiIso_map_of_quasiIso _ _ _ _
+    (X.singularCochainToSections_naturality_int R k M i) (by infer_instance) (by infer_instance)
+  unfold relativeSingularCochainToSections
+  infer_instance
+
+/-- A commutative square of open inclusions gives a map of pairs. -/
+abbrev openPairMap {U' V' : Opens X} (i : U ⟶ V) (j : U' ⟶ V')
+    (a : V ⟶ V') (b : U ⟶ U') (h : i ≫ a = b ≫ j) : X.openPair i ⟶ X.openPair j :=
+  TopPair.ofHom ((Opens.toTopCat X).map a) ((Opens.toTopCat X).map b) (by
+    change (Opens.toTopCat X).map b ≫ (Opens.toTopCat X).map j =
+      (Opens.toTopCat X).map i ≫ (Opens.toTopCat X).map a
+    rw [← Functor.map_comp, ← Functor.map_comp, h])
+
+/-- The restriction square on the sections of the singular cochain sheaf in integer degrees. -/
+lemma singularSectionRestrictionInt_comm {U' V' : Opens X} (i : U ⟶ V) (j : U' ⟶ V')
+    (a : V ⟶ V') (b : U ⟶ U') (h : i ≫ a = b ≫ j) :
+    X.singularSectionRestrictionInt R k M j ≫ X.singularSectionRestrictionInt R k M b =
+      X.singularSectionRestrictionInt R k M a ≫ X.singularSectionRestrictionInt R k M i := by
+  simp only [singularSectionRestrictionInt, ← extendMap_comp, ← Functor.map_comp,
+    ← op_comp, h]
+
+/-- The comparison with sections is natural in squares of open inclusions. -/
+@[reassoc]
+lemma relativeSingularCochainToSections_naturality {U' V' : Opens X}
+    (i : U ⟶ V) (j : U' ⟶ V') (a : V ⟶ V') (b : U ⟶ U') (h : i ≫ a = b ≫ j) :
+    X.relativeSingularCochainToSections R k M j ≫
+      mappingCocone.map _ _ (X.singularSectionRestrictionInt R k M a)
+        (X.singularSectionRestrictionInt R k M b)
+        (X.singularSectionRestrictionInt_comm R k M i j a b h) =
+    (TopPair.singularCochainSequenceIntMap R k M (X.openPairMap i j a b h)).τ₁ ≫
+      X.relativeSingularCochainToSections R k M i := by
+  let d := TopPair.singularCochainSequenceIntMap R k M (X.openPairMap i j a b h)
+  rw [relativeSingularCochainToSections, relativeSingularCochainToSections,
+    assoc, ← assoc d.τ₁, ← TopPair.singularCochainToCocone_naturality, assoc]
+  rw [← mappingCocone.map_comp, ← mappingCocone.map_comp]
+  have ha : d.τ₂ ≫ extendMap (X.singularCochainToSections R k M V)
+      ComplexShape.embeddingUpNat =
+    extendMap (X.singularCochainToSections R k M V') ComplexShape.embeddingUpNat ≫
+      X.singularSectionRestrictionInt R k M a := by
+    rw [show d.τ₂ = _ from Functor.mapShortComplex_map_τ₂ _ _,
+      TopPair.singularCochainComplexShortComplexMap_τ₂]
+    change extendMap (singularCochainComplexMap (R := R) (k := k) (M := M)
+      ((Opens.toTopCat X).map a)) _ ≫ _ = _
+    rw [singularSectionRestrictionInt, ← extendMap_comp, ← extendMap_comp,
+      singularCochainToSections_naturality]
+  have hb : d.τ₃ ≫ extendMap (X.singularCochainToSections R k M U)
+      ComplexShape.embeddingUpNat =
+    extendMap (X.singularCochainToSections R k M U') ComplexShape.embeddingUpNat ≫
+      X.singularSectionRestrictionInt R k M b := by
+    rw [show d.τ₃ = _ from Functor.mapShortComplex_map_τ₃ _ _,
+      TopPair.singularCochainComplexShortComplexMap_τ₃]
+    change extendMap (singularCochainComplexMap (R := R) (k := k) (M := M)
+      ((Opens.toTopCat X).map b)) _ ≫ _ = _
+    rw [singularSectionRestrictionInt, ← extendMap_comp, ← extendMap_comp,
+      singularCochainToSections_naturality]
+  congr 2
+  · exact ha.symm
+  · exact hb.symm
+
+end TopCat
+
+end relativeComparison
