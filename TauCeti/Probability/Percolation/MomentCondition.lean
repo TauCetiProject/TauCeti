@@ -347,8 +347,8 @@ private theorem map_stepEdge_nsmul [IsProbabilityMeasure ν] (i : ι) :
       τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s)) =
       (MeasurableEquiv.curry ℕ (ι × Bool) ℝ≥0) ∘
         fun τ q ↦ τ (stepEdge ((2 * q.1 + 2) • Pi.single i (1 : ℤ)) q.2) := by
-    rw [MeasurableEquiv.coe_curry]
-    rfl
+    funext τ n s
+    simp only [MeasurableEquiv.coe_curry, Function.comp_apply, Function.curry_apply]
   rw [this, ← Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_infinitePi_infinitePi_of_inj (injective_stepEdge_nsmul i),
     Measure.infinitePi_map_curry (fun _ _ ↦ ν)]

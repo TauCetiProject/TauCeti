@@ -377,8 +377,8 @@ theorem pathWeight_append (x : ι → ℤ) (p q : List (ι × Bool)) :
 translated path. -/
 theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight (translateWeights z τ) x p = pathWeight τ (x + z) p := by
-  simp only [pathWeight_eq_sum_pathEdges, pathEdges_add, List.map_map]
-  rfl
+  simp only [pathWeight_eq_sum_pathEdges, pathEdges_add, List.map_map, Function.comp_def]
+  exact congrArg List.sum (List.map_congr_left fun e _ ↦ translateWeights_apply z τ e)
 
 /-- The reverse of a path, with every step reversed, has the same travel time. -/
 @[simp]
