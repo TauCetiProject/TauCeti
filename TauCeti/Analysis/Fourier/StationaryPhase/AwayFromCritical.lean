@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.FDeriv.ExpSmul
+import TauCeti.Analysis.Fourier.StationaryPhase.IntegrationByParts
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integration by parts with a normalized phase derivative
@@ -21,7 +21,8 @@ parts `N` times: if smooth coefficients `vᵢ` and unit directions `wᵢ` satisf
 `∑ vᵢ x * Dφ x wᵢ = 1` on the support of `a`, each integration by parts gains a factor `s` and
 replaces `a` by the divergence-type amplitude `∑ D (vᵢ • a) wᵢ`, whose derivatives are bounded
 explicitly by the Leibniz rule. The integration by parts itself,
-`TauCeti.integral_cexp_smul_sum_fderiv`, holds for every phase, with or without critical points.
+`ContDiff.integral_cexp_smul_sum_fderiv`, holds for every real `C¹` phase, with or without critical
+points.
 
 `TauCeti.exists_norm_integral_oscillation_le_of_fderiv_lower` constructs such coefficients from a
 lower bound `δ ≤ ‖Dφ‖` on a compact set, as smooth functions of `Dφ`. The resulting constant
@@ -99,51 +100,8 @@ private theorem norm_oscillation (φ : E → ℝ) (s : ℝ) (x : E) : ‖oscilla
   simp [oscillation, norm_exp]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  [μ.IsAddHaarMeasure] [CompleteSpace V]
+  [μ.IsAddHaarMeasure]
 
-omit [CompleteSpace V] in
-/-- **Integration by parts against an oscillating factor.** For a real `C¹` phase `φ`, directions
-`w i` and compactly supported `C¹` maps `f i`, the integral of `exp (i t φ) • ∑ i, D (f i) (w i)` is
-`-i t` times the integral of `exp (i t φ) • ∑ i, Dφ (w i) • f i`. -/
-theorem integral_cexp_smul_sum_fderiv {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (w : ι → E)
-    {f : ι → E → V} (hf : ∀ i, ContDiff ℝ 1 (f i)) (hfc : ∀ i, HasCompactSupport (f i)) (t : ℝ) :
-    ∫ x, cexp (t * φ x * I) • ∑ i, fderiv ℝ (f i) x (w i) ∂μ =
-      -((t * I : ℂ) • ∫ x, cexp (t * φ x * I) • ∑ i, fderiv ℝ φ x (w i) • f i x ∂μ) := by
-  let osc : E → ℂ := fun x ↦ cexp (t * φ x * I)
-  have hφc : ContDiff ℝ 1 fun x ↦ (φ x : ℂ) := Complex.ofRealCLM.contDiff.comp hφ
-  have ho : ContDiff ℝ 1 osc := ((contDiff_const.mul hφc).mul contDiff_const).cexp
-  have hosc (x e : E) : fderiv ℝ osc x e = t * I * (osc x * (fderiv ℝ φ x e : ℝ)) :=
-    (hφ.differentiable (by simp) x).fderiv_cexp_mul_I_apply t e
-  have hdf (i) : Continuous fun x ↦ fderiv ℝ (f i) x (w i) :=
-    ((hf i).continuous_fderiv (by simp)).clm_apply continuous_const
-  have hdo (i) : Continuous fun x ↦ fderiv ℝ osc x (w i) :=
-    (ho.continuous_fderiv (by simp)).clm_apply continuous_const
-  have hA (i) : Integrable (fun x ↦ osc x • fderiv ℝ (f i) x (w i)) μ :=
-    (ho.continuous.smul (hdf i)).integrable_of_hasCompactSupport
-      ((hfc i).fderiv_apply (𝕜 := ℝ) (w i)).smul_left
-  have hB (i) : Integrable (fun x ↦ fderiv ℝ osc x (w i) • f i x) μ :=
-    ((hdo i).smul (hf i).continuous).integrable_of_hasCompactSupport (hfc i).smul_left
-  have hIBP (i) := integral_smul_fderiv_eq_neg_fderiv_smul_of_integrable (μ := μ)
-    (hB i) (hA i) ((ho.continuous.smul (hf i).continuous).integrable_of_hasCompactSupport
-      (hfc i).smul_left)
-    (fun x _ ↦ ho.differentiable (by simp) x) (fun x _ ↦ (hf i).differentiable (by simp) x)
-  have hpt (x : E) : ∑ i, fderiv ℝ osc x (w i) • f i x =
-      (t * I : ℂ) • osc x • ∑ i, fderiv ℝ φ x (w i) • f i x := by
-    simp only [hosc, Finset.smul_sum, mul_smul, Complex.coe_smul]
-  calc ∫ x, osc x • ∑ i, fderiv ℝ (f i) x (w i) ∂μ
-      = ∑ i, ∫ x, osc x • fderiv ℝ (f i) x (w i) ∂μ := by
-        simp_rw [Finset.smul_sum]
-        exact integral_finsetSum _ fun i _ ↦ hA i
-    _ = -∑ i, ∫ x, fderiv ℝ osc x (w i) • f i x ∂μ := by
-        rw [← Finset.sum_neg_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ hIBP i
-    _ = -∫ x, ∑ i, fderiv ℝ osc x (w i) • f i x ∂μ := by
-        rw [integral_finsetSum _ fun i _ ↦ hB i]
-    _ = -((t * I : ℂ) • ∫ x, osc x • ∑ i, fderiv ℝ φ x (w i) • f i x ∂μ) := by
-        simp_rw [hpt]
-        rw [integral_smul]
-
-omit [CompleteSpace V] in
 private theorem integral_oscillation_divergenceAmplitude {φ : E → ℝ}
     (hφ : ContDiff ℝ 1 φ) {K : Set E} (hK : IsCompact K)
     (w : ι → E) {v : ι → E → ℝ} (hv : ∀ i, ContDiff ℝ 1 (v i))
@@ -153,7 +111,7 @@ private theorem integral_oscillation_divergenceAmplitude {φ : E → ℝ}
       -(∫ x, oscillation φ s x • divergenceAmplitude w v a x ∂μ) := by
   have hf (i) : ContDiff ℝ 1 fun x ↦ v i x • a x := (hv i).smul ha
   have hfc (i) : HasCompactSupport fun x ↦ v i x • a x :=
-    HasCompactSupport.intro hK fun x hx ↦ by rw [haK x hx, smul_zero]
+    (HasCompactSupport.intro hK haK).smul_left (f := v i)
   have hosc (x : E) : oscillation φ s x = cexp ((s⁻¹ : ℝ) * φ x * I) := by
     rw [oscillation, mul_comm I, div_eq_inv_mul, ofReal_mul]
   have hpt (x : E) : ∑ i, fderiv ℝ φ x (w i) • v i x • a x = a x := by
@@ -164,13 +122,12 @@ private theorem integral_oscillation_divergenceAmplitude {φ : E → ℝ}
             exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul, mul_comm]
         _ = a x := by rw [hone x hx, one_smul]
     · simp only [haK x hx, smul_zero, Finset.sum_const_zero]
-  have h := integral_cexp_smul_sum_fderiv (μ := μ) hφ w hf hfc s⁻¹
+  have h := hφ.integral_cexp_smul_sum_fderiv (μ := μ) w hf hfc s⁻¹
   have hs : I / (s : ℂ) = (s⁻¹ : ℝ) * I := by rw [ofReal_inv, div_eq_inv_mul]
   simp only [hpt] at h
   simp only [hosc, divergenceAmplitude]
   rw [h, neg_neg, hs]
 
-omit [CompleteSpace V] in
 /-- **Nonstationary phase bound from directional coefficients.** Let `φ` be a real `C¹` phase
 and `K` compact, and suppose the directions `w i` (of norm at most `1`) and coefficients `v i`
 satisfy `∑ i, v i x * Dφ x (w i) = 1` on `K`, with the derivatives of each `v i` of order at
@@ -194,10 +151,12 @@ theorem norm_integral_oscillation_le_of_directional_coefficients
   induction N generalizing a S with
   | zero =>
     simp only [pow_zero, one_mul, mul_one]
-    rw [mul_comm (μ.real K),
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K) fun x hx ↦ by simp [haK x hx]]
-    refine norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ ?_
-    simpa [norm_smul, norm_oscillation, norm_iteratedFDeriv_zero] using hab 0 le_rfl x hx
+    calc ‖∫ x, oscillation φ s x • a x ∂μ‖
+        ≤ ∫ x, ‖a x‖ ∂μ := (norm_integral_le_integral_norm _).trans_eq
+          (by simp only [norm_smul, norm_oscillation, one_mul])
+      _ ≤ S * μ.real K := integral_norm_le_of_forall_compl_eq_zero hK.measure_lt_top
+          (fun x hx ↦ norm_iteratedFDeriv_zero.symm.trans_le (hab 0 le_rfl x hx)) haK
+      _ = μ.real K * S := mul_comm _ _
   | succ N ih =>
     let D : ℝ := Fintype.card ι * 2 ^ (N + 1) * B
     have hN (i : ι) : ContDiff ℝ N (v i) := (hv i).of_le (by exact_mod_cast Nat.le_succ N)

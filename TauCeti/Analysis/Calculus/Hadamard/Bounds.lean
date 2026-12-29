@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 /-!
 # Bounds for the derivatives of the Hadamard factor
 
-The Hadamard factor `hadamardFactor f x y` of a smooth map `f` is the average of the derivative of
+The Hadamard factor `hadamardFactor f x y` of a map `f` is the average of the derivative of
 `f` along the segment from `x` to `y`. Its `n`-th derivative in the endpoint `y` is therefore
 bounded by any bound for the `(n + 1)`-st derivative of `f` along that segment
-(`ContDiff.norm_iteratedFDeriv_hadamardFactor_le`). At `y = x` the segment is a point, so dividing
-by the displacement from `x` lowers the order of vanishing at `x` by exactly one
-(`ContDiff.iteratedFDeriv_hadamardFactor_self_eq_zero`).
+(`ContDiff.norm_iteratedFDeriv_hadamardFactor_le`). At `y = x` the segment is a point, so if the
+derivatives of `f` of orders `1` to `n` vanish at `x`, those of the factor of orders below `n` do
+too (`ContDiff.iteratedFDeriv_hadamardFactor_self_eq_zero`). Only the `n + 1` derivatives of `f`
+that appear in the statements are assumed to exist.
 
 ## Main declarations
 
@@ -35,63 +33,64 @@ by the displacement from `x` lowers the order of vanishing at `x` by exactly one
 public section
 
 open MeasureTheory Set
-open scoped ContDiff unitInterval
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+universe u v
+
+/-- The `n`-th derivative of a segment average with a weight bounded by `1` is bounded by any bound
+for the `n`-th derivative of the integrand along the segment. The codomain lives in a universe
+that is stable under passing to the derivative. -/
+private theorem norm_iteratedFDeriv_segmentAverage_le {E : Type u} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {x v : E} {C : ℝ} : ∀ (n : ℕ) {G : Type max u v} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {g : E → G} {w : ℝ → ℝ}, ContDiff ℝ n g → Continuous w →
+    (∀ t ∈ Icc (0 : ℝ) 1, |w t| ≤ 1) →
+    (∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ n g (x + t • v)‖ ≤ C) →
+    ‖iteratedFDeriv ℝ n (segmentAverage w g x) v‖ ≤ C
+  | 0, G, _, _, g, w, _, _, hw1, hC => by
+    rw [norm_iteratedFDeriv_zero, segmentAverage_eq_integral_Icc]
+    refine (norm_setIntegral_le_of_norm_le_const (C := C) isCompact_Icc.measure_lt_top
+      fun t ht ↦ ?_).trans_eq (by simp)
+    have h := hC t ht
+    rw [norm_iteratedFDeriv_zero] at h
+    rw [norm_smul, Real.norm_eq_abs]
+    exact (mul_le_mul (hw1 t ht) h (norm_nonneg _) zero_le_one).trans_eq (one_mul C)
+  | n + 1, G, _, _, g, w, hg, hw, hw1, hC => by
+    have hd : fderiv ℝ (segmentAverage w g x) =
+        segmentAverage (fun t ↦ w t * t) (fderiv ℝ g) x := funext fun u ↦
+      ((hg.of_le (mod_cast Nat.succ_pos n)).hasFDerivAt_segmentAverage
+        (hw.intervalIntegrable 0 1) x u).fderiv
+    rw [← norm_iteratedFDeriv_fderiv, hd]
+    refine norm_iteratedFDeriv_segmentAverage_le n (G := E →L[ℝ] G)
+      (hg.fderiv_right (mod_cast le_rfl)) (hw.mul continuous_id) (fun t ht ↦ ?_) fun t ht ↦ ?_
+    · rw [abs_mul, abs_of_nonneg ht.1]
+      exact (mul_le_mul (hw1 t ht) ht.2 ht.1 zero_le_one).trans_eq (one_mul 1)
+    · rw [norm_iteratedFDeriv_fderiv]
+      exact hC t ht
+
+variable {E : Type u} {F : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Derivative bounds for the Hadamard factor.** If the derivative of order `n + 1` of a smooth
-map `f` is bounded by `C` along the segment from `x` to `y`, then the derivative of order `n` of
-the Hadamard factor `hadamardFactor f x` is bounded by `C` at `y`. -/
-theorem ContDiff.norm_iteratedFDeriv_hadamardFactor_le {f : E → F} (hf : ContDiff ℝ ∞ f) (x y : E)
-    (n : ℕ) {C : ℝ}
+/-- **Derivative bounds for the Hadamard factor.** If the derivative of order `n + 1` of a
+`C^(n + 1)` map `f` is bounded by `C` along the segment from `x` to `y`, then the derivative of
+order `n` of the Hadamard factor `hadamardFactor f x` is bounded by `C` at `y`. -/
+theorem ContDiff.norm_iteratedFDeriv_hadamardFactor_le {f : E → F} {n : ℕ}
+    (hf : ContDiff ℝ (n + 1 : ℕ) f) (x y : E) {C : ℝ}
     (hC : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ (n + 1) f (x + t • (y - x))‖ ≤ C) :
     ‖iteratedFDeriv ℝ n (hadamardFactor f x) y‖ ≤ C := by
-  have hd : ContDiff ℝ ∞ (fderiv ℝ f) := hf.fderiv_right (m := ∞) le_rfl
-  -- The integrand, as a family indexed by the unit interval, and as a map on `E × ℝ`.
-  let u : I → E → E →L[ℝ] F := fun t z ↦ fderiv ℝ f (x + (t : ℝ) • (z - x))
-  let G : E × ℝ → E →L[ℝ] F := fun p ↦ fderiv ℝ f (x + p.2 • (p.1 - x))
-  have hG : ContDiff ℝ ∞ G := hd.comp
-    (contDiff_const.add (contDiff_snd.smul (contDiff_fst.sub contDiff_const)))
-  have hu (t : I) : ContDiff ℝ ∞ (u t) :=
-    hG.comp (contDiff_id.prodMk contDiff_const : ContDiff ℝ ∞ fun z : E ↦ (z, (t : ℝ)))
-  have hjets (k : ℕ) : ContinuousOn (fun p : I × E ↦ iteratedFDeriv ℝ k (u p.1) p.2)
-      (univ ×ˢ univ) := by
-    have h := hG.contDiffOn.continuousOn_iteratedFDeriv_partial isOpen_univ
-      (k := k) (mod_cast le_top)
-    exact h.comp (f := fun p : I × E ↦ (p.2, (p.1 : ℝ)))
-      (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst)).continuousOn
-      fun _ _ ↦ mem_univ _
-  have hrepr : hadamardFactor f x = fun z ↦ ∫ t : I, u t z := by
+  have h : hadamardFactor f x =
+      fun z ↦ segmentAverage (fun _ ↦ 1) (fderiv ℝ f) x (z - x) := by
     funext z
-    rw [TauCeti.hadamardFactor_eq_intervalIntegral_lineMap,
-      TauCeti.intervalIntegral_eq_integral_unitInterval]
-    simp only [AffineMap.lineMap_apply_module', add_comm _ x, u]
-  rw [hrepr, TauCeti.iteratedFDeriv_integral_of_continuous_jets (μ := (volume : Measure I))
-    isOpen_univ (fun t ↦ (hu t).contDiffOn) hjets n (mem_univ y)]
-  -- Each `u t` is the derivative of `f` precomposed with the homothety of ratio `t` about `x`.
-  have hhom (t : I) (z : E) : AffineMap.homothety x (t : ℝ) z = x + (t : ℝ) • (z - x) := by
-    simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm x]
-  have huf (t : I) : u t = fderiv ℝ f ∘ AffineMap.homothety x (t : ℝ) := by
-    funext z
-    simp only [u, Function.comp_apply, hhom]
-  have hbound (t : I) : ‖iteratedFDeriv ℝ n (u t) y‖ ≤ C := by
-    have h : iteratedFDeriv ℝ n (fderiv ℝ f ∘ AffineMap.homothety x (t : ℝ)) y =
-        (t : ℝ) ^ n • iteratedFDeriv ℝ n (fderiv ℝ f) (AffineMap.homothety x (t : ℝ) y) :=
-      congrFun (TauCeti.iteratedFDeriv_comp_homothety (contDiff_infty.1 hd n) x (t : ℝ)) y
-    have ht : ‖(t : ℝ) ^ n‖ ≤ 1 := by
-      rw [norm_pow, Real.norm_of_nonneg t.property.1]
-      exact pow_le_one₀ t.property.1 t.property.2
-    rw [huf t, h, norm_smul, norm_iteratedFDeriv_fderiv, hhom]
-    exact (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hC t t.property)
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ hbound)).trans_eq ?_
-  rw [probReal_univ, mul_one]
+    simp only [hadamardFactor_eq_integral_Icc, segmentAverage_eq_integral_Icc, one_smul]
+  rw [h, iteratedFDeriv_comp_sub']
+  refine norm_iteratedFDeriv_segmentAverage_le n (hf.fderiv_right (mod_cast le_rfl))
+    continuous_const (fun _ _ ↦ abs_one.le) fun t ht ↦ ?_
+  rw [norm_iteratedFDeriv_fderiv]
+  exact hC t ht
 
-/-- **Hadamard division lowers the order of vanishing by one.** If the derivative of order `n + 1`
-of a smooth map `f` vanishes at `x`, then the derivative of order `n` of the Hadamard factor
-`hadamardFactor f x` vanishes at `x`. -/
-theorem ContDiff.iteratedFDeriv_hadamardFactor_self_eq_zero {f : E → F} (hf : ContDiff ℝ ∞ f)
-    {x : E} {n : ℕ} (h : iteratedFDeriv ℝ (n + 1) f x = 0) :
+/-- **Hadamard division lowers the order of vanishing by at most one.** If the derivative of order
+`n + 1` of a `C^(n + 1)` map `f` vanishes at `x`, then the derivative of order `n` of the Hadamard
+factor `hadamardFactor f x` vanishes at `x`. -/
+theorem ContDiff.iteratedFDeriv_hadamardFactor_self_eq_zero {f : E → F} {x : E} {n : ℕ}
+    (hf : ContDiff ℝ (n + 1 : ℕ) f) (h : iteratedFDeriv ℝ (n + 1) f x = 0) :
     iteratedFDeriv ℝ n (hadamardFactor f x) x = 0 := by
-  refine norm_le_zero_iff.mp (hf.norm_iteratedFDeriv_hadamardFactor_le x x n fun t _ ↦ ?_)
+  refine norm_le_zero_iff.mp (hf.norm_iteratedFDeriv_hadamardFactor_le x x fun t _ ↦ ?_)
   rw [sub_self, smul_zero, add_zero, h, norm_zero]
