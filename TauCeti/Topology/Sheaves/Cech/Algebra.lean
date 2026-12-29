@@ -32,7 +32,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits TopologicalSpace
+open CategoryTheory TopologicalSpace
 open scoped DirectSum
 open TauCeti.CategoryTheory
 
@@ -43,7 +43,6 @@ namespace TauCeti.Topology
 section Presheaf
 
 variable {X : TopCat.{u}} {R : Type u'} [CommRing R] (P : X.Presheaf (AlgCat.{u} R))
-  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
 
 /-- Total Čech cohomology of a presheaf of algebras on a space. -/
 abbrev cechAlgebra :=
@@ -53,6 +52,39 @@ abbrev cechAlgebra :=
 abbrev cechAlgebra.grade (n : ℕ) : Submodule R (cechAlgebra P) :=
   DirectSum.summand R
     (fun i ↦ ↥(cechAlgebraComponent PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) P i)) n
+
+namespace cechAlgebra
+
+variable (hP : TopCat.Presheaf.IsSheaf (X := X) (P ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))
+
+/-- Global sections of a sheaf of algebras enter the Čech algebra in degree zero. -/
+def ofSections : P.obj (Opposite.op ⊤) →ₐ[R] cechAlgebra P :=
+  AlgHom.ofLinearMap ((DirectSum.lof R ℕ
+    (fun i ↦ ↥(cechAlgebraComponent PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) P i)) 0).comp
+      (cechCohomologyZeroIso ⟨_, hP⟩).hom.hom)
+    (by simp [DirectSum.lof_eq_of, DirectSum.one_def, cechCohomologyZeroIso_hom_one P hP])
+    (by simp [DirectSum.lof_eq_of, DirectSum.of_mul_of, cechCohomologyZeroIso_hom_mul P hP])
+
+/-- The image of a global section is its class under the degree-zero comparison. -/
+@[simp]
+theorem ofSections_apply (s : P.obj (Opposite.op ⊤)) :
+    ofSections P hP s = DirectSum.of _ 0 ((cechCohomologyZeroIso ⟨_, hP⟩).hom.hom s) := by
+  simp [ofSections, DirectSum.lof_eq_of]
+
+/-- Distinct global sections represent distinct Čech classes. -/
+theorem ofSections_injective : Function.Injective (ofSections P hP) := by
+  intro a b h
+  rw [ofSections_apply, ofSections_apply] at h
+  exact (cechCohomologyZeroIso ⟨_, hP⟩).toLinearEquiv.injective (DirectSum.of_injective 0 h)
+
+/-- Global sections account for the whole degree-zero summand. -/
+theorem range_ofSections :
+    LinearMap.range (ofSections P hP).toLinearMap = grade P 0 := by
+  rw [ofSections, AlgHom.toLinearMap_ofLinearMap, grade, DirectSum.summand_def]
+  exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr
+    (cechCohomologyZeroIso ⟨_, hP⟩).toLinearEquiv.surjective)
+
+end cechAlgebra
 
 end Presheaf
 
@@ -93,8 +125,6 @@ section Presheaf
 
 variable {R : Type u'} [CommRing R] {P : Y.Presheaf (AlgCat.{u} R)} {Q : X.Presheaf (AlgCat.{u} R)}
   (α : P ⟶ (Presheaf.pushforward (AlgCat.{u} R) f).obj Q)
-  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
-  [HasColimitsOfShape (PointOpenCover Y) (ModuleCat.{u} R)]
 
 private def pullbackAlgHom : cechAlgebra P →ₐ[R] cechAlgebra Q :=
   DirectSum.toAlgebra R _
@@ -210,30 +240,30 @@ theorem zeroEquiv_mul (a b : LocallyConstant X R) :
 
 /-- Inclusion of locally constant functions into the total Čech algebra in degree zero. -/
 def ofLocallyConstant : LocallyConstant X R →ₐ[R] constCechAlgebra X R :=
-  AlgHom.ofLinearMap ((DirectSum.lof R ℕ (fun i ↦ ↥(constCechCohomology X R i)) 0).comp
-    (zeroEquiv X R).toLinearMap)
-    (by simp [DirectSum.lof_eq_of, DirectSum.one_def])
-    (by simp [DirectSum.lof_eq_of, DirectSum.of_mul_of])
+  (cechAlgebra.ofSections (TopCat.locallyConstantAlgCatPresheaf X R)
+    (TopCat.locallyConstantModuleCatSheaf X R).property).comp
+      (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm).toAlgHom
 
 /-- A locally constant function enters the direct sum via its class in degree zero. -/
 @[simp]
 theorem ofLocallyConstant_apply (a : LocallyConstant X R) :
     ofLocallyConstant X R a = DirectSum.of _ 0 (zeroEquiv X R a) := by
-  simp [ofLocallyConstant, DirectSum.lof_eq_of]
+  rw [ofLocallyConstant, AlgHom.comp_apply, cechAlgebra.ofSections_apply, zeroEquiv_apply]
+  rfl
 
 /-- Distinct locally constant functions give distinct classes in the Čech algebra. -/
-theorem ofLocallyConstant_injective : Function.Injective (ofLocallyConstant X R) := by
-  intro a b h
-  rw [ofLocallyConstant_apply, ofLocallyConstant_apply] at h
-  exact (zeroEquiv X R).injective (DirectSum.of_injective 0 h)
+theorem ofLocallyConstant_injective : Function.Injective (ofLocallyConstant X R) :=
+  (cechAlgebra.ofSections_injective (TopCat.locallyConstantAlgCatPresheaf X R)
+    (TopCat.locallyConstantModuleCatSheaf X R).property).comp
+      (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ X).symm).injective
 
 /-- The image of the locally constant functions is exactly the degree-zero summand. -/
 theorem range_ofLocallyConstant :
     LinearMap.range (ofLocallyConstant X R).toLinearMap = grade X R 0 := by
-  rw [ofLocallyConstant, AlgHom.toLinearMap_ofLinearMap, grade, cechAlgebra.grade,
-    DirectSum.summand_def]
-  exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr
-    (zeroEquiv X R).surjective)
+  rw [ofLocallyConstant, AlgHom.comp_toLinearMap, LinearMap.range_comp_of_range_eq_top,
+    cechAlgebra.range_ofSections]
+  exact LinearMap.range_eq_top.mpr (LocallyConstant.congrLeftₐ R
+    (Homeomorph.Set.univ X).symm).surjective
 
 end TauCeti.Topology.constCechAlgebra
 

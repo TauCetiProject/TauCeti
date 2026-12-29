@@ -224,7 +224,10 @@ end TopCat.Hom
 namespace TauCeti.Topology
 
 variable {X : TopCat.{u}} {R : Type u'} [CommRing R] {Q : X.Presheaf (AlgCat.{u} R)}
-  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
+
+section Cover
+
+variable [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
 
 /-- **The cup product on the cohomology of a cover.** For a small open cover `U` of `X`, the map
 `TauCeti.Topology.toCechCohomology` from the Čech cohomology of `U` to the Čech cohomology of `X`
@@ -254,6 +257,8 @@ theorem toCechCohomology_app_cechOneHomology {ι : Type u}
   rw [TauCeti.Topology.toCechCohomology_def]
   exact TauCeti.CategoryTheory.toCechCohomology_app_cechOneHomology _ (fun _ _ h ↦ h) Q
     (FormalCoproduct.mk ι U) _
+
+end Cover
 
 section Zero
 
