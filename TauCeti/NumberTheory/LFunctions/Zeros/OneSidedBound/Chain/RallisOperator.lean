@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Pair
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Forms
+public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.TranslateSeries
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 
@@ -88,15 +89,15 @@ local notation "E" => P.hostField (22 * D.e)
 and their conjugates. -/
 def rallisPlaces [IsCMField E] {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     Set (HeightOneSpectrum (𝓞 E)) :=
-  ((D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) ∪
-    conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))))ᶜ
+  (IsCMField.conjClosure
+    (D.auxiliaryPrimePlaces.disjUnion ξ.modulus (D.disjoint_auxiliaryPrimePlaces_modulus ξ)))ᶜ
 
 /-- The defining formula of `rallisPlaces`. -/
 theorem rallisPlaces_def [IsCMField E] {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.rallisPlaces ξ =
       ((D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) ∪
-        conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))))ᶜ :=
-  (rfl)
+        conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))))ᶜ := by
+  simp only [rallisPlaces, IsCMField.conjClosure, Finset.coe_disjUnion]
 
 /-- A finite place lies in `D.rallisPlaces ξ` exactly when neither it nor its conjugate lies in
 `D.auxiliaryPrimePlaces` or `ξ.modulus`. -/
@@ -112,12 +113,7 @@ theorem mem_rallisPlaces_iff [IsCMField E] {m : ℕ} {ξ : MFoldTwist E (D.p₀ 
 theorem rallisPlaces_union_preimage [IsCMField E] {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ = D.rallisPlaces ξ := by
-  have hS : conjPlace ⁻¹' ((D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E)))) =
-      (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) ∪
-        conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) :=
-    Function.Involutive.preimage_union_preimage conjPlace_conjPlace _
-  rw [rallisPlaces_def, Set.preimage_compl, hS, Set.union_self]
+  rw [rallisPlaces, Set.preimage_compl, IsCMField.preimage_conjPlace_conjClosure, Set.union_self]
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -230,7 +226,7 @@ away from the auxiliary places, the modulus of `ξ`, and their conjugates, where
 vacuum coefficient of rank `r + t` for the character `(D.descentPair ξ W j).charV W`. -/
 def rallisOperator :
     Module.End ℂ (V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :=
-  (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).symm.toLinearMap ∘ₗ
+  (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).symm.conj <|
     V.rallisSeriesEnd
       (D.summable_norm_vacuumCoeff_rallisCharacter ξ W j hι)
       (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
@@ -239,8 +235,7 @@ def rallisOperator :
         (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
       μ e (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥)
       (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι)
-      (D.principalLevel_le_integralOn_rallisPlaces ξ ι) ∘ₗ
-    (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).toLinearMap
+      (D.principalLevel_le_integralOn_rallisPlaces ξ ι)
 
 /-- `D.rallisOperator` sends a form `y` of principal level to its `rallisSeries`. -/
 @[simp]
@@ -252,31 +247,11 @@ theorem coe_rallisOperator_apply
         (W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j))
         (D.rallisPlaces ξ)
         ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction) := by
-  have h1 := congrArg (fun F : V.BoundedAutomorphicFunction ↦ (F : adelicUnitaryGroup E s → ℂ))
-    (FramedHermitianSpace.coe_principalFormsEquiv_symm_apply
-      (V.rallisSeriesEnd
-        (D.summable_norm_vacuumCoeff_rallisCharacter ξ W j hι)
-        (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-          (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
-        (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-          (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
-        μ e (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥)
-        (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι)
-        (D.principalLevel_le_integralOn_rallisPlaces ξ ι)
-        (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) y)))
-  have h2 := V.coe_rallisSeriesEnd_apply
-    (D.summable_norm_vacuumCoeff_rallisCharacter ξ W j hι)
-    (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-      (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
-    (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-      (D.rallisCharacter_detNormOneIdele_eq_one ξ W j ha))
-    μ e (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥)
-    (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι)
-    (D.principalLevel_le_integralOn_rallisPlaces ξ ι)
-    (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) y)
-  have h3 := congrArg (fun F : V.BoundedAutomorphicFunction ↦ (F : adelicUnitaryGroup E s → ℂ))
-    (FramedHermitianSpace.coe_principalFormsEquiv_apply y)
-  exact h1.trans (h2.trans (congrArg _ h3))
+  dsimp only [rallisOperator, LinearEquiv.symm_conj_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  refine (congrArg (fun F : V.BoundedAutomorphicFunction ↦ (F : adelicUnitaryGroup E s → ℂ))
+    (FramedHermitianSpace.coe_principalFormsEquiv_symm_apply _)).trans ?_
+  rw [V.coe_rallisSeriesEnd_apply, FramedHermitianSpace.coe_principalFormsEquiv_apply]
 
 /-- **Termwise Petersson product of `D.rallisOperator`.** For any measure `ν` on `G(s)` and
 integrable `f`, `⟨f, Ral_{j, ξ} y⟩ = ∑_q mc_j(r(q)) ⟨f, y(· (1, r(q)))⟩`. -/
@@ -354,14 +329,13 @@ theorem rallisOperator_apply_mem_goodForms
     (hy : y ∈ D.goodForms V μ e T) :
     D.rallisOperator ξ W V μ e j hι y ∈ D.goodForms V μ e T := by
   rw [D.goodForms_def] at hy ⊢
-  obtain ⟨z, rfl⟩ := hy
   have hcomm : Commute (D.rallisOperator ξ W V μ e j hι)
       ((V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
         (D.goodIdempotent T ι)) :=
     Representation.commute_asAlgebraHom_of_forall_commute _
       (D.commute_rallisOperator_principalRep ξ W V μ e j hι) _
-  exact ⟨D.rallisOperator ξ W V μ e j hι z, by
-    simpa [mul_apply_eq_comp] using (LinearMap.congr_fun hcomm z).symm⟩
+  exact Function.Semiconj.mapsTo_range
+    (fun z ↦ by simpa only [mul_apply_eq_comp] using LinearMap.congr_fun hcomm.symm.eq z) hy
 
 /-- The restriction of `D.rallisOperator` to the good forms `D.goodForms V μ e T`. -/
 def rallisOnGood

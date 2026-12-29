@@ -38,10 +38,6 @@ functions, and it keeps forms of type `e` and level `J` for every `J` between `K
   convolution over the real points.
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries`: the Petersson product with a
   translate of the series, term by term.
-* `TauCeti.finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite`: an element of `K_A` that fixes `y`
-  fixes its series.
-* `TauCeti.finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite_comm`: right translation by any
-  element of `K_A` commutes with the series.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_rallisSeries`: the series of a
   form of type `e` and level `J` is a form of type `e` and level `J`.
 * `TauCeti.FramedHermitianSpace.rallisSeriesEnd`: the resulting linear endomorphism on the forms
@@ -52,7 +48,7 @@ functions, and it keeps forms of type `e` and level `J` for every `J` between `K
 
 Adapted from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean`, declarations
-`New.SiegelWeil.rallisSeries_mul_of_mem_localLevel`, `New.SiegelWeil.hasLevel_rallisSeries`,
+`New.SiegelWeil.hasLevel_rallisSeries`,
 `New.SiegelWeil.hasSum_integral_mul_rallisSeries`, `New.SiegelWeil.realConv_rallisSeries`,
 `New.SiegelWeil.hasSum_petersson_rallisSeries`, `New.SiegelWeil.isAutomorphic_rallisSeries` and
 `New.SiegelWeil.exists_form_eq_rallisSeries`, which descends from grh-lean
@@ -138,110 +134,6 @@ theorem hasSum_petersson_rallisSeries [MeasurableMul (adelicUnitaryGroup E s)]
     (measurable_mul_const x).aemeasurable
 
 end Integration
-
-/-! ### Levels -/
-
-/-- Every `k ∈ K_A` factors as `a * b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial
-there. -/
-private theorem exists_mul_eq_of_mem_integralOn {k : finiteAdelicUnitaryGroup E ι}
-    (hk : k ∈ integralOn E ι A) :
-    ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧
-      b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧ a * b = k :=
-  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
-  ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
-      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
-    cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
-
-/-- **Levels of the series of translates.** Let `c` be invariant on both sides under the integral
-elements supported on `A ∪ conj A`, on the elements supported there, and let `y` be fixed by these
-integral elements. If `k ∈ K_A` fixes `y`, then `k` fixes `rallisSeries c A y`. No convergence is
-assumed. -/
-theorem rallisSeries_mul_ofFinite
-    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
-    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-        c (u * a) = c u)
-    {y : adelicUnitaryGroup E s → ℂ}
-    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
-    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
-    (hk_fix : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
-    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
-  -- `k = a b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial there; both fix `y`.
-  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
-  have hb_fix g : y (g * adelicUnitaryGroup.ofFinite E s b) = y g := by
-    have h := hk_fix (g * adelicUnitaryGroup.ofFinite E s a⁻¹)
-    rwa [mul_assoc, ← map_mul, inv_mul_cancel_left, hy _ (inv_mem ha)] at h
-  let term (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) : ℂ :=
-    c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q))
-  -- Translating by `a b` permutes the terms by the action of `a` on the cosets.
-  have h_term q : c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
-      adelicUnitaryGroup.ofFinite E s (cosetRep q)) = term (a • q) := by
-    set r := cosetRep q with hr
-    have hr_supp : r ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := cosetRep_mem_supportedOn q
-    have har := mul_mem ha.2 hr_supp
-    have h_mk : a • q = ((a * r : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
-      rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, hr, mk_cosetRep]
-    have h_comm : b * r = r * b :=
-      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb hr_supp).eq
-    -- The representative of `a • q` is `a r t` with `t ∈ K₀` supported on `A ∪ conj A`.
-    obtain ⟨t, ht, h_rep⟩ : ∃ t ∈ integralAdelicUnitaryGroup E ι ⊓
-        supportedOn E ι (A ∪ conjPlace ⁻¹' A), cosetRep (a • q) = a * r * t :=
-      ⟨_, by rw [h_mk]; exact inv_mul_cosetRep_mem har, (mul_inv_cancel_left _ _).symm⟩
-    have h_shift : y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
-        adelicUnitaryGroup.ofFinite E s r) =
-        y (g * adelicUnitaryGroup.ofFinite E s (a * r * t)) := calc
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s b) := by
-        simp only [mul_assoc, ← map_mul, h_comm]
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r)) := hb_fix _
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s t) :=
-        (hy t ht _).symm
-      _ = _ := by simp only [map_mul, mul_assoc]
-    simp only [term]
-    rw [h_rep, hc_right _ har t ht, hc_left a ha r hr_supp, h_shift]
-  rw [rallisSeries_def, rallisSeries_def, tsum_congr h_term]
-  exact (MulAction.toPerm a).tsum_eq term
-
-/-- **Commutation with right translation by `K_A`.** Under the bi-invariance of `c` and invariance
-of `y` under `K₀ ∩ G_f^A`, right translation by any `k ∈ K_A` commutes with `rallisSeries c A`. -/
-theorem rallisSeries_mul_ofFinite_comm
-    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
-    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-        c (u * a) = c u)
-    {y : adelicUnitaryGroup E s → ℂ}
-    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
-    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
-    (g : adelicUnitaryGroup E s) :
-    rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
-      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
-  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
-  have hab : a * b = b * a :=
-    (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq
-  have hlhs : rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s (a * b))) g =
-      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
-    rw [rallisSeries_def, rallisSeries_def]
-    refine tsum_congr fun q ↦ congrArg (c (cosetRep q) * ·) ?_
-    have hbr : b * cosetRep q = cosetRep q * b :=
-      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb
-        (cosetRep_mem_supportedOn q)).eq
-    calc y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q) *
-            adelicUnitaryGroup.ofFinite E s (a * b))
-        = y (g * adelicUnitaryGroup.ofFinite E s b *
-            adelicUnitaryGroup.ofFinite E s (cosetRep q) * adelicUnitaryGroup.ofFinite E s a) := by
-          simp only [hab, mul_assoc, ← map_mul, hbr]
-      _ = y (g * adelicUnitaryGroup.ofFinite E s b *
-            adelicUnitaryGroup.ofFinite E s (cosetRep q)) := hy a ha _
-  have hrhs : rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s (a * b)) =
-      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
-    rw [hab, map_mul, ← mul_assoc]
-    exact rallisSeries_mul_ofFinite hc_left hc_right hy
-      (integralAdelicUnitaryGroup_le_integralOn A ha.1) (hy a ha) _
-  exact hlhs.trans hrhs.symm
 
 end finiteAdelicUnitaryGroup
 

@@ -24,7 +24,10 @@ let `c` be right invariant under `K₀` and multiplicative for disjoint supports
 are summable at `A₁ ∪ A₂`, and `y` is bounded and fixed by the elements of `K₀` supported on
 `A₁ ∪ A₂` and its conjugate, then the series of `y` at `A₁ ∪ A₂` is the series at `A₁` of its series
 at `A₂` (`rallisSeries_union`). On constant functions the series is multiplication by the sum of the
-coefficients (`rallisSeries_const`).
+coefficients (`rallisSeries_const`). Under bi-invariance of `c` and invariance of `y` under
+`K₀ ∩ G_f^A`, right translation by any `k ∈ K_A` commutes with the series
+(`rallisSeries_mul_ofFinite_comm`), and in particular fixes the series whenever `k` fixes `y`
+(`rallisSeries_mul_ofFinite`).
 The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, `2n < M` and
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
@@ -54,13 +57,14 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean, commit
 `rallisSeries_union` and `rallisSeries_const` are adapted from
 leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` (`New.SiegelWeil.rallisSeries_union`,
-`New.SiegelWeil.rallisSeries_const`), which descends from the same source.
+`New.SiegelWeil.rallisSeries_const`, `New.SiegelWeil.rallisSeries_mul_of_mem_localLevel`), which
+descends from the same source.
 -/
 
 public section
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
@@ -202,6 +206,97 @@ theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnit
   have h_comm := (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hk
     (cosetRep_mem_supportedOn q)).eq
   rw [mul_assoc, ← map_mul, h_comm, map_mul, ← mul_assoc, hy]
+
+omit hc hy in
+/-- **Levels of the series of translates.** Let `c` be invariant on both sides under the integral
+elements supported on `A ∪ conj A`, on the elements supported there, and let `y` be fixed by these
+integral elements. If `k ∈ K_A` fixes `y`, then `k` fixes `rallisSeries c A y`. No convergence is
+assumed. -/
+theorem rallisSeries_mul_ofFinite
+    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
+    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+        c (u * a) = c u)
+    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
+    (hk_fix : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
+    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
+  -- `k = a b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial there; both fix `y`.
+  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
+  have hb_fix g : y (g * adelicUnitaryGroup.ofFinite E s b) = y g := by
+    have h := hk_fix (g * adelicUnitaryGroup.ofFinite E s a⁻¹)
+    rwa [mul_assoc, ← map_mul, inv_mul_cancel_left, hy _ (inv_mem ha)] at h
+  let term (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) : ℂ :=
+    c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q))
+  -- Translating by `a b` permutes the terms by the action of `a` on the cosets.
+  have h_term q : c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
+      adelicUnitaryGroup.ofFinite E s (cosetRep q)) = term (a • q) := by
+    set r := cosetRep q with hr
+    have hr_supp : r ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := cosetRep_mem_supportedOn q
+    have har := mul_mem ha.2 hr_supp
+    have h_mk : a • q = ((a * r : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
+      rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, hr, mk_cosetRep]
+    have h_comm : b * r = r * b :=
+      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb hr_supp).eq
+    -- The representative of `a • q` is `a r t` with `t ∈ K₀` supported on `A ∪ conj A`.
+    obtain ⟨t, ht, h_rep⟩ : ∃ t ∈ integralAdelicUnitaryGroup E ι ⊓
+        supportedOn E ι (A ∪ conjPlace ⁻¹' A), cosetRep (a • q) = a * r * t :=
+      ⟨_, by rw [h_mk]; exact inv_mul_cosetRep_mem har, (mul_inv_cancel_left _ _).symm⟩
+    have h_shift : y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
+        adelicUnitaryGroup.ofFinite E s r) =
+        y (g * adelicUnitaryGroup.ofFinite E s (a * r * t)) := calc
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s b) := by
+        simp only [mul_assoc, ← map_mul, h_comm]
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r)) := hb_fix _
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s t) :=
+        (hy t ht _).symm
+      _ = _ := by simp only [map_mul, mul_assoc]
+    simp only [term]
+    rw [h_rep, hc_right _ har t ht, hc_left a ha r hr_supp, h_shift]
+  rw [rallisSeries_def, rallisSeries_def, tsum_congr h_term]
+  exact (MulAction.toPerm a).tsum_eq term
+
+omit hc hy in
+/-- **Commutation with right translation by `K_A`.** Under the bi-invariance of `c` and invariance
+of `y` under `K₀ ∩ G_f^A`, right translation by any `k ∈ K_A` commutes with `rallisSeries c A`. -/
+theorem rallisSeries_mul_ofFinite_comm
+    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
+    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+        c (u * a) = c u)
+    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
+    (g : adelicUnitaryGroup E s) :
+    rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
+  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
+  have hab : a * b = b * a :=
+    (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq
+  have hlhs : rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s (a * b))) g =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
+    rw [rallisSeries_def, rallisSeries_def]
+    refine tsum_congr fun q ↦ congrArg (c (cosetRep q) * ·) ?_
+    have hbr : b * cosetRep q = cosetRep q * b :=
+      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb
+        (cosetRep_mem_supportedOn q)).eq
+    calc y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q) *
+            adelicUnitaryGroup.ofFinite E s (a * b))
+        = y (g * adelicUnitaryGroup.ofFinite E s b *
+            adelicUnitaryGroup.ofFinite E s (cosetRep q) * adelicUnitaryGroup.ofFinite E s a) := by
+          simp only [hab, mul_assoc, ← map_mul, hbr]
+      _ = y (g * adelicUnitaryGroup.ofFinite E s b *
+            adelicUnitaryGroup.ofFinite E s (cosetRep q)) := hy a ha _
+  have hrhs : rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s (a * b)) =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
+    rw [hab, map_mul, ← mul_assoc]
+    exact rallisSeries_mul_ofFinite hc_left hc_right hy
+      (integralAdelicUnitaryGroup_le_integralOn A ha.1) (hy a ha) _
+  exact hlhs.trans hrhs.symm
 
 /-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖` converges and is
 less than `2 ‖c(r(q₀))‖` for some coset `q₀`, `y` is bounded and `rallisSeries c A y = 0`, then

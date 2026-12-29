@@ -59,6 +59,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers`:
   `g ∈ K_A` exactly when the entries of `g` are integral at every place of `A ∪ conj A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_mul_eq_of_mem_integralOn`: every element of `K_A`
+  factors as `a * b` with `a ∈ K₀ ∩ G_f^A` and `b` supported off `A ∪ conj A`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn`: `g ∈ K_S`
   acts on the vectors above `S ∪ conj S` as an element of `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
@@ -301,6 +303,17 @@ theorem cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn
     {g : finiteAdelicUnitaryGroup E ι} :
     cut E ι S hS g ∈ integralAdelicUnitaryGroup E ι ↔ g ∈ integralOn E ι S := by
   rw [cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range, mem_integralOn_iff]
+
+/-- Every `k ∈ K_A` factors as `a * b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` supported
+off `A ∪ conj A`. -/
+theorem exists_mul_eq_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A) :
+    ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧
+      b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧ a * b = k :=
+  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
+  ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
+      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
+    cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
 
 open IsDedekindDomain.FiniteAdeleRing in
 open scoped NumberField.AdeleRing in

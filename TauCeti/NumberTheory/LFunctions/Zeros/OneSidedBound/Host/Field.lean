@@ -23,7 +23,9 @@ import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The cyclotomic host of the one-sided prime sum
@@ -175,19 +177,9 @@ theorem exists_roots_three_four (s : ℕ) :
     ((by decide : 3 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
   obtain ⟨ζ₄, hζ₄⟩ := P.exists_isPrimitiveRoot_hostField s
     ((by decide : 4 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
-  have hω_int : IsIntegral ℤ ζ₃ := hζ₃.isIntegral (by decide)
-  have hi_int : IsIntegral ℤ ζ₄ := hζ₄.isIntegral (by decide)
-  refine ⟨⟨ζ₃, hω_int⟩, ⟨ζ₄, hi_int⟩, Subtype.ext ?_, Subtype.ext ?_⟩
-  · have hmul : (ζ₃ - 1) * (ζ₃ ^ 2 + ζ₃ + 1) = 0 := by
-      have := hζ₃.pow_eq_one
-      linear_combination this
-    have hne : ζ₃ - 1 ≠ 0 := sub_ne_zero.2 (hζ₃.ne_one (by decide))
-    exact (mul_eq_zero.1 hmul).resolve_left hne
-  · have hmul : (ζ₄ ^ 2 - 1) * (ζ₄ ^ 2 + 1) = 0 := by
-      have := hζ₄.pow_eq_one
-      linear_combination this
-    have hne : ζ₄ ^ 2 - 1 ≠ 0 := sub_ne_zero.2 (hζ₄.pow_ne_one_of_pos_of_lt (by decide) (by decide))
-    exact (mul_eq_zero.1 hmul).resolve_left hne
+  exact ⟨hζ₃.toInteger, hζ₄.toInteger,
+    by linear_combination hζ₃.toInteger_isPrimitiveRoot.one_add_add_sq,
+    by linear_combination hζ₄.toInteger_isPrimitiveRoot.sq_eq_neg_one⟩
 
 /-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
 theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
