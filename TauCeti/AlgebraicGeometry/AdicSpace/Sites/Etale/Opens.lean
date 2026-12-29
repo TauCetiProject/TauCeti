@@ -114,12 +114,6 @@ noncomputable def fullyFaithfulOpensToSmallEtale : (opensToSmallEtale hX).FullyF
 instance : (opensToSmallEtale hX).Full :=
   (fullyFaithfulOpensToSmallEtale hX).full
 
-instance : (opensToSmallEtale hX).Faithful :=
-  (fullyFaithfulOpensToSmallEtale hX).faithful
-
-instance : RepresentablyFlat (opensToSmallEtale hX) :=
-  flat_of_preservesFiniteLimits _
-
 /-- For maps to an open subspace, membership in the image can be checked in the base. -/
 theorem mem_range_over_open_iff {V : smallEtale X} {U : Opens X.obj}
     (φ : V ⟶ (opensToSmallEtale hX).obj U) (x : (X.restrict U).obj) :
