@@ -8,11 +8,12 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Mean increments of counting functions
 
-For any monotone function, the integral of a translated difference reduces to
+For any locally integrable function, the integral of a translated difference reduces to
 two endpoint integrals. This works for positive and negative shifts, without
 continuity or a choice of convention at jumps.
 
@@ -30,18 +31,6 @@ open scoped Topology
 namespace Monotone
 
 variable {N : ℝ → ℝ}
-
-/-- Integrating a translated difference leaves two endpoint integrals, even for
-negative shifts or functions with jumps. -/
-theorem integral_comp_add_sub_eq (hm : Monotone N) (T h : ℝ) :
-    (∫ t in (0 : ℝ)..T, (N (t + h) - N t)) =
-      (∫ u in T..T + h, N u) -
-        ∫ u in (0 : ℝ)..h, N u := by
-  have hm' : Monotone fun t ↦ N (t + h) := fun _ _ hu ↦ hm (add_le_add_left hu h)
-  have hi (a b : ℝ) : IntervalIntegrable N volume a b := hm.intervalIntegrable
-  rw [intervalIntegral.integral_sub hm'.intervalIntegrable (hi 0 T),
-    intervalIntegral.integral_comp_add_right N, zero_add]
-  exact intervalIntegral.integral_interval_sub_interval_comm' (hi h (T + h)) (hi 0 T) (hi h 0)
 
 private theorem integral_div_mem_Icc (hm : Monotone N) (a : ℝ) {h : ℝ} (hh : h ≠ 0) :
     (∫ u in a..a + h, N u) / h ∈
@@ -67,7 +56,8 @@ Both corrections at the lower endpoint are retained, so `N` can have either sign
 theorem integral_comp_add_sub_div_mem_Icc (hm : Monotone N) (T : ℝ) {h : ℝ} (hh : h ≠ 0) :
     (∫ t in (0 : ℝ)..T, (N (t + h) - N t)) / h ∈
       Icc (N (T - |h|) - N |h|) (N (T + |h|) - N (-|h|)) := by
-  rw [hm.integral_comp_add_sub_eq, sub_div]
+  rw [intervalIntegral.integral_comp_add_sub_eq hm.intervalIntegrable hm.intervalIntegrable
+    hm.intervalIntegrable, zero_add, sub_div]
   have ha := hm.integral_div_mem_Icc T hh
   have hb := hm.integral_div_mem_Icc 0 hh
   simp only [zero_add, zero_sub] at hb
