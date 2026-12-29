@@ -11,7 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.BigOperators
 
 /-!
-# Vectors in the span of the differences of a finite set
+# Linear combinations of a finite set with weights of prescribed sum
 
 In a module `V` over a ring `k`, the `vectorSpan` of a finite set `s` consists of the linear
 combinations `∑ x ∈ s, w x • x` whose weights sum to `0`. Mathlib's
@@ -23,6 +23,10 @@ combinations over a finite set and over a subset of it.
 Conversely, weights on a finite set of points listed by an injective family `p` pull back to weights
 on the index type of `p` (`Function.Injective.exists_sum_smul_eq_of_subset_range`).
 
+For a combination that lies in an additive subgroup containing `s`, given as a submodule over `ℤ`,
+the weights can be changed by integers so that their sum, if it is an integer, becomes any other
+integer.
+
 ## Main statements
 
 * `TauCeti.mem_vectorSpan_finset_iff`: a vector lies in `vectorSpan k s` exactly when it is
@@ -30,6 +34,8 @@ on the index type of `p` (`Function.Injective.exists_sum_smul_eq_of_subset_range
 * `Function.Injective.exists_sum_smul_eq_of_subset_range`: a combination of points of a
   finite set `s` listed by an injective family is a combination of the family with weights supported
   on `s`.
+* `Submodule.exists_sum_eq_intCast`: the integer sum of the weights of a combination in
+  `L : Submodule ℤ V` can be changed to any other integer by adding integers to the weights.
 -/
 
 public section
@@ -89,3 +95,22 @@ theorem Function.Injective.exists_sum_smul_eq_of_subset_range {ι k V : Type*} [
   · simp only [ite_smul, zero_smul]
     rw [Finset.sum_ite_mem, Finset.univ_inter,
       Finset.sum_preimage p s _ (fun v ↦ a v • v) fun v hv h ↦ absurd (hs hv) h]
+
+namespace Submodule
+
+variable {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
+
+/-- A combination of the points of a nonempty set `s ⊆ L` that lies in `L` and has weights of
+integer sum `m` can be changed by integers to have weights of any given integer sum `m'`. -/
+theorem exists_sum_eq_intCast {L : Submodule ℤ V} {s : Finset V} {a : V → k} {m : ℤ}
+    (hs : (s : Set V) ⊆ L) (hne : s.Nonempty) (hsum : ∑ x ∈ s, a x = m)
+    (hL : ∑ x ∈ s, a x • x ∈ L) (m' : ℤ) :
+    ∃ b : V → k, ∑ x ∈ s, b x = m' ∧ ∑ x ∈ s, b x • x ∈ L ∧ ∀ x, ∃ n : ℤ, b x = a x + n := by
+  classical
+  obtain ⟨p, hp⟩ := hne
+  refine ⟨fun x ↦ a x + ((if x = p then m' - m else 0 : ℤ) : k), ?_, ?_, fun x ↦ ⟨_, rfl⟩⟩
+  · simp [Finset.sum_add_distrib, hsum, hp]
+  · simp only [add_smul, Finset.sum_add_distrib, Int.cast_smul_eq_zsmul]
+    exact L.add_mem hL (sum_mem fun x hx ↦ L.smul_mem _ (hs hx))
+
+end Submodule

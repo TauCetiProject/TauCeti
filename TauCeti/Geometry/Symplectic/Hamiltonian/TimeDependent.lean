@@ -68,7 +68,8 @@ the autonomous Hamiltonian vector field.
   (`TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse`).
 * `TauCeti.SymplecticForm.periodic_iff_isFixedPt_timeDependentHamiltonianFlow`: for a Hamiltonian of
   period `T`, a solution `x` is `T`-periodic exactly when `x(0)` is a fixed point of the evolution
-  from `0` to `T`.
+  from `0` to `T`. A solution that is a limit of closed loops is `T`-periodic
+  (`TauCeti.SymplecticForm.periodic_of_tendsto_of_hasDerivAt_hamiltonianVectorField`).
 * `TauCeti.SymplecticForm.exists_pos_forall_eq_of_isNondegenerateFixedPt` and
   `TauCeti.SymplecticForm.eq_zero_of_dysonSeriesLeft_apply_eq_self`: a one-periodic orbit `x` with
   `x(0)` a nondegenerate fixed point of the time-one map is isolated among the one-periodic orbits,
@@ -80,7 +81,9 @@ the autonomous Hamiltonian vector field.
 * `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_reverse` and
   `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`: the
   reversed Hamiltonian `-H_{-t}` has a Lipschitz suspension when `H` does, and its one-periodic
-  orbits are nondegenerate when the corresponding orbits of `H` are.
+  orbits are nondegenerate when the corresponding orbits of `H` are. For all the orbits in a set
+  this is
+  `TauCeti.SymplecticForm.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`.
 * `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right` and
   `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`: the
   same for the Hamiltonian `H_a(t) = H(t + a)` whose time origin is moved by `a`, along the
@@ -458,6 +461,21 @@ theorem periodic_iff_isFixedPt_timeDependentHamiltonianFlow (omega : SymplecticF
     (fun t ↦ by simp only [hH t]) hx 0, zero_add, IsFixedPt,
     ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
 
+open Filter Topology in
+/-- **Orbits that are limits of closed loops are periodic.** Let `H` have period `T` in time, with
+globally Lipschitz suspended vector field, and let `x` be a solution of `x' = X_{H_t}(x)`. If paths
+`w_i` with `w_i(T) = w_i(0)` converge to `x` at the times `0` and `T`, then `x` is `T`-periodic. -/
+theorem periodic_of_tendsto_of_hasDerivAt_hamiltonianVectorField (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {T : ℝ} (hH : Periodic H T) {K : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H)) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {w : ι → ℝ → V} (hw : ∀ᶠ i in l, w i T = w i 0)
+    (h₀ : Tendsto (fun i ↦ w i 0) l (𝓝 (x 0))) (h₁ : Tendsto (fun i ↦ w i T) l (𝓝 (x T))) :
+    Periodic x T := by
+  rw [omega.periodic_iff_isFixedPt_timeDependentHamiltonianFlow hH hX hx, IsFixedPt,
+    ← omega.eq_timeDependentHamiltonianFlow H hX hx 0 T]
+  exact tendsto_nhds_unique h₁ (h₀.congr' (hw.mono fun _ h ↦ h.symm))
+
 section PeriodicOrbitsIn
 
 /-! ### The one-periodic orbits with values in a set -/
@@ -480,6 +498,13 @@ theorem mem_periodicOrbitsIn {x : ℝ → V} :
     x ∈ omega.periodicOrbitsIn H C ↔ Periodic x 1 ∧
       (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C :=
   Iff.rfl
+
+/-- One-periodic orbits with values in `C` are one-periodic orbits with values in every larger
+set. -/
+@[gcongr]
+theorem periodicOrbitsIn_mono {C' : Set V} (hC : C ⊆ C') :
+    omega.periodicOrbitsIn H C ⊆ omega.periodicOrbitsIn H C' :=
+  fun _ ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, fun t ↦ hC (h₃ t)⟩
 
 namespace periodicOrbitsIn
 
@@ -702,6 +727,27 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse (omega : Sym
       omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hx 0 1] at hv
     simp only [zero_add, sub_zero] at hv
     exact omega.eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self hX hH hHp hxp hx hnd hv
+
+/-- **Nondegeneracy of the orbits in a set passes to the reversed Hamiltonian.** Let `H` be a
+one-periodic, jointly `C²` Hamiltonian whose suspended vector field is globally Lipschitz. If every
+one-periodic orbit of `H` in a set `B` is nondegenerate, then so is every one-periodic orbit in `B`
+of the reversed Hamiltonian `-H_{-t}`: run backwards, it is an orbit of `H` in `B`. -/
+theorem forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse
+    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {K K' : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension fun t y ↦ -H (-t) y))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) {B : Set V}
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0))
+    (x : ℝ → V) (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x t)) t)
+    (hxB : ∀ t, x t ∈ B) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (omega.timeDependentHamiltonianFlow (fun t y ↦ -H (-t) y) hX' 0 1) (x 0) :=
+  omega.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hX hX' hH hHp hxp hx <| by
+    simpa only [neg_zero] using hnd (fun t ↦ x (-t)) hxp.comp_neg
+      (omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hx) fun t ↦ hxB (-t)
 
 /-- **Rotated nondegenerate orbits are nondegenerate.** Let `x` be a one-periodic orbit of a
 jointly `C²` Hamiltonian `H` of period one in time, whose suspended vector field is Lipschitz,

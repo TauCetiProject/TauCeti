@@ -480,7 +480,8 @@ private lemma mem_kuhnCellVertices_of_mem_convexHull_average
       rw [sum_add_distrib, hcard, add_div]
       simp only [prefixSum_def, ← sum_div]
       rw [sum_comm]
-    rw [hsum, ← Int.floor_eq_iff, Int.floor_sum_div_card_eq key ⟨y, hy, by simp [A]⟩] at h
+    rw [hsum, ← Int.floor_eq_iff, Int.floor_sum_div_card_eq (fun z hz ↦ mod_cast key z hz)
+      ⟨y, hy, by simp [A]⟩] at h
     exact h.symm
 
 /-- **Faces of cells by partial sums.** At a positive scale, a set of grid points lies in the vertex

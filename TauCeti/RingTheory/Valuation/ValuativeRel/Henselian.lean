@@ -57,6 +57,9 @@ not, carrying a discrete archimedean valuative relation with finite residue fiel
   (`[ValuativeRel.IsNontrivial K]`) and `ValueGroupWithZero K` is archimedean
   (`[MulArchimedean (ValueGroupWithZero K)]`), `(valuation R).comap f` is equivalent to
   `valuation K` if and only if it is nontrivial.
+* `RingEquiv.map_vle_map_iff_of_henselianRing`: ring isomorphisms from a Henselian field with
+  nontrivial archimedean valuation onto a field with nontrivial discrete archimedean valuation
+  preserve and reflect the valuative relations.
 * `ValuativeExtension.of_isIntegral`: if `K` is a Henselian valued field with nontrivial archimedean
   valuation (`[ValuativeRel.IsNontrivial K] [MulArchimedean (ValueGroupWithZero K)]`) and `R` is
   an integral `K`-algebra carrying a nontrivial discrete archimedean valuative relation, then `R` is
@@ -189,6 +192,19 @@ theorem isEquiv_comap_valuation_iff_isNontrivial [IsNontrivial K]
 end RingHom
 
 end RingHom
+
+/-- A ring isomorphism from a Henselian field with nontrivial archimedean valuation onto a field
+with nontrivial discrete archimedean valuation preserves and reflects the valuative relations. -/
+theorem RingEquiv.map_vle_map_iff_of_henselianRing {K L : Type*} [Field K] [ValuativeRel K]
+    [HenselianRing 𝒪ᵥ[K] 𝓂ᵥ[K]] [IsNontrivial K] [MulArchimedean (ValueGroupWithZero K)]
+    [Field L] [ValuativeRel L] [IsDiscrete L] [IsNontrivial L]
+    [MulArchimedean (ValueGroupWithZero L)] (e : K ≃+* L) (x y : K) :
+    e x ≤ᵥ e y ↔ x ≤ᵥ y := by
+  have hnt : ((valuation L).comap (e : K →+* L)).IsNontrivial := by
+    obtain ⟨x, hx, hx1⟩ := (inferInstance : (valuation L).IsNontrivial).exists_val_nontrivial
+    exact ⟨e.symm x, by simpa using hx, by simpa using hx1⟩
+  rw [(valuation L).vle_iff_le, (valuation K).vle_iff_le]
+  exact (e : K →+* L).isEquiv_comap_valuation_iff_isNontrivial.2 hnt x y
 
 /-- **Automatic valuation compatibility along integral extensions of a Henselian rank-one field.**
 If `K` is a Henselian valued field with nontrivial archimedean valuation

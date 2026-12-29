@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.CategoryTheory.Sites.Continuous
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -20,6 +21,10 @@ With only zero morphisms in the coefficient category, `J.complexToPresheaf A c`
 regards a complex of sheaves of any shape as its presheaf of section complexes.
 The abbreviation `HomologicalComplex.sheafPresheaf` and its characteristic equations
 retain the caller's section functors and degreewise sheaves.
+
+For any abelian coefficient category and any complex shape, `Sheaf.homologyPresheafFunctor` computes
+homology before sheafification. The isomorphism `Sheaf.sectionsHomologyIso` compares its evaluation
+with the homology of sections.
 
 Let `A` be an abelian category and `(C, J)` a site on which `A`-valued presheaves can be
 sheafified. Homology in the abelian category of `A`-valued sheaves is not computed objectwise:
@@ -87,6 +92,45 @@ noncomputable def homologyFunctorIsoSheafify :
     Functor.isoWhiskerLeft _ ((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i)
 
 end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
+  (A : Type*) [Category* A] [Abelian A] (J : GrothendieckTopology C)
+  (K : GrothendieckTopology D) [u.IsContinuous J K] {ι : Type*} (c : ComplexShape ι)
+
+/-- The presheaf homology of the pushed-forward complex is naturally isomorphic to
+the precomposition of its presheaf homology with the opposite continuous functor. -/
+noncomputable def pushforwardPresheafHomologyIso (i : ι) :
+    (u.sheafPushforwardContinuous A J K).mapHomologicalComplex c ⋙
+      (sheafToPresheaf J A).mapHomologicalComplex c ⋙
+      HomologicalComplex.homologyFunctor _ c i ≅
+    (sheafToPresheaf K A).mapHomologicalComplex c ⋙
+      HomologicalComplex.homologyFunctor _ c i ⋙
+      (whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op :=
+  let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op
+  Functor.isoWhiskerRight
+    (Functor.mapHomologicalComplexCompIso (Iso.refl _) _ ≪≫
+      NatIso.mapHomologicalComplex
+        (u.sheafPushforwardContinuousCompSheafToPresheafIso A J K) _ ≪≫
+      (Functor.mapHomologicalComplexCompIso (Iso.refl _) _).symm)
+    (HomologicalComplex.homologyFunctor _ c i) ≪≫
+    Functor.isoWhiskerLeft _ (W.mapHomologicalComplexCompHomologyFunctorIso c i)
+
+/-- The pushforward comparison first applies homology to the complex-level comparison with
+precomposition, then commutes homology with precomposition. -/
+lemma pushforwardPresheafHomologyIso_hom_app (i : ι) (L : HomologicalComplex (Sheaf K A) c) :
+    (u.pushforwardPresheafHomologyIso A J K c i).hom.app L =
+      (HomologicalComplex.homologyFunctor _ c i).map
+        ((Functor.mapHomologicalComplexCompIso (Iso.refl _) c ≪≫
+          NatIso.mapHomologicalComplex
+            (u.sheafPushforwardContinuousCompSheafToPresheafIso A J K) c ≪≫
+          (Functor.mapHomologicalComplexCompIso (Iso.refl _) c).symm).hom.app L) ≫
+      (((whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op).mapHomologicalComplexCompHomologyFunctorIso
+        c i).hom.app
+        (((sheafToPresheaf K A).mapHomologicalComplex c).obj L) := (rfl)
+
+end CategoryTheory.Functor
 
 namespace HomologicalComplex
 
@@ -183,3 +227,46 @@ theorem isZero_presheafToSheaf_obj_homology_cokernel {K L : HomologicalComplex (
       (((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i).app S.X₃).symm
 
 end HomologicalComplex
+
+open Opposite
+
+namespace CategoryTheory.Sheaf
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  (A : Type*) [Category* A] [Abelian A] {ι : Type*} (c : ComplexShape ι)
+
+/-- The functor sending a complex of sheaves to its homology presheaf in degree `i`. -/
+-- The resolution comparison needs the composite functor to reduce on both objects and maps.
+noncomputable abbrev homologyPresheafFunctor (J : GrothendieckTopology C) (i : ι) :
+    HomologicalComplex (Sheaf J A) c ⥤ Cᵒᵖ ⥤ A :=
+  (sheafToPresheaf J A).mapHomologicalComplex c ⋙ HomologicalComplex.homologyFunctor _ c i
+
+/-- Homology of the complex of sections over `V` is the value at `V` of the homology presheaf. -/
+noncomputable def sectionsHomologyIso (V : C) (i : ι) :
+    ((sheafSections J A).obj (op V)).mapHomologicalComplex c ⋙
+      HomologicalComplex.homologyFunctor _ c i ≅
+    homologyPresheafFunctor A c J i ⋙ (evaluation Cᵒᵖ A).obj (op V) :=
+  Functor.isoWhiskerLeft ((sheafToPresheaf J A).mapHomologicalComplex c)
+    (((evaluation Cᵒᵖ A).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso c i)
+
+/-- The hom component is the homology comparison for evaluation at the given object. -/
+@[simp]
+lemma sectionsHomologyIso_hom_app (V : C) (i : ι) (K : HomologicalComplex (Sheaf J A) c) :
+    (sectionsHomologyIso (J := J) A c V i).hom.app K =
+      (((evaluation Cᵒᵖ A).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso c i).hom.app
+        (((sheafToPresheaf J A).mapHomologicalComplex c).obj K) := by
+  -- Unfold the whiskering to expose the component of the evaluation comparison.
+  unfold sectionsHomologyIso
+  rfl
+
+/-- The inv component is the homology comparison for evaluation at the given object. -/
+@[simp]
+lemma sectionsHomologyIso_inv_app (V : C) (i : ι) (K : HomologicalComplex (Sheaf J A) c) :
+    (sectionsHomologyIso (J := J) A c V i).inv.app K =
+      (((evaluation Cᵒᵖ A).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso c i).inv.app
+        (((sheafToPresheaf J A).mapHomologicalComplex c).obj K) := by
+  -- Unfold the whiskering to expose the component of the evaluation comparison.
+  unfold sectionsHomologyIso
+  rfl
+
+end CategoryTheory.Sheaf

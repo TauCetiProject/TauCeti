@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.RingTheory.Huber.Adic
 
@@ -205,12 +205,11 @@ theorem exists_isRadiusLowerBound_zpow
     {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
     ∃ n : ℤ, IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ n) v ∧
       IsRadiusUpperBound p ϖ ((p : ℚ≥0) ^ (n + 1)) v := by
-  have hpow := exists_pow_vlt_of_mem_spaY hI hv 1
-  rw [pow_one, pow_one] at hpow
+  have hpow := exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv
   simp only [isRadiusLowerBound_iff_mem_fracPowLE, isRadiusUpperBound_iff_mem_fracPowGE]
   exact exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow
     (by exact_mod_cast (Fact.out : p.Prime).one_lt)
-    (((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)) hpow.1 hpow.2
+    (vle_one_of_mem_spaY hv _) hpow.1 hpow.2
 
 /-! ### The windows -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
@@ -21,8 +22,8 @@ Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
 
 `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
-have principal coefficients `A` that are bounded and of vanishing mean oscillation on `ℝ^{n+1}` and
-uniformly elliptic on a neighbourhood of `closure Ω`, neither symmetric nor continuous in general,
+have principal coefficients `A` of vanishing mean oscillation on `ℝ^{n+1}` that are bounded and
+uniformly elliptic almost everywhere on `Ω`, neither symmetric nor continuous in general,
 and bounded measurable lower-order coefficients `b`, `c`. No sign is imposed on `c`. Let
 `1 < p ≤ ∞` and `1 < q < ∞`. A strong solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `L u = f` is only
 as integrable as it is assumed to be; this file shows that it is as integrable as the equation
@@ -55,10 +56,12 @@ dimension.
 
 ## The argument
 
-* **`c ≤ 0`.** The Dirichlet problem with datum `f` has a solution `v ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`
-  that satisfies the a priori estimate. Since `Ω` has finite measure, `u` and `v` both solve the
-  problem at the exponent `min p q`, where the solution is unique, so `u = v`. No regularity theory
-  beyond unique solvability at every exponent is used.
+* **`c ≤ 0`.** Replacing `A` by a field that agrees with it almost everywhere on `Ω`
+  (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`), we may take `A` bounded and
+  elliptic everywhere. The Dirichlet problem with datum `f` has a solution
+  `v ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)` that satisfies the a priori estimate. Since `Ω` has finite
+  measure, `u` and `v` both solve the problem at the exponent `min p q`, where the solution is
+  unique, so `u = v`. No regularity theory beyond unique solvability at every exponent is used.
 * **General `c`.** With `|c| ≤ κ λ`, the function `u` also solves the equation with zeroth-order
   coefficient `c - κ λ ≤ 0` and datum `f - κ λ u`. So if `u ∈ Lˢ(Ω)` with `s ≤ q`, then
   `u ∈ W^{2,s}(Ω)`, and the Sobolev embedding on the Lipschitz domain `Ω` places `u` in `Lᵗ(Ω)` for
@@ -93,16 +96,15 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
 /-- **Global `W^{2,q}` regularity for the Dirichlet problem with VMO coefficients and `c ≤ 0`,
 uniformly in the VMO modulus.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, let `W` be an open set containing the closure of `Ω`, and let `1 < p ≤ ∞` and
-`1 < q < ∞`. Fix a bound `K` on the ellipticity ratio, bounds `β`, `κ` on the
-normalized lower-order coefficients, and a function `η` with `η(r) → 0` as `r → 0⁺`. There is a
-constant `C` with the following property. Let `λ > 0`, let `A` be a measurable field of
-endomorphisms of `ℝ^{n+1}`, bounded by `K λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`,
-whose VMO modulus satisfies `η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be measurable with
-`‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. If
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost
-everywhere on `Ω`, then `u ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary
-values has the value and the weak Hessian of `u`, and
+graph boundary, and let `1 < p ≤ ∞` and `1 < q < ∞`. Fix a bound `K` on the ellipticity ratio,
+bounds `β`, `κ` on the normalized lower-order coefficients, and a function `η` with `η(r) → 0` as
+`r → 0⁺`. There is a constant `C` with the following property. Let `λ > 0`, let `A` be a measurable
+field of endomorphisms of `ℝ^{n+1}`, bounded by `K λ` and elliptic with constant `λ` almost
+everywhere on `Ω`, whose VMO modulus satisfies `η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be
+measurable with `‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. If
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost everywhere
+on `Ω`, then `u ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary values has
+the value and the weak Hessian of `u`, and
 
 `λ ‖v‖_{W^{2,q}(Ω)} ≤ C ‖f‖_{L^q(Ω)}`.
 
@@ -112,11 +114,11 @@ theorem
 exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le_of_nonpos
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
-    {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
+    (K : ℝ≥0) (β κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
-      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ K * lam) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ K * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       (∀ r, vmoModulus A volume r ≤ ENNReal.ofReal lam * η r) →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
@@ -134,46 +136,58 @@ exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulu
           lam * ‖v‖ ≤ C * ‖f‖ := by
   obtain ⟨C, hC⟩ :=
 exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
-      hq hq_top hΩ hbdry hW hΩW K β κ hη
+      hq hq_top hΩ hbdry K β κ hη
+  obtain ⟨L, -, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le E E
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hA : MemVMO A volume := by
-    refine memVMO_iff_tendsto.2 ⟨(memLp_top_of_bound hAm _ (ae_of_all _ hAΛ)).memBMO, ?_⟩
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le) hAη
-    simpa using ENNReal.Tendsto.const_mul hη (.inr ENNReal.ofReal_ne_top)
-  have hAΛ' (y : E) : ‖A y‖ ≤ (K * ⟨lam, hlam.le⟩ : ℝ≥0) := hAΛ y
+  -- `A` agrees almost everywhere on `Ω` with a field `A'` bounded and elliptic everywhere, which
+  -- has vanishing mean oscillation.
+  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext hAm hlam.le hAΛ hell
+  have hA'vmo : MemVMO A' volume := by
+    refine memVMO_iff_tendsto.2 ⟨(memLp_top_of_bound hA'm _ (ae_of_all _ hA'Λ)).memBMO, ?_⟩
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
+      fun r => (hA'η r).trans (mul_le_mul_right (hAη r) _)
+    simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hη
+      (.inr ENNReal.ofReal_ne_top)) (.inr ENNReal.coe_ne_top)
+  have hA'Λ' : ∀ᵐ x ∂volume.restrict (Omega : Set E),
+      ‖A' x‖ ≤ (⟨max (K * lam) lam, le_max_of_le_right hlam.le⟩ : ℝ≥0) := ae_of_all _ hA'Λ
   -- The solution in `W^{2,q}(Ω)`.
   obtain ⟨v, ⟨hv0, hv⟩, -⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-      hq hq_top hΩ hbdry hA hAΛ' hW hΩW hlam hell hb hbβ hc hcκ hc0 f
+      hq hq_top hΩ hbdry hA'vmo hA'Λ' hlam (ae_of_all _ hA'ell) hb hbβ hc hcκ hc0 f
   -- It agrees with `u`, by uniqueness at the exponent `s = min p q`.
   have : IsFiniteMeasure (volume.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have : Fact (1 ≤ min p q) := ⟨le_min Fact.out Fact.out⟩
   have huv : ofExponentLEL (min_le_right p q) 2 v = ofExponentLEL (min_le_left p q) 2 u :=
     (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-      (lt_min hp hq) (ne_top_of_le_ne_top hq_top (min_le_right p q)) hΩ hbdry hA hAΛ' hW hΩW hlam
-      hell hb hbβ hc hcκ hc0 (Lp.ofExponentLEL ℝ ℝ (min_le_right p q) f)).unique
+      (lt_min hp hq) (ne_top_of_le_ne_top hq_top (min_le_right p q)) hΩ hbdry hA'vmo hA'Λ'
+      hlam (ae_of_all _ hA'ell) hb hbβ hc hcκ hc0
+      (Lp.ofExponentLEL ℝ ℝ (min_le_right p q) f)).unique
       ⟨firstOrder_ofExponentLEL_mem_w1p0Submodule _ hv0,
         ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq _ (by simpa using hv)⟩
       ⟨firstOrder_ofExponentLEL_mem_w1p0Submodule _ hu0,
-        ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq _ (by simpa using heq)⟩
+        ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq _ (by
+          filter_upwards [heq, hA'] with x hx hxA
+          simpa [hxA] using hx)⟩
   have hval : value 2 v =ᵐ[volume.restrict (Omega : Set E)] value 2 u :=
     ((ofExponentLEL_eq_iff _ 2).1 huv).trans (value_ofExponentLEL_ae _ 2 u)
   exact ⟨v, hv0, hval, iteratedGradient_ae_eq_of_value_ae_eq 1 hval,
-    hC hlam hAm hAΛ hell hAη hb hbβ hc hcκ hc0 v f hv0 hv⟩
+    hC hlam hAm hAΛ hell hAη hb hbβ hc hcκ hc0 v f hv0 (by
+      filter_upwards [hv, hA'] with x hx hxA
+      rwa [← hxA])⟩
 
 /-- The hypotheses of
 `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le`
 on the ellipticity constant `λ`, the coefficients `A`, `b`, `c`, the solution
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the datum `f ∈ L^q(Ω)`, collected so that statements uniform in
 all of them can be passed along the induction on the exponent. -/
-private structure IsNormalizedSolution (Omega : Opens E) (W : Set E) (K : ℝ≥0) (β κ : ℝ)
+private structure IsNormalizedSolution (Omega : Opens E) (K : ℝ≥0) (β κ : ℝ)
     (η : ℝ → ℝ≥0∞) (lam : ℝ) (A : E → E →L[ℝ] E) (b : E → E) (c₀ : E → ℝ)
     (u : Wkp volume Omega p 2) (f : Lp ℝ q (volume.restrict (Omega : Set E))) : Prop where
   lam_pos : 0 < lam
   aestronglyMeasurable_principal : AEStronglyMeasurable A volume
-  norm_principal_le : ∀ y, ‖A y‖ ≤ K * lam
-  elliptic : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ
+  norm_principal_le : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ K * lam
+  elliptic : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ
   vmoModulus_le : ∀ r, vmoModulus A volume r ≤ ENNReal.ofReal lam * η r
   aestronglyMeasurable_drift : AEStronglyMeasurable b (volume.restrict (Omega : Set E))
   norm_drift_le : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam
@@ -190,19 +204,19 @@ private structure IsNormalizedSolution (Omega : Opens E) (W : Set E) (K : ℝ≥
 zeroth-order coefficient `c - κ λ ≤ 0` and datum `f - κ λ u ∈ Lᵗ(Ω)`. -/
 private theorem
 exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
-    {Omega : Opens E} {W : Set E} {K : ℝ≥0} {β κ : ℝ} {η : ℝ → ℝ≥0∞} (hp : 1 < p) (hq_top : q ≠ ⊤)
+    {Omega : Opens E} {K : ℝ≥0} {β κ : ℝ} {η : ℝ → ℝ≥0∞} (hp : 1 < p) (hq_top : q ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (hη : Tendsto η (𝓝[>] 0) (𝓝 0))
+    (hη : Tendsto η (𝓝[>] 0) (𝓝 0))
     {t : ℝ≥0∞} [Fact (1 ≤ t)] (ht : 1 < t) (htq : t ≤ q)
     (h : ∃ C : ℝ, ∀ {lam A b c₀} {u : Wkp volume Omega p 2}
       {f : Lp ℝ q (volume.restrict (Omega : Set E))},
-      IsNormalizedSolution Omega W K β κ η lam A b c₀ u f →
+      IsNormalizedSolution Omega K β κ η lam A b c₀ u f →
       ∃ g : Lp ℝ t (volume.restrict (Omega : Set E)),
         g =ᵐ[volume.restrict (Omega : Set E)] value 2 u ∧
         lam * ‖g‖ ≤ C * (‖f‖ + lam * ‖value 2 u‖)) :
     ∃ C : ℝ, ∀ {lam A b c₀} {u : Wkp volume Omega p 2}
       {f : Lp ℝ q (volume.restrict (Omega : Set E))},
-      IsNormalizedSolution Omega W K β κ η lam A b c₀ u f →
+      IsNormalizedSolution Omega K β κ η lam A b c₀ u f →
       ∃ v : Wkp volume Omega t 2, firstOrder 1 v ∈ w1p0Submodule volume Omega t ∧
         value 2 v =ᵐ[volume.restrict (Omega : Set E)] value 2 u ∧
         iteratedGradient 1 v =ᵐ[volume.restrict (Omega : Set E)] iteratedGradient 1 u ∧
@@ -212,7 +226,7 @@ exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
   obtain ⟨C, hC⟩ := h
   obtain ⟨D, hD⟩ :=
 exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le_of_nonpos
-    (p := p) hp ht (ne_top_of_le_ne_top hq_top htq) hΩ hbdry hW hΩW K β (2 * κ) hη
+    (p := p) hp ht (ne_top_of_le_ne_top hq_top htq) hΩ hbdry K β (2 * κ) hη
   set J := Lp.ofExponentLEL (ν := volume.restrict (Omega : Set E)) ℝ ℝ htq
   refine ⟨|D| * (‖J‖ + |κ| * |C|), fun {lam A b c₀ u f} hs => ?_⟩
   have hlam := hs.lam_pos
@@ -247,13 +261,13 @@ exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulu
 `λ ‖u‖_{L^q} ≤ C (‖f‖_{L^q} + λ ‖u‖_{Lᵖ})`, uniformly in the coefficients, by induction on the
 exponent from `min p q` to `q`: if the bound holds in `Lˢ(Ω)`, then it holds in `W^{2,s}(Ω)`, hence
 in `Lᵗ(Ω)` for `s ≤ t ≤ q` with `1/s ≤ 1/t + 1/(n + 1)`. -/
-private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E} {W : Set E}
+private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E}
     {K : ℝ≥0} {β κ : ℝ} {η : ℝ → ℝ≥0∞} (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
+    (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {lam A b c₀} {u : Wkp volume Omega p 2}
       {f : Lp ℝ q (volume.restrict (Omega : Set E))},
-      IsNormalizedSolution Omega W K β κ η lam A b c₀ u f →
+      IsNormalizedSolution Omega K β κ η lam A b c₀ u f →
       ∃ g : Lp ℝ q (volume.restrict (Omega : Set E)),
         g =ᵐ[volume.restrict (Omega : Set E)] value 2 u ∧
         lam * ‖g‖ ≤ C * (‖f‖ + lam * ‖value 2 u‖) := by
@@ -263,7 +277,7 @@ private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E} {W : Set
   refine ENNReal.induction_of_inv_le_inv_add (p := min p q) (ν := (finrank ℝ E : ℝ≥0∞)⁻¹)
     (P := fun t => ∃ C : ℝ, ∀ {lam A b c₀} {u : Wkp volume Omega p 2}
       {f : Lp ℝ q (volume.restrict (Omega : Set E))},
-      IsNormalizedSolution Omega W K β κ η lam A b c₀ u f →
+      IsNormalizedSolution Omega K β κ η lam A b c₀ u f →
       ∃ g : Lp ℝ t (volume.restrict (Omega : Set E)),
         g =ᵐ[volume.restrict (Omega : Set E)] value 2 u ∧
         lam * ‖g‖ ≤ C * (‖f‖ + lam * ‖value 2 u‖))
@@ -286,7 +300,7 @@ private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E} {W : Set
     have : Fact (1 ≤ t) := ⟨(hs1.trans_le hst).le⟩
     obtain ⟨C, hC⟩ :=
       exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
-      hp hq_top hΩ hbdry hW hΩW hη hs1 (hst.trans htq) h
+      hp hq_top hΩ hbdry hη hs1 (hst.trans htq) h
     obtain ⟨T, hT⟩ := exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) (p := s) (q := t) 1
       (ne_top_of_le_ne_top hq_top htq) (by simpa using hinv) (ENNReal.inv_le_inv.2 hst)
       (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ
@@ -303,16 +317,15 @@ private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E} {W : Set
 
 /-- **Global `W^{2,q}` regularity for the Dirichlet problem with VMO coefficients, uniformly in the
 VMO modulus.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, let `W` be an open set containing the closure of `Ω`, and let `1 < p ≤ ∞` and
-`1 < q < ∞`. Fix a bound `K` on the ellipticity ratio, bounds `β`, `κ` on the
-normalized lower-order coefficients, and a function `η` with `η(r) → 0` as `r → 0⁺`. There is a
-constant `C` with the following property. Let `λ > 0`, let `A` be a measurable field of
-endomorphisms of `ℝ^{n+1}`, bounded by `K λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`,
-whose VMO modulus satisfies `η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be measurable with
-`‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere on `Ω`; the sign of `c` is free. If
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost
-everywhere on `Ω`, then `u ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary
-values has the value and the weak Hessian of `u`, and
+graph boundary, and let `1 < p ≤ ∞` and `1 < q < ∞`. Fix a bound `K` on the ellipticity ratio,
+bounds `β`, `κ` on the normalized lower-order coefficients, and a function `η` with `η(r) → 0` as
+`r → 0⁺`. There is a constant `C` with the following property. Let `λ > 0`, let `A` be a measurable
+field of endomorphisms of `ℝ^{n+1}`, bounded by `K λ` and elliptic with constant `λ` almost
+everywhere on `Ω`, whose VMO modulus satisfies `η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be
+measurable with `‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere on `Ω`; the sign of `c` is free. If
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost everywhere
+on `Ω`, then `u ∈ W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary values has
+the value and the weak Hessian of `u`, and
 
 `λ ‖v‖_{W^{2,q}(Ω)} ≤ C (‖f‖_{L^q(Ω)} + λ ‖u‖_{Lᵖ(Ω)})`.
 
@@ -321,11 +334,11 @@ The last term cannot be dropped, since the problem with `f = 0` can have nonzero
 theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
-    {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
+    (K : ℝ≥0) (β κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
-      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ K * lam) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ K * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       (∀ r, vmoModulus A volume r ≤ ENNReal.ofReal lam * η r) →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
@@ -341,15 +354,15 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_v
           iteratedGradient 1 v =ᵐ[volume.restrict (Omega : Set E)] iteratedGradient 1 u ∧
           lam * ‖v‖ ≤ C * (‖f‖ + lam * ‖value 2 u‖) := by
   obtain ⟨C, hC⟩ := exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
-    (K := K) (β := β) (κ := κ) hp hq_top hΩ hbdry hW hΩW hη hq le_rfl
-    (exists_lp_ae_eq_value_and_mul_norm_le hp hq hq_top hΩ hbdry hW hΩW hη)
+    (K := K) (β := β) (κ := κ) hp hq_top hΩ hbdry hη hq le_rfl
+    (exists_lp_ae_eq_value_and_mul_norm_le hp hq hq_top hΩ hbdry hη)
   exact ⟨C, fun hlam _ hAm hAΛ hell hAη _ _ hb hbβ hc hcκ _ _ hu0 heq =>
     hC ⟨hlam, hAm, hAΛ, hell, hAη, hb, hbβ, hc, hcκ, hu0, heq⟩⟩
 
 /-- **Global `W^{2,q}` regularity for the Dirichlet problem with VMO coefficients.** Let
 `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `1 < p ≤ ∞` and
-`1 < q < ∞`. Let `A` be bounded by `Λ` and of vanishing mean oscillation on `ℝ^{n+1}`, and elliptic
-with constant `λ > 0` on an open set `W ⊇ closure Ω`. For all bounds `β`, `κ` there is `C` such that
+`1 < q < ∞`. Let `A` be of vanishing mean oscillation on `ℝ^{n+1}`, bounded by `Λ` and elliptic
+with constant `λ > 0` almost everywhere on `Ω`. For all bounds `β`, `κ` there is `C` such that
 for all measurable `b`, `c` with `‖b‖ ≤ β` and `|c| ≤ κ` on `Ω`, every
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost
 everywhere on `Ω` lies in `W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary
@@ -358,9 +371,10 @@ values has the value and the weak Hessian of `u`, and
 theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVMO
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) (β κ : ℝ) :
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (β κ : ℝ) :
     ∃ C : ℝ, ∀ {b : E → E} {c₀ : E → ℝ},
       AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
       (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
@@ -378,14 +392,14 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVM
   -- The field `λ⁻¹ A` has ellipticity constant `1` and its own VMO modulus.
   obtain ⟨C, hC⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le
-    (p := p) hp hq hq_top hΩ hbdry hW hΩW (Λ / ⟨lam, hlam.le⟩) (β / lam) (κ / lam)
+    (p := p) hp hq hq_top hΩ hbdry (Λ / ⟨lam, hlam.le⟩) (β / lam) (κ / lam)
     (η := fun r => (ENNReal.ofReal lam)⁻¹ * vmoModulus A volume r) (by
       simpa using ENNReal.Tendsto.const_mul hA.tendsto_vmoModulus
         (.inr (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne')))
   have hK (a : ℝ) : a / lam * lam = a := div_mul_cancel₀ a hlam.ne'
   refine ⟨lam⁻¹ * (|C| * max 1 lam), fun {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
   obtain ⟨v, hv0, hv, hvD, hvn⟩ := hC hlam hA.memBMO.locallyIntegrable.aestronglyMeasurable
-    (fun y => (hAΛ y).trans_eq (hK Λ).symm) hell
+    (hAΛ.mono fun x hx => hx.trans_eq (hK Λ).symm) hell
     (fun r => by
       rw [← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hlam).ne'
         ENNReal.ofReal_ne_top, one_mul]) hb (by simpa only [hK] using hbβ) hc
@@ -402,8 +416,8 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVM
 
 /-- **`C^{1,α}` regularity up to the boundary for the Dirichlet problem with VMO coefficients.** Let
 `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `1 < p ≤ ∞` and
-`n + 1 < q < ∞`. Let `A` be bounded by `Λ` and of vanishing mean oscillation on `ℝ^{n+1}`, and
-elliptic with constant `λ > 0` on an open set `W ⊇ closure Ω`. For all bounds `β`, `κ` there is `C`
+`n + 1 < q < ∞`. Let `A` be of vanishing mean oscillation on `ℝ^{n+1}`, bounded by `Λ` and
+elliptic with constant `λ > 0` almost everywhere on `Ω`. For all bounds `β`, `κ` there is `C`
 such that for all measurable `b`, `c` with `‖b‖ ≤ β` and `|c| ≤ κ` on `Ω`, every
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ L^q(Ω)` almost
 everywhere on `Ω` agrees almost everywhere on `Ω` with a function `g` that is `C¹` on `Ω`, and `g`
@@ -413,9 +427,10 @@ and its derivative are bounded by `C (‖f‖_{L^q(Ω)} + ‖u‖_{Lᵖ(Ω)})` a
 theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_of_memVMO {q : ℝ≥0}
     (hp : 1 < p) (hq : ((n + 1 : ℕ) : ℝ≥0) < q) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) (β κ : ℝ) :
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (β κ : ℝ) :
     ∃ C : ℝ≥0, ∀ {b : E → E} {c₀ : E → ℝ},
       AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
       (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
@@ -435,7 +450,7 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_of_memVMO {q : ℝ≥0}
   have : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq1.le⟩
   obtain ⟨C, hC⟩ := exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVMO
     (p := p) hp
-    (by exact_mod_cast hq1 : (1 : ℝ≥0∞) < q) ENNReal.coe_ne_top hΩ hbdry hA hAΛ hW hΩW hlam hell β κ
+    (by exact_mod_cast hq1 : (1 : ℝ≥0∞) < q) ENNReal.coe_ne_top hΩ hbdry hA hAΛ hlam hell β κ
   obtain ⟨K, hK⟩ := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain
     (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ
     (by rwa [finrank_euclideanSpace_fin]) 1

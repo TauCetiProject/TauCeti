@@ -42,6 +42,8 @@ In the namespace `TauCeti.StripSobolev`:
 
 * `surjective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL`: `∂s + J ∂t - λ(s)` is onto
   for `c₊ ≤ c₋`.
+* `bijective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL`: `∂s + J ∂t - λ(s)` is an
+  isomorphism when `R_c L₁` is transverse to `L₀` for every `c` between `c₋` and `c₊`.
 * `finrank_ker_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL_eq_finsum`: the dimension of
   its kernel.
 * `exists_jetOperator_firstOrderJetCoeff_neg_smul_eq_zero`: for `v ∈ L₀ ∩ L₁` and `w' = λ` with
@@ -232,6 +234,28 @@ theorem finrank_ker_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL_eq_fin
   rw [← hker, LinearEquiv.finrank_map_eq]
 
 end Main
+
+/-- **No crossing.** When `λ` is continuous with limits `cbot` at `-∞` and `ctop` at `∞`, in either
+order, and the rotated subspaces `R_c L₁` are transverse to `L₀` for every `c` between the two
+limits, the operator `∂s + J ∂t - λ(s)` is an isomorphism from `W^{1,2}` sections of the strip with
+Lagrangian boundary conditions `L₀` and `L₁` onto `L²`. -/
+theorem bijective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁)
+    {lam : ℝ → ℝ} (hlam : Continuous lam) {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
+    (htop : Tendsto lam atTop (𝓝 ctop))
+    (hc : ∀ c ∈ uIcc cbot ctop, Disjoint L₀ (L₁.map (J.rotation (cos c, sin c) : V →ₗ[ℝ] V))) :
+    Bijective ((jetOperator 2 stripMeasure fun z ↦ firstOrderJetCoeff
+      (LinearMap.toContinuousLinearMap J.toLinearMap)
+      (-lam z.1 • ContinuousLinearMap.id ℝ V)).comp (H1 L₀ L₁).subtypeL) := by
+  obtain ⟨M, hM⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
+  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hM
+  have hT := (WeakDerivStep.isInvertible_familyDomainTrajectoryOperator_sub_smul
+    (PathSobolev.isCompactOperator_valueL (F₀ := L₀) (F₁ := L₁))
+    (inner_asymptoticOperator_valueL hg hL₀ hL₁) hlam hbot htop
+    (fun c h ↦ isInvertible_asymptoticOperator_sub_smul hL₀ hL₁ (hc c h)) hAL).bijective
+  have hs := hT.comp ⟨injective_sliceH1L, surjective_sliceH1L hg hL₀ hL₁⟩
+  rw [← ContinuousLinearMap.coe_comp, ← h, ContinuousLinearMap.coe_comp] at hs
+  exact (EquivLike.comp_bijective _ (sliceLpEquiv (E := V) (p := 2) ENNReal.ofNat_ne_top)).1 hs
 
 /-- For `v ∈ L₀ ∩ L₁`, the constant path at `v` is in the kernel of `J ∂t`. -/
 private theorem exists_valueL_ae_eq_const_and_asymptoticOperator_eq_zero {v : V} (hv₀ : v ∈ L₀)

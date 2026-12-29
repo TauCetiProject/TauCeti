@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
@@ -53,6 +54,7 @@ symbol as an asymptotic sum of these formal terms (`TauCeti.Symbol.isAsymptoticS
   of `a` of order `N` vanish, then `sharpTerm a b k = 0` for every `k ≥ N`.
 * `TauCeti.Symbol.IsUniform.sharpTerm`: if the estimates for both symbols are uniform in the
   position, then each formal term also satisfies uniform estimates.
+  `TauCeti.Symbol.IsUniformFamily.sharpTerm` is the version for families with common constants.
 
 ## References
 
@@ -379,15 +381,25 @@ theorem coefficient_frequencyDeriv_sharpTerm (l : Fin n) (a : Symbol n W U m')
     refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [ih, frequencyDeriv_comm, spatialDeriv_frequencyDeriv_comm]
 
+/-- **The terms of the composition expansion preserve common constants.** If the symbol estimates of
+the families `aᵢ` and `bᵢ` hold with constants independent of the position and of `i`, so do those
+of order `m' + m - k` of the terms `sharpTerm aᵢ bᵢ k`. -/
+theorem IsUniformFamily.sharpTerm {ι : Type*} {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m}
+    (ha : IsUniformFamily a) (hb : IsUniformFamily b) (k : ℕ) :
+    IsUniformFamily fun i ↦ (a i).sharpTerm (b i) k := by
+  induction k generalizing m m' with
+  | zero =>
+    simp_rw [sharpTerm_zero]
+    exact (ha.symbolComp hb).inclusion _
+  | succ k ih =>
+    simp_rw [sharpTerm_succ]
+    exact ((IsUniformFamily.sum fun j _ ↦
+      ih (ha.frequencyDeriv j) (hb.spatialDeriv j)).smul _).inclusion _
+
 /-- If both symbols satisfy estimates uniform in the position, so does each formal term. -/
 theorem IsUniform.sharpTerm {a : Symbol n W U m'} {b : Symbol n V W m} (ha : a.IsUniform)
-    (hb : b.IsUniform) (k : ℕ) : (a.sharpTerm b k).IsUniform := by
-  induction k generalizing m m' with
-  | zero => exact (ha.comp hb).inclusion _
-  | succ k ih =>
-    rw [sharpTerm_succ]
-    refine ((IsUniform.sum fun j _ ↦ ?_).smul _).inclusion _
-    exact ih (ha.frequencyDeriv j) (hb.spatialDeriv j)
+    (hb : b.IsUniform) (k : ℕ) : (a.sharpTerm b k).IsUniform :=
+  (ha.isUniformFamily_const.sharpTerm hb.isUniformFamily_const k).isUniform ()
 
 /-- A positive-index formal term vanishes at `(x, ξ)` if `a(x, ·)` is constant near `ξ` or
 `b(·, ξ)` is constant near `x`. Each summand contains a positive-order frequency derivative

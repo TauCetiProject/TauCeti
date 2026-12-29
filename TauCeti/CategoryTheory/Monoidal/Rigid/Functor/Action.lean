@@ -40,6 +40,12 @@ annihilation of a pair of legs, and `γ₁` and `γ₂` are the monodromies of t
 * `CategoryTheory.Functor.exactPairingAdjunction_unit_comp_ρ` and
   `CategoryTheory.Functor.ρ_comp_exactPairingAdjunction_counit`: equivariance of the adjunction of
   an exact pairing.
+* `CategoryTheory.Functor.exactPairingSwapAdjunction_unit_comp_ρ` and
+  `CategoryTheory.Functor.ρ_comp_exactPairingSwapAdjunction_counit`: equivariance of the adjunction
+  in the other direction, for braided `C`.
+* `CategoryTheory.Functor.twoLegCoefficient_exactPairing_eq_unit_comp_ρ_comp_counit`:
+  `twoLegCoefficient` as the composite of the unit of one adjunction, the horizontal composite of
+  the actions of `γ₁` and `γ₂`, and the counit of the other adjunction.
 
 ## References
 
@@ -102,6 +108,24 @@ theorem comp_forget_exactPairingAdjunction_counit :
   rw [exactPairingAdjunction_counit]
   simp
 
+/-- For braided `C`, the unit of the adjunction `T.obj Y ⊣ T.obj X` of an exact pairing `(X, Y)`
+underlies the image of the coevaluation followed by the inverse braiding. -/
+theorem comp_forget_exactPairingSwapAdjunction_unit [BraidedCategory C] :
+    ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).unit =
+      (ε T ≫ T.map (η_ X Y ≫ (β_ Y X).inv) ≫ δ T Y X).hom := by
+  let := BraidedCategory.exactPairing_swap X Y
+  simpa only [exactPairingSwapAdjunction_unit, exactPairingAdjunction_unit,
+    TauCeti.exactPairing_swap_coevaluation] using T.comp_forget_exactPairingAdjunction_unit Y X
+
+/-- For braided `C`, the counit of the adjunction `T.obj Y ⊣ T.obj X` of an exact pairing `(X, Y)`
+underlies the image of the braiding followed by the evaluation. -/
+theorem comp_forget_exactPairingSwapAdjunction_counit [BraidedCategory C] :
+    ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).counit =
+      (μ T X Y ≫ T.map ((β_ X Y).hom ≫ ε_ X Y) ≫ η T).hom := by
+  let := BraidedCategory.exactPairing_swap X Y
+  simpa only [exactPairingSwapAdjunction_counit, exactPairingAdjunction_counit,
+    TauCeti.exactPairing_swap_evaluation] using T.comp_forget_exactPairingAdjunction_counit Y X
+
 /-- The unit of the adjunction of an exact pairing `(X, Y)` is invariant under the simultaneous
 action of `Γ` on the functors underlying `T.obj X` and `T.obj Y`. -/
 @[reassoc]
@@ -123,6 +147,45 @@ theorem ρ_comp_exactPairingAdjunction_counit (γ : Γ) :
   rw [comp_forget_exactPairingAdjunction_counit]
   -- In endofunctors `⊗ₘ` is horizontal composition, so this is the action on `T.obj Y ⊗ T.obj X`.
   exact Action.ρ_comp_tensorUnit_hom (μ T Y X ≫ T.map (ε_ X Y) ≫ η T) γ
+
+/-- For braided `C`, the unit of the adjunction `T.obj Y ⊣ T.obj X` of an exact pairing `(X, Y)` is
+invariant under the simultaneous action of `Γ` on the functors underlying `T.obj Y` and
+`T.obj X`. -/
+@[reassoc]
+theorem exactPairingSwapAdjunction_unit_comp_ρ [BraidedCategory C] (γ : Γ) :
+    ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).unit ≫
+        (((T.obj Y).ρ γ).asHom ◫ ((T.obj X).ρ γ).asHom) =
+      ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).unit := by
+  let := BraidedCategory.exactPairing_swap X Y
+  simpa only [comp_forget_exactPairingSwapAdjunction_unit, comp_forget_exactPairingAdjunction_unit,
+    TauCeti.exactPairing_swap_coevaluation] using T.exactPairingAdjunction_unit_comp_ρ Y X γ
+
+/-- For braided `C`, the counit of the adjunction `T.obj Y ⊣ T.obj X` of an exact pairing `(X, Y)`
+is invariant under the simultaneous action of `Γ` on the functors underlying `T.obj X` and
+`T.obj Y`. -/
+@[reassoc]
+theorem ρ_comp_exactPairingSwapAdjunction_counit [BraidedCategory C] (γ : Γ) :
+    (((T.obj X).ρ γ).asHom ◫ ((T.obj Y).ρ γ).asHom) ≫
+        ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).counit =
+      ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).counit := by
+  let := BraidedCategory.exactPairing_swap X Y
+  simpa only [comp_forget_exactPairingSwapAdjunction_counit,
+    comp_forget_exactPairingAdjunction_counit, TauCeti.exactPairing_swap_evaluation] using
+    T.ρ_comp_exactPairingAdjunction_counit Y X γ
+
+/-- For braided `C`, an exact pairing `(X, Y)` gives adjunctions between `T.obj X` and `T.obj Y` in
+both directions. The unit of the first, the action of `γ₁` on `T.obj X` and of `γ₂` on `T.obj Y`,
+and the counit of the second compose to `twoLegCoefficient`. -/
+theorem twoLegCoefficient_exactPairing_eq_unit_comp_ρ_comp_counit [BraidedCategory C]
+    (γ₁ γ₂ : Γ) :
+    T.twoLegCoefficient (η_ X Y) ((β_ X Y).hom ≫ ε_ X Y) γ₁ γ₂ =
+      ((T ⋙ Action.forget _ _).exactPairingAdjunction X Y).unit ≫
+        (((T.obj X).ρ γ₁).asHom ◫ ((T.obj Y).ρ γ₂).asHom) ≫
+          ((T ⋙ Action.forget _ _).exactPairingSwapAdjunction X Y).counit := by
+  rw [comp_forget_exactPairingAdjunction_unit, comp_forget_exactPairingSwapAdjunction_counit,
+    twoLegCoefficient_def]
+  -- In endofunctors `⊗ₘ` is horizontal composition.
+  rfl
 
 end Adjunction
 

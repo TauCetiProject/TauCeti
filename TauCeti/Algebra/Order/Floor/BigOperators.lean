@@ -26,8 +26,8 @@ For an integer progression with step coprime to the modulus, `Int.sum_range_add_
 evaluates the sum of the Euclidean quotients over one period.
 `Int.two_mul_sum_range_add_mul_ediv` gives the doubled formula without division by two.
 
-The floor of an average of integers in `{a, a + 1}`, not all equal to `a + 1`, is `a`
-(`Int.floor_sum_div_card_eq`).
+For an integer `a`, the floor of an average of numbers in `[a, a + 1]`, not all equal to `a + 1`,
+is `a` (`Int.floor_sum_div_card_eq`).
 -/
 
 public section
@@ -36,17 +36,15 @@ open Finset
 
 namespace Int
 
-/-- If integers all lie in `{a, a + 1}` and one of them is `a`, then the integer part of their
-average is `a`. -/
+/-- If finitely many numbers all lie in `[a, a + 1]` for an integer `a` and one of them is less than
+`a + 1`, then the integer part of their average is `a`. -/
 theorem floor_sum_div_card_eq {ι K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [FloorRing K] {s : Finset ι} {f : ι → ℤ} {a : ℤ} (h : ∀ i ∈ s, a ≤ f i ∧ f i ≤ a + 1)
-    (ha : ∃ i ∈ s, f i = a) : ⌊(∑ i ∈ s, (f i : K)) / #s⌋ = a := by
-  obtain ⟨i, hi, hia⟩ := ha
-  have hpos : (0 : K) < #s := by exact_mod_cast card_pos.2 ⟨i, hi⟩
+    [FloorRing K] {s : Finset ι} {f : ι → K} {a : ℤ} (h : ∀ i ∈ s, (a : K) ≤ f i ∧ f i ≤ a + 1)
+    (ha : ∃ i ∈ s, f i < a + 1) : ⌊(∑ i ∈ s, f i) / #s⌋ = a := by
+  have hpos : (0 : K) < #s := by exact_mod_cast card_pos.2 (ha.imp fun _ ↦ And.left)
   rw [Int.floor_eq_iff, le_div_iff₀ hpos, div_lt_iff₀ hpos, mul_comm, mul_comm (_ + _),
     ← nsmul_eq_mul, ← nsmul_eq_mul, ← sum_const, ← sum_const]
-  exact ⟨sum_le_sum fun j hj ↦ mod_cast (h j hj).1,
-    sum_lt_sum (fun j hj ↦ mod_cast (h j hj).2) ⟨i, hi, by simp [hia]⟩⟩
+  exact ⟨sum_le_sum fun i hi ↦ (h i hi).1, sum_lt_sum (fun i hi ↦ (h i hi).2) ha⟩
 
 /-- Hermite's identity for a difference of floors along a reduced rational rotation.
 The integer parts contributed by the numerator cancel between the two sums. -/

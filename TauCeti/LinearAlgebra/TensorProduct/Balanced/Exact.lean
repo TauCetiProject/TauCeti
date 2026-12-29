@@ -8,27 +8,30 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import Mathlib.Algebra.Exact.Basic
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
 /-!
-# Tensoring with a projective right module is exact
+# Exactness of the balanced tensor product
 
 Let `A` be an algebra over a commutative ring `k`, not necessarily commutative, and let `M` be a
-projective right `A`-module. Then `M ⊗_A -` preserves exact sequences and injections of left
-`A`-modules. Consequently, if a ring homomorphism `f : R →+* S` makes `S` a projective right
-`R`-module, then extension of scalars `P ↦ S ⊗_R P` along `f` preserves exact sequences and
-injections.
+right `A`-module. Then `M ⊗_A -` is right exact. If `M` is projective, `M ⊗_A -` preserves exact
+sequences and injections of left `A`-modules. Consequently, if a ring homomorphism `f : R →+* S`
+makes `S` a projective right `R`-module, then extension of scalars `P ↦ S ⊗_R P` along `f` preserves
+exact sequences and injections.
 
 ## Implementation notes
 
 A basis of a free right module `M` identifies `M ⊗_A N` with the finitely supported families in
 `N`, naturally in `N`. This gives the free case, and a projective module is a retract of a free
 one. The modules may lie in any universes. For a flat left module `N`, the functor `- ⊗_A N`
-preserves injections by `TauCeti.Module.BalancedFlat.injective_rTensor`.
+preserves injections by `TauCeti.Module.BalancedFlat.injective_rTensor`, and for a flat right
+module `M` the functor `M ⊗_A -` is exact by `TauCeti.BalancedTensorProduct.lTensor_exact_of_flat`.
 
 ## Main results
 
+* `TauCeti.BalancedTensorProduct.lTensor_exact`: tensoring with a right module is right exact.
 * `TauCeti.BalancedTensorProduct.lTensor_exact_of_projective` and
   `TauCeti.BalancedTensorProduct.lTensor_injective_of_projective`: tensoring with a projective
   right module preserves exact sequences and injections.
@@ -47,6 +50,7 @@ public section
 namespace TauCeti
 
 open MulOpposite
+open scoped TensorProduct
 
 namespace BalancedTensorProduct
 
@@ -55,6 +59,38 @@ variable {k A M N N' N'' : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
   [AddCommGroup N'] [Module k N'] [Module A N'] [IsScalarTower k A N']
   [AddCommGroup N''] [Module k N''] [Module A N''] [IsScalarTower k A N'']
+
+omit [IsScalarTower k Aᵐᵒᵖ M] in
+/-- The map `M ⊗_A g` is induced by `M ⊗[k] g` on the quotient `M ⊗_A N` of `M ⊗[k] N`. -/
+theorem lTensor_comp_mkQ (g : N →ₗ[A] N') :
+    lTensor k M g ∘ₗ mkQ k A = mkQ k A ∘ₗ (g.restrictScalars k).lTensor M :=
+  TensorProduct.ext' fun _ _ ↦ by simp
+
+omit [IsScalarTower k Aᵐᵒᵖ M] in
+/-- **The balanced tensor product is right exact**: if `N → N' → N'' → 0` is an exact sequence of
+left `A`-modules, then `M ⊗_A N → M ⊗_A N' → M ⊗_A N''` is exact. -/
+theorem lTensor_exact {g : N →ₗ[A] N'} {g' : N' →ₗ[A] N''} (h : Function.Exact g g')
+    (hg' : Function.Surjective g') : Function.Exact (lTensor k M g) (lTensor k M g') := by
+  refine LinearMap.exact_of_comp_eq_zero_of_ker_le_range
+    (hom_ext fun m n ↦ by simp [h.apply_apply_eq_zero]) fun y hy ↦ ?_
+  obtain ⟨t, rfl⟩ := mkQ_surjective k A y
+  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, lTensor_comp_mkQ, LinearMap.comp_apply,
+    mkQ_eq_zero_iff] at hy
+  -- The balancing relations of `M ⊗ N''` lift to those of `M ⊗ N'`, so that right exactness of the
+  -- tensor product over `k` applies to `t` minus a relation.
+  have hrel : balancedTensorRelations k A M N'' ≤
+      (balancedTensorRelations k A M N').map ((g'.restrictScalars k).lTensor M) := by
+    rw [balancedTensorRelations_def, Submodule.span_le]
+    rintro _ ⟨a, m, n, rfl⟩
+    obtain ⟨n, rfl⟩ := hg' n
+    refine ⟨(op a • m) ⊗ₜ n - m ⊗ₜ (a • n), ?_, by simp⟩
+    rw [SetLike.mem_coe, ← mkQ_eq_zero_iff, map_sub, mkQ_tmul, mkQ_tmul, balance, sub_self]
+  obtain ⟨r, hr, hrt⟩ := hrel hy
+  obtain ⟨s, hs⟩ := (_root_.lTensor_exact M (f := g.restrictScalars k)
+    (g := g'.restrictScalars k) h hg' (t - r)).1 (by rw [map_sub, hrt, sub_self])
+  refine ⟨mkQ k A s, ?_⟩
+  rw [← LinearMap.comp_apply, lTensor_comp_mkQ, LinearMap.comp_apply, hs, map_sub,
+    (mkQ_eq_zero_iff k A r).2 hr, sub_zero]
 
 /-- `M ⊗_A -` preserves exact sequences if the right module `M` has a basis. -/
 private theorem lTensor_exact_of_basis {ι : Type*} (b : Module.Basis ι Aᵐᵒᵖ M)
