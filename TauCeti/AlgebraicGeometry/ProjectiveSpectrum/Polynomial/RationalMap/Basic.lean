@@ -38,6 +38,8 @@ whose degrees and dynamical degrees are computed from their forms.
 
 ## Main results
 
+* `AlgebraicGeometry.Proj.exists_X_pow_mem_span_of_formsDomain_eq_top`: forms without a common zero
+  generate an ideal containing a power of each variable.
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayXRatio`: `homOfForms F` pulls `Xⱼ / Xᵢ` back to
   `Fⱼ / Fᵢ` on `D₊(Fᵢ)`.
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayToSection_mk` and
@@ -107,6 +109,20 @@ theorem dense_formsDomain [IsDomain R] (hF : F ≠ 0) : Dense (formsDomain F : S
   obtain ⟨i, hi⟩ : ∃ i, F i ≠ 0 := Function.ne_iff.mp hF
   exact (dense_basicOpen_of_isDomain 𝒜 fun h ↦ hi (Subtype.ext h)).mono
     (basicOpen_le_formsDomain F i)
+
+variable {F} in
+/-- If the forms `F` have no common zero, the ideal they generate contains a power of each
+variable. -/
+theorem exists_X_pow_mem_span_of_formsDomain_eq_top (hF : formsDomain F = ⊤) (j : J) :
+    ∃ N, (MvPolynomial.X j : MvPolynomial J R) ^ N ∈
+      Ideal.span (Set.range fun i ↦ (F i : MvPolynomial J R)) := by
+  refine ProjectiveSpectrum.mem_radical_of_zeroLocus_subset
+    (Ideal.homogeneous_span 𝒜 _ ?_) (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos
+      (MvPolynomial.X_mem_homogeneousSubmodule j)) fun x hx ↦ ?_
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨a, (F i).property⟩
+  · obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp (hF.ge (Set.mem_univ x))
+    exact absurd (hx (Ideal.subset_span ⟨i, rfl⟩)) hi
 
 /-- Multiplying the forms by a common form `h` cuts `D₊(F)` down to `D₊(h) ∩ D₊(F)`. -/
 theorem formsDomain_mul {b : ℕ} (h : MvPolynomial.homogeneousSubmodule J R b) :

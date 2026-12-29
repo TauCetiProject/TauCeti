@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Birational.Composition
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.ReducedForms
 import TauCeti.AlgebraicGeometry.Birational.Composition
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Substitution
 
 /-!
 # Composition of rational maps of projective spaces given by forms
@@ -43,8 +45,12 @@ The proof computes in charts: on `D₊(Fᵢ)`, the morphism defined by `F` pulls
 * `AlgebraicGeometry.Proj.rationalMapOfForms_comp`: `[G] ∘ [F] = [G(F)]`.
 * `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_iff_aeval_ne_zero`: over a domain, `[F]` is
   dominant if and only if no nonzero form `P` satisfies `P(F) = 0`.
-* `AlgebraicGeometry.Proj.rationalMapOfForms_compHom`: if `G` defines a morphism `ψ`, then
-  `ψ ∘ [F] = [G(F)]`, whether or not `[F]` is dominant.
+* `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_iff_algebraicIndependent`: for forms of
+  positive degree over a domain, `[F]` is dominant if and only if the forms are algebraically
+  independent.
+* `AlgebraicGeometry.Proj.rationalMapOfForms_compHom`: if `G` defines a morphism `ψ` and the forms
+  `G(F)` are not all zero, then `ψ ∘ [F] = [G(F)]`. The condition holds if `[F]` is dominant, but
+  `[F]` need not be dominant.
 * `AlgebraicGeometry.Scheme.RationalMap.formsDegree_comp_le`: `deg (g ∘ f) ≤ deg f · deg g`.
 
 ## References
@@ -368,8 +374,10 @@ private theorem rationalMapOfForms_compHom_of_pos (ha : 0 < a)
 
 omit [Nonempty I] in
 /-- **A rational map given by forms, followed by a morphism**: if the forms `G` define the rational
-map of a morphism `ψ`, then `ψ ∘ [F] = [G(F)]`. Here `[F]` need not be dominant, so in particular
-this describes composites of arbitrary morphisms of projective spaces. -/
+map of a morphism `ψ`, then `ψ ∘ [F] = [G(F)]`, provided the forms `G(F)` are not all zero. This
+condition holds automatically if `[F]` is dominant (`dense_formsDomain_compForms`), but `[F]` need
+not be dominant, so in particular this describes composites of arbitrary morphisms of projective
+spaces. -/
 theorem rationalMapOfForms_compHom (hF : Dense (formsDomain F : Set (Proj 𝒜)))
     {ψ : Proj ℬ ⟶ Proj 𝒞} [ψ.IsOver (Spec (.of R))]
     {hG : Dense (formsDomain G : Set (Proj ℬ))}
@@ -424,6 +432,22 @@ theorem isDominant_rationalMapOfForms_iff_aeval_ne_zero
   refine ⟨_, hqU (?_ : (⟨z, hzF⟩ : formsDomain F') ∈ homOfForms F' ⁻¹ᵁ basicOpen ℬ _), ⟨_, rfl⟩⟩
   rw [homOfForms_preimage_basicOpen_aeval F' (Nat.add_pos_left one_pos a) q.property]
   exact hzq
+
+omit [Nonempty I] in
+/-- The rational map `[F]` given by forms of positive degree over a domain is dominant if and only
+if the forms are algebraically independent. -/
+theorem isDominant_rationalMapOfForms_iff_algebraicIndependent (ha : 0 < a)
+    (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
+    (rationalMapOfForms F hF).IsDominant ↔
+      AlgebraicIndependent R fun i ↦ (F i : MvPolynomial J R) := by
+  rw [isDominant_rationalMapOfForms_iff_aeval_ne_zero]
+  refine ⟨fun h ↦ algebraicIndependent_iff.mpr fun p hp ↦ ?_, fun h n p _ hp h0 ↦
+    hp (algebraicIndependent_iff.mp h p h0)⟩
+  -- The component of degree `a * n` of `p(F)` is `p_n(F)`, for the component `p_n` of degree `n`.
+  rw [← MvPolynomial.sum_homogeneousComponent p]
+  refine Finset.sum_eq_zero fun n _ ↦ by_contra fun hn ↦
+    h n _ (MvPolynomial.homogeneousComponent_isHomogeneous n p) hn ?_
+  rw [← MvPolynomial.homogeneousComponent_mul_aeval (fun i ↦ (F i).property) ha, hp, map_zero]
 
 /-- **The degree of a composite is at most the product of the degrees**: for a dominant rational
 map `f : ℙ^J_R ⤏ ℙ^I_R` and a rational map `g : ℙ^I_R ⤏ ℙ^K_R` over a unique factorization

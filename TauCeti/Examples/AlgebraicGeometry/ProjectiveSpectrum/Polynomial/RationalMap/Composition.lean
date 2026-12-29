@@ -111,13 +111,13 @@ example :
 /-- The square of the Cremona map has degree `1`, not `4`. -/
 example : ((cremona K).iterate 2).formsDegree = 1 := by
   rw [RationalMap.iterate_succ, RationalMap.iterate_one,
-    RationalMap.rationalMapOfForms_cremonaForm_comp_self, RationalMap.formsDegree_id]
+    rationalMapOfForms_cremonaForm_comp_self, RationalMap.formsDegree_id]
 
 /-- The Cremona map of the plane is not defined everywhere. -/
 example : (cremona K).domain ≠ ⊤ := fun h ↦ by
   have h2 := RationalMap.formsDegree_iterate_of_domain_eq_top (cremona K) h 2
   rw [RationalMap.iterate_succ, RationalMap.iterate_one,
-    RationalMap.rationalMapOfForms_cremonaForm_comp_self, RationalMap.formsDegree_id] at h2
+    rationalMapOfForms_cremonaForm_comp_self, RationalMap.formsDegree_id] at h2
   simp at h2
 
 /-- The forms of the Cremona map of the plane vanish identically at the constant forms

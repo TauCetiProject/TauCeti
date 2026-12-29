@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.Dominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.ReducedForms
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Composition
@@ -34,9 +33,6 @@ dimension.
 
 ## Main results
 
-* `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_iff_algebraicIndependent`: for forms of
-  positive degree over a domain, `[F]` is dominant if and only if the forms are algebraically
-  independent.
 * `AlgebraicGeometry.Scheme.Hom.isFinite_of_formsDegree_pos`: morphisms of positive degree are
   finite.
 * `AlgebraicGeometry.Scheme.RationalMap.isDominant_of_domain_eq_top_of_formsDegree_pos`: a rational
@@ -70,50 +66,7 @@ variable {R I J : Type u} [CommRing R]
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule J R
 local notation "ℬ" => MvPolynomial.homogeneousSubmodule I R
 
-variable {a : ℕ} {F : I → MvPolynomial.homogeneousSubmodule J R a}
-
-/-- If the forms `F` have no common zero, the ideal they generate contains a power of each
-variable. -/
-theorem Proj.exists_X_pow_mem_span_of_formsDomain_eq_top (hF : formsDomain F = ⊤) (j : J) :
-    ∃ N, (MvPolynomial.X j : MvPolynomial J R) ^ N ∈
-      Ideal.span (Set.range fun i ↦ (F i : MvPolynomial J R)) := by
-  refine ProjectiveSpectrum.mem_radical_of_zeroLocus_subset
-    (Ideal.homogeneous_span 𝒜 _ ?_) (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos
-      (MvPolynomial.X_mem_homogeneousSubmodule j)) fun x hx ↦ ?_
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨a, (F i).property⟩
-  · obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp (hF.ge (Set.mem_univ x))
-    exact absurd (hx (Ideal.subset_span ⟨i, rfl⟩)) hi
-
-variable [IsDomain R] [Nonempty J]
-
-/-- The rational map `[F]` given by forms of positive degree over a domain is dominant if and only
-if the forms are algebraically independent. -/
-theorem Proj.isDominant_rationalMapOfForms_iff_algebraicIndependent (ha : 0 < a)
-    (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
-    (rationalMapOfForms F hF).IsDominant ↔
-      AlgebraicIndependent R fun i ↦ (F i : MvPolynomial J R) := by
-  rw [isDominant_rationalMapOfForms_iff_aeval_ne_zero]
-  refine ⟨fun h ↦ algebraicIndependent_iff.mpr fun p hp ↦ ?_, fun h n p _ hp h0 ↦
-    hp (algebraicIndependent_iff.mp h p h0)⟩
-  -- The component of degree `a * n` of `p(F)` is `p_n(F)`, for the component `p_n` of degree `n`.
-  have hcomp (n : ℕ) (p : MvPolynomial I R) : MvPolynomial.homogeneousComponent (a * n)
-      (MvPolynomial.aeval (fun i ↦ (F i : MvPolynomial J R)) p) =
-        MvPolynomial.aeval (fun i ↦ (F i : MvPolynomial J R))
-          (MvPolynomial.homogeneousComponent n p) := by
-    induction p using MvPolynomial.induction_on' with
-    | monomial m c =>
-      have hm := MvPolynomial.isHomogeneous_monomial c (rfl : m.degree = m.degree)
-      rw [MvPolynomial.homogeneousComponent_of_mem hm, MvPolynomial.homogeneousComponent_of_mem
-        (hm.aeval _ fun i ↦ (F i).property)]
-      simp only [Nat.mul_right_inj ha.ne', apply_ite (MvPolynomial.aeval _), map_zero]
-    | add p q hp hq => simp only [map_add, hp, hq]
-  rw [← MvPolynomial.sum_homogeneousComponent p]
-  refine Finset.sum_eq_zero fun n _ ↦ by_contra fun hn ↦
-    h n _ (MvPolynomial.homogeneousComponent_isHomogeneous n p) hn ?_
-  rw [← hcomp, hp, map_zero]
-
-variable [UniqueFactorizationMonoid R] [Finite I]
+variable [IsDomain R] [Nonempty J] [UniqueFactorizationMonoid R] [Finite I]
 
 /-- **Morphisms of positive degree between projective spaces are finite.** -/
 theorem Scheme.Hom.isFinite_of_formsDegree_pos (φ : Proj 𝒜 ⟶ Proj ℬ)
@@ -121,7 +74,8 @@ theorem Scheme.Hom.isFinite_of_formsDegree_pos (φ : Proj 𝒜 ⟶ Proj ℬ)
   obtain ⟨F, hF, hφ⟩ := φ.toRationalMap.exists_isJointlyRelPrime_rationalMapOfForms_formsDegree_eq
   have hF' : formsDomain F = ⊤ := by
     rw [← domain_rationalMapOfForms hF, hφ, φ.domain_toRationalMap]
-  have := TauCeti.MvPolynomial.finite_of_forall_X_pow_mem (fun i ↦ (F i).property) hdeg
+  have := TauCeti.MvPolynomial.finite_of_forall_X_pow_mem
+    (fun i ↦ (F i).property.constantCoeff_eq_zero hdeg.ne')
     (exists_X_pow_mem_span_of_formsDomain_eq_top hF')
   have : IsProper (φ ≫ Proj ℬ ↘ Spec (.of R)) := by
     rw [comp_over φ]
@@ -151,9 +105,9 @@ theorem Scheme.RationalMap.isDominant_of_domain_eq_top_of_formsDegree_pos
   obtain ⟨a, F, hF, rfl⟩ := f.exists_isJointlyRelPrime_rationalMapOfForms_eq
   rw [formsDegree_rationalMapOfForms hF] at hdeg
   rw [domain_rationalMapOfForms hF] at hf
-  exact (isDominant_rationalMapOfForms_iff_algebraicIndependent hdeg _).mpr <|
+  exact (isDominant_rationalMapOfForms_iff_algebraicIndependent F hdeg _).mpr <|
     TauCeti.MvPolynomial.algebraicIndependent_of_forall_X_pow_mem hIJ (fun i ↦ (F i).property)
-      hdeg (exists_X_pow_mem_span_of_formsDomain_eq_top hf)
+      (fun _ ↦ hdeg) (exists_X_pow_mem_span_of_formsDomain_eq_top hf)
 
 /-- **Morphisms of positive degree between projective spaces are surjective**, if the target does
 not have larger dimension than the source. -/

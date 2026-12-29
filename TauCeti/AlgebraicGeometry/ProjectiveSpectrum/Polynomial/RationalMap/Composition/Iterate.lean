@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.Iterate
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.ReducedForms
+public import TauCeti.CategoryTheory.Comma.Over.OverClass.End
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Composition.Degree
 
 /-!
@@ -14,20 +15,21 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Compo
 
 Let `R` be a unique factorization domain, for instance a field. The iterates of a dominant rational
 map `f : ℙ^I ⤏ ℙ^I` over `R` satisfy `deg f^n ≤ (deg f)^n`, with equality if `f` is defined
-everywhere. The inequality can be strict: the Cremona map of the plane has degree `2` and its square
-is the identity.
+everywhere and `I` has at least two elements. The inequality can be strict: the Cremona map of the
+plane has degree `2` and its square is the identity.
 
-A self-morphism `φ` of degree `0` is not dominant if `I` has at least two elements, and its iterates
-are taken in the monoid of endomorphisms. In that sense `deg φ^n = (deg φ)^n` for every
-self-morphism `φ` and every `n`, with `0 ^ 0 = 1`.
+Suppose that `I` has at least two elements. A self-morphism `φ` of degree `0` is not dominant, and
+its iterates are taken in the monoid of endomorphisms. In that sense `deg φ^n = (deg φ)^n` for every
+self-morphism `φ` and every `n`, with `0 ^ 0 = 1`. If `I` has one element, both equalities fail for
+`n = 0`: the identity of `ℙ^0` has degree `0`, and `(deg f)^0 = 1`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.RationalMap.formsDegree_iterate_le`: `deg f^n ≤ (deg f)^n`.
 * `AlgebraicGeometry.Scheme.RationalMap.formsDegree_iterate_of_domain_eq_top`: equality if `f` is
-  defined everywhere.
+  defined everywhere and `I` has at least two elements.
 * `AlgebraicGeometry.Scheme.Hom.formsDegree_toRationalMap_pow`: `deg φ^n = (deg φ)^n` for every
-  self-morphism `φ`.
+  self-morphism `φ`, if `I` has at least two elements.
 
 ## References
 
@@ -81,19 +83,13 @@ end RationalMap
 /-- **Degrees of the powers of an endomorphism.** For every morphism `φ : ℙ^I ⟶ ℙ^I` over `R`, where
 `I` has at least two elements, and every `n`, `deg φ^n = (deg φ)^n`. The morphism need not be
 dominant. For `φ` of degree `0` and `n = 0` this is `deg id = 1 = 0 ^ 0`. -/
+@[simp]
 theorem Hom.formsDegree_toRationalMap_pow [Nontrivial I] (φ : Proj ℬ ⟶ Proj ℬ)
     [φ.IsOver (Spec (.of R))] (n : ℕ) :
     (Hom.toRationalMap (End.of φ ^ n).asHom).formsDegree = φ.toRationalMap.formsDegree ^ n := by
-  suffices h : (End.of φ ^ n).asHom.IsOver (Spec (.of R)) ∧
-      (Hom.toRationalMap (End.of φ ^ n).asHom).formsDegree = φ.toRationalMap.formsDegree ^ n from
-    h.2
   induction n with
-  | zero => exact ⟨inferInstanceAs (Scheme.Hom.IsOver (𝟙 (Proj ℬ)) _), RationalMap.formsDegree_id⟩
+  | zero => rw [pow_zero, pow_zero, End.one_asHom]; exact RationalMap.formsDegree_id
   | succ n ih =>
-    obtain ⟨hover, hn⟩ := ih
-    -- The product `φ ^ n * φ` of endomorphisms is by definition the composite `φ ≫ φ ^ n`.
-    rw [pow_succ, pow_succ', ← hn]
-    exact ⟨inferInstanceAs ((φ ≫ (End.of φ ^ n).asHom).IsOver _),
-      Hom.formsDegree_toRationalMap_comp φ (End.of φ ^ n).asHom⟩
+    rw [pow_succ, End.mul_asHom, Hom.formsDegree_toRationalMap_comp, ih, pow_succ']
 
 end AlgebraicGeometry.Scheme

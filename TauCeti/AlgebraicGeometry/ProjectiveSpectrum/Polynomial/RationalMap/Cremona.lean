@@ -29,8 +29,9 @@ its square is `1`, not `d ^ 2`.
 * `AlgebraicGeometry.Proj.isJointlyRelPrime_cremonaForm`: these forms have no common factor.
 * `AlgebraicGeometry.Scheme.RationalMap.formsDegree_rationalMapOfForms_cremonaForm`: the
   Cremona map has degree `|I| - 1`.
-* `AlgebraicGeometry.Scheme.RationalMap.rationalMapOfForms_cremonaForm_comp_self`: the Cremona map
-  composed with itself is the identity.
+* `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_cremonaForm`: the Cremona map is dominant.
+* `AlgebraicGeometry.Proj.rationalMapOfForms_cremonaForm_comp_self`: the Cremona map composed with
+  itself is the identity.
 
 ## References
 
@@ -102,7 +103,7 @@ theorem Scheme.RationalMap.formsDegree_rationalMapOfForms_cremonaForm
 
 section Involution
 
-omit [UniqueFactorizationMonoid R] in
+omit [IsDomain R] [UniqueFactorizationMonoid R] in
 /-- Substituting the forms `∏_{j ≠ i} x_j` of the Cremona map in themselves gives the coordinates
 `x_i`, all multiplied by the form `(∏ x_j) ^ (|I| - 2)`. -/
 theorem Proj.coe_compForms_cremonaForm [Nontrivial I] (i : I) :
@@ -111,13 +112,15 @@ theorem Proj.coe_compForms_cremonaForm [Nontrivial I] (i : I) :
   have hprod (j : I) : (cremonaForm I R j : MvPolynomial I R) * MvPolynomial.X j =
       ∏ l, MvPolynomial.X l := by
     rw [coe_cremonaForm, Finset.prod_erase_mul _ _ (Finset.mem_univ j)]
-  have hi : (cremonaForm I R i : MvPolynomial I R) ≠ 0 :=
-    left_ne_zero_of_mul (hprod i ▸ Finset.prod_ne_zero_iff.mpr fun j _ ↦ MvPolynomial.X_ne_zero j)
+  have hi : IsRightRegular (cremonaForm I R i : MvPolynomial I R) := by
+    rw [coe_cremonaForm]
+    exact (MvPolynomial.isRegular_prod_X _).right
   have hcard : Fintype.card I - 1 = Fintype.card I - 2 + 1 := by
     have := Fintype.one_lt_card (α := I)
     omega
   -- Multiply by the form `F i`: both sides become `(∏ x_j) ^ (|I| - 1)`.
-  refine mul_right_cancel₀ hi ?_
+  refine hi ?_
+  beta_reduce
   rw [mul_assoc, mul_comm (MvPolynomial.X i), hprod, ← pow_succ, ← hcard, coe_compForms]
   rw [coe_cremonaForm I R i, map_prod, ← Finset.prod_mul_distrib]
   simp only [MvPolynomial.aeval_X, hprod, Finset.prod_const,
@@ -134,7 +137,7 @@ private theorem rationalMapOfForms_cremonaForm_of_subsingleton [Subsingleton I]
 
 omit [UniqueFactorizationMonoid R] in
 /-- The Cremona map is dominant. -/
-instance Scheme.RationalMap.isDominant_rationalMapOfForms_cremonaForm [Nonempty I]
+instance Proj.isDominant_rationalMapOfForms_cremonaForm [Nonempty I]
     (h : Dense (formsDomain (cremonaForm I R) :
       Set (Proj (MvPolynomial.homogeneousSubmodule I R)))) :
     (rationalMapOfForms (cremonaForm I R) h).IsDominant := by
@@ -154,13 +157,14 @@ instance Scheme.RationalMap.isDominant_rationalMapOfForms_cremonaForm [Nonempty 
 omit [UniqueFactorizationMonoid R] in
 /-- **The standard Cremona map is an involution**: `σ ∘ σ = id`. -/
 @[simp]
-theorem Scheme.RationalMap.rationalMapOfForms_cremonaForm_comp_self [Nonempty I]
+theorem Proj.rationalMapOfForms_cremonaForm_comp_self [Nonempty I]
     (h : Dense (formsDomain (cremonaForm I R) :
       Set (Proj (MvPolynomial.homogeneousSubmodule I R)))) :
     (rationalMapOfForms (cremonaForm I R) h).comp (rationalMapOfForms (cremonaForm I R) h) =
       Scheme.RationalMap.id _ := by
   cases subsingleton_or_nontrivial I
-  · rw [comp_congr_left (rationalMapOfForms_cremonaForm_of_subsingleton I R h), id_comp,
+  · rw [Scheme.RationalMap.comp_congr_left (rationalMapOfForms_cremonaForm_of_subsingleton I R h),
+      Scheme.RationalMap.id_comp,
       rationalMapOfForms_cremonaForm_of_subsingleton]
   rw [rationalMapOfForms_comp _ _ h h (dense_formsDomain_compForms _ _ h h),
     ← rationalMapOfForms_X dense_formsDomain_X]
