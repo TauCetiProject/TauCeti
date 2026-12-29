@@ -86,9 +86,9 @@ variable {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
 theorem map_centerQuotientι_eq_one_iff (g : GaloisPoints k H.obj L) :
     map L H.centerQuotientι.hom g = 1 ↔
       HopfAlgebra.IsCentralPoint ((equiv k H.obj L).symm g) := by
-  rw [CommHopfAlgCat.galoisPointsMap_eq_one_iff L H.centerQuotientι,
-    H.kernelHopfIdeal_centerQuotientι_eq]
-  exact CommHopfAlgCat.mem_centerPointsSubgroup_iff ..
+  obtain ⟨p, rfl⟩ := (equiv k H.obj L).surjective g
+  rw [map_equiv, MulEquiv.symm_apply_apply, map_eq_one_iff _ (equiv k _ L).injective]
+  exact H.mapDomain_centerQuotientι_eq_one_iff
 
 end Kernel
 
