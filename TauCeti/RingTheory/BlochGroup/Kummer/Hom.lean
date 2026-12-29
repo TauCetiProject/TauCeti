@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Ring.CyclicDilog.KummerValue
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Ring.CyclicDilog.FiveTerm
+import TauCeti.FieldTheory.Kummer.Degree
 
 /-!
 # The Kummer homomorphism on pre-Bloch groups
@@ -386,14 +387,6 @@ theorem kummerHom_ofPreBloch (hn : Odd n) (hζ : ζ ^ n = 1)
     kummerHom hn hζ hE (ofPreBloch F z) = preBloch.kummerHom hζ hE z :=
   DFunLike.congr_fun (kummerHom_comp_ofPreBloch hn hζ hE) z
 
-/-- If `n` is odd and every unit of `F` has an `n`-th root in `E`, so has every element of `F`. -/
-private theorem exists_pow_eq_algebraMap (hn : Odd n)
-    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) (a : F) :
-    ∃ x : E, x ^ n = algebraMap F E a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · exact ⟨0, by rw [map_zero, zero_pow hn.pos.ne']⟩
-  · exact hE a ha.isUnit
-
 /-- **Naturality of the Kummer homomorphism** on the extended pre-Bloch group. For a commutative
 square of fields formed by `f : F →+* F'` and `g : E →+* E'`, the Kummer homomorphisms at `ζ` and
 `g ζ` are compatible with the map of extended pre-Bloch groups induced by `f` and the map of power
@@ -408,7 +401,8 @@ theorem powerClassMap_kummerHom {F' E' : Type*} [Field F'] [Field E'] [Algebra F
   DFunLike.congr_fun (hom_ext (f := (powerClassMap n _).toAdditive.comp (kummerHom hn hζ hE))
     (g := (kummerHom hn _ hE').comp (map f)) fun X => by
       simpa using powerClassMap_projKummerValueOfPow (X := X) hζ hfg fun a _ =>
-        ⟨exists_pow_eq_algebraMap hn hE a, exists_pow_eq_algebraMap hn hE (1 - a)⟩) z
+        ⟨exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE a,
+          exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
 
 /-- **Reducing the order of the Kummer homomorphism.** For `m ∣ n` with `n` odd and a primitive
 `n`-th root of unity `ζ`, the Kummer homomorphism of order `n` at `ζ` reduces modulo `m`-th powers
@@ -423,7 +417,8 @@ theorem powerClassReduce_kummerHom {m : ℕ} (hn : Odd n) (h : m ∣ n) (hζ : I
   DFunLike.congr_fun (hom_ext (f := (powerClassReduce h).toAdditive.comp
     (kummerHom hn hζ.pow_eq_one hE)) fun X ↦ by
       simpa using powerClassReduce_projKummerValueOfPow (X := X) h hζ fun a _ ↦
-        ⟨exists_pow_eq_algebraMap hn hE a, exists_pow_eq_algebraMap hn hE (1 - a)⟩) z
+        ⟨exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE a,
+          exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
 
 /-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer homomorphism at `ζ ^ a` is
 `b` times the Kummer homomorphism at `ζ`. -/

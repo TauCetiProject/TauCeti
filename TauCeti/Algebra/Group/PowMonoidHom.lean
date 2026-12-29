@@ -241,10 +241,12 @@ theorem range_powMonoidHom_inf_range_powMonoidHom {G : Type*} [CommGroup G] (m n
   -- there.
   obtain ⟨⟨_, c, rfl⟩, hac, -⟩ := (pow_eq_pow_iff_of_coprime' hcop
     (x := (⟨a ^ d, a, rfl⟩ : (powMonoidHom d : G →* G).range))
-    (y := ⟨b ^ d, b, rfl⟩)).1 (Subtype.ext (ha.trans hb.symm))
+    (y := ⟨b ^ d, b, rfl⟩)).1
+      (Subtype.ext (by simpa only [SubmonoidClass.coe_pow] using ha.trans hb.symm))
+  have hac' : a ^ d = (c ^ d) ^ n' := by
+    simpa only [SubmonoidClass.coe_pow, powMonoidHom_apply] using congrArg Subtype.val hac
   refine ⟨c, ?_⟩
-  rw [← ha, show a ^ d = (c ^ d) ^ n' from congrArg Subtype.val hac, powMonoidHom_apply,
-    Nat.lcm_mul_right, hcop.lcm_eq_mul, ← pow_mul, ← pow_mul]
+  rw [← ha, hac', powMonoidHom_apply, Nat.lcm_mul_right, hcop.lcm_eq_mul, ← pow_mul, ← pow_mul]
   congr 1
   ring
 

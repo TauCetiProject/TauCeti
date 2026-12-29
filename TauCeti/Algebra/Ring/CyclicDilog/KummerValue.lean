@@ -57,9 +57,10 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
   the inverse of `a` modulo `n`.
 * `TauCeti.powerClassMap_kummerValue_eq_self`, `TauCeti.powerClassMap_kummerValue_eq_pow`: the
   action of field endomorphisms fixing `ζ` and `X`, and of those fixing `X` but moving `ζ`.
-* `TauCeti.powerClassReduce_kummerValue`, `TauCeti.powerClassReduce_kummerValueOfPow`: for `m ∣ n`,
-  the value of order `n` at `(ζ, x)` reduces modulo `m`-th powers to the value of order `m` at
-  `(ζ ^ (n / m), x ^ (n / m))`; so the values of `X` at `ζ` and at `ζ ^ (n / m)` correspond.
+* `TauCeti.powerClassReduce_kummerValue`, `TauCeti.powerClassReduce_kummerValueOfPow`: for `m ∣ n`
+  and a primitive `n`-th root of unity `ζ`, the value of order `n` at `(ζ, x)` reduces modulo `m`-th
+  powers to the value of order `m` at `(ζ ^ (n / m), x ^ (n / m))`; so the values of `X` at `ζ` and
+  at `ζ ^ (n / m)` correspond if `X` and `1 - X` have `n`-th roots in `E`.
 * `TauCeti.kummerValueOfPow_eq_kummerValue`: the Kummer value of `X ∈ F` is the Kummer value at
   every `n`-th root of `X`, if `1 - X` has an `n`-th root in `E`.
 * `TauCeti.kummerValueOfPow_mul_kummerValueOfPow_inv_sq`,

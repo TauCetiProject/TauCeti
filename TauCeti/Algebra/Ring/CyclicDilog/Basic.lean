@@ -66,8 +66,9 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 * `TauCeti.cyclicDilog_mul_prod_sub_pow_pow`, `TauCeti.cyclicDilog_mul_cyclicDilog_inv`: the
   inversion law, with denominators cleared and over a field.
 * `TauCeti.exists_cyclicDilog_pow_eq_mul_pow`: changing the root of unity `ζ` to `ζ ^ a`.
-* `TauCeti.exists_cyclicDilog_mul_eq_mul_pow`: modulo `m`-th powers, the cyclic dilogarithm of order
-  `m * k` at `(ζ, x)` is the one of order `m` at `(ζ ^ k, x ^ k)`.
+* `TauCeti.exists_cyclicDilog_mul_eq_mul_pow`: in a domain, if `ζ ^ m` is a primitive `k`-th root of
+  unity with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+  is the one of order `m` at `(ζ ^ k, x ^ k)`.
 * `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`;
   `TauCeti.cyclicDilog_one_eq_zero`: `D_ζ(1) = 0` at the other `n`-th roots of unity, for `0 < n`.
 * `TauCeti.cyclicDilog_one_sq`: the signed value of `D_ζ(1) ^ 2`, at every order `n`.
