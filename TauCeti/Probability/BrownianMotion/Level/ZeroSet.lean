@@ -7,17 +7,17 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 import TauCeti.MeasureTheory.Measure.RieszCapacity.Compact
 import TauCeti.MeasureTheory.Measure.SecondMoment
 import TauCeti.Probability.BrownianMotion.Level.Dimension
+import TauCeti.Probability.BrownianMotion.SmallBall
 import TauCeti.Probability.BrownianMotion.Vector.Filtered
 import TauCeti.Probability.BrownianMotion.Vector.Regularity
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.SmallBall
 import TauCeti.Probability.Independence.ZeroOneLaw
+import TauCeti.Topology.Instances.NNReal
 
 /-!
 # The zero set of Brownian motion has Hausdorff dimension one half
@@ -32,12 +32,12 @@ then almost surely `dimH B(A) = 2 dimH A`) has no version with one null set for 
 surely it fails for the zero set.
 
 *Lower bound.* Let `0 ≤ α < 1 / 2`. Fix a probability measure `μ` on the times `[1, 2]` with finite
-`(α + 1 / 2)`-energy, and let `K ε` be the set of times in `[1, 2]` at which `|B| ≤ ε`. The mean of
-`μ (K ε)` is at least a constant times `ε`. Since `B` is within `ε` of zero at both times `s` and
-`t` with probability at most a constant times `ε ^ 2 |s - t| ^ (-1 / 2)`, the restriction of `μ` to
-`K ε` has mean `α`-energy at most a constant times `ε ^ 2`. By the second-moment method, with
-probability at least some `c > 0`, not depending on `ε`, the set `K ε` has `α`-capacity at least
-`c`. Capacity is continuous along decreasing sequences of compact sets
+`(α + 1 / 2)`-energy. For `0 < ε ≤ 1` let `K ε` be the set of times in `[1, 2]` at which `|B| ≤ ε`.
+The mean of `μ (K ε)` is at least a constant times `ε`. Since `B` is within `ε` of zero at both
+times `s` and `t` with probability at most a constant times `ε ^ 2 |s - t| ^ (-1 / 2)`, the
+restriction of `μ` to `K ε` has mean `α`-energy at most a constant times `ε ^ 2`. By the
+second-moment method, with probability at least some `c > 0`, not depending on `ε`, the set `K ε`
+has `α`-capacity at least `c`. Capacity is continuous along decreasing sequences of compact sets
 (`TauCeti.capacity_iInter_of_antitone`), so with probability at least `c` the zeros in `[1, 2]` have
 positive `α`-capacity, hence dimension at least `α`. By scaling this holds in every window
 `[a, 2a]` with the same `c`, and by the zero-one law at time `0` it almost surely happens in
@@ -91,14 +91,6 @@ private lemma measurableSet_nearZeros {_ : MeasurableSpace Ω} (hXc : ∀ ω, Co
   exact (measurable_snd measurableSet_Icc).inter
     (measurableSet_le (continuous_abs.measurable.comp (h.comp measurable_swap)) measurable_const)
 
-/-- The energy of a restricted measure, with the restriction moved to the kernel. -/
-private lemma energy_restrict_eq [SFinite μ] {K : Set ℝ≥0} (hK : MeasurableSet K) :
-    energy α (μ.restrict K) =
-      ∫⁻ p, (K ×ˢ K).indicator (fun p ↦ edist p.1 p.2 ^ (-α)) p ∂μ.prod μ := by
-  have hk : Measurable fun p : ℝ≥0 × ℝ≥0 ↦ edist p.1 p.2 ^ (-α) := measurable_edist.pow_const _
-  rw [lintegral_indicator (hK.prod hK), ← Measure.prod_restrict,
-    lintegral_prod _ hk.aemeasurable, energy_def]
-
 private lemma measurable_measure_nearZeros [SFinite μ] {_ : MeasurableSpace Ω}
     (hXc : ∀ ω, Continuous (X · ω)) (hXm : ∀ t ≤ 2, Measurable (X t)) (ε : ℝ) :
     Measurable fun ω ↦ μ (nearZeros (X · ω) ε) :=
@@ -118,7 +110,8 @@ private lemma measurable_uncurry_indicator_nearZeros {_ : MeasurableSpace Ω}
 private lemma measurable_energy_nearZeros [SFinite μ] {_ : MeasurableSpace Ω}
     (hXc : ∀ ω, Continuous (X · ω)) (hXm : ∀ t ≤ 2, Measurable (X t)) (ε : ℝ) :
     Measurable fun ω ↦ energy α (μ.restrict (nearZeros (X · ω) ε)) := by
-  simp_rw [energy_restrict_eq (isCompact_nearZeros (hXc _) ε).measurableSet]
+  simp_rw [energy_restrict_eq_lintegral_indicator
+    (isCompact_nearZeros (hXc _) ε).measurableSet.nullMeasurableSet]
   exact (measurable_uncurry_indicator_nearZeros hXc hXm α ε).lintegral_prod_right'
 
 /-- The measure `μ` charges the times in `[1, 2]` at which the path `x` has absolute value at most
@@ -165,100 +158,19 @@ private lemma le_capacity_of_mem_lowEnergyEvent [IsFiniteMeasure μ] {c : ℝ≥
   rw [hzero, capacity_iInter_of_antitone hanti (fun n ↦ isCompact_nearZeros hXc _)]
   refine le_iInf fun m ↦ ?_
   obtain ⟨n, hmn, h0, hn⟩ := frequently_atTop.1 hω m
-  exact (le_capacity_of_mul_energy_restrict_le (isCompact_nearZeros hXc _).measurableSet h0
-    (measure_ne_top _ _) hn).trans (capacity_mono (hanti hmn))
+  exact (le_capacity_of_mul_energy_restrict_le
+    (isCompact_nearZeros hXc _).measurableSet.nullMeasurableSet h0 (measure_ne_top _ _) hn).trans
+      (capacity_mono (hanti hmn))
 
 section Moments
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- At a time in `[1, 2]` a real Brownian motion is within `ε ≤ 1` of zero with probability at least
-a constant times `ε`. -/
-private lemma ofReal_mul_le_measure_abs_le (hX : IsPreBrownianReal X P) {t : ℝ≥0}
-    (ht : t ∈ Icc 1 2) {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε ≤ 1) :
-    ENNReal.ofReal (2 * ((√(2 * π * 2))⁻¹ * rexp (-1 / 2))) * ENNReal.ofReal ε ≤
-      P {ω | |X t ω| ≤ ε} := by
-  have h1 : (1 : ℝ) ≤ t := mod_cast ht.1
-  have h2 : (t : ℝ) ≤ 2 := mod_cast ht.2
-  have hset : {z : ℝ | |z| ≤ ε} = Icc (0 - ε) (0 + ε) := by ext; simp [abs_le]
-  rw [(hX.hasLaw_eval t).measure_eq (p := (|·| ≤ ε)) (hset ▸ measurableSet_Icc), hset,
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_mul_le_gaussianReal_Icc 0 0 t ε)
-  have hle : -1 / 2 ≤ -ε ^ 2 / (2 * t) := by
-    rw [div_le_div_iff₀ two_pos (by positivity)]
-    nlinarith
-  have hexp : (√(2 * π * 2))⁻¹ * rexp (-1 / 2) ≤ gaussianPDFReal 0 t (|0 - 0| + ε) := by
-    rw [gaussianPDFReal]
-    simp only [sub_zero, abs_zero, zero_add]
-    exact mul_le_mul (by gcongr) (exp_le_exp.2 hle) (by positivity) (by positivity)
-  calc _ = (√(2 * π * 2))⁻¹ * rexp (-1 / 2) * (2 * ε) := by ring
-    _ ≤ _ := by gcongr
-
-/-- The increment of a real Brownian motion between two times `s < t` is at most `r` in absolute
-value with probability at most `r * |s - t| ^ (-1 / 2)`. -/
-private lemma measure_abs_sub_le_le (hX : IsPreBrownianReal X P) {s t : ℝ≥0} (hst : s < t)
-    {r : ℝ} (hr : 0 ≤ r) :
-    P {ω | |X t ω - X s ω| ≤ r} ≤ ENNReal.ofReal r * edist s t ^ (-(1 / 2) : ℝ) := by
-  have hd : (0 : ℝ) < t - s := sub_pos.2 (mod_cast hst)
-  have hnd : (nnDist (t : ℝ) s : ℝ) = t - s := by
-    rw [coe_nnDist, Real.dist_eq, abs_of_pos hd]
-  have hnd0 : nnDist (t : ℝ) s ≠ 0 := by
-    rw [ne_eq, ← NNReal.coe_eq_zero, hnd]
-    exact hd.ne'
-  rw [edist_comm, edist_dist, NNReal.dist_eq, abs_of_pos hd, ENNReal.ofReal_rpow_of_pos hd,
-    ← ENNReal.ofReal_mul hr, mul_comm r]
-  have h := (hX.hasLaw_sub t s).measure_abs_sub_le_le_of_gaussianReal hnd0 0 r
-  simp only [NNReal.val_eq_coe, hnd, Pi.sub_apply, sub_zero] at h
-  refine h.trans (ENNReal.ofReal_le_ofReal ?_)
-  gcongr
-  rw [rpow_neg hd.le, ← sqrt_eq_rpow, ← sqrt_inv]
-  refine sqrt_le_sqrt ?_
-  rw [div_le_iff₀ (by positivity)]
-  field_simp
-  exact Real.pi_gt_three.le.trans' (by norm_num)
-
-/-- A real Brownian motion is within `ε` of zero at both of two times `s, t ≥ 1` with probability
-at most `2 * ε ^ 2 * |s - t| ^ (-1 / 2)`. -/
-private lemma measure_abs_le_and_abs_le_le (hX : IsPreBrownianReal X P) {s t : ℝ≥0}
-    (hs : 1 ≤ s) (ht : 1 ≤ t) {ε : ℝ} (hε : 0 < ε) :
-    P {ω | |X s ω| ≤ ε ∧ |X t ω| ≤ ε} ≤
-      2 * ENNReal.ofReal ε ^ 2 * edist s t ^ (-(1 / 2) : ℝ) := by
-  wlog hst : s ≤ t generalizing s t
-  · simpa only [and_comm, edist_comm] using this ht hs (le_of_not_ge hst)
-  rcases hst.eq_or_lt with rfl | hst'
-  · have h0 : 2 * ENNReal.ofReal ε ^ 2 ≠ 0 := by simp [hε]
-    rw [edist_self, ENNReal.zero_rpow_of_neg (by norm_num), ENNReal.mul_top h0]
-    exact le_top
-  have hs1 : (1 : ℝ) ≤ s := mod_cast hs
-  have hsub : {ω | |X s ω| ≤ ε ∧ |X t ω| ≤ ε} ⊆
-      {ω | |X s ω| ≤ ε} ∩ {ω | |X t ω - X s ω| ≤ 2 * ε} := fun ω h ↦
-    ⟨h.1, (abs_sub _ _).trans ((add_le_add h.2 h.1).trans_eq (two_mul ε).symm)⟩
-  have hind : IndepFun (X s) (X t - X s) P :=
-    hX.hasIndepIncrements.indepFun_eval_sub zero_le hst hX.eval_zero_ae_eq_zero
-  have hball (r : ℝ) : MeasurableSet {z : ℝ | |z| ≤ r} :=
-    measurableSet_le continuous_abs.measurable measurable_const
-  have hfst : P {ω | |X s ω| ≤ ε} ≤ ENNReal.ofReal ε := by
-    have h := (hX.hasLaw_eval s).measure_abs_sub_le_le_of_gaussianReal
-      (zero_lt_one.trans_le hs).ne' 0 ε
-    simp only [sub_zero] at h
-    refine h.trans (ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left hε.le (sqrt_le_one.2 ?_)))
-    rw [div_le_one (by positivity)]
-    nlinarith [Real.pi_gt_three]
-  calc _ ≤ P ({ω | |X s ω| ≤ ε} ∩ {ω | |X t ω - X s ω| ≤ 2 * ε}) := measure_mono hsub
-    _ = P {ω | |X s ω| ≤ ε} * P {ω | |X t ω - X s ω| ≤ 2 * ε} :=
-        hind.measure_inter_preimage_eq_mul _ _ (hball ε) (hball (2 * ε))
-    _ ≤ ENNReal.ofReal ε * (ENNReal.ofReal (2 * ε) * edist s t ^ (-(1 / 2) : ℝ)) := by
-        gcongr
-        exact measure_abs_sub_le_le hX hst' (by positivity)
-    _ = _ := by
-        rw [ENNReal.ofReal_mul two_pos.le, ENNReal.ofReal_ofNat]
-        ring
-
 /-- The mean `α`-energy of the restriction of `μ` to the times in `[1, 2]` at which a real Brownian
 motion is within `ε` of zero is at most `2 * ε ^ 2` times the `(α + 1 / 2)`-energy of `μ`. -/
 private lemma lintegral_energy_nearZeros_le [SFinite μ] (hX : IsPreBrownianReal X P)
-    (hXc : ∀ ω, Continuous (X · ω)) (hXm : ∀ t, Measurable (X t)) (hα : 0 ≤ α) {ε : ℝ}
-    (hε : 0 < ε) : ∫⁻ ω, energy α (μ.restrict (nearZeros (X · ω) ε)) ∂P ≤
+    (hXc : ∀ ω, Continuous (X · ω)) (hXm : ∀ t, Measurable (X t)) (hα : 0 ≤ α) (ε : ℝ) :
+    ∫⁻ ω, energy α (μ.restrict (nearZeros (X · ω) ε)) ∂P ≤
       2 * ENNReal.ofReal ε ^ 2 * energy (α + 1 / 2) μ := by
   have := (hX.hasLaw_eval 0).isProbabilityMeasure
   have hk : Measurable fun p : ℝ≥0 × ℝ≥0 ↦ edist p.1 p.2 ^ (-(α + 1 / 2)) :=
@@ -266,7 +178,8 @@ private lemma lintegral_energy_nearZeros_le [SFinite μ] (hX : IsPreBrownianReal
   have hS := measurableSet_nearZeros hXc (fun t _ ↦ hXm t) ε
   have hK (t : ℝ≥0) : MeasurableSet {ω | t ∈ nearZeros (X · ω) ε} :=
     (measurable_id.prodMk measurable_const) hS
-  simp_rw [energy_restrict_eq (isCompact_nearZeros (hXc _) ε).measurableSet]
+  simp_rw [energy_restrict_eq_lintegral_indicator
+    (isCompact_nearZeros (hXc _) ε).measurableSet.nullMeasurableSet]
   rw [lintegral_lintegral_swap
     (measurable_uncurry_indicator_nearZeros hXc (fun t _ ↦ hXm t) α ε).aemeasurable, energy_def,
     ← lintegral_prod _ hk.aemeasurable, ← lintegral_const_mul _ hk]
@@ -274,7 +187,8 @@ private lemma lintegral_energy_nearZeros_le [SFinite μ] (hX : IsPreBrownianReal
   have hind (ω : Ω) : (nearZeros (X · ω) ε ×ˢ nearZeros (X · ω) ε).indicator
       (fun p ↦ edist p.1 p.2 ^ (-α)) p =
       ({ω | p.1 ∈ nearZeros (X · ω) ε} ∩ {ω | p.2 ∈ nearZeros (X · ω) ε}).indicator
-        (fun _ ↦ edist p.1 p.2 ^ (-α)) ω := rfl
+        (fun _ ↦ edist p.1 p.2 ^ (-α)) ω :=
+    indicator_eq_indicator (by simp) rfl
   simp_rw [hind]
   rw [lintegral_indicator_const ((hK p.1).inter (hK p.2))]
   by_cases hp : p.1 ∈ Icc 1 2 ∧ p.2 ∈ Icc 1 2
@@ -285,8 +199,10 @@ private lemma lintegral_energy_nearZeros_le [SFinite μ] (hX : IsPreBrownianReal
   calc _ ≤ edist p.1 p.2 ^ (-α) *
         (2 * ENNReal.ofReal ε ^ 2 * edist p.1 p.2 ^ (-(1 / 2) : ℝ)) := by
         gcongr
-        refine le_trans (measure_mono ?_) (measure_abs_le_and_abs_le_le hX hp.1.1 hp.2.1 hε)
-        exact fun ω h ↦ ⟨h.1.2, h.2.2⟩
+        refine le_trans (measure_mono ?_)
+          ((hX.measure_abs_sub_le_and_abs_sub_le_le one_ne_zero hp.1.1 hp.2.1 0 0 ε).trans_eq
+            (by simp))
+        exact fun ω h ↦ by simpa using ⟨h.1.2, h.2.2⟩
     _ = 2 * ENNReal.ofReal ε ^ 2 * (edist p.1 p.2 ^ (-α) * edist p.1 p.2 ^ (-(1 / 2) : ℝ)) := by
         ring
     _ ≤ _ := by
@@ -296,19 +212,12 @@ private lemma lintegral_energy_nearZeros_le [SFinite μ] (hX : IsPreBrownianReal
           exact le_top
         · rw [← ENNReal.rpow_add _ _ h0 (edist_ne_top _ _), neg_add]
 
-/-- The square of the mass of a measure on `[1, 2]` is at most its `α`-energy, for `α ≥ 0`. -/
-private lemma measure_sq_le_energy_restrict {K : Set ℝ≥0} (hK : MeasurableSet K)
-    (hK2 : K ⊆ Icc 1 2) (hα : 0 ≤ α) : μ K ^ 2 ≤ energy α (μ.restrict K) := by
-  have h : energy 0 (μ.restrict K) = μ K ^ 2 := by simp
-  rw [← h, energy_def, energy_def]
-  refine setLIntegral_mono' hK fun s hs ↦ setLIntegral_mono' hK fun t ht ↦ ?_
-  have hdist : edist s t ≤ 1 := by
-    rw [edist_dist, NNReal.dist_eq, ENNReal.ofReal_le_one, abs_le]
-    have h1 : (1 : ℝ) ≤ s ∧ (s : ℝ) ≤ 2 := mod_cast hK2 hs
-    have h2 : (1 : ℝ) ≤ t ∧ (t : ℝ) ≤ 2 := mod_cast hK2 ht
-    constructor <;> linarith
-  rw [neg_zero, ENNReal.rpow_zero, ENNReal.rpow_neg, ENNReal.one_le_inv]
-  exact ENNReal.rpow_le_one hdist hα
+/-- Two times in `[1, 2]` are at distance at most `1`. -/
+private lemma edist_le_one_of_mem_Icc {s t : ℝ≥0} (hs : s ∈ Icc 1 2) (ht : t ∈ Icc 1 2) :
+    edist s t ≤ 1 := by
+  have h := NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc hs) (Icc_subset_uIcc ht)
+  rw [edist_dist, ENNReal.ofReal_le_one]
+  exact h.trans_eq (by rw [NNReal.dist_eq]; norm_num)
 
 /-- If `μ` is a probability measure on `[1, 2]` of finite `(α + 1 / 2)`-energy, then
 `lowEnergyEvent μ α c X` has probability at least `c` for some `c ≠ 0` that does not depend on the
@@ -317,7 +226,7 @@ private lemma exists_le_measure_lowEnergyEvent (P : Measure Ω) [IsProbabilityMe
     (hμ : ∀ᵐ t ∂μ, t ∈ Icc 1 2) (hα : 0 ≤ α) (hE : energy (α + 1 / 2) μ < ∞) :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ X : ℝ≥0 → Ω → ℝ, IsPreBrownianReal X P → (∀ ω, Continuous (X · ω)) →
       (∀ t, Measurable (X t)) → c ≤ P (lowEnergyEvent μ α c X) := by
-  set κ : ℝ≥0∞ := ENNReal.ofReal (2 * ((√(2 * π * 2))⁻¹ * rexp (-1 / 2)))
+  set κ : ℝ≥0∞ := ENNReal.ofReal (√(2 / (π * 2)) * rexp (-1 / 2))
   have hκ : κ ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
   set I : ℝ≥0∞ := 2 * energy (α + 1 / 2) μ + 1
   have hI : I ≠ ∞ := by finiteness
@@ -335,7 +244,7 @@ private lemma exists_le_measure_lowEnergyEvent (P : Measure Ω) [IsProbabilityMe
     have hS := measurableSet_nearZeros hXc (fun t _ ↦ hXm t) ε
     have hJ : ∫⁻ ω, energy α (μ.restrict (nearZeros (X · ω) ε)) ∂P ≤ ENNReal.ofReal ε ^ 2 * I :=
       calc _ ≤ 2 * ENNReal.ofReal ε ^ 2 * energy (α + 1 / 2) μ :=
-            lintegral_energy_nearZeros_le hX hXc hXm hα hε0
+            lintegral_energy_nearZeros_le hX hXc hXm hα ε
         _ = ENNReal.ofReal ε ^ 2 * (2 * energy (α + 1 / 2) μ) := by ring
         _ ≤ _ := by gcongr; exact le_self_add
     refine P.le_measure_ne_zero_and_mul_le_sq (a := κ * ENNReal.ofReal ε)
@@ -345,22 +254,20 @@ private lemma exists_le_measure_lowEnergyEvent (P : Measure Ω) [IsProbabilityMe
     · calc κ * ENNReal.ofReal ε = ∫⁻ _, κ * ENNReal.ofReal ε ∂μ := by simp
         _ ≤ ∫⁻ t, P {ω | t ∈ nearZeros (X · ω) ε} ∂μ := by
             refine lintegral_mono_ae (hμ.mono fun t ht ↦ ?_)
-            exact (ofReal_mul_le_measure_abs_le hX ht hε0.le hε1).trans
-              (measure_mono fun ω h ↦ ⟨ht, h⟩)
+            have ht1 : (1 : ℝ) ≤ t := mod_cast ht.1
+            have ht2 : (t : ℝ) ≤ 2 := mod_cast ht.2
+            refine le_trans ?_ ((hX.ofReal_mul_le_measure_abs_le
+              (hε1.trans (one_le_sqrt.2 ht1))).trans (measure_mono fun ω h ↦ ⟨ht, h⟩))
+            rw [← ENNReal.ofReal_mul (by positivity)]
+            gcongr
         _ = (P.prod μ) {p | p.2 ∈ nearZeros (X · p.1) ε} := (Measure.prod_apply_symm hS).symm
         _ = _ := Measure.prod_apply hS
-    · exact measure_sq_le_energy_restrict (isCompact_nearZeros (hXc ω) ε).measurableSet
-        (fun t ht ↦ ht.1) hα
+    · exact measure_sq_le_energy_restrict
+        (isCompact_nearZeros (hXc ω) ε).measurableSet.nullMeasurableSet
+        (fun s hs t ht ↦ edist_le_one_of_mem_Icc hs.1 ht.1) hα
     · exact (by rw [mul_pow, ← hcI]; ring : 4 * c * (ENNReal.ofReal ε ^ 2 * I) = _).le
-  have hL := (measurableSet_lowEnergyEvent (μ := μ) (α := α) hXc (fun t _ ↦ hXm t) c)
-  have hcompl : P (lowEnergyEvent μ α c X)ᶜ ≤ 1 - c :=
-    measure_le_of_eventually_mem_of_frequently_measure_le (l := atTop)
-      (G := fun n : ℕ ↦ {ω | LowEnergyNearZeros μ α c (X · ω) (n + 1 : ℝ)⁻¹}ᶜ)
-      (.of_forall fun ω hω ↦ not_frequently.1 hω) (Eventually.frequently (.of_forall fun n ↦
-        prob_compl_le_one_sub_of_le_prob (hle n)
-          (measurableSet_lowEnergyNearZeros hXc (fun t _ ↦ hXm t) c _)))
-  rw [prob_compl_eq_one_sub hL] at hcompl
-  exact (ENNReal.sub_le_sub_iff_left ((hle 0).trans prob_le_one) ENNReal.one_ne_top).1 hcompl
+  exact le_measure_setOf_frequently_mem (fun n ↦ (measurableSet_lowEnergyNearZeros hXc
+    (fun t _ ↦ hXm t) c _).nullMeasurableSet) (Eventually.frequently (.of_forall hle))
 
 end Moments
 
@@ -377,9 +284,9 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 private lemma dimH_zeros_rescale_le (x : ℝ≥0 → ℝ) {a T : ℝ≥0} (ha : a ≠ 0) (haT : a * 2 ≤ T) :
     dimH {t | t ∈ Icc 1 2 ∧ (√a)⁻¹ * x (a * t) = 0} ≤ dimH ({t | x t = 0} ∩ Iic T) := by
   have hanti : AntilipschitzWith a⁻¹ (a * ·) := by
-    refine AntilipschitzWith.of_le_mul_dist fun s t ↦ ?_
-    simp only [NNReal.dist_eq, NNReal.coe_mul, ← mul_sub, abs_mul, NNReal.abs_eq, NNReal.coe_inv]
-    rw [inv_mul_cancel_left₀ (NNReal.coe_ne_zero.2 ha)]
+    intro s t
+    rw [NNReal.edist_mul_left, ← mul_assoc, ← ENNReal.coe_mul, inv_mul_cancel₀ ha,
+      ENNReal.coe_one, one_mul]
   refine (hanti.le_dimH_image _).trans (dimH_mono ?_)
   rintro _ ⟨t, ⟨ht, ht0⟩, rfl⟩
   have hsqrt : (√(a : ℝ))⁻¹ ≠ 0 := by simpa using ha

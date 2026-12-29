@@ -21,9 +21,10 @@ tending to `⊥` the values `X (u n)` converge almost surely to `X ⊥`. An even
 process `X` has probability zero or one. For Brownian motion this is Blumenthal's zero-one law.
 
 The law turns a lower bound for probabilities at small times into an almost sure statement: if the
-times `t n > ⊥` tend to `⊥` and events `G n` of the past up to time `t n` have probability at least
-`δ > 0` for infinitely many `n`, then almost surely `G n` occurs for infinitely many `n`. In
-particular this applies to the events that `X (t n)` lies in a fixed measurable set.
+times `t n > ⊥` tend to `⊥`, and events `G n` that belong both to the past `ℱ (t n)` and to the
+process `X` have probability at least `δ > 0` for infinitely many `n`, then almost surely `G n`
+occurs for infinitely many `n`. In particular this applies to the events that `X (t n)` lies in a
+fixed measurable set.
 
 ## Main results
 
@@ -114,11 +115,8 @@ theorem ae_frequently_mem_of_measurableSet_of_frequently_le_measure (hX : Adapte
       fun n ↦ hGX (n + 0)
   have h1 : μ L = 1 := by
     refine (hX.measure_eq_zero_or_one_of_rightCont hindep hlim h0 hL hLX).resolve_left fun h0 ↦ ?_
-    have hle : μ Lᶜ ≤ 1 - δ := TauCeti.measure_le_of_eventually_mem_of_frequently_measure_le
-      (G := fun n ↦ (G n)ᶜ) (.of_forall fun ω hω ↦ not_frequently.1 hω)
-      (h.mono fun n hn ↦ prob_compl_le_one_sub_of_le_prob hn (ℱ.le _ _ (hG n)))
-    rw [(prob_compl_eq_one_iff (ℱ.rightCont.le _ _ hL)).2 h0] at hle
-    exact hle.not_gt (ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hδ)
+    exact hδ (nonpos_iff_eq_zero.1 ((TauCeti.le_measure_setOf_frequently_mem
+      (fun n ↦ (ℱ.le _ _ (hG n)).nullMeasurableSet) h).trans_eq h0))
   exact (mem_ae_iff_prob_eq_one (ℱ.rightCont.le _ _ hL)).2 h1
 
 /-- **Visits at arbitrarily small times.** Let `X` be an adapted process whose increments are

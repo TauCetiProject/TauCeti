@@ -139,11 +139,12 @@ theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSp
     (Finset.single_le_sum (fun j _ ↦ (zero_le : 0 ≤ μ (A j))) (Finset.mem_Icc.mpr ⟨hi, hn⟩)))
 
 /-- **A second-moment bound for two variables.** Let `M` and `J` be nonnegative variables on a
-probability space with `a ≤ ∫⁻ M`, `∫⁻ M ^ 2 ≤ b` and `∫⁻ J ≤ b`. If `4 * c * b ≤ a ^ 2`, then with
-probability at least `c` the variable `M` is nonzero and `c * J ≤ M ^ 2`. For `J = 0` this is the
-Paley–Zygmund bound for the probability that `M` is nonzero, up to the constant. -/
+probability space, or on a space of measure zero, and let `0 < b < ∞`. Suppose that `a ≤ ∫⁻ M`,
+`∫⁻ M ^ 2 ≤ b` and `∫⁻ J ≤ b`. If `4 * c * b ≤ a ^ 2`, then with probability at least `c` the
+variable `M` is nonzero and `c * J ≤ M ^ 2`. For `J = 0` this is the Paley–Zygmund bound for the
+probability that `M` is nonzero, up to the constant. -/
 theorem le_measure_ne_zero_and_mul_le_sq {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsProbabilityMeasure μ] {M J : Ω → ℝ≥0∞} (hM : AEMeasurable M μ)
+    [IsZeroOrProbabilityMeasure μ] {M J : Ω → ℝ≥0∞} (hM : AEMeasurable M μ)
     (hJ : AEMeasurable J μ) {a b c : ℝ≥0∞} (ha : a ≤ ∫⁻ ω, M ω ∂μ) (hb₀ : b ≠ 0) (hb : b ≠ ∞)
     (hMb : ∫⁻ ω, M ω ^ 2 ∂μ ≤ b) (hJb : ∫⁻ ω, J ω ∂μ ≤ b) (hc : 4 * c * b ≤ a ^ 2) :
     c ≤ μ {ω | M ω ≠ 0 ∧ c * J ω ≤ M ω ^ 2} := by
@@ -184,9 +185,10 @@ theorem le_measure_ne_zero_and_mul_le_sq {Ω : Type*} [MeasurableSpace Ω] (μ :
       _ ≤ 2 * ((∫⁻ ω in S, M ω ∂μ) ^ 2 + (∫⁻ ω in Sᶜ, M ω ∂μ) ^ 2) := ENNReal.add_sq_le _ _
       _ ≤ 2 * (μ S * b + c * b) := by gcongr
   have hcb : c * b ≠ ∞ := by
-    have h : (∫⁻ ω, M ω ∂μ) ^ 2 ≤ (∫⁻ _, 1 ∂μ) * ∫⁻ ω, M ω ^ 2 ∂μ :=
-      sq_lintegral_le aemeasurable_const (hM.pow_const 2) (by simp)
-    rw [lintegral_one, measure_univ, one_mul] at h
+    have h : (∫⁻ ω, M ω ∂μ) ^ 2 ≤ 1 * ∫⁻ ω, M ω ^ 2 ∂μ :=
+      (sq_lintegral_le aemeasurable_const (hM.pow_const 2) (by simp)).trans
+        (mul_le_mul_left (lintegral_one.trans_le prob_le_one) _)
+    rw [one_mul] at h
     refine ne_top_of_le_ne_top hb (le_trans ?_ ((hc.trans (by gcongr)).trans (h.trans hMb)))
     rw [mul_assoc]
     exact le_mul_of_one_le_left' (by norm_num)

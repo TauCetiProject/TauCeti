@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.RieszCapacity
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Riesz capacity of decreasing sequences of compact sets
@@ -18,16 +19,14 @@ The `s`-energy of a probability measure is lower semicontinuous for weak converg
 Riesz kernel is a continuous function with values in `ℝ≥0∞`. The probability measures carried by a
 compact set form a weakly compact set, so capacity is continuous along decreasing sequences of
 compact sets: `capacity s (⋂ n, K n) = ⨅ n, capacity s (K n)`. Hence a compact set has nonzero
-capacity as soon as compact neighbourhoods shrinking to it have capacities bounded below. Such a
-bound is usually obtained by conditioning one fixed measure on the neighbourhoods
-(`TauCeti.le_capacity_of_mul_energy_restrict_le`).
+capacity as soon as the capacities of compact neighbourhoods shrinking to it are uniformly bounded
+away from zero. Such a bound is usually obtained by conditioning one fixed measure on the
+neighbourhoods (`TauCeti.le_capacity_of_mul_energy_restrict_le`).
 
 ## Main results
 
 * `TauCeti.lowerSemicontinuous_energy`: energy is lower semicontinuous in the probability measure.
 * `TauCeti.capacity_iInter_of_antitone`: capacity along a decreasing sequence of compact sets.
-* `TauCeti.le_capacity_of_mul_energy_restrict_le`: a lower bound for the capacity of `K` from the
-  mass that a measure gives to `K` and the energy of its restriction to `K`.
 
 ## References
 
@@ -36,34 +35,15 @@ bound is usually obtained by conditioning one fixed measure on the neighbourhood
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- A lower bound for capacity by conditioning: if a measure `μ` gives the set `K` a finite nonzero
-mass, and the `s`-energy of its restriction to `K` is at most `c⁻¹ * μ K ^ 2`, then `K` has
-`s`-capacity at least `c`. -/
-theorem le_capacity_of_mul_energy_restrict_le {X : Type*} [PseudoEMetricSpace X]
-    [MeasurableSpace X] {s : ℝ} {K : Set X} {μ : Measure X} {c : ℝ≥0∞} (hK : MeasurableSet K)
-    (h0 : μ K ≠ 0) (htop : μ K ≠ ∞) (h : c * energy s (μ.restrict K) ≤ μ K ^ 2) :
-    c ≤ capacity s K := by
-  have := cond_isProbabilityMeasure_of_finite h0 htop
-  have hcond : (μ.restrict K)[|K] = μ[|K] := by
-    simp [ProbabilityTheory.cond, Measure.restrict_restrict hK]
-  have henergy : energy s μ[|K] ≤ energy s (μ.restrict K) / μ K ^ 2 := by
-    simpa [hcond] using energy_cond_le (μ.restrict K) K s
-  have hcarried : μ[|K] Kᶜ = 0 := by
-    rw [cond_apply hK, inter_compl_self, measure_empty, mul_zero]
-  refine le_trans ?_ (inv_energy_le_capacity μ[|K] hcarried)
-  refine (ENNReal.le_inv_iff_mul_le).2 ((mul_le_mul_right henergy c).trans ?_)
-  rw [← mul_div_assoc]
-  exact ENNReal.div_le_of_le_mul (by simpa using h)
-
 /-- The `s`-energy is lower semicontinuous in the probability measure, for the topology of weak
 convergence. -/
 theorem lowerSemicontinuous_energy {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X]
-    [MeasurableSpace X] [BorelSpace X] (s : ℝ) :
+    [MeasurableSpace X] [OpensMeasurableSpace X] (s : ℝ) :
     LowerSemicontinuous fun μ : ProbabilityMeasure X ↦ energy s (μ : Measure X) := by
   have hk : Continuous fun p : X × X ↦ edist p.1 p.2 ^ (-s) :=
     ENNReal.continuous_rpow_const.comp continuous_edist
@@ -98,13 +78,9 @@ theorem capacity_iInter_of_antitone {X : Type*} [MetricSpace X] [SecondCountable
     ((hyperfilter ℕ).map μ) (Ultrafilter.mem_map.2 (univ_mem' hmem))
   have hlim : Tendsto μ (hyperfilter ℕ) (𝓝 ν) := hν
   have hνK (m : ℕ) : (ν : Measure X) (K m)ᶜ = 0 := by
-    refine (prob_compl_eq_zero_iff (hc m).measurableSet).2 (le_antisymm prob_le_one ?_)
-    refine le_trans ?_ (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hlim
-      (hc m).isClosed)
-    refine le_limsup_of_frequently_le (Eventually.frequently ?_)
+    refine ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (hc m).isClosed ?_ hlim
     filter_upwards [Nat.hyperfilter_le_atTop (eventually_ge_atTop m)] with n hn
-    exact ((prob_compl_eq_zero_iff (hc m).measurableSet).1
-      (measure_mono_null (compl_subset_compl.2 (hK hn)) (hμK n))).ge
+    exact measure_mono_null (compl_subset_compl.2 (hK hn)) (hμK n)
   have hνE : energy s (ν : Measure X) ≤ c⁻¹ :=
     ((lowerSemicontinuous_energy s).isClosed_preimage c⁻¹).mem_of_tendsto hlim (.of_forall hμE)
   refine (ENNReal.le_inv_iff_le_inv.1 hνE).trans (inv_energy_le_capacity (ν : Measure X) ?_)
