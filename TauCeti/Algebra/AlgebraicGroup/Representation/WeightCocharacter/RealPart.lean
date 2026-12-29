@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCoweight
@@ -18,6 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Global
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.NumberTheory.WeilNumber.Embedding
 import TauCeti.NumberTheory.WeilNumber.Power
 
@@ -45,6 +48,10 @@ torus of `N`, they are conjugate under its Weyl group.
 The comparison takes place in `N`, although `γ` and `γ'` need not lie in `N`: their weight
 cocharacters do, and these have the same weight filtration on the faithful representation.
 
+Over `ℂ` the value of the weight cocharacter `λ` of `s` at the positive square root of `q` is
+`q ^ ν`, the positive real part of `s`. So `s λ(√q)⁻¹` is the compact part of `s` in the polar
+decomposition, if `s` is the image of a point of a diagonalizable group.
+
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.HasRealPart.isGeometric`: the real part of a mixed point takes values
@@ -54,11 +61,19 @@ cocharacters do, and these have the same weight filtration on the faithful repre
   cocharacter whose weight spaces are the weight parts of the point, so it is the weight
   cocharacter.
 * `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count`: the weight
-  multiplicities of the real part are the multiplicities of the weights of the point.
+  multiplicities of the real part are the multiplicities of the weights of the point. In
+  `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count_of_conj_semisimplePart`,
+  `ν` is a real part of a conjugate of the semisimple part of the point.
 * `TauCeti.HopfAlgebra.realWeightMultiplicity_eq_of_isGradedPure`: the real parts at two places have
   the same weight multiplicities.
 * `TauCeti.HopfAlgebra.exists_mem_weylGroup_comp_eq_of_isGradedPure`: the real parts at two places
   are conjugate under the Weyl group.
+* `TauCeti.HopfAlgebra.pointsHom_weightCocharacter_eq_mapDomain_realPoint`: over `ℂ`, the value of
+  the weight cocharacter at `√q` is `q ^ ν`.
+* `TauCeti.HopfAlgebra.mapDomain_mul_pointsHom_weightCocharacter_inv`: dividing a mixed point of a
+  diagonalizable group by this value leaves its compact part, and
+  `TauCeti.HopfAlgebra.isCentralPoint_semisimplePart_mul_pointsHom_inv` transfers centrality of the
+  compact part to a point whose semisimple part is conjugate to such a point.
 
 ## References
 
@@ -153,6 +168,20 @@ theorem realWeightMultiplicity_eq_count (hπ : Function.Surjective π)
   rw [count_weightMultiset (hs.isMixed_basePointsRepresentation M),
     realWeightMultiplicity_eq_finrank_cocharacterWeightSpace hψ,
     h.cocharacterWeightSpace_cocharacter_eq_weightPart hπ hs hψ]
+
+/-- Let `γ` be a mixed point, and let `ν` be a real part of a conjugate of its semisimple part. The
+multiplicity of `i` along `ν` is the multiplicity of the weight `i` of `γ`. -/
+theorem realWeightMultiplicity_eq_count_of_conj_semisimplePart (hπ : Function.Surjective π)
+    {γ x : WithConv (H →ₐ[k] k)}
+    (h : HasRealPart ι q π (x * Point.semisimplePart k H k γ * x⁻¹) ν) (hγ : IsMixedPoint q γ)
+    (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] (i : ℤ) :
+    realWeightMultiplicity M π ν i =
+      (weightMultiset q (Comodule.basePointsRepresentation (R := k) (H := H) M γ)).count i := by
+  have hs := isMixedPoint_semisimplePart_iff.mpr hγ
+  have hs' := (isMixedPoint_conj_iff (x := x)).mpr hs
+  rw [h.realWeightMultiplicity_eq_count hπ hs', hs'.count_weightMultiset_eq_finrank,
+    hs.weightCocharacter_mul_mul_inv, finrank_cocharacterWeightSpace_conjCocharacter,
+    hγ.weightCocharacter_semisimplePart, hγ.count_weightMultiset_eq_finrank]
 
 end TauCeti.DiagonalizableGroup.HasRealPart
 
@@ -276,5 +305,98 @@ theorem exists_mem_weylGroup_comp_eq_of_isGradedPure {K : FiniteTypeCommHopfAlgC
     (isGeometric_and_exists_weightFiltration_eq hV hF ha₀ hb₀ h' hf hπ hν').1).mp ?_
   exact fun U _ _ _ _ i ↦
     realWeightMultiplicity_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hπ hν hν' U i
+
+/-! ### The compact part of the polar decomposition -/
+
+section Complex
+
+open TauCeti.Comodule
+
+variable {H : Type} {X : Type v} [CommRing H] [_root_.HopfAlgebra ℂ H] [CommGroup X]
+  {π : H →ₐc[ℂ] MonoidAlgebra ℂ X} {q : ℝ} {c : ℂˣ}
+
+/-- **The value of the weight cocharacter at `√q`.** If a mixed point `s` of a complex group has
+real part `ν` along a homomorphism `D(X) → G`, for example the inclusion of a torus, then the value
+of its weight cocharacter at `√q` is `q ^ ν`. The homomorphism need not be a closed immersion. -/
+theorem pointsHom_weightCocharacter_eq_mapDomain_realPoint {s : WithConv (H →ₐ[ℂ] ℂ)}
+    {ν : Additive X →+ ℝ} (hs : IsMixedPoint q s) (hν : HasRealPart (.id ℂ) q π s ν)
+    (hc : (c : ℂ) = (√q : ℝ)) :
+    pointsHom ℂ hs.weightCocharacter c = mapDomain π (toConv (point (realPoint q ν))) := by
+  classical
+  have hq : 0 < q := zero_lt_one.trans hs.one_lt
+  obtain ⟨n, hn, t, ht, hνt⟩ := (hasRealPart_iff _ q π).mp hν
+  -- It suffices to compare the actions on weight vectors `v` for `D(X)` in representations `M`.
+  refine ofConv_injective (AlgHom.ext fun y ↦ ?_)
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := ℂ) y
+  refine eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _ (LinearMap.ext fun z ↦ ?_)
+    (matrixCoefficient_mem_subalgebra φ m)
+  induction z using TensorProduct.inductionOn_iSup
+    (DiagonalizableGroup.isInternal_weightSpace M π.toCoalgHom).submodule_iSup_eq_top with
+  | zero => simp only [map_zero]
+  | add z z' hz hz' => rw [map_add, map_add, hz, hz']
+  | tmul χ a v hv =>
+    rcases eq_or_ne v 0 with rfl | hv₀
+    · simp only [TensorProduct.tmul_zero, map_zero]
+    -- The eigenvalue `χ(t)` of `s ^ n` on `v` is a Weil number, and its weight is `2 ν(χ)`.
+    have hv' : basePointsRepresentation M (s ^ n) v = ((charOfPoint t.ofConv χ : ℂˣ) : ℂ) • v := by
+      rw [ht]
+      exact basePointsRepresentation_mapDomain_of_mem_weightSpace π t hv
+    obtain ⟨i, hi⟩ := isMixed_iff_forall_hasEigenvalue.mp
+      (((isMixedPoint_pow_iff hn hq.le).mpr hs).isMixed_basePointsRepresentation M) _
+      (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hv', hv₀⟩)
+    have hνi : 2 * ν (.ofMul χ) = i := by
+      have h₁ := (((isWeilNumber_pow_left_iff hn hq.le).mp hi).isIotaPure (.id ℂ)).iotaWeight_eq
+      rw [iotaWeight_apply_eq_two_mul_realPart, ← hνt] at h₁
+      push_cast [AddMonoidHom.smul_apply, nsmul_eq_mul] at h₁
+      exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hn) (by linarith)
+    have hvi : v ∈ hs.weightCocharacter.cocharacterWeightSpace M i := by
+      rw [hs.cocharacterWeightSpace_weightCocharacter, ← weightPart_pow hn hq.le, ← map_pow]
+      exact mem_weightPart_of_apply_eq_smul hi hv'
+    rw [endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace _ c a hvi, mapDomain_apply,
+      ofConv_toConv, ofConv_toConv,
+      DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace M π _ a hv]
+    -- Both sides are `v`, scaled by `(√q) ^ i` and by `q ^ ν(χ)`, where `ν(χ) = i / 2`.
+    have hνi' : ν (.ofMul χ) = i / 2 := by linarith
+    simp [← charOfPoint_apply_coe, coe_realPoint_apply hq, hνi',
+      Real.rpow_div_two_eq_sqrt _ hq.le, hc]
+
+/-- **The compact part of a mixed point.** Let `t` be a point of a diagonalizable group `D(X)` whose
+image in a complex group is mixed, with weight cocharacter `λ`. Then the product of this image and
+`λ(√q)⁻¹` is the image of the compact part of `t` in the polar decomposition. -/
+theorem mapDomain_mul_pointsHom_weightCocharacter_inv {t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)}
+    (hs : IsMixedPoint q (mapDomain π t)) (hc : (c : ℂ) = (√q : ℝ)) :
+    mapDomain π t * (pointsHom ℂ hs.weightCocharacter c)⁻¹ =
+      mapDomain π (toConv (point (Circle.toUnits.comp (compactPart (charOfPoint t.ofConv))))) := by
+  rw [pointsHom_weightCocharacter_eq_mapDomain_realPoint hs
+    (hasRealPart_mapDomain (.id ℂ) q π t) hc, mul_inv_eq_iff_eq_mul, ← map_mul]
+  congr 1
+  refine pointsMulEquiv.injective ?_
+  simp only [map_mul, pointsMulEquiv_apply, charOfPoint_point]
+  exact (compactPart_mul_realPoint (zero_lt_one.trans hs.one_lt) hs.one_lt.ne' _).symm
+
+/-- Let the semisimple part of a mixed point `γ` of a complex group be conjugate to the image of a
+point `t` of a diagonalizable group. If the image of the compact part of `t` is central, then so is
+the point `γ_ss λ(√q)⁻¹`, where `λ` is the weight cocharacter of `γ`. -/
+theorem isCentralPoint_semisimplePart_mul_pointsHom_inv {γ x : WithConv (H →ₐ[ℂ] ℂ)}
+    {t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)} (hγ : IsMixedPoint q γ)
+    (ht : x * Point.semisimplePart ℂ H ℂ γ * x⁻¹ = mapDomain π t) (hc : (c : ℂ) = (√q : ℝ))
+    (hs : IsCentralPoint
+      (mapDomain π (toConv (point (Circle.toUnits.comp (compactPart (charOfPoint t.ofConv))))))) :
+    IsCentralPoint (Point.semisimplePart ℂ H ℂ γ * (pointsHom ℂ hγ.weightCocharacter c)⁻¹) := by
+  have hs₀ : IsMixedPoint q (mapDomain π t) :=
+    ht ▸ isMixedPoint_conj_iff.mpr (isMixedPoint_semisimplePart_iff.mpr hγ)
+  have hl : hs₀.weightCocharacter = hγ.weightCocharacter.conjCocharacter x := by
+    rw [← hγ.weightCocharacter_semisimplePart, ← IsMixedPoint.weightCocharacter_mul_mul_inv]
+    congr 1
+    exact ht.symm
+  rw [← mapDomain_mul_pointsHom_weightCocharacter_inv hs₀ hc, hl, pointsHom_conjCocharacter,
+    ← ht] at hs
+  simp only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at hs
+  -- The central point in `hs` is the conjugate by `x` of the point in question, so they are equal.
+  rw [conj_inv, conj_mul] at hs
+  rwa [← (isConj_iff.mpr ⟨x, rfl⟩).eq_of_right_mem_center
+    (center_le_center (mem_center.mpr hs))] at hs
+
+end Complex
 
 end TauCeti.HopfAlgebra
