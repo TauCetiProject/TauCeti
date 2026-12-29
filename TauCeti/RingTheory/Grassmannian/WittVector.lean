@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.RingTheory.Grassmannian.SMulTop
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Grassmannian.BaseChange
 import TauCeti.RingTheory.WittVector.Quotient
 
@@ -151,12 +150,7 @@ variable {S : Type*} [CommRing S] [PerfectRing S p] (hS : (p : S) = 0) {ι : Typ
 the Grassmannian of `Sᶥ`. -/
 noncomputable def wittReductionPiEquiv :
     G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}) ≃ G(k, ι → S; S) :=
-  letI := Fintype.ofFinite ι
-  letI := Classical.decEq ι
-  -- Both sides are Grassmannians of extensions of scalars of `ℤᶥ`.
-  ((TensorProduct.piScalarRight ℤ _ _ ι).symm.grassmannianCongr.trans
-    (mapEquiv (WittVector.quotientPEquivOfNatCastEqZero hS).toIntAlgEquiv)).trans
-    (TensorProduct.piScalarRight ℤ S S ι).grassmannianCongr
+  piMapEquiv (WittVector.quotientPEquivOfNatCastEqZero hS)
 
 /-- `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
 @[simp]
@@ -164,21 +158,8 @@ theorem mem_wittReductionPiEquiv_iff
     {N : G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)})} {x : ι → 𝕎 S} :
     (fun i ↦ (x i).coeff 0) ∈ (wittReductionPiEquiv hS N).toSubmodule ↔
       (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
-  let := Fintype.ofFinite ι
-  let := Classical.decEq ι
-  let Q := 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}
-  let e : Q ≃ₐ[ℤ] S := (WittVector.quotientPEquivOfNatCastEqZero hS).toIntAlgEquiv
-  have hx : (TensorProduct.piScalarRight ℤ S S ι).symm (fun i ↦ (x i).coeff 0) =
-      e.toAlgHom.toLinearMap.rTensor (ι → ℤ)
-        ((TensorProduct.piScalarRight ℤ Q Q ι).symm fun i ↦ Ideal.Quotient.mk _ (x i)) := by
-    rw [LinearEquiv.symm_apply_eq, TensorProduct.piScalarRight_rTensor Q,
-      LinearEquiv.apply_symm_apply]
-    exact funext fun i ↦ (WittVector.quotientPEquivOfNatCastEqZero_mk hS (x i)).symm
-  rw [wittReductionPiEquiv, Equiv.trans_apply, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    Submodule.mem_map_equiv, hx, Equiv.trans_apply, mapEquiv_apply,
-    rTensor_mem_map_iff_of_injective e.injective,
-    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
-    LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+  simp_rw [wittReductionPiEquiv, ← WittVector.quotientPEquivOfNatCastEqZero_mk hS,
+    mem_piMapEquiv_iff]
 
 end Pi
 
