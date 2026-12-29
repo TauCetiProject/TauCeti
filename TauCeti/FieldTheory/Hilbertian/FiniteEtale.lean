@@ -11,8 +11,8 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.Field
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
-import TauCeti.RingTheory.AdjoinRoot.Minpoly
-import TauCeti.RingTheory.Spectrum.Prime.FiberDimension
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Fibres of finite étale algebras and specializations of a polynomial
@@ -63,9 +63,9 @@ theorem exists_monic_irreducible_map_forall_isField_tensorProduct {R A B : Type*
   -- The fraction fields `F` of `R` and `A`, and `L` of `B`.
   let F := FractionRing R
   let L := FractionRing B
-  let : Algebra A F := (IsLocalization.lift (M := M) (S := A) (g := algebraMap R F)
-    fun y : M ↦ IsLocalization.map_units F (⟨y, hM y.property⟩ : R⁰)).toAlgebra
-  have : IsScalarTower R A F := .of_algebraMap_eq fun x ↦ (IsLocalization.lift_eq _ x).symm
+  let : Algebra A F := IsLocalization.localizationAlgebraOfSubmonoidLe A F M R⁰ hM
+  have : IsScalarTower R A F :=
+    IsLocalization.localization_isScalarTower_of_submonoid_le A F M R⁰ hM
   have : IsFractionRing A F := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization M A F
   let : Algebra R B := Algebra.compHom B (algebraMap R A)
   -- The `R`-algebra structure of `B` is this composite by definition.

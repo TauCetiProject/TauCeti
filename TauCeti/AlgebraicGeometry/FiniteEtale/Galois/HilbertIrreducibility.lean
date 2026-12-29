@@ -130,9 +130,10 @@ theorem exists_rationalPoint_connectedSpace_pullback (Y : FiniteEtaleScheme W)
     let := (hfB K (ht f (by simp)).2).toField
     have : ConnectedSpace
         (PrimeSpectrum ((CommAlgCat.FiniteEtale.baseChange A K).obj B.unop).obj) :=
+      -- `baseChange` has underlying ring `K ⊗[A] B` by definition.
       inferInstanceAs (ConnectedSpace (PrimeSpectrum (K ⊗[A] B.unop.obj)))
-    have : IsConnected (((CommAlgCat.FiniteEtale.baseChange A K).op ⋙ spec (.of K)).obj B) :=
-      (isConnected_spec_obj_iff _ _).mpr this
+    have : IsConnected (((CommAlgCat.FiniteEtale.baseChange A K).op ⋙ spec (.of K)).obj B) := by
+      rwa [Functor.comp_obj, Functor.op_obj, isConnected_spec_obj_iff]
     exact (isConnected_iff_connectedSpace _).mp <| .of_iso <|
       (baseChangeOpCompSpecIso A K).app B ≪≫ (pullback _).mapIso e ≪≫
         ((pullbackComp (Spec.map (CommRingCat.ofHom ev)) i).app Y).symm
@@ -197,8 +198,8 @@ theorem hilbert_full_quotient :
   obtain ⟨t, a, hat, htV, ha⟩ :=
     exists_rationalPoint_forall_range_comp_mapAutFiberPath_eq j S hV hVne φ hφ
   have hap : a ≫ j ≫ 𝔸(σ; Spec (.of K)) ↘ Spec (.of K) = 𝟙 _ := by
-    rw [reassoc_of% hat, AffineSpace.homOfAlgebra_over, Algebra.algebraMap_self]
-    exact Spec.map_id _
+    rw [reassoc_of% hat, AffineSpace.homOfAlgebra_over, Algebra.algebraMap_self,
+      CommRingCat.ofHom_id, Spec.map_id]
   refine ⟨t, a, hat, htV, fun hz hx₀ γ ↦ ?_⟩
   intro s
   have hs : Function.Surjective s := by

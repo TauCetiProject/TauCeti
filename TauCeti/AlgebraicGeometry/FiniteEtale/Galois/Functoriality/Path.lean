@@ -142,6 +142,7 @@ theorem range_mapAutFiberSection (s : S ⟶ T) {z₀ : Spec (.of Ω') ⟶ S} {x�
     (mapAutFiberSection f s hs hf hx γ).toMonoidHom.range =
       (mapAutFiberPath s hs γ).toMonoidHom.range := by
   ext τ
+  rw [MonoidHom.mem_range, MonoidHom.mem_range]
   -- The two homomorphisms differ by the conjugation along the image of `γ` in `S`.
   exact (mapFiberIso f hf hx γ).symm.conjAut.toEquiv.exists_congr fun σ ↦ Eq.congr_left <|
     (mapAutFiberSection_apply f s hs hf hx γ σ).trans (mapAutFiberPath_apply s hs γ _).symm

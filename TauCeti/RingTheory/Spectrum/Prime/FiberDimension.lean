@@ -16,7 +16,6 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.LocalRing.Localization
-import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Fibre dimensions of finite modules
@@ -26,9 +25,6 @@ In particular, the fibre dimension function of a base-changed module is the pull
 original dimension function on prime spectra. No flatness of the change of scalars is needed.
 
 The fibre of a product of finite modules has dimension the sum of the dimensions of the fibres.
-
-The fibres of a finite flat module over a domain, over any field, have dimension the rank of the
-module.
 
 Over a Jacobson ring the fibre dimensions of a finite module are determined by its closed fibres:
 if all closed points specializing a prime `p` have fibre dimension `k`, then so does `p`. This is
@@ -112,15 +108,6 @@ theorem finrank_fiber_eq_of_forall_isMaximal [IsJacobsonRing R] {k : ℕ}
       exact Nat.lt_succ_self j
 
 end Ideal
-
-/-- The fibre of a finite flat module over a domain `R` at any field over `R` has dimension the rank
-of the module. For torsion-free modules over a normal Noetherian domain and a kernel of height at
-most one see `Module.finrank_tensorProduct_of_height_ker_le_one`. -/
-theorem Module.finrank_tensorProduct_of_flat {R : Type*} [CommRing R] [IsDomain R] (M : Type*)
-    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (K : Type*) [Field K]
-    [Algebra R K] : finrank K (K ⊗[R] M) = finrank R M := by
-  rw [← rankAtStalk_eq_finrank_of_isDomain (K ⊗[R] M) ⊥, rankAtStalk_baseChange,
-    rankAtStalk_eq_finrank_of_isDomain]
 
 /-- **Nakayama's lemma.** The minimal number of generators of a finite module over a local ring is
 the dimension of its closed fibre. The field `K` may be any extension of the residue field. The ring

@@ -53,13 +53,14 @@ image of `σ` lies in `τ • V`, a contradiction.
 
 The same stabilisers give the following complement: for an open subgroup `U` of `Aut F` there is one
 connected object `Y` such that every subgroup of `Aut F` acting transitively on the fibre of `Y`
-generates `Aut F` together with `U`. So surjectivity of a homomorphism to `Aut F` modulo `U` is
-tested by the connectedness of a single object.
+generates `Aut F` together with `U`. So if the image of a homomorphism to `Aut F` acts transitively
+on the fibre of `Y`, that image and `U` together generate `Aut F`.
 
 ## Main results
 
-* `CategoryTheory.PreGaloisCategory.exists_isConnected_forall_codisjoint`: a connected object whose
-  fibre detects the subgroups of `Aut F` generating `Aut F` together with a given open subgroup.
+* `CategoryTheory.PreGaloisCategory.exists_isConnected_forall_codisjoint`: a connected object `Y`
+  such that every subgroup of `Aut F` transitive on the fibre of `Y` generates `Aut F` together with
+  a given open subgroup.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_surjective_iff`: the homomorphism
   `Aut F →* Aut (P ⋙ F)` is surjective if and only if `P` preserves connectedness.
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_injective_iff`: the homomorphism
@@ -230,9 +231,9 @@ theorem mem_range_mapAut_whiskeringLeft_iff [FiberFunctor (P ⋙ F)] (τ : Aut (
   exact hY (show τ⁻¹ * φ σ ∈ MulAction.stabilizer _ y by
     rw [MulAction.mem_stabilizer_iff, mul_smul, hσ, inv_smul_smul]) (by simp)
 
-/-- **Testing generation modulo an open subgroup on one connected object.** For an open subgroup `U`
-of `Aut F` there is a connected object `Y` such that every subgroup `G` of `Aut F` acting
-transitively on the fibre of `Y` satisfies `G ⊔ U = ⊤`. -/
+/-- **A connected object whose transitive subgroups generate modulo an open subgroup.** For an open
+subgroup `U` of `Aut F` there is a connected object `Y` such that every subgroup `G` of `Aut F`
+acting transitively on the fibre of `Y` satisfies `G ⊔ U = ⊤`. -/
 theorem exists_isConnected_forall_codisjoint {U : Subgroup (Aut F)}
     (hU : IsOpen (U : Set (Aut F))) :
     ∃ Y : C, IsConnected Y ∧ ∀ G : Subgroup (Aut F), MulAction.IsPretransitive G (F.obj Y) →

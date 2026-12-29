@@ -33,9 +33,6 @@ under `g` of the roots of `f` when `f` is irreducible: it divides `p` exactly wh
 * `IsAdjoinRootMonic.minpoly_root`: over any commutative ring, the minimal polynomial of the root
   of a presentation `h : IsAdjoinRootMonic S f` is `f`; `AdjoinRoot.minpoly_root_of_monic` is the
   case `S = AdjoinRoot f`.
-* `Polynomial.isField_of_irreducible_of_aeval_eq_zero`: a nonzero finite `K`-algebra of dimension
-  at most `deg f` in which the irreducible polynomial `f` has a root is a field, namely
-  `K[X] ⧸ (f)`.
 * `AdjoinRoot.norm_mk_minpoly_pow` computes the norm of a polynomial evaluated in any
   extension from its norm modulo the minimal polynomial.
 -/
@@ -110,25 +107,6 @@ theorem irreducible_minpoly {f : K[X]} (x : AdjoinRoot f) (hf : Irreducible f) :
 theorem minpoly_root_of_monic {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic) :
     minpoly R (root f) = f := by
   simpa using (AdjoinRoot.isAdjoinRootMonic f hf).minpoly_root
-
-/-- If an irreducible polynomial `f` over a field `K` has a root in a nonzero `K`-algebra `A` of
-finite dimension at most `deg f`, then `A` is a field: the homomorphism from `K[X] ⧸ (f)` to `A`
-given by the root is an isomorphism. -/
-theorem _root_.Polynomial.isField_of_irreducible_of_aeval_eq_zero {A : Type*} [Ring A]
-    [Algebra K A] [Nontrivial A] [Module.Finite K A] {f : K[X]} (hf : Irreducible f) {a : A}
-    (ha : aeval a f = 0) (hA : Module.finrank K A ≤ f.natDegree) : IsField A := by
-  have := Fact.mk hf
-  -- `liftAlgHom` needs a commutative target; by definition `AdjoinRoot f` is this quotient.
-  let φ : AdjoinRoot f →ₐ[K] A := Ideal.Quotient.liftₐ (Ideal.span {f}) (aeval a) fun p hp ↦ by
-    obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
-    rw [map_mul, ha, zero_mul]
-  have := (powerBasis hf.ne_zero).finite
-  have hdim : Module.finrank K (AdjoinRoot f) = f.natDegree :=
-    (powerBasis hf.ne_zero).finrank.trans (powerBasis_dim hf.ne_zero)
-  have hinj : Function.Injective φ.toLinearMap := φ.toRingHom.injective
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hinj) (hdim ▸ hA))).mp hinj
-  exact (MulEquiv.ofBijective φ ⟨hinj, hsurj⟩).symm.isField (Field.toIsField _)
 
 open IntermediateField in
 open scoped IntermediateField in

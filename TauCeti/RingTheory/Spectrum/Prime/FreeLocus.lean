@@ -88,7 +88,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
   most `n` is a direct factor of a module of constant rank `n`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
-* `Module.finrank_quotient_tensorProduct_eq_finrank`: over a domain, that rank is `finrank R M`.
+* `Module.finrank_tensorProduct_of_flat`: the base change of a finite flat module over a domain to
+  any domain, for example to a field, has the same rank.
 * `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
   nontrivial ring has `Module.finrank` equal to `n`.
 * `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
@@ -465,13 +466,15 @@ theorem finrank_quotient_tensorProduct_eq_rankAtStalk {R : Type*} (M : Type*) [C
     Nat.cast_id]
 
 open scoped TensorProduct in
-/-- Over a domain `R`, the reduction of a finite flat module `M` modulo a maximal ideal `P` has
-dimension `finrank R M` over `R ⧸ P`. -/
-theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
-    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
-    [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
-  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans
-    (rankAtStalk_eq_finrank_of_isDomain M _)
+/-- The base change of a finite flat module over a domain `R` to any domain `K` over `R`, for
+example the quotient by a maximal ideal, has the rank of the module. For torsion-free modules over a
+normal Noetherian domain and a kernel of height at most one see
+`Module.finrank_tensorProduct_of_height_ker_le_one`. -/
+theorem finrank_tensorProduct_of_flat {R : Type*} [CommRing R] [IsDomain R] (M : Type*)
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (K : Type*) [CommRing K]
+    [IsDomain K] [Algebra R K] : finrank K (K ⊗[R] M) = finrank R M := by
+  rw [← rankAtStalk_eq_finrank_of_isDomain (K ⊗[R] M) ⊥, rankAtStalk_baseChange,
+    rankAtStalk_eq_finrank_of_isDomain]
 
 end Module
 

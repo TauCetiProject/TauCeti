@@ -73,6 +73,7 @@ theorem AlgebraicGeometry.IsOpenImmersion.exists_specMap_away_comp_eq {R : Type 
     PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
       (Set.mem_range_self (f := j) x) j.isOpenEmbedding.isOpen_range
   let ι := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))
+  -- On points `ι` is `PrimeSpectrum.comap` by definition (`Spec.map_apply`).
   have hι : Set.range ι = (PrimeSpectrum.basicOpen f : Set (PrimeSpectrum R)) :=
     PrimeSpectrum.localization_away_comap_range _ f
   have hle : Set.range ι ⊆ Set.range j := hι.trans_subset hf
@@ -108,12 +109,14 @@ theorem exists_comp_eq_algebraMap_away_of_isOpenImmersion (q : Ideal S) [hq : q.
     ∃ f ∉ q.comap φ, ∃ ψ : S →+* Localization.Away f, ψ.comp φ = algebraMap R _ := by
   obtain ⟨f, i, -, hi, z, hz⟩ :=
     IsOpenImmersion.exists_specMap_away_comp_eq (Spec.map (CommRingCat.ofHom φ)) ⟨q, hq⟩
-  refine ⟨f, fun hf ↦ z.isPrime.ne_top (z.asIdeal.eq_top_of_isUnit_mem ?_
-    (IsLocalization.Away.algebraMap_isUnit f)), (Spec.preimage i).hom, ?_⟩
-  · have h := congrArg (fun p : PrimeSpectrum R ↦ f ∈ p.asIdeal) <|
-      (congrArg (Spec.map (CommRingCat.ofHom φ)) hz).symm.trans <|
-        (Scheme.Hom.comp_apply i _ z).symm.trans (congrArg (· z) hi)
-    exact h.mp hf
+  refine ⟨f, ?_, (Spec.preimage i).hom, ?_⟩
+  · -- The image of `q` in `Spec R` is that of the point `z` of `Spec R_f`, so it lies in `D(f)`.
+    have h : PrimeSpectrum.comap φ ⟨q, hq⟩ ∈ PrimeSpectrum.basicOpen f := by
+      rw [← hz, ← CommRingCat.hom_ofHom φ, ← Spec.map_apply, ← Scheme.Hom.comp_apply, hi,
+        Spec.map_apply, CommRingCat.hom_ofHom, ← SetLike.mem_coe,
+        ← PrimeSpectrum.localization_away_comap_range (Localization.Away f) f]
+      exact Set.mem_range_self _
+    rwa [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal] at h
   have h : CommRingCat.ofHom φ ≫ Spec.preimage i =
       CommRingCat.ofHom (algebraMap R (Localization.Away f)) :=
     Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, hi])
