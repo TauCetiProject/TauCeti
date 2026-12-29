@@ -60,15 +60,6 @@ namespace TauCeti.RealHyperbolic
 
 /-! ### The rotation subgroup is `SO(n)` -/
 
-/-- `diag(1, A)` preserves the Lorentz form exactly when `A` is orthogonal. -/
-theorem forall_lorentz_cornerBlockSucc_mulVec_eq_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
-    (∀ x y, lorentz (cornerBlockSucc 1 A *ᵥ x) (cornerBlockSucc 1 A *ᵥ y) = lorentz x y) ↔
-      A ∈ orthogonalGroup (Fin n) ℝ := by
-  have hA : star A = Aᵀ := by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-  rw [forall_lorentz_mulVec_eq_iff, ← conjTranspose_eq_transpose_of_trivial,
-    ← star_eq_conjTranspose, lorentzMatrix_eq_cornerBlockSucc, mem_orthogonalGroup_iff']
-  simp [hA]
-
 /-- A map into `SO₀(n, 1)` is continuous exactly when its matrix is. -/
 theorem continuous_lorentzGroup_iff {n : ℕ} {X : Type*} [TopologicalSpace X]
     {f : X → lorentzGroup n} :
@@ -139,15 +130,6 @@ private theorem toGL_mem_unitaryGroupOf {n : ℕ} (g : lorentzGroup n) :
     SpecialLinearGroup.coe_GL_coe_matrix]
   exact forall_lorentz_mulVec_eq_iff.mp (lorentz_mulVec g)
 
-/-- For `g ∈ SO₀(n, 1)`, `(g⁻¹)ᵀ = J g J`. -/
-private theorem transpose_inv_eq_mul_mul {n : ℕ} (g : lorentzGroup n) :
-    (g : SpecialLinearGroup (Fin (n + 1)) ℝ)⁻¹.val.transpose =
-      lorentzMatrix n * (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val * lorentzMatrix n := by
-  have h := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf (toGL_mem_unitaryGroupOf g)
-  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, ← map_inv,
-    SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.coe_GL_coe_matrix] at h
-  rw [h, Matrix.mul_assoc, lorentzMatrix_mul_self, Matrix.mul_one]
-
 /-- The inverse transpose of an element of `SO₀(n, 1)` is in `SO₀(n, 1)`. -/
 private theorem transpose_inv_mem {n : ℕ} (g : lorentzGroup n) :
     (g : SpecialLinearGroup (Fin (n + 1)) ℝ)⁻¹.transpose ∈ lorentzGroup n := by
@@ -159,12 +141,9 @@ private theorem transpose_inv_mem {n : ℕ} (g : lorentzGroup n) :
       SpecialLinearGroup.coe_GL_coe_matrix] at h
     rw [forall_lorentz_mulVec_eq_iff, SpecialLinearGroup.coe_transpose]
     exact h
-  · have ho : lorentzMatrix n *ᵥ basePoint n = basePoint n := by simp [basePoint_eq_cons]
-    have hz (x : Fin (n + 1) → ℝ) : (lorentzMatrix n *ᵥ x) 0 = x 0 := by
-      simp [lorentzMatrix_def, mulVec_diagonal]
-    rw [SpecialLinearGroup.coe_transpose, transpose_inv_eq_mul_mul, ← mulVec_mulVec,
-      ← mulVec_mulVec, ho, hz, ← orbitMap_def]
-    exact (mem_hyperboloid.mp (orbitMap_mem_hyperboloid n g)).2
+  · simpa only [orbitMap_def, Subgroup.coe_inv, SpecialLinearGroup.coe_transpose,
+      basePoint_def, mulVec_single_one, col_apply, transpose_apply] using
+      (mem_hyperboloid.mp (orbitMap_mem_hyperboloid n g⁻¹)).2
 
 /-- **The Cartan involution** `θ(g) = (g⁻¹)ᵀ` of `SO₀(n, 1)`, an automorphism of topological
 groups. -/
@@ -203,7 +182,11 @@ theorem coe_cartanInvolution {n : ℕ} (g : lorentzGroup n) :
 theorem coe_cartanInvolution_eq_mul_mul {n : ℕ} (g : lorentzGroup n) :
     (cartanInvolution n g : SpecialLinearGroup (Fin (n + 1)) ℝ).val =
       lorentzMatrix n * (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val * lorentzMatrix n := by
-  rw [coe_cartanInvolution, SpecialLinearGroup.coe_transpose, transpose_inv_eq_mul_mul]
+  have h := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf (toGL_mem_unitaryGroupOf g)
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, ← map_inv,
+    SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.coe_GL_coe_matrix] at h
+  rw [coe_cartanInvolution, SpecialLinearGroup.coe_transpose, h, Matrix.mul_assoc,
+    lorentzMatrix_mul_self, Matrix.mul_one]
 
 /-- `θ` is an involution. -/
 @[simp]

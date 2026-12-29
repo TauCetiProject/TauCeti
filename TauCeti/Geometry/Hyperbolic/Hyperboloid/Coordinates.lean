@@ -225,6 +225,15 @@ theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n
   simpa [lorentz_eq_dotProduct_lorentzMatrix_mulVec] using
     (transpose_map_mul_mul_eq_self_iff (σ := RingHom.id ℝ) (Q := lorentzMatrix n) (g := M)).symm
 
+/-- `diag(1, A)` preserves the Lorentz form exactly when `A` is orthogonal. -/
+theorem forall_lorentz_cornerBlockSucc_mulVec_eq_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
+    (∀ x y, lorentz (cornerBlockSucc 1 A *ᵥ x) (cornerBlockSucc 1 A *ᵥ y) = lorentz x y) ↔
+      A ∈ orthogonalGroup (Fin n) ℝ := by
+  have hA : star A = Aᵀ := by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  rw [forall_lorentz_mulVec_eq_iff, ← conjTranspose_eq_transpose_of_trivial,
+    ← star_eq_conjTranspose, lorentzMatrix_eq_cornerBlockSucc, mem_orthogonalGroup_iff']
+  simp [hA]
+
 /-! ### The hyperboloid and the base point -/
 
 /-- The hyperboloid model `ℍⁿ = {x | [x, x] = 1, x₀ > 0}`: the preimage of
@@ -476,14 +485,12 @@ theorem cornerBlockSucc_submatrix_of_mem_rotationSubgroup {n : ℕ} {g : lorentz
       ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) 0 = x 0 := by
     rw [← lorentz_basePoint_left x, ← lorentz_mulVec g (basePoint n) x, hg,
       lorentz_basePoint_left]
-  ext i j
-  cases i using Fin.cases with
-  | zero =>
-    have h := hrow (Pi.single j 1)
-    rw [mulVec_single_one, col_apply] at h
-    rw [h]
-    cases j using Fin.cases <;> simp [Fin.succ_ne_zero]
-  | succ i => cases j using Fin.cases <;> simp [hcol]
+  apply Matrix.ext_fin_succ
+  · simp [hcol]
+  · intro j
+    simpa [mulVec_single_one] using (hrow (Pi.single j.succ 1)).symm
+  · simp [hcol]
+  · simp
 
 /-- `K` is the stabilizer of the base point for the action of `SO₀(n, 1)` on `ℍⁿ`. -/
 theorem rotationSubgroup_eq_stabilizer (n : ℕ) :
