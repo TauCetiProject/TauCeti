@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -24,6 +24,25 @@ as the spectral parameter escapes to infinity in the closed right half-plane. In
 by parts gives uniform decay for smooth compactly supported functions, and the Laplace
 kernel is uniformly bounded by one on the half-plane. Smooth approximation in `L¹` extends
 the limit to arbitrary integrable functions.
+
+The same decay holds in the closed half-plane `x ≤ Re s` for a function `f` whose Laplace integral
+converges absolutely on the line `Re s = x`, and in every closed half-plane for the integral over a
+bounded interval, by translating the parameter.
+
+## Main results
+
+* `TauCeti.tendsto_integral_Ici_smul_cexp_neg_mul_cocompact`,
+  `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact`: decay in `0 ≤ Re z`, for
+  integrable functions on `[0, ∞)` and on `(0, t]`.
+* `TauCeti.HasLaplace.tendsto_integral_Ioi_cocompact`: decay of an absolutely convergent transform
+  in the closed half-plane to the right of a point of convergence.
+* `TauCeti.tendsto_intervalIntegral_cexp_neg_mul_smul_cocompact_of_le_re`: decay of the truncated
+  transform in every closed half-plane `x ≤ Re s`.
+
+## References
+
+* G. Doetsch, *Introduction to the Theory and Application of the Laplace Transformation*, Springer
+  (1974), §23, Theorems 23.6 and 23.7, pp. 145–146.
 -/
 
 public section
@@ -143,5 +162,52 @@ theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact {f : ℝ → E} {t 
       by_cases h0 : s ∈ Ici 0
       · rw [indicator_of_mem h0, indicator_of_notMem hs, smul_zero]
       · rw [indicator_of_notMem h0]
+
+/-! ### Decay in a translated half-plane -/
+
+/-- Translation by `s₀` maps the filter at infinity of the closed half-plane `Re s₀ ≤ Re s` to that
+of the closed right half-plane. -/
+private theorem tendsto_sub_cocompact_inf_principal (s₀ : ℂ) :
+    Tendsto (fun s : ℂ ↦ s - s₀) (cocompact ℂ ⊓ 𝓟 {s : ℂ | s₀.re ≤ s.re})
+      (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}) :=
+  ((Homeomorph.subRight s₀).isClosedEmbedding.tendsto_cocompact).inf
+    (tendsto_principal_principal.mpr fun s (hs : s₀.re ≤ s.re) ↦ by simpa using hs)
+
+omit [CompleteSpace E] in
+/-- The Laplace integrand at `s` is the integrand at `s - s₀` of the damped function
+`t ↦ e^{-s₀t} f(t)`. -/
+private theorem cexp_neg_sub_mul_smul_cexp_neg_mul_smul (f : ℝ → E) (s s₀ : ℂ) (t : ℝ) :
+    exp (-(s - s₀) * t) • exp (-s₀ * t) • f t = exp (-s * t) • f t := by
+  rw [smul_smul, ← Complex.exp_add]
+  ring_nf
+
+/-- **Decay of an absolutely convergent Laplace transform** (Doetsch, Theorems 23.6 and 23.7). If
+the Laplace integral of `f` converges absolutely at `s₀`, then `∫₀^∞ e^{-st} f(t) dt` tends to `0`
+as `|s| → ∞` in the closed half-plane `Re s₀ ≤ Re s`. -/
+theorem HasLaplace.tendsto_integral_Ioi_cocompact {f : ℝ → E} {s₀ : ℂ} {F : E}
+    (h : HasLaplace f s₀ F) :
+    Tendsto (fun s : ℂ ↦ ∫ t : ℝ in Ioi 0, exp (-s * t) • f t)
+      (cocompact ℂ ⊓ 𝓟 {s : ℂ | s₀.re ≤ s.re}) (𝓝 0) := by
+  refine ((tendsto_integral_Ici_smul_cexp_neg_mul_cocompact
+    ((integrableOn_Ici_iff_integrableOn_Ioi).mpr h.integrable)).comp
+    (tendsto_sub_cocompact_inf_principal s₀)).congr fun s ↦ ?_
+  simp only [Function.comp_apply, cexp_neg_sub_mul_smul_cexp_neg_mul_smul,
+    integral_Ici_eq_integral_Ioi]
+
+/-- **Decay of a truncated Laplace transform.** If `f` is integrable on `(0, T]`, then
+`∫₀^T e^{-st} f(t) dt` tends to `0` as `|s| → ∞` in every closed half-plane `x ≤ Re s`. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_smul_cocompact_of_le_re {f : ℝ → E} {T : ℝ}
+    (hT : 0 ≤ T) (hf : IntegrableOn f (Ioc 0 T)) (x : ℝ) :
+    Tendsto (fun s : ℂ ↦ ∫ t in (0 : ℝ)..T, exp (-s * t) • f t)
+      (cocompact ℂ ⊓ 𝓟 {s : ℂ | x ≤ s.re}) (𝓝 0) := by
+  have hi : IntegrableOn (fun t : ℝ ↦ exp (-(x : ℂ) * t) • f t) (Ioc 0 T) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
+      ((intervalIntegrable_cexp_neg_mul_smul_iff (x : ℂ)).mpr
+        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mpr hf))
+  have hshift := tendsto_sub_cocompact_inf_principal (x : ℂ)
+  rw [ofReal_re] at hshift
+  refine ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hT hi).comp hshift).congr
+    fun s ↦ ?_
+  simp only [Function.comp_apply, cexp_neg_sub_mul_smul_cexp_neg_mul_smul]
 
 end TauCeti

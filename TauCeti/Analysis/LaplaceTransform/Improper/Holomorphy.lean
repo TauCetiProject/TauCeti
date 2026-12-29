@@ -40,6 +40,9 @@ then identically `0`.
 
 ## Main results
 
+* `TauCeti.HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le`: the explicit bound
+  `C (1 + R / δ) e^{-δT}` for the error of the truncation at `T`, where `δ ≤ Re (s - s₀)` and
+  `‖s - s₀‖ ≤ R`.
 * `TauCeti.HasImproperLaplace.tendstoUniformlyOn`,
   `TauCeti.HasImproperLaplace.tendstoLocallyUniformlyOn`: if the improper integral converges at
   `s₀`, the truncated transforms converge to `improperLaplace f` uniformly on bounded parts of
@@ -82,11 +85,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 /-! ### Uniform convergence of the truncated transforms -/
 
-/-- The error bound behind the uniform convergence: if the improper Laplace integral of `f`
+/-- **The error of a truncated transform.** If the improper Laplace integral of `f`
 converges at `s₀`, its primitive `t ↦ ∫₀^t e^{-s₀u} f(u) du` is bounded by `C` on `[0, ∞)`,
 `δ ≤ Re (s - s₀)` with `0 < δ`, and `‖s - s₀‖ ≤ R`, then the truncation at `T ≥ 0` differs from
 the transform at `s` by at most `C (1 + R / δ) e^{-δT}`. -/
-private theorem HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le
+theorem HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le
     (h : HasImproperLaplace f s₀ F₀) {C δ R : ℝ}
     (hC : ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C) (hδ : 0 < δ)
     (hs : s₀.re + δ ≤ s.re) (hR : ‖s - s₀‖ ≤ R) {T : ℝ} (hT : 0 ≤ T) :
