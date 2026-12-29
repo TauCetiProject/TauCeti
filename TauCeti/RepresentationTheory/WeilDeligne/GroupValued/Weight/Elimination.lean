@@ -45,14 +45,17 @@ so the greatest weight at which the multiplicities for `γ` and `φ(Φ)` differ 
 
 If the weight element of `γ` is conjugate to `h`, then the multiplicities at the two places agree.
 It follows that the monodromy of `(φ, N)` vanishes on all graded pieces, so that `φ(Φ)` is pure on
-them, and that the weight elements at all other places are conjugate to `h`.
+them. The weight elements at all other unramified places are then conjugate to `h` too, by
+`exists_adjointRepresentation_weightElement_eq_of_isGradedPure` in the namespace
+`TauCeti.HopfAlgebra.IsMixedPoint`.
 
 Excesses in the adjoint representation are computed in `TauCeti.finrank_eigenspace_ad_F4_B3` and the
 other theorems of that file, for the exceptional groups. For the classical groups, the candidates
 are hyperbolic shifts `h + y`, and
 `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isHyperbolicShift` says that `y = 0`. If `N' = 0`,
-every nonzero element is extraneous, and no list of candidates is needed
-(`TauCeti.GroupWeilDeligneParameter.weightElement_eq_zero_of_N_eq_zero`).
+every nonzero weight element of a mixed point is extraneous
+(`TauCeti.HopfAlgebra.IsMixedPoint.hasWeightExcess_zero_weightElement`), and no list of candidates
+is needed (`TauCeti.GroupWeilDeligneParameter.weightElement_eq_zero_of_N_eq_zero`).
 
 ## Main results
 
@@ -62,12 +65,10 @@ every nonzero element is extraneous, and no list of candidates is needed
   conjugate to `h` or to an extraneous element, then it is conjugate to `h`.
 * `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isHyperbolicShift`: if it is conjugate to a
   hyperbolic shift `h + y`, then `y = 0`.
-* `TauCeti.GroupWeilDeligneParameter.gradedPiece_N_eq_zero_of_weightElement` and
-  `TauCeti.GroupWeilDeligneParameter.gradedPiece_biSup_weightPart_N_eq_zero_of_weightElement`: if it
-  is conjugate to `h`, the monodromy of `(φ, N)` vanishes on the graded pieces of `V`, and of every
-  representation.
-* `TauCeti.GroupWeilDeligneParameter.exists_adjointRepresentation_weightElement_eq_of_isGradedPure`:
-  if it is conjugate to `h`, then so are the weight elements at all other places.
+* `gradedPiece_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq` and
+  `gradedPiece_biSup_weightPart_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq`, in the
+  namespace `TauCeti.GroupWeilDeligneParameter`: if it is conjugate to `h`, the monodromy of
+  `(φ, N)` vanishes on the graded pieces of `V`, and of every representation.
 
 ## References
 
@@ -91,26 +92,6 @@ variable {E H V : Type u} {W : Type*} [Field E] [Algebra ℚ E] [IsAlgClosed E] 
   [AddCommGroup V] [Module E V] [Comodule E H V] [FiniteDimensional E V]
   {deg : W →* Multiplicative ℤ} {q : ℕ} {D D' : GroupWeilDeligneParameter E W H deg q} {Φ : W}
   {h e : Derivation E H (Bialgebra.CounitAlgebra E H E)}
-
-/-- **The weights of a parameter with the semisimplification of a pure parameter.** Let `(φ', N')`
-be a pure parameter and `h` the neutral element of an `sl₂` triple `(h, e, N')`, or `0` if `N' = 0`.
-If the semisimple parts of `φ'(Φ)` and `φ(Φ)` are conjugate, for a geometric Frobenius lift `Φ`,
-then the multiplicity of the weight `i` of `φ(Φ)` on every representation is the dimension of the
-eigenspace of `h` at `i`. -/
-theorem IsPure.count_weightMultiset_eq_finrank_eigenspace_of_isConj (hD' : D'.IsPure)
-    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (t : IsSl2TripleOrZero h e D'.N)
-    (hconj : IsConj (Point.semisimplePart E H E (D'.φ Φ)) (Point.semisimplePart E H E (D.φ Φ)))
-    (M : Type u) [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M] (i : ℤ) :
-    (weightMultiset q (Comodule.basePointsRepresentation (R := E) (H := H) M (D.φ Φ))).count i =
-      finrank E ((Comodule.differential (R := E) (H := H) (M := M) h).eigenspace (i : E)) := by
-  have hmix' := hD'.isMixedPoint hΦ
-  have hmix := (isMixedPoint_iff_of_isConj_semisimplePart hconj).1 hmix'
-  obtain ⟨x, hx⟩ :=
-    hmix'.exists_adjointRepresentation_weightElement_eq_of_isConj_semisimplePart hmix hconj
-  rw [hmix.count_weightMultiset_eq_finrank_eigenspace, ← hx,
-    Comodule.finrank_eigenspace_differential_adjointRepresentation,
-    ← hmix'.count_weightMultiset_eq_finrank_eigenspace,
-    hD'.count_weightMultiset_eq_finrank_eigenspace hΦ t]
 
 section Point
 
@@ -210,8 +191,8 @@ include hD' hΦ hconj t
 /-- Let `h` be the neutral element of an `sl₂` triple through the monodromy of a pure parameter with
 the same semisimplification as `(φ, N)`. If the weight element of `γ` is conjugate to `h`, then `γ`
 and `φ(Φ)` have the same weights on every representation. -/
-theorem count_weightMultiset_eq_of_weightElement (M : Type u) [AddCommGroup M] [Module E M]
-    [Comodule E H M] [FiniteDimensional E M] (i : ℤ) :
+theorem count_weightMultiset_eq_of_exists_adjointRepresentation_weightElement_eq (M : Type u)
+    [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M] (i : ℤ) :
     (weightMultiset q' (Comodule.basePointsRepresentation (R := E) (H := H) M γ)).count i =
       (weightMultiset q
         (Comodule.basePointsRepresentation (R := E) (H := H) M (D.φ Φ))).count i := by
@@ -231,7 +212,8 @@ private theorem gradedPiece_N_eq_zero_of_finrank_eq {M : Type u} [AddCommGroup M
   refine (WeilDeligneParameter.forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq hFil ha hb
     hM.isPure_gradedPiece hΦ).2 (fun i ↦ ?_) i
   rw [hrow, algebraicComp_r]
-  exact count_weightMultiset_eq_of_weightElement hmix hcentral hD' hΦ hconj t M i
+  exact count_weightMultiset_eq_of_exists_adjointRepresentation_weightElement_eq hmix hcentral hD'
+    hΦ hconj t M i
 
 /-- **The monodromy vanishes on the graded pieces of every representation.** Let `h` be the neutral
 element of an `sl₂` triple through the monodromy of a pure parameter with the same
@@ -239,8 +221,8 @@ semisimplification as `(φ, N)`. If the weight element of `γ` is conjugate to `
 of `(φ, N)` is zero on the graded pieces of the filtration of a representation `M` by the weights of
 `γ`. These graded pieces are pure for every `M` if they are for one faithful representation, by
 `TauCeti.GroupWeilDeligneParameter.hasPureGradedPieces_biSup_weightPart`. -/
-theorem gradedPiece_biSup_weightPart_N_eq_zero_of_weightElement {M : Type u} [AddCommGroup M]
-    [Module E M] [Comodule E H M] [FiniteDimensional E M]
+theorem gradedPiece_biSup_weightPart_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq
+    {M : Type u} [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M]
     (hM : (D.algebraicComp M).HasPureGradedPieces fun i ↦
       ⨆ n ≤ i, weightPart q' n (Comodule.basePointsRepresentation M γ)) (i : ℤ) :
     ((D.algebraicComp M).gradedPiece _ hM.le_comap_r hM.le_comap_N i).N = 0 := by
@@ -263,7 +245,7 @@ include hF ha₀ hb₀ hγ
 triple through the monodromy of a pure parameter with the same semisimplification as `(φ, N)`. If
 the weight element of `γ` is conjugate to `h`, then the monodromy of `(φ, N)` is zero on the graded
 pieces of the weight filtration. -/
-theorem gradedPiece_N_eq_zero_of_weightElement (i : ℤ) :
+theorem gradedPiece_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq (i : ℤ) :
     ((D.algebraicComp V).gradedPiece F hD.le_comap_r hD.le_comap_N i).N = 0 :=
   gradedPiece_N_eq_zero_of_finrank_eq hmix hcentral hD' hΦ hconj t hF ha₀ hb₀ hD
     (fun i ↦ by rw [← hγ.count_weightMultiset_add hF ha₀ hb₀ i, zero_add]) i
@@ -274,27 +256,14 @@ include hD
 monodromy of a pure parameter with the same semisimplification as `(φ, N)`. If the weight element of
 `γ` is conjugate to `h`, then `φ(Φ)`, like `γ`, is pure on the graded pieces of the weight
 filtration. -/
-theorem isGradedPure_φ_of_weightElement :
+theorem isGradedPure_φ_of_exists_adjointRepresentation_weightElement_eq :
     IsGradedPure q 0 F (Comodule.basePointsRepresentation (R := E) (H := H) V (D.φ Φ)) := by
   rw [← algebraicComp_r]
   exact hD.isGradedPure_of_forall_N_eq_zero
-    (gradedPiece_N_eq_zero_of_weightElement hmix hcentral hD' hΦ hconj t hF ha₀ hb₀ hγ hD) hΦ
+    (gradedPiece_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq hmix hcentral hD'
+      hΦ hconj t hF ha₀ hb₀ hγ hD) hΦ
 
 end Monodromy
-
-/-- **Propagation to all places.** Let `γ` and `γ'` be pure on the graded pieces of one finite
-increasing filtration of a faithful representation, relative to `q'` and `q''`. If the weight
-element of `γ` is conjugate to `h`, then so is that of `γ'`. -/
-theorem exists_adjointRepresentation_weightElement_eq_of_isGradedPure
-    (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) (hF : Monotone F) (ha₀ : F a₀ = ⊥)
-    (hb₀ : F b₀ = ⊤) (hγ : IsGradedPure q' 0 F (Comodule.basePointsRepresentation V γ)) {q'' : ℝ}
-    {γ' : WithConv (H →ₐ[E] E)} (hmix' : IsMixedPoint q'' γ')
-    (hγ' : IsGradedPure q'' 0 F (Comodule.basePointsRepresentation V γ')) :
-    ∃ x, Derivation.adjointRepresentation E H E x hmix'.weightElement = h := by
-  obtain ⟨x, rfl⟩ := hcentral
-  obtain ⟨y, hy⟩ := hmix'.exists_adjointRepresentation_weightElement_eq_of_isGradedPure hmix hV hF
-    ha₀ hb₀ hγ' hγ
-  exact ⟨x * y, by rw [map_mul, mul_apply_eq_comp, hy]⟩
 
 end Central
 

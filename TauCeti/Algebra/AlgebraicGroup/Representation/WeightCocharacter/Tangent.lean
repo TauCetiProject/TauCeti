@@ -133,7 +133,7 @@ theorem exists_adjointRepresentation_weightElement_eq_of_isConj_semisimplePart
   refine ⟨x, ?_⟩
   rw [← hγ.weightElement_semisimplePart, ← weightElement_mul_mul_inv,
     ← hγ'.weightElement_semisimplePart]
-  congr 1
+  exact (weightElement_eq_iff _ _).2 (by simp only [hx])
 
 /-- **The weight elements at two places are conjugate.** If `γ` and `γ'` are pure of the same
 weight on the graded pieces of one finite increasing filtration of a faithful representation,

@@ -84,6 +84,17 @@ def HasWeightExcess (h z : Derivation k H (Bialgebra.CounitAlgebra k H k)) : Pro
     finrank k ((Comodule.differential (R := k) (H := H) (M := M) h).eigenspace (i₀ : k)) <
       finrank k ((Comodule.differential (R := k) (H := H) (M := M) z).eigenspace (i₀ : k))
 
+/-- The defining property of a weight excess of `z` over `h`. -/
+theorem hasWeightExcess_iff : HasWeightExcess h z ↔
+    ∃ (M : Type u) (_ : AddCommGroup M) (_ : Module k M) (_ : Comodule k H M)
+      (_ : FiniteDimensional k M) (i₀ : ℤ),
+      (∀ i, i₀ < i →
+        finrank k ((Comodule.differential (R := k) (H := H) (M := M) z).eigenspace (i : k)) =
+          finrank k ((Comodule.differential (R := k) (H := H) (M := M) h).eigenspace (i : k))) ∧
+      finrank k ((Comodule.differential (R := k) (H := H) (M := M) h).eigenspace (i₀ : k)) <
+        finrank k ((Comodule.differential (R := k) (H := H) (M := M) z).eigenspace (i₀ : k)) :=
+  (Iff.rfl)
+
 /-- A comparison of the eigenspaces of `z` and `h` on one representation gives a weight excess. -/
 theorem HasWeightExcess.of_comodule (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
     [FiniteDimensional k M] {i₀ : ℤ}

@@ -159,6 +159,7 @@ theorem basePointsRepresentation_mul_differential (g : WithConv (H →ₐ[R] R))
 
 /-- The elements `d` and `Ad(g) d` of the Lie algebra have eigenspaces of the same rank on every
 representation. -/
+@[simp]
 theorem finrank_eigenspace_differential_adjointRepresentation (g : WithConv (H →ₐ[R] R))
     (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (a : R) :
     Module.finrank R ((differential (R := R) (H := H) (M := M)
@@ -170,7 +171,8 @@ theorem finrank_eigenspace_differential_adjointRepresentation (g : WithConv (H �
       differential (R := R) (H := H) (M := M)
         (Derivation.adjointRepresentation R H R g d) (e m) := by
     rw [← Derivation.adDerivation_pointsMulEquiv_symm]
-    exact LinearMap.congr_fun (basePointsRepresentation_mul_differential g d) m
+    simpa only [e, LinearEquiv.ofBijective_apply, mul_apply_eq_comp] using
+      LinearMap.congr_fun (basePointsRepresentation_mul_differential g d) m
   rw [eigenspace_eq_comap_of_intertwine he]
   exact (e.ofSubmodule' _).finrank_eq.symm
 

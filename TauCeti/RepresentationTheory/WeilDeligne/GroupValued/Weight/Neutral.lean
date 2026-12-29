@@ -24,12 +24,17 @@ is mixed, and on every representation `ρ` of `G` its weight parts are a monodro
 dimensions, so **the weights of `φ(Φ)` have the multiplicities of `h`**
 (`TauCeti.GroupWeilDeligneParameter.IsPure.count_weightMultiset_eq_finrank_eigenspace`).
 
+The same holds for every parameter `(φ₁, N₁)` such that the semisimple parts of `φ₁(Φ)` and `φ(Φ)`
+are conjugate
+(`TauCeti.GroupWeilDeligneParameter.IsPure.count_weightMultiset_eq_finrank_eigenspace_of_isConj`).
+
 If moreover `Ad(φ(Φ))` fixes `h`, then the two gradings are equal, so **the weight element of `φ(Φ)`
-is `h`** (`TauCeti.GroupWeilDeligneParameter.IsPure.weightElement_eq`). Such a triple exists, so the
-weight element is always the neutral element of a triple with lowering element `N`
+is `h`** (`TauCeti.GroupWeilDeligneParameter.IsPure.weightElement_eq`). If the cotangent space of
+`G` is finite-dimensional, then such a triple exists, so the weight element is the neutral element
+of a triple with lowering element `N`
 (`TauCeti.GroupWeilDeligneParameter.IsPure.exists_isSl2TripleOrZero`). In other words, the real part
-of the semisimple part of `φ(Φ)` is `h / 2`, the central point of the nilpotent orbit of `N`. The
-statements include the case `N = 0`, with the zero triple (`TauCeti.IsSl2TripleOrZero`).
+of the semisimple part of `φ(Φ)` is then `h / 2`, the central point of the nilpotent orbit of `N`.
+The statements include the case `N = 0`, with the zero triple (`TauCeti.IsSl2TripleOrZero`).
 
 ## References
 
@@ -52,7 +57,7 @@ namespace GroupWeilDeligneParameter
 
 variable {E H : Type u} {W : Type*} [Field E] [Algebra ℚ E] [Group W] [TopologicalSpace W]
   [SeparatelyContinuousMul W] [CommRing H] [_root_.HopfAlgebra E H] {deg : W →* Multiplicative ℤ}
-  {q : ℕ} {D : GroupWeilDeligneParameter E W H deg q} {Φ : W}
+  {q : ℕ} {D D' : GroupWeilDeligneParameter E W H deg q} {Φ : W}
   {h e : Derivation E H (Bialgebra.CounitAlgebra E H E)}
 
 /-- **The weights of a pure parameter.** Let `(φ, N)` be pure, let `Φ` be a geometric Frobenius
@@ -71,6 +76,26 @@ theorem IsPure.count_weightMultiset_eq_finrank_eigenspace (hD : D.IsPure)
   exact hG.finrank_eq (t.map _).isMonodromyGrading_eigenspace i
 
 variable [IsAlgClosed E]
+
+/-- **The weights of a parameter with the semisimplification of a pure parameter.** Let `(φ', N')`
+be a pure parameter and `h` the neutral element of an `sl₂` triple `(h, e, N')`, or `0` if `N' = 0`.
+If the semisimple parts of `φ'(Φ)` and `φ(Φ)` are conjugate, for a geometric Frobenius lift `Φ`,
+then the multiplicity of the weight `i` of `φ(Φ)` on every representation is the dimension of the
+eigenspace of `h` at `i`. -/
+theorem IsPure.count_weightMultiset_eq_finrank_eigenspace_of_isConj (hD' : D'.IsPure)
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (t : IsSl2TripleOrZero h e D'.N)
+    (hconj : IsConj (Point.semisimplePart E H E (D'.φ Φ)) (Point.semisimplePart E H E (D.φ Φ)))
+    (M : Type u) [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M] (i : ℤ) :
+    (weightMultiset q (Comodule.basePointsRepresentation (R := E) (H := H) M (D.φ Φ))).count i =
+      finrank E ((Comodule.differential (R := E) (H := H) (M := M) h).eigenspace (i : E)) := by
+  have hmix' := hD'.isMixedPoint hΦ
+  have hmix := (isMixedPoint_iff_of_isConj_semisimplePart hconj).1 hmix'
+  obtain ⟨x, hx⟩ :=
+    hmix'.exists_adjointRepresentation_weightElement_eq_of_isConj_semisimplePart hmix hconj
+  rw [hmix.count_weightMultiset_eq_finrank_eigenspace, ← hx,
+    Comodule.finrank_eigenspace_differential_adjointRepresentation,
+    ← hmix'.count_weightMultiset_eq_finrank_eigenspace,
+    hD'.count_weightMultiset_eq_finrank_eigenspace hΦ t]
 
 /-- **The weight element of a pure parameter is a neutral element.** Let `(φ, N)` be pure, let `Φ`
 be a geometric Frobenius lift, and let `h` be the neutral element of an `sl₂` triple `(h, e, N)`, or
