@@ -41,12 +41,12 @@ back under a bound on `f`:
 * if `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some `δ > 0`, and `F(x) → A`, then the
   improper integral `∫₀^∞ f` converges to `A`.
 
-The fifth, Tauber's theorem, says exactly when the Abelian theorem can be reversed: if `E` is
-complete and `x F(x) → A`, then `f(t) → A` if and only if `f(t) - t⁻¹ ∫₀^t f → 0`.
+The fifth, Tauber's theorem, says exactly when the Abelian theorem can be reversed: if
+`x F(x) → A`, then `f(t) → A` if and only if `f(t) - t⁻¹ ∫₀^t f → 0`.
 
-The first, second and fourth theorems hold in every real normed space: in an incomplete one every
-Bochner integral is `0`, and they reduce to `A = 0`. The third and fifth need completeness, since
-`f` itself need not be `0` there.
+All but the third theorem hold in every real normed space: in an incomplete one every Bochner
+integral is `0`, and they reduce to `A = 0`. The third needs completeness, since `f` itself need
+not be `0` there.
 
 The bounds make the integrals `F(x)`, `x > 0`, absolutely convergent; in the third case because
 `f` then grows at most linearly, and in the fourth because the integrals of `‖f‖` over the
@@ -629,10 +629,16 @@ private theorem tendsto_integral_exp_neg_mul_smul_of_tendsto_sub_integral [Compl
 Abel means `x ∫₀^∞ e^{-xt} φ(t) dt` tend to `A` as `x → 0+`. Then `φ(t) → A` as `t → ∞` if and only
 if the difference `φ(t) - t⁻¹ ∫₀^t φ` of `φ` and its Cesàro means tends to `0`. -/
 theorem tendsto_iff_tendsto_sub_average_of_tendsto_smul_integral_exp_neg_mul_smul
-    [CompleteSpace E] (hφ : LocallyIntegrableOn φ (Ici 0))
+    (hφ : LocallyIntegrableOn φ (Ici 0))
     (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • φ t) (𝓝[>] 0) (𝓝 A)) :
     Tendsto φ atTop (𝓝 A) ↔
       Tendsto (fun t : ℝ ↦ φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u) atTop (𝓝 0) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · -- Every Bochner integral is `0`, so `A = 0` and the two sides agree.
+    simp only [intervalIntegral, integral_of_not_completeSpace hE, smul_zero, sub_self, sub_zero,
+      tendsto_const_nhds_iff] at hA ⊢
+    rw [← hA]
   refine ⟨fun h ↦ by simpa using h.sub (tendsto_average_of_tendsto hφ h), fun h ↦ ?_⟩
   obtain ⟨hh, hP⟩ := locallyIntegrableOn_and_integral_indicator_inv_smul_sub_average hφ
   set g : ℝ → E := (Ioi 1).indicator fun t ↦ t⁻¹ • (φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u)
