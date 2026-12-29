@@ -59,41 +59,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B B₀ : Set V}
   {u₀ w : ℝ × ℝ → V} {xm xp : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
-/-- **Truncation of cylindrical Floer data near a compact set.** Smooth data `(J, 0, H)` of period
-one in `t` and cylindrical near the ends agree near a compact set `B₀` with data `(J', 0, H')` for
-which `J'` and the derivatives of `J'` and of the zeroth-order term of the Floer operator are
-bounded, and the derivatives Lipschitz, uniformly on the cylinder. The new data at a point of the
-cylinder only depend on the old data at that point, so they are again periodic, and independent of
-`s` near the ends. -/
-theorem exists_floerData_eventually_eq_and_bounds
-    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB₀ : IsCompact B₀) :
-    ∃ (J' : ℝ × ℝ → V → V →L[ℝ] V) (H' : ℝ × ℝ → V → ℝ), ContDiff ℝ 2 (uncurry J') ∧
-      ContDiff ℝ 3 (uncurry H') ∧
-      (∀ᶠ y in 𝓝ˢ B₀, ∀ z, J' z =ᶠ[𝓝 y] (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∧
-        H' z =ᶠ[𝓝 y] H z) ∧
-      (∀ z z', J z = J z' → H z = H z' → J' z = J' z' ∧ H' z = H' z') ∧
-      ∃ A : ℝ≥0, (∀ z y, ‖J' z y‖ ≤ A) ∧ (∀ z y, ‖fderiv ℝ (J' z) y‖ ≤ A) ∧
-        (∀ z, LipschitzWith A (fderiv ℝ (J' z))) ∧
-        (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z) y‖ ≤ A) ∧
-        ∀ z, LipschitzWith A (fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z)) := by
-  obtain ⟨χ, hχ, hχ1, A, hbd⟩ := ω.exists_cutoff_eventually_nhdsSet_eq_one_and_floerData_bounds
-    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
-    (hJ.of_le (by simp)) contDiff_const (hH.of_le (by simp)) (isCompact_Icc.prod isCompact_Icc)
-    (fun z ↦ (hcyl.exists_mem_Icc_prod_Icc_eq hJper (fun _ _ ↦ rfl) hHper z).imp
-      fun z' h ↦ ⟨h.1, by simp only [h.2.1], h.2.2⟩) hB₀
-  simp only [mul_zero] at hbd
-  have hχs {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ χ p.2 :=
-    (hχ.of_le (mod_cast le_top)).comp contDiff_snd
-  exact ⟨fun z y ↦ χ y • (J z y).toLinearMap.toContinuousLinearMap, fun z y ↦ χ y * H z y,
-    (hχs (n := 2)).smul (hJ.of_le (by simp)), (hχs (n := 3)).mul (hH.of_le (by simp)),
-    hχ1.eventually_nhdsSet.mono fun y hy z ↦
-      ⟨hy.mono fun y hy ↦ by simp [hy], hy.mono fun y hy ↦ by simp [hy]⟩,
-    fun z z' hJz hHz ↦ ⟨by simp only [hJz], by simp only [hHz]⟩, A, hbd⟩
-
 variable (hq : 2 < q) (hqt : q ≠ ∞)
   (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))

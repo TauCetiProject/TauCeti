@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Constraint
+import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -14,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
@@ -83,49 +85,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {S : ℝ} {K K₀ : Set V}
   {u₀ u v : ℝ × ℝ → V} {x₀ x x₁ : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)] {R : ℝ}
 
-/-- A property holds almost everywhere on the strip exactly when it holds almost everywhere after a
-translation in `s`. -/
-private theorem ae_stripMeasure_comp_add_iff {P : ℝ × ℝ → Prop} (a : ℝ) :
-    (∀ᵐ z ∂stripMeasure, P (z + (a, 0))) ↔ ∀ᵐ z ∂stripMeasure, P z := by
-  refine ⟨fun h ↦ ?_, (measurePreserving_add_strip a).quasiMeasurePreserving.ae⟩
-  refine ((measurePreserving_add_strip (-a)).quasiMeasurePreserving.ae h).mono fun z hz ↦ ?_
-  simpa [add_assoc, Prod.mk_zero_zero] using hz
-
-omit [FiniteDimensional ℝ V] in
-/-- Let the `C¹` maps `g n` converge to the `C¹` map `f` with their derivatives, locally uniformly,
-let `a n → c`, and let `W_R` be maps that are `C¹` jointly with `R`. Then the differences
-`g n (z - (a n, 0)) - W_{a n} z` converge to `f (z - (c, 0)) - W_c z`, also along convergent
-sequences of points, and so do their derivatives. -/
-private theorem tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv {W : ℝ → ℝ × ℝ → V}
-    (hW : ContDiff ℝ 1 (uncurry W)) {g : ℕ → ℝ × ℝ → V} {f : ℝ × ℝ → V}
-    (hg : ∀ n, ContDiff ℝ 1 (g n)) (hf : ContDiff ℝ 1 f)
-    (hlim : TendstoLocallyUniformly g f atTop)
-    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (g n)) (fderiv ℝ f) atTop)
-    {a : ℕ → ℝ} {c : ℝ} (ha : Tendsto a atTop (𝓝 c)) :
-    (∀ (y : ℕ → ℝ × ℝ) (z : ℝ × ℝ), Tendsto y atTop (𝓝 z) →
-      Tendsto (fun n ↦ g n (y n - (a n, 0)) - W (a n) (y n)) atTop
-        (𝓝 (f (z - (c, 0)) - W c z))) ∧
-      ∀ z, Tendsto (fun n ↦ fderiv ℝ (fun z ↦ g n (z - (a n, 0)) - W (a n) z) z) atTop
-        (𝓝 (fderiv ℝ (fun z ↦ f (z - (c, 0)) - W c z) z)) := by
-  have hsub {y : ℕ → ℝ × ℝ} {z : ℝ × ℝ} (hy : Tendsto y atTop (𝓝 z)) :
-      Tendsto (fun n ↦ y n - (a n, 0)) atTop (𝓝 (z - (c, 0))) :=
-    hy.sub (ha.prodMk_nhds tendsto_const_nhds)
-  refine ⟨fun y z hy ↦ (hlim.tendsto_comp hf.continuous.continuousAt (hsub hy)).sub
-    ((hW.continuous.tendsto (c, z)).comp (ha.prodMk_nhds hy)), fun z ↦ ?_⟩
-  have hdW : Continuous fun p : ℝ × (ℝ × ℝ) ↦ fderiv ℝ (W p.1) p.2 :=
-    Continuous.fderiv_one (f := fun (p : ℝ × (ℝ × ℝ)) z ↦ W p.1 z)
-      (hW.comp ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd)) continuous_snd
-  have hfd {h : ℝ × ℝ → V} (hh : ContDiff ℝ 1 h) (b : ℝ) :
-      fderiv ℝ (fun z ↦ h (z - (b, 0)) - W b z) z = fderiv ℝ h (z - (b, 0)) - fderiv ℝ (W b) z := by
-    have hhb : DifferentiableAt ℝ (fun z ↦ h (z - (b, 0))) z :=
-      (hh.comp (contDiff_id.sub contDiff_const)).differentiable one_ne_zero z
-    have hWb : DifferentiableAt ℝ (W b) z :=
-      (hW.comp (contDiff_prodMk_right b)).differentiable one_ne_zero z
-    rw [fderiv_fun_sub hhb hWb, fderiv_comp_sub]
-  simp only [hfd (hg _), hfd hf]
-  exact (hdlim.tendsto_comp (hf.continuous_fderiv one_ne_zero).continuousAt
-    (hsub tendsto_const_nhds)).sub ((hdW.tendsto (c, z)).comp (ha.prodMk_nhds tendsto_const_nhds))
-
 /-- Let `g n` be the translates by `a n` of the maps `W_{a n} + ξ_n`, for maps `W_R` that are `C²`
 jointly with `R` and `ξ_n` in a ball of `W^{1,q}`. If `a n → c` and the `g n` converge with their
 derivatives, locally uniformly, to a `C²` map `f`, then `f` is the translate by `c` of `W_c + η` for
@@ -149,6 +108,7 @@ private theorem exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly
     contDiff_id.sub contDiff_const
   obtain ⟨hlim₀, hlim₁⟩ := tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv
     (hW.of_le one_le_two) hg (hf.of_le one_le_two) hlim hdlim ha
+    (ha.prodMk_nhds tendsto_const_nhds)
   obtain ⟨η, hηr, hη⟩ := exists_norm_le_continuousValue_eq_of_tendsto hq hqt (.of_forall hr)
     (fun n ↦ hcv n ▸ ((hg n).comp (hsh (n := 1) _)).sub ((hWR _).of_le one_le_two))
     (f := fun z ↦ f (z - (c, 0)) - W c z) ((hf.comp (hsh (n := 2) _)).sub (hWR c))
@@ -251,7 +211,9 @@ theorem preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_iff_ae_fl
     (ξ := StripSobolev.translate q (testSection V) R ξ)
     (fun z ↦ by simpa only [continuousValue_translate hq hqt] using hmem (z + (R, 0)))
   simp only [continuousValue_translate hq hqt] at h
-  refine h.trans (Iff.trans (eventually_congr ?_) (ae_stripMeasure_comp_add_iff R))
+  refine h.trans (Iff.trans (eventually_congr ?_)
+    ((measurableEmbedding_addRight ((R, 0) : ℝ × ℝ)).ae_map_iff.symm.trans
+      (by rw [(measurePreserving_add_strip R).map_eq])))
   filter_upwards [StripSobolev.coeFn_translateLp R (ξ : Lp (V × V × V) q stripMeasure)] with z hz
   rw [StripSobolev.coe_translate, hz, fderiv_comp_add_right, add_sub_cancel_right]
 

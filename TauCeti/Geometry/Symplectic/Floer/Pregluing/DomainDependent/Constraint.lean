@@ -7,12 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.Constraint
-import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
-import TauCeti.Analysis.Normed.Operator.Splitting.Basic
-import TauCeti.Analysis.Sobolev.Strip.Glued.Translate
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Gluing a trajectory to a rigid cylinder of domain-dependent data, under a constraint
@@ -44,7 +39,7 @@ solution for each `R` by one real condition, `lu (ξ (zu - (R, 0))) = 0`
 The translates of `∂_s u` are nearly in the kernel of the linearized operator along `w_R`, and the
 condition takes the constant value `lu (∂_s u (zu)) ≠ 0` on them. As the kernel along `w_R` is
 one-dimensional, this gives the uniform inverse, and the solution comes from the Newton iteration
-`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`.
+under the condition, `TauCeti.SymplecticForm.exists_forall_ae_floer_add_iff_eq_of_inverse_prod`.
 
 ## References
 
@@ -92,22 +87,11 @@ theorem tendsto_floerSobolevOperator_preglue_comp_sub_translate (ω : Symplectic
     (hζ : ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ = 0) :
     Tendsto (fun R ↦ ω.floerSobolevOperator q (fun z ↦ Jv (z - (R, 0))) (fun z ↦ Ksv (z - (R, 0)))
       (fun z ↦ Ktv (z - (R, 0))) (preglue x u v R)
-        (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) := by
-  have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) R ζ‖ ≤ ‖ζ‖ :=
-    (LinearIsometryEquiv.norm_map _ ζ).le
-  refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
-    (NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦
-      (ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
-        (Ju := fun p ↦ J p.2) (Ksu := fun _ _ ↦ 0) (Ktu := fun p ↦ H p.2) hJ hH hJp hHp hx hxp hu
-        hv hux hdux hvx hdvx (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv
-        (eventually_forall_lt_zero_comp_sub_eq hdv) (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) hMu hMv
-        (half_pos hε)).mono fun R hR ↦ (Real.norm_of_nonneg
-          (ContinuousLinearMap.opNorm_nonneg _)).trans_lt (hR.trans_lt (half_lt_self hε)))
-    (.of_forall ha) ?_
-  have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_left hq hMu hMv
-    (ζ : Lp (V × V × V) q stripMeasure)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
-  simpa [hζ] using h
+        (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) :=
+  ω.tendsto_floerSobolevOperator_preglue_translate_left_of_eventually_eq
+    (Ju := fun p ↦ J p.2) (Ksu := fun _ _ ↦ 0) (Ktu := fun p ↦ H p.2) hq hJ hH hJp hHp hx hxp hu hv
+    hux hdux hvx hdvx (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv
+    (eventually_forall_lt_zero_comp_sub_eq hdv) (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) hMu hMv hζ
 
 /-- **The linearized operators along the pre-glued maps, with a point condition, are uniformly
 invertible.** Let `u` and `v` be `C¹` and converge in `C¹` to the orbit `x`, as `s → ∞` and as
@@ -186,60 +170,6 @@ theorem exists_eventually_exists_inverse_floerSobolevOperator_preglue_comp_sub_p
     rw [show (pointConstraint q (zu - (R, 0)) lu).comp
       (ContinuousLinearMap.toSpanSingleton ℝ (a R)) = ContinuousLinearMap.id ℝ ℝ from
         ContinuousLinearMap.ext_ring (by simpa using hℓ R), sub_self, norm_zero]
-
-/-- The Newton iteration at one map `w` under a linear condition `ℓ`: if `(D_w, ℓ)` has a two-sided
-inverse of norm at most `A` and the defect of `w` is small, then exactly one `ξ` with `ℓ ξ = 0` and
-`‖ξ‖ ≤ r` makes `w + ξ` a weak solution. -/
-private theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (ω : SymplecticForm V) (hq : 2 < q) (hqt : q ≠ ∞) {w : ℝ × ℝ → V}
-    (hJv : ContDiff ℝ 1 (uncurry Jv)) (hKsv : ContDiff ℝ 2 (uncurry Ksv))
-    (hKtv : ContDiff ℝ 2 (uncurry Ktv)) (hw : Continuous w)
-    {A B C₀ c r : ℝ} {K L M N : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
-    (hJC : ∀ z y, ‖Jv z y‖ ≤ C₀)
-    (hJ'K : ∀ z y, ‖fderiv ℝ (Jv z) y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (fderiv ℝ (Jv z)))
-    (hG'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z) y‖ ≤ L)
-    (hG'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z)))
-    {ℓ : W1p V q →L[ℝ] F} {S : Lp V q stripMeasure × F →L[ℝ] W1p V q}
-    (hS : ((ω.floerSobolevOperator q Jv Ksv Ktv w).prod ℓ).comp S = ContinuousLinearMap.id ℝ _)
-    (hS' : S.comp ((ω.floerSobolevOperator q Jv Ksv Ktv w).prod ℓ) = ContinuousLinearMap.id ℝ _)
-    (hSA : ‖S‖ ≤ A) (hF : MemLp (ω.floerOperator Jv Ksv Ktv w) q stripMeasure)
-    (hFc : (eLpNorm (ω.floerOperator Jv Ksv Ktv w) q stripMeasure).toReal ≤ c)
-    (h₁ : 2 * A ^ 2 * (‖continuousValue (V := V) q‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r) (h₃ : A * (‖continuousValue (V := V) q‖ * (2 * K + M * B + N)) * r < 1) :
-    ∃ ξ : W1p V q, ℓ ξ = 0 ∧ ‖ξ‖ ≤ 2 * A * c ∧ ∀ η : W1p V q, ℓ η = 0 → ‖η‖ ≤ r →
-      ((∀ᵐ z ∂stripMeasure,
-        fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) q stripMeasure) z).2.1 +
-            Jv z (w z + continuousValue q η z)
-              (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) q stripMeasure) z).2.2) +
-          ω.floerZerothOrder Jv Ksv Ktv z (w z + continuousValue q η z) = 0) ↔ η = ξ) := by
-  have hB : 0 ≤ B := (norm_nonneg _).trans (hwB 0)
-  have hA : 0 ≤ A := (ContinuousLinearMap.opNorm_nonneg S).trans hSA
-  have hr : 0 ≤ r := (mul_nonneg (by positivity) (ENNReal.toReal_nonneg.trans hFc)).trans h₂
-  -- The data and their derivatives are continuous.
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (Jv z) (fderiv ℝ (Jv z) y) y :=
-    (hJv.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (ω.floerZerothOrder Jv Ksv Ktv z)
-      (fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z) y) y :=
-    ((ω.contDiff_uncurry_floerZerothOrder (n := 1) hJv hKsv
-      hKtv).contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
-      (ℓ := 1) le_rfl hJv hKsv hKtv hJd hGd
-  obtain ⟨Q, hQ, hQr, hQn⟩ := ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le hS hS' hSA
-  obtain ⟨ξ, hξQ, hξn, hξF⟩ := exists_mem_range_norm_le_ae_floer_add hq hqt hJc hGc hJ'c hG'c
-    hw.aestronglyMeasurable hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
-    (fun z ↦ (hX z _).2) hQ hF (lt_of_le_of_lt (by gcongr) h₁)
-  replace hξn : ‖ξ‖ ≤ 2 * A * c := hξn.trans (by gcongr)
-  have hξ0 : ℓ ξ = 0 := by
-    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.mem_ker, ← hQr]
-    exact hξQ
-  refine ⟨ξ, hξ0, hξn, fun η hη hηr ↦ ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩⟩
-  have h := one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id hq hqt hJc hGc hJ'c
-    hG'c hw.aestronglyMeasurable hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
-    (fun z ↦ (hX z _).2) hS' hηr (hξn.trans h₂) hηF hξF
-  rw [map_sub, hη, hξ0, sub_zero, norm_zero, mul_zero] at h
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h
-    (sub_pos.2 (lt_of_le_of_lt (by gcongr) h₃))))
 
 /-- **The family glued from a trajectory and a rigid cylinder of domain-dependent data.** Let
 `2 < q < ∞`. Let `u` be a `C³` Floer cylinder of the data `(J_t, 0, H_t)` and `v` a `C¹` Floer
@@ -321,34 +251,26 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_co
       (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv (eventually_forall_lt_zero_comp_sub_eq hdv)
       (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) (fun z _ ↦ huF z) fun z _ ↦ hvF z
   -- The uniform constants of the Newton step.
-  set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
-  set A' := max A 0
-  set r := 1 / (A' * Λ + 1) with hr
-  have hr₁ : A' * Λ * r < 1 := by
-    rw [hr, mul_one_div, div_lt_one (by positivity)]
-    linarith
-  have h₁ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A' ^ 2 * Λ * C'') hκ
-  have h₂ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A' * C'') hκ
-  refine ⟨2 * A' * C'', r, by positivity, ?_⟩
-  filter_upwards [hA, hC'', h₁.eventually (gt_mem_nhds one_pos),
-    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R ⟨S, hS, hS', hSn⟩ hF hR₁ hR₂
+  obtain ⟨r, hr, hr₁, hR⟩ := exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le
+    (le_max_right A 0) (by positivity : 0 ≤ ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N))
+    hκ C''
+  refine ⟨2 * max A 0 * C'', r, hr, ?_⟩
+  filter_upwards [hA, hC'', hR] with R ⟨S, hS, hS', hSn⟩ hF ⟨hR₁, hR₂⟩
   obtain ⟨hM, hMn⟩ := hF q Fact.out
   have hsh {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1 - (R, 0), p.2) := by fun_prop
   have hG0 (z : ℝ × ℝ) : ω.floerZerothOrder (fun z ↦ Jv (z - (R, 0)))
       (fun z ↦ Ksv (z - (R, 0))) (fun z ↦ Ktv (z - (R, 0))) z =
         ω.floerZerothOrder Jv Ksv Ktv (z - (R, 0)) :=
     funext fun y ↦ by simp only [floerZerothOrder_def]
-  obtain ⟨ξ, hξ0, hξn, hξ⟩ := ω.exists_forall_ae_floer_add_iff_eq_of_inverse_prod
-    (Jv := fun z ↦ Jv (z - (R, 0))) (Ksv := fun z ↦ Ksv (z - (R, 0)))
-    (Ktv := fun z ↦ Ktv (z - (R, 0))) hq hqt (hJv.comp hsh) (hKsv.comp hsh) (hKtv.comp hsh)
+  obtain ⟨ξ, hξ0, hξn, hξ⟩ := exists_forall_ae_floer_add_iff_eq_of_inverse_prod
+    (J := fun z ↦ Jv (z - (R, 0))) (Ks := fun z ↦ Ksv (z - (R, 0)))
+    (Kt := fun z ↦ Ktv (z - (R, 0))) hq hqt (hJv.comp hsh) (hKsv.comp hsh) (hKtv.comp hsh)
     (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu1.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous (hB' R) (fun z ↦ hJC _) (fun z ↦ hJ'K _)
     (fun z ↦ hJ'L _) (fun z ↦ hG0 z ▸ hG'K _) (fun z ↦ hG0 z ▸ hG'L _) hS hS'
-    (hSn.trans (le_max_left _ _)) hM hMn (by rw [← mul_assoc]; exact hR₁)
-    (by rw [← mul_assoc]; exact hR₂.le) hr₁
-  exact ⟨ξ, hξ0, by simpa only [mul_assoc] using hξn,
-    hξn.trans (by rw [← mul_assoc]; exact hR₂.le), by simpa only [hG0] using hξ⟩
+    (hSn.trans (le_max_left _ _)) hM hMn hR₁ hR₂ hr₁
+  exact ⟨ξ, hξ0, by simpa only [mul_assoc] using hξn, hξn.trans hR₂, by simpa only [hG0] using hξ⟩
 
 end SymplecticForm
 

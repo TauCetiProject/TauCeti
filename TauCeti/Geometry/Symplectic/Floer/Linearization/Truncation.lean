@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
@@ -30,7 +31,9 @@ is a family of endomorphisms, which are complex structures only near `K`.
 The data of a continuation cylinder depend on `s` as well as on `t`, but are constant in `s` near
 the ends. The bounds hold for all data `J_z(y)`, `K_{s,z}(y)`, `K_{t,z}(y)` on the cylinder that
 take all their values on a compact set of points `z`
-(`TauCeti.SymplecticForm.exists_cutoff_eventually_nhdsSet_eq_one_and_floerData_bounds`).
+(`TauCeti.SymplecticForm.exists_cutoff_eventually_nhdsSet_eq_one_and_floerData_bounds`), such as
+data of period one in `t` that are cylindrical near the ends
+(`TauCeti.SymplecticForm.exists_floerData_eventually_eq_and_bounds`).
 
 ## References
 
@@ -44,6 +47,8 @@ open Filter Function Set Topology
 open scoped NNReal
 
 namespace TauCeti.SymplecticForm
+
+open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -158,5 +163,42 @@ theorem floerOperator_congr_data_of_eventually_nhdsSet [FiniteDimensional ℝ V]
   have hz := (eventually_nhdsSet_iff_forall.1 h) (u z) hu
   exact ω.floerOperator_congr_data_of_eventuallyEq u (hz.self_of_nhds z.2).1 .rfl
     (hz.mono fun _ hy ↦ (hy z.2).2)
+
+/-- **Truncation of cylindrical Floer data near a compact set.** Smooth data `(J, 0, H)` of period
+one in `t` and cylindrical near the ends agree near a compact set `B₀` with data `(J', 0, H')` for
+which `J'` and the derivatives of `J'` and of the zeroth-order term of the Floer operator are
+bounded, and the derivatives Lipschitz, uniformly on the cylinder. The new data at a point of the
+cylinder only depend on the old data at that point, so they are again periodic, and independent of
+`s` near the ends. -/
+theorem exists_floerData_eventually_eq_and_bounds [FiniteDimensional ℝ V]
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
+    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
+    {B₀ : Set V} (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB₀ : IsCompact B₀) :
+    ∃ (J' : ℝ × ℝ → V → V →L[ℝ] V) (H' : ℝ × ℝ → V → ℝ), ContDiff ℝ 2 (uncurry J') ∧
+      ContDiff ℝ 3 (uncurry H') ∧
+      (∀ᶠ y in 𝓝ˢ B₀, ∀ z, J' z =ᶠ[𝓝 y] (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∧
+        H' z =ᶠ[𝓝 y] H z) ∧
+      (∀ z z', J z = J z' → H z = H z' → J' z = J' z' ∧ H' z = H' z') ∧
+      ∃ A : ℝ≥0, (∀ z y, ‖J' z y‖ ≤ A) ∧ (∀ z y, ‖fderiv ℝ (J' z) y‖ ≤ A) ∧
+        (∀ z, LipschitzWith A (fderiv ℝ (J' z))) ∧
+        (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z) y‖ ≤ A) ∧
+        ∀ z, LipschitzWith A (fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z)) := by
+  obtain ⟨χ, hχ, hχ1, A, hbd⟩ := ω.exists_cutoff_eventually_nhdsSet_eq_one_and_floerData_bounds
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
+    (hJ.of_le (by simp)) contDiff_const (hH.of_le (by simp)) (isCompact_Icc.prod isCompact_Icc)
+    (fun z ↦ (hcyl.exists_mem_Icc_prod_Icc_eq hJper (fun _ _ ↦ rfl) hHper z).imp
+      fun z' h ↦ ⟨h.1, by simp only [h.2.1], h.2.2⟩) hB₀
+  simp only [mul_zero] at hbd
+  have hχs {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ χ p.2 :=
+    (hχ.of_le (mod_cast le_top)).comp contDiff_snd
+  exact ⟨fun z y ↦ χ y • (J z y).toLinearMap.toContinuousLinearMap, fun z y ↦ χ y * H z y,
+    (hχs (n := 2)).smul (hJ.of_le (by simp)), (hχs (n := 3)).mul (hH.of_le (by simp)),
+    hχ1.eventually_nhdsSet.mono fun y hy z ↦
+      ⟨hy.mono fun y hy ↦ by simp [hy], hy.mono fun y hy ↦ by simp [hy]⟩,
+    fun z z' hJz hHz ↦ ⟨by simp only [hJz], by simp only [hHz]⟩, A, hbd⟩
 
 end TauCeti.SymplecticForm

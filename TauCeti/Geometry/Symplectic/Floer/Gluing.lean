@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
@@ -193,25 +194,18 @@ theorem exists_eventually_forall_exists_mem_range_ae_floer_preglue_add (ω : Sym
       (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _) hve hdve huF hvF
   set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
-  set r := 1 / (A * Λ + 1) with hr
-  have hr₁ : A * Λ * r < 1 := by
-    rw [hr, mul_one_div, div_lt_one (by positivity)]
-    linarith
   -- The error `C'' e^{-κ R}` eventually satisfies the smallness conditions of the Newton step.
-  have h₁ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A ^ 2 * Λ * C'') hκ
-  have h₂ := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * A * C'') hκ
-  refine ⟨2 * A * C'', r, by positivity, ?_⟩
-  filter_upwards [hC'', h₁.eventually (gt_mem_nhds one_pos),
-    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R hF hR₁ hR₂ Q hQ hQn
+  obtain ⟨r, hr, hr₁, hR⟩ := exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le
+    A.coe_nonneg (by positivity : 0 ≤ ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)) hκ C''
+  refine ⟨2 * A * C'', r, hr, ?_⟩
+  filter_upwards [hC'', hR] with R hF ⟨hR₁, hR₂⟩ Q hQ hQn
   obtain ⟨hM, hMn⟩ := hF q Fact.out
   have hcn : ‖hM.toLp‖ ≤ C'' * Real.exp (-(κ * R)) := by rwa [Lp.norm_toLp]
-  have hR₂' : 2 * A * (C'' * Real.exp (-(κ * R))) ≤ r := by
-    simpa only [mul_assoc] using hR₂.le
   obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_ae_floer_add_iff ω hq hqt hJ hH hJC hJ'K hJ'L hG'K
     hG'L (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous (hB' R) hQ hM.coeFn_toLp hQn hcn (Λ := Λ) le_rfl
-    (by simpa only [mul_assoc] using hR₁) hr₁ hR₂'
-  exact ⟨ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩
+    hR₁ hr₁ hR₂
+  exact ⟨ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂, hξη⟩
 
 /-- **Gluing two Floer cylinders broken at an orbit.** Let `2 < q < ∞`. Let `J` be a `C¹` family of
 endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, with `J`, its derivative
