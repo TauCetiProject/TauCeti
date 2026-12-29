@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Basic
-public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Local
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
