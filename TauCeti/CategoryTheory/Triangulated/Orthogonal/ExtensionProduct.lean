@@ -31,6 +31,8 @@ presentability or compactness assumption.
 * `CategoryTheory.ObjectProperty.extensionProduct_le_extensionProduct_swap`: if `Q` is stable under
   the shift by `1` and right orthogonal to `P`, an extension of an object of `P` by an object of
   `Q` splits, so it is also an extension in the other order.
+* `CategoryTheory.ObjectProperty.rightOrthogonal_extensionProduct`: the right orthogonal of an
+  extension product is the intersection of the right orthogonals.
 * `CategoryTheory.ObjectProperty.isTriangulated_extensionProduct`: the extension product of
   triangulated subcategories `P` and `Q`, with `Q` right orthogonal to `P`, is triangulated.
 * `CategoryTheory.ObjectProperty.isRightAdjoint_ι_of_localizingClosure_eq_top`: if the localizing
@@ -68,6 +70,17 @@ theorem extensionProduct_le_extensionProduct_swap [Q.IsStableUnderShiftBy (1 : �
     (h _ (Q.le_shift (1 : ℤ) Z hZ) δ hY)
   exact prop_of_iso _ (e ≪≫ biprod.braiding Z Y).symm
     ⟨_, _, _, _, _, binaryBiproductTriangle_distinguished Y Z, hY, hZ⟩
+
+/-- If `P` and `Q` contain zero objects, then an object is right orthogonal to their extension
+product exactly when it is right orthogonal to both of them. -/
+theorem rightOrthogonal_extensionProduct [P.ContainsZero] [Q.ContainsZero] :
+    (P.extensionProduct Q).rightOrthogonal = P.rightOrthogonal ⊓ Q.rightOrthogonal :=
+  le_antisymm
+    (le_inf (antitone_rightOrthogonal (le_extensionProduct_left _))
+      (antitone_rightOrthogonal (le_extensionProduct_right _)))
+    ((le_leftOrthogonal_iff_le_rightOrthogonal _ _).1 (extensionProduct_le_of_isTriangulatedClosed₂
+      ((le_leftOrthogonal_iff_le_rightOrthogonal _ _).2 inf_le_left)
+      ((le_leftOrthogonal_iff_le_rightOrthogonal _ _).2 inf_le_right)))
 
 /-- If `P` and `Q` are triangulated subcategories and `Q` is right orthogonal to `P`, then their
 extension product is a triangulated subcategory. -/

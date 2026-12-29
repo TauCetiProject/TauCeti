@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.SequentialCompactness
-public import TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace
+public import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Space
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.StrictAnti

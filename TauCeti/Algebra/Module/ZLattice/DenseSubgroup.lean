@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import TauCeti.Algebra.Module.ZLattice.Dual
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
@@ -32,12 +33,18 @@ coordinates on a set `s` of indices, integer coordinates on a set `t`, and zero 
 elsewhere. If `G ≠ E`, some index is not in `s`, and the corresponding coordinate functional is
 integer-valued on `G` (`AddSubgroup.exists_dual_ne_zero_of_isClosed`).
 
+In a real inner product space the inner product identifies these functionals with the vectors of
+the dual lattice `ZLattice.dual`, so a `ℤ`-submodule is dense exactly when its dual lattice is zero
+(`ZLattice.dense_iff_dual_eq_bot`).
+
 ## Main results
 
 * `AddSubgroup.exists_dual_ne_zero_of_isClosed`: a proper closed subgroup admits a nonzero linear
   functional with integer values on it.
 * `AddSubgroup.dense_iff_forall_dual_eq_zero`: a subgroup is dense if and only if every linear
   functional with integer values on it vanishes.
+* `ZLattice.dense_iff_dual_eq_bot`: in a finite-dimensional real inner product space, a
+  `ℤ`-submodule is dense if and only if its dual lattice is zero.
 * `AddSubgroup.dense_setOfPred_dense_sup`: for a subgroup `H` spanning `E`, the vectors `x` with
   `H + ℤ x` dense are dense.
 
@@ -135,3 +142,27 @@ theorem dense_setOfPred_dense_sup {H : AddSubgroup E} (hH : span ℝ (H : Set E)
   exact hx ⟨(c, k), hne⟩ hk
 
 end AddSubgroup
+
+namespace ZLattice
+
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Dense subgroups and their duals.** A `ℤ`-submodule of a finite-dimensional real inner
+product space is dense if and only if its dual lattice is zero. This is
+`AddSubgroup.dense_iff_forall_dual_eq_zero` read through the inner product, which identifies
+each vector `x` with the functional `⟪x, ·⟫`. -/
+theorem dense_iff_dual_eq_bot {L : Submodule ℤ E} : Dense (L : Set E) ↔ dual L = ⊥ := by
+  refine ⟨dual_eq_bot_of_dense, fun h ↦ ?_⟩
+  refine AddSubgroup.dense_iff_forall_dual_eq_zero (H := L.toAddSubgroup).mpr fun f hf ↦ ?_
+  -- The vector representing `f` lies in the dual lattice, hence vanishes.
+  set x := (InnerProductSpace.toDual ℝ E).symm (LinearMap.toContinuousLinearMap f)
+  have hx : x ∈ dual L := mem_dual.mpr fun y hy ↦ by
+    obtain ⟨k, hk⟩ := hf y hy
+    exact ⟨k, by simpa [x] using hk⟩
+  rw [h, Submodule.mem_bot] at hx
+  ext y
+  simpa [x] using congrArg (⟪·, y⟫) hx
+
+end ZLattice

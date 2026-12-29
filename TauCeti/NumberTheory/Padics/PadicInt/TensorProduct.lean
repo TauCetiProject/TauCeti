@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.RingTheory.Ideal.TensorProduct
 
@@ -44,9 +45,17 @@ public section
 
 open scoped TensorProduct
 
-namespace PadicInt
-
 variable {p : ℕ} [Fact p.Prime]
+
+/-- Extension of scalars to the p-adic integers preserves subgroup inclusions. -/
+theorem Subgroup.injective_baseChange_subtype_padicInt {G : Type*} [CommGroup G]
+    (H : Subgroup G) :
+    Function.Injective (H.subtype.toAdditive.toIntLinearMap.baseChange ℤ_[p]) := by
+  rw [LinearMap.baseChange_eq_lTensor]
+  apply Module.Flat.lTensor_preserves_injective_linearMap
+  exact Additive.ofMul.injective.comp (H.subtype_injective.comp Additive.toMul.injective)
+
+namespace PadicInt
 
 /-- An irrational p-adic integer gives a nonzero antisymmetric tensor over `ℤ`. -/
 theorem tmul_one_sub_one_tmul_ne_zero (a : ℤ_[p])

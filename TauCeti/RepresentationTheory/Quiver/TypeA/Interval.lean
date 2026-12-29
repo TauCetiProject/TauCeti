@@ -165,6 +165,15 @@ theorem intervalRepCoord_smul_intervalRepGenerator (i : LineQuiver n)
     subst x
     exact zero_smul k (intervalRepGenerator k a b i)
 
+/-- Outside the interval every scalar coordinate is zero. -/
+@[simp]
+theorem intervalRepCoord_eq_zero {i : LineQuiver n} (hi : ¬ (a ≤ i ∧ i ≤ b))
+    (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
+    dsimp% only [Paths.of_obj]
+    intervalRepCoord k a b i x = 0 := by
+  rw [intervalSpace_eq_zero k a b hi x]
+  exact map_zero (intervalRepCoord k a b i)
+
 /-- A path carries the interval generator to the generator at its target precisely when
 both endpoints lie in the interval; otherwise its value is zero. -/
 @[simp]

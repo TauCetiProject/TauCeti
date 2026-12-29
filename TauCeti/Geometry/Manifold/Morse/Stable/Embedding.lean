@@ -48,6 +48,8 @@ are `TauCeti.IsAdaptedPseudoGradient.exists_isSmoothEmbedding_stableSet` and
 * `TauCeti.IsAdaptedPseudoGradient.isSmoothEmbedding_stableParam` and
   `TauCeti.IsAdaptedPseudoGradient.range_stableParam`: it is a smooth embedding with image
   `W^s(x)`.
+* `TauCeti.IsAdaptedPseudoGradient.exists_isSmoothEmbedding_stableParam`: every Morse chart in which
+  `X` is linear has a scale for which the parametrization has these properties.
 * `TauCeti.IsAdaptedPseudoGradient.exists_stableParam`: a Morse chart and a scale for which the
   parametrization is a smooth embedding onto `W^s(x)`, whose derivative at `0` the chart inverts,
   and which intertwines the scaling with the flow.
@@ -122,6 +124,12 @@ small enough, the result does not depend on the choice of such a time
 noncomputable def stableParam (δ : ℝ) (v : φ.stableSubspace) : M :=
   hX.flow (-Real.log (1 + ‖v‖ / δ))
     (φ.toChart.symm (Real.exp (-Real.log (1 + ‖v‖ / δ)) • (v : E)))
+
+/-- The defining formula of the parametrization of the stable manifold. -/
+theorem stableParam_def (δ : ℝ) (v : φ.stableSubspace) :
+    hX.stableParam φ δ v = hX.flow (-Real.log (1 + ‖v‖ / δ))
+      (φ.toChart.symm (Real.exp (-Real.log (1 + ‖v‖ / δ)) • (v : E))) :=
+  (rfl)
 
 /-- The parametrization sends `0` to the critical point. -/
 @[simp]
@@ -388,21 +396,22 @@ theorem isSmoothEmbedding_stableParam (hδ : 0 < δ) {ε : ℝ} (hεδ : ∀ w :
 
 end
 
-/-- **The parametrization of the stable manifold, with its chart.** For a critical point `x`, there
-are a Morse chart `φ` at `x` and a scale `δ` for which `stableParam φ δ` is a smooth embedding of
-the stable subspace of `φ` with image `W^s(x)`, sending `0` to `x`, whose derivative at `0`, read in
-the chart, is the inclusion of the stable subspace, and which carries the scaling `v ↦ e^{-s} v` to
-the time-`s` map of the flow. -/
-theorem exists_stableParam
-    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) :
-    ∃ (φ : MorseChart E f x) (δ : ℝ),
+/-- **The parametrization of the stable manifold in a given chart.** Let `φ` be a Morse chart at
+`x` in which `X` is linear. There is a scale `δ > 0` for which `stableParam φ δ` is a smooth
+embedding of the stable subspace of `φ` with image `W^s(x)`, whose derivative at `0`, read in the
+chart, is the inclusion of the stable subspace, and which carries the scaling `v ↦ e^{-s} v` to the
+time-`s` map of the flow. The vectors of the stable subspace of norm less than `δ` are coordinates
+of points of the chart. -/
+theorem exists_isSmoothEmbedding_stableParam (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
+    ∃ δ : ℝ, 0 < δ ∧ (∀ v : φ.stableSubspace, ‖v‖ < δ → (v : E) ∈ φ.toChart.target) ∧
       IsSmoothEmbedding 𝓘(ℝ, φ.stableSubspace) 𝓘(ℝ, E) ∞ (hX.stableParam φ δ) ∧
-      range (hX.stableParam φ δ) = hX.flow.stableSet x ∧ hX.stableParam φ δ 0 = x ∧
+      range (hX.stableParam φ δ) = hX.flow.stableSet x ∧
       (∀ u : φ.stableSubspace, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart x
         (mfderiv 𝓘(ℝ, φ.stableSubspace) 𝓘(ℝ, E) (hX.stableParam φ δ) 0 u) = (u : E)) ∧
       ∀ (v : φ.stableSubspace) (s : ℝ),
         hX.stableParam φ δ (Real.exp (-s) • v) = hX.flow s (hX.stableParam φ δ v) := by
-  obtain ⟨φ, hφ⟩ := hX.exists_morseChart x hx
   obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
   obtain ⟨ε, hε0, hε⟩ := hX.exists_forall_mem_stableSet_iff φ hφ
   set A := ‖(φ.coordL : E →L[ℝ] Fin (Module.finrank ℝ E) → ℝ)‖
@@ -420,10 +429,29 @@ theorem exists_stableParam
   have hεδ (w : φ.stableSubspace) (hw : ‖w‖ < δ) : ‖φ.coord w‖ < ε :=
     (hsmall w hw).trans_le (min_le_left _ _)
   have hεs := fun y hy hyε ↦ (hε y hy hyε).1
-  exact ⟨φ, δ, hX.isSmoothEmbedding_stableParam φ hφ hrT hδr hδ hεδ hεs,
-    hX.range_stableParam φ hφ hrT hδr hδ hε0 hεs, hX.stableParam_zero φ δ,
+  exact ⟨δ, hδ, fun _ hv ↦ φ.coe_mem_target_of_norm_lt hrT hδr hv,
+    hX.isSmoothEmbedding_stableParam φ hφ hrT hδr hδ hεδ hεs,
+    hX.range_stableParam φ hφ hrT hδr hδ hε0 hεs,
     hX.mfderiv_toChart_mfderiv_stableParam_zero φ hφ hrT hδr hδ,
     hX.stableParam_smul φ hφ hrT hδr hδ⟩
+
+/-- **The parametrization of the stable manifold, with its chart.** For a critical point `x`, there
+are a Morse chart `φ` at `x` and a scale `δ` for which `stableParam φ δ` is a smooth embedding of
+the stable subspace of `φ` with image `W^s(x)`, sending `0` to `x`, whose derivative at `0`, read in
+the chart, is the inclusion of the stable subspace, and which carries the scaling `v ↦ e^{-s} v` to
+the time-`s` map of the flow. -/
+theorem exists_stableParam
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) :
+    ∃ (φ : MorseChart E f x) (δ : ℝ),
+      IsSmoothEmbedding 𝓘(ℝ, φ.stableSubspace) 𝓘(ℝ, E) ∞ (hX.stableParam φ δ) ∧
+      range (hX.stableParam φ δ) = hX.flow.stableSet x ∧ hX.stableParam φ δ 0 = x ∧
+      (∀ u : φ.stableSubspace, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart x
+        (mfderiv 𝓘(ℝ, φ.stableSubspace) 𝓘(ℝ, E) (hX.stableParam φ δ) 0 u) = (u : E)) ∧
+      ∀ (v : φ.stableSubspace) (s : ℝ),
+        hX.stableParam φ δ (Real.exp (-s) • v) = hX.flow s (hX.stableParam φ δ v) := by
+  obtain ⟨φ, hφ⟩ := hX.exists_morseChart x hx
+  obtain ⟨δ, -, -, hemb, hrange, hd, hsmul⟩ := hX.exists_isSmoothEmbedding_stableParam φ hφ
+  exact ⟨φ, δ, hemb, hrange, hX.stableParam_zero φ δ, hd, hsmul⟩
 
 /-- **Below the top index, the stable manifold is not a point.** If the Morse index of a critical
 point `q` is less than the dimension, some point other than `q` flows into `q`. -/
