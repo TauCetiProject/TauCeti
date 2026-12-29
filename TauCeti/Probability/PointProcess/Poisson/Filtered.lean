@@ -163,7 +163,8 @@ theorem setLIntegral_apply (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) {t :
   have hNA : Measurable fun ω ↦ N ω A := (Measure.measurable_coe hA).comp hN.measurable
   have h := lintegral_mul_eq_lintegral_mul_lintegral_of_independent_measurableSpace
     (ℱ.le t) hNA.comap_le (hN.indep_apply hA hAt).symm
-    ((@measurable_const _ _ _ (ℱ t) (1 : ℝ≥0∞)).indicator hF) (comap_measurable fun ω ↦ N ω A)
+    (Measurable.indicator (f := fun _ ↦ (1 : ℝ≥0∞)) measurable_const hF)
+    (comap_measurable fun ω ↦ N ω A)
   rw [hN.isPoissonRandomMeasure.lintegral_apply hA, lintegral_indicator_const (ℱ.le t _ hF),
     one_mul] at h
   rw [← h, ← lintegral_indicator (ℱ.le t _ hF)]
@@ -189,12 +190,13 @@ private theorem exists_preimage_eq_prod [SFinite ν] (hN : IsFilteredPoissonRand
     have hB : MeasurableSet (({⊥} : Set ℝ≥0) ×ˢ A) := (measurableSet_singleton _).prod hA
     have h0 : nnvolume.prod ν (({⊥} : Set ℝ≥0) ×ˢ A) = 0 := by
       rw [Measure.prod_prod, measure_singleton, zero_mul]
-    refine ⟨F, {⊥} ×ˢ A, ℱ.le _ _ hF, hB, by ext; simp; tauto,
+    refine ⟨F, {⊥} ×ˢ A, ℱ.le _ _ hF, hB, by ext; simp only [mem_preimage, mem_prod]; tauto,
       h0.trans_ne ENNReal.zero_ne_top, ?_⟩
     rw [h0, mul_zero]
     exact lintegral_eq_zero_of_ae_eq_zero
       (ae_restrict_of_ae (hN.isPoissonRandomMeasure.ae_eq_zero h0))
-  · refine ⟨F, Ioc s t ×ˢ A, ℱ.le _ _ hF, measurableSet_Ioc.prod hA, by ext; simp; tauto, ?_,
+  · refine ⟨F, Ioc s t ×ˢ A, ℱ.le _ _ hF, measurableSet_Ioc.prod hA,
+      by ext; simp only [mem_preimage, mem_prod]; tauto, ?_,
       hN.setLIntegral_apply hF (measurableSet_Ioc.prod hA)
         (prod_mono Ioc_subset_Ioi_self (subset_univ A))⟩
     rw [Measure.nnvolume_prod_Ioc]
@@ -205,24 +207,24 @@ predictable integrands. -/
 private theorem map_compProd_eq_map_prod [SigmaFinite ν]
     (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) {κ : Kernel Ω (ℝ≥0 × E)} [IsSFiniteKernel κ]
     (hκ : ∀ᵐ ω ∂P, κ ω = N ω) :
-    @Measure.map _ _ _ (ℱ.predictable.prod mE) (fun q ↦ ((q.2.1, q.1), q.2.2)) (P ⊗ₘ κ) =
-      @Measure.map _ _ _ (ℱ.predictable.prod mE) (fun q ↦ ((q.2.1, q.1), q.2.2))
-        (P.prod (nnvolume.prod ν)) := by
+    letI : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    (P ⊗ₘ κ).map (fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2)) =
+      (P.prod (nnvolume.prod ν)).map (fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2)) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   have := hN.isProbabilityMeasure
   have he := ℱ.measurable_prodMk_predictable_prod (E := E)
   have hgen := ℱ.predictable_prod_eq_generateFrom ν
   have hmeas {u} (hu : u ∈ image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :
-      MeasurableSet[ℱ.predictable.prod mE] u := hgen ▸ .basic u hu
+      MeasurableSet u := hgen.ge u (.basic u hu)
   obtain ⟨B, hBmem, hBuniv⟩ := ℱ.isCountablySpanning_elementarySets.prod
     ν.isCountablySpanning_measurableSet_measure_lt_top
-  refine (@Measure.ext_of_generateFrom_of_iUnion _ (ℱ.predictable.prod mE) _ _ _ B hgen
+  refine (Measure.ext_of_generateFrom_of_iUnion _ B hgen
     (ℱ.isPiSystem_image2_prod_elementarySets ν) hBuniv hBmem (fun n ↦ ?_) fun u hu ↦ ?_).symm
   · obtain ⟨F, B', -, -, hpre, hfin, -⟩ := hN.exists_preimage_eq_prod (hBmem n)
-    rw [@Measure.map_apply _ _ _ (_) _ _ he _ (hmeas (hBmem n)), hpre, Measure.prod_prod]
+    rw [Measure.map_apply he (hmeas (hBmem n)), hpre, Measure.prod_prod]
     exact ENNReal.mul_ne_top (measure_ne_top P F) hfin
   · obtain ⟨F, B', hF, hB', hpre, -, hval⟩ := hN.exists_preimage_eq_prod hu
-    rw [@Measure.map_apply _ _ _ (_) _ _ he _ (hmeas hu),
-      @Measure.map_apply _ _ _ (_) _ _ he _ (hmeas hu), hpre, Measure.prod_prod,
+    rw [Measure.map_apply he (hmeas hu), Measure.map_apply he (hmeas hu), hpre, Measure.prod_prod,
       Measure.compProd_apply_prod hF hB', ← hval]
     exact lintegral_congr_ae (ae_restrict_of_ae (hκ.mono fun ω hω ↦ by simp only [hω]))
 
@@ -233,12 +235,14 @@ private theorem identDistrib_of_measurable_predictable [SigmaFinite ν]
     (hκ : ∀ᵐ ω ∂P, κ ω = N ω) {γ : Type*} [MeasurableSpace γ] {f : (ℝ≥0 × Ω) × E → γ}
     (hf : Measurable[ℱ.predictable.prod mE] f) :
     IdentDistrib (fun q : Ω × (ℝ≥0 × E) ↦ f ((q.2.1, q.1), q.2.2))
-      (fun q : Ω × (ℝ≥0 × E) ↦ f ((q.2.1, q.1), q.2.2)) (P ⊗ₘ κ) (P.prod (nnvolume.prod ν)) :=
-  have he (μ : Measure (Ω × (ℝ≥0 × E))) :=
-    @Measurable.aemeasurable _ _ _ (ℱ.predictable.prod mE) _ μ ℱ.measurable_prodMk_predictable_prod
-  @IdentDistrib.comp _ _ _ _ _ _ (ℱ.predictable.prod mE) _ _ _ _ _ _
-    (@IdentDistrib.mk _ _ _ _ _ (ℱ.predictable.prod mE) _ _ _ _ (he _) (he _)
-      (hN.map_compProd_eq_map_prod hκ)) hf
+      (fun q : Ω × (ℝ≥0 × E) ↦ f ((q.2.1, q.1), q.2.2)) (P ⊗ₘ κ) (P.prod (nnvolume.prod ν)) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+  have he : Measurable fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2) :=
+    ℱ.measurable_prodMk_predictable_prod
+  have hid : IdentDistrib (fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2))
+      (fun q ↦ ((q.2.1, q.1), q.2.2)) (P ⊗ₘ κ) (P.prod (nnvolume.prod ν)) :=
+    ⟨he.aemeasurable, he.aemeasurable, hN.map_compProd_eq_map_prod hκ⟩
+  exact hid.comp hf
 
 /-- **The compensation formula.** Let `N` be a Poisson random measure relative to `ℱ` whose mark
 measure `ν` is σ-finite, and let `H ≥ 0` be predictable, that is, measurable for the product of the
@@ -266,10 +270,10 @@ variable {G : Type*} [NormedAddCommGroup G] {h : ℝ≥0 → Ω → E → G} {K 
 
 /-- The random measure `N` agrees almost surely with an s-finite kernel `κ` such that, for a
 predictable `h` whose norm has a finite mean integral over `K`, the restriction of `h` to `K` is
-integrable for the joint measures on `Ω × (ℝ≥0 × E)` given by `κ` and by the intensity of `N`, with
-equal integrals. -/
-private theorem exists_integrable_indicator_compProd [SigmaFinite ν]
-    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
+integrable for the joint measure on `Ω × (ℝ≥0 × E)` given by the intensity of `N`, and has the same
+image measure under the joint measure given by `κ`. -/
+private theorem exists_identDistrib_indicator_compProd [SigmaFinite ν] [MeasurableSpace G]
+    [BorelSpace G] (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
     (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
       fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
     (hK : MeasurableSet K)
@@ -277,10 +281,9 @@ private theorem exists_integrable_indicator_compProd [SigmaFinite ν]
     ∃ κ : Kernel Ω (ℝ≥0 × E), IsSFiniteKernel κ ∧ (∀ᵐ ω ∂P, κ ω = N ω) ∧
       Integrable (fun q : Ω × (ℝ≥0 × E) ↦ K.indicator (fun p ↦ h p.1 q.1 p.2) q.2)
         (P.prod (nnvolume.prod ν)) ∧
-      Integrable (fun q : Ω × (ℝ≥0 × E) ↦ K.indicator (fun p ↦ h p.1 q.1 p.2) q.2) (P ⊗ₘ κ) ∧
-      ∀ [NormedSpace ℝ G],
-        ∫ q, K.indicator (fun p ↦ h p.1 q.1 p.2) q.2 ∂(P ⊗ₘ κ) =
-          ∫ q, K.indicator (fun p ↦ h p.1 q.1 p.2) q.2 ∂(P.prod (nnvolume.prod ν)) := by
+      IdentDistrib (fun q : Ω × (ℝ≥0 × E) ↦ K.indicator (fun p ↦ h p.1 q.1 p.2) q.2)
+        (fun q : Ω × (ℝ≥0 × E) ↦ K.indicator (fun p ↦ h p.1 q.1 p.2) q.2)
+        (P ⊗ₘ κ) (P.prod (nnvolume.prod ν)) := by
   have := hN.isProbabilityMeasure
   have : SigmaFinite (Measure.intensity P N) :=
     hN.isPoissonRandomMeasure.intensity_eq ▸ inferInstance
@@ -297,9 +300,7 @@ private theorem exists_integrable_indicator_compProd [SigmaFinite ν]
         (P.prod (nnvolume.prod ν)) := (hf.comp_measurable he).eNorm.aemeasurable
     rw [hasFiniteIntegral_def, lintegral_prod _ hfe]
     simpa only [f, eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin.lt_top
-  borelize G
-  have hid := hN.identDistrib_of_measurable_predictable hκ hf.measurable
-  exact ⟨κ, inferInstance, hκ, hint, hid.integrable_iff.2 hint, hid.integral_eq⟩
+  exact ⟨κ, inferInstance, hκ, hint, hN.identDistrib_of_measurable_predictable hκ hf.measurable⟩
 
 /-- Let `h` be predictable with `𝔼 ∫_K ‖h‖ ds dν < ∞`. Then almost surely `h` is integrable over
 `K` against `N`. -/
@@ -311,7 +312,9 @@ theorem ae_integrableOn_of_stronglyMeasurable_predictable [SigmaFinite ν]
     (hfin : ∫⁻ ω, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
     ∀ᵐ ω ∂P, IntegrableOn (fun p ↦ h p.1 ω p.2) K (N ω) := by
   have := hN.isProbabilityMeasure
-  obtain ⟨κ, _, hκ, -, hint, -⟩ := hN.exists_integrable_indicator_compProd hh hK hfin
+  borelize G
+  obtain ⟨κ, _, hκ, hint', hid⟩ := hN.exists_identDistrib_indicator_compProd hh hK hfin
+  have hint := hid.integrable_iff.2 hint'
   filter_upwards [((Measure.integrable_compProd_iff hint.aestronglyMeasurable).1 hint).1, hκ]
     with ω hω hωκ
   rwa [hωκ, integrable_indicator_iff hK] at hω
@@ -328,7 +331,9 @@ theorem integrable_setIntegral_of_stronglyMeasurable_predictable [SigmaFinite ν
     (hfin : ∫⁻ ω, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P ≠ ∞) :
     Integrable (fun ω ↦ ∫ p in K, h p.1 ω p.2 ∂N ω) P := by
   have := hN.isProbabilityMeasure
-  obtain ⟨κ, _, hκ, -, hint, -⟩ := hN.exists_integrable_indicator_compProd hh hK hfin
+  borelize G
+  obtain ⟨κ, _, hκ, hint', hid⟩ := hN.exists_identDistrib_indicator_compProd hh hK hfin
+  have hint := hid.integrable_iff.2 hint'
   refine hint.integral_measure_compProd.congr (hκ.mono fun ω hω ↦ ?_)
   simp only [hω, integral_indicator hK]
 
@@ -345,9 +350,10 @@ theorem integral_setIntegral_eq_of_stronglyMeasurable_predictable [SigmaFinite �
     ∫ ω, ∫ p in K, h p.1 ω p.2 ∂N ω ∂P =
       ∫ ω, ∫ p in K, h p.1 ω p.2 ∂(nnvolume.prod ν) ∂P := by
   have := hN.isProbabilityMeasure
-  obtain ⟨κ, _, hκ, hint', hint, heq⟩ := hN.exists_integrable_indicator_compProd hh hK hfin
-  have heq := @heq _
-  rw [Measure.integral_compProd hint, integral_prod _ hint'] at heq
+  borelize G
+  obtain ⟨κ, _, hκ, hint', hid⟩ := hN.exists_identDistrib_indicator_compProd hh hK hfin
+  have heq := hid.integral_eq
+  rw [Measure.integral_compProd (hid.integrable_iff.2 hint'), integral_prod _ hint'] at heq
   simp only [integral_indicator hK] at heq
   rw [← heq]
   exact integral_congr_ae (hκ.mono fun ω hω ↦ by simp only [hω])

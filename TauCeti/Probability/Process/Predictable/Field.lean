@@ -113,9 +113,11 @@ theorem _root_.MeasureTheory.Filtration.predictable_prod_eq_generateFrom {ι : T
 
 /-- The map `(ω, (s, z)) ↦ ((s, ω), z)` is measurable for the product of the predictable σ-algebra
 with the σ-algebra of `E`. -/
-theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod (ℱ : Filtration ℝ≥0 mΩ) :
+theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι : Type*}
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (ℱ : Filtration ι mΩ) :
     Measurable[_, ℱ.predictable.prod ‹MeasurableSpace E›]
-      fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2) :=
+      fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
   Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
 
 /-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
