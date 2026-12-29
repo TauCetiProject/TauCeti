@@ -112,6 +112,21 @@ theorem map_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A]
   exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ (CommAlgCat.of ℤ A)
     (toConv f) _).symm
 
+/-- The representing equivalence for points is natural in the value ring: composing a point with
+`φ : A → B` applies `φ` to its matrix. The two value rings may lie in different universes. -/
+theorem mulEquiv_toConv_comp {A B : Type*} [CommRing A] [Algebra ℤ A] [CommRing B] [Algebra ℤ B]
+    (φ : A →ₐ[ℤ] B) (f : D.coordinateHopfAlgebra →ₐ[ℤ] A) :
+    (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B) (toConv (φ.comp f)) =
+      (D.pointsPresentation A).map (D.pointsPresentation B) φ.toRingHom
+        ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv f)) := by
+  apply Subtype.ext
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map]
+  apply Units.ext
+  ext i j
+  rw [Matrix.GeneralLinearGroup.map_apply, ← D.map_coordinateMatrix, ← D.map_coordinateMatrix,
+    Matrix.map_apply, Matrix.map_apply, AlgHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe]
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum

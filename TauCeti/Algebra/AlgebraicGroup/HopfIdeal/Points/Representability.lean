@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.Flat.TensorProduct
 
@@ -20,6 +21,11 @@ quotient-valued point, and the identity detects the counit condition.
 
 This criterion turns equations representing a subgroup functor into a closed subgroup
 scheme without separately calculating the comultiplication of each equation.
+
+The criterion also applies to a parametrized family of points. If the specializations of a
+surjective algebra map `p : H → P` form a subgroup over every value algebra, then `ker p` is a Hopf
+ideal (`TauCeti.HopfIdeal.kerOfPointsSubgroup`). It is determined by that subgroup of points and not
+by the parametrization (`TauCeti.HopfIdeal.toIdeal_eq_ker_of_forall_mem_iff`).
 
 The comultiplication condition alone can also be tested on a single pair of points, for the kernel
 of an algebra map `p : H → A`: if `A ⊗ A` embeds in an algebra `C` by `ι₁ ⊗ ι₂`, and `A` and
@@ -39,7 +45,7 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
-universe u v
+universe u v w
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H]
 
@@ -101,6 +107,53 @@ noncomputable def ofIdealOfPointsSubgroup (I : Ideal H)
 @[simp]
 theorem ofIdealOfPointsSubgroup_toIdeal (I : Ideal H) (S hS) :
     (ofIdealOfPointsSubgroup (R := R) I S hS).toIdeal = I := (rfl)
+
+/-- **The scheme-theoretic image of a point family is a closed subgroup.** Let `p : H →ₐ[R] P` be
+an algebra map such that, over every value algebra `A`, the specializations `f ∘ p` of `p` along
+algebra maps `f : P → A` form a subgroup `S A` of the points. If `p` is surjective, then its kernel
+is a Hopf ideal. -/
+noncomputable def kerOfPointsSubgroup {P : Type v} [CommRing P] [Algebra R P] (p : H →ₐ[R] P)
+    (hp : Function.Surjective p)
+    (S : ∀ A : CommAlgCat.{v} R, Subgroup (WithConv (H →ₐ[R] A)))
+    (hS : ∀ (A : CommAlgCat.{v} R) (g : WithConv (H →ₐ[R] A)),
+      g ∈ S A ↔ ∃ f : P →ₐ[R] A, f.comp p = g.ofConv) : HopfIdeal R H :=
+  ofIdealOfPointsSubgroup (RingHom.ker (p : H →+* P)) S fun A g ↦ (hS A g).trans
+    (Set.ext_iff.mp (AlgHom.range_comp_right_of_surjective p hp) g.ofConv)
+
+/-- The Hopf ideal of a surjective point family is the kernel of the family. -/
+@[simp]
+theorem kerOfPointsSubgroup_toIdeal {P : Type v} [CommRing P] [Algebra R P] (p : H →ₐ[R] P)
+    (hp : Function.Surjective p) (S hS) :
+    (kerOfPointsSubgroup p hp S hS).toIdeal = RingHom.ker (p : H →+* P) :=
+  ofIdealOfPointsSubgroup_toIdeal _ _ _
+
+/-- The points of the Hopf ideal of a surjective point family are the specializations of the family,
+over value algebras in every universe. -/
+theorem mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff {H : _root_.CommHopfAlgCat.{v} R}
+    {P : Type v} [CommRing P] [Algebra R P] (p : H →ₐ[R] P) (hp : Function.Surjective p) (S hS)
+    (A : CommAlgCat.{w} R) (g : WithConv (H →ₐ[R] A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup H (kerOfPointsSubgroup p hp S hS) A ↔
+      ∃ f : P →ₐ[R] A, f.comp p = g.ofConv := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, kerOfPointsSubgroup_toIdeal]
+  exact (Set.ext_iff.mp (AlgHom.range_comp_right_of_surjective p hp) g.ofConv).symm
+
+/-- If the points of the closed subgroup cut out by a Hopf ideal `I` are, over every value algebra,
+the specializations of one algebra map `p`, then `I` is the kernel of `p`. So any two such maps have
+the same kernel. -/
+theorem toIdeal_eq_ker_of_forall_mem_iff {H : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
+    {P : Type v} [CommRing P] [Algebra R P] (p : H →ₐ[R] P)
+    (h : ∀ (A : CommAlgCat.{v} R) (g : WithConv (H →ₐ[R] A)),
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A ↔
+        ∃ f : P →ₐ[R] A, f.comp p = g.ofConv) :
+    I.toIdeal = RingHom.ker (p : H →+* P) := by
+  apply le_antisymm
+  · exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker H I
+      (CommAlgCat.of R P) (toConv p)).mp ((h (.of R P) (toConv p)).mpr ⟨AlgHom.id R P, p.id_comp⟩)
+  · obtain ⟨f, hf⟩ := (h (.of R _) (H.universalPoint I)).mp
+      (H.universalPoint_mem_quotientPointsSubgroup I)
+    intro x hx
+    rw [mem_toIdeal, ← H.universalPoint_apply_eq_zero_iff I, ← hf, AlgHom.comp_apply,
+      show p x = 0 from hx, map_zero]
 
 end HopfAlgebra
 
