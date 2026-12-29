@@ -230,20 +230,21 @@ theorem exists_scalarTransform_ae_eq_of_monotone {n : ℕ}
 
 end TimeRefinement
 
-/-- Reindex predictable scalar contractions on an integer window starting at `a` as
-natural-time coefficients, with `z` at time zero. The same coefficients work for every path. -/
+/-- Reindex bounded predictable coefficients on an integer window starting at `a` as
+natural-time coefficients with the same bound. The transform has initial term `z ω • f a ω`,
+and the same coefficients work for every path. -/
 theorem _root_.MeasureTheory.Filtration.exists_scalarTransform_eq_add_sum_Ioc
-    [SeminormedAddCommGroup 𝕜] {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [TopologicalSpace 𝕜] [ENorm 𝕜] {m : MeasurableSpace Ω} {μ : Measure Ω}
     (F : Filtration ℤ m) (E : Type*)
-    [AddCommGroup E] [SMul 𝕜 E] (a : ℤ) (N : ℕ)
+    [AddCommGroup E] [SMul 𝕜 E] (a : ℤ) (N : ℕ) {B : ℝ≥0∞}
     (z : Ω → 𝕜) (v : ℤ → Ω → 𝕜)
-    (hz : AEStronglyMeasurable[F a] z μ) (hzB : eLpNorm z ∞ μ ≤ 1)
+    (hz : AEStronglyMeasurable[F a] z μ) (hzB : eLpNorm z ∞ μ ≤ B)
     (hv : ∀ j ∈ Finset.Ioc a (a + N), AEStronglyMeasurable[F (j - 1)] (v j) μ)
-    (hB : ∀ j ∈ Finset.Ioc a (a + N), eLpNorm (v j) ∞ μ ≤ 1) :
+    (hB : ∀ j ∈ Finset.Ioc a (a + N), eLpNorm (v j) ∞ μ ≤ B) :
     ∃ w : ℕ → Ω → 𝕜,
       (∀ j ≤ N,
         AEStronglyMeasurable[(F.comp (Nat.mono_cast.const_add a)) (j - 1)] (w j) μ) ∧
-      (∀ j ≤ N, eLpNorm (w j) ∞ μ ≤ 1) ∧
+      (∀ j ≤ N, eLpNorm (w j) ∞ μ ≤ B) ∧
       ∀ f : ℤ → Ω → E,
         scalarTransform w (fun j ↦ f (a + j)) N =
           fun ω ↦ z ω • f a ω + ∑ j ∈ Finset.Ioc a (a + N), v j ω • (f j ω - f (j - 1) ω) := by
@@ -261,7 +262,7 @@ theorem _root_.MeasureTheory.Filtration.exists_scalarTransform_eq_add_sum_Ioc
       have hi : a + (j + 1 : ℕ) - 1 = a + j := by omega
       rw [hi] at hm
       simpa only [w, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] using hm
-  have hwB (j : ℕ) (hj : j ≤ N) : eLpNorm (w j) ∞ μ ≤ 1 := by
+  have hwB (j : ℕ) (hj : j ≤ N) : eLpNorm (w j) ∞ μ ≤ B := by
     by_cases hj0 : j = 0
     · simpa [w, hj0] using hzB
     · simpa [w, hj0] using hB (a + j) (by simp; omega)
