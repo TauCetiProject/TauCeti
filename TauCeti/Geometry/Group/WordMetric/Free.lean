@@ -244,10 +244,7 @@ theorem wordLength_addGenerators_repr_smul_add_wordLength_neg_add (x : M) (i : �
       Finsupp.erase_eq_sub_single]
   simp only [wordLength_addGenerators, hr, map_smul, repr_self, Finsupp.smul_single_one]
   rw [Finsupp.sum_single_index (by simp)]
-  by_cases hi : i ∈ (b.repr x).support
-  · exact Finsupp.add_sum_erase _ _ (fun _ n ↦ n.natAbs) hi
-  · rw [Finsupp.erase_of_notMem_support hi, Finsupp.notMem_support_iff.1 hi]
-    simp
+  exact Finsupp.add_sum_erase' _ i (fun _ (n : ℤ) ↦ n.natAbs) fun _ ↦ Int.natAbs_zero
 
 /-- If the basis consists of `b i` alone, the word length is the absolute value of the
 coordinate. -/
