@@ -10,7 +10,7 @@ public import TauCeti.Probability.Malliavin.Skorokhod.Basic
 import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Probability.Malliavin.Density
+import TauCeti.Probability.Malliavin.Derivative.Core
 
 /-!
 # The Skorokhod integral in `L¹` form agrees with the divergence
