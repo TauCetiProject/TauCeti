@@ -83,11 +83,17 @@ theorem isInternal_wordSpan [DecidableEq Γ] (deg : S → Γ) :
     ⟨gen R p i, mem_wordSpan_self (gen R p) deg i⟩
   have hsq (i : S) : e i * e i = 0 := by
     rw [DirectSum.of_mul_of, ← map_zero (DirectSum.of _ (deg i + deg i))]
-    exact congrArg _ (Subtype.ext (gen_mul_self i))
+    refine congrArg _ (Subtype.ext ?_)
+    rw [SetLike.coe_gMul, gen_mul_self, ZeroMemClass.coe_zero]
+  have hof {m n : Γ} (h : m = n) {x : wordSpan R (gen R p) deg m} {y : wordSpan R (gen R p) deg n}
+      (hxy : (x : SkewExteriorAlgebra R p S) = y) :
+      DirectSum.of (fun n ↦ ↥(wordSpan R (gen R p) deg n)) m x = DirectSum.of _ n y := by
+    subst h
+    rw [Subtype.ext hxy]
   have hcomm (i j : S) : e i * e j = p • (e j * e i) := by
     rw [DirectSum.of_mul_of, DirectSum.of_mul_of, ← DirectSum.of_smul]
-    exact DirectSum.of_eq_of_gradedMonoid_eq
-      (Sigma.subtype_ext (add_comm _ _) (gen_mul_gen i j))
+    refine hof (add_comm _ _) ?_
+    rw [SetLike.val_smul, SetLike.coe_gMul, SetLike.coe_gMul, gen_mul_gen]
   refine isInternal_wordSpan_of_algHom (gen R p) deg (lift e hsq fun i j _ ↦ hcomm i j) ?_ ?_
   · ext i
     simp only [AlgHom.comp_apply, lift_gen, AlgHom.id_apply]
@@ -230,11 +236,18 @@ have degree `c - 2 * b`. -/
 noncomputable def quantumGrading : InternalGrading R (SkewExteriorAlgebra R p S) ℤ :=
   .ofDecomposition (coarsenGrading (lengthGrading R p S) fun b ↦ (Fintype.card S - 2 * b : ℤ))
 
+/-- The quantum piece of degree `j` is spanned by the pieces of the lengths `b` with
+`c - 2 * b = j`. -/
+theorem quantumGrading_piece (j : ℤ) :
+    (quantumGrading R p S).piece j =
+      coarsenGrading (lengthGrading R p S) (fun b ↦ (Fintype.card S - 2 * b : ℤ)) j := by
+  rw [quantumGrading, InternalGrading.ofDecomposition_piece]
+
 /-- The quantum piece of degree `c - 2 * b` is the piece of length `b`. -/
 @[simp]
 theorem quantumGrading_piece_card_sub (b : ℕ) :
     (quantumGrading R p S).piece (Fintype.card S - 2 * b) = lengthGrading R p S b := by
-  rw [quantumGrading, InternalGrading.ofDecomposition_piece]
+  rw [quantumGrading_piece]
   exact coarsenGrading_apply_of_injective _ (fun a b h ↦ by simpa using h) b
 
 /-- The unit has the largest quantum degree, the number of circles. -/
@@ -254,7 +267,7 @@ theorem gen_mem_quantumGrading_piece (i : S) :
 theorem mul_mem_quantumGrading_piece {i j : ℤ} {x y : SkewExteriorAlgebra R p S}
     (hx : x ∈ (quantumGrading R p S).piece i) (hy : y ∈ (quantumGrading R p S).piece j) :
     x * y ∈ (quantumGrading R p S).piece (i + j - Fintype.card S) := by
-  rw [quantumGrading, InternalGrading.ofDecomposition_piece] at hx hy
+  rw [quantumGrading_piece] at hx hy
   refine coarsenGrading_induction hx (fun a ha x hx ↦ ?_) (by simp) fun x z hx hz ↦ by
     rw [add_mul]; exact add_mem hx hz
   refine coarsenGrading_induction hy (fun b hb y hy ↦ ?_) (by simp) fun y z hy hz ↦ by
