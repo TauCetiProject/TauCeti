@@ -7,11 +7,12 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-public import TauCeti.FieldTheory.Fixed
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+import TauCeti.FieldTheory.Fixed
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.DegreeTwoDescent
@@ -21,7 +22,7 @@ import TauCeti.RingTheory.Invariant.Free
 /-!
 # The additive Hilbert 90
 
-For a Galois extension `L/K`, finite or infinite, the first and second continuous cohomology of
+For a normal extension `L/K`, finite or infinite, the first and second continuous cohomology of
 `Gal(L/K)` with coefficients in the additive group of `L`, carrying the discrete topology, vanish:
 
 ```text
@@ -36,11 +37,12 @@ semilinear action of `Gal(L/K)` that is continuous for the discrete topology on 
 H¹(Gal(L/K), V) = 0,   H²(Gal(L/K), V) = 0.
 ```
 
-Such coefficients arise by twisting. If `Gal(L/K)` acts on `L ⊗[K] V₀` through `L`, and a
-continuous cocycle `c` takes values in a group acting `L`-linearly on it, then the twisted action
-`v ↦ c σ (σ • v)` is again semilinear with open stabilizers. So the vanishing applies to the
-twisted forms of vector groups, such as the successive quotients of a split unipotent group
-twisted by a cocycle of a group acting linearly on these quotients.
+Such coefficients arise by twisting. Let `Gal(L/K)` act on `L ⊗[K] V₀` through `L`. Let `A` be a
+discrete group on which `Gal(L/K)` acts continuously, and which acts `L`-linearly on `L ⊗[K] V₀`
+with `σ • (g • v) = (σ • g) • (σ • v)`. For a continuous cocycle `c : Gal(L/K) → A`, the twisted
+action `v ↦ c σ • (σ • v)` is again semilinear with open stabilizers. So the vanishing applies to
+the twisted forms of vector groups, such as the successive quotients of a split unipotent group
+twisted by a cocycle of such a group acting linearly on these quotients.
 
 For a separable closure these are `H¹(G_K, Kˢ) = 0` and `H²(G_K, Kˢ) = 0`. The first is the
 additive companion of Hilbert 90, `H¹(G_K, (Kˢ)ˣ) = 0`
@@ -75,14 +77,12 @@ Artin–Schreier sequence `0 → 𝔽_p → Kˢ → Kˢ → 0`, gives `H²(G_K, 
   `Gal(L/K) → L` is a coboundary.
 * `TauCeti.H1ofAutUnique`: for a finite extension `L/K`, `H¹(Gal(L/K), L) = 0` in Mathlib's group
   cohomology.
-* `TauCeti.faithfulSMul_quotient_fixedPointsSubfield`: `Gal(L/K) ⧸ U` acts faithfully on the
-  fixed field `L^U` of an open normal subgroup `U`.
 * `TauCeti.isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_of_smulDistribClass`: the
   additive Hilbert 90 at a finite layer `Gal(L/K) ⧸ U`, with coefficients in the fixed vectors
   `V^U` of a semilinear representation.
-* `TauCeti.subsingleton_H1_of_smulDistribClass`: `H¹(Gal(L/K), V) = 0` for any Galois `L/K` and
+* `TauCeti.subsingleton_H1_of_smulDistribClass`: `H¹(Gal(L/K), V) = 0` for any normal `L/K` and
   any discrete semilinear representation `V`.
-* `TauCeti.subsingleton_H1_forcedDiscrete`: `H¹(Gal(L/K), L) = 0` for any Galois `L/K`.
+* `TauCeti.subsingleton_H1_forcedDiscrete`: `H¹(Gal(L/K), L) = 0` for any normal `L/K`.
 * `TauCeti.isCoboundary₁_of_isCocycle₁_of_isLocallyConstant`: the same for an explicit locally
   constant cocycle `Gal(L/K) → L`.
 * `TauCeti.subsingleton_H1_forcedDiscrete_separableClosure` and `TauCeti.additiveHilbert90`:
@@ -91,7 +91,7 @@ Artin–Schreier sequence `0 → 𝔽_p → Kˢ → Kˢ → 0`, gives `H²(G_K, 
   `TauCeti.isCoboundary₂_of_isCocycle₂_of_aut`: the degree-two counterparts of the finite case.
 * `TauCeti.isCoboundary₂_of_isCocycle₂_of_quotient_to_fixedPoints_of_smulDistribClass` and
   `TauCeti.subsingleton_H2_of_smulDistribClass`: `H²(Gal(L/K), V) = 0` at a finite layer and for
-  any Galois `L/K`, with `TauCeti.subsingleton_H2_forcedDiscrete` its case `V = L` and
+  any normal `L/K`, with `TauCeti.subsingleton_H2_forcedDiscrete` its case `V = L` and
   `TauCeti.subsingleton_H2_forcedDiscrete_separableClosure` its case `H²(G_K, Kˢ) = 0`.
 
 ## References
@@ -180,23 +180,6 @@ on which the finite group `Gal(L/K) ⧸ U` acts semilinearly
 (`Subgroup.smulDistribClass_quotient_fixedPoints`) and, by the Galois correspondence, faithfully on
 `L^U`. -/
 
-/-- **The quotient of `Gal(L/K)` by an open normal subgroup `U` acts faithfully on the fixed field
-of `U`.** An automorphism fixing `L^U` pointwise lies in `U`: an open subgroup is the fixing
-subgroup of its fixed field. No assumption is made on the extension `L/K`. -/
-instance faithfulSMul_quotient_fixedPointsSubfield (U : OpenNormalSubgroup Gal(L/K)) :
-    FaithfulSMul (Gal(L/K) ⧸ U.toSubgroup) (FixedPoints.subfield U.toSubgroup L) where
-  eq_of_smul_eq_smul {q₁ q₂} h := by
-    induction q₁ using QuotientGroup.induction_on with | H σ₁ =>
-    induction q₂ using QuotientGroup.induction_on with | H σ₂ =>
-    rw [QuotientGroup.eq]
-    refine (IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen).le
-      ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_)
-    have hx' : x ∈ FixedPoints.subfield U.toSubgroup L := fun u ↦
-      (IntermediateField.mem_fixedField_iff _ _).1 hx u u.property
-    have h₁₂ : σ₁ x = σ₂ x := by
-      simpa using congrArg Subtype.val (h ⟨x, hx'⟩)
-    rw [AlgEquiv.mul_apply, ← h₁₂, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
-
 variable {V : Type*} [AddCommGroup V] [Module L V] [DistribMulAction Gal(L/K) V]
   [SMulDistribClass Gal(L/K) L V]
 
@@ -208,10 +191,8 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_of_smulDistri
     (U : OpenNormalSubgroup Gal(L/K))
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup V}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
-  -- An open subgroup contains the fixing subgroup of a finite subextension, so it has finite index.
-  obtain ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K L _).mp (U.isOpen.mem_nhds U.one_mem)
-  have : U.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_le hE
-  have : Finite (Gal(L/K) ⧸ U.toSubgroup) := Subgroup.finite_quotient_of_finiteIndex
+  have : Finite (Gal(L/K) ⧸ U.toSubgroup) :=
+    Field.absoluteGaloisGroup.finite_quotient_of_isOpen U.toSubgroup U.isOpen
   exact isCoboundary₁_of_isCocycle₁_of_faithfulSMul (FixedPoints.subfield U.toSubgroup L) hf
 
 /-- **The vanishing of `H²` for a semilinear representation at a finite layer.** For an open
@@ -223,15 +204,13 @@ theorem isCoboundary₂_of_isCocycle₂_of_quotient_to_fixedPoints_of_smulDistri
     {f : (Gal(L/K) ⧸ U.toSubgroup) × (Gal(L/K) ⧸ U.toSubgroup) →
       FixedPoints.addSubgroup U.toSubgroup V}
     (hf : IsCocycle₂ f) : IsCoboundary₂ f := by
-  -- An open subgroup contains the fixing subgroup of a finite subextension, so it has finite index.
-  obtain ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K L _).mp (U.isOpen.mem_nhds U.one_mem)
-  have : U.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_le hE
-  have : Finite (Gal(L/K) ⧸ U.toSubgroup) := Subgroup.finite_quotient_of_finiteIndex
+  have : Finite (Gal(L/K) ⧸ U.toSubgroup) :=
+    Field.absoluteGaloisGroup.finite_quotient_of_isOpen U.toSubgroup U.isOpen
   exact isCoboundary₂_of_isCocycle₂_of_faithfulSMul (FixedPoints.subfield U.toSubgroup L) hf
 
-variable [IsGalois K L] [TopologicalSpace V] [DiscreteTopology V] [ContinuousSMul Gal(L/K) V]
+variable [Normal K L] [TopologicalSpace V] [DiscreteTopology V] [ContinuousSMul Gal(L/K) V]
 
-/-- **The additive Hilbert 90 for a discrete semilinear representation.** For a Galois extension
+/-- **The additive Hilbert 90 for a discrete semilinear representation.** For a normal extension
 `L/K`, finite or not, and an `L`-vector space `V` of any dimension, with a semilinear action of
 `Gal(L/K)` which is continuous for the discrete topology on `V`, the continuous
 `H¹(Gal(L/K), V)` vanishes. The case `V = L` is `TauCeti.subsingleton_H1_forcedDiscrete`. -/
@@ -243,7 +222,7 @@ theorem subsingleton_H1_of_smulDistribClass : Subsingleton (H1 Gal(L/K) V) :=
         (isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_of_smulDistribClass U
           (mem_Z1_iff.1 z.property).2))
 
-/-- **The vanishing of `H²` for a discrete semilinear representation.** For a Galois extension
+/-- **The vanishing of `H²` for a discrete semilinear representation.** For a normal extension
 `L/K`, finite or not, and an `L`-vector space `V` of any dimension, with a semilinear action of
 `Gal(L/K)` which is continuous for the discrete topology on `V`, the continuous
 `H²(Gal(L/K), V)` vanishes. The case `V = L` is `TauCeti.subsingleton_H2_forcedDiscrete`. -/
@@ -262,21 +241,13 @@ theorem subsingleton_H2_of_smulDistribClass : Subsingleton (H2 Gal(L/K) V) := by
 The field `L` is a semilinear representation of `Gal(L/K)` over itself, and its stabilizers are
 open. -/
 
-/-- The `L`-vector space structure of `L` on `ForcedDiscrete L`. -/
-private local instance : Module L (ForcedDiscrete L) := inferInstanceAs (Module L L)
-
-/-- The action of `Gal(L/K)` on `ForcedDiscrete L` is semilinear. Both actions on
-`ForcedDiscrete L` are those on `L`, transferred by `inferInstanceAs`, so semilinearity is
-multiplicativity of the automorphisms of `L`. -/
-private local instance : SMulDistribClass Gal(L/K) L (ForcedDiscrete L) :=
-  ⟨fun σ r (m : L) ↦ smul_mul' σ r m⟩
-
-/-- **The additive Hilbert 90 for a Galois extension** `L/K`, finite or not: the continuous
+/-- **The additive Hilbert 90 for a normal extension** `L/K`, finite or not: the continuous
 `H¹(Gal(L/K), L)` vanishes, the additive group of `L` carrying the discrete topology. -/
 theorem subsingleton_H1_forcedDiscrete : Subsingleton (H1 Gal(L/K) (ForcedDiscrete L)) :=
+  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   subsingleton_H1_of_smulDistribClass
 
-/-- **The additive Hilbert 90 for explicit cocycles.** For a Galois extension `L/K`, finite or
+/-- **The additive Hilbert 90 for explicit cocycles.** For a normal extension `L/K`, finite or
 not, every locally constant `1`-cocycle `f : Gal(L/K) → L`, that is
 `f (σ * τ) = σ (f τ) + f σ`, is a coboundary: `f σ = σ x - x` for some `x : L`. -/
 theorem isCoboundary₁_of_isCocycle₁_of_isLocallyConstant {f : Gal(L/K) → L}
@@ -291,9 +262,10 @@ theorem isCoboundary₁_of_isCocycle₁_of_isLocallyConstant {f : Gal(L/K) → L
   rw [map_sub, ← ForcedDiscrete.smul_addEquiv]
   exact hx σ
 
-/-- **The vanishing of `H²` for a Galois extension** `L/K`, finite or not: the continuous
+/-- **The vanishing of `H²` for a normal extension** `L/K`, finite or not: the continuous
 `H²(Gal(L/K), L)` vanishes, the additive group of `L` carrying the discrete topology. -/
 theorem subsingleton_H2_forcedDiscrete : Subsingleton (H2 Gal(L/K) (ForcedDiscrete L)) :=
+  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   subsingleton_H2_of_smulDistribClass
 
 end Galois
