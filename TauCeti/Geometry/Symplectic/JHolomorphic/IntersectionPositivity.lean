@@ -233,7 +233,8 @@ theorem zeroCharge_pos_of_cauchyRiemann {e : OpenPartialHomeomorph (ℂ × ℂ) 
 /-- The comparison behind the two theorems on local intersection numbers below. In their setting,
 let `b` be the normal coordinate of `u` in a chart adapted to `u₀`. On a disc about `z₀` it
 satisfies a Cauchy–Riemann inequality, it vanishes at `z₀`, and `ν ∘ u` agrees with `A ∘ b` up to
-`o(‖b‖)` for a real-linear map `A` of positive determinant. -/
+`o(‖b‖)` for a real-linear map `A` of positive determinant. Moreover `L` vanishes on the tangent
+line of `u₀` at `a₀`. -/
 private theorem exists_isLittleO_sub_apply_of_cauchyRiemann (hV : finrank ℝ V = 4)
     {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
     (hU : IsOpen U) (hΩ : IsOpen Ω) (ha₀ : a₀ ∈ U) (hℓ : 2 ≤ ℓ) (hu₀ : ContDiffOn ℝ ℓ u₀ U)
@@ -249,7 +250,7 @@ private theorem exists_isLittleO_sub_apply_of_cauchyRiemann (hV : finrank ℝ V 
     ∃ (r : ℝ) (b : ℂ → ℂ) (M : ℂ → ℝ) (A : ℂ →L[ℝ] ℂ), 0 < r ∧ ContDiffOn ℝ 1 b (ball z₀ r) ∧
       (∀ z ∈ ball z₀ r, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K) ∧
       (∀ z ∈ ball z₀ r, ‖fderiv ℝ b z 1 + I • fderiv ℝ b z I‖ ≤ M z * ‖b z‖) ∧ b z₀ = 0 ∧
-      0 < A.det ∧ (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b := by
+      0 < A.det ∧ (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b ∧ L.comp (fderiv ℝ u₀ a₀) = 0 := by
   obtain ⟨W, e, hWJ, hbij, he, h₀, -, -, hc, hcs, C, hC⟩ :=
     exists_holomorphicAdaptedChart_complex_norm_pullbackEnd_sub_le hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq
       hCR₀ hdu₀
@@ -297,7 +298,7 @@ private theorem exists_isLittleO_sub_apply_of_cauchyRiemann (hV : finrank ℝ V 
       (fun v ↦ by simpa using hbij.2 v) (fun p ↦ by simpa [hΘ] using hJW p)
       (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hLn
   exact ⟨r, fun z ↦ (e.symm (u z)).2, M, L.comp W, hr, ((hcs.of_le hℓ₁).comp hur hmaps).snd, hM,
-    hle, by simp [hb₀], hA, hfo⟩
+    hle, by simp [hb₀], hA, hfo, hL⟩
 
 /-- **Positivity of the local intersection number of two pseudoholomorphic discs.** Let `V` have
 real dimension four, let `u₀` be a `J`-holomorphic disc of class `C^ℓ`, `2 ≤ ℓ`, on an open
@@ -322,7 +323,7 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
     (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
     (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
     0 < o.localIndex o f z₀ := by
-  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo⟩ :=
+  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo, -⟩ :=
     exists_isLittleO_sub_apply_of_cauchyRiemann hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq hCR₀ hdu₀
       hD hz₀ hu hCR huz₀ hν hν₀ hLn hf
   exact o.localIndex_pos_of_isLittleO_of_norm_le isOpen_ball hb hM hle (mem_ball_self hr) hb₀ hA hfo
@@ -347,18 +348,12 @@ theorem localIndex_eq_one_iff_of_cauchyRiemann (hV : finrank ℝ V = 4)
     (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
     (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) :
     o.localIndex o f z₀ = 1 ↔ IsCompl (fderiv ℝ u₀ a₀).range (fderiv ℝ u z₀).range := by
-  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo⟩ :=
+  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo, hL⟩ :=
     exists_isLittleO_sub_apply_of_cauchyRiemann hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq hCR₀ hdu₀
       hD hz₀ hu hCR huz₀ hν hν₀ hLn hf
   -- `f` agrees with `ν ∘ u` near `z₀`, so its derivative there is `L ∘ du (z₀)`.
   have hfd := ((huz₀ ▸ hν.hasFDerivAt).comp z₀ ((hu.differentiableOn one_ne_zero z₀
     hz₀).differentiableAt (hD.mem_nhds hz₀)).hasFDerivAt).congr_of_eventuallyEq hf
-  have hℓ₀ : ℓ ≠ 0 := by rintro rfl; simp at hℓ
-  have hL : L.comp (fderiv ℝ u₀ a₀) = 0 :=
-    (hν.hasFDerivAt.comp a₀ ((hu₀.differentiableOn hℓ₀ a₀ ha₀).differentiableAt
-      (hU.mem_nhds ha₀)).hasFDerivAt).unique
-        ((hasFDerivAt_const (0 : ℂ) a₀).congr_of_eventuallyEq
-          (hν₀.mono fun a ha ↦ by rwa [Function.comp_apply]))
   rw [o.localIndex_eq_one_iff_of_isLittleO_of_norm_le isOpen_ball hb hM hle (mem_ball_self hr) hb₀
     hA hfo hfd]
   -- The differentials of `u₀` and `u` are complex linear for the structure `J (u₀ a₀)`.

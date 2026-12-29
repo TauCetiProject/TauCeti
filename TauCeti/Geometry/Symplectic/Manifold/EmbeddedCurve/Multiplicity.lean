@@ -136,13 +136,15 @@ theorem mem_tangencySet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
   refine ⟨a, ha, fun h ↦ ?_⟩
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   -- The range of `dC` would be everything, but it has dimension at most two.
-  let T : ℂ →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, ℂ) I C.toFun a).toLinearMap
   have h0 : ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E) = ⊥ := by
     rw [hd, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
   rw [h0] at h
-  have h2 : finrank ℝ (LinearMap.range T) ≤ 2 :=
-    (LinearMap.finrank_range_le T).trans_eq Complex.finrank_real_complex
-  rw [show LinearMap.range T = ⊤ from eq_top_of_isCompl_bot h, finrank_top] at h2
+  -- The tangent spaces `TangentSpace 𝓘(ℝ, ℂ) a` and `TangentSpace I (C.toFun a)` are `ℂ` and `E`
+  -- by definition.
+  have hT : finrank ℝ (TangentSpace I (C.toFun a)) = finrank ℝ E := rfl
+  have h2 : finrank ℝ ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E) ≤ 2 :=
+    (LinearMap.finrank_range_le _).trans_eq Complex.finrank_real_complex
+  rw [eq_top_of_isCompl_bot h, finrank_top] at h2
   omega
 
 /-- Tangency of two embedded curves is symmetric: the common points at which `D` is tangent to `C`
@@ -287,7 +289,8 @@ theorem intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity (g 
       Complex.finrank_real_complex hZ'
   refine (congrArg ULift.down hsum).trans ?_
   -- `AddEquiv.ulift` is `ULift.down`, as an additive equivalence.
-  refine (map_sum (AddEquiv.ulift (α := ℤ)) _ _).trans (Finset.sum_congr ?_ fun _ _ ↦ rfl)
+  refine (map_sum (AddEquiv.ulift (α := ℤ)) _ _).trans
+    (Finset.sum_congr ?_ fun z _ ↦ (C.intersectionMultiplicity_def hE g z).symm)
   ext z
   simp
 
@@ -316,7 +319,8 @@ theorem abs_intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity
     (complexHomologicalOrientation S) Complex.finrank_real_complex Complex.finrank_real_complex rfl
     hZ' (((f.normalComplexStructure hn J hdim hJ).orientation
       Complex.finrank_real_complex).isThomClass_thomClass Complex.finrank_real_complex)
-  rw [← C.thomClass_def hE hn hdim] at hsum
+  rw [← C.thomClass_def hE hn hdim,
+    Finset.sum_congr rfl fun z _ ↦ (C.intersectionMultiplicity_def hE g z).symm] at hsum
   rw [HomologicalOrientation.intersectionForm_apply, C.uliftIntHomologyIso_homologyClass]
   refine hsum.trans ((abs_of_nonneg (Finset.sum_nonneg fun z _ ↦
     C.intersectionMultiplicity_nonneg hE hg hJg z)).trans (Finset.sum_congr ?_ fun _ _ ↦ rfl))
