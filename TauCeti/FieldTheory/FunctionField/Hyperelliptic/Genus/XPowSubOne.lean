@@ -42,8 +42,8 @@ theorem genus_eq_of_sq_eq_X_pow_sub_one (h2 : (2 : k) ≠ 0) (hm : (m : k) ≠ 0
     (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ m - 1))) :
     genus k F = (m - 1) / 2 := by
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  have : NeZero (m : k) := ⟨hm⟩
   simpa using genus_eq_of_sq_eq h2 (X_pow_sub_one_separable_iff.mpr hm).squarefree
-    (by rw [natDegree_X_pow_sub_one]; omega) hgen hy
+    (by rw [natDegree_X_pow_sub_one]; exact NeZero.pos_of_neZero_natCast k) hgen hy
 
 end TauCeti

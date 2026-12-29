@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.Dihedral
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.XPowSubOne
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.RatFunc.Mobius
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
@@ -94,9 +93,9 @@ variable (hm : (m : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
 
 include hm in
 private theorem natDegree_X_pow_sub_one_pos : 0 < (X ^ m - 1 : k[X]).natDegree := by
-  rw [natDegree_X_pow_sub_one, Nat.pos_iff_ne_zero]
-  rintro rfl
-  simp at hm
+  have : NeZero (m : k) := ⟨hm⟩
+  rw [natDegree_X_pow_sub_one]
+  exact NeZero.pos_of_neZero_natCast k
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 include hm hgen hy in

@@ -50,11 +50,10 @@ private theorem IsDihedralOn.mul {x : F} {m : ℕ} {σ τ : F ≃ₐ[k] F} (hσ 
     refine ⟨ζ⁻¹ * ζ', mul_mem (inv_mem hζ) hζ', Or.inr ?_⟩
     have h := congr(σ $hτ)
     rw [map_mul, AlgEquiv.commutes, hσ] at h
-    calc σ (τ x) * x
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * (σ (τ x) * x) := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul]
-      _ = algebraMap k F ((ζ⁻¹ : kˣ) : k) * (σ (τ x) * (algebraMap k F (ζ : k) * x)) := by ring
-      _ = _ := by rw [h, Units.val_mul, map_mul]
+    rw [Units.val_mul, map_mul]
+    refine (Units.eq_inv_mul_iff_mul_eq (Units.map (algebraMap k F : k →* F) ζ)).mpr ?_
+    rw [AlgEquiv.mul_apply, Units.coe_map, MonoidHom.coe_ofClass, ← h]
+    ring
   · -- `x ↦ ζ' x ↦ ζ' ζ / x`
     refine ⟨ζ' * ζ, mul_mem hζ' hζ, Or.inr ?_⟩
     simp only [AlgEquiv.mul_apply, hτ, map_mul, AlgEquiv.commutes, mul_assoc, hσ, Units.val_mul]
@@ -62,11 +61,10 @@ private theorem IsDihedralOn.mul {x : F} {m : ℕ} {σ τ : F ≃ₐ[k] F} (hσ 
     refine ⟨ζ⁻¹ * ζ', mul_mem (inv_mem hζ) hζ', Or.inl ?_⟩
     have h := congr(σ $hτ)
     rw [map_mul, AlgEquiv.commutes] at h
-    calc σ (τ x)
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * σ (τ x) := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul]
-      _ = algebraMap k F ((ζ⁻¹ : kˣ) : k) * (σ (τ x) * σ x) * x := by rw [← hσ]; ring
-      _ = _ := by rw [h, Units.val_mul, map_mul]
+    rw [Units.val_mul, map_mul, mul_assoc]
+    refine (Units.eq_inv_mul_iff_mul_eq (Units.map (algebraMap k F : k →* F) ζ)).mpr ?_
+    rw [AlgEquiv.mul_apply, Units.coe_map, MonoidHom.coe_ofClass, ← hσ, ← h]
+    ring
 
 private theorem IsDihedralOn.inv {x : F} {m : ℕ} {σ : F ≃ₐ[k] F} (hσ : IsDihedralOn k x m σ) :
     IsDihedralOn k x m σ⁻¹ := by
@@ -75,10 +73,7 @@ private theorem IsDihedralOn.inv {x : F} {m : ℕ} {σ : F ≃ₐ[k] F} (hσ : I
     refine ⟨ζ⁻¹, inv_mem hζ, Or.inl ?_⟩
     have h := congr(σ⁻¹ $hσ)
     rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply, map_mul, AlgEquiv.commutes] at h
-    calc σ⁻¹ x
-        = algebraMap k F ((ζ⁻¹ : kˣ) : k) * algebraMap k F (ζ : k) * σ.symm x := by
-          rw [map_mul_eq_one (algebraMap k F) ζ.inv_mul, one_mul, AlgEquiv.aut_inv]
-      _ = _ := by rw [mul_assoc, ← h]
+    exact (Units.eq_inv_mul_iff_mul_eq (Units.map (algebraMap k F : k →* F) ζ)).mpr h.symm
   · -- `ζ = σ⁻¹ (σ x * x) = x * σ⁻¹ x`
     refine ⟨ζ, hζ, Or.inr ?_⟩
     have h := congr(σ⁻¹ $hσ)
