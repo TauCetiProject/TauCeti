@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Order.SuccPred.LinearLocallyFinite
@@ -17,6 +18,7 @@ import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -66,7 +68,8 @@ on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions
 (`IsCadlag.prodMk`).
 
 A càdlàg path into a seminormed group is bounded in norm on compact sets
-(`IsCadlag.exists_norm_le_of_isCompact`).
+(`IsCadlag.exists_norm_le_of_isCompact`). In particular its norm is bounded on every `[⊥, t]`, on a
+domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
@@ -474,6 +477,13 @@ protected theorem IccExtend {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderClosedTopology X] [TopologicalSpace Y] {a b : X} (h : a ≤ b) {f : Icc a b → Y}
     (hf : IsCadlag f) : IsCadlag (IccExtend h f) :=
   hf.comp_monotone (monotone_projIcc h) TauCeti.continuous_projIcc'
+
+/-- The norm of a càdlàg function is bounded on every `[⊥, t]`, if these intervals are compact. -/
+theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
+    BddAbove ((fun s ↦ ‖f s‖) '' Iic t) :=
+  let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact TauCeti.isCompact_Iic
+  ⟨C, forall_mem_image.2 hC⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
