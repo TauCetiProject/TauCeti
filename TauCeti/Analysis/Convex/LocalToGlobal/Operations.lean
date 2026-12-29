@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Continuum
+import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # Operations on convexity charts
@@ -69,6 +70,11 @@ moment map of the whole group.
   whose preimage is dense, then all its fibres are preconnected
   (`IsProperMap.isPreconnected_preimage_singleton_of_dense`): a fibre is a decreasing intersection
   of compact preconnected sets.
+* **Openness onto the image.** If the fibre of a proper map `φ` through `x` is preconnected and
+  each of its points lies in a convexity chart, then `φ` maps the neighbourhoods of `x` onto the
+  neighbourhoods of `φ x` in the whole image
+  (`IsProperMap.map_nhds_eq_nhdsWithin_range_of_isConvexChart`): the local images in the charts
+  agree along the fibre.
 
 ## References
 
@@ -407,6 +413,37 @@ theorem isPreconnected_connectedComponentIn_inter_preimage_singleton_of_isConvex
     (hloc : ∀ x ∈ φ ⁻¹' W, ∃ U ⊆ φ ⁻¹' W, x ∈ U ∧ IsConvexChart φ U) (x₀ : X) (v : E) :
     IsPreconnected (connectedComponentIn (φ ⁻¹' W) x₀ ∩ φ ⁻¹' {v}) :=
   (convex_image_and_isPreconnected_connectedComponentIn hφ hW hWc hloc x₀).2 v
+
+omit [T2Space X] [FiniteDimensional ℝ E] in
+/-- **Openness onto the image from convexity charts.** Let `φ` be a proper map to a real normed
+space, let the fibre of `φ` through `x` be preconnected, and suppose every point of this fibre lies
+in a convexity chart of `φ`. Then `φ` maps the neighbourhood filter of `x` onto the neighbourhood
+filter of `φ x` within the image of `φ`. -/
+theorem map_nhds_eq_nhdsWithin_range_of_isConvexChart (hφ : IsProperMap φ) {x : X}
+    (hx : IsPreconnected (φ ⁻¹' {φ x}))
+    (hloc : ∀ y, φ y = φ x → ∃ U, y ∈ U ∧ IsConvexChart φ U) :
+    map φ (𝓝 x) = 𝓝[range φ] (φ x) := by
+  refine le_antisymm (le_inf hφ.continuous.continuousAt (le_principal_iff.2 range_mem_map))
+    fun S hS ↦ ?_
+  -- In a chart the local image at a point of the fibre is that of the chart, so it is locally
+  -- constant along the fibre, hence constant.
+  have : PreconnectedSpace (φ ⁻¹' {φ x}) := isPreconnected_iff_preconnectedSpace.1 hx
+  have hconst : IsLocallyConstant fun y : φ ⁻¹' {φ x} ↦ map φ (𝓝 (y : X)) := by
+    refine (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦ ?_
+    obtain ⟨U, hyU, hU⟩ := hloc y y.property
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually_mem (hU.isOpen.mem_nhds hyU)]
+      with z hz
+    rw [hU.map_nhds_eq_nhdsWithin_image hφ.continuous.continuousOn hz,
+      hU.map_nhds_eq_nhdsWithin_image hφ.continuous.continuousOn hyU,
+      mem_singleton_iff.1 z.property, mem_singleton_iff.1 y.property]
+  -- So the preimage of `S` is a neighbourhood of the whole fibre, and `φ` is closed.
+  have hfib : ∀ y, φ y = φ x → ∀ᶠ z in 𝓝 y, φ z ∈ S := fun y hy ↦ by
+    have h := hconst.apply_eq_of_preconnectedSpace ⟨y, hy⟩ ⟨x, rfl⟩
+    exact mem_map.1 (h.symm ▸ hS)
+  rw [mem_nhdsWithin_iff_eventually]
+  filter_upwards [hφ.isClosedMap.eventually_nhds_fiber (φ x) hfib]
+  rintro _ hz ⟨z, rfl⟩
+  exact hz z rfl
 
 /-- **Preconnected fibres by closure.** Let `φ` be a proper map from a Hausdorff space to a
 finite-dimensional real normed space, with convex image. If `φ` has preconnected fibres over the

@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.Topology.Sheaves.Godement.Basic
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
-import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Limits.Pi
 
 /-!
