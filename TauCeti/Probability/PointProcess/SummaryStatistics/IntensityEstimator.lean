@@ -93,7 +93,7 @@ theorem integrable_intensityEstimator (hN : AEMeasurable N P) (μ : Measure S)
     Integrable (fun ω ↦ μ.intensityEstimator W (N ω)) P := by
   simp_rw [intensityEstimator_eq_toReal_div]
   have hN' := PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  exact (hN'.integrable_real_mass hW hfin).div_const _
+  exact (hN'.integrable_measureReal_of_intensity_ne_top hW hfin).div_const _
 
 /-- **Mean of the intensity estimator.** If the intensity measure `Λ` of an almost everywhere
 measurable point process is finite on the measurable window `W`, the estimator has mean
@@ -111,6 +111,21 @@ end AEMeasurable
 
 namespace TauCeti
 
+/-- The second factorial moment of a Poisson count equals the squared intensity
+of the set. -/
+theorem Probability.IsPoissonRandomMeasure.integral_toReal_mul_sub_one
+    {X : Type*} [MeasurableSpace X] {M : Ω → Measure X} {Λ : Measure X} {A : Set X}
+    (h : Probability.IsPoissonRandomMeasure P M Λ) (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+    ∫ ω, (M ω A).toReal * ((M ω A).toReal - 1) ∂P = (Λ A).toReal ^ 2 := by
+  have := h.isProbabilityMeasure
+  have hX := h.hasLaw_toReal hA hfin
+  have hmem := hX.memLp_map_cast_poissonMeasure 2
+  simp_rw [mul_sub_one, ← sq]
+  rw [integral_sub hmem.integrable_sq (hmem.integrable one_le_two),
+    hX.integral_sq_map_cast_poissonMeasure,
+    Probability.integral_of_hasLaw_map_cast_poissonMeasure hX]
+  simp [ENNReal.coe_toNNReal_eq_toReal]
+
 /-- **Unbiased estimation of `λ²` for a Poisson process.** For a Poisson process with intensity
 `λ μ`, `λ ≥ 0`, and a measurable window with `0 < μ(W) < ∞`, the statistic `N(W)(N(W) - 1)/μ(W)²`
 has mean `λ²`. -/
@@ -120,18 +135,12 @@ theorem Probability.IsPoissonPointProcess.integral_toNat_count_mul_sub_one_div_s
     (hW0 : μ W ≠ 0) (hWf : μ W ≠ ∞) :
     ∫ ω, ((N ω).count W).toNat * (((N ω).count W).toNat - 1 : ℝ) / (μ W).toReal ^ 2 ∂P =
       lam ^ 2 := by
-  have := Probability.IsPoissonRandomMeasure.isProbabilityMeasure h
   have ha : (μ W).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hW0, hWf⟩
   have hΛ : (ENNReal.ofReal lam • μ) W < ∞ := by
     simpa [smul_apply] using ENNReal.mul_lt_top ENNReal.ofReal_lt_top hWf.lt_top
-  -- The real count `X = N(W)` has the Poisson law of mean `λ μ(W)`, so `𝔼 X(X - 1) = (λ μ(W))²`.
-  have hX := Probability.IsPoissonRandomMeasure.hasLaw_toReal h hW hΛ
-  have hmem := hX.memLp_map_cast_poissonMeasure 2
-  simp_rw [PointMeasure.natCast_toNat_count_eq_toReal, mul_sub_one, ← sq]
-  rw [integral_div, integral_sub hmem.integrable_sq (hmem.integrable one_le_two)]
-  rw [hX.integral_sq_map_cast_poissonMeasure,
-    Probability.integral_of_hasLaw_map_cast_poissonMeasure hX]
-  simp [ENNReal.coe_toNNReal_eq_toReal, smul_apply, hlam]
+  simp_rw [PointMeasure.natCast_toNat_count_eq_toReal]
+  rw [integral_div, Probability.IsPoissonRandomMeasure.integral_toReal_mul_sub_one h hW hΛ]
+  simp [smul_apply, hlam]
   field_simp
 
 end TauCeti
@@ -146,7 +155,7 @@ theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
-  exact (hN.real_mass_second_moment hW hfin₂).1.mul_const _
+  exact (hN.memLp_two_measureReal_of_factorialMomentMeasure_ne_top hW hfin₂).mul_const _
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure
 `α₂` is finite on `W × W`, then `Var λ̂ = (Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²` in `ℝ`. -/
@@ -157,8 +166,9 @@ theorem variance_intensityEstimator [IsProbabilityMeasure P] (hN : AEMeasurable 
       ((intensity P (fun ω ↦ (N ω : Measure S)) W).toReal +
           (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal -
           (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal ^ 2) / (μ W).toReal ^ 2 := by
-  obtain ⟨hmem, hsq⟩ := hN.real_mass_second_moment hW hfin₂
-  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure hW hfin₂
+  have hmem := hN.memLp_two_measureReal_of_factorialMomentMeasure_ne_top hW hfin₂
+  have hsq := hN.integral_measureReal_sq_eq_factorialMomentMeasure_add_intensity hW hfin₂
+  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure_ne_top hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
   rw [variance_mul_const, variance_eq_sub hmem]
   simp only [Pi.pow_apply, hsq]

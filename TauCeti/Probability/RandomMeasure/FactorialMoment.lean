@@ -384,7 +384,7 @@ open TauCeti
 variable {P : Measure Ω} [IsFiniteMeasure P] {N : Ω → PointMeasure S} {W : Set S}
 
 /-- A finite second factorial moment on a measurable window implies finite intensity there. -/
-theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure
+theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
     (hN : AEMeasurable N P) (hW : MeasurableSet W)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     intensity P (fun ω ↦ (N ω : Measure S)) W ≠ ∞ := by
@@ -422,14 +422,14 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure
 
 /-- With finite second factorial moment on a measurable window, its real mass is square
 integrable and its second moment equals the second factorial moment plus the intensity. -/
-theorem _root_.AEMeasurable.real_mass_second_moment (hN : AEMeasurable N P)
+private theorem memLp_two_measureReal_and_integral_sq (hN : AEMeasurable N P)
     (hW : MeasurableSet W)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P ∧
       (∫ ω, ((N ω : Measure S) W).toReal ^ 2 ∂P) =
         (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal +
         (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal := by
-  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure hW hfin₂
+  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure_ne_top hW hfin₂
   set D : Ω → ℝ≥0∞ := fun ω ↦ (((N ω).count W).toNat.descFactorial 2 : ℝ≥0∞) with hD
   have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     PointMeasure.measurable_toMeasure.comp_aemeasurable hN
@@ -446,7 +446,7 @@ theorem _root_.AEMeasurable.real_mass_second_moment (hN : AEMeasurable N P)
   have hDm : AEMeasurable D P :=
     (PointMeasure.measurable_comp_toNat_count hW
       fun k ↦ (k.descFactorial 2 : ℝ≥0∞)).comp_aemeasurable hN
-  have hXint := hN'.integrable_real_mass hW hfin
+  have hXint := hN'.integrable_measureReal_of_intensity_ne_top hW hfin
   have hDreal := integrable_toReal_of_lintegral_ne_top hDm (hDint ▸ hfin₂)
   -- Pointwise, `N(W)² = N(W)(N(W) - 1) + N(W)`.
   have hsq (ω : Ω) : ((N ω : Measure S) W).toReal ^ 2 =
@@ -461,6 +461,24 @@ theorem _root_.AEMeasurable.real_mass_second_moment (hN : AEMeasurable N P)
   simp only [hsq]
   rw [integral_add hDreal hXint, integral_toReal hDm (.of_forall fun _ ↦ ENNReal.natCast_lt_top _),
     hDint, ← hN'.toReal_intensity_apply hW hfin]
+
+/-- Finite second factorial moment on a window gives square integrability of its real count. -/
+theorem _root_.AEMeasurable.memLp_two_measureReal_of_factorialMomentMeasure_ne_top
+    (hN : AEMeasurable N P)
+    (hW : MeasurableSet W)
+    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
+    MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P :=
+  (memLp_two_measureReal_and_integral_sq hN hW hfin₂).1
+
+/-- The second moment of the real count equals the second factorial moment plus the intensity. -/
+theorem _root_.AEMeasurable.integral_measureReal_sq_eq_factorialMomentMeasure_add_intensity
+    (hN : AEMeasurable N P)
+    (hW : MeasurableSet W)
+    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
+    (∫ ω, ((N ω : Measure S) W).toReal ^ 2 ∂P) =
+      (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal +
+      (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal :=
+  (memLp_two_measureReal_and_integral_sq hN hW hfin₂).2
 
 end PointProcess
 
