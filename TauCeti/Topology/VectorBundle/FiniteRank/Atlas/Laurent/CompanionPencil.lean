@@ -149,11 +149,11 @@ theorem exists_companionPencilHom_finiteRankAtlasHomotopic {p : (End E)[X]}
     (hφ : φ.hom = (polynomialEnd E p).asHom) :
     ∃ ψ : b.pt.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ b.pt.pullback ContinuousMap.fst,
       ψ.hom = companionPencilHom hb p ∧
-        ((pullbackBiconeIsBilimit .fst hb).diagonalIso
+        ((pullbackBiconeIsBilimit .fst hb).mapIso (pullbackBiconeIsBilimit .fst hb)
           (Fin.snoc (α := fun _ ↦ E.pullback .fst ≅ E.pullback .fst) (fun _ ↦ .refl _) φ)
             ).FiniteRankAtlasHomotopic ψ := by
   let hP := pullbackBiconeIsBilimit (ContinuousMap.fst : C(X × Circle, X)) hb
-  let D := hP.diagonalIso
+  let D := hP.mapIso hP
     (Fin.snoc (α := fun _ ↦ E.pullback .fst ≅ E.pullback .fst) (fun _ ↦ .refl _) φ)
   let q := p.map (pullbackEnd E (ContinuousMap.fst : C(X × Circle, X)))
   let z := End.of (circlePow X 1 • 𝟙 (E.pullback (ContinuousMap.fst : C(X × Circle, X))))
@@ -164,7 +164,7 @@ theorem exists_companionPencilHom_finiteRankAtlasHomotopic {p : (End E)[X]}
     (isUpperUnitriangular_one_sub_smul_superdiagonalShift (d + 1) z).isNilpotent_sub_one
   have hD : D.hom = (hP.endRingEquivMatrix.symm
       (.diagonal (Fin.snoc (α := fun _ ↦ End _) 1 (q.eval z)))).asHom := by
-    rw [hP.diagonalIso_hom]
+    rw [hP.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal]
     congr! 4 with i
     induction i using Fin.lastCases with
     | last => simp [hφ, polynomialEnd_eq_eval, q, z]
@@ -196,13 +196,15 @@ theorem companionPencilHom_comp_pullbackMap {g : E ⟶ E'} {G : b.pt ⟶ b'.pt}
 
 /-- **The companion pencil commutes with base change.** The pullback along `h : X' → X` of the
 companion pencil of `p` is the companion pencil of the polynomial with pulled-back coefficients. -/
-theorem pullbackMap_companionPencilHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
+@[simp] theorem pullbackMap_companionPencilHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
     (p : (End E)[X]) :
     pullbackMap (h.prodMap (.id Circle)) (companionPencilHom hb p) =
       companionPencilHom (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h)) := by
   rw [companionPencilHom, companionPencilHom,
     ← pullbackMap_endRingEquivMatrix_symm_companionPencil,
     ← pullbackMap_endRingEquivMatrix_symm_superdiagonalShift]
+  -- Both sides are maps between the pullbacks of `b.pt` along `(x', z) ↦ h x'`, which agree
+  -- literally by `pullback_comp`, so the lemma is applied by unification.
   refine (pullbackMap_laurentHom h _).trans (congrArg laurentHom ?_)
   rw [Finsupp.mapRange_sub (pullbackMap_sub h), Finsupp.mapRange_single, Finsupp.mapRange_single]
 

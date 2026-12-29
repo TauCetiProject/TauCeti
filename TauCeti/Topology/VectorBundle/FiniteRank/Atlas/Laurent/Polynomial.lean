@@ -25,6 +25,13 @@ Over a compact space, every automorphism of the pullback of `E` to `X × S¹` is
 through automorphisms, to one of the form `z⁻ᵐ p(z)`
 (`TauCeti.FiniteRankAtlas.exists_polynomialEnd_finiteRankAtlasHomotopic`).
 
+## Implementation notes
+
+As in `TauCeti/Topology/VectorBundle/FiniteRank/Atlas/Laurent/Basic.lean`, the fibre over `(x, z)`
+of the pullback of `E` to `X × S¹` is that of `E` over `x`, and iterated pullbacks are pullbacks
+along composites, literally but only after unfolding `pullback`. Where proofs below use this, lemmas
+are applied by unification, as terms, rather than by `rw`.
+
 ## References
 
 * M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math.
@@ -93,10 +100,12 @@ the fibre maps over `x`. -/
   exact congrArg₂ (· • ·) (by simp) (fiberMap_pullbackMap .fst _ (x, z))
 
 /-- Taking values at `z` commutes with pullback along `h : X' → X`. -/
-theorem pullbackMap_asHom_polynomialEnd {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
+@[simp] theorem pullbackMap_asHom_polynomialEnd {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
     (p : (End E)[X]) :
     pullbackMap (h.prodMap (.id Circle)) (polynomialEnd E p).asHom =
       (polynomialEnd (E.pullback h) (p.map (pullbackEnd E h))).asHom := by
+  -- Both sides are maps between the pullbacks of `E` along `(x', z) ↦ h x'`, which agree literally
+  -- by `pullback_comp`.
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
     rw [Polynomial.map_add, map_add, map_add, End.add_asHom, End.add_asHom, ← hp, ← hq]

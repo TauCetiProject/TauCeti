@@ -10,7 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
-import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
 /-!
 # Clutching bundles over a product with a glued space
@@ -323,7 +323,7 @@ theorem nonempty_prodClutchingFunctor_obj_iso_biproduct {J : Type} [Finite J]
     Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨b₁.pt, b₂.pt, w⟩ ≅
       ⨁ fun j ↦ (prodClutchingFunctor 𝕜 sq hm).obj (P j)) := by
   have := Fintype.ofFinite J
-  have hι := CategoricalPullback.map_ι_comp_eq_of_map_π_comp_eq w hπ hb₂
+  have hι := CategoricalPullback.map_ι_comp_eq_of_map_π_comp_eq w hπ hb₁
   let b := CategoricalPullback.biconeMk b₁ b₂ w hπ hι
   have hb : b.IsBilimit := CategoricalPullback.biconeMkIsBilimit w hπ hι hb₁ hb₂
   let F := prodClutchingFunctor 𝕜 sq hm
@@ -353,14 +353,12 @@ theorem nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic
     (h : φ₀.FiniteRankAtlasHomotopic φ₁) :
     Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₀⟩ ≅
       (prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₁⟩) := by
-  -- `E.pullback fst` is literally the pullback of `E.pullback fst` along `id × m`.
-  obtain ⟨γ, hγ⟩ := exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic
-    (A := E.pullback (ContinuousMap.fst : C(X × A, X))) (i := (ContinuousMap.id X).prodMap m)
-    (.prodMap .id hm) h
-  refine ((nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq ⟨E, F, φ₁⟩ ⟨E, F, φ₀⟩).2
-    ⟨γ, .refl _, ?_⟩).map Iso.symm
-  rw [Iso.refl_hom, pullbackMap_id]
-  exact (congrArg Iso.hom hγ).trans (Category.comp_id φ₁.hom).symm
+  -- `prodTransform` sends `(E, F, φ)` to a datum over `X × S` with the same isomorphism.
+  have e (φ : E.pullback (ContinuousMap.fst : C(X × S, X)) ≅ F.pullback ContinuousMap.fst) :
+      ((CategoricalPullback.map (prodTransform 𝕜 X m g)).obj ⟨E, F, φ⟩).iso = φ :=
+    Iso.ext (map_prodTransform_obj_iso_hom m g ⟨E, F, φ⟩)
+  exact nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq
+    (.prodMap .id hm) (((e φ₀).symm ▸ (e φ₁).symm ▸ h :))
 
 /-- **The homotopy class of the clutching isomorphism.** If the gluing maps `m` and `g` are
 nullhomotopic, for instance if `A` and `B` are contractible, and two data give isomorphic bundles

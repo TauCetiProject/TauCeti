@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -36,8 +37,9 @@ In the opposite case, where all summands are copies of one object `M`, the endom
 biproduct is the matrix ring over `End M`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
 `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras). It is compatible with
-additive functors and with sums of copies of a morphism `M ⟶ N`. An automorphism of each copy gives
-the automorphism `CategoryTheory.Limits.Bicone.IsBilimit.diagonalIso` with diagonal matrix.
+additive functors and with sums of copies of a morphism `M ⟶ N`. Automorphisms of the copies give an
+automorphism with diagonal matrix
+(`CategoryTheory.Limits.Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal`).
 
 The isomorphism with a product is the step in the description of the endomorphism algebra of a
 semisimple object that separates its isotypic components: the summands collecting the copies of
@@ -360,53 +362,16 @@ lemma Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp {N : C} {b' : Bicone f
   simp only [Bicone.toCocone_ι_app, ι_endRingEquivMatrix_symm_apply_asHom_assoc, reassoc_of% hG,
     ι_endRingEquivMatrix_symm_apply_asHom, sum_comp, comp_sum, Category.assoc, hG, reassoc_of% hA]
 
-section Diagonal
-
-variable [DecidableEq J]
-
-private lemma Bicone.IsBilimit.diagonal_hom_comp_diagonal_inv (hb : b.IsBilimit)
-    (φ : J → (M ≅ M)) :
-    (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).hom)).asHom ≫
-      (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).inv)).asHom = 𝟙 b.pt := by
-  have h : (fun i ↦ End.of (φ i).inv * End.of (φ i).hom) = 1 :=
-    funext fun i ↦ End.ext (φ i).hom_inv_id
-  rw [← End.mul_asHom, ← map_mul, Matrix.diagonal_mul_diagonal, h, Matrix.diagonal_one', map_one,
-    End.one_asHom]
-
-/-- The automorphism of a finite biproduct of copies of `M` that acts on the copy `i` by the
-automorphism `φ i`. -/
-def Bicone.IsBilimit.diagonalIso (hb : b.IsBilimit) (φ : J → (M ≅ M)) : b.pt ≅ b.pt where
-  hom := (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).hom)).asHom
-  inv := (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).inv)).asHom
-  hom_inv_id := hb.diagonal_hom_comp_diagonal_inv φ
-  inv_hom_id := hb.diagonal_hom_comp_diagonal_inv fun i ↦ (φ i).symm
-
-/-- The matrix of `CategoryTheory.Limits.Bicone.IsBilimit.diagonalIso` is diagonal. -/
-lemma Bicone.IsBilimit.diagonalIso_hom (hb : b.IsBilimit) (φ : J → (M ≅ M)) :
-    (hb.diagonalIso φ).hom =
-      (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).hom)).asHom :=
-  (rfl)
-
-@[simp]
-lemma Bicone.IsBilimit.diagonalIso_symm (hb : b.IsBilimit) (φ : J → (M ≅ M)) :
-    (hb.diagonalIso φ).symm = hb.diagonalIso fun i ↦ (φ i).symm :=
-  (rfl)
-
-@[reassoc (attr := simp)]
-lemma Bicone.IsBilimit.ι_diagonalIso_hom (hb : b.IsBilimit) (φ : J → (M ≅ M)) (i : J) :
-    b.ι i ≫ (hb.diagonalIso φ).hom = (φ i).hom ≫ b.ι i := by
-  rw [diagonalIso_hom, ι_endRingEquivMatrix_symm_apply_asHom,
-    Finset.sum_eq_single i (fun j _ hj ↦ by simp [Matrix.diagonal_apply_ne _ hj]) (by simp)]
-  simp
-
-@[reassoc (attr := simp)]
-lemma Bicone.IsBilimit.diagonalIso_hom_π (hb : b.IsBilimit) (φ : J → (M ≅ M)) (i : J) :
-    (hb.diagonalIso φ).hom ≫ b.π i = b.π i ≫ (φ i).hom := by
-  rw [diagonalIso_hom, endRingEquivMatrix_symm_apply_asHom_π,
+/-- An isomorphism that acts on each copy of `M` by an automorphism `φ i` has the diagonal matrix
+with entries `φ i`. -/
+lemma Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal [DecidableEq J]
+    (hb : b.IsBilimit) (φ : J → (M ≅ M)) :
+    (hb.mapIso hb φ).hom =
+      (hb.endRingEquivMatrix.symm (.diagonal fun i ↦ .of (φ i).hom)).asHom := by
+  refine hb.isLimit.hom_ext fun ⟨i⟩ ↦ ?_
+  rw [Bicone.toCone_π_app, mapIso_hom_π, endRingEquivMatrix_symm_apply_asHom_π,
     Finset.sum_eq_single i (fun j _ hj ↦ by simp [Matrix.diagonal_apply_ne' _ hj]) (by simp)]
   simp
-
-end Diagonal
 
 end Copies
 

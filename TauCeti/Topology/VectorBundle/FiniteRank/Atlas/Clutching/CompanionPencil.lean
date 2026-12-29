@@ -83,14 +83,14 @@ theorem nonempty_prodClutchingFunctor_obj_companionPencil_iso
   let D (τ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback .fst) :=
     (prodClutchingFunctor ℂ sq hm).obj ⟨E, E, τ ≪≫ circlePowIso _ k⟩
   have hπ (i : Fin (d + 1)) : pullbackMap .fst (b.«π» i) ≫ (σ i ≪≫ circlePowIso _ k).hom =
-      (hP.diagonalIso σ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (b.«π» i) := by
+      (hP.mapIso hP σ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (b.«π» i) := by
     rw [Iso.trans_hom, Iso.trans_hom, Category.assoc, ← circlePowIso_hom_naturality,
-      hP.diagonalIso_hom_π_assoc σ i, pullbackBicone_π]
+      hP.mapIso_hom_π_assoc hP σ i, pullbackBicone_π]
   -- Replace the pencil by the homotopic automorphism `diag(1, …, 1, p(z))`, and split that.
   obtain ⟨e₁⟩ := nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic (sq := sq)
     (hm := hm) (h.hcomp (.refl (circlePowIso _ k)))
   obtain ⟨e₂⟩ := nonempty_prodClutchingFunctor_obj_iso_biproduct (sq := sq) (hm := hm)
-    (P := fun i ↦ ⟨E, E, σ i ≪≫ circlePowIso _ k⟩) hb hb (hP.diagonalIso σ ≪≫ circlePowIso _ k)
+    (P := fun i ↦ ⟨E, E, σ i ≪≫ circlePowIso _ k⟩) hb hb (hP.mapIso hP σ ≪≫ circlePowIso _ k)
     hπ
   -- Separate the last summand from the others.
   let e₃ : (⨁ fun o ↦ D (σ (finSuccEquivLast.symm o))) ≅ ⨁ fun i ↦ D (σ i) :=
