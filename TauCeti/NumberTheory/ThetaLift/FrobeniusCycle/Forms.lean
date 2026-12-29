@@ -15,6 +15,7 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -79,6 +80,8 @@ forms are two instances.
   `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
   `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
   and degree-bound properties of the general letterwise matrix action on forms.
+* `TauCeti.FrobeniusCycle.blockLetterRep_mem`: row levels of the letter matrices in a
+  multiplicative filtration add up along the rows of the action on forms.
 * `TauCeti.FrobeniusCycle.letterRep_mulVec_mem_translatesIn`: the conditions on translates by
   the Levi subgroup of `τ` are stable under that subgroup.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
@@ -494,6 +497,30 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
   simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
 
 end BlockLetterRep
+
+/-- Let `G` be a multiplicative filtration of `S` indexed by `ℝ`, and let every entry in row `b` of
+each letter matrix `M s` lie in `G (x (b, s))`. Then every entry in row `α` of `blockLetterRep n M`
+lies in `G (weight x α)`: the image of `x (c, s)` is `∑ b, M s b c • x (b, s)`, so each variable
+`x (b, s)` of a monomial in the image carries the level `x (b, s)`. -/
+theorem blockLetterRep_mem {S : Type*} [CommRing S] [NeZero N] (G : ℝ → AddSubgroup S)
+    [SetLike.GradedMonoid G] {n : ℕ} {M : ZMod N → Matrix (Fin k) (Fin k) S}
+    {x : Fin k × ZMod N → ℝ} (hM : ∀ s b c, M s b c ∈ G (x (b, s))) (α β : Exponent N k n) :
+    blockLetterRep n M α β ∈ G (Finsupp.weight x α.val) := by
+  -- With the weights `-x` of the variables, the image of each variable, hence of each monomial,
+  -- lies at level `0` of the Gauss filtration over `G`.
+  have hX (y : Fin k × ZMod N) :
+      polynomialAction (blockDiagonal M) (X y) ∈ gaussFiltration G (-x) 0 := by
+    obtain ⟨c, s⟩ := y
+    rw [polynomialAction_blockDiagonal_X]
+    refine sum_mem fun b _ ↦ ?_
+    rw [C_mul_X_eq_monomial]
+    exact monomial_mem_gaussFiltration (by simpa [Finsupp.weight_single] using hM s b c)
+  have hmono : monomial β.val (1 : S) ∈ gaussFiltration G 0 0 :=
+    monomial_mem_gaussFiltration (by simpa [Finsupp.weight_apply] using SetLike.one_mem_graded G)
+  have h := (polynomialAction (blockDiagonal M)).mem_of_mem_gaussFiltration
+    (gaussFiltration G (-x)) hmono (fun y ↦ by simpa using hX y)
+    fun hs ↦ by rw [MvPolynomial.algebraMap_eq]; exact C_mem_gaussFiltration hs
+  simpa using (mem_gaussFiltration_iff.mp h) α.val
 
 /-! ### The twisted action on forms -/
 

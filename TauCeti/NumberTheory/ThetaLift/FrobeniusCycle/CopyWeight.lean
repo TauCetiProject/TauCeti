@@ -21,6 +21,10 @@ potentials sum to the negative of the deleted row's potential. This explains the
 of the defect at the odd letters. The offset `ℓ` both normalises the weights by `P ^ ℓ` and
 sets the comparison letter `i + ℓ` for the defect weight when `i` is the distinguished copy.
 
+The single steps (`TauCeti.FrobeniusCycle.pow_mul_copyEntryWeight_eq`) and the size of the entry
+weights (`TauCeti.FrobeniusCycle.abs_copyEntryWeight_le`) also serve the Gauss-filtration bounds
+for the whole substitution operator.
+
 The weights are those of `New.FrobeniusCycle.copyWeight` in
 [grh-lean], file `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean`, whose
 weight-versus-defect comparison uses this endpoint calculation.
@@ -55,9 +59,30 @@ theorem copyEntryWeight_of_ne (ρ : ι → ℝ) {i j : ZMod N} (hji : j ≠ i) (
       ((T.P : ℝ) ^ (j - i).val / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
   simp [copyEntryWeight, hji]
 
+/-- If all charges have absolute value at most one, every entry weight has absolute value at
+most `2 / P ^ ℓ`. -/
+theorem abs_copyEntryWeight_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1) (i : ZMod N) (ℓ : ℕ)
+    (j : ZMod N) (a b : ι) : |T.copyEntryWeight ρ i ℓ j a b| ≤ 2 / (T.P : ℝ) ^ ℓ := by
+  have := T.neZero
+  rw [copyEntryWeight, abs_div, abs_of_pos (a := (T.P : ℝ) ^ ℓ) (pow_pos T.cast_P_pos ℓ)]
+  gcongr
+  obtain ⟨ha₁, ha₂⟩ := abs_le.1 (hρ a)
+  obtain ⟨hb₁, hb₂⟩ := abs_le.1 (hρ b)
+  split_ifs
+  · exact (hρ a).trans one_le_two
+  · have hscale : 0 ≤ (T.P : ℝ) ^ (j - i).val / T.q := by positivity
+    have hle : (T.P : ℝ) ^ (j - i).val / T.q ≤ 1 := by
+      rw [div_le_one T.cast_q_pos, T.natCast_q]
+      exact pow_le_pow_right₀ (Nat.one_le_cast.mpr T.P_pos) (j - i).val_lt.le
+    rw [abs_mul, abs_of_nonneg hscale]
+    exact (mul_le_mul hle (abs_le.2 ⟨by linarith, by linarith⟩) (abs_nonneg _)
+      zero_le_one).trans_eq (one_mul 2)
+
 /-- One step contributes the change of a potential, with one correction when it is at the
-reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. -/
-private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
+reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. The potential of
+an index `a` after `d` steps is `ρ a` times `H = P ^ t / P ^ ℓ` once `d` exceeds `t = (s - i).val`,
+and times `L = H / q` before. -/
+theorem pow_mul_copyEntryWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
     {d : ℕ} (hd : d < N) (a b : ι) :
     let t := (s - i).val
     let L := (T.P : ℝ) ^ t / (T.P : ℝ) ^ ℓ / T.q
@@ -139,7 +164,7 @@ theorem copyPathWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ) {m : ℕ}
   calc
     _ = ∑ d ∈ range m, ((F (d + 1) - F d) + if d = t then L * ρ (u d) else 0) := by
       refine sum_congr rfl fun d hd ↦ ?_
-      exact T.copyEntryWeight_step ρ i s ℓ ((mem_range.mp hd).trans_le hm) _ _
+      exact T.pow_mul_copyEntryWeight_eq ρ i s ℓ ((mem_range.mp hd).trans_le hm) _ _
     _ = _ := by
       classical
       rw [sum_add_distrib, sum_range_sub, sum_ite_eq']
