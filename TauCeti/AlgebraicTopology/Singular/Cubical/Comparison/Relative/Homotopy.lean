@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
 
 /-!
 # The relative cubical comparison as a chain homotopy equivalence
@@ -20,6 +21,10 @@ that the equivalence is compatible with maps of pairs. The construction reuses
 `TopPair.Homotopy.cubicalChainComplexMap` transports a homotopy of pairs through this
 comparison to a homotopy of relative cubical chain maps. No cubical prism construction
 or additional assumptions on the subspace are needed.
+
+By homotopy invariance of absolute homology, the injectivity of `Hₙ(Y) → Hₙ(Y, B)` passes to
+`(X, A)` along a map of pairs whose map `X → Y` has a left inverse up to homotopy, which need not
+respect the subspaces (`TopPair.injective_homologyMap_cokernel_π_of_homotopy`).
 
 ## References
 
@@ -144,3 +149,29 @@ def cubicalChainComplexMap (H : TopPair.Homotopy f g) (k : Type u) [Ring k] :
           (TopPair.cubicalChainComplexMap k g))))
 
 end TopPair.Homotopy
+
+namespace TopPair
+
+variable {k : Type u} [Ring k] {X Y : TopCat.{u}} {A : Set X} {B : Set Y}
+
+/-- **Injectivity of the map to relative homology passes along maps of pairs.** Let `f : X → Y`
+carry `A` into `B` and have a left inverse `g` up to homotopy, which need not respect the subspaces.
+If `Hₙ(Y) → Hₙ(Y, B)` is injective on cubical homology, so is `Hₙ(X) → Hₙ(X, A)`. -/
+theorem injective_homologyMap_cokernel_π_of_homotopy (f : X ⟶ Y) (hf : Set.MapsTo f A B)
+    (g : Y ⟶ X) (H : TopCat.Homotopy (f ≫ g) (𝟙 X)) (n : ℕ)
+    (hB : Function.Injective (HomologicalComplex.homologyMap
+      (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset B).map)) n).hom) :
+    Function.Injective (HomologicalComplex.homologyMap
+      (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset A).map)) n).hom := by
+  have hg := H.congr_homologyMap_normalizedCubicalChainComplex (k := k) n
+  rw [Functor.map_comp, HomologicalComplex.homologyMap_comp, CategoryTheory.Functor.map_id,
+    HomologicalComplex.homologyMap_id] at hg
+  have h := congrArg (fun φ ↦ HomologicalComplex.homologyMap φ n)
+    (π_cubicalChainComplexMap k (ofSubsetMap f hf))
+  simp only [HomologicalComplex.homologyMap_comp, ofSubsetMap_fst] at h
+  rw [← ModuleCat.mono_iff_injective] at hB ⊢
+  have : Mono (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex k).map f) n) :=
+    mono_of_mono_fac hg
+  exact mono_of_mono_fac h
+
+end TopPair
