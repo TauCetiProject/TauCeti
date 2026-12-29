@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 
 /-!
 # Convergence of the integrals of pullbacks of differential forms
@@ -36,24 +36,6 @@ open Filter MeasureTheory Module Topology
 
 namespace TauCeti
 
-/-- The values of an alternating form on a finite-dimensional space are bounded by its norm and the
-values of finitely many forms, the elements of a basis. -/
-private theorem exists_forall_abs_apply_le (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] (n : ℕ) :
-    ∃ (m : ℕ) (l : Fin m → F [⋀^Fin n]→L[ℝ] ℝ) (C : ℝ), 0 ≤ C ∧
-      ∀ (ξ : F [⋀^Fin n]→L[ℝ] ℝ) (w : Fin n → F), |ξ w| ≤ C * ‖ξ‖ * ∑ i, |l i w| := by
-  let b := finBasis ℝ (F [⋀^Fin n]→L[ℝ] ℝ)
-  let R := LinearMap.toContinuousLinearMap b.equivFun.toLinearMap
-  refine ⟨_, b, ‖R‖, norm_nonneg R, fun ξ w ↦ ?_⟩
-  have hξ : ξ w = ∑ i, b.repr ξ i * b i w := by
-    conv_lhs => rw [← b.sum_repr ξ]
-    simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul]
-  rw [hξ, Finset.mul_sum]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [abs_mul]
-  gcongr
-  exact (norm_le_pi_norm (b.equivFun ξ) i).trans (R.le_opNorm ξ)
-
 variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V]
   [OpensMeasurableSpace V] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {n : ℕ}
@@ -73,7 +55,7 @@ theorem tendsto_integral_mul_compContinuousLinearMap_fderiv {ι : Type*} {l : Fi
     Tendsto (fun i ↦ ∫ c, a c * (θ (ψ i (v c))).compContinuousLinearMap
       (fderiv ℝ (ψ i ∘ v) c) w ∂μ) l
         (𝓝 (∫ c, a c * (θ (v c)).compContinuousLinearMap (fderiv ℝ v c) w ∂μ)) := by
-  obtain ⟨m, α, C, hC, hα⟩ := exists_forall_abs_apply_le F n
+  obtain ⟨m, α, C, hC, hα⟩ := ContinuousAlternatingMap.exists_forall_abs_apply_le F n
   refine tendsto_integral_filter_of_dominated_convergence
     (fun c ↦ A * (C * (D * B ^ n) * ∑ j, |α j fun i ↦ fderiv ℝ v c (w i)|))
     (.of_forall fun i ↦ ?_) (.of_forall fun i ↦ .of_forall fun c ↦ ?_)

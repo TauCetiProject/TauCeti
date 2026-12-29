@@ -19,8 +19,8 @@ with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^
 which integrates a form of degree `ind p` against the weight `e^{t f}` over the unstable manifold of
 the critical point `p`. This file constructs `I_t` in every degree `k`, for a Morse–Smale adapted
 pseudo-gradient of a Morse function on a compact manifold, and proves that it is onto the real Morse
-cochains of degree `k` and that it intertwines `d_t` with the Morse coboundary, for every `t`. The
-manifold need not be orientable.
+cochains of degree `k` and that it intertwines `d_t` with the Morse coboundary up to sign, for every
+`t`. The manifold need not be orientable.
 
 **The map.** At a critical point `p` of index `k`, the value of `I_t ω` is the integral of
 `e^{t f} ω` over `W^u(p)`, oriented by the orientation data `𝔬` of the integral Morse complex
@@ -40,10 +40,10 @@ Morse cochain of degree `k` is the integral of a combination of these forms.
 
 **The cochain identity.** Since `e^{t f} d_t θ = d (e^{t f} θ)`, Stokes' theorem on the unstable
 manifolds (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.unstableIntegral_mextDerivₗ`) turns the
-integral of `d_t θ` over `W^u(p)` into the integrals of `θ` over the unstable manifolds of index one
-less, weighted by the signed counts of trajectories from `p`. In terms of the integral Morse
-differential `∂`, this says `I_t (d_t θ) = -(I_t θ) ∘ ∂` in every degree. In particular the integral
-of a `d_t`-closed form is a Morse cocycle.
+integral of `e^{t f} d_t θ` over `W^u(p)` into minus the sum of the integrals of `e^{t f} θ` over
+the unstable manifolds of index one less, weighted by the signed counts of trajectories from `p`. In
+terms of the integral Morse differential `∂`, this says `I_t (d_t θ) = -(I_t θ) ∘ ∂` in every
+degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 ## Main definitions
 
@@ -134,17 +134,13 @@ private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSm
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
     (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
       hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
-  have := hf.finite_criticalPoints.to_subtype
-  have hcl : IsClosed (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f //
-      manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p}, closure (hX.flow.unstableSet p'.val.val)) :=
-    (Set.toFinite _).isClosed_biUnion fun _ _ ↦ isClosed_closure
-  refine Filter.mem_of_superset (hcl.isOpen_compl.mem_nhds ?_)
-    (compl_subset_compl.2 (biUnion_mono subset_rfl fun _ _ ↦ subset_closure))
+  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
+  refine Filter.mem_of_superset hO fun y hy ↦ ?_
   simp only [mem_compl_iff, mem_iUnion, not_exists]
   intro p' hp' hmem
-  refine (h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf
-    (fun he ↦ hp' (Subtype.ext (Subtype.ext he.symm)))
-    ⟨_, hmem, hX.mem_unstableSet_self p.val.property⟩).ne ?_
+  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
+  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
+    hmem).ne ?_
   rw [p.property, p'.property]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse

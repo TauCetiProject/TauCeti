@@ -129,7 +129,10 @@ theorem apply_eq_zero_of_forall_exists_mem_nhds (Λ : SmoothForm I M F k →ₗ[
     (show M → E [⋀^Fin k]→L[ℝ] F from θ.val) hc subset_rfl
   have hsum : θ = ∑ i ∈ t, funSMulₗ (ρ i) θ := Subtype.ext <| funext fun x ↦ by
     refine (congrFun heq x).trans ?_
-    simp
+    rw [Submodule.coe_sum, Finset.sum_apply]
+    simp only [coe_funSMulₗ, SmoothPartitionOfUnity.toPartitionOfUnity_toFun_apply]
+    -- the two sums agree up to the scalar actions on `E [⋀^Fin k]→L[ℝ] F`, where `heq` was taken,
+    -- and on the fibres of the form bundle, which are definitionally the same space
     rfl
   rw [hsum, map_sum]
   exact Finset.sum_eq_zero fun i _ ↦ hΛ i i.property _

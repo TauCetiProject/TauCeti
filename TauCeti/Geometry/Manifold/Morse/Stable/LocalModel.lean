@@ -19,9 +19,9 @@ and `W^s(x)` with the subspaces of coordinates of negative and positive weight. 
 this local picture with the smooth functions on `M` needed to transport functions and forms from the
 chart to `M`.
 
-* **The coordinates of a Morse chart.** The projection onto the coordinates of positive weight
-  (`TauCeti.MorseChart.positivePart`), whose kernel is the unstable disc, and the map
-  `z ↦ (Q z, z₋)` to the height and the coordinates of negative weight
+* **The coordinates of a Morse chart.** The local model is read through the projection onto the
+  coordinates of positive weight (`TauCeti.MorseChart.positivePart`), whose kernel is the unstable
+  disc, and the map `z ↦ (Q z, z₋)` to the height and the coordinates of negative weight
   (`TauCeti.MorseChart.heightCoord`).
 * **The local model** (`TauCeti.IsAdaptedPseudoGradient.LocalModel`) is a radius `R` such that the
   above holds on the ball of radius `4 R` of the chart, a smooth map `M → E` which is the chart on
@@ -32,7 +32,6 @@ chart to `M`.
 
 ## Main definitions
 
-* `TauCeti.MorseChart.positivePart`, `TauCeti.MorseChart.heightCoord`.
 * `TauCeti.IsAdaptedPseudoGradient.LocalModel`: the local model at a critical point.
 
 ## Main results
@@ -66,74 +65,7 @@ variable (φ : MorseChart E f x)
 theorem isOpen_chartBall (r : ℝ) : IsOpen {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < r} :=
   (φ.toChart.continuousOn.norm).isOpen_inter_preimage φ.toChart.open_source isOpen_Iio
 
-/-- The inclusion of the unstable disc is smooth. -/
-theorem contMDiff_negativeExtend :
-    ContMDiff 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) ∞ φ.negativeExtend :=
-  φ.negativeExtend.toContinuousLinearMap.contDiff.contMDiff
-
 variable [FiniteDimensional ℝ E]
-
-/-- The projection of `E` onto the coordinates of positive weight of a Morse chart. Its kernel, the
-space of coordinates of negative weight, is the unstable disc. -/
-def positivePart : E →L[ℝ] E :=
-  LinearMap.toContinuousLinearMap (.id - φ.negativeExtend ∘ₗ φ.negativeCoord)
-
-/-- The projection onto the coordinates of positive weight in terms of the other coordinates. -/
-theorem positivePart_apply (z : E) :
-    φ.positivePart z = z - φ.negativeExtend (φ.negativeCoord z) := by
-  simp [positivePart]
-
-/-- The kernel of the projection is cut out by the coordinates of positive weight. -/
-theorem positivePart_eq_zero_iff {z : E} :
-    φ.positivePart z = 0 ↔ ∀ i, ¬φ.weight i < 0 → φ.coord z i = 0 := by
-  rw [φ.positivePart_apply, sub_eq_zero]
-  refine ⟨fun h i hi ↦ ?_, fun h ↦ (φ.negativeExtend_negativeCoord h).symm⟩
-  rw [h, φ.coord_negativeExtend_of_not_weight_neg _ hi]
-
-/-- The projection onto the coordinates of positive weight vanishes on the unstable disc. -/
-@[simp]
-theorem positivePart_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
-    φ.positivePart (φ.negativeExtend c) = 0 := by
-  rw [φ.positivePart_apply, φ.negativeCoord_negativeExtend, sub_self]
-
-/-- The projection onto the unstable disc is smooth. -/
-theorem contDiff_sub_positivePart : ContDiff ℝ ∞ fun z ↦ z - φ.positivePart z :=
-  contDiff_id.sub φ.positivePart.contDiff
-
-/-- On the unstable disc the quadratic normal form is at most `f x`. -/
-theorem quadratic_le_of_positivePart_eq_zero {z : E}
-    (hz : φ.positivePart z = 0) : φ.quadratic z ≤ f x := by
-  rw [φ.quadratic_apply]
-  have := Finset.sum_nonpos (s := Finset.univ) (f := fun i ↦ φ.weight i * φ.coord z i ^ 2)
-    fun i _ ↦ by
-      by_cases hi : φ.weight i < 0
-      · exact mul_nonpos_of_nonpos_of_nonneg hi.le (sq_nonneg _)
-      · simp [φ.positivePart_eq_zero_iff.1 hz i hi]
-  linarith
-
-/-- The coordinates of negative weight are smooth. -/
-theorem contMDiff_negativeCoord :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) ∞ φ.negativeCoord :=
-  φ.negativeCoord.toContinuousLinearMap.contDiff.contMDiff
-
-/-- The norm of a point of the unstable disc is controlled by its norm in `E`. -/
-theorem norm_le_mul_norm_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
-    ‖c‖ ≤ ‖φ.negativeCoord.toContinuousLinearMap‖ * ‖φ.negativeExtend c‖ := by
-  simpa using φ.negativeCoord.toContinuousLinearMap.le_opNorm (φ.negativeExtend c)
-
-/-- The height and the coordinates of negative weight, `z ↦ (Q z, z₋)`, where `Q` is the quadratic
-normal form of `f` in the Morse chart. Near `x`, the points of `W^s(x)` at height `s` are those with
-the value `(s, 0)`. -/
-def heightCoord (z : E) : ℝ × ({i // φ.weight i < 0} → ℝ) :=
-  (φ.quadratic z, φ.negativeCoord z)
-
-/-- The height and the coordinates of negative weight are smooth. -/
-theorem contDiff_heightCoord : ContDiff ℝ ∞ φ.heightCoord :=
-  φ.contDiff_quadratic.prodMk (φ.negativeCoord.toContinuousLinearMap.contDiff)
-
-omit [FiniteDimensional ℝ E] in
-/-- The value of the height and the coordinates of negative weight. -/
-theorem heightCoord_apply (z : E) : φ.heightCoord z = (φ.quadratic z, φ.negativeCoord z) := (rfl)
 
 /-- **The height on a shell.** On the points of a shell `R₁ ≤ ‖z‖ ≤ R₂` whose coordinates of
 negative weight are small, the quadratic normal form is bounded below by a value larger than
@@ -301,15 +233,20 @@ theorem LocalModel.isCompact_closedChartBall {ρ : ℝ} (hρ : ρ < 4 * m.R) :
     exact ⟨φ.toChart.map_target (hin z hz), by
       rw [φ.toChart.right_inv (hin z hz)]; simpa using hz⟩
 
-/-- **The points of `W^s(x)` at levels slightly above `f x` lie in the chart.** Otherwise the
-forward orbit would enter the ball of radius `2 R` through a point of the shell, where `f` is
-larger. -/
+/-- **The points of `W^s(x)` at levels slightly above `f x` lie in the chart.** Let `μ > 0` be such
+that at every point `z` of the shell `2 R ≤ ‖z‖ ≤ 3 R` of the chart, either `‖z₋‖ > μ` or the
+quadratic normal form exceeds `f x + μ` (such a `μ` is given by
+`TauCeti.MorseChart.exists_forall_lt_norm_negativeCoord_or_lt_quadratic`). Then every point `y` of
+`W^s(x)` with `f y ≤ f x + μ` lies in the ball of radius `2 R` of the chart. -/
 theorem LocalModel.mem_chartBall_of_mem_stableSet {μ : ℝ} (hμ0 : 0 < μ)
     (hμ : ∀ z, 2 * m.R ≤ ‖z‖ → ‖z‖ ≤ 3 * m.R →
       μ < ‖φ.negativeCoord z‖ ∨ f x + μ < φ.quadratic z)
     {y : M} (hy : y ∈ hX.flow.stableSet x) (hfy : f y ≤ f x + μ) :
     y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 2 * m.R := by
   have hR := m.R_pos
+  -- Otherwise the forward orbit of `y`, which tends to `x`, enters the ball of radius `2 R` through
+  -- a point of the shell. There `‖z₋‖ = 0` on `W^s(x)`, so `f` exceeds `f x + μ ≥ f y`, although
+  -- `f` decreases along the orbit.
   by_contra hyB
   set B := {y | y ∈ φ.toChart.source ∧ ‖φ.toChart y‖ < 2 * m.R}
   have hBo : IsOpen B := φ.isOpen_chartBall _

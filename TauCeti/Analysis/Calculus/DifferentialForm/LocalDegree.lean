@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -44,36 +46,17 @@ namespace TauCeti
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] [BorelSpace W] {n : ℕ}
 
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- The sign of an automorphism of an oriented space times the absolute value of its determinant is
-its determinant. -/
-private theorem linearMapSign_orientation_mul_abs_det (b : Basis (Fin n) ℝ V) (L : V →ₗ[ℝ] V)
-    (hL : Bijective L) :
-    ((b.orientation.linearMapSign b.orientation L : ℤ) : ℝ) * |L.det| = L.det := by
-  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
-  have hdet : L.det ≠ 0 := (LinearEquiv.ofBijective L hL).isUnit_det'.ne_zero
-  have hcard : Fintype.card (Fin n) = finrank ℝ V := (finrank_eq_card_basis b).symm
-  rw [Orientation.linearMapSign_of_bijective hL]
-  have h := Orientation.map_eq_iff_det_pos b.orientation (LinearEquiv.ofBijective L hL) hcard
-  have hL' : LinearMap.det ((LinearEquiv.ofBijective L hL : V ≃ₗ[ℝ] V) : V →ₗ[ℝ] V) = L.det := by
-    congr 1
-  rw [hL'] at h
-  split_ifs with h'
-  · rw [abs_of_pos (h.1 h')]; simp
-  · have : L.det < 0 := lt_of_le_of_ne (not_lt.1 fun h0 ↦ h' (h.2 h0)) hdet
-    rw [abs_of_neg this]; simp
-
 omit [MeasurableSpace V] [BorelSpace V] [MeasurableSpace W] [BorelSpace W] in
-/-- The value of the pullback of a top form under an isomorphism `L : V → W`, in terms of the sign
+/-- The value of the pullback of a top form under a linear map `L : V → W`, in terms of the sign
 of `L` and the determinant of `L` read in `V` through the isomorphism `C` matching the bases. -/
 private theorem compContinuousLinearMap_apply_eq_linearMapSign_mul (b : Basis (Fin n) ℝ V)
-    {b' : Basis (Fin n) ℝ W} (C : V ≃L[ℝ] W) (hCb : b.map C.toLinearEquiv = b') {L : V →L[ℝ] W}
-    (hL : Bijective L) (α : W [⋀^Fin n]→L[ℝ] ℝ) :
+    {b' : Basis (Fin n) ℝ W} (C : V ≃L[ℝ] W) (hCb : b.map C.toLinearEquiv = b') (L : V →L[ℝ] W)
+    (α : W [⋀^Fin n]→L[ℝ] ℝ) :
     α.compContinuousLinearMap L b =
       (b.orientation.linearMapSign b'.orientation L.toLinearMap : ℝ) *
         (|((C.symm : W →L[ℝ] V) ∘L L).det| * α b') := by
+  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
   have hcard : Fintype.card (Fin n) = finrank ℝ W := (finrank_eq_card_basis b').symm
-  have hb : Bijective ((C.symm : W →L[ℝ] V) ∘L L).toLinearMap := C.symm.bijective.comp hL
   have hs : b.orientation.linearMapSign b.orientation ((C.symm : W →L[ℝ] V) ∘L L).toLinearMap =
       b.orientation.linearMapSign b'.orientation L.toLinearMap := by
     have hC : b'.orientation.linearMapSign b.orientation (C.symm : W →L[ℝ] V).toLinearMap = 1 := by
@@ -84,37 +67,8 @@ private theorem compContinuousLinearMap_apply_eq_linearMapSign_mul (b : Basis (F
       (L' := (C.symm : W →L[ℝ] V).toLinearMap) C.symm.bijective
     rw [hC, mul_one] at h
     exact h
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ b _ C, hCb,
-    ← linearMapSign_orientation_mul_abs_det b _ hb, hs]
-  simp only [mul_assoc]
-
-/-- An isomorphism matching two bases preserves integrals. -/
-private theorem integrable_comp_and_integral_comp_eq (b : Basis (Fin n) ℝ V)
-    {b' : Basis (Fin n) ℝ W} (C : V ≃L[ℝ] W) (hCb : b.map C.toLinearEquiv = b') {h : W → ℝ}
-    (hh : Integrable h b'.addHaar) :
-    Integrable (h ∘ C) b.addHaar ∧ ∫ v, h (C v) ∂b.addHaar = ∫ w, h w ∂b'.addHaar := by
-  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
-  have : FiniteDimensional ℝ W := b'.finiteDimensional_of_finite
-  have hmap : b'.addHaar = b.addHaar.map C := by rw [← hCb]; exact (b.map_addHaar C).symm
-  rw [hmap] at hh ⊢
-  exact ⟨C.toHomeomorph.measurableEmbedding.integrable_map_iff.1 hh,
-    (C.toHomeomorph.measurableEmbedding.integral_map h).symm⟩
-
-omit [MeasurableSpace V] [BorelSpace V] [MeasurableSpace W] [BorelSpace W] in
-/-- A `C¹` map with bijective derivative at `c` is injective, with image a neighbourhood of `G c`,
-on some open neighbourhood of `c` inside any prescribed neighbourhood. -/
-private theorem exists_isOpen_injOn_and_image_mem_nhds [CompleteSpace V] {G : V → W} {c : V}
-    (hG : ContDiffAt ℝ 1 G c) {A : V ≃L[ℝ] W} (hA : HasFDerivAt G (A : V →L[ℝ] W) c) {O : Set V}
-    (hO : O ∈ 𝓝 c) : ∃ P : Set V, IsOpen P ∧ c ∈ P ∧ P ⊆ O ∧ InjOn G P ∧ G '' P ∈ 𝓝 (G c) := by
-  let e := hG.toOpenPartialHomeomorph G hA one_ne_zero
-  have hec : c ∈ e.source := hG.mem_toOpenPartialHomeomorph_source hA one_ne_zero
-  have heG : (e : V → W) = G := hG.toOpenPartialHomeomorph_coe hA one_ne_zero
-  obtain ⟨P, hPsub, hP, hcP⟩ := mem_nhds_iff.1
-    (Filter.inter_mem hO (e.open_source.mem_nhds hec))
-  refine ⟨P, hP, hcP, fun v hv ↦ (hPsub hv).1, heG ▸ e.injOn.mono fun v hv ↦ (hPsub hv).2, ?_⟩
-  have h := e.isOpen_image_of_subset_source hP fun v hv ↦ (hPsub hv).2
-  rw [heG] at h
-  exact h.mem_nhds (mem_image_of_mem _ hcP)
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ b _ C, hCb, ← hs,
+    ← mul_assoc, b.orientation.linearMapSign_mul_abs_det (finrank_eq_card_basis b).symm]
 
 /-- **One sheet of the local degree formula.** Where the derivative of `G` is invertible, `G` is a
 diffeomorphism of small neighbourhoods, and the change of variables formula computes the integral of
@@ -146,8 +100,9 @@ private theorem exists_isOpen_integrableOn_and_setIntegral_eq (b : Basis (Fin n)
     (Orientation.eventually_bijective_and_linearMapSign_eq hcard b.orientation b'.orientation hbij)
   have hdiff : ∀ᶠ v in 𝓝 c, DifferentiableAt ℝ G v :=
     (hG.eventually (by simp)).mono fun v hv ↦ hv.differentiableAt one_ne_zero
-  obtain ⟨P, hP, hcP, hPsub, hinj, himage⟩ := exists_isOpen_injOn_and_image_mem_nhds hG hA
-    (Filter.inter_mem hO (Filter.inter_mem hsign hdiff))
+  obtain ⟨P, hP, hcP, hPsub, hinj, himage⟩ :=
+    (hG.hasStrictFDerivAt hA one_ne_zero).exists_isOpen_injOn_and_image_mem_nhds
+      (Filter.inter_mem hO (Filter.inter_mem hsign hdiff))
   refine ⟨P, hP, hcP, fun v hv ↦ (hPsub hv).1, himage, fun ω hω hsupp ↦ ?_⟩
   -- The change of variables, for the map `C⁻¹ ∘ G` of `V`.
   set g : V → V := C.symm ∘ G
@@ -159,10 +114,15 @@ private theorem exists_isOpen_integrableOn_and_setIntegral_eq (b : Basis (Fin n)
   set F : V → ℝ := fun v ↦ ω (C v) b'
   have hval (v : V) (hv : v ∈ P) : (ω (G v)).compContinuousLinearMap (fderiv ℝ G v) b =
       (s : ℝ) * (|((C.symm : W →L[ℝ] V) ∘L fderiv ℝ G v).det| • F (g v)) := by
-    rw [compContinuousLinearMap_apply_eq_linearMapSign_mul b C hCb (hPsub hv).2.1.1,
+    rw [compContinuousLinearMap_apply_eq_linearMapSign_mul b C hCb,
       (hPsub hv).2.1.2]
     simp only [F, g, comp_apply, C.apply_symm_apply, smul_eq_mul]
-  obtain ⟨hF, hFC⟩ := integrable_comp_and_integral_comp_eq b C hCb hω
+  -- `C` carries the Haar measure of `b` to that of `b'`
+  have hmp : MeasurePreserving C b.addHaar b'.addHaar := b.measurePreserving_equiv b' (.refl _)
+  have hF : Integrable F b.addHaar :=
+    (hmp.integrable_comp_emb C.toHomeomorph.measurableEmbedding).2 hω
+  have hFC : ∫ v, F v ∂b.addHaar = ∫ w, ω w b' ∂b'.addHaar :=
+    hmp.integral_comp C.toHomeomorph.measurableEmbedding fun w ↦ ω w b'
   have hFint : ∫ v in g '' P, F v ∂b.addHaar = ∫ w, ω w b' ∂b'.addHaar := by
     refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun v hv ↦ ?_).trans hFC
     have : ω (C v) = 0 := notMem_support.1 fun h ↦ hv (by

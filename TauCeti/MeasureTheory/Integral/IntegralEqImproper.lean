@@ -47,6 +47,9 @@ The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 `∫ x in Ioi a, f' x = -f a`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
+The integral of the derivative of a `C¹` function on `ℝ` which is constant, equal to `m` near
+`-∞` and to `n` near `∞`, is `n - m`
+(`MeasureTheory.integral_deriv_eq_sub_of_forall_le_of_forall_ge`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
 ray from `w` in a nonzero direction recovers `-u w`
@@ -388,6 +391,25 @@ theorem integral_Ioi_of_hasDerivAt_of_integrableOn {E : Type*} [NormedAddCommGro
     ∫ x in Ioi a, f' x = -f a := by
   rw [integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv f'int
     (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi hderiv f'int fint), zero_sub]
+
+/-- **The integral of the derivative of a step.** If a `C¹` function `ρ` on `ℝ` is equal to `m` on
+`(-∞, s₁]` and to `n` on `[s₂, ∞)`, then `∫ ρ' = n - m`. -/
+theorem integral_deriv_eq_sub_of_forall_le_of_forall_ge {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ρ : ℝ → E} (hρ : ContDiff ℝ 1 ρ) {s₁ s₂ : ℝ} {m n : E}
+    (h₁ : ∀ s ≤ s₁, ρ s = m) (h₂ : ∀ s, s₂ ≤ s → ρ s = n) : ∫ s, deriv ρ s = n - m := by
+  have hρ' : Integrable (deriv ρ) := by
+    refine (hρ.continuous_deriv le_rfl).integrable_of_hasCompactSupport
+      (.intro (isCompact_Icc (a := s₁) (b := s₂)) fun s hs ↦ ?_)
+    rcases not_and_or.1 hs with hs | hs
+    · have : ρ =ᶠ[𝓝 s] fun _ ↦ m :=
+        (eventually_lt_nhds (not_le.1 hs)).mono fun t ht ↦ h₁ t (le_of_lt ht)
+      rw [this.deriv_eq, deriv_const]
+    · have : ρ =ᶠ[𝓝 s] fun _ ↦ n :=
+        (eventually_gt_nhds (not_le.1 hs)).mono fun t ht ↦ h₂ t (le_of_lt ht)
+      rw [this.deriv_eq, deriv_const]
+  exact integral_of_hasDerivAt_of_tendsto (fun s ↦ (hρ.differentiable one_ne_zero s).hasDerivAt) hρ'
+    (tendsto_const_nhds.congr' ((eventually_le_atBot s₁).mono fun s hs ↦ (h₁ s hs).symm))
+    (tendsto_const_nhds.congr' ((eventually_ge_atTop s₂).mono fun s hs ↦ (h₂ s hs).symm))
 
 end MeasureTheory
 

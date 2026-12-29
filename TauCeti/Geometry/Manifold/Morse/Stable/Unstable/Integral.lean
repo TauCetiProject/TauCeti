@@ -210,10 +210,14 @@ theorem unstableIntegral_mpullback_flow (hf : IsMorse 𝓘(ℝ, E) f) (t : ℝ)
     rw [← mpullback_comp_at (hu.mdifferentiable (by simp) c)
       ((hX.contMDiff_flow_apply t).mdifferentiable (by simp) _), hcomp,
       mpullback_comp_apply_of_hasFDerivAt L.hasFDerivAt (hu.mdifferentiable (by simp) _)]
-    exact (ContinuousAlternatingMap.map_smul_univ
+    refine (ContinuousAlternatingMap.map_smul_univ
       (mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ (L c) :
         ({i // φ.weight i < 0} → ℝ) [⋀^Fin k]→L[ℝ] ℝ)
-      (fun _ ↦ Real.exp t) b).trans (by simp [F]; rfl)
+      (fun _ ↦ Real.exp t) b).trans ?_
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    -- `L c` is `e^t • c` by definition. It cannot be rewritten as the base point of the form,
+    -- whose value at a point lies in the tangent space at that point, a type depending on it.
+    rfl
   simp only [hval]
   rw [integral_const_mul, Measure.integral_comp_smul_of_nonneg _ F _ (hR := (Real.exp_pos t).le),
     hdim, smul_eq_mul, mul_inv_cancel_left₀ (by positivity)]

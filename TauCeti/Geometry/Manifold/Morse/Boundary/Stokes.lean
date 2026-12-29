@@ -10,13 +10,16 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Integral
 import TauCeti.Analysis.Calculus.BumpFunction.TruncatedIdentity
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.LocalDegree
-import TauCeti.Analysis.Calculus.DifferentialForm.PullbackLimit
-import TauCeti.Geometry.Manifold.DifferentialForm.CylinderCutoff
-import TauCeti.Geometry.Manifold.DifferentialForm.LocalPullback
+import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Basic
+import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Limit
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.DifferentialForm.Cylinder.Cutoff
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Local
 import TauCeti.Geometry.Manifold.DifferentialForm.SmoothPartition
 import TauCeti.Geometry.Manifold.Morse.Boundary.Sign
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 import TauCeti.Geometry.Manifold.Morse.Stable.LocalModel
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Stokes' theorem for the unstable manifolds of a Morse–Smale pseudo-gradient
@@ -101,9 +104,13 @@ private theorem mpullback_unstableParam_localPullback (hf : IsMorse 𝓘(ℝ, E)
   have hu := (hX.isSmoothEmbedding_unstableParam hφ hf).isImmersion.contMDiff
   refine (mpullback_apply _ _ c v).trans ?_
   rw [SmoothForm.localPullback_apply]
+  -- evaluated on `v`, the scalar action of `a` on the real-valued form is multiplication in `ℝ`
   refine congrArg (a (hX.unstableParam φ c) * ·) ((mpullback_apply _ _ c v).symm.trans ?_)
   rw [← mpullback_comp_at (hu.mdifferentiable (by simp) c)
     (g.contMDiff.mdifferentiable (by simp) _), mpullback_eq_flat]
+  -- `mpullback_eq_flat` evaluates `ζ` on the fibre `TangentSpace 𝓘(ℝ, F)` of `F` and the tangent
+  -- vectors in `TangentSpace` of the parameter space, which are definitionally `F` and the model
+  -- space themselves
   rfl
 
 /-- The integral of `a g^* ζ` over an unstable manifold, on the parameter space. -/
@@ -220,26 +227,6 @@ private theorem stokesDefect_eq_zero_of_tsupport_subset {θ : SmoothForm 𝓘(�
   SmoothForm.apply_eq_zero_of_forall_exists_mem_nhds _
     (s := {y | DefectVanishesAt h hf 𝔬 hp y}) (fun _ hy ↦ hy) (isClosed_tsupport _).isCompact hθ
 
-omit [Fintype {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = k}] in
-/-- **Unstable manifolds near a critical point.** A critical point `r` has a neighbourhood which
-meets no unstable manifold of other critical points of index at most that of `r`. -/
-private theorem exists_mem_nhds_forall_manifoldMorseIndex_lt (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {r : M} (hr : r ∈ criticalPoints 𝓘(ℝ, E) f) :
-    ∃ O ∈ 𝓝 r, ∀ r' ∈ criticalPoints 𝓘(ℝ, E) f, r' ≠ r → ∀ y ∈ O, y ∈ hX.flow.unstableSet r' →
-      manifoldMorseIndex 𝓘(ℝ, E) f r < manifoldMorseIndex 𝓘(ℝ, E) f r' := by
-  set S : Set M := {r' ∈ criticalPoints 𝓘(ℝ, E) f | r ∉ closure (hX.flow.unstableSet r')}
-  have hS : S.Finite := hf.finite_criticalPoints.subset (sep_subset _ _)
-  refine ⟨(⋃ r' ∈ S, closure (hX.flow.unstableSet r'))ᶜ,
-    (hS.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl.mem_nhds ?_,
-    fun r' hr' hne y hy hyr ↦ ?_⟩
-  · simp only [mem_compl_iff, mem_iUnion, not_exists]
-    exact fun r' hr' ↦ hr'.2
-  · have hrcl : r ∈ closure (hX.flow.unstableSet r') := by
-      by_contra hcl
-      exact hy (mem_biUnion (x := r') ⟨hr', hcl⟩ (subset_closure hyr))
-    exact h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf hne.symm
-      ⟨r, hrcl, hX.mem_unstableSet_self hr⟩
-
 /-- If the defect vanishes near the critical points of index larger than `ind r`, it vanishes near
 the points off `W^u(r)` of a small neighbourhood of `r`. -/
 private theorem defectVanishesAt_of_notMem_unstableSet {r y : M} {O : Set M}
@@ -259,23 +246,6 @@ end Defect
 /-! ### Collapsing forms onto the unstable disc -/
 
 section Collapse
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- A form on `E` vanishing outside a ball is bounded. -/
-private theorem exists_forall_norm_le (ζ : SmoothForm 𝓘(ℝ, E) E ℝ k) {ρ : ℝ}
-    (hζ : ∀ z, ρ < ‖z‖ → ζ.val z = 0) :
-    ∃ D : ℝ, ∀ z, ‖(show E [⋀^Fin k]→L[ℝ] ℝ from ζ.val z)‖ ≤ D := by
-  have hc : ContDiff ℝ (E := E) (F := E [⋀^Fin k]→L[ℝ] ℝ) ∞ ζ.val :=
-    isSmoothForm_modelSpace_iff.1 ζ.isSmoothForm
-  exact (HasCompactSupport.intro (isCompact_closedBall (0 : E) ρ) fun z hz ↦
-    hζ z (by simpa using hz)).exists_bound_of_continuous hc.continuous
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- The exterior derivative of a form vanishes at the points near which the form vanishes. -/
-private theorem mextDerivₗ_eq_zero_of_eventually {ζ : SmoothForm 𝓘(ℝ, E) M ℝ k} {z : M}
-    (h : ∀ᶠ w in 𝓝 z, ζ.val w = 0) : (mextDerivₗ 𝓘(ℝ, E) k ζ).val z = 0 := by
-  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (η := 0) h]
-  simp
 
 variable {r : M} {φ : MorseChart E f r} {O : Set M} (m : hX.LocalModel φ O)
 
@@ -322,7 +292,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.tendsto_unstableIntegral
   have hu := (hX.isSmoothEmbedding_unstableParam hφx hf).isImmersion.contMDiff
   have hv : ContDiff ℝ 1 (m.coordMap ∘ hX.unstableParam φx) :=
     ((m.coordMap.contMDiff.comp hu).contDiff).of_le (by simp)
-  obtain ⟨D, hD⟩ := exists_forall_norm_le η hη
+  obtain ⟨D, hD⟩ := SmoothForm.exists_forall_norm_le η hη
   have hηc : Continuous (show E → E [⋀^Fin k]→L[ℝ] ℝ from η.val) :=
     (isSmoothForm_modelSpace_iff.1 η.isSmoothForm).continuous
   simp only [SmoothForm.localPullback_mpullback]
@@ -380,9 +350,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.stokesDefect_congr
   rw [← m.coordMap_eq y hys (by linarith)] at hev
   refine (notMem_tsupport_iff_eventuallyEq (α := M) (β := E [⋀^Fin k]→L[ℝ] ℝ)).2 ?_ hy
   refine ((m.coordMap.contMDiff.continuous.tendsto y).eventually hev).mono fun z hz ↦ ?_
-  rw [SmoothForm.localPullback_apply, mpullback_apply_eq_zero (by simp [hz])]
-  simp only [smul_zero]
-  rfl
+  exact SmoothForm.localPullback_apply_eq_zero_right (by simp [hz])
 
 /-- **The defect only depends on the restriction to the unstable disc**, if it vanishes near the
 points of `O` off `W^u(r)`: a form can be replaced by its pullback along the projection onto the
@@ -457,11 +425,11 @@ private theorem trajectoryTargetOrientation_reindex {p r : M} {φ : MorseChart E
         (finCongr hp) = b.cylinder.orientation := by
   subst hr
   rw [φ.trajectoryTargetOrientation_def, Orientation.prod_basis_orientation,
-    ← Orientation.reindex_trans, ← Basis.orientation_reindex, Basis.cylinder_def]
-  congr 1
-  refine Basis.eq_of_apply_eq fun i ↦ ?_
-  simp only [finCongr_refl, Basis.reindex_refl, Basis.reindex_apply]
-  rfl
+    ← Orientation.reindex_trans, ← Basis.orientation_reindex, Basis.cylinder_def, finCongr_refl,
+    Basis.reindex_refl, Basis.reindex_reindex, finOneSumEquivFinSucc_eq]
+  -- the two index equivalences are `finSumFinEquiv` followed by casts
+  exact congrArg (fun e ↦ (((Basis.singleton (Fin 1) ℝ).prod b).reindex e).orientation)
+    (Equiv.ext fun j ↦ Fin.ext (by simp))
 
 variable {r : M} {φ : MorseChart E f r} {O : Set M} (m : hX.LocalModel φ O)
 
@@ -615,34 +583,6 @@ end Level
 
 /-! ### Integrals of localized pullbacks -/
 
-section Flat
-
-variable {F G V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-  [NormedSpace ℝ G] [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The flat pullback of a form at a point only depends on the germ of the map. -/
-private theorem compContinuousLinearMap_fderiv_congr (ζ : F → F [⋀^Fin k]→L[ℝ] ℝ) {g g' : V → F}
-    {c : V} (h : g =ᶠ[𝓝 c] g') :
-    (ζ (g c)).compContinuousLinearMap (fderiv ℝ g c) =
-      (ζ (g' c)).compContinuousLinearMap (fderiv ℝ g' c) := by
-  rw [h.fderiv_eq, h.self_of_nhds]
-
-/-- The chain rule for flat pullbacks of forms. -/
-private theorem compContinuousLinearMap_fderiv_comp (ζ : G → G [⋀^Fin k]→L[ℝ] ℝ) {ψ : F → G}
-    {g : V → F} {c : V} (hψ : DifferentiableAt ℝ ψ (g c)) (hg : DifferentiableAt ℝ g c) :
-    ((ζ (ψ (g c))).compContinuousLinearMap (fderiv ℝ ψ (g c))).compContinuousLinearMap
-        (fderiv ℝ g c) = (ζ ((ψ ∘ g) c)).compContinuousLinearMap (fderiv ℝ (ψ ∘ g) c) := by
-  rw [fderiv_comp c hψ hg]
-  rfl
-
-/-- The flat pullback of a form vanishes at the points over which the form vanishes. -/
-private theorem compContinuousLinearMap_apply_eq_zero (ζ : F → F [⋀^Fin k]→L[ℝ] ℝ) {x : F}
-    (h : ζ x = 0) (L : V →L[ℝ] F) (b : Fin k → V) : (ζ x).compContinuousLinearMap L b = 0 := by
-  rw [h]
-  rfl
-
-end Flat
-
 section Localized
 
 variable {r : M} {φ : MorseChart E f r} {O : Set M} (m : hX.LocalModel φ O)
@@ -756,16 +696,6 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_mextDerivₗ
 end Localized
 
 section Degree
-
-/-- There is a smooth cutoff which is `1` up to `s₁` and `0` from `s₂` on. -/
-private theorem exists_contDiff_eq_one_eq_zero {s₁ s₂ : ℝ} (h : s₁ < s₂) :
-    ∃ ρ : ℝ → ℝ, ContDiff ℝ ∞ ρ ∧ (∀ s ≤ s₁, ρ s = 1) ∧ ∀ s, s₂ ≤ s → ρ s = 0 := by
-  have h0 : 0 < s₂ - s₁ := sub_pos.2 h
-  refine ⟨fun s ↦ Real.smoothTransition ((s₂ - s) / (s₂ - s₁)),
-    Real.smoothTransition.contDiff.comp ((contDiff_const.sub contDiff_id).div_const _),
-    fun s hs ↦ Real.smoothTransition.one_of_one_le ((one_le_div h0).2 (by linarith)),
-    fun s hs ↦ Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
-      (by linarith) h0.le)⟩
 
 variable {r : M} {φ : MorseChart E f r} {O : Set M} (m : hX.LocalModel φ O) {p : M}
   {φp : MorseChart E f p}
@@ -983,7 +913,8 @@ private theorem IsAdaptedPseudoGradient.LocalModel.defectVanishesAt {r : M} {φ 
     obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y (subset_tsupport _ hy)
     exact ⟨hys, ((φ.isOpen_chartBall (4 * m.R)).eventually_mem ⟨hys, by linarith⟩).mono
       fun z hz ↦ m.coordMap_eq z hz.1 hz.2⟩
-  obtain ⟨ζ, hζ, rfl⟩ := SmoothForm.exists_localPullback_eq φ.mem_maximalAtlas hg θ fun y hy ↦
+  obtain ⟨ζ, hζ, rfl⟩ := SmoothForm.exists_localPullback_eq φ.mem_maximalAtlas hg θ
+    (isClosed_tsupport _).isCompact fun y hy ↦
     ⟨(hθ hy).1, (hθ hy).2.le, m.cutoff_eq_one y (hθ hy).1 (by linarith [(hθ hy).2])⟩
   exact H ζ hζ
 
@@ -999,8 +930,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_eq_zero {r :
   have ha : m.cutoff y = 0 := not_not.1 fun ha ↦ by
     obtain ⟨hys, hyR⟩ := m.of_mem_tsupport_cutoff y (subset_tsupport _ ha)
     exact hO y (m.mem_O y hys (by linarith [m.R_pos])) hy
-  rw [SmoothForm.localPullback_apply, ha]
-  exact zero_smul ℝ _
+  exact SmoothForm.localPullback_apply_eq_zero_left ζ ha
 
 /-- The defect vanishes near the critical points `r ≠ p` of index larger than `k`: no unstable
 manifold occurring in the defect comes near `r`. -/
@@ -1105,7 +1035,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_stokesDefect_eq_zero
   let L := (𝔬.chart r).negativeCoord.toContinuousLinearMap
   obtain ⟨s₁, s₂, ε, hs₁, hs₁₂, hε, hI⟩ := m.exists_unstableIntegral_mextDerivₗ_cylinderCutoff
     (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart r) h hf hr hp hpr (𝔬.orientation p) b
-  obtain ⟨ρ, hρ, hρ₁, hρ₂⟩ := exists_contDiff_eq_one_eq_zero hs₁₂
+  obtain ⟨ρ, hρ, -, -, hρ₂, hρ₁, -⟩ := exists_contDiff_antitone_cutoff hs₁₂ zero_le_one
   refine ⟨min m.R (ε / (‖L‖ + 1)), lt_min hR (by positivity), min_le_left _ _, fun ζ hζ ↦ ?_⟩
   set θ := SmoothForm.mpullback _ (𝔬.chart r).contMDiff_negativeExtend ζ with hθdef
   have hθ (v) (hv : ε < ‖v‖) : θ.val v = 0 := by
@@ -1161,7 +1091,7 @@ private theorem defectVanishesAt_of_mem_criticalPoints {r : M}
       DefectVanishesAt h hf 𝔬 hp r' := by
     by_contra hb
     exact hlt.not_ge (hmax r' ⟨hr', hb⟩)
-  obtain ⟨O, hO, hOr⟩ := exists_mem_nhds_forall_manifoldMorseIndex_lt h hf hrc
+  obtain ⟨O, hO, hOr⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf hrc
   refine hrb ?_
   lift r to criticalPoints 𝓘(ℝ, E) f using hrc
   obtain ⟨m⟩ := hX.nonempty_localModel (𝔬.chart r) (𝔬.coord_mfderiv_chart r) hf hO
