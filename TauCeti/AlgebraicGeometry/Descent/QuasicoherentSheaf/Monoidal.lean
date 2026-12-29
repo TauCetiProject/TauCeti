@@ -20,6 +20,12 @@ of quasi-coherent modules, `qcohPseudofunctor`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Descent.monoidalCompQcohPseudofunctorObj`: if `F` and
+  `G : D ⥤ QuasicoherentSheaf X` are strong monoidal, then so is `F ⋙ G` with values in the fibre of
+  `qcohPseudofunctor` over `X`. The instances `laxMonoidalCompQcohPseudofunctorObj` and
+  `oplaxMonoidalCompQcohPseudofunctorObj` are for lax and oplax monoidal `F` and `G`. The lemmas
+  `comp_qcohPseudofunctor_obj_ε`, `comp_qcohPseudofunctor_obj_μ`, `comp_qcohPseudofunctor_obj_η`
+  and `comp_qcohPseudofunctor_obj_δ` express the comparison maps by those of `F` and `G`.
 * `TauCeti.AlgebraicGeometry.Descent.isMonoidal_modulesPseudofunctor` and
   `TauCeti.AlgebraicGeometry.Descent.isMonoidal_qcohPseudofunctor`: the two pseudofunctors are
   monoidal.
@@ -98,6 +104,68 @@ instance isMonoidal_isQuasicoherent_prop (T : LocallyDiscrete Scheme.{u}ᵒᵖ) 
 instance monoidalCategoryQcohPseudofunctorObj (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     MonoidalCategory (qcohPseudofunctor.obj T) :=
   inferInstanceAs (MonoidalCategory (isQuasicoherent.fullsubcategory.obj T))
+
+section Composite
+
+-- The fibre `qcohPseudofunctor.obj (.mk (op X))` is `QuasicoherentSheaf X` by definition, but `rw`,
+-- `simp` and instance search do not identify the two. Descent data and representations have their
+-- underlying objects in the fibre, so this section treats `F ⋙ G` as a functor to the fibre.
+
+variable {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D] [MonoidalCategory D]
+  {X : Scheme.{u}} (F : C ⥤ D) (G : D ⥤ QuasicoherentSheaf X)
+
+/-- If `F` and `G : D ⥤ QuasicoherentSheaf X` are lax monoidal, then so is `F ⋙ G` with values in
+the fibre of `qcohPseudofunctor` over `X`. -/
+instance laxMonoidalCompQcohPseudofunctorObj [F.LaxMonoidal] [G.LaxMonoidal] :
+    (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))).LaxMonoidal :=
+  inferInstanceAs (F ⋙ G).LaxMonoidal
+
+/-- If `F` and `G : D ⥤ QuasicoherentSheaf X` are oplax monoidal, then so is `F ⋙ G` with values in
+the fibre of `qcohPseudofunctor` over `X`. -/
+instance oplaxMonoidalCompQcohPseudofunctorObj [F.OplaxMonoidal] [G.OplaxMonoidal] :
+    (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))).OplaxMonoidal :=
+  inferInstanceAs (F ⋙ G).OplaxMonoidal
+
+/-- If `F` and `G : D ⥤ QuasicoherentSheaf X` are strong monoidal, then so is `F ⋙ G` with values in
+the fibre of `qcohPseudofunctor` over `X`. -/
+instance monoidalCompQcohPseudofunctorObj [F.Monoidal] [G.Monoidal] :
+    (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))).Monoidal :=
+  inferInstanceAs (F ⋙ G).Monoidal
+
+-- After the identification of the fibre with `QuasicoherentSheaf X`, the next four statements are
+-- `Functor.LaxMonoidal.comp_ε` and its analogues.
+
+/-- The unit comparison of `F ⋙ G`, with values in the fibre of `qcohPseudofunctor`, is that of `G`
+followed by the image under `G` of that of `F`. -/
+@[simp]
+theorem comp_qcohPseudofunctor_obj_ε [F.LaxMonoidal] [G.LaxMonoidal] :
+    ε (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))) = ε G ≫ G.map (ε F) :=
+  Functor.LaxMonoidal.comp_ε F G
+
+/-- The tensor comparison of `F ⋙ G`, with values in the fibre of `qcohPseudofunctor`, is that of
+`G` followed by the image under `G` of that of `F`. -/
+@[simp]
+theorem comp_qcohPseudofunctor_obj_μ [F.LaxMonoidal] [G.LaxMonoidal] (Y Z : C) :
+    μ (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))) Y Z =
+      μ G (F.obj Y) (F.obj Z) ≫ G.map (μ F Y Z) :=
+  Functor.LaxMonoidal.comp_μ F G Y Z
+
+/-- The oplax unit comparison of `F ⋙ G`, with values in the fibre of `qcohPseudofunctor`, is the
+image under `G` of that of `F` followed by that of `G`. -/
+@[simp]
+theorem comp_qcohPseudofunctor_obj_η [F.OplaxMonoidal] [G.OplaxMonoidal] :
+    η (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))) = G.map (η F) ≫ η G :=
+  Functor.OplaxMonoidal.comp_η F G
+
+/-- The oplax tensor comparison of `F ⋙ G`, with values in the fibre of `qcohPseudofunctor`, is
+the image under `G` of that of `F` followed by that of `G`. -/
+@[simp]
+theorem comp_qcohPseudofunctor_obj_δ [F.OplaxMonoidal] [G.OplaxMonoidal] (Y Z : C) :
+    δ (F ⋙ G : C ⥤ qcohPseudofunctor.{u}.obj (.mk (op X))) Y Z =
+      G.map (δ F Y Z) ≫ δ G (F.obj Y) (F.obj Z) :=
+  Functor.OplaxMonoidal.comp_δ F G Y Z
+
+end Composite
 
 /-- Pullback of quasi-coherent modules is strong monoidal, as a value of `qcohPseudofunctor`. -/
 instance monoidalQcohPseudofunctorMap {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
