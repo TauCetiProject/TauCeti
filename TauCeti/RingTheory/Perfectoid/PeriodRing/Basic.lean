@@ -88,14 +88,13 @@ instance BCrisPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BCris
 
 /-- The scalar multiplication of `ℚ_p` on `B⁺_cris`, a projection of the algebra structure above. It
 is declared for elaboration speed: without it, the search for `SMul ℚ_[p] (BCrisPlus p R)` first
-tries the normed structures on the completion `ACris p R`, and exceeds the default limit for
-instance search. -/
+tries the normed structures on the completion `ACris p R`, and uses more than half of the default
+heartbeat limit for one instance. -/
 instance BCrisPlus.instSMulPadic : SMul ℚ_[p] (BCrisPlus p R) :=
   (BCrisPlus.instAlgebraPadic p R).toSMul
 
 /-- The `ℚ_p`-vector space structure of `B⁺_cris`, a projection of the algebra structure above. It
-is declared for the same reason as `BCrisPlus.instSMulPadic`: otherwise the search takes seconds at
-each use. -/
+is declared for the same reason as `BCrisPlus.instSMulPadic`. -/
 instance BCrisPlus.instModulePadic : Module ℚ_[p] (BCrisPlus p R) :=
   (BCrisPlus.instAlgebraPadic p R).toModule
 
@@ -108,15 +107,14 @@ instance BMaxPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPl
   Localization.isScalarTower_awayNatCastAlgebra ℤ_[p] ℚ_[p] p (AMax p R)
 
 /-- The scalar multiplication of `ℚ_p` on `B⁺_max`, a projection of the algebra structure above. It
-is declared for elaboration speed: without it, the search for `SMul ℚ_[p] (BMaxPlus p R)` first
-tries the normed structures on the completion `AMax p R`, and exceeds the default limit for instance
-search. -/
+is declared because without it the search for `SMul ℚ_[p] (BMaxPlus p R)` first tries the normed
+structures on the completion `AMax p R`, and fails at the default heartbeat limit for instances. -/
 instance BMaxPlus.instSMulPadic : SMul ℚ_[p] (BMaxPlus p R) :=
   (BMaxPlus.instAlgebraPadic p R).toSMul
 
 /-- The `ℚ_p`-vector space structure of `B⁺_max`, a projection of the algebra structure above. It is
-declared for the same reason as `BMaxPlus.instSMulPadic`: otherwise the search takes seconds at each
-use. -/
+declared for the same reason as `BMaxPlus.instSMulPadic`: otherwise the search fails at the default
+heartbeat limit for instances. -/
 instance BMaxPlus.instModulePadic : Module ℚ_[p] (BMaxPlus p R) :=
   (BMaxPlus.instAlgebraPadic p R).toModule
 

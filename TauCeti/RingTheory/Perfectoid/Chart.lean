@@ -365,7 +365,7 @@ theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
 theorem isSMulRegular_natCast_of_surjective (hθ : Function.Surjective (fontaineTheta A p))
     (hE : IsSMulRegular (WittVector p (PreTilt A p) ⧸
       Ideal.span {(p : WittVector p (PreTilt A p))}) c.E) : IsSMulRegular A (p : A) := by
-  refine (isSMulRegular_iff_right_eq_zero_of_smul _).mpr fun a ha ↦ ?_
+  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun a ha ↦ ?_
   obtain ⟨y, rfl⟩ := hθ a
   rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E, Ideal.mem_span_singleton]
   refine dvd_of_dvd_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hE ?_
