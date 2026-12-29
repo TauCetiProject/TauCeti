@@ -147,9 +147,10 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   a compact set `K` turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds
   `(A D)ʲ`, with one constant `A` for all of `K`;
   `IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow` is the same for curves.
-* `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact`: if `g` is `C^m` on an open set
-  containing a compact set `K`, one constant bounds the derivatives of order at most `m` of `g ∘ f`
-  at `x`, for all `f` with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded by `C`.
+* `IsCompact.exists_bound_iteratedFDeriv_comp`: if `g` is `C^m` on an open set containing a
+  compact set `K`, one constant bounds the derivatives of order at most `m` of `g ∘ f` at `x`, for
+  all `f` which are `C^m` at `x` with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded
+  by `C`.
 * `ContDiff.exists_forall_norm_iteratedFDeriv_le_mul_pow_of_eq_pow_smul`: a function
   `h^n • Q (p, h)` with `Q` of class `C^k` has derivatives in `p` through order `k` bounded by
   `C |h|^n`, uniformly for `p` in a compact set and `h` in a bounded interval.
@@ -953,8 +954,8 @@ open set `U` containing a compact set `K`. For every `C` there is one constant t
 derivatives of order `≤ m` of `g ∘ f` at `x`, for every normed space `E`, every `f : E → F` and
 every point `x` at which `f` is `C^m`, has its value in `K` and has derivatives of orders
 `1, …, m` bounded by `C`. The constant depends on `g`, `K`, `m` and `C` only. -/
-theorem exists_bound_iteratedFDeriv_comp_of_isCompact {g : F → G} {m : ℕ} {U K : Set F}
-    (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) (C : ℝ) :
+theorem _root_.IsCompact.exists_bound_iteratedFDeriv_comp {g : F → G} {m : ℕ} {U K : Set F}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) (C : ℝ) :
     ∃ C', ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : E → F} {x : E},
       f x ∈ K → ContDiffAt 𝕜 m f x →
       (∀ i, 1 ≤ i → i ≤ m → ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) →

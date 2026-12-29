@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Rpow
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -20,10 +21,11 @@ on the index type, the scalars, `c`, `C`, `s` and `m`: the same constant serves 
 every normed space. This gives uniform derivative bounds on the square root and the inverse square
 root used to normalize the positive time coefficient of a symmetric hyperbolic system.
 
-The constant is a bound for the derivatives of `Q ↦ Q ^ s` on the compact set of matrices `Q` with
-`c • 1 ≤ Q` and `‖Q‖ ≤ C`, combined with the bounds on the derivatives of `A` by the chain rule. The
-dependence on the lower bound `c` cannot be dropped: `√(sin² x + ε)` has second derivative
-`ε ^ (-1 / 2)` at `0`.
+The constant is a bound for the derivatives of `Q ↦ ((Q + Qᴴ) / 2) ^ s` on the compact set of
+matrices `Q` with `c • 1 ≤ Q` and `‖Q‖ ≤ C`, combined with the bounds on the derivatives of `A` by
+the chain rule. This map is smooth on a neighbourhood of the compact set in the space of all
+matrices, and it agrees with `Q ↦ Q ^ s` on Hermitian matrices. The dependence on the lower bound
+`c` cannot be dropped: `√(sin² x + ε)` has second derivative `ε ^ (-1 / 2)` at `0`.
 
 ## Main results
 
@@ -40,6 +42,8 @@ public section
 
 open Function Matrix Set
 open scoped ContDiff ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+
+universe w
 
 namespace TauCeti
 
@@ -61,10 +65,26 @@ private theorem posDef_of_smul_one_le {c : ℝ} {Q : Mat ι 𝕜} (hc : 0 < c)
     (hQ : c • (1 : Mat ι 𝕜) ≤ Q) : Q.PosDef :=
   (Matrix.PosDef.one.smul hc).of_le hQ
 
-/-- The inverse square root of a positive definite matrix is its power `-(1 / 2)`. -/
-private theorem rpow_neg_one_half_eq_inv_sqrt {Q : Mat ι 𝕜} (hQ : Q.PosDef) :
-    Q ^ (-(1 / 2) : ℝ) = (CFC.sqrt Q)⁻¹ := by
-  rw [CFC.sqrt_eq_rpow, nonsing_inv_eq_ringInverse, CFC.inverse_rpow _ _ hQ.isStrictlyPositive]
+/-- Uniform bounds for all real powers of a matrix field, read through a map `φ` out of the
+matrices, give uniform bounds for its square root and inverse square root, the powers `±(1 / 2)`. -/
+private theorem exists_bound_iteratedFDeriv_sqrt_of_rpow {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (φ : Matrix ι ι 𝕜 → F) {c C : ℝ} (hc : 0 < c) {m : ℕ}
+    (h : ∀ s : ℝ, ∃ C' : ℝ, ∀ {X : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+      {A : X → Matrix ι ι 𝕜}, ContDiff ℝ m (fun x ↦ φ (A x)) →
+      (∀ x, c • (1 : Matrix ι ι 𝕜) ≤ A x) →
+      (∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ φ (A y)) x‖ ≤ C) →
+      ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ φ (A y ^ s)) x‖ ≤ C') :
+    ∃ C' : ℝ, ∀ {X : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X] {A : X → Matrix ι ι 𝕜},
+      ContDiff ℝ m (fun x ↦ φ (A x)) → (∀ x, c • (1 : Matrix ι ι 𝕜) ≤ A x) →
+      (∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ φ (A y)) x‖ ≤ C) →
+      ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ φ (CFC.sqrt (A y))) x‖ ≤ C' ∧
+        ‖iteratedFDeriv ℝ i (fun y ↦ φ ((CFC.sqrt (A y))⁻¹)) x‖ ≤ C' := by
+  obtain ⟨B, hB⟩ := h (1 / 2)
+  obtain ⟨D, hD⟩ := h (-(1 / 2))
+  refine ⟨max B D, fun {X} _ _ {A} hA hlower hC i hi x ↦ ⟨?_, ?_⟩⟩
+  · simpa only [CFC.sqrt_eq_rpow] using (hB hA hlower hC i hi x).trans (le_max_left B D)
+  · simpa only [(posDef_of_smul_one_le hc (hlower _)).rpow_neg_one_half_eq_inv_sqrt] using
+      (hD hA hlower hC i hi x).trans (le_max_right B D)
 
 variable (ι 𝕜)
 
@@ -103,7 +123,7 @@ theorem exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm {c : ℝ} (hc : 0 < c) (
     rwa [hmemU, hPherm hp.isHermitian]
   -- The bound for `g` on the compact set `rootBoundSet c C ⊆ U` depends on no field.
   obtain ⟨C', hC'⟩ :=
-    exists_bound_iteratedFDeriv_comp_of_isCompact hU (isCompact_rootBoundSet c C) hKU hg C
+    (isCompact_rootBoundSet c C).exists_bound_iteratedFDeriv_comp hU hKU hg C
   refine ⟨C', fun {X} _ _ {A} hA hlower hC i hi x ↦ ?_⟩
   have hfg : g ∘ A = fun y ↦ A y ^ s :=
     funext fun y ↦ congrArg (fun Q : Mat ι 𝕜 ↦ Q ^ s)
@@ -126,13 +146,9 @@ theorem exists_bound_iteratedFDeriv_sqrt_comp_l2_opNorm {c : ℝ} (hc : 0 < c) (
       ContDiff ℝ m A → (∀ x, c • (1 : Matrix ι ι 𝕜) ≤ A x) →
       (∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i A x‖ ≤ C) →
       ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ CFC.sqrt (A y)) x‖ ≤ C' ∧
-        ‖iteratedFDeriv ℝ i (fun y ↦ (CFC.sqrt (A y))⁻¹) x‖ ≤ C' := by
-  obtain ⟨B, hB⟩ := exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm ι 𝕜 hc C (1 / 2) m
-  obtain ⟨D, hD⟩ := exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm ι 𝕜 hc C (-(1 / 2)) m
-  refine ⟨max B D, fun {X} _ _ {A} hA hlower hC i hi x ↦ ⟨?_, ?_⟩⟩
-  · simpa only [CFC.sqrt_eq_rpow] using (hB hA hlower hC i hi x).trans (le_max_left B D)
-  · simpa only [rpow_neg_one_half_eq_inv_sqrt (posDef_of_smul_one_le hc (hlower _))] using
-      (hD hA hlower hC i hi x).trans (le_max_right B D)
+        ‖iteratedFDeriv ℝ i (fun y ↦ (CFC.sqrt (A y))⁻¹) x‖ ≤ C' :=
+  exists_bound_iteratedFDeriv_sqrt_of_rpow (fun Q ↦ Q) hc fun s ↦
+    exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm ι 𝕜 hc C s m
 
 /-- The entrywise form of `TauCeti.exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm`: for `0 < c`,
 `C`, `s` and `m` there is one constant `C'` such that, for every matrix field `A` with Loewner
@@ -174,12 +190,8 @@ theorem exists_bound_iteratedFDeriv_sqrt_comp {c : ℝ} (hc : 0 < c) (C : ℝ) (
       ContDiff ℝ m (fun x ↦ Matrix.of.symm (A x)) → (∀ x, c • (1 : Matrix ι ι 𝕜) ≤ A x) →
       (∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm (A y)) x‖ ≤ C) →
       ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm (CFC.sqrt (A y))) x‖ ≤ C' ∧
-        ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm ((CFC.sqrt (A y))⁻¹)) x‖ ≤ C' := by
-  obtain ⟨B, hB⟩ := exists_bound_iteratedFDeriv_rpow_comp ι 𝕜 hc C (1 / 2) m
-  obtain ⟨D, hD⟩ := exists_bound_iteratedFDeriv_rpow_comp ι 𝕜 hc C (-(1 / 2)) m
-  refine ⟨max B D, fun {X} _ _ {A} hA hlower hC i hi x ↦ ⟨?_, ?_⟩⟩
-  · simpa only [CFC.sqrt_eq_rpow] using (hB hA hlower hC i hi x).trans (le_max_left B D)
-  · simpa only [rpow_neg_one_half_eq_inv_sqrt (posDef_of_smul_one_le hc (hlower _))] using
-      (hD hA hlower hC i hi x).trans (le_max_right B D)
+        ‖iteratedFDeriv ℝ i (fun y ↦ Matrix.of.symm ((CFC.sqrt (A y))⁻¹)) x‖ ≤ C' :=
+  exists_bound_iteratedFDeriv_sqrt_of_rpow Matrix.of.symm hc fun s ↦
+    exists_bound_iteratedFDeriv_rpow_comp ι 𝕜 hc C s m
 
 end TauCeti

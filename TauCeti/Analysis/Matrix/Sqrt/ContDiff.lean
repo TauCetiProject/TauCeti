@@ -23,8 +23,9 @@ which is smooth on the open set `TauCeti.strictlyAccretiveEntries n` of arrays w
 definite quadratic form (`Matrix.contDiffOn_sqrt`), since the symmetric part of such an array is
 positive definite (`TauCeti.posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries`).
 
-Bounds on the derivatives of the square root and of its inverse, uniform over all families with a
-given positive lower bound, are `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`.
+Bounds on the derivatives of order at most `m` of the square root and of its inverse, uniform over
+all `C^m` families with a given positive lower bound and a given bound on the values and the
+derivatives of order at most `m`, are `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`.
 
 ## Main results
 
