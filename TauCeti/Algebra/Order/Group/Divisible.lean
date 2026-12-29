@@ -24,6 +24,9 @@ abelian group in which the coefficients `g` satisfy the same inequalities.
 ## Main results
 
 * `TauCeti.denselyOrdered_of_isRootableBy`: a divisible ordered abelian group is densely ordered.
+* `TauCeti.mul_zpow_le_one_iff_of_pos` and `TauCeti.mul_zpow_le_one_iff_of_neg`: in any ordered
+  abelian group, `x * b ^ k ≤ 1` is equivalent to a bound of `b ^ (k * m)` by `x ^ (-m)`, from
+  above for `m > 0` and from below for `m < 0`.
 * `TauCeti.exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one`: let `p : G →* M` and `q : G →* N`
   be homomorphisms to ordered abelian groups with `p g ≤ 1 ↔ q g ≤ 1` for all `g`, and let `N` be
   nontrivial and divisible. For every `b : M` and every finite set of pairs `(g, k)` there is
@@ -47,20 +50,23 @@ theorem denselyOrdered_of_isRootableBy (Γ : Type*) [CommGroup Γ] [LinearOrder 
     obtain ⟨m, hm⟩ := IsRootableBy.exists_root (a * b) (two_ne_zero (α := ℕ))
     exact ⟨m, mem_Ioo_of_sq_eq_mul hab hm⟩
 
-/-- Clearing the exponent of the unknown: if `n = k * m > 0`, then the inequality `x * b ^ k ≤ 1`
-bounds `b ^ n` by `x ^ (-m)`, from above when `k > 0` and from below when `k < 0`. -/
-@[to_additive]
-private theorem mul_zpow_le_one_iff {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-    (x b : Γ) {n : ℕ} {k m : ℤ} (hn : 0 < n) (h : (n : ℤ) = k * m) :
-    (x * b ^ k ≤ 1 ↔ if 0 < k then b ^ n ≤ x ^ (-m) else x ^ (-m) ≤ b ^ n) := by
-  have hkm : 0 < k * m := h ▸ Int.natCast_pos.2 hn
-  have hb : b ^ n = (b ^ k) ^ m := by rw [← zpow_natCast, h, zpow_mul]
-  have hx : x ^ (-m) = (x⁻¹) ^ m := by rw [zpow_neg, inv_zpow]
-  rw [hb, hx, mul_comm, ← le_inv_iff_mul_le_one_right]
-  split_ifs with hk
-  · exact (zpow_le_zpow_iff_left ((pos_iff_pos_of_mul_pos hkm).1 hk)).symm
-  · have hm : 0 < -m := neg_pos.2 (neg_of_mul_pos_right hkm (not_lt.1 hk))
-    rw [← zpow_le_zpow_iff_left hm, zpow_neg, zpow_neg, inv_le_inv_iff]
+/-- Raising the inequality `x * b ^ k ≤ 1` to a positive power `m` gives an upper bound for
+`b ^ (k * m)`. -/
+@[to_additive /-- Multiplying the inequality `x + k • b ≤ 0` by a positive integer `m` gives
+an upper bound for `(k * m) • b`. -/]
+theorem mul_zpow_le_one_iff_of_pos {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+    (x b : Γ) (k : ℤ) {m : ℤ} (hm : 0 < m) : x * b ^ k ≤ 1 ↔ b ^ (k * m) ≤ x ^ (-m) := by
+  rw [zpow_mul, zpow_neg, ← inv_zpow, zpow_le_zpow_iff_left hm, mul_comm,
+    le_inv_iff_mul_le_one_right]
+
+/-- Raising the inequality `x * b ^ k ≤ 1` to a negative power `m` gives a lower bound for
+`b ^ (k * m)`. -/
+@[to_additive /-- Multiplying the inequality `x + k • b ≤ 0` by a negative integer `m` gives
+a lower bound for `(k * m) • b`. -/]
+theorem mul_zpow_le_one_iff_of_neg {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+    (x b : Γ) (k : ℤ) {m : ℤ} (hm : m < 0) : x * b ^ k ≤ 1 ↔ x ^ (-m) ≤ b ^ (k * m) := by
+  rw [mul_zpow_le_one_iff_of_pos x b k (neg_pos.2 hm), mul_neg, zpow_neg, zpow_neg x (-m),
+    inv_le_inv_iff]
 
 /-- **Solving finitely many inequalities in one unknown.** Let `p : G →* M` and `q : G →* N` be
 homomorphisms to ordered abelian groups that send the same elements of `G` below `1`, where `N` is
@@ -99,10 +105,16 @@ theorem exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one {G M N : Type*} [Group
   by_cases h0 : s.2 = 0
   · simpa [h0] using hpq s.1
   have hcut := hγ _ (Finset.mem_image_of_mem _ hs)
-  rw [mul_zpow_le_one_iff _ b hn (hdvd s hs h0), mul_zpow_le_one_iff _ c hn (hdvd s hs h0),
-    ← map_zpow, ← map_zpow]
-  split_ifs
-  · exact le_iff_le_of_cmp_eq_cmp (cmp_eq_cmp_symm.1 hcut)
-  · exact le_iff_le_of_cmp_eq_cmp hcut
+  -- Raise both inequalities to the power `n / s.2`, whose sign decides the side of the cut.
+  have hn' := hdvd s hs h0
+  have hm : (n : ℤ) / s.2 ≠ 0 := right_ne_zero_of_mul (hn' ▸ Int.natCast_ne_zero.2 hn.ne')
+  rw [← zpow_natCast b, ← zpow_natCast c, hn'] at hcut
+  rcases hm.lt_or_gt with hm | hm
+  · rw [mul_zpow_le_one_iff_of_neg _ b _ hm, mul_zpow_le_one_iff_of_neg _ c _ hm,
+      ← map_zpow, ← map_zpow]
+    exact le_iff_le_of_cmp_eq_cmp hcut
+  · rw [mul_zpow_le_one_iff_of_pos _ b _ hm, mul_zpow_le_one_iff_of_pos _ c _ hm,
+      ← map_zpow, ← map_zpow]
+    exact le_iff_le_of_cmp_eq_cmp (cmp_eq_cmp_symm.1 hcut)
 
 end TauCeti
