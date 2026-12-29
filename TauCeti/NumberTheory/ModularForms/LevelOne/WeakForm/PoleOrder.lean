@@ -19,7 +19,7 @@ vanishing order. The bounded space is defined at every integral weight.
 
 public noncomputable section
 
-open Filter Topology UpperHalfPlane ModularForm ModularFormClass
+open UpperHalfPlane ModularForm ModularFormClass
 open scoped MatrixGroups
 
 namespace TauCeti.ModularForm
@@ -98,6 +98,23 @@ private theorem meromorphicAt_cuspFunction_of_isWeakForm {k : ℤ} {f : ℍ → 
   simpa only [SlashAction.slash_one, Subgroup.strictLevel_top, Nat.cast_one] using
     hf.meromorphicAt_cuspFunction_slash 1
 
+/-- For a weak form, the cusp order is at least `-N` exactly when multiplying by `Δ ^ N` makes
+the cusp order nonnegative. -/
+private theorem neg_le_meromorphicOrderAt_cuspFunction_iff_nonneg_mul_discriminant_zpow
+    {k N : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f) :
+    ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0 ↔
+      0 ≤ meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 := by
+  have hshift :
+      meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 =
+        meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
+    simpa only [Nat.cast_one, mul_one] using
+      meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
+        (N := (1 : ℕ)) (f := f)
+        (by simpa only [Nat.cast_one] using meromorphicAt_cuspFunction_of_isWeakForm hf) N
+  rw [hshift]
+  simpa using (WithTop.coe_neg_ediv_le_iff_mul_add_nonneg
+    (a := N) (b := 1) (c := meromorphicOrderAt (cuspFunction 1 f) 0) (by simp))
+
 /-- Clearing the pole by `Δ ^ N` implies the cusp-order lower bound `-N`. -/
 theorem neg_le_meromorphicOrderAt_cuspFunction_of_hasPoleAtMost
     {k N : ℤ} {f : ℍ → ℂ} (hf : HasPoleAtMost k N f) :
@@ -107,19 +124,9 @@ theorem neg_le_meromorphicOrderAt_cuspFunction_of_hasPoleAtMost
       (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ))).strictPeriods := by
     simpa only [Subgroup.map_top] using one_mem_strictPeriods_SL
   have hFan := ModularFormClass.analyticAt_cuspFunction_zero F zero_lt_one hperiod
-  have hshift :
-      meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 =
-        meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
-    simpa only [Nat.cast_one, mul_one] using
-      meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
-        (N := (1 : ℕ)) (f := f)
-        (by simpa only [Nat.cast_one] using
-          meromorphicAt_cuspFunction_of_isWeakForm hf.isWeakForm) N
-  rw [show ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0 ↔
-      0 ≤ meromorphicOrderAt (cuspFunction 1 f) 0 + N by
-        simpa using (WithTop.coe_neg_ediv_le_iff_mul_add_nonneg
-          (a := N) (b := 1) (c := meromorphicOrderAt (cuspFunction 1 f) 0) (by simp)),
-    ← hshift, ← hF]
+  refine (neg_le_meromorphicOrderAt_cuspFunction_iff_nonneg_mul_discriminant_zpow
+    hf.isWeakForm).mpr ?_
+  rw [← hF]
   exact hFan.meromorphicOrderAt_nonneg
 
 /-- A weak form with cusp order at least `-N` becomes holomorphic after multiplication by
@@ -132,33 +139,16 @@ theorem hasPoleAtMost_of_isWeakForm_of_neg_le_meromorphicOrderAt_cuspFunction
   have hgweak : IsWeakForm ⊤ (k + 12 * N) g :=
     hf.mul (isWeakForm_discriminant_zpow N)
   have hgmer := meromorphicAt_cuspFunction_of_isWeakForm hgweak
-  have hshift :
-      meromorphicOrderAt (cuspFunction 1 (fun τ ↦ f τ * discriminant τ ^ N)) 0 =
-        meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
-    simpa only [Nat.cast_one, mul_one] using
-      meromorphicOrderAt_cuspFunction_mul_discriminant_zpow
-        (N := (1 : ℕ)) (f := f)
-        (by simpa only [Nat.cast_one] using meromorphicAt_cuspFunction_of_isWeakForm hf) N
-  have hgorder : 0 ≤ meromorphicOrderAt (cuspFunction 1 g) 0 := by
-    dsimp only [g]
-    rw [hshift]
-    have hbound :
-        ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0 ↔
-          0 ≤ meromorphicOrderAt (cuspFunction 1 f) 0 + N := by
-      simpa using (WithTop.coe_neg_ediv_le_iff_mul_add_nonneg
-        (a := N) (b := 1) (c := meromorphicOrderAt (cuspFunction 1 f) 0) (by simp))
-    exact hbound.mp hN
+  have hgorder : 0 ≤ meromorphicOrderAt (cuspFunction 1 g) 0 :=
+    (neg_le_meromorphicOrderAt_cuspFunction_iff_nonneg_mul_discriminant_zpow hf).mp hN
   have hseries : 0 ≤ (laurentQExpansion 1 g).orderTop := by
     rwa [orderTop_laurentQExpansion hgmer]
   have hseries' : 0 ≤ (laurentQExpansion (⊤ : Subgroup SL(2, ℤ)).strictLevel
       (g ∣[(k + 12 * N)] (1 : SL(2, ℤ)))).orderTop := by
     simpa only [SlashAction.slash_one, Subgroup.strictLevel_top, Nat.cast_one] using hseries
-  have htendsto : Tendsto g atImInfty (𝓝 ((laurentQExpansion 1 g).coeff 0)) := by
-    simpa only [SlashAction.slash_one, Subgroup.strictLevel_top, Nat.cast_one] using
-      hgweak.tendsto_slash_atImInfty 1 hseries'
   exact exists_modularForm_coe_eq_iff.mpr ⟨hgweak, fun γ ↦ by
     rw [hgweak.slash_eq γ (Subgroup.mem_top γ)]
-    exact htendsto.isBigO_one ℝ⟩
+    simpa only [SlashAction.slash_one] using (hgweak.isBoundedAtImInfty_slash_iff 1).mpr hseries'⟩
 
 /-- A signed pole bound is equivalent to weak modularity and the cusp-order lower bound. -/
 theorem hasPoleAtMost_iff_isWeakForm_and_neg_le_meromorphicOrderAt_cuspFunction

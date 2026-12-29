@@ -115,15 +115,17 @@ theorem generator_apply (d : EvenWeightData k) (τ : ℍ) :
   unfold generator
   rfl
 
+/-- A natural power of a level-one modular form is a weak form of the multiplied weight. -/
+private theorem isWeakForm_pow_of_modularForm {w : ℤ} (F : ModularForm 𝒮ℒ w) (n : ℕ) :
+    IsWeakForm ⊤ (w * n) (fun τ : ℍ ↦ F τ ^ n) := by
+  convert F.isWeakForm_top.pow n using 1
+  ring
+
 /-- The canonical generator is a genuine weak form of its stated weight. -/
 theorem isWeakForm_generator (d : EvenWeightData k) :
     IsWeakForm ⊤ k d.generator := by
-  have hE4 : IsWeakForm ⊤ (4 * (d.a : ℤ)) (fun τ : ℍ ↦ E₄ τ ^ d.a) := by
-    convert E₄.isWeakForm_top.pow d.a using 1
-    ring
-  have hE6 : IsWeakForm ⊤ (6 * (d.b : ℤ)) (fun τ : ℍ ↦ E₆ τ ^ d.b) := by
-    convert E₆.isWeakForm_top.pow d.b using 1
-    ring
+  have hE4 := isWeakForm_pow_of_modularForm E₄ d.a
+  have hE6 := isWeakForm_pow_of_modularForm E₆ d.b
   convert (hE4.mul hE6).mul (isWeakForm_discriminant_zpow d.ell) using 1
   · exact d.weight_eq
   · rfl
@@ -138,14 +140,10 @@ theorem generator_mul_aeval_j_injective (d : EvenWeightData k)
   apply Polynomial.eq_of_infinite_eval_eq
   refine ((infinite_range_j.sdiff (by simp : ({0, 1728} : Set ℂ).Finite)).mono ?_)
   rintro _ ⟨⟨τ, rfl⟩, hx⟩
-  have hE4 : E₄ τ ≠ 0 := by
-    intro h
-    exact hx (by simp [h])
-  have hE6 : E₆ τ ≠ 0 := by
-    intro h
-    exact hx (by simp [h])
-  have hs : d.generator τ ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ hE4) (pow_ne_zero _ hE6))
+  have hE4 : E₄ τ ≠ 0 := fun h ↦ hx (by simp [h])
+  have hE6 : E₆ τ ≠ 0 := fun h ↦ hx (by simp [h])
+  have hs : d.generator τ ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (pow_ne_zero _ hE4) (pow_ne_zero _ hE6))
       (zpow_ne_zero _ (discriminant_ne_zero τ))
   have h := mul_left_cancel₀ hs (congrFun hPQ τ)
   simpa only [Set.mem_ofPred_eq, eval_map_algebraMap] using h
@@ -523,21 +521,16 @@ theorem eq_zero_of_add_ell_neg_of_hasPoleAtMost (d : EvenWeightData k)
   have hweight_cases : k + 12 * N < 0 ∨ k + 12 * N = 2 := by
     rcases d.residue_eq with h | h | h | h | h | h <;> omega
   have hFzero : (F : ℍ → ℂ) = 0 := by
+    have key {w : ℤ} (hw : k + 12 * N = w)
+        (hrank : Module.rank ℂ (ModularForm 𝒮ℒ w) = 0) : (F : ℍ → ℂ) = 0 := by
+      have hz : ModularForm.mcast hw F (Subgroup.map_top _).symm = 0 :=
+        rank_zero_iff_forall_zero.mp hrank _
+      have hF0 : F = 0 :=
+        (ModularForm.mcast_eq_zero_iff hw (Subgroup.map_top _).symm F).mp hz
+      simp [hF0]
     rcases hweight_cases with hneg | htwo
-    · let F' : ModularForm 𝒮ℒ (k + 12 * N) :=
-        ModularForm.mcast rfl F (Subgroup.map_top _).symm
-      have hz : F' = 0 :=
-        rank_zero_iff_forall_zero.mp (ModularForm.levelOne_neg_weight_rank_zero hneg) F'
-      have hF0 : F = 0 :=
-        (ModularForm.mcast_eq_zero_iff rfl (Subgroup.map_top _).symm F).mp hz
-      simp [hF0]
-    · let F' : ModularForm 𝒮ℒ 2 :=
-        ModularForm.mcast htwo F (Subgroup.map_top _).symm
-      have hz : F' = 0 :=
-        rank_zero_iff_forall_zero.mp ModularForm.levelOne_weight_two_rank_zero F'
-      have hF0 : F = 0 :=
-        (ModularForm.mcast_eq_zero_iff htwo (Subgroup.map_top _).symm F).mp hz
-      simp [hF0]
+    · exact key rfl (ModularForm.levelOne_neg_weight_rank_zero hneg)
+    · exact key htwo ModularForm.levelOne_weight_two_rank_zero
   funext tau
   apply mul_right_cancel₀ (zpow_ne_zero N (discriminant_ne_zero tau))
   simpa using congrFun (hF.symm.trans hFzero) tau
@@ -613,7 +606,7 @@ theorem exists_eq_generator_mul_aeval_j_of_neg_le_meromorphicOrderAt_cuspFunctio
     funext tau
     simp
 
-private theorem coe_boundedBasis_eq_standardMonomial (d : EvenWeightData k)
+private theorem coe_boundedBasis_eq_E₄_pow_mul_E₆_pow_mul_discriminant_zpow (d : EvenWeightData k)
     (N : ℤ) (D : ℕ) (hD : (D : ℤ) = N + d.ell) (r : Fin (D + 1)) :
     (((d.boundedBasis N D hD r : boundedWeakFormSpace k N) :
       weakFormCarrier ⊤ k) : ℍ → ℂ) = fun τ ↦
@@ -627,8 +620,8 @@ theorem laurentQExpansion_boundedBasis_coeff_self (d : EvenWeightData k)
     (UpperHalfPlane.laurentQExpansion 1
       (((d.boundedBasis N D hD r : boundedWeakFormSpace k N) :
         weakFormCarrier ⊤ k) : ℍ → ℂ)).coeff (d.ell - (r : ℕ)) = 1 := by
-  rw [d.coe_boundedBasis_eq_standardMonomial N D hD r]
-  exact laurentQExpansion_standardMonomial_coeff_self _ _ _
+  rw [d.coe_boundedBasis_eq_E₄_pow_mul_E₆_pow_mul_discriminant_zpow N D hD r]
+  exact laurentQExpansion_E₄_pow_mul_E₆_pow_mul_discriminant_zpow_coeff_self _ _ _
 
 /-- All Laurent coefficients below the leading degree of a bounded basis vector vanish. -/
 theorem laurentQExpansion_boundedBasis_coeff_of_lt (d : EvenWeightData k)
@@ -637,8 +630,8 @@ theorem laurentQExpansion_boundedBasis_coeff_of_lt (d : EvenWeightData k)
     (UpperHalfPlane.laurentQExpansion 1
       (((d.boundedBasis N D hD r : boundedWeakFormSpace k N) :
         weakFormCarrier ⊤ k) : ℍ → ℂ)).coeff n = 0 := by
-  rw [d.coe_boundedBasis_eq_standardMonomial N D hD r]
-  exact laurentQExpansion_standardMonomial_coeff_of_lt _ _ _ hn
+  rw [d.coe_boundedBasis_eq_E₄_pow_mul_E₆_pow_mul_discriminant_zpow N D hD r]
+  exact laurentQExpansion_E₄_pow_mul_E₆_pow_mul_discriminant_zpow_coeff_of_lt _ _ _ hn
 
 /-- Polynomial multiples of the canonical generator preserve Laurent coefficients in the image
 of the coefficient ring. -/
@@ -650,14 +643,14 @@ theorem laurentQExpansion_generator_mul_aeval_j_coeff_mem (d : EvenWeightData k)
     funext d.generator_apply
   have hg : MeromorphicAt (cuspFunction 1 d.generator) 0 := by
     rw [hgen_fun]
-    exact meromorphicAt_cuspFunction_standardMonomial d.a d.b d.ell
+    exact meromorphicAt_cuspFunction_E₄_pow_mul_E₆_pow_mul_discriminant_zpow d.a d.b d.ell
   have hgen : UpperHalfPlane.laurentQExpansion 1 d.generator ∈
       (HahnSeries.mapRingHom (algebraMap R ℂ) :
         LaurentSeries R →+* LaurentSeries ℂ).rangeS := by
     apply HahnSeries.mem_map_rangeS.mpr
     intro m
     obtain ⟨z, hz⟩ := HahnSeries.mem_map_rangeS.mp
-      (laurentQExpansion_standardMonomial_mem_map_rangeS d.a d.b d.ell) m
+      (laurentQExpansion_E₄_pow_mul_E₆_pow_mul_discriminant_zpow_mem_map_rangeS d.a d.b d.ell) m
     refine ⟨(z : R), ?_⟩
     rw [map_intCast, hgen_fun]
     simpa only [Int.coe_castRingHom] using hz
