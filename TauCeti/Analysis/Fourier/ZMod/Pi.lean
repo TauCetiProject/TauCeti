@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.ZMod
 
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.InformationTheory.Coding.CharacterSum
 
 /-!
 # The discrete Fourier transform on the discrete torus `(ℤ/N)^ι`
@@ -31,7 +32,6 @@ transform diagonalizes the finite differences: by Parseval's identity the sum of
 
 ## Main results
 
-* `ZMod.sum_stdAddChar_dotProduct`: orthogonality of the characters of `ι → ZMod N`.
 * `ZMod.piDFT_prod`: the transform of a product of functions of the single coordinates.
 * `ZMod.piDFT_comp_add_right`: the transform of a translate.
 * `ZMod.piDFT_piDFT`: Fourier inversion.
@@ -47,28 +47,6 @@ open scoped InnerProductSpace
 namespace ZMod
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ} [NeZero N]
-
-/-- **Orthogonality of the characters of `(ℤ/N)^ι`.** The sum of `e((x · k) / N)` over all `x` is
-`N^{|ι|}` if `k = 0` and `0` otherwise. -/
-theorem sum_stdAddChar_dotProduct (k : ι → ZMod N) :
-    ∑ x : ι → ZMod N, stdAddChar (x ⬝ᵥ k) = if k = 0 then (N : ℂ) ^ Fintype.card ι else 0 := by
-  have hprod (x : ι → ZMod N) : stdAddChar (x ⬝ᵥ k) = ∏ i, stdAddChar (x i * k i) := by
-    rw [dotProduct, AddChar.map_sum_eq_prod]
-  have hsum (i : ι) : ∑ a : ZMod N, stdAddChar (a * k i) = if k i = 0 then (N : ℂ) else 0 := by
-    rw [AddChar.sum_mulShift _ (isPrimitive_stdAddChar N)]
-    split_ifs <;> simp [ZMod.card]
-  calc ∑ x : ι → ZMod N, stdAddChar (x ⬝ᵥ k)
-      = ∑ x : ι → ZMod N, ∏ i, stdAddChar (x i * k i) := sum_congr rfl fun x _ ↦ hprod x
-    _ = ∏ i, ∑ a : ZMod N, stdAddChar (a * k i) :=
-        (Fintype.prod_sum fun (i : ι) (a : ZMod N) ↦ stdAddChar (a * k i)).symm
-    _ = ∏ i, if k i = 0 then (N : ℂ) else 0 := prod_congr rfl fun i _ ↦ hsum i
-    _ = if k = 0 then (N : ℂ) ^ Fintype.card ι else 0 := by
-      split_ifs with hk
-      · subst hk
-        simp
-      · obtain ⟨i, hi⟩ := Function.ne_iff.mp hk
-        have hi' : k i ≠ 0 := by simpa using hi
-        exact prod_eq_zero (mem_univ i) (ite_eq_right hi')
 
 section DFT
 
@@ -125,10 +103,11 @@ theorem piDFT_piDFT (Φ : (ι → ZMod N) → E) :
       ∑ k : ι → ZMod N, stdAddChar (-(k ⬝ᵥ x)) * stdAddChar (-(y ⬝ᵥ k)) =
         if y = -x then (N : ℂ) ^ Fintype.card ι else 0 := by
     have hchar (k : ι → ZMod N) : stdAddChar (-(k ⬝ᵥ x)) * stdAddChar (-(y ⬝ᵥ k)) =
-        stdAddChar (k ⬝ᵥ -(x + y)) := by
-      rw [← AddChar.map_add_eq_mul, dotProduct_neg, dotProduct_add, dotProduct_comm y k, neg_add]
+        stdAddChar (-(x + y) ⬝ᵥ k) := by
+      rw [← AddChar.map_add_eq_mul, neg_dotProduct, add_dotProduct, dotProduct_comm k x, neg_add]
     have hiff : -(x + y) = 0 ↔ y = -x := by rw [neg_eq_zero, add_eq_zero_iff_eq_neg']
-    rw [sum_congr rfl fun k _ ↦ hchar k, sum_stdAddChar_dotProduct]
+    rw [sum_congr rfl fun k _ ↦ hchar k,
+      AddChar.sum_apply_dotProduct (isPrimitive_stdAddChar N), ZMod.card]
     exact if_congr hiff rfl rfl
   calc piDFT (piDFT Φ) x
       = ∑ k, ∑ y, (stdAddChar (-(k ⬝ᵥ x)) * stdAddChar (-(y ⬝ᵥ k))) • Φ y := by

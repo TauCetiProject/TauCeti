@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.LatticeFieldTheory.Torus.StructureFactor
 
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
@@ -62,8 +63,7 @@ private theorem integral_mul_self_gibbsMeasure {V : Type*} [Fintype V] [Decidabl
     filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ hσ
     obtain ⟨s, hs⟩ := hσ
     have hx : σ x = ((s x : ℤ) : ℝ) := (congrFun hs x).symm
-    rw [hx]
-    rcases Int.units_eq_one_or (s x) with h | h <;> simp [h]
+    rw [hx, Int.cast_units_mul_self]
   rw [integral_congr_ae h, integral_const, probReal_univ, one_smul]
 
 /-! ### Two sites: `d = 1` and `L = 1` -/
@@ -166,8 +166,8 @@ private theorem exp_neg_hamiltonian_fourSites (J : ℝ) (s : Fin 4 → ℤˣ) :
         (Real.cosh J + ((s 3 : ℤ) : ℝ) * ((s 0 : ℤ) : ℝ) * Real.sinh J) := by
   have hs (i j : Fin 4) : ((s i : ℤ) : ℝ) * ((s j : ℤ) : ℝ) = 1 ∨
       ((s i : ℤ) : ℝ) * ((s j : ℤ) : ℝ) = -1 := by
-    rcases Int.units_eq_one_or (s i) with hi | hi <;>
-      rcases Int.units_eq_one_or (s j) with hj | hj <;> simp [hi, hj]
+    rw [← Int.cast_mul, ← Units.val_mul]
+    rcases Int.units_eq_one_or (s i * s j) with h | h <;> rw [h] <;> simp
   rw [hamiltonian_fourSites, neg_neg, mul_add, mul_add, mul_add, Real.exp_add, Real.exp_add,
     Real.exp_add, Real.exp_mul_eq_cosh_add_mul_sinh (hs 0 1),
     Real.exp_mul_eq_cosh_add_mul_sinh (hs 1 2), Real.exp_mul_eq_cosh_add_mul_sinh (hs 2 3),
@@ -179,13 +179,12 @@ theorem integral_mul_torusGibbs_two (J : ℝ) :
     ∫ σ, σ 0 * σ (Pi.single 0 1) ∂torusGibbs 1 2 J rademacherMeasure =
       (Real.tanh J + Real.tanh J ^ 3) / (1 + Real.tanh J ^ 4) := by
   have hc : Real.cosh J ≠ 0 := (Real.cosh_pos J).ne'
-  have hsinh : Real.sinh J = Real.tanh J * Real.cosh J := by
-    rw [Real.tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ hc]
   have h := integral_mul_gibbsMeasure_comp_equiv fourSites (torusCoupling 1 2 J)
     rademacherMeasure 0 1
   rw [fourSites_zero, fourSites_one] at h
   rw [← h, integral_gibbsMeasure_rademacherMeasure]
-  simp only [exp_neg_hamiltonian_fourSites, hsinh, sum_fin_four_arrow, sum_intUnits, smul_eq_mul]
+  simp only [exp_neg_hamiltonian_fourSites, ← Real.tanh_mul_cosh J, sum_fin_four_arrow,
+    sum_intUnits, smul_eq_mul]
   generalize Real.tanh J = t
   generalize Real.cosh J = c at hc ⊢
   -- The partition function is `16 c⁴ (1 + t⁴)`, and the numerator is `16 c⁴ (t + t³)`.

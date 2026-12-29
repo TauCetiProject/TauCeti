@@ -107,12 +107,11 @@ theorem torusCoupling_monomialEquiv (J : ℝ) {u : Fin d → (ZMod (2 * L))ˣ}
   have hsingle (i : Fin d) : (Pi.single (σ i) 1 : Fin d → ZMod (2 * L)) =
       monomialEquiv u σ (Pi.single i (u i : ZMod (2 * L))) := by
     have hsq : (u i : ZMod (2 * L)) * u i = 1 := by rcases hu i with h | h <;> simp [h]
-    funext j
-    rw [monomialEquiv_apply]
-    rcases eq_or_ne j (σ i) with rfl | hj
-    · rw [Pi.single_eq_same, Equiv.symm_apply_apply, Pi.single_eq_same, hsq]
-    · have hj' : σ.symm j ≠ i := fun h ↦ hj ((Equiv.symm_apply_eq σ).mp h)
-      rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne hj', mul_zero]
+    have hmul : (fun j ↦ (u j : ZMod (2 * L)) * (Pi.single i (u i : ZMod (2 * L)) :
+        Fin d → ZMod (2 * L)) j) = Pi.single i 1 := by
+      rw [← hsq]
+      exact (Pi.single_mul_right (f := fun j ↦ (u j : ZMod (2 * L))) _).symm
+    rw [monomialEquiv_apply_eq_comp, hmul, Pi.single_comp_equiv, Equiv.symm_symm]
   have hiff (a b : Fin d → ZMod (2 * L)) (i : Fin d) :
       monomialEquiv u σ b = monomialEquiv u σ a + Pi.single (σ i) 1 ↔
         b = a + Pi.single i (u i : ZMod (2 * L)) := by
@@ -152,36 +151,20 @@ theorem torusCoupling_self (J : ℝ) (x : Fin d → ZMod (2 * L)) :
 private theorem card_filter_add_single_eq (x : Fin d → ZMod (2 * L)) (j : Fin d) :
     #{i : Fin d | x + Pi.single j 1 = x + Pi.single i 1} = 1 := by
   have : Nontrivial (ZMod (2 * L)) := ZMod.nontrivial_iff.mpr (by omega)
-  refine card_eq_one.mpr ⟨j, ?_⟩
-  ext i
-  rw [mem_filter_univ, add_right_inj, mem_singleton]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  by_contra hij
-  have hi := congrFun h i
-  rw [Pi.single_eq_of_ne hij, Pi.single_eq_same] at hi
-  exact zero_ne_one hi
+  simp only [add_right_inj, Pi.single_left_inj one_ne_zero, Finset.filter_eq, mem_univ, ite_true,
+    card_singleton]
 
 /-- For `L ≥ 2`, the periodic coupling of strength `J` is `J` on each pair of neighbours. -/
 theorem torusCoupling_add_single_of_two_le (hL : 2 ≤ L) (J : ℝ) (x : Fin d → ZMod (2 * L))
     (j : Fin d) : torusCoupling d L J s(x, x + Pi.single j 1) = J := by
   have : Fact (1 < 2 * L) := ⟨by omega⟩
-  have h2 : (1 + 1 : ZMod (2 * L)) ≠ 0 := by
-    have hcast : (1 + 1 : ZMod (2 * L)) = ((2 : ℕ) : ZMod (2 * L)) := by
-      rw [Nat.cast_ofNat, one_add_one_eq_two]
-    rw [hcast]
-    intro h
-    have := Nat.le_of_dvd two_pos ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    omega
   have h : ({i : Fin d | x = x + Pi.single j 1 + Pi.single i 1} : Finset (Fin d)) = ∅ := by
     refine filter_eq_empty_iff.mpr fun i _ hi ↦ ?_
-    rw [add_assoc, left_eq_add] at hi
-    have hj := congrFun hi j
-    rw [Pi.add_apply, Pi.single_eq_same, Pi.zero_apply] at hj
-    rcases eq_or_ne j i with rfl | hij
-    · rw [Pi.single_eq_same] at hj
-      exact h2 hj
-    · rw [Pi.single_eq_of_ne hij, add_zero] at hj
-      exact one_ne_zero hj
+    rw [add_assoc, left_eq_add, ← neg_eq_iff_add_eq_zero, ← Pi.single_neg,
+      Pi.single_eq_single_iff, ZMod.neg_one_eq_one_iff] at hi
+    rcases hi with ⟨_, hi⟩ | ⟨_, hi⟩
+    · omega
+    · exact one_ne_zero hi
   rw [torusCoupling_mk, card_filter_add_single_eq, h, card_empty, Nat.cast_one, Nat.cast_zero,
     add_zero, mul_one]
 
@@ -189,22 +172,10 @@ theorem torusCoupling_add_single_of_two_le (hL : 2 ≤ L) (J : ℝ) (x : Fin d �
 pair of neighbours. -/
 theorem torusCoupling_one_add_single (J : ℝ) (x : Fin d → ZMod (2 * 1)) (j : Fin d) :
     torusCoupling d 1 J s(x, x + Pi.single j 1) = 2 * J := by
-  -- Adding `e_j` twice does nothing, so the two counts agree.
-  have h2 : (Pi.single j 1 + Pi.single j 1 : Fin d → ZMod (2 * 1)) = 0 := by
-    rw [← Pi.single_add]
-    exact Pi.single_eq_zero_iff.mpr (by decide)
+  -- Adding `e_i` is subtracting it, so the two counts agree.
   have h (i : Fin d) : x = x + Pi.single j 1 + Pi.single i 1 ↔
       x + Pi.single j 1 = x + Pi.single i 1 := by
-    constructor
-    · intro hi
-      calc x + Pi.single j 1 = x + Pi.single j 1 + Pi.single i 1 + Pi.single j 1 := by rw [← hi]
-        _ = x + Pi.single i 1 + (Pi.single j 1 + Pi.single j 1) := by abel
-        _ = x + Pi.single i 1 := by rw [h2, add_zero]
-    · intro hi
-      calc x = x + (Pi.single j 1 + Pi.single j 1) := by rw [h2, add_zero]
-        _ = x + Pi.single j 1 + Pi.single j 1 := (add_assoc _ _ _).symm
-        _ = x + Pi.single i 1 + Pi.single j 1 := by rw [hi]
-        _ = x + Pi.single j 1 + Pi.single i 1 := add_right_comm _ _ _
+    rw [← ZModModule.sub_eq_add x (Pi.single i 1), eq_sub_iff_add_eq, eq_comm]
   rw [torusCoupling_mk, filter_congr fun i _ ↦ h i, card_filter_add_single_eq, Nat.cast_one]
   ring
 
