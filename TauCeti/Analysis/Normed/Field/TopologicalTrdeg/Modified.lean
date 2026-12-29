@@ -13,11 +13,13 @@ import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.Analysis.AbsoluteValue.Equivalence
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.AlgClosure
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.Topology.Algebra.IntermediateField
 
 /-!
 # The modified topological transcendence degree
@@ -52,6 +54,9 @@ on `K` is needed.
 * `TauCeti.modifiedTopologicalTrdeg_le`: every nonarchimedean extension `E`, in any universe,
   bounds it.
 * `TauCeti.modifiedTopologicalTrdeg_le_of_isInducing`: monotonicity along topological embeddings.
+* `TauCeti.modifiedTopologicalTrdeg_le_encard_of_isInducing`: a set in a complete algebraically
+  closed nonarchimedean extension that topologically generates a field containing the image of
+  `L` bounds the modified degree of `L` over `K`.
 * `ContinuousAlgEquiv.modifiedTopologicalTrdeg_eq`,
   `TauCeti.modifiedTopologicalTrdeg_eq_of_ringEquiv`: invariance under topological isomorphisms.
 * `TauCeti.modifiedTopologicalTrdeg_le_of_isScalarTower`,
@@ -274,6 +279,38 @@ theorem modifiedTopologicalTrdeg_le_of_isInducing [Algebra K L'] (f : L →ₐ[K
     refine modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing E ?_
     rw [hmap]
     exact (algebraMap_isometry L' E).isUniformInducing.isInducing.comp hf
+
+open IntermediateField in
+/-- Let `f : L → E` be a topological embedding over `K` into a complete algebraically closed
+nonarchimedean normed field. If every complete algebraically closed intermediate field containing
+`s` contains the image of `f`, the modified topological transcendence degree of `L` over `K` is at
+most the cardinality of `s`. The elements of `s` need not belong to the image of `f`. -/
+theorem modifiedTopologicalTrdeg_le_encard_of_isInducing [Algebra K L'] [CompleteSpace L']
+    [IsAlgClosed L'] [IsUltrametricDist L'] (f : L →ₐ[K] L') (hf : IsInducing f) {s : Set L'}
+    (hs : ∀ F : IntermediateField K L', s ⊆ F → IsComplete (F : Set L') → IsAlgClosed F →
+      f.fieldRange ≤ F) :
+    modifiedTopologicalTrdeg K L ≤ s.encard := by
+  let B := adjoin K s
+  let A := (algebraicClosure B L').restrictScalars K
+  have : IsAlgClosed (algebraicClosure B L') := IsAlgClosure.isAlgClosed B
+  have : IsAlgClosed A.toSubfield := this
+  have hA : s ⊆ A.topologicalClosure := fun x hx ↦
+    A.le_topologicalClosure (mem_algebraicClosure_iff.mpr
+      (isAlgebraic_algebraMap (⟨x, subset_adjoin K s hx⟩ : B)))
+  have hC : IsAlgClosed A.topologicalClosure.toSubfield := by
+    rw [toSubfield_topologicalClosure]
+    exact Subfield.isAlgClosed_topologicalClosure _
+  have hF := hs _ hA A.isClosed_topologicalClosure.isComplete hC
+  have h : ∀ x, f x ∈ A.topologicalClosure := fun x ↦ hF (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
+  let g : L →ₐ[K] A.topologicalClosure := f.codRestrict A.topologicalClosure.toSubalgebra h
+  have hg : IsInducing g := hf.codRestrict h
+  refine (modifiedTopologicalTrdeg_le_of_isInducing g hg).trans ?_
+  refine modifiedTopologicalTrdeg_le_topologicalTrdeg.trans
+    ((topologicalTrdeg_le_of_denseRange _ A.denseRange_inclusion_topologicalClosure).trans ?_)
+  -- Restricting scalars to K preserves the B-algebra structure of the relative closure.
+  have : Algebra.IsAlgebraic B A := algebraicClosure.isAlgebraic B L'
+  rw [← trdeg_add_eq K B, trdeg_eq_zero (R := B), add_zero]
+  exact Cardinal.toENat.monotone' (trdeg_adjoin_le s)
 
 /-- The modified topological transcendence degree is invariant under isomorphisms over `K` that
 are homeomorphisms. In particular it does not change when the norm of `L` is replaced by a positive
