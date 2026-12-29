@@ -71,6 +71,7 @@ preadditive category is the constant sheaf with value a zero object.
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
 * `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
   is left exact and additive.
+* `TopCat.Sheaf.preservesFiniteColimits_pullback`: inverse image preserves finite colimits.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
 * `TopCat.Sheaf.pullback_map_eq_of_forall_app_eq`: morphisms of sheaves which agree over an open set
   have equal inverse images along maps into this open set.
@@ -242,6 +243,10 @@ instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (p
   -- Mathlib's instance for `Functor.sheafPullback`, named because the search for it times out
   Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
     (Opens.map f) A _ _
+
+/-- Inverse image preserves finite colimits because it is a left adjoint. -/
+instance preservesFiniteColimits_pullback (f : X ⟶ Y) : PreservesFiniteColimits (pullback A f) :=
+  PreservesColimitsOfSize.preservesFiniteColimits.{0, 0} _
 
 /-- The inverse image of sheaves with values in a preadditive category is additive. -/
 instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=

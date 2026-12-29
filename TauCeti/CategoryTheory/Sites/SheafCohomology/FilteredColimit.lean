@@ -355,7 +355,8 @@ end Cohomology
 variable [HasSheafify J AddCommGrpCat.{v}]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
-/-- On a finite Čech basis, sections of abelian sheaves preserve filtered colimits. -/
+/-- On a finite Čech basis, sections of abelian sheaves over a basis object `U`
+preserve essentially small filtered colimits. -/
 theorem preservesColimitsOfShape_sheafSections (h : IsFiniteCechBasis J B Cov) {U : C}
     (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
     PreservesColimitsOfShape I ((sheafSections J AddCommGrpCat.{v}).obj (op U)) := by
@@ -389,7 +390,8 @@ variable (Λ : Type v) [Ring Λ] [HasWeakSheafify J (ModuleCat.{v} Λ)]
   [J.HasSheafCompose (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
   [J.PreservesSheafification (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
 
-/-- On a finite Čech basis, sections of sheaves of modules preserve filtered colimits. -/
+/-- On a finite Čech basis, sections of sheaves of modules over a basis object `U`
+preserve essentially small filtered colimits. -/
 theorem preservesColimitsOfShape_sheafSections_moduleCat (h : IsFiniteCechBasis J B Cov)
     {U : C} (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
     PreservesColimitsOfShape I ((sheafSections J (ModuleCat.{v} Λ)).obj (op U)) := by

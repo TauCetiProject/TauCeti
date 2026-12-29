@@ -65,10 +65,6 @@ private noncomputable abbrev cst (T : TopCat.{u}) :
     ModuleCat.{u} Λ ⥤ T.Sheaf (ModuleCat.{u} Λ) :=
   constantSheaf (Opens.grothendieckTopology T) (ModuleCat.{u} Λ)
 
-private lemma isLeftAdjoint_cst (T : TopCat.{u}) : (cst (Λ := Λ) T).IsLeftAdjoint :=
-  (constantSheafAdj (Opens.grothendieckTopology T) (ModuleCat.{u} Λ)
-    (isTerminalTop (α := Opens T))).isLeftAdjoint
-
 /-- A morphism `f` of sheaves of `Λ`-modules is *finite constant on* a subset `A` when its
 restriction to `A`, with the subspace topology, is isomorphic to the morphism of constant sheaves
 given by a homomorphism of finitely generated modules. -/
@@ -89,14 +85,6 @@ theorem isFiniteConstantMapOn_iff {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ 
           Arrow.mk ((constantSheaf (Opens.grothendieckTopology (TopCat.of A))
             (ModuleCat.{u} Λ)).map φ)) :=
   Iff.rfl
-
-private lemma preservesZeroMorphisms_pullback (ι : Y ⟶ T) :
-    (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).PreservesZeroMorphisms :=
-  Functor.preservesZeroMorphisms_of_isLeftAdjoint _
-
-private lemma preservesFiniteColimits_pullback (ι : Y ⟶ T) :
-    PreservesFiniteColimits (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι) :=
-  PreservesColimitsOfSize.preservesFiniteColimits.{0, 0} _
 
 /-- If `f` restricted to `Z` becomes the constant morphism of `φ` after inverse image along the
 inclusion of `A` into `Z`, then `f` is finite constant on `A`. -/
@@ -168,23 +156,26 @@ theorem IsFiniteConstantMapOn.target {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F �
 /-- The cokernel of a morphism finite constant on `A` is finite constant on `A`. -/
 theorem IsFiniteConstantMapOn.cokernel {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A : Set X}
     (h : IsFiniteConstantMapOn f A) : (Limits.cokernel f).IsFiniteConstantOn A := by
-  have := preservesZeroMorphisms_pullback (Λ := Λ) (subsetInclusion A)
-  have := preservesFiniteColimits_pullback (Λ := Λ) (subsetInclusion A)
-  have := isLeftAdjoint_cst (Λ := Λ) (TopCat.of A)
+  have := TopCat.Sheaf.pullback_additive (ModuleCat.{u} Λ) (subsetInclusion A)
+  have := Functor.preservesZeroMorphisms_of_additive
+    (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (subsetInclusion A))
   obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h
   refine isFiniteConstantOn_iff.2 ⟨Limits.cokernel φ, ModuleCat.finite_cokernel φ, ⟨?_⟩⟩
-  exact PreservesCokernel.iso _ f ≪≫ (Limits.coker _).mapIso e ≪≫
+  -- Name the functor before elaboration unfolds the subset inclusion.
+  have := TopCat.Sheaf.preservesFiniteColimits_pullback (ModuleCat.{u} Λ) (subsetInclusion A)
+  exact PreservesCokernel.iso (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (subsetInclusion A)) f ≪≫
+    (Limits.coker _).mapIso e ≪≫
     (PreservesCokernel.iso (cst _) φ).symm
 
 /-- The direct sum of two sheaves which are finite constant on `Z` is finite constant on `Z`. -/
 theorem IsFiniteConstantOn.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} {Z : Set X}
     (hF : F.IsFiniteConstantOn Z) (hG : G.IsFiniteConstantOn Z) :
     (F ⊞ G).IsFiniteConstantOn Z := by
-  have := preservesZeroMorphisms_pullback (Λ := Λ) (subsetInclusion Z)
-  have := preservesFiniteColimits_pullback (Λ := Λ) (subsetInclusion Z)
+  have := TopCat.Sheaf.pullback_additive (ModuleCat.{u} Λ) (subsetInclusion Z)
+  have := Functor.preservesZeroMorphisms_of_additive
+    (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (subsetInclusion Z))
   have := preservesBinaryBiproduct_of_preservesBinaryCoproduct (X := F) (Y := G)
     (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (subsetInclusion Z))
-  have := isLeftAdjoint_cst (Λ := Λ) (TopCat.of Z)
   obtain ⟨M, hM, ⟨eM⟩⟩ := isFiniteConstantOn_iff.1 hF
   obtain ⟨N, hN, ⟨eN⟩⟩ := isFiniteConstantOn_iff.1 hG
   have := preservesBinaryBiproduct_of_preservesBinaryCoproduct (X := M) (Y := N)
@@ -281,9 +272,7 @@ instance isClosedUnderFiniteCoproducts_isConstructible :
       (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) := by
   have : ObjectProperty.IsClosedUnderBinaryCoproducts
       (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) :=
-    ⟨fun F ⟨p⟩ ↦ ((p.prop_diag_obj ⟨.left⟩).biprod (p.prop_diag_obj ⟨.right⟩)).of_iso
-      ((BinaryBiproduct.isColimit _ _).coconePointsIsoOfNatIso p.isColimit
-        (diagramIsoPair p.diag).symm)⟩
+    ObjectProperty.isClosedUnderBinaryCoproducts_of_prop_biprod _ fun _ _ hF hG ↦ hF.biprod hG
   exact .mk'
 
 variable [CompactSpace X] [QuasiSeparatedSpace X] [PrespectralSpace X]
