@@ -48,7 +48,9 @@ contribution to every additive invariant.
 * `TauCeti.Contour.Cycle.integral` — the additive extension of the contour integral.
 * `TauCeti.Contour.Cycle.integral_of_not_completeSpace`: in an incomplete codomain every integral
   over a cycle is `0`.
-* `TauCeti.Contour.Cycle.integral_comp_comm`: continuous linear maps commute with the integral
+* `TauCeti.Contour.Cycle.integral_comp_comm_of_continuousOn`: continuous linear maps between
+  complex Banach spaces commute with cycle integration for functions continuous on the trace.
+* `TauCeti.Contour.Cycle.integral_comp_comm`: the same maps commute with the integral
   of a vector-valued function over a cycle, when its contour integrand is integrable.
 * `TauCeti.Contour.Cycle.integral_congr`, `TauCeti.Contour.Cycle.integral_add`,
   `TauCeti.Contour.Cycle.integral_sub`, `TauCeti.Contour.Cycle.integral_finsetSum`,
@@ -443,6 +445,15 @@ theorem integral_comp_comm {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
   refine Finset.sum_congr rfl fun γ hγ ↦ ?_
   rw [map_zsmul, ← L.intervalIntegral_comp_comm (hf γ hγ)]
   simp only [map_smul]
+
+/-- A continuous linear map between complex Banach spaces commutes with the integral over a cycle
+of a function continuous on its trace. -/
+theorem integral_comp_comm_of_continuousOn {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [CompleteSpace F] {f : ℂ → E} {Γ : Cycle} (hf : ContinuousOn f (trace Γ))
+    (L : E →L[ℂ] F) :
+    integral (fun z ↦ L (f z)) Γ = L (integral f Γ) :=
+  integral_comp_comm (fun _ h ↦ intervalIntegrable_of_mem_support hf h) L
 
 /-- The integral over a cycle only depends on the integrand on the trace of the cycle. -/
 theorem integral_congr {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
