@@ -68,7 +68,7 @@ private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
     (w : Fin n ↪ coordinatePoints F) (q : ℕ) :
     IsIso (fixedPointMap k (torusMonomialGL F) w (stabilizer_eq_range_torusMonomialGL w).ge q) := by
   let e : Fˣ × Fˣ ≃* stabilizer (monomialGL F 2) w :=
-    (MonoidHom.ofInjective torusMonomialGL_injective).trans
+    (MonoidHom.ofInjective (torusMonomialGL_injective F)).trans
       (MulEquiv.subgroupCongr (stabilizer_eq_range_torusMonomialGL w).symm)
   have := e.isIso_groupHomology_map k (k := k) q
   exact isIso_fixedPointMap_of_isIso_map _ w _ (e : Fˣ × Fˣ →* stabilizer (monomialGL F 2) w)

@@ -134,14 +134,11 @@ theorem natCard_coordinatePoints : Nat.card (coordinatePoints K) = 2 := by
 /-- The monomial matrices act transitively on the ordered pairs of distinct coordinate points. -/
 instance instIsMultiplyPretransitiveMonomialGLTwo :
     IsMultiplyPretransitive (monomialGL K 2) (coordinatePoints K) 2 :=
-  (isPretransitive_iff_base (equivCoordinatePoints K).toEmbedding).2 fun w ↦ by
-    let σ : Equiv.Perm (Fin 2) := Equiv.ofBijective (fun c ↦ (equivCoordinatePoints K).symm (w c))
-      (Finite.injective_iff_bijective.1 ((Equiv.injective _).comp w.injective))
-    refine ⟨permutationMonomialGL K 2 σ, Embedding.ext fun c ↦ Subtype.ext ?_⟩
-    have h : (permutationGL σ : GL (Fin 2) K) • inftyZeroEmbedding K c = w c := by
-      rw [permutationGL_smul_inftyZeroEmbedding, ← coe_equivCoordinatePoints]
-      simp [σ]
-    simpa [Subgroup.smul_def] using h
+  have := Equiv.Perm.isMultiplyPretransitive (Fin 2) 2
+  let f : Fin 2 →ₑ[permutationMonomialGL K 2] coordinatePoints K :=
+    { toFun := equivCoordinatePoints K
+      map_smul' := fun σ c ↦ Subtype.ext <| by simp [Subgroup.smul_def] }
+  IsPretransitive.of_embedding (f := f) (equivCoordinatePoints K).surjective
 
 /-- The monomial matrices act transitively on the coordinate points, stated for words with one
 letter. -/
