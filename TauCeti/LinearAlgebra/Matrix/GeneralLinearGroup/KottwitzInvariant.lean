@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.RepresentationTheory.Cyclic.ZPowers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
@@ -28,6 +29,8 @@ invariant `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.mem_ker_kottwitzHom_iff`: the kernel of `kottwitzHom v` consists of the
+  matrices whose determinant has order zero.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_kottwitzHom`: this is the general construction
   `MonoidHom.TwistedConjClasses.toCoinvariants` for the homomorphism `b ↦ ord (det b)` and the
   trivial action on `ℤ`.
@@ -59,6 +62,19 @@ def kottwitzHom : GeneralLinearGroup ι R →* Multiplicative ℤ :=
 theorem toAdd_kottwitzHom_apply (b : GeneralLinearGroup ι R) :
     (kottwitzHom v b).toAdd = v.ord (b : Matrix ι ι R).det := by
   simp [kottwitzHom, Valuation.ord_def]
+
+variable {v} in
+/-- An invertible matrix lies in the kernel of the Kottwitz homomorphism if and only if its
+determinant has order zero. -/
+theorem mem_ker_kottwitzHom_iff {b : GeneralLinearGroup ι R} :
+    b ∈ (kottwitzHom v).ker ↔ v.ord (b : Matrix ι ι R).det = 0 := by
+  rw [MonoidHom.mem_ker, ← toAdd_kottwitzHom_apply, toAdd_eq_zero]
+
+/-- The determinant of a permutation matrix has order zero. -/
+theorem ord_det_permutationGL (σ : Equiv.Perm ι) :
+    v.ord (det (TauCeti.permutationGL (k := R) σ) : R) = 0 := by
+  rw [TauCeti.det_permutationGL]
+  obtain h | h := Int.units_eq_one_or (Equiv.Perm.sign σ) <;> simp [h]
 
 variable {v} in
 /-- If `σ` preserves `v`, it preserves the Kottwitz homomorphism. -/

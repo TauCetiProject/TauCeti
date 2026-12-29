@@ -121,8 +121,8 @@ private theorem HasNewtonSlopes.of_zero {s : κ → ℚ} (h : c.HasNewtonSlopes 
   have ha0 (i : κ) : a i = 0 := by
     by_contra hi
     have h0 := he i
-    rw [zero_zpow _ hi, zero_smul, ← iterate_map_zero ((b : Matrix ι ι L).mulVecSemilinear σ) r]
-      at h0
+    rw [_root_.zero_zpow _ hi, zero_smul,
+      ← iterate_map_zero ((b : Matrix ι ι L).mulVecSemilinear σ) r] at h0
     exact e.ne_zero i (hinj.iterate r h0)
   refine ⟨hasNewtonSlopes_mk.2 (LinearMap.hasNewtonSlopes_iff.2
     ⟨e, r, a, hr, ha, fun i ↦ by simpa [ha0 i] using he i⟩), funext fun i ↦ ?_⟩
