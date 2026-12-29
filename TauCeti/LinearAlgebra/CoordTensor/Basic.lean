@@ -94,6 +94,11 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.map_npowRec`, `TauCeti.CoordTensor.map_unaryCast`: applying a homomorphism to
   the coordinates commutes with Kronecker products, direct sums and Kronecker powers, and preserves
   `Nat.unaryCast n`.
+* `TauCeti.CoordTensor.coeff_map_eq_zero_iff`: if `f` vanishes exactly at `0`, then `t.map f` is
+  zero exactly when `t` is.
+* `TauCeti.CoordTensor.restrictLE.map`, `TauCeti.CoordTensor.HasDecomposition.map`,
+  `TauCeti.CoordTensor.tensorRank_map_le`: a ring homomorphism applied to the coordinates preserves
+  restriction and decompositions, and with at least one party does not increase the tensor rank.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -329,9 +334,10 @@ theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S
   | succ n ih => exact mul_mem (ih _) (ht _)
 
 /-- The tensor `t.map f` in the format of `t`, with `f` applied to every coordinate. For a ring
-homomorphism `f : F →+* G` this carries a tensor over `F` to one over `G`. The body is exposed:
-an index tuple of `t.map f` is one of `t`, which statements about the coordinates use. -/
-@[expose]
+homomorphism `f : F →+* G` this carries a tensor over `F` to one over `G`. The body is exposed and
+`implicit_reducible`: an index tuple of `t.map f` is one of `t`, which statements about the
+coordinates use, and `rw` and `simp` have to see it to rewrite in them. -/
+@[expose, implicit_reducible]
 def map {G : Type*} (t : CoordTensor F ι) (f : F → G) : CoordTensor G ι where
   dim := t.dim
   coeff x := f (t.coeff x)
@@ -355,6 +361,13 @@ protected theorem map_id (t : CoordTensor F ι) : t.map id = t :=
 protected theorem map_map {G H : Type*} (t : CoordTensor F ι) (f : F → G) (g : G → H) :
     (t.map f).map g = t.map (g ∘ f) :=
   ext rfl fun _ => rfl
+
+/-- When `f` vanishes exactly at `0`, as an injective ring homomorphism does, the coordinates of
+`t.map f` vanish exactly when those of `t` do. -/
+@[simp]
+theorem coeff_map_eq_zero_iff {G : Type*} [Zero F] [Zero G] {t : CoordTensor F ι} {f : F → G}
+    (hf : ∀ a, f a = 0 ↔ a = 0) : (t.map f).coeff = 0 ↔ t.coeff = 0 := by
+  simp only [funext_iff, Pi.zero_apply, coeff_map, hf, dim_map]
 
 @[simp]
 protected theorem map_zero {G : Type*} [Zero F] [Zero G] {f : F → G} (hf : f 0 = 0) :
@@ -475,6 +488,14 @@ theorem hasDecomposition_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
   rw [h]
   exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
 
+/-- A ring homomorphism carries a decomposition of `t` to one of `t.map f` with the same number of
+terms. -/
+theorem HasDecomposition.map {G : Type*} [CommSemiring G] {t : CoordTensor F ι} {r : ℕ}
+    (h : t.HasDecomposition r) (f : F →+* G) : (t.map f).HasDecomposition r := by
+  obtain ⟨A, hA⟩ := h
+  exact ⟨fun p => (A p).map f, funext fun x => by
+    simp only [coeff_map, hA, map_sum, map_prod, Matrix.map_apply]⟩
+
 end Decomposition
 
 section Restriction
@@ -511,6 +532,23 @@ theorem restrictLE.trans {s t u : CoordTensor F ι} (h₁ : s.restrictLE t) (h�
 instance : IsPreorder (CoordTensor F ι) restrictLE where
   refl := restrictLE_refl
   trans _ _ _ := restrictLE.trans
+
+/-- If `s` is the restriction of `t` by matrices `A p`, then `s.map f` is the restriction of
+`t.map f` by the matrices `(A p).map f`. -/
+theorem coeff_map_eq_kroneckerPi_mulVec {G : Type*} [CommSemiring G] {s t : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F} (hA : s.coeff = kroneckerPi A *ᵥ t.coeff)
+    (f : F →+* G) :
+    (s.map f).coeff = kroneckerPi (fun p => (A p).map f) *ᵥ (t.map f).coeff := by
+  funext x
+  have ht : (t.map f).coeff = f ∘ t.coeff := funext fun y => coeff_map t f y
+  rw [coeff_map, hA, RingHom.map_mulVec, map_kroneckerPi, ht]
+
+/-- Restriction is preserved by a ring homomorphism applied to the coordinates. See
+`coeff_map_eq_kroneckerPi_mulVec` for the matrices. -/
+theorem restrictLE.map {G : Type*} [CommSemiring G] {s t : CoordTensor F ι} (h : s.restrictLE t)
+    (f : F →+* G) : (s.map f).restrictLE (t.map f) := by
+  obtain ⟨A, hA⟩ := h
+  exact ⟨_, coeff_map_eq_kroneckerPi_mulVec hA f⟩
 
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
@@ -1045,6 +1083,12 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
   rw [hA]
   exact funext fun x => (Fin.sum_prod_append_zero fun p => A p (x p)).symm
+
+/-- With at least one party, a ring homomorphism applied to the coordinates does not increase the
+tensor rank. -/
+theorem tensorRank_map_le [Nonempty ι] {G : Type*} [CommSemiring G] (t : CoordTensor F ι)
+    (f : F →+* G) : (t.map f).tensorRank ≤ t.tensorRank :=
+  tensorRank_le_iff.2 ((tensorRank_le_iff.1 le_rfl).map f)
 
 /-- The tensor rank is the least `r` for which `t` is a restriction of the natural number
 `Nat.unaryCast r`, the unit tensor `⟨r⟩`: it is the rank of `t` for the preorder of
