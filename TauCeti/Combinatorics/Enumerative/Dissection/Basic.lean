@@ -268,7 +268,7 @@ theorem isSide_or_mem_of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, 
   have hx := (mem_sort _).1 (List.of_mem_zip hp).1
   have hy := (mem_sort _).1 (List.mem_of_mem_tail (List.of_mem_zip hp).2)
   have hbet : ∀ v, x < v → v < y → v ∉ regionVertices D c := fun v h₁ h₂ hv ↦
-    (sortedLT_sort _).isChain.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hv)
+    (sortedLT_sort _).sortedLE.isChain.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hv)
       ⟨h₁, h₂⟩
   rw [mem_regionVertices] at hx hy
   -- A vertex strictly between `x` and `y` lies strictly below a chord of `D` inside `[x, y]`.

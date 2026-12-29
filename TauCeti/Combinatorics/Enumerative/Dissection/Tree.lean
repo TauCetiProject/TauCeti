@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Dissection.SDissection
+public import TauCeti.Combinatorics.Tree.Plane.Leaf.Span
 public import TauCeti.Combinatorics.Tree.Plane.STree.Basic
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Group.List.ConsecutivePairs
-import TauCeti.Combinatorics.Tree.Plane.LeafSpan
-import TauCeti.Data.Finset.Sort
 import TauCeti.Data.List.Chain
-import Mathlib.Algebra.Order.BigOperators.Group.List
 
 /-!
 # The plane tree of a dissection of a convex polygon
@@ -41,6 +39,8 @@ with `r` regions onto the plane `S`-trees with `m` leaves and `r` internal verti
   regions has `m + r` vertices.
 * `TauCeti.Polygon.isSTree_dissectionTree_iff`: the tree of a dissection is an `S`-tree if and only
   if the dissection is an `S`-dissection.
+* `TauCeti.Polygon.count_spans_dissectionTree`: the internal vertices of the tree of a dissection
+  span the chords below which there is a region, each as many times as there are such regions.
 * `TauCeti.Polygon.bijOn_dissectionTree`: the tree of a dissection is a bijection from the
   `S`-dissections of the `(m + 1)`-gon with `r` regions onto the plane `S`-trees with `m + r`
   vertices, of which `m` are leaves.
@@ -111,7 +111,8 @@ private theorem of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, ∀ e 
     (List.mem_of_mem_tail (List.of_mem_zip hp).2))).1
   have hlt : p.1 < p.2 := (sortedLT_sort _).isChain.rel_of_mem_consecutivePairs hp
   obtain ⟨k, hk, hk₁, hk₂, -⟩ := exists_mem_regionVertices_left hD hc
-  have := (sortedLT_sort _).isChain.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hk)
+  have := (sortedLT_sort _).sortedLE.isChain.not_lt_and_lt_of_mem_consecutivePairs hp
+    ((mem_sort _).2 hk)
   refine ⟨h₁.1, hlt, h₂.2, ?_⟩
   simp only [Fin.lt_def, Fin.le_def] at *
   omega
@@ -153,12 +154,12 @@ theorem leafCount_dissectionTree (hD : ∀ d ∈ D, ∀ e ∈ D, ¬Crosses d e) 
       List.map_map, ← hn]
     have htel := List.sum_consecutivePairs_sub_eq_sub (fun v : Fin N ↦ (v.val : ℤ))
       (head?_sort_regionVertices (D := D) hc.le) (getLast?_sort_regionVertices hc.le)
-    zify [show c.1.val ≤ c.2.val from hc.le]
+    zify [Fin.le_def.1 hc.le]
     rw [← htel, List.map_map]
     refine congrArg List.sum (List.map_congr_left fun p hp ↦ ?_)
     have hp' := of_mem_consecutivePairs_regionVertices hD hc2 hp
     simp only [Function.comp_apply]
-    rw [ih _ (hn ▸ hp'.2.2.2) hp'.2.1 rfl, Nat.cast_sub (show p.1.val ≤ p.2.val from hp'.2.1.le)]
+    rw [ih _ (hn ▸ hp'.2.2.2) hp'.2.1 rfl, Nat.cast_sub (Fin.le_def.1 hp'.2.1.le)]
 
 /-! ### Sums over the internal vertices are sums over the regions -/
 
@@ -230,7 +231,7 @@ private theorem sum_consecutivePairs_weight (hD : IsDissection N D)
   by_cases he : e ≠ c ∧ c.1 ≤ e.1 ∧ e.2 ≤ c.2
   · have heD := mem_or_isSide_of_weight_ne_zero φ hμ he.1 he.2.1 he.2.2 hw
     rw [ite_eq_left he]
-    refine (sortedLT_sort _).isChain.sum_consecutivePairs_ite (fst_lt_snd hD heD)
+    refine (sortedLT_sort _).sortedLE.isChain.sum_consecutivePairs_ite (fst_lt_snd hD heD)
       ⟨_, (mem_sort _).2 (left_mem_regionVertices hc'), he.2.1⟩
       ⟨_, (mem_sort _).2 (right_mem_regionVertices hc'), he.2.2⟩ (fun v hv hlt ↦ ?_) _
     rcases heD with heD | heD
@@ -371,8 +372,10 @@ private theorem spanSum_dissectionTree_root {A : Type*} [AddCommMonoid A] (φ : 
   have hs : ¬IsSide (m + 1) (0, Fin.last m) := by simp [isSide_iff]; omega
   exact sum_congr rfl fun e _ ↦ by simp [weight, hs, Fin.le_last]
 
-/-- The number of internal vertices of the tree of a dissection that span the chord `e`. -/
-private theorem count_spans_dissectionTree (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
+/-- **The internal vertices of the tree of a dissection are its regions.** The number of internal
+vertices that span the chord `e` is the number `μ e` of further copies of `e`, plus one, for the
+region below `e`, if `e` is a diagonal of the dissection or the root side. -/
+theorem count_spans_dissectionTree (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
     (hμ : ∀ e ∈ μ.support, e ∈ D ∨ IsSide (m + 1) e ∨ IsRootSide (m + 1) e)
     (e : Fin (m + 1) × Fin (m + 1)) :
     ((dissectionTree D μ (0, Fin.last m)).spans 0).count (e.1.val, e.2.val) =

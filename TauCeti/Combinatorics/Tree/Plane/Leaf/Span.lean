@@ -325,15 +325,9 @@ end PlaneForest
 multiplicities. -/
 theorem PlaneTree.spans_injective [Subsingleton α] (a : ℕ) :
     Function.Injective (spans a : PlaneTree α → Multiset (ℕ × ℕ)) := by
-  have hle : ∀ s t : PlaneTree α, s.spans a = t.spans a → s.leafCount ≤ t.leafCount := by
-    rintro ⟨u, ts⟩ t h
-    by_cases hts : ts = []
-    · rw [hts, ← leaf_def, leafCount_leaf]
-      exact t.leafCount_pos
-    · rw [spans_node_of_ne_nil _ _ hts] at h
-      have := (le_and_lt_and_le_of_mem_spans (h ▸ Multiset.mem_cons_self _ _)).2.2
-      simp only at this
-      omega
+  have hle : ∀ s t : PlaneTree α, s.spans a = t.spans a → s.leafCount ≤ t.leafCount :=
+    fun s t h ↦ not_lt.1 <|
+      PlaneForest.not_leafCount_lt (f := []) (g := []) (a := a) (by simpa using h.symm)
   intro s t h
   exact List.singleton_injective (PlaneForest.eq_of_spans_eq [s] [t] a
     (by simpa using (hle s t h).antisymm (hle t s h.symm)) (by simpa using h))
