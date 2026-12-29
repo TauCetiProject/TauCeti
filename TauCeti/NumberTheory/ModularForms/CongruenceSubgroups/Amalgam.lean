@@ -242,15 +242,13 @@ theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true (hpN : p.Coprime 
 variable {p} in
 /-- Both embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are injective, for `p ≠ 0`. -/
 theorem gammaAwayEdgeHom_injective [NeZero p] (hpN : p.Coprime N) (b : Bool) :
-    Function.Injective (gammaAwayEdgeHom hpN b) := by
-  -- Followed by the embedding in `Γ_N(ℤ[1/p])`, both become the inclusion of `Γ(N) ∩ Γ₀(p)`.
-  let R := Localization.Away (p : ℤ)
-  have : CharZero R := charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
-  have h : Function.Injective
-      ((gammaAwayVertexHom N p R b).comp (gammaAwayEdgeHom hpN b)) := by
-    rw [gammaAwayVertexHom_comp_gammaAwayEdgeHom]
-    exact GammaOver.ofGamma_injective.comp (Subgroup.inclusion_injective _)
-  exact Function.Injective.of_comp h
+    Function.Injective (gammaAwayEdgeHom hpN b) := fun g g' h => by
+  rw [Subtype.ext_iff] at h
+  cases b
+  · exact Subtype.ext (by simpa only [coe_gammaAwayEdgeHom_false] using h)
+  · rw [coe_gammaAwayEdgeHom_true, coe_gammaAwayEdgeHom_true,
+      (conjScaleGamma0_injective dvd_rfl).eq_iff, Subtype.mk.injEq] at h
+    exact Subtype.ext h
 
 end Homs
 

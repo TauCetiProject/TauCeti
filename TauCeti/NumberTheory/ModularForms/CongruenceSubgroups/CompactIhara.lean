@@ -61,14 +61,24 @@ namespace TauCeti
 
 variable {N p : ℕ} {Γ : Subgroup SL(2, ℤ)} {B : Type*} [AddCommGroup B]
 
+/-- The condition that `ψ` and `φ` agree along the two degeneracy maps, on elements. -/
+private theorem comp_inclusion_eq_comp_degeneracyConjHom_iff_forall (hpN : p.Coprime N)
+    (h₁ : Gamma1 N ≤ Γ) (h₀ : Γ ≤ Gamma0 N) {ψ φ : Additive Γ →+ B} :
+    ψ.comp (Subgroup.inclusion inf_le_left).toAdditive =
+        φ.comp (degeneracyConjHom hpN h₁ h₀).toAdditive ↔
+      ∀ g : ↥(Γ ⊓ Gamma0 p), ψ (Additive.ofMul (Subgroup.inclusion inf_le_left g)) =
+        φ (Additive.ofMul (degeneracyConjHom hpN h₁ h₀ g)) := by
+  simp only [DFunLike.ext_iff, Additive.forall, AddMonoidHom.comp_apply,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+
 /-- The first step of `TauCeti.comp_inclusion_eq_comp_degeneracyConjHom_iff`: the first character
 is trivial on `Γ₁(N)`. -/
 private theorem forall_mem_Gamma1_apply_eq_zero [Fact p.Prime] (hpN : p.Coprime N)
     (h₁ : Gamma1 N ≤ Γ) (h₀ : Γ ≤ Gamma0 N) {ψ φ : Additive Γ →+ B}
     (hψ : ∀ g : Γ, (g : SL(2, ℤ)) ∈ Gamma1 N → (g : SL(2, ℤ)).val.trace = 2 →
       ψ (Additive.ofMul g) = 0)
-    (h : ψ.comp (Subgroup.inclusion inf_le_left).toAdditive =
-      φ.comp (degeneracyConjHom hpN h₁ h₀).toAdditive)
+    (h : ∀ g : ↥(Γ ⊓ Gamma0 p), ψ (Additive.ofMul (Subgroup.inclusion inf_le_left g)) =
+      φ (Additive.ofMul (degeneracyConjHom hpN h₁ h₀ g)))
     (g : Γ) (hg : (g : SL(2, ℤ)) ∈ Gamma1 N) : ψ (Additive.ofMul g) = 0 := by
   have hΓ : Gamma N ≤ Γ := (Gamma_le_Gamma1 N).trans h₁
   -- the restriction of `ψ` to `Γ(N)` is a congruence class
@@ -76,11 +86,14 @@ private theorem forall_mem_Gamma1_apply_eq_zero [Fact p.Prime] (hpN : p.Coprime 
     (gammaAwayEdgeHom hpN true) (fun _ ↦ (gammaAwayEdgeHom_true_eq_iff_map_eq_conj hpN).1 rfl)
     (ψ.comp (Subgroup.inclusion hΓ).toAdditive) (φ.comp (Subgroup.inclusion hΓ).toAdditive)
     fun g ↦ by
-      have hg : Subgroup.inclusion hΓ (gammaAwayEdgeHom hpN true g) =
-          degeneracyConjHom hpN h₁ h₀ ⟨g, hΓ g.property.1, g.property.2⟩ :=
-        Subtype.ext (by simp)
-      exact (DFunLike.congr_fun h (Additive.ofMul ⟨g, hΓ g.property.1, g.property.2⟩)).trans
-        (congrArg (fun γ ↦ φ (Additive.ofMul γ)) hg.symm)).1
+      let g' : ↥(Γ ⊓ Gamma0 p) := ⟨g, hΓ g.property.1, g.property.2⟩
+      have hg₁ : Subgroup.inclusion hΓ ⟨g, g.property.1⟩ = Subgroup.inclusion inf_le_left g' :=
+        Subtype.ext (by simp [g'])
+      have hg₂ : Subgroup.inclusion hΓ (gammaAwayEdgeHom hpN true g) =
+          degeneracyConjHom hpN h₁ h₀ g' :=
+        Subtype.ext (by simp [g'])
+      simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul, hg₁, hg₂]
+        using h g').1
   have : NeZero M := ⟨hM.ne'⟩
   -- so the kernel of `ψ` contains some `Γ(M)`, as well as the elements of `Γ₁(N)` of trace `2`
   have hker {g : Γ} :
@@ -114,7 +127,8 @@ theorem comp_inclusion_eq_comp_degeneracyConjHom_iff [Fact p.Prime] (hpN : p.Cop
       (by simpa [div_eq_mul_inv] using
         conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2)
     rwa [ofMul_div, map_sub, sub_eq_zero] at this
-  refine ⟨fun h ↦ ?_, fun ⟨hψφ, hψ₁⟩ ↦ AddMonoidHom.ext fun g ↦ hψφ ▸ (hconj hψ₁ g.toMul).symm⟩
+  rw [comp_inclusion_eq_comp_degeneracyConjHom_iff_forall]
+  refine ⟨fun h ↦ ?_, fun ⟨hψφ, hψ₁⟩ g ↦ hψφ ▸ (hconj hψ₁ g).symm⟩
   have hψ₁ := forall_mem_Gamma1_apply_eq_zero hpN h₁ h₀ hψ h
   -- `φ` is trivial on the matrices of `Γ₁(N)` with upper right entry divisible by `p`, hence on
   -- `Γ₁(N)`
@@ -124,12 +138,13 @@ theorem comp_inclusion_eq_comp_degeneracyConjHom_iff [Fact p.Prime] (hpN : p.Cop
     have hK {γ : Gamma1 N} : γ ∈ K ↔ φ (Additive.ofMul (Subgroup.inclusion h₁ γ)) = 0 := by
       simp [K]
     have htop : K = ⊤ := eq_top_of_forall_dvd_apply_zero_one hpN (Gamma_le_Gamma1 N) fun γ hγ ↦ by
-      obtain ⟨δ, hδ, hδγ⟩ := exists_degeneracyConjHom_eq_of_dvd hpN h₁ h₀ γ.property hγ
-      have hδγ' : Subgroup.inclusion h₁ γ = degeneracyConjHom hpN h₁ h₀ δ :=
-        Subtype.ext hδγ.symm
-      rw [hK, hδγ']
-      exact (DFunLike.congr_fun h (Additive.ofMul δ)).symm.trans
-        (hψ₁ (Subgroup.inclusion inf_le_left δ) hδ)
+      have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+      obtain ⟨δ, hδ⟩ := (mem_range_degeneracyConjHom_iff hpN h₁ h₀
+        (γ := Subgroup.inclusion h₁ γ)).2 hγ
+      have hδ₁ : (δ : SL(2, ℤ)) ∈ Gamma1 N :=
+        (degeneracyConjHom_mem_Gamma1_iff hpN h₁ h₀).1 (hδ ▸ γ.property)
+      rw [hK, ← hδ, ← h δ]
+      exact hψ₁ (Subgroup.inclusion inf_le_left δ) hδ₁
     exact hK.1 (htop ▸ Subgroup.mem_top (⟨g, hg⟩ : Gamma1 N))
   refine ⟨AddMonoidHom.ext fun g ↦ ?_, hψ₁⟩
   -- `Γ₀(p)` meets every coset of `Γ(N)`, and on `Γ₀(p)` the two characters agree
@@ -140,13 +155,15 @@ theorem comp_inclusion_eq_comp_degeneracyConjHom_iff [Fact p.Prime] (hpN : p.Cop
   have hmem : δ * g ∈ Gamma0 p := by
     refine Gamma1_le_Gamma0 p (Gamma_le_Gamma1 p (Gamma_mem'.2 ?_))
     rw [map_mul, hδg, ← map_mul, inv_mul_cancel, map_one]
-  have key := (DFunLike.congr_fun h (Additive.ofMul
-    ⟨δ * g, mul_mem (h₁ hδ₁) g.property, hmem⟩)).trans (hconj hφ₁ _)
+  have key := (h ⟨δ * g, mul_mem (h₁ hδ₁) g.property, hmem⟩).trans (hconj hφ₁ _)
+  have hmul : Subgroup.inclusion inf_le_left
+      (⟨δ * g, mul_mem (h₁ hδ₁) g.property, hmem⟩ : ↥(Γ ⊓ Gamma0 p)) = ⟨δ, h₁ hδ₁⟩ * g :=
+    Subtype.ext (by simp)
   have hsplit (χ : Additive Γ →+ B)
       (hχ : ∀ g : Γ, (g : SL(2, ℤ)) ∈ Gamma1 N → χ (Additive.ofMul g) = 0) :
       χ (Additive.ofMul (⟨δ, h₁ hδ₁⟩ * g)) = χ (Additive.ofMul g) := by
     rw [ofMul_mul, map_add, hχ _ hδ₁, zero_add]
-  exact (hsplit ψ hψ₁).symm.trans (key.trans (hsplit φ hφ₁))
+  rwa [hmul, hsplit ψ hψ₁, hsplit φ hφ₁] at key
 
 /-- **Ihara's lemma for characters of `Γ₁(N)`.** Let `p` be a prime, let `N ≠ 0`, and let
 `c : Γ₁(N) ∩ Γ₀(p) → Γ₁(N)` be conjugation by `diag(p, 1)` on rational matrices. Such a `c` exists
@@ -165,12 +182,10 @@ theorem eq_zero_and_eq_zero_of_forall_eq_conj [Fact p.Prime] (hN : N ≠ 0)
     ψ = 0 ∧ φ = 0 := by
   have hpN := coprime_of_forall_map_eq_conj hN (Gamma_le_Gamma1 N) (Gamma1_le_Gamma0 N) c hc
   obtain ⟨rfl, hψ₁⟩ := (comp_inclusion_eq_comp_degeneracyConjHom_iff hpN le_rfl
-    (Gamma1_le_Gamma0 N) (φ := φ) fun g _ ↦ hψ g).1 <| AddMonoidHom.ext fun g ↦ by
-      rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
-        MonoidHom.toAdditive_apply_apply,
-        (degeneracyConjHom_eq_iff_map_eq_conj hpN le_rfl _).2 (hc g.toMul)]
-      exact h g.toMul
-  have hψ₀ : ψ = 0 := AddMonoidHom.ext fun g ↦ hψ₁ g.toMul g.toMul.property
+    (Gamma1_le_Gamma0 N) (φ := φ) fun g _ ↦ hψ g).1 <|
+      (comp_inclusion_eq_comp_degeneracyConjHom_iff_forall hpN le_rfl _).2 fun g ↦ by
+        rw [(degeneracyConjHom_eq_iff_map_eq_conj hpN le_rfl _).2 (hc g), h g]
+  have hψ₀ : ψ = 0 := AddMonoidHom.ext fun g ↦ by simpa using hψ₁ g.toMul g.toMul.property
   exact ⟨hψ₀, hψ₀⟩
 
 /-- **Saturation.** Let `p` be a prime not dividing `N`, let `A = diag(p, 1)`, and let `r` act on
@@ -189,11 +204,12 @@ theorem exists_smul_eq_and_exists_smul_eq_of_forall_add {R : Type*} [DistribSMul
   have hπ {b : B} : π b = 0 ↔ ∃ b', r • b' = b := QuotientAddGroup.eq_zero_iff b
   obtain ⟨h₁, h₂⟩ := (comp_inclusion_eq_comp_degeneracyConjHom_iff hpN le_rfl
     (Gamma1_le_Gamma0 N) (ψ := π.comp ψ) (φ := π.comp (-φ))
-    fun g _ hg ↦ by simp [hψ g hg]).1 <| AddMonoidHom.ext fun g ↦ by
-      have := hπ.2 (h g.toMul)
-      rw [map_add, ← eq_neg_iff_add_eq_zero, ← map_neg] at this
-      exact this
-  have hψ₀ : π (ψ g) = 0 := h₂ g.toMul g.toMul.property
+    fun g _ hg ↦ by simp [hψ g hg]).1 <|
+      (comp_inclusion_eq_comp_degeneracyConjHom_iff_forall hpN le_rfl _).2 fun g ↦ by
+        rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, neg_apply, map_neg,
+          eq_neg_iff_add_eq_zero, ← map_add]
+        exact hπ.2 (h g)
+  have hψ₀ : π (ψ g) = 0 := by simpa using h₂ g.toMul g.toMul.property
   refine ⟨hπ.1 hψ₀, hπ.1 ?_⟩
   simpa [hψ₀] using DFunLike.congr_fun h₁ g
 

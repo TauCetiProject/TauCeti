@@ -35,8 +35,8 @@ the integral entry rearrangements on `SL(2, ℤ)` and `Γ₀(N)` that realize co
   `TauCeti.conjScaleGamma0_eq_iff_map_eq_conj` over `ℚ`.
 * `TauCeti.degeneracyConjHom`: for `p` prime to `N` and `Γ₁(N) ≤ Γ ≤ Γ₀(N)`, the homomorphism
   `Γ ∩ Γ₀(p) →* Γ`, `(a, b; c, d) ↦ (a, p b; c / p, d)`. For `p ≠ 0` this is conjugation by
-  `diag(p, 1)`, and its image contains the matrices of `Γ₁(N)` with upper right entry divisible by
-  `p` (`TauCeti.exists_degeneracyConjHom_eq_of_dvd`).
+  `diag(p, 1)`, it is injective (`TauCeti.degeneracyConjHom_injective`), and its image consists of
+  the matrices with upper right entry divisible by `p` (`TauCeti.mem_range_degeneracyConjHom_iff`).
 * `TauCeti.coprime_of_forall_map_eq_conj`: conjugation by `diag(p, 1)` on rational matrices does not
   map `Γ ∩ Γ₀(p)` to `Γ`, for `Γ(N) ≤ Γ ≤ Γ₀(N)` and `N ≠ 0`, unless `p` is prime to `N`.
 -/
@@ -197,13 +197,6 @@ lemma conjScale_conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 
   Matrix.SpecialLinearGroup.ext _ _ fun i j ↦ by
     fin_cases i <;> fin_cases j <;> simp [hb]
 
-/-- `conjInvScale` preserves `Γ₁(N)`: it multiplies the lower-left entry by `d` and keeps the
-diagonal. -/
-lemma conjInvScale_mem_Gamma1 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (d : ℕ) (b : ℤ)
-    (hb : γ 0 1 = d * b) : conjInvScale d γ b hb ∈ Gamma1 N := by
-  obtain ⟨hc, hd⟩ := mem_Gamma1_iff_dvd_lowerRow.1 hγ
-  exact mem_Gamma1_of_dvd_lowerRow (by simpa using hc.mul_left _) (by simpa using hd)
-
 /-- Conjugation by `diag(d, 1)` realizes `conjScale`. -/
 lemma mapGL_conjScale [NeZero d] (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) :
     scaleGL d * mapGL ℝ γ * (scaleGL d)⁻¹ = mapGL ℝ (conjScale d γ c hc) := by
@@ -355,6 +348,14 @@ theorem conjScaleGamma0_eq_iff_map_eq_conj {N δ : ℕ} [NeZero δ] (hδ : δ �
   simp only [← Matrix.ext_iff, Fin.forall_fin_two]
   simp [field]
 
+/-- For `δ ≠ 0`, the homomorphism `conjScaleGamma0` is injective. -/
+theorem conjScaleGamma0_injective {N δ : ℕ} [NeZero δ] (hδ : δ ∣ N) :
+    Function.Injective (conjScaleGamma0 hδ) := fun g g' h ↦ by
+  replace h := congrArg (mapGL ℝ) h
+  rw [conjScaleGamma0_apply, conjScaleGamma0_apply, ← mapGL_conjScale, ← mapGL_conjScale,
+    mul_left_inj, mul_right_inj] at h
+  exact Subtype.ext (mapGL_injective h)
+
 /-! ### The second degeneracy map between `Γ₁(N)` and `Γ₀(N)` -/
 
 section Degeneracy
@@ -407,15 +408,38 @@ theorem degeneracyConjHom_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N) (h�
           diagonal ![(p : ℚ)⁻¹, 1] := by
   rw [Subtype.ext_iff, coe_degeneracyConjHom, conjScaleGamma0_eq_iff_map_eq_conj]
 
-/-- For `p ≠ 0`, every matrix of `Γ₁(N)` whose upper right entry is divisible by `p` is of the form
-`A g A⁻¹`, for `A = diag(p, 1)` and `g ∈ Γ₁(N) ∩ Γ₀(p)`. -/
-theorem exists_degeneracyConjHom_eq_of_dvd [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
-    (h₀ : Γ ≤ Gamma0 N) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (hp : (p : ℤ) ∣ γ 0 1) :
-    ∃ g : ↥(Γ ⊓ Gamma0 p), (g : SL(2, ℤ)) ∈ Gamma1 N ∧
-      (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)) = γ := by
-  obtain ⟨b, hb⟩ := hp
-  have hg := conjInvScale_mem_Gamma1 hγ p b hb
-  exact ⟨⟨_, h₁ hg, mem_Gamma0_iff_dvd.2 (by simp)⟩, hg, by simp⟩
+/-- For `p ≠ 0`, the homomorphism `TauCeti.degeneracyConjHom` is injective. -/
+theorem degeneracyConjHom_injective [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) : Function.Injective (degeneracyConjHom hpN h₁ h₀) := fun g g' h ↦ by
+  rw [Subtype.ext_iff, coe_degeneracyConjHom, coe_degeneracyConjHom,
+    (conjScaleGamma0_injective dvd_rfl).eq_iff, Subtype.mk.injEq] at h
+  exact Subtype.ext h
+
+/-- The image of `g` under `TauCeti.degeneracyConjHom` lies in `Γ₁(N)` exactly when `g` does. -/
+theorem degeneracyConjHom_mem_Gamma1_iff (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) {g : ↥(Γ ⊓ Gamma0 p)} :
+    (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)) ∈ Gamma1 N ↔ (g : SL(2, ℤ)) ∈ Gamma1 N := by
+  have h := conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2
+  rw [coe_degeneracyConjHom]
+  exact ⟨fun hg ↦ inv_mem_iff.1 ((Subgroup.mul_mem_cancel_left _ hg).1 h),
+    fun hg ↦ (Subgroup.mul_mem_cancel_right _ (inv_mem hg)).1 h⟩
+
+/-- For `p ≠ 0`, the image of `TauCeti.degeneracyConjHom` consists of the matrices of `Γ` whose upper
+right entry is divisible by `p`. The preimage of `(a, p b; c, d)` is `(a, b; p c, d)`. -/
+theorem mem_range_degeneracyConjHom_iff [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
+    (h₀ : Γ ≤ Gamma0 N) {γ : Γ} :
+    γ ∈ (degeneracyConjHom hpN h₁ h₀).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    simp
+  rintro ⟨b, hb⟩
+  have hp : conjInvScale p γ b hb ∈ Gamma0 p := mem_Gamma0_iff_dvd.2 (by simp)
+  have hN : conjInvScale p γ b hb ∈ Gamma0 N :=
+    mem_Gamma0_iff_dvd.2 (by simpa using (mem_Gamma0_iff_dvd.1 (h₀ γ.property)).mul_left _)
+  -- the preimage lies in the same coset of `Γ₁(N)` as `γ`, hence in `Γ`
+  have h := h₁ (conjScaleGamma0_mul_inv_mem_Gamma1 hpN hN hp)
+  rw [conjScaleGamma0_conjInvScale, Subgroup.mul_mem_cancel_left Γ γ.property, inv_mem_iff] at h
+  exact ⟨⟨_, h, hp⟩, Subtype.ext (by simp)⟩
 
 /-- Let `Γ(N) ≤ Γ ≤ Γ₀(N)`, where `N ≠ 0`. If conjugation of rational matrices by `diag(p, 1)`
 maps `Γ ∩ Γ₀(p)` to `Γ`, then `p` is prime to `N`. -/

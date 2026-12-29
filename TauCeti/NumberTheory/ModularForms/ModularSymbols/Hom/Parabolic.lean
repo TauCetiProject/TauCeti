@@ -166,8 +166,8 @@ noncomputable def parabolicH1Map (f : Γ' →* Γ) (φ : Rep.res f (Rep.of ρ) �
     obtain ⟨c', hc'⟩ := hf c
     obtain ⟨v, hv⟩ := (H1π_mem_parabolicH1_iff F).1 hx c'
     refine ⟨φ.hom v, fun γ hγ ↦ ?_⟩
-    rw [TauCeti.groupCohomology.mapCocycles₁_apply, ← hv _ (hc' ⟨γ, hγ, rfl⟩), map_sub]
-    exact congrArg (· - φ.hom v) (Rep.hom_comm_apply φ γ v).symm
+    have hφ : φ.hom (ρ (f γ) v) = ρ' γ (φ.hom v) := by simpa using Rep.hom_comm_apply φ γ v
+    rw [TauCeti.groupCohomology.mapCocycles₁_apply, ← hv _ (hc' ⟨γ, hγ, rfl⟩), map_sub, hφ]
 
 /-- The class in `H¹(Γ', V')` underlying the image of a parabolic class under
 `TauCeti.ModularSymbol.parabolicH1Map` is its image in group cohomology. -/

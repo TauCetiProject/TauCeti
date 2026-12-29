@@ -84,10 +84,11 @@ theorem exists_map_degeneracyConjHom_cuspStabilizer_le (hpN : p.Coprime N) (h₁
   have : NeZero p := ⟨hp⟩
   have hA : SpecialLinearGroup.mapGL ℚ (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)) =
       A * SpecialLinearGroup.mapGL ℚ (g : SL(2, ℤ)) * A⁻¹ := by
-    refine Units.ext (((degeneracyConjHom_eq_iff_map_eq_conj hpN h₁ h₀).1 rfl).trans ?_)
-    rw [Units.val_mul, Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
-      GeneralLinearGroup.coe_diagonal_apply, diagonal_fin_two, diagonal_fin_two, diagonal_fin_two,
-      diagonal_fin_two]
+    refine Units.ext ?_
+    rw [SpecialLinearGroup.mapGL_coe_matrix, SpecialLinearGroup.map_apply_coe, algebraMap_int_eq,
+      (degeneracyConjHom_eq_iff_map_eq_conj hpN h₁ h₀).1 rfl, Units.val_mul, Units.val_mul,
+      ← map_inv, GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_fin_two, diagonal_fin_two, diagonal_fin_two, diagonal_fin_two]
     simp
   rw [mem_cuspStabilizer_iff, hA, mul_smul, inv_smul_smul, mul_smul, mem_cuspStabilizer_iff.1 hg]
 
@@ -147,8 +148,10 @@ theorem mem_ker_parabolicDegeneracySum_iff [Fact p.Prime] (hpN : p.Coprime N) (h
   rw [add_eq_zero_iff_eq_neg, ← AddMonoidHom.neg_comp,
     comp_inclusion_eq_comp_degeneracyConjHom_iff hpN h₁ h₀ fun g _ ↦ hx g, eq_comm,
     neg_eq_iff_eq_neg]
-  exact and_congr_right' ⟨fun h ↦ AddMonoidHom.ext fun g ↦ h _ g.toMul.property,
-    fun h g hg ↦ DFunLike.congr_fun h (Additive.ofMul ⟨g, hg⟩)⟩
+  refine and_congr_right' ?_
+  simp only [DFunLike.ext_iff, Additive.forall, AddMonoidHom.comp_apply,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul, zero_apply]
+  exact ⟨fun h g ↦ h (Subgroup.inclusion h₁ g) g.property, fun h g hg ↦ h ⟨g, hg⟩⟩
 
 /-- **Ihara's lemma for parabolic cohomology.** For a prime `p` not dividing `N`, the sum
 `H¹_par(Γ₁(N), V) × H¹_par(Γ₁(N), V) → H¹_par(Γ₁(N) ∩ Γ₀(p), V)` of the two degeneracy pullbacks is
