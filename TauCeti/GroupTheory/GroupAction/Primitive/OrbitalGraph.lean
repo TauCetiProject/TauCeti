@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.GroupTheory.GroupAction.Primitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Orbital graphs of a group action
@@ -53,15 +54,13 @@ block. -/
 theorem isBlock_setOf_reachable {Γ : SimpleGraph V}
     (hact : ∀ (g : G) ⦃a b : V⦄, Γ.Adj a b → Γ.Adj (g • a) (g • b)) (a : V) :
     IsBlock G {b | Γ.Reachable a b} := by
-  have hreach (g : G) {b c : V} (h : Γ.Reachable b c) : Γ.Reachable (g • b) (g • c) :=
-    h.map ⟨(g • ·), fun h ↦ hact g h⟩
-  refine isBlock_iff_smul_eq_of_mem.2 fun g b hb hgb ↦ ?_
-  have hag : Γ.Reachable a (g • a) := hgb.trans (hreach g hb).symm
-  ext c
-  rw [Set.mem_smul_set_iff_inv_smul_mem]
-  refine ⟨fun hc ↦ hag.trans ?_, fun hc ↦ ?_⟩
-  · simpa using hreach g hc
-  · simpa using hreach g⁻¹ (hag.symm.trans hc)
+  have h := isBlock_preimage_singleton (G := G) (f := Γ.connectedComponentMk)
+    (fun g b c h ↦ SimpleGraph.ConnectedComponent.eq.2
+      ((SimpleGraph.ConnectedComponent.eq.1 h).map ⟨(g • ·), fun h ↦ hact g h⟩))
+    (Γ.connectedComponentMk a)
+  convert h using 1
+  ext b
+  simp [SimpleGraph.reachable_comm]
 
 end MulAction
 

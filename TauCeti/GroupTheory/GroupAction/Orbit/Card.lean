@@ -304,6 +304,21 @@ section PairedOrbits
 
 variable {G X : Type*} [Group G] [MulAction G X] [Finite X] [IsPretransitive G X]
 
+omit [Finite X] in
+/-- The points `a` for which `(a, b)` lies in the orbit of `(x, y)` are as many as the points of the
+orbit of `x` under the stabilizer of `y`, being a translate of that orbit. -/
+@[to_additive /-- The points `a` for which `(a, b)` lies in the orbit of `(x, y)` are as many as the
+points of the orbit of `x` under the stabilizer of `y`, being a translate of that orbit. -/]
+private theorem ncard_setOf_exists_smul_eq_and_smul_eq_aux (x y b : X) :
+    {a | ∃ g : G, g • x = a ∧ g • y = b}.ncard = (orbit (stabilizer G y) x).ncard := by
+  obtain ⟨g, rfl⟩ := exists_smul_eq G y b
+  rw [← Set.ncard_smul_set g (orbit _ x)]
+  congr 1
+  ext a
+  obtain ⟨c, rfl⟩ := MulAction.surjective g a
+  rw [Set.mem_ofPred_eq, exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
+  exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+
 /-- **Paired suborbits have the same length.** If `G` acts transitively on a finite set, the orbit
 of `y` under the stabilizer of `x` has as many points as the orbit of `x` under the stabilizer
 of `y`. -/
@@ -320,22 +335,10 @@ theorem ncard_orbit_stabilizer_comm (x y : X) :
     (m := (orbit (stabilizer G x) y).ncard) (n := (orbit (stabilizer G y) x).ncard)
     (fun a _ ↦ ?_) fun b _ ↦ ?_
   · exact Nat.eq_of_mul_eq_mul_left (Fintype.card_pos_iff.2 ⟨x⟩) h
-  · obtain ⟨g, rfl⟩ := exists_smul_eq G x a
-    rw [← Set.ncard_smul_set g, ← Set.ncard_coe_finset]
-    congr 1
-    ext b
-    obtain ⟨c, rfl⟩ := MulAction.surjective g b
-    simp only [Finset.coe_bipartiteAbove, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
-      exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
-    exact ⟨fun ⟨k, hk, hc⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, k.property, hc⟩⟩
-  · obtain ⟨g, rfl⟩ := exists_smul_eq G y b
-    rw [← Set.ncard_smul_set g, ← Set.ncard_coe_finset]
-    congr 1
-    ext a
-    obtain ⟨c, rfl⟩ := MulAction.surjective g a
-    simp only [Finset.coe_bipartiteBelow, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
-      exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
-    exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+  · rw [← Set.ncard_coe_finset, Finset.coe_bipartiteAbove]
+    simpa [and_comm] using ncard_setOf_exists_smul_eq_and_smul_eq_aux (G := G) y x a
+  · rw [← Set.ncard_coe_finset, Finset.coe_bipartiteBelow]
+    simpa using ncard_setOf_exists_smul_eq_and_smul_eq_aux (G := G) x y b
 
 /-- In a transitive action on a finite set, the points `a` for which `(a, b)` lies in the orbit of
 the pair `(x, y)` are as many as the points of the orbit of `y` under the stabilizer of `x`,
@@ -345,13 +348,7 @@ lies in the orbit of the pair `(x, y)` are as many as the points of the orbit of
 stabilizer of `x`, whatever the point `b`. -/]
 theorem ncard_setOf_exists_smul_eq_and_smul_eq (x y b : X) :
     {a | ∃ g : G, g • x = a ∧ g • y = b}.ncard = (orbit (stabilizer G x) y).ncard := by
-  obtain ⟨g, rfl⟩ := exists_smul_eq G y b
-  rw [ncard_orbit_stabilizer_comm, ← Set.ncard_smul_set g (orbit _ x)]
-  congr 1
-  ext a
-  obtain ⟨c, rfl⟩ := MulAction.surjective g a
-  rw [Set.mem_ofPred_eq, exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
-  exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+  rw [ncard_orbit_stabilizer_comm, ncard_setOf_exists_smul_eq_and_smul_eq_aux]
 
 end PairedOrbits
 
