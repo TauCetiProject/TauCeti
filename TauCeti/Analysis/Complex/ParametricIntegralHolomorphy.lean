@@ -22,6 +22,8 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 
 * `TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn`: for a complex parameter, the
   integral is differentiable with derivative the integral of the derivatives.
+* `TauCeti.iteratedDeriv_integral_of_dominated`: the iterated derivatives of the integral in a
+  complex parameter are the integrals of the iterated derivatives.
 * `TauCeti.analyticOnNhd_integral_of_dominated`: for a parameter in a finite-dimensional complex
   normed space, the integral is analytic.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
@@ -96,6 +98,49 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
       (hd.diffContOnCl_ball (hsub w hw)) fun ζ hζ ↦ hb ζ (hsub w hw (sphere_subset_closedBall hζ))
   · filter_upwards [h_diff] with a hd w hw
     exact (hd.differentiableAt (hU.mem_nhds (hsub w hw (mem_closedBall_self hr2.le)))).hasDerivAt
+
+/-- **Iterated derivatives under the integral sign for a holomorphic integrand.** Let `F w a` be
+complex differentiable in `w` on an open set `U` for almost every `a`, and let every point of `U`
+have a neighbourhood on which `F` is bounded by an integrable function of `a`. Then on `U` the
+`j`-th derivative of `w ↦ ∫ a, F w a ∂μ` is the integral of the `j`-th derivatives. No bounds on
+the derivatives of `F` are needed. -/
+theorem iteratedDeriv_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ} (hU : IsOpen U)
+    (hF_meas : ∀ w ∈ U, AEStronglyMeasurable (F w) μ)
+    (h_bound : ∀ w ∈ U, ∃ t ∈ 𝓝 w, ∃ bound : α → ℝ, Integrable bound μ ∧
+      ∀ᵐ a ∂μ, ∀ y ∈ t, ‖F y a‖ ≤ bound a)
+    (h_diff : ∀ᵐ a ∂μ, DifferentiableOn ℂ (F · a) U) (j : ℕ) {w : ℂ} (hw : w ∈ U) :
+    iteratedDeriv j (fun w ↦ ∫ a, F w a ∂μ) w = ∫ a, iteratedDeriv j (F · a) w ∂μ := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
+  induction j generalizing F w with
+  | zero => simp
+  | succ j ih =>
+    -- The first derivative at the points of `U`, by the case of one derivative near each point.
+    have hderiv : ∀ y ∈ U, deriv (fun w ↦ ∫ a, F w a ∂μ) y = ∫ a, deriv (F · a) y ∂μ := by
+      intro y hy
+      obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
+      exact (hasDerivAt_integral_of_dominated_of_differentiableOn (hU.inter isOpen_interior)
+        ⟨hy, mem_interior_iff_mem_nhds.2 ht⟩ (fun w hw ↦ hF_meas w hw.1)
+        (hFt.mono fun a ha w hw ↦ ha w (interior_subset hw.2)) hbound
+        (h_diff.mono fun a ha ↦ ha.mono inter_subset_left)).deriv
+    simp only [iteratedDeriv_succ']
+    rw [(eventuallyEq_of_mem (hU.mem_nhds hw) hderiv).iteratedDeriv_eq j]
+    refine ih (fun y hy ↦ ?_) (fun y hy ↦ ?_) (h_diff.mono fun a ha ↦ ha.deriv hU) hw
+    · exact aestronglyMeasurable_deriv_of_ae_differentiableAt
+        ((eventually_of_mem (hU.mem_nhds hy) hF_meas).filter_mono nhdsWithin_le_nhds).frequently
+        (h_diff.mono fun _ ha ↦ (ha y hy).differentiableAt (hU.mem_nhds hy))
+    · -- Cauchy's estimate on discs of a fixed radius bounds the derivatives near `y`.
+      obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
+      obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hy) ht)
+      have hsub : ∀ z ∈ ball y (r / 2), closedBall z (r / 2) ⊆ U ∩ t := fun z hz ζ hζ ↦
+        hrU (mem_ball.2 (by
+          linarith [dist_triangle ζ z y, mem_ball.1 hz, mem_closedBall.1 hζ]))
+      refine ⟨ball y (r / 2), ball_mem_nhds y (half_pos hr), fun a ↦ bound a / (r / 2),
+        hbound.div_const _, ?_⟩
+      filter_upwards [hFt, h_diff] with a hb hd z hz
+      exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (half_pos hr)
+        (hd.diffContOnCl_ball fun ζ hζ ↦ (hsub z hz hζ).1)
+        fun ζ hζ ↦ hb ζ (hsub z hz (sphere_subset_closedBall hζ)).2
 
 /-- **Analytic dependence of an integral on parameters.** Let `F x a` be complex differentiable
 in `x` on an open subset `s` of a finite-dimensional complex normed space, for almost every `a`,
