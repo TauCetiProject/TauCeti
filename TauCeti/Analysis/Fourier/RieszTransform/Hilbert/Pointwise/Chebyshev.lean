@@ -34,7 +34,7 @@ The functions on `(-1, 1)` are written as indicators, extended by `0` to the rea
 
 ## Main results
 
-* `TauCeti.hasHilbertTransformAt_indicator_sqrt_inv`: the Hilbert transform of
+* `TauCeti.hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv`: the Hilbert transform of
   `(1 - y²)^{-1/2}` on `(-1, 1)` is `0` in `(-1, 1)`.
 * `TauCeti.hasHilbertTransformAt_chebyshevT_div_sqrt`: the Hilbert transform of
   `Tₙ(y) (1 - y²)^{-1/2}` on `(-1, 1)` is `-U_{n-1}`.
@@ -137,8 +137,8 @@ private theorem integral_inv_sub_mul_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {a b
 
 /-- For small `ε`, the truncated Hilbert transform of the inverse square root weight at `x` is
 `π⁻¹ (1 - x²)^{-1/2} (log D(x - ε) - log D(x + ε))`. -/
-private theorem hilbertTruncated_indicator_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {ε : ℝ} (hε : 0 < ε)
-    (h₁ : -1 ≤ x - ε) (h₂ : x + ε ≤ 1) :
+private theorem hilbertTruncated_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {ε : ℝ}
+    (hε : 0 < ε) (h₁ : -1 ≤ x - ε) (h₂ : x + ε ≤ 1) :
     hilbertTruncated ((Ioo (-1 : ℝ) 1).indicator fun y ↦ √(1 - y ^ 2)⁻¹) ε x =
       Real.pi⁻¹ * ((√(1 - x ^ 2))⁻¹ *
         (Real.log (chebyshevDenom x (x - ε)) - Real.log (chebyshevDenom x (x + ε)))) := by
@@ -174,7 +174,7 @@ private theorem hilbertTruncated_indicator_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1
 
 /-- The Hilbert transform of the inverse square root weight `(1 - y²)^{-1/2}` on `(-1, 1)` vanishes
 in `(-1, 1)` (King (11.55)). -/
-theorem hasHilbertTransformAt_indicator_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) :
+theorem hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasHilbertTransformAt ((Ioo (-1 : ℝ) 1).indicator fun y ↦ √(1 - y ^ 2)⁻¹) 0 x := by
   rw [hasHilbertTransformAt_iff_tendsto]
   have hD := (chebyshevDenom_pos hx (Ioo_subset_Icc_self hx)).ne'
@@ -192,7 +192,7 @@ theorem hasHilbertTransformAt_indicator_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) :
   filter_upwards [Ioo_mem_nhdsGT (lt_min (neg_lt_iff_pos_add'.1 hx.1) (sub_pos.2 hx.2))]
     with ε hε
   obtain ⟨h₁, h₂⟩ := lt_min_iff.1 hε.2
-  rw [hilbertTruncated_indicator_sqrt_inv hx hε.1 (by linarith) (by linarith)]
+  rw [hilbertTruncated_indicator_sqrt_one_sub_sq_inv hx hε.1 (by linarith) (by linarith)]
   simp [sub_eq_add_neg]
 
 /-! ### The Chebyshev polynomials -/
@@ -221,7 +221,7 @@ theorem hasHilbertTransformAt_chebyshevT_div_sqrt (n : ℕ) (hx : x ∈ Ioo (-1 
       (-(Chebyshev.U ℝ ((n : ℤ) - 1)).eval x) x := by
   have h₀ : HasHilbertTransformAt
       ((Ioo (-1 : ℝ) 1).indicator fun y ↦ (Chebyshev.T ℝ 0).eval y / √(1 - y ^ 2)) 0 x := by
-    simpa [Real.sqrt_inv] using hasHilbertTransformAt_indicator_sqrt_inv hx
+    simpa [Real.sqrt_inv] using hasHilbertTransformAt_indicator_sqrt_one_sub_sq_inv hx
   have hint (m : ℤ) := integrable_indicator_mul_sqrt_inv (Polynomial.continuous (Chebyshev.T ℝ m))
   induction n using Nat.twoStepInduction with
   | zero => simpa using h₀

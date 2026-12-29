@@ -28,7 +28,7 @@ For the latter, let `I = ∑ₙ P_{n-1}(z) Xⁿ / n` be the primitive of `G`. Th
 
 ## Main results
 
-* `TauCeti.mk_legP_sq_mul_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1`.
+* `TauCeti.mul_mk_legP_sq_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1`.
 * `TauCeti.legendreW_eq_sum_range_mul`: the polynomial `Wₙ` as a sum of products of Legendre
   polynomials.
 
@@ -55,47 +55,50 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [CharZero K]
 
+/-- The formal generating function of the Legendre polynomials is the formal binomial power
+`(1 - 2zX + X²)^{-1/2}`. -/
+private theorem mk_legP_eq_binomialPow (z : K) :
+    (PowerSeries.mk fun n => ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2)) =
+      (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 : PowerSeries K).binomialPow
+        (-(1 / 2) : K) := by
+  simp only [← mk_eval_gegenbauer, eval_gegenbauer_one_div_two]
+
 /-- The formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` of the Legendre polynomials satisfies
 `(1 - 2zX + X²) G² = 1` in `K⟦X⟧`: `G` is the formal power series of `(1 - 2zX + X²)^{-1/2}`. -/
-theorem mk_legP_sq_mul_eq_one (z : K) :
+theorem mul_mk_legP_sq_eq_one (z : K) :
     (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
         (PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2)) ^ 2 = 1 := by
-  set Q : PowerSeries K := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2
-  have hG : (PowerSeries.mk fun n =>
-      ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2)) =
-        Q.binomialPow (-(1 / 2) : K) := by
-    simp only [Q, ← mk_eval_gegenbauer, eval_gegenbauer_one_div_two]
-  rw [hG, mul_comm]
-  exact PowerSeries.pow_binomialPow_mul_eq_one (by simp [Q]) (by norm_num)
+  rw [mk_legP_eq_binomialPow, mul_comm]
+  exact PowerSeries.pow_binomialPow_mul_eq_one (by simp) (by norm_num)
 
-/-- If `(1 - 2zX + X²) G² = 1` and `I' = G`, then `(1 - 2zX + X²) (I G)' = (z - X) I G + 1`. -/
-private theorem derivative_mul_of_sq_mul_eq_one (z : K) {G I : PowerSeries K}
-    (hG : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) * G ^ 2 = 1)
+/-- If `I' = G` for the formal generating function `G = ∑ₙ Pₙ(z) Xⁿ`, then
+`(1 - 2zX + X²) (I G)' = (z - X) I G + 1`. -/
+private theorem mul_derivative_mul_mk_legP (z : K) {G I : PowerSeries K}
+    (hG : G = PowerSeries.mk fun n =>
+      ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2))
     (hI : PowerSeries.derivative I = G) :
     (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
         PowerSeries.derivative (I * G) =
       (PowerSeries.C z - PowerSeries.X) * (I * G) + 1 := by
-  have hG0 : G ≠ 0 := fun h => by simp [h] at hG
-  have hz : (PowerSeries.C (2 * z) : PowerSeries K) = 2 * PowerSeries.C z := by
-    rw [map_mul, map_ofNat]
-  have hODE : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
-      PowerSeries.derivative G = (PowerSeries.C z - PowerSeries.X) * G := by
-    have h := congrArg PowerSeries.derivative hG
-    rw [hz] at h ⊢
-    have h2 : PowerSeries.derivative (2 : PowerSeries K) = 0 := by
-      rw [← map_ofNat (PowerSeries.C (R := K)) 2, PowerSeries.derivative_C]
-    have h0 : (2 : PowerSeries K) ≠ 0 := by
-      rw [← map_ofNat (PowerSeries.C (R := K)) 2]
-      exact (map_ne_zero_iff _ PowerSeries.C_injective).2 two_ne_zero
-    simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub,
-      PowerSeries.derivative_C, PowerSeries.derivative_X, Derivation.map_one_eq_zero, h2,
-      smul_eq_mul, nsmul_eq_mul] at h
-    refine mul_left_cancel₀ (mul_ne_zero h0 hG0) ?_
-    push_cast at h
-    linear_combination h
+  have hsq := mul_mk_legP_sq_eq_one z
+  have hODE := PowerSeries.mul_derivative_binomialPow
+    (f := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) (by simp) (-(1 / 2) : K)
+  have hQ : PowerSeries.derivative
+      (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 : PowerSeries K) =
+        PowerSeries.C 2 * (PowerSeries.X - PowerSeries.C z) := by
+    simp only [map_mul, map_add, map_sub, Derivation.map_one_eq_zero, Derivation.leibniz,
+      Derivation.leibniz_pow, PowerSeries.derivative_X, PowerSeries.derivative_C, smul_eq_mul,
+      nsmul_eq_mul, Nat.cast_ofNat]
+    rw [map_ofNat PowerSeries.C 2]
+    ring
+  have h2 : PowerSeries.C (-(1 / 2) : K) * PowerSeries.C 2 = -1 := by
+    rw [← map_mul]
+    simp
+  rw [← mk_legP_eq_binomialPow, ← hG, hQ, PowerSeries.smul_eq_C_mul] at hODE
+  rw [← hG] at hsq
   rw [Derivation.leibniz, hI, smul_eq_mul, smul_eq_mul]
-  linear_combination I * hODE + hG
+  linear_combination I * hODE + hsq + I * G * (PowerSeries.X - PowerSeries.C z) * h2
 
 /-- **The polynomial `Wₙ` as a sum of products of Legendre polynomials** (DLMF 14.7.4):
 `Wₙ(z) = ∑_{j ≤ n} Pⱼ(z) P_{n-j}(z) / (j + 1)`. -/
@@ -116,7 +119,7 @@ theorem legendreW_eq_sum_range_mul (n : ℕ) (z : K) :
       ∑ j ∈ range (n + 1), p j * p (n - j) / (j + 1) := by
     rw [PowerSeries.coeff_mul, Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     simp [I, G, div_mul_eq_mul_div]
-  have hV := derivative_mul_of_sq_mul_eq_one z (mk_legP_sq_mul_eq_one z) hI
+  have hV := mul_derivative_mul_mk_legP z rfl hI
   have hrec (n : ℕ) : ((n : K) + 3) * PowerSeries.coeff (n + 3) (I * G) =
       (2 * n + 5) * z * PowerSeries.coeff (n + 2) (I * G) -
         ((n : K) + 2) * PowerSeries.coeff (n + 1) (I * G) := by
