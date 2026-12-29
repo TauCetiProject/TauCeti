@@ -22,6 +22,9 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
 
 * `Representation.baseChangeAlong`: the extension of scalars of `ρ` along `φ : A →+* B`.
 
+* `Representation.baseChangeAlgebraMapEquiv`: for the structure homomorphism of an algebra this
+  is `Representation.baseChange`.
+
 ## Main results
 
 * `Representation.baseChangeAlong_def`: `ρ.baseChangeAlong φ` agrees with `ρ.baseChange B` under
@@ -34,6 +37,7 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
 public section
 
 open TauCeti
+open scoped TensorProduct
 
 namespace Representation
 
@@ -64,6 +68,21 @@ theorem baseChangeAlong_apply (ρ : Representation A G V) (g : G) :
 theorem baseChangeAlong_apply_tmul (ρ : Representation A G V) (g : G) (b : B) (v : V) :
     ρ.baseChangeAlong φ g (TensorAlong.tmul b v) = TensorAlong.tmul b (ρ g v) := by
   rw [baseChangeAlong_apply, TensorAlong.map_tmul]
+
+/-- **Extension of scalars along the structure homomorphism of an algebra** is
+`Representation.baseChange`, by the identity on pure tensors. -/
+def baseChangeAlgebraMapEquiv [Algebra A B] (ρ : Representation A G V) :
+    (ρ.baseChange B).Equiv (ρ.baseChangeAlong (algebraMap A B)) :=
+  .mk (TensorAlong.algebraMapEquiv A B V) fun g ↦ LinearMap.ext fun x ↦ by
+    induction x using TensorProduct.inductionOn with
+    | tmul b v => simp
+    | add x y hx hy => rw [map_add, hx, hy, map_add]
+
+/-- The comparison with `Representation.baseChange` is the identity on pure tensors. -/
+@[simp]
+theorem baseChangeAlgebraMapEquiv_tmul [Algebra A B] (ρ : Representation A G V) (b : B) (v : V) :
+    ρ.baseChangeAlgebraMapEquiv (b ⊗ₜ[A] v) = (TensorAlong.tmul b v : TensorAlong _ V) :=
+  TensorAlong.algebraMapEquiv_tmul b v
 
 end Semiring
 

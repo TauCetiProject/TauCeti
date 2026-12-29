@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.BaseChange.Along
+public import TauCeti.RepresentationTheory.Smooth.Admissible
+import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
 # Change of coefficients for smooth representations
@@ -24,6 +27,9 @@ vector of `V^W` is invariant as soon as it is fixed by representatives of the fi
 of `W`, and flat base change preserves vectors cut out by finitely many elements
 (`Representation.mem_range_lTensor_subtype_of_finite`).
 
+If `B` is faithfully flat over `A`, for instance for an extension of fields, then `B ⊗_A V` is
+smooth, respectively admissible, exactly when `V` is.
+
 ## Main results
 
 * `Representation.stabilizer_le_stabilizer_baseChange_tmul`: the stabilizer of `b ⊗ v` contains
@@ -36,6 +42,9 @@ of `W`, and flat base change preserves vectors cut out by finitely many elements
   flat `B`, `B ⊗_A V^G → (B ⊗_A V)^G` is bijective.
 * `Representation.invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact`: for a compact
   subgroup `U` and flat `B`, `B ⊗_A V^U → (B ⊗_A V)^U` is bijective.
+* `Representation.isSmooth_baseChange_iff`, `Representation.isAdmissible_baseChange_iff`:
+  faithfully flat base change preserves and reflects smoothness and admissibility;
+  `Representation.isAdmissible_baseChangeAlong_iff` is the form for a homomorphism of fields.
 -/
 
 public section
@@ -150,5 +159,47 @@ theorem invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact (hU : IsComp
     invariantsBaseChangeMap_comp_subtype_surjective_of_isCompact hU⟩
 
 end Invariants
+
+/-! ### Faithfully flat base change -/
+
+section FaithfullyFlat
+
+variable {A : Type*} (B : Type*) {G V : Type*} [CommRing A] [CommRing B] [Algebra A B]
+  [Module.FaithfullyFlat A B] [Group G] [AddCommGroup V] [Module A V] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+
+/-- **Faithfully flat base change preserves and reflects smoothness.** -/
+@[simp]
+theorem isSmooth_baseChange_iff (ρ : Representation A G V) :
+    IsSmooth (ρ.baseChange B) ↔ IsSmooth ρ := by
+  refine ⟨fun h ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  -- The vectors `v` and `1 ⊗ v` have the same stabilizer.
+  have hv : ρ.stabilizer v = (ρ.baseChange B).stabilizer (1 ⊗ₜ v) := by
+    ext g
+    rw [mem_stabilizer, mem_stabilizer, baseChange_apply, LinearMap.baseChange_tmul]
+    exact (Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) V).eq_iff.symm
+  exact hv ▸ IsSmooth.isOpen_stabilizer _
+
+/-- **Faithfully flat base change preserves and reflects admissibility.** -/
+@[simp]
+theorem isAdmissible_baseChange_iff (ρ : Representation A G V) :
+    IsAdmissible (ρ.baseChange B) ↔ IsAdmissible ρ := by
+  rw [isAdmissible_iff, isAdmissible_iff, isSmooth_baseChange_iff]
+  refine and_congr_right fun _ ↦ forall₂_congr fun U hU ↦ ?_
+  have e := LinearEquiv.ofBijective _
+    (invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact (ρ := ρ) (B := B) hU)
+  rw [← baseChange_comp, ← Module.Finite.equiv_iff e]
+  exact ⟨fun _ ↦ .of_finite_tensorProduct_of_faithfullyFlat B, fun _ ↦ inferInstance⟩
+
+/-- Extension of scalars along a homomorphism of fields preserves and reflects admissibility. -/
+@[simp]
+theorem isAdmissible_baseChangeAlong_iff {k L W : Type*} [Field k] [Field L] [AddCommGroup W]
+    [Module k W] (φ : k →+* L) (ρ : Representation k G W) :
+    IsAdmissible (ρ.baseChangeAlong φ) ↔ IsAdmissible ρ :=
+  letI := φ.toAlgebra
+  (ρ.baseChangeAlgebraMapEquiv (B := L)).isAdmissible_iff.symm.trans
+    (isAdmissible_baseChange_iff L ρ)
+
+end FaithfullyFlat
 
 end Representation
