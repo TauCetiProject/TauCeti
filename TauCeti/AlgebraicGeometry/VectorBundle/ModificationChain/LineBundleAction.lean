@@ -52,6 +52,8 @@ variable {U V : Fin k → X.Opens}
 /-- Line bundles act on chains of modifications by tensoring the bundles and the modifications:
 `L ⊙ₗ (E₀ ⤳ ⋯ ⤳ E_k)` is `L ⊗ E₀ ⤳ ⋯ ⤳ L ⊗ E_k`. -/
 instance : MonoidalLeftAction (InvertibleSheaf X) (ModificationChain n U) where
+  -- In each `exact` of the data fields, the finite locally free sheaf underlying `L ⊙ₗ C.bundle j` is
+  -- `L ⊗ C.bundle j`, by definition (`FixedRank.actionObj_obj`).
   actionObj L C := {
     bundle j := L ⊙ₗ C.bundle j
     modification j :=
@@ -124,13 +126,16 @@ lemma actionHomRight_app (L : InvertibleSheaf X) {C D : ModificationChain n U} (
     (L ⊴ₗ φ).app j = (InvertibleSheaf.toFiniteLocallyFree X).obj L ◁ φ.app j :=
   (rfl)
 
+/-! In the proofs of the next four lemmas, the structure isomorphisms of the action are given by
+`isoMk`, by definition of the action. -/
+
 /-- The associativity isomorphism of the action is the associator at every bundle. -/
 @[simp]
 lemma actionAssocIso_hom_app (L M : InvertibleSheaf X) (C : ModificationChain n U)
     (j : Fin (k + 1)) :
     (αₗ L M C).hom.app j = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M) (C.bundle j).obj).hom :=
-  congrArg Iso.hom (actionAssocIso_eq L M (C.bundle j).obj)
+  (isoMk_hom_app _ _ j).trans (congrArg Iso.hom (actionAssocIso_eq L M (C.bundle j).obj))
 
 /-- The inverse of the associativity isomorphism is the inverse associator at every bundle. -/
 @[simp]
@@ -138,19 +143,19 @@ lemma actionAssocIso_inv_app (L M : InvertibleSheaf X) (C : ModificationChain n 
     (j : Fin (k + 1)) :
     (αₗ L M C).inv.app j = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M) (C.bundle j).obj).inv :=
-  congrArg Iso.inv (actionAssocIso_eq L M (C.bundle j).obj)
+  (isoMk_inv_app _ _ j).trans (congrArg Iso.inv (actionAssocIso_eq L M (C.bundle j).obj))
 
 /-- The unit isomorphism of the action is the left unitor at every bundle. -/
 @[simp]
 lemma actionUnitIso_hom_app (C : ModificationChain n U) (j : Fin (k + 1)) :
     (λₗ[InvertibleSheaf X] C).hom.app j = (λ_ (C.bundle j).obj).hom :=
-  congrArg Iso.hom (actionUnitIso_eq (C.bundle j).obj)
+  (isoMk_hom_app _ _ j).trans (congrArg Iso.hom (actionUnitIso_eq (C.bundle j).obj))
 
 /-- The inverse of the unit isomorphism is the inverse left unitor at every bundle. -/
 @[simp]
 lemma actionUnitIso_inv_app (C : ModificationChain n U) (j : Fin (k + 1)) :
     (λₗ[InvertibleSheaf X] C).inv.app j = (λ_ (C.bundle j).obj).inv :=
-  congrArg Iso.inv (actionUnitIso_eq (C.bundle j).obj)
+  (isoMk_inv_app _ _ j).trans (congrArg Iso.inv (actionUnitIso_eq (C.bundle j).obj))
 
 section Functoriality
 
@@ -232,7 +237,10 @@ def pullbackActionIso (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ 
       -- The bundles and modifications of both chains are those of the lemma, by definition.
       pullbackOpenHom_tensorOpenIso_lineBundle g (h j) L (C.modification j) _
         (pullback_obj_modification_hom g h C j))
-    fun φ ↦ hom_ext fun j ↦ pullbackLineBundleTensorIso_hom_naturality_right g L (φ.app j)
+    fun φ ↦ hom_ext fun j ↦
+      -- The components of both composites are those of the lemma, by definition (`comp_app`,
+      -- `isoMk_hom_app`, `pullback_map_app`, `actionHomRight_app`).
+      pullbackLineBundleTensorIso_hom_naturality_right g L (φ.app j)
 
 /-- The comparison `pullbackActionIso` is `pullbackLineBundleTensorIso` on every bundle. -/
 @[simp]
@@ -260,6 +268,9 @@ lemma pullbackActionIso_hom_naturality (g : Y ⟶ X) {W : Fin k → Y.Opens}
     (pullback g h).map (u ⊵ₗ C) ≫ (pullbackActionIso g h M).hom.app C =
       (pullbackActionIso g h L).hom.app C ≫
         (InvertibleSheaf.pullback g).map u ⊵ₗ (pullback g h).obj C :=
+  -- The components of both composites are those of the lemma, by definition (`comp_app`,
+  -- `pullback_map_app`, `actionHomLeft_app`, `pullbackActionIso_hom_app_app`). These lemmas do not
+  -- rewrite here, because the source of `pullbackActionIso` is a value of a composite functor.
   hom_ext fun j ↦ pullbackLineBundleTensorIso_hom_naturality_left g u (C.bundle j).obj
 
 /-- The comparison `pullbackActionIso` for `L ⊗ M` is the one for `M` followed by the one for `L`,

@@ -216,24 +216,28 @@ theorem actionHomRight_hom (L : InvertibleSheaf X) {E F : FixedRank X r} (φ : E
 /-- The associativity isomorphism of the action is the associator of the tensor product. -/
 theorem actionAssocIso_hom_hom (L M : InvertibleSheaf X) (E : FixedRank X r) :
     (αₗ L M E).hom.hom = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
-      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).hom :=
-  congrArg Iso.hom (actionAssocIso_eq L M E.obj)
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).hom := by
+  rw [ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionAssocIso,
+    ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, actionAssocIso_eq]
 
 /-- The inverse of the associativity isomorphism of the action is the inverse associator. -/
 theorem actionAssocIso_inv_hom (L M : InvertibleSheaf X) (E : FixedRank X r) :
     (αₗ L M E).inv.hom = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
-      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).inv :=
-  congrArg Iso.inv (actionAssocIso_eq L M E.obj)
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).inv := by
+  rw [ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionAssocIso,
+    ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom, actionAssocIso_eq]
 
 /-- The unit isomorphism of the action is the left unitor of the tensor product. -/
 theorem actionUnitIso_hom_hom (E : FixedRank X r) :
-    (λₗ[InvertibleSheaf X] E).hom.hom = (λ_ E.obj).hom :=
-  congrArg Iso.hom (actionUnitIso_eq E.obj)
+    (λₗ[InvertibleSheaf X] E).hom.hom = (λ_ E.obj).hom := by
+  rw [ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionUnitIso,
+    ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, actionUnitIso_eq]
 
 /-- The inverse of the unit isomorphism of the action is the inverse left unitor. -/
 theorem actionUnitIso_inv_hom (E : FixedRank X r) :
-    (λₗ[InvertibleSheaf X] E).inv.hom = (λ_ E.obj).inv :=
-  congrArg Iso.inv (actionUnitIso_eq E.obj)
+    (λₗ[InvertibleSheaf X] E).inv.hom = (λ_ E.obj).inv := by
+  rw [ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionUnitIso,
+    ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom, actionUnitIso_eq]
 
 /-- Acting by `L` is the twist by `L`: the braiding `L ⊗ E ≅ E ⊗ L`. -/
 def actionObjIsoTwist (L : InvertibleSheaf X) (E : FixedRank X r) : L ⊙ₗ E ≅ E.twist L :=

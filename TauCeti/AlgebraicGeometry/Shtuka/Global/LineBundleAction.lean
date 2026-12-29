@@ -159,6 +159,7 @@ theorem pullbackSndTensorIso_hom_naturality_right (L : InvertibleSheaf X) (a : A
       (FiniteLocallyFreeSheaf.pullback g).map ((pullbackSnd f T).obj L ◁ a) ≫
         (pullbackSndTensorIso w L ψ).hom := by
   simp only [pullbackSndTensorIso, Functor.tensorObjIso_hom, Iso.app_hom]
+  -- The lemma has `(𝟭 _).map b` in place of `b`; the two agree by definition (`Functor.id_map`).
   exact Functor.tensorObjHom_comp_map_whiskerLeft (G := 𝟭 _) _ h
 
 /-- Tensoring `φ` with `L ⊗ M` is tensoring it with `M` and then with `L`. -/
@@ -296,7 +297,9 @@ instance : MonoidalLeftActionStruct (InvertibleSheaf X) (GlobalShtuka ha c n x) 
   letI := chainAction (c := c) (n := n) (x := x)
   { actionObj L E := mk (L ⊙ₗ E.chain) (L.pullbackSndTensorIso
       (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) E.frobeniusIso)
-    -- The proofs are `by` blocks because they use private lemmas and this body is exposed.
+    -- The proofs are `by` blocks because they use private lemmas and this body is exposed. In each
+    -- `exact`, the bundles of `L ⊙ₗ E.chain` are `L_S ⊗ E_j`, by definition of `chainAction`
+    -- (`ModificationChain.actionObj_bundle`).
     actionHomLeft u E := homMk (u ⊵ₗ E.chain) (by
       rw [mk_pullbackSndTensorIso_frobeniusIso, mk_pullbackSndTensorIso_frobeniusIso,
         chainAction_actionHomLeft_app, chainAction_actionHomLeft_app]
@@ -478,6 +481,7 @@ private def restrictActionObjIso (h : ∀ j, legsCompl d y j ≤ legsCompl c x j
       ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain) <| by
     rw [restrict_obj_frobeniusIso, actionObj_frobeniusIso, actionObj_frobeniusIso,
       restrict_obj_frobeniusIso]
+    -- The bundles of `restrict h E` are those of `E`, by definition (`restrict_obj_chain`).
     exact Functor.comp_eq_map_comp_of_eq_id _ _ (ModificationChain.restrict_μₗ_app h _ _ _)
       (ModificationChain.restrict_μₗ_app h _ _ _)
 
@@ -493,16 +497,13 @@ private theorem restrictActionObjIso_inv_hom_hom (h : ∀ j, legsCompl d y j ≤
       ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain :=
   isoMk_inv_hom_hom _ _
 
-/-- Change of legs is equivariant for the action of line bundles on `X`. On the underlying chains
-the comparisons are those of `ModificationChain.restrictLeftLinear`. -/
--- The body is not exposed because it uses private declarations.
-@[no_expose]
-instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
-    (restrict (ha := ha) (n := n) h).LeftLinear (InvertibleSheaf X) where
+/-- The lax half of `restrictLeftLinear`. In each `exact`, the bundles of `restrict h E` are those of
+`E`, and `L` acts on a morphism of chains by tensoring its components, both by definition
+(`restrict_obj_chain`, `ModificationChain.actionHomRight_app`). -/
+@[instance_reducible]
+private def restrictLaxLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
+    (restrict (ha := ha) (n := n) h).LaxLeftLinear (InvertibleSheaf X) where
   μₗ L E := (restrictActionObjIso h L E).hom
-  δₗ L E := (restrictActionObjIso h L E).inv
-  μₗ_comp_δₗ _ _ := Iso.hom_inv_id _
-  δₗ_comp_μₗ _ _ := Iso.inv_hom_id _
   -- On chains, naturality is that of the comparisons of `ModificationChain.restrict h`.
   μₗ_naturality_left u E := (forget ha d n y).map_injective <| by
     simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
@@ -512,18 +513,8 @@ instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
     simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
       actionHomRight_hom_hom, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom]
     exact μₗ_naturality_right (ModificationChain.restrict h) _ φ.hom.hom
-  δₗ_naturality_left u E := (forget ha d n y).map_injective <| by
-    simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
-      actionHomLeft_hom_hom, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom]
-    exact δₗ_naturality_left (ModificationChain.restrict h) _ E.chain
-  δₗ_naturality_right L _ _ φ := (forget ha d n y).map_injective <| by
-    simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
-      actionHomRight_hom_hom, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom]
-    exact δₗ_naturality_right (ModificationChain.restrict h) _ φ.hom.hom
   -- On every bundle the comparisons are identities, so that the coherence axioms compare a
-  -- structure isomorphism of the action with itself. In each `exact`, the bundles of `restrict h E`
-  -- are those of `E`, and `L` acts on a morphism of chains by tensoring its components, both by
-  -- definition (`restrict_obj_chain`, `ModificationChain.actionHomRight_app`).
+  -- structure isomorphism of the action with itself.
   μₗ_associativity L M E := hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom,
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
@@ -535,17 +526,27 @@ instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
       actionUnitIso_hom_hom_hom_app]
     exact (Category.id_comp _).symm
-  δₗ_associativity L M E := hom_ext fun j ↦ by
-    simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom,
-      ModificationChain.restrict_δₗ_app, ModificationChain.restrict_map_app,
-      actionAssocIso_hom_hom_hom_app, actionHomRight_hom_hom]
-    exact Category.comp_eq_comp_comp_of_eq_id rfl rfl (whiskerLeft_id _
-      ((InvertibleSheaf.pullbackSnd f S).obj M ⊗ (E.chain.bundle j).obj)) rfl
-  δₗ_unitality_inv E := hom_ext fun j ↦ by
-    simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom,
-      ModificationChain.restrict_δₗ_app, ModificationChain.restrict_map_app,
-      actionUnitIso_inv_hom_hom_app]
-    exact (Category.comp_id _).symm
+
+private theorem isIso_restrictLaxLeftLinear_μₗ (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
+    letI := restrictLaxLeftLinear (ha := ha) (n := n) h
+    ∀ (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x), IsIso (μₗ (restrict h) L E) :=
+  fun L E ↦ (restrictActionObjIso h L E).isIso_hom
+
+/-- Change of legs is equivariant for the action of line bundles on `X`. On the underlying chains
+the comparisons are those of `ModificationChain.restrictLeftLinear`. -/
+-- The body is not exposed because it uses private declarations.
+@[no_expose]
+instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
+    (restrict (ha := ha) (n := n) h).LeftLinear (InvertibleSheaf X) :=
+  letI := restrictLaxLeftLinear (ha := ha) (n := n) h
+  haveI := isIso_restrictLaxLeftLinear_μₗ (ha := ha) (n := n) h
+  .ofLaxLeftLinear _
+
+private theorem restrict_μₗ (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) (L : InvertibleSheaf X)
+    (E : GlobalShtuka ha c n x) : μₗ (restrict h) L E = (restrictActionObjIso h L E).hom :=
+  letI := restrictLaxLeftLinear (ha := ha) (n := n) h
+  haveI := isIso_restrictLaxLeftLinear_μₗ (ha := ha) (n := n) h
+  Functor.LeftLinear.ofLaxLeftLinear_μₗ _ L E
 
 /-- On chains, the comparison `L ⊙ₗ restrict h E ⟶ restrict h (L ⊙ₗ E)` is that of
 `ModificationChain.restrict h`. It is the identity on every bundle. -/
@@ -553,8 +554,8 @@ instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
 theorem restrict_μₗ_hom_hom (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) (L : InvertibleSheaf X)
     (E : GlobalShtuka ha c n x) :
     (μₗ (restrict h) L E).hom.hom = μₗ (ModificationChain.restrict h)
-      ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain :=
-  restrictActionObjIso_hom_hom_hom h L E
+      ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain := by
+  rw [restrict_μₗ, restrictActionObjIso_hom_hom_hom]
 
 /-- On chains, the comparison `restrict h (L ⊙ₗ E) ⟶ L ⊙ₗ restrict h E` is that of
 `ModificationChain.restrict h`. It is the identity on every bundle. -/
@@ -562,8 +563,11 @@ theorem restrict_μₗ_hom_hom (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) 
 theorem restrict_δₗ_hom_hom (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) (L : InvertibleSheaf X)
     (E : GlobalShtuka ha c n x) :
     (δₗ (restrict h) L E).hom.hom = δₗ (ModificationChain.restrict h)
-      ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain :=
-  restrictActionObjIso_inv_hom_hom h L E
+      ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) E.chain := by
+  have h' : δₗ (restrict h) L E = (restrictActionObjIso h L E).inv := by
+    rw [← cancel_epi (restrictActionObjIso h L E).hom, Iso.hom_inv_id, ← restrict_μₗ,
+      Functor.LeftLinear.μₗ_comp_δₗ]
+  rw [h', restrictActionObjIso_inv_hom_hom]
 
 end Restrict
 
@@ -579,19 +583,24 @@ private def ofBundleActionObjIso (L : InvertibleSheaf X) (V : FixedRank X n) :
       (Category.id_comp _).trans ((Category.comp_id _).symm.trans
         (congrArg (_ ≫ ·) (ModificationChain.actionObj_const_modification_hom _ _ j).symm))) <| by
     rw [ofBundle_obj_frobeniusIso, actionObj_frobeniusIso, ofBundle_obj_frobeniusIso]
+    -- By definition, the components of the isomorphism of chains are `pullbackLineBundleTensorIso`
+    -- (`ModificationChain.isoMk_hom_app`) and the bundles of a constant shtuka are the pullbacks of
+    -- the given bundle (`ofBundle_obj_chain`). The latter keeps the former from rewriting.
     exact InvertibleSheaf.pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom _ L V.obj
 
 private theorem ofBundleActionObjIso_hom_app (L : InvertibleSheaf X) (V : FixedRank X n)
     (j : Fin (m + 1)) :
     (ofBundleActionObjIso (ha := ha) (c := c) (x := x) L V).hom.hom.hom.app j =
       (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj).hom :=
-  congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
+    (ModificationChain.isoMk_hom_app _ _ j)
 
 private theorem ofBundleActionObjIso_inv_app (L : InvertibleSheaf X) (V : FixedRank X n)
     (j : Fin (m + 1)) :
     (ofBundleActionObjIso (ha := ha) (c := c) (x := x) L V).inv.hom.hom.app j =
       (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj).inv :=
-  congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
+    (ModificationChain.isoMk_inv_app _ _ j)
 
 /-- The oplax half of `ofBundleLeftLinear`. On every bundle the axioms are those of
 `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`. In each `exact`, the bundles of a constant
