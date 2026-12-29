@@ -19,8 +19,8 @@ coarser than `l`. This reduces statements about arbitrary filters to statements 
 
 ## Main results
 
-* `TendstoLocallyUniformly.exists_isCountablyGenerated_le`: a countably generated filter
-  coarser than `l` along which the convergence still holds.
+* `TendstoLocallyUniformly.exists_isCountablyGenerated_tendstoLocallyUniformly`: a
+  countably generated filter coarser than `l` along which the convergence still holds.
 -/
 
 public section
@@ -32,7 +32,7 @@ open scoped Uniformity
 uniformly along `l`, on a weakly locally compact, σ-compact space and with values in a space whose
 uniformity is countably generated, then the convergence holds along a countably generated filter
 `l'` coarser than `l`. -/
-theorem TendstoLocallyUniformly.exists_isCountablyGenerated_le {ι α β : Type*}
+theorem TendstoLocallyUniformly.exists_isCountablyGenerated_tendstoLocallyUniformly {ι α β : Type*}
     [TopologicalSpace α] [WeaklyLocallyCompactSpace α] [SigmaCompactSpace α] [UniformSpace β]
     [(𝓤 β).IsCountablyGenerated] {F : ι → α → β} {f : α → β} {l : Filter ι}
     (h : TendstoLocallyUniformly F f l) :

@@ -281,7 +281,7 @@ theorem tendsto_hamiltonianAction_comp_add {ι : Type*} {l : Filter ι}
     Tendsto (fun k ↦ ω.hamiltonianAction H fun t ↦ u k (s + σ k, t)) l
       (𝓝 (ω.hamiltonianAction H fun t ↦ g (s, t))) := by
   -- Pass to a countably generated filter coarser than `l`, along which subsequences suffice.
-  obtain ⟨l₀, _, hl₀, hug⟩ := hug.exists_isCountablyGenerated_le
+  obtain ⟨l₀, _, hl₀, hug⟩ := hug.exists_isCountablyGenerated_tendstoLocallyUniformly
   let S := {k | ω.IsFloerHalfCylinder H J K E a x (u k)}
   refine Tendsto.mono_left ?_ (le_inf (le_inf hl₀ hσ.le_comap) (le_principal_iff.2 hu) :
     l ≤ l₀ ⊓ comap σ atTop ⊓ 𝓟 S)
