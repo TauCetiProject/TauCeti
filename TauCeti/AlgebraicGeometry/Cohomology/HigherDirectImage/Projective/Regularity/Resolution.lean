@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Single
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Regularity.Basic
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparate
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # Quillen's resolution of a regular sheaf on a projective bundle

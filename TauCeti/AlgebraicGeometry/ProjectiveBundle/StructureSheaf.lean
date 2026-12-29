@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
-import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Pushforward
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.CategoryTheory.Monoidal.Mon.Unit

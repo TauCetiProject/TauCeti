@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
