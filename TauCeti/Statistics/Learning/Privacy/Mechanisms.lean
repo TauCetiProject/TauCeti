@@ -138,6 +138,30 @@ theorem isDifferentiallyPrivate_laplaceMechanism [DecidableEq X] (f : (Fin n →
   rw [div_le_iff₀ hb, mul_div_cancel₀ _ hε'.ne']
   exact hsens D D' hD
 
+/-- For `b > 0`, adding Laplace noise of scale `b` to `f` gives `ε`-local privacy when
+`|f x - f x'| / b ≤ ε` for every pair of inputs. For `b ≤ 0`, the measures are zero,
+so the privacy inequality holds trivially. -/
+theorem isLocallyPrivate_laplaceMeasure (f : X → ℝ) {b ε : ℝ}
+    (hsens : ∀ x x', |f x - f x'| / b ≤ ε) :
+    IsLocallyPrivate (fun x ↦ Probability.laplaceMeasure (f x) b) ε := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [Probability.laplaceMeasure_of_nonpos hb]
+  classical
+  have := Probability.isProbabilityMeasure_laplaceMeasure hb
+  -- one record, one coordinate: the Laplace mechanism, read off at its only coordinate
+  let g : (Fin 1 → X) → Fin 1 → ℝ := fun D _ ↦ f (D 0)
+  have hDP : IsDifferentiallyPrivate (laplaceMechanism g b) ε 0 :=
+    isDifferentiallyPrivate_laplaceMechanism_of_le g fun D D' _ ↦ by
+      simpa [g] using hsens (D 0) (D' 0)
+  have hLP : IsLocallyPrivate (fun x ↦ laplaceMechanism g b fun _ ↦ x) ε :=
+    isLocallyPrivate_iff_isDifferentiallyPrivate.2 <| by
+      convert hDP using 2 with D
+      simp only [laplaceMechanism_def, g]
+  convert hLP.postProcess (fun _ ↦ inferInstance)
+    (Kernel.deterministic (fun y : Fin 1 → ℝ ↦ y 0) (measurable_pi_apply 0)) using 2 with x
+  rw [Measure.deterministic_comp_eq_map, laplaceMechanism_def]
+  exact (measurePreserving_eval (fun _ : Fin 1 ↦ Probability.laplaceMeasure (f x) b) 0).map_eq.symm
+
 end Laplace
 
 /-! ### The exponential mechanism -/
