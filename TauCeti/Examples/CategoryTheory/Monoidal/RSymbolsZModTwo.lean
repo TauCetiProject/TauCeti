@@ -21,11 +21,11 @@ The labels are `ℤ/2`, written multiplicatively in Lean, with the group fusion 
 
 * R-symbols are determined by `R^{11}_0` (`R_injective`), and the possible values are the square
   roots of `F^{111}_1` (`range_R`). So there are R-symbols exactly when `F^{111}_1` is a square
-  (`nonempty_rSymbols_iff`), and over a domain the values are `r` and `-r` for a square root `r`
-  (`range_R_eq_pair`).
+  (`nonempty_rSymbols_iff`), and over a commutative ring without zero divisors the values are
+  `r` and `-r` for a square root `r` (`range_R_eq_pair`).
 * For `F^{111}_1 = 1` over `ℤ` the values are `1` and `-1`.
 * For `F^{111}_1 = -1` there are no R-symbols over `ℤ`, and over `ℤ[i]` the values are `i` and `-i`.
-* The symmetric braiding of `ℤ/2`-graded modules over a commutative ring has `R^{11}_0 = 1`
+* The braiding without signs of `ℤ/2`-graded modules over a commutative ring has `R^{11}_0 = 1`
   (`fusionBasis_rSymbols_R_one`), and the braiding of super modules has `R^{11}_0 = -1`
   (`fusionBasis_rSymbols_R_superSign`).
 -/
@@ -118,15 +118,9 @@ example (c : TwistingCocycle (Additive C₂) GaussianInt) (hc : w c = -1) (i j) 
 
 section CommRing
 
-variable (R : Type) [CommRing R]
+section superSign
 
-/-- The symmetric braiding of `ℤ/2`-graded modules over `R` has `R^{11}_0 = 1`. -/
-theorem fusionBasis_rSymbols_R_one (i j) :
-    letI := VecTwisted.braidedCategory (.ofBicharacter 1 : AbelianCocycle (Additive C₂) R)
-    ((VecTwisted.fusionBasis
-      (c := (.ofBicharacter 1 : AbelianCocycle (Additive C₂) R).toTwistingCocycle)).rSymbols
-        VecTwisted.isSplitSimpleFamily_freeDelta).R g g 1 i j = 1 :=
-  (VecTwisted.fusionBasis_rSymbols_R _ i j).trans (by simp)
+variable (R : Type*) [CommRing R]
 
 /-- The sign bicharacter of super modules over `R`: the Koszul bicharacter `koszulBicharUnits` of
 `ZMod 2`, on `Additive C₂`. -/
@@ -139,6 +133,20 @@ def superSign : AddChar (Additive C₂) (AddChar (Additive C₂) Rˣ) :=
 theorem superSign_apply (a b : Additive C₂) :
     superSign R a b = koszulBicharUnits R a.toMul.toAdd b.toMul.toAdd := by
   simp [superSign]
+
+end superSign
+
+-- `VecTwisted.fusionBasis_rSymbols_R` has the ring and the group in one universe.
+variable (R : Type) [CommRing R]
+
+/-- The braiding without signs of `ℤ/2`-graded modules over `R`, that is, for the bicharacter `1`,
+has `R^{11}_0 = 1`. -/
+theorem fusionBasis_rSymbols_R_one (i j) :
+    letI := VecTwisted.braidedCategory (.ofBicharacter 1 : AbelianCocycle (Additive C₂) R)
+    ((VecTwisted.fusionBasis
+      (c := (.ofBicharacter 1 : AbelianCocycle (Additive C₂) R).toTwistingCocycle)).rSymbols
+        VecTwisted.isSplitSimpleFamily_freeDelta).R g g 1 i j = 1 :=
+  (VecTwisted.fusionBasis_rSymbols_R _ i j).trans (by simp)
 
 /-- The braiding of super modules over `R` has `R^{11}_0 = -1`. -/
 theorem fusionBasis_rSymbols_R_superSign (i j) :

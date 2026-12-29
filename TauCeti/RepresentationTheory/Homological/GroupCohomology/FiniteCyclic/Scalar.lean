@@ -13,8 +13,8 @@ import TauCeti.Algebra.GroupAction.Trivial
 # Scalar associator classes for a group of order two
 
 For a group of order two, a normalized scalar associator has just one potentially
-nonidentity value, on the triple of nonidentity elements. The pentagon requires its
-square to be one (`TauCeti.groupCohomology.cyclicTwoScalar_pentagon`, with values in any monoid).
+nonidentity value, on the triple of nonidentity elements. If the square of this value is one,
+then the pentagon identity holds (`TauCeti.groupCohomology.cyclicTwoScalar_pentagon`).
 `TauCeti.groupCohomology.cyclicTwoH3Equiv` identifies the group
 of square roots of unity with ordinary third cohomology by this explicit cocycle.
 Even an unnormalized change of gauge cannot identify two distinct signs.
@@ -29,24 +29,25 @@ public section
 
 namespace TauCeti.groupCohomology
 
-section Monoid
+section MulOneClass
 
-variable {G M : Type*} [Group G] [DecidableEq G] [Monoid M]
+variable {G M : Type*} [DecidableEq G] [MulOneClass M]
 
 /-- The normalized function on triples with value `ζ` if all three elements are different from `1`,
 and `1` otherwise. For fixed `a b c` it is multiplicative in `ζ`. -/
-def cyclicTwoScalar (a b c : G) : M →* M :=
+def cyclicTwoScalar [One G] (a b c : G) : M →* M :=
   if a = 1 ∨ b = 1 ∨ c = 1 then 1 else .id M
 
 /-- The value of `cyclicTwoScalar`, including all three normalization conditions. -/
 @[simp]
-theorem cyclicTwoScalar_apply (a b c : G) (ζ : M) :
+theorem cyclicTwoScalar_apply [One G] (a b c : G) (ζ : M) :
     cyclicTwoScalar a b c ζ = if a = 1 ∨ b = 1 ∨ c = 1 then 1 else ζ := by
   simp [cyclicTwoScalar, DFunLike.ite_apply]
 
 /-- For a group of order two and `ζ * ζ = 1`, the values of `cyclicTwoScalar` at `ζ` satisfy the
 pentagon identity, that is, the `3`-cocycle identity for the trivial action. -/
-theorem cyclicTwoScalar_pentagon (hG : Nat.card G = 2) {ζ : M} (hζ : ζ * ζ = 1) (a b c d : G) :
+theorem cyclicTwoScalar_pentagon [Group G] (hG : Nat.card G = 2) {ζ : M} (hζ : ζ * ζ = 1)
+    (a b c d : G) :
     cyclicTwoScalar (a * b) c d ζ * cyclicTwoScalar a b (c * d) ζ =
       cyclicTwoScalar b c d ζ * cyclicTwoScalar a (b * c) d ζ * cyclicTwoScalar a b c ζ := by
   obtain ⟨g, hg, hu⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
@@ -56,7 +57,7 @@ theorem cyclicTwoScalar_pentagon (hG : Nat.card G = 2) {ζ : M} (hζ : ζ * ζ =
     rcases casesG c with rfl | rfl <;> rcases casesG d with rfl | rfl <;>
     simp [gg, hg, hζ]
 
-end Monoid
+end MulOneClass
 
 noncomputable section
 
