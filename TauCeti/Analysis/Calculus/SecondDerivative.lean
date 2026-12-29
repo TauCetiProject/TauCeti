@@ -381,6 +381,17 @@ theorem fderiv_apply_fderiv_fderiv_of_eventually_comp_eq {f : E → G} {φ : F �
   rw [eq_neg_iff_add_eq_zero, add_comm, ← fderiv_fderiv_comp_apply hf hφ, h0]
   simp
 
+/-- The second derivative of the slice `x ↦ f (x, b)` of a `C²` map on a product is the
+second derivative of `f` evaluated on directions in the first factor. -/
+theorem fderiv_fderiv_slice_left_apply {f : E × F → G} {a : E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (a, b)) (v w : E) :
+    fderiv 𝕜 (fderiv 𝕜 (fun x ↦ f (x, b))) a v w =
+      fderiv 𝕜 (fderiv 𝕜 f) (a, b) (v, 0) (w, 0) := by
+  have hD : fderiv 𝕜 (fun x : E ↦ (x, b)) = fun _ ↦ ContinuousLinearMap.inl 𝕜 E F :=
+    funext fun x ↦ (hasFDerivAt_prodMk_left x b).fderiv
+  simpa [Function.comp_def, hD] using fderiv_fderiv_comp_apply (φ := fun x : E ↦ (x, b)) hf
+    (contDiffAt_id.prodMk contDiffAt_const) v w
+
 /-- The second derivative of the restriction `y ↦ f (a, y)` of a `C²` map on a product to a fibre
 is the second derivative of `f` evaluated on fibre directions. -/
 theorem fderiv_fderiv_slice_right_apply {f : E × F → G} {a : E} {b : F}

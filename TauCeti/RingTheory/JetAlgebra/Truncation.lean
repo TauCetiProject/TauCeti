@@ -249,8 +249,8 @@ theorem homEquiv_comp_truncation_top_apply (g : ArcAlgebra R A →ₐ[R] T) (a :
 @[simp↓]
 theorem jetConstantCoeff_homEquiv_apply (g : JetAlgebra R A m →ₐ[R] T) (a : A) :
     PowerSeries.jetConstantCoeff T m (homEquiv R A m T g a) = g (projection R A m a) := by
-  rw [homEquiv_apply, map_sum, Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
-  simp [AdjoinRoot.algebraMap_eq]
+  rw [homEquiv_apply_eq_equivAlgHomAdjoinRoot, jetConstantCoeff_equivAlgHomAdjoinRoot_apply]
+  simp
 
 end CommSemiring
 

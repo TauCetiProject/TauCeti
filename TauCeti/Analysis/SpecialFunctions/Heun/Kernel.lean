@@ -208,14 +208,15 @@ private theorem exists_coordinate_derivative_relations {a θ φ : ℂ} {Z T : �
   have hTφ := ContDiffAt.uncurry_left (f := T) hT
   have hcos (c : ℂ) {x : ℂ} : ContDiffAt ℂ 2 (fun σ ↦ c * cos σ) x := by fun_prop
   have hsin (c : ℂ) {x : ℂ} : ContDiffAt ℂ 2 (fun σ ↦ c * sin σ) x := by fun_prop
-  obtain ⟨A1, A2⟩ := deriv_mul_eq_deriv_mul hZθ hTθ (hcos a) (hcos 1)
+  obtain ⟨A1, A2⟩ := deriv_and_deriv_deriv_mul_eq_of_eventuallyEq hZθ hTθ (hcos a) (hcos 1)
     (hrθ.mono fun σ h ↦ h.1.trans (by ring))
-  obtain ⟨B1, B2⟩ := deriv_mul_eq_deriv_mul (hZθ.sub contDiffAt_const)
+  obtain ⟨B1, B2⟩ := deriv_and_deriv_deriv_mul_eq_of_eventuallyEq (hZθ.sub contDiffAt_const)
     (hTθ.sub contDiffAt_const) (hsin ((1 - a) * sin φ ^ 2)) (hsin 1)
     (hrθ.mono fun σ h ↦ h.2.trans (by ring))
-  obtain ⟨C1, C2⟩ := deriv_mul_eq_deriv_mul hZφ hTφ (contDiffAt_const (c := a * cos θ ^ 2))
+  obtain ⟨C1, C2⟩ := deriv_and_deriv_deriv_mul_eq_of_eventuallyEq hZφ hTφ
+    (contDiffAt_const (c := a * cos θ ^ 2))
     (contDiffAt_const (c := (1 : ℂ))) (hrφ.mono fun σ h ↦ h.1.trans (by ring))
-  obtain ⟨D1, D2⟩ := deriv_mul_eq_deriv_mul (hZφ.sub contDiffAt_const)
+  obtain ⟨D1, D2⟩ := deriv_and_deriv_deriv_mul_eq_of_eventuallyEq (hZφ.sub contDiffAt_const)
     (hTφ.sub contDiffAt_const) (hsin ((1 - a) * sin θ ^ 2)) (hsin 1)
     (hrφ.mono fun σ h ↦ h.2.trans (by ring))
   simp only [deriv_const_mul_field', Complex.deriv_sin, Complex.deriv_cos', deriv.fun_neg',

@@ -189,7 +189,8 @@ variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedA
   {f g h k : 𝕜 → A} {x : 𝕜}
 
 /-- The first and second product rules on both sides of a local identity `f g = h k`. -/
-theorem deriv_mul_eq_deriv_mul (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x)
+theorem deriv_and_deriv_deriv_mul_eq_of_eventuallyEq
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x)
     (hh : ContDiffAt 𝕜 2 h x) (hk : ContDiffAt 𝕜 2 k x)
     (hrel : ∀ᶠ y in 𝓝 x, f y * g y = h y * k y) :
     deriv f x * g x + f x * deriv g x = deriv h x * k x + h x * deriv k x ∧

@@ -33,6 +33,8 @@ value at `b` is bounded by a constant multiple of the Gauss norm at `r`
 
 ## Main results
 
+* `PowerSeries.isUnit_evalAt_map_of_isUnit`: a bounded coefficient map sends formal units to
+  series with unit values on the open unit ball.
 * `PowerSeries.OnOpenDisc.hasSum_evalAt`: the series `∑ aₙ • bⁿ` converges to `f(b)`.
 * `PowerSeries.OnOpenDisc.evalAt_add`, `PowerSeries.OnOpenDisc.evalAt_smul`,
   `PowerSeries.OnOpenDisc.evalAt_sum` and `PowerSeries.OnOpenDisc.evalAt_mul`: evaluation
@@ -156,6 +158,21 @@ noncomputable def OnOpenDisc.evalAtHom (hb : ‖b‖ < R₀) : OnOpenDisc.subrin
 theorem OnOpenDisc.evalAtHom_apply (hb : ‖b‖ < R₀) (f : OnOpenDisc.subring R R₀) :
     OnOpenDisc.evalAtHom R hb f = (f : R⟦X⟧).evalAt b :=
   (rfl)
+
+/-- If a coefficient map has bounded image, a formal unit evaluates to a unit at every
+point of norm less than one in a complete normed algebra with bounded scalar action. -/
+theorem isUnit_evalAt_map_of_isUnit {S R A : Type*} [Semiring S] [NormedCommRing R]
+    [NormedRing A] [Algebra R A] [IsBoundedSMul R A] [CompleteSpace A]
+    {f : S →+* R} (hf : BddAbove (Set.range fun x ↦ ‖f x‖)) {g : PowerSeries S}
+    (hg : IsUnit g) {a : A} (ha : ‖a‖ < 1) : IsUnit ((map f g).evalAt a) := by
+  have disc (u : PowerSeries S) : map f u ∈ OnOpenDisc.subring R 1 := by
+    apply OnOpenDisc.mem_subring.mpr
+    apply onOpenDisc_of_bddAbove_norm_coeff
+    simpa only [Function.comp_def, coeff_map] using
+      hf.range_comp_right (fun n ↦ coeff n u)
+  simpa only [OnOpenDisc.evalAtHom_apply, RingHom.codRestrict_apply] using
+    (hg.map ((map f).codRestrict (OnOpenDisc.subring R 1) disc)).map
+      (OnOpenDisc.evalAtHom R ha)
 
 /-- On entire series, evaluation as series on an open disc is the evaluation of entire series. -/
 theorem OnOpenDisc.evalAtHom_comp_inclusion (hb : ‖b‖ < R₀) :

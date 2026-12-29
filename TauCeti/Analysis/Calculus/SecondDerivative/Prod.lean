@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.SecondDerivative
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -24,11 +23,6 @@ with `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` the derivatives of the two
 `∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. No
 symmetry of the second derivative is used, so the field `𝕜` is arbitrary.
 
-## Main results
-
-* `TauCeti.fderiv_fderiv_apply_one_zero_one_zero`: the second derivative in the first
-  coordinate direction is the second derivative of the first slice.
-* `ContDiffAt.deriv_deriv_comp_prodMk`: the second-order chain rule along `σ ↦ (x σ, y σ)`.
 -/
 
 public section
@@ -36,19 +30,6 @@ public section
 namespace TauCeti
 
 variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- The second derivative of a `C²` map `f` at `(a, b)` on `((1, 0), (1, 0))` is the second
-derivative of the slice `u ↦ f (u, b)` at `a`. -/
-theorem fderiv_fderiv_apply_one_zero_one_zero {f : 𝕜 × E → G} {a : 𝕜} {b : E}
-    (hf : ContDiffAt 𝕜 2 f (a, b)) :
-    fderiv 𝕜 (fderiv 𝕜 f) (a, b) (1, 0) (1, 0) = deriv (deriv fun u ↦ f (u, b)) a := by
-  have h := iteratedDeriv_two_comp (γ := fun u : 𝕜 ↦ (u, b)) (t := a) hf (by fun_prop)
-  have hd : deriv (fun u : 𝕜 ↦ (u, b)) = fun _ ↦ (1, 0) :=
-    funext fun u ↦ (hasDerivAt_prodMk_left u b).deriv
-  rw [iteratedDeriv_succ, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_one, hd,
-    deriv_const', map_zero, add_zero] at h
-  exact h.symm
 
 /-- **The second-order chain rule along a curve in `𝕜 × 𝕜`.** For `f` that is `C²` at
 `(x t, y t)` and `x`, `y` that are `C²` at `t`, the second derivative of `σ ↦ f (x σ, y σ)` is
@@ -78,7 +59,8 @@ theorem _root_.ContDiffAt.deriv_deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y 
   simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h
   rw [hv (deriv x t), hv (deriv (deriv x) t)] at h
   simp only [Function.comp_def, map_add, map_smul, add_apply, smul_apply,
-    fderiv_fderiv_apply_one_zero_one_zero hf, ← fderiv_fderiv_slice_right_apply hf (1 : 𝕜) 1,
+    ← fderiv_fderiv_slice_left_apply hf (1 : 𝕜) 1,
+    ← fderiv_fderiv_slice_right_apply hf (1 : 𝕜) 1,
     fderiv_fderiv_apply_one_one,
     fderiv_apply_mk_one_zero (hf.differentiableAt two_ne_zero),
     (hasDerivAt_slice_right (hf.differentiableAt two_ne_zero)).deriv.symm] at h
