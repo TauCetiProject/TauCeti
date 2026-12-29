@@ -85,7 +85,7 @@ theorem IsSample.isNontrivial {ι : K →+* A} {H : (S : Finset X) → CoordTens
     {W : Finset X → ℝ} {v : HeightOneSpectrum (𝓞 K)} {e : ℝ} {u : AbsoluteValue A ℝ}
     {P : (S : Finset X) → CoordTensor A S → WithBot ℝ} (h : IsSample ι H W v e u P) :
     u.IsNontrivial := by
-  -- Take `π ∈ K` with `0 < |π|_v < 1`; then `u (ι π) = |π|_v ^ e ≠ 1`.
+  -- Take `π ∈ K` with `0 < |π|_v < 1`; then `u (ι π) = |π|_v ^ e`, which is `1` only for `e = 0`.
   obtain ⟨π, hπ0, hπ1⟩ := (v.isNontrivial_adicAbv (K := K)
     (NumberField.HeightOneSpectrum.one_lt_absNorm_nnreal v)).exists_abv_lt_one
   -- `NumberField.HeightOneSpectrum.adicAbv K v` is defined as `v.adicAbv` at the base `N(v)`.
@@ -97,11 +97,9 @@ theorem IsSample.isNontrivial {ι : K →+* A} {H : (S : Finset X) → CoordTens
       (one_div_pos.2 (Nat.cast_pos.2 Module.finrank_pos))
   refine ⟨ι π, (map_ne_zero ι).2 hπ0, fun h1 => ?_⟩
   rw [h.map_apply] at h1
-  rcases lt_trichotomy e 0 with he | rfl | he
-  · exact (Real.one_lt_rpow_of_pos_of_lt_one_of_neg ha0 ha1 he).ne' h1
-  · -- There is no sample at `e = 0`, since `u 0 = 0` while `|0|_v ^ 0 = 1`.
-    simpa using h.map_apply 0
-  · exact (Real.rpow_lt_one ha0.le ha1 he).ne h1
+  -- So `e = 0`. There is no sample at `e = 0`, since `u 0 = 0` while `|0|_v ^ 0 = 1`.
+  obtain rfl := (Real.rpow_right_inj ha0 ha1.ne).1 (h1.trans (Real.rpow_zero _).symm)
+  simpa using h.map_apply 0
 
 /-- **Cut samples.** For `Y ⊆ X` and `g ≥ 0`, let `u` be an absolute value on `A` with
 `u (ι x) = |x|_v ^ e` for `x ∈ K` and `e ≥ 0`. Then the divisor price across `Y` for `u` is a sample
