@@ -42,20 +42,6 @@ variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
   {X Y Z : Scheme.{u}} {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)}
   {fZ : Z ⟶ Spec (.of k)}
 
-/-- The identity morphism acts as the identity on points. -/
-@[simp]
-theorem map_id (x : Points (R := R) fX) : map (𝟙 X) (Category.id_comp fX) x = x := by
-  apply Subtype.ext
-  simp
-
-/-- Composition of morphisms acts by composition of the maps on points. -/
-@[simp]
-theorem map_map (g : X ⟶ Y) (h : Y ⟶ Z) (hg : g ≫ fY = fX) (hh : h ≫ fZ = fY)
-    (x : Points (R := R) fX) :
-    map h hh (map g hg x) = map (g ≫ h) (by rw [Category.assoc, hh, hg]) x := by
-  apply Subtype.ext
-  simp
-
 /-- Applying a morphism to a chart point composes the chart with that morphism. -/
 @[simp]
 theorem map_chartPoint (g : X ⟶ Y) (hg : g ≫ fY = fX)
