@@ -33,9 +33,10 @@ coefficient homomorphisms are isomorphisms in the usual categorical sense. Over 
 of `ℤ`, an integral homomorphism becomes invertible exactly when it has a two-sided integral
 inverse up to multiplication by a common denominator. Likewise `B` is a retract of `A` in
 that category exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with
-`f ≫ r` multiplication by a denominator. A homomorphism that is invertible with coefficients in `R`
-(`AbelianVariety.coefficientIso`) identifies the endomorphism algebras with coefficients in `R`
-(`AbelianVariety.coefficientEndAlgEquiv`).
+`f ≫ r` multiplication by a denominator. An isomorphism in that category identifies the
+endomorphism algebras with coefficients in `R` (`AbelianVariety.coefficientEndAlgEquiv`); this
+applies to an integral homomorphism that becomes invertible with coefficients in `R`
+(`AbelianVariety.coefficientIso`).
 -/
 
 public section
@@ -745,20 +746,21 @@ lemma homLinearEquiv_coefficientIso_hom (R : Type v) [CommRing R] (f : A ⟶ B)
   simp only [coefficientIso, Iso.trans_hom, eqToIso.hom, asIso_hom,
     eqToHom_coefficientFunctor_map_eq, LinearEquiv.apply_symm_apply]
 
-/-- A homomorphism `f` that becomes invertible with coefficients in `R` identifies the
-endomorphism algebras with coefficients in `R`, by conjugation with
-`AbelianVariety.coefficientIso R f`. -/
-noncomputable def coefficientEndAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] : R ⊗[ℤ] End A ≃ₐ[R] R ⊗[ℤ] End B :=
+/-- An isomorphism with coefficients in `R` between two abelian varieties identifies their
+endomorphism algebras with coefficients in `R`, by conjugation. For a homomorphism `f` that becomes
+invertible with coefficients in `R`, take `e = AbelianVariety.coefficientIso R f`. -/
+noncomputable def coefficientEndAlgEquiv {R : Type v} [CommRing R]
+    (e : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩) : R ⊗[ℤ] End A ≃ₐ[R] R ⊗[ℤ] End B :=
   (WithCoefficients.endAlgEquiv ⟨A⟩).symm.trans
-    (((coefficientIso R f).conjAlgEquiv R).trans (WithCoefficients.endAlgEquiv ⟨B⟩))
+    ((e.conjAlgEquiv R).trans (WithCoefficients.endAlgEquiv ⟨B⟩))
 
-/-- `AbelianVariety.coefficientEndAlgEquiv R f` is conjugation by
-`AbelianVariety.coefficientIso R f` on endomorphisms of the coefficient category. -/
-lemma coefficientEndAlgEquiv_endAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] (x : CategoryTheory.End (⟨A⟩ : WithCoefficients R K)) :
-    coefficientEndAlgEquiv R f (WithCoefficients.endAlgEquiv ⟨A⟩ x) =
-      WithCoefficients.endAlgEquiv ⟨B⟩ ((coefficientIso R f).conjAlgEquiv R x) := by
+/-- `AbelianVariety.coefficientEndAlgEquiv e` is conjugation by `e` on endomorphisms of the
+coefficient category. -/
+lemma coefficientEndAlgEquiv_endAlgEquiv {R : Type v} [CommRing R]
+    (e : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩)
+    (x : CategoryTheory.End (⟨A⟩ : WithCoefficients R K)) :
+    coefficientEndAlgEquiv e (WithCoefficients.endAlgEquiv ⟨A⟩ x) =
+      WithCoefficients.endAlgEquiv ⟨B⟩ (e.conjAlgEquiv R x) := by
   simp only [coefficientEndAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
 
 /-- Over a localization of `ℤ` at `S`, multiplying by an element of `S` turns a morphism between

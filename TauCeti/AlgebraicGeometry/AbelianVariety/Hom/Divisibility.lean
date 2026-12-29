@@ -197,9 +197,16 @@ theorem baseChange_injective :
       Equiv.injective_comp]
     simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
       Hom.baseChange_injective A B L
+  -- Membership in the range of `φ`, in the multiplicative notation of the homomorphism groups.
+  have hmem (g : Additive (A.baseChange L ⟶ B.baseChange L)) :
+      g ∈ φ.range ↔ g.toMul ∈ (Hom.baseChangeMonoidHom A B L).range := by
+    rw [← Submodule.mem_toAddSubgroup, AddMonoidHom.coe_toIntLinearMap_range,
+      AddSubgroup.toIntSubmodule_toAddSubgroup, MonoidHom.coe_toAdditive_range,
+      Additive.mem_toAddSubgroup]
   have : Module.IsTorsionFree ℤ (_ ⧸ φ.range) :=
-    Submodule.isTorsionFree_quotient_iff.mpr fun n g hn hg ↦
-      (zpow_mem_range_baseChangeMonoidHom_iff L hn.ne_zero (g := g.toMul)).mp hg
+    Submodule.isTorsionFree_quotient_iff.mpr fun n g hn hg ↦ by
+      rw [hmem, toMul_zsmul] at hg
+      exact (hmem g).mpr ((zpow_mem_range_baseChangeMonoidHom_iff L hn.ne_zero).mp hg)
   have hbase : baseChange L = φ.baseChange R := by
     ext f
     obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Endomorphism rings and algebras of products
@@ -171,13 +172,8 @@ theorem tensorEndPiMap_injective : Function.Injective (tensorEndPiMap R f) := by
   classical
   have h₀ : diagBlocks f ∘ₗ (endPiMap f).toIntAlgHom.toLinearMap = LinearMap.id :=
     LinearMap.ext fun a ↦ leftInverse_diagBlocks_endPiMap f a
-  have h : Function.Injective ((endPiMap f).toIntAlgHom.toLinearMap.lTensor R) := by
-    refine Function.LeftInverse.injective (g := (diagBlocks f).lTensor R) fun x ↦ ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, h₀, LinearMap.lTensor_id,
-      LinearMap.id_apply]
-  rw [tensorEndPiMap, AlgHom.coe_comp, AlgHom.coe_tensorProduct_map_id,
-    LinearMap.baseChange_eq_lTensor]
-  exact h.comp (AlgEquiv.injective _)
+  rw [tensorEndPiMap, AlgHom.coe_comp, AlgHom.coe_tensorProduct_map_id]
+  exact (LinearMap.baseChange_leftInverse (A := R) h₀).injective.comp (AlgEquiv.injective _)
 
 /-- Block-diagonal endomorphisms with coefficients are equal exactly when their blocks are
 (`AbelianVariety.tensorEndPiMap_injective`). -/
@@ -201,6 +197,23 @@ lemma tensorEndPiAlgEquiv_tensorEndPiMap [DecidableEq J]
     congr 1
     exact End.toHom_injective (by simp)
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+
+/-- When there are no nonzero homomorphisms between distinct factors, the inverse of
+`AbelianVariety.tensorEndPiAlgEquiv` is the block-diagonal map `AbelianVariety.tensorEndPiMap`. -/
+@[simp]
+lemma tensorEndPiAlgEquiv_symm_apply [DecidableEq J]
+    (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) (a : ∀ j, R ⊗[ℤ] End (f j)) :
+    (tensorEndPiAlgEquiv R f h).symm a = tensorEndPiMap R f a :=
+  (AlgEquiv.symm_apply_eq _).mpr (tensorEndPiAlgEquiv_tensorEndPiMap R f h a).symm
+
+/-- When there are no nonzero homomorphisms between distinct factors, every endomorphism of the
+product with coefficients is block-diagonal, with blocks its components under
+`AbelianVariety.tensorEndPiAlgEquiv`. -/
+@[simp]
+lemma tensorEndPiMap_tensorEndPiAlgEquiv [DecidableEq J]
+    (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) (x : R ⊗[ℤ] End (∏ᶜ f)) :
+    tensorEndPiMap R f (tensorEndPiAlgEquiv R f h x) = x := by
+  rw [← tensorEndPiAlgEquiv_symm_apply R f h, AlgEquiv.symm_apply_apply]
 
 end PiMap
 

@@ -104,6 +104,13 @@ lemma endPiRingEquivMatrix_endPiMap (a : ι → End A) :
   · simp
   · simp [Matrix.diagonal_apply_ne _ h, piι_π_of_ne_assoc _ h.symm]
 
+/-- The endomorphism of a power with a diagonal matrix is block-diagonal
+(`AbelianVariety.endPiMap`), with blocks the diagonal entries. -/
+@[simp]
+lemma endPiRingEquivMatrix_symm_diagonal (a : ι → End A) :
+    (endPiRingEquivMatrix A ι).symm (Matrix.diagonal a) = endPiMap (fun _ ↦ A) a :=
+  (RingEquiv.symm_apply_eq _).mpr (endPiRingEquivMatrix_endPiMap A ι a).symm
+
 /-- The rational endomorphism algebra of the power `∏ᶜ fun _ : ι ↦ A` of an abelian variety is the
 algebra of `ι × ι` matrices over the rational endomorphism algebra of `A`. It is obtained from
 `AbelianVariety.endPiRingEquivMatrix` by tensoring with `ℚ`. -/
@@ -128,11 +135,18 @@ lemma end0PiAlgEquivMatrix_tensorEndPiMap (a : ι → End0 A) :
   | tmul q b =>
     ext i j
     rw [Algebra.TensorProduct.piRight_tmul, tensorEndPiMap_tmul, end0PiAlgEquivMatrix_tmul_apply,
-      endPiRingEquivMatrix_endPiMap, Matrix.diagonal_apply, Matrix.diagonal_apply]
-    split_ifs <;> simp
+      endPiRingEquivMatrix_endPiMap,
+      ← Matrix.diagonal_map (f := fun x : End A ↦ q ⊗ₜ[ℤ] x) (tmul_zero _ q), Matrix.map_apply]
   | add x y hx hy =>
     rw [map_add, map_add, map_add, hx, hy]
     exact Matrix.diagonal_add _ _
+
+/-- The rational endomorphism of a power with a diagonal matrix is block-diagonal
+(`AbelianVariety.tensorEndPiMap`), with blocks the diagonal entries. -/
+@[simp]
+lemma end0PiAlgEquivMatrix_symm_diagonal (a : ι → End0 A) :
+    (end0PiAlgEquivMatrix A ι).symm (Matrix.diagonal a) = tensorEndPiMap ℚ (fun _ ↦ A) a :=
+  (AlgEquiv.symm_apply_eq _).mpr (end0PiAlgEquivMatrix_tensorEndPiMap A ι a).symm
 
 /-- The `(i, j)` entry of the rational matrix of a rational endomorphism `α` of a power is its
 component from the `j`-th factor to the `i`-th factor: the composite, with rational

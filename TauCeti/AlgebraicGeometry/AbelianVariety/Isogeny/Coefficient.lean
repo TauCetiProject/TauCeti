@@ -96,13 +96,14 @@ rational coefficients, and conjugation by that isomorphism is an algebra equival
 noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
     End0 A ≃ₐ[ℚ] End0 B :=
   have := hf.isIso_coefficientFunctor_map ℚ
-  coefficientEndAlgEquiv ℚ f
+  coefficientEndAlgEquiv (coefficientIso ℚ f)
 
-/-- The algebra equivalence induced by an isogeny is the rational case of
-`AbelianVariety.coefficientEndAlgEquiv`. The isomorphism instance is provided by
-`AbelianVariety.IsIsogeny.isIso_coefficientFunctor_map`. -/
-theorem IsIsogeny.end0AlgEquiv_def {f : A ⟶ B} (hf : IsIsogeny f)
-    [IsIso ((coefficientFunctor ℚ).map f)] : hf.end0AlgEquiv = coefficientEndAlgEquiv ℚ f :=
+/-- The algebra equivalence induced by an isogeny `f` is conjugation by the rational isomorphism
+`AbelianVariety.coefficientIso ℚ f`. -/
+theorem IsIsogeny.end0AlgEquiv_def {f : A ⟶ B} (hf : IsIsogeny f) :
+    hf.end0AlgEquiv =
+      letI := hf.isIso_coefficientFunctor_map ℚ
+      coefficientEndAlgEquiv (coefficientIso ℚ f) :=
   (rfl)
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism

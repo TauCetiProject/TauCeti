@@ -43,9 +43,8 @@ The excluded denominator `n = 0` would make every homomorphism equivariant.
 * `CoefficientHom.IsEquivariant.comp` and `CoefficientHom.IsEquivariant.inverse`: equivariance
   is preserved by composition and by inverses of rational isomorphisms.
 * `CoefficientHom.isEquivariant_of_adjoin_eq_top`: equivariance on generators suffices.
-* `intertwines_iff_coefficientEndAlgEquiv_eq`: a homomorphism that is invertible with coefficients
-  in `R` intertwines `α` and `β` exactly when `AbelianVariety.coefficientEndAlgEquiv` takes `α` to
-  `β`.
+* `intertwines_iff_coefficientEndAlgEquiv_eq`: an isomorphism with coefficients in `R` intertwines
+  `α` and `β` exactly when `AbelianVariety.coefficientEndAlgEquiv` takes `α` to `β`.
 
 ## References
 
@@ -312,27 +311,26 @@ theorem isEquivariant_ofHom_iff {E : Type w} [Semiring E] [Algebra ℚ E] {f : A
 
 end CoefficientHom
 
-/-! ### Intertwining by homomorphisms invertible with coefficients -/
+/-! ### Intertwining by isomorphisms with coefficients -/
 
 variable {A B : AbelianVariety K}
 
-/-- A homomorphism `f` that is invertible with coefficients in `R` intertwines an endomorphism `α`
-of its source with `β` exactly when `β` is the image of `α` under
-`AbelianVariety.coefficientEndAlgEquiv`: with coefficients in `R`, `coefficientEndAlgEquiv R f α`
-is the unique `β` with `α ≫ f = f ≫ β`. -/
-theorem intertwines_iff_coefficientEndAlgEquiv_eq (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] {α : R ⊗[ℤ] End A} {β : R ⊗[ℤ] End B} :
-    CoefficientHom.Intertwines (CoefficientHom.ofHom R f) α β ↔
-      coefficientEndAlgEquiv R f α = β := by
+/-- An isomorphism `e` with coefficients in `R` intertwines an endomorphism `α` of its source with
+`β` exactly when `β` is the image of `α` under `AbelianVariety.coefficientEndAlgEquiv`:
+`coefficientEndAlgEquiv e α` is the unique `β` with `α ≫ e = e ≫ β`. For a homomorphism `f` that
+becomes invertible with coefficients in `R`, take `e = AbelianVariety.coefficientIso R f`, whose
+coefficient homomorphism is that of `f` (`AbelianVariety.homLinearEquiv_coefficientIso_hom`). -/
+theorem intertwines_iff_coefficientEndAlgEquiv_eq {R : Type v} [CommRing R]
+    (e : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩) {α : R ⊗[ℤ] End A} {β : R ⊗[ℤ] End B} :
+    CoefficientHom.Intertwines (WithCoefficients.homLinearEquiv ⟨A⟩ ⟨B⟩ e.hom) α β ↔
+      coefficientEndAlgEquiv e α = β := by
   obtain ⟨x, rfl⟩ := (WithCoefficients.endAlgEquiv (⟨A⟩ : WithCoefficients R K)).surjective α
   obtain ⟨y, rfl⟩ := (WithCoefficients.endAlgEquiv (⟨B⟩ : WithCoefficients R K)).surjective β
-  let e := coefficientIso R f
   have h : x.asHom ≫ e.hom = e.hom ≫ y.asHom ↔ e.conj x = y := by
     rw [← Iso.inv_comp_eq, ← Iso.conj_apply_asHom]
     exact ⟨fun h ↦ CategoryTheory.End.ext h, congrArg _⟩
   rw [coefficientEndAlgEquiv_endAlgEquiv, (WithCoefficients.endAlgEquiv _).injective.eq_iff,
-    CoefficientHom.intertwines_iff, Iso.conjAlgEquiv_apply, ← homLinearEquiv_coefficientIso_hom R f,
-    ← h]
+    CoefficientHom.intertwines_iff, Iso.conjAlgEquiv_apply, ← h]
   -- Composition in `WithCoefficients R K` is `CoefficientHom.comp` (`homLinearEquiv_comp`).
   simpa only [WithCoefficients.homLinearEquiv_comp (A := ⟨A⟩) (C := ⟨B⟩),
     WithCoefficients.endAlgEquiv_apply ⟨A⟩, WithCoefficients.endAlgEquiv_apply ⟨B⟩,

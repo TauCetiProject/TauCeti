@@ -74,8 +74,8 @@ is the image of `α` under `AbelianVariety.IsIsogeny.end0AlgEquiv`: with rationa
 theorem IsIsogeny.intertwines_iff_end0AlgEquiv_eq {f : A ⟶ B} (hf : IsIsogeny f) {α : End0 A}
     {β : End0 B} : Intertwines (ofHom ℚ f) α β ↔ hf.end0AlgEquiv α = β := by
   have := hf.isIso_coefficientFunctor_map ℚ
-  rw [hf.end0AlgEquiv_def]
-  exact intertwines_iff_coefficientEndAlgEquiv_eq ℚ f
+  rw [hf.end0AlgEquiv_def, ← homLinearEquiv_coefficientIso_hom ℚ f]
+  exact intertwines_iff_coefficientEndAlgEquiv_eq _
 
 variable {E : Type w} [Semiring E] [Algebra ℚ E]
 
