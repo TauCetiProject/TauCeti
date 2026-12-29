@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Hodge.DolbeaultComplex.Algebra
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Bigrading
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ComplexManifold
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Leibniz
 
 /-!
@@ -116,59 +117,43 @@ variable {E M} {k : ℕ}
 
 @[simp]
 private theorem totalDel_of (φ : SmoothForm 𝓘(ℝ, E) M ℂ k) :
-    totalDel E M (DirectSum.of _ k φ) = DirectSum.of _ (k + 1) ((ofComplexManifold E M).del φ) :=
-  DirectSum.shiftLinearMap_lof _ _ _ _
+    totalDel E M (DirectSum.of _ k φ) = DirectSum.of _ (k + 1) ((ofComplexManifold E M).del φ) := by
+  rw [← DirectSum.lof_eq_of ℂ, ← DirectSum.lof_eq_of ℂ, totalDel, DirectSum.shiftLinearMap_lof]
 
 @[simp]
 private theorem totalDelBar_of (φ : SmoothForm 𝓘(ℝ, E) M ℂ k) :
     totalDelBar E M (DirectSum.of _ k φ) =
-      DirectSum.of _ (k + 1) ((ofComplexManifold E M).delBar φ) :=
-  DirectSum.shiftLinearMap_lof _ _ _ _
+      DirectSum.of _ (k + 1) ((ofComplexManifold E M).delBar φ) := by
+  rw [← DirectSum.lof_eq_of ℂ, ← DirectSum.lof_eq_of ℂ, totalDelBar, DirectSum.shiftLinearMap_lof]
 
 private theorem directSum_conjugation_mem {r s : ℤ} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k}
     (hx : x ∈ (ofComplexManifold E M).typePiece (r, s)) :
     (Conjugation.directSum (conjugation 𝓘(ℝ, E) M)).toEquiv x ∈
-      (ofComplexManifold E M).typePiece (s, r) := by
-  rcases mem_typePiece_iff _ |>.1 hx with rfl | ⟨p, q, k, φ, hφ, h, rfl⟩
-  · rw [LinearEquiv.map_zero]
-    exact zero_mem _
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rw [Conjugation.directSum_toEquiv_of]
-    exact (hφ.mapCoeff_of_map_smul_conj (by simp)).of_mem_typePiece
+      (ofComplexManifold E M).typePiece (s, r) :=
+  map_mem_of_mem_typePiece _ _ (fun i ↦ (ofComplexManifold E M).typePiece (i.2, i.1))
+    (fun hφ ↦ by
+      rw [Conjugation.directSum_toEquiv_of]
+      exact (hφ.mapCoeff_of_map_smul_conj (by simp)).mem_typePiece) hx
 
 private theorem totalDel_mem {r s : ℤ} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k}
     (hx : x ∈ (ofComplexManifold E M).typePiece (r, s)) :
-    totalDel E M x ∈ (ofComplexManifold E M).typePiece (r + 1, s) := by
-  rcases mem_typePiece_iff _ |>.1 hx with rfl | ⟨p, q, k, φ, hφ, h, rfl⟩
-  · rw [LinearMap.map_zero]
-    exact zero_mem _
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rw [totalDel_of]
-    exact_mod_cast hφ.del.of_mem_typePiece
+    totalDel E M x ∈ (ofComplexManifold E M).typePiece (r + 1, s) :=
+  map_mem_of_mem_typePiece _ _ (fun i ↦ (ofComplexManifold E M).typePiece (i.1 + 1, i.2))
+    (fun hφ ↦ by rw [totalDel_of]; exact_mod_cast hφ.del.mem_typePiece) hx
 
 private theorem totalDelBar_mem {r s : ℤ} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k}
     (hx : x ∈ (ofComplexManifold E M).typePiece (r, s)) :
-    totalDelBar E M x ∈ (ofComplexManifold E M).typePiece (r, s + 1) := by
-  rcases mem_typePiece_iff _ |>.1 hx with rfl | ⟨p, q, k, φ, hφ, h, rfl⟩
-  · rw [LinearMap.map_zero]
-    exact zero_mem _
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rw [totalDelBar_of]
-    exact_mod_cast hφ.delBar.of_mem_typePiece
+    totalDelBar E M x ∈ (ofComplexManifold E M).typePiece (r, s + 1) :=
+  map_mem_of_mem_typePiece _ _ (fun i ↦ (ofComplexManifold E M).typePiece (i.1, i.2 + 1))
+    (fun hφ ↦ by rw [totalDelBar_of]; exact_mod_cast hφ.delBar.mem_typePiece) hx
 
 private theorem totalDel_totalDel (x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k) :
-    totalDel E M (totalDel E M x) = 0 := by
-  refine LinearMap.congr_fun (f := totalDel E M ∘ₗ totalDel E M) (g := 0)
-    (DirectSum.linearMap_ext ℂ fun k ↦ LinearMap.ext fun φ ↦ ?_) x
-  simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, totalDel_of, del_del_ofComplexManifold,
-    AddMonoidHom.map_zero, LinearMap.zero_apply]
+    totalDel E M (totalDel E M x) = 0 :=
+  DirectSum.shiftLinearMap_shiftLinearMap_eq_zero 1 1 (fun _ ↦ del_del_ofComplexManifold) x
 
 private theorem totalDelBar_totalDelBar (x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k) :
-    totalDelBar E M (totalDelBar E M x) = 0 := by
-  refine LinearMap.congr_fun (f := totalDelBar E M ∘ₗ totalDelBar E M) (g := 0)
-    (DirectSum.linearMap_ext ℂ fun k ↦ LinearMap.ext fun φ ↦ ?_) x
-  simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, totalDelBar_of,
-    delBar_delBar_ofComplexManifold, AddMonoidHom.map_zero, LinearMap.zero_apply]
+    totalDelBar E M (totalDelBar E M x) = 0 :=
+  DirectSum.shiftLinearMap_shiftLinearMap_eq_zero 1 1 (fun _ ↦ delBar_delBar_ofComplexManifold) x
 
 private theorem totalDel_totalDelBar_add_totalDelBar_totalDel
     (x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k) :
@@ -214,19 +199,14 @@ private theorem totalDel_of_mul (φ : SmoothForm 𝓘(ℝ, E) M ℂ k)
     rw [mul_add, LinearMap.map_add, hy, hz, LinearMap.map_add, mul_add, mul_add, smul_add]
     exact add_add_add_comm _ _ _ _
 
-/-- The sign `(-1) ^ k` acts in the same way as a unit of `ℤ` and as a real number. -/
-private theorem negOnePow_smul {V : Type*} [AddCommGroup V] [Module ℝ V] (k : ℕ) (v : V) :
-    (k : ℤ).negOnePow • v = (-1 : ℝ) ^ k • v := by
-  rw [Units.smul_def, Int.coe_negOnePow_natCast, ← Int.cast_smul_eq_zsmul ℝ, Int.cast_pow,
-    Int.cast_neg, Int.cast_one]
-
 private theorem totalDel_mul {r s : ℤ} {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k}
     (hx : x ∈ (ofComplexManifold E M).typePiece (r, s)) (y : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k) :
     totalDel E M (x * y) = totalDel E M x * y + (r + s).negOnePow • (x * totalDel E M y) := by
   rcases mem_typePiece_iff _ |>.1 hx with rfl | ⟨p, q, k, φ, hφ, h, rfl⟩
   · rw [zero_mul, LinearMap.map_zero, zero_mul, zero_mul, smul_zero, add_zero]
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rw [totalDel_of_mul, ← Nat.cast_add, hφ.add_eq, negOnePow_smul]
+    rw [totalDel_of_mul, ← Nat.cast_add, hφ.add_eq, negOnePow_smul_eq_negOnePowCast_smul (R := ℝ),
+      negOnePowCast_eq_intCast, Int.cast_negOnePow_natCast]
 
 private theorem mul_comm_of_mem_typePiece {i j : ℤ × ℤ} {x y : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k}
     (hx : x ∈ (ofComplexManifold E M).typePiece i)
@@ -236,8 +216,9 @@ private theorem mul_comm_of_mem_typePiece {i j : ℤ × ℤ} {x y : ⨁ k, Smoot
   · rw [mul_zero, zero_mul, smul_zero]
   rcases mem_typePiece_iff _ |>.1 hy with rfl | ⟨r, s, l, ψ, hψ, rfl, rfl⟩
   · rw [mul_zero, zero_mul, smul_zero]
-  simp only [← Nat.cast_add, ← Nat.cast_mul, hφ.add_eq, hψ.add_eq, negOnePow_smul]
-  rw [of_mul_of_comm, mul_comm l k]
+  simp only [← Nat.cast_add, ← Nat.cast_mul, hφ.add_eq, hψ.add_eq]
+  rw [negOnePow_smul_eq_negOnePowCast_smul (R := ℝ), negOnePowCast_eq_intCast,
+    Int.cast_negOnePow_natCast, of_mul_of_comm, mul_comm l k]
 
 variable (E M) in
 /-- **The Dolbeault algebra of a complex manifold.** The complex-valued smooth forms of all degrees
@@ -300,9 +281,8 @@ theorem dolbeaultAlgebra_conj_one : (dolbeaultAlgebra E M).conj.toEquiv 1 = 1 :=
 
 /-- The constant function `1` is closed. -/
 @[simp]
-theorem dolbeaultAlgebra_d_one : (dolbeaultAlgebra E M).d 1 = 0 := by
-  have h := (dolbeaultAlgebra E M).d_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
-  rwa [mul_one, mul_one, one_mul, add_zero, Int.negOnePow_zero, one_smul, left_eq_add] at h
+theorem dolbeaultAlgebra_d_one : (dolbeaultAlgebra E M).d 1 = 0 :=
+  (dolbeaultAlgebra E M).d_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 /-- The sum of the types `(p,q)` with `p + q = k` is the space of `k`-forms. -/
 theorem mem_totalPiece_typePiece_iff {x : ⨁ k, SmoothForm 𝓘(ℝ, E) M ℂ k} :
@@ -352,30 +332,16 @@ def mpullbackDolbeaultHom (f : M → M') (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, 
     DolbeaultComplex.Hom (dolbeaultAlgebra E' M').toDolbeaultComplex
       (dolbeaultAlgebra E M).toDolbeaultComplex where
   toLinearMap := (mpullbackAlgHom ℂ ℂ f hf).toLinearMap
-  map_mem' {i x} hx := by
-    rcases mem_typePiece_iff _ |>.1 hx with rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩
-    · rw [LinearMap.map_zero]
-      exact zero_mem _
-    · rw [AlgHom.toLinearMap_apply, mpullbackAlgHom_of]
-      exact (hφ.mpullback hf hJ).of_mem_typePiece
+  map_mem' hx := map_mem_of_mem_typePiece _ _ _ (fun hφ ↦ by
+    rw [AlgHom.toLinearMap_apply, mpullbackAlgHom_of]
+    exact (hφ.mpullback hf hJ).mem_typePiece) hx
   map_conj' x := DFinsupp.ext fun k ↦ by
     rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, mpullbackAlgHom_apply,
       dolbeaultAlgebra_conj_apply, dolbeaultAlgebra_conj_apply, mpullbackAlgHom_apply,
       mpullback_mapCoeff]
-  map_del' x := by
-    refine LinearMap.congr_fun (f := (mpullbackAlgHom ℂ ℂ f hf).toLinearMap ∘ₗ totalDel E' M')
-      (g := totalDel E M ∘ₗ (mpullbackAlgHom ℂ ℂ f hf).toLinearMap)
-      (DirectSum.linearMap_ext ℂ fun k ↦ LinearMap.ext fun φ ↦ ?_) x
-    simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, totalDel_of, AlgHom.toLinearMap_apply,
-      mpullbackAlgHom_of]
-    exact congrArg _ (mpullback_del _ hf hJ φ)
-  map_delBar' x := by
-    refine LinearMap.congr_fun (f := (mpullbackAlgHom ℂ ℂ f hf).toLinearMap ∘ₗ totalDelBar E' M')
-      (g := totalDelBar E M ∘ₗ (mpullbackAlgHom ℂ ℂ f hf).toLinearMap)
-      (DirectSum.linearMap_ext ℂ fun k ↦ LinearMap.ext fun φ ↦ ?_) x
-    simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, totalDelBar_of,
-      AlgHom.toLinearMap_apply, mpullbackAlgHom_of]
-    exact congrArg _ (mpullback_delBar _ hf hJ φ)
+  -- By definition, `∂` and `∂bar` of the Dolbeault algebra are the shifts along `del` and `delBar`.
+  map_del' := mpullbackAlgHom_shiftLinearMap f hf 1 fun _ ↦ mpullback_del _ hf hJ
+  map_delBar' := mpullbackAlgHom_shiftLinearMap f hf 1 fun _ ↦ mpullback_delBar _ hf hJ
 
 variable {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
   (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)

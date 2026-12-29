@@ -66,24 +66,45 @@ def typePiece : ℤ × ℤ → Submodule ℂ (⨁ k, SmoothForm I M ℂ k)
     (J.typeForms p q).map (DirectSum.lof ℂ ℕ (fun k ↦ SmoothForm I M ℂ k) (p + q))
   | _ => ⊥
 
+/-- For natural numbers `p` and `q`, the piece of type `(p,q)` is the space of `(p+q)`-forms of type
+`(p,q)`. -/
+theorem typePiece_natCast (p q : ℕ) : J.typePiece (↑p, ↑q) =
+    (J.typeForms p q).map (DirectSum.lof ℂ ℕ (fun k ↦ SmoothForm I M ℂ k) (p + q)) :=
+  (rfl)
+
+/-- The piece of type `(r,s)` vanishes if `r` or `s` is negative. -/
+theorem typePiece_eq_bot_of_neg {i : ℤ × ℤ} (hi : i.1 < 0 ∨ i.2 < 0) : J.typePiece i = ⊥ := by
+  rcases i with ⟨p | p, q | q⟩
+  · simp only [Int.ofNat_eq_natCast] at hi
+    omega
+  all_goals simp only [typePiece]
+
 /-- The nonzero elements of the piece of type `i` are the forms of type `(p,q)` for natural numbers
 `p` and `q` with `i = (p,q)`. -/
 theorem mem_typePiece_iff {i : ℤ × ℤ} {x : ⨁ k, SmoothForm I M ℂ k} :
     x ∈ J.typePiece i ↔ x = 0 ∨ ∃ (p q k : ℕ) (φ : SmoothForm I M ℂ k),
       φ.IsOfType J p q ∧ i = (↑p, ↑q) ∧ x = DirectSum.of _ k φ := by
   constructor
-  · rcases i with ⟨p | p, q | q⟩
-    · rintro ⟨φ, hφ, rfl⟩
-      exact .inr ⟨p, q, _, φ, (J.mem_typeForms p q φ).1 hφ, rfl, rfl⟩
-    all_goals exact .inl
+  · intro hx
+    by_cases hi : i.1 < 0 ∨ i.2 < 0
+    · rw [J.typePiece_eq_bot_of_neg hi, Submodule.mem_bot] at hx
+      exact .inl hx
+    · obtain ⟨i, j⟩ := i
+      simp only [not_or, not_lt] at hi
+      lift i to ℕ using hi.1
+      lift j to ℕ using hi.2
+      rw [typePiece_natCast, Submodule.mem_map] at hx
+      obtain ⟨φ, hφ, rfl⟩ := hx
+      exact .inr ⟨i, j, _, φ, (J.mem_typeForms i j φ).1 hφ, rfl, DirectSum.lof_eq_of ..⟩
   · rintro (rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩)
     · exact zero_mem _
     · obtain rfl := hφ.add_eq
-      exact ⟨φ, (J.mem_typeForms p q φ).2 hφ, rfl⟩
+      rw [typePiece_natCast, ← DirectSum.lof_eq_of ℂ]
+      exact Submodule.mem_map_of_mem ((J.mem_typeForms p q φ).2 hφ)
 
 variable {J} in
 /-- A form of type `(p,q)` lies in the piece of type `(p,q)`. -/
-theorem _root_.TauCeti.SmoothForm.IsOfType.of_mem_typePiece {φ : SmoothForm I M ℂ k}
+theorem _root_.TauCeti.SmoothForm.IsOfType.mem_typePiece {φ : SmoothForm I M ℂ k}
     (hφ : φ.IsOfType J p q) :
     DirectSum.of (fun k ↦ SmoothForm I M ℂ k) k φ ∈ J.typePiece (↑p, ↑q) :=
   J.mem_typePiece_iff.2 <| .inr ⟨p, q, k, φ, hφ, rfl, rfl⟩
@@ -93,31 +114,32 @@ theorem _root_.TauCeti.SmoothForm.IsOfType.of_mem_typePiece {φ : SmoothForm I M
 theorem of_mem_typePiece_iff (hpq : p + q = k) {φ : SmoothForm I M ℂ k} :
     DirectSum.of (fun k ↦ SmoothForm I M ℂ k) k φ ∈ J.typePiece (↑p, ↑q) ↔
       φ.IsOfType J p q := by
-  refine ⟨fun h ↦ ?_, SmoothForm.IsOfType.of_mem_typePiece⟩
+  refine ⟨fun h ↦ ?_, SmoothForm.IsOfType.mem_typePiece⟩
   subst hpq
+  rw [typePiece_natCast, Submodule.mem_map] at h
   obtain ⟨ψ, hψ, h⟩ := h
+  rw [DirectSum.lof_eq_of] at h
   exact DirectSum.of_injective _ h ▸ (J.mem_typeForms p q ψ).1 hψ
 
-/-- The piece of type `(r,s)` vanishes if `r` is negative. -/
-theorem typePiece_eq_bot_of_fst_neg {i : ℤ × ℤ} (hi : i.1 < 0) : J.typePiece i = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-  rcases J.mem_typePiece_iff.1 hx with rfl | ⟨p, q, k, φ, -, rfl, -⟩
-  · rfl
-  · exact absurd hi (by simp)
-
-/-- The piece of type `(r,s)` vanishes if `s` is negative. -/
-theorem typePiece_eq_bot_of_snd_neg {i : ℤ × ℤ} (hi : i.2 < 0) : J.typePiece i = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-  rcases J.mem_typePiece_iff.1 hx with rfl | ⟨p, q, k, φ, -, rfl, -⟩
-  · rfl
-  · exact absurd hi (by simp)
+/-- A map from the forms of all degrees sends the piece of type `i` into the submodule `N i` if it
+sends every form of type `(p,q)` into `N (p,q)`. -/
+theorem map_mem_of_mem_typePiece {A F : Type*} [AddCommMonoid A] [Module ℂ A]
+    [FunLike F (⨁ k, SmoothForm I M ℂ k) A] [ZeroHomClass F (⨁ k, SmoothForm I M ℂ k) A] (f : F)
+    (N : ℤ × ℤ → Submodule ℂ A)
+    (h : ∀ {p q k : ℕ} {φ : SmoothForm I M ℂ k}, φ.IsOfType J p q →
+      f (DirectSum.of _ k φ) ∈ N (↑p, ↑q))
+    {i : ℤ × ℤ} {x : ⨁ k, SmoothForm I M ℂ k} (hx : x ∈ J.typePiece i) : f x ∈ N i := by
+  rcases J.mem_typePiece_iff.1 hx with rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩
+  · rw [map_zero]
+    exact zero_mem _
+  · exact h hφ
 
 /-- The type-`(p,q)` component of a form lies in the piece of type `(p,q)`. -/
 theorem of_typeProjection_mem_typePiece (p q : ℕ) (φ : SmoothForm I M ℂ k) :
     DirectSum.of (fun k ↦ SmoothForm I M ℂ k) k (J.typeProjection p q φ) ∈
       J.typePiece (↑p, ↑q) := by
   by_cases hpq : p + q = k
-  · exact (J.isOfType_typeProjection hpq φ).of_mem_typePiece
+  · exact (J.isOfType_typeProjection hpq φ).mem_typePiece
   · simp [hpq]
 
 /-- The type-`(p,q)` component of the forms of degree `k`, with values in the piece of type
@@ -137,10 +159,12 @@ private theorem decomposeType_lof (φ : SmoothForm I M ℂ k) :
       DirectSum.lof ℂ (ℤ × ℤ) (fun i ↦ J.typePiece i) (↑pq.1, ↑pq.2) (J.toTypePiece k pq φ) :=
   (DirectSum.toModule_lof ℂ k φ).trans (LinearMap.sum_apply _ _ _)
 
+-- The proofs below use that `DirectSum.lof ℂ ℕ _ k` is `DirectSum.of _ k` by definition
+-- (`DirectSum.lof_eq_of`).
 /-- A form of type `(p,q)` is its own decomposition. -/
 private theorem decomposeType_lof_of_isOfType {φ : SmoothForm I M ℂ k} (hφ : φ.IsOfType J p q) :
     J.decomposeType (DirectSum.lof ℂ ℕ _ k φ) =
-      DirectSum.lof ℂ (ℤ × ℤ) (fun i ↦ J.typePiece i) (↑p, ↑q) ⟨_, hφ.of_mem_typePiece⟩ := by
+      DirectSum.lof ℂ (ℤ × ℤ) (fun i ↦ J.typePiece i) (↑p, ↑q) ⟨_, hφ.mem_typePiece⟩ := by
   rw [decomposeType_lof, Finset.sum_eq_single (p, q)]
   · exact congrArg _ (Subtype.ext (congrArg (DirectSum.lof ℂ ℕ _ k) hφ.typeProjection_self))
   · intro pq _ hne
@@ -182,23 +206,23 @@ theorem coe_decompose_of (p q : ℕ) (φ : SmoothForm I M ℂ k) :
     (g := DirectSum.lof ℂ ℕ _ k ∘ₗ J.typeProjection p q) (fun p' q' _ ψ hψ ↦ ?_) φ
   by_cases h : (p, q) = (p', q')
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    exact (DirectSum.decompose_of_mem_same _ hψ.of_mem_typePiece).trans
+    exact (DirectSum.decompose_of_mem_same _ hψ.mem_typePiece).trans
       (congrArg (DirectSum.lof ℂ ℕ _ k) hψ.typeProjection_self.symm)
-  · refine (DirectSum.decompose_of_mem_ne _ hψ.of_mem_typePiece fun h' ↦ h ?_).trans
+  · refine (DirectSum.decompose_of_mem_ne _ hψ.mem_typePiece fun h' ↦ h ?_).trans
       ((congrArg (DirectSum.lof ℂ ℕ _ k) (hψ.typeProjection_of_ne h)).trans
         (LinearMap.map_zero _)).symm
     simpa [eq_comm] using h'
 
 /-- The constant function `1` has type `(0,0)`, and the wedge product adds types. -/
 instance typePiece_gradedMonoid : SetLike.GradedMonoid J.typePiece where
-  one_mem := (SmoothForm.isOfType_zero_zero _ J).of_mem_typePiece
+  one_mem := (SmoothForm.isOfType_zero_zero _ J).mem_typePiece
   mul_mem i j x y hx hy := by
     rcases J.mem_typePiece_iff.1 hx with rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩
     · simp
     rcases J.mem_typePiece_iff.1 hy with rfl | ⟨r, s, l, ψ, hψ, rfl, rfl⟩
     · simp
     rw [SmoothForm.of_mul_of]
-    simpa using (hφ.wedgeWith (by simp [mul_assoc]) (by simp [mul_left_comm]) hψ).of_mem_typePiece
+    simpa using (hφ.wedgeWith (by simp [mul_assoc]) (by simp [mul_left_comm]) hψ).mem_typePiece
 
 end SmoothAlmostComplexStructure
 

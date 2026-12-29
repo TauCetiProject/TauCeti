@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DirectSum.Ring
+public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import Mathlib.Algebra.DirectSum.Algebra
@@ -60,13 +61,6 @@ namespace SmoothForm
 section Transport
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k l : ℕ}
-
-/-- The additive group of smooth `k`-forms. This is the instance of a submodule, restated because
-instance resolution does not find that one for the family `fun k ↦ SmoothForm I M F k`, on which the
-ring structure of the direct sum depends. -/
-instance instAddCommGroup (k : ℕ) : AddCommGroup (SmoothForm I M F k) where
-  __ := (smoothBundleForms I F (Bundle.Trivial M F) k).addCommMonoid
-  __ := (smoothBundleForms I F (Bundle.Trivial M F) k).addCommGroup
 
 /-- Transporting a smooth form along an equality of degrees does not change it as an element of
 the graded monoid. -/
@@ -231,8 +225,12 @@ def mpullbackAlgHom (f : M → M') (hf : ContMDiff I I' ∞ f) :
   AlgHom.ofLinearMap
     (DirectSum.lmap fun _ ↦
       { toFun := mpullback f hf, map_add' := map_add _, map_smul' := mpullback_smul f hf })
-    ((DirectSum.lmap_lof _ _ _).trans <| congrArg (DirectSum.of _ 0) <| by
-      ext; simp [RoughForm.ofFunction_apply])
+    (by
+      rw [DirectSum.one_def, DirectSum.one_def, ← DirectSum.lof_eq_of S, ← DirectSum.lof_eq_of S,
+        DirectSum.lmap_lof]
+      congr 1
+      ext
+      simp [RoughForm.ofFunction_apply])
     (TauCeti.DirectSum.map_mul_of_forall_gMul
       (fun _ ↦ (mpullback f hf).toAddMonoidHom) (mpullback_wedgeWith _ f hf))
 
@@ -241,6 +239,7 @@ def mpullbackAlgHom (f : M → M') (hf : ContMDiff I I' ∞ f) :
 theorem mpullbackAlgHom_of (f : M → M') (hf : ContMDiff I I' ∞ f) {k : ℕ}
     (φ : SmoothForm I' M' R k) :
     mpullbackAlgHom R S f hf (DirectSum.of _ k φ) = DirectSum.of _ k (mpullback f hf φ) :=
+  -- `DirectSum.lof S ℕ _ k` is `DirectSum.of _ k` by definition (`DirectSum.lof_eq_of`).
   DirectSum.lmap_lof (R := S) _ _ _
 
 /-- The degree-`k` component of the pullback is the pullback of the degree-`k` component. -/
@@ -249,6 +248,18 @@ theorem mpullbackAlgHom_apply (f : M → M') (hf : ContMDiff I I' ∞ f)
     (x : ⨁ k, SmoothForm I' M' R k) (k : ℕ) :
     mpullbackAlgHom R S f hf x k = mpullback f hf (x k) :=
   (rfl)
+
+/-- Pullback commutes with maps `g` and `g'` of degree `s` on the forms of all degrees if it
+commutes with them on the forms of each degree. -/
+theorem mpullbackAlgHom_shiftLinearMap (f : M → M') (hf : ContMDiff I I' ∞ f) (s : ℕ)
+    {g : ∀ k, SmoothForm I' M' R k →ₗ[S] SmoothForm I' M' R (k + s)}
+    {g' : ∀ k, SmoothForm I M R k →ₗ[S] SmoothForm I M R (k + s)}
+    (h : ∀ k φ, mpullback f hf (g k φ) = g' k (mpullback f hf φ))
+    (x : ⨁ k, SmoothForm I' M' R k) :
+    mpullbackAlgHom R S f hf (DirectSum.shiftLinearMap s g x) =
+      DirectSum.shiftLinearMap s g' (mpullbackAlgHom R S f hf x) := by
+  simp only [mpullbackAlgHom]
+  exact DirectSum.lmap_shiftLinearMap s h x
 
 /-- Pullback along the identity is the identity. -/
 @[simp]
