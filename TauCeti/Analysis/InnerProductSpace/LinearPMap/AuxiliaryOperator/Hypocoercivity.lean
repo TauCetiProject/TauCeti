@@ -267,11 +267,11 @@ theorem dissipation_ge [CompleteSpace H] (hyp : L.HypocoercivityHypotheses S A K
         ε * RCLike.re ⟪B x, L x⟫_𝕜 := by
   -- Both sides are continuous for the graph norm of `L`, in which the core is dense.
   obtain ⟨w, hwD, hw, hLw⟩ := hyp.hasCore.exists_seq_tendsto x
-  have hre := RCLike.continuous_re (K := 𝕜)
-  refine le_of_tendsto_of_tendsto' ((hw.norm.pow 2).const_mul _) (((((hre.tendsto _).comp
-    (hLw.inner hw)).neg).sub (((hre.tendsto _).comp (((B.continuous.tendsto _).comp
-      hLw).inner hw)).const_mul ε)).sub (((hre.tendsto _).comp (((B.continuous.tendsto _).comp
-        hw).inner hLw)).const_mul ε)) fun n ↦ ?_
+  have hcont : Continuous fun p : H × H ↦ -RCLike.re ⟪p.2, p.1⟫_𝕜 -
+      ε * RCLike.re ⟪B p.2, p.1⟫_𝕜 - ε * RCLike.re ⟪B p.1, p.2⟫_𝕜 := by
+    fun_prop
+  refine le_of_tendsto_of_tendsto' ((hw.norm.pow 2).const_mul _)
+    ((hcont.tendsto (↑x, L x)).comp (hw.prodMk_nhds hLw)) fun n ↦ ?_
   exact hyp.dissipation_ge_of_mem hΛM hε hε₀ (w n) (hwD n)
 
 end HypocoercivityHypotheses

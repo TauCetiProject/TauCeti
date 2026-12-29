@@ -109,8 +109,7 @@ theorem hasGrowthBound_oscillator :
   rw [← StronglyContinuousSemigroup.ofBounded_generator] at hyp
   have h := hyp.hasGrowthBound one_pos (ε := 2 / 15) (by norm_num)
     admissibleWeight_oscillator.ge (by norm_num)
-  norm_num at h ⊢
-  exact h
+  convert h using 2 <;> norm_num
 
 /-- A strictly dissipative generator, `⟪L x, x⟫ ≤ -λ ‖x‖ ^ 2`, gives the growth bound `(-λ, 1)`: the
 Lyapunov lemma with the quadratic form `‖x‖ ^ 2`. -/
