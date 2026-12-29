@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Manifold.Riemannian.InjectivePoint
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
+public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.Symplectic.Manifold.Energy.Exact
 
 /-!
 # Quantitative injective points of closed curves away from a fixed region
@@ -40,7 +43,9 @@ from `s`
 The hypothesis that `u` leaves `s` is where Stokes' theorem enters: a closed pseudoholomorphic
 curve lying in an open set on which a taming form is exact is constant
 (`TauCeti.apply_eq_of_isPseudoholomorphicAt_of_range_subset`), so a nonconstant one leaves every
-closed region inside such a set. For fixed
+closed region inside such a set. In particular, if the almost complex structure is tamed by a closed
+two-form and `s` is a closed subset of a contractible open set, then `u` has an injective point
+mapped outside `s` (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_notMem`). For fixed
 constants the pieces are closed (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist`)
 and, with a Lipschitz bound and when `N` is compact, compact
 (`TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist`).
@@ -54,12 +59,44 @@ and, with a Lipschitz bound and when `N` is compact, compact
 
 public section
 
-open Bundle Set
+open Bundle Set TopologicalSpace
 open scoped ENNReal Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
 open SmoothAlmostComplexStructure RiemannSurface
+
+section Contractible
+
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
+  {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [ConnectedSpace S] [T2Space S]
+  {σ : SmoothTwoForm I N} {J : SmoothAlmostComplexStructure I N} {K : Set N}
+
+/-- **A somewhere injective closed curve has injective points outside a closed subset of a
+contractible region.** Let `u` be a smooth somewhere injective pseudoholomorphic map from a closed
+connected Riemann surface into an almost complex manifold `(N, J)` tamed by a closed two-form, and
+let `K` be a closed subset of a contractible open subset `U` of `N`. Then `u` has an injective point
+`z` with `u z ∉ K`. -/
+theorem IsSomewhereInjective.exists_isInjectivePoint_apply_notMem [CompactSpace S] {u : S → N}
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (hJ : σ.Tames J) (hσ : σ.IsClosed)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) (hhol : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hK : IsClosed K) (U : Opens N) [ContractibleSpace U] (hKU : K ⊆ U) :
+    ∃ z, IsInjectivePoint 𝓘(ℝ, ℂ) I u z ∧ u z ∉ K := by
+  -- Some point is mapped outside `K`: a curve in the contractible region `U` would be constant.
+  obtain ⟨z₀, hz₀⟩ : ∃ z, u z ∉ K := by
+    by_contra! huK
+    obtain ⟨z, z', hz⟩ := h.exists_apply_ne
+    exact hz (apply_eq_of_isPseudoholomorphicAt_of_range_subset_of_contractibleSpace hσ
+      (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold
+        ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)) hu
+      hhol.isPseudoholomorphicAt (fun c ↦ SmoothTwoForm.tames_iff.1 hJ (u c)) U
+      (range_subset_iff.2 fun c ↦ hKU (huK c)) z z')
+  exact h.exists_isInjectivePoint_apply_mem (hu.of_le (by simp)) hhol hK.isOpen_compl hz₀
+
+end Contractible
 
 variable {S : Type*} [MetricSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [RiemannianBundle (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)] [IsRiemannianManifold 𝓘(ℝ, ℂ) S]

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Coproduct
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 
 /-!
@@ -32,6 +33,8 @@ satisfies fpqc descent
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isSheafFor_ofArrows`: the sheaf condition for
   a covering family of arrows of `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isSheafFor_cover`: the sheaf condition for the
+  base changes of an object of `Ell/B` to the members of an fppf cover of its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.satisfiesFpqcDescent`: relatively
   representable moduli problems satisfy fpqc descent.
 
@@ -63,6 +66,16 @@ theorem homEquiv_structureEquiv (f : Y ⟶ X) (a : P.obj (op Y)) :
       P.map (EllObj.isoBaseChange f).inv.op a :=
   (D.representableBy X).homEquiv.apply_symm_apply _
 
+/-- The morphism `D.structureEquiv f a` is the classifying point of `a` along `f`, as a morphism
+over the base of `X`. -/
+@[simp]
+theorem structureEquiv_left (f : Y ⟶ X) (a : P.obj (op Y)) :
+    (D.structureEquiv f a).left = D.classifyingPoint f a := by
+  rw [← classifyingPoint_homEquiv, homEquiv_structureEquiv, ← EllObj.isoBaseChange_inv_comp,
+    classifyingPoint_comp, EllObj.isoBaseChange_inv_base]
+  -- the base of `X.baseChangeFunctor.obj (Over.mk f.base)` is `Y.base` by definition
+  exact Category.id_comp _
+
 /-- The morphism to the representing scheme corresponding to a structure is natural: pulling back
 the structure along `g : Z ⟶ Y` precomposes the morphism with `g.base`. -/
 theorem structureEquiv_map {f : Y ⟶ X} (g : Z ⟶ Y) {h : Z ⟶ X} (hg : g ≫ f = h)
@@ -70,21 +83,8 @@ theorem structureEquiv_map {f : Y ⟶ X} (g : Z ⟶ Y) {h : Z ⟶ X} (hg : g ≫
     D.structureEquiv h (P.map g.op a) =
       Over.homMk g.base (by simp [← hg]) ≫ D.structureEquiv f a := by
   subst hg
-  let k : Over.mk (g ≫ f).base ⟶ Over.mk f.base := Over.homMk g.base (by simp)
-  have hk : (EllObj.isoBaseChange (g ≫ f)).inv ≫ g =
-      X.baseChangeFunctor.map k ≫ (EllObj.isoBaseChange f).inv := by
-    refine EllObj.hom_ext_of_comp f (by simp) ?_
-    have h₁ := EllObj.isoBaseChange_inv_base (g ≫ f)
-    have h₂ := EllObj.isoBaseChange_inv_base f
-    exact ((congrArg (· ≫ g.base) h₁).trans (Category.id_comp _)).trans
-      ((congrArg (g.base ≫ ·) h₂).trans (Category.comp_id _)).symm
-  refine (D.representableBy X).homEquiv.injective ?_
-  refine (D.homEquiv_structureEquiv _ _).trans (Eq.trans ?_
-    (((D.representableBy X).homEquiv_comp k _).trans
-      (congrArg _ (D.homEquiv_structureEquiv f a))).symm)
-  rw [← Functor.map_comp_apply, ← op_comp, hk, op_comp, Functor.map_comp_apply]
-  -- `(P.fibre X).map k.op` is `P.map (X.baseChangeFunctor.map k).op` by definition of `fibre`
-  rfl
+  ext
+  simp
 
 include D in
 /-- **Relatively representable moduli problems are sheaves.** Let `f i : Y i ⟶ X` be a family of
@@ -138,6 +138,16 @@ theorem isSheafFor_singleton (f : Y ⟶ X) [IsFpqcCover f.base] :
   rw [Sieve.ofArrows, Presieve.ofArrows_pUnit.{0}]
   exact Precoverage.generate_mem_toGrothendieck
     ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f.base).1 ‹_›)
+
+include D in
+/-- A relatively representable moduli problem satisfies the sheaf condition for the base changes of
+an object of `Ell/B` to the members of an fppf cover of its base. -/
+theorem isSheafFor_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base) :
+    Presieve.IsSheafFor P (.ofArrows _ fun i ↦ X.baseChangeFunctorHom (Over.mk (𝒰.f i))) :=
+  D.isSheafFor_ofArrows Scheme.fppfTopology _ <| by
+    simp only [EllObj.baseChangeFunctorHom_base]
+    -- the base of `X.baseChangeFunctor.obj (Over.mk (𝒰.f i))` is `𝒰.X i` by definition
+    exact Precoverage.generate_mem_toGrothendieck 𝒰.mem₀
 
 include D in
 /-- A relatively representable moduli problem satisfies fpqc descent. -/

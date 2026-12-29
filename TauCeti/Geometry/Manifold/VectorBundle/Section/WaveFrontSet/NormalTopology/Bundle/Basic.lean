@@ -16,16 +16,21 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 Let `V → M` be a smooth real vector bundle of finite rank over a manifold without boundary
 modelled on a finite-dimensional real inner product space, and let `Γ` be a set of covectors of
 `M`, typically a closed cone of nonzero covectors. This file defines Hörmander's space `𝓓'_Γ(M; V)`
-of the distributional sections of `V` whose wave front set lies in `Γ`
-(`TauCeti.BundleDistribution.BundleWaveFrontSpace F V Γ`), with its *normal topology*.
+of the distributional sections of `V` with values in a field `𝕜` between `ℝ` and `ℂ` whose wave
+front set lies in `Γ` (`TauCeti.BundleDistribution.BundleWaveFrontSpace F V 𝕜 Γ`), with its *normal
+topology*. For `𝕜 = ℝ` these are the distributional sections of `V` itself, and for `𝕜 = ℂ` those
+of its complexification. The complex case does not reduce to the real one by taking real and
+imaginary parts: the wave front set of a real-valued distribution is symmetric under `ξ ↦ -ξ`, so
+when `Γ` is not, the real and imaginary parts of an element of `𝓓'_Γ(M; V)` need not lie in
+`𝓓'_Γ(M; V)`.
 
 A smooth section `ε` of the dual `V* = Hom(V, ℝ)` contracts a distributional section `T` of `V` to
-the real-valued scalar distribution `⟨T, ε⟩` (`TauCeti.BundleDistribution.mapCLM`), whose wave
-front set lies in that of `T` (`TauCeti.BundleDistribution.waveFrontSet_mapCLM_subset`), hence in
-`Γ`. The normal topology of `𝓓'_Γ(M; V)` is the coarsest topology for which all these contractions
-are continuous into the space `𝓓'_Γ(M)` of real-valued scalar distributions with its normal topology
-(`TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`): a net converges in `𝓓'_Γ(M; V)`
-exactly when all its contractions converge in `𝓓'_Γ(M)`
+the scalar distribution `⟨T, ε⟩` with values in `𝕜` (`TauCeti.BundleDistribution.mapCLM`), whose
+wave front set lies in that of `T` (`TauCeti.BundleDistribution.waveFrontSet_mapCLM_subset`), hence
+in `Γ`. The normal topology of `𝓓'_Γ(M; V)` is the coarsest topology for which all these
+contractions are continuous into the space `𝓓'_Γ(M)` of scalar distributions with values in `𝕜`,
+with its normal topology (`TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`): a net
+converges in `𝓓'_Γ(M; V)` exactly when all its contractions converge in `𝓓'_Γ(M)`
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.tendsto_nhds_iff`).
 
 This is a frame-free form of Hörmander's definition through local trivializations. In a local
@@ -44,7 +49,7 @@ bundle maps `A : V → W` act continuously
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.BundleWaveFrontSpace F V Γ`: the space `𝓓'_Γ(M; V)` with its normal
+* `TauCeti.BundleDistribution.BundleWaveFrontSpace F V 𝕜 Γ`: the space `𝓓'_Γ(M; V)` with its normal
   topology.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`: the contraction with a smooth
   section of `V*`, a continuous linear map `𝓓'_Γ(M; V) → 𝓓'_Γ(M)`.
@@ -88,80 +93,87 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-! ### The space `𝓓'_Γ(M; V)` -/
 
-variable (F V) in
-/-- The distributional sections of `V` whose wave front set lies in `Γ`, as a submodule of the
-distributional sections. -/
-def bundleWaveFrontSubmodule (Γ : Set (CotangentBundle I M)) :
-    Submodule ℝ (BundleDistribution I M F V) where
-  carrier := {T | BundleTest.waveFrontSet I T ⊆ Γ}
-  add_mem' {S T} hS hT := (BundleTest.waveFrontSet_add_subset S T).trans (union_subset hS hT)
-  zero_mem' := by simp
-  smul_mem' a T hT := (BundleTest.waveFrontSet_smul_subset a T).trans hT
-
-@[simp]
-theorem mem_bundleWaveFrontSubmodule {Γ : Set (CotangentBundle I M)}
-    {T : BundleDistribution I M F V} :
-    T ∈ bundleWaveFrontSubmodule F V Γ ↔ BundleTest.waveFrontSet I T ⊆ Γ :=
-  Iff.rfl
-
-variable (F V) in
-/-- **Hörmander's space `𝓓'_Γ(M; V)`** of the distributional sections of `V` whose wave front set
-lies in `Γ`, with the *normal topology*: the coarsest topology for which the contractions with the
-smooth sections of `V*` are continuous into the space `𝓓'_Γ(M)` of scalar distributions with its
-normal topology (`TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`). -/
+variable (F V 𝕜) in
+/-- **Hörmander's space `𝓓'_Γ(M; V)`** of the distributional sections of `V` with values in `𝕜`
+whose wave front set lies in `Γ`, with the *normal topology*: the coarsest topology for which the
+contractions with the smooth sections of `V*` are continuous into the space `𝓓'_Γ(M)` of scalar
+distributions with values in `𝕜` with its normal topology
+(`TauCeti.BundleDistribution.BundleWaveFrontSpace.contractCLM`). For `𝕜 = ℂ` these are the
+distributional sections of the complexification of `V`. -/
 def BundleWaveFrontSpace (Γ : Set (CotangentBundle I M)) : Type _ :=
-  bundleWaveFrontSubmodule F V Γ
+  BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ
 
 namespace BundleWaveFrontSpace
 
 variable {Γ Γ' : Set (CotangentBundle I M)}
 
-instance : AddCommGroup (BundleWaveFrontSpace F V Γ) :=
-  inferInstanceAs (AddCommGroup (bundleWaveFrontSubmodule F V Γ))
+instance : AddCommGroup (BundleWaveFrontSpace F V 𝕜 Γ) :=
+  inferInstanceAs (AddCommGroup (BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ))
 
-instance : Module ℝ (BundleWaveFrontSpace F V Γ) :=
-  inferInstanceAs (Module ℝ (bundleWaveFrontSubmodule F V Γ))
+/-- `𝓓'_Γ(M; V)` is a vector space over the field of values `𝕜`, and over any smaller field of
+scalars `S`, in particular over `ℝ`. -/
+instance {S : Type*} [Semiring S] [SMul S 𝕜] [Module S (BundleDistribution I M F V 𝕜)]
+    [IsScalarTower S 𝕜 (BundleDistribution I M F V 𝕜)] :
+    Module S (BundleWaveFrontSpace F V 𝕜 Γ) :=
+  inferInstanceAs (Module S (BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ))
+
+/-- The scalar actions of `ℝ` and of the field of values `𝕜` on `𝓓'_Γ(M; V)` are compatible. -/
+instance : IsScalarTower ℝ 𝕜 (BundleWaveFrontSpace F V 𝕜 Γ) :=
+  inferInstanceAs (IsScalarTower ℝ 𝕜 (BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ))
 
 /-- The underlying distributional section of an element of `𝓓'_Γ(M; V)`. -/
-def toBundleDistribution : BundleWaveFrontSpace F V Γ →ₗ[ℝ] BundleDistribution I M F V :=
-  (bundleWaveFrontSubmodule F V Γ).subtype
+def toBundleDistribution : BundleWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜] BundleDistribution I M F V 𝕜 :=
+  (BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ).subtype
+
+@[simp]
+theorem toBundleDistribution_smul {S : Type*} [Semiring S] [SMul S 𝕜]
+    [Module S (BundleDistribution I M F V 𝕜)] [IsScalarTower S 𝕜 (BundleDistribution I M F V 𝕜)]
+    (a : S) (u : BundleWaveFrontSpace F V 𝕜 Γ) :
+    (a • u).toBundleDistribution = a • u.toBundleDistribution :=
+  (rfl)
 
 theorem toBundleDistribution_injective :
-    Injective (toBundleDistribution : BundleWaveFrontSpace F V Γ → _) :=
+    Injective (toBundleDistribution : BundleWaveFrontSpace F V 𝕜 Γ → _) :=
   Subtype.val_injective
 
 @[ext]
-theorem ext {u v : BundleWaveFrontSpace F V Γ}
+theorem ext {u v : BundleWaveFrontSpace F V 𝕜 Γ}
     (h : u.toBundleDistribution = v.toBundleDistribution) : u = v :=
   toBundleDistribution_injective h
 
 /-- The wave front set of an element of `𝓓'_Γ(M; V)` lies in `Γ`. -/
-theorem waveFrontSet_toBundleDistribution_subset (u : BundleWaveFrontSpace F V Γ) :
+theorem waveFrontSet_toBundleDistribution_subset (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     BundleTest.waveFrontSet I u.toBundleDistribution ⊆ Γ :=
-  u.property
+  BundleTest.mem_waveFrontSubmodule.1 u.property
 
 /-- A distributional section with wave front set in `Γ` as an element of `𝓓'_Γ(M; V)`. -/
-def mk (T : BundleDistribution I M F V) (hT : BundleTest.waveFrontSet I T ⊆ Γ) :
-    BundleWaveFrontSpace F V Γ :=
-  ⟨T, hT⟩
+def mk (T : BundleDistribution I M F V 𝕜) (hT : BundleTest.waveFrontSet I T ⊆ Γ) :
+    BundleWaveFrontSpace F V 𝕜 Γ :=
+  ⟨T, BundleTest.mem_waveFrontSubmodule.2 hT⟩
 
 @[simp]
-theorem toBundleDistribution_mk (T : BundleDistribution I M F V)
+theorem toBundleDistribution_mk (T : BundleDistribution I M F V 𝕜)
     (hT : BundleTest.waveFrontSet I T ⊆ Γ) : (mk T hT).toBundleDistribution = T :=
   (rfl)
 
 @[simp]
-theorem mk_toBundleDistribution (u : BundleWaveFrontSpace F V Γ) :
+theorem mk_toBundleDistribution (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     mk u.toBundleDistribution u.waveFrontSet_toBundleDistribution_subset = u :=
   (rfl)
 
 /-- The distributional sections in `𝓓'_Γ(M; V)` are those with wave front set in `Γ`. -/
 theorem range_toBundleDistribution :
-    LinearMap.range (toBundleDistribution : BundleWaveFrontSpace F V Γ →ₗ[ℝ] _) =
-      bundleWaveFrontSubmodule F V Γ :=
+    LinearMap.range (toBundleDistribution : BundleWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜] _) =
+      BundleTest.waveFrontSubmodule I (F →L[ℝ] ℝ)
+        (fun x ↦ V x →L[ℝ] DensityBundle I M x) 𝕜 Γ :=
   Submodule.range_subtype _
 
 /-! ### Contractions and the normal topology -/
@@ -176,7 +188,7 @@ continuous version for the normal topology is
 def contractₗ
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))) :
-    BundleWaveFrontSpace F V Γ →ₗ[ℝ] ScalarWaveFrontSpace ℝ Γ where
+    BundleWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜] ScalarWaveFrontSpace 𝕜 Γ where
   toFun u := BundleTest.ChartWaveFrontSpace.mk
     (BundleDistribution.mapCLM hε u.toBundleDistribution)
     ((waveFrontSet_mapCLM_subset hε _).trans u.waveFrontSet_toBundleDistribution_subset)
@@ -185,7 +197,7 @@ def contractₗ
 
 /-- The **normal topology** on `𝓓'_Γ(M; V)`: the coarsest topology for which the contractions
 with the smooth sections of `V*` are continuous for the normal topology of `𝓓'_Γ(M)`. -/
-instance instTopologicalSpace : TopologicalSpace (BundleWaveFrontSpace F V Γ) :=
+instance instTopologicalSpace : TopologicalSpace (BundleWaveFrontSpace F V 𝕜 Γ) :=
   ⨅ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x) (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
     (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
       .induced (contractₗ (Γ := Γ) hε) inferInstance
@@ -195,7 +207,7 @@ linear map from `𝓓'_Γ(M; V)` to the space `𝓓'_Γ(M)` of scalar distributi
 def contractCLM
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))) :
-    BundleWaveFrontSpace F V Γ →L[ℝ] ScalarWaveFrontSpace ℝ Γ :=
+    BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜] ScalarWaveFrontSpace 𝕜 Γ :=
   ⟨contractₗ hε, continuous_iInf_dom (i := ε) (continuous_iInf_dom (i := hε)
     continuous_induced_dom)⟩
 
@@ -206,20 +218,20 @@ topology. -/
 theorem coe_contractCLM
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))) :
-    ⇑(contractCLM (Γ := Γ) hε) = contractₗ hε :=
+    ⇑(contractCLM (𝕜 := 𝕜) (Γ := Γ) hε) = contractₗ hε :=
   (rfl)
 
 @[simp]
 theorem toFunctional_contractCLM
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (u : BundleWaveFrontSpace F V Γ) :
+    (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (contractCLM hε u).toFunctional = BundleDistribution.mapCLM hε u.toBundleDistribution :=
   (rfl)
 
 /-- **Continuity into `𝓓'_Γ(M; V)`** is continuity of all the contractions with smooth sections of
 `V*`. -/
-theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BundleWaveFrontSpace F V Γ} :
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BundleWaveFrontSpace F V 𝕜 Γ} :
     Continuous f ↔ ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
@@ -228,8 +240,8 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BundleWaveFro
 
 /-- **Convergence in `𝓓'_Γ(M; V)`** is convergence of all the contractions with smooth sections of
 `V*`, in the normal topology of `𝓓'_Γ(M)`. -/
-theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFrontSpace F V Γ}
-    {u : BundleWaveFrontSpace F V Γ} :
+theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFrontSpace F V 𝕜 Γ}
+    {u : BundleWaveFrontSpace F V 𝕜 Γ} :
     Tendsto f l (𝓝 u) ↔ ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
@@ -237,15 +249,25 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFron
   simp only [nhds_iInf, tendsto_iInf, nhds_induced, tendsto_comap_iff, coe_contractCLM,
     Function.comp_def]
 
-instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V Γ) :=
+instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V 𝕜 Γ) :=
   isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun hε ↦
     isTopologicalAddGroup_induced (contractₗ (Γ := Γ) hε)
 
-variable (F V Γ) in
+/-- `𝓓'_Γ(M; V)` is a topological vector space over the field of values `𝕜`. -/
+instance instContinuousSMulValues : ContinuousSMul 𝕜 (BundleWaveFrontSpace F V 𝕜 Γ) :=
+  continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun hε ↦
+    continuousSMul_induced (contractₗ (Γ := Γ) hε)
+
+/-- `𝓓'_Γ(M; V)` is also a real topological vector space. -/
+instance instContinuousSMul : ContinuousSMul ℝ (BundleWaveFrontSpace F V 𝕜 Γ) :=
+  continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun hε ↦
+    continuousSMul_induced ((contractₗ (Γ := Γ) hε).restrictScalars ℝ)
+
+variable (F V 𝕜 Γ) in
 /-- The normal topology of `𝓓'_Γ(M; V)` is induced by the contractions with all the smooth sections
 of `V*`, jointly. -/
 theorem isInducing_contractCLM :
-    Topology.IsInducing fun (u : BundleWaveFrontSpace F V Γ)
+    Topology.IsInducing fun (u : BundleWaveFrontSpace F V 𝕜 Γ)
       (ε : {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x // ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))}) ↦
       contractCLM ε.property u := by
@@ -256,18 +278,18 @@ theorem isInducing_contractCLM :
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)`**, for the topology of
 uniform convergence on bounded sets, is continuity of their compositions with all the contractions
 with smooth sections of `V*`, into the continuous linear maps with values in `𝓓'_Γ(M)`. -/
-theorem continuous_clm_iff {D X : Type*} [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
-    [TopologicalSpace X] {Φ : X → D →L[ℝ] BundleWaveFrontSpace F V Γ} :
+theorem continuous_clm_iff {D X : Type*} [AddCommGroup D] [Module 𝕜 D] [TopologicalSpace D]
+    [TopologicalSpace X] {Φ : X → D →L[𝕜] BundleWaveFrontSpace F V 𝕜 Γ} :
     Continuous Φ ↔ ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
       Continuous fun a ↦ (contractCLM hε).comp (Φ a) :=
   (ContinuousLinearMap.continuous_iff_forall_continuous_comp
-    (isInducing_contractCLM F V Γ)).trans Subtype.forall
+    (isInducing_contractCLM F V 𝕜 Γ)).trans Subtype.forall
 
 /-- A distributional section is determined by its contractions, so `𝓓'_Γ(M; V)` is Hausdorff. -/
 instance [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] :
-    T2Space (BundleWaveFrontSpace F V Γ) := by
+    T2Space (BundleWaveFrontSpace F V 𝕜 Γ) := by
   refine .of_injective_continuous
     (f := fun u (ε : {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x //
       ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -278,7 +300,8 @@ instance [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] 
   simpa only [toFunctional_contractCLM] using h
 
 /-- The inclusion `𝓓'_Γ(M; V) → 𝓓'_Γ'(M; V)` for `Γ ⊆ Γ'`, a continuous linear map. -/
-def inclusionCLM (h : Γ ⊆ Γ') : BundleWaveFrontSpace F V Γ →L[ℝ] BundleWaveFrontSpace F V Γ' where
+def inclusionCLM (h : Γ ⊆ Γ') :
+    BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜] BundleWaveFrontSpace F V 𝕜 Γ' where
   toFun u := mk u.toBundleDistribution (u.waveFrontSet_toBundleDistribution_subset.trans h)
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
@@ -287,7 +310,7 @@ def inclusionCLM (h : Γ ⊆ Γ') : BundleWaveFrontSpace F V Γ →L[ℝ] Bundle
       BundleTest.ChartWaveFrontSpace.ext (by simp)
 
 @[simp]
-theorem toBundleDistribution_inclusionCLM (h : Γ ⊆ Γ') (u : BundleWaveFrontSpace F V Γ) :
+theorem toBundleDistribution_inclusionCLM (h : Γ ⊆ Γ') (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (inclusionCLM h u).toBundleDistribution = u.toBundleDistribution :=
   (rfl)
 
@@ -310,7 +333,7 @@ variable [LindelofSpace M]
 /-- A **smooth bundle map** `A : V → W` acts continuously from `𝓓'_Γ(M; V)` to `𝓓'_Γ(M; W)`: it does
 not enlarge wave front sets, and the contraction of `A T` with `ε` is the contraction of `T` with
 `ε ∘ A`. -/
-def mapCLM : BundleWaveFrontSpace F V Γ →L[ℝ] BundleWaveFrontSpace G W Γ where
+def mapCLM : BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜] BundleWaveFrontSpace G W 𝕜 Γ where
   toFun u := mk (BundleDistribution.mapCLM hA u.toBundleDistribution)
     ((waveFrontSet_mapCLM_subset hA _).trans u.waveFrontSet_toBundleDistribution_subset)
   map_add' u v := ext (by simp)
@@ -319,7 +342,7 @@ def mapCLM : BundleWaveFrontSpace F V Γ →L[ℝ] BundleWaveFrontSpace G W Γ w
     fun u ↦ BundleTest.ChartWaveFrontSpace.ext (by simp [BundleDistribution.mapCLM_comp])
 
 @[simp]
-theorem toBundleDistribution_mapCLM (u : BundleWaveFrontSpace F V Γ) :
+theorem toBundleDistribution_mapCLM (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (mapCLM hA u).toBundleDistribution = BundleDistribution.mapCLM hA u.toBundleDistribution :=
   (rfl)
 
@@ -345,10 +368,11 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
 private theorem trivialCoeff_apply (x : M) : trivialCoeff hε x = ε x 1 :=
   (rfl)
 
+omit [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] in
 /-- On the trivial line bundle, contracting with a smooth section `ε` of the dual is multiplying by
 the smooth function `x ↦ ε x 1`. -/
 private theorem mapCLM_eq_smulLeftDualCLM_trivialCoeff
-    (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
+    (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
     BundleDistribution.mapCLM hε T = BundleTest.smulLeftDualCLM (trivialCoeff hε) T := by
   rw [BundleDistribution.mapCLM_eq_smulLeftDualCLM hε (trivialCoeff hε)
     contMDiff_id_endomorphism (fun x ↦ ?_), BundleDistribution.mapCLM_id]
@@ -360,7 +384,7 @@ private theorem mapCLM_eq_smulLeftDualCLM_trivialCoeff
 of scalar distributions: the normal topology defined by the contractions with the smooth sections
 of the dual is the normal topology defined by the readings in charts. The contraction with the
 identity is the scalar distribution itself, and every contraction is a smooth multiple of it. -/
-def trivialEquiv : BundleWaveFrontSpace ℝ (Trivial M ℝ) Γ ≃L[ℝ] ScalarWaveFrontSpace ℝ Γ where
+def trivialEquiv : BundleWaveFrontSpace ℝ (Trivial M ℝ) 𝕜 Γ ≃L[𝕜] ScalarWaveFrontSpace 𝕜 Γ where
   toFun u := BundleTest.ChartWaveFrontSpace.mk u.toBundleDistribution
     u.waveFrontSet_toBundleDistribution_subset
   invFun u := mk u.toFunctional u.waveFrontSet_toFunctional_subset
@@ -374,22 +398,22 @@ def trivialEquiv : BundleWaveFrontSpace ℝ (Trivial M ℝ) Γ ≃L[ℝ] ScalarW
     (ScalarWaveFrontSpace.smulLeftCLM (trivialCoeff hε)).continuous.congr fun u ↦
       BundleTest.ChartWaveFrontSpace.ext (by simp [mapCLM_eq_smulLeftDualCLM_trivialCoeff hε])
 
-theorem trivialEquiv_apply (u : BundleWaveFrontSpace ℝ (Trivial M ℝ) Γ) :
+theorem trivialEquiv_apply (u : BundleWaveFrontSpace ℝ (Trivial M ℝ) 𝕜 Γ) :
     trivialEquiv u = BundleTest.ChartWaveFrontSpace.mk u.toBundleDistribution
       u.waveFrontSet_toBundleDistribution_subset :=
   (rfl)
 
-theorem trivialEquiv_symm_apply (u : ScalarWaveFrontSpace ℝ Γ) :
+theorem trivialEquiv_symm_apply (u : ScalarWaveFrontSpace 𝕜 Γ) :
     trivialEquiv.symm u = mk u.toFunctional u.waveFrontSet_toFunctional_subset :=
   (rfl)
 
 @[simp]
-theorem toFunctional_trivialEquiv (u : BundleWaveFrontSpace ℝ (Trivial M ℝ) Γ) :
+theorem toFunctional_trivialEquiv (u : BundleWaveFrontSpace ℝ (Trivial M ℝ) 𝕜 Γ) :
     (trivialEquiv u).toFunctional = u.toBundleDistribution :=
   (rfl)
 
 @[simp]
-theorem toBundleDistribution_trivialEquiv_symm (u : ScalarWaveFrontSpace ℝ Γ) :
+theorem toBundleDistribution_trivialEquiv_symm (u : ScalarWaveFrontSpace 𝕜 Γ) :
     (trivialEquiv.symm u).toBundleDistribution = u.toFunctional :=
   (rfl)
 

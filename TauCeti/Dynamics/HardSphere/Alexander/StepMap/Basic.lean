@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Dynamics.HardSphere.Scattering.Reflection
 import TauCeti.Dynamics.HardSphere.Trajectory.Uniqueness
 import TauCeti.Dynamics.HardSphere.TwoBody.Grazing
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # The step map of hard-sphere dynamics
@@ -465,13 +466,7 @@ private theorem eventually_stepMap_snd_eq (ε r t : ℝ) (Z : Fin N → X × Euc
   set τ := collisionTime ε
     (shortLift (d := d) ((Z i).1 - (Z (nearPartner r Z i)).1))
     ((Z i).2 - (Z (nearPartner r Z i)).2)
-  have hev : ∀ᶠ q in 𝓝[>] t, (τ ≤ q ↔ τ ≤ t) := by
-    rcases le_or_gt τ t with h | h
-    · filter_upwards [self_mem_nhdsWithin] with q (hq : t < q)
-      exact iff_of_true (h.trans hq.le) h
-    · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h)] with q (hq : q < τ)
-      exact iff_of_false hq.not_ge h.not_ge
-  exact hev.mono fun q hq ↦ stepMap_snd_eq i fun _ ↦ hq
+  exact (eventually_nhdsGT_mem_Iic_iff t τ).mono fun q hq ↦ stepMap_snd_eq i fun _ ↦ hq
 
 /-- **The step map gives the trajectory**: for `Z ∈ S_{δ,R}` the path `t ↦ Φ_t Z` is a hard-sphere
 trajectory on `[0, δ]`. It starts at `Z` by `TauCeti.HardSphere.stepMap_zero`. -/

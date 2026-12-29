@@ -53,22 +53,15 @@ private theorem headOn_zero : headOn e 0 = ![((2 : ℝ) • e, -e), (0, 0)] := b
 /-- The initial state of the head-on collision is in `S_{3,1}` at the diameter `1`. -/
 theorem headOn_zero_mem_shortTimeSet (he : ‖e‖ = 1) :
     headOn e 0 ∈ shortTimeSet d 1 3 1 2 := by
-  have hdist {i j : Fin 2} (hij : i ≠ j) : dist (headOn e 0 i).1 (headOn e 0 j).1 = 2 := by
-    fin_cases i <;> fin_cases j
-    exacts [absurd rfl hij, by simp [headOn_zero, norm_smul, he],
-      by simp [headOn_zero, norm_smul, he], absurd rfl hij]
+  have hT := isTrajectory_headOn he
   have hg : ¬ HasGrazingBy 1 3 ((2 : ℝ) • e) (-e) := fun h ↦ by
     simpa [collisionDiscriminant_headOn he] using
       ((hasGrazingBy_iff_collisionTime zero_le_one).1 h).2.1
-  refine mem_shortTimeSet_iff.2 ⟨mem_hardCoreSet_iff.2 fun i j hij ↦ ?_, ?_, ?_, ?_, ?_⟩
-  · exact one_le_two.trans_eq (hdist hij).symm
+  refine mem_shortTimeSet_iff.2 ⟨hT.mem_hardCoreSet 0 (mem_univ _), ?_, ?_,
+    hT.normalVelocity_pos 0 (mem_univ _), ?_⟩
   · simp [headOn_zero, he]
   · intro i j k hij hik hjk
     omega
-  · intro i j hij
-    obtain ⟨hij, hc⟩ := mk_mem_contactPairs.1 hij
-    rw [hdist hij] at hc
-    norm_num at hc
   · intro i j hij _
     fin_cases i <;> fin_cases j
     · exact absurd rfl hij

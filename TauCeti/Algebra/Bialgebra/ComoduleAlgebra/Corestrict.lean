@@ -82,3 +82,28 @@ theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (
   simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]
 
 end TauCeti.ComoduleAlgebra
+
+open scoped Coalgebra
+open Coalgebra TauCeti
+
+namespace BialgHom
+
+variable {R H K : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Semiring K] [Bialgebra R K] (π : H →ₐc[R] K) (γ : K →ₐc[R] H)
+  (h : π.comp γ = BialgHom.id R K)
+
+include h in
+/-- A bialgebra section `γ` of `π` is colinear for the coaction `h ↦ h₁ ⊗ π(h₂)`. -/
+theorem corestrict_coact_apply_of_rightInverse (k : K) :
+    letI := ComoduleAlgebra.Corestrict (A := H) π
+    Comodule.coact (R := R) (C := K) ((γ : K →ₐ[R] H) k) =
+      Algebra.TensorProduct.map (γ : K →ₐ[R] H) (AlgHom.id R K) (comul k) := by
+  rw [ComoduleAlgebra.corestrict_coact_apply]
+  have hγ : comul (R := R) (γ k) = TensorProduct.map (γ : K →ₗ[R] H) (γ : K →ₗ[R] H) (comul k) :=
+    (CoalgHomClass.map_comp_comul_apply γ k).symm
+  have hπ (x : K) : π (γ x) = x := DFunLike.congr_fun h x
+  refine (congrArg _ hγ).trans ?_
+  rw [← (ℛ R k).eq]
+  simp [hπ]
+
+end BialgHom

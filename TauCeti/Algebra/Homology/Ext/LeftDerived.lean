@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Functor.QuasiIso
 import TauCeti.Algebra.Homology.Opposite
 import TauCeti.CategoryTheory.Abelian.Projective.Ext
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
 # Isomorphisms on left derived functors induce bijections on Ext
@@ -57,13 +58,11 @@ theorem precomp_mk₀_bijective_of_isIso_leftDerived_map [HasProjectiveResolutio
     Function.Bijective ((mk₀.{t} α).precomp Y (zero_add n)) := by
   let P' := projectiveResolution X'
   let P := projectiveResolution X
-  have hφ₀ := ProjectiveResolution.lift_commutes_zero α P' P
-  let φ : ProjectiveResolution.Hom P' P α :=
-    ⟨ProjectiveResolution.lift α P' P, by simpa only [ChainComplex.single₀_map_f_zero] using hφ₀⟩
+  let φ := ProjectiveResolution.liftHom α P' P
   let G := T.op ⋙ (linearYoneda k ℬ).obj E
   -- `Lₙ T α` is the map induced by `T φ` on homology,
   have hT : IsIso (homologyMap ((T.mapHomologicalComplex (.down ℕ)).map φ.hom) n) := by
-    have h := ProjectiveResolution.isoLeftDerivedObj_hom_naturality α P' P φ.hom hφ₀ T n
+    have h := ProjectiveResolution.isoLeftDerivedObj_hom_naturality α P' P φ.hom (by simp [φ]) T n
     rw [← Iso.inv_comp_eq] at h
     exact (h ▸ inferInstance :
       IsIso ((T.mapHomologicalComplex (.down ℕ) ⋙ homologyFunctor ℬ (.down ℕ) n).map φ.hom))

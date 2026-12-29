@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
 import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
 import TauCeti.Combinatorics.SimpleGraph.Metric
@@ -35,10 +36,15 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 
 * `TauCeti.catalan_mul_pow_le_treeWalkCount`: `C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`, for `C_l`
   the Catalan number.
+* `TauCeti.treeWalkCount_two_mul_add_two_zero`: the recurrence
+  `t_{2l+2} + d (d - 1)^{l+1} C_l = d² t_{2l}` for the closed-walk numbers
+  `t_n = treeWalkCount d n 0`.
 * `SimpleGraph.treeWalkCount_le_card_walk`: in a locally finite graph of minimum degree at least
   `d`, at least `treeWalkCount d ℓ 0` closed walks of length `ℓ` start and end at `v`.
 * `SimpleGraph.card_walk_eq_treeWalkCount_of_isAcyclic`: equality holds when `G` is `d`-regular
   and `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgraph.
+* `SimpleGraph.IsAcyclic.card_walk_eq_treeWalkCount`: in particular equality holds at every vertex
+  of a locally finite acyclic `d`-regular graph.
 * `SimpleGraph.treeWalkCount_le_adjMatrix_pow_apply`: adjacency-matrix power reformulation
   `(treeWalkCount d ℓ 0 : α) ≤ (G.adjMatrix α ^ ℓ) v v` over any ordered semiring `α` for finite
   graphs of minimum degree at least `d`.
@@ -144,6 +150,46 @@ theorem catalan_mul_pow_le_treeWalkCount (d l : ℕ) :
     catalan l * (d - 1) ^ l ≤ treeWalkCount d (2 * l) 0 := by
   have h := pow_mul_halfCount_le_treeWalkCount d (2 * l) 0
   rwa [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos, mul_comm] at h
+
+/-- The numbers `b ^ ((n + h) / 2) * halfCount n h` count the same walks as `treeWalkCount d n h`
+when the root also has only `b = d - 1` choices. Up to normalization by the number of vertices at
+each height, they are the differences of `treeWalkCount d n` at the heights `h` and `h + 2`: both
+satisfy the same recursion in `n`. -/
+private theorem treeWalkCount_add_two_add_halfCount (b n h : ℕ) :
+    treeWalkCount (b + 1) n (h + 2) + (b + 1) * b * (b ^ ((n + h) / 2) * halfCount n h) =
+      (if h = 0 then (b + 1) * b else b ^ 2) * treeWalkCount (b + 1) n h := by
+  induction n generalizing h with
+  | zero => rcases h with _ | h <;> simp
+  | succ n ih =>
+    rcases h with _ | h
+    · have h1 := ih 1
+      simp only [one_ne_zero, ↓reduceIte] at h1
+      simp only [treeWalkCount_succ_succ, treeWalkCount_succ_zero, halfCount_succ_zero,
+        ↓reduceIte, one_ne_zero, add_tsub_cancel_right, add_zero]
+      linear_combination h1
+    · have h0 := ih h
+      have h2 := ih (h + 2)
+      rw [show (n + (h + 2)) / 2 = (n + h) / 2 + 1 by omega] at h2
+      rw [show (n + 1 + (h + 1)) / 2 = (n + h) / 2 + 1 by omega]
+      simp only [treeWalkCount_succ_succ, halfCount_succ_succ, Nat.add_eq_zero_iff,
+        OfNat.ofNat_ne_zero, one_ne_zero, and_false, ↓reduceIte, add_tsub_cancel_right] at h2 ⊢
+      split_ifs at h0 ⊢ <;> linear_combination b * h0 + h2
+
+/-- The closed-walk numbers `t_n = treeWalkCount d n 0` of the `d`-regular tree satisfy
+`t_{2l+2} + d (d - 1)^{l+1} C_l = d² t_{2l}`, for `C_l` the Catalan number. Together with
+`t_0 = 1` this determines them, the odd ones being zero. -/
+theorem treeWalkCount_two_mul_add_two_zero (d l : ℕ) :
+    treeWalkCount d (2 * l + 2) 0 + d * (d - 1) ^ (l + 1) * catalan l =
+      d ^ 2 * treeWalkCount d (2 * l) 0 := by
+  rcases d with _ | b
+  · have h0 (n h : ℕ) : treeWalkCount 0 n (h + 1) = 0 := by
+      induction n generalizing h <;> simp [*]
+    simp [h0]
+  have h := treeWalkCount_add_two_add_halfCount b (2 * l) 0
+  rw [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos] at h
+  simp only [treeWalkCount_succ_zero, treeWalkCount_succ_succ, ↓reduceIte, zero_add,
+    add_tsub_cancel_right] at h ⊢
+  linear_combination h
 
 end TauCeti
 
@@ -448,6 +494,14 @@ theorem card_walk_eq_treeWalkCount_of_isAcyclic [DecidableEq V] {d : ℕ}
   rw [walkToSigmaPath_apply]
   exact mem_filter.2 ⟨(mem_pathsFrom G).2 ((Walk.length_toSerrePath p).trans hplen),
     length_reduce_toSerrePath_eq_zero_of_isAcyclic G hplen hAcyc⟩
+
+variable {G} in
+/-- In a locally finite acyclic `d`-regular graph, the number of closed walks of length `ℓ` at any
+vertex `v` is `treeWalkCount d ℓ 0`. -/
+theorem IsAcyclic.card_walk_eq_treeWalkCount [DecidableEq V] (hG : G.IsAcyclic) {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (v : V) (ℓ : ℕ) :
+    Fintype.card {p : G.Walk v v | p.length = ℓ} = treeWalkCount d ℓ 0 :=
+  G.card_walk_eq_treeWalkCount_of_isAcyclic hd v ℓ (hG.induce _)
 
 end LocallyFinite
 
