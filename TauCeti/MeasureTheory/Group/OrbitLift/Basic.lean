@@ -226,16 +226,23 @@ theorem measurableSet_transversal (hy : Measurable (fun g : G ↦ g • y)) :
     MeasurableSet a.transversal :=
   measurableSet_eq_fun (a.measurable_repr.comp hy) measurable_id
 
-/-- The transversal has the mass of the original measure when the orbit map at
-`y` is measurable. -/
-theorem measure_transversal (hy : Measurable (fun g : G ↦ g • y)) :
+omit [Countable (stabilizer G y)] [MeasurableMul G] in
+open MulOpposite in
+/-- With measurable right translations and a measurable orbit map at `y`, the
+transversal has the mass of the original measure even for an uncountable stabilizer. -/
+theorem measure_transversal [MeasurableConstSMul Gᵐᵒᵖ G]
+    (hy : Measurable (fun g : G ↦ g • y)) :
     a.measure a.transversal = μ univ := by
-  apply a.measure_eq_of_injOn (a.measurableSet_transversal hy) MeasurableSet.univ
-  · exact Set.LeftInvOn.injOn (f₁' := a.repr) fun _ hg ↦ a.mem_transversal.mp hg
-  intro x hx
-  refine iff_of_true (Set.mem_univ x) ?_
-  refine ⟨a.repr x, ?_, a.repr_smul x hx⟩
-  rw [a.mem_transversal, a.repr_smul x hx]
+  have hV := a.measurableSet_transversal hy
+  apply le_antisymm
+  · refine (a.measure_le_of_injOn hV ?_).trans (measure_mono (subset_univ _))
+    exact Set.LeftInvOn.injOn (f₁' := a.repr) fun _ hg ↦ a.mem_transversal.mp hg
+  rw [a.measure_def]
+  refine le_trans ?_ (Measure.le_sum _ (1 : stabilizer G y) a.transversal)
+  simp only [Subgroup.coe_one, mul_one, Measure.map_apply a.measurable_repr hV]
+  apply measure_mono_ae
+  filter_upwards [a.ae_mem_orbit] with x hx _
+  exact a.mem_transversal.mpr (congrArg a.repr (a.repr_smul x hx))
 
 variable [MeasurableSMul G X]
 
