@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.Basic
-public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -30,6 +30,8 @@ configuration is empty.
 
 ## Main statements
 
+* `TauCeti.PointMeasure.toFinset_ofTuple`: for measurable singletons, the atoms of the point
+  measure `∑ᵢ δ_{xᵢ}` of a tuple form the configuration of the tuple.
 * `TauCeti.PointMeasure.measurable_ofFinset`: for a measurable diagonal, `ofFinset` is measurable
   for the σ-algebra of finite configurations.
 * `TauCeti.PointMeasure.measurable_localConfig`, `TauCeti.PointMeasure.measurable_toFinset`: on a
@@ -55,6 +57,22 @@ open scoped ENNReal TauCeti.FiniteConfiguration
 namespace TauCeti.PointMeasure
 
 variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
+
+/-! ### Tuples -/
+
+/-- For measurable singletons, the atoms of the point measure `∑ᵢ δ_{xᵢ}` of a tuple `x` are the
+points of its configuration `toConfig x`; both forget the multiplicity of a repeated point. -/
+@[simp]
+theorem toFinset_ofTuple [MeasurableSingletonClass S] {n : ℕ} (x : Fin n → S) :
+    (ofTuple x).toFinset = toConfig x := by
+  classical
+  have hmass (a : S) : (ofTuple x : Measure S) {a} ≠ 0 ↔ a ∈ toConfig x := by
+    simp [configurationMeasure_apply_singleton, Finset.filter_eq_empty_iff]
+  have hfin : (ofTuple x : Measure S).positiveSingletons.Finite :=
+    (toConfig x).finite_toSet.subset fun a ha ↦
+      (hmass a).1 ((Measure.mem_positiveSingletons_iff _ _).1 ha)
+  ext a
+  rw [mem_toFinset hfin, hmass]
 
 /-! ### Measurability -/
 
