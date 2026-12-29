@@ -132,7 +132,8 @@ private theorem tendsto_pow_mul_rpow_one_div {c v : ℝ} (hc : 0 ≤ c) (hv : v 
 
 section Identity
 
-variable [IrreducibleSpace X] [IsReduced X] [X.IsSeparated] {d k : ℕ} (hk : k ≤ d) {ω : LineBundleClass X →₀ ℝ}
+variable [IrreducibleSpace X] [IsReduced X] [X.IsSeparated] {d k : ℕ} (hk : k ≤ d)
+  {ω : LineBundleClass X →₀ ℝ}
 
 include hk
 
@@ -202,7 +203,8 @@ end Boundary
 section Morphism
 
 variable [IrreducibleSpace X] [IsReduced X] [IsProper (X ↘ Spec (.of K))] {d k : ℕ}
-  (hX : topologicalKrullDim X ≤ d) (hk : k ≤ d) (g : X ⟶ X) [IsDominant g] {ω : LineBundleClass X →₀ ℝ} {t : ℝ}
+  (hX : topologicalKrullDim X ≤ d) (hk : k ≤ d) (g : X ⟶ X) [IsDominant g]
+  {ω : LineBundleClass X →₀ ℝ} {t : ℝ}
   (hω : g.picardPullbackLinearMap.baseChange ℝ (X.formalToRealPicard ω) =
     t • X.formalToRealPicard ω)
 
