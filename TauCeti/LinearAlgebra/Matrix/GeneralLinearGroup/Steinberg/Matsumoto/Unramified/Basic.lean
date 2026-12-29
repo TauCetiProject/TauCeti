@@ -40,10 +40,12 @@ of a Dedekind domain and the places of a function field are such families.
   elements that are units at every member is unramified.
 * `TauCeti.AlgebraicK2.map_mem_unramifiedSubgroup_of_forall_le_one`: so is the image of `K₂(R)`,
   for a ring homomorphism `R → F` with integral values at every member.
-* `TauCeti.AlgebraicK2.unramifiedSubgroup_eq_iInf_range`: the unramified subgroup is the
-  intersection of the images of `K₂` of the valuation rings.
+* `TauCeti.AlgebraicK2.unramifiedSubgroup_eq_iInf_range`: for surjective valuations, the
+  unramified subgroup is the intersection of the images of `K₂` of the valuation rings.
 * `TauCeti.AlgebraicK2.map_mem_unramifiedOutside`, `TauCeti.AlgebraicK2.map_mem_unramifiedSubgroup`:
-  restriction along a homomorphism of fields preserves unramified classes.
+  restriction along a homomorphism of fields `F → E` preserves unramified classes, if for each
+  valuation on `E` at which this is claimed there is a surjective member of the family on `F` whose
+  integral elements go to integral elements.
 * `TauCeti.AlgebraicK2.ker_totalTameSymbolHom`: the kernel of the total tame symbol is the
   unramified subgroup.
 * `TauCeti.AlgebraicK2.exists_finite_mem_unramifiedOutside`: for a family of finite character,
@@ -96,8 +98,9 @@ theorem unramifiedSubgroup_le_comp (f : κ → ι) :
 
 /-- Reindexing a family does not change its unramified subgroup. -/
 theorem unramifiedSubgroup_comp_of_surjective {f : κ → ι} (hf : Function.Surjective f) :
-    unramifiedSubgroup (v ∘ f) = unramifiedSubgroup v :=
-  hf.iInf_comp fun i ↦ (v i).algebraicK2TameSymbolHom.ker
+    unramifiedSubgroup (v ∘ f) = unramifiedSubgroup v := by
+  rw [unramifiedSubgroup_def, unramifiedSubgroup_def]
+  exact hf.iInf_comp fun i ↦ (v i).algebraicK2TameSymbolHom.ker
 
 variable {v} in
 /-- The Steinberg symbol of two elements that are units at every member of the family is
@@ -121,8 +124,9 @@ variable {v} in
 /-- **The unramified subgroup as an intersection of images**: for a family of surjective valuations,
 a class is unramified exactly when it comes from `K₂` of the valuation ring of every member. -/
 theorem unramifiedSubgroup_eq_iInf_range (hv : ∀ i, Function.Surjective (v i)) :
-    unramifiedSubgroup v = ⨅ i, (map (v i).valuationSubring.subtype).range :=
-  iInf_congr fun i ↦ (v i).ker_algebraicK2TameSymbolHom (hv i)
+    unramifiedSubgroup v = ⨅ i, (map (v i).valuationSubring.subtype).range := by
+  rw [unramifiedSubgroup_def]
+  exact iInf_congr fun i ↦ (v i).ker_algebraicK2TameSymbolHom (hv i)
 
 /-! ### Classes unramified outside a set -/
 
@@ -186,15 +190,17 @@ outside `S`. -/
 theorem steinbergSymbol_mem_unramifiedOutside {f g : Fˣ}
     (hf : ∀ i ∉ S, f ∈ (v i).valuationSubring.unitGroup)
     (hg : ∀ i ∉ S, g ∈ (v i).valuationSubring.unitGroup) (h : Commute f g) :
-    steinbergSymbol f g h ∈ unramifiedOutside v S :=
-  steinbergSymbol_mem_unramifiedSubgroup (v := fun i : ↥Sᶜ ↦ v i) (fun i ↦ hf i i.property)
+    steinbergSymbol f g h ∈ unramifiedOutside v S := by
+  rw [unramifiedOutside_def]
+  exact steinbergSymbol_mem_unramifiedSubgroup (fun i : ↥Sᶜ ↦ hf i i.property)
     (fun i ↦ hg i i.property) h
 
 /-- If a ring homomorphism `f : R → F` takes integral values at the members outside `S`, then the
 image of `K₂(R) → K₂(F)` is unramified outside `S`. -/
 theorem map_mem_unramifiedOutside_of_forall_le_one {R : Type*} [Ring R] {f : R →+* F}
-    (hf : ∀ i ∉ S, ∀ r, v i (f r) ≤ 1) (x : AlgebraicK2 R) : map f x ∈ unramifiedOutside v S :=
-  map_mem_unramifiedSubgroup_of_forall_le_one (v := fun i : ↥Sᶜ ↦ v i) (fun i ↦ hf i i.property) x
+    (hf : ∀ i ∉ S, ∀ r, v i (f r) ≤ 1) (x : AlgebraicK2 R) : map f x ∈ unramifiedOutside v S := by
+  rw [unramifiedOutside_def]
+  exact map_mem_unramifiedSubgroup_of_forall_le_one (fun i : ↥Sᶜ ↦ hf i i.property) x
 
 /-! ### Restriction along a homomorphism of fields -/
 

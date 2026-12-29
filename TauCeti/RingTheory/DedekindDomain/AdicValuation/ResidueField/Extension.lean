@@ -61,16 +61,27 @@ variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
 
 section Quotient
 
+/-- The algebra structure of the valuation ring at `u` over `B` that is given by the inclusion of
+`B` in `L`. It serves to define `quotientEquivResidueField`. -/
+private noncomputable local instance valuationSubringAlgebra :
+    Algebra B (u.valuation L).valuationSubring :=
+  ((algebraMap B L).codRestrict (u.valuation L).valuationSubring u.valuation_le_one).toAlgebra
+
+private theorem algebraMap_valuationSubring (b : B) :
+    algebraMap B (u.valuation L).valuationSubring b = ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
+  rw [RingHom.algebraMap_toAlgebra]
+  exact Subtype.ext (RingHom.codRestrict_apply _ _ _ b)
+
+private local instance : IsScalarTower B (u.valuation L).valuationSubring L :=
+  .of_algebraMap_eq fun b ↦ by
+    rw [u.algebraMap_valuationSubring, ValuationSubring.algebraMap_apply]
+
 variable (L) in
 /-- **The residue field at `u` is `B ⧸ u`**: the isomorphism of `B ⧸ u` with the residue field of
 the valuation ring of `L` at `u` that is induced by the inclusion of `B` in that ring
 (`IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField_mk`). -/
 noncomputable def quotientEquivResidueField :
     (B ⧸ u.asIdeal) ≃+* ResidueField (u.valuation L).valuationSubring :=
-  letI : Algebra B (u.valuation L).valuationSubring :=
-    ((algebraMap B L).codRestrict (u.valuation L).valuationSubring.toSubring
-      u.valuation_le_one).toAlgebra
-  haveI : IsScalarTower B (u.valuation L).valuationSubring L := .of_algebraMap_eq fun _ ↦ rfl
   haveI := u.isMaximal
   (IsLocalization.AtPrime.equivQuotMaximalIdeal u.asIdeal
     (u.valuation L).valuationSubring).toRingEquiv
@@ -81,13 +92,12 @@ of `b`. -/
 theorem quotientEquivResidueField_mk (b : B) :
     u.quotientEquivResidueField L (Ideal.Quotient.mk u.asIdeal b) =
       residue (u.valuation L).valuationSubring ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
-  let : Algebra B (u.valuation L).valuationSubring :=
-    ((algebraMap B L).codRestrict (u.valuation L).valuationSubring.toSubring
-      u.valuation_le_one).toAlgebra
-  have : IsScalarTower B (u.valuation L).valuationSubring L := .of_algebraMap_eq fun _ ↦ rfl
   have := u.isMaximal
-  exact (IsLocalization.AtPrime.equivQuotMaximalIdeal u.asIdeal
-    (u.valuation L).valuationSubring).commutes b
+  rw [quotientEquivResidueField]
+  -- `ResidueField` and `residue` are by definition the quotient by the maximal ideal and its
+  -- quotient map, which are what `equivQuotMaximalIdeal_apply_mk` is stated with.
+  exact (IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk u.asIdeal _ b).trans
+    (congrArg (residue _) (u.algebraMap_valuationSubring b))
 
 end Quotient
 

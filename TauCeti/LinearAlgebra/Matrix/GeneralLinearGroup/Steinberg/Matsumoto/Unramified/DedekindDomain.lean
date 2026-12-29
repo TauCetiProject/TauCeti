@@ -46,9 +46,9 @@ carries the classes unramified outside `S` to classes unramified outside the pri
 * `TauCeti.AlgebraicK2.map_algebraMap_integer_mem_unramifiedOutside`: the image of `K₂` of the ring
   of `S`-integers is unramified outside `S`.
 * `TauCeti.AlgebraicK2.map_algebraMap_mem_unramifiedOutside_of_mem`,
-  `TauCeti.AlgebraicK2.map_algebraMap_mem_unramifiedSubgroup_of_mem`: restriction preserves
-  unramified classes.
-* `TauCeti.AlgebraicK2.totalTameHom_eq_zero_iff`: the kernel of `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ` is the
+  `TauCeti.AlgebraicK2.map_algebraMap_mem_unramifiedSubgroup_of_mem`: restriction along a
+  homomorphism of Dedekind domains preserves unramified classes.
+* `TauCeti.AlgebraicK2.ker_totalTameHom`: the kernel of `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ` is the
   unramified subgroup.
 
 ## References
@@ -90,8 +90,9 @@ theorem map_quotientEquivResidueField_algebraicK2TameHom (x : AlgebraicK2 F) :
 
 /-- The tame symbol at `𝔭` is trivial exactly when the tame symbol of the `𝔭`-adic valuation is. -/
 theorem algebraicK2TameHom_eq_one_iff {x : AlgebraicK2 F} :
-    𝔭.algebraicK2TameHom x = 1 ↔ (𝔭.valuation F).algebraicK2TameSymbolHom x = 1 :=
-  map_eq_one_iff _ (Units.mapEquiv (𝔭.quotientEquivResidueField F).symm.toMulEquiv).injective
+    𝔭.algebraicK2TameHom x = 1 ↔ (𝔭.valuation F).algebraicK2TameSymbolHom x = 1 := by
+  rw [← map_quotientEquivResidueField_algebraicK2TameHom,
+    map_eq_one_iff _ (Units.map_injective (𝔭.quotientEquivResidueField F).injective)]
 
 /-- The tame symbol at `𝔭` sends `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of
 order one at `𝔭`. -/
@@ -111,8 +112,9 @@ theorem algebraicK2TameHom_steinbergSymbol_of_ord_eq_one {a : R} (ha : a ∉ �
 
 /-- The tame symbol at `𝔭` is onto `(R ⧸ 𝔭)ˣ`. -/
 theorem algebraicK2TameHom_surjective :
-    Function.Surjective (𝔭.algebraicK2TameHom : AlgebraicK2 F →* (R ⧸ 𝔭.asIdeal)ˣ) :=
-  (Units.mapEquiv (𝔭.quotientEquivResidueField F).symm.toMulEquiv).surjective.comp
+    Function.Surjective (𝔭.algebraicK2TameHom : AlgebraicK2 F →* (R ⧸ 𝔭.asIdeal)ˣ) := by
+  rw [algebraicK2TameHom, MonoidHom.coe_comp]
+  exact (Units.mapEquiv (𝔭.quotientEquivResidueField F).symm.toMulEquiv).surjective.comp
     ((𝔭.valuation F).algebraicK2TameSymbolHom_surjective (𝔭.valuation_surjective F))
 
 end IsDedekindDomain.HeightOneSpectrum
@@ -220,12 +222,20 @@ theorem totalTameHom_apply (x : Additive (AlgebraicK2 F)) (𝔭 : HeightOneSpect
     totalTameHom R x 𝔭 = .ofMul (𝔭.algebraicK2TameHom x.toMul) := by
   simp [totalTameHom, HeightOneSpectrum.algebraicK2TameHom]
 
-/-- **The kernel of the total tame symbol** consists of the classes that are unramified at every
-prime of `R`. -/
+/-- The total tame symbol of a class is trivial exactly when the class is unramified at every prime
+of `R`. -/
 theorem totalTameHom_eq_zero_iff {x : Additive (AlgebraicK2 F)} :
     totalTameHom R x = 0 ↔
       x.toMul ∈ unramifiedSubgroup fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.valuation F := by
   simp [DirectSum.ext_iff, HeightOneSpectrum.algebraicK2TameHom_eq_one_iff]
+
+/-- **The kernel of the total tame symbol** `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ` is the subgroup of the classes
+that are unramified at every prime of `R`. -/
+theorem ker_totalTameHom :
+    (totalTameHom R (F := F)).ker =
+      (unramifiedSubgroup fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.valuation F).toAddSubgroup := by
+  ext x
+  rw [AddMonoidHom.mem_ker, totalTameHom_eq_zero_iff, Additive.mem_toAddSubgroup]
 
 /-- The composite `K₂(R) → K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ` is trivial. -/
 @[simp]

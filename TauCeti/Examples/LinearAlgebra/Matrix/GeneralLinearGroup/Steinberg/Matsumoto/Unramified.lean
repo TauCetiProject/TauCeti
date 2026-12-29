@@ -72,10 +72,7 @@ example : steinbergSymbol (-1) (u 3) (.all _ _) ∈
 example : steinbergSymbol (u 3) (u 3) (.all _ _) ∉ unramifiedSubgroup padic := by
   refine notMem_of_ratTameHom_ne_one ⟨3, Nat.prime_three⟩ ?_
   rw [coe_ratTameHom_symbol, Units.val_mk0, padicValRat.self (by norm_num)]
-  have h : ((-1) ^ ((1 : ℤ) * 1) * ((3 : ℕ) : ℚ) ^ (1 : ℤ) * ((3 : ℕ) : ℚ) ^ (-1 : ℤ) : ℚ) =
-      -1 := by
-    norm_num
-  rw [h, Rat.cast_neg, Rat.cast_one]
+  norm_num
   decide
 
 example : steinbergSymbol (u 2) (-1) (.all _ _) = 1 :=
