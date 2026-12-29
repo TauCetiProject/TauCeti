@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.DedekindDomain.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
+import TauCeti.Algebra.Coalgebra.Comodule.StableLattice
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
+
+/-!
+# Finite comodules over a localization
+
+Let `C` be a flat coalgebra over a noetherian commutative ring `R`, and let `A` be a localization of
+`R`. Every finitely generated comodule `M` over `A ⊗[R] C` is the scalar extension of a finitely
+generated comodule over `C`, which can be found among the `C`-subcomodules of `M`. If `R` is a
+Dedekind domain with fraction field `A`, the comodule over `C` can be chosen to be projective over
+`R`. So for a flat affine group scheme over a Dedekind domain, every finite-dimensional
+representation of the generic fiber comes from a representation on a finitely generated projective
+module.
+
+For an arbitrary commutative `R`-algebra `A` and a projective bialgebra `C`, it is still true that
+`M` is a quotient of a scalar extension: see `TauCeti.FGComoduleCat.exists_surjective_baseChange`.
+
+The Dedekind hypothesis cannot be weakened to a noetherian domain of dimension one. Let
+`R = k[s², s³]`, and let `C` be the dual of the algebra `R[x] / (x² - s²)`, which is free of rank
+two over `R`. The fraction field `k(s)`, on which `x` acts by `s`, has no stable lattice that is
+projective over `R`, because every stable lattice is a module over `R[s] = k[s]`.
+
+## Main results
+
+* `TauCeti.FGComoduleCat.exists_subcomodule_nonempty_baseChange_iso`: a finitely generated comodule
+  over `A ⊗[R] C` is the scalar extension of one of its finitely generated `C`-subcomodules.
+* `TauCeti.FGComoduleCat.essSurj_baseChange_of_isLocalization`: scalar extension of finitely
+  generated comodules to a localization is essentially surjective.
+* `TauCeti.FGComoduleCat.essSurj_isProjective_ι_comp_baseChange`: over a Dedekind domain, scalar
+  extension of finite projective comodules to the fraction field is essentially surjective.
+
+## References
+
+* J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
+  IHÉS 34 (1968), §1.5 and §2.2.
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.10.4.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.FGComoduleCat
+
+universe u v w x
+
+variable {R : Type u} [CommRing R]
+  {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+
+/-- **A finitely generated comodule over a localization comes from a subcomodule.** Let `C` be a
+flat coalgebra over a noetherian ring `R`, let `A` be the localization of `R` at `S`, and `M` a
+finitely generated comodule over `A ⊗[R] C`. There is a `C`-subcomodule `L` of `M`, finitely
+generated over `R`, whose scalar extension to `A` is isomorphic to `M`. -/
+theorem exists_subcomodule_nonempty_baseChange_iso [IsNoetherianRing R] {A : Type x} [CommRing A]
+    [Algebra R A] (S : Submonoid R) [IsLocalization S A]
+    (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) :
+    ∃ (L : Subcomodule R C ((ComoduleCat.restrictScalars R A C).obj M.obj))
+      (_ : Module.Finite R L), Nonempty ((baseChange.{u, v, max x w, x} R C A).obj (of L) ≅ M) := by
+  let : Module R M := Module.compHom M (algebraMap R A)
+  have : IsScalarTower R A M := .of_compHom R A M
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  obtain ⟨L, hL, -, hspan⟩ := Subcomodule.exists_finite_le_span_eq_top (R := R) (A := A) (C := C)
+    (M := M) (P := ⊥) Submodule.fg_bot
+  have : Module.Finite R L := hL
+  let := Comodule.baseChange (R := R) (H := C) (M := L) A
+  -- The object `(ComoduleCat.restrictScalars R A C).obj M.obj` is `M` with these structures, and
+  -- `(baseChange R C A).obj (of L)` is `A ⊗[R] L`, by definition.
+  exact ⟨L, hL, ⟨isoOfBijective (M := (baseChange R C A).obj (of L)) _
+    (Subcomodule.bijective_liftBaseChangeEquiv_subtype S hspan)⟩⟩
+
+/-- **Scalar extension of finitely generated comodules to a localization is essentially
+surjective**, for a flat coalgebra over a noetherian ring. -/
+theorem essSurj_baseChange_of_isLocalization [IsNoetherianRing R] {A : Type x} [CommRing A]
+    [Algebra R A] (S : Submonoid R) [IsLocalization S A] :
+    (baseChange.{u, v, max x w, x} R C A).EssSurj where
+  mem_essImage M :=
+    have ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso.{u, v, w, x} S M
+    ⟨of L, hL⟩
+
+/-- **Scalar extension of finite projective comodules to the fraction field of a Dedekind domain is
+essentially surjective**, for a flat coalgebra: every finite-dimensional comodule over `K ⊗[R] C`
+has a stable lattice that is projective over `R`. -/
+instance essSurj_isProjective_ι_comp_baseChange [IsDedekindDomain R] {K : Type x} [Field K]
+    [Algebra R K] [IsFractionRing R K] :
+    ((isProjective.{u, v, max x w} R C).ι ⋙ baseChange.{u, v, max x w, x} R C K).EssSurj where
+  mem_essImage M := by
+    obtain ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso.{u, v, w, x}
+      (nonZeroDivisors R) M
+    have : Module.IsTorsionFree R ((ComoduleCat.restrictScalars R K C).obj M.obj) := by
+      let : Module R M := Module.compHom M (algebraMap R K)
+      have : IsScalarTower R K M := .of_compHom R K M
+      exact Module.IsTorsionFree.trans_faithfulSMul R K M
+    have : Module.IsTorsionFree R L := inferInstanceAs (Module.IsTorsionFree R L.toSubmodule)
+    exact ⟨⟨of L, (isProjective_iff _).mpr inferInstance⟩, hL⟩
+
+end TauCeti.FGComoduleCat

@@ -9,12 +9,16 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Henselian.Strict
+import Mathlib.Algebra.Module.PID
+import Mathlib.LinearAlgebra.DirectSum.TensorProduct
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Smooth.SeparablePoint
@@ -47,6 +51,10 @@ in `B`. This is the Bruhat–Tits extension principle for smooth affine schemes.
   in `𝔪_S`.
 * `TauCeti.IsStrictlyHenselianLocalRing.algebraMap_dvd_iff_forall_algHom`: over a discrete
   valuation ring, divisibility by a nonzero scalar is tested at `S`-points.
+* `TauCeti.IsStrictlyHenselianLocalRing.eq_zero_iff_forall_lTensor_algHom` and
+  `TauCeti.IsStrictlyHenselianLocalRing.mem_range_rTensor_subtype_iff_forall_algHom`: the analogous
+  statements for `A` with coefficients in a torsion module, and for membership in `N ⊗[O] A` of an
+  element of `M ⊗[O] A`, where `M / N` is torsion.
 * `TauCeti.IsStrictlyHenselianLocalRing.bijective_of_baseChange_bijective_of_forall_exists_comp_eq`:
   a map from `A` to a torsion-free algebra that is bijective on generic fibers is bijective if all
   `S`-points of `A` factor through it.
@@ -148,6 +156,75 @@ theorem algebraMap_dvd_iff_forall_algHom (S : Type*) [CommRing S] [IsStrictlyHen
       (IsRegular.of_ne_zero hϖ.ne_zero).isSMulRegular
     apply hreg
     simpa [Algebra.smul_def, pow_succ', mul_assoc] using hs
+
+/-- The cyclic case of `eq_zero_iff_forall_lTensor_algHom`. -/
+private theorem eq_zero_of_forall_lTensor_algHom_quotient (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    [Module.IsTorsionFree O S] {r : O} (hr : r ≠ 0) {z : (O ⧸ Ideal.span {r}) ⊗[O] A}
+    (h : ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor _ z = 0) : z = 0 := by
+  obtain ⟨a, rfl⟩ := TensorProduct.exists_one_tmul_eq _ z
+  obtain ⟨y, rfl⟩ : algebraMap O A r ∣ a :=
+    (algebraMap_dvd_iff_forall_algHom S hr).mpr fun x ↦ by
+      obtain ⟨y, hy⟩ := (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq r (x a)).mp (h x)
+      exact ⟨y, by rw [← hy, Algebra.smul_def]⟩
+  exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq _ _).mpr ⟨y, Algebra.smul_def r y⟩
+
+/-- **Tensors with a torsion module are tested at strictly henselian points.** Let `A` be a smooth
+algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
+`O`-algebra with `O → S` local. If `Q` is a torsion `O`-module, an element of `Q ⊗[O] A` vanishes
+exactly when its image in `Q ⊗[O] S` vanishes for every point `A → S` over `O`. For `Q = O / r` this
+is `algebraMap_dvd_iff_forall_algHom`. -/
+theorem eq_zero_iff_forall_lTensor_algHom (S : Type*) [CommRing S] [IsStrictlyHenselianLocalRing S]
+    [Algebra O S] [IsLocalHom (algebraMap O S)] [Module.IsTorsionFree O S] {Q : Type*}
+    [AddCommGroup Q] [Module O Q] (hQ : Module.IsTorsion O Q) {z : Q ⊗[O] A} :
+    z = 0 ↔ ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor Q z = 0 := by
+  refine ⟨fun h x ↦ by rw [h, map_zero], fun h ↦ ?_⟩
+  classical
+  -- `z` comes from `T ⊗ A` for a finitely generated submodule `T` of `Q`.
+  obtain ⟨T, _, hT⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {z}
+    (Set.finite_singleton z)
+  obtain ⟨t, rfl⟩ := hT rfl
+  have ht (x : A →ₐ[O] S) : x.toLinearMap.lTensor T t = 0 := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap (M := S) T.subtype T.injective_subtype
+    rw [map_zero, ← h x, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+      LinearMap.rTensor_comp_lTensor, LinearMap.lTensor_comp_rTensor]
+  -- `T` is a finite sum of cyclic modules `O / pᵢ ^ eᵢ`; test each component of `t`.
+  obtain ⟨ι, _, p, hp, e, ⟨φ⟩⟩ := Module.equiv_directSum_of_isTorsion (R := O) (M := T)
+    fun {m} ↦ by
+      obtain ⟨r, hr⟩ := @hQ m
+      exact ⟨r, Subtype.ext hr⟩
+  let f (i : ι) : T →ₗ[O] O ⧸ Ideal.span {p i ^ e i} := DirectSum.component O ι _ i ∘ₗ φ.toLinearMap
+  have hf (i : ι) (t : T ⊗[O] A) :
+      TensorProduct.directSumLeft O O _ A (φ.rTensor A t) i = (f i).rTensor A t := by
+    induction t with
+    | add s t hs ht => simp only [map_add, DirectSum.add_apply, hs, ht]
+    | tmul m a =>
+      rw [LinearEquiv.rTensor_tmul, TensorProduct.directSumLeft_tmul, LinearMap.rTensor_tmul]
+      rfl
+  suffices ht0 : t = 0 by rw [ht0, map_zero]
+  apply (TensorProduct.directSumLeft O O _ A).injective.comp (φ.rTensor A).injective
+  ext i
+  rw [Function.comp_apply, Function.comp_apply, map_zero, map_zero, hf]
+  refine eq_zero_of_forall_lTensor_algHom_quotient S (pow_ne_zero _ (hp i).ne_zero) fun x ↦ ?_
+  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, ht x, map_zero]
+
+/-- **Submodules of a scalar extension are tested at strictly henselian points.** Let `A` be a
+smooth algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
+`O`-algebra with `O → S` local. Let `N` be a submodule of an `O`-module `M` such that `M / N` is
+torsion. An element of `M ⊗[O] A` comes from `N ⊗[O] A` exactly when its image in `M ⊗[O] S` comes
+from `N ⊗[O] S` for every point `A → S` over `O`. -/
+theorem mem_range_rTensor_subtype_iff_forall_algHom (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    [Module.IsTorsionFree O S] {M : Type*} [AddCommGroup M] [Module O M] {N : Submodule O M}
+    (hN : Module.IsTorsion O (M ⧸ N)) {z : M ⊗[O] A} :
+    z ∈ LinearMap.range (N.subtype.rTensor A) ↔
+      ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor M z ∈ LinearMap.range (N.subtype.rTensor S) := by
+  simp only [← rTensor_mkQ, LinearMap.mem_ker]
+  rw [eq_zero_iff_forall_lTensor_algHom S hN]
+  refine forall_congr' fun x ↦ ?_
+  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
+    LinearMap.rTensor_comp_lTensor]
 
 section Recovery
 

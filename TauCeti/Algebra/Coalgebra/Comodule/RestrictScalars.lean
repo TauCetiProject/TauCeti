@@ -20,6 +20,8 @@ restriction to the original field.
 
 The restricted coaction is `A`-linear, and an `A`-linear map that respects the restricted
 coactions is a morphism of comodules over `A ⊗[R] C` (`Comodule.Hom.ofRestrictScalars`).
+Scalar extension of comodules is left adjoint to restriction of scalars
+(`Comodule.Hom.liftBaseChangeEquiv`).
 
 `ComoduleCat.restrictScalars` packages the construction as a functor between the
 categories of all comodules. It restricts the module action along `algebraMap R A`
@@ -235,6 +237,72 @@ theorem Hom.restrictScalars_comp {P : Type*} [AddCommMonoid P] [Module A P] [Mod
   let _ := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := P)
   ext m
   simp
+
+section LiftBaseChange
+
+variable {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+
+/-- **Scalar extension of comodules is left adjoint to restriction of scalars.** Let `V` be a
+`C`-comodule and `M` a comodule over `A ⊗[R] C`. A morphism `f : V → M` of `C`-comodules to the
+restriction of `M` corresponds to the morphism `a ⊗ v ↦ a • f v` of comodules over `A ⊗[R] C` from
+the scalar extension of `V`, whose underlying linear map is `LinearMap.liftBaseChange A f`. -/
+noncomputable def Hom.liftBaseChangeEquiv :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    Hom R C V M ≃ Hom A (A ⊗[R] C) (A ⊗[R] V) M :=
+  letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+  { toFun f := .ofRestrictScalars (f.toLinearMap.liftBaseChange A) fun x ↦ by
+      induction x with
+      | add x y hx hy => simp only [map_add, hx, hy]
+      | tmul a v =>
+        rw [LinearMap.liftBaseChange_tmul, restrictScalarsCoact_smul,
+          restrictScalarsCoact_baseChange_tmul, ← restrictScalars_coact,
+          coact_apply_of_toLinearMap_eq f rfl]
+        induction coact (R := R) (C := C) v with
+        | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+        | tmul v c => simp [TensorProduct.smul_tmul']
+    invFun g :=
+      { toLinearMap := (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap
+        map_coact := LinearMap.ext fun v ↦ by
+          let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := A ⊗[R] V)
+          have h := (g.restrictScalars (R := R)).map_coact_apply (1 ⊗ₜ v)
+          rw [restrictScalars_coact, restrictScalarsCoact_baseChange_tmul,
+            LinearMap.rTensor_def, TensorProduct.map_map] at h
+          exact h }
+    left_inv f := Hom.ext fun v ↦ by simp [← Hom.coe_toLinearMap]
+    right_inv g := Hom.ext <| LinearMap.congr_fun <|
+      (LinearMap.liftBaseChangeEquiv A).apply_symm_apply g.toLinearMap }
+
+/-- The linear map underlying `Hom.liftBaseChangeEquiv f` is `LinearMap.liftBaseChange A f`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_toLinearMap
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    (liftBaseChangeEquiv f).toLinearMap = f.toLinearMap.liftBaseChange A :=
+  (rfl)
+
+/-- The morphism `Hom.liftBaseChangeEquiv f` sends `a ⊗ v` to `a • f v`. -/
+theorem Hom.liftBaseChangeEquiv_tmul
+    (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M)
+    (a : A) (v : V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    liftBaseChangeEquiv f (a ⊗ₜ[R] v) = a • f v :=
+  LinearMap.liftBaseChange_tmul ..
+
+/-- The morphism of `C`-comodules corresponding to `g` sends `v` to `g (1 ⊗ v)`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_symm_apply
+    (g : letI := Comodule.baseChange (R := R) (H := C) (M := V) A;
+      Hom A (A ⊗[R] C) (A ⊗[R] V) M) (v : V) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    liftBaseChangeEquiv.symm g v = g (1 ⊗ₜ[R] v) :=
+  (rfl)
+
+end LiftBaseChange
 
 end TauCeti.Comodule
 
