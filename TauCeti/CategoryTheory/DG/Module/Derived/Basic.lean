@@ -66,6 +66,16 @@ def evaluationObjIso (X : C)
     _root_.DerivedCategory.Qh.mapIso (DGFunctor.evaluationObjIso R (op X) M) ≪≫
     (_root_.DerivedCategory.quotientCompQhIso _).app _
 
+/-- The derived evaluation comparison is induced by the homotopy evaluation comparison. -/
+theorem evaluationObjIso_hom (X : C)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :
+    (evaluationObjIso R X M).hom =
+      (eqToIso (Q_comp_evaluation R X)).hom.app (DGHomotopyCategory.of R M) ≫
+        _root_.DerivedCategory.Qh.map (DGFunctor.evaluationObjIso R (op X) M).hom ≫
+          (_root_.DerivedCategory.quotientCompQhIso _).hom.app
+            (M.toEnrichedFunctor.obj (op X)) := by
+  simp only [evaluationObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
+
 /-- Derived evaluation sends the localized class of a closed map to the localized
 cochain map at the chosen object. -/
 @[reassoc (attr := simp)]
@@ -93,6 +103,16 @@ def evaluationHomologyObjIso (X : C) (n : ℤ)
       (M.toEnrichedFunctor.obj (op X)).homology n :=
   (_root_.DerivedCategory.homologyFunctor _ n).mapIso (evaluationObjIso R X M) ≪≫
     (_root_.DerivedCategory.homologyFunctorFactors _ n).app _
+
+/-- The homology comparison is obtained by applying homology to the derived evaluation
+comparison and using the factorization of the homology functor. -/
+theorem evaluationHomologyObjIso_hom (X : C) (n : ℤ)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :
+    (evaluationHomologyObjIso R X n M).hom =
+      (_root_.DerivedCategory.homologyFunctor _ n).map (evaluationObjIso R X M).hom ≫
+        (_root_.DerivedCategory.homologyFunctorFactors _ n).hom.app
+          (M.toEnrichedFunctor.obj (op X)) :=
+  (rfl)
 
 /-- Homology of derived evaluation acts on a localized closed map by the homology
 map of its evaluated component. -/

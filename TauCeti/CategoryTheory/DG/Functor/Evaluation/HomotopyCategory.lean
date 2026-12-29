@@ -67,6 +67,37 @@ theorem ofHom_evaluationChainMap (X : C)
   exact (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans
     (DGFunctor.evaluation_dgMap R X f)
 
+open CochainComplex.HomComplex in
+/-- The component of the evaluated chain map is the diagonal component of the evaluated cochain. -/
+@[simp]
+theorem evaluationChainMap_f (X : C)
+    {M N : DGFunctor R C (CochainComplex A ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) (n : ℤ) :
+    (evaluationChainMap R X f hf).f n =
+      (dgApp R 0 X f : Cochain _ _ 0).v n n (add_zero n) := by
+  rw [← ofHom_evaluationChainMap R X f hf, Cochain.ofHom_v]
+
+open CochainComplex.HomComplex in
+/-- Evaluating a DG identity gives the identity chain map. -/
+theorem evaluationChainMap_id (X : C) (M : DGFunctor R C (CochainComplex A ℤ)) :
+    evaluationChainMap R X (dgId R M) ((mem_dgCycles R).mpr (dgDifferential_dgId R M)) =
+      𝟙 (M.toEnrichedFunctor.obj X) := by
+  apply Cochain.ofHom_injective
+  rw [ofHom_evaluationChainMap, dgApp_dgId, dgId_linearHomComplex]
+
+open CochainComplex.HomComplex in
+/-- Evaluation of closed degree-zero transformations preserves composition of chain maps. -/
+@[simp]
+theorem evaluationChainMap_comp (X : C)
+    {M N P : DGFunctor R C (CochainComplex A ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N)
+    (g : DGHom R 0 N P) (hg : g ∈ dgCycles R N P) :
+    evaluationChainMap R X (dgCompZero R f g) (dgCompZero_mem_dgCycles R hf hg) =
+      evaluationChainMap R X f hf ≫ evaluationChainMap R X g hg := by
+  apply Cochain.ofHom_injective
+  rw [← dgCompZero_ofHom R]
+  simp only [ofHom_evaluationChainMap, dgCompZero_def, dgApp_dgComp]
+
 /-- On a DG functor viewed in the homotopy category, evaluation is its value at the chosen object
 viewed as a cochain complex up to homotopy. -/
 def evaluationObjIso (X : C)
