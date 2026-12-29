@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
+import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -39,6 +40,8 @@ sums with a truncated maximum.
   `F̂(l / a n) ^ n → exp (-Γ(1 - α) l ^ α)` for `l > 0`.
 * `TauCeti.exists_tailFn_mul_le_mul_tailFn`: a regularly varying tail at `c x` is at most a
   constant multiple of the tail at `x`, for every `c > 0` and every `x`.
+* `TauCeti.exists_inv_tailFn_mul_le`: Potter's bound for the reciprocal of a tail of index `-α`,
+  `1 / F((δ x, ∞)) ≤ B δ ^ s / F((x, ∞))` for `s < α`, `0 < δ ≤ 1` and `δ x ≥ x₁ > 0`.
 * `TauCeti.exists_setIntegral_rpow_le_mul_tailFn`: for a regularly varying tail of index `-α`
   and `t > α`, the truncated moments are dominated by the tail,
   `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for all `y > 0` (by the layer-cake formula and
@@ -130,6 +133,26 @@ theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F
           · exact (hpos _).le
           · exact le_max_right _ _
           · exact hanti hxx₀.le
+
+/-- **Potter's bound for the reciprocal of a tail.** If the tail of a finite measure `F` on `ℝ≥0` is
+regularly varying with index `-α`, then for `s < α` and `x₁ > 0` there is `B > 0` with
+`1 / F((δ x, ∞)) ≤ B δ ^ s / F((x, ∞))` for all `0 < δ ≤ 1` and all `x` with `δ x ≥ x₁`. -/
+theorem exists_inv_tailFn_mul_le (F : Measure ℝ≥0) [IsFiniteMeasure F] {α : ℝ}
+    (hF : IsRegularlyVarying (-α) (tailFn F)) {s : ℝ} (hs : s < α) {x₁ : ℝ} (hx₁ : 0 < x₁) :
+    ∃ B > 0, ∀ δ ∈ Ioc (0 : ℝ) 1, ∀ x, x₁ ≤ δ * x →
+      (tailFn F (δ * x))⁻¹ ≤ B * δ ^ s * (tailFn F x)⁻¹ := by
+  have hFpos := hF.pos_of_antitone (antitone_tailFn F)
+  obtain ⟨B, hB0, hB⟩ := hF.exists_forall_le_mul_rpow_mul_of_antitone (antitone_tailFn F) hx₁
+    (neg_lt_neg hs)
+  refine ⟨B, hB0, fun δ hδ x hx ↦ ?_⟩
+  have hδ0 := hδ.1
+  have hx0 : 0 < x := pos_of_mul_pos_right (hx₁.trans_le hx) hδ0.le
+  have hGx := hFpos x
+  have hGy := hFpos (δ * x)
+  have h := hB (δ * x) x hx (mul_le_of_le_one_left hx0.le hδ.2)
+  rw [show x / (δ * x) = δ⁻¹ by field_simp, Real.inv_rpow hδ0.le, Real.rpow_neg hδ0.le,
+    inv_inv] at h
+  rwa [← div_eq_mul_inv, inv_le_comm₀ hGy (by positivity), inv_div, div_le_iff₀' (by positivity)]
 
 /-! ### Truncated moments -/
 

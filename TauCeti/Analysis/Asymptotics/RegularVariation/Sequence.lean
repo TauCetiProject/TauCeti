@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -313,9 +314,7 @@ theorem IsRegularlyVarying.exists_forall_sum_Icc_rpow_div_le_of_natCeil
         rw [Finset.mul_sum]
         exact Finset.sum_le_sum hterm
     _ = C * ((N : ℝ) ^ τ / a N) * ∑ j ∈ Finset.range N, ((j : ℝ) + 1) ^ (β - τ) := by
-        rw [Finset.range_eq_Ico, ← Finset.Ico_add_one_right_eq_Icc]
-        congr 1
-        simpa using (Finset.sum_Ico_add' (fun n : ℕ ↦ (n : ℝ) ^ (β - τ)) 0 N 1).symm
+        simp only [Finset.sum_Icc_one_eq_sum_range, Nat.cast_add, Nat.cast_one]
     _ ≤ C * ((N : ℝ) ^ τ / a N) * ((N : ℝ) ^ (β - τ + 1) / (β - τ + 1)) := by gcongr
     _ = C / (β - τ + 1) * ((N : ℝ) ^ (β + 1) / a N) := by
         rw [show (N : ℝ) ^ (β + 1) = (N : ℝ) ^ τ * (N : ℝ) ^ (β - τ + 1) by

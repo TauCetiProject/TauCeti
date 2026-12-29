@@ -31,6 +31,8 @@ Let `U` be measurable and regularly varying with index `ρ`.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_abs_log_le`: if `x₁ > 0` and `log (U x)` is bounded on
   `[x₁, M]` for every `M`, then for `ε > 0` some `C > 0` satisfies the same bound for `|U y / U x|`
   and all `x, y ≥ x₁`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone`: if `U` is nonincreasing,
+  `x₁ > 0` and `σ > ρ`, some `C > 0` satisfies `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow`: for `ε > 0`,
   `x ^ (ρ - ε) ≤ U x ≤ x ^ (ρ + ε)` for all large `x`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop`, `TauCeti.IsRegularlyVarying.tendsto_nhds_zero`: `U`
@@ -195,6 +197,22 @@ theorem IsRegularlyVarying.potter_bound_of_abs_log_le (h : IsRegularlyVarying ρ
   have hs := hK (log x) (log y) (log_le_log hx₁ hx) (log_le_log hx₁ hy)
   rw [exp_log hx', exp_log hy'] at hs
   exact abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (exp_pos K) (by rwa [log_exp])
+
+/-- **Potter's bound for a nonincreasing function.** Let `U` be nonincreasing and regularly varying
+with index `ρ`, and let `x₁ > 0` and `σ > ρ`. Then `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`,
+for some `C > 0`. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hσ : ρ < σ) :
+    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
+  have hpos := h.pos_of_antitone hU
+  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU.measurable hx₁
+    (fun M ↦ ⟨max |Real.log (U M)| |Real.log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs
+      (Real.log_le_log (hpos M) (hU hx.2)) (Real.log_le_log (hpos x) (hU hx.1))⟩) (sub_pos.2 hσ)
+  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
+  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
+  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
+    (by linarith)), add_sub_cancel] at hle
+  exact (div_le_iff₀ (hpos x)).1 hle
 
 /-- A measurable regularly varying function eventually lies between the powers of index
 `ρ - ε` and `ρ + ε`. At index zero this gives subpolynomial growth and decay. -/

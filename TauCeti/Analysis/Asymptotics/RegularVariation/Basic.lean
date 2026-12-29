@@ -44,6 +44,8 @@ and Tauberian theorems.
   `U (x bᵏ) ≤ rᵏ U x` for every `k`; `TauCeti.IsRegularlyVarying.eventually_comp_mul_le` turns this
   into a power bound for `U (x v)`, uniform in `v ≥ 0`, when `U` is monotone on `[0, ∞)` and
   dominated by a regularly varying function.
+* `TauCeti.IsRegularlyVarying.pos_of_antitone`: a nonincreasing regularly varying function is
+  positive everywhere.
 * `TauCeti.IsRegularlyVarying.nonneg_of_monotoneOn`: a nondecreasing regularly varying function has
   nonnegative index.
 * `TauCeti.exists_rpow_of_tendsto_div`: if `U` is measurable and eventually positive and the
@@ -259,6 +261,12 @@ theorem IsRegularlyVarying.eventually_comp_mul_le {ρ σ M : ℝ} {U G : ℝ →
       rw [pow_succ']
       exact mul_le_mul_of_nonneg_left hn zero_le_two
     _ ≤ M * (1 + (2 * v) ^ σ) * G x := by linarith
+
+/-- A nonincreasing regularly varying function is positive everywhere. -/
+theorem IsRegularlyVarying.pos_of_antitone {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (x : ℝ) : 0 < U x := by
+  obtain ⟨y, hy, hxy⟩ := (h.eventually_pos.and (eventually_ge_atTop x)).exists
+  exact hy.trans_le (hU hxy)
 
 /-- The index of a regularly varying function that is nondecreasing near `∞` is nonnegative. -/
 theorem IsRegularlyVarying.nonneg_of_monotoneOn {ρ x₀ : ℝ} {U : ℝ → ℝ}

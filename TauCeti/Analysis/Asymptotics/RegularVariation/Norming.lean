@@ -29,12 +29,11 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
-* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone`: Potter's bound
-  `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`, when `x₁ > 0` and `σ > ρ`.
-* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_natFloor_inv`: a norming inverts `1 / U` up to a
-  constant factor, `y ≤ K a ⌊1 / U y⌋` for every `y`.
-* `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le`: if `β + 1 > -1/ρ`,
-  the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is at most of order `(1 / U y) ^ (β + 1) / y`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_natFloor_inv`: a norming with `a n > 0` for every
+  `n` inverts `1 / U` up to a constant factor, `y ≤ K a ⌊1 / U y⌋` for every `y`.
+* `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le`: for a norming with
+  `a n > 0` for every `n ≥ 1`, if `β + 1 > -1/ρ`, the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is
+  at most of order `(1 / U y) ^ (β + 1) / y`, for `y > 0`.
 
 ## References
 
@@ -51,12 +50,6 @@ open Filter Set Topology
 namespace TauCeti
 
 variable {ρ : ℝ} {U : ℝ → ℝ} {ι : Type*} {l : Filter ι}
-
-/-- A nonincreasing regularly varying function is positive everywhere. -/
-theorem IsRegularlyVarying.pos_of_antitone (h : IsRegularlyVarying ρ U) (hU : Antitone U) (x : ℝ) :
-    0 < U x := by
-  obtain ⟨y, hy, hxy⟩ := (h.eventually_pos.and (eventually_ge_atTop x)).exists
-  exact hy.trans_le (hU hxy)
 
 /-- If `U` is nonincreasing and regularly varying and `U (a i) → 0`, then `a i → ∞`. -/
 theorem IsRegularlyVarying.tendsto_atTop_of_tendsto_comp_nhds_zero (h : IsRegularlyVarying ρ U)
@@ -196,22 +189,6 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
 
-/-- **Potter's bound for a nonincreasing function.** Let `U` be nonincreasing and regularly varying
-with index `ρ`, and let `x₁ > 0` and `σ > ρ`. Then `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`,
-for some `C > 0`. -/
-theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone (h : IsRegularlyVarying ρ U)
-    (hU : Antitone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hσ : ρ < σ) :
-    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
-  have hpos := h.pos_of_antitone hU
-  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU.measurable hx₁
-    (fun M ↦ ⟨max |Real.log (U M)| |Real.log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs
-      (Real.log_le_log (hpos M) (hU hx.2)) (Real.log_le_log (hpos x) (hU hx.1))⟩) (sub_pos.2 hσ)
-  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
-  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
-  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
-    (by linarith)), add_sub_cancel] at hle
-  exact (div_le_iff₀ (hpos x)).1 hle
-
 /-- **A norming inverts `1 / U` up to a constant factor.** Let `U` be nonincreasing and regularly
 varying with index `ρ < 0`, and let `a` be a positive sequence with `n * U (a n) → c ≠ 0`. Then
 `y ≤ K a ⌊1 / U y⌋` for every real `y`, for some `K > 0`. -/
@@ -259,29 +236,37 @@ theorem IsRegularlyVarying.exists_forall_le_mul_natFloor_inv (h : IsRegularlyVar
               (le_add_of_nonneg_left hL.le)
 
 /-- **Sums over the indices up to `1 / U y`.** Let `U` be nonincreasing and regularly varying with
-index `ρ < 0`, let `a` be a positive sequence with `n * U (a n) → c ≠ 0`, and let `β + 1 > -1/ρ`.
+index `ρ < 0`, let `n * U (a n) → c ≠ 0` with `a n > 0` for `n ≥ 1`, and let `β + 1 > -1/ρ`.
 Then the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is at most a constant multiple of
 `(1 / U y) ^ (β + 1) / y`, for every `y > 0`. -/
 theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
-    (h : IsRegularlyVarying ρ U) (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ} (hpos : ∀ n, 0 < a n)
-    {c : ℝ} (hc : c ≠ 0) (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 c)) {β : ℝ}
-    (hβ : -ρ⁻¹ < β + 1) :
+    (h : IsRegularlyVarying ρ U) (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ}
+    (hpos : ∀ n, n ≠ 0 → 0 < a n) {c : ℝ} (hc : c ≠ 0)
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 c)) {β : ℝ} (hβ : -ρ⁻¹ < β + 1) :
     ∃ K > 0, ∀ y > 0, ∑ n ∈ Finset.Icc 1 ⌊(U y)⁻¹⌋₊, (n : ℝ) ^ β / a n ≤
       K * ((U y)⁻¹ ^ (β + 1) / y) := by
   have hUpos := h.pos_of_antitone hU
   have hβ0 : 0 < β + 1 := (neg_pos.2 (inv_lt_zero.2 hρ)).trans hβ
   obtain ⟨K, hK0, hK⟩ := (h.isRegularlyVarying_natCeil_of_tendsto_mul hU hρ hc
-    ha).exists_forall_sum_Icc_rpow_div_le_of_natCeil (fun n _ ↦ hpos n) hβ
-  obtain ⟨L, hL0, hL⟩ := h.exists_forall_le_mul_natFloor_inv hU hρ hpos hc ha
+    ha).exists_forall_sum_Icc_rpow_div_le_of_natCeil hpos hβ
+  -- The value `a 0` does not matter; replace it by `1` to invert `1 / U`.
+  obtain ⟨L, hL0, hL⟩ := h.exists_forall_le_mul_natFloor_inv hU hρ (a := Function.update a 0 1)
+    (fun n ↦ by
+      rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · simpa [hn] using hpos n hn) hc
+    (ha.congr' <| by
+      filter_upwards [eventually_ne_atTop 0] with n hn
+      rw [Function.update_of_ne hn])
   refine ⟨K * L, by positivity, fun y hy ↦ ?_⟩
   have hUy := hUpos y
   rcases eq_or_ne ⌊(U y)⁻¹⌋₊ 0 with hN | hN
   · rw [hN, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
     positivity
-  have haN := hpos ⌊(U y)⁻¹⌋₊
+  have haN := hpos _ hN
   have hinv : (a ⌊(U y)⁻¹⌋₊)⁻¹ ≤ L / y := by
     rw [inv_le_comm₀ haN (by positivity), inv_div, div_le_iff₀' hL0]
-    exact hL y
+    simpa [Function.update_of_ne hN] using hL y
   calc _ ≤ K * ((⌊(U y)⁻¹⌋₊ : ℝ) ^ (β + 1) / a ⌊(U y)⁻¹⌋₊) := hK _ hN
     _ ≤ K * ((U y)⁻¹ ^ (β + 1) * (L / y)) := by
         rw [div_eq_mul_inv]
