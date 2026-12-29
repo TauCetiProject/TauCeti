@@ -69,7 +69,7 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
     simpa only [Submodule.mem_comap, f, TauCeti.DistribMulAction.toSemilinearMap_apply] using h hz
 
 /-- Each weight space is the transport of the total-degree piece to the diagonal action. -/
-@[simp] theorem tensorProduct_grading :
+theorem tensorProduct_grading :
     (V.tensorProduct W).grading =
       (V.grading.tensorProduct W.grading).map (equiv K _ _ K).symm :=
   (rfl)
