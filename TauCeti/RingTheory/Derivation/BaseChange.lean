@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
@@ -20,6 +21,9 @@ differentials after a coefficient extension.
 
 The iterates of the extension are the extensions of the iterates. Hence local nilpotence of a
 derivation passes to its scalar extension, and it is reflected whenever `a ↦ 1 ⊗ a` is injective.
+
+Symmetrically, an `R`-derivation `D` of `A` gives the `R`-derivation `Derivation.rTensor B D`, that
+is `D ⊗ id`, of `A ⊗[S] B`, for every `S`-algebra `B` over a semiring `S` mapping to `R`.
 -/
 
 public section
@@ -131,6 +135,60 @@ theorem baseChange_smul (a : A) (D : Derivation R A A) :
   apply baseChange_ext
   intro b
   simp [Algebra.TensorProduct.tmul_mul_tmul, smul_eq_mul]
+
+section RTensor
+
+variable {S R A : Type*} [CommSemiring S] [CommSemiring R] [CommSemiring A] [Algebra S R]
+  [Algebra S A] [Algebra R A] [IsScalarTower S R A] (B : Type*) [CommSemiring B] [Algebra S B]
+
+/-- The derivation `D ⊗ id` of `A ⊗[S] B`, which differentiates the first factor of a tensor
+product. It is linear over the base ring `R` of `D`, which may be larger than `S`. -/
+noncomputable def rTensor (D : Derivation R A A) : Derivation R (A ⊗[S] B) (A ⊗[S] B) :=
+  (((D.restrictScalars S).baseChange B).restrictScalars S).conjAlgEquiv
+    (Algebra.TensorProduct.comm S B A) |>.ofMapAlgebraMap fun r ↦ by
+      simp [Algebra.TensorProduct.algebraMap_apply]
+
+/-- The derivation `D ⊗ id` differentiates the left tensor factor. -/
+@[simp]
+theorem rTensor_tmul (D : Derivation R A A) (a : A) (b : B) :
+    D.rTensor B (a ⊗ₜ[S] b) = D a ⊗ₜ[S] b := by
+  simp [rTensor]
+
+/-- The underlying linear map is the ordinary tensor product with the identity. -/
+@[simp]
+theorem rTensor_toLinearMap (D : Derivation R A A) :
+    (D.rTensor B : Derivation R (A ⊗[S] B) (A ⊗[S] B)).toLinearMap =
+      AlgebraTensorModule.rTensor S B D.toLinearMap := by
+  ext
+  simp
+
+/-- Tensoring the zero derivation gives zero. -/
+@[simp]
+theorem rTensor_zero : (0 : Derivation R A A).rTensor (S := S) B = 0 := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a b => simp
+
+/-- Tensoring with the identity preserves addition of derivations. -/
+@[simp]
+theorem rTensor_add (D E : Derivation R A A) :
+    (D + E).rTensor (S := S) B = D.rTensor B + E.rTensor B := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a b => simp [add_tmul]
+
+/-- Tensoring an `A`-multiple of a derivation multiplies the result by `a ⊗ 1`. -/
+@[simp]
+theorem rTensor_smul (a : A) (D : Derivation R A A) :
+    (a • D).rTensor (S := S) B = (a ⊗ₜ[S] (1 : B)) • D.rTensor B := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a' b => simp
+
+end RTensor
 
 section Ring
 

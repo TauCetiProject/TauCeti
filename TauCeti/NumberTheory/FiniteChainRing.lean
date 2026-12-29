@@ -117,8 +117,8 @@ theorem sum_epsilon_eq_mul_sub_one (n i : ℕ) :
   rw [hsum, Nat.mul_sub_left_distrib, Nat.mul_one]
   omega
 
-/-- The jump of the truncated difference `i - j / n` between `j` and `j + 1`, compared with that of
-`i - 1 - j / n`, is the exponent indicator. -/
+/-- The exponent indicator at `j + 1` is the difference of the truncated exponents
+`i - ⌊(j + 1) / n⌋` and `i - 1 - ⌊j / n⌋`. -/
 theorem epsilon_succ_add {n : ℕ} (hn : 0 < n) (i j : ℕ) :
     epsilon n i (j + 1) + (i - 1 - j / n) = i - (j + 1) / n := by
   have hceil : (j + 1) ⌈/⌉ n = j / n + 1 := by
@@ -129,8 +129,8 @@ theorem epsilon_succ_add {n : ℕ} (hn : 0 < n) (i j : ℕ) :
 /-! ### The divisors `{j, n}` -/
 
 /-- The integer `{j, n}` of AKN, proof of Proposition 2.18: it is `n` if `n` divides `j`, and `j`
-otherwise. The derivative of the divided monomial `z ^ j / ⌊j / n⌋!` is `{j, n}` times the divided
-monomial of degree `j - 1`. -/
+otherwise. For `j ≥ 1` the derivative of the divided monomial `z ^ j / ⌊j / n⌋!` is `{j, n}` times
+the divided monomial of degree `j - 1`. -/
 def weightDivisor (n j : ℕ) : ℕ :=
   if n ∣ j then n else j
 

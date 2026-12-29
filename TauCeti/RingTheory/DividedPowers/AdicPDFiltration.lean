@@ -14,9 +14,9 @@ import TauCeti.RingTheory.Derivation.Ideal
 
 Let `I` be an ideal with divided powers in a commutative ring `B`, and let `K` be another ideal.
 The product of the `K`-adic filtration and the divided power filtration `I^[k]` is the filtration
-`∑ₖ K ^ (i - k) * I^[k]`. For `K = (p)` and the divided power envelope of a smooth algebra over the
-Witt vectors of a perfect field, it is the filtration which computes the Nygaard filtration of
-crystalline cohomology.
+`∑ₖ K ^ (i - k) * I^[k]`. For a perfect field `k` of characteristic `p`, Antieau, Krause and
+Nikolaus use it with `K = (p)` on the divided power envelope of the ideal `(z ^ n)` of `W(k)[z]`, to
+compute the Nygaard filtration on the prismatic cohomology of `k[z]/z ^ n`.
 
 A divided power derivation lowers this filtration by at most one step (Griffiths transversality),
 so the filtration extends to divided power de Rham complexes.
@@ -36,6 +36,8 @@ so the filtration extends to divided power de Rham complexes.
 
 * P. Berthelot and A. Ogus, *Notes on crystalline cohomology*, Princeton University Press, 1978,
   §§3, 6 and 8.
+* Benjamin Antieau, Achim Krause, Thomas Nikolaus, *On the K-theory of ℤ/p^n*, arXiv:2405.04329v1
+  (2024), Lemma 2.8.
 -/
 
 public section

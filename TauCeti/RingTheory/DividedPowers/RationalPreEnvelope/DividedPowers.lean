@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.PDFiltration
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
-import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DividedPowers.RegularFactorial
 
 /-!
@@ -74,12 +73,6 @@ theorem dpowGen_mem_pdIdeal {x : T} (hx : x ∈ J) {n : ℕ} (hn : n ≠ 0) :
 theorem algebraMap_mem_pdIdeal {x : T} (hx : x ∈ J) :
     algebraMap T (rationalPDPreEnvelope T J) x ∈ pdIdeal T J :=
   dpowGen_one hx ▸ dpowGen_mem_pdIdeal hx one_ne_zero
-
-/-- Nonzero natural numbers are regular on the pre-envelope, which has no `ℤ`-torsion. -/
-theorem isSMulRegular_natCast {m : ℕ} (hm : m ≠ 0) :
-    IsSMulRegular (rationalPDPreEnvelope T J) (m : rationalPDPreEnvelope T J) :=
-  TauCeti.isSMulRegular_natCast_iff.mpr
-    ((HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective hm)
 
 private theorem exists_factorial_mul_eq_pow {y : rationalPDPreEnvelope T J}
     (hy : y ∈ pdIdeal T J) (n : ℕ) (hn : n ≠ 0) :
