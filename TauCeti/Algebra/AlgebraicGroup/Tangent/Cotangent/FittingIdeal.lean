@@ -260,8 +260,11 @@ private theorem fittingIdeal_augmentationIdeal_zero_ne_bot_of_perfectField (k : 
     refine Submodule.finrank_lt (s := Subalgebra.toSubmodule B) fun htop ↦ hI ?_
     exact (RingHom.ker_isPrime _).isRadical.isIdempotentElem_of_exists_pow_eq hp.two_le
       fun x _ ↦ (hmem x).1 ((SetLike.ext_iff.1 htop x).2 trivial)
-  have hcomap : AugmentationIdeal k B = (AugmentationIdeal k A).comap (algebraMap B A) :=
-    hHopf.valBialgHom.comap_augmentationIdeal.symm
+  have hcomap : AugmentationIdeal k B = (AugmentationIdeal k A).comap (algebraMap B A) := by
+    rw [← hHopf.valBialgHom.comap_augmentationIdeal]
+    ext x
+    simp only [Ideal.mem_comap, RingHom.coe_coe, hHopf.valBialgHom_apply,
+      Subalgebra.algebraMap_apply]
   have : Module.Finite B ((AugmentationIdeal k A).comap (algebraMap B A)) := hcomap ▸ inferInstance
   have hne := ih _ (hn ▸ hlt) B rfl
   rw [fittingIdeal_congr (LinearEquiv.ofEq _ _ hcomap)] at hne
