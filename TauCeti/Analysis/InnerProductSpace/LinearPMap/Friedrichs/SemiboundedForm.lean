@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.FormCore
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The closed form of a symmetric operator bounded below
@@ -169,14 +170,11 @@ theorem friedrichsClosedForm_form_eq_inner (hdense : Dense (S.domain : Set E))
         ⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense x.property⟩ v =
       ⟪friedrichsExtension hS hdense x, (v : E)⟫_𝕜 := by
   -- This is `SemiboundedForm.form_eq_inner_operator` for the operator of the closed form.
-  have hx : ((x : E), friedrichsExtension hS hdense x) ∈ ((friedrichsClosedForm hS).operator
-      (dense_domain_friedrichsClosedForm hS hdense)).graph := by
-    rw [operator_friedrichsClosedForm]
-    exact LinearPMap.mem_graph _ x
-  obtain ⟨u, hu, huv⟩ := (SemiboundedForm.mem_graph_operator_iff _ _).1 hx
-  obtain rfl : u = ⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense
-    x.property⟩ := Subtype.ext hu
-  exact huv v
+  have hx : (x : E) ∈ ((friedrichsClosedForm hS).operator
+      (dense_domain_friedrichsClosedForm hS hdense)).domain :=
+    (operator_friedrichsClosedForm hS hdense).symm ▸ x.property
+  exact (SemiboundedForm.form_eq_inner_operator _ _ ⟨(x : E), hx⟩ v).trans <| by
+    rw [LinearPMap.congr_fun (operator_friedrichsClosedForm hS hdense) hx x.property]
 
 /-! ### Form cores -/
 

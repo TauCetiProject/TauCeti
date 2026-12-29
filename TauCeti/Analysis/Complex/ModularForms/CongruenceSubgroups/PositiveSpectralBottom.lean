@@ -39,9 +39,9 @@ that is over the mean-zero vectors of finite energy
 
 `λ′₁(Γ) = inf {re q(u, u) / ‖u‖² : u ∈ dom q ∩ H⁰, u ≠ 0}`.
 
-Indeed `Δ` is the operator of the closed form `q`, and since the orthogonal complement of `H⁰` is
-the kernel of `Δ`, the mean-zero vectors of the domain of `Δ` approximate every mean-zero vector of
-finite energy together with its energy
+Indeed `Δ` is the operator of the closed form `q`, and since `H⁰` reduces `Δ`
+(`Subgroup.isReducing_meanZeroL2_friedrichsLaplacian`), the mean-zero vectors of the domain of `Δ`
+approximate every mean-zero vector of finite energy together with its energy
 (`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). In particular
 `λ′₁(Γ) ‖u‖² ≤ re q(u, u)` for every mean-zero `u` of finite energy
 (`Subgroup.positiveSpectralBottom_mul_norm_sq_le_re_dirichletForm`), which is the form in which a
@@ -184,8 +184,9 @@ theorem positiveSpectralBottom_le_of_apply_eq_smul {u : Γ.friedrichsLaplacian.d
     exact Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul u
       (Complex.ofReal_ne_zero.2 hμ) h
   have hle := Γ.positiveSpectralBottom_mul_norm_sq_le_re_inner u hu
-  rw [h, inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, Complex.re_ofReal_mul,
-    ← RCLike.re_to_complex, inner_self_eq_norm_sq] at hle
+  -- `re ⟪μ u, u⟫ = μ ‖u‖ ^ 2`, once the cast of `μ` is the one of `inner_smul_real_left`.
+  rw [h, ← RCLike.ofReal_eq_complex_ofReal, inner_smul_real_left, RCLike.smul_re,
+    inner_self_eq_norm_sq] at hle
   exact le_of_mul_le_mul_right hle (pow_pos (norm_pos_iff.2 hu0) 2)
 
 /-- **An eigenvalue that bounds the form is the positive spectral bottom.** If a nonzero vector
@@ -218,7 +219,7 @@ theorem le_positiveSpectralBottom_iff_dirichletForm {c : ℝ} :
     have key := Γ.dirichletForm.mul_norm_sq_le_re_form_of_mem Γ.isClosed_dirichletForm
       Γ.dense_domain_dirichletForm (U := Γ.quotientVolume.meanZeroL2 ℂ) (c := c)
     rw [operator_dirichletForm] at key
-    exact key Γ.orthogonal_meanZeroL2_eq_ker_friedrichsLaplacian.le h
+    exact key Γ.isReducing_meanZeroL2_friedrichsLaplacian h
   · simpa only [dirichletForm_form_eq_inner] using
       h ⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩ hu
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -25,8 +26,8 @@ lower bound is the operator of a closed form, so it is the operator of exactly o
 The vectors of the operator domain approximate every vector `x` of the form domain together with the
 form: `xₙ → x` and `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`
 (`TauCeti.SemiboundedForm.exists_seq_tendsto_inner_operator`). The approximation can be kept inside
-a closed subspace `U` whose orthogonal complement lies in the kernel of `A`, such as `U = (ker A)ᗮ`:
-projecting onto `U` changes neither `A x` nor `⟪A x, x⟫_𝕜`
+a closed subspace `U` that reduces `A`, such as `U = (ker A)ᗮ`: the orthogonal projection onto `U`
+does not increase the form norm on the domain of `A`
 (`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). So a lower bound of the form on
 `U` passes from the operator domain to the form domain
 (`TauCeti.SemiboundedForm.mul_norm_sq_le_re_form_of_mem`); this is how a spectral gap above the
@@ -140,6 +141,21 @@ private theorem tendsto_coe_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} 
 
 /-! ### Approximation by the operator domain -/
 
+/-- Vectors of the operator domain converging in a form space converge in `H`, and so do their
+energies. -/
+private theorem tendsto_inner_operator_of_tendsto_toFormSpace (hd : Dense (q.domain : Set H))
+    {α : ℝ} (hα : q.IsAdmissibleShift α) {s : ℕ → (q.operator hd).domain} {x : q.domain}
+    (hs : Tendsto (fun n ↦ q.toFormSpace hα ⟨s n, q.domain_operator_le hd (s n).property⟩) atTop
+      (𝓝 (q.toFormSpace hα x))) :
+    Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) ∧
+      Tendsto (fun n ↦ ⟪q.operator hd (s n), (s n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
+  have hc : Continuous fun z : q.FormSpace α hα ↦ q.formCLM hα z z :=
+    (q.formCLM hα).continuous.clm_apply continuous_id
+  refine ⟨tendsto_coe_of_tendsto_toFormSpace hα hs, ?_⟩
+  rw [← q.formCLM_toFormSpace hα]
+  refine ((hc.tendsto _).comp hs).congr fun n ↦ ?_
+  rw [Function.comp_apply, formCLM_toFormSpace, form_eq_inner_operator]
+
 /-- **The operator domain approximates the form domain together with the form.** For a closed form
 `q` with operator `A`, every vector `x` of the form domain is the limit in `H` of vectors `xₙ` of
 the domain of `A` with `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`. -/
@@ -149,56 +165,78 @@ theorem exists_seq_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domai
       Tendsto (fun n ↦ ⟪q.operator hd (s n), (s n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
   obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
   obtain ⟨s, hs⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hα x
-  have hc : Continuous fun z : q.FormSpace α hα ↦ q.formCLM hα z z :=
-    (q.formCLM hα).continuous.clm_apply continuous_id
-  refine ⟨s, tendsto_coe_of_tendsto_toFormSpace hα hs, ?_⟩
-  rw [← q.formCLM_toFormSpace hα]
-  refine ((hc.tendsto _).comp hs).congr fun n ↦ ?_
-  rw [Function.comp_apply, formCLM_toFormSpace, form_eq_inner_operator]
+  exact ⟨s, tendsto_inner_operator_of_tendsto_toFormSpace hd hα hs⟩
 
-/-- **Approximation inside a subspace.** Let `U` be a closed subspace whose orthogonal complement
-lies in the kernel of the operator `A` of a closed form `q`, for instance `U = (ker A)ᗮ`. Every
-vector `x` of `U` in the form domain is the limit in `H` of vectors `xₙ` of `U` in the domain of `A`
-with `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`. -/
+/-- **Projecting onto a reducing subspace does not increase the form norm.** If `U` reduces the
+operator `A` of `q` and `x` lies in the domain of `A`, then the form norm of `P x` is at most that
+of `x`, where `P` is the orthogonal projection onto `U`: the vectors `P x` and `x - P x` are
+orthogonal for the shifted form, since `A (P x) ∈ U` and `x - P x ∈ Uᗮ`. -/
+private theorem norm_toFormSpace_le_of_coe_eq_starProjection (hd : Dense (q.domain : Set H))
+    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {α : ℝ}
+    (hα : q.IsAdmissibleShift α) (x : (q.operator hd).domain) {w : q.domain}
+    (hw : (w : H) = U.starProjection x) :
+    ‖q.toFormSpace hα w‖ ≤ ‖q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩‖ := by
+  let p : (q.operator hd).domain := ⟨_, hU.starProjection_mem_domain x.property⟩
+  obtain rfl : w = ⟨p, q.domain_operator_le hd p.property⟩ := Subtype.ext hw
+  let r : q.domain := ⟨_, q.domain_operator_le hd (hU.sub_starProjection_mem_domain x.property)⟩
+  have hr : (r : H) ∈ Uᗮ := U.sub_starProjection_mem_orthogonal _
+  have hxr : (⟨x, q.domain_operator_le hd x.property⟩ : q.domain) =
+      ⟨p, q.domain_operator_le hd p.property⟩ + r :=
+    Subtype.ext (add_sub_cancel _ _).symm
+  have horth : ⟪q.toFormSpace hα ⟨p, q.domain_operator_le hd p.property⟩,
+      q.toFormSpace hα r⟫_𝕜 = 0 := by
+    rw [inner_toFormSpace, shiftedInner_def, form_eq_inner_operator,
+      Submodule.inner_right_of_mem_orthogonal
+        (hU.isInvariant.apply_mem p (U.starProjection_apply_mem _)) hr,
+      Submodule.inner_right_of_mem_orthogonal (U.starProjection_apply_mem _) hr, mul_zero,
+      add_zero]
+  rw [hxr, map_add, mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _),
+    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth]
+  exact le_add_of_nonneg_right (mul_self_nonneg _)
+
+/-- **Approximation inside a reducing subspace.** Let `U` be a closed subspace reducing the operator
+`A` of a closed form `q`, for instance `U = (ker A)ᗮ`. Every vector `x` of `U` in the form domain is
+the limit in `H` of vectors `xₙ` of `U` in the domain of `A` with `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`: project
+onto `U` an approximation from the operator domain in the form norm, which the projection does not
+increase. -/
 theorem exists_seq_mem_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : Uᗮ ≤ (q.operator hd).ker)
+    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U)
     (x : q.domain) (hx : (x : H) ∈ U) :
     ∃ y : ℕ → (q.operator hd).domain, (∀ n, (y n : H) ∈ U) ∧
       Tendsto (fun n ↦ (y n : H)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ ⟪q.operator hd (y n), (y n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
-  obtain ⟨s, hsx, hsq⟩ := exists_seq_tendsto_inner_operator hq hd x
-  -- The components of `s n` in `Uᗮ ≤ ker A` lie in the domain of `A`.
-  have hk (n : ℕ) : (s n : H) - U.starProjection (s n) ∈ (q.operator hd).ker :=
-    hU (U.sub_starProjection_mem_orthogonal _)
-  let k (n : ℕ) : (q.operator hd).domain := ⟨_, LinearPMap.ker_le_domain (hk n)⟩
-  have hAk (n : ℕ) : q.operator hd (k n) = 0 := LinearPMap.coe_mem_ker_iff.1 (hk n)
-  -- `A (s n)` is orthogonal to the kernel component, since `q` is Hermitian.
-  have horth (n : ℕ) : ⟪q.operator hd (s n), (k n : H)⟫_𝕜 = 0 := by
-    have h := q.form_eq_inner_operator hd (k n) ⟨s n, q.domain_operator_le hd (s n).property⟩
-    rw [hAk, inner_zero_left] at h
-    calc ⟪q.operator hd (s n), (k n : H)⟫_𝕜
-        = q.form ⟨s n, q.domain_operator_le hd (s n).property⟩
-            ⟨k n, q.domain_operator_le hd (k n).property⟩ :=
-          (q.form_eq_inner_operator hd (s n)
-            ⟨k n, q.domain_operator_le hd (k n).property⟩).symm
-      _ = 0 := by rw [q.form_apply_eq_star, h, star_zero]
-  refine ⟨fun n ↦ s n - k n, fun n ↦ ?_, ?_, ?_⟩
-  · simp [k]
-  · -- The projections onto `U` of `s n` converge to the projection of `x`, which is `x`.
-    have hP := (U.starProjection.continuous.tendsto _).comp hsx
-    rw [Submodule.starProjection_eq_self_iff.2 hx] at hP
-    simpa [k, Function.comp_def] using hP
-  · -- Removing the kernel component changes neither `A (s n)` nor its pairing with `s n`.
-    refine hsq.congr fun n ↦ ?_
-    change _ = ⟪q.operator hd (s n - k n), ((s n - k n : (q.operator hd).domain) : H)⟫_𝕜
-    rw [LinearPMap.map_sub, hAk, sub_zero, Submodule.coe_sub, inner_sub_right, horth, sub_zero]
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  let : CompleteSpace (q.FormSpace α hα) := (q.isClosed_iff_completeSpace hα).1 hq
+  obtain ⟨s, hs⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hα x
+  let y (n : ℕ) : (q.operator hd).domain := ⟨_, hU.starProjection_mem_domain (s n).property⟩
+  let f (n : ℕ) : q.FormSpace α hα := q.toFormSpace hα ⟨y n, q.domain_operator_le hd (y n).property⟩
+  -- The projected sequence is Cauchy in the form space, since the projection is a contraction.
+  have hf : CauchySeq f := by
+    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hs.cauchySeq ε hε
+    refine ⟨N, fun m hm n hn ↦ lt_of_le_of_lt ?_ (hN m hm n hn)⟩
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub]
+    exact norm_toFormSpace_le_of_coe_eq_starProjection hd hU hα (s m - s n)
+      (by simp [y])
+  -- Its limit is `x`, which is the limit in `H` of the projections of `s n`.
+  have hy : Tendsto (fun n ↦ (y n : H)) atTop (𝓝 x) := by
+    have hP := (U.starProjection.continuous.tendsto _).comp
+      (tendsto_coe_of_tendsto_toFormSpace hα hs)
+    rwa [Submodule.starProjection_eq_self_iff.2 hx] at hP
+  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hf
+  obtain rfl : z = q.toFormSpace hα x := q.inclusion_injective hα <|
+    (tendsto_nhds_unique (((q.inclusion hα).continuous.tendsto z).comp hz)
+      (hy.congr fun n ↦ (q.inclusion_toFormSpace hα _).symm)).trans
+      (q.inclusion_toFormSpace hα x).symm
+  exact ⟨y, fun n ↦ U.starProjection_apply_mem _,
+    tendsto_inner_operator_of_tendsto_toFormSpace hd hα hz⟩
 
-/-- **Form bounds extend from the operator domain inside a subspace.** Let `U` be a closed subspace
-whose orthogonal complement lies in the kernel of the operator `A` of a closed form `q`. If
-`c ‖y‖ ^ 2 ≤ re ⟪A y, y⟫_𝕜` for every `y` of `U` in the domain of `A`, then
-`c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the form domain. -/
+/-- **Form bounds extend from the operator domain inside a reducing subspace.** Let `U` be a closed
+subspace reducing the operator `A` of a closed form `q`. If `c ‖y‖ ^ 2 ≤ re ⟪A y, y⟫_𝕜` for every
+`y` of `U` in the domain of `A`, then `c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the form
+domain. -/
 theorem mul_norm_sq_le_re_form_of_mem (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : Uᗮ ≤ (q.operator hd).ker) {c : ℝ}
+    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {c : ℝ}
     (h : ∀ y : (q.operator hd).domain, (y : H) ∈ U →
       c * ‖(y : H)‖ ^ 2 ≤ re ⟪q.operator hd y, (y : H)⟫_𝕜)
     (x : q.domain) (hx : (x : H) ∈ U) :

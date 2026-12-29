@@ -245,8 +245,8 @@ theorem mem_domain_dirichletForm_iff {u : Lp ℂ 2 Γ.quotientVolume} :
             Γ.periodizedLaplacian.domain) : Lp ℂ 2 Γ.quotientVolume)‖ ^ 2 =
       RCLike.re ⟪Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ p.1 - φ p.2)),
         Γ.periodizeLp (restrictTestFunction (φ p.1 - φ p.2))⟫_ℂ := by
-    rw [zero_mul, sub_zero, LinearPMap.map_sub, periodizedLaplacian_apply,
-      periodizedLaplacian_apply, Submodule.coe_sub, map_sub, map_sub, map_sub, map_sub]
+    simp only [zero_mul, sub_zero, LinearPMap.map_sub, periodizedLaplacian_apply,
+      Submodule.coe_sub, map_sub]
   constructor
   · rintro ⟨s, hsu, hs⟩
     choose φ hφ _ using fun n ↦ Γ.exists_periodizedLaplacian_eq (s n)
