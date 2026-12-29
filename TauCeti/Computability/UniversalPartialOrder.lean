@@ -232,7 +232,7 @@ theorem exists_isPartialOrder_primrecRel_forall_nonempty_relEmbedding :
       s a b := by
     have hrefl (a : α) : Relation.Map s e e (e a) (e a) := ⟨a, a, refl a, rfl, rfl⟩
     rw [LE_code_iff (hrefl a) (hrefl b), Relation.map_apply_apply he he]
-  exact ⟨⟨⟨fun a => code (Relation.Map s e e) (e a), fun a b hab => antisymm (r := s)
-    ((hmap a b).1 (.inl hab)) ((hmap b a).1 (.inl hab.symm))⟩, hmap _ _⟩⟩
+  have := isPartialOrder_LE
+  exact ⟨.ofMapRelIff (fun a => code (Relation.Map s e e) (e a)) hmap⟩
 
 end TauCeti
