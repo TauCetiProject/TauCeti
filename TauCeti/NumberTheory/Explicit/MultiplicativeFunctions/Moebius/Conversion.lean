@@ -43,6 +43,8 @@ bound read off a table of values of `M`. With `ε` constant equal to `α`, Balaz
 
 ## Main declarations
 
+* `TauCeti.abs_integral_moebiusSum_div_mul_le`: the substitution `u = x / t`,
+  `|∫_1^x M(x / t) w(t) dt| ≤ (C / x) ∫_1^x |M(u)| du` when `|w(t)| ≤ C / t²`.
 * `TauCeti.abs_moebiusDivSum_sub_div_le_balazard`: Balazard's Proposition 7,
   `|m(x) - M(x) / x| ≤ x⁻² ∫_1^x |M(t)| dt + 8 / (3x)` for `x ≥ 0`.
 * `TauCeti.abs_moebiusDivSum_le_balazard`: Balazard's inequality.
@@ -91,20 +93,28 @@ private theorem abs_balazard_poly_le (hx : 1 ≤ x) :
   constructor <;>
     nlinarith [mul_nonneg hu₀ hu₀, mul_nonneg (mul_nonneg hu₀ hu₀) (sub_nonneg.mpr hu₁)]
 
-/-- **Balazard's Proposition 7**: for every real `x ≥ 0`,
-`|m(x) - M(x) / x| ≤ x⁻² ∫_1^x |M(t)| dt + 8 / (3x)`. Below `1` the left side vanishes. -/
-theorem abs_moebiusDivSum_sub_div_le_balazard (hx₀ : 0 ≤ x) :
-    |moebiusDivSum x - moebiusSum x / x| ≤
-      (∫ t in (1 : ℝ)..x, |moebiusSum t|) / x ^ 2 + 8 / (3 * x) := by
+/-- **The substitution `u = x / t`** against the Mertens function: for every real `x ≥ 0` and every
+weight `w` with `|w(t)| ≤ C / t²` on `[1, x]`,
+`|∫_1^x M(x / t) w(t) dt| ≤ (C / x) ∫_1^x |M(u)| du`. This converts the integral terms of
+Balazard's identity for `m(x)` and of Ramaré's identity for `ℓ(x)` into the integral of `|M|`.
+Below `1` both sides vanish. -/
+theorem abs_integral_moebiusSum_div_mul_le {w : ℝ → ℝ} {C : ℝ} (hx₀ : 0 ≤ x)
+    (hw : ∀ t ∈ Icc 1 x, |w t| ≤ C / t ^ 2) :
+    |∫ t in (1 : ℝ)..x, moebiusSum (x / t) * w t| ≤
+      C / x * ∫ t in (1 : ℝ)..x, |moebiusSum t| := by
   rcases lt_or_ge x 1 with hx₁ | hx
-  · rw [moebiusDivSum_of_lt_one hx₁, moebiusSum_of_lt_one hx₁,
+  · -- For `t` between `x` and `1`, `x / t < 1`, so both integrands vanish.
+    have h₀ : ∫ t in (1 : ℝ)..x, |moebiusSum t| = 0 :=
       intervalIntegral.integral_eq_zero_of_forall_lt
-        (fun t ht ↦ by rw [moebiusSum_of_lt_one ht, abs_zero]) hx₁.le]
-    simp only [zero_div, sub_zero, abs_zero, zero_add]
-    exact div_nonneg (by norm_num) (by linarith)
+        (fun t ht ↦ by rw [moebiusSum_of_lt_one ht, abs_zero]) hx₁.le
+    have h₁ : ∫ t in (1 : ℝ)..x, moebiusSum (x / t) * w t = 0 := by
+      refine intervalIntegral.integral_zero_ae (.of_forall fun t ht ↦ ?_)
+      rw [uIoc_of_ge hx₁.le] at ht
+      rw [moebiusSum_of_lt_one ((div_lt_one (hx₀.trans_lt ht.1)).mpr ht.1), zero_mul]
+    rw [h₀, h₁, abs_zero, mul_zero]
   replace hx₀ : 0 < x := one_pos.trans_le hx
-  -- The integral term: `|M(x / t)| / t²` is integrable on `[1, x]`, being measurable and
-  -- bounded by `x`, and the substitution `u = x / t` turns its integral into `x⁻¹ ∫_1^x |M|`.
+  -- `|M(x / t)| / t²` is integrable on `[1, x]`, being measurable and bounded by `x`, and the
+  -- substitution `u = x / t` turns its integral into `x⁻¹ ∫_1^x |M|`.
   have hmeas : Measurable fun t ↦ |moebiusSum (x / t)| / t ^ 2 := by fun_prop
   have hint : IntervalIntegrable (fun t ↦ |moebiusSum (x / t)| / t ^ 2) volume 1 x := by
     refine (intervalIntegrable_const (c := x)).mono_fun hmeas.aestronglyMeasurable
@@ -125,14 +135,35 @@ theorem abs_moebiusDivSum_sub_div_le_balazard (hx₀ : 0 ≤ x) :
     rw [div_self hx₀.ne', div_one] at h
     rw [← h, eq_div_iff hx₀.ne', ← intervalIntegral.integral_mul_const]
     exact intervalIntegral.integral_congr fun t _ ↦ by simp only [smul_eq_mul]; ring
+  rw [← Real.norm_eq_abs]
+  calc ‖∫ t in (1 : ℝ)..x, moebiusSum (x / t) * w t‖
+      ≤ ∫ t in (1 : ℝ)..x, C * (|moebiusSum (x / t)| / t ^ 2) :=
+        intervalIntegral.norm_integral_le_of_norm_le hx (.of_forall fun t ht ↦ by
+          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_div_assoc', mul_comm C,
+            mul_div_assoc]
+          exact mul_le_mul_of_nonneg_left (hw t ⟨ht.1.le, ht.2⟩) (abs_nonneg _))
+          (hint.const_mul C)
+    _ = C / x * ∫ t in (1 : ℝ)..x, |moebiusSum t| := by
+        rw [intervalIntegral.integral_const_mul, hsub]
+        ring
+
+/-- **Balazard's Proposition 7**: for every real `x ≥ 0`,
+`|m(x) - M(x) / x| ≤ x⁻² ∫_1^x |M(t)| dt + 8 / (3x)`. Below `1` the left side vanishes. -/
+theorem abs_moebiusDivSum_sub_div_le_balazard (hx₀ : 0 ≤ x) :
+    |moebiusDivSum x - moebiusSum x / x| ≤
+      (∫ t in (1 : ℝ)..x, |moebiusSum t|) / x ^ 2 + 8 / (3 * x) := by
+  rcases lt_or_ge x 1 with hx₁ | hx
+  · rw [moebiusDivSum_of_lt_one hx₁, moebiusSum_of_lt_one hx₁,
+      intervalIntegral.integral_eq_zero_of_forall_lt
+        (fun t ht ↦ by rw [moebiusSum_of_lt_one ht, abs_zero]) hx₁.le]
+    simp only [zero_div, sub_zero, abs_zero, zero_add]
+    exact div_nonneg (by norm_num) (by linarith)
+  replace hx₀ : 0 < x := one_pos.trans_le hx
   have hI : |∫ t in (1 : ℝ)..x, moebiusSum (x / t) * balazardEpsilonDeriv t| ≤
       (∫ t in (1 : ℝ)..x, |moebiusSum t|) / x := by
-    rw [← hsub, ← Real.norm_eq_abs]
-    refine intervalIntegral.norm_integral_le_of_norm_le hx (.of_forall fun t _ ↦ ?_) hint
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (balazardEpsilonDeriv_nonneg t)]
-    calc |moebiusSum (x / t)| * balazardEpsilonDeriv t ≤ |moebiusSum (x / t)| * (1 / t ^ 2) :=
-          mul_le_mul_of_nonneg_left (balazardEpsilonDeriv_le t) (abs_nonneg _)
-      _ = |moebiusSum (x / t)| / t ^ 2 := by ring
+    refine (abs_integral_moebiusSum_div_mul_le (C := 1) hx₀.le fun t _ ↦ ?_).trans_eq (by ring)
+    rw [abs_of_nonneg (balazardEpsilonDeriv_nonneg t)]
+    exact balazardEpsilonDeriv_le t
   -- Balazard's identity leaves the polynomial terms and the integral term.
   rw [moebiusDivSum_eq_add_integral_balazardEpsilonDeriv hx,
     show ∀ a b c d : ℝ, a + b - c + d - a = b - c + d from fun a b c d ↦ by ring,
