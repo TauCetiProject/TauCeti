@@ -379,8 +379,8 @@ theorem eq_finiteRegulator_iff_powerClassReduce_eq {r s : ℕ} (h : r.lcm s = n)
             ⟨z, projExteriorBoundaryDvd_le_of_dvd hs z.property⟩ := by
   rw [← powerClassReduce_finiteRegulator hr hn hζ hF,
     ← powerClassReduce_finiteRegulator hs hn hζ hF]
-  simpa only [MonoidHom.toAdditive_apply_apply, ofMul.injective.eq_iff, toMul.injective.eq_iff] using
-    (powerClassReduce_eq_and_powerClassReduce_eq_iff h hr hs (x := y.toMul)
+  simpa only [MonoidHom.toAdditive_apply_apply, ofMul.injective.eq_iff, toMul.injective.eq_iff]
+    using (powerClassReduce_eq_and_powerClassReduce_eq_iff h hr hs (x := y.toMul)
       (y := (finiteRegulator hn hζ hF z).toMul)).symm
 
 /-- **The Chinese remainder theorem for the finite regulator, for coprime orders.** For coprime `r`

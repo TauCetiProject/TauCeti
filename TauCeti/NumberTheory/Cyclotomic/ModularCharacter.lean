@@ -76,8 +76,8 @@ end modularCyclotomicCharacter
 
 /-- **The cyclotomic character at a divisor of the level.** For `d ∣ m`, the character by which the
 automorphisms act on a primitive `d`-th root of unity `ξ` is the reduction modulo `d` of the one by
-which they act on a primitive `m`-th root of unity `ζ`. For `d = m` this says that the character does
-not depend on the primitive root. -/
+which they act on a primitive `m`-th root of unity `ζ`. For `d = m` this says that the character
+does not depend on the primitive root. -/
 theorem IsPrimitiveRoot.autToPow_eq_unitsMap_autToPow {K M : Type*} [CommRing K] [CommRing M]
     [IsDomain M] [Algebra K M] {m d : ℕ} [NeZero m] [NeZero d] (hd : d ∣ m) {ζ ξ : M}
     (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ d) (x : M ≃ₐ[K] M) :
