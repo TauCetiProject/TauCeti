@@ -33,6 +33,8 @@ and it is a parallelogram.
 ## Main statements
 
 * `TauCeti.hexVertices_eq_image`: `hexVertices a b c` is the projection of the box.
+* `TauCeti.mk_zero_mem_interiorEdges_hexRegion`, `TauCeti.mk_one_mem_interiorEdges_hexRegion`,
+  `TauCeti.mk_two_mem_interiorEdges_hexRegion`: the interior edges of the region, by direction.
 * `TauCeti.ncard_hexRegion`: the region has `2 (ab + bc + ca)` faces.
 * `TauCeti.regionUnion_hexRegion`: if the region is nonempty, the union of its faces is the convex
   hull of the six corners `(a - c, -c)`, `(-c, -c)`, `(-c, b - c)`, `(0, b)`, `(a, b)`, `(a, 0)`.
@@ -97,6 +99,30 @@ satisfy `-c ≤ x < a`, `-c ≤ y < b` and `-b ≤ d < a`. -/
 theorem finite_hexRegion (a b c : ℕ) : (hexRegion a b c).Finite :=
   (finite_hexVertices a b c).facesOf
 
+/-- The interior edges of direction `e₁` of the hexagon are those with initial vertex `(x, y)`
+satisfying `-c ≤ x < a`, `-c < y < b` and `-b ≤ x - y < a`. -/
+@[simp] theorem mk_zero_mem_interiorEdges_hexRegion {v : ℤ × ℤ} :
+    ⟨v, 0⟩ ∈ interiorEdges (hexRegion a b c) ↔ (-c ≤ v.1 ∧ v.1 < a) ∧ (-c < v.2 ∧ v.2 < b) ∧
+      (-b ≤ v.1 - v.2 ∧ v.1 - v.2 < a) := by
+  simp [mem_interiorEdges_iff]
+  omega
+
+/-- The interior edges of direction `e₂` of the hexagon are those with initial vertex `(x, y)`
+satisfying `-c < x < a`, `-c ≤ y < b` and `-b < x - y ≤ a`. -/
+@[simp] theorem mk_one_mem_interiorEdges_hexRegion {v : ℤ × ℤ} :
+    ⟨v, 1⟩ ∈ interiorEdges (hexRegion a b c) ↔ (-c < v.1 ∧ v.1 < a) ∧ (-c ≤ v.2 ∧ v.2 < b) ∧
+      (-b < v.1 - v.2 ∧ v.1 - v.2 ≤ a) := by
+  simp [mem_interiorEdges_iff]
+  omega
+
+/-- The interior edges of direction `e₃` of the hexagon are those with initial vertex `(x, y)`
+satisfying `-c ≤ x < a`, `-c ≤ y < b` and `-b < x - y < a`. -/
+@[simp] theorem mk_two_mem_interiorEdges_hexRegion {v : ℤ × ℤ} :
+    ⟨v, 2⟩ ∈ interiorEdges (hexRegion a b c) ↔ (-c ≤ v.1 ∧ v.1 < a) ∧ (-c ≤ v.2 ∧ v.2 < b) ∧
+      (-b < v.1 - v.2 ∧ v.1 - v.2 < a) := by
+  simp [mem_interiorEdges_iff]
+  omega
+
 /-! ### The number of faces -/
 
 /-- The inner edges of the lozenges seen on the empty box: its floor, tiled by `a b` lozenges of
@@ -128,7 +154,7 @@ private theorem isTiling_range_emptyBoxEdge (a b c : ℕ) :
   refine isTiling_iff_subset_interiorEdges.2 ⟨?_, ?_⟩
   · rintro ⟨⟨x, y⟩, k⟩ h
     rw [mem_range_emptyBoxEdge] at h
-    fin_cases k <;> simp [mem_interiorEdges_iff] at h ⊢ <;> omega
+    fin_cases k <;> simp at h ⊢ <;> omega
   · rintro ⟨⟨x, y⟩, _ | _⟩ h <;> rw [TriFace.existsUnique_mem_edges_iff] <;>
       simp [-Set.mem_range, mem_range_emptyBoxEdge, ExistsUnique, Fin.exists_fin_succ,
         Fin.forall_fin_succ] at h ⊢ <;> omega

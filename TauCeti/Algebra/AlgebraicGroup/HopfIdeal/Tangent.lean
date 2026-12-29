@@ -41,6 +41,9 @@ the ambient group.
   its Lie algebra under the adjoint action.
 * `TauCeti.HopfIdeal.mapValueLinear_mem_lieSubalgebra`: changing coefficients along a linear map
   preserves the tangent Lie algebra.
+* `TauCeti.HopfIdeal.mapValueLinear_mem_lieSubalgebra_iff`,
+  `TauCeti.HopfIdeal.mapValue_mem_lieSubalgebra_iff`: membership in the tangent Lie algebra can be
+  tested after an injective linear map, or algebra homomorphism, of coefficients.
 * `TauCeti.HopfIdeal.dualNumberPoint_mem_quotientPointsSubgroup_iff`,
   `TauCeti.HopfIdeal.dualNumberTangentEquiv_mem_lieSubalgebra_iff`: the points `1 + ε x` of a
   closed subgroup, and its Lie algebra over the dual numbers.
@@ -311,6 +314,29 @@ theorem mapValue_mem_lieSubalgebra (I : HopfIdeal R H)
     Derivation.mapValue φ d ∈ I.lieSubalgebra (B := C) :=
   Derivation.mapValueLinear_toLinearMap (A := H) φ ▸
     mapValueLinear_mem_lieSubalgebra I φ.toLinearMap hd
+
+/-- **Tangency to a closed subgroup descends along injective linear maps** `f : B → C` of
+coefficients: a `B`-valued tangent vector belongs to the Lie algebra of the subgroup exactly when
+its image with values in `C` does. -/
+theorem mapValueLinear_mem_lieSubalgebra_iff (I : HopfIdeal R H)
+    {C : Type*} [CommRing C] [Algebra R C] {f : B →ₗ[R] C} (hf : Function.Injective f)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    Derivation.mapValueLinear f d ∈ I.lieSubalgebra (B := C) ↔ d ∈ I.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_iff, mem_lieSubalgebra_iff]
+  refine forall₂_congr fun x _ ↦ ?_
+  rw [← map_eq_zero_iff _ (Bialgebra.CounitAlgebra.algEquivSelf R H C).injective,
+    Derivation.algEquivSelf_mapValueLinear_apply, map_eq_zero_iff f hf,
+    map_eq_zero_iff _ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective]
+
+/-- **Tangency to a closed subgroup descends along injective algebra homomorphisms** `φ : B → C` of
+coefficients, the case of `mapValueLinear_mem_lieSubalgebra_iff` for change of coefficient
+algebra. -/
+theorem mapValue_mem_lieSubalgebra_iff (I : HopfIdeal R H)
+    {C : Type*} [CommRing C] [Algebra R C] {φ : B →ₐ[R] C} (hφ : Function.Injective φ)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    Derivation.mapValue φ d ∈ I.lieSubalgebra (B := C) ↔ d ∈ I.lieSubalgebra (B := B) :=
+  Derivation.mapValueLinear_toLinearMap (A := H) φ ▸
+    mapValueLinear_mem_lieSubalgebra_iff I (f := φ.toLinearMap) hφ
 
 /-- The dual-number point of a tangent vector lies in a closed subgroup exactly when the
 vector lies in that subgroup's Lie algebra. -/

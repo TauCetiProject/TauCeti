@@ -49,6 +49,11 @@ pro-`p` group: for the free pro-`p` group of rank two, `G ⧸ γ_1` is `ℤ_p ^ 
   characteristic.
 * `TauCeti.closedLowerCentralSeries_eq_topologicalClosure`: `γ_n` is the closure of the `n`-th term
   of the abstract lower central series.
+* `TauCeti.closedLowerCentralSeries_eq_bot_iff`: in a Hausdorff group `γ_n` is trivial exactly when
+  the group is nilpotent of class at most `n`, and `TauCeti.closedLowerCentralSeries_le_ker`: a
+  continuous homomorphism to such a group kills `γ_n`.
+* `TauCeti.lowerCentralSeries_quotient_eq_bot_iff`: the quotient by a closed normal subgroup `N` has
+  class at most `n` exactly when `γ_n ≤ N`.
 * `TauCeti.closedLowerCentralSeries_le_pLowerCentralSeries`: `γ_n ≤ λ_n` for every `p`.
 * `TauCeti.isNilpotent_quotient_closedLowerCentralSeries`,
   `TauCeti.nilpotencyClass_quotient_closedLowerCentralSeries_le`: `G ⧸ γ_n` is nilpotent of class
@@ -140,6 +145,19 @@ theorem closedLowerCentralSeries_eq_topologicalClosure (n : ℕ) :
   rw [closedLowerCentralSeries_def, pLowerCentralSeries_eq_topologicalClosure,
     pLowerCentralSeries_zero_left]
 
+/-- A closed subgroup contains `γ_n` exactly when it contains the `n`-th term of the abstract lower
+central series. -/
+theorem closedLowerCentralSeries_le_iff {n : ℕ} {N : Subgroup G} (hN : IsClosed (N : Set G)) :
+    closedLowerCentralSeries G n ≤ N ↔ (⊤ : Subgroup G).lowerCentralSeries n ≤ N := by
+  rw [closedLowerCentralSeries_eq_topologicalClosure]
+  exact hN.closure_subset_iff
+
+/-- The closed lower central series of a Hausdorff group reaches the trivial subgroup at `n`
+exactly when the group has class at most `n`. -/
+theorem closedLowerCentralSeries_eq_bot_iff {n : ℕ} [T1Space G] :
+    closedLowerCentralSeries G n = ⊥ ↔ (⊤ : Subgroup G).lowerCentralSeries n = ⊥ := by
+  rw [← le_bot_iff, closedLowerCentralSeries_le_iff (by simp), le_bot_iff]
+
 /-- **Comparison with the lower `p`-series.** For every `p`, each term of the closed lower central
 series is contained in the corresponding term of the lower `p`-series. -/
 theorem closedLowerCentralSeries_le_pLowerCentralSeries (p n : ℕ) :
@@ -159,6 +177,34 @@ theorem nilpotencyClass_quotient_closedLowerCentralSeries_le (n : ℕ) :
   let e := QuotientGroup.quotientMulEquivOfEq (closedLowerCentralSeries_def G n).symm
   (Group.nilpotencyClass_le_of_surjective e.toMonoidHom e.surjective).trans
     (nilpotencyClass_quotient_pLowerCentralSeries_le n)
+
+/-- A continuous homomorphism to a Hausdorff group of class at most `n` kills `γ_n`. -/
+theorem closedLowerCentralSeries_le_ker {K : Type*} [Group K] [TopologicalSpace K] [T1Space K]
+    {n : ℕ} (hK : (⊤ : Subgroup K).lowerCentralSeries n = ⊥)
+    (f : G →* K) (hf : Continuous f) : closedLowerCentralSeries G n ≤ f.ker := by
+  have hker : IsClosed (f.ker : Set G) := isClosed_singleton.preimage hf
+  rw [closedLowerCentralSeries_le_iff hker, ← Subgroup.map_eq_bot_iff, map_lowerCentralSeries,
+    ← le_bot_iff, ← hK]
+  exact lowerCentralSeries_mono n le_top
+
+/-! ### Closed normal subgroups with quotient of class at most `n` -/
+
+/-- **A quotient homomorphism with closed kernel has image of class at most `n` exactly when it
+kills `γ_n`.** -/
+theorem lowerCentralSeries_eq_bot_iff_closedLowerCentralSeries_le_ker {K : Type*} [Group K] {n : ℕ}
+    {f : G →* K} (hf : Function.Surjective f) (hker : IsClosed (f.ker : Set G)) :
+    (⊤ : Subgroup K).lowerCentralSeries n = ⊥ ↔ closedLowerCentralSeries G n ≤ f.ker := by
+  rw [closedLowerCentralSeries_le_iff hker, ← map_top_of_surjective f hf,
+    ← map_lowerCentralSeries, Subgroup.map_eq_bot_iff]
+
+/-- The quotient by a closed normal subgroup `N` has class at most `n` exactly when `N` contains
+`γ_n`. -/
+theorem lowerCentralSeries_quotient_eq_bot_iff {n : ℕ} {N : Subgroup G} [N.Normal]
+    (hN : IsClosed (N : Set G)) :
+    (⊤ : Subgroup (G ⧸ N)).lowerCentralSeries n = ⊥ ↔ closedLowerCentralSeries G n ≤ N := by
+  have hker := QuotientGroup.ker_mk' N
+  rw [lowerCentralSeries_eq_bot_iff_closedLowerCentralSeries_le_ker (QuotientGroup.mk'_surjective N)
+    (hker.symm ▸ hN), hker]
 
 /-! ### Functoriality -/
 

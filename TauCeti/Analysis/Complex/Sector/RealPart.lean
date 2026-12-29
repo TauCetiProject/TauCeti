@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -33,6 +34,7 @@ For `θ = π / 4` the closed and open sectors are `|Im z| ≤ Re z` and `|Im z| 
 * `Complex.re_pos_of_abs_im_le_re`: a nonzero point of the closed sector has positive real part.
 * `TauCeti.re_add_sq_pos`: the open sector `|Im z| < Re z`, written `0 < Re z²` and `0 < Re z`,
   is closed under addition.
+* `TauCeti.abs_im_lt_re_iff`: the same sector is `|arg z| < π / 4`, without the origin.
 
 The comparison is adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
 file `DLMFMathlib/Analysis/Asymptotics/WatsonSector.lean`, where the sector is written
@@ -100,5 +102,16 @@ theorem re_add_sq_pos {a b : ℂ} (ha : 0 < (a ^ 2).re) (ha' : 0 < a.re) (hb : 0
   rw [sq_re_pos_iff hb'.le] at hb
   rw [sq_re_pos_iff (add_pos ha' hb').le]
   exact (abs_add_le _ _).trans_lt (add_lt_add ha hb)
+
+/-- The open sector `|Im z| < Re z` consists of the nonzero `z` with `|arg z| < π / 4`. -/
+theorem abs_im_lt_re_iff {z : ℂ} : |z.im| < z.re ↔ z ≠ 0 ∧ |arg z| < π / 4 := by
+  have key (hre : 0 < z.re) : |z.im| < z.re ↔ |arg z| < π / 4 := by
+    rw [arg_eq_arctan_of_re_pos hre, ← arctan_one, abs_lt (b := arctan 1), ← arctan_neg,
+      arctan_strictMono.lt_iff_lt, arctan_strictMono.lt_iff_lt, ← abs_lt, abs_div,
+      abs_of_pos hre, div_lt_one hre]
+  refine ⟨fun h => ?_, fun ⟨h0, h⟩ => ?_⟩
+  · have hre : 0 < z.re := (abs_nonneg _).trans_lt h
+    exact ⟨ne_zero_of_re_pos hre, (key hre).1 h⟩
+  · exact (key ((abs_arg_lt_pi_div_two_iff.1 (by linarith [pi_pos])).resolve_right h0)).2 h
 
 end TauCeti

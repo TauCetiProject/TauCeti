@@ -165,7 +165,8 @@ theorem sum_toAdd_monomialToIwahoriWeyl_left (g : monomialGL K n) :
   obtain ⟨g, hg⟩ := g
   obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hg
   rw [monomialToIwahoriWeyl_apply, ← GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul,
-    v.ord_units_mul, v.ord_det_permutationGL, GeneralLinearGroup.val_det_apply,
+    v.ord_units_mul, det_permutationGL, Units.coe_map, MonoidHom.coe_ofClass, Int.coe_castRingHom,
+    v.ord_intCast_units, GeneralLinearGroup.val_det_apply,
     GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
     v.ord_prod _ fun i _ ↦ ((d i).isUnit.map v).ne_zero]
   simp

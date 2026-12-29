@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-public import TauCeti.LinearAlgebra.RootSystem.Component.HighestRoot
+
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
 
 /-!
 # The affine Weyl group of `GL_n` in coordinates
@@ -36,8 +37,6 @@ negative only (`TauCeti.GeneralLinear.alcoveShift_affineSimpleReflection`).
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
-* `TauCeti.GeneralLinear.coe_componentHighestRoot_diagonalRootBase`: the highest root is
-  `e_0 - e_n`.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: the simple reflections have
   length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
@@ -201,53 +200,6 @@ theorem alcoveShift_affineSimpleReflection (s : Option (Fin n))
         if (p.val.1.down, p.val.2.down) = affineSimpleRootIndex n s then 1 else 0 := by
   rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, toAdd_affineSimpleReflection_left_sub]
   ring
-
-/-- **The highest root of `GL_(n+1)`**: the highest root of every irreducible component of the
-diagonal root datum is `e_0 - e_n`. -/
-@[simp]
-theorem coe_componentHighestRoot_diagonalRootBase
-    (C : (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component) :
-    ((diagonalRootBase.{u} n).rationalBase.componentHighestRoot C).val =
-      (.up 0, .up (Fin.last n)) := by
-  set θ := (diagonalRootBase.{u} n).rationalBase.componentHighestRoot C with hθ
-  have hlt : θ.val.1.down < θ.val.2.down := by
-    rw [← diagonalRootBase_isPos_iff, ← RootPairing.Base.isPos_rationalBase_iff]
-    exact RootPairing.Base.isPos_componentHighestRoot _ C
-  -- A root `e_i - e_j` which is not orthogonal to `θ = e_a - e_b` satisfies `j - i ≤ b - a`.
-  have hmax (p : DiagonalRootIndex.{u} (n + 1))
-      (hp : (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.pairing p θ ≠ 0) :
-      (p.val.2.down : ℤ) - p.val.1.down ≤ θ.val.2.down - θ.val.1.down := by
-    have h := (diagonalRootBase.{u} n).rationalBase.root'_le_root'_componentHighestRoot
-      (C := C) (x := (diagonalRootDatum.{u} (n + 1)).rationalCoweight fun i ↦ -(i.down : ℤ))
-      (fun i hi _ ↦ ?_) ((RootPairing.componentOf_eq_of_pairing_ne_zero hp).trans
-        (RootPairing.Base.componentOf_componentHighestRoot _ C))
-    · rw [← hθ] at h
-      simp only [RootPairing.root'_rationalCoweight, diagonalRootDatum_root'_apply,
-        Int.cast_le] at h
-      omega
-    · rw [RootPairing.Base.support_rationalBase, mem_diagonalRootBase_support] at hi
-      obtain ⟨k, rfl⟩ := hi
-      simp
-  clear_value θ
-  obtain ⟨⟨⟨a⟩, ⟨b⟩⟩, hab⟩ := θ
-  dsimp only at hlt hmax ⊢
-  have ha : a = 0 := by
-    by_contra h0
-    have h0 : 0 < a := Fin.pos_iff_ne_zero.2 h0
-    have := hmax ⟨(.up 0, .up b), by simpa using (h0.trans hlt).ne⟩
-      (by simp [diagonalRootDatum_pairing_apply, h0.ne, (h0.trans hlt).ne, hlt.ne'])
-    dsimp only [Fin.val_zero] at this
-    rw [Fin.lt_def] at h0
-    omega
-  have hb : b = Fin.last n := by
-    by_contra hn
-    have hn : b < Fin.last n := Fin.lt_last_iff_ne_last.2 hn
-    have := hmax ⟨(.up a, .up (Fin.last n)), by simpa using (hlt.trans hn).ne⟩
-      (by simp [diagonalRootDatum_pairing_apply, hn.ne', (hlt.trans hn).ne', hlt.ne])
-    dsimp only at this
-    rw [Fin.lt_def] at hn
-    omega
-  rw [ha, hb]
 
 section Length
 
