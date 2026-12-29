@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Trivialization
+import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 
 /-!
 # The transport of the cohomology of reduced orbifolds over a chamber
@@ -40,7 +41,8 @@ apply to every pair of values of a contractible chamber `U`.
   `T [ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [dA]⟩`
   (`TauCeti.IsLevelTrivialization.transport_basicClass`), whether or not the segment from `c₀` to
   `c₁` lies in `U`. So the reduced classes, transported to one level, are an affine function of the
-  value.
+  value. If `c₀` is a regular value, it is enough that `c₁ - c₀` is invariant
+  (`TauCeti.IsLevelTrivialization.transport_basicClass_of_differential_surjective`).
 
 ## References
 
@@ -289,6 +291,44 @@ theorem transport_basicClass [PreconnectedSpace U] [FiniteDimensional ℝ E]
   convert hvar using 3
   · exact hie₁ _
   · exact funext hie₀
+
+/-- **The Duistermaat–Heckman variation over a connected set of values, from a regular value.** In
+the setting of `TauCeti.IsLevelTrivialization.transport_basicClass`, let `c₀` be a regular value of
+the moment map, and assume only that the covector `c₁ - c₀` is invariant under the coadjoint action,
+instead of all covectors. Then the transport carries the reduced class at `c₁` to the reduced class
+at `c₀` plus the class of the closed basic form `⟨c₁ - c₀, dA⟩`. If the level at `c₀` is nonempty,
+the hypotheses force the coadjoint action to be trivial. -/
+theorem transport_basicClass_of_differential_surjective [PreconnectedSpace U]
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E₀] [I₀.Boundaryless]
+    [T2Space M] [ContMDiffSMul I J ∞ G M] {σ : SmoothTwoForm J M}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
+    (hreg : ∀ x, μ x = c₀ → Surjective (h.differential x)) (hσ : σ.IsClosed)
+    (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hcG : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀)
+    {A : SmoothForm I₀ P₀ E 1}
+    (hAinv : ∀ g : G, SmoothForm.mpullback (fun p : P₀ ↦ g • p)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
+    (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I₀ ξ p] = -ξ) :
+    hΘ.transport hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ 2
+        (h.basicClass hσ hσinv hi₁.contMDiff hi₁G fun p ↦
+          mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
+      h.basicClass hσ hσinv hi₀.contMDiff hi₀G
+          (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
+        haveI := hi₀.isEmbedding.t2Space
+        basicCohomology.curvaturePairing (c₁ - c₀) hcG A hAinv hA := by
+  obtain hP | ⟨⟨p⟩⟩ := isEmpty_or_nonempty P₀
+  · -- The basic cohomology of an empty level vanishes.
+    exact Subsingleton.elim _ _
+  · have hp : μ (i₀ p) = c₀ := mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))
+    -- Near `i₀ p`, the moment map takes values in `U`, over which it is invariant.
+    have hU : ∀ᶠ x in nhds (i₀ p), (fun i ↦ μ x (b i)) ∈ U :=
+      (h.contMDiff_components b).continuous.continuousAt.eventually_mem
+        (U.isOpen.mem_nhds (by simp only [hp, hu₀]; exact u₀.property))
+    exact hΘ.transport_basicClass hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h hσ hσinv
+      (fun g ↦ h.coadjointRepresentation_eq_self_of_differential_surjective (hσinv g)
+        (hU.mono fun x hx ↦ hΘ.apply_smul_of_mem hx g) (hreg _ hp)) hAinv hA
 
 end IsLevelTrivialization
 
