@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Examples for the classes of unlabelled trees

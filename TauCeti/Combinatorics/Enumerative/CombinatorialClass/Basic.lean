@@ -229,6 +229,7 @@ theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (n : ℕ) :
 
 /-- The class whose objects of size `n` are the elements of `X n` has `Nat.card (X n)` objects of
 size `n`. -/
+@[simp]
 theorem count_sigma (X : ℕ → Type u) (n : ℕ) :
     count ⟨Σ n, X n, fun t => t.1⟩ n = Nat.card (X n) := by
   rw [count_def]

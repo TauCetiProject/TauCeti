@@ -257,6 +257,7 @@ theorem Iso.bijOn_ball {W : Type*} {H : SimpleGraph W} (e : G ≃g H) (x : V) (r
   exact e.bijective.bijOn_preimage
 
 /-- An isomorphism of finite graphs preserves the sum of the distances to all vertices. -/
+@[simp]
 theorem Iso.sum_dist_eq {W : Type*} [Fintype V] [Fintype W] {H : SimpleGraph W} (e : G ≃g H)
     (v : V) : ∑ u, H.dist u (e v) = ∑ u, G.dist u v :=
   (Fintype.sum_equiv e.toEquiv _ _ fun u ↦ (e.dist_eq u v).symm).symm

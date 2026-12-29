@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -33,8 +31,6 @@ called the *centroid* of the tree.
 
 ## Main results
 
-* `SimpleGraph.IsTree.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
-  convex along the paths of a finite tree.
 * `SimpleGraph.IsTree.map_dissymmetryEquiv`: the bijection commutes with isomorphisms of trees.
 * `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inl_iff` and
   `SimpleGraph.IsTree.dissymmetryEquiv_none_eq_inr_iff`: the vertex or edge left out by the
@@ -50,38 +46,9 @@ called the *centroid* of the tree.
 
 public section
 
-open Finset
-
 namespace SimpleGraph
 
 variable {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
-
-/-- The sum of the distances to all vertices is strictly convex along the paths of a finite tree:
-at a vertex `a` it is less than the average of its values at two different neighbours of `a`. -/
-theorem IsTree.two_mul_sum_dist_lt (hG : G.IsTree) {a b c : V} (hab : G.Adj a b)
-    (hac : G.Adj a c) (hbc : b ≠ c) :
-    2 * ∑ u, G.dist u a < ∑ u, G.dist u b + ∑ u, G.dist u c := by
-  rw [mul_sum, ← sum_add_distrib]
-  refine sum_lt_sum (fun u _ ↦ ?_) ⟨a, mem_univ a, ?_⟩
-  · have hb := hG.dist_eq_dist_add_one_of_adj u hab
-    have hc := hG.dist_eq_dist_add_one_of_adj u hac
-    by_contra! hlt
-    -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
-    have hau : a ≠ u := by
-      rintro rfl
-      simp at hlt
-    exact hbc ((hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected u a) hau).unique
-      ⟨hab, by omega⟩ ⟨hac, by omega⟩)
-  · simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
-
-/-- A vertex of a finite tree has at most one neighbour whose sum of distances to all vertices is
-at most its own. -/
-theorem IsTree.eq_of_adj_of_sum_dist_le (hG : G.IsTree) {a b c : V} (hab : G.Adj a b)
-    (hac : G.Adj a c) (hb : ∑ u, G.dist u b ≤ ∑ u, G.dist u a)
-    (hc : ∑ u, G.dist u c ≤ ∑ u, G.dist u a) : b = c := by
-  by_contra hbc
-  have := hG.two_mul_sum_dist_lt hab hac hbc
-  omega
 
 /-- The vertex or edge corresponding to an oriented edge: its source when the sum of the
 distances to all vertices is at most as large at the target, and the underlying edge otherwise. -/
@@ -122,26 +89,18 @@ private theorem map_dartToSum (φ : G ≃g H) (d : G.Dart) :
   · simp
   · simp [Subtype.ext_iff, ← Dart.sym2Mk_fst_snd]
 
-/-- The vertices and edges of a finite tree together are one more than its oriented edges. -/
-private theorem card_option_dart {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
-    Nat.card (Option G.Dart) = Nat.card (V ⊕ G.edgeSet) := by
-  classical
-  have := Fintype.ofFinite V
-  have := hG.card_edgeFinset
-  rw [Nat.card_eq_fintype_card, Fintype.card_option, G.dart_card_eq_twice_card_edges, Nat.card_sum,
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← edgeFinset_card]
-  omega
-
 private theorem exists_bijective_elim_dartToSum (hG : G.IsTree) :
     ∃ c, Function.Bijective fun o : Option G.Dart ↦ o.elim c G.dartToSum := by
   classical
   have hinj := dartToSum_injective hG
+  have hcard : Nat.card (Option G.Dart) = Nat.card (V ⊕ G.edgeSet) := by
+    rw [Finite.card_option, Nat.card_sum, hG.card_dart_add_one]
   obtain ⟨c, hc⟩ : ∃ c, c ∉ Set.range G.dartToSum := by
     by_contra! h
     have := Nat.card_congr (Equiv.ofBijective _ ⟨hinj, h⟩)
-    rw [← card_option_dart hG, Finite.card_option] at this
+    rw [← hcard, Finite.card_option] at this
     omega
-  refine ⟨c, Function.Injective.bijective_of_nat_card_le ?_ (card_option_dart hG).ge⟩
+  refine ⟨c, Function.Injective.bijective_of_nat_card_le ?_ hcard.ge⟩
   rintro (_ | d) (_ | d') h
   · rfl
   · exact (hc ⟨d', h.symm⟩).elim
@@ -163,6 +122,7 @@ private theorem IsTree.dissymmetryEquiv_some_eq_dartToSum (hG : G.IsTree) (d : G
 
 /-- The vertex or edge corresponding to an oriented edge: the source, when the sum of the distances
 to all vertices is at most as large at the target, and the underlying edge otherwise. -/
+@[simp]
 theorem IsTree.dissymmetryEquiv_some (hG : G.IsTree) (d : G.Dart) :
     hG.dissymmetryEquiv (some d) =
       if ∑ u, G.dist u d.snd ≤ ∑ u, G.dist u d.fst then .inl d.fst
