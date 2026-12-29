@@ -9,7 +9,6 @@ public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Combinatorics.Tiling.Rectangle.Basic
 import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Combinatorics.Tiling.Rectangle.Commensurable
 import TauCeti.Topology.Order.Interval.Prod
 
