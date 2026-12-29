@@ -41,6 +41,10 @@ the zigzag map.
   is unimodal.
 * `PowerSeries.IsZigzagMinimum.exists_comp_zigzagMap_eq_id`: the map of a unimodal zigzag has a
   linear left inverse.
+* `PowerSeries.exists_zigzagMap_comp_eq_id_of_maximum`: the map of a zigzag whose weight does not
+  decrease up to a node and does not increase after it has a linear right inverse.
+* `PowerSeries.bijective_zigzagMap_of_pos`, `PowerSeries.bijective_zigzagMap_of_neg`: the map of a
+  zigzag with a strictly monotone weight is bijective.
 * `PowerSeries.exists_zigzagMap_comp_eq_id_of_antitone`: the map of a zigzag with a concave weight
   has a linear right inverse.
 -/
@@ -85,10 +89,10 @@ theorem IsZigzagMinimum.exists_comp_zigzagMap_eq_id {j : ℤ} (h : IsZigzagMinim
 
 /-! ### Concave weights -/
 
-/-- If the weight does not decrease up to the node `j` and does not increase after it, the
-equations of the zigzag are solved by recursions running away from `j`, starting from the value `0`
-on the edge `j + 1`. -/
-private theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤ j, 0 ≤ d k)
+/-- **The map of a zigzag with a maximum has a linear right inverse**: if the weight does not
+decrease up to the node `j` and does not increase after it, the equations of the zigzag are solved
+by recursions running away from `j`, starting from the value `0` on the edge `j + 1`. -/
+theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤ j, 0 ≤ d k)
     (hr : ∀ k, j < k → d k ≤ 0) :
     ∃ L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧, zigzagMap d ∘ₗ L = LinearMap.id := by
   let r : ℕ → (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] R⟦X⟧ := fun n ↦ n.rec 0 fun n f ↦
@@ -130,9 +134,10 @@ private theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤
       have := hr (j + 1 + n + 1) (by omega); omega]
     ring
 
-/-- If the weight is strictly increasing, the equations of the zigzag have exactly one solution,
-which is an `X`-adically convergent series running to the right. -/
-private theorem bijective_zigzagMap_of_pos (hd : ∀ k, 0 < d k) :
+/-- **The map of a zigzag with a strictly increasing weight is bijective**: the equations of the
+zigzag have exactly one solution, which is an `X`-adically convergent series running to the
+right. -/
+theorem bijective_zigzagMap_of_pos (hd : ∀ k, 0 < d k) :
     Function.Bijective (zigzagMap (R := R) d) := by
   refine ⟨zigzagMap_injective (.of_forall fun k ↦ (hd k).le) (Frequently.of_forall hd),
     fun b ↦ ?_⟩
@@ -159,8 +164,10 @@ private theorem zigzagMap_apply_neg (a : ℤ → R⟦X⟧) (k : ℤ) :
     show -k + 1 = 1 - k by ring]
   exact add_comm _ _
 
-/-- If the weight is strictly decreasing, the equations of the zigzag have exactly one solution. -/
-private theorem bijective_zigzagMap_of_neg (hd : ∀ k, d k < 0) :
+/-- **The map of a zigzag with a strictly decreasing weight is bijective**: the equations of the
+zigzag have exactly one solution, which is an `X`-adically convergent series running to the
+left. -/
+theorem bijective_zigzagMap_of_neg (hd : ∀ k, d k < 0) :
     Function.Bijective (zigzagMap (R := R) d) := by
   have h := bijective_zigzagMap_of_pos (R := R) (d := fun i ↦ -d (1 - i)) fun k ↦ by
     have := hd (1 - k); omega
