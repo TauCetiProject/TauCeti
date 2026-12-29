@@ -90,7 +90,7 @@ variable [PseudoEMetricSpace X]
 
 /-- For two measures of equal mass, the integrals of an integrable vector-valued
 `L`-Lipschitz function differ in norm by at most `L` times the `1`-Wasserstein distance. -/
-theorem ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one
+theorem _root_.LipschitzWith.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} {L : ℝ≥0}
     (hL : LipschitzWith L f) (hμν : μ univ = ν univ) (hμ : Integrable f μ) (hν : Integrable f ν) :
     ENNReal.ofReal ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤ L * wassersteinEDist 1 μ ν := by

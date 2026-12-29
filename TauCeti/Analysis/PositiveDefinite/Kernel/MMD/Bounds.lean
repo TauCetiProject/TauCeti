@@ -85,7 +85,7 @@ theorem ofReal_mmd_le_mul_wassersteinEDist [PseudoEMetricSpace X] (hk : Matrix.P
     (hL : LipschitzWith L hk.kolmogorovFeature) :
     ENNReal.ofReal (hk.mmd μ ν) ≤ L * TauCeti.wassersteinEDist 1 μ ν := by
   rw [mmd_def, kernelMeanEmbedding_def, kernelMeanEmbedding_def]
-  exact TauCeti.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one hL hμν hμ hν
+  exact hL.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one hμν hμ hν
 
 /-- **The MMD is bounded by total variation.** For finite measures `μ`, `ν`, a feature map almost
 everywhere strongly measurable for both, and a kernel with `k x x ≤ C` almost everywhere for both,
