@@ -458,16 +458,6 @@ theorem coe_puncturedDiscUniformizer :
     (puncturedDiscUniformizer hpow hπ hc r : D r) = algebraMap O (D r) π :=
   IsUnit.unit_spec _
 
-variable (hpow hπ hc) in
-/-- Restriction to an annulus sends the uniformizer to the uniformizer. -/
-@[simp]
-theorem map_puncturedDiscUniformizer {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
-    Units.map ((puncturedDiscToInterval hs hst htr : D r →ₐ[Wᵇ] _) : D r →* _)
-      (puncturedDiscUniformizer hpow hπ hc r) =
-        intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) :=
-  Units.ext <| by simp [IsScalarTower.algebraMap_apply O Wᵇ (D r),
-    IsScalarTower.algebraMap_apply O Wᵇ (IntervalRing hpow hπ hc hs _)]
-
 /-- Restriction to an annulus preserves the integer powers of `π`. -/
 @[simp]
 theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
@@ -476,7 +466,8 @@ theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow {s t : ℝ} (hs : 
         ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
       ((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) ^ n :
         (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) :=
-  Units.map_val_zpow congr(($(map_puncturedDiscUniformizer hpow hπ hc hs hst htr)).val) n
+  Units.map_val_zpow (by simp [IsScalarTower.algebraMap_apply O Wᵇ (D r),
+    IsScalarTower.algebraMap_apply O Wᵇ (IntervalRing hpow hπ hc hs _)]) n
 
 /-- Restriction to an annulus preserves the inverses of the integer powers of `π`. This is the
 simp-normal form of `puncturedDiscToInterval_puncturedDiscUniformizer_zpow` for negated exponents.

@@ -245,8 +245,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {κ : ℝ} (hκ : κ < 1)
       have h' : κ * c ^ m ≤ (f b ^ r) ^ (q * (q - 1)) := by
         rw [pow_mul, ← hpowq, ← le_inv_mul_iff₀' (pow_pos hc0 m)]
         simpa using (not_le.1 h).le
-      calc _ = c ^ i * (c ^ m * f b ^ r) := by
-            rw [hnorm, zpow_add₀ hc0.ne', zpow_natCast, mul_assoc]
+      calc _ = c ^ i * (c ^ m * f b ^ r) := by simp [hnorm, zpow_add₀ hc0.ne', mul_assoc]
         _ ≤ c ^ i * (κ * (f b ^ r) ^ q) := mul_le_mul_of_nonneg_left
             (pow_mul_le_mul_pow_of_mul_pow_le hc0.le hc.2.le hκ0 (hf0 b) (by omega) (by omega)
               hcκ h') (zpow_nonneg hc0.le i)
