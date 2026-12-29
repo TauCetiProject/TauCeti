@@ -5,27 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 
 /-!
 # Extension of scalars for the polynomial representations of `GLₙ`
 
-Let `A` be an algebra over a commutative ring `R`. A representation `V` of `GLₙ` over `R` gives the
-representation `A ⊗ V` of `GLₙ` over `A`. In terms of comodules, `A ⊗ V` is a comodule over
-`A ⊗ O`, for the coordinate ring `O` of `GLₙ` over `R`, and `A ⊗ O` is the coordinate ring of `GLₙ`
-over `A`. This file defines the resulting monoidal functor, and shows that it carries the
-representation on homogeneous polynomials of degree `d` in the matrix entries, twisted by `det ^ m`,
-to the representation of the same kind over `A`. No flatness of `A` is needed.
+Let `A` be an algebra over a commutative ring `R`. This file shows that the extension of scalars
+`TauCeti.GeneralLinear.extendScalars` from representations of `GLₙ` over `R` to representations of
+`GLₙ` over `A` carries the representation on homogeneous polynomials of degree `d` in the matrix
+entries, twisted by `det ^ m`, to the representation of the same kind over `A`. No flatness of `A`
+is needed.
 
 ## Main definitions
 
-* `TauCeti.GeneralLinear.extendScalars`: extension of scalars for finitely generated
-  representations of `GLₙ`.
-* `TauCeti.GeneralLinear.twistedPolynomialComoduleBaseChangeIso`: its value on
+* `TauCeti.GeneralLinear.twistedPolynomialComoduleBaseChangeIso`: the value of `extendScalars` on
   `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m`.
 
 ## References
@@ -44,17 +39,6 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
-
-/-- Extension of scalars from `R` to `A` for finitely generated representations of `GLₙ`: the
-comodule `A ⊗ V` over `A ⊗ O`, regarded as a comodule over the coordinate ring of `GLₙ` over `A` by
-`coordinateHopfAlgebraBaseChangeBialgEquiv`. -/
--- `abbrev`: instance search finds the monoidal structure of the composite.
-noncomputable abbrev extendScalars :
-    FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n) ⥤
-      FGComoduleCat.{u, u, u} A (coordinateHopfAlgebra A n) :=
-  FGComoduleCat.baseChange R (coordinateHopfAlgebra R n) A ⋙
-    FGComoduleCat.corestrict (D := coordinateHopfAlgebra A n)
-      (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom
 
 /-- The identification of `A ⊗ O` with the coordinate ring of `GLₙ` over `A` carries
 `a ⊗ (p · det ^ m)` to `a • p · det ^ m`, for a homogeneous polynomial `p` over `R`. -/
@@ -99,7 +83,8 @@ private theorem homogeneousSubcoalgebraBaseChangeEquiv_coact (d : ℕ) (m : ℤ)
     induction z with
     | add x y hx hy => rw [map_add, map_add, hx, hy]
     | tmul a p =>
-      exact coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a p
+      simpa [e, g, f, φ, -twistedPolynomialCoalgHom_apply] using
+        coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a p
   have h : (Comodule.baseChange (R := R) (H := coordinateHopfAlgebra R n) (M := D) A).coact =
       TensorProduct.map LinearMap.id g.toLinearMap ∘ₗ Coalgebra.comul := by
     rw [Comodule.baseChange_corestrict (M := D) A f, Comodule.baseChange_self,
@@ -136,6 +121,7 @@ theorem twistedPolynomialComoduleBaseChangeIso_hom_apply (d : ℕ) (m : ℤ)
     (z : A ⊗[R] (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (twistedPolynomialComoduleBaseChangeIso R A n d m).hom z =
       MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d z :=
+  -- As in the definition, the underlying modules are `A ⊗ P_d` and the homogeneous polynomials.
   FGComoduleCat.isoOfLinearEquiv_hom_apply
     (M := (extendScalars R A n).obj (twistedPolynomialComodule R n d m))
     (N := twistedPolynomialComodule A n d m) _ _ z
@@ -146,6 +132,7 @@ theorem twistedPolynomialComoduleBaseChangeIso_inv_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra A (Fin n) d).toSubmodule) :
     (twistedPolynomialComoduleBaseChangeIso R A n d m).inv p =
       (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).symm p :=
+  -- As in the definition, the underlying modules are `A ⊗ P_d` and the homogeneous polynomials.
   FGComoduleCat.isoOfLinearEquiv_inv_apply
     (M := (extendScalars R A n).obj (twistedPolynomialComodule R n d m))
     (N := twistedPolynomialComodule A n d m) _ _ p

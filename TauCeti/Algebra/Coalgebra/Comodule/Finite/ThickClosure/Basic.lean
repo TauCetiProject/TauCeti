@@ -354,6 +354,8 @@ theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R
     {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g)
     (φ : C →ₗc[R] D) : IsLinearlySplitExact ((FGComoduleCat.corestrict φ).map f)
       ((FGComoduleCat.corestrict φ).map g) :=
+  -- Corestriction keeps the underlying modules (`corestrict_obj_coe`), so the operation on linear
+  -- maps is the identity.
   h.map (FGComoduleCat.corestrict φ) id (corestrict_map_toLinearMap φ) (fun _ _ ↦ rfl)
     (exact_toLinearMap_iff.mpr h.exact)
 

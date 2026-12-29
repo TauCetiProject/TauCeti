@@ -64,14 +64,19 @@ ring: the coevaluation is a finite dual basis. -/
 theorem projective_of_exactPairing {k : Type u} [CommSemiring k] {C : Type v} [Semiring C]
     [Bialgebra k C] {X Y : FGComoduleCat.{u, v, u} k C} (p : ExactPairing X Y) :
     Module.Projective k X := by
-  refine .of_zigzag (N := Y) (t := (η_ X Y) (1 : k)) (e := (ε_ X Y).hom.toLinearMap) fun x ↦ ?_
+  refine .of_zigzag (N := Y) (t := (η_ X Y).hom.toLinearMap (1 : k))
+    (e := (ε_ X Y).hom.toLinearMap) fun x ↦ ?_
   have h := congrArg (fun f ↦ f.hom.toLinearMap) (ExactPairing.evaluation_coevaluation X Y)
-  rw [← tensorHom_id, ← id_tensorHom] at h
-  simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id, associator_hom_toLinearMap,
-    leftUnitor_hom_toLinearMap, rightUnitor_inv_toLinearMap] at h
-  exact (congrArg (TensorProduct.rid k X) (LinearMap.congr_fun h ((1 : k) ⊗ₜ[k] x))).trans <|
-    ((TensorProduct.rid k X).apply_symm_apply _).trans <|
-      (TensorProduct.lid_tmul x (1 : k)).trans (one_smul k x)
+  simp only [toLinearMap_comp, whiskerLeft_toLinearMap, whiskerRight_toLinearMap,
+    associator_hom_toLinearMap, leftUnitor_hom_toLinearMap, rightUnitor_inv_toLinearMap] at h
+  -- The module underlying `𝟙_` is `k` by definition, so `1 ⊗ₜ x` is an element of `𝟙_ ⊗ X`, and
+  -- `TensorProduct.map_tmul` evaluates the coevaluation on it.
+  have hx : TensorProduct.map LinearMap.id (ε_ X Y).hom.toLinearMap
+      (TensorProduct.assoc k X Y X ((η_ X Y).hom.toLinearMap (1 : k) ⊗ₜ[k] x)) =
+        (TensorProduct.rid k X).symm (TensorProduct.lid k X ((1 : k) ⊗ₜ[k] x)) :=
+    (congrArg _ (congrArg _ (TensorProduct.map_tmul _ _ (1 : k) x))).symm.trans <|
+      LinearMap.congr_fun h ((1 : k) ⊗ₜ[k] x)
+  rw [LinearMap.lTensor_def, hx, LinearEquiv.apply_symm_apply, TensorProduct.lid_tmul, one_smul]
 
 section Projective
 

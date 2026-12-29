@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # Homogeneous polynomials in the matrix entries as symmetric powers
@@ -20,10 +21,8 @@ corresponding to the `j`-th standard basis vector. Hence the polynomial ring in 
 is the symmetric algebra of the direct sum `Stdⁿ` of `n` copies of `Std`, which is
 `TauCeti.GeneralLinear.piStandardComodule R n (Fin n)`, and its homogeneous part of degree `d` is
 the symmetric power `Sym^d (Stdⁿ)`. This file proves both statements as identifications compatible
-with the coactions of the coordinate ring of `GLₙ`, over an arbitrary commutative ring.
-
-Together with `TauCeti.GeneralLinear.twistedPolynomialComoduleTensorIso` this identifies the
-representation `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m` with
+with the coactions of the coordinate ring of `GLₙ`, over an arbitrary commutative ring. It follows
+that the representation `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m` is
 `Sym^d (Stdⁿ) ⊗ det ^ m`.
 
 ## Main definitions
@@ -31,6 +30,8 @@ representation `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m` with
 * `TauCeti.GeneralLinear.polynomialEquivSymmetricPower`: the restriction to degree `d` of the
   identification `TauCeti.MatrixMonoid.polynomialEquivSymmetricAlgebra`.
 * `TauCeti.GeneralLinear.twistedPolynomialComoduleZeroIso`: the resulting isomorphism of comodules.
+* `TauCeti.GeneralLinear.twistedPolynomialComoduleSymmetricPowerIso`: the isomorphism of
+  `Sym^d (Stdⁿ) ⊗ det ^ m` with the representation on homogeneous polynomials twisted by `det ^ m`.
 
 ## Main results
 
@@ -44,7 +45,7 @@ representation `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m` with
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
@@ -196,5 +197,105 @@ theorem coe_twistedPolynomialComoduleZeroIso_inv_apply (d : ℕ)
       (polynomialEquivSymmetricPower R n d) (polynomialEquivSymmetricPower_coact R n d) x
   (congrArg (Submodule.subtype _) h).trans <| (Submodule.subtype_apply _).trans
     (coe_polynomialEquivSymmetricPower_symm_apply R n d x)
+
+section Twist
+
+open FGComoduleCat
+
+attribute [local instance] Comodule.symmetricPower
+
+/-- `polynomialEquivSymmetricPower`, with values in the homogeneous part of the symmetric algebra,
+respects the coactions. -/
+private theorem polynomialEquivSymmetricPower_trans_ofEq_coact (d : ℕ) :
+    letI := Comodule.Corestrict
+      (M := (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)
+      (twistedPolynomialCoalgHom R n d 0)
+    let L := polynomialEquivSymmetricPower R n d ≪≫ₗ
+      .ofEq _ _ (Comodule.symmetricPowerSubcomodule_toSubmodule d)
+    TensorProduct.map L.toLinearMap LinearMap.id ∘ₗ
+        Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) =
+      Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) ∘ₗ L.toLinearMap := by
+  let := Comodule.Corestrict (M := (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)
+    (twistedPolynomialCoalgHom R n d 0)
+  let S := Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n) (Fin n → Fin n → R) d
+  let e : Comodule.Hom R (coordinateHopfAlgebra R n)
+      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule S :=
+    ⟨(polynomialEquivSymmetricPower R n d).toLinearMap, polynomialEquivSymmetricPower_coact R n d⟩
+  refine Comodule.Hom.map_coact_of_comp_eq (S.subtype.comp e)
+    (Comodule.Hom.symmetricPowerSubtype R (coordinateHopfAlgebra R n) (Fin n → Fin n → R) d) ?_ ?_
+  · rw [Comodule.Hom.symmetricPowerSubtype_toLinearMap]
+    exact DirectSum.subtype_rTensor_injective _ _ d
+  · refine LinearMap.ext fun p ↦ ?_
+    trans MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n) p
+    · simp
+    · exact ((S.subtype_apply _).trans (coe_polynomialEquivSymmetricPower_apply R n d p)).symm
+
+/-- The representation of `GLₙ` on homogeneous polynomials of degree `d` in the matrix entries,
+twisted by `det ^ m`, is the tensor product of the `d`-th symmetric power of `n` copies of the
+standard representation with the character `det ^ m`. -/
+noncomputable def twistedPolynomialComoduleSymmetricPowerIso (d : ℕ) (m : ℤ) :
+    of (SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d) ⊗
+      (determinantGroupLike R n ^ m).line ≅ twistedPolynomialComodule R n d m :=
+  -- As for `twistedPolynomialComoduleZeroIso`, the module and the coaction of
+  -- `twistedPolynomialComodule R n d 0` are by definition the ones which appear in
+  -- `polynomialEquivSymmetricPower_trans_ofEq_coact`.
+  whiskerRightIso (isoOfLinearEquiv (M := twistedPolynomialComodule R n d 0)
+    (N := of (SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d))
+      (polynomialEquivSymmetricPower R n d ≪≫ₗ
+        .ofEq _ _ (Comodule.symmetricPowerSubcomodule_toSubmodule d))
+      (polynomialEquivSymmetricPower_trans_ofEq_coact R n d)).symm _ ≪≫
+    GroupLike.corestrictTensorLineIso (f := twistedPolynomialCoalgHom R n d 0)
+      (f' := twistedPolynomialCoalgHom R n d m) (fun p ↦ by simp) _
+
+/-- On elements, `twistedPolynomialComoduleSymmetricPowerIso` sends `x ⊗ r` to `r • p`, for the
+polynomial `p` which corresponds to `x` under `MatrixMonoid.polynomialEquivSymmetricAlgebra`. -/
+theorem coe_twistedPolynomialComoduleSymmetricPowerIso_hom_tmul (d : ℕ) (m : ℤ)
+    (x : SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d) (r : R) :
+    (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype
+        ((twistedPolynomialComoduleSymmetricPowerIso R n d m).hom (x ⊗ₜ r)) =
+      r • (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x := by
+  let L := polynomialEquivSymmetricPower R n d ≪≫ₗ
+    .ofEq _ _ (Comodule.symmetricPowerSubcomodule_toSubmodule d)
+  -- The modules underlying `twistedPolynomialComodule` and `GroupLike.line` are the homogeneous
+  -- polynomials and `R`, so the lemmas on the two factors of the isomorphism apply to elements of
+  -- these modules.
+  let i := isoOfLinearEquiv (M := twistedPolynomialComodule R n d 0)
+    (N := of (SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d)) L
+      (polynomialEquivSymmetricPower_trans_ofEq_coact R n d)
+  have hi : i.inv x = L.symm x :=
+    isoOfLinearEquiv_inv_apply (M := twistedPolynomialComodule R n d 0)
+      (N := of (SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d)) L _ x
+  have h : (twistedPolynomialComoduleSymmetricPowerIso R n d m).hom (x ⊗ₜ r) = r • L.symm x := by
+    rw [twistedPolynomialComoduleSymmetricPowerIso, Iso.trans_hom, whiskerRightIso_hom,
+      Iso.symm_hom, ConcreteCategory.comp_apply]
+    refine (congrArg _ <|
+      whiskerRight_tmul (N := (determinantGroupLike R n ^ m).line) i.inv x r).trans ?_
+    rw [hi]
+    exact GroupLike.corestrictTensorLineIso_hom_tmul (f := twistedPolynomialCoalgHom R n d 0)
+      (f' := twistedPolynomialCoalgHom R n d m) _
+      (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) (L.symm x) r
+  refine (congrArg _ h).trans <| (map_smul _ r _).trans <| congrArg (r • ·) ?_
+  exact coe_polynomialEquivSymmetricPower_symm_apply R n d _
+
+/-- On elements, the inverse of `twistedPolynomialComoduleSymmetricPowerIso` sends `p` to `x ⊗ 1`,
+where `x` is the image of `p` under `MatrixMonoid.polynomialEquivSymmetricAlgebra`. -/
+theorem twistedPolynomialComoduleSymmetricPowerIso_inv_apply (d : ℕ) (m : ℤ)
+    (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
+    (twistedPolynomialComoduleSymmetricPowerIso R n d m).inv p =
+      (⟨MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n) p,
+        (MatrixMonoid.polynomialEquivSymmetricAlgebra_mem_homogeneousSubmodule_iff R (Fin n)).mpr
+          p.property⟩ :
+          SymmetricAlgebra.homogeneousSubmodule R (Fin n → Fin n → R) d) ⊗ₜ (1 : R) := by
+  have h := coe_twistedPolynomialComoduleSymmetricPowerIso_hom_tmul R n d m
+    ⟨MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n) p,
+      (MatrixMonoid.polynomialEquivSymmetricAlgebra_mem_homogeneousSubmodule_iff R (Fin n)).mpr
+        p.property⟩ 1
+  rw [one_smul, AlgEquiv.symm_apply_apply] at h
+  -- As in the previous proof, the module underlying `twistedPolynomialComodule` is the one of
+  -- homogeneous polynomials, where `h` can be checked on the underlying polynomials.
+  exact (congrArg _ (Subtype.ext h).symm).trans
+    (ConcreteCategory.congr_hom (twistedPolynomialComoduleSymmetricPowerIso R n d m).hom_inv_id _)
+
+end Twist
 
 end TauCeti.GeneralLinear
