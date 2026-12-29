@@ -541,6 +541,7 @@ theorem sideChart_mul_smul (h g : T.reflectionGroup) (hW : IsSideNhd s W)
   have hp : h • p ∈ range (T.mirrorStructure.point (h * g)) ↔
       p ∈ range (T.mirrorStructure.point g) :=
     exists_congr fun x => by rw [← MirrorStructure.smul_point, smul_left_cancel_iff]
+  -- The values of `sideChart` are those of the private function `sideFun`, by definition.
   change sideFun (h * g) s (h • p) = (h : ℂ ≃ₗᵢ[ℝ] ℂ) (sideFun g s p)
   rw [sideFun, sideFun, MirrorStructure.proj_smul, Subgroup.coe_mul, LinearIsometryEquiv.coe_mul,
     Function.comp_apply, Function.comp_apply]

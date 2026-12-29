@@ -541,6 +541,7 @@ theorem exists_isConeChart (g : T.reflectionGroup) {x : T.carrier}
   set ψ : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ :=
     (Homeomorph.smul g'⁻¹).transOpenPartialHomeomorph
       (φ.transHomeomorph (rotation b).toHomeomorph)
+  -- The values and the domain of the composition `ψ`, by definition.
   have hψa (p) : ψ p = b * φ (g'⁻¹ • p) := rfl
   have hψs (p) : p ∈ ψ.source ↔ g'⁻¹ • p ∈ φ.source := Iff.rfl
   have hval (k : T.reflectionGroup) (y : T.carrier) (hy : T.mirrorStructure.point k y ∈ ψ.source) :
