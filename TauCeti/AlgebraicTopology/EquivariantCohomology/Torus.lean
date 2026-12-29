@@ -43,7 +43,7 @@ of the `uᵢ`. A polynomial relation between the `uᵢ`, or a class of `BT`, is 
 Over a domain `k` of characteristic zero, the class of a nonzero weight is a nonzero linear form in
 a polynomial ring, so the products of nonzero weights, which the localization theorem inverts, are
 nonzero divisors
-(`TauCeti.EquivariantCohomology.nonzeroWeightSubmonoid_le_nonZeroDivisors_of_torus`).
+(`TauCeti.EquivariantCohomology.nonzeroWeightSubmonoid_torus_le_nonZeroDivisors`).
 Let `M` be a compact Hausdorff `T`-space whose fixed locus is an equivariant deformation retract of
 an invariant open neighbourhood, as in
 `TauCeti.EquivariantCohomology.bijective_localizedModule_map_fixedPoints`. If `H_T^*(M; k)` is
@@ -67,8 +67,8 @@ In the namespace `TauCeti.EquivariantCohomology`:
   degree `d`.
 * `isZero_singularCohomology_classifyingSpace_torus_of_odd`: `BT` has no odd cohomology.
 * `weight_prod_torusCoordinate_zpow`: the class of the weight `a ∈ ℤ^ι` is `∑ᵢ aᵢ uᵢ`.
-* `weight_injective_of_torus`: in characteristic zero, a weight is determined by its class.
-* `nonzeroWeightSubmonoid_le_nonZeroDivisors_of_torus`: products of nonzero weights are nonzero
+* `weight_torus_injective`: in characteristic zero, a weight is determined by its class.
+* `nonzeroWeightSubmonoid_torus_le_nonZeroDivisors`: products of nonzero weights are nonzero
   divisors.
 * `injective_map_fixedPoints_of_isTorsionFree`: over a domain of characteristic zero, torsion-free
   equivariant cohomology of a compact Hausdorff space is detected on the fixed locus, if the fixed
@@ -137,6 +137,7 @@ variable [Finite ι]
 
 /-- **The restriction of `uᵢ` to the finite models.** The class `uᵢ` restricts on `(CPⁿ)^ι` to the
 pullback of the first Chern class of the Hopf line along the `i`-th projection. -/
+@[simp]
 theorem evenSingularCohomologyAlgHom_torusModelClassifyingMap_torusClass (n : ℕ) (i : ι) :
     TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom (torusModelClassifyingMap ι n))
       (torusClass k i) = piClass (hopfLineClass k n) i := by
@@ -162,7 +163,7 @@ theorem evenSingularCohomologyAlgHom_torusModelClassifyingMap_aeval (n : ℕ)
     TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom (torusModelClassifyingMap ι n))
       (aeval (torusClass k) p) = aeval (piClass (hopfLineClass k n)) p := by
   rw [← AlgHom.comp_apply, comp_aeval]
-  simp only [evenSingularCohomologyAlgHom_torusModelClassifyingMap_torusClass]
+  simp
 
 variable (ι) in
 /-- Restriction from `BT` to `(CPⁿ)^ι` is an isomorphism on cohomology in degrees at most `2n`. -/
@@ -288,7 +289,7 @@ instance isDomain_evenClassifyingCohomology_torus [IsDomain k] :
 /-- **The class of a weight determines it, in characteristic zero**: for a ring `k` of
 characteristic zero, the homomorphism `χ ↦ c₁(ET ×_χ ℂ)` from the characters of the torus to
 `H²(BT; k)` is injective. -/
-theorem weight_injective_of_torus [CharZero k] :
+theorem weight_torus_injective [CharZero k] :
     Function.Injective (weight (G := ι → sphere (0 : ℂ) 1) k) := by
   have := Fintype.ofFinite ι
   refine (injective_iff_map_eq_zero _).2 fun χ hχ ↦ ?_
@@ -306,11 +307,11 @@ theorem weight_injective_of_torus [CharZero k] :
 /-- **Products of nonzero weights of a torus are nonzero divisors**: over an integral domain `k` of
 characteristic zero, the classes inverted by the localization theorem are nonzero divisors in
 `H*(BT; k)`. -/
-theorem nonzeroWeightSubmonoid_le_nonZeroDivisors_of_torus [IsDomain k] [CharZero k] :
+theorem nonzeroWeightSubmonoid_torus_le_nonZeroDivisors [IsDomain k] [CharZero k] :
     nonzeroWeightSubmonoid (ι → sphere (0 : ℂ) 1) k ≤
       nonZeroDivisors (EvenClassifyingCohomology (ι → sphere (0 : ℂ) 1) k) :=
   nonzeroWeightSubmonoid_le_iff.2 fun _ hχ ↦ mem_nonZeroDivisors_of_ne_zero fun h ↦
-    hχ (weight_injective_of_torus k (h.trans (map_zero _).symm))
+    hχ (weight_torus_injective k (h.trans (map_zero _).symm))
 
 /-- **Torsion-free equivariant cohomology is detected on the fixed locus.** Let the torus `T` act
 continuously on a compact Hausdorff space `M`, and suppose that an invariant open set `V` containing
@@ -337,7 +338,7 @@ theorem injective_map_fixedPoints_of_isTorsionFree [IsDomain k] [CharZero k]
     (LocalizedModule.mkLinearMap S _) (g := (map k _ continuous_subtypeVal).toLinearMap)
     (fun s ↦ ?_) ?_
   · exact (isRegular_iff_mem_nonZeroDivisors.2
-      (nonzeroWeightSubmonoid_le_nonZeroDivisors_of_torus k s.property)).isSMulRegular
+      (nonzeroWeightSubmonoid_torus_le_nonZeroDivisors k s.property)).isSMulRegular
   · exact (IsLocalizedModule.map_injective_iff_localizedModuleMap_injective _ _).2
       (bijective_localizedModule_map_fixedPoints k hV hfix r hr hri H hH).1
 
