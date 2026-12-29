@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 public import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
-import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 
 /-!
 # Morphisms of Huber pairs surjective on adic spectra
@@ -44,9 +43,15 @@ theorem comap_plus_of_surjective_spaComap [IsHuberRing A] {U : Pair A} (f : U.Ho
 the topology induced by the underlying ring map. -/
 theorem isInducing_of_surjective_spaComap [IsTateRing A] [IsUniform A] {U : Pair A}
     (f : U.Hom V) (hf : Function.Surjective f.spaComap) : IsInducing f.toRingHom := by
-  refine isInducing_of_isBounded_preimage f.continuous_toRingHom
-    (V.isRingOfIntegralElements.isOpen.mem_nhds (zero_mem _)) ?_
-  rw [← Subring.coe_comap, f.comap_plus_of_surjective_spaComap hf]
-  exact U.isRingOfIntegralElements.isBounded
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  refine isInducing_of_isBounded_preimage_powerBoundedSubring hϖ f.continuous_toRingHom ?_
+  -- If f(x) is power-bounded, then f(xϖ) is topologically nilpotent and hence in V⁺.
+  obtain ⟨w, hw⟩ := hϖ.isUnit.exists_right_inv
+  refine ((isBounded_singleton w).mul U.isRingOfIntegralElements.isBounded).subset fun x hx ↦ ?_
+  refine ⟨_, rfl, x * ϖ, ?_, by dsimp only; rw [mul_comm w, mul_assoc, hw, mul_one]⟩
+  rw [SetLike.mem_coe, ← f.comap_plus_of_surjective_spaComap hf, Subring.mem_comap, map_mul]
+  exact V.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
+    ((mem_powerBoundedSubring.mp hx).isTopologicallyNilpotent_mul
+      (hϖ.isTopologicallyNilpotent.map f.continuous_toRingHom))
 
 end TauCeti.Huber.Pair.Hom

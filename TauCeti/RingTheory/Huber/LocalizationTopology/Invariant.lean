@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAction.Finset
-public import TauCeti.RingTheory.Huber.LocalizationTopology.Action
+public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
+public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 public import TauCeti.RingTheory.Huber.Pair.Invariant
 import TauCeti.RingTheory.Huber.LocalizationTopology.UniversalProperty
 import TauCeti.RingTheory.Huber.PowerBounded
@@ -125,32 +125,62 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (hden : P.HasDenominatorPower (T.map (Function.Embedding.subtype _)) (s : A)
     (Localization.Away (s : A)))
 
+omit [TopologicalSpace A] [IsTopologicalRing A] [ContinuousConstSMul G A] in
+/-- Each `g ∈ G` carries the numerators `T ⊆ Aᴳ`, viewed in `A`, into themselves: they are fixed.
+This is the numerator condition of the base change `completionLocMap` along `g : A → A`. -/
+theorem toRingHom_mem_map_subtype_fixedPoints (g : G) :
+    ∀ t ∈ T.map (Function.Embedding.subtype _), MulSemiringAction.toRingHom G A g t ∈
+      T.map (Function.Embedding.subtype _) := fun t ht ↦ by
+  obtain ⟨t, -, rfl⟩ := Finset.mem_map.mp ht
+  rwa [MulSemiringAction.toRingHom_apply, Function.Embedding.subtype_apply, t.property g]
+
 /-- **The action of `G` on `A⟨T/s⟩`** for numerators `T` and denominator `s` in `Aᴳ`: each `g`
 acts by the base change `completionLocMap` of `g : A → A`, which fixes `T` and `s`. No
 finiteness of `G` is needed. -/
 instance instMulSemiringActionRatLoc :
     MulSemiringAction G (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) :=
-  ratLocMulSemiringAction hden s.property T.smul_mem_map_subtype_fixedPoints
+  MulSemiringAction.compHom _
+    (M := ratLoc P (T.map (Function.Embedding.subtype _)) s hden →+*
+      ratLoc P (T.map (Function.Embedding.subtype _)) s hden)
+    { toFun g := P.completionLocMap _ (s : A) _ hden P (MulSemiringAction.toRingHom G A g)
+        (continuous_const_smul g).continuousAt _ (s : A) _ hden (s.property g)
+        (toRingHom_mem_map_subtype_fixedPoints T g)
+      map_one' := by
+        refine Eq.trans ?_ (P.completionLocMap_id _ (s : A) _ hden)
+        congr 1
+        ext a
+        exact one_smul G a
+      map_mul' g h := by
+        rw [RingHom.mul_def]
+        refine Eq.trans ?_ (P.completionLocMap_comp_completionLocMap _ (s : A) _ hden P _ _ _
+          (s : A) _ hden _ _ P _ _ _ (s : A) _ hden _ _).symm
+        congr 1
+        ext a
+        exact mul_smul g h a }
 
 /-- **`g` acts on `A⟨T/s⟩` by the base change of `g : A → A`** (`completionLocMap`). -/
 theorem smul_ratLoc_eq_completionLocMap (g : G)
     (x : ratLoc P (T.map (Function.Embedding.subtype _)) s hden) :
     g • x = P.completionLocMap _ (s : A) _ hden P (MulSemiringAction.toRingHom G A g)
       (continuous_const_smul g).continuousAt _ (s : A) _ hden (s.property g)
-      (T.smul_mem_map_subtype_fixedPoints g) x :=
-  RingHom.congr_fun (ratLocAction_apply hden s.property T.smul_mem_map_subtype_fixedPoints g) x
+      (toRingHom_mem_map_subtype_fixedPoints T g)
+      x :=
+  (rfl)
 
 /-- **The structure map `A → A⟨T/s⟩` is equivariant.** -/
 @[simp]
 theorem smul_algebraMap_ratLoc (g : G) (a : A) :
     g • algebraMap A (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) a =
-      algebraMap A _ (g • a) :=
-  ratLocAction_algebraMap hden s.property T.smul_mem_map_subtype_fixedPoints g a
+      algebraMap A _ (g • a) := by
+  rw [smul_ratLoc_eq_completionLocMap, algebraMap_ratLoc]
+  exact RingHom.congr_fun (P.completionLocMap_comp_toCompletionLoc _ (s : A) _ hden P _ _ _
+    (s : A) _ hden _ _) a
 
 /-- Each `g ∈ G` acts continuously on `A⟨T/s⟩`. -/
 instance continuousConstSMul_ratLoc :
     ContinuousConstSMul G (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) :=
-  continuousConstSMul_ratLocAction hden s.property T.smul_mem_map_subtype_fixedPoints
+  ⟨fun g ↦ (P.continuous_completionLocMap _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _).congr
+    fun x ↦ (smul_ratLoc_eq_completionLocMap P T s hden g x).symm⟩
 
 /-- **The action on `A⟨T/s⟩` is determined by equivariance.** A continuous ring endomorphism of
 `A⟨T/s⟩` that carries the image of each `a ∈ A` to the image of `g • a` is the action of `g`. -/
@@ -158,9 +188,11 @@ theorem eq_smul_ratLoc_of_continuous {g : G}
     {σ : ratLoc P (T.map (Function.Embedding.subtype _)) s hden →+*
       ratLoc P (T.map (Function.Embedding.subtype _)) s hden}
     (hσ : Continuous σ) (h : ∀ a : A, σ (algebraMap A _ a) = algebraMap A _ (g • a))
-    (x : ratLoc P (T.map (Function.Embedding.subtype _)) s hden) : σ x = g • x :=
-  RingHom.congr_fun
-    (eq_ratLocAction hden s.property T.smul_mem_map_subtype_fixedPoints g σ hσ h) x
+    (x : ratLoc P (T.map (Function.Embedding.subtype _)) s hden) : σ x = g • x := by
+  rw [smul_ratLoc_eq_completionLocMap]
+  refine RingHom.congr_fun (P.eq_completionLocMap _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ σ hσ
+    (RingHom.ext fun a ↦ ?_)) x
+  simpa only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply, algebraMap_ratLoc] using h a
 
 /-- **A trivial action extends to the trivial action**: if `g` fixes every element of `A`, it fixes
 every element of `A⟨T/s⟩`, whether or not `G` is trivial. -/
@@ -177,8 +209,10 @@ theorem smul_divBy_ratLoc (g : G) (t : FixedPoints.subring A G) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) =
       ((divBy (t : A) (s : A) : Localization.Away (s : A)) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden) := by
-  rw [ratLocAction_smul hden s.property T.smul_mem_map_subtype_fixedPoints,
-    ratLocAction_divBy hden s.property T.smul_mem_map_subtype_fixedPoints g (t : A), t.property g]
+  rw [smul_ratLoc_eq_completionLocMap]
+  exact (P.completionLocMap_coe _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ _).trans
+    (congrArg (fun z : Localization.Away (s : A) ↦
+      (z : ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) (awaySMul_divBy s g t))
 
 /-- The fraction `t/s` lies in the invariants of `A⟨T/s⟩` for every invariant `t`. -/
 theorem divBy_mem_fixedPoints_ratLoc (t : FixedPoints.subring A G) :
@@ -202,8 +236,18 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
 instance isInvariantSubring_rationalLocalizationPair_plus [IsInvariantSubring G U.plus] :
     IsInvariantSubring G
       (P.rationalLocalizationPair U hP (T.map (Function.Embedding.subtype _)) (s : A)
-        (Localization.Away (s : A)) hden).plus :=
-  isInvariantSubring_ratLocAction hden s.property T.smul_mem_map_subtype_fixedPoints U hP
+        (Localization.Away (s : A)) hden).plus where
+  smul_mem g x hx := by
+    let φ : U.Hom U :=
+      { toRingHom := MulSemiringAction.toRingHom G A g
+        continuous_toRingHom := continuous_const_smul g
+        map_mem_plus := fun _ ha ↦ IsInvariantSubring.smul_mem g ha }
+    have h := (P.completionLocPairMap U hP _ (s : A) _ hden P U hP φ _ (s : A) _ hden (s.property g)
+      (toRingHom_mem_map_subtype_fixedPoints T g)).map_mem_plus x hx
+    rw [smul_ratLoc_eq_completionLocMap]
+    convert h using 2
+    exact (P.toRingHom_completionLocPairMap U hP _ (s : A) _ hden P U hP φ _ (s : A) _ hden _
+      _).symm
 
 end Plus
 
