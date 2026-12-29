@@ -135,8 +135,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le_of_isCompact
       (fun _ _ q ↦ (hHs q).of_le (by simp)) isCompact_univ
   obtain ⟨C, hC⟩ := exists_forall_setIntegral_floerEnergyDensity_le_of_index_le_of_family
     (P := A) (K := fun p ↦ K p) (T₀ := fun _ ↦ T₀) hσ ha hc hτ
-    (fun p z hz x v ↦ (hK p z hz x v).comp (z, x)
-      ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffAt)
+    (fun p z hz x v ↦ contMDiffAt_perturbation_of_family (hK p z hz x v))
     (fun p ↦ hKH p p.property) (fun p u ↦ hB p p.property u (mapsTo_univ _ _)) hH hHs hfin hτ₀ n
   exact ⟨C, fun p hp ↦ hC ⟨p, hp⟩⟩
 

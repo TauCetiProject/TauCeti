@@ -20,13 +20,41 @@ maps `X → Y` into a pseudometrizable space, such as solving a partial differen
 If every sequence of maps with the property `P` has a subsequence which converges locally uniformly
 on `S` to a map with the property `P`, then the restrictions to `S` of these maps, as far as they
 are continuous, form a compact subset of `C(S, Y)` for the compact-open topology
-(`IsOpen.isCompact_setOf_exists_forall_apply_eq`). This is how compactness theorems for sequences of
-solutions give compact moduli spaces.
+(`IsOpen.isCompact_setOf_exists_forall_apply_eq`). If `P` depends on a parameter, the pairs of a
+parameter and such a map form a compact set under the corresponding condition
+(`IsOpen.isCompact_setOf_prod_exists_forall_apply_eq`). This is how compactness theorems for
+sequences of solutions give compact moduli spaces.
 -/
 
 public section
 
 open Filter Topology TopologicalSpace
+
+/-- **Compactness in `Λ × C(S, Y)` from convergent subsequences.** Let `S` be open in a locally
+compact second-countable space `X`, let `Λ` be a pseudometrizable space of parameters, and let `P l`
+be a property of maps `X → Y` into a pseudometrizable space, depending on `l : Λ`. If for every
+sequence of pairs `(l k, u k)` with `P (l k) (u k)` there is a subsequence along which `l k`
+converges to some `l₀` and `u k` converges, locally uniformly on `S`, to a map with `P l₀`, then the
+pairs of a parameter `l` and a continuous map on `S` that extends to a map with `P l` form a compact
+set. Locally uniform convergence is stated as convergence at `z` along `atTop ×ˢ 𝓝 z`. -/
+theorem IsOpen.isCompact_setOf_prod_exists_forall_apply_eq {X Y Λ : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [SecondCountableTopology X] [TopologicalSpace Y]
+    [PseudoMetrizableSpace Y] [TopologicalSpace Λ] [PseudoMetrizableSpace Λ] {S : Set X}
+    (hS : IsOpen S) {P : Λ → (X → Y) → Prop}
+    (hP : ∀ (l : ℕ → Λ) (u : ℕ → X → Y), (∀ k, P (l k) (u k)) → ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∃ l₀, Tendsto (l ∘ φ) atTop (𝓝 l₀) ∧ ∃ v, P l₀ v ∧
+        ∀ z ∈ S, Tendsto (fun p : ℕ × X ↦ u (φ p.1) p.2) (atTop ×ˢ 𝓝 z) (𝓝 (v z))) :
+    IsCompact {r : Λ × C(S, Y) | ∃ u, P r.1 u ∧ ∀ z, r.2 z = u z} := by
+  have : LocallyCompactSpace S := hS.locallyCompactSpace
+  refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
+  choose u hu hfu using hf
+  obtain ⟨φ, hφ, l₀, hl, v, hv, hconv⟩ := hP (fun k ↦ (f k).1) u hu
+  have hvc : ContinuousOn v S := TauCeti.continuousOn_of_tendsto_prod (G := u ∘ φ) fun z hz ↦
+    (hconv z hz).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
+  refine ⟨(l₀, ⟨S.domRestrict v, hvc.domRestrict⟩), ⟨v, hv, fun _ ↦ rfl⟩, φ, hφ,
+    hl.prodMk_nhds (ContinuousMap.tendsto_nhds_of_forall_tendsto_prod fun z ↦ ?_)⟩
+  exact ((hconv z z.property).comp (tendsto_id.prodMap continuous_subtypeVal.continuousAt)).congr
+    fun p ↦ (hfu (φ p.1) p.2).symm
 
 /-- **Compactness in `C(S, Y)` from convergent subsequences.** Let `S` be open in a locally compact
 second-countable space `X`, and `P` a property of maps `X → Y` into a pseudometrizable space. If
@@ -39,13 +67,9 @@ theorem IsOpen.isCompact_setOf_exists_forall_apply_eq {X Y : Type*} [Topological
     (hP : ∀ u : ℕ → X → Y, (∀ k, P (u k)) → ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v, P v ∧
       ∀ z ∈ S, Tendsto (fun p : ℕ × X ↦ u (φ p.1) p.2) (atTop ×ˢ 𝓝 z) (𝓝 (v z))) :
     IsCompact {f : C(S, Y) | ∃ u, P u ∧ ∀ z, f z = u z} := by
-  have : LocallyCompactSpace S := hS.locallyCompactSpace
-  refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
-  choose u hu hfu using hf
-  obtain ⟨φ, hφ, v, hv, hconv⟩ := hP u hu
-  have hvc : ContinuousOn v S := TauCeti.continuousOn_of_tendsto_prod (G := u ∘ φ) fun z hz ↦
-    (hconv z hz).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
-  refine ⟨⟨S.domRestrict v, hvc.domRestrict⟩, ⟨v, hv, fun _ ↦ rfl⟩, φ, hφ,
-    ContinuousMap.tendsto_nhds_of_forall_tendsto_prod fun z ↦ ?_⟩
-  exact ((hconv z z.property).comp (tendsto_id.prodMap continuous_subtypeVal.continuousAt)).congr
-    fun p ↦ (hfu (φ p.1) p.2).symm
+  -- This is the case of one parameter.
+  have h := hS.isCompact_setOf_prod_exists_forall_apply_eq (Λ := Unit) (P := fun _ ↦ P)
+    fun _ u hu ↦ (hP u hu).imp fun _ ⟨hφ, h⟩ ↦ ⟨hφ, (), tendsto_const_nhds, h⟩
+  convert h.image continuous_snd using 1
+  ext f
+  simp
