@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Images under maps that agree piecewise with measure-nonincreasing maps

@@ -115,7 +115,8 @@ theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle)
   obtain ⟨x₀, hx₀, hreg⟩ : ∃ x : T.carrier, (x : ℂ) ∈ interior T.carrier ∧
       PhaseSpace.mk (x, v₀) ∉ T.singularSet := by
     obtain ⟨x, hx⟩ := T.nonempty_interior
-    obtain ⟨y, -, hy⟩ := T.exists_mk_notMem_singularSet v₀ isOpen_univ (mem_univ x) hx
+    obtain ⟨y, -, hy⟩ := T.exists_mk_notMem_singularSet v₀ isOpen_univ (mem_univ x)
+      (interior_subset hx)
     exact ⟨y, hy⟩
   obtain ⟨t, ht₁, ht₂⟩ := exists_vadd_inwardRep_ne hx₀ hreg
   -- The open set of states in the interior with a direction other than `v₀`.
@@ -142,7 +143,7 @@ theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle)
   have hx₀W : (x₀ : ℂ) ∈ W := by
     have h : x₀ ∈ ((↑) : T.carrier → ℂ) ⁻¹' W := hWU ▸ hzU
     exact h
-  refine (T.comap_volume_preimage_pos hW hx₀W hx₀).ne' (measure_mono_null (fun x hx => ?_)
+  refine (T.comap_volume_preimage_pos hW hx₀W x₀.property).ne' (measure_mono_null (fun x hx => ?_)
     (measure_union_null hN0 hsing))
   have hxU : PhaseSpace.mk (x, v₀) ∈ U := by
     rw [hWU] at hx

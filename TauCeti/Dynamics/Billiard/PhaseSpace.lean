@@ -361,12 +361,12 @@ theorem PhaseSpace.eventually_nhds_prod_of_forall_mk {X : Type*} [TopologicalSpa
 
 variable (T)
 
-/-- A relatively open set of positions that contains an interior point of the table has positive
-area. -/
+/-- Nonempty relatively open sets of positions have positive area. -/
 theorem comap_volume_preimage_pos {U : Set ℂ} (hU : IsOpen U) {x : ℂ} (hxU : x ∈ U)
-    (hx : x ∈ interior T.carrier) : 0 < volume.comap ((↑) : T.carrier → ℂ) ((↑) ⁻¹' U) := by
+    (hx : x ∈ T.carrier) : 0 < volume.comap ((↑) : T.carrier → ℂ) ((↑) ⁻¹' U) := by
   rw [comap_subtypeVal_apply T.isClosed_carrier.measurableSet, Subtype.image_preimage_coe]
-  exact ((hU.inter isOpen_interior).measure_pos volume ⟨x, hxU, hx⟩).trans_le
+  rw [← T.closure_interior] at hx
+  exact ((hU.inter isOpen_interior).measure_pos volume (mem_closure_iff.1 hx U hU hxU)).trans_le
     (measure_mono fun y hy => ⟨interior_subset hy.2, hy.1⟩)
 
 /-- **The Liouville probability measure** `μ_P` on the phase space: the image of the normalised

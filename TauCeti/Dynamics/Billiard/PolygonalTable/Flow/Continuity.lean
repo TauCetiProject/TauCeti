@@ -376,8 +376,7 @@ private theorem exists_continuousWithinAt_vadd {a : ℂ} (ha : a ∈ T.carrier)
       ContinuousWithinAt (fun y : ℝ × T.PhaseSpace => y.1 +ᵥ y.2) (univ ×ˢ T.singularSetᶜ)
         (t, z) := by
   obtain ⟨r, hr, φ, ψ, hφ, hψ, hfix, hloc⟩ := exists_local_unfolding ha hav
-  refine ⟨r / 2, half_pos hr, fun t z hz ht hza => ?_⟩
-  intro A hA
+  refine ⟨r / 2, half_pos hr, fun t z hz ht hza A hA => ?_⟩
   obtain ⟨O, hOA, hO, hzO⟩ := mem_nhds_iff.1 hA
   obtain ⟨W, hW, hWO⟩ := exists_isOpen_mk_mem_iff hO
   rw [Filter.mem_map, mem_nhdsWithin_iff_eventually]
@@ -521,7 +520,7 @@ theorem eventually_not_continuousAt_const_vadd {z : T.PhaseSpace} (hz : z ∈ T.
   obtain ⟨U, hU, hUG⟩ := (mem_nhds_subtype _ _ _).1 (hG.eventually_lt_const hG0)
   obtain ⟨V, hVU, hV, hxV⟩ := _root_.mem_nhds_iff.1 hU
   obtain ⟨y, ⟨hyV, hyb⟩, -, hy⟩ := T.exists_mk_notMem_singularSet v
-    (hV.inter isOpen_ball) ⟨hxV, mem_ball_self (half_pos hr)⟩ hzi
+    (hV.inter isOpen_ball) ⟨hxV, mem_ball_self (half_pos hr)⟩ x.property
   -- A regular state near `(x, v)` moves the distance `|t|`.
   have hball (u : ℝ) (hu : |u| ≤ |t|) : (y : ℂ) + u * (v : ℂ) ∈ interior T.carrier := by
     rw [Real.norm_eq_abs] at htr

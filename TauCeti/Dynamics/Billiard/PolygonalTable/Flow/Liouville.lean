@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Flow
 public import Mathlib.MeasureTheory.Group.Defs
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
@@ -75,11 +74,9 @@ namespace PolygonalTable
 
 variable {T : PolygonalTable}
 
-/-- **Trajectories do not increase `Leb ⊗ dθ`.** For a measurable set `S` of forward regular states
-and a time `t ≥ 0`, the set of the states reached at the time `t` from `S` has at most the measure
-of `S`. -/
-theorem volume_prod_image_trajectory_le {S : Set (ℂ × Circle)} (hS : MeasurableSet S)
-    (hreg : ∀ q ∈ S, T.IsForwardRegular q) {t : ℝ} (ht : 0 ≤ t) :
+/-- `volume_prod_image_trajectory_le` for measurable sets. -/
+private theorem volume_prod_image_trajectory_le_of_measurableSet {S : Set (ℂ × Circle)}
+    (hS : MeasurableSet S) (hreg : ∀ q ∈ S, T.IsForwardRegular q) (t : ℝ) :
     (volume.prod circleArcLength) ((fun q => T.trajectory q t) '' S) ≤
       (volume.prod circleArcLength) S := by
   choose ψ hψ hψm using fun g : T.unfoldingGroup =>
@@ -102,13 +99,38 @@ theorem volume_prod_image_trajectory_le {S : Set (ℂ × Circle)} (hS : Measurab
     (Φ := fun g q => ((g : ℂ ≃ᵃⁱ[ℝ] ℂ) (q.1 + t * (q.2 : ℂ)), ψ g q.2))
     (fun g => hS.inter (measurableSet_eq_fun htr (hΦ g).measurable)) (fun q hq => ?_)
     fun g s _ => ?_
-  · obtain ⟨g, hg, h₁, h₂⟩ := (hreg q hq).exists_mem_unfoldingGroup_trajectory ht
+  · obtain ⟨g, hg, h₁, h₂⟩ : ∃ g ∈ T.unfoldingGroup,
+        (T.trajectory q t).1 = g (q.1 + t * (q.2 : ℂ)) ∧
+          ((T.trajectory q t).2 : ℂ) = g.linearIsometryEquiv q.2 := by
+      rcases le_or_gt 0 t with ht | ht
+      · exact (hreg q hq).exists_mem_unfoldingGroup_trajectory ht
+      · rw [trajectory_of_neg q ht]
+        exact ⟨1, one_mem _, rfl, rfl⟩
     exact ⟨⟨g, hg⟩, Prod.ext h₁ (Circle.ext (h₂.trans (hψ ⟨g, hg⟩ q.2).symm))⟩
   · have h := (hΦ g).measure_preimage_emb
       ((hΦ g).measurable.measurableEmbedding (hinj g))
       ((fun q : ℂ × Circle => ((g : ℂ ≃ᵃⁱ[ℝ] ℂ) (q.1 + t * (q.2 : ℂ)), ψ g q.2)) '' s)
     rw [preimage_image_eq _ (hinj g)] at h
     exact h.ge
+
+/-- **Trajectories do not increase `Leb ⊗ dθ`.** For a set `S` of forward regular states, the set
+of the states reached at the time `t` from `S` has at most the measure of `S`. -/
+theorem volume_prod_image_trajectory_le {S : Set (ℂ × Circle)}
+    (hreg : ∀ q ∈ S, T.IsForwardRegular q) (t : ℝ) :
+    (volume.prod circleArcLength) ((fun q => T.trajectory q t) '' S) ≤
+      (volume.prod circleArcLength) S := by
+  -- Enlarge `S` to a measurable set of forward regular states with the same measure.
+  have hS := (measurableSet_toMeasurable (volume.prod circleArcLength) S).inter
+    (measurableSet_setOf_isForwardRegular (T := T))
+  calc (volume.prod circleArcLength) ((fun q => T.trajectory q t) '' S)
+      ≤ (volume.prod circleArcLength) ((fun q => T.trajectory q t) ''
+          (toMeasurable (volume.prod circleArcLength) S ∩ {q | T.IsForwardRegular q})) :=
+        measure_mono (image_mono fun q hq => ⟨subset_toMeasurable _ _ hq, hreg q hq⟩)
+    _ ≤ (volume.prod circleArcLength)
+          (toMeasurable (volume.prod circleArcLength) S ∩ {q | T.IsForwardRegular q}) :=
+        volume_prod_image_trajectory_le_of_measurableSet hS (fun _ hq => hq.2) t
+    _ ≤ (volume.prod circleArcLength) S :=
+        (measure_mono inter_subset_left).trans (measure_toMeasurable S).le
 
 /-- The measure `Leb_P ⊗ dθ` of a set of pairs `(x, v)` with `x` in the table is its measure as a
 subset of `ℂ × Circle`. -/
@@ -168,14 +190,8 @@ private theorem liouville_preimage_neg_vadd_le {t : ℝ} (ht : 0 ≤ t) {A : Set
       isClosed_frontier.measurableSet)
   have hN0 : T.liouville N = 0 := measure_union_null T.liouville_singularSet_eq_zero
     T.liouville_setOf_position_mem_frontier_eq_zero
-  have hm := T.isClosed_carrier.measurableSet
-  have hιe : MeasurableEmbedding (Prod.map ((↑) : T.carrier → ℂ) (id : Circle → Circle)) :=
-    (MeasurableEmbedding.subtypeVal hm).prodMap .id
   set S : Set (ℂ × Circle) :=
     Prod.map ((↑) : T.carrier → ℂ) id '' (PhaseSpace.mk ⁻¹' A) ∩ {q | T.IsForwardRegular q}
-  have hS : MeasurableSet S :=
-    (hιe.measurableSet_image.2 (PhaseSpace.measurable_mk hA)).inter
-      measurableSet_setOf_isForwardRegular
   have hsub : Prod.map ((↑) : T.carrier → ℂ) id '' (PhaseSpace.mk ⁻¹' (D \ N)) ⊆
       (fun q => T.trajectory q t) '' S := by
     rintro _ ⟨p, ⟨hpD, hpN⟩, rfl⟩
@@ -191,7 +207,7 @@ private theorem liouville_preimage_neg_vadd_le {t : ℝ} (ht : 0 ≤ t) {A : Set
         (Prod.map ((↑) : T.carrier → ℂ) id '' (PhaseSpace.mk ⁻¹' (D \ N)))
       ≤ (volume.prod circleArcLength) ((fun q => T.trajectory q t) '' S) := measure_mono hsub
     _ ≤ (volume.prod circleArcLength) S :=
-        volume_prod_image_trajectory_le hS (fun _ hq => hq.2) ht
+        volume_prod_image_trajectory_le (S := S) (fun _ hq => hq.2) t
     _ ≤ _ := measure_mono inter_subset_left
 
 /-- The Liouville measure is invariant under the flow at the time `-t`, for `t ≥ 0`. -/

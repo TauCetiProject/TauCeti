@@ -45,7 +45,7 @@ of its trajectory is a vertex.
   trajectory reaches a vertex lies on the line in its own direction through `g⁻¹ c`, for some
   vertex `c` and one of the countably many elements `g` of the unfolding group
   (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are countably many lines.
-  So regular states exist near every interior position, in every direction
+  So regular states exist near every position, in every direction
   (`TauCeti.PolygonalTable.exists_mk_notMem_singularSet`).
 * `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null**, by
   Fubini's theorem.
@@ -281,13 +281,15 @@ theorem volume_setOf_mk_mem_singularSet (v : Circle) :
 
 variable (T) in
 /-- For every direction `v`, the interior positions `y` for which `(y, v)` is regular are dense in
-the interior of the table. -/
+the table. -/
 theorem exists_mk_notMem_singularSet (v : Circle) {U : Set ℂ} (hU : IsOpen U) {x : ℂ}
-    (hxU : x ∈ U) (hx : x ∈ interior T.carrier) :
+    (hxU : x ∈ U) (hx : x ∈ T.carrier) :
     ∃ y : T.carrier, (y : ℂ) ∈ U ∧ (y : ℂ) ∈ interior T.carrier ∧
       PhaseSpace.mk (y, v) ∉ T.singularSet := by
   by_contra! hall
-  exact (T.comap_volume_preimage_pos (hU.inter isOpen_interior) ⟨hxU, hx⟩ hx).ne'
+  rw [← T.closure_interior] at hx
+  obtain ⟨y, hy⟩ := mem_closure_iff.1 hx U hU hxU
+  exact (T.comap_volume_preimage_pos (hU.inter isOpen_interior) hy (interior_subset hy.2)).ne'
     (measure_mono_null (fun y hy => hall y hy.1 hy.2) (T.volume_setOf_mk_mem_singularSet v))
 
 variable (T) in
