@@ -134,7 +134,7 @@ variable {R : Type*} [CommRing R]
 
 /-- **The differential equation of the Hasse polynomial.** The polynomial `H = Hₘ` satisfies the
 hypergeometric equation `T (1 - T) H'' + (1 + (2 m - 1) T) H' - m² H = 0`. -/
-theorem secondOrder_legendreHassePolynomial (m : ℕ) :
+theorem legendreHassePolynomial_ode (m : ℕ) :
     X * (1 - X) * derivative (derivative (legendreHassePolynomial R m)) +
       (1 + C (2 * (m : R) - 1) * X) * derivative (legendreHassePolynomial R m) +
       C (-(m : R) ^ 2) * legendreHassePolynomial R m = 0 := by
@@ -212,7 +212,7 @@ theorem separable_legendreHassePolynomial_of_factorial_ne_zero {K : Type*} [Fiel
   have hdvd {n : ℕ} (hn : n ∣ (2 * m)!) : (n : AlgebraicClosure K) ≠ 0 := fun h ↦ hm <| by
     rw [← map_natCast (algebraMap K (AlgebraicClosure K)), FaithfulSMul.algebraMap_eq_zero_iff] at h
     exact zero_dvd_iff.mp (h ▸ Nat.cast_dvd_cast hn)
-  refine eval_derivative_ne_zero_of_secondOrder (secondOrder_legendreHassePolynomial m)
+  refine eval_derivative_ne_zero_of_ode (legendreHassePolynomial_ode m)
     (monic_legendreHassePolynomial m).ne_zero ?_ ?_ ht
   · rw [natDegree_legendreHassePolynomial]
     exact hdvd (Nat.factorial_dvd_factorial (by omega))

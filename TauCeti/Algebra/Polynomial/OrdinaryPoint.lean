@@ -20,7 +20,7 @@ determined by `f(x)` and `f'(x)`. So `f` and `f'` have no common root at an ordi
 In positive characteristic `p` this needs a bound on the degree: `f = X ^ p` satisfies `f'' = 0`,
 and has a multiple root at the ordinary point `0`. It is enough that `(deg f)!` is nonzero.
 
-* `TauCeti.eval_derivative_ne_zero_of_secondOrder`: the roots of `f` at ordinary points are simple.
+* `TauCeti.eval_derivative_ne_zero_of_ode`: the roots of `f` at ordinary points are simple.
 -/
 
 public section
@@ -34,7 +34,7 @@ namespace TauCeti
 `a f'' + b f' + c f = 0`, with `(deg f)! ≠ 0` in the coefficient ring. At a root `x` of `f` where
 the leading coefficient `a` of the equation does not vanish, the derivative of `f` does not vanish.
 -/
-theorem eval_derivative_ne_zero_of_secondOrder {R : Type*} [CommRing R] [IsDomain R]
+theorem eval_derivative_ne_zero_of_ode {R : Type*} [CommRing R] [IsDomain R]
     {a b c f : R[X]} (hode : a * derivative (derivative f) + b * derivative f + c * f = 0)
     (hf : f ≠ 0) (hdeg : (f.natDegree ! : R) ≠ 0) {x : R} (ha : a.eval x ≠ 0)
     (hx : f.eval x = 0) : (derivative f).eval x ≠ 0 := by

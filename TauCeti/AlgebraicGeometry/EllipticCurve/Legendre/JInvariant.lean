@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Parameters
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -74,9 +73,11 @@ theorem legendre_j_eq_1728_iff [(legendre l).IsElliptic] :
   -- `256 (l² - l + 1)³ - 1728 l² (1 - l)² = 64 ((l + 1) (l - 2) (2 l - 1))²`
   rw [legendre_j, div_eq_iff (mul_ne_zero (pow_ne_zero 2 h₀) (pow_ne_zero 2 h₁')), ← sub_eq_zero,
     show 256 * (l ^ 2 - l + 1) ^ 3 - 1728 * (l ^ 2 * (1 - l) ^ 2) =
-      64 * ((l + 1) * ((l - 2) * (2 * l - 1))) ^ 2 by ring, mul_eq_zero, or_iff_right h64,
-    sq_eq_zero_iff, mul_eq_zero, mul_eq_zero, add_eq_zero_iff_eq_neg, sub_eq_zero, sub_eq_zero,
-    mul_comm, mul_eq_one_iff_eq_inv₀ h2]
+      64 * ((l + 1) * ((l - 2) * (2 * l - 1))) ^ 2 by ring]
+  have hhalf : 2 * l - 1 = 0 ↔ l = 2⁻¹ := by
+    rw [sub_eq_zero, mul_comm, mul_eq_one_iff_eq_inv₀ h2]
+  simp only [mul_eq_zero, h64, false_or, sq_eq_zero_iff, add_eq_zero_iff_eq_neg, hhalf,
+    sub_eq_zero (b := (2 : K))]
 
 /-- **The fibres of the Legendre `j`-invariant.** Two elliptic Legendre curves, with parameters `l`
 and `m`, have the same `j`-invariant exactly when `m` is one of the six Legendre parameters attached
@@ -104,43 +105,6 @@ theorem legendre_j_eq_iff_mem_range_legendreParameters [(legendre l).IsElliptic]
     legendreParameters_def]
   simp [eq_comm (b := m), mul_eq_one_iff_eq_inv₀ hl₀, mul_eq_one_iff_eq_inv₀ hl₁',
     eq_div_iff hl₁'', eq_div_iff hl₀]
-
-/-- At a root of `l² - l + 1` the six Legendre parameters are `l` and `1 - l`. -/
-theorem range_legendreParameters_of_sq_sub_self_add_one_eq_zero (hl : l ^ 2 - l + 1 = 0) :
-    Set.range (legendreParameters l) = {l, 1 - l} := by
-  have h₀ : l ≠ 0 := by rintro rfl; simp at hl
-  have h₁ : l - 1 ≠ 0 := fun h ↦ one_ne_zero (α := K) (by linear_combination hl - l * h)
-  have h₁' : 1 - l ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp h₁).symm
-  have e₁ : l⁻¹ = 1 - l := by rw [← mul_eq_one_iff_inv_eq₀ h₀]; linear_combination -hl
-  have e₃ : (1 - l)⁻¹ = l := by rw [← mul_eq_one_iff_inv_eq₀ h₁']; linear_combination -hl
-  have e₄ : l / (l - 1) = 1 - l := by rw [div_eq_iff h₁]; linear_combination hl
-  have e₅ : (l - 1) / l = l := by rw [div_eq_iff h₀]; linear_combination -hl
-  ext m
-  simp only [legendreParameters_def, e₁, e₃, e₄, e₅, Matrix.range_cons, Matrix.range_empty,
-    Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false]
-  tauto
-
-/-- The six Legendre parameters attached to `-1`, `2` or `1 / 2` are `-1`, `2` and `1 / 2`. -/
-theorem range_legendreParameters_of_eq_neg_one_or (h2 : (2 : K) ≠ 0)
-    (hl : l = -1 ∨ l = 2 ∨ l = 2⁻¹) :
-    Set.range (legendreParameters l) = {-1, 2, 2⁻¹} := by
-  refine subset_antisymm ?_ ?_
-  · rintro _ ⟨i, rfl⟩
-    fin_cases i <;> simp <;> grind
-  · -- the labels at which `-1`, `2` and `1 / 2` occur
-    simp only [Set.insert_subset_iff, Set.singleton_subset_iff]
-    rcases hl with rfl | rfl | rfl
-    · exact ⟨⟨0, by simp⟩, ⟨2, by simp; norm_num⟩, ⟨3, by simp; norm_num⟩⟩
-    · exact ⟨⟨2, by simp; norm_num⟩, ⟨0, by simp⟩, ⟨1, by simp⟩⟩
-    · exact ⟨⟨5, by simp; grind⟩, ⟨1, by simp⟩, ⟨0, by simp⟩⟩
-
-/-- Away from the parameters above `0` and `1728`, the six Legendre parameters are distinct. -/
-theorem legendreParameters_injective (h₀ : l ≠ 0) (h₁ : l ≠ 1) (hl : l ^ 2 - l + 1 ≠ 0)
-    (hl' : ¬(l = -1 ∨ l = 2 ∨ l = 2⁻¹)) : Function.Injective (legendreParameters l) := by
-  refine .of_lt_imp_ne fun i j hij h ↦ ?_
-  -- the numerator of each of the fifteen differences is, up to sign, a product of the nonzero
-  -- factors `l`, `l - 1`, `l + 1`, `l - 2`, `2 l - 1` and `l ^ 2 - l + 1`
-  fin_cases i <;> fin_cases j <;> simp at hij h <;> grind
 
 /-- **The Legendre `j`-invariant is six-to-one, except above `0` and `1728`.** In characteristic
 different from `2` and `3`, the number of parameters `m` whose Legendre curve is elliptic with the

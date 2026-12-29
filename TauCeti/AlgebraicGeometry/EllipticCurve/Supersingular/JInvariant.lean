@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Supersingular
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Supersingular j-invariants
@@ -136,13 +137,12 @@ theorem _root_.WeierstrassCurve.isSupersingular_iff_j_eq_zero_of_char_five [Char
   obtain ⟨L, _, _, _, _, C, B, hC⟩ :=
     W.exists_variableChange_smul_baseChange_eq_freyCurve_one h₂
   have : CharP L 5 := charP_of_injective_algebraMap (algebraMap K L).injective 5
-  have : (W.baseChange L).IsElliptic := inferInstanceAs (W.map _).IsElliptic
   rw [← neg_neg B, ← legendre_eq_freyCurve] at hC
   have : (legendre (-B)).IsElliptic := hC ▸ inferInstance
   have hj : (C • W.baseChange L).j = (legendre (-B)).j := by simp only [hC]
-  have hmap : (W.baseChange L).j = algebraMap K L W.j := W.map_j _
   rw [← isSupersingular_baseChange_iff L, ← isSupersingular_variableChange_iff C,
-    hC, legendre_char_five, ← hj, variableChange_j, hmap, FaithfulSMul.algebraMap_eq_zero_iff]
+    hC, legendre_char_five, ← hj, variableChange_j, baseChange_j,
+    FaithfulSMul.algebraMap_eq_zero_iff]
 
 /-- In characteristic five an elliptic curve is ordinary exactly when its j-invariant
 is nonzero. -/
@@ -178,10 +178,8 @@ theorem _root_.WeierstrassCurve.isSupersingular_iff_j_mem_supersingularJInvarian
     W.IsSupersingular p ↔ W.j ∈ supersingularJInvariants K p := by
   refine ⟨fun h ↦ h.j_mem_supersingularJInvariants, ?_⟩
   rintro ⟨W', _, hss, hj⟩
-  have : (W.baseChange (AlgebraicClosure K)).IsElliptic := inferInstanceAs (W.map _).IsElliptic
-  have : (W'.baseChange (AlgebraicClosure K)).IsElliptic := inferInstanceAs (W'.map _).IsElliptic
   obtain ⟨C, hC⟩ := exists_variableChange_of_j_eq (W'.baseChange (AlgebraicClosure K))
-    (W.baseChange (AlgebraicClosure K)) ((W'.map_j _).trans (hj ▸ (W.map_j _).symm))
+    (W.baseChange (AlgebraicClosure K)) (by rw [baseChange_j, baseChange_j, hj])
   rw [← isSupersingular_baseChange_iff (AlgebraicClosure K), ← hC,
     isSupersingular_variableChange_iff, isSupersingular_baseChange_iff]
   exact hss
@@ -191,8 +189,8 @@ variable {K} in
 theorem mapsTo_algebraMap_supersingularJInvariants (L : Type*) [Field L] [Algebra K L] (p : ℕ) :
     Set.MapsTo (algebraMap K L) (supersingularJInvariants K p) (supersingularJInvariants L p) := by
   rintro _ ⟨W, _, hss, rfl⟩
-  exact ⟨W.baseChange L, inferInstanceAs (W.map _).IsElliptic,
-    (isSupersingular_baseChange_iff L).mpr hss, map_j W (algebraMap K L)⟩
+  exact ⟨W.baseChange L, inferInstance, (isSupersingular_baseChange_iff L).mpr hss,
+    W.baseChange_j⟩
 
 variable {K} in
 /-- Whether an element of `K` is a supersingular j-invariant may be tested over any field
@@ -202,9 +200,7 @@ theorem algebraMap_mem_supersingularJInvariants_iff (L : Type*) [Field L] [Algeb
     {j : K} :
     algebraMap K L j ∈ supersingularJInvariants L p ↔ j ∈ supersingularJInvariants K p := by
   classical
-  have : ((ofJ j).baseChange L).IsElliptic := inferInstanceAs ((ofJ j).map _).IsElliptic
-  have hj : ((ofJ j).baseChange L).j = algebraMap K L j :=
-    (map_j (ofJ j) (algebraMap K L)).trans (congrArg _ (ofJ_j j))
+  have hj : ((ofJ j).baseChange L).j = algebraMap K L j := by rw [baseChange_j, ofJ_j]
   rw [← hj, ← isSupersingular_iff_j_mem_supersingularJInvariants, isSupersingular_baseChange_iff,
     isSupersingular_iff_j_mem_supersingularJInvariants, ofJ_j]
 
