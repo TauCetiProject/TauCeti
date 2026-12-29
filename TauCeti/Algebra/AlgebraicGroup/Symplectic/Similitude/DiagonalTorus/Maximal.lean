@@ -204,17 +204,12 @@ theorem splitTorusCoordinateMap_matrixCoord :
       Matrix.diagonal fun k ↦ (MonoidAlgebra.single
         (.ofAdd (weightEquiv.{u} m (letterWeight (finSumFinEquiv.symm k)))) 1 :
           MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) := by
-  refine Matrix.ext fun i j ↦ ?_
-  have h := congrArg (weightCoordinateIso R m).hom.hom
-    (congrFun (congrFun (diagonalTorusCoordinateMap_matrixCoord (R := R) (g := m)) i) j)
-  rw [Matrix.map_apply] at h
-  rw [Matrix.map_apply, splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.coe_comp, Function.comp_apply, h]
-  obtain rfl | hij := eq_or_ne i j
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
-    -- `exact`, since the two sides differ in the instances on the character group.
-    exact weightCoordinateIso_hom_single R m _ 1
-  · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
+  have h := congrArg (fun M ↦ M.map (weightCoordinateIso R m).hom.hom)
+    (diagonalTorusCoordinateMap_matrixCoord (R := R) (g := m))
+  simp only [Matrix.map_map, Matrix.diagonal_map (map_zero _)] at h
+  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  -- `exact`, since the two sides differ in the instances on the character group.
+  exact h.trans (congrArg _ (funext fun k ↦ weightCoordinateIso_hom_single R m _ 1))
 
 /-- The diagonal torus sends the `i`-th diagonal matrix coordinate to the character `eᵢ`. -/
 @[simp]
@@ -224,10 +219,10 @@ theorem splitTorusCoordinateMap_matrixCoord_castAdd (i : Fin m) :
         (ConstantFormSimilitude.matrixCoord R (m + m) (Fin.castAdd m i) (Fin.castAdd m i))) =
       (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (standardWeight i))) 1 :
         MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) := by
-  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m))
-    (Fin.castAdd m i)) (Fin.castAdd m i)
-  rwa [Matrix.map_apply, Matrix.diagonal_apply_eq, finSumFinEquiv_symm_apply_castAdd,
-    letterWeight_inl] at h
+  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp,
+    Function.comp_apply, diagonalTorusCoordinateMap_matrixCoord_castAdd]
+  -- `exact`, since the two sides differ in the instances on the character group.
+  exact weightCoordinateIso_hom_single R m _ 1
 
 /-- The diagonal torus sends the `(m + i)`-th diagonal matrix coordinate to the character
 `e_t - eᵢ`. -/
@@ -238,10 +233,10 @@ theorem splitTorusCoordinateMap_matrixCoord_addNat (i : Fin m) :
         (ConstantFormSimilitude.matrixCoord R (m + m) (i.addNat m) (i.addNat m))) =
       (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (pairedWeight i))) 1 :
         MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) := by
-  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m))
-    (i.addNat m)) (i.addNat m)
-  rwa [Matrix.map_apply, Matrix.diagonal_apply_eq, ← Fin.natAdd_eq_addNat,
-    finSumFinEquiv_symm_apply_natAdd, letterWeight_inr, Fin.natAdd_eq_addNat] at h
+  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp,
+    Function.comp_apply, diagonalTorusCoordinateMap_matrixCoord_addNat]
+  -- `exact`, since the two sides differ in the instances on the character group.
+  exact weightCoordinateIso_hom_single R m _ 1
 
 /-- The diagonal torus sends the matrix coordinates off the diagonal to `0`. -/
 @[simp]
@@ -249,8 +244,8 @@ theorem splitTorusCoordinateMap_matrixCoord_of_ne {i j : Fin (m + m)} (hij : i �
     (splitTorusCoordinateMap R m).hom
       ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
         (ConstantFormSimilitude.matrixCoord R (m + m) i j)) = 0 := by
-  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m)) i) j
-  rwa [Matrix.map_apply, Matrix.diagonal_apply_ne _ hij] at h
+  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp,
+    Function.comp_apply, diagonalTorusCoordinateMap_matrixCoord_of_ne hij, map_zero]
 
 /-- The diagonal torus sends the multiplier to the character `e_t`. -/
 @[simp]
