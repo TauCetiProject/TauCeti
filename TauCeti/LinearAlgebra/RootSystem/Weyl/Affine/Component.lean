@@ -422,6 +422,17 @@ noncomputable def componentAffineWeylCoxeterSystem :
   (CoxeterSystem.pi fun C ↦ (b.rationalBase.componentBase C).affineWeylCoxeterSystem).map
     P.affineWeylGroupComponentEquiv.symm
 
+/-- Under the decomposition of the affine Weyl group into the affine Weyl groups of the components,
+the simple reflection at a node of the component `C` is the simple reflection of the factor `C` at
+that node. -/
+@[simp]
+theorem affineWeylGroupComponentEquiv_componentAffineWeylCoxeterSystem_simple
+    (s : b.AffineDynkinNode) :
+    P.affineWeylGroupComponentEquiv (b.componentAffineWeylCoxeterSystem.simple s) =
+      Pi.mulSingle s.1 ((b.rationalBase.componentBase s.1).affineWeylCoxeterSystem.simple s.2) := by
+  rw [componentAffineWeylCoxeterSystem, CoxeterSystem.map_simple, CoxeterSystem.pi_simple,
+    MulEquiv.apply_symm_apply]
+
 /-- The simple reflection at the affine node of a component `C` is `s_{θ,1}`, with `θ` the highest
 root of `C`. -/
 @[simp]

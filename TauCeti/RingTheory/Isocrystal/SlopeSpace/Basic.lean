@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Span.Extend
@@ -50,6 +51,8 @@ of an affine group.
 
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
+* `LinearMap.eq_mul_of_iterate_eq_zpow_smul`: if `Φ` shifts a filtration by `q`, then `q` is the
+  slope of every eigenvector of an iterate of `Φ` that lies in some but not all steps.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
 * `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
   the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
@@ -128,6 +131,59 @@ theorem slopeSpace_le_iff {U : Submodule L V} : Φ.slopeSpace π q ≤ U ↔
     ∀ (r : ℕ) (a : ℤ) (x : V), 0 < r → (a : ℚ) = r * q → Φ^[r] x = π ^ a • x → x ∈ U :=
   Submodule.span_le.trans
     ⟨fun h r a _ hr ha hx ↦ h ⟨r, a, hr, ha, hx⟩, fun h x ⟨r, a, hr, ha, hx⟩ ↦ h r a x hr ha hx⟩
+
+/-- A decreasing family of sets indexed by `ℚ` has no nonzero period at a point `x` that lies in
+some but not all members. -/
+private theorem eq_zero_of_forall_mem_add_iff {α : Type*} {F : ℚ → Set α} (hF : Antitone F) {x : α}
+    (hx : ∃ t, x ∈ F t) (hx' : ∃ t, x ∉ F t) {d : ℚ} (h : ∀ t, x ∈ F (t + d) ↔ x ∈ F t) :
+    d = 0 := by
+  have key (n : ℕ) (t : ℚ) : x ∈ F (t + n • d) ↔ x ∈ F t := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [succ_nsmul, ← add_assoc, h, ih]
+  obtain ⟨t, ht⟩ := hx
+  obtain ⟨t', ht'⟩ := hx'
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · obtain ⟨n, hn⟩ := Archimedean.arch (t' - t) (neg_pos.2 hlt)
+    rw [smul_neg] at hn
+    exact ht' ((key n t').1 (hF (by linarith) ht))
+  · obtain ⟨n, hn⟩ := Archimedean.arch (t' - t) hgt
+    exact ht' (hF (by linarith) ((key n t).2 ht))
+
+/-- **Slopes from a filtration.** Let `F` be a decreasing family of subsets of `V` indexed by `ℚ`,
+such that `π • x ∈ F (t + 1)` if and only if `x ∈ F t`, and `Φ x ∈ F (t + q)` if and only if
+`x ∈ F t`. If a vector `x` lies in some but not all members of `F` and satisfies
+`Φ ^ r x = π ^ a • x`, then `a = r * q`. So if every nonzero vector lies in some but not all
+members, `q` is the only possible slope of `Φ`. The members need not be stable under addition. -/
+theorem eq_mul_of_iterate_eq_zpow_smul {F : ℚ → Set V} (hF : Antitone F)
+    (hπF : ∀ t x, π • x ∈ F (t + 1) ↔ x ∈ F t) (hΦF : ∀ t x, Φ x ∈ F (t + q) ↔ x ∈ F t) {x : V}
+    (hx : ∃ t, x ∈ F t) (hx' : ∃ t, x ∉ F t) {r : ℕ} {a : ℤ} (h : Φ^[r] x = π ^ a • x) :
+    (a : ℚ) = r * q := by
+  have hπ : π ≠ 0 := by
+    rintro rfl
+    -- otherwise `x ∈ F (t + 1)` and `x ∈ F t` are both equivalent to `0 ∈ F (t + 1)`
+    refine one_ne_zero (eq_zero_of_forall_mem_add_iff hF hx hx' fun t ↦ ?_)
+    rw [← hπF t x, ← hπF (t + 1) x, zero_smul, ← hπF (t + 1) 0, smul_zero]
+  have hπF' (a : ℤ) : ∀ t, π ^ a • x ∈ F (t + a) ↔ x ∈ F t := by
+    induction a with
+    | zero => simp
+    | succ n ih =>
+      intro t
+      rw [zpow_add_one₀ hπ, mul_comm, mul_smul, ← ih t, ← hπF (t + (n : ℤ)), Int.cast_add,
+        Int.cast_one, add_assoc]
+    | pred n ih =>
+      intro t
+      rw [← ih t, ← hπF, smul_smul, ← zpow_one_add₀ hπ, add_sub_cancel, Int.cast_sub,
+        Int.cast_one, add_assoc, sub_add_cancel]
+  have hΦF' (r : ℕ) : ∀ t, Φ^[r] x ∈ F (t + r * q) ↔ x ∈ F t := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      intro t
+      rw [iterate_succ_apply', ← ih t, ← hΦF (t + r * q), Nat.cast_add_one, add_one_mul, add_assoc]
+  refine (sub_eq_zero.1 (eq_zero_of_forall_mem_add_iff hF hx hx' fun t ↦ ?_)).symm
+  rw [← hπF' a, ← h, ← hΦF' r t, add_assoc, sub_add_cancel]
 
 /-- The slope spaces of `Φ` together span the span of the vectors `x` with `Φ ^ r x = π ^ c • x`
 for some `r > 0` and `c ∈ ℤ`. -/
