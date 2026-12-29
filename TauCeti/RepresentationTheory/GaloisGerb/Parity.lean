@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Determinant.Complex.ConjugateLinear
 import Mathlib.Algebra.Order.Field.Power
 
@@ -38,18 +40,14 @@ theorem even_finrank_of_odd_weight (V : GerbRep S ρ) {x : X} {n : ℤ} (hn : Od
     Even (Module.finrank ℂ V.toEquivariant) := by
   let _ := MulSemiringAction.compHom ℂ S.rightHom
   let J : V.toEquivariant →ₛₗ[starRingEnd ℂ] V.toEquivariant :=
-    { toFun := fun v ↦ e • v
-      map_add' := smul_add e
-      map_smul' := by
-        intro z v
-        rw [smul_distrib_smul]
-        -- The scalar action is defined by pulling back along the quotient map.
-        change S.rightHom e z • (e • v) = _
-        rw [he, Complex.conjAe_coe] }
+    LinearMap.changeRingHom (starRingEnd ℂ) (by
+      intro z v
+      -- The scalar action is defined by pulling back along the quotient map.
+      change S.rightHom e z • v = _
+      rw [he, Complex.conjAe_coe]) (TauCeti.DistribMulAction.toSemilinearMap ℂ V.toEquivariant e)
   apply J.even_finrank_of_conjLinear_sq_eq_neg_real (hn.zpow_neg_iff.mpr ha)
   intro v
-  -- Unfold the local map J so the group action law applies.
-  change e • e • v = _
+  simp only [J, LinearMap.changeRingHom_apply, TauCeti.DistribMulAction.toSemilinearMap_apply]
   have hv : v ∈ V.grading.piece (n • x) := by rw [hpure]; exact Submodule.mem_top
   rw [← mul_smul, ← sq, ← hd, V.inl_smul _ _ v hv]
   simp only [ofAdd_zsmul, map_zpow, Units.val_zpow_eq_zpow_val, hx, Complex.ofReal_zpow]
