@@ -29,9 +29,9 @@ If the fixed space is zero, the scalar vanishes.
 If `ρ` has finite image, for instance if `G` is finite, then `|K x K / K| ω(x)` is an algebraic
 integer. This needs neither of the two further assumptions, since `ω` is zero if one of them fails.
 If they hold and `v` is a nonzero fixed vector, then `[K x K]` maps `v` to an integral combination
-of its translates, so the scalar maps the lattice spanned by these finitely many translates into
-itself. If moreover `k` has characteristic zero and the character of `ρ` has rational values, then
-so has `ω`, and `|K x K / K| ω(x)` is an integer.
+of its translates, so the scalar maps the finitely generated `ℤ`-submodule spanned by these
+finitely many translates into itself. If moreover `k` has characteristic zero and the character of
+`ρ` has rational values, then so has `ω`, and `|K x K / K| ω(x)` is an integer.
 
 The number `|K x K / K|` is written as the cardinality of the `K`-orbit of the coset `x K`.
 
@@ -107,7 +107,8 @@ theorem isIntegral_natCard_orbit_mul_sphericalFunction [Fintype K] (hfin : (Set.
     rw [← ρ.trace_compression_eq_sphericalFunction K x, LinearMap.trace_eq_zero_of_subsingleton,
       mul_zero]
     exact isIntegral_zero
-  -- the scalar preserves the lattice spanned by the translates of a fixed vector `v ≠ 0`
+  -- the scalar preserves the finitely generated `ℤ`-submodule spanned by the translates of a fixed
+  -- vector `v ≠ 0`
   have := finrank_pos_iff.mp hpos
   obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : invariants (ρ.comp K.subtype))
   have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct x • K).subgroupOf K)
