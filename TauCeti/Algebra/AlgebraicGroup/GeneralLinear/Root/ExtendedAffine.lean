@@ -511,6 +511,12 @@ theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
   rw [iwahoriWeylLift_apply, coe_diagGL_mul_permutationGL_mul_mul_inv_apply, mul_right_comm,
     ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, neg_add_eq_sub]
 
+/-- The determinant of a permutation matrix has order zero. -/
+theorem _root_.Valuation.ord_det_permutationGL (v : Valuation k ℤᵐ⁰) (σ : Perm ι) :
+    v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) σ) : k) = 0 := by
+  rw [det_permutationGL]
+  obtain h | h := Int.units_eq_one_or (Perm.sign σ) <;> simp [h]
+
 /-- **The orders of the diagonal blocks of the lift.** Let the set of indices with `P` be stable
 under `σ`. Then the determinant of the block of the lift of `(a, σ)` at these indices has the order
 `∑ i, -a i`, over the indices `i` with `P i`, times the order of `u`. -/
@@ -527,10 +533,6 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
       coe_mul_permutationGL_apply]
     simp [Subtype.ext_iff]
-  have hsign (τ : Perm {i // P i}) :
-      v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
-    rw [det_permutationGL]
-    obtain h | h := Int.units_eq_one_or (Perm.sign τ) <;> simp [h]
   have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
       (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
       (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
@@ -539,7 +541,7 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
       ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
     simp [Valuation.ord_def, map_units_zpow]
   rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
-    hdiag, hsign, add_zero]
+    hdiag, v.ord_det_permutationGL, add_zero]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]

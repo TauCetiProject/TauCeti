@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.RepresentationTheory.Cyclic.ZPowers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
@@ -69,12 +68,6 @@ determinant has order zero. -/
 theorem mem_ker_kottwitzHom_iff {b : GeneralLinearGroup ι R} :
     b ∈ (kottwitzHom v).ker ↔ v.ord (b : Matrix ι ι R).det = 0 := by
   rw [MonoidHom.mem_ker, ← toAdd_kottwitzHom_apply, toAdd_eq_zero]
-
-/-- The determinant of a permutation matrix has order zero. -/
-theorem ord_det_permutationGL (σ : Equiv.Perm ι) :
-    v.ord (det (TauCeti.permutationGL (k := R) σ) : R) = 0 := by
-  rw [TauCeti.det_permutationGL]
-  obtain h | h := Int.units_eq_one_or (Equiv.Perm.sign σ) <;> simp [h]
 
 variable {v} in
 /-- If `σ` preserves `v`, it preserves the Kottwitz homomorphism. -/

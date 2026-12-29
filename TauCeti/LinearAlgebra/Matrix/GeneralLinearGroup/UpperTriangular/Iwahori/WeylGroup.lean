@@ -165,9 +165,9 @@ theorem sum_toAdd_monomialToIwahoriWeyl_left (g : monomialGL K n) :
   obtain ⟨g, hg⟩ := g
   obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hg
   rw [monomialToIwahoriWeyl_apply, ← GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul,
-    v.ord_units_mul, GeneralLinearGroup.ord_det_permutationGL, GeneralLinearGroup.val_det_apply,
-    GeneralLinearGroup.coe_diagonal_apply,
-    det_diagonal, v.ord_prod _ fun i _ ↦ ((d i).isUnit.map v).ne_zero]
+    v.ord_units_mul, v.ord_det_permutationGL, GeneralLinearGroup.val_det_apply,
+    GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
+    v.ord_prod _ fun i _ ↦ ((d i).isUnit.map v).ne_zero]
   simp
 
 /-- A monomial matrix lies in the kernel of the Kottwitz homomorphism if and only if its translation

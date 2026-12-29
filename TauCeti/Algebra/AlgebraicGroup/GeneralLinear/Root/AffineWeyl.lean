@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.RootSystem.Component.HighestRoot
-import TauCeti.LinearAlgebra.Basis.SumCoords
 
 /-!
 # The affine Weyl group of `GL_n` in coordinates
@@ -60,29 +59,6 @@ universe u
 
 variable {n : ℕ}
 
-/-- The coroot lattice of `GL_n` consists of the cocharacters whose coordinates have sum zero. -/
-private theorem mem_corootSpan_iff_sum_eq_zero {x : ULift.{u} (Fin n) → ℤ} :
-    x ∈ (diagonalRootDatum.{u} n).corootSpan ℤ ↔ ∑ i, x i = 0 := by
-  have hsum (y : ULift.{u} (Fin n) → ℤ) : (Pi.basisFun ℤ _).sumCoords y = ∑ i, y i := by
-    rw [Module.Basis.coe_sumCoords_of_fintype]
-    simp
-  rw [← hsum, ← LinearMap.mem_ker]
-  refine ⟨fun hx ↦ Submodule.span_le.2 ?_ hx, fun hx ↦ ?_⟩
-  · rintro _ ⟨p, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, hsum]
-    simp
-  · obtain _ | ⟨⟨j⟩⟩ := isEmpty_or_nonempty (ULift.{u} (Fin n))
-    · rw [Subsingleton.elim x 0]
-      exact zero_mem _
-    rw [Module.Basis.ker_sumCoords_eq_span _ j] at hx
-    refine Submodule.span_le.2 ?_ hx
-    rintro _ ⟨i, rfl⟩
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · refine Submodule.subset_span ⟨⟨(i, j), hij⟩, ?_⟩
-      ext k
-      simp [Pi.single_apply]
-
 /-- **The affine Weyl group in coordinates.** The pair `(a, w)` lies in the affine Weyl group of the
 diagonal root datum if and only if `∑ i, a i = 0`. -/
 theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff
@@ -92,7 +68,7 @@ theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff
   rw [RootPairing.mem_affineWeylGroup_iff, and_iff_right
     ((RootPairing.mem_extendedAffineWeylGroup_iff _).1
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} n g).property).1,
-    mem_corootSpan_iff_sum_eq_zero, ← Equiv.ulift.{u}.symm.sum_comp]
+    mem_corootSpan_diagonalRootDatum_iff, ← Equiv.ulift.{u}.symm.sum_comp]
   simp
 
 /-! ### The simple reflections -/

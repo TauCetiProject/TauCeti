@@ -94,7 +94,7 @@ local notation "I[" v ", " n "]" => Subgroup.map
 
 section Multiplication
 
-variable {v} {m : monomialGL K (n + 1)} {s : Option (Fin n)}
+variable {m : monomialGL K (n + 1)} {s : Option (Fin n)}
   (hm : monomialToIwahoriWeyl v m = affineSimpleReflection n s)
 
 include hm
@@ -155,7 +155,7 @@ private theorem exists_mul_transvectionUnit_eq
       (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1 then -1 else 0 : ℤ)) :
     ∃ z ∈ I[v, n + 1], m * transvectionUnit hab c = z * transvectionUnit hab.symm c⁻¹ := by
   have hc0 : c ≠ 0 := v.ne_zero_iff.1 (by simp [hc])
-  obtain ⟨t, hmt, hvt⟩ := exists_eq_diagonal_mul_permutationGL_swap hm
+  obtain ⟨t, hmt, hvt⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
   have hdiag := diagGL_mul_transvectionUnit_mul_inv hab t c⁻¹
   rw [mul_inv_eq_iff_eq_mul] at hdiag
   have hswap := permutationGL_swap_mul_transvectionUnit hab (Units.mk0 c hc0)
@@ -198,11 +198,11 @@ private theorem mul_mul_mem_doubleCoset_union {g : GL (Fin (n + 1)) K} (hg : g �
     exact .inr ⟨_, mul_mem hm1 hg, 1, one_mem _, by simp⟩
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
   obtain ⟨y, hy, hy0, c, hc, rfl⟩ := exists_eq_mul_transvectionUnit_of_mem_map_iwahori hab hg
-  have hyr := conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hy (by simp [hy0])
+  have hyr := v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hy (by simp [hy0])
   have hx := (mul_mem_cancel_left hy).1 hg
   rcases ((v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).1 hx).lt_or_eq with hlt | heq
   · -- The transvection moves to the left past `m`.
-    have hx := conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hx (by simpa using hlt)
+    have hx := v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hx (by simpa using hlt)
     exact .inl ⟨_, mul_mem hyr hx, 1, one_mem _, by group⟩
   obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.1 hw
   have hle := Subgroup.map_mono (f := GeneralLinearGroup.map (algebraMap v.valuationSubring K))
@@ -211,7 +211,7 @@ private theorem mul_mul_mem_doubleCoset_union {g : GL (Fin (n + 1)) K} (hg : g �
   · -- The transvection moves to the right past `w`.
     exact .inl ⟨_, hyr, _, hle h, by group⟩
   · -- The opposite transvection moves to the right past `w`.
-    obtain ⟨z, hz, hfac⟩ := exists_mul_transvectionUnit_eq hm hab heq
+    obtain ⟨z, hz, hfac⟩ := exists_mul_transvectionUnit_eq v hm hab heq
     refine .inr ⟨_, mul_mem hyr hz, _, hle h, ?_⟩
     set w := GeneralLinearGroup.diagonal d * permutationGL (k := K) σ
     calc m.val * (y * transvectionUnit hab c) * w =
@@ -234,7 +234,7 @@ theorem doubleCoset_mul_doubleCoset_subset_of_eq_affineSimpleReflection
     simp only [mul_assoc]
   beta_reduce
   rw [hprod]
-  exact (mul_mul_mem_doubleCoset_union hm (mul_mem hb₂ hb₃) hw).imp
+  exact (mul_mul_mem_doubleCoset_union v hm (mul_mem hb₂ hb₃) hw).imp
     (DoubleCoset.mul_mul_mem_doubleCoset hb₁ · hb₄)
     (DoubleCoset.mul_mul_mem_doubleCoset hb₁ · hb₄)
 
@@ -243,7 +243,7 @@ not preserve the Iwahori subgroup of `GL_(n+1)`. -/
 theorem exists_conj_notMem_map_iwahori_of_eq_affineSimpleReflection (hn : n ≠ 0) :
     ∃ g ∈ I[v, n + 1], m * g * (m : GL (Fin (n + 1)) K)⁻¹ ∉ I[v, n + 1] := by
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
-  obtain ⟨d, -, hd⟩ := exists_eq_diagonal_mul_permutationGL_swap hm
+  obtain ⟨d, -, hd⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
   have hc := hd (affineSimpleRootIndex n s).1
   simp only [toAdd_affineSimpleReflection_left, hab, ite_true, ite_false, zero_sub] at hc
   refine ⟨transvectionUnit hab (d (affineSimpleRootIndex n s).1),
@@ -283,17 +283,17 @@ private noncomputable def monomialToAffineWeyl (n : ℕ) :
 private theorem coe_monomialToAffineWeyl (g : (monomialGL K n).subgroupOf G₁[v, n]) :
     (monomialToAffineWeyl.{u} v n g).val =
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} n
-        (monomialToIwahoriWeyl v ⟨g.val.val, g.property⟩)).val :=
+        (monomialToIwahoriWeyl v ⟨g.val.val, Subgroup.mem_subgroupOf.1 g.property⟩)).val :=
+  -- This evaluates the composite which defines `monomialToAffineWeyl`.
   rfl
 
 private theorem ker_monomialToAffineWeyl (n : ℕ) :
     (monomialToAffineWeyl.{u} v n).ker =
       (I[v, n].subgroupOf G₁[v, n]).subgroupOf ((monomialGL K n).subgroupOf G₁[v, n]) := by
   ext g
-  have h := SetLike.ext_iff.1 (ker_monomialToIwahoriWeyl v n) ⟨g.val.val, g.property⟩
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf] at h
   rw [MonoidHom.mem_ker, ← OneMemClass.coe_eq_one, coe_monomialToAffineWeyl, OneMemClass.coe_eq_one,
-    EmbeddingLike.map_eq_one_iff, h, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
+    EmbeddingLike.map_eq_one_iff, ← MonoidHom.mem_ker, ker_monomialToIwahoriWeyl]
+  simp only [Subgroup.mem_subgroupOf]
 
 private theorem monomialToAffineWeyl_surjective (hv : Function.Surjective v) (n : ℕ) :
     Function.Surjective (monomialToAffineWeyl.{u} v n) := fun w ↦ by
@@ -303,8 +303,8 @@ private theorem monomialToAffineWeyl_surjective (hv : Function.Surjective v) (n 
   have hg := v.coe_monomialGL_mem_ker_kottwitzHom_iff.2
     ((coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff.{u} _).1
       (by rw [hw']; exact w.property))
-  exact ⟨⟨⟨g, hg⟩, g.property⟩, Subtype.ext ((coe_monomialToAffineWeyl v _).trans
-    (congrArg Subtype.val hw'))⟩
+  exact ⟨⟨⟨g, hg⟩, Subgroup.mem_subgroupOf.2 g.property⟩,
+    Subtype.ext ((coe_monomialToAffineWeyl v _).trans (congrArg Subtype.val hw'))⟩
 
 private instance (n : ℕ) :
     ((I[v, n].subgroupOf G₁[v, n]).subgroupOf ((monomialGL K n).subgroupOf G₁[v, n])).Normal :=
@@ -323,7 +323,7 @@ private theorem coe_quotientMulEquivAffineWeyl_mk (hv : Function.Surjective v)
     (g : (monomialGL K n).subgroupOf G₁[v, n]) :
     (quotientMulEquivAffineWeyl.{u} v hv n (QuotientGroup.mk g)).val =
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} n
-        (monomialToIwahoriWeyl v ⟨g.val.val, g.property⟩)).val := by
+        (monomialToIwahoriWeyl v ⟨g.val.val, Subgroup.mem_subgroupOf.1 g.property⟩)).val := by
   rw [quotientMulEquivAffineWeyl, QuotientGroup.liftEquiv_mk, coe_monomialToAffineWeyl]
 
 /-- A class corresponds to an element with coordinates `w` if and only if its representatives have
@@ -333,7 +333,7 @@ private theorem coe_quotientMulEquivAffineWeyl_mk_eq_iff (hv : Function.Surjecti
     {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)} :
     (quotientMulEquivAffineWeyl.{u} v hv n (QuotientGroup.mk g)).val =
         (diagonalExtendedAffineWeylGroupMulEquiv.{u} n w).val ↔
-      monomialToIwahoriWeyl v ⟨g.val.val, g.property⟩ = w := by
+      monomialToIwahoriWeyl v ⟨g.val.val, Subgroup.mem_subgroupOf.1 g.property⟩ = w := by
   rw [coe_quotientMulEquivAffineWeyl_mk, Subtype.val_inj, EmbeddingLike.apply_eq_iff_eq]
 
 /-- **Generation by the Iwahori subgroup and monomial matrices.** For every valuation `v : K → ℤᵐ⁰`,
@@ -354,10 +354,13 @@ theorem closure_map_iwahori_union_monomialGL_eq_top (n : ℕ) :
     group
   have hg : g = a' * (a'⁻¹ * g * b'⁻¹) * b' := by group
   rw [hg]
-  refine mul_mem (mul_mem (Subgroup.subset_closure (.inl (hle ha))) (Subgroup.subset_closure
-    (.inr ?_))) (Subgroup.subset_closure (.inl (hle hb)))
-  rw [SetLike.mem_coe, Subgroup.mem_subgroupOf, hm]
-  exact diagGL_mul_permutationGL_mem_monomialGL d σ
+  have hmem : (a'⁻¹ * g * b'⁻¹).val ∈ monomialGL K n := by
+    rw [hm]
+    exact diagGL_mul_permutationGL_mem_monomialGL d σ
+  exact mul_mem (mul_mem
+    (Subgroup.subset_closure (.inl (Subgroup.mem_subgroupOf.2 (hle ha))))
+    (Subgroup.subset_closure (.inr (Subgroup.mem_subgroupOf.2 hmem))))
+    (Subgroup.subset_closure (.inl (Subgroup.mem_subgroupOf.2 (hle hb))))
 
 /-- The classes with the coordinates of a simple reflection generate the Weyl group. -/
 private theorem closure_simple (hv : Function.Surjective v) (n : ℕ) :
@@ -395,10 +398,11 @@ noncomputable def affineTitsSystem (hv : Function.Surjective v) (n : ℕ) :
     obtain ⟨-, s, hs⟩ := hq
     have hs := (coe_quotientMulEquivAffineWeyl_mk_eq_iff v hv).1 hs
     refine ⟨g, rfl, ?_⟩
-    have h : (⟨g.val.val, g.property⟩ * ⟨g.val.val, g.property⟩ : monomialGL K (n + 1)) ∈
-        (monomialToIwahoriWeyl v).ker := by
+    let m : monomialGL K (n + 1) := ⟨g.val.val, Subgroup.mem_subgroupOf.1 g.property⟩
+    have h : m * m ∈ (monomialToIwahoriWeyl v).ker := by
       rw [MonoidHom.mem_ker, map_mul, hs, affineSimpleReflection_mul_self]
-    rwa [ker_monomialToIwahoriWeyl] at h
+    rw [ker_monomialToIwahoriWeyl, Subgroup.mem_subgroupOf, Subgroup.coe_mul] at h
+    rwa [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_mul]
   mul_doubleCoset_subset q hq := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨-, s, hs⟩ := hq
@@ -406,17 +410,21 @@ noncomputable def affineTitsSystem (hv : Function.Surjective v) (n : ℕ) :
     refine ⟨g, rfl, fun w ↦ ?_⟩
     have hle := v.map_iwahori_le_ker_kottwitzHom (n + 1)
     rintro _ ⟨x, hx, y, hy, rfl⟩
-    have h := doubleCoset_mul_doubleCoset_subset_of_eq_affineSimpleReflection hs w.property
+    beta_reduce
+    rw [Set.mem_union, Subgroup.mem_doubleCoset_subgroupOf_iff hle,
+      Subgroup.mem_doubleCoset_subgroupOf_iff hle]
+    simp only [Subgroup.coe_mul]
+    exact v.doubleCoset_mul_doubleCoset_subset_of_eq_affineSimpleReflection hs
+      (Subgroup.mem_subgroupOf.1 w.property)
       (Set.mul_mem_mul ((Subgroup.mem_doubleCoset_subgroupOf_iff hle).1 hx)
         ((Subgroup.mem_doubleCoset_subgroupOf_iff hle).1 hy))
-    exact h.imp (Subgroup.mem_doubleCoset_subgroupOf_iff hle).2
-      (Subgroup.mem_doubleCoset_subgroupOf_iff hle).2
   exists_conj_not_mem q hq := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨hn, s, hs⟩ := hq
     have hs := (coe_quotientMulEquivAffineWeyl_mk_eq_iff v hv).1 hs
-    obtain ⟨x, hx, h⟩ := exists_conj_notMem_map_iwahori_of_eq_affineSimpleReflection hs hn
-    exact ⟨g, rfl, ⟨⟨x, v.map_iwahori_le_ker_kottwitzHom _ hx⟩, hx⟩, h⟩
+    obtain ⟨x, hx, h⟩ := v.exists_conj_notMem_map_iwahori_of_eq_affineSimpleReflection hs hn
+    refine ⟨g, rfl, ⟨⟨x, v.map_iwahori_le_ker_kottwitzHom _ hx⟩, Subgroup.mem_subgroupOf.2 hx⟩, ?_⟩
+    rwa [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
 
 /-! ### The Weyl group and the simple reflections -/
 
@@ -486,7 +494,8 @@ def affineTitsSystemLift {u : Kˣ} (hu : v.ord (u : K) = 1)
   ⟨⟨iwahoriWeylLift u w, (v.coe_monomialGL_mem_ker_kottwitzHom_iff
       (g := ⟨_, u.iwahoriWeylLift_mem_monomialGL w⟩)).2 <| by
         rwa [monomialToIwahoriWeyl_iwahoriWeylLift v u hu]⟩,
-    (v.affineTitsSystem_subgroupN hv n).ge (u.iwahoriWeylLift_mem_monomialGL w)⟩
+    (v.affineTitsSystem_subgroupN hv n).ge
+      (Subgroup.mem_subgroupOf.2 (u.iwahoriWeylLift_mem_monomialGL w))⟩
 
 /-- The underlying matrix of the lift is `TauCeti.GeneralLinear.iwahoriWeylLift u w`. -/
 @[simp]
