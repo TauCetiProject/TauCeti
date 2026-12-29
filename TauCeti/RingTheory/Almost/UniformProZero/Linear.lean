@@ -82,19 +82,9 @@ theorem isUniformlyAlmostProZero_whiskerRight (hf : S.IsUniformAlmostProIso g c 
   intro k n ε hε
   obtain ⟨s, hs, hs'⟩ := hf.exists_scaledInverse k n hε
   let u := (homOfLE (Nat.le_add_right n (c k))).op
-  have h₁ : α.app (op (n + c k)) ≫ H.map s =
-      (g k * ε) • ((Functor.const ℕᵒᵖ).obj L ⋙ H).map u := by
-    simpa [α, H.map_smul] using congrArg H.map hs
-  have h₂ : H.map s ≫ α.app (op n) = (g k * ε) • (F ⋙ H).map u := by
-    simpa [α, H.map_smul] using congrArg H.map hs'
-  constructor
-  · have hι : (kernel.ι α).app (op (n + c k)) ≫ α.app (op (n + c k)) = 0 := by
-      simp [← NatTrans.comp_app]
-    apply (cancel_mono ((kernel.ι α).app (op n))).mp
-    simpa [reassoc_of% hι] using congrArg ((kernel.ι α).app (op (n + c k)) ≫ ·) h₁.symm
-  · have hπ : α.app (op n) ≫ (cokernel.π α).app (op n) = 0 := by
-      simp [← NatTrans.comp_app]
-    apply (cancel_epi ((cokernel.π α).app (op (n + c k)))).mp
-    simpa [hπ, -Functor.comp_map] using congrArg (· ≫ (cokernel.π α).app (op n)) h₂.symm
+  obtain ⟨h₁, h₂⟩ := f.whiskerRight_scaledInverse_of_map_smul u hs hs' H
+    (fun φ ↦ H.map_smul (g k * ε) φ)
+  exact ⟨α.smul_kernel_map_eq_zero_of_app_comp u h₁,
+    α.smul_cokernel_map_eq_zero_of_comp_app u h₂⟩
 
 end TauCeti.Almost.BasicSetup.IsUniformAlmostProIso

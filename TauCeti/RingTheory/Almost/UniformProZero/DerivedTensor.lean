@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
+public import TauCeti.Algebra.Category.ModuleCat.Tower.DerivedTensor
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
 public import TauCeti.RingTheory.Almost.UniformProZero.Linear
 
@@ -33,34 +33,6 @@ universe w u
 variable {V : Type u} [CommRing V] [HasDerivedCategory.{w} (ModuleCat.{u} V)]
   {F : ModuleTower.{u} V}
 
-namespace DerivedCategory
-
-/-- The comparison from the constant tower on `Hⁱ(K)` to the tower of `Hⁱ(K ⊗ᴸ[V] Fₙ)`
-induced by compatible maps `fₙ : V → Fₙ`. The source is identified using the right unitor
-of the derived tensor product. -/
-noncomputable def toDerivedTensorCohomologyTower (K : DerivedCategory (ModuleCat.{u} V))
-    (i : ℤ) (f : (Functor.const ℕᵒᵖ).obj (ModuleCat.of V V) ⟶ F) :
-    (Functor.const ℕᵒᵖ).obj ((homologyFunctor _ i).obj K) ⟶
-      F ⋙ singleFunctor _ 0 ⋙ (derivedTensor _).obj K ⋙ homologyFunctor _ i :=
-  (Functor.const ℕᵒᵖ).map ((homologyFunctor _ i).map ((derivedTensorRightUnitor _).inv.app K)) ≫
-    (Functor.constComp ℕᵒᵖ (ModuleCat.of V V)
-      (singleFunctor _ 0 ⋙ (derivedTensor _).obj K ⋙ homologyFunctor _ i)).inv ≫
-    Functor.whiskerRight f _
-
-@[simp]
-theorem toDerivedTensorCohomologyTower_app (K : DerivedCategory (ModuleCat.{u} V))
-    (i : ℤ) (f : (Functor.const ℕᵒᵖ).obj (ModuleCat.of V V) ⟶ F) (n : ℕᵒᵖ) :
-    (K.toDerivedTensorCohomologyTower i f).app n =
-      (homologyFunctor _ i).map ((derivedTensorRightUnitor _).inv.app K) ≫
-        (homologyFunctor _ i).map (((derivedTensor _).obj K).map
-          ((singleFunctor _ 0).map (f.app n))) := by
-  simp only [toDerivedTensorCohomologyTower, NatTrans.comp_app, Functor.const_map_app,
-    Functor.constComp_inv_app, Functor.whiskerRight_app, Functor.comp_map]
-  -- The source of the identity is written using the composite with the constant functor.
-  erw [Category.id_comp]
-
-end DerivedCategory
-
 namespace TauCeti.Almost.BasicSetup.IsUniformAlmostProIso
 
 /-- **Uniform annihilation survives derived tensor products** (Bhatt, Remark 4.3).
@@ -74,7 +46,7 @@ theorem isUniformlyAlmostProZero_derivedTensor {S : BasicSetup V} {g : ℕ → V
   let H := singleFunctor (ModuleCat.{u} V) 0 ⋙ (derivedTensor _).obj K ⋙ homologyFunctor _ i
   obtain ⟨hker, hcoker⟩ := hf.isUniformlyAlmostProZero_whiskerRight H
   -- Identifying the source by the unitor changes both towers by isomorphisms.
-  rw [toDerivedTensorCohomologyTower, ← Category.assoc]
+  rw [toDerivedTensorCohomologyTower_eq_comp_whiskerRight]
   exact ⟨hker.of_mono (kernelIsIsoComp _ _).hom, hcoker.of_mono (cokernelEpiComp _ _).hom⟩
 
 end TauCeti.Almost.BasicSetup.IsUniformAlmostProIso
