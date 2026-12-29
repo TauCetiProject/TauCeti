@@ -81,6 +81,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   a continuous action of a compact monoid, together with the restricted continuous action on it.
 * `TauCeti.exists_isOpen_forall_smul_mem_subset`: under a continuous action of a compact monoid,
   every neighbourhood of a fixed point contains an invariant open neighbourhood.
+* `TauCeti.exists_isOpen_forall_smul_mem_subset_of_eventually`: for a group acting by
+  homeomorphisms, a point has an invariant open neighbourhood in any set containing the orbits of
+  all nearby points.
 * `Continuous.isCompact_orbit`: every orbit of a compact space with continuous orbit map is
   compact.
 * `IsCompact.exists_isCompact_superset_forall_smul_mem_iff`: under a group action of a compact
@@ -734,5 +737,22 @@ theorem exists_isOpen_forall_smul_mem_subset {G X : Type*} [Monoid G] [MulAction
     fun _ hy ↦ interior_subset (TopologicalSpace.Opens.invariantCore_le G U hy)⟩
   rw [hx g]
   exact mem_interior_iff_mem_nhds.2 hs
+
+open scoped Topology in
+/-- **Invariant neighbourhoods from small orbits.** Let a group act by homeomorphisms. If the orbits
+of all points near `x` lie in `s`, then `x` has an invariant open neighbourhood contained in `s`:
+the interior of the set of points whose orbit lies in `s`. For a jointly continuous action of a
+compact monoid see `TauCeti.exists_isOpen_forall_smul_mem_subset` above. -/
+theorem exists_isOpen_forall_smul_mem_subset_of_eventually {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ContinuousConstSMul G X] {x : X} {s : Set X}
+    (hs : ∀ᶠ y in 𝓝 x, ∀ g : G, g • y ∈ s) :
+    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ W ⊆ s := by
+  refine ⟨interior {y | ∀ g : G, g • y ∈ s}, isOpen_interior, mem_interior_iff_mem_nhds.2 hs,
+    fun g y hy ↦ ?_, fun y hy ↦ by simpa using interior_subset hy 1⟩
+  rw [mem_interior_iff_mem_nhds] at hy ⊢
+  have h := (continuous_const_smul g⁻¹).continuousAt (x := g • y)
+  rw [ContinuousAt, inv_smul_smul] at h
+  filter_upwards [h hy] with z hz k
+  simpa [mul_smul] using hz (k * g)
 
 end TauCeti
