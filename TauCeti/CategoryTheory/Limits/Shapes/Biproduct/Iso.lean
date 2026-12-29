@@ -13,11 +13,14 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 In a category with zero morphisms, a family of objects which is pointwise isomorphic to a family
 with a biproduct has a biproduct. The index type is arbitrary, and no other biproduct has to exist.
 Mathlib's `CategoryTheory.Limits.hasBinaryBiproduct_of_iso` is the binary case, and
-`CategoryTheory.Limits.biproduct.mapIso` compares the two biproducts once both exist.
+`CategoryTheory.Limits.biproduct.mapIso` compares the two biproducts once both exist. For two
+biproducts given by bilimit bicones, `CategoryTheory.Limits.Bicone.IsBilimit.mapIso` does the same.
 
 ## Main results
 
 * `TauCeti.hasBiproduct_of_iso`
+* `CategoryTheory.Limits.Bicone.IsBilimit.mapIso`, with its composites with the projections and
+  inclusions
 -/
 
 public section
@@ -51,3 +54,38 @@ theorem hasBiproduct_of_iso {J : Type w} {f g : J → C} [HasBiproduct f] (e : �
         (Cocone.ext (Iso.refl _) (fun _ ↦ by simp [b, d]))⟩⟩
 
 end TauCeti
+
+namespace CategoryTheory.Limits.Bicone.IsBilimit
+
+variable {C J : Type*} [Category* C] [HasZeroMorphisms C] {f g : J → C} {b : Bicone f}
+  {b' : Bicone g}
+
+/-- The isomorphism between the points of two bilimit bicones given by isomorphisms of the summands.
+It is the version for bicones of `CategoryTheory.Limits.biproduct.mapIso`. -/
+def mapIso (hb : b.IsBilimit) (hb' : b'.IsBilimit) (φ : ∀ j, f j ≅ g j) : b.pt ≅ b'.pt :=
+  hb.isLimit.conePointsIsoOfNatIso hb'.isLimit (Discrete.natIso fun j ↦ φ j.as)
+
+@[reassoc (attr := simp)]
+theorem mapIso_hom_π (hb : b.IsBilimit) (hb' : b'.IsBilimit) (φ : ∀ j, f j ≅ g j) (j : J) :
+    (hb.mapIso hb' φ).hom ≫ b'.π j = b.π j ≫ (φ j).hom :=
+  hb.isLimit.conePointsIsoOfNatIso_hom_comp hb'.isLimit (Discrete.natIso fun j ↦ φ j.as) ⟨j⟩
+
+@[reassoc (attr := simp)]
+theorem ι_mapIso_hom (hb : b.IsBilimit) (hb' : b'.IsBilimit) (φ : ∀ j, f j ≅ g j) (j : J) :
+    b.ι j ≫ (hb.mapIso hb' φ).hom = (φ j).hom ≫ b'.ι j := by
+  refine hb'.isLimit.hom_ext fun ⟨k⟩ ↦ ?_
+  obtain rfl | h := eq_or_ne j k
+  · simp
+  · simp [bicone_ι_π_ne b' h, bicone_ι_π_ne_assoc b h]
+
+@[simp]
+theorem mapIso_symm (hb : b.IsBilimit) (hb' : b'.IsBilimit) (φ : ∀ j, f j ≅ g j) :
+    (hb.mapIso hb' φ).symm = hb'.mapIso hb fun j ↦ (φ j).symm :=
+  (rfl)
+
+@[simp]
+theorem mapIso_inv (hb : b.IsBilimit) (hb' : b'.IsBilimit) (φ : ∀ j, f j ≅ g j) :
+    (hb.mapIso hb' φ).inv = (hb'.mapIso hb fun j ↦ (φ j).symm).hom :=
+  (rfl)
+
+end CategoryTheory.Limits.Bicone.IsBilimit
