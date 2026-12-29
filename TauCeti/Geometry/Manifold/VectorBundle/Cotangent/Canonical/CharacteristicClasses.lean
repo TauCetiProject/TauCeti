@@ -71,113 +71,44 @@ theorem firstChernClass_tangentSpace_prod
         TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.snd : C(M₁ × M₂, M₂))) 2
           (firstChernClass E₂ (TangentSpace 𝓘(ℂ, E₂) : M₂ → Type)) := by
   let : FiberBundle E₁
-      ((Prod.fst : M₁ × M₂ → M₁) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) :=
-    FiberBundle.pullback (⟨Prod.fst, continuous_fst⟩ : C(M₁ × M₂, M₁))
+      ((⇑(ContinuousMap.fst : C(M₁ × M₂, M₁))) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) :=
+    FiberBundle.pullback (ContinuousMap.fst : C(M₁ × M₂, M₁))
   let : VectorBundle ℂ E₁
-      ((Prod.fst : M₁ × M₂ → M₁) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) :=
-    VectorBundle.pullback ℂ (⟨Prod.fst, continuous_fst⟩ : C(M₁ × M₂, M₁))
+      ((⇑(ContinuousMap.fst : C(M₁ × M₂, M₁))) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) :=
+    VectorBundle.pullback ℂ (ContinuousMap.fst : C(M₁ × M₂, M₁))
   let : FiberBundle E₂
-      ((Prod.snd : M₁ × M₂ → M₂) *ᵖ (TangentSpace 𝓘(ℂ, E₂))) :=
-    FiberBundle.pullback (⟨Prod.snd, continuous_snd⟩ : C(M₁ × M₂, M₂))
+      ((⇑(ContinuousMap.snd : C(M₁ × M₂, M₂))) *ᵖ (TangentSpace 𝓘(ℂ, E₂))) :=
+    FiberBundle.pullback (ContinuousMap.snd : C(M₁ × M₂, M₂))
   let : VectorBundle ℂ E₂
-      ((Prod.snd : M₁ × M₂ → M₂) *ᵖ (TangentSpace 𝓘(ℂ, E₂))) :=
-    VectorBundle.pullback ℂ (⟨Prod.snd, continuous_snd⟩ : C(M₁ × M₂, M₂))
-  let : TopologicalSpace (TotalSpace E₁
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₁) p.1)) :=
-    Pullback.TotalSpace.topologicalSpace E₁ (TangentSpace 𝓘(ℂ, E₁)) Prod.fst
-  let : TopologicalSpace (TotalSpace E₂
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₂) p.2)) :=
-    Pullback.TotalSpace.topologicalSpace E₂ (TangentSpace 𝓘(ℂ, E₂)) Prod.snd
-  let : FiberBundle E₁ (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₁) p.1) :=
-    FiberBundle.pullback (F := E₁) (E := TangentSpace 𝓘(ℂ, E₁))
-      (⟨Prod.fst, continuous_fst⟩ : C(M₁ × M₂, M₁))
-  let : VectorBundle ℂ E₁ (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₁) p.1) :=
-    VectorBundle.pullback ℂ (F := E₁) (E := TangentSpace 𝓘(ℂ, E₁))
-      (⟨Prod.fst, continuous_fst⟩ : C(M₁ × M₂, M₁))
-  let : FiberBundle E₂ (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₂) p.2) :=
-    FiberBundle.pullback (F := E₂) (E := TangentSpace 𝓘(ℂ, E₂))
-      (⟨Prod.snd, continuous_snd⟩ : C(M₁ × M₂, M₂))
-  let : VectorBundle ℂ E₂ (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₂) p.2) :=
-    VectorBundle.pullback ℂ (F := E₂) (E := TangentSpace 𝓘(ℂ, E₂))
-      (⟨Prod.snd, continuous_snd⟩ : C(M₁ × M₂, M₂))
-  let : TopologicalSpace (TotalSpace (E₁ × E₂)
-      (fun p : M₁ × M₂ ↦
-        TangentSpace 𝓘(ℂ, E₁) p.1 × TangentSpace 𝓘(ℂ, E₂) p.2)) :=
-    FiberBundle.Prod.topologicalSpace E₁
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₁) p.1) E₂
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₂) p.2)
-  let : FiberBundle (E₁ × E₂) (fun p : M₁ × M₂ ↦
-      TangentSpace 𝓘(ℂ, E₁) p.1 × TangentSpace 𝓘(ℂ, E₂) p.2) := inferInstance
-  let : VectorBundle ℂ (E₁ × E₂) (fun p : M₁ × M₂ ↦
-      TangentSpace 𝓘(ℂ, E₁) p.1 × TangentSpace 𝓘(ℂ, E₂) p.2) := inferInstance
+      ((⇑(ContinuousMap.snd : C(M₁ × M₂, M₂))) *ᵖ (TangentSpace 𝓘(ℂ, E₂))) :=
+    VectorBundle.pullback ℂ (ContinuousMap.snd : C(M₁ × M₂, M₂))
+  have hpair := (contMDiff_equivTangentBundleProd
+    (I := 𝓘(ℂ, E₁)) (I' := 𝓘(ℂ, E₂)) (M := M₁) (M' := M₂) (n := 0)).continuous
+  have hproj := FiberBundle.continuous_proj (E₁ × E₂)
+    (TangentSpace (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) : M₁ × M₂ → Type)
   have hprod : Continuous fun v :
       TangentBundle (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) (M₁ × M₂) ↦
       TotalSpace.mk' (E₁ × E₂)
-        (E := ((Prod.fst : M₁ × M₂ → M₁) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) ×ᵇ
-          ((Prod.snd : M₁ × M₂ → M₂) *ᵖ (TangentSpace 𝓘(ℂ, E₂)))) v.proj
-        (Manifold.tangentSpaceProdEquiv v.proj v.snd) := by
-    have hpair := (contMDiff_equivTangentBundleProd
-      (I := 𝓘(ℂ, E₁)) (I' := 𝓘(ℂ, E₂)) (M := M₁) (M' := M₂) (n := 0)).continuous
-    have hfirst : Continuous fun v :
-        TangentBundle (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) (M₁ × M₂) ↦
-        (equivTangentBundleProd 𝓘(ℂ, E₁) M₁ 𝓘(ℂ, E₂) M₂ v).1 := hpair.fst
-    have hsecond : Continuous fun v :
-        TangentBundle (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) (M₁ × M₂) ↦
-        (equivTangentBundleProd 𝓘(ℂ, E₁) M₁ 𝓘(ℂ, E₂) M₂ v).2 := hpair.snd
-    have hfst : Continuous fun v :
-        TangentBundle (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) (M₁ × M₂) ↦
-        (⟨v.proj, (equivTangentBundleProd 𝓘(ℂ, E₁) M₁ 𝓘(ℂ, E₂) M₂ v).1.snd⟩ :
-          TotalSpace E₁ ((Prod.fst : M₁ × M₂ → M₁) *ᵖ
-            (TangentSpace 𝓘(ℂ, E₁)))) :=
-      (inducing_pullbackTotalSpaceEmbedding E₁ (TangentSpace 𝓘(ℂ, E₁)) Prod.fst).continuous_iff.2
-        ((FiberBundle.continuous_proj (E₁ × E₂)
-          (TangentSpace (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)))).prodMk hfirst)
-    have hsnd : Continuous fun v :
-        TangentBundle (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) (M₁ × M₂) ↦
-        (⟨v.proj, (equivTangentBundleProd 𝓘(ℂ, E₁) M₁ 𝓘(ℂ, E₂) M₂ v).2.snd⟩ :
-          TotalSpace E₂ ((Prod.snd : M₁ × M₂ → M₂) *ᵖ
-            (TangentSpace 𝓘(ℂ, E₂)))) :=
-      (inducing_pullbackTotalSpaceEmbedding E₂ (TangentSpace 𝓘(ℂ, E₂)) Prod.snd).continuous_iff.2
-        ((FiberBundle.continuous_proj (E₁ × E₂)
-          (TangentSpace (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)))).prodMk hsecond)
-    exact ((FiberBundle.Prod.isInducing_diag E₁
-      ((Prod.fst : M₁ × M₂ → M₁) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) E₂
-      ((Prod.snd : M₁ × M₂ → M₂) *ᵖ (TangentSpace 𝓘(ℂ, E₂)))).continuous_iff.2
-      (hfst.prodMk hsnd)).congr fun v ↦ by
-        rw [Manifold.tangentSpaceProdEquiv_apply]
-        cases v
-        rfl
+        (E := ((⇑(ContinuousMap.fst : C(M₁ × M₂, M₁))) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) ×ᵇ
+          ((⇑(ContinuousMap.snd : C(M₁ × M₂, M₂))) *ᵖ (TangentSpace 𝓘(ℂ, E₂)))) v.proj
+        (Manifold.tangentSpaceProdEquiv v.proj v.snd) :=
+    FiberBundle.Prod.continuous_iff.2
+      ⟨Bundle.Pullback.continuous_iff.2 ⟨hproj, hpair.fst.congr fun v ↦ by
+          simp only [Manifold.tangentSpaceProdEquiv_apply, equivTangentBundleProd_apply]
+          exact (Pullback.lift_mk _ _ _).symm⟩,
+        Bundle.Pullback.continuous_iff.2 ⟨hproj, hpair.snd.congr fun v ↦ by
+          simp only [Manifold.tangentSpaceProdEquiv_apply, equivTangentBundleProd_apply]
+          exact (Pullback.lift_mk _ _ _).symm⟩⟩
   have htangent :
       firstChernClass (E₁ × E₂)
           (TangentSpace (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) : M₁ × M₂ → Type) =
-        firstChernClass (E₁ × E₂) (fun p : M₁ × M₂ ↦
-          TangentSpace 𝓘(ℂ, E₁) p.1 × TangentSpace 𝓘(ℂ, E₂) p.2) :=
+        firstChernClass (E₁ × E₂)
+          (((⇑(ContinuousMap.fst : C(M₁ × M₂, M₁))) *ᵖ (TangentSpace 𝓘(ℂ, E₁))) ×ᵇ
+            ((⇑(ContinuousMap.snd : C(M₁ × M₂, M₂))) *ᵖ (TangentSpace 𝓘(ℂ, E₂)))) :=
     firstChernClass_eq_of_fiberwise
-      (F' := E₁ × E₂)
-      (E' := (TangentSpace (𝓘(ℂ, E₁).prod 𝓘(ℂ, E₂)) : M₁ × M₂ → Type))
-      (F := E₁ × E₂)
-      (E := fun p : M₁ × M₂ ↦
-        TangentSpace 𝓘(ℂ, E₁) p.1 × TangentSpace 𝓘(ℂ, E₂) p.2)
       (φ := fun p ↦ Manifold.tangentSpaceProdEquiv p) hprod
-  have hfstC : firstChernClass E₁
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₁) p.1) =
-      TopCat.singularCohomologyMap
-        (TopCat.ofHom (ContinuousMap.fst : C(M₁ × M₂, M₁))) 2
-        (firstChernClass E₁ (TangentSpace 𝓘(ℂ, E₁) : M₁ → Type)) := by
-    change firstChernClass E₁
-      ((⇑(ContinuousMap.fst : C(M₁ × M₂, M₁))) *ᵖ
-        (TangentSpace 𝓘(ℂ, E₁) : M₁ → Type)) = _
-    exact firstChernClass_pullback (ContinuousMap.fst : C(M₁ × M₂, M₁))
-  have hsndC : firstChernClass E₂
-      (fun p : M₁ × M₂ ↦ TangentSpace 𝓘(ℂ, E₂) p.2) =
-      TopCat.singularCohomologyMap
-        (TopCat.ofHom (ContinuousMap.snd : C(M₁ × M₂, M₂))) 2
-        (firstChernClass E₂ (TangentSpace 𝓘(ℂ, E₂) : M₂ → Type)) := by
-    change firstChernClass E₂
-      ((⇑(ContinuousMap.snd : C(M₁ × M₂, M₂))) *ᵖ
-        (TangentSpace 𝓘(ℂ, E₂) : M₂ → Type)) = _
-    exact firstChernClass_pullback (ContinuousMap.snd : C(M₁ × M₂, M₂))
-  rw [htangent, firstChernClass_prod_eq_add, hfstC, hsndC]
+  rw [htangent, firstChernClass_prod_eq_add, firstChernClass_pullback,
+    firstChernClass_pullback]
 
 /-- The lower integral homology of the Riemann sphere is projective. -/
 private theorem projective_singularHomology_onePoint_lt_two :
@@ -245,15 +176,14 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
     ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
   let : ∀ x : M, ContinuousSMul ℝ (TangentSpace 𝓘(ℂ, E) x) :=
     VectorBundle.continuousSMul ℝ E (TangentSpace 𝓘(ℂ, E))
-  obtain ⟨g, hI⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+  obtain ⟨g, hI, hnorm, -⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
     (B := M) (X := E) (H := E) (IB := 𝓘(ℝ, E)) (n := ⊤) (F := E)
     (V := TangentSpace 𝓘(ℂ, E))
   let : RiemannianBundle (TangentSpace 𝓘(ℂ, E) : M → Type) :=
     ⟨g.toRiemannianMetric⟩
   let : ∀ x : M, InnerProductSpace ℂ (TangentSpace 𝓘(ℂ, E) x) :=
     g.complexInnerProductSpace hI
-  let : IsContinuousRiemannianBundle E (TangentSpace 𝓘(ℂ, E) : M → Type) :=
-    ⟨⟨g.inner, g.contMDiff.continuous, g.inner_eq⟩⟩
+  have : ContinuousFiberNorm E (TangentSpace 𝓘(ℂ, E) : M → Type) := hnorm
   have hdual :
       firstChernClass E (TangentSpace 𝓘(ℂ, E) : M → Type) =
         -firstChernClass (StrongDual ℂ E)
@@ -312,15 +242,14 @@ theorem tangentStiefelWhitneyClass_two_eq_canonicalClass_modTwo
     ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
   let : ∀ x : M, ContinuousSMul ℝ (TangentSpace 𝓘(ℂ, E) x) :=
     VectorBundle.continuousSMul ℝ E (TangentSpace 𝓘(ℂ, E))
-  obtain ⟨gC, hI⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+  obtain ⟨gC, hI, hnorm, -⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
     (B := M) (X := E) (H := E) (IB := 𝓘(ℝ, E)) (n := ⊤) (F := E)
     (V := TangentSpace 𝓘(ℂ, E))
   let : RiemannianBundle (TangentSpace 𝓘(ℂ, E) : M → Type) :=
     ⟨gC.toRiemannianMetric⟩
   let : ∀ x : M, InnerProductSpace ℂ (TangentSpace 𝓘(ℂ, E) x) :=
     gC.complexInnerProductSpace hI
-  let : IsContinuousRiemannianBundle E (TangentSpace 𝓘(ℂ, E) : M → Type) :=
-    ⟨⟨gC.inner, gC.contMDiff.continuous, gC.inner_eq⟩⟩
+  have : ContinuousFiberNorm E (TangentSpace 𝓘(ℂ, E) : M → Type) := hnorm
   let φ : ∀ x : M, TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
     TangentSpace.complexToRealEquiv
   have hφ : Continuous fun v : TangentBundle 𝓘(ℂ, E) M ↦
@@ -414,14 +343,6 @@ theorem tangentStiefelWhitneyClass_two_ne_zero_of_canonicalClass_addOrderOf_eq_t
 
 /-! ### The native `ℙ¹ × ℙ¹` consumer -/
 
-/-- The first ruling `x ↦ (x, p)` of `ℙ¹ × ℙ¹`. -/
-def onePointProdFirstRuling (p : OnePoint ℂ) : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) :=
-  (ContinuousMap.id (OnePoint ℂ)).prodMk (ContinuousMap.const (OnePoint ℂ) p)
-
-/-- The second ruling `x ↦ (p, x)` of `ℙ¹ × ℙ¹`. -/
-def onePointProdSecondRuling (p : OnePoint ℂ) : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) :=
-  (ContinuousMap.const (OnePoint ℂ) p).prodMk (ContinuousMap.id (OnePoint ℂ))
-
 /-- `ℙ¹ × ℙ¹` as a charted space on the model `ℂ × ℂ` itself rather than on `ModelProd ℂ ℂ`. -/
 local instance onePointProdChartedSpaceSelf :
     ChartedSpace (ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ) :=
@@ -439,11 +360,22 @@ local instance onePointProdIsManifoldRealSelf :
   IsManifold.restrictScalars ℝ
     (inferInstance : IsManifold 𝓘(ℂ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ))
 
+/-- A degree-two class evaluates to zero against the fundamental class along a constant map. -/
+private theorem evalFundamentalClass_const (q : OnePoint ℂ)
+    (c : (TopCat.of (OnePoint ℂ)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
+    (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousMap.const (OnePoint ℂ) q) c = 0 := by
+  rw [HomologicalOrientation.evalFundamentalClass_apply,
+    HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero, map_zero]
+
 private theorem eval_firstRuling_fst (p : OnePoint ℂ)
     (c : (TopCat.of (OnePoint ℂ)).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
     (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdFirstRuling p)
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousMap.prodSwap.curry p)
         (TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.fst : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ))) 2 c) =
       (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
@@ -456,35 +388,35 @@ private theorem eval_firstRuling_snd (p : OnePoint ℂ)
     (c : (TopCat.of (OnePoint ℂ)).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
     (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdFirstRuling p)
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousMap.prodSwap.curry p)
         (TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.snd : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ))) 2 c) = 0 := by
-  rw [← HomologicalOrientation.evalFundamentalClass_comp]
-  change (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (ContinuousMap.const (OnePoint ℂ) p) c = 0
-  rw [HomologicalOrientation.evalFundamentalClass_apply,
-    HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero, map_zero]
+  rw [← HomologicalOrientation.evalFundamentalClass_comp,
+    show (ContinuousMap.snd : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ)).comp
+        (ContinuousMap.prodSwap.curry p) = ContinuousMap.const (OnePoint ℂ) p from rfl,
+    evalFundamentalClass_const]
 
 private theorem eval_secondRuling_fst (p : OnePoint ℂ)
     (c : (TopCat.of (OnePoint ℂ)).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
     (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdSecondRuling p)
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousMap.coev (OnePoint ℂ) (OnePoint ℂ) p)
         (TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.fst : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ))) 2 c) = 0 := by
-  rw [← HomologicalOrientation.evalFundamentalClass_comp]
-  change (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (ContinuousMap.const (OnePoint ℂ) p) c = 0
-  rw [HomologicalOrientation.evalFundamentalClass_apply,
-    HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero, map_zero]
+  rw [← HomologicalOrientation.evalFundamentalClass_comp,
+    show (ContinuousMap.fst : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ)).comp
+        (ContinuousMap.coev (OnePoint ℂ) (OnePoint ℂ) p) =
+      ContinuousMap.const (OnePoint ℂ) p from rfl,
+    evalFundamentalClass_const]
 
 private theorem eval_secondRuling_snd (p : OnePoint ℂ)
     (c : (TopCat.of (OnePoint ℂ)).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
     (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdSecondRuling p)
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousMap.coev (OnePoint ℂ) (OnePoint ℂ) p)
         (TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.snd : C(OnePoint ℂ × OnePoint ℂ, OnePoint ℂ))) 2 c) =
       (complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
@@ -520,7 +452,8 @@ private theorem firstChernClass_tangentSpace_onePoint_prod_self :
 /-- The canonical class of `ℙ¹ × ℙ¹` evaluates to `-2` on the first ruling. -/
 theorem canonicalClass_pairing_firstRuling_onePoint_prod (p : OnePoint ℂ) :
     ((complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdFirstRuling p)
+      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (ContinuousMap.prodSwap.curry p)
       (lineFirstChernClass
         ((ℂ × ℂ) [⋀^Fin (finrank ℂ (ℂ × ℂ))]→L[ℂ] ℂ)
         (CanonicalBundle 𝓘(ℂ, ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ))
@@ -535,7 +468,8 @@ theorem canonicalClass_pairing_firstRuling_onePoint_prod (p : OnePoint ℂ) :
 /-- The canonical class of `ℙ¹ × ℙ¹` evaluates to `-2` on the second ruling. -/
 theorem canonicalClass_pairing_secondRuling_onePoint_prod (p : OnePoint ℂ) :
     ((complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass
-      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointProdSecondRuling p)
+      Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (ContinuousMap.coev (OnePoint ℂ) (OnePoint ℂ) p)
       (lineFirstChernClass
         ((ℂ × ℂ) [⋀^Fin (finrank ℂ (ℂ × ℂ))]→L[ℂ] ℂ)
         (CanonicalBundle 𝓘(ℂ, ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ))
