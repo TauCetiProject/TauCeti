@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -37,6 +38,17 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: a point acts on the standard comodule
   by the invertible matrix it names; `TauCeti.GeneralLinear.piScalarRight_endOfPoint` is the
   pointwise form.
+* `TauCeti.GeneralLinear.corestrictStandardComodule_coact`,
+  `TauCeti.GeneralLinear.corestrictStandardComodule_coact_single`,
+  `TauCeti.GeneralLinear.corestrictStandardComodule_coact_apply` and
+  `TauCeti.GeneralLinear.basePointsRepresentation_corestrictStandardComodule`: the coaction of the
+  standard comodule corestricted along `f` is followed by `f`, and a base-valued point `g` acts
+  on it by the matrix of `g ∘ f`.
+* `TauCeti.GeneralLinear.coefficientMatrix_basisFun_corestrictStandardComodule`: its coefficient
+  matrix is the image of the generic matrix.
+* `TauCeti.GeneralLinear.corestrict_corestrictStandardComodule_eq_ofWeights`: a further
+  corestriction to a group algebra which makes that matrix diagonal is the comodule with the
+  diagonal weights.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
@@ -224,6 +236,74 @@ noncomputable def corestrictStandardComodule {H : Type*} [CommRing H] [HopfAlgeb
   let _ := standardComodule R n
   Comodule.Corestrict f.toCoalgHom
 
+/-- The corestricted standard coaction is the standard coaction followed by the coordinate
+morphism. -/
+theorem corestrictStandardComodule_coact {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) :
+    (corestrictStandardComodule R n f).coact =
+      TensorProduct.map LinearMap.id f.toLinearMap ∘ₗ standardCoact R n := by
+  rw [corestrictStandardComodule, Comodule.corestrict_coact, ← standardComodule_coact]
+  exact LinearMap.ext fun v ↦ Comodule.corestrictCoact_apply _ v
+
+/-- The corestricted standard coaction sends the `j`-th basis vector to the image of the `j`-th
+column of the generic matrix: `δ(e_j) = ∑ᵢ eᵢ ⊗ f(x_{ij})`. -/
+theorem corestrictStandardComodule_coact_single {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) (j : Fin n) :
+    (corestrictStandardComodule R n f).coact (Pi.single j 1) =
+      ∑ i, (Pi.single i (1 : R) : Fin n → R) ⊗ₜ[R] f (genericMatrix R n i j) := by
+  rw [corestrictStandardComodule_coact, LinearMap.comp_apply, standardCoact_apply_basisFun,
+    map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [TensorProduct.map_tmul, LinearMap.id_apply, genericMatrix_apply, CoalgHom.coe_toLinearMap,
+    BialgHom.coe_toCoalgHom]
+
+/-- The corestricted standard coaction of a vector `v` is `∑ᵢ eᵢ ⊗ ∑ⱼ vⱼ f(x_{ij})`. -/
+theorem corestrictStandardComodule_coact_apply {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) (v : Fin n → R) :
+    (corestrictStandardComodule R n f).coact v =
+      ∑ i, (Pi.single i (1 : R) : Fin n → R) ⊗ₜ[R] ∑ j, v j • f (genericMatrix R n i j) := by
+  conv_lhs => rw [pi_eq_sum_univ' v]
+  simp only [map_sum, map_smul, corestrictStandardComodule_coact_single, Finset.smul_sum,
+    TensorProduct.tmul_sum, TensorProduct.tmul_smul]
+  exact Finset.sum_comm
+
+/-- The coefficient matrix of the corestricted standard comodule is the image of the generic
+matrix. -/
+theorem coefficientMatrix_basisFun_corestrictStandardComodule {H : Type*} [CommRing H]
+    [HopfAlgebra R H] (f : coordinateHopfAlgebra R n →ₐc[R] H) :
+    let _ := corestrictStandardComodule R n f
+    Comodule.coefficientMatrix (C := H) (Pi.basisFun R (Fin n)) = (genericMatrix R n).map f := by
+  let _ := standardComodule R n
+  rw [← coefficientMatrix_basisFun, ← BialgHom.coe_toCoalgHom]
+  exact Comodule.coefficientMatrix_corestrict (Pi.basisFun R (Fin n)) f.toCoalgHom
+
+/-- **Weights of a corestricted standard representation.** If `g : H → R[X]` sends the matrix
+`f(x_{ij})` to the diagonal matrix of the characters `wt j`, then the standard comodule
+corestricted along `f` and then along `g` is diagonal in the standard basis, and the `j`-th basis
+vector has weight `wt j`. -/
+theorem corestrict_corestrictStandardComodule_eq_ofWeights {H X : Type*} [CommRing H]
+    [HopfAlgebra R H] (f : coordinateHopfAlgebra R n →ₐc[R] H) (g : H →ₗc[R] MonoidAlgebra R X)
+    (wt : Fin n → X)
+    (h : (genericMatrix R n).map (fun x ↦ g (f x)) =
+      Matrix.diagonal fun j ↦ MonoidAlgebra.single (wt j) 1) :
+    let _ := corestrictStandardComodule R n f
+    Comodule.Corestrict g = Comodule.ofWeights (Pi.basisFun R (Fin n)) wt := by
+  let _ := corestrictStandardComodule R n f
+  refine Comodule.corestrict_eq_ofWeights _ g wt ?_
+  rw [coefficientMatrix_basisFun_corestrictStandardComodule, Matrix.map_map, Function.comp_def, h]
+
+/-- A base-valued point `g` acts on the corestricted standard representation by multiplication
+with the matrix of its image in `GLₙ`. -/
+theorem basePointsRepresentation_corestrictStandardComodule {H : Type*} [CommRing H]
+    [HopfAlgebra R H] (f : coordinateHopfAlgebra R n →ₐc[R] H) (g : WithConv (H →ₐ[R] R))
+    (v : Fin n → R) :
+    let _ := corestrictStandardComodule R n f
+    Comodule.basePointsRepresentation (R := R) (H := H) (Fin n → R) g v =
+      (pointToGeneralLinear n (BialgHom.mapDomain f g) : Matrix (Fin n) (Fin n) R) *ᵥ v := by
+  let _ := corestrictStandardComodule R n f
+  dsimp only
+  rw [Comodule.basePointsRepresentation_corestrict f g, basePointsRepresentation_eq_mulVec]
+
 /-- A surjective coordinate morphism gives a faithful corestricted standard representation. -/
 theorem isFaithful_corestrictStandardComodule {H : Type u} [CommRing H] [HopfAlgebra R H]
     (f : coordinateHopfAlgebra R n →ₐc[R] H) (hf : Function.Surjective f) :
@@ -258,13 +338,8 @@ theorem pointToGeneralLinear_mul_map_toMatrix {H : Type*} [CommRing H] [HopfAlge
         Comodule.coefficientMatrix (C := H) b := by
   let _ := corestrictStandardComodule R n f
   dsimp only
-  have hbasisFun : Comodule.coefficientMatrix (C := H) (Pi.basisFun R (Fin n)) =
-      (genericMatrix R n).map f := by
-    let _ := standardComodule R n
-    rw [← coefficientMatrix_basisFun]
-    exact Comodule.coefficientMatrix_corestrict (Pi.basisFun R (Fin n)) f.toCoalgHom
   have h := Module.Basis.coefficientMatrix_mul_toMatrix (C := H) (Pi.basisFun R (Fin n)) b
-  rw [hbasisFun] at h
+  rw [coefficientMatrix_basisFun_corestrictStandardComodule] at h
   rw [← map_genericMatrix_eq_coe_pointToGeneralLinear]
   exact h
 
