@@ -49,9 +49,10 @@ into `L∞`. The last term is the product of `ξ_t` with the derivative at `x` o
 
 ## Main results
 
-* `TauCeti.contDiffAt_quasilinearLinearization`: the linearization is a `C^n` function of `x` at a
-  point if its coefficients along `w + e x` are, as functions of `x` with values in `L∞`. It does
-  not ask the coefficients to be continuous in the domain point outside `U`.
+* `TauCeti.contDiffAt_quasilinearLinearization`: for bounded coefficients `A`, `A'`, `G'` that are
+  continuous in `(z, y)` on `U × V`, the linearization is a `C^n` function of `x` at a point if its
+  coefficients along `w + e x` are, as functions of `x` with values in `L∞`. It does not ask the
+  coefficients to be continuous in the domain point outside `U`.
 * `TauCeti.contDiff_quasilinearSection`: the quasilinear section is `C^(n+1)` when, along `w` and
   uniformly in the domain point, `A` is uniformly `C^(n+1)` in the value and `A'` (paired with
   `b`) and `G'` are Lipschitz and uniformly `C^n`.
@@ -168,7 +169,8 @@ private theorem quasilinearLinearization_eq
   simp only [hL, h₁, h₂, h₃, h₄, hs, hA, ht, hb, hG, h₀, hT', hΨA, hΨB, hΨG', Pi.add_apply]
   simp
 
-/-- **The linearization of the quasilinear section is as smooth as its coefficients.** Let the
+/-- **The linearization of the quasilinear section is as smooth as its coefficients.** Let `A`,
+`A'`, `G'` be continuous in `(z, y)` on `U × V`, for `U` of full measure, and bounded. Let the
 coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` of the linearization at `x`, along `u = w + e x`, be
 given for `x` near `x₀` by `L∞` classes `ΨA x`, `ΨB x` and `ΨG' x`, and let the functions
 `A'(u) (e h)` be given by `ΨA' x h`, for a continuous linear map `ΨA' x`. If these four are `C^n`
@@ -197,10 +199,10 @@ theorem contDiffAt_quasilinearLinearization
       ((hm.comp x₀ hG').clm_comp (hc jetV)) |>.add (hT.clm_comp hA')) ?_
   filter_upwards [hΨA, hΨB, hΨG', hΨA'] with x h₁ h₂ h₃ h₄
   refine quasilinearLinearization_eq hU hAc hA'c hG'c hw hAC hA'K hG'K h₁ h₂ h₃ fun h ↦ ?_
+  simp only [M, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   filter_upwards [Lp.operatorMultiplication_ae (ΨA' x h) (jetT x), h₄ h, jetT_apply_ae x]
     with z h₅ h₆ h₇
-  rw [← h₆, ← h₇]
-  exact h₅
+  rw [h₅, h₆, h₇]
 
 /-- **The quasilinear section is `C^(n+1)`.** Let `e` give continuous representatives of the
 values of the elements of `X`, and let `b` be bounded and continuous. Let the coefficients `A` and

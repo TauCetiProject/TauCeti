@@ -32,12 +32,12 @@ coefficients are given only for values of `ξ` in a ball `B(0, r)`, as happens w
 map into a manifold read in a chart along a reference map.
 
 `TauCeti.exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq` says the following. Let
-the coefficients and the `gᵢ` be uniformly `C^n` in the fibre, let the linearization `D` at `ξ = 0`,
-`c = 0` be Fredholm of index less than `n`, where `n ≥ 1`, and let the functions `gᵢ(z, 0)` span its
-cokernel. Then for `c` outside a nowhere dense set, every solution `(ξ, c)` near `(0, 0)` is
-*regular*: the linearized equation at `ξ` can be solved for every right-hand side in `Lᵖ`. The
-equation and its linearization are stated almost everywhere, in terms of the coefficients
-themselves.
+the coefficients and the `gᵢ` be uniformly `C^n` in the fibre, with `A(z, 0)` bounded, let the
+linearization `D` at `ξ = 0`, `c = 0` be Fredholm of index less than `n`, where `n ≥ 1`, and let the
+functions `gᵢ(z, 0)` span its cokernel. Then for `c` outside a nowhere dense set, every solution
+`(ξ, c)` near `(0, 0)` is *regular*: the linearized equation at `ξ` can be solved for every
+right-hand side in `Lᵖ`. The equation and its linearization are stated almost everywhere, in terms
+of the coefficients themselves.
 
 **Proof.** Composing the coefficients with a cutoff in the fibre
 (`TauCeti.IsUniformlyC1On.comp_right`) makes them defined and uniformly `C¹` for all values, without
@@ -110,15 +110,13 @@ private theorem IsUniformlyC1On.exists_forall_eq_of_mem_ball {U : Set X} {r δ :
 
 end Coefficients
 
-universe u
-
-variable {V : Type u} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
   {U : Set (ℝ × ℝ)} {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} {r C : ℝ} {m n : ℕ}
 
 /-- A family `H` uniformly `C^m` on the ball `B(0, δ)`, read along the values `e x` of `x ∈ X`, is a
 `C^m` function of `x` near `0`, with values in `L^∞`. -/
-private theorem exists_contDiffAt_superposition {W : Type u} [NormedAddCommGroup W]
+private theorem exists_contDiffAt_superposition {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : ℝ} (hδ : 0 < δ)
     {H : ℝ × ℝ → V → W} (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 δ))
     (hC : ∀ z ∈ U, ∀ y ∈ ball 0 δ, ‖H z y‖ ≤ C)
@@ -133,8 +131,8 @@ private theorem exists_contDiffAt_superposition {W : Type u} [NormedAddCommGroup
   filter_upwards [E.continuous.continuousAt.preimage_mem_nhds hE0] with x hx
   filter_upwards [Lp.coeFn_superpositionTop (Lp.memLp_top_superposition hU hc hC hx),
     coeFn_toLpTop (𝕜 := ℝ) μ (e x)] with z h₁ h₂
-  rw [h₁, ← h₂]
-  rfl
+  rw [h₁]
+  simp only [E, ContinuousLinearMap.comp_apply, h₂]
 
 /-- **The linearization is a `C^m` function of the solution.** Let `A` and `G` be uniformly
 `C^(m+1)` on the ball `B(0, δ)`, and let `A₁`, `A₁'` and `G₁'` be globally defined coefficients that

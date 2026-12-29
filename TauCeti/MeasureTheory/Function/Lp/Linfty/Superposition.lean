@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.Topology.MetricSpace.Equicontinuity
@@ -18,8 +19,10 @@ import TauCeti.Topology.MetricSpace.Equicontinuity
 
 Let `H z : V → Y` be a family of maps depending on a point `z` of a measure space. The superposition
 operator (or Nemytskii operator) of `H` sends `f` to `z ↦ H z (f z)`. This file shows that it is
-`C^n` from the ball of radius `r` of `L^∞(μ, V)` to `L^∞(μ, Y)` when the family is uniformly `C^n`
-on the ball `B(0, r)` of `V` for `z` in a set `U` of full measure.
+`C^n` from the ball of radius `r` of `L^∞(μ, V)` to `L^∞(μ, Y)` when the family is jointly
+continuous, bounded and uniformly `C^n` on the ball `B(0, r)` of `V` for `z` in a set `U` of full
+measure; for `n = 0`, where uniformly `C^0` is no condition, it has to be uniformly equicontinuous
+there.
 
 The family is only assumed to be continuous in `z` on `U`, and its members are only used on
 `B(0, r)`. This is the situation of an equation on a punctured surface, read in a chart around a
@@ -29,12 +32,15 @@ and globally defined in the fibre, `BoundedContinuousFunction.contDiff_diagCLM_c
 corresponding statement on bounded continuous functions.
 
 * `MeasureTheory.Lp.superpositionTop H`: the superposition operator on `L^∞`, with junk value `0`
-  where `z ↦ H z (f z)` is not essentially bounded.
+  where `z ↦ H z (f z)` is not essentially bounded
+  (`MeasureTheory.Lp.superpositionTop_eq_toLp`, `MeasureTheory.Lp.superpositionTop_of_not_memLp`).
 * `MeasureTheory.Lp.continuousOn_superpositionTop`: it is continuous on the ball of radius `r` if
   the family is bounded and uniformly equicontinuous on `B(0, r)`.
-* `MeasureTheory.Lp.hasFDerivAt_superpositionTop`: if the family is uniformly `C¹`, its derivative
-  at `f` is multiplication by `z ↦ ∂_y H z (f z)`.
-* `MeasureTheory.Lp.contDiffOn_superpositionTop`: it is `C^n` if the family is uniformly `C^n`.
+* `MeasureTheory.Lp.hasFDerivAt_superpositionTop`: if the family is bounded and uniformly `C¹` on
+  `B(0, r)`, its derivative at `f` is multiplication by `z ↦ ∂_y H z (f z)`.
+* `MeasureTheory.Lp.contDiffOn_superpositionTop`: it is `C^n` on the ball of radius `r` if the
+  family is jointly continuous, bounded, uniformly equicontinuous and uniformly `C^n` on
+  `B(0, r)`.
 
 ## References
 
@@ -51,7 +57,7 @@ open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
-universe u
+universe u v
 
 section Defs
 
@@ -64,17 +70,23 @@ value is `0` at those `f` for which `z ↦ H z (f z)` is not essentially bounded
 def superpositionTop (H : α → V → Y) (f : Lp V ∞ μ) : Lp Y ∞ μ :=
   if h : MemLp (fun z ↦ H z (f z)) ∞ μ then h.toLp _ else 0
 
+/-- Where `z ↦ H z (f z)` is essentially bounded, the superposition operator is its class. -/
+theorem superpositionTop_eq_toLp {f : Lp V ∞ μ} (h : MemLp (fun z ↦ H z (f z)) ∞ μ) :
+    superpositionTop H f = h.toLp _ :=
+  dite_eq_left h
+
+/-- Where `z ↦ H z (f z)` is not essentially bounded, the superposition operator takes the junk
+value `0`. -/
+@[simp]
+theorem superpositionTop_of_not_memLp {f : Lp V ∞ μ} (h : ¬ MemLp (fun z ↦ H z (f z)) ∞ μ) :
+    superpositionTop H f = 0 :=
+  dite_eq_right h
+
 /-- The superposition operator is almost everywhere given by `z ↦ H z (f z)`. -/
 theorem coeFn_superpositionTop {f : Lp V ∞ μ} (h : MemLp (fun z ↦ H z (f z)) ∞ μ) :
     superpositionTop H f =ᵐ[μ] fun z ↦ H z (f z) := by
-  rw [superpositionTop, dite_eq_left h]
+  rw [superpositionTop_eq_toLp h]
   exact h.coeFn_toLp
-
-/-- The values of an element of the ball of radius `r` of `L^∞` lie in the ball `B(0, r)`. -/
-private theorem ae_mem_ball {f : Lp V ∞ μ} {r : ℝ} (hf : f ∈ ball 0 r) :
-    ∀ᵐ z ∂μ, f z ∈ ball 0 r := by
-  filter_upwards [ae_norm_le_norm_top f] with z hz
-  exact mem_ball_zero_iff.2 (hz.trans_lt (mem_ball_zero_iff.1 hf))
 
 end Defs
 
@@ -94,8 +106,8 @@ theorem memLp_top_superposition (hU : ∀ᵐ z ∂μ, z ∈ U)
     {f : Lp V ∞ μ} (hf : f ∈ ball 0 r) : MemLp (fun z ↦ H z (f z)) ∞ μ := by
   refine memLp_top_of_bound (hc.comp_aestronglyMeasurable (f := fun z ↦ (z, f z))
     (aestronglyMeasurable_id.prodMk (Lp.aestronglyMeasurable f)) ?_) C ?_
-  · filter_upwards [hU, ae_mem_ball hf] with z hz hfz using ⟨hz, hfz⟩
-  · filter_upwards [hU, ae_mem_ball hf] with z hz hfz using hC z hz _ hfz
+  · filter_upwards [hU, ae_mem_ball_of_mem_ball hf] with z hz hfz using ⟨hz, hfz⟩
+  · filter_upwards [hU, ae_mem_ball_of_mem_ball hf] with z hz hfz using hC z hz _ hfz
 
 /-- **Continuity of superposition operators on `L^∞`.** If the family `H` is jointly continuous,
 bounded and uniformly equicontinuous on `B(0, r)` for `z` in a set `U` of full measure, then its
@@ -109,7 +121,8 @@ theorem continuousOn_superpositionTop (hU : ∀ᵐ z ∂μ, z ∈ U)
   refine ⟨δ, hδ, fun g hg hgf ↦ ?_⟩
   rw [_root_.dist_eq_norm] at hgf ⊢
   refine (norm_le_of_ae_bound_top (half_pos hε).le ?_).trans_lt (half_lt_self hε)
-  filter_upwards [hU, ae_mem_ball hf, ae_mem_ball hg, coeFn_sub g f, ae_norm_le_norm_top (g - f),
+  filter_upwards [hU, ae_mem_ball_of_mem_ball hf, ae_mem_ball_of_mem_ball hg, coeFn_sub g f,
+    ae_norm_le_norm_top (g - f),
     coeFn_sub (superpositionTop H g) (superpositionTop H f),
     coeFn_superpositionTop (memLp_top_superposition hU hc hC hf),
     coeFn_superpositionTop (memLp_top_superposition hU hc hC hg)] with z hz hfz hgz h₁ h₂ h₃ h₄ h₅
@@ -158,13 +171,29 @@ theorem hasFDerivAt_superpositionTop {V Y : Type*} [NormedAddCommGroup V] [Norme
   rw [mem_ball, _root_.dist_eq_norm]
   exact h₂.trans_lt hgf
 
-/-- **Superposition operators on `L^∞` are `C^n`.** Let the family `H` be jointly continuous,
-bounded, uniformly equicontinuous and uniformly `C^n` on `B(0, r)` for `z` in a set `U` of full
-measure. Then its superposition operator is `C^n` on the ball of radius `r` of `L^∞`. For `n ≠ 0`
-uniform equicontinuity is automatic (`TauCeti.IsUniformlyC1On.uniformEquicontinuousOn`). -/
-theorem contDiffOn_superpositionTop {V Y : Type u} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {H : α → V → Y} (hU : ∀ᵐ z ∂μ, z ∈ U)
-    (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 r)) (hC : ∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C)
+/-- A superposition operator on `L^∞` is `C^(n+1)` on the ball of radius `r` if the family is
+bounded and uniformly `C¹` on `B(0, r)`, and the superposition operator of its fibre derivative is
+`C^n` there. -/
+private theorem contDiffOn_succ_superpositionTop {V Y : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {H : α → V → Y}
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hH : IsUniformlyC1On U (ball 0 r) H)
+    (hC : ∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C)
+    (h' : ContDiffOn ℝ n
+      (superpositionTop (fun z ↦ fderiv ℝ (H z)) : Lp V ∞ μ → Lp (V →L[ℝ] Y) ∞ μ) (ball 0 r)) :
+    ContDiffOn ℝ (n + 1) (superpositionTop H : Lp V ∞ μ → Lp Y ∞ μ) (ball 0 r) := by
+  have hd (f : Lp V ∞ μ) (hf : f ∈ ball 0 r) := hasFDerivAt_superpositionTop hU hH hC hf
+  refine (contDiffOn_succ_iff_fderiv_of_isOpen (n := n) isOpen_ball).2
+    ⟨fun f hf ↦ (hd f hf).differentiableAt.differentiableWithinAt, fun h ↦ absurd h (by simp), ?_⟩
+  have hM : ContDiff ℝ n (operatorMultiplication (𝕜 := ℝ) (E := V) (F := Y) (μ := μ) ∞) :=
+    ContinuousLinearMap.contDiff _
+  exact (hM.comp_contDiffOn h').congr fun f hf ↦ (hd f hf).fderiv
+
+/-- `MeasureTheory.Lp.contDiffOn_superpositionTop` with a target in a universe that contains the
+domain, which the induction on `n` needs: the fibre derivatives take values in `V →L[ℝ] Y`. -/
+private theorem contDiffOn_superpositionTop_aux {V : Type u} {Y : Type (max u v)}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {H : α → V → Y} (hU : ∀ᵐ z ∂μ, z ∈ U) (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 r))
+    (hC : ∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C)
     (hu : UniformEquicontinuousOn (fun z : U ↦ H z) (ball 0 r))
     (hH : IsUniformlyContDiffOn n U (ball 0 r) H) :
     ContDiffOn ℝ n (superpositionTop H : Lp V ∞ μ → Lp Y ∞ μ) (ball 0 r) := by
@@ -173,13 +202,27 @@ theorem contDiffOn_superpositionTop {V Y : Type u} [NormedAddCommGroup V] [Norme
   | succ n ih =>
     obtain ⟨hH₁, hH'⟩ := isUniformlyContDiffOn_succ_iff.1 hH
     obtain ⟨K, hK⟩ := hH₁.exists_norm_fderiv_le
-    have hd (f : Lp V ∞ μ) (hf : f ∈ ball 0 r) := hasFDerivAt_superpositionTop hU hH₁ hC hf
-    refine (contDiffOn_succ_iff_fderiv_of_isOpen (n := n) isOpen_ball).2
-      ⟨fun f hf ↦ (hd f hf).differentiableAt.differentiableWithinAt, fun h ↦ absurd h (by simp), ?_⟩
-    have hM : ContDiff ℝ n (operatorMultiplication (𝕜 := ℝ) (E := V) (F := Y) (μ := μ) ∞) :=
-      ContinuousLinearMap.contDiff _
-    exact (hM.comp_contDiffOn (ih hH₁.continuousOn_fderiv hK
-      hH₁.uniformEquicontinuousOn_fderiv hH')).congr fun f hf ↦ (hd f hf).fderiv
+    exact contDiffOn_succ_superpositionTop hU hH₁ hC
+      (ih hH₁.continuousOn_fderiv hK hH₁.uniformEquicontinuousOn_fderiv hH')
+
+/-- **Superposition operators on `L^∞` are `C^n`.** Let the family `H` be jointly continuous,
+bounded, uniformly equicontinuous and uniformly `C^n` on `B(0, r)` for `z` in a set `U` of full
+measure. Then its superposition operator is `C^n` on the ball of radius `r` of `L^∞`. For `n ≠ 0`
+uniform equicontinuity is automatic (`TauCeti.IsUniformlyC1On.uniformEquicontinuousOn`). -/
+theorem contDiffOn_superpositionTop {V : Type u} {Y : Type v} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {H : α → V → Y}
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 r))
+    (hC : ∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C)
+    (hu : UniformEquicontinuousOn (fun z : U ↦ H z) (ball 0 r))
+    (hH : IsUniformlyContDiffOn n U (ball 0 r) H) :
+    ContDiffOn ℝ n (superpositionTop H : Lp V ∞ μ → Lp Y ∞ μ) (ball 0 r) := by
+  cases n with
+  | zero => exact contDiffOn_zero.2 (continuousOn_superpositionTop hU hc hC hu)
+  | succ n =>
+    obtain ⟨hH₁, hH'⟩ := isUniformlyContDiffOn_succ_iff.1 hH
+    obtain ⟨K, hK⟩ := hH₁.exists_norm_fderiv_le
+    exact contDiffOn_succ_superpositionTop hU hH₁ hC (contDiffOn_superpositionTop_aux hU
+      hH₁.continuousOn_fderiv hK hH₁.uniformEquicontinuousOn_fderiv hH')
 
 end Regularity
 
