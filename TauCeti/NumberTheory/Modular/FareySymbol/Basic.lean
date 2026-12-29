@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Finite.List
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import TauCeti.Data.Rat.Lemmas
+import TauCeti.Data.List.Finite
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Int.Interval
@@ -669,17 +670,13 @@ theorem finite_setOf_abs_num_le_and_den_le_and_free_lt (A B L : ℕ) :
   have hSQ : SQ.Finite :=
     (((Set.finite_Icc (-(A : ℤ)) (A : ℤ)).prod (Set.finite_Iic B)).preimage hinjQ.injOn).subset
       fun _ ⟨hnum, hden⟩ ↦ ⟨abs_le.mp hnum, hden⟩
-  have : Finite SQ := hSQ.to_subtype
   let SL : Set SideLabel := insert .even (insert .odd (SideLabel.free '' Set.Iio L))
-  have : Finite SL :=
-    (((Set.finite_Iio L).image SideLabel.free).insert .odd |>.insert .even).to_subtype
+  have hSL : SL.Finite := ((Set.finite_Iio L).image SideLabel.free).insert .odd |>.insert .even
   let N : ℕ := hSQ.toFinset.card
   have hX : ({xs : List ℚ | xs.length ≤ N ∧ ∀ x ∈ xs, x ∈ SQ}).Finite :=
-    ((List.finite_length_le SQ N).image (List.map Subtype.val)).subset fun xs ⟨hlen, hmem⟩ ↦
-      ⟨xs.pmap Subtype.mk hmem, by simpa using hlen, by simp [List.map_pmap]⟩
+    hSQ.finite_setOf_length_le_and_forall_mem N
   have hY : ({ls : List SideLabel | ls.length ≤ N + 1 ∧ ∀ l ∈ ls, l ∈ SL}).Finite :=
-    ((List.finite_length_le SL (N + 1)).image (List.map Subtype.val)).subset fun ls ⟨hlen, hmem⟩ ↦
-      ⟨ls.pmap Subtype.mk hmem, by simpa using hlen, by simp [List.map_pmap]⟩
+    hSL.finite_setOf_length_le_and_forall_mem (N + 1)
   have hinjF : Function.Injective fun F : FareySymbol ↦ (F.xs, F.labels) := fun _ _ h ↦
     FareySymbol.ext (Prod.mk.inj h).1 (Prod.mk.inj h).2
   refine ((hX.prod hY).preimage hinjF.injOn).subset ?_

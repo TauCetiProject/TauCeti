@@ -33,6 +33,8 @@ multiset of letters.
   natural number have finite cutoffs when each weight is the second entry plus one.
 * `List.Nodup.exists_append_forall_mem`: completes a duplicate-free list over a finite type to a
   duplicate-free list containing every element.
+* `Set.Finite.finite_setOf_length_le_and_forall_mem`: there are finitely many lists of bounded
+  length with entries in a finite set.
 * `Function.Injective.finite_coe_multiset_eq`: an injective family of words has finitely many words
   with a given multiset of letters.
 * `Set.Finite.nodup_blocks`: a finite set of lists admits finitely many records
@@ -130,6 +132,14 @@ theorem Function.Injective.finite_coe_multiset_eq {α β : Type*} {g : β → Li
   Set.Finite.to_subtype (s := {b | (g b : Multiset α) = M}) <|
     (M.lists.finite_toSet.preimage hg.injOn).subset fun b hb ↦
       (Multiset.mem_lists_iff M (g b)).2 (Eq.symm hb)
+
+/-- There are finitely many lists of length at most `n` whose entries lie in a finite set `s`. -/
+theorem Set.Finite.finite_setOf_length_le_and_forall_mem {α : Type*} {s : Set α} (hs : s.Finite)
+    (n : ℕ) : {l : List α | l.length ≤ n ∧ ∀ x ∈ l, x ∈ s}.Finite := by
+  have : Finite s := hs.to_subtype
+  refine ((List.finite_length_le s n).image (List.map Subtype.val)).subset ?_
+  rintro l ⟨hl, hmem⟩
+  exact ⟨l.attachWith (· ∈ s) hmem, by simpa using hl, List.attachWith_map_subtype_val hmem⟩
 
 /-- A finite set of lists admits finitely many records with one duplicate-free block
 of labels before, between, and after its entries, over a finite label type.
