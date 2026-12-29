@@ -67,6 +67,8 @@ van Kampen is then automatic from the interior cover.
 * `TauCeti.vanKampen_eq_one_of_comp_map_inclusion_eq_one`: when the interiors of `A` and `B` cover
   a simply connected space and `A ∩ B` is path connected, a homomorphism out of `π₁(A, x)` that
   kills the image of `π₁(A ∩ B, x)` is trivial.
+* `TauCeti.vanKampen_map_left_injective`: `π₁(A, x) → π₁(X, x)` is injective if
+  `π₁(A ∩ B, x) → π₁(B, x)` is surjective and its kernel is killed in `π₁(A, x)`.
 * `TauCeti.isPushout_fundamentalGroup_union`: the same inclusion-induced pushout for a union
   of two open subspaces.
 * `TauCeti.isPushout_fundamentalGroup`: **the based Seifert--van Kampen theorem**, as a pushout
@@ -375,6 +377,29 @@ theorem vanKampen_eq_one_of_comp_map_inclusion_eq_one [SimplyConnectedSpace X]
       (Subsingleton.elim (vanKampenDesc hCover hA hB hAB hxA hxB f
         (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h) 1)).trans
       (MonoidHom.one_comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩)))
+
+/-- **An injectivity criterion from the based Seifert--van Kampen theorem.** Suppose that
+`π₁(A ∩ B, x) → π₁(B, x)` is surjective and that `π₁(A ∩ B, x) → π₁(A, x)` kills its kernel. Then
+gluing `B` to `A` imposes no relations on `π₁(A, x)`: the map `π₁(A, x) → π₁(X, x)` is injective. -/
+theorem vanKampen_map_left_injective (hCover : interior A ∪ interior B = univ)
+    (hA : IsPathConnected A) (hB : IsPathConnected B) (hAB : IsPathConnected (A ∩ B))
+    (hxA : x ∈ A) (hxB : x ∈ B)
+    (hsurj : Function.Surjective (FundamentalGroup.map
+      (ContinuousMap.inclusion (inter_subset_right : A ∩ B ⊆ B)) ⟨x, hxA, hxB⟩))
+    (hker : (FundamentalGroup.map (ContinuousMap.inclusion (inter_subset_right : A ∩ B ⊆ B))
+        ⟨x, hxA, hxB⟩).ker ≤
+      (FundamentalGroup.map (ContinuousMap.inclusion (inter_subset_left : A ∩ B ⊆ A))
+        ⟨x, hxA, hxB⟩).ker) :
+    Function.Injective (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩) := by
+  -- `π₁(A ∩ B, x) → π₁(A, x)` factors through `π₁(B, x)`, which gives a retraction of `π₁(X, x)`
+  -- onto `π₁(A, x)`.
+  let fB := MonoidHom.liftOfSurjective _ hsurj ⟨_, hker⟩
+  have hfB : (MonoidHom.id _).comp (FundamentalGroup.map
+      (ContinuousMap.inclusion (inter_subset_left : A ∩ B ⊆ A)) ⟨x, hxA, hxB⟩) =
+      fB.comp (FundamentalGroup.map
+        (ContinuousMap.inclusion (inter_subset_right : A ∩ B ⊆ B)) ⟨x, hxA, hxB⟩) :=
+    (MonoidHom.id_comp _).trans (MonoidHom.liftOfRightInverse_comp _ _ _ ⟨_, hker⟩).symm
+  exact Function.LeftInverse.injective (vanKampenDesc_map_left hCover hA hB hAB hxA hxB _ fB hfB)
 
 /-- **The based Seifert--van Kampen theorem.** If the interiors of `A` and `B` cover `X`, the sets
 `A`, `B` and `A ∩ B` are path connected, and all three contain the basepoint `x`, then the square

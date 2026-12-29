@@ -259,6 +259,18 @@ def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     segmentLift f g a b k h₀ h₁ ((segment f g).cylinder true p) = k (p.1, σ p.2) := by
   simp only [segment_cylinder_true, segmentLift_cylinder_false]
 
+@[simp] theorem segmentLift_comp_segmentInl (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+    (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
+    (segmentLift f g a b k h₀ h₁).comp (segmentInl f g) = a :=
+  ContinuousMap.ext fun p ↦ (congrArg _ (segmentInl_apply f g p)).trans
+    (segmentLift_vertex_false ..)
+
+@[simp] theorem segmentLift_comp_segmentInr (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+    (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
+    (segmentLift f g a b k h₀ h₁).comp (segmentInr f g) = b :=
+  ContinuousMap.ext fun p ↦ (congrArg _ (segmentInr_apply f g p)).trans
+    (segmentLift_vertex_true ..)
+
 /-! ### The height function -/
 
 /-- The height function on the double mapping cylinder. It is `0` on the first vertex space, `1` on

@@ -24,13 +24,17 @@ fundamental groups is `P`. This file checks the definition on the real line and 
   which is infinite cyclic and so not perfect.
 * **Acyclic maps out of the circle are weak homotopy equivalences**, since its fundamental group is
   commutative.
+* **The identity of `X` factors through a plus construction of `X` relative to `P`**, up to
+  homotopy, exactly when `P` is trivial. This is the universal property for the identity.
 
 ## References
 
-* C. Weibel, *The K-book*, Chapter IV, Definition 1.4.1.
+* C. Weibel, *The K-book*, Chapter IV, Definition 1.4.1 and Theorem 1.5.
 -/
 
 public section
+
+universe u
 
 namespace TauCeti.Examples.PlusConstruction
 
@@ -55,5 +59,15 @@ the circle is commutative, so it has no nontrivial perfect subgroup. -/
 theorem isWeakHomotopyEquivalence_of_isAcyclicMap_circle {Y : Type} [TopologicalSpace Y]
     {f : C(Circle, Y)} (hf : f.IsAcyclicMap) : f.IsWeakHomotopyEquivalence :=
   hf.isWeakHomotopyEquivalence_of_isSolvable 1
+
+/-- **A plus construction which kills something has no homotopy retraction**: between spaces of CW
+type, the identity factors through a plus construction relative to `P` exactly when `P` is
+trivial. -/
+theorem exists_comp_homotopic_id_iff {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
+    [CWType X] [CWType Y] [PathConnectedSpace X] {f : C(X, Y)} {x : X}
+    {P : Subgroup (FundamentalGroup X x)} (h : f.IsPlusConstruction x P) :
+    (∃ k : C(Y, X), (k.comp f).Homotopic (.id X)) ↔ P = ⊥ := by
+  rw [h.exists_comp_homotopic_iff, FundamentalGroup.map_id, ← le_bot_iff]
+  exact Iff.of_eq (congrArg _ MonoidHom.ker_id)
 
 end TauCeti.Examples.PlusConstruction
