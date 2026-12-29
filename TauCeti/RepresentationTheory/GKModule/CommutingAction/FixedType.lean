@@ -315,8 +315,8 @@ theorem exists_isIrreducible_subtype_mem_fixedTypeHom [NonarchimedeanGroup G]
 /-- **The centre acts on an irreducible admissible module through a finite-dimensional quotient.**
 If the actions of `K` and of the centre of the enveloping algebra commute, and `G` is nonarchimedean
 and locally compact, the annihilator of an irreducible admissible action in the centre has finite
-codimension. The hypothesis `hZ` holds when `K` acts on `𝔤` by inner automorphisms
-(`TauCeti.GKModule.map_centralAction_of_mem_intLieAlgebra`). -/
+codimension. In characteristic zero, the hypothesis `hZ` holds when every element of `K` acts on `𝔤`
+by an inner automorphism (`TauCeti.GKModule.map_centralAction_of_mem_intLieAlgebra`). -/
 theorem IsIrreducible.finiteDimensional_quotient_ker_centralAction [NonarchimedeanGroup G]
     [WeaklyLocallyCompactSpace G] (hB : B.IsIrreducible) (hadm : B.IsAdmissible)
     (hZ : ∀ (a : K) (z : Z) (w : W),
