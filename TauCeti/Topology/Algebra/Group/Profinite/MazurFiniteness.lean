@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Mazur's finiteness condition `Φ_p`
@@ -113,9 +114,8 @@ theorem MazurFiniteness.openSubgroup (h : MazurFiniteness p G) (U : OpenSubgroup
     MazurFiniteness p U.toSubgroup := by
   intro V
   let W : Subgroup G := V.toSubgroup.map U.toSubgroup.subtype
-  have hW : IsOpen (W : Set G) := by
-    rw [Subgroup.coe_map]
-    exact U.isOpen.isOpenMap_subtypeVal _ V.isOpen
+  have hW : IsOpen (W : Set G) :=
+    Subgroup.isOpen_map_subtype U.isOpen V.isOpen
   have hWU : W ≤ U.toSubgroup := Subgroup.map_subtype_le _
   have : Finite (continuousZModDual p W) := h ⟨W, hW⟩
   have hfin : Finite (continuousZModDual p (W.subgroupOf U.toSubgroup)) :=

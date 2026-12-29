@@ -119,14 +119,20 @@ theorem sum_norm_sq_le_euclideanLocalHeight_sq (x : ι → F) :
     ∑ i, ‖x i‖ ^ 2 ≤ euclideanLocalHeight x ^ 2 :=
   (euclideanLocalHeight_le_iff (one_le_euclideanLocalHeight x)).1 le_rfl
 
+/-- The sum of the squares of the norms of any finite set of coordinates is at most the square of
+the Euclidean local height. -/
+theorem sum_finset_norm_sq_le_euclideanLocalHeight_sq (x : ι → F) (s : Finset ι) :
+    ∑ i ∈ s, ‖x i‖ ^ 2 ≤ euclideanLocalHeight x ^ 2 :=
+  (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans
+    (sum_norm_sq_le_euclideanLocalHeight_sq x)
+
 /-- The sum of the squares of the norms of two distinct coordinates is at most the square of the
 Euclidean local height. -/
 theorem norm_sq_add_norm_sq_le_euclideanLocalHeight_sq (x : ι → F) {i j : ι} (hij : i ≠ j) :
     ‖x i‖ ^ 2 + ‖x j‖ ^ 2 ≤ euclideanLocalHeight x ^ 2 := by
   classical
   rw [← Finset.sum_pair (f := fun i ↦ ‖x i‖ ^ 2) hij]
-  exact (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans
-    (sum_norm_sq_le_euclideanLocalHeight_sq x)
+  exact sum_finset_norm_sq_le_euclideanLocalHeight_sq x _
 
 theorem norm_apply_le_euclideanLocalHeight (x : ι → F) (i : ι) :
     ‖x i‖ ≤ euclideanLocalHeight x :=

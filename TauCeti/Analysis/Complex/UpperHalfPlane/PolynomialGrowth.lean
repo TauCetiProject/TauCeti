@@ -16,8 +16,6 @@ If `f` is holomorphic on the upper half-plane and `|f(z)| ≤ A (Im z)ⁿ` on a 
 uniformly in `Re z`, then `f` is bounded at `i∞`. This is the Phragmén–Lindelöf principle: `f` is
 bounded on a horizontal line and has subexponential growth above it, so the bound on the line holds
 above it. Uniformity in `Re z` is needed: `f(z) = z` has polynomial growth on vertical strips.
-
-For a periodic function it suffices to have the bound on one vertical strip.
 -/
 
 public section

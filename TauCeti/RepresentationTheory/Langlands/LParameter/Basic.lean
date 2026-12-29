@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # L-parameters with relatively discrete coefficients
@@ -403,8 +404,8 @@ theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsNoetherianRing R]
       simpa [hc] using fgContinuousOnCompacts_iff_fgContinuous.1
         (isCondensedFamily_iff.1 (φ.isCondensedFamily.comp continuous_subtypeVal) h)
   have hopen : IsOpen (c.wildCutoff P : Set Γ) := by
-    rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left, Subgroup.coe_map]
-    exact hPo.isOpenMap_subtypeVal _ hcut
+    rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left]
+    exact Subgroup.isOpen_map_subtype hPo hcut
   exact (CrossedCocycle.isLocallyConstant_iff_isOpen_ker (c := φ.toCrossedCocycle)).2 <|
     Subgroup.isOpen_mono (fun γ h ↦ CrossedCocycle.mem_ker.2 <|
       (hc γ).symm.trans (CrossedCocycle.apply_eq_one_of_mem_wildCutoff h)) hopen

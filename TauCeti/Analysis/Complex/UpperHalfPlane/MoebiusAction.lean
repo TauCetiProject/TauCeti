@@ -51,6 +51,9 @@ unfolded by hand.
   matrix, generalizing Mathlib's `ModularGroup.sl_moeb`.
 * `Matrix.SpecialLinearGroup.normSq_smul_I` expresses the squared modulus of the image of
   `i` as the ratio of the squared row lengths after mapping the entries to ℝ.
+* `Matrix.GeneralLinearGroup.normSq_denom_I`, `Matrix.GeneralLinearGroup.im_smul_I`: for
+  `g = !![a, b; c, d]` in `GL(2, ℝ)`, the squared modulus of `c i + d` is `c ^ 2 + d ^ 2`, and the
+  imaginary part of `g • i` is `|det g| / (c ^ 2 + d ^ 2)`.
 * `Matrix.SpecialLinearGroup.map_intCastRingHom_smul`: an integral matrix acts on `ℍ` as its
   image in `SL(2, ℝ)`.
 * `UpperHalfPlane.coe_specialLinearGroup_int_apply`: an integral matrix `!![a, b; c, d]` acts on
@@ -139,6 +142,18 @@ theorem _root_.Matrix.SpecialLinearGroup.normSq_smul_I {R : Type*} [CommRing R] 
   rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
   simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
   rw [add_comm, add_comm (algebraMap R ℝ (g 1 1) ^ 2)]
+
+/-- The squared modulus of the automorphy factor `c i + d` of `g = !![a, b; c, d]` in `GL(2, ℝ)` at
+`i` is `c ^ 2 + d ^ 2`. -/
+theorem _root_.Matrix.GeneralLinearGroup.normSq_denom_I (g : GL (Fin 2) ℝ) :
+    Complex.normSq (denom g UpperHalfPlane.I) = g 1 0 ^ 2 + g 1 1 ^ 2 := by
+  rw [denom, coe_I, add_comm, Complex.normSq_add_mul_I, add_comm]
+
+/-- The imaginary part of the translate of `i` by `g = !![a, b; c, d]` in `GL(2, ℝ)` is
+`|det g| / (c ^ 2 + d ^ 2)`. -/
+theorem _root_.Matrix.GeneralLinearGroup.im_smul_I (g : GL (Fin 2) ℝ) :
+    (g • UpperHalfPlane.I).im = |g.det.val| / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
+  rw [im_smul_eq_div_normSq, g.normSq_denom_I, I_im, mul_one]
 
 /-- An integral matrix acts on `ℍ` as its image in `SL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.map_intCastRingHom_smul (g : SL(2, ℤ)) (τ : ℍ) :

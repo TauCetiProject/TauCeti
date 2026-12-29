@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Moderate growth of the adelization and holomorphy at the cusps
@@ -72,13 +73,6 @@ namespace AdelicGL2
 
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂˣ} {k : ℤ} {f : ℍ → ℂ}
   {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
-
-/-- The kernel of `η`, as a subgroup of `GL₂(𝔸_f)`, is open. -/
-private theorem isOpen_map_ker (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-    (hη : IsOpen (η.ker : Set J)) :
-    IsOpen ((η.ker.map J.subtype : Subgroup _) : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-  rw [Subgroup.coe_map]
-  exact hJ.isOpenMap_subtypeVal _ hη
 
 /-! ### From the cusps to the height -/
 
@@ -139,7 +133,7 @@ private theorem exists_bound_mul_ofFinite_of_mem_range_integralGL
     rwa [principalLevel_top] at hK'
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have : Finite (K ⧸ J'.subgroupOf K) := Subgroup.quotient_finite_of_isOpen _
-    (Subgroup.subgroupOf_isOpen K J' (isOpen_map_ker hJ hη))
+    (Subgroup.subgroupOf_isOpen K J' (Subgroup.isOpen_map_subtype hJ hη))
   have := Fintype.ofFinite (K ⧸ J'.subgroupOf K)
   choose C hC using exists_bound_mul_ofFinite hJ hdet hf h hb
   refine ⟨∑ c : K ⧸ J'.subgroupOf K, |C (c.out : K)|, Finset.sum_nonneg fun _ _ ↦ abs_nonneg _,

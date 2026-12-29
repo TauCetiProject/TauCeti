@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 /-!
@@ -272,18 +273,11 @@ private theorem im_smul_I_le {g : GL (Fin 2) ℝ} {B : ℝ} (hB : 0 ≤ B)
   have hq : D * q = -g 1 0 := by rw [hdet]; linear_combination -g 1 0 * h0 + g 0 0 * h1
   have hS : g 1 0 ^ 2 + g 1 1 ^ 2 = D ^ 2 * (p ^ 2 + q ^ 2) := by
     linear_combination -(D * p + g 1 1) * hp - (D * q - g 1 0) * hq
-  have him : (g • UpperHalfPlane.I).im = |D| / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
-    rw [UpperHalfPlane.im_smul_eq_div_normSq, ← hD, UpperHalfPlane.I_im, mul_one]
-    congr 1
-    simp only [UpperHalfPlane.denom, UpperHalfPlane.coe_I, Complex.normSq_apply, Complex.add_re,
-      Complex.add_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im]
-    ring
   have hSpos : 0 < g 1 0 ^ 2 + g 1 1 ^ 2 := by
     refine lt_of_le_of_ne (by positivity) fun h ↦ ?_
     rw [← h, zero_mul] at hrow
     exact absurd hrow (by norm_num)
-  rw [him, div_le_iff₀ hSpos]
+  rw [g.im_smul_I, ← hD, div_le_iff₀ hSpos]
   refine (sq_le_sq₀ (abs_nonneg D) (by positivity)).1 ?_
   rw [sq_abs]
   calc D ^ 2 ≤ D ^ 2 * ((g 1 0 ^ 2 + g 1 1 ^ 2) * B * ((p ^ 2 + q ^ 2) * B)) :=

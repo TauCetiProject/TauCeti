@@ -11,6 +11,7 @@ public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
@@ -237,9 +238,8 @@ theorem exists_isCompact_le_normal_of_mem_nhds_one [IsTopologicalGroup G]
     (G := U₀') hW_open h1W
   -- Push `N` forward along the open subtype inclusion `U₀' →* G`.
   let H_sub : Subgroup G := N.toSubgroup.map U₀'.subtype
-  have hH_open : IsOpen (H_sub : Set G) := by
-    rw [Subgroup.coe_map, Subgroup.coe_subtype]
-    exact hU₀'_open.isOpenMap_subtypeVal _ N.toOpenSubgroup.isOpen
+  have hH_open : IsOpen (H_sub : Set G) :=
+    Subgroup.isOpen_map_subtype hU₀'_open N.toOpenSubgroup.isOpen
   let V : OpenSubgroup G := ⟨H_sub, hH_open⟩
   have hVU₀ : V ≤ U₀ := by
     rintro _ ⟨x, -, rfl⟩

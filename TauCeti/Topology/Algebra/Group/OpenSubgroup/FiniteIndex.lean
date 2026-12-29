@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.Index.Coatom
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Index.Map
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Open subgroups of compact groups
@@ -238,9 +239,8 @@ theorem OpenNormalSubgroup.exists_le_map_subtype {H : Subgroup G} (hH : IsOpen (
     [H.FiniteIndex] (W : OpenNormalSubgroup H) :
     ∃ V : OpenNormalSubgroup G, V.toSubgroup ≤ W.toSubgroup.map H.subtype := by
   let K := W.toSubgroup.map H.subtype
-  have hK : IsOpen (K : Set G) := by
-    rw [Subgroup.coe_map]
-    exact hH.isOpenMap_subtypeVal _ W.isOpen
+  have hK : IsOpen (K : Set G) :=
+    Subgroup.isOpen_map_subtype hH W.isOpen
   have := Subgroup.finiteIndex_normalizer_map_subtype H W.toSubgroup
   exact ⟨{ toSubgroup := K.normalCore, isOpen' := K.isOpen_normalCore hK }, K.normalCore_le⟩
 
