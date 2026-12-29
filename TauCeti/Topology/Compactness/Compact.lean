@@ -105,6 +105,12 @@ open Filter Set Topology
 
 variable {X : Type*} [TopologicalSpace X]
 
+/-- A compact set is finite if each of its points has a finite neighborhood relative to the set. -/
+theorem _root_.IsCompact.finite_of_finite_nhdsWithin {s : Set X} (hs : IsCompact s)
+    (h : ∀ x ∈ s, ∃ U ∈ 𝓝[s] x, U.Finite) : s.Finite :=
+  hs.induction_on (p := Set.Finite) finite_empty (fun _ _ hst ht ↦ ht.subset hst)
+    (fun _ _ hu hv ↦ hu.union hv) h
+
 /-- On a compact set, an open set containing the intersection of a family of closed sets
 already contains the intersection of a finite subfamily. -/
 theorem _root_.IsCompact.exists_finset_inter_iInter_subset {ι : Type*} {C U : Set X}

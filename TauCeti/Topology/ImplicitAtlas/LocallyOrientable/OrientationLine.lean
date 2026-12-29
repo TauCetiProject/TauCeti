@@ -53,8 +53,9 @@ coordinate (`OpenPartialHomeomorph.localHomologySliceCross`).
   so over `V_I ∩ V_J` it depends only on the point of `X`, not on its lift.
 
 These are the transition isomorphisms from which `o_X` is glued. Their cocycle condition for
-`I ⊆ J ⊆ K` is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Cocycle`; their local constancy
-and the sheaf `o_X` itself are not treated here.
+`I ⊆ J ⊆ K` is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Cocycle`, and their local
+constancy in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the sheaf `o_X`
+itself is not treated here.
 
 The thickenings and the obstruction spaces are taken in `Type`, as for
 `TauCeti.localHomologyCross`.
