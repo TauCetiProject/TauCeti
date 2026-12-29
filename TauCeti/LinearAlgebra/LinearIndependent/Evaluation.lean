@@ -12,8 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Evaluation determinants and linear independence of functions
 
-A finite family of functions on an arbitrary set is linearly independent exactly when some
-square evaluation matrix is invertible. The domain need not be finite.
+A finite family of functions from an arbitrary set to a domain is linearly independent exactly when
+some square evaluation matrix has a nonzero determinant. The set need not be finite.
 
 Linear independence of functions passes between rings through a common ring of values: if
 `v i : X → R` and `f : R →+* k`, `f' : R →+* L` are homomorphisms to a nontrivial commutative ring
@@ -40,11 +40,11 @@ public section
 
 open Matrix Function
 
-/-- Functions `v j : X → k` to a field, indexed by the finite type `n`, are linearly dependent if
+/-- Functions `v j : X → k` to a domain, indexed by the finite type `n`, are linearly dependent if
 and only if, for every family of points `x : n → X`, the determinant of the square evaluation
 matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
-theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {k n : Type*} [Field k] [Fintype n]
-    [DecidableEq n] {X : Type*} {v : n → X → k} :
+theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {k n : Type*} [CommRing k]
+    [IsDomain k] [Fintype n] [DecidableEq n] {X : Type*} {v : n → X → k} :
     (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
   refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
   · -- If `v` is independent, the matrix with rows `v j` has a nonzero maximal minor, and the
