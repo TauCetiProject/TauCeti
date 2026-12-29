@@ -199,10 +199,9 @@ theorem restrictCLM_densityReading_smulSectionDualCLM_restrictDualCLM {U : Opens
   · rw [extendByZeroCLM_apply_of_notMem _ hxU]
     by_cases hx : x ∈ (scalarDensityChart I (α : M)).source
     · rw [chartTestCLM_trivial_apply (α : M) _ hx, TestFunction.coe_monoCLM_of_le le_rfl hB',
-        image_eq_zero_of_notMem_tsupport (f := φ) fun h ↦ ?_, zero_smul]
-      have h' := coe_scalarDensityChart_opens_symm_apply α (hB (φ.tsupport_subset h))
-      rw [(scalarDensityChart I (α : M)).left_inv hx] at h'
-      exact hxU (h' ▸ Subtype.property _)
+        image_eq_zero_of_notMem_tsupport (f := φ) fun h ↦
+          hxU (mem_of_scalarDensityChart_mem_opens_target α hx (hB (φ.tsupport_subset h))),
+        zero_smul]
     · rw [Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hx, zero_smul]
 
 namespace BundleDensityWaveFrontSpace
@@ -279,11 +278,11 @@ private theorem exists_extendCLM {U : Opens M} [LindelofSpace U] (χ : C^∞⟮I
       ∀ (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) (r : BundleTest I F V),
         (∀ y, r y ≠ 0 → ∃ hy : y ∈ U, χ ⟨y, hy⟩ = 1) →
           (L (restrictCLM 𝕜 U u)).toFunctional r = u.toFunctional r := by
-  let j : C^∞⟮I, U; I, M⟯ := ⟨Subtype.val, contMDiff_subtypeVal⟩
+  let j : C^∞⟮I, U; I, M⟯ := ContMDiffMap.subtypeVal U
   let L := cutoffPushforwardCLM (V := V) (F := F) (𝕜 := 𝕜)
     (CotangentBundle.isOpen_zeroSectionCompl_diff_preimage_openInclusion U hΓ)
     (CotangentBundle.smul_mem_preimage_openInclusion U hcone)
-    (fun p hp ↦ mt (CotangentBundle.openInclusion_snd_eq_zero_iff U).2 (hΓ0 _ hp)) χ hχ j
+    (CotangentBundle.snd_ne_zero_of_mem_preimage_openInclusion hΓ0) χ hχ j
   refine ⟨inclusionCLM (ContMDiffMap.covectorPushforward_subtypeVal_subset U _) ∘L L,
     fun u r hr ↦ ?_⟩
   have h1 : (L (restrictCLM 𝕜 U u)).toFunctional r =

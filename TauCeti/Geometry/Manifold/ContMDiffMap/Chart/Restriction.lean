@@ -115,7 +115,7 @@ theorem mvfderiv_restrict (hn : n ≠ 0) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (
       (mvfderiv I f x).comp
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap := by
   rw [restrict_eq_comp]
-  exact (mvfderiv_comp hn f ⟨Subtype.val, contMDiff_subtypeVal⟩ x).trans
+  exact (mvfderiv_comp hn f (subtypeVal U) x).trans
     (congrArg (mvfderiv I f x).comp (TauCeti.Manifold.mfderiv_subtype_val x))
 
 /-- Restriction to an open source is continuous for the native weak Whitney topologies. -/

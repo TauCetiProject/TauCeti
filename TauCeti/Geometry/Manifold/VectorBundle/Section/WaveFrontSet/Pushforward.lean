@@ -177,11 +177,14 @@ theorem ne_zero_of_mem_covectorPushforward (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
 /-- The covectors of an open subset `U` whose image in `T*X` lies in `Γ`, pushed forward along the
 inclusion of `U`, lie in `Γ`. -/
 theorem covectorPushforward_subtypeVal_subset (U : Opens X) (C : Set U) :
-    covectorPushforward (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, X⟯) C
+    covectorPushforward (subtypeVal U : C^∞⟮I, U; I, X⟯) C
       (TauCeti.CotangentBundle.openInclusion U ⁻¹' Γ) ⊆ Γ := by
   rintro ⟨y, η⟩ hp
   obtain ⟨x, -, rfl, h⟩ := mem_covectorPushforward.1 hp
-  rw [coeFn_mk, TauCeti.Manifold.mfderiv_subtype_val] at h
+  -- `subtypeVal U` coerces to `Subtype.val` by `rfl` (`coe_subtypeVal`); rewriting the coercion
+  -- itself would also rewrite the base point of the covector, on which `η`'s type depends.
+  rw [show mfderiv I I (subtypeVal U : U → X) x = _ from
+    TauCeti.Manifold.mfderiv_subtype_val x] at h
   have hη : TauCeti.CotangentBundle.openInclusion U (TotalSpace.mk x
       (η ∘L (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap)) =
         TotalSpace.mk (x : X) η :=
