@@ -178,27 +178,17 @@ def flip : BosonSystem I K V where
 @[simp] theorem flip_boson_scale (i : I) :
     (S.flip.boson i).scale = (S.boson i).scale := (S.boson i).flip_scale
 
+-- The next three proofs unfold `BosonSystem.flip`: its action at `i` is `(S.boson i).flip`.
 /-- Exchanging the sides does not change the primitive vectors. -/
 @[simp] theorem isPrimitive_flip_boson_iff {i : I} {m : ℤ} {c : V} :
     (S.flip.boson i).IsPrimitive m c ↔ (S.boson i).IsPrimitive m c :=
-  ⟨fun h => ⟨by simpa using h.removeRight_eq_zero, by simpa using h.removeLeft_eq_zero,
-    by simpa using h.scale_eq⟩, fun h => ⟨by simpa using h.removeRight_eq_zero,
-    by simpa using h.removeLeft_eq_zero, by simpa using h.scale_eq⟩⟩
+  TwoSidedBoson.isPrimitive_flip_iff (M := S.boson i)
 
 @[simp] theorem adString_flip_boson (i : I) (c : V) (s : ℕ) :
-    (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := by
-  induction s with
-  | zero => simp only [adString_zero]
-  | succ s ih =>
-    simp only [adString_succ, ih, flip_param, flip_boson_mulLeft, flip_boson_mulRight,
-      flip_boson_scale, flip_mulLeft, flip_mulRight, flip_scale]
+    (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := (rfl)
 
 @[simp] theorem stringVec_flip_boson (i : I) (c : V) (n s : ℕ) :
-    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := by
-  rcases le_or_gt s n with h | h
-  · simp only [stringVec_of_le h, dividedLeft_apply, adString_flip_boson, flip_param,
-      flip_boson_mulLeft, flip_mulLeft]
-  · simp only [stringVec_of_lt h]
+    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := (rfl)
 
 @[simp] theorem flip_F (i : I) : S.flip.F i = S.flipF i := (rfl)
 

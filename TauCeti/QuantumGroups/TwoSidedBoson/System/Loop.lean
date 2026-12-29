@@ -233,8 +233,7 @@ private theorem IsLoopStep.flip {β : I →₀ ℕ} (hP : ∀ γ ≤ β, IsLoopS
     obtain ⟨γ, n, s, m, c, hβ, hc, hprim, hsm, hsn, h⟩ := (hP β le_rfl).exists_string i hx
     have hm := adString_eq_zero hprim
     have hΛ := stringLattice_le_of_eq hpA (fun κ hκ => (hP κ hκ).toIsStable) hβ hc hprim
-    have h1 := flip_stringVec_sub_mem (hpA i) hprim.flip (flip_adString_eq_zero hprim hm) hsm hsn
-    rw [stringLattice_flip (hpA i) hprim hm, TwoSidedBoson.flip_flip] at h1
+    have h1 := stringVec_sub_flip_mem (hpA i) hprim hm hsn hsm
     refine ⟨γ, n, min (n - s) (m - s), m, c, hβ, ?_, ?_, by omega, by omega, ?_⟩
     · rwa [(hP γ (hβ ▸ le_self_add)).lattice_flip]
     · exact (isPrimitive_flip_boson_iff S).2 hprim

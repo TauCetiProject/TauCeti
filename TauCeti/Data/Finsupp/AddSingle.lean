@@ -25,9 +25,15 @@ public section
 namespace Finsupp
 
 /-- Adding a positive value at one coordinate strictly increases a finitely supported function. -/
-theorem lt_add_single {ι M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M]
-    (f : ι →₀ M) (i : ι) {a : M} (ha : 0 < a) : f < f + single i a :=
-  lt_add_of_pos_right f <| (single_nonneg.2 ha.le).lt_of_ne' (single_ne_zero.2 ha.ne')
+theorem lt_add_single {ι M : Type*} [AddZeroClass M] [Preorder M] [AddLeftStrictMono M]
+    (f : ι →₀ M) (i : ι) {a : M} (ha : 0 < a) : f < f + single i a := by
+  have hi : f i < (f + single i a) i := by
+    rw [add_apply, single_eq_same]
+    exact lt_add_of_pos_right (f i) ha
+  refine Finsupp.lt_def.2 ⟨fun j => ?_, i, hi⟩
+  rcases eq_or_ne j i with rfl | hj
+  · exact hi.le
+  · rw [add_apply, single_eq_of_ne hj, add_zero]
 
 /-- If `f + single i a = g + single j b` with `i ≠ j`, then `f` is `h + single j b` and `g` is
 `h + single i a` for one function `h`. -/
