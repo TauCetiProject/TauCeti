@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Exact.QConstruction.Factorization
+
+/-!
+# Morphisms to a fixed object and Q-morphisms over it
+
+Let `E` be an exact category and `N` an object. A Q-morphism `X ⟶ Y`, given by a span
+`X ↞ M ↣ Y`, lies *over* `N`, with respect to morphisms `h : X ⟶ N` and `k : Y ⟶ N` of the exact
+category, if the two composites `M ⟶ N` agree. A class `W` of morphisms then gives a category
+`QConstruction.SpanOver E W N`, whose objects are the morphisms `X ⟶ N` in `W` and whose morphisms
+are the Q-morphisms over `N`.
+
+If `P` is a Serre subcategory of an abelian category and `W` is the class of isomorphisms modulo
+`P`, this is the category which Quillen and Weibel call `E_N` in the proof of the localization
+theorem. Its objects are models of the image of `N` in the quotient category.
+
+## Main definitions
+
+* `TauCeti.ExactStructure.QConstruction.IsOver`: a Q-morphism lies over `N`.
+* `TauCeti.ExactStructure.QConstruction.SpanOver`: the category of the morphisms to `N` in `W` and
+  the Q-morphisms over `N`.
+* `TauCeti.ExactStructure.QConstruction.SpanOver.homOfInflation`,
+  `TauCeti.ExactStructure.QConstruction.SpanOver.homOfDeflation`: the morphisms given by inflations
+  over `N`, and by reversed deflations over `N`.
+* `TauCeti.ExactStructure.QConstruction.SpanOver.forget`: the functor to `Q(E)`.
+* `TauCeti.ExactStructure.QConstruction.SpanOver.mapOfLE`: the inclusion for `W ≤ W'`.
+* `TauCeti.ExactStructure.QConstruction.SpanOver.map`: composition with a morphism `N ⟶ N'`, with
+  the comparisons `SpanOver.mapId` and `SpanOver.mapComp`.
+
+## Main results
+
+* `TauCeti.ExactStructure.QConstruction.isOver_ofInflation_comp_ofDeflation_iff`: the Q-morphism of
+  a cospan `X ↣ P ↞ Y` lies over `N` exactly when `X ⟶ N` and `Y ⟶ N` extend to `P`.
+
+## References
+
+* Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
+  Mathematics **341** (1973), 85--147, §5, proof of Theorem 5.
+* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter V,
+  Section 5, proof of the Abelian Localization Theorem 5.1.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe v u
+
+namespace TauCeti.ExactStructure.QConstruction
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  {E : ExactStructure C} {N N' N'' : C}
+
+/-! ### Q-morphisms over an object -/
+
+/-- The Q-morphism of a span `X ↞ M ↣ Y` lies over `N`, with respect to `h : X ⟶ N` and
+`k : Y ⟶ N`, if the two composites `M ⟶ N` agree. -/
+def IsOver {X Y : C} (f : mk E X ⟶ mk E Y) (h : X ⟶ N) (k : Y ⟶ N) : Prop :=
+  homLift (fun _ p _ i _ ↦ p ≫ h = i ≫ k)
+    (fun _ _ e _ _ _ _ _ _ _ _ hp hi ↦ by
+      rw [← hp, ← hi, Category.assoc, Category.assoc, cancel_epi]) f
+
+/-- The Q-morphism of a span lies over `N` when the composites of its legs with the two morphisms
+to `N` agree. -/
+@[simp]
+theorem isOver_homMk_iff {X Y M : C} {p : M ⟶ X} {hp : E.IsDeflation p} {i : M ⟶ Y}
+    {hi : E.IsInflation i} {h : X ⟶ N} {k : Y ⟶ N} :
+    IsOver (homMk p hp i hi) h k ↔ p ≫ h = i ≫ k := by
+  rw [IsOver, homLift_homMk]
+
+/-- The Q-morphism of an inflation `i` lies over `N` when `i` commutes with the morphisms to
+`N`. -/
+@[simp]
+theorem isOver_ofInflation_iff {X Y : C} {i : X ⟶ Y} {hi : E.IsInflation i} {h : X ⟶ N}
+    {k : Y ⟶ N} : IsOver (ofInflation i hi) h k ↔ i ≫ k = h := by
+  rw [← homMk_id_left (E.isDeflation_id X) i hi, isOver_homMk_iff, Category.id_comp, eq_comm]
+
+/-- The reversed Q-morphism of a deflation `p` lies over `N` when `p` commutes with the morphisms to
+`N`. -/
+@[simp]
+theorem isOver_ofDeflation_iff {X Y : C} {p : Y ⟶ X} {hp : E.IsDeflation p} {h : X ⟶ N}
+    {k : Y ⟶ N} : IsOver (ofDeflation p hp) h k ↔ p ≫ h = k := by
+  rw [← homMk_id_right p hp (E.isInflation_id Y), isOver_homMk_iff, Category.id_comp]
+
+/-- The identity Q-morphism lies over `N`. -/
+@[simp]
+theorem isOver_id {X : C} (h : X ⟶ N) : IsOver (𝟙 (mk E X)) h h := by
+  rw [← homMk_id, isOver_homMk_iff]
+
+/-- Q-morphisms over `N` compose. -/
+theorem IsOver.comp {X Y Z : C} {f : mk E X ⟶ mk E Y} {g : mk E Y ⟶ mk E Z} {h : X ⟶ N}
+    {k : Y ⟶ N} {l : Z ⟶ N} (hf : IsOver f h k) (hg : IsOver g k l) : IsOver (f ≫ g) h l := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  obtain ⟨M', q, hq, j, hj, rfl⟩ := homMk_surjective g
+  have := E.hasPullbacks_deflations.hasPullback i hq
+  have := hasPullback_symmetry q i
+  rw [isOver_homMk_iff] at hf hg
+  rw [homMk_comp_homMk hp hi hq hj (IsPullback.of_hasPullback i q), isOver_homMk_iff,
+    Category.assoc, hf, pullback.condition_assoc, hg, Category.assoc]
+
+/-- A Q-morphism over `N` lies over `N'` after composition with a morphism `N ⟶ N'`. -/
+theorem IsOver.comp_right {X Y : C} {f : mk E X ⟶ mk E Y} {h : X ⟶ N} {k : Y ⟶ N}
+    (hf : IsOver f h k) (g : N ⟶ N') : IsOver f (h ≫ g) (k ≫ g) := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  rw [isOver_homMk_iff] at hf ⊢
+  rw [reassoc_of% hf]
+
+/-- The Q-morphism of a cospan `X ↣ P ↞ Y` lies over `N` exactly when the morphisms `X ⟶ N` and
+`Y ⟶ N` extend to a morphism `P ⟶ N`. -/
+theorem isOver_ofInflation_comp_ofDeflation_iff {X Y P : C} {i : X ⟶ P} {hi : E.IsInflation i}
+    {p : Y ⟶ P} {hp : E.IsDeflation p} {h : X ⟶ N} {k : Y ⟶ N} :
+    IsOver (ofInflation i hi ≫ ofDeflation p hp) h k ↔ ∃ l : P ⟶ N, i ≫ l = h ∧ p ≫ l = k := by
+  refine ⟨fun H ↦ ?_, fun ⟨l, h₁, h₂⟩ ↦
+    (isOver_ofInflation_iff.2 h₁).comp (isOver_ofDeflation_iff.2 h₂)⟩
+  -- The cospan is the pushout of a span which represents the same Q-morphism.
+  obtain ⟨M, q, hq, j, hj, hM⟩ := homMk_surjective (ofInflation i hi ≫ ofDeflation p hp)
+  have : HasPushout j q := E.hasPushouts_inflations.hasPushout _ hj
+  have sq := IsPushout.of_hasPushout j q
+  rw [← hM, isOver_homMk_iff] at H
+  have hj' := E.isStableUnderCobaseChange_inflations.of_isPushout sq.flip hj
+  have hq' := E.isDeflation_of_isPushout sq hj hq
+  have key : ofInflation _ hj' ≫ ofDeflation _ hq' = ofInflation i hi ≫ ofDeflation p hp := by
+    rw [← hM, ofInflation_comp_ofDeflation _ _
+      (E.isPullback_of_isPushout_of_isInflation hj sq).flip, ofDeflation_comp_ofInflation]
+  obtain ⟨e, h₁, h₂⟩ := ofInflation_comp_ofDeflation_eq_iff.1 key
+  exact ⟨e.inv ≫ sq.desc k h H.symm, by simp [← h₁], by simp [← h₂]⟩
+
+/-! ### The category of morphisms to an object -/
+
+/-- The morphisms to `N` in a class `W`, as the objects of a category whose morphisms are the
+Q-morphisms over `N`. The exact structure `E` enters only through these morphisms. -/
+structure SpanOver (E : ExactStructure C) (W : MorphismProperty C) (N : C) where
+  /-- The source of the morphism to `N`. -/
+  left : C
+  /-- The morphism to `N`. -/
+  hom : left ⟶ N
+  /-- The morphism to `N` belongs to `W`. -/
+  prop : W hom
+
+namespace SpanOver
+
+variable {W W' W'' : MorphismProperty C}
+
+/-- A morphism of `SpanOver E W N` is a Q-morphism over `N`. -/
+@[ext]
+structure Hom (X Y : SpanOver E W N) where
+  /-- The underlying Q-morphism. -/
+  hom : QConstruction.mk E X.left ⟶ QConstruction.mk E Y.left
+  /-- The Q-morphism lies over `N`. -/
+  isOver : IsOver hom X.hom Y.hom
+
+/-- The composition is that of Q-morphisms. -/
+@[simps id_hom comp_hom]
+noncomputable instance instCategory : Category (SpanOver E W N) where
+  Hom := Hom
+  id X := ⟨𝟙 _, isOver_id _⟩
+  comp f g := ⟨f.hom ≫ g.hom, f.isOver.comp g.isOver⟩
+
+/-- Morphisms of `SpanOver E W N` agree when their Q-morphisms do. -/
+@[ext]
+theorem hom_ext {X Y : SpanOver E W N} {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g :=
+  Hom.ext h
+
+/-- The morphism given by an inflation over `N`. -/
+@[expose, simps]
+noncomputable def homOfInflation {X Y : SpanOver E W N} (i : X.left ⟶ Y.left)
+    (hi : E.IsInflation i) (w : i ≫ Y.hom = X.hom) : X ⟶ Y :=
+  ⟨ofInflation i hi, isOver_ofInflation_iff.2 w⟩
+
+/-- The reversed morphism given by a deflation over `N`. -/
+@[expose, simps]
+noncomputable def homOfDeflation {X Y : SpanOver E W N} (p : Y.left ⟶ X.left)
+    (hp : E.IsDeflation p) (w : p ≫ X.hom = Y.hom) : X ⟶ Y :=
+  ⟨ofDeflation p hp, isOver_ofDeflation_iff.2 w⟩
+
+/-- An isomorphism of the exact category over `N` gives an isomorphism of `SpanOver E W N`. -/
+@[expose, simps]
+noncomputable def isoMk {X Y : SpanOver E W N} (e : X.left ≅ Y.left)
+    (w : e.hom ≫ Y.hom = X.hom) : X ≅ Y where
+  hom := homOfInflation e.hom (E.isInflation_of_isIso _) w
+  inv := homOfInflation e.inv (E.isInflation_of_isIso _) (by rw [← w, e.inv_hom_id_assoc])
+  hom_inv_id := by ext; simp [← ofInflation_comp]
+  inv_hom_id := by ext; simp [← ofInflation_comp]
+
+variable (E W N) in
+/-- The functor to `Q(E)` which forgets the morphisms to `N`. -/
+@[expose, simps]
+noncomputable def forget : SpanOver E W N ⥤ E.QConstruction where
+  obj X := QConstruction.mk E X.left
+  map f := f.hom
+
+instance : (forget E N W).Faithful where
+  map_injective h := hom_ext h
+
+/-- For `W ≤ W'`, the inclusion of the morphisms to `N` in `W` into those in `W'`. -/
+@[expose, simps]
+noncomputable def mapOfLE (hW : W ≤ W') : SpanOver E W N ⥤ SpanOver E W' N where
+  obj X := ⟨X.left, X.hom, hW _ X.prop⟩
+  map f := ⟨f.hom, f.isOver⟩
+
+/-- The inclusion for `W ≤ W'` is that of a full subcategory. -/
+noncomputable def fullyFaithfulMapOfLE (hW : W ≤ W') :
+    (mapOfLE (E := E) (N := N) hW).FullyFaithful where
+  preimage f := ⟨f.hom, f.isOver⟩
+
+instance (hW : W ≤ W') : (mapOfLE (E := E) (N := N) hW).Full :=
+  (fullyFaithfulMapOfLE hW).full
+
+instance (hW : W ≤ W') : (mapOfLE (E := E) (N := N) hW).Faithful :=
+  (fullyFaithfulMapOfLE hW).faithful
+
+/-- Composition with a morphism `g : N ⟶ N'` which carries `W` to `W'`. -/
+@[expose, simps]
+noncomputable def map (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W' (h ≫ g)) :
+    SpanOver E W N ⥤ SpanOver E W' N' where
+  obj X := ⟨X.left, X.hom ≫ g, hg _ X.prop⟩
+  map f := ⟨f.hom, f.isOver.comp_right g⟩
+
+/-- Two equal morphisms to `N` give isomorphic objects, by the identity Q-morphism. -/
+private noncomputable def isoOfEq {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
+    (⟨X, h, hh⟩ : SpanOver E W N) ≅ ⟨X, h', hh'⟩ where
+  hom := ⟨𝟙 _, e ▸ isOver_id h⟩
+  inv := ⟨𝟙 _, e ▸ isOver_id h⟩
+  hom_inv_id := hom_ext (Category.id_comp _)
+  inv_hom_id := hom_ext (Category.id_comp _)
+
+/-- Composition with the identity is isomorphic to the identity functor. -/
+noncomputable def mapId (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) :
+    map (E := E) (𝟙 N) hW ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun X ↦ isoOfEq _ X.prop (Category.comp_id X.hom))
+    fun f ↦ hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+
+/-- The components of `mapId` are identity Q-morphisms. -/
+@[simp]
+theorem mapId_hom_app_hom (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) (X : SpanOver E W N) :
+    ((mapId hW).hom.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
+  (rfl)
+
+/-- The components of the inverse of `mapId` are identity Q-morphisms. -/
+@[simp]
+theorem mapId_inv_app_hom (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) (X : SpanOver E W N) :
+    ((mapId hW).inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
+  (rfl)
+
+section Comp
+
+variable (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W' (h ≫ g)) (g' : N' ⟶ N'')
+  (hg' : ∀ ⦃X : C⦄ (h : X ⟶ N'), W' h → W'' (h ≫ g'))
+  (hgg' : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W'' (h ≫ g ≫ g'))
+
+/-- Composition with a composite is isomorphic to the composite of the two functors. -/
+noncomputable def mapComp : map (E := E) (g ≫ g') hgg' ≅ map g hg ⋙ map g' hg' :=
+  NatIso.ofComponents
+    (fun X ↦ isoOfEq _ (hg' _ (hg _ X.prop)) (Category.assoc X.hom g g').symm)
+    fun f ↦ hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+
+/-- The components of `mapComp` are identity Q-morphisms. -/
+@[simp]
+theorem mapComp_hom_app_hom (X : SpanOver E W N) :
+    ((mapComp g hg g' hg' hgg').hom.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
+  (rfl)
+
+/-- The components of the inverse of `mapComp` are identity Q-morphisms. -/
+@[simp]
+theorem mapComp_inv_app_hom (X : SpanOver E W N) :
+    ((mapComp g hg g' hg' hgg').inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
+  (rfl)
+
+end Comp
+
+end SpanOver
+
+end TauCeti.ExactStructure.QConstruction
