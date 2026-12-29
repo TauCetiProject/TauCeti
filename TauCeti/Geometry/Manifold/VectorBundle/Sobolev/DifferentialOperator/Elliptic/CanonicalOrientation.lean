@@ -158,9 +158,9 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective
   obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
   have hsub₁ := sub_mem hD hD₁
   have hseg := Submodule.smul_mem _ r hsub₁
-  rw [← A.sobolevDifferentialOperatorCLM_sub B hD hD₁ hsub₁ h.le,
-    ← A.sobolevDifferentialOperatorCLM_smul B r hsub₁ hseg h.le,
-    ← A.sobolevDifferentialOperatorCLM_add B hD₁ hseg hDr h.le]
+  rw [← A.sobolevDifferentialOperatorCLM_sub B hD hD₁ hsub₁ h.le h.le h.le,
+    ← A.sobolevDifferentialOperatorCLM_smul B r hsub₁ hseg h.le h.le,
+    ← A.sobolevDifferentialOperatorCLM_add B hD₁ hseg hDr h.le h.le h.le]
   exact (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).2 (hb r hr)
 
 /-- **The canonical orientation along an injective segment of index zero.** If

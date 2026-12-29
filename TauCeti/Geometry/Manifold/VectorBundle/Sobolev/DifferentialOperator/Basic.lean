@@ -215,47 +215,51 @@ theorem sobolevDifferentialOperatorCLM_comp
 /-! ### Linearity in the operator -/
 
 /-- **Additivity in the operator.** On Sobolev spaces, the operator of `D + D'` is the sum of the
-operators of `D` and `D'`. -/
+operators of `D` and `D'`. The three order bounds are separate parameters, so that `D'` may be a
+perturbation of lower order than `D`. -/
 theorem sobolevDifferentialOperatorCLM_add
-    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {n : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
     (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ n)
     (hDD' : D + D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
-    A.sobolevDifferentialOperatorCLM B hDD' h =
-      A.sobolevDifferentialOperatorCLM B hD h + A.sobolevDifferentialOperatorCLM B hD' h :=
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k)
+    (hm : t + m ≤ s) (hn : t + n ≤ s) (hk : t + k ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hDD' hk =
+      A.sobolevDifferentialOperatorCLM B hD hm + A.sobolevDifferentialOperatorCLM B hD' hn :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
     simp
 
 /-- **Subtraction in the operator.** On Sobolev spaces, the operator of `D - D'` is the difference
-of the operators of `D` and `D'`. -/
+of the operators of `D` and `D'`. The three order bounds are separate parameters, since `D - D'` may
+have lower order than `D` and `D'`. -/
 theorem sobolevDifferentialOperatorCLM_sub
-    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {n : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
     (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ n)
     (hDD' : D - D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
-    A.sobolevDifferentialOperatorCLM B hDD' h =
-      A.sobolevDifferentialOperatorCLM B hD h - A.sobolevDifferentialOperatorCLM B hD' h :=
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k)
+    (hm : t + m ≤ s) (hn : t + n ≤ s) (hk : t + k ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hDD' hk =
+      A.sobolevDifferentialOperatorCLM B hD hm - A.sobolevDifferentialOperatorCLM B hD' hn :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
     simp
 
 /-- **Homogeneity in the operator.** On Sobolev spaces, the operator of `c D` is `c` times the
-operator of `D`. -/
+operator of `D`. The order bounds of `D` and `c D` are separate parameters. -/
 theorem sobolevDifferentialOperatorCLM_smul (c : ℝ)
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
     (hcD : c • D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
-    A.sobolevDifferentialOperatorCLM B hcD h = c • A.sobolevDifferentialOperatorCLM B hD h :=
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k) (hm : t + m ≤ s) (hk : t + k ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hcD hk = c • A.sobolevDifferentialOperatorCLM B hD hm :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
@@ -292,14 +296,7 @@ theorem isCompactOperator_sobolevDifferentialOperatorCLM_sub
     (hm : t + m ≤ s) (hn : t + n ≤ s) (hk : t + k < s) :
     IsCompactOperator
       (A.sobolevDifferentialOperatorCLM B hD' hn - A.sobolevDifferentialOperatorCLM B hD hm) := by
-  -- Both sides agree on the dense subspace of smooth sections.
-  have h : A.sobolevDifferentialOperatorCLM B hD' hn - A.sobolevDifferentialOperatorCLM B hD hm =
-      A.sobolevDifferentialOperatorCLM B hsub hk.le :=
-    DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
-      (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
-      ext1 u
-      simp
-  rw [h]
+  rw [← A.sobolevDifferentialOperatorCLM_sub B hD' hD hsub hn hm hk.le]
   exact A.isCompactOperator_sobolevDifferentialOperatorCLM B hsub hk
 
 end SquareChartPartition
