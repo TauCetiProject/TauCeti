@@ -53,8 +53,9 @@ asymptotic dimension `0` means that the word metric is bounded.
   any proper discrete left-invariant metric on it.
 * `AddGroup.asdim_pi_int`, `Group.asdim_multiplicative_pi_int`: the free abelian group `ℤⁿ` has
   asymptotic dimension `n`.
-* `Group.asdim_eq_top_of_forall_exists_injective`: a finitely generated group that contains `ℤⁿ` for
-  every `n` has infinite asymptotic dimension.
+* `Group.asdim_eq_top_of_forall_exists_injective`,
+  `AddGroup.asdim_eq_top_of_forall_exists_injective`: a finitely generated group that contains `ℤⁿ`
+  for every `n` has infinite asymptotic dimension.
 
 ## References
 
@@ -273,7 +274,7 @@ theorem _root_.AddGroup.asdim_pi_int (ι : Type*) [Finite ι] :
 theorem asdim_multiplicative_pi_int (ι : Type*) [Finite ι] :
     asdim (Multiplicative (ι → ℤ)) = Nat.card ι := by
   have := Fintype.ofFinite ι
-  have h : Isometry (Multiplicative.toAdd : Multiplicative (ι → ℤ) ≃ (ι → ℤ)) := fun _ _ ↦ rfl
+  have h : Isometry (Multiplicative.toAdd : Multiplicative (ι → ℤ) ≃ (ι → ℤ)) := edist_toAdd
   rw [asdim_eq_metric_asdim, (IsometryEquiv.mk _ h).asdim_eq, Metric.asdim_pi_int,
     Nat.card_eq_fintype_card]
 
@@ -284,6 +285,14 @@ theorem asdim_eq_top_of_forall_exists_injective [IsMulFG G]
   ENat.eq_top_iff_forall_ge.2 fun n ↦ by
     obtain ⟨f, hf⟩ := h n
     simpa using asdim_le_of_injective hf
+
+/-- A finitely generated additive group that contains free abelian groups of every finite rank has
+infinite asymptotic dimension. -/
+theorem _root_.AddGroup.asdim_eq_top_of_forall_exists_injective {G : Type*} [AddGroup G]
+    [IsAddFG G] (h : ∀ n : ℕ, ∃ f : (Fin n → ℤ) →+ G, Injective f) : AddGroup.asdim G = ⊤ :=
+  ENat.eq_top_iff_forall_ge.2 fun n ↦ by
+    obtain ⟨f, hf⟩ := h n
+    simpa using AddGroup.asdim_le_of_injective hf
 
 end Group
 
