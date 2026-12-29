@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Geometry.Group.WordMetric
 public import Mathlib.GroupTheory.Index
+import Mathlib.Analysis.Subadditive
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
 
@@ -16,8 +17,8 @@ import Mathlib.Data.Set.Finite.List
 
 A bound on the lengths of the images of the generators controls a homomorphism on the
 whole group, both for a target with a word length and for a seminormed target; the second gives
-lower bounds for word lengths. For a finite source family we take the supremum of those lengths.
-It is zero for an empty family and the maximum otherwise.
+lower bounds for word lengths, for instance from homomorphisms to `ℝ`. For a finite source family we
+take the supremum of those lengths. It is zero for an empty family and the maximum otherwise.
 Applying this in both directions to the identity compares two finite generating families
 (Drutu and Kapovich, *Geometric Group Theory*, Exercise 7.83).
 
@@ -25,11 +26,15 @@ We use Mathlib's signed words throughout. In particular a generator may be the i
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
 isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup. In a commutative group the product of a word over a finite family is a
-product of powers of the generators, with exponents bounded by the length of the word.
+elements to the subgroup. The word length of `g ^ n` is subadditive in `n`, so by Fekete's lemma
+it grows at a linear rate, the stable length of `g`. In a commutative group the product of a word
+over a finite family is a product of powers of the generators, with exponents bounded by the length
+of the word.
 -/
 
 public section
+
+open Filter Topology
 
 namespace Group.Generators
 
@@ -94,6 +99,17 @@ theorem wordLength_zpow_le (g : G) (n : ℤ) :
     P.wordLength (g ^ n) ≤ n.natAbs * P.wordLength g := by
   obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg <;> simpa using P.wordLength_pow_le g m
 
+/-- The word lengths of the powers of an element `g`, divided by the exponent, converge. The limit
+is the *stable length* of `g`. -/
+@[to_additive exists_tendsto_wordLength_nsmul_div /-- The word lengths of the multiples of an
+element `g`, divided by the multiplier, converge. The limit is the *stable length* of `g`. -/]
+theorem exists_tendsto_wordLength_pow_div (g : G) :
+    ∃ L : ℝ, Tendsto (fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) / n) atTop (𝓝 L) := by
+  have hsub : Subadditive fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) := fun m n ↦ by
+    simpa only [pow_add, Nat.cast_add] using
+      Nat.cast_le (α := ℝ).2 (P.wordLength_mul_le (g ^ m) (g ^ n))
+  exact ⟨_, hsub.tendsto_lim ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩⟩
+
 /-- If a homomorphism `f` to a seminormed group maps each generator of `P` to an element of norm at
 most `M`, then `‖f g‖ ≤ M * P.wordLength g` for every `g`. -/
 @[to_additive norm_map_le_mul_wordLength
@@ -111,6 +127,17 @@ theorem norm_map_le_mul_wordLength {E : Type*} [SeminormedGroup E] (f : G →* E
     have hs : ‖f (cond b (P.val i) (P.val i)⁻¹)‖ ≤ M := by cases b <;> simpa using hf i
     rw [wordProd_cons, map_mul, List.length_cons, Nat.cast_succ, mul_add_one, add_comm]
     exact norm_mul_le_of_le' hs ih
+
+/-- Over a finite generating family, a homomorphism to a seminormed group is bounded by a constant
+multiple of the word length. -/
+@[to_additive exists_norm_map_le_mul_wordLength
+/-- Over a finite generating family, a homomorphism to a seminormed additive group, for example to
+`ℝ`, is bounded by a constant multiple of the word length. -/]
+theorem exists_norm_map_le_mul_wordLength [Finite ι] {E : Type*} [SeminormedGroup E] (f : G →* E) :
+    ∃ M : ℝ, 0 < M ∧ ∀ g : G, ‖f g‖ ≤ M * P.wordLength g := by
+  obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ ‖f (P.val i)‖).bddAbove
+  exact ⟨max M 1, by positivity, P.norm_map_le_mul_wordLength f fun i ↦
+    (hM (Set.mem_range_self i)).trans (le_max_left _ _)⟩
 
 /-- If `f` maps each generator of `P` to an element of `Q`-length at most `M`, then
 `Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/
