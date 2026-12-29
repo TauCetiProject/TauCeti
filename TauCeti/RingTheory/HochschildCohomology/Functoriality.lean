@@ -782,6 +782,40 @@ namespace LinearMap
 
 open TauCeti
 
+section Cocycles
+
+open scoped TensorProduct
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+
+/-- The cochain attached to `ψ`, a linear map `f` and the identity of `A` is `f ∘ ψ`. -/
+private theorem mapLinearMap_nonUnitalAlgHom_id_apply (f : M →ₗ[k] N) {n : ℕ}
+    (ψ : (Fin n → A) →ₘₗ[k] M) :
+    MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id k A).toLinearMap) f ψ =
+      f.compMultilinearMap ψ := by
+  rw [NonUnitalAlgHom.toLinearMap_id, MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ,
+    compMultilinearMapₗ_apply]
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] [Module A N] [Module Aᵐᵒᵖ N] [IsScalarTower k A N]
+  [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+
+/-- Postcomposition with a homomorphism of bimodules preserves Hochschild cocycles. -/
+theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
+    {ψ : (Fin n → A) →ₘₗ[k] M} (hψ : ψ ∈ hochschildBimoduleCocycles k A M n) :
+    (f.restrictScalars k).compMultilinearMap ψ ∈ hochschildBimoduleCocycles k A N n := by
+  rw [← mapLinearMap_nonUnitalAlgHom_id_apply]
+  exact NonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles (NonUnitalAlgHom.id k A)
+    (f.restrictScalars k) f.map_smul_left_of_tensorProductAlgebraModule
+    (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) hψ
+
+end Cocycles
+
 section Cohomology
 
 open scoped TensorProduct
@@ -821,19 +855,6 @@ theorem hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom (f : M →ₗ[A ⊗[k
         (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) n :=
   (rfl)
 
-/-- Postcomposition with a homomorphism of bimodules preserves Hochschild cocycles. -/
-theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
-    {ψ : (Fin n → A) →ₘₗ[k] M} (hψ : ψ ∈ hochschildBimoduleCocycles k A M n) :
-    (f.restrictScalars k).compMultilinearMap ψ ∈ hochschildBimoduleCocycles k A N n := by
-  -- `f ∘ ψ` is the cochain attached to `ψ`, `f` and the identity of `A`.
-  have h : (f.restrictScalars k).compMultilinearMap ψ =
-      MultilinearMap.mapLinearMap (fun _ ↦ LinearMap.id) (f.restrictScalars k) ψ := by
-    rw [MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ, compMultilinearMapₗ_apply]
-  rw [h]
-  exact NonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles (NonUnitalAlgHom.id k A)
-    (f.restrictScalars k) f.map_smul_left_of_tensorProductAlgebraModule
-    (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) hψ
-
 /-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules sends the class of
 a cocycle `ψ` to the class of `f ∘ ψ`. -/
 @[simp]
@@ -844,8 +865,7 @@ theorem hochschildBimoduleCohomologyMap_mk (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N)
         compMultilinearMap_mem_hochschildBimoduleCocycles f ψ.property⟩ :=
   (LinearMap.congr_fun (hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom f n) _).trans <|
     (NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk ..).trans <| congrArg _ <| Subtype.ext <|
-      LinearMap.congr_fun
-        (MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ (f.restrictScalars k)) ψ.val
+      mapLinearMap_nonUnitalAlgHom_id_apply (f.restrictScalars k) ψ.val
 
 /-- The identity of a bimodule induces the identity on Hochschild cohomology. -/
 @[simp]
