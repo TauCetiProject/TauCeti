@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
@@ -29,6 +30,8 @@ The space `L ⊗[E] V` is the union of its finite-dimensional subspaces which ar
   every representation span if those of the regular representation do.
 * `TauCeti.Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite`: the slope spaces
   of a representation span if those of its finite-dimensional stable subspaces do.
+* `TauCeti.Comodule.map_pointsAction_slopeSpace_semilinearEndOfPoint`: the action of `g` maps the
+  slope spaces for `b` onto those for the `σ`-conjugate `g b σ(g)⁻¹`.
 
 ## References
 
@@ -78,10 +81,21 @@ theorem Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular (hσπ :
 
 end Regular
 
-section Finite
+section HopfAlgebra
 
 variable {E L H V : Type*} [CommSemiring E] [Field L] [Algebra E L] [Semiring H] [HopfAlgebra E H]
   [AddCommMonoid V] [Module E V] [Comodule E H V] {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)} {π : L}
+
+variable (V) in
+/-- **Slope spaces under twisted conjugation.** The action of `g` on `L ⊗[E] V` maps the slope
+spaces of `b ∘ (σ ⊗ id)` onto those attached to the `σ`-conjugate `g b σ(g)⁻¹`. -/
+theorem Comodule.map_pointsAction_slopeSpace_semilinearEndOfPoint (g : WithConv (H →ₐ[E] L))
+    (q : ℚ) :
+    ((semilinearEndOfPoint V σ b).slopeSpace π q).map (pointsAction V g : L ⊗[E] V →ₗ[L] L ⊗[E] V) =
+      (semilinearEndOfPoint V σ (g * b * (AlgHom.mapValue σ g)⁻¹)).slopeSpace π q :=
+  LinearEquiv.map_slopeSpace_of_semiconj _ (fun x ↦ by
+    simpa only [← pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap] using
+      endOfPoint_semilinearEndOfPoint σ g b x) q
 
 /-- **Reduction to finite dimension.** The slope spaces of `b ∘ (σ ⊗ id)` span `L ⊗[E] V` if the
 slope spaces of its restriction to every finite-dimensional stable subspace, which is injective,
@@ -121,6 +135,6 @@ theorem Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite
     (Submodule.subset_span ⟨Algebra.linearMap E L ∘ₗ Coalgebra.counit, ?_⟩)
   simp [y, LinearMap.lTensor_comp_apply]
 
-end Finite
+end HopfAlgebra
 
 end TauCeti

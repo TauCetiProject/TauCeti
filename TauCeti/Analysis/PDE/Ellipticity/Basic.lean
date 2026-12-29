@@ -37,7 +37,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   (`TauCeti.PDE.ellipticCLMSet_mono`) and scaling with a nonnegative factor
   (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
-  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
+  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity,
+  and `TauCeti.PDE.uniformlyEllipticOn_singleton_iff` to uniform ellipticity at a single point.
 * `TauCeti.PDE.isClosed_setOf_forall_mul_norm_sq_le_inner` and
   `TauCeti.PDE.convex_setOf_forall_mul_norm_sq_le_inner`: on any real inner product space, the
   operators `M` with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for all `ξ` form a closed convex set.
@@ -88,6 +89,9 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   nonempty set is uniformly elliptic on every set.
 * `TauCeti.PDE.uniformlyEllipticOn_smul_one`: scalar, isotropic coefficient fields are
   uniformly elliptic when their scalar coefficient lies between the ellipticity constants.
+* `TauCeti.PDE.exists_uniformlyEllipticOn_univ_and_forall_eq`: a coefficient field agrees, at all
+  points where it is elliptic with constants `0 < λ ≤ Λ`, with a field elliptic with these constants
+  everywhere.
 * `TauCeti.PDE.UniformlyEllipticOn.smul_add_one_sub_smul`: interpolating a uniformly elliptic
   field on `Ω` with one on the whole space through a cutoff supported in `Ω` gives a uniformly
   elliptic field on the whole space.
@@ -248,6 +252,12 @@ theorem uniformlyEllipticOn_of_forall_toEuclideanCLM_mem {s : Set X} {a : X → 
     UniformlyEllipticOn s a lam Lam :=
   uniformlyEllipticOn_iff.2
     ⟨hlam, hle, fun x hx => (toEuclideanCLM_mem_ellipticCLMSet_iff _).1 (h x hx)⟩
+
+/-- Uniform ellipticity at the single point `x`, in terms of the operator of `a x`. -/
+theorem uniformlyEllipticOn_singleton_iff {a : X → Matrix n n ℝ} {lam Lam : ℝ} {x : X} :
+    UniformlyEllipticOn {x} a lam Lam ↔
+      0 < lam ∧ lam ≤ Lam ∧ toEuclideanCLM (𝕜 := ℝ) (a x) ∈ ellipticCLMSet lam Lam := by
+  simp [uniformlyEllipticOn_iff, toEuclideanCLM_mem_ellipticCLMSet_iff]
 
 /-- A field of symmetric matrices with `λ ‖ξ‖² ≤ ξᵀ a(x) ξ ≤ Λ ‖ξ‖²` on `s`, where `0 < λ ≤ Λ`,
 is uniformly elliptic on `s` with constants `λ` and `Λ`: for a symmetric matrix, the upper bound
@@ -757,6 +767,22 @@ lemma uniformlyEllipticOn_const_smul_one (Ω : Set X) {c lam Lam : ℝ} (hlam : 
     UniformlyEllipticOn Ω (fun _ => c • (1 : Matrix n n ℝ)) lam Lam :=
   uniformlyEllipticOn_smul_one Ω (fun _ => c) hlam (hlamc.trans hcLam)
     (fun {_} _ => ⟨hlamc, hcLam⟩)
+
+/-- **Filling in a coefficient field.** For `0 < λ ≤ Λ`, every coefficient field `a` agrees, at all
+points where it is elliptic with constants `λ, Λ`, with a field elliptic with these constants at
+every point. -/
+theorem exists_uniformlyEllipticOn_univ_and_forall_eq {lam Lam : ℝ} (hlam : 0 < lam)
+    (hle : lam ≤ Lam) (a : X → Matrix n n ℝ) :
+    ∃ a' : X → Matrix n n ℝ, UniformlyEllipticOn Set.univ a' lam Lam ∧
+      ∀ x, UniformlyEllipticOn {x} a lam Lam → a' x = a x := by
+  classical
+  refine ⟨fun x => if UniformlyEllipticOn {x} a lam Lam then a x else lam • 1,
+    uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hlam hle fun x _ => ?_,
+    fun x hx => ite_eq_left hx⟩
+  by_cases hx : UniformlyEllipticOn {x} a lam Lam
+  · simpa only [ite_eq_left hx] using (uniformlyEllipticOn_singleton_iff.1 hx).2.2
+  · simpa only [ite_eq_right hx] using (uniformlyEllipticOn_singleton_iff.1
+      (uniformlyEllipticOn_const_smul_one (n := n) {x} hlam le_rfl hle)).2.2
 
 /-- **Interpolating two uniformly elliptic fields.** Let `a` be uniformly elliptic on `Ω` and `b`
 on the whole space, with the same constants `λ, Λ`, and let `χ` take values in `[0, 1]` and vanish
