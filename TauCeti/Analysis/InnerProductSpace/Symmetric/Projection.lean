@@ -35,6 +35,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 * `ContinuousLinearMap.isSymmetricProjection_of_apply`: an idempotent self-adjoint continuous
   linear map is a symmetric projection.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
+* `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sub_apply_sq`: the same splitting with the
+  residual written `y - p y`.
 * `LinearMap.IsSymmetricProjection.norm_apply_le`: `‖p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.norm_sub_apply_le`: `‖y - p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.inner_self_apply_eq_norm_sq`: `⟪y, p y⟫ = ‖p y‖²`.
@@ -62,6 +64,12 @@ theorem norm_sq_eq_add_norm_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProject
     rw [hp.isSymmetric, ← mul_apply_eq_comp, hp.isIdempotentElem.mul_one_sub_self,
       LinearMap.zero_apply, inner_zero_right]
   simpa [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth
+
+/-- A symmetric projection `p` splits the squared norm orthogonally into the projection and the
+residual: `‖y‖² = ‖p y‖² + ‖y - p y‖²`. -/
+theorem norm_sq_eq_add_norm_sub_apply_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
+    ‖y‖ ^ 2 = ‖p y‖ ^ 2 + ‖y - p y‖ ^ 2 := by
+  simpa using hp.norm_sq_eq_add_norm_sq y
 
 /-- A symmetric projection does not increase norms: `‖p y‖ ≤ ‖y‖`. -/
 theorem norm_apply_le {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :

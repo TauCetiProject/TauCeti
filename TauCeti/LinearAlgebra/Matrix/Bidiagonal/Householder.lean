@@ -5,46 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Bidiagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
-import TauCeti.Algebra.BigOperators.Group.List
+public import TauCeti.LinearAlgebra.Matrix.Bidiagonal
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.ColumnReduction
 
 /-!
-# Householder bidiagonalization
+# Golub–Kahan bidiagonalization
 
-Every `m × n` matrix `A` over `ℝ` or `ℂ` has an upper bidiagonal form `Pᴴ A Q` with unitary `P`
-and `Q` (Golub–Kahan bidiagonalization). Here `P = H₀ ⋯ H_{n-1}` is a product of `n` Householder
-reflectors, the `k`-th in a vector `u k` vanishing at the coordinates `< k`, and
-`Q = G₀ ⋯ G_{n-3}` is a product of `n - 2` Householder reflectors (none when `n ≤ 2`), the `k`-th
-in a vector `v k` vanishing at the coordinates `≤ k`. This is the first stage of the computation of
-the singular values of `A`. No relation between `m` and `n` is needed; for `n > m` the reflectors
-`H_k` with `k ≥ m` can be taken to be the identity.
+`Matrix.exists_householder_isUpperBidiagonal` reduces a rectangular matrix `A` over `ℝ` or `ℂ`
+to upper bidiagonal form `Pᴴ * A * Q` by products of Householder reflectors. For a matrix with
+at least as many rows as columns, `Matrix.IsUpperBidiagonal.spec` then identifies a square
+bidiagonal matrix with the singular values of `A`.
 
-The reflectors are chosen alternately. Let `B = H_{k-1} ⋯ H₀ A G₀ ⋯ G_{k-1}` and suppose that its
-columns `j < k` vanish below the diagonal and its rows `i < k` vanish beyond the first
-superdiagonal. The reflector `H_k` clears column `k` of `B` below the diagonal
-(`Matrix.unitaryGroupOf.exists_reflection_mul_apply_eq_zero`). It keeps the rows `i < k`, where
-`u k` vanishes, and the columns `j < k`, which vanish where `u k` does not. The reflector `G_k`,
-applied on the right, clears row `k` of `H_k B` beyond the superdiagonal: as `G_k` is Hermitian,
-this is the same step applied to the conjugate transpose. It keeps the columns `j ≤ k`, where
-`v k` vanishes, and the rows `i < k`, which vanish where `v k` does not. The reflectors `G_k` with
-`k ≥ n - 2` have nothing to clear and are the identity, which is why `n - 2` of them suffice.
-
-Householder reflectors are the identity-Gram reflections `Matrix.unitaryGroupOf.reflection`.
-
-## Main results
-
-* `Matrix.exists_householder_isUpperBidiagonal`: **Householder bidiagonalization.** `Pᴴ A Q` is
-  upper bidiagonal for products `P` of `n` and `Q` of `n - 2` Householder reflectors.
+At step `k` the left reflector clears column `k` below the diagonal. The right reflector clears
+row `k` beyond the superdiagonal by acting on column `k` of the adjoint. Both operations use
+`Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_add_single` on a tail of a column, as in
+`Matrix.exists_householder_isUpperHessenberg`. The two tails start one coordinate apart, so the
+right reflector fixes the column just reduced.
 
 ## References
 
-* L. N. Trefethen, D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 31, p. 236.
-* J. Stoer, R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002, §6.7,
-  pp. 436–437.
+* L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 31, p. 236.
+* J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
+  §6.7, pp. 436–437.
 -/
-
-public section
 
 open scoped Matrix
 
@@ -52,158 +35,64 @@ namespace Matrix
 
 open unitaryGroupOf
 
-variable {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
+variable {m n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 
-/-- One round of the reduction: if the columns `j < k` of `B` vanish below the diagonal and its
-rows `i < k` vanish beyond the first superdiagonal, then a reflector `H` on the left, in a vector
-vanishing at the coordinates `< k`, and a reflector `G` on the right, in a vector vanishing at the
-coordinates `≤ k` and equal to `0` when `n ≤ k + 2`, extend both patterns to `k + 1` in `H B G`. -/
-private theorem exists_reflection_mul_mul_reflection_apply_eq_zero
-    (B : Matrix (Fin m) (Fin n) 𝕜) (k : ℕ)
-    (hB₁ : ∀ (i : Fin m) (j : Fin n), j.val < k → j.val < i.val → B i j = 0)
-    (hB₂ : ∀ (i : Fin m) (j : Fin n), i.val < k → i.val + 1 < j.val → B i j = 0) :
-    ∃ (x : Fin m → 𝕜) (y : Fin n → 𝕜), (∀ i : Fin m, i.val < k → x i = 0) ∧
-      (∀ i : Fin n, i.val < k + 1 → y i = 0) ∧ (n ≤ k + 2 → y = 0) ∧
-      (∀ (i : Fin m) (j : Fin n), j.val < k + 1 → j.val < i.val →
-        (((reflection (isHermitian_one (α := 𝕜)) x : GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜) *
-          B * ((reflection (isHermitian_one (α := 𝕜)) y : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜)) i j = 0) ∧
-      ∀ (i : Fin m) (j : Fin n), i.val < k + 1 → i.val + 1 < j.val →
-        (((reflection (isHermitian_one (α := 𝕜)) x : GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜) *
-          B * ((reflection (isHermitian_one (α := 𝕜)) y : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜)) i j = 0 := by
-  -- The left reflector clears column `k` of `B` below the diagonal.
-  obtain ⟨x, hx, -, hBx⟩ := exists_reflection_mul_apply_eq_zero B k k
-  set H := ((reflection (isHermitian_one (α := 𝕜)) x : GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜)
-  -- The right reflector clears row `k` of `H B` beyond the superdiagonal.
-  obtain ⟨y, hy, hy0, hBy⟩ := exists_reflection_mul_apply_eq_zero (H * B)ᴴ (k + 1) k
-  set G := ((reflection (isHermitian_one (α := 𝕜)) y : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)
-  have hGB : H * B * G = (G * (H * B)ᴴ)ᴴ := by
-    rw [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_val_reflection_one]
-  -- `H` keeps the rows `i < k`.
-  have hrow (i : Fin m) (j : Fin n) (hi : i.val < k) : (H * B) i j = B i j := by
-    rw [← col_apply (H * B) j i, col_mul_eq_mulVec_col,
-      reflection_mulVec_apply_of_eq_zero isHermitian_one (hx i hi), col_apply]
-  refine ⟨x, y, hx, hy, fun hn ↦ hy0 (Or.inl hn), fun i j hj hij ↦ ?_, fun i j hi hij ↦ ?_⟩
-  · -- `G` keeps the column `j ≤ k`; for `j < k` it vanishes at the rows `≥ k`, where `x` may
-    -- not vanish.
-    rw [mul_reflection_one_apply_of_eq_zero _ (hy j hj)]
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-    · rw [reflection_one_mul_apply_of_disjoint B (v := x) (j := j) fun l ↦ ?_]
-      · exact hB₁ i j hj hij
-      · by_cases hl : l.val < k
-        · exact Or.inl (hx l hl)
-        · exact Or.inr (hB₁ l j hj (by omega))
-    · exact hBx i j hj (by omega)
-  · -- Row `i ≤ k`: for `i < k` it vanishes at the columns `> k`, where `y` may not vanish.
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | hi
-    · rw [mul_reflection_one_apply_of_disjoint (H * B) (v := y) (i := i) fun l ↦ ?_, hrow i j hi]
-      · exact hB₂ i j hi hij
-      · by_cases hl : l.val < k + 1
-        · exact Or.inl (hy l hl)
-        · exact Or.inr ((hrow i l hi).trans (hB₂ i l hi (by omega)))
-    · rw [hGB, conjTranspose_apply, hBy j i hi (by omega), star_zero]
-
-/-- The reduction after `k` rounds: there are reflectors `H₀, …, H_{k-1}` on the left, the `l`-th
-in a vector vanishing at the coordinates `< l`, and `G₀, …, G_{k-1}` on the right, the `l`-th in a
-vector vanishing at the coordinates `≤ l` and equal to `0` when `n ≤ l + 2`, whose products `P`,
-`Q` make the columns `j < k` of `Pᴴ A Q` vanish below the diagonal and its rows `i < k` vanish
-beyond the first superdiagonal. -/
-private theorem exists_householder_bidiagonal_apply_eq_zero (A : Matrix (Fin m) (Fin n) 𝕜)
-    (k : ℕ) :
-    ∃ (u : Fin k → Fin m → 𝕜) (v : Fin k → Fin n → 𝕜),
-      (∀ (l : Fin k) (i : Fin m), i.val < l.val → u l i = 0) ∧
-      (∀ (l : Fin k) (i : Fin n), i.val ≤ l.val → v l i = 0) ∧
-      (∀ l : Fin k, n ≤ l.val + 2 → v l = 0) ∧
-      (∀ (i : Fin m) (j : Fin n), j.val < k → j.val < i.val →
-        ((List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (u l) : GL (Fin m) 𝕜) :
-          Matrix (Fin m) (Fin m) 𝕜)).prod ᴴ * A *
-          (List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (v l) : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜)).prod) i j = 0) ∧
-      ∀ (i : Fin m) (j : Fin n), i.val < k → i.val + 1 < j.val →
-        ((List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (u l) : GL (Fin m) 𝕜) :
-          Matrix (Fin m) (Fin m) 𝕜)).prod ᴴ * A *
-          (List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (v l) : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜)).prod) i j = 0 := by
+/-- After `k` steps, both the first `k` columns and the first `k` rows have the required
+zeros. Only the first `n - 2` rows can require a right reflector. -/
+private theorem exists_reflectorProduct_columnsVanishBelow (A : Matrix (Fin m) (Fin n) 𝕜) (k : ℕ) :
+    ∃ (P : Matrix (Fin m) (Fin m) 𝕜) (Q : Matrix (Fin n) (Fin n) 𝕜),
+      P.IsReflectorProduct k 0 ∧ Q.IsReflectorProduct (min k (n - 2)) 1 ∧
+      ColumnsVanishBelow (Pᴴ * A * Q) k 0 ∧ ColumnsVanishBelow (Pᴴ * A * Q)ᴴ k 1 := by
   induction k with
   | zero =>
-    exact ⟨Fin.elim0, Fin.elim0, fun l ↦ l.elim0, fun l ↦ l.elim0, fun l ↦ l.elim0,
-      fun _ _ hj ↦ absurd hj (Nat.not_lt_zero _), fun _ _ hi ↦ absurd hi (Nat.not_lt_zero _)⟩
+    exact ⟨1, 1, isReflectorProduct_one, isReflectorProduct_one, columnsVanishBelow_zero _,
+      columnsVanishBelow_zero _⟩
   | succ k ih =>
-    obtain ⟨u, v, hu, hv, hv0, hB₁, hB₂⟩ := ih
-    set P := (List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (u l) : GL (Fin m) 𝕜) :
-      Matrix (Fin m) (Fin m) 𝕜)).prod
-    set Q := (List.ofFn fun l ↦ ((reflection (isHermitian_one (α := 𝕜)) (v l) : GL (Fin n) 𝕜) :
-      Matrix (Fin n) (Fin n) 𝕜)).prod
-    obtain ⟨x, y, hx, hy, hy0, hB₁', hB₂'⟩ :=
-      exists_reflection_mul_mul_reflection_apply_eq_zero (Pᴴ * A * Q) k hB₁ hB₂
-    -- The new products are `P H` and `Q G`, and `(P H)ᴴ A (Q G) = H (Pᴴ A Q) G`.
-    have hPQ : (P * ((reflection (isHermitian_one (α := 𝕜)) x : GL (Fin m) 𝕜) :
-        Matrix (Fin m) (Fin m) 𝕜))ᴴ * A * (Q * ((reflection (isHermitian_one (α := 𝕜)) y :
-          GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)) =
-        ((reflection (isHermitian_one (α := 𝕜)) x : GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜) *
-          (Pᴴ * A * Q) * ((reflection (isHermitian_one (α := 𝕜)) y : GL (Fin n) 𝕜) :
-            Matrix (Fin n) (Fin n) 𝕜) := by
-      simp only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc]
-    refine ⟨Fin.snoc u x, Fin.snoc v y, fun l i hil ↦ ?_, fun l i hil ↦ ?_, fun l hl ↦ ?_,
-      fun i j hj hij ↦ ?_, fun i j hi hij ↦ ?_⟩
-    · induction l using Fin.lastCases with
-      | last => simpa using hx i (by simpa using hil)
-      | cast l => simpa using hu l i (by simpa using hil)
-    · induction l using Fin.lastCases with
-      | last => simpa using hy i (by simpa [Nat.lt_succ_iff] using hil)
-      | cast l => simpa using hv l i (by simpa using hil)
-    · induction l using Fin.lastCases with
-      | last => simpa using hy0 (by simpa using hl)
-      | cast l => simpa using hv0 l (by simpa using hl)
-    all_goals
-      rw [List.ofFn_succ', List.prod_concat, List.ofFn_succ', List.prod_concat]
-      simp only [Fin.snoc_castSucc, Fin.snoc_last]
-      rw [hPQ]
-    · exact hB₁' i j hj hij
-    · exact hB₂' i j hi hij
+    obtain ⟨P, Q, hP, hQ, hc, hr⟩ := ih
+    -- Clear column `k` on the left, preserving the previously reduced rows.
+    obtain ⟨u, hu, hc'⟩ := hc.exists_reflection_mul
+    have hr' := hr.mul_reflection hu
+    by_cases hk : k < n - 2
+    · rw [min_eq_left hk.le] at hQ
+      rw [min_eq_left hk]
+      -- Clear row `k` via the adjoint, preserving columns through `k`.
+      obtain ⟨v, hv, hr''⟩ := hr'.exists_reflection_mul
+      refine ⟨_, _, hP.mul_reflection hu, hQ.mul_reflection hv, ?_, ?_⟩
+      · simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using
+          hc'.mul_reflection hv
+      · simpa only [conjTranspose_mul, conjTranspose_conjTranspose,
+          conjTranspose_val_reflection_one, Matrix.mul_assoc] using hr''
+    · -- No entry lies beyond the superdiagonal in row `k`.
+      rw [min_eq_right (le_of_not_gt hk)] at hQ
+      rw [min_eq_right (Nat.le_succ_of_le (le_of_not_gt hk))]
+      refine ⟨_, Q, hP.mul_reflection hu, hQ, ?_, ?_⟩
+      · simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using hc'
+      · apply columnsVanishBelow_iff.mpr
+        intro i j hj hij
+        have hz := columnsVanishBelow_iff.mp hr' i j (by omega) hij
+        simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc] using hz
 
-/-- **Householder bidiagonalization.** Every `m × n` matrix `A` over `ℝ` or `ℂ` has an upper
-bidiagonal form `Pᴴ A Q`, where `P` is the product of `n` Householder reflectors, the `k`-th in a
-vector `u k` vanishing at the coordinates `< k`, and `Q` is the product of `n - 2` Householder
-reflectors (no factor when `n ≤ 2`), the `k`-th in a vector `v k` vanishing at the coordinates
-`≤ k`. Both products are unitary. -/
-theorem exists_householder_isUpperBidiagonal (A : Matrix (Fin m) (Fin n) 𝕜) :
+/-- **Golub–Kahan bidiagonalization.** Every `m × n` matrix over `ℝ` or `ℂ` has upper
+bidiagonal form `Pᴴ * A * Q` for unitary products of `n` left and `n - 2` right Householder
+reflectors. The left direction at step `k` vanishes before coordinate `k`, and the right
+direction vanishes through coordinate `k`. A zero direction gives the identity, so the
+statement also covers wide matrices and zero columns. -/
+public theorem exists_householder_isUpperBidiagonal (A : Matrix (Fin m) (Fin n) 𝕜) :
     ∃ (u : Fin n → Fin m → 𝕜) (v : Fin (n - 2) → Fin n → 𝕜),
-      (∀ (k : Fin n) (i : Fin m), i.val < k.val → u k i = 0) ∧
-      (∀ (k : Fin (n - 2)) (i : Fin n), i.val ≤ k.val → v k i = 0) ∧
+      (∀ k i, i.val < k.val → u k i = 0) ∧ (∀ k i, i.val ≤ k.val → v k i = 0) ∧
       let P := (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (u k) :
         GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜)).prod
       let Q := (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) :
         GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).prod
       P ∈ unitary (Matrix (Fin m) (Fin m) 𝕜) ∧ Q ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) ∧
         (Pᴴ * A * Q).IsUpperBidiagonal := by
-  obtain ⟨u, v, hu, hv, hv0, hB₁, hB₂⟩ := exists_householder_bidiagonal_apply_eq_zero A n
-  have hn : n - 2 ≤ n := Nat.sub_le n 2
-  -- The right reflectors `G_k` with `k ≥ n - 2` are the identity.
-  have hQ : (List.ofFn fun k ↦ ((reflection (isHermitian_one (α := 𝕜)) (v k) : GL (Fin n) 𝕜) :
-      Matrix (Fin n) (Fin n) 𝕜)).prod =
-      (List.ofFn fun k : Fin (n - 2) ↦ ((reflection (isHermitian_one (α := 𝕜))
-        (v (Fin.castLE hn k)) : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).prod := by
-    rw [← List.prod_ofFn_mul_prod_ofFn hn]
-    refine Eq.trans ?_ (Matrix.mul_one _)
-    apply congrArg (_ * ·)
-    apply List.prod_eq_one
-    intro M hM
-    obtain ⟨l, rfl⟩ := List.mem_ofFn.1 hM
-    rw [hv0 _ (by simp; omega)]
-    simp
-  refine ⟨u, fun k ↦ v (Fin.castLE hn k), hu, fun k i hik ↦ hv _ i hik, ?_⟩
-  intro P Q
-  refine ⟨Submonoid.list_prod_mem _ fun _ h ↦ ?_, Submonoid.list_prod_mem _ fun _ h ↦ ?_,
-    isUpperBidiagonal_iff.2 ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
-  · obtain ⟨k, rfl⟩ := List.mem_ofFn.1 h
-    exact val_reflection_one_mem_unitary (u k)
-  · obtain ⟨k, rfl⟩ := List.mem_ofFn.1 h
-    exact val_reflection_one_mem_unitary _
-  · simp only [P, Q, ← hQ]
-    exact hB₁ i j j.isLt hij
-  · simp only [P, Q, ← hQ]
-    exact hB₂ i j (by omega) hij
+  obtain ⟨P, Q, hP, hQ, hc, hr⟩ := exists_reflectorProduct_columnsVanishBelow A n
+  rw [min_eq_right (Nat.sub_le n 2)] at hQ
+  obtain ⟨hPu, u, hu, rfl⟩ := isReflectorProduct_iff.mp hP
+  obtain ⟨hQu, v, hv, rfl⟩ := isReflectorProduct_iff.mp hQ
+  rw [columnsVanishBelow_iff] at hc hr
+  refine ⟨u, v, hu, fun k i hi ↦ hv k i (Nat.lt_succ_of_le hi), hPu, hQu,
+    isUpperBidiagonal_iff.2 ⟨fun i j hij ↦ hc i j j.isLt hij, fun i j hij ↦ ?_⟩⟩
+  simpa only [conjTranspose_apply, star_eq_zero] using hr j i (by omega) hij
 
 end Matrix

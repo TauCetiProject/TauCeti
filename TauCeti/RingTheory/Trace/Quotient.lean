@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Trace.Basic
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.LinearAlgebra.Trace.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
 # The trace modulo an ideal
@@ -28,6 +30,8 @@ how the trace of a finite extension of function fields is computed locally at on
 
 * `TauCeti.Algebra.trace_quotient_map_mk`: the trace of `S ⧸ IS` over `R ⧸ I` of the class of `x`
   is the class of the trace of `x`.
+* `TauCeti.Algebra.exists_forall_trace_mem_maximalIdeal_pow`: over local rings, the trace maps a
+  deep enough power of the maximal ideal of `S` into a given power of the maximal ideal of `R`.
 * `TauCeti.Algebra.trace_sub_sum_mem_of_forall_mul_sub_sum_mem`: if, modulo `IS`, multiplication
   by `z` maps into the span of linearly independent `b j` and acts on them by the matrix `a`,
   then `Tr_{S/R} z ≡ ∑ j, a j j` modulo `I`.
@@ -60,6 +64,24 @@ theorem Algebra.trace_mem_of_mem_map {I : Ideal R} {x : S} (hx : x ∈ I.map (al
     Algebra.trace R S x ∈ I := by
   rw [← Ideal.Quotient.eq_zero_iff_mem, ← trace_quotient_map_mk,
     Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+
+open _root_.IsLocalRing in
+omit [Module.Free R S] [Module.Finite R S] in
+/-- **The trace is continuous.** For an extension `S/R` of local rings, the trace maps a deep enough
+power of the maximal ideal of `S` into a given power of the maximal ideal of `R`. The trace is zero
+unless `S` is finite and free over `R`. -/
+theorem Algebra.exists_forall_trace_mem_maximalIdeal_pow [IsLocalRing R] [IsLocalRing S] (n : ℕ) :
+    ∃ m, ∀ x ∈ maximalIdeal S ^ m, Algebra.trace R S x ∈ maximalIdeal R ^ n := by
+  by_cases h : ∃ s : Finset S, Nonempty (Module.Basis s R S)
+  swap
+  · exact ⟨0, fun x _ ↦ by simp [Algebra.trace_eq_zero_of_not_exists_basis R h]⟩
+  obtain ⟨s, ⟨b⟩⟩ := h
+  have : Module.Free R S := .of_basis b
+  have : Module.Finite R S := .of_basis b
+  obtain ⟨k, -, hk⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := S)
+  refine ⟨k * n, fun x hx ↦ Algebra.trace_mem_of_mem_map ?_⟩
+  rw [Ideal.map_pow]
+  exact Ideal.pow_right_mono hk n (pow_mul (maximalIdeal S) k n ▸ hx)
 
 /-- **The trace on a free submodule with a known basis, modulo an ideal.** Let `J = IS`. Suppose
 that modulo `J`, multiplication by `z` maps `S` into the span of the `b j`, that the `b j` are

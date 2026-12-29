@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.Topology.Homotopy.Contractible
+import TauCeti.Topology.Homotopy.MappingPath.WeakHomotopyEquivalence
 
 /-!
 # Homotopy-cartesian squares over contractible spaces
@@ -48,6 +49,8 @@ contractible `B'` is homotopy-cartesian exactly when `E'` is a homotopy fibre of
   base.
 * `ContinuousMap.Homotopy.toMappingPathFiber`: the map from the source corner to the homotopy fibre
   induced by a nullhomotopy of `p'`.
+* `TauCeti.isHomotopyCartesian_iff_map_comp_of_section`: the criterion for a given contraction of
+  `p'`.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_toMappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_toMappingPathFiber`,
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_toMappingPathFiber`: the criterion over a
@@ -201,11 +204,9 @@ theorem isHomotopyCartesian_iff_toMappingPathFiber [ContractibleSpace B']
     H.IsHomotopyCartesian ↔ (H.toMappingPathFiber K).IsWeakHomotopyEquivalence := by
   -- The lift attached to `K` is a section of the projection `MappingPathFiber p' b' → E'`, which is
   -- a homotopy equivalence because `B'` is contractible.
-  let s := (MappingPathFiber.liftEquivHomotopy p' b' (.id E')).symm (K.cast (comp_id p').symm rfl)
-  have hs : s.val.IsWeakHomotopyEquivalence :=
-    (MappingPathFiber.projHomotopyEquiv p' b').isWeakHomotopyEquivalence.of_postcomp
-      (by rw [MappingPathFiber.projHomotopyEquiv_toFun, s.property]; exact .id)
-  rw [isHomotopyCartesian_iff_mappingPathFiber H b', toMappingPathFiber, hs.precomp_iff]
+  rw [isHomotopyCartesian_iff_mappingPathFiber H b', toMappingPathFiber,
+    (MappingPathFiber.isWeakHomotopyEquivalence_of_proj_comp_eq_id
+      ((MappingPathFiber.liftEquivHomotopy p' b' (.id E')).symm _).property).precomp_iff]
 
 end ContinuousMap.Homotopy
 
@@ -234,6 +235,21 @@ theorem isHomotopyCartesian_iff_toMappingPathFiber [ContractibleSpace B']
       K).IsWeakHomotopyEquivalence :=
   (isHomotopyCartesian_iff_homotopy hcomm).trans
     (Homotopy.isHomotopyCartesian_iff_toMappingPathFiber _ K)
+
+/-- **Criterion over a contractible corner, for a chosen section.** Let
+`hcomm : p.comp α = h.comp p'` be a strictly commuting square whose corner `B'` is contractible, and
+let `s` be a section of the projection `MappingPathFiber p' b' → E'`, that is, a choice of paths
+from the points `p' e'` to `b'`. The square is homotopy-cartesian if and only if the composite of
+`s` and of the map `MappingPathFiber p' b' → MappingPathFiber p b` induced by the square, where
+`b = h b'`, is a weak homotopy equivalence. -/
+theorem isHomotopyCartesian_iff_map_comp_of_section [ContractibleSpace B']
+    (hcomm : p.comp α = h.comp p') {b' : B'} {s : C(E', MappingPathFiber p' b')}
+    (hs : (MappingPathFiber.proj p' b').comp s = .id E') {b : B} (hb : h b' = b) :
+    IsHomotopyCartesian hcomm ↔
+      ((MappingPathFiber.map α h hcomm.symm hb).comp s).IsWeakHomotopyEquivalence := by
+  subst hb
+  rw [isHomotopyCartesian_iff_mappingPathFiber hcomm b',
+    (MappingPathFiber.isWeakHomotopyEquivalence_of_proj_comp_eq_id hs).precomp_iff]
 
 end TauCeti
 

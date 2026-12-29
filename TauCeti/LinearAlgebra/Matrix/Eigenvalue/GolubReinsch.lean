@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Bidiagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.Bidiagonal
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.ImplicitQ
 
 /-!

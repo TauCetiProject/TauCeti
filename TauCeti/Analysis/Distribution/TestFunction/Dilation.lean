@@ -31,12 +31,12 @@ open Set Filter Metric TestFunction TopologicalSpace
 open scoped Distributions Gradient Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω V : Opens E} {r : ℝ}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω V : Opens E} {r : ℝ} {n : ℕ∞}
 
 /-- Dilate the support of a test function by `r`, regarding it as a test function on any open
 set containing the dilated original domain. -/
-def dilateTestFunction (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω) (φ : 𝓓(V, F)) :
-    𝓓(Ω, F) :=
+def dilateTestFunction (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω) (φ : 𝓓^{n}(V, F)) :
+    𝓓^{n}(Ω, F) :=
   ⟨fun y => φ (r⁻¹ • y), φ.contDiff.comp (contDiff_const.smul contDiff_id),
     by
       simpa only [Homeomorph.smulOfNeZero_apply, Function.comp_def] using
@@ -54,7 +54,7 @@ def dilateTestFunction (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω)
 /-- Evaluation of a test function whose support has been dilated. -/
 @[simp]
 theorem dilateTestFunction_apply (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω)
-    (φ : 𝓓(V, F)) (y : E) : dilateTestFunction hr hVO φ y = φ (r⁻¹ • y) :=
+    (φ : 𝓓^{n}(V, F)) (y : E) : dilateTestFunction hr hVO φ y = φ (r⁻¹ • y) :=
   (rfl)
 
 /-- The derivative of a dilated test function acquires the inverse dilation factor. -/

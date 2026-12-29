@@ -38,6 +38,10 @@ congruence, and coordinate factorization also use the derivative at the base poi
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
   For an analytic `f` the `c_j` are its Taylor coefficients at `a` and `q_n` is analytic.
+* `TauCeti.inv_pow_sub_smul_eq_iterate_dslope_add_sum`: the same formula divided by `(b - a)^n`,
+  which writes `(b - a)⁻ⁿ • f b` off `a` as `q_n b` plus the polar terms
+  `(b - a)^{-(j+1)} • c_{n-1-j}`, `j < n`; this is the Laurent expansion at `a` of a function with a
+  pole of order at most `n` there.
 * `TauCeti.sub_mul_sub_smul_dslope_dslope_of_zero`: a function vanishing at two distinct points
   `a` and `b` is `(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`.
 * `TauCeti.dslope_mul`: the product rule for divided differences.
@@ -148,6 +152,25 @@ theorem sum_add_pow_sub_smul_iterate_dslope {𝕜 E : Type*} [NontriviallyNormed
       ← Finset.smul_sum, pow_zero, one_smul, Function.iterate_zero_apply]
     rw [add_right_comm, ← smul_add, ih]
     exact eq_sub_iff_add_eq.1 (sub_smul_dslope f a b)
+
+/-- **Taylor's formula divided by a power.** Off the base point, dividing
+`TauCeti.sum_add_pow_sub_smul_iterate_dslope` by `(b - a)^n` gives
+`(b - a)⁻ⁿ • f b = q_n b + Σ_{j<n} (b - a)^{-(j+1)} • c_{n-1-j}`, where
+`c_k = (swap dslope a)^[k] f a` and `q_n = (swap dslope a)^[n] f`. For an analytic `f` this is the
+Laurent expansion at `a` of `(z - a)⁻ⁿ • f z`: `q_n` is analytic and the sum is the principal
+part. -/
+theorem inv_pow_sub_smul_eq_iterate_dslope_add_sum {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : 𝕜 → E) {a b : 𝕜} (hb : b ≠ a) (n : ℕ) :
+    ((b - a) ^ n)⁻¹ • f b = (Function.swap dslope a)^[n] f b +
+      ∑ j ∈ Finset.range n, ((b - a) ^ (j + 1))⁻¹ • (Function.swap dslope a)^[n - 1 - j] f a := by
+  have hba : b - a ≠ 0 := sub_ne_zero.2 hb
+  conv_lhs => rw [← sum_add_pow_sub_smul_iterate_dslope f a b n]
+  rw [smul_add, smul_smul, inv_mul_cancel₀ (pow_ne_zero n hba), one_smul, add_comm,
+    Finset.smul_sum, ← Finset.sum_range_reflect]
+  refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ ?_)
+  have hj := Finset.mem_range.1 hj
+  rw [smul_smul, ← inv_pow_sub₀ hba (show n - 1 - j ≤ n by omega), inv_pow,
+    show n - (n - 1 - j) = j + 1 by omega]
 
 /-- **Factoring out two zeros.** A function vanishing at two distinct points `a` and `b` is
 `(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`. That divided
