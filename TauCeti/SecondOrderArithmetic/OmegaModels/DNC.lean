@@ -20,8 +20,9 @@ This file defines `IsDNC2` and proves that every oracle `X` admits a disjoint pa
 diagonal fibers whose separating sets are precisely the coded sets `pathSet f` of `DNC₂(X)`
 functions, that any family separating all disjoint `Σ⁰₁(X)` pairs contains `pathSet f` for some
 `DNC₂(X)` function, that no `DNC₂(X)` function is computable in `X`, and that every
-`P`-computable `DNC₂(X)` function uniformly extends `0`/`1`-valued partial `X`-oracle evaluations
-and extends every `Bool`-valued partial `X`-computable function.
+`P`-computable `DNC₂(X)` function yields a `P`-computable total function uniformly extending the
+`0`/`1`-valued partial evaluations of all `X`-oracle programs, as well as a `P`-computable total
+extension of every `Bool`-valued partial `X`-computable function.
 
 ## Main definitions
 
@@ -154,8 +155,8 @@ theorem IsDNC2.exists_uniform_extension {P X : Set ℕ} {f : ℕ → Bool}
   rw [henc] at hne
   cases b <;> cases hfn : f (c.haltingIndex n) <;> simp_all
 
-/-- A `P`-computable `DNC₂(X)` function extends every `Bool`-valued partial `X`-computable
-function to a `P`-computable total function. -/
+/-- A `P`-computable `DNC₂(X)` function yields a `P`-computable total extension of every
+`Bool`-valued partial `X`-computable function. -/
 theorem IsDNC2.exists_extension {α : Type*} [Primcodable α] {P X : Set ℕ} {f : ℕ → Bool}
     (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f)
     {ψ : α →. Bool} (hψ : RecursiveIn {X.oracle} ψ) :
