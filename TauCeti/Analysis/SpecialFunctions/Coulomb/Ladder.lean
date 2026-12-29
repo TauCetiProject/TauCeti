@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Data.Nat.Factorial.NatCast
