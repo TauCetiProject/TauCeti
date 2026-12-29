@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
@@ -397,14 +398,13 @@ theorem automorphicGreen_smul_right {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Co
 `Γ₀(N)` (`TauCeti.UpperHalfPlane.automorphicGreen_smul_right`). -/
 def automorphicGreenQuotient (N : ℕ) (s : ℂ) (z : ℍ) :
     orbitRel.Quotient (CongruenceSubgroup.Gamma0 N) ℍ → ℂ :=
-  Quotient.lift (automorphicGreen N s z) <| by
-    rintro _ w ⟨γ, rfl⟩
-    exact automorphicGreen_smul_right γ.property s z w
+  MulAction.orbitRelQuotientLift (automorphicGreen N s z) fun γ w ↦
+    automorphicGreen_smul_right γ.property s z w
 
 @[simp]
 theorem automorphicGreenQuotient_mk (N : ℕ) (s : ℂ) (z w : ℍ) :
     automorphicGreenQuotient N s z (Quotient.mk _ w) = automorphicGreen N s z w :=
-  (rfl)
+  MulAction.orbitRelQuotientLift_mk w
 
 /-- The function `automorphicGreenQuotient N s z` on `Γ₀(N) \ ℍ` depends on `z` only through its
 `Γ₀(N)`-orbit. -/
