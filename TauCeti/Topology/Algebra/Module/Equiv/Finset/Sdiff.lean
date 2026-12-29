@@ -17,7 +17,8 @@ restrictions to `u ∖ t` and to `t ∖ s`. This file records this as a continuo
 
 `(∏_(u ∖ t) M i) × (∏_(t ∖ s) M i) ≃L[R] ∏_(u ∖ s) M i`
 
-(`ContinuousLinearEquiv.piFinsetSdiff`).
+(`ContinuousLinearEquiv.piFinsetSdiff`). For `s ⊆ t ⊆ u ⊆ v` the two ways of gluing three families
+agree (`ContinuousLinearEquiv.piFinsetSdiff_assoc`).
 
 It is the analogue of `LinearEquiv.piFinsetUnion` in which the index set of the glued family is
 `u ∖ s` itself rather than the union `(u ∖ t) ∪ (t ∖ s)`. For the obstruction spaces
@@ -87,5 +88,16 @@ theorem restrict₂_piFinsetSdiff_snd (p : (∀ i : ↥(u \ t), M i) × ∀ i : 
     Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff htu subset_rfl)
       (piFinsetSdiff R M hst htu p) = p.2 :=
   congrArg Prod.snd ((piFinsetSdiff R M hst htu).symm_apply_apply p)
+
+/-- **Associativity of the gluing.** For `s ⊆ t ⊆ u ⊆ v`, gluing a family `a` on `v ∖ u` to the
+gluing of families `b` on `u ∖ t` and `c` on `t ∖ s` is gluing the gluing of `a` and `b` to `c`. -/
+theorem piFinsetSdiff_assoc {v : Finset ι} (huv : u ⊆ v) (a : ∀ i : ↥(v \ u), M i)
+    (b : ∀ i : ↥(u \ t), M i) (c : ∀ i : ↥(t \ s), M i) :
+    piFinsetSdiff R M (hst.trans htu) huv (a, piFinsetSdiff R M hst htu (b, c)) =
+      piFinsetSdiff R M hst (htu.trans huv) (piFinsetSdiff R M htu huv (a, b), c) := by
+  funext i
+  by_cases hit : i.val ∈ t
+  · simp [hit, htu hit]
+  · by_cases hiu : i.val ∈ u <;> simp [hit, hiu]
 
 end ContinuousLinearEquiv
