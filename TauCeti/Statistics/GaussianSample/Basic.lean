@@ -28,7 +28,7 @@ moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteM
 least two observations with positive variance, the residual sum of squares is almost surely
 positive (`ProbabilityTheory.HasLaw.ae_pos_residualSumSquares_gaussianSample`), so the boundary
 `(∑ i, x i) ^ 2 = Fintype.card ι * ∑ i, x i ^ 2` has probability zero
-(`TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero`).
+(`TauCeti.measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero`).
 
 ## References
 
@@ -216,8 +216,8 @@ theorem HasLaw.ae_pos_residualSumSquares_gaussianSample
 
 /-- For at least two independent Gaussian observations of positive variance, the event where the
 sample variance vanishes (`(∑ xᵢ)² = n ∑ xᵢ²`) has probability zero. -/
-theorem _root_.TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero (h2 : 2 ≤ Fintype.card ι) (m : ℝ)
-    {v : ℝ≥0} (hv : 0 < v) :
+theorem _root_.TauCeti.measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero
+    (h2 : 2 ≤ Fintype.card ι) (m : ℝ) {v : ℝ≥0} (hv : 0 < v) :
     (Measure.pi fun _ : ι ↦ gaussianReal m v)
       {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
   have hpos := (HasLaw.id (μ := Measure.pi fun _ : ι ↦ gaussianReal m v))

@@ -28,8 +28,9 @@ Positive-variance laws belong to the two-parameter Gaussian natural exponential 
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
 open half-plane `{p | (WithLp.ofLp p).2 < 0}`. For samples of size at least two, positive-variance
 laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where the
-residual sum of squares vanishes (`TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero`), so overriding
-the exponential-family disintegration kernel on that boundary by the deterministic constant sample
+residual sum of squares vanishes
+(`TauCeti.measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero`), so overriding the
+exponential-family disintegration kernel on that boundary by the deterministic constant sample
 extends sufficiency to zero-variance laws as well.
 
 ## Main results
@@ -97,7 +98,8 @@ private theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivi
   · have hvpos : 0 < v θ := pos_iff_ne_zero.mpr hv
     have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
       rw [Measure.map_apply hT hB]
-      exact measure_pi_gaussianReal_sq_sum_eq_zero Fintype.one_lt_card (m θ) hvpos
+      exact measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero
+        Fintype.one_lt_card (m θ) hvpos
     have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
       filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
       rw [Kernel.piecewise_apply, ite_eq_right hq]
