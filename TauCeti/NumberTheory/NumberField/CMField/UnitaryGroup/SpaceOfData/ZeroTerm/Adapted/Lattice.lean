@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Finite
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.Iwasawa
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.Global.Adeles.PontryaginDual
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -25,16 +29,15 @@ splitting of `V` over `V₀` along `p`, with finite-place frames `ι = D.finiteS
 `b ∈ 𝔸_f^p`.
 
 The hermitian pairing `star w ⬝ᵥ w'` is integral on `L'`, from which it follows unconditionally
-that `L'` has finite index over `L' ∩ Ô^{n₀}` and equals `u' Ô^{n₀}` whenever it contains
-`u' Ô^{n₀}` for a unitary `u' ∈ G_f(n₀)`.
+that `L'` has finite index over `L' ∩ Ô^{n₀}`, equals `u' Ô^{n₀}` whenever it contains
+`u' Ô^{n₀}` for a unitary `u' ∈ G_f(n₀)`, and is unimodular (self-dual under
+`TauCeti.WeilData.selfDualAddChar`).
 
 When `E` contains a primitive fourth and a primitive seventh root of unity, the Iwasawa
 decomposition with an adapted factor
 (`TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted`) produces a
 finite unitary point `u ∈ G_f(n₀)` and a matrix `c` such that `B = ι u + k c` has integral
-entries. For any such integral lift `B`, the zero-term lattice equals `u Ô^{n₀}`; hence, under the
-same root-of-unity hypotheses, `L'` is unimodular (self-dual under
-`TauCeti.WeilData.selfDualAddChar`).
+entries, so `L' = u Ô^{n₀}`.
 
 For a family `T` with the mixed law of `D` and `g ∈ G(s)`, the finite zero term
 `Z_f = TauCeti.WeilData.finZeroTerm (T 0) g` satisfies `ϱ_f(w) Z_f(vac) = Z_f(vac)` for all
@@ -57,8 +60,7 @@ of `𝒮_f(V₀)` and hence a nonzero multiple of the sum of vacuum translates o
   `u ∈ G_f(n₀)`, then `w ∈ L' ↔ u⁻¹ • w ∈ Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.exists_zeroTermLattice_eq_map`: when `E` contains primitive fourth
   and seventh roots of unity, `L' = u Ô^{n₀}` for some `u ∈ G_f(n₀)`.
-* `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_selfDualAddChar`: when `E` contains
-  primitive fourth and seventh roots of unity, `L'` is unimodular.
+* `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_selfDualAddChar`: `L'` is unimodular.
 * `TauCeti.IsotropicSplitting.zeroTermLattice_eq_map_of_le`: if `u Ô^{n₀} ≤ L'`, then
   `L' = u Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.relIndex_zeroTermLattice_ne_zero`: `Ô^{n₀}.relIndex L' ≠ 0`.
@@ -296,14 +298,127 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
 
-/-- **The zero-term lattice is unimodular**: when `E` contains primitive fourth and seventh roots
-of unity, `w ∈ L'` if and only if `ψ₀(x* w) = 1` for all `x ∈ L'`. -/
-theorem mem_zeroTermLattice_iff_selfDualAddChar {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {w : n₀ → 𝔸ᶠ[E]} :
+/-- Applying `kᴴ` to a finite frame vector at `(1, 1)` recovers its `l`-coordinate `a`. -/
+private theorem finiteSplitting_k_conjTranspose_mulVec_finFrameVector
+    (a : p → 𝔸ᶠ[E]) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
+    D.finiteSplitting.kᴴ *ᵥ D.finFrameVector 1 1 a w b = a := by
+  have h := D.conjTranspose_mulVec_finFrameVector 1 1 a w b
+  rw [adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting] at h
+  funext i
+  simpa only [mulVec, dotProduct, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
+    Sum.elim_inl, Sum.elim_inr] using congrFun h (Sum.inl (Sum.inr i))
+
+/-- A character of `𝔸_f^p` agreeing with `y ↦ ψ₀(y* (ι w))⁻¹` along `kᴴ : Ô^n → 𝔸_f^p` is
+continuous in each coordinate and hence of the form `v ↦ ψ₀(v* b)`. -/
+private theorem exists_eq_selfDualAddChar_star_dotProduct {w : n₀ → 𝔸ᶠ[E]}
+    {ψ : Multiplicative (p → 𝔸ᶠ[E]) →* Circle}
+    (hψ : ∀ y ∈ piIntegralAdeles (𝓞 E) E n,
+      ψ (.ofAdd (D.finiteSplitting.kᴴ *ᵥ y)) =
+        (W.selfDualAddChar (star y ⬝ᵥ (D.finiteSplitting.ι *ᵥ w)))⁻¹) :
+    ∃ b : p → 𝔸ᶠ[E], ∀ v : p → 𝔸ᶠ[E], ψ (.ofAdd v) = W.selfDualAddChar (star v ⬝ᵥ b) := by
+  obtain ⟨N₁, hN₁, hNl⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
+    (fun ij : n × p ↦ D.finiteSplitting.l ij.1 ij.2)
+  obtain ⟨N₂, hN₂, hNw⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
+    (D.finiteSplitting.ι *ᵥ w)
+  have hunit : IsUnit ((N₁ * N₂ : ℕ) : 𝔸ᶠ[E]) :=
+    map_natCast (algebraMap E 𝔸ᶠ[E]) (N₁ * N₂) ▸
+      (Ne.isUnit (Nat.cast_ne_zero.2 (mul_ne_zero hN₁ hN₂))).map _
+  have hcoord (i : p) : ∃ b_i : 𝔸ᶠ[E], ∀ z : 𝔸ᶠ[E],
+      ψ (.ofAdd (Pi.single i z)) = W.selfDualAddChar (star z * b_i) := by
+    let ψᵢ : AddChar 𝔸ᶠ[E] Circle :=
+      { toFun z := ψ (.ofAdd (Pi.single i (star z)))
+        map_zero_eq_one' := by simp
+        map_add_eq_mul' z₁ z₂ := by rw [star_add, Pi.single_add, ofAdd_add, map_mul] }
+    have hcont : Continuous ψᵢ := by
+      refine (AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero ?_).continuous
+      refine Filter.mem_of_superset
+        ((Homeomorph.smul hunit.unit).isOpenMap _ (isOpen_integralAdeles (𝓞 E) E) |>.mem_nhds
+          ⟨0, zero_mem _, by simp⟩) ?_
+      rintro _ ⟨u, hu, rfl⟩
+      set v : p → 𝔸ᶠ[E] := Pi.single i (star ((hunit.unit : 𝔸ᶠ[E]) * u))
+      have hv_eq : D.finiteSplitting.l *ᵥ v = D.finFrameVector 1 1 v 0 0 := by
+        simp [finFrameVector_def, adelicFramesAt_one_one, fromCols_mulVec]
+      have hlv (j : n) : (D.finiteSplitting.l *ᵥ v) j =
+          ((N₁ : 𝔸ᶠ[E]) * D.finiteSplitting.l j i) * ((N₂ : 𝔸ᶠ[E]) * star u) := by
+        simp only [v, mulVec, dotProduct, Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
+          Finset.mem_univ, ↓reduceIte, IsUnit.unit_spec, Nat.cast_mul, star_mul', star_natCast]
+        ring
+      have hy_mem : D.finiteSplitting.l *ᵥ v ∈ piIntegralAdeles (𝓞 E) E n :=
+        mem_piIntegralAdeles.2 fun j ↦ hlv j ▸ mul_mem (hNl (j, i))
+          (mul_mem (natCast_mem _ N₂) (NumberField.IsCMField.star_mem_integralAdeles_iff.2 hu))
+      have hdot_mem : star (D.finiteSplitting.l *ᵥ v) ⬝ᵥ (D.finiteSplitting.ι *ᵥ w) ∈
+          integralAdeles (𝓞 E) E := sum_mem fun j _ ↦ by
+        have hterm : star (D.finiteSplitting.l *ᵥ v) j * (D.finiteSplitting.ι *ᵥ w) j =
+            star ((N₁ : 𝔸ᶠ[E]) * D.finiteSplitting.l j i) * u *
+              ((N₂ : 𝔸ᶠ[E]) * (D.finiteSplitting.ι *ᵥ w) j) := by
+          simp only [Pi.star_apply, hlv j, star_mul', star_natCast, star_star]; ring
+        exact hterm ▸ mul_mem (mul_mem
+          (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (hNl (j, i))) hu) (hNw j)
+      change ψ (.ofAdd v) = 1
+      rw [← D.finiteSplitting_k_conjTranspose_mulVec_finFrameVector v 0 0, ← hv_eq, hψ _ hy_mem,
+        W.selfDualAddChar_eq_one_of_mem hdot_mem, inv_one]
+    obtain ⟨a, ha⟩ := TauCeti.GlobalNumberFields.exists_eq_finiteAdeleAddChar_mulShift hcont
+    refine ⟨(↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) * a, fun z ↦ ?_⟩
+    have hz := DFunLike.congr_fun ha (star z)
+    simp only [ψᵢ, AddChar.coe_mk, star_star, AddChar.mulShift_apply] at hz
+    rw [hz, W.selfDualAddChar_apply, mul_left_comm (star z), ← mul_assoc (W.scaleIdele : 𝔸ᶠ[E]),
+      Units.mul_inv, one_mul, mul_comm]
+  choose b hb using hcoord
+  refine ⟨b, fun v ↦ ?_⟩
+  conv_lhs => rw [← Finset.univ_sum_single v]
+  rw [ofAdd_sum, map_prod]
+  simp_rw [hb, ← AddChar.map_sum_eq_prod, dotProduct, Pi.star_apply]
+
+/-- **The zero-term lattice is unimodular**: `w ∈ L'` if and only if `ψ₀(x* w) = 1` for all
+`x ∈ L'`. -/
+theorem mem_zeroTermLattice_iff_selfDualAddChar {w : n₀ → 𝔸ᶠ[E]} :
     w ∈ D.zeroTermLattice ↔
       ∀ x ∈ D.zeroTermLattice, W.selfDualAddChar (star x ⬝ᵥ w) = 1 := by
-  obtain ⟨u, hu⟩ := D.exists_zeroTermLattice_eq_map h₄ h₇
-  simpa only [hu] using W.mem_map_piIntegralAdeles_iff_selfDualAddChar u
+  refine ⟨fun hw x hx ↦ W.selfDualAddChar_eq_one_of_mem
+      (star_dotProduct_mem_integralAdeles_of_mem_zeroTermLattice hx hw),
+    fun hw ↦ ?_⟩
+  let f : Multiplicative (piIntegralAdeles (𝓞 E) E n) →* Multiplicative (p → 𝔸ᶠ[E]) :=
+    AddMonoidHom.toMultiplicative
+      ((Matrix.mulVecLin D.finiteSplitting.kᴴ).toAddMonoidHom.comp
+        (piIntegralAdeles (𝓞 E) E n).subtype)
+  let χ : Multiplicative (piIntegralAdeles (𝓞 E) E n) →* Circle :=
+    { toFun y := (W.selfDualAddChar (star (y.toAdd : n → 𝔸ᶠ[E]) ⬝ᵥ (D.finiteSplitting.ι *ᵥ w)))⁻¹
+      map_one' := by simp
+      map_mul' y₁ y₂ := by
+        simp only [toAdd_mul, AddSubgroup.coe_add, star_add, add_dotProduct,
+          AddChar.map_add_eq_mul, mul_inv] }
+  have hker : f.ker ≤ χ.ker := by
+    intro y hy
+    obtain ⟨a, x, b', hy_eq⟩ := D.exists_eq_finFrameVector 1 1 (y.toAdd : n → 𝔸ᶠ[E])
+    have ha : a = 0 := by
+      have h0 : D.finiteSplitting.kᴴ *ᵥ (y.toAdd : n → 𝔸ᶠ[E]) = 0 := hy
+      rwa [hy_eq, D.finiteSplitting_k_conjTranspose_mulVec_finFrameVector] at h0
+    subst ha
+    have hx : x ∈ D.zeroTermLattice :=
+      ⟨b', by rw [← D.finFrameVector_one_one_zero, ← hy_eq]; exact y.toAdd.property⟩
+    have hdot : star (y.toAdd : n → 𝔸ᶠ[E]) ⬝ᵥ (D.finiteSplitting.ι *ᵥ w) = star x ⬝ᵥ w := by
+      have hιw : D.finiteSplitting.ι *ᵥ w = D.finFrameVector 1 1 0 w 0 := by
+        rw [D.finFrameVector_one_one_zero, mulVec_zero, add_zero]
+      rw [hy_eq, hιw, D.star_finFrameVector_dotProduct]
+      simp
+    change (W.selfDualAddChar (star (y.toAdd : n → 𝔸ᶠ[E]) ⬝ᵥ (D.finiteSplitting.ι *ᵥ w)))⁻¹ = 1
+    rw [hdot, hw x hx, inv_one]
+  obtain ⟨ψ, hψ⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_isRootableBy χ).2 hker
+  have hψ_eval (y : n → 𝔸ᶠ[E]) (hy : y ∈ piIntegralAdeles (𝓞 E) E n) :
+      ψ (.ofAdd (D.finiteSplitting.kᴴ *ᵥ y)) =
+        (W.selfDualAddChar (star y ⬝ᵥ (D.finiteSplitting.ι *ᵥ w)))⁻¹ := by
+    have h := DFunLike.congr_fun hψ (.ofAdd ⟨y, hy⟩)
+    simpa only [MonoidHom.comp_apply, f, χ, AddMonoidHom.toMultiplicative_apply_apply,
+      AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, LinearMap.toAddMonoidHom_coe,
+      Matrix.mulVecLin_apply, toAdd_ofAdd, MonoidHom.coe_mk, OneHom.coe_mk] using h
+  obtain ⟨b, hb⟩ := exists_eq_selfDualAddChar_star_dotProduct W D hψ_eval
+  refine ⟨b, (W.forall_selfDualAddChar_star_dotProduct_eq_one_iff _).1 fun y hy ↦ ?_⟩
+  rw [← star_star y, star_dotProduct_star, W.selfDualAddChar_star, AddChar.map_neg_eq_inv,
+    inv_eq_one, dotProduct_add, AddChar.map_add_eq_mul]
+  have hk_dot : star y ⬝ᵥ (D.finiteSplitting.k *ᵥ b) =
+      star (D.finiteSplitting.kᴴ *ᵥ y) ⬝ᵥ b := by
+    rw [star_mulVec, conjTranspose_conjTranspose, dotProduct_mulVec]
+  rw [hk_dot, ← hb, hψ_eval y hy, mul_inv_cancel]
 
 end Unimodular
 
