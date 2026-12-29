@@ -58,6 +58,11 @@ matrices onto `𝔤`. If `O` takes values in the structure group on a neighbourh
 def lieMaurerCartan (O : E → Matrix n n ℂ) (x : E) : E →L[ℝ] S.NormedLieAlgebra :=
   S.ofMatrixCLM ∘L rightMaurerCartan ℝ O x
 
+/-- `O;x` is the matrix-valued form `rightMaurerCartan` followed by the projection onto `𝔤`. -/
+theorem lieMaurerCartan_def (O : E → Matrix n n ℂ) (x : E) :
+    S.lieMaurerCartan O x = S.ofMatrixCLM ∘L rightMaurerCartan ℝ O x :=
+  (rfl)
+
 theorem lieMaurerCartan_apply (O : E → Matrix n n ℂ) (x v : E) :
     S.lieMaurerCartan O x v = S.ofMatrixCLM (fderiv ℝ O x v * (O x)⁻¹) :=
   congrArg S.ofMatrixCLM ((rightMaurerCartan_apply O x v).trans
@@ -81,13 +86,13 @@ theorem coe_lieMaurerCartan_apply
 @[simp]
 theorem lieMaurerCartan_const (c : Matrix n n ℂ) : S.lieMaurerCartan (fun _ : E ↦ c) = 0 := by
   funext x
-  rw [lieMaurerCartan, rightMaurerCartan_const, Pi.zero_apply, ContinuousLinearMap.comp_zero,
+  rw [lieMaurerCartan_def, rightMaurerCartan_const, Pi.zero_apply, ContinuousLinearMap.comp_zero,
     Pi.zero_apply]
 
 /-- Right multiplication by a constant does not change the Maurer–Cartan form: `(Oc);x = O;x`. -/
 theorem lieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
     S.lieMaurerCartan (fun y ↦ O y * c) x = S.lieMaurerCartan O x := by
-  rw [lieMaurerCartan, hc.rightMaurerCartan_mul_const, lieMaurerCartan]
+  rw [lieMaurerCartan_def, hc.rightMaurerCartan_mul_const, lieMaurerCartan_def]
 
 /-- Left multiplication by a constant `g ∈ G` acts on the Maurer–Cartan form by the adjoint action:
 `(gO);x = Ad(g)(O;x)`. -/
@@ -120,7 +125,7 @@ value at `x`. -/
 theorem lieMaurerCartan_smul_of_eventuallyEq {c : ℝ} (hc : c ≠ 0)
     (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :
     S.lieMaurerCartan O (c • x) = c⁻¹ • S.lieMaurerCartan O x := by
-  rw [lieMaurerCartan, lieMaurerCartan, rightMaurerCartan_smul_of_eventuallyEq hc h,
+  rw [lieMaurerCartan_def, lieMaurerCartan_def, rightMaurerCartan_smul_of_eventuallyEq hc h,
     ContinuousLinearMap.comp_smul]
 
 /-- On an open set where `O` is `C^m` with invertible values, `O;x` is `C^k` for `k + 1 ≤ m`. -/
@@ -128,8 +133,7 @@ theorem contDiffOn_lieMaurerCartan {k m : ℕ∞ω} {s : Set E} (hO : ContDiffOn
     (hs : IsOpen s) (hunit : ∀ y ∈ s, IsUnit (O y)) (hkm : k + 1 ≤ m) :
     ContDiffOn ℝ k (S.lieMaurerCartan O) s := by
   have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
-  have h := (contDiffOn_const (c := S.ofMatrixCLM)).clm_comp
-    (contDiffOn_rightMaurerCartan hO hs hunit hkm)
-  exact h
+  exact ((contDiffOn_const (c := S.ofMatrixCLM)).clm_comp
+    (contDiffOn_rightMaurerCartan hO hs hunit hkm)).congr fun x _ ↦ S.lieMaurerCartan_def O x
 
 end TauCeti.CompactMatrixStructureGroup
