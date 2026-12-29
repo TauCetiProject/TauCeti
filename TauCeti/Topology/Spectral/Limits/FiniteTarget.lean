@@ -46,7 +46,8 @@ variable {J : Type v} [SmallCategory J] {F : J ⥤ SpectralSpaceCat.{max v u}}
   {c : Cone F}
 
 /-- Pullback of a compact open along a cone factors through each transition. -/
-private theorem pullback_w {i j : J} (a : i ⟶ j) (U : CompactOpens (F.obj j)) :
+private theorem compactOpensComap_π_compactOpensComap_map {i j : J} (a : i ⟶ j)
+    (U : CompactOpens (F.obj j)) :
     (c.π.app i).hom.compactOpensComap ((F.map a).hom.compactOpensComap U) =
       (c.π.app j).hom.compactOpensComap U := by
   rw [← BoundedLatticeHom.comp_apply, ← SpectralMap.compactOpensComap_comp,
@@ -55,7 +56,8 @@ private theorem pullback_w {i j : J} (a : i ⟶ j) (U : CompactOpens (F.obj j)) 
 variable [IsCofiltered J]
 
 /-- Lift a finite family of compact opens to one stage. -/
-private theorem liftFamily (hc : IsLimit c) {ι : Type*} [Finite ι] (A : ι → CompactOpens c.pt) :
+private theorem exists_compactOpensComap_π_eq_of_isLimit (hc : IsLimit c) {ι : Type*} [Finite ι]
+    (A : ι → CompactOpens c.pt) :
     ∃ (i : J) (b : ι → CompactOpens (F.obj i)), ∀ k,
       (c.π.app i).hom.compactOpensComap (b k) = A k := by
   classical
@@ -72,10 +74,10 @@ private theorem liftFamily (hc : IsLimit c) {ι : Type*} [Finite ι] (A : ι →
   let a (k : ι) : i ⟶ j k :=
     (hi ((Set.finite_range j).mem_toFinset.mpr (Set.mem_range_self k))).some
   exact ⟨i, fun k ↦ (F.map (a k)).hom.compactOpensComap (U k),
-    fun k ↦ (pullback_w (c := c) (a k) (U k)).trans (hj k)⟩
+    fun k ↦ (compactOpensComap_π_compactOpensComap_map (c := c) (a k) (U k)).trans (hj k)⟩
 
 /-- Detect all equalities on a finite set of compact opens after one transition. -/
-private theorem detectFamily (hc : IsLimit c) {i : J}
+private theorem exists_compactOpensComap_map_eq_of_isLimit (hc : IsLimit c) {i : J}
     {S : Set (CompactOpens (F.obj i))} (hS : S.Finite) :
     ∃ (j : J) (a : j ⟶ i), ∀ U ∈ S, ∀ V ∈ S,
       (c.π.app i).hom.compactOpensComap U = (c.π.app i).hom.compactOpensComap V →
@@ -109,10 +111,10 @@ factors through a stage. -/
 theorem exists_comp_eq_of_isLimit (hc : IsLimit c) (f : c.pt ⟶ Y) :
     ∃ (j : J) (g : F.obj j ⟶ Y), c.π.app j ≫ g = f := by
   let A := f.hom.compactOpensComap
-  obtain ⟨i, b, hb⟩ := liftFamily hc A
+  obtain ⟨i, b, hb⟩ := exists_compactOpensComap_π_eq_of_isLimit hc A
   let S := Sublattice.boundedClosure (Set.range b)
   have mem (U) : b U ∈ S := Sublattice.subset_boundedClosure (Set.mem_range_self U)
-  obtain ⟨j, a, ha⟩ := detectFamily hc (i := i)
+  obtain ⟨j, a, ha⟩ := exists_compactOpensComap_map_eq_of_isLimit hc (i := i)
     (Sublattice.finite_boundedClosure (Set.finite_range b))
   let q := (F.map a).hom.compactOpensComap
   -- The four relations use the same finite sublattice and the same transition.
@@ -134,14 +136,15 @@ theorem exists_comp_eq_of_isLimit (hc : IsLimit c) (f : c.pt ⟶ Y) :
   apply SpectralMap.compactOpensComap_injective
   rw [hom_comp, hom_ofHom, SpectralMap.compactOpensComap_comp,
     SpectralMap.compactOpensComap_ofCompactOpensHom]
-  exact BoundedLatticeHom.ext fun U ↦ (pullback_w (c := c) a (b U)).trans (hb U)
+  exact BoundedLatticeHom.ext fun U ↦
+    (compactOpensComap_π_compactOpensComap_map (c := c) a (b U)).trans (hb U)
 
 /-- Two spectral maps from a stage to a finite spectral space that agree on the cofiltered
 limit agree after some transition. -/
 theorem exists_comp_eq_of_comp_eq_of_isLimit (hc : IsLimit c) {i : J} (g g' : F.obj i ⟶ Y)
     (e : c.π.app i ≫ g = c.π.app i ≫ g') :
     ∃ (j : J) (a : j ⟶ i), F.map a ≫ g = F.map a ≫ g' := by
-  obtain ⟨j, a, ha⟩ := detectFamily hc (i := i)
+  obtain ⟨j, a, ha⟩ := exists_compactOpensComap_map_eq_of_isLimit hc (i := i)
     ((Set.finite_range g.hom.compactOpensComap).union (Set.finite_range g'.hom.compactOpensComap))
   refine ⟨j, a, hom_ext (SpectralMap.compactOpensComap_injective ?_)⟩
   have h := congrArg (fun m : c.pt ⟶ Y ↦ m.hom.compactOpensComap) e
