@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.DerivedCategory.KInjective.ExactFunctor
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicTopology.DGNerve.Nerve
 public import TauCeti.CategoryTheory.DG.CochainComplex.KInjective
@@ -223,7 +224,7 @@ private def objIsoOfEq {K : CochainComplex C ℤ} {x : (dgNerve R (KInjectiveDGC
     (dgNerveHomotopyCategoryEquiv R C).functor.obj (HomotopyCategory.mk x) ≅ Q.obj K :=
   eqToIso (hx ▸ dgNerveHomotopyCategoryEquiv_functor_obj_mk_replacement R K) ≪≫
     (quotientCompQhIso C).app ((injectiveReplacement C).obj K) ≪≫
-      (asIso (Q.map ((ιInjectiveReplacement C).app K))).symm
+      (localizedQuasiIso (ιInjectiveReplacement C)).symm.app K
 
 private lemma map_homMk_comp_objIsoOfEq_hom {K L : CochainComplex C ℤ} (f : K ⟶ L)
     {x y : (dgNerve R (KInjectiveDGCategory C)) _⦋0⦌}
@@ -238,7 +239,7 @@ private lemma map_homMk_comp_objIsoOfEq_hom {K L : CochainComplex C ℤ} (f : K 
   rw [Functor.congr_hom (dgNerveHomotopyCategoryEquiv_functor R C), Functor.comp_map,
     dgNerve.fromHomotopyCategory_map_homMk_edgeMk, Functor.map_comp, Functor.map_comp,
     eqToHom_map, eqToHom_map]
-  simp only [objIsoOfEq, Iso.trans_hom, eqToIso.hom, Iso.app_hom, Iso.symm_hom, asIso_inv,
+  simp only [objIsoOfEq, Iso.trans_hom, eqToIso.hom, Iso.app_hom, Iso.symm_hom,
     Category.assoc, eqToHom_trans_assoc]
   rw [toDerivedCategory_map_homOf]
   -- `toDerivedCategory` sends `of R (replacement K)` to `Qh` of the class of the replacement of
@@ -248,8 +249,7 @@ private lemma map_homMk_comp_objIsoOfEq_hom {K L : CochainComplex C ℤ} (f : K 
     eqToHom _ ≫ (quotientCompQhIso C).hom.app _ ≫ _
   rw [Category.id_comp, quotientCompQhIso_hom_naturality_assoc]
   congr 2
-  rw [IsIso.eq_inv_comp, ← Functor.map_comp_assoc, ← (ιInjectiveReplacement C).naturality f,
-    Functor.id_map, Functor.map_comp_assoc, IsIso.hom_inv_id, Category.comp_id]
+  exact (localizedQuasiIso (ιInjectiveReplacement C)).inv.naturality f
 
 /-- The image in `DerivedCategory C` of the vertex of a complex `K` is `DerivedCategory.Q.obj K`:
 the identification is the inverse of `Q` of the quasi-isomorphism from `K` to its K-injective
@@ -270,9 +270,12 @@ theorem fromNerveObjIso_hom (K : CochainComplex C ℤ) :
             (dgNerveHomotopyCategoryEquiv_functor_obj_mk_replacement R K)) ≫
         (quotientCompQhIso C).hom.app ((injectiveReplacement C).obj K) ≫
           inv (Q.map ((ιInjectiveReplacement C).app K)) := by
-  simp only [fromNerveObjIso, objIsoOfEq, Iso.trans_hom, eqToIso.hom, Iso.app_hom, Iso.symm_hom,
-    asIso_inv]
-  -- The two transports differ only in how the class of the replacement of `K` is presented.
+  simp only [fromNerveObjIso, objIsoOfEq, Iso.trans_hom, eqToIso.hom, Iso.app_hom, Iso.symm_hom]
+  have h : (localizedQuasiIso (ιInjectiveReplacement C)).inv.app K =
+      inv (Q.map ((ιInjectiveReplacement C).app K)) := by
+    apply IsIso.eq_inv_of_hom_inv_id
+    rw [← localizedQuasiIso_hom_app (ιInjectiveReplacement C) K, Iso.hom_inv_id_app]
+  rw [h]
   rfl
 
 /-- **The K-injective enhancement induces the localization functor on homotopy categories.**

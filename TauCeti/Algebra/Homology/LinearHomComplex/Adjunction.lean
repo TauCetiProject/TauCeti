@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.CategoryTheory.Adjunction.Linear
-import TauCeti.Algebra.Homology.Adjunction
+public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 
 /-!
@@ -27,44 +28,46 @@ universe u₁ u₂ v
 
 variable (R : Type*) [Ring R] {C : Type u₁} {D : Type u₂} [Category.{v} C] [Category.{v} D]
   [Preadditive C] [Preadditive D] [Linear R C] [Linear R D]
-  {F : C ⥤ D} {G : D ⥤ C} [F.Additive] [G.Additive] [G.Linear R] (adj : F ⊣ G)
+  {F : C ⥤ D} {G : D ⥤ C} [F.Additive] [G.Linear R] (adj : F ⊣ G)
 
-private def cochainLinearEquiv (K : CochainComplex C ℤ) (L : CochainComplex D ℤ) (n : ℤ) :
+local notation "Gℤ" => @Functor.mapHomologicalComplex ℤ D C _ _ _ _ G
+  (@Functor.preservesZeroMorphisms_of_additive D C _ _ _ _ G adj.right_adjoint_additive)
+  (ComplexShape.up ℤ)
+
+/-- Degreewise linear transposition along the adjunction. -/
+def cochainLinearEquiv (K : CochainComplex C ℤ) (L : CochainComplex D ℤ) (n : ℤ) :
     Cochain ((F.mapHomologicalComplex (.up ℤ)).obj K) L n ≃ₗ[R]
-      Cochain K ((G.mapHomologicalComplex (.up ℤ)).obj L) n where
-  toFun z := Cochain.mk fun p q hpq ↦ adj.homLinearEquiv R (K.X p) (L.X q) (z.v p q hpq)
-  invFun z := Cochain.mk fun p q hpq ↦ (adj.homLinearEquiv R (K.X p) (L.X q)).symm (z.v p q hpq)
-  left_inv z := by ext; simp
-  right_inv z := by ext; simp
-  map_add' z z' := by
-    ext p q hpq
-    simp
-  map_smul' r z := by
-    ext p q hpq
-    simp only [Cochain.mk_v, Cochain.smul_v, map_smul, RingHom.id_apply]
+      Cochain K ((Gℤ).obj L) n :=
+  LinearEquiv.piCongrRight fun t : Triplet n ↦ adj.homLinearEquiv R (K.X t.p) (L.X t.q)
 
-private theorem cochainLinearEquiv_apply_eq_comp {K : CochainComplex C ℤ}
+/-- Degreewise transposition is composition with the unit after applying the right adjoint. -/
+theorem cochainLinearEquiv_apply_eq_comp {K : CochainComplex C ℤ}
     {L : CochainComplex D ℤ} {n : ℤ}
     (z : Cochain ((F.mapHomologicalComplex (.up ℤ)).obj K) L n) :
+    letI := adj.right_adjoint_additive
     adj.cochainLinearEquiv R K L n z =
       (Cochain.ofHom ((adj.mapHomologicalComplex (.up ℤ)).unit.app K)).comp
         (z.map G) (zero_add n) := by
+  let := adj.right_adjoint_additive
   ext p q hpq
-  simp [cochainLinearEquiv, Cochain.comp_v _ _ (zero_add n) p p q (add_zero p) hpq,
-    adj.homEquiv_unit]
+  rw [Cochain.zero_cochain_comp_v, Cochain.ofHom_v, Cochain.map_v,
+    adj.mapHomologicalComplex_unit_app_f]
+  exact (LinearEquiv.piCongrRight_apply
+    (fun t : Triplet n ↦ adj.homLinearEquiv R (K.X t.p) (L.X t.q)) z ⟨p, q, hpq⟩).trans
+      ((adj.homLinearEquiv_apply R _ _ _).trans (adj.homEquiv_unit _ _ _))
 
 /-- A linear adjunction induces an isomorphism of Hom complexes by transposing each component
 of a cochain. -/
 def linearHomComplexIso (K : CochainComplex C ℤ) (L : CochainComplex D ℤ) :
     linearHomComplex R ((F.mapHomologicalComplex (.up ℤ)).obj K) L ≅
-      linearHomComplex R K ((G.mapHomologicalComplex (.up ℤ)).obj L) :=
+      linearHomComplex R K ((Gℤ).obj L) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦ (adj.cochainLinearEquiv R K L n).toModuleIso) (by
       intro n m _
       refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
-      -- The component isomorphisms are the cochain equivalences, bundled as module maps.
-      change δ n m (adj.cochainLinearEquiv R K L n z) =
-        adj.cochainLinearEquiv R K L m (δ n m z)
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+      rw [linearHomComplex_d_hom_apply, linearHomComplex_d_hom_apply]
       simp only [adj.cochainLinearEquiv_apply_eq_comp R, δ_ofHom_comp, δ_map])
 
 /-- The isomorphism of Hom complexes acts by the original adjunction on each component. -/
@@ -75,21 +78,25 @@ theorem linearHomComplexIso_hom_f_v (K : CochainComplex C ℤ) (L : CochainCompl
     (dsimp% only [linearHomComplex_X]
       (((adj.linearHomComplexIso R K L).hom.f n).hom z).v p q hpq) =
       adj.homEquiv (K.X p) (L.X q) (z.v p q hpq) := by
-  -- Evaluate the module isomorphism underlying the component of the complex isomorphism.
-  change (adj.cochainLinearEquiv R K L n z).v p q hpq = _
-  simp [cochainLinearEquiv]
+  simp only [linearHomComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.piCongrRight_apply
+    (fun t : Triplet n ↦ adj.homLinearEquiv R (K.X t.p) (L.X t.q)) z ⟨p, q, hpq⟩).trans
+      (adj.homLinearEquiv_apply R _ _ _)
 
 /-- The inverse isomorphism acts by inverse transposition on each component. -/
 @[simp]
 theorem linearHomComplexIso_inv_f_v (K : CochainComplex C ℤ) (L : CochainComplex D ℤ)
-    {n : ℤ} (z : Cochain K ((G.mapHomologicalComplex (.up ℤ)).obj L) n)
+    {n : ℤ} (z : Cochain K ((Gℤ).obj L) n)
     (p q : ℤ) (hpq : p + n = q) :
     (dsimp% only [linearHomComplex_X]
       (((adj.linearHomComplexIso R K L).inv.f n).hom z).v p q hpq) =
       (adj.homEquiv (K.X p) (L.X q)).symm (z.v p q hpq) := by
-  -- The inverse component is the inverse of the bundled cochain equivalence.
-  change ((adj.cochainLinearEquiv R K L n).symm z).v p q hpq = _
-  simp [cochainLinearEquiv]
+  simp only [linearHomComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.piCongrRight_apply
+    (fun t : Triplet n ↦ (adj.homLinearEquiv R (K.X t.p) (L.X t.q)).symm) z ⟨p, q, hpq⟩).trans
+      (adj.homLinearEquiv_symm_apply R _ _ _)
 
 /-- Transposition takes precomposition by a termwise image to precomposition by the original
 cochain map. -/
@@ -99,7 +106,7 @@ theorem linearHomComplexIso_naturality_left {K K' : CochainComplex C ℤ} (f : K
     linearHomComplexPrecomp R ((F.mapHomologicalComplex (.up ℤ)).map f) L ≫
         (adj.linearHomComplexIso R K L).hom =
       (adj.linearHomComplexIso R K' L).hom ≫
-        linearHomComplexPrecomp R f ((G.mapHomologicalComplex (.up ℤ)).obj L) := by
+        linearHomComplexPrecomp R f ((Gℤ).obj L) := by
   ext n : 2
   apply LinearMap.ext
   intro z
@@ -107,7 +114,7 @@ theorem linearHomComplexIso_naturality_left {K K' : CochainComplex C ℤ} (f : K
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [linearHomComplexPrecomp_f_apply, linearHomComplexPrecomp_f_apply]
   rw [adj.linearHomComplexIso_hom_f_v R]
-  simp only [Cochain.comp_v _ _ (zero_add n) p p q (add_zero p) hpq, Cochain.ofHom_v,
+  simp only [Cochain.zero_cochain_comp_v, Cochain.ofHom_v,
     Functor.mapHomologicalComplex_map_f, adj.homEquiv_naturality_left]
   rw [adj.linearHomComplexIso_hom_f_v R]
 
@@ -119,7 +126,7 @@ theorem linearHomComplexIso_naturality_right (K : CochainComplex C ℤ)
     linearHomComplexPostcomp R ((F.mapHomologicalComplex (.up ℤ)).obj K) g ≫
         (adj.linearHomComplexIso R K L').hom =
       (adj.linearHomComplexIso R K L).hom ≫
-        linearHomComplexPostcomp R K ((G.mapHomologicalComplex (.up ℤ)).map g) := by
+        linearHomComplexPostcomp R K ((Gℤ).map g) := by
   ext n : 2
   apply LinearMap.ext
   intro z
@@ -127,7 +134,7 @@ theorem linearHomComplexIso_naturality_right (K : CochainComplex C ℤ)
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [linearHomComplexPostcomp_f_apply, linearHomComplexPostcomp_f_apply]
   rw [adj.linearHomComplexIso_hom_f_v R]
-  simp only [Cochain.comp_v _ _ (add_zero n) p q q hpq (add_zero q), Cochain.ofHom_v,
+  simp only [Cochain.comp_zero_cochain_v, Cochain.ofHom_v,
     Functor.mapHomologicalComplex_map_f, adj.homEquiv_naturality_right]
   rw [adj.linearHomComplexIso_hom_f_v R]
 

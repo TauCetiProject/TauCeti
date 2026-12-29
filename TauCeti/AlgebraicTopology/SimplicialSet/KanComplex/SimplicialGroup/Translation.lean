@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.Whitehead
-import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+import TauCeti.CategoryTheory.Monoidal.Grp.FunctorCategory
 
 /-!
 # Vertex translation of simplicial groups
@@ -15,11 +15,14 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 Right multiplication by the degeneracies of a fixed vertex defines an automorphism of the
 underlying simplicial set. Translation sends the identity to the chosen vertex and commutes
 with group homomorphisms, so weak equivalences can be checked at the identity basepoint.
+This is the vertex action described by Goerss and Jardine, *Simplicial Homotopy Theory*,
+Chapter III, §2, following Corollary 2.7.
 -/
 
 public section
 
 open CategoryTheory Simplicial
+open scoped MonoidalCategory
 
 universe u
 
@@ -31,32 +34,19 @@ variable {X : SSet.{u}} [∀ n, Group (X.obj n)]
   (hX : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : X.obj m),
     X.map f (a * b) = X.map f a * X.map f b)
 
-/-- Right multiplication by a vertex, using its totally degenerate simplex in each degree. -/
-def mulVertexTranslation (x : X _⦋0⦌) : X ≅ X :=
-  NatIso.ofComponents
-    (fun Δ ↦ (Equiv.divRight (X.map (Δ.unop.const ⦋0⦌ 0).op x)).symm.toIso)
-    (by
-      intro Δ Δ' θ
-      ext a
-      exact ((hX θ a _).trans
-        (congrArg (X.map θ a * ·) (map_map_const_zero X θ.unop x))).symm)
+private def groupDiagram : SimplexCategoryᵒᵖ ⥤ GrpCat.{u} where
+  obj Δ := GrpCat.of (X.obj Δ)
+  map f := GrpCat.ofHom (MonoidHom.mk' (X.map f) (hX f))
+  map_id Δ := by
+    ext a
+    exact ConcreteCategory.congr_hom (X.map_id Δ) a
+  map_comp f g := by
+    ext a
+    exact ConcreteCategory.congr_hom (X.map_comp f g) a
 
-/-- The forward component of multiplicative vertex translation multiplies on the right. -/
-@[simp]
-theorem mulVertexTranslation_hom_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
-    (mulVertexTranslation hX x).hom.app Δ a = a * X.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
-/-- The inverse component of multiplicative vertex translation divides on the right. -/
-@[simp]
-theorem mulVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
-    (mulVertexTranslation hX x).inv.app Δ a = a / X.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
-/-- Translation sends the identity vertex to the translating vertex. -/
-theorem mulVertexTranslation_hom_app_one (x : X _⦋0⦌) :
-    (mulVertexTranslation hX x).hom.app _ 1 = x := by
-  simp [SimplexCategory.const_eq_id]
+private noncomputable abbrev vertexRightMul (x : X _⦋0⦌) : X ≅ X :=
+  let G := (groupDiagram hX).toGrpObject
+  GrpObj.mulRight (A := G.X) (SSet.const (X := 𝟙_ SSet.{u}) x)
 
 variable {Y : SSet.{u}} [∀ n, Group (Y.obj n)]
   (hY : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : Y.obj m),
@@ -64,17 +54,22 @@ variable {Y : SSet.{u}} [∀ n, Group (Y.obj n)]
   (g : X ⟶ Y) (hg : ∀ n (a b : X.obj n), g.app n (a * b) = g.app n a * g.app n b)
 
 include hg in
-/-- Vertex translation commutes with degreewise multiplicative maps. -/
-theorem mulVertexTranslation_hom_naturality (x : X _⦋0⦌) :
-    (mulVertexTranslation hX x).hom ≫ g =
-      g ≫ (mulVertexTranslation hY (g.app _ x)).hom := by
+private theorem vertexRightMul_naturality (x : X _⦋0⦌) :
+    (vertexRightMul hX x).hom ≫ g = g ≫ (vertexRightMul hY (g.app _ x)).hom := by
+  have hc := SSet.const_comp (X := 𝟙_ SSet.{u}) x g
   ext Δ a
-  -- Evaluate the two composites as functions on simplices.
-  change g.app Δ ((mulVertexTranslation hX x).hom.app Δ a) =
-    (mulVertexTranslation hY (g.app _ x)).hom.app Δ (g.app Δ a)
-  rw [mulVertexTranslation_hom_app_apply, mulVertexTranslation_hom_app_apply, hg]
-  exact congrArg (g.app Δ a * ·)
-    (ConcreteCategory.congr_hom (g.naturality (Δ.unop.const ⦋0⦌ 0).op) x)
+  have hv := ConcreteCategory.congr_hom (congrArg (fun k ↦ k.app Δ) hc) PUnit.unit
+  -- Evaluate the group-object multiplication on the simplex and the constant vertex.
+  change g.app Δ (a * X.map (Δ.unop.const ⦋0⦌ 0).op x) =
+    g.app Δ a * Y.map (Δ.unop.const ⦋0⦌ 0).op (g.app _ x)
+  rw [hg]
+  exact congrArg (g.app Δ a * ·) hv
+
+private theorem vertexRightMul_one (x : X _⦋0⦌) :
+    (vertexRightMul hX x).hom.app _ 1 = x := by
+  -- In degree zero the constant vertex is evaluated along the identity simplex operator.
+  change 1 * X.map (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0).op x = x
+  simp [SimplexCategory.const_eq_id]
 
 include hX hY in
 open KanComplex in
@@ -89,10 +84,10 @@ theorem bijective_π_map_of_bijective_π_map_one {n : ℕ}
   have hone : g.app (Opposite.op ⦋0⦌) 1 = 1 :=
     map_one (MonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _))
   -- Conjugate the map at `x` by the two translations from the identity.
-  let tx := (mulVertexTranslation hX x).hom
-  let ty := (mulVertexTranslation hY (g.app _ x)).hom
-  have hx : tx.app _ 1 = x := mulVertexTranslation_hom_app_one hX x
-  have hy : ty.app _ 1 = g.app _ x := mulVertexTranslation_hom_app_one hY (g.app _ x)
+  let tx := (vertexRightMul hX x).hom
+  let ty := (vertexRightMul hY (g.app _ x)).hom
+  have hx : tx.app _ 1 = x := vertexRightMul_one hX x
+  have hy : ty.app _ 1 = g.app _ x := vertexRightMul_one hY (g.app _ x)
   have htx := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) tx 1 hx
   have hty := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) ty 1 hy
   rw [← Function.Bijective.of_comp_iff _ htx]
@@ -101,7 +96,7 @@ theorem bijective_π_map_of_bijective_π_map_one {n : ℕ}
   have hright : (g ≫ ty).app (Opposite.op ⦋0⦌) 1 = g.app (Opposite.op ⦋0⦌) x := by
     rw [SSet.comp_app, types_comp_apply, hone, hy]
   have he := π.bijective_map_congr (n := n)
-    (mulVertexTranslation_hom_naturality hX hY g hg x) hleft hright
+    (vertexRightMul_naturality hX hY g hg x) hleft hright
   rw [← π.map_comp tx hx g rfl hleft, he]
   exact (π.map_comp g hone ty hy hright).symm ▸ hty.comp hπ
 

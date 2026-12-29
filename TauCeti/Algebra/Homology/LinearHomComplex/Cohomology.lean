@@ -41,7 +41,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] (R : Type w) [Ring R] [Li
 /-- A chain map `Φ` of linear Hom complexes acts on cohomology classes through its action on
 cocycles: under `CochainComplex.HomComplex.homologyLinearEquiv`, the map induced by `Φ` in
 degree `n` sends the class of a cocycle `x` to the class of the cocycle `Φ x`. -/
-theorem homologyLinearEquiv_homologyMap_symm_mk {K L K' L' : CochainComplex C ℤ}
+theorem homologyLinearEquiv_homologyMap_symm_mk {D : Type*} [Category.{v} D] [Preadditive D]
+    [Linear R D] {K L : CochainComplex C ℤ} {K' L' : CochainComplex D ℤ}
     (Φ : linearHomComplex R K L ⟶ linearHomComplex R K' L') {n : ℤ} (x : Cocycle K L n)
     (y : Cocycle K' L' n) (hy : (y : Cochain K' L' n) = (Φ.f n).hom (x : Cochain K L n)) :
     homologyLinearEquiv R K' L' n

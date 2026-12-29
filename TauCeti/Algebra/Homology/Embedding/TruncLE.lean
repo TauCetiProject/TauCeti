@@ -215,11 +215,10 @@ lemma truncLE'HomologyIso_hom_naturality {L : HomologicalComplex C c'}
 is a quasi-isomorphism in the degrees of the embedded complex shape. -/
 lemma quasiIso_truncLE'Map_iff {L : HomologicalComplex C c'} [∀ i, L.HasHomology i]
     (φ : K ⟶ L) : QuasiIso (truncLE'Map φ e) ↔ ∀ i, QuasiIsoAt φ (e.f i) := by
-  rw [quasiIso_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [quasiIsoAt_iff_isIso_homologyMap, quasiIsoAt_iff_isIso_homologyMap,
-    ← isIso_comp_right_iff _ (L.truncLE'HomologyIso e i).hom,
-    K.truncLE'HomologyIso_hom_naturality, isIso_comp_left_iff]
+  rw [← quasiIso_extendMap_iff _ e,
+    ← quasiIso_iff_comp_left (K.truncLEIso e).hom, ← truncLEIso_hom_naturality,
+    quasiIso_iff_comp_right, quasiIso_truncLEMap_iff]
+  exact ⟨fun h i ↦ h i _ rfl, fun h i _ hi ↦ hi ▸ h i⟩
 
 end Homology
 
