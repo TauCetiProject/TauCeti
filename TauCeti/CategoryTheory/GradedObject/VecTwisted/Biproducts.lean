@@ -12,8 +12,8 @@ public import TauCeti.CategoryTheory.GradedObject.VecTwisted
 # Finite biproducts in `Vec^ω_G`
 
 For a commutative ring `R` and a normalized `3`-cocycle on a monoid `G`, the category
-`VecTwisted R G c` has finite biproducts. The biproduct of a finite family of objects is the product
-module in each degree (`TauCeti.VecTwisted.pi`).
+`VecTwisted R G c` has finite, and in particular binary, biproducts. The biproduct of a finite
+family of objects is the product module in each degree (`TauCeti.VecTwisted.pi`).
 
 ## Main definitions
 
@@ -114,5 +114,9 @@ def piBiconeIsBilimit : (piBicone X).IsBilimit :=
 /-- `Vec^ω_G` has finite biproducts, computed in each degree. -/
 instance : HasFiniteBiproducts (VecTwisted R G c) where
   out _ := ⟨fun X ↦ ⟨⟨piBicone X, piBiconeIsBilimit X⟩⟩⟩
+
+/-- `Vec^ω_G` has binary biproducts, as a special case of finite biproducts. -/
+instance : HasBinaryBiproducts (VecTwisted R G c) :=
+  hasBinaryBiproducts_of_finite_biproducts _
 
 end TauCeti.VecTwisted

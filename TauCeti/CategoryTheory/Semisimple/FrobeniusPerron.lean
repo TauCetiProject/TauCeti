@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Semisimple.Rigid
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Character
+import TauCeti.CategoryTheory.Idempotents.Split
+import TauCeti.CategoryTheory.Semisimple.Object
 
 /-!
 # The Frobenius–Perron character and dimension of a fusion category
@@ -68,6 +70,11 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.one_le_frobeniusPerronDim`, `TauCeti.frobeniusPerronDim_eq_zero_iff` and
   `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects, and it vanishes
   exactly on zero objects.
+* `TauCeti.frobeniusPerronDim_tensorObj_eq_one_iff`: a tensor product has dimension one exactly
+  when both factors do.
+* `TauCeti.isIso_of_mono_of_frobeniusPerronDim_eq` and
+  `TauCeti.isIso_of_epi_of_frobeniusPerronDim_eq`: a monomorphism or an epimorphism between
+  objects of equal dimension is an isomorphism.
 * `TauCeti.frobeniusPerronGlobalDim k C`: the Frobenius–Perron dimension of the category, the sum
   of the squared Frobenius–Perron dimensions of the simple classes.
 
@@ -375,6 +382,41 @@ theorem frobeniusPerronDim_eq_zero_iff (X : C) : frobeniusPerronDim k X = 0 ↔ 
 theorem frobeniusPerronDim_pos_iff (X : C) :
     0 < frobeniusPerronDim k X ↔ ¬IsZero X := by
   rw [(frobeniusPerronDim_nonneg k X).lt_iff_ne', Ne, frobeniusPerronDim_eq_zero_iff]
+
+/-- A tensor product has Frobenius–Perron dimension one exactly when both factors do. -/
+theorem frobeniusPerronDim_tensorObj_eq_one_iff (X Y : C) :
+    frobeniusPerronDim k (X ⊗ Y) = 1 ↔
+      frobeniusPerronDim k X = 1 ∧ frobeniusPerronDim k Y = 1 := by
+  rw [frobeniusPerronDim_tensorObj]
+  refine ⟨fun h ↦ ?_, fun ⟨hX, hY⟩ ↦ by rw [hX, hY, one_mul]⟩
+  -- Both dimensions are nonzero, hence at least one, and their product is one.
+  have hX := one_le_frobeniusPerronDim k
+    ((frobeniusPerronDim_eq_zero_iff k X).not.mp (left_ne_zero_of_mul_eq_one h))
+  have hY := one_le_frobeniusPerronDim k
+    ((frobeniusPerronDim_eq_zero_iff k Y).not.mp (right_ne_zero_of_mul_eq_one h))
+  constructor <;> nlinarith
+
+/-- A monomorphism between objects of equal Frobenius–Perron dimension is an isomorphism: its
+complement in the target has dimension zero. -/
+theorem isIso_of_mono_of_frobeniusPerronDim_eq {X Y : C} (f : X ⟶ Y) [Mono f]
+    (h : frobeniusPerronDim k X = frobeniusPerronDim k Y) : IsIso f := by
+  have := isSplitMono_of_mono f
+  obtain ⟨Z, i, hi⟩ := exists_isIso_biprod_desc_of_isSplitMono f
+  have hZ : frobeniusPerronDim k Z = 0 := by
+    have he := frobeniusPerronDim_eq_of_iso k (@asIso _ _ _ _ _ hi)
+    rw [frobeniusPerronDim_biprod] at he
+    linarith
+  have : IsIso (biprod.inl : X ⟶ X ⊞ Z) :=
+    (Biprod.isIso_inl_iff_isZero X Z).2 ((frobeniusPerronDim_eq_zero_iff k Z).mp hZ)
+  rw [← biprod.inl_desc f i]
+  infer_instance
+
+/-- An epimorphism between objects of equal Frobenius–Perron dimension is an isomorphism. -/
+theorem isIso_of_epi_of_frobeniusPerronDim_eq {X Y : C} (f : X ⟶ Y) [Epi f]
+    (h : frobeniusPerronDim k X = frobeniusPerronDim k Y) : IsIso f := by
+  have := (IsFiniteSemisimpleCategory.isSemisimpleObject X).isSplitEpi f
+  have := isIso_of_mono_of_frobeniusPerronDim_eq k (section_ f) h.symm
+  exact IsIso.of_epi_section f
 
 end Dim
 

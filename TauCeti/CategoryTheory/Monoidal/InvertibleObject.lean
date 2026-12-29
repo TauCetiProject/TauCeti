@@ -105,6 +105,13 @@ scalar squares to the identity. In a derived category of modules with the Koszul
   objects whose isomorphism class is a unit of the monoid `Skeleton C`;
 * `CategoryTheory.MonoidalCategory.IsInvertible.isIso_ihom_ev_app`: in a closed monoidal category,
   evaluation `X ⊗ (X ⟶[C] Y) ⟶ Y` is an isomorphism for `X` invertible;
+* `CategoryTheory.MonoidalCategory.IsInvertible.simple`: an invertible object is simple when the
+  unit is; so zero objects and biproducts of nonzero objects are not invertible
+  (`CategoryTheory.MonoidalCategory.not_isInvertible_of_isZero`,
+  `CategoryTheory.MonoidalCategory.not_isInvertible_biprod`);
+* `CategoryTheory.ExactPairing.isInvertible_iff`: in an exact pairing, one object is invertible
+  exactly when the other is; in particular for chosen duals
+  (`CategoryTheory.MonoidalCategory.isInvertible_rightDual_iff`);
 * `CategoryTheory.isIso_curry_of_iso`: in a closed monoidal category, an isomorphism
   `X ⊗ Y ≅ 𝟙_ C` with an invertible object `X` is a perfect pairing;
 * `CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`: uniqueness of the scalar acting as
@@ -274,13 +281,39 @@ theorem isInvertible_iff_exists_tensorIso :
 
 section Simple
 
-variable [Limits.HasZeroMorphisms C]
+open Limits ZeroObject
+
+variable [HasZeroMorphisms C] [Simple (𝟙_ C)]
 
 /-- An invertible object is simple when the tensor unit is simple. -/
-theorem IsInvertible.simple (X : C) [Simple (𝟙_ C)] [IsInvertible X] :
-    Simple X := by
+theorem IsInvertible.simple (X : C) [IsInvertible X] : Simple X := by
   let h : Simple ((tensorLeft X).obj (𝟙_ C)) := simple_obj (tensorLeft X) (𝟙_ C)
   exact @Simple.of_iso C _ _ X (X ⊗ 𝟙_ C) h (ρ_ X).symm
+
+/-- A zero object is not invertible when the tensor unit is simple. -/
+theorem not_isInvertible_of_isZero (hX : IsZero X) : ¬ IsInvertible X :=
+  fun _ ↦ have := IsInvertible.simple X; Simple.not_isZero X hX
+
+/-- The zero object is not invertible when the tensor unit is simple. -/
+theorem not_isInvertible_zero [HasZeroObject C] : ¬ IsInvertible (0 : C) :=
+  not_isInvertible_of_isZero (isZero_zero C)
+
+/-- A biproduct of two nonzero objects is not invertible when the tensor unit is simple. -/
+theorem not_isInvertible_biprod [HasBinaryBiproduct X Y] (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
+    ¬ IsInvertible (X ⊞ Y) := fun _ ↦ by
+  have := IsInvertible.simple (X ⊞ Y)
+  -- `biprod.inl` is a nonzero monomorphism into a simple object, so an isomorphism, and then so
+  -- is its retraction `biprod.fst`. As `biprod.fst` kills `biprod.inr`, the object `Y` is zero.
+  have := isIso_of_mono_of_ne_zero fun h ↦ hX (IsZero.of_mono_eq_zero (biprod.inl : X ⟶ X ⊞ Y) h)
+  have : IsIso ((biprod.inl : X ⟶ X ⊞ Y) ≫ biprod.fst) := by rw [biprod.inl_fst]; infer_instance
+  have := IsIso.of_isIso_comp_left (biprod.inl : X ⟶ X ⊞ Y) biprod.fst
+  exact hY (IsZero.of_mono_eq_zero (biprod.inr : Y ⟶ X ⊞ Y) ((cancel_mono biprod.fst).1 (by simp)))
+
+/-- The biproduct of an object with itself is not invertible when the tensor unit is simple. -/
+theorem not_isInvertible_biprod_self (X : C) [HasBinaryBiproduct X X] : ¬ IsInvertible (X ⊞ X) := by
+  by_cases hX : IsZero X
+  · exact not_isInvertible_of_isZero ((biprod_isZero_iff X X).2 ⟨hX, hX⟩)
+  · exact not_isInvertible_biprod hX hX
 
 end Simple
 
@@ -544,6 +577,29 @@ theorem isIso_curry_of_iso (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙
     rw [← MonoidalClosed.curry_natural_left, ← ihomUnitIsoOfIso_inv]
     infer_instance
   exact IsIso.of_isIso_comp_left c _
+
+/-- In an exact pairing of `X` with `Y`, the object `Y` is invertible exactly when `X` is: a tensor
+inverse of either object is then a dual of the other, hence isomorphic to it by uniqueness of
+duals. -/
+theorem ExactPairing.isInvertible_iff (X Y : C) [ExactPairing X Y] :
+    IsInvertible Y ↔ IsInvertible X := by
+  constructor <;> intro _
+  · obtain ⟨Z, ⟨e₁⟩, ⟨e₂⟩⟩ := IsInvertible.exists_tensorIso Y
+    have : IsInvertible Z := .of_tensorIso e₂ e₁
+    exact .of_iso (leftDualIso (exactPairingOfIso e₂ e₁) ‹ExactPairing X Y›)
+  · obtain ⟨Z, ⟨e₁⟩, ⟨e₂⟩⟩ := IsInvertible.exists_tensorIso X
+    have : IsInvertible Z := .of_tensorIso e₂ e₁
+    exact .of_iso (rightDualIso (exactPairingOfIso e₁ e₂) ‹ExactPairing X Y›)
+
+/-- The chosen right dual of an object is invertible exactly when the object is. -/
+theorem MonoidalCategory.isInvertible_rightDual_iff (X : C) [HasRightDual X] :
+    IsInvertible Xᘁ ↔ IsInvertible X :=
+  ExactPairing.isInvertible_iff X Xᘁ
+
+/-- The chosen left dual of an object is invertible exactly when the object is. -/
+theorem MonoidalCategory.isInvertible_leftDual_iff (X : C) [HasLeftDual X] :
+    IsInvertible (ᘁX) ↔ IsInvertible X :=
+  (ExactPairing.isInvertible_iff (ᘁX) X).symm
 
 /-- An invertible object has a right dual: an exact pairing with some object. -/
 theorem MonoidalCategory.IsInvertible.nonempty_hasRightDual (X : C) [IsInvertible X] :
