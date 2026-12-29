@@ -32,6 +32,8 @@ synthesized without a separate module-category tensor-right instance.
 
 ## Main definitions
 
+* `Bimod.outerTensor P Q`: the tensor product `P ⊗ Q` of an `R`-`S`-bimodule and an
+  `S'`-`T`-bimodule as an `R`-`T`-bimodule, not balanced over the inner monoids.
 * `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`, and
   `Bimod.tensorDesc`, the factorization of a balanced morphism through it.
 * `Bimod.whiskerLeftTensorDesc X`: the factorization through `X ⊗ (P ⊗_S Q)` of a morphism out of
@@ -74,6 +76,38 @@ open CategoryTheory MonoidalCategory BraidedCategory Limits
 namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+section OuterTensor
+
+variable {P Q Q' R : Mon C}
+
+/-- The tensor product `M ⊗ N` of a `P`-`Q`-bimodule `M` and a `Q'`-`R`-bimodule `N` as a
+`P`-`R`-bimodule, with `P` acting on `M` and `R` acting on `N`. Unlike `Bimod.tensorBimod`, it is
+not balanced over the inner monoids. -/
+@[expose, implicit_reducible, simps X actLeft actRight]
+def outerTensor (M : Bimod P Q) (N : Bimod Q' R) : Bimod P R where
+  X := M.X ⊗ N.X
+  actLeft := (α_ P.X M.X N.X).inv ≫ M.actLeft ▷ N.X
+  one_actLeft := by
+    rw [associator_inv_naturality_left_assoc, ← comp_whiskerRight, one_actLeft]
+    monoidal
+  left_assoc := by
+    rw [associator_inv_naturality_left_assoc, ← comp_whiskerRight, left_assoc,
+      MonoidalCategory.whiskerLeft_comp_assoc, associator_inv_naturality_middle_assoc]
+    monoidal
+  actRight := (α_ M.X N.X R.X).hom ≫ M.X ◁ N.actRight
+  actRight_one := by
+    rw [associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, actRight_one]
+    monoidal
+  right_assoc := by
+    rw [associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, right_assoc,
+      comp_whiskerRight_assoc, associator_naturality_middle_assoc]
+    monoidal
+  middle_assoc := by
+    rw [comp_whiskerRight_assoc, associator_naturality_left_assoc, ← whisker_exchange]
+    monoidal
+
+end OuterTensor
 
 section UniversalProperty
 
