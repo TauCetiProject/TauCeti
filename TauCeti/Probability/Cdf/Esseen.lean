@@ -30,14 +30,14 @@ The real-variable half, `|Δ x| ≤ 2 c + 24 m / (π T)` whenever the difference
 smoothed by the Pólya law `h_T` is bounded by `c`, is
 `TauCeti.Probability.abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le`. This file
 supplies the Fourier half. By Fubini, the smoothed difference at `t` is
-`∫ H(t - z) d(P - g)(z)` for the distribution function `H` of `h_T`. Its density is the cosine
-transform of the triangle `1 - s / T` on `[0, T]`, so
+`∫ H(t - z) d(P - g)(z)` for the distribution function `H` of `h_T`. The density of `h_T` is
+`π⁻¹` times the cosine transform of the triangle `1 - s / T` on `[0, T]`, so
 `H u - H 0 = π⁻¹ ∫_0^T (1 - s / T) u sinc (s u) ds`
 (`TauCeti.Probability.measureReal_polyaMeasure_Iic_sub`). Since `P - g` has mass `0`, a second
 application of Fubini, justified by the first moments, gives the smoothed difference as
 `π⁻¹ ∫_0^T (1 - s / T) B(s) ds`, where `s B(s) = ∫ sin (s (t - z)) d(P - g)(z)` is the imaginary
 part of `-e^{-i s t} (charFun P s - ĝ s)`. Hence `c = π⁻¹ ∫_0^T ‖charFun P s - ĝ s‖ / s ds`, and
-`2 c` is the integral over `[-T, T]` because the integrand is even.
+`2 c` is `π⁻¹` times the integral over `[-T, T]` because the integrand is even.
 
 ## References
 
@@ -123,7 +123,7 @@ private theorem integral_setIntegral_Iic_polyaMeasure (hT : 0 < T) [SFinite μ]
       (fun s ↦ (1 - s / T) * ∫ z, w z * ((t - z) * sinc (s * (t - z))) ∂μ) volume 0 T := by
     refine (intervalIntegrable_iff.2 hint.integral_prod_left).congr ?_
     exact fun s _ ↦ integral_const_mul (1 - s / T) _
-  -- The distribution function of `h_T` as a cosine transform.
+  -- Express the change in the distribution function of `h_T` from zero as a sinc integral.
   have hK (z : ℝ) : w z * ν.real (Iic (t - z)) =
       ν.real (Iic 0) * w z + π⁻¹ * ∫ s in 0..T, f s z := by
     have h := measureReal_polyaMeasure_Iic_sub hT.le (t - z)

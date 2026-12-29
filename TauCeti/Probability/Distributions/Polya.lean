@@ -44,7 +44,7 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
 * `TauCeti.Probability.polyaMeasure_of_nonpos`: it is the zero measure for `L ≤ 0`.
 * `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
 * `TauCeti.Probability.measureReal_polyaMeasure_Iic_sub`: the distribution function, relative to
-  its value at `0`, is a cosine transform of the triangle `1 - s / L` on `[0, L]`.
+  its value at `0`, is a sinc integral against the triangle `1 - s / L` on `[0, L]`.
 * `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
 * `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
 * `TauCeti.Probability.charFun_polyaMeasure_of_le_abs`,
@@ -115,7 +115,7 @@ theorem measureReal_polyaMeasure (hL : 0 ≤ L) {s : Set ℝ} (hs : NullMeasurab
     (ae_of_all _ (squaredSinc_nonneg (by positivity))) hs (continuous_squaredSinc _).aemeasurable
 
 /-- The distribution function of the Pólya law of a parameter `L ≥ 0`, relative to its value at
-`0`, is a cosine transform of the triangle `1 - s / L` on `[0, L]`:
+`0`, is a sinc integral against the triangle `1 - s / L` on `[0, L]`. For every `u`,
 `h_L(Iic u) - h_L(Iic 0) = π⁻¹ ∫_0^L (1 - s / L) u sinc (s u) ds`. -/
 theorem measureReal_polyaMeasure_Iic_sub (hL : 0 ≤ L) (u : ℝ) :
     (polyaMeasure L).real (Iic u) - (polyaMeasure L).real (Iic 0) =
