@@ -67,19 +67,11 @@ theorem orderTop_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Ze
     (c • x).orderTop = x.orderTop := by
   have hs := support_smul_of_ne_zero hc x
   have hcx : c • x = 0 ↔ x = 0 := by
-    constructor
-    · intro h
-      ext g
-      have hg : c • x.coeff g = 0 := by
-        simpa only [coeff_smul, coeff_zero] using
-          congrArg (fun y : HahnSeries Γ V ↦ y.coeff g) h
-      exact (eq_zero_or_eq_zero_of_smul_eq_zero hg).resolve_left hc
-    · rintro rfl
-      exact smul_zero c
-  unfold orderTop
-  split_ifs <;> simp_all
-  subst x
-  simp_all
+    rw [← support_eq_empty_iff, hs, support_eq_empty_iff]
+  by_cases hx : x = 0
+  · simp [hx]
+  · rw [orderTop_of_ne_zero (hcx.not.mpr hx), orderTop_of_ne_zero hx]
+    simp_rw [hs]
 
 /-- Truncating below `c` leaves a monomial of exponent less than `c` unchanged. -/
 theorem truncLT_single_of_lt {Γ R : Type*} [PartialOrder Γ] [DecidableLT Γ] [Zero R] {c i : Γ}
