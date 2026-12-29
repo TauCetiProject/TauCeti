@@ -123,12 +123,29 @@ def abelianDeformationTargetChargeConjEquiv :
   ContMDiffSection.prodCongr (.refl _ _) (s.selfDualChargeConjSectionLinearEquiv o hQ b)
 
 omit [FiniteDimensional ℝ EB] [T2Space B] in
+/-- The isomorphism `(f, ω) ↦ (f, κ ω)` is the direct sum of the identity on functions and of the
+identification `κ` of smooth self-dual two-forms. -/
+theorem abelianDeformationTargetChargeConjEquiv_def :
+    s.abelianDeformationTargetChargeConjEquiv o hQ b =
+      ContMDiffSection.prodCongr (.refl _ _) (s.selfDualChargeConjSectionLinearEquiv o hQ b) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ EB] [T2Space B] in
 /-- The value of `(f, ω) ↦ (f, κ ω)` at a point. -/
 @[simp]
 theorem abelianDeformationTargetChargeConjEquiv_apply
     (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) (x : B) :
     s.abelianDeformationTargetChargeConjEquiv o hQ b u x =
       ((u x).1, s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (u x).2) := by
+  simp [abelianDeformationTargetChargeConjEquiv]
+
+omit [FiniteDimensional ℝ EB] [T2Space B] in
+/-- The value of the inverse `(f, ω) ↦ (f, κ⁻¹ ω)` at a point. -/
+@[simp]
+theorem abelianDeformationTargetChargeConjEquiv_symm_apply
+    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.chargeConj.selfDualTwoFormBundle o hQ b⟯) (x : B) :
+    (s.abelianDeformationTargetChargeConjEquiv o hQ b).symm u x =
+      ((u x).1, (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (u x).2) := by
   simp [abelianDeformationTargetChargeConjEquiv]
 
 /-- **Charge conjugation of variations** `(θ, φ) ↦ (-θ, Θ φ)`, where `θ` is the variation of the
@@ -157,6 +174,18 @@ theorem variationChargeConjEquiv_apply
     (σ : Cₛ^∞⟮IB; (EB [⋀^Fin 1]→L[ℝ] ℝ) × S⁺, Λ¹B ×ᵇ s.halfSpinorBundle o hQ b ρ hρ 1⟯) (x : B) :
     s.variationChargeConjEquiv (hρ' := hρ') j hj σ x =
       (-(σ x).1, s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x (σ x).2) := by
+  simp [variationChargeConjEquiv]
+
+omit [FiniteDimensional ℝ EB] [T2Space B] in
+/-- The value of the inverse `(θ, φ) ↦ (-θ, Θ⁻¹ φ)` of charge conjugation of variations at a
+point. -/
+@[simp]
+theorem variationChargeConjEquiv_symm_apply
+    (σ : Cₛ^∞⟮IB; (EB [⋀^Fin 1]→L[ℝ] ℝ) × S'⁺,
+      Λ¹B ×ᵇ s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' 1⟯) (x : B) :
+    (s.variationChargeConjEquiv (hρ := hρ) j hj).symm σ x =
+      (-(σ x).1,
+        (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x).symm (σ x).2) := by
   simp [variationChargeConjEquiv]
 
 /-- **Charge conjugation of the values of the gauge-fixed linearization**:
@@ -188,6 +217,17 @@ theorem gaugeFixedTargetChargeConjEquiv_apply
     s.gaugeFixedTargetChargeConjEquiv (hρ' := hρ') j hj w x =
       ((-(w x).1.1, -s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (w x).1.2),
         s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (by simp) x (w x).2) := by
+  simp [gaugeFixedTargetChargeConjEquiv]
+
+omit [FiniteDimensional ℝ EB] [T2Space B] in
+/-- The value of the inverse `(f, ω, χ) ↦ (-f, -κ⁻¹ ω, Θ⁻¹ χ)` at a point. -/
+@[simp]
+theorem gaugeFixedTargetChargeConjEquiv_symm_apply
+    (w : Cₛ^∞⟮IB; (ℝ × Λ⁺) × o.HalfSpinModel hQ b ρ' hρ' (-1),
+      s.chargeConj.gaugeFixedTargetBundle o hQ b ρ' hρ'⟯) (x : B) :
+    (s.gaugeFixedTargetChargeConjEquiv (hρ := hρ) j hj).symm w x =
+      ((-(w x).1.1, -(s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (w x).1.2),
+        (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (by simp) x).symm (w x).2) := by
   simp [gaugeFixedTargetChargeConjEquiv]
 
 /-! ### The intertwining relations -/

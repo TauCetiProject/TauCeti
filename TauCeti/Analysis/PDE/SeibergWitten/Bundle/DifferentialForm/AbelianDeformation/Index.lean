@@ -148,17 +148,17 @@ private def abelianDeformationTargetEquiv [T2Space M]
       (s.selfDualTwoFormBundle o hQ b)).symm
 
 /-- `abelianDeformationSection_toContMDiffSection` as an equation of linear maps: the operator of
-`s` is that of the oriented manifold between isomorphisms of the domains and of the targets. -/
-private theorem abelianDeformationSection_eq_comp [T2Space M]
+`s` is that of the oriented manifold transported along isomorphisms of the domains and of the
+targets. -/
+private theorem abelianDeformationSection_eq_arrowCongr [T2Space M]
     (hso : ∀ x, o[s, x] = om.orientationAt x) :
     s.abelianDeformationSection o hQ b hs =
-      (abelianDeformationTargetEquiv (o := o) (hQ := hQ) (b := b) hs hso).toLinearMap ∘ₗ
-        SeibergWitten.abelianDeformationOperator om ∘ₗ
-          (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm.toLinearMap := by
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        (abelianDeformationTargetEquiv (o := o) (hQ := hQ) (b := b) hs hso)
+        (SeibergWitten.abelianDeformationOperator om) := by
   refine LinearMap.ext fun θ ↦ ?_
   obtain ⟨θ, rfl⟩ := (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).surjective θ
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
     SmoothBundleForm.toContMDiffSectionEquiv_apply]
   exact abelianDeformationSection_toContMDiffSection hs hso θ
 
@@ -197,8 +197,8 @@ theorem index_abelianDeformationSection (hso : ∀ x, o[s, x] = om.orientationAt
         finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) -
         finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
           (SmoothForm.selfDualForms om).subtype) := by
-  rw [abelianDeformationSection_eq_comp hs hso, LinearMap.index_equiv_comp,
-    LinearMap.index_comp_equiv, SeibergWitten.index_abelianDeformationOperator]
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearMap.index_arrowCongr,
+    SeibergWitten.index_abelianDeformationOperator]
 
 /-- **The index of the abelian deformation operator of `s` on a connected manifold is
 `b₁ - 1 - b₂⁺`.** On a closed connected Riemannian four-manifold oriented by a smooth `Spinᶜ`
@@ -218,9 +218,8 @@ on smooth sections has the dimension of the first de Rham cohomology. -/
 theorem finrank_ker_abelianDeformationSection (hso : ∀ x, o[s, x] = om.orientationAt x) :
     finrank ℝ (LinearMap.ker (s.abelianDeformationSection o hQ b hs)) =
       finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) := by
-  rw [abelianDeformationSection_eq_comp hs hso, LinearEquiv.ker_comp, LinearMap.ker_comp,
-    Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
-    SeibergWitten.finrank_ker_abelianDeformationOperator]
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearEquiv.ker_arrowCongr,
+    LinearEquiv.finrank_map_eq, SeibergWitten.finrank_ker_abelianDeformationOperator]
 
 /-- **The cokernel of the abelian deformation operator has dimension `b₀ + b₂⁺`.** On a closed
 Riemannian four-manifold oriented by a smooth `Spinᶜ` structure `s`, the cokernel of
@@ -234,11 +233,8 @@ theorem finrank_quotient_range_abelianDeformationSection
       finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) +
         finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
           (SmoothForm.selfDualForms om).subtype) := by
-  rw [← SeibergWitten.finrank_quotient_range_abelianDeformationOperator om]
-  refine (Submodule.Quotient.equiv _ _
-    (abelianDeformationTargetEquiv (o := o) (hQ := hQ) (b := b) hs hso) ?_).finrank_eq.symm
-  rw [abelianDeformationSection_eq_comp hs hso, ← LinearMap.range_comp, ← LinearMap.comp_assoc,
-    LinearEquiv.range_comp]
+  rw [abelianDeformationSection_eq_arrowCongr hs hso, LinearMap.finrank_quotient_range_arrowCongr,
+    SeibergWitten.finrank_quotient_range_abelianDeformationOperator]
 
 end Index
 

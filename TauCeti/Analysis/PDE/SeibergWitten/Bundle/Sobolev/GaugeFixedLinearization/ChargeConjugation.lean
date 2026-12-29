@@ -209,6 +209,13 @@ theorem sobolevVariationChargeConjEquiv_apply (p : P₁.sobolevSpace r × P₂.s
       (-p.1, s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r p.2) :=
   (rfl)
 
+/-- The inverse of charge conjugation of Sobolev variations: `(θ, φ) ↦ (-θ, Θ⁻¹ φ)`. -/
+@[simp]
+theorem sobolevVariationChargeConjEquiv_symm_apply (p : P₁.sobolevSpace r × P₂'.sobolevSpace r) :
+    (s.sobolevVariationChargeConjEquiv j hj P₁ P₂ P₂' r).symm p =
+      (-p.1, (s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r).symm p.2) :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp)
+
 variable (t) in
 /-- **Charge conjugation of the values of the gauge-fixed linearization** on Sobolev spaces,
 `((f, ω), χ) ↦ (-(f, κ ω), Θ χ)`. -/
@@ -234,6 +241,16 @@ theorem sobolevGaugeFixedTargetChargeConjEquiv_apply (q : P₃.sobolevSpace t ×
       (-s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t q.1,
         s.sobolevSpinorChargeConjEquiv j hj (by simp) P₄ P₄' t q.2) :=
   (rfl)
+
+/-- The inverse of charge conjugation of the values of the gauge-fixed linearization:
+`((f, ω), χ) ↦ (-(f, κ⁻¹ ω), Θ⁻¹ χ)`. -/
+@[simp]
+theorem sobolevGaugeFixedTargetChargeConjEquiv_symm_apply
+    (q : P₃'.sobolevSpace t × P₄'.sobolevSpace t) :
+    (s.sobolevGaugeFixedTargetChargeConjEquiv j hj P₃ P₃' P₄ P₄' t).symm q =
+      (-(s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t).symm q.1,
+        (s.sobolevSpinorChargeConjEquiv j hj (by simp) P₄ P₄' t).symm q.2) :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp)
 
 /-! ### The intertwining relations -/
 
