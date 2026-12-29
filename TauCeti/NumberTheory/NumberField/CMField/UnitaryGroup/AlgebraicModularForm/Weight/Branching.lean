@@ -172,7 +172,7 @@ theorem exists_eq_smul_of_intertwines_blockSuccWeightRep {n : ℕ}
 `g` of invertible matrices. The linear map with matrix `br` in Weyl coordinates intertwines
 `z ↦ ρ_{ν,e}(diag(z, 1))`, for `blockSuccWeightRep`, with the weight representation `ρ_{κ₀,e}` of
 `U(n)^Φ`. When at every place `τ` the diagram `ν τ` has at most `n + 1` rows, `κ₀ τ` has at
-most `n` rows, and the highest weight of `κ₀ τ` shifted by `e τ` interlaces that of `ν τ`, a
+most `n` rows, and the highest weights of `κ₀ τ` and `ν τ`, both shifted by `e τ`, interlace, a
 nonzero such `br` exists by
 `TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`. -/
 noncomputable def branchingIntertwiner {n : ℕ} {ν κ₀ : InfinitePlace E → YoungDiagram}
