@@ -244,11 +244,9 @@ theorem fractionalIntegral_eq_of_absolutelyContinuousOnInterval (hE : HasRNP E) 
       fractionalIntegral (α + 1) (deriv g) x := by
   have := hE.completeSpace
   have hh : IntegrableOn (deriv g) (Ioc 0 x) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hx.le).1
-      hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
-  have hsub {t : ℝ} (ht : t ∈ Ioc 0 x) : uIcc 0 t ⊆ uIcc 0 x := by
-    rw [uIcc_of_le ht.1.le, uIcc_of_le hx.le]
-    exact Icc_subset_Icc_right ht.2
+    hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace.left
+  have hsub {t : ℝ} (ht : t ∈ Ioc 0 x) : uIcc 0 t ⊆ uIcc 0 x :=
+    uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1.le ht.2)
   -- `g - g(0) = I^1 g'` on `(0, x]`
   have hgI : EqOn (fun t ↦ g t - g 0) (fractionalIntegral 1 (deriv g)) (Ioc 0 x) := fun t ht ↦ by
     rw [fractionalIntegral_one, (hg.mono (hsub ht)).integral_deriv_eq_sub_of_hasRNP hE]
@@ -283,12 +281,9 @@ theorem fractionalIntegral_riemannLiouvilleDeriv (hE : HasRNP E) {α : ℝ} (hα
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)),
       fractionalIntegral α (riemannLiouvilleDeriv α f) x =
         f x - (x ^ (α - 1) / Real.Gamma α) • g 0 := by
-  rcases lt_or_ge T 0 with hT | hT
-  · simp [Ioc_eq_empty_of_le hT.le]
   have := hE.completeSpace
   have hh : IntegrableOn (deriv g) (Ioc 0 T) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).1
-      hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace
+    hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace.left
   -- `D^α f = g'` on `(0, T)`
   have hD : riemannLiouvilleDeriv α f =ᵐ[volume.restrict (Ioc 0 T)] deriv g := by
     filter_upwards [ae_restrict_Ioc_mem_Ioo 0 T] with x hx
@@ -302,12 +297,10 @@ theorem fractionalIntegral_riemannLiouvilleDeriv (hE : HasRNP E) {α : ℝ} (hα
       fractionalIntegral 1 (fractionalIntegral α (deriv g)) y) =ᶠ[𝓝 x]
       fractionalIntegral 1 f := by
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
-    have hgy := hg.mono (show uIcc 0 y ⊆ uIcc 0 T by
-      rw [uIcc_of_le hy.1.le, uIcc_of_le hT]
-      exact Icc_subset_Icc_right hy.2.le)
+    have hgy := hg.mono (uIcc_subset_uIcc_left (mem_uIcc_of_le hy.1.le hy.2.le))
     have hy' := Ioo_subset_Ioc_self hy
     have heq : EqOn (fractionalIntegral (1 - α) f) g (Ioc 0 y) :=
-      fun _ ht ↦ hfg ⟨ht.1, ht.2.trans_lt hy.2⟩
+      hfg.mono (Ioc_subset_Ioo_right hy.2)
     rw [fractionalIntegral_fractionalIntegral one_pos hα₀ hh (Or.inl (by linarith)) hy',
       add_comm 1 α,
       ← fractionalIntegral_eq_of_absolutelyContinuousOnInterval hE hα₀ hy.1 hgy,
