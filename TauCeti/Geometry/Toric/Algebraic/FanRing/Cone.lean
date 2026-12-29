@@ -24,6 +24,8 @@ faces of one cone `σ` is `R[σ ∩ N]`.
 ## Main declarations
 
 * `TauCeti.Toric.latticePointsFamily`: the monoids of lattice points of the cones of a family.
+* `TauCeti.Toric.addSaturated_comap_subtype_latticePoints`: the lattice points of two cones which
+  meet in a face of the second do so too.
 * `TauCeti.Toric.meetInFaces_latticePointsFamily`: they meet in faces if the cones do.
 * `TauCeti.Toric.FanRing.eq_zero_of_forall_maximal_toMember_eq_zero`: the restrictions to the
   maximal cones of a finite family are jointly injective.
@@ -63,23 +65,38 @@ theorem forall_mem_latticePointsFamily {P : AddSubmonoid N → Prop} :
     (∀ τ ∈ latticePointsFamily i C, P τ) ↔ ∀ σ ∈ C, P (σ.latticePoints i) :=
   Set.forall_mem_image
 
+/-- If two cones `σ` and `τ` meet in a face of `τ`, then so do their lattice points. -/
+theorem addSaturated_comap_subtype_latticePoints {σ τ : PointedCone 𝕜 V} (i : N →+ V)
+    (h : (σ ⊓ τ).IsFaceOf τ) :
+    ((σ.latticePoints i).comap (τ.latticePoints i).subtype).AddSaturated :=
+  .of_left fun p q hpq ↦ by
+    have hp := PointedCone.mem_latticePoints.1 p.property
+    have hq := PointedCone.mem_latticePoints.1 q.property
+    simp only [AddSubmonoid.mem_comap, AddSubmonoid.subtype_apply,
+      PointedCone.mem_latticePoints, map_add] at hpq ⊢
+    exact (h.mem_of_add_mem_left hp hq ⟨hpq, add_mem hp hq⟩).1
+
 /-- If any two cones of a family meet in a face of the first, then so do their lattice points. -/
 theorem meetInFaces_latticePointsFamily (hC : ∀ σ ∈ C, ∀ τ ∈ C, (σ ⊓ τ).IsFaceOf σ) :
-    MeetInFaces (latticePointsFamily i C) := by
-  refine meetInFaces_iff.2 <| forall_mem_latticePointsFamily.2 fun σ hσ ↦
-    forall_mem_latticePointsFamily.2 fun τ hτ p hp q hq h ↦ ?_
-  simp only [PointedCone.mem_latticePoints, map_add] at hp hq h ⊢
-  exact ((hC τ hτ σ hσ).mem_of_add_mem_left hp hq ⟨add_mem hp hq, h⟩).2
+    MeetInFaces (latticePointsFamily i C) :=
+  meetInFaces_def.2 <| forall_mem_latticePointsFamily.2 fun σ hσ ↦
+    forall_mem_latticePointsFamily.2 fun τ hτ ↦
+      addSaturated_comap_subtype_latticePoints i (inf_comm τ σ ▸ hC τ hτ σ hσ)
 
-/-- An element of the monoid ring of a finite family of cones, any two of which meet in a face of
-each, vanishes if its restrictions to the maximal cones of the family do. -/
+/-- An element of the monoid ring of a finite family of cones vanishes if its restrictions to the
+maximal cones of the family do. It suffices that each maximal cone meets every cone of the family in
+a face of the latter, as when any two cones of the family meet in a face of each. -/
 theorem FanRing.eq_zero_of_forall_maximal_toMember_eq_zero (hfin : C.Finite)
-    (hC : ∀ σ ∈ C, ∀ τ ∈ C, (σ ⊓ τ).IsFaceOf σ) {x : FanRing R (latticePointsFamily i C)}
-    (hx : ∀ σ, ∀ hσ : Maximal (· ∈ C) σ, toMember R (meetInFaces_latticePointsFamily hC)
+    (hC : ∀ σ, Maximal (· ∈ C) σ → ∀ τ ∈ C, (σ ⊓ τ).IsFaceOf τ)
+    {x : FanRing R (latticePointsFamily i C)}
+    (hx : ∀ σ, ∀ hσ : Maximal (· ∈ C) σ, toMember R
+      (forall_mem_latticePointsFamily.2 fun τ hτ ↦
+        addSaturated_comap_subtype_latticePoints i (hC σ hσ τ hτ))
       (latticePoints_mem_latticePointsFamily hσ.prop) x = 0) : x = 0 := by
-  refine eq_zero_of_forall_toMember_eq_zero (meetInFaces_latticePointsFamily hC)
+  refine eq_zero_of_forall_toMember_eq_zero
     (D := latticePointsFamily i {σ | Maximal (· ∈ C) σ}) (Set.image_mono fun σ hσ ↦ hσ.prop)
-    ?_ ?_
+    (forall_mem_latticePointsFamily.2 fun σ hσ ↦ forall_mem_latticePointsFamily.2 fun τ hτ ↦
+      addSaturated_comap_subtype_latticePoints i (hC σ hσ τ hτ)) ?_ ?_
   · refine forall_mem_latticePointsFamily.2 fun σ hσ p hp ↦ ?_
     obtain ⟨τ, hστ, hτ⟩ := hfin.exists_le_maximal hσ
     exact ⟨τ.latticePoints i, Set.mem_image_of_mem _ hτ, PointedCone.latticePoints_mono hστ i hp⟩
@@ -105,8 +122,7 @@ the cones of the fan `TauCeti.Toric.Fan.ofCone`. -/
 def FanRing.facesEquiv (i : N →+ V) (σ : PointedCone 𝕜 V) :
     FanRing R (latticePointsFamily i {τ | τ.IsFaceOf σ}) ≃ₐ[R]
       AddMonoidAlgebra R (σ.latticePoints i) :=
-  equivOfGreatest (meetInFaces_latticePointsFamily_faces i σ)
-    (isGreatest_latticePointsFamily_faces i σ)
+  equivOfGreatest (isGreatest_latticePointsFamily_faces i σ)
 
 @[simp]
 theorem FanRing.facesEquiv_monomial (i : N →+ V) (σ : PointedCone 𝕜 V) (p : σ.latticePoints i) :

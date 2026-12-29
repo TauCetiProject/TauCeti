@@ -36,7 +36,7 @@ deduced from the restrictions `FanRing R C → R[σ]` to the members of `C`.
   `TauCeti.Toric.FanRing.monomial` and its universal property `TauCeti.Toric.FanRing.lift`.
 * `TauCeti.Toric.FanRing.ofMember` and `TauCeti.Toric.FanRing.toMember`: the algebra homomorphisms
   `R[σ] → FanRing R C → R[σ]` for a member `σ`, whose composite is the identity. The second one
-  kills the monomials off `σ`.
+  kills the monomials off `σ`; it only needs `σ` itself to meet every member `τ` in a face of `τ`.
 * `TauCeti.Toric.FanRing.basis`: the monomials `z^p`, `p` in the support, form a basis.
 * `TauCeti.Toric.FanRing.eq_zero_of_forall_toMember_eq_zero`: the restrictions to members that cover
   the support are jointly injective.
@@ -78,7 +78,19 @@ theorem meetInFaces_iff : MeetInFaces C ↔
   ⟨fun hC σ hσ τ hτ p hp q hq h ↦ (hC σ hσ τ hτ (x := ⟨p, hp⟩) (y := ⟨q, hq⟩) h).1,
     fun hC σ hσ τ hτ ↦ .of_left fun p q h ↦ hC σ hσ τ hτ p p.property q q.property h⟩
 
+/-- The intersection of an upper bound of a family with any member `τ` is saturated in `τ`, since it
+is all of `τ`. -/
+theorem addSaturated_comap_subtype_of_mem_upperBounds (hσ : σ ∈ upperBounds C) :
+    ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated :=
+  fun _ hτ p q _ ↦ ⟨hσ hτ p.property, hσ hτ q.property⟩
+
 namespace MeetInFaces
+
+/-- The intersections of a member of a family meeting in faces with the members of the family are
+saturated in the latter. -/
+theorem addSaturated_comap_subtype (hC : MeetInFaces C) (hσ : σ ∈ C) :
+    ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated :=
+  hC σ hσ
 
 /-- If the summands lie in one member of the family, then their sum lies in another member if and
 only if all of them do. -/
@@ -190,16 +202,20 @@ theorem monomial_mul_monomial_eq_zero (h : ∀ σ ∈ C, p ∈ σ → q ∉ σ) 
 instance : Subsingleton (FanRing R (∅ : Set (AddSubmonoid N))) :=
   subsingleton_of_zero_eq_one (by rw [← monomial_zero, monomial_eq_zero (by simp)])
 
+variable (R) in
+/-- The monoid homomorphism `p ↦ z^p` on a member of the family. -/
+private def monomialHom (hσ : σ ∈ C) : Multiplicative σ →* FanRing R C where
+  toFun p := monomial R C p.toAdd
+  map_one' := monomial_zero
+  map_mul' p q := (monomial_mul_monomial hσ p.toAdd.property q.toAdd.property).symm
+
 /-- The product of monomials with exponents in a common member of the family. -/
 theorem prod_monomial {ι : Type*} {s : Finset ι} {f : ι → N} (hσ : σ ∈ C)
     (hf : ∀ j ∈ s, f j ∈ σ) : ∏ j ∈ s, monomial R C (f j) = monomial R C (∑ j ∈ s, f j) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.forall_mem_insert] at hf
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih hf.2,
-      monomial_mul_monomial hσ hf.1 (sum_mem hf.2)]
+  have h := map_prod (monomialHom R hσ) (fun j : s ↦ .ofAdd ⟨f j, hf j j.property⟩) s.attach
+  simp only [monomialHom, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_prod, toAdd_ofAdd,
+    AddSubmonoid.coe_finsetSum] at h
+  rw [← s.prod_attach, ← s.sum_attach, h]
 
 /-- A power of a monomial on the support. -/
 theorem monomial_pow (hσ : σ ∈ C) (hp : p ∈ σ) (n : ℕ) :
@@ -275,10 +291,7 @@ end Lift
 variable (R) in
 /-- The algebra homomorphism `R[σ] → FanRing R C` of a member `σ` of the family, `z^p ↦ z^p`. -/
 def ofMember (hσ : σ ∈ C) : AddMonoidAlgebra R σ →ₐ[R] FanRing R C :=
-  AddMonoidAlgebra.lift R (FanRing R C) σ
-    { toFun p := monomial R C p.toAdd
-      map_one' := monomial_zero
-      map_mul' p q := (monomial_mul_monomial hσ p.toAdd.property q.toAdd.property).symm }
+  AddMonoidAlgebra.lift R (FanRing R C) σ (monomialHom R hσ)
 
 @[simp]
 theorem ofMember_single (hσ : σ ∈ C) (p : σ) (r : R) :
@@ -287,49 +300,52 @@ theorem ofMember_single (hσ : σ ∈ C) (p : σ) (r : R) :
 
 open Classical in
 variable (R) in
-/-- The restriction `FanRing R C → R[σ]` to a member `σ` of a family meeting in faces: the algebra
-homomorphism fixing the monomials `z^p` with `p ∈ σ` and killing the others. -/
-def toMember (hC : MeetInFaces C) (hσ : σ ∈ C) :
+/-- The restriction `FanRing R C → R[σ]` to a member `σ` which meets every member of the family in a
+face of the latter: the algebra homomorphism fixing the monomials `z^p` with `p ∈ σ` and killing the
+others. In a family meeting in faces every member `σ` has this property, by
+`TauCeti.Toric.MeetInFaces.addSaturated_comap_subtype`. -/
+def toMember (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C) :
     FanRing R C →ₐ[R] AddMonoidAlgebra R σ :=
   lift (fun p ↦ if hp : p ∈ σ then AddMonoidAlgebra.single ⟨p, hp⟩ 1 else 0)
     (by rw [dite_eq_left (zero_mem σ), AddMonoidAlgebra.one_def, AddSubmonoid.zero_def])
     (fun p hp ↦ dite_eq_right (hp σ hσ))
     (fun τ hτ p hp q hq ↦ by
-      by_cases h : p ∈ σ ∧ q ∈ σ
-      · simp [h.1, h.2, add_mem h.1 h.2, AddMonoidAlgebra.single_mul_single]
-      · rw [dite_eq_right (mt (hC.add_mem_iff hσ hτ hp hq).1 h)]
-        rcases not_and_or.1 h with h | h <;> simp [h])
-    (fun p q h ↦ by
+      by_cases hpq : p ∈ σ ∧ q ∈ σ
+      · simp [hpq.1, hpq.2, add_mem hpq.1 hpq.2, AddMonoidAlgebra.single_mul_single]
+      · have hadd : p + q ∉ σ := mt (h τ hτ (x := ⟨p, hp⟩) (y := ⟨q, hq⟩)) hpq
+        rw [dite_eq_right hadd]
+        rcases not_and_or.1 hpq with hpq | hpq <;> simp [hpq])
+    (fun p q hpq ↦ by
       by_cases hp : p ∈ σ
-      · simp [h σ hσ hp]
+      · simp [hpq σ hσ hp]
       · simp [hp])
 
 @[simp]
-theorem toMember_monomial (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∈ σ) :
-    toMember R hC hσ (monomial R C p) = AddMonoidAlgebra.single ⟨p, hp⟩ 1 := by
+theorem toMember_monomial (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C)
+    (hp : p ∈ σ) : toMember R h hσ (monomial R C p) = AddMonoidAlgebra.single ⟨p, hp⟩ 1 := by
   simp [toMember, hp]
 
 @[simp]
-theorem toMember_monomial_eq_zero (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∉ σ) :
-    toMember R hC hσ (monomial R C p) = 0 := by
+theorem toMember_monomial_eq_zero (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C)
+    (hp : p ∉ σ) : toMember R h hσ (monomial R C p) = 0 := by
   simp [toMember, hp]
 
 /-- The monoid algebra `R[σ]` of a member is a retract of the monoid ring of the fan. -/
 @[simp]
-theorem toMember_ofMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : AddMonoidAlgebra R σ) :
-    toMember R hC hσ (ofMember R hσ x) = x := by
-  have h : (toMember R hC hσ).comp (ofMember R hσ) = AlgHom.id R _ := by
+theorem toMember_ofMember (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C)
+    (x : AddMonoidAlgebra R σ) : toMember R h hσ (ofMember R hσ x) = x := by
+  have hid : (toMember R h hσ).comp (ofMember R hσ) = AlgHom.id R _ := by
     ext p
-    simp [toMember_monomial hC hσ p.property]
-  exact DFunLike.congr_fun h x
+    simp [toMember_monomial h hσ p.property]
+  exact DFunLike.congr_fun hid x
 
-theorem toMember_surjective (hC : MeetInFaces C) (hσ : σ ∈ C) :
-    Function.Surjective (toMember R hC hσ) :=
-  fun x ↦ ⟨ofMember R hσ x, toMember_ofMember hC hσ x⟩
+theorem toMember_surjective (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C) :
+    Function.Surjective (toMember R h hσ) :=
+  Function.RightInverse.surjective (toMember_ofMember h hσ)
 
-theorem ofMember_injective (hC : MeetInFaces C) (hσ : σ ∈ C) :
+theorem ofMember_injective (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C) :
     Function.Injective (ofMember R hσ) :=
-  Function.LeftInverse.injective (toMember_ofMember hC hσ)
+  Function.LeftInverse.injective (toMember_ofMember h hσ)
 
 /-! ### The basis of monomials -/
 
@@ -345,17 +361,15 @@ theorem span_range_monomial :
     · push Not at hp
       simp [monomial_eq_zero hp]
   have hmul (x : FanRing R C) (hx : x ∈ S) (q : N) : x * monomial R C q ∈ S := by
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨p, rfl⟩ := hx
-      by_cases h : ∃ σ ∈ C, (p : N) ∈ σ ∧ q ∈ σ
-      · obtain ⟨σ, hσ, hp, hq⟩ := h
-        simpa only [monomial_mul_monomial hσ hp hq] using hmem _
-      · push Not at h
-        simp [monomial_mul_monomial_eq_zero h]
-    | zero => simp
-    | add x y _ _ hx hy => simpa [add_mul] using add_mem hx hy
-    | smul r x _ hx => simpa using S.smul_mem r hx
+    refine (Submodule.image_span_subset (LinearMap.mulRight R (monomial R C q)) _ S).2 ?_
+      ⟨x, hx, rfl⟩
+    rintro _ ⟨p, rfl⟩
+    rw [LinearMap.mulRight_apply]
+    by_cases h : ∃ σ ∈ C, (p : N) ∈ σ ∧ q ∈ σ
+    · obtain ⟨σ, hσ, hp, hq⟩ := h
+      simpa only [monomial_mul_monomial hσ hp hq] using hmem _
+    · push Not at h
+      simp [monomial_mul_monomial_eq_zero h]
   refine eq_top_iff.2 fun x _ ↦ ?_
   obtain ⟨x, rfl⟩ := mk_surjective x
   induction x using MvPolynomial.induction_on with
@@ -366,9 +380,10 @@ theorem span_range_monomial :
   | mul_X x p hx => simpa [monomial] using hmul _ (hx trivial) p
 
 /-- The coefficient at `p ∈ σ` of the restriction to `σ` of a combination of monomials. -/
-private theorem coeff_toMember_linearCombination (hC : MeetInFaces C) (hσ : σ ∈ C)
+private theorem coeff_toMember_linearCombination
+    (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C)
     (l : {p // ∃ σ ∈ C, p ∈ σ} →₀ R) (hp : p ∈ σ) :
-    (toMember R hC hσ (Finsupp.linearCombination R
+    (toMember R h hσ (Finsupp.linearCombination R
       (fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N)) l)).coeff ⟨p, hp⟩ =
         l ⟨p, σ, hσ, hp⟩ := by
   classical
@@ -377,16 +392,17 @@ private theorem coeff_toMember_linearCombination (hC : MeetInFaces C) (hσ : σ 
   | add l m hl hm => simp [hl, hm]
   | single q r =>
     by_cases hq : (q : N) ∈ σ
-    · simp [toMember_monomial hC hσ hq, Finsupp.single_apply, Subtype.ext_iff]
-    · have hqp : (q : N) ≠ p := fun h ↦ hq (h ▸ hp)
-      simp [toMember_monomial_eq_zero hC hσ hq, Subtype.ext_iff, hqp]
+    · simp [toMember_monomial h hσ hq, Finsupp.single_apply, Subtype.ext_iff]
+    · have hqp : (q : N) ≠ p := fun hqp ↦ hq (hqp ▸ hp)
+      simp [toMember_monomial_eq_zero h hσ hq, Subtype.ext_iff, hqp]
 
 /-- If the members of the family meet in faces, then the monomials of the support are linearly
 independent. -/
 theorem linearIndependent_monomial (hC : MeetInFaces C) :
     LinearIndependent R fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N) := by
   refine linearIndependent_iff.2 fun l hl ↦ Finsupp.ext fun ⟨p, σ, hσ, hp⟩ ↦ ?_
-  simpa [hl] using (coeff_toMember_linearCombination hC hσ l hp).symm
+  simpa [hl] using
+    (coeff_toMember_linearCombination (hC.addSaturated_comap_subtype hσ) hσ l hp).symm
 
 variable (R) in
 /-- The basis of the monoid ring of a fan given by the monomials of its support, for a family whose
@@ -413,44 +429,58 @@ theorem basis_repr_monomial (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ 
 /-- The coefficients of the restriction to a member are the coordinates in the basis of
 monomials. -/
 theorem coeff_toMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : FanRing R C) (p : σ) :
-    (toMember R hC hσ x).coeff p = (basis R hC).repr x ⟨p, σ, hσ, p.property⟩ := by
+    (toMember R (hC.addSaturated_comap_subtype hσ) hσ x).coeff p =
+      (basis R hC).repr x ⟨p, σ, hσ, p.property⟩ := by
   -- Expand `x` in the basis of monomials.
   have hx : Finsupp.linearCombination R (fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N))
       ((basis R hC).repr x) = x := by
     rw [← coe_basis hC, Module.Basis.linearCombination_repr]
-  have h := coeff_toMember_linearCombination hC hσ ((basis R hC).repr x) p.property
+  have h := coeff_toMember_linearCombination (hC.addSaturated_comap_subtype hσ) hσ
+    ((basis R hC).repr x) p.property
   rwa [hx] at h
 
-/-- The restrictions to members `σ ∈ D` which cover the support are jointly injective. -/
-theorem eq_zero_of_forall_toMember_eq_zero (hC : MeetInFaces C) {D : Set (AddSubmonoid N)}
-    (hDC : D ⊆ C) (hD : ∀ σ ∈ C, ∀ p ∈ σ, ∃ τ ∈ D, p ∈ τ) {x : FanRing R C}
-    (hx : ∀ σ, ∀ hσ : σ ∈ D, toMember R hC (hDC hσ) x = 0) : x = 0 := by
-  refine (basis R hC).ext_elem fun ⟨p, σ, hσ, hp⟩ ↦ ?_
-  obtain ⟨τ, hτ, hpτ⟩ := hD σ hσ p hp
-  have h := coeff_toMember hC (hDC hτ) x ⟨p, hpτ⟩
-  simpa [hx τ hτ] using h.symm
+/-- The restrictions to members `σ ∈ D` which cover the support are jointly injective, if each
+`σ ∈ D` meets every member of the family in a face of the latter. -/
+theorem eq_zero_of_forall_toMember_eq_zero {D : Set (AddSubmonoid N)} (hDC : D ⊆ C)
+    (h : ∀ σ ∈ D, ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated)
+    (hD : ∀ σ ∈ C, ∀ p ∈ σ, ∃ τ ∈ D, p ∈ τ) {x : FanRing R C}
+    (hx : ∀ σ, ∀ hσ : σ ∈ D, toMember R (h σ hσ) (hDC hσ) x = 0) : x = 0 := by
+  -- Write `x` as a combination of the monomials of the support.
+  obtain ⟨l, rfl⟩ : x ∈ (Finsupp.linearCombination R
+      fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N)).range := by
+    rw [Finsupp.range_linearCombination, span_range_monomial]
+    exact Submodule.mem_top
+  have hl : l = 0 := Finsupp.ext fun ⟨p, σ, hσ, hp⟩ ↦ by
+    obtain ⟨τ, hτ, hpτ⟩ := hD σ hσ p hp
+    have hlp := coeff_toMember_linearCombination (h τ hτ) (hDC hτ) l hpτ
+    rw [hx τ hτ] at hlp
+    simpa using hlp.symm
+  simp [hl]
 
-/-- The monoid ring of a nonempty fan over a nontrivial ring is nontrivial. -/
-theorem nontrivial [Nontrivial R] (hC : MeetInFaces C) (hne : C.Nonempty) :
+/-- The monoid ring of a fan over a nontrivial ring is nontrivial if some member of the family meets
+every member in a face of the latter; in particular, if the family is nonempty and meets in
+faces. -/
+theorem nontrivial [Nontrivial R] (h : ∀ τ ∈ C, (σ.comap τ.subtype).AddSaturated) (hσ : σ ∈ C) :
     Nontrivial (FanRing R C) :=
-  (toMember R hC hne.some_mem).toRingHom.domain_nontrivial
+  (toMember R h hσ).toRingHom.domain_nontrivial
 
 /-- If the family has a greatest member `σ`, as for the faces of a single cone, then its monoid ring
-is the monoid algebra `R[σ]`. -/
-def equivOfGreatest (hC : MeetInFaces C) (hσ : IsGreatest C σ) :
-    FanRing R C ≃ₐ[R] AddMonoidAlgebra R σ :=
-  .ofAlgHom (toMember R hC hσ.1) (ofMember R hσ.1)
-    (AlgHom.ext fun x ↦ toMember_ofMember hC hσ.1 x)
-    (algHom_ext fun τ hτ p hp ↦ by simp [toMember_monomial hC hσ.1 (hσ.2 hτ hp)])
+is the monoid algebra `R[σ]`. The members need not meet in faces. -/
+def equivOfGreatest (hσ : IsGreatest C σ) : FanRing R C ≃ₐ[R] AddMonoidAlgebra R σ :=
+  .ofAlgHom (toMember R (addSaturated_comap_subtype_of_mem_upperBounds hσ.2) hσ.1) (ofMember R hσ.1)
+    (AlgHom.ext fun x ↦
+      toMember_ofMember (addSaturated_comap_subtype_of_mem_upperBounds hσ.2) hσ.1 x)
+    (algHom_ext fun τ hτ p hp ↦ by simp [toMember_monomial _ hσ.1 (hσ.2 hτ hp)])
 
 @[simp]
-theorem equivOfGreatest_apply (hC : MeetInFaces C) (hσ : IsGreatest C σ) (x : FanRing R C) :
-    equivOfGreatest hC hσ x = toMember R hC hσ.1 x :=
+theorem equivOfGreatest_apply (hσ : IsGreatest C σ) (x : FanRing R C) :
+    equivOfGreatest hσ x =
+      toMember R (addSaturated_comap_subtype_of_mem_upperBounds hσ.2) hσ.1 x :=
   (rfl)
 
 @[simp]
-theorem equivOfGreatest_symm_apply (hC : MeetInFaces C) (hσ : IsGreatest C σ)
-    (x : AddMonoidAlgebra R σ) : (equivOfGreatest hC hσ).symm x = ofMember R hσ.1 x :=
+theorem equivOfGreatest_symm_apply (hσ : IsGreatest C σ) (x : AddMonoidAlgebra R σ) :
+    (equivOfGreatest hσ).symm x = ofMember R hσ.1 x :=
   (rfl)
 
 end FanRing

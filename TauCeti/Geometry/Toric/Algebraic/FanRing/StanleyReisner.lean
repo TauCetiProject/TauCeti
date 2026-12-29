@@ -218,7 +218,7 @@ private def toStanleyReisner (hC : MeetInFaces C) (hu : FreelyGenerated u C) :
       obtain ⟨hq₁, hq₂⟩ := hu.exponent_spec hC hσ hq
       have hpq : hu.exponent (p + q) = hu.exponent p + hu.exponent q :=
         hu.exponent_eq hC hσ
-          (fun j hj ↦ (Finset.mem_union.1 (Finsupp.support_add hj)).elim (hp₁ j) (hq₁ j))
+          (by rw [Finsupp.support_add_eq_union]; exact Finset.forall_mem_union.2 ⟨hp₁, hq₁⟩)
           (by rw [map_add, hp₂, hq₂])
       rw [ite_eq_left ⟨σ, hσ, hp⟩, ite_eq_left ⟨σ, hσ, hq⟩, ite_eq_left ⟨σ, hσ, add_mem hp hq⟩,
         ← map_mul, MvPolynomial.monomial_mul_monomial, one_mul, hpq])
@@ -231,10 +231,9 @@ private def toStanleyReisner (hC : MeetInFaces C) (hu : FreelyGenerated u C) :
       rw [← map_mul, MvPolynomial.monomial_mul_monomial, Ideal.Quotient.eq_zero_iff_mem]
       refine monomial_mem_stanleyReisnerIdeal (fun ρ hρ ↦ ?_) _
       by_contra! hj
-      refine h ρ hρ (hp.2 ▸ ρ.toNatSubmodule.linearCombination_mem_of_forall_mem_support
-        fun j hj' ↦ hj j ?_)
-        (hq.2 ▸ ρ.toNatSubmodule.linearCombination_mem_of_forall_mem_support fun j hj' ↦ hj j ?_)
-      all_goals simp only [Finsupp.mem_support_iff, add_apply] at hj' ⊢; omega)
+      rw [Finsupp.support_add_eq_union, Finset.forall_mem_union] at hj
+      exact h ρ hρ (hp.2 ▸ ρ.toNatSubmodule.linearCombination_mem_of_forall_mem_support hj.1)
+        (hq.2 ▸ ρ.toNatSubmodule.linearCombination_mem_of_forall_mem_support hj.2))
 
 private theorem toStanleyReisner_monomial (hC : MeetInFaces C) (hu : FreelyGenerated u C)
     (hσ : σ ∈ C) (hn : ∀ j ∈ n.support, u j ∈ σ) (hp : Finsupp.linearCombination ℕ u n = p) :
