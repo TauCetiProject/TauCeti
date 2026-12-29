@@ -18,13 +18,13 @@ Let `K` be a field and let `E` be the standard complete flag of `Kⁿ`, whose `i
 by the first `i` standard basis vectors. An invertible matrix `g` defines the complete flag `g E`,
 whose members are the spans of the initial segments of the columns of `g`. This file shows that the
 stabilizer of `E` in `GLₙ(K)` is the group `B` of upper triangular matrices, so that `g E = g' E`
-exactly when `g⁻¹ g' ∈ B`. Hence `g B ↦ g E` embeds the quotient `GLₙ(K) ⧸ B` into the complete
-flags of `Kⁿ`, with image the set of the flags of the bases of `Kⁿ`.
+exactly when `g⁻¹ g' ∈ B`, and that every complete flag of `Kⁿ` is of the form `g E`. Hence
+`g B ↦ g E` is a bijection from the quotient `GLₙ(K) ⧸ B` onto the complete flags of `Kⁿ`.
 
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.flagOf g`: the complete flag `g E`.
-* `TauCeti.flagQuotientEmbedding K n`: the embedding `g B ↦ g E` of `GLₙ(K) ⧸ B` into the complete
+* `TauCeti.flagQuotientEquiv K n`: the bijection `g B ↦ g E` from `GLₙ(K) ⧸ B` onto the complete
   flags of `Kⁿ`.
 
 ## Main results
@@ -33,7 +33,7 @@ flags of `Kⁿ`, with image the set of the flags of the bases of `Kⁿ`.
 * `Matrix.GeneralLinearGroup.mem_flagOf_iff_span_col`: the members of `g E` are the spans of the
   initial segments of the columns of `g`.
 * `Matrix.GeneralLinearGroup.flagOf_eq_flagOf_iff`: `g E = g' E` exactly when `g⁻¹ g' ∈ B`.
-* `Matrix.GeneralLinearGroup.range_flagOf`: the flags `g E` are the flags of the bases of `Kⁿ`.
+* `Matrix.GeneralLinearGroup.flagOf_surjective`: every complete flag of `Kⁿ` is `g E` for some `g`.
 
 ## References
 
@@ -136,14 +136,13 @@ theorem flagOf_eq_flagOf_iff {g g' : GL (Fin n) K} :
   rw [← TauCeti.stabilizer_toFlag_basisFun, mem_stabilizer_iff, mul_smul, inv_smul_eq_iff,
     flagOf_eq_smul, flagOf_eq_smul, eq_comm]
 
-/-- The flags `g E` of invertible matrices are the complete flags of the bases of `Kⁿ`. -/
-theorem range_flagOf :
-    Set.range (flagOf : GL (Fin n) K → _) =
-      Set.range (Basis.toFlag : Basis (Fin n) K (Fin n → K) → _) := by
-  ext Φ
-  rw [Set.mem_range, Set.mem_range, ← (Pi.basisFun K (Fin n)).mem_orbit_units_toFlag_iff,
-    mem_orbit_iff, toLin.surjective.exists]
-  simp only [flagOf_eq_smul, toLin_smul_flag]
+/-- **Every complete flag of `Kⁿ` is the flag `g E` of an invertible matrix** `g`. -/
+theorem flagOf_surjective :
+    Function.Surjective (flagOf : GL (Fin n) K → Flag (Submodule K (Fin n → K))) := by
+  intro Φ
+  obtain ⟨h, rfl⟩ := exists_smul_eq (Module.End K (Fin n → K))ˣ (Pi.basisFun K (Fin n)).toFlag Φ
+  obtain ⟨g, rfl⟩ := toLin.surjective h
+  exact ⟨g, by rw [flagOf_eq_smul, toLin_smul_flag]⟩
 
 end Matrix.GeneralLinearGroup
 
@@ -152,35 +151,33 @@ namespace TauCeti
 open Matrix.GeneralLinearGroup
 
 variable (K n) in
-/-- The embedding `g B ↦ g E` of the quotient of `GLₙ(K)` by the group `B` of upper triangular
-matrices into the complete flags of `Kⁿ`, where `E` is the standard complete flag. -/
-noncomputable def flagQuotientEmbedding :
-    GL (Fin n) K ⧸ upperTriangularGroup (Fin n) K ↪ Flag (Submodule K (Fin n → K)) where
-  toFun x := Quotient.liftOn' x flagOf fun _ _ h ↦
-    flagOf_eq_flagOf_iff.mpr (QuotientGroup.leftRel_apply.mp h)
-  inj' := by
-    rintro ⟨g⟩ ⟨g'⟩ h
-    exact QuotientGroup.eq.mpr (flagOf_eq_flagOf_iff.mp h)
+/-- **The complete flags of `Kⁿ` as a quotient of `GLₙ(K)`**: the bijection `g B ↦ g E` from the
+quotient of `GLₙ(K)` by the group `B` of upper triangular matrices onto the complete flags of `Kⁿ`,
+where `E` is the standard complete flag. -/
+noncomputable def flagQuotientEquiv :
+    GL (Fin n) K ⧸ upperTriangularGroup (Fin n) K ≃ Flag (Submodule K (Fin n → K)) :=
+  (Quotient.congrRight fun _ _ ↦
+    QuotientGroup.leftRel_apply.trans flagOf_eq_flagOf_iff.symm).trans
+      (Setoid.quotientKerEquivOfSurjective flagOf flagOf_surjective)
 
 @[simp]
-theorem flagQuotientEmbedding_mk (g : GL (Fin n) K) :
-    flagQuotientEmbedding K n (QuotientGroup.mk g) = flagOf g :=
+theorem flagQuotientEquiv_mk (g : GL (Fin n) K) :
+    flagQuotientEquiv K n (QuotientGroup.mk g) = flagOf g :=
   (rfl)
 
-/-- The embedding `g B ↦ g E` is equivariant for the action of `GLₙ(K)`. -/
+/-- The coset of the flag `g E` is `g B`. -/
 @[simp]
-theorem flagQuotientEmbedding_smul (g : GL (Fin n) K)
-    (x : GL (Fin n) K ⧸ upperTriangularGroup (Fin n) K) :
-    flagQuotientEmbedding K n (g • x) = g • flagQuotientEmbedding K n x := by
-  induction x using QuotientGroup.induction_on with
-  | H h => rw [MulAction.Quotient.smul_mk, flagQuotientEmbedding_mk, flagQuotientEmbedding_mk,
-      smul_eq_mul, flagOf_mul]
+theorem flagQuotientEquiv_symm_flagOf (g : GL (Fin n) K) :
+    (flagQuotientEquiv K n).symm (flagOf g) = QuotientGroup.mk g := by
+  rw [Equiv.symm_apply_eq, flagQuotientEquiv_mk]
 
-/-- The image of the embedding `g B ↦ g E` consists of the flags `g E`. -/
+/-- The bijection `g B ↦ g E` is equivariant for the action of `GLₙ(K)`. -/
 @[simp]
-theorem range_flagQuotientEmbedding :
-    Set.range (flagQuotientEmbedding K n) = Set.range flagOf := by
-  rw [← QuotientGroup.mk_surjective.range_comp]
-  exact congrArg Set.range (funext flagQuotientEmbedding_mk)
+theorem flagQuotientEquiv_smul (g : GL (Fin n) K)
+    (x : GL (Fin n) K ⧸ upperTriangularGroup (Fin n) K) :
+    flagQuotientEquiv K n (g • x) = g • flagQuotientEquiv K n x := by
+  induction x using QuotientGroup.induction_on with
+  | H h => rw [MulAction.Quotient.smul_mk, flagQuotientEquiv_mk, flagQuotientEquiv_mk,
+      smul_eq_mul, flagOf_mul]
 
 end TauCeti

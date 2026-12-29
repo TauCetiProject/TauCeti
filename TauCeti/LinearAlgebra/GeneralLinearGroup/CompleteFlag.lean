@@ -12,21 +12,22 @@ public import TauCeti.Algebra.Order.Group.Action.Flag
 public import TauCeti.LinearAlgebra.Basis.CompleteFlag
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Submodule.Flag.Basic
 
 /-!
 # The action of `GL(V)` on complete flags
 
 Let `V` be a vector space over a division ring `K` with a basis `b` indexed by `Fin n`. The
 automorphisms of `V` act on its complete flags, the maximal chains of subspaces, by taking images.
-An automorphism `g` carries the flag `b.toFlag` of `b` to the flag of the basis `g b`. Hence the
-orbit of `b.toFlag` consists of the flags of all bases of `V` indexed by `Fin n`, and its stabilizer
+An automorphism `g` carries the flag `b.toFlag` of `b` to the flag of the basis `g b`. Since every
+complete flag is the flag of a basis, the action is transitive. The stabilizer of `b.toFlag`
 consists of the automorphisms whose matrix in the basis `b` is upper triangular.
 
 ## Main results
 
 * `Module.Basis.units_smul_toFlag`: `g • b.toFlag` is the flag of the basis `g b`.
-* `Module.Basis.mem_orbit_units_toFlag_iff`: the orbit of `b.toFlag` under `GL(V)` consists of the
-  flags of bases.
+* `LinearMap.GeneralLinearGroup.instIsPretransitiveFlag`: `GL(V)` acts transitively on the complete
+  flags of a finite-dimensional space `V`.
 * `Module.Basis.mem_stabilizer_units_toFlag_iff_repr`: `g` stabilizes `b.toFlag` exactly when the
   coordinates of `g (b j)` in `b` vanish after the `j`-th.
 * `Module.Basis.mem_stabilizer_units_toFlag_iff`: over a field, `g` stabilizes `b.toFlag` exactly
@@ -59,18 +60,6 @@ theorem units_smul_toFlag (g : (Module.End K V)ˣ) :
   simp only [Flag.coe_pointwise_smul, toFlag_carrier, Set.mem_smul_set,
     Set.mem_range, exists_exists_eq_and, flag_map, Submodule.units_smul_eq_map_toLinearEquiv]
 
-/-- **The orbit of the complete flag of a basis** under `GL(V)` consists of the complete flags of
-the bases of `V` indexed by `Fin n`. -/
-theorem mem_orbit_units_toFlag_iff {Φ : Flag (Submodule K V)} :
-    Φ ∈ orbit (Module.End K V)ˣ b.toFlag ↔ ∃ e : Basis (Fin n) K V, e.toFlag = Φ := by
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨_, (b.units_smul_toFlag g).symm⟩
-  · rintro ⟨e, rfl⟩
-    refine ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv (b.equiv e (Equiv.refl _)), ?_⟩
-    refine (b.units_smul_toFlag _).trans (congrArg toFlag (eq_of_apply_eq fun i ↦ ?_))
-    simp
-
 /-- An automorphism `g` stabilizes the complete flag of `b` exactly when, for every `j`, the
 coordinates of `g (b j)` in the basis `b` vanish after the `j`-th. -/
 theorem mem_stabilizer_units_toFlag_iff_repr {g : (Module.End K V)ˣ} :
@@ -91,3 +80,16 @@ theorem mem_stabilizer_units_toFlag_iff {K V : Type*} [Field K] [AddCommGroup V]
   simp only [Matrix.IsUpperTriangular, Matrix.BlockTriangular, LinearMap.toMatrix_apply, id]
 
 end Module.Basis
+
+/-- **The general linear group acts transitively on complete flags** of a finite-dimensional space:
+an automorphism carrying a basis with flag `Φ` to a basis with flag `Ψ` carries `Φ` to `Ψ`. -/
+instance LinearMap.GeneralLinearGroup.instIsPretransitiveFlag {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] :
+    IsPretransitive (Module.End K V)ˣ (Flag (Submodule K V)) where
+  exists_smul_eq Φ Ψ := by
+    obtain ⟨b, rfl⟩ := Φ.exists_basis_toFlag_eq rfl
+    obtain ⟨e, rfl⟩ := Ψ.exists_basis_toFlag_eq rfl
+    refine ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv (b.equiv e (Equiv.refl _)), ?_⟩
+    refine (b.units_smul_toFlag _).trans
+      (congrArg Module.Basis.toFlag (Module.Basis.eq_of_apply_eq fun i ↦ ?_))
+    simp
