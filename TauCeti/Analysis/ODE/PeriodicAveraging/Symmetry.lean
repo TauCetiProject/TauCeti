@@ -78,7 +78,8 @@ theorem primitive_add_half_period (hp : Function.Antiperiodic f (P / 2))
     (hf : IntervalIntegrable f volume 0 P) (t : ℝ) :
     primitive P f (t + P / 2) = primitive P f (P / 2) - primitive P f t := by
   have := HasUniqueDiv.of_isTorsionFree ℝ E
-  have hint := hp.intervalIntegrable₀ (by rwa [mul_div_cancel₀ P two_ne_zero])
+  have hint := hp.intervalIntegrable₀
+    (hf.mono_set (Set.uIcc_subset_uIcc_left (by grind [Set.mem_uIcc])))
   have hshift := hp.intervalIntegral_add_eq_neg 0 t
   rw [zero_add] at hshift
   simp only [primitive_def, hp.mean_eq_zero, sub_zero]
@@ -152,7 +153,7 @@ theorem antiperiodic_iff_eq_centeredPrimitive [CompleteSpace E]
     funext t
     simp [centeredPrimitive_def, primitive_def]
   exact eq_centeredPrimitive_of_hasDerivAt hP
-    (hp.intervalIntegrable₀ (by rwa [mul_div_cancel₀ P two_ne_zero]))
+    (hp.intervalIntegrable₀ (hf.mono_set (Set.uIcc_subset_uIcc_left (by grind [Set.mem_uIcc]))))
     (fun t => by simpa only [hp.mean_eq_zero, sub_zero] using hF t) hFa.mean_eq_zero
 
 /-- `sin` is antiperiodic with antiperiod `2 * π / 2`. -/

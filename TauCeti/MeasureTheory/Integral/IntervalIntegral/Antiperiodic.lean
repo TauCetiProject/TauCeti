@@ -18,7 +18,7 @@ Translating an interval by `c` then negates the integral of `f` over it
 of length `2 * c`, a period of `f`, vanishes
 (`Function.Antiperiodic.intervalIntegral_add_two_mul_eq_zero`). These are the half-period
 integration rules for functions such as `sin` with `c = π`. An antiperiodic function that is
-interval integrable over `[0, 2 * c]` is interval integrable over every bounded interval
+interval integrable over `[0, c]` is interval integrable over every bounded interval
 (`Function.Antiperiodic.intervalIntegrable₀`).
 
 The integration rules need no integrability hypothesis. The first is a change of variables, and
@@ -54,14 +54,17 @@ theorem intervalIntegral_add_two_mul_eq_zero (h : Antiperiodic f c) (a : ℝ) :
 
 end Integral
 
-/-- An antiperiodic function that is interval integrable over `[0, 2 * c]` is interval integrable
-over every bounded interval. This is the antiperiodic counterpart of
+/-- An antiperiodic function that is interval integrable over one antiperiod `[0, c]` is interval
+integrable over every bounded interval. This is the antiperiodic counterpart of
 `Function.Periodic.intervalIntegrable₀`. -/
 theorem intervalIntegrable₀ [IsAddTorsionFree E] (h : Antiperiodic f c)
-    (hf : IntervalIntegrable f volume 0 (2 * c)) (a b : ℝ) : IntervalIntegrable f volume a b := by
+    (hf : IntervalIntegrable f volume 0 c) (a b : ℝ) : IntervalIntegrable f volume a b := by
   rcases eq_or_ne c 0 with rfl | hc
   · rw [antiperiodic_zero_iff.1 h]
     exact intervalIntegrable_const
-  · exact h.periodic_two_mul.intervalIntegrable₀ (mul_ne_zero two_ne_zero hc) hf a b
+  · have hf' : IntervalIntegrable f volume c (2 * c) := by
+      simpa only [h.sub_eq, neg_neg, Pi.neg_def, zero_add, ← two_mul] using
+        (hf.comp_sub_right c).neg
+    exact h.periodic_two_mul.intervalIntegrable₀ (mul_ne_zero two_ne_zero hc) (hf.trans hf') a b
 
 end Function.Antiperiodic
