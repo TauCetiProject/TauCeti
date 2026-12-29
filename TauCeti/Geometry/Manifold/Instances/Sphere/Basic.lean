@@ -611,12 +611,9 @@ theorem mvfderiv_coe_comp_unitSphereMap (x : sphere (0 : F) 1) (v : TangentSpace
   have h : ((↑) : sphere (0 : E) 1 → E) ∘ ι.unitSphereMap =
       ι.toContinuousLinearMap ∘ ((↑) : sphere (0 : F) 1 → F) :=
     funext fun y ↦ by simp
-  rw [h, mvfderiv_comp x
-    ((ι.toContinuousLinearMap.contMDiff (n := 1)).mdifferentiable one_ne_zero _)
-    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x),
-    ContinuousLinearMap.comp_apply, TauCeti.mvfderiv_eq_fderiv_apply, ContinuousLinearMap.fderiv,
-    LinearIsometry.coe_toContinuousLinearMap, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-    NormedSpace.fromTangentSpace_apply]
+  rw [h]
+  exact ι.toContinuousLinearMap.mvfderiv_comp_apply
+    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x) v
 
 end LinearIsometry
 
