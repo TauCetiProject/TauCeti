@@ -41,6 +41,8 @@ the wedge of complex-valued forms given by complex multiplication.
 * `ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong`,
   `ContMDiffAt.clm_compContinuousAlternatingMap`: applying a `C^n` family of linear maps to the
   values of a `C^n` form, also along a map, gives a `C^n` form.
+* `TauCeti.SmoothForm.mapCoeff_funSMulₗ`: coefficient maps commute with multiplication by a
+  smooth real function.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -286,6 +288,14 @@ with the coefficient map. -/
 theorem mapCoeff_val_apply (L : F →L[ℝ] G) (φ : SmoothForm I M F k) (x : M) :
     (mapCoeff L φ).val x = L.compContinuousAlternatingMap (φ.val x) :=
   (rfl)
+
+/-- Coefficient maps commute with multiplication of smooth forms by a smooth real function. -/
+@[simp]
+theorem mapCoeff_funSMulₗ (L : F →L[ℝ] G) (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
+    mapCoeff L (funSMulₗ g φ) = funSMulₗ g (mapCoeff L φ) :=
+  Subtype.ext <| funext fun x ↦ by
+    ext v
+    simp [mapCoeff_val_apply]
 
 @[simp]
 theorem mapCoeff_id : mapCoeff (I := I) (M := M) (k := k) (ContinuousLinearMap.id ℝ F) =

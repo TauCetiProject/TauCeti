@@ -139,7 +139,7 @@ private theorem toMixedAdic_surjective [IsAdicComplete J R] :
     exact ⟨q, fun n ↦ ⟨k * n, fun m hm ↦ by simpa using add_mem (hle n (hPP hm)) (hq n)⟩⟩
   choose q hq using hQ
   -- The limits form a compatible family, as `(g i)` is `J`-adically closed.
-  refine ⟨⟨fun i ↦ AdjoinRoot.mk (g i) (q i), mem_polyFamilyCompat.2 fun i j hij ↦ ?_⟩, ?_⟩
+  refine ⟨mk (fun i ↦ AdjoinRoot.mk (g i) (q i)) fun i j hij ↦ ?_, ?_⟩
   · rw [AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk]
     refine (hmon i).dvd_of_forall_mem_span_sup (I := J) fun n ↦ ?_
     obtain ⟨k, hk⟩ := hq i n
