@@ -680,7 +680,7 @@ end Connected
 /-- **Finiteness.** Let `N` be finite over `k` and let `Ω` be a `k`-algebra with connected (or
 empty) spectrum. A global shtuka over `Spec Ω` whose legs avoid `N` has only finitely many level
 structures along `N`. -/
-theorem finite [PreconnectedSpace (PrimeSpectrum Ω)] [IsFinite N.hom] (h : LegsAvoid c y i)
+instance finite [PreconnectedSpace (PrimeSpectrum Ω)] [IsFinite N.hom] (h : LegsAvoid c y i)
     (E : GlobalShtuka ha c n y) : Finite (LevelStructure h E) := by
   have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
   -- The ring of functions on `N` is a finite `k`-algebra.
@@ -714,7 +714,7 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite N.ho
 
 /-- **Existence.** Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`.
 Every global shtuka over `Spec Ω` whose legs avoid `N` has a level structure along `N`. -/
-theorem nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
+instance nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
     Nonempty (LevelStructure h E) := by
   have := essSurj_ofBundle (ha := ha) (n := n) (f := N.hom)
     (c := (PEmpty.elim : PEmpty.{1} → Fin m))
