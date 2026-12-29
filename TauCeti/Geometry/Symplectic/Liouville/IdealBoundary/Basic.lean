@@ -376,26 +376,28 @@ theorem eventually_cocompact_iff [I.Boundaryless] {ω : SmoothTwoForm I M}
   have := hσ.finiteDimensional
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZα).of_le (by simp)
   obtain ⟨B, hB⟩ := hσ.exists_forall_abs_liouvilleBoundaryTime_le h hZα
-  -- `ψₜ(ι s)` lies in `ψ_T(W)` exactly when its boundary time `τ(ι s) + t` is at most `T`.
-  have hmem (t T : ℝ) (s : S) : flowOf Z t (ι s) ∈ flowOf Z T '' W ↔
+  -- `ψₜ(ι s)` lies in `ψ_T(W) = ψ_{-T}⁻¹(W)` exactly when its boundary time
+  -- `τ(ι s) + t` is at most `T`.
+  have hmem (t T : ℝ) (s : S) : flowOf Z t (ι s) ∈ flowOf Z (-T) ⁻¹' W ↔
       liouvilleBoundaryTime Z W (ι s) + t ≤ T := by
     have hs := hσ.notMem_liouvilleSkeleton s
-    rw [h.mem_image_flowOf_iff hZα,
+    rw [mem_preimage,
       h.flowOf_neg_mem_iff hZα ((flowOf_mem_liouvilleSkeleton_iff hZ1 t).not.2 hs),
       h.liouvilleBoundaryTime_flowOf hZα hs]
   constructor
   · intro hp
     obtain ⟨K, hK, hKp⟩ := hasBasis_cocompact.eventually_iff.1 hp
-    obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZα hK).exists
+    obtain ⟨T, hT⟩ := (h.eventually_image_flowOf_neg_subset hZα hK
+      (subset_interior_iff_mem_nhdsSet.1 (h.liouvilleSkeleton_subset_interior hZα))).exists
     filter_upwards [eventually_gt_atTop (T + B)] with t ht s
     refine hKp fun hs ↦ ?_
-    linarith [(hmem t T s).1 (hT hs), neg_le_of_abs_le (hB s)]
+    linarith [(hmem t T s).1 (hT (mem_image_of_mem _ hs)), neg_le_of_abs_le (hB s)]
   · intro hp
     obtain ⟨T, hT⟩ := eventually_atTop.1 hp
-    filter_upwards [(h.isCompact_image_flowOf hZα h.isCompact (T + B)).compl_mem_cocompact]
-      with x hx
+    filter_upwards [(h.preimage_flowOf hZα (h.isCompleteVectorField hZα)
+      (-(T + B))).isCompact.compl_mem_cocompact] with x hx
     -- The skeleton lies in `ψ_{T + B}(W)`, so `x` is on the flow-out of the section.
-    have hxZ : x ∉ liouvilleSkeleton Z := fun hxZ ↦ hx <| (h.mem_image_flowOf_iff hZα).2 <|
+    have hxZ : x ∉ liouvilleSkeleton Z := fun hxZ ↦ hx <| mem_preimage.2 <|
       interior_subset <| h.liouvilleSkeleton_subset_interior hZα <|
         (flowOf_mem_liouvilleSkeleton_iff hZ1 _).2 hxZ
     have hxe : flowOf Z _ (ι _) = x := hσ.flowOf_crossingTime_projection ⟨x, hxZ⟩

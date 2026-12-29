@@ -294,16 +294,21 @@ forward Liouville flow of a completion**: outside a compact set, `F(ψₜ(x)) = 
 theorem eventually_forall_apply_flowOf_eq_exp_mul
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∀ᶠ x in cocompact M, ∀ t, 0 ≤ t → F (flowOf Z t x) = Real.exp (d * t) * F x := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
+  · exact .of_forall isEmptyElim
+  have := h.finiteDimensional x₀
   have : IsManifold I 1 M := .of_le (n := (⊤ : ℕ∞)) (by simp)
   have hc := h.isCompleteVectorField hZα
   obtain ⟨K, hK, hKF⟩ := hF.exists_isCompact_apply_flowOf_eq hc
     (.of_forall ((h.contMDiff_of_interior_eq hZα).of_le (by simp))) hFd
-  obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZα hK).exists
-  filter_upwards [(h.isCompact_image_flowOf hZα h.isCompact T).compl_mem_cocompact] with x hx t ht
-  -- The backward flow preserves `ψ_T(W)`, so the forward trajectory of `x` avoids `K`.
-  refine hKF x t fun u hu huK ↦ hx ((h.mem_image_flowOf_iff hZα).2 ?_)
+  obtain ⟨T, hT⟩ := (h.eventually_image_flowOf_neg_subset hZα hK
+    (subset_interior_iff_mem_nhdsSet.1 (h.liouvilleSkeleton_subset_interior hZα))).exists
+  filter_upwards [(h.preimage_flowOf hZα hc (-T)).isCompact.compl_mem_cocompact] with x hx t ht
+  -- The backward flow preserves `ψ_T(W) = ψ_{-T}⁻¹(W)`, which contains `K`, so the forward
+  -- trajectory of `x` avoids `K`.
+  refine hKF x t fun u hu huK ↦ hx (mem_preimage.2 ?_)
   rw [uIcc_of_le ht] at hu
-  have huT := (h.mem_image_flowOf_iff hZα).1 (hT huK)
+  have huT := hT (mem_image_of_mem _ huK)
   rw [h.flowOf_flowOf hZα, ← sub_eq_neg_add, ← neg_sub] at huT
   exact h.flowOf_neg_mem_of_le hZα huT (sub_le_self T hu.1)
 
