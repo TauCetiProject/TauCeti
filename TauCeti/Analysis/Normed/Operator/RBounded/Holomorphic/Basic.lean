@@ -36,10 +36,10 @@ is needed.
 * `TauCeti.RBounded.familyBound_image_closure_eq_frontier`: on a bounded set `D` of a nontrivial
   complex normed space, if the pairings are holomorphic on `D` and continuous on its closure, then
   the ranges of `F` over the closure and over the frontier of `D` have the same family bound.
-* `TauCeti.RBounded.familyBound_image_preimage_im_Ioo`: on a horizontal strip `a < im z < b`, if
-  the pairings are holomorphic in the strip, continuous on its closure and of at most the growth
-  allowed by the Phragmén–Lindelöf principle, then the ranges of `F` over the open strip and over
-  its two boundary lines have the same family bound.
+* `TauCeti.RBounded.familyBound_image_preimage_im_Ioo`: on a horizontal strip `a < im z < b` with
+  `a < b`, if the pairings are holomorphic in the strip, continuous on its closure and of at most
+  the growth allowed by the Phragmén–Lindelöf principle, then the ranges of `F` over the open strip
+  and over its two boundary lines have the same family bound.
 * `TauCeti.RBounded.familyBound_image_setOf_abs_arg_lt`: on a sector `{z ≠ 0 | |arg z| < b}` with
   `0 < b ≤ π`, if the pairings are holomorphic in the sector, continuous on the closed sector
   without the vertex and of at most the growth allowed by the Phragmén–Lindelöf principle at zero
@@ -61,9 +61,9 @@ unbounded domains bounds each scalar pairing by its supremum on the boundary, an
 bounds the family bound (`TauCeti.RBounded.familyBound_le_of_forall_norm_apply_le`). The converse
 estimates on strips and sectors follow from the same test, since by continuity a bound for a pairing
 inside the domain holds on the boundary. For the Cauchy estimate, the Cauchy
-integral formula writes each `F w` with `w` in the smaller disc as an integral mean of the values
-of `F` on the circle against weights of modulus at most one, and the bound for integral means
-against bounded weights applies
+integral formula writes each `F w` with `w` in the smaller disc as an integral mean of the scaled
+values `(R / (R - r)) • F z`, for `z` on the circle of radius `R`, against weights of modulus at
+most one, and the bound for integral means against bounded weights applies
 (`TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul`). The integrals are
 taken in the completion of `Y`, which changes neither side of the estimate
 (`LinearIsometry.familyBound_image_postcomp`). Finitely many discs cover a compact set, and family

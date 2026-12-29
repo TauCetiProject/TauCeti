@@ -34,9 +34,9 @@ is enough to control sequences of boundary values, one sequence at a time:
 
 Both hold for every field-symmetric probability law on `ℂ`, such as the law of uniform phases
 (R-bounds) or of a standard complex Gaussian (γ-bounds), every output moment `1 ≤ p` and every input
-moment `q`. The orbits `z ↦ F z x` must be bounded and holomorphic in the open strip or sector of
-width `b`, and continuous on its closure, without the vertex in the case of a sector. Completeness
-is not needed.
+moment `q`. The orbits `z ↦ F z x` must be bounded and holomorphic in the open strip `|im z| < b` or
+the open sector `{z ≠ 0 | |arg z| < b}`, and continuous on its closure, without the vertex in the
+case of a sector. Completeness is not needed.
 
 The Poisson formula for the strip writes `F z x` as an average of boundary values. Each point `z` of
 the smaller strip allows a translation by a multiple of `h` after which the Poisson density lies
@@ -159,10 +159,10 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {ν : Measure ℂ} [IsProbabilityMeasure ν] {p q : ℝ≥0∞}
 
-/-- For each `t` let the operators `A i t` belong to a family `S t` of bound at most `R < ∞`. Then
-averages of their values `A i t (x i)`, with weights below a common function `M`, form a tuple of
-random norm at most `(∫ M) R` times that of `x`. The averages are taken in a space containing the
-codomain isometrically. -/
+/-- For each `t` let the operators `A i t` belong to a family `S t` of bound at most `R < ∞`, and
+let `x` be a tuple of finite random norm. Then the integrals of the values `A i t (x i)`, against
+weights of modulus at most a common function `M`, form a tuple of random norm at most `(∫ M) R`
+times that of `x`. The integrals are taken in a space containing the codomain isometrically. -/
 private theorem lawNorm_integral_smul_apply_le {Ω Z : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [NormedAddCommGroup Z] [NormedSpace ℂ Z] (J : Y →ₗᵢ[ℂ] Z) (hν : SymmetricLaw ℂ id ν)
     (hp : 1 ≤ p) {n : ℕ} {A : Fin n → Ω → X →L[ℂ] Y} {S : Ω → Set (X →L[ℂ] Y)}

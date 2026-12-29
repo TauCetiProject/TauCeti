@@ -20,13 +20,13 @@ integral is explicit.
 
 In the half-plane coordinate `σ = exp (π t)`, the density `P(u, t) dt` is a Cauchy density centred
 at `cos (π u)` of width `sin (π u)`. A translation in `t` is a dilation in `σ`, and it can bring the
-width to any prescribed value. If the width is between `1` and `A` and the centre is at most `τ`
+width to any prescribed value. If the width is between `1 / A` and `1` and the centre is at most `τ`
 times the width, the density is at most `A / π` for `σ ≤ τ`, and at most `A` times the Cauchy
 density of width one centred at `τ` for `σ ≥ τ`.
 
 * `TauCeti.Complex.HadamardThreeLines.stripPoissonKernel_add_le`: the majorant, in the coordinate
-  `t`, for all translations by `s` with `sin (π u) ≤ exp (π s) ≤ A sin (π u)`, where `A` is a
-  constant and `|cos (π u)| ≤ τ sin (π u)`.
+  `t`, for `0 < u < 1` and all translations by `s` with `sin (π u) ≤ exp (π s) ≤ A sin (π u)`,
+  where `A` is a constant and `|cos (π u)| ≤ τ sin (π u)`.
 * `TauCeti.Complex.HadamardThreeLines.exists_int_forall_stripPoissonKernel_add_le`: if the
   translations are restricted to an arithmetic progression of step `δ > 0`, one of them has the
   required size with `A = exp (π δ)`. The same translation serves the kernels `P(u, ·)` and
@@ -60,7 +60,8 @@ theorem stripPoissonKernel_add_le {u s τ A : ℝ} (hu : u ∈ Ioo 0 1)
     (hA : exp (π * s) ≤ A * sin (π * u)) (t : ℝ) :
     stripPoissonKernel u (t + s) ≤ A * (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) := by
   have hS : 0 < sin (π * u) := sin_pi_mul_pos_of_pos_of_lt_one hu.1 hu.2
-  -- In the coordinate `exp (π t)`, the kernel is a Cauchy density of width between `1` and `A`.
+  -- In the coordinate `exp (π t)`, the translate is a Cauchy density of width `1 / ρ` centred at
+  -- `c / ρ`, where `1 ≤ ρ ≤ A`.
   set ρ := exp (π * s) / sin (π * u) with hρ
   set c := cos (π * u) / sin (π * u) with hc
   set e := exp (π * t)
