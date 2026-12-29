@@ -81,6 +81,7 @@ theorem not_isHyperbolic : ¬ IsHyperbolic ThompsonF := fun _ ↦ by
   have h := IsHyperbolic.map_mul_map_eq_of_commute (commute_x_zero_mul_inv_x_one le_rfl)
     ((Int.castAddHom ℝ).comp logSlopeZero.toAdditiveLeft)
     ((Int.castAddHom ℝ).comp logSlopeOne.toAdditiveLeft)
+  -- Their values on the commuting pair are `(-1, 0)` and `(0, 1)`, so `h` says `-1 * 1 = 0 * 0`.
   simp [logSlopeZero_x_of_ne_zero] at h
 
 end TauCeti.ThompsonF

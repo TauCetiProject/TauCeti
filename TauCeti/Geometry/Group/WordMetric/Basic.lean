@@ -17,8 +17,8 @@ import Mathlib.Data.Set.Finite.List
 
 A bound on the lengths of the images of the generators controls a homomorphism on the
 whole group, both for a target with a word length and for a seminormed target; the second gives
-lower bounds for word lengths. For a finite source family we take the supremum of those lengths.
-It is zero for an empty family and the maximum otherwise.
+lower bounds for word lengths, for instance from homomorphisms to `ℝ`. For a finite source family we
+take the supremum of those lengths. It is zero for an empty family and the maximum otherwise.
 Applying this in both directions to the identity compares two finite generating families
 (Drutu and Kapovich, *Geometric Group Theory*, Exercise 7.83).
 
@@ -127,6 +127,20 @@ theorem norm_map_le_mul_wordLength {E : Type*} [SeminormedGroup E] (f : G →* E
     have hs : ‖f (cond b (P.val i) (P.val i)⁻¹)‖ ≤ M := by cases b <;> simpa using hf i
     rw [wordProd_cons, map_mul, List.length_cons, Nat.cast_succ, mul_add_one, add_comm]
     exact norm_mul_le_of_le' hs ih
+
+/-- Over a finite generating family, a homomorphism to a seminormed additive group, for example to
+`ℝ`, is bounded by a constant multiple of the word length. -/
+theorem exists_norm_map_ofMul_le_mul_wordLength [Finite ι] {E : Type*} [SeminormedAddGroup E]
+    (f : Additive G →+ E) :
+    ∃ M : ℝ, 0 < M ∧ ∀ g : G, ‖f (.ofMul g)‖ ≤ M * P.wordLength g := by
+  have hnorm (g : G) : ‖f.toMultiplicativeRight g‖ = ‖f (.ofMul g)‖ := by
+    rw [AddMonoidHom.toMultiplicativeRight_apply_apply, norm_ofAdd]
+  obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ ‖f (.ofMul (P.val i))‖).bddAbove
+  refine ⟨max M 1, by positivity, fun g ↦ ?_⟩
+  rw [← hnorm]
+  refine P.norm_map_le_mul_wordLength f.toMultiplicativeRight (fun i ↦ ?_) g
+  rw [hnorm]
+  exact (hM (Set.mem_range_self i)).trans (le_max_left _ _)
 
 /-- If `f` maps each generator of `P` to an element of `Q`-length at most `M`, then
 `Q.wordLength (f g) ≤ M * P.wordLength g` for every `g`, even for infinite generating families. -/

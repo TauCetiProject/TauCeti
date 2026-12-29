@@ -82,9 +82,10 @@ private theorem min_wordLength_mul_le {δ : ℝ} (h : IsHyperbolicWith P.WithWor
     (((Commute.refl u).mul_right huv.inv_right).mul_left
       (huv.symm.mul_right (Commute.refl v).inv_right))
   have h3 : u * v * (u * v⁻¹) = u ^ 2 := by
-    rw [mul_assoc, ← mul_assoc v, ← huv.eq, mul_inv_cancel_right, pow_two]
+    rw [huv.symm.mul_mul_mul_comm, mul_inv_cancel, mul_one, pow_two]
   have h4 : u * v * (u * v⁻¹)⁻¹ = v ^ 2 := by
-    simpa [pow_two, mul_assoc] using (huv.pow_right 2).mul_inv_cancel
+    rw [huv.inv_right.mul_inv, inv_inv, huv.symm.inv_right.mul_mul_mul_comm, mul_inv_cancel,
+      one_mul, pow_two]
   rw [h3, h4] at h2
   grind
 
@@ -114,8 +115,8 @@ theorem exists_wordLength_pow_mul_zpow_lt (h : IsGromovHyperbolic P.WithWordMetr
   have hq : Tendsto (fun p ↦ (q p : ℝ) / p) atTop (𝓝 (A / B)) :=
     (tendsto_nat_floor_mul_div_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
   have hb1 := hB.comp_div_of_tendsto_div hqtop hq
-  have hb2 := hB.comp_div_of_tendsto_div (hqtop.atTop_mul_const' two_pos) (c := A / B * 2)
-    (by simpa [mul_div_right_comm] using hq.mul_const 2)
+  have hb2 := hB.comp_div_of_tendsto_div (hqtop.atTop_mul_const' two_pos) (d := (↑))
+    ((hq.mul_const 2).congr fun p ↦ by push_cast; ring)
   have ha2 : Tendsto (fun p : ℕ ↦ (P.wordLength (a ^ (p * 2)) : ℝ) / p) atTop (𝓝 (A * 2)) := by
     refine hA.comp_div_of_tendsto_div (tendsto_id.atTop_mul_const' two_pos) ?_
     refine tendsto_const_nhds.congr' ?_
@@ -154,37 +155,32 @@ theorem IsHyperbolic.map_mul_map_eq_of_commute [IsHyperbolic G] {a b : G} (hab :
     (φ ψ : Additive G →+ ℝ) :
     φ (.ofMul a) * ψ (.ofMul b) = φ (.ofMul b) * ψ (.ofMul a) := by
   obtain ⟨n, P, hP⟩ := isHyperbolic_iff_exists_generators_fin.1 ‹IsHyperbolic G›
-  -- Homomorphisms to `ℝ` are Lipschitz for the word length.
-  have key (χ : Additive G →+ ℝ) :
-      ∃ M : ℝ, 0 < M ∧ ∀ g : G, |χ (.ofMul g)| ≤ M * P.wordLength g := by
-    obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ |χ (.ofMul (P.val i))|).bddAbove
-    refine ⟨max M 1, by positivity, fun g ↦ ?_⟩
-    have hnorm (g : G) : ‖χ.toMultiplicativeRight g‖ = |χ (.ofMul g)| := by
-      rw [AddMonoidHom.toMultiplicativeRight_apply_apply, norm_ofAdd, Real.norm_eq_abs]
-    rw [← hnorm]
-    refine P.norm_map_le_mul_wordLength χ.toMultiplicativeRight (fun i ↦ ?_) g
-    rw [hnorm]
-    exact (hM (Set.mem_range_self i)).trans (le_max_left _ _)
   by_contra hne
   -- Some homomorphism does not vanish at `b`, so the length of `b ^ n` grows linearly.
   obtain ⟨χ, hχ⟩ : ∃ χ : Additive G →+ ℝ, χ (.ofMul b) ≠ 0 := by
     by_contra! h0
     simp [h0] at hne
-  obtain ⟨M, hM0, hM⟩ := key χ
+  obtain ⟨M, hM0, hM⟩ := P.exists_norm_map_ofMul_le_mul_wordLength χ
+  have hlin (n : ℕ) : ‖χ (.ofMul b)‖ / M * n ≤ P.wordLength (b ^ n) := by
+    have hn := hM (b ^ n)
+    rw [ofMul_pow, map_nsmul, nsmul_eq_mul, norm_mul, Real.norm_natCast] at hn
+    rwa [div_mul_eq_mul_div, div_le_iff₀' hM0, mul_comm]
   -- The homomorphism `θ` vanishes at `b` and not at `a`.
   let θ : Additive G →+ ℝ := ψ (.ofMul b) • φ - φ (.ofMul b) • ψ
-  have hθb : θ (.ofMul b) = 0 := by simp [θ, mul_comm]
-  have hθa : 0 < |θ (.ofMul a)| := by
-    simpa [θ, sub_eq_zero, mul_comm] using hne
-  obtain ⟨M', hM'0, hM'⟩ := key θ
+  have hθ (g : G) : θ (.ofMul g) =
+      ψ (.ofMul b) * φ (.ofMul g) - φ (.ofMul b) * ψ (.ofMul g) := by
+    simp [θ]
+  have hθb : θ (.ofMul b) = 0 := by rw [hθ]; ring
+  have hθa : θ (.ofMul a) ≠ 0 := fun h0 ↦ hne <| by
+    rw [hθ] at h0
+    linear_combination h0
+  obtain ⟨M', hM'0, hM'⟩ := P.exists_norm_map_ofMul_le_mul_wordLength θ
   obtain ⟨p, -, q, hpq⟩ := P.exists_wordLength_pow_mul_zpow_lt hP hab
-    (r := |χ (.ofMul b)| / M) (by positivity) (fun n ↦ by
-      rw [div_mul_eq_mul_div, div_le_iff₀' hM0]
-      simpa [abs_mul, mul_comm] using hM (b ^ n)) (ε := |θ (.ofMul a)| / M') (by positivity)
+    (r := ‖χ (.ofMul b)‖ / M) (by positivity) hlin (ε := ‖θ (.ofMul a)‖ / M') (by positivity)
   have h1 := hM' (a ^ p * b ^ q)
   rw [div_mul_eq_mul_div, lt_div_iff₀' hM'0] at hpq
   have h2 : θ (.ofMul (a ^ p * b ^ q)) = p * θ (.ofMul a) := by simp [hθb]
-  rw [h2, abs_mul, Nat.abs_cast] at h1
+  rw [h2, norm_mul, Real.norm_natCast] at h1
   linarith
 
 end Group

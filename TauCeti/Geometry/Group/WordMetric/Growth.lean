@@ -147,9 +147,9 @@ theorem setOf_wordLength_le_eq_pow (n : ℕ) :
   · induction n with
     | zero => simp
     | succ n ih =>
-      rw [pow_succ]
+      rw [pow_succ, ← Set.image2_mul]
       refine (P.setOf_wordLength_le_add_subset_image2_mul n 1).trans
-        (Set.mul_subset_mul ih fun g hg ↦ ?_)
+        (Set.image2_subset ih fun g hg ↦ ?_)
       obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
       match l with
       | [] => simp
@@ -158,10 +158,11 @@ theorem setOf_wordLength_le_eq_pow (n : ℕ) :
       | _ :: _ :: _ => simp at hl
   · refine (Set.le_nsmul_of_mem_pow P.wordLength_one P.wordLength_mul_le (δ := 1) ?_ n
       hg).trans_eq (by simp)
-    rintro _ (rfl | ⟨i, rfl⟩ | ⟨i, hi⟩)
+    rintro _ (rfl | ⟨i, rfl⟩ | hg)
     · simp
     · exact P.wordLength_val_le_one i
-    · rw [← P.wordLength_inv, ← hi]
+    · obtain ⟨i, hi⟩ := Set.mem_inv.1 hg
+      rw [← P.wordLength_inv, ← hi]
       exact P.wordLength_val_le_one i
 
 /-- The logarithm of the growth function is subadditive. -/
@@ -291,8 +292,8 @@ theorem growthExponent_pos_of_freeMonoid_lift_injective [Finite ι] [Nontrivial 
     have : FreeMonoid.lift (f ∘ e) = (FreeMonoid.lift f).comp (FreeMonoid.map e) :=
       FreeMonoid.hom_eq fun _ ↦ by simp
     rw [this]
-    exact hf.comp fun v w h ↦
-      FreeMonoid.ext (Subtype.val_injective.list_map congr(FreeMonoid.toList $h))
+    refine hf.comp fun v w h ↦ FreeMonoid.ext (Subtype.val_injective.list_map ?_)
+    rw [← FreeMonoid.toList_map, ← FreeMonoid.toList_map, h]
   obtain ⟨ℓ, hℓ0, hℓ⟩ : ∃ ℓ : ℕ, 0 < ℓ ∧ ∀ k, P.wordLength ((f ∘ e) k) ≤ ℓ :=
     ⟨_, Nat.succ_pos _, fun k ↦ (Finite.le_ciSup (fun k ↦ P.wordLength ((f ∘ e) k)) k).trans
       (Nat.le_succ _)⟩

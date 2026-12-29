@@ -154,7 +154,10 @@ private theorem toAdd_freeMonoid_lift_right (w : FreeMonoid (Fin 2)) :
     (FreeMonoid.lift ![shift, lamp * shift] w).right.toAdd = w.toList.length := by
   induction w using FreeMonoid.inductionOn' with
   | one => simp
-  | of_mul c w ih => fin_cases c <;> simp [ih, add_comm]
+  | of_mul c w ih =>
+    have hc : (![shift, lamp * shift] c).right.toAdd = 1 := by fin_cases c <;> simp
+    rw [map_mul, FreeMonoid.lift_eval_of, SemidirectProduct.mul_right, toAdd_mul, hc, ih,
+      FreeMonoid.toList_of_mul, List.length_cons, Nat.cast_succ, add_comm]
 
 /-- The base component of a product of factors `shift` and `lamp * shift`, in terms of the first
 factor and of the product of the others. -/
@@ -183,7 +186,10 @@ theorem freeMonoid_lift_shift_lamp_mul_shift_injective :
   have hlen : w₁.toList.length = w₂.toList.length := by
     rw [← Nat.cast_inj (R := ℤ), ← toAdd_freeMonoid_lift_right, h, toAdd_freeMonoid_lift_right]
   induction w₁ using FreeMonoid.inductionOn' generalizing w₂ with
-  | one => exact FreeMonoid.ext (List.length_eq_zero_iff.1 (by simpa using hlen.symm)).symm
+  | one =>
+    rw [FreeMonoid.toList_one, List.length_nil] at hlen
+    refine FreeMonoid.ext ?_
+    rw [FreeMonoid.toList_one, List.length_eq_zero_iff.1 hlen.symm]
   | of_mul c w₁ ih =>
     induction w₂ using FreeMonoid.inductionOn' with
     | one => simp at hlen
