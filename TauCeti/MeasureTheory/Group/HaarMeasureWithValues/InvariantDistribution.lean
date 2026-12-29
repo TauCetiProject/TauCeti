@@ -19,21 +19,27 @@ subsets of `G` that is invariant under left translation, so the Haar measures ar
 invariant elements of the translation representation `TauCeti.compactOpensAddContentRep` of `G` on
 the finitely additive functions (`TauCeti.HaarMeasureWithValues.equivInvariants`).
 
-When `G` is Hausdorff and `A` is a commutative ring, finitely additive functions are the
+When `G` is Hausdorff and `A` is a commutative semiring, finitely additive functions are the
 `A`-valued distributions on `G`, the linear functionals on the locally constant functions
-`G → A` with compact support (`TauCeti.CompactOpensAddContent.equivDual`), and translation of
-finitely additive functions is the dual of translation of test functions. Hence integration
-`μ ↦ (f ↦ ∫ f dμ)` identifies `Haar(G, A)` with the module `Hom_G(C_c^∞(G, A), A)` of invariant
+`G → A` with compact support (`TauCeti.CompactOpensAddContent.equivDual`). If `A` is a commutative
+ring, translation of finitely additive functions is the dual of translation of test functions, a
+representation on the dual module. Hence integration `μ ↦ (f ↦ ∫ f dμ)` identifies `Haar(G, A)`
+with the module `Hom_G(C_c^∞(G, A), A)` of invariant
 distributions, the invariants of the dual of `TauCeti.compactlySupportedRep`
 (`TauCeti.HaarMeasureWithValues.equivDualInvariants`). Under this identification the right
 translation `(g • μ)(K) = μ(K g)` of Haar measures is precomposition with the right translation
 `f ↦ (x ↦ f(x g⁻¹))` of test functions
 (`TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`).
 
-As `Haar(G, A)` is free of rank one when `G` has a compact open subgroup `U₀` of pro-order
-invertible in `A` (`TauCeti.HaarMeasureWithValues.basisNormalized`), invariant distributions are
-then unique up to a scalar: every invariant distribution `L` is `L(1_{U₀})` times integration
-against the Haar measure normalised on `U₀`
+Uniqueness of invariant distributions needs neither subtraction in `A` nor a condition on
+pro-orders. Let `A` be a commutative semiring and `U₀` a compact open subgroup of `G`. The volumes
+for two Haar measures are proportional, `ν(K) μ(U₀) = ν(U₀) μ(K)`
+(`TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`). If `G` is Hausdorff, an
+invariant linear functional `L` on `C_c^∞(G, A)` satisfies `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ` for
+every Haar measure `μ`
+(`TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`). If `A` is a
+commutative ring and the pro-order of `U₀` is invertible in `A`, there is a Haar measure normalised
+by `μ(U₀) = 1`, and `L` is `L(1_{U₀})` times integration against it
 (`TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`).
 
 This is the form in which Haar measures enter the exceptional operations on the classifying stack
@@ -53,12 +59,14 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
-* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`: over a
-  commutative semiring, invariant functionals are proportional to the integral.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`,
+  `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
+  **uniqueness of invariant distributions** over a commutative semiring, in the form that Haar
+  measures are proportional and invariant functionals are proportional to the integral.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
-* `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`:
-  **uniqueness of invariant distributions** in the presence of a compact open subgroup of
+* `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`: the
+  normalised special case over a commutative ring, in the presence of a compact open subgroup of
   invertible pro-order.
 
 ## References

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RestrictedProduct
 public import TauCeti.RingTheory.PiTensorProduct.Restricted
+import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 
 /-!
 # The Hecke algebra of a restricted product is a restricted tensor product
@@ -63,45 +64,44 @@ variable {ι : Type*} [DecidableEq ι] {A : Type*} [CommSemiring A] {G : ι → 
 
 namespace HaarMeasureWithValues
 
-/-- For `x ∈ V`, the function `y ↦ 1_V(y) 1_V(y⁻¹ x)` is `1_V`. -/
-theorem sliceRight_convolutionKernel_unitIndicator {H : Type*} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] [T2Space H] {V : OpenSubgroup H} (hV : IsCompact (V : Set H)) {x : H}
-    (hx : x ∈ V) :
-    sliceRight A A x (convolutionKernel (unitIndicator A V.isOpen hV)
-      (unitIndicator A V.isOpen hV)) = unitIndicator A V.isOpen hV := by
-  ext y
-  rw [sliceRight_apply, convolutionKernel_apply, unitIndicator_apply, unitIndicator_apply]
-  by_cases hy : y ∈ (V : Set H)
-  · have hyx : y⁻¹ * x ∈ (V : Set H) := V.mul_mem (V.inv_mem hy) hx
-    simp [Set.indicator_of_mem hy, Set.indicator_of_mem hyx]
-  · simp [Set.indicator_of_notMem hy]
-
 omit [DecidableEq ι] in
 /-- The integrand of the convolution of two factorizable functions is factorizable, for almost all
 factors the reference function. -/
 private theorem finite_setOf_sliceRight_convolutionKernel_ne
     {f g : ∀ i, compactlySupported A (G i) A}
-    (hf : {i | f i ≠ unitIndicator A (U i).isOpen (hU i)}.Finite)
-    (hg : {i | g i ≠ unitIndicator A (U i).isOpen (hU i)}.Finite) (x : Πʳ i, [G i, U i]) :
+    (hf : {i | f i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite)
+    (hg : {i | g i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite) (x : Πʳ i, [G i, U i]) :
     {i | sliceRight A A (x i) (convolutionKernel (f i) (g i)) ≠
-      unitIndicator A (U i).isOpen (hU i)}.Finite :=
-  ((hf.union hg).union (eventually_cofinite.1 x.eventually)).subset fun i hi ↦ by
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-    exact hi (by rw [h.1.1, h.1.2, sliceRight_convolutionKernel_unitIndicator (hU i) h.2])
+      ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite :=
+  eventually_cofinite.1 (((eventually_cofinite.2 hf).and
+    ((eventually_cofinite.2 hg).and x.eventually)).mono fun i h ↦ by
+      rw [h.1, h.2.1, sliceRight_convolutionKernel_compactOpenIndicator_of_mem (hU i) h.2.2])
 
 /-- **Convolution of factorizable test functions.** If the Haar measures `ν i` give the `U i`
 invertible volumes, then for test functions `f i`, `g i`, almost all of them equal to `1_{U i}`,
 `((∏ᶠ i, f i) ⋆ (∏ᶠ i, g i)) (x) = μ(∏ i, U i) ∏ᶠ i, ν i (U i)⁻¹ (f i ⋆ g i) (x i)`. -/
 theorem convolution_restrictedTensorHom_tprod_apply
     (hν : ∀ i, IsUnit (ν i ((U i).toCompactOpens (hU i)))) {f g : ∀ i, compactlySupported A (G i) A}
-    (hf : {i | f i ≠ unitIndicator A (U i).isOpen (hU i)}.Finite)
-    (hg : {i | g i ≠ unitIndicator A (U i).isOpen (hU i)}.Finite) (x : Πʳ i, [G i, U i]) :
+    (hf : {i | f i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite)
+    (hg : {i | g i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite) (x : Πʳ i, [G i, U i]) :
     (μ.convolution
-      (restrictedTensorHom A (fun i ↦ (U i).isOpen) hU (RestrictedTensor.tprod A _ f hf))
-      (restrictedTensorHom A (fun i ↦ (U i).isOpen) hU (RestrictedTensor.tprod A _ g hg))).val x =
+      (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
+        (RestrictedTensor.tprod A _ f hf))
+      (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
+        (RestrictedTensor.tprod A _ g hg))).val x =
       μ ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) *
         ∏ᶠ i, ↑(hν i).unit⁻¹ * ((ν i).convolution (f i) (g i)).val (x i) := by
+  have h {φ : ∀ i, compactlySupported A (G i) A}
+      (hφ : {i | φ i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite) :
+      ∀ᶠ i in cofinite, ⇑(φ i).val = (U i : Set (G i)).indicator 1 :=
+    (eventually_cofinite.2 hφ).mono fun i h ↦ by
+      rw [h, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]
   simp only [convolution_apply]
   rw [← integral_restrictedTensorHom_tprod hU μ hν _
     (finite_setOf_sliceRight_convolutionKernel_ne hf hg x)]
@@ -109,7 +109,9 @@ theorem convolution_restrictedTensorHom_tprod_apply
   ext y
   rw [sliceRight_apply, convolutionKernel_apply, restrictedTensorHom_tprod_apply,
     restrictedTensorHom_tprod_apply, restrictedTensorHom_tprod_apply,
-    ← finprod_mul_distrib (hasFiniteMulSupport_apply hf _) (hasFiniteMulSupport_apply hg _)]
+    ← finprod_mul_distrib
+      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator (h hf) _)
+      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator (h hg) _)]
   simp
 
 end HaarMeasureWithValues
@@ -133,14 +135,16 @@ private theorem rescaleEquiv_apply (i : ι) (f : HeckeAlgebra (ν i)) :
 omit [DecidableEq ι] in
 private theorem rescaleEquiv_normalizedIndicator (i : ι) :
     rescaleEquiv hν i (normalizedIndicator (ν i) (U i) (hU i) (hν i)) =
-      unitIndicator A (U i).isOpen (hU i) := by
+      ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
   rw [rescaleEquiv_apply, normalizedIndicator_eq_smul, toCompactlySupported_smul, smul_smul,
-    (hν i).mul_val_inv, one_smul, unitIndicator_eq_compactOpenIndicator_toCompactOpens]
+    (hν i).mul_val_inv, one_smul]
 
 omit [DecidableEq ι] in
 private theorem finite_setOf_rescaleEquiv_ne {f : ∀ i, HeckeAlgebra (ν i)}
     (hf : {i | f i ≠ normalizedIndicator (ν i) (U i) (hU i) (hν i)}.Finite) :
-    {i | rescaleEquiv hν i (f i) ≠ unitIndicator A (U i).isOpen (hU i)}.Finite :=
+    {i | rescaleEquiv hν i (f i) ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite :=
   hf.subset fun i hi h ↦ hi (by rw [h, rescaleEquiv_normalizedIndicator])
 
 /-- The isomorphism `restrictedTensorEquiv` as a linear equivalence. -/
@@ -150,19 +154,20 @@ private noncomputable def restrictedTensorLinearEquiv :
       (fun i ↦ isIdempotentElem_normalizedIndicator (hν i)) ≃ₗ[A] HeckeAlgebra μ :=
   (RestrictedTensorAlgebra.linearEquiv _).trans <|
     (RestrictedTensor.congr (rescaleEquiv hν) (rescaleEquiv_normalizedIndicator hν)).trans <|
-    (compactlySupported.restrictedTensorEquiv A (fun i ↦ (U i).isOpen) hU).trans <|
+    (compactlySupported.restrictedTensorEquiv A (fun i ↦ (U i).coe_toCompactOpens (hU i))).trans <|
     (LinearEquiv.smulOfUnit hμ.unit⁻¹).trans (linearEquiv μ).symm
 
 private theorem toCompactlySupported_restrictedTensorLinearEquiv_tprod (f : ∀ i, HeckeAlgebra (ν i))
     (hf : {i | f i ≠ normalizedIndicator (ν i) (U i) (hU i) (hν i)}.Finite) :
     (restrictedTensorLinearEquiv hν hμ
       (RestrictedTensorAlgebra.tprod A _ f hf)).toCompactlySupported =
-      (↑hμ.unit⁻¹ : A) • restrictedTensorHom A (fun i ↦ (U i).isOpen) hU
+      (↑hμ.unit⁻¹ : A) • restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
         (RestrictedTensor.tprod A _ _ (finite_setOf_rescaleEquiv_ne hν hf)) := by
   rw [restrictedTensorLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.trans_apply, RestrictedTensorAlgebra.linearEquiv_tprod,
     RestrictedTensor.congr_tprod, restrictedTensorEquiv_apply, linearEquiv_symm_apply]
-  exact Units.smul_def hμ.unit⁻¹ (restrictedTensorHom A (fun i ↦ (U i).isOpen) hU _)
+  exact Units.smul_def hμ.unit⁻¹
+    (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i)) _)
 
 private theorem restrictedTensorLinearEquiv_tprod_apply (f : ∀ i, HeckeAlgebra (ν i))
     (hf : {i | f i ≠ normalizedIndicator (ν i) (U i) (hU i) (hν i)}.Finite) (x : Πʳ i, [G i, U i]) :
@@ -233,8 +238,8 @@ theorem restrictedTensorEquiv_tprod_normalizedIndicator :
   refine toCompactlySupported_injective μ ?_
   refine (toCompactlySupported_restrictedTensorLinearEquiv_tprod hν hμ _ _).trans ?_
   simp only [rescaleEquiv_normalizedIndicator]
-  rw [restrictedTensorHom_tprod_unitIndicator, normalizedIndicator_eq_smul,
-    toCompactlySupported_smul, unitIndicator_eq_compactOpenIndicator_toCompactOpens]
+  rw [restrictedTensorHom_tprod_compactOpenIndicator, normalizedIndicator_eq_smul,
+    toCompactlySupported_smul]
 
 /-- If `μ` is the product of the `ν i`, that is, almost all `ν i (U i)` are `1` and
 `μ(∏ i, U i) = ∏ᶠ i, ν i (U i)`, then the function on `Πʳ i, [G i, U i]` of a restricted pure tensor
@@ -247,17 +252,13 @@ theorem restrictedTensorEquiv_tprod_apply_of_eq_finprod
     (restrictedTensorEquiv hν hμ
       (RestrictedTensorAlgebra.tprod A _ f hf)).toCompactlySupported.val x =
       ∏ᶠ i, (f i).toCompactlySupported.val (x i) := by
-  have hν1' : HasFiniteMulSupport fun i ↦ ν i ((U i).toCompactOpens (hU i)) :=
-    eventually_cofinite.1 hν1
-  rw [restrictedTensorEquiv_tprod_apply, finprod_mul_distrib hν1' ?_, ← hμν, ← mul_assoc,
-    hμ.val_inv_mul, one_mul]
-  refine ((hf.union hν1').union (eventually_cofinite.1 x.eventually)).subset fun i hi ↦ ?_
-  by_contra h
-  simp only [Set.mem_union, Set.mem_ofPred_eq, mem_mulSupport, not_or, not_not] at h
-  refine hi ?_
-  have h1 : (↑(hν i).unit⁻¹ : A) = 1 :=
-    ((mul_one _).symm.trans (congr_arg (_ * ·) h.1.2.symm)).trans (hν i).val_inv_mul
-  simp only [h.1.1, normalizedIndicator_apply, Set.indicator_of_mem h.2, h1]
+  rw [restrictedTensorEquiv_tprod_apply, finprod_mul_distrib (eventually_cofinite.1 hν1) ?_, ← hμν,
+    ← mul_assoc, hμ.val_inv_mul, one_mul]
+  refine RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
+    (f := fun i ↦ ⇑(f i).toCompactlySupported.val)
+    (((eventually_cofinite.2 hf).and hν1).mono fun i h ↦ funext fun y ↦ ?_) x
+  have h1 : (hν i).unit = 1 := Units.ext ((hν i).unit_spec.trans h.2)
+  rw [h.1, normalizedIndicator_apply, h1, inv_one, Units.val_one, Pi.one_def]
 
 /-- **The Hecke algebra of a restricted product for the restricted product Haar measure.** For Haar
 measures `m i` on the `G i` with `m i (U i) = 1` for almost all `i`, the isomorphism
