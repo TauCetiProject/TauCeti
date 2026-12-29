@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
@@ -21,9 +22,9 @@ relation is the graph of the **cotangent map**
 (`TauCeti.CotangentBundle.cotangentMap`,
 `TauCeti.CotangentBundle.cotangentRel_iff_of_isInvertible_mfderiv`).
 
-If `f` is a local diffeomorphism, then its differentials are invertible, and this is the map
-`IsLocalDiffeomorph.cotangent` (`IsLocalDiffeomorph.cotangent_eq_cotangentMap`). On manifolds with
-boundary the hypothesis here is weaker: the inclusion of a closed ball into `ℝⁿ`, or of any
+If `f` is a local diffeomorphism, then its differentials are invertible, and the cotangent map is
+itself a local diffeomorphism (`IsLocalDiffeomorph.isLocalDiffeomorph_cotangentMap`). On manifolds
+with boundary the hypothesis here is weaker: the inclusion of a closed ball into `ℝⁿ`, or of any
 codimension-zero submanifold with boundary, has invertible differentials, but it is not a local
 diffeomorphism at a boundary point `x`, since its image is not a neighbourhood of `f x`.
 
@@ -98,6 +99,7 @@ theorem cotangentMap_snd_apply (f : M → N) (z : CotangentBundle I M)
 
 /-- **The cotangent map preserves the pairing of covectors with tangent vectors:** where `df_x` is
 invertible, the image covector evaluated on `df_x v` is the original covector evaluated on `v`. -/
+@[simp]
 theorem cotangentMap_snd_apply_mfderiv {z : CotangentBundle I M}
     (hz : (mfderiv I J f z.proj).IsInvertible) (v : TangentSpace I z.proj) :
     (cotangentMap I J f z).snd (mfderiv I J f z.proj v) = z.snd v :=
@@ -140,7 +142,7 @@ theorem cotangentMap_comp {g : N → P} (hg : ∀ y, (mfderiv J K g y).IsInverti
   have hfz := mdifferentiableAt_of_isInvertible_mfderiv (hf z.proj)
   have hgz := mdifferentiableAt_of_isInvertible_mfderiv (hg (f z.proj))
   refine (cotangentRel_iff_of_isInvertible_mfderiv
-    (by rw [mfderiv_comp _ hgz hfz]; exact (hg _).comp (hf _)) _).1 ?_
+    (isInvertible_mfderiv_comp (hg _) (hf _)) _).1 ?_
   exact (cotangentRel_comp_iff I J K z _ hfz hgz).2 ⟨_,
     (cotangentRel_iff_of_isInvertible_mfderiv (hf _) _).2 rfl,
     (cotangentRel_iff_of_isInvertible_mfderiv (hg _) _).2 rfl⟩

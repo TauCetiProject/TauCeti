@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Embedding
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Inclusions of Liouville sectors
@@ -37,8 +38,8 @@ Inclusions compose, with primitives adding along the composition
 (`TauCeti.IsLiouvilleSectorInclusion.comp`). Outside a compact set an inclusion preserves the
 primitive itself, and hence the Liouville field
 (`TauCeti.IsLiouvilleSectorInclusion.eventually_mfderiv_apply_eq`), and so it pulls functions
-homogeneous at infinity back to functions homogeneous at infinity
-(`TauCeti.IsLiouvilleSectorInclusion.isHomogeneousAtInfinity_comp`).
+homogeneous at infinity which are differentiable outside a compact set back to functions homogeneous
+at infinity (`TauCeti.IsLiouvilleSectorInclusion.isHomogeneousAtInfinity_comp`).
 
 For Liouville manifolds, which are the sectors without boundary, an inclusion restricts to exact
 embeddings of Liouville domains, with the same primitive
@@ -154,9 +155,9 @@ theorem isLiouvilleSectorInclusion_of_isNondegenerate [FiniteDimensional ℝ E']
     have hs : ω.IsSymplecticMap (mextDerivₗ I' 1 α') φ :=
       (SmoothTwoForm.isSymplecticMap_iff_mpullback_eq hφ).2 <| Subtype.ext <| funext fun y ↦ by
         rw [← hd, SmoothForm.coe_mpullback, mextDerivₗ_apply]
-        exact mpullback_mextDeriv_apply_of_eventuallyEq hφ hh (.of_forall (congrFun heq))
-    exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (𝕜 := ℝ) (U := E) (G := E')
-      hdim).2 (hs.mfderiv_injective hω x)
+        exact mpullback_mextDeriv_apply_of_eventuallyEq (hφ.contMDiffAt.of_le (by simp))
+          (isSmoothForm_ofFunction_iff.2 (hh.of_le (by simp))) (.of_forall (congrFun heq))
+    exact (isInvertible_mfderiv_iff_injective hdim).2 (hs.mfderiv_injective hω x)
   isClosedEmbedding := hφc
   contMDiff_primitive := hh
   hasCompactSupport_primitive := hhc
@@ -182,10 +183,8 @@ theorem comp (hφ' : IsLiouvilleSectorInclusion α' α'' φ' h')
     (hφ : IsLiouvilleSectorInclusion α α' φ h) :
     IsLiouvilleSectorInclusion α α'' (φ' ∘ φ) (h + h' ∘ φ) where
   contMDiff := hφ'.contMDiff.comp hφ.contMDiff
-  isInvertible_mfderiv x := by
-    rw [mfderiv_comp x (hφ'.contMDiff.mdifferentiable (by simp) _)
-      (hφ.contMDiff.mdifferentiable (by simp) x)]
-    exact (hφ'.isInvertible_mfderiv _).comp (hφ.isInvertible_mfderiv x)
+  isInvertible_mfderiv x :=
+    isInvertible_mfderiv_comp (hφ'.isInvertible_mfderiv _) (hφ.isInvertible_mfderiv x)
   isClosedEmbedding := hφ'.isClosedEmbedding.comp hφ.isClosedEmbedding
   contMDiff_primitive := hφ.contMDiff_primitive.add (hφ'.contMDiff_primitive.comp hφ.contMDiff)
   hasCompactSupport_primitive := hφ.hasCompactSupport_primitive.add
@@ -203,7 +202,9 @@ theorem comp (hφ' : IsLiouvilleSectorInclusion α' α'' φ' h')
 Liouville sectors, where `dα = ω` and `dα' = ω'`, it pulls the symplectic form `ω'` back to `ω`. -/
 theorem mpullback_mextDeriv_eq (hφ : IsLiouvilleSectorInclusion α α' φ h) :
     mpullback I I' φ (mextDeriv α'.val) = mextDeriv α.val :=
-  funext fun _ ↦ mpullback_mextDeriv_apply_of_eventuallyEq hφ.contMDiff hφ.contMDiff_primitive
+  funext fun _ ↦ mpullback_mextDeriv_apply_of_eventuallyEq
+    (hφ.contMDiff.contMDiffAt.of_le (by simp))
+    (isSmoothForm_ofFunction_iff.2 (hφ.contMDiff_primitive.of_le (by simp)))
     (.of_forall (congrFun hφ.mpullback_eq))
 
 /-- **Inclusions preserve the primitive at infinity**: `φ^* α' = α` outside a compact set. -/
@@ -228,8 +229,11 @@ theorem eventually_mfderiv_apply_eq (hφ : IsLiouvilleSectorInclusion α α' φ 
   exact hω'.mfderiv_apply_eq_of_interior_eq (hφ.isInvertible_mfderiv x).surjective
     (by rw [← hd', hφ.mpullback_mextDeriv_eq, hd]) hx (congrFun hZ x) (congrFun hZ' _)
 
-/-- **Homogeneity at infinity pulls back along inclusions.** If `F` satisfies `Z' F = a F` outside a
-compact set of `M'`, then `F ∘ φ` satisfies `Z (F ∘ φ) = a (F ∘ φ)` outside a compact set of `M`. -/
+/-- **Homogeneity at infinity pulls back along inclusions.** Let `Z` and `Z'` be the Liouville
+fields of the primitives `α` and `α'` of `ω` and `ω'`, with `ω'` nondegenerate. If a function `F` on
+`M'` is differentiable and satisfies `Z' F = a F` outside a compact set, then `F ∘ φ` satisfies
+`Z (F ∘ φ) = a (F ∘ φ)` outside a compact set of `M`, for every inclusion `φ` of Liouville
+sectors. -/
 theorem isHomogeneousAtInfinity_comp (hφ : IsLiouvilleSectorInclusion α α' φ h)
     (hω' : ω'.IsNondegenerate) (hd : mextDeriv α.val = ω.val) (hd' : mextDeriv α'.val = ω'.val)
     (hZ : RoughForm.interior Z ω.val = α.val) (hZ' : RoughForm.interior Z' ω'.val = α'.val)

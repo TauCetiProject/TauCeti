@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Cotangent
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Cotangent lifts preserve the Liouville and canonical symplectic forms
@@ -32,19 +32,14 @@ may have boundary or corners and need not be finite-dimensional. In particular, 
 carry exact Lagrangian maps for `λ_M` to exact Lagrangian maps for `λ_N` with the same primitive
 (`Diffeomorph.isExactLagrangianMap_cotangent_comp_iff`).
 
-The same holds for the cotangent map `(x, p) ↦ (f x, p ∘ (df_x)⁻¹)` of a local diffeomorphism
-`f` (`IsLocalDiffeomorph.cotangent`), which need not be injective or surjective:
-`IsLocalDiffeomorph.mpullback_cotangent_liouvilleForm` and
-`IsLocalDiffeomorph.mpullback_cotangent_symplecticForm`. So the cotangent map of a covering map,
-such as `ℝ → ℝ / 2πℤ`, is a local symplectomorphism.
-
-More generally it holds for the cotangent map of a map with invertible differentials
-(`TauCeti.CotangentBundle.cotangentMap`), such as the inclusion of a codimension-zero submanifold
-with boundary, which is not a local diffeomorphism:
+The same holds for the cotangent map `(x, p) ↦ (f x, p ∘ (df_x)⁻¹)` of a map `f` with invertible
+differentials (`TauCeti.CotangentBundle.cotangentMap`), which need not be injective or surjective:
 `TauCeti.CotangentBundle.mpullback_cotangentMap_liouvilleForm` and
-`TauCeti.CotangentBundle.mpullback_cotangentMap_symplecticForm`. Over finite-dimensional manifolds
-that cotangent map has invertible differentials again
-(`TauCeti.CotangentBundle.isInvertible_mfderiv_cotangentMap`).
+`TauCeti.CotangentBundle.mpullback_cotangentMap_symplecticForm`. This covers local diffeomorphisms,
+so the cotangent map of a covering map, such as `ℝ → ℝ / 2πℤ`, is a local symplectomorphism. It also
+covers the inclusion of a codimension-zero submanifold with boundary, which is not a local
+diffeomorphism. Over finite-dimensional manifolds the cotangent map has invertible differentials
+again (`TauCeti.CotangentBundle.isInvertible_mfderiv_cotangentMap`).
 
 In particular, if a group `G` acts on `M` by smooth maps, its cotangent-lifted action on `T*M`
 (`TauCeti.CotangentBundle.instMulAction`) preserves `λ` and `ω`
@@ -80,7 +75,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- **Naturality of the Liouville form under maps with invertible differentials.** If every
 differential of `f : M → N` is invertible, then the cotangent map of `f`, when smooth, pulls the
 Liouville form of `T*N` back to the Liouville form of `T*M`. It is smooth when `f` is, by
-`TauCeti.CotangentBundle.contMDiff_cotangentMap`. -/
+`TauCeti.CotangentBundle.contMDiff_cotangentMap`, and when `f` is a smooth local diffeomorphism, by
+`IsLocalDiffeomorph.contMDiff_cotangentMap`. -/
+@[simp]
 theorem mpullback_cotangentMap_liouvilleForm [IsManifold I 2 M] [IsManifold J 2 N]
     (hd : ∀ x, (mfderiv I J f x).IsInvertible)
     (hf : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (cotangentMap I J f)) :
@@ -95,6 +92,7 @@ theorem mpullback_cotangentMap_liouvilleForm [IsManifold I 2 M] [IsManifold J 2 
 /-- **Cotangent maps are symplectic.** If every differential of `f : M → N` is invertible, then the
 cotangent map of `f`, when smooth, pulls the canonical symplectic form of `T*N` back to the
 canonical symplectic form of `T*M`. -/
+@[simp]
 theorem mpullback_cotangentMap_symplecticForm [IsManifold I ∞ M] [IsManifold J ∞ N]
     (hd : ∀ x, (mfderiv I J f x).IsInvertible)
     (hf : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (cotangentMap I J f)) :
@@ -111,51 +109,17 @@ theorem isInvertible_mfderiv_cotangentMap [FiniteDimensional ℝ E] [IsManifold 
     (z : CotangentBundle I M) :
     (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (cotangentMap I J f) z).IsInvertible
     := by
-  -- The differential of `f` at the base point identifies the model spaces.
-  obtain ⟨e, -⟩ := hd z.proj
-  let e' : E ≃L[ℝ] F := e
-  have : FiniteDimensional ℝ F := e'.toLinearEquiv.finiteDimensional
-  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (𝕜 := ℝ)
-    (U := E × (E →L[ℝ] ℝ)) (G := F × (F →L[ℝ] ℝ))
-    (e'.prodCongr (e'.arrowCongr (.refl ℝ ℝ))).toLinearEquiv.finrank_eq).2 ?_
+  -- The differential of `f` at the base point identifies the model spaces: the tangent spaces
+  -- `TangentSpace I x` and `TangentSpace J (f x)` are `E` and `F` by definition.
+  obtain ⟨e, -⟩ : ∃ e : E ≃L[ℝ] F, (e : E →L[ℝ] F) = mfderiv I J f z.proj := hd z.proj
+  have : FiniteDimensional ℝ F := e.toLinearEquiv.finiteDimensional
+  refine (isInvertible_mfderiv_iff_injective
+    (e.prodCongr (e.arrowCongr (.refl ℝ ℝ))).toLinearEquiv.finrank_eq).2 ?_
   exact ((SmoothTwoForm.isSymplecticMap_iff_mpullback_eq hf).2
     (mpullback_cotangentMap_symplecticForm hd hf)).mfderiv_injective
       isSymplectic_symplecticForm.isNondegenerate z
 
 end TauCeti.CotangentBundle
-
-namespace IsLocalDiffeomorph
-
-open TauCeti TauCeti.CotangentBundle
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F H' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ F H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  {f : M → N} (hf : IsLocalDiffeomorph I J ∞ f)
-
-/-- **Naturality of the Liouville form under local diffeomorphisms.** The cotangent map of a
-smooth local diffeomorphism pulls the Liouville form of `T*N` back to the Liouville form of
-`T*M`. -/
-@[simp]
-theorem mpullback_cotangent_liouvilleForm [IsManifold I 2 M] [IsManifold J 2 N] :
-    SmoothForm.mpullback hf.cotangent hf.contMDiff_cotangent (liouvilleForm J N) =
-      liouvilleForm I M := by
-  convert mpullback_cotangentMap_liouvilleForm (hf.isInvertible_mfderiv (by simp))
-    (hf.cotangent_eq_cotangentMap ▸ hf.contMDiff_cotangent) using 3
-  exact hf.cotangent_eq_cotangentMap
-
-/-- **Cotangent maps of local diffeomorphisms are symplectic.** The cotangent map of a smooth
-local diffeomorphism pulls the canonical symplectic form of `T*N` back to the canonical symplectic
-form of `T*M`. -/
-@[simp]
-theorem mpullback_cotangent_symplecticForm [IsManifold I ∞ M] [IsManifold J ∞ N] :
-    SmoothForm.mpullback hf.cotangent hf.contMDiff_cotangent (symplecticForm J N) =
-      symplecticForm I M := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg,
-    ← SmoothForm.mextDerivₗ_mpullback, mpullback_cotangent_liouvilleForm]
-
-end IsLocalDiffeomorph
 
 namespace Diffeomorph
 
@@ -175,10 +139,9 @@ pulls the Liouville form of `T*N` back to the Liouville form of `T*M`. -/
 @[simp]
 theorem mpullback_cotangent_liouvilleForm (h : M ≃ₘ⟮I, J⟯ N) :
     SmoothForm.mpullback h.cotangent h.cotangent.contMDiff (liouvilleForm J N) =
-      liouvilleForm I M := by
-  -- The cotangent lift is the cotangent map of `h` as a local diffeomorphism.
-  convert h.isLocalDiffeomorph.mpullback_cotangent_liouvilleForm using 3
-  exact h.coe_cotangent
+      liouvilleForm I M :=
+  (SmoothForm.mpullback_congr _ h.isLocalDiffeomorph.contMDiff_cotangentMap h.coe_cotangent _).trans
+    (mpullback_cotangentMap_liouvilleForm (fun _ ↦ h.isInvertible_mfderiv (by simp)) _)
 
 end Liouville
 
@@ -191,10 +154,9 @@ canonical symplectic form of `T*N` back to the canonical symplectic form of `T*M
 @[simp]
 theorem mpullback_cotangent_symplecticForm (h : M ≃ₘ⟮I, J⟯ N) :
     SmoothForm.mpullback h.cotangent h.cotangent.contMDiff (symplecticForm J N) =
-      symplecticForm I M := by
-  -- The cotangent lift is the cotangent map of `h` as a local diffeomorphism.
-  convert h.isLocalDiffeomorph.mpullback_cotangent_symplecticForm using 3
-  exact h.coe_cotangent
+      symplecticForm I M :=
+  (SmoothForm.mpullback_congr _ h.isLocalDiffeomorph.contMDiff_cotangentMap h.coe_cotangent _).trans
+    (mpullback_cotangentMap_symplecticForm (fun _ ↦ h.isInvertible_mfderiv (by simp)) _)
 
 /-- **Cotangent lifts preserve exact Lagrangian maps.** For a smooth diffeomorphism `h : M → N`
 and a map `f` into `T*M`, the composite `T*h ∘ f` is an exact Lagrangian map for
