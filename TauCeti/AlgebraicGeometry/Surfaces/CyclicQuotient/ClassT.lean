@@ -11,18 +11,28 @@ public import Mathlib.Data.Nat.ModEq
 # Class T weights of cyclic surface quotients
 
 The cyclic action of order `r` with weights `(1, w)` depends only on `w` modulo `r`.
+A class T presentation expresses the order as `r = d * n ^ 2` and the second weight as
+`w ≡ d * n * a - 1 [MOD r]`, with `n` and `a` coprime and `d * n * a > 0`.
 We characterize the weights admitting a class T presentation by a divisibility test
 and show that they are automatically coprime to the order. This is an arithmetic
 criterion for the presentation, without any assertion about smoothability.
+
+## References
+
+* P. Hacking and Y. Prokhorov, *Smoothable del Pezzo surfaces with quotient singularities*,
+  arXiv:0808.1550, p. 5, for the parametrization of T_d-singularities.
 -/
 
 public section
 
 namespace TauCeti.CyclicQuotient
 
+private theorem order_dvd_sq (d n a : ℕ) : d * n ^ 2 ∣ (d * n * a) ^ 2 := by
+  rw [mul_pow, mul_pow]
+  exact Nat.mul_dvd_mul (dvd_pow_self _ (by decide)) dvd_rfl |>.trans (dvd_mul_right _ _)
+
 /-- A class T presentation exists exactly when the order divides the square of the
-sum of the weights. In the forward construction, reducing `(w + 1) / r` gives
-`a / n`, and the test forces the common factor to be a multiple of `n`. -/
+sum of the weights. -/
 theorem dvd_sq_iff_exists_classT {r w : ℕ} :
     r ∣ (w + 1) ^ 2 ↔ ∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
       r = d * n ^ 2 ∧ w ≡ d * n * a - 1 [MOD r] := by
@@ -39,16 +49,18 @@ theorem dvd_sq_iff_exists_classT {r w : ℕ} :
       ac_rfl
     · rw [← hw, Nat.add_sub_cancel]
   · rintro ⟨d, n, a, hp, _, rfl, hw⟩
-    rw [((hw.add_right 1).pow 2).dvd_iff dvd_rfl, Nat.sub_add_cancel hp, mul_pow, mul_pow]
-    exact Nat.mul_dvd_mul (dvd_pow_self _ (by decide)) dvd_rfl |>.trans (dvd_mul_right _ _)
+    rw [((hw.add_right 1).pow 2).dvd_iff dvd_rfl, Nat.sub_add_cancel hp]
+    exact order_dvd_sq d n a
+
+/-- Any weight passing the divisibility test is prime to the order. -/
+theorem coprime_of_dvd_succ_sq {r w : ℕ} (h : r ∣ (w + 1) ^ 2) : w.Coprime r :=
+  ((Nat.coprime_self_add_right.mpr (Nat.coprime_one_right w)).pow_right 2).of_dvd_right h
 
 /-- The class T weight is prime to the order even without assuming `a` prime to `n`. -/
 theorem coprime_classT_weight {d n a : ℕ} (hp : 0 < d * n * a) :
     Nat.Coprime (d * n * a - 1) (d * n ^ 2) := by
-  have h : Nat.Coprime (d * n * a - 1) (d * n * a) := by
-    simpa only [Nat.sub_add_cancel hp] using
-      (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right (d * n * a - 1)))
-  obtain ⟨hd, hn⟩ := Nat.coprime_mul_iff_right.mp (h.of_dvd_right (dvd_mul_right _ a))
-  exact hd.mul_right (hn.pow_right 2)
+  apply coprime_of_dvd_succ_sq
+  rw [Nat.sub_add_cancel hp]
+  exact order_dvd_sq d n a
 
 end TauCeti.CyclicQuotient
