@@ -25,7 +25,9 @@ We use Mathlib's signed words throughout. In particular a generator may be the i
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
 isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup. In a commutative group the product of a word over a finite family is a
+elements to the subgroup; conversely such a bound for a finite family gives finite index. The
+elements `g` with `|g| + |g⁻¹h| = |h|` are the products of the prefixes of the geodesic words for
+`h`. In a commutative group the product of a word over a finite family is a
 product of powers of the generators, with exponents bounded by the length of the word.
 -/
 
@@ -51,6 +53,29 @@ theorem wordLength_inv_wordProd_take_mul_wordProd_take_succ
       inv_mul_cancel_left]
     exact P.wordLength_wordProd_le [l[k]]
   · simp [List.getElem?_eq_none (Nat.le_of_not_gt hk)]
+
+/-- An element `g` lies on a geodesic from `1` to `h`, that is `|g| + |g⁻¹h| = |h|`, exactly when it
+is the product of a prefix of a geodesic word for `h`. -/
+@[to_additive /-- An element `g` lies on a geodesic from `0` to `h`, that is `|g| + |-g + h| = |h|`,
+exactly when it is the sum of a prefix of a geodesic word for `h`. -/]
+theorem wordLength_add_wordLength_inv_mul_eq_iff {g h : G} :
+    P.wordLength g + P.wordLength (g⁻¹ * h) = P.wordLength h ↔
+      ∃ l, P.IsGeodesic l ∧ P.wordProd l = h ∧ ∃ k, P.wordProd (l.take k) = g := by
+  constructor
+  · intro hgh
+    obtain ⟨u, hu, rfl⟩ := P.exists_isGeodesic g
+    obtain ⟨v, hv, hvh⟩ := P.exists_isGeodesic ((P.wordProd u)⁻¹ * h)
+    have hw : P.wordProd (u ++ v) = h := by rw [wordProd_append, hvh, mul_inv_cancel_left]
+    refine ⟨u ++ v, ?_, hw, u.length, by rw [List.take_left]⟩
+    rw [IsGeodesic, hw, ← hgh, ← hvh, hu.eq, hv.eq, List.length_append]
+  · rintro ⟨l, hl, rfl, k, rfl⟩
+    refine le_antisymm ?_ ((congrArg P.wordLength (mul_inv_cancel_left _ _).symm).trans_le
+      (P.wordLength_mul_le _ _))
+    have hd : (P.wordProd (l.take k))⁻¹ * P.wordProd l = P.wordProd (l.drop k) := by
+      rw [inv_mul_eq_iff_eq_mul, ← wordProd_append, List.take_append_drop]
+    rw [hd, hl.eq]
+    refine (add_le_add (P.wordLength_wordProd_le _) (P.wordLength_wordProd_le _)).trans_eq ?_
+    rw [← List.length_append, List.take_append_drop]
 
 /-- For a finite-index subgroup every element lies within a uniformly bounded word distance
 of the subgroup. The bound uses representatives of the left cosets of the inverses. -/
@@ -173,6 +198,20 @@ theorem finite_setOf_wordLength_le [Finite ι] (n : ℕ) :
   intro g hg
   obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).mp hg
   exact ⟨l, hl, rfl⟩
+
+/-- For a finite generating family, a subgroup has finite index if every element of the group lies
+within a uniformly bounded word distance of it. -/
+@[to_additive /-- For a finite generating family, an additive subgroup has finite index if every
+element of the group lies within a uniformly bounded word distance of it. -/]
+theorem finiteIndex_of_forall_exists_wordLength_le [Finite ι] {H : Subgroup G} {n : ℕ}
+    (h : ∀ g : G, ∃ x ∈ H, P.wordLength (g⁻¹ * x) ≤ n) : H.FiniteIndex := by
+  have : Finite (G ⧸ H) := by
+    refine Set.finite_univ_iff.1 (((P.finite_setOf_wordLength_le n).image
+      (QuotientGroup.mk (s := H))).subset fun q _ ↦ ?_)
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨x, hx, hn⟩ := h g⁻¹
+    exact ⟨g * x, by simpa using hn, QuotientGroup.mk_mul_of_mem g hx⟩
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 section CommGroup
 

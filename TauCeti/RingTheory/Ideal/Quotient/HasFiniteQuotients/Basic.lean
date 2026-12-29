@@ -24,6 +24,7 @@ completed group algebra `𝔽_q[[ℤ_p]]`.
 
 It also passes to a localization `S = M⁻¹R`: a nonzero ideal `I` of `S` contracts to a nonzero
 ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective since `R ⧸ J` is finite.
+It follows that an ideal of `R` whose extension to `S` is coprime to `I` is coprime to `J`.
 
 ## Main results
 
@@ -31,6 +32,8 @@ ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective s
   homomorphism.
 * `Ring.HasFiniteQuotients.surjective_algebraMap_quotient_of_isLocalization`: the map `R → S ⧸ I`
   is surjective for a nonzero ideal `I` of a localization `S` of `R`.
+* `Ring.HasFiniteQuotients.isCoprime_under_of_isCoprime_map`: an ideal of `R` whose extension to a
+  localization `S` is coprime to a nonzero ideal `J` is coprime to the contraction of `J`.
 * `Ring.HasFiniteQuotients.isDomain_of_infinite`: an infinite commutative ring with finite quotients
   is a domain.
 * `Ring.HasFiniteQuotients.of_isLocalization`: finite quotients pass to localizations.
@@ -89,6 +92,21 @@ theorem surjective_algebraMap_quotient_of_isLocalization {I : Ideal S} (hI : I �
   have h := IsArtinianRing.localization_surjective (Algebra.algebraMapSubmonoid (R ⧸ J) M)
     (S ⧸ J.map (algebraMap R S))
   exact h.comp Ideal.Quotient.mk_surjective
+
+/-- **Coprimality descends from a localization.** Let `R` have finite quotients and let `S` be a
+localization of `R`. If the extension of an ideal `I` of `R` to `S` is coprime to a nonzero ideal
+`J` of `S`, then `I` is coprime to the contraction of `J`. This fails for `J = ⊥`: a prime `p` of
+`ℤ` extends to the unit ideal of `ℚ`. -/
+theorem isCoprime_under_of_isCoprime_map {I : Ideal R} {J : Ideal S} (hJ : J ≠ ⊥)
+    (h : IsCoprime (I.map (algebraMap R S)) J) : IsCoprime I (J.under R) := by
+  -- `R → S ⧸ J` is surjective with kernel `J ∩ R`, and `I` generates the unit ideal of `S ⧸ J`
+  have hsurj : Function.Surjective ((Ideal.Quotient.mk J).comp (algebraMap R S)) :=
+    surjective_algebraMap_quotient_of_isLocalization S M hJ
+  have hmap := congrArg (Ideal.map (Ideal.Quotient.mk J)) (Ideal.isCoprime_iff_sup_eq.mp h)
+  rw [Ideal.map_sup, Ideal.map_quotient_self, sup_bot_eq, Ideal.map_map, Ideal.map_top] at hmap
+  have h := Ideal.comap_map_of_surjective' _ hsurj I
+  rw [hmap, Ideal.comap_top, ← RingHom.comap_ker, Ideal.mk_ker] at h
+  exact Ideal.isCoprime_iff_sup_eq.mpr h.symm
 
 /-- **Finite quotients pass to localizations.** -/
 theorem of_isLocalization : Ring.HasFiniteQuotients S where
