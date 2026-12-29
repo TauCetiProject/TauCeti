@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Borell's lemma
@@ -44,8 +46,9 @@ This is the input to the reverse Hölder inequalities for seminorms
 * `MeasureTheory.Measure.HasPrekopaLeindler.measure_compl_smul_le`: Borell's lemma.
 * `Seminorm.measure_setOf_mul_eLpNorm_lt_le`: the exponential tail of a seminorm, relative to its
   `L^q` norm.
-* `Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`: the same, at a rate proportional to `q`.
 * `LinearMap.measure_setOf_mul_eLpNorm_lt_le`: the same for a linear functional.
+* `Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`: the exponential tail of a seminorm, at a rate
+  proportional to `q`.
 
 ## References
 
@@ -129,23 +132,17 @@ private theorem measure_compl_closedBall_mul_le (p : Seminorm ℝ E) {q : ℝ≥
     (hq' : q ≠ ∞) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) {r : ℝ} (hr : 0 < r) :
     μ (p.closedBall 0 (r * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal (r ^ (-q.toReal)) := by
   set σ := eLpNorm p q μ
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hq'
-  have hr0 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
   calc μ (p.closedBall 0 (r * σ.toReal))ᶜ ≤ μ {x | ENNReal.ofReal r * σ ≤ ‖p x‖ₑ} :=
         measure_mono fun x hx ↦ by
           simp only [mem_compl_iff, mem_closedBall_zero, not_le] at hx
           rw [mem_ofPred_eq, Real.eNorm_eq_ofReal (apply_nonneg p x), ← ENNReal.ofReal_toReal hσ,
             ← ENNReal.ofReal_mul hr.le]
           exact ENNReal.ofReal_le_ofReal hx.le
-    _ ≤ (ENNReal.ofReal r * σ)⁻¹ ^ q.toReal * σ ^ q.toReal :=
-        meas_ge_le_mul_pow_eLpNorm_eNorm μ hq hq' (mul_ne_zero hr0 hσ0)
-          fun h ↦ absurd h (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hσ)
+    _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
+        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal_pos.2 hr).ne'
+          ENNReal.ofReal_ne_top
     _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ hq0.le,
-          ENNReal.mul_inv (.inl hr0) (.inl ENNReal.ofReal_ne_top), mul_assoc,
-          ENNReal.inv_mul_cancel hσ0 hσ, mul_one, ← ENNReal.ofReal_inv_of_pos hr,
-          ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hr.le) hq0.le, Real.inv_rpow hr.le,
-          Real.rpow_neg hr.le]
+        rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
 
 /-- Chebyshev's inequality for a seminorm: the mass outside the `p`-ball of radius `9 ^ (1 / q)`
 times the `L^q` norm of `p` is at most `1 / 9`. For `q = ∞` the radius is the `L^∞` norm itself. -/
@@ -161,25 +158,6 @@ private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞
   refine (measure_compl_closedBall_mul_le p hq hq' hσ0 hσ (by positivity)).trans_eq ?_
   rw [← Real.rpow_mul (by norm_num), show 1 / q.toReal * -q.toReal = -1 by field_simp,
     Real.rpow_neg_one]
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A null-measurable set whose complement has probability at most `a < 1` has positive measure,
-and its complement has at most `a / (1 - a)` of its measure. -/
-private theorem measure_ne_zero_and_measure_compl_div_le [IsProbabilityMeasure μ] {A : Set E}
-    (hA : NullMeasurableSet A μ) {a : ℝ} (ha : 0 ≤ a) (ha1 : a < 1)
-    (hAc : μ Aᶜ ≤ ENNReal.ofReal a) : μ A ≠ 0 ∧ μ Aᶜ / μ A ≤ ENNReal.ofReal (a / (1 - a)) := by
-  have hcompl := measureReal_add_measureReal_compl₀ (μ := μ) hA
-  rw [probReal_univ] at hcompl
-  have hAc' : μ.real Aᶜ ≤ a := by
-    simpa [measureReal_def, ha] using ENNReal.toReal_mono ENNReal.ofReal_ne_top hAc
-  have h1a : 0 < 1 - a := sub_pos.2 ha1
-  refine ⟨?_, ENNReal.div_le_of_le_mul ?_⟩
-  · rw [← ofReal_measureReal]
-    exact (ENNReal.ofReal_pos.2 (by linarith)).ne'
-  · rw [← ofReal_measureReal, ← ofReal_measureReal, ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [div_mul_eq_mul_div, le_div_iff₀ h1a]
-    nlinarith
 
 /-- The step shared by the tail bounds below. If the `p`-ball of radius `K > 0` times the `L^q`
 norm of `p` carries all but at most `a < 1` of the mass, then Borell's lemma bounds the mass outside
@@ -206,7 +184,7 @@ private theorem measure_setOf_mul_eLpNorm_lt_le_rpow [IsProbabilityMeasure μ] (
     exact hp.nullMeasurableSet_preimage measurableSet_Iic
   set A := p.closedBall 0 (K * σ.toReal)
   obtain ⟨hA0, hratio⟩ :=
-    measure_ne_zero_and_measure_compl_div_le (hmeas _) ha ha1 (hball hσ0 hσ)
+    measure_ne_zero_and_measure_compl_div_le ha ha1 (hball hσ0 hσ)
   -- Apply Borell's lemma to the dilate `(t / K) • A`, which is the `p`-ball of radius `t * σ`.
   have hu : 1 ≤ t / K := (one_le_div hK).2 hKt
   have hsmul : (t / K) • A = p.closedBall 0 (t * σ.toReal) := by

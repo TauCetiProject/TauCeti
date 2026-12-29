@@ -32,6 +32,8 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 
 * `MeasureTheory.Measure.one_sub_measure_compl_le` and its real-valued form
   `MeasureTheory.Measure.one_sub_measureReal_compl_le`
+* `MeasureTheory.Measure.measure_ne_zero_and_measure_compl_div_le`: if `μ sᶜ ≤ a < 1`, then
+  `μ s ≠ 0` and `μ sᶜ / μ s ≤ a / (1 - a)`, again for an arbitrary set `s`.
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
@@ -99,6 +101,24 @@ theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
   have h := measureReal_union_le (μ := μ) s sᶜ
   rw [Set.union_compl_self, probReal_univ] at h
   linarith
+
+/-- Under a probability measure, a set whose complement has mass at most `a < 1` has positive
+mass, and its complement has at most `a / (1 - a)` times its mass. No measurability assumption on
+`s` is needed. -/
+theorem measure_ne_zero_and_measure_compl_div_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Set Ω} {a : ℝ} (ha : 0 ≤ a) (ha1 : a < 1)
+    (hsc : μ sᶜ ≤ ENNReal.ofReal a) : μ s ≠ 0 ∧ μ sᶜ / μ s ≤ ENNReal.ofReal (a / (1 - a)) := by
+  have hsc' : μ.real sᶜ ≤ a := by
+    simpa [measureReal_def, ha] using ENNReal.toReal_mono ENNReal.ofReal_ne_top hsc
+  have hs := one_sub_measureReal_compl_le μ s
+  have h1a : 0 < 1 - a := sub_pos.2 ha1
+  refine ⟨?_, ENNReal.div_le_of_le_mul ?_⟩
+  · rw [← ofReal_measureReal]
+    exact (ENNReal.ofReal_pos.2 (by linarith)).ne'
+  · rw [← ofReal_measureReal, ← ofReal_measureReal, ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ h1a]
+    nlinarith [measureReal_nonneg (μ := μ) (s := sᶜ)]
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/

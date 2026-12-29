@@ -24,8 +24,9 @@ By Hölder's inequality the reverse comparison `‖N‖_{L^p(μ)} ≤ ‖N‖_{L
 probability measure, so all the `L^p` norms of a seminorm under such a measure are equivalent, with
 a growth in `q / p` that does not depend on the dimension. Seminorms include the norm
 `‖x‖_K = gauge K x` of a symmetric convex body `K` (`gaugeSeminorm`). The same holds for the
-absolute value of a linear functional `ℓ`; at `p = 2` it gives the moment growth
-`‖ℓ‖_{L^q(μ)} ≤ (C / 2) q ‖ℓ‖_{L²(μ)}` for `q ≥ 2`, the moment form of the `ψ₁` estimate of `ℓ`.
+norm of a linear map `ℓ` to a real normed space. For a linear functional, at `p = 2` it gives the
+moment growth `‖ℓ‖_{L^q(μ)} ≤ (C / 2) q ‖ℓ‖_{L²(μ)}` for `q ≥ 2`, the moment form of the `ψ₁`
+estimate of `ℓ`.
 
 The proof integrates the exponential tail of `N` at a rate proportional to `p`
 (`Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`, from Borell's lemma): by the layer-cake
@@ -40,7 +41,7 @@ the `q`-th moment.
 * `Seminorm.lintegral_exp_div_eLpNorm_le`: exponential integrability of a seminorm, at a rate
   proportional to `p / ‖N‖_{L^p(μ)}`.
 * `Seminorm.eLpNorm_le_ofReal_mul_eLpNorm`: the reverse Hölder inequality for seminorms.
-* `LinearMap.eLpNorm_le_ofReal_mul_eLpNorm`: the same for linear functionals.
+* `LinearMap.eLpNorm_le_ofReal_mul_eLpNorm`: the same for linear maps to a real normed space.
 
 ## References
 
@@ -162,19 +163,20 @@ end Seminorm
 
 namespace LinearMap
 
-variable {E : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : Measure E}
+variable {E F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : Measure E}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Reverse Hölder inequality for linear functionals.** Let `μ` be a probability measure with
-the Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
-measure, and let `ℓ` be a linear functional. For `1 ≤ p ≤ q < ∞`,
-`‖ℓ‖_{L^q(μ)} ≤ 4 e^{7/2} (q / p) ‖ℓ‖_{L^p(μ)}`. -/
-theorem eLpNorm_le_ofReal_mul_eLpNorm [IsProbabilityMeasure μ] (ℓ : E →ₗ[ℝ] ℝ)
+/-- **Reverse Hölder inequality for linear maps.** Let `μ` be a probability measure with the
+Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
+measure, and let `ℓ` be a linear map to a real normed space, for instance a linear functional. For
+`1 ≤ p ≤ q < ∞`, `‖ℓ‖_{L^q(μ)} ≤ 4 e^{7/2} (q / p) ‖ℓ‖_{L^p(μ)}`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNorm [IsProbabilityMeasure μ] (ℓ : E →ₗ[ℝ] F)
     (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {p q : ℝ≥0∞} (hp : 1 ≤ p)
     (hpq : p ≤ q) (hq : q ≠ ∞) :
     eLpNorm ℓ q μ ≤
       ENNReal.ofReal (4 * Real.exp (7 / 2) * (q.toReal / p.toReal)) * eLpNorm ℓ p μ := by
   by_cases hℓ : AEStronglyMeasurable ℓ μ
-  · have h := ((normSeminorm ℝ ℝ).comp ℓ).eLpNorm_le_ofReal_mul_eLpNorm hμ hp hpq hq
+  · have h := ((normSeminorm ℝ F).comp ℓ).eLpNorm_le_ofReal_mul_eLpNorm hμ hp hpq hq
     simpa only [Seminorm.coe_comp, coe_normSeminorm, Function.comp_def, eLpNorm_norm _ hℓ] using h
   -- Otherwise `‖ℓ‖_{L^p(μ)} = ∞`, and the constant is positive.
   have hr : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne'
