@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -14,6 +13,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.GrothendieckGroup.HomologicalFunctor
+import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
 
 /-!
 # Homology classes of objects of the derived category
@@ -139,6 +139,8 @@ theorem homologyClass_shift (hK : (TStructure.t.bounded ⊓ homologyIn P) K) (m 
     (hK' : (TStructure.t.bounded ⊓ homologyIn P) (K⟦m⟧)) :
     (homologyClass hK' : AbelianK0 P.FullSubcategory) =
       (m.negOnePow : ℤ) • homologyClass hK := by
+  -- `homologyFunctor A n` is by definition the shift by `n` of `homologyFunctor A 0`
+  -- (`DerivedCategory.shift_homologyFunctor`)
   let e (n : ℤ) : (homologyFunctor A n).obj (K⟦m⟧) ≅ (homologyFunctor A (n + m)).obj K :=
     ((homologyFunctor A 0).shiftIso m n (n + m) (add_comm m n)).app K
   obtain ⟨s, hs⟩ := bounded_iff_exists_finset_isZero_homology.1 hK'.1
@@ -176,8 +178,6 @@ theorem homologyClass_singleFunctor_zero_obj {X : A}
 theorem map_ιOfLE_homologyClass {P' : ObjectProperty A} [P'.ContainsZero] [P'.IsClosedUnderKernels]
     [P'.IsClosedUnderCokernels] [P'.IsClosedUnderFiniteProducts]
     [EssentiallySmall.{w₁} P'.FullSubcategory] (h : P ≤ P')
-    [PreservesFiniteLimits (ObjectProperty.ιOfLE h)]
-    [PreservesFiniteColimits (ObjectProperty.ιOfLE h)]
     (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
     (hK' : (TStructure.t.bounded ⊓ homologyIn P') K) :
     AbelianK0.map (ObjectProperty.ιOfLE h) (homologyClass hK) =
@@ -270,25 +270,16 @@ theorem mapOfTriangulated_homologyClass
   have hgr (i : ℤ) : W ((TStructure.t.truncGELT i (i + 1)).obj K) :=
     W.prop_of_iso (truncGETruncLTIsoSingleFunctor K i).symm
       (mapOfTriangulated_homologyClass_singleFunctor_obj F h ((homologyIn_iff _).1 hK.2 i) i)
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hK.1
-  -- the truncations of `K` have homology in `P`, so induct on the degree of truncation
-  have hlt (n : ℤ) : (TStructure.t.bounded ⊓ homologyIn P) ((TStructure.t.truncLT (n + 1)).obj K) :=
-    ⟨⟨⟨a, inferInstance⟩, ⟨n, inferInstance⟩⟩, homologyIn_truncLE_obj hK.2 n⟩
-  have H (n : ℤ) (hn : a ≤ n) : W ((TStructure.t.truncLT (n + 1)).obj K) := by
-    induction n, hn using Int.leInduction with
-    | base =>
-      exact W.prop_of_iso (asIso ((TStructure.t.truncGEπ a).app
-        ((TStructure.t.truncLT (a + 1)).obj K))).symm (hgr a)
-    | succ n _ ih =>
-      have h₃ := (bounded_inf_homologyIn_singleFunctor_obj_iff _ (n + 1)).2
-        ((homologyIn_iff _).1 hK.2 (n + 1))
-      exact hadd (TStructure.t.triangleLTLTGELT_distinguished (n + 1) (n + 1 + 1) (by lia) K)
-        (hlt n) (ObjectProperty.prop_of_iso _ (truncGETruncLTIsoSingleFunctor K (n + 1)).symm h₃)
-        ih (hgr (n + 1))
-  have := (TStructure.t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl K).1
-    (TStructure.t.isLE_of_le K b _ (le_max_right _ _))
-  exact W.prop_of_iso (asIso ((TStructure.t.truncLTι (max a b + 1)).app K))
-    (H _ (le_max_left _ _)) hK hF
+  refine TStructure.t.prop_of_bounded_of_truncGELT_of_truncLT W hK.1 hgr (fun n hn ↦ ?_) hK hF
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
+  obtain ⟨⟨a, _⟩, -⟩ := hK.1
+  -- the truncations of `K` have homology in `P`
+  have hlt : (TStructure.t.bounded ⊓ homologyIn P) ((TStructure.t.truncLT (m + 1)).obj K) :=
+    ⟨⟨⟨a, inferInstance⟩, ⟨m, inferInstance⟩⟩, homologyIn_truncLE_obj hK.2 m⟩
+  have hGELT := ObjectProperty.prop_of_iso _ (truncGETruncLTIsoSingleFunctor K (m + 1)).symm
+    ((bounded_inf_homologyIn_singleFunctor_obj_iff _ (m + 1)).2 ((homologyIn_iff _).1 hK.2 (m + 1)))
+  exact hadd (TStructure.t.triangleLTLTGELT_distinguished (m + 1) (m + 1 + 1) (by lia) K) hlt hGELT
+    hn (hgr (m + 1))
 
 end Functor
 

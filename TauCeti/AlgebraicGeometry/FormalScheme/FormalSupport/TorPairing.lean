@@ -358,7 +358,8 @@ theorem torPairing_of_cokernel_self_eq_zero (hX : X.dim < ⊤) (h : ℒ ≤ 𝒦
   let S : ShortComplex (⊥ : X.IdealSheafData).cohSupported.FullSubcategory :=
     .mk (X₁ := ⟨E, hE⟩) (X₂ := ⟨E, hE⟩) (X₃ := C)
       (ObjectProperty.homMk φ) (ObjectProperty.homMk (cokernel.π φ))
-      (ObjectProperty.hom_ext _ (cokernel.condition φ))
+      (by ext; simp)
+  -- the inclusion functor sends `homMk φ` to `φ` by definition
   have hS : S.ShortExact := .of_map (ObjectProperty.ι _)
     (.mk (S := .mk φ (cokernel.π φ) (cokernel.condition φ)) (ShortComplex.exact_cokernel φ))
   have h₀ : (.of C : AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) = 0 :=

@@ -45,6 +45,8 @@ also gives a generation criterion for individual bounded objects.
   the same heart are equal.
 * `CategoryTheory.Triangulated.TStructure.onBounded_bounded`: the t-structure `t.onBounded` induced
   on the bounded objects of `t` is bounded.
+* `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncGELT_of_truncLT`: induction on
+  the truncations of a bounded object.
 * `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncGELT`: a class closed under
   isomorphisms and extensions contains a bounded object if it contains all its graded pieces.
 * `CategoryTheory.Triangulated.TStructure.bounded_le_triangEnvelope_heart`: the thick closure
@@ -191,24 +193,31 @@ lemma onBounded_bounded [IsTriangulated C] (X : t.bounded.FullSubcategory) :
   exact ⟨⟨a, (t.bounded.tStructure_isGE_iff t X a).2 ha⟩,
     ⟨b, (t.bounded.tStructure_isLE_iff t X b).2 hb⟩⟩
 
+/-- **Induction on truncations.** A class closed under isomorphisms contains a bounded object `X` if
+it contains each of the single-degree truncations of `X` and contains `τ^{< n + 1} X` whenever it
+contains `τ^{< n} X`. -/
+lemma prop_of_bounded_of_truncGELT_of_truncLT (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    {X : C} (hX : t.bounded X) (h : ∀ i : ℤ, P ((t.truncGELT i (i + 1)).obj X))
+    (hstep : ∀ n : ℤ, P ((t.truncLT n).obj X) → P ((t.truncLT (n + 1)).obj X)) : P X := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
+  have H (n : ℤ) (hn : a ≤ n) : P ((t.truncLT (n + 1)).obj X) := by
+    induction n, hn using Int.leInduction with
+    | base =>
+      exact P.prop_of_iso (asIso ((t.truncGEπ a).app ((t.truncLT (a + 1)).obj X))).symm (h a)
+    | succ n _ ih => exact hstep (n + 1) ih
+  have := (t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl X).1
+    (t.isLE_of_le X b _ (le_max_right _ _))
+  exact P.prop_of_iso (asIso ((t.truncLTι (max a b + 1)).app X)) (H _ (le_max_left _ _))
+
 variable [IsTriangulated C]
 
 /-- A class closed under isomorphisms and extensions contains a bounded object if it contains
 each of the object's single-degree truncations. -/
 lemma prop_of_bounded_of_truncGELT (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     [P.IsTriangulatedClosed₂] {X : C} (hX : t.bounded X)
-    (h : ∀ i : ℤ, P ((t.truncGELT i (i + 1)).obj X)) : P X := by
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
-  have H (n : ℤ) (hn : a ≤ n) : P ((t.truncLT (n + 1)).obj X) := by
-    induction n, hn using Int.leInduction with
-    | base =>
-      exact P.prop_of_iso (asIso ((t.truncGEπ a).app ((t.truncLT (a + 1)).obj X))).symm (h a)
-    | succ n _ ih =>
-      exact P.ext_of_isTriangulatedClosed₂ _
-        (t.triangleLTLTGELT_distinguished (n + 1) (n + 1 + 1) (by lia) X) ih (h (n + 1))
-  have := (t.isLE_iff_isIso_truncLTι_app (max a b) _ rfl X).1
-    (t.isLE_of_le X b _ (le_max_right _ _))
-  exact P.prop_of_iso (asIso ((t.truncLTι (max a b + 1)).app X)) (H _ (le_max_left _ _))
+    (h : ∀ i : ℤ, P ((t.truncGELT i (i + 1)).obj X)) : P X :=
+  t.prop_of_bounded_of_truncGELT_of_truncLT P hX h fun n hn ↦ P.ext_of_isTriangulatedClosed₂ _
+    (t.triangleLTLTGELT_distinguished n (n + 1) (by lia) X) hn (h n)
 
 /-- The thick closure of the heart contains every bounded object. -/
 lemma bounded_le_triangEnvelope_heart : t.bounded ≤ t.heart.triangEnvelope := by

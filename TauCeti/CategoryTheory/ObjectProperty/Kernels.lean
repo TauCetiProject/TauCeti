@@ -42,7 +42,8 @@ finite limits; dually, closure under cokernels implies that `P.ι` preserves fin
 finite limits and colimits in the full subcategory are computed in `C`. In particular, when `C` is
 abelian and `P` is closed under kernels, cokernels and finite products, `P.ι` is exact for
 Mathlib's inherited abelian structure on `P.FullSubcategory`
-(`Mathlib.CategoryTheory.Abelian.Subcategory`).
+(`Mathlib.CategoryTheory.Abelian.Subcategory`). The inclusion `ιOfLE h` in a larger full
+subcategory preserves the same limits and colimits.
 
 These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
@@ -204,6 +205,22 @@ instance preservesFiniteColimits_ι [HasCokernels C] [P.IsClosedUnderCokernels] 
   have : HasFiniteBiproducts P.FullSubcategory := .of_hasFiniteProducts
   have := Preadditive.hasCoequalizers_of_hasCokernels (C := P.FullSubcategory)
   Functor.preservesFiniteColimits_of_preservesCokernels P.ι
+
+variable {P} {Q : ObjectProperty C}
+
+/-- The inclusion of a full subcategory containing zero and closed under finite products and
+kernels in a larger full subcategory preserves finite limits. -/
+instance preservesFiniteLimits_ιOfLE_of_isClosedUnderKernels [HasKernels C]
+    [P.IsClosedUnderKernels] (h : P ≤ Q) : PreservesFiniteLimits (ιOfLE h) :=
+  have := preservesFiniteLimits_of_natIso (ιOfLECompιIso h).symm
+  preservesFiniteLimits_of_reflects_of_preserves _ Q.ι
+
+/-- The inclusion of a full subcategory containing zero and closed under finite products and
+cokernels in a larger full subcategory preserves finite colimits. -/
+instance preservesFiniteColimits_ιOfLE_of_isClosedUnderCokernels [HasCokernels C]
+    [P.IsClosedUnderCokernels] (h : P ≤ Q) : PreservesFiniteColimits (ιOfLE h) :=
+  have := preservesFiniteColimits_of_natIso (ιOfLECompιIso h).symm
+  preservesFiniteColimits_of_reflects_of_preserves _ Q.ι
 
 end ExactInclusion
 

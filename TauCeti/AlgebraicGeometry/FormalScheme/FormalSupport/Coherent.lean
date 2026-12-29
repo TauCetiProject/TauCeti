@@ -120,18 +120,4 @@ instance essentiallySmall_cohSupported (𝒥 : X.IdealSheafData) :
     EssentiallySmall.{u + 1} 𝒥.cohSupported.FullSubcategory :=
   essentiallySmallSelf.{u + 1, u, u + 1} _
 
-/-- For `Y ⊆ Y'`, if `𝒪_X` is a coherent sheaf of rings, the inclusion of `Coh_Y(X)` in
-`Coh_{Y'}(X)` preserves finite limits, which are computed in all `𝒪_X`-modules. -/
-instance [X.sheaf.IsCoherentRing] (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
-    PreservesFiniteLimits (ObjectProperty.ιOfLE h) :=
-  have := preservesFiniteLimits_of_natIso (ObjectProperty.ιOfLECompιIso h).symm
-  preservesFiniteLimits_of_reflects_of_preserves _ 𝒦.cohSupported.ι
-
-/-- For `Y ⊆ Y'`, the inclusion of `Coh_Y(X)` in `Coh_{Y'}(X)` preserves finite colimits, which are
-computed in all `𝒪_X`-modules. -/
-instance (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
-    PreservesFiniteColimits (ObjectProperty.ιOfLE h) :=
-  have := preservesFiniteColimits_of_natIso (ObjectProperty.ιOfLECompιIso h).symm
-  preservesFiniteColimits_of_reflects_of_preserves _ 𝒦.cohSupported.ι
-
 end TauCeti.FormalScheme.IdealSheafData

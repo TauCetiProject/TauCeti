@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Functor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
@@ -55,6 +56,8 @@ coimage and its image and uses that the two agree.
   `[X] - [Y] = [ker f] - [coker f]`.
 * `TauCeti.AbelianK0.lift`: the universal property. Invariants additive on short exact
   sequences correspond bijectively to homomorphisms `AbelianK0 C →+ G`.
+* `TauCeti.AbelianK0.exists_isAdditiveOn_of`: the class in abelian `K₀` of the full subcategory of
+  a class `P` of objects extends to a function which is additive on short exact sequences in `P`.
 * `TauCeti.AbelianK0.map_comp_fromSplit`: naturality of the comparison out of split `K₀` in an
   exact functor.
 
@@ -252,6 +255,26 @@ on `⊤`). -/
 lemma AdditiveInvariant.isAdditiveOn (a : AdditiveInvariant C G) (P : ObjectProperty C) :
     P.IsAdditiveOn a.obj :=
   (ObjectProperty.isAdditiveOn_iff P a.obj).2 fun _ hS _ _ _ ↦ a.map_shortExact hS
+
+omit [EssentiallySmall.{w} C] in
+/-- The class in `K₀` of the full subcategory of `P` of an object satisfying `P` extends to a
+function on all objects which is additive on the short exact sequences with terms in `P`. This makes
+the results on additive functions available for classes in `K₀` of the subcategory. -/
+theorem exists_isAdditiveOn_of {A : Type*} [Category* A] [Abelian A] (P : ObjectProperty A)
+    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] :
+    ∃ v : A → AbelianK0 P.FullSubcategory,
+      P.IsAdditiveOn v ∧ ∀ (X : A) (h : P X), v X = of ⟨X, h⟩ := by
+  classical
+  refine ⟨fun X ↦ if h : P X then of ⟨X, h⟩ else 0, (P.isAdditiveOn_iff _).2 fun S hS h₁ h₂ h₃ ↦ ?_,
+    fun X h ↦ dite_eq_left h⟩
+  simp only [dite_eq_left h₁, dite_eq_left h₂, dite_eq_left h₃]
+  let S' : ShortComplex P.FullSubcategory := ShortComplex.mk
+    (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
+    (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
+    (by ext; simp)
+  -- the inclusion of the full subcategory is faithful and preserves zero morphisms
+  exact of_shortExact (S := S') (ShortExact.reflects_shortExact_of_faithful P.ι hS)
 
 omit [EssentiallySmall.{w} C] in
 /-- An additive invariant for abelian `K₀` vanishes on zero objects. -/
