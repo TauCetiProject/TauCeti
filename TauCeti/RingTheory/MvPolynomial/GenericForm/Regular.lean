@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.MvPolynomial.GenericForm.Basic
 import Mathlib.Data.Finsupp.MonomialOrder.DegLex
 import Mathlib.RingTheory.Localization.Ideal
-import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Regular.Pair
@@ -389,6 +388,20 @@ theorem kroneckerAlgHom_X (v : σ) :
   rw [kroneckerAlgHom_apply, kroneckerHom_X]
 
 variable {S} in
+/-- The Kronecker substitution sends the coefficient `U` of `X j ^ d i` in `P i`, for `i ∈ S`, to
+`U - P i / X j ^ d i`, with values in any algebra `L`. The division is by `Ring.inverse`, so the
+coefficient is fixed if `X j ^ d i` is not a unit in `L`. -/
+theorem kroneckerAlgHom_C_X_eq_sub_inverse_mul {c : CoeffIndex σ d} (hc : c.1 ∈ S)
+    (hcj : c.2.val = Finsupp.single j (d c.1)) :
+    kroneckerAlgHom S L j (C (X c) : MvPolynomial σ (CoeffRing k σ d)) =
+      algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (C (X c)) -
+        Ring.inverse (algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (X j ^ d c.1)) *
+          algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (genericForm k d c.1) := by
+  classical
+  rw [kroneckerAlgHom_apply, kroneckerHom_C_X, ite_eq_left ⟨hc, Subtype.ext hcj⟩, truncForm_univ,
+    purePower, ← X_pow_eq_monomial]
+
+variable {S} in
 /-- With values in the localization away from `X j`, the Kronecker substitution sends the
 coefficient `U` of `X j ^ d i` in `P i`, for `i ∈ S`, to `U - P i / X j ^ d i`. -/
 theorem kroneckerAlgHom_C_X_of_mem
@@ -398,14 +411,11 @@ theorem kroneckerAlgHom_C_X_of_mem
       algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (C (X c)) -
         IsLocalization.Away.invSelf (X j : MvPolynomial σ (CoeffRing k σ d)) ^ d c.1 *
           algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (genericForm k d c.1) := by
-  classical
-  have hinv : Ring.inverse (algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (X j ^ d c.1)) =
-      IsLocalization.Away.invSelf (X j : MvPolynomial σ (CoeffRing k σ d)) ^ d c.1 := by
-    rw [map_pow, eq_comm, ← one_mul (Ring.inverse _), Ring.eq_mul_inverse_iff_mul_eq _ _ _
-      ((IsLocalization.Away.algebraMap_isUnit _).pow _), mul_comm, ← mul_pow,
-      IsLocalization.Away.mul_invSelf, one_pow]
-  rw [kroneckerAlgHom_apply, kroneckerHom_C_X, ite_eq_left ⟨hc, Subtype.ext hcj⟩, truncForm_univ,
-    purePower, ← X_pow_eq_monomial, hinv]
+  have hinv : Ring.inverse (algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (X j)) =
+      IsLocalization.Away.invSelf (X j : MvPolynomial σ (CoeffRing k σ d)) := by
+    rw [← mul_one (Ring.inverse _), Ring.inverse_mul_eq_iff_eq_mul _ _ _
+      (IsLocalization.Away.algebraMap_isUnit _), IsLocalization.Away.mul_invSelf]
+  rw [kroneckerAlgHom_C_X_eq_sub_inverse_mul L j hc hcj, map_pow, ← Ring.inverse_pow, hinv]
 
 /-- The Kronecker substitution fixes the coefficients it does not solve for. -/
 theorem kroneckerAlgHom_C_X_of_not {c : CoeffIndex σ d}
@@ -415,6 +425,26 @@ theorem kroneckerAlgHom_C_X_of_not {c : CoeffIndex σ d}
   classical
   rw [kroneckerAlgHom_apply, kroneckerHom_C_X, ite_eq_right, sub_zero]
   exact fun hc ↦ h ⟨hc.1, congrArg Subtype.val hc.2⟩
+
+variable {S} in
+/-- The Kronecker substitution kills the generic forms indexed by `S`, if `X j` is invertible in
+`L`. -/
+@[simp]
+theorem kroneckerAlgHom_genericForm_of_mem {i : ι} (hi : i ∈ S)
+    (hj : IsUnit (algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (X j))) :
+    kroneckerAlgHom S L j (genericForm k d i) = 0 := by
+  rw [kroneckerAlgHom_apply, ← truncForm_univ]
+  refine kroneckerHom_truncForm_of_mem _ S _ L hi (Set.mem_univ _) ?_
+  rw [purePower, ← X_pow_eq_monomial, map_pow]
+  exact hj.pow _
+
+variable {S} in
+/-- The Kronecker substitution fixes the generic forms not indexed by `S`. -/
+@[simp]
+theorem kroneckerAlgHom_genericForm_of_notMem {i : ι} (hi : i ∉ S) :
+    kroneckerAlgHom S L j (genericForm k d i) =
+      algebraMap (MvPolynomial σ (CoeffRing k σ d)) L (genericForm k d i) := by
+  rw [kroneckerAlgHom_apply, ← truncForm_univ, kroneckerHom_truncForm_of_notMem _ S _ L hi]
 
 /-- **The kernel of the Kronecker substitution.** With values in the localization away from `X j`,
 the Kronecker substitution kills exactly the polynomials multiplied into the ideal of the generic
