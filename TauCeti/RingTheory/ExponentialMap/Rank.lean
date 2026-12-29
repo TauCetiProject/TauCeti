@@ -64,9 +64,7 @@ noncomputable def degreeLE (n : ℕ) : Submodule φ.invariants A :=
 
 @[simp]
 theorem mem_degreeLE {n : ℕ} {a : A} : a ∈ φ.degreeLE n ↔ φ.natDegree a ≤ n := by
-  rw [degreeLE, Submodule.mem_comap, Submodule.restrictScalars_mem, Polynomial.mem_degreeLE,
-    ← Polynomial.natDegree_le_iff_degree_le, natDegree_def,
-    AlgHom.toLinearMap_apply, coe_toAlgHom, extendScalars_apply]
+  simp [degreeLE, Polynomial.mem_degreeLE, Polynomial.natDegree_le_iff_degree_le, natDegree_def]
 
 /-- The elements of degree at most `0` are the invariants. -/
 theorem mem_degreeLE_zero {a : A} : a ∈ φ.degreeLE 0 ↔ a ∈ φ.invariants := by
@@ -77,9 +75,9 @@ theorem degreeLE_mono : Monotone φ.degreeLE := fun _ _ h _ ha ↦
 
 /-- The component `Dₙ` sends the elements of degree at most `n` to invariants. -/
 theorem coeff_mem_invariants_of_mem_degreeLE {n : ℕ} {a : A} (ha : a ∈ φ.degreeLE n) :
-    φ.coeff n a ∈ φ.invariants := by
-  rw [← natDegree_eq_zero_iff, ← Nat.le_zero, ← Nat.sub_eq_zero_of_le (φ.mem_degreeLE.1 ha)]
-  exact φ.natDegree_coeff_le n a
+    φ.coeff n a ∈ φ.invariants :=
+  φ.natDegree_eq_zero_iff.1 <| Nat.eq_zero_of_le_zero <|
+    (φ.natDegree_coeff_le n a).trans_eq (Nat.sub_eq_zero_of_le (φ.mem_degreeLE.1 ha))
 
 /-- The component `Dₙ`, as an `A^φ`-linear map from the elements of degree at most `n` to the
 invariants. -/
@@ -99,10 +97,9 @@ theorem ker_coeffDegreeLE_succ (n : ℕ) :
     LinearMap.ker (φ.coeffDegreeLE (n + 1)) =
       (φ.degreeLE n).comap (φ.degreeLE (n + 1)).subtype := by
   ext a
-  have ha := φ.mem_degreeLE.1 a.property
-  rw [natDegree_def] at ha
-  rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply, mem_degreeLE, natDegree_def,
-    ← ZeroMemClass.coe_eq_zero, coe_coeffDegreeLE_apply, coeff_apply]
+  have ha : (φ a).natDegree ≤ n + 1 := φ.natDegree_def a ▸ φ.mem_degreeLE.1 a.property
+  simp only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply, mem_degreeLE,
+    natDegree_def, ← ZeroMemClass.coe_eq_zero, coe_coeffDegreeLE_apply, coeff_apply]
   exact ⟨Polynomial.natDegree_le_pred ha,
     fun h ↦ Polynomial.coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h)⟩
 
@@ -125,9 +122,9 @@ theorem rank_degreeLE_le (n : ℕ) : Module.rank φ.invariants (φ.degreeLE n) �
       exact (Submodule.comapSubtypeEquivOfLe (φ.degreeLE_mono n.le_succ)).rank_eq.trans_le ih
     have h₂ : Module.rank φ.invariants (LinearMap.range (φ.coeffDegreeLE (n + 1))) ≤ 1 := by
       simpa using Submodule.rank_le (LinearMap.range (φ.coeffDegreeLE (n + 1)))
-    rw [← LinearMap.rank_range_add_rank_ker (φ.coeffDegreeLE (n + 1)), Nat.cast_add, Nat.cast_one,
-      add_comm]
-    exact add_le_add h₁ h₂
+    push_cast
+    exact (LinearMap.rank_range_add_rank_ker (φ.coeffDegreeLE (n + 1))).symm.trans_le <|
+      (add_le_add h₂ h₁).trans_eq (add_comm _ _)
 
 /-- **If `b` is not invariant, then every element of `A` is algebraic over `A^φ[b]`.** -/
 theorem isAlgebraic_adjoin_singleton {b : A} (hb : b ∉ φ.invariants) (a : A) :
@@ -143,11 +140,12 @@ theorem isAlgebraic_adjoin_singleton {b : A} (hb : b ∉ φ.invariants) (a : A) 
   let N := φ.natDegree b + φ.natDegree a
   have hmem (p : Fin (N + 1) × Fin (N + 1)) :
       b' ^ (p.1 : ℕ) • a ^ (p.2 : ℕ) ∈ φ.degreeLE (N * N) := by
-    rw [mem_degreeLE, Subalgebra.smul_def, smul_eq_mul, natDegree_def, map_mul]
-    refine Polynomial.natDegree_mul_le.trans ?_
-    rw [← natDegree_def, ← natDegree_def, Subalgebra.coe_pow, natDegree_pow, natDegree_pow]
-    calc (p.1 : ℕ) * φ.natDegree b + p.2 * φ.natDegree a
-        ≤ N * φ.natDegree b + N * φ.natDegree a := by gcongr <;> omega
+    simp only [mem_degreeLE, Subalgebra.smul_def, smul_eq_mul, Subalgebra.coe_pow, b']
+    calc φ.natDegree (b ^ (p.1 : ℕ) * a ^ (p.2 : ℕ))
+        ≤ p.1 * φ.natDegree b + p.2 * φ.natDegree a := by
+          simpa only [natDegree_def, map_mul, map_pow, Polynomial.natDegree_pow] using
+            Polynomial.natDegree_mul_le (p := φ b ^ (p.1 : ℕ)) (q := φ a ^ (p.2 : ℕ))
+      _ ≤ N * φ.natDegree b + N * φ.natDegree a := by gcongr <;> omega
       _ = N * N := by ring
   have hli' : LinearIndependent φ.invariants
       fun p : Fin (N + 1) × Fin (N + 1) ↦ (⟨_, hmem p⟩ : φ.degreeLE (N * N)) :=
@@ -156,7 +154,9 @@ theorem isAlgebraic_adjoin_singleton {b : A} (hb : b ∉ φ.invariants) (a : A) 
   have hcard := hli'.cardinal_lift_le_rank.trans
     (Cardinal.lift_le.2 (φ.rank_degreeLE_le (N * N)))
   have : (N + 1) * (N + 1) ≤ N * N + 1 := by
-    simpa [← Nat.cast_add_one, ← Nat.cast_mul, -Nat.cast_add] using hcard
+    simp only [Cardinal.mk_prod, Cardinal.mk_fin, Cardinal.lift_mul, Cardinal.lift_natCast,
+      Cardinal.lift_add, Cardinal.lift_one] at hcard
+    exact_mod_cast hcard
   have hN : N ≠ 0 := by
     have := φ.natDegree_eq_zero_iff.not.2 hb
     omega

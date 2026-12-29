@@ -127,18 +127,18 @@ private noncomputable def mvPolynomialAlgHom :
 
 private theorem coeff_mvPolynomialAlgHom (n : ℕ) (p : MvPolynomial σ A) (m : σ →₀ ℕ) :
     ((φ.mvPolynomialAlgHom σ p).coeff n).coeff m = φ.coeff n (p.coeff m) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial d a =>
-    classical
-    have h : φ.mvPolynomialAlgHom σ (MvPolynomial.monomial d a) =
-        (φ a).map (MvPolynomial.C : A →+* MvPolynomial σ A) * C (MvPolynomial.monomial d 1) := by
-      rw [MvPolynomial.monomial_eq, MvPolynomial.monomial_eq, map_one, one_mul, map_mul,
-        mvPolynomialAlgHom, MvPolynomial.aevalTower_C, Finsupp.prod, map_prod, map_prod]
-      simp [MvPolynomial.algebraMap_eq]
-    rw [h, Polynomial.coeff_mul_C, Polynomial.coeff_map, MvPolynomial.C_mul_monomial, mul_one,
-      MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial, coeff_apply]
-    split_ifs <;> simp
+  classical
+  induction p using MvPolynomial.induction_on generalizing m with
+  | C a =>
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp [mvPolynomialAlgHom, MvPolynomial.algebraMap_eq, coeff_apply]
+    · simp [mvPolynomialAlgHom, MvPolynomial.algebraMap_eq, MvPolynomial.coeff_C, hm]
   | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp =>
+    have hX : φ.mvPolynomialAlgHom σ (MvPolynomial.X i) = C (MvPolynomial.X i) := by
+      simp [mvPolynomialAlgHom]
+    simp only [map_mul, hX, Polynomial.coeff_mul_C, MvPolynomial.coeff_mul_X', hp]
+    split_ifs <;> simp
 
 /-- The **extension of an exponential map to a polynomial ring**: the exponential map on
 `A[xᵢ : i ∈ σ]` that is `φ` on `A` and fixes the variables. -/
@@ -179,7 +179,7 @@ theorem mem_invariants_mvPolynomial {p : MvPolynomial σ A} :
 @[simp]
 theorem C_mem_invariants_mvPolynomial {a : A} :
     MvPolynomial.C a ∈ (φ.mvPolynomial σ).invariants ↔ a ∈ φ.invariants := by
-  rw [mem_invariants_iff, mvPolynomial_C, mem_invariants_iff, ← Polynomial.map_C,
+  simp only [mem_invariants_iff, mvPolynomial_C, ← Polynomial.map_C,
     (Polynomial.map_injective _ (MvPolynomial.C_injective σ A)).eq_iff]
 
 @[simp]

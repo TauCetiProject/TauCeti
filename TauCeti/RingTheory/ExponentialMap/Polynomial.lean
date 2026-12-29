@@ -130,8 +130,8 @@ has no zero divisors. -/
 theorem invariants_eq_bot_of_ne_trivial [NoZeroDivisors R] {φ : ExponentialMap R R[X]}
     (hφ : φ ≠ trivial R R[X]) : φ.invariants = ⊥ := by
   ext f
-  rw [mem_invariants_iff, apply_eq_C_iff_natDegree_eq_zero hφ, Polynomial.natDegree_eq_zero,
-    Algebra.mem_bot, Set.mem_range, algebraMap_eq]
+  simp [mem_invariants_iff, apply_eq_C_iff_natDegree_eq_zero hφ, Polynomial.natDegree_eq_zero,
+    Algebra.mem_bot]
 
 /-- **The exponential map with a given image of the variable.** For `F(x, t)` in `R[X][Y]`, with
 `x = X` and `t = Y`, the substitution `x ↦ F(x, t)` is an exponential map on `R[X]` as soon as

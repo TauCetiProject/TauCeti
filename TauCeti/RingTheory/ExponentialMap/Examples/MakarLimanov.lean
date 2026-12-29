@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.ExponentialMap.MakarLimanov
-import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Nilpotent
-import Mathlib.RingTheory.LocalProperties.Reduced
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
+import TauCeti.Algebra.Polynomial.Laurent.Reduced
 
 /-!
 # Makar-Limanov invariants of Laurent polynomial rings
@@ -31,14 +29,8 @@ namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
-private theorem isReduced_laurentPolynomial [IsReduced R] : IsReduced R[T;T⁻¹] :=
-  -- Mathlib has the instance for `MvPolynomial`, and `R[T, T⁻¹]` is a localization of `R[X]`.
-  isReduced_localizationPreserves (.powers (X : R[X])) R[T;T⁻¹] <|
-    isReduced_of_injective (MvPolynomial.uniqueAlgEquiv R Unit).symm (AlgEquiv.injective _)
-
 /-- The Laurent polynomials over a reduced ring are rigid. -/
 theorem isRigid_laurentPolynomial [IsReduced R] : IsRigid R R[T;T⁻¹] :=
-  have := isReduced_laurentPolynomial R
   isRigid_of_adjoin_isUnit_eq_top (LaurentPolynomial.adjoin_isUnit R)
 
 /-- The Makar-Limanov invariant of a polynomial ring over `R[T, T⁻¹]` is `R[T, T⁻¹]`, for a
@@ -46,7 +38,6 @@ reduced ring `R`. -/
 theorem makarLimanov_mvPolynomial_laurentPolynomial (σ : Type*) [IsReduced R] :
     makarLimanov R (MvPolynomial σ R[T;T⁻¹]) =
       (IsScalarTower.toAlgHom R R[T;T⁻¹] (MvPolynomial σ R[T;T⁻¹])).range :=
-  have := isReduced_laurentPolynomial R
   makarLimanov_mvPolynomial_eq_range_of_adjoin_isUnit_eq_top R _ σ
     (LaurentPolynomial.adjoin_isUnit R)
 

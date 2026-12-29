@@ -228,7 +228,8 @@ theorem makarLimanov_mvPolynomial_le :
     exact this hj rfl
   obtain ⟨a, rfl⟩ : ∃ a, MvPolynomial.C a = p :=
     ⟨_, (MvPolynomial.vars_eq_empty_iff_eq_C.1 hvars).symm⟩
-  exact ⟨a, mem_makarLimanov.2 fun φ ↦ (φ.C_mem_invariants_mvPolynomial σ).1 (hp _), rfl⟩
+  exact ⟨a, mem_makarLimanov.2 fun φ ↦ (φ.C_mem_invariants_mvPolynomial σ).1 (hp _),
+    by simp [MvPolynomial.algebraMap_eq]⟩
 
 /-- The Makar-Limanov invariant of `A[x]` is contained in that of `A`. -/
 theorem makarLimanov_polynomial_le :
