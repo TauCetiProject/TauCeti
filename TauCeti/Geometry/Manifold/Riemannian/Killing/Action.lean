@@ -121,7 +121,7 @@ theorem isGeodesicCurve_mulInvariantExp_smul_smul {ξ : GroupLieAlgebra I G} {x 
     (hX.mdifferentiable (by simp) _), ← mfderiv_mulInvariantExp_smul_smul_fundamentalVectorField,
     ← mfderiv_mulInvariantExp_smul_smul_leviCivitaConnection hm, h, map_zero]
 
-omit hm in
+omit [T2Space M] hm in
 /-- **The covariant derivative of `t ↦ d(exp(t ξ))_x v`** along the orbit `t ↦ exp(t ξ) • x` is
 `∇_{d(exp(t ξ)) v} ξ_M`. The action need not be isometric. -/
 theorem alongCurve_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (x : M)

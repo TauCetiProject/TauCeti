@@ -83,11 +83,11 @@ theorem curvatureTensor_eq_neg_mlieBracket_mlieBracket (hX : IsKillingField I X)
     cov.curvatureTensor p (X p) (Y p) (Z p) = -mlieBracket I (mlieBracket I X Y) Z p := by
   have hXY : MDiffAt (T% (mlieBracket I X Y)) p :=
     (contMDiff_mlieBracket hX.contMDiff hY.contMDiff).mdifferentiable (by simp) p
-  have htf := (isTorsionFree_iff cov).1 ((isTorsionFree_iff_torsion_eq_zero cov).2 ht)
+  have htf := (isTorsionFree_iff_torsion_eq_zero cov).2 ht
   have hXY0 : mlieBracket I X Y p = 0 := by
-    rw [← htf (hX.contMDiff.mdifferentiable (by simp) p) (hY.contMDiff.mdifferentiable (by simp) p),
-      hX0, hY0, zero_apply, zero_apply, sub_zero]
-  rw [← htf hXY hZ, hXY0, map_zero,
+    rw [← (isTorsionFree_iff cov).1 htf (hX.contMDiff.mdifferentiable (by simp) p)
+      (hY.contMDiff.mdifferentiable (by simp) p), hX0, hY0, zero_apply, zero_apply, sub_zero]
+  rw [← (isTorsionFree_iff cov).1 htf hXY hZ, hXY0, map_zero,
     hX.covariantDerivative_mlieBracket_eq_curvatureTensor hY hcov ht hX0 hY0, zero_sub, neg_neg]
 
 end TauCeti.Manifold.IsKillingField
