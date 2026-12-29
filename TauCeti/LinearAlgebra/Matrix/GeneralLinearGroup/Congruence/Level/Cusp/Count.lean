@@ -61,7 +61,8 @@ the cusps of `Γ₀(N)`.
 ## Main results
 
 * `TauCeti.GL2K0.span_singleton_mul_cuspModulus`: `𝔡 𝔤_𝔡 = 𝔡² + 𝔫` for principal `𝔡 ⊇ 𝔫`.
-* `TauCeti.GL2K0.cuspModulus_top`, `TauCeti.GL2K0.cuspModulus_self`: `𝔤_A = 𝔤_𝔫 = A`.
+* `TauCeti.GL2K0.cuspModulus_bot`, `TauCeti.GL2K0.cuspModulus_top`,
+  `TauCeti.GL2K0.cuspModulus_self`: `𝔤_0 = 𝔤_A = 𝔤_𝔫 = A`.
 * `TauCeti.GL2K0.finite_cuspResidueClass`: the residue classes are finite when `A ⧸ 𝔫` is.
 * `TauCeti.GL2K0.quotEquivOfEq_cuspResidue_smul`,
   `TauCeti.GL2K0.quotEquivOfEq_cuspResidue_units_smul`: `γ ∈ K₀(𝔫)` multiplies the cusp residue by
@@ -111,6 +112,11 @@ theorem cuspModulus_def (𝔡 : Ideal A) : cuspModulus 𝔫 𝔡 = 𝔡 ⊔ 𝔫
 @[simp]
 theorem cuspModulus_top : cuspModulus 𝔫 ⊤ = ⊤ := by
   rw [cuspModulus, top_sup_eq]
+
+/-- The cusp modulus of the zero ideal is the unit ideal, since `(𝔫 : 0) = A`. -/
+@[simp]
+theorem cuspModulus_bot : cuspModulus 𝔫 ⊥ = ⊤ := by
+  rw [cuspModulus, Submodule.colon_bot, sup_top_eq]
 
 /-- The cusp modulus of the level itself is the unit ideal, since `(𝔫 : 𝔫) = A`. -/
 @[simp]
@@ -369,7 +375,7 @@ theorem exists_cuspLabel_eq [Ring.DimensionLEOne A] (H : Subgroup Aˣ)
     obtain hδ | hδ := eq_or_ne δ 0
     · refine ⟨1, ?_, by rw [hδ]; exact isCoprime_one_left⟩
       have : cuspModulus 𝔫 D = ⊤ := by
-        rw [cuspModulus, ← hD, hδ, span_singleton_eq_bot.mpr rfl, Submodule.colon_bot, sup_top_eq]
+        rw [← hD, hδ, span_singleton_eq_bot.mpr rfl, cuspModulus_bot]
       simp [this]
     have hle : span {δ} ≤ cuspModulus 𝔫 D := by
       rw [hD, cuspModulus]

@@ -72,7 +72,8 @@ nonzero fractional ideal `𝔞` the component group `Γ₀(𝔫, 𝔞) ≤ GL₂
 theorem Gamma0Component.finite_orbitRel_quotient [Ring.HasFiniteQuotients A]
     [Finite (ClassGroup A)] {𝔫 : Ideal A} (h𝔫 : 𝔫 ≠ ⊥) {𝔞 : FractionalIdeal A⁰ K} (h𝔞 : 𝔞 ≠ 0) :
     Finite (orbitRel.Quotient (Gamma0Component 𝔫 𝔞) (ℙ K (Fin 2 → K))) :=
-  finite_orbitRel_quotient_of_relIndex_range_map_ne_zero
-    (Gamma0Component.commensurable_range_map h𝔫 h𝔞).1.relIndex_ne_zero
+  finite_orbitRel_quotient_of_relIndex_range_map_ne_zero (A := A) <|
+    mt (Subgroup.relIndex_eq_zero_of_le_right (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩))
+      (Gamma0Component.commensurable_range_map h𝔫 h𝔞).1.relIndex_ne_zero
 
 end TauCeti

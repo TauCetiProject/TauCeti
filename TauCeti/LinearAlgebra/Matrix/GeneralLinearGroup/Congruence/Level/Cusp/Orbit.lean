@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.LinearAlgebra.Projectivization.Coprime
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Projectivization.Action
+import TauCeti.Algebra.Module.Torsion.Coprime
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Scalar
 import TauCeti.RingTheory.Ideal.Operations
@@ -133,8 +134,9 @@ private theorem exists_matrix_mulVec_eq {v w : Fin 2 → A} (hv : IsCoprime (v 0
   -- `a'` cancel one after the other: `a` is coprime to `b² ∈ J`, and `a'` to `b'² ∈ J`.
   set X := α * w 1 * x - δ * v 1 * x'
   have hX : X ∈ J := by
-    refine mem_of_mul_mem_of_isCoprime (hw.mul_right hw) hbb'
-      (mem_of_mul_mem_of_isCoprime (hv.mul_right hv) hbb ?_)
+    refine (hw.mul_right hw).mem_of_smul_mem ((hv.mul_right hv).mem_of_smul_mem ?_
+      (J.mul_mem_right _ hbb)) (J.mul_mem_right X hbb')
+    rw [smul_eq_mul, smul_eq_mul]
     have : v 0 * (w 0 * X) = -(δ * (v 0 * v 1) - α * (w 0 * w 1)) +
         (δ * v 0 * y' - α * w 0 * y) * (v 1 * w 1) := by
       simp only [X]
@@ -174,7 +176,8 @@ theorem exists_smul_eq_iff {v w : Fin 2 → A} (hv : IsCoprime (v 0) (v 1))
     linear_combination (-(v 0 * v 1)) * hdet
   · rintro ⟨h𝔡, u, hu⟩
     obtain ⟨M, hdet, hM, hMv⟩ := exists_matrix_mulVec_eq hv hw h𝔡 1 (u⁻¹ : Aˣ)
-      (by convert mul_mem_left _ ((u⁻¹ : Aˣ) : A) hu using 1; simp [mul_sub, ← mul_assoc])
+      (by convert mul_mem_left _ ((u⁻¹ : Aˣ) : A) hu using 1
+          linear_combination (w 0 * w 1) * Units.inv_mul u)
     refine ⟨GeneralLinearGroup.mk'' M (by simp [hdet]),
       by rwa [mem_iff, GeneralLinearGroup.val_mk''], ?_⟩
     simpa [Units.smul_def, smul_eq_mulVec] using hMv
@@ -201,7 +204,8 @@ theorem exists_toGL_smul_eq_units_smul_iff {v w : Fin 2 → A} (hv : IsCoprime (
       ring
   · rintro ⟨h𝔡, u, hu⟩
     obtain ⟨M, hdet, hM, hMv⟩ := exists_matrix_mulVec_eq hv hw h𝔡 u (u⁻¹ : Aˣ)
-      (by convert mul_mem_left _ ((u⁻¹ : Aˣ) : A) hu using 1; simp [mul_sub, ← mul_assoc, sq])
+      (by convert mul_mem_left _ ((u⁻¹ : Aˣ) : A) hu using 1
+          linear_combination (u * (w 0 * w 1)) * Units.inv_mul u)
     obtain ⟨γ, hγ⟩ : ∃ γ : SL(2, A), (γ : Matrix (Fin 2) (Fin 2) A) = M :=
       ⟨⟨M, by simp [hdet]⟩, rfl⟩
     refine ⟨γ, mem_iff.mpr ?_, u, ?_⟩
@@ -229,7 +233,9 @@ theorem orbitRel_map_mk_iff {v w : Fin 2 → A} (hv : IsCoprime (v 0) (v 1))
     refine ⟨GeneralLinearGroup.scalar (Fin 2) u⁻¹ * γ, mul_mem (scalar_mem 𝔫 u⁻¹) hγ, ?_⟩
     rw [mul_smul, hu]
     ext i
-    simp [GeneralLinearGroup.scalar, Units.smul_def, smul_eq_mulVec]
+    rw [Units.smul_def, GeneralLinearGroup.coe_scalar, smul_eq_mulVec, scalar_apply,
+      mulVec_diagonal]
+    simp [Units.smul_def]
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨γ, hγ, 1, (one_smul _ _).symm⟩
 
