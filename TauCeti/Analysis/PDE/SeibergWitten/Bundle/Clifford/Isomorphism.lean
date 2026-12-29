@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -62,8 +64,11 @@ The fibre maps `C_x` and `τ_x` are smooth bundle maps
 ## Main results
 
 * `TauCeti.SpinCStructure.fiberOrientation_map_repr`,
+  `TauCeti.SpinCStructure.map_vectorFrame_fiberOrientation`,
   `TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`: the fibre orientation in a frame, and the
   Hodge stars in a frame.
+* `TauCeti.SpinCStructure.inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti`: an alternating
+  form in a frame.
 * `TauCeti.SpinCStructure.smul_add_hodgeStar_mem_selfDualForms`: `(α + ⋆α) / 2` is self-dual.
 * `TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`: the quadratic two-form is
   self-dual.
@@ -143,6 +148,15 @@ theorem fiberOrientation_map_repr (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   ext v
   simp
 
+omit [Fact (finrank ℝ V = 4)] in
+/-- The frame `κ_p : E x ≃ V` of a point `p` over `x` carries the orientation of `E x` induced by
+`s` to the model orientation `o`. -/
+theorem map_vectorFrame_fiberOrientation (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
+    Orientation.map (Fin 4) (s.vectorFrame b p).toLinearEquiv
+      (s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x) = o := by
+  rw [fiberOrientation_map_repr s p]
+  exact (Orientation.map (Fin 4) (s.vectorFrame b p).toLinearEquiv).apply_symm_apply o
+
 variable [∀ x, Fact (finrank ℝ (E x) = 4)]
 
 /-- The dimension `Fact` makes the fibres finite-dimensional. -/
@@ -207,6 +221,17 @@ theorem inner_map_vectorFrame_map_vectorFrame (s : SpinCStructure F E 4) {x : X}
     ⟪exteriorPower.map 2 (s.vectorFrame b p).toLinearMap y,
       exteriorPower.map 2 (s.vectorFrame b p).toLinearMap z⟫_ℝ = ⟪y, z⟫_ℝ :=
   exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry y z
+
+/-- **An alternating form in a frame**: the two-vector representing an alternating form `α` on
+`E x`, carried to `V` by `⋀² κ_p`, pairs with `κ_p u ∧ κ_p w` to `α (u, w)`. -/
+theorem inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti (s : SpinCStructure F E 4) {x : X}
+    (p : s.P x) (α : E x [⋀^Fin 2]→L[ℝ] ℝ) (u w : E x) :
+    ⟪exteriorPower.map 2 (s.vectorFrame b p).toLinearMap ((alternatingFormEquiv (E x) 2).symm α),
+      exteriorPower.ιMulti ℝ 2 ![s.vectorFrame b p u, s.vectorFrame b p w]⟫_ℝ = α ![u, w] := by
+  rw [← Matrix.comp_vec2]
+  refine (congrArg _ (exteriorPower.map_apply_ιMulti (s.vectorFrame b p).toLinearMap
+    ![u, w]).symm).trans ?_
+  rw [inner_map_vectorFrame_map_vectorFrame, inner_alternatingFormEquiv_symm_ιMulti]
 
 /-- `⋀² κ_p` maps the self-dual forms of `E x` to those of `V`. -/
 theorem map_vectorFrame_mem_eigenspace_hodgeStar (s : SpinCStructure F E 4) {x : X}
