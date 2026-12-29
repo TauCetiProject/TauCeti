@@ -126,7 +126,9 @@ def normalClassSection :
           (Jf).Fiber x →L[ℝ] ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) x)
     contMDiff_toFun := by
       have hJf (x : S) := J.contMDiffAt_pullbackComplexStructure (f.toContMDiffMap.contMDiff x)
-      exact (f.contMDiff_toNormalFiber (G := G) J hn hdim hJ).clm_bundle_comp
+      have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
+      have : IsManifold 𝓘(ℝ, ℂ) ((∞ : ℕ∞ω) + 1) S := .of_le hm
+      exact (f.contMDiff_toNormalFiber (F := G) J hn hm hdim hJ).clm_bundle_comp
         (V₂ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I'))
         fun x ↦ (Jf).contMDiffAt_hom_fiberEquiv G' (hJf x) }
 

@@ -7,22 +7,24 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
+import TauCeti.Topology.VectorBundle.FiberNorm
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Rigidity of real Cauchy–Riemann operators with injective incidence operator
 
 Let `D` be a real Cauchy–Riemann operator on a complex vector bundle `V` over a compact Riemann
-surface `M`, and let `x i` be finitely many points of `M`. If the incidence operator
-`s ↦ (D s, (s (x i))ᵢ)` on the `W^{1,p}` sections of `V` is injective, then `D` is bounded below on
-the sections which vanish at the `x i`, because the incidence operator is Fredholm, so it has closed
-range. Consequently a section which vanishes at the points and almost
-solves the equation, in the sense that `‖D s‖ ≤ ε (‖s‖ + ‖ds‖)` pointwise in the charts of a finite
-atlas for a small `ε`, must be zero: the right-hand side has `Lᵖ` norm at most a constant times
-`ε ‖s‖_{1,p}`.
+surface `M`, let `x i` be finitely many points of `M`, and let `1 < p < ∞` be an exponent for which
+the `W^{1,p}` sections of `V` have continuous representatives, so that they have values at points.
+If the incidence operator `s ↦ (D s, (s (x i))ᵢ)` on these sections is injective, then `D` is
+bounded below on the sections which vanish at the `x i`, because the incidence operator is Fredholm,
+so it has closed range. Consequently a section which vanishes at the points and almost solves the
+equation, in the sense that `‖D s‖ ≤ ε (‖s‖ + ‖ds‖)` pointwise in the charts of a finite atlas for a
+small `ε`, must be zero: the right-hand side has `Lᵖ` norm at most a constant times `ε ‖s‖_{1,p}`.
 
-This is the linear step in the proof that a regular solution of a nonlinear Cauchy–Riemann equation
-is isolated: the difference with a nearby solution solves the linearized equation up to such an
-error.
+This is the linear step in the proof that a solution of a nonlinear Cauchy–Riemann equation with
+injective constrained linearization is isolated: the difference with a nearby solution solves the
+linearized equation up to such an error.
 
 ## Main results
 
@@ -72,29 +74,21 @@ private theorem exists_norm_le_norm_sobolevL_of_injective (hp : 1 < p) (hp_top :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ w : SobolevSection A volume p 1,
       (∀ i, SobolevSection.toSection w (x i) = 0) → ‖w‖ ≤ C * ‖hD.sobolevL A hDs volume p w‖ := by
   have := Fintype.ofFinite ι
-  -- Read the values at the points in the preferred trivializations.
-  let e (i : ι) : V (x i) ≃L[ℝ] F :=
-    (trivializationAt F V (x i)).continuousLinearEquivAt ℝ (x i)
-      (FiberBundle.mem_baseSet_trivializationAt' (x i))
-  let L : SobolevSection A volume p 1 →L[ℝ] (ι → F) :=
-    ContinuousLinearMap.pi fun i ↦ (e i : V (x i) →L[ℝ] F).comp (SobolevSection.evalL hc (x i))
-  have hL (w : SobolevSection A volume p 1) (i : ι) :
-      L w i = e i (SobolevSection.toSection w (x i)) := by simp [L]
-  set T := (hD.sobolevL A hDs volume p).prod L
-  have hT : T.IsFredholm :=
-    ContinuousLinearMap.isFredholm_prod_iff.2 (isFredholm_sobolevL A hD hDs hp hp_top)
-  have hinj : Injective T := by
-    refine (injective_iff_map_eq_zero T).2 fun w hw ↦ ?_
-    refine (injective_iff_map_eq_zero _).1 h w
-      ((mem_ker_sobolevLIncidence_iff A hD hDs hc x).2 ⟨congrArg Prod.fst hw, fun i ↦ ?_⟩)
-    have := congrFun (congrArg Prod.snd hw) i
-    exact (e i).map_eq_zero_iff.1 ((hL w i).symm.trans this)
-  obtain ⟨K, hK⟩ := T.antilipschitz_of_injective_of_isClosed_range hinj hT.isClosed_range
+  -- Norm the fibres at the points compatibly with their topology.
+  let _ (i : ι) : NormedAddCommGroup (V (x i)) := fiberNormedAddCommGroup F (x i)
+  let _ (i : ι) : NormedSpace ℝ (V (x i)) := fiberNormedSpace F (x i)
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have : CompleteSpace (Π i, V (x i)) := FiniteDimensional.completeSpace ℝ _
+  obtain ⟨K, hK⟩ := (sobolevLIncidence A hD hDs hc x).antilipschitz_of_injective_of_isClosed_range h
+    (isFredholm_sobolevLIncidence A hD hDs hp hp_top hc x).isClosed_range
   refine ⟨K, NNReal.coe_nonneg K, fun w hw ↦ ?_⟩
-  have hLw : L w = 0 := funext fun i ↦ by rw [hL, hw i, map_zero]; rfl
-  have hTw : ‖T w‖ = ‖hD.sobolevL A hDs volume p w‖ := by
-    simp [T, Prod.norm_def, hLw]
-  simpa [hTw] using hK.le_mul_dist w 0
+  have hw0 : sobolevLIncidence A hD hDs hc x w = (hD.sobolevL A hDs volume p w, 0) := by
+    rw [sobolevLIncidence_apply]
+    exact Prod.ext rfl (funext hw)
+  have h1 := hK.le_mul_dist w 0
+  rw [map_zero, dist_zero_right, dist_zero_right, hw0, Prod.norm_mk, norm_zero,
+    max_eq_left (norm_nonneg _)] at h1
+  exact h1
 
 /-- If, in every chart, `D s` is bounded pointwise by `ε` times the one-jet of the `C¹` section `s`,
 then the `Lᵖ` norm of `D s` is at most a constant times `ε` times the `W^{1,p}` norm of `s`, with a
@@ -147,10 +141,11 @@ private theorem exists_norm_sobolevL_ofContMDiffSection_le :
 
 /-- **Rigidity of real Cauchy–Riemann operators with injective incidence operator.** Let `D` be a
 real Cauchy–Riemann operator on a complex vector bundle over a compact Riemann surface, and let
-`x i` be finitely many points such that no nonzero `W^{1,p}` section which vanishes at the `x i` is
-in the kernel of `D`. Then there is `ε > 0` such that a `C¹` section `s` which vanishes at the
-points `x i` is zero as soon as `‖D s‖ ≤ ε (‖s‖ + ‖ds‖)` holds pointwise in the charts of a finite
-bundle atlas. -/
+`x i` be finitely many points. Let `1 < p < ∞` be such that the `W^{1,p}` sections have continuous
+representatives, and suppose that no nonzero `W^{1,p}` section which vanishes at the `x i` is in the
+kernel of `D`. Then there is `ε > 0` such that a `C¹` section `s` which vanishes at the points `x i`
+is zero as soon as `‖D s‖ ≤ ε (‖s‖ + ‖ds‖)` holds pointwise in the charts of a finite bundle atlas.
+-/
 theorem exists_pos_forall_eq_zero_of_norm_coord_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
     {x : ι → M} (h : Injective (sobolevLIncidence A hD hDs hc x)) :

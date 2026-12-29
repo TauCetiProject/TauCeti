@@ -56,28 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable {n : ℕ∞ω} [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)]
 
-/-- The differential of the graph of a section in the preferred chart of the total space at a zero
-vector. -/
-private theorem fderivWithin_extChartAt_zeroSection (A : FiniteBundleAtlas E M F V) (hn : 1 ≤ n)
-    (i : Fin A.n) {s : ∀ x, V x}
-    (hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n fun x ↦ TotalSpace.mk' F x (s x)) {z : E}
-    (hz : z ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :
-    fderivWithin ℝ (extChartAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (zeroSection F V (A.center i)) ∘
-        (fun x ↦ TotalSpace.mk' F x (s x)) ∘ (extChartAt 𝓘(ℝ, E) (A.center i)).symm)
-        (extChartAt 𝓘(ℝ, E) (A.center i)).target z =
-      (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ (A.coord i s) z) := by
-  have hO : IsOpen ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
-    (A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet
-  have ht : (extChartAt 𝓘(ℝ, E) (A.center i)).target ∈ 𝓝 z :=
-    (isOpen_extChartAt_target _).mem_nhds (by simpa using hz.1)
-  have hd : DifferentiableAt ℝ (A.coord i s) z :=
-    ((A.contDiffOn_coord hs i).contDiffAt (hO.mem_nhds hz)).differentiableAt
-      (by rintro rfl; exact absurd hn (by simp))
-  rw [fderivWithin_of_mem_nhds ht]
-  refine (((hasFDerivAt_id z).prodMk hd.hasFDerivAt).congr_of_eventuallyEq ?_).fderiv
-  filter_upwards [hO.mem_nhds hz] with w hw
-  exact A.extend_chartAt_mk_chart_symm s i hw.1 hw.2
-
 /-- **Sections near the zero section have `C¹`-small coordinates.** Let `A` be a finite bundle atlas
 of a `C^n` vector bundle `V`, `1 ≤ n`, and let `h₀` be the zero section, as a map into the total
 space. For every `r > 0`, the sections `s` of `V` whose graph is close enough to `h₀` in the weak
@@ -116,23 +94,30 @@ theorem eventually_norm_coord_lt (A : FiniteBundleAtlas E M F V) (hn : 1 ≤ n)
   rw [hfun] at hsm
   have h0 := h0 z hz
   have h1 := h1 z hz
-  rw [hfun, hfun₀, A.fderivWithin_extChartAt_zeroSection hn i hs₀ (hsub i hz),
-    A.fderivWithin_extChartAt_zeroSection hn i hsm (hsub i hz),
-    A.fderiv_coord_zero i (hsub i hz), dist_comm, dist_eq_norm] at h1
+  have hd {t : ∀ x, V x}
+      (ht : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n fun x ↦ TotalSpace.mk' F x (t x)) :
+      DifferentiableAt ℝ (A.coord i t) z :=
+    ((A.contDiffOn_coord ht i).contDiffAt (((A.chart i).isOpen_inter_preimage_symm
+      (A.triv i).open_baseSet).mem_nhds (hsub i hz))).differentiableAt
+        (one_pos.trans_le hn).ne'
+  have hfd {t : ∀ x, V x} (ht : DifferentiableAt ℝ (A.coord i t) z) :=
+    A.fderivWithin_extChartAt_mk_chart_symm (hsub i hz).1 (hsub i hz).2 ht
+  rw [hfun, hfun₀] at h1
+  replace h1 := ((congrArg₂ dist (hfd (hd hs₀)) (hfd (hd hsm))).symm.trans_lt h1)
   rw [hfun, hfun₀, iteratedFDerivWithin_zero_eq_comp, iteratedFDerivWithin_zero_eq_comp] at h0
   have h0' : dist ((z, A.coord i (0 : ∀ x, V x) z) : E × F) (z, A.coord i s z) < r := by
     rw [← A.extend_chartAt_mk_chart_symm _ i (hsub i hz).1 (hsub i hz).2,
       ← A.extend_chartAt_mk_chart_symm s i (hsub i hz).1 (hsub i hz).2]
     exact ((continuousMultilinearCurryFin0 ℝ E (E × F)).symm.dist_map _ _).symm.trans_lt h0
   constructor
-  · rw [A.coord_zero i (hsub i hz).2, dist_comm, dist_eq_norm] at h0'
-    simpa using (norm_snd_le _).trans_lt h0'
-  · let T : E →L[ℝ] E × F := (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ (A.coord i s) z) -
-      (ContinuousLinearMap.id ℝ E).prod 0
-    refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun v ↦ ?_).trans_lt h1
-    have h2 : (T v).2 = fderiv ℝ (A.coord i s) z v := by simp [T]
-    rw [← h2]
-    exact (norm_snd_le (T v)).trans (T.le_opNorm v)
+  · rwa [dist_prod_same_left, A.coord_zero ℝ i (hsub i hz).2, dist_zero_left] at h0'
+  · -- The map `(S, T) ↦ S.prod T` is an isometry.
+    have h2 := (ContinuousLinearMap.prodₗᵢ (𝕜 := ℝ) (E := E) (F := E) (G := F) ℝ).dist_map
+      (ContinuousLinearMap.id ℝ E, fderiv ℝ (A.coord i (0 : ∀ x, V x)) z)
+      (ContinuousLinearMap.id ℝ E, fderiv ℝ (A.coord i s) z)
+    rw [dist_prod_same_left, A.fderiv_coord_zero i (hsub i hz), dist_zero_left] at h2
+    rw [← h2, ← A.fderiv_coord_zero i (hsub i hz)]
+    exact h1
 
 section Tube
 

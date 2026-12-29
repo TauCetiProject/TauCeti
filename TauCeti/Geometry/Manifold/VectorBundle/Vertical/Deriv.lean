@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ContMDiffMap
+public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
@@ -30,9 +30,9 @@ the vertical tangent vectors, which form the fibre `N y`. Its values are tangent
 
 * `TauCeti.verticalDeriv_comp`: the vertical derivative of the composite with a map of total spaces
   which is linear on the fibre.
-* `TauCeti.contMDiff_mk_verticalDeriv`: the vertical derivative of a smooth map is a smooth map of
-  total spaces.
-* `TauCeti.contMDiff_verticalDeriv`: for `k ≤ ∞`, it sends `C^k` sections to `C^k` fields along `f`.
+* `TauCeti.contMDiff_mk_verticalDeriv`: the vertical derivative of a `C^n` map is a `C^k` map of
+  total spaces, for `k + 1 ≤ n` and `k ≤ ∞`.
+* `TauCeti.contMDiff_verticalDeriv`: it then sends `C^k` sections to `C^k` fields along `f`.
 -/
 
 public section
@@ -86,50 +86,59 @@ theorem mk_verticalDeriv {f : B → X} {Θ : TotalSpace F N → X} {y : B}
   exact key h0.symm _
 
 /-- **The vertical derivative of a composite with a fibrewise linear map.** If `Ψ` is a map of total
-spaces which preserves the zero section and is the linear map `L` on the fibre over `y`, then the
-vertical derivative of `Θ ∘ Ψ` at `y` is that of `Θ` after `L`. -/
+spaces which is the linear map `L` on the fibre over `y`, then the vertical derivative of `Θ ∘ Ψ` at
+`y` is that of `Θ` after `L`. -/
 theorem verticalDeriv_comp {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
     {N' : B → Type*} [TopologicalSpace (TotalSpace F' N')] [∀ y, AddCommMonoid (N' y)]
     [∀ y, Module 𝕜 (N' y)] [∀ y, TopologicalSpace (N' y)] [FiberBundle F' N'] [VectorBundle 𝕜 F' N']
     (f : B → X) {Θ : TotalSpace F' N' → X} {Ψ : TotalSpace F N → TotalSpace F' N'}
-    (hΨ₀ : ∀ y, Ψ (zeroSection F N y) = zeroSection F' N' y) {y : B} {L : N y →ₗ[𝕜] N' y}
-    (hL : ∀ v : N y, Ψ ⟨y, v⟩ = ⟨y, L v⟩)
+    {y : B} {L : N y →ₗ[𝕜] N' y} (hL : ∀ v : N y, Ψ ⟨y, v⟩ = ⟨y, L v⟩)
     (hΘ : MDifferentiableAt (IB.prod 𝓘(𝕜, F')) I Θ (zeroSection F' N' y))
     (hΨ : MDifferentiableAt (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F')) Ψ (zeroSection F N y))
     (v : N y) :
     verticalDeriv IB I f (Θ ∘ Ψ) y v = verticalDeriv IB I f Θ y (L v) := by
+  have hΨ₀ : Ψ (zeroSection F N y) = zeroSection F' N' y :=
+    (hL 0).trans (congrArg (TotalSpace.mk y) (map_zero L))
   have h1 := HasMFDerivAt.comp (zeroSection F N y) (g := Θ)
     (by rw [hΨ₀]; exact hΘ.hasMFDerivAt) hΨ.hasMFDerivAt
-  have h2 := TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
-    (I := IB) hΨ₀ hL hΨ 0 v
   rw [verticalDeriv_apply, verticalDeriv_apply]
   refine (DFunLike.congr_fun h1.mfderiv _).trans ?_
   exact congrArg (mfderiv (IB.prod 𝓘(𝕜, F')) I Θ (zeroSection F' N' y))
-    ((ContinuousLinearEquiv.eq_symm_apply _).2 h2)
+    (TauCeti.Bundle.mfderiv_zeroSectionTangentEquiv_symm_inr (I := IB) hL hΨ v)
 
-/-- The vertical derivative of a smooth map `Θ` which is `f` on the zero section is a smooth map
-`(y, v) ↦ (y, dΘ v)` from the total space of `N` to that of the pullback of the tangent bundle. -/
-theorem contMDiff_mk_verticalDeriv [IsManifold IB ∞ B] [IsManifold I ∞ X]
-    [ContMDiffVectorBundle ∞ F N IB] {f : C^∞⟮IB, B; I, X⟯} {Θ : TotalSpace F N → X}
-    (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y) :
-    ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, E)) ∞ fun p : TotalSpace F N ↦
+section Smooth
+
+variable [IsManifold IB ∞ B] [IsManifold I 1 X] [ContMDiffVectorBundle ∞ F N IB]
+  {K : Type*} [FunLike K B X] [ContinuousMapClass K B X] {f : K} {Θ : TotalSpace F N → X}
+  {k n : ℕ∞ω}
+
+/-- The vertical derivative of a `C^n` map `Θ` which is `f` on the zero section is a `C^k` map
+`(y, v) ↦ (y, dΘ v)` from the total space of `N` to that of the pullback of the tangent bundle, for
+`k + 1 ≤ n` and `k ≤ ∞`. -/
+theorem contMDiff_mk_verticalDeriv (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I n Θ)
+    (h0 : ∀ y, Θ (zeroSection F N y) = f y) (hkn : k + 1 ≤ n) (hk : k ≤ ∞) :
+    ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, E)) k fun p : TotalSpace F N ↦
       TotalSpace.mk' E (E := (f : B → X) *ᵖ (TangentSpace I)) p.proj
         (verticalDeriv IB I f Θ p.proj p.snd) := by
-  refine (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj N, ?_⟩
-  exact ((hΘ.contMDiff_tangentMap (m := ∞) (by simp)).comp
-    TauCeti.Bundle.contMDiff_zeroSectionTangentEquiv_symm_inr).congr
+  -- The map `f` is the restriction of `Θ` to the zero section.
+  have hf : ContMDiff IB I k f :=
+    (((hΘ.of_le (le_self_add.trans hkn)).comp ((contMDiff_zeroSection 𝕜 N).of_le hk))).congr
+      fun y ↦ (h0 y).symm
+  refine (Bundle.Pullback.contMDiff_iff f hf).2 ⟨(contMDiff_proj N).of_le hk, ?_⟩
+  exact ((hΘ.contMDiff_tangentMap hkn).comp
+    (TauCeti.Bundle.contMDiff_zeroSectionTangentEquiv_symm_inr.of_le hk)).congr
       fun p ↦ mk_verticalDeriv (h0 p.proj) p.snd
 
-/-- For `k ≤ ∞`, the vertical derivative of a smooth map `Θ` which is `f` on the zero section sends
-`C^k` sections `s` to `C^k` fields `y ↦ dΘ (s y)` along `f`. -/
-theorem contMDiff_verticalDeriv [IsManifold IB ∞ B] [IsManifold I ∞ X]
-    [ContMDiffVectorBundle ∞ F N IB] {f : C^∞⟮IB, B; I, X⟯} {Θ : TotalSpace F N → X}
-    (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y)
-    {k : ℕ∞ω} (hk : k ≤ ∞) {s : Π y, N y}
+/-- For `k + 1 ≤ n` and `k ≤ ∞`, the vertical derivative of a `C^n` map `Θ` which is `f` on the zero
+section sends `C^k` sections `s` to `C^k` fields `y ↦ dΘ (s y)` along `f`. -/
+theorem contMDiff_verticalDeriv (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I n Θ)
+    (h0 : ∀ y, Θ (zeroSection F N y) = f y) (hkn : k + 1 ≤ n) (hk : k ≤ ∞) {s : Π y, N y}
     (hs : ContMDiff IB (IB.prod 𝓘(𝕜, F)) k fun y ↦ TotalSpace.mk' F y (s y)) :
     ContMDiff IB (IB.prod 𝓘(𝕜, E)) k fun y ↦
       TotalSpace.mk' E (E := (f : B → X) *ᵖ (TangentSpace I)) y
         (verticalDeriv IB I f Θ y (s y)) :=
-  ((contMDiff_mk_verticalDeriv hΘ h0).of_le hk).comp hs
+  (contMDiff_mk_verticalDeriv hΘ h0 hkn hk).comp hs
+
+end Smooth
 
 end TauCeti

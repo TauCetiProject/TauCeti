@@ -370,9 +370,10 @@ theorem eq_zero_of_sobolevLIncidence_injective
     SobolevSection.ofContMDiffSection_injective A volume p 1 (hσ.trans (map_zero _).symm)
   exact congrArg (⇑) h0
 
-/-- **Injectivity through smooth solutions.** For `1 < p ≤ ∞`, the incidence operator is injective
-exactly when every smooth section `s` with `D s = 0` vanishing at all the points is zero. The
-condition involves neither the exponent nor the bundle atlas. -/
+/-- **Injectivity through smooth solutions.** Let `1 < p ≤ ∞` be such that the `W^{1,p}` sections
+have continuous representatives. The incidence operator is injective exactly when every smooth
+section `s` with `D s = 0` vanishing at all the points is zero. The condition involves neither the
+exponent nor the bundle atlas. -/
 theorem sobolevLIncidence_injective_iff_forall_contMDiff (hp : 1 < p)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} (x : ι → M) :
     Injective (sobolevLIncidence A hD hDs hc x) ↔

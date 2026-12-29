@@ -31,10 +31,10 @@ the target of `π`.
 ## Perturbation
 
 A bound below for a linear map persists, with any larger constant, for the nearby linear maps. If
-`T` is bounded below, `Q` vanishes on the range of a linear map `T'`, and the range of `D` lies in
-that of `T`, then `‖Q ∘ D‖ ≤ ‖Q‖ ‖T - T'‖ K ‖D‖`. So `Q ∘ D` is small in comparison with `D` when
-`T` and `T'` are close to a common map which is bounded below: the ranges of `T` and `T'` are close,
-and `Q` almost vanishes on that of `T`.
+`T` is antilipschitz with constant `K`, `Q` vanishes on the range of a linear map `T'`, and the
+range of `S` lies in that of `T`, then `‖Q ∘ S‖ ≤ ‖Q‖ ‖T - T'‖ K ‖S‖`. So `Q ∘ S` is small in
+comparison with `S` when `T` and `T'` are close to a common map which is bounded below: the ranges
+of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
 
 ## Main results
 
@@ -42,9 +42,11 @@ and `Q` almost vanishes on that of `T`.
   injective operator with a right inverse.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 * `AntilipschitzWith.eventually_nhds_continuousLinearMap`: a bound below persists nearby.
-* `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ D`.
-* `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`: `Q ∘ D` is small in comparison with
-  `D`, for families `T` and `T'` with the same limit.
+* `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ S`.
+* `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`: `Q ∘ S` is small in comparison with
+  `S`, for families `T` and `T'` with the same limit.
+* `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset_prod`: the same for a family
+  `T (y, z)` on a product, compared with its restriction to the slice `z = z₀`.
 -/
 
 public section
@@ -169,6 +171,21 @@ theorem eventually_norm_comp_le_of_range_subset {Y : Type*} {l : Filter Y} {T T'
     _ ≤ C * (‖T y - T' y‖ * ((K + 1 : ℝ≥0) * ‖S‖)) := by gcongr
     _ = C * (‖T y - T' y‖ * (K + 1 : ℝ≥0)) * ‖S‖ := by ring
     _ ≤ c * ‖S‖ := by gcongr
+
+/-- Let `T` be a family of linear maps on a product, continuous at `(y₀, z₀)` with `T (y₀, z₀)`
+bounded below, and let `Q` be a family of linear maps continuous at `y₀`. For `(y, z)` near
+`(y₀, z₀)`, if `Q y` vanishes on the range of `T (y, z₀)`, then `Q y ∘ S` is small in comparison
+with `S` for the linear maps `S` whose range lies in that of `T (y, z)`. -/
+theorem eventually_norm_comp_le_of_range_subset_prod {Y Z : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Z] {T : Y × Z → E →L[𝕜] F} {Q : Y → F →L[𝕜] G} {y₀ : Y} {z₀ : Z} {K : ℝ≥0}
+    (hT₀ : AntilipschitzWith K (T (y₀, z₀))) (hT : ContinuousAt T (y₀, z₀))
+    (hQ : ContinuousAt Q y₀) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ q in 𝓝 (y₀, z₀), (Q q.1).comp (T (q.1, z₀)) = 0 → ∀ S : D →L[𝕜] F,
+      range S ⊆ range (T q) → ‖(Q q.1).comp S‖ ≤ c * ‖S‖ := by
+  have hbase : Tendsto (fun q : Y × Z ↦ (q.1, z₀)) (𝓝 (y₀, z₀)) (𝓝 (y₀, z₀)) :=
+    (by fun_prop : Continuous fun q : Y × Z ↦ (q.1, z₀)).tendsto (y₀, z₀)
+  exact eventually_norm_comp_le_of_range_subset hT₀ hT.tendsto (hT.tendsto.comp hbase)
+    (hQ.tendsto.comp (continuous_fst.tendsto (y₀, z₀))).norm.isBoundedUnder_le hc
 
 end ContinuousLinearMap
 

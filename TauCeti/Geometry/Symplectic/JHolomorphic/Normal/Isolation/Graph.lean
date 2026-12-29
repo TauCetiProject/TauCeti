@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.Ri
 # Small invariant normal graphs over a pseudoholomorphic curve
 
 Let `f : S → X` be an embedding of a compact Riemann surface in an almost complex manifold `(X, J)`
-which is pseudoholomorphic, with complex normal bundle `N`, and let `Θ` be a smooth map from the
+which is pseudoholomorphic, with complex normal bundle `N`, and let `Θ` be a `C²` map from the
 total space of `N` to `X` which parametrizes a neighbourhood of `f`. Let `x i` be finitely many
 points of `S` such that no nonzero solution of the normal Cauchy–Riemann equation vanishes at all of
 them, for instance points at which the incidence sign of `f` is nonzero. We show that `s = 0` is the
@@ -73,32 +73,6 @@ local notation "hNs" => (f.contMDiffVectorBundle_normalComplexStructure hn J G
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
-omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in
-/-- The projection to the complex normal bundle is injective on the vertical derivatives of `Θ` if
-the projection to the normal space is. -/
-private theorem injective_toNormalFiber_verticalDeriv
-    {Θ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      TotalSpace G (JN).Fiber → X}
-    (hinj : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-      ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v)) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    ∀ y, Function.Injective fun v ↦
-      f.toNormalFiber J hn hdim hJ y (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  refine fun y v w hvw ↦ hinj y ?_
-  have h := congrArg ((JN).fiberEquiv y) hvw
-  simp only at h
-  rwa [f.fiberEquiv_toNormalFiber J hn hdim hJ, f.fiberEquiv_toNormalFiber J hn hdim hJ] at h
-
 /-- The estimate of `TauCeti.eventually_norm_inCoordinates_comp_linearization_le` for the normal
 operator, uniformly over the charts of a finite atlas. -/
 private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
@@ -108,7 +82,7 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
       TotalSpace G (JN).Fiber → X}
     (hΘ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
-      ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) I' ∞ Θ)
+      ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) I' 2 Θ)
     (h0 : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       ∀ y, Θ (zeroSection G (JN).Fiber y) = f y)
@@ -116,7 +90,7 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
       letI := f.normalSpaceVectorBundle hn hdim
       letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
       ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v))
+        f.toNormalFiber J hn hdim hJ y (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v))
     (A : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       FiniteBundleAtlas ℂ S G (JN).Fiber)
@@ -141,14 +115,16 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   have := hNs
   have : FiniteDimensional ℝ G := FiniteDimensional.complexToReal G
+  have hm : (1 : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω) := by simp
+  have : IsManifold 𝓘(ℝ, ℂ) ((1 : ℕ∞ω) + 1) S := .of_le hm
   refine eventually_all.2 fun i ↦
     (A.isCompact_closure_image i).eventually_forall_of_forall_eventually fun z hz ↦ ?_
   obtain ⟨y₀, hy₀, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hz
   have h1 := eventually_norm_inCoordinates_comp_linearization_le (f := f.toContMDiffMap) hf hΘ h0
-    (f.toNormalFiber_mfderiv J hn hdim hJ) (f.contMDiff_toNormalFiber J hn hdim hJ)
+    (f.toNormalFiber_mfderiv J hn hdim hJ) (f.contMDiff_toNormalFiber J hn hm hdim hJ)
     (A.closure_dom_subset_source i hy₀)
     (A.closure_dom_subset_baseSet i hy₀) (hA i hy₀) (f.isImmersion.mfderiv_injective hn y₀)
-    (f.injective_toNormalFiber_verticalDeriv J hn hdim hJ hinj y₀) hε
+    (hinj y₀) hε
   have h2 : Tendsto (fun w : (G × (ℂ →L[ℝ] G)) × ℂ ↦ (w.2, w.1.1, w.1.2))
       (𝓝 (0, A.chart i y₀)) (𝓝 (A.chart i y₀, 0, 0)) :=
     (by fun_prop : Continuous fun w : (G × (ℂ →L[ℝ] G)) × ℂ ↦ (w.2, w.1.1, w.1.2)).tendsto
@@ -156,17 +132,18 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
   have h3 := h2.eventually h1
   simp only [A.preferredChartReading_center] at h3
   filter_upwards [h3] with w hw s hs hs0 hs1 hinv
-  have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) hΘ h0 (by simp) hs
+  have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) (k := 1) hΘ h0 (by norm_num)
+    (by simp) hs
   dsimp only
   rw [A.coord_tangentHom, f.normalCauchyRiemannOperator_toNormalFiber J hn hdim hJ
-    (Eventually.of_forall hf.isPseudoholomorphicAt) ((hξ _).mdifferentiableAt (by simp))]
+    (Eventually.of_forall hf.isPseudoholomorphicAt) ((hξ _).mdifferentiableAt one_ne_zero)]
   exact hw s ((hs _).mdifferentiableAt one_ne_zero) hs0 hs1 (hinv _)
 
 /-- **Small invariant normal graphs through the points are trivial.** Let `f` be an embedded closed
 pseudoholomorphic curve, and let `x i` be finitely many points such that no nonzero smooth solution
-of the normal Cauchy–Riemann equation `D_N ν = 0` vanishes at all of them. Let `Θ` be a smooth map
+of the normal Cauchy–Riemann equation `D_N ν = 0` vanishes at all of them. Let `Θ` be a `C²` map
 from the total space of its complex normal bundle to `X` which is `f` on the zero section and whose
-vertical derivative there is injective modulo the tangent planes of `f`, such as the parametrization
+vertical derivative there, projected to the normal bundle, is injective, such as the parametrization
 of a tubular neighbourhood. If a `C¹` section `s` of the normal bundle has small coordinates and
 first derivatives in the charts of a suitable atlas, its graph `y ↦ Θ (s y)` has `J`-invariant
 tangent planes, and `s` vanishes at the points `x i`, then `s = 0`. -/
@@ -184,7 +161,7 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
       TotalSpace G (JN).Fiber → X}
     (hΘ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
-      ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) I' ∞ Θ)
+      ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) I' 2 Θ)
     (h0 : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       ∀ y, Θ (zeroSection G (JN).Fiber y) = f y)
@@ -192,7 +169,7 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
       letI := f.normalSpaceVectorBundle hn hdim
       letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
       ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v)) :
+        f.toNormalFiber J hn hdim hJ y (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v)) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∃ A : FiniteBundleAtlas ℂ S G (JN).Fiber, ∃ r > 0, ∀ s : Π y, (JN).Fiber y,
@@ -208,6 +185,8 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
   have := hNs
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   have : FiniteDimensional ℝ G := FiniteDimensional.complexToReal G
+  have hm : (1 : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω) := by simp
+  have : IsManifold 𝓘(ℝ, ℂ) ((1 : ℕ∞ω) + 1) S := .of_le hm
   -- An atlas each of whose charts is mapped into a single chart of `X`.
   obtain ⟨A, hA⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := ℂ) (F := G)
     (V := (JN).Fiber) (fun b ↦ f ⁻¹' (extChartAt I' (f b)).source)
@@ -227,13 +206,14 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
   obtain ⟨r, hr, hQr⟩ := Metric.eventually_nhds_iff.1
     (f.eventually_norm_coord_normalCauchyRiemannOperator_le J hn hdim hJ hf hΘ h0 hinj A hA hε)
   refine ⟨A, r, hr, fun s hs hsr hinv hsx ↦ ?_⟩
-  have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) hΘ h0 (by simp) hs
+  have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) (k := 1) hΘ h0 (by norm_num)
+    (by simp) hs
   have hs' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1
       (fun y ↦ TotalSpace.mk' G y (f.toNormalFiber J hn hdim hJ y
         (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y (s y)))) := fun y ↦
     ContMDiffAt.clm_bundle_apply
       (E₁ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I'))
-      ((f.contMDiff_toNormalFiber J hn hdim hJ y).of_le (by simp)) (hξ y)
+      (f.contMDiff_toNormalFiber J hn hm hdim hJ y) (hξ y)
   have hzero := hrig _ hs' (fun i ↦ by simp only [hsx i, map_zero])
     fun i z hz ↦ hQr (y := (A.coord i s z, fderiv ℝ (A.coord i s) z))
       (by
@@ -241,7 +221,6 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
         exact max_lt (hsr i z (subset_closure hz)).1 (hsr i z (subset_closure hz)).2)
       i z (subset_closure hz) s hs rfl rfl hinv
   funext y
-  exact f.injective_toNormalFiber_verticalDeriv J hn hdim hJ hinj y
-    ((congrFun hzero y).trans (by simp only [Pi.zero_apply, map_zero]))
+  exact hinj y ((congrFun hzero y).trans (by simp only [Pi.zero_apply, map_zero]))
 
 end TauCeti.SmoothEmbedding

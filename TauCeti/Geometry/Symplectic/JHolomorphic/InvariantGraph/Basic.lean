@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.LowerBound
@@ -22,11 +23,11 @@ Cauchy–Riemann equation `df ∘ j = J ∘ df`, and let `σ` be a function whic
 point, with a small one-jet there. Suppose that the tangent plane of the graph `z ↦ Ψ (z, σ z)` at
 the point is invariant under `J`. The graph need not solve the Cauchy–Riemann equation: its defect
 is a linear map with values in its tangent plane. This plane is close to that of `z ↦ Ψ (z, 0)`, so
-the defect is almost annihilated by any linear maps `Q z` which vanish on the tangent planes of
-`z ↦ Ψ (z, 0)`. On the other hand the defect is a `C¹` function of the one-jet of `σ` which
-vanishes for `σ = 0`, and its derivative there is the linearized Cauchy–Riemann operator in the
-direction of `ξ z = ∂_v Ψ (z, 0) (σ z)`. Hence `Q` applied to the linearized operator on `ξ` is
-bounded by a small multiple of the one-jet of `σ`
+the defect is almost annihilated by any linear maps `Q z`, continuous in `z` at the base point,
+which vanish on the tangent planes of `z ↦ Ψ (z, 0)`. On the other hand the defect is a `C¹`
+function of the one-jet of `σ` which vanishes for `σ = 0`, and its derivative there is the
+linearized Cauchy–Riemann operator in the direction of `ξ z = ∂_v Ψ (z, 0) (σ z)`. Hence `Q` applied
+to the linearized operator on `ξ` is bounded by a small multiple of the one-jet of `σ`
 (`TauCeti.eventually_norm_comp_cauchyRiemannLinearization_le`).
 
 ## Main results
@@ -103,29 +104,18 @@ private theorem hasDerivAt_graphDefect_smul (j : U →L[ℝ] U) {J : V → V →
       (fderiv ℝ (graphDefect j J Ψ) (z, 0, 0) (0, v, a)) 0 := by
   have hE : DifferentiableAt ℝ (graphDefect j J Ψ) (z, 0, 0) :=
     (contDiffAt_graphDefect j hΨ hJ).differentiableAt (by norm_num)
-  have hline : HasDerivAt (fun t : ℝ ↦ ((z, t • v, t • a) : U × G × (U →L[ℝ] G))) (0, v, a) 0 := by
-    simpa using HasDerivAt.prodMk (hasDerivAt_const (0 : ℝ) z)
-      (HasDerivAt.prodMk ((hasDerivAt_id (0 : ℝ)).smul_const v)
-        ((hasDerivAt_id (0 : ℝ)).smul_const a))
-  refine HasFDerivAt.comp_hasDerivAt (l := graphDefect j J Ψ) (0 : ℝ) ?_ hline
-  simpa using hE.hasFDerivAt
+  simpa [HasLineDerivAt] using hE.hasFDerivAt.hasLineDerivAt (0, v, a)
 
-/-- The derivative at `t = 0` of the family of graphs `y ↦ Ψ (y, t σ y)`. -/
+/-- The derivative at `t = 0` of the family of graphs `y ↦ Ψ (y, t σ y)`, a line derivative of
+`Ψ`. -/
 private theorem fderiv_smul_graph_eventuallyEq {Ψ : U × G → V} {z : U}
     (hΨ : ContDiffAt ℝ 2 Ψ (z, 0)) (σ : U → G) :
     (fun y ↦ fderiv ℝ (fun t : ℝ ↦ Ψ (y, t • σ y)) 0 1) =ᶠ[𝓝 z]
       fun y ↦ fderiv ℝ Ψ (y, 0) (0, σ y) := by
   have hc : Tendsto (fun y : U ↦ (y, (0 : G))) (𝓝 z) (𝓝 (z, 0)) :=
     (by fun_prop : Continuous fun y : U ↦ (y, (0 : G))).tendsto z
-  filter_upwards [hc.eventually ((hΨ.eventually (by simp)).mono
-    fun _ h ↦ h.differentiableAt (by norm_num))] with y hy
-  have hl : HasDerivAt (fun t : ℝ ↦ ((y, t • σ y) : U × G)) (0, σ y) 0 := by
-    simpa using HasDerivAt.prodMk (hasDerivAt_const (0 : ℝ) y)
-      ((hasDerivAt_id (0 : ℝ)).smul_const (σ y))
-  have : HasDerivAt (fun t : ℝ ↦ Ψ (y, t • σ y)) (fderiv ℝ Ψ (y, 0) (0, σ y)) 0 := by
-    refine HasFDerivAt.comp_hasDerivAt (l := Ψ) (0 : ℝ) ?_ hl
-    simpa using hy.hasFDerivAt
-  simpa using this.deriv
+  filter_upwards [hc.eventually (hΨ.eventually_differentiableAt one_le_two)] with y hy
+  simpa [lineDeriv] using (hy.hasFDerivAt.hasLineDerivAt (0, σ y)).lineDeriv
 
 /-- `fderiv_graphDefect_apply` for a function `σ` which is `C²` at `z`. -/
 private theorem fderiv_graphDefect_apply_of_contDiffAt (j : U →L[ℝ] U) {J : V → V →L[ℝ] V}
@@ -151,8 +141,7 @@ private theorem fderiv_graphDefect_apply_of_contDiffAt (j : U →L[ℝ] U) {J : 
     have hc : Tendsto (fun t : ℝ ↦ (z, t • σ z)) (𝓝 0) (𝓝 (z, (0 : G))) := by
       have : Continuous fun t : ℝ ↦ (z, t • σ z) := by fun_prop
       simpa using this.tendsto 0
-    filter_upwards [hc.eventually ((hΨ.eventually (by simp)).mono
-      fun _ h ↦ h.differentiableAt (by norm_num))] with t ht
+    filter_upwards [hc.eventually (hΨ.eventually_differentiableAt one_le_two)] with t ht
     have h := cauchyRiemannOperator_graph (j := j) (J := J) (σ := fun y ↦ t • σ y) ht
       (hσd.const_smul t)
     rwa [fderiv_fun_const_smul hσd] at h
@@ -193,22 +182,8 @@ private theorem fderiv_graphDefect_apply (j : U →L[ℝ] U) {J : V → V →L[�
   ext v
   simp only [cauchyRiemannLinearization_apply, hξ hτ, hξ hσ.hasFDerivAt, hτz]
 
-omit [NormedSpace ℝ G] in
-/-- `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset` for a continuous family
-`T (z, p)`, compared with its restriction to `p = 0`. -/
-private theorem eventually_norm_comp_le_of_base_eq_zero [FiniteDimensional ℝ U]
-    {T : U × G → U →L[ℝ] V} {Q : U → V →L[ℝ] W} {z₀ : U} (hT : ContinuousAt T (z₀, 0))
-    (hinj : Function.Injective (T (z₀, 0))) (hQ : ContinuousAt Q z₀) {c : ℝ} (hc : 0 < c) :
-    ∀ᶠ q : U × G in 𝓝 (z₀, 0), (Q q.1).comp (T (q.1, 0)) = 0 → ∀ D : U →L[ℝ] V,
-      range D ⊆ range (T q) → ‖(Q q.1).comp D‖ ≤ c * ‖D‖ := by
-  obtain ⟨K, -, hK⟩ := (T (z₀, 0)).injective_iff_antilipschitz.1 hinj
-  have hbase : Tendsto (fun q : U × G ↦ ((q.1, 0) : U × G)) (𝓝 (z₀, 0)) (𝓝 (z₀, 0)) :=
-    (by fun_prop : Continuous fun q : U × G ↦ ((q.1, 0) : U × G)).tendsto (z₀, 0)
-  exact eventually_norm_comp_le_of_range_subset hK hT.tendsto (hT.tendsto.comp hbase)
-    (hQ.tendsto.comp (continuous_fst.tendsto (z₀, (0 : G)))).norm.isBoundedUnder_le hc
-
 /-- The combination of the two estimates of `ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero`
-and `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`. -/
+and `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset_prod`. -/
 private theorem norm_comp_le_of_norm_sub_le {Q : V →L[ℝ] W} {D D' : U →L[ℝ] V} {B C ε n N : ℝ}
     (hε : 0 < ε) (hC : 0 < C) (hB : 0 < B) (hQ : ‖Q‖ ≤ C)
     (hQD : ‖Q.comp D‖ ≤ ε / (2 * B) * ‖D‖)
@@ -278,10 +253,10 @@ theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional �
     continuous_fst.tendsto _
   have hΨd : ∀ᶠ q : U × G × (U →L[ℝ] G) in 𝓝 (z₀, 0, 0), DifferentiableAt ℝ Ψ (q.1, q.2.1) :=
     ((by fun_prop : Continuous fun q : U × G × (U →L[ℝ] G) ↦ (q.1, q.2.1)).tendsto
-      (z₀, 0, 0)).eventually
-      ((hΨ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by norm_num))
-  filter_upwards [eventually_norm_comp_le_of_base_eq_zero
-      (contDiffAt_graphFDeriv (q := (z₀, 0, 0)) hΨ).continuousAt hinj hQ
+      (z₀, 0, 0)).eventually (hΨ.eventually_differentiableAt one_le_two)
+  obtain ⟨K, -, hK⟩ := (T (z₀, 0, 0)).toLinearMap.injective_iff_antilipschitz.1 hinj
+  have hTc : ContinuousAt T (z₀, 0, 0) := (contDiffAt_graphFDeriv (q := (z₀, 0, 0)) hΨ).continuousAt
+  filter_upwards [eventually_norm_comp_le_of_range_subset_prod (D := U) hK hTc hQ
       (by positivity : 0 < ε / (2 * B)),
     (contDiffAt_graphDefect (q := (z₀, 0, 0)) j hΨ hJ).eventually_norm_fderiv_sub_le_of_apply_zero
       hη,
@@ -294,10 +269,10 @@ theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional �
   rw [fderiv_graph hΨq hσ] at hmaps
   obtain ⟨hdiff, hEB⟩ := hEq ((hE0 hΨz).symm.trans hholz)
   -- By invariance the defect takes values in the tangent plane of the graph.
-  have hQE := hQD (by rw [← hQz, hT0 hΨz]; rfl) (E (z, σ z, fderiv ℝ σ z)) <| by
+  have hQE := hQD (by rw [← hQz, hT0 hΨz]) (E (z, σ z, fderiv ℝ σ z)) <| by
     rintro _ ⟨w, rfl⟩
     obtain ⟨k, hk⟩ := hmaps ⟨w, rfl⟩
-    exact ⟨j w - k, by rw [map_sub, hk]; simp [E, graphDefect]⟩
+    exact ⟨j w - k, by rw [map_sub, hk]; simp [T, E, graphDefect]⟩
   rw [← fderiv_graphDefect_apply j hz.1 hz.2 hσ]
   rw [dist_eq_norm] at hQ1
   exact norm_comp_le_of_norm_sub_le hε hC hB (by linarith [norm_le_norm_add_norm_sub' (Q z) (Q z₀)])

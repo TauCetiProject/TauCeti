@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.MetricSpace.Antilipschitz
+import Mathlib.Analysis.Normed.Group.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Normed.Operator.LowerBound
@@ -136,7 +137,8 @@ theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le {A : X → E �
   refine ⟨K + K * (B * K), by positivity, ?_⟩
   filter_upwards [hA.continuousAt.eventually
       (hK₀.eventually_nhds_continuousLinearMap (lt_add_one K₀)),
-    hA.eventually_norm_fderiv_sub_lt one_pos, hA.eventually (by simp)] with z hz hz1 hAz σ hσ
+    (hA.continuousAt_fderiv one_ne_zero).eventually (eventually_norm_sub_lt _ one_pos),
+    hA.eventually_differentiableAt le_rfl] with z hz hz1 hAz σ hσ
   -- `A z` is bounded below uniformly in `z`.
   have hlow (v : E) : ‖v‖ ≤ K * ‖A z v‖ := (A z).bound_of_antilipschitz hz v
   have hBz : ‖fderiv 𝕜 A z‖ ≤ B := by
@@ -148,7 +150,7 @@ theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le {A : X → E �
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ (hlow _).trans ?_
     have h : A z (fderiv 𝕜 σ z w) =
         fderiv 𝕜 (fun y ↦ A y (σ y)) z w - fderiv 𝕜 A z w (σ z) := by
-      rw [fderiv_clm_apply (hAz.differentiableAt one_ne_zero) hσ]
+      rw [fderiv_clm_apply hAz hσ]
       simp
     have h1 : ‖A z (fderiv 𝕜 σ z w)‖ ≤ (b + B * (K * a)) * ‖w‖ := by
       rw [h]

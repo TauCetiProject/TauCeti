@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 
@@ -147,7 +146,8 @@ theorem ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero {g : E₁ × E₂
     (by fun_prop : Continuous fun x : E₁ × E₂ ↦ ((x.1, 0) : E₁ × E₂)).tendsto (p₀, 0)
   have hstrict := (hg.hasStrictFDerivAt_fderiv one_ne_zero).isLittleO.def hη
   filter_upwards [(tendsto_id.prodMk_nhds hbase).eventually hstrict,
-    hbase.eventually (hg.eventually_norm_fderiv_sub_lt hη)] with ⟨p, q⟩ hs h1 h0
+    hbase.eventually ((hg.continuousAt_fderiv one_ne_zero).eventually
+      (eventually_norm_sub_lt _ hη))] with ⟨p, q⟩ hs h1 h0
   simp only [id_eq] at hs h1 h0 ⊢
   have hq : ‖((0, q) : E₁ × E₂)‖ = ‖q‖ := by simp [Prod.norm_def]
   have hgr : ‖g (p, q) - D (0, q)‖ ≤ η * ‖q‖ := by
