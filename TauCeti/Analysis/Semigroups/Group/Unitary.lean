@@ -127,6 +127,23 @@ theorem norm_map (hU : U.IsUnitary) (t : ℝ) (x : H) : ‖U t x‖ = ‖x‖ :=
   rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
   exact_mod_cast h
 
+/-- Uniform norm bound on matrix elements `⟪U s x, C (V r y)⟫` of a bounded operator `C`
+sandwiched between two unitary strongly continuous groups. -/
+theorem norm_inner_apply_apply_le {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    {U : StronglyContinuousGroup E} (hU : U.IsUnitary)
+    {V : StronglyContinuousGroup F} (hV : V.IsUnitary)
+    (C : F →L[ℂ] E) (x : E) (y : F) (s r : ℝ) :
+    ‖⟪U s x, C (V r y)⟫_ℂ‖ ≤ ‖C‖ * (‖x‖ * ‖y‖) :=
+  calc ‖⟪U s x, C (V r y)⟫_ℂ‖
+      ≤ ‖U s x‖ * ‖C (V r y)‖ := norm_inner_le_norm _ _
+    _ ≤ ‖x‖ * (‖C‖ * ‖y‖) := by
+        rw [hU.norm_map]
+        exact mul_le_mul_of_nonneg_left
+          ((C.le_opNorm _).trans_eq (by rw [hV.norm_map]))
+          (norm_nonneg _)
+    _ = ‖C‖ * (‖x‖ * ‖y‖) := by ring
+
 /-- Every operator of a unitary strongly continuous group is an isometry. -/
 theorem isometry (hU : U.IsUnitary) (t : ℝ) : Isometry (U t) :=
   AddMonoidHomClass.isometry_of_norm _ (hU.norm_map t)

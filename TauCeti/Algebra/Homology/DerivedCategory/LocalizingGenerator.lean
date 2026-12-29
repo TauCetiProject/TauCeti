@@ -11,7 +11,8 @@ import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.CategoryTheory.Functor.OfSequence
 import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.Single.Homology
+import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
+import TauCeti.Algebra.Homology.Single.Coproduct
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Triangulated.Telescope
 
@@ -81,22 +82,19 @@ private theorem exists_epi_homologyFunctor_map_localizingClosure
   let L := (P.map (singleFunctor A 0)).localizingClosure
   let K := Q.objPreimage Y
   choose J G π hG hπ using fun n : ℤ ↦ hP (K.cycles n)
-  let F (n : ℤ) : CochainComplex A ℤ := (HomologicalComplex.single A (.up ℤ) n).obj (∐ G n)
-  let f (n : ℤ) : F n ⟶ K := HomologicalComplex.mkHomFromSingle (π n ≫ K.iCycles n) (by simp)
+  let E := HomologicalComplex.graded (.up ℤ) fun n ↦ ∐ G n
   have : L.IsClosedUnderColimitsOfShape (Discrete ℤ) :=
     .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
   have : HasCoproductsOfShape ℤ A :=
     hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  refine ⟨∐ fun n ↦ Q.obj (F n), Sigma.desc fun n ↦ Q.map (f n) ≫ (Q.objObjPreimageIso Y).hom,
-    L.prop_colimit _ fun n ↦ localizingClosure_Q_obj_single_sigma n.as (hG n.as), fun n ↦ ?_⟩
-  have : Epi ((homologyFunctor A n).map (Q.map (f n))) :=
-    (epi_homologyFunctor_map_Q_map_iff (f n) n).2 (K.epi_homologyMap_mkHomFromSingle (π n))
-  have : Epi ((homologyFunctor A n).map (Q.map (f n) ≫ (Q.objObjPreimageIso Y).hom)) := by
+  refine ⟨Q.obj E, Q.map (K.fromGraded π) ≫ (Q.objObjPreimageIso Y).hom, ?_, fun n ↦ ?_⟩
+  · exact L.prop_of_isColimit (isColimitOfPreserves Q
+      (HomologicalComplex.isColimitCofanSingleOfDEqZero E fun _ _ ↦ rfl))
+      fun n ↦ localizingClosure_Q_obj_single_sigma n.as (hG n.as)
+  · have : Epi ((homologyFunctor A n).map (Q.map (K.fromGraded π))) :=
+      (epi_homologyFunctor_map_Q_map_iff _ n).2 (K.epi_homologyMap_fromGraded π n)
     rw [Functor.map_comp]
     infer_instance
-  refine epi_of_epi_fac (f := (homologyFunctor A n).map (Sigma.ι (fun n ↦ Q.obj (F n)) n))
-    (h := (homologyFunctor A n).map (Q.map (f n) ≫ (Q.objObjPreimageIso Y).hom)) ?_
-  rw [← Functor.map_comp, Sigma.ι_comp_desc]
 
 /-- Every object of the derived category has a morphism that is zero on homology and has its cone in
 the localizing closure of a class `P`, if every object of `A` is a quotient of a coproduct of
