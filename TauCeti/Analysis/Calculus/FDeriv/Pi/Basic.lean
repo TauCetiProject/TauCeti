@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
@@ -84,9 +85,10 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
     rw [ContinuousLinearMap.single_apply, Pi.update_eq_sub_add_single i y x, Pi.single_sub]
     abel
   have hlim : Tendsto (update y i) (𝓝[t] (y i)) (𝓝[s] y) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun _ hx ↦ hst hx⟩
-    have hc : Continuous (update y i) := continuous_const.update i continuous_id
-    simpa using (hc.tendsto (y i)).mono_left nhdsWithin_le_nhds
+    simpa only [update_eq_self] using
+      (continuous_const.update i continuous_id :
+        Continuous (update y i)).continuousWithinAt (x := y i)
+        |>.tendsto_nhdsWithin hst
   refine (?_ : HasFDerivWithinAt (fun x => f (update y i x))
     (f'.comp (ContinuousLinearMap.single 𝕜 E i)) t (y i)).differentiableWithinAt
   rw [hasFDerivWithinAt_iff_isLittleOTVS]
@@ -237,12 +239,8 @@ differentiable both sides vanish, so no differentiability is assumed. -/
 theorem fderiv_apply_single_eq_of_comp_swap {f : (ι → E) → F} {i j : ι} {μ : ι → E}
     (hf : (fun ν ↦ f (ν ∘ Equiv.swap i j)) =ᶠ[𝓝 μ] f) (hμ : μ i = μ j) (c : E) :
     fderiv 𝕜 f μ (Pi.single i c) = fderiv 𝕜 f μ (Pi.single j c) := by
-  have hμσ : μ ∘ Equiv.swap i j = μ := by
-    funext k
-    rw [Function.comp_apply, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
   have h := fderiv_comp_perm_apply_single (𝕜 := 𝕜) (σ := Equiv.swap i j) hf i c
-  rwa [hμσ, Equiv.swap_apply_left] at h
+  rwa [comp_swap_eq_self_iff.mpr hμ, Equiv.swap_apply_left] at h
 
 /-- The product of the partial derivatives of a function locally invariant under a permutation `σ`
 of coordinates near `μ` is the same at `μ ∘ σ` as at `μ`. -/
