@@ -208,7 +208,7 @@ variable {T T' : Over S} {E₁ : EllipticCurveGeom T.left} {E₂ : EllipticCurve
 Let `P` be a point of `E` of exact order `N`, and let `E₁` be the base change of `E` to a scheme `T`
 over `S`. The balanced `Γ₁(N)`-structures on `E₁` whose first point is the base change of `P` are
 the morphisms over `S` from `T` to the scheme of generators of `E[N]/⟨P⟩`: a structure corresponds
-to the morphism given by its second point (`liftsEquiv_left_comp`). -/
+to the morphism given by its second point (`liftsEquiv_apply_left_comp`). -/
 noncomputable def liftsEquiv :
     {α : E₁.BalancedGammaOneStructure N // α.point = pointsPullback hg₁ h₁ P} ≃
       (T ⟶ hP.quotient.toEllipticCurveGeom.generatorScheme hP.dualKernel N) where
@@ -236,7 +236,7 @@ noncomputable def liftsEquiv :
 /-- The morphism attached to a balanced structure on `E₁`, followed by the inclusion of the scheme
 of generators in `E/⟨P⟩`, is the second point of the structure followed by the morphism `m` between
 the quotients compatible with `g₁`. -/
-theorem liftsEquiv_left_comp
+theorem liftsEquiv_apply_left_comp
     (α : {α : E₁.BalancedGammaOneStructure N // α.point = pointsPullback hg₁ h₁ P})
     {m : α.val.isOfExactOrder.quotient.carrier ⟶ hP.quotient.carrier}
     (hm : α.val.isOfExactOrder.quotient.π ≫ m = g₁ ≫ hP.quotient.π) :
@@ -259,7 +259,7 @@ theorem liftsEquiv_symm_apply_dualPoint_left_comp
       g₁ ≫ hP.quotient.π) :
     ((liftsEquiv hg₁ h₁ hP).symm y).val.dualPoint.left ≫ m =
       (y ≫ generatorSchemeι _ _ _).left := by
-  rw [← liftsEquiv_left_comp hg₁ h₁ hP _ hm, Equiv.apply_symm_apply, Over.comp_left,
+  rw [← liftsEquiv_apply_left_comp hg₁ h₁ hP _ hm, Equiv.apply_symm_apply, Over.comp_left,
     Scheme.IdealSheafData.subschemeOverι_left]
 
 /-- **Naturality of `liftsEquiv`**: along a morphism `k : T' ⟶ T` of schemes over `S`, the morphism
@@ -288,8 +288,8 @@ theorem liftsEquiv_pullback {g₂ : E₂.carrier ⟶ E.carrier}
   refine (cancel_mono (generatorSchemeι _ _ _)).mp ?_
   ext1
   rw [Over.comp_left, Over.comp_left, Over.comp_left, Category.assoc,
-    Scheme.IdealSheafData.subschemeOverι_left, liftsEquiv_left_comp hg₁ h₁ hP α hm₁,
-    liftsEquiv_left_comp hg₂ h₂ hP ⟨_, hα⟩ (m := m₂ ≫ m₁)
+    Scheme.IdealSheafData.subschemeOverι_left, liftsEquiv_apply_left_comp hg₁ h₁ hP α hm₁,
+    liftsEquiv_apply_left_comp hg₂ h₂ hP ⟨_, hα⟩ (m := m₂ ≫ m₁)
       (by rw [reassoc_of% hm₂, hm₁, reassoc_of% hlg])]
   exact α.val.pullback_dualPoint_left_comp_assoc hl hl₀ hm₂ m₁
 

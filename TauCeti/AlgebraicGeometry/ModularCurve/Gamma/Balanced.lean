@@ -187,7 +187,7 @@ noncomputable def balancedGammaOneLiftsEquiv (T : Over X.base) :
 of generators in `E/⟨P⟩`, is the second point of the structure followed by the morphism `m` between
 the quotients compatible with the projection `E_T ⟶ E`. -/
 @[reassoc]
-theorem balancedGammaOneLiftsEquiv_left_comp (T : Over X.base)
+theorem balancedGammaOneLiftsEquiv_apply_left_comp (T : Over X.base)
     (α : {α : (balancedGammaOne B N).obj (op (X.baseChangeFunctor.obj T)) //
       (balancedGammaOneToGammaOne B N).app _ α =
         (gammaOne B N).map (X.baseChangeFunctorHom T).op β})
@@ -201,7 +201,7 @@ theorem balancedGammaOneLiftsEquiv_left_comp (T : Over X.base)
       (balancedGammaOneEquiv _ α.val).dualPoint.left ≫ m :=
   -- the value of `balancedGammaOneLiftsEquiv` at `α` is that of `liftsEquiv` at the balanced
   -- structure of `α`, by definition
-  EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_left_comp _ _ _
+  EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_apply_left_comp _ _ _
     ⟨balancedGammaOneEquiv _ α.val, _⟩ hm
 
 /-- The second point of the balanced structure on `E_T` attached to a morphism `y` from `T` to the
@@ -219,7 +219,7 @@ theorem balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp (T : Over X.ba
     (balancedGammaOneEquiv _ ((balancedGammaOneLiftsEquiv X β T).symm y).val).dualPoint.left ≫ m =
       y.left ≫ ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
         (gammaOneEquiv X β).property.dualKernel N).subschemeι := by
-  rw [← balancedGammaOneLiftsEquiv_left_comp X β T _ hm, Equiv.apply_symm_apply]
+  rw [← balancedGammaOneLiftsEquiv_apply_left_comp X β T _ hm, Equiv.apply_symm_apply]
 
 /-- The correspondence `balancedGammaOneLiftsEquiv` is natural in `T`. -/
 theorem balancedGammaOneLiftsEquiv_map {T T' : Over X.base} (k : T' ⟶ T)
