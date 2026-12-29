@@ -127,8 +127,8 @@ theorem one_point_rule_eq_convs :
   rw [convs_one, Fin.sum_univ_one, christoffelNumber_one_eq, zeros_one_eq]
   norm_num
 
-/-- The Stieltjes transform of the two-point Gauss rule at `3` is `-2/5`. The nodes
-`(18 ± √79) / 7` are not needed: the value is read off the second convergent. -/
+/-- The Stieltjes transform at `3` of the two-point Gauss rule, whose nodes are `(18 ± √79) / 7`,
+is `-2/5`. -/
 theorem two_point_rule_eq :
     ∑ i, (christoffelNumber specMeasure 2 i : ℂ) / (3 - zeros specMeasure 2 i) = -2 / 5 := by
   have hz : aeval (3 : ℂ) (monic specMeasure 2) ≠ 0 := by

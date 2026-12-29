@@ -46,10 +46,12 @@ and the weights are positive.
 * `Polynomial.recurrenceFunctional_mul_monicThreeTerm_eq_zero`: `L(q p_n) = 0` for `deg q < n`.
 * `Polynomial.recurrenceFunctional_monicThreeTerm_mul_monicThreeTerm`:
   `L(p_m p_n) = δ_{mn} β₁ ⋯ β_n`.
-* `Polynomial.apply_monicThreeTerm_divByMonic_X_sub_C`,
-  `Polynomial.recurrenceFunctional_monicThreeTerm_divByMonic_X_sub_C`: applying `L` in the variable
-  `x` to the divided difference `(p_n(x) - p_n(z)) / (x - z)` gives the value `p_n^{(0)}(z)` of the
-  corecursive polynomial.
+* `Polynomial.apply_monicThreeTerm_divByMonic_X_sub_C`: any linear functional `Λ` with `Λ(p_j) = 0`
+  for `0 < j < n`, applied in the variable `x` to the divided difference
+  `(p_n(x) - p_n(z)) / (x - z)`, gives `Λ(1) p_n^{(0)}(z)`, with `p_n^{(0)}` the corecursive
+  polynomial.
+* `Polynomial.recurrenceFunctional_monicThreeTerm_divByMonic_X_sub_C`: for the functional `L` of
+  the recurrence, the value is `p_n^{(0)}(z)`.
 * `Polynomial.recurrenceFunctional_mul_self_pos`: `L(q²) > 0` for `q ≠ 0` when `β_k > 0` for
   `1 ≤ k ≤ deg q`.
 * `Polynomial.recurrenceFunctional_eq_sum_mul_eval`: if `p_n = ∏ (X - x_i)` with distinct `x_i`,

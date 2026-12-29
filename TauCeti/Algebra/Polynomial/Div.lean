@@ -68,6 +68,8 @@ every `b : R`, with no centrality assumption on `b`.
   coefficients of the quotient as sums over `k < deg p`.
 * `Polynomial.C_divByMonic_X_sub_C`: the quotient of a constant by `X - z` is `0`.
 * `Polynomial.X_sub_C_mul_divByMonic_X_sub_C`: the quotient of `(X - a) q` by `X - z`.
+* `Polynomial.sub_mul_eval_divByMonic_X_sub_C`: the value at `y` of the quotient of `p` by `X - x`,
+  multiplied by `y - x`, is `p(y) - p(x)`.
 * `Polynomial.eval_divByMonic_X_sub_C_comm`: the value at `y` of the quotient of `p` by `X - x`,
   the divided difference `(p(y) - p(x)) / (y - x)`, is symmetric in `x` and `y`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
@@ -216,6 +218,13 @@ theorem natDegree_modByMonic_X_pow_sub_X_lt (f : R[X]) {n : ℕ} (hn : 1 < n) :
     rw [h1, natDegree_one] at this
     omega
   simpa only [natDegree_X_pow_sub_X hn] using natDegree_modByMonic_lt f hm h1
+
+/-- The quotient of a constant polynomial by `X - z` is `0`. -/
+@[simp]
+theorem C_divByMonic_X_sub_C (a z : R) : C a /ₘ (X - C z) = 0 := by
+  nontriviality R
+  exact (divByMonic_eq_zero_iff (monic_X_sub_C z)).2
+    (degree_C_le.trans_lt (by rw [degree_X_sub_C]; exact zero_lt_one))
 
 section RightDiv
 
@@ -562,13 +571,6 @@ theorem dvd_eval_self_iff {a : R} {p : R[X]} : a ∣ p.eval a ↔ a ∣ p.coeff 
   rw [sub_zero, ← coeff_zero_eq_eval_zero] at h
   exact dvd_iff_dvd_of_dvd_sub h
 
-/-- The quotient of a constant polynomial by `X - z` is `0`. -/
-@[simp]
-theorem C_divByMonic_X_sub_C (a z : R) : C a /ₘ (X - C z) = 0 := by
-  nontriviality R
-  exact (divByMonic_eq_zero_iff (monic_X_sub_C z)).2
-    (degree_C_le.trans_lt (by rw [degree_X_sub_C]; exact zero_lt_one))
-
 /-- The quotient of `(X - a) q` by `X - z` is `q` plus `z - a` times the quotient of `q` by
 `X - z`. -/
 theorem X_sub_C_mul_divByMonic_X_sub_C (q : R[X]) (a z : R) :
@@ -579,15 +581,18 @@ theorem X_sub_C_mul_divByMonic_X_sub_C (q : R[X]) (a z : R) :
   rw [h, add_divByMonic, smul_divByMonic, mul_divByMonic_cancel_left _ (monic_X_sub_C z),
     smul_eq_C_mul]
 
+/-- **The quotient of `p` by `X - x` is a divided difference**: `y - x` times its value at `y` is
+`p(y) - p(x)`. -/
+theorem sub_mul_eval_divByMonic_X_sub_C (p : R[X]) (x y : R) :
+    (y - x) * (p /ₘ (X - C x)).eval y = p.eval y - p.eval x := by
+  have h := congrArg (eval y) (modByMonic_add_div p (X - C x))
+  exact eq_sub_of_add_eq' (by simpa [modByMonic_X_sub_C_eq_C_eval] using h)
+
 /-- **The divided difference is symmetric**: the value at `y` of the quotient of `p` by `X - x`,
 which is `(p(y) - p(x)) / (y - x)` when `y - x` is invertible, equals the value at `x` of the
 quotient of `p` by `X - y`. -/
 theorem eval_divByMonic_X_sub_C_comm (p : R[X]) (x y : R) :
     (p /ₘ (X - C x)).eval y = (p /ₘ (X - C y)).eval x := by
-  have hsub (q : R[X]) (z w : R) :
-      (w - z) * (q /ₘ (X - C z)).eval w = q.eval w - q.eval z := by
-    have h := congrArg (eval w) (modByMonic_add_div q (X - C z))
-    exact eq_sub_of_add_eq' (by simpa [modByMonic_X_sub_C_eq_C_eval] using h)
   have hX (q : R[X]) (z w : R) :
       (X * q /ₘ (X - C z)).eval w = q.eval w + z * (q /ₘ (X - C z)).eval w := by
     simpa using congrArg (eval w) (X_sub_C_mul_divByMonic_X_sub_C q 0 z)
@@ -596,7 +601,7 @@ theorem eval_divByMonic_X_sub_C_comm (p : R[X]) (x y : R) :
   | add p q hp hq => rw [add_divByMonic, add_divByMonic, eval_add, eval_add, hp, hq]
   | monomial n a ih =>
     rw [show C a * X ^ (n + 1) = X * (C a * X ^ n) by ring, hX, hX]
-    linear_combination x * ih + hsub (C a * X ^ n) y x
+    linear_combination x * ih + sub_mul_eval_divByMonic_X_sub_C (C a * X ^ n) y x
 
 /-- If `q ≡ Φ a` modulo `t`, the remainder of `q` modulo the monic `Φ` is divisible by `t`. -/
 theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)

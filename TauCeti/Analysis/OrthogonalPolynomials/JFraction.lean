@@ -50,10 +50,10 @@ satisfy it for `n` up to the number of points of the support.
   `Σ_i w_i p_n / (X - x_i) = μ(ℝ) p_n^{(0)}`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber_div_eq_convs_of_le_encard`: the partial
   fraction expansion of the `n`-th convergent of the J-fraction, over any field containing `ℝ`.
-* `TauCeti.OrthogonalPolynomials.integral_inv_sub_gaussMeasure_of_le_encard`: the same for the
-  Stieltjes transform of the Gauss measure.
-* `TauCeti.OrthogonalPolynomials.integral_inv_sub_of_encard_eq`: the Stieltjes transform of a
-  measure with exactly `n` points in its support is `μ(ℝ) F_n`.
+* `TauCeti.OrthogonalPolynomials.integral_inv_sub_gaussMeasure_eq_convs_of_le_encard`: the same
+  for the Stieltjes transform of the Gauss measure.
+* `TauCeti.OrthogonalPolynomials.integral_inv_sub_eq_convs_of_encard_eq`: the Stieltjes transform
+  of a measure with exactly `n` points in its support is `μ(ℝ) F_n`.
 
 ## References
 
@@ -148,8 +148,8 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 finite moments and its support has at least `n` points, then `∫ (z - x)⁻¹ d(Σ_i w_i δ_{x_i})(x)` is
 `μ(ℝ)` times the `n`-th convergent at `z` of the J-fraction of the recurrence coefficients of `μ`,
 for every real or complex `z` with `p_n(z) ≠ 0`. -/
-theorem integral_inv_sub_gaussMeasure_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
-    {z : 𝕜} (hz : aeval z (monic μ n) ≠ 0) :
+theorem integral_inv_sub_gaussMeasure_eq_convs_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {z : 𝕜} (hz : aeval z (monic μ n) ≠ 0) :
     ∫ x : ℝ, (z - (x : 𝕜))⁻¹ ∂gaussMeasure μ n =
       (μ.real Set.univ : 𝕜) *
         (jFraction (fun k ↦ (alpha μ k : 𝕜)) (fun k ↦ (beta μ k : 𝕜)) z).convs n := by
@@ -161,12 +161,12 @@ theorem integral_inv_sub_gaussMeasure_of_le_encard {n : ℕ} (hn : (n : ℕ∞) 
 `μ` has finite moments and its support has exactly `n` points, then `∫ (z - x)⁻¹ dμ(x)` is `μ(ℝ)`
 times the `n`-th convergent at `z` of the J-fraction of the recurrence coefficients of `μ`, for
 every real or complex `z` with `p_n(z) ≠ 0`, that is outside the support. -/
-theorem integral_inv_sub_of_encard_eq {n : ℕ} (hn : μ.support.encard = n) {z : 𝕜}
+theorem integral_inv_sub_eq_convs_of_encard_eq {n : ℕ} (hn : μ.support.encard = n) {z : 𝕜}
     (hz : aeval z (monic μ n) ≠ 0) :
     ∫ x : ℝ, (z - (x : 𝕜))⁻¹ ∂μ =
       (μ.real Set.univ : 𝕜) *
         (jFraction (fun k ↦ (alpha μ k : 𝕜)) (fun k ↦ (beta μ k : 𝕜)) z).convs n := by
   conv_lhs => rw [← gaussMeasure_eq_self_of_encard_eq hint hn]
-  exact integral_inv_sub_gaussMeasure_of_le_encard hint hn.ge hz
+  exact integral_inv_sub_gaussMeasure_eq_convs_of_le_encard hint hn.ge hz
 
 end TauCeti.OrthogonalPolynomials

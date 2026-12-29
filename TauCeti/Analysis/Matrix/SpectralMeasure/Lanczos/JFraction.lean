@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.Analysis.OrthogonalPolynomials.JFraction
-import TauCeti.Analysis.Matrix.Resolvent.Secular
+import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Support
 
 /-!
@@ -25,8 +25,9 @@ of the J-fraction
 For `k ≤ g` its `k`-th convergent `F_k(z)`, times `‖b‖² = μ(ℝ)`, is the Stieltjes transform
 `Σ_i w_i / (z - θ_i)` of the `k`-point Gauss rule at the Ritz values `θ_i`. As `β_g = 0`, the
 J-fraction terminates: its `g`-th convergent, times `‖b‖²`, is the Stieltjes transform
-`∫ (z - x)⁻¹ dμ(x)` of `μ`, which is the quadratic form `b* (z - A)⁻¹ b` of the resolvent. The
-matrix may have repeated eigenvalues, and `b` may have vanishing eigencomponents.
+`∫ (z - x)⁻¹ dμ(x)` of `μ`, which is the quadratic form `b* (z - A)⁻¹ b` of the resolvent
+(`Matrix.IsHermitian.star_dotProduct_inv_sub_smul_one_mulVec_eq_integral`). The matrix may have
+repeated eigenvalues, and `b` may have vanishing eigencomponents.
 
 ## Main results
 
@@ -83,7 +84,8 @@ theorem integral_inv_sub_vectorSpectralMeasure_eq_convs (hA : A.IsHermitian) (b 
         (jFraction (fun j ↦ (alpha (hA.vectorSpectralMeasure b) j : ℂ))
           (fun j ↦ (beta (hA.vectorSpectralMeasure b) j : ℂ)) z).convs
             (hA.vectorSpectralMeasure b).support.ncard := by
-  simpa using integral_inv_sub_of_encard_eq (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
+  simpa using integral_inv_sub_eq_convs_of_encard_eq
+    (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
     (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq.symm hz
 
 /-- **The resolvent as a terminating J-fraction.** For a Hermitian matrix `A` and `z` outside its
@@ -106,14 +108,10 @@ theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_neg_convs (hA : A.IsHermitian
     obtain ⟨j, hj⟩ := hA.support_vectorSpectralMeasure_subset_range_eigenvalues b
       ((mem_roots_monic_iff_mem_support hint hg).1 (zeros_mem_roots_of_le_encard hint hg.ge i))
     exact hA.notMem_spectrum_iff_forall_eigenvalues_ne.1 hz j (by rw [hj]; exact hi)
-  have h := integral_inv_sub_of_encard_eq hint hg hz'
+  have h := integral_inv_sub_eq_convs_of_encard_eq hint hg hz'
   rw [vectorSpectralMeasure_real_univ, RCLike.ofReal_pow] at h
-  rw [← h, integral_vectorSpectralMeasure, hA.star_dotProduct_inv_sub_smul_one_mulVec hz,
-    ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hc : ((hA.eigenvectorUnitary : Matrix ι ι 𝕜)ᴴ *ᵥ b) j =
-      hA.eigenvectorBasis.repr (WithLp.toLp 2 b) j := by
-    simp [mulVec, dotProduct, hA.eigenvectorBasis.repr_apply_apply, PiLp.inner_apply, mul_comm]
-  rw [← neg_sub, div_neg, RCLike.real_smul_eq_coe_mul, div_eq_mul_inv, hc]
+  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec_eq_integral b hz, ← h,
+    ← MeasureTheory.integral_neg]
+  simp only [← inv_neg, neg_sub]
 
 end Matrix.IsHermitian
