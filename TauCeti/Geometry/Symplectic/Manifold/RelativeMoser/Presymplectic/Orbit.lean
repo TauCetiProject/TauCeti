@@ -91,6 +91,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold J ∞ Y]
   [MulAction G Y] [ContMDiffSMul I J ∞ G Y]
 
+/-- The fundamental vector fields of a basis of a subspace `𝔨` of the Lie algebra span `𝔨 · y` at
+every point `y`. -/
+private theorem span_range_fundamental_eq_map_eval {ι : Type*}
+    {𝔨 : Submodule ℝ (GroupLieAlgebra I G)} (b : Module.Basis ι ℝ 𝔨) (y : Y) :
+    Submodule.span ℝ (range fun i ↦ InfinitesimalAction.fundamental I G J Y (b i) y) =
+      𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval y) := by
+  simpa only [InfinitesimalAction.eval_apply] using
+    b.span_range_map_coe ((InfinitesimalAction.fundamental I G J Y).eval y)
+
 variable [J.Boundaryless] [T2Space Y]
 
 variable (I) in
@@ -129,17 +138,12 @@ theorem exists_equivariant_partialDiffeomorph_fix_mpullback_eq_of_ker_le [Compac
   -- The fundamental vector fields of a basis of `𝔨` span the null directions.
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let b := Module.finBasis ℝ 𝔨
-  have hb (y : Y) :
-      Submodule.span ℝ (range fun i ↦ InfinitesimalAction.fundamental I G J Y (b i) y) =
-        𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval y) := by
-    simpa only [InfinitesimalAction.eval_apply] using
-      b.span_range_map_coe ((InfinitesimalAction.fundamental I G J Y).eval y)
   obtain ⟨Φ, hΦ0, hΦσ, hΦh⟩ := exists_partialDiffeomorph_fix_mpullback_eq_of_ker_le_span m hθ₀ hβ
     (Z := fun i ↦ InfinitesimalAction.fundamental I G J Y (b i))
     (fun i ↦ (InfinitesimalAction.fundamental I G J Y).contMDiff _)
     (fun i ↦ h𝔨₀ _ (b i).property) (fun i ↦ h𝔨₁ _ (b i).property)
     (fun i ↦ h𝔨β _ (b i).property)
-    fun y s hs ↦ (hker y s hs).trans (hb y).ge
+    fun y s hs ↦ (hker y s hs).trans (span_range_fundamental_eq_map_eval b y).ge
   exact ⟨Φ, hΦ0, hΦσ, fun g ↦ hΦh (Diffeomorph.smul I J ∞ g) (hG₀ g) (hG₁ g) (hβG g) (hm g)⟩
 
 /-! ### Moser's argument along an orbit -/
@@ -285,11 +289,6 @@ private theorem exists_opens_forall_ker_bilinFormAt_le
         𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval y) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let b := Module.finBasis ℝ 𝔨
-  have hb (y : Y) :
-      Submodule.span ℝ (range fun i ↦ InfinitesimalAction.fundamental I G J Y (b i) y) =
-        𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval y) := by
-    simpa only [InfinitesimalAction.eval_apply] using
-      b.span_range_map_coe ((InfinitesimalAction.fundamental I G J Y).eval y)
   -- The forms agree along the orbit.
   have hag (g : G) : θ₁.val (g • y₀) = θ₀.val (g • y₀) := by
     have h : (θ₁ - θ₀).val (g • y₀) = 0 := ?_
@@ -303,10 +302,10 @@ private theorem exists_opens_forall_ker_bilinFormAt_le
     (fun i ↦ h𝔨₀ _ (b i).property) (fun i ↦ h𝔨₁ _ (b i).property)
     (K := range fun g : G ↦ g • y₀) (by
       rintro _ ⟨g, rfl⟩ s -
-      rw [bilinFormAt_add_smul_sub_of_eq (hag g), hb]
+      rw [bilinFormAt_add_smul_sub_of_eq (hag g), span_range_fundamental_eq_map_eval]
       exact ker_bilinFormAt_smul_le_map_eval (hG₀ g) (h𝔨 g) hker)
   exact ⟨⟨N, hN⟩, fun g ↦ ⟨hKN (mem_range_self g), hag g⟩, fun y hy s hs ↦
-    (hNker y hy s hs).trans (hb y).le⟩
+    (hNker y hy s hs).trans (span_range_fundamental_eq_map_eval b y).le⟩
 
 /-- **Moser's argument along an orbit, for forms with null directions along the orbits.** Let a
 compact Lie group `G` act on a second-countable boundaryless Hausdorff manifold `Y`, preserving

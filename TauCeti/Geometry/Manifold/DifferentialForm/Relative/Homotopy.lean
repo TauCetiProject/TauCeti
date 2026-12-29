@@ -180,12 +180,9 @@ theorem homotopyOperator_mpullback_apply_apply_eq_zero
   refine (homotopyOperator_apply_apply hσ x v).trans ?_
   refine (intervalIntegral.integral_congr fun t _ ↦ ?_).trans intervalIntegral.integral_zero
   set s := projIcc (0 : ℝ) 1 zero_le_one t
-  -- The slice `f (·, s)` is `f` after the inclusion `y ↦ (y, s)`, whose derivative is `v ↦ (v, 0)`.
   have hs (w : TangentSpace I x) : mfderiv I I' (fun y ↦ f (y, s)) x w =
       mfderiv (I.prod (𝓡∂ 1)) I' f (x, s) (w, (0 : TangentSpace (𝓡∂ 1) s)) :=
-    (mfderiv_comp_apply x (hf (x, s))
-      (mdifferentiableAt_id.prodMk (mdifferentiableAt_const (c := s))) w).trans
-      (congrArg _ (mfderiv_prod_left_apply x s w))
+    ((hf (x, s)).mfderiv_apply_inl_eq_of_eventuallyEq .rfl w).symm
   have key := h s (mfderiv (I.prod (𝓡∂ 1)) I' f (x, s) ((0 : E), (1 : TangentSpace (𝓡∂ 1) s)))
   simp only [hs] at key
   refine (mpullback_apply (I := I.prod (𝓡∂ 1)) (I' := I') f σ (x, s) _).trans
