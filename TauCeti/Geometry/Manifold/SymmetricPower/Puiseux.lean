@@ -100,22 +100,6 @@ section Curve
 variable {α : Type*} [TopologicalSpace α] [T2Space α] [ChartedSpace ℂ α] [IsManifold 𝓘(ℂ) 1 α]
   {n : ℕ} {f : ℂ → Sym α n}
 
-omit [T2Space α] [ChartedSpace ℂ α] [IsManifold 𝓘(ℂ) 1 α] in
-/-- At a tuple without repeated points in the source of an elementary-symmetric chart, the monic
-polynomial of each block of coordinates is separable. -/
-private theorem separable_monicOfCoeff_symOpenPartialHomeomorph {ι : Type*} [Fintype ι]
-    (φ : ι → OpenPartialHomeomorph α ℂ) (V : ι → Set α) (m : ι → ℕ) (hm : ∑ i, m i = n)
-    (hVo : ∀ i, IsOpen (V i)) (hVsub : ∀ i, V i ⊆ (φ i).source)
-    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
-    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) {s : Sym α n}
-    (hs : s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source)
-    (hnodup : (s : Multiset α).Nodup) (i : ι) :
-    (Polynomial.monicOfCoeff fun k : Fin (m i) =>
-      symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s (e ⟨i, k⟩)).Separable :=
-  (Polynomial.monic_monicOfCoeff _).discr_ne_zero_iff.1 <| Finset.prod_ne_zero_iff.1
-    ((nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero _ V m hm hVo hVsub
-      hVdisj e hp hs).1 hnodup) i (Finset.mem_univ i)
-
 /-- **Puiseux parametrization across the diagonal.** Let `f` be a curve in the symmetric power of a
 Hausdorff complex curve `α`, continuous at `w` and with analytic coordinates at `w` in the chart
 at `f w`. Suppose that `f t` has no repeated point for `t ≠ w` near `w`. Then there are `r > 0`
@@ -138,16 +122,14 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
   obtain ⟨R, hR, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hf.eventually_mem (Φ.open_source.mem_nhds hws)).and
       (ha.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hnd)))
-  have hshift (x : ℂ) (hx : x ∈ ball (0 : ℂ) R) : w + x ∈ ball w R := by
-    simpa [mem_ball, dist_eq_norm] using hx
   -- a substituted radius that fits the exponent `n!`
   set N := n.factorial
   set R' := min R 1
   have hR' : 0 < R' := lt_min hR one_pos
   have hfit : R' ^ N ≤ R :=
     (pow_le_of_le_one hR'.le (min_le_right R 1) n.factorial_ne_zero).trans (min_le_left R 1)
-  have hpow : MapsTo (· ^ N) (ball (0 : ℂ) R') (ball 0 R) :=
-    mapsTo_pow_ball_zero n.factorial_ne_zero hfit
+  have hpow : MapsTo (fun τ => w + τ ^ N) (ball (0 : ℂ) R') (ball w R) :=
+    mapsTo_add_pow_ball n.factorial_ne_zero hfit
   -- each block polynomial splits into analytic linear factors after the substitution
   have hblock (i : ↥(symChartSupport (f w))) :=
     Polynomial.exists_analyticOnNhd_prod_X_sub_C_add_pow
@@ -165,7 +147,7 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
   -- the factors read the tuple off as points of the patches
   have hread (τ : ℂ) (hτ : τ ∈ ball (0 : ℂ) R') :=
     eq_ofFn_of_monicOfCoeff_symOpenPartialHomeomorph_eq_prod _ V m hm hVo hVsub hVdisj e hp
-      (hball _ (hshift _ (hpow hτ))).1 (fun i j => r i j τ) (fun i => hfac i τ hτ)
+      (hball _ (hpow hτ)).1 (fun i j => r i j τ) (fun i => hfac i τ hτ)
   refine ⟨R', hR', fun k τ => (chartAt ℂ ((e.symm k).1 : α)).symm
       (r (e.symm k).1 (e.symm k).2 τ), fun k => ?_,
     fun τ hτ => ⟨(hread τ hτ).2.symm, fun hτ0 => ?_⟩⟩
@@ -176,7 +158,7 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial {w : ℂ} (hf : C
     rw [mem_preimage, ← hxr]
     exact (chartAt ℂ _).map_source (hVsub _ hx)
   · have hne : w + τ ^ N ≠ w := fun h => pow_ne_zero N hτ0 (by simpa using h)
-    exact Sym.nodup_coe_ofFn_iff.1 ((hread τ hτ).2 ▸ (hball _ (hshift _ (hpow hτ))).2.2 hne)
+    exact Sym.nodup_coe_ofFn_iff.1 ((hread τ hτ).2 ▸ (hball _ (hpow hτ)).2.2 hne)
 
 /-- **Puiseux parametrization of a holomorphic curve leaving the diagonal.** Let `f` be
 holomorphic on an open preconnected set `U` for the elementary-symmetric charts of `Sym α n`, with

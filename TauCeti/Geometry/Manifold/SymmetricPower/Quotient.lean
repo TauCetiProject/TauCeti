@@ -156,8 +156,6 @@ private theorem writtenInExtChartAt_ofFn_eventuallyEq {T : (Fin n → ℂ) → F
   simpa only [extChartAt_coe, modelWithCornersSelf_coe, comp_apply, id_eq] using
     (extChartAt_pi_apply p _ j).symm.trans (congrFun ((extChartAt I p).right_inv hu) j)
 
-variable [IsManifold 𝓘(ℂ) 1 α]
-
 open scoped Classical in
 /-- At any tuple `p`, repeated points allowed, the chosen elementary-symmetric chart at `Sym.ofFn p`
 reads `Sym.ofFn w`, for `w` near `p`, as a complex analytic function of the product coordinates
@@ -167,25 +165,22 @@ the coordinate of the patch. -/
 private theorem exists_analyticAt_symChartAt_ofFn (p : Fin n → α) :
     ∃ T : (Fin n → ℂ) → Fin n → ℂ, AnalyticAt ℂ T (fun j => chartAt ℂ (p j) (p j)) ∧
       ∀ᶠ w in 𝓝 p, symChartAt (K := ℂ) (ofFn p) (ofFn w) = T fun j => chartAt ℂ (p j) (w j) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (ofFn p)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hVmem, -, hC⟩ := symChartAt_spec (K := ℂ) (ofFn p)
   have hsrc (s) : s ∈ (symChartAt (K := ℂ) (ofFn p)).source ↔ s ∈ range (sumSubtype V m hm) := by
     rw [hC, symOpenPartialHomeomorph_source]
-  obtain ⟨hp₀, hcard₀⟩ := (mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source _))
-  -- the patch `V (b j)` containing the point `p j`
-  choose b hb using fun j => hp₀ (p j) (mem_ofFn.2 ⟨j, rfl⟩)
-  -- the change of coordinate on `α` from the chart at `p j` to that of its patch
-  set g : Fin n → ℂ → ℂ := fun j z => chartAt ℂ (b j : α) ((chartAt ℂ (p j)).symm z)
+  obtain ⟨-, hcard₀⟩ := (mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source _))
+  -- the patch `V (b j)` of the point `p j`
+  let b : Fin n → ↥(symChartSupport (ofFn p)) := fun j =>
+    ⟨p j, mem_symChartSupport.2 (mem_ofFn.2 ⟨j, rfl⟩)⟩
+  have hb (j) : p j ∈ V (b j) := hVmem (b j)
   set T : (Fin n → ℂ) → Fin n → ℂ := fun u k =>
     (-1) ^ (m (e.symm k).1 - (e.symm k).2) * ((Finset.univ.filter (b · = (e.symm k).1)).val.map
-      fun j => g j (u j)).esymm (m (e.symm k).1 - (e.symm k).2)
+      u).esymm (m (e.symm k).1 - (e.symm k).2)
   refine ⟨T, AnalyticAt.pi fun k => analyticAt_const.mul ?_, ?_⟩
   · -- elementary symmetric functions are sums of products of the coordinates
     simp only [Finset.esymm_map_val]
-    refine Finset.analyticAt_fun_sum _ fun t _ => Finset.analyticAt_fun_prod _ fun j _ => ?_
-    exact (analyticAt_symm_trans (IsManifold.chart_mem_maximalAtlas (p j))
-      (IsManifold.chart_mem_maximalAtlas (b j : α)) (mem_chart_source ℂ (p j))
-        (hVsub _ (hb j))).comp_of_eq (f := fun u : Fin n → ℂ => u j)
-          ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n => ℂ) j).analyticAt _) rfl
+    exact Finset.analyticAt_fun_sum _ fun t _ => Finset.analyticAt_fun_prod _ fun j _ =>
+      (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n => ℂ) j).analyticAt _
   -- near `p`, each `w j` stays in the patch of `p j` and in the chart at `p j`
   have hnear : ∀ᶠ w in 𝓝 p, ∀ j, w j ∈ V (b j) ∧ w j ∈ (chartAt ℂ (p j)).source :=
     eventually_all.2 fun j => (continuous_apply j).continuousAt.preimage_mem_nhds <|
@@ -199,12 +194,12 @@ private theorem exists_analyticAt_symChartAt_ofFn (p : Fin n → α) :
         Multiset.card_map]⟩
   -- the points of the `i`-th block, read in the coordinate of its patch
   have hblock (i) : ((q i : Multiset ↥(V i)).map fun x : ↥(V i) => chartAt ℂ (i : α) x) =
-      (Finset.univ.filter (b · = i)).val.map fun j => g j (chartAt ℂ (p j) (w j)) := by
+      (Finset.univ.filter (b · = i)).val.map fun j => chartAt ℂ (p j) (w j) := by
     rw [← Function.comp_def (chartAt ℂ (i : α)) Subtype.val, ← Multiset.map_map,
       ← filter_mem_sumSubtype hVdisj hm, hq, hfw, Multiset.map_map]
     refine Multiset.map_congr rfl fun j hj => ?_
     rw [Finset.mem_val, Finset.mem_filter] at hj
-    simp only [Function.comp_apply, g, hj.2, (chartAt ℂ (p j)).left_inv (hw j).2]
+    simp only [Function.comp_apply, ← hj.2, b]
   rw [hC, ← hq, symOpenPartialHomeomorph_apply]
   funext k
   rw [piSigmaConstHomeomorph_apply, coeffEquiv_apply, coe_map, hblock]
@@ -315,6 +310,7 @@ theorem isLocalDiffeomorphOn_ofFn (k : ℕ∞ω) :
   let := symChartedSpace (K := ℂ) (α := α) (n := n)
   exact fun p => isLocalDiffeomorphAt_ofFn p.property k
 
+omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The quotient map `Sym.ofFn` is smooth, for the underlying real manifolds, on the tuples of
 distinct points. -/
 theorem contMDiffOn_ofFn_real :
@@ -325,6 +321,7 @@ theorem contMDiffOn_ofFn_real :
   simpa only [ModelWithCorners.restrictScalars_pi, modelWithCornersSelf_restrictScalars] using
     ((contMDiff_ofFn (α := α) (n := n) ∞).contMDiffOn (s := {p | Injective p})).restrictScalars ℝ
 
+omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of the holomorphic quotient map `Sym.ofFn` at any tuple is its complex
 differential, read over `ℝ`. -/
 theorem mfderiv_ofFn_real_apply (p : Fin n → α) (v : Fin n → ℂ) :
@@ -483,6 +480,7 @@ private theorem val_comp_ofFnNodup :
       (Subtype.val : injectiveTupleOpens α n → Fin n → α) :=
   funext coe_ofFnNodup
 
+omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The quotient map `ofFnNodup` is smooth for the underlying real manifolds. -/
 theorem contMDiff_ofFnNodup :
     ContMDiff (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
@@ -520,6 +518,7 @@ theorem isLocalDiffeomorph_ofFnNodup :
     (BoundarylessManifold.isInteriorPoint) (by simp)
     (e := (LinearEquiv.ofBijective _ hb).toContinuousLinearEquiv) (by ext; simp)
 
+omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of `ofFnNodup` is complex linear: it commutes with multiplication by
 every complex scalar, since `Sym.ofFn` is holomorphic. -/
 theorem mfderiv_ofFnNodup_smul (p : injectiveTupleOpens α n) (c : ℂ) (w : Fin n → ℂ) :

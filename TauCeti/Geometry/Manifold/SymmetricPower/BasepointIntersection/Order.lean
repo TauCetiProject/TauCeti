@@ -266,13 +266,14 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
         (fun t ↦ ((f t : Multiset α).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
   -- The chosen chart `C` at `f w` is built from disjoint coordinate patches `V i`; the points of
   -- `f w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (f w)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hVmem, -, hC⟩ := symChartAt_spec (K := ℂ) (f w)
   set C := symChartAt (K := ℂ) (f w)
   have hsrc (s : Sym α n) : s ∈ C.source ↔ s ∈ Set.range (Sym.sumSubtype V m hm) := by
     rw [hC, symOpenPartialHomeomorph_source]
-  obtain ⟨hpatch, -⟩ :=
-    (Sym.mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source (f w)))
-  obtain ⟨j, hzj⟩ := hpatch z hz
+  have hpatch : ∀ a ∈ f w, ∃ i, a ∈ V i := fun a ha ↦
+    ⟨⟨a, mem_symChartSupport.2 ha⟩, hVmem _⟩
+  let j : ↥(symChartSupport (f w)) := ⟨z, mem_symChartSupport.2 hz⟩
+  have hzj : z ∈ V j := hVmem j
   set φ := chartAt ℂ (j : α)
   -- In `C`, the divisor `V_z` is the affine hyperplane `ℓ = -φ z ^ m j`.
   set ℓ : (Fin n → ℂ) →L[ℂ] ℂ :=
@@ -304,7 +305,7 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   refine ⟨V j, φ, hVo j, hzj, hVsub j, chart_mem_atlas ℂ _, fun a ha ↦ ?_, ?_⟩
   · obtain ⟨i, hi⟩ := hpatch a ha
     rcases eq_or_ne i j with rfl | hij
-    · exact ⟨V i, hVo i, hi, .inl rfl⟩
+    · exact ⟨V _, hVo _, hi, .inl rfl⟩
     · exact ⟨V i, hVo i, hi, .inr (hVdisj hij)⟩
   rw [basepointIntersectionOrder_eq_analyticOrderAt_sub hf (mem_symChartAt_source _) ha hℓz]
   refine analyticOrderAt_congr ?_

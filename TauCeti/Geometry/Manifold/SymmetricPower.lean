@@ -347,11 +347,11 @@ section SymChartedSpace
 variable [TopologicalSpace α] [T2Space α] [ChartedSpace K α] {n : ℕ}
 
 open scoped Classical in
-/-- **Every unordered tuple of points of a Hausdorff charted space has a chart around it.** The
-chart is the elementary symmetric coordinates of the points of the tuple, taken in disjoint
-coordinate patches of `α` around its distinct points and regrouped into a single `n`-tuple of
-scalars: the patch `V i` contains the point `i`, and its degree `m i` is the multiplicity of `i` in
-the tuple. -/
+/-- **Every unordered tuple of points of a Hausdorff space charted by a proper algebraically closed
+normed field `K` has a chart around it, with values in `Fin n → K`.** The chart is the elementary
+symmetric coordinates of the points of the tuple, taken in disjoint coordinate patches of `α` around
+its distinct points and regrouped into a single `n`-tuple of scalars: the patch `V i` contains the
+point `i`, and its degree `m i` is the multiplicity of `i` in the tuple. -/
 theorem exists_symOpenPartialHomeomorph (s : Sym α n) :
     ∃ chart : OpenPartialHomeomorph (Sym α n) (Fin n → K), s ∈ chart.source ∧
       ∃ (V : ↥(symChartSupport s) → Set α)

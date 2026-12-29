@@ -193,20 +193,21 @@ theorem exists_injective_hasFDerivAt_symChartAt_ofFn {p : Fin n → α}
           (IsManifold.chart_mem_maximalAtlas _) (hWsub i hz.1) (hVsub j hz.2)
   rw [← hs'] at hpD
   set T₀ := fun c => D (C.symm c) with hT₀
-  have hT₀' : HasFDerivAt T₀ (fderiv ℂ T₀ (C (Sym.ofFn p))) (C (Sym.ofFn p)) :=
-    hT.differentiableAt.hasFDerivAt
+  have hT₀' : HasFDerivAt T₀ (fderiv ℂ T₀ (C (Sym.ofFn p))) _ := hT.differentiableAt.hasFDerivAt
   -- the inverse transition is a local left inverse, so the derivative of `T₀` is injective
-  have hinjT₀ : Function.Injective (fderiv ℂ T₀ (C (Sym.ofFn p))) :=
-    ((C.symm.trans D).isInvertible_fderiv
-      ⟨C.map_source hpC, by simpa [C.left_inv hpC] using hpD⟩ hT.differentiableAt
-      (by simpa [Function.comp_def, C.left_inv hpC] using hS.differentiableAt)).injective
+  have hinjT₀ : Function.Injective (fderiv ℂ T₀ (C (Sym.ofFn p))) := by
+    have h := (C.symm.trans D).isInvertible_fderiv (y := C (Sym.ofFn p))
+      (by rw [OpenPartialHomeomorph.trans_source]
+          exact C.toPartialEquiv.mem_symm_trans_source (e' := D.toPartialEquiv) hpC hpD)
+      (by rw [OpenPartialHomeomorph.coe_trans]; exact hT.differentiableAt)
+      (by simpa [OpenPartialHomeomorph.coe_trans, OpenPartialHomeomorph.coe_trans_symm,
+        Function.comp_def, C.left_inv hpC] using hS.differentiableAt)
+    exact (OpenPartialHomeomorph.coe_trans C.symm D ▸ h).injective
   -- compose with the negation, which turns the coordinates of `C` into the product coordinates
   refine ⟨fun c => T₀ (-c), (fderiv ℂ T₀ (C (Sym.ofFn p))).comp (-ContinuousLinearMap.id ℂ _),
     ?_, hinjT₀.comp neg_injective, ?_, ?_⟩
-  · refine AnalyticAt.comp (g := T₀) ?_ analyticAt_id.neg
-    simpa [hCp] using hT
-  · refine HasFDerivAt.comp (g := T₀) _ ?_ (hasFDerivAt_id _).neg
-    simpa [hCp] using hT₀'
+  · exact AnalyticAt.comp (g := T₀) (by simpa [hCp] using hT) analyticAt_id.neg
+  · exact HasFDerivAt.comp (g := T₀) _ (by simpa [hCp] using hT₀') (hasFDerivAt_id _).neg
   · filter_upwards [hC_apply] with w ⟨hw, hCw⟩
     simp only [hT₀, ← hCw, C.left_inv hw]
 end TauCeti
