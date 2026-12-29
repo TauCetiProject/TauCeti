@@ -43,6 +43,9 @@ chains of an interval `[a, b]` are recognized by covers alone.
   a maximal chain are those above every member below `a` and below every member above `a`.
 * `IsChain.forall_lt_imp_lt_iff_of_covBy`, `IsChain.forall_gt_imp_gt_iff_of_covBy`: if `b` covers a
   member `a` of a chain, only `a` has to be compared to be above every member below `b`, and dually.
+* `IsChain.setOfPred_forall_lt_and_forall_gt_eq_Ioo` and its variants with `Set.Iio`, `Set.Ioi` and
+  `Set.univ`: the elements that can take the place of `b` in a chain form the interval between the
+  neighbours of `b`.
 * `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
   gives a maximal chain of `Set.Iic t`.
 * `TauCeti.wellFoundedGT_of_forall_isMaxChain_finite`: `>` is well-founded if all maximal chains
@@ -78,6 +81,12 @@ section Preorder
 
 variable {α : Type*} [Preorder α] {C : Set α} {a : α}
 
+/-- A maximal chain is also a maximal chain of the dual order. -/
+theorem IsMaxChain.dual (hC : IsMaxChain (· ≤ ·) C) :
+    IsMaxChain (· ≤ ·) (OrderDual.ofDual ⁻¹' C) :=
+  -- The order of `αᵒᵈ` is by definition the flipped order of `α`.
+  hC.symm
+
 /-- The least element of a maximal chain is minimal in the whole order. -/
 theorem IsMaxChain.isMin_of_isLeast (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeast C a) : IsMin a :=
   fun _ hx => ha.2 ((isMaxChain_le_iff_forall.1 hC).2 _ fun _ hy => .inl (hx.trans (ha.2 hy)))
@@ -102,6 +111,40 @@ theorem IsChain.forall_gt_imp_gt_iff_of_covBy (hC : IsChain (· ≤ ·) C) {b w 
   refine ⟨fun h => h b hb hab.lt, fun h c hc hac => lt_of_lt_of_le h ?_⟩
   by_contra hbc
   exact hab.2 hac (((hC.total hc hb).resolve_right hbc).lt_of_not_ge hbc)
+
+/-- Let `x ⋖ y ⋖ z` with `x` and `z` in a chain. The elements above everything in the chain below
+`y` and below everything in the chain above `y` are those strictly between `x` and `z`. -/
+theorem IsChain.setOfPred_forall_lt_and_forall_gt_eq_Ioo (hC : IsChain (· ≤ ·) C) {x y z : α}
+    (hx : x ∈ C) (hz : z ∈ C) (hxy : x ⋖ y) (hyz : y ⋖ z) :
+    {w | (∀ c ∈ C, c < y → c < w) ∧ ∀ c ∈ C, y < c → w < c} = Ioo x z := by
+  ext w
+  exact and_congr (hC.forall_lt_imp_lt_iff_of_covBy hx hxy)
+    (hC.forall_gt_imp_gt_iff_of_covBy hz hyz)
+
+/-- Let `y` be minimal and covered by an element `z` of a chain. The elements above everything in
+the chain below `y` and below everything in the chain above `y` are those below `z`. -/
+theorem IsChain.setOfPred_forall_lt_and_forall_gt_eq_Iio (hC : IsChain (· ≤ ·) C) {y z : α}
+    (hy : IsMin y) (hz : z ∈ C) (hyz : y ⋖ z) :
+    {w | (∀ c ∈ C, c < y → c < w) ∧ ∀ c ∈ C, y < c → w < c} = Iio z := by
+  ext w
+  exact (and_iff_right fun _ _ hcy => absurd hcy hy.not_lt).trans
+    (hC.forall_gt_imp_gt_iff_of_covBy hz hyz)
+
+/-- Let `y` be maximal and cover an element `x` of a chain. The elements above everything in the
+chain below `y` and below everything in the chain above `y` are those above `x`. -/
+theorem IsChain.setOfPred_forall_lt_and_forall_gt_eq_Ioi (hC : IsChain (· ≤ ·) C) {x y : α}
+    (hy : IsMax y) (hx : x ∈ C) (hxy : x ⋖ y) :
+    {w | (∀ c ∈ C, c < y → c < w) ∧ ∀ c ∈ C, y < c → w < c} = Ioi x := by
+  ext w
+  exact (and_iff_left fun _ _ hyc => absurd hyc hy.not_lt).trans
+    (hC.forall_lt_imp_lt_iff_of_covBy hx hxy)
+
+/-- If `y` is both minimal and maximal, then every element lies above everything in `C` below `y`
+and below everything in `C` above `y`, for any set `C`. -/
+theorem IsMin.setOfPred_forall_lt_and_forall_gt_eq_univ {y : α} (hy : IsMin y) (hy' : IsMax y)
+    (C : Set α) : {w | (∀ c ∈ C, c < y → c < w) ∧ ∀ c ∈ C, y < c → w < c} = univ :=
+  eq_univ_of_forall fun _ =>
+    ⟨fun _ _ hcy => absurd hcy hy.not_lt, fun _ _ hyc => absurd hyc hy'.not_lt⟩
 
 /-- A maximal chain of `Set.Iic t` and a maximal chain of `Set.Ici t` together form a maximal chain
 of the whole order. -/
@@ -178,21 +221,10 @@ theorem IsMaxChain.isMin_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ �
 /-- An element of a finite maximal chain is maximal in the whole order or is covered by an element
 of the chain. -/
 theorem IsMaxChain.isMax_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
-    (hfin : C.Finite) (ha : a ∈ C) : IsMax a ∨ ∃ x ∈ C, a ⋖ x := by
-  by_cases h : ∃ c ∈ C, a < c
-  · obtain ⟨x, ⟨hx, hax⟩, hle⟩ := (hC.isChain.mono (sep_subset C (a < ·))).exists_isLeast
-      (hfin.sep _) h
-    refine .inr ⟨x, hx, hax, fun z haz hzx => ?_⟩
-    -- An element strictly between `a` and `x` is comparable to all of `C`, so it lies in `C`.
-    have hz : z ∈ C := (isMaxChain_le_iff_forall.mp hC).2 z fun c hc => by
-      by_cases hac : a < c
-      · exact .inl (hzx.le.trans (hle ⟨hc, hac⟩))
-      · exact .inr (((hC.isChain.total hc ha).elim id
-          fun h => (h.eq_or_lt.resolve_right hac).ge).trans haz.le)
-    exact hzx.not_ge (hle ⟨hz, haz⟩)
-  · refine .inl (hC.isMax_of_isGreatest ⟨ha, fun c hc => ?_⟩)
-    exact (hC.isChain.total hc ha).elim id fun hac => (hac.eq_or_lt.resolve_right
-      fun hlt => h ⟨c, hc, hlt⟩).ge
+    (hfin : C.Finite) (ha : a ∈ C) : IsMax a ∨ ∃ x ∈ C, a ⋖ x :=
+  (hC.dual.isMin_or_exists_covBy (hfin.preimage OrderDual.ofDual.injective.injOn)
+    (a := OrderDual.toDual a) ha).imp (fun h => h.ofDual)
+    fun ⟨x, hx, hxa⟩ => ⟨OrderDual.ofDual x, hx, hxa.ofDual⟩
 
 /-- Let `a` be an element of a maximal chain `C`. An element lies above everything in `C` below `a`
 and below everything in `C` above `a` if and only if it can take the place of `a`, that is, if it is

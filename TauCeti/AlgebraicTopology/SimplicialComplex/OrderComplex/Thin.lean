@@ -67,31 +67,31 @@ theorem isThin_withBot_withTop_iff_isPseudomanifoldOfDim [Nonempty P]
       ((isPure_orderComplex_iff_forall_isMaxChain.mp hP C hC).trans_ne d.succ_ne_zero)
     rcases hC.isMin_or_exists_covBy hfin hy with hmin | ⟨x, hx, hxy⟩ <;>
       rcases hC.isMax_or_exists_covBy hfin hy with hmax | ⟨z, hz, hyz⟩
-    · simpa only [hmin.not_lt, hmax.not_lt, false_imp_iff, implies_true, and_true,
-        Set.ofPred_true, Set.ncard_univ] using hboth hmin hmax
-    · simpa only [hmin.not_lt, hC.isChain.forall_gt_imp_gt_iff_of_covBy hz hyz, false_imp_iff,
-        implies_true, true_and, Set.Iio_def] using hbot hmin hyz
-    · simpa only [hC.isChain.forall_lt_imp_lt_iff_of_covBy hx hxy, hmax.not_lt, false_imp_iff,
-        implies_true, and_true, Set.Ioi_def] using htop hxy hmax
-    · simpa only [hC.isChain.forall_lt_imp_lt_iff_of_covBy hx hxy,
-        hC.isChain.forall_gt_imp_gt_iff_of_covBy hz hyz, Set.Ioo_def] using hthin hxy hyz
+    · rw [hmin.setOfPred_forall_lt_and_forall_gt_eq_univ hmax, Set.ncard_univ]
+      exact hboth hmin hmax
+    · rw [hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Iio hmin hz hyz]
+      exact hbot hmin hyz
+    · rw [hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Ioi hmax hx hxy]
+      exact htop hxy hmax
+    · rw [hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Ioo hx hz hxy hyz]
+      exact hthin hxy hyz
   · have hchain : IsChain (· ≤ ·) ({x, y, z} : Set P) :=
       (IsChain.pair hyz.le).insert fun b hb _ => .inl <| by
         rcases hb with rfl | rfl
         exacts [hxy.le, hxy.le.trans hyz.le]
     obtain ⟨C, hC, hsub⟩ := hchain.exists_maxChain
-    simpa only [hC.isChain.forall_lt_imp_lt_iff_of_covBy (hsub (by simp)) hxy,
-      hC.isChain.forall_gt_imp_gt_iff_of_covBy (hsub (by simp)) hyz, Set.Ioo_def]
-      using h C hC y (hsub (by simp))
+    rw [← hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Ioo (hsub (by simp))
+      (hsub (by simp)) hxy hyz]
+    exact h C hC y (hsub (by simp))
   · obtain ⟨C, hC, hsub⟩ := (IsChain.pair hxy.le).exists_maxChain
-    simpa only [hx.not_lt, hC.isChain.forall_gt_imp_gt_iff_of_covBy (hsub (by simp)) hxy,
-      false_imp_iff, implies_true, true_and, Set.Iio_def] using h C hC x (hsub (by simp))
+    rw [← hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Iio hx (hsub (by simp)) hxy]
+    exact h C hC x (hsub (by simp))
   · obtain ⟨C, hC, hsub⟩ := (IsChain.pair hxy.le).exists_maxChain
-    simpa only [hC.isChain.forall_lt_imp_lt_iff_of_covBy (hsub (by simp)) hxy, hy.not_lt,
-      false_imp_iff, implies_true, and_true, Set.Ioi_def] using h C hC y (hsub (by simp))
+    rw [← hC.isChain.setOfPred_forall_lt_and_forall_gt_eq_Ioi hy (hsub (by simp)) hxy]
+    exact h C hC y (hsub (by simp))
   · obtain ⟨C, hC, hsub⟩ := (IsChain.singleton (r := (· ≤ ·)) (a := x)).exists_maxChain
-    simpa only [hx.not_lt, hx'.not_lt, false_imp_iff, implies_true, and_true,
-      Set.ofPred_true, Set.ncard_univ] using h C hC x (hsub (by simp))
+    rw [← Set.ncard_univ, ← hx.setOfPred_forall_lt_and_forall_gt_eq_univ hx' C]
+    exact h C hC x (hsub (by simp))
 
 /-- **Thinness in terms of `P` itself.** Let the order complex of `P` be pure of dimension `d` with
 `1 ≤ d`. Then `P` with a least and a greatest element adjoined is thin if and only if `P` is thin,
