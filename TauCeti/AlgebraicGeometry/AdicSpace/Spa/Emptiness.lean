@@ -98,6 +98,18 @@ theorem spa_eq_empty_iff_one_mem_closure_zero (Aplus : Subring A)
   ⟨one_mem_closure_zero_of_spa_eq_empty Aplus hplus,
     spa_eq_empty_of_one_mem_closure_zero Aplus⟩
 
+/-- The adic spectrum of a Huber ring with nontrivial topology is nonempty for any
+subring of power-bounded elements. -/
+theorem spa_nonempty_of_le_powerBoundedSubring [NontrivialTopology A] {Aplus : Subring A}
+    (hplus : Aplus ≤ powerBoundedSubring A) : (spa Aplus).Nonempty := by
+  apply Set.Nonempty.mono (spa_antitone hplus)
+  refine Set.ne_empty_iff_nonempty.mp fun he ↦ not_isTopologicallyNilpotent_one A ?_
+  rw [← Huber.Pair.powerBounded_plus] at he
+  have h := one_mem_closure_zero_of_spa_eq_empty _
+    (Huber.Pair.powerBounded A).isRingOfIntegralElements he
+  rw [← specializes_iff_mem_closure, specializes_comm] at h
+  exact isTopologicallyNilpotent_one_iff_specializes.mpr h
+
 /-- **Wedhorn Proposition 7.49(1), separated-quotient form.** The adic spectrum of a Huber pair
 is empty exactly when the quotient by the closure of zero is the zero ring. -/
 theorem spa_eq_empty_iff_subsingleton_quotient_closure_zero (Aplus : Subring A)

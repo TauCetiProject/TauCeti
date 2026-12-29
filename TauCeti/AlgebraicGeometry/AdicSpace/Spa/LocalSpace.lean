@@ -74,14 +74,7 @@ variable [IsTopologicalRing K] [Huber.IsHuberRing K] [NontrivialTopology K]
 elements, all points of the adic spectrum specialize to a common point. -/
 theorem isLocalSpace_spa_of_forall_mem_or_inv_mem {Kplus : Subring K}
     (hplus : Kplus ≤ Huber.powerBoundedSubring K)
-    (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) : IsLocalSpace (spa Kplus) := by
-  apply isLocalSpace_spa_of_nonempty hK
-  apply Set.Nonempty.mono (spa_antitone hplus)
-  refine Set.ne_empty_iff_nonempty.mp fun he ↦ not_isTopologicallyNilpotent_one K ?_
-  rw [← Huber.Pair.powerBounded_plus] at he
-  have h := one_mem_closure_zero_of_spa_eq_empty _
-    (Huber.Pair.powerBounded K).isRingOfIntegralElements he
-  rw [← specializes_iff_mem_closure, specializes_comm] at h
-  exact isTopologicallyNilpotent_one_iff_specializes.mpr h
+    (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) : IsLocalSpace (spa Kplus) :=
+  isLocalSpace_spa_of_nonempty hK (spa_nonempty_of_le_powerBoundedSubring hplus)
 
 end TauCeti.ValuationSpectrum
