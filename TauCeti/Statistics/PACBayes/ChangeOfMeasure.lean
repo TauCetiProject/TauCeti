@@ -15,11 +15,11 @@ import TauCeti.Probability.Moments.SubGaussian.Basic
 /-!
 # The PAC-Bayesian change of measure inequality
 
-An exponential moment bound for each fixed hypothesis gives one exceptional set of samples
-outside which an integral bound holds simultaneously for every posterior of finite relative
-entropy. The exceptional set is controlled by the exponential moment averaged over the prior.
-This allows the posterior to be chosen after observing the sample. The prior may be any finite
-measure.
+For an exponent that is jointly measurable in the hypothesis and the sample, an exponential moment
+bound for each fixed hypothesis gives one exceptional set of samples outside which an integral bound
+holds simultaneously for every posterior of finite relative entropy. The exceptional set is
+controlled by the exponential moment averaged over the prior. This allows the posterior to be chosen
+after observing the sample. The prior may be any finite measure.
 
 The argument combines Markov's inequality with the variational lower bound
 `TauCeti.ofReal_exp_integral_sub_klDiv_le_lintegral` for the relative entropy. See
@@ -32,10 +32,11 @@ the exponent is not integrable, so the inequality says nothing there.
 unbounded above: the bound holds, outside one exceptional set, for the integral of every function
 `g ≤ f · ω` that is integrable for the posterior, and for every measure on the samples.
 
-For a family of real random variables `X θ` whose moment generating functions are sub-Gaussian with
-a common parameter `σ`, the inequality applied to the exponent `β X θ − σ β² / 2` gives a
-PAC-Bayesian bound: with probability at least `1 − δ`, every posterior of finite relative entropy
-has `∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`
+For a family of real random variables `X θ`, jointly measurable in the hypothesis and the sample,
+whose moment generating functions are sub-Gaussian with a common parameter `σ`, the inequality
+applied to the exponent `β X θ − σ β² / 2` gives a PAC-Bayesian bound: with probability at least
+`1 − δ`, every posterior of finite relative entropy has
+`∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`
 (`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_hasSubgaussianMGF`).
 -/
 
@@ -62,10 +63,10 @@ theorem _root_.MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le
       Integrable g ρ ∧ (∀ᵐ θ ∂ρ, g θ ≤ f θ ω) ∧
         (klDiv ρ π).toReal + log (1 / δ) < ∫ θ, g θ ∂ρ} ≤ ENNReal.ofReal δ := by
   rcases eq_zero_or_neZero π with rfl | _
-  · -- no probability measure is absolutely continuous with respect to `0`
+  · -- the relative entropy of a probability measure to `0` is infinite
     refine (measure_mono_null ?_ measure_empty).trans_le zero_le
     rintro ω ⟨ρ, -, hρ, hKL, -⟩
-    exact hρ.ne_zero _ (Measure.absolutelyContinuous_zero_iff.1 (klDiv_ne_top_iff.1 hKL).1)
+    exact hKL klDiv_zero_right
   have hmeas : Measurable (uncurry fun θ ω ↦ ENNReal.ofReal (exp (f θ ω))) :=
     hf.exp.ennreal_ofReal
   -- `μ` has an integrable exponential weight

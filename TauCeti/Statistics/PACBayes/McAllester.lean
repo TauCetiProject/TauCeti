@@ -31,9 +31,10 @@ The Seeger–Maurer bound is the change of measure inequality for the exponent
 `klBin`. The exponent is unbounded above and need not be integrable for the posterior, so both steps
 go through integrable lower bounds
 (`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le` and
-`TauCeti.exists_integrable_le_klBin_of_lt_klBin_integral`). At a reference risk `0` or `1`, `klBin`
-takes a junk value unless the two risks agree; on almost every sample they do agree there, for
-`π`-almost every hypothesis. McAllester's bound follows by Pinsker's inequality for `klBin`.
+`MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral`). At a reference risk
+`0` or `1`, `klBin` takes a junk value unless the two risks agree; on almost every sample they do
+agree there, for `π`-almost every hypothesis. McAllester's bound follows by Pinsker's inequality for
+`klBin`.
 
 ## Main results
 
@@ -111,9 +112,10 @@ theorem _root_.MeasureTheory.Measure.seeger_maurer_bound (hn : n ≠ 0) (hℓ : 
   filter_upwards [ae_ae_mem_klBin_domain P π hn hℓ hb] with S hS
   rintro ⟨ρ, hρ, hKL, hbad⟩
   have hρS : ∀ᵐ θ ∂ρ, _ := (klDiv_ne_top_iff.1 hKL).1.ae_le hS
-  obtain ⟨φ, hφ, hle, hlt⟩ := exists_integrable_le_klBin_of_lt_klBin_integral
-    (.of_mem_Icc 0 1 (measurable_empiricalRisk hℓ).of_uncurry_right.aemeasurable
-      (hρS.mono fun _ hθ ↦ (mem_klBin_domain_iff.1 hθ).1)) hρS hbad
+  have hr : Integrable (empiricalRisk ℓ S) ρ :=
+    .of_mem_Icc 0 1 (measurable_empiricalRisk hℓ).of_uncurry_right.aemeasurable
+      (hρS.mono fun _ hθ ↦ (mem_klBin_domain_iff.1 hθ).1)
+  obtain ⟨φ, hφ, hle, hlt⟩ := hr.exists_integrable_le_klBin_of_lt_klBin_integral hρS hbad
   refine ⟨ρ, fun θ ↦ n * φ θ - log (2 * √n), hρ, hKL,
     (hφ.const_mul _).sub (integrable_const _), ?_, ?_⟩
   · filter_upwards [hle] with θ hθ
@@ -140,9 +142,10 @@ theorem _root_.MeasureTheory.Measure.mcallester_bound (hn : n ≠ 0) (hℓ : Mea
   filter_upwards [ae_ae_mem_klBin_domain P π hn hℓ hb] with S hS
   rintro ⟨ρ, hρ, hKL, hbad⟩
   have hρS : ∀ᵐ θ ∂ρ, _ := (klDiv_ne_top_iff.1 hKL).1.ae_le hS
-  refine ⟨ρ, hρ, hKL, lt_of_lt_of_le ?_ (two_mul_sq_sub_le_klBin (integral_mem_klBin_domain
-    (.of_mem_Icc 0 1 (measurable_risk hℓ).aemeasurable
-      (hρS.mono fun _ hθ ↦ (mem_klBin_domain_iff.1 hθ).2.1)) hρS))⟩
+  have hR : Integrable (risk P ℓ) ρ := .of_mem_Icc 0 1 (measurable_risk hℓ).aemeasurable
+    (hρS.mono fun _ hθ ↦ (mem_klBin_domain_iff.1 hθ).2.1)
+  refine ⟨ρ, hρ, hKL,
+    lt_of_lt_of_le ?_ (two_mul_sq_sub_le_klBin (hR.integral_mem_klBin_domain hρS))⟩
   have h := Real.lt_sq_of_sqrt_lt (lt_sub_iff_add_lt'.2 hbad)
   rw [← neg_sq, neg_sub, ← div_lt_iff₀' two_pos, div_div, mul_comm _ (2 : ℝ)]
   exact h

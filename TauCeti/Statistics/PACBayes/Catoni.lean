@@ -13,15 +13,16 @@ import Mathlib.Analysis.Convex.Integral
 /-!
 # Catoni's PAC-Bayesian bounds at a fixed inverse temperature
 
-For a loss with values in `[0, 1]`, a prior `π` on the hypotheses, an i.i.d. sample of size
-`n ≥ 1`, an inverse temperature `β > 0` and `δ > 0`, with probability at least `1 − δ` every
-posterior `ρ` of finite relative entropy to `π` satisfies
+For a jointly measurable loss with values in `[0, 1]`, a prior `π` on the hypotheses, an i.i.d.
+sample of size `n ≥ 1`, an inverse temperature `β > 0` and `δ > 0`, with probability at least
+`1 − δ` every posterior `ρ` of finite relative entropy to `π` satisfies
 `R(ρ) ≤ r(ρ) + β / (8n) + (KL(ρ‖π) + log (1 / δ)) / β`,
 where `R(ρ)` and `r(ρ)` are the risk and the empirical risk averaged over `ρ`. The same bound holds
 with the two risks exchanged.
 
-Both follow from the PAC-Bayesian bound for families of real random variables `X θ` whose moment
-generating functions are sub-Gaussian with a common parameter `σ`
+Both follow from the PAC-Bayesian bound for families of real random variables `X θ`, jointly
+measurable in the hypothesis and the sample, whose moment generating functions are sub-Gaussian with
+a common parameter `σ`
 (`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_hasSubgaussianMGF`): with
 probability at least `1 − δ`, every posterior of finite relative entropy has
 `∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`. Catoni's bound takes for `X θ` the

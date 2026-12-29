@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Moments.Basic
@@ -41,9 +42,10 @@ both the coupling and the reference measure move.
   `TauCeti.ofReal_integral_sub_log_integral_exp_le_klDiv`: the variational lower bounds, for
   every integrable `f` with integrable `exp ∘ f`.
 * `TauCeti.ofReal_exp_integral_sub_klDiv_le_lintegral`: the first bound solved for the exponential
-  moment, `exp (∫ g dμ - klDiv μ ν + ν univ - 1) ≤ ∫⁻ exp f dν`, for a probability measure `μ` of
-  finite relative entropy with respect to an arbitrary measure `ν`, an arbitrary function `f` and
-  a `μ`-integrable `g ≤ f`.
+  moment, `exp (∫ g dμ - klDiv μ ν + ν.real univ - 1) ≤ ∫⁻ exp f dν`, for a probability measure `μ`
+  of finite relative entropy with respect to an arbitrary measure `ν`, an arbitrary function `f` and
+  a `μ`-integrable `g` with `g ≤ f` almost everywhere for `μ`. For infinite `ν` the term
+  `ν.real univ` is `0`.
 * `TauCeti.integrable_of_integrable_exp_of_klDiv_ne_top`: a nonnegative function with an
   exponential moment under `μ` is integrable under every probability measure of finite relative
   entropy with respect to `μ`.
@@ -266,10 +268,8 @@ theorem ofReal_exp_integral_sub_klDiv_le_lintegral [IsProbabilityMeasure μ] {g 
           hint.aemeasurable.exp.ennreal_ofReal
           ((withDensity_absolutelyContinuous _ _).trans hμν)).symm
     _ ≤ _ := by
-        have hgf' : ∀ᵐ x ∂ν.withDensity (μ.rnDeriv ν), g x ≤ f x :=
-          Measure.absolutelyContinuous_of_le (Measure.withDensity_rnDeriv_le μ ν) hgf
         refine lintegral_mono_ae ?_
-        filter_upwards [(ae_withDensity_iff (Measure.measurable_rnDeriv μ ν)).1 hgf', exp_llr μ ν,
+        filter_upwards [hμν.ae_rnDeriv_ne_zero_imp_of_ae hgf, exp_llr μ ν,
           Measure.rnDeriv_lt_top μ ν] with x hx hllrx hfin
         rcases eq_or_ne (μ.rnDeriv ν x) 0 with h0 | h0
         · simp [h0]

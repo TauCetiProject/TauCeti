@@ -67,10 +67,11 @@ integrable.
 * `TauCeti.isLUB_mul_log_add_mul_log_sub_klBin`: on that domain, `klBin` is the supremum of its
   affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`.
 * `TauCeti.two_mul_sq_sub_le_klBin`: Pinsker's inequality `2 (a - b)² ≤ klBin a b` on that domain.
-* `TauCeti.integral_mem_klBin_domain`: if `(f x, g x)` lies in that domain almost surely and `g` is
-  integrable, then the pair of the means of `f` and `g` lies in it.
-* `TauCeti.exists_integrable_le_klBin_of_lt_klBin_integral`: Jensen's inequality for `klBin`,
-  through integrable lower bounds of `klBin (f x) (g x)`.
+* `MeasureTheory.Integrable.integral_mem_klBin_domain`: if `(f x, g x)` lies in that domain almost
+  surely and `g` is integrable, then the pair of the means of `f` and `g` lies in it.
+* `MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral`: Jensen's inequality
+  for `klBin`, for integrable `f` and `(f x, g x)` in that domain almost surely, through integrable
+  lower bounds of `klBin (f x) (g x)`.
 * `TauCeti.neg_mul_log_sub_log_two_le_klBin`: `-a log b - log 2 ≤ klBin a b` for
   `a, b ∈ [0, 1]`.
 * `TauCeti.mul_log_sub_log_two_le_klBin`: `a log M - log 2 ≤ klBin a (1 / M)` for `a ∈ [0, 1]`
@@ -506,7 +507,7 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsZeroOrProbabilit
 averages, although it is not closed: if `g` is integrable and `(f x, g x)` lies in it almost surely
 under a probability measure, then the pair of the means of `f` and `g` lies in it. The function `f`
 need not be measurable. For the zero measure the means are `(0, 0)`. -/
-theorem integral_mem_klBin_domain (hg : Integrable g μ)
+theorem _root_.MeasureTheory.Integrable.integral_mem_klBin_domain (hg : Integrable g μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
     (∫ x, f x ∂μ, ∫ x, g x ∂μ) ∈
       (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)) := by
@@ -535,7 +536,8 @@ theorem integral_mem_klBin_domain (hg : Integrable g μ)
 under a probability measure (or the zero measure), then every `c < klBin (∫ f) (∫ g)` is less than
 the integral of an integrable lower bound of `klBin (f x) (g x)`. Neither `g` nor
 `klBin (f x) (g x)` need be integrable. -/
-theorem exists_integrable_le_klBin_of_lt_klBin_integral (hf : Integrable f μ)
+theorem _root_.MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral
+    (hf : Integrable f μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) {c : ℝ}
     (hc : c < klBin (∫ x, f x ∂μ) (∫ x, g x ∂μ)) :
     ∃ φ : α → ℝ, Integrable φ μ ∧ (∀ᵐ x ∂μ, φ x ≤ klBin (f x) (g x)) ∧ c < ∫ x, φ x ∂μ := by
@@ -550,7 +552,7 @@ theorem exists_integrable_le_klBin_of_lt_klBin_integral (hf : Integrable f μ)
     · simpa using mul_log_add_mul_log_sub_le_klBin hx one_pos one_pos
     · simpa using hc.trans_le (klBin_nonpos_of_eq_zero_or_one hfI (.inl (integral_undef hg)))
   obtain ⟨_, ⟨⟨u, v⟩, ⟨hu, hv⟩, rfl⟩, huv⟩ :=
-    (lt_isLUB_iff (isLUB_mul_log_add_mul_log_sub_klBin (integral_mem_klBin_domain hg h))).1 hc
+    (lt_isLUB_iff (isLUB_mul_log_add_mul_log_sub_klBin (hg.integral_mem_klBin_domain h))).1 hc
   have hf' : Integrable (fun x ↦ 1 - f x) μ := (integrable_const 1).sub hf
   have hg' : Integrable (fun x ↦ 1 - g x) μ := (integrable_const 1).sub hg
   have h₁ : Integrable (fun x ↦ f x * log u + (1 - f x) * log v) μ :=

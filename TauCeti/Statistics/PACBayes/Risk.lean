@@ -18,16 +18,17 @@ A loss `ℓ : Θ → Z → ℝ` assigns to each hypothesis `θ` and data point `
 *risk* at `θ` is the mean loss `∫ ℓ θ z dP(z)` under a data law `P`, and its *empirical risk*
 on a sample `S : Fin n → Z` is the sample mean `(∑ i, ℓ θ (S i)) / n`. PAC-Bayesian bounds
 compare the two, averaged over a distribution on hypotheses, so this file also records that
-they lie in `[0, 1]` for a loss with values there, that the empirical risk is an unbiased
-estimator of the risk under the product law `Measure.pi fun _ ↦ P`, that it is the risk under
-the empirical measure `TauCeti.Probability.empiricalFiniteMeasure` of the sample, and that both are
-measurable in the hypothesis (jointly with the sample, for the empirical risk) when the loss is
-jointly measurable, and that both are integrable against a finite measure on hypotheses when the
-loss is bounded, so that their averages over a posterior are meaningful and the average of their
-difference is the difference of their averages. Averaged over a distribution on hypotheses fixed
-before the sample, the empirical risk is still an unbiased estimator of the risk. For a measurable
-loss with values in `[0, 1]`, a risk of `0` or `1` is attained by the empirical risk on almost every
-nonempty sample.
+they lie in `[0, 1]` for a loss with values there, that for an integrable loss and a nonempty sample
+the empirical risk is an unbiased estimator of the risk under the product law
+`Measure.pi fun _ ↦ P`, that for a measurable loss it is the risk under the empirical measure
+`TauCeti.Probability.empiricalFiniteMeasure` of the sample, that both are measurable in the
+hypothesis (jointly with the sample, for the empirical risk) when the loss is jointly measurable,
+and that both are integrable against a finite measure on hypotheses when the loss is moreover
+bounded, so that their averages over a posterior are meaningful and the average of their difference
+is the difference of their averages. For such a loss, averaged over a distribution on hypotheses
+fixed before the sample, the empirical risk is still an unbiased estimator of the risk. For a
+measurable loss with values in `[0, 1]`, a risk of `0` or `1` is attained by the empirical risk on
+almost every nonempty sample.
 
 The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
 of a loss; the risk of a randomized decision rule, which integrates against the law of an action
