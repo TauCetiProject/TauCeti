@@ -13,8 +13,8 @@ import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 /-!
 # Haar measure from an orbit lift
 
-For a discrete stabilizer, a nonzero invariant measure finite on compact sets lifts to
-a Haar measure.
+Suppose the orbit map at the chosen point is continuous and its stabilizer is discrete.
+Then a nonzero invariant measure finite on compact sets lifts to a Haar measure.
 
 ## References
 
@@ -35,8 +35,8 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction G X] {μ : Measure X} {y : X}
   [SMulInvariantMeasure G X μ] [DiscreteTopology (stabilizer G y)]
 
-/-- If the stabilizer of `y` is discrete, the lift of a nonzero invariant measure
-that is finite on compact sets is a Haar measure on `G`. -/
+/-- If the orbit map at `y` is continuous and the stabilizer is discrete,
+the lift of a nonzero invariant measure finite on compact sets is a Haar measure on `G`. -/
 theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G] [MeasurableConstSMul G X]
     [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ)
     (hc : Continuous (fun g : G ↦ g • y)) : a.measure.IsHaarMeasure := by

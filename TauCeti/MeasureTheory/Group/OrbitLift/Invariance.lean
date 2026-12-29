@@ -53,10 +53,10 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
-  obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y
-    (continuous_id.smul continuous_const)
-  let a : OrbitLift G y μ := OrbitLift.ofSection hσ hs hy
-  have := a.isLocallyFiniteMeasure_measure (continuous_id.smul continuous_const)
+  have hc : Continuous (fun g : G ↦ g • y) := continuous_id.smul continuous_const
+  obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y hc
+  let a : OrbitLift G y μ := OrbitLift.ofSection hc hσ hs hy
+  have := a.isLocallyFiniteMeasure_measure hc
   have := a.neZero_measure
   have : SMulInvariantMeasure N G a.measure := by
     constructor

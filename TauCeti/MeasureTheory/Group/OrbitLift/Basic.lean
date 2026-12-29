@@ -226,6 +226,17 @@ theorem measurableSet_transversal (hy : Measurable (fun g : G ↦ g • y)) :
     MeasurableSet a.transversal :=
   measurableSet_eq_fun (a.measurable_repr.comp hy) measurable_id
 
+/-- The transversal has the mass of the original measure when the orbit map at
+`y` is measurable. -/
+theorem measure_transversal (hy : Measurable (fun g : G ↦ g • y)) :
+    a.measure a.transversal = μ univ := by
+  apply a.measure_eq_of_injOn (a.measurableSet_transversal hy) MeasurableSet.univ
+  · exact Set.LeftInvOn.injOn (f₁' := a.repr) fun _ hg ↦ a.mem_transversal.mp hg
+  intro x hx
+  refine iff_of_true (Set.mem_univ x) ?_
+  refine ⟨a.repr x, ?_, a.repr_smul x hx⟩
+  rw [a.mem_transversal, a.repr_smul x hx]
+
 variable [MeasurableSMul G X]
 
 /-- A translated transversal computes the measure of a translated measurable set. -/
@@ -256,9 +267,6 @@ theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) 
     · simp only [mul_smul, he, inv_smul_smul]
   · rintro ⟨k, hk, rfl⟩
     simpa only [mem_preimage, mul_smul] using hk.2
-
-theorem measure_transversal : a.measure a.transversal = μ univ := by
-  simpa using a.measure_preimage_transversal 1 MeasurableSet.univ
 
 /-- If a left translation scales the lift, it scales the orbit measure by
 the same factor. -/
