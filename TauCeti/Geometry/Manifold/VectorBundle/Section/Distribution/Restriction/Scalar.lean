@@ -21,9 +21,9 @@ space. This file compares the preferred charts and the scalar test densities of 
 If `M` has no boundary, the preferred chart `c_α` of `U` at a point `α` is the restriction to `U` of
 the preferred chart of `M` at `α` (`TauCeti.scalarDensityChart_opens_apply`), so a point of the
 domain of the chart of `M` sent into the target of the chart of `U` lies in `U`
-(`TauCeti.BundleDistribution.mem_of_scalarDensityChart_mem_opens_target`). The
-tests of the trivial line bundle over `U`, with values in the densities, extend by zero to tests on
-`M` (`TauCeti.BundleDistribution.scalarTestExtensionCLM`). Since the preferred frames of the two
+(`TauCeti.mem_of_scalarDensityChart_mem_opens_target`). The tests of the trivial line bundle over
+`U`, with values in the densities, extend by zero to tests on `M`
+(`TauCeti.BundleDistribution.scalarTestExtensionCLM`). Since the preferred frames of the two
 density lines agree, the test density `φ |dc_α|` on `U` of a test function `φ` on the target of the
 chart of `U` extends to the test density `φ |dc_α|` on `M`
 (`TauCeti.BundleDistribution.scalarTestExtensionCLM_chartDensityCLM`).
@@ -53,22 +53,6 @@ namespace TauCeti.BundleDistribution
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {U : Opens M}
-
-/-! ### The preferred charts of an open subset -/
-
-section Chart
-
-variable [I.Boundaryless]
-
-/-- A point of the domain of the preferred chart of `M` at `α`, which that chart sends into the
-target of the preferred chart of `U`, lies in `U`. -/
-theorem mem_of_scalarDensityChart_mem_opens_target {α : U} {x : M}
-    (hx : x ∈ (scalarDensityChart I (α : M)).source)
-    (h : scalarDensityChart I (α : M) x ∈ (scalarDensityChart I α).target) : x ∈ U := by
-  rw [← (scalarDensityChart I (α : M)).left_inv hx, ← coe_scalarDensityChart_opens_symm_apply α h]
-  exact Subtype.property _
-
-end Chart
 
 /-! ### Extension of scalar tests by zero -/
 
@@ -197,7 +181,7 @@ theorem scalarTestExtensionCLM_chartDensityCLM [I.Boundaryless] (α : U) {W : Op
     by_cases hxs : x ∈ (scalarDensityChart I (α : M)).source
     · -- `c_α x` lies outside the target of the chart of `U`, whose points come from `U`.
       have hcx : scalarDensityChart I (α : M) x ∉ tsupport φ := fun h ↦
-        hx (mem_of_scalarDensityChart_mem_opens_target hxs (hW (φ.tsupport_subset h)))
+        hx (mem_of_scalarDensityChart_mem_opens_target α hxs (hW (φ.tsupport_subset h)))
       rw [chartDensityCLM_apply_of_mem hWM _ hxs, image_eq_zero_of_notMem_tsupport hcx, zero_smul,
         map_zero]
     · rw [chartDensityCLM_apply_of_notMem _ hxs]

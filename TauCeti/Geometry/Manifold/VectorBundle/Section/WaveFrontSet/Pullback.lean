@@ -112,6 +112,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   chart, with `TauCeti.BundleDistribution.readCovector_injective` and
   `TauCeti.BundleDistribution.eq_zero_or_mem_chartCone_iff`: it is injective over the chart
   domain, and the readings of the covectors of `Γ` are exactly the vectors of `Γ_α`.
+* `TauCeti.BundleDistribution.chartCone_preimage_openInclusion`: the part over an open subset of a
+  set of covectors, read in its preferred charts.
 * `TauCeti.BundleDistribution.adjoint_fderiv_readCovector` and
   `TauCeti.BundleDistribution.adjoint_fderiv_readCovector_eq_zero_iff` express pullback and
   vanishing of a covector in charts for a map continuous at the point.
@@ -535,16 +537,31 @@ theorem chartCone_inter_subset_chartCone_preimage_openInclusion {U : Opens Y} (�
   rintro q ⟨hq, hqB⟩
   refine ⟨?_, hqB⟩
   obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  have hpU := coe_scalarDensityChart_opens_symm_apply α (hB hqB.1)
-  rw [(scalarDensityChart J (α : Y)).left_inv hps] at hpU
   obtain ⟨z, rfl⟩ : p ∈ range (CotangentBundle.openInclusion (I := J) U) := by
     rw [CotangentBundle.range_openInclusion]
-    exact (CotangentBundle.mem_overOpen U p).2 (by rw [← hpU]; exact Subtype.property _)
+    exact (CotangentBundle.mem_overOpen U p).2
+      (mem_of_scalarDensityChart_mem_opens_target α hps (hB hqB.1))
   rw [CotangentBundle.proj_openInclusion] at hps
   have hz := (mem_scalarDensityChart_opens_source_iff α).2 hps
   exact mem_chartCone_iff.2 ⟨z, hp, hz,
     Prod.ext ((scalarDensityChart_opens_apply α _).trans
       (by rw [CotangentBundle.proj_openInclusion])) (readCovector_openInclusion α hz).symm⟩
+
+/-- **Cones of an open subset in charts.** In the preferred chart at `α`, the part over `U` of a set
+`Γ` of covectors of `Y` is read as the part of the reading of `Γ` over the target of the chart of
+`U`. -/
+theorem chartCone_preimage_openInclusion {U : Opens Y} (Γ : Set (CotangentBundle J Y)) (α : U) :
+    chartCone J (CotangentBundle.openInclusion U ⁻¹' Γ) α =
+      chartCone J Γ (α : Y) ∩ (scalarDensityChart J α).target ×ˢ univ := by
+  refine Subset.antisymm (fun q hq ↦ ?_) fun q hq ↦
+    (chartCone_inter_subset_chartCone_preimage_openInclusion α Γ subset_rfl hq).1
+  obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
+  exact ⟨mem_chartCone_iff.2 ⟨CotangentBundle.openInclusion U p, hp,
+    CotangentBundle.proj_openInclusion U p ▸ (mem_scalarDensityChart_opens_source_iff α).1 hps,
+    Prod.ext (by
+      rw [CotangentBundle.proj_openInclusion]
+      exact (scalarDensityChart_opens_apply α _).symm) (readCovector_openInclusion α hps)⟩,
+    (scalarDensityChart J α).map_source hps, mem_univ _⟩
 
 end ChartCone
 

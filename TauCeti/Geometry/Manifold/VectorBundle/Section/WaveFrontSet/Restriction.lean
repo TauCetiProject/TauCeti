@@ -49,8 +49,6 @@ are compared through their contractions with the smooth sections of `V*`.
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.chartCone_preimage_openInclusion`: the part over an open subset of a
-  set of covectors, read in its preferred charts.
 * `TauCeti.BundleDistribution.pullback_subtypeVal_apply`: the pullback of a scalar distribution
   along the inclusion is the transpose of extension by zero.
 * `TauCeti.BundleDistribution.chartReading_pullback_subtypeVal`: its readings are the restrictions
@@ -166,30 +164,6 @@ theorem restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph_pullback_subt
 end Scalar
 
 end Pullback
-
-/-! ### Covectors of an open subset -/
-
-section Cone
-
-variable [I.Boundaryless]
-
-/-- **Cones of an open subset in charts.** In the preferred chart at `α`, the part over `U` of a set
-`Γ` of covectors of `M` is read as the part of the reading of `Γ` over the target of the chart of
-`U`. -/
-theorem chartCone_preimage_openInclusion (Γ : Set (CotangentBundle I M)) (α : U) :
-    chartCone I (CotangentBundle.openInclusion U ⁻¹' Γ) α =
-      chartCone I Γ (α : M) ∩ (scalarDensityChart I α).target ×ˢ univ := by
-  refine Subset.antisymm (fun q hq ↦ ?_) fun q hq ↦
-    (chartCone_inter_subset_chartCone_preimage_openInclusion α Γ subset_rfl hq).1
-  obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  exact ⟨mem_chartCone_iff.2 ⟨CotangentBundle.openInclusion U p, hp,
-    CotangentBundle.proj_openInclusion U p ▸ (mem_scalarDensityChart_opens_source_iff α).1 hps,
-    Prod.ext (by
-      rw [CotangentBundle.proj_openInclusion]
-      exact (scalarDensityChart_opens_apply α _).symm) (readCovector_openInclusion α hps)⟩,
-    (scalarDensityChart I α).map_source hps, mem_univ _⟩
-
-end Cone
 
 /-! ### The wave front set of a restriction -/
 
