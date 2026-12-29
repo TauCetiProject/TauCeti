@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.Tree
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
@@ -242,8 +243,7 @@ theorem integral_prod_child (hμ : μ.IsBGW ν) {𝕜 : Type*} [RCLike 𝕜] {g 
       ∫ T in rootDegree ⁻¹' {k}, ∏ i : Fin k, g (T.child ((i : ℕ) + 1)) ∂μ := by
     refine setIntegral_congr_fun hk fun T (hT : T.rootDegree = k) ↦ ?_
     simp only [hT]
-    rw [Fin.prod_univ_eq_prod_range (fun i ↦ g (T.child (i + 1))), Finset.range_eq_Ico,
-      Finset.prod_Ico_add' (fun j ↦ g (T.child j)), zero_add, Finset.Ico_add_one_right_eq_Icc]
+    rw [Finset.prod_Icc_one_eq_prod_range, Finset.prod_range]
   rw [hprod]
   by_cases hν : ν {k} = 0
   · rw [Measure.restrict_eq_zero.2 (hroot.trans hν), integral_zero_measure, measureReal_def, hν]
