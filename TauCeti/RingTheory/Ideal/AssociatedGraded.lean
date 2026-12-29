@@ -64,6 +64,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
 * `Ideal.quotientEquivGradedPiece_mul_of_isUnit`: if a nonzerodivisor `t` generates `I` and
   `u` is a unit, replacing `t` by `u * t` scales the degree-`n` input by `(u mod I) ^ n`.
+* `Ideal.quotientEquivGradedPiece_symm_mul_of_isUnit`: under the same hypotheses, the old
+  coordinate is the new coordinate multiplied by `(u mod I) ^ n`.
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
 * `Ideal.AssociatedGraded.map_injective_iff`: `gr_I R → gr_J S` is injective exactly when
   `Iⁿ ∩ f⁻¹(Jⁿ⁺¹) ⊆ Iⁿ⁺¹` for every `n`.
@@ -643,6 +645,18 @@ theorem quotientEquivGradedPiece_mul_of_isUnit (ht : t ∈ R⁰) (hI : I = span 
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   dsimp only
   rw [mul_pow, mul_comm (u ^ n), mul_assoc]
+
+/-- If a nonzerodivisor `t` generates `I` and `u` is a unit, the coordinate of a degree-`n`
+element for `t` is its coordinate for `u * t` multiplied by the `n`th power of the class of `u`. -/
+-- The choice of the new generator depends on the unit, so this is not a simp rule.
+theorem quotientEquivGradedPiece_symm_mul_of_isUnit (ht : t ∈ R⁰) (hI : I = span {t})
+    {u : R} (hu : IsUnit u) (n : ℕ) (x : I.GradedPiece n) :
+    (quotientEquivGradedPiece ht hI n).symm x =
+      Ideal.Quotient.mk I u ^ n *
+        (quotientEquivGradedPiece (mul_mem hu.mem_nonZeroDivisors ht)
+          (hI.trans (span_singleton_mul_left_unit hu t).symm) n).symm x := by
+  rw [LinearEquiv.symm_apply_eq, ← quotientEquivGradedPiece_mul_of_isUnit ht hI hu,
+    LinearEquiv.apply_symm_apply]
 
 end RegularPrincipal
 
