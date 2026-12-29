@@ -98,6 +98,17 @@ theorem Hom.map_weightCocharacter (f : D ⟶ E) :
   rw [← comp_weightCocharacter x, ← Category.assoc, ← baseChangeFunctor_map,
     ← Hom.coe_mapPoint, comp_weightCocharacter]
 
+/-- The target of a morphism of Shimura data has trivial weight if the source has. -/
+theorem Hom.weightCocharacter_eq_trivialCocharacter (f : D ⟶ E)
+    (h : D.weightCocharacter = CommHopfAlgCat.ofHom
+      (trivialCocharacter ℝ (baseChange (K := ℝ) D.G.obj.obj))) :
+    E.weightCocharacter = CommHopfAlgCat.ofHom
+      (trivialCocharacter ℝ (baseChange (K := ℝ) E.G.obj.obj)) := by
+  rw [← f.map_weightCocharacter, h]
+  apply CommHopfAlgCat.hom_ext
+  ext x
+  simp
+
 variable (D) in
 /-- The weight is rational if it is the scalar extension of a cocharacter over `ℚ`. -/
 def HasRationalWeight : Prop :=

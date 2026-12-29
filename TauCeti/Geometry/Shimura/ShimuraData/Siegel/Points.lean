@@ -38,8 +38,8 @@ Deligne torus is determined by its effect on real points.
   structure `A`.
 * `TauCeti.Shimura.PureDatum.siegel.map_eq_X_iff`: whether a rational homomorphism to `GSp₂ₘ` is a
   morphism to the Siegel datum can be tested on one point.
-* `TauCeti.Shimura.PureDatum.siegel.mapDomain_imaginaryUnitPoint_ne_one_of_hom`: for a point `h` of
-  a datum with a morphism to a Siegel datum of nonzero rank, `h(i)` is not trivial.
+* `TauCeti.Shimura.PureDatum.siegel.mapDomain_imaginaryUnitPoint_ne_one`: for a point `h` of a
+  Siegel datum of nonzero rank, `h(i)` is not trivial.
 
 ## References
 
@@ -274,17 +274,15 @@ theorem complexStructure_pointEquiv_symm
     complexStructure (pointEquiv.symm A) = A.val := by
   rw [← coe_pointEquiv_apply, Equiv.apply_symm_apply]
 
-/-- For a point `h` of a datum with a morphism to a Siegel datum of nonzero rank, `h(i)` is not
-trivial. -/
-theorem mapDomain_imaginaryUnitPoint_ne_one_of_hom {D : PureDatum} (hm : m ≠ 0) (f : D ⟶ siegel m)
-    (x : D.Point) : BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
+/-- For a point `h` of a Siegel datum of nonzero rank, `h(i)` is not trivial. -/
+theorem mapDomain_imaginaryUnitPoint_ne_one (hm : m ≠ 0) (x : (siegel m).Point) :
+    BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
   intro h
-  -- The matrix of the image of `h(i)` would be `1`, but its square is `-1`.
-  have h1 : complexStructure (f.mapPoint x) = 1 := by
-    simp only [complexStructure_def, similitude_apply, Hom.coe_mapPoint, CommHopfAlgCat.hom_comp,
-      BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, Subgroup.coe_one, Prod.fst_one,
+  -- The matrix of `h(i)` would be `1`, but its square is `-1`.
+  have h1 : complexStructure x = 1 := by
+    rw [complexStructure_def, similitude_apply, h, map_one, Subgroup.coe_one, Prod.fst_one,
       Units.val_one]
-  have h2 := (isDefiniteComplexStructure_complexStructure (f.mapPoint x)).mul_self_eq_neg_one
+  have h2 := (isDefiniteComplexStructure_complexStructure x).mul_self_eq_neg_one
   have := congrFun (congrFun (h1 ▸ h2) ⟨0, by omega⟩) ⟨0, by omega⟩
   norm_num at this
 

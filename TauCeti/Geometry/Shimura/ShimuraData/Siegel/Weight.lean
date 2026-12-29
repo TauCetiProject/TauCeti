@@ -15,16 +15,13 @@ import TauCeti.Geometry.Shimura.ShimuraData.GL2.Weight
 The weight of the datum `gl2` of the modular curves is defined over `ℚ`
 (`TauCeti.Shimura.PureDatum.gl2.hasRationalWeight`). So the weight of the Siegel datum, its image
 under the block-scalar homomorphism `GL₂ → GSp₂ₘ`, is defined over `ℚ` too. It is not trivial,
-because the multiplier takes the value `t⁻²` on it. Hence the weight of every datum with a morphism
-to a Siegel datum is not trivial.
+because the multiplier takes the value `t⁻²` on it.
 
 ## Main results
 
 * `TauCeti.Shimura.PureDatum.siegel.hasRationalWeight`: the Siegel datum has rational weight.
 * `TauCeti.Shimura.PureDatum.siegel.weightCocharacter_ne_trivialCocharacter`: the weight of the
   Siegel datum is not trivial.
-* `TauCeti.Shimura.PureDatum.siegel.weightCocharacter_ne_trivialCocharacter_of_hom`: neither is the
-  weight of a datum with a morphism to a Siegel datum.
 
 ## References
 
@@ -59,24 +56,5 @@ theorem weightCocharacter_ne_trivialCocharacter :
   have h2 := coe_similitude_snd (point m) (weight ℝ u)
   rw [similitude_apply, hu, map_one, coe_realPointsMulEquiv_weight] at h2
   norm_num [u] at h2
-
-variable {m} {D : PureDatum}
-
-/-- **The weight of a datum with a morphism to a Siegel datum is not trivial.** -/
-theorem weightCocharacter_ne_trivialCocharacter_of_hom (f : D ⟶ siegel m) :
-    D.weightCocharacter ≠ CommHopfAlgCat.ofHom
-      (trivialCocharacter ℝ (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj)) := by
-  intro h
-  refine weightCocharacter_ne_trivialCocharacter m ?_
-  rw [← f.map_weightCocharacter, h]
-  apply CommHopfAlgCat.hom_ext
-  ext x
-  simp
-
-/-- The center of the group of a datum with a morphism to a Siegel datum is not trivial. -/
-theorem centerDefiningIdeal_ne_augmentation_of_hom (f : D ⟶ siegel m) :
-    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj :=
-  fun h ↦ weightCocharacter_ne_trivialCocharacter_of_hom f
-    (D.weightCocharacter_eq_trivialCocharacter h)
 
 end TauCeti.Shimura.PureDatum.siegel

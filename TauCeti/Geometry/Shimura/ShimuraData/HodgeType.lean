@@ -123,13 +123,13 @@ theorem IsOfHodgeType.weightCocharacter_ne_trivialCocharacter (hD : D.IsOfHodgeT
     D.weightCocharacter ≠ CommHopfAlgCat.ofHom
       (trivialCocharacter ℝ (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj)) := by
   obtain ⟨m, _, f, _⟩ := hD
-  exact siegel.weightCocharacter_ne_trivialCocharacter_of_hom f
+  exact fun h ↦ siegel.weightCocharacter_ne_trivialCocharacter m
+    (f.weightCocharacter_eq_trivialCocharacter h)
 
 /-- The center of the group of a datum of Hodge type is not trivial. -/
 theorem IsOfHodgeType.centerDefiningIdeal_ne_augmentation (hD : D.IsOfHodgeType) :
-    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj := by
-  obtain ⟨m, _, f, _⟩ := hD
-  exact siegel.centerDefiningIdeal_ne_augmentation_of_hom f
+    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj :=
+  fun h ↦ hD.weightCocharacter_ne_trivialCocharacter (D.weightCocharacter_eq_trivialCocharacter h)
 
 /-- **An adjoint datum is not of Hodge type.** -/
 @[simp]
@@ -142,7 +142,10 @@ theorem not_isOfHodgeType_adjoint (D : PureDatum) : ¬D.adjoint.IsOfHodgeType :=
 theorem IsOfHodgeType.mapDomain_imaginaryUnitPoint_ne_one (hD : D.IsOfHodgeType) (x : D.Point) :
     BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
   obtain ⟨m, hm, f, _⟩ := hD
-  exact siegel.mapDomain_imaginaryUnitPoint_ne_one_of_hom hm f x
+  intro h
+  refine siegel.mapDomain_imaginaryUnitPoint_ne_one hm (f.mapPoint x) ?_
+  rw [Hom.coe_mapPoint, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, h,
+    map_one]
 
 /-- **The Siegel datum of rank `m` is of Hodge type exactly when `m ≠ 0`.** For `m = 0` its group is
 the multiplier group `𝔾ₘ`, and `h(i) = 1`. -/
