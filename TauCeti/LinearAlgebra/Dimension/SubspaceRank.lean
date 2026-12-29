@@ -33,6 +33,9 @@ are monotone with respect to such a set.
   under all scalars has rank `0` if and only if it is contained in `{0}`.
 * `TauCeti.exists_finrank_eq_of_subspaceRank_eq`: a finite rank of a set containing `0` is
   attained by a submodule.
+* `TauCeti.subspaceRank_le_rank_quotient`, `TauCeti.subspaceRank_eq_rank_of_isCompl`: over a
+  division ring, a set that meets a submodule `H` only at `0` has rank at most the rank of the
+  quotient by `H`, and a set that also contains a complement `W` of `H` has the rank of `W`.
 * `TauCeti.subspaceRank_eq_finrank_iff`: over a division ring, in finite dimension, a set
   containing `0` has rank `finrank K M` if and only if it is the whole space.
 * `TauCeti.lift_subspaceRank_image_of_injective`: the rank is invariant under injective linear
@@ -245,6 +248,24 @@ section DivisionRing
 variable {K : Type u} {M : Type v} {N : Type v'} {M₁ : Type v} [DivisionRing K]
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [AddCommGroup M₁] [Module K M₁]
   {s : Set M}
+
+/-- If a set meets a submodule `H` only at `0`, its rank is at most the rank of `M ⧸ H`: every
+submodule inside the set embeds in `M ⧸ H`. -/
+theorem subspaceRank_le_rank_quotient {H : Submodule K M} (hH : (H : Set M) ∩ s ⊆ {0}) :
+    subspaceRank K s ≤ Module.rank K (M ⧸ H) := by
+  refine subspaceRank_le_iff.2 fun V hV ↦ ?_
+  refine LinearMap.rank_le_of_injective (H.mkQ.domRestrict V) <|
+    LinearMap.injective_domRestrict_iff.2 ?_
+  rw [ker_mkQ]
+  exact disjoint_def.2 fun _ hvV hvH ↦ hH ⟨hvH, hV hvV⟩
+
+/-- A set that contains a submodule `W` and meets a complement of `W` only at `0` has the rank of
+`W`. -/
+theorem subspaceRank_eq_rank_of_isCompl {W H : Submodule K M} (hWH : IsCompl W H)
+    (hW : (W : Set M) ⊆ s) (hH : (H : Set M) ∩ s ⊆ {0}) :
+    subspaceRank K s = Module.rank K W :=
+  ((subspaceRank_le_rank_quotient hH).trans_eq
+    (quotientEquivOfIsCompl H W hWH.symm).rank_eq).antisymm (rank_le_subspaceRank hW)
 
 /-- **Top rank.** In finite dimension, a set containing `0` has rank `finrank K M` if and only if
 it is the whole space. -/
