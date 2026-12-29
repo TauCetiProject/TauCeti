@@ -30,9 +30,12 @@ orientation is obtained from the complex-linear operator `L_1` at any spinor `ψ
 (`TauCeti.SpinCStructure.gaugeFixedLinearizationCanonicalOrientation_eq`).
 
 **The sign.** Let `u` be a nowhere-vanishing smooth positive spinor with `c(j v) u = i c(v) u`, such
-as the canonical spinor of an almost Hermitian four-manifold. For large `r` every operator `L_t` at
-`√r u` is invertible. Computing the orientation from `L_1` at `√r u`, it is therefore the
-orientation given by the invertibility of `ℒ`, and its sign is `1` (`TauCeti.SpinCStructure.`
+as the canonical spinor of an almost Hermitian four-manifold. For large `r` every operator `L_t`,
+`0 ≤ t ≤ 1`, at `√r u` is injective on smooth sections (`TauCeti.SpinCStructure.`
+`exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul`). Since the index of `ℒ`
+is zero, computing the orientation from `L_1` at `√r u` shows that `ℒ` is invertible, that the
+orientation is the one given by this invertibility, and that its sign is `1`
+(`TauCeti.SpinCStructure.`
 `exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_sqrt_smul_eq_one`).
 
 ## References
@@ -168,17 +171,6 @@ theorem exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul
   rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply] at hθ
   exact hθ
 
-/-- **The gauge-fixed linearization at `ψ` differs from `L_1` at `ψ'` in order zero**, for all
-smooth positive spinors `ψ` and `ψ'`. -/
-theorem gaugeFixedLinearizationSection_sub_homotopySection_one_mem_differentialOperators_zero
-    (ψ ψ' : Γ(W⁺)) :
-    s.gaugeFixedLinearizationSection hs hA' ψ -
-        s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ' ∈
-      differentialOperators ℝ C^∞⟮I₀, X; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 :=
-  sub_mem_comm_iff.1
-    (s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA' 1
-      ψ ψ')
-
 /-! ### The orientation of the determinant line -/
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -197,7 +189,7 @@ complex structure `j`. At a connection `A` and a smooth positive spinor `ψ`, th
 the gauge-fixed linearization `ℒ : H^(t + 1) → H^t` is oriented by the complex orientation of the
 operator `L_1 = T_1 ⊕ D_A⁺` at the zero spinor, which is complex linear for
 `(θ, φ) ↦ (j₁ θ, i φ)` and `(f, η, χ) ↦ (J_S(f, η), i χ)` and differs from `ℒ` in order zero. -/
-@[expose] def gaugeFixedLinearizationCanonicalOrientation (ψ : Γ(W⁺)) {t k : ℝ}
+def gaugeFixedLinearizationCanonicalOrientation (ψ : Γ(W⁺)) {t k : ℝ}
     (hk : t + (1 : ℕ) = k) :=
   (s.isSectionElliptic_gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1
     (0 : Γ(W⁺))).sobolevCanonicalDetLineOrientation P P'
@@ -206,8 +198,9 @@ operator `L_1 = T_1 ⊕ D_A⁺` at the zero spinor, which is complex linear for
     (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hso hjo hA'
       fun x v ↦ by simp)
     (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
-    (s.gaugeFixedLinearizationSection_sub_homotopySection_one_mem_differentialOperators_zero hs hso
-      hjo hA' ψ 0) one_pos hk
+    (sub_mem_comm_iff.1 <|
+      s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA' 1
+        ψ 0) one_pos hk
 
 /-- **The canonical orientation is computed by `L_1` at every complex-linear spinor.** If
 `c(j v) ψ' = i c(v) ψ'` for all tangent vectors `v`, then `L_1` at `ψ'` is complex linear, and its
@@ -224,8 +217,9 @@ theorem gaugeFixedLinearizationCanonicalOrientation_eq (ψ : Γ(W⁺)) {ψ' : Γ
         (s.gaugeFixedTargetComplexStructure_mem_differentialOperators_zero hs hso hjo)
         (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hso hjo hA' hψ')
         (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
-        (s.gaugeFixedLinearizationSection_sub_homotopySection_one_mem_differentialOperators_zero hs
-          hso hjo hA' ψ ψ') one_pos hk :=
+        (sub_mem_comm_iff.1 <|
+          s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA'
+            1 ψ ψ') one_pos hk :=
   IsSectionElliptic.sobolevCanonicalDetLineOrientation_congr P P' _ _ _ _ _ _ _ _ _ _ _ _
 
 /-- **The sign of the canonical orientation at a large spinor.** Let `u` be a nowhere-vanishing

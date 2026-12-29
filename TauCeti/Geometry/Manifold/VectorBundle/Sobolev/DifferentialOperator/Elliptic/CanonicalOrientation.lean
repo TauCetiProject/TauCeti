@@ -81,21 +81,6 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] 
   {D D₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
   {m k : ℕ} {s t : ℝ}
 
-/-- On Sobolev spaces the segment between two operators `D₁` and `D` is the segment between their
-extensions. -/
-theorem SquareChartPartition.sobolevDifferentialOperatorCLM_add_smul_sub
-    (hD₁ : D₁ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m)
-    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) (r : ℝ)
-    (hr : D₁ + r • (D - D₁) ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) (h : t + m ≤ s) :
-    A.sobolevDifferentialOperatorCLM B hr h =
-      A.sobolevDifferentialOperatorCLM B hD₁ h +
-        r • (A.sobolevDifferentialOperatorCLM B hD h - A.sobolevDifferentialOperatorCLM B hD₁ h) :=
-  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
-    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
-    ext1 u
-    simp
-
 namespace IsSectionElliptic
 
 variable {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
@@ -120,7 +105,7 @@ be an elliptic operator of order at most `m` which intertwines almost complex st
 `D : H^(t + m)(V) → H^t(W)` is oriented by the complex orientation of `D₁`, transported along the
 segment of Fredholm operators from `D₁` to `D`
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). -/
-@[expose] def sobolevCanonicalDetLineOrientation :=
+def sobolevCanonicalDetLineOrientation :=
   (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J
     h.le).canonicalDetLineOrientation (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
     (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₁ hD hsub h.le h.le
@@ -160,7 +145,11 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective
   refine IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective _ _ _
     fun r hr ↦ ?_
   obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
-  rw [← A.sobolevDifferentialOperatorCLM_add_smul_sub B hD₁ hD r hDr h.le]
+  have hsub₁ := sub_mem hD hD₁
+  have hseg := Submodule.smul_mem _ r hsub₁
+  rw [← A.sobolevDifferentialOperatorCLM_sub B hD hD₁ hsub₁ h.le,
+    ← A.sobolevDifferentialOperatorCLM_smul B r hsub₁ hseg h.le,
+    ← A.sobolevDifferentialOperatorCLM_add B hD₁ hseg hDr h.le]
   exact (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).2 (hb r hr)
 
 /-- **The canonical orientation along an injective segment of index zero.** If

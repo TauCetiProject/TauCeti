@@ -270,8 +270,8 @@ theorem gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationH
   -- The spinor row does not depend on `t`, so it is the one of the linearization.
   have h₀ := s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA' ψ σ x
   rw [gaugeFixedLinearizationSection_apply, gaugeFixedLinearization_apply] at h₀
-  have hT := s.fst_selfDualTwoVector_abelianDeformationHomotopySection_apply (hQ := hQ) hs hso hjo
-    t θₛ[σ] x
+  have hT := s.abelianDeformationHomotopySection_apply_eq_deformationTargetEval (hQ := hQ) hs hso
+    hjo t θₛ[σ] x
   rw [gaugeFixedLinearizationHomotopySection_apply, gaugeFixedLinearizationHomotopy_apply, ← hT]
   refine Prod.ext rfl (Prod.ext ?_ (congrArg (fun p ↦ p.2.2) h₀))
   simp only [map_sub, selfDualTwoVector_quadraticTwoFormSelfDualPolar]
@@ -451,11 +451,12 @@ theorem isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one {ψ : Γ(W
     ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso hjo
       hA' 1 ψ σ x] at h
   dsimp only at h
-  have hJ := s.fst_selfDualTwoVector_abelianDeformationTargetComplexStructure_apply hs hso hjo
-    (ContMDiffSection.fstLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
-      (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b)
-      (SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s)
-      (s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ σ)) x
+  have hJ :=
+    s.abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure hs hso
+      hjo (ContMDiffSection.fstLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+        (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b)
+        (SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s)
+        (s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ σ)) x
   rw [ContMDiffSection.fstLinearMap_apply] at hJ
   rw [← hJ, Prod.mk.injEq, Prod.mk.injEq] at h
   rw [gaugeFixedTargetComplexStructure_apply_apply]

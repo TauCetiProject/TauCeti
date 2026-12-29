@@ -53,6 +53,10 @@ an operator of order at most `k` with `t + k < s` agree up to a compact operator
   `t + m ≤ s`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_comp`: the operator of a composite is
   the composite of the operators.
+* `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_add`,
+  `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_sub`,
+  `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_smul`: the operator depends linearly
+  on `D`.
 * `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM`: the operator is
   compact if `t + m < s`.
 * `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM_sub`: operators
@@ -204,6 +208,55 @@ theorem sobolevDifferentialOperatorCLM_comp
     (B.sobolevDifferentialOperatorCLM C hR h₁).comp (A.sobolevDifferentialOperatorCLM B hD h₂) =
       A.sobolevDifferentialOperatorCLM C hRD h :=
   DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection r).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
+    ext1 u
+    simp
+
+/-! ### Linearity in the operator -/
+
+/-- **Additivity in the operator.** On Sobolev spaces, the operator of `D + D'` is the sum of the
+operators of `D` and `D'`. -/
+theorem sobolevDifferentialOperatorCLM_add
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hDD' : D + D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hDD' h =
+      A.sobolevDifferentialOperatorCLM B hD h + A.sobolevDifferentialOperatorCLM B hD' h :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
+    ext1 u
+    simp
+
+/-- **Subtraction in the operator.** On Sobolev spaces, the operator of `D - D'` is the difference
+of the operators of `D` and `D'`. -/
+theorem sobolevDifferentialOperatorCLM_sub
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hDD' : D - D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hDD' h =
+      A.sobolevDifferentialOperatorCLM B hD h - A.sobolevDifferentialOperatorCLM B hD' h :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
+    ext1 u
+    simp
+
+/-- **Homogeneity in the operator.** On Sobolev spaces, the operator of `c D` is `c` times the
+operator of `D`. -/
+theorem sobolevDifferentialOperatorCLM_smul (c : ℝ)
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hcD : c • D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
+    A.sobolevDifferentialOperatorCLM B hcD h = c • A.sobolevDifferentialOperatorCLM B hD h :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
     simp
