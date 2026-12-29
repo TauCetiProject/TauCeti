@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.KrullDimension
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Growth
 import TauCeti.Topology.Algebra.Order.Polynomial
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Positivity of the top self-intersection number of an ample class

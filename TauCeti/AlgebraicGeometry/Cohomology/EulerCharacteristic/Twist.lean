@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
@@ -399,7 +400,7 @@ theorem exists_polynomial_eval_eq_twistedEulerChar (M : X.Modules) [M.IsFinitePr
   · have h := hpv fun _ ↦ v
     rw [Fintype.prod_unique] at h
     rw [← h]
-    exact MvPolynomial.eval₂_uniqueAlgEquiv (a := fun _ ↦ (v : ℚ))
+    exact MvPolynomial.eval_uniqueAlgEquiv (fun _ : Unit ↦ (v : ℚ)) p
 
 end
 
