@@ -6,24 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOperator
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Data.Set.Infinite
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Chain
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Parameter
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -36,7 +32,7 @@ parameter `p` in a finite-dimensional space `P`, with cylindrical data on the en
 depend on `p`. For `P = ℝ` this is a homotopy between two choices of data for the pair-of-pants
 product. The solutions of the family are the pairs `(p, u)` of a parameter and a solution `u` of the
 Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p`, and the linearization at such a pair is the
-extended operator
+extended operator (`TauCeti.SymplecticForm.floerPairOfPantsExtendedOperator`)
 
 `(ξ, μ) ↦ D_{p,u} ξ + ∂_p(Floer operator)(u) μ : W^{1,2}_0(S) × P → L²(S)`,
 
@@ -50,7 +46,7 @@ the chain homotopy between the products for the two choices of data.
 
 * **Compactness.** A sequence of solutions `(p_n, u_n)` has a subsequence with `p_n → p₀ ∈ C` and
   `u_n → v` in `C¹`, locally uniformly on `S`, for a solution `v` at `p₀` with ends `y_r`
-  (`exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants_family`, in the namespace
+  (`exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderIndex_le`, in the namespace
   `TauCeti.SymplecticForm`). At every end, `y_r` and `x_r` are joined by a finite chain of
   nonstationary connecting trajectories, each of which raises the Conley–Zehnder index by at least
   one.
@@ -64,11 +60,6 @@ the chain homotopy between the products for the two choices of data.
 
 The finiteness for a single datum, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index`, is the case `P = 0`.
-
-## Main definitions
-
-* `TauCeti.SymplecticForm.floerPairOfPantsExtendedOperator`: the extended operator of a family of
-  data on the pair of pants.
 
 ## Main results
 
@@ -104,71 +95,6 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : Puncture → ℝ → V → AlmostComplexStructure V} {B : Set V} {O : Set P}
-
-/-- **The extended operator of a family of data on the pair of pants.** For perturbations `K_p` and
-almost complex structures `J_p(z, x)` on `S = ℂ ∖ {0, 1}` that depend on a parameter `p ∈ P`, it is
-the linearization at `(p, u)` of the Floer equation in the pair of a parameter and a map,
-`(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}_0(S) × P → L²(S)`, for the cylindrical weight on `S`. Here
-`D_{p,u}` is the linearized Floer operator of the data at `p`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator`) and `S μ` is the derivative of the Floer
-operator along `u` in the direction `μ` of the parameter
-(`TauCeti.SymplecticForm.floerParameterOperator`). -/
-noncomputable def floerPairOfPantsExtendedOperator (ω : SymplecticForm V)
-    (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
-    (u : ℝ × ℝ → V) : H1 V thricePuncturedSphereReal cylindricalWeight × P →L[ℝ]
-      Lp V 2 (volume.restrict thricePuncturedSphereReal) :=
-  (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u).coprod
-    (ω.floerParameterOperator thricePuncturedSphereReal
-      (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p)
-
-/-- The extended operator is the coproduct of the linearized operator and the parameter
-derivative. -/
-theorem floerPairOfPantsExtendedOperator_def (ω : SymplecticForm V)
-    (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
-    (u : ℝ × ℝ → V) : ω.floerPairOfPantsExtendedOperator K J p u =
-      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u).coprod
-      (ω.floerParameterOperator thricePuncturedSphereReal
-        (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p) :=
-  (rfl)
-
-/-- The extended operator sends `(ξ, μ)` to `D_{p,u} ξ + S μ`. -/
-@[simp]
-theorem floerPairOfPantsExtendedOperator_apply (ω : SymplecticForm V)
-    (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
-    (u : ℝ × ℝ → V) (x : H1 V thricePuncturedSphereReal cylindricalWeight × P) :
-    ω.floerPairOfPantsExtendedOperator K J p u x =
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-          (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u x.1 +
-        ω.floerParameterOperator thricePuncturedSphereReal
-          (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p x.2 :=
-  (rfl)
-
-/-- The extended operator of a constant family of data is the linearized operator of the datum,
-applied to the first component. -/
-@[simp]
-theorem floerPairOfPantsExtendedOperator_const (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (p : P) (u : ℝ × ℝ → V) :
-    ω.floerPairOfPantsExtendedOperator (fun _ ↦ K) (fun _ ↦ J) p u =
-      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).comp
-          (ContinuousLinearMap.fst ℝ _ P) := by
-  rw [floerPairOfPantsExtendedOperator_def, coprod_floerParameterOperator_const]
 
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- The slice of `O × S` at a parameter `p ∈ O` contains `S`. -/
@@ -429,33 +355,6 @@ private theorem eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le {H : Punct
     (fun r _ ↦ (h r).elim (fun h ↦ by simp only [h, le_refl]) (lt_add_one _).le.trans)
     ⟨r, Finset.mem_univ r, (lt_add_one _).trans_le ((h r).resolve_left hr)⟩)
 
-/-- **Neither breaking nor kernel for a surjective stabilization of index zero.** Let `D` be
-Fredholm of index `∑ r, CZ(y_r) - m`, let its extension by a finite-dimensional space `P` be onto,
-and let `∑ r, CZ(x_r) + dim P = m`. If at every end `r` the orbit `y_r` is `x_r` or has index lower
-by at least one, then `y = x` and the extension is injective. -/
-private theorem eq_and_injective_coprod_of_surjective {H : Puncture → ℝ → F → ℝ}
-    (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) {x y : Puncture → ℝ → F}
-    (hx : ∀ r, Continuous (x r)) (hy : ∀ r, Continuous (y r))
-    (h : ∀ r, y r = x r ∨ ω.orbitConleyZehnderIndex (hH r) (hy r) + 1 ≤
-      ω.orbitConleyZehnderIndex (hH r) (hx r))
-    {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {D : E →L[ℝ] G} (hD : D.IsFredholm) {S : P →L[ℝ] G} (hsurj : Surjective (D.coprod S)) {m : ℕ}
-    (hind : (D.index : ℝ) = ∑ r, ω.orbitConleyZehnderIndex (hH r) (hy r) - m)
-    (hindex : ∑ r, ω.orbitConleyZehnderIndex (hH r) (hx r) + Module.finrank ℝ P = m) :
-    y = x ∧ Injective (D.coprod S) := by
-  have := hD.finite_ker
-  have := hD.finite_coker
-  have hi := ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective D S hsurj
-  have hi' : ((Module.finrank ℝ (D.coprod S).ker : ℤ) : ℝ) = D.index + Module.finrank ℝ P := by
-    exact_mod_cast hi
-  have hnn : (0 : ℝ) ≤ ((Module.finrank ℝ (D.coprod S).ker : ℤ) : ℝ) := by positivity
-  obtain rfl : y = x :=
-    eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le hH hx hy h (by linarith)
-  have h0 : ((Module.finrank ℝ (D.coprod S).ker : ℤ) : ℝ) = 0 := by linarith
-  have := ContinuousLinearMap.finiteDimensional_ker_coprod D S
-  refine ⟨rfl, LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 ?_)⟩
-  exact_mod_cast h0
-
 /-- **Rigid Floer pairs of pants in a family of data are finite in number.** Let `F` be a complex
 inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let `O` be an open set of
 parameters in a finite-dimensional space `P`. For every `p ∈ O` let `K_p` be equal to `H_q(t) dt`
@@ -521,53 +420,29 @@ theorem finite_image_domRestrict_floerPairsOfPants_family_of_orbitConleyZehnderI
           (fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (x r)) ∧
         ∀ r, TendstoUniformly (fun s t ↦ (q.2 ∘ positiveEndChart r) (s, t)) (x r)
           atTop}).Finite := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
-  obtain ⟨φ, b, hφ, -, p₀, hp₀, hpp₀, v, hv, hconv, hdconv⟩ :=
-    exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants_family hO hKH hH hB hJeq hL
-      hnd hKs hKt hJ (fun p hp z hz x ↦ (hJc p hp z hz x).tames) hC hCO (le_max_right E 0)
-      (fun n ↦ (hw n).1) fun n ↦ floerPairsOfPants_max_zero.superset (hw n).2.1
-  rw [floerPairsOfPants_max_zero] at hv
+  obtain ⟨φ, p₀, v, y, hy, hφ, hp₀, hpp₀, hv, hvy, hconv, hdconv, hdrop, hsum⟩ :=
+    exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderIndex_le hω hO hKH hH hHs
+      hB hJeq hL hnd hKs hKt hJ hJc hC hCO hreg hregEnd hx (fun n ↦ (hw n).1) (fun n ↦ (hw n).2.1)
+      fun n ↦ (hw n).2.2
+  -- The index has not dropped, so no end has broken, and the extended operator is bijective.
+  obtain rfl : y = x := eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le _ _ _ hdrop
+    (by linarith)
   have hO₀ := hCO hp₀
-  have hKs' {q : P} (hq : q ∈ O) := hKs.comp_prodMap_prodMk_right (mapsTo_prodMk hq)
-  have hKt' {q : P} (hq : q ∈ O) := hKt.comp_prodMap_prodMk_right (mapsTo_prodMk hq)
-  have hJ' {q : P} (hq : q ∈ O) := hJ.comp_prodMap_prodMk_right (mapsTo_prodMk hq)
-  have hJec (r : Puncture) (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
-    (B := univ) ω.Compatible (fun z hz x _ ↦ hJc p₀ hO₀ z hz x) (hJeq p₀ hO₀ r) t x (mem_univ x)
-  have hJet (r : Puncture) (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je r t x) := (hJec r t x).tames
-  choose y _ hy _ hvy hA using fun r ↦
-    (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH p₀ hO₀ r) (hH r)
-      hB (hJet r) (hJeq p₀ hO₀ r) (hL r) (hnd r) (hKs' hO₀) (hKt' hO₀) (hJ' hO₀) hv).1
-  -- At every end, the limit has the prescribed orbit or an orbit of smaller index.
-  have hbreak (r : Puncture) := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
-    ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
-      (hKH p₀ hO₀ r) (hH r) (hKs' hO₀) (hKt' hO₀))).of_le (hle (n := 3)))
-    (periodic_positiveEndHamiltonian (hH r))
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq ((hJ' hO₀).of_le (hle (n := 2)))
-      (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB (hJec r) (hL r)
-    (hnd r) (hregEnd r) (hx r) (hy r)
-    (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (K := fun c : O ↦ K c)
-      (J := fun c ↦ J c) (fun c ↦ hKH c c.property r) (hH r) hB (hJet r)
-      (fun c ↦ hJeq c c.property r) (hL r) (hnd r) (fun c ↦ hKs' c.property)
-      (fun c ↦ hKt' c.property) (fun c ↦ hJ' c.property)
-      (c := fun n ↦ ⟨(w (φ n)).1, hCO (hw _).1⟩) (fun n ↦ (hw (φ n)).2.1) (c₀ := ⟨p₀, hO₀⟩) hv hconv
-      hdconv (fun n ↦ (hw (φ n)).2.2 r) (hvy r))
-  obtain ⟨hfred, hind⟩ :=
-    isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω
-      (hKH p₀ hO₀) hH hHs hB (hJeq p₀ hO₀) hL hnd (hKs' hO₀) (hKt' hO₀) (hJ' hO₀) (hJc p₀ hO₀) hv
-      hy hvy
-  -- The limit is regular, so no end can have broken, and the extended operator is bijective.
-  have hsurj := hreg p₀ hp₀ b v hv
-  rw [floerPairOfPantsExtendedOperator_def] at hsurj
-  obtain ⟨rfl, hinj⟩ := eq_and_injective_coprod_of_surjective _ _ _ hbreak hfred hsurj hind hindex
-  obtain rfl : b = fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (y r) :=
-    funext fun r ↦ (hA r).symm
+  have hs := mapsTo_prodMk hO₀
+  obtain ⟨hfred, hind⟩ := isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω (hKH p₀ hO₀)
+    hH hHs hB (hJeq p₀ hO₀) hL hnd (hKs.comp_prodMap_prodMk_right hs)
+    (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc p₀ hO₀) hv hy hvy
+  have hbij := ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
+    (hreg p₀ hp₀ _ v hv) (Int.cast_eq_zero.1 (hind.trans (by linarith)))
   -- So the limit is a rigid solution of the same kind, and it is isolated.
-  rw [← floerPairOfPantsExtendedOperator_def] at hsurj hinj
   refine ⟨φ, hφ, (p₀, thricePuncturedSphereReal.domRestrict v),
     (eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator hO hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hO₀ hv hinj (by rw [hsurj.range_eq]; exact isClosed_univ)
+      (fun r t x _ ↦ (forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Compatible
+        (fun z hz x _ ↦ hJc p₀ hO₀ z hz x) (hJeq p₀ hO₀ r) t x (mem_univ x)).tames)
+      hJeq hL hnd hKs hKt hJ hO₀ hv hbij.injective
+      (by rw [hbij.surjective.range_eq]; exact isClosed_univ)
       (fun n ↦ hCO (hw (φ n)).1) hpp₀ (fun n ↦ (hw (φ n)).2.1) hconv hdconv).mono fun _ h ↦
         Prod.ext h.1 (domRestrict_eq_domRestrict_iff.2 h.2)⟩
 

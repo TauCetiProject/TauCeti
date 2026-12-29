@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JMap
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.KatzMazurQuotient
 import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.StandardLevel
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Smooth
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
 # Flatness of `Y_full(N)` over the `j`-line
@@ -90,12 +91,8 @@ private theorem flat_toJLine_yFull_of_isRegularRing [IsRegularRing R] (h3 : 3 �
   let V := yFull (Spec (.of R)) N h3
   let V' := yFull (Spec (.of R')) N h3
   have hV' : Flat (V'.curve.toJLine V'.structureMap) :=
-    flat_toJLine_yFull_of_natCast_ne_zero h3 fun b h ↦ by
-      have hu : IsUnit (N : R') := by
-        simpa using IsLocalization.Away.algebraMap_isUnit (S := R') (N : R)
-      have := (hu.map ((Scheme.ΓSpecIso (.of R')).inv ≫ (Spec (.of R')).presheaf.germ ⊤ b trivial ≫
-        (Spec (.of R')).residue b).hom).ne_zero
-      exact this ((map_natCast _ N).trans h)
+    flat_toJLine_yFull_of_natCast_ne_zero h3
+      Scheme.natCast_residueField_Spec_localizationAway_ne_zero
   let e := yFullIsoPullback (N := N) f h3
   let k : (map f).obj V' ⟶ V := (map f).map e.hom ≫ V.pullbackHom f
   have hk := V.isPullback_pullbackHom_base f

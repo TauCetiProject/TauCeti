@@ -53,14 +53,6 @@ open ModuliProblem
 
 variable {B : Scheme.{u}} {A : Type} [CommGroup A]
 
-/-- The negation of the elliptic curve of `X`, as an arrow of `Ell/B` over the identity. -/
-private noncomputable def negArrow (X : EllObj B) : X ⟶ X where
-  base := 𝟙 _
-  base_structureMap := Category.id_comp _
-  total := X.curve.neg
-  isPullback := .of_horiz_isIso ⟨by simp⟩
-  zero_total := by simp
-
 /-- Pulling back along the negation sends a naive `A`-structure `φ` to `φ⁻¹`. -/
 private theorem naiveLevelEquiv_map_of_total_eq_neg {X : EllObj B}
     (α : (naiveLevel B A).obj (op X)) {f : X ⟶ X} (hb : f.base = 𝟙 _)
@@ -114,12 +106,11 @@ private theorem map_naiveLevelAction_eq_id_of_isAlgClosed (C : CoarseModuliData 
     refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun a ↦ ?_))
     simp [hσ]
   · have hβ : (naiveLevelAction B A σ).asIso.hom.app _ β =
-        (naiveLevel B A).map (negArrow X).op β := by
+        (naiveLevel B A).map X.negIso.hom.op β := by
       refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun a ↦ ?_))
-      rw [naiveLevelEquiv_map_of_total_eq_neg β rfl rfl]
+      rw [naiveLevelEquiv_map_of_total_eq_neg β X.negIso_hom_base X.negIso_hom_total]
       simp [hσ]
-    rw [hβ, C.classify_natural]
-    exact Category.id_comp _
+    rw [hβ, C.classify_natural, EllObj.negIso_hom_base, Category.id_comp]
 
 /-- **Inertia away from `j = 0` and `j = 1728`.** Let `C` be a coarse moduli scheme of the naive
 `A`-structures. If an automorphism `σ` of `A` fixes the point of `C` given by an elliptic curve with
