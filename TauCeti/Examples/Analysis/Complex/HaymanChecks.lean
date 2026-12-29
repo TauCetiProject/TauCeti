@@ -45,7 +45,7 @@ private theorem norm_mul_exp_sub_le {r θ : ℝ} (hr : 1 < r) (hθ : |θ| ≤ r 
     ‖(r * (exp (θ * I) - (1 + θ * I - θ ^ 2 / 2)) : ℂ)‖ ≤ r ^ (-(1 / 4) : ℝ) := by
   have hr0 : 0 < r := by linarith
   calc _ = r * ‖exp (θ * I) - (1 + θ * I - θ ^ 2 / 2)‖ := by
-        rw [norm_mul, norm_real, Real.norm_of_nonneg hr0.le]
+        rw [norm_mul, Complex.norm_of_nonneg hr0.le]
     _ ≤ r * |θ| ^ 3 := by
         gcongr
         exact (norm_exp_ofReal_mul_I_sub_le_cube θ).trans
@@ -71,7 +71,7 @@ private theorem eventually_norm_exp_sub_le {ε : ℝ} (hε : 0 < ε) :
     rw [mul_sub_one, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
     congr 2
     ring
-  rw [hdiff, norm_mul, norm_mul, norm_exp_ofReal_mul_I_sub_sq_mul_div_two, norm_exp_ofReal]
+  simp only [hdiff, norm_mul, norm_exp_ofReal_mul_I_sub_sq_mul_div_two, norm_exp_ofReal]
   calc Real.exp r * Real.exp (-(θ ^ 2 * r / 2)) * ‖exp w - 1‖
       ≤ Real.exp r * Real.exp (-(θ ^ 2 * r / 2)) * ε := by
         gcongr

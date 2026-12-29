@@ -234,11 +234,12 @@ theorem integral_cexp_neg_mul_I_mul_cexp_sub_sq {B : ℝ} (hB : 0 < B) (A x : �
       2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ) := by
   have hb : 0 < ((B / 2 : ℝ) : ℂ).re := by simpa using hB
   have h := fourierIntegral_gaussian hb ((A - x : ℝ) : ℂ)
-  have hroot : ((π / (B / 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ)) = ((2 * π / √(2 * π * B) : ℝ) : ℂ) := by
-    rw [show (π / (B / 2 : ℝ) : ℂ) = ((π / (B / 2) : ℝ) : ℂ) by push_cast; ring,
-      show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow (by positivity),
-      ← Real.sqrt_eq_rpow, show π / (B / 2) = (2 * π) ^ 2 / (2 * π * B) by field_simp,
+  have hsqrt : √(π / (B / 2)) = 2 * π / √(2 * π * B) := by
+    rw [show π / (B / 2) = (2 * π) ^ 2 / (2 * π * B) by field_simp,
       Real.sqrt_div (by positivity), Real.sqrt_sq (by positivity)]
+  have hroot : ((π / (B / 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ)) = ((2 * π / √(2 * π * B) : ℝ) : ℂ) := by
+    rw [← hsqrt, Real.sqrt_eq_rpow, ofReal_cpow (by positivity)]
+    norm_num
   rw [hroot] at h
   calc _ = ∫ θ : ℝ, cexp (I * ((A - x : ℝ) : ℂ) * θ) * cexp (-((B / 2 : ℝ) : ℂ) * θ ^ 2) := by
         refine integral_congr_ae (.of_forall fun θ ↦ ?_)

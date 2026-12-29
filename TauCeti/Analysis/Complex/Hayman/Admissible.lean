@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.Hayman.Basic
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -112,6 +111,11 @@ section Circle
 
 variable {F : ℝ → ℂ} {g A B t ε : ℝ}
 
+/-- The modulus of the Gaussian approximation `g e^{iθA - θ²B/2}`. -/
+private theorem norm_ofReal_mul_exp_phase (hg : 0 ≤ g) (A B θ : ℝ) :
+    ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ = g * Real.exp (-(θ ^ 2 * B / 2)) := by
+  rw [norm_mul, Complex.norm_of_nonneg hg, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
+
 /-- Locality and decay at the endpoint `θ = t` make the Gaussian small there. -/
 private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε : ε ≤ 1 / 2)
     (hloc : ∀ θ : ℝ, |θ| ≤ t → ‖F θ - g * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
@@ -122,8 +126,7 @@ private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε
   have h₁ := hloc t habs.le
   have h₂ := hdec t habs.ge (habs.trans_le htπ.le)
   have h₃ := norm_sub_norm_le ((g : ℂ) * exp (t * A * I - t ^ 2 * B / 2)) (F t)
-  rw [norm_mul, norm_real, Real.norm_of_nonneg hg.le, norm_exp_ofReal_mul_I_sub_sq_mul_div_two,
-    norm_sub_rev] at h₃
+  rw [norm_ofReal_mul_exp_phase hg.le, norm_sub_rev] at h₃
   set E := Real.exp (-(t ^ 2 * B / 2))
   have : 0 < E := Real.exp_pos _
   have h₄ : g * ((1 - ε) * E) ≤ g * (ε / √B) := by
@@ -170,7 +173,7 @@ private theorem norm_indicator_sub_le (hg : 0 < g) (hB : 1 ≤ B) (ht : 0 < t) (
       nlinarith
     have hgauss : ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
         √(2 * ε) * g * Real.exp (-(B / 4) * θ ^ 2) := by
-      rw [norm_mul, norm_real, Real.norm_of_nonneg hg.le, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
+      rw [norm_ofReal_mul_exp_phase hg.le]
       calc g * Real.exp (-(θ ^ 2 * B / 2))
           = Real.exp (-(B / 4) * θ ^ 2) * g * Real.exp (-(B / 4) * θ ^ 2) := by
             rw [mul_comm (Real.exp _) g, mul_assoc, ← Real.exp_add]; congr 2; ring
@@ -208,12 +211,11 @@ private theorem integral_majorant_le (hg : 0 < g) (hB : 0 < B) (hε₀ : 0 < ε)
     nlinarith [Real.two_le_pi]
   have e₁ : √(π / (B / 2)) = √2 * √π / √B := by
     rw [← Real.sqrt_mul zero_le_two, ← Real.sqrt_div (by positivity)]; congr 1; field_simp
-  have e₂ : √(2 * ε) * √(π / (B / 4)) = 2 * √2 * √ε * √π / √B := by
+  have e₂ : √(π / (B / 4)) = 2 * √π / √B := by
     rw [show π / (B / 4) = 2 ^ 2 * π / B by field_simp; norm_num, Real.sqrt_div (by positivity),
-      Real.sqrt_mul (by positivity) π, Real.sqrt_sq zero_le_two, Real.sqrt_mul zero_le_two]
-    ring
+      Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
   calc _ = g / √B * (ε * (√2 * √π) + 2 * π * ε + 2 * √ε * (√2 * √π)) := by
-        rw [e₁, mul_right_comm (√(2 * ε)), e₂]; ring
+        rw [e₁, e₂, Real.sqrt_mul zero_le_two]; ring
     _ ≤ g / √B * (√ε * (2 * π) + 2 * π * √ε + 2 * √ε * π) := by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         have hn₁ : ε * (√2 * √π) ≤ √ε * π := by gcongr
@@ -233,8 +235,7 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
     ‖(2 * π : ℂ)⁻¹ * (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) / g -
       (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ)‖ ≤ 3 * √ε / √B := by
   have hB₀ : 0 < B := one_pos.trans_le hB
-  have hphase (θ : ℝ) : ‖exp (-(x * θ * I))‖ = 1 := by
-    rw [← neg_mul, ← ofReal_mul, ← ofReal_neg, norm_exp_ofReal_mul_I]
+  have hphase (θ : ℝ) : ‖exp (-(x * θ * I))‖ = 1 := by simp [norm_exp]
   -- Both terms are integrals over the line, against the same phase.
   have h₁ : Integrable fun θ : ℝ ↦ exp (-(x * θ * I)) * (Set.Ioc (-π) π).indicator F θ := by
     have : Integrable ((Set.Ioc (-π) π).indicator fun θ : ℝ ↦ exp (-(x * θ * I)) * F θ) :=
@@ -245,8 +246,7 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
       exp (-(x * θ * I)) * (g * exp (θ * A * I - θ ^ 2 * B / 2)) := by
     refine ((integrable_exp_neg_mul_sq (half_pos hB₀)).const_mul g).mono'
       (by fun_prop) (.of_forall fun θ ↦ ?_)
-    rw [norm_mul, hphase, one_mul, norm_mul, norm_real, Real.norm_of_nonneg hg.le,
-      norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
+    rw [norm_mul, hphase, one_mul, norm_ofReal_mul_exp_phase hg.le]
     exact le_of_eq (by congr 2; ring)
   have hint : (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) -
       g * (2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ)) =
@@ -268,10 +268,10 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
   have hgC : (g : ℂ) ≠ 0 := ofReal_ne_zero.2 hg.ne'
   have hπC : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hnorm : ‖(2 * π * g : ℂ)‖ = 2 * π * g := by
-    rw [← ofReal_ofNat, ← ofReal_mul, ← ofReal_mul, norm_real, Real.norm_of_nonneg (by positivity)]
-  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 * π * g)
-  rw [← hnorm, ← norm_mul, hnorm]
-  refine le_of_eq_of_le (congrArg _ ?_) hbound
+    simpa using Complex.norm_of_nonneg (by positivity : 0 ≤ 2 * π * g)
+  refine le_of_mul_le_mul_left (le_of_eq_of_le ?_ hbound) (by positivity : 0 < 2 * π * g)
+  rw [← hnorm, ← norm_mul]
+  congr 1
   generalize (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) = J
   field_simp
 
@@ -290,7 +290,7 @@ theorem radius_pos (hG : IsHaymanAdmissible G R₀ ρ) : 0 < ρ :=
 /-- An admissible function is real at the real points of `(R₀, ρ)`. -/
 theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
     (hrρ : ENNReal.ofReal r < ρ) : ((G r).re : ℂ) = G r :=
-  Complex.ext rfl (by simp [(hG.pos r hr hrρ).1])
+  Complex.ext (ofReal_re _) (by simp [(hG.pos r hr hrρ).1])
 
 /-- As `r → ρ⁻`, `r` eventually lies in the interval `(R₀, ρ)`. -/
 theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
@@ -361,8 +361,8 @@ private theorem eventually_norm_circleLaurentCoeff_sub_le (hG : IsHaymanAdmissib
   have hr0 : 0 < r := hG.nonneg.trans_lt hr.1
   have hcont : Continuous fun θ : ℝ ↦ G (r * exp (θ * I)) :=
     hG.differentiableOn.continuousOn.comp_continuous (by fun_prop) fun θ ↦ by
-      rw [mem_eball_zero_iff, ← ofReal_norm, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real,
-        Real.norm_of_nonneg hr0.le]
+      have hnorm : ‖(r * exp (θ * I) : ℂ)‖ = r := by simp [norm_exp_ofReal_mul_I, hr0.le]
+      rw [mem_eball_zero_iff, ← ofReal_norm, hnorm]
       exact hr.2
   have hre := hG.re_eq_self hr.1 hr.2
   rw [← hre] at hl
@@ -406,10 +406,7 @@ private theorem eventually_exp_neg_haymanA_add_one_sq_le (hG : IsHaymanAdmissibl
       (hG.nonneg.trans hrρ.1.le) Set.countable_empty (hG.differentiableOn.continuousOn.mono hsub)
       (fun z hz ↦ hG.differentiableOn.differentiableAt
         (isOpen_eball.mem_nhds (hsub (ball_subset_closedBall hz.1)))) (by norm_num)
-  have h := hr (-1)
-  rw [hzero, zero_mul, zero_div, zero_sub, norm_neg, ← ofReal_div, norm_real,
-    Real.norm_of_nonneg (by positivity)] at h
-  simpa using h
+  simpa [hzero, -ofReal_exp, abs_of_nonneg (Real.sqrt_nonneg _)] using hr (-1)
 
 /-- If the Gaussian density of variance `B`, at squared distance `x` from its mean, is at most
 `e⁻¹/√(2πB)`, then `x ≥ 2B`. -/
@@ -417,9 +414,8 @@ private theorem two_mul_le_of_exp_neg_div_sqrt_le {B x : ℝ} (hB : 0 < B)
     (h : Real.exp (-(x / (2 * B))) / √(2 * π * B) ≤ Real.exp (-1) / √(2 * π) / √B) :
     2 * B ≤ x := by
   have hexp : Real.exp (-(x / (2 * B))) ≤ Real.exp (-1) := by
-    rw [Real.sqrt_mul (by positivity)] at h
-    field_simp at h
-    exact h
+    rwa [Real.sqrt_mul (by positivity), div_div,
+      div_le_div_iff_of_pos_right (by positivity)] at h
   have hdiv : 1 ≤ x / (2 * B) := by linarith [Real.exp_le_exp.1 hexp]
   simpa using (le_div_iff₀ (by positivity)).1 hdiv
 
@@ -497,10 +493,14 @@ theorem coeff_isEquivalent (hG : IsHaymanAdmissible G R₀ ρ) {a : ℕ → ℂ}
       G (ζ n) / (ζ n : ℂ) ^ n *
         (a n * (ζ n : ℂ) ^ n / G (ζ n) - 1 / (√(2 * π * haymanB G (ζ n)) : ℂ)) := by
     field_simp
-  rw [Pi.sub_apply, hfac, ← div_div, norm_mul, norm_div (G _ / _), norm_real,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  calc _ ≤ ‖G (ζ n) / (ζ n : ℂ) ^ n‖ * (ε / √(2 * π) / √(haymanB G (ζ n))) := by gcongr
-    _ = _ := by rw [Real.sqrt_mul (by positivity : 0 ≤ 2 * π)]; ring
+  have hnorm : ‖G (ζ n) / ((ζ n : ℂ) ^ n * (√(2 * π * haymanB G (ζ n)) : ℂ))‖ =
+      ‖G (ζ n) / (ζ n : ℂ) ^ n‖ / √(2 * π * haymanB G (ζ n)) := by
+    rw [← div_div, norm_div, Complex.norm_of_nonneg (Real.sqrt_nonneg _)]
+  calc _ = ‖G (ζ n) / (ζ n : ℂ) ^ n‖ *
+        ‖a n * (ζ n : ℂ) ^ n / G (ζ n) - 1 / (√(2 * π * haymanB G (ζ n)) : ℂ)‖ := by
+        rw [Pi.sub_apply, hfac, norm_mul]
+    _ ≤ ‖G (ζ n) / (ζ n : ℂ) ^ n‖ * (ε / √(2 * π) / √(haymanB G (ζ n))) := by gcongr
+    _ = _ := by rw [hnorm, Real.sqrt_mul (by positivity : 0 ≤ 2 * π)]; ring
 
 end IsHaymanAdmissible
 
