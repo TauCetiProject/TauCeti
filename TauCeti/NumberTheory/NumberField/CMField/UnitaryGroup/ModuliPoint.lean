@@ -288,8 +288,9 @@ theorem IsLevelIso.symm (hK : K ≤ (integralGL E n).range) {z : GL n E} (h : Is
         -Φ.matrixAction ↑z⁻¹ (Φ.matrixAction z (a.markedPoint i) - b.markedPoint i) := by
       rw [map_sub, Matrix.coe_units_inv, CMType.matrixAction_inv_matrixAction, neg_sub]
     rw [e]
-    exact neg_mem (CMType.matrixAction_mem_map_frameLattice
-      (mem_range_integralGL_iff.1 (hK hk)).1 (h.sub_mem i))
+    refine neg_mem (CMType.matrixAction_mem_map_frameLattice (fun j k ↦ ?_) (h.sub_mem i))
+    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using
+      (mem_range_integralGL_iff.1 (hK hk)).1 j k
 
 /-- At a level `K ⊆ GL_n(Ô)`, isomorphisms `a ≅_K b` and `b ≅_K c` compose to an isomorphism
 `a ≅_K c`. -/
@@ -304,8 +305,10 @@ theorem IsLevelIso.trans (hK : K ≤ (integralGL E n).range) {z z' : GL n E}
           (Φ.matrixAction z' (b.markedPoint i) - c.markedPoint i) := by
       rw [Units.val_mul, CMType.matrixAction_mul_apply, map_sub, sub_add_sub_cancel]
     rw [e]
-    exact add_mem (CMType.matrixAction_mem_map_frameLattice
-      (mem_range_integralGL_iff.1 (hK h'.mem_level)).1 (h.sub_mem i)) (h'.sub_mem i)
+    refine add_mem (CMType.matrixAction_mem_map_frameLattice (fun j k ↦ ?_) (h.sub_mem i))
+      (h'.sub_mem i)
+    simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using
+      (mem_range_integralGL_iff.1 (hK h'.mem_level)).1 j k
 
 /-- **Isomorphism at a level is an equivalence relation** on moduli points, for a level
 `K ⊆ GL_n(Ô)`. -/

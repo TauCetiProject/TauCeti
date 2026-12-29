@@ -209,8 +209,9 @@ private theorem integral_of_mem_level {x x' : GL n 𝔸ᶠ[E]} {w : GL n E}
     (h : x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x ∈
       similitudePrincipalLevel E n 𝔑) (i j : n) :
     ((↑x'⁻¹ : Matrix n n 𝔸ᶠ[E]) * (w : Matrix n n E).map (algebraMap E 𝔸ᶠ[E]) *
-      (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
-  (mem_similitudePrincipalLevel_iff_forall.1 h).2.1 i j
+      (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using
+    (mem_similitudePrincipalLevel_iff_forall.1 h).2.1 i j
 
 /-- If `b` is regular and does not vanish at `x⁻¹ z⁻¹ x`, then `z` has separable characteristic
 polynomial. -/
@@ -427,6 +428,16 @@ private def coincidences (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)
       (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑))).app _ s.2 =
       ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).map
         (T.leg i s.1 ≫ T.mulMap (2 * α))).app _ s.2}
+
+/-- Unfolding `coincidences`: the set of coincidences in `TauCeti.isNullFamily_iff` for the maps
+`m_{2α} ∘ p_q` with weights `b(q)` and `c = p_1`. -/
+private theorem coincidences_eq (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)) (α : ι → 𝓞 E) :
+    T.coincidences b i α = {s | toFunction b s.1.out ≠ 0 ∧
+      ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).map
+        (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑))).app _ s.2 =
+        ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).map
+          (T.leg i s.1 ≫ T.mulMap (2 * α))).app _ s.2} :=
+  rfl
 
 /-- For `g ∈ GU⁺` with `b(g) ≠ 0` and `g K(𝔑) ∈ s_i`, the point `[a]_i` is a coincidence at `g K(𝔑)`
 exactly when `a` has a fixed pair with coset `g K(𝔑)`. -/
@@ -726,13 +737,13 @@ private theorem finite_support_and_finsum_countTerm_eq_zero [Nonempty n] {h : �
     ∑ᶠ c, countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑)
       (fun y μ ↦ GeneralLinearGroup.markedReflection y φ₀ μ) (toFunction b)
       (fun P μ ↦ (localTerm Φ φ₀ (2 * α) P μ).coeff h) c = 0 := by
-  choose! zf μf hzμ using fun s (hs : s ∈ T.coincidences b i α) ↦
+  choose! zf μf hpair using fun s (hs : s ∈ T.coincidences b i α) ↦
     (T.mem_coincidences_iff hb hleg hlift).1 hs
-  replace hzμ : T.IsPairChoice b i α lift zf μf := hzμ
+  have hzμ : T.IsPairChoice b i α lift zf μf := fun s hs ↦ hpair s hs
   obtain ⟨hfin, hsum⟩ := isNullFamily_iff.1 hnull _
     (fun s ↦ localTerm Φ φ₀ (2 * α) (zf s : Matrix n n E).charpoly (μf s))
     fun s hs hy ↦ T.isTangentPoly_localTerm hb hleg hlift hzμ ⟨hs, hy⟩
-  replace hfin : (T.coincidences b i α).Finite := hfin
+  rw [← T.coincidences_eq] at hfin hsum
   have hsupp (ω : E[X] → n → ℂ) := fun c (hc : c ∈ Function.support _) ↦
     T.mem_image_of_countTerm_ne_zero h𝔑 hb hleg hlift hzμ (ω := ω) hc
   refine ⟨fun ω ↦ (hfin.image _).subset (hsupp ω), ?_⟩
@@ -746,8 +757,7 @@ private theorem finite_support_and_finsum_countTerm_eq_zero [Nonempty n] {h : �
       (fun P μ ↦ (localTerm Φ φ₀ (2 * α) P μ).coeff h) c)
     (fun s ↦ markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s))
     fun t ht ↦ T.card_fibre_smul h𝔑 hb hleg hlift hzμ ht h
-  replace h₁ := h₁.trans hsum
-  rw [← mul_finsum_mem] at h₁
+  rw [hsum, ← mul_finsum_mem] at h₁
   have h₀ := (mul_eq_zero.1 h₁).resolve_left (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   rwa [finsum_mem_def, Set.indicator_eq_self.2 (hsupp _)] at h₀
 
