@@ -396,14 +396,14 @@ theorem realPointsEquiv_symm_apply (hK : Function.Involutive K) (v : V) :
   exact (conjRealPart_add_I_smul_conjImaginaryPart v).symm
 
 /-- Real points preserve dimension, including infinite cardinals. -/
-theorem rank_realPoints (hK : Function.Involutive K) :
+theorem _root_.Function.Involutive.rank_realPoints (hK : Function.Involutive K) :
     Module.rank ℝ (realPoints K) = Module.rank ℂ V := by
   simpa only [Module.rank_baseChange, Cardinal.lift_uzero] using (realPointsEquiv hK).rank_eq
 
 /-- Finiteness of the space is equivalent to finiteness of its real points. -/
-theorem finite_realPoints_iff (hK : Function.Involutive K) :
+theorem _root_.Function.Involutive.finite_realPoints_iff (hK : Function.Involutive K) :
     Module.Finite ℝ (realPoints K) ↔ Module.Finite ℂ V := by
-  rw [← Module.rank_lt_aleph0_iff, ← Module.rank_lt_aleph0_iff, rank_realPoints hK]
+  rw [← Module.rank_lt_aleph0_iff, ← Module.rank_lt_aleph0_iff, hK.rank_realPoints]
 
 /-- **The real points of a conjugation have real `Module.finrank` equal to the complex
 `Module.finrank` of `V`**, because `V` is their complexification and base change does not change

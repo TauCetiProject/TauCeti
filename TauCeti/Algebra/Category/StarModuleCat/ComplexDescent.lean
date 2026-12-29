@@ -208,7 +208,7 @@ includes naturality and both triangle identities. -/
 /-- Taking the real fixed vectors preserves the dimension, including infinite cardinals. -/
 @[simp] theorem rank_realPointsFunctor_obj (V : StarModuleCat.{u} ℂ) :
     Module.rank ℝ (realPointsFunctor.obj V) = Module.rank ℂ V :=
-  rank_realPoints (starLinearEquiv_involutive V)
+  (starLinearEquiv_involutive V).rank_realPoints
 
 /-- The real dimension of the fixed vectors equals the complex dimension of the space. -/
 @[simp] theorem finrank_realPointsFunctor_obj (V : StarModuleCat.{u} ℂ) :
@@ -219,6 +219,6 @@ includes naturality and both triangle identities. -/
 real space of fixed vectors is finite-dimensional. -/
 @[simp] theorem finite_realPointsFunctor_obj_iff (V : StarModuleCat.{u} ℂ) :
     Module.Finite ℝ (realPointsFunctor.obj V) ↔ Module.Finite ℂ V :=
-  finite_realPoints_iff (starLinearEquiv_involutive V)
+  (starLinearEquiv_involutive V).finite_realPoints_iff
 
 end TauCeti
