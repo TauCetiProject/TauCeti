@@ -12,7 +12,9 @@ import TauCeti.Data.Set.Function
 /-!
 # The modular character and orbit charts
 
-Let `μ` be an s-finite `G`-invariant measure on `X`.
+Let a σ-compact locally compact group `G` act on a space `X` with an s-finite
+invariant measure. Assume that open subsets of `X` are measurable and that
+at least one of `G` and `X` has a countable base.
 For an open orbit map that is injective on both `U` and `U g⁻¹`, replacing
 the open parameter set `U` by `U g⁻¹` multiplies the measure of its orbit image
 by `Measure.modularCharacter g`. Here `U g⁻¹` is the preimage of `U` under
@@ -32,7 +34,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MeasurableSpace X] [OpensMeasurableSpace X] [MulAction G X]
   (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ] {U : Set G}
 
-/-- Let `μ` be an s-finite `G`-invariant measure on `X`.
+/-- Let a σ-compact locally compact group `G` act on a space `X` with an s-finite
+invariant measure. Assume that open subsets of `X` are measurable and that
+at least one of `G` and `X` has a countable base.
 Suppose the orbit map is open and injective on both `U` and `U g⁻¹`.
 Replacing the open set `U` by its preimage `U g⁻¹` under right multiplication
 by `g` multiplies the measure of its orbit image by `Measure.modularCharacter g`. -/

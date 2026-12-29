@@ -16,9 +16,12 @@ import TauCeti.Topology.Instances.NNReal
 
 At a point where the orbit map is open, returns to neighborhoods of the point
 lift to elements of the monoid near its identity. The conservative map need not
-come from the action. For a transitive action with a finite nonzero invariant measure,
-recurrence forces a continuous nonnegative real character that is trivial on
-one stabilizer to be trivial on the group.
+come from the action.
+
+Let a σ-compact topological group act continuously and transitively on a
+second-countable Hausdorff Baire space with a finite nonzero invariant Borel measure.
+Any continuous character into `ℝ≥0` that is trivial on one stabilizer is trivial
+on the group. This applies to the modular character in the unimodularity criterion.
 -/
 
 public section
@@ -57,8 +60,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] [SMulInvariantMeasure G X μ]
 
 include μ in
-/-- For a transitive action with a finite nonzero invariant measure, a continuous
-character into `ℝ≥0` that is trivial on one stabilizer is trivial on the group. -/
+/-- Let a σ-compact topological group act continuously and transitively on a
+second-countable Hausdorff Baire space with a finite nonzero invariant Borel measure.
+A continuous character into `ℝ≥0` that is trivial on one stabilizer is trivial on the group. -/
 theorem monoidHom_apply_eq_one_of_eq_one_on_stabilizer (χ : G →* ℝ≥0) (hc : Continuous χ)
     (x : X) (hker : ∀ h ∈ MulAction.stabilizer G x, χ h = 1) (g : G) : χ g = 1 := by
   have hx : MulAction.stabilizer G x ≤ χ.ker :=

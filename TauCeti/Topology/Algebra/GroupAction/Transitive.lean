@@ -48,8 +48,9 @@ topology on `X` for which some orbit map is a quotient map.
   group acting continuously on a Hausdorff Baire space, with the same laws.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
-* `TauCeti.secondCountableTopology_of_injOn_smul` gives a countable base for the group if
-  the space has a countable base and an orbit map is injective near the identity.
+* `TauCeti.secondCountableTopology_of_injOn_smul` applies to a σ-compact topological group
+  acting continuously and transitively on a second-countable Hausdorff Baire space.
+  If an orbit map is injective near the identity, the group has a countable base.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.

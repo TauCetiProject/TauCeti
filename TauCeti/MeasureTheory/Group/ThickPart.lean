@@ -19,11 +19,12 @@ For a continuous action on a Hausdorff space, the points fixed by a
 nonidentity element in a prescribed set form a measurable set when
 the nonidentity elements form a countable union of compact sets.
 
-Suppose the group acts continuously and transitively on a space with a finite
-nonzero invariant measure. Then `isCompact_compl_thinPart` gives compactness of the
-thick part for each open identity neighborhood `U`. If this set is nonempty, any
-point in it has discrete stabilizer. Hence the group is unimodular. Injective orbit
-charts of uniform size have equal positive measure, which gives compactness.
+Let a σ-compact locally compact group act continuously and transitively on a
+second-countable locally compact Hausdorff space with a finite nonzero invariant
+Borel measure. For each open identity neighborhood `U`, the thick part consists
+of points whose stabilizers meet `U` only at the identity.
+The theorem `isCompact_compl_thinPart` shows that this set is compact.
+Thus a bound on time in the thin part controls time outside a compact set.
 
 ## References
 
@@ -61,9 +62,10 @@ variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopolog
 variable [IsFiniteMeasure μ]
 
 include μ in
-/-- For a continuous transitive action with finite nonzero invariant measure, the points
-whose stabilizers meet an open identity neighborhood `U` only at the identity form
-a compact set. -/
+/-- Let a σ-compact locally compact group act continuously and transitively on a
+second-countable locally compact Hausdorff space with a finite nonzero invariant
+Borel measure. For each open identity neighborhood `U`, the points whose stabilizers
+meet `U` only at the identity form a compact set. -/
 theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     IsCompact (thinPart X U)ᶜ := by
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩

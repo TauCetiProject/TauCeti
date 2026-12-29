@@ -14,12 +14,13 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Unimodularity from finite invariant volume
 
-For a locally finite nonzero invariant measure on a transitive space,
-`modularCharacter_eq_one_of_mem_stabilizer` shows that the modular character
-is trivial on a discrete stabilizer.
+Let a σ-compact locally compact group `G` act continuously and transitively on a
+second-countable locally compact Hausdorff space `X`. Give `X` a nonzero invariant
+Borel measure and suppose one point has a discrete stabilizer.
 
-For a transitive action with a finite nonzero invariant measure and a discrete
-stabilizer, `Measure.isMulRightInvariant_of_discreteTopology_stabilizer` gives unimodularity.
+If the measure is locally finite, the modular character of `G` is trivial on that
+stabilizer. If the measure is finite, the character is trivial on all of `G`.
+In the finite case every left Haar measure on the Borel sets of `G` is also right invariant.
 The compactness proof in `MeasureTheory.Group.ThickPart` obtains such a stabilizer
 from any point of the thick part.
 
@@ -48,8 +49,9 @@ variable (μ : Measure X) [NeZero μ] [SMulInvariantMeasure G X μ]
 variable [IsLocallyFiniteMeasure μ] in
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
-/-- The modular character is trivial on a discrete stabilizer when the
-transitive space carries a locally finite nonzero invariant measure. -/
+/-- Let a σ-compact locally compact group act continuously and transitively on a
+second-countable locally compact Hausdorff space with a locally finite nonzero
+invariant Borel measure. The modular character is trivial on any discrete stabilizer. -/
 theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     [DiscreteTopology (MulAction.stabilizer G x)] {g : G} (hg : g ∈ MulAction.stabilizer G x) :
     Measure.modularCharacter g = 1 := by
@@ -82,8 +84,10 @@ variable [IsFiniteMeasure μ]
 
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
-/-- A transitive action with finite nonzero invariant measure and one discrete
-stabilizer forces the modular character of the acting group to be trivial. -/
+/-- Let a σ-compact locally compact group act continuously and transitively on a
+second-countable locally compact Hausdorff space with a finite nonzero invariant
+Borel measure. If one stabilizer is discrete, the modular character is trivial
+on the whole group. -/
 theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] :
     (Measure.modularCharacter : G →* ℝ≥0) = 1 := by
@@ -93,8 +97,10 @@ theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
     (fun _ hy ↦ modularCharacter_eq_one_of_mem_stabilizer μ hy)
 
 include μ in
-/-- A transitive action with a finite nonzero invariant measure and a discrete
-stabilizer makes every left Haar measure on the group right invariant. -/
+/-- Let a σ-compact locally compact group act continuously and transitively on a
+second-countable locally compact Hausdorff space with a finite nonzero invariant
+Borel measure. If one stabilizer is discrete, every left Haar measure on the Borel
+sets of the group is right invariant. -/
 theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant :=
   (Measure.modularCharacter_eq_one_iff_isMulRightInvariant m).mp
