@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.DoubleDual
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
-import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.SelfDual
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Duality
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
@@ -145,35 +144,28 @@ theorem gaugeScalar_unit : h.gaugeScalar N.unit = 1 := by
     FusionRules.gaugeGroup.unit_left, Units.val_one, Matrix.one_apply_eq, one_apply,
     Units.val_one]
 
-variable (h' : (g • P).IsDuality bar)
-
-/-- The zigzag scalar `s_a` is multiplied by `x_a / y_a`. -/
-private theorem scalar_eq (a : ι) :
-    h'.scalar a = h.gaugeScalar a g / h.gaugeScalar (bar a) g * h.scalar a := by
-  have hs := FusionRules.gaugeGroup.smul_F_unit_unit g P.toPreFSymbols (h.N_bar_self_unit a).le
-    (h.N_self_bar_unit a).le ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩
-  rw [← FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols, h'.F_unit_eq_scalar rfl,
-    h.F_unit_eq_scalar rfl, h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive a)] at hs
-  refine Units.ext (hs.trans ?_)
-  rw [div_eq_mul_inv, mul_right_comm, Units.val_mul, Units.val_mul]
-
 /-- **The matrix `Ρ^{abc}` under a gauge.** It becomes
 `(y_c / y_a) • g^{ab}_c * Ρ^{abc} * (g^{bc'}_{a'})⁻¹`, where `a'` and `c'` are the duals of `a` and
 `c`, and `y_a` and `y_c` are the values of `gaugeScalar` at `a'` and `c'`. -/
 theorem rotation_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι) :
-    h'.rotation ha hc b = (↑(h.gaugeScalar c' g / h.gaugeScalar a' g) : R) •
+    (h.smul g).rotation ha hc b = (↑(h.gaugeScalar c' g / h.gaugeScalar a' g) : R) •
       ((g.val a b c).val * h.rotation ha hc b * (g.val b c' a').inv) := by
   subst ha hc
   let i₀ : Fin (N.N (bar a) a N.unit) := ⟨0, h.N_bar_self_unit_pos rfl⟩
   let k₀ : Fin (N.N c (bar c) N.unit) := ⟨0, h.N_self_bar_unit_pos rfl⟩
-  rw [h'.rotation_eq_smul rfl rfl b i₀ k₀, h.rotation_eq_smul rfl rfl b i₀ k₀,
+  have hs : (h.smul g).scalar (bar a) =
+      h.gaugeScalar (bar a) g * h.scalar (bar a) * (h.gaugeScalar a g)⁻¹ := Units.ext <| by
+    rw [h.scalar_smul g (bar a) ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩,
+      h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive (bar a)), h.involutive a,
+      Units.val_mul, Units.val_mul]
+  rw [(h.smul g).rotation_eq_smul rfl rfl b i₀ k₀, h.rotation_eq_smul rfl rfl b i₀ k₀,
     FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
     FusionRules.gaugeGroup.smul_rotation g _ _ _ _ _ _ (h.N_bar_self_unit a).le
       (h.N_self_bar_unit c).le,
-    h.gauge_inv_apply g rfl, h.gauge_val_apply g (h.involutive c), h.scalar_eq g h', h.involutive a]
+    h.gauge_inv_apply g rfl, h.gauge_val_apply g (h.involutive c), hs]
   simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, ← Units.val_mul]
   congr 2
-  rw [mul_inv, inv_div]
+  rw [mul_inv, mul_inv, inv_inv]
   simp only [← div_eq_mul_inv, ← div_eq_inv_mul, div_div, div_mul_eq_mul_div, mul_div_assoc',
     div_eq_div_iff_mul_eq_mul]
   ac_rfl
@@ -182,17 +174,22 @@ theorem rotation_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : 
 `(x_c y_a y_b) / (x_a x_b y_c) • g^{ab}_c * D^{ab}_c * (g^{ab}_c)⁻¹`, where `x_a` is the value of
 `gaugeScalar` at `a` and `y_a` the one at `bar a`. -/
 theorem doubleDual_smul (a b c : ι) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+    (h.smul g).doubleDual a b c =
+      (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
         (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
-      ((g.val a b c).val * h.doubleDual a b c * (g.val a b c).inv) := by
+        ((g.val a b c).val * h.doubleDual a b c * (g.val a b c).inv) := by
   -- The changes of the bases of the two intermediate fusion spaces cancel.
   have hg (a b c : ι) (m : Type) [Fintype m] (A : Matrix (Fin (N.N a b c)) m R) :
       (g.val a b c).inv * ((g.val a b c).val * A) = A := by
     rw [← Matrix.mul_assoc, Units.inv_val, Matrix.one_mul]
-  simp only [doubleDual_eq, h.rotation_smul g h', Matrix.mul_smul, Matrix.smul_mul, smul_smul,
+  have hs (a : ι) : (h.smul g).scalar a =
+      h.gaugeScalar a g * h.scalar a * (h.gaugeScalar (bar a) g)⁻¹ := Units.ext <| by
+    rw [h.scalar_smul g a ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩,
+      h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive a), Units.val_mul, Units.val_mul]
+  simp only [doubleDual_eq, h.rotation_smul g, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
     Matrix.mul_assoc, hg, ← Units.val_mul]
   congr 2
-  simp only [h.scalar_eq g h', h.involutive _, ← div_eq_mul_inv, div_div, div_mul_eq_mul_div,
+  simp only [hs, h.involutive _, ← div_eq_mul_inv, div_div, div_mul_eq_mul_div,
     mul_div_assoc', div_div_eq_mul_div, div_eq_div_iff_mul_eq_mul]
   ac_rfl
 
@@ -200,18 +197,20 @@ theorem doubleDual_smul (a b c : ι) :
 multiplied by `(x_c y_a y_b) / (x_a x_b y_c)`. -/
 theorem doubleDual_smul_of_commute {a b c : ι}
     (hg : Commute (g.val a b c).val (h.doubleDual a b c)) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+    (h.smul g).doubleDual a b c =
+      (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
         (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
-      h.doubleDual a b c := by
-  rw [h.doubleDual_smul g h', Units.inv_eq_val_inv, Units.commute_iff_mul_inv_cancel.1 hg]
+        h.doubleDual a b c := by
+  rw [h.doubleDual_smul g, Units.inv_eq_val_inv, Units.commute_iff_mul_inv_cancel.1 hg]
 
 /-- If `N_{ab}^c ≤ 1`, then `D^{ab}_c` is multiplied by `(x_c y_a y_b) / (x_a x_b y_c)`. -/
 theorem doubleDual_smul_of_N_le_one {a b c : ι} (hN : N.N a b c ≤ 1) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+    (h.smul g).doubleDual a b c =
+      (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
         (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
-      h.doubleDual a b c := by
+        h.doubleDual a b c := by
   have := Fin.subsingleton_iff_le_one.2 hN
-  refine h.doubleDual_smul_of_commute g h' (Matrix.ext fun i k ↦ ?_)
+  refine h.doubleDual_smul_of_commute g (Matrix.ext fun i k ↦ ?_)
   obtain rfl : i = k := Subsingleton.elim i k
   simp only [Matrix.mul_apply, Fintype.sum_subsingleton _ i, mul_comm]
 
