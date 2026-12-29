@@ -867,8 +867,8 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt (hp : 1 < p)
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) hν hH
     (fun hφ hφc hodd g hg hgeq => hshift hr₀ μ hμ lpNorm_nonneg lpNorm_nonneg
       (agmonBound_of_inner_lt C.coe_nonneg hp_top
-        (fun hν' hH' V hV F hF => hC hli (uniformlyEllipticOn_extCoeff hell) hr₀ hηext hν' hH' V hV
-          F hF)
+        (fun hν' hH' V hV F hF => hC hli hr₀ hηext hν' hH' (uniformlyEllipticOn_extCoeff hell).ae
+          V hV F hF)
         hν hH hφ hφc hodd hg hgeq)) u hu
   have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
       μ * Wkp.value 2 u x) =ᵐ[volume.restrict H] f := by

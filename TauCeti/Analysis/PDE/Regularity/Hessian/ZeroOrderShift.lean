@@ -416,7 +416,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_
   refine (mul_norm_add_sqrt_mul_add_le hμ0 hμ1 (by positivity)
     (hC₁ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) μ hμK hν hH
       u hu f heq)
-    (hC₂ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) hν hH u hu _
+    (hC₂ hloc hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) hν hH hell.ae u hu _
       heq') hG).trans_eq ?_
   push_cast
   ring

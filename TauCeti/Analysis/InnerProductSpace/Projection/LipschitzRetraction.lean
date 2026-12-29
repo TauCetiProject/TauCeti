@@ -18,11 +18,9 @@ nonempty closed convex set `K ⊆ E` is the image of an `L`-Lipschitz retraction
 is a map with values in `K` fixing every point of `K`
 (`TauCeti.exists_forall_lipschitzWith_retraction_of_isClosed_of_convex`).
 
-The retraction is the metric projection onto `K` for a Euclidean norm on `E`
-(`TauCeti.metricProj`, which is `1`-Lipschitz for that norm), and `L` is the product of the norms
-of the identity map from `E` to `E` with the Euclidean norm and of its inverse. So `L` depends only
-on `E` and its norm, not on `K`. It need not be `1` for the norm of `E`, whose metric projection may
-fail to be single-valued or Lipschitz.
+The retraction is the metric projection onto `K` for a Euclidean norm on `E` (`TauCeti.metricProj`,
+which is `1`-Lipschitz for that norm). So `L` depends only on `E` and its norm, not on `K`. The
+metric projection for the norm of `E` itself may fail to be single-valued or Lipschitz.
 -/
 
 public section

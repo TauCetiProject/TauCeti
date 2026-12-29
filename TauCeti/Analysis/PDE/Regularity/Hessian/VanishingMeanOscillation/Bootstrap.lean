@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.R
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Analysis.Sobolev.Wkp.Restriction.Comparison
@@ -41,11 +40,9 @@ file proves that the regularity of a strong solution of `L u = f` is governed by
   `exists_holderOnWith_fderiv_preciseRepresentative_of_memVMO`).
 
 The interior theorem of `Hessian/VanishingMeanOscillation/Regularity.lean` assumes in addition that
-`u` and `∇u` lie in `L^q(Ω)`, and that `A` is elliptic on all of `F`. The bootstrap
+`u` and `∇u` lie in `L^q(Ω)`. The bootstrap
 (`PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`)
-removes the first assumption. The second is removed by replacing `A`, near a compact subset of `Ω`,
-by a coefficient elliptic everywhere (`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`). On
-balls, the estimate that goes with this regularity is in
+removes this assumption. On balls, the estimate that goes with this regularity is in
 `Hessian/VanishingMeanOscillation/InteriorEstimate.lean`.
 
 Vanishing mean oscillation cannot be dropped in dimension `n ≥ 2`. For `0 < γ < 1` the function
@@ -99,7 +96,7 @@ theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memV
   obtain ⟨S, hS, H⟩ :=
     exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq (E := F)
       (p := p) (q := q) hq_top
-  refine H (fun t ht _ V hVc hVΩ w g hg hw hgw heq x hx => ?_) hb hc hf hu hUc hUΩ
+  refine H (fun t ht _ V _ hVΩ w g hg hw hgw heq x hx => ?_) hb hc hf hu hUc hUΩ
   obtain ⟨hpt, htq⟩ := hS t ht
   obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
   rcases subsingleton_or_nontrivial F with hF | hF
@@ -108,18 +105,12 @@ theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memV
       (g := fun _ => Wkp.value 2 w 0) contDiffOn_const
     exact ⟨B, hxB, subset_closure.trans hBV, v,
       hv.trans (.of_forall fun y => congrArg (Wkp.value 2 w) (Subsingleton.elim 0 y))⟩
-  -- On `V` the coefficient agrees with one that is elliptic on the whole space.
-  obtain ⟨A', hvmo', hell', hbdd', hA'⟩ := hvmo.exists_memVMO_forall_inner_and_eqOn
-    (fun y => (hbdd y).trans (Real.le_coe_toNNReal Lam)) hVc Omega.isOpen hVΩ hell
-  have heq' : ∀ᵐ y ∂volume.restrict (V : Set F),
-      traceCLM ℝ F (A' y ∘L Wkp.iteratedGradient 1 w y) = g y := by
-    filter_upwards [heq, ae_restrict_mem V.isOpen.measurableSet] with y hy hyV
-    rw [hA' (subset_closure hyV), hy]
   obtain ⟨v, hv, -⟩ :=
     exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset hp
       (hpt.trans_lt (htq.trans_lt hq_top.lt_top)).ne (hp.trans_le hpt)
-      (htq.trans_lt hq_top.lt_top).ne hvmo' (lt_min one_pos hlam)
-      hell' hbdd' w hg hw hgw heq' hBc hBV
+      (htq.trans_lt hq_top.lt_top).ne hvmo hlam (ae_restrict_of_forall_mem
+        V.isOpen.measurableSet fun y hy => hell y (hVΩ (subset_closure hy))) (ae_of_all _ hbdd)
+      w hg hw hgw heq hBc hBV
   exact ⟨B, hxB, subset_closure.trans hBV, v, hv⟩
 
 /-- **Interior `W^{2,q}` regularity of `W^{2,p}` strong solutions for VMO coefficients.** Let
