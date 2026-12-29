@@ -24,8 +24,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 # Unipotent groups over local fields are unions of compact subgroups
 
 Let `F` be a nonarchimedean local field of residue characteristic `p`, let `A` be a semiring in
-which `p` is a unit, and let `U` be a unipotent algebraic group over `F`. Then `U(F)` is the union
-of an increasing sequence of compact subgroups of pro-order invertible in `A`
+which `p` is a unit, and let `U` be a unipotent group of finite type over `F`. Then `U(F)` is the
+union of an increasing sequence of compact subgroups of pro-order invertible in `A`
 (`TauCeti.HasUnitProOrder`). For the proof, `U` is a closed subgroup of a group of upper
 unitriangular matrices, and conjugation by the powers of `diag(1, ϖ⁻¹, ϖ⁻², …)`, for a uniformizer
 `ϖ`, contracts each such matrix into a given compact open pro-`p` subgroup of `GL_n(F)`.
@@ -35,9 +35,9 @@ No hypothesis of smoothness or connectedness is needed, and `F` may have positiv
 ## Main results
 
 * `TauCeti.unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top`:
-  the statement for a unipotent group.
+  the statement for a unipotent group of finite type.
 * `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq`: the statement for a
-  unipotent closed subgroup of an affine group.
+  unipotent closed subgroup of finite type of an affine group.
 * `TauCeti.HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_unipotentRadicalPoints`:
   the statement for the unipotent radical of a closed subgroup, such as a parabolic subgroup.
 * `MonoidHom.eq_one_of_mem_unipotentRadicalPoints`: a homomorphism that is trivial on every compact
@@ -62,9 +62,9 @@ universe u v
 variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {p : ℕ} [CharP 𝓀[F] p] {A : Type*} [Semiring A]
 
-/-- **The rational points of a unipotent group over a nonarchimedean local field form an increasing
-union of compact subgroups** of pro-order invertible in `A`, if the residue characteristic of the
-field is a unit in `A`. -/
+/-- **The rational points of a unipotent group of finite type over a nonarchimedean local field form
+an increasing union of compact subgroups** of pro-order invertible in `A`, if the residue
+characteristic of the field is a unit in `A`. -/
 theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top
     {H : Type v} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
     (hH : unipotentCommHopfAlgProperty F (CommHopfAlgCat.of F H)) (hp : IsUnit (p : A)) :
@@ -105,9 +105,9 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
   exact ⟨K, hmono, hK.symm, h⟩
 
 /-- **The rational points of a unipotent closed subgroup form an increasing union of compact
-subgroups.** Let `I` cut out a unipotent closed subgroup of an affine group `Spec H` over a
-nonarchimedean local field `F` whose residue characteristic is a unit in `A`. Then its group of
-rational points is the union of an increasing sequence of compact subgroups of `Spec H (F)` of
+subgroups.** Let `I` cut out a unipotent closed subgroup of finite type of an affine group `Spec H`
+over a nonarchimedean local field `F` whose residue characteristic is a unit in `A`. Then its group
+of rational points is the union of an increasing sequence of compact subgroups of `Spec H (F)` of
 pro-order invertible in `A`. -/
 theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq
     {H : _root_.CommHopfAlgCat.{v} F} {I : HopfIdeal F H}

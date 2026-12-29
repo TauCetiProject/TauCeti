@@ -15,16 +15,12 @@ Let `G` be an affine group of finite type over a field `F` with a topology, and 
 subgroup with unipotent radical `N`. The rational points `N(F)` form a normal subgroup of `B(F)`.
 This file bundles the quotient map `B(F) → B(F) ⧸ N(F)` as a continuous homomorphism for the point
 topology. If `B` is a parabolic subgroup, `B(F) ⧸ N(F)` plays the role of the Levi factor in
-parabolic induction and restriction, and no splitting is chosen.
+parabolic induction and restriction, and no splitting is chosen. The map is an abbreviation for
+`QuotientTopGroup.mk`, so the API of quotient groups applies to it.
 
 ## Main definitions
 
 * `TauCeti.HopfIdeal.leviQuotientMap`: the quotient homomorphism `B(F) → B(F) ⧸ N(F)`.
-
-## Main results
-
-* `TauCeti.HopfIdeal.ker_leviQuotientMap`: its kernel is `N(F)`.
-* `TauCeti.HopfIdeal.leviQuotientMap_surjective`: it is surjective.
 -/
 
 public section
@@ -46,14 +42,5 @@ noncomputable abbrev leviQuotientMap :
       CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F) ⧸
         B.unipotentRadicalPoints.subgroupOf _ :=
   QuotientTopGroup.mk _
-
-/-- The kernel of `B(F) → B(F) ⧸ N(F)` is `N(F)`. -/
-theorem ker_leviQuotientMap :
-    B.leviQuotientMap.toMonoidHom.ker = B.unipotentRadicalPoints.subgroupOf _ :=
-  QuotientGroup.ker_mk' _
-
-/-- The homomorphism `B(F) → B(F) ⧸ N(F)` is surjective. -/
-theorem leviQuotientMap_surjective : Function.Surjective B.leviQuotientMap :=
-  QuotientGroup.mk'_surjective _
 
 end TauCeti.HopfIdeal

@@ -60,8 +60,9 @@ theorem isQuasiCuspidal_iff_forall_hom_parabolicInd_eq_zero
   rw [isQuasiCuspidal_iff_coinvariantsKer_eq_top, and_iff_right (inferInstance : IsSmooth X.obj.ρ)]
   refine forall_congr' fun I ↦ forall₂_congr fun _ _ ↦ ?_
   -- `N(F)` is regarded as a subgroup of `G(F)` in the definition, and of `P(F)` in the induction.
+  -- The coinvariants are by definition the quotient of the module by `Coinvariants.ker`.
   rw [← X.obj.ρ.coinvariantsKer_comp_subtype_subgroupOf I.unipotentRadicalPoints_le,
-    ← subsingleton_coinvariants_iff]
+    ← Submodule.Quotient.subsingleton_iff]
   exact subsingleton_coinvariants_iff_forall_hom_ind_eq_zero _ X
 
 /-- A quasi-cuspidal representation has no nonzero map to a representation parabolically induced

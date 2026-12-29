@@ -47,8 +47,6 @@ restriction of `ρ` by a theorem.
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: the coinvariant kernel of `N ≤ B` does
   not depend on whether `N` is regarded as a subgroup of `G` or of `B`.
-* `Representation.subsingleton_coinvariants_iff`: the coinvariants vanish if and only if the
-  coinvariant kernel is the whole space.
 -/
 
 public section
@@ -186,14 +184,6 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
   Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [hf, f.isIntertwining]
 
 end Normal
-
-/-- The coinvariants of a representation are zero if and only if its augmentation submodule is the
-whole space. -/
-theorem subsingleton_coinvariants_iff {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V]
-    [Module k V] (ρ : Representation k G V) :
-    Subsingleton (Coinvariants ρ) ↔ Coinvariants.ker ρ = ⊤ :=
-  -- `Coinvariants ρ` is by definition the quotient of `V` by `Coinvariants.ker ρ`.
-  Submodule.Quotient.subsingleton_iff
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
