@@ -26,8 +26,8 @@ Hilbert C⋆-module unitaries `TauCeti.CStarModuleUnitary`. When `A` is a C⋆-a
 norm makes `HilbertModuleCat A` a `TauCeti.CStarCategory`, whose endomorphism C⋆-algebras are the
 C⋆-algebras `AdjointableMap A E E`. Its zero objects are the zero modules.
 
-Over a unital coefficient ring, forgetting the norm and the inner product is an additive functor
-to `A`-modules.
+Over a unital coefficient ring `B`, forgetting the norm and the inner product is an additive
+functor from right Hilbert `B`-modules to right `B`-modules.
 
 ## Main definitions
 
@@ -40,8 +40,8 @@ to `A`-modules.
 * `TauCeti.CStarModuleUnitary.toHilbertModuleCatIso`: a module unitary as a categorical
   isomorphism.
 * `TauCeti.HilbertModuleCat.endStarAlgEquiv`: `End X` is `⋆`-isomorphic to `AdjointableMap A X X`.
-* `TauCeti.HilbertModuleCat.hasForgetToModuleCat`: over a unital coefficient ring `A`, the
-  forgetful functor to `ModuleCat A`.
+* `TauCeti.HilbertModuleCat.hasForgetToModuleCat`: over a unital coefficient ring `B`, the
+  forgetful functor from `HilbertModuleCat Bᵐᵒᵖ` to `ModuleCat Bᵐᵒᵖ`.
 
 ## Main results
 
@@ -329,33 +329,34 @@ definition. -/
 
 @[expose] section Forget
 
-variable {A : Type u} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A] [PartialOrder A] [Norm A]
+variable {B : Type u} [SeminormedRing B] [StarRing B] [Module ℂ B] [StarModule ℂ B]
+  [PartialOrder B]
 
-/-- Over a unital coefficient ring, a bundled Hilbert C⋆-module is a module. This is the structure
-`CStarModule.module`, with the given scalar multiplication by `A`. For `A = ℂ` that is the field
-`HilbertModuleCat.smul`, which is a separate field from the complex vector space structure
-`HilbertModuleCat.normedSpace`. -/
-instance instModule (X : HilbertModuleCat.{v} A) : Module A X :=
-  CStarModule.module A X
+/-- Over a unital coefficient ring `B`, a bundled right Hilbert `B`-module is a right `B`-module.
+This is the structure `CStarModule.module`, with the given scalar multiplication. It is an instance
+for right modules only, so that for `B = ℂ` it does not compete with the complex vector space
+structure `HilbertModuleCat.normedSpace`. -/
+instance instModuleMulOpposite (X : HilbertModuleCat.{v} Bᵐᵒᵖ) : Module Bᵐᵒᵖ X :=
+  CStarModule.module Bᵐᵒᵖ X
 
-/-- Over a unital coefficient ring, the forgetful functor from Hilbert C⋆-modules and adjointable
-operators to modules and linear maps. -/
-instance hasForgetToModuleCat : HasForget₂ (HilbertModuleCat.{v} A) (ModuleCat.{v} A) where
-  forget₂.obj X := ModuleCat.of A X
+/-- Over a unital coefficient ring, the forgetful functor from right Hilbert C⋆-modules and
+adjointable operators to right modules and linear maps. -/
+instance hasForgetToModuleCat : HasForget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ) where
+  forget₂.obj X := ModuleCat.of Bᵐᵒᵖ X
   forget₂.map f := ModuleCat.ofHom f.hom.toCoeffLinearMap
   forget_comp := CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by ext x; simp
 
-/-- The module underlying a Hilbert C⋆-module. -/
-@[simp] theorem forget₂_moduleCat_obj (X : HilbertModuleCat.{v} A) :
-    (forget₂ (HilbertModuleCat.{v} A) (ModuleCat.{v} A)).obj X = ModuleCat.of A X := (rfl)
+/-- The module underlying a right Hilbert C⋆-module. -/
+@[simp] theorem forget₂_moduleCat_obj (X : HilbertModuleCat.{v} Bᵐᵒᵖ) :
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).obj X = ModuleCat.of Bᵐᵒᵖ X := (rfl)
 
-/-- The linear map underlying a morphism of Hilbert C⋆-modules. -/
-@[simp] theorem forget₂_moduleCat_map {X Y : HilbertModuleCat.{v} A} (f : X ⟶ Y) :
-    (forget₂ (HilbertModuleCat.{v} A) (ModuleCat.{v} A)).map f =
+/-- The linear map underlying a morphism of right Hilbert C⋆-modules. -/
+@[simp] theorem forget₂_moduleCat_map {X Y : HilbertModuleCat.{v} Bᵐᵒᵖ} (f : X ⟶ Y) :
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).map f =
       ModuleCat.ofHom f.hom.toCoeffLinearMap := (rfl)
 
 instance additive_forget₂_moduleCat :
-    (forget₂ (HilbertModuleCat.{v} A) (ModuleCat.{v} A)).Additive where
+    (forget₂ (HilbertModuleCat.{v} Bᵐᵒᵖ) (ModuleCat.{v} Bᵐᵒᵖ)).Additive where
   map_add {_ _ f g} := by simp [ModuleCat.ofHom_add]
 
 end Forget

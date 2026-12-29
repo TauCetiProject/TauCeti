@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
@@ -33,8 +32,6 @@ Hermitian vector bundle over `X`, this is the module of sections of the restrict
 
 ## Main declarations
 
-* `StarAlgHom.leftAction`: the left action of `B` on the right Hilbert `C`-module `C` through
-  `f : B → C`.
 * `TauCeti.InteriorTensorProduct.balancedExtensionMap`: the comparison map from the algebraic
   extension of scalars to the interior tensor product.
 * `TauCeti.InteriorTensorProduct.balancedExtensionEquiv`: it is an isomorphism for finitely
@@ -51,23 +48,6 @@ public section
 noncomputable section
 
 open MulOpposite CStarModule TauCeti
-
-namespace StarAlgHom
-
-variable {B C : Type*} [CStarAlgebra B] [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-  (f : B →⋆ₐ[ℂ] C)
-
-/-- The left action of `B` on the right Hilbert `C`-module `C` through a unital `⋆`-homomorphism
-`f : B → C`: the element `b` acts by left multiplication by `f b`. -/
-abbrev leftAction : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ C C :=
-  (AdjointableMap.mulLeftStarHom C).comp f.toNonUnitalStarAlgHom
-
-/-- The left action through a unital `⋆`-homomorphism is nondegenerate. -/
-theorem isNondegenerateAction_leftAction : f.leftAction.IsNondegenerateAction := by
-  rw [NonUnitalStarAlgHom.isNondegenerateAction_iff_dense]
-  exact dense_univ.mono fun c _ ↦ Submodule.subset_span ⟨(1, c), by simp⟩
-
-end StarAlgHom
 
 namespace TauCeti.InteriorTensorProduct
 
@@ -124,7 +104,7 @@ private theorem adjoint_tmulLeft_tmul (x y : E) (c : C) :
 
 /-- For a finitely generated Hilbert C⋆-module `E`, the comparison map from the algebraic extension
 of scalars to the interior tensor product `E ⊗_B C` is bijective. -/
-theorem bijective_balancedExtensionMap [Module.Finite Bᵐᵒᵖ E] :
+theorem balancedExtensionMap_bijective [Module.Finite Bᵐᵒᵖ E] :
     Function.Bijective (balancedExtensionMap E f) := by
   obtain ⟨n, x, hx⟩ := AdjointableMap.exists_isParsevalFrame_of_finite (A := Bᵐᵒᵖ) (E := E)
   -- The inverse is `z ↦ ∑ i, (x i ⊗ -)* z ⊗ x i`.
@@ -159,7 +139,7 @@ scalars of `E` along `f` is isomorphic to the Hilbert C⋆-module `E ⊗_B C`, b
 def balancedExtensionEquiv [Module.Finite Bᵐᵒᵖ E] :
     BalancedExtension (RingHom.op (f : B →+* C)) E ≃ₗ[Cᵐᵒᵖ]
       InteriorTensorProduct E f.leftAction :=
-  .ofBijective (balancedExtensionMap E f) (bijective_balancedExtensionMap f)
+  .ofBijective (balancedExtensionMap E f) (balancedExtensionMap_bijective f)
 
 @[simp]
 theorem balancedExtensionEquiv_apply [Module.Finite Bᵐᵒᵖ E]
