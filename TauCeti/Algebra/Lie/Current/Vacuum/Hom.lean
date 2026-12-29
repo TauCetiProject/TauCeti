@@ -395,14 +395,12 @@ local notation "sP" => LinearEquiv.toLinearMap (ofProdLinearEquiv cP) ∘ₗ Lin
 /-- The action of the polynomial residue central extension on the bounded subspace, in which the
 central element acts by `a`. -/
 private def extensionAction : ofTwoCocycle cP →ₗ[R] Module.End R (boundedSubmodule B φ) :=
-  (loopAction hφ ∘ₗ LinearMap.fst R P ZP + a • (Algebra.linearMap R _ ∘ₗ
-    (TrivialLieModule.equiv R P R).toLinearMap ∘ₗ LinearMap.snd R P ZP)) ∘ₗ
-      (ofProdLinearEquiv cP).symm.toLinearMap
+  ofTwoCocycle.extendLinearMap cP (loopAction hφ) (algebraMap R _ a)
 
 private theorem extensionAction_ofProd (p : P) (z : ZP) :
     extensionAction hφ hΦ hΦs (ofProd cP (p, z)) =
       loopAction hφ p + algebraMap R _ (a * TrivialLieModule.equiv R P R z) := by
-  simp [extensionAction, Algebra.smul_def]
+  simp [extensionAction, Algebra.smul_def, mul_comm a]
 
 private theorem extensionAction_comp_section : extensionAction hφ hΦ hΦs ∘ₗ sP = loopAction hφ :=
   LinearMap.ext fun p ↦ by simp [extensionAction_ofProd]

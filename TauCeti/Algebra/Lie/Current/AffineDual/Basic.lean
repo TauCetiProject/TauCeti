@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.ContinuousDual
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
-public import TauCeti.Algebra.Lie.Current.Positive
 public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 
@@ -76,7 +75,8 @@ noncomputable section
 
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
-open LieAlgebra.ofTwoCocycle (centralElement proj inl)
+open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
+  continuous_extendLinearMap)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -102,21 +102,16 @@ level `κ`, attached to a current `A` and a scalar `c`. For `c = 1` it is the fu
 formal connection `d + A dt`. -/
 def affineFunctional : C × k →ₗ[k] (ĝ →L[k] k) where
   toFun p :=
-    { toLinearMap := residueProductPairing k L κ p.1 ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
-        centralCoordinateForm (-κ) hκ.neg hκs.neg p.2
-      cont := (((residueFunctional κ p.1).continuous.comp
-        (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
-          ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
-            fun a ↦ p.2 * TrivialLieModule.equiv k C k a).continuous).congr fun v ↦ by
-              simp [centralCoordinateForm_apply] }
-  map_add' p q := by ext v; simp [centralCoordinateForm_apply, add_mul]; ring
-  map_smul' r p := by ext v; simp [centralCoordinateForm_apply, mul_assoc, mul_add]
+    ⟨extendLinearMap cκ (residueFunctional κ p.1).toLinearMap p.2,
+      continuous_extendLinearMap cκ (residueFunctional κ p.1).continuous p.2⟩
+  map_add' p q := by ext v; simp [extendLinearMap_apply]; ring
+  map_smul' r p := by ext v; simp [extendLinearMap_apply]; ring
 
 /-- The functional of `(A, c)` in terms of the two coordinates of the extension. -/
 theorem affineFunctional_apply (p : C × k) (v : ĝ) :
     affineFunctional hκ hκs p v = residueProductPairing k L κ p.1 (proj cκ v) +
       p.2 * TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2 := by
-  simp [affineFunctional, centralCoordinateForm_apply]
+  simp [affineFunctional, extendLinearMap_apply, mul_comm]
 
 /-- The value of the functional of `(A, c)` at `x + a K` is `Res κ(A, x) dt + a c`. -/
 @[simp]

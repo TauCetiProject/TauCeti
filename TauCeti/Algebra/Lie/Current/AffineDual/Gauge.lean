@@ -27,9 +27,7 @@ on these functionals which is dual to the action on `ĝ`:
 
 (`TauCeti.CurrentAlgebra.affineFunctional_lift_loopMaurerCartanAction`). If `κ` is injective
 as a map from `𝔤` to its dual, then this characterizes gauge transformations
-(`TauCeti.CurrentAlgebra.pointGauge_eq_iff_forall_affineFunctional`), and the gauge stabilizer of a
-connection is the stabilizer of its functional
-(`TauCeti.CurrentAlgebra.mem_pointGaugeStabilizer_iff_forall_affineFunctional`).
+(`TauCeti.CurrentAlgebra.pointGauge_eq_iff_forall_affineFunctional`).
 
 The loops here preserve the form `-κ` of the cocycle of `ĝ`, which is the same as preserving `κ`
 (`Derivation.adjointFormStabilizer_neg`). The first statement is the case of a loop of the one for
@@ -109,17 +107,5 @@ theorem pointGauge_eq_iff_forall_affineFunctional
   obtain ⟨v, rfl⟩ : ∃ v, (loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v = w :=
     ⟨_, LieEquiv.apply_symm_apply _ w⟩
   rw [key, h]
-
-/-- **The gauge stabilizer of a connection is the stabilizer of its functional**, among the loops
-preserving a form `κ` which is injective as a map from the Lie algebra to its dual. -/
-theorem mem_pointGaugeStabilizer_iff_forall_affineFunctional
-    (hκi : Function.Injective κ) (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (A : C) :
-    (g : WithConv (H →ₐ[R] R⸨X⸩)) ∈
-        (relativeLaurentSeriesDerivation R R).pointGaugeStabilizer (e A) ↔
-      ∀ v, affineFunctional hκ hκs (A, 1)
-          ((loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v) =
-        affineFunctional hκ hκs (A, 1) v := by
-  rw [Derivation.mem_pointGaugeStabilizer_iff,
-    pointGauge_eq_iff_forall_affineFunctional hκ hκs hκi]
 
 end TauCeti.CurrentAlgebra

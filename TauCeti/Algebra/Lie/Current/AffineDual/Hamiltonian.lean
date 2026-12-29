@@ -73,7 +73,8 @@ noncomputable section
 
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
-open LieAlgebra.ofTwoCocycle (centralElement proj inl)
+open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
+  continuous_extendLinearMap isLocallyConstant_extendLinearMap)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -96,19 +97,14 @@ local notation "ĝ" => LieAlgebra.ofTwoCocycle cκ
 central extension of level `κ`: the restriction of the linear function `v` on the dual of the
 extension to the hyperplane of level one. -/
 def affineHamiltonian : ĝ →L[k] LaurentCoordinateAlgebra ι k where
-  toLinearMap := hamiltonian b ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
-    Algebra.linearMap k _ ∘ₗ centralCoordinateForm (-κ) hκ.neg hκs.neg 1
-  cont := (((continuous_hamiltonian b).comp
-    (LieAlgebra.ofTwoCocycle.continuous_ofProd_symm_fst cκ)).add
-      ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
-        fun a ↦ algebraMap k _ (TrivialLieModule.equiv k C k a)).continuous).congr fun v ↦ by
-          simp [centralCoordinateForm_apply]
+  toLinearMap := extendLinearMap cκ (hamiltonian b) 1
+  cont := continuous_extendLinearMap cκ (continuous_hamiltonian b) 1
 
 /-- The function of an element of the extension in terms of its two coordinates. -/
 theorem affineHamiltonian_apply (v : ĝ) :
     affineHamiltonian b hκ hκs v = hamiltonian b (proj cκ v) +
       algebraMap k _ (TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2) := by
-  simp [affineHamiltonian, centralCoordinateForm_apply]
+  simp [affineHamiltonian, extendLinearMap_apply, Algebra.algebraMap_eq_smul_one]
 
 /-- The function of `x + a K` is `H_x + a`. -/
 @[simp]
@@ -201,22 +197,18 @@ commutative `k`-algebra `S`: it takes `x + a K` to `Res κ(A, x) dt + a`, for th
 extension of `κ`. For `S = k` it is `TauCeti.CurrentAlgebra.affineFunctional` of the pair `(A, 1)`
 (`TauCeti.CurrentAlgebra.connectionFunctional_eq_affineFunctional`). -/
 def connectionFunctional (A : S⸨X⸩ ⊗[k] L) : ĝ →L[k] S where
-  toLinearMap := HahnSeries.coeff.linearMap (-1) ∘ₗ
-      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
-        (HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
-    Algebra.linearMap k S ∘ₗ centralCoordinateForm (-κ) hκ.neg hκs.neg 1
-  cont := (((isLocallyConstant_coeff_baseChange_rTensor κ A).comp_continuous
-    (LieAlgebra.ofTwoCocycle.continuous_proj cκ)).add
-      ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
-        fun a ↦ algebraMap k S (TrivialLieModule.equiv k C k a))).continuous.congr fun v ↦ by
-          simp [centralCoordinateForm_apply]
+  toLinearMap := extendLinearMap cκ (HahnSeries.coeff.linearMap (-1) ∘ₗ
+    (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
+      (HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L) 1
+  cont := (isLocallyConstant_extendLinearMap cκ
+    (isLocallyConstant_coeff_baseChange_rTensor κ A) 1).continuous
 
 /-- The functional of a connection in terms of the two coordinates of the extension. -/
 theorem connectionFunctional_apply (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     connectionFunctional hκ hκs A v = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
         ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L (proj cκ v))).coeff (-1) +
       algebraMap k S (TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2) := by
-  simp [connectionFunctional, ContinuousLinearMap.coe_mk', centralCoordinateForm_apply]
+  simp [connectionFunctional, extendLinearMap_apply, Algebra.algebraMap_eq_smul_one]
 
 /-- The value of the functional of `d + A dt` at `x + a K` is `Res κ(A, x) dt + a`. -/
 @[simp]
@@ -253,7 +245,8 @@ theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [Topolog
     (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     connectionFunctional hκ hκs ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) v =
       g (connectionFunctional hκ hκs A v) := by
-  have h : Algebra.ofId k T = g.comp (Algebra.ofId k S) := Subsingleton.elim _ _
+  have h : Algebra.ofId k T = g.comp (Algebra.ofId k S) :=
+    (Algebra.comp_ofId S T g).symm
   rw [connectionFunctional_apply, connectionFunctional_apply, h, HahnSeries.mapAlgHom_comp,
     AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply,
     LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom, map_add,

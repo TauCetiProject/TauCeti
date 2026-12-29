@@ -65,9 +65,8 @@ theorem adjointFormStabilizer_le_of_eq_smul {k : R} (h : Ψ = k • Φ) :
 /-- A point preserves `-Φ` exactly when it preserves `Φ`. -/
 @[simp]
 theorem adjointFormStabilizer_neg :
-    adjointFormStabilizer B (-Φ) = adjointFormStabilizer B Φ :=
-  le_antisymm (adjointFormStabilizer_le_of_eq_smul (k := -1) (by module))
-    (adjointFormStabilizer_le_of_eq_smul (k := -1) (by module))
+    adjointFormStabilizer B (-Φ) = adjointFormStabilizer B Φ := by
+  simp only [adjointFormStabilizer, LinearMap.BilinForm.baseChange_neg, LinearMap.isometryGroup_neg]
 
 /-- For a commutative group every point preserves every form. -/
 @[simp]

@@ -710,12 +710,8 @@ theorem evalConnection_hamiltonian_eq_coeff_baseChange {S : Type*} [CommRing S] 
     (isLocallyConstant_coeff_baseChange_rTensor κ A).continuous ?_) x
   rintro n _ ⟨i, rfl⟩
   obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
-  have h : (HahnSeries.single (-1 - j) (1 : S) ⊗ₜ[k] b i : S⸨X⸩ ⊗[k] L) =
-      HahnSeries.single (-1 - j) (1 : S) • (1 ⊗ₜ b i) := by simp [TensorProduct.smul_tmul']
-  have hc := HahnSeries.coeff_single_mul_add (r := (1 : S))
-    (x := LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ b i)) (a := j) (b := -1 - j)
-  rw [show j + (-1 - j) = -1 by ring, one_mul] at hc
-  simp [evalConnection_hamiltonian_single_tmul, h, hc]
+  simp [evalConnection_hamiltonian_single_tmul, HahnSeries.coeff_single_mul,
+    TensorProduct.tmul_eq_smul_one_tmul (HahnSeries.single (-1 - j) (1 : S)) (b i)]
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/

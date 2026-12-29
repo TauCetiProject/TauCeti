@@ -104,7 +104,7 @@ noncomputable section
 
 open scoped LaurentSeries TensorProduct
 open LieAlgebra LieModule.Cohomology TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement ofProd_symm_centralElement centralElement_mem_center
+open LieAlgebra.ofTwoCocycle (centralElement centralElement_mem_center
   centralElement_ne_zero envelopingι envelopingι_apply envelopingι_mul_sub_mul
   algHom_ext_envelopingι)
 
@@ -281,23 +281,12 @@ end CommutatorSums
 
 variable {A : Type*} [Ring A] [Algebra R A]
 
-/-- The linear map from the extension sending `(u, z)` to `f u + a z`. -/
-private def extensionLinearMap (f : C →ₗ[R] A) : E →ₗ[R] A :=
-  (f ∘ₗ LinearMap.fst R C Z + a • (Algebra.linearMap R A ∘ₗ
-    (TrivialLieModule.equiv R C R).toLinearMap ∘ₗ LinearMap.snd R C Z)) ∘ₗ
-      (ofProdLinearEquiv c).symm.toLinearMap
-
-private theorem extensionLinearMap_ofProd (f : C →ₗ[R] A) (u : C) (z : Z) :
-    extensionLinearMap Φ hΦ hΦs a f (ofProd c (u, z)) =
-      f u + algebraMap R A (a * TrivialLieModule.equiv R C R z) := by
-  simp [extensionLinearMap, coe_ofProdLinearEquiv_symm, Algebra.smul_def]
-
 /-- The Lie algebra morphism from the extension sending `(u, z)` to `f u + a z`, for `f`
 satisfying the commutator relations. -/
 private def extensionHom (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     E →ₗ⁅R⁆ A where
-  toLinearMap := extensionLinearMap Φ hΦ hΦs a f
+  toLinearMap := ofTwoCocycle.extendLinearMap c f (algebraMap R A a)
   map_lie' := fun {x y} ↦ by
     -- Shifting by scalars does not change commutators.
     have hshift (x y : A) (p q : R) : (x + algebraMap R A p) * (y + algebraMap R A q) -
@@ -308,9 +297,13 @@ private def extensionHom (f : C →ₗ[R] A)
     obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
     obtain ⟨⟨v, w⟩, rfl⟩ := (ofProd c).surjective y
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, bracket_ofTwoCocycle,
-      Equiv.symm_apply_apply, extensionLinearMap_ofProd, LieRing.of_associative_ring_bracket,
-      hshift, hf]
-    simp [trivial_lie_zero]
+      Equiv.symm_apply_apply, ofTwoCocycle.extendLinearMap_ofProd, Algebra.smul_def, ← map_mul,
+      LieRing.of_associative_ring_bracket, hshift, hf]
+    simp [trivial_lie_zero, mul_comm a]
+
+private theorem coe_extensionHom (f : C →ₗ[R] A)
+    (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
+    ⇑(extensionHom Φ hΦ hΦs a f hf) = ofTwoCocycle.extendLinearMap c f (algebraMap R A a) := rfl
 
 /-- **The universal property in terms of currents.** A linear map `f` from the currents to an
 associative algebra satisfying the commutator relations `[f u, f v] = f ⁅u, v⁆ + a Res(u dv)`
@@ -319,16 +312,15 @@ def liftOfCurrents (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     UK →ₐ[R] A :=
   CentralQuotient.lift (extensionHom Φ hΦ hΦs a f hf) <| by
-    rw [← (ofProd c).apply_symm_apply (centralElement c), ofProd_symm_centralElement]
-    exact (extensionLinearMap_ofProd Φ hΦ hΦs a f 0 _).trans (by simp)
+    rw [coe_extensionHom, ofTwoCocycle.extendLinearMap_centralElement]
 
 /-- The lift sends the current generator of `u` to `f u`. -/
 @[simp]
 theorem liftOfCurrents_envelopingι (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v))
     (u : C) : liftOfCurrents Φ hΦ hΦs a f hf (envelopingι c a u) = f u := by
-  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι]
-  exact (extensionLinearMap_ofProd Φ hΦ hΦs a f u 0).trans (by simp)
+  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι, coe_extensionHom]
+  simp
 
 end Lift
 
