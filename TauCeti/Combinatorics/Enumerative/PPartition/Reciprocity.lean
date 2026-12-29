@@ -122,10 +122,13 @@ theorem invVars_pPartitionConeNum_div_pPartitionConeDenom [LinearOrder L] {γ : 
   have hs := (map_ne_zero_iff _ hinj).mpr (suffixMonomial_ne_zero R w 0)
   have hN := (map_ne_zero_iff _ hinj).mpr (pPartitionConeNum_ne_zero R γ w)
   have hN' := (map_ne_zero_iff _ hinj).mpr (pPartitionConeNum_ne_zero R (OrderDual.toDual ∘ γ) w)
+  have hsq : ((-1 : FractionRing (MvPolynomial P R)) ^ n) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul]
+    simp
   rw [map_div₀, invVars_algebraMap_pPartitionConeNum, invVars_algebraMap_pPartitionConeDenom,
     ← suffixMonomial_zero_mul_pPartitionConeNum_mul R h, map_mul, map_mul]
   field_simp
-  rw [← pow_mul, mul_comm n, pow_mul, neg_one_sq, one_pow]
+  linear_combination -hsq
 
 end Cone
 
@@ -162,11 +165,8 @@ same rational function. -/
 @[simp]
 theorem pPartitionRatFun_complLabel :
     pPartitionRatFun R (complLabel γ) = pPartitionRatFun R (OrderDual.toDual ∘ γ) := by
-  have h (w : LinExt P (Fintype.card P)) :
-      descentSet (complLabel γ ∘ w.val) = descentSet (OrderDual.toDual ∘ γ ∘ w.val) := by
-    ext i
-    simp [mem_descentSet]
-  simp only [pPartitionRatFun_def, pPartitionConeNum_def, h, Function.comp_assoc]
+  simp only [pPartitionRatFun_def, pPartitionConeNum_def,
+    descentSet_complLabel_comp_eq_toDual_comp, Function.comp_assoc]
 
 /-- **The generating function of the P-partitions is rational**, for an injective labelling: there
 are polynomials `A` and `B` with `F_(P,γ) B = A` as power series and `B` of constant coefficient
@@ -235,8 +235,8 @@ injective labelling `γ` of a poset with `p` elements,
 theorem prod_X_mul_pPartitionRatFun_complLabel (hγ : Injective γ) :
     algebraMap (MvPolynomial P R) _ (∏ t, MvPolynomial.X t) * pPartitionRatFun R (complLabel γ) =
       (-1) ^ Fintype.card P * MvPolynomial.invVars (pPartitionRatFun R γ) := by
-  rw [invVars_pPartitionRatFun R hγ, pPartitionRatFun_complLabel, ← mul_assoc, ← mul_pow,
-    neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [invVars_pPartitionRatFun R hγ, pPartitionRatFun_complLabel, ← mul_assoc, ← mul_pow]
+  simp
 
 end RationalFunction
 

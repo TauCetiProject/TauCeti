@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.Combinatorics.Enumerative.PPartition.ComplLabel
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.PPartition.Chain
 import TauCeti.RingTheory.Polynomial.HilbertPoly
@@ -73,7 +74,9 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
 * `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: for an injective labelling of a nonempty
   poset, the generating function of the values, with the `(P, γ)`-Eulerian polynomial as its
   numerator.
-* `TauCeti.pPartitionEulerianPolynomial_toDual_comp`: reversing the order of the labels reflects the
+* `TauCeti.pPartitionEulerianPolynomial_toDual_comp`,
+  `TauCeti.pPartitionEulerianPolynomial_complLabel_eq_reflect`: reversing the order of the labels,
+  or passing to the complementary labelling `TauCeti.complLabel γ`, reflects the
   `(P, γ)`-Eulerian polynomial of a nonempty poset.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
   for an injective labelling.
@@ -392,6 +395,23 @@ theorem pPartitionEulerianPolynomial_toDual_comp [Nonempty P] (hγ : Injective �
     card_sdiff_of_subset (descentSet_subset_range _), card_range]
   congr 1
   omega
+
+/-- The complementary labelling and the labelling with the order of the labels reversed have the
+same Eulerian polynomial. -/
+@[simp]
+theorem pPartitionEulerianPolynomial_complLabel :
+    pPartitionEulerianPolynomial (complLabel γ) =
+      pPartitionEulerianPolynomial (OrderDual.toDual ∘ γ) := by
+  simp only [pPartitionEulerianPolynomial_def, descentSet_complLabel_comp_eq_toDual_comp,
+    Function.comp_assoc]
+
+/-- **The complementary labelling reflects the `(P, γ)`-Eulerian polynomial** (Stanley): for an
+injective labelling `γ` of a nonempty poset with `p` elements, the Eulerian polynomial of
+`complLabel γ` is the reflection of that of `γ` in degree `p + 1`. -/
+theorem pPartitionEulerianPolynomial_complLabel_eq_reflect [Nonempty P] (hγ : Injective γ) :
+    pPartitionEulerianPolynomial (complLabel γ) =
+      (pPartitionEulerianPolynomial γ).reflect (Fintype.card P + 1) := by
+  rw [pPartitionEulerianPolynomial_complLabel, pPartitionEulerianPolynomial_toDual_comp hγ]
 
 /-- **The generating function of the order polynomial** (Stanley): for an injective labelling of a
 nonempty poset with `p` elements,
