@@ -34,6 +34,8 @@ residue of any unit `a` of `R` whose image in `K` is the tame unit
   homomorphism of discrete valuation rings.
 * `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap`: tame symbols of finite order
   stay of finite order along a local homomorphism.
+* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff`: finite order
+  can be tested in any fraction field.
 
 ## References
 
@@ -188,5 +190,17 @@ theorem isOfFinAddOrder_tameHom_degreeMap {R' K' : Type*} [CommRing R'] [IsDomai
   obtain ⟨e, he⟩ := exists_ord_map_eq_mul φ τ h
   rw [tameHom_degreeMap φ τ h he]
   exact (AddMonoidHom.isOfFinAddOrder _ hx).zsmul
+
+/-- Whether a tame symbol of `R` has finite order does not depend on the fraction field: it can be
+tested after an isomorphism `e` of fraction fields of `R`. -/
+theorem isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff {K' : Type*} [Field K'] [Algebra R K']
+    [IsFractionRing R K'] (e : K ≃+* K') (h : ∀ a, e (algebraMap R K a) = algebraMap R K' a)
+    {x : degree K 2} :
+    IsOfFinAddOrder (tameHom R K' (degreeMap (e : K →+* K') 2 x)) ↔
+      IsOfFinAddOrder (tameHom R K x) := by
+  refine ⟨fun hx ↦ ?_, isOfFinAddOrder_tameHom_degreeMap (RingHom.id R) (e : K →+* K') h⟩
+  have hx' := isOfFinAddOrder_tameHom_degreeMap (RingHom.id R) (e.symm : K' →+* K)
+    (fun a ↦ e.symm_apply_eq.2 (h a).symm) hx
+  rwa [degreeMap_degreeMap_of_comp_eq_id (RingEquiv.symm_comp e)] at hx'
 
 end TauCeti.IsDiscreteValuationRing

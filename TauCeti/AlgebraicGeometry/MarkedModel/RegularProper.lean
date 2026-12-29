@@ -16,10 +16,10 @@ public import TauCeti.AlgebraicGeometry.MarkedModel.DVR
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
-import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -617,7 +617,7 @@ theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
 /-- The generic point of the total space, seen on `Spec C.functionField` through the inverse of
 `functionFieldEquiv`, is the image of the generic point of `C`. -/
 @[reassoc (attr := simp)]
-theorem specMap_functionFieldEquiv_symm :
+theorem SpecMap_functionFieldEquiv_symm_fromSpecFunctionField :
     Spec.map (CommRingCat.ofHom (M.functionFieldEquiv.symm : M.X.functionField →+* C.functionField))
       ≫ Scheme.fromSpecFunctionField M.X =
         Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion := by
@@ -630,12 +630,12 @@ theorem specMap_functionFieldEquiv_symm :
 /-- The generic point of the total space is the image of the generic point of `C`, seen on
 `Spec M.X.functionField` through `functionFieldEquiv`. -/
 @[reassoc (attr := simp)]
-theorem specMap_functionFieldEquiv :
+theorem SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion :
     Spec.map (CommRingCat.ofHom (M.functionFieldEquiv : C.functionField →+* M.X.functionField)) ≫
       Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion =
         Scheme.fromSpecFunctionField M.X := by
-  rw [← M.specMap_functionFieldEquiv_symm, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-    RingEquiv.comp_symm, CommRingCat.ofHom_id, Spec.map_id]
+  rw [← M.SpecMap_functionFieldEquiv_symm_fromSpecFunctionField, ← Spec.map_comp_assoc,
+    ← CommRingCat.ofHom_comp, RingEquiv.comp_symm, CommRingCat.ofHom_id, Spec.map_id]
   exact Category.id_comp _
 
 /-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a

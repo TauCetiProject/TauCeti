@@ -11,13 +11,11 @@ public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Sober
 
 /-!
@@ -41,9 +39,6 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
   `Spec A` inside `V(I)` is the height of its image in `A ⧸ I`.
 * `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`: the codimension of a point in its
   fibre over `Spec R` is the height of its image in `S ⧸ q S`.
-* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le`: a
-  flat morphism locally of finite type to an integral scheme has relative dimension at most `d`
-  exactly when its generic fibre has dimension at most `d`.
 * `AlgebraicGeometry.Scheme.Hom.coheight_preimage_eq_zero_iff_isFiberGenericPoint`: a point has
   codimension zero in its fibre exactly when it is a generic point of its fibre.
 * `Scheme.Hom.topologicalKrullDim_closure_singleton_asFiber_of_isFiberGenericPoint`:
@@ -82,39 +77,6 @@ open CategoryTheory Order Topology TopologicalSpace AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- **No fibre of a flat morphism is larger than the generic one.** A flat morphism `f : X ⟶ S`
-locally of finite type to an integral scheme has relative dimension at most `d` exactly when its
-generic fibre has dimension at most `d`. Over a valuation ring this is
-`TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le`. -/
-theorem relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le {X S : Scheme.{u}}
-    {d : ℕ} [IsIntegral S] (f : X ⟶ S) [Flat f] [LocallyOfFiniteType f] :
-    RelativeDimensionLE d f ↔ topologicalKrullDim (f.fiber (genericPoint S)) ≤ d := by
-  refine ⟨fun h ↦ h.topologicalKrullDim_fiber_le _, fun h ↦ ⟨fun y ↦ ?_⟩⟩
-  -- A valuation ring `A` of the function field dominates the local ring at `y`, and by base change
-  -- to `A` it suffices to treat valuation rings.
-  obtain ⟨A, hA, hloc⟩ := IsLocalRing.exists_factor_valuationRing
-    (algebraMap (S.presheaf.stalk y) S.functionField)
-  let φ : S.presheaf.stalk y →+* A := (algebraMap _ S.functionField).codRestrict A.toSubring hA
-  have hφ : Function.Injective φ := fun a b hab ↦
-    IsFractionRing.injective _ S.functionField (congrArg Subtype.val hab)
-  let g : Spec (.of A) ⟶ S := Spec.map (CommRingCat.ofHom φ) ≫ S.fromSpecStalk y
-  have : IsDominant (Spec.map (CommRingCat.ofHom φ)) :=
-    ⟨RingHom.denseRange_comap_of_injective _ hφ⟩
-  have : IsDominant g := inferInstance
-  let z : Spec (.of A) := IsLocalRing.closedPoint A
-  have hz : g z = y := by
-    have : Spec.map (CommRingCat.ofHom φ) z = IsLocalRing.closedPoint (S.presheaf.stalk y) :=
-      IsLocalRing.comap_closedPoint φ
-    rw [Scheme.Hom.comp_apply, this, Scheme.fromSpecStalk_closedPoint]
-  have hP := IsPullback.of_hasPullback f g
-  have : RelativeDimensionLE d (Limits.pullback.snd f g) := by
-    rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le,
-      ← ((Limits.pullback.snd f g).fiberHomeo _).isHomeomorph.topologicalKrullDim_eq,
-      topologicalKrullDim_fiber_of_isPullback hP, g.genericPoint_eq_of_isDominant]
-    exact h
-  rw [← hz, ← topologicalKrullDim_fiber_of_isPullback hP]
-  exact this.topologicalKrullDim_fiber_le z
 
 /-- In `Spec A`, the codimension of a point `x` of the closed subset `V(I)`, written as
 `{y | I ≤ y.asIdeal}`, inside `V(I)` is the height of the image of `x` in `A ⧸ I`. -/
