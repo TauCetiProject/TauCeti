@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.DiracProba
-import TauCeti.Data.EReal.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.ConditionalProbability
 
@@ -472,16 +472,15 @@ theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
   obtain ⟨μ, K, _, hKV, hμK, hμ⟩ := hcap.exists_finite_interaction
   have hμK1 : (μ : Measure E) K = 1 := by
     rw [measure_congr (ae_eq_univ.mpr hμK), measure_univ]
-  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null
-    (μ := (μ : Measure E)) (s := fun n : ℕ ↦ K ∩ {x | V x ≤ (n : EReal)}) (by
-      rw [EReal.iUnion_inter_setOf_le_natCast hKV, hμK1]
-      exact one_ne_zero)
-  let A := {x | V x ≤ (n : EReal)}
-  have hμA : (μ : Measure E) A ≠ 0 :=
-    (hn.trans_le (measure_mono inter_subset_right)).ne'
-  have hAm : MeasurableSet A := measurableSet_le hV measurable_const
-  exact ⟨_, gasEnergy_cond_lt_top hμ hAm hμA (M := n)
-    (fun _ hx ↦ by simpa only [EReal.coe_natCast] using hx)⟩
+  have hpos : 0 < (μ : Measure E) {x | V x < ⊤} := by
+    calc
+      0 < (μ : Measure E) K := by rw [hμK1]; exact zero_lt_one
+      _ ≤ _ := measure_mono hKV
+  obtain ⟨b, hb, hμb⟩ := (μ : Measure E).exists_lt_lt_measure_setOf_lt
+    (β := ERealᵒᵈ) (f := V) (t := (⊤ : EReal)) hpos
+  obtain ⟨M, hbM, _⟩ := EReal.exists_between_coe_real hb
+  exact ⟨_, gasEnergy_cond_lt_top hμ (measurableSet_lt hV measurable_const) hμb.ne'
+    (M := M) (fun _ hx ↦ hx.le.trans hbM.le)⟩
 
 /-- A lower semicontinuous field with a real pair-kernel lower bound has lower semicontinuous
 gas energy for weak convergence of probability measures. -/
@@ -568,7 +567,7 @@ private theorem isTightMeasureSet_setOf_gasEnergy_le [ContinuousSub E]
   let S : Set (Measure (E × E)) := {ρ | ∃ μ : ProbabilityMeasure E,
     gasEnergy s V μ ≤ (c : EReal) ∧ (μ.prod μ).toMeasure = ρ}
   have hS : IsTightMeasureSet S := isTightMeasureSet_of_tendsto_of_lintegral_le
-    hmeas hconf (B := B) (by simp [B]) (by
+    (fun _ _ ↦ hmeas.aemeasurable) hconf (B := B) (by simp [B]) (by
       rintro _ ⟨μ, hμ, rfl⟩
       exact lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le μ (.of_forall ha) hμ)
   apply (hS.map_of_r1Space continuous_fst).subset

@@ -29,7 +29,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
 * `TauCeti.isTightMeasureSet_of_tendsto_of_lintegral_le`: a uniform finite integral bound for a
-  measurable function tending to infinity outside compact sets gives tightness.
+  function almost everywhere measurable for each measure and tending to infinity outside compact
+  sets gives tightness.
 * `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
   map is.
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact`: a set of measures is tight if countably
@@ -73,11 +74,12 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- **Tightness from a coercive integral bound.** If a measurable extended-nonnegative function
-tends to infinity outside compact sets, then any family of measures with a common finite upper
-bound on its lower integral is tight. -/
+/-- **Tightness from a coercive integral bound.** If an extended-nonnegative function tends to
+infinity outside compact sets and is almost everywhere measurable for each measure in a family,
+then a common finite upper bound on its lower integral makes the family tight. -/
 theorem isTightMeasureSet_of_tendsto_of_lintegral_le {α : Type*} [MeasurableSpace α]
-    [TopologicalSpace α] {S : Set (Measure α)} {f : α → ℝ≥0∞} (hf : Measurable f)
+    [TopologicalSpace α] {S : Set (Measure α)} {f : α → ℝ≥0∞}
+    (hf : ∀ μ ∈ S, AEMeasurable f μ)
     (hconf : Tendsto f (cocompact α) (𝓝 ∞)) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (h : ∀ μ ∈ S, ∫⁻ x, f x ∂μ ≤ B) : IsTightMeasureSet S := by
   refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
@@ -90,7 +92,7 @@ theorem isTightMeasureSet_of_tendsto_of_lintegral_le {α : Type*} [MeasurableSpa
     μ Kᶜ ≤ μ {x | (n : ℝ≥0∞) ≤ f x} :=
       measure_mono fun x hx ↦ show (n : ℝ≥0∞) ≤ f x from (hK' hx).le
     _ ≤ (∫⁻ x, f x ∂μ) / n :=
-      meas_ge_le_lintegral_div hf.aemeasurable hn0 (ENNReal.natCast_ne_top n)
+      meas_ge_le_lintegral_div (hf μ hμ) hn0 (ENNReal.natCast_ne_top n)
     _ ≤ B / n := ENNReal.div_le_div_right (h μ hμ) n
     _ ≤ ε := (ENNReal.div_lt_of_lt_mul' hbound).le
 

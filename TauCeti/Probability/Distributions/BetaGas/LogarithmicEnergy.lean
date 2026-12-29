@@ -414,7 +414,8 @@ theorem isCompact_setOf_lintegral_logarithmicConfinement_le {V : ℝ → ℝ}
     simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-b) hconf
   refine (isCompact_closure_of_isTightMeasureSet (S := S)
     (isTightMeasureSet_of_tendsto_of_lintegral_le
-      (((measurable_logarithmicConfinement hV.measurable).sub measurable_const).ennreal_ofReal)
+      (fun _ _ ↦ Measurable.aemeasurable
+        (((measurable_logarithmicConfinement hV.measurable).sub measurable_const).ennreal_ofReal))
       (ENNReal.tendsto_ofReal_atTop.comp hconf') hB (by
         rintro _ ⟨μ, hbound, rfl⟩
         exact hbound))).of_isClosed_subset hclosed subset_closure
