@@ -93,7 +93,7 @@ theorem nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv
   obtain ⟨s, hs, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp
     (alternatingGroup.index_eq_two (α := α))
   have h := nonempty_iso_indFDRep_conjNormalFDRep s⁻¹ (FDRep.ofLinearCharacter χ)
-  rwa [conjNormalFDRep_ofLinearCharacter, inv_inv,
+  rwa [conjNormalFDRep_ofLinearCharacter, inv_inv, MulEquiv.toMonoidHom_eq_coe,
     χ.comp_conjNormal_alternatingGroup_eq_inv hs] at h
 
 /-- Inducing inverse linear characters of the alternating group gives the same character
