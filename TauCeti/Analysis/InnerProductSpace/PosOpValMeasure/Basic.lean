@@ -33,6 +33,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Positive operator-valued measures
@@ -58,9 +59,10 @@ classical weak-operator countably additive axioms.
   to the identity on countable measurable partitions.
 * `TauCeti.PosOpValMeasure.isSelfAdjoint_effect`, `isPositive_effect`, `effect_nonneg`,
   `effect_le_one`, `effect_mono`, `norm_effect_le_one`, `effect_union`, `effect_biUnion_finset`,
-  `effect_compl`, `effect_empty`: the classical effect and additivity laws.
-* `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`, `diag_neg`,
-  `diag_add_add_diag_sub`: diagonal scalar measure properties.
+  `effect_finset`, `effect_compl`, `effect_empty`: the classical effect and additivity laws.
+* `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`,
+  `diag_real_eq_re_inner_effect`, `diag_smul`, `diag_neg`, `diag_add_add_diag_sub`: diagonal
+  scalar measure properties.
 * `TauCeti.PosOpValMeasure.hasSum_inner_effect_self_of_pairwise_disjoint` and
   `hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality from either data
@@ -201,6 +203,17 @@ lemma effect_biUnion_finset {ι : Type*} (E : PosOpValMeasure X H) (s : Finset �
       ← E.effect_union (hf a) (Finset.measurableSet_biUnion t fun i _ => hf i) hd]
     exact E.effect_congr (by simp) _ _
 
+/-- For a finite set in a measurable space with measurable singletons, the effect of the set is
+the sum of its singleton effects. -/
+lemma effect_finset [MeasurableSingletonClass X] (E : PosOpValMeasure X H) (s : Finset X)
+    (h : MeasurableSet (s : Set X)) :
+    E.effect (s : Set X) h = ∑ x ∈ s, E.effect {x} (MeasurableSet.singleton x) := by
+  have hdisj : (s : Set X).Pairwise (Disjoint on fun x : X => ({x} : Set X)) :=
+    fun _ _ _ _ hne => Set.disjoint_singleton.mpr hne
+  have hbi : (⋃ x ∈ s, ({x} : Set X)) = (s : Set X) := by ext y; simp
+  exact (E.effect_congr hbi.symm h _).trans
+    (E.effect_biUnion_finset s (fun x => MeasurableSet.singleton x) hdisj)
+
 /-- The effect of a complement is the complementary effect `1 - E(B)`. -/
 @[simp]
 lemma effect_compl (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
@@ -255,17 +268,9 @@ theorem diag_univ (E : PosOpValMeasure X H) (ξ : H) :
     _ = ENNReal.ofReal (‖ξ‖ ^ 2) := by rw [E.diag_real_univ]
     _ = ‖ξ‖ₑ ^ 2 := by rw [ENNReal.ofReal_pow (norm_nonneg ξ), ofReal_norm]
 
-/-- The diagonal scalar measure of the zero vector is the zero measure. -/
-@[simp]
-theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 := by
-  refine Measure.ext fun B hB => ?_
-  have h : (((E.diag 0) B).toReal : ℂ) = 0 := by
-    rw [← E.inner_effect B hB 0, inner_zero_left]
-  have hr : ((E.diag 0) B).toReal = 0 := by exact_mod_cast h
-  have hne : (E.diag 0) B ≠ ⊤ := measure_ne_top (μ := E.diag 0) (s := B)
-  simp [(ENNReal.toReal_eq_zero_iff _).mp hr |>.resolve_right hne]
-
-private lemma diag_real_eq_re_inner_effect (E : PosOpValMeasure X H) (B : Set X)
+/-- The real-valued diagonal measure of a measurable set equals the real part of its diagonal
+matrix element. -/
+theorem diag_real_eq_re_inner_effect (E : PosOpValMeasure X H) (B : Set X)
     (hB : MeasurableSet B) (ξ : H) :
     (E.diag ξ).real B = (⟪ξ, E.effect B hB ξ⟫_ℂ).re := by
   rw [measureReal_def, E.inner_effect B hB ξ, Complex.ofReal_re]
@@ -280,6 +285,11 @@ theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
     E.diag_real_eq_re_inner_effect B hB, E.diag_real_eq_re_inner_effect B hB,
     map_smul, inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul]
   simp [sq, Complex.mul_re, mul_assoc]
+
+/-- The diagonal scalar measure of the zero vector is the zero measure. -/
+@[simp]
+theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 := by
+  simpa using E.diag_smul 0 0
 
 /-- Negating a vector leaves its diagonal scalar measure unchanged. -/
 @[simp]
@@ -309,14 +319,9 @@ theorem hasSum_inner_effect_self_of_pairwise_disjoint {ι : Type*} [Countable ι
     HasSum (fun i => ⟪ξ, E.effect (f i) (hf i) ξ⟫_ℂ)
       ⟪ξ, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
   simp_rw [E.inner_effect]
-  have htsum : ∑' i, E.diag ξ (f i) = E.diag ξ (⋃ i, f i) :=
-    (measure_iUnion hdisj hf).symm
-  have hne : ∑' i, E.diag ξ (f i) ≠ ⊤ := by
-    rw [htsum]; exact measure_ne_top (μ := E.diag ξ) (s := ⋃ i, f i)
-  have hreal : HasSum (fun i => (E.diag ξ (f i)).toReal) ((E.diag ξ (⋃ i, f i)).toReal) := by
-    rw [← htsum, ENNReal.tsum_toReal_eq fun i => measure_ne_top (μ := E.diag ξ) (s := f i)]
-    exact ENNReal.hasSum_toReal hne
-  exact Complex.ofRealCLM.hasSum hreal
+  exact Complex.ofRealCLM.hasSum
+    ((CompleteLattice.summable.hasSum_iff.2 (measure_iUnion hdisj hf).symm).toReal
+      (measure_ne_top _ _))
 
 /-- Weak-operator countable additivity of a POVM on countable pairwise disjoint measurable
 families. -/
@@ -396,11 +401,9 @@ theorem mkOfEffect_diag_apply
     (hpos huniv hadd) (ξ : H) (B : Set X) (hB : MeasurableSet B) :
     (mkOfEffect effect hpos huniv hadd).diag ξ B =
       ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re := by
-  have h := (mkOfEffect effect hpos huniv hadd).inner_effect B hB ξ
-  rw [mkOfEffect_effect] at h
-  have hre := congrArg Complex.re h
-  simp only [Complex.ofReal_re] at hre
-  rw [hre, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  rw [← mkOfEffect_effect effect hpos huniv hadd B hB,
+    ← (mkOfEffect effect hpos huniv hadd).diag_real_eq_re_inner_effect B hB ξ,
+    measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-! ## Extensionality -/
 
@@ -425,13 +428,9 @@ theorem ext_of_diag {E F : PosOpValMeasure X H} (h : ∀ ξ : H, E.diag ξ = F.d
 @[ext]
 theorem ext {E F : PosOpValMeasure X H}
     (h : ∀ (B : Set X) (hB : MeasurableSet B), E.effect B hB = F.effect B hB) :
-    E = F := by
-  refine ext_of_diag fun ξ => Measure.ext fun B hB => ?_
-  have hr : (((E.diag ξ) B).toReal : ℂ) = (((F.diag ξ) B).toReal : ℂ) := by
-    rw [← E.inner_effect B hB ξ, ← F.inner_effect B hB ξ, h B hB]
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top (μ := E.diag ξ) (s := B))
-      (measure_ne_top (μ := F.diag ξ) (s := B))).mp
-    (by exact_mod_cast hr)
+    E = F :=
+  ext_of_diag fun ξ => Measure.ext_of_measureReal fun B hB => by
+    rw [E.diag_real_eq_re_inner_effect B hB, F.diag_real_eq_re_inner_effect B hB, h B hB]
 
 /-- Equality of POVMs is equivalent to equality of all diagonal scalar measures. -/
 theorem ext_iff_diag {E F : PosOpValMeasure X H} :

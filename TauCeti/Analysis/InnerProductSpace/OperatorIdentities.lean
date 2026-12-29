@@ -22,7 +22,7 @@ This module collects operator identities independent of projection-valued measur
   distance between `S x` and `T x` when `S` is a symmetric idempotent absorbed by `T`.
 * `ContinuousLinearMap.eq_of_diagonal` uses complex polarization to identify operators from
   their diagonal inner products.
-* `ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_le` bounds the operator norm by
+* `ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_apply_le` bounds the operator norm by
   twice a bound on the numerical radius (via polarization and the parallelogram law).
 * `ContinuousLinearMap.adjoint_ofReal_smul`: the adjoint commutes with real scalars.
 * `ContinuousLinearMap.adjoint_apply_one`: the adjoint of an operator on the scalars takes the
@@ -135,7 +135,7 @@ theorem eq_of_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ
 /-- An operator on a complex inner product space whose diagonal quadratic form satisfies
 `‖⟪v, T v⟫‖ ≤ C ‖v‖²` has operator norm at most `2 C`, by complex polarization and the
 parallelogram law. -/
-theorem opNorm_le_two_mul_of_norm_inner_self_le {H : Type*} [NormedAddCommGroup H]
+theorem opNorm_le_two_mul_of_norm_inner_self_apply_le {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] {T : H →L[ℂ] H} {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ v : H, ‖⟪v, T v⟫_ℂ‖ ≤ C * ‖v‖ ^ 2) : ‖T‖ ≤ 2 * C := by
   refine opNorm_le_of_re_inner_le (by positivity) fun x y hx hy => ?_

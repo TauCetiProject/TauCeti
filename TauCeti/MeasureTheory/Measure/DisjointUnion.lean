@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Restrict
 
 /-!

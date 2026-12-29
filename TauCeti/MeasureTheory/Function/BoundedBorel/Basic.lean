@@ -574,23 +574,6 @@ theorem denseRange_ofSimpleFunc : DenseRange (ofSimpleFunc (X := X)) := fun f �
   obtain ⟨g, -, hg⟩ := exists_seq_tendsto_ofSimpleFunc f
   exact mem_closure_of_tendsto hg (Eventually.of_forall fun n ↦ Set.mem_range_self _)
 
-/-- The complex linear span of indicators of measurable sets is dense in
-`BoundedBorelFunction X`. -/
-theorem topologicalClosure_span_indicator_one :
-    (Submodule.span ℂ
-      {f : BoundedBorelFunction X | ∃ (B : Set X) (hB : MeasurableSet B),
-        f = indicator B hB 1}).topologicalClosure = ⊤ := by
-  let S := Submodule.span ℂ
-    {f : BoundedBorelFunction X | ∃ (B : Set X) (hB : MeasurableSet B),
-      f = indicator B hB 1}
-  rw [eq_top_iff]
-  intro f _
-  refine denseRange_ofSimpleFunc.induction_on f S.isClosed_topologicalClosure fun s => ?_
-  rw [s.ofSimpleFunc_eq_sum_indicator]
-  exact Submodule.sum_mem _ fun c _ => Submodule.smul_mem _ _
-    (Submodule.le_topologicalClosure S
-      (Submodule.subset_span ⟨s ⁻¹' {c}, s.measurableSet_fiber c, rfl⟩))
-
 /-- If a family of continuous complex-linear maps `T i : BoundedBorelFunction X →ₗ[ℂ] E` has
 values whose linear span is dense in `E`, then the images of indicators of measurable sets already
 have dense linear span in `E`. -/

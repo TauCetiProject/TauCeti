@@ -109,10 +109,8 @@ theorem exists_minimal_dilation (M : FinitePOVM ι Ω) :
   have hQsum : ∑ i, Q i = 1 :=
     Matrix.sum_diagonal_indicator_one_preimage_singleton fun r => (e.symm r).fst
   have hViso : Vᴴ * V = 1 := by
-    calc Vᴴ * V = Vᴴ * (∑ i, Q i) * V := by rw [hQsum, Matrix.mul_one]
-      _ = ∑ i, Vᴴ * Q i * V := by simp [Matrix.mul_sum, Matrix.sum_mul]
-      _ = ∑ i, M.effect i := Finset.sum_congr rfl fun i _ => hcomp i
-      _ = 1 := M.complete
+    rw [Matrix.conjTranspose_sigmaStack_mul_sigmaStack]
+    simpa only [← hB] using M.complete
   have hsurj (i : Ω) : Function.Surjective (B i).mulVec :=
     Matrix.mulVec_surjective_iff_rank_eq_card.mpr
       (by rw [Fintype.card_fin, ← Matrix.rank_conjTranspose_mul_self (B i), ← hB i])

@@ -140,6 +140,30 @@ theorem sigmaStack_apply_equiv {Ω κ ι R : Type*} {S : Ω → Type*}
     sigmaStack B e (e ⟨i, j⟩) k = B i j k := by
   rw [sigmaStack_apply, e.symm_apply_apply]
 
+/-- Right multiplication of a sigma stack multiplies every block by the same matrix. -/
+@[simp]
+theorem sigmaStack_mul {Ω κ ι k R : Type*} [AddCommMonoid R] [Mul R] [Fintype ι]
+    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ)
+    (C : Matrix ι k R) :
+    sigmaStack B e * C = sigmaStack (fun i ↦ B i * C) e := by
+  ext r j
+  simp only [Matrix.mul_apply, sigmaStack_apply]
+
+/-- The product of the conjugate transpose of one sigma stack with another sums the
+products of the corresponding blocks. -/
+theorem conjTranspose_sigmaStack_mul_sigmaStack {Ω κ ι k R : Type*}
+    [AddCommMonoid R] [Mul R] [Star R] [Fintype Ω] [Fintype κ]
+    {S : Ω → Type*} [∀ i, Fintype (S i)]
+    (B : ∀ i : Ω, Matrix (S i) ι R) (C : ∀ i : Ω, Matrix (S i) k R)
+    (e : (Σ i, S i) ≃ κ) :
+    (sigmaStack B e)ᴴ * sigmaStack C e = ∑ i, (B i)ᴴ * C i := by
+  ext a b
+  rw [Matrix.sum_apply, Matrix.mul_apply, ← Equiv.sum_comp e, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [conjTranspose_apply, sigmaStack_apply_equiv]
+
 /-- Compressing the coordinate projector onto the `i`-th block of `Matrix.sigmaStack B e`
 recovers `(B i)ᴴ * B i`. -/
 theorem conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack

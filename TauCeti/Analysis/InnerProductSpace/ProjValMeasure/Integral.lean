@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Integral
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 

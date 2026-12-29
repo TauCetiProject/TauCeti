@@ -14,7 +14,6 @@ Released under the Apache 2.0 license.
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
-public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.MeasureTheory.Measure.MutuallySingular

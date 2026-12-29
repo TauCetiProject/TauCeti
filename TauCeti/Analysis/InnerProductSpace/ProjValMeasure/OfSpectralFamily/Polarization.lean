@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.OfSpectralFamily.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!

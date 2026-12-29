@@ -15,7 +15,6 @@ module
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
-public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
@@ -150,7 +149,8 @@ private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
 parallelogram law. -/
 private theorem norm_simpleIntegral_le (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     ‖E.simpleIntegral s‖ ≤ 2 * ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
-  refine ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_le (norm_nonneg _) fun v => ?_
+  refine ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_apply_le
+    (norm_nonneg _) fun v => ?_
   rw [← E.integral_diag_eq_inner_simpleIntegral s v]
   have hbound (t : X) : ‖s t‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
     simpa [BoundedBorelFunction.ofSimpleFunc_apply] using

@@ -25,7 +25,7 @@ When `Ω` carries a discrete measurable space, `FinitePOVM.toPosOpValMeasure` an
 * `FinitePOVM.ext`, `isHermitian_effect`, `effect_nonneg`, `effect_le_one`, `sum_rank_le`,
   `nonempty_of_nonempty`: characteristic API, contractivity, and rank bound.
 * `FinitePOVM.toPosOpValMeasure`, `toPosOpValMeasure_effect`, `toPosOpValMeasure_effect_singleton`,
-  `toPosOpValMeasure_injective`: embedding into `PosOpValMeasure`.
+  `toPosOpValMeasure_diag`, `toPosOpValMeasure_diag_singleton`: embedding into `PosOpValMeasure`.
 * `PosOpValMeasure.toFinitePOVM`, `toFinitePOVM_effect`, `toPosOpValMeasure_toFinitePOVM`,
   `toFinitePOVM_toPosOpValMeasure`, `FinitePOVM.equivPosOpValMeasure`: inverse correspondence.
 
@@ -164,15 +164,26 @@ theorem toPosOpValMeasure_effect_singleton (M : FinitePOVM ι Ω) (i : Ω)
     M.toPosOpValMeasure.effect {i} h = (M.effect i).toEuclideanLin.toContinuousLinearMap := by
   simpa using M.toPosOpValMeasure_effect {i} (by simp)
 
-/-- Embedding finite-outcome POVMs into `PosOpValMeasure` is injective. -/
-theorem toPosOpValMeasure_injective :
-    Function.Injective (toPosOpValMeasure (ι := ι) (Ω := Ω)) := by
-  intro M N h
-  refine FinitePOVM.ext fun i => ?_
-  have h1 := congrArg (fun E : PosOpValMeasure Ω (EuclideanSpace ℂ ι) =>
-    E.effect {i} (MeasurableSet.singleton i)) h
-  simp only [toPosOpValMeasure_effect_singleton] at h1
-  exact Matrix.toEuclideanLin.injective (congrArg ContinuousLinearMap.toLinearMap h1)
+omit [DiscreteMeasurableSpace Ω] in
+/-- The diagonal measure of `M.toPosOpValMeasure` at `ξ` is the weighted sum of Dirac measures
+at the outcomes. -/
+theorem toPosOpValMeasure_diag (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) :
+    M.toPosOpValMeasure.diag ξ =
+      Measure.sum fun i : Ω =>
+        ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i :=
+  (rfl)
+
+omit [DiscreteMeasurableSpace Ω] in
+/-- The diagonal measure of `M.toPosOpValMeasure` on a singleton `{i}` is the real part of
+`⟪ξ, M.effect i ξ⟫` in `ℝ≥0∞`. -/
+@[simp]
+theorem toPosOpValMeasure_diag_singleton [MeasurableSingletonClass Ω]
+    (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) (i : Ω) :
+    M.toPosOpValMeasure.diag ξ {i} =
+      ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re := by
+  classical
+  rw [toPosOpValMeasure_diag, Measure.sum_apply _ (MeasurableSet.singleton i), tsum_fintype]
+  simp [Measure.dirac_apply' _ (MeasurableSet.singleton i), Set.indicator_apply]
 
 end Measurable
 
@@ -194,16 +205,11 @@ noncomputable def toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) 
     apply Matrix.toEuclideanLin.injective
     rw [map_sum]
     simp_rw [LinearEquiv.apply_symm_apply]
-    have hdisj : ((Finset.univ : Finset Ω) : Set Ω).Pairwise
-        (Function.onFun Disjoint fun i : Ω => ({i} : Set Ω)) :=
-      fun _ _ _ _ hij => Set.disjoint_singleton.mpr hij
-    have hsum := E.effect_biUnion_finset Finset.univ (fun i => MeasurableSet.singleton i) hdisj
-    have hbi : (⋃ i ∈ (Finset.univ : Finset Ω), ({i} : Set Ω)) = Set.univ := by ext x; simp
-    have hsum' : ∑ i : Ω, E.effect {i} (MeasurableSet.singleton i) =
+    have hsum : ∑ i : Ω, E.effect {i} (MeasurableSet.singleton i) =
         ContinuousLinearMap.id ℂ (EuclideanSpace ℂ ι) := by
-      rw [← hsum, E.effect_congr hbi _ MeasurableSet.univ, E.effect_univ]
-    have hlin := congrArg ContinuousLinearMap.toLinearMap hsum'
-    simpa [map_sum] using hlin
+      rw [← E.effect_finset Finset.univ (by simp),
+        E.effect_congr Finset.coe_univ _ MeasurableSet.univ, E.effect_univ]
+    simpa [map_sum] using congrArg ContinuousLinearMap.toLinearMap hsum
 
 /-- The effect matrix of `E.toFinitePOVM` at `i` corresponds to `E.effect {i}`. -/
 @[simp]
@@ -229,20 +235,12 @@ theorem toPosOpValMeasure_toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace �
   refine PosOpValMeasure.ext fun B hB => ?_
   let s : Finset Ω := Finset.univ.filter (· ∈ B)
   have hs : (s : Set Ω) = B := by ext x; simp [s]
-  have hdisj : (s : Set Ω).Pairwise (Function.onFun Disjoint fun i : Ω => ({i} : Set Ω)) :=
-    fun _ _ _ _ hij => Set.disjoint_singleton.mpr hij
-  have hbi : (⋃ i ∈ s, ({i} : Set Ω)) = B := by ext x; simp [s]
-  rw [show E.toFinitePOVM.toPosOpValMeasure.effect B hB =
-      E.toFinitePOVM.toPosOpValMeasure.effect s (hs.symm ▸ hB) by
-        exact PosOpValMeasure.effect_congr _ hs.symm _ _,
-    E.toFinitePOVM.toPosOpValMeasure_effect s]
+  rw [PosOpValMeasure.effect_congr _ hs.symm hB (hs.symm ▸ hB),
+    E.toFinitePOVM.toPosOpValMeasure_effect s,
+    E.effect_congr hs.symm hB (hs.symm ▸ hB), E.effect_finset s]
   ext ξ k
-  have hsum := E.effect_biUnion_finset s (fun i => MeasurableSet.singleton i) hdisj
-  have hE : E.effect B hB = ∑ i ∈ s, E.effect {i} (MeasurableSet.singleton i) :=
-    (E.effect_congr hbi.symm _ _).trans hsum
-  rw [hE, LinearMap.coe_toContinuousLinearMap', map_sum]
-  simp only [toFinitePOVM_effect, LinearEquiv.apply_symm_apply, LinearMap.sum_apply,
-    sum_apply, ContinuousLinearMap.coe_coe]
+  simp only [LinearMap.coe_toContinuousLinearMap', map_sum, toFinitePOVM_effect,
+    LinearEquiv.apply_symm_apply, sum_apply, ContinuousLinearMap.coe_coe]
 
 end PosOpValMeasure
 
