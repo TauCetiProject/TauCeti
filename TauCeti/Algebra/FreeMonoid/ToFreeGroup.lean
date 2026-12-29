@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
+public import TauCeti.Algebra.FreeMonoid.Content
+import Mathlib.GroupTheory.FreeGroup.Reduce
 
 /-!
 # Words in letters and inverse letters
@@ -15,7 +17,9 @@ A word over the alphabet `A ⊕ A` is read as a product in the free group on `A`
 stands for the generator `a`, and the letter `inr a` for its inverse. This is the monoid
 homomorphism `FreeMonoid.toFreeGroup : FreeMonoid (A ⊕ A) →* FreeGroup A`. The word `w` *reduces to*
 the element `u` of the free group when `toFreeGroup w = u`. Every element is the value of some word
-(`FreeMonoid.toFreeGroup_surjective`).
+(`FreeMonoid.toFreeGroup_surjective`). When `A` has one element `a`, the value of a word is a power
+of `a`, whose exponent is the number of letters `inl a` minus the number of letters `inr a`
+(`FreeMonoid.toFreeGroup_eq_zpow`).
 
 Mathlib's `FreeGroup.mk` reads lists over `A × Bool` in the same way
 (`FreeMonoid.toFreeGroup_eq_mk`). The letter inverse to `x` is `x.swap`. The alphabet `A ⊕ A` is the
@@ -32,7 +36,9 @@ one for which series in noncommuting variables `x_a`, `y_a` are specialized at `
   `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`. The values of inverse letters and
   the comparison with signed words extend `EnumerativeCombinatorics.letterToFreeGroup_swap` and
   `EnumerativeCombinatorics.letterToFreeGroup_eq_mk` in
-  `EnumerativeCombinatorics/NoncommutativeSeries/FreeGroupIdentityLanguage.lean`.
+  `EnumerativeCombinatorics/NoncommutativeSeries/FreeGroupIdentityLanguage.lean`. The value of a
+  word with one generator is adapted from `EnumerativeCombinatorics.wordToFreeGroup_eq_zpow` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/DiagonalSpecialization.lean`.
 -/
 
 public section
@@ -88,5 +94,29 @@ theorem toFreeGroup_surjective : Function.Surjective (toFreeGroup (A := A)) := f
     obtain ⟨u, rfl⟩ := hu
     obtain ⟨v, rfl⟩ := hv
     exact ⟨u * v, map_mul _ _ _⟩
+
+/-- With one generator `a`, the value of a word is the power of `a` whose exponent is the number of
+letters `inl a` minus the number of letters `inr a`. -/
+theorem toFreeGroup_eq_zpow [Unique A] (w : FreeMonoid (A ⊕ A)) :
+    toFreeGroup w = .of default ^
+      (((content w).toAdd (.inl default) : ℤ) - (content w).toAdd (.inr default)) := by
+  induction w using FreeMonoid.inductionOn' with
+  | one => simp
+  | of_mul x w ih =>
+    rw [map_mul, ih]
+    rcases x with a | a <;> obtain rfl := Unique.eq_default a
+    · rw [toFreeGroup_of_inl, ← zpow_one_add]
+      congr 1
+      simp [add_sub_assoc]
+    · rw [toFreeGroup_of_inr, ← zpow_neg_one, ← zpow_add]
+      congr 1
+      simp [neg_add_eq_sub, sub_add_eq_sub_sub_swap]
+
+/-- With one generator `a`, a word reduces to `1` exactly when it has as many letters `inl a` as
+letters `inr a`. -/
+theorem toFreeGroup_eq_one_iff_of_unique [Unique A] {w : FreeMonoid (A ⊕ A)} :
+    toFreeGroup w = 1 ↔ (content w).toAdd (.inl default) = (content w).toAdd (.inr default) := by
+  rw [toFreeGroup_eq_zpow, ← FreeGroup.norm_eq_zero, FreeGroup.norm_of_zpow]
+  omega
 
 end FreeMonoid

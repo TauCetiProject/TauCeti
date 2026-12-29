@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.Algebra.Group.Submonoid.Telescoping
 import TauCeti.GroupTheory.Index.Sup.ZMultiples
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dimension.Submodule
@@ -133,9 +134,16 @@ private theorem vectorSpan_int_sup_of_le_finrank
   have key := hM.span_range_sum_smul_eq
     (by simpa using hle.trans (finrank_range_le_card u)) (hu ▸ hli)
   rw [← hu, span_range_sumElim_vsub (mem_coe.2 hx₀) (mem_coe.2 hy₀)] at key
-  rw [key, ← span_range_succ_vsub_castSucc_eq_vectorSpan, ← Submodule.span_neg (Set.range _),
-    Set.neg_range]
-  simp only [vsub_eq_sub, neg_sub]
+  rw [key]
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨j, rfl⟩
+    exact vsub_mem_vectorSpan ℤ (Set.mem_range_self _) (Set.mem_range_self _)
+  · -- The differences `v 0 - v j` telescope.
+    rw [vectorSpan_range_eq_span_range_vsub_left ℤ v 0, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    refine sub_mem_of_consecutive_sub_mem_fin v (fun a b hab ↦ ?_) (Fin.zero_le j)
+    have hb : (⟨a, by omega⟩ : Fin n).succ = b := Fin.ext hab
+    exact Submodule.subset_span ⟨⟨a, by omega⟩, by simp [hb]⟩
 
 /-- The differences of vertices of a translated staircase are parallel to the points `v i`. -/
 private theorem vectorSpan_le_of_subset_image_kuhnCellVertices (R : Type*) [Ring R] [Module R E]

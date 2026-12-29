@@ -61,8 +61,10 @@ Consequently, for a second-countable order topology on time, conditioning a vari
 the past of `σ` or on the past of `min σ τ` gives the same result
 (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
 needs no integrability, since both of its sides vanish for a function which is not integrable. It
-reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
-sampling at the ordered times `min σ τ ≤ τ`.
+gives the tower property at two stopping times: conditioning on the past of `τ` and then on the past
+of `σ` is conditioning on the past of `min σ τ`
+(`MeasureTheory.condExp_condExp_stopping_time_ae_eq`). This reduces optional sampling of a
+martingale at two stopping times `σ`, `τ` to sampling at each of the times `min σ τ` and `τ`.
 
 Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
@@ -77,6 +79,9 @@ process `u^τ` from `i` to `Order.succ i` is the increment of `u` on the event `
 `u - u^τ` is the increment of `u` on `{τ ≤ i}`
 (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
+A property which holds almost surely on `{τ ≤ t}` for every time `t` holds almost surely on
+`{τ < ∞}`, for any random time `τ`, if the time index has a countable cofinal family
+(`MeasureTheory.ae_imp_of_forall_ae_le_imp`).
 Simultaneous almost-surely diverging random times eventually leave every deterministic time
 below the stopping horizon (`MeasureTheory.ae_eventuallyEq_stoppedProcess`). Simultaneous
 almost-sure nonnegativity controls random-time evaluations, including stopped processes
@@ -401,6 +406,17 @@ theorem condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (hσ : IsStoppingT
   simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hω ⊢
   exact hω.le
 
+/-- **Tower property** at two stopping times, which need not be comparable: conditioning on the past
+of `τ` and then on the past of `σ` is conditioning on the past of `min σ τ`. -/
+theorem condExp_condExp_stopping_time_ae_eq (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
+    [SigmaFinite (μ.trim (hσ.min hτ).measurableSpace_le)] :
+    μ[μ[f | hτ.measurableSpace] | hσ.measurableSpace] =ᵐ[μ]
+      μ[f | (hσ.min hτ).measurableSpace] :=
+  have hle := (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
+  have : SigmaFinite (μ.trim hτ.measurableSpace_le) := sigmaFiniteTrim_mono _ hle
+  (condExp_min_stopping_time_ae_eq_of_stronglyMeasurable hσ hτ
+    stronglyMeasurable_condExp).symm.trans (condExp_condExp_of_le hle hτ.measurableSpace_le)
+
 end ConditionalExpectation
 
 end MeasureTheory
@@ -629,6 +645,19 @@ theorem ae_nonneg_stoppedProcess_indicator
     exact Set.indicator_apply_nonneg (fun _ ↦ hω t)
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
     exact Set.indicator_apply_nonneg (fun _ ↦ hω _)
+
+/-- If a property holds almost surely on `{τ ≤ t}` for every time `t`, then it holds almost surely
+on `{τ < ∞}`. The time index is directed with a countable cofinal family, and the random time `τ`
+need be neither measurable nor a stopping time. -/
+theorem ae_imp_of_forall_ae_le_imp {ι Ω : Type*} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {τ : Ω → WithTop ι} {p : Ω → Prop} (h : ∀ t : ι, ∀ᵐ ω ∂μ, τ ω ≤ t → p ω) :
+    ∀ᵐ ω ∂μ, τ ω < ⊤ → p ω := by
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  filter_upwards [ae_all_iff.2 fun n ↦ h (u n)] with ω hω hfin
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hfin.ne
+  obtain ⟨n, hn⟩ := (hu.eventually (eventually_ge_atTop s)).exists
+  exact hω n (hs ▸ WithTop.coe_le_coe.2 hn)
 
 /-- If random times `τ` diverge almost surely to `⊤` along a filter `l`, then at any fixed time
 `t` the stopped process `stoppedProcess X (τ k) t` eventually agrees with `X t` almost surely. -/

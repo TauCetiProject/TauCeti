@@ -9,6 +9,10 @@ public import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Nat.Choose.Dvd
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Separable
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.OrdinaryPoint
 
 /-!
 # The Legendre Hasse polynomial
@@ -22,16 +26,26 @@ We prove the coefficient formula over any commutative ring. For an odd prime `p`
 `m = (p - 1) / 2`, the polynomial has degree `m`, takes nonzero values at `0` and `1`
 in characteristic `p`, and has a root over an algebraically closed field of characteristic `p`.
 Thus its roots are admissible Legendre parameters.
+
+The polynomial solves the hypergeometric equation `T (1 - T) H'' + (1 + (2 m - 1) T) H' - m² H = 0`,
+whose only singular points in the affine line are `0` and `1`. A multiple root would be one of
+these, so `Hₘ` is separable as soon as `(2 m)! ≠ 0`. In characteristic `p` with `m = (p - 1) / 2`
+this is Igusa's theorem.
+
 These results concern the polynomial; they do not identify its roots with supersingular curves.
 
 ## References
 
-* J. Silverman, *The Arithmetic of Elliptic Curves*, V.4.1, for the Legendre Hasse polynomial.
+* J. Silverman, *The Arithmetic of Elliptic Curves*, V.4.1, for the Legendre Hasse polynomial
+  and its separability.
+* J.-I. Igusa, *Class number of a definite quaternion with prime discriminant*, Proc. Nat. Acad.
+  Sci. U.S.A. 44 (1958), 312–314, for the differential equation and the separability.
 -/
 
 public section
 
 open Polynomial Finset
+open scoped Nat
 
 namespace TauCeti
 
@@ -118,6 +132,36 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- **The differential equation of the Hasse polynomial.** The polynomial `H = Hₘ` satisfies the
+hypergeometric equation `T (1 - T) H'' + (1 + (2 m - 1) T) H' - m² H = 0`. -/
+theorem legendreHassePolynomial_ode (m : ℕ) :
+    X * (1 - X) * derivative (derivative (legendreHassePolynomial R m)) +
+      (1 + C (2 * (m : R) - 1) * X) * derivative (legendreHassePolynomial R m) +
+      C (-(m : R) ^ 2) * legendreHassePolynomial R m = 0 := by
+  set H := legendreHassePolynomial R m with hH
+  -- Regroup the equation in terms of the operator `T d/dT`, which multiplies the coefficient of
+  -- `T ^ i` by `i`.
+  have hD : derivative (X * derivative H) = derivative H + X * derivative (derivative H) := by
+    simp
+  have hode : X * (1 - X) * derivative (derivative H) +
+      (1 + C (2 * (m : R) - 1) * X) * derivative H + C (-(m : R) ^ 2) * H =
+      derivative (X * derivative H) - X * derivative (X * derivative H) +
+        C (2 * (m : R)) * (X * derivative H) + C (-(m : R) ^ 2) * H := by
+    rw [hD, C_sub, C_1]
+    ring
+  rw [hode]
+  ext i
+  -- In degree `i` the equation reads `(i + 1)² C(m, i + 1)² = (m - i)² C(m, i)²`.
+  have hrec : (m.choose (i + 1) : R) * (i + 1) = m.choose i * (m - i) := by
+    rcases le_or_gt i m with hi | hi
+    · have := congrArg (Nat.cast (R := R)) (Nat.choose_succ_right_eq m i)
+      push_cast [Nat.cast_sub hi] at this
+      exact this
+    · simp [Nat.choose_eq_zero_of_lt hi, Nat.choose_eq_zero_of_lt (hi.trans i.lt_succ_self)]
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_mul_derivative, coeff_derivative, hH,
+    coeff_legendreHassePolynomial, coeff_zero, Nat.cast_add, Nat.cast_one]
+  linear_combination (((m.choose (i + 1) : R) * (i + 1)) + m.choose i * (m - i)) * hrec
+
 /-- The coefficient of `X^(2*m)` in `(X * (X - 1) * (X - C t))^m` is `(-1)^m` times
 the Hasse polynomial evaluated at `t`. For an odd prime `p` and `m = (p - 1) / 2`,
 this is the coefficient of `X^(p - 1)` used in the Hasse criterion. -/
@@ -154,6 +198,42 @@ theorem eval_one_legendreHassePolynomial_ne_zero :
   apply (Fact.out : p.Prime).coprime_iff_not_dvd.mp
   exact (Fact.out : p.Prime).coprime_choose_of_lt
     (by have := (Fact.out : p.Prime).two_le; omega) (by omega)
+
+/-- **The Hasse polynomial is separable** over a field in which `(2 m)!` is nonzero: always in
+characteristic zero, and for `m = (p - 1) / 2` in characteristic `p`. The roots are ordinary
+points of the differential equation, because the values at `0` and `1` are nonzero. -/
+theorem separable_legendreHassePolynomial_of_factorial_ne_zero {K : Type*} [Field K] {m : ℕ}
+    (hm : ((2 * m)! : K) ≠ 0) : (legendreHassePolynomial K m).Separable := by
+  refine (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K (AlgebraicClosure K) _ _).mpr fun t ↦ ?_
+  rw [or_iff_not_imp_left, not_not]
+  intro ht
+  simp only [← eval_map_algebraMap, ← derivative_map, map_legendreHassePolynomial] at ht ⊢
+  -- a natural number dividing `(2 m)!` is nonzero in the algebraic closure
+  have hdvd {n : ℕ} (hn : n ∣ (2 * m)!) : (n : AlgebraicClosure K) ≠ 0 := fun h ↦ hm <| by
+    rw [← map_natCast (algebraMap K (AlgebraicClosure K)), FaithfulSMul.algebraMap_eq_zero_iff] at h
+    exact zero_dvd_iff.mp (h ▸ Nat.cast_dvd_cast hn)
+  refine eval_derivative_ne_zero_of_ode (legendreHassePolynomial_ode m)
+    (monic_legendreHassePolynomial m).ne_zero ?_ ?_ ht
+  · rw [natDegree_legendreHassePolynomial]
+    exact hdvd (Nat.factorial_dvd_factorial (by omega))
+  · -- the leading coefficient `t (1 - t)` vanishes only at `0` and `1`
+    rw [eval_mul, eval_X, eval_sub, eval_one, eval_X, mul_ne_zero_iff, sub_ne_zero]
+    constructor
+    · rintro rfl
+      simp at ht
+    · rintro rfl
+      rw [eval_one_legendreHassePolynomial] at ht
+      exact hdvd ((Dvd.intro _ (by rw [← Nat.choose_mul_factorial_mul_factorial
+        (show m ≤ 2 * m by omega), mul_assoc]))) ht
+
+/-- **Igusa's theorem.** In characteristic `p`, the Legendre Hasse polynomial of degree
+`(p - 1) / 2` is separable. -/
+theorem separable_legendreHassePolynomial {K : Type*} [Field K] (p : ℕ) [hp : Fact p.Prime]
+    [CharP K p] : (legendreHassePolynomial K ((p - 1) / 2)).Separable :=
+  separable_legendreHassePolynomial_of_factorial_ne_zero <| by
+    rw [Ne, CharP.cast_eq_zero_iff K p, hp.out.dvd_factorial]
+    have := hp.out.two_le
+    omega
 
 /-- A zero of the Legendre Hasse polynomial in prime characteristic is an admissible
 Legendre parameter. -/

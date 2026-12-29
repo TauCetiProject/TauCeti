@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import TauCeti.Analysis.Convex.StdSimplex.Faces
 import TauCeti.Combinatorics.TopologicalCombinatorics.Enumeration
 import TauCeti.Combinatorics.TopologicalCombinatorics.Regular
+import TauCeti.Geometry.Convex.AEquivalent
 import TauCeti.LinearAlgebra.AffineSpace.Independent
-import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # The canonical triangulation of a dilated simplex
@@ -104,19 +104,12 @@ theorem canonicalCell_subset {L : Submodule ℤ E} (hvL : ∀ i, v i ∈ L) :
   exact L.sum_mem fun i _ ↦ L.smul_mem _ (hvL i)
 
 /-- The differences of the points of a canonical cell span what the differences of the points `v i`
-span, over any ring: consecutive points of the cell differ by the vectors `v j - v (j + 1)`, each
-occurring once. -/
+span, over any ring, since the cell is A-equivalent to the simplex. -/
 @[simp] theorem vectorSpan_canonicalCell (R : Type*) [Ring R] [Module R E] (v : Fin (k + 1) → E)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     vectorSpan R (canonicalCell v c : Set E) = vectorSpan R (Set.range v) := by
-  rw [coe_canonicalCell, ← span_range_succ_vsub_castSucc_eq_vectorSpan,
-    ← span_range_succ_vsub_castSucc_eq_vectorSpan, ← Submodule.span_neg (Set.range _)]
-  congr 1
-  rw [← Set.image_neg_eq_neg, ← Set.range_comp,
-    ← c.2.surjective.range_comp fun j : Fin k ↦ v j.succ -ᵥ v j.castSucc]
-  congr 1
-  ext j
-  simp only [Function.comp_apply, vsub_eq_sub, sum_kuhnVertex_succ_smul_sub, neg_sub]
+  rw [coe_canonicalCell, (aEquivalent_kuhnVertex v c.1 c.2).vectorSpan_eq R]
+  exact congrArg _ (Fin.rev_surjective.range_comp fun t ↦ ∑ i, kuhnVertex c.1 c.2 t i • v i).symm
 
 end TauCeti
 
@@ -134,16 +127,12 @@ have positive characteristic. -/
 theorem card_canonicalCell [Nontrivial 𝕜] (hv : AffineIndependent 𝕜 v)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) : #(canonicalCell v c) = k + 1 := by
   have hinj : Function.Injective fun t ↦ ∑ i, kuhnVertex c.1 c.2 t i • v i := by
-    refine Function.Injective.of_lt_imp_ne fun s t hst h ↦ ?_
+    intro s t h
     have hcast : (fun i ↦ (kuhnVertex c.1 c.2 s i : 𝕜)) = fun i ↦ (kuhnVertex c.1 c.2 t i : 𝕜) :=
       hv.injOn_linearCombination (∑ i, (c.1 i : 𝕜)) (by simp [← Int.cast_sum])
         (by simp [← Int.cast_sum])
         (by simpa [Fintype.linearCombination_apply, Int.cast_smul_eq_zsmul] using h)
-    -- The step taken at `s` raises one partial sum by `1`.
-    let j : Fin k := s.castPred (Fin.ne_last_of_lt hst)
-    have hsum := congrArg (prefixSum ((c.2 j).val + 1)) hcast
-    simp only [← Int.cast_prefixSum, prefixSum_kuhnVertex, Equiv.symm_apply_apply] at hsum
-    simp [j, hst] at hsum
+    exact (affineIndependent_intCast_comp_kuhnVertex (𝕜 := 𝕜) c.1 c.2).injective hcast
   rw [← Set.ncard_coe_finset, coe_canonicalCell, Set.ncard_range_of_injective hinj, Nat.card_fin]
 
 /-- Different cells of the grid have different canonical cells, for affinely independent points

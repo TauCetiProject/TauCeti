@@ -21,6 +21,7 @@ killed by a power of `I`. We also record which powers of `(r, I)`, for `r ∈ R`
 ## Main results
 
 * `Module.IsTorsionBySet.induction_pow`: induction for modules killed by a power of `I`.
+* `Module.IsTorsionBySet.torsionBy`: if `I` kills `N`, then `(r, I)` kills the `r`-torsion of `N`.
 * `Module.IsTorsionBySet.torsionBy_pow`: if `I` kills `N`, then `(r, I) ^ (k + 1)` kills the
   `r ^ k`-torsion of `N`.
 * `Module.IsTorsionBySet.quotSMulTop`: if `I` kills `N`, then `(r, I)` kills `N ⧸ r N`.
@@ -51,16 +52,21 @@ theorem induction_pow {motive : ∀ (N : Type v) [AddCommGroup N] [Module R N], 
 
 variable {N : Type v} [AddCommGroup N] [Module R N]
 
+/-- If `N` is killed by `I`, then the `r`-torsion of `N` is killed by `(r, I)`. -/
+theorem torsionBy (hN : IsTorsionBySet R N I) (r : R) :
+    IsTorsionBySet R (Submodule.torsionBy R N r) (Ideal.span {r} ⊔ I : Ideal R) := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
+  exact sup_le
+    ((Ideal.span_singleton_le_iff_mem _).2 (mem_annihilator.2 (Submodule.smul_torsionBy r)))
+    (hN.trans (LinearMap.annihilator_le_of_injective _ (Submodule.injective_subtype _)))
+
 /-- In a module killed by `I`, the elements killed by `r ^ k` are killed by `(r, I) ^ (k + 1)`. -/
 theorem torsionBy_pow (hN : IsTorsionBySet R N I) (r : R) (k : ℕ) :
     IsTorsionBySet R (Submodule.torsionBy R N (r ^ k))
       ((Ideal.span {r} ⊔ I) ^ (k + 1) : Ideal R) := by
-  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
-  refine Ideal.sup_pow_add_le_pow_sup_pow.trans (sup_le ?_ ?_)
-  · rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, mem_annihilator]
-    exact Submodule.smul_torsionBy _
-  · rw [pow_one]
-    exact hN.trans (LinearMap.annihilator_le_of_injective _ (Submodule.injective_subtype _))
+  refine isTorsionBySet_of_subset (SetLike.coe_subset_coe.2 ?_) (hN.torsionBy (r ^ k))
+  simpa only [Ideal.span_singleton_pow, pow_one] using
+    Ideal.sup_pow_add_le_pow_sup_pow (I := Ideal.span {r}) (J := I) (n := k) (m := 1)
 
 /-- If `N` is killed by `I`, then `N ⧸ r N` is killed by `(r, I)`. -/
 theorem quotSMulTop (hN : IsTorsionBySet R N I) (r : R) :

@@ -44,7 +44,7 @@ open MeasureTheory ProbabilityTheory unitInterval TauCeti.Probability
 namespace TauCeti.Examples.PoissonTwoStateChain
 
 /-- `e^(-0.321)` to six decimal places. -/
-private theorem abs_exp_neg_sub_lt : |Real.exp (-(321 / 1000)) - 0.725423| < 0.000001 := by
+theorem abs_exp_neg_sub_lt : |Real.exp (-(321 / 1000)) - 0.725423| < 0.000001 := by
   have h := Real.exp_bound (x := -(321 / 1000)) (by norm_num [abs_of_pos]) (n := 7) (by norm_num)
   norm_num [Finset.sum_range_succ, Nat.factorial, abs_of_pos] at h
   rw [abs_le] at h
