@@ -88,27 +88,22 @@ theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue
 
 /-- The *free amalgam* of a graph `E` and graphs `G i` along embeddings `F i` in `E` of the parts
 of `G i` on `S i`: the union of `E` and the graphs `G i`, which are disjoint outside `E`. -/
-def freeAmalgam : SimpleGraph (U ⊕ Σ i, ↥(S i)ᶜ) where
-  Adj x y := (∃ u v, E.Adj u v ∧ x = .inl u ∧ y = .inl v) ∨
-    ∃ i v w, (G i).Adj v w ∧ x = freeAmalgamGlue F i v ∧ y = freeAmalgamGlue F i w
-  symm := ⟨by
-    rintro x y (⟨u, v, h, hx, hy⟩ | ⟨i, v, w, h, hx, hy⟩)
-    · exact .inl ⟨v, u, h.symm, hy, hx⟩
-    · exact .inr ⟨i, w, v, h.symm, hy, hx⟩⟩
-  loopless := ⟨by
-    rintro x (⟨u, v, h, rfl, hy⟩ | ⟨i, v, w, h, rfl, hy⟩)
-    · exact h.ne (Sum.inl_injective hy)
-    · exact h.ne (freeAmalgamGlue_injective F i hy)⟩
+noncomputable def freeAmalgam : SimpleGraph (U ⊕ Σ i, ↥(S i)ᶜ) :=
+  E.map Sum.inl ⊔ ⨆ i, (G i).map (freeAmalgamGlue F i)
 
 /-- The edges of the free amalgam are those of `E` and those of the graphs `G i`. -/
 theorem freeAmalgam_adj {x y : U ⊕ Σ i, ↥(S i)ᶜ} :
     (freeAmalgam F).Adj x y ↔ (∃ u v, E.Adj u v ∧ x = .inl u ∧ y = .inl v) ∨
-      ∃ i v w, (G i).Adj v w ∧ x = freeAmalgamGlue F i v ∧ y = freeAmalgamGlue F i w :=
-  Iff.rfl
+      ∃ i v w, (G i).Adj v w ∧ x = freeAmalgamGlue F i v ∧ y = freeAmalgamGlue F i w := by
+  have hE := map_adj ⟨Sum.inl, Sum.inl_injective⟩ E x y
+  have hG (i : ι) := map_adj ⟨freeAmalgamGlue F i, freeAmalgamGlue_injective F i⟩ (G i) x y
+  simp only [Function.Embedding.coeFn_mk] at hE hG
+  simp only [freeAmalgam, sup_adj, iSup_adj, hE, hG, eq_comm]
 
 @[simp]
 theorem freeAmalgam_adj_inl_inl {u v : U} :
     (freeAmalgam F).Adj (.inl u) (.inl v) ↔ E.Adj u v := by
+  rw [freeAmalgam_adj]
   refine ⟨?_, fun h ↦ .inl ⟨u, v, h, rfl, rfl⟩⟩
   rintro (⟨u', v', h, hu, hv⟩ | ⟨i, v', w', h, hu, hv⟩)
   · rwa [Sum.inl_injective hu, Sum.inl_injective hv]
@@ -119,6 +114,7 @@ theorem freeAmalgam_adj_inl_inl {u v : U} :
 /-- The neighbours of a vertex of `G i` outside `E` lie in `G i`. -/
 theorem freeAmalgam_adj_inr {i : ι} {x : ↥(S i)ᶜ} {y : U ⊕ Σ i, ↥(S i)ᶜ} :
     (freeAmalgam F).Adj (.inr ⟨i, x⟩) y ↔ ∃ w, (G i).Adj x w ∧ y = freeAmalgamGlue F i w := by
+  rw [freeAmalgam_adj]
   constructor
   · rintro (⟨u, v, -, h, -⟩ | ⟨j, v, w, h, hx, hy⟩)
     · exact absurd h (by simp)
@@ -130,7 +126,7 @@ theorem freeAmalgam_adj_inr {i : ι} {x : ↥(S i)ᶜ} {y : U ⊕ Σ i, ↥(S i)
 @[simp]
 theorem freeAmalgam_adj_glue_glue {i : ι} {v w : W i} :
     (freeAmalgam F).Adj (freeAmalgamGlue F i v) (freeAmalgamGlue F i w) ↔ (G i).Adj v w := by
-  refine ⟨fun h ↦ ?_, fun h ↦ .inr ⟨i, v, w, h, rfl, rfl⟩⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ (freeAmalgam_adj F).2 (.inr ⟨i, v, w, h, rfl, rfl⟩)⟩
   by_cases hv : v ∈ S i
   · by_cases hw : w ∈ S i
     · rw [freeAmalgamGlue_of_mem F hv, freeAmalgamGlue_of_mem F hw, freeAmalgam_adj_inl_inl] at h

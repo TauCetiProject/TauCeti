@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Maps
-import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Ordered embeddings of ordered graphs
@@ -15,9 +14,6 @@ An *ordered graph* is a simple graph on an ordered vertex type. This file define
 between ordered graphs, `SimpleGraph.OrdEmb A B`: the maps that are strictly increasing and are
 embeddings of `A` onto an induced subgraph of `B`. They are the embeddings for which finite
 linearly ordered graphs form a Ramsey class.
-
-A finite graph with a map from its vertices to a linear order can be reindexed by some `Fin m` so
-that the map becomes monotone (`SimpleGraph.exists_iso_fin_monotone_comp`).
 
 ## Main definitions
 
@@ -131,14 +127,5 @@ theorem le_iff_le (f : OrdEmb A B) {v w : U} : f v ≤ f w ↔ v ≤ w := f.stri
 end LinearOrder
 
 end OrdEmb
-
-/-- A finite graph with a map `π` from its vertices to a linear order is isomorphic to a graph on
-some `Fin m`, along an isomorphism that makes `π` monotone. -/
-theorem exists_iso_fin_monotone_comp {U P : Type*} [Finite U] [LinearOrder P]
-    (G : SimpleGraph U) (π : U → P) :
-    ∃ (m : ℕ) (C : SimpleGraph (Fin m)) (ψ : C ≃g G), Monotone (π ∘ ψ) := by
-  have := Fintype.ofFinite U
-  let e := (G.overFinIso rfl).symm
-  exact ⟨_, _, (Iso.comap (Tuple.sort (π ∘ e)) _).trans e, Tuple.monotone_sort (π ∘ e)⟩
 
 end SimpleGraph

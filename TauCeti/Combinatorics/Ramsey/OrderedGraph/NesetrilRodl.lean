@@ -16,6 +16,7 @@ import TauCeti.Combinatorics.Ramsey.OrderedGraph.PartiteLemma
 import TauCeti.Combinatorics.Ramsey.OrderEmbedding
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # The Nešetřil–Rödl theorem for ordered graphs
@@ -177,15 +178,17 @@ private theorem exists_ordEmb_of_placements {P : Type*} [LinearOrder P] [Finite 
   obtain ⟨U, _, G', π', hT, hχ⟩ := exists_partite_forall_mem A T s.toFinite
     (by rintro _ ⟨j, hj, e, rfl⟩; exact ((hJ j hj).comp e.strictMono).injective) (Option κ) G π
   -- Order the vertices of the last graph compatibly with the levels.
-  obtain ⟨m, C, ψ, hψ⟩ := exists_iso_fin_monotone_comp G' π'
-  refine ⟨m, C, fun hB n hn ↦ ?_, fun χ ↦ ?_⟩
+  have := Fintype.ofFinite U
+  obtain ⟨σ, hψ⟩ := Fintype.exists_equiv_fin_monotone_comp_symm π'
+  let C := G'.comap σ.symm
+  let ψ : C ≃g G' := Iso.comap σ.symm G'
+  refine ⟨_, C, fun hB n hn ↦ ?_, fun χ ↦ ?_⟩
   · refine ((hT ?_ ?_).2 n ?_).comap ψ.isContained
     · rintro _ ⟨j, hj, e, rfl⟩
       rw [← comap_comap, hB j hj, e.comap_eq]
     · rintro ⟨j, v⟩ ⟨j', w⟩ h
       obtain ⟨hvw, rfl⟩ : B.Adj v w ∧ j = j' := by simpa [G] using h
-      rw [← hB j j.prop] at hvw
-      exact hvw
+      rwa [← hB j j.prop] at hvw
     · exact hn.of_hom (G := G) ⟨Prod.snd, fun {x y} h ↦
         (by simpa [G] using h : B.Adj x.2 y.2 ∧ x.1 = y.1).1⟩
   · -- Colour the copies of `A` that are not increasing by `none`.
