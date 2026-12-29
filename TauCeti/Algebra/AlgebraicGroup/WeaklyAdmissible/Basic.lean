@@ -37,12 +37,16 @@ weakly admissible locus in the flag variety of `l`.
 
 This file proves the formal properties of the condition. It does not change if `l` is conjugated by
 a point of its parabolic subgroup `P(l)`. So it depends only on the point that `l` defines in its
-flag variety. It is preserved by homomorphisms of groups. Two further properties are proved under
-the assumption that `σ` preserves `v`. The condition does not change if `b` is replaced by
-`g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`. If `(b, l)` is weakly admissible, then
-`⟨χ, l⟩ = v(χ(b))` for each character `χ` of `G` over `E`, where `v` is written additively. This is
-the equality of the images of `b` and `l` that remains visible on characters over `E`, and so it is
-only a rational form of the equality of Kottwitz invariants.
+flag variety. It is preserved by homomorphisms of groups.
+
+The other properties are proved under the assumption that `σ` preserves `v`. The condition does not
+change if `b` is replaced by `g b σ(g)⁻¹` and `l` by its conjugate by `g`, for `g ∈ G(L)`. If
+`(b, l)` is weakly admissible, then `⟨χ, l⟩ = v(χ(b))` for each character `χ` of `G` over `E`, where
+`v` is written additively. This is the equality of the images of `b` and `l` that remains visible on
+characters over `E`, and so it is only a rational form of the equality of Kottwitz invariants. The
+Newton number of a representation is the valuation of its determinant character at `b`. So if these
+equalities hold for all characters over `E`, the Hodge number of every representation is its Newton
+number.
 
 ## Main definitions
 

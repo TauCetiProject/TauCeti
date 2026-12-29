@@ -254,11 +254,11 @@ theorem hodgeNumber_comap_baseChange_subtype {L K N : Type*} [Field L] [Field K]
   rw [← hodgeNumber_comap_range_subtype (W.subtype.baseChange K), LinearMap.range_baseChange,
     Submodule.range_subtype]
 
-/-- **Supermodularity for subspaces of a smaller field.** Let `L` be a subfield of `K`, and let `Fil`
-and `Fil'` be filtrations of `K ⊗ N` and `K ⊗ N'` as in `TauCeti.hodgeNumber_comap_add_le`, for the
-base change of an `L`-linear map `f : N → N'`. Let `P` and `Q` be `L`-subspaces of `N` and `N'`. The
-Hodge numbers of the filtrations induced on `K ⊗ P` and `K ⊗ Q` add up to at most those for
-`P ∩ f⁻¹(Q)` and `Q + f(P)`. -/
+/-- **Supermodularity for subspaces of a smaller field.** Let `L` be a subfield of `K`, and let
+`Fil` and `Fil'` be filtrations of `K ⊗ N` and `K ⊗ N'` as in `TauCeti.hodgeNumber_comap_add_le`,
+for the base change of an `L`-linear map `f : N → N'`. Let `P` and `Q` be `L`-subspaces of `N` and
+`N'`. The Hodge numbers of the filtrations induced on `K ⊗ P` and `K ⊗ Q` add up to at most those
+for `P ∩ f⁻¹(Q)` and `Q + f(P)`. -/
 theorem hodgeNumber_comap_baseChange_add_le {L K N N' : Type*} [Field L] [Field K] [Algebra L K]
     [AddCommGroup N] [Module L N] [FiniteDimensional L N] [AddCommGroup N'] [Module L N']
     [FiniteDimensional L N'] {Fil : ℤ → Submodule K (K ⊗[L] N)} {Fil' : ℤ → Submodule K (K ⊗[L] N')}

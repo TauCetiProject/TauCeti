@@ -8,10 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 import TauCeti.Algebra.Coalgebra.Cocommutative
-import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
-import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Invariant
 
 /-!
@@ -78,30 +75,9 @@ attribute [local instance] TauCeti.Comodule.baseChange
 namespace TauCeti
 
 variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K] [Algebra E K]
-  [CommRing H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L}
-  {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
-
-/-- Let `σ` have fixed field `E`, and let `W` be a subspace of `L ⊗[E] V` which is stable under
-`b ∘ (σ ⊗ id)` and under the functionals on `H`. Then `W` is the scalar extension of a
-subrepresentation of `V`. -/
-private theorem exists_subcomodule_baseChange_eq
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L)) {V : Type*} [AddCommGroup V] [Module E V]
-    [Comodule E H V] {W : Submodule L (L ⊗[E] V)}
-    (hW : ∀ x ∈ W, Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b x ∈ W)
-    (hWf : ∀ q : WithConv (H →ₗ[E] E), ∀ x ∈ W,
-      (Comodule.convolutionAction (M := V) q).baseChange L x ∈ W) :
-    ∃ N : Subcomodule E H V, N.carrier.baseChange L = W := by
-  have hWσ (x) (hx : x ∈ W) : σ • x ∈ W := by
-    have := Comodule.endOfPoint_mem_of_forall_convolutionAction_mem L W hWf b⁻¹.ofConv (hW x hx)
-    rwa [← Comodule.semilinearEndOfPoint_convMul, inv_mul_cancel,
-      Comodule.semilinearEndOfPoint_convOne, ScalarAut.rTensor_toLinearMap_eq_smul] at this
-  refine ⟨.ofSubmodule _ fun m hm ↦ Submodule.coact_mem_range_of_forall_coactComponent_mem _
-    (fun q m hm ↦ ?_) hm, W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ hWσ⟩
-  simpa [Comodule.coactComponent_apply] using hWf (toConv q) _ hm
-
-variable [Algebra L K] [IsScalarTower E L K]
-
-variable [Coalgebra.IsCocomm E H] (hv : ∀ x, v (σ x) = v x)
+  [Algebra L K] [IsScalarTower E L K] [CommRing H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+  {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
+  {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K} (hv : ∀ x, v (σ x) = v x)
   (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
 include hv hσ
 
@@ -129,7 +105,8 @@ private theorem isWeaklyAdmissible_of_forall_groupLike
   · rintro _ ⟨q, rfl⟩ i
     exact l.towerWeightFiltration_le_comap (f q) i
   intro W hW hWS
-  obtain ⟨N, rfl⟩ := exists_subcomodule_baseChange_eq hσ hW fun q x hx ↦ by
+  obtain ⟨N, rfl⟩ :=
+    Comodule.exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem hσ hW fun q x hx ↦ by
     rw [← hf]; exact hWS _ ⟨q, rfl⟩ hx
   -- the two numbers of `L ⊗ N` are those of the representation `N`
   let g : L ⊗[E] N ≃ₗ[L] N.carrier.baseChange L := Submodule.toBaseChange.toLinearEquiv L N.carrier

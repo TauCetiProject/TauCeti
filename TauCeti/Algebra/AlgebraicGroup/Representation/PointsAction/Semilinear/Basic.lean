@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
@@ -50,6 +54,9 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   the regular comodules.
 * `TauCeti.Comodule.semilinearEndOfPoint_injective`: the map is injective if `H` is a Hopf algebra,
   `A ⊗[R] V` is flat over `A` and `σ` is injective.
+* `TauCeti.Comodule.exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem`: over fields, if
+  `σ` is an automorphism with fixed field `R`, a subspace of `A ⊗[R] V` which is stable under the
+  map and under the functionals on `H` comes from a subcomodule of `V`.
 
 ## References
 
@@ -270,6 +277,25 @@ theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →
   exact hb.comp (σ.toLinearEquiv.rTensor V).bijective
 
 end HopfAlgebra
+
+/-- **Descent of stable subspaces.** Let `σ` have fixed field `E`, and let `W` be a subspace of
+`L ⊗[E] V` which is stable under `b ∘ (σ ⊗ id)` and under the functionals on `H`. Then `W` is the
+scalar extension of a subcomodule of `V`. -/
+theorem exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem {E L H V : Type*} [Field E]
+    [Field L] [Algebra E L] [Ring H] [HopfAlgebra E H] [AddCommGroup V] [Module E V]
+    [Comodule E H V] {σ : L ≃ₐ[E] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    {b : WithConv (H →ₐ[E] L)} {W : Submodule L (L ⊗[E] V)}
+    (hW : ∀ x ∈ W, semilinearEndOfPoint V (σ : L →ₐ[E] L) b x ∈ W)
+    (hWf : ∀ q : WithConv (H →ₗ[E] E), ∀ x ∈ W,
+      (convolutionAction (M := V) q).baseChange L x ∈ W) :
+    ∃ N : Subcomodule E H V, N.carrier.baseChange L = W := by
+  have hWσ (x) (hx : x ∈ W) : σ • x ∈ W := by
+    have := endOfPoint_mem_of_forall_convolutionAction_mem L W hWf b⁻¹.ofConv (hW x hx)
+    rwa [← semilinearEndOfPoint_convMul, inv_mul_cancel, semilinearEndOfPoint_convOne,
+      ScalarAut.rTensor_toLinearMap_eq_smul] at this
+  refine ⟨.ofSubmodule _ fun m hm ↦ Submodule.coact_mem_range_of_forall_coactComponent_mem _
+    (fun q m hm ↦ ?_) hm, W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ hWσ⟩
+  simpa [coactComponent_apply] using hWf (toConv q) _ hm
 
 end Comodule
 

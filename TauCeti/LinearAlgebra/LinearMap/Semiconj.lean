@@ -76,10 +76,8 @@ namespace invtSubmodule
 
 variable (f : M →ₛₗ[σ] M)
 
-@[simp]
 protected theorem bot_mem : ⊥ ∈ f.invtSubmodule := by simp
 
-@[simp]
 protected theorem top_mem : ⊤ ∈ f.invtSubmodule := by simp
 
 /-- The least and the greatest stable submodule are `⊥` and `⊤`. -/
