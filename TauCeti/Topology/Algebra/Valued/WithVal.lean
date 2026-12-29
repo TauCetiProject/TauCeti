@@ -193,15 +193,17 @@ form a basis of neighbourhoods of zero. -/
 theorem hasBasis_nhds_zero_subgroups_basis (v : Valuation K Γ₀) :
     (@nhds K v.subgroups_basis.topology 0).HasBasis (fun b : K ↦ b ≠ 0)
       fun b ↦ {x | v x < v b} := by
-  let := Valued.mk' v
-  let e : K ≃ₜ WithVal v :=
-    (WithVal.uniformEquiv (R := K) (v := v) rfl IsEquiv.refl).toHomeomorph.symm
-  -- `e` is the identity on underlying elements.
-  have he (x : K) : e x = WithVal.toVal v x := rfl
-  have h : 𝓝 (0 : K) = (𝓝 (0 : WithVal v)).comap e := e.isInducing.nhds_eq_comap 0
-  have hb := (v.hasBasis_nhds_zero_withVal.comap e).comp_surjective (WithVal.toVal_surjective v)
-  rw [← h] at hb
-  simpa [Function.comp_def, he] using hb
+  refine v.subgroups_basis.hasBasis_nhds_zero.to_hasBasis (fun γ _ ↦ ?_) fun b hb ↦ ?_
+  · -- The bound `γ` is the value of some `b`.
+    obtain ⟨b, hb⟩ := ValueGroup₀.restrict₀_surjective (v : K →*₀ Γ₀) γ.val
+    rw [← Valuation.restrict_def] at hb
+    refine ⟨b, fun h ↦ γ.ne_zero (by rw [← hb, h, map_zero]), fun x hx ↦ ?_⟩
+    rw [SetLike.mem_coe, mem_ltAddSubgroup_iff, Units.coe_map, MonoidHom.coe_ofClass, ← hb,
+      embedding_restrict]
+    exact hx
+  · refine ⟨Units.mk0 (v.restrict b) (by simpa using hb), trivial, fun x hx ↦ ?_⟩
+    rwa [SetLike.mem_coe, mem_ltAddSubgroup_iff, Units.coe_map, MonoidHom.coe_ofClass,
+      Units.val_mk0, embedding_restrict] at hx
 
 /-- A ring map to a valued division ring whose image approximates every element to any precision
 has dense range for the valuation topologies. -/

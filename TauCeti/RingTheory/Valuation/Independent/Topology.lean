@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Valued.WithVal
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Independent.Approximation
+import TauCeti.RingTheory.Valuation.Independent.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.WithVal
 
@@ -22,7 +23,7 @@ This file compares the topologies of two valuations. A nontrivial coarsening of 
 topology of `v`, and two valuations, one of them nontrivial, induce the same topology exactly when
 they are dependent, that is, when some valuation subring other than `K` contains both valuation
 subrings. Independence is Mathlib's `Codisjoint` for the order on `ValuationSubring K`, as in
-`TauCeti.RingTheory.Valuation.Independent.Approximation`. For finitely many pairwise independent
+`TauCeti.RingTheory.Valuation.Independent.Basic`. For finitely many pairwise independent
 nontrivial valuations the approximation theorem says that `K` is dense in the product of its copies
 carrying the different topologies.
 

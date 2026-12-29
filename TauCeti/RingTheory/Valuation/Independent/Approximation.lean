@@ -7,14 +7,14 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.Independent.Basic
 
 /-!
 # The approximation theorem for independent valuations
 
 Two valuation subrings `A` and `B` of a field `K` are *independent* when no valuation subring other
-than `K` itself contains both. In the order on `ValuationSubring K` this is Mathlib's
-`Codisjoint A B`, so no new predicate is introduced here.
+than `K` itself contains both, that is, when `Codisjoint A B` holds; see
+`TauCeti.RingTheory.Valuation.Independent.Basic`.
 
 This file proves the approximation theorem for finitely many pairwise independent nontrivial
 valuations, with value groups of arbitrary rank: elements `a i` of `K` can be approximated
@@ -24,10 +24,6 @@ available when the value group is not archimedean.
 
 ## Main results
 
-* `ValuationSubring.codisjoint_iff_forall_exists_mul_eq`: `A` and `B` are independent exactly when
-  every element of `K` is a product `a * b` with `a ∈ A` and `b ∈ B`.
-* `ValuationSubring.codisjoint_of_not_le`: a valuation subring of rank at most one is independent
-  of every valuation subring that it does not contain.
 * `Valuation.exists_forall_sub_lt_of_pairwise_codisjoint`: the approximation theorem.
 * `Valuation.exists_forall_map_eq_of_pairwise_codisjoint`: values of nonzero elements can be
   prescribed simultaneously.
@@ -39,25 +35,6 @@ available when the value group is not archimedean.
 
 public section
 
-namespace ValuationSubring
-
-variable {K : Type*} [Field K] {A B : ValuationSubring K}
-
-/-- Two valuation subrings of `K` are independent exactly when every element of `K` is a product
-of an element of the first and an element of the second. -/
-theorem codisjoint_iff_forall_exists_mul_eq :
-    Codisjoint A B ↔ ∀ x : K, ∃ a ∈ A, ∃ b ∈ B, a * b = x := by
-  simp_rw [codisjoint_iff, SetLike.ext_iff, mem_sup_iff, mem_top, iff_true]
-
-/-- A valuation subring `A` of rank at most one is independent of every valuation subring that it
-does not contain. In particular distinct valuation subrings of rank one are independent. -/
-theorem codisjoint_of_not_le [Ring.KrullDimLE 1 A] (h : ¬B ≤ A) : Codisjoint A B := by
-  rcases eq_self_or_eq_top_of_le (le_sup_left : A ≤ A ⊔ B) with h' | h'
-  · exact absurd (h'.symm ▸ le_sup_right) h
-  · exact codisjoint_iff.mpr h'
-
-end ValuationSubring
-
 namespace Valuation
 
 variable {K : Type*} [Field K]
@@ -65,20 +42,6 @@ variable {K : Type*} [Field K]
 section Two
 
 variable {Γ₀ Γ₁ : Type*} [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
-
-/-- For independent valuations `v` and `w` there is an element whose value is at most a prescribed
-nonzero value for `v`, and at least a prescribed value for `w`. -/
-theorem exists_map_le_and_le_map_of_codisjoint {v : Valuation K Γ₀} {w : Valuation K Γ₁}
-    (h : Codisjoint v.valuationSubring w.valuationSubring) {b : K} (hb : b ≠ 0) (c : K) :
-    ∃ y, v y ≤ v b ∧ w c ≤ w y := by
-  obtain ⟨s, hs, t, ht, hst⟩ :=
-    ValuationSubring.codisjoint_iff_forall_exists_mul_eq.mp h (c / b)
-  rw [mem_valuationSubring_iff] at hs ht
-  have hc : c = b * s * t := by rw [mul_assoc, hst, mul_div_cancel₀ _ hb]
-  refine ⟨b * s, ?_, ?_⟩
-  · simpa using mul_le_mul_right hs (v b)
-  · rw [hc, map_mul]
-    exact mul_le_of_le_one_right' ht
 
 /-- For independent nontrivial valuations `v` and `w` there is an element that is close to `1` for
 `v` and close to `0` for `w`. -/
