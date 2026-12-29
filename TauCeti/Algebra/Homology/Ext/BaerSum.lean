@@ -184,10 +184,13 @@ lemma ShortExact.extClass_add_comp_eq_of_pullback {X Y E₁ E₂ : C} {i₁ : X 
     { τ₁ := biprod.desc α α
       τ₂ := c ≫ φ
       τ₃ := γ
-      comm₁₂ := show biprod.desc α α ≫ T.f = j ≫ c ≫ φ by
+      comm₁₂ := by
+        dsimp only [ShortComplex.pull, ShortComplex.biprod]
         rw [reassoc_of% hj, Preadditive.add_comp, Category.assoc, Category.assoc, hφ₁, hφ₂]
         ext <;> simp
-      comm₂₃ := show (c ≫ φ) ≫ T.g = a ≫ γ by simp [hφ, c, ← hb₁] }
+      comm₂₃ := by
+        dsimp only [ShortComplex.pull, ShortComplex.biprod]
+        simpa [hφ, c] using hb₁ =≫ γ }
   have hn := ((h₁.biprod h₂).pull d).extClass_naturality hT ψ
   have hp := (h₁.biprod h₂).extClass_pull d
   have hs := h₁.extClass_biprod h₂

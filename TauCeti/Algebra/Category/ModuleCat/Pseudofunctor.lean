@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.RingTheory.TensorProduct.CoefficientBaseChange
@@ -57,6 +58,8 @@ subcategory of coefficient algebras, such as the local Artinian `k`-algebras wit
   the identity functor, `r ⊗ n ↦ r • n`.
 * `CommAlgCat.moduleCatBaseChangeComp Λ f g fg h`: for `h : f ≫ g = fg`, the isomorphism of the
   base change along `fg` with the composite of the base changes, `t ⊗ n ↦ t ⊗ (1 ⊗ n)`.
+* `CommAlgCat.constantReductionIso Λ hs`: for `hs : s ≫ f = 𝟙 S`, the isomorphism with the identity
+  of the base change along `s : S ⟶ R` followed by that along `f : R ⟶ S`.
 * `CommAlgCat.moduleCatBaseChangePseudofunctor k Λ`: the pseudofunctor with these unit and
   composition comparisons.
 
@@ -83,7 +86,7 @@ those elements.
 
 public section
 
-open CategoryTheory Bicategory TauCeti
+open CategoryTheory Bicategory Limits TauCeti
 open scoped TensorProduct ModuleCat.Algebra
 
 universe w v u
@@ -272,6 +275,20 @@ noncomputable abbrev forgetCoefficients (R : CommAlgCat.{u} k) :
     ModuleCat.{u} (R ⊗[k] Λ) ⥤ ModuleCat.{u} Λ :=
   ModuleCat.restrictScalars (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
 
+/-- An element `l` of `Λ` acts on the underlying `Λ`-module of `N` as `1 ⊗ l` acts on `N`. -/
+lemma forgetCoefficients_smul_def (N : ModuleCat.{u} (R ⊗[k] Λ)) (l : Λ) (n : N) :
+    l • (show (forgetCoefficients Λ R).obj N from n) = ((1 : R) ⊗ₜ[k] l) • n :=
+  ModuleCat.restrictScalars.smul_def' _ l n
+
+/-- A `Λ`-linear map between the underlying `Λ`-modules of modules over `R ⊗[k] Λ` and `S ⊗[k] Λ`
+commutes with the actions of the elements `1 ⊗ l`. -/
+lemma forgetCoefficients_hom_one_tmul_smul {N : ModuleCat.{u} (R ⊗[k] Λ)}
+    {P : ModuleCat.{u} (S ⊗[k] Λ)}
+    (g : (forgetCoefficients Λ R).obj N ⟶ (forgetCoefficients Λ S).obj P) (l : Λ) (n : N) :
+    g.hom (((1 : R) ⊗ₜ[k] l) • n) = ((1 : S) ⊗ₜ[k] l) • (show P from g.hom n) :=
+  (congrArg g.hom (forgetCoefficients_smul_def Λ N l n).symm).trans
+    ((g.hom.map_smul l n).trans (forgetCoefficients_smul_def Λ P l (g.hom n)))
+
 /-- The `Λ`-linear maps `n ↦ 1 ⊗ n` from `N` to its base change along `f : R ⟶ S`, natural in the
 module `N` over `R ⊗[k] Λ`. -/
 noncomputable def moduleCatBaseChangeUnit (f : R ⟶ S) :
@@ -289,7 +306,10 @@ noncomputable def moduleCatBaseChangeUnit (f : R ⟶ S) :
     -- Restriction of scalars does not change the underlying maps of `φ` and of its base change.
     exact (moduleCatBaseChange_map_hom_tmul Λ f φ 1 n).symm
 
-/-- The unit of base change sends `n` to `1 ⊗ n`. -/
+/-- The unit of base change sends `n` to `1 ⊗ n`.
+
+Not a simp lemma: `simp` first rewrites the objects `(F ⋙ G).obj Y` in the types of the linear maps
+to `G.obj (F.obj N)`, after which the left-hand side no longer matches. -/
 lemma moduleCatBaseChangeUnit_app_hom_apply (f : R ⟶ S) (N : ModuleCat.{u} (R ⊗[k] Λ)) (n : N) :
     ((moduleCatBaseChangeUnit Λ f).app N).hom n = moduleCatBaseChangeTmul Λ f 1 n :=
   (rfl)
@@ -310,14 +330,42 @@ lemma moduleCatBaseChangeTmul_one_eq_zero_iff {f : R ⟶ S} (hf : Function.Surje
     moduleCatBaseChangeTmul Λ f 1 n = 0 ↔ ∃ x : N, e • x = n := by
   let := f.hom.toRingHom.toAlgebra
   have h := TensorProduct.ker_mk_one_of_surjective (M := N) (S := S) hf
-  rw [show RingHom.ker (algebraMap R S) = Ideal.span {e} from
-    Ideal.ext fun r ↦ (he r).trans Ideal.mem_span_singleton.symm,
-    Submodule.ideal_span_singleton_smul] at h
+  have hker : RingHom.ker (algebraMap R S) = Ideal.span {e} := by
+    ext r
+    rw [RingHom.mem_ker, RingHom.algebraMap_toAlgebra, Ideal.mem_span_singleton, ← he]
+    simp
+  rw [hker, Submodule.ideal_span_singleton_smul] at h
   have hn := SetLike.ext_iff.1 h n
   simp only [LinearMap.mem_ker, TensorProduct.mk_apply, Submodule.mem_smul_pointwise_iff_exists,
     Submodule.mem_top, true_and] at hn
   rw [moduleCatBaseChangeTmul_def]
   exact hn
+
+/-- Along a surjection `f : R ⟶ S`, the unit `n ↦ 1 ⊗ n` is an epimorphism. -/
+lemma epi_moduleCatBaseChangeUnit_app {f : R ⟶ S} (hf : Function.Surjective f.hom)
+    (N : ModuleCat.{u} (R ⊗[k] Λ)) : Epi ((moduleCatBaseChangeUnit Λ f).app N) :=
+  (ModuleCat.epi_iff_surjective _).2 fun x ↦
+    let ⟨n, hn⟩ := moduleCatBaseChangeTmul_one_surjective Λ hf N x
+    ⟨n, (moduleCatBaseChangeUnit_app_hom_apply Λ f N n).trans hn⟩
+
+/-- If `f e = 0`, the unit `n ↦ 1 ⊗ n` along `f : R ⟶ S` kills the multiples of `e`. -/
+lemma map_smul_id_comp_moduleCatBaseChangeUnit_app {f : R ⟶ S} {e : R} (he : f.hom e = 0)
+    (N : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (forgetCoefficients Λ R).map (e • 𝟙 N) ≫ (moduleCatBaseChangeUnit Λ f).app N = 0 := by
+  rw [NatTrans.naturality, Functor.comp_map, moduleCatBaseChange_map_smul, he, zero_smul,
+    Functor.map_zero, comp_zero]
+
+/-- Along a surjection `f : R ⟶ S` whose kernel is generated by `e`, the kernel of the unit
+`n ↦ 1 ⊗ n` is the image of multiplication by `e`. -/
+lemma exact_moduleCatBaseChangeUnit_app {f : R ⟶ S} (hf : Function.Surjective f.hom) {e : R}
+    (he : ∀ r, f.hom r = 0 ↔ e ∣ r) (N : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (ShortComplex.mk _ _
+      (map_smul_id_comp_moduleCatBaseChangeUnit_app Λ ((he e).2 dvd_rfl) N)).Exact :=
+  -- `(forgetCoefficients Λ R).map (e • 𝟙 N)` sends `x` to `e • x`, by
+  -- `ModuleCat.restrictScalars.map_apply`.
+  (ShortComplex.moduleCat_exact_iff _).2 fun n hn ↦
+    (moduleCatBaseChangeTmul_one_eq_zero_iff Λ hf he n).1
+      ((moduleCatBaseChangeUnit_app_hom_apply Λ f N n).symm.trans hn)
 
 end Functor
 
@@ -447,6 +495,73 @@ lemma moduleCatBaseChangeComp_inv_app_hom_tmul (f : R ⟶ S) (g : S ⟶ T) (fg :
   have _ := isScalarTower_toAlgebra_of_comp f g fg h
   exact CoefficientBaseChange.cancelBaseChange_tmul T
     (LinearEquiv.refl (S ⊗[k] Λ) ((moduleCatBaseChange Λ f).obj N)) t s n
+
+section Section
+
+variable {f : R ⟶ S} {s : S ⟶ R} (hs : s ≫ f = 𝟙 S)
+
+/-- The base change along `f : R ⟶ S` of the constant family `R ⊗[S] N` along a section `s` of `f`
+is `N`, naturally in `N`. -/
+noncomputable def constantReductionIso :
+    moduleCatBaseChange Λ s ⋙ moduleCatBaseChange Λ f ≅ 𝟭 (ModuleCat.{u} (S ⊗[k] Λ)) :=
+  (moduleCatBaseChangeComp Λ s f (𝟙 S) hs).symm ≪≫ moduleCatBaseChangeId Λ S
+
+variable (N : ModuleCat.{u} (S ⊗[k] Λ))
+
+/-- The base change of a constant family is identified with `N` by `t ⊗ (r ⊗ n) ↦ (f r * t) • n`.
+
+Not a simp lemma, for the same reason as `moduleCatBaseChangeComp_inv_app_hom_tmul`. -/
+lemma constantReductionIso_hom_app_hom_tmul (t : S) (r : R) (n : N) :
+    ((constantReductionIso Λ hs).hom.app N).hom
+        (moduleCatBaseChangeTmul Λ f t (moduleCatBaseChangeTmul Λ s r n)) = (f.hom r * t) • n :=
+  (congrArg ((moduleCatBaseChangeId Λ S).hom.app N).hom
+    (moduleCatBaseChangeComp_inv_app_hom_tmul Λ s f (𝟙 S) hs N t r n)).trans
+      (moduleCatBaseChangeId_hom_app_hom_tmul Λ S N _ n)
+
+/-- The inverse identification sends `n` to `1 ⊗ (1 ⊗ n)`.
+
+Not a simp lemma, for the same reason as `moduleCatBaseChangeId_inv_app_hom_apply`. -/
+lemma constantReductionIso_inv_app_hom_apply (n : N) :
+    ((constantReductionIso Λ hs).inv.app N).hom n =
+      moduleCatBaseChangeTmul Λ f 1 (moduleCatBaseChangeTmul Λ s 1 n) :=
+  (congrArg ((moduleCatBaseChangeComp Λ s f (𝟙 S) hs).hom.app N).hom
+    (moduleCatBaseChangeId_inv_app_hom_apply Λ S N n)).trans
+      (moduleCatBaseChangeComp_hom_app_hom_tmul Λ s f (𝟙 S) hs N 1 n)
+
+/-- The map `n ↦ 1 ⊗ n` into a constant family is a section of the unit of base change along `f`, up
+to the identification of the base change with `N`. -/
+lemma moduleCatBaseChangeUnit_app_comp_moduleCatBaseChangeUnit_app_of_section :
+    (moduleCatBaseChangeUnit Λ s).app N ≫
+      (moduleCatBaseChangeUnit Λ f).app ((moduleCatBaseChange Λ s).obj N) =
+        (forgetCoefficients Λ S).map ((constantReductionIso Λ hs).inv.app N) := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (n : N) ↦ ?_)
+  exact ((congrArg ((moduleCatBaseChangeUnit Λ f).app _).hom
+    (moduleCatBaseChangeUnit_app_hom_apply Λ s N n)).trans
+      (moduleCatBaseChangeUnit_app_hom_apply Λ f _ _)).trans
+        (constantReductionIso_inv_app_hom_apply Λ hs N n).symm
+
+include hs in
+/-- If a module `Y` over `R ⊗[k] Λ` is isomorphic to the constant family `R ⊗[S] N` along a section
+of `f : R ⟶ S`, then the unit `y ↦ 1 ⊗ y` from `Y` to its base change along `f` has a `Λ`-linear
+section. -/
+lemma exists_comp_moduleCatBaseChangeUnit_app_eq_id_of_iso {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    {Y : ModuleCat.{u} (R ⊗[k] Λ)} (i : (moduleCatBaseChange Λ s).obj N ≅ Y) :
+    ∃ σ : (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y) ⟶
+        (forgetCoefficients Λ R).obj Y, σ ≫ (moduleCatBaseChangeUnit Λ f).app Y = 𝟙 _ := by
+  refine ⟨(forgetCoefficients Λ S).map ((moduleCatBaseChange Λ f).map i.inv ≫
+    (constantReductionIso Λ hs).hom.app N) ≫ (moduleCatBaseChangeUnit Λ s).app N ≫
+      (forgetCoefficients Λ R).map i.hom, ?_⟩
+  have hi : (forgetCoefficients Λ R).map i.hom ≫ (moduleCatBaseChangeUnit Λ f).app Y =
+      (moduleCatBaseChangeUnit Λ f).app _ ≫
+        (forgetCoefficients Λ S).map ((moduleCatBaseChange Λ f).map i.hom) :=
+    (moduleCatBaseChangeUnit Λ f).naturality i.hom
+  rw [Category.assoc, Category.assoc, hi,
+    reassoc_of% moduleCatBaseChangeUnit_app_comp_moduleCatBaseChangeUnit_app_of_section Λ hs N,
+    ← Functor.map_comp, ← Functor.map_comp, Category.assoc, Iso.hom_inv_id_app_assoc,
+    ← Functor.map_comp, i.inv_hom_id, CategoryTheory.Functor.map_id]
+  exact CategoryTheory.Functor.map_id _ _
+
+end Section
 
 /-- The composition comparisons are associative: the two composites of composition comparisons
 from the base change along `fgh` to the base change along `h` of the base change along `g` of the

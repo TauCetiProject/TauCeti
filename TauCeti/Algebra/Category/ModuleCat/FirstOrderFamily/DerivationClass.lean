@@ -69,7 +69,7 @@ private theorem mulLiftHom_tmul (y : Y) :
 
 private theorem mulLiftHom_smul (l : Λ) (n : (moduleCatBaseChange Λ f).obj Y) :
     h.mulLiftHom Y (((1 : S) ⊗ₜ[k] l) • n) = ((1 : R) ⊗ₜ[k] l) • h.mulLiftHom Y n :=
-  ((h.mulLift Λ).app Y).hom.map_smul l n
+  forgetCoefficients_hom_one_tmul_smul Λ ((h.mulLift Λ).app Y) l n
 
 private theorem smul_mulLiftHom (x : R ⊗[k] Λ) (n : (moduleCatBaseChange Λ f).obj Y) :
     e • x • h.mulLiftHom Y n = 0 := by
@@ -78,11 +78,11 @@ private theorem smul_mulLiftHom (x : R ⊗[k] Λ) (n : (moduleCatBaseChange Λ f
 
 private theorem mulLift_reductionRestrictionIso_apply (n : (moduleCatBaseChange Λ f).obj Y) :
     ((h.mulLift Λ).app ((firstOrderRestriction h.mul_self D).obj Y)).hom
-        (((h.reductionRestrictionIso D).hom.app Y).hom n) =
+        (((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y).hom n) =
       toFirstOrderRestriction h.mul_self D (h.mulLiftHom Y n) := by
   obtain ⟨y, rfl⟩ := moduleCatBaseChangeTmul_one_surjective Λ h.surjective Y n
   refine (congrArg ((h.mulLift Λ).app _).hom
-    (h.reductionRestrictionIso_hom_app_hom_tmul D Y y)).trans
+    (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y y)).trans
       ((h.mulLift_app_hom_tmul _ _).trans ?_)
   exact (smul_toFirstOrderRestriction e y).trans
     (congrArg (toFirstOrderRestriction h.mul_self D) (h.mulLiftHom_tmul y).symm)
@@ -111,7 +111,8 @@ private theorem moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom (
     (n : (moduleCatBaseChange Λ f).obj Y) :
     ((moduleCatBaseChangeUnit Λ f).app ((firstOrderRestriction h.mul_self D).obj Y)).hom
         (toFirstOrderRestriction h.mul_self D (y + h.mulLiftHom Y n)) =
-      ((h.reductionRestrictionIso D).hom.app Y).hom (moduleCatBaseChangeTmul Λ f 1 y) := by
+      ((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y).hom
+        (moduleCatBaseChangeTmul Λ f 1 y) := by
   obtain ⟨z, rfl⟩ := moduleCatBaseChangeTmul_one_surjective Λ h.surjective Y n
   have hz : moduleCatBaseChangeTmul Λ f 1
       (toFirstOrderRestriction h.mul_self D (e • z)) = 0 := by
@@ -122,7 +123,7 @@ private theorem moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom (
   refine (congrArg (moduleCatBaseChangeTmul Λ f 1)
     (map_add (toFirstOrderRestriction h.mul_self D) y (e • z))).trans ?_
   rw [moduleCatBaseChangeTmul_add_right, hz, add_zero]
-  exact (h.reductionRestrictionIso_hom_app_hom_tmul D Y y).symm
+  exact (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y y).symm
 
 end Middle
 
@@ -158,46 +159,55 @@ private noncomputable def fibreReduction :
 
 private theorem tmul_fibreFamily (x : (h.fibreProduct hD Y).obj) :
     moduleCatBaseChangeTmul Λ f 1 (h.fibreFamily hD Y x) = (h.fibreExtension hD Y x).snd :=
+  -- A composite of morphisms of discrete modules is evaluated as the composite of the maps, by
+  -- definition. This is used for the equations between morphisms below as well.
   (moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj _).symm.trans
     ((congrArg (fun g ↦ g.hom.hom x) (pullback.condition (f := (h.discreteShortComplex Y).g)
       (g := (DerivationExtension.discreteShortComplex hD _).g))).trans
         (DerivationExtension.sndHom_apply D _ (h.fibreExtension hD Y x)))
 
+private theorem fibreFamily_smul (l : Λ) (x : (h.fibreProduct hD Y).obj) :
+    h.fibreFamily hD Y (l • x) = ((1 : R) ⊗ₜ[k] l) • h.fibreFamily hD Y x :=
+  ((pullback.fst (h.discreteShortComplex Y).g
+    (DerivationExtension.discreteShortComplex hD _).g).hom.hom.map_smul l x).trans
+      (forgetCoefficients_smul_def Λ Y.obj l _)
+
 private theorem fibreReduction_smul (l : Λ) (x : (h.fibreProduct hD Y).obj) :
     h.fibreReduction hD Y (l • x) = ((1 : S) ⊗ₜ[k] l) • h.fibreReduction hD Y x +
       ((1 : S) ⊗ₜ[k] (D : Module.End k Λ) l) •
         moduleCatBaseChangeTmul Λ f 1 (h.fibreFamily hD Y x) := by
-  rw [tmul_fibreFamily]
-  exact (congrArg DerivationExtension.fst ((h.fibreExtension hD Y).map_smul l x)).trans
+  have hx := (congrArg DerivationExtension.fst ((h.fibreExtension hD Y).map_smul l x)).trans
     (DerivationExtension.fst_smul l (h.fibreExtension hD Y x))
+  rw [tmul_fibreFamily]
+  exact hx.trans (congrArg₂ (· + ·) (forgetCoefficients_smul_def Λ _ l _)
+    (forgetCoefficients_smul_def Λ _ _ _))
 
 /-- The morphism `(y, n) ↦ y + e n` from the fibre product to the restricted family. -/
 private noncomputable def fibreHom : h.fibreProduct hD Y ⟶
     (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).X₂ :=
   ObjectProperty.homMk (h.middleHom D (h.fibreFamily hD Y) (h.fibreReduction hD Y)
-    (fun l x ↦ (pullback.fst (h.discreteShortComplex Y).g
-      (DerivationExtension.discreteShortComplex hD _).g).hom.hom.map_smul l x)
-    (h.fibreReduction_smul hD Y))
+    (h.fibreFamily_smul hD Y) (h.fibreReduction_smul hD Y))
 
 /-- A morphism `q` to the fibre product whose sum of components is the inclusion of the reduction
 is sent by `fibreHom` to the inclusion of the reduction of the restricted family. -/
 private theorem comp_fibreHom (q : (discreteReduction Λ f).obj Y ⟶ h.fibreProduct hD Y)
     (hq : ∀ n : (moduleCatBaseChange Λ f).obj Y.obj, h.fibreFamily hD Y (q.hom.hom n) +
       h.mulLiftHom Y.obj (h.fibreReduction hD Y (q.hom.hom n)) = h.mulLiftHom Y.obj n) :
-    q ≫ h.fibreHom hD Y = (h.discreteReductionRestrictionIso hD).hom.app Y ≫
-      (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).f := by
+    q ≫ h.fibreHom hD Y =
+      (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
+        (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).f := by
   refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun n ↦ ?_))
   -- By the definition of `middleHom`, `fibreHom` sends an element with components `y` and `n` to
   -- `y + mulLiftHom n`.
   exact (congrArg (toFirstOrderRestriction h.mul_self D) (hq n)).trans
     ((congrArg ((h.mulLift Λ).app _).hom (congrArg (fun g ↦ g.hom n)
-      (h.discreteReductionRestrictionIso_hom_app_hom hD Y))).trans
+      (discreteReductionRestrictionIso_hom_app_hom h.mul_self h.map_eq_zero hD Y))).trans
         (h.mulLift_reductionRestrictionIso_apply D n)).symm
 
 private theorem lift_zero_comp_fibreHom :
     pullback.lift (h.discreteShortComplex Y).f 0
         ((h.discreteShortComplex Y).zero.trans zero_comp.symm) ≫ h.fibreHom hD Y =
-      (h.discreteReductionRestrictionIso hD).hom.app Y ≫
+      (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
         (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).f := by
   let q : (discreteReduction Λ f).obj Y ⟶ h.fibreProduct hD Y :=
     pullback.lift (h.discreteShortComplex Y).f 0
@@ -216,7 +226,7 @@ private theorem zero_lift_comp_fibreHom :
     pullback.lift 0 (DerivationExtension.discreteShortComplex hD ((discreteReduction Λ f).obj Y)).f
         (zero_comp.trans (DerivationExtension.discreteShortComplex hD _).zero.symm) ≫
           h.fibreHom hD Y =
-      (h.discreteReductionRestrictionIso hD).hom.app Y ≫
+      (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
         (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).f := by
   let N := (discreteReduction Λ f).obj Y
   let q : N ⟶ h.fibreProduct hD Y :=
@@ -237,17 +247,17 @@ private theorem fibreHom_comp :
     h.fibreHom hD Y ≫
         (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).g =
       pullback.fst _ _ ≫ (h.discreteShortComplex Y).g ≫
-        (h.discreteReductionRestrictionIso hD).hom.app Y := by
+        (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y := by
   refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext
     fun (x : (h.fibreProduct hD Y).obj) ↦ ?_))
   -- As above, `fibreHom` is evaluated by definition.
   exact (h.moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom D
     (h.fibreFamily hD Y x) (h.fibreReduction hD Y x)).trans
-      ((congrArg ((h.reductionRestrictionIso D).hom.app Y.obj).hom
+      ((congrArg ((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y.obj).hom
         (moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj (h.fibreFamily hD Y x)).symm).trans
           (congrArg (fun g ↦ g.hom ((moduleCatBaseChangeUnit Λ f |>.app Y.obj).hom
             (h.fibreFamily hD Y x)))
-              (h.discreteReductionRestrictionIso_hom_app_hom hD Y)).symm)
+              (discreteReductionRestrictionIso_hom_app_hom h.mul_self h.map_eq_zero hD Y)).symm)
 
 variable [SeparatelyContinuousAdd Λ] {Y}
 
@@ -256,16 +266,18 @@ discrete `Λ`-modules over a first-order thickening with parameter `e`, flat to 
 `D` be a continuous derivation of `Λ`. The class of the restriction of `Y` along `1 + e D` is the
 sum of the class of `Y` and of the class of the derivation extension of the reduction of `Y`. The
 two sides are compared by the isomorphism
-`CommAlgCat.IsFirstOrderThickening.discreteReductionRestrictionIso` of the reductions. -/
+`CommAlgCat.discreteReductionRestrictionIso` of the reductions. -/
 theorem extClass_firstOrderRestriction (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
     (h.extClass hY + DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y)).comp
-        (Ext.mk₀ ((h.discreteReductionRestrictionIso hD).hom.app Y)) (add_zero 1) =
-      (Ext.mk₀ ((h.discreteReductionRestrictionIso hD).hom.app Y)).comp
+        (Ext.mk₀ ((discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y))
+        (add_zero 1) =
+      (Ext.mk₀ ((discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y)).comp
         (h.extClass (Y := (discreteFirstOrderRestriction h.mul_self hD).obj Y)
           (isFlatToFirstOrder_firstOrderRestriction_iff.2 hY)) (zero_add 1) := by
   let N := (discreteReduction Λ f).obj Y
   let Z := (discreteFirstOrderRestriction h.mul_self hD).obj Y
-  let θ : N ⟶ (discreteReduction Λ f).obj Z := (h.discreteReductionRestrictionIso hD).hom.app Y
+  let θ : N ⟶ (discreteReduction Λ f).obj Z :=
+    (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y
   refine (congrArg₂ (fun c d : Ext N N 1 ↦ (c + d).comp (Ext.mk₀ θ) (add_zero 1))
     (h.extClass_def hY) (DerivationExtension.extClass_def hD N)).trans (Eq.trans ?_
       (congrArg (fun c : Ext ((discreteReduction Λ f).obj Z) ((discreteReduction Λ f).obj Z) 1 ↦
@@ -288,8 +300,9 @@ theorem extClass_firstOrderRestriction_of_iso_moduleCatBaseChange
     (hY : IsFlatToFirstOrder h.mul_self Y.obj) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S)
     {N : ModuleCat.{max v u} (S ⊗[k] Λ)} (i : (moduleCatBaseChange Λ s).obj N ≅ Y.obj) :
     (DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y)).comp
-        (Ext.mk₀ ((h.discreteReductionRestrictionIso hD).hom.app Y)) (add_zero 1) =
-      (Ext.mk₀ ((h.discreteReductionRestrictionIso hD).hom.app Y)).comp
+        (Ext.mk₀ ((discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y))
+        (add_zero 1) =
+      (Ext.mk₀ ((discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y)).comp
         (h.extClass (Y := (discreteFirstOrderRestriction h.mul_self hD).obj Y)
           (isFlatToFirstOrder_firstOrderRestriction_iff.2 hY)) (zero_add 1) := by
   have := h.extClass_firstOrderRestriction hD hY

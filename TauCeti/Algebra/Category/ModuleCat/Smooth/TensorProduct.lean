@@ -24,6 +24,9 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 ## Main definitions
 
 * `TauCeti.relativeDiscreteModules k Λ R`: the modules over `R ⊗[k] Λ` which are discrete over `Λ`.
+* `CommAlgCat.discreteForgetCoefficients Λ R` and `CommAlgCat.discreteReduction Λ f`: the underlying
+  `Λ`-module and the base change along `f` of a relatively discrete module, as functors to the
+  discrete `Λ`-modules.
 
 ## Main results
 
@@ -181,6 +184,55 @@ theorem relativeDiscreteModules_moduleCatBaseChange (f : R ⟶ S)
   induction x using moduleCatBaseChange_obj_inductionOn with
   | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, rfl⟩
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+
+variable (Λ R) in
+/-- The discrete `Λ`-module underlying a relatively discrete module over `R ⊗[k] Λ`. -/
+@[expose] noncomputable def discreteForgetCoefficients :
+    (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤
+      (discreteModules.{u} Λ).FullSubcategory :=
+  (discreteModules Λ).lift ((relativeDiscreteModules k Λ R).ι ⋙ forgetCoefficients Λ R)
+    fun Y ↦ (relativeDiscreteModules_iff Y.obj).1 Y.property
+
+/-- The module underlying `discreteForgetCoefficients` is the underlying `Λ`-module. -/
+@[simp]
+theorem discreteForgetCoefficients_obj_obj
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((discreteForgetCoefficients Λ R).obj Y).obj = (forgetCoefficients Λ R).obj Y.obj :=
+  rfl
+
+/-- The map underlying `discreteForgetCoefficients` is the underlying `Λ`-linear map. -/
+@[simp]
+theorem discreteForgetCoefficients_map_hom
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) :
+    ((discreteForgetCoefficients Λ R).map φ).hom = (forgetCoefficients Λ R).map φ.hom :=
+  rfl
+
+variable (Λ) in
+/-- The reduction `S ⊗[R] Y` of a relatively discrete module `Y` over `R ⊗[k] Λ` along
+`f : R ⟶ S`, as a discrete `Λ`-module. -/
+@[expose] noncomputable def discreteReduction (f : R ⟶ S) :
+    (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤
+      (discreteModules.{u} Λ).FullSubcategory :=
+  (discreteModules Λ).lift
+    ((relativeDiscreteModules k Λ R).ι ⋙ moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S)
+    fun Y ↦ (relativeDiscreteModules_iff _).1
+      (relativeDiscreteModules_moduleCatBaseChange f Y.property)
+
+/-- The module underlying `discreteReduction` is the base change. -/
+@[simp]
+theorem discreteReduction_obj_obj (f : R ⟶ S)
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((discreteReduction Λ f).obj Y).obj =
+      (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y.obj) :=
+  rfl
+
+/-- The map underlying `discreteReduction` is the base change of the map. -/
+@[simp]
+theorem discreteReduction_map_hom (f : R ⟶ S)
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) :
+    ((discreteReduction Λ f).map φ).hom =
+      (forgetCoefficients Λ S).map ((moduleCatBaseChange Λ f).map φ.hom) :=
+  rfl
 
 /-- If `f ⊗ id` intertwines automorphisms `e` of `R ⊗[k] Λ` and `e'` of `S ⊗[k] Λ`, and the inverse
 of `e` is coefficientwise continuous on `Λ`, so is the inverse of `e'`. -/
