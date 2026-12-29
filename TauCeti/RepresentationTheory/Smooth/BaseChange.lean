@@ -174,13 +174,11 @@ variable {A : Type*} (B : Type*) {G V : Type*} [CommRing A] [CommRing B] [Algebr
 @[simp]
 theorem isSmooth_baseChange_iff (ρ : Representation A G V) :
     IsSmooth (ρ.baseChange B) ↔ IsSmooth ρ := by
-  refine ⟨fun h ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  -- The vectors `v` and `1 ⊗ v` have the same stabilizer.
-  have hv : ρ.stabilizer v = (ρ.baseChange B).stabilizer (1 ⊗ₜ v) := by
-    ext g
-    rw [mem_stabilizer, mem_stabilizer, baseChange_apply, LinearMap.baseChange_tmul]
-    exact (Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) V).eq_iff.symm
-  exact hv ▸ IsSmooth.isOpen_stabilizer _
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  -- The map `v ↦ 1 ⊗ v` is injective and equivariant.
+  let f : ρ.IntertwiningMap ((ρ.baseChange B).restrictScalars A) :=
+    ⟨TensorProduct.mk A B V 1, fun g ↦ by ext v; simp⟩
+  exact IsSmooth.of_injective f (Module.FaithfullyFlat.tensorProduct_mk_injective V)
 
 /-- **Faithfully flat base change preserves and reflects admissibility.** -/
 @[simp]

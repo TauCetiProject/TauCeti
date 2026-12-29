@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 public import TauCeti.RepresentationTheory.BaseChange.Along
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
+import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
 /-!
@@ -90,15 +91,14 @@ theorem Equiv.isBlockExponent_iff {σ : Representation k (GL m F) W} (e : ρ.Equ
 @[simp]
 theorem isBlockExponent_comp_symm_iff (e : Equiv.Perm m) :
     IsBlockExponent ρ (b ∘ e.symm) χ ↔ IsBlockExponent ρ b χ := by
-  let T : V ≃ₗ[k] V :=
-    LinearMap.GeneralLinearGroup.generalLinearEquiv k V (ρ.asGroupHom (permutationGL e))
+  let T := ρ.compConjEquiv (blockTriangularGroup F b).subtype (permutationGL e)
   refine isJacquetExponent_iff_of_semiconj (reindex e b) (reindex_mem_ker_diagBlocks_iff e)
-    (reindex_blockScalar e) T fun p v ↦ ?_
-  have h : permutationGL e * (p : GL m F) = e.reindexGL F p * permutationGL e := by
-    rw [← permutationGL_mul_mul_inv, inv_mul_cancel_right]
-  have hT (v : V) : T v = ρ (permutationGL e) v := by simp [T, asGroupHom_apply]
-  simp only [hT, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_reindex, ← mul_apply_eq_comp,
-    ← map_mul, h]
+    (reindex_blockScalar e) T.toLinearEquiv fun p v ↦ ?_
+  have h : (ρ.comp ((MulAut.conj (permutationGL e)).toMonoidHom.comp
+      (blockTriangularGroup F b).subtype)) p = ρ (e.reindexGL F p) := by
+    simp [← permutationGL_mul_mul_inv]
+  rw [MonoidHom.comp_apply _ _ (reindex e b p), Subgroup.subtype_apply, coe_reindex, ← h]
+  exact IntertwiningMap.isIntertwining _ _ T.toIntertwiningMap p v
 
 /-- **Standard parabolic subgroups suffice**: for a partial order on the indices, a condition on the
 exponents along all rankings which is unchanged by relabelling can be checked on the monotone

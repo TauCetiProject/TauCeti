@@ -267,8 +267,8 @@ def reindex (e : m ≃ n) (b : m → α) :
   ((e.reindexGL R).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
     ext g
     rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
-      mem_blockTriangularGroup_iff]
-    simp [BlockTriangular, e.forall_congr_left]
+      mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
+    simp
 
 /-- The relabelling isomorphism relabels the rows and columns. -/
 @[simp]
