@@ -178,8 +178,9 @@ private theorem norm_sub_ramp_le {t : ℝ} (hle : h ≤ t)
       simpa [ramp_eq_one ht (by simpa using htx : 0 + t ≤ x 0),
         ramp_eq_one hpos (by simpa using hle.trans htx : 0 + h ≤ x 0)] using hx
   · filter_upwards [hw] with x hx
-    simp [EuclideanSpace.norm_fin_one, hx, abs_le]
-    grind [ramp_nonneg, ramp_le_one]
+    rw [EuclideanSpace.norm_fin_one, hx]
+    exact abs_sub_le_of_nonneg_of_le (ramp_nonneg _ _ _) (ramp_le_one _ _ _)
+      (ramp_nonneg _ _ _) (ramp_le_one _ _ _)
   · rw [← ENNReal.toReal_rpow, mul_one, ENNReal.toReal_ofNat, ← one_div, ← Real.sqrt_eq_rpow]
     exact Real.sqrt_le_sqrt ((ENNReal.toReal_mono hfin.ne
       (hμ K.closedInterior)).trans_eq hvol)
@@ -328,9 +329,9 @@ theorem exists_isShapeRegular_not_exists_bounded_divergence_projection :
   have hLip : ((I).cellOpen : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin 0)) := by
     rw [Simplex.coe_cellOpen]
     exact (I).isLipschitzDomain_interior_closedInterior finrank_euclideanSpace_fin
-  refine ⟨(I).cellOpen, (I).isCompact_closedInterior.isBounded.subset
-    (I).cellOpen_subset_closedInterior, hLip, T,
-    fun n ↦ gradedMesh_domain (hs n), ?_, ?_⟩
+  refine ⟨(I).cellOpen,
+    by simpa only [Simplex.coe_cellOpen] using (I).isBounded_interior_closedInterior,
+    hLip, T, fun n ↦ gradedMesh_domain (hs n), ?_, ?_⟩
   · rw [isShapeRegular_iff]
     intro n i
     rw [← Simplex.cellDiam_def, ← Simplex.cellInball_def]

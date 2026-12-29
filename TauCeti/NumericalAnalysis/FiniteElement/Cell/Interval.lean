@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import Mathlib.Analysis.Convex.Between
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.MeasureTheory.Integral.Simplex
 
 /-!
 # Interval cells
@@ -73,8 +74,9 @@ theorem mem_interior_intervalCell :
 @[simp]
 theorem volume_real_closedInterior_intervalCell :
     volume.real (intervalCell a b hab).closedInterior = b - a := by
-  rw [Simplex.volume_real_closedInterior_eq_dist _ finrank_euclideanSpace_fin,
-    intervalCell_points_zero, intervalCell_points_one, EuclideanSpace.dist_fin_one]
+  rw [← Simplex.volume_eq_volume_real_closedInterior finrank_euclideanSpace_fin,
+    Simplex.volume_eq_dist, intervalCell_points_zero, intervalCell_points_one,
+    EuclideanSpace.dist_fin_one]
   simp [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hab.le)]
 
 end TauCeti
