@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Dynamics.Flow.DynamicalDistance
 import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 import TauCeti.Dynamics.TopologicalEntropy.NetCover
 import TauCeti.MeasureTheory.Function.MeasurableSelection
@@ -92,3 +93,32 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
   exact ⟨s.card, x, ℓ, hℓ, hsub, hmem⟩
 
 end TauCeti
+
+namespace Flow
+
+open Set
+
+/-- **Labels adapted to flow Bowen balls.** For a continuous real flow `g` on a compact
+pseudometric space, `r > 0` and `t ≥ 0`, there are finitely many points `x i` and a measurable
+label `ℓ` with values in their indices such that each fiber `ℓ ⁻¹' {i}` contains the open flow
+Bowen ball `B_t(x i, r)` and every point `y` lies in `B_t(x (ℓ y), 2 * r)`. -/
+theorem exists_measurable_label_ball_flowBowenEntourage {X : Type*} [PseudoMetricSpace X]
+    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] (g : Flow ℝ X) {r : ℝ}
+    (hr : 0 < r) {t : ℝ} (ht : 0 ≤ t) :
+    ∃ (N : ℕ) (x : Fin N → X) (ℓ : X → Fin N), Measurable ℓ ∧
+      (∀ i, (g.flowBowenEntourage {p | dist p.1 p.2 < r} t).ball (x i) ⊆ ℓ ⁻¹' {i}) ∧
+      ∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r} t).ball (x (ℓ y)) := by
+  have hball (ρ : ℝ) (hρ : 0 < ρ) (a b : X) :
+      b ∈ (letI := g.dynamicalPseudoMetricSpace t
+           Dynamics.dynEntourage (id : X → X) {p | dist p.1 p.2 < ρ} 1).ball a ↔
+        b ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < ρ} t).ball a := by
+    simp only [SetRel.mem_ball, Dynamics.mem_dynEntourage, Nat.lt_one_iff, forall_eq,
+      Function.iterate_zero, id_eq, mem_ofPred_eq, g.dist_dynamicalPseudoMetricSpace,
+      abs_of_nonneg ht, g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hρ]
+  let := g.dynamicalPseudoMetricSpace t
+  obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ :=
+    TauCeti.exists_measurable_label_ball_dynEntourage (T := (id : X → X)) continuous_id hr 1
+  exact ⟨N, x, ℓ, hℓ, fun i b hb ↦ hsub i ((hball r hr (x i) b).2 hb),
+    fun y ↦ (hball (2 * r) (by positivity) (x (ℓ y)) y).1 (hmem y)⟩
+
+end Flow

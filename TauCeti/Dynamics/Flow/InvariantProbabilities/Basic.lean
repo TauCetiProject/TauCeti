@@ -81,6 +81,64 @@ theorem measurableVAdd₂_toAddAction_flow :
     @MeasurableVAdd₂ ℝ X ϕ.toAddAction.toVAdd inferInstance inferInstance :=
   @MeasurableVAdd₂.mk ℝ X ϕ.toAddAction.toVAdd _ _ ϕ.cont'.measurable
 
+/-- **Invariant separation of mutually singular flow-invariant measures.** If two σ-finite
+measures `ν` and `μ` are invariant under a continuous real flow `ϕ` and mutually singular, there is
+a measurable set `A`, strictly invariant under every time map `ϕ t`, with `ν Aᶜ = 0` and
+`μ A = 0`. -/
+theorem exists_measurableSet_preimage_eq_of_mutuallySingular {μ ν : Measure X}
+    [SigmaFinite μ] [SigmaFinite ν]
+    (hμ : ∀ t : ℝ, MeasurePreserving (ϕ t) μ μ)
+    (hν : ∀ t : ℝ, MeasurePreserving (ϕ t) ν ν) (hνμ : ν ⟂ₘ μ) :
+    ∃ A : Set X, MeasurableSet A ∧ (∀ t : ℝ, ϕ t ⁻¹' A = A) ∧ ν Aᶜ = 0 ∧ μ A = 0 := by
+  obtain ⟨s, hs, hνs, hμs⟩ := hνμ
+  let f (x : X) : ℝ≥0∞ := ∫⁻ t : ℝ, s.indicator 1 (ϕ t x) ∂volume
+  have hmeas : Measurable fun p : ℝ × X ↦ s.indicator (1 : X → ℝ≥0∞) (ϕ p.1 p.2) :=
+    (measurable_const.indicator hs).comp ϕ.cont'.measurable
+  have hf : Measurable f := hmeas.lintegral_prod_left'
+  have hinv (r : ℝ) (x : X) : f (ϕ r x) = f x := by
+    simp only [f, ← ϕ.map_add]
+    exact lintegral_add_right_eq_self (fun t ↦ s.indicator 1 (ϕ t x)) r
+  refine ⟨f ⁻¹' {0}, hf (measurableSet_singleton 0), fun r ↦ ?_, ?_, ?_⟩
+  · ext x; simp [hinv]
+  · have hzero : ∫⁻ x, f x ∂ν = 0 := by
+      simp only [f]
+      rw [lintegral_lintegral_swap (f := fun x t ↦ s.indicator 1 (ϕ t x))
+        (hmeas.comp measurable_swap).aemeasurable]
+      have ht (t : ℝ) : ∫⁻ x, s.indicator 1 (ϕ t x) ∂ν = 0 := by
+        rw [show (fun x ↦ s.indicator (1 : X → ℝ≥0∞) (ϕ t x)) = (ϕ t ⁻¹' s).indicator 1 by
+          ext x; by_cases hx : ϕ t x ∈ s <;> simp [indicator, hx],
+          lintegral_indicator_one ((hν t).measurable hs),
+          (hν t).measure_preimage hs.nullMeasurableSet, hνs]
+      simp [ht]
+    exact measure_mono_null (fun x hx ↦ hx) ((lintegral_eq_zero_iff hf).1 hzero)
+  · have hmeas' : Measurable fun p : ℝ × X ↦ sᶜ.indicator (1 : X → ℝ≥0∞) (ϕ p.1 p.2) :=
+      (measurable_const.indicator hs.compl).comp ϕ.cont'.measurable
+    have hlow : μ (f ⁻¹' {0}) ≤
+        ∫⁻ x, (∫⁻ t in Icc (0 : ℝ) 1, sᶜ.indicator 1 (ϕ t x) ∂volume) ∂μ := by
+      rw [← lintegral_indicator_one (hf (measurableSet_singleton 0))]
+      refine lintegral_mono fun x ↦ ?_
+      by_cases hx : x ∈ f ⁻¹' {0}
+      · have hfx : ∫⁻ t : ℝ, s.indicator 1 (ϕ t x) ∂volume = 0 := hx
+        have hae : ∀ᵐ t ∂volume, ϕ t x ∉ s := by
+          filter_upwards [(lintegral_eq_zero_iff
+            (hmeas.comp (measurable_id.prodMk measurable_const))).1 hfx] with t ht
+          simpa [indicator] using ht
+        rw [indicator_of_mem hx, Pi.one_apply,
+          lintegral_congr_ae (g := fun _ ↦ (1 : ℝ≥0∞)) (ae_restrict_of_ae (hae.mono
+            fun t ht ↦ by simp [indicator_of_mem (mem_compl ht)]))]
+        simp
+      · rw [indicator_of_notMem hx]
+        exact zero_le
+    refine nonpos_iff_eq_zero.1 (hlow.trans_eq ?_)
+    rw [lintegral_lintegral_swap (f := fun x t ↦ sᶜ.indicator 1 (ϕ t x))
+      (hmeas'.comp measurable_swap).aemeasurable]
+    have ht (t : ℝ) : ∫⁻ x, sᶜ.indicator 1 (ϕ t x) ∂μ = 0 := by
+      rw [show (fun x ↦ sᶜ.indicator (1 : X → ℝ≥0∞) (ϕ t x)) = (ϕ t ⁻¹' sᶜ).indicator 1 by
+        ext x; by_cases hx : ϕ t x ∈ s <;> simp [indicator, hx],
+        lintegral_indicator_one ((hμ t).measurable hs.compl),
+        (hμ t).measure_preimage hs.compl.nullMeasurableSet, hμs]
+    simp [ht]
+
 /-- Average the pushforwards of a probability under the time maps over the unit interval. -/
 noncomputable def flowAverage (ν : ProbabilityMeasure X) : ProbabilityMeasure X :=
   ⟨((volume.restrict (Ioc (0 : ℝ) 1)).prod (ν : Measure X)).map
