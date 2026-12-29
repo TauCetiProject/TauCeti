@@ -21,7 +21,9 @@ Together with the chain rule, `f ∘ φ` is then `Cⁿ` at `a` exactly when `f` 
 The same holds for differentiability at a point, over any nontrivially normed field and for a
 complete domain `E`: if `φ` has a strict derivative at `a` that is a continuous linear equivalence,
 then `f ∘ φ` is differentiable at `a` exactly when `f` is differentiable at `φ a`
-(`HasStrictFDerivAt.differentiableAt_comp_iff`).
+(`HasStrictFDerivAt.differentiableAt_comp_iff`). For a function `h` of one variable with a nonzero
+strict derivative `h'` at `x`, the chain rule `(f ∘ h)′(x) = h' • f′(h x)` therefore holds for every
+`f`, differentiable or not (`HasStrictDerivAt.deriv_scomp_of_ne_zero`).
 -/
 
 public section
@@ -75,3 +77,15 @@ theorem differentiableAt_comp_iff {f : F → G} {φ : E → F} {L : E ≃L[𝕜]
   exact congrArg f hw.symm
 
 end HasStrictFDerivAt
+
+/-- **The chain rule for a locally invertible inner function.** If `h` has a nonzero strict
+derivative `h'` at `x`, then `(f ∘ h)′(x) = h' • f′(h x)` for every `f`: if `f` is not
+differentiable at `h x`, then `f ∘ h` is not differentiable at `x` and both sides are `0`. -/
+theorem HasStrictDerivAt.deriv_scomp_of_ne_zero {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {h : 𝕜 → 𝕜} {h' x : 𝕜}
+    (hh : HasStrictDerivAt h h' x) (h0 : h' ≠ 0) (f : 𝕜 → F) :
+    deriv (f ∘ h) x = h' • deriv f (h x) := by
+  by_cases hf : DifferentiableAt 𝕜 f (h x)
+  · exact (hf.hasDerivAt.scomp x hh.hasDerivAt).deriv
+  · rw [deriv_zero_of_not_differentiableAt hf, smul_zero, deriv_zero_of_not_differentiableAt
+      (mt (hh.hasStrictFDerivAt_equiv h0).differentiableAt_comp_iff.1 hf)]

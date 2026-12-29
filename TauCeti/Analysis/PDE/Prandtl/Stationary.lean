@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Second
 
@@ -34,7 +32,8 @@ at the wall and `U → U_E` as `y → ∞` are not part of the definition.
   `TauCeti.isStationaryPrandtlSolution_iff_viscosity_one`: the change of variables
   `Y = y / √ν`, `V' = V / √ν` converts the system to viscosity one.
 * `TauCeti.IsStationaryPrandtlSolution.snd_eq_sub_intervalIntegral`: the normal velocity is
-  recovered from its wall value and `∂ₓU`; if it vanishes at the wall `{y = 0}`, then
+  recovered from its limit at the lower end of a vertical segment and `∂ₓU`. If `{x} × (0, y]` lies
+  in the domain, `∂ₓU(x, ·)` is integrable on it and `V(x, s) → 0` as `s ↓ 0`, then
   `V(x, y) = -∫₀^y ∂ₓU(x, s) ds`.
 
 ## References

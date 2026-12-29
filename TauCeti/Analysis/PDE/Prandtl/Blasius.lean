@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.PDE.Prandtl.Stationary
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Deriv.Const
-import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The Blasius boundary layer
@@ -24,10 +24,11 @@ constant pressure into one ordinary differential equation. The similarity field 
 
 `U = U∞ f′(z)`, `V = ½ √(ν U∞ / (x + x₀)) (z f′(z) - f(z))`.
 
-It is divergence-free for every `f`, and it solves the equations on `{x > -x₀, y > 0}` exactly when
+At a point with `x > -x₀` it is divergence-free if `f` and `f′` are differentiable at `z`. If `f` is
+of class `C³` on `(0, ∞)`, it solves the equations on `{x > -x₀, y > 0}` exactly when
 `f′′′ + f f′′ / 2 = 0` on `(0, ∞)`. The conditions at the wall and at infinity become `f(0) = 0`,
-`f′(0) = 0` and `f′(z) → 1`. A function with all these properties is a Blasius function; its
-existence is not proved here.
+`f′(0) = 0` and `f′(z) → 1`. A function of class `C³` on `ℝ` with all these properties is a Blasius
+function; its existence is not proved here.
 
 ## Main declarations
 
@@ -35,11 +36,12 @@ existence is not proved here.
   field of a function.
 * `TauCeti.IsBlasiusFunction`: Blasius functions.
 * `TauCeti.deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd`: the similarity field is
-  divergence-free.
+  divergence-free at the points with `x > -x₀` where `f` and `f′` are differentiable at `z`.
 * `TauCeti.blasiusProfile_momentum`: its momentum defect is
   `-(U∞² / (x + x₀)) (f′′′(z) + f(z) f′′(z) / 2)`.
-* `TauCeti.isStationaryPrandtlSolution_blasiusProfile_iff`: it solves the stationary Prandtl
-  equations with constant pressure exactly when `f′′′ + f f′′ / 2 = 0` on `(0, ∞)`.
+* `TauCeti.isStationaryPrandtlSolution_blasiusProfile_iff`: for `f` of class `C³` on `(0, ∞)`, it
+  solves the stationary Prandtl equations with constant pressure on `{x > -x₀, y > 0}` exactly when
+  `f′′′ + f f′′ / 2 = 0` on `(0, ∞)`.
 * `TauCeti.isBlasiusFunction_iff`: a `C³` function is a Blasius function exactly when its similarity
   field solves the equations with the no-slip condition and matches the outer flow.
 * `TauCeti.forall_blasius_comp_sqrt_two_iff`, `TauCeti.blasiusProfile_eq_comp_sqrt_two`: the
@@ -99,20 +101,8 @@ theorem hasDerivAt_blasiusVariable_fst (hx : x + x₀ ≠ 0) :
     HasDerivAt (fun x ↦ blasiusVariable Uinf ν x₀ (x, y))
       (-(blasiusVariable Uinf ν x₀ (x, y) / (2 * (x + x₀)))) x := by
   simp only [blasiusVariable_apply, ← div_div]
-  by_cases hc : Uinf / ν = 0
-  · simpa [hc] using hasDerivAt_const x (0 : ℝ)
-  have hs := ((hasDerivAt_const x (Uinf / ν)).fun_div ((hasDerivAt_id' x).add_const x₀) hx).sqrt
-    (div_ne_zero hc hx)
-  refine (hs.const_mul y).congr_deriv ?_
-  rcases le_or_gt (Uinf / ν / (x + x₀)) 0 with h | h
-  · simp [Real.sqrt_eq_zero_of_nonpos h]
-  · have hr : √(Uinf / ν / (x + x₀)) ≠ 0 := (Real.sqrt_pos.2 h).ne'
-    have hq : Uinf / ν = √(Uinf / ν / (x + x₀)) ^ 2 * (x + x₀) := by
-      rw [Real.sq_sqrt h.le, div_mul_cancel₀ _ hx]
-    generalize √(Uinf / ν / (x + x₀)) = r at hr hq ⊢
-    rw [hq]
-    field_simp
-    ring
+  exact (((Real.hasDerivAt_sqrt_div (Uinf / ν) hx).comp_add_const x x₀).const_mul y).congr_deriv
+    (by rw [mul_neg, ← div_div, mul_div_assoc, mul_div_assoc])
 
 /-- Across the layer the similarity variable has derivative `√(U∞ / (ν (x + x₀)))`. -/
 theorem hasDerivAt_blasiusVariable_snd :
@@ -141,9 +131,11 @@ noncomputable def blasiusProfile (Uinf ν x₀ : ℝ) (f : ℝ → ℝ) (z : ℝ
       (blasiusVariable Uinf ν x₀ z * deriv f (blasiusVariable Uinf ν x₀ z) -
         f (blasiusVariable Uinf ν x₀ z)))
 
+@[simp]
 theorem blasiusProfile_fst (Uinf ν x₀ : ℝ) (f : ℝ → ℝ) (z : ℝ × ℝ) :
     (blasiusProfile Uinf ν x₀ f z).1 = Uinf * deriv f (blasiusVariable Uinf ν x₀ z) := (rfl)
 
+@[simp]
 theorem blasiusProfile_snd (Uinf ν x₀ : ℝ) (f : ℝ → ℝ) (z : ℝ × ℝ) :
     (blasiusProfile Uinf ν x₀ f z).2 = √(ν * Uinf / (z.1 + x₀)) / 2 *
       (blasiusVariable Uinf ν x₀ z * deriv f (blasiusVariable Uinf ν x₀ z) -
@@ -155,7 +147,7 @@ theorem blasiusProfile_snd (Uinf ν x₀ : ℝ) (f : ℝ → ℝ) (z : ℝ × �
 theorem blasiusProfile_mk_zero (Uinf ν x₀ : ℝ) (f : ℝ → ℝ) (x : ℝ) :
     blasiusProfile Uinf ν x₀ f (x, 0) =
       (Uinf * deriv f 0, -(√(ν * Uinf / (x + x₀)) / 2 * f 0)) := by
-  ext <;> simp [blasiusProfile_fst, blasiusProfile_snd]
+  ext <;> simp
 
 /-- The similarity field satisfies the no-slip condition at a point of the wall exactly when
 `f(0) = 0` and `f′(0) = 0`. -/
@@ -181,17 +173,16 @@ theorem tendsto_blasiusProfile_fst_atTop_iff (hc : 0 < Uinf / ν) (hx : -x₀ < 
     (OrderIso.mulRight₀ _ hr).map_atTop
   simp only [blasiusProfile_fst, blasiusVariable_apply]
   conv_rhs => rw [← hmap, tendsto_map'_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [Function.comp_def, hU] using h.const_mul Uinf⁻¹
-  · simpa [Function.comp_def] using h.const_mul Uinf
+  simpa [Function.comp_def] using
+    tendsto_const_smul_iff₀ (f := fun y ↦ deriv f (y * √(Uinf / (ν * (x + x₀))))) (a := 1) hU
 
 /-! ### Derivatives of the similarity field -/
 
 /-- The product of the two square roots in `V` and in `∂_yU` is `U∞ / (x + x₀)`. -/
 private theorem sqrt_mul_sqrt_eq {s : ℝ} (hU : 0 ≤ Uinf) (hν : 0 < ν) (hs : 0 < s) :
     √(ν * Uinf / s) * √(Uinf / (ν * s)) = Uinf / s := by
-  rw [← Real.sqrt_mul (by positivity), show ν * Uinf / s * (Uinf / (ν * s)) = (Uinf / s) ^ 2 by
-    field_simp, Real.sqrt_sq (by positivity)]
+  rw [mul_comm ν, mul_div_right_comm, mul_comm ν, ← div_div]
+  exact Real.sqrt_mul_mul_sqrt_div (div_nonneg hU hs.le) hν
 
 /-- Where the similarity variable vanishes, it vanishes on a whole horizontal segment ending at the
 point, since `U∞ / (ν (x + x₀))` changes sign at most at `x = -x₀`. -/
@@ -283,8 +274,9 @@ theorem hasDerivAt_blasiusProfile_snd_snd (hU : 0 ≤ Uinf) (hx : -x₀ < x)
   linear_combination (iteratedDeriv 2 f η / 2) *
     sqrt_mul_sqrt_mul_blasiusVariable (ν := ν) (y := y) hU hx
 
-/-- **The Blasius similarity field is divergence-free**, for every function `f` that is twice
-differentiable at the similarity variable and every viscosity. -/
+/-- **The Blasius similarity field is divergence-free** at a point with `x > -x₀`, for `U∞ ≥ 0`,
+every viscosity and every function `f` that is differentiable, together with `f′`, at the
+similarity variable. -/
 theorem deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd (hU : 0 ≤ Uinf) {z : ℝ × ℝ}
     (hx : -x₀ < z.1) (hf : DifferentiableAt ℝ f (blasiusVariable Uinf ν x₀ z))
     (hf' : DifferentiableAt ℝ (deriv f) (blasiusVariable Uinf ν x₀ z)) :
@@ -294,8 +286,8 @@ theorem deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd (hU : 0 ≤ Uinf) 
     (hasDerivAt_blasiusProfile_snd_snd hU hx hf hf').deriv, neg_add_cancel]
 
 /-- **The momentum defect of the Blasius similarity field**:
-`U ∂ₓU + V ∂_yU - ν ∂_y²U = -(U∞² / (x + x₀)) (f′′′(z) + f(z) f′′(z) / 2)`. It holds for every
-function `f`, the derivatives being `0` where they do not exist. -/
+`U ∂ₓU + V ∂_yU - ν ∂_y²U = -(U∞² / (x + x₀)) (f′′′(z) + f(z) f′′(z) / 2)`. It holds for `U∞ ≥ 0`,
+`ν > 0`, `x > -x₀` and every function `f`, the derivatives being `0` where they do not exist. -/
 theorem blasiusProfile_momentum (hU : 0 ≤ Uinf) (hν : 0 < ν) {z : ℝ × ℝ} (hx : -x₀ < z.1) :
     (blasiusProfile Uinf ν x₀ f z).1 * deriv (fun x ↦ (blasiusProfile Uinf ν x₀ f (x, z.2)).1) z.1 +
         (blasiusProfile Uinf ν x₀ f z).2 *
@@ -346,23 +338,6 @@ theorem contDiffOn_blasiusProfile {n : WithTop ℕ∞} (hf : ContDiffOn ℝ (n +
     exact (contDiffOn_const.mul hf₁).prodMk ((hr.div_const 2).mul
       ((hvar.mul hf₁).sub ((hf.of_le le_self_add).comp hvar hmaps)))
 
-/-- If `f′′′` is continuous on `(0, ∞)`, then `∂_y²U` is continuous on `{x > -x₀, y > 0}`. -/
-private theorem continuousOn_deriv_deriv_blasiusProfile_fst_snd (hU : 0 < Uinf) (hν : 0 < ν)
-    (hf : ContinuousOn (iteratedDeriv 3 f) (Ioi 0)) :
-    ContinuousOn
-      (fun z : ℝ × ℝ ↦ deriv (deriv fun y ↦ (blasiusProfile Uinf ν x₀ f (z.1, y)).1) z.2)
-      {z | -x₀ < z.1 ∧ 0 < z.2} := by
-  have hs (z : ℝ × ℝ) (hz : z ∈ {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2}) : 0 < ν * (z.1 + x₀) :=
-    mul_pos hν (neg_lt_iff_pos_add.1 hz.1)
-  have hvar : ContinuousOn (blasiusVariable Uinf ν x₀) {z | -x₀ < z.1 ∧ 0 < z.2} :=
-    (contDiffOn_blasiusVariable (n := 0)).continuousOn.mono fun _ hz ↦
-      (neg_lt_iff_pos_add.1 hz.1).ne'
-  have hc : ContinuousOn (fun z : ℝ × ℝ ↦ Uinf * (Uinf / (ν * (z.1 + x₀)) *
-      iteratedDeriv 3 f (blasiusVariable Uinf ν x₀ z))) {z | -x₀ < z.1 ∧ 0 < z.2} :=
-    continuousOn_const.mul ((continuousOn_const.div (by fun_prop) fun z hz ↦ (hs z hz).ne').mul
-      (hf.comp hvar fun _ hz ↦ blasiusVariable_pos (div_pos hU hν) hz.1 hz.2))
-  exact hc.congr fun z hz ↦ deriv_deriv_blasiusProfile_fst_snd (div_pos hU (hs z hz)).le
-
 /-- **The Blasius similarity field and the Prandtl equations.** Let `U∞, ν > 0`, `x₀ ∈ ℝ` and let
 `f` be of class `C³` on `(0, ∞)`. On `{x > -x₀, y > 0}` the similarity field of `f` is a classical
 solution of the stationary Prandtl equations with constant pressure exactly when
@@ -371,15 +346,6 @@ theorem isStationaryPrandtlSolution_blasiusProfile_iff (hU : 0 < Uinf) (hν : 0 
     (hf : ContDiffOn ℝ 3 f (Ioi 0)) :
     IsStationaryPrandtlSolution ν 0 {z | -x₀ < z.1 ∧ 0 < z.2} (blasiusProfile Uinf ν x₀ f) ↔
       ∀ η, 0 < η → iteratedDeriv 3 f η + f η * iteratedDeriv 2 f η / 2 = 0 := by
-  have hf₁ : ContDiffOn ℝ 2 (deriv f) (Ioi 0) := hf.deriv_of_isOpen isOpen_Ioi (by norm_num)
-  have hf₂ : ContDiffOn ℝ 1 (iteratedDeriv 2 f) (Ioi 0) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-    exact hf₁.deriv_of_isOpen isOpen_Ioi (by norm_num)
-  have hf₃ : ContinuousOn (iteratedDeriv 3 f) (Ioi 0) := by
-    rw [iteratedDeriv_succ]
-    exact hf₂.continuousOn_deriv_of_isOpen isOpen_Ioi le_rfl
-  have hd {η : ℝ} (hη : 0 < η) : DifferentiableAt ℝ (deriv f) η :=
-    (hf₁.contDiffAt (Ioi_mem_nhds hη)).differentiableAt two_ne_zero
   have hpos {z : ℝ × ℝ} (hz : z ∈ {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2}) :
       0 < blasiusVariable Uinf ν x₀ z := blasiusVariable_pos (div_pos hU hν) hz.1 hz.2
   constructor
@@ -389,19 +355,23 @@ theorem isStationaryPrandtlSolution_blasiusProfile_iff (hU : 0 < Uinf) (hν : 0 
       (h.momentum _ ⟨hs, hη⟩)
     simpa [blasiusVariable_mk_div_sub hU.ne' hν.ne', hU.ne', hν.ne'] using hm
   · intro h
-    refine ⟨(isOpen_lt continuous_const continuous_fst).inter
-      (isOpen_lt continuous_const continuous_snd),
-      contDiffOn_blasiusProfile (hf.of_le (by norm_num)), fun z hz ↦ ?_, ?_, fun z hz ↦ ?_,
-      fun z hz ↦ ?_⟩
-    · rw [deriv_blasiusProfile_fst_snd]
-      have h₂ : DifferentiableAt ℝ (iteratedDeriv 2 f) (blasiusVariable Uinf ν x₀ (z.1, z.2)) :=
-        (hf₂.contDiffAt (Ioi_mem_nhds (hpos hz))).differentiableAt one_ne_zero
-      exact ((h₂.comp z.2 hasDerivAt_blasiusVariable_snd.differentiableAt).const_mul _).const_mul _
-    · exact continuousOn_deriv_deriv_blasiusProfile_fst_snd hU hν hf₃
+    have hD : IsOpen {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2} :=
+      (isOpen_lt continuous_const continuous_fst).inter (isOpen_lt continuous_const continuous_snd)
+    have hw : ContDiffOn ℝ 2 (blasiusProfile Uinf ν x₀ f) {z | -x₀ < z.1 ∧ 0 < z.2} :=
+      contDiffOn_blasiusProfile (hf.of_le (by norm_num))
+    -- `∂_yU` is jointly of class `C¹`.
+    have hUy {z : ℝ × ℝ} (hz : z ∈ {z : ℝ × ℝ | -x₀ < z.1 ∧ 0 < z.2}) : ContDiffAt ℝ 1
+        (fun z : ℝ × ℝ ↦ deriv (fun y ↦ (blasiusProfile Uinf ν x₀ f (z.1, y)).1) z.2) z :=
+      (hw.contDiffAt (hD.mem_nhds hz)).fst.contDiffAt_deriv_snd (by norm_num)
+    refine ⟨hD, hw.of_le one_le_two, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+    · exact ((hUy hz).differentiableAt one_ne_zero).comp (f := Prod.mk z.1) z.2 (by fun_prop)
+    · exact ((hUy hz).contDiffAt_deriv_snd (m := 0) (by norm_num)).continuousAt.continuousWithinAt
     · rw [blasiusProfile_momentum hU.le hν hz.1, h _ (hpos hz)]
       simp
-    · exact deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd hU.le hz.1
-        ((hf.contDiffAt (Ioi_mem_nhds (hpos hz))).differentiableAt three_ne_zero) (hd (hpos hz))
+    · have hf₁ : ContDiffOn ℝ 2 (deriv f) (Ioi 0) := hf.deriv_of_isOpen isOpen_Ioi (by norm_num)
+      exact deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd hU.le hz.1
+        ((hf.contDiffAt (Ioi_mem_nhds (hpos hz))).differentiableAt three_ne_zero)
+        ((hf₁.contDiffAt (Ioi_mem_nhds (hpos hz))).differentiableAt two_ne_zero)
 
 /-! ### Blasius functions -/
 
