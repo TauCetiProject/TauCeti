@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.MacLaneCubical.Augmentation
 
+import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 import TauCeti.Algebra.Category.ModuleCat.Adjunctions
 
 /-!
@@ -53,20 +54,15 @@ private theorem map_freeMk_add {M X : ModuleCat.{u} R}
     (hφ : (forget (ModuleCat.{u} R) ⋙ free R).deviation
       (Pi.π (fun _ : Fin 1 → Bool ↦ M) fun _ ↦ false) (Pi.π _ fun _ ↦ true) ≫ φ = 0) (x y : M) :
     φ (freeMk (x + y)) = φ (freeMk x) + φ (freeMk y) := by
-  -- The point `(x, y)` of `M²`, as the image of `1` under a map `R ⟶ M²`.
-  let g (v : Fin 1 → Bool) : of R R ⟶ M :=
-    ofHom (LinearMap.toSpanSingleton R M (bif v 0 then y else x))
-  have hs (v : Fin 1 → Bool) : Pi.π (fun _ : Fin 1 → Bool ↦ M) v (Pi.lift g (1 : R)) =
-      bif v 0 then y else x := by
-    rw [← ModuleCat.comp_apply, limit.lift_π]
-    simp [g]
+  -- The point `(x, y)` of `M²`.
+  let p := (Concrete.productEquiv (fun _ : Fin 1 → Bool ↦ M)).symm fun v ↦ bif v 0 then y else x
   have hd : (forget (ModuleCat.{u} R) ⋙ free R).deviation
       (Pi.π (fun _ : Fin 1 → Bool ↦ M) fun _ ↦ false) (Pi.π _ fun _ ↦ true)
-      (freeMk (Pi.lift g (1 : R))) = freeMk (x + y) - freeMk x - freeMk y := by
-    simp [Functor.deviation_def, hs]
+      (freeMk p) = freeMk (x + y) - freeMk x - freeMk y := by
+    simp [p, Functor.deviation_def]
   have h : φ ((forget (ModuleCat.{u} R) ⋙ free R).deviation
       (Pi.π (fun _ : Fin 1 → Bool ↦ M) fun _ ↦ false) (Pi.π _ fun _ ↦ true)
-      (freeMk (Pi.lift g (1 : R)))) = 0 := by
+      (freeMk p)) = 0 := by
     rw [← ModuleCat.comp_apply, hφ]
     simp
   rwa [hd, map_sub, map_sub, sub_sub, sub_eq_zero] at h
