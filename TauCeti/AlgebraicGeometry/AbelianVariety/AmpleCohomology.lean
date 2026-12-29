@@ -13,11 +13,11 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.SplitVanishing
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.VectorBundle.Trace
-import TauCeti.Data.Int.MulPred
 
 /-!
 # Vanishing of the higher cohomology of a symmetric ample line bundle on an abelian variety
@@ -32,7 +32,8 @@ multiplication `[ℓ]` pulls the symmetric class of `L` back to its `ℓ²`-th p
 `ℓ` is an isogeny of degree `ℓ ^ rank T_ℓ A`, which is invertible in `K`, so the trace of the finite
 locally free morphism `[ℓ]` splits `𝒪_A` off `[ℓ]_* 𝒪_A`
 (`AlgebraicGeometry.Scheme.Hom.traceRetract`). The cohomology of `L` is then a direct summand of
-that of `L ⊗ L^{(ℓ² - 1)n}` for all `n`, which vanishes for `n` large by Serre vanishing
+that of `[ℓ]^* L ≅ L^{ℓ²}`. Iterating, it is a direct summand of the cohomology of `L^{ℓ^{2k}}` for
+all `k`, which vanishes for `k` large by Serre vanishing
 (`InvertibleSheaf.subsingleton_cohomology_of_split_pushforward_of_isAmple`).
 
 ## Main results
@@ -82,11 +83,10 @@ theorem subsingleton_cohomology_of_isAmple_of_symmetric (A : AbelianVariety K)
     have hu : pullback η[A.toOver].left (LineBundleClass.mk L) = 1 :=
       Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
     rw [Nat.sub_add_cancel (Nat.one_le_pow _ _ hℓ.pos), ← zpow_natCast, Nat.cast_pow]
-    change pullback (Hom.toSchemeHom (mulBy A (ℓ : ℤ))) _ = _
+    simp only [g]
     rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_id_left_of_cubeClass_eq_one (cubeClass_eq_one _), pullback_one_point hu,
-      one_zpow, _root_.mul_one, hsym, ← zpow_add,
-      Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
+      pullback_zpow_of_cubeClass_eq_one_of_symmetric (cubeClass_eq_one _) hu hsym,
+      Over.id_left, pullback_id]
   have : IsProper A.toOver.hom := A.isProper
   refine InvertibleSheaf.subsingleton_cohomology_of_split_pushforward_of_isAmple L A.toOver.hom g
     (𝟙_ _) split (ℓ ^ 2 - 1) hcube

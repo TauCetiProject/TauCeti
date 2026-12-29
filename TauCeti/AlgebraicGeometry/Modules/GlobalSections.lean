@@ -152,6 +152,15 @@ lemma globalSectionsAction_apply
     globalSectionsAction M r = End.of (globalSectionsSmul M r) :=
   (rfl)
 
+/-- Multiplication by a natural number, viewed as a global function, is the corresponding multiple
+of the identity. -/
+@[simp]
+lemma globalSectionsSmul_natCast
+    (M : X.Modules) (n : ℕ) : globalSectionsSmul M (n : Γ(X, ⊤)) = n • 𝟙 M := by
+  rw [← globalSectionsSmul_one, ← nsmul_one]
+  -- The underlying morphism of `globalSectionsAction M r` is `globalSectionsSmul M r`.
+  exact map_nsmul (End.addEquiv.toAddMonoidHom.comp (globalSectionsAction M).toAddMonoidHom) n 1
+
 /-- If multiplication by a global function is injective, so is multiplication by each of its
 powers. -/
 instance mono_globalSectionsSmul_pow (M : X.Modules) (r : Γ(X, ⊤))

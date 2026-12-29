@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Retract
-public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.MonObj
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
-import TauCeti.CategoryTheory.Monoidal.Pivotal.TraceForm
 
 /-!
 # The dimension of a vector bundle and the trace splitting of a finite locally free morphism
@@ -32,29 +30,27 @@ an open immersion is braided, hence pivotal, so it preserves dimensions, and pul
 inclusions of a trivializing open cover are jointly faithful.
 
 For a finite, flat, finitely presented morphism `f : X ⟶ Y` the direct image `f_* 𝒪_X` is a monoid
-object of vector bundles on `Y`, whose trace form `f_* 𝒪_X ⟶ 𝒪_Y`
-(`TauCeti.MonObj.traceForm`) is the categorical counterpart of the trace of the finite locally free
-algebra `f_* 𝒪_X`. If `f` has constant degree `d` and `d` is invertible on `Y`, then the trace form divided
-by `d` splits the unit `𝒪_Y ⟶ f_* 𝒪_X`, so `𝒪_Y` is a direct summand of `f_* 𝒪_X`
+object of vector bundles on `Y` (`FiniteLocallyFreeSheaf.monObjPushforwardUnit`), whose trace
+`f_* 𝒪_X ⟶ 𝒪_Y` (`TauCeti.MonObj.trace`) is the categorical counterpart of the trace of the finite
+locally free algebra `f_* 𝒪_X`. If `f` has constant degree `d` and `d` is invertible on `Y`, then
+the trace divided by `d` splits the unit `𝒪_Y ⟶ f_* 𝒪_X`, so `𝒪_Y` is a direct summand of `f_* 𝒪_X`
 (`AlgebraicGeometry.Scheme.Hom.traceRetract`).
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.jointlyFaithful_pullback_of_flat`: morphisms
-  of vector bundles are detected after pullback along a jointly surjective family of flat
-  morphisms.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.leftDim_eq_nsmul`: a vector bundle of constant
   rank `d` has dimension `d`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.leftDim_pushforward_unit`: for a finite
   locally free morphism of constant degree `d`, the algebra `f_* 𝒪_X` has dimension `d`.
 * `AlgebraicGeometry.Scheme.Hom.traceRetract`: the trace splitting `𝒪_Y ⟶ f_* 𝒪_X ⟶ 𝒪_Y` of a
-  finite locally free morphism whose degree is constant and invertible on the target.
+  finite locally free morphism whose degree is constant and invertible on the target. Its maps are
+  computed by `AlgebraicGeometry.Scheme.Hom.traceRetract_i` and
+  `AlgebraicGeometry.Scheme.Hom.nsmul_traceRetract_r`.
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory Limits
-open scoped MonObj
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
@@ -66,41 +62,37 @@ variable {X : Scheme.{u}}
 
 /-- **The dimension of a free sheaf is its rank.** The free sheaf `𝒪_X^I` on a finite type `I`
 has categorical dimension `#I`: it is the biproduct of `#I` copies of the unit. -/
+@[simp]
 theorem leftDim_free (I : Type u) [Finite I] :
     leftDim (free X I) = Nat.card I • 𝟙 (𝟙_ (FiniteLocallyFreeSheaf X)) := by
   have := Fintype.ofFinite I
   let P := Scheme.Modules.isFiniteLocallyFree X
-  let ι' (i : I) : 𝟙_ (FiniteLocallyFreeSheaf X) ⟶ free X I := P.homMk ((freeBicone X I).ι i)
-  let π' (i : I) : free X I ⟶ 𝟙_ (FiniteLocallyFreeSheaf X) := P.homMk ((freeBicone X I).π i)
-  have htot : ∑ i, π' i ≫ ι' i = 𝟙 (free X I) := by
-    apply P.ι.map_injective
+  let b : Bicone fun _ : I ↦ 𝟙_ (FiniteLocallyFreeSheaf X) :=
+    { pt := free X I
+      ι := fun i ↦ P.homMk ((freeBicone X I).ι i)
+      π := fun i ↦ P.homMk ((freeBicone X I).π i)
+      ι_π := fun i j ↦ P.ι.map_injective <| by
+        rw [Functor.map_comp, P.ι_map, P.ι_map, ObjectProperty.homMk_hom, ObjectProperty.homMk_hom,
+          (freeBicone X I).ι_π]
+        split_ifs with h
+        · subst h; simp
+        · simp }
+  have hb : b.IsBilimit := isBilimitOfTotal _ <| P.ι.map_injective <| by
     rw [Functor.map_sum, CategoryTheory.Functor.map_id]
+    simp only [b, P.ι_map, ObjectProperty.FullSubcategory.comp_hom]
+    -- The morphisms underlying `P.homMk` are by definition those of `freeBicone X I`.
     exact IsBilimit.total (isBilimitFreeBicone X I)
-  have hself (i : I) : ι' i ≫ π' i = 𝟙 _ := by
-    apply P.ι.map_injective
-    exact ((freeBicone X I).ι_π i i).trans (by simp)
-  calc leftDim (free X I) = ∑ i, leftTrace (π' i ≫ ι' i) := by
-        rw [← leftTrace_id, ← htot, leftTrace_sum]
-    _ = ∑ _i : I, 𝟙 (𝟙_ (FiniteLocallyFreeSheaf X)) := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [leftTrace_comm, hself, leftTrace_id, leftDim_unit]
-    _ = Nat.card I • 𝟙 (𝟙_ (FiniteLocallyFreeSheaf X)) := by
-        rw [Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
+  rw [leftDim_congr (biproduct.uniqueUpToIso _ hb), leftDim_biproduct]
+  simp only [leftDim_unit, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
 
-/-- Morphisms of vector bundles are determined by their pullbacks along a jointly surjective
-family of flat morphisms, for instance along the inclusions of an open cover. -/
-theorem jointlyFaithful_pullback_of_flat {J : Type*} {Z : J → Scheme.{u}} (g : ∀ i, Z i ⟶ X)
-    [∀ i, Flat (g i)] (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) :
-    JointlyFaithful fun i ↦ pullback (g i) where
-  map_injective {E F φ ψ} h := ObjectProperty.hom_ext _ <|
-    (Scheme.Modules.jointlyFaithful_pullback_of_flat g hg).map_injective fun i ↦ by
-      rw [← toModuleHom_map, ← toModuleHom_map, h i]
-
-/-- **The dimension of a vector bundle of constant rank `d` is `d`.** Pullback along the inclusion
-of an open subscheme is braided, hence pivotal, so it preserves dimensions; over a trivializing
-open the bundle is free of rank `d`, and these pullbacks are jointly faithful. -/
+/-- **The dimension of a vector bundle of constant rank `d` is `d`.** If the vector bundle `E` has
+rank `d` at every point, its categorical dimension `leftDim E : 𝒪_X ⟶ 𝒪_X` is multiplication by
+`d`. -/
 theorem leftDim_eq_nsmul (E : FiniteLocallyFreeSheaf X) {d : ℕ} (hE : ∀ x, E.rank x = d) :
     leftDim E = d • 𝟙 (𝟙_ (FiniteLocallyFreeSheaf X)) := by
+  -- Pullback along the inclusion of an open subscheme is braided, hence pivotal, so it preserves
+  -- dimensions; over a trivializing open the bundle is free of rank `d`, and these pullbacks are
+  -- jointly faithful.
   choose U hxU I hI e using fun x ↦
     (Scheme.Modules.isFiniteLocallyFree_iff_forall_exists_iso_free E.obj).mp E.property x
   have hU (x : X) : x ∈ Set.range (U x).ι := by rw [Scheme.Opens.range_ι]; exact hxU x
@@ -123,17 +115,6 @@ theorem leftDim_eq_nsmul (E : FiniteLocallyFreeSheaf X) {d : ℕ} (hE : ∀ x, E
 
 variable {Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
 
-/-- For a finite locally free morphism `f : X ⟶ Y`, the direct image `f_* 𝒪_X` is a monoid
-object of vector bundles on `Y`: its multiplication and unit are those of the algebra of regular
-functions `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`. -/
-noncomputable instance monObjPushforwardUnit :
-    MonObj ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))) :=
-  letI : MonObj ((Scheme.Modules.isFiniteLocallyFree Y).ι.obj
-      ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)))) :=
-    MonObj.ofIso (M := f.pushforwardStructureAlgebra.X)
-      (eqToIso (pushforward_obj_obj f (𝟙_ (FiniteLocallyFreeSheaf X))).symm)
-  (Scheme.Modules.isFiniteLocallyFree Y).fullyFaithfulι.monObj _
-
 /-- For a finite locally free morphism `f` of constant degree `d`, the algebra `f_* 𝒪_X` has
 dimension `d`. -/
 theorem leftDim_pushforward_unit {d : ℕ} (hf : ∀ y, f.finrank y = d) :
@@ -151,6 +132,16 @@ universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
 
+/-- If the degree `d` of `f` is invertible on `Y`, the dimension of `f_* 𝒪_X` is invertible. -/
+private theorem isIso_leftDim_pushforward_unit {d : ℕ} (hf : ∀ y, f.finrank y = d)
+    (hd : IsUnit (d : Γ(Y, ⊤))) :
+    IsIso (leftDim ((FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ _))) := by
+  rw [FiniteLocallyFreeSheaf.leftDim_pushforward_unit f hf,
+    ← isIso_iff_of_reflects_iso _ (Scheme.Modules.isFiniteLocallyFree Y).ι,
+    Functor.map_nsmul, CategoryTheory.Functor.map_id,
+    ← Scheme.Modules.globalSectionsSmul_natCast]
+  exact Scheme.Modules.isIso_globalSectionsSmul_of_isUnit _ hd
+
 /-- **The trace splitting of a finite locally free morphism.** Let `f : X ⟶ Y` be finite, flat
 and locally of finite presentation, of constant degree `d` invertible on `Y`. Then `𝒪_Y` is a
 direct summand of `f_* 𝒪_X`: the unit `𝒪_Y ⟶ f_* 𝒪_X` is split by the trace `f_* 𝒪_X ⟶ 𝒪_Y`
@@ -158,19 +149,35 @@ divided by `d` (`TauCeti.MonObj.unitRetract`), since the trace of `1` is the ran
 noncomputable def traceRetract {d : ℕ} (hf : ∀ y, f.finrank y = d) (hd : IsUnit (d : Γ(Y, ⊤))) :
     Retract (𝟙_ Y.Modules) ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)) :=
   let P := Scheme.Modules.isFiniteLocallyFree Y
-  have : IsIso (leftDim ((FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ _))) := by
-    rw [FiniteLocallyFreeSheaf.leftDim_pushforward_unit f hf, ← isIso_iff_of_reflects_iso _ P.ι,
-      Functor.map_nsmul, CategoryTheory.Functor.map_id]
-    have heq (n : ℕ) :
-        n • 𝟙 (𝟙_ Y.Modules) = Scheme.Modules.globalSectionsSmul (𝟙_ Y.Modules) n := by
-      induction n with
-      | zero => rw [zero_smul, Nat.cast_zero, Scheme.Modules.globalSectionsSmul_zero]
-      | succ n ih => rw [succ_nsmul, ih, Nat.cast_succ, Scheme.Modules.globalSectionsSmul_add,
-          Scheme.Modules.globalSectionsSmul_one]
-    change IsIso (d • 𝟙 (𝟙_ Y.Modules))
-    rw [heq]
-    exact Scheme.Modules.isIso_globalSectionsSmul_of_isUnit _ hd
+  have := isIso_leftDim_pushforward_unit f hf hd
   ((MonObj.unitRetract ((FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ _))).map P.ι).trans
     (Retract.ofIso (eqToIso (FiniteLocallyFreeSheaf.pushforward_obj_obj f _)))
+
+/-- The inclusion of the trace splitting is the canonical unit `𝒪_Y ⟶ f_* 𝒪_X`, the map on regular
+functions induced by `f`. -/
+@[simp]
+theorem traceRetract_i {d : ℕ} (hf : ∀ y, f.finrank y = d) (hd : IsUnit (d : Γ(Y, ⊤))) :
+    (f.traceRetract hf hd).i = SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom :=
+  -- By definition the inclusion is the unit of the vector bundle `f_* 𝒪_X`, followed by the
+  -- identification of its underlying module.
+  ((comp_eqToHom_iff (FiniteLocallyFreeSheaf.pushforward_obj_obj f _) _ _).2
+    (FiniteLocallyFreeSheaf.one_pushforward_unit_hom f)).trans f.pushforwardStructureAlgebra_one
+
+/-- The retraction of the trace splitting is the trace of the algebra `f_* 𝒪_X` divided by `d`:
+multiplied by `d`, it is the trace `TauCeti.MonObj.trace` of `f_* 𝒪_X`. -/
+theorem nsmul_traceRetract_r {d : ℕ} (hf : ∀ y, f.finrank y = d) (hd : IsUnit (d : Γ(Y, ⊤))) :
+    d • (f.traceRetract hf hd).r =
+      eqToHom (FiniteLocallyFreeSheaf.pushforward_obj_obj f _).symm ≫
+        (MonObj.trace ((FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ _))).hom := by
+  let M := (FiniteLocallyFreeSheaf.pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))
+  have hM := FiniteLocallyFreeSheaf.leftDim_pushforward_unit f hf
+  have := isIso_leftDim_pushforward_unit f hf hd
+  have h : d • (MonObj.unitRetract M).r = MonObj.trace M := by
+    rw [MonObj.unitRetract_r, ← Preadditive.nsmul_comp, IsIso.comp_inv_eq, hM,
+      Preadditive.comp_nsmul, Category.comp_id]
+  rw [← h]
+  -- By definition the retraction is that of `MonObj.unitRetract`, preceded by the identification
+  -- of the underlying module of `f_* 𝒪_X`.
+  exact (Preadditive.comp_nsmul _ _ _).symm
 
 end AlgebraicGeometry.Scheme.Hom
