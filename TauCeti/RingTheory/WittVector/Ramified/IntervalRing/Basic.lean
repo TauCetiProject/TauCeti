@@ -56,6 +56,8 @@ uniform and its power-bounded elements form the unit ball.
 
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
+* `TauCeti.RamifiedWittVector.exists_algebraMap_self_pow_mul_coe_eq`: the elements of the dense
+  subring are bounded vectors divided by powers of `π`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing_le_one`: `‖a‖ ≤ 1` for `a : O`;
   `TauCeti.RamifiedWittVector.algebraMap_intervalRing_eq_zero_or_isUnit`: `a` is zero or invertible
   in `B_[r,s]`.
@@ -246,6 +248,16 @@ theorem norm_algebraMap_intervalRing (x : Wᵇ) :
   rw [Completion.algebraMap_def, Completion.norm_coe, IntervalLocalization.norm_algebraMap]
 
 variable {hpow hπ hc hr hs} in
+/-- Every element of the dense subring of `B_[r,s]` is a bounded vector divided by a power of
+`π`. -/
+theorem exists_algebraMap_self_pow_mul_coe_eq (y : IntervalLocalization hpow hπ hc hr hs) :
+    ∃ (w : Wᵇ) (m : ℕ), algebraMap O B π ^ m * (y : B) = algebraMap Wᵇ B w := by
+  obtain ⟨m, w, hw⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) y
+  refine ⟨w, m, ?_⟩
+  rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
+    Completion.algebraMap_def, ← Completion.coe_mul, ← hw, map_pow, mul_comm]
+
+variable {hpow hπ hc hr hs} in
 /-- The image of `O` in `B_[r,s]` lies in the unit ball. -/
 theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
   have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
@@ -306,15 +318,17 @@ variable {hpow hπ hc hr hs} in
 `π`, or it is divisible by all powers of `π`. -/
 theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
     algebraMap O B a = 0 ∨ IsUnit (algebraMap O B a) := by
-  by_cases h : FiniteMultiplicity π a
-  · obtain ⟨x, hx, hπx⟩ := h.exists_eq_pow_mul_and_not_dvd
-    have hx' : IsUnit x := (TauCeti.IsLocalRing.isUnit_iff_not_dvd Fact.out).2 hπx
-    rw [hx, map_mul, map_pow]
-    exact .inr (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow
-      _).mul (hx'.map _))
-  · refine .inl (norm_le_zero_iff.1 (ge_of_tendsto' (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le
+  by_cases h : ∃ n, a ∉ maximalIdeal O ^ n
+  · obtain ⟨n, hn⟩ := h
+    obtain ⟨x, k, hx, -, rfl⟩ :=
+      TauCeti.IsLocalRing.exists_isUnit_mul_pow_eq_of_notMem (ϖ := π) Fact.out hn
+    rw [map_mul, map_pow]
+    exact .inr ((hx.map _).mul
+      ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow k))
+  · push Not at h
+    refine .inl (norm_le_zero_iff.1 (ge_of_tendsto' (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le
       hc.2) fun n ↦ ?_))
-    obtain ⟨x, rfl⟩ := FiniteMultiplicity.not_iff_forall.1 h n
+    obtain ⟨x, rfl⟩ := (TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd (ϖ := π) Fact.out).1 (h n)
     rw [map_mul, map_pow, norm_algebraMap_self_pow_mul_intervalRing]
     exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (norm_algebraMap_intervalRing_le_one x)
 

@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
-import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -77,7 +76,6 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
   (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
   (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
 
-local notation "L" => IntervalLocalization hpow hπ hc hr hs
 local notation "B" => IntervalRing hpow hπ hc hr hs
 
 /-- The Teichmüller representatives, in the bounded vectors. -/
@@ -280,7 +278,7 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
     (b : B) {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
-  obtain ⟨x, N, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) y
+  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
   rw [dist_eq_norm] at hy
   have hcN := pow_pos hc.1 N
   -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
@@ -294,13 +292,6 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   let S := Finset.Ico (-N : ℤ) (n - N)
   refine ⟨S, (S : Set ℤ).indicator e, fun i hi ↦
     Set.indicator_of_notMem (mt Finset.mem_coe.1 hi) e, ?_⟩
-  have hmk : algebraMap O B π ^ N * ((IsLocalization.mk' L x
-      (Submonoid.pow (algebraMap O Wᵇ π) N) : L) : B) = algebraMap Wᵇ B x := by
-    rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
-      Completion.algebraMap_def, ← Completion.coe_mul]
-    refine congrArg _ ?_
-    simpa only [Submonoid.pow_apply] using
-      IsLocalization.mk'_spec' L x (Submonoid.pow (algebraMap O Wᵇ π) N)
   have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) e N n
   simp only [he] at hsum
@@ -308,10 +299,8 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
     ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
   refine lt_of_mul_lt_mul_left ?_ hcN.le
-  have hdiff : algebraMap O B π ^ N * (((IsLocalization.mk' L x
-      (Submonoid.pow (algebraMap O Wᵇ π) N) : L) : B) - ∑ j ∈ S, t j (e j)) =
-      algebraMap Wᵇ B z := by
-    rw [mul_sub, hmk, hsum, ← map_sub, sub_eq_of_eq_add' hxz.symm]
+  have hdiff : algebraMap O B π ^ N * ((y : B) - ∑ j ∈ S, t j (e j)) = algebraMap Wᵇ B z := by
+    rw [mul_sub, hxy, hsum, ← map_sub, sub_eq_of_eq_add' hxz.symm]
   rw [← norm_algebraMap_self_pow_mul_intervalRing, hdiff, norm_algebraMap_intervalRing]
   calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
       ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
