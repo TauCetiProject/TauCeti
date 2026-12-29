@@ -22,13 +22,14 @@ We compute the trace coordinates `(tr A, tr B, tr (A B))` of some pairs in `SL�
 * The pair `(!![1, 1; 0, 1], 1)` has the same coordinates as the identity pair, hence the same
   values on all polynomials in them, but it is not conjugate to the identity pair over a nontrivial
   ring (`TauCeti.TraceCoordinatesExample.evalSL2Pair_unipotent_one` and
-  `TauCeti.TraceCoordinatesExample.conjSL_one_ne_unipotent`). So trace coordinates generate the
+  `TauCeti.TraceCoordinatesExample.conjAct_one_ne_unipotent`). So trace coordinates generate the
   invariant functions, but they do not classify pairs up to conjugation.
 -/
 
 public section
 
 open Matrix
+open Matrix.SpecialLinearGroup (toGLExtension)
 open scoped MatrixGroups
 
 namespace TauCeti.TraceCoordinatesExample
@@ -77,8 +78,8 @@ theorem evalSL2Pair_unipotent_one :
 
 /-- Over a nontrivial ring, no conjugate of the identity is the unipotent matrix `!![1, 1; 0, 1]`.
 In particular, the pairs `(1, 1)` and `(!![1, 1; 0, 1], 1)` are not conjugate. -/
-theorem conjSL_one_ne_unipotent [Nontrivial R] (P : GL (Fin 2) R) :
-    GeneralLinearGroup.conjSL P 1 ≠ upper R := by
+theorem conjAct_one_ne_unipotent [Nontrivial R] (P : GL (Fin 2) R) :
+    (toGLExtension (Fin 2) R).conjAct P 1 ≠ upper R := by
   rw [map_one]
   intro h
   simpa using congrArg (fun A : SL(2, R) ↦ A 0 1) h

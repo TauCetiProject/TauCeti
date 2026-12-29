@@ -35,6 +35,7 @@ those `f` whose image under the coaction is `f ⊗ 1`.
 public section
 
 open CategoryTheory Matrix WithConv TauCeti.ComoduleAlgebra
+open Matrix.SpecialLinearGroup (toGLExtension)
 open scoped TensorProduct MatrixGroups
 
 namespace TauCeti
@@ -63,19 +64,23 @@ noncomputable def sl2PairCorepresentableBy :
     rfl
 
 /-- Conjugation of pairs by the matrix of a point commutes with a change of the value algebra. -/
-private theorem map_conjSL_pair {S T : CommAlgCat.{u} R} (f : S ⟶ T) (p : (sl2PairFunctor R).obj S)
+private theorem map_conjAct_pair {S T : CommAlgCat.{u} R} (f : S ⟶ T) (p : (sl2PairFunctor R).obj S)
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R 2 →ₐ[R] S)) :
-    (sl2PairFunctor R).map f (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.1,
-        GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.2) =
-      (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
-        ((sl2PairFunctor R).map f p).1,
-      GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
-        ((sl2PairFunctor R).map f p).2) := by
+    (sl2PairFunctor R).map f
+        ((toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.1,
+          (toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.2) =
+      ((toGLExtension (Fin 2) T).conjAct
+          (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
+          ((sl2PairFunctor R).map f p).1,
+        (toGLExtension (Fin 2) T).conjAct
+          (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
+          ((sl2PairFunctor R).map f p).2) := by
   have h (A : SL(2, S)) : SpecialLinearGroup.map (f.hom : S →+* T)
-      (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ A) =
-      GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
+      ((toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ A) =
+      (toGLExtension (Fin 2) T).conjAct (GeneralLinear.pointsMulEquiv 2 (AlgHom.mapValue f.hom g))⁻¹
         (SpecialLinearGroup.map (f.hom : S →+* T) A) := by
-    rw [GeneralLinearGroup.map_conjSL, GeneralLinear.pointsMulEquiv_mapValue, map_inv]
+    rw [SpecialLinearGroup.map_toGLExtension_conjAct, GeneralLinear.pointsMulEquiv_mapValue,
+      map_inv]
   exact Prod.ext (h p.1) (h p.2)
 
 /-- The right action of `GL₂` on `SL₂ × SL₂` by simultaneous conjugation. The point `P` sends the
@@ -83,11 +88,12 @@ pair `(A, B)` to `(P⁻¹ A P, P⁻¹ B P)`. -/
 noncomputable def sl2PairConjugationAction :
     NaturalAction R (GeneralLinear.coordinateHopfAlgebra R 2) (SL2PairCoord R) :=
   .ofCorepresentableBy (sl2PairCorepresentableBy R)
-    (fun _ p g ↦ (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.1,
-      GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.2))
+    (fun S p g ↦
+      ((toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.1,
+        (toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ p.2))
     (fun _ p ↦ by simp only [map_one, inv_one, MulAut.one_apply]; rfl)
     (fun _ p g h ↦ by simp only [map_mul, _root_.mul_inv_rev, MulAut.mul_apply]; rfl)
-    (map_conjSL_pair R)
+    (map_conjAct_pair R)
 
 variable {R}
 
@@ -96,14 +102,15 @@ variable {R}
 theorem sl2PairConjugationAction_act_evalSL2Pair {S : Type u} [CommRing S] [Algebra R S]
     (A B : SL(2, S)) (g : WithConv (GeneralLinear.coordinateHopfAlgebra R 2 →ₐ[R] S)) :
     (sl2PairConjugationAction R).act (evalSL2Pair R A B) g =
-      evalSL2Pair R (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ A)
-        (GeneralLinearGroup.conjSL (GeneralLinear.pointsMulEquiv 2 g)⁻¹ B) := by
+      evalSL2Pair R
+        ((toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ A)
+        ((toGLExtension (Fin 2) S).conjAct (GeneralLinear.pointsMulEquiv 2 g)⁻¹ B) := by
   apply (evalSL2PairEquiv R S).symm.injective
   refine (NaturalAction.homEquiv_ofCorepresentableBy_act (sl2PairCorepresentableBy R) _ _ _
-    (map_conjSL_pair R)
+    (map_conjAct_pair R)
     (S := .of R S) (CommAlgCat.ofHom (evalSL2Pair R A B)) g).trans ?_
-  change (GeneralLinearGroup.conjSL _ ((evalSL2PairEquiv R S).symm (evalSL2Pair R A B)).1,
-    GeneralLinearGroup.conjSL _ ((evalSL2PairEquiv R S).symm (evalSL2Pair R A B)).2) = _
+  change ((toGLExtension (Fin 2) S).conjAct _ ((evalSL2PairEquiv R S).symm (evalSL2Pair R A B)).1,
+    (toGLExtension (Fin 2) S).conjAct _ ((evalSL2PairEquiv R S).symm (evalSL2Pair R A B)).2) = _
   simp only [evalSL2PairEquiv_symm_apply, map_evalSL2Pair_fst, map_evalSL2Pair_snd]
 
 /-- A function on `SL₂ × SL₂` is invariant under simultaneous conjugation by `GL₂` if and only if

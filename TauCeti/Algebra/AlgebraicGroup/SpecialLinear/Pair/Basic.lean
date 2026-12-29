@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.SpecialLinear
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
 
 /-!
 # Pairs of determinant-one two-by-two matrices
@@ -47,6 +47,7 @@ of invariants.
 public section
 
 open Matrix WithConv
+open Matrix.SpecialLinearGroup (toGLExtension)
 open scoped TensorProduct MatrixGroups
 
 namespace TauCeti
@@ -243,15 +244,15 @@ end
 `GL(2, S)`. -/
 def IsGL2ConjugationInvariant (f : SL2PairCoord R) : Prop :=
   ∀ (S : Type u) [CommRing S] [Algebra R S] (P : GL (Fin 2) S) (A B : SL(2, S)),
-    evalSL2Pair R (GeneralLinearGroup.conjSL P A) (GeneralLinearGroup.conjSL P B) f =
-      evalSL2Pair R A B f
+    evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
+      ((toGLExtension (Fin 2) S).conjAct P B) f = evalSL2Pair R A B f
 
 /-- The defining property of invariant functions: equal values at conjugate pairs. -/
 theorem isGL2ConjugationInvariant_iff {f : SL2PairCoord R} :
     IsGL2ConjugationInvariant f ↔
       ∀ (S : Type u) [CommRing S] [Algebra R S] (P : GL (Fin 2) S) (A B : SL(2, S)),
-        evalSL2Pair R (GeneralLinearGroup.conjSL P A) (GeneralLinearGroup.conjSL P B) f =
-          evalSL2Pair R A B f :=
+        evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
+          ((toGLExtension (Fin 2) S).conjAct P B) f = evalSL2Pair R A B f :=
   Iff.rfl
 
 variable (R) in
@@ -269,18 +270,19 @@ theorem mem_gl2ConjugationInvariants {f : SL2PairCoord R} :
   Iff.rfl
 
 /-- The trace coordinates do not change when a pair is conjugated. -/
-theorem evalSL2Pair_conjSL_integralTraceMap {S : Type v} [CommRing S] [Algebra R S]
+theorem evalSL2Pair_conjAct_integralTraceMap {S : Type v} [CommRing S] [Algebra R S]
     (P : GL (Fin 2) S) (A B : SL(2, S)) (p : MvPolynomial (Fin 3) R) :
-    evalSL2Pair R (GeneralLinearGroup.conjSL P A) (GeneralLinearGroup.conjSL P B)
-      (integralTraceMap R p) = evalSL2Pair R A B (integralTraceMap R p) := by
+    evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
+      ((toGLExtension (Fin 2) S).conjAct P B) (integralTraceMap R p) =
+      evalSL2Pair R A B (integralTraceMap R p) := by
   rw [evalSL2Pair_integralTraceMap, evalSL2Pair_integralTraceMap, ← map_mul,
-    GeneralLinearGroup.trace_conjSL, GeneralLinearGroup.trace_conjSL,
-    GeneralLinearGroup.trace_conjSL]
+    SpecialLinearGroup.trace_toGLExtension_conjAct, SpecialLinearGroup.trace_toGLExtension_conjAct,
+    SpecialLinearGroup.trace_toGLExtension_conjAct]
 
 /-- Polynomials in the trace coordinates are invariant. -/
 theorem isGL2ConjugationInvariant_integralTraceMap (p : MvPolynomial (Fin 3) R) :
     IsGL2ConjugationInvariant (integralTraceMap R p) :=
-  fun _ _ _ P A B ↦ evalSL2Pair_conjSL_integralTraceMap P A B p
+  fun _ _ _ P A B ↦ evalSL2Pair_conjAct_integralTraceMap P A B p
 
 /-- Polynomials in the trace coordinates are invariant, as an inclusion of subalgebras. -/
 theorem range_integralTraceMap_le :

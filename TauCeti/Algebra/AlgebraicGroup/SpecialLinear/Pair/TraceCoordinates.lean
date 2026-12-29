@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pair.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Injective
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import Mathlib.Algebra.MvPolynomial.Equiv
@@ -53,7 +54,7 @@ has trace coordinates `(ζ + ζ⁻¹, y, z)`.
 * `TauCeti.integralTraceMap_injective`: the trace coordinates are algebraically independent.
 * `TauCeti.range_integralTraceMap`: they generate the ring of invariant functions.
 * `TauCeti.integral_trace_coordinates`: both statements together.
-* `TauCeti.IsGL2ConjugationInvariant.evalSL2Pair_conjSL`: invariance over algebras in every
+* `TauCeti.IsGL2ConjugationInvariant.evalSL2Pair_conjAct`: invariance over algebras in every
   universe.
 
 ## References
@@ -65,6 +66,7 @@ has trace coordinates `(ζ + ζ⁻¹, y, z)`.
 public section
 
 open Matrix LaurentPolynomial
+open Matrix.SpecialLinearGroup (toGLExtension)
 open scoped MatrixGroups nonZeroDivisors
 
 namespace TauCeti
@@ -90,10 +92,10 @@ theorem IsGL2ConjugationInvariant.evalSL2Pair_eq_of_mul_eq_mul {f : SL2PairCoord
       (RingHom.map_det (φ : S →+* Localization.Away P.det) P).symm
     exact h ▸ IsLocalization.Away.algebraMap_isUnit P.det
   have conj {X X' : SL(2, S)} (h : P * X = X' * P) :
-      GeneralLinearGroup.conjSL (GeneralLinearGroup.mk'' (P.map φ) hdet)
+      (toGLExtension (Fin 2) _).conjAct (GeneralLinearGroup.mk'' (P.map φ) hdet)
           (SpecialLinearGroup.map (φ : S →+* Localization.Away P.det) X) =
         SpecialLinearGroup.map (φ : S →+* Localization.Away P.det) X' :=
-    GeneralLinearGroup.conjSL_eq_iff.mpr <| by
+    SpecialLinearGroup.toGLExtension_conjAct_eq_iff.mpr <| by
       have h' := congrArg (fun M : Matrix (Fin 2) (Fin 2) S ↦ M.map φ) h
       rw [Matrix.map_mul, Matrix.map_mul] at h'
       exact h'
@@ -223,7 +225,8 @@ private theorem evalSL2Pair_universal_integralTraceMap (p : MvPolynomial (Fin 3)
 theorem integralTraceMap_injective : Function.Injective (integralTraceMap R) := by
   intro p q h
   apply (MvPolynomial.finSuccEquiv R 2).injective
-  apply eval₂_add_T_neg_injective
+  apply eval₂_C_T_add_C_mul_T_neg_add_C_injective 1 0
+  simp only [map_one, one_mul, map_zero, add_zero]
   rw [← evalSL2Pair_universal_integralTraceMap, h, evalSL2Pair_universal_integralTraceMap]
 
 /-- Every pair in normal form is a specialization of the universal one. -/
@@ -453,13 +456,13 @@ theorem integral_trace_coordinates :
 
 /-- The values of an invariant function at conjugate pairs agree over `R`-algebras in every
 universe, not only in the universe over which invariance is defined. -/
-theorem IsGL2ConjugationInvariant.evalSL2Pair_conjSL {f : SL2PairCoord R}
+theorem IsGL2ConjugationInvariant.evalSL2Pair_conjAct {f : SL2PairCoord R}
     (hf : IsGL2ConjugationInvariant f) {S : Type v} [CommRing S] [Algebra R S] (P : GL (Fin 2) S)
     (A B : SL(2, S)) :
-    evalSL2Pair R (GeneralLinearGroup.conjSL P A) (GeneralLinearGroup.conjSL P B) f =
-      evalSL2Pair R A B f := by
+    evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
+      ((toGLExtension (Fin 2) S).conjAct P B) f = evalSL2Pair R A B f := by
   obtain ⟨p, rfl⟩ := hf.exists_integralTraceMap_eq
-  exact evalSL2Pair_conjSL_integralTraceMap P A B p
+  exact evalSL2Pair_conjAct_integralTraceMap P A B p
 
 variable (R) in
 /-- The trace-coordinate isomorphism from the polynomial ring in three variables to the ring of
