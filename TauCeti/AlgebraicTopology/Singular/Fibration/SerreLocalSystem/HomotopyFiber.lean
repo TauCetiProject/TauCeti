@@ -22,8 +22,8 @@ This compares the monodromy on the whole fundamental groupoid, with no lifting f
 the original fibration. The bridge is the endpoint fibration of the mapping-path replacement,
 whose explicit lifting function realises concatenation.
 
-See A. Hatcher, *Algebraic Topology*, §§3.H and 4.2, for local coefficients and the comparison
-of fibres with homotopy fibres.
+See A. Hatcher, *Algebraic Topology*, §3.H for local coefficients and §4.3, Proposition 4.65,
+for the comparison of fibres with homotopy fibres.
 -/
 
 public noncomputable section
@@ -49,17 +49,9 @@ theorem fiberHomologyTransport_comp_map_ofFiber {x y : B} (γ : Path x y) :
         ((singularHomologyFunctor (ModuleCat.{u} R) n).obj M).map
           (TopCat.ofHom (MappingPathFiber.transport p.hom γ)) := by
   let q := TopCat.ofHom (MappingPathSpace.endpoint p.hom)
-  have hq : serreFibrations q :=
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} p.hom).mem_serreFibrations
-  let sq : CommSq (TopCat.ofHom (MappingPathSpace.incl p.hom)) p q (𝟙 B) :=
-    ⟨TopCat.ext fun e ↦ ContinuousMap.congr_fun (MappingPathSpace.endpoint_comp_incl p.hom) e⟩
+  have hq := MappingPathSpace.mem_serreFibrations_endpoint p.hom
   let e (b : B) : TopCat.of (MappingPathFiber p.hom b) ≅ q.fiber b :=
     TopCat.isoOfHomeo (MappingPathFiber.endpointHomeomorph p.hom b)
-  have he (b : B) :
-      TopCat.ofHom (MappingPathFiber.ofFiber p.hom b) ≫ (e b).hom = sq.fiberMap b := by
-    ext z : 1
-    exact Subtype.ext ((MappingPathFiber.endpointHomeomorph_ofFiber_val p.hom b z).trans
-      (sq.fiberMap_apply_coe b z).symm)
   have ht : TopCat.ofHom (MappingPathFiber.transport p.hom γ) ≫ (e y).hom =
       (e x).hom ≫ fiberTransport (p := q) (MappingPathSpace.endpointLiftingFunction p.hom) γ := by
     apply TopCat.hom_ext
@@ -70,12 +62,14 @@ theorem fiberHomologyTransport_comp_map_ofFiber {x y : B} (γ : Path x y) :
   -- Use naturality for the square into the endpoint fibration, identifying its fibres
   -- with the mapping-path fibres by e.
   rw [← cancel_mono (F.map (e y).hom)]
-  have h := fiberHomologyTransport_naturality hp M n sq hq γ
+  have h := fiberHomologyTransport_naturality hp M n p.commSq_mappingPathIncl hq γ
+  -- The base map (𝟙 B).hom unfolds to ContinuousMap.id, so Path.map_id applies
+  -- and the fibres over (𝟙 B) x and x also agree in the final application of h.
   have hγ : γ.map (𝟙 B : B ⟶ B).hom.continuous = γ := Path.map_id γ
   rw [hγ] at h
-  simp only [F, Category.assoc, ← Functor.map_comp, he, ht]
+  simp only [F, Category.assoc, ← Functor.map_comp, ht, e, p.ofFiber_comp_endpointHomeomorph]
   rw [← Category.assoc, F.map_comp _ (fiberTransport (p := q)
-    (MappingPathSpace.endpointLiftingFunction p.hom) γ), he,
+    (MappingPathSpace.endpointLiftingFunction p.hom) γ), p.ofFiber_comp_endpointHomeomorph,
     ← fiberHomologyTransport_eq_singularHomologyMap_fiberTransport hq M n
       (MappingPathSpace.endpointLiftingFunction p.hom) γ]
   exact h

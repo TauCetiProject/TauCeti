@@ -28,8 +28,8 @@ the induced morphisms via the trace on the base. For a functor inverting weak eq
 homotopy-cartesian squares give isomorphisms of local systems.
 
 The construction uses `TauCeti.MappingPathFiber.transport` and the mapping-path fibre criterion
-for homotopy-cartesian squares. For the interpretation of transport as local coefficients see
-A. Hatcher, *Algebraic Topology*, §§3.H and 4.2.
+for homotopy-cartesian squares. See A. Hatcher, *Algebraic Topology*, §3.H for local coefficients
+and §4.3, Proposition 4.61, for transport between fibres.
 -/
 
 public noncomputable section
@@ -81,7 +81,9 @@ theorem homotopyFiberLocalSystem_map_mk {x y : FundamentalGroupoid B} (γ : Path
       (p.homotopyFiberLocalSystemObjIso F hF x).hom ≫
         F.map (TopCat.ofHom (MappingPathFiber.transport p γ)) ≫
           (p.homotopyFiberLocalSystemObjIso F hF y).inv := by
-  simp [homotopyFiberLocalSystem, homotopyFiberLocalSystemObjIso]
+  simp only [homotopyFiberLocalSystemObjIso, homotopyFiberLocalSystem, Iso.refl_hom, Iso.refl_inv,
+    Category.id_comp, Category.comp_id]
+  -- On the class of γ, Quotient.lift evaluates the transport on γ itself.
   rfl
 
 variable {G : TopCat.{u} ⥤ D}
@@ -94,6 +96,9 @@ def homotopyFiberLocalSystemMapCoeff (η : F ⟶ G) :
   app b := η.app (TopCat.of (MappingPathFiber p b.as))
   naturality {x y} q := by
     induction q using Path.Homotopic.Quotient.ind with | mk γ =>
+    rw [homotopyFiberLocalSystem_map_mk, homotopyFiberLocalSystem_map_mk]
+    simp only [homotopyFiberLocalSystemObjIso, homotopyFiberLocalSystem, Iso.refl_hom, Iso.refl_inv,
+      Category.id_comp, Category.comp_id]
     exact η.naturality (TopCat.ofHom (MappingPathFiber.transport p γ))
 
 /-- The coefficient map acts componentwise on the homotopy fibres. -/
@@ -156,8 +161,9 @@ theorem homotopyFiberLocalSystemMap_app (b : FundamentalGroupoid B) :
       (p.homotopyFiberLocalSystemObjIso F hF b).hom ≫
         F.map (TopCat.ofHom (H.mappingPathFiberSqMap b.as)) ≫
           (p'.homotopyFiberLocalSystemObjIso F hF (.mk (g b.as))).inv := by
-  simp [homotopyFiberLocalSystemMap, homotopyFiberLocalSystemObjIso, homotopyFiberLocalSystem,
-    FundamentalGroupoid.map]
+  simp only [homotopyFiberLocalSystemObjIso, homotopyFiberLocalSystem, Iso.refl_hom, Iso.refl_inv,
+    Category.id_comp, Category.comp_id]
+  -- Pullback along FundamentalGroupoid.map g evaluates the target fibre at g b.as.
   rfl
 
 /-- On a strictly commutative square the constant homotopy gives the ordinary map of
@@ -201,7 +207,7 @@ theorem homotopyFiberLocalSystemMap_pasteHoriz_app
 
 /-- The map associated to a square commutes with changes of the functor on fibres. -/
 @[reassoc]
-theorem homotopyFiberLocalSystemMap_naturality {G : TopCat.{u} ⥤ D}
+theorem homotopyFiberLocalSystemMap_naturality_coeff {G : TopCat.{u} ⥤ D}
     (hG : ∀ ⦃X Y : TopCat.{u}⦄ ⦃f g : X ⟶ Y⦄, f.hom.Homotopic g.hom → G.map f = G.map g)
     (η : F ⟶ G) :
     H.homotopyFiberLocalSystemMap F hF ≫
@@ -209,7 +215,11 @@ theorem homotopyFiberLocalSystemMap_naturality {G : TopCat.{u} ⥤ D}
           (p'.homotopyFiberLocalSystemMapCoeff F hF hG η) =
       p.homotopyFiberLocalSystemMapCoeff F hF hG η ≫ H.homotopyFiberLocalSystemMap G hG := by
   ext b
-  exact η.naturality (TopCat.ofHom (H.mappingPathFiberSqMap b.as))
+  -- The target functor is pulled back along the map of fundamental groupoids.
+  erw [NatTrans.comp_app, NatTrans.comp_app]
+  simp only [Functor.whiskerLeft_app, homotopyFiberLocalSystemMap_app,
+    homotopyFiberLocalSystemMapCoeff_app, Functor.comp_obj, FundamentalGroupoid.map,
+    Category.assoc, Iso.inv_hom_id_assoc, NatTrans.naturality_assoc]
 
 /-- Homotopy base change for the local system of a functor inverting weak equivalences. -/
 theorem isIso_homotopyFiberLocalSystemMap (h : H.IsHomotopyCartesian)
@@ -217,6 +227,8 @@ theorem isIso_homotopyFiberLocalSystemMap (h : H.IsHomotopyCartesian)
     IsIso (H.homotopyFiberLocalSystemMap F hF) := by
   rw [NatTrans.isIso_iff_isIso_app]
   intro b
+  simp only [homotopyFiberLocalSystemMap_app, Functor.comp_obj, FundamentalGroupoid.map,
+    isIso_comp_left_iff, isIso_comp_right_iff]
   exact hW (TopCat.ofHom (H.mappingPathFiberSqMap b.as))
     ((TauCeti.TopCat.mem_weakEquivalences_iff _).mpr
       ((H.isHomotopyCartesian_iff_forall_mappingPathFiber.mp h) b.as))
