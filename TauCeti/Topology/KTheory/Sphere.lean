@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Analysis.CStarAlgebra.ContinuousMap.CircleKTheory
-public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.KTheory.Clutching
 public import TauCeti.Topology.KTheory.Reduced
@@ -60,15 +59,6 @@ open CategoryTheory DualNumber Matrix OnePoint
 namespace TauCeti
 
 open FiniteRankAtlas
-
-/-- The coordinate function `z ↦ z` of the circle, as an invertible continuous function. -/
-noncomputable def circleCoordinateUnit : C(Circle, ℂ)ˣ :=
-  Unitary.toUnits ⟨Circle.coordinate, Circle.coordinate_mem_unitary⟩
-
-/-- The underlying function of the unit `z` is the coordinate function. -/
-@[simp] theorem coe_circleCoordinateUnit :
-    (circleCoordinateUnit : C(Circle, ℂ)) = Circle.coordinate :=
-  (rfl)
 
 /-- The line bundle over `S² = ℂ ∪ {∞}` clutched by the function `z ↦ z` on the circle, from the
 unit disc `D₀` about `0` to the unit disc `D∞` about `∞`. -/
@@ -142,8 +132,8 @@ theorem sphereClutchingHom_injective : Function.Injective sphereClutchingHom :=
 /-- **The Bott class has infinite order** in `K⁰(S²)`. -/
 theorem zsmul_sphereBottClass_eq_zero_iff {n : ℤ} : n • sphereBottClass = 0 ↔ n = 0 := by
   obtain ⟨x, rfl⟩ := circleKOneEquiv.surjective n
-  rw [← ofAdd_eq_one, ← ofMul_toMul x, ← sphereClutchingHom_unitalEquiv,
-    map_eq_one_iff _ sphereClutchingHom_injective, EmbeddingLike.map_eq_one_iff,
+  rw [← ofAdd_eq_one, ← ofMul_toMul x, ← sphereClutchingHom_unitalEquiv]
+  simp only [map_eq_one_iff _ sphereClutchingHom_injective, EmbeddingLike.map_eq_one_iff,
     EmbeddingLike.map_eq_zero_iff, ofMul_eq_zero]
 
 /-- Every class of `K⁰(S²)` is `n + k β` for integers `n` and `k`. -/

@@ -116,19 +116,6 @@ of their composites with `f`. -/
   hom_ext fun x ↦ (fiberMap_pullbackMap f _ x).trans <|
     (fiberMap_trivialMatrixHom M (f x)).trans (fiberMap_trivialMatrixHom (M.map (·.comp f)) x).symm
 
-/-- The Kronecker product of two operators given by matrices is given by the Kronecker product of
-the matrices. -/
-private theorem kronecker_apply_eq_mulVec {f : (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)}
-    {g : (Fin p → 𝕜) →L[𝕜] (Fin q → 𝕜)} {M : Matrix (Fin n) (Fin m) 𝕜}
-    {N : Matrix (Fin q) (Fin p) 𝕜} (hf : ∀ v, f v = M *ᵥ v) (hg : ∀ v, g v = N *ᵥ v)
-    (v : Fin (m * p) → 𝕜) :
-    f.kronecker g v = reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N) *ᵥ v := by
-  ext k
-  obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective k
-  simp only [ContinuousLinearMap.kronecker_apply, hf, hg, mulVec, dotProduct, reindex_apply,
-    submatrix_apply, Equiv.symm_apply_apply, ← finProdFinEquiv.sum_comp, Fintype.sum_prod_type,
-    kronecker_apply, Finset.mul_sum, mul_assoc]
-
 /-- The tensor product of the morphisms of two matrices of functions is the morphism of their
 Kronecker product, under the identification of a tensor product of trivial bundles with a trivial
 bundle. -/
@@ -149,7 +136,7 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
     (hT _ _ x _).trans <| Eq.trans ?_ (LinearMap.congr_fun (fiberMap_comp _ _ x) v).symm
   refine ((Hom.fiberCLM_apply _ x v).symm.trans
     (DFunLike.congr_fun (fiberCLM_tensorHom _ _ x) v)).trans <|
-      (kronecker_apply_eq_mulVec (f := (trivialMatrixHom M).fiberCLM x)
+      (ContinuousLinearMap.kronecker_apply_eq_mulVec (f := (trivialMatrixHom M).fiberCLM x)
         (g := (trivialMatrixHom N).fiberCLM x) (M := M.map (· x)) (N := N.map (· x))
         (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
           (LinearMap.congr_fun (fiberMap_trivialMatrixHom M x) w))

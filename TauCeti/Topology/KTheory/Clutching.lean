@@ -10,6 +10,8 @@ public import TauCeti.Topology.KTheory.Ring
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Tensor
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Homotopy
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+import TauCeti.Topology.Category.TopCat.Normal
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 
 /-!
@@ -23,11 +25,11 @@ identity component, and is additive in it. This is the clutching homomorphism
 `TauCeti.TopologicalKZero.clutchingHom`, the boundary map of Mayer–Vietoris type of the square,
 with transition from `A` to `B`.
 
-For compact normal `X`, its kernel consists of the classes of the matrices that are stably a product
-of a matrix extending to `B` and one extending to `A`. Any two classes in its image have product
-zero. If `A` and `B` are contractible, for instance the cones of a suspension, then for complex
-scalars the clutching homomorphism is injective, and if moreover `X` is connected and `B` is
-paracompact, every class of `K⁰(X)` is an integer plus a class in its image.
+For compact `X`, its kernel consists of the classes of the matrices that are stably a product of a
+matrix extending to `B` and one extending to `A`. Any two classes in its image have product zero. If
+`A` and `B` are contractible, for instance the cones of a suspension, then for complex scalars the
+clutching homomorphism is injective, and if moreover `X` is connected and `B` is paracompact, every
+class of `K⁰(X)` is an integer plus a class in its image.
 
 ## Main definitions
 
@@ -93,11 +95,6 @@ variable [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
   obtain ⟨e⟩ := nonempty_matrixClutching_kroneckerHom_iso sq hm u v
   rw [SplitK0.of_congr e, of_tensor]
 
-end Classes
-
-variable [R1Space A] [ParacompactSpace A] [RegularSpace B] [CompactSpace S]
-  (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
-
 /-- The class of the bundle clutched by a product of matrices of size `n`, up to the trivial bundle
 of rank `n`, is the sum of the classes. -/
 theorem of_matrixClutching_mul {n : ℕ} (u v : GL (Fin n) C(S, 𝕜)) :
@@ -105,6 +102,11 @@ theorem of_matrixClutching_mul {n : ℕ} (u v : GL (Fin n) C(S, 𝕜)) :
       SplitK0.of (matrixClutching sq hm u) + SplitK0.of (matrixClutching sq hm v) := by
   obtain ⟨e⟩ := nonempty_whitneySum_matrixClutching_iso sq hm u v
   rw [← of_whitneySum, SplitK0.of_congr e, of_whitneySum, of_trivial_const]
+
+end Classes
+
+variable [R1Space A] [ParacompactSpace A] [RegularSpace B] [CompactSpace S]
+  (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
 
 /-- **The clutching homomorphism.** For a space `X` glued from `A` and `B` along `S`, the
 homomorphism from the stable component group of `C(S, 𝕜)` to `K⁰(X)` that sends the class of an
@@ -143,8 +145,8 @@ minus its rank. -/
 @[simp] theorem rankHom_clutchingHom (x : StableComponentGroup C(S, 𝕜)) :
     rankHom 𝕜 X (clutchingHom sq hm x).toAdd = 0 := by
   obtain ⟨n, u, rfl⟩ := x.exists_mk
-  rw [clutchingHom_mk, toAdd_ofAdd, ← of_trivial_const, map_sub, rankHom_of, rankHom_of,
-    rank_matrixClutching, rank_trivial, sub_self]
+  rw [clutchingHom_mk, ← of_trivial_const]
+  simp only [toAdd_ofAdd, map_sub, rankHom_of, rank_matrixClutching, rank_trivial, sub_self]
 
 /-- **Products of clutched classes vanish**: `([E] - k) ([F] - n) = 0` for the bundles `E` and `F`
 clutched by invertible matrices of sizes `k` and `n`. -/
@@ -158,25 +160,27 @@ theorem toAdd_clutchingHom_mul_toAdd_clutchingHom (x y : StableComponentGroup C(
       (GeneralLinearGroup.kroneckerHom (R := C(S, 𝕜)) (m := Fin k) (n := Fin n) (u, 1)))
     (finProdFinEquiv.reindexGL _
       (GeneralLinearGroup.kroneckerHom (R := C(S, 𝕜)) (m := Fin k) (n := Fin n) (1, v)))
-  rw [← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul, of_matrixClutching_kroneckerHom,
-    of_matrixClutching_kroneckerHom, of_matrixClutching_kroneckerHom, of_matrixClutching_one,
+  rw [← map_mul, ← map_mul] at h
+  simp only [Prod.mk_mul_mk, mul_one, one_mul, of_matrixClutching_kroneckerHom,
     of_matrixClutching_one, Nat.cast_mul] at h
-  rw [clutchingHom_mk, clutchingHom_mk, toAdd_ofAdd, toAdd_ofAdd]
+  simp only [clutchingHom_mk, toAdd_ofAdd]
   linear_combination h
 
 /-! ### Exactness -/
 
-/-- **Exactness of the clutching homomorphism.** Over a compact normal space `X`, the clutching
+/-- **Exactness of the clutching homomorphism.** Over a compact space `X`, the clutching
 homomorphism is trivial on the class of an invertible matrix `u` over `S` exactly when a
 stabilization of `u` is a product of an invertible matrix that extends to `B` and one that extends
 to `A`. -/
-theorem clutchingHom_mk_eq_one_iff [CompactSpace X] [NormalSpace X] {n : ℕ}
-    (u : GL (Fin n) C(S, 𝕜)) :
+theorem clutchingHom_mk_eq_one_iff [CompactSpace X] {n : ℕ} (u : GL (Fin n) C(S, 𝕜)) :
     clutchingHom sq hm (StableComponentGroup.mk _ n u) = 1 ↔
       ∃ (N : ℕ) (a : GL (Fin (n + N)) C(A, 𝕜)) (b : GL (Fin (n + N)) C(B, 𝕜)),
         blockSumGL _ (u, 1) =
           GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom).toRingHom b *
             GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom a := by
+  -- `B` is closed in `X`, hence compact and normal, and then so is `X`, glued from `A` and `B`.
+  have : CompactSpace B := (TopCat.isClosedEmbedding_of_isPushout sq.flip hm).compactSpace
+  have : NormalSpace X := TopCat.normalSpace_of_isPushout sq.flip hm
   have h (N : ℕ) : Nonempty (whitneySum (matrixClutching sq hm u) (trivial 𝕜 X (.const X N)) ≅
       whitneySum (matrixClutching sq hm (1 : GL (Fin n) C(S, 𝕜))) (trivial 𝕜 X (.const X N))) ↔
         Nonempty (matrixClutching sq hm (blockSumGL _ (u, (1 : GL (Fin N) C(S, 𝕜)))) ≅
@@ -194,20 +198,20 @@ theorem clutchingHom_mk_eq_one_iff [CompactSpace X] [NormalSpace X] {n : ℕ}
   rw [Equiv.inv_apply, map_inv, eq_inv_mul_iff_mul_eq, eq_comm]
 
 /-- **Injectivity of the clutching homomorphism.** If the two gluing maps are nullhomotopic, for
-instance if `A` and `B` are contractible, then over a compact normal space `X` the clutching
+instance if `A` and `B` are contractible, then over a compact space `X` the clutching
 homomorphism is injective, provided that the stable component group of the scalars is trivial, as it
 is for `𝕜 = ℂ`. -/
-theorem clutchingHom_injective [CompactSpace X] [NormalSpace X]
-    [Subsingleton (StableComponentGroup 𝕜)] (hm' : m.hom.Nullhomotopic)
-    (hg : g.hom.Nullhomotopic) : Function.Injective (clutchingHom (𝕜 := 𝕜) sq hm) := by
+theorem clutchingHom_injective [CompactSpace X] [Subsingleton (StableComponentGroup 𝕜)]
+    (hm' : m.hom.Nullhomotopic) (hg : g.hom.Nullhomotopic) :
+    Function.Injective (clutchingHom (𝕜 := 𝕜) sq hm) := by
   have : R1Space S := hm.isInducing.r1Space
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
   obtain ⟨n, u, rfl⟩ := x.exists_mk
   obtain ⟨N, a, b, h⟩ := (clutchingHom_mk_eq_one_iff sq hm u).1 hx
   have h' := congrArg (StableComponentGroup.mk C(S, 𝕜) (n + N)) h
-  rwa [StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul,
+  simpa only [StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul,
     StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hg,
-    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hm', one_mul] at h'
+    StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hm'] using h'
 
 /-- If `A` and `B` are contractible and `X` is connected, every class of `K⁰(X)` is the sum of an
 integer and of a class in the image of the clutching homomorphism. -/
@@ -221,7 +225,9 @@ theorem exists_eq_intCast_add_clutchingHom [ParacompactSpace B]
     -- The rank is constant, and the restrictions of `D` to the two sides are trivial.
     let n := D.rank (i.hom a₀)
     have hr {Y : TopCat.{u}} (f : Y ⟶ X) : (D.pullback f.hom).rank = .const Y n :=
-      LocallyConstant.ext fun y ↦ D.rank.isLocallyConstant.apply_eq_of_preconnectedSpace _ _
+      LocallyConstant.ext fun y ↦ by
+        rw [rank_pullback, LocallyConstant.coe_comap_apply]
+        exact D.rank.isLocallyConstant.apply_eq_of_preconnectedSpace _ _
     obtain ⟨a⟩ := (D.pullback i.hom).nonempty_iso_trivial_of_contractibleSpace
     obtain ⟨b⟩ := (D.pullback j.hom).nonempty_iso_trivial_of_contractibleSpace
     obtain ⟨w, ⟨e⟩⟩ := exists_nonempty_matrixClutching_iso sq hm

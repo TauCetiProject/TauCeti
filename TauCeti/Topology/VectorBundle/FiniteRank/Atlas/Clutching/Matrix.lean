@@ -12,9 +12,9 @@ public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial.Matrix
+import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
-import TauCeti.Data.Fin.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
+import TauCeti.Topology.TietzeExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
 /-!
@@ -28,9 +28,10 @@ for the trivial bundles of rank `n` over `A` and `B`, and so clutches a bundle o
 
 These bundles are described by matrices. The bundles clutched by `u` and `v` are isomorphic exactly
 when `v (a|S) = (b|S) u` for invertible matrices `a` over `A` and `b` over `B`. Block sums clutch
-Whitney sums. If `A` is R₁, homotopic matrices clutch isomorphic bundles, and the homotopy from
-`diag(u, v)` to `diag(uv, 1)` for compact `S` gives `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`. Every bundle over `X`
-whose pullbacks to `A` and `B` are trivial of the same constant rank is clutched by a matrix.
+Whitney sums, and `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`, since `diag(u, v)` and `diag(uv, 1)` differ by a
+product of elementary matrices, which extends to `A`. If `A` is R₁ and `S` is locally compact,
+homotopic matrices clutch isomorphic bundles. Every bundle over `X` whose pullbacks to `A` and `B`
+are trivial of the same constant rank is clutched by a matrix.
 
 For a pushout in `CompHaus`, `TauCeti.ClutchingFrames` describes when a given vector bundle is
 clutched by a matrix, by means of frames.
@@ -118,15 +119,19 @@ theorem matrixClutching_def (u : GL (Fin n) C(S, 𝕜)) : matrixClutching sq hm 
 /-- A bundle clutched by a matrix of size `n` has rank `n`. -/
 @[simp] theorem rank_matrixClutching (u : GL (Fin n) C(S, 𝕜)) :
     (matrixClutching sq hm u).rank = .const X n := by
-  have hi := ((clutchingInverseCompPullbackInlIso 𝕜 sq hm).app
-    (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
-  have hj := ((clutchingInverseCompPullbackInrIso 𝕜 sq hm).app
-    (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
+  -- The pullbacks to the two sides are isomorphic to the trivial bundles that, by definition of
+  -- `matrixClutchingData`, form the clutching datum.
+  have hi : ((matrixClutching sq hm u).pullback i.hom).rank = (trivial 𝕜 A (.const A n)).rank :=
+    ((clutchingInverseCompPullbackInlIso 𝕜 sq hm).app
+      (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
+  have hj : ((matrixClutching sq hm u).pullback j.hom).rank = (trivial 𝕜 B (.const B n)).rank :=
+    ((clutchingInverseCompPullbackInrIso 𝕜 sq hm).app
+      (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
+  rw [rank_pullback, rank_trivial] at hi hj
   ext x
-  -- The rank of a pullback is by definition the composite with the rank.
   obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := (TopCat.range_union_range_of_isPushout sq).ge (Set.mem_univ x)
-  · exact congrArg (fun r : LocallyConstant A ℕ ↦ r a) hi
-  · exact congrArg (fun r : LocallyConstant B ℕ ↦ r b) hj
+  · simpa using DFunLike.congr_fun hi a
+  · simpa using DFunLike.congr_fun hj b
 
 /-- A bundle is clutched by `u` exactly when its clutching datum is that of `u`. -/
 theorem nonempty_matrixClutching_iso_iff {u : GL (Fin n) C(S, 𝕜)} {D : FiniteRankAtlas 𝕜 X} :
@@ -186,63 +191,25 @@ theorem exists_nonempty_matrixClutching_iso {D : FiniteRankAtlas 𝕜 X}
     ∃ u : GL (Fin n) C(S, 𝕜), Nonempty (matrixClutching sq hm u ≅ D) := by
   let P := (CategoricalPullback.patchingFunctor
     (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).obj D
-  let α : (pullbackFunctor 𝕜 m.hom).obj P.fst ≅ (pullbackFunctor 𝕜 m.hom).obj _ :=
-    (pullbackFunctor 𝕜 m.hom).mapIso a
-  let β : (pullbackFunctor 𝕜 g.hom).obj P.snd ≅ (pullbackFunctor 𝕜 g.hom).obj _ :=
-    (pullbackFunctor 𝕜 g.hom).mapIso b
+  -- The components of `P` are by definition the pullbacks of `D` to the two sides.
+  let a' : P.fst ≅ trivial 𝕜 A (.const A n) := a
+  let b' : P.snd ≅ trivial 𝕜 B (.const B n) := b
+  let φ :=
+    ((pullbackFunctor 𝕜 m.hom).mapIso a').symm ≪≫ P.iso ≪≫ (pullbackFunctor 𝕜 g.hom).mapIso b'
   -- The pullbacks of trivial bundles are literally trivial bundles (`pullback_trivial`).
-  obtain ⟨u, hu⟩ := trivialGLIso_surjective (𝕜 := 𝕜) (X := S) (n := n) (α.symm ≪≫ P.iso ≪≫ β)
+  obtain ⟨u, hu⟩ := trivialGLIso_surjective (𝕜 := 𝕜) (X := S) (n := n) φ
   refine ⟨u, (nonempty_matrixClutching_iso_iff sq hm).2 ?_⟩
   rw [clutchingEquivalence_functor]
-  refine CategoricalPullback.nonempty_iso_iff.2 ⟨a.symm, b.symm, ?_⟩
-  have h : (matrixClutchingData m g u).iso = α.symm ≪≫ P.iso ≪≫ β := hu
+  refine CategoricalPullback.nonempty_iso_iff.2 ⟨a'.symm, b'.symm, ?_⟩
+  have h : (matrixClutchingData m g u).iso = φ := hu
+  have hφ : (pullbackFunctor 𝕜 m.hom).map a'.symm.hom ≫ P.iso.hom =
+      φ.hom ≫ (pullbackFunctor 𝕜 g.hom).map b'.symm.hom := by
+    simp only [φ, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Functor.mapIso_hom,
+      Category.assoc, Iso.hom_inv_id_map, Category.comp_id]
   rw [h]
-  -- `α` and `β` are the pullbacks of `a` and `b`, so their inverses are the pullbacks of `a.symm`
-  -- and `b.symm`.
-  change α.inv ≫ P.iso.hom = (α.inv ≫ P.iso.hom ≫ β.hom) ≫ β.inv
-  simp
+  exact hφ
 
 section BlockSum
-
-/-- The columns and the rows of the identity matrix of size `k + n` indexed by each of the two
-blocks intertwine a block sum with its blocks. -/
-private theorem blockSumGL_mul_one_submatrix {R : Type*} [Ring R]
-    (u : GL (Fin k) R) (v : GL (Fin n) R) :
-    (blockSumGL R (u, v)).val * (1 : Matrix (Fin (k + n)) _ R).submatrix id (Fin.castAdd n) =
-        (1 : Matrix (Fin (k + n)) _ R).submatrix id (Fin.castAdd n) * u.val ∧
-      (blockSumGL R (u, v)).val * (1 : Matrix (Fin (k + n)) _ R).submatrix id (Fin.natAdd k) =
-        (1 : Matrix (Fin (k + n)) _ R).submatrix id (Fin.natAdd k) * v.val ∧
-      u.val * (1 : Matrix (Fin (k + n)) _ R).submatrix (Fin.castAdd n) id =
-        (1 : Matrix (Fin (k + n)) _ R).submatrix (Fin.castAdd n) id * (blockSumGL R (u, v)).val ∧
-      v.val * (1 : Matrix (Fin (k + n)) _ R).submatrix (Fin.natAdd k) id =
-        (1 : Matrix (Fin (k + n)) _ R).submatrix (Fin.natAdd k) id * (blockSumGL R (u, v)).val := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ext a b
-  · induction a using Fin.addCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
-  · induction a using Fin.addCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd]
-  · induction b using Fin.addCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd]
-  · induction b using Fin.addCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
-
-/-- The columns and rows of the identity matrix of size `k + n` indexed by the two blocks are the
-inclusions and projections of a direct sum. -/
-private theorem one_submatrix_mul_one_submatrix {R : Type*} [Ring R] (k n : ℕ) :
-    let I : Matrix (Fin (k + n)) (Fin (k + n)) R := 1
-    I.submatrix (Fin.castAdd n) id * I.submatrix id (Fin.castAdd n) = 1 ∧
-      I.submatrix (Fin.natAdd k) id * I.submatrix id (Fin.castAdd n) = 0 ∧
-      I.submatrix (Fin.castAdd n) id * I.submatrix id (Fin.natAdd k) = 0 ∧
-      I.submatrix (Fin.natAdd k) id * I.submatrix id (Fin.natAdd k) = 1 ∧
-      I.submatrix id (Fin.castAdd n) * I.submatrix (Fin.castAdd n) id +
-        I.submatrix id (Fin.natAdd k) * I.submatrix (Fin.natAdd k) id = 1 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ext a b
-  · simp [Matrix.mul_apply, Matrix.one_apply]
-  · simp [Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
-  · simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd]
-  · simp [Matrix.mul_apply, Matrix.one_apply]
-  · induction a using Fin.addCases <;> induction b using Fin.addCases <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.castAdd_ne_natAdd, Fin.natAdd_ne_castAdd]
 
 /-- The morphism of clutching data given by a constant matrix, one with entries `0` and `1`. -/
 private noncomputable def matrixClutchingDataHom {l l' : ℕ} {u : GL (Fin l) C(S, 𝕜)}
@@ -265,40 +232,76 @@ bundles clutched by `u` and by `v`. -/
 theorem nonempty_matrixClutching_blockSumGL_iso (u : GL (Fin k) C(S, 𝕜)) (v : GL (Fin n) C(S, 𝕜)) :
     Nonempty (matrixClutching sq hm (blockSumGL _ (u, v)) ≅
       whitneySum (matrixClutching sq hm u) (matrixClutching sq hm v)) := by
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := blockSumGL_mul_one_submatrix u v
   -- Composites of these morphisms are computed by multiplying matrices on both sides.
-  have hA := one_submatrix_mul_one_submatrix (R := C(A, 𝕜)) k n
-  have hB := one_submatrix_mul_one_submatrix (R := C(B, 𝕜)) k n
-  have one {Y : TopCat.{u}} {l p : ℕ} {M : Matrix (Fin l) (Fin p) C(Y, 𝕜)}
-      {N : Matrix (Fin p) (Fin l) C(Y, 𝕜)} (h : M * N = 1) :
-      trivialMatrixHom N ≫ trivialMatrixHom M = 𝟙 _ := by
-    rw [← trivialMatrixHom_mul, h, trivialMatrixHom_one]
-  have zero {Y : TopCat.{u}} {l p q : ℕ} {M : Matrix (Fin l) (Fin p) C(Y, 𝕜)}
-      {N : Matrix (Fin p) (Fin q) C(Y, 𝕜)} (h : M * N = 0) :
-      trivialMatrixHom N ≫ trivialMatrixHom M = 0 := by
-    rw [← trivialMatrixHom_mul, h, map_zero]
-  have total {Y : TopCat.{u}} {M : Matrix (Fin (k + n)) (Fin k) C(Y, 𝕜)}
-      {N : Matrix (Fin k) (Fin (k + n)) C(Y, 𝕜)} {M' : Matrix (Fin (k + n)) (Fin n) C(Y, 𝕜)}
-      {N' : Matrix (Fin n) (Fin (k + n)) C(Y, 𝕜)} (h : M * N + M' * N' = 1) :
-      trivialMatrixHom N ≫ trivialMatrixHom M + trivialMatrixHom N' ≫ trivialMatrixHom M' =
-        𝟙 _ := by
-    rw [← trivialMatrixHom_mul, ← trivialMatrixHom_mul, ← map_add, h, trivialMatrixHom_one]
+  have comp {Y : TopCat.{u}} {l p : ℕ} (r : Fin p → Fin (k + n)) (c : Fin l → Fin (k + n)) :
+      trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id c) ≫
+          trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r id) =
+        trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r c) := by
+    rw [← trivialMatrixHom_mul, ← submatrix_mul _ _ _ _ _ Function.bijective_id, one_mul]
+  have one {Y : TopCat.{u}} {l : ℕ} {r : Fin l → Fin (k + n)} (hr : Function.Injective r) :
+      trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id r) ≫
+        trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r id) = 𝟙 _ := by
+    rw [comp, submatrix_one _ hr, trivialMatrixHom_one]
+  have zero {Y : TopCat.{u}} {l p : ℕ} {r : Fin p → Fin (k + n)} {c : Fin l → Fin (k + n)}
+      (h : (1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r c = 0) :
+      trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id c) ≫
+        trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r id) = 0 := by
+    rw [comp, h, map_zero]
+  have total {Y : TopCat.{u}} (I : Matrix (Fin (k + n)) (Fin (k + n)) C(Y, 𝕜)) (hI : I = 1) :
+      trivialMatrixHom (I.submatrix (Fin.castAdd n) id) ≫
+            trivialMatrixHom (I.submatrix id (Fin.castAdd n)) +
+          trivialMatrixHom (I.submatrix (Fin.natAdd k) id) ≫
+            trivialMatrixHom (I.submatrix id (Fin.natAdd k)) = 𝟙 _ := by
+    rw [← trivialMatrixHom_mul, ← trivialMatrixHom_mul, ← map_add,
+      submatrix_castAdd_mul_add_submatrix_natAdd_mul, hI, one_mul, trivialMatrixHom_one]
+  have hl := Fin.castAdd_injective k n
+  have hr := Fin.natAdd_injective n k
   let b : BinaryBicone (matrixClutchingData m g u) (matrixClutchingData m g v) :=
     { pt := matrixClutchingData m g (blockSumGL _ (u, v))
-      fst := matrixClutchingDataHom _ _ h₃
-      snd := matrixClutchingDataHom _ _ h₄
-      inl := matrixClutchingDataHom _ _ h₁
-      inr := matrixClutchingDataHom _ _ h₂
-      inl_fst := CategoricalPullback.hom_ext (one hA.1) (one hB.1)
-      inl_snd := CategoricalPullback.hom_ext (zero hA.2.1) (zero hB.2.1)
-      inr_fst := CategoricalPullback.hom_ext (zero hA.2.2.1) (zero hB.2.2.1)
-      inr_snd := CategoricalPullback.hom_ext (one hA.2.2.2.1) (one hB.2.2.2.1) }
+      fst := matrixClutchingDataHom _ _ (one_submatrix_castAdd_mul_blockSumGL (u, v)).symm
+      snd := matrixClutchingDataHom _ _ (one_submatrix_natAdd_mul_blockSumGL (u, v)).symm
+      inl := matrixClutchingDataHom _ _ (blockSumGL_mul_one_submatrix_castAdd (u, v))
+      inr := matrixClutchingDataHom _ _ (blockSumGL_mul_one_submatrix_natAdd (u, v))
+      inl_fst := CategoricalPullback.hom_ext (one hl) (one hl)
+      inl_snd := CategoricalPullback.hom_ext (zero one_submatrix_natAdd_castAdd)
+        (zero one_submatrix_natAdd_castAdd)
+      inr_fst := CategoricalPullback.hom_ext (zero one_submatrix_castAdd_natAdd)
+        (zero one_submatrix_castAdd_natAdd)
+      inr_snd := CategoricalPullback.hom_ext (one hr) (one hr) }
   have hb : b.IsBilimit := isBinaryBilimitOfTotal b <| CategoricalPullback.hom_ext
-    ((CategoricalPullback.add_fst _ _).trans (total hA.2.2.2.2))
-    ((CategoricalPullback.add_snd _ _).trans (total hB.2.2.2.2))
+    ((CategoricalPullback.add_fst _ _).trans (total _ rfl))
+    ((CategoricalPullback.add_snd _ _).trans (total _ rfl))
   let G := (clutchingEquivalence 𝕜 sq hm).inverse
   have : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
   exact ⟨G.mapIso (biprod.uniqueUpToIso _ _ hb) ≪≫ G.mapBiprod _ _ ≪≫ biprodIsoWhitneySum _ _⟩
+
+/-- **The rotation isomorphism** `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`. The Whitney sum of the bundles clutched
+by `u` and by `v` is the Whitney sum of the bundle clutched by `uv` and a trivial bundle. By
+Whitehead's lemma `diag(u, v)` and `diag(uv, 1)` differ by a product of elementary matrices, which
+extends to an invertible matrix over `A`. -/
+theorem nonempty_whitneySum_matrixClutching_iso (u v : GL (Fin n) C(S, 𝕜)) :
+    Nonempty (whitneySum (matrixClutching sq hm u) (matrixClutching sq hm v) ≅
+      whitneySum (matrixClutching sq hm (u * v)) (trivial 𝕜 X (.const X n))) := by
+  obtain ⟨w, -, hw⟩ := RingHom.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv
+    (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom
+    (ContinuousMap.surjective_compRightAlgHom_of_isClosedEmbedding 𝕜 hm) v⁻¹
+  have h : blockSumGL C(S, 𝕜) (u * v, 1) * GeneralLinearGroup.map
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom (finSumFinEquiv.reindexGL _ w) =
+        blockSumGL C(S, 𝕜) (u, v) := by
+    have hw' : GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom
+        (finSumFinEquiv.reindexGL _ w) = blockSumGL C(S, 𝕜) (v⁻¹, v⁻¹⁻¹) := by
+      refine Units.ext ?_
+      rw [coe_blockSumGL, ← coe_fromBlocksGL, ← hw]
+      ext
+      simp
+    rw [hw', ← map_mul]
+    simp
+  obtain ⟨e⟩ := nonempty_matrixClutching_blockSumGL_iso sq hm u v
+  obtain ⟨f⟩ := nonempty_matrixClutching_blockSumGL_iso sq hm (u * v) 1
+  obtain ⟨t⟩ := nonempty_matrixClutching_one_iso (𝕜 := 𝕜) (n := n) sq hm
+  obtain ⟨c⟩ := (nonempty_matrixClutching_iso_matrixClutching_iff sq hm).2
+    ⟨finSumFinEquiv.reindexGL _ w, 1, by rw [h, map_one, one_mul]⟩
+  exact ⟨e.symm ≪≫ c ≪≫ f ≪≫ whitneyMapIso (Iso.refl _) t⟩
 
 end BlockSum
 
@@ -325,19 +328,6 @@ theorem nonempty_matrixClutching_iso_of_inv_mul_mem_connectedComponentOfOne [Com
   refine nonempty_matrixClutching_iso_of_joined sq hm ?_
   simpa using h.map (continuous_const.mul continuous_id :
     Continuous fun z : GL (Fin n) C(S, 𝕜) ↦ u * z)
-
-/-- **The rotation homotopy.** The Whitney sum of the bundles clutched by `u` and by `v` is the
-Whitney sum of the bundle clutched by `uv` and a trivial bundle: `diag(u, v)` and `diag(uv, 1)` are
-homotopic. -/
-theorem nonempty_whitneySum_matrixClutching_iso [CompactSpace S] (u v : GL (Fin n) C(S, 𝕜)) :
-    Nonempty (whitneySum (matrixClutching sq hm u) (matrixClutching sq hm v) ≅
-      whitneySum (matrixClutching sq hm (u * v)) (trivial 𝕜 X (.const X n))) := by
-  obtain ⟨e⟩ := nonempty_matrixClutching_blockSumGL_iso sq hm u v
-  obtain ⟨f⟩ := nonempty_matrixClutching_blockSumGL_iso sq hm (u * v) 1
-  obtain ⟨t⟩ := nonempty_matrixClutching_one_iso (𝕜 := 𝕜) (n := n) sq hm
-  obtain ⟨h⟩ := nonempty_matrixClutching_iso_of_inv_mul_mem_connectedComponentOfOne sq hm
-    (inv_blockSumGL_mul_blockSumGL_mem_connectedComponentOfOne u v)
-  exact ⟨e.symm ≪≫ h.symm ≪≫ f ≪≫ whitneyMapIso (Iso.refl _) t⟩
 
 end Homotopy
 

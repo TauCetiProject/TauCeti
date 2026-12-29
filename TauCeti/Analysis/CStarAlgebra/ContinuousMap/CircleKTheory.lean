@@ -38,6 +38,7 @@ injectivity is Bott periodicity for `ℂ`.
 
 * `TauCeti.circleKZeroEquiv`: the isomorphism `K₀(C(S¹, ℂ)) ≃+ ℤ`.
 * `TauCeti.circleKOneEquiv`: the isomorphism `K₁(C(S¹, ℂ)) ≃+ ℤ`.
+* `TauCeti.circleCoordinateUnit`: the coordinate function `z` as a unit of `C(S¹, ℂ)`.
 
 ## Main statements
 
@@ -183,6 +184,15 @@ theorem circleKOneEquiv_ofUnits {u : C(Circle, ℂ)ˣ} {w : C(UnitAddCircle, ℂ
     MulEquiv.trans_apply, MulEquiv.trans_apply, UnitizationKOne.mapEquiv_apply, h,
     UnitizationKOne.unitalEquiv_ofUnits]
   simp
+
+/-- The coordinate function `z ↦ z` of the circle, as an invertible continuous function. -/
+def circleCoordinateUnit : C(Circle, ℂ)ˣ :=
+  Unitary.toUnits ⟨Circle.coordinate, Circle.coordinate_mem_unitary⟩
+
+/-- The underlying function of the unit `z` is the coordinate function. -/
+@[simp] theorem coe_circleCoordinateUnit :
+    (circleCoordinateUnit : C(Circle, ℂ)) = Circle.coordinate :=
+  (rfl)
 
 /-- The class of the coordinate function `z` generates `K₁(C(S¹, ℂ)) ≃ ℤ`. -/
 theorem circleKOneEquiv_ofUnits_of_coe_eq_coordinate {u : C(Circle, ℂ)ˣ}
