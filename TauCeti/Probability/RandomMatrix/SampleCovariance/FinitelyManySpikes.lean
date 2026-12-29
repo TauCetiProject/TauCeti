@@ -148,8 +148,7 @@ private abbrev spikeRows (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (
 
 /-- The companion of the rows `r, …, r + s - 1` plus the finite-rank term of the rows
 `0, …, r - 1`, scaled by their population variances `max (τ i) 0`. -/
-private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
-    Matrix (Fin n) (Fin n) ℂ :=
+private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
   companion (fun ij ↦ a (ij.1 + r, ij.2)) s n +
     spikeRows a r n * diagonal (fun i : Fin r ↦ ((max (τ i) 0 : ℝ) : ℂ)) * (spikeRows a r n)ᴴ
 
@@ -198,7 +197,8 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
       Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) := by ext; simp [hr]
   simp only [hXl, hXr, hl] at h
-  rw [spikedCorner, h, smul_add, spikedCompanion, spikeRows_mul_mul_conjTranspose]
+  rw [spikedCorner, h, smul_add, spikedCompanion, companion_def, spikeRows_mul_mul_conjTranspose,
+    Fintype.card_fin]
   simp only [RCLike.ofReal_eq_complex_ofReal]
 
 /-- The entries of a spectral projector of the spiked sample covariance at the first coordinates in
@@ -352,21 +352,21 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
       (r := r) hx hindep hvar hsub hy (hq r),
     ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq (fun i j ↦ hx (i, j))
       (fun _ _ _ h ↦ hindep.indepFun (by simpa using h))
-      fun _ ↦ integrable_of_integral_eq_one hvar]
-    with ω hedge hbulk hiso hnorm
+      fun _ ↦ integrable_of_integral_eq_one hvar] with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
     hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
   · exact eventually_forall_lt_of_tendsto_ciSup (hedge r) ht
   · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
-    refine tendsto_atTop_mono (fun n ↦ ?_)
-      ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
+    refine tendsto_atTop_mono (fun n ↦ ?_) ((hbulk r).card_lt_eigenvalues₀_atTop_of_spectralMeasure
         (one_add_sqrt_sq_mem_support_marchenkoPastur y) (hptop r)
         (max_lt ht (by positivity : (0 : ℝ) < (1 + √(y : ℝ)) ^ 2)))
-    exact (card_lt_eigenvalues₀_sampleCovariance_le _ (isHermitian_companion
-      (fun ij ↦ x (ij.1 + r, ij.2) ω) _ n) (le_max_right t 0)).trans
-        (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
+    have h := card_lt_eigenvalues₀_sampleCovariance_le (Matrix.of fun (i : Fin (max (p n - r) 1))
+      (j : Fin n) ↦ x (i + r, j) ω) ((isHermitian_conjTranspose_mul_self _).smul (.all _))
+        (le_max_right t 0)
+    simp only [companion_def, Fintype.card_fin] at h ⊢
+    exact h.trans (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
   · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
       (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
 
@@ -384,11 +384,9 @@ omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 private lemma sampleCovariance_spikedCorner_toComplexStarAlgHom (τ : ℕ → ℝ) (a : ℕ × ℕ → 𝕜)
     (p n : ℕ) : sampleCovariance (spikedCorner τ (fun ij ↦ toComplexStarAlgHom 𝕜 (a ij)) p n) =
       (sampleCovariance (spikedCorner τ a p n)).map (toComplexStarAlgHom 𝕜) := by
-  rw [← sampleCovariance_map]
-  congr 1
-  ext i j
-  simp only [map_apply, spikedCorner, diagonal_mul, of_apply, map_mul]
-  exact congrArg (· * _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes √(τ i)).symm
+  simp only [spikedCorner, ← sampleCovariance_map_mul_of,
+    diagonal_map (map_zero (toComplexStarAlgHom 𝕜)), ← RCLike.algebraMap_eq_ofReal,
+    AlgHomClass.commutes]
 
 /-- The images of the sample arrays in `ℂ` are almost surely good. -/
 private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν P)
@@ -458,8 +456,8 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply
   have hlim : toComplexStarAlgHom 𝕜 (if i = j ∧ τ i = ℓ then
       (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0) = if i = j ∧ τ i = ℓ then
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0 := by
-    rw [apply_ite (toComplexStarAlgHom 𝕜), map_zero]
-    exact congrArg (ite _ · _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes _)
+    rw [apply_ite (toComplexStarAlgHom 𝕜), map_zero, ← RCLike.algebraMap_eq_ofReal,
+      AlgHomClass.commutes, Complex.coe_algebraMap]
   refine hlim ▸ h.congr fun n ↦ ?_
   simp only [Function.comp_apply, apply_dite (toComplexStarAlgHom 𝕜), map_zero,
     sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω),

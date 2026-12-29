@@ -70,13 +70,25 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- The companion `Xᴴ X / n` of the sample covariance `X Xᴴ / n` of the top-left `r × n` corner `X`
 of the array `a`. Its size does not depend on the number `r` of rows. -/
-abbrev companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
-  (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ *
+def companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
+  (1 / (n : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ *
     Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))
 
+/-- The companion as a normalized Gram matrix. -/
+theorem companion_def (a : ℕ × ℕ → 𝕜) (r n : ℕ) : companion a r n =
+    (1 / (n : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ *
+      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) := (rfl)
+
+/-- The entries of the companion. -/
+@[simp]
+theorem companion_apply (a : ℕ × ℕ → 𝕜) (r n : ℕ) (j k : Fin n) :
+    companion a r n j k = (1 / (n : ℝ)) • ∑ i : Fin r, star (a (i, j)) * a (i, k) := by
+  simp only [companion_def, Matrix.smul_apply, Matrix.mul_apply, conjTranspose_apply, of_apply]
+
 /-- The companion of a corner of an array is Hermitian. -/
-theorem isHermitian_companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : (companion a r n).IsHermitian :=
-  (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
+theorem isHermitian_companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : (companion a r n).IsHermitian := by
+  rw [companion_def]
+  exact (isHermitian_conjTranspose_mul_self _).smul (.all _)
 
 /-! ### Almost-sure limits -/
 
@@ -102,9 +114,12 @@ theorem ae_tendsto_iSup_eigenvalues_companion (hx : ∀ ij, HasLaw (x ij) ν P)
   filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance hx hindep hmean hvar h4 hy hq']
     with ω hω
   refine hω.congr' (hev.mono fun n hn ↦ ?_)
+  have hC : (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin (max (q n) 1)) (j : Fin n) ↦
+      x (i, j) ω)ᴴ * Matrix.of fun (i : Fin (max (q n) 1)) (j : Fin n) ↦ x (i, j) ω) =
+        companion (fun ij ↦ x ij ω) (q n) n := by rw [companion_def, Fintype.card_fin, hn]
   rw [eigenvalues₀_zero_sampleCovariance, ← iSup_eigenvalues_smul_conjTranspose_mul_self _
-    (isHermitian_companion (fun ij ↦ x ij ω) (max (q n) 1) n)]
-  exact congrArg (fun r ↦ ⨆ j, (isHermitian_companion (fun ij ↦ x ij ω) r n).eigenvalues j) hn
+    (hC ▸ isHermitian_companion _ _ _)]
+  congr! 3
 
 /-- **The resolvent trace of the companion.** Let the entries of an array indexed by `ℕ × ℕ` be
 independent complex variables with a common centred law `ν` of unit second absolute moment. Let
@@ -131,8 +146,7 @@ theorem ae_tendsto_normalizedResolventTrace_companion (hx : ∀ ij, HasLaw (x ij
     ((tendsto_add_atTop_iff_nat 1).2 hq') ((tendsto_add_atTop_iff_nat 1).2 hω) hz).congr fun n ↦ ?_
   dsimp only
   rw [resolventTransform_spectralMeasure _ _ (IsHermitian.notMem_spectrum_of_im_ne_zero
-    ((isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])) hz),
-    companion, Fintype.card_fin]
+    ((isHermitian_conjTranspose_mul_self _).smul (.all _)) hz), companion_def]
 
 variable {v : ℕ → Ω → ℂ} {ν₀ : Measure ℂ}
 
@@ -167,14 +181,15 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
           (fun j : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j ω) - ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ) *
             (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
     have hm (n : ℕ) : Measurable fun X : Matrix (Fin (q n)) (Fin n) ℂ ↦
-        (1 / (Fintype.card (Fin n) : ℝ)) • (Xᴴ * X) := Continuous.measurable (by fun_prop)
+        (1 / (n : ℝ)) • (Xᴴ * X) := Continuous.measurable (by fun_prop)
     refine (ae_ball_iff hDc).2 fun z _ ↦ eventually_imp_distrib_left.2 fun hz ↦ ?_
-    exact ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace
+    simp only [companion_def]
+    exact ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
       (fun n ↦ hvind.precomp Fin.val_injective) (fun _ j ↦ hvsub j)
       (fun _ j ↦ (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
       (fun n ↦ (hm n).comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2
         fun j ↦ (hx (i, j)).aemeasurable))
-      (fun n ↦ .of_forall fun ω ↦ isHermitian_companion (fun ij ↦ x ij ω) (q n) n)
+      (fun n ↦ .of_forall fun ω ↦ (isHermitian_conjTranspose_mul_self _).smul (.all _))
       (fun n ↦ (hxv n).comp (hm n) measurable_id) hz
   filter_upwards [hD, ae_tendsto_iSup_eigenvalues_companion hx hindep hmean hvar h4 hy hq,
     ae_tendsto_normalizedResolventTrace_companion hx hindep hmean hvar hy hq,
@@ -271,17 +286,18 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
     have h1 (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
       ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
     rw [← (hasLaw_rowCombination hx hindep a 0).integral_comp (by fun_prop)]
-    exact (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (fun i ↦ (hsub (_, 0)).memLp 2)
-      (fun i ↦ (hsub (_, 0)).integral_eq_zero) (fun _ _ ↦ (hindep.precomp (hcol 0)).indepFun)
-        a).trans (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
+    exact (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (fun i _ ↦ (hsub (_, 0)).memLp 2)
+      (fun i _ ↦ (hsub (_, 0)).integral_eq_zero)
+      (fun _ _ _ _ ↦ (hindep.precomp (hcol 0)).indepFun) a).trans
+        (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
       ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec (fun ij ↦ hx _)
         (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq
         (hasLaw_rowCombination hx hindep (a i j c)) (iIndepFun_rowCombination hx hindep _)
-        (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul (fun i ↦ hsub (i, k)) _)
-        fun n ↦ indepFun_rowCombination hx hindep (a i j c) (q n) n
+        (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul
+          (fun i _ ↦ hsub (i, k)) _) fun n ↦ indepFun_rowCombination hx hindep (a i j c) (q n) n
   filter_upwards [hdir] with ω hω t ht
   refine tendsto_of_forall_tendsto_star_dotProduct_mulVec fun i j c hc ↦ ?_
   have h := hω i j c hc t ht

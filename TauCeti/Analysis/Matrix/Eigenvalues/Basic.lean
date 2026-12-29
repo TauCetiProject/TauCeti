@@ -573,8 +573,7 @@ theorem IsHermitian.card_eigenvalues_mem_le_one (hA : A.IsHermitian) {O : Set �
     [DecidablePred (· ∈ O)] (hO : O.OrdConnected) {j : Fin (Fintype.card ι)}
     (hj : hA.eigenvalues₀ j ∈ O)
     (hout : ∀ m : Fin (Fintype.card ι), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
-      hA.eigenvalues₀ m ∉ O) :
-    #{i | hA.eigenvalues i ∈ O} ≤ 1 := by
+      hA.eigenvalues₀ m ∉ O) : #{i | hA.eigenvalues i ∈ O} ≤ 1 := by
   have hmem (m : Fin (Fintype.card ι)) (hm : hA.eigenvalues₀ m ∈ O) : m = j := by
     rcases lt_trichotomy m j with h | h | h
     · refine absurd (hO.out hj hm ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)

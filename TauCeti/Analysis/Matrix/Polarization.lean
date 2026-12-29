@@ -38,8 +38,7 @@ theorem tendsto_of_forall_tendsto_star_dotProduct_mulVec {m α : Type*} [Fintype
       Tendsto (fun k ↦ star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
         M k *ᵥ (Pi.single i 1 + c • Pi.single j 1)) l
         (𝓝 (star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
-          L *ᵥ (Pi.single i 1 + c • Pi.single j 1)))) :
-    Tendsto M l (𝓝 L) := by
+          L *ᵥ (Pi.single i 1 + c • Pi.single j 1)))) : Tendsto M l (𝓝 L) := by
   have hform (A : Matrix m m ℂ) (i j : m) (c : ℂ) :
       star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
         A *ᵥ (Pi.single i 1 + c • Pi.single j 1) =

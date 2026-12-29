@@ -50,17 +50,19 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
 
-/-- For independent real or complex sub-Gaussian variables `Z i` with proxies `K i`, the linear form
-`∑ i, star (Z i) * a i` in their conjugates is sub-Gaussian with proxy `∑ i, ‖a i‖₊ ^ 2 * K i`. -/
+omit [Fintype ι] in
+/-- For independent real or complex variables `Z i` that are sub-Gaussian with proxies `K i` for
+`i ∈ s`, the form `∑ i ∈ s, star (Z i) * a i` has proxy `∑ i ∈ s, ‖a i‖₊ ^ 2 * K i`. -/
 theorem isSubgaussianVector_sum_star_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
     [OpensMeasurableSpace 𝕜] {Z : ι → Ω → 𝕜} (hindep : iIndepFun Z P) {K : ι → ℝ≥0}
-    (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) (K i) P) (a : ι → 𝕜) :
-    TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i, star (Z i ω) * a i) (∑ i, ‖a i‖₊ ^ 2 * K i) P := by
+    {s : Finset ι} (hZ : ∀ i ∈ s, TauCeti.IsSubgaussianVector (Z i) (K i) P) (a : ι → 𝕜) :
+    TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i ∈ s, star (Z i ω) * a i)
+      (∑ i ∈ s, ‖a i‖₊ ^ 2 * K i) P := by
   refine TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
-  have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ)
+  have h := HasSubgaussianMGF.sum_of_iIndepFun
     (hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦
-      Continuous.measurable (by fun_prop)) fun i _ ↦
-        TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i) (star u * a i)
+      Continuous.measurable (by fun_prop)) fun i hi ↦
+        TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i hi) (star u * a i)
   convert h using 1
   · funext ω
     rw [Finset.mul_sum, map_sum]
@@ -77,8 +79,8 @@ theorem hasSubgaussianMGF_dotProduct {X : ι → Ω → ℝ} (hindep : iIndepFun
     (hX : ∀ i, HasSubgaussianMGF (X i) (K i) P) (w : ι → ℝ) :
     HasSubgaussianMGF (fun ω ↦ (fun i ↦ X i ω) ⬝ᵥ w) (∑ i, ‖w i‖₊ ^ 2 * K i) P := by
   simpa only [dotProduct, star_trivial] using TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.1
-    (hindep.isSubgaussianVector_sum_star_mul
-      (fun i ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.2 (hX i)) w)
+    (hindep.isSubgaussianVector_sum_star_mul (s := Finset.univ)
+      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.2 (hX i)) w)
 
 /-- A random vector of `EuclideanSpace ℝ ι` with independent coordinates, each with variance
 proxy `c`, is a sub-Gaussian vector (`TauCeti.IsSubgaussianVector`) with proxy `c`: the form
@@ -120,8 +122,8 @@ theorem integral_exp_mul_sum_elim_re_im_dotProduct_le {Z : ι → Ω → ℂ} (h
       RCLike.re (star (1 : ℂ) * ∑ i, star (Z i ω) * u i) := by
     simp [dotProduct, u, Finset.sum_add_distrib]
   have hsub := TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
-    (hindep.isSubgaussianVector_sum_star_mul
-      (fun i ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 (hZ i)) u) 1
+    (hindep.isSubgaussianVector_sum_star_mul (s := Finset.univ)
+      (fun i _ ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 (hZ i)) u) 1
   simp only [← hdot, nnNorm_one, one_pow, one_mul] at hsub
   refine ⟨hsub.integrable_exp_mul r, ?_⟩; rw [← mgf]; refine (hsub.mgf_le r).trans_eq ?_
   congr 1; push_cast
@@ -155,8 +157,8 @@ theorem integral_matrix_dotProduct_sq
     ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂P := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   simp only [dotProduct, mul_comm (A _ _ _) (x _)]
-  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun hL2 hmean
-    (fun _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
+  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun (fun j _ ↦ hL2 j) (fun j _ ↦ hmean j)
+    (fun _ _ _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
       fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
 
 end ProbabilityTheory.iIndepFun

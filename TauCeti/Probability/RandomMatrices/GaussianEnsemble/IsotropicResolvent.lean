@@ -403,8 +403,8 @@ private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
     simpa only [Complex.ofReal_inv] using Complex.inv_ofReal_sqrt_mul_self ht.le
   have hform {n : ℕ} (hn : (U n)ᴴ * U n = 1) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
       star (u n) ⬝ᵥ M *ᵥ u n = ((t⁻¹ : ℝ) : ℂ) * (star a ⬝ᵥ ((U n)ᴴ * M * U n) *ᵥ a) := by
-    simp only [u, hn, ↓reduceIte, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,
-      smul_eq_mul, Complex.star_def, Complex.conj_ofReal, ← mul_assoc, htt,
+    simp only [u, hn, ↓reduceIte]
+    rw [mulVec_smul, star_smul_dotProduct_smul, Complex.star_def, Complex.conj_ofReal, htt,
       star_dotProduct_conjTranspose_mul_mul_mulVec]
   have hu (n : ℕ) : ∑ i, ‖u n i‖ ^ 2 = 1 := by
     by_cases hn : (U n)ᴴ * U n = 1

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
@@ -115,7 +116,8 @@ variables be sub-Gaussian in every direction with the common variance proxy `K`,
 Hermitian matrix `A` be independent of `u`. Then `uᴴ (A - z)⁻¹ u` deviates from `v` times the
 normalized trace of `(A - z)⁻¹` by more than `t` with probability at most `2 exp (-c n)`. For
 fixed non-real `z`, positive `t` and positive `K`, one has `c > 0`. -/
-theorem measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace_gt_le
+theorem
+    measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace_gt_le
     (hind : iIndepFun Z P) (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) K P) {v : ℝ}
     (hv : ∀ i, ∫ ω, ‖Z i ω‖ ^ 2 ∂P = v) {A : Ω → Matrix ι ι ℂ} (hA : AEMeasurable A P)
     (hherm : ∀ᵐ ω ∂P, (A ω).IsHermitian) (hAZ : IndepFun A (fun ω i ↦ Z i ω) P) (z : ℂ) (t : ℝ) :
@@ -134,10 +136,9 @@ theorem measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedR
         (A ω - z • 1)⁻¹ *ᵥ (fun i ↦ Z i ω) - (v : ℂ) * (A ω - z • 1)⁻¹.trace) := by
     have hu : (fun i ↦ (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) * Z i ω) =
         (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) • fun i ↦ Z i ω := by ext; simp
-    rw [normalizedResolventTrace_def, hu]
-    simp only [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
-      Complex.star_def, Complex.conj_ofReal, ← mul_assoc]
-    rw [Complex.ofReal_inv, Complex.inv_ofReal_sqrt_mul_self (Fintype.card ι).cast_nonneg]
+    rw [normalizedResolventTrace_def, hu, mulVec_smul, star_smul_dotProduct_smul, Complex.star_def,
+      Complex.conj_ofReal, Complex.ofReal_inv,
+      Complex.inv_ofReal_sqrt_mul_self (Fintype.card ι).cast_nonneg]
     push_cast
     ring
   rw [min_div_eq_natCast_mul] at h
@@ -154,8 +155,8 @@ sub-Gaussian in every direction with a variance proxy `K` that does not depend o
 be the vector `(Z n 0, …, Z n (n - 1)) / √n`. If the Hermitian `n × n` matrix `Aₙ` is independent of
 `uₙ` for every `n`, with any coupling across `n`, then for non-real `z` almost surely
 `uₙᴴ (Aₙ - z)⁻¹ uₙ` minus `v` times the normalized trace of `(Aₙ - z)⁻¹` tends to `0`. -/
-theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
+theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
     (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℝ}
     (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v) {A : ∀ n, Ω → Matrix (Fin n) (Fin n) ℂ}
     (hA : ∀ n, AEMeasurable (A n) P) (hherm : ∀ n, ∀ᵐ ω ∂P, (A n ω).IsHermitian)
@@ -174,7 +175,7 @@ theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolve
   refine ne_top_of_le_ne_top (Summable.tsum_ofReal_ne_top
     ((summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)).mul_left 2)) (tsum_le_tsum fun n ↦ ?_)
   have h := (hind n)
-    |>.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace_gt_le
+  |>.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace_gt_le
       (fun i ↦ (hZ n i).mono (le_max_left K 1)) (hv n) (hA n) (hherm n) (hAZ n) z (ε / 2)
   rw [Fintype.card_fin] at h
   rw [← ofReal_measureReal]

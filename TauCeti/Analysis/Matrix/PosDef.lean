@@ -180,11 +180,9 @@ vector supported on `S`. -/
 theorem _root_.Filter.Tendsto.eventually_forall_re_dotProduct_pos_of_diagonal {ι α 𝕜 : Type*}
     [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {l : Filter α} {N : α → Matrix ι ι 𝕜} {d : ι → ℝ}
     (hN : Filter.Tendsto N l (𝓝 (Matrix.diagonal fun i ↦ (d i : 𝕜)))) {S : Set ι}
-    (hd : ∀ i ∈ S, 0 < d i) :
-    ∀ᶠ a in l, ∀ x : ι → 𝕜, (∀ i ∉ S, x i = 0) → x ≠ 0 →
+    (hd : ∀ i ∈ S, 0 < d i) : ∀ᶠ a in l, ∀ x : ι → 𝕜, (∀ i ∉ S, x i = 0) → x ≠ 0 →
       0 < RCLike.re (star x ⬝ᵥ N a *ᵥ x) := by
-  have h := hN.eventually_forall_mem_re_dotProduct_pos (Submodule.pi Sᶜ fun _ ↦ ⊥)
-    fun x hx hx₀ ↦ ?_
+  have h := hN.eventually_forall_mem_re_dotProduct_pos (Submodule.pi Sᶜ fun _ ↦ ⊥) fun x hx hx₀ ↦ ?_
   · simpa only [Submodule.mem_pi, Set.mem_compl_iff, Submodule.mem_bot] using h
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hx₀
     have hxS (j : ι) (hj : j ∉ S) : x j = 0 := hx j hj
@@ -199,8 +197,7 @@ theorem _root_.Filter.Tendsto.eventually_forall_re_dotProduct_pos_of_diagonal {�
 /-- Positivity of the real part of the quadratic form on nonzero vectors is an open condition
 on square real or complex matrices, Hermitian or not. -/
 theorem isOpen_setOfPred_re_dotProduct_pos {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] :
-    IsOpen {M : Matrix ι ι 𝕜 | ∀ x : ι → 𝕜, x ≠ 0 →
-      0 < RCLike.re (star x ⬝ᵥ M *ᵥ x)} :=
+    IsOpen {M : Matrix ι ι 𝕜 | ∀ x : ι → 𝕜, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ M *ᵥ x)} :=
   isOpen_iff_eventually.2 fun M hM ↦ by
     simpa using (Filter.tendsto_id (x := 𝓝 M)).eventually_forall_mem_re_dotProduct_pos ⊤
       fun x _ ↦ hM x

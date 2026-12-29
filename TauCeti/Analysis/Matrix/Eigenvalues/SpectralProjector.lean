@@ -204,8 +204,7 @@ theorem Matrix.tendsto_l2_opNorm_cfc_indicator {𝕜 κ : Type*} [RCLike 𝕜] {
     {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {A : ∀ k, Matrix (ι k) (ι k) 𝕜}
     (hA : ∀ k, (A k).IsHermitian) {Ω : Set ℝ} {f : ℝ → ℝ}
     (hf : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hA k).eigenvalues j ∈ Ω →
-      |f ((hA k).eigenvalues j)| ≤ ε) :
-    Tendsto (fun k ↦ ‖cfc (Ω.indicator f) (A k)‖) l (𝓝 0) := by
+      |f ((hA k).eigenvalues j)| ≤ ε) : Tendsto (fun k ↦ ‖cfc (Ω.indicator f) (A k)‖) l (𝓝 0) := by
   refine Metric.tendsto_nhds.2 fun ε hε ↦ (hf _ (half_pos hε)).mono fun k hk ↦ ?_
   rw [dist_zero_right, norm_norm]
   exact ((hA k).l2_opNorm_cfc_indicator_le (half_pos hε).le hk).trans_lt (half_lt_self hε)

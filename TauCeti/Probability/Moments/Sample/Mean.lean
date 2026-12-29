@@ -116,25 +116,26 @@ theorem integral_norm_sum_le_of_pairwise_indepFun [IsProbabilityMeasure μ]
   rw [integral_norm_sum_sq_of_pairwise_indepFun hX hmean hindep]
   exact Real.sqrt_le_sqrt ((sum_le_sum hv).trans_eq (by simp [nsmul_eq_mul]))
 
-/-- For pairwise independent centered square-integrable real or complex variables `Z i`, the form
-`∑ i, star (Z i) * a i` in their conjugates has second moment `∑ i, ‖a i‖ ^ 2 * E‖Z i‖ ^ 2`. -/
-theorem integral_norm_sum_star_mul_sq_of_pairwise_indepFun [Fintype ι] [IsFiniteMeasure μ]
+/-- For pairwise independent centered square-integrable real or complex variables `Z i`, `i ∈ s`,
+the second moment of `∑ i ∈ s, star (Z i) * a i` is `∑ i ∈ s, ‖a i‖ ^ 2 * E‖Z i‖ ^ 2`. -/
+theorem integral_norm_sum_star_mul_sq_of_pairwise_indepFun [IsFiniteMeasure μ] {s : Finset ι}
     {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {Z : ι → Ω → 𝕜}
-    (hZ : ∀ i, MemLp (Z i) 2 μ) (hmean : ∀ i, ∫ ω, Z i ω ∂μ = 0)
-    (hind : Pairwise fun i j ↦ Z i ⟂ᵢ[μ] Z j) (a : ι → 𝕜) :
-    ∫ ω, ‖∑ i, star (Z i ω) * a i‖ ^ 2 ∂μ = ∑ i, ‖a i‖ ^ 2 * ∫ ω, ‖Z i ω‖ ^ 2 ∂μ := by
+    (hZ : ∀ i ∈ s, MemLp (Z i) 2 μ) (hmean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hind : Set.Pairwise ↑s fun i j ↦ Z i ⟂ᵢ[μ] Z j) (a : ι → 𝕜) :
+    ∫ ω, ‖∑ i ∈ s, star (Z i ω) * a i‖ ^ 2 ∂μ = ∑ i ∈ s, ‖a i‖ ^ 2 * ∫ ω, ‖Z i ω‖ ^ 2 ∂μ := by
   rw [integral_norm_sum_sq_of_pairwise_indepFun (X := fun i ω ↦ star (Z i ω) * a i)
-    (fun i _ ↦ (hZ i).star.mul_const _) (by simp [integral_mul_const, integral_conj, hmean])
-    fun i _ j _ hij ↦ (hind hij).comp (φ := fun z ↦ star z * a i)
+    (fun i hi ↦ (hZ i hi).star.mul_const _)
+    (fun i hi ↦ by simp [integral_mul_const, integral_conj, hmean i hi])
+    fun i hi j hj hij ↦ (hind hi hj hij).comp (φ := fun z ↦ star z * a i)
       (ψ := fun z ↦ star z * a j) (by fun_prop) (by fun_prop)]
   simp only [norm_mul, norm_star, mul_pow, integral_mul_const, mul_comm]
 
 /-- The second moment of a linear form in pairwise independent centered coordinates is the
 sum of the coordinate second moments weighted by the squared coefficients. -/
-theorem integral_sq_sum_mul_of_pairwise_indepFun [Fintype ι] [IsFiniteMeasure μ]
-    {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 μ) (hmean : ∀ i, ∫ ω, X i ω ∂μ = 0)
-    (hind : Pairwise fun i j ↦ X i ⟂ᵢ[μ] X j) (a : ι → ℝ) :
-    ∫ ω, (∑ i, a i * X i ω) ^ 2 ∂μ = ∑ i, a i ^ 2 * ∫ ω, X i ω ^ 2 ∂μ := by
+theorem integral_sq_sum_mul_of_pairwise_indepFun [IsFiniteMeasure μ] {s : Finset ι}
+    {X : ι → Ω → ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0)
+    (hind : Set.Pairwise ↑s fun i j ↦ X i ⟂ᵢ[μ] X j) (a : ι → ℝ) :
+    ∫ ω, (∑ i ∈ s, a i * X i ω) ^ 2 ∂μ = ∑ i ∈ s, a i ^ 2 * ∫ ω, X i ω ^ 2 ∂μ := by
   simpa only [star_trivial, Real.norm_eq_abs, sq_abs, mul_comm] using
     integral_norm_sum_star_mul_sq_of_pairwise_indepFun hX hmean hind a
 

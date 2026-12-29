@@ -114,12 +114,11 @@ private lemma companion_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ → ℂ)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
   refine (congrArg _ (conjTranspose_mul_self_spikedData_zero
     (Matrix.of fun (i : Fin (m + 1)) (j : Fin n) ↦ a (i, j)) hℓ)).trans ?_
-  rw [smul_add]
+  rw [smul_add, spikedCompanion, companion_def, Fintype.card_fin]
   congr 1
   ext i j
   simp only [Matrix.smul_apply, vecMulVec_apply, Pi.star_apply, spikeVector, star_mul',
-    Complex.star_def, Complex.conj_ofReal, of_apply, Complex.real_smul, smul_eq_mul,
-    Fintype.card_fin, one_div]
+    Complex.star_def, Complex.conj_ofReal, of_apply, Complex.real_smul, smul_eq_mul, one_div]
   rw [Complex.ofReal_inv n, ← Complex.inv_ofReal_sqrt_mul_self n.cast_nonneg, ← Complex.ofReal_inv]
   simp only [Fin.val_zero, Complex.conj_conj, Complex.coe_algebraMap]
   ring

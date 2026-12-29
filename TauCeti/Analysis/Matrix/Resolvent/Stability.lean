@@ -42,7 +42,7 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
   `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
   the eigenvalues, also at real parameters.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
-  eigenvalues are eventually at most `b < ρ` and bounded `U`, if the compressed resolvents
+  eigenvalues eventually stay away from `ρ` and bounded `U`, if the compressed resolvents
   `Uᴴ R_A(x) U` tend to `L x` at every real `x` near `ρ` and `L` is differentiable at `ρ`, then
   `Uᴴ R_A(ρ)² U` tends to the derivative of `L` at `ρ`.
 
@@ -165,43 +165,41 @@ end Matrix.IsHermitian
 
 open Filter Matrix Topology in
 /-- **Compressed squares of resolvents.** Let the eigenvalues of the Hermitian matrices `H k`
-eventually be at most `b < ρ`, let the norms of `U k` be bounded, and let the compressed resolvents
-`Uᴴ (H k - x)⁻¹ U` tend to `L x` at every real `x` in a neighbourhood of `ρ`. If `L` has derivative
-`L'` at `ρ`, then `Uᴴ (H k - ρ)⁻² U` tends to `L'`. -/
+eventually have distance at least `δ > 0` from the real number `ρ`, let the norms of `U k` be
+bounded, and let the compressed resolvents `Uᴴ (H k - x)⁻¹ U` tend to `L x` at every real `x` in a
+neighbourhood of `ρ`. If `L` has derivative `L'` at `ρ`, then `Uᴴ (H k - ρ)⁻² U` tends to `L'`. -/
 theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ m : Type*} [RCLike 𝕜]
     [Fintype m] [DecidableEq m] {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)]
     [∀ k, DecidableEq (ι k)] {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian)
-    {U : ∀ k, Matrix (ι k) m 𝕜} {D b ρ : ℝ} (hU : ∀ᶠ k in l, ‖U k‖ ≤ D)
-    (hb : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j ≤ b) {L : ℝ → Matrix m m 𝕜}
-    {L' : Matrix m m 𝕜} (hL : ∀ᶠ x : ℝ in 𝓝 ρ,
+    {U : ∀ k, Matrix (ι k) m 𝕜} {D δ ρ : ℝ} (hU : ∀ᶠ k in l, ‖U k‖ ≤ D)
+    (hδ : 0 < δ) (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ : 𝕜)‖)
+    {L : ℝ → Matrix m m 𝕜} {L' : Matrix m m 𝕜} (hL : ∀ᶠ x : ℝ in 𝓝 ρ,
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 (L x)))
-    (hρ : b < ρ) (hL' : HasDerivAt L L' ρ) :
-    Tendsto (fun k ↦ (U k)ᴴ * ((H k - (ρ : 𝕜) • 1)⁻¹ * (H k - (ρ : 𝕜) • 1)⁻¹) * U k) l
-      (𝓝 L') := by
+    (hL' : HasDerivAt L L' ρ) :
+    Tendsto (fun k ↦ (U k)ᴴ * ((H k - (ρ : 𝕜) • 1)⁻¹ * (H k - (ρ : 𝕜) • 1)⁻¹) * U k) l (𝓝 L') := by
   let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
-  set δ := ρ - b with hδb
-  have hδ : 0 < δ := sub_pos.2 hρ
   -- Compare with the difference quotients of the compressed resolvents at the steps `h ↓ 0`.
   refine TauCeti.tendsto_of_eventually_dist_le (l := 𝓝[>] (0 : ℝ))
     (F := fun h k ↦ h⁻¹ • ((U k)ᴴ * (H k - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹ * U k -
       (U k)ᴴ * (H k - (ρ : 𝕜) • 1)⁻¹ * U k))
-    (u := fun h ↦ D * (h / (δ * δ) * δ⁻¹) * D) ?_ hL'.tendsto_slope_zero_right ?_ ?_
+    (u := fun h ↦ D * (h / (δ / 2 * δ) * δ⁻¹) * D) ?_ hL'.tendsto_slope_zero_right ?_ ?_
   · filter_upwards [nhdsWithin_le_nhds
       (((continuous_const_add ρ).tendsto' 0 ρ (add_zero ρ)).eventually hL)] with h hh
     exact (hh.sub hL.self_of_nhds).const_smul _
-  · have hc : Continuous fun h : ℝ ↦ D * (h / (δ * δ) * δ⁻¹) * D := by fun_prop
+  · have hc : Continuous fun h : ℝ ↦ D * (h / (δ / 2 * δ) * δ⁻¹) * D := by fun_prop
     simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hpos : ∀ᶠ h : ℝ in 𝓝[>] 0, 0 < h := self_mem_nhdsWithin
-  filter_upwards [hpos.prod_mk (hU.and hb)] with ⟨h, k⟩ ⟨hh, hUk, hk⟩
-  have hgap {y : ℝ} (hy : ρ ≤ y) :=
-    (hH k).le_norm_eigenvalues_sub_ofReal (μ := y) (δ := δ) fun j ↦ by linarith [hk j, hδb]
-  have hunit {y : ℝ} (hy : ρ ≤ y) : IsUnit (H k - (y : 𝕜) • 1) :=
-    isUnit_sub_smul_one_of_notMem_spectrum
-      ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ (hgap hy))
-  have hρh : ρ ≤ ρ + h := by linarith
-  have hres := inv_sub_smul_one_sub_inv_sub_smul_one_eq (iff_of_true (hunit hρh) (hunit le_rfl))
-  have hnorm := (hH k).norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div hδ hδ (hgap hρh)
-    (hgap le_rfl)
+  -- For `0 < h < δ / 2` the point `ρ + h` has distance at least `δ / 2` from the eigenvalues.
+  have hsmall : ∀ᶠ h : ℝ in 𝓝[>] 0, h ∈ Set.Ioo 0 (δ / 2) := Ioo_mem_nhdsGT (half_pos hδ)
+  filter_upwards [hsmall.prod_mk (hU.and hgap)] with ⟨h, k⟩ ⟨⟨hh, hhδ⟩, hUk, hk⟩
+  have hk' (j) : δ / 2 ≤ ‖((hH k).eigenvalues j : 𝕜) - ((ρ + h : ℝ) : 𝕜)‖ := by
+    have := (hk j).trans (norm_sub_le_norm_sub_add_norm_sub _ ((ρ + h : ℝ) : 𝕜) _)
+    rw [← RCLike.ofReal_sub (ρ + h), add_sub_cancel_left, RCLike.norm_ofReal, abs_of_pos hh] at this
+    linarith
+  have hunit {z : 𝕜} {ε : ℝ} (hε : 0 < ε) (hz : ∀ j, ε ≤ ‖((hH k).eigenvalues j : 𝕜) - z‖) :=
+    isUnit_sub_smul_one_of_notMem_spectrum ((hH k).notMem_spectrum_of_forall_le_norm_sub hε hz)
+  have hres := inv_sub_smul_one_sub_inv_sub_smul_one_eq
+    (iff_of_true (hunit (half_pos hδ) hk') (hunit hδ hk))
+  have hnorm := (hH k).norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div (half_pos hδ) hδ hk' hk
   rw [← RCLike.ofReal_sub, add_sub_cancel_left] at hres hnorm
   rw [RCLike.norm_ofReal, abs_of_pos hh] at hnorm
   set R := (H k - (ρ : 𝕜) • 1)⁻¹
@@ -216,4 +214,4 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
     abel
   rw [dist_eq_norm, hdiff, norm_neg]
   exact l2_opNorm_conjTranspose_mul_mul_le hUk (norm_mul_le_of_le hnorm
-    ((hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ (hgap le_rfl))) hUk
+    ((hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk)) hUk
