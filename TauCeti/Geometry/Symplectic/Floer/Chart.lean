@@ -442,6 +442,25 @@ theorem contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt {P : Type*}
     ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
 
+/-- **A family of almost complex structures which is `C^∞` in the charts of `M` consists of smooth
+almost complex structures**: for every parameter `z`, the structures `J z x` are those of a
+`SmoothAlmostComplexStructure`. -/
+theorem exists_smoothAlmostComplexStructure_apply_eq {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target)) (z : P) :
+    ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v := by
+  refine ⟨⟨⟨fun x ↦ (J z x).toLinearMap.toContinuousLinearMap, fun x ↦ ?_⟩, fun x ↦ ?_⟩,
+    fun _ _ ↦ rfl⟩
+  · have hx : univ ×ˢ (extChartAt I x).target ∈ 𝓝[univ ×ˢ range I] (z, extChartAt I x x) := by
+      rw [nhdsWithin_prod_eq]
+      exact Filter.prod_mem_prod Filter.univ_mem (extChartAt_target_mem_nhdsWithin x)
+    exact (contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt
+      (((hJ x).contDiffWithinAt ⟨mem_univ _, mem_extChartAt_target x⟩).mono_of_mem_nhdsWithin
+        hx)).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+  · ext v
+    exact (J z x).apply_apply v
+
 /-- **A jointly regular family of smooth structures is regular in a chart.** For smooth almost
 complex structures `J q` depending on a point `q` of a normed space `Q`, whose endomorphism
 sections form a section `(q, x) ↦ J q x` of the tangent endomorphism bundle which is jointly `Cⁿ`

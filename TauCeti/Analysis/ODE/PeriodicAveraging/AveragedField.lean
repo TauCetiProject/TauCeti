@@ -18,9 +18,12 @@ For a time-dependent field `f : ℝ → X → F`, `PeriodicAveraging.averagedFie
 averaging compares solutions of the fast equation `x′ = f (t / ε) x` with solutions of the
 autonomous averaged equation `z′ = averagedField P f z`.
 
-This file proves the bounds that make the averaged equation well posed and comparable with the
+This file proves the properties that make the averaged equation well posed and comparable with the
 original one:
 
+* `PeriodicAveraging.averagedField_add`: averaging is additive on integrable fields, and
+  `PeriodicAveraging.averagedField_add_const` is the case of a time-independent summand, which is
+  added unchanged to the averaged field;
 * `PeriodicAveraging.norm_averagedField_le`: a uniform bound `‖f t x‖ ≤ M` bounds the averaged
   field by `M`;
 * `PeriodicAveraging.lipschitzWith_averagedField`: if every `f t` is `K`-Lipschitz, so is the
@@ -77,6 +80,24 @@ theorem averagedField_const [CompleteSpace F] {P : ℝ} (hP : P ≠ 0) (g : X �
     averagedField P (fun _ => g) = g := by
   funext x
   rw [averagedField_def, mean_const hP]
+
+/-- The averaged field is additive for fields integrable over the period interval at every state. -/
+theorem averagedField_add {P : ℝ} {f g : ℝ → X → F}
+    (hf : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P)
+    (hg : ∀ x, IntervalIntegrable (fun t => g t x) volume 0 P) :
+    averagedField P (fun t x => f t x + g t x) =
+      fun x => averagedField P f x + averagedField P g x := by
+  funext x
+  simp only [averagedField_def]
+  exact mean_add (hf x) (hg x)
+
+/-- Adding a time-independent field `g` to a field integrable over a nonzero period adds `g` to the
+averaged field. -/
+theorem averagedField_add_const [CompleteSpace F] {P : ℝ} (hP : P ≠ 0) {f : ℝ → X → F}
+    (hint : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P) (g : X → F) :
+    averagedField P (fun t x => f t x + g x) = fun x => averagedField P f x + g x := by
+  rw [averagedField_add (g := fun _ => g) hint fun _ => intervalIntegrable_const,
+    averagedField_const hP]
 
 /-- Changing the initial phase of a time-periodic field preserves its averaged field. -/
 theorem _root_.Function.Periodic.averagedField_comp_add_left {P : ℝ} {f : ℝ → X → F}

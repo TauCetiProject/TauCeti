@@ -22,8 +22,10 @@ to vanish outside `{(-1, 1), (0, 0), (1, -1)}`. This condition is invariant unde
 conjugation, passes to quotient groups, gives a Hodge decomposition of weight zero and holds for
 commutative targets. A homomorphism to a product satisfies it exactly when both components do.
 
-Under SV1 the step `F⁰` of the resulting Hodge structure on the complexified Lie algebra is the sum
-of the components of types `(0, 0)` and `(1, -1)`. It is closed under the Lie bracket, its real
+Under SV1 the only component `𝔤^{p,q}` with a given first index `p` is `𝔤^{p,-p}`, so the steps
+`Fᵃ` of the resulting Hodge structure on the complexified Lie algebra are the sums of the components
+`𝔤^{p,q}` with `a ≤ p`. The step `F⁰` is the sum of the components of types `(0, 0)` and `(1, -1)`,
+and `F¹` is the component of type `(1, -1)`. The step `F⁰` is closed under the Lie bracket, its real
 elements are those centralizing the homomorphism, and every element of the complexified Lie algebra
 is congruent to a real one modulo it.
 
@@ -172,6 +174,32 @@ theorem hodgeStructure_F_zero (hh : HasShimuraAdjointHodgeTypes h) :
     exact bot_le
   · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
     exacts [le_sup_left, le_sup_right]
+
+/-- Under SV1, `F¹` is the component of type `(1, -1)`. -/
+theorem hodgeStructure_F_one (hh : HasShimuraAdjointHodgeTypes h) :
+    hh.hodgeStructure.F 1 = adjointHodgeComponent h 1 (-1) := by
+  rw [hodgeStructure_F]
+  refine le_antisymm (iSup₂_le fun p hp ↦ ?_) (le_iSup₂_of_le 1 le_rfl le_rfl)
+  obtain rfl | hp1 := hp.eq_or_lt
+  · exact le_rfl
+  · rw [(hasShimuraAdjointHodgeTypes_iff h).1 hh p (-p) (.inr (.inr hp1))]
+    exact bot_le
+
+/-- Under SV1 the only nonzero adjoint Hodge component with first index `p` is the one of type
+`(p, -p)`. -/
+theorem iSup_adjointHodgeComponent (hh : HasShimuraAdjointHodgeTypes h) (p : ℤ) :
+    ⨆ q, adjointHodgeComponent h p q = adjointHodgeComponent h p (-p) := by
+  refine le_antisymm (iSup_le fun q ↦ ?_) (le_iSup_of_le (-p) le_rfl)
+  obtain rfl | hpq := eq_or_ne q (-p)
+  · exact le_rfl
+  · rw [(hasShimuraAdjointHodgeTypes_iff h).1 hh p q (.inl fun h ↦ hpq (by omega))]
+    exact bot_le
+
+/-- Under SV1 the sum of the adjoint Hodge components `𝔤^{p,q}` with `a ≤ p` is the step `Fᵃ` of the
+Hodge structure on `𝔤`. -/
+theorem biSup_iSup_adjointHodgeComponent (hh : HasShimuraAdjointHodgeTypes h) (a : ℤ) :
+    ⨆ p ≥ a, ⨆ q, adjointHodgeComponent h p q = hh.hodgeStructure.F a := by
+  simp only [hh.iSup_adjointHodgeComponent, hodgeStructure_F, ge_iff_le]
 
 /-- Under SV1 the component of type `(-1, 1)` is a complement of `F⁰`. -/
 theorem isCompl_adjointHodgeComponent_F_zero (hh : HasShimuraAdjointHodgeTypes h) :

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.RingTheory.Derivation.MapCoeffs
 
 /-!
 # Derivations on generated intermediate fields
@@ -25,14 +26,14 @@ preserves every separable algebraic extension of `E` inside `F`.
 
 * `Derivation.map_mem_of_mem_adjoin`: derivatives on `IntermediateField.adjoin E s` stay in any
   `F`-submodule containing the derivatives of `s`, provided `d` vanishes on `E`.
-* `Derivation.apply_mem_of_isSeparable`: if `d` maps `E` into an intermediate field `L`, then it
+* `Derivation.map_mem_of_isSeparable`: if `d` maps `E` into an intermediate field `L`, then it
   maps every element of `L` separable over `E` into `L`.
 * `Derivation.ext_of_intermediateField_adjoin_eq_top`: two `R`-derivations out of `F` agreeing
   on `E` and on a generating set `s` over `E` are equal.
 
 ## References
 
-`Derivation.apply_mem_of_isSeparable` is the general form of an argument for derivatives of
+`Derivation.map_mem_of_isSeparable` is the general form of an argument for derivatives of
 algebraic power series, R. P. Stanley, *Enumerative Combinatorics*, Volume 2, 2nd ed., Cambridge
 University Press, 2023, (6.12), formalized by C. Defant in AxiomMath/EnumerativeCombinatorics
 (<https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache-2.0, commit
@@ -65,30 +66,21 @@ theorem map_mem_of_mem_adjoin {R E F M : Type*} [CommRing R] [Field E] [Field F]
 
 /-- Let `L` be an intermediate field of `F / E`, and let `d` be a derivation of `F` that maps `E`
 into `L`. Then `d` maps every element of `L` that is separable over `E` into `L`. -/
-theorem apply_mem_of_isSeparable {R E F : Type*} [CommRing R] [Field E] [Field F] [Algebra R F]
+theorem map_mem_of_isSeparable {R E F : Type*} [CommRing R] [Field E] [Field F] [Algebra R F]
     [Algebra E F] (d : Derivation R F F) {L : IntermediateField E F}
     (hE : ∀ e : E, d (algebraMap E F e) ∈ L) {x : F} (hxL : x ∈ L) (hx : IsSeparable E x) :
     d x ∈ L := by
-  have hmem (p : E[X]) : aeval x p ∈ L := by
+  have hmem : aeval x (derivative (minpoly E x)) ∈ L := by
     rw [← Subtype.coe_mk (p := (· ∈ L)) x hxL, IntermediateField.aeval_coe]
     exact SetLike.coe_mem _
-  -- The chain rule: `d (p(x))` is `p'(x) d x` up to an element of `L`.
-  have hchain (p : E[X]) : d (aeval x p) - aeval x (derivative p) * d x ∈ L := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq =>
-      convert L.add_mem hp hq using 1
-      simp only [map_add]
-      ring
-    | monomial n a =>
-      convert L.mul_mem (pow_mem hxL n) (hE a) using 1
-      simp only [aeval_monomial, derivative_monomial, leibniz, leibniz_pow, smul_eq_mul,
-        nsmul_eq_mul, map_mul, _root_.map_natCast]
-      ring
-  -- Apply it to the minimal polynomial of `x`.
-  have h := hchain (minpoly E x)
-  rw [minpoly.aeval, map_zero, zero_sub, neg_mem_iff] at h
+  -- Apply the chain rule to the minimal polynomial of `x`; the derivatives of its coefficients
+  -- contribute an element of `L`.
+  have h := (d.restrictScalars ℤ).apply_aeval_eq x (minpoly E x)
+  rw [minpoly.aeval, map_zero, eq_comm, add_eq_zero_iff_neg_eq] at h
+  replace h : aeval x (derivative (minpoly E x)) * d x ∈ L :=
+    (congrArg (· ∈ L) h).mp (L.neg_mem (L.sum_mem fun n _ ↦ L.mul_mem (pow_mem hxL n) (hE _)))
   have h0 := hx.aeval_derivative_ne_zero (minpoly.aeval E x)
-  exact mul_div_cancel_left₀ (d x) h0 ▸ L.div_mem h (hmem _)
+  exact mul_div_cancel_left₀ (d x) h0 ▸ L.div_mem h hmem
 
 /-- Two `R`-derivations out of a field `F` into an `F`-module that agree on an intermediate field
 `E` and on a generating set `s` of `F` over `E` are equal. -/

@@ -176,10 +176,8 @@ theorem exists_equation_le_natDegree [CharZero R] {f : R⟦X⟧} {P : R[X][X]} (
   have hle : P₀.natDegree ≤ P.natDegree := hmin hP hPf
   -- `P₀` is not constant, so in characteristic `0` its derivative in `Y` is nonzero, and by
   -- minimality it does not vanish at `f`.
-  have hdeg : P₀.natDegree ≠ 0 := fun h0 ↦ by
-    rw [eq_C_of_natDegree_eq_zero h0, Polynomial.aeval_C, algebraMap_polynomial_powerSeries,
-      Polynomial.coe_eq_zero_iff] at hP₀f
-    exact hP₀ (by rw [eq_C_of_natDegree_eq_zero h0, hP₀f, map_zero])
+  have hdeg : P₀.natDegree ≠ 0 :=
+    (natDegree_pos_of_aeval_root hP₀ hP₀f (by simp [algebraMap_polynomial_powerSeries])).ne'
   have hP₀' : Polynomial.aeval f (Polynomial.derivative P₀) ≠ 0 := fun h ↦
     (natDegree_derivative_lt hdeg).not_ge (hmin (fun h0 ↦ hdeg (derivative_eq_zero.mp h0)) h)
   -- Nonzero multiples of all derivatives lie in the span of the `d` powers `f ^ i`, `i < d`.
@@ -211,9 +209,10 @@ theorem isDFinite_of_isAlgebraic {f : K⟦X⟧} (hf : IsAlgebraic K[X] f) : IsDF
     obtain ⟨n, -, c, hc, h⟩ := exists_equation_le_natDegree hP hPf
     exact isDFinite_def.mpr ⟨n, c, hc, h⟩
 
-/-- **Inhomogeneous order bound for algebraic series** (Stanley, Theorem 6.4.6): over every field,
-an algebraic series `f` of degree `d` satisfies a linear differential equation with coefficients in
-`K[X]`, nonzero leading coefficient, polynomial right side and order less than `d`. -/
+/-- **Inhomogeneous order bound for algebraic series** (Stanley, proof of Theorem 6.4.6): over every
+field, an algebraic series `f` of degree `d` satisfies a linear differential equation with
+coefficients in `K[X]`, nonzero leading coefficient, polynomial right side and order less than
+`d`. -/
 theorem exists_inhomogeneous_equation_lt_algDegree {f : K⟦X⟧} (hf : IsAlgebraic K[X] f) :
     ∃ n < algDegree f, ∃ (c : Fin (n + 1) → K[X]) (p : K[X]), c (Fin.last n) ≠ 0 ∧
       ∑ i, c i • (d⁄dX)^[i] f = (p : K⟦X⟧) := by

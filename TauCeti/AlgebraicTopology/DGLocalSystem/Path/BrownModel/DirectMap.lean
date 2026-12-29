@@ -11,9 +11,9 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
--- file is built on that description, which stays hidden from consumers. The map of fibres of a
--- square is `fibrationLocalSystemSquareMap`, read through the restriction-of-scalars functor as a
--- morphism into the unbundled restriction of scalars.
+-- file is built on that description, which stays hidden from consumers. The direct map reads the
+-- pullback of a DG local system through the restriction-of-scalars functor as the unbundled
+-- restriction of scalars.
 import all TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
@@ -168,28 +168,6 @@ variable {E E' B B' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [Topolo
   [TopologicalSpace B'] {b : B} {b' : B'} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
 
-/-- The morphism `fibrationLocalSystemSquareMap` of DG local systems induced by a commutative square
-`p' ∘ h = φ ∘ p`, as a morphism of DG right modules from `C_*(F'_p)` to the restriction of scalars
-of `C_*(F'_{p'})` along `C_*(Ωφ)`, the form the coefficient maps of twisted complexes take. -/
-private def squareMapDGRightModuleHom {p : C(E, B)} {p' : C(E', B')} (h : C(E, E'))
-    (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b') :
-    DGRightModuleHom (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      ((cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R).restrictScalars
-        (loopChainMap R φ hb)) :=
-  fibrationLocalSystemSquareMap R h φ hsq hb
-
-/-- Pushing coefficients forward along `squareMapDGRightModuleHom` and forgetting the restriction
-of scalars is pushing them forward along the map of fibres. -/
-private theorem mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom {p : C(E, B)}
-    {p' : C(E', B')} (h : C(E, E')) (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b')
-    (u : P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
-    mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _)
-        (mapRange.linearMap
-          ((squareMapDGRightModuleHom h φ hsq hb).toLinearMap.restrictScalars R) u) =
-      mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u := by
-  ext x
-  exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb (u x)
-
 namespace RowFiniteTwistingCocycle
 
 /-- **Pushing coefficients along the map of fibres of a square commutes with the twisted
@@ -213,10 +191,10 @@ theorem coefficientDifferential_map_mapRange_squareMap
   -- whose twisted complex with `m` is that of the image cocycle.
   have hd := congrArg
     (mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _))
-    (m.coefficientDifferential_mapRange _ _ (squareMapDGRightModuleHom h φ hsq hb) u)
+    (m.coefficientDifferential_mapRange _ _ (fibrationLocalSystemSquareMapRestrict R h φ hsq hb) u)
   rwa [mapRange_linearEquiv_coefficientDifferential_restrictScalars,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hd
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R,
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R] at hd
 
 end RowFiniteTwistingCocycle
 
@@ -247,8 +225,8 @@ private theorem isHomogeneous_coefficientMap_comp_mapRange_squareMap
         indQ) 0 :=
   LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
     have hsqu := (mapRange_linearEquiv_mem_rowFiniteTotalGrading_iff (loopChainMap R φ hb)).2
-      ((squareMapDGRightModuleHom h φ hsq hb).mapRange_mem_rowFiniteTotalGrading hu)
-    rw [mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hsqu
+      ((fibrationLocalSystemSquareMapRestrict R h φ hsq hb).mapRange_mem_rowFiniteTotalGrading hu)
+    rw [mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R] at hsqu
     simpa only [add_zero, LinearMap.comp_apply] using ν.coefficientMap_mem_totalGrading hsqu
 
 /-- The **direct map of a commutative square** `p' ∘ h = φ ∘ p` with `φ b = b'`, along a
@@ -264,7 +242,7 @@ def fibrationDirectMap (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap 
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) ⟶
       mQ.coefficientCochainComplex
         (cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R) :=
-  mP.coefficientCochainComplexMap _ _ (squareMapDGRightModuleHom h φ hsq hb) ≫
+  mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMapRestrict R h φ hsq hb) ≫
     (mP.coefficientCochainComplexRestrictScalarsIso (loopChainMap R φ hb) _).hom ≫
       ν.continuationHom _
 
@@ -286,7 +264,7 @@ theorem fibrationDirectMap_f_apply
     LinearMap.comp_apply, LinearMap.comp_apply, continuationHom_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom]
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R]
 
 /-- The direct map of a commutative square is the graded cochain map of the coefficient map of `ν`
 after pushing the coefficients forward along the map of fibres. -/
@@ -388,10 +366,20 @@ theorem fibrationDirectMap_eq_comp_directMap
     (hsq : p'.comp h = φ.comp p) :
     ν.fibrationDirectMap h hsq =
       mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
-        ν.directMap (fibrationLocalSystem R p' b') :=
-  -- `squareMapDGRightModuleHom` is defined as `fibrationLocalSystemSquareMap`, and the last two
-  -- factors of `fibrationDirectMap` are the definition of `directMap`.
-  (rfl)
+        ν.directMap (fibrationLocalSystem R p' b') := by
+  -- On coefficient vectors both sides push each coefficient forward along the map of fibres and
+  -- then apply the coefficient map of `ν`.
+  ext n x
+  apply (mQ.coefficientCochainComplexXEquiv _ n).injective
+  apply Subtype.ext
+  rw [fibrationDirectMap_f_apply, comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  refine Eq.trans ?_ (directMap_f_apply ν (fibrationLocalSystem R p' b') n _).symm
+  congr 1
+  ext y : 1
+  rw [RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
+    mapRange.linearEquiv_apply, mapRange.linearMap_apply, mapRange.linearMap_apply, mapRange_apply,
+    mapRange_apply, mapRange_apply, LinearMap.restrictScalars_apply]
+  exact (restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb _).symm
 
 end RowFiniteContinuationCocycle
 

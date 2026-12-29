@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Rational
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
-import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.Derivation.IntermediateField
 import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -31,9 +30,9 @@ degree of its minimal polynomial over the field `K(X)` of rational functions, in
 degree in `Y` of a nonzero polynomial `P(X, Y)` with `P(X, f) = 0`. The series of degree `1` are the
 rational ones, and the Catalan series has degree `2`.
 
-The degree is also the dimension of the field `K(X)(f)` over `K(X)`, so more than `algDegree f`
-series in `K(X)(f)` are linearly dependent over `K[X]`. This applies to the derivatives of an
-algebraic series `f`, which all lie in `K(X)(f)`: if `P(X, f) = 0`, then
+The degree is also the dimension of the field `K(X)(f)` over `K(X)`. So, for algebraic `f`, more
+than `algDegree f` series in `K(X)(f)` are linearly dependent over `K[X]`. This applies to the
+derivatives of an algebraic series `f`, which all lie in `K(X)(f)`: if `P(X, f) = 0`, then
 `P_Y(X, f) f' = - P_X(X, f)`, and `P` can be chosen with `P_Y(X, f) ≠ 0`. This choice is possible in
 every characteristic, because a power series algebraic over `K(X)` is separable over `K(X)`
 (`PowerSeries.isSeparable_coe_iff`).
@@ -50,8 +49,8 @@ every characteristic, because a power series algebraic over `K(X)` is separable 
   an algebraic series is the least degree in `Y` of a nonzero `P(X, Y)` with `P(X, f) = 0`.
 * `PowerSeries.algDegree_eq_one_iff`: the series of degree `1` are the rational series.
 * `PowerSeries.algDegree_map_catalanSeries`: the Catalan series has degree `2` over every field.
-* `PowerSeries.not_linearIndependent_of_coe_mem_adjoin`: more than `algDegree f` series in
-  `K(X)(f)` are linearly dependent over `K[X]`.
+* `PowerSeries.not_linearIndependent_of_coe_mem_adjoin`: for algebraic `f`, more than
+  `algDegree f` series in `K(X)(f)` are linearly dependent over `K[X]`.
 * `PowerSeries.iterate_derivative_mem_adjoin`: all derivatives of an algebraic series `f` lie in
   `K(X)(f)`.
 
@@ -171,25 +170,12 @@ theorem not_linearIndependent_of_coe_mem_adjoin (hf : IsAlgebraic K[X] f) {ι : 
 
 /-! ### Derivatives -/
 
-/-- A power series is separable over the field `K(X)`, inside the field `K⸨X⸩` of Laurent series, if
-and only if it is algebraic over `K[X]`. The characteristic of `K` is arbitrary. -/
-@[simp]
-theorem isSeparable_coe_iff : IsSeparable K⟮X⟯ (f : K⸨X⸩) ↔ IsAlgebraic K[X] f := by
-  refine ⟨fun h ↦ isAlgebraic_coe_iff.mp h.isIntegral.isAlgebraic, fun h ↦ ?_⟩
-  obtain ⟨P, hP, hP'⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic h
-  refine TauCeti.isSeparable_of_aeval_derivative_ne_zero
-    (p := P.map (algebraMap K[X] K⟮X⟯)) ?_ ?_
-  · rw [Polynomial.aeval_map_algebraMap, ← coe_aeval_polynomial_powerSeries, hP, map_zero]
-  · rw [Polynomial.derivative_map, Polynomial.aeval_map_algebraMap,
-      ← coe_aeval_polynomial_powerSeries]
-    exact (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr hP'
-
 /-- Let `L` be a field with `K(X) ⊆ L ⊆ K⸨X⸩`. If an algebraic series lies in `L`, then so does its
 derivative. -/
 theorem coe_derivative_mem_of_isAlgebraic (hf : IsAlgebraic K[X] f)
     {L : IntermediateField K⟮X⟯ K⸨X⸩} (hfL : (f : K⸨X⸩) ∈ L) : ((d⁄dX f : K⟦X⟧) : K⸨X⸩) ∈ L := by
   rw [coe_derivative, ← TauCeti.laurentSeriesAlgebraDerivation_apply]
-  refine (TauCeti.laurentSeriesAlgebraDerivation K).apply_mem_of_isSeparable (fun r ↦ ?_) hfL
+  refine (TauCeti.laurentSeriesAlgebraDerivation K).map_mem_of_isSeparable (fun r ↦ ?_) hfL
     (isSeparable_coe_iff.mpr hf)
   rw [TauCeti.laurentSeriesAlgebraDerivation_apply,
     TauCeti.LaurentSeries.derivative_algebraMap_ratFunc]
@@ -208,31 +194,6 @@ theorem iterate_derivative_mem_adjoin (hf : IsAlgebraic K[X] f) (i : ℕ) :
     exact ⟨isAlgebraic_derivative ih.1, coe_derivative_mem_of_isAlgebraic ih.1 ih.2⟩
 
 /-! ### The Catalan series -/
-
-/-- The Catalan series is not rational over any field. -/
-theorem not_isRational_map_catalanSeries (K : Type*) [Field K] :
-    ¬ IsRational (map (Nat.castRingHom K) catalanSeries) := by
-  rw [isRational_iff_exists_ne_zero]
-  rintro ⟨P, Q, hQ, h⟩
-  have hrel : Polynomial.X * P ^ 2 + Q ^ 2 = P * Q := by
-    apply Polynomial.coe_injective K
-    push_cast
-    rw [← h]
-    linear_combination (Q : K⟦X⟧) ^ 2 * X_mul_map_catalanSeries_sq_sub_add_one K
-  have hP : P ≠ 0 := by
-    rintro rfl
-    simp [hQ] at hrel
-  have h₁ : (Polynomial.X * P ^ 2).natDegree = 2 * P.natDegree + 1 := by
-    rw [Polynomial.natDegree_X_mul (pow_ne_zero 2 hP), Polynomial.natDegree_pow]
-  have h₂ : (Q ^ 2).natDegree = 2 * Q.natDegree := Polynomial.natDegree_pow Q 2
-  have h₃ : (P * Q).natDegree = P.natDegree + Q.natDegree := Polynomial.natDegree_mul hP hQ
-  rw [← hrel] at h₃
-  -- One of `X P²` and `Q²` has larger degree than the other and than `P Q`.
-  rcases le_or_gt Q.natDegree P.natDegree with hle | hlt
-  · rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt (by omega)] at h₃
-    omega
-  · rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by omega)] at h₃
-    omega
 
 /-- The Catalan series, a root of `X Y² - Y + 1`, has degree `2` over every field. -/
 theorem algDegree_map_catalanSeries (K : Type*) [Field K] :

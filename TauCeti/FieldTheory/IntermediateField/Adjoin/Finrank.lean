@@ -37,8 +37,8 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.finrank_biSup_le_prod`, `IntermediateField.finrank_iSup_le_prod`:
   `[⨆ i, Eᵢ : K] ≤ ∏ i, [Eᵢ : K]` for finitely many intermediate fields `Eᵢ`.
 * `IntermediateField.finrank_adjoin_simple`: `[K(x) : K] = deg x` for every `x`.
-* `LinearIndependent.fintype_card_le_natDegree_minpoly`: at most `deg x` elements of `K(x)` are
-  linearly independent over `K`.
+* `LinearIndependent.fintype_card_le_natDegree_minpoly`: for `x` integral over `K`, at most
+  `deg x` elements of `K(x)` are linearly independent over `K`.
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
 * `IntermediateField.finrank_div_natDegree_minpoly`: `[L : K] / deg x = [L : K(x)]` for `x` in a
   finite extension `L / K`.
