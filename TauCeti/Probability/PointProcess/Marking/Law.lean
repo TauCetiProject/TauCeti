@@ -15,6 +15,7 @@ import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.RandomMeasure.Determination
 
@@ -216,14 +217,12 @@ theorem IsMarking.congr {N' : Ω → Measure X} {M' : Ω → Measure (X × Y)} (
     (hN' : Measurable N') (hM' : Measurable M') (hN : N =ᵐ[P] N') (hMM : M =ᵐ[P] M') :
     IsMarking P N' M' K := by
   refine ⟨hN', hM', fun C hC g hg ↦ ?_⟩
-  have hs : N' ⁻¹' C =ᵐ[P] N ⁻¹' C := by
-    filter_upwards [hN] with ω hω
-    exact iff_of_eq (congrArg (· ∈ C) hω.symm)
-  rw [setLIntegral_congr hs, setLIntegral_congr hs]
-  calc _ = ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P :=
-        lintegral_congr_ae (ae_restrict_of_ae (hMM.mono fun ω h ↦ by dsimp only; rw [h]))
-    _ = _ := hM.setLIntegral_expNeg_eq hC hg
-    _ = _ := lintegral_congr_ae (ae_restrict_of_ae (hN.mono fun ω h ↦ by dsimp only; rw [h]))
+  rw [setLIntegral_congr (hN.symm.preimage C), setLIntegral_congr (hN.symm.preimage C)]
+  rw [← Measure.laplaceFunctional_def, ← Measure.laplaceFunctional_def,
+    ← Measure.laplaceFunctional_congr_ae (ae_restrict_of_ae hMM),
+    ← Measure.laplaceFunctional_congr_ae (ae_restrict_of_ae hN),
+    Measure.laplaceFunctional_def, Measure.laplaceFunctional_def]
+  exact hM.setLIntegral_expNeg_eq hC hg
 
 /-- The defining identity of a marking, with a nonnegative measurable function `φ` of `N` in place
 of the event `{N ∈ C}`. -/
@@ -236,17 +235,18 @@ theorem IsMarking.lintegral_expNeg_mul_eq [IsSFiniteKernel K] (hM : IsMarking P 
   have hu : Measurable fun ω ↦ (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) := by fun_prop
   have hv : Measurable fun ω ↦ (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) := by
     fun_prop
-  -- the laws of `N` under the two weighted measures agree on every measurable set
-  have hmap : (P.withDensity fun ω ↦ (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞)).map N =
-      (P.withDensity fun ω ↦
-        (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞)).map N := by
-    ext C hC
-    rw [Measure.map_apply hN hC, Measure.map_apply hN hC, withDensity_apply _ (hN hC),
-      withDensity_apply _ (hN hC), hM.setLIntegral_expNeg_eq hC hg]
-  have h := congrArg (fun μ ↦ ∫⁻ ν, φ ν ∂μ) hmap
-  simp only [lintegral_map hφ hN] at h
-  exact (lintegral_withDensity_eq_lintegral_mul _ hu (hφ.comp hN)).symm.trans
-    (h.trans (lintegral_withDensity_eq_lintegral_mul _ hv (hφ.comp hN)))
+  have hm := measurable_iff_comap_le.mp hN
+  have hw := hφ.comp (comap_measurable N)
+  simp only [mul_comm _ (φ _)]
+  refine le_antisymm
+    (lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le hm hu.aemeasurable
+      hv.aemeasurable hw ?_)
+    (lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le hm hv.aemeasurable
+      hu.aemeasurable hw ?_)
+  · rintro _ ⟨C, hC, rfl⟩
+    exact (hM.setLIntegral_expNeg_eq hC hg).le
+  · rintro _ ⟨C, hC, rfl⟩
+    exact (hM.setLIntegral_expNeg_eq hC hg).ge
 
 /-- **A marking recovers the integrals against the marked measure**: a test that ignores the mark
 has almost surely the same integral against `M` as against `N`. -/
@@ -316,29 +316,20 @@ theorem isMarking_of_map_eq_compProd {ι : Type*} [Countable ι] [IsMarkovKernel
   have hpair : (fun ω ↦ (e ω, M ω)) =ᵐ[P] fun ω ↦ (e' ω, M ω) :=
     he.ae_eq_mk.prodMk (EventuallyEq.refl _ _)
   rw [Measure.map_congr hpair, Measure.map_congr he.ae_eq_mk] at hlaw
-  replace hae : ∀ᵐ ω ∂P, N ω = Measure.sum fun i ↦ (e' ω i).elim 0 Measure.dirac := by
-    filter_upwards [hae, he.ae_eq_mk] with ω hω h
-    rw [h] at hω
-    exact hω
-  refine ⟨hN, hM, fun C hC g hg ↦ ?_⟩
+  set S : (ι → Option X) → Measure X := fun x ↦ Measure.sum fun i ↦ (x i).elim 0 Measure.dirac
+  have hS : Measurable S := TauCeti.MeasureTheory.measurable_sum_elim_dirac
+  replace hae : N =ᵐ[P] S ∘ e' :=
+    EventuallyEq.trans (show N =ᵐ[P] S ∘ e from hae) (he.ae_eq_mk.fun_comp S)
+  refine IsMarking.congr (N := S ∘ e') ?_ hN hM hae.symm (EventuallyEq.refl _ _)
+  refine ⟨hS.comp he', hM, fun C hC g hg ↦ ?_⟩
   by_cases hs : SFinite (P.map e')
   swap
   · rw [Measure.compProd_of_not_sfinite _ _ hs,
       Measure.map_eq_zero_iff (he'.prodMk hM).aemeasurable] at hlaw
     simp [hlaw]
-  set S : (ι → Option X) → Measure X := fun x ↦ Measure.sum fun i ↦ (x i).elim 0 Measure.dirac
-  have hS : Measurable S := TauCeti.MeasureTheory.measurable_sum_elim_dirac
-  have hC' : N ⁻¹' C =ᵐ[P] e' ⁻¹' (S ⁻¹' C) := by
-    filter_upwards [hae] with ω hω
-    exact iff_of_eq (congrArg (· ∈ C) hω)
-  have hR : ∀ᵐ ω ∂P.restrict (e' ⁻¹' (S ⁻¹' C)),
-      (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) =
-        ENNReal.expNeg (∫⁻ x, markExponent K g x ∂S (e' ω)) :=
-    ae_restrict_of_ae (hae.mono fun ω hω ↦ by rw [hω])
   have hg' : Measurable fun μ : Measure (X × Y) ↦ (ENNReal.expNeg (∫⁻ z, g z ∂μ) : ℝ≥0∞) := by
     fun_prop
-  rw [setLIntegral_congr hC', setLIntegral_congr hC', lintegral_congr_ae hR,
-    ← setLIntegral_map (g := e') (f := fun x ↦
+  rw [preimage_comp, Function.comp_def, ← setLIntegral_map (g := e') (f := fun x ↦
       (ENNReal.expNeg (∫⁻ y, markExponent K g y ∂S x) : ℝ≥0∞)) (hS hC) (by fun_prop) he']
   have h := setLIntegral_map (μ := P) (g := fun ω ↦ (e' ω, M ω))
     (f := fun z ↦ (ENNReal.expNeg (∫⁻ y, g y ∂z.2) : ℝ≥0∞)) ((hS hC).prod .univ)

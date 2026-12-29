@@ -38,7 +38,8 @@ to be used for independent marking of integer-valued measures.
   Press, 2018, Chapter 5 (independent marking).
 
 With a constant kernel `Q`, optional tuple marking is the image of an independent sequence of
-marks of law `Q` (`ProbabilityTheory.Kernel.optionalTupleMarking_const`).
+marks of law `Q` (apply `ProbabilityTheory.Kernel.map_infinitePi_eq_optionalTupleMarking`
+with all marginal laws equal to `Q`).
 
 Ordinary tuple marking is recovered by making every entry present. The construction uses
 Mathlib's infinite product measures and the countable Laplace factorization in
@@ -286,17 +287,6 @@ theorem optionalTupleMarking_deterministic {ι : Type*} [Countable ι] {g : X �
       Measure.dirac_prod_dirac, Measure.map_dirac' Measure.measurable_dirac]
   simp only [optionalTupleMarking_apply, hc, Measure.infinitePi_dirac,
     Measure.map_dirac' hs]
-
-/-- Marking with a constant kernel `Q` is the law of the superposition of the Dirac measures at
-the present occurrences, paired with an independent sequence of marks of law `Q`. This holds for
-any fixed optional tuple, not only for the occurrences of a Poisson process. -/
-theorem optionalTupleMarking_const {ι : Type*} [Countable ι] (Q : Measure E)
-    [IsProbabilityMeasure Q] (x : ι → Option X) :
-    (Kernel.const X Q).optionalTupleMarking ι x =
-      (Measure.infinitePi fun _ : ι => Q).map fun g =>
-        Measure.sum fun i => (x i).elim 0 fun a => Measure.dirac (a, g i) := by
-  exact ((Kernel.const X Q).map_infinitePi_eq_optionalTupleMarking x (fun _ ↦ Q)
-    (fun _ _ _ ↦ rfl)).symm
 
 /-- Exponential-integral form of the Laplace functional of optional tuple marking, expressed as an
 integral against the ground counting measure of the present occurrences. -/
