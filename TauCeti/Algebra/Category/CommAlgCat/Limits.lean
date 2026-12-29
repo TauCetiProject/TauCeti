@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 import Mathlib.Algebra.Category.AlgCat.Limits
 import Mathlib.Algebra.Category.Ring.Limits
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.Over
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 
 /-!

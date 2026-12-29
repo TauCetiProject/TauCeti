@@ -215,10 +215,10 @@ theorem mapAlgHom_autPointsEquiv {S : Type u} [CommRing S] [Algebra O S] (g : R 
     (f : WithConv (D.autHopfAlgebra →ₐ[O] R)) :
     (autPointsEquiv hϖ R f).mapAlgHom g = autPointsEquiv hϖ S (AlgHom.mapValue g f) :=
   Iso.toHom_injective <| Hom.ext_toBaseChange fun Λ v ↦ by
-    -- `toBaseChange` is `v ↦ 1 ⊗ₜ v`, and `baseChangeMap` is `rTensor`
-    refine (Iso.mapAlgHom_equiv_toBaseChange g _ Λ v).trans <|
-      (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
-    rw [toBaseChange_apply, Iso.toHom_hom, toBaseChange_apply]
+    rw [Iso.toHom_hom, Iso.toHom_hom, Representation.Equiv.coe_toIntertwiningMap,
+      Representation.Equiv.coe_toIntertwiningMap, Iso.mapAlgHom_equiv_toBaseChange]
+    refine (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
+    rw [toBaseChange_apply, toBaseChange_apply]
     exact (autPointsEquiv_mapValue hϖ g f Λ v).symm
 
 /-- The automorphism of the standard chain over `O` given by an automorphism `u` of `V` mapping

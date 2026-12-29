@@ -383,14 +383,13 @@ theorem baseChangeTowerIso_equiv_toBaseChange (Λ : D.Lattice) (x : (P.baseChang
 theorem baseChangeTowerIso_equiv_baseChangeMap (g : T →ₐ[S] T') (Λ : D.Lattice)
     (x : ((P.baseChange S).baseChange T).obj Λ) :
     (P.baseChangeTowerIso S T').equiv Λ ((P.baseChange S).baseChangeMap g Λ x) =
-      P.baseChangeMap (g.restrictScalars R) Λ ((P.baseChangeTowerIso S T).equiv Λ x) := by
-  induction x using baseChange_induction with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul t y =>
-    rw [map_smulₛₗ, map_smul, map_smul, map_smulₛₗ, baseChangeMap_toBaseChange,
-      baseChangeTowerIso_equiv_toBaseChange, baseChangeTowerIso_equiv_toBaseChange,
-      baseChangeMap_baseChangeMap]
-    exact congrArg (fun f ↦ g t • P.baseChangeMap f Λ y) (AlgHom.ext fun s ↦ (g.commutes s).symm)
+      P.baseChangeMap (g.restrictScalars R) Λ ((P.baseChangeTowerIso S T).equiv Λ x) :=
+  -- the components of the isomorphisms are `Representation.baseChangeTowerEquiv` by definition
+  (congrArg _ ((P.baseChange S).baseChangeMap_apply g Λ x)).trans <|
+    (Representation.baseChangeTowerEquiv_apply (P.rep Λ) _).trans <|
+      (AlgebraTensorModule.cancelBaseChange_rTensor_algHom g x).trans <|
+        (congrArg _ (Representation.baseChangeTowerEquiv_apply (P.rep Λ) x).symm).trans
+          (P.baseChangeMap_apply (g.restrictScalars R) Λ _).symm
 
 /-- The identification of the automorphisms of `T ⊗ (S ⊗ P)` and of `T ⊗ P` is natural in the
 `S`-algebra `T`. -/
@@ -400,12 +399,11 @@ theorem Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (g : T →ₐ[S] T')
       (P.baseChangeTowerIso S T').symm.autCongr (e.mapAlgHom (g.restrictScalars R)) := by
   refine toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦
     EquivLike.injective ((P.baseChangeTowerIso S T').equiv Λ) ?_
-  rw [toHom_mapAlgHom, Hom.mapAlgHom_hom_toBaseChange, baseChangeTowerIso_equiv_baseChangeMap]
-  simp only [toHom_hom, Representation.Equiv.coe_toIntertwiningMap, autCongr_apply, symm_symm,
-    trans_equiv, symm_equiv, Representation.Equiv.trans_apply,
-    Representation.Equiv.apply_symm_apply]
-  rw [← mapAlgHom_equiv_baseChangeMap, ← baseChangeTowerIso_equiv_baseChangeMap,
-    baseChangeMap_toBaseChange]
+  have h := baseChangeTowerIso_equiv_baseChangeMap g Λ ((P.baseChange S).toBaseChange T Λ m)
+  rw [baseChangeMap_toBaseChange] at h
+  simpa [-baseChangeTowerIso_equiv, baseChangeTowerIso_equiv_baseChangeMap, h] using
+    (e.toHom.mapAlgHom_hom_baseChangeMap (g.restrictScalars R) Λ
+      ((P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ m))).symm
 
 end Tower
 
