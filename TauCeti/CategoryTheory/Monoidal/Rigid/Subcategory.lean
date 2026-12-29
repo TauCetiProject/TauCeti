@@ -29,9 +29,8 @@ has the property, then the full subcategory is right rigid, for a choice of such
 
 * `CategoryTheory.ObjectProperty.exactPairingFullSubcategory`: an ambient exact pairing induces
   one in a full monoidal subcategory.
-* `CategoryTheory.ObjectProperty.rightRigidCategoryOfExists` and
-  `CategoryTheory.ObjectProperty.leftRigidCategoryOfExists`: the full subcategory on a monoidal
-  property is right or left rigid if each of its objects has a right or left dual in it.
+* `CategoryTheory.ObjectProperty.rightRigidCategoryOfExists`: the full subcategory on a monoidal
+  property is right rigid if each of its objects has a right dual in it.
 * `CategoryTheory.ObjectProperty.rightMate_hom` and `CategoryTheory.ObjectProperty.leftMate_hom`
   identify mates for restricted pairings with the ambient mates, without assuming rigidity.
 * `CategoryTheory.ObjectProperty.IsClosedUnderRightDuals`,
@@ -126,18 +125,6 @@ def rightRigidCategoryOfExists (h : ∀ X, P X → ∃ Y, P Y ∧ Nonempty (Exac
     RightRigidCategory P.FullSubcategory where
   rightDual X :=
     { rightDual := ⟨_, (h X.obj X.property).choose_spec.1⟩
-      exact :=
-        letI := (h X.obj X.property).choose_spec.2.some
-        exactPairingFullSubcategory _ _ }
-
-/-- If every object with the monoidal property `P` has a left dual with the property, then the full
-subcategory of these objects is left rigid. The ambient category need not be rigid. The duals are
-chosen, so this is not an instance. -/
-@[implicit_reducible]
-def leftRigidCategoryOfExists (h : ∀ X, P X → ∃ Y, P Y ∧ Nonempty (ExactPairing Y X)) :
-    LeftRigidCategory P.FullSubcategory where
-  leftDual X :=
-    { leftDual := ⟨_, (h X.obj X.property).choose_spec.1⟩
       exact :=
         letI := (h X.obj X.property).choose_spec.2.some
         exactPairingFullSubcategory _ _ }

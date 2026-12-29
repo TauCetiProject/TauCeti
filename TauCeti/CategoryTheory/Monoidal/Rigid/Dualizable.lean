@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
+public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Shift.CommShift
 public import TauCeti.CategoryTheory.Monoidal.Closed.Dualizable
@@ -13,7 +14,6 @@ public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.NatTrans.IsoLocus
-import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 import TauCeti.CategoryTheory.Monoidal.Rigid.Retract
 import TauCeti.CategoryTheory.Monoidal.Shift
 
@@ -100,12 +100,9 @@ instance isStableUnderRetracts_isLeftDualizable_of_isIdempotentComplete [IsIdemp
 /-- If the functors `- ⊗ Y` commute with the shifts by a group, then the shifts of a dualizable
 object are dualizable. -/
 instance isStableUnderShift_isLeftDualizable {A : Type*} [AddGroup A] [HasShift C A]
-    [∀ Y : C, (tensorRight Y).CommShift A] : (IsLeftDualizable (C := C)).IsStableUnderShift A where
-  isStableUnderShiftBy a := ⟨fun X hX ↦
-    -- The shift of `X` is the tensor product of the shift of the unit with `X`.
-    IsLeftDualizable.prop_of_iso (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫
-      (shiftFunctor C a).mapIso (λ_ X))
-        (ObjectProperty.prop_tensor (IsLeftDualizable.of_isInvertible ((𝟙_ C)⟦a⟧)) hX)⟩
+    [∀ Y : C, (tensorRight Y).CommShift A] : (IsLeftDualizable (C := C)).IsStableUnderShift A :=
+  ObjectProperty.isStableUnderShift_of_tensorLE _ IsLeftDualizable fun a ↦
+    .of_isInvertible ((𝟙_ C)⟦a⟧)
 
 /-! ### Closed monoidal categories -/
 
@@ -150,16 +147,14 @@ the second one is `TauCeti.IsLeftDualizable.of_exactPairing`. -/
 lemma IsLeftDualizable.of_exactPairing_left (X Y : C) [ExactPairing X Y] : IsLeftDualizable X :=
   isLeftDualizable_iff_nonempty_hasRightDual.2 ⟨⟨Y⟩⟩
 
-/-- **The dualizable objects of a braided category form a rigid category.** The duals are chosen
-among the duals in `C`. -/
+/-- **The dualizable objects of a braided category form a rigid category.** The right duals are
+chosen among the right duals in `C`, and the left duals come from them by the braiding. -/
 noncomputable instance IsLeftDualizable.rigidCategory :
-    RigidCategory (IsLeftDualizable (C := C)).FullSubcategory where
-  toRightRigidCategory := ObjectProperty.rightRigidCategoryOfExists fun X hX ↦ by
+    RigidCategory (IsLeftDualizable (C := C)).FullSubcategory :=
+  letI := ObjectProperty.rightRigidCategoryOfExists (P := IsLeftDualizable (C := C)) fun X hX ↦ by
     obtain ⟨_⟩ := isLeftDualizable_iff_nonempty_hasRightDual.1 hX
     exact ⟨Xᘁ, .of_exactPairing X _, ⟨inferInstance⟩⟩
-  toLeftRigidCategory := ObjectProperty.leftRigidCategoryOfExists fun X hX ↦ by
-    obtain ⟨_⟩ := isLeftDualizable_iff.1 hX
-    exact ⟨HasLeftDual.leftDual X, .of_exactPairing_left _ X, ⟨inferInstance⟩⟩
+  BraidedCategory.rigidCategoryOfRightRigidCategory
 
 end Braided
 

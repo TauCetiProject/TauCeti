@@ -36,10 +36,11 @@ is one at the outer vertices and their shifts. The comparison is not assumed to 
 
 Now let `C` have a compact unit and be generated, as a localizing subcategory, by dualizable
 objects. Then the dualizable objects are exactly the compact objects. If moreover `C` is locally
-small and the generating class is essentially small, then so is the class of dualizable objects. If
-`C` is also triangulated and braided, then its compact objects thus form an essentially small rigid
-tensor triangulated category: the full subcategory is rigid by
-`TauCeti.IsLeftDualizable.rigidCategory`, and its tensor product is exact by
+small and the generating class is essentially small, then so is the class of dualizable objects. For
+this last statement it is enough that the generating objects are compact. If `C` is also
+triangulated and braided, then its compact objects thus form an essentially small rigid tensor
+triangulated category: the full subcategory is rigid by `TauCeti.IsLeftDualizable.rigidCategory`,
+and its tensor product is exact by
 `CategoryTheory.Functor.exists_commShift_isTriangulated_tensorLeft`.
 
 ## Main results
@@ -51,7 +52,7 @@ tensor triangulated category: the full subcategory is rigid by
 * `TauCeti.isLeftDualizable_eq_isCompactForCoproducts`: the dualizable objects are the compact
   objects, if the unit is compact and dualizable objects generate.
 * `TauCeti.essentiallySmall_isLeftDualizable`: the class of dualizable objects is essentially small
-  under these assumptions, if the generating class is.
+  if the unit is compact and an essentially small class of compact objects generates.
 
 ## References
 
@@ -167,17 +168,17 @@ theorem isLeftDualizable_eq_isCompactForCoproducts [(IsLeftDualizable (C := T)).
   simp [hG]
 
 /-- **The class of dualizable objects is essentially small.** Let `T` be a locally small closed
-monoidal pretriangulated category with compact unit. If an essentially small class `G` of dualizable
+monoidal pretriangulated category with compact unit. If an essentially small class `G` of compact
 objects generates `T` as a localizing subcategory, then the class of all dualizable objects of `T`
-is essentially small. -/
+is essentially small. The objects of `G` need not be dualizable. If they are, then they are compact
+by `TauCeti.isLeftDualizable_le_isCompactForCoproducts`. -/
 theorem essentiallySmall_isLeftDualizable [LocallySmall.{w} T]
     [ObjectProperty.EssentiallySmall.{w} G]
     (hT : IsCompactForCoproducts (𝟙_ T)) (hG : G.localizingClosure = ⊤)
-    (hG' : G ≤ IsLeftDualizable) :
-    ObjectProperty.EssentiallySmall.{w} (IsLeftDualizable (C := T)) := by
-  have h := isLeftDualizable_le_isCompactForCoproducts hT
-  have := ObjectProperty.essentiallySmall_isCompactForCoproducts.{w} (hG'.trans h) hG
-  exact .of_le.{w} h
+    (hG' : G ≤ IsCompactForCoproducts) :
+    ObjectProperty.EssentiallySmall.{w} (IsLeftDualizable (C := T)) :=
+  have := ObjectProperty.essentiallySmall_isCompactForCoproducts.{w} hG' hG
+  .of_le.{w} (isLeftDualizable_le_isCompactForCoproducts hT)
 
 end Compact
 
