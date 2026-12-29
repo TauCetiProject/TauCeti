@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.NetCover
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 
@@ -19,7 +20,8 @@ finitely many points `x i` and a measurable label `ℓ` with values in their ind
 fiber `ℓ ⁻¹' {i}` contains the Bowen ball `B_n(x i, r)` and lies in the Bowen ball `B_n(x i, 2 r)`
 (`TauCeti.exists_measurable_label_ball_dynEntourage`). The points form a maximal
 `(n, r)`-separated set: their Bowen balls of radius `r` are pairwise disjoint, and maximality makes
-the Bowen balls of radius `2 r` cover the space.
+the Bowen balls of radius `2 r` cover the space. Two points with the same label stay `4 r`-close for
+`n` steps (`TauCeti.dist_iterate_lt_of_label_eq`).
 
 Such a partition is the adapted partition of Climenhaga and Thompson. Its atoms are squeezed
 between two Bowen balls, so masses of atoms are controlled by the Gibbs property while the atoms
@@ -90,5 +92,16 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
       have h₂ : dist w (T^[k] z) < r := (hmemU _ _).1 hw₂
       linarith [dist_triangle (T^[k] y) w (T^[k] z)]
   exact ⟨s.card, x, ℓ, hℓ, hsub, hmem⟩
+
+/-- Two points with the same label, for a label whose fibers lie in the Bowen balls
+`B_n(x i, 2 r)`, stay `4 r`-close during the times `0, …, n - 1`. -/
+theorem dist_iterate_lt_of_label_eq {ι : Type*} {r : ℝ} {n : ℕ} {x : ι → X} {ℓ : X → ι}
+    (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
+    {y z : X} (hyz : ℓ y = ℓ z) {k : ℕ} (hk : k < n) : dist (T^[k] y) (T^[k] z) < 4 * r := by
+  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
+  have hy := hmem y k hk
+  have hz := hmem z k hk
+  rw [hyz] at hy
+  linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
 
 end TauCeti

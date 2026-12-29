@@ -39,6 +39,8 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
   pressure is finite.
 * `TauCeti.IsGibbsMeasure.isOpenPosMeasure`: a Gibbs measure gives positive mass to every nonempty
   open set.
+* `TauCeti.IsGibbsMeasure.isBounded_range`: on a compact space, a potential with a finite Gibbs
+  measure is bounded.
 * `TauCeti.IsGibbsMeasure.hasBowenProperty`: a potential that has a Gibbs measure has the Bowen
   property.
 * `TauCeti.IsGibbsMeasure.isGibbsMeasure_iff_exists_abs_sub_le`: a Gibbs measure for `φ` is one for
@@ -191,6 +193,45 @@ theorem isOpenPosMeasure (h : IsGibbsMeasure T φ μ) : μ.IsOpenPosMeasure wher
     refine ((ENNReal.toReal_pos_iff.1 hpos).1.trans_le (measure_mono fun y hy ↦ hball ?_)).ne'
     rw [dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq] at hy
     exact hy.trans_le (min_le_left _ _)
+
+/-- **A potential with a finite Gibbs measure is bounded**, on a compact space. By the bounds for
+`n = 1`, `exp (φ x)` is comparable with the mass of the ball of radius `ε` about `x`, which contains
+one of finitely many balls of radius `ε / 2`. -/
+theorem isBounded_range [CompactSpace X] [IsFiniteMeasure μ] (h : IsGibbsMeasure T φ μ) :
+    Bornology.IsBounded (range φ) := by
+  obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
+  obtain ⟨K₁, hK₁, h₁⟩ := h (ε / 2) (half_pos hε) (half_le_self hε.le)
+  obtain ⟨K₂, hK₂, h₂⟩ := h ε hε le_rfl
+  have hK₁' : 0 < K₁ := one_pos.trans_le hK₁
+  have hK₂' : 0 < K₂ := one_pos.trans_le hK₂
+  let P := (topologicalPressure T φ).toReal
+  have hball (x : X) (r : ℝ) :
+      SetRel.ball {p : X × X | dist p.1 p.2 < r} x = Metric.ball x r := by
+    ext y
+    simp [SetRel.mem_ball]
+  have hlow (x : X) : K₁⁻¹ * Real.exp (φ x - P) ≤ μ.real (Metric.ball x (ε / 2)) := by
+    simpa [hball, P, neg_add_eq_sub] using (h₁ x 1 le_rfl).1
+  have hup (x : X) : μ.real (Metric.ball x ε) ≤ K₂ * Real.exp (φ x - P) := by
+    simpa [hball, P, neg_add_eq_sub] using (h₂ x 1 le_rfl).2
+  refine isBounded_iff_bddBelow_bddAbove.2 ⟨?_, ?_⟩
+  · obtain ⟨t, -, ht, hcov⟩ :=
+      finite_cover_balls_of_compact (isCompact_univ (X := X)) (half_pos hε)
+    refine (ht.bddBelow_biUnion (S := fun y ↦ φ '' Metric.ball y (ε / 2))).2 (fun y _ ↦ ?_)
+      |>.mono ?_
+    · have hpos : 0 < μ.real (Metric.ball y (ε / 2)) :=
+        (mul_pos (inv_pos.2 hK₁') (Real.exp_pos _)).trans_le (hlow y)
+      refine ⟨Real.log (μ.real (Metric.ball y (ε / 2)) / K₂) + P, ?_⟩
+      rintro _ ⟨x, hx, rfl⟩
+      rw [← le_sub_iff_add_le, Real.log_le_iff_le_exp (by positivity), div_le_iff₀' hK₂']
+      refine (measureReal_mono (Metric.ball_subset_ball' ?_)).trans (hup x)
+      linarith [Metric.mem_ball'.1 hx]
+    · rintro _ ⟨x, rfl⟩
+      obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov (mem_univ x))
+      exact mem_biUnion hy (mem_image_of_mem φ hxy)
+  · refine ⟨Real.log (K₁ * (μ.real univ + 1)) + P, ?_⟩
+    rintro _ ⟨x, rfl⟩
+    rw [← sub_le_iff_le_add, Real.le_log_iff_exp_le (by positivity), ← inv_mul_le_iff₀ hK₁']
+    exact (hlow x).trans ((measureReal_mono (subset_univ _)).trans (by linarith))
 
 /-- **A potential with a Gibbs measure has the Bowen property**: its Birkhoff sums along orbit
 segments that stay close differ by a uniformly bounded amount. -/

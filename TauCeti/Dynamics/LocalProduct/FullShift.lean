@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
+public import TauCeti.Dynamics.TopologicalMixing
 
 /-!
 # The two-sided full shift has hyperbolic local product structure
@@ -30,6 +31,10 @@ The alphabet may be infinite.
   `(1/2)^(n+1)`.
 * `SymbolicDynamics.FullShift.hasHyperbolicLocalProductStructure_shiftHomeomorph`: the full shift
   has hyperbolic local product structure.
+* `SymbolicDynamics.FullShift.isExpansive_shiftHomeomorph`: the full shift is expansive with
+  constant `1/2`.
+* `SymbolicDynamics.FullShift.isTopologicallyMixing_shiftHomeomorph`: the full shift is
+  topologically mixing.
 -/
 
 public section
@@ -109,5 +114,40 @@ theorem hasHyperbolicLocalProductStructure_shiftHomeomorph :
       simpa using dist_shift_le (.inl rfl) (fun i hi ↦ hy i (by omega)) m
     · rw [mem_localUnstableSet_shiftHomeomorph_iff] at hy
       simpa using dist_shift_le (.inr rfl) (fun i hi ↦ hy i (by omega)) m
+
+/-- The two-sided full shift is expansive with constant `1/2`, for the metric
+`dist x y = (1/2)^N`, `N` the least `|i|` with `x i ≠ y i`. -/
+theorem isExpansive_shiftHomeomorph :
+    IsExpansive (shiftHomeomorph (A := A) (1 : ℤ)).toEquiv (1 / 2) := by
+  refine Homeomorph.isExpansive_toEquiv_iff.2 fun x y hxy ↦ ?_
+  by_contra! h
+  obtain ⟨hs, hu⟩ := Homeomorph.mem_localStableSet_inter_localUnstableSet_iff.2 h
+  rw [← pow_one (1 / 2 : ℝ), ← zero_add 1] at hs hu
+  refine hxy (funext fun i ↦ (le_total 0 i).elim (fun hi ↦ ?_) fun hi ↦ ?_)
+  · exact mem_localStableSet_shiftHomeomorph_iff.1 hs i (by simpa using hi)
+  · exact mem_localUnstableSet_shiftHomeomorph_iff.1 hu i (by simpa using hi)
+
+omit [DiscreteTopology A] in
+/-- An open set of two-sided sequences contains, with `x`, every sequence that agrees with `x` at
+the indices `|i| ≤ m`, for some `m`. -/
+private theorem exists_forall_natAbs_le_mem {U : Set (ℤ → A)} (hU : IsOpen U) (hx : x ∈ U) :
+    ∃ m : ℕ, ∀ z : ℤ → A, (∀ i : ℤ, i.natAbs ≤ m → z i = x i) → z ∈ U := by
+  obtain ⟨I, u, hu, hIU⟩ := isOpen_pi_iff.1 hU x hx
+  exact ⟨I.sup Int.natAbs, fun z hz ↦ hIU fun i hi ↦
+    (hz i (Finset.le_sup (f := Int.natAbs) hi)).symm ▸ (hu i hi).2⟩
+
+omit [DiscreteTopology A] in
+/-- The two-sided full shift is topologically mixing: a sequence can follow one sequence near `0`
+and another one near a large time. -/
+theorem isTopologicallyMixing_shiftHomeomorph :
+    IsTopologicallyMixing (shiftHomeomorph (A := A) (1 : ℤ)) := by
+  refine isTopologicallyMixing_iff.2 fun U V hU ⟨x, hx⟩ hV ⟨y, hy⟩ ↦ ?_
+  obtain ⟨m, hm⟩ := exists_forall_natAbs_le_mem hU hx
+  obtain ⟨k, hk⟩ := exists_forall_natAbs_le_mem hV hy
+  filter_upwards [Filter.eventually_gt_atTop (m + k)] with n hn
+  refine ⟨_, mem_image_of_mem _ (hm (fun i ↦ if i ≤ m then x i else y (i - n)) fun i hi ↦
+    ite_eq_left (by omega)), hk _ fun i hi ↦ ?_⟩
+  rw [coe_shiftHomeomorph, shift_iterate, shift_apply, nsmul_eq_mul, mul_one,
+    ite_eq_right (by omega), add_sub_cancel_left]
 
 end SymbolicDynamics.FullShift

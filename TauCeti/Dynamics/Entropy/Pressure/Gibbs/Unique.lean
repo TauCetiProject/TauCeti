@@ -69,18 +69,6 @@ namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
-omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- Two points with the same label, for a label whose fibers lie in the Bowen balls
-`B_n(x i, 2 r)`, stay `4 r`-close during the times `0, …, n - 1`. -/
-private theorem dist_iterate_lt_of_label_eq {T : X → X} {r : ℝ} {n N : ℕ} {x : Fin N → X}
-    {ℓ : X → Fin N} (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
-    {y z : X} (hyz : ℓ y = ℓ z) {k : ℕ} (hk : k < n) : dist (T^[k] y) (T^[k] z) < 4 * r := by
-  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
-  have hy := hmem y k hk
-  have hz := hmem z k hk
-  rw [hyz] at hy
-  linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
-
 /-- **Bowen's estimate along an adapted partition.** Let `T` be an expansive homeomorphism with
 constant `δ`, `ν` an invariant probability, and `μ` a probability satisfying the lower Gibbs bound
 at scale `r` with constant `K_G`, for a potential with the Bowen property at scale `2 r` with
