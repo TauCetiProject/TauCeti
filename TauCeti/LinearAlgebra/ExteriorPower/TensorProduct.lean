@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 
 /-!
@@ -27,6 +28,9 @@ are determined by their values on the products `(m₀ ⊗ v₀) ∧ ⋯ ∧ (m�
 * `TauCeti.exteriorPower.linearMap_ext_tmul_ιMulti`: maps out of `⋀ⁱ A ⊗ ⋀ʲ B` that are semilinear
   over a fixed ring homomorphism are determined by their values on tensors of pure wedges.
 * `exteriorPower.linearMap_ext_tmul`: extensionality for linear maps out of `⋀ⁿ(M ⊗ N)`.
+* `exteriorPower.sum_neg_one_pow_smul_sum_removeNth_tmul_eq_zero_of_symmetric`: removing two
+  factors of a wedge in all possible ways, with signs, and recording a symmetric bilinear map of
+  them in `N` gives zero in `⋀ⁿM ⊗ N`.
 -/
 
 public section
@@ -92,5 +96,19 @@ theorem linearMap_ext_tmul {R M N P : Type*} [CommRing R] [AddCommGroup M] [Modu
   refine LinearMap.ext_on_range (ιMulti_span R n _) fun w ↦ ?_
   simpa using MultilinearMap.map_apply_eq_map_apply_of_tmul (f := (ιMulti R n).toMultilinearMap)
     (g := (ιMulti R n).toMultilinearMap) f g (by simpa using h) w
+
+/-- Removing two factors of a wedge in all possible ways, with signs, and recording the value of a
+symmetric bilinear map `β` at them in a second tensor factor gives zero, since the two orders of
+removal cancel. This gives `d ∘ d = 0` for complexes such as the Eagon–Northcott complex. -/
+theorem sum_neg_one_pow_smul_sum_removeNth_tmul_eq_zero_of_symmetric {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] {n : ℕ} {β : M →ₗ[R] M →ₗ[R] N}
+    (hβ : ∀ x y, β x y = β y x) (v : Fin (n + 2) → M) :
+    ∑ i : Fin (n + 2), (-1 : R) ^ (i : ℕ) • ∑ j : Fin (n + 1), (-1 : R) ^ (j : ℕ) •
+      (ιMulti R n (j.removeNth (i.removeNth v)) ⊗ₜ[R] β (v i) (i.removeNth v j)) = 0 := by
+  -- Instance search does not find this group structure, since `⋀[R]^n M` is a submodule.
+  let : AddCommGroup (⋀[R]^n M ⊗[R] N) := TensorProduct.addCommGroup
+  simpa using AlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric
+    (N := ⋀[R]^n M ⊗[R] N) (f := β.compr₂ (alternatingMapLinearEquiv.symm.toLinearMap ∘ₗ
+      (TensorProduct.mk R (⋀[R]^n M) N).flip)) (fun x y ↦ by simp [hβ x y]) v
 
 end exteriorPower

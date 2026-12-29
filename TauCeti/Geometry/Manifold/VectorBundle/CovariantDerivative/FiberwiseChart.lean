@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connector
+public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -15,6 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -66,9 +68,13 @@ connection.
   vector fields along `Φ` to smooth fields.
 * `CovariantDerivative.contMDiffAt_fiberwiseChartVertical_apply`: `P_w` sends smooth fields to
   smooth fields.
+* `CovariantDerivative.continuousAt_fiberwiseChartVertical_comp_symmL`: read in trivializations of
+  `V` and `TN`, `P_w` is continuous in `w` for the operator norm.
 * `CovariantDerivative.contMDiffOn_fiberwiseChartHorizontal`,
   `CovariantDerivative.contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv`: `H_w` and
   `P_w ∘ B ∘ L_w` are smooth in `w`.
+* `CovariantDerivative.tendsto_inv_smul_fiberwiseChartVertical_apply`: the derivative of
+  `t ↦ P_{w t} (b t)` for a curve `w` in one fibre, where `b` vanishes.
 -/
 
 public section
@@ -342,6 +348,30 @@ theorem contMDiffAt_fiberwiseChartVertical_apply (hproj : ∀ z ∈ Φ.source, (
     ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I : M → Type _) _).comp w₀
       (contMDiff_proj V w₀)) hb
 
+/-- The vertical part of a smooth connection in a smooth fibrewise chart, read in the trivialization
+of `TN` at `(Φ w₀).2` and in the trivialization of `V` at `π w₀`, is continuous at `w₀` as a map
+with values in the operators `E' →L[ℝ] F`. -/
+theorem continuousAt_fiberwiseChartVertical_comp_symmL [FiniteDimensional ℝ E']
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w₀ : TotalSpace F V} (hw₀ : w₀ ∈ Φ.source) :
+    ContinuousAt (fun z : TotalSpace F V ↦
+      ((trivializationAt F V w₀.proj).continuousLinearMapAt ℝ z.proj).comp
+        ((cov.fiberwiseChartVertical I' Φ z).comp
+          ((trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2).symmL ℝ (Φ z).2))) w₀ := by
+  set T := trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2
+  have hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) I' ∞ (fun z ↦ (Φ z).2) w₀ :=
+    contMDiffAt_snd.comp w₀ (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hw₀))
+  have hT : (Φ w₀).2 ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') _
+  refine continuousAt_clm_apply.2 fun a ↦ ?_
+  have hb : ContMDiffAt (I.prod 𝓘(ℝ, F)) I'.tangent ∞ (fun z : TotalSpace F V ↦
+      (⟨(Φ z).2, T.symmL ℝ (Φ z).2 a⟩ : TangentBundle I' N)) w₀ := by
+    have hS := (T.contMDiffOn_section_symmL (IB := I') (n := ∞) (𝕜 := ℝ) subset_rfl
+      (u := fun _ ↦ a) contMDiffOn_const).contMDiffAt (T.open_baseSet.mem_nhds hT)
+    exact hS.comp w₀ hΦ
+  exact (continuousAt_sectionCoord ℝ (fun z : TotalSpace F V ↦ z.proj) _
+    (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ hb).continuousAt
+    (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj)).congr
+      (.of_forall fun z ↦ sectionCoord_apply _ _ _ z)
+
 /-- For a smooth field `B` of endomorphisms of `TN`, the endomorphism `P_w ∘ B ∘ L_w` of the fibre
 of `V` through `w` depends smoothly on `w`. Here `P_w` is the vertical part of the connection in the
 chart `Φ` and `L_w` is the fibre derivative of `Φ`. -/
@@ -368,6 +398,61 @@ theorem contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv
     ((hB _).comp w₀ (contMDiffAt_snd.comp w₀ hΦ)).clm_bundle_apply hL
   simp only [ContinuousLinearMap.comp_apply]
   exact cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ h₂
+
+/-- **The derivative of the vertical part along a curve of vectors which starts at zero.** Let `v`
+be a curve in the fibre `V x`, continuous at `0`, and let `b` be a vector field along the curve
+`t ↦ (Φ (x, v t)).2` in `N` with `b 0 = 0`, whose reading in the tangent trivialization at the
+initial point has derivative `σ` at `0`. Then the curve `t ↦ P_{(x, v t)} (b t)` in `V x`, which
+vanishes at `0`, has derivative `P_{(x, v 0)} σ` there: the derivative of `P` does not enter. -/
+theorem tendsto_inv_smul_fiberwiseChartVertical_apply [FiniteDimensional ℝ E']
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
+    {x : M} {v : ℝ → V x} (hv : ContinuousAt v 0) (hw : TotalSpace.mk' F x (v 0) ∈ Φ.source)
+    {b : ∀ t, TangentSpace I' (Φ (TotalSpace.mk' F x (v t))).2} (hb0 : b 0 = 0) {σ : E'}
+    (hb : HasDerivAt (sectionCoord ℝ (F := E') (fun t ↦ (Φ (TotalSpace.mk' F x (v t))).2) b
+      (Φ (TotalSpace.mk' F x (v 0))).2) σ 0) :
+    Tendsto (fun t : ℝ ↦ t⁻¹ • cov.fiberwiseChartVertical I' Φ ⟨x, v t⟩ (b t)) (𝓝[≠] 0)
+      (𝓝 (cov.fiberwiseChartVertical I' Φ ⟨x, v 0⟩ σ)) := by
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  set w₀ : TotalSpace F V := TotalSpace.mk' F x (v 0)
+  set e := trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2
+  have hbase : (Φ w₀).2 ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt _ _ _
+  have hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod I') ∞ Φ w₀ :=
+    Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hw)
+  have hc : ContinuousAt (fun t ↦ TotalSpace.mk' F x (v t)) 0 :=
+    (FiberBundle.totalSpaceMk_isInducing F V x).continuous.continuousAt.comp hv
+  -- `P` after the inverse of the trivialization, read in the fixed fibre `V x`.
+  let e₀ := (trivializationAt F V x).continuousLinearEquivAt ℝ x
+    (FiberBundle.mem_baseSet_trivializationAt F V x)
+  let Q : ℝ → E' →L[ℝ] F := fun t ↦
+    (e₀ : V x →L[ℝ] F).comp ((cov.fiberwiseChartVertical I' Φ ⟨x, v t⟩).comp
+      (e.symmL ℝ (Φ (TotalSpace.mk' F x (v t))).2))
+  have he₀ : (e₀ : V x →L[ℝ] F) = (trivializationAt F V x).continuousLinearMapAt ℝ x :=
+    DFunLike.coe_injective ((trivializationAt F V x).coe_continuousLinearEquivAt_eq
+      (FiberBundle.mem_baseSet_trivializationAt F V x))
+  have hQ : ContinuousAt Q 0 := by
+    simp only [Q, he₀]
+    exact ContinuousAt.comp (x := (0 : ℝ)) (f := fun t ↦ TotalSpace.mk' F x (v t))
+      (cov.continuousAt_fiberwiseChartVertical_comp_symmL hproj hw) hc
+  have hmem : ∀ᶠ t in 𝓝[≠] (0 : ℝ), (Φ (TotalSpace.mk' F x (v t))).2 ∈ e.baseSet :=
+    nhdsWithin_le_nhds <| (ContinuousAt.comp (x := (0 : ℝ)) (g := Prod.snd ∘ Φ)
+      (contMDiffAt_snd.comp w₀ hΦ).continuousAt hc).preimage_mem_nhds
+        (e.open_baseSet.mem_nhds hbase)
+  have hs := hb.tendsto_slope_zero
+  have h0 : sectionCoord ℝ (F := E') (fun t ↦ (Φ (TotalSpace.mk' F x (v t))).2) b
+      (Φ w₀).2 0 = 0 := by rw [sectionCoord_apply, hb0, map_zero]
+  have hlim := (isBoundedBilinearMap_apply (𝕜 := ℝ)).continuous.continuousAt.tendsto.comp
+    ((hQ.tendsto.mono_left nhdsWithin_le_nhds).prodMk_nhds hs)
+  have hlim' := (e₀.symm.continuous.tendsto _).comp hlim
+  refine (hlim'.congr' ?_).trans_eq ?_
+  · filter_upwards [hmem] with t ht
+    simp only [Function.comp_apply, zero_add, h0, sub_zero, map_smul, Q,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply, sectionCoord_apply]
+    rw [e.symmL_continuousLinearMapAt ht]
+  · simp only [Q, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply]
+    exact congrArg (fun z ↦ 𝓝 (cov.fiberwiseChartVertical I' Φ ⟨x, v 0⟩ z))
+      (TauCeti.Manifold.symmL_trivializationAt_self _ _)
 
 end Smooth
 

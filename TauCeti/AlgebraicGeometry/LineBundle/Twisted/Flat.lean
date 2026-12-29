@@ -88,20 +88,11 @@ theorem flat_sections_nonvanishingLocus [F.IsQuasicoherent] {A : Type*} [CommRin
   have := hn
   -- There it is trivial, by flatness.
   obtain ⟨k, b, z, hz, hb⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (R := A) hy
-  -- Over the nonvanishing locus, every section of `F ⊗ Lⁿ` is `w ⊗ sⁿ` for a unique `w`.
-  have he : L.nonvanishingLocus s ≤ L.nonvanishingLocus
-      (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl le_rfl
-  have hbij := bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus F _ he n
-  choose w hw using fun j ↦ hbij.2
-    ((F ⊗ tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op (z j))
-  refine ⟨k, b, w, fun i ↦ hbij.1 ?_, hb⟩
-  rw [← hyx i, hz i, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  -- Restriction and `t ↦ t ⊗ sⁿ` are linear over functions, and `b i j` acts through `φ`.
-  exact (Scheme.Modules.map_smul _ _ (φ (b i j)) (z j)).trans
-    ((congrArg _ (hw j).symm).trans (LinearMap.map_smul _ _ _).symm)
+  -- Division by `sⁿ` over the nonvanishing locus is linear, and `b i j` acts through `φ`.
+  obtain ⟨σ, hσ, hσr⟩ := exists_addMonoidHom_eq_iff_map_eq_tmulRight_tensorPowSection F s n
+  refine ⟨k, b, fun j ↦ σ (z j), fun i ↦ ?_, hb⟩
+  rw [← (hσ _ _).mpr (hyx i), hz i, map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ hσr (φ (b i j)) (z j)
 
 /-- **The functions on the nonvanishing locus are flat over the base when the sections of the
 powers are.** Let `L` be an invertible sheaf on a scheme `X`, let `s` be a section of `L` over a

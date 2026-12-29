@@ -7,11 +7,13 @@ module
 
 public import TauCeti.NumberTheory.KloostermanSum.LSeries
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.NumberTheory.KloostermanSum.WeilBound
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Kloosterman angles over finite fields
@@ -222,6 +224,16 @@ theorem sq_add_kloostermanSum_one_mul_add_card_eq_zero_iff (hψ : ψ ≠ 1)
       (z - ψ.kloostermanRoot a b) * (z - conj (ψ.kloostermanRoot a b)) := by
     linear_combination z * kloostermanRoot_add_conj hψ hab - ψ.kloostermanRoot_mul_conj a b
   rw [h, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+
+/-- The root selected by the Kloosterman angle is an algebraic integer whenever the
+character is nontrivial and the frequencies are not both zero. -/
+theorem isIntegral_kloostermanRoot (hψ : ψ ≠ 1) (hab : a ≠ 0 ∨ b ≠ 0) :
+    IsIntegral ℤ (ψ.kloostermanRoot a b) := by
+  refine IsIntegral.of_sq_add_mul_add_eq_zero ?_ (isIntegral_natCast (Nat.card F)) (.all _ _)
+    ((sq_add_kloostermanSum_one_mul_add_card_eq_zero_iff hψ hab).mpr (Or.inl rfl))
+  let := Fintype.ofFinite Fˣ
+  simp only [kloostermanSum_def, MulChar.one_apply_coe, one_mul]
+  exact IsIntegral.sum _ fun _ _ ↦ ψ.isIntegral_apply _
 
 /-- For a nontrivial character and frequencies not both zero, any two numbers with sum
 `-K(a,b)` and product `q` are the two points selected by the angle, in either order. -/
