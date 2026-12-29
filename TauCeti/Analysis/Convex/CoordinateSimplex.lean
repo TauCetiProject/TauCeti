@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.GaugeRescale
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Convex.Combination
 
 /-!
 # The coordinate simplex as a convex body
@@ -187,18 +188,10 @@ theorem convexHull_insert_zero_range_single [DecidableEq ι] :
     fun x hx => ?_
   · rintro _ ⟨i, rfl⟩
     exact ⟨fun j => by by_cases h : j = i <;> simp [h], by simp⟩
-  -- The missing mass is the weight of the origin.
-  have h := (convex_convexHull ℝ (insert 0 (range fun i : ι => (Pi.single i 1 : ι → ℝ)))).sum_mem
-    (t := Finset.univ) (w := fun o : Option ι => o.elim (1 - ∑ i, x i) x)
-    (z := fun o => o.elim 0 fun i => Pi.single i 1)
-    (by rintro (_ | i) -; exacts [sub_nonneg.2 hx.2, hx.1 i])
-    (by simp [Fintype.sum_option])
-    (by
-      rintro (_ | i) -
-      exacts [subset_convexHull ℝ _ (mem_insert _ _),
-        subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_range_self i))])
-  convert h
-  simp [Fintype.sum_option, ← pi_eq_sum_univ']
+  rw [pi_eq_sum_univ' x]
+  exact (convex_convexHull ℝ _).sum_mem_of_zero_mem (subset_convexHull ℝ _ (mem_insert _ _))
+    (fun i _ => hx.1 i) hx.2
+    fun i _ => subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_range_self i))
 
 /-- The coordinate simplex is closed. -/
 theorem isClosed_coordinateSimplex : IsClosed (coordinateSimplex ι) := by

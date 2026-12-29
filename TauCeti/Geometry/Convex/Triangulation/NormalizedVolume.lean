@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import TauCeti.Analysis.Convex.Measure
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Measure
 import TauCeti.Geometry.Convex.NormalizedVolume
@@ -64,26 +64,20 @@ theorem sum_latticeIndex_mul_covolume (hK : L.IsLatticeTriangulation K P) (μ : 
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   obtain ⟨hs, hcard⟩ := Finset.mem_filter.1 hs
   have hs := hK.finite_faces.mem_toFinset.1 hs
-  exact L.latticeIndex_mul_covolume (fun _ hx ↦ hK.vertices_subset
-    (SimplicialComplex.mem_vertices_of_mem_faces hs hx)) (K.indep hs) hcard μ
+  have hsL (x : E) (hx : x ∈ s) : x ∈ L :=
+    hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
+  exact L.latticeIndex_mul_covolume (fun x hx y hy ↦ sub_mem (hsL x hx) (hsL y hy)) (K.indep hs)
+    hcard μ
 
-/-- A simplex of a lattice triangulation with `d + 1` vertices, where `d` is the dimension of the
-space, has nonzero index, since its volume is positive. -/
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A simplex of a lattice triangulation has nonzero index. -/
 private theorem one_le_latticeIndex (hK : L.IsLatticeTriangulation K P) {s : Finset E}
-    (hs : s ∈ K.faces) (hcard : s.card = finrank ℝ E + 1) : 1 ≤ L.latticeIndex s := by
-  have h := L.latticeIndex_mul_covolume (fun _ hx ↦ hK.vertices_subset
-    (SimplicialComplex.mem_vertices_of_mem_faces hs hx)) (K.indep hs) hcard Measure.addHaar
-  have htop : affineSpan ℝ (convexHull ℝ (s : Set E)) = ⊤ := by
-    have := (K.indep hs).affineSpan_eq_top_iff_card_eq_finrank_add_one.2 (by simpa using hcard)
-    rwa [affineSpan_convexHull, ← Subtype.range_coe (s := (s : Set E))]
-  have hpos : 0 < (Measure.addHaar : Measure E).real (convexHull ℝ (s : Set E)) :=
-    ENNReal.toReal_pos ((convex_convexHull ℝ _).addHaar_pos_iff_affineSpan_eq_top.2 htop).ne'
-      (s.finite_toSet.isCompact_convexHull ℝ).measure_ne_top
-  rw [Nat.one_le_iff_ne_zero]
-  intro h0
-  rw [h0, Nat.cast_zero, zero_mul] at h
-  have := mul_pos (Nat.cast_pos.2 (finrank ℝ E).factorial_pos) hpos
-  linarith
+    (hs : s ∈ K.faces) : 1 ≤ L.latticeIndex s := by
+  have : L.IsLattice ℝ := by
+    rw [← (Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ]
+    infer_instance
+  exact Nat.one_le_iff_ne_zero.2 <| L.latticeIndex_ne_zero s fun _ hx ↦
+    hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
 
 /-- **The number of simplices of a lattice triangulation.** Let `K` be a lattice triangulation of a
 set `P` in a real space of dimension `d`. The number of simplices of `K` with `d + 1` vertices,
@@ -95,8 +89,7 @@ theorem card_mul_covolume_le (hK : L.IsLatticeTriangulation K P) (μ : Measure E
   rw [← hK.sum_latticeIndex_mul_covolume μ, Finset.card_eq_sum_ones]
   gcongr with s hs
   · exact (ZLattice.covolume_pos L μ).le
-  · obtain ⟨hs, hcard⟩ := Finset.mem_filter.1 hs
-    exact hK.one_le_latticeIndex (hK.finite_faces.mem_toFinset.1 hs) hcard
+  · exact hK.one_le_latticeIndex (hK.finite_faces.mem_toFinset.1 (Finset.mem_filter.1 hs).1)
 
 /-- **Unimodular triangulations and the normalized volume.** Let `K` be a lattice triangulation of a
 set `P` in a real space of dimension `d`. The number of simplices of `K` with `d + 1` vertices,
@@ -109,8 +102,8 @@ theorem card_mul_covolume_eq_iff (hK : L.IsLatticeTriangulation K P) (μ : Measu
     ∀ s ∈ K.faces, s.card = finrank ℝ E + 1 → L.latticeIndex s = 1 := by
   rw [← hK.sum_latticeIndex_mul_covolume μ, Finset.card_eq_sum_ones,
     mul_left_inj' (ZLattice.covolume_ne_zero L μ), Nat.cast_inj, Finset.sum_eq_sum_iff_of_le
-      fun s hs ↦ hK.one_le_latticeIndex (hK.finite_faces.mem_toFinset.1 (Finset.mem_filter.1 hs).1)
-        (Finset.mem_filter.1 hs).2]
+      fun s hs ↦
+        hK.one_le_latticeIndex (hK.finite_faces.mem_toFinset.1 (Finset.mem_filter.1 hs).1)]
   simp [eq_comm]
 
 end Submodule.IsLatticeTriangulation

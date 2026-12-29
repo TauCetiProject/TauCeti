@@ -60,9 +60,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix`: the index of a sublattice `L' ≤ L`
   with bases indexed by the same finite type is the absolute value of the determinant of the
   coordinates of the basis of `L'` in the basis of `L`.
-* `Submodule.relIndex_span_int_range_eq_abs_det`: for two bases of a vector space over an ordered
-  field, the index of the `ℤ`-span of one in that of the other is the absolute value of the
-  determinant of the change of basis.
+* `Module.Basis.relIndex_span_int_range_eq_abs_det`: for bases `b` and `c` of a module over an
+  ordered commutative ring such that the `ℤ`-span of `c` lies in that of `b`, the index of the
+  `ℤ`-span of `c` in that of `b` is the absolute value of the determinant of `c` in the basis `b`.
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
@@ -203,12 +203,15 @@ theorem Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix {ι E : Type*} [
   (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|
     congrArg Int.natAbs (b.det_apply (Submodule.inclusion h ∘ b'))
 
-/-- For bases `b` and `c` of a vector space over an ordered field, indexed by the same finite type,
-such that the `ℤ`-span of `c` lies in that of `b`, the index of the `ℤ`-span of `c` in that of `b`
-is the absolute value of the determinant of `c` in the basis `b`. -/
-theorem Submodule.relIndex_span_int_range_eq_abs_det {ι K V : Type*} [Fintype ι] [DecidableEq ι]
-    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V] [Module K V]
-    (b c : Module.Basis ι K V) (h : span ℤ (Set.range c) ≤ span ℤ (Set.range b)) :
+open Submodule in
+/-- For bases `b` and `c` of a module over an ordered commutative ring, indexed by the same finite
+type, such that the `ℤ`-span of `c` lies in that of `b`, the index of the `ℤ`-span of `c` in that of
+`b` is the absolute value of the determinant of `c` in the basis `b`. This generalizes Mathlib's
+`AddSubgroup.relIndex_eq_abs_det`, which is the case of vector spaces over `ℚ`. -/
+theorem Module.Basis.relIndex_span_int_range_eq_abs_det {ι K V : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+    [Module K V] (b c : Module.Basis ι K V)
+    (h : span ℤ (Set.range c) ≤ span ℤ (Set.range b)) :
     ((span ℤ (Set.range c)).toAddSubgroup.relIndex (span ℤ (Set.range b)).toAddSubgroup : K) =
       |b.det c| := by
   rw [relIndex_toAddSubgroup_eq_natAbs_det_toMatrix h (c.restrictScalars ℤ) (b.restrictScalars ℤ),

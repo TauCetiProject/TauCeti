@@ -7,8 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Convex.CoordinateSimplex
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 

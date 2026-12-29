@@ -16,12 +16,14 @@ import TauCeti.LinearAlgebra.Basis.IntSpan
 /-!
 # Examples: Reeve's tetrahedra
 
-For a natural number `q`, Reeve's tetrahedron has the vertices `(0, 0, 0)`, `(0, 0, 1)`,
-`(0, 1, 0)` and `(q, 1, 1)`. It contains no integer points but its vertices, and for `q ≠ 0` its
-index is `q`. So an empty lattice simplex with four vertices can have any positive index, while one
-with at most three points has index `1` (`Submodule.latticeIndex_eq_one_of_card_le_three`).
+For a natural number `q`, consider the four points `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 0)` and
+`(q, 1, 1)`. For `q > 0` they are the vertices of Reeve's tetrahedron, and for `q = 0` the vertices
+of a unit square. Their convex hull contains no other integer points, and for `q > 0` the index of
+the tetrahedron is `q`. So an empty lattice simplex with four vertices can have any positive index,
+while one with at most three points has index `1`
+(`Submodule.latticeIndex_eq_one_of_card_le_three`).
 
-For `q ≠ 0` the tetrahedron is a face of each of its lattice triangulations. Hence for `q ≥ 2` it
+For `q > 0` the tetrahedron is a face of each of its lattice triangulations. Hence for `q ≥ 2` it
 has no unimodular triangulation, and the bound on the dimension in
 `Submodule.IsLatticePolytope.exists_isRegular_latticeIndex_eq_one` is needed.
 
@@ -37,27 +39,40 @@ open Geometry Module Submodule
 
 namespace TauCeti.Examples.Reeve
 
-/-- The vertices of Reeve's tetrahedron with parameter `q`. -/
+/-- The points `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 0)` and `(q, 1, 1)`: the vertices of Reeve's
+tetrahedron with parameter `q` for `q > 0`, and of a unit square for `q = 0`. -/
 noncomputable def vertices (q : ℕ) : Finset (Fin 3 → ℝ) :=
   {![0, 0, 0], ![0, 0, 1], ![0, 1, 0], ![(q : ℝ), 1, 1]}
 
-/-- The vertices of Reeve's tetrahedron are `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 0)` and
+/-- `vertices q` is the set of the points `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 0)` and
 `(q, 1, 1)`. -/
 theorem vertices_def (q : ℕ) :
     vertices q = {![0, 0, 0], ![0, 0, 1], ![0, 1, 0], ![(q : ℝ), 1, 1]} := (rfl)
 
-private theorem forall_mem_vertices {q : ℕ} {p : (Fin 3 → ℝ) → Prop} : (∀ y ∈ vertices q, p y) ↔
-    p ![0, 0, 0] ∧ p ![0, 0, 1] ∧ p ![0, 1, 0] ∧ p ![q, 1, 1] := by
+/-- The elements of `vertices q` are `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 0)` and `(q, 1, 1)`. -/
+@[simp]
+theorem mem_vertices_iff {q : ℕ} {x : Fin 3 → ℝ} : x ∈ vertices q ↔
+    x = ![0, 0, 0] ∨ x = ![0, 0, 1] ∨ x = ![0, 1, 0] ∨ x = ![(q : ℝ), 1, 1] := by
   simp [vertices_def]
 
-/-- The vertices of Reeve's tetrahedron are integer points. -/
+/-- There are four points in `vertices q`, also for `q = 0`. -/
+@[simp]
+theorem card_vertices (q : ℕ) : (vertices q).card = 4 := by
+  simp [vertices_def, Finset.card_insert_of_notMem, funext_iff, Fin.forall_fin_succ]
+
+private theorem forall_mem_vertices {q : ℕ} {p : (Fin 3 → ℝ) → Prop} : (∀ y ∈ vertices q, p y) ↔
+    p ![0, 0, 0] ∧ p ![0, 0, 1] ∧ p ![0, 1, 0] ∧ p ![q, 1, 1] := by
+  simp
+
+/-- The points in `vertices q` are integer points. -/
 theorem vertices_subset (q : ℕ) :
     (vertices q : Set (Fin 3 → ℝ)) ⊆ span ℤ (Set.range (Pi.basisFun ℝ (Fin 3))) := by
   rw [Pi.coe_span_int_basisFun]
   refine forall_mem_vertices.2 ⟨⟨![0, 0, 0], ?_⟩, ⟨![0, 0, 1], ?_⟩, ⟨![0, 1, 0], ?_⟩,
     ⟨![q, 1, 1], ?_⟩⟩ <;> simp [funext_iff, Fin.forall_fin_succ]
 
-/-- **Reeve's tetrahedra are empty**: their only integer points are the vertices. -/
+/-- **Reeve's tetrahedra are empty**: the only integer points in the convex hull of `vertices q` are
+the points in `vertices q`. For `q = 0` the convex hull is a unit square. -/
 theorem convexHull_vertices_inter (q : ℕ) :
     convexHull ℝ (vertices q : Set (Fin 3 → ℝ)) ∩ span ℤ (Set.range (Pi.basisFun ℝ (Fin 3))) =
       vertices q := by
@@ -65,7 +80,7 @@ theorem convexHull_vertices_inter (q : ℕ) :
   rintro _ ⟨hx, hxL⟩
   rw [Pi.coe_span_int_basisFun] at hxL
   obtain ⟨n, rfl⟩ := hxL
-  -- A linear inequality that holds at the vertices holds on the tetrahedron.
+  -- A linear inequality that holds at the vertices holds on their convex hull.
   have key (f : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (hf : ∀ y ∈ vertices q, f y ≤ c) :
       f ((Int.castAddHom ℝ).compLeft (Fin 3) n) ≤ c := by
     obtain ⟨y, hy, hxy⟩ := (f.convexOn convex_univ).exists_ge_of_mem_convexHull
@@ -101,7 +116,7 @@ theorem convexHull_vertices_inter (q : ℕ) :
     simpa [vertices_def, funext_iff, Fin.forall_fin_succ] using this
   exact_mod_cast h
 
-/-- The vertices of Reeve's tetrahedron other than the origin. -/
+/-- The points in `vertices q` other than the origin. -/
 private noncomputable def edges (q : ℕ) : Fin 3 → Fin 3 → ℝ :=
   ![![0, 0, 1], ![0, 1, 0], ![(q : ℝ), 1, 1]]
 
@@ -125,7 +140,7 @@ private theorem linearIndependent_edges {q : ℕ} (hq : q ≠ 0) :
 are the vertices of a unit square. -/
 theorem latticeIndex_vertices {q : ℕ} (hq : q ≠ 0) :
     (span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).latticeIndex (vertices q) = q := by
-  have h := latticeIndex_insert_image_span_eq_abs_det (Pi.basisFun ℝ (Fin 3)) (p := 0)
+  have h := (Pi.basisFun ℝ (Fin 3)).latticeIndex_insert_image_span_eq_abs_det (p := 0)
     (v := edges q) (fun i ↦ by
       rw [sub_zero]
       exact vertices_subset q (by rw [vertices_eq_insert]; simp))
@@ -146,13 +161,6 @@ theorem affineIndependent_vertices {q : ℕ} (hq : q ≠ 0) :
     simp [vertices_eq_insert]
   rwa [hset] at h
 
-/-- For `q ≠ 0`, Reeve's tetrahedron has four vertices. -/
-theorem card_vertices {q : ℕ} (hq : q ≠ 0) : (vertices q).card = 4 := by
-  have hind := linearIndependent_edges hq
-  rw [vertices_eq_insert, Finset.card_insert_of_notMem, Finset.card_image_of_injective _
-    hind.injective, Finset.card_fin]
-  simpa using fun i ↦ hind.ne_zero i
-
 /-- For `q ≠ 0`, Reeve's tetrahedron is a face of each of its lattice triangulations. -/
 theorem vertices_mem_faces {q : ℕ} (hq : q ≠ 0) {K : SimplicialComplex ℝ (Fin 3 → ℝ)}
     (hK : (span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).IsLatticeTriangulation K
@@ -162,8 +170,9 @@ theorem vertices_mem_faces {q : ℕ} (hq : q ≠ 0) {K : SimplicialComplex ℝ (
   have hdisj : ¬ ∀ s ∈ K.faces, s.card ≠ finrank ℝ (Fin 3 → ℝ) + 1 := by
     intro h
     have hsum := hK.sum_latticeIndex_mul_covolume MeasureTheory.volume
-    have hq' := latticeIndex_mul_covolume _ (vertices_subset q) (affineIndependent_vertices hq)
-      (by rw [card_vertices hq, finrank_fin_fun]) MeasureTheory.volume
+    have hq' := latticeIndex_mul_covolume _
+      (fun x hx y hy ↦ sub_mem (vertices_subset q hx) (vertices_subset q hy))
+      (affineIndependent_vertices hq) (by rw [card_vertices, finrank_fin_fun]) MeasureTheory.volume
     rw [Finset.filter_false_of_mem fun s hs ↦ h s (hK.finite_faces.mem_toFinset.1 hs),
       Finset.sum_empty, ← hq', latticeIndex_vertices hq] at hsum
     simp [hq, ZLattice.covolume_ne_zero] at hsum
@@ -175,7 +184,7 @@ theorem vertices_mem_faces {q : ℕ} (hq : q ≠ 0) {K : SimplicialComplex ℝ (
     rw [← Finset.mem_coe, ← convexHull_vertices_inter]
     exact ⟨hK.space_eq.le (K.subset_space hs hx),
       hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)⟩
-  rwa [← Finset.eq_of_subset_of_card_le hsub (by rw [card_vertices hq, hs4])]
+  rwa [← Finset.eq_of_subset_of_card_le hsub (by rw [card_vertices, hs4])]
 
 /-- **Reeve's tetrahedra have no unimodular triangulation**: for `q ≥ 2`, each lattice triangulation
 of the tetrahedron has a face of index different from `1`. -/

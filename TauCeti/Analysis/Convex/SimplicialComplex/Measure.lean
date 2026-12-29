@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # The measure of the underlying space of a simplicial complex
@@ -21,10 +21,8 @@ Let `K` be a geometric simplicial complex with finitely many faces in a real spa
 the measure of the underlying space of `K` is the sum of the measures of the faces with `d + 1`
 vertices. The complex need not be pure.
 
-## Main statements
+## Main statement
 
-* `Finset.addHaar_convexHull_eq_zero_of_card_le`: the convex hull of at most `d` points is a null
-  set.
 * `Geometry.SimplicialComplex.addHaar_space`: the measure of the underlying space of a finite
   complex is the sum of the measures of its faces with `d + 1` vertices.
 -/
@@ -35,21 +33,6 @@ open MeasureTheory Module
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- In a real space of dimension `d`, the convex hull of at most `d` points is a null set. -/
-theorem Finset.addHaar_convexHull_eq_zero_of_card_le {s : Finset E} (hs : s.card ≤ finrank ℝ E)
-    (μ : Measure E) [μ.IsAddHaarMeasure] : μ (convexHull ℝ (s : Set E)) = 0 := by
-  refine measure_mono_null (convexHull_subset_affineSpan _) (μ.addHaar_affineSubspace _ fun h ↦ ?_)
-  have hne : s.Nonempty := by
-    rw [← Finset.coe_nonempty, ← affineSpan_nonempty ℝ, h]
-    exact ⟨0, trivial⟩
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one.2 hne.card_pos
-  have hle : finrank ℝ (vectorSpan ℝ (s : Set E)) ≤ n := by
-    classical
-    have h := finrank_vectorSpan_image_finset_le ℝ id s hn
-    rwa [Finset.image_id] at h
-  rw [← direction_affineSpan, h, AffineSubspace.direction_top, finrank_top] at hle
-  omega
 
 /-- **The measure of a triangulated set.** In a real space of dimension `d`, the measure of the
 underlying space of a complex with finitely many faces is the sum of the measures of its faces with
@@ -73,9 +56,9 @@ theorem Geometry.SimplicialComplex.addHaar_space {K : SimplicialComplex ℝ E} (
   rw [Finset.mem_coe, hK.mem_toFinset] at hs ht
   by_cases hcs : s.card = finrank ℝ E + 1
   · by_cases hct : t.card = finrank ℝ E + 1
-    · have hlt : (s ∩ t).card < s.card := Finset.card_lt_card <|
-        Finset.inter_subset_left.ssubset_of_ne fun h ↦
-          hst (Finset.eq_of_subset_of_card_le (Finset.inter_eq_left.1 h) (by omega))
+    · have hlt : (s ∩ t).card < finrank ℝ E + 1 := Set.powersetCard.card_inter_lt_of_ne
+        (s := ⟨s, Set.powersetCard.mem_iff.2 hcs⟩) (t := ⟨t, Set.powersetCard.mem_iff.2 hct⟩)
+        fun h ↦ hst (congrArg Subtype.val h)
       rw [Function.onFun, AEDisjoint, K.convexHull_inter_convexHull hs ht, ← Finset.coe_inter]
       exact (s ∩ t).addHaar_convexHull_eq_zero_of_card_le (by omega) μ
     · exact measure_mono_null Set.inter_subset_right (hnull ht hct)
