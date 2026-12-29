@@ -32,6 +32,7 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
 
 ## Main results
 
+* `TauCeti.IsIsonormal.ouGeneratorDom_le_sobolev12`: the generator domain lies in `𝔻^{1,2}`.
 * `TauCeti.IsIsonormal.ouPseudoInverse_mem_sobolev12`: `L⁻¹ G ∈ 𝔻^{1,2}` for every `G ∈ L²(P)`.
 * `TauCeti.IsIsonormal.integral_inner_neg_malliavinDeriv_ouPseudoInverse`: the chaos identity
   `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ` for `Φ ∈ 𝔻^{1,2}` and `G ∈ L²(P)`.
@@ -61,15 +62,21 @@ variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 namespace IsIsonormal
 
-/-- For an isonormal process on a complete `H`, `L⁻¹ G ∈ 𝔻^{1,2}` for every `G ∈ L²(P)`: its
-chaos components are `-n⁻¹ Jₙ G`, so `∑ₙ n ‖Jₙ L⁻¹ G‖² ≤ ‖G‖²`. -/
-theorem ouPseudoInverse_mem_sobolev12 (hW : IsIsonormal W P) (G : Lp ℝ 2 P) :
-    ouPseudoInverse W P G ∈ sobolev12 W P := by
-  obtain ⟨hG, hs⟩ := mem_ouGeneratorDom_iff_summable.1 (hW.ouPseudoInverse_mem_ouGeneratorDom G)
+/-- The domain of the Ornstein–Uhlenbeck generator lies in `𝔻^{1,2}` since the chaos
+weights satisfy `n ≤ n²`. -/
+theorem ouGeneratorDom_le_sobolev12 (hW : IsIsonormal W P) :
+    ouGeneratorDom W P ≤ sobolev12 W P := by
+  intro F hF
+  obtain ⟨hG, hs⟩ := mem_ouGeneratorDom_iff_summable.1 hF
   refine (hW.mem_sobolev12_iff _).1.2 ⟨hG,
     hs.of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_⟩
   apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
   exact_mod_cast Nat.le_self_pow two_ne_zero n
+
+/-- The pseudo-inverse maps every `G ∈ L²(P)` into `𝔻^{1,2}` through the generator domain. -/
+theorem ouPseudoInverse_mem_sobolev12 (hW : IsIsonormal W P) (G : Lp ℝ 2 P) :
+    ouPseudoInverse W P G ∈ sobolev12 W P :=
+  hW.ouGeneratorDom_le_sobolev12 (hW.ouPseudoInverse_mem_ouGeneratorDom G)
 
 /-- **The chaos identity.** For an isonormal process on a complete `H`, `Φ ∈ 𝔻^{1,2}` and every
 `G ∈ L²(P)`, `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ`. -/
