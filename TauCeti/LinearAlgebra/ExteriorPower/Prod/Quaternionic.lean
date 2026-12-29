@@ -143,11 +143,12 @@ operator, is free of rank two. -/
 theorem IsSymm.nonempty_basis_rightModule_prodSquareMixed (hd : QuadraticAlgebra.discr a b ≠ 0)
     (hH : H.IsSymm) (hkk : 2 + 2 = finrank (QuadraticAlgebra K a b) (M × N))
     (hJ : algebraMap K (QuadraticAlgebra K a b) J = H.sesqVolume vol) (hJ0 : J ≠ 0)
-    (h₁ : ∀ m n, H (m, 0) (0, n) = 0) (h₂ : ∀ m n, H (0, n) (m, 0) = 0) :
+    (h₁ : ∀ m n, H (m, 0) (0, n) = 0) :
     letI := rightModule (X := prodSquareMixed (QuadraticAlgebra K a b) M N) _
       (restrict_restrict_eq_algebraMap_smul _
         (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk hJ)
-        ((isExteriorStar_exteriorStar H vol hkk).apply_mem_prodSquareMixed h₁ h₂))
+        ((isExteriorStar_exteriorStar H vol hkk).apply_mem_prodSquareMixed h₁
+          fun m n ↦ hH.eq_iff.1 (h₁ m n)))
     Nonempty (Basis (Fin 2) ℍ[K,a,b,J]ᵐᵒᵖ (prodSquareMixed (QuadraticAlgebra K a b) M N)) := by
   have := Module.Free.of_equiv (prodSquareMixedEquiv (QuadraticAlgebra K a b) M N)
   have := Module.Finite.equiv (prodSquareMixedEquiv (QuadraticAlgebra K a b) M N)
@@ -167,11 +168,12 @@ acts by the exterior operator, is free of rank one. -/
 theorem IsSymm.nonempty_basis_rightModule_prodSquareDiag (hd : QuadraticAlgebra.discr a b ≠ 0)
     (hH : H.IsSymm) (hkk : 2 + 2 = finrank (QuadraticAlgebra K a b) (M × N))
     (hJ : algebraMap K (QuadraticAlgebra K a b) J = H.sesqVolume vol) (hJ0 : J ≠ 0)
-    (h₁ : ∀ m n, H (m, 0) (0, n) = 0) (h₂ : ∀ m n, H (0, n) (m, 0) = 0) :
+    (h₁ : ∀ m n, H (m, 0) (0, n) = 0) :
     letI := rightModule (X := prodSquareDiag (QuadraticAlgebra K a b) M N) _
       (restrict_restrict_eq_algebraMap_smul _
         (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk hJ)
-        ((isExteriorStar_exteriorStar H vol hkk).apply_mem_prodSquareDiag h₁ h₂))
+        ((isExteriorStar_exteriorStar H vol hkk).apply_mem_prodSquareDiag h₁
+          fun m n ↦ hH.eq_iff.1 (h₁ m n)))
     Nonempty (Basis (Fin 1) ℍ[K,a,b,J]ᵐᵒᵖ (prodSquareDiag (QuadraticAlgebra K a b) M N)) := by
   have := Module.Free.of_equiv (prodSquareDiagEquiv (QuadraticAlgebra K a b) M N)
   have := Module.Finite.equiv (prodSquareDiagEquiv (QuadraticAlgebra K a b) M N)

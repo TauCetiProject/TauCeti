@@ -221,7 +221,8 @@ include hL in
 `ℍ[R,a,b,c]`-module in which `j` acts by the restriction of `L`. -/
 theorem restrict_restrict_eq_algebraMap_smul (x : p) :
     L.restrict hp (L.restrict hp x) = algebraMap R (QuadraticAlgebra R a b) c • x :=
-  Subtype.ext (by rw [LinearMap.restrict_apply, LinearMap.restrict_apply]; exact hL x)
+  Subtype.ext (by
+    rw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, hL, Submodule.coe_smul])
 
 /-- The right action on an `L`-stable submodule `p`, through the restriction of `L`, is the
 restriction of the right action on `X`: `p` is a right `ℍ[R,a,b,c]`-submodule of `X`. -/
