@@ -65,7 +65,7 @@ theorem continuous_blockGauge_apply [Fintype ι] [DecidableEq ι]
   have h : Continuous (fun τ : ℂ ↦
       NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • 1 + N))) :=
     NormedSpace.exp_continuous.comp (by fun_prop)
-  exact (continuous_apply y).comp ((continuous_apply x).comp h)
+  exact h.matrix_elem x y
 
 /-- The gauge is the identity at `τ = 0`. -/
 @[simp]
@@ -150,7 +150,9 @@ structure NilpotentBlockDecomposition (J : Type*) (ι : J → Type*)
   /-- Each nilpotent part is nilpotent. -/
   isNilpotent : ∀ j, IsNilpotent (nilpotent j)
 
-/-- Pairwise intertwining of the actual matrix-exponential monodromies. -/
+/-- `P` intertwines the block monodromies: each block `P l j` intertwines the source monodromy
+`exp (2πi • (source.exponent j • 1 + source.nilpotent j))` with the target monodromy
+`exp (2πi • (target.exponent l • 1 + target.nilpotent l))`. -/
 def BlockMonodromyIntertwines {J L : Type*}
     {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -221,7 +223,8 @@ theorem BlockMonodromyIntertwines.block_eq_zero_or_sub_eq_exponentLift {J L : Ty
       hP.rectIntertwines_nilpotent source target P⟩
   · exact Or.inl (hP.block_eq_zero_of_scalar_ne source target P hscalar)
 
-/-- Every block obeys the actual gauge transport law, including zero blocks. -/
+/-- If `P` intertwines the block monodromies, then each block carries the source gauge to the
+target gauge times `qParam w τ` raised to the exponent lift; zero blocks satisfy this trivially. -/
 theorem BlockMonodromyIntertwines.mul_blockGauge {J L : Type*}
     {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -257,7 +260,7 @@ def composeBlockMaps {J L U : Type*} [Fintype L]
     (R : ∀ u l, Matrix (μ u) (κ l) ℂ) (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (u : U) (j : J) :
     composeBlockMaps R P u j = ∑ l, R u l * P l j := by rfl
 
-/-- Actual block-monodromy intertwiners compose. -/
+/-- If `P` and `R` intertwine the block monodromies, then so does `composeBlockMaps R P`. -/
 theorem BlockMonodromyIntertwines.comp {J L U : Type*} [Fintype L]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -310,7 +313,8 @@ def blockCoefficientContribution [Fintype ι]
     (P : Matrix κ ι ℂ) (a : LaurentSeries (ι → ℂ)) (m n : ℤ) :
     blockCoefficientContribution P a m n = P *ᵥ a.coeff (n - m) := by rfl
 
-/-- Composing rectangular blocks adds their integer exponent lifts. -/
+/-- Transport by `P` with shift `m`, then by `R` with shift `k`, is transport by `R * P` with
+shift `m + k`. -/
 theorem blockCoefficientContribution_mul [Fintype ι]
     [Fintype κ]
     (R : Matrix μ κ ℂ) (P : Matrix κ ι ℂ) (a : LaurentSeries (ι → ℂ))
@@ -399,7 +403,8 @@ theorem exponentLiftTransportBlockCoefficients_def {J L : Type*} [Fintype J]
       transportBlockCoefficients P (fun l j ↦ exponentLift (source.exponent j)
         (target.exponent l)) a l := by rfl
 
-/-- Acting again composes rectangular matrices and adds the path lift. -/
+/-- Acting by `R` with shift `k` on a transport composes the rectangular matrices and adds the
+shifts. -/
 theorem blockCoefficientContribution_transportBlockCoefficients
     {J L μ : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*} [∀ j, Fintype (ι j)] [∀ l, Fintype (κ l)]
@@ -425,7 +430,8 @@ theorem blockCoefficientContribution_transportBlockCoefficients
       intro j _hj
       simpa only [Matrix.mulVec, dotProduct] using
         (congrFun (blockCoefficientContribution_mul R (P l j) (a j) (m l j) k n) x).symm
-/-- Two transports give the double sum over composed, path-dependent lifts. -/
+/-- Two transports give the double sum over the composed blocks, with the shifts added along
+each path. -/
 theorem transportBlockCoefficients_comp_coeff {J L U : Type*}
     [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
@@ -444,7 +450,8 @@ theorem transportBlockCoefficients_comp_coeff {J L U : Type*}
   exact congrFun
     (blockCoefficientContribution_transportBlockCoefficients P m a l (R u l) (k u l) n) x
 
-/-- Composition is an equality of Laurent series with the path-dependent integer lifts. -/
+/-- Transport with shifts `m`, then with shifts `k`, is the sum over paths of the composed blocks
+with shifts `m l j + k u l`, as an equality of Laurent series. -/
 theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
     [∀ j, Fintype (ι j)] [∀ l, Fintype (κ l)]
@@ -468,7 +475,8 @@ theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
   classical
   simp [transportBlockCoefficients]
 
-/-- Classified transports compose as Laurent families; zero paths need no lift compatibility. -/
+/-- If `P` and `R` intertwine the block monodromies, then exponent-lift transport along `P`
+followed by `R` equals exponent-lift transport along `composeBlockMaps R P`. -/
 theorem exponentLiftTransportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -506,7 +514,8 @@ theorem exponentLiftTransportBlockCoefficients_comp {J L U : Type*} [Fintype J] 
   · rw [hP.block_eq_zero_of_scalar_ne source middle P (l := l) (j := j) hs]
     simp
 
-/-- Finite block transport preserves the actual sums of supplied shifted Laurent series. -/
+/-- If the source series shifted by `m l j` sum to `f j y` against the weights `qpow`, then
+coordinate `x` of the transported series sums to `∑ j, ∑ y, P l j x y * f j y`. -/
 theorem hasSum_transportBlockCoefficients {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*} [∀ j, Fintype (ι j)]
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ) (m : L → J → ℤ)

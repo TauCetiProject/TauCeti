@@ -61,7 +61,7 @@ theorem add {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : Se
   exact (norm_add_le _ _).trans (add_le_add (hule n z hz) (hvle n z hz))
 
 /-- Multiplication by a uniformly bounded function preserves a normal majorant. -/
-theorem bdd_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
+theorem bdd_mul {I X E : Type*} [NonUnitalNormedRing E] {u : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (g : X → E) (C : ℝ)
     (hg : ∀ z ∈ s, ‖g z‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ g z * u n z) s := by
@@ -75,7 +75,7 @@ theorem bdd_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
     (mul_le_mul (hg' z hz) (hle n z hz) (norm_nonneg _) hC)
 
 /-- Left multiplication by a constant preserves a normal majorant. -/
-theorem const_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
+theorem const_mul {I X E : Type*} [NonUnitalNormedRing E] {u : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (c : E) :
     HasNormalMajorantOn (fun n z ↦ c * u n z) s :=
   hu.bdd_mul (fun _ ↦ c) ‖c‖ (fun _ _ ↦ le_rfl)
@@ -95,8 +95,8 @@ theorem congr {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : 
 
 /-- If `q` is nonvanishing on `s` and `‖q z ^ m‖ ≤ C` there, a normal majorant for
 `a n z * q z ^ n` on `s` gives one for `a (n - m) z * q z ^ n`. -/
-theorem shift_zpow {X 𝕜 : Type*} [NormedField 𝕜] {a : ℤ → X → 𝕜} {q : X → 𝕜} {s : Set X}
-    (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
+theorem shift_zpow {X 𝕜 : Type*} [NormedDivisionRing 𝕜] {a : ℤ → X → 𝕜} {q : X → 𝕜}
+    {s : Set X} (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (C : ℝ)
     (hq : ∀ z ∈ s, q z ≠ 0) (hbound : ∀ z ∈ s, ‖q z ^ m‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ a (n - m) z * q z ^ n) s := by
@@ -104,20 +104,18 @@ theorem shift_zpow {X 𝕜 : Type*} [NormedField 𝕜] {a : ℤ → X → 𝕜} 
   have hsumShift : Summable (fun n : ℤ ↦ b (n - m)) := by
     simpa [Function.comp_def, sub_eq_add_neg] using
       (Equiv.addRight (-m)).summable_iff.mpr hsumb
-  have hreindex : HasNormalMajorantOn
-      (fun n z ↦ a (n - m) z * q z ^ (n - m)) s :=
-    ⟨fun n ↦ b (n - m), fun n ↦ hb _, hsumShift, fun n z hz ↦ hle (n - m) z hz⟩
-  refine (hreindex.bdd_mul (fun z ↦ q z ^ m) C hbound).congr fun n z hz ↦ ?_
-  have hterm :
-      a (n - m) z * q z ^ n =
-        q z ^ m * (a (n - m) z * q z ^ (n - m)) := by
-    rw [show n = m + (n - m) by ring, zpow_add₀ (hq z hz)]
-    ring_nf
-  exact hterm.symm
+  refine ⟨fun n ↦ max C 0 * b (n - m), fun n ↦ mul_nonneg (le_max_right _ _) (hb _),
+    hsumShift.mul_left _, fun n z hz ↦ ?_⟩
+  have hsplit : a (n - m) z * q z ^ n = a (n - m) z * q z ^ (n - m) * q z ^ m := by
+    rw [mul_assoc, ← zpow_add₀ (hq z hz), sub_add_cancel]
+  beta_reduce
+  rw [hsplit, norm_mul, mul_comm (max C 0)]
+  exact mul_le_mul (hle (n - m) z hz) ((hbound z hz).trans (le_max_left _ _)) (norm_nonneg _)
+    (hb _)
 
 /-- If `q` is continuous and nonvanishing on a compact set `s`, a normal majorant for
 `a n z * q z ^ n` on `s` gives one for `a (n - m) z * q z ^ n`, for every integer `m`. -/
-theorem shift_zpow_of_isCompact {X 𝕜 : Type*} [TopologicalSpace X] [NormedField 𝕜]
+theorem shift_zpow_of_isCompact {X 𝕜 : Type*} [TopologicalSpace X] [NormedDivisionRing 𝕜]
     {a : ℤ → X → 𝕜} {q : X → 𝕜} {s : Set X}
     (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (hs : IsCompact s) (hqcont : ContinuousOn q s)
@@ -125,8 +123,7 @@ theorem shift_zpow_of_isCompact {X 𝕜 : Type*} [TopologicalSpace X] [NormedFie
     HasNormalMajorantOn (fun n z ↦ a (n - m) z * q z ^ n) s := by
   obtain ⟨C, hC⟩ :=
     hs.exists_bound_of_continuousOn (hqcont.zpow₀ m fun z hz ↦ Or.inl (hq z hz))
-  exact h.shift_zpow m (max C 0) hq fun z hz ↦
-    (hC z hz).trans (le_max_left _ _)
+  exact h.shift_zpow m C hq hC
 
 /-- A finite sum of families with normal majorants has a normal majorant. -/
 theorem finsetSum {I X E A : Type*} [NormedAddCommGroup E] {s : Set X} (t : Finset A)
@@ -138,7 +135,8 @@ theorem finsetSum {I X E A : Type*} [NormedAddCommGroup E] {s : Set X} (t : Fins
 end HasNormalMajorantOn
 /-- If every coordinate of `u` has a normal majorant on `s` and row `x` of `G` is uniformly
 bounded there, the `x` coordinate of `G z *ᵥ u n z` has a normal majorant. -/
-theorem hasNormalMajorantOn_matrix_mulVec {I X μ κ R : Type*} [Fintype κ] [NormedRing R]
+theorem hasNormalMajorantOn_matrix_mulVec {I X μ κ R : Type*} [Fintype κ]
+    [NonUnitalNormedRing R]
     (G : X → Matrix μ κ R) (u : I → X → κ → R) (s : Set X)
     (hu : ∀ y, HasNormalMajorantOn (fun n z ↦ u n z y) s)
     (x : μ) (hG : ∀ y, ∃ C : ℝ, ∀ z ∈ s, ‖G z x y‖ ≤ C) :

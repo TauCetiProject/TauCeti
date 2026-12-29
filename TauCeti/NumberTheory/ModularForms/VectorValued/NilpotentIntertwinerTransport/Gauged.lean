@@ -7,11 +7,12 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.VectorValued.NilpotentIntertwinerTransport.Normal
 /-!
-# Actual gauged nilpotent-block expansions
+# Gauged nilpotent-block expansions
 
-The target matrix-exponential gauge transforms the transported Laurent sums into the actual
-source-block matrix action. On a compact set, normal majorants for the unshifted source
-expansions give one for the target-gauged transported expansion.
+If `P` intertwines the block monodromies, the target matrix-exponential gauge transforms the
+transported Laurent sums into the source-gauged sums mapped by the blocks of `P`. On a compact
+set, normal majorants for the unshifted source expansions give one for the target-gauged
+transported expansion.
 See `NilpotentIntertwinerTransport.Basic` for the Knopp–Mason logarithmic-expansion reference.
 -/
 
@@ -21,8 +22,9 @@ open scoped BigOperators Matrix
 open Matrix
 namespace TauCeti.NilpotentIntertwinerTransport
 
-/-- The target-gauged transported Laurent series sums to the finite sum of the source-gauged
-vectors after applying the block maps `P l j`. -/
+/-- If `P` intertwines the block monodromies and the source series in powers of `qParam w τ` sum
+to `f j`, then the target-gauged transported Laurent series sums to the finite sum of the
+source-gauged vectors after applying the block maps `P l j`. -/
 theorem hasSum_blockGauge_mulVec_exponentLiftTransportBlockCoefficients
     {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*}
