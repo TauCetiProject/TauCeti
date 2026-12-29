@@ -53,7 +53,7 @@ This file puts the two together.
   Over every compact boundaryless manifold, the torus included, the fibration theorem holds for
   every twisting chain system which has representing cell chains
   (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`, in
-  `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`); such a system exists over every
+  `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`); such a system exists over every
   commutative ring by
   `IsMorseSmale.exists_representsFundamentalClasses_and_hasRepresentingCellChains`.
 
