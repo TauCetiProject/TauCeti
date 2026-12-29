@@ -32,7 +32,7 @@ second property gives solutions of `a + m = r` that converge to `∞`.
 ## Main results
 
 * `TauCeti.exists_not_unicoherentSpace_forall_exists_continuousOn_eq_add`: a connected space that is
-  not unicoherent, on which every cocycle of two open sets is a coboundary for some
+  not unicoherent, on which every cocycle of two sets, one of them open, is a coboundary for some
   left-cancellative addition on a totally disconnected compact Hausdorff space.
 -/
 
@@ -97,11 +97,11 @@ theorem continuousOn_of_tendsto {Y : Type*} [TopologicalSpace Y] {f : Space → 
     rw [mem_singleton_iff.1 hx]; exact mem_of_mem_nhds (x := f (tm i n)) hO
 
 theorem eq_of_continuousOn {Y : Type*} [TopologicalSpace Y] [T1Space Y] {f : Space → Y}
-    {U : Set Space} (hU : IsOpen U) (hf : ContinuousOn f U) {i} (hi : pt i ∈ U) (n) :
+    {W : Set Space} (hf : ContinuousOn f W) {i n} (hi : pt i ∈ W) (hn : tm i n ∈ W) :
     f (tm i n) = f (pt i) := by
   by_contra hne
-  have := hf.isOpen_inter_preimage hU (isOpen_compl_singleton (x := f (tm i n)))
-  exact ((this i ⟨hi, fun e ↦ hne e.symm⟩).1 n).2 rfl
+  obtain ⟨O, hO, hiO, hOW⟩ := mem_nhdsWithin.1 (hf _ hi (compl_singleton_mem_nhds (Ne.symm hne)))
+  exact hOW ⟨(hO i hiO).1 n, hn⟩ rfl
 
 /-- The sequence `i` together with both points. -/
 def arc (i : Bool) : Set Space := {x | ∀ n, x ≠ tm (!i) n}
@@ -216,11 +216,12 @@ end
 end Coeff
 
 open Space Coeff in
-/-- On `Space`, every cocycle with values in `Coeff` is a coboundary. -/
-theorem cocycle : ∀ U V : Set Space, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : Space → Coeff,
-    ContinuousOn g (U ∩ V) → ∃ a b : Space → Coeff, ContinuousOn a U ∧ ContinuousOn b V ∧
+/-- On `Space`, every cocycle of two sets with values in `Coeff` is a coboundary if one of the sets
+is open. -/
+theorem cocycle {U : Set Space} (hU : IsOpen U) (V : Set Space) {g : Space → Coeff}
+    (hg : ContinuousOn g (U ∩ V)) : ∃ a b : Space → Coeff, ContinuousOn a U ∧ ContinuousOn b V ∧
       ∀ x ∈ U ∩ V, b x = a x + g x := by
-  intro U V hU hV _ g hg
+  classical
   choose c hc hcr using exists_nat_add
   by_cases h : ∀ i, pt i ∈ U
   · have hUu : U = univ := eq_univ_of_forall (forall_of h fun i n ↦ (hU i (h i)).1 n)
@@ -228,36 +229,32 @@ theorem cocycle : ∀ U V : Set Space, IsOpen U → IsOpen V → U ∪ V = univ 
     exact ⟨fun _ ↦ inf, g, continuousOn_const, by simpa using hg, fun x _ ↦ rfl⟩
   obtain ⟨i, hi⟩ := not_forall.1 h
   by_cases hj : pt (!i) ∈ U
-  · obtain ⟨r, -, hr⟩ := isCompact_univ.ultrafilter_le_nhds
-      ((hyperfilter ℕ).map fun n ↦ g (tm (!i) n)) (by simp)
-    replace hr : Tendsto (fun n ↦ g (tm (!i) n)) (hyperfilter ℕ) (𝓝 r) := hr
-    have hrj (hjV : pt (!i) ∈ V) : g (pt (!i)) = r := by
-      have he : (fun n ↦ g (tm (!i) n)) = fun _ ↦ g (pt (!i)) :=
-        funext fun n ↦ eq_of_continuousOn (hU.inter hV) hg ⟨hj, hjV⟩ n
-      rw [he] at hr
-      exact tendsto_nhds_unique tendsto_const_nhds hr
+  · -- The limit `r` of `g` along the other sequence, or the value of `g` on it if `pt !i ∈ V`.
+    obtain ⟨r, hr, hrV⟩ : ∃ r, Tendsto (fun n ↦ if tm (!i) n ∈ V then g (tm (!i) n) else r)
+        (hyperfilter ℕ) (𝓝 r) ∧ (pt (!i) ∈ V → g (pt (!i)) = r ∧
+          ∀ n, tm (!i) n ∈ V → g (tm (!i) n) = r) := by
+      by_cases hjV : pt (!i) ∈ V
+      · have hgr : ∀ n, tm (!i) n ∈ V → g (tm (!i) n) = g (pt (!i)) := fun n hn ↦
+          eq_of_continuousOn hg ⟨hj, hjV⟩ ⟨(hU _ hj).1 n, hn⟩
+        exact ⟨_, tendsto_const_nhds.congr fun n ↦ (ite_eq_right_iff.2 (hgr n)).symm,
+          fun _ ↦ ⟨rfl, hgr⟩⟩
+      · obtain ⟨r, -, hr⟩ := isCompact_univ.ultrafilter_le_nhds
+          ((hyperfilter ℕ).map fun n ↦ g (tm (!i) n)) (by simp)
+        exact ⟨r, Tendsto.if' hr tendsto_const_nhds, fun h ↦ (hjV h).elim⟩
     refine ⟨mk (fun _ ↦ inf) fun k n ↦ if k = i then nat (c n (g (tm k n)) r) else inf,
-      mk (fun _ ↦ r) fun k n ↦ if k = i then r else g (tm k n), ?_, ?_, ?_⟩
-    · refine continuousOn_of_tendsto fun k hk ↦ ?_
-      obtain rfl : k = !i := by
-        rcases Bool.eq_or_eq_not k i with rfl | rfl
-        exacts [(hi hk).elim, rfl]
-      constructor
-      · intro n; simp [mk_pt, mk_tm]
-      · simpa [mk_pt, mk_tm] using tendsto_nat fun n ↦ hc n (g (tm i n)) r
-    · refine continuousOn_of_tendsto fun k hk ↦ ?_
+      mk (fun _ ↦ r) fun k n ↦ if k = i then r else if tm k n ∈ V then g (tm k n) else r,
+      continuousOn_of_tendsto fun k hk ↦ ?_, continuousOn_of_tendsto fun k hk ↦ ?_,
+      forall_of (fun k hk ↦ ?_) fun k n hk ↦ ?_⟩ <;>
       rcases Bool.eq_or_eq_not k i with rfl | rfl
-      · exact ⟨fun n ↦ by simp [mk_pt, mk_tm], by simpa [mk_pt, mk_tm] using hr⟩
-      · refine ⟨fun n ↦ ?_, by simp [mk_pt, mk_tm]⟩
-        have := eq_of_continuousOn (hU.inter hV) hg ⟨hj, hk⟩ n
-        simpa [mk_pt, mk_tm] using this.trans (hrj hk)
-    · refine forall_of (fun k hk ↦ ?_) fun k n _ ↦ ?_
-      · rcases Bool.eq_or_eq_not k i with rfl | rfl
-        · exact (hi hk.1).elim
-        · rw [mk_pt, mk_pt, inf_add, hrj hk.2]
-      · rw [mk_tm, mk_tm]
-        split_ifs
-        exacts [(hcr n _ r).symm, (inf_add _).symm]
+    · exact (hi hk).elim
+    · exact ⟨fun n ↦ by simp [mk_pt, mk_tm],
+        by simpa [mk_pt, mk_tm] using tendsto_nat fun n ↦ hc n (g (tm i n)) r⟩
+    · exact ⟨fun n ↦ by simp [mk_pt, mk_tm], by simpa [mk_pt, mk_tm] using hr⟩
+    · exact ⟨fun n ↦ by simpa [mk_pt, mk_tm] using (hrV hk).2 n, by simp [mk_pt, mk_tm]⟩
+    · exact (hi hk.1).elim
+    · rw [mk_pt, mk_pt, inf_add, (hrV hk.2).1]
+    · simpa [mk_tm] using (hcr n _ r).symm
+    · simp [mk_tm, hk.2, inf_add]
   · refine ⟨fun x ↦ nat (c 0 (g x) inf), fun _ ↦ inf, continuousOn_of_tendsto fun k hk ↦ ?_,
       continuousOn_const, fun x _ ↦ (hcr 0 _ _).symm⟩
     rcases Bool.eq_or_eq_not k i with rfl | rfl
@@ -272,15 +269,16 @@ end CocycleCounterexample
 
 open CocycleCounterexample in
 /-- The conclusion of `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` can fail if the right
-translations of `A` are not continuous, even if `A` is compact and Hausdorff. -/
+translations of `A` are not continuous, even if `A` is compact and Hausdorff. In this example every
+cocycle splits as soon as one of the two sets is open; they need not cover the space. -/
 public theorem exists_not_unicoherentSpace_forall_exists_continuousOn_eq_add :
     ∃ (X A : Type) (_ : TopologicalSpace X) (_ : ConnectedSpace X) (_ : TopologicalSpace A)
       (_ : CompactSpace A) (_ : T2Space A) (_ : TotallyDisconnectedSpace A) (_ : Nontrivial A)
       (_ : Add A) (_ : IsLeftCancelAdd A), ¬ UnicoherentSpace X ∧
-        ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
-          ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
-            ∀ x ∈ U ∩ V, b x = a x + g x :=
+        ∀ U V : Set X, IsOpen U → ∀ g : X → A, ContinuousOn g (U ∩ V) →
+          ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧ ∀ x ∈ U ∩ V, b x = a x + g x :=
   ⟨Space, Coeff, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, not_unicoherentSpace, cocycle⟩
+    inferInstance, inferInstance, inferInstance, inferInstance, not_unicoherentSpace,
+    fun _ V hU _ hg ↦ cocycle hU V hg⟩
 
 end TauCeti
