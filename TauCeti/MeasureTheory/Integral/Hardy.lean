@@ -406,15 +406,14 @@ theorem exists_hardy_rpow_weight_eq {p ε δ : ℝ} (hp : 0 < p) (hε : ε < 1 -
       ∫⁻ t in Ioc 0 x, (Ioc 0 1).indicator (fun t ↦ ENNReal.ofReal (t ^ (θ + δ - 1))) t =
         ENNReal.ofReal (min x 1 ^ (θ + δ) / (θ + δ)) := by
     rw [setLIntegral_indicator measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_comm,
-      ← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-      lintegral_ofReal_rpow_Ioo (by linarith) (le_min hx.le zero_le_one), sub_add_cancel]
+      lintegral_ofReal_rpow_Ioc (by linarith) (le_min hx.le zero_le_one), sub_add_cancel]
   refine exists_rpow_weight_eq (s := θ + δ - 1) (σ := θ + δ) measurableSet_Ioc measurableSet_Ioi
     Ioc_disjoint_Ioi_same (Ioc_union_Ioi_eq_Ioi zero_le_one) hp hθ hδ (by ring) ?_ ?_
     (fun x hx ↦ by rw [hF hx.1, min_eq_left hx.2]) fun x (hx : 1 < x) ↦ by
       rw [hF (zero_lt_one.trans hx), min_eq_right hx.le, Real.one_rpow]
   · have h : (θ + δ - 1) * p + ε * p = δ * p - 1 := by rw [hθe]; field_simp; ring
-    rw [h, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo
-      (by linarith [mul_pos hδ hp]) zero_le_one, sub_add_cancel, Real.one_rpow, one_div]
+    rw [h, lintegral_ofReal_rpow_Ioc (by linarith [mul_pos hδ hp]) zero_le_one, sub_add_cancel,
+      Real.one_rpow, one_div]
   · have h : p * (ε - 1) = -(θ * p) - 1 := by rw [hθe]; field_simp; ring
     rw [h, lintegral_ofReal_rpow_Ioi_of_lt (by linarith [mul_pos hθ hp]) one_pos, sub_add_cancel,
       Real.one_rpow, neg_div_neg_eq, one_div]
@@ -484,8 +483,8 @@ theorem exists_hardy_tail_rpow_weight_eq {p ε δ : ℝ} (hp : 0 < p) (hε : 1 -
     rw [h, lintegral_ofReal_rpow_Ioi_of_lt (by linarith [mul_pos hδ hp]) one_pos, sub_add_cancel,
       Real.one_rpow, neg_div_neg_eq, one_div]
   · have h : p * (ε - 1) = θ * p - 1 := by rw [hθe]; field_simp; ring
-    rw [h, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo
-      (by linarith [mul_pos hθ hp]) zero_le_one, sub_add_cancel, Real.one_rpow, one_div]
+    rw [h, lintegral_ofReal_rpow_Ioc (by linarith [mul_pos hθ hp]) zero_le_one, sub_add_cancel,
+      Real.one_rpow, one_div]
 
 /-- **The constant of the tail form of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4): for `p > 0`, `ε > 1 - 1/p` and every

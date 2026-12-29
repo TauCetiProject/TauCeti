@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.HolderEquality
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Reversed Hardy inequalities for `0 < p < 1`
@@ -68,36 +69,6 @@ open scoped ENNReal
 namespace TauCeti
 
 /-! ### Hölder's inequality over the sections of a region -/
-
-/-- Tonelli's theorem for a region of `(0, ∞)²` with sections `S x` and `T t`. -/
-private theorem setLIntegral_mul_setLIntegral_section {S T : ℝ → Set ℝ}
-    (hS : ∀ x, 0 < x → S x ⊆ Ioi 0) (hT : ∀ t, 0 < t → T t ⊆ Ioi 0)
-    (hST : ∀ x t, 0 < x → 0 < t → (t ∈ S x ↔ x ∈ T t))
-    (hSm : MeasurableSet {z : ℝ × ℝ | z.2 ∈ S z.1}) {g w : ℝ → ℝ≥0∞} (hw : Measurable w)
-    (hg : AEMeasurable g (volume.restrict (Ioi 0))) :
-    ∫⁻ x in Ioi 0, w x * ∫⁻ t in S x, g t = ∫⁻ t in Ioi 0, g t * ∫⁻ x in T t, w x := by
-  have hSx (x : ℝ) : MeasurableSet (S x) := hSm.preimage measurable_prodMk_left
-  have hTt (t : ℝ) (ht : 0 < t) : MeasurableSet (T t) := by
-    have : T t = {x | t ∈ S x} ∩ Ioi 0 := by
-      ext x
-      exact ⟨fun h ↦ ⟨(hST x t (hT t ht h) ht).2 h, hT t ht h⟩, fun h ↦ (hST x t h.2 ht).1 h.1⟩
-    exact this ▸ (hSm.preimage measurable_prodMk_right).inter measurableSet_Ioi
-  have h1 (x : ℝ) (hx : x ∈ Ioi (0 : ℝ)) : w x * ∫⁻ t in S x, g t =
-      ∫⁻ t in Ioi 0, {z : ℝ × ℝ | z.2 ∈ S z.1}.indicator (fun z ↦ w z.1 * g z.2) (x, t) := by
-    have hgx : AEMeasurable g (volume.restrict (S x)) := hg.mono_set (hS x hx)
-    rw [← lintegral_const_mul'' _ hgx, ← inter_eq_left.2 (hS x hx),
-      ← Measure.restrict_restrict (hSx x), ← lintegral_indicator (hSx x)]
-    refine lintegral_congr fun t ↦ ?_
-    by_cases h : t ∈ S x <;> simp [h]
-  have h2 (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) : g t * ∫⁻ x in T t, w x =
-      ∫⁻ x in Ioi 0, {z : ℝ × ℝ | z.2 ∈ S z.1}.indicator (fun z ↦ w z.1 * g z.2) (x, t) := by
-    rw [mul_comm, ← lintegral_mul_const _ hw, ← inter_eq_left.2 (hT t ht),
-      ← Measure.restrict_restrict (hTt t ht), ← lintegral_indicator (hTt t ht)]
-    refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-    by_cases h : x ∈ T t <;> simp [h, hST x t hx ht]
-  rw [setLIntegral_congr_fun measurableSet_Ioi h1, setLIntegral_congr_fun measurableSet_Ioi h2]
-  refine lintegral_lintegral_swap ?_
-  exact ((hw.comp measurable_fst).aemeasurable.mul hg.comp_snd).indicator hSm
 
 /-- Hölder's inequality `∫ f^p w^(1 - p) ≤ (∫ f)^p (∫ w)^(1 - p)` for `0 < p < 1` is strict unless
 `f` is a multiple of `w`; that possibility is excluded by the infinite integral of `w^p v`. -/
@@ -217,6 +188,24 @@ private theorem holderBound_lt (h : IsHardyRegion S T a θ) (hp0 : 0 < p) (hp1 :
       ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add ht0]
     ring_nf
 
+/-- Tonelli's theorem over the region, in terms of its sections `S x` and `T t`. -/
+private theorem setLIntegral_mul_setLIntegral (h : IsHardyRegion S T a θ) {g w : ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g (volume.restrict (Ioi 0)))
+    (hw : AEMeasurable w (volume.restrict (Ioi 0))) :
+    ∫⁻ x in Ioi 0, w x * ∫⁻ t in S x, g t = ∫⁻ t in Ioi 0, g t * ∫⁻ x in T t, w x := by
+  have hT (t : ℝ) (ht : 0 < t) : {x | t ∈ S x} ∩ Ioi 0 = T t := by
+    ext x
+    exact ⟨fun hx ↦ (h.mem_iff x t hx.2 ht).1 hx.1, fun hx ↦
+      ⟨(h.mem_iff x t (h.right_subset t ht hx) ht).2 hx, h.right_subset t ht hx⟩⟩
+  refine Eq.trans ?_ ((lintegral_mul_setLIntegral_eq (R := fun x t ↦ t ∈ S x) h.measurableSet
+    hg hw).trans ?_)
+  · refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+    simp only [ofPred_mem_eq, Measure.restrict_restrict_of_subset (h.left_subset x hx)]
+  · refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+    have hm : MeasurableSet {x | t ∈ S x} := h.measurableSet.preimage measurable_prodMk_right
+    rw [lintegral_indicator hm, Measure.restrict_restrict' measurableSet_Ioi, hT t ht,
+      mul_comm]
+
 /-- Integrating the lower bounds given by Hölder's inequality produces the constant `θ ^ (-p)`. -/
 private theorem setLIntegral_holderBound (h : IsHardyRegion S T a θ) (hp1 : p ≤ 1)
     (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
@@ -225,8 +214,7 @@ private theorem setLIntegral_holderBound (h : IsHardyRegion S T a θ) (hp1 : p �
   have hθ := h.pos
   simp_rw [holderBound, mul_assoc (ENNReal.ofReal (θ ^ (1 - p)))]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    setLIntegral_mul_setLIntegral_section h.left_subset h.right_subset h.mem_iff h.measurableSet
-      (w := fun x ↦ ENNReal.ofReal (x ^ (a - 2)))
+    h.setLIntegral_mul_setLIntegral (w := fun x ↦ ENNReal.ofReal (x ^ (a - 2)))
       (g := fun t ↦ f t ^ p * ENNReal.ofReal (t ^ (-a)) ^ (1 - p)) (by fun_prop) (by fun_prop),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -279,15 +267,6 @@ end IsHardyRegion
 
 /-! ### The two regions -/
 
-private theorem setLIntegral_Ioc_ofReal_rpow {s x : ℝ} (hs : -1 < s) (hx : 0 < x) :
-    ∫⁻ t in Ioc 0 x, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (x ^ (s + 1) / (s + 1)) := by
-  rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo hs hx.le]
-
-private theorem setLIntegral_Ici_ofReal_rpow {s x : ℝ} (hs : s < -1) (hx : 0 < x) :
-    ∫⁻ t in Ici x, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (x ^ (s + 1) / -(s + 1)) := by
-  rw [← Measure.restrict_congr_set Ioi_ae_eq_Ici, lintegral_ofReal_rpow_Ioi_of_lt hs hx, neg_div,
-    div_neg]
-
 private theorem isHardyRegion_Ioc {a : ℝ} (ha : a < 1) :
     IsHardyRegion (Ioc 0) Ici a (1 - a) where
   pos := sub_pos.2 ha
@@ -298,10 +277,10 @@ private theorem isHardyRegion_Ioc {a : ℝ} (ha : a < 1) :
     (measurableSet_le measurable_snd measurable_fst)
   measurable_setLIntegral g := (monotone_setLIntegral_Ioc g 0).measurable
   left_rpow x hx := by
-    rw [setLIntegral_Ioc_ofReal_rpow (by linarith) hx]
+    rw [lintegral_ofReal_rpow_Ioc (by linarith) hx.le]
     ring_nf
   right_rpow t ht := by
-    rw [setLIntegral_Ici_ofReal_rpow (by linarith) ht]
+    rw [lintegral_ofReal_rpow_Ici_of_lt (by linarith) ht, neg_div, ← div_neg]
     ring_nf
   left_inv x hx := by
     rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo_eq_top le_rfl hx]
@@ -316,10 +295,10 @@ private theorem isHardyRegion_Ici {a : ℝ} (ha : 1 < a) :
   measurable_setLIntegral _ :=
     Antitone.measurable fun _ _ h ↦ lintegral_mono_set (Ici_subset_Ici.2 h)
   left_rpow x hx := by
-    rw [setLIntegral_Ici_ofReal_rpow (by linarith) hx]
+    rw [lintegral_ofReal_rpow_Ici_of_lt (by linarith) hx, neg_div, ← div_neg]
     ring_nf
   right_rpow t ht := by
-    rw [setLIntegral_Ioc_ofReal_rpow (by linarith) ht]
+    rw [lintegral_ofReal_rpow_Ioc (by linarith) ht.le]
     ring_nf
   left_inv x _ := by simpa only [Real.rpow_neg_one] using lintegral_Ici_ofReal_inv_eq_top x
 
