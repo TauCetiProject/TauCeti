@@ -22,7 +22,13 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
-An upper one other than `⊤` and a lower one other than `⊥` on the same side bound the slopes there:
+An upper bound of first order on `f` near `x` bounds the upper right derivative above and the lower
+left one below, `upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le`, and a lower bound
+does the same on the other diagonal, `upperLeftDini_le_and_le_lowerRightDini_of_eventually_le_sub`.
+Each of the four conclusions needs the bound on one side of `x` only, as in
+`upperRightDini_le_of_eventually_sub_le`.
+An upper derivative other than `⊤` and a lower one other than `⊥` on the same side bound the slopes
+there:
 `exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
@@ -231,6 +237,64 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
 @[simp] theorem upperLeftDini_neg (f : ℝ → ℝ) (x : ℝ) :
     upperLeftDini (-f) x = -lowerLeftDini f x := by
   simpa only [neg_neg] using congrArg Neg.neg (lowerLeftDini_neg (-f) x).symm
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x` from the right, then `D⁺f x ≤ d`. -/
+theorem upperRightDini_le_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[>] x, f y - f x ≤ (d + c) * (y - x)) : upperRightDini f x ≤ d := by
+  rw [upperRightDini_def]
+  refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ limsup_le_of_le (by isBoundedDefault) ?_
+  filter_upwards [h _ (sub_pos.2 (EReal.coe_lt_coe_iff.1 hr)), self_mem_nhdsWithin] with y hy hxy
+  rwa [EReal.coe_le_coe_iff, slope_def_field, div_le_iff₀ (sub_pos.2 hxy),
+    ← add_sub_cancel d r]
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x` from the left, then `d ≤ D₋f x`. -/
+theorem le_lowerLeftDini_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[<] x, f y - f x ≤ (d - c) * (y - x)) : d ≤ lowerLeftDini f x := by
+  rw [lowerLeftDini_def]
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun r hr ↦ le_liminf_of_le (by isBoundedDefault) ?_
+  filter_upwards [h _ (sub_pos.2 (EReal.coe_lt_coe_iff.1 hr)), self_mem_nhdsWithin] with y hy hxy
+  rwa [EReal.coe_le_coe_iff, slope_def_field, le_div_iff_of_neg (sub_neg.2 hxy),
+    ← sub_sub_cancel d r]
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x` from the left, then `D⁻f x ≤ d`. -/
+theorem upperLeftDini_le_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[<] x, (d + c) * (y - x) ≤ f y - f x) : upperLeftDini f x ≤ d := by
+  rw [← EReal.neg_le_neg_iff, ← lowerLeftDini_neg, ← EReal.coe_neg]
+  refine le_lowerLeftDini_of_eventually_sub_le fun c hc ↦ (h c hc).mono fun y hy ↦ ?_
+  simp only [Pi.neg_apply]
+  linarith
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x` from the right, then `d ≤ D₊f x`. -/
+theorem le_lowerRightDini_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝[>] x, (d - c) * (y - x) ≤ f y - f x) : d ≤ lowerRightDini f x := by
+  rw [← EReal.neg_le_neg_iff, ← upperRightDini_neg, ← EReal.coe_neg]
+  refine upperRightDini_le_of_eventually_sub_le fun c hc ↦ (h c hc).mono fun y hy ↦ ?_
+  simp only [Pi.neg_apply]
+  linarith
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x`, then `D⁺f x ≤ d ≤ D₋f x`. -/
+theorem upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝 x, f y - f x ≤ d * (y - x) + c * |y - x|) :
+    upperRightDini f x ≤ d ∧ d ≤ lowerLeftDini f x := by
+  refine ⟨upperRightDini_le_of_eventually_sub_le fun c hc ↦ ?_,
+    le_lowerLeftDini_of_eventually_sub_le fun c hc ↦ ?_⟩ <;>
+  filter_upwards [nhdsWithin_le_nhds (h c hc), self_mem_nhdsWithin] with y hy hxy
+  · rw [abs_of_pos (sub_pos.2 hxy)] at hy
+    linarith
+  · rw [abs_of_neg (sub_neg.2 hxy)] at hy
+    linarith
+
+/-- If `f y ≥ f x + d * (y - x) + o(y - x)` as `y → x`, then `D⁻f x ≤ d ≤ D₊f x`. -/
+theorem upperLeftDini_le_and_le_lowerRightDini_of_eventually_le_sub {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝 x, d * (y - x) - c * |y - x| ≤ f y - f x) :
+    upperLeftDini f x ≤ d ∧ d ≤ lowerRightDini f x := by
+  refine ⟨upperLeftDini_le_of_eventually_le_sub fun c hc ↦ ?_,
+    le_lowerRightDini_of_eventually_le_sub fun c hc ↦ ?_⟩ <;>
+  filter_upwards [nhdsWithin_le_nhds (h c hc), self_mem_nhdsWithin] with y hy hxy
+  · rw [abs_of_neg (sub_neg.2 hxy)] at hy
+    linarith
+  · rw [abs_of_pos (sub_pos.2 hxy)] at hy
+    linarith
 
 /-- The lower right Dini derivative of `f - g` is at least the lower right Dini derivative of `f`
 minus the upper right one of `g`. There is no side condition: in `EReal`, `⊤ - ⊤ = ⊥ - ⊥ = ⊥`. -/

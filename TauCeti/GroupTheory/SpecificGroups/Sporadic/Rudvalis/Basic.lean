@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Data.Nat.Bit.Field
-public import TauCeti.GroupTheory.Perm.Fin
+public import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The ATLAS permutation model of the Rudvalis group
@@ -66,8 +67,8 @@ position passed.
 The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. To keep that
 depth small, every statement about all the points is checked in the form
 `∀ (q : Fin 58) (r : Fin 70), P (finProdFinEquiv (q, r))`, about the point `70 * q + r`, whose two
-quantifiers have depths `58` and `70`, and transported along `finProdFinEquiv`; for an equation
-between permutations this is `Equiv.Perm.eq_one_of_rows`.
+quantifiers have depths `58` and `70`, and transported along `finProdFinEquiv`. An equation
+between words in the generators is checked by comparing their tables (`Equiv.Perm.eq_of_table`).
 
 The bodies are exposed so that importing modules can compute with the two permutations. -/
 
@@ -407,6 +408,19 @@ theorem b_inv : b⁻¹ = b ^ 3 := by
   rw [pow_three, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
   rfl
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators through their tables, in
+`58` rows of `70` points. -/
+
+instance : Equiv.Perm.HasTable 12 70 58 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 12 70 58 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 12 70 58 a⁻¹ := .copy inferInstance a_inv
+
+instance : Equiv.Perm.HasTable 12 70 58 b⁻¹ := .copy inferInstance b_inv
+
 /-! ### Generator orders -/
 
 /-- The first generator is an involution. -/
@@ -422,7 +436,7 @@ theorem orderOf_b : orderOf b = 4 :=
 /-- The product of the two generators has order thirteen. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 13 :=
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
-  orderOf_eq_prime (Equiv.Perm.eq_one_of_rows (m := 58) (n := 70) _ (by decide +kernel))
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel))
     (DFunLike.ne_iff.mpr ⟨0, by decide +kernel⟩)
 
 end Ru

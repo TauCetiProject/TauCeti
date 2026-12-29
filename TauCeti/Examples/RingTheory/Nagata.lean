@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.NumberField.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.FieldTheory.AlgebraicClosure
+import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import TauCeti.RingTheory.Nagata
+import TauCeti.RingTheory.Nagata.CompleteLocal
 
 /-!
 # Examples of Nagata rings
@@ -19,7 +23,8 @@ of Krull dimension zero. `ℤ`, `ℚ[X]` and Dedekind domains with perfect fract
 Noetherian Japanese domains of dimension at most one, hence Nagata, and so are their quotients and
 their finite algebras, such as rings of integers of number fields. A discrete valuation ring is
 Nagata exactly when it is Japanese. Over a Nagata ring, such as a field, integral closures in
-reduced algebras of finite type are finite.
+reduced algebras of finite type are finite. Complete Noetherian local rings are Nagata, for instance
+power series rings over fields and over `ℤ_[p]`, and their quotients.
 -/
 
 open TauCeti.Ring NumberField
@@ -69,4 +74,13 @@ example (k S : Type*) [Field k] [CommRing S] [IsReduced S] [Algebra k S]
 example : FiniteDimensional ℚ (algebraicClosure ℚ (FractionRing (MvPolynomial (Fin 2) ℚ))) :=
   have : Algebra.EssFiniteType ℚ (FractionRing (MvPolynomial (Fin 2) ℚ)) :=
     .comp ℚ (MvPolynomial (Fin 2) ℚ) _
+  inferInstance
+
+-- Power series rings over a field, possibly imperfect, and over `ℤ_[p]` are Nagata, as complete
+-- Noetherian local rings, and so are their quotients.
+example (k : Type*) [Field k] : IsNagata (MvPowerSeries (Fin 2) k) :=
+  .of_isAdicComplete _
+example (p : ℕ) [Fact p.Prime] (I : Ideal (MvPowerSeries (Fin 2) ℤ_[p])) :
+    IsNagata (MvPowerSeries (Fin 2) ℤ_[p] ⧸ I) :=
+  have := IsNagata.of_isAdicComplete (MvPowerSeries (Fin 2) ℤ_[p])
   inferInstance
