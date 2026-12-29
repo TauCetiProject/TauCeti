@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.AlmostConjugate
-public import TauCeti.GroupTheory.QuotientGroup.ThirdIso
+public import TauCeti.GroupTheory.QuotientGroup.Index
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -89,17 +89,16 @@ theorem almostConjugateOfFiniteIndex_iff_map [N.Normal] (h : N ≤ H ⊓ K) :
     H.AlmostConjugateOfFiniteIndex K ↔
       (H.map (mk' N)).AlmostConjugateOfFiniteIndex (K.map (mk' N)) := by
   obtain ⟨hH, hK⟩ := le_inf_iff.mp h
-  have fi {L : Subgroup G} (hL : N ≤ L) : L.FiniteIndex ↔ (L.map (mk' N)).FiniteIndex := by
-    rw [finiteIndex_iff_finite_quotient, finiteIndex_iff_finite_quotient]
-    exact (quotientEquivQuotientMapOfLE hL).finite_iff
+  have fiH := finiteIndex_map_mk'_iff_of_le hH
+  have fiK := finiteIndex_map_mk'_iff_of_le hK
   constructor
   · intro e
-    refine ⟨(fi hH).mp e.finiteIndex_left, (fi hK).mp e.finiteIndex_right, ?_⟩
+    refine ⟨fiH.mpr e.finiteIndex_left, fiK.mpr e.finiteIndex_right, ?_⟩
     rw [(mk'_surjective N).forall]
     intro g
     rw [natCard_fixedBy_map_mk' hH, natCard_fixedBy_map_mk' hK, e.natCard_fixedBy_eq]
   · intro e
-    refine ⟨(fi hH).mpr e.finiteIndex_left, (fi hK).mpr e.finiteIndex_right, fun g ↦ ?_⟩
+    refine ⟨fiH.mp e.finiteIndex_left, fiK.mp e.finiteIndex_right, fun g ↦ ?_⟩
     simpa only [natCard_fixedBy_map_mk' hH, natCard_fixedBy_map_mk' hK] using
       e.natCard_fixedBy_eq (mk' N g)
 
