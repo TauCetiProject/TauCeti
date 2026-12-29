@@ -48,6 +48,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 
 * `Fin.sum_le_of_reverse_triangle`: a chain sum is bounded by the endpoint value under the
   reverse triangle inequality.
+* `Fin.exists_sum_eq_of_exists_add_eq`: if every single cut admits an exact decomposition of the
+  endpoint value, then so does any finite chain of cuts.
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
@@ -98,6 +100,31 @@ theorem sum_le_of_reverse_triangle {X M : Type*} [AddCommMonoid M] [Preorder M]
   | succ n ih =>
     rw [Fin.sum_univ_succ]
     exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
+
+/-- If every single cut admits an exact decomposition, so does any finite chain of cuts. -/
+theorem exists_sum_eq_of_exists_add_eq {X T M : Type*} [Preorder T] [AddCommMonoid M]
+    {e : X × T → X × T → M}
+    (h : ∀ r s t, r < s → s < t → ∀ x y, ∃ z,
+      e (x, r) (z, s) + e (z, s) (y, t) = e (x, r) (y, t))
+    {n : ℕ} {τ : Fin (n + 2) → T} (hτ : StrictMono τ) (x y : X) :
+    ∃ p : Fin (n + 2) → X, p 0 = x ∧ p (Fin.last (n + 1)) = y ∧
+      ∑ i : Fin (n + 1), e (p i.castSucc, τ i.castSucc) (p i.succ, τ i.succ) =
+        e (x, τ 0) (y, τ (Fin.last (n + 1))) := by
+  induction n generalizing x with
+  | zero => exact ⟨![x, y], rfl, rfl, by simp⟩
+  | succ n ih =>
+    let σ : Fin (n + 2) → T := fun i ↦ τ i.succ
+    have hm : StrictMono σ := hτ.comp Fin.strictMono_succ
+    have hs : τ 0 < σ 0 := hτ (Fin.succ_pos _)
+    have ht : σ 0 < σ (Fin.last (n + 1)) := hm Fin.last_pos'
+    obtain ⟨z, hz⟩ := h _ _ _ hs ht x y
+    obtain ⟨p, hp, hy, he⟩ := ih hm z
+    refine ⟨Fin.cons x p, by simp, by simpa using hy, ?_⟩
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.cons_succ, ← Fin.succ_castSucc, hp]
+    dsimp only [σ] at he
+    rw [he]
+    exact hz
 
 /-- A nonnegative sequence whose terms at least halve at each step sums to at most twice its
 first term. -/
