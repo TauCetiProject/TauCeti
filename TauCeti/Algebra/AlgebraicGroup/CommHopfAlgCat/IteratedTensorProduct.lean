@@ -27,7 +27,8 @@ a family of morphisms is computed by `iteratedTensorProductPointsMulEquiv_symm_m
 The empty family represents the trivial group, with
 `iteratedTensorProductEmptyAlgEquiv` identifying its coordinate algebra with the ground ring.
 The structural theorem `iteratedTensorProduct_induction` transfers properties preserved by
-binary tensor products to a family indexed by any finite type.
+binary tensor products to a family indexed by any finite type, and
+`iteratedTensorProductDesc_induction` does so for properties of a morphism out of the product.
 The constant family gives `tensorPower`, the coordinate Hopf algebra of a finite power of a group.
 A homomorphism from a monoid to the points of a group gives the homomorphism
 `MonoidHom.pointPower` to the points of the power.
@@ -255,30 +256,6 @@ noncomputable def iteratedTensorProductEmptyAlgEquiv [IsEmpty ι]
   simpa only [Algebra.algebraMap_self_apply] using
     (iteratedTensorProductEmptyAlgEquiv R H).symm.commutes r
 
-/-- A property of coordinate Hopf algebras holds on any finite tensor product if it holds
-on the factors, on algebras equivalent to the ground ring, and is preserved by binary
-tensor products. The induction does not require choosing an enumeration of the index type. -/
-theorem iteratedTensorProduct_induction (H : ι → CommHopfAlgCat.{max u w} R)
-    {P : CommHopfAlgCat.{max u w} R → Prop}
-    (hzero : ∀ X : CommHopfAlgCat.{max u w} R, (X ≃ₐ[R] R) → P X)
-    (htensor : ∀ X Y : CommHopfAlgCat.{max u w} R, P X → P Y → P (of R (X ⊗[R] Y)))
-    (hH : ∀ i, P (H i)) : P (iteratedTensorProduct R H) := by
-  have h (n : ℕ) (F : Fin n → CommHopfAlgCat.{max u w} R) (hF : ∀ i, P (F i)) :
-      P (FinTensor.tensorProduct R F) := by
-    induction n with
-    | zero => exact hzero _ (FinTensor.tensorProductZeroAlgEquiv R F)
-    | succ n ih =>
-      rw [FinTensor.tensorProduct_succ]
-      exact htensor _ _ (hF 0) (ih _ (fun i => hF i.succ))
-  exact h _ _ (fun i => hH ((Finite.equivFin ι).symm i))
-
-/-- A finite tensor product of commutative Hopf algebras that are projective modules is a projective
-module. -/
-instance projective_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R)
-    [∀ i, Module.Projective R (H i)] : Module.Projective R (iteratedTensorProduct R H) :=
-  iteratedTensorProduct_induction R H (P := fun X ↦ Module.Projective R X)
-    (fun _ e ↦ .of_equiv e.symm.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
-
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
 noncomputable def includeFactor (H : ι → CommHopfAlgCat.{max u w} R) :
     (i : ι) → H i ⟶ iteratedTensorProduct R H :=
@@ -295,6 +272,51 @@ private theorem includeFactor_equivFin (H : ι → CommHopfAlgCat.{max u w} R)
 noncomputable def iteratedTensorProductDesc (H : ι → CommHopfAlgCat.{max u w} R)
     {L : CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ L) : iteratedTensorProduct R H ⟶ L :=
   FinTensor.finiteProductDesc R _ (fun j => f ((Finite.equivFin ι).symm j))
+
+/-- **Induction on finite tensor products together with a morphism.** Let `f i : H i ⟶ L` be
+morphisms. A property of coordinate Hopf algebras over `L` holds for the finite tensor product with
+the morphism induced by `f` if it holds for each `f i`, for every morphism from an algebra
+equivalent to the ground ring, and for the morphism `tensorProductDesc g h` whenever it holds for
+`g` and `h`. -/
+theorem iteratedTensorProductDesc_induction (H : ι → CommHopfAlgCat.{max u w} R)
+    {L : CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ L)
+    {P : ∀ X : CommHopfAlgCat.{max u w} R, (X ⟶ L) → Prop}
+    (hzero : ∀ (X : CommHopfAlgCat.{max u w} R) (g : X ⟶ L), (X ≃ₐ[R] R) → P X g)
+    (htensor : ∀ (X Y : CommHopfAlgCat.{max u w} R) (g : X ⟶ L) (h : Y ⟶ L), P X g → P Y h →
+      P (of R (X ⊗[R] Y)) (tensorProductDesc g h))
+    (hH : ∀ i, P (H i) (f i)) :
+    P (iteratedTensorProduct R H) (iteratedTensorProductDesc R H f) := by
+  have h (n : ℕ) (F : Fin n → CommHopfAlgCat.{max u w} R) (g : ∀ i, F i ⟶ L)
+      (hF : ∀ i, P (F i) (g i)) :
+      P (FinTensor.tensorProduct R F) (FinTensor.finiteProductDesc R F g) := by
+    induction n with
+    | zero => exact hzero _ _ (FinTensor.tensorProductZeroAlgEquiv R F)
+    | succ n ih =>
+      -- The isomorphism `succIso` is the identity, since `tensorProduct_succ` holds by definition.
+      have hg : FinTensor.finiteProductDesc R F g = tensorProductDesc (g 0)
+          (FinTensor.finiteProductDesc R (fun i ↦ F i.succ) fun i ↦ g i.succ) :=
+        (FinTensor.finiteProductDesc_succ R F g).trans (Category.id_comp _)
+      rw [hg]
+      exact htensor _ _ _ _ (hF 0) (ih _ _ fun i ↦ hF i.succ)
+  exact h _ _ _ fun i ↦ hH ((Finite.equivFin ι).symm i)
+
+/-- A property of coordinate Hopf algebras holds on any finite tensor product if it holds
+on the factors, on algebras equivalent to the ground ring, and is preserved by binary
+tensor products. The induction does not require choosing an enumeration of the index type. -/
+theorem iteratedTensorProduct_induction (H : ι → CommHopfAlgCat.{max u w} R)
+    {P : CommHopfAlgCat.{max u w} R → Prop}
+    (hzero : ∀ X : CommHopfAlgCat.{max u w} R, (X ≃ₐ[R] R) → P X)
+    (htensor : ∀ X Y : CommHopfAlgCat.{max u w} R, P X → P Y → P (of R (X ⊗[R] Y)))
+    (hH : ∀ i, P (H i)) : P (iteratedTensorProduct R H) :=
+  iteratedTensorProductDesc_induction R H (includeFactor R H) (P := fun X _ ↦ P X)
+    (fun X _ ↦ hzero X) (fun X Y _ _ ↦ htensor X Y) hH
+
+/-- A finite tensor product of commutative Hopf algebras that are projective modules is a projective
+module. -/
+instance projective_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R)
+    [∀ i, Module.Projective R (H i)] : Module.Projective R (iteratedTensorProduct R H) :=
+  iteratedTensorProduct_induction R H (P := fun X ↦ Module.Projective R X)
+    (fun _ e ↦ .of_equiv e.symm.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
 
 /-- Restricting the induced morphism to a factor recovers the prescribed morphism. -/
 @[reassoc (attr := simp)]
@@ -320,6 +342,13 @@ theorem iteratedTensorProductDesc_includeFactor_apply (H : ι → CommHopfAlgCat
     (iteratedTensorProductDesc R H f).hom ((includeFactor R H i).hom x) = (f i).hom x :=
   DFunLike.congr_fun (congrArg (fun g : H i ⟶ L ↦ g.hom)
     (includeFactor_iteratedTensorProductDesc R H f i)) x
+
+/-- The morphism induced by the coordinate inclusions is the identity. -/
+@[simp]
+theorem iteratedTensorProductDesc_includeFactor (H : ι → CommHopfAlgCat.{max u w} R) :
+    iteratedTensorProductDesc R H (includeFactor R H) = 𝟙 _ :=
+  iteratedTensorProduct_hom_ext R H fun i ↦ by
+    rw [includeFactor_iteratedTensorProductDesc, Category.comp_id]
 
 /-- The induced morphism, followed by `g`, is induced by the composites with `g`. -/
 @[reassoc]

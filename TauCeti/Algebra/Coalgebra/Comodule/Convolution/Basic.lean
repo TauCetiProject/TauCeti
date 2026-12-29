@@ -83,4 +83,21 @@ theorem Hom.map_convolutionAction (f : Hom R C M N) (g : WithConv (C →ₗ[R] R
   simpa using (LinearMap.tensorComponent_map g.ofConv f.toLinearMap LinearMap.id
     (coact (R := R) (C := C) m)).symm
 
+/-- The coaction of `f ⇀ m` is obtained from the coaction of `m` by letting `f` act on `C`, which
+is a comodule over itself. -/
+theorem coact_convolutionAction (f : WithConv (C →ₗ[R] R)) (m : M) :
+    coact (R := R) (C := C) (convolutionAction f m) =
+      (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) := by
+  have hf : convolutionAction (M := C) f =
+      LinearMap.tensorComponent f.ofConv ∘ₗ Coalgebra.comul :=
+    LinearMap.ext fun c ↦ by rw [convolutionAction_apply, instSelf_coact, LinearMap.comp_apply]
+  rw [convolutionAction_apply, ← coactComponent_apply, coact_coactComponent, hf]
+
+/-- The vectors fixed by a functional `f` are those whose coaction is fixed by the action of `f` on
+the coalgebra. -/
+theorem convolutionAction_eq_self_iff {f : WithConv (C →ₗ[R] R)} {m : M} :
+    convolutionAction f m = m ↔
+      (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) = coact m := by
+  rw [← coact_convolutionAction, coact_inj]
+
 end TauCeti.Comodule

@@ -167,6 +167,11 @@ section Coalgebra
 variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w} [AddCommMonoid C] [Module R C]
   [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
 
+/-- Corestriction does not change whether the underlying module is projective. -/
+theorem isProjective_corestrict_obj_iff (f : C →ₗc[R] D) (M : FGComoduleCat.{u, v, x} R C) :
+    isProjective R D ((corestrict f).obj M) ↔ isProjective R C M :=
+  (isProjective_iff _).trans (isProjective_iff M).symm
+
 /-- Corestriction along a homomorphism of coalgebras, as a functor between the categories of
 finitely generated comodules whose underlying module is projective. The underlying module does not
 change. The definition is exposed, so that its values on objects and morphisms reduce to those of

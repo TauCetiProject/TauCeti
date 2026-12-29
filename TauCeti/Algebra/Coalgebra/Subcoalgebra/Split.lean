@@ -40,6 +40,13 @@ The property passes to tensor products and to arbitrary extensions of scalars. S
 * `TauCeti.HasSplitFiniteSubcoalgebras.tensorProduct`, with the more precise
   `TauCeti.HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg`: tensor products.
 * `TauCeti.HasSplitFiniteSubcoalgebras.baseChange`: extension of scalars.
+* `TauCeti.exists_coalgHom_comp_eq_of_isIdempotentElem`: the image of an idempotent endomorphism
+  which commutes with the comultiplication on both sides is a split finite projective subcoalgebra,
+  if it is finitely generated.
+* `TauCeti.exists_fg_forall_le_range_coalgebraMap`,
+  `TauCeti.exists_fg_forall_le_range_coalgebraMap_id`: a finitely generated submodule of a tensor
+  product or of an extension of scalars lies in the image of `i ⊗ j` or of `id ⊗ i`, if the images
+  of `i` and `j` are large enough.
 
 ## References
 
@@ -90,6 +97,35 @@ theorem HasSplitFiniteSubcoalgebras.of_equiv {R : Type u} {B B' : Type v} [CommS
     · obtain ⟨d, hd⟩ := LinearMap.mem_range.mp (hi (Submodule.mem_map_of_mem hx))
       exact LinearMap.mem_range.mpr ⟨d, by simpa using congrArg e hd⟩
 
+/-- Let `P` be an idempotent linear endomorphism of a projective coalgebra `B` which commutes with
+the comultiplication on both sides. If its image is finitely generated, then the image is a split
+finite projective subcoalgebra, with `P` as the projection. -/
+theorem exists_coalgHom_comp_eq_of_isIdempotentElem {R : Type u} {B : Type v} [CommSemiring R]
+    [AddCommMonoid B] [Module R B] [Coalgebra R B] [Module.Projective R B] {P : Module.End R B}
+    (hP : IsIdempotentElem P)
+    (hl : ∀ x, Coalgebra.comul (R := R) (P x) = P.rTensor B (Coalgebra.comul x))
+    (hr : ∀ x, Coalgebra.comul (R := R) (P x) = P.lTensor B (Coalgebra.comul x))
+    (hfg : (LinearMap.range P).FG) :
+    ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
+      (i : D →ₗc[R] B) (r : B →ₗ[R] D), Module.Finite R D ∧ Module.Projective R D ∧
+        Function.LeftInverse r i ∧ i.toLinearMap ∘ₗ r = P := by
+  have hP' (x : B) : P (P x) = P x := LinearMap.congr_fun hP x
+  let D : Subcoalgebra R B := .ofSubmodule (LinearMap.range P) <| by
+    rintro - ⟨x, rfl⟩
+    have h : LinearMap.range P ≤ LinearMap.range (LinearMap.range P).subtype :=
+      (LinearMap.range P).range_subtype.ge
+    refine TensorProduct.range_map_mono h h ⟨Coalgebra.comul x, ?_⟩
+    rw [← hP', hl, hr, ← LinearMap.comp_apply (P.rTensor B), LinearMap.rTensor_comp_lTensor]
+  have hrs : P.rangeRestrict ∘ₗ D.toSubmodule.subtype = .id := by
+    ext ⟨-, x, rfl⟩
+    exact hP' x
+  have : Module.Projective R D.toSubmodule := .of_split _ _ hrs
+  let := D.coalgebra
+  exact ⟨D.toSubmodule, inferInstance, inferInstance, D.coalgebra, D.subtypeCoalgHom,
+    P.rangeRestrict, Module.Finite.iff_fg.mpr hfg, inferInstance,
+    fun x ↦ (congrArg _ (D.subtypeCoalgHom_apply x)).trans (LinearMap.congr_fun hrs x),
+    LinearMap.ext fun x ↦ D.subtypeCoalgHom_apply (P.rangeRestrict x)⟩
+
 section Free
 
 variable (R : Type u) (B : Type v) [CommRing R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
@@ -121,8 +157,30 @@ end Free
 section TensorProduct
 
 variable (R : Type u) (A : Type w) (B : Type v) [CommSemiring R]
-  [AddCommMonoid A] [Module R A] [Coalgebra R A] [HasSplitFiniteSubcoalgebras R A]
-  [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
+  [AddCommMonoid A] [Module R A] [Coalgebra R A] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+
+variable {R A B} in
+/-- For a finitely generated submodule `N` of `A ⊗[R] B` there are finitely generated submodules
+`M₁` of `A` and `M₂` of `B` such that the image of `i ⊗ j` contains `N` for all coalgebra maps `i`
+and `j` whose images contain `M₁` and `M₂`. -/
+theorem exists_fg_forall_le_range_coalgebraMap {N : Submodule R (A ⊗[R] B)} (hN : N.FG) :
+    ∃ (M₁ : Submodule R A) (M₂ : Submodule R B), M₁.FG ∧ M₂.FG ∧
+      ∀ {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+        {E : Type v} [AddCommMonoid E] [Module R E] [Coalgebra R E]
+        (i : D →ₗc[R] A) (j : E →ₗc[R] B),
+        M₁ ≤ LinearMap.range i.toLinearMap → M₂ ≤ LinearMap.range j.toLinearMap →
+          N ≤ LinearMap.range (Coalgebra.TensorProduct.map i j).toLinearMap := by
+  obtain ⟨t, rfl⟩ := hN
+  obtain ⟨M₁, M₂, h₁, h₂, ht⟩ :=
+    TensorProduct.exists_finite_submodule_of_setFinite _ t.finite_toSet
+  refine ⟨M₁, M₂, Module.Finite.iff_fg.mp h₁, Module.Finite.iff_fg.mp h₂,
+    fun i j hi hj ↦ ?_⟩
+  rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+    TensorProduct.AlgebraTensorModule.map_eq]
+  exact Submodule.span_le.mpr <| ht.trans <| TensorProduct.range_map_mono
+    (by rwa [Submodule.range_subtype]) (by rwa [Submodule.range_subtype])
+
+variable [HasSplitFiniteSubcoalgebras R A] [HasSplitFiniteSubcoalgebras R B]
 
 variable {R A B} in
 /-- If `A` and `B` have split finite projective subcoalgebras, then every finitely generated
@@ -137,18 +195,12 @@ theorem HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg {N : Submod
       Module.Finite R D ∧ Module.Projective R D ∧ Module.Finite R E ∧ Module.Projective R E ∧
       Function.LeftInverse r i ∧ Function.LeftInverse s j ∧
       N ≤ LinearMap.range (Coalgebra.TensorProduct.map i j).toLinearMap := by
-  obtain ⟨t, rfl⟩ := hN
-  obtain ⟨M₁, M₂, h₁, h₂, ht⟩ :=
-    TensorProduct.exists_finite_submodule_of_setFinite _ t.finite_toSet
+  obtain ⟨M₁, M₂, h₁, h₂, h⟩ := exists_fg_forall_le_range_coalgebraMap hN
   obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ :=
-    HasSplitFiniteSubcoalgebras.exists_split_of_fg M₁ (Module.Finite.iff_fg.mp h₁)
+    HasSplitFiniteSubcoalgebras.exists_split_of_fg M₁ h₁
   obtain ⟨E, _, _, _, j, s, hE, hE', hs, hj⟩ :=
-    HasSplitFiniteSubcoalgebras.exists_split_of_fg M₂ (Module.Finite.iff_fg.mp h₂)
-  refine ⟨D, _, _, _, i, r, E, _, _, _, j, s, hD, hD', hE, hE', hr, hs, ?_⟩
-  rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
-    TensorProduct.AlgebraTensorModule.map_eq]
-  exact Submodule.span_le.mpr <| ht.trans <| TensorProduct.range_map_mono
-    (by rwa [Submodule.range_subtype]) (by rwa [Submodule.range_subtype])
+    HasSplitFiniteSubcoalgebras.exists_split_of_fg M₂ h₂
+  exact ⟨D, _, _, _, i, r, E, _, _, _, j, s, hD, hD', hE, hE', hr, hs, h i j hi hj⟩
 
 /-- The tensor product of two coalgebras with split finite subcoalgebras has split finite
 subcoalgebras. -/
@@ -166,27 +218,41 @@ end TensorProduct
 section BaseChange
 
 variable (R : Type u) (S : Type w) (B : Type v) [CommSemiring R] [CommSemiring S] [Algebra R S]
-  [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B]
+  [AddCommMonoid B] [Module R B] [Coalgebra R B]
+
+variable {R S B} in
+/-- For a finitely generated submodule `N` of `S ⊗[R] B` there is a finitely generated submodule `M`
+of `B` such that the image of `id ⊗ i` contains `N` for every coalgebra map `i` whose image contains
+`M`. -/
+theorem exists_fg_forall_le_range_coalgebraMap_id {N : Submodule S (S ⊗[R] B)} (hN : N.FG) :
+    ∃ M : Submodule R B, M.FG ∧
+      ∀ {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D] (i : D →ₗc[R] B),
+        M ≤ LinearMap.range i.toLinearMap →
+          N ≤ LinearMap.range (Coalgebra.TensorProduct.map (.id S S) i).toLinearMap := by
+  have : Module.Finite S N := Module.Finite.iff_fg.mpr hN
+  obtain ⟨M, hM, hNM⟩ := N.subtype.exists_fg_forall_mem_range_lTensor
+  refine ⟨M, hM, fun i hi x hx ↦ ?_⟩
+  -- By definition, the underlying linear map of `id ⊗ i` is `i.toLinearMap.baseChange S`.
+  have hmap : ⇑(Coalgebra.TensorProduct.map (.id S S) i) = i.toLinearMap.lTensor S :=
+    LinearMap.baseChange_eq_lTensor i.toLinearMap
+  have hle : LinearMap.range (M.subtype.lTensor S) ≤ LinearMap.range (i.toLinearMap.lTensor S) :=
+    TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
+  obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (hNM ⟨x, hx⟩))
+  exact LinearMap.mem_range.mpr ⟨y, (congrFun hmap y).trans hy⟩
+
+variable [HasSplitFiniteSubcoalgebras R B]
 
 /-- An extension of scalars of a coalgebra with split finite subcoalgebras has split finite
 subcoalgebras. -/
 instance HasSplitFiniteSubcoalgebras.baseChange :
     HasSplitFiniteSubcoalgebras S (S ⊗[R] B) where
   exists_split_of_fg N hN := by
-    have : Module.Finite S N := Module.Finite.iff_fg.mpr hN
-    obtain ⟨M, hM, hNM⟩ := N.subtype.exists_fg_forall_mem_range_lTensor
+    obtain ⟨M, hM, h⟩ := exists_fg_forall_le_range_coalgebraMap_id hN
     obtain ⟨D, _, _, _, i, r, _, _, hr, hi⟩ :=
       HasSplitFiniteSubcoalgebras.exists_split_of_fg M hM
-    refine ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i,
+    exact ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i,
       TensorProduct.AlgebraTensorModule.map .id r, inferInstance, inferInstance,
-      Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, fun x hx ↦ ?_⟩
-    -- By definition, the underlying linear map of `id ⊗ i` is `i.toLinearMap.baseChange S`.
-    have hmap : ⇑(Coalgebra.TensorProduct.map (.id S S) i) = i.toLinearMap.lTensor S :=
-      LinearMap.baseChange_eq_lTensor i.toLinearMap
-    have hle : LinearMap.range (M.subtype.lTensor S) ≤ LinearMap.range (i.toLinearMap.lTensor S) :=
-      TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
-    obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (hNM ⟨x, hx⟩))
-    exact LinearMap.mem_range.mpr ⟨y, (congrFun hmap y).trans hy⟩
+      Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, h i hi⟩
 
 end BaseChange
 

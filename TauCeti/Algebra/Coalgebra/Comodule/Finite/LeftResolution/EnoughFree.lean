@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Split
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Diagonal
+import TauCeti.Algebra.Coalgebra.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+
+/-!
+# Classes with enough free comodules, and left resolutions
+
+Let `C` be a coalgebra over a commutative ring `R`, for example the coordinate ring of an affine
+group scheme `G`. If `C` is a finite projective module, then every finitely generated `C`-comodule
+is a quotient of a free comodule `C^* ⊗ R^n`. In general, let `D → C` be a finite projective
+subcoalgebra which is a retract of `C` as a module. A finite free `D`-comodule `D^* ⊗ R^n` is a
+`C`-comodule by corestriction. We say that a class `𝒲` of finitely generated `C`-comodules *contains
+enough free comodules* if every finitely generated submodule of `C` lies in such a `D` for which all
+the comodules `D^* ⊗ R^n` belong to `𝒲`.
+
+This property has two uses.
+
+* It gives resolutions. A comodule `V` which is finite projective over `R` is a comodule over some
+  `D` in the definition, and resolving it by finite free `D`-comodules gives a left resolution by
+  objects of `𝒲`. All matrix coefficients of all terms lie in the finitely generated submodule `D`
+  of `C`. If `C` maps to `R[X]`, then only finitely many weights in `X` occur in the resolution. The
+  resolution may be unbounded.
+* It is stable under the operations on groups. An external tensor product of free comodules is free
+  over the tensor product of the coalgebras, and an extension of scalars of a free comodule is free.
+  So the property passes to products of groups and to every base change. Resolutions of all
+  `C`-comodules do not by themselves give resolutions after a base change to `A`, since not every
+  comodule over `A ⊗ C` comes from `C`.
+
+## Main definitions
+
+* `TauCeti.FGComoduleCat.ContainsEnoughFree`: the class `𝒲` contains enough free comodules.
+
+## Main results
+
+* `TauCeti.FGComoduleCat.ContainsEnoughFree.exists_isLeftResolution`: resolutions by objects of `𝒲`
+  with matrix coefficients in one finitely generated submodule.
+* `TauCeti.FGComoduleCat.ContainsEnoughFree.externalTensor`,
+  `TauCeti.FGComoduleCat.ContainsEnoughFree.baseChange`: stability under external tensor products
+  and extension of scalars.
+* `TauCeti.FGComoduleCat.ContainsEnoughFree.of_exists_surjective`: a criterion for classes which are
+  closed under retracts.
+* `TauCeti.FGComoduleCat.containsEnoughFree_isProjective_iff`: the class of all comodules on finite
+  projective modules contains enough free comodules if and only if `C` has split finite
+  subcoalgebras.
+
+## References
+
+* L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  [arXiv:2102.13459](https://arxiv.org/abs/2102.13459), Section IX.2 and the proof of
+  Proposition IX.5.1, for resolutions of representations of powers of a group by exterior products.
+* M. E. Sweedler, *Hopf Algebras*, Chapter 2.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.FGComoduleCat
+
+universe u v
+
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+
+/-- The class `𝒲` of finitely generated `C`-comodules contains enough free comodules: every finitely
+generated submodule of `C` lies in the image of a coalgebra map `i : D → C` which has a linear
+retraction, where `D` is finite and projective over `R`, such that `𝒲` contains the corestrictions
+along `i` of the free `D`-comodules on `R^n` for all `n`. -/
+def ContainsEnoughFree (𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)) : Prop :=
+  ∀ N : Submodule R C, N.FG →
+    ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
+      (_ : Module.Finite R D) (_ : Module.Projective R D) (i : D →ₗc[R] C) (r : C →ₗ[R] D),
+      Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap ∧
+        ∀ n : ℕ, 𝒲 ((corestrict i).obj (free R D (Fin n → R)))
+
+variable {𝒲 𝒲' : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
+
+/-- Unfolding `ContainsEnoughFree`. -/
+theorem containsEnoughFree_iff : ContainsEnoughFree 𝒲 ↔
+    ∀ N : Submodule R C, N.FG →
+      ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
+        (_ : Module.Finite R D) (_ : Module.Projective R D) (i : D →ₗc[R] C) (r : C →ₗ[R] D),
+        Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap ∧
+          ∀ n : ℕ, 𝒲 ((corestrict i).obj (free R D (Fin n → R))) :=
+  .rfl
+
+/-- If `C` itself is finite and projective, then it suffices that `𝒲` contains the finite free
+`C`-comodules. -/
+theorem ContainsEnoughFree.of_finite_of_projective [Module.Finite R C] [Module.Projective R C]
+    (h : ∀ n : ℕ, 𝒲 (free R C (Fin n → R))) : ContainsEnoughFree 𝒲 := fun _ _ ↦
+  ⟨C, _, _, _, ‹_›, ‹_›, .id R C, .id, fun _ ↦ rfl, fun x _ ↦ ⟨x, rfl⟩,
+    fun n ↦ by rw [corestrict_id_obj]; exact h n⟩
+
+/-- **A criterion for enough free comodules.** If `𝒲` is closed under retracts, then it suffices
+that the finite free `D`-comodules are quotients of objects `W` of `𝒲` which are comodules over `D`,
+that is, whose coaction takes values in `W ⊗ i(D)`. The surjections split, since free comodules are
+projective. -/
+theorem ContainsEnoughFree.of_exists_surjective [𝒲.IsStableUnderRetracts]
+    (h : ∀ N : Submodule R C, N.FG →
+      ∃ (D : Type v) (_ : AddCommMonoid D) (_ : Module R D) (_ : Coalgebra R D)
+        (_ : Module.Finite R D) (_ : Module.Projective R D) (i : D →ₗc[R] C) (r : C →ₗ[R] D),
+        Function.LeftInverse r i ∧ N ≤ LinearMap.range i.toLinearMap ∧
+          ∀ n : ℕ, ∃ W : FGComoduleCat.{u, v, max u v} R C, 𝒲 W ∧
+            (∀ w : W, Comodule.coact (R := R) (C := C) w ∈
+              LinearMap.range (i.toLinearMap.lTensor W)) ∧
+            ∃ p : W ⟶ (corestrict i).obj (free R D (Fin n → R)), Function.Surjective p) :
+    ContainsEnoughFree 𝒲 := fun N hN ↦ by
+  obtain ⟨D, _, _, _, hD, hD', i, r, hr, hi, hW⟩ := h N hN
+  refine ⟨D, _, _, _, hD, hD', i, r, hr, hi, fun n ↦ ?_⟩
+  obtain ⟨W, hW, hWi, p, hp⟩ := hW n
+  -- The comodule `W` comes from a comodule `W'` over `D`, and `p` is a morphism over `D`.
+  obtain ⟨W', ⟨e⟩⟩ := CoalgHom.exists_corestrict_iso_of_leftInverse hr W hWi
+  have := CoalgHom.full_corestrict_of_leftInverse.{u, v, v, max u v} hr
+  obtain ⟨q, hq⟩ := (corestrict i).map_surjective (e.hom ≫ p)
+  have he : Function.Surjective e.hom := (ConcreteCategory.bijective_of_isIso e.hom).2
+  have hq' : Function.Surjective ((corestrict i).map q) := by
+    rw [hq, ConcreteCategory.coe_comp]
+    exact hp.comp he
+  -- By definition `(corestrict i).map q` is the same map of sets as `q` (`corestrict_map_apply`).
+  obtain ⟨t⟩ := nonempty_retract_free_of_surjective q hq'
+  exact 𝒲.prop_of_retract ((t.map (corestrict i)).trans (.ofIso e)) hW
+
+/-- A larger class contains enough free comodules if a smaller one does. -/
+theorem ContainsEnoughFree.mono (h : ContainsEnoughFree 𝒲) (h𝒲 : 𝒲 ≤ 𝒲') :
+    ContainsEnoughFree 𝒲' := fun N hN ↦ by
+  obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
+  exact ⟨D, _, _, _, ‹_›, ‹_›, i, r, hr, hi, fun n ↦ h𝒲 _ (hD n)⟩
+
+/-- If some class of comodules contains enough free comodules, then `C` has split finite
+subcoalgebras. -/
+theorem ContainsEnoughFree.hasSplitFiniteSubcoalgebras (h : ContainsEnoughFree 𝒲) :
+    HasSplitFiniteSubcoalgebras R C where
+  exists_split_of_fg N hN := by
+    obtain ⟨D, _, _, _, hD, hD', i, r, hr, hi, -⟩ := h N hN
+    exact ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩
+
+/-- The class of all comodules on finite projective modules contains enough free comodules if and
+only if `C` has split finite subcoalgebras. -/
+theorem containsEnoughFree_isProjective_iff :
+    ContainsEnoughFree (isProjective.{u, v, max u v} R C) ↔ HasSplitFiniteSubcoalgebras R C := by
+  refine ⟨fun h ↦ h.hasSplitFiniteSubcoalgebras, fun h N hN ↦ ?_⟩
+  obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ := h.exists_split_of_fg N hN
+  exact ⟨D, _, _, _, hD, hD', i, r, hr, hi, fun n ↦
+    (i.isProjective_corestrict_obj_iff _).mpr (isProjective_free R D (Fin n → R))⟩
+
+end CommSemiring
+
+section TensorProduct
+
+variable {R : Type u} [CommSemiring R] {B C : Type v} [AddCommMonoid B] [Module R B] [Coalgebra R B]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  {𝒲₁ : ObjectProperty (FGComoduleCat.{u, v, max u v} R B)}
+  {𝒲₂ : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
+
+/-- **External tensor products.** If `𝒲₁` and `𝒲₂` contain enough free comodules, then so does every
+class of `B ⊗[R] C`-comodules which contains the external tensor products of the objects of `𝒲₁`
+with the objects of `𝒲₂`. -/
+theorem ContainsEnoughFree.externalTensor (h₁ : ContainsEnoughFree 𝒲₁)
+    (h₂ : ContainsEnoughFree 𝒲₂)
+    {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R (B ⊗[R] C))}
+    [𝒲.IsClosedUnderIsomorphisms]
+    (h : ∀ M N, 𝒲₁ M → 𝒲₂ N → 𝒲 (FGComoduleCat.externalTensor R B C M N)) :
+    ContainsEnoughFree 𝒲 := fun N hN ↦ by
+  obtain ⟨M₁, M₂, hM₁, hM₂, hM⟩ := exists_fg_forall_le_range_coalgebraMap hN
+  obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h₁ M₁ hM₁
+  obtain ⟨E, _, _, _, _, _, j, s, hs, hj, hE⟩ := h₂ M₂ hM₂
+  -- `(D^* ⊗ R^n) ⊠ (E^* ⊗ R)` is `(D ⊗ E)^* ⊗ R^n`.
+  let e (n : ℕ) : (Fin n → R) ⊗[R] (Fin 1 → R) ≃ₗ[R] (Fin n → R) :=
+    (LinearEquiv.funUnique (Fin 1) R R).lTensor _ ≪≫ₗ TensorProduct.rid R _
+  exact ⟨D ⊗[R] E, _, _, _, inferInstance, inferInstance, Coalgebra.TensorProduct.map i j,
+    TensorProduct.AlgebraTensorModule.map r s, Coalgebra.TensorProduct.leftInverse_map hr hs,
+    hM i j hi hj, fun n ↦ 𝒲.prop_of_iso
+      ((corestrictExternalTensorIso i j _ _).symm ≪≫
+        (corestrict _).mapIso (externalTensorFreeIso R D E _ _ ≪≫ freeCongr R _ (e n)))
+      (h _ _ (hD n) (hE 1))⟩
+
+end TensorProduct
+
+section BaseChange
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
+
+/-- **Extension of scalars.** If `𝒲` contains enough free comodules, then so does every class of
+`A ⊗[R] C`-comodules which contains the extensions of scalars of the objects of `𝒲`. -/
+theorem ContainsEnoughFree.baseChange (h : ContainsEnoughFree 𝒲) {A : Type u} [CommSemiring A]
+    [Algebra R A] {𝒲' : ObjectProperty (FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C))}
+    [𝒲'.IsClosedUnderIsomorphisms]
+    (h' : ∀ M, 𝒲 M → 𝒲' ((FGComoduleCat.baseChange.{u, v, max u v, u} R C A).obj M)) :
+    ContainsEnoughFree 𝒲' := fun N hN ↦ by
+  obtain ⟨M, hM, hNM⟩ := exists_fg_forall_le_range_coalgebraMap_id hN
+  obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h M hM
+  refine ⟨A ⊗[R] D, _, _, _, inferInstance, inferInstance, Coalgebra.TensorProduct.map (.id A A) i,
+    TensorProduct.AlgebraTensorModule.map .id r,
+    Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, hNM i hi,
+    fun n ↦ 𝒲'.prop_of_iso ?_ (h' _ (hD n))⟩
+  exact (corestrictCompBaseChangeIso A i).app _ ≪≫
+    (corestrict (Coalgebra.TensorProduct.map (.id A A) i)).mapIso
+      (baseChangeFreeIso R D (Fin n → R) A ≪≫
+        freeCongr A (A ⊗[R] D) (TensorProduct.piScalarRight R A A (Fin n)))
+
+end BaseChange
+
+section Resolution
+
+variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
+
+/-- **Resolutions with bounded matrix coefficients.** If `𝒲` contains enough free comodules, then
+every comodule `V` on a finite projective module has a left resolution by objects of `𝒲` on finite
+projective modules, such that the matrix coefficients of all terms lie in one finitely generated
+submodule `E` of `C`. By `DiagonalizableGroup.exists_finset_forall_weightSpace_eq_bot`, only
+finitely many weights then occur in the resolution, for every coalgebra map from `C` to a monoid
+algebra. -/
+theorem ContainsEnoughFree.exists_isLeftResolution (h : ContainsEnoughFree 𝒲)
+    (V : FGComoduleCat.{u, v, max u v} R C) (hV : isProjective R C V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, v, max u v} R C) ℕ) (ε : K.X 0 ⟶ V),
+      IsLeftResolution ε ∧ (∀ n, 𝒲 (K.X n) ∧ isProjective R C (K.X n)) ∧
+        ∃ E : Submodule R C, E.FG ∧ ∀ (n : ℕ) (φ : Module.Dual R (K.X n)) (x : K.X n),
+          Comodule.matrixCoefficient (C := C) φ x ∈ E := by
+  obtain ⟨N, hN, hVN⟩ :=
+    (Comodule.coact (R := R) (C := C) (M := V)).exists_fg_forall_mem_range_lTensor
+  obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
+  -- The comodule `V` comes from a comodule `W` over `D`.
+  obtain ⟨W, ⟨e⟩⟩ := CoalgHom.exists_corestrict_iso_of_leftInverse hr V fun v ↦
+    TensorProduct.range_map_mono le_rfl (N.range_subtype.trans_le hi) (hVN v)
+  have hW : isProjective R D W := (i.isProjective_corestrict_obj_iff W).mp
+    ((isProjective R C).prop_of_iso e.symm hV)
+  obtain ⟨K, ε, hε, hK⟩ := FGComoduleCat.exists_isLeftResolution ⊤
+    (fun X ↦ isProjective R D X ∧ 𝒲 ((corestrict i).obj X)) (fun _ _ _ _ _ ↦ trivial)
+    (fun X hX ↦ ⟨hX.1, trivial⟩) (fun X _ _ ↦ by
+      obtain ⟨n, p, hp⟩ := exists_free_surjective X
+      exact ⟨_, ⟨isProjective_free R D _, hD n⟩, p, hp⟩) W hW trivial
+  refine ⟨((corestrict i).mapHomologicalComplex _).obj K, (corestrict i).map ε ≫ e.hom, ?_,
+    fun n ↦ ⟨(hK n).2, (i.isProjective_corestrict_obj_iff _).mpr (hK n).1⟩,
+    LinearMap.range i.toLinearMap, ?_, fun n φ x ↦ ?_⟩
+  · exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict i) (incl.mapIso e)
+  · exact Module.Finite.iff_fg.mp inferInstance
+  · exact i.matrixCoefficient_corestrict_mem_range (K.X n) φ x
+
+end Resolution
+
+end TauCeti.FGComoduleCat
