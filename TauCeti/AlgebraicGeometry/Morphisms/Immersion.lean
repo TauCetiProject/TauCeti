@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
 
 /-!
 # Factoring through immersions after a schematic cover
@@ -335,8 +336,7 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K]
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
   have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
     hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  exact Ring.ne_bot_of_isMaximal_of_not_isField
-    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
+  exact PrimeSpectrum.not_isClosed_singleton_bot hR
+    (isClosed_singleton_of_isLocallyClosed_singleton hloc)
 
 end TauCeti.AlgebraicGeometry
