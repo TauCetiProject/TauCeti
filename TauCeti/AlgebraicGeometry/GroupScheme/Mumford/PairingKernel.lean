@@ -81,9 +81,6 @@ theorem finite_pairingKernel_of_isRelativelyAmple (hc : c.IsRelativelyAmple G.ho
   -- the fibre `G'` of `G` over `s`.
   let G' := (Over.pullback s).obj G
   let c' : LineBundleClass G'.left := pullback (Limits.pullback.fst G.hom s) c
-  have : IsProper G'.hom := inferInstanceAs (IsProper (Limits.pullback.snd G.hom s))
-  have : GeometricallyIntegral G'.hom :=
-    inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd G.hom s))
   have := isFinite_pairingKernelScheme_of_isRelativelyAmple G' (c := c')
     (hc.of_isPullback (IsPullback.of_hasPullback G.hom s))
   let K : Over (Spec (.of F)) := (c'.pairingKernelScheme.val : Grp (Over (Spec (.of F)))).X

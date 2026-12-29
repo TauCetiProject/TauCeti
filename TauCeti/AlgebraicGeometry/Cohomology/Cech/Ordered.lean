@@ -83,6 +83,12 @@ lemma homotopyEquivalences_orderedCechComplexToExtend [LinearOrder ι] :
     ⟨(strictMonoCechComplexHomotopyEquiv U _).symm, rfl⟩
 
 variable (R) in
+/-- The comparison from the ordered to the full Čech complex is a quasi-isomorphism. -/
+lemma quasiIso_orderedCechComplexToExtend [LinearOrder ι] :
+    QuasiIso (orderedCechComplexToExtend R U M) :=
+  homotopyEquivalences_le_quasiIso _ _ _ (homotopyEquivalences_orderedCechComplexToExtend R U M)
+
+variable (R) in
 /-- The comparison from the ordered to the full Čech complex is a quasi-isomorphism after extension
 of scalars along any ring homomorphism `f : R → S`. -/
 lemma quasiIso_extendScalars_map_orderedCechComplexToExtend [LinearOrder ι] {S : Type v}

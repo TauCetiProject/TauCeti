@@ -74,8 +74,7 @@ theorem exists_finite_projective_complex_cohomologyBaseChange
   let K := (cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)
   let θ := orderedCechComplexToExtend R U M
   let χ : P ⟶ K.extend embeddingUpNat := ψ ≫ θ
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _
-    (homotopyEquivalences_orderedCechComplexToExtend R U M)
+  have : QuasiIso θ := quasiIso_orderedCechComplexToExtend R U M
   have : QuasiIso χ := inferInstanceAs (QuasiIso (ψ ≫ θ))
   let e (n : ℕ) : P.homology n ≃ₗ[R] K.homology n :=
     (asIso (HomologicalComplex.homologyMap χ (n : ℤ)) ≪≫

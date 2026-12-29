@@ -50,6 +50,11 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
+/-- The presheaf of `A`-modules of sections of `g^* M`, for a scheme `Y` over `A`. -/
+private abbrev pullbackSectionsPresheaf (A : Type u) [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] (g : Y ⟶ X) (M : X.Modules) : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A :=
+  (sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M)
+
 /-- The coordinate of a degree-zero Čech cochain at an open of the cover. -/
 private def cochainCoord {A : Type u} [CommRing A] {Y : Scheme.{u}} {ι : Type u} (V : ι → Y.Opens)
     (P : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A) (i : Fin 1 → ι) :
@@ -219,8 +224,10 @@ theorem cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer (hcover : 
           (cohomologyZeroPullbackEquivKer H U M hU hcover x : A ⊗[R] _)) =
       cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
         ((sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M))
-        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) :=
-  cechZeroBaseChange_cohomologyZeroPullbackEquivKer H U M hU hcover x
+        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) := by
+  rw [← cechZeroBaseChange_apply, cechZeroBaseChange_cohomologyZeroPullbackEquivKer,
+    cochainOfCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply]
 
 /-- **Naturality in the algebra.** For a map `f : A → B` of `R`-algebras and the corresponding
 morphism `h : Z = X ×_R B ⟶ Y = X ×_R A` of base changes, `cohomologyZeroPullbackEquivKer` carries
