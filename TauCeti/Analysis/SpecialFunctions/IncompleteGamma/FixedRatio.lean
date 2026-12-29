@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
 import TauCeti.Analysis.Calculus.Deriv.ChordGraph
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.Complex.SlitPlane
@@ -186,12 +187,8 @@ private theorem abs_ratioCoeff_le_of_one_lt_of_le (k : ℕ) {x y : ℝ} (hx : 1 
       ← mul_assoc, ← mul_pow]
     simp
   have hanti : AntitoneOn (fun t => (-1 : ℝ) ^ k * ratioCoeff k t) (Set.Ioi 1) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ioi 1)
-      (fun t ht => (hd t ht).continuousAt.continuousWithinAt)
-      (fun t ht => (hd t (interior_subset ht)).differentiableAt.differentiableWithinAt)
-      fun t ht => ?_
+    refine antitoneOn_of_hasDerivAt_nonpos (convex_Ioi 1) hd fun t ht => ?_
     have ht : 1 < t := interior_subset ht
-    rw [(hd t ht).deriv]
     have h := abs_nonneg (ratioCoeff (k + 1) t)
     rw [habs (k + 1) ht, pow_succ] at h
     have h' : 0 ≤ (t - 1) / t := div_nonneg (by linarith) (by linarith)
@@ -748,13 +745,12 @@ private theorem deriv_verticalPhase_le {ψ y₁ y : ℝ} (hl : 1 < l) (hy₁ : y
 private theorem verticalPhase_le {ψ y₁ : ℝ} (hl : 1 < l) (hy₁0 : 0 ≤ y₁) (hy₁ : y₁ < π / 2)
     (hly₁ : l * Real.cos y₁ = (1 + l) / 2) (hcos : |Real.cos ψ| * l ≤ (l - 1) / 8)
     (hsin : 1 / 2 ≤ Real.sin ψ) : verticalPhase l ψ y₁ ≤ -((l - 1) / 8 * y₁) := by
-  have h := (convex_Icc 0 y₁).image_sub_le_mul_sub_of_deriv_le
-    (fun y _ => (hasDerivAt_verticalPhase l ψ y).continuousAt.continuousWithinAt)
-    (fun y _ => (hasDerivAt_verticalPhase l ψ y).differentiableAt.differentiableWithinAt)
-    (fun y hy => (hasDerivAt_verticalPhase l ψ y).deriv ▸
-      deriv_verticalPhase_le hl hy₁ hly₁ hcos hsin (interior_subset hy))
-    0 ⟨le_rfl, hy₁0⟩ y₁ ⟨hy₁0, le_rfl⟩ hy₁0
-  linarith [verticalPhase_zero l ψ]
+  have hd (y : ℝ) := hasDerivAt_verticalPhase l ψ y
+  exact le_of_hasDerivAt_le (g := fun y => -((l - 1) / 8 * y)) (convex_Icc 0 y₁)
+    (HasDerivAt.continuousOn fun y _ => hd y) (by fun_prop) (fun y _ => hd y)
+    (fun y _ => (hasDerivAt_const_mul ((l - 1) / 8)).neg)
+    (fun y hy => deriv_verticalPhase_le hl hy₁ hly₁ hcos hsin (interior_subset hy))
+    ⟨le_rfl, hy₁0⟩ ⟨hy₁0, le_rfl⟩ hy₁0 (by simp [verticalPhase_zero])
 
 /-- The increment of the remainder along the segment, for `ph a` close to `±π/2`. -/
 private theorem norm_remainder_vertical_sub_log_le {σ ψ y₁ M : ℝ} (hσ : σ = 1 ∨ σ = -1)
@@ -975,7 +971,7 @@ theorem norm_mul_upperIncompleteGamma_ofReal_mul_sub_sum_le (hl : 1 < l) (n : �
           (l - 1) ^ (2 * k + 1) / a ^ k‖ ≤
       ‖a‖ / a.re * (aeval l (incompleteGammaRatioPoly n) / (l - 1) ^ (2 * n + 1) / ‖a‖ ^ n) := by
   have hl0 : 0 < l := by linarith
-  have ha0 : a ≠ 0 := by rintro rfl; simp at ha
+  have ha0 := ne_zero_of_re_pos ha
   have h := exp_mul_remainder_log hl0 n (log a)
   rw [exp_mul_exp_log_eq hl0 ha0, exp_log ha0,
     upperIncompleteGammaLog_log_add_log hl0 (Or.inl ha)] at h
@@ -996,7 +992,7 @@ theorem norm_mul_lowerIncompleteGamma_ofReal_mul_sub_sum_le (hl0 : 0 < l) (hl : 
         ∑ k ∈ range n, (-1) ^ k * aeval (l : ℂ) (incompleteGammaRatioPoly k) /
           (1 - l) ^ (2 * k + 1) / a ^ k‖ ≤
       ‖a‖ / a.re * (aeval l (incompleteGammaRatioPoly n) / (1 - l) ^ (2 * n + 1) / ‖a‖ ^ n) := by
-  have ha0 : a ≠ 0 := by rintro rfl; simp at ha
+  have ha0 := ne_zero_of_re_pos ha
   have h := exp_mul_remainder_log hl0 n (log a)
   have hr := norm_remainder_log_sub_le hl0 hl n (α := log a) (by
     rw [log_im]; exact abs_arg_lt_pi_div_two_iff.2 (Or.inl ha))
