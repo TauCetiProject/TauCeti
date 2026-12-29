@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 
 /-!
 # Module structures on scheme-module stalks
@@ -20,6 +21,7 @@ import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 The stalk of an `𝒪_X`-module carries the action of the original commutative local ring
 `𝒪_{X,x}`. This exposes Mathlib's presheaf stalk action through the scheme-module presentation.
 For the unit module, `unitStalkLinearEquiv` identifies this module with the local ring.
+For a finite-type module, its stalk is finite over the local ring.
 
 For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module through the germ map
 `Γ(X, U) ⟶ 𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Modules.moduleSectionStalk`), and the germ map
@@ -82,6 +84,10 @@ instance stalkModule : Module (X.presheaf.stalk x) (M.presheaf.stalk x) :=
   let Q : _root_.PresheafOfModules.{u} (X.presheaf ⋙ forget₂ CommRingCat RingCat.{u}) := M.val
   inferInstanceAs (Module (X.presheaf.stalk x)
     (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) (X := X.toTopCat) Q.presheaf x))
+
+/-- Every stalk of a finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
+instance finite_stalk [M.IsFiniteType] : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  SheafOfModules.finite_stalk (R := X.sheaf) M x
 
 /-- The module germ of a scalar multiple is the local-ring germ acting on the module germ. -/
 theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :
