@@ -33,17 +33,9 @@ variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
 /-- Scalar extension of the Schur algebra, dual to the comparison of homogeneous
 matrix coordinates. This works even for non-flat extensions. -/
 noncomputable def baseChangeAlgEquiv :
-    S ⊗[R] SchurAlgebra R ι n ≃ₐ[S] SchurAlgebra S ι n := by
-  let e := homogeneousSubcoalgebraBaseChangeEquiv R S ι n
-  refine (ConvolutionDual.baseChangeAlgEquiv R S
-    (homogeneousSubcoalgebra R ι n).toSubmodule).trans
-      (AlgEquiv.ofAlgHom e.symm.toCoalgHom.convPrecomp e.toCoalgHom.convPrecomp ?_ ?_)
-  all_goals
-    apply AlgHom.ext
-    intro f
-    apply WithConv.ext
-    ext x
-    simp
+    S ⊗[R] SchurAlgebra R ι n ≃ₐ[S] SchurAlgebra S ι n :=
+  (ConvolutionDual.baseChangeAlgEquiv R S (homogeneousSubcoalgebra R ι n).toSubmodule).trans
+    ((homogeneousSubcoalgebraBaseChangeEquiv R S ι n).convCongr AlgEquiv.refl)
 
 /-- Scalar extension of the evaluation pairing on homogeneous coordinates. -/
 @[simp]

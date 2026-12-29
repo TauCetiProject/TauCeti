@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.RootExponential
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import TauCeti.Algebra.Lie.Weights.Rank
+import TauCeti.Algebra.Lie.CartanExists
 
 /-!
 # Conjugacy of Cartan subalgebras

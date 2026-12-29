@@ -98,10 +98,8 @@ private theorem norm_zpow_mul_eq_one_iff (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) 
   have hq0 : 0 < q := Nat.pos_of_ne_zero fun h0 ↦ pow_ne_zero 2 (χ Φ).ne_zero <| by
     rw [h2, h0, Nat.cast_zero, zero_zpow _ (by decide)]
   have hχΦ : IsIotaPure ι q (-1) (χ Φ : E) := by
-    have h := (isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq0)
-      (by exact_mod_cast hq) (-1)).iotaWeight_eq
-    rw [Rat.cast_natCast, Rat.cast_natCast, ← h2, iotaWeight_pow] at h
-    exact ⟨(χ Φ).ne_zero, by push_cast at h; linarith⟩
+    exact_mod_cast isIotaPure_of_sq_eq_zpow (ι := ι) (q := (q : ℚ)) (k := -1)
+      (by exact_mod_cast hq0) (by exact_mod_cast hq) (by rw [h2, Rat.cast_natCast])
   have h := isIotaPure_iff_norm_apply_eq (ι := ι) (β := 0) (α := (χ Φ : E) ^ j * α)
     (Nat.cast_pos.2 hq0) (by exact_mod_cast hq)
   rw [zero_div, Real.rpow_zero] at h

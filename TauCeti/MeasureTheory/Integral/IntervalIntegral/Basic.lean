@@ -37,6 +37,8 @@ not belong to any particular application.
   adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
+* `IntervalIntegrable.exists_mul_le_intervalIntegral`: a function integrable on `[a, b]`, `a < b`,
+  has a point `x ∈ (a, b)` with `(b - a) * f x ≤ ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
@@ -68,6 +70,8 @@ not belong to any particular application.
   `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
+* `TauCeti.intervalIntegral.norm_sub_inv_smul_integral_le`: a value within `C` of `f` on `(a, b]`
+  is within `C` of the mean `(b - a)⁻¹ • ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
   as the sum of integrals over the `N + 1` uniform affine subintervals.
 * `TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le`: quantitative error bound for
@@ -165,6 +169,18 @@ theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
     rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
     exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
       fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
+/-- A function integrable on `[a, b]`, `a < b`, is somewhere in `(a, b)` at most its mean value:
+`(b - a) * f x ≤ ∫ t in a..b, f t`. -/
+theorem IntervalIntegrable.exists_mul_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) (hab : a < b) :
+    ∃ x ∈ Ioo a b, (b - a) * f x ≤ ∫ t in a..b, f t := by
+  obtain ⟨x, hx, h⟩ := exists_le_setAverage (by simpa using hab) measure_Ioo_lt_top.ne
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hf)
+  refine ⟨x, hx, ?_⟩
+  rwa [setAverage_eq, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
+    le_inv_mul_iff₀ (sub_pos.2 hab)] at h
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
@@ -508,6 +524,21 @@ theorem norm_sub_smul_sub_integral_le {E : Type*} [NormedAddCommGroup E]
   rw [← _root_.intervalIntegral.integral_const,
     ← _root_.intervalIntegral.integral_sub intervalIntegrable_const hg]
   exact _root_.intervalIntegral.norm_integral_le_of_norm_le_const hC
+
+/-- A value within `C` of `f` on `(a, b]` is within `C` of the mean of `f` over `[a, b]`. -/
+theorem norm_sub_inv_smul_integral_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℝ → E} {c : E} {a b C : ℝ} (hab : a < b)
+    (hf : IntervalIntegrable f volume a b) (hC : ∀ u ∈ Ioc a b, ‖f u - c‖ ≤ C) :
+    ‖c - (b - a)⁻¹ • ∫ t in a..b, f t‖ ≤ C := by
+  have hba := sub_pos.2 hab
+  have h := norm_sub_smul_sub_integral_le (c := c) hf fun u hu ↦ by
+    rw [uIoc_of_le hab.le] at hu
+    rw [norm_sub_rev]
+    exact hC u hu
+  rw [abs_of_pos hba] at h
+  rw [← inv_smul_smul₀ hba.ne' c, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_pos.2 hba).le,
+    inv_mul_le_iff₀ hba, mul_comm]
+  exact h
 
 /-- An interval integral over `a..b` splits as the sum of the integrals over the `N + 1` uniform
 subintervals determined by `AffineMap.lineMap a b (k / (N + 1))`. -/
