@@ -166,6 +166,16 @@ theorem IntertwiningMap.component_apply (x : ⨁ i, V i) :
     IntertwiningMap.component ρ i x = x i :=
   (rfl)
 
+/-- Projecting a direct sum of intertwining maps to summand `i` gives the map of index `i` after the
+projection to summand `i`. -/
+@[simp]
+theorem IntertwiningMap.component_comp_directSumMap {ρ : ∀ i, Representation k G (V i)}
+    {σ : ∀ i, Representation k G (W i)} (f : ∀ i, IntertwiningMap (ρ i) (σ i)) (i : ι) :
+    (IntertwiningMap.component σ i).comp (directSumMap f) =
+      (f i).comp (IntertwiningMap.component ρ i) :=
+  ext <| LinearMap.ext fun x ↦ by
+    simp only [toLinearMap_apply, comp_apply, component_apply, directSumMap_apply]
+
 end Component
 
 section Internal
@@ -197,6 +207,22 @@ variable (ρ : ∀ i, Representation k G (V i)) in
 /-- The inclusion of a summand into a direct sum of representations is injective. -/
 theorem IntertwiningMap.lof_injective (i : ι) : Function.Injective (IntertwiningMap.lof ρ i) :=
   of_injective i
+
+variable (ρ : ∀ i, Representation k G (V i)) in
+/-- Including a summand into a direct sum of representations and projecting back to it is the
+identity. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof_same (i : ι) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ i) = IntertwiningMap.id (ρ i) :=
+  ext <| DirectSum.component_comp_lof_same k i
+
+variable (ρ : ∀ i, Representation k G (V i)) in
+/-- Including a summand into a direct sum of representations and projecting to a different summand
+is zero. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof_of_ne {i j : ι} (h : i ≠ j) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ j) = 0 :=
+  ext <| (DirectSum.component_comp_lof k i j).trans (dite_eq_right h.symm)
 
 /-- The direct sum of intertwining maps restricts on summand `i` to the map of index `i`. -/
 @[simp]
