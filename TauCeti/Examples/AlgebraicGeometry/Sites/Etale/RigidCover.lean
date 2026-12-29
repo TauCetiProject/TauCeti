@@ -14,12 +14,17 @@ import TauCeti.FieldTheory.IsSepClosed
 # Rigid pullback to the affine line
 
 Let `K` be a separably closed field, and let `Spec K` carry its canonical geometric point and the
-affine line `𝔸¹` over `K` all its `K`-valued points. A rigid cover `U` of `Spec K` is `Spec K`
-itself, so its ordinary base change to `𝔸¹` is the connected scheme `𝔸¹`
-(`TauCeti.AlgebraicGeometry.connectedSpace_pullback_totalHom_affineLine`). Its rigid pullback has
-instead one copy of `𝔸¹` for each `K`-valued point of `𝔸¹`
-(`TauCeti.AlgebraicGeometry.isIso_hom_pullback_affineLine`), in particular different copies at `0`
-and at `1`, and infinitely many connected components
+affine line `𝔸¹` over `K` all its `K`-valued points. As for geometric points in general, a
+`K`-valued point is here any morphism of schemes `Spec K ⟶ 𝔸¹`. It need not be a morphism over
+`Spec K`: its composite with the structure morphism is an arbitrary endomorphism of `Spec K`. The
+rational points of `𝔸¹` are the `K`-valued points over `Spec K`, and there are already infinitely
+many of them (`TauCeti.AlgebraicGeometry.infinite_rationalPoints_affineLine`).
+
+A rigid cover `U` of `Spec K` is `Spec K` itself, so its ordinary base change to `𝔸¹` is the
+connected scheme `𝔸¹` (`TauCeti.AlgebraicGeometry.connectedSpace_pullback_totalHom_affineLine`).
+Its rigid pullback has instead one copy of `𝔸¹` for each `K`-valued point of `𝔸¹`
+(`TauCeti.AlgebraicGeometry.isIso_hom_pullback_affineLine`), in particular different copies at the
+rational points `0` and `1`, and infinitely many connected components
 (`TauCeti.AlgebraicGeometry.infinite_connectedComponents_pullback_affineLine`).
 
 So the rigid pullback of a rigid cover is not the base change of its total space, and rigid covers
@@ -34,6 +39,17 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
+/-- The affine line over an infinite commutative ring `R` has infinitely many `R`-points over
+`Spec R`. For an infinite field these are its rational points. -/
+theorem infinite_rationalPoints_affineLine (R : Type u) [CommRing R] [Infinite R] :
+    Infinite {p : Spec (.of R) ⟶ 𝔸(PUnit.{u + 1}; Spec (.of R)) //
+      p ≫ 𝔸(PUnit.{u + 1}; Spec (.of R)) ↘ Spec (.of R) = 𝟙 _} := by
+  let e : R ≃+* Γ(Spec (.of R), ⊤) := (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv
+  refine .of_injective (fun a : R ↦ ⟨AffineSpace.homOfVector (𝟙 _) fun _ ↦ e a,
+    AffineSpace.homOfVector_over _ _⟩) fun a b hab ↦ ?_
+  exact e.injective
+    (congrFun (AffineSpace.homOfVector_inj.mp (congrArg Subtype.val hab)).2 PUnit.unit)
+
 variable (K : Type u) [Field K] [IsSepClosed K]
 
 /-- The spectrum of a separably closed field with its canonical geometric point. -/
@@ -43,7 +59,8 @@ noncomputable def pointedSpec : GeometricallyPointedScheme.{u} where
   ι := PUnit
   point _ := { Ω := K, hom := 𝟙 _ }
 
-/-- The affine line over a separably closed field `K` with all its `K`-valued points. -/
+/-- The affine line over a separably closed field `K` with all its `K`-valued points, that is all
+morphisms of schemes `Spec K ⟶ 𝔸¹`, including those that are not morphisms over `Spec K`. -/
 noncomputable abbrev pointedAffineLine : GeometricallyPointedScheme.{u} :=
   (GeometricallyPointedScheme.valued fun _ : PUnit.{u + 1} ↦ K).obj
     𝔸(PUnit.{u + 1}; Spec (.of K))
@@ -65,14 +82,12 @@ instance : IsLocallyNoetherian (pointedAffineLine K).scheme :=
 instance : ConnectedSpace (pointedAffineLine K).scheme :=
   inferInstanceAs (ConnectedSpace (𝔸(PUnit.{u + 1}; Spec (.of K)) : Scheme.{u}))
 
-/-- The affine line over a separably closed field has infinitely many rational points. -/
+/-- The affine line over a separably closed field has infinitely many `K`-valued points, since it
+already has infinitely many rational points. -/
 instance : Infinite (pointedAffineLine K).ι := by
   have := IsSepClosed.infinite K
-  let e : K ≃+* Γ(Spec (.of K), ⊤) := (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
-  have h : Function.Injective fun a : K ↦ AffineSpace.homOfVector (𝟙 (Spec (.of K)))
-      fun _ : PUnit.{u + 1} ↦ e a := fun a b hab ↦
-    e.injective (congrFun (AffineSpace.homOfVector_inj.mp hab).2 PUnit.unit)
-  exact .of_injective _ ((sigma_mk_injective (i := PUnit.unit)).comp h)
+  exact @Infinite.of_injective _ _ (infinite_rationalPoints_affineLine K) _
+    ((sigma_mk_injective (i := PUnit.unit)).comp Subtype.val_injective)
 
 /-- Every piece of the rigid pullback of a rigid cover of `Spec K` to the affine line is a copy of
 the affine line. -/
