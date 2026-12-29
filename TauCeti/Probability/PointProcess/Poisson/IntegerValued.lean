@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
-public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.RandomMeasure.AeEq
 
 /-!
