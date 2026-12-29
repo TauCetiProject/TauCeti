@@ -35,6 +35,8 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
   mean is an e-variable.
 * `TauCeti.isEVar_one_iff`: `1` is an e-variable for `S` if and only if the measures of `S` have
   mass at most `1`.
+* `TauCeti.isEVar_iff_le_one_of_dirac_mem`: if these measures include the Dirac masses, the
+  e-variables are the measurable functions `X ≤ 1`.
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
 * `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
   of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
@@ -88,10 +90,15 @@ structure IsRandEVar (κ : Kernel 𝓧 ℝ≥0∞) (S : Set (Measure 𝓧)) : Pr
 
 /-! ### Randomization -/
 
+/-- The mean of a randomized e-variable is an e-variable. -/
+theorem IsRandEVar.isEVar (hκ : IsRandEVar κ S) : IsEVar (fun ω ↦ ∫⁻ x, x ∂κ ω) S :=
+  have := hκ.markov
+  ⟨by fun_prop, hκ.lintegral_le_one⟩
+
 /-- A Markov kernel is a randomized e-variable if and only if its mean is an e-variable. -/
 theorem isRandEVar_iff_isEVar [IsMarkovKernel κ] :
     IsRandEVar κ S ↔ IsEVar (fun ω ↦ ∫⁻ x, x ∂κ ω) S :=
-  ⟨fun h ↦ ⟨by fun_prop, h.lintegral_le_one⟩, fun h ↦ ⟨inferInstance, h.lintegral_le_one⟩⟩
+  ⟨IsRandEVar.isEVar, fun h ↦ ⟨inferInstance, h.lintegral_le_one⟩⟩
 
 /-- The deterministic kernel of a measurable function is a randomized e-variable if and only if the
 function is an e-variable. -/
@@ -156,9 +163,17 @@ theorem IsRandEVar.anti (hκ : IsRandEVar κ T) (hST : S ⊆ T) : IsRandEVar κ 
   ⟨hκ.markov, fun _ hμ ↦ hκ.lintegral_le_one (hST hμ)⟩
 
 /-- The e-variables for a union are the e-variables for both sets. -/
+@[simp]
 theorem isEVar_union_iff : IsEVar X (S ∪ T) ↔ IsEVar X S ∧ IsEVar X T :=
   ⟨fun h ↦ ⟨h.anti subset_union_left, h.anti subset_union_right⟩, fun h ↦
     ⟨h.1.measurable, fun _ hμ ↦ hμ.elim (h.1.lintegral_le_one ·) (h.2.lintegral_le_one ·)⟩⟩
+
+/-- For a set of measures of mass at most `1` which contains the Dirac masses, the e-variables are
+the measurable functions with values at most `1`. -/
+theorem isEVar_iff_le_one_of_dirac_mem (hS : ∀ μ ∈ S, μ univ ≤ 1)
+    (hS_dirac : ∀ ω, Measure.dirac ω ∈ S) : IsEVar X S ↔ Measurable X ∧ X ≤ 1 := by
+  refine ⟨fun h ↦ ⟨h.measurable, fun ω ↦ ?_⟩, fun h ↦ (isEVar_one_iff.2 hS).mono h.1 h.2⟩
+  simpa [lintegral_dirac' ω h.measurable] using h.lintegral_le_one (hS_dirac ω)
 
 /-! ### Convexity and lower limits -/
 
