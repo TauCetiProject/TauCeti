@@ -259,8 +259,10 @@ theorem exists_eq_matrixElement_iff_mconvolution_eq_smul {φ : SU2 → ℂ} (hφ
     rw [hc1] at hc
     exact hne l (smul_right_injective _ ha hc)
   -- so `φ` is orthogonal to every matrix element, and vanishes by the Plancherel formula
-  have h0 := eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero hφ
-    (integral_mul_conj_matrixElement_eq_zero_of_biInvariant hφT ha)
+  have h0 : φ = 0 := (hφ.ae_eq_iff_eq _ continuous_zero).1
+    (ae_eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero
+      (hφ.memLp_of_hasCompactSupport (.of_compactSpace φ))
+      (integral_mul_conj_matrixElement_eq_zero_of_biInvariant hφT ha))
   simp [h0] at h1
 
 /-- **The zonal spherical functions through the functional equation.** A continuous function `φ`
