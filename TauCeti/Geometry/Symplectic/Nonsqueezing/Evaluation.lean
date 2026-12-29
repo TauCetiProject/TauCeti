@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.MarkedModuli
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.StandardBall
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.StandardStructure
+import TauCeti.Topology.PartialHomeomorph.Contractible
 
 /-!
 # A squeezing embedding misses the evaluation map of the class-`A` spheres
@@ -176,7 +177,7 @@ theorem exists_compatible_forall_eqOn_notMem_image_eval_degreeOneMarkedSphereMod
     φ.toOpenPartialHomeomorph.isOpen_image_of_subset_source isOpen_ball hball
   have : ContractibleSpace (φ '' ball x₀ r₂) := by
     have := contractibleSpace_ball (x := x₀) (hr₁0.trans hr₁₂)
-    exact (φ.toOpenPartialHomeomorph.homeomorphOfImageSubsetSource hball rfl).symm.contractibleSpace
+    exact φ.toOpenPartialHomeomorph.contractibleSpace_image hball
   have hsub : closedBall x₀ r₁ ⊆ ball x₀ r₂ := closedBall_subset_ball hr₁₂
   refine ⟨J, hJ, ⟨φ '' ball x₀ r₂, hU⟩, φ '' closedBall x₀ r₁, this,
     (isCompact_closedBall x₀ r₁).image_of_continuousOn
