@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected.DualSelmer
 public import TauCeti.NumberTheory.GaloisRepresentation.TaylorWilesDatum.Existence
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
+import TauCeti.NumberTheory.GaloisRepresentation.Protected.Restriction
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Finiteness
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
