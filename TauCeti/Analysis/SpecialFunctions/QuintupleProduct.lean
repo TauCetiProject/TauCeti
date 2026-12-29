@@ -11,6 +11,7 @@ import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Data.Int.MulPred
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The quintuple product identity
@@ -230,9 +231,8 @@ private theorem hasSum_multTheta_mul_multTheta {q z : 𝕜} (hq : ‖q‖ < 1) (
       right_inv p := by simp }
   have H := e.hasSum_iff.mpr <| (hasSum_multTheta hq hz).mul (hasSum_multTheta hq2 hw)
     (summable_mul_of_summable_norm (summable_norm_multTheta hq hz) (summable_norm_multTheta hq2 hw))
-  have H' := (Int.divModEquiv 3).symm.hasSum_iff.mpr
-    (H.prod_fiberwise fun N ↦ (H.summable.prod_factor N).hasSum)
-  refine (H'.prod_fiberwise fun k ↦ hasSum_fintype _).congr_fun fun k ↦ ?_
+  have H' := (H.prod_fiberwise fun N ↦ (H.summable.prod_factor N).hasSum).sum_fin_mul_add 3
+  refine H'.congr_fun fun k ↦ ?_
   have hT (m : ℤ) := Int.two_mul_mul_sub_one_ediv_two m
   have h₀ := hasSum_coeff (N := k * 3) (a := k) (e := 3 * (k * (k - 1) / 2) + k) hq₀ hz
     (hasSum_zpow_pentagonal_neg hq2) fun j ↦ mul_left_cancel₀ two_ne_zero <| by
@@ -244,9 +244,9 @@ private theorem hasSum_multTheta_mul_multTheta {q z : 𝕜} (hq : ‖q‖ < 1) (
     hq₀ hz (hasSum_neg_one_zpow_mul_zpow_three_mul hq2 hq2₀) fun j ↦
       mul_left_cancel₀ two_ne_zero <| by
         linear_combination hT (k * 3 + 2 - 2 * (j + (k + 1))) - 3 * hT k - 6 * hT j
-  simp only [Equiv.coe_fn_mk, Function.comp_apply, Int.divModEquiv_symm_apply, Nat.cast_ofNat,
-    Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.cast_zero, Nat.cast_one,
-    add_zero, h₀.tsum_eq, h₁.tsum_eq, h₂.tsum_eq, mul_zero, e]
+  simp only [Equiv.coe_fn_mk, Function.comp_apply, Nat.cast_ofNat, Fin.sum_univ_three,
+    Fin.val_zero, Fin.val_one, Fin.val_two, Nat.cast_zero, Nat.cast_one, add_zero,
+    h₀.tsum_eq, h₁.tsum_eq, h₂.tsum_eq, mul_zero, e]
   rw [theta_term_one, theta_term_two, zpow_add₀ hq₀ (_ + k) k, zpow_add₀ hq₀ _ k,
     zpow_add₀ hz, zpow_one, mul_comm k 3]
   ring
