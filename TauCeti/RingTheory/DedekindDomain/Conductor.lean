@@ -157,10 +157,8 @@ theorem _root_.Ideal.exists_not_conductor_le [IsDedekindDomain C] [Module.Finite
   have hgx : aeval x g - aeval β g ∈ Q ^ 2 := by
     simpa only [aeval_def, eval₂_eq_eval_map] using
       Ideal.mem_of_dvd _ (sub_dvd_eval_sub x β (g.map (algebraMap A C))) hxβ
-  have hpC : p.map (algebraMap A C) ≠ ⊥ :=
-    (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective A C)).not.mpr hp
   have hJ : Ideal.span {aeval x g} ⊔ p.map (algebraMap A C) = Q :=
-    Ideal.span_singleton_sup_eq hpC
+    Ideal.span_singleton_sup_eq
       (by simpa using Q.add_mem (Ideal.pow_le_self two_ne_zero hgx) hβ)
       (fun h ↦ hβ2 (by simpa using (Q ^ 2).sub_mem h hgx))
       (Ideal.map_le_iff_le_comap.mpr (Ideal.LiesOver.over (P := Q) (p := p)).le) hother

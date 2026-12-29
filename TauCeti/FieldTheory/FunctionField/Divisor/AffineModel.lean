@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.ClassGroup
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 -- Proof-only: the multiplicity of a prime ideal in a different one is zero.
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Basic
 
 /-!
 # The affine-model bridge at divisor level
@@ -195,7 +195,7 @@ theorem coeff_ofPoint_ofPrime_eq_multiplicity (𝔭 𝔮 : HeightOneSpectrum R) 
   · rw [WeilDivisor.coeff_ofPoint_self, multiplicity_self
       (FiniteMultiplicity.of_prime_left 𝔮.prime 𝔮.ne_bot), Nat.cast_one]
   · rw [WeilDivisor.coeff_ofPoint_of_ne ((Place.ofPrime_injective k F).ne h),
-      Ideal.multiplicity_eq_zero_of_isPrime_ne 𝔭.ne_bot fun h' ↦ h (HeightOneSpectrum.ext h'),
+      Ideal.multiplicity_eq_zero_of_isPrime_ne fun h' ↦ h (HeightOneSpectrum.ext h'),
       Nat.cast_zero]
 
 /-- A place at which some element of the model has a pole contributes nothing to the finite

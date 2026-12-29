@@ -14,8 +14,9 @@ import Mathlib.Algebra.Divisibility.Hom
 /-!
 # Cancelling powers in divisibility relations
 
-Two elementary monoid-level divisibility lemmas for cancelling a power factor `q ^ k` and
-iterating single-factor divisibility descent along a monoid homomorphism to powers `y ^ m`.
+Elementary monoid-level divisibility lemmas for cancelling a power factor `q ^ k`, iterating
+single-factor divisibility descent along a monoid homomorphism to powers `y ^ m`, and establishing
+uniqueness of the decomposition `p ^ m * a` with `¬ p ∣ a` for a left-regular element `p`.
 
 ## Main results
 
@@ -24,6 +25,8 @@ iterating single-factor divisibility descent along a monoid homomorphism to powe
 * `MonoidHom.pow_dvd_of_map_dvd_pow_mul`: if `φ y` is left-regular and
   `φ y ∣ φ (E ^ k * a) → y ∣ a` for all `k` and `a`, then `φ (y ^ m) ∣ φ (E ^ k * a)` implies
   `y ^ m ∣ a`.
+* `TauCeti.eq_and_eq_of_pow_mul_eq_pow_mul`: if `p` is left-regular and divides neither `a` nor
+  `b`, then `p ^ m * a = p ^ n * b` forces `m = n` and `a = b`.
 
 ## Provenance
 
@@ -58,3 +61,17 @@ theorem MonoidHom.pow_dvd_of_map_dvd_pow_mul {R B : Type*} [CommMonoid R] [Monoi
     refine ⟨c, hy ?_⟩
     rw [pow_succ', mul_left_comm (E ^ k) y b] at hc
     simpa only [map_mul, mul_assoc] using hc
+
+/-- **Uniqueness of the `p`-power splitting.** If `p` is left-regular in a monoid and divides
+neither `a` nor `b`, then `p ^ m * a = p ^ n * b` forces `m = n` and `a = b`. -/
+theorem TauCeti.eq_and_eq_of_pow_mul_eq_pow_mul {M : Type*} [Monoid M] {p a b : M}
+    (hp : IsLeftRegular p) {m n : ℕ} (ha : ¬ p ∣ a) (hb : ¬ p ∣ b)
+    (h : p ^ m * a = p ^ n * b) : m = n ∧ a = b := by
+  rcases Nat.lt_trichotomy m n with hlt | rfl | hgt
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+    rw [Nat.add_assoc, pow_add, pow_succ', mul_assoc, mul_assoc] at h
+    exact (ha ⟨p ^ k * b, hp.pow m h⟩).elim
+  · exact ⟨rfl, hp.pow m h⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hgt
+    rw [Nat.add_assoc, pow_add, pow_succ', mul_assoc, mul_assoc] at h
+    exact (hb ⟨p ^ k * a, hp.pow n h.symm⟩).elim
