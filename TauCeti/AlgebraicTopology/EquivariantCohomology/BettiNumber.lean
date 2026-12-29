@@ -140,13 +140,6 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
     nat_card_cell_cwComplex, smul_eq_mul]
   split_ifs with h₁ h₂ h₂ <;> simp_all
 
-variable (n : ℕ) in
-/-- The first Chern class of the Hopf line, in the cohomology of `CPⁿ` with coefficients in `k`. -/
-private def hopfClass : Hk[2, TopCat.of (ComplexProjectiveSpace n)] :=
-  (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap (Int.castRingHom k) 2
-    ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
-      (hopfLineFirstChernClass n))
-
 /-- In characteristic zero, the class of a nontrivial character of the circle is a nonzero multiple
 of the class of the Hopf line. -/
 private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
@@ -155,7 +148,7 @@ private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
       (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
         (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
         (PrincipalBundle.characterFirstChernClass (MapFiber (ComplexProjectiveSpace.mk n)) χ)) =
-      a • hopfClass k n := by
+      a • hopfLineClass k n := by
   obtain ⟨a, ha, -⟩ := χ.existsUnique_circle_eq_zpow
   have hχa : χ = ContinuousMonoidHom.id Circle ^ a :=
     ContinuousMonoidHom.ext fun z ↦ (ha z).trans (by simp)
@@ -164,7 +157,7 @@ private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
     exact hχ (hχa.trans (zpow_zero _))
   refine ⟨a, Int.cast_ne_zero.2 ha₀, fun n ↦ ?_⟩
   rw [hχa, PrincipalBundle.characterFirstChernClass_zpow, characterFirstChernClass_hopf_id,
-    map_zsmul, map_zsmul, hopfClass, Int.cast_smul_eq_zsmul]
+    map_zsmul, map_zsmul, hopfLineClass_def, Int.cast_smul_eq_zsmul]
 
 variable {A : Type} [TopologicalSpace A] [MulAction Circle A] [ContinuousSMul Circle A]
 
@@ -218,7 +211,7 @@ private theorem exists_forall_exists_hom_forall_exists_eq_pow_mul [CharZero k] [
       ∀ z, ∃ y, TopCat.singularCohomologyAlgHom (k := k) γ y =
         TopCat.singularCohomologyAlgHom
           (snd (TopCat.of A) (TopCat.of (ComplexProjectiveSpace n)))
-          (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfClass k n)) ^ L * z := by
+          (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfLineClass k n)) ^ L * z := by
   -- On the compact complement of `V`, finitely many functions of nonzero weights have no common
   -- zero.
   obtain ⟨s, χ, F, hχ, hFχ, hcover⟩ :=
@@ -237,7 +230,8 @@ private theorem exists_forall_exists_hom_forall_exists_eq_pow_mul [CharZero k] [
   refine ⟨β ≫ TopCat.ofHom ⟨totalSpaceMap (P := P) V.subtype,
     continuous_totalSpaceMap _ continuous_subtypeVal⟩, fun z ↦ ?_⟩
   set c : ⨁ m, (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type) :=
-    DirectSum.of (fun m ↦ (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type)) 2 (hopfClass k n)
+    DirectSum.of (fun m ↦ (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type)) 2
+      (hopfLineClass k n)
   -- The product of the weights is a nonzero multiple of a power of the class of the Hopf line.
   have hprod : (s.toList.map a).prod ≠ 0 := List.prod_ne_zero fun h ↦ by
     obtain ⟨x, hx, hx₀⟩ := List.mem_map.1 h
@@ -308,11 +302,11 @@ private theorem singularCup_mem_range_of_forall_exists_eq_pow_mul {X Y W : TopCa
 
 /-- The bound on the cohomology of `X` in distinct degrees `q i` given by a map `X × CPⁿ → W` whose
 image on cohomology contains the multiples of a power of the class of the Hopf line. -/
-private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul [CharZero k]
+private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul
     {X W : TopCat.{0}} {n : ℕ} (γ : X ⊗ TopCat.of (ComplexProjectiveSpace n) ⟶ W) {L : ℕ}
     (hγ : ∀ z, ∃ y, TopCat.singularCohomologyAlgHom (k := k) γ y =
       TopCat.singularCohomologyAlgHom (snd X (TopCat.of (ComplexProjectiveSpace n)))
-        (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfClass k n)) ^ L * z)
+        (DirectSum.of (fun n ↦ (Hk[n, _] : Type)) 2 (hopfLineClass k n)) ^ L * z)
     {ι : Type*} [Fintype ι] {d q : ι → ℕ} {m : ℕ} (hd : Function.Injective d)
     (hdn : ∀ i, d i ≤ n) (hdL : ∀ i, L ≤ d i) (hq : ∀ i, q i + 2 * d i = m)
     [Module.Finite k Hk[m, W]] :
@@ -321,12 +315,12 @@ private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul [CharZero 
   let g (i : ι) : Hk[q i, X] →ₗ[k] Hk[m, X ⊗ Y] :=
     ((X ⊗ Y).singularCup k (λ_ _).inv (λ_ _).hom (q i) (2 * d i) m (hq i)).flip
       (_root_.TopCat.singularCohomologyMap (snd X Y) (2 * d i)
-        (TopCat.singularCohomologyPow (hopfClass k n) (d i) (mul_comm _ _))) ∘ₗ
+        (TopCat.singularCohomologyPow (hopfLineClass k n) (d i) (mul_comm _ _))) ∘ₗ
       (_root_.TopCat.singularCohomologyMap (fst X Y) (q i)).hom
   exact finite_and_sum_finrank_le_of_injective g (_root_.TopCat.singularCohomologyMap γ m).hom
     (fun i a ↦ singularCup_mem_range_of_forall_exists_eq_pow_mul k γ hγ (hq i) (hdL i) a)
     (injective_sum_singularCup_fst_singularCohomologyPow X
-      (span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top k) hd hdn hq)
+      (span_hopfLineClass_eq_top k) hd hdn hq)
 
 /-- The dimensions of the cohomology of `A` in the degrees `J, J - 2, …` are bounded by those of the
 cohomology of `M` in the degrees `J + 2L, J + 2L - 2, …`, with `L` independent of `J`. -/
