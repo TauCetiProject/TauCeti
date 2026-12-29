@@ -66,7 +66,10 @@ rule. No result of this file assumes the bound.
   exactly when all these numbers are even
   (`TauCeti.SymplecticForm.forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff`). That they are
   even if `B` satisfies the a priori bound above is a statement about the ends of the
-  one-dimensional moduli spaces, and is not proved here.
+  one-dimensional moduli spaces, and is not proved here. The two algebraic steps, which apply to any
+  matrix of counts of a given degree, are
+  `TauCeti.SymplecticForm.floerMatrix_mul_add_apply_eq_onceBrokenCount` and
+  `TauCeti.SymplecticForm.floerMatrix_mul_apply_eq_zero_and_mul_kronecker_apply_eq_zero`.
 
 The two inputs of the pair of pants are ends with `s → +∞`, and the output is an end with
 `s → -∞`. So the differential which is compatible with the product goes from the orbit at the
@@ -246,39 +249,120 @@ variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   [Fintype (ω.periodicOrbitsIn (H inf) B)] [DecidableEq (ω.periodicOrbitsIn (H zero) B)]
   [DecidableEq (ω.periodicOrbitsIn (H one) B)] [DecidableEq (ω.periodicOrbitsIn (H inf) B)]
 
+variable (ω Je) in
+/-- **The once-broken count of a family of counts.** Let `c x y z` be numbers attached to orbits `x`
+and `y` of the input Hamiltonians and `z` of the output Hamiltonian, such as numbers of Floer pairs
+of pants with these ends. This is the sum of the products of a number `c` and a number of connecting
+trajectories modulo translation, at one of the three ends, between different orbits:
+
+* at the output, `c x y z'` and the trajectories of `H_∞` from `z` to `z'`;
+* at the first input, `c x' y z` and the trajectories of `H_0` from `x'` to `x`;
+* at the second input, `c x y' z` and the trajectories of `H_1` from `y'` to `y`.
+
+Trajectories go from the orbit at `s = -∞` to the orbit at `s = +∞`. Trajectories from an orbit to
+itself are excluded, since the stationary cylinder is one. -/
+def onceBrokenCount (c : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
+      ω.periodicOrbitsIn (H inf) B → ℕ) (x : ω.periodicOrbitsIn (H zero) B)
+    (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
+  ∑ z' with z ≠ z', Nat.card (ω.ConnectingModuliSpace (H inf) (Je inf) B z z') * c x y z' +
+    (∑ x' with x' ≠ x, c x' y z *
+      Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
+    ∑ y' with y' ≠ y, c x y' z *
+      Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y))
+
+/-- The once-broken count, as a sum over the orbits at which the configurations break. -/
+theorem onceBrokenCount_def {c : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
+      ω.periodicOrbitsIn (H inf) B → ℕ} : ω.onceBrokenCount Je c x y z =
+    ∑ z' with z ≠ z', Nat.card (ω.ConnectingModuliSpace (H inf) (Je inf) B z z') * c x y z' +
+      (∑ x' with x' ≠ x, c x' y z *
+        Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
+      ∑ y' with y' ≠ y, c x y' z *
+        Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y)) :=
+  (rfl)
+
 variable (ω K J Je) in
 /-- **The number of once-broken pairs of pants** in `B` with inputs `x` and `y` and output `z`. A
 once-broken pair of pants consists of a Floer pair of pants and a connecting trajectory modulo
-translation, at one of the three ends, between different orbits:
+translation, at one of the three ends, between different orbits. The numbers are those of
+`TauCeti.SymplecticForm.pairOfPantsCount` and `Nat.card`; see
+`TauCeti.SymplecticForm.onceBrokenCount` for the terms. -/
+def brokenPairOfPantsCount : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
+    ω.periodicOrbitsIn (H inf) B → ℕ :=
+  ω.onceBrokenCount Je (ω.pairOfPantsCount K J)
 
-* at the output, a pair of pants from `x` and `y` to `z'` and a trajectory of `H_∞` from `z` to
-  `z'`;
-* at the first input, a pair of pants from `x'` and `y` to `z` and a trajectory of `H_0` from `x'`
-  to `x`;
-* at the second input, a pair of pants from `x` and `y'` to `z` and a trajectory of `H_1` from `y'`
-  to `y`.
-
-Trajectories go from the orbit at `s = -∞` to the orbit at `s = +∞`. Trajectories from an orbit to
-itself are excluded, since the stationary cylinder is one. The numbers are those of
-`TauCeti.SymplecticForm.pairOfPantsCount` and `Nat.card`. -/
-def brokenPairOfPantsCount (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
-    (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
-  ∑ z' with z ≠ z', Nat.card (ω.ConnectingModuliSpace (H inf) (Je inf) B z z') *
-      ω.pairOfPantsCount K J x y z' +
-    (∑ x' with x' ≠ x, ω.pairOfPantsCount K J x' y z *
-      Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
-    ∑ y' with y' ≠ y, ω.pairOfPantsCount K J x y' z *
-      Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y))
-
-/-- The number of once-broken pairs of pants, as a sum over the orbits at which they break. -/
-theorem brokenPairOfPantsCount_def : ω.brokenPairOfPantsCount K J Je x y z =
-    ∑ z' with z ≠ z', Nat.card (ω.ConnectingModuliSpace (H inf) (Je inf) B z z') *
-        ω.pairOfPantsCount K J x y z' +
-      (∑ x' with x' ≠ x, ω.pairOfPantsCount K J x' y z *
-        Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
-      ∑ y' with y' ≠ y, ω.pairOfPantsCount K J x y' z *
-        Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y)) :=
+/-- The number of once-broken pairs of pants is the once-broken count of the numbers of pairs of
+pants. -/
+theorem brokenPairOfPantsCount_def :
+    ω.brokenPairOfPantsCount K J Je x y z = ω.onceBrokenCount Je (ω.pairOfPantsCount K J) x y z :=
   (rfl)
+
+/-- **The boundary of a matrix of counts is a once-broken count.** Let `N` be a matrix whose entry
+at `(z, (x, y))` is the number `c x y z` modulo two if `deg x + deg y = deg z + m`, and zero
+otherwise, and let `M_q` be the matrix of the Floer differential of `(H_q, J_q)`. Suppose that
+connecting trajectories between different orbits raise the degree by at least one, and that
+`deg z + m ≤ deg x + deg y` whenever `c x y z ≠ 0`. If `deg x + deg y = deg z + m + 1`, the entry at
+`(z, (x, y))` of `M_∞ N + N (M_0 ⊗ 1 + 1 ⊗ M_1)` is the once-broken count of `c` modulo two. -/
+theorem floerMatrix_mul_add_apply_eq_onceBrokenCount
+    (hM : ∀ r, ∀ x y : ω.periodicOrbitsIn (H r) B, x ≠ y →
+      Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0 →
+        floerDegree (hH r) x + 1 ≤ floerDegree (hH r) y)
+    {c : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
+      ω.periodicOrbitsIn (H inf) B → ℕ} {m : ℤ}
+    (hc : ∀ x y z, c x y z ≠ 0 →
+      floerDegree (hH inf) z + m ≤ floerDegree (hH zero) x + floerDegree (hH one) y)
+    {N : Matrix (ω.periodicOrbitsIn (H inf) B)
+      (ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B) (ZMod 2)}
+    (hN : ∀ x y z, N z (x, y) = if floerDegree (hH zero) x + floerDegree (hH one) y =
+      floerDegree (hH inf) z + m then (c x y z : ZMod 2) else 0)
+    (h : floerDegree (hH zero) x + floerDegree (hH one) y = floerDegree (hH inf) z + m + 1) :
+    (ω.floerMatrix (Je inf) B (hH inf) * N + N * (ω.floerMatrix (Je zero) B (hH zero) ⊗ₖ 1 +
+      1 ⊗ₖ ω.floerMatrix (Je one) B (hH one)) : Matrix _ _ (ZMod 2)) z (x, y) =
+      (ω.onceBrokenCount Je c x y z : ZMod 2) := by
+  have hne {k : ℕ} (hk : (k : ZMod 2) ≠ 0) : k ≠ 0 := by
+    rintro rfl
+    exact hk Nat.cast_zero
+  rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_one_add_one_kronecker_apply,
+    onceBrokenCount]
+  simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
+  refine congr_arg₂ _ (Finset.sum_congr rfl fun z' _ ↦ ?_) (congr_arg₂ _
+    (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
+  all_goals
+    split_ifs with hxy
+    · rw [Nat.cast_mul, floerMatrix_apply, hN]
+      refine ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ ?_
+      have h₁ := left_ne_zero_of_mul h₀
+      have h₂ := right_ne_zero_of_mul h₀
+      -- The factor order differs between the ends; the types pick the right nonvanishing fact.
+      have h₃ := hM _ _ _ hxy (hne ‹_›)
+      have h₄ := hc _ _ _ (hne ‹_›)
+      omega
+    · obtain rfl := not_not.1 hxy
+      simp
+
+omit [DecidableEq (ω.periodicOrbitsIn (H inf) B)] in
+/-- **The boundary of a matrix of degree `-m` has degree `-m - 1`.** If the entry at `(z, (x, y))`
+of `N` vanishes unless `deg x + deg y = deg z + m`, then the entries of `M_∞ N` and
+`N (M_0 ⊗ 1 + 1 ⊗ M_1)` vanish unless `deg x + deg y = deg z + m + 1`. -/
+theorem floerMatrix_mul_apply_eq_zero_and_mul_kronecker_apply_eq_zero {m : ℤ}
+    {N : Matrix (ω.periodicOrbitsIn (H inf) B)
+      (ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B) (ZMod 2)}
+    (hN : ∀ x y z, N z (x, y) ≠ 0 →
+      floerDegree (hH zero) x + floerDegree (hH one) y = floerDegree (hH inf) z + m)
+    (h : floerDegree (hH zero) x + floerDegree (hH one) y ≠ floerDegree (hH inf) z + m + 1) :
+    (ω.floerMatrix (Je inf) B (hH inf) * N) z (x, y) = 0 ∧
+      (N * (ω.floerMatrix (Je zero) B (hH zero) ⊗ₖ 1 + 1 ⊗ₖ ω.floerMatrix (Je one) B (hH one)) :
+        Matrix _ _ (ZMod 2)) z (x, y) = 0 := by
+  rw [mul_kronecker_one_add_one_kronecker_apply, Matrix.mul_apply]
+  refine ⟨Finset.sum_eq_zero fun z' _ ↦ by_contra fun hne ↦ h ?_, ?_⟩
+  · have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne)
+    have h₂ := hN _ _ _ (right_ne_zero_of_mul hne)
+    omega
+  · rw [Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
+    all_goals
+      refine fun w _ ↦ by_contra fun hne ↦ h ?_
+      have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (right_ne_zero_of_mul hne)
+      have h₂ := hN _ _ _ (left_ne_zero_of_mul hne)
+      omega
 
 end Product
 
@@ -350,6 +434,32 @@ theorem hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
   rw [hen] at hnn
   linarith
 
+/-- **The energy of a pair of pants with given ends is bounded.** If the integrated curvature along
+a Floer pair of pants `u` with ends `x_r` is at least `-C`, then the energy of `u` is at most
+`A_{H_0}(x_0) + A_{H_1}(x_1) - A_{H_∞}(x_∞) + C`. -/
+theorem mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
+    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds K J x)
+    (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) :
+    u ∈ ω.floerPairsOfPants K J H B (ω.hamiltonianAction (H zero) (x zero) +
+        ω.hamiltonianAction (H one) (x one) - ω.hamiltonianAction (H inf) (x inf) + C)
+      fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦
+        (x r).val (r.endSign * t) := by
+  obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
+  have huB := mapsTo_of_mem_floerPairsOfPants hE
+  obtain ⟨hint, hen⟩ :=
+    integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPantsWithEnds hKH hH hJt
+      hKs hKt hJ hu
+  refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hE, huB,
+    fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hE, ?_,
+    tendsto_hamiltonianAction_of_mem_floerPairsOfPants hE⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem
+    isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
+      (hJt w hw _ (huB hw)) (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
 /-- **The product respects the action filtrations up to the curvature.** Suppose that the integrated
 curvature of `K` is at least `-C` along every Floer pair of pants in `B`. If the chains `a` and `b`
 are supported on orbits of action at most `α` and `β`, then their product is supported on orbits of
@@ -392,7 +502,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- The sum of the Conley–Zehnder indices of the ends of a pair of pants, read in positive end
 charts, is the sum of the degrees of the inputs minus the degree of the output. -/
-private theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     (hH : ∀ q, Periodic (H q) 1)
     (hL : ∀ q, LipschitzWith (L q) (ω.timeDependentHamiltonianSuspension (H q)))
     (hnd : ∀ q, ∀ y : ℝ → F, Periodic y 1 →
@@ -539,22 +649,18 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
   · rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd, sub_eq_iff_eq_add']
     exact_mod_cast hdeg
   · obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
-    have huB := mapsTo_of_mem_floerPairsOfPants hE
-    obtain ⟨hint, hen⟩ :=
-      integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPantsWithEnds hKH hH
-        hJt (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
-    refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hE, huB,
-      fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hE, ?_,
-      tendsto_hamiltonianAction_of_mem_floerPairsOfPants hE⟩
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem
-      isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
-        (hJt w hw _ (huB hw)) (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
-    exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le (hC u huB)])
+    exact mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds hKH hH hJt
+      (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
+      (neg_le_of_abs_le (hC u (mapsTo_of_mem_floerPairsOfPants hE)))
 
 omit hreg in
 include hregC in
-/-- The degree increases along the connecting trajectories at each end. -/
-private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
+/-- **The degree increases along the connecting trajectories at each end.** Under the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds` on the data on the
+pair of pants, if the linearized operators of the nonstationary connecting trajectories in `B` at
+the ends are surjective, then a nonzero number of connecting trajectories modulo translation from
+`x` to a different orbit `y` gives `deg x + 1 ≤ deg y`. -/
+theorem floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero {r : Puncture}
     {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y)
     (h : Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0) :
     floerDegree (hHs r) x + 1 ≤ floerDegree (hHs r) y := by
@@ -605,32 +711,13 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       (ω.brokenPairOfPantsCount K J Je x y z : ZMod 2) := by
   have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
     rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
-  have hM {r} {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y) :=
-    floerDegree_add_one_le_of_card_ne_zero (hHs := hHs) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc
-      hregC hxy
-  have hN {x y z} := floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero (hHs := hHs)
-    (x := x) (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
-  have hc {m : ℕ} (hm : (m : ZMod 2) ≠ 0) : m ≠ 0 := by
-    rintro rfl
-    exact hm Nat.cast_zero
-  rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_one_add_one_kronecker_apply,
-    brokenPairOfPantsCount]
-  simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
-  refine congr_arg₂ _ (Finset.sum_congr rfl fun z' _ ↦ ?_) (congr_arg₂ _
-    (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
-  all_goals
-    split_ifs with hne
-    · rw [Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-      refine ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ ?_
-      have h₁ := left_ne_zero_of_mul h₀
-      have h₂ := right_ne_zero_of_mul h₀
-      -- The factor order differs between the ends; the types pick the right nonvanishing fact.
-      have h₃ := hM hne (hc ‹_›)
-      have h₄ := hN (hc ‹_›)
-      dsimp only at h₄ ⊢
-      omega
-    · obtain rfl := not_not.1 hne
-      simp
+  rw [brokenPairOfPantsCount_def]
+  exact floerMatrix_mul_add_apply_eq_onceBrokenCount (hH := hHs) (m := Module.finrank ℂ F)
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
+      hnd hKs hKt hJ hJc hregC)
+    (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
+      hKs hKt hJ hJc hreg)
+    (fun _ _ _ ↦ by rw [pairOfPantsMatrix_apply, hn]) h
 
 /-- **The Leibniz rule reduces to a parity of once-broken pairs of pants.** For regular data
 satisfying the assumptions of
@@ -661,19 +748,10 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
       floerDegree (hHs inf) z + Module.finrank ℂ F + 1
   · rw [← CharTwo.add_eq_zero, ← Matrix.add_apply, key h, h0 x y z h]
   · -- In the other degrees both sides vanish.
-    rw [mul_kronecker_one_add_one_kronecker_apply, Matrix.mul_apply, Finset.sum_eq_zero,
-      Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
-    iterate 2
-      refine fun w _ ↦ by_contra fun hne ↦ h ?_
-      have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (right_ne_zero_of_mul hne)
-      have h₂ := floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero
-        (left_ne_zero_of_mul hne)
-      omega
-    refine fun z' _ ↦ by_contra fun hne ↦ h ?_
-    have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne)
-    have h₂ := floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero
-      (right_ne_zero_of_mul hne)
-    omega
+    obtain ⟨h₁, h₂⟩ := floerMatrix_mul_apply_eq_zero_and_mul_kronecker_apply_eq_zero (Je := Je)
+      (hH := hHs) (m := Module.finrank ℂ F) (N := ω.pairOfPantsMatrix K J hHs)
+      (fun _ _ _ hne ↦ hn ▸ floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero hne) h
+    rw [h₁, h₂]
 
 end Regular
 
