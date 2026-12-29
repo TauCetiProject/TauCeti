@@ -94,6 +94,8 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.scalarShiftedForm` (`ContinuousLinearMap.scalarShiftedForm_ofReal`).
 * `ContinuousLinearMap.closedFormOperator_smul_id_smul_innerSL`: along `j = a • id`, the scalar
   form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
+* `ContinuousLinearMap.cauchySeq_iff_tendsto_re_sub_add_of_coercive`: under a shifted coercivity
+  bound, Cauchy sequences of `V` through the form.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re`: if
@@ -146,6 +148,7 @@ public section
 
 noncomputable section
 
+open Filter Topology
 open scoped InnerProductSpace
 
 namespace ContinuousLinearMap
@@ -392,6 +395,31 @@ theorem ker_closedFormOperator_eq_bot_of_coercive (j : V →L[𝕜] H) (hj : Fun
     (closedFormOperator j hj hdense q).ker = ⊥ :=
   ker_closedFormOperator_eq_bot j hj hdense q fun _ hu =>
     InnerProductSpace.eq_zero_of_re_apply_self_nonpos_of_coercive q hc hcoercive (by simp [hu])
+
+/-- **Cauchy sequences through the form.** Let `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with
+`c > 0`, and let `β` be real. A sequence `fₙ` of `V` whose image under `j` is Cauchy is Cauchy in
+`V` exactly when `re (q (fₙ - fₘ) (fₙ - fₘ)) + β * ‖j (fₙ - fₘ)‖ ^ 2 → 0` as `n, m → ∞`. -/
+theorem cauchySeq_iff_tendsto_re_sub_add_of_coercive (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    {c ω : ℝ} (hc : 0 < c) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    {f : ℕ → V} (hf : CauchySeq fun n ↦ j (f n)) (β : ℝ) :
+    CauchySeq f ↔ Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hsub : Tendsto (fun k : ℕ × ℕ ↦ f k.1 - f k.2) atTop (𝓝 0) := by
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simpa only [dist_eq_norm] using cauchySeq_iff_tendsto_dist_atTop_0.1 h
+    have hcont : Continuous fun u ↦ RCLike.re (q u u) + β * ‖j u‖ ^ 2 :=
+      (RCLike.continuous_re.comp (q.continuous.clm_apply continuous_id)).add (by fun_prop)
+    simpa [Function.comp_def] using (hcont.tendsto 0).comp hsub
+  · have hH : Tendsto (fun k : ℕ × ℕ ↦ ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0) := by
+      simpa [dist_eq_norm] using (cauchySeq_iff_tendsto_dist_atTop_0.1 hf).pow 2
+    have hbound := ((h.add (hH.const_mul (ω - β))).const_mul c⁻¹).sqrt
+    rw [mul_zero, add_zero, mul_zero, Real.sqrt_zero] at hbound
+    refine cauchySeq_iff_tendsto_dist_atTop_0.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ ?_)
+      hbound)
+    rw [dist_eq_norm]
+    refine Real.le_sqrt_of_sq_le ((le_inv_mul_iff₀ hc).2 ((hcoercive _).trans_eq ?_))
+    ring
 
 end Coercive
 

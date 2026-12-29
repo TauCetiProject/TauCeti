@@ -22,6 +22,7 @@ can meet the domain only in `0`.
 ## Main declarations
 
 * `LinearPMap.rayleighQuotients`: the set of Rayleigh quotients of `A` on `K`.
+* `LinearPMap.mem_rayleighQuotients_iff`: its elements.
 * `LinearPMap.mem_lowerBounds_rayleighQuotients_iff`: its lower bounds.
 * `TauCeti.mem_lowerBounds_div_norm_sq_iff`: lower bounds of Rayleigh quotients, in homogeneous
   form.
@@ -65,10 +66,17 @@ theorem rayleighQuotients_def (A : E →ₗ.[𝕜] E) (K : Submodule 𝕜 E) :
       (fun x : A.domain ↦ re ⟪A x, (x : E)⟫_𝕜 / ‖(x : E)‖ ^ 2) '' {x | (x : E) ∈ K ∧ (x : E) ≠ 0} :=
   (rfl)
 
+/-- The Rayleigh quotients of `A` on `K` are the numbers `re ⟪A x, x⟫ / ‖x‖ ^ 2` for the nonzero
+vectors `x` of `dom A ∩ K`. -/
+theorem mem_rayleighQuotients_iff {r : ℝ} :
+    r ∈ A.rayleighQuotients K ↔
+      ∃ x : A.domain, (x : E) ∈ K ∧ (x : E) ≠ 0 ∧ re ⟪A x, (x : E)⟫_𝕜 / ‖(x : E)‖ ^ 2 = r := by
+  simp only [rayleighQuotients_def, Set.mem_image, Set.mem_ofPred_eq, and_assoc]
+
 /-- A nonzero vector of `dom A ∩ K` gives a Rayleigh quotient of `A` on `K`. -/
 theorem div_mem_rayleighQuotients {x : A.domain} (hx : (x : E) ∈ K) (h0 : (x : E) ≠ 0) :
     re ⟪A x, (x : E)⟫_𝕜 / ‖(x : E)‖ ^ 2 ∈ A.rayleighQuotients K :=
-  ⟨x, ⟨hx, h0⟩, rfl⟩
+  mem_rayleighQuotients_iff.2 ⟨x, hx, h0, rfl⟩
 
 /-- The set of Rayleigh quotients of `A` grows with the subspace. -/
 @[gcongr]
@@ -79,8 +87,9 @@ theorem rayleighQuotients_mono {K' : Submodule 𝕜 E} (h : K ≤ K') :
 /-- There are no Rayleigh quotients on the zero subspace. -/
 @[simp]
 theorem rayleighQuotients_bot : A.rayleighQuotients ⊥ = ∅ := by
-  rw [rayleighQuotients_def, Set.image_eq_empty, Set.eq_empty_iff_forall_notMem]
-  exact fun x hx ↦ hx.2 ((Submodule.mem_bot 𝕜).1 hx.1)
+  refine Set.eq_empty_iff_forall_notMem.2 fun r hr ↦ ?_
+  obtain ⟨x, hx, h0, -⟩ := mem_rayleighQuotients_iff.1 hr
+  exact h0 ((Submodule.mem_bot 𝕜).1 hx)
 
 /-- A number `t` is a lower bound of the Rayleigh quotients of `A` on `K` exactly when
 `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` for every `x` in `dom A ∩ K`. -/
@@ -94,14 +103,15 @@ to `K`, on the whole of `K`. -/
 theorem rayleighQuotients_restrict_top (hK : ∀ x : A.domain, (x : E) ∈ K → A x ∈ K) :
     (A.restrict hK).rayleighQuotients ⊤ = A.rayleighQuotients K := by
   ext r
+  rw [mem_rayleighQuotients_iff, mem_rayleighQuotients_iff]
   constructor
-  · rintro ⟨x, ⟨-, h0⟩, rfl⟩
+  · rintro ⟨x, -, h0, rfl⟩
     refine ⟨⟨(x : K), (mem_restrict_domain hK).1 x.property⟩,
-      ⟨(x : K).property, fun h ↦ h0 (Subtype.ext h)⟩, ?_⟩
+      (x : K).property, fun h ↦ h0 (Subtype.ext h), ?_⟩
     simp only [Submodule.coe_inner, coe_restrict_apply, Submodule.norm_coe]
-  · rintro ⟨x, ⟨hx, h0⟩, rfl⟩
+  · rintro ⟨x, hx, h0, rfl⟩
     refine ⟨⟨⟨x, hx⟩, (mem_restrict_domain hK).2 x.property⟩,
-      ⟨Submodule.mem_top, fun h ↦ h0 (congrArg Subtype.val h)⟩, ?_⟩
+      Submodule.mem_top, fun h ↦ h0 (congrArg Subtype.val h), ?_⟩
     simp only [Submodule.coe_inner, coe_restrict_apply, ← Submodule.norm_coe]
 
 /-- **A nonzero reducing subspace has Rayleigh quotients.** If `A` is densely defined and `K ≠ 0`

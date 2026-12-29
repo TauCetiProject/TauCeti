@@ -35,7 +35,8 @@ Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vecto
 
 ## Main declarations
 
-* `TauCeti.SemiboundedForm.rayleighQuotients`: the set of Rayleigh quotients of a form on `K`.
+* `TauCeti.SemiboundedForm.rayleighQuotients`: the set of Rayleigh quotients of a form on `K`, with
+  elements `TauCeti.SemiboundedForm.mem_rayleighQuotients_iff`.
 * `TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_iff`: on a reducing subspace, the Rayleigh
   quotients of the form and of its operator have the same lower bounds.
@@ -75,10 +76,17 @@ theorem rayleighQuotients_def (q : SemiboundedForm 𝕜 H) (K : Submodule 𝕜 H
       (fun u : q.domain ↦ re (q.form u u) / ‖(u : H)‖ ^ 2) '' {u | (u : H) ∈ K ∧ (u : H) ≠ 0} :=
   (rfl)
 
+/-- The Rayleigh quotients of `q` on `K` are the numbers `re (q u u) / ‖u‖ ^ 2` for the nonzero
+vectors `u` of the form domain in `K`. -/
+theorem mem_rayleighQuotients_iff {r : ℝ} :
+    r ∈ q.rayleighQuotients K ↔
+      ∃ u : q.domain, (u : H) ∈ K ∧ (u : H) ≠ 0 ∧ re (q.form u u) / ‖(u : H)‖ ^ 2 = r := by
+  simp only [rayleighQuotients_def, Set.mem_image, Set.mem_ofPred_eq, and_assoc]
+
 /-- A nonzero vector of the form domain in `K` gives a Rayleigh quotient of `q` on `K`. -/
 theorem div_mem_rayleighQuotients {u : q.domain} (hu : (u : H) ∈ K) (h0 : (u : H) ≠ 0) :
     re (q.form u u) / ‖(u : H)‖ ^ 2 ∈ q.rayleighQuotients K :=
-  ⟨u, ⟨hu, h0⟩, rfl⟩
+  mem_rayleighQuotients_iff.2 ⟨u, hu, h0, rfl⟩
 
 /-- The set of Rayleigh quotients of `q` grows with the subspace. -/
 @[gcongr]
@@ -89,8 +97,9 @@ theorem rayleighQuotients_mono {K' : Submodule 𝕜 H} (h : K ≤ K') :
 /-- There are no Rayleigh quotients on the zero subspace. -/
 @[simp]
 theorem rayleighQuotients_bot : q.rayleighQuotients ⊥ = ∅ := by
-  rw [rayleighQuotients_def, Set.image_eq_empty, Set.eq_empty_iff_forall_notMem]
-  exact fun u hu ↦ hu.2 ((Submodule.mem_bot 𝕜).1 hu.1)
+  refine Set.eq_empty_iff_forall_notMem.2 fun r hr ↦ ?_
+  obtain ⟨u, hu, h0, -⟩ := mem_rayleighQuotients_iff.1 hr
+  exact h0 ((Submodule.mem_bot 𝕜).1 hu)
 
 /-- A number `t` is a lower bound of the Rayleigh quotients of `q` on `K` exactly when
 `t * ‖u‖ ^ 2 ≤ re (q u u)` for every `u` of the form domain in `K`. -/
@@ -115,8 +124,8 @@ theorem bddBelow_rayleighQuotients (q : SemiboundedForm 𝕜 H) (K : Submodule �
 /-- The Rayleigh quotients of the represented operator are Rayleigh quotients of the form. -/
 theorem rayleighQuotients_operator_subset (hd : Dense (q.domain : Set H)) (K : Submodule 𝕜 H) :
     (q.operator hd).rayleighQuotients K ⊆ q.rayleighQuotients K := by
-  rw [LinearPMap.rayleighQuotients_def]
-  rintro _ ⟨x, ⟨hx, h0⟩, rfl⟩
+  intro r hr
+  obtain ⟨x, hx, h0, rfl⟩ := LinearPMap.mem_rayleighQuotients_iff.1 hr
   have h := div_mem_rayleighQuotients (q := q) (K := K)
     (u := ⟨x, q.domain_operator_le hd x.property⟩) hx h0
   rwa [form_eq_inner_operator] at h

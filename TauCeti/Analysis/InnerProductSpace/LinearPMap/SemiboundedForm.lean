@@ -446,28 +446,10 @@ theorem tendsto_re_form_sub_add_iff_cauchySeq {f : ℕ → q.domain} {x : H}
     Tendsto (fun p : ℕ × ℕ ↦ re (q.form (f p.1 - f p.2) (f p.1 - f p.2)) +
         β * ‖((f p.1 - f p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0) ↔
       CauchySeq fun n ↦ q.toFormSpace hα (f n) := by
-  have hH (c : ℝ) : Tendsto (fun p : ℕ × ℕ ↦
-      c * ‖((f p.1 - f p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0) := by
-    simpa [dist_eq_norm] using
-      ((cauchySeq_iff_tendsto_dist_atTop_0.1 hfx.cauchySeq).pow 2).const_mul c
-  -- The squared distance in the form space is the condition with `α` in place of `β`.
-  have hsq (p : ℕ × ℕ) : dist (q.toFormSpace hα (f p.1)) (q.toFormSpace hα (f p.2)) ^ 2 =
-      re (q.form (f p.1 - f p.2) (f p.1 - f p.2)) +
-        α * ‖((f p.1 - f p.2 : q.domain) : H)‖ ^ 2 := by
-    rw [dist_eq_norm, ← map_sub, norm_toFormSpace_sq]
-  rw [cauchySeq_iff_tendsto_dist_atTop_0]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' := (h.add (hH (α - β))).sqrt
-    rw [add_zero, Real.sqrt_zero] at h'
-    refine h'.congr fun p ↦ ?_
-    rw [← Real.sqrt_sq dist_nonneg, hsq]
-    congr 1
-    ring
-  · have h' := (h.pow 2).add (hH (β - α))
-    rw [zero_pow two_ne_zero, add_zero] at h'
-    refine h'.congr fun p ↦ ?_
-    rw [hsq]
-    ring
+  have h := ContinuousLinearMap.cauchySeq_iff_tendsto_re_sub_add_of_coercive (q.inclusion hα)
+    (q.formCLM hα) one_pos (q.norm_sq_le_re_formCLM_add hα) (f := fun n ↦ q.toFormSpace hα (f n))
+    (by simpa only [inclusion_toFormSpace] using hfx.cauchySeq) β
+  simpa only [← map_sub, formCLM_toFormSpace, inclusion_toFormSpace] using h.symm
 
 /-- **A closed form through sequences of a form core: the domain.** Let the subspace `D` of the
 domain of a closed form `q` be dense in a form space, and let `β` be real. A vector `x` lies in the

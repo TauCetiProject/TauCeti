@@ -188,9 +188,7 @@ theorem incl_x_notMem_domain : incl WeightedPair.x ∉ diagSucc.domain := by
 domain. -/
 theorem dense_preimage_domain : Dense {u | incl u ∈ diagSucc.domain} := by
   rw [← closedFormOperator_eq_diagSucc, domain_closedFormOperator]
-  refine dense_preimage_closedFormDomain incl injective_k form (z := ((0 : ℝ) : ℂ)) ?_
-  have h := isUnit_continuousLinearMapOfBilin_shiftedForm incl one_pos le_rfl form_coercive
-  rwa [← scalarShiftedForm_ofReal] at h
+  exact dense_preimage_closedFormDomain_of_coercive incl injective_k one_pos form_coercive
 
 /-! ### A line that does not reduce the operator -/
 
@@ -204,8 +202,8 @@ private theorem incl_x_ne_zero : incl WeightedPair.x ≠ 0 := by
 `diagSucc` has no Rayleigh quotients on it. -/
 theorem rayleighQuotients_span_incl_x :
     diagSucc.rayleighQuotients (ℂ ∙ incl WeightedPair.x) = ∅ := by
-  rw [rayleighQuotients_def, image_eq_empty, eq_empty_iff_forall_notMem]
-  rintro x ⟨hx, h0⟩
+  refine eq_empty_iff_forall_notMem.2 fun r hr ↦ ?_
+  obtain ⟨x, hx, h0, -⟩ := mem_rayleighQuotients_iff.1 hr
   exact h0 (Submodule.disjoint_def.1
     (Submodule.disjoint_span_singleton_of_notMem incl_x_notMem_domain) _ x.property hx)
 
@@ -225,8 +223,9 @@ theorem formRayleighQuotients_span_incl_x :
     (Submodule.mem_span_singleton_self (R := ℂ) (incl WeightedPair.x)) incl_x_ne_zero
   rw [innerSL_apply_apply, inner_self_eq_norm_sq, norm_x_sq, norm_incl_x_sq] at hx
   refine Subset.antisymm ?_ (singleton_subset_iff.2 hx)
-  rw [formRayleighQuotients_def, ← norm_x_sq, ← norm_incl_x_sq]
-  rintro _ ⟨u, ⟨hu, h0⟩, rfl⟩
+  rw [← norm_x_sq, ← norm_incl_x_sq]
+  intro r hr
+  obtain ⟨u, hu, h0, rfl⟩ := mem_formRayleighQuotients_iff.1 hr
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hu
   obtain rfl : a • WeightedPair.x = u := injective_k (by rw [_root_.map_smul, ha])
   have ha0 : ‖a‖ ^ 2 ≠ 0 := by
@@ -323,7 +322,7 @@ theorem sInf_formRayleighQuotients_evenSpan :
     sInf (formRayleighQuotients incl form evenSpan) = 2 := by
   have : Nontrivial evenSpan := ⟨⟨evenBasis 0, 0, evenBasis.orthonormal.ne_zero 0⟩⟩
   rw [sInf_formRayleighQuotients_eq_rayleighBottom incl injective_k denseRange_k
-    form_eq_star one_pos form_coercive
+    one_pos form_coercive
     (by rw [closedFormOperator_eq_diagSucc]; exact isReducing_evenSpan),
     closedFormOperator_eq_diagSucc]
   refine (isReducing_evenSpan.isLeast_rayleighBottom isSelfAdjoint_diagSucc
