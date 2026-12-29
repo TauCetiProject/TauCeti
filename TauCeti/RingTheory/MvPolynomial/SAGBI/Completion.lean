@@ -612,15 +612,12 @@ initial algebra is required. -/
 theorem exists_degree_mem_closure (h : m.IsFairSAGBISequence c)
     {f : MvPolynomial σ k} (hf : f ∈ Algebra.adjoin k (Set.range (c 0))) :
     ∃ N : ℕ, m.degree f ∈ AddSubmonoid.closure (Set.range fun i ↦ m.degree (c N i)) := by
-  obtain rfl | hf0 := eq_or_ne f 0
-  · exact ⟨0, by simp⟩
   rw [Algebra.adjoin_range_eq_range_aeval] at hf
   obtain ⟨P, rfl⟩ := hf
   exact exists_degree_aeval_mem_closure_of_step
     (fun hPδ htop ↦ by
       obtain ⟨M, -, P', hP'P, hlt⟩ := h.exists_stage_aeval_eq_support_lt hPδ htop
       exact ⟨M, P', hP'P, hlt⟩)
-    hf0
 
 /-- For any fair SAGBI completion sequence, the supremum over all stages of the monoids generated
 by the stages' leading exponents is the full leading-exponent monoid of `k[c 0]`. -/

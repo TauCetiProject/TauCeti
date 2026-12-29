@@ -278,11 +278,7 @@ theorem exists_mem_support_degree_rename_toLex_pluckerEval_eq_and_leadingCoeff_e
       (hlin.symm ▸ injOn_pluckerDiagonalWeight_isPluckerChainExponent.mono
         ((mem_restrictSupport_iff R).1 hr)) hr0
   refine ⟨e₀, he₀, by simpa only [Function.comp_def, hlin] using hdeg, ?_⟩
-  have hprod : (e₀.prod fun v k ↦
-      _root_.MonomialOrder.lex.leadingCoeff
-        (rename toLex (maximalMinor R (pluckerVar.symm v))) ^ k) = 1 :=
-    Finset.prod_eq_one fun v _ ↦ by dsimp only; rw [(hmon v).leadingCoeff_eq_one, one_pow]
-  simpa only [hprod, mul_one] using hlc
+  simpa only [_root_.MonomialOrder.prod_leadingCoeff_pow_eq_one fun v _ ↦ hmon v, mul_one] using hlc
 
 /-- For `d ≠ 0` and nonzero `r` supported on chain exponents,
 `rename toLex (pluckerEval R n d r) ≠ 0`. -/

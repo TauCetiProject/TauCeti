@@ -58,9 +58,10 @@ the images of the generators of the Lazard ring in a polynomial ring.
   `MonomialOrder.toWithBotSyn_withBotDegree_add_of_ne`,
   `MonomialOrder.toWithBotSyn_withBotDegree_sub_of_ne`: comparison of `WithBot` degree with
   `degree`, and the `WithBot` degree of a sum or difference of distinct `WithBot` degrees.
-* `MonomialOrder.withBotDegree_sub_lt_iff`, `MonomialOrder.degree_sub_lt_iff`: if `q` has degree
-  at most that of `f` and the same coefficient at `m.degree f`, then `f - q` has smaller `WithBot`
-  degree than `f` iff `f ≠ 0`, and smaller degree than `f` iff `m.degree f ≠ 0`.
+* `MonomialOrder.withBotDegree_sub_lt_iff`, `MonomialOrder.degree_sub_lt_iff`,
+  `MonomialOrder.degree_ne_zero_of_sub_ne_zero`: if `q` has degree at most that of `f` and the
+  same coefficient at `m.degree f`, then `f - q` has smaller `WithBot` degree than `f` iff `f ≠ 0`,
+  and smaller degree than `f` iff `m.degree f ≠ 0` (which holds whenever `f - q ≠ 0`).
 * `MonomialOrder.degree_monomial_sub_monomial_of_lt`, `leadingCoeff_monomial_sub_monomial_of_lt`:
   if `w ≺ u` and `c ≠ 0`, then `c X^u - d X^w` has leading exponent `u`, leading coefficient `c`.
 * `MonomialOrder.exists_monic_monomial_sub_monomial_sub_C`: if `X^d` does not divide `X^e`, because
@@ -123,6 +124,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   `MonomialOrder.coeff_aeval_monomial_one_linearCombination`,
   `MonomialOrder.degree_aeval_monomial_one_of_prod_ne_zero`,
   `MonomialOrder.leadingCoeff_aeval_monomial_one_of_prod_ne_zero`,
+  `MonomialOrder.prod_leadingCoeff_pow_eq_one`,
+  `MonomialOrder.prod_leadingCoeff_pow_mem_nonZeroDivisors`,
   `MonomialOrder.monic_aeval_monomial_one`, `MonomialOrder.degree_aeval_monomial_one`: leading
   exponents and coefficients of `∏ i, c i ^ w i`, in particular for monic families and nonzero
   families without zero divisors.
@@ -136,8 +139,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading coefficient and nonvanishing of `aeval c P` for `P ≠ 0`.
 * `MonomialOrder.algebraicIndependent_of_injective_linearCombination_degree`,
   `MonomialOrder.algebraicIndependent_of_degree_eq_single`: families with non-zero-divisor leading
-  coefficients and injective leading-exponent map — in particular families `yᵢ` with leading
-  monomial `Xᵢ` — are algebraically independent.
+  coefficients and injective leading-exponent map — in particular, over a ring without zero
+  divisors, families `yᵢ` with leading monomial `Xᵢ` — are algebraically independent.
 -/
 
 public section
@@ -247,13 +250,23 @@ has strictly smaller leading exponent than `f` if and only if `m.degree f ≠ 0`
 theorem degree_sub_lt_iff [CommRing R] {f q : MvPolynomial σ R}
     (hq : m.degree q ≼[m] m.degree f) (hqf : q.coeff (m.degree f) = m.leadingCoeff f) :
     m.degree (f - q) ≺[m] m.degree f ↔ m.degree f ≠ 0 := by
-  refine ⟨fun h hf ↦ by simp only [hf, map_zero] at h; exact not_lt_bot h, fun hf ↦ ?_⟩
-  refine lt_of_le_of_ne (m.degree_sub_le.trans (max_le le_rfl hq)) fun heq ↦ ?_
-  have hfq : f - q ≠ 0 := m.ne_zero_of_degree_ne_zero ((m.toSyn.injective heq).trans_ne hf)
-  have hmem := m.degree_mem_support hfq
-  rw [m.toSyn.injective heq, mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, hqf, leadingCoeff,
-    sub_self] at hmem
-  exact hmem rfl
+  refine ⟨fun h hf ↦ (m.zero_le _).not_gt (by rwa [hf, map_zero] at h), fun hf ↦ ?_⟩
+  have hlt := (m.withBotDegree_sub_lt_iff hq hqf).2 (m.ne_zero_of_degree_ne_zero hf)
+  rcases (m.withBotDegree_lt_withBotDegree_iff _ _).1 hlt with h | ⟨h0, -⟩
+  · exact h
+  · rw [h0, degree_zero, map_zero, m.toSyn_lt_iff_ne_zero]
+    exact (map_ne_zero_iff m.toSyn m.toSyn.injective).2 hf
+
+/-- If `q` has degree at most that of `f` and the same coefficient of `X^(deg f)`, then
+`f - q ≠ 0` forces `m.degree f ≠ 0`. -/
+theorem degree_ne_zero_of_sub_ne_zero [CommRing R] {f q : MvPolynomial σ R}
+    (hq : m.degree q ≼[m] m.degree f) (hqf : q.coeff (m.degree f) = m.leadingCoeff f)
+    (hfq : f - q ≠ 0) : m.degree f ≠ 0 := by
+  intro hf
+  have hq0 : m.degree q = 0 :=
+    m.toSyn.injective (le_antisymm (hf ▸ hq) (m.toSyn_monotone _root_.zero_le))
+  have hlc : m.leadingCoeff q = m.leadingCoeff f := by rw [leadingCoeff, hq0, ← hf, hqf]
+  exact hfq (by rw [m.eq_C_of_degree_eq_zero hf, m.eq_C_of_degree_eq_zero hq0, hlc, sub_self])
 
 /-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading exponent `u`. -/
 theorem degree_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
@@ -275,11 +288,10 @@ theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [CommRing R] [Non
       o.degree (monomial d 1 - monomial e b - C c) = d := by
   classical
   obtain ⟨m⟩ := MonomialOrder.nonempty_of_small.{u} (σ := σ)
-  let w : σ → ℕ := fun j ↦ if j = i then 1 else 0
+  let w : σ → ℕ := Pi.single i 1
   let o : MonomialOrder.{u, u} σ := m.weightRefinement w
-  have hw (u : σ →₀ ℕ) : Finsupp.weight w u = u i := by
-    simp [w, Finsupp.weight_apply, Finsupp.sum, eq_comm]
-  have hed : e ≺[o] d := m.weightRefinement_lt_of_weight_lt w (by rwa [hw, hw])
+  have hed : e ≺[o] d := m.weightRefinement_lt_of_weight_lt w
+    (by rwa [Finsupp.weight_single_one_apply, Finsupp.weight_single_one_apply])
   have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed
   have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e b) := by
     rw [o.degree_C, hdeg, map_zero, o.toSyn_lt_iff_ne_zero]
@@ -1003,8 +1015,8 @@ theorem leadingCoeff_aeval_monomial_one_of_prod_ne_zero {w : ι →₀ ℕ}
   rw [leadingCoeff, degree_aeval_monomial_one_of_prod_ne_zero hw,
     coeff_aeval_monomial_one_linearCombination]
 
-/-- Substituting nonzero polynomials into a coefficient-one monomial adds their leading
-exponents, with the multiplicities prescribed by the monomial. -/
+/-- Over a semiring without zero divisors, if `b i ≠ 0` for every `i ∈ u.support`, then
+`aeval b (monomial u 1)` has leading exponent `∑ i, u i • m.degree (b i)`. -/
 theorem degree_aeval_monomial_one_of_ne_zero (m : MonomialOrder σ) [NoZeroDivisors R]
     {b : ι → MvPolynomial σ R} {u : ι →₀ ℕ} (hb : ∀ i ∈ u.support, b i ≠ 0) :
     m.degree (aeval b (monomial u (1 : R))) = Finsupp.linearCombination ℕ (m.degree ∘ b) u := by
@@ -1012,6 +1024,19 @@ theorem degree_aeval_monomial_one_of_ne_zero (m : MonomialOrder σ) [NoZeroDivis
   · simp [Finsupp.linearCombination_apply, Finsupp.sum]
   exact degree_aeval_monomial_one_of_prod_ne_zero <| Finset.prod_ne_zero_iff.2 fun i hi ↦
     pow_ne_zero _ (m.leadingCoeff_ne_zero_iff.2 (hb i hi))
+
+/-- For a family `c` whose members on `w.support` are monic, `∏ i, m.leadingCoeff (c i) ^ w i`
+equals `1`. -/
+theorem prod_leadingCoeff_pow_eq_one {w : ι →₀ ℕ} (hc : ∀ i ∈ w.support, m.Monic (c i)) :
+    (w.prod fun i k ↦ m.leadingCoeff (c i) ^ k) = 1 :=
+  Finset.prod_eq_one fun i hi ↦ by dsimp only; rw [(hc i hi).leadingCoeff_eq_one, one_pow]
+
+/-- If `m.leadingCoeff (c i)` is a non-zero-divisor for every `i ∈ w.support`, then so is
+`∏ i, m.leadingCoeff (c i) ^ w i`. -/
+theorem prod_leadingCoeff_pow_mem_nonZeroDivisors {w : ι →₀ ℕ}
+    (hc : ∀ i ∈ w.support, m.leadingCoeff (c i) ∈ nonZeroDivisors R) :
+    (w.prod fun i k ↦ m.leadingCoeff (c i) ^ k) ∈ nonZeroDivisors R :=
+  Submonoid.prod_mem _ fun i hi ↦ pow_mem (hc i hi) _
 
 /-- The image of the monomial `Y^w` under the substitution of polynomials monic on `w.support` is
 monic. -/
@@ -1027,11 +1052,8 @@ theorem degree_aeval_monomial_one {w : ι →₀ ℕ} (hc : ∀ i ∈ w.support,
       Finsupp.linearCombination ℕ (fun i ↦ m.degree (c i)) w := by
   rcases subsingleton_or_nontrivial R with _ | _
   · simp [Finsupp.linearCombination_apply, Finsupp.sum]
-  refine degree_aeval_monomial_one_of_prod_ne_zero ?_
-  have hprod : (w.prod fun i k ↦ m.leadingCoeff (c i) ^ k) = 1 :=
-    Finset.prod_eq_one fun i hi ↦ by dsimp only; rw [(hc i hi).leadingCoeff_eq_one, one_pow]
-  rw [hprod]
-  exact one_ne_zero
+  exact degree_aeval_monomial_one_of_prod_ne_zero
+    (by rw [prod_leadingCoeff_pow_eq_one hc]; exact one_ne_zero)
 
 open scoped Classical in
 /-- Write `A w = ∑ i, w i • m.degree (c i)`. If every exponent `w` of `P` satisfies `A w ≼ e`,
@@ -1094,9 +1116,8 @@ theorem exists_mem_support_degree_aeval_eq_and_leadingCoeff_eq {P : MvPolynomial
       exact absurd (hinj hw_supp hw₀ hw_eq) hne
     · rw [Finset.mem_filter] at hnot
       exact absurd ⟨hw₀, rfl⟩ hnot
-  have hprod : (w₀.prod fun i k ↦ m.leadingCoeff (c i) ^ k) ∈ nonZeroDivisors R :=
-    Submonoid.prod_mem _ fun i hi ↦
-      pow_mem (hc i ((mem_vars_iff_mem_support i).2 ⟨w₀, hw₀, hi⟩)) _
+  have hprod := prod_leadingCoeff_pow_mem_nonZeroDivisors fun i hi ↦
+    hc i ((mem_vars_iff_mem_support i).2 ⟨w₀, hw₀, hi⟩)
   have hmem : A w₀ ∈ (aeval c P).support := by
     rw [mem_support_iff, hcoeff, ne_eq, mul_right_mem_nonZeroDivisors_eq_zero_iff hprod]
     exact mem_support_iff.1 hw₀
@@ -1113,17 +1134,18 @@ theorem aeval_ne_zero_of_injOn_linearCombination_degree {P : MvPolynomial ι R}
     (hinj : Set.InjOn (Finsupp.linearCombination ℕ fun i ↦ m.degree (c i)) ↑P.support)
     (hP : P ≠ 0) : aeval c P ≠ 0 := by
   obtain ⟨w, hw, -, hlc⟩ := exists_mem_support_degree_aeval_eq_and_leadingCoeff_eq hc hinj hP
-  have hprod : (w.prod fun i k ↦ m.leadingCoeff (c i) ^ k) ∈ nonZeroDivisors R :=
-    Submonoid.prod_mem _ fun i hi ↦
-      pow_mem (hc i ((mem_vars_iff_mem_support i).2 ⟨w, hw, hi⟩)) _
+  have hprod := prod_leadingCoeff_pow_mem_nonZeroDivisors fun i hi ↦
+    hc i ((mem_vars_iff_mem_support i).2 ⟨w, hw, hi⟩)
   intro h
   rw [h, leadingCoeff_zero, eq_comm, mul_right_mem_nonZeroDivisors_eq_zero_iff hprod] at hlc
   exact mem_support_iff.1 hw hlc
 
 end Substitution
 
-/-- The substituted value of a coefficient-one binomial relation of a monic family vanishes
-or has leading exponent strictly below the common exponent of its two terms. -/
+/-- If `b i` is monic for every `i ∈ u.support` and every `i ∈ v.support`, and
+`∑ i, u i • m.degree (b i) = ∑ i, v i • m.degree (b i)`, then
+`aeval b (monomial u 1 - monomial v 1)` either vanishes or has leading exponent strictly below
+this common exponent. -/
 theorem aeval_monomial_sub_monomial_eq_zero_or_degree_lt [CommRing R]
     {ι : Type*} {b : ι → MvPolynomial σ R} {u v : ι →₀ ℕ}
     (hu : ∀ i ∈ u.support, m.Monic (b i)) (hv : ∀ i ∈ v.support, m.Monic (b i))
@@ -1141,15 +1163,16 @@ theorem aeval_monomial_sub_monomial_eq_zero_or_degree_lt [CommRing R]
   rcases eq_or_ne (aeval b (monomial u (1 : R) - monomial v 1)) 0 with hz | hn
   · exact Or.inl hz
   · right
-    have hR : Nontrivial R := by
-      by_contra h
-      rw [not_nontrivial_iff_subsingleton] at h
-      exact hn (Subsingleton.elim _ _)
-    have hlt := (m.withBotDegree_sub_lt_iff (le_of_eq (congrArg m.toSyn hdeg.symm)) (by
+    have hle : m.degree (aeval b (monomial v (1 : R))) ≼[m]
+        m.degree (aeval b (monomial u (1 : R))) := le_of_eq (congrArg m.toSyn hdeg.symm)
+    have hcoeff : (aeval b (monomial v (1 : R))).coeff (m.degree (aeval b (monomial u (1 : R)))) =
+        m.leadingCoeff (aeval b (monomial u (1 : R))) := by
       simpa only [leadingCoeff, ← hdeg] using
-        hmv.leadingCoeff_eq_one.trans hmu.leadingCoeff_eq_one.symm)).2 hmu.ne_zero
-    rw [← map_sub, m.withBotDegree_lt_withBotDegree_iff_of_ne_zero _ hn] at hlt
-    simpa only [degree_aeval_monomial_one hu, Function.comp_def] using hlt
+        hmv.leadingCoeff_eq_one.trans hmu.leadingCoeff_eq_one.symm
+    have hsub : aeval b (monomial u (1 : R)) - aeval b (monomial v (1 : R)) ≠ 0 := by
+      rwa [← map_sub]
+    simpa only [← map_sub, degree_aeval_monomial_one hu, Function.comp_def] using
+      (m.degree_sub_lt_iff hle hcoeff).2 (m.degree_ne_zero_of_sub_ne_zero hle hcoeff hsub)
 
 /-- **Algebraic independence from leading exponents.** Over a commutative ring, if every `c i` has
 non-zero-divisor leading coefficient and the leading-exponent map `w ↦ ∑ i, w i • m.degree (c i)`
@@ -1168,8 +1191,6 @@ algebraically independent. -/
 theorem algebraicIndependent_of_degree_eq_single [CommRing R] [NoZeroDivisors R]
     {y : σ → MvPolynomial σ R}
     (hy : ∀ i, m.degree (y i) = Finsupp.single i 1) : AlgebraicIndependent R y := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact algebraicIndependent_iff_injective_aeval.2 fun _ _ _ ↦ Subsingleton.elim _ _
   refine m.algebraicIndependent_of_injective_linearCombination_degree (fun i ↦ ?_) ?_
   · have hy0 : y i ≠ 0 := m.ne_zero_of_degree_ne_zero (by rw [hy]; simp)
     exact mem_nonZeroDivisors_of_ne_zero (m.leadingCoeff_ne_zero_iff.2 hy0)
