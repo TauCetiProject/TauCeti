@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Isonormal
-import Mathlib.MeasureTheory.Constructions.Projective
+public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
-import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.Probability.Malliavin.Cylinder
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
@@ -28,6 +24,8 @@ approximated in `L²` by linear combinations of Wick powers.
 ## Main results
 
 * `TauCeti.IsIsonormal.memLp_exp`: `exp (W h)` lies in `Lᵖ` for every finite `p`.
+* `TauCeti.IsIsonormal.inner_wVec_ae_eq`: a linear function of `(W k₁, …, W kₙ)` is almost surely
+  a value of `W`.
 * `TauCeti.IsIsonormal.ae_eq_zero_of_forall_integral_mul_exp_eq_zero`: a functional `X` of `W`
   such that every product `X exp (W h)` is integrable with `E[X exp (W h)] = 0` vanishes almost
   surely.
@@ -84,6 +82,14 @@ theorem memLp_exp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ �
   rw [← ENNReal.ofReal_toReal hp, memLp_exp_iff_integrable_exp_mul (ENNReal.toReal_pos hp0 hp)]
   exact (hW.hasLaw h).integrable_comp (integrable_exp_mul_gaussianReal p.toReal)
 
+/-- A linear function of the vector `(W (k i))ᵢ` is almost surely a value of `W`:
+`⟪u, (W (k i))ᵢ⟫ = W (∑ᵢ uᵢ kᵢ)`. -/
+theorem inner_wVec_ae_eq {ι : Type*} [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
+    (u : EuclideanSpace ℝ ι) :
+    (fun ω ↦ ⟪u, wVec W k ω⟫) =ᵐ[P] W (∑ i, u i • k i) := by
+  filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u k] with ω hω
+  simp [hω, PiLp.inner_apply, mul_comm]
+
 /-- Two finite measures absolutely continuous with respect to `P`, such that every `exp (W h)` is
 integrable against the first and has the same integral against both, have the same image under
 every finite vector `(W k₁, …, W kₙ)`. -/
@@ -96,9 +102,7 @@ private theorem map_wVec_eq (hW : IsIsonormal W P) {ρ₁ ρ₂ : Measure Ω} [I
   have hV := hW.measurable_wVec k
   -- Along `wVec W k`, the exponential `exp ⟪u, ·⟫` is `exp (W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin (u : EuclideanSpace ℝ ι) : (fun ω ↦ exp ⟪u, wVec W k ω⟫) =ᵐ[P]
-      fun ω ↦ exp (W (∑ i, u i • k i) ω) := by
-    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u k] with ω hω
-    simp [hω, PiLp.inner_apply, mul_comm]
+      fun ω ↦ exp (W (∑ i, u i • k i) ω) := (hW.inner_wVec_ae_eq k u).fun_comp exp
   refine Measure.ext_of_integral_exp_inner_eq (.of_forall fun u ↦ ?_) (.of_forall fun u ↦ ?_)
   · rw [integrable_map_measure (by fun_prop) hV.aemeasurable]
     simpa only [Function.comp_def] using (hint _).congr (h₁.ae_eq (hlin u)).symm
@@ -220,10 +224,8 @@ theorem ae_eq_zero_of_forall_integral_mul_cexp_eq_zero (hW : IsIsonormal W P) {X
   -- Along the finite vector, `exp (i ⟪·, u⟫)` is `exp (i W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin : (fun ω ↦ Complex.exp (⟪wVec W (fun i : I ↦ (i : H)) ω, u⟫ * Complex.I)) =ᵐ[P]
       fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I) := by
-    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ u fun i : I ↦ (i : H)]
-      with ω hω
-    rw [hω]
-    simp [PiLp.inner_apply]
+    filter_upwards [hW.inner_wVec_ae_eq (fun i : I ↦ (i : H)) u] with ω hω
+    rw [real_inner_comm, hω]
   set E : Ω → ℂ := fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I)
   have hE : AEStronglyMeasurable E P :=
     (by have := hW.measurable (∑ i, u i • (i : H)); fun_prop : Measurable E).aestronglyMeasurable

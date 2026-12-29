@@ -91,6 +91,12 @@ theorem wickExp_def (W : H → Ω → ℝ) (h : H) (ω : Ω) :
     wickExp W h ω = exp (W h ω - ‖h‖ ^ 2 / 2) := by
   rw [wickExp]
 
+/-- The Wick exponential of `h` is the multiple `exp (-‖h‖² / 2)` of `exp (W h)`. -/
+theorem wickExp_eq_smul (W : H → Ω → ℝ) (h : H) :
+    wickExp W h = exp (-(‖h‖ ^ 2 / 2)) • fun ω ↦ exp (W h ω) := by
+  ext ω
+  rw [wickExp_def, Pi.smul_apply, smul_eq_mul, ← exp_add, neg_add_eq_sub]
+
 /-- Wick exponentials are positive. -/
 theorem wickExp_pos (W : H → Ω → ℝ) (h : H) (ω : Ω) : 0 < wickExp W h ω := by
   rw [wickExp_def]
@@ -123,8 +129,8 @@ theorem measurable_wickExp (hW : IsIsonormal W P) (h : H) : Measurable (wickExp 
 /-- Wick exponentials have moments of all finite orders. -/
 theorem memLp_wickExp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (wickExp W h) p P := by
-  convert (hW.memLp_exp h hp).const_mul (exp (-(‖h‖ ^ 2 / 2))) using 2 with ω
-  rw [wickExp_def, ← exp_add, neg_add_eq_sub]
+  rw [wickExp_eq_smul]
+  exact (hW.memLp_exp h hp).const_smul _
 
 /-- Wick exponentials have mean one. -/
 theorem integral_wickExp (hW : IsIsonormal W P) (h : H) : ∫ ω, wickExp W h ω ∂P = 1 := by
