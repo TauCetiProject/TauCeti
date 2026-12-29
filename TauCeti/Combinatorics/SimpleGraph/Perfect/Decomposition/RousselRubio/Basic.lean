@@ -262,7 +262,7 @@ variable {p : G.Walk u v} {q : G.Walk s t}
 /-! ### Odd intervals between consecutive marks -/
 
 private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hsub : q.IsSubwalk p) (ho : Odd q.length) (ha : a ∉ p.support) (hb : b ∉ p.support)
+    (hsub : q.IsSubwalk p) (ho : Odd q.length)
     (hab : Gᶜ.Adj a b) (hua : G.Adj u a) (hub : G.Adj u b) (hva : G.Adj v a)
     (hvb : G.Adj v b) (hsa : G.Adj s a) (htb : G.Adj t b)
     (hna : ∀ w ∈ q.support, G.Adj w a → w = s)
@@ -278,7 +278,10 @@ private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
     rw [mem_support_iff_eq_or_mem_interior, hi, Set.mem_ofPred_eq] at hw
     exact hw.imp_right Or.symm
   have hlen : 3 ≤ p.length := by have := ho.pos; omega
-  refine ⟨hl ▸ ho.add_even even_two, hlen, by omega, ha, hb, hab, ?_, ?_⟩
+  have hne : p.length ≠ 2 := by omega
+  refine ⟨hl ▸ ho.add_even even_two, hlen, by omega,
+    fun h ↦ hne (hp.length_eq_two_of_mem_support h hua hva),
+    fun h ↦ hne (hp.length_eq_two_of_mem_support h hub hvb), hab, ?_, ?_⟩
   · intro w hw
     rw [← hs]
     exact ⟨fun h ↦ (hcover w hw).imp_right fun h' ↦ h'.imp_left fun hq ↦ hna w hq h,
@@ -289,7 +292,7 @@ private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
       by rintro (rfl | rfl | rfl) <;> assumption⟩
 
 private theorem exists_common_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
-    (hX : G.IsIndepSet X) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hX : G.IsIndepSet X)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x)
     (hn : ¬(Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b))
     (hsub : q.IsSubwalk p) (ho : Odd q.length)
@@ -301,7 +304,7 @@ private theorem exists_common_of_odd_interval (hG : G.IsBerge) (hp : p.IsInduced
   obtain ⟨b, hb, htb⟩ := ht
   have hab : a ≠ b := by rintro rfl; exact h a ha hsa htb
   obtain ⟨hodd, hlen, hleap⟩ := hG.leap_of_odd_interval hp hsub ho
-    (fun hw ↦ hdis _ hw ha) (fun hw ↦ hdis _ hw hb) ⟨hab, hX ha hb hab⟩
+    ⟨hab, hX ha hb hab⟩
     (hu _ ha) (hu _ hb) (hv _ ha) (hv _ hb) hsa htb (by
       intro w hw hwa
       by_contra hws
@@ -365,7 +368,7 @@ private theorem even_card_seenEdges_interval (hG : G.IsBerge) (hp : p.IsInducedP
   · rw [seenEdges_eq_empty_of_interval hq.isPath hi (by rintro h; simp [h] at he)]
     simp [he]
   obtain ⟨x, hx, hsx, htx⟩ :=
-    hG.exists_common_of_odd_interval hp hX hdis hu hv hn hsub ho hs ht hi
+    hG.exists_common_of_odd_interval hp hX hu hv hn hsub ho hs ht hi
   have hl : q.length = 1 := by
     have hmod := Nat.odd_iff.mp ho
     by_contra hn

@@ -163,13 +163,17 @@ private theorem exists_edge_missing (hp : p.IsPath)
   intro w hw
   exact (eq_or_ne w a).elim (fun e ↦ e ▸ h) fun hn ↦ hadj w ⟨hw, hn⟩
 
+private theorem disjoint_of_length_ne_two (hp : p.IsInducedPath) (hl : p.length ≠ 2)
+    (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w) : ∀ w ∈ p.support, w ∉ X :=
+  fun w hw hx ↦ hl (hp.length_eq_two_of_mem_support hw (hu w hx) (hv w hx))
+
 private theorem odd_antipath (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : 3 ≤ p.length)
-    (hdis : ∀ w ∈ p.support, w ∉ X)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w)
     (hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z)
     (hq : q.IsInducedPath) (hlq : 2 ≤ q.length) (hs : ∀ w ∈ q.support, w ∈ X)
     (ha : (p.completeEdges (X \ {a})).Nonempty)
     (hb : (p.completeEdges (X \ {b})).Nonempty) : Odd q.length := by
+  have hdis := disjoint_of_length_ne_two hp (by omega) hu hv
   by_contra! he
   obtain ⟨i, hil, hia⟩ := exists_edge_missing hp.isPath hdis hi ha
   obtain ⟨j, hjl, hjb⟩ := exists_edge_missing hp.isPath hdis hi hb
@@ -260,7 +264,6 @@ private theorem exception_of_extra_edge (hG : G.IsBerge) (hp : p.IsInducedPath)
 
 private theorem exception_of_deletions (hG : G.IsBerge) (hp : p.IsInducedPath)
     (hf : X.Finite) (hc : (Gᶜ.induce X).Preconnected) (hn : ¬G.IsIndepSet X)
-    (hdis : ∀ w ∈ p.support, w ∉ X)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w)
     (hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z)
     (hl : 3 ≤ p.length) (hem : p.completeEdges X = ∅)
@@ -276,13 +279,14 @@ private theorem exception_of_deletions (hG : G.IsBerge) (hp : p.IsInducedPath)
     Set.sdiff_subset (by grind) (by grind))
   have hb' := ih (X \ {b}) (by grind) (hq.preconnected_induce_of_longest hlq hs hmax hc
     Set.sdiff_subset (by grind) (by grind))
-  have ho := hG.odd_antipath hp hl hdis hu hv hi hq hlq hs
+  have ho := hG.odd_antipath hp hl hu hv hi hq hlq hs
     (Finset.card_pos.mp ha'.pos) (Finset.card_pos.mp hb'.pos)
   have hab' := ih (X \ {a, b}) (by grind) (hq.preconnected_induce_of_longest hlq hs hmax hc
     Set.sdiff_subset (Set.Subset.refl _) fun _ _ _ _ hz hu hv ↦
       hG.compl.exists_mem_interior_adj hq ho (by have := Nat.odd_iff.mp ho; omega) hz hu hv)
   obtain ⟨e, he, h₁, h₂⟩ := p.exists_extra_completeEdge hab hem ha' hb' hab'
-  exact hG.exception_of_extra_edge hp hdis hu hv hq hlq hs ho he h₁ h₂
+  refine hG.exception_of_extra_edge hp ?_ hu hv hq hlq hs ho he h₁ h₂
+  exact disjoint_of_length_ne_two hp (by omega) hu hv
 
 /-! ### Induction on the set and the path -/
 
@@ -310,7 +314,7 @@ private theorem parity_finite (hG : G.IsBerge) {X : Set V} {u v : V} {p : G.Walk
         have := Nat.odd_iff.mp ho
         omega
       apply hn
-      apply hG.exception_of_deletions hp hf hc hX hdis hu hv hi hl hem
+      apply hG.exception_of_deletions hp hf hc hX hu hv hi hl hem
       intro Y hY hconn
       have hpar := hG.parity_finite (hf.subset hY.1) hconn hp
         (fun w hw h ↦ hdis w hw (hY.1 h)) (fun w hw ↦ hu w (hY.1 hw))
@@ -362,15 +366,16 @@ theorem rousselRubio_parity (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
 
 /-- **Roussel–Rubio lemma** (Chudnovsky, Robertson, Seymour and Thomas,
 *The strong perfect graph theorem*, 2.1). An odd induced path with both ends
-complete to a disjoint anticonnected set has a complete edge, a leap for a
+complete to an anticonnected set has a complete edge, a leap for a
 path of length at least five, or the odd antipath exception at length three. -/
 theorem rousselRubio (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
-    (hp : p.IsInducedPath) (ho : Odd p.length) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hp : p.IsInducedPath) (ho : Odd p.length)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w) :
     (p.completeEdges X).Nonempty ∨
     (5 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) ∨
     (p.length = 3 ∧ ∃ q : Gᶜ.Walk p.snd p.penultimate,
       q.IsInducedPath ∧ Odd q.length ∧ q.interior ⊆ X) := by
+  have hdis := disjoint_of_length_ne_two hp (by have := Nat.odd_iff.mp ho; omega) hu hv
   rcases hG.rousselRubio_parity hc hp hdis hu hv with h | ⟨_, hl, a, ha, b, hb, h⟩ | h
   · exact .inl (Finset.card_pos.mp
       (Nat.not_even_iff_odd.mp (h.not.mpr (Nat.not_even_iff_odd.mpr ho))).pos)

@@ -155,6 +155,14 @@ theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPat
   rw [image, image] at h
   exact h
 
+/-- An induced path containing a common neighbour of its ends has length two. -/
+theorem IsInducedPath.length_eq_two_of_mem_support {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hw : w ∈ p.support) (hu : G.Adj u w) (hv : G.Adj v w) : p.length = 2 := by
+  obtain ⟨i, rfl, hi⟩ := mem_support_iff_exists_getVert.mp hw
+  have := (hp.adj_getVert_iff_succ (Nat.zero_le _) hi).mp (by simpa using hu)
+  have := (hp.adj_getVert_iff_succ le_rfl hi).mp (by simpa using hv)
+  omega
+
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
 to a new vertex `w` with no other neighbour on the path gives an induced path. -/
 theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj v w)
