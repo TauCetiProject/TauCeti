@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.H
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 public import TauCeti.NumberTheory.HeckeRing.InvariantsAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The double coset of `τ_{w,j}`
@@ -43,6 +44,11 @@ an integral `B` and `ker Ā = U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)`
 
 The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn.minusculeDiag`).
 
+## Main definitions
+
+* `TauCeti.tauHeckeRing`: the element `τ_{w,j}` of the Hecke ring of `(K(𝔑), GU⁺)`, for a chosen
+  uniformizer.
+
 ## Main results
 
 * `TauCeti.isCosetSystem_heckeElement`: the cosets `g_U K(𝔑)` are distinct and fill
@@ -57,6 +63,10 @@ The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn
 * `Representation.asAlgebraHom_tauHecke_apply_eq_invariantsAction`: on `K(𝔑)`-fixed vectors
   `τ_{w,j}` acts as its basis element in the Hecke ring of `(K(𝔑), GU⁺)`
   (`HeckeCosetModule.invariantsAction`).
+* `TauCeti.tauHeckeRing_eq_single`: `τ_{w,j}` in the Hecke ring is the basis element of
+  `K(𝔑) g_{w,j} K(𝔑)` for every uniformizer and `j ≤ n`, when `𝔑` lies neither in `w` nor in a place
+  above the conjugate of the place of `K₀` below `w`; `TauCeti.tauHeckeRing_eq_zero_of_lt`: it is
+  `0` for `j > n`.
 
 ## References
 
@@ -73,6 +83,11 @@ which descends from grh-lean (https://github.com/lsernau/grh-lean). That project
 `τ_{w,j}` maps `K(𝔑)`-fixed vectors to `K(𝔑)`-fixed vectors
 (`New.Variety.heckeSum_mem_heckeAlgebra`); the decomposition of the double coset is new here,
 adapting the retraction argument of that proof.
+
+`TauCeti.tauHeckeRing` corresponds to the elements `New.Variety.tauHecke` of the Hecke algebra used
+in `New.Variety.OccursInWeight` (`grh/src/Lib/Shimura/Transfer/Lefschetz.lean` of
+https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -80,7 +95,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField DoubleCoset
   TauCeti.finiteAdelicUnitaryGroup HeckeRing.GLn IsLocalRing Module
-open scoped NumberField.AdeleRing
+open scoped HeckeCosetModule NumberField.AdeleRing
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {K₀ : Type*} [Field K₀] [NumberField K₀] [Algebra K₀ E]
@@ -195,6 +210,81 @@ theorem coe_mapDomain_coeff_tauHecke (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑 �
     Finset.sum_coe_sort _ fun U ↦ Finsupp.single (heckeElement K₀ hw π j (γ U)) (1 : S),
     tauHecke_def, MonoidAlgebra.coeff_sum]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single]
+
+/-! ### The element `τ_{w,j}` of the Hecke ring -/
+
+section HeckeRing
+
+variable [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀] (S : Type*) [Semiring S]
+
+variable (K₀ 𝔑) in
+/-- The element **`τ_{w,j}` of the Hecke ring** of the pair `(K(𝔑), GU⁺)` at a split place `w`,
+for a uniformizer `ϖ` of `𝒪_w` chosen once and for all: the basis element of the double coset
+`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`, `η_j = diag(ϖ 1_j, 1_{n - j})`, for `j ≤ n`, and `0` for `j > n`.
+When `𝔑` lies neither in `w` nor in a place of `E` above the conjugate of the place of `K₀` below
+`w`, in particular at a safe place (`TauCeti.IsSafePlace`), it does not depend on the uniformizer
+(`TauCeti.tauHeckeRing_eq_single`). -/
+def tauHeckeRing (n : ℕ) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) (j : ℕ) :
+    𝕋 (unitarySimilitudesPlus E (Fin n)) (similitudePrincipalLevel E (Fin n) 𝔑) S :=
+  let h := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec
+  if j ≤ n then
+    HeckeCosetModule.single S (HeckeCoset.mk _ _
+      ⟨heckeElement K₀ hw h.choose j (minusculeDiag h.choose n j),
+        heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw h.choose_spec.2 n j⟩) 1
+  else 0
+
+variable (K₀ 𝔑) in
+/-- **The chosen uniformizer of `τ_{w,j}`**: for some uniformizer `ϖ` of `𝒪_w`, with image `π`,
+`τ_{w,j}` in the Hecke ring is the basis element of `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)` for `j ≤ n` and
+`0` for `j > n`. -/
+theorem exists_tauHeckeRing_eq (n : ℕ) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (j : ℕ) :
+    ∃ (ϖ : w.adicCompletionIntegers E) (_ : Irreducible ϖ) (π : (w.adicCompletion E)ˣ)
+      (hπ : algebraMap _ (w.adicCompletion E) ϖ = π),
+      tauHeckeRing K₀ 𝔑 S n hw j = if j ≤ n then
+        HeckeCosetModule.single S (HeckeCoset.mk _ _ ⟨heckeElement K₀ hw π j (minusculeDiag π n j),
+          heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩) 1
+      else 0 :=
+  let h := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec
+  ⟨_, h.choose_spec.1, h.choose, h.choose_spec.2, rfl⟩
+
+variable (K₀ 𝔑) in
+/-- **`τ_{w,j} = 0` in the Hecke ring for `j > n`**, as in the group ring
+(`TauCeti.tauHecke_eq_zero_of_lt`). -/
+@[simp]
+theorem tauHeckeRing_eq_zero_of_lt {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) {j : ℕ}
+    (hj : n < j) : tauHeckeRing K₀ 𝔑 S n hw j = 0 := by
+  obtain ⟨_, _, _, _, e⟩ := exists_tauHeckeRing_eq K₀ 𝔑 S n hw j
+  rw [e, ite_eq_right hj.not_ge]
+
+variable (K₀) in
+/-- **`τ_{w,j}` in the Hecke ring does not depend on the uniformizer**: when `𝔑` lies neither in `w`
+nor in a place of `E` above the conjugate of the place of `K₀` below `w`, in particular at a safe
+place (`TauCeti.IsSafePlace`), it is, for every uniformizer `ϖ` of `𝒪_w` with image `π` and
+`j ≤ n`, the basis element of `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. For another uniformizer `ϖ u` the
+representative changes by the element of `u`, which lies in `K(𝔑)`. The condition at all places
+above the conjugate is needed, as `c_w` depends on `π` at each of them. -/
+theorem tauHeckeRing_eq_single {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal)
+    {ϖ : w.adicCompletionIntegers E} (hϖ : Irreducible ϖ) {π : (w.adicCompletion E)ˣ}
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n) :
+    tauHeckeRing K₀ 𝔑 S n hw j =
+      HeckeCosetModule.single S (HeckeCoset.mk _ _ ⟨heckeElement K₀ hw π j (minusculeDiag π n j),
+        heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩) 1 := by
+  obtain ⟨ϖ', hϖ', π', hπ', e⟩ := exists_tauHeckeRing_eq K₀ 𝔑 S n hw j
+  obtain ⟨u, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible _ hϖ' hϖ
+  obtain rfl : π = π' * Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u :=
+    Units.ext (by simp [← hπ, ← hπ'])
+  rw [e, ite_eq_left hj]
+  congr 1
+  exact (HeckeCoset.eq_iff.2 (doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨1, one_mem _, _,
+    heckeElement_minusculeDiag_mem_similitudePrincipalLevel hw h𝔑 h𝔑' u j,
+    (heckeElement_minusculeDiag_mul hw _ _ n j).trans (by rw [one_mul])⟩))).symm
+
+end HeckeRing
 
 end TauCeti
 

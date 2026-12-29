@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.InvariantRelation
 import TauCeti.Logic.Function.Rigidity
 import Mathlib.Algebra.Group.Action.Prod
 import Mathlib.Data.Nat.Bits
@@ -910,20 +910,11 @@ theorem ncard_orbit_stabilizerChain_four :
   rw [orbit_stabilizerChain_four, Set.ncard_coe_finset]
   decide +kernel
 
-private def commonDegFour (x : Fin 276) : ℕ :=
-  (Finset.univ.filter fun y : Fin 276 ↦
-    adj 1 y && adj 2 y && adj 3 y && adj 4 y && adj x y).card
-
-private theorem commonDegFour_apply_of_mem_stabilizerChain {g : Equiv.Perm (Fin 276)}
+private theorem commonNeighborCount_adj_apply {g : Equiv.Perm (Fin 276)}
     (hg : g ∈ Co3.stabilizerChain basePoint 5) (x : Fin 276) :
-    commonDegFour (g x) = commonDegFour x := by
-  let f : Fin 276 → Bool := fun y ↦ adj 1 y && adj 2 y && adj 3 y && adj 4 y && adj (g x) y
-  have hf (y : Fin 276) :
-      f (g y) = (adj 1 y && adj 2 y && adj 3 y && adj 4 y && adj x y) := by
-    simp only [f, adj_of_mem_stabilizerChain hg 1 (by decide),
-      adj_of_mem_stabilizerChain hg 2 (by decide), adj_of_mem_stabilizerChain hg 3 (by decide),
-      adj_of_mem_stabilizerChain hg 4 (by decide), adj_apply_of_mem_stabilizerChain hg (by decide)]
-  simpa only [commonDegFour, hf] using (TauCeti.card_filter_comp_perm f g true).symm
+    commonNeighborCount adj [1, 2, 3, 4] (g x) = commonNeighborCount adj [1, 2, 3, 4] x :=
+  commonNeighborCount_apply (adj_apply_of_mem_stabilizerChain hg (by decide))
+    (by simp [apply_eq_of_mem_stabilizerChain hg]) x
 
 private def sixthOrbitWords : List ℕ :=
   [1, 3033, 8109, 192858, 148939, 1017, 420947, 113578, 96945, 38441, 44260, 759, 9611, 24237,
@@ -940,13 +931,13 @@ theorem orbit_stabilizerChain_five :
       (({5, 21, 26, 48, 83, 105, 111, 112, 183, 197, 200, 215, 220, 259, 261, 262} :
         Finset (Fin 276)) : Set (Fin 276)) :=
   orbit_eq_of_invariant_list
-    (fun x ↦ (adj 1 x, adj 2 x, adj 3 x, adj 4 x, commonDegFour x))
+    (fun x ↦ (adj 1 x, adj 2 x, adj 3 x, adj 4 x, commonNeighborCount adj [1, 2, 3, 4] x))
     (sixthOrbitWords.map (word stabGenA stabGenB))
     (fun _ hg ↦ by
       simp only [Equiv.Perm.smul_def, adj_of_mem_stabilizerChain hg 1 (by decide),
         adj_of_mem_stabilizerChain hg 2 (by decide), adj_of_mem_stabilizerChain hg 3 (by decide),
         adj_of_mem_stabilizerChain hg 4 (by decide),
-        commonDegFour_apply_of_mem_stabilizerChain hg])
+        commonNeighborCount_adj_apply hg])
     (by simp only [Finset.mem_coe]; decide +kernel)
     (fun g hg ↦ by
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hg
