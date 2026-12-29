@@ -15,11 +15,14 @@ For a submonoid `S` of a commutative monoid `M`, the congruence `S.quotientCon` 
 if `x * a = y * b` for some `a` and `b` in `S`. It is the smallest congruence relating every element
 of `S` to `1` (`Submonoid.quotientCon_le_iff`), so its quotient is the cokernel of the inclusion of
 `S` in the category of commutative monoids: a homomorphism that is trivial on `S` factors through it
-by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`.
+by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`. If every element of `M` has an inverse up to
+`S`, the quotient is a group.
 
 ## Main definitions
 
 * `Submonoid.quotientCon`, `AddSubmonoid.quotientAddCon`: the congruence defined by a submonoid.
+* `Submonoid.quotientCommGroup`, `AddSubmonoid.quotientAddCommGroup`: the quotient by a submonoid is
+  a group if every element has an inverse up to the submonoid.
 -/
 
 public section
@@ -80,5 +83,24 @@ quotient, if and only if it vanishes on `S`. -/]
 theorem quotientCon_le_ker_iff {N : Type*} [MulOneClass N] {f : M →* N} :
     S.quotientCon ≤ Con.ker f ↔ S ≤ MonoidHom.mker f := by
   simp [quotientCon_le_iff, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_mker]
+
+variable (S) in
+/-- The quotient of a commutative monoid by a submonoid `S` is a group if every element has an
+inverse up to `S`. The inverse is chosen; it is determined by `eq_inv_of_mul_eq_one_left`. -/
+@[to_additive
+  /-- The quotient of an additive commutative monoid by a submonoid `S` is a group if every
+element has a negative up to `S`. The negative is chosen; it is determined by
+`eq_neg_of_add_eq_zero_left`. -/]
+noncomputable abbrev quotientCommGroup (h : ∀ x, ∃ y, x * y ∈ S) :
+    CommGroup S.quotientCon.Quotient :=
+  have hinv (x : S.quotientCon.Quotient) : ∃ y, y * x = 1 := by
+    induction x using Con.induction_on with | H x =>
+    obtain ⟨y, hy⟩ := h x
+    refine ⟨y, ?_⟩
+    rw [← Con.coe_mul, mul_comm, ← Con.coe_one, Con.eq]
+    exact quotientCon_one_of_mem hy
+  { inv x := (hinv x).choose
+    inv_mul_cancel x := (hinv x).choose_spec
+    mul_comm := mul_comm }
 
 end Submonoid

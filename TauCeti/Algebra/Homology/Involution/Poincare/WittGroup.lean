@@ -55,10 +55,12 @@ that `L`, `Q` and their duals are finitely generated projective, which holds for
 
 * `TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.exists_boundary_eq_ofForm`: the Poincaré
   complex of a form with a Lagrangian is a boundary.
-* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.exists_isMetabolic_orthogonalSum`: a form
-  whose Poincaré complex is a boundary becomes metabolic after adding a metabolic form.
+* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.exists_isMetabolic_orthogonalSum`: for
+  an invertible coefficient, a form whose Poincaré complex is a boundary becomes metabolic after
+  adding a metabolic form.
 * `TauCeti.ModuleWithInvolution.SymmetricWittGroup.toShortSymmetricLGroup_surjective` and
-  `TauCeti.ModuleWithInvolution.SymmetricWittGroup.toShortSymmetricLGroup_injective`.
+  `TauCeti.ModuleWithInvolution.SymmetricWittGroup.toShortSymmetricLGroup_injective`: for an
+  invertible coefficient, the homomorphism is bijective.
 
 ## References
 
@@ -91,39 +93,11 @@ section Lagrangian
 variable {P : ModuleCat.{v} R} [Module.Finite R P] [Module.Projective R P]
   {b : P ≃ₗ[R] J.FormDual P} (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
 
-omit [Module.Finite R P] [Module.Projective R P] in
-/-- The inverse form of `b` vanishes on the functionals which vanish on a Lagrangian. -/
-private lemma inverseForm_restrict_eq_zero {N : Submodule R P} (hN : IsLagrangian b.toLinearMap N) :
-    J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ J.formDualMap N.mkQ = 0 := by
-  ext f g
-  have hf : b.symm (J.formDualMap N.mkQ f) ∈ N := (hN.mem_iff _).2 fun y hy ↦ by
-    simp [(Submodule.Quotient.mk_eq_zero N).2 hy]
-  simp [(Submodule.Quotient.mk_eq_zero N).2 hf]
-
-omit [Module.Finite R P] [Module.Projective R P] in
-include hb in
-/-- For a Lagrangian `N` and a retraction `r : P → N`, the inverse form of `b` restricts to a
-nonsingular pairing of `DN`, included in `DP` by `r`, with `D(P ⧸ N)`. -/
-private lemma bijective_inverseForm_restrict {N : Submodule R P}
-    (hN : IsLagrangian b.toLinearMap N) {r : P →ₗ[R] N} (hr : r ∘ₗ N.subtype = LinearMap.id) :
-    Function.Bijective (J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ
-      J.formDualMap r) := by
-  have h : J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ J.formDualMap r =
-      J.formDualEval (P ⧸ N) ∘ₗ N.mkQ ∘ₗ b.symm.toLinearMap ∘ₗ J.formDualMap r := by
-    ext; simp
-  obtain ⟨U, hU⟩ := hN.isComplemented
-  let s : (P ⧸ N) →ₗ[R] P := U.subtype ∘ₗ (N.quotientEquivOfIsCompl U hU).toLinearMap
-  have hs : N.mkQ ∘ₗ s = LinearMap.id :=
-    LinearMap.ext (N.quotientEquivOfIsCompl U hU).symm_apply_apply
-  rw [h, LinearMap.coe_comp]
-  exact (J.formDualEval_bijective_of_comp_eq_id s _ hs
-    (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective)).comp (hN.bijective_mkQ_comp hr)
-
-/-- **A form with a Lagrangian is a boundary.** If `N` is a Lagrangian of `b`, then the Poincaré
-complex of `b` is the boundary of a Poincaré pair on the quotient map `P → P ⧸ N`, placed in degree
-`0`. -/
+/-- **A form with a Lagrangian is a boundary.** If `b` has a Lagrangian, then the Poincaré complex
+of `b` is the boundary of a Poincaré pair. -/
 theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLinearMap N) :
     ∃ X : J.SymmetricPoincarePair 0, X.boundary = ofForm P b hb := by
+  -- The pair is on the quotient map `P → P ⧸ N`, placed in degree `0`.
   obtain ⟨U, hU⟩ := hN.isComplemented
   let r : P →ₗ[R] N := N.projectionOnto U hU
   have hr : r ∘ₗ N.subtype = LinearMap.id := by ext; simp [r]
@@ -134,10 +108,10 @@ theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLin
   obtain ⟨η, hη⟩ := (J.exists_homologyδ_eq_iff (J.formDualComplexMap (S.map π)) (m := 0 + 1) rfl
     (ofForm P b hb).form).2 <| by
       refine (homologyMap_ofForm_form hb π).trans ?_
-      simp only [π, ModuleCat.hom_ofHom, inverseForm_restrict_eq_zero hN]
+      simp only [π, ModuleCat.hom_ofHom, hN.inverseForm_comp_formDualMap_mkQ]
       rw [singleFormClass_zero, map_zero]
   refine ⟨⟨ofForm P b hb, S.obj Q, fun i hi ↦ isZero_single_obj_X _ _ _ _ (by omega),
-    finite_single_obj_X _ _ _, projective_single_obj_X _ _ _, S.map π, η, hη, ?_⟩, rfl⟩
+    fun _ ↦ inferInstance, fun _ ↦ inferInstance, S.map π, η, hη, ?_⟩, rfl⟩
   -- The dual of `N → P → P ⧸ N`, in degree `0`, is split by the dual of `r`.
   let σ₀ : (ShortComplex.mk (ModuleCat.ofHom N.subtype) π
       (ModuleCat.hom_ext (LinearMap.exact_subtype_mkQ N).linearMap_comp_eq_zero)).Splitting :=
@@ -147,17 +121,29 @@ theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLin
   let σ : (ShortComplex.mk (J.formDualComplexMap (S.map π))
       (J.formDualComplexMap (S.map (ModuleCat.ofHom N.subtype))) _).Splitting :=
     (σ₀.map S).op.map J.formDualComplexFunctor
+  -- By definition a functor maps the section of a splitting to that of the image, and the section
+  -- of the opposite of a splitting is its retraction, here `r`.
   have hσ : σ.s = J.formDualComplexMap (S.map (ModuleCat.ofHom r)) := rfl
   refine (isRelativePoincare_iff_of_splitting σ rfl η).2 ?_
+  -- Pulling back along the duals of `r` and `π` commutes with the identification of the dual of a
+  -- module in degree `0` with its coefficient dual in degree `0`.
+  have hcomp : J.pairingComplexMap (J.formDualComplexSingleIso P).hom
+        (J.formDualComplexSingleIso P).hom ≫
+      J.pairingComplexMap (J.formDualComplexMap (S.map (ModuleCat.ofHom r)))
+        (J.formDualComplexMap (S.map π)) =
+      J.pairingComplexMap (S.map (ModuleCat.ofHom (J.formDualMap r)))
+        (S.map (ModuleCat.ofHom (J.formDualMap N.mkQ))) ≫
+          J.pairingComplexMap (J.formDualComplexSingleIso _).hom
+            (J.formDualComplexSingleIso Q).hom := by
+    rw [← pairingComplexMap_comp, ← pairingComplexMap_comp]
+    exact congrArg₂ _ (J.formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom _)
+      (J.formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom _)
   rw [hη, hσ, ofForm_form, symmetricPairingHomologyForget_homologyMap, ← AddCommGrpCat.comp_apply,
-    ← homologyMap_comp, ← pairingComplexMap_comp,
-    formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom,
-    formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom, pairingComplexMap_comp,
-    homologyMap_comp, AddCommGrpCat.comp_apply]
+    ← homologyMap_comp, hcomp, homologyMap_comp, AddCommGrpCat.comp_apply]
   exact (isNonsingularPairing_homologyMap_iff (.ofIso (J.formDualComplexSingleIso _))
     (.ofIso (J.formDualComplexSingleIso _)) _).2
       ((isNonsingularPairing_homologyMap_singleFormClass_iff _ _ _ _).2
-        (bijective_inverseForm_restrict hb hN hr))
+        (hN.bijective_inverseForm_comp hb hr))
 
 end Lagrangian
 
@@ -203,20 +189,20 @@ private lemma relativeCycle_equations {g : K' ⟶ K} (hK : ∀ i, i ≠ 0 → Is
     have h₂ := hc 2 (p := -1) (q := -1) (by simp) x y
     rw [hg, symmetricPairingComplex_d_coeff_succ_apply (by simp) 1 ψ (p' := -2) (q' := -2)
       (by simp) (by simp) (by simp), hd, hd] at h₂
-    simp only [Int.reduceNeg, Nat.cast_ofNat, Int.reduceAdd, map_zero, zero_apply,
-      Int.negOnePow_neg, Int.negOnePow_one, Nat.reduceAdd, smul_zero,
-      Int.negOnePow_even 2 even_two, add_zero, Nat.cast_one, Int.cast_ofNat_Int, even_two,
-      Even.neg_pow, one_pow, mul_neg, mul_one, neg_neg, Units.neg_smul, one_smul, smul_neg,
-      smul_add, zero_add, add_neg_eq_zero] at h₂
-    simpa using h₂.symm
+    have h₂' : (J.symmetricPairingCoeff K' 1 1).hom ψ (-1) (-1) ⟨by simp⟩ x y -
+        J ((J.symmetricPairingCoeff K' 1 1).hom ψ (-1) (-1) ⟨by simp⟩ y x) = 0 := by
+      simpa [Int.negOnePow_even 2 even_two, sub_eq_add_neg] using h₂
+    rw [formTranspose_apply, sub_eq_zero.1 h₂']
   · have h₁ := hc 1 (p := 0) (q := -1) (by simp) x q
     rw [hg, symmetricPairingComplex_d_coeff_succ_apply (by simp) 0 ψ (p' := -1) (q' := -2)
       (by simp) (by simp) (by simp), hd] at h₁
-    simp only [Int.reduceNeg, Int.cast_ofNat_Int, Int.reduceAdd, map_zero, Int.negOnePow_neg,
-      Int.negOnePow_one, Nat.reduceAdd, smul_zero, zero_add, Units.neg_smul, one_smul,
-      CharP.cast_eq_zero, add_zero, pow_one, mul_neg, mul_one, neg_zero, Int.negOnePow_zero,
-      neg_smul, smul_add, smul_neg, neg_neg] at h₁
-    linear_combination (norm := module) -h₁
+    have h₁' : J ((J.symmetricPairingCoeff K' 1 0).hom ψ (-1) 0 ⟨by simp⟩ q x) -
+        (J.symmetricPairingCoeff K' 1 1).hom ψ (-1) (-1) ⟨by simp⟩ ((K'.d 0 (-1)).hom x) q -
+          (J.symmetricPairingCoeff K' 1 0).hom ψ 0 (-1) ⟨by simp⟩ x q = 0 := by
+      rw [← h₁]
+      simp
+      abel
+    exact (sub_eq_zero.1 h₁').symm
   · have h₀ := hc 0 (p := 0) (q := 0) (by simp) x y
     rw [symmetricPairingComplex_d_coeff_zero_apply ψ (p' := -1) (q' := -1) (by simp)
       (by simp) (by simp)] at h₀
@@ -261,9 +247,10 @@ private lemma exists_dualityCycle {g : K' ⟶ K} (hK : IsZero (K.X 1))
 /-- **A relative Poincaré structure in dimension one, on elements.** Let `g : K' ⟶ K` be a map from
 a complex in degrees `0` and `-1` to one in degree `0`, and let `z = (φ, ψ)` be a relative symmetric
 cycle whose class satisfies the relative Poincaré condition. With `β = φ₀`, `s = ψ₀` in degrees
-`(-1, 0)` and `ω = ψ₁`, the four statements are the hypotheses of `exists_isLagrangian_prodForm`:
-the symmetry of `ω`, the equation satisfied by the cycle, and the injectivity and surjectivity of
-the duality map on homology. -/
+`(-1, 0)` and `ω = ψ₁`, the four statements are the symmetry of `ω`, the equation satisfied by the
+cycle, and the injectivity and surjectivity of the duality map on homology. The last three are the
+hypotheses `h₀`, `h₁` and `h₂` of `exists_isLagrangian_prodForm`; the first makes the metabolic form
+of `-ω` symmetric. -/
 private lemma exists_lagrangianData {g : K' ⟶ K} (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
     (hK' : ∀ i, i ≠ 0 → i ≠ -1 → IsZero (K'.X i))
     (z : (J.relativeSymmetricPairingComplex g).cycles 1)
@@ -358,11 +345,12 @@ private lemma exists_symmetricFormClass_eq_homologyδ {g : K' ⟶ K}
 
 end Boundary
 
-/-- **The Lagrangian of a pair.** Let `β` be a nonsingular form on `P`, and let `g : L → P`,
-`d : L → Q`, `s : Q → DL` and `ω : Q → DQ` be linear maps. If `x ↦ (g x, (d x, J (s(·)(x))))` is
-isotropic for the sum of `β` and the metabolic form of `-ω` (`h₀`), contains its orthogonal (`h₁`),
-and every functional on `L` is given by pairing with an element of `P × (Q × DQ)` (`h₂`), then its
-range is a Lagrangian. -/
+/-- **The Lagrangian of a pair.** Let `β` be a nonsingular pairing on `P`, let `Q` be a reflexive
+module, let `L` be a module such that `DL` is projective, and let `g : L → P`, `d : L → Q`,
+`s : Q → DL` and `ω : Q → DQ` be linear maps. If the range of `x ↦ (g x, (d x, J (s(·)(x))))` is
+isotropic for the sum of `β` and the metabolic form of `-ω` (`h₀`) and contains its orthogonal
+(`h₁`), and every functional on `L` is given by pairing with an element of `P × (Q × DQ)` (`h₂`),
+then this sum has a Lagrangian. -/
 private lemma exists_isLagrangian_prodForm {P Q L : Type*} [AddCommGroup P] [Module R P]
     [AddCommGroup Q] [Module R Q] [AddCommGroup L] [Module R L] [Module.Projective R (J.FormDual L)]
     (hQ : Function.Bijective (J.formDualEval Q)) (β : P ≃ₗ[R] J.FormDual P) (g : L →ₗ[R] P)
@@ -378,6 +366,7 @@ private lemma exists_isLagrangian_prodForm {P Q L : Type*} [AddCommGroup P] [Mod
         β x.1 (g y) + s x.2.1 y + (x.2.2 (d y) - ω x.2.1 (d y)) := by
     simp [j]
     abel
+  -- The Lagrangian is the range of `j`.
   refine ⟨_, isLagrangian_range j (fun x ↦ ⟨fun hx ↦ ?_, ?_⟩) fun h ↦ ?_⟩
   · obtain ⟨y, hy₁, hy₂, hy₃⟩ := h₁ x.1 x.2.1 (ω x.2.1 - x.2.2) fun v ↦ by
       have := hj x v
@@ -406,25 +395,33 @@ namespace NonsingularSymmetricForm
 
 /-- The **zero-dimensional symmetric Poincaré complex** of a nonsingular symmetric form, with the
 underlying module in degree `0`. -/
-abbrev toPoincareComplex (X : J.NonsingularSymmetricForm) : J.SymmetricPoincareComplex 0 :=
+def toPoincareComplex (X : J.NonsingularSymmetricForm) : J.SymmetricPoincareComplex 0 :=
   ofForm X.carrier X.form X.formTranspose_form
 
 variable (X Y : J.NonsingularSymmetricForm)
 
+/-- The Poincaré complex of a form in terms of
+`TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.ofForm`. -/
+theorem toPoincareComplex_def :
+    X.toPoincareComplex = ofForm X.carrier X.form X.formTranspose_form :=
+  (rfl)
+
 /-- The Poincaré complexes of two forms are isometric if and only if the forms are. -/
 theorem isIsometric_toPoincareComplex_iff :
     SymmetricPoincareComplex.IsIsometric X.toPoincareComplex Y.toPoincareComplex ↔
-      IsIsometric X Y :=
-  SymmetricPoincareComplex.isIsometric_iff.trans <|
-    (exists_iso_ofForm_ofForm_iff _ _).trans isIsometric_iff.symm
+      IsIsometric X Y := by
+  rw [toPoincareComplex_def, toPoincareComplex_def]
+  exact SymmetricPoincareComplex.isIsometric_iff.trans
+    ((exists_iso_ofForm_ofForm_iff _ _).trans isIsometric_iff.symm)
 
 /-- The Poincaré complex of an orthogonal sum is isometric to the orthogonal sum of the Poincaré
 complexes. -/
 theorem isIsometric_toPoincareComplex_orthogonalSum :
     SymmetricPoincareComplex.IsIsometric
       (X.toPoincareComplex.orthogonalSum Y.toPoincareComplex)
-      (X.orthogonalSum Y).toPoincareComplex :=
-  SymmetricPoincareComplex.isIsometric_iff.2 (exists_iso_orthogonalSum_ofForm _ _)
+      (X.orthogonalSum Y).toPoincareComplex := by
+  rw [toPoincareComplex_def, toPoincareComplex_def, toPoincareComplex_def]
+  exact SymmetricPoincareComplex.isIsometric_iff.2 (exists_iso_orthogonalSum_ofForm _ _)
 
 variable {X Y}
 
@@ -432,6 +429,7 @@ variable {X Y}
 theorem IsMetabolic.exists_boundary_eq (h : IsMetabolic X) :
     ∃ P : J.SymmetricPoincarePair 0, P.boundary = X.toPoincareComplex := by
   obtain ⟨N, hN⟩ := isMetabolic_iff.1 h
+  rw [toPoincareComplex_def]
   exact exists_boundary_eq_ofForm _ hN
 
 /-- If a Poincaré complex `C` is isometric to that of a form `b` on `P`, then there is an
@@ -445,12 +443,16 @@ private lemma exists_symmetricFormClass_eq_of_isIsometric {C : J.SymmetricPoinca
         (hd : ∀ x y, β (((J.formDualComplex C.complex).d 1 0).hom x) y = 0),
         symmetricFormClass β hβ hd = C.form →
           ∀ x y, J.inverseForm X.form (θ x) (θ y) = β x y := by
+  rw [toPoincareComplex_def] at h
   obtain ⟨e, he⟩ := SymmetricPoincareComplex.isIsometric_iff.1 h
   let E : J.formDualComplex C.complex ≅
       (single (ModuleCat.{v} R) (down ℤ) 0).obj (.of R (J.FormDual X.carrier)) :=
     J.formDualComplexFunctor.mapIso e.op ≪≫ J.formDualComplexSingleIso X.carrier
   let θ := (Hom.isoApp E 0 ≪≫
     singleObjXSelf (down ℤ) 0 (ModuleCat.of R (J.FormDual X.carrier))).toLinearEquiv
+  -- By definition, the linear map underlying a composite of isomorphisms is the composite.
+  have hθ (x) : θ x = (singleObjXSelf (down ℤ) 0 (ModuleCat.of R (J.FormDual X.carrier))).hom.hom
+      ((E.hom.f 0).hom x) := rfl
   refine ⟨θ, fun {β} hβ hd h x y ↦ ?_⟩
   have hE : (homologyMap (J.symmetricPairingComplexMap E.hom) 0).hom (singleFormClass
       (P := .of R (J.FormDual X.carrier)) (J.inverseForm X.form)
@@ -463,9 +465,8 @@ private lemma exists_symmetricFormClass_eq_of_isIsometric {C : J.SymmetricPoinca
     homologyMap_symmetricPairingComplexMap_symmetricFormClass, ← h,
     symmetricFormClass_inj _ _ _ fun i hi ↦
       isZero_formDualComplex_X _ (C.isZero_X _ (by omega))] at hE
-  have hxy := congr($hE x y)
-  simp only [LinearMap.comp_apply, formDualMap_apply] at hxy
-  exact hxy
+  rw [hθ, hθ]
+  simpa only [LinearMap.comp_apply, formDualMap_apply] using congr($hE x y)
 
 /-- **A form whose Poincaré complex is a boundary is stably metabolic.** For an invertible
 coefficient, if the Poincaré complex of `X` is isometric to the boundary of a Poincaré pair, then
@@ -549,9 +550,10 @@ theorem toShortSymmetricLGroup_surjective (h : Function.Bijective J.secondAction
     Function.Surjective (toShortSymmetricLGroup J) :=
   ShortSymmetricLGroup.mk_surjective.forall.2 fun C ↦ by
     obtain ⟨b, hb, he⟩ := C.exists_iso_ofForm h
-    exact ⟨mk ⟨C.complex.X 0, inferInstance, inferInstance, b, hb⟩,
-      (toShortSymmetricLGroup_mk _).trans (ShortSymmetricLGroup.mk_eq_mk_of_isIsometric
-        (SymmetricPoincareComplex.isIsometric_iff.2 he)).symm⟩
+    refine ⟨mk ⟨C.complex.X 0, inferInstance, inferInstance, b, hb⟩, ?_⟩
+    rw [toShortSymmetricLGroup_mk, toPoincareComplex_def]
+    exact (ShortSymmetricLGroup.mk_eq_mk_of_isIsometric
+      (SymmetricPoincareComplex.isIsometric_iff.2 he)).symm
 
 /-- The comparison homomorphism is injective for an invertible coefficient. -/
 theorem toShortSymmetricLGroup_injective (hJ : J.IsInvertible) :
@@ -566,8 +568,9 @@ theorem toShortSymmetricLGroup_injective (hJ : J.IsInvertible) :
   obtain ⟨b, hb, he⟩ := P.boundary.exists_iso_ofForm hJ.bijective_secondAction
   let Y : J.NonsingularSymmetricForm :=
     ⟨P.boundary.complex.X 0, inferInstance, inferInstance, b, hb⟩
-  have hY : SymmetricPoincareComplex.IsIsometric Y.toPoincareComplex P.boundary :=
-    (SymmetricPoincareComplex.isIsometric_iff.2 he).symm
+  have hY : SymmetricPoincareComplex.IsIsometric Y.toPoincareComplex P.boundary := by
+    rw [toPoincareComplex_def]
+    exact (SymmetricPoincareComplex.isIsometric_iff.2 he).symm
   have hXY := key <| (isIsometric_toPoincareComplex_orthogonalSum X Y).symm.trans <|
     (SymmetricPoincareComplex.IsIsometric.orthogonalSum (.refl _) hY).trans hPQ
   rwa [mk_orthogonalSum, key hY, add_zero] at hXY

@@ -309,42 +309,25 @@ private theorem exists_relative_boundary_of_quasiIso_gradedCochainComplexHom (f 
       ∃ u ∈ ℳ n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ f u + dN v = y := by
   rw [_root_.quasiIso_iff] at hq
   intro n x y hx hy hdx hfx
-  -- `x` is a cycle whose image is a boundary, hence a boundary `dM u₀`.
-  obtain ⟨a, ha⟩ := ((CochainComplex.moduleCat_quasiIsoAt_iff _ (n + 1)).1 (hq (n + 1))).2
-    ((gradedCochainComplexXEquiv (n + 1)).symm ⟨x, hx⟩)
-    ((gradedCochainComplex_d_eq_zero_iff rfl _).2 (by simpa only [LinearEquiv.apply_symm_apply]
-      using hdx))
-    ((gradedCochainComplexXEquiv (n + 1 - 1)).symm ⟨y, by rwa [add_sub_cancel_right]⟩)
-    ((gradedCochainComplex_d_eq_iff (sub_add_cancel (n + 1) 1) _ _).2 (by
+  have := hq n
+  have := hq (n + 1)
+  obtain ⟨u, hu, v, hv⟩ := HomologicalComplex.moduleCat_exists_d_eq_of_quasiIsoAt
+    (gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq) (hdegN := hdegN) (hsqN := hsqN) f hf hcomm)
+    (h := n - 1) (i := n) (j := n + 1) (k := n + 1 + 1) (by simp) rfl (by simp)
+    (x := (gradedCochainComplexXEquiv (n + 1)).symm ⟨x, hx⟩)
+    ((gradedCochainComplex_d_eq_zero_iff rfl _).2 (by
+      simpa only [LinearEquiv.apply_symm_apply] using hdx))
+    (y := (gradedCochainComplexXEquiv n).symm ⟨y, hy⟩)
+    ((gradedCochainComplex_d_eq_iff rfl _ _).2 (by
       simpa only [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
         LinearEquiv.apply_symm_apply] using hfx.symm))
-  set u₀ : M := (gradedCochainComplexXEquiv (n + 1 - 1) a : M)
-  have hu₀ : u₀ ∈ ℳ n := by
-    simpa only [add_sub_cancel_right] using (gradedCochainComplexXEquiv (n + 1 - 1) a).property
-  have hdu₀ : dM u₀ = x := by
-    simpa only [LinearEquiv.apply_symm_apply] using
-      (gradedCochainComplex_d_eq_iff (sub_add_cancel (n + 1) 1) _ _).1 ha
-  -- `y - f u₀` is a cycle, hence `f c + dN v` for a cycle `c`.
-  have hyu : y - f u₀ ∈ 𝒩 n := (𝒩 n).sub_mem hy (by simpa using hf.map_mem hu₀)
-  have hfd : dN (f u₀) = f (dM u₀) := hcomm n ⟨u₀, hu₀⟩
-  have hcyc : dN (y - f u₀) = 0 := by rw [map_sub, hfd, hdu₀, hfx, sub_self]
-  obtain ⟨c, hc, b, hb⟩ := ((CochainComplex.moduleCat_quasiIsoAt_iff _ n).1 (hq n)).1
-    ((gradedCochainComplexXEquiv n).symm ⟨y - f u₀, hyu⟩)
-    ((gradedCochainComplex_d_eq_zero_iff rfl _).2 (by simpa only [LinearEquiv.apply_symm_apply]
-      using hcyc))
-  have hdc : dM (gradedCochainComplexXEquiv n c) = 0 :=
-    (gradedCochainComplex_d_eq_zero_iff rfl _).1 hc
-  have hdb : dN (gradedCochainComplexXEquiv (n - 1) b) =
-      y - f u₀ - f (gradedCochainComplexXEquiv n c) := by
-    simpa only [map_sub, Submodule.coe_sub,
-      gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
-      LinearEquiv.apply_symm_apply] using
-      (gradedCochainComplex_d_eq_iff (sub_add_cancel n 1) _ _).1 hb
-  refine ⟨u₀ + gradedCochainComplexXEquiv n c, (ℳ n).add_mem hu₀ (SetLike.coe_mem _),
-    gradedCochainComplexXEquiv (n - 1) b, SetLike.coe_mem _, ?_, ?_⟩
-  · rw [map_add, hdu₀, hdc, add_zero]
-  · rw [map_add, hdb]
-    abel
+  refine ⟨gradedCochainComplexXEquiv n u, SetLike.coe_mem _,
+    gradedCochainComplexXEquiv (n - 1) v, SetLike.coe_mem _, ?_, ?_⟩
+  · simpa only [LinearEquiv.apply_symm_apply] using (gradedCochainComplex_d_eq_iff rfl _ _).1 hu
+  · have h := congr((gradedCochainComplexXEquiv n $hv : N))
+    rwa [map_add, Submodule.coe_add, gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
+      gradedCochainComplexXEquiv_d_of_add_one_eq (sub_add_cancel n 1),
+      LinearEquiv.apply_symm_apply] at h
 
 /-- The reverse direction of `TauCeti.quasiIso_gradedCochainComplexHom_iff`: if every relative
 cycle is a relative boundary, the induced cochain map is a quasi-isomorphism. -/

@@ -23,15 +23,16 @@ coefficient dual of a left module. A **Lagrangian** of a pairing `b : P → DP` 
 is a split exact sequence, whose second map sends `x` to the restriction of `b(x, ·)` to `L`. If
 `DL` is projective, then exactness suffices.
 
-A nonsingular form with a Lagrangian is called metabolic. Two families of examples are used to
-construct Witt groups. The diagonal is a Lagrangian of `b ⊕ (-b)`. For a reflexive module `Q` and a
-pairing `ω` on `Q`, the **metabolic form** on `Q ⊕ DQ`,
+A nonsingular form with a Lagrangian is called metabolic. There are two families of examples. The
+diagonal is a Lagrangian of `b ⊕ (-b)`; this provides the negatives in the Witt group. For a
+reflexive module `Q` and a pairing `ω` on `Q`, there is the **metabolic form** on `Q ⊕ DQ`,
 
 `((q, f), (q', f')) ↦ ω(q, q') + f(q') + J (f'(q))`,
 
-is nonsingular with Lagrangian `DQ`. For `ω = 0` it is the hyperbolic form. In general it is not
-hyperbolic: over `𝔽₂`, the form with `Q = 𝔽₂` and `ω(q, q') = q q'` takes the value `1` at a pair
-`(x, x)`.
+which is nonsingular with Lagrangian `DQ`. Forms of this kind are added to a form whose Poincaré
+complex is a boundary to make it metabolic. For `ω = 0` this is the hyperbolic form. In general it
+is not hyperbolic: over `𝔽₂`, the form with `Q = 𝔽₂` and `ω(q, q') = q q'` takes the value `1` at a
+pair `(x, x)`.
 
 ## Main definitions
 
@@ -43,6 +44,10 @@ hyperbolic: over `𝔽₂`, the form with `Q = 𝔽₂` and `ω(q, q') = q q'` t
 
 * `TauCeti.ModuleWithInvolution.IsLagrangian.bijective_mkQ_comp`: for a nonsingular pairing `b` the
   quotient of `P` by a Lagrangian `N` is isomorphic to `DN`, by a map given by `b⁻¹`.
+* `TauCeti.ModuleWithInvolution.IsLagrangian.inverseForm_comp_formDualMap_mkQ` and
+  `TauCeti.ModuleWithInvolution.IsLagrangian.bijective_inverseForm_comp`: for a Lagrangian `N` of a
+  nonsingular pairing `b`, the inverse form of `b` vanishes on `D(P ⧸ N)`. If `b` is symmetric, it
+  pairs `D(P ⧸ N)` nonsingularly with `DN`.
 * `TauCeti.ModuleWithInvolution.isLagrangian_range`: the range of a map `j : L → P` is a Lagrangian
   if `L → P → DL → 0` is exact and `DL` is projective.
 * `TauCeti.ModuleWithInvolution.isLagrangian_range_prod_id_id`: the diagonal is a Lagrangian of
@@ -132,6 +137,35 @@ theorem IsLagrangian.bijective_mkQ_comp {b : P ≃ₗ[R] J.FormDual P}
     rw [h.mem_iff]
     intro y hy
     simpa [sub_eq_zero] using congrArg (fun z : N ↦ b x z) (hr' ⟨y, hy⟩)
+
+/-- For a Lagrangian `N` of a nonsingular pairing `b` on `P`, the inverse form of `b` vanishes on
+`D(P ⧸ N)`, the functionals which vanish on `N`. -/
+theorem IsLagrangian.inverseForm_comp_formDualMap_mkQ {b : P ≃ₗ[R] J.FormDual P}
+    (h : IsLagrangian b.toLinearMap N) :
+    J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ J.formDualMap N.mkQ = 0 := by
+  ext f g
+  have hf : b.symm (J.formDualMap N.mkQ f) ∈ N := (h.mem_iff _).2 fun y hy ↦ by
+    simp [(Submodule.Quotient.mk_eq_zero N).2 hy]
+  simp [(Submodule.Quotient.mk_eq_zero N).2 hf]
+
+/-- For a Lagrangian `N` of a nonsingular symmetric pairing `b` on `P` and a retraction `r : P → N`,
+the inverse form of `b` restricts to a nonsingular pairing of `DN`, included in `DP` by `r`, with
+`D(P ⧸ N)`. -/
+theorem IsLagrangian.bijective_inverseForm_comp {b : P ≃ₗ[R] J.FormDual P}
+    (h : IsLagrangian b.toLinearMap N) (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
+    {r : P →ₗ[R] N} (hr : r ∘ₗ N.subtype = LinearMap.id) :
+    Function.Bijective (J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ
+      J.formDualMap r) := by
+  have hcomp : J.formDualMap (J.formDualMap N.mkQ) ∘ₗ J.inverseForm b ∘ₗ J.formDualMap r =
+      J.formDualEval (P ⧸ N) ∘ₗ N.mkQ ∘ₗ b.symm.toLinearMap ∘ₗ J.formDualMap r := by
+    ext; simp
+  obtain ⟨U, hU⟩ := h.isComplemented
+  let s : (P ⧸ N) →ₗ[R] P := U.subtype ∘ₗ (N.quotientEquivOfIsCompl U hU).toLinearMap
+  have hs : N.mkQ ∘ₗ s = LinearMap.id :=
+    LinearMap.ext (Submodule.mk_quotientEquivOfIsCompl_apply hU)
+  rw [hcomp, LinearMap.coe_comp]
+  exact (J.formDualEval_bijective_of_comp_eq_id s _ hs
+    (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective)).comp (h.bijective_mkQ_comp hr)
 
 /-- **Lagrangians from exact sequences.** Let `b` be a pairing on `P` and `j : L → P` a linear map
 such that `L → P → DL → 0` is exact, where the second map sends `x` to `b(x, j ·)`. If `DL` is

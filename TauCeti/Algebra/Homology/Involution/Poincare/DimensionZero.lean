@@ -193,8 +193,8 @@ complex is `DP` in degree `0`, with the symmetric structure given by the inverse
     (hb : J.formTranspose b.toLinearMap = b.toLinearMap) : J.SymmetricPoincareComplex 0 where
   complex := (single (ModuleCat.{v} R) (down ℤ) 0).obj P
   isZero_X i hi := by exact isZero_single_obj_X (down ℤ) 0 P i (by omega)
-  finite i := by exact finite_single_obj_X (down ℤ) P 0 i
-  projective i := by exact projective_single_obj_X (down ℤ) P 0 i
+  finite i := by infer_instance
+  projective i := by infer_instance
   form := (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexSingleIso P).hom) 0).hom
     (singleFormClass (P := .of R (J.FormDual P)) (J.inverseForm b) (formTranspose_inverseForm hb))
   isPoincare := by

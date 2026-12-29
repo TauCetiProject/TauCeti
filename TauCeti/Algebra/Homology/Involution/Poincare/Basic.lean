@@ -139,20 +139,24 @@ theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
   obtain rfl : q = -(-(a + -n)) := by omega
   obtain rfl : q' = -(-(a - 1 + -n)) := by omega
   obtain rfl : q'' = -(-(a - 1 - 1 + -n)) := by omega
+  -- By definition `embeddingUpIntDownInt.f b = -b`, so the term of `K.restriction _` in degree `b`
+  -- is `K_(-b)`, with the differential of `K`, and `D.X b` is `J.FormDual (L.X (-(-(b + -n))))`.
+  -- The ascriptions `show J.FormDual _ from _` below use this.
   let D := ((J.formDualComplex L).restriction embeddingUpIntDownInt)⟦-n⟧
   have hd (b c : ℤ) (f : J.FormDual (L.X (-(-(b + -n))))) (v : L.X (-(-(c + -n)))) :
       (show J.FormDual (L.X (-(-(c + -n)))) from (D.d b c).hom f) v =
         (b + 1).negOnePow • f ((L.d _ _).hom v) := by
-    -- By definition the differential of the shift is `(-1)ⁿ` times that of the regraded `DL`.
-    refine Eq.trans (b := (-n).negOnePow •
-      (show J.FormDual (L.X (-(-(c + -n)))) from
-        ((J.formDualComplex L).d (-(b + -n)) (-(c + -n))).hom f) v) rfl ?_
-    rw [formDualComplex_d_apply, smul_smul, ← Int.negOnePow_add]
+    rw [show D.d b c = _ from CochainComplex.shiftFunctor_obj_d' _ _ _ _, Units.smul_def,
+      ModuleCat.hom_zsmul]
+    -- The differential of the restriction is that of `DL`, and integers act on functionals through
+    -- their values, by definition.
+    refine (congrArg ((-n).negOnePow • ·) (J.formDualComplex_d_apply _ _ f v)).trans ?_
+    rw [smul_smul, ← Int.negOnePow_add]
     congr 1
     exact (Int.negOnePow_eq_iff _ _).2 ⟨-b, by ring⟩
   have hx' : ((K.restriction embeddingUpIntDownInt).d a (a + 1)).hom x = 0 := by
     rw [show -a - 1 = -(a + 1) by ring] at hx
-    exact hx
+    exact hx -- the differential of the restriction is that of `K`, by definition
   have hF' (b : ℤ) (u : K.X (-b)) (v : L.X (-(-(b + -n)))) :
       (show J.FormDual (L.X (-(-(b + -n)))) from (F.f b).hom u) v =
         ((J.pairingComplex K L).iCycles n).hom z (-b) (-(-(b + -n))) ⟨by omega⟩ u v := by
