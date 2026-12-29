@@ -200,8 +200,8 @@ theorem isMartingaleDiffArray_spikeArray (hUm : ∀ j, StronglyMeasurable (U j))
   have := hind.isProbabilityMeasure
   have h : spikeArray U = fun n j ω ↦ entry n j (U (j + 1) ω) :=
     funext₂ fun n j ↦ funext (spikeArray_eq_entry n j)
-  rw [h]
-  refine isMartingaleDiffArray_comp_succ_of_iIndepFun hUm hind
+  rw [h, Filtration.natural_eq_naturalOfMeasurable]
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun _ hind
     (fun n j _ ↦ measurable_entry n j) (fun n j _ ↦ ?_) fun n j _ ↦ ?_
   · exact (memLp_one_iff_integrable.1 (memLp_spikeArray (hlaw j).aemeasurable 1)).congr
       (.of_forall fun ω ↦ spikeArray_eq_entry n j ω)

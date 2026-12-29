@@ -226,8 +226,9 @@ conditional expectation given that σ-algebra is its mean. -/
 private lemma condExp_comp_bernoulliArray (φ : ℝ → ℝ) (n j : ℕ) :
     μ[fun ω ↦ φ (bernoulliArray U n j ω) | Filtration.natural U hUm j] =ᵐ[μ]
       fun _ ↦ ∫ ω, φ (bernoulliArray U n j ω) ∂μ := by
-  rw [bernoulliArray_eq_comp]
-  exact hind.condExp_comp_natural_ae_eq_of_lt hUm j.lt_succ_self (stronglyMeasurable_comp_bern φ _)
+  rw [bernoulliArray_eq_comp, Filtration.natural_eq_naturalOfMeasurable]
+  exact hind.condExp_comp_naturalOfMeasurable_ae_eq_of_lt _ j.lt_succ_self
+    (stronglyMeasurable_comp_bern φ _).aestronglyMeasurable
 
 include hUm hind hlaw
 
@@ -239,8 +240,8 @@ theorem isMartingaleDiffArray_bernoulliArray :
   have := hind.isProbabilityMeasure
   have h (n j : ℕ) (ω : Ω) : bernoulliArray U n j ω = bern (n : ℝ)⁻¹ (U (j + 1) ω) :=
     congrFun (bernoulliArray_eq_comp n j) ω
-  rw [funext₂ fun n j ↦ funext (h n j)]
-  refine isMartingaleDiffArray_comp_succ_of_iIndepFun hUm hind (g := fun n _ ↦ bern (n : ℝ)⁻¹)
+  rw [funext₂ fun n j ↦ funext (h n j), Filtration.natural_eq_naturalOfMeasurable]
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun _ hind (g := fun n _ ↦ bern (n : ℝ)⁻¹)
     (fun n _ _ ↦ measurable_bern _) (fun n j _ ↦ ?_) fun n j _ ↦ ?_
   · exact (memLp_one_iff_integrable.1 (memLp_bernoulliArray (hlaw j).aemeasurable 1)).congr
       (.of_forall (h n j))

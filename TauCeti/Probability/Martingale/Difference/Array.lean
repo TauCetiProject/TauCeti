@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Martingale.Difference.Series
+public import TauCeti.Probability.Process.Filtration.Measurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.Probability.Process.Filtration.Natural
@@ -254,25 +255,25 @@ theorem isMartingaleDiffArray_const_mul {ℱ : Filtration ℕ m₀} {Y : ℕ →
     fun _ j _ ↦ (hint j).const_mul _
 
 /-- **Centred functions of an independent sequence form a martingale difference array.** Let `U`
-be an independent sequence and let `g n j`, for `j < k n`, be measurable functions such that
-`g n j (U (j + 1))` is integrable with mean `0`. Then the entries `g n j (U (j + 1))` form a
-martingale difference array with row lengths `k`, every row carrying the natural filtration of `U`.
-The index is shifted because the natural filtration at time `j` contains `U j`; the term `U 0` only
-enters the filtration. -/
-theorem isMartingaleDiffArray_comp_succ_of_iIndepFun {E : Type*} [TopologicalSpace E]
-    [TopologicalSpace.MetrizableSpace E] [MeasurableSpace E] [BorelSpace E] {U : ℕ → Ω → E}
-    (hUm : ∀ j, StronglyMeasurable (U j)) (hind : iIndepFun U μ) {g : ℕ → ℕ → E → ℝ}
-    (hg : ∀ ⦃n j : ℕ⦄, j < k n → Measurable (g n j))
+be an independent sequence of measurable maps `U j` into measurable spaces `E j`, and let `g n j`,
+for `j < k n`, be measurable functions on `E (j + 1)` such that `g n j (U (j + 1))` is integrable
+with mean `0`. Then the entries `g n j (U (j + 1))` form a martingale difference array with row
+lengths `k`, every row carrying the natural filtration
+`MeasureTheory.Filtration.naturalOfMeasurable` of `U`. The index is shifted because the natural
+filtration at time `j` contains `U j`; the term `U 0` only enters the filtration. -/
+theorem isMartingaleDiffArray_comp_succ_of_iIndepFun {E : ℕ → Type*} [∀ j, MeasurableSpace (E j)]
+    {U : ∀ j, Ω → E j} (hUm : ∀ j, Measurable (U j)) (hind : iIndepFun U μ)
+    {g : ℕ → ∀ j, E (j + 1) → ℝ} (hg : ∀ ⦃n j : ℕ⦄, j < k n → Measurable (g n j))
     (hint : ∀ ⦃n j : ℕ⦄, j < k n → Integrable (fun ω ↦ g n j (U (j + 1) ω)) μ)
     (hmean : ∀ ⦃n j : ℕ⦄, j < k n → ∫ ω, g n j (U (j + 1) ω) ∂μ = 0) :
-    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) k
+    IsMartingaleDiffArray μ (fun _ ↦ Filtration.naturalOfMeasurable U hUm) k
       fun n j ω ↦ g n j (U (j + 1) ω) where
   stronglyMeasurable _ j hj := ((hg hj).comp
-    (Filtration.stronglyAdapted_natural hUm (j + 1)).measurable).stronglyMeasurable
+    ((Filtration.naturalOfMeasurable_le_iff U hUm _).1 le_rfl (j + 1))).stronglyMeasurable
   integrable := hint
   condExp_eq_zero _ j hj :=
-    (hind.condExp_comp_natural_ae_eq_of_lt hUm j.lt_succ_self (hg hj).stronglyMeasurable).trans
-      (.of_forall fun _ ↦ hmean hj)
+    (hind.condExp_comp_naturalOfMeasurable_ae_eq_of_lt hUm j.lt_succ_self
+      (hg hj).aestronglyMeasurable).trans (.of_forall fun _ ↦ hmean hj)
 
 /-- For independent `ξ 0, ξ 1, …`, those with positive index being integrable and centred, the array
 `c n * ξ (j + 1)` is a martingale difference array for the filtration `σ(ξ 0, …, ξ j)`, with any row
@@ -282,7 +283,8 @@ theorem isMartingaleDiffArray_const_mul_succ_of_iIndepFun {ξ : ℕ → Ω → �
     (hint : ∀ j, Integrable (ξ (j + 1)) μ) (hmean : ∀ j, μ[ξ (j + 1)] = 0) (k : ℕ → ℕ)
     (c : ℕ → ℝ) :
     IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural ξ hξ) k fun n j ω ↦ c n * ξ (j + 1) ω := by
-  refine isMartingaleDiffArray_comp_succ_of_iIndepFun hξ hind (g := fun n _ x ↦ c n * x)
+  rw [Filtration.natural_eq_naturalOfMeasurable]
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun _ hind (g := fun n _ x ↦ c n * x)
     (fun n _ _ ↦ measurable_const_mul (c n)) (fun n j _ ↦ (hint j).const_mul (c n))
     fun n j _ ↦ ?_
   rw [integral_const_mul, hmean j, mul_zero]
