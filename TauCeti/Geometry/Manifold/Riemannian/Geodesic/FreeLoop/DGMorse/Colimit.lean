@@ -52,10 +52,11 @@ closed Riemannian manifold and every `γ₀`
 not proved here.
 
 The file `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit` constructs the
-DG Morse homology as a direct limit of homologies, along direct maps which also change the
-evaluation maps, for coefficients in a ring whose only unit is `1`
-(`TauCeti.Manifold.FreeLoopDGMorseSystem`). Here the colimit is taken on the level of complexes, and
-the definitions allow any commutative ring. The two constructions are not compared here.
+DG Morse homology as a direct limit of homologies, along direct maps which evaluate continuation
+configurations along the track of a homotopy of evaluation maps, for coefficients in a ring whose
+only unit is `1` (`TauCeti.Manifold.FreeLoopDGMorseSystem`). Here the colimit is taken on the level
+of complexes, and the definitions allow any commutative ring. The two constructions are not compared
+here.
 
 ## Main definitions
 
