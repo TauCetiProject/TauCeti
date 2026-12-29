@@ -151,12 +151,13 @@ theorem norm_gaussToInterval (x : G hσ) : ‖gaussToInterval hpow hπ hc hσ hr
 on an annulus. -/
 theorem gaussToInterval_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (gaussToInterval hpow hπ hc hσ hr hs hrσ hsσ) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
-  have h : gaussNorm f c r (x : W A) = 0 := le_antisymm
-    ((le_max_left _ _).trans_eq <| (norm_gaussToInterval x).symm.trans <| by rw [hx, norm_zero])
-    (gaussNorm_nonneg (apply_nonneg f) _)
-  exact (gaussNorm_eq_zero_iff hdef hc.1 hr (((mem_gaussSubalgebra ..).1 x.property).of_exponent_le
-    (apply_nonneg f) hc.1.le hc.2.le hr.le hrσ.le)).1 h
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  have h := congrArg norm hx
+  rw [norm_gaussToInterval, norm_zero] at h
+  refine (map_eq_zero_iff _ (Subalgebra.inclusion_injective
+    (gaussSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc.1 hc.2.le hr hs hσ hrσ.le hsσ.le))).1 <|
+      (gaussSeminormIcc_eq_zero_iff _ _ hπ hc.1 hc.2.le hr hs hdef _).1 ?_
+  rwa [gaussSeminormIcc_apply, Subalgebra.coe_inclusion]
 
 /-- The distance in `B_[r,s]` to a bounded vector is given by Gauss norms. -/
 theorem norm_gaussToInterval_sub_algebraMap (x : G hσ) (w : Wᵇ) :

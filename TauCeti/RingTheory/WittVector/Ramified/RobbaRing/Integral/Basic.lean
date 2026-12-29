@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import Mathlib.Analysis.SpecialFunctions.Log.Base
-import TauCeti.Data.Set.Restrict
 import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 
 /-!
@@ -218,10 +217,11 @@ theorem frobenius_mem_integralRobbaSubalgebra_iff (hpow : IsPowMul f) :
 
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius of `ℛ^int` is bijective. -/
 theorem integralRobbaFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
-    Function.Bijective (integralRobbaFrobenius (π := π) (f := f) hf hO hπ hc hc1) :=
-  ((Equiv.ofBijective _ (frobenius_bijective hπ)).bijOn fun _ ↦
-    frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow).bijective_of_val_eq
-      fun x ↦ by rw [coe_integralRobbaFrobenius, Equiv.ofBijective_apply]
+    Function.Bijective (integralRobbaFrobenius (π := π) (f := f) hf hO hπ hc hc1) := by
+  convert ((Equiv.ofBijective _ (frobenius_bijective hπ)).bijOn fun _ ↦
+    frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow).bijective using 1
+  exact funext fun x ↦ Subtype.ext <| by
+    rw [coe_integralRobbaFrobenius, MapsTo.val_restrict_apply, Equiv.ofBijective_apply]
 
 /-- **The Frobenius automorphism of `ℛ^int`** for perfect `A` and power-multiplicative `f`. -/
 noncomputable def integralRobbaFrobeniusEquiv [PerfectRing A q] (hpow : IsPowMul f) :

@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.Data.Set.Restrict
 
 /-!
 # Bounded ramified Witt vectors
@@ -413,10 +412,11 @@ theorem boundedVerschiebung_boundedFrobenius
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
 vectors. -/
 theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
-    Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) :=
-  ((Equiv.ofBijective _ (frobenius_bijective hπ)).bijOn fun _ ↦
-    frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).bijective_of_val_eq
-      fun x ↦ by rw [coe_boundedFrobenius, Equiv.ofBijective_apply]
+    Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
+  convert ((Equiv.ofBijective _ (frobenius_bijective hπ)).bijOn fun _ ↦
+    frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).bijective using 1
+  exact funext fun x ↦ Subtype.ext <| by
+    rw [coe_boundedFrobenius, Set.MapsTo.val_restrict_apply, Equiv.ofBijective_apply]
 
 end Subalgebra
 
