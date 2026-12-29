@@ -281,12 +281,12 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto_of_orbitConleyZehnderIndex
       hindex).injective
   · -- The chains raise the index, and the index of the limit is not negative.
     have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃
-      (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper) hB
-      (fun t x ↦ hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x) t x
+      (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper)
+      hB.isClosed (fun t x ↦ hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x) t x
         (mem_univ x)) hLm hndm hregm hym hxm hcm
     have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃
-      (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper) hB
-      (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
+      (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper)
+      hB.isClosed (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
         (mem_univ x)) hLp hndp hregp hxp hyp hcp
     have hvle := orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
       hHm hHp hB hJc hLm hLp hym hyp (hnm hv hym hvm) (hnp hv hyp hvp) hv hvm hvp (hreg v hv)
