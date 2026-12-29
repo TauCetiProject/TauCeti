@@ -6,10 +6,8 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.Statistics.Samples.EmpiricalMean
-import TauCeti.MeasureTheory.Integral.Pi
+public import TauCeti.Statistics.Learning.Stability.Average
 import TauCeti.Probability.McDiarmid.Basic
-import TauCeti.Statistics.Learning.Stability.Average
 
 /-!
 # Generalization of stable learning algorithms
@@ -30,10 +28,6 @@ changes the gap by at most `2 β + M / n`, so that the bounded-differences inequ
 
 ## Main results
 
-* `TauCeti.integral_integral_sub_empiricalMean_eq_averageStability`: the expected generalization
-  gap is the average stability.
-* `TauCeti.abs_averageStability_le`: the average stability of a `β`-uniformly stable algorithm is
-  at most `β` in absolute value.
 * `TauCeti.abs_integral_sub_empiricalMean_update_sub_le`: the bounded differences of the gap.
 * `TauCeti.stable_generalization`: the high-probability bound.
 
@@ -57,70 +51,7 @@ open scoped BigOperators
 variable {Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P] {n : ℕ}
   {L : (Fin n → Z) → Z → ℝ} {M β : ℝ}
 
-/-- Average stability (Hardt–Recht, Definition 9) is the expected decrease in loss at a fresh
-point when it replaces a training point, averaged over the training indices. -/
-noncomputable def MeasureTheory.Measure.averageStability (P : Measure Z)
-    (L : (Fin n → Z) → Z → ℝ) : ℝ :=
-  ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
-    ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P)
-
-theorem MeasureTheory.Measure.averageStability_def (P : Measure Z) (L : (Fin n → Z) → Z → ℝ) :
-    P.averageStability L =
-      ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
-        ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P) := by rfl
-
 namespace TauCeti
-
-/-- **The expected generalization gap is the average stability.** For an i.i.d. sample `S` of size
-`n ≠ 0` and an independent copy `S'` of it, the expected risk minus the expected empirical mean of
-the loss is the expectation of the average over `i` of `L S (S' i) - L (update S i (S' i)) (S' i)`,
-the decrease of the loss at `S' i` when the `i`-th training point is replaced by `S' i`.
-This assumes integrability of the joint loss `(S, z) ↦ L S z` under the product law and of each
-diagonal loss `S ↦ L S (S i)` under the sample law. -/
-theorem integral_integral_sub_empiricalMean_eq_averageStability (hn : n ≠ 0)
-    (hL : Integrable (uncurry L) ((Measure.pi fun _ : Fin n ↦ P).prod P))
-    (hd : ∀ i, Integrable (fun S ↦ L S (S i)) (Measure.pi fun _ : Fin n ↦ P)) :
-    ∫ S, (∫ z, L S z ∂P - empiricalMean (L S) S) ∂(Measure.pi fun _ : Fin n ↦ P) =
-      P.averageStability L := by
-  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hn)
-  have heq := P.integral_sub_eq_integral_integral_sum_update hL hd
-  simp only [Fintype.card_fin] at heq
-  simp only [empiricalMean_def, Measure.averageStability_def]
-  rw [heq]
-  -- Each coordinate of the independent sample has law P.
-  set Pn := Measure.pi fun _ : Fin n ↦ P
-  have hu (i : Fin n) : Integrable (fun q : (Fin n → Z) × Z ↦ L (update q.1 i q.2) q.2)
-      (Pn.prod P) := by
-    simpa only [update_self] using integrable_comp_update_prod (fun _ ↦ P) i (hd i)
-  apply integral_congr_ae
-  filter_upwards [hL.prod_right_ae, ae_all_iff.2 fun i ↦ (hu i).prod_right_ae] with S h1 h2
-  have h1 : Integrable (L S) P := h1
-  have h12 (i : Fin n) : Integrable (fun z ↦ L S z - L (update S i z) z) P := h1.sub (h2 i)
-  rw [integral_div, integral_div, integral_finsetSum _ fun i _ ↦ h12 i,
-    integral_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i)]
-  congr 1
-  exact Finset.sum_congr rfl fun i _ ↦
-    (integral_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i).aestronglyMeasurable).symm
-
-/-- The average stability of a `β`-uniformly stable algorithm on samples of size `n ≠ 0` is at most
-`β` in absolute value. -/
-theorem abs_averageStability_le (hn : n ≠ 0) (hβ : ∀ S i w z, |L (update S i w) z - L S z| ≤ β) :
-    |P.averageStability L| ≤ β := by
-  rw [Measure.averageStability_def]
-  have hne : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hn)
-  have hpt (S S' : Fin n → Z) :
-      ‖(∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n‖ ≤ β := by
-    have h := Fintype.expect_eq_sum_div_card fun i ↦ L S (S' i) - L (update S i (S' i)) (S' i)
-    rw [Fintype.card_fin] at h
-    rw [← h, Real.norm_eq_abs]
-    refine (Finset.abs_expect_le _ _).trans (Finset.expect_le Finset.univ_nonempty fun i _ ↦ ?_)
-    rw [abs_sub_comm]
-    exact hβ S i _ _
-  have hprob {f : (Fin n → Z) → ℝ} (hf : ∀ S, ‖f S‖ ≤ β) :
-      ‖∫ S, f S ∂(Measure.pi fun _ : Fin n ↦ P)‖ ≤ β := by
-    simpa only [probReal_univ, mul_one] using
-      norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin n ↦ P) (ae_of_all _ hf)
-  exact hprob fun S ↦ hprob (hpt S)
 
 /-- **Bounded differences of the generalization gap.** If replacing the `i`-th training point by `w`
 changes every loss by at most `β`, both loss sections are integrable, and the updated predictor's
@@ -175,7 +106,8 @@ theorem stable_generalization (hn : 0 < n)
     rw [integral_integral_sub_empiricalMean_eq_averageStability hn.ne'
       (.of_mem_Icc 0 M hL.aemeasurable (ae_of_all _ fun q ↦ hLM q.1 q.2))
       fun i ↦ .of_mem_Icc 0 M (hd i).aemeasurable (ae_of_all _ fun S ↦ hLM S (S i))]
-    exact (le_abs_self _).trans (abs_averageStability_le hn.ne' hβ)
+    have : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 hn
+    exact (le_abs_self _).trans (abs_averageStability_le fun S i z ↦ hβ S i z z)
   have hbd (i : Fin n) (S T : Fin n → Z) (h : ∀ j, j ≠ i → S j = T j) :
       |gap S - gap T| ≤ (2 * n * β + M) / n := by
     rw [show S = update T i (S i) from eq_update_iff.2 ⟨rfl, h⟩]

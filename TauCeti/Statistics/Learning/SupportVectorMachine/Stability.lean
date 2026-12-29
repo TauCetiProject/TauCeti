@@ -8,7 +8,7 @@ module
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.Statistics.Learning.Risk.Hinge
-import TauCeti.Statistics.Learning.Stability.Regularized
+import TauCeti.Statistics.Learning.Stability.Regularized.Kernel
 
 -- Proof-only: the bound `‖f x‖ ≤ ‖f‖ |r|`, convexity and Lipschitz continuity of the hinge loss,
 -- and uniform stability of regularized kernel methods.

@@ -26,7 +26,7 @@ risk minimization is uniformly stable. The regularizer `R` need not be Lipschitz
 Without a regularizer it suffices that each loss is `m`-strongly convex. Hardt–Recht, Theorem 4,
 give `4 K ^ 2 / (n m)`. Here the bound is `2 K ^ 2 / (n m)`. The case of regularized kernel methods
 is `TauCeti.uniformStability_rkhs_regularized` in
-`TauCeti.Statistics.Learning.Stability.Regularized`.
+`TauCeti.Statistics.Learning.Stability.Regularized.Kernel`.
 
 ## Main results
 
@@ -34,9 +34,17 @@ is `TauCeti.uniformStability_rkhs_regularized` in
 * `TauCeti.uniformStability_regularized`: uniform stability for a strongly convex objective.
 * `TauCeti.uniformStability_strongConvexOn`: empirical risk minimization for strongly convex losses.
 
+The displacement proof follows Mohri–Rostamizadeh–Talwalkar. If each loss is `μ`-strongly convex,
+the sum `F` of the `n` losses is `n μ`-strongly convex. At a minimizer `h`, quadratic growth gives
+`F(h) + (n μ / 2) ‖g - h‖² ≤ F(g)`. Adding the growth inequalities for the two samples cancels
+all common terms and bounds `n μ ‖h' - h‖²` by the change in the difference of the exchanged
+losses between `h` and `h'`.
+
 ## References
 
 * M. Hardt, B. Recht, *Patterns, Predictions, and Actions*, Princeton University Press, 2022.
+* M. Mohri, A. Rostamizadeh and A. Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT
+  Press, 2018, Proposition 14.4, p. 338.
 -/
 
 public section

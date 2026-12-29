@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Reproducing
-import TauCeti.Statistics.Learning.Stability.RegularizedERM
+import TauCeti.Statistics.Learning.Stability.Regularized.ERM
 
 /-!
 # Uniform stability of regularized kernel methods
@@ -26,7 +26,7 @@ and hence moves every loss value `c(y, h(x))` by at most `G² r² / (n λ)`: reg
 methods are uniformly stable.
 
 The kernel case follows from `TauCeti.norm_sub_le_of_isMinOn_sum_update` in
-`TauCeti.Statistics.Learning.Stability.RegularizedERM`. Adding the penalty to each loss makes it
+`TauCeti.Statistics.Learning.Stability.Regularized.ERM`. Adding the penalty to each loss makes it
 `2λ`-strongly convex, and the penalty cancels in the difference of the exchanged losses.
 
 ## Main results
@@ -35,11 +35,6 @@ The kernel case follows from `TauCeti.norm_sub_le_of_isMinOn_sum_update` in
   point, are at distance at most `G |r| / (n λ)`.
 * `TauCeti.uniformStability_rkhs_regularized`: uniform stability with constant
   `G² r² / (n λ)`.
-
-The proofs follow Mohri–Rostamizadeh–Talwalkar: the sum of the losses is `n μ`-strongly convex, so
-each minimizer `h` satisfies the quadratic growth `F(h) + (n μ / 2) ‖g - h‖² ≤ F(g)`. Adding the two
-growth inequalities cancels all common sample terms and leaves `n μ ‖h' - h‖²` at most the change of
-the difference of the two exchanged losses between `h` and `h'`.
 
 ## References
 
