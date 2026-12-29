@@ -122,7 +122,7 @@ theorem le_gelfandNumber_matrixCLM_diagonal (σ : ι → 𝕜) {n : ℕ} {t : Fi
   have hD (x : lp (fun _ : ι ↦ 𝕜) p) :
       e.symm (matrixCLM p p (Matrix.diagonal σ) (e x)) = lp.diagonalCLM d x := by
     ext i
-    simp [e, hd, matrixCLM_diagonal_apply, coe_lpPiLpₗᵢ, coe_lpPiLpₗᵢ_symm]
+    simp [e, hd, coe_lpPiLpₗᵢ, coe_lpPiLpₗᵢ_symm]
   obtain ⟨M, B, hM, hB, hBDA⟩ := lp.exists_comp_diagonalCLM_comp_subtypeL_eq_id (p := p) d t h0
     (by simpa only [hd] using hc)
   -- So the identity of `M`, whose Gelfand number at index `n < #t` is `1`, factors through `D_σ`.
@@ -183,12 +183,12 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
   have hR : 0 < r.toReal := ENNReal.toReal_pos hr0 hr
   -- `f e` is the vector `(|σᵢ|^(r/q) eᵢ)ᵢ`.
   let f : (ι → 𝕜) →ₗ[𝕜] PiLp q fun _ : ι ↦ 𝕜 :=
-    (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦
-      ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) • LinearMap.proj i
+    (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).symm.toLinearMap ∘ₗ
+      LinearMap.mulLeft 𝕜 (fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜))
   obtain ⟨e, he, hcard, heM⟩ :=
     Submodule.exists_forall_norm_le_one_and_card_le_of_rank_quotient_le hM f
   have hf : f e = toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i := by
-    ext i; simp [f, RCLike.real_smul_eq_coe_mul]
+    rfl
   rw [hf] at heM
   set D := matrixCLM q p (Matrix.diagonal σ)
   refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, le_trans ?_

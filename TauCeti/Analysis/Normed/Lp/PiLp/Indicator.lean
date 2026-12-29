@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.BigOperators.Finset.AntitoneTailSum
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Finite-product norms of truncated families
@@ -32,7 +33,7 @@ namespace PiLp
 
 /-- For `0 < r < ∞`, the `ℓʳ` norm of a family truncated to a set `t` of indices is the `ℓʳ` sum
 of its lengths over `t`. -/
-theorem norm_toLp_indicator_eq_sum {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+theorem norm_toLp_indicator_eq_sum {ι E : Type*} [Fintype ι] [SeminormedAddGroup E]
     {r : ℝ≥0∞} (hr : 0 < r.toReal) (t : Set ι) [DecidablePred (· ∈ t)] (f : ι → E) :
     ‖toLp r (t.indicator f)‖ = (∑ i with i ∈ t, ‖f i‖ ^ r.toReal) ^ (1 / r.toReal) := by
   rw [PiLp.norm_eq_sum hr, sum_filter]
@@ -41,16 +42,18 @@ theorem norm_toLp_indicator_eq_sum {ι E : Type*} [Fintype ι] [SeminormedAddCom
 
 /-- The `ℓʳ` norm of a family that is constant on a nonempty set `t` of indices and zero elsewhere.
 The exponent `1 / r.toReal` is zero for `r = ∞`. -/
-theorem norm_toLp_indicator_const {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] {r : ℝ≥0∞}
-    (hr : r ≠ 0) {t : Finset ι} (ht : t.Nonempty) (c : E) :
+theorem norm_toLp_indicator_const {ι E : Type*} [Fintype ι] [SeminormedAddGroup E]
+    {r : ℝ≥0∞} (hr : r ≠ 0) {t : Finset ι} (ht : t.Nonempty) (c : E) :
     ‖toLp r ((t : Set ι).indicator fun _ ↦ c)‖ = (#t : ℝ) ^ (1 / r.toReal) * ‖c‖ := by
   classical
   rcases eq_or_ne r ∞ with rfl | hr'
   · obtain ⟨i, hi⟩ := ht
-    rw [PiLp.norm_toLp, ENNReal.toReal_top, div_zero, Real.rpow_zero, one_mul]
-    refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg c)).2 fun j ↦ ?_) ?_
+    rw [PiLp.norm_eq_ciSup, ENNReal.toReal_top, div_zero, Real.rpow_zero, one_mul]
+    refine le_antisymm (Real.iSup_le (fun j ↦ ?_) (norm_nonneg c)) ?_
     · by_cases hj : j ∈ t <;> simp [hj]
-    · simpa [hi] using norm_le_pi_norm ((t : Set ι).indicator fun _ ↦ c) i
+    · simpa only [Set.indicator_of_mem (show i ∈ (t : Set ι) from hi), toLp_apply] using
+        (le_ciSup (f := fun j ↦ ‖(t : Set ι).indicator (fun _ ↦ c) j‖)
+          (Set.finite_range _).bddAbove i)
   · have hR := ENNReal.toReal_pos hr hr'
     rw [norm_toLp_indicator_eq_sum hR]
     simp only [mem_coe, filter_univ_mem, sum_const, nsmul_eq_mul]
@@ -59,7 +62,7 @@ theorem norm_toLp_indicator_const {ι E : Type*} [Fintype ι] [SeminormedAddComm
 
 /-- Among the truncations of a tuple with decreasing lengths that delete at most `n` entries, the
 one deleting the first `n` entries has the smallest `ℓʳ` norm. -/
-theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] (r : ℝ≥0∞)
+theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddGroup E] (r : ℝ≥0∞)
     {m n : ℕ} {f : Fin m → E} (hf : Antitone fun k ↦ ‖f k‖) {s : Finset (Fin m)} (hs : #s ≤ n) :
     ‖toLp r ({k : Fin m | n ≤ k}.indicator f)‖ ≤ ‖toLp r ((s : Set (Fin m))ᶜ.indicator f)‖ := by
   classical
@@ -81,15 +84,20 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E
     · simp only [h, ite_false]
       split_ifs <;> norm_num
   · -- Some index `j ≤ n` lies outside `s`, and its length bounds the lengths from `n` on.
-    rw [PiLp.norm_toLp]
-    refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_
+    rw [PiLp.norm_eq_ciSup]
+    have hnonneg := PiLp.norm_nonneg' (toLp ∞ ((s : Set (Fin m))ᶜ.indicator f))
+    refine Real.iSup_le (fun k ↦ ?_) hnonneg
+    rw [WithLp.ofLp_toLp]
     by_cases hk : n ≤ k
     · obtain ⟨j, hj, hjs⟩ := exists_mem_notMem_of_card_lt_card (s := s) (t := Iic k)
         (by rw [Fin.card_Iic]; omega)
-      rw [Set.indicator_of_mem (by simpa using hk)]
+      rw [Set.indicator_of_mem (show k ∈ {k : Fin m | n ≤ k} from hk)]
       refine (hf (mem_Iic.1 hj)).trans ?_
-      simpa [hjs] using PiLp.norm_apply_le (toLp ∞ ((s : Set (Fin m))ᶜ.indicator f)) j
-    · simp [hk]
+      rw [PiLp.norm_eq_ciSup]
+      simpa [hjs] using
+        (le_ciSup (f := fun i ↦ ‖((s : Set (Fin m))ᶜ.indicator f) i‖)
+          (Set.finite_range _).bddAbove j)
+    · simpa [hk] using hnonneg
   · rw [norm_toLp_indicator_eq_sum hR, norm_toLp_indicator_eq_sum hR, hcompl]
     exact Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity)
       (Antitone.sum_filter_le_sum_compl

@@ -43,6 +43,7 @@ namespace TauCeti
 variable {𝕜 ι : Type*} [Fintype ι] {p q : ℝ≥0∞}
 
 /-- The operator `matrixCLM q p (Matrix.diagonal σ)` multiplies the `i`-th coordinate by `σ i`. -/
+@[simp]
 theorem matrixCLM_diagonal_apply {R : Type*} [CommRing R] [TopologicalSpace R] [ContinuousAdd R]
     [ContinuousMul R] [DecidableEq ι] (σ : ι → R) (x : PiLp q fun _ : ι ↦ R) :
     matrixCLM q p (Matrix.diagonal σ) x = toLp p fun i ↦ σ i * x i := by
@@ -70,7 +71,7 @@ variable [NontriviallyNormedField 𝕜] [DecidableEq ι] [Fact (1 ≤ p)] [Fact 
 theorem norm_matrixCLM_diagonal_le (r : ℝ≥0∞) [r.HolderTriple q p] (σ : ι → 𝕜) :
     ‖matrixCLM q p (Matrix.diagonal σ)‖ ≤ ‖toLp r σ‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (PiLp.norm_nonneg' _) fun x ↦ by
-    simpa [matrixCLM_diagonal_apply] using PiLp.norm_toLp_smul_le r q (r := p) σ (ofLp x)
+    simpa using PiLp.norm_toLp_smul_le r q (r := p) σ (ofLp x)
 
 /-- A diagonal operator from `ℓ^q` to `ℓ^p` with `q ≤ p` has as norm the largest modulus of its
 diagonal entries. -/
@@ -81,7 +82,7 @@ theorem norm_matrixCLM_diagonal_of_le (hqp : q ≤ p) (σ : ι → 𝕜) :
     ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
   · refine (PiLp.norm_le_mul_of_forall_norm_le_mul (y := toLp p (ofLp x)) (C := ‖σ‖)
       fun i ↦ ?_).trans ?_
-    · simpa [matrixCLM_diagonal_apply] using
+    · simpa using
         mul_le_mul_of_nonneg_right (norm_le_pi_norm σ i) (norm_nonneg (x i))
     · gcongr
       exact x.norm_toLp_ofLp_le_of_le (zero_lt_one.trans_le hq).ne' hqp
@@ -96,46 +97,6 @@ end NontriviallyNormedField
 section RCLike
 
 variable [RCLike 𝕜]
-
-/-- The identity of exponents behind `norm_toLp_mul_weight_mul`. -/
-private theorem mul_rpow_mul_rpow_eq {P R t a b : ℝ} (hP : 0 < P) (hR : 0 < R)
-    (h : P⁻¹ = R⁻¹ + t) (ht : 0 ≤ t) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    (a * (a ^ (R * t) * b)) ^ P = a ^ R * b ^ P := by
-  have hexp : (1 + R * t) * P = R := by
-    have : 1 + R * t = R * P⁻¹ := by rw [h, mul_add, mul_inv_cancel₀ hR.ne']
-    rw [this, inv_mul_cancel_right₀ hP.ne']
-  rw [← mul_assoc, Real.mul_rpow (by positivity) hb]
-  nth_rewrite 1 [← Real.rpow_one a]
-  rw [← Real.rpow_add_of_nonneg ha zero_le_one (by positivity), ← Real.rpow_mul ha, hexp]
-
-/-- The norm of `(σᵢ |σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^p`, for `1/p = 1/r + 1/q`. -/
-private theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hR : 0 < r.toReal)
-    (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
-    ‖toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
-      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
-  rw [PiLp.norm_eq_sum hP, one_div]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← mul_rpow_mul_rpow_eq hP hR hinv (by positivity) (norm_nonneg _) (norm_nonneg _),
-    norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-
-/-- The norm of `(|σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^q`, for `|eᵢ| ≤ 1` and `p ≤ q`. -/
-private theorem norm_toLp_weight_mul_le {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hpq : p ≤ q)
-    (σ : ι → 𝕜) {e : ι → 𝕜} (he : ∀ i, ‖e i‖ ≤ 1) :
-    ‖toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i‖ ≤
-      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ q.toReal⁻¹ := by
-  rcases eq_or_ne q ∞ with rfl | hq
-  · simpa [PiLp.norm_eq_ciSup] using Real.iSup_le he zero_le_one
-  have hpq' := ENNReal.toReal_mono hq hpq
-  have hQ : 0 < q.toReal := hP.trans_le hpq'
-  rw [PiLp.norm_eq_sum hQ, one_div]
-  refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
-    (by positivity)
-  rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-    Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
-    inv_mul_cancel_right₀ hQ.ne']
-  gcongr ?_ * ?_
-  exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (he i) hP.le hpq'
 
 variable [DecidableEq ι]
 
@@ -152,12 +113,12 @@ theorem rpow_sum_le_of_norm_matrixCLM_diagonal_le {r : ℝ≥0∞} [r.HolderTrip
   have hP : 0 < p.toReal := ENNReal.toReal_pos hp (ne_top_of_le_ne_top hr hpr)
   have hR : 0 < r.toReal := hP.trans_le (ENNReal.toReal_mono hr hpr)
   have hinv := ENNReal.toReal_inv_add_inv_eq_inv hp (ENNReal.HolderTriple.inv_add_inv_eq_inv r q p)
-  have hx := norm_toLp_weight_mul_le (r := r) hP (ENNReal.HolderTriple.le q r p) σ he
+  have hx := PiLp.norm_toLp_weight_mul_le (r := r) hP (ENNReal.HolderTriple.le q r p) σ he
   have hD : matrixCLM q p (Matrix.diagonal σ)
       (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
       toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
     matrixCLM_diagonal_apply _ _
-  rw [hD, norm_toLp_mul_weight_mul hP hR hinv.symm] at h
+  rw [hD, PiLp.norm_toLp_mul_weight_mul hP hR hinv.symm] at h
   set S : ℝ := ∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal
   have hS : 0 ≤ S := sum_nonneg fun i _ ↦ by positivity
   rw [one_div]

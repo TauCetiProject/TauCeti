@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.WeightedProduct
 
 /-!
 # Hölder's inequality and its norming form for finite `Lᵖ` sums
@@ -23,6 +24,8 @@ For Hölder conjugate exponents `p` and `q` and finite families in a seminormed 
 every `x` is paired to its norm by some `y` of norm at most one (`PiLp.exists_sum_mul_eq_norm`).
 Both statements include the endpoint exponents `1` and `∞`. For a Hölder triple `1/p + 1/q = 1/r`
 the coordinatewise product satisfies `‖(aᵢ • xᵢ)ᵢ‖_r ≤ ‖a‖_p * ‖x‖_q` (`PiLp.norm_toLp_smul_le`).
+The power weights `|σᵢ|^(r/q)` give `PiLp.norm_toLp_mul_weight_mul` and
+`PiLp.norm_toLp_weight_mul_le`, used to estimate the norms of weighted test vectors.
 
 These are the finite forms of the isometric duality between sequence spaces. The proofs
 transfer to `lp` along `lpPiLpₗᵢ`: the bound is the finite Hölder inequality
@@ -98,22 +101,73 @@ end PiLp
 
 namespace PiLp
 
+open WithLp (toLp)
+
 /-- **Hölder's inequality** for the coordinatewise product of a finite family of scalars and a
 finite family of vectors, at exponents with `1/p + 1/q = 1/r`, including infinite exponents. -/
-theorem norm_toLp_smul_le {ι R E : Type*} [Fintype ι] [NormedRing R] [NormedAddCommGroup E]
-    [MulActionWithZero R E] [IsBoundedSMul R E] (p q : ℝ≥0∞) {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    [hpqr : p.HolderTriple q r] (a : ι → R) (x : ι → E) :
-    ‖WithLp.toLp r fun i ↦ a i • x i‖ ≤ ‖WithLp.toLp p a‖ * ‖WithLp.toLp q x‖ := by
+theorem norm_toLp_smul_le {ι R E : Type*} [Fintype ι] [SeminormedAddGroup R]
+    [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E] (p q : ℝ≥0∞)
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] [p.HolderTriple q r] (a : ι → R) (x : ι → E) :
+    ‖toLp r fun i ↦ a i • x i‖ ≤ ‖toLp p a‖ * ‖toLp q x‖ := by
   have hr : 1 ≤ r := Fact.out
   have : Fact (1 ≤ p) := ⟨hr.trans (ENNReal.HolderTriple.le p q r)⟩
   have : Fact (1 ≤ q) := ⟨hr.trans (ENNReal.HolderTriple.le q p r)⟩
   let _ : MeasurableSpace ι := ⊤
-  have h : ‖WithLp.toLp r (a • x)‖ₑ ≤ ‖WithLp.toLp p a‖ₑ * ‖WithLp.toLp q x‖ₑ := by
-    simpa only [MeasureTheory.eLpNorm_count_eq_enorm_toLp] using
+  have h : ‖toLp r (fun i ↦ ‖a i‖ * ‖x i‖)‖ₑ ≤
+      ‖toLp p (fun i ↦ ‖a i‖)‖ₑ * ‖toLp q (fun i ↦ ‖x i‖)‖ₑ := by
+    have hmul : ((fun i ↦ ‖a i‖) • fun i ↦ ‖x i‖) = (fun i ↦ ‖a i‖ * ‖x i‖) :=
+      funext fun i ↦ by rw [smul_eq_mul, Pi.mul_apply]
+    simpa only [MeasureTheory.eLpNorm_count_eq_enorm_toLp, hmul] using
       MeasureTheory.eLpNorm_smul_le_mul_eLpNorm (μ := MeasureTheory.Measure.count)
-        (p := p) (q := q) (r := r) (φ := a) (f := x) .of_discrete .of_discrete
-  rw [← toReal_eNorm (WithLp.toLp p a), ← toReal_eNorm (WithLp.toLp q x), ← ENNReal.toReal_mul,
-    ← toReal_eNorm]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top) h
+        (p := p) (q := q) (r := r) (φ := fun i ↦ ‖a i‖) (f := fun i ↦ ‖x i‖)
+        .of_discrete .of_discrete
+  calc
+    ‖toLp r (fun i ↦ a i • x i)‖ ≤ ‖toLp r (fun i ↦ ‖a i‖ * ‖x i‖)‖ :=
+      norm_mono fun i ↦ by
+        simpa only [toLp_apply,
+          Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+          using norm_smul_le (a i) (x i)
+    _ ≤ ‖toLp p a‖ * ‖toLp q x‖ := by
+      rw [← norm_norm (toLp p a), ← norm_norm (toLp q x)]
+      have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top) h
+      simpa only [ENNReal.toReal_mul, toReal_eNorm, toLp_apply] using h'
+
+section WeightedProducts
+
+open Finset
+
+variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- The norm of `(σᵢ |σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^p`, for `1/p = 1/r + 1/q`. -/
+theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hR : 0 < r.toReal)
+    (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
+    ‖toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  rw [norm_eq_sum hP, one_div]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+  exact Real.mul_rpow_mul_rpow_of_inv_eq_add (P := p.toReal) hR hinv
+    (by positivity) (norm_nonneg _) (norm_nonneg _)
+
+/-- The norm of `(|σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^q`, for `|eᵢ| ≤ 1` and `p ≤ q`. -/
+theorem norm_toLp_weight_mul_le {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hpq : p ≤ q)
+    (σ : ι → 𝕜) {e : ι → 𝕜} (he : ∀ i, ‖e i‖ ≤ 1) :
+    ‖toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i‖ ≤
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ q.toReal⁻¹ := by
+  rcases eq_or_ne q ∞ with rfl | hq
+  · simpa [norm_eq_ciSup] using Real.iSup_le he zero_le_one
+  have hpq' := ENNReal.toReal_mono hq hpq
+  have hQ : 0 < q.toReal := hP.trans_le hpq'
+  rw [norm_eq_sum hQ, one_div]
+  refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
+    (by positivity)
+  rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+    Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
+    inv_mul_cancel_right₀ hQ.ne']
+  gcongr ?_ * ?_
+  exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (he i) hP.le hpq'
+
+end WeightedProducts
 
 end PiLp
