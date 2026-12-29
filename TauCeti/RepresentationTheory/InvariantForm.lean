@@ -456,9 +456,7 @@ noncomputable def IsInvariantForm.equivDualOfIsPerfPair (hB : IsInvariantForm ρ
 /-- The equivalence given by a perfect invariant form evaluates to the form itself. -/
 @[simp]
 theorem IsInvariantForm.equivDualOfIsPerfPair_apply (hB : IsInvariantForm ρ B) [B.IsPerfPair]
-    (v w : V) : hB.equivDualOfIsPerfPair v w = B v w := by
-  rw [equivDualOfIsPerfPair, _root_.Representation.IntertwiningMap.coe_ofBijective,
-    LinearMap.toIntertwiningMap]
+    (v w : V) : hB.equivDualOfIsPerfPair v w = B v w := (rfl)
 
 /-- The left radical `ker B = {x | B x = 0}` of an invariant form is invariant. -/
 theorem IsInvariantForm.apply_mem_ker (hB : IsInvariantForm ρ B) (g : G) {x : V}
