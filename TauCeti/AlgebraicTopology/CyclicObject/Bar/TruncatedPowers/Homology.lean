@@ -266,6 +266,7 @@ private theorem exists_eq_even_add_d (m i : ℕ) {z : (barChains k e).X (2 * m)}
     rw [LinearMap.smulRight_apply, evenCoeff_zero_chainCons, ite_eq_left ⟨hp, rfl⟩, one_smul]
     exact congrArg (chainCons k _) (Subsingleton.elim (α := Fin 0 → _) _ _)
   | succ m ih =>
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
     have hS := periodicityMap_mem_weightChains hz
     rw [add_mul, one_mul, add_right_comm, Nat.add_sub_cancel] at hS
     have hdS : (barChains k e).d (2 * m) (2 * m - 1) (periodicityMap k e (2 * m) z) = 0 := by
@@ -275,7 +276,6 @@ private theorem exists_eq_even_add_d (m i : ℕ) {z : (barChains k e).X (2 * m)}
     obtain ⟨w, hw⟩ := exists_eq_periodicitySection_add_d hd (ih hS hdS)
     refine ⟨w, hw.trans ?_⟩
     rw [evenChain_succ, evenCoeff_succ, LinearMap.comp_apply]
-    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
     exact congrArg (· + _) (map_smul _ _ _)
 
 /-- Every cycle of degree `2 m + 1` and weight `m e + i` is homologous to a multiple of
@@ -315,13 +315,13 @@ private theorem exists_eq_odd_add_d (m i : ℕ) {z : (barChains k e).X (2 * m + 
       rw [← pow_add]
       exact congrArg _ (congrArg₂ (chainCons k) rfl (congrArg _ (Subsingleton.elim _ _)))
   | succ m ih =>
+    -- The degrees `2 * (m + 1) + 1` and `2 * m + 3` agree by definition, but not syntactically.
     have hS := periodicityMap_mem_weightChains hz
     rw [add_mul, one_mul, add_right_comm, Nat.add_sub_cancel] at hS
     obtain ⟨w, hw⟩ := exists_eq_periodicitySection_add_d hd
       (ih hS (d_periodicityMap_eq_zero hd))
     refine ⟨w, hw.trans ?_⟩
     rw [oddChain_succ, oddCoeff_succ, LinearMap.comp_apply]
-    -- The degrees `2 * (m + 1) + 1` and `2 * m + 3` agree by definition, but not syntactically.
     exact congrArg (· + _) (map_smul _ _ _)
 
 /-- Every cycle of degree `n` and weight less than `⌊n / 2⌋ e` is a boundary. -/
@@ -534,7 +534,8 @@ private theorem isZero_reducedHomology_aux {s : ℕ}
   rw [ChainComplex.next_nat] at hd
   obtain ⟨m, rfl | rfl⟩ := j.even_or_odd'
   · exact exists_d_eq_even k m ((h m).1 rfl) hz hd
-  · exact exists_d_eq_odd k m ((h m).2 rfl) hz hd
+  · rw [Nat.add_sub_cancel] at hd
+    exact exists_d_eq_odd k m ((h m).2 rfl) hz hd
 
 /-! #### Weights which are not divisible by `e` -/
 
@@ -593,11 +594,10 @@ def degreePartHomologyOddEquiv :
     (fun y _ ↦ (Submodule.mem_bot k).1 (oddCoeff_d_mem d ⊥ (.inl hi) y))
     (fun a ↦ iff_of_true trivial ⟨a • oddChain k e d i,
       Submodule.smul_mem _ _ (oddChain_mem_weightChains d hi₀), by
-        rw [ChainComplex.next_nat, map_smul]
-        exact (congrArg (a • ·) (d_oddChain d i)).trans (smul_zero a), by
+        rw [ChainComplex.next_nat, Nat.add_sub_cancel, map_smul, d_oddChain, smul_zero], by
         rw [map_smul, oddCoeff_oddChain (by omega) d hi₀ hi.le, smul_eq_mul, mul_one]⟩)
     (fun z hz hd h ↦ by
-      rw [ChainComplex.next_nat] at hd
+      rw [ChainComplex.next_nat, Nat.add_sub_cancel] at hd
       obtain ⟨w, hw⟩ := exists_eq_odd_add_d d i hz hd
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩) ≪≫ₗ Submodule.topEquiv
@@ -620,6 +620,7 @@ end NotDvd
 private lemma d_smul_evenChain_succ (m : ℕ) (a : k) :
     (barChains k e).d (2 * m + 2) (2 * m + 1) (a • evenChain k e (m + 1) 0) =
       (a * e) • oddChain k e m e := by
+  -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
   refine (map_smul _ _ _).trans ((congrArg (a • ·) (d_evenChain_succ m 0)).trans ?_)
   rw [zero_add, ← Nat.cast_smul_eq_nsmul k, smul_smul]
 
@@ -635,6 +636,7 @@ private lemma evenCoeff_mul_eq_zero [NeZero e] (m : ℕ) {z : (barChains k e).X 
         rw [Finset.sum_eq_zero fun i _ ↦ Nat.lt_one_iff.1 (he ▸ degree_lt (x i))]
         exact (Nat.mul_ne_zero m.succ_ne_zero (NeZero.ne e)).symm)) hz
     rw [hz₀, map_zero, zero_mul]
+  -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
   obtain ⟨w, hw⟩ := exists_eq_even_add_d (m + 1) 0 hz hd
   have h : (evenCoeff k e (m + 1) 0 z * e) • oddChain k e m e = 0 := by
     refine (d_smul_evenChain_succ k m _).symm.trans (.trans ?_ hd)
@@ -673,8 +675,7 @@ def degreePartSuccMulHomologyOddEquiv :
       refine ⟨a • oddChain k e d e, Submodule.smul_mem _ _ ?_, ?_, ?_⟩
       · rw [Nat.succ_mul d e]
         exact oddChain_mem_weightChains d (NeZero.ne e)
-      · rw [ChainComplex.next_nat, map_smul]
-        exact (congrArg (a • ·) (d_oddChain d e)).trans (smul_zero a)
+      · rw [ChainComplex.next_nat, Nat.add_sub_cancel, map_smul, d_oddChain, smul_zero]
       · rcases (Nat.one_le_iff_ne_zero.2 (NeZero.ne e)).eq_or_lt with he | he
         · -- For `e = 1` the quotient `k / e` is zero.
           exact Subsingleton.elim (h := Submodule.Quotient.subsingleton_iff.2 (by
@@ -682,9 +683,10 @@ def degreePartSuccMulHomologyOddEquiv :
         · rw [LinearMap.comp_apply, map_smul, oddCoeff_oddChain he d (NeZero.ne e) le_rfl,
             smul_eq_mul, mul_one]))
     (fun z hz hd h ↦ by
-      rw [ChainComplex.next_nat] at hd
+      rw [ChainComplex.next_nat, Nat.add_sub_cancel] at hd
       obtain ⟨w, hw⟩ := exists_eq_odd_add_d d e (by rwa [Nat.succ_mul d e] at hz) hd
       obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 ((Submodule.Quotient.mk_eq_zero _).1 h)
+      -- The degrees `2 * (d + 1)` and `2 * d + 2` agree by definition, but not syntactically.
       exact ⟨a • evenChain k e (d + 1) 0 + w, (map_add _ _ _).trans <|
         (congrArg (· + _) ((d_smul_evenChain_succ k d a).trans (congrArg (· • _) ha))).trans
           hw.symm⟩) ≪≫ₗ Submodule.topEquiv
@@ -707,6 +709,9 @@ def degreePartSuccMulHomologyEvenEquiv :
     (SimplicialObject.reducedHomology k (2 * d + 2)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e))) ≃ₗ[k]
         LinearMap.ker (LinearMap.mulRight k (e : k)) :=
+  -- The degrees `2 * (d + 1)` and `2 * d + 2` agree by definition, but not syntactically. The
+  -- proofs below use this for `evenChain k e (d + 1) 0` and `evenCoeff k e (d + 1) 0`, and also
+  -- that `2 * d + 2 - 1` is `2 * d + 1` by definition.
   weightPartHomologyEquiv (evenCoeff k e (d + 1) 0) _ (fun y _ ↦ evenCoeff_d (d + 1) 0 y)
     (fun a ↦ by
       rw [LinearMap.mem_ker, LinearMap.mulRight_apply]
