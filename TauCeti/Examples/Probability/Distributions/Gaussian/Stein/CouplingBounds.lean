@@ -367,18 +367,20 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
         MeasurableSpace.comap (fun z : Ω × Fin 4 ↦ ∑ i, (B i z.1 : ℝ)) inferInstance :=
       (MeasurableEquiv.neg ℝ).measurableEmbedding.comap_comp _
     rw [hdiff, hcomap, variance_congr (condExp_neg _ _), variance_neg,
-      variance_condExp_one_sub_eval_prod_uniformOn_univ (fun _ _ h ↦ hindep'.indepFun h) hBm' hB']
+      variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
+        (fun _ _ h ↦ hindep'.indepFun h) hBm' hB']
     norm_num
   have hM : ∫ z, (Xs z - X z) ^ 2 ∂Q = 1 / 2 := by
     simp only [congrFun hdiff, Pi.neg_apply, neg_sq]
-    rw [integral_one_sub_eval_sq_prod_uniformOn_univ hB']
+    rw [integral_one_sub_eval_sq_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure hB']
     norm_num
   have hrhs : rhs = -(√(2 / π) / 2 + 1) := by
     simp only [rhs, hmean, hV, hM]
     rw [Real.sqrt_sq (by norm_num)]
     ring
   refine ⟨hmean, hvar, fun f ↦ ?_, hrhs, ?_⟩
-  · have h := hindep'.integral_sum_smul_comp_sum_prod_uniformOn_univ hB' fun x ↦ f (-x)
+  · have h := hindep'.integral_sum_smul_comp_sum_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
+      hB' fun x ↦ f (-x)
     rw [hmean]
     simp only [smul_eq_mul] at h
     rw [hsum] at h

@@ -45,11 +45,13 @@ moment of `1 - B_I` is `1 - p` without any independence.
 
 * `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure`: the
   size-bias identity for a sum of independent Bernoulli variables.
-* `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ`: the size-bias
-  identity for a common success probability, with a uniform index on the product space.
-* `TauCeti.Probability.variance_condExp_one_sub_eval_prod_uniformOn_univ` and
-  `TauCeti.Probability.integral_one_sub_eval_sq_prod_uniformOn_univ`: the variance of the
-  conditional mean of `1 - B_I` given `S`, and the second moment of `1 - B_I`.
+* `iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure`, in the
+  namespace `ProbabilityTheory`: the size-bias identity for a common success probability, with a
+  uniform index on the product space.
+* `variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure` and
+  `integral_one_sub_eval_sq_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure`, in the namespace
+  `TauCeti.Probability`: the variance of the conditional mean of `1 - B_I` given `S`, and the second
+  moment of `1 - B_I`.
 
 ## References
 
@@ -61,10 +63,10 @@ public section
 
 open MeasureTheory ProbabilityTheory
 
-namespace TauCeti.Probability
-
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι]
   {p : ι → unitInterval} {B : ι → Ω → ℝ}
+
+namespace TauCeti.Probability
 
 /-- **Size biasing a sum of independent Bernoulli variables.** If the `Bᵢ` are independent
 Bernoulli variables with success probabilities `pᵢ` and `S = ∑ᵢ Bᵢ`, then
@@ -121,17 +123,22 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_
     (hS.sub (hm i)) aestronglyMeasurable_id
     (hf.comp_measurable (measurable_id.add_const 1)).aestronglyMeasurable
 
+end TauCeti.Probability
+
 section UniformIndex
 
 variable [MeasurableSpace ι] [MeasurableSingletonClass ι] {p : unitInterval}
 
+namespace ProbabilityTheory
+
+open TauCeti.Probability in
 /-- **Size biasing with a uniform index.** Let `S = ∑ᵢ Bᵢ` be a sum of independent Bernoulli
 variables with the same success probability, and let `I` be a uniform index independent of them.
 Then `E[S f(S)] = E S · E[f(S - B_I + 1)]` for every function `f` with values in a real normed
 space. If the success probability is positive and there is at least one variable, then `E S > 0`,
 and the identity says that `S - B_I + 1` has the size-biased law of `S`. If `E S = 0`, both sides
 vanish and `S` has no size-biased law. -/
-theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ
+theorem iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hindep : iIndepFun B P)
     (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) (f : ℝ → E) :
     ∫ z, (∑ i, B i z.1) • f (∑ i, B i z.1) ∂P.prod (uniformOn (Set.univ : Set ι)) =
@@ -154,12 +161,16 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_unifo
   congr 1
   field_simp
 
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 /-- Let `S = ∑ᵢ Bᵢ` be a sum of `n` pairwise independent Bernoulli variables with success
 probability `p`, and let `I` be a uniform index independent of them. Given `S`, the variable
 `1 - B_I` has conditional mean `1 - S / n`, and the variance of this conditional mean is
 `p (1 - p) / n`. If the `Bᵢ` are mutually independent and `n p > 0`, then `1 - B_I` is the increment
 of the size-bias coupling of `S`. -/
-theorem variance_condExp_one_sub_eval_prod_uniformOn_univ
+theorem variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
     (hindep : Pairwise fun i j => IndepFun (B i) (B j) P) (hBm : ∀ i, Measurable (B i))
     (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
     Var[(P.prod (uniformOn (Set.univ : Set ι)))[fun z => 1 - B z.2 z.1 |
@@ -196,8 +207,8 @@ omit [Fintype ι] in
 independent, and let `I` be a uniform index independent of them. Then `E(1 - B_I)² = 1 - p`. If the
 `Bᵢ` are independent and `p > 0`, then `1 - B_I` is the increment of the size-bias coupling of their
 sum. -/
-theorem integral_one_sub_eval_sq_prod_uniformOn_univ [Finite ι] [Nonempty ι]
-    (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
+theorem integral_one_sub_eval_sq_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
+    [Finite ι] [Nonempty ι] (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
     ∫ z, (1 - B z.2 z.1) ^ 2 ∂P.prod (uniformOn (Set.univ : Set ι)) = (1 - p : ℝ) := by
   have := Fintype.ofFinite ι
   have := (hB (Classical.arbitrary ι)).isProbabilityMeasure
@@ -207,6 +218,6 @@ theorem integral_one_sub_eval_sq_prod_uniformOn_univ [Finite ι] [Nonempty ι]
     nsmul_eq_mul, smul_eq_mul]
   field_simp
 
-end UniformIndex
-
 end TauCeti.Probability
+
+end UniformIndex
