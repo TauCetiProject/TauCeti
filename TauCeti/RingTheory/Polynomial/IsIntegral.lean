@@ -23,6 +23,12 @@ easy half of the description of the integral closure of `R[It]` in `R[t]`.
 The roots of a monic polynomial are integral, so a monic polynomial over `R` that splits in an
 `R`-algebra `S` already splits over the integral closure of `R` in `S`
 (`Polynomial.Splits.map_integralClosure`).
+
+The coefficients of a monic polynomial over a domain that divides a nonzero, not necessarily monic,
+polynomial over `R` are algebraic over `R` (`Polynomial.Monic.isAlgebraic_coeff_of_dvd`). The same
+argument, for algebraic power series, is `COMB.PowerSeries.coeff_mem_of_dvd` in B. Braams,
+`lean-COMB` (<https://github.com/bjbraams/lean-COMB>, commit
+`8341dccc7961c058876b8a833a1184b43e45faef`, Apache 2.0), file `COMB/DFinite/Diagonal.lean`.
 -/
 
 public section
@@ -91,5 +97,33 @@ theorem Splits.map_integralClosure {R S : Type*} [CommRing R] [CommRing S] [Alge
   congr 1
   refine Multiset.map_congr rfl fun a _ ↦ ?_
   simp
+
+/-- **The coefficients of a monic factor are algebraic.** Let `S` be a domain and an `R`-algebra. If
+a monic polynomial `q` over `S` divides the image of a nonzero polynomial `p` over `R`, then the
+coefficients of `q` are algebraic over `R`. If `p` is monic they are integral, by Mathlib's
+`Polynomial.isIntegral_coeff_of_dvd`. -/
+theorem Monic.isAlgebraic_coeff_of_dvd {R S : Type*} [CommRing R] [CommRing S]
+    [IsDomain S] [Algebra R S] {p : R[X]} {q : S[X]} (hq : q.Monic) (hp : p ≠ 0)
+    (h : q ∣ p.map (algebraMap R S)) (i : ℕ) : IsAlgebraic R (q.coeff i) := by
+  by_cases hinj : Function.Injective (algebraMap R S)
+  · have := hinj.isDomain
+    have := (faithfulSMul_iff_algebraMap_injective R S).mpr hinj
+    let K := FractionRing R
+    let L := FractionRing S
+    let : Algebra K L := FractionRing.liftAlgebra R L
+    have hp' : p.map (algebraMap R K) ≠ 0 :=
+      (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective R K)).mpr hp
+    have hdvd : q.map (algebraMap S L) ∣
+        (p.map (algebraMap R K) * C (p.map (algebraMap R K)).leadingCoeff⁻¹).map
+          (algebraMap K L) := by
+      rw [Polynomial.map_mul, Polynomial.map_map, ← IsScalarTower.algebraMap_eq,
+        IsScalarTower.algebraMap_eq R S L, ← Polynomial.map_map]
+      exact (Polynomial.map_dvd _ h).mul_right _
+    have hint := isIntegral_coeff_of_dvd _ _ (monic_mul_leadingCoeff_inv hp') (hq.map _) hdvd i
+    rw [coeff_map] at hint
+    exact (isAlgebraic_algebraMap_iff (IsFractionRing.injective S L)).mp
+      ((IsFractionRing.isAlgebraic_iff R K L).mpr hint.isAlgebraic)
+  · have := Algebra.isAlgebraic_of_not_injective hinj
+    exact Algebra.IsAlgebraic.isAlgebraic _
 
 end Polynomial

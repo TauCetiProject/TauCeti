@@ -44,6 +44,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
   function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `integral_abs_sub_pow_succ_bernoulliMeasure` and `integral_sub_pow_succ_bernoulliMeasure` give
+  the absolute central moments and the central moments of every positive order;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
@@ -471,6 +473,25 @@ theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableS
 theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
   simp [variance_bernoulliMeasure]
+
+/-- The absolute central moment of order `k + 1` of the real-valued Bernoulli law with success
+probability `p` is `p (1 - p) ((1 - p) ^ k + p ^ k)`. -/
+@[simp]
+theorem integral_abs_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, |x - (p : ℝ)| ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k + (p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, abs_neg, abs_of_nonneg (unitInterval.nonneg p),
+    abs_of_nonneg (unitInterval.one_sub_nonneg p), smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- The central moment of order `k + 1` of the real-valued Bernoulli law with success probability
+`p` is `p (1 - p) ((1 - p) ^ k - (-p) ^ k)`. -/
+@[simp]
+theorem integral_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, (x - (p : ℝ)) ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k - (-p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, smul_eq_mul, smul_eq_mul]
+  ring
 
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.
