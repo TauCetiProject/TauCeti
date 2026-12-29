@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Comma.Reflection.Hom
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.RepresentationTheory.Species.RankTwo.FiniteType
+import TauCeti.CategoryTheory.Functor.MapBijective
 
 /-!
 # Transport of morphisms along the right-dual orbit
@@ -112,7 +113,7 @@ theorem rightDualReflection_map_bijective
 noncomputable def rightDualReflectionHomEquiv
     (he : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom) :
     (X ⟶ Y) ≃+ ((rightDualReflection hd k).obj X ⟶ (rightDualReflection hd k).obj Y) :=
-  AddEquiv.ofBijective (rightDualReflection hd k).mapAddHom
+  (rightDualReflection hd k).mapAddEquivOfBijective
     (rightDualReflection_map_bijective hd k X Y he)
 
 /-- The ring identification of endomorphisms obtained by iterated reflection. -/
@@ -127,8 +128,8 @@ variable {X Y} (hX : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom)
 /-- On a morphism the identification applies the composite functor. -/
 @[simp]
 theorem rightDualReflectionHomEquiv_apply (f : X ⟶ Y) :
-    rightDualReflectionHomEquiv hd k X Y hX f = (rightDualReflection hd k).map f :=
-  (rfl)
+    rightDualReflectionHomEquiv hd k X Y hX f = (rightDualReflection hd k).map f := by
+  rw [rightDualReflectionHomEquiv, Functor.mapAddEquivOfBijective_apply]
 
 /-- The endomorphism identification applies the same functor. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
 import Mathlib.CategoryTheory.Adjunction.Additive
 import TauCeti.Algebra.Category.FGModuleCat.Vertex
+import TauCeti.CategoryTheory.Functor.MapBijective
 import TauCeti.RepresentationTheory.Species.Regular
 import Mathlib.CategoryTheory.Linear.Basic
 
@@ -92,13 +93,10 @@ private def projectivePresentation :
   let X := atSink F (of M.left M.left)
   let Y := freeObj F
   have hz : IsZero X.left := isZero_zero _
-  let e : (X ⟶ Y) ≃+ (X.right ⟶ Y.right) := AddEquiv.ofBijective (snd F (𝟭 _)).mapAddHom
-    (by rw [Functor.coe_mapAddHom]
-        exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
-  -- The additive equivalence projects a comma morphism to its right component.
+  let e := (snd F (𝟭 _)).mapAddEquivOfBijective (X := X) (Y := Y)
+    (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
   have he (f : X ⟶ Y) : e f = f.right := by
-    unfold e
-    rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, snd_map]
+    simp only [e, Functor.mapAddEquivOfBijective_apply, snd_map]
   let c := (Linear.homCongr ℤ (CategoryTheory.Iso.refl X.right)
     (eqToIso (freeObj_right F)).symm).toAddEquiv
   have hc (f : X.right ⟶ F.obj (of M.right M.right)) :
@@ -164,14 +162,10 @@ private def injectivePresentation :
   let X := (dualReflection hr hs).obj (dualSource hr)
   let Y := regularAtSource (doubleDualTensor hs)
   have hz : IsZero Y.right := isZero_regularAtSource_right (doubleDualTensor hs)
-  let e : (X ⟶ Y) ≃+ (X.left ⟶ Y.left) :=
-    AddEquiv.ofBijective (fst _ _).mapAddHom
-      (by rw [Functor.coe_mapAddHom]
-          exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
-  -- The additive equivalence projects a comma morphism to its left component.
+  let e := (fst _ _).mapAddEquivOfBijective (X := X) (Y := Y)
+    (fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
   have he (f : X ⟶ Y) : e f = f.left := by
-    unfold e
-    rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, fst_map]
+    simp only [e, Functor.mapAddEquivOfBijective_apply, fst_map]
   let j := eqToIso (regularAtSource_left (doubleDualTensor hs))
   let c : ((dualTensor hr).obj (of M.left M.left) ⟶ of M.right M.right) ≃+ (X.left ⟶ Y.left) :=
     (Linear.homCongr ℤ i.symm j.symm).toAddEquiv

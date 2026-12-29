@@ -89,7 +89,8 @@ theorem freeObj_right : (freeObj F).right = F.obj (of D D) := by
 @[simp]
 theorem freeObj_hom :
     (freeObj F).hom = eqToHom ((congrArg F.obj (freeObj_left F)).trans (freeObj_right F).symm) := by
-  rfl
+  simp only [freeObj, idArrow_obj_hom]
+  exact (eqToHom_refl (F.obj (of D D)) _).symm
 
 /-- The free object has source dimension one and target dimension given by the functor. -/
 @[simp]

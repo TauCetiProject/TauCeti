@@ -45,6 +45,8 @@ that `F` preserves.
 
 ## Main definitions
 
+* `CategoryTheory.Functor.mapAddEquivOfBijective`: an additive functor bijective on a single
+  Hom group identifies it with the corresponding Hom group in the target.
 * `CategoryTheory.Functor.leftMapBijective`: the objects from which `F` is bijective on
   morphisms to a given class.
 * `CategoryTheory.Functor.rightMapBijective`: the objects to which `F` is bijective on morphisms
@@ -129,6 +131,31 @@ theorem map_bijective_shift_iff {A : Type*} [AddGroup A] [HasShift C A] [HasShif
     Function.Bijective.of_comp_iff' e.bijective,
     Function.Bijective.of_comp_iff'
       ((FullyFaithful.ofFullyFaithful (shiftFunctor D a)).map_bijective _ _)]
+
+section
+
+variable [Preadditive C] [Preadditive D] [F.Additive] {X Y : C}
+
+/-- An additive functor bijective on morphisms from `X` to `Y` induces an additive equivalence
+of these Hom groups. No condition on the other Hom groups is required. -/
+noncomputable def mapAddEquivOfBijective
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) :
+    (X ⟶ Y) ≃+ (F.obj X ⟶ F.obj Y) :=
+  AddEquiv.ofBijective F.mapAddHom (by rwa [coe_mapAddHom])
+
+@[simp]
+theorem mapAddEquivOfBijective_apply
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) (f : X ⟶ Y) :
+    F.mapAddEquivOfBijective hb f = F.map f := by
+  rw [mapAddEquivOfBijective, AddEquiv.ofBijective_apply, mapAddHom_apply]
+
+@[simp]
+theorem map_mapAddEquivOfBijective_symm_apply
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) (g : F.obj X ⟶ F.obj Y) :
+    F.map ((F.mapAddEquivOfBijective hb).symm g) = g := by
+  rw [← F.mapAddEquivOfBijective_apply hb, AddEquiv.apply_symm_apply]
+
+end
 
 /-- If an additive functor `F` is bijective on morphisms `f j ⟶ Y` for every summand `f j` of a
 finite biproduct, then it is bijective on morphisms `⨁ f ⟶ Y`. -/
