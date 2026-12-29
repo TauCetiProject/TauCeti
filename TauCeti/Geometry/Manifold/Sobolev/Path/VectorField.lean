@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Tube
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 
@@ -70,30 +69,21 @@ def pathTubeField (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N))
     (X : ℝ → (n : N) → TangentSpace J n) (z : ℝ × E) : E :=
   (mpullback (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (timeDependentSuspensionField X) z).2
 
+/-- The field in a tube is the space component of the pullback of the suspension of the field on the
+manifold. -/
+theorem pathTubeField_def (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N))
+    (X : ℝ → (n : N) → TangentSpace J n) (z : ℝ × E) :
+    pathTubeField J Θ X z =
+      (mpullback (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (timeDependentSuspensionField X) z).2 :=
+  (rfl)
+
 namespace IsPathTube
 
 variable {Θ Θ' : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} {X : ℝ → (n : N) → TangentSpace J n}
 
-/-- A tube is a local diffeomorphism at the points of its domain. -/
-theorem isLocalDiffeomorphAt (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source) :
-    IsLocalDiffeomorphAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) ∞ Θ z :=
-  Θ.isLocalDiffeomorphAt_of_contMDiffOn h.contMDiffOn h.contMDiffOn_symm hz
-
 private theorem mdifferentiableAt (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source) :
     MDifferentiableAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ z :=
   (h.contMDiffOn.contMDiffAt (Θ.open_source.mem_nhds hz)).mdifferentiableAt (by simp)
-
-/-- The derivative of a tube preserves the time component. -/
-theorem mfderiv_apply_fst (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source)
-    (w : ℝ × E) :
-    (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ z w).1 = w.1 := by
-  have h₁ := (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ z)).comp z
-    (h.mdifferentiableAt hz).hasMFDerivAt
-  have h₂ : HasMFDerivAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) (Prod.fst ∘ Θ) z
-      (ContinuousLinearMap.fst ℝ ℝ E) := by
-    refine (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) z).congr_of_eventuallyEq_abuse ?_
-    filter_upwards [Θ.open_source.mem_nhds hz] with z' hz' using h.fst_apply hz'
-  exact DFunLike.congr_fun (hasMFDerivAt_unique h₁ h₂) w
 
 /-- **The field in a tube is related to the field on the manifold by the tube**: the derivative of
 the tube `Θ` at `z` sends `(1, Y z)`, for the field `Y` in the tube, to `(1, X)` at `Θ z`. -/
@@ -157,65 +147,38 @@ private theorem hasMFDerivAt_snd_apply (h : IsPathTube J x y Θ) {ξ : ℝ → E
   change (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, ξ s) ((1 : ℝ), (1 : ℝ) • w)).2 = _
   rw [one_smul]
 
-/-- **Integral curves in a tube.** Let `ξ : ℝ → E` have its graph in the domain of the tube. The
-path `t ↦ (Θ (t, ξ t)).2` on the manifold has velocity `X s` at time `s` exactly when `ξ` has as
-derivative the field in the tube. -/
+/-- **Integral curves in a tube.** Let `ξ : ℝ → E` have its graph in the domain of the tube near the
+time `s`. The path `t ↦ (Θ (t, ξ t)).2` on the manifold has velocity `X s` at time `s` exactly when
+`ξ` has as derivative the field in the tube. -/
 theorem hasMFDerivAt_snd_apply_iff (h : IsPathTube J x y Θ) {ξ : ℝ → E}
-    (hξ : ∀ s, (s, ξ s) ∈ Θ.source) {s : ℝ} :
+    {s : ℝ} (hξ : ∀ᶠ t in 𝓝 s, (t, ξ t) ∈ Θ.source) :
     HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t ↦ (Θ (t, ξ t)).2) s
         ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (Θ (s, ξ s)).2)) ↔
       HasDerivAt ξ (pathTubeField J Θ X (s, ξ s)) s := by
-  have ht : (Θ (s, ξ s)).1 = s := h.fst_apply (hξ s)
+  have hs := hξ.self_of_nhds
+  have ht : (Θ (s, ξ s)).1 = s := h.fst_apply hs
   constructor
   · intro hβ
     -- The path `ξ` is differentiable, since it is `(Θ⁻¹ (t, β t)).2`.
     have hsymm := (h.contMDiffOn_symm.contMDiffAt (Θ.open_target.mem_nhds
-      (Θ.map_source (hξ s)))).mdifferentiableAt (by simp)
-    rw [h.apply_mk (hξ s)] at hsymm
+      (Θ.map_source hs))).mdifferentiableAt (by simp)
+    rw [h.apply_mk hs] at hsymm
     have hd : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun t ↦ (Θ.symm (t, (Θ (t, ξ t)).2)).2) s :=
       (hsymm.comp s (mdifferentiableAt_id.prodMk hβ.mdifferentiableAt)).snd
-    have hfun : (fun t ↦ (Θ.symm (t, (Θ (t, ξ t)).2)).2) = ξ := funext fun t ↦ by
-      rw [← h.apply_mk (hξ t), Θ.left_inv (hξ t)]
-    rw [hfun] at hd
-    have hξ' := hd.differentiableAt.hasDerivAt
+    have hfun : ξ =ᶠ[𝓝 s] fun t ↦ (Θ.symm (t, (Θ (t, ξ t)).2)).2 := by
+      filter_upwards [hξ] with t ht
+      rw [← h.apply_mk ht, Θ.left_inv ht]
+    have hξ' := (hd.differentiableAt.congr_of_eventuallyEq hfun).hasDerivAt
     -- Its derivative `w` satisfies `dΘ (1, w) = (1, X)`, which characterizes the field.
     have hw := (one_smul ℝ _).symm.trans ((DFunLike.congr_fun
-      (hasMFDerivAt_unique (h.hasMFDerivAt_snd_apply (hξ s) hξ') hβ) (1 : ℝ)).trans (one_smul ℝ _))
-    rwa [h.pathTubeField_eq_of_mfderiv_apply_eq (hξ s) (t := 1) (v := deriv ξ s)
-      (Prod.ext ((h.mfderiv_apply_fst (hξ s) (1, deriv ξ s)).trans
+      (hasMFDerivAt_unique (h.hasMFDerivAt_snd_apply hs hξ') hβ) (1 : ℝ)).trans (one_smul ℝ _))
+    rwa [h.pathTubeField_eq_of_mfderiv_apply_eq hs (t := 1) (v := deriv ξ s)
+      (Prod.ext ((h.mfderiv_apply_fst hs (1, deriv ξ s)).trans
           (timeDependentSuspensionField_fst X _).symm)
         (hw.trans (by rw [timeDependentSuspensionField_snd, ht])))]
   · intro hξ'
-    have h₁ := h.hasMFDerivAt_snd_apply (hξ s) hξ'
-    rwa [h.mfderiv_apply_pathTubeField (hξ s), timeDependentSuspensionField_snd, ht] at h₁
-
-/-- The time slice `w ↦ (Θ (s, w)).2` of a tube has an invertible derivative. -/
-theorem exists_continuousLinearEquiv_hasMFDerivAt (h : IsPathTube J x y Θ) {s : ℝ} {v : E}
-    (hv : (s, v) ∈ Θ.source) : ∃ e : E ≃L[ℝ] E,
-      HasMFDerivAt 𝓘(ℝ, E) J (fun w ↦ (Θ (s, w)).2) v (e : E →L[ℝ] E) := by
-  -- The derivative of the tube preserves the time component, so it restricts to the space
-  -- components.
-  let e₀ : (ℝ × E) ≃L[ℝ] (ℝ × E) :=
-    (h.isLocalDiffeomorphAt hv).mfderivToContinuousLinearEquiv (by simp)
-  have he₀ (w : ℝ × E) : (e₀ w).1 = w.1 := h.mfderiv_apply_fst hv w
-  have he₀' (w : ℝ × E) : (e₀.symm w).1 = w.1 := by rw [← he₀, e₀.apply_symm_apply]
-  let f (T : (ℝ × E) →L[ℝ] (ℝ × E)) : E →L[ℝ] E :=
-    (ContinuousLinearMap.snd ℝ ℝ E).comp (T.comp (ContinuousLinearMap.inr ℝ ℝ E))
-  have hf {T T' : (ℝ × E) →L[ℝ] (ℝ × E)} (hT : ∀ w, (T w).1 = w.1) (hT' : ∀ w, T' (T w) = w) :
-      (f T').comp (f T) = .id ℝ E := by
-    ext w
-    have : T (0, w) = (0, (T (0, w)).2) := Prod.ext (hT _) rfl
-    simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
-      ContinuousLinearMap.coe_snd', ContinuousLinearMap.id_apply]
-    rw [← this, hT']
-  let e : E ≃L[ℝ] E := .ofContinuousLinearMap (f e₀) (f e₀.symm)
-    (hf he₀' e₀.apply_symm_apply) (hf he₀ e₀.symm_apply_apply)
-  refine ⟨e, ?_⟩
-  have h₁ : HasMFDerivAt 𝓘(ℝ, E) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (fun w : E ↦ (s, w)) v
-      (ContinuousLinearMap.inr ℝ ℝ E) :=
-    (hasMFDerivAt_const s v).prodMk (hasMFDerivAt_id v)
-  exact (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ (s, v))).comp v
-    ((h.mdifferentiableAt hv).hasMFDerivAt.comp v h₁)
+    have h₁ := h.hasMFDerivAt_snd_apply hs hξ'
+    rwa [h.mfderiv_apply_pathTubeField hs, timeDependentSuspensionField_snd, ht] at h₁
 
 /-- Where a tube does not depend on the time, the derivative of its time slice sends the field in
 the tube to the field on the manifold. -/
@@ -427,6 +390,10 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
     exact Θ'.right_inv (by rw [OpenPartialHomeomorph.trans_source] at hv; exact hv.2)
   refine h'.pathTubeField_eq_of_mfderiv_apply_eq hv' (t := 1) ?_
   rw [hval, ← h.mfderiv_apply_pathTubeField hv₁, h₂.mfderiv]
+  -- The right side is the composite `dΘ' ∘ (fst, dτ)` evaluated at `(1, Y (s, v))`. The outer
+  -- derivative takes values in the tangent space at `Θ' (s, τ (s, v))`, while the composite is
+  -- typed at `Θ (s, v)`, so `ContinuousLinearMap.comp_apply` does not rewrite here. Both tangent
+  -- spaces are by definition `ℝ × E`, and evaluating the composite is definitional.
   rfl
 
 end IsPathTube

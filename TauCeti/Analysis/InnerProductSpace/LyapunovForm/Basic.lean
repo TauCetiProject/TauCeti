@@ -141,7 +141,7 @@ theorem HasLyapunovForm.neg (h : A.HasLyapunovForm) : (-A).HasLyapunovForm := by
   exact ⟨-S, hS', c, hc, hcS'⟩
 
 /-- **Lyapunov forms of conjugate operators.** If a continuous linear equivalence `e` intertwines
-`A` with `B` and `B` has a Lyapunov form `S`, then `e† S e` is a Lyapunov form of `A`. -/
+`A` with `B` and `B` has a Lyapunov form, then so does `A`. -/
 theorem HasLyapunovForm.of_comp_eq [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [CompleteSpace F] {B : F →L[ℝ] F} (hB : B.HasLyapunovForm)
     (e : E ≃L[ℝ] F) (h : (e : E →L[ℝ] F) ∘L A = B ∘L (e : E →L[ℝ] F)) : A.HasLyapunovForm := by

@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The trajectory section of a field stationary near `±∞`
@@ -87,34 +90,20 @@ theorem lineTrajectorySection_def (hp : p ≠ ∞) (ψ : ℝ × F → F) (ξ : S
 
 end Definition
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ProperSpace F] {p : ℝ≥0∞}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {a b : ℝ} {O : Set (ℝ × F)} {ψ : ℝ × F → F}
 
 /-! ### The coefficient of the linearized operator -/
 
-omit [ProperSpace F] in
-/-- The space derivative `∂ᵥψ (s, v)` is the restriction of the derivative of `ψ`. -/
-private theorem fderiv_mk_eq_comp_inr (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) {s : ℝ} {v : F}
-    (hv : (s, v) ∈ O) :
-    fderiv ℝ (fun w ↦ ψ (s, w)) v = (fderiv ℝ ψ (s, v)).comp (.inr ℝ ℝ F) :=
-  (((hψ.differentiableOn one_ne_zero).differentiableAt (hO.mem_nhds hv)).hasFDerivAt.comp v
-    (hasFDerivAt_prodMk_right s v)).fderiv
-
-omit [ProperSpace F] in
-/-- The space derivative `∂ᵥψ` is continuous on `O`. -/
-private theorem continuousOn_fderiv_mk (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) :
-    ContinuousOn (fun z : ℝ × F ↦ fderiv ℝ (fun w ↦ ψ (z.1, w)) z.2) O :=
-  ((hψ.continuousOn_fderiv_of_isOpen hO le_rfl).clm_comp continuousOn_const).congr
-    fun _ hz ↦ fderiv_mk_eq_comp_inr hO hψ hz
-
 /-- The space derivative of the field along a Sobolev path is continuous in time. -/
-theorem continuous_fderiv_mk_toZeroAtInfty (hp : p ≠ ∞) (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O)
-    {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
+theorem continuous_fderiv_mk_toZeroAtInfty [CompleteSpace F] (hp : p ≠ ∞) (hO : IsOpen O)
+    (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
     Continuous fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s) :=
-  (continuousOn_fderiv_mk hO hψ).comp_continuous
-    (continuous_id.prodMk (toZeroAtInfty hp ξ).continuous) hξ
+  ((hψ.spatialFDeriv_of_isOpen (m := 0) hO (by simp)).continuousOn.comp_continuous
+    (continuous_id.prodMk (toZeroAtInfty hp ξ).continuous) hξ).congr fun s ↦
+      (fderiv_timeSlice ((hψ.differentiableOn one_ne_zero).differentiableAt
+        (hO.mem_nhds (hξ s)))).symm
 
-omit [ProperSpace F] in
 /-- Two times with the same truncation to `[a, b]` give the same space derivative. -/
 private theorem fderiv_mk_eq_of_clamp_eq (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
     {s t : ℝ} (hst : max a (min b s) = max a (min b t)) {v : F} (hv : (s, v) ∈ O) :
@@ -125,22 +114,62 @@ private theorem fderiv_mk_eq_of_clamp_eq (h : IsStationaryAtEnds a b O ψ) (hO :
 
 /-- If the truncation of the time `s` to `[a, b]` is eventually `c`, the space derivative of the
 field along a Sobolev path tends to the space derivative at `(c, 0)`. -/
-private theorem tendsto_fderiv_mk_toZeroAtInfty (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
-    (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F}
-    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) {l : Filter ℝ} (hl : l ≤ cocompact ℝ) {c : ℝ}
-    (hc : (c, (0 : F)) ∈ O) (hlc : ∀ᶠ s in l, max a (min b s) = max a (min b c)) :
+private theorem tendsto_fderiv_mk_toZeroAtInfty [CompleteSpace F] (hp : p ≠ ∞)
+    (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O)
+    {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) {l : Filter ℝ}
+    (hl : l ≤ cocompact ℝ) {c : ℝ} (hc : (c, (0 : F)) ∈ O)
+    (hlc : ∀ᶠ s in l, max a (min b s) = max a (min b c)) :
     Tendsto (fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s)) l
       (𝓝 (fderiv ℝ (fun v ↦ ψ (c, v)) 0)) := by
   have h₀ : Tendsto (toZeroAtInfty hp ξ) l (𝓝 0) := (toZeroAtInfty hp ξ).zero_at_infty'.mono_left hl
-  refine (((continuousOn_fderiv_mk hO hψ).continuousAt (hO.mem_nhds hc)).tendsto.comp
-    (tendsto_const_nhds.prodMk_nhds h₀)).congr' ?_
-  filter_upwards [hlc] with s hs using fderiv_mk_eq_of_clamp_eq h hO hs (hξ s)
+  have hd {z : ℝ × F} (hz : z ∈ O) : DifferentiableAt ℝ ψ z :=
+    (hψ.differentiableOn one_ne_zero).differentiableAt (hO.mem_nhds hz)
+  rw [fderiv_timeSlice (hd hc)]
+  refine (((hψ.spatialFDeriv_of_isOpen (m := 0) hO (by simp)).continuousOn.continuousAt
+    (hO.mem_nhds hc)).tendsto.comp (tendsto_const_nhds.prodMk_nhds h₀)).congr' ?_
+  filter_upwards [hlc, h₀.eventually ((Continuous.prodMk_right c).continuousAt.preimage_mem_nhds
+    (hO.mem_nhds hc))] with s hs hs₀
+  exact (fderiv_timeSlice (hd hs₀)).symm.trans (fderiv_mk_eq_of_clamp_eq h hO hs (hξ s))
+
+/-- Near `-∞` the space derivative of the field along a Sobolev path tends to the space derivative
+at the origin of the left end. -/
+theorem tendsto_fderiv_mk_toZeroAtInfty_atBot [CompleteSpace F] (hp : p ≠ ∞)
+    (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O)
+    {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
+    Tendsto (fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s)) atBot
+      (𝓝 (fderiv ℝ (fun v ↦ ψ (a, v)) 0)) := by
+  refine tendsto_fderiv_mk_toZeroAtInfty hp h hO hψ hξ atBot_le_cocompact h.left_mem ?_
+  filter_upwards [eventually_le_atBot a] with s hs
+  rw [min_eq_right (hs.trans h.le), max_eq_left hs, min_eq_right h.le, max_self]
+
+/-- Near `+∞` the space derivative of the field along a Sobolev path tends to the space derivative
+at the origin of the right end. -/
+theorem tendsto_fderiv_mk_toZeroAtInfty_atTop [CompleteSpace F] (hp : p ≠ ∞)
+    (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O)
+    {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
+    Tendsto (fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s)) atTop
+      (𝓝 (fderiv ℝ (fun v ↦ ψ (b, v)) 0)) := by
+  refine tendsto_fderiv_mk_toZeroAtInfty hp h hO hψ hξ atTop_le_cocompact h.right_mem ?_
+  filter_upwards [eventually_ge_atTop b] with s hs
+  rw [min_eq_left hs, min_self]
+
+/-- The coefficient of the linearized trajectory section is essentially bounded, so it is
+represented by a class in `L∞`. -/
+theorem exists_ae_eq_neg_fderiv_mk_toZeroAtInfty [CompleteSpace F] (hp : p ≠ ∞)
+    (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O)
+    {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
+    ∃ AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
+      AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+        -fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s) :=
+  ⟨_, ((continuous_fderiv_mk_toZeroAtInfty hp hO hψ hξ).neg.memLp_top_of_tendsto
+    (tendsto_fderiv_mk_toZeroAtInfty_atBot hp h hO hψ hξ).neg
+    (tendsto_fderiv_mk_toZeroAtInfty_atTop hp h hO hψ hξ).neg _).coeFn_toLp⟩
 
 /-! ### The section, its zeros and its derivative -/
 
 section
 
-variable (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
+variable [ProperSpace F] (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
 include h hO
 
 /-- The pointwise formula for the trajectory section: almost everywhere, its value at `ξ` is
@@ -166,12 +195,9 @@ theorem lineTrajectorySection_eq_zero_iff (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ
   have hc : Continuous fun s ↦ ψ (s, toZeroAtInfty hp ξ s) :=
     hψ.continuousOn.comp_continuous (by fun_prop) hξ
   refine Iff.trans ?_ (forall_hasDerivAt_toZeroAtInfty_iff hp ξ hc).symm
-  rw [Lp.eq_zero_iff_ae_eq_zero]
-  have hae := (lineTrajectorySection_apply_ae hp h hO hψ ha hb hξ).filter_mono
-    (ae_mono (Measure.restrict_coe_opens_top _).ge)
-  have hmono : ae volume = ae (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
-    rw [Measure.restrict_coe_opens_top]
-  rw [EventuallyEq, ← hmono]
+  have hae := lineTrajectorySection_apply_ae hp h hO hψ ha hb hξ
+  rw [EventuallyEq, Measure.ae_restrict_coe_opens_top] at hae
+  rw [Lp.eq_zero_iff_ae_eq_zero, EventuallyEq, Measure.ae_restrict_coe_opens_top]
   constructor <;> intro h₀ <;> filter_upwards [hae, h₀] with s h₁ h₂
   · rwa [h₁, Pi.zero_apply, sub_eq_zero] at h₂
   · rw [h₁, h₂, sub_self, Pi.zero_apply]
@@ -203,45 +229,12 @@ theorem hasStrictFDerivAt_lineTrajectorySection (hψ : ContDiffOn ℝ 1 ψ O) (h
       trajectoryOperator_apply_ae (p := p) 0 η, trajectoryOperator_apply_ae AL η, hAL,
       Lp.coeFn_zero (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
       ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp η)] with s h₁ h₂ h₃ h₄ h₅ h₆
-    have hs : HasFDerivAt (fun v ↦ ψ (s, v)) _ (toZeroAtInfty hp ξ₀ s) :=
-      ((hψ.differentiableOn one_ne_zero).differentiableAt (hO.mem_nhds (hξ₀ s))).hasFDerivAt.comp _
-        (hasFDerivAt_prodMk_right s _)
-    rw [h₁, Pi.sub_apply, h₂, h₃, h₄, h₅, h₆, hs.fderiv]
+    rw [h₁, Pi.sub_apply, h₂, h₃, h₄, h₅, h₆, fderiv_slice_right
+      ((hψ.differentiableOn one_ne_zero).differentiableAt (hO.mem_nhds (hξ₀ s)))]
     simp
   rw [sub_sub_cancel] at hd
   exact ((contDiffOn_lineTrajectorySection hp h hO le_rfl hψ ha hb).contDiffAt
     ((isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀)).hasStrictFDerivAt hd one_ne_zero
-
-/-- Near `-∞` the space derivative of the field along a Sobolev path tends to the space derivative
-at the origin of the left end. -/
-theorem tendsto_fderiv_mk_toZeroAtInfty_atBot (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F}
-    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
-    Tendsto (fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s)) atBot
-      (𝓝 (fderiv ℝ (fun v ↦ ψ (a, v)) 0)) := by
-  refine tendsto_fderiv_mk_toZeroAtInfty hp h hO hψ hξ atBot_le_cocompact h.left_mem ?_
-  filter_upwards [eventually_le_atBot a] with s hs
-  rw [min_eq_right (hs.trans h.le), max_eq_left hs, min_eq_right h.le, max_self]
-
-/-- Near `+∞` the space derivative of the field along a Sobolev path tends to the space derivative
-at the origin of the right end. -/
-theorem tendsto_fderiv_mk_toZeroAtInfty_atTop (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F}
-    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
-    Tendsto (fun s ↦ fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s)) atTop
-      (𝓝 (fderiv ℝ (fun v ↦ ψ (b, v)) 0)) := by
-  refine tendsto_fderiv_mk_toZeroAtInfty hp h hO hψ hξ atTop_le_cocompact h.right_mem ?_
-  filter_upwards [eventually_ge_atTop b] with s hs
-  rw [min_eq_left hs, min_self]
-
-/-- The coefficient of the linearized trajectory section is essentially bounded, so it is
-represented by a class in `L∞`. -/
-theorem exists_ae_eq_neg_fderiv_mk_toZeroAtInfty (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F}
-    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
-    ∃ AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
-      AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
-        -fderiv ℝ (fun v ↦ ψ (s, v)) (toZeroAtInfty hp ξ s) :=
-  ⟨_, ((continuous_fderiv_mk_toZeroAtInfty hp hO hψ hξ).neg.memLp_top_of_tendsto
-    (tendsto_fderiv_mk_toZeroAtInfty_atBot hp h hO hψ hξ).neg
-    (tendsto_fderiv_mk_toZeroAtInfty_atTop hp h hO hψ hξ).neg _).coeFn_toLp⟩
 
 end
 

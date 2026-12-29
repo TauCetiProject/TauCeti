@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -107,13 +108,9 @@ theorem vectorFieldChartDerivative_mfderiv_apply_of_eventually_related {f : N �
   set U' : E → E := mpullback 𝓘(𝕜, E) I χ.symm V'
   have hφz : φ.symm (φ z) = z := extChartAt_to_inv z
   have hgz : g (φ z) = χ (f z) := by simp only [hg, Function.comp_apply, hφz]
-  have hgC : ContDiffAt 𝕜 1 g (φ z) := by
-    have hfz : f (φ.symm (φ z)) ∈ χ.source := hφz.symm ▸ mem_extChartAt_source (f z)
-    refine ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm (hφz.symm ▸ hf) ?_ hfz
-    exact mem_interior_iff_mem_nhds.2 (extChartAt_target_mem_nhds z)
-  have hDf : mfderiv J I f z = fderiv 𝕜 g (φ z) := by
-    rw [mfderiv, ite_eq_left (hf.mdifferentiableAt one_ne_zero), J.range_eq_univ, fderivWithin_univ]
-    rfl
+  have hgC : ContDiffAt 𝕜 1 g (φ z) := hf.contDiffAt_writtenInExtChartAt
+  have hDf : mfderiv J I f z = fderiv 𝕜 g (φ z) :=
+    (hf.mdifferentiableAt one_ne_zero).mfderiv_eq_fderiv_extChartAt_conj rfl
   have hU : HasFDerivAt U (fderiv 𝕜 U (φ z)) (φ z) :=
     hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV (vectorFieldChartDerivative_def V z).symm
   have hU' : HasFDerivAt U' (fderiv 𝕜 U' (χ (f z))) (g (φ z)) := hgz ▸

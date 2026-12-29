@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Tubes around paths in a manifold
@@ -40,6 +43,9 @@ are the maps whose superposition operators act smoothly on Sobolev paths.
 
 * `TauCeti.exists_isPathTube`: on a Hausdorff, σ-compact smooth manifold without boundary, a
   smooth path constant near `±∞` is the core of a tube.
+* `TauCeti.IsPathTube.isLocalDiffeomorphAt`, `TauCeti.IsPathTube.mfderiv_apply_fst`,
+  `TauCeti.IsPathTube.exists_continuousLinearEquiv_hasMFDerivAt`: a tube is a local diffeomorphism,
+  its derivative preserves the time component, and its time slices have invertible derivatives.
 * `TauCeti.IsPathTube.contDiffOn_pathTubeTransition`,
   `TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`: the change of coordinates
   between two tubes with the same ends is smooth, stationary near `±∞`, and fixes the origin there.
@@ -103,6 +109,44 @@ theorem symm_apply_mk (h : IsPathTube J x y Θ) {s : ℝ} {n : N} (hn : (s, n) �
     Θ.symm (s, n) = (s, (Θ.symm (s, n)).2) := by
   refine Prod.ext ?_ rfl
   rw [← h.fst_apply (Θ.map_target hn), Θ.right_inv hn]
+
+/-- A tube is a local diffeomorphism at the points of its domain. -/
+theorem isLocalDiffeomorphAt (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source) :
+    IsLocalDiffeomorphAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) ∞ Θ z :=
+  Θ.isLocalDiffeomorphAt_of_contMDiffOn h.contMDiffOn h.contMDiffOn_symm hz
+
+/-- The derivative of a tube preserves the time component. -/
+theorem mfderiv_apply_fst (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source)
+    (w : ℝ × E) :
+    (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ z w).1 = w.1 := by
+  have h₁ := (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ z)).comp z
+    ((h.isLocalDiffeomorphAt hz).mdifferentiableAt (by simp)).hasMFDerivAt
+  have h₂ : HasMFDerivAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) (Prod.fst ∘ Θ) z
+      (ContinuousLinearMap.fst ℝ ℝ E) := by
+    refine (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) z).congr_of_eventuallyEq_abuse ?_
+    filter_upwards [Θ.open_source.mem_nhds hz] with z' hz' using h.fst_apply hz'
+  exact DFunLike.congr_fun (hasMFDerivAt_unique h₁ h₂) w
+
+/-- The time slice `w ↦ (Θ (s, w)).2` of a tube has an invertible derivative. -/
+theorem exists_continuousLinearEquiv_hasMFDerivAt (h : IsPathTube J x y Θ) {s : ℝ} {v : E}
+    (hv : (s, v) ∈ Θ.source) : ∃ e : E ≃L[ℝ] E,
+      HasMFDerivAt 𝓘(ℝ, E) J (fun w ↦ (Θ (s, w)).2) v (e : E →L[ℝ] E) := by
+  -- The slice is an open partial homeomorphism, smooth in both directions.
+  have hfst : ∀ q ∈ Θ.source, (Θ q).1 = q.1 := fun _ hq ↦ h.fst_apply hq
+  have hσ : ContMDiffOn 𝓘(ℝ, E) J ∞ (Θ.slice hfst s) (Θ.slice hfst s).source :=
+    (contMDiff_snd.comp_contMDiffOn (h.contMDiffOn.comp
+      (contMDiff_const.prodMk contMDiff_id).contMDiffOn
+        fun _ hw ↦ (Θ.mem_slice_source hfst s).1 hw)).congr fun w _ ↦ Θ.slice_apply hfst s w
+  have hσ' : ContMDiffOn J 𝓘(ℝ, E) ∞ (Θ.slice hfst s).symm (Θ.slice hfst s).target :=
+    (contMDiff_snd.comp_contMDiffOn (h.contMDiffOn_symm.comp
+      (contMDiff_const.prodMk contMDiff_id).contMDiffOn
+        fun _ hn ↦ (Θ.mem_slice_target hfst s).1 hn)).congr fun n _ ↦ Θ.slice_symm_apply hfst s n
+  have hloc := (Θ.slice hfst s).isLocalDiffeomorphAt_of_contMDiffOn hσ hσ'
+    ((Θ.mem_slice_source hfst s).2 hv)
+  rw [show ⇑(Θ.slice hfst s) = fun w ↦ (Θ (s, w)).2 from funext (Θ.slice_apply hfst s)] at hloc
+  exact ⟨hloc.mfderivToContinuousLinearEquiv (by simp),
+    (hloc.mdifferentiableAt (by simp)).hasMFDerivAt.congr_mfderiv
+      (hloc.mfderivToContinuousLinearEquiv_coe (by simp)).symm⟩
 
 /-- The domain of the change of coordinates `Θ'⁻¹ ∘ Θ` from a tube `Θ`, read in coordinates. -/
 theorem mk_mem_trans_symm_source_iff (h : IsPathTube J x y Θ) {s : ℝ} {v : E} :

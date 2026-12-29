@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.StationarySection
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Manifold
 public import TauCeti.Geometry.Manifold.Sobolev.Path.VectorField
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The trajectory section on the space of Sobolev paths
@@ -153,7 +154,7 @@ theorem trajectorySection_eq_zero_iff
     rw [← h.sobolevChart_symm_apply hξ, (h.sobolevChart hp).left_inv hβ]
   rw [trajectorySection_def, lineTrajectorySection_eq_zero_iff hp hs Θ.open_source
     (h.contDiffOn_pathTubeField hX) ha hb hξ', hβξ]
-  exact forall_congr' fun s ↦ (h.hasMFDerivAt_snd_apply_iff hξ').symm
+  exact forall_congr' fun s ↦ (h.hasMFDerivAt_snd_apply_iff (.of_forall hξ')).symm
 
 /-- In the chart of the tube, the trajectory section of a `C^n` field, `n ≥ 1`, is `C^n`. -/
 theorem contDiffOn_trajectorySection_comp_symm {n : ℕ∞} (hn : 1 ≤ n)
@@ -213,15 +214,13 @@ theorem trajectorySection_ae_eq_fderiv_apply (h' : IsPathTube J x y Θ')
   filter_upwards [h₁, h'.trajectorySection_apply_ae hbot htop hx hy hX hβ',
     weakFDeriv_lineSuperposition_ae hp hs (Θ.trans Θ'.symm).open_source hτ ha hb hmem]
     with s h₁ h₂ h₃
-  have hd : HasFDerivAt (fun v ↦ pathTubeTransition Θ Θ' (s, v)) _ (toZeroAtInfty hp ξ s) :=
-    ((hτ.differentiableOn one_ne_zero).differentiableAt
-      ((Θ.trans Θ'.symm).open_source.mem_nhds (hmem s))).hasFDerivAt.comp _
-        (hasFDerivAt_prodMk_right s _)
+  have hd := (hτ.differentiableOn one_ne_zero).differentiableAt
+    ((Θ.trans Θ'.symm).open_source.mem_nhds (hmem s))
   -- Both terms of the section in `Θ'` are values of the derivative of `τ`, at the vectors
   -- `(1, ξ' s)` and `(1, Y (s, ξ s))`.
   rw [h₁, h₂, hξ', h₃, toZeroAtInfty_lineSuperposition_apply hp hs
     (Θ.trans Θ'.symm).open_source hτ ha hb hmem, h.pathTubeField_transition h' (hmem s),
-    hd.fderiv, ContinuousLinearMap.comp_apply,
+    fderiv_slice_right hd, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ← map_sub]
   simp
 
