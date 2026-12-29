@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
@@ -19,8 +20,8 @@ import TauCeti.RingTheory.PowerSeries.Primitive
 
 Over a field `K` of characteristic zero, the Legendre polynomial `Pₙ(z)` is the shifted Legendre
 polynomial `Polynomial.shiftedLegendre n` evaluated at `(1 - z)/2`. This file proves that the formal
-power series `G = ∑ₙ Pₙ(z) Xⁿ` satisfies `(1 - 2zX + X²) G² = 1`, so that it is the binomial power
-`(1 - 2zX + X²)^{-1/2}`, and uses it to write the polynomials `Wₙ` of DLMF 14.7.3 as
+power series `G = ∑ₙ Pₙ(z) Xⁿ` is the binomial power `(1 - 2zX + X²)^{-1/2}`, so that
+`(1 - 2zX + X²) G² = 1`, and uses it to write the polynomials `Wₙ` of DLMF 14.7.3 as
 
 `Wₙ(z) = ∑_{j ≤ n} Pⱼ(z) P_{n-j}(z) / (j + 1)`.
 
@@ -29,6 +30,8 @@ For the latter, let `I = ∑ₙ P_{n-1}(z) Xⁿ / n` be the primitive of `G`. Th
 
 ## Main results
 
+* `TauCeti.mk_legP_eq_binomialPow`: the generating function `G` as the formal binomial power
+  `(1 - 2zX + X²)^{-1/2}`.
 * `TauCeti.mul_mk_legP_sq_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1`.
 * `TauCeti.legendreW_eq_sum_range_mul`: the polynomial `Wₙ` as a sum of products of Legendre
   polynomials.
@@ -56,16 +59,17 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- The formal generating function of the Legendre polynomials is the formal binomial power
-`(1 - 2zX + X²)^{-1/2}`. -/
-private theorem mk_legP_eq_binomialPow (z : K) :
+/-- **The formal generating function of the Legendre polynomials**: in `K⟦X⟧`, the series
+`∑ₙ Pₙ(z) Xⁿ` is the formal binomial power `(1 - 2zX + X²)^{-1/2}`. It is the case `λ = 1/2` of
+`Polynomial.mk_eval_gegenbauer`. -/
+theorem mk_legP_eq_binomialPow (z : K) :
     (PowerSeries.mk fun n => ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2)) =
       (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 : PowerSeries K).binomialPow
         (-(1 / 2) : K) := by
   simp only [← mk_eval_gegenbauer, eval_gegenbauer_one_div_two]
 
 /-- The formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` of the Legendre polynomials satisfies
-`(1 - 2zX + X²) G² = 1` in `K⟦X⟧`: `G` is the formal power series of `(1 - 2zX + X²)^{-1/2}`. -/
+`(1 - 2zX + X²) G² = 1` in `K⟦X⟧`. -/
 theorem mul_mk_legP_sq_eq_one (z : K) :
     (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
         (PowerSeries.mk fun n =>
