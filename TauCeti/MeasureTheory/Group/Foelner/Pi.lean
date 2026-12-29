@@ -66,10 +66,7 @@ theorem IsFoelner.piFinset [Fintype κ] [DecidableEq κ] {G : κ → Type*} [∀
   have hlim := ((tendsto_finsetProd univ fun j _ => hoverlap j).const_sub 1).const_mul 2
   rw [prod_const_one, sub_self, mul_zero] at hlim
   refine hlim.congr' (hne.mono fun i hi => ?_)
-  have hinter : (g • Fintype.piFinset fun j => F j i) ∩ (Fintype.piFinset fun j => F j i) =
-      Fintype.piFinset fun j => (g j • F j i) ∩ F j i := by
-    ext x
-    simp [← inv_smul_mem_iff, forall_and]
   beta_reduce
-  rw [card_smul_finset_symmDiff_div_card_eq (Fintype.piFinset_nonempty.2 hi), hinter,
+  rw [card_smul_finset_symmDiff_div_card_eq (Fintype.piFinset_nonempty.2 hi),
+    ← Fintype.piFinset_smul_finset g (fun j => F j i), ← Fintype.piFinset_inter,
     Fintype.card_piFinset, Fintype.card_piFinset, prod_div_distrib, Nat.cast_prod, Nat.cast_prod]
