@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.Convergence
 
@@ -20,9 +20,10 @@ This file proves that a submartingale converges along decreasing times, and that
 inequality passes to limits in `L¹`.
 
 Let `X` be a real submartingale and `w` a sequence of times which decreases. The expectations
-`μ[X (w n)]` decrease, and if they are bounded below, then `X (w n)` converges almost everywhere and
-in `L¹`. No bound on the `L¹` norms is assumed. Forwards in time, a uniform bound on the `L¹` norms
-alone does not ensure convergence in `L¹`, even for a nonnegative martingale.
+`μ[X (w n)]` decrease. If they are bounded below, and `μ` is σ-finite on the intersection of the
+σ-algebras `ℱ (w n)`, then `X (w n)` converges almost everywhere and in `L¹`. No bound on the `L¹`
+norms is assumed. Forwards in time, a uniform bound on the `L¹` norms alone does not ensure
+convergence in `L¹`, even for a nonnegative martingale.
 
 The proof is a Doob decomposition read backwards. The conditional gains
 `μ[X (w k) | ℱ (w (k + 1))] - X (w (k + 1))` are nonnegative, and the sum of their integrals is the
@@ -57,14 +58,15 @@ variable {Ω ι : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω} {μ : Measure 
 the integral of `Z` over `A` is at most that of `X u`. -/
 theorem setIntegral_le_of_tendsto_eLpNorm {E κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [PartialOrder E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
-    [OrderClosedTopology E] [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Submartingale X ℱ μ)
+    [ClosedIciTopology E] [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Submartingale X ℱ μ)
     {l : Filter κ} [l.NeBot] {v : κ → ι} {Z : Ω → E}
     (hZ : Tendsto (fun k ↦ eLpNorm (X (v k) - Z) 1 μ) l (𝓝 0)) {u : ι} {A : Set Ω}
     (h : ∀ᶠ k in l, v k ≤ u ∧ MeasurableSet[ℱ (v k)] A) :
     ∫ ω in A, Z ω ∂μ ≤ ∫ ω in A, X u ω ∂μ := by
-  refine le_of_tendsto
-    (tendsto_setIntegral_of_L1' Z (.of_forall fun k ↦ hX.integrable (v k)) hZ A) ?_
-  filter_upwards [h] with k hk using hX.setIntegral_le hk.1 hk.2
+  rw [← sub_nonneg]
+  refine ge_of_tendsto
+    ((tendsto_setIntegral_of_L1' Z (.of_forall fun k ↦ hX.integrable (v k)) hZ A).const_sub _) ?_
+  filter_upwards [h] with k hk using sub_nonneg.2 (hX.setIntegral_le hk.1 hk.2)
 
 /-- The conditional gain of `X` between the times `w (k + 1) ≤ w k`. -/
 private noncomputable def gain (X : ι → Ω → ℝ) (ℱ : Filtration ι mΩ) (μ : Measure Ω) (w : ℕ → ι)
@@ -151,16 +153,12 @@ theorem exists_tendsto_of_antitone (hX : Submartingale X ℱ μ) (hw : Antitone 
   have hRi (n : ℕ) : Integrable (R n) μ := hSi.sub (hTi n)
   -- The tail of the series from `n` only involves gains known at time `w n`.
   have hRm (n : ℕ) : AEStronglyMeasurable[ℱ (w n)] (R n) μ := by
-    refine TauCeti.MeasureTheory.aestronglyMeasurable_of_tendsto_ae'
-      (f := fun j ↦ ∑ k ∈ Finset.Ico n (n + j), gain X ℱ μ w k) (fun j ↦ ?_) ?_
-    · refine (Finset.stronglyMeasurable_sum _ fun k hk ↦ ?_).aestronglyMeasurable
-      exact (stronglyMeasurable_condExp.sub (hX.stronglyMeasurable _)).mono
-        (hanti ((Finset.mem_Ico.1 hk).1.trans k.le_succ))
+    refine ⟨fun ω ↦ ∑' k, gain X ℱ μ w (k + n) ω,
+      @StronglyMeasurable.tsum _ _ _ (ℱ (w n)) _ _ _ _ _ _ _ _ _ fun k ↦ ?_, ?_⟩
+    · exact (stronglyMeasurable_condExp.sub (hX.stronglyMeasurable _)).mono
+        (hanti ((n.le_add_left k).trans (k + n).le_succ))
     · filter_upwards [hSae] with ω hω
-      have := (hω.tendsto_sum_nat.comp (tendsto_add_atTop_nat n)).sub_const
-        (∑ k ∈ Finset.range n, gain X ℱ μ w k ω)
-      refine (this.congr fun j ↦ ?_).trans_eq (by simp [R])
-      simp [Finset.sum_Ico_eq_sub, add_comm j n]
+      simpa [R] using ((hasSum_nat_add_iff' n).2 hω).tsum_eq.symm
   -- `X (w n)` is a martingale closed by `X (w 0) - S`, plus this tail.
   have hdec (n : ℕ) : X (w n) =ᵐ[μ] μ[X (w 0) - S | ℱ (w n)] + R n := by
     have h := condExp_sub ((hX.integrable (w 0)).sub (hTi n)) (hRi n) (ℱ (w n))
@@ -178,13 +176,10 @@ theorem exists_tendsto_of_antitone (hX : Submartingale X ℱ μ) (hw : Antitone 
     simp [h₃ n, R]
   · have h₁ := tendsto_eLpNorm_condExp_iInf (𝔽 := fun n ↦ ℱ (w n)) (μ := μ) hanti (ℱ.le (w 0))
       (X (w 0) - S)
-    have h₂ := hSL.comp tendsto_finset_range
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      ((h₁.add h₂).trans_eq (by simp)) (fun _ ↦ zero_le) fun n ↦ ?_
-    rw [Function.comp_apply, eLpNorm_sub_comm _ S]
-    refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_add_le le_rfl)
+    have h₂ : Tendsto (fun n ↦ eLpNorm (R n) 1 μ) atTop (𝓝 0) :=
+      (hSL.comp tendsto_finset_range).congr fun n ↦ eLpNorm_sub_comm _ S 1 μ
+    refine (TauCeti.tendsto_eLpNorm_add_of_tendsto h₁ h₂).congr fun n ↦ eLpNorm_congr_ae ?_
     filter_upwards [hdec n] with ω hω
-    simp only [Pi.sub_apply, Pi.add_apply, hω, R]
-    ring
+    simp only [Pi.sub_apply, Pi.add_apply, hω, sub_add_eq_add_sub]
 
 end MeasureTheory.Submartingale

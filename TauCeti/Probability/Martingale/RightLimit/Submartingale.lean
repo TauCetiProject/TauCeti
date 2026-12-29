@@ -176,15 +176,14 @@ theorem integrable_and_tendsto_nhdsGT_of_ae_tendsto (hX : Submartingale X ℱ μ
     (hZ : ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 (Z ω))) :
     Integrable Z μ ∧ Tendsto (fun s ↦ eLpNorm (X s - Z) 1 μ) (𝓝[>] t) (𝓝 0) := by
   have : (𝓝[>] t).NeBot := hTt.mono (nhdsWithin_mono t inter_subset_right)
-  obtain ⟨Z', hZ'm, hZ'i, hZ'L⟩ := hX.exists_tendsto_nhdsGT t
-  -- Compare the two limits along a sequence of times of `T`, whose range is countable.
-  obtain ⟨u, hu⟩ := (𝓝[T ∩ Ioi t] t).exists_seq_tendsto
-  have hu' : Tendsto u atTop (𝓝[range u ∩ Ioi t] t) := by
-    rw [tendsto_nhdsWithin_iff] at hu ⊢
-    exact ⟨hu.1, hu.2.mono fun n hn ↦ ⟨mem_range_self n, hn.2⟩⟩
+  obtain ⟨Z', -, hZ'i, hZ'L⟩ := hX.exists_tendsto_nhdsGT t
+  -- Compare the two limits along a sequence of times of `T` with almost sure convergence to `Z'`.
+  have hZ'T : Tendsto (fun s ↦ eLpNorm (X s - Z') 1 μ) (𝓝[T ∩ Ioi t] t) (𝓝 0) :=
+    hZ'L.mono_left (nhdsWithin_mono t inter_subset_right)
+  obtain ⟨u, hu, huZ'⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hZ'T).exists_seq_tendsto_ae'
   have hZZ' : Z' =ᵐ[μ] Z := by
-    filter_upwards [hZ, hX.ae_tendsto_of_tendsto_nhdsGT hZ'm hZ'i hZ'L (countable_range u)]
-      with ω h₁ h₂ using tendsto_nhds_unique (h₂.comp hu') (h₁.comp hu)
+    filter_upwards [hZ, huZ'] with ω h₁ h₂ using tendsto_nhds_unique h₂ (h₁.comp hu)
   exact ⟨hZ'i.congr hZZ', hZ'L.congr fun s ↦ eLpNorm_congr_ae (.sub .rfl hZZ')⟩
 
 /-- **The submartingale of right limits.** Let `X` be a real submartingale for `ℱ`. There is a

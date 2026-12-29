@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Doob's maximal inequality for the lower values of a submartingale
@@ -74,8 +75,9 @@ private theorem mul_measure_exists_le_le_neg_le {ℱ : Filtration ℕ mΩ} [Sigm
   have hτ : IsStoppingTime ℱ τ :=
     hf.stronglyAdapted.adapted.isStoppingTime_hittingBtwn measurableSet_Iic
   have hτn (ω : Ω) : τ ω ≤ n := WithTop.coe_le_coe.2 ((f · ω).hittingBtwn_le _ _ _)
-  have hstop : ∫ ω, f 0 ω ∂μ ≤ ∫ ω, stoppedValue f τ ω ∂μ :=
-    hf.expected_stoppedValue_mono (isStoppingTime_const ℱ 0) hτ (fun _ ↦ zero_le) hτn
+  have hstop : ∫ ω, f 0 ω ∂μ ≤ ∫ ω, stoppedValue f τ ω ∂μ := by
+    simpa only [stoppedValue_const] using
+      hf.expected_stoppedValue_mono (isStoppingTime_const ℱ 0) hτ (fun _ ↦ zero_le) hτn
   have hle (ω : Ω) : stoppedValue f τ ω ≤ (f⁺) n ω - A.indicator (fun _ ↦ (ε : ℝ)) ω := by
     rw [Pi.posPart_apply, Pi.posPart_apply]
     by_cases hω : ω ∈ A
@@ -87,9 +89,8 @@ private theorem mul_measure_exists_le_le_neg_le {ℱ : Filtration ℕ mΩ} [Sigm
         refine (f · ω).hittingBtwn_eq_end_iff.2 fun h ↦ absurd ?_ hω
         simpa [A] using h
       rw [indicator_of_notMem hω, sub_zero]
-      -- `stoppedValue` evaluates `f` at the finite value of `τ`, definitionally.
-      have hval : stoppedValue f τ ω = f n ω := congrArg (f · ω) hend
-      exact hval.trans_le (le_posPart (f n ω))
+      have hτω : τ ω = n := WithTop.coe_inj.2 hend
+      exact (stoppedValue_of_eq hτω).trans_le (le_posPart (f n ω))
   have hint : Integrable (A.indicator fun _ ↦ (ε : ℝ)) μ :=
     (integrable_indicator_iff hA).2 (integrableOn_const hAtop)
   have h := hstop.trans (integral_mono (hf.integrable_stoppedValue hτ hτn)

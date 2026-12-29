@@ -819,11 +819,11 @@ theorem Submartingale.memLp_of_le (hY : Submartingale Y ℱ μ) {i j : ι} (hij 
 
 /-- If the expectation of a real submartingale is nonnegative at time `i`, then its `L¹` norm at
 time `i` is at most twice its `L¹` norm at any later time. -/
-theorem Submartingale.integral_norm_le_two_mul [SigmaFiniteFiltration μ ℱ]
-    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (h0 : 0 ≤ ∫ ω, Y i ω ∂μ) :
-    ∫ ω, ‖Y i ω‖ ∂μ ≤ 2 * ∫ ω, ‖Y j ω‖ ∂μ := by
-  have hpos : ∫ ω, (Y⁺) i ω ∂μ ≤ ∫ ω, (Y⁺) j ω ∂μ := by
-    simpa using hY.pos.setIntegral_le hij MeasurableSet.univ
+theorem Submartingale.integral_norm_le_two_mul (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
+    (h0 : 0 ≤ ∫ ω, Y i ω ∂μ) : ∫ ω, ‖Y i ω‖ ∂μ ≤ 2 * ∫ ω, ‖Y j ω‖ ∂μ := by
+  have hpos : ∫ ω, (Y⁺) i ω ∂μ ≤ ∫ ω, (Y⁺) j ω ∂μ :=
+    (integral_mono_ae (hY.pos.integrable i) integrable_condExp (hY.pos.ae_le_condExp hij)).trans
+      (integral_condExp_le_of_ae_nonneg (.of_forall fun ω ↦ posPart_nonneg (Y j) ω))
   have hi := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable i)
   have hj := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable j)
   have hle := (le_abs_self _).trans (abs_integral_le_integral_abs (f := Y j) (μ := μ))
