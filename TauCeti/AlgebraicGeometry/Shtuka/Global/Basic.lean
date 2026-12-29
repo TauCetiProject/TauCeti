@@ -336,8 +336,10 @@ theorem ofBundle_map_hom_hom_app {V W : FixedRank X n} (g : V ⟶ W) (j : Fin (m
     ((ofBundle ha c n x).map g).hom.hom.app j =
       (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).map g.hom := by
   rw [ofBundle_map_hom_hom, ModificationChain.const_map_app]
-  -- `FixedRank.pullback` is the pullback of finite locally free sheaves, by definition.
-  rfl
+  -- The bundles on the two sides agree by definition (`FixedRank.pullback_obj_obj`), so that the
+  -- morphisms `eqToHom` in `FixedRank.pullback_map_hom` are identities. As the types agree only by
+  -- unfolding, `rw` does not find these morphisms.
+  exact (FixedRank.pullback_map_hom _ g).trans ((Category.id_comp _).trans (Category.comp_id _))
 
 section Restrict
 

@@ -52,8 +52,8 @@ variable {U V : Fin k → X.Opens}
 /-- Line bundles act on chains of modifications by tensoring the bundles and the modifications:
 `L ⊙ₗ (E₀ ⤳ ⋯ ⤳ E_k)` is `L ⊗ E₀ ⤳ ⋯ ⤳ L ⊗ E_k`. -/
 instance : MonoidalLeftAction (InvertibleSheaf X) (ModificationChain n U) where
-  -- In each `exact` of the data fields, the finite locally free sheaf underlying `L ⊙ₗ C.bundle j` is
-  -- `L ⊗ C.bundle j`, by definition (`FixedRank.actionObj_obj`).
+  -- In each `exact` of the data fields, the finite locally free sheaf underlying `L ⊙ₗ C.bundle j`
+  -- is `L ⊗ C.bundle j`, by definition (`FixedRank.actionObj_obj`).
   actionObj L C := {
     bundle j := L ⊙ₗ C.bundle j
     modification j :=
