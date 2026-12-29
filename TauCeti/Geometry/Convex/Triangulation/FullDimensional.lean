@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import TauCeti.Geometry.Convex.Polytope.Lattice
 
 /-!
 # Reduction to full-dimensional lattice polytopes

@@ -36,11 +36,11 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
   lattice polytopes for `L` to lattice polytopes for `M`.
 * `Submodule.IsLatticePolytope.natCast_smul`: the dilates of a lattice polytope by natural numbers
   are lattice polytopes.
-* `Submodule.IsLatticePolytope.isFullLattice_comap_vectorSpan`: the vectors of `L` parallel to a
-  lattice polytope form a full lattice in its direction space.
-* `Submodule.IsLatticePolytope.exists_affineSpan_eq_top_forall_exists_image_eq`: a full-dimensional
-  lattice polytope `Q` in the direction space of `P`, whose dilates are carried onto those of `P`
-  by affine embeddings.
+* `Submodule.IsLatticePolytope.isFullLattice_comap_vectorSpan`: for `[L.IsLattice 𝕜]`, the vectors
+  of `L` parallel to a lattice polytope form a full lattice in its direction space.
+* `Submodule.IsLatticePolytope.exists_affineSpan_eq_top_forall_exists_image_eq`: for a nonempty
+  lattice polytope `P`, there is a full-dimensional lattice polytope `Q` in the direction space of
+  `P`, whose dilates are carried onto those of `P` by affine embeddings.
 * `Submodule.IsLatticePolytope.convexHull_inter_eq`: a lattice polytope is the convex hull of its
   lattice points.
 
