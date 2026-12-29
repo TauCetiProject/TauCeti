@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Sample.Basic
 import TauCeti.LinearAlgebra.CoordTensor.ForcedValue
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 
 /-!
 # The raw cost of a price at an absolute value
@@ -49,7 +48,7 @@ absolute value `|·|_v` (`TauCeti.GlobalNumberFields.normAbs`), this is
   the trivial absolute value is a flexible price for `u`.
 * `TauCeti.rawCost_le`: the raw cost lies below `H` on tensors whose entries have `u ≤ 1`.
 * `TauCeti.rawCost_eq_entrySize`: the raw cost of a local price for the trivial absolute value is
-  the entry size if the width vanishes on nonempty sets.
+  the entry size on every set that is empty or has width `0`.
 * `TauCeti.isLocalPrice_rawCost_iff`: for a nontrivial `u`, the raw cost of a local price for the
   trivial absolute value at the width `W` is a local price for `u` at the width `W` exactly when
   `u` is nonarchimedean and `W` vanishes on nonempty sets.
@@ -130,17 +129,17 @@ theorem isFlexiblePrice_rawCost (hH : IsFlexiblePrice AbsoluteValue.trivial H)
     (hu : IsNonarchimedean u) : IsFlexiblePrice u (rawCost H u) :=
   hH.add_of_trivial (isFlexiblePrice_entrySize hu)
 
-/-- If `W` vanishes on nonempty sets, the raw cost of a local price for the trivial absolute value
-at the width `W` is the entry size: the local price vanishes on nonzero tensors. -/
+/-- If `S` is empty or `W S = 0`, the raw cost on `S` of a local price for the trivial absolute value
+at the width `W` is the entry size: the local price vanishes on nonzero tensors on `S`. -/
 theorem rawCost_eq_entrySize (hH : IsLocalPrice AbsoluteValue.trivial W H)
-    (hW : ∀ S : Finset X, S.Nonempty → W S = 0) (S : Finset X) (T : CoordTensor A S) :
+    {S : Finset X} (hW : S.Nonempty → W S = 0) (T : CoordTensor A S) :
     rawCost H u S T = T.entrySize u := by
   rw [rawCost_apply]
   by_cases hT : T.coeff = 0
   · rw [(hH.eq_bot_iff S T).2 hT, WithBot.bot_add, entrySize_of_coeff_eq_zero hT]
   rcases S.eq_empty_or_nonempty with rfl | hS
   · rw [hH.apply_eq_zero_of_trivial_of_subsingleton hT, zero_add]
-  · rw [hH.apply_eq_zero_of_trivial_of_width_eq_zero (hW S hS) hT, zero_add]
+  · rw [hH.apply_eq_zero_of_trivial_of_width_eq_zero (hW hS) hT, zero_add]
 
 /-- **The raw cost is a local price only at widths vanishing on nonempty sets.** Let `H` be a local
 price for the trivial absolute value at the width `W`, and `u` a nontrivial absolute value. The
@@ -172,12 +171,12 @@ theorem isLocalPrice_rawCost_iff (hH : IsLocalPrice AbsoluteValue.trivial W H)
       rw [hD, map_one, Real.logb_one, WithBot.coe_zero]
     exact (hle.trans_lt (apply_diagonal_one_pi_lt hR hS hW hπ0 hπ1)).false
   · have hR : rawCost H u = fun _ T => T.entrySize u :=
-      funext fun S => funext fun T => rawCost_eq_entrySize hH hW S T
+      funext fun S => funext fun T => rawCost_eq_entrySize hH (hW S) T
     exact hR ▸ isLocalPrice_entrySize_iff.2 ⟨hv, hW⟩
 
 section NumberField
 
-open IsDedekindDomain NumberField GlobalNumberFields
+open IsDedekindDomain NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -189,25 +188,7 @@ theorem not_isSample_rawCost (ι : K →+* A) (hH : IsLocalPrice AbsoluteValue.t
     {S : Finset X} (hS : S.Nonempty) (hW : W S ≠ 0) (v : HeightOneSpectrum (𝓞 K)) (e : ℝ)
     (u : AbsoluteValue A ℝ) : ¬ IsSample ι H W v e u (rawCost H u) := by
   intro h
-  -- `u` is nontrivial: for `π ∈ K` with `0 < |π|_v < 1`, `u (ι π) = |π|_v ^ e ≠ 1`.
-  obtain ⟨π, hπ0, hπ1⟩ := (v.isNontrivial_adicAbv (K := K)
-    (NumberField.HeightOneSpectrum.one_lt_absNorm_nnreal v)).exists_abv_lt_one
-  -- `NumberField.HeightOneSpectrum.adicAbv K v` is defined as `v.adicAbv` at the base `N(v)`.
-  have hπ1' : NumberField.HeightOneSpectrum.adicAbv K v π < 1 := hπ1
-  have ha0 : 0 < normAbs (Sum.inl v) π := normAbs_pos _ hπ0
-  have ha1 : normAbs (Sum.inl v) π < 1 := by
-    rw [normAbs_inl]
-    exact Real.rpow_lt_one (AbsoluteValue.nonneg _ _) hπ1'
-      (one_div_pos.2 (Nat.cast_pos.2 Module.finrank_pos))
-  have hu : u.IsNontrivial := by
-    refine ⟨ι π, (map_ne_zero ι).2 hπ0, fun h1 => ?_⟩
-    rw [h.map_apply] at h1
-    rcases lt_trichotomy e 0 with he | rfl | he
-    · exact (Real.one_lt_rpow_of_pos_of_lt_one_of_neg ha0 ha1 he).ne' h1
-    · -- For `e = 0` no absolute value is `|·|_v ^ 0`, which is `1` at `0`.
-      simpa using h.map_apply 0
-    · exact (Real.rpow_lt_one ha0.le ha1 he).ne h1
-  exact hW (((isLocalPrice_rawCost_iff hH hu).1 h.isLocalPrice).2 S hS)
+  exact hW (((isLocalPrice_rawCost_iff hH h.isNontrivial).1 h.isLocalPrice).2 S hS)
 
 end NumberField
 
