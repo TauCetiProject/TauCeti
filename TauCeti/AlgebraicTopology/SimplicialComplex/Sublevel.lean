@@ -18,7 +18,7 @@ p. 64). A one-sided bound on two functions gives an inclusion after shifting the
 
 public section
 
-namespace TauCeti
+namespace PreAbstractSimplicialComplex
 
 variable {α : Type*} [Preorder α]
 
@@ -63,4 +63,4 @@ theorem sublevelComplex_le_sublevelComplex_add {ι : Type*} [Add α] [AddRightMo
     sublevelComplex K f hf t ≤ sublevelComplex K g hg (t + δ) := fun σ ⟨hσ, ht⟩ ↦
   ⟨hσ, (h σ hσ).trans (add_le_add_left ht δ)⟩
 
-end TauCeti
+end PreAbstractSimplicialComplex

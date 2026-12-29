@@ -32,7 +32,8 @@ abbrev realizedCoords (A : PreAbstractSimplicialComplex ι) : Set (ι → ℝ) :
 
 /-- The coordinates of the underlying precomplex are precisely the barycentric coordinates
 of points in the realization of the complex. -/
-theorem realizedCoords_toPreAbstractSimplicialComplex {γ : Type*}
+theorem _root_.AbstractSimplicialComplex.realizedCoords_toPreAbstractSimplicialComplex
+    {γ : Type*}
     (K : AbstractSimplicialComplex γ) :
     realizedCoords K.toPreAbstractSimplicialComplex =
       range fun x : Realization K => (x.val : γ → ℝ) := by

@@ -251,7 +251,7 @@ theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
     (hg : IsPLOn g (range fun y : Realization D => (y.val : δ → ℝ)))
     (he : ∀ x, f (x.val : γ → ℝ) = (e x).val) (heinv : ∀ y, g (y.val : δ → ℝ) = (e.symm y).val) :
     PLHomeomorphic C.toPreAbstractSimplicialComplex D.toPreAbstractSimplicialComplex := by
-  rw [← realizedCoords_toPreAbstractSimplicialComplex] at hf hg
+  rw [← AbstractSimplicialComplex.realizedCoords_toPreAbstractSimplicialComplex] at hf hg
   refine PLHomeomorphic.intro
     ((C.realizationHomeomorphSetOfSupportMem.symm.trans e).trans
       D.realizationHomeomorphSetOfSupportMem) f g hf hg (fun x => ?_) (fun y => ?_)

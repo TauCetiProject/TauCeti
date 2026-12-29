@@ -19,7 +19,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.CechRips.Jung
 A filtration of simplicial complexes on a vertex type `ι` is a monotone family `t ↦ L t` of
 precomplexes (complexes in which not every element of `ι` has to be a vertex). Its persistent
 homology is computed inside one space, the realization of the full simplex `⊤` on `ι`: the points
-lying in a face of `L t` form a closed subset `facePoints (L t)`, the realization of `L t`, these
+lying in a face of `L t` form a closed subset `(L t).facePoints`, the realization of `L t`, these
 subsets grow with `t`, and their singular homology is a persistence module.
 
 Three filtrations are treated: the sublevel complexes `{σ ∈ K | f σ ≤ t}` of a function `f` on the
@@ -67,6 +67,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits _root_.AbstractSimplicialComplex
+open _root_.PreAbstractSimplicialComplex
 open scoped NNReal
 
 namespace TauCeti
@@ -80,15 +81,15 @@ section Family
 variable {L L' : ℝ → PreAbstractSimplicialComplex ι}
 
 /-- The persistent homology of a monotone family `L` of precomplexes on `ι`: the module
-`t ↦ H_p(facePoints (L t); R)` of the realizations of the `L t` inside the realization of the full
+`t ↦ H_p((L t).facePoints; R)` of the realizations of the `L t` inside the realization of the full
 simplex, with the maps induced by the inclusions. -/
 def complexFiltrationModule (L : ℝ → PreAbstractSimplicialComplex ι) (hL : Monotone L) (p : ℕ) :
     PersistenceModule R :=
-  setFiltrationModule R (fun t ↦ facePoints (L t)) (facePoints_mono.comp hL) p
+  setFiltrationModule R (fun t ↦ (L t).facePoints) (facePoints_mono.comp hL) p
 
 theorem complexFiltrationModule_def (hL : Monotone L) (p : ℕ) :
     complexFiltrationModule R L hL p =
-      setFiltrationModule R (fun t ↦ facePoints (L t)) (facePoints_mono.comp hL) p :=
+      setFiltrationModule R (fun t ↦ (L t).facePoints) (facePoints_mono.comp hL) p :=
   (rfl)
 
 /-- The homology vanishes at a level at which the complex has no faces. -/
@@ -121,19 +122,19 @@ section Sublevel
 /-- The persistent homology of the sublevel complexes of a monotone function `f` on the faces of
 `K` (Dey–Wang, Def 3.3, p. 67). -/
 def simplicialModule (K : PreAbstractSimplicialComplex ι) (f : Finset ι → ℝ)
-    (hf : IsMonotoneOn K f) (p : ℕ) : PersistenceModule R :=
-  complexFiltrationModule R (sublevelComplex K f hf) (sublevelComplex_mono hf) p
+    (hf : K.IsMonotoneOn f) (p : ℕ) : PersistenceModule R :=
+  complexFiltrationModule R (K.sublevelComplex f hf) (sublevelComplex_mono hf) p
 
 variable {K : PreAbstractSimplicialComplex ι} {f g : Finset ι → ℝ}
 
-theorem simplicialModule_def (hf : IsMonotoneOn K f) (p : ℕ) :
+theorem simplicialModule_def (hf : K.IsMonotoneOn f) (p : ℕ) :
     simplicialModule R K f hf p =
-      complexFiltrationModule R (sublevelComplex K f hf) (sublevelComplex_mono hf) p :=
+      complexFiltrationModule R (K.sublevelComplex f hf) (sublevelComplex_mono hf) p :=
   (rfl)
 
 /-- Below the values of `f` on the faces of `K` the sublevel complex has no faces, and the
 homology vanishes. -/
-theorem isZero_simplicialModule_obj (hf : IsMonotoneOn K f) (p : ℕ) {t : ℝ}
+theorem isZero_simplicialModule_obj (hf : K.IsMonotoneOn f) (p : ℕ) {t : ℝ}
     (ht : ∀ σ ∈ K, t < f σ) : IsZero ((simplicialModule R K f hf p).obj t) :=
   isZero_complexFiltrationModule_obj R _ p <|
     eq_bot_iff.2 fun σ hσ ↦
@@ -142,7 +143,7 @@ theorem isZero_simplicialModule_obj (hf : IsMonotoneOn K f) (p : ℕ) {t : ℝ}
 
 /-- **Stability of simplicial filtrations.** Monotone functions that differ by at most `δ` on every
 face of `K` have `δ`-interleaved modules in every degree. -/
-theorem isInterleaved_simplicialModule (hf : IsMonotoneOn K f) (hg : IsMonotoneOn K g) {δ : ℝ≥0}
+theorem isInterleaved_simplicialModule (hf : K.IsMonotoneOn f) (hg : K.IsMonotoneOn g) {δ : ℝ≥0}
     (h : ∀ σ ∈ K, |f σ - g σ| ≤ δ) (p : ℕ) :
     IsInterleaved (simplicialModule R K f hf p) (simplicialModule R K g hg p) δ :=
   isInterleaved_complexFiltrationModule R _ _

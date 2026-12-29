@@ -10,8 +10,9 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Ba
 /-!
 # Realizing precomplexes inside the full simplex
 
-The set `TauCeti.facePoints L` is the union of the closed simplices of the faces of `L`.
-It is closed and determines `L` (`TauCeti.facePoints_injective`), and it turns the lattice
+The set `L.facePoints` is the union of the closed simplices of the faces of `L`.
+It is closed and determines `L` (`PreAbstractSimplicialComplex.facePoints_injective`).
+It turns the lattice
 operations `⊥`, `⊤`, `⊔`, `⊓` on precomplexes into `∅`, `Set.univ`, `∪`, `∩`. For a complex `K`,
 `AbstractSimplicialComplex.realizationHomeomorphFacePoints` identifies this set with
 the realization of `K` by preserving barycentric coordinates.
@@ -23,7 +24,7 @@ noncomputable section
 
 open AbstractSimplicialComplex
 
-namespace TauCeti
+namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} {L L' : PreAbstractSimplicialComplex ι}
 
@@ -60,7 +61,7 @@ theorem facePoints_subset_facePoints_iff : facePoints L ⊆ facePoints L' ↔ L 
   refine ⟨fun h σ hσ ↦ ?_, fun h x hx ↦ h hx⟩
   -- the barycenter of `σ` is supported on `σ`
   obtain ⟨x, hx⟩ := exists_support_eq (K := (⊤ : AbstractSimplicialComplex ι)) (σ := σ)
-    (AbstractSimplicialComplex.mem_top_iff.mpr (L.isRelLowerSet_faces.prop_of_mem hσ))
+    (TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (L.isRelLowerSet_faces.prop_of_mem hσ))
   have hxL : x ∈ facePoints L := mem_facePoints.2 (hx.symm ▸ hσ)
   exact hx ▸ mem_facePoints.1 (h hxL)
 
@@ -106,11 +107,11 @@ theorem facePoints_inf : facePoints (L ⊓ L') = facePoints L ∩ facePoints L' 
 theorem isClosed_facePoints (L : PreAbstractSimplicialComplex ι) : IsClosed (facePoints L) :=
   isClosed_setOf_support_mem L
 
-end TauCeti
+end PreAbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
-open TauCeti
+open PreAbstractSimplicialComplex
 
 variable {ι : Type*}
 
