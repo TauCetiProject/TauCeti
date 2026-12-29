@@ -61,6 +61,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasShi
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
   [IsTriangulated C] [EssentiallySmall.{w} C]
 
+omit [IsTriangulated C] in
 /-- In triangulated `K₀`, the class of the middle object of a short exact sequence of the heart is
 the sum of the classes of its outer objects, as for a distinguished triangle of `C`. -/
 lemma triangulatedK0_of_eq_add_of_shortExact {S : ShortComplex t.heart.FullSubcategory}
