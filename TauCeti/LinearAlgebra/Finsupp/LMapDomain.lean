@@ -18,21 +18,17 @@ coefficient at `a` to `s a` (summed on fibres). This file records that the power
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
 `f`, together with injectivity results over a commutative semiring `R`. Over a ring,
 subtracting a transposition of the coordinates gives a multiple of the corresponding basis
-difference. For coefficients in an additive group, the kernel of `Finsupp.lmapDomain M R f` is
-spanned by the differences of basis vectors whose indices `f` identifies; if `f` is the quotient map
-of a relation `r`, the differences of basis vectors at pairs related by `r` itself already span. A
-linear map vanishing in some coordinate on the basis vectors indexed by a set `s` vanishes there on
-every push-forward of a finitely supported function on `s`.
+difference (`Finsupp.sub_lmapDomain_swap`). For coefficients in an additive group, the kernel of
+`Finsupp.lmapDomain M R f` is spanned by the differences of basis vectors whose indices `f`
+identifies; if `f` is the quotient map of a relation `r`, the differences of basis vectors at pairs
+related by `r` itself already span. A linear map vanishing in some coordinate on the basis vectors
+indexed by a set `s` vanishes there on every push-forward of a finitely supported function on `s`.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
 * For injections `s₀, s₁` with disjoint ranges, `a • (lmapDomain N R s₀).comp f₀ +
   b • (lmapDomain N R s₁).comp f₁` is injective if and only if `v ↦ (f₀ (a • v), f₁ (b • v))` is.
   In particular it is injective when `f₀, f₁` are injective and `a + b = 1`.
-
-## Main definitions
-
-* `Finsupp.lmapDomainPerm`: the permutations of `α` act on `α →₀ M` by permuting the coordinates.
 
 ## Main results
 
@@ -61,19 +57,6 @@ theorem lmapDomain_pow {R M α : Type*} [Semiring R] [AddCommMonoid M] [Module R
   induction n with
   | zero => rw [pow_zero, Function.iterate_zero, lmapDomain_id, Module.End.one_eq_id]
   | succ n ih => rw [pow_succ, ih, Function.iterate_succ, lmapDomain_comp, Module.End.mul_eq_comp]
-
-/-- The action of the permutations of `α` on `α →₀ M` by permuting the coordinates: `σ` sends
-`single a m` to `single (σ a) m`. -/
-noncomputable def lmapDomainPerm (R M α : Type*) [Semiring R] [AddCommMonoid M] [Module R M] :
-    Equiv.Perm α →* Module.End R (α →₀ M) where
-  toFun σ := lmapDomain M R σ
-  map_one' := lmapDomain_id M R
-  map_mul' σ τ := lmapDomain_comp M R τ σ
-
-/-- A permutation acts on finitely supported functions by `Finsupp.lmapDomain`. -/
-@[simp]
-theorem lmapDomainPerm_apply {R M α : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    (σ : Equiv.Perm α) : lmapDomainPerm R M α σ = lmapDomain M R σ := (rfl)
 
 /-- Over a commutative semiring `R`, if `a + b = 1`, then `a • id + b • lmapDomain M R s` is
 injective on `α →₀ M` for any additively cancellative `M` and any injective inflationary shift
@@ -167,16 +150,13 @@ theorem smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective
     rw [← one_smul R v, ← one_smul R w, ← hab, add_smul, add_smul,
       hf₀ (congrArg Prod.fst h), hf₁ (congrArg Prod.snd h)]
 
-/-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
-basis difference. -/
-theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
-    (m : σ →₀ R) (i j : σ) :
-    m - lmapDomain R R (Equiv.swap i j) m ∈
-      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
+/-- Subtracting the transposition of two coordinates `i` and `j` gives the multiple
+`(m i - m j) • (e_i - e_j)` of the corresponding basis difference. -/
+theorem sub_lmapDomain_swap {R σ : Type*} [Ring R] [DecidableEq σ] (m : σ →₀ R) (i j : σ) :
+    m - lmapDomain R R (Equiv.swap i j) m = (m i - m j) • (single i 1 - single j 1) := by
   by_cases h : i = j
   · subst j
     simp
-  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
   ext l
   rcases eq_or_ne l i with rfl | hi
   · simp [lmapDomain_apply, mapDomain_equiv_apply, h]
@@ -184,6 +164,14 @@ theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
   · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
   · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
       Equiv.swap_apply_of_ne_of_ne]
+
+/-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
+basis difference. -/
+theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
+    (m : σ →₀ R) (i j : σ) :
+    m - lmapDomain R R (Equiv.swap i j) m ∈
+      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) :=
+  Submodule.mem_span_singleton.2 ⟨m i - m j, by rw [sub_lmapDomain_swap, coe_basisSingleOne]⟩
 
 /-- **The kernel of a relabelling.** For coefficients in an additive group `M`, the kernel of the
 linear map induced by an index map `f : α → β` is spanned by the differences

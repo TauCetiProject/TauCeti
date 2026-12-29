@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 
 /-!
 # Module reflections
@@ -130,12 +131,9 @@ theorem preReflection_single_sub_single {ι : Type*} [DecidableEq ι] (a b : ι)
     preReflection (Finsupp.single a 1 - Finsupp.single b 1 : ι →₀ R)
         (FunLike.evalLinearMap R (ι →₀ R) a - FunLike.evalLinearMap R (ι →₀ R) b) =
       Finsupp.lmapDomain R R (Equiv.swap a b) := by
-  ext c j
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, preReflection_apply,
-    LinearMap.sub_apply, FunLike.evalLinearMap_apply, Finsupp.lmapDomain_apply,
-    Finsupp.mapDomain_single, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
-    smul_eq_mul, Finsupp.single_apply, Equiv.swap_apply_def]
-  split_ifs <;> grind
+  refine LinearMap.ext fun m ↦ ?_
+  rw [preReflection_apply, LinearMap.sub_apply, FunLike.evalLinearMap_apply,
+    FunLike.evalLinearMap_apply, ← Finsupp.sub_lmapDomain_swap, sub_sub_cancel]
 
 section IntegralCharacters
 

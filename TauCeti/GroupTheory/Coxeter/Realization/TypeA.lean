@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Coxeter.Realization.Demazure
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
+import TauCeti.RepresentationTheory.PermutationModule
 
 /-!
 # The `gl_n` realization of the Coxeter matrix of type `A_{n-1}`
@@ -78,14 +79,29 @@ namespace TauCeti
 
 variable (k : Type*) [CommRing k] (n : ℕ)
 
+section PermutationRepresentation
+
+attribute [local instance] Finsupp.comapSMul Finsupp.comapMulAction Finsupp.comapDistribMulAction
+  comapSMulCommClass
+
+/-- In the permutation representation of `S_n` on `k^n`, a permutation `σ` acts by
+`Finsupp.lmapDomain`. -/
+private theorem ofDistribMulAction_perm_apply (σ : Equiv.Perm (Fin n)) :
+    Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k) σ =
+      Finsupp.lmapDomain k k σ :=
+  LinearMap.ext fun x ↦ by
+    simp only [Representation.ofDistribMulAction_apply_apply, Finsupp.comapSMul_def,
+      Equiv.Perm.smul_def, Finsupp.lmapDomain_apply]
+
 /-- The pre-reflection in `x_i - x_{i+1}` is the action of the transposition of `i` and `i + 1`. -/
-private theorem preReflection_eq_lmapDomainPerm (i : Fin (n - 1)) :
+private theorem preReflection_eq_ofDistribMulAction (i : Fin (n - 1)) :
     preReflection (Finsupp.single (strand i) 1 - Finsupp.single (strandSucc i) 1 : Fin n →₀ k)
         (FunLike.evalLinearMap k (Fin n →₀ k) (strand i) -
         FunLike.evalLinearMap k (Fin n →₀ k) (strandSucc i)) =
-      Finsupp.lmapDomainPerm k k (Fin n) ((permCoxeterSystem n).simple i) := by
+      Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k)
+        ((permCoxeterSystem n).simple i) := by
   rw [Module.preReflection_single_sub_single (strand i) (strandSucc i), permCoxeterSystem_simple,
-    transposition_eq_swap, Finsupp.lmapDomainPerm_apply]
+    transposition_eq_swap, ofDistribMulAction_perm_apply]
 
 /-- The **`gl_n` realization** of the Coxeter matrix `A_{n-1}` over `k`: on `X = k^n` with basis
 `x_1, …, x_n`, the `i`-th simple reflection has root `α_i = x_i - x_{i+1}` and coroot
@@ -100,8 +116,11 @@ def glRealization : (CoxeterMatrix.A (n - 1)).Realization k (Fin n →₀ k) whe
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne (strand_ne_strandSucc i),
       Finsupp.single_eq_of_ne (strand_ne_strandSucc i).symm]
     norm_num
-  isLiftable := (permCoxeterSystem n).isLiftable_of_monoidHom (Finsupp.lmapDomainPerm k k (Fin n))
-    fun i ↦ (preReflection_eq_lmapDomainPerm k n i).symm
+  isLiftable := (permCoxeterSystem n).isLiftable_of_monoidHom
+    (Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k))
+    fun i ↦ (preReflection_eq_ofDistribMulAction k n i).symm
+
+end PermutationRepresentation
 
 variable {k n}
 
@@ -126,8 +145,8 @@ theorem coroot_glRealization_apply (i : Fin (n - 1)) (x : Fin n →₀ k) :
 of `i` and `i + 1`. -/
 theorem reflection_glRealization (i : Fin (n - 1)) :
     (glRealization k n).reflection i = Finsupp.lmapDomain k k (transposition i) := by
-  rw [CoxeterMatrix.Realization.reflection_def, transposition_eq_swap]
-  exact Module.preReflection_single_sub_single (strand i) (strandSucc i)
+  rw [CoxeterMatrix.Realization.reflection_def, root_glRealization, coroot_glRealization,
+    Module.preReflection_single_sub_single, transposition_eq_swap]
 
 /-- The reflection `s_i` of the `gl_n` realization sends the basis vector `x_a` to `x_{s_i(a)}`;
 for instance, it swaps `x_i` and `x_{i+1}`. -/
@@ -137,16 +156,22 @@ theorem reflection_glRealization_single (i : Fin (n - 1)) (a : Fin n) (r : k) :
       Finsupp.single (transposition i a) r := by
   rw [reflection_glRealization, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
+section PermutationRepresentation
+
+attribute [local instance] Finsupp.comapSMul Finsupp.comapMulAction Finsupp.comapDistribMulAction
+  comapSMulCommClass
+
 /-- The representation of the symmetric group attached to the `gl_n` realization is the
 permutation representation: a permutation `σ` sends `x_a` to `x_{σ a}`. -/
 theorem representation_glRealization (σ : Equiv.Perm (Fin n)) :
     (glRealization k n).representation (permCoxeterSystem n) σ = Finsupp.lmapDomain k k σ := by
-  have h : Finsupp.lmapDomainPerm k k (Fin n) =
+  have h : Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k) =
       (glRealization k n).representation (permCoxeterSystem n) :=
     ((glRealization k n).eq_representation_iff _).2 fun i ↦ by
-      rw [CoxeterMatrix.Realization.reflection_def]
-      exact (preReflection_eq_lmapDomainPerm k n i).symm
-  rw [← h, Finsupp.lmapDomainPerm_apply]
+      rw [ofDistribMulAction_perm_apply, permCoxeterSystem_simple, reflection_glRealization]
+  rw [← h, ofDistribMulAction_perm_apply]
+
+end PermutationRepresentation
 
 /-- The representation of the symmetric group attached to the `gl_n` realization permutes the
 basis: `σ x_a = x_{σ a}`. -/
@@ -177,11 +202,9 @@ on `k^n` by permuting the basis. Over the zero ring no realization of `A_1` is f
 theorem isFaithful_glRealization [Nontrivial k] :
     (glRealization k n).IsFaithful (permCoxeterSystem n) := by
   refine (CoxeterMatrix.Realization.isFaithful_iff _ _).2 fun σ hσ ↦ Equiv.ext fun a ↦ ?_
-  have h := Finsupp.ext_iff.1 (representation_glRealization_single σ a (1 : k)) a
   rw [Equiv.Perm.one_apply]
-  by_contra ha
-  rw [hσ, one_apply_eq_self, Finsupp.single_eq_same, Finsupp.single_eq_of_ne (Ne.symm ha)] at h
-  exact one_ne_zero h
+  exact (Finsupp.single_left_inj (one_ne_zero (α := k))).1 (by
+    rw [← representation_glRealization_single, hσ, one_apply_eq_self])
 
 /-- The `gl_n` realization is Demazure surjective over every commutative ring: the coordinate form
 `x_i^*` takes the value `1` on `α_i`, and `α_i^∨` takes the value `1` on `x_i`. -/
