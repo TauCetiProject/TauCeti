@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
-# Morphisms out of the representation of a `k[G]`-module
+# Morphisms and projective resolutions from `k[G]`-modules
 
 The functor `Rep.ofModuleMonoidAlgebra` views a `k[G]`-module `N` as a representation of `G`. It is
 additive, and the morphisms from its value on `N` to a representation `A` are the `k[G]`-linear maps
 from `N` to the module of `A`. If `N` is free, they are the families of elements of `A` indexed by a
 basis of `N`. This computes the complex of maps from a free resolution to `A`.
+For a monoid `G` and a commutative ring `k`, this functor also transports projective resolutions.
 
 ## Main definitions
 
@@ -23,6 +25,12 @@ basis of `N`. This computes the complex of maps from a free resolution to `A`.
   `k[G]`-module `N` as `k[G]`-linear maps.
 * `Rep.ofModuleMonoidAlgebraHomEquivOfBasis β A`: for a basis `β` of `N`, the morphisms as families
   of elements of `A`, the values on the basis.
+* `Rep.projectiveResolutionOfModuleMonoidAlgebra Y P`: the resolution of `Y` from a projective
+  resolution `P` of its module, with complex and term isomorphisms
+  `Rep.projectiveResolutionOfModuleMonoidAlgebraComplexIso` and
+  `Rep.projectiveResolutionOfModuleMonoidAlgebraTermIso`. The latter commute with the differentials
+  (`Rep.projectiveResolutionOfModuleMonoidAlgebraTermIso_comm`) and identify the augmentation in
+  degree zero (`Rep.projectiveResolutionOfModuleMonoidAlgebra_π_f_zero`).
 -/
 
 public section
@@ -31,7 +39,7 @@ noncomputable section
 
 universe u v w
 
-open CategoryTheory
+open CategoryTheory ComplexShape
 
 open scoped MonoidAlgebra
 
@@ -39,6 +47,7 @@ namespace Rep
 
 variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 
+/-- The functor from monoid algebra modules to representations preserves addition of morphisms. -/
 instance : (ofModuleMonoidAlgebra.{w} (k := k) (G := G)).Additive := ⟨rfl⟩
 
 variable (N : ModuleCat.{w} k[G]) (A : Rep.{w} k G)
@@ -55,7 +64,6 @@ def ofModuleMonoidAlgebraHomLinearEquiv :
 variable {N A}
 
 /-- The linear map of a morphism has the values of the morphism. -/
-@[simp]
 theorem asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply
     (f : ofModuleMonoidAlgebra.obj N ⟶ A) (x : N) :
     A.ρ.asModuleEquiv (ofModuleMonoidAlgebraHomLinearEquiv N A f x) = f.hom x :=
@@ -101,5 +109,63 @@ theorem ofModuleMonoidAlgebraHomEquivOfBasis_comp {B : Rep.{w} k G}
 theorem ofModuleMonoidAlgebraHomEquivOfBasis_symm_apply_hom (v : σ → A) (s : σ) :
     ((ofModuleMonoidAlgebraHomEquivOfBasis A β).symm v).hom (β s) = v s := by
   rw [← ofModuleMonoidAlgebraHomEquivOfBasis_apply, LinearEquiv.apply_symm_apply]
+
+section MappedResolution
+
+variable {R H : Type w} [CommRing R] [Monoid H]
+
+/-- The projective resolution of a representation obtained from its module resolution. -/
+def projectiveResolutionOfModuleMonoidAlgebra (Y : Rep.{w} R H)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) : ProjectiveResolution Y :=
+  (ofModuleMonoidAlgebra.mapProjectiveResolution P).ofIso
+    (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm
+
+/-- Changing the augmentation along the unit leaves the mapped complex unchanged. -/
+def projectiveResolutionOfModuleMonoidAlgebraComplexIso (Y : Rep.{w} R H)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) :
+    (projectiveResolutionOfModuleMonoidAlgebra Y P).complex ≅
+      ((ofModuleMonoidAlgebra.mapHomologicalComplex (down ℕ)).obj P.complex) :=
+  -- The complex field of `ProjectiveResolution.ofIso` is the original complex.
+  Iso.refl _
+
+/-- The term isomorphisms from the mapped module resolution. -/
+def projectiveResolutionOfModuleMonoidAlgebraTermIso (Y : Rep.{w} R H)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
+    (projectiveResolutionOfModuleMonoidAlgebra Y P).complex.X n ≅
+      ofModuleMonoidAlgebra.obj (P.complex.X n) :=
+  -- The mapped complex has term `ofModuleMonoidAlgebra.obj (P.complex.X n)` by definition.
+  Iso.refl _
+
+/-- The term isomorphisms commute with the differentials. -/
+@[reassoc]
+theorem projectiveResolutionOfModuleMonoidAlgebraTermIso_comm (Y : Rep.{w} R H)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
+    (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P (n + 1)).hom ≫
+        ofModuleMonoidAlgebra.map (P.complex.d (n + 1) n) =
+      (projectiveResolutionOfModuleMonoidAlgebra Y P).complex.d (n + 1) n ≫
+        (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P n).hom :=
+  (projectiveResolutionOfModuleMonoidAlgebraComplexIso Y P).hom.comm (n + 1) n
+
+/-- At degree zero the augmentation is the module augmentation followed by the inverse unit. -/
+@[reassoc]
+theorem projectiveResolutionOfModuleMonoidAlgebra_π_f_zero (Y : Rep.{w} R H)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) :
+    (projectiveResolutionOfModuleMonoidAlgebra Y P).π.f 0 =
+      (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P 0).hom ≫
+        ofModuleMonoidAlgebra.map (P.π.f 0) ≫
+        (equivalenceModuleMonoidAlgebra.unitIso.app Y).inv := by
+  refine (ProjectiveResolution.ofIso_π_f_zero
+    (ofModuleMonoidAlgebra.mapProjectiveResolution P)
+    (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm).trans ?_
+  -- The term transport and the single-complex comparison at zero are identities.
+  simp only [projectiveResolutionOfModuleMonoidAlgebraTermIso, Functor.id_obj, Functor.comp_obj,
+    ChainComplex.single₀_obj_zero, Functor.mapProjectiveResolution_π, HomologicalComplex.comp_f,
+    Functor.mapHomologicalComplex_obj_X, Functor.mapHomologicalComplex_map_f,
+    HomologicalComplex.singleMapHomologicalComplex_hom_app_self, ChainComplex.single₀ObjXSelf,
+    Iso.refl_hom, Iso.refl_inv, Category.comp_id, Iso.symm_hom, Iso.app_inv]
+  exact (Category.id_comp (ofModuleMonoidAlgebra.map (P.π.f 0) ≫
+    (equivalenceModuleMonoidAlgebra.unitIso.app Y).inv)).symm
+
+end MappedResolution
 
 end Rep

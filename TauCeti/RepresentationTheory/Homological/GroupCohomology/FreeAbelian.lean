@@ -14,10 +14,11 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RingTheory.KoszulComplex.CochainComplex
 import Mathlib.CategoryTheory.Linear.Basic
 import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
-import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
+import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Rep.OfModuleMonoidAlgebra
 import TauCeti.RingTheory.KoszulComplex.Basis
 import TauCeti.RingTheory.KoszulComplex.FreeAbelian
@@ -51,6 +52,8 @@ degrees, to the inhomogeneous cochains. In rank one this is the computation of
 
 * `Rep.quasiIso_koszulToInhomogeneousCochains`: this cochain map is a quasi-isomorphism.
 * `Rep.koszulToInhomogeneousCochains_naturality`: it is natural in `A`.
+* `Rep.koszulToInhomogeneousCochains_f_zero_apply`: in degree zero the map sends a cochain with
+  invariant coefficient to that constant cochain.
 * `Rep.homologyMap_koszulToInhomogeneousCochains`: on cohomology it is the inverse of
   `Rep.groupCohomologyIsoKoszul`, up to the reindexing from `ℕ` to `ℤ`.
 * `Rep.groupCohomologyIsoKoszul_hom_naturality`: the isomorphism on cohomology is natural in `A`.
@@ -121,43 +124,6 @@ private def koszulModuleResolution :
     ProjectiveResolution (toModuleMonoidAlgebra.obj (trivial k G k)) :=
   koszulModuleResolutionOfBasis.{u, v} b (Pi.basisFun k[G] ι) (koszulFunctional.{u, v} k b)
     (koszulFunctional_apply.{u, v} b) (exact_koszulFunctional_augmentationToTrivial.{u, v} b)
-
-section MappedResolution
-
-universe w
-
-variable {R H : Type w} [CommRing R] [CommGroup H]
-
-/-- The projective resolution of a representation obtained from its module resolution. -/
-private def mappedResolution (Y : Rep.{w} R H)
-    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) : ProjectiveResolution Y :=
-  (ofModuleMonoidAlgebra.mapProjectiveResolution P).ofIso
-    (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm
-
-/-- Changing the augmentation along the unit leaves the mapped complex unchanged. -/
-private def mappedResolutionIso (Y : Rep.{w} R H)
-    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) :
-    (mappedResolution Y P).complex ≅
-      ((ofModuleMonoidAlgebra.mapHomologicalComplex (down ℕ)).obj P.complex) :=
-  eqToIso (ProjectiveResolution.ofIso_complex
-    (ofModuleMonoidAlgebra.mapProjectiveResolution P)
-    (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm)
-
-/-- The term isomorphisms from the mapped module resolution. -/
-private def mappedResolutionTermIso (Y : Rep.{w} R H)
-    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
-    (mappedResolution Y P).complex.X n ≅ ofModuleMonoidAlgebra.obj (P.complex.X n) :=
-  (HomologicalComplex.eval (Rep.{w} R H) (down ℕ) n).mapIso (mappedResolutionIso Y P)
-
-/-- The term isomorphisms commute with the differentials. -/
-private theorem mappedResolutionTermIso_comm (Y : Rep.{w} R H)
-    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
-    (mappedResolutionTermIso Y P (n + 1)).hom ≫
-        ofModuleMonoidAlgebra.map (P.complex.d (n + 1) n) =
-      (mappedResolution Y P).complex.d (n + 1) n ≫ (mappedResolutionTermIso Y P n).hom :=
-  (mappedResolutionIso Y P).hom.comm (n + 1) n
-
-end MappedResolution
 
 variable [LinearOrder ι] (A : Rep.{max u v} k G)
 
@@ -241,10 +207,8 @@ omit [Fintype ι] [LinearOrder ι] in
 private theorem resolutionHomEquiv_apply {n : ℕ} (f : Q.complex.X n ⟶ A)
     (s : Set.powersetCard ι n) :
     resolutionHomEquiv A P Q e β n f s = ((e n).inv ≫ f).hom (β n s) := by
-  rw [resolutionHomEquiv, LinearEquiv.trans_apply, ofModuleMonoidAlgebraHomEquivOfBasis_apply]
-  -- The linear equivalence bundles the composite, so expose its value before removing the identity.
-  change ((e n).inv ≫ f ≫ 𝟙 A).hom _ = _
-  rw [Category.comp_id]
+  rw [resolutionHomEquiv, LinearEquiv.trans_apply, ofModuleMonoidAlgebraHomEquivOfBasis_apply,
+    CategoryTheory.Linear.homCongr_apply, Iso.refl_hom, Category.comp_id]
 
 omit [Fintype ι] [LinearOrder ι] in
 /-- Postcomposition acts on the coefficients of the family. -/
@@ -374,11 +338,13 @@ variable (Y : Rep.{max u v} k G)
 
 /-- Compare the cochains of the mapped resolution before specializing its module terms. -/
 private def mappedComparison :
-    (mappedResolution Y P).complex.linearYonedaObj k A ≅
+    (projectiveResolutionOfModuleMonoidAlgebra Y P).complex.linearYonedaObj k A ≅
       (koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
         fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _)).restriction embeddingUpNat :=
-  linearYonedaObjResolutionIso.{u, v} b A P (mappedResolution Y P)
-    (mappedResolutionTermIso Y P) β (mappedResolutionTermIso_comm Y P) hβ
+  linearYonedaObjResolutionIso.{u, v} b A P
+    (projectiveResolutionOfModuleMonoidAlgebra Y P)
+    (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P) β
+    (projectiveResolutionOfModuleMonoidAlgebraTermIso_comm Y P) hβ
 
 omit [Fintype ι] in
 /-- The comparison for a mapped resolution commutes with coefficient maps. -/
@@ -387,13 +353,15 @@ private theorem mappedComparison_naturality {B : Rep.{max u v} k G} (φ : A ⟶ 
       B.ρ.asModuleEquiv (g (P.complex.d (n + 1) n (β (n + 1) s))) =
         koszulCochainDifferential (fun i ↦ B.ρ (b i).toMul - 1)
           ((koszulCochainsEquiv k ι B n).symm fun t ↦ B.ρ.asModuleEquiv (g (β n t))).val s.val) :
-    (mappedResolution Y P).complex.linearYonedaObjMap k φ ≫
+    (projectiveResolutionOfModuleMonoidAlgebra Y P).complex.linearYonedaObjMap k φ ≫
         (mappedComparison.{u, v} b B Y P β hβB).hom =
       (mappedComparison.{u, v} b A Y P β hβ).hom ≫
         HomologicalComplex.restrictionMap (koszulCochainComplexMap φ.hom.toLinearMap
           fun _ ↦ φ.hom.toLinearMap_comp_sub_one _) embeddingUpNat :=
-  linearYonedaObjMap_comp_linearYonedaObjResolutionIso_hom.{u, v} b A P (mappedResolution Y P)
-    (mappedResolutionTermIso Y P) β (mappedResolutionTermIso_comm Y P) hβ φ hβB
+  linearYonedaObjMap_comp_linearYonedaObjResolutionIso_hom.{u, v} b A P
+    (projectiveResolutionOfModuleMonoidAlgebra Y P)
+    (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P) β
+    (projectiveResolutionOfModuleMonoidAlgebraTermIso_comm Y P) hβ φ hβB
 
 end MappedComparison
 
@@ -412,15 +380,114 @@ def koszulToInhomogeneousCochains :
     (exteriorBasis.{u, v} k b)
     (exteriorBasis_d.{u, v} b A)).inv ≫
     linearYonedaObjToInhomogeneousCochains A
-      (mappedResolution.{max u v} (trivial k G k)
+      (projectiveResolutionOfModuleMonoidAlgebra.{max u v} (trivial k G k)
         (koszulModuleResolution.{u, v} k b))
+
+/-- The empty exterior monomial has augmentation one. -/
+private theorem koszulModuleResolution_π_f_zero_basis (s : Set.powersetCard ι 0) :
+    (trivial k G k).ρ.asModuleEquiv
+      (((koszulModuleResolution.{u, v} k b).π.f 0).hom (exteriorBasis.{u, v} k b 0 s)) = 1 := by
+  -- In degree zero the term is the zeroth exterior power and the augmentation is the
+  -- composite of its canonical equivalence with the group algebra augmentation.
+  change (trivial k G k).ρ.asModuleEquiv (Representation.augmentationToTrivial k G
+    (exteriorPower.zeroEquiv k[G] (ι → k[G]) ((Pi.basisFun k[G] ι).exteriorPower 0 s))) = 1
+  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, exteriorPower.zeroEquiv_ιMulti,
+    Representation.asModuleEquiv_augmentationToTrivial, map_one]
+
+/-- The comparison sends a map through the Koszul augmentation to its value at one. -/
+private theorem mappedComparison_hom_f_zero (f : trivial k G k ⟶ A)
+    (ω : koszulCochainsInt k ι A 0) (hf : f.hom 1 = ω.val ∅) :
+    (mappedComparison.{u, v} b A (trivial k G k)
+      (koszulModuleResolution.{u, v} k b) (exteriorBasis.{u, v} k b)
+      (exteriorBasis_d.{u, v} b A)).hom.f 0
+      ((projectiveResolutionOfModuleMonoidAlgebra (trivial k G k)
+        (koszulModuleResolution.{u, v} k b)).π.f 0 ≫ f) = ω := by
+  let P := koszulModuleResolution.{u, v} k b
+  let Q := projectiveResolutionOfModuleMonoidAlgebra (trivial k G k) P
+  let e := projectiveResolutionOfModuleMonoidAlgebraTermIso (trivial k G k) P
+  refine koszulCochainsInt_ext fun J hJ ↦ ?_
+  have hcard : J.card = 0 := Int.ofNat_inj.mp hJ
+  let s : Set.powersetCard ι 0 := ⟨J, Set.powersetCard.mem_iff.mpr hcard⟩
+  have hJ' : J = ∅ := Finset.card_eq_zero.mp hcard
+  have he : (e 0).inv ≫ (Q.π.f 0 ≫ f) =
+      ofModuleMonoidAlgebra.map (P.π.f 0) ≫
+        (equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv ≫ f := by
+    dsimp only [Q, e]
+    rw [projectiveResolutionOfModuleMonoidAlgebra_π_f_zero, Category.assoc,
+      Iso.inv_hom_id_assoc]
+    -- The degree-zero term of the single complex is the original module.
+    exact Category.assoc (ofModuleMonoidAlgebra.map (P.π.f 0))
+      (equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv f
+  rw [mappedComparison, linearYonedaObjResolutionIso_hom_f_apply]
+  let β := exteriorBasis.{u, v} k b
+  let g := Q.π.f 0 ≫ f
+  refine ((resolutionCochainEquiv_val_apply A P Q e β g s).trans
+    (resolutionHomEquiv_apply A P Q e β g s)).trans ?_
+  refine (congrArg (fun a : ofModuleMonoidAlgebra.obj (P.complex.X 0) ⟶ A ↦
+    a.hom (β 0 s)) he).trans ?_
+  -- The inverse unit acts by the underlying module equivalence.
+  refine (Rep.comp_apply (ofModuleMonoidAlgebra.map (P.π.f 0))
+    ((equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv ≫ f) (β 0 s)).trans ?_
+  refine (Rep.comp_apply (equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).inv
+    f _).trans ?_
+  rw [hJ']
+  exact (congrArg f.hom (koszulModuleResolution_π_f_zero_basis.{u, v} b s)).trans hf
+
+/-- In degree zero, a Koszul cochain whose coefficient at the empty set is fixed by the basis
+generators maps to the constant cochain with this value. -/
+theorem koszulToInhomogeneousCochains_f_zero_apply (ω : koszulCochainsInt k ι A 0)
+    (h : ∀ i, A.ρ (b i).toMul (ω.val ∅) = ω.val ∅) (x : Fin 0 → G) :
+    (koszulToInhomogeneousCochains.{u, v} b A).f 0 ω x = ω.val ∅ := by
+  let m := ω.val ∅
+  have hm : m ∈ A.ρ.invariants := by
+    refine (A.ρ.mem_invariants_iff_of_closure_eq_top b.subgroupClosure_range_toMul_eq_top m).2 ?_
+    rintro _ ⟨i, rfl⟩
+    exact h i
+  let x₀ : A.ρ.invariants := ⟨m, hm⟩
+  let f := (trivialHomEquivInvariants A).symm x₀
+  have hf : f.hom 1 = m :=
+    (trivialHomEquivInvariants_symm_apply_hom A x₀ 1).trans (one_smul k m)
+  let P := koszulModuleResolution.{u, v} k b
+  let Q := projectiveResolutionOfModuleMonoidAlgebra (trivial k G k) P
+  let c := mappedComparison.{u, v} b A (trivial k G k) P
+    (exteriorBasis.{u, v} k b) (exteriorBasis_d.{u, v} b A)
+  have hc : c.hom.f 0 (Q.π.f 0 ≫ f) = ω :=
+    mappedComparison_hom_f_zero.{u, v} b A f ω hf
+  have hcomp : (ProjectiveResolution.lift (𝟙 _) (barResolution k G) Q).f 0 ≫
+      (Q.π.f 0 ≫ f) = (barResolution k G).π.f 0 ≫ f := by
+    rw [← Category.assoc, ProjectiveResolution.lift_commutes_zero]
+    exact congrArg (fun a ↦ a ≫ f) (Category.comp_id ((barResolution k G).π.f 0))
+  have hinv : c.inv.f 0 ω = Q.π.f 0 ≫ f := by
+    rw [← hc, ← ModuleCat.comp_apply, HomologicalComplex.hom_inv_id_f, ModuleCat.id_apply]
+  rw [koszulToInhomogeneousCochains, HomologicalComplex.comp_f]
+  let d := linearYonedaObjToInhomogeneousCochains A Q
+  refine (congrArg (fun a ↦ a x) (ModuleCat.comp_apply (c.inv.f 0) (d.f 0) ω)).trans ?_
+  refine (congrArg (fun a ↦ d.f 0 a x) hinv).trans ?_
+  let l := (ProjectiveResolution.lift (𝟙 _) (barResolution k G) Q).op
+  let i := (groupCohomology.inhomogeneousCochainsIso A).inv
+  have hd : d.f 0 = ((ChainComplex.linearYonedaFunctor k A).map l).f 0 ≫ i.f 0 := by
+    exact (congrArg (fun m ↦ m.f 0) (linearYonedaObjToInhomogeneousCochains_def A Q)).trans
+      (HomologicalComplex.comp_f ((ChainComplex.linearYonedaFunctor k A).map l) i 0)
+  refine (congrArg (fun a ↦ a (Q.π.f 0 ≫ f) x) hd).trans ?_
+  refine (congrArg (fun a ↦ a x) (ModuleCat.comp_apply
+    (((ChainComplex.linearYonedaFunctor k A).map l).f 0) (i.f 0) (Q.π.f 0 ≫ f))).trans ?_
+  have hmap := (ChainComplex.linearYonedaFunctor_map_f_hom_apply (k := k) A
+    (ProjectiveResolution.lift (𝟙 _) (barResolution k G) Q).op 0 (Q.π.f 0 ≫ f)).trans hcomp
+  refine (congrArg (fun a ↦ (groupCohomology.inhomogeneousCochainsIso A).inv.f 0 a x)
+    hmap).trans ?_
+  -- The inverse of the inhomogeneous cochains isomorphism evaluates on the free generator.
+  change ((barResolution k G).π.f 0 ≫ f).hom
+    (Finsupp.single x (MonoidAlgebra.single 1 1)) = m
+  refine (Rep.comp_apply ((barResolution k G).π.f 0) f _).trans ?_
+  rw [TauCeti.Rep.barResolution_π_f_zero_single]
+  exact hf
 
 /-- The comparison of the Koszul complex with the inhomogeneous cochains is a quasi-isomorphism. -/
 instance quasiIso_koszulToInhomogeneousCochains :
     QuasiIso (koszulToInhomogeneousCochains b A) :=
   quasiIso_comp (hφ := inferInstance)
     (hφ' := quasiIso_linearYonedaObjToInhomogeneousCochains A
-      (mappedResolution.{max u v} (trivial k G k)
+      (projectiveResolutionOfModuleMonoidAlgebra.{max u v} (trivial k G k)
         (koszulModuleResolution.{u, v} k b)))
 
 /-- The comparison of the Koszul complex with the inhomogeneous cochains is natural in the
