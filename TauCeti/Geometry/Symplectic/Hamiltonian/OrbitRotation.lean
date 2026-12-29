@@ -45,6 +45,8 @@ On a manifold, the corresponding statements on one-periodic orbits and their non
 
 * `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`: the rotation identity
   `CZ(H_a, x_a) = CZ(H, x)`.
+* `TauCeti.SymplecticForm.periodicOrbitsIn.rotate`: the bijection `x ↦ x_a` from the one-periodic
+  orbits of `H` with values in a set to those of `H_a`.
 
 ## References
 
@@ -120,5 +122,45 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
   refine (ω.orbitConleyZehnderIndex_def _ _).trans ?_
   rw [orbitConleyZehnderIndex_def]
   exact key.trans (by rw [hβ, add_zero])
+
+/-! ### The rotation as a bijection on orbits -/
+
+variable {ω} {C : Set V}
+
+/-- **The rotation of an orbit.** If `x` is a one-periodic orbit of `H` with values in `C`, then
+`t ↦ x (t + a)` is a one-periodic orbit of `t ↦ H (t + a)` with values in `C`. -/
+theorem comp_add_right_mem_periodicOrbitsIn {x : ℝ → V} (hx : x ∈ ω.periodicOrbitsIn H C)
+    (a : ℝ) : (fun t ↦ x (t + a)) ∈ ω.periodicOrbitsIn (fun t ↦ H (t + a)) C := by
+  obtain ⟨h₁, h₂, h₃⟩ := mem_periodicOrbitsIn.1 hx
+  exact mem_periodicOrbitsIn.2
+    ⟨h₁.add_const a, fun t ↦ (h₂ (t + a)).comp_add_const t a, fun t ↦ h₃ (t + a)⟩
+
+namespace periodicOrbitsIn
+
+/-- **Rotating the one-periodic orbits.** Moving the time origin by `a` is a bijection
+`x ↦ x (· + a)` from the one-periodic orbits of `H` with values in `C` to those of `t ↦ H (t + a)`.
+The Hamiltonian need not be periodic in time. -/
+def rotate (a : ℝ) :
+    ω.periodicOrbitsIn H C ≃ ω.periodicOrbitsIn (fun t ↦ H (t + a)) C where
+  toFun x := ⟨fun t ↦ x.val (t + a), comp_add_right_mem_periodicOrbitsIn x.property a⟩
+  invFun y := ⟨fun t ↦ y.val (t - a), by
+    simpa only [← sub_eq_add_neg, sub_add_cancel] using
+      comp_add_right_mem_periodicOrbitsIn y.property (-a)⟩
+  left_inv x := Subtype.ext <| funext fun t ↦ congrArg x.val (sub_add_cancel t a)
+  right_inv y := Subtype.ext <| funext fun t ↦ congrArg y.val (add_sub_cancel_right t a)
+
+/-- The rotated orbit is `t ↦ x (t + a)`. -/
+@[simp]
+theorem coe_rotate (a : ℝ) (x : ω.periodicOrbitsIn H C) :
+    (rotate a x).val = fun t ↦ x.val (t + a) :=
+  (rfl)
+
+/-- The inverse rotation is `y ↦ y (· - a)`. -/
+@[simp]
+theorem coe_rotate_symm (a : ℝ) (y : ω.periodicOrbitsIn (fun t ↦ H (t + a)) C) :
+    ((rotate a).symm y).val = fun t ↦ y.val (t - a) :=
+  (rfl)
+
+end periodicOrbitsIn
 
 end TauCeti.SymplecticForm

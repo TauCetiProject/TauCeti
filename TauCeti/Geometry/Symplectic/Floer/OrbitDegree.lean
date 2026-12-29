@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+public import TauCeti.Geometry.Symplectic.Hamiltonian.OrbitRotation
 
 /-!
 # The degree of a Hamiltonian orbit in the Floer complex
@@ -18,7 +18,9 @@ file defines the integer degree `TauCeti.SymplecticForm.floerDegree` as its floo
 the degree of a nondegenerate orbit is equal to its index
 (`TauCeti.SymplecticForm.intCast_floerDegree`). So two nondegenerate orbits, possibly of different
 Hamiltonians, have the same degree exactly when they have the same index
-(`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`).
+(`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`). Moving the time origin of a one-periodic
+Hamiltonian and of its orbits does not change the degrees
+(`TauCeti.SymplecticForm.floerDegree_rotate`).
 
 ## References
 
@@ -74,5 +76,15 @@ theorem floerDegree_eq_floerDegree_iff {H' : ℝ → V → ℝ} {K' : Set V}
       ω.orbitConleyZehnderIndex hH (periodicOrbitsIn.continuous x) =
         ω.orbitConleyZehnderIndex hH' (periodicOrbitsIn.continuous y) := by
   rw [← intCast_floerDegree hH hL x hx, ← intCast_floerDegree hH' hL' y hy, Int.cast_inj]
+
+/-- **Moving the time origin preserves the degree.** For a one-periodic Hamiltonian `H`, the rotated
+orbit `t ↦ x (t + a)` of `t ↦ H (t + a)` (`TauCeti.SymplecticForm.periodicOrbitsIn.rotate`) has the
+degree of `x`. -/
+theorem floerDegree_rotate (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) (a : ℝ)
+    (x : ω.periodicOrbitsIn H K) :
+    floerDegree (hH.uncurry_comp_add_right a) (periodicOrbitsIn.rotate a x) = floerDegree hH x := by
+  rw [floerDegree_def, floerDegree_def, ← ω.orbitConleyZehnderIndex_comp_add_right hH hHp
+    (periodicOrbitsIn.continuous x) (periodicOrbitsIn.periodic x) a]
+  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ rfl (periodicOrbitsIn.coe_rotate a x))
 
 end TauCeti.SymplecticForm
