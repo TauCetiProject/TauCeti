@@ -92,6 +92,17 @@ rewire image. -/
     (D.reidemeisterThreePerm c) (fun _ ↦ by simp)
     (fun x ↦ by simpa using D.toPDCode.reidemeisterThree_edgePair_transport c x) x
 
+/-- The third move carries the component of every half-edge, incoming or outgoing, to the
+component of its local rewire image. -/
+@[simp] theorem reidemeisterThreeComponentEquiv_inl_crossingComponentOfHalfEdge
+    (x : Fin (4 * n)) :
+    D.reidemeisterThreeComponentEquiv c (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl ((D.reidemeisterThree c).crossingComponentOfHalfEdge (D.reidemeisterThreePerm c x)) :=
+  D.componentEquiv_inl_crossingComponentOfHalfEdge _ _ _ _ (D.reidemeisterThreePerm c)
+    (fun _ ↦ by simp) (fun y ↦ by
+      simpa only [← toPDCode_reidemeisterThree] using
+        PDCode.reidemeisterThree_edgePair_transport D.toPDCode c y) x
+
 /-- The third move keeps every individual crossing-free component label. -/
 @[simp] theorem reidemeisterThreeComponentEquiv_inr (i : Fin D.crossinglessComponentCount) :
     D.reidemeisterThreeComponentEquiv c (Sum.inr i) =
@@ -215,5 +226,14 @@ theorem reidemeisterThreeComponentEquiv_inl_crossing (h : D.HasReidemeisterThree
     simp only [toPDCode_reidemeisterThree, reidemeisterThree_crossing]
 
 end Triangle
+
+/-- **The third Reidemeister move commutes with orientation reversal on components.** Rewiring
+the triangle and then reversing every component sends each component where reversing first and
+then rewiring does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterThree`. -/
+theorem reverseComponentEquiv_reidemeisterThreeComponentEquiv (x : D.Component) :
+    (D.reidemeisterThree c).reverseComponentEquiv (D.reidemeisterThreeComponentEquiv c x) =
+      componentEquivOfEq (D.reverse_reidemeisterThree c).symm
+        (D.reverse.reidemeisterThreeComponentEquiv c (D.reverseComponentEquiv x)) := by
+  rcases D.component_cases_halfEdge x with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 end TauCeti.OrientedPDCode
