@@ -42,6 +42,8 @@ At a point where `u` is not differentiable, `mfderiv` is zero by convention, and
   `TauCeti.Manifold.two_mul_energyDensity_le`: comparison with the operator norm.
 * `TauCeti.Manifold.energyDensity_eq_mapDirichletEnergyDensity`: on a Euclidean source, `e(u)` is
   `TauCeti.mapDirichletEnergyDensity`.
+* `TauCeti.Manifold.energyDensity_eq_frobenius_fderiv`: for a map `u` between Euclidean spaces,
+  `e(u)` is half the squared Frobenius norm of `fderiv ℝ u`.
 * `TauCeti.Manifold.energyDensity_eq_norm_sq_mgradient_div_two`: for a real function `φ`,
   `e(φ) = ½ |grad φ|²`.
 * `TauCeti.Manifold.energyDensity_eq_norm_sq_curveVelocity_div_two`: for a curve `γ`,
@@ -190,17 +192,24 @@ theorem energyDensity_eq_mapDirichletEnergyDensity (u : F → N) (x : F) :
   -- `NormedSpace.fromTangentSpace` is by definition the identity of the model space.
   rfl
 
+/-- The energy density of a map between Euclidean spaces is half the squared Frobenius norm of its
+derivative. Both sides vanish where the map is not differentiable. -/
+theorem energyDensity_eq_frobenius_fderiv {F' : Type*} [NormedAddCommGroup F']
+    [InnerProductSpace ℝ F'] (u : F → F') (x : F) :
+    energyDensity 𝓘(ℝ, F) 𝓘(ℝ, F') u x = frobenius ℝ F F' (fderiv ℝ u x).toLinearMap ^ 2 / 2 := by
+  let b := stdOrthonormalBasis ℝ F
+  rw [energyDensity_eq_sum _ (b.map (fromTangentSpaceₗᵢ x).symm), sq_frobenius_apply b]
+  simp only [OrthonormalBasis.map_apply, fromTangentSpaceₗᵢ_symm_apply, mfderiv_eq_fderiv,
+    norm_tangentSpace_vectorSpace]
+  -- `NormedSpace.fromTangentSpace` is by definition the identity of the model space.
+  rfl
+
 /-- The energy density of a linear map between Euclidean spaces is half its squared Frobenius
 norm. -/
 theorem _root_.ContinuousLinearMap.energyDensity_eq {F' : Type*} [NormedAddCommGroup F']
     [InnerProductSpace ℝ F'] (A : F →L[ℝ] F') (x : F) :
     energyDensity 𝓘(ℝ, F) 𝓘(ℝ, F') A x = frobenius ℝ F F' A.toLinearMap ^ 2 / 2 := by
-  let b := stdOrthonormalBasis ℝ F
-  rw [energyDensity_eq_sum _ (b.map (fromTangentSpaceₗᵢ x).symm), sq_frobenius_apply b]
-  simp only [OrthonormalBasis.map_apply, fromTangentSpaceₗᵢ_symm_apply, A.mfderiv_eq,
-    norm_tangentSpace_vectorSpace]
-  -- `NormedSpace.fromTangentSpace` is by definition the identity of the model space.
-  rfl
+  rw [energyDensity_eq_frobenius_fderiv, A.fderiv]
 
 /-- The energy density of a curve is half its squared speed. -/
 theorem energyDensity_eq_norm_sq_curveVelocity_div_two (γ : ℝ → N) (t : ℝ) :
