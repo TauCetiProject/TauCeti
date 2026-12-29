@@ -20,9 +20,9 @@ of the restriction of `D + A` to the punctured disc `Spec S⸨t⸩`.
 
 **On the disc**, over a `ℚ`-algebra `S`, connections have no nontrivial deformations, and the
 infinitesimal automorphisms of each are `Lie(G)(S)`, by evaluation at `t = 0`. So the anchor is
-surjective, and its kernel is the image of `Lie(G)(S)`. For an oper over a base field of
-characteristic zero, when `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the
-differential of `2ρ^∨`, this gives a short exact sequence
+surjective, and its kernel is the image of `Lie(G)(S)`. For an oper over a base field, when `∑ᵢ fᵢ`
+belongs to an `sl₂`-triple whose neutral element is the differential of `2ρ^∨`, this gives a short
+exact sequence
 
 ```text
 0 → Lie(G)(S) → ker (∇_ad on (𝔤/𝔫) ⊗ S⟦t⟧) → coker (∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧) → 0.
@@ -121,8 +121,8 @@ theorem regularIsotropyMap_mapValue
     (x : LinearMap.ker ((d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).adConnection A)) :
     h.regularIsotropyMap hodd (Derivation.mapValue (constantCoeffAlgHom R) x.val) =
       h.isotropyMap _ hodd x := by
-  rw [← Derivation.kerAdConnectionEquiv_apply, regularIsotropyMap, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [regularIsotropyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Derivation.kerAdConnectionEquiv_symm_mapValue]
 
 /-- **The kernel of the anchor on the disc** is the image of `Lie(G)(S)`. -/
 theorem exact_regularIsotropyMap_operAnchor :
@@ -170,7 +170,7 @@ namespace IsSl2Triple
 
 open Derivation
 
-variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZero k]
+variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k]
   [CommRing H] [HopfAlgebra k H] [AddCommGroup M] [AddCommGroup N]
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
@@ -193,7 +193,14 @@ theorem regularIsotropyMap_injective (h : HasOperSymbol e A fun i ↦ ψ i)
     (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
         Derivation.adjointWeightSpace π χ = ⊥) :
-    Function.Injective (h.regularIsotropyMap hodd) :=
-  (t.isotropyMap_injective _ h hodd).comp (Derivation.kerAdConnectionEquiv A).symm.injective
+    Function.Injective (h.regularIsotropyMap hodd) := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · have := (Bialgebra.CounitAlgebra.algEquivSelf k H S).injective.subsingleton
+    exact fun x y _ ↦ Derivation.ext fun _ ↦ Subsingleton.elim _ _
+  · -- The nontrivial `k`-algebra `S` contains `ℚ`, so `k` has characteristic zero.
+    have := algebraRat.charZero S
+    have := (algebraMap k S).charZero
+    exact (t.isotropyMap_injective _ h hodd).comp
+      (Derivation.kerAdConnectionEquiv A).symm.injective
 
 end IsSl2Triple

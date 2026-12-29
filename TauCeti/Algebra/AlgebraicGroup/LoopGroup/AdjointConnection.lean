@@ -149,6 +149,14 @@ theorem kerAdConnectionEquiv_apply [Algebra ℚ R]
     kerAdConnectionEquiv A x = Derivation.mapValue (constantCoeffAlgHom k) x.val :=
   (rfl)
 
+/-- A horizontal section is the one attached to its value at `t = 0`. -/
+@[simp]
+theorem kerAdConnectionEquiv_symm_mapValue [Algebra ℚ R]
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧))
+    (x : LinearMap.ker ((d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).adConnection A)) :
+    (kerAdConnectionEquiv A).symm (mapValue (constantCoeffAlgHom k) x.val) = x := by
+  rw [← kerAdConnectionEquiv_apply, LinearEquiv.symm_apply_apply]
+
 /-- The horizontal section attached to `x₀ ∈ Lie(G)(R)` has the value `x₀` at `t = 0`. -/
 @[simp]
 theorem mapValue_constantCoeff_kerAdConnectionEquiv_symm_apply [Algebra ℚ R]
