@@ -10,6 +10,7 @@ public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Operator.Equicontinuity
 import TauCeti.Topology.Algebra.Equicontinuity
@@ -17,7 +18,7 @@ import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
-# Families of maps that are uniformly `C¹` in the fibre variable
+# Families of maps that are uniformly `C¹` or `C^n` in the fibre variable
 
 A nonlinear first-order equation on a noncompact domain, such as the Floer equation on a surface
 with cylindrical ends, has coefficients `H z y` depending on a domain point `z` and on the value `y`
@@ -39,6 +40,11 @@ checked and used.
   `s` gives a family uniformly `C¹` on the whole fibre. With the cutoffs `κ` of
   `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`, which are the identity near the
   origin, this extends the germ at `y = 0` of a family given on a ball.
+* `TauCeti.IsUniformlyContDiffOn n U s H`: the version of order `n`, in which the fibre derivatives
+  of order less than `n` are uniformly `C¹`. By `TauCeti.isUniformlyContDiffOn_succ_iff` it can be
+  checked and used one derivative at a time, and `TauCeti.IsUniformlyContDiffOn.smul_of_contDiffOn`
+  is the version for `C^n` families with compact support in the base. For a regular value theorem in
+  positive index, the superposition operator has to be more than `C¹`.
 -/
 
 public section
@@ -148,6 +154,38 @@ theorem sum {ι : Type*} {t : Finset ι} {H : ι → X → V → Y}
   | insert i t hi ih =>
     simp only [Finset.sum_insert hi]
     exact (h i (t.mem_insert_self i)).add (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
+/-- Composing a uniformly `C¹` family with a fixed continuous linear map gives a uniformly `C¹`
+family. -/
+theorem continuousLinearMap_comp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    (h : IsUniformlyC1On U s H) (L : Y →L[ℝ] Z) : IsUniformlyC1On U s fun z y ↦ L (H z y) := by
+  have hd (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) :
+      fderiv ℝ (fun y ↦ L (H z y)) y = L.comp (fderiv ℝ (H z) y) :=
+    (L.hasFDerivAt.comp y (h.differentiableAt z hz y hy).hasFDerivAt).fderiv
+  obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+  refine ⟨L.continuous.comp_continuousOn h.continuousOn,
+    fun z hz y hy ↦ L.differentiableAt.comp y (h.differentiableAt z hz y hy),
+    (continuousOn_const.clm_comp h.continuousOn_fderiv).congr fun q hq ↦ hd q.1 hq.1 q.2 hq.2,
+    ⟨‖L‖₊ * K, fun z hz y hy ↦ ?_⟩, ?_⟩
+  · rw [hd z hz y hy, NNReal.coe_mul, coe_nnNorm]
+    exact (L.opNorm_comp_le _).trans (by gcongr; exact hK z hz y hy)
+  · have hL : UniformEquicontinuousOn (fun (_ : U) (_ : V) ↦ L) s :=
+      (uniformEquicontinuous_const L).uniformEquicontinuousOn s
+    exact (hL.clm_comp h.uniformEquicontinuousOn_fderiv (K := ‖L‖₊) (fun _ _ _ ↦ le_rfl)
+      fun z ↦ hK z z.property).congr fun z y hy ↦ (hd z z.property y hy).symm
+
+/-- On a convex set, the members of a uniformly `C¹` family are uniformly equicontinuous: they are
+Lipschitz with one constant. -/
+theorem uniformEquicontinuousOn (h : IsUniformlyC1On U s H) (hs : Convex ℝ s) :
+    UniformEquicontinuousOn (fun z : U ↦ H z) s := by
+  obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+  refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦
+    ⟨ε / (K + 1), by positivity, fun y hy y' hy' hyy' z ↦ ?_⟩
+  have hle := hs.norm_image_sub_le_of_norm_fderiv_le (h.differentiableAt z z.property)
+    (hK z z.property) hy' hy
+  rw [← dist_eq_norm, ← dist_eq_norm] at hle
+  rw [lt_div_iff₀ (by positivity)] at hyy'
+  linarith [dist_nonneg (x := y) (y := y')]
 
 /-- On a ball around the origin, a uniformly `C¹` family bounded at the origin is bounded. -/
 theorem exists_norm_le {r C : ℝ} (h : IsUniformlyC1On U (ball 0 r) H) (hC : ∀ z ∈ U, ‖H z 0‖ ≤ C) :
@@ -262,5 +300,112 @@ theorem comp_right (h : IsUniformlyC1On U s H) {κ : V → V} (hκ : ContDiff �
       fun _ y _ ↦ hC' y).congr fun z y _ ↦ (hd z z.property y).fderiv.symm
 
 end IsUniformlyC1On
+
+section ContDiff
+
+variable {U : Set X} {s t : Set V} {H : X → V → Y} {m n : ℕ}
+
+/-- The family of maps `H z : V → Y`, for `z ∈ U`, is **uniformly `C^n`** on the set `s` of fibre
+points: its fibre derivatives of every order less than `n` form uniformly `C¹` families. Hence the
+fibre derivatives of orders `1, …, n` are jointly continuous on `U × s`, and bounded and uniformly
+equicontinuous on `s`, uniformly in `z ∈ U`. As for `TauCeti.IsUniformlyC1On`, no bound on `H`
+itself is required; for `n = 0` there is no condition. For a single map this is close to
+`TauCeti.UniformContDiffOn`, but a family that is unbounded, or only continuous in `z`, is not a
+single map into a space of bounded functions. -/
+def IsUniformlyContDiffOn (n : ℕ) (U : Set X) (s : Set V) (H : X → V → Y) : Prop :=
+  ∀ k < n, IsUniformlyC1On U s fun z ↦ iteratedFDeriv ℝ k (H z)
+
+/-- The defining property of `TauCeti.IsUniformlyContDiffOn`. -/
+theorem isUniformlyContDiffOn_iff : IsUniformlyContDiffOn n U s H ↔
+    ∀ k < n, IsUniformlyC1On U s fun z ↦ iteratedFDeriv ℝ k (H z) :=
+  Iff.rfl
+
+/-- Being uniformly `C^(n+1)` means being uniformly `C¹` with a uniformly `C^n` fibre derivative. -/
+theorem isUniformlyContDiffOn_succ_iff : IsUniformlyContDiffOn (n + 1) U s H ↔
+    IsUniformlyC1On U s H ∧ IsUniformlyContDiffOn n U s fun z ↦ fderiv ℝ (H z) := by
+  simp only [isUniformlyContDiffOn_iff]
+  constructor
+  · refine fun h ↦ ⟨?_, fun k hk ↦ ?_⟩
+    · simpa [iteratedFDeriv_zero_eq_comp] using (h 0 n.succ_pos).continuousLinearMap_comp
+        (continuousMultilinearCurryFin0 ℝ V Y : _ →L[ℝ] Y)
+    · simpa [iteratedFDeriv_succ_eq_comp_right] using
+        (h (k + 1) (Nat.succ_lt_succ hk)).continuousLinearMap_comp
+          (Z := V [×k]→L[ℝ] V →L[ℝ] Y)
+          (continuousMultilinearCurryRightEquiv' ℝ k V
+            Y).toContinuousLinearEquiv.toContinuousLinearMap
+  · rintro ⟨h, h'⟩ (_ | k) hk
+    · simpa [iteratedFDeriv_zero_eq_comp, Function.comp_def] using h.continuousLinearMap_comp
+        (continuousMultilinearCurryFin0 ℝ V Y).symm.toContinuousLinearEquiv.toContinuousLinearMap
+    · have hk' : (fun z ↦ iteratedFDeriv ℝ (k + 1) (H z)) = fun z y ↦
+          (continuousMultilinearCurryRightEquiv' ℝ k V Y).symm
+            (iteratedFDeriv ℝ k (fun y ↦ fderiv ℝ (H z) y) y) :=
+        funext₂ fun _ _ ↦ iteratedFDeriv_succ_eq_comp_right
+      rw [hk']
+      exact (h' k (Nat.lt_of_succ_lt_succ hk)).continuousLinearMap_comp
+        (continuousMultilinearCurryRightEquiv' ℝ k V
+          Y).symm.toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- Uniformly `C^n` for `n = 1` is uniformly `C¹`. -/
+@[simp]
+theorem isUniformlyContDiffOn_one_iff :
+    IsUniformlyContDiffOn 1 U s H ↔ IsUniformlyC1On U s H := by
+  rw [← zero_add 1, isUniformlyContDiffOn_succ_iff, and_iff_left]
+  simp [isUniformlyContDiffOn_iff]
+
+namespace IsUniformlyContDiffOn
+
+/-- A uniformly `C^n` family is uniformly `C^m` for `m ≤ n`. -/
+theorem of_le (h : IsUniformlyContDiffOn n U s H) (hmn : m ≤ n) : IsUniformlyContDiffOn m U s H :=
+  fun k hk ↦ h k (hk.trans_le hmn)
+
+/-- A uniformly `C^n` family is uniformly `C¹` when `n ≠ 0`. -/
+theorem isUniformlyC1On (h : IsUniformlyContDiffOn n U s H) (hn : n ≠ 0) :
+    IsUniformlyC1On U s H :=
+  isUniformlyContDiffOn_one_iff.1 (h.of_le (Nat.one_le_iff_ne_zero.2 hn))
+
+/-- Restriction to a smaller set of fibre points. -/
+theorem mono (h : IsUniformlyContDiffOn n U s H) (hts : t ⊆ s) : IsUniformlyContDiffOn n U t H :=
+  fun k hk ↦ (h k hk).mono hts
+
+/-- A constant family is uniformly `C^n`. -/
+theorem const (n : ℕ) (U : Set X) (s : Set V) (y₀ : Y) :
+    IsUniformlyContDiffOn n U s fun (_ : X) (_ : V) ↦ y₀ := by
+  rintro (_ | k) -
+  · simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def] using IsUniformlyC1On.const U s _
+  · simpa only [iteratedFDeriv_const_of_ne k.succ_ne_zero, Pi.zero_def] using
+      IsUniformlyC1On.const U s _
+
+/-- **A weighted `C^n` family with compact support in the base is uniformly `C^n` on smaller
+balls.** If `H` is jointly `C^n` on `U × B(0, r)`, vanishes off a compact subset `K` of the open set
+`U`, and the weight `w` is continuous on `U`, then `(z, y) ↦ w z • H z y` is uniformly `C^n` on
+`B(0, r')` for `r' < r`. The weight need not be differentiable. -/
+theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [FiniteDimensional ℝ V] {U K : Set X} {H : X → V → Y} {w : X → ℝ} {r r' : ℝ} (hU : IsOpen U)
+    (hK : IsCompact K) (hKU : K ⊆ U) (hr : r' < r) (hw : ContinuousOn w U)
+    (hH : ContDiffOn ℝ n (uncurry H) (U ×ˢ ball 0 r))
+    (h0 : ∀ z ∉ K, ∀ y ∈ ball (0 : V) r, H z y = 0) :
+    IsUniformlyContDiffOn n U (ball 0 r') fun z y ↦ w z • H z y := by
+  intro k hk
+  have hopen : IsOpen (U ×ˢ ball (0 : V) r) := hU.prod isOpen_ball
+  have hopen' : IsOpen (ball (0 : V) r ×ˢ U) := isOpen_ball.prod hU
+  have hswap : MapsTo Prod.swap (U ×ˢ ball (0 : V) r) (ball 0 r ×ˢ U) := fun q hq ↦ ⟨hq.2, hq.1⟩
+  have hswap' : MapsTo Prod.swap (ball (0 : V) r ×ˢ U) (U ×ˢ ball 0 r) := fun q hq ↦ ⟨hq.2, hq.1⟩
+  -- The fibre derivative of order `k < n` is jointly `C¹` and has the same support in the base.
+  have hHk : ContDiffOn ℝ 1 (uncurry fun z ↦ iteratedFDeriv ℝ k (H z)) (U ×ˢ ball 0 r) :=
+    ((hH.comp (contDiff_snd.prodMk contDiff_fst).contDiffOn hswap')
+      |>.contDiffOn_iteratedFDeriv_partial hopen' (k := k) (m := 1) (by exact_mod_cast hk)).comp
+        (contDiff_snd.prodMk contDiff_fst).contDiffOn hswap
+  refine (IsUniformlyC1On.smul_of_contDiffOn hU hK hKU hr hw hHk fun z hz y hy ↦ ?_).congr
+    isOpen_ball fun z hz y hy ↦ ?_
+  · have hev : H z =ᶠ[𝓝 y] fun _ ↦ 0 := by
+      filter_upwards [isOpen_ball.mem_nhds hy] with y' hy' using h0 z hz y' hy'
+    simp [(hev.iteratedFDeriv ℝ k).eq_of_nhds]
+  · refine iteratedFDeriv_const_smul_apply' (ContDiffAt.of_le (n := n) ?_ (by exact_mod_cast hk.le))
+    exact (hH.contDiffAt (hopen.mem_nhds ⟨hz, ball_subset_ball hr.le hy⟩)).comp y
+      (contDiffAt_const.prodMk contDiffAt_id)
+
+end IsUniformlyContDiffOn
+
+end ContDiff
 
 end TauCeti
