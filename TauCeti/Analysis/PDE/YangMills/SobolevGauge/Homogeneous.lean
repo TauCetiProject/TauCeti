@@ -97,9 +97,8 @@ theorem eventually_mem (h : G.IsSmoothHomogeneous O) {x : E} (hx : x ≠ 0) :
 theorem eq_of_eqOn_sphere (h₁ : G.IsSmoothHomogeneous O₁) (h₂ : G.IsSmoothHomogeneous O₂)
     (h : EqOn O₁ O₂ (sphere 0 1)) {x : E} (hx : x ≠ 0) : O₁ x = O₂ x := by
   have hc : 0 < ‖x‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hx)
-  have hmem : ‖x‖⁻¹ • x ∈ sphere (0 : E) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+  have hmem : ‖x‖⁻¹ • x ∈ sphere (0 : E) 1 :=
+    mem_sphere_zero_iff_norm.2 (norm_smul_inv_norm (𝕜 := ℝ) hx)
   rw [← h₁.smul_eq _ hc x hx, ← h₂.smul_eq _ hc x hx, h hmem]
 
 /-! ### The restriction to the unit sphere -/
@@ -164,7 +163,9 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
 /-- The Maurer–Cartan form of a smooth homogeneous map is smooth away from the origin. -/
 theorem contDiffOn_lieMaurerCartan (h : S.group.IsSmoothHomogeneous O) :
     ContDiffOn ℝ ∞ (S.lieMaurerCartan O) {0}ᶜ :=
-  S.contDiffOn_lieMaurerCartan h.contDiffOn isOpen_compl_singleton h.mem le_rfl
+  S.contDiffOn_lieMaurerCartan h.contDiffOn isOpen_compl_singleton
+    (fun x hx ↦ (Matrix.isUnit_iff_isUnit_det _).2
+      (isUnit_det_of_mem_image_coe_matrix (h.mem x hx))) le_rfl
 
 /-- **Homogeneity.** For `O` homogeneous of degree zero, `O;x` is homogeneous of degree `-1`. -/
 theorem lieMaurerCartan_smul (h : S.group.IsSmoothHomogeneous O) {c : ℝ} (hc : 0 < c)

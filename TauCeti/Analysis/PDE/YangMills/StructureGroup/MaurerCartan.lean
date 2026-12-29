@@ -15,8 +15,8 @@ import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
 # The Maurer–Cartan form of a gauge transformation as a Lie algebra valued form
 
 Let `S` be a compact matrix structure group with group `G ⊆ U(n)` and Lie algebra `𝔤`, and let `O`
-be a map from a real normed space into the matrices. Where `O` takes values in `G`, the form
-`O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as a one-form with values in
+be a map from a real normed space into the matrices. On an open set where `O` takes values in `G`,
+the form `O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as a one-form with values in
 `S.NormedLieAlgebra`, the type in which connection one-forms take their values. For maps that are
 homogeneous of degree zero, its size at infinity is computed in
 `TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous`.
@@ -50,10 +50,11 @@ namespace TauCeti.CompactMatrixStructureGroup
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
   [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
 
-/-- **The Maurer–Cartan form `O;x = (∂O) O⁻¹` as a `𝔤`-valued one-form.** Where `O` takes values in
-the structure group this is the matrix-valued form `(∂O) O⁻¹`
-(`TauCeti.CompactMatrixStructureGroup.coe_lieMaurerCartan_apply`). Elsewhere it is the image of
-that form under the projection `S.ofMatrixCLM` of the matrices onto `𝔤`. -/
+/-- **The Maurer–Cartan form `O;x = (∂O) O⁻¹` as a `𝔤`-valued one-form.** At every point it
+is the image of the matrix-valued form `(∂O) O⁻¹` under the projection `S.ofMatrixCLM` of the
+matrices onto `𝔤`. If `O` takes values in the structure group on a neighbourhood of `x`, then
+`(∂O) O⁻¹` is already `𝔤`-valued at `x` and the projection does not change it
+(`TauCeti.CompactMatrixStructureGroup.coe_lieMaurerCartan_apply`). -/
 def lieMaurerCartan (O : E → Matrix n n ℂ) (x : E) : E →L[ℝ] S.NormedLieAlgebra :=
   S.ofMatrixCLM ∘L rightMaurerCartan ℝ O x
 
@@ -62,8 +63,8 @@ theorem lieMaurerCartan_apply (O : E → Matrix n n ℂ) (x v : E) :
   congrArg S.ofMatrixCLM ((rightMaurerCartan_apply O x v).trans
     (congrArg (_ * ·) (Matrix.nonsing_inv_eq_ringInverse (O x)).symm))
 
-/-- Where `O` takes values in the structure group, the matrix underlying `O;x v` is
-`(∂ᵥO) O⁻¹`. -/
+/-- If `O` takes values in the structure group on a neighbourhood of `x`, the matrix underlying
+`O;x v` at `x` is `(∂ᵥO) O⁻¹`. -/
 theorem coe_lieMaurerCartan_apply
     (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) (v : E) :
     (S.lieMaurerCartan O x v : Matrix n n ℂ) = fderiv ℝ O x v * (O x)⁻¹ := by
@@ -122,15 +123,11 @@ theorem lieMaurerCartan_smul_of_eventuallyEq {c : ℝ} (hc : c ≠ 0)
   rw [lieMaurerCartan, lieMaurerCartan, rightMaurerCartan_smul_of_eventuallyEq hc h,
     ContinuousLinearMap.comp_smul]
 
-/-- On an open set where `O` is `C^m` with values in the structure group, `O;x` is `C^k` for
-`k + 1 ≤ m`. -/
+/-- On an open set where `O` is `C^m` with invertible values, `O;x` is `C^k` for `k + 1 ≤ m`. -/
 theorem contDiffOn_lieMaurerCartan {k m : ℕ∞ω} {s : Set E} (hO : ContDiffOn ℝ m O s)
-    (hs : IsOpen s)
-    (hG : ∀ y ∈ s, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group)
-    (hkm : k + 1 ≤ m) : ContDiffOn ℝ k (S.lieMaurerCartan O) s := by
+    (hs : IsOpen s) (hunit : ∀ y ∈ s, IsUnit (O y)) (hkm : k + 1 ≤ m) :
+    ContDiffOn ℝ k (S.lieMaurerCartan O) s := by
   have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
-  have hunit : ∀ y ∈ s, IsUnit (O y) := fun y hy ↦ (Matrix.isUnit_iff_isUnit_det _).2
-    (ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix (hG y hy))
   have h := (contDiffOn_const (c := S.ofMatrixCLM)).clm_comp
     (contDiffOn_rightMaurerCartan hO hs hunit hkm)
   exact h

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Smooth cut-offs supported away from the origin
@@ -56,14 +57,10 @@ namespace IsExteriorCutoff
 
 /-- The product of an exterior cut-off with a map that is `C^k` away from the origin is `C^k`. -/
 theorem contDiff_smul {k : ℕ∞} (hη : IsExteriorCutoff η) (hf : ContDiffOn ℝ k f {0}ᶜ) :
-    ContDiff ℝ k (fun x ↦ η x • f x) := by
-  refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
-    filter_upwards [hη.eventually_eq_zero] with y hy
-    rw [hy, zero_smul]
-  · exact (hη.contDiff.of_le (mod_cast le_top)).contDiffAt.smul
-      (hf.contDiffAt (isOpen_compl_singleton.mem_nhds hx))
+    ContDiff ℝ k (fun x ↦ η x • f x) :=
+  hf.contDiff_smul_of_tsupport_subset isOpen_compl_singleton
+    (hη.contDiff.of_le (mod_cast le_top)).contDiffOn fun _ hx (h0 : _ = 0) ↦
+      notMem_tsupport_iff_eventuallyEq.2 hη.eventually_eq_zero (h0 ▸ hx)
 
 /-- The difference of two exterior cut-offs has compact support. -/
 theorem hasCompactSupport_sub (hη : IsExteriorCutoff η) (hη' : IsExteriorCutoff η') :
