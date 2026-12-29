@@ -96,8 +96,8 @@ theorem IsDefiniteComplexStructure.conj (hA : A.IsDefiniteComplexStructure)
   · exact .inr (by simpa using h.smul hc)
 
 variable (k) in
-/-- A matrix `A` preserving `Jₘ` with `Jₘ A` positive definite is conjugate to `-Jₘ` by a symplectic
-matrix, read as a similitude of multiplier `1`. -/
+/-- A matrix `A` preserving `Jₘ` with `Jₘ A` positive definite is conjugate to `-Jₘ` by a
+symplectic similitude. -/
 private theorem exists_mul_eq_neg_mul_JFin (hA : A * JFin m ℝ * Aᵀ = JFin m ℝ)
     (hpos : (JFin m ℝ * A).PosDef) :
     ∃ g : pointsSubgroup k m ℝ, A * g.val.1.val = g.val.1.val * -JFin m ℝ := by

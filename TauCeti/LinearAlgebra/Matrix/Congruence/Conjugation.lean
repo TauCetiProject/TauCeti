@@ -11,13 +11,14 @@ import TauCeti.LinearAlgebra.Matrix.Congruence
 /-!
 # Conjugation by similitudes
 
-Let `J` be a square matrix over a commutative ring. A similitude of `J` with multiplier `r` is a
+Let `J` be a square matrix over a commutative semiring. A similitude of `J` with multiplier `r` is a
 matrix `g` with `g J gᵀ = r J`; for `r = 1` it is an isometry. Conjugation by an invertible
-similitude preserves the isometries of `J`. If `J ^ 2 = -1`, as for the standard symplectic form,
+similitude preserves the isometries of `J`.
+
+Now let the scalars form a commutative ring. If `J ^ 2 = -1`, as for the standard symplectic form,
 conjugation of a matrix `A` by `g` changes the bilinear form `J A` by the congruence along `g⁻¹` and
-the factor `r`. A similitude `A` of a skew-symmetric `J` with
-`J ^ 2 = -1` for which the form `J A` is symmetric satisfies `A ^ 2 = -r`; for `r = 1` it is a
-complex structure.
+the factor `r`. A similitude `A` of a skew-symmetric `J` with `J ^ 2 = -1` for which the form `J A`
+is symmetric satisfies `A ^ 2 = -r`; for `r = 1` it is a complex structure.
 
 ## Main results
 
@@ -62,9 +63,9 @@ theorem mul_conj_eq_smul_of_mul_mul_transpose_eq_smul (hJ : J * J = -1) {g : (Ma
 
 /-- **Similitudes conjugate isometries to isometries**: if `h` is a similitude of `J` with
 inverse `g`, and `A J Aᵀ = J`, then `g A h` has the same property. -/
-theorem conj_mul_mul_transpose_conj {g h : Matrix n n R} (hgh : g * h = 1)
-    (hh : h * J * hᵀ = r • J) (hA : A * J * Aᵀ = J) :
-    g * A * h * J * (g * A * h)ᵀ = J := by
+theorem conj_mul_mul_transpose_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {J A g h : Matrix n n R} {r : R} (hgh : g * h = 1) (hh : h * J * hᵀ = r • J)
+    (hA : A * J * Aᵀ = J) : g * A * h * J * (g * A * h)ᵀ = J := by
   calc _ = g * (A * (h * J * hᵀ) * Aᵀ) * gᵀ := by simp only [transpose_mul, Matrix.mul_assoc]
     _ = g * (h * J * hᵀ) * gᵀ := by rw [hh, Matrix.mul_smul, Matrix.smul_mul, hA]
     _ = J := mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hgh J

@@ -8,15 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
 # Density of the complex points of the Deligne torus
 
-The complex points of the Deligne torus `S` are Zariski dense, because the real points already are
-(`TauCeti.DeligneTorus.eq_zero_of_forall_realPoint_eq_zero`). So a homomorphism from `S` to the real
-form of an affine group over `ℚ` is determined by the values of the rational coordinate functions at
-the complex points of `S`.
+The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
+complex point is zero, because the characters `(z₁, z₂) ↦ z₁ ^ p * z₂ ^ q` of `S(ℂ)` are linearly
+independent. So a homomorphism from `S` to the real form of an affine group over `ℚ` is determined
+by the values of the rational coordinate functions at the complex points of `S`.
 
 ## Main results
 
@@ -40,9 +40,23 @@ namespace DeligneTorus
 /-- **The complex points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
 complex point is zero. -/
 theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
-    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 :=
-  eq_zero_of_forall_realPoint_eq_zero fun g ↦ Complex.ofReal_eq_zero.1 <| by
-    simpa using h (AlgHom.mapValue (H := S) (Algebra.ofId ℝ ℂ) g)
+    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
+  -- The characters of `S(ℂ)` are pairwise distinct, and they evaluate `O(S_ℂ) = ℂ[ℤ × ℤ]`.
+  let P : Multiplicative (ℤ × ℤ) →* WithConv (S →ₐ[ℝ] ℂ) →* ℂ :=
+    (MonoidHom.compHom (Units.coeHom ℂ)).comp (characterGroup ℂ)
+  have hP : Function.Injective P := fun pq pq' heq ↦
+    characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
+  have hlift (g : WithConv (S →ₐ[ℝ] ℂ)) : MonoidAlgebra.lift ℂ ℂ _ (P.flip g) =
+      (AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv).comp splittingBialgEquiv.symm :=
+    MonoidAlgebra.algHom_ext (fun pq ↦ by
+      simpa [P, -splittingBialgEquiv_symm_single] using
+        (liftEquiv_splittingBialgEquiv_symm_single g pq).symm) (by ext)
+  refine splittingPoint_injective ?_
+  rw [map_zero, ← splittingBialgEquiv_one_tmul]
+  refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
+    fun g ↦ ?_
+  rw [one_mul, hlift, map_zero]
+  simpa [-splittingBialgEquiv_one_tmul] using h g
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :

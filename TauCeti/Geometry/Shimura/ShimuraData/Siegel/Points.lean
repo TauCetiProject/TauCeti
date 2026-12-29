@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ComplexStructure
 public import TauCeti.Geometry.Shimura.ShimuraData.Siegel.Basic
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
 
 /-!
 # The points of the Siegel datum
@@ -98,8 +98,9 @@ theorem similitude_apply (s : WithConv (S →ₐ[ℝ] ℝ)) :
 
 /-- A homomorphism from the Deligne torus to `GSp₂ₘ` is determined by its effect on real points. -/
 theorem similitude_injective : Function.Injective (similitude (m := m)) :=
-  fun _ _ hh ↦ hom_ext_realPoint fun s ↦ realPointsMulEquiv.injective <| by
-    rw [← similitude_apply, ← similitude_apply, hh]
+  fun _ _ hh ↦ CommHopfAlgCat.hom_ext <|
+    Algebra.WeilRestriction.bialgHom_ext_of_forall_mapDomain_eq fun s ↦
+      realPointsMulEquiv.injective <| by rw [← similitude_apply, ← similitude_apply, hh]
 
 /-- Conjugating a point of the datum conjugates its effect on real points. -/
 theorem similitude_coe_smul

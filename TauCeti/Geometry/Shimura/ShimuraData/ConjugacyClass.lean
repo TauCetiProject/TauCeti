@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 
 import Mathlib.GroupTheory.GroupAction.Basic
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -88,7 +88,8 @@ theorem mem_orbit_iff_mapDomain {X : ConjugacyClass H} (h : X.orbit)
   · obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
       (HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ)) h ⟨h', hh⟩
     exact ⟨g, fun s ↦ by rw [← mapDomain_coe_smul, hg]⟩
-  · rw [DeligneTorus.hom_ext_realPoint fun s ↦ (hg s).trans (mapDomain_coe_smul g h s).symm]
+  · rw [CommHopfAlgCat.hom_ext (Algebra.WeilRestriction.bialgHom_ext_of_forall_mapDomain_eq
+      fun s ↦ (hg s).trans (mapDomain_coe_smul g h s).symm)]
     exact (g • h).property
 
 /-- The stabilizer of a member of a conjugacy class is its stabilizer among all homomorphisms, that
