@@ -106,6 +106,17 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
     mem_intervalBox, mem_Ioc]
   grind
 
+/-- The boxes of a prepartition of a one-dimensional box give intervals with pairwise disjoint
+interiors. -/
+theorem _root_.BoxIntegral.Prepartition.pairwiseDisjoint_Ioo_fin_one {I : Box (Fin 1)}
+    (π : Prepartition I) :
+    (π.boxes : Set (Box (Fin 1))).PairwiseDisjoint fun J ↦ Ioo (J.lower 0) (J.upper 0) := by
+  intro J hJ K hK hJK
+  refine disjoint_left.2 fun t htJ htK ↦ ?_
+  have hmem {L : Box (Fin 1)} (ht : t ∈ Ioo (L.lower 0) (L.upper 0)) : (fun _ ↦ t) ∈ L :=
+    L.mem_def.2 (Fin.forall_fin_one.2 (Ioo_subset_Ioc_self ht))
+  exact disjoint_left.1 (π.disjoint_coe_of_mem hJ hK hJK) (hmem htJ) (hmem htK)
+
 /-- The endpoint differences of `G` telescope over a partition of a one-dimensional box. -/
 theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_lower_upper_fin_one
     {A : Type*} [AddCommGroup A] {I : Box (Fin 1)} {π : Prepartition I}
