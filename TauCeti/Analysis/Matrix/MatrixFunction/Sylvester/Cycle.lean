@@ -86,12 +86,16 @@ theorem sylvesterMap_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C 
           hB z (spectrum.mem_iff.mpr (mt spectrum.mem_resolventSet_iff.mpr hz))),
       Matrix.mul_zero]
   -- Move the Sylvester map, as a continuous linear map, under the integral sign.
-  rw [map_smul, ← (sylvesterMap A B).coe_toContinuousLinearMap', ← Cycle.integral_comp_comm
-      (fun _ ↦ Cycle.intervalIntegrable_of_mem_support (hRAC.matrix_mul hRB)),
-    LinearMap.coe_toContinuousLinearMap', Cycle.integral_congr fun z hz ↦
-      sylvesterMap_resolvent_mul_mul_resolvent A B C (Cycle.isIn_iff.mp hΓA hz)
-        (Cycle.isIn_iff.mp hΓB hz),
-    Cycle.integral_sub hRAC hCRB, hintA, hintB, sub_zero, inv_smul_smul₀ two_pi_I_ne_zero]
+  have hmap := Cycle.integral_comp_comm
+    (f := fun z ↦ resolvent A z * C * resolvent B z) (C := Γ)
+    (fun _ ↦ Cycle.intervalIntegrable_of_mem_support (hRAC.matrix_mul hRB))
+    (sylvesterMap A B).toContinuousLinearMap
+  simp only [LinearMap.coe_toContinuousLinearMap'] at hmap
+  rw [map_smul, ← hmap]
+  rw [Cycle.integral_congr fun z hz ↦
+    sylvesterMap_resolvent_mul_mul_resolvent A B C (Cycle.isIn_iff.mp hΓA hz)
+      (Cycle.isIn_iff.mp hΓB hz)]
+  rw [Cycle.integral_sub hRAC hCRB, hintA, hintB, sub_zero, inv_smul_smul₀ two_pi_I_ne_zero]
 
 /-- Let `Γ` be a cycle that avoids the spectra of `A` and `B`, winds once around each eigenvalue
 of `A` and zero times around each eigenvalue of `B`. Then the cycle integral of

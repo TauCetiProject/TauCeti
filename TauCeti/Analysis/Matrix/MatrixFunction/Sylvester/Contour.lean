@@ -82,14 +82,15 @@ theorem sylvesterMap_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C
   -- Evaluate the matrix-valued circle integral entry by entry.
   rw [Cycle.integral_circleCycle] at h
   refine Eq.trans ?_ h
-  congr 2
+  refine congrArg (fun X : Matrix m n ℂ ↦ sylvesterMap A B ((2 * π * I)⁻¹ • X)) ?_
   ext i j
   have hint : CircleIntegrable (fun z ↦ resolvent A z * C * resolvent B z) c R := by
     apply ContinuousOn.circleIntegrable'
     rw [← Cycle.trace_circleCycle]
     exact ((Cycle.continuousOn_resolvent (hΓ.mono Set.inter_subset_left)).matrix_mul
       continuousOn_const).matrix_mul (Cycle.continuousOn_resolvent (hΓ.mono Set.inter_subset_right))
-  simpa [resolvent, ← Matrix.nonsing_inv_eq_ringInverse, Algebra.algebraMap_eq_smul_one] using
+  simpa only [resolvent_eq_nonsing_inv, LinearMap.coe_toContinuousLinearMap',
+    entryLinearMap_apply, of_apply] using
     (LinearMap.toContinuousLinearMap
       (entryLinearMap ℂ ℂ i j : Matrix m n ℂ →ₗ[ℂ] ℂ)).circleIntegral_comp_comm hint
 

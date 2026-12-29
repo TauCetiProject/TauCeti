@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Algebra.Algebra.Resolvent
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 
@@ -20,6 +21,11 @@ public section
 namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- The matrix resolvent is the nonsingular inverse of the shifted matrix. -/
+theorem resolvent_eq_nonsing_inv {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (A : Matrix m m S) (z : R) : resolvent A z = (z • 1 - A)⁻¹ := by
+  rw [resolvent, Algebra.algebraMap_eq_smul_one, nonsing_inv_eq_ringInverse]
 
 /-- Off both spectra, the Sylvester map sends `(z I - A)⁻¹ C (z I - B)⁻¹` to
 `(z I - A)⁻¹ C - C (z I - B)⁻¹`. -/
