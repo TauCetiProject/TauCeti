@@ -34,13 +34,16 @@ pointwise ergodic theorem for the Gauss map.
 
 ## Main statements
 
-* `TauCeti.gaussWordMatrix_map_range_gaussDigit`: the columns of the word matrix of the first `n`
-  digits of `x ∈ [0, 1)` are the auxiliary continuants of `x` at `n` and `n + 1`.
-* `TauCeti.gaussWordMatrix_map_range_succ_gaussDigit`,
-  `TauCeti.gaussWordMatrix_eq_of_mem_gaussCylinder`: for a nonempty word of digits of `x`, the rows
-  of the word matrix are the numerators and the denominators of two successive convergents.
-* `Real.inv_prod_iterate_gaussMap_fract`, `Real.inv_prod_iterate_gaussMap_fract_succ`,
-  `Real.inv_prod_iterate_gaussMap_succ`: the orbit product identity.
+* `TauCeti.gaussWordMatrix_map_range_gaussDigit`: if the continued fraction of `x ∈ [0, 1)` has not
+  terminated before the index `n`, the columns of the word matrix of the first `n` digits of `x` are
+  the auxiliary continuants of `x` at `n` and `n + 1`.
+* `TauCeti.gaussWordMatrix_map_range_succ_gaussDigit`: if the continued fraction of `x ∈ [0, 1)` has
+  not terminated at `n`, the rows of the word matrix of the first `n + 1` digits of `x` are the
+  numerators and the denominators of the convergents `n` and `n + 1`.
+* `TauCeti.gaussWordMatrix_eq_of_mem_gaussCylinder`: the same for a nonempty word `w` and a point
+  `x` of its cylinder, with the convergents `w.length - 1` and `w.length`.
+* `Real.inv_prod_iterate_gaussMap_fract`, `Real.inv_prod_iterate_gaussMap_fract_succ`: the orbit
+  product identity, for orbit segments before termination.
 * `Real.log_dens_add_sum_log_iterate_gaussMap_fract_mem_Icc`,
   `Real.abs_log_dens_add_sum_log_iterate_gaussMap_fract_le`: the sum of `log qₙ` and
   `∑_{j < n} log (T^j y)` lies in `[-log 2, 0]`.
@@ -65,7 +68,8 @@ namespace Real
 
 variable {v : ℝ} {n : ℕ}
 
-/-- The recurrence of the auxiliary continuants of `v` in terms of the digits of `Int.fract v`. -/
+/-- If the continued fraction of `v` has not terminated at `n`, its auxiliary continuant `n + 2` is
+the digit `n` of `Int.fract v` times the auxiliary continuant `n + 1`, plus the one at `n`. -/
 private theorem contsAux_add_two (h : ¬(of v).TerminatedAt n) :
     (of v).contsAux (n + 2) =
       ⟨gaussDigit (Int.fract v) n * ((of v).contsAux (n + 1)).a + ((of v).contsAux n).a,
@@ -132,7 +136,7 @@ end TauCeti
 
 namespace Real
 
-variable {v x : ℝ} {n : ℕ}
+variable {v : ℝ} {n : ℕ}
 
 /-- **Orbit product identity**, including the empty product. If the continued fraction of `v` has
 not terminated before the index `n`, then `(∏_{j < n} T^j y)⁻¹ = qₙ + qₙ₋₁ T^n y` for
@@ -164,14 +168,6 @@ theorem inv_prod_iterate_gaussMap_fract_succ (h : ¬(of v).TerminatedAt n) :
       (of v).dens (n + 1) + (of v).dens n * (gaussMap^[n + 1]) (Int.fract v) := by
   rw [inv_prod_iterate_gaussMap_fract fun i hi => mt (terminated_stable (Nat.lt_succ_iff.1 hi)) h,
     den_eq_conts_b (n := n), nth_cont_eq_succ_nth_contAux]
-
-/-- **Orbit product identity** for `x ∈ [0, 1)`: if the continued fraction of `x` has not
-terminated at `n`, then `(∏_{j ≤ n} T^j x)⁻¹ = qₙ₊₁ + qₙ T^{n+1} x`, where `T` is the Gauss map and
-`qₙ` is the denominator `n` of the continued fraction of `x`. -/
-theorem inv_prod_iterate_gaussMap_succ (hx : x ∈ Set.Ico (0 : ℝ) 1) (h : ¬(of x).TerminatedAt n) :
-    (∏ j ∈ range (n + 1), (gaussMap^[j]) x)⁻¹ =
-      (of x).dens (n + 1) + (of x).dens n * (gaussMap^[n + 1]) x := by
-  simpa only [Int.fract_eq_self.2 hx] using inv_prod_iterate_gaussMap_fract_succ h
 
 /-! ### Logarithms of the denominators -/
 
@@ -250,8 +246,8 @@ namespace TauCeti
 example {x : ℝ} (hx : x ∈ gaussCylinder [1, 2]) : (of x).nums 2 = 2 ∧ (of x).dens 2 = 3 := by
   have h := gaussWordMatrix_eq_of_mem_gaussCylinder (by simp) hx
   rw [gaussWordMatrix_cons_eq, gaussWordMatrix_cons_eq] at h
-  have h01 := congrFun (congrFun h 0) 1
-  have h11 := congrFun (congrFun h 1) 1
+  have h01 := Matrix.ext_iff.mpr h 0 1
+  have h11 := Matrix.ext_iff.mpr h 1 1
   norm_num at h01 h11
   exact ⟨h01.symm, h11.symm⟩
 
@@ -259,9 +255,8 @@ example {x : ℝ} (hx : x ∈ gaussCylinder [1, 2]) : (of x).nums 2 = 2 ∧ (of 
 example {x : ℝ} (hx : x ∈ gaussCylinder [2]) : (of x).dens 0 = 1 ∧ (of x).dens 1 = 2 := by
   have h := gaussWordMatrix_eq_of_mem_gaussCylinder (by simp) hx
   rw [gaussWordMatrix_cons_eq] at h
-  have h10 := congrFun (congrFun h 1) 0
-  have h11 := congrFun (congrFun h 1) 1
-  norm_num at h10 h11
+  have h11 := Matrix.ext_iff.mpr h 1 1
+  norm_num at h11
   exact ⟨by simp, h11.symm⟩
 
 end TauCeti

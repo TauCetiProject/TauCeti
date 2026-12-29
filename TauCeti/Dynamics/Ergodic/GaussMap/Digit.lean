@@ -116,7 +116,7 @@ theorem inv_iterate_gaussMap_eq_gaussDigit_add {x : ℝ} (hx : 0 ≤ x) (n : ℕ
     ((gaussMap^[n]) x)⁻¹ = gaussDigit x n + (gaussMap^[n + 1]) x := by
   have hn : 0 ≤ (gaussMap^[n]) x := by
     cases n with
-    | zero => exact hx
+    | zero => rwa [Function.iterate_zero_apply]
     | succ n => rw [Function.iterate_succ_apply']; exact (gaussMap_mem_Ico _).1
   rw [inv_eq_gaussDigit_zero_add_gaussMap hn, gaussDigit_iterate_gaussMap, Nat.zero_add,
     Function.iterate_succ_apply']
@@ -216,7 +216,8 @@ theorem intFractPair_stream_succ_eq_some {v : ℝ} {n : ℕ} (h : ¬ (of v).Term
   have h0 := mt (terminatedAt_iff_iterate_gaussMap_fract_eq_zero v n).2 h
   induction n with
   | zero =>
-    rw [IntFractPair.stream_succ_of_some (IntFractPair.stream_zero v) h0]
+    rw [IntFractPair.stream_succ_of_some (IntFractPair.stream_zero v)
+      (by simpa only [IntFractPair.of, Function.iterate_zero_apply] using h0)]
     simpa [IntFractPair.of] using key _ (Int.fract_nonneg v)
   | succ n ih =>
     have hn : ¬(of v).TerminatedAt n := mt (GenContFract.terminated_stable n.le_succ) h
