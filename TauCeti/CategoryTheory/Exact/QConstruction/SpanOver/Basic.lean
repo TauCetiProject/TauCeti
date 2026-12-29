@@ -118,18 +118,13 @@ theorem isOver_ofInflation_comp_ofDeflation_iff {X Y P : C} {i : X ⟶ P} {hi : 
     IsOver (ofInflation i hi ≫ ofDeflation p hp) h k ↔ ∃ l : P ⟶ N, i ≫ l = h ∧ p ≫ l = k := by
   refine ⟨fun H ↦ ?_, fun ⟨l, h₁, h₂⟩ ↦
     (isOver_ofInflation_iff.2 h₁).comp (isOver_ofDeflation_iff.2 h₂)⟩
-  -- The cospan is the pushout of a span which represents the same Q-morphism.
-  obtain ⟨M, q, hq, j, hj, hM⟩ := homMk_surjective (ofInflation i hi ≫ ofDeflation p hp)
-  have : HasPushout j q := E.hasPushouts_inflations.hasPushout _ hj
-  have sq := IsPushout.of_hasPushout j q
-  rw [← hM, isOver_homMk_iff] at H
-  have hj' := E.isStableUnderCobaseChange_inflations.of_isPushout sq.flip hj
-  have hq' := E.isDeflation_of_isPushout sq hj hq
-  have key : ofInflation _ hj' ≫ ofDeflation _ hq' = ofInflation i hi ≫ ofDeflation p hp := by
-    rw [← hM, ofInflation_comp_ofDeflation _ _
-      (E.isPullback_of_isPushout_of_isInflation hj sq).flip, ofDeflation_comp_ofInflation]
-  obtain ⟨e, h₁, h₂⟩ := ofInflation_comp_ofDeflation_eq_iff.1 key
-  exact ⟨e.inv ≫ sq.desc k h H.symm, by simp [← h₁], by simp [← h₂]⟩
+  -- The pullback of the cospan is a span which represents the same Q-morphism.
+  have := E.hasPullbacks_deflations.hasPullback i hp
+  have sq := IsPullback.of_hasPullback p i
+  have po := E.isPushout_of_isPullback_of_isDeflation hp sq
+  rw [ofInflation_comp_ofDeflation hi hp sq.flip, ofDeflation_comp_ofInflation,
+    isOver_homMk_iff] at H
+  exact ⟨po.desc k h H.symm, po.inr_desc _ _ _, po.inl_desc _ _ _⟩
 
 /-! ### The category of morphisms to an object -/
 
@@ -245,23 +240,22 @@ noncomputable def map (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h �
   obj X := ⟨X.left, X.hom ≫ g, hg _ X.prop⟩
   map f := ⟨f.hom, f.isOver.comp_right g⟩
 
-/-- Two equal morphisms to `N` give isomorphic objects, by the identity Q-morphism. -/
+/-- Two equal morphisms to `N` give isomorphic objects, by the identity. In the uses below, the two
+objects have the same source only by unfolding `map`, so that `simp` needs the lemmas on the
+components for this form of the isomorphism. -/
 private noncomputable def isoOfEq {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
-    (⟨X, h, hh⟩ : SpanOver E W N) ≅ ⟨X, h', hh'⟩ where
-  hom := ⟨𝟙 _, e ▸ isOver_id h⟩
-  inv := ⟨𝟙 _, e ▸ isOver_id h⟩
-  hom_inv_id := by ext; simp
-  inv_hom_id := by ext; simp
+    (⟨X, h, hh⟩ : SpanOver E W N) ≅ ⟨X, h', hh'⟩ :=
+  isoMk (Iso.refl X) (by simp [e])
 
 @[simp]
 private theorem isoOfEq_hom_hom {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
-    (isoOfEq (E := E) hh hh' e).hom.hom = 𝟙 _ :=
-  rfl
+    (isoOfEq (E := E) hh hh' e).hom.hom = 𝟙 _ := by
+  simp [isoOfEq]
 
 @[simp]
 private theorem isoOfEq_inv_hom {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
-    (isoOfEq (E := E) hh hh' e).inv.hom = 𝟙 _ :=
-  rfl
+    (isoOfEq (E := E) hh hh' e).inv.hom = 𝟙 _ := by
+  simp [isoOfEq]
 
 /-- Composition with the identity is isomorphic to the identity functor. -/
 noncomputable def mapId (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) :
@@ -276,13 +270,13 @@ noncomputable def mapId (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ �
 @[simp]
 theorem mapId_hom_app_hom (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) (X : SpanOver E W N) :
     ((mapId hW).hom.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
-  (rfl)
+  isoOfEq_hom_hom _ _ (Category.comp_id X.hom)
 
 /-- The components of the inverse of `mapId` are identity Q-morphisms. -/
 @[simp]
 theorem mapId_inv_app_hom (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) (X : SpanOver E W N) :
     ((mapId hW).inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
-  (rfl)
+  isoOfEq_inv_hom _ _ (Category.comp_id X.hom)
 
 section Comp
 
@@ -303,13 +297,13 @@ noncomputable def mapComp : map (E := E) (g ≫ g') hgg' ≅ map g hg ⋙ map g'
 @[simp]
 theorem mapComp_hom_app_hom (X : SpanOver E W N) :
     ((mapComp g hg g' hg' hgg').hom.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
-  (rfl)
+  isoOfEq_hom_hom _ _ (Category.assoc X.hom g g').symm
 
 /-- The components of the inverse of `mapComp` are identity Q-morphisms. -/
 @[simp]
 theorem mapComp_inv_app_hom (X : SpanOver E W N) :
     ((mapComp g hg g' hg' hgg').inv.app X).hom = 𝟙 (QConstruction.mk E X.left) :=
-  (rfl)
+  isoOfEq_inv_hom _ _ (Category.assoc X.hom g g').symm
 
 end Comp
 
