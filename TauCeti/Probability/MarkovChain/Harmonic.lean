@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Lazy
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Martingale.Convergence
@@ -89,6 +90,9 @@ measure are unique up to a constant.
   respect to the counting measure and with one recurrent state has the Liouville property
   (`ProbabilityTheory.Kernel.IsRecurrent.hasLiouvilleProperty`); in particular, so does one with a
   nonzero finite invariant measure (`ProbabilityTheory.Kernel.Invariant.hasLiouvilleProperty`).
+  Since the Liouville property makes the invariant σ-algebra trivial, the stationary chain of such
+  a kernel, started from an invariant probability, is ergodic for the shift
+  (`ProbabilityTheory.Kernel.Invariant.ergodic_shift_markovChainLaw`).
 * Without irreducibility, on a space with measurable singletons, the Liouville property holds for a
   chain with a recurrent state `y` exactly when the chain almost surely visits `y` infinitely often
   from every start
@@ -746,6 +750,23 @@ theorem Invariant.hasLiouvilleProperty [IsFiniteMeasure μ] [NeZero μ] (hμ : �
     κ.HasLiouvilleProperty := by
   rintro u hum hub hu x
   exact (hμ.isPositiveRecurrent x).isRecurrent.hasLiouvilleProperty u hum hub hu x
+
+/-- **The stationary chain is ergodic.** Let `κ` be irreducible with respect to the counting
+measure, with an invariant probability `μ`. Started from `μ`, the chain has a shift-invariant law
+(`ProbabilityTheory.Kernel.Invariant.measurePreserving_shift_markovChainLaw`), and every
+shift-invariant event has probability `0` or `1`: the shift is ergodic for `markovChainLaw μ κ`.
+
+Aperiodicity is not needed. Irreducibility is: for the identity kernel on two states and `μ`
+uniform, the event that the path is eventually at the first state is shift-invariant, of
+probability `1 / 2`. -/
+theorem Invariant.ergodic_shift_markovChainLaw [IsProbabilityMeasure μ] (hμ : κ.Invariant μ) :
+    Ergodic (shift α) (markovChainLaw μ κ) := by
+  have hmp := hμ.measurePreserving_shift_markovChainLaw
+  refine ⟨hmp, PreErgodic.of_preimage_eq_of_measurable measurable_shift
+    hmp.quasiMeasurePreserving fun s hs hss => ?_⟩
+  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
+  exact (invariants_trivial_of_hasLiouvilleProperty hμ.hasLiouvilleProperty μ
+    (MeasurableSpace.measurableSet_invariants.2 ⟨hs, hss⟩)).imp_right (prob_compl_eq_zero_iff hs).2
 
 /-- **Integrable solutions of the Poisson equation are unique up to a constant.** Let `κ` be
 irreducible with respect to the counting measure, with a nonzero finite invariant measure `μ`, for
