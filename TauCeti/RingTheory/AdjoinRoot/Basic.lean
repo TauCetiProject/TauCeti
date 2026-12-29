@@ -66,6 +66,11 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   into any algebra, commutative or not, are the roots of `f` (with evaluation on `mk f q` given by
   `AdjoinRoot.algHomEquiv_symm_apply_mk`). Mathlib's `AdjoinRoot.equiv` is the version over a field
   with values in a domain.
+* `AdjoinRoot.algHomEquiv_symm_injective_iff`, `AdjoinRoot.range_algHomEquiv_symm`: the algebra map
+  attached to a root `x` of `f` is injective exactly when `f` divides every polynomial over `R`
+  vanishing at `x`, and its image is `R[x]`.
+* `AdjoinRoot.algEquivAdjoinSingleton`: the isomorphism `AdjoinRoot f ≃ₐ[R] R[x]` for a root `x` of
+  `f` such that `f` divides every polynomial over `R` vanishing at `x`.
 * `AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one`, `AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one`:
   a Bézout relation `a * f + w * v = 1` makes `mk f w` and `mk f v` inverses in `AdjoinRoot f`
   (in particular `mk f w` inverts `1 + of f m * root f` when `v = 1 + m • X`).
@@ -424,6 +429,62 @@ theorem algHomEquiv_symm_apply_root {f : R[X]} (x : {x : S // aeval x f = 0}) :
 theorem algHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x f = 0}) (q : R[X]) :
     (algHomEquiv S f).symm x (mk f q) = aeval x.val q := by
   rw [algHom_mk, algHomEquiv_symm_apply_root]
+
+variable {f : R[X]}
+
+/-- The algebra map `AdjoinRoot f → S` sending the adjoined root to `x` is injective exactly when
+`f` divides every polynomial over `R` vanishing at `x`. -/
+theorem algHomEquiv_symm_injective_iff (x : {x : S // aeval x f = 0}) :
+    Function.Injective ((algHomEquiv S f).symm x) ↔ ∀ p : R[X], aeval (x : S) p = 0 → f ∣ p := by
+  simp_rw [injective_iff_map_eq_zero, mk_surjective.forall, algHomEquiv_symm_apply_mk, mk_eq_zero]
+
+/-- The image of the algebra map `AdjoinRoot f → S` sending the adjoined root to `x` is `R[x]`. -/
+theorem range_algHomEquiv_symm (x : {x : S // aeval x f = 0}) :
+    ((algHomEquiv S f).symm x).range = Algebra.adjoin R {(x : S)} := by
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  ext y
+  simp [mk_surjective.exists]
+
+/-- If `f` vanishes at `x` and divides every polynomial over `R` vanishing at `x`, then
+`AdjoinRoot f` is isomorphic to the subalgebra `R[x]`, the adjoined root going to `x`. For a monic
+`f` over a domain `R` and `x` in a domain containing `R`, the divisibility says that `f` is
+irreducible over the fraction field (`Polynomial.Monic.irreducible_map_iff_forall_dvd`). -/
+noncomputable def algEquivAdjoinSingleton {x : S} (hx : aeval x f = 0)
+    (hdvd : ∀ p : R[X], aeval x p = 0 → f ∣ p) : AdjoinRoot f ≃ₐ[R] Algebra.adjoin R {x} :=
+  (AlgEquiv.ofInjective _ ((algHomEquiv_symm_injective_iff ⟨x, hx⟩).2 hdvd)).trans
+    (Subalgebra.equivOfEq _ _ (range_algHomEquiv_symm _))
+
+variable {x : S} (hx : aeval x f = 0) (hdvd : ∀ p : R[X], aeval x p = 0 → f ∣ p)
+
+/-- The isomorphism with `R[x]`, followed by the inclusion in `S`, is the algebra map sending the
+adjoined root to `x`. -/
+theorem coe_algEquivAdjoinSingleton (y : AdjoinRoot f) :
+    (algEquivAdjoinSingleton hx hdvd y : S) = (algHomEquiv S f).symm ⟨x, hx⟩ y :=
+  (rfl)
+
+/-- The isomorphism with `R[x]` sends the class of `p` to `p(x)`. -/
+@[simp]
+theorem coe_algEquivAdjoinSingleton_mk (p : R[X]) :
+    (algEquivAdjoinSingleton hx hdvd (mk f p) : S) = aeval x p :=
+  (coe_algEquivAdjoinSingleton hx hdvd _).trans (algHomEquiv_symm_apply_mk _ p)
+
+/-- The isomorphism with `R[x]` sends the adjoined root to `x`. -/
+@[simp]
+theorem algEquivAdjoinSingleton_root :
+    algEquivAdjoinSingleton hx hdvd (root f) = ⟨x, Algebra.self_mem_adjoin_singleton R x⟩ :=
+  Subtype.ext ((coe_algEquivAdjoinSingleton hx hdvd _).trans (algHomEquiv_symm_apply_root _))
+
+/-- The inverse isomorphism sends the value `p(x)` of a polynomial to the class of `p`. -/
+@[simp]
+theorem algEquivAdjoinSingleton_symm_aeval (p : R[X]) (h : x ∈ Algebra.adjoin R {x}) :
+    (algEquivAdjoinSingleton hx hdvd).symm (aeval ⟨x, h⟩ p) = mk f p := by
+  rw [AlgEquiv.symm_apply_eq, algHom_mk, algEquivAdjoinSingleton_root]
+
+/-- The inverse isomorphism sends `x` to the adjoined root. -/
+@[simp]
+theorem algEquivAdjoinSingleton_symm_self (h : x ∈ Algebra.adjoin R {x}) :
+    (algEquivAdjoinSingleton hx hdvd).symm ⟨x, h⟩ = root f := by
+  rw [← mk_X, ← algEquivAdjoinSingleton_symm_aeval hx hdvd X h, aeval_X]
 
 end AlgHomEquiv
 
