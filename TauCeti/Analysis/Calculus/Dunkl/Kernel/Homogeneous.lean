@@ -11,11 +11,13 @@ public import TauCeti.RingTheory.MvPolynomial.Dunkl.Pairing
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Analysis.Calculus.Dunkl.Eigenfunction
 import TauCeti.Analysis.Calculus.Dunkl.Polynomial
 import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The homogeneous parts of the type-A Dunkl kernel
@@ -41,6 +43,9 @@ which the kernel is assembled.
 * `TauCeti.dunklPairing_dunklKernelPart`, `TauCeti.eq_dunklKernelPart`: the reproducing property
   and its uniqueness.
 * `TauCeti.dunkl_dunklKernelPart_succ`: `Dᵢ Kₘ₊₁(z, ·) = zᵢ Kₘ(z, ·)`.
+* `TauCeti.dunklKernelPart_zero`: the value `⟨z, x⟩ᵐ / m!` at `k = 0`.
+* `TauCeti.dunklKernelPart_smul`, `TauCeti.rename_dunklKernelPart_comp`: homogeneity and
+  permutation equivariance in the spectral parameter, as identities of polynomials.
 * `TauCeti.eval_dunklKernelPart_comm`, `TauCeti.eval_comp_dunklKernelPart_comp`: symmetry in the
   two arguments and invariance under simultaneous permutations.
 * `TauCeti.norm_eval_dunklKernelPart_le`: `|Kₘ(z, x)| ≤ √n! Mᵐ / m!`, where `n` is the number of
@@ -75,6 +80,13 @@ theorem forall_dunkl_eq_zero_iff (hk : 0 ≤ RCLike.re k) {p : MvPolynomial ι �
   · simp only [dunklFun_eval, dunkl_C, map_zero, Pi.zero_apply, zero_mul]
   · simp [constantCoeff_eq]
 
+/-- For `0 ≤ re k` a homogeneous polynomial of positive degree killed by all Dunkl operators is
+zero. -/
+theorem eq_zero_of_forall_dunkl_eq_zero (hk : 0 ≤ RCLike.re k) {p : MvPolynomial ι 𝕜}
+    (hp : p.IsHomogeneous m) (hm : m ≠ 0) (h : ∀ i, dunkl k i p = 0) : p = 0 := by
+  rw [(forall_dunkl_eq_zero_iff hk).1 h, constantCoeff_eq,
+    hp.coeff_eq_zero (by simpa using hm.symm), C_0]
+
 /-- **Nondegeneracy of the Dunkl pairing in a fixed degree**, for `0 ≤ re k`. -/
 theorem eq_zero_of_forall_dunklPairing_eq_zero (hk : 0 ≤ RCLike.re k) {p : MvPolynomial ι 𝕜}
     (hp : p.IsHomogeneous m) (h : ∀ q : MvPolynomial ι 𝕜, q.IsHomogeneous m →
@@ -83,15 +95,12 @@ theorem eq_zero_of_forall_dunklPairing_eq_zero (hk : 0 ≤ RCLike.re k) {p : MvP
   | zero =>
     have h1 := h 1 (isHomogeneous_one ι 𝕜)
     rw [dunklPairing_one_right] at h1
-    rw [totalDegree_eq_zero_iff_eq_C.1 ((totalDegree_zero_iff_isHomogeneous ι).2 hp),
-      ← constantCoeff_eq, h1, C_0]
+    rw [hp.eq_C_constantCoeff, h1, C_0]
   | succ m ih =>
-    have hd (i : ι) : dunkl k i p = 0 := by
-      refine ih (dunkl_isHomogeneous k i hp) fun q hq ↦ ?_
-      rw [← dunklPairing_X_mul_right]
-      exact h _ (by simpa [add_comm] using (isHomogeneous_X 𝕜 i).mul hq)
-    rw [(forall_dunkl_eq_zero_iff hk).1 hd, constantCoeff_eq,
-      hp.coeff_eq_zero (by simp), C_0]
+    refine eq_zero_of_forall_dunkl_eq_zero hk hp m.succ_ne_zero fun i ↦ ?_
+    refine ih (dunkl_isHomogeneous k i hp) fun q hq ↦ ?_
+    rw [← dunklPairing_X_mul_right]
+    exact h _ (by simpa [add_comm] using (isHomogeneous_X 𝕜 i).mul hq)
 
 /-- Every linear functional on the homogeneous polynomials of degree `m` is represented by the
 Dunkl pairing with a homogeneous polynomial of degree `m`, for `0 ≤ re k`. -/
@@ -99,17 +108,11 @@ theorem exists_dunklPairing_eq (hk : 0 ≤ RCLike.re k)
     (φ : Module.Dual 𝕜 (homogeneousSubmodule ι 𝕜 m)) :
     ∃ p : MvPolynomial ι 𝕜, p.IsHomogeneous m ∧
       ∀ q (hq : q.IsHomogeneous m), dunklPairing k p q = φ ⟨q, hq⟩ := by
-  have : Module.Finite 𝕜 (homogeneousSubmodule ι 𝕜 m) :=
-    Module.Finite.iff_fg.2 (homogeneousSubmodule_fg ι 𝕜 m)
-  let B : homogeneousSubmodule ι 𝕜 m →ₗ[𝕜] Module.Dual 𝕜 (homogeneousSubmodule ι 𝕜 m) :=
-    (dunklPairing k).domRestrict₁₂ _ _
-  have hB : Function.Injective B := by
-    refine (injective_iff_map_eq_zero B).2 fun p hp ↦ Subtype.ext ?_
-    exact eq_zero_of_forall_dunklPairing_eq_zero hk p.property fun q hq ↦
-      LinearMap.congr_fun hp ⟨q, hq⟩
-  obtain ⟨p, hp⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hB φ
-  exact ⟨p, p.property, fun q hq ↦ LinearMap.congr_fun hp ⟨q, hq⟩⟩
+  let B : LinearMap.BilinForm 𝕜 (homogeneousSubmodule ι 𝕜 m) := (dunklPairing k).restrict _
+  have hB : B.Nondegenerate := .ofSeparatingLeft fun p hp ↦ Subtype.ext <|
+    eq_zero_of_forall_dunklPairing_eq_zero hk p.property fun q hq ↦ hp ⟨q, hq⟩
+  exact ⟨(B.toDual hB).symm φ, ((B.toDual hB).symm φ).property, fun q hq ↦
+    LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB) φ ⟨q, hq⟩⟩
 
 open Classical in
 /-- The part of degree `m` of the type-A Dunkl kernel, as a polynomial in the second argument: the
@@ -153,10 +156,11 @@ theorem eq_dunklKernelPart (hk : 0 ≤ RCLike.re k) {z : ι → 𝕜} {p : MvPol
 theorem dunklKernelPart_degree_zero (hk : 0 ≤ RCLike.re k) (z : ι → 𝕜) :
     dunklKernelPart k 0 z = 1 := by
   refine (eq_dunklKernelPart hk (isHomogeneous_one ι 𝕜) fun q hq ↦ ?_).symm
-  rw [totalDegree_eq_zero_iff_eq_C.1 ((totalDegree_zero_iff_isHomogeneous ι).2 hq)]
+  rw [hq.eq_C_constantCoeff]
   simp
 
 /-- **The Dunkl equations** for the homogeneous parts: `Dᵢ Kₘ₊₁(z, ·) = zᵢ Kₘ(z, ·)`. -/
+@[simp]
 theorem dunkl_dunklKernelPart_succ (hk : 0 ≤ RCLike.re k) (i : ι) (m : ℕ) (z : ι → 𝕜) :
     dunkl k i (dunklKernelPart k (m + 1) z) = z i • dunklKernelPart k m z := by
   refine sub_eq_zero.1 <| eq_zero_of_forall_dunklPairing_eq_zero hk
@@ -171,6 +175,54 @@ theorem dunkl_dunklKernelPart_succ (hk : 0 ≤ RCLike.re k) (i : ι) (m : ℕ) (
     dunklPairing_dunklKernelPart hk z hq]
   simp
 
+/-- At multiplicity zero the homogeneous parts are those of the exponential:
+`Kₘ(z, ·) = ⟨z, ·⟩ᵐ / m!`. -/
+@[simp]
+theorem dunklKernelPart_zero (m : ℕ) (z : ι → 𝕜) :
+    dunklKernelPart (0 : 𝕜) m z = C (m.factorial : 𝕜)⁻¹ * (∑ i, C (z i) * X i) ^ m := by
+  have hk : 0 ≤ RCLike.re (0 : 𝕜) := by simp
+  have hl : (∑ i, C (z i) * X i : MvPolynomial ι 𝕜).IsHomogeneous 1 :=
+    IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_C_mul_X (z i) i
+  induction m with
+  | zero => simp [dunklKernelPart_degree_zero hk]
+  | succ m ih =>
+    have hp : (C ((m + 1).factorial : 𝕜)⁻¹ * (∑ i, C (z i) * X i) ^ (m + 1) :
+        MvPolynomial ι 𝕜).IsHomogeneous (m + 1) := by
+      simpa using (isHomogeneous_C ι ((m + 1).factorial : 𝕜)⁻¹).mul (hl.pow (m + 1))
+    refine sub_eq_zero.1 <| eq_zero_of_forall_dunkl_eq_zero hk
+      ((isHomogeneous_dunklKernelPart 0 (m + 1) z).sub hp) m.succ_ne_zero fun i ↦ ?_
+    have hd : pderiv i (∑ j, C (z j) * X j : MvPolynomial ι 𝕜) = C (z i) := by
+      simp [pderiv_X, Pi.single_apply]
+    have hm : (C ((m + 1).factorial : 𝕜)⁻¹ * (m + 1 : MvPolynomial ι 𝕜)) =
+        C (m.factorial : 𝕜)⁻¹ := by
+      rw [← C_1, ← map_natCast C, ← C_add, ← C_mul, Nat.factorial_succ]
+      congr 1
+      push_cast
+      field_simp
+    rw [map_sub, dunkl_dunklKernelPart_succ hk, ih, dunkl_zero, Derivation.coeFn_coe, pderiv_C_mul,
+      pderiv_pow, hd, ← hm, smul_eq_C_mul, Nat.add_sub_cancel]
+    push_cast
+    ring
+
+/-- **Homogeneity in the spectral parameter**: `Kₘ(c z, ·) = cᵐ Kₘ(z, ·)`. -/
+theorem dunklKernelPart_smul (hk : 0 ≤ RCLike.re k) (m : ℕ) (c : 𝕜) (z : ι → 𝕜) :
+    dunklKernelPart k m (c • z) = c ^ m • dunklKernelPart k m z :=
+  (eq_dunklKernelPart hk
+    ((homogeneousSubmodule ι 𝕜 m).smul_mem _ (isHomogeneous_dunklKernelPart k m z)) fun q hq ↦ by
+      rw [map_smul, LinearMap.smul_apply, dunklPairing_dunklKernelPart hk z hq, hq.eval_smul,
+        smul_eq_mul]).symm
+
+/-- **Equivariance**: renaming the variables of `Kₘ(z ∘ e, ·)` along a bijection `e`, for instance a
+permutation of the variables, gives `Kₘ(z, ·)`. -/
+@[simp]
+theorem rename_dunklKernelPart_comp {τ : Type*} [Fintype τ] [DecidableEq τ]
+    (hk : 0 ≤ RCLike.re k) (m : ℕ) (e : ι ≃ τ) (z : τ → 𝕜) :
+    rename e (dunklKernelPart k m (z ∘ e)) = dunklKernelPart k m z :=
+  eq_dunklKernelPart hk (isHomogeneous_dunklKernelPart k m (z ∘ e)).rename_isHomogeneous
+    fun q hq ↦ by
+      rw [dunklPairing_rename_left, dunklPairing_dunklKernelPart hk _ hq.rename_isHomogeneous,
+        eval_rename, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+
 /-- **Symmetry**: `Kₘ(z, x) = Kₘ(x, z)`. -/
 theorem eval_dunklKernelPart_comm (hk : 0 ≤ RCLike.re k) (m : ℕ) (z x : ι → 𝕜) :
     eval x (dunklKernelPart k m z) = eval z (dunklKernelPart k m x) := by
@@ -181,10 +233,7 @@ theorem eval_dunklKernelPart_comm (hk : 0 ≤ RCLike.re k) (m : ℕ) (z x : ι �
 theorem eval_comp_dunklKernelPart_comp (hk : 0 ≤ RCLike.re k) (m : ℕ) (σ : Perm ι)
     (z x : ι → 𝕜) :
     eval (x ∘ σ) (dunklKernelPart k m (z ∘ σ)) = eval x (dunklKernelPart k m z) := by
-  rw [← eval_rename, eq_dunklKernelPart (z := z) hk
-    ((isHomogeneous_dunklKernelPart k m (z ∘ σ)).rename_isHomogeneous) fun q hq ↦ ?_]
-  rw [dunklPairing_rename_left, dunklPairing_dunklKernelPart hk _ hq.rename_isHomogeneous,
-    eval_rename, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  rw [← eval_rename, rename_dunklKernelPart_comp hk]
 
 /-- The Euler identity for `Kₘ₊₁(z, ·)` at the permutations of `x`: the Dunkl equations express the
 polynomial by `Kₘ(z, ·)` and the reflection terms. -/
@@ -194,22 +243,15 @@ private theorem two_mul_eval_dunklKernelPart_succ (hk : 0 ≤ RCLike.re k) (m : 
       2 * ((∑ i, z i * x (σ i)) * eval (x ∘ σ) (dunklKernelPart k m z)) -
         k * ∑ i, ∑ j, (eval (x ∘ σ) (dunklKernelPart k (m + 1) z) -
           eval (x ∘ (σ * swap i j : Perm ι)) (dunklKernelPart k (m + 1) z)) := by
-  have h1 := two_mul_sum_mul_dunklFun k (fun y ↦ eval y (dunklKernelPart k (m + 1) z)) (x ∘ σ)
+  have h1 := two_mul_fderiv_comp_perm_self (k := k) (z := z) (x := x) (σ := σ)
+    (f := fun y ↦ eval y (dunklKernelPart k (m + 1) z)) (c := eval (x ∘ σ) (dunklKernelPart k m z))
+    fun i ↦ by rw [dunklFun_eval, dunkl_dunklKernelPart_succ hk, smul_eval]
   have h2 : fderiv 𝕜 (fun y ↦ eval y (dunklKernelPart k (m + 1) z)) (x ∘ σ) (x ∘ σ) =
       (m + 1) * eval (x ∘ σ) (dunklKernelPart k (m + 1) z) := by
     have := congrArg (eval (x ∘ σ)) (isHomogeneous_dunklKernelPart k (m + 1) z).sum_X_mul_pderiv
     rw [(hasFDerivAt_eval _ _).fderiv]
     simpa [mul_comm] using this
-  have h3 (i j : ι) : (x ∘ σ) ∘ swap i j = x ∘ (σ * swap i j : Perm ι) := by
-    ext l
-    simp
-  have h4 : ∑ i, (x ∘ σ) i * (z i * eval (x ∘ σ) (dunklKernelPart k m z)) =
-      (∑ i, z i * x (σ i)) * eval (x ∘ σ) (dunklKernelPart k m z) := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [Function.comp_apply]; ring
-  simp only [h2, h3, dunklFun_eval, dunkl_dunklKernelPart_succ hk, smul_eval, h4] at h1
-  simp only [RCLike.ofReal_add, RCLike.ofReal_natCast, RCLike.ofReal_one]
-  linear_combination -h1
+  simpa only [h2, RCLike.ofReal_add, RCLike.ofReal_natCast, RCLike.ofReal_one] using h1
 
 /-- The orbit sums of the squares of consecutive homogeneous parts: one step of the factorial
 bound. -/
@@ -272,8 +314,6 @@ polynomials in the coordinates of `z` and `x`. -/
 theorem analyticOnNhd_eval_dunklKernelPart (hk : 0 ≤ RCLike.re k) (m : ℕ) :
     AnalyticOnNhd 𝕜 (fun p : (ι → 𝕜) × (ι → 𝕜) ↦ eval p.2 (dunklKernelPart k m p.1))
       Set.univ := by
-  have : Module.Finite 𝕜 (homogeneousSubmodule ι 𝕜 m) :=
-    Module.Finite.iff_fg.2 (homogeneousSubmodule_fg ι 𝕜 m)
   let b := Module.finBasis 𝕜 (homogeneousSubmodule ι 𝕜 m)
   choose e he hpair using fun a ↦ exists_dunklPairing_eq hk (b.coord a)
   -- Expanding the evaluation at `z` in the basis `b` separates the two arguments.

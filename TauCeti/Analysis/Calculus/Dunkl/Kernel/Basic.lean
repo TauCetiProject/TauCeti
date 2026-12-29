@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Calculus.Dunkl.Basic
 public import TauCeti.Analysis.Calculus.Dunkl.Kernel.Homogeneous
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Dunkl.Eigenfunction
 import TauCeti.Analysis.Calculus.Dunkl.Polynomial
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
 
@@ -70,6 +70,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℂ}
 noncomputable def dunklKernel (k : ℂ) (z x : ι → ℂ) : ℂ :=
   ∑' m, eval x (dunklKernelPart k m z)
 
+/-- The hypothesis on the multiplicity, in the form used by the results over `ℝ` and `ℂ`. -/
+private theorem rclikeRe_nonneg (hk : 0 ≤ k.re) : 0 ≤ RCLike.re k := by
+  rwa [RCLike.re_eq_complex_re]
+
 omit [DecidableEq ι] in
 /-- The pairings of `z` with the permutations of `x` are bounded by the sup norms. -/
 private theorem norm_sum_mul_perm_le (z x : ι → ℂ) (σ : Perm ι) :
@@ -119,6 +123,7 @@ theorem differentiable_dunklKernel (hk : 0 ≤ k.re) (z : ι → ℂ) :
     ((differentiableAt_const z).prodMk differentiableAt_id)
 
 /-- **The Dunkl equations**: `Dᵢ E_k(z, ·) = zᵢ E_k(z, ·)`. -/
+@[simp]
 theorem dunklFun_dunklKernel (hk : 0 ≤ k.re) (i : ι) (z x : ι → ℂ) :
     dunklFun k i (dunklKernel k z) x = z i * dunklKernel k z x := by
   let F : ℕ → (ι → ℂ) → ℂ := fun m y ↦ eval y (dunklKernelPart k m z)
@@ -132,14 +137,16 @@ theorem dunklFun_dunklKernel (hk : 0 ≤ k.re) (i : ι) (z x : ι → ℂ) :
     (Fintype.card ι * (‖z‖ * (‖x‖ + 1)))
   have hd : HasSum (fun m ↦ fderiv ℂ (F m) x) (fderiv ℂ (dunklKernel k z) x) := by
     have h := hsum.hasFDerivAt_tsum_of_norm_le hF Metric.isOpen_ball hle hx
-    rw [show fderiv ℂ (dunklKernel k z) x = ∑' m, fderiv ℂ (F m) x from h.fderiv]
+    have hE : dunklKernel k z = fun y ↦ ∑' m, F m y :=
+      funext fun y ↦ (hasSum_dunklKernel hk z y).tsum_eq.symm
+    rw [hE, h.fderiv]
     exact (hsum.summable_norm_fderiv_of_norm_le hF Metric.isOpen_ball hle hx).of_norm.hasSum
-  have h1 := hasSum_dunklFun k i (hasSum_dunklKernel hk z) hd
+  have h1 := hasSum_dunklFun k i (fun j ↦ hasSum_dunklKernel hk z _) hd
   -- The term of degree zero is killed, and the others are shifted by one degree.
   rw [← hasSum_nat_add_iff' 1] at h1
-  have hk' : 0 ≤ RCLike.re k := hk
-  simp only [dunklFun_eval, dunkl_dunklKernelPart_succ hk', smul_eval, Finset.sum_range_one,
-    dunklKernelPart_degree_zero hk', dunkl_one, map_zero, sub_zero] at h1
+  simp only [F, dunklFun_eval, dunkl_dunklKernelPart_succ (rclikeRe_nonneg hk), smul_eval,
+    Finset.sum_range_one, dunklKernelPart_degree_zero (rclikeRe_nonneg hk), dunkl_one, map_zero,
+    sub_zero] at h1
   exact h1.unique ((hasSum_dunklKernel hk z x).mul_left (z i))
 
 /-- The Dunkl kernel is normalized: `E_k(z, 0) = 1`. -/
@@ -148,7 +155,7 @@ theorem dunklKernel_zero_right (hk : 0 ≤ k.re) (z : ι → ℂ) : dunklKernel 
   refine (hasSum_dunklKernel hk z 0).unique ?_
   have h (m : ℕ) (hm : m ≠ 0) : eval 0 (dunklKernelPart k m z) = 0 := by
     simpa [hm] using (isHomogeneous_dunklKernelPart k m z).eval_smul 0 0
-  simpa [dunklKernelPart_degree_zero (show 0 ≤ RCLike.re k from hk)] using hasSum_single 0 h
+  simpa [dunklKernelPart_degree_zero (rclikeRe_nonneg hk)] using hasSum_single 0 h
 
 /-- **Symmetry of the Dunkl kernel**: `E_k(z, x) = E_k(x, z)`. -/
 theorem dunklKernel_comm (hk : 0 ≤ k.re) (z x : ι → ℂ) :
@@ -189,8 +196,7 @@ theorem existsUnique_dunklFun_eq (hk : 0 ≤ k.re) (z : ι → ℂ) :
 theorem dunklKernel_smul_left (hk : 0 ≤ k.re) (c : ℂ) (z x : ι → ℂ) :
     dunklKernel k (c • z) x = dunklKernel k z (c • x) := by
   refine tsum_congr fun m ↦ ?_
-  rw [eval_dunklKernelPart_comm hk m _ x, (isHomogeneous_dunklKernelPart k m x).eval_smul,
-    (isHomogeneous_dunklKernelPart k m z).eval_smul, eval_dunklKernelPart_comm hk m x z]
+  rw [dunklKernelPart_smul hk, smul_eval, (isHomogeneous_dunklKernelPart k m z).eval_smul]
 
 /-- **Permutation invariance**: `E_k(z ∘ σ, x ∘ σ) = E_k(z, x)`. -/
 @[simp]
@@ -214,7 +220,7 @@ theorem dunklKernel_add_const (hk : 0 ≤ k.re) (z x : ι → ℂ) (s : ℂ) :
         (Complex.exp (-(t * ∑ i, z i)) * -∑ i, z i) t := by
       simpa using ((hasDerivAt_id t).mul_const (∑ i, z i)).neg.cexp
     exact (h3.fun_mul h2).congr_deriv (by ring)
-  have h := is_const_of_deriv_eq_zero (fun t ↦ (hg t).differentiableAt) (fun t ↦ (hg t).deriv) s 0
+  have h := is_const_of_hasDerivAt_zero hg s 0
   have hx : (fun i ↦ x i + s) = x + s • 1 := by
     ext
     simp

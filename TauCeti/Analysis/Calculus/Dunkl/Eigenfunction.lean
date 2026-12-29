@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.RCLike.Involution
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Joint eigenfunctions of the type-A Dunkl operators
@@ -30,6 +32,8 @@ of the squares of these values.
 
 * `TauCeti.two_mul_sum_mul_dunklFun`: the operator `∑ᵢ xᵢ Dᵢ` is the Euler field plus the
   reflection terms `k ∑_{i < j} (1 - sᵢⱼ)`.
+* `TauCeti.two_mul_fderiv_comp_perm_self`: the resulting expression of the Euler field at the
+  permutations of a point, from the values of the `Dᵢ f` there.
 * `TauCeti.sum_re_conj_mul_le`: the energy inequality on an orbit, expressing that these reflection
   terms are positive semidefinite on functions on the symmetric group.
 * `TauCeti.norm_le_of_dunklFun_eq`: the growth estimate for a joint eigenfunction.
@@ -59,12 +63,8 @@ theorem two_mul_sum_mul_dunklFun {𝕜 : Type*} [NontriviallyNormedField 𝕜] (
     (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
     2 * ∑ i, x i * dunklFun k i f x =
       2 * fderiv 𝕜 f x x + k * ∑ i, ∑ j, (f x - f (x ∘ swap i j)) := by
-  have hx : ∑ i, x i * fderiv 𝕜 f x (Pi.single i 1) = fderiv 𝕜 f x x := by
-    have h := congrArg (fderiv 𝕜 f x) (Finset.univ_sum_single x)
-    rw [map_sum] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
+  have hx : ∑ i, x i * fderiv 𝕜 f x (Pi.single i 1) = fderiv 𝕜 f x x :=
+    (congrFun (fderiv 𝕜 f x).coe_eq_sum_mul_apply_single x).symm
   have hr : ∑ i, ∑ j, (f x - f (x ∘ swap i j)) =
       2 * ∑ i, ∑ j, x i * swapDividedDiff i j f x := by
     simp_rw [← sub_mul_swapDividedDiff, sub_mul, Finset.sum_sub_distrib]
@@ -76,48 +76,22 @@ theorem two_mul_sum_mul_dunklFun {𝕜 : Type*} [NontriviallyNormedField 𝕜] (
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The Euler field at a permutation `x ∘ σ` of `x`, for a function `f` with
+`Dᵢ f (x ∘ σ) = zᵢ c` for every `i`: it is the pairing of `z` with `x ∘ σ`, times `c`, up to the
+reflection terms, which are differences of values of `f` on the orbit of `x`. -/
+theorem two_mul_fderiv_comp_perm_self {𝕜 : Type*} [NontriviallyNormedField 𝕜] {k c : 𝕜}
+    {f : (ι → 𝕜) → 𝕜} {z x : ι → 𝕜} {σ : Perm ι}
+    (h : ∀ i, dunklFun k i f (x ∘ σ) = z i * c) :
+    2 * fderiv 𝕜 f (x ∘ σ) (x ∘ σ) = 2 * ((∑ i, z i * x (σ i)) * c) -
+      k * ∑ i, ∑ j, (f (x ∘ σ) - f (x ∘ (σ * swap i j : Perm ι))) := by
+  have h1 := two_mul_sum_mul_dunklFun k f (x ∘ σ)
+  have h2 : ∑ i, (x ∘ σ) i * (z i * c) = (∑ i, z i * x (σ i)) * c := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [Function.comp_apply]; ring
+  simp only [h, h2, Function.comp_assoc, ← Perm.coe_mul] at h1
+  linear_combination -h1
+
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- For an involution `e` the quadratic form of `u ↦ u - u ∘ e` is half the sum of the squares
-of the differences. -/
-private theorem sum_conj_mul_sub_comp {α : Type*} [Fintype α] {e : Perm α}
-    (he : Function.Involutive e) (u : α → 𝕜) :
-    ∑ a, conj (u a) * (u a - u (e a)) = ((∑ a, ‖u a - u (e a)‖ ^ 2 / 2 : ℝ) : 𝕜) := by
-  have h : ∑ a, conj (u (e a)) * (u (e a) - u a) = ∑ a, conj (u a) * (u a - u (e a)) := by
-    simpa [he _] using Equiv.sum_comp e fun a ↦ conj (u a) * (u a - u (e a))
-  have h2 : ∑ a, ((‖u a - u (e a)‖ ^ 2 : ℝ) : 𝕜) =
-      2 * ∑ a, conj (u a) * (u a - u (e a)) := by
-    rw [two_mul]
-    nth_rewrite 2 [← h]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    push_cast
-    rw [← RCLike.conj_mul, map_sub]
-    ring
-  rw [← Finset.sum_div, RCLike.ofReal_div, RCLike.ofReal_sum, h2]
-  push_cast
-  field_simp
-
-/-- **The reflection terms are positive semidefinite**: for `0 ≤ re k` the operator
-`u ↦ k ∑_{i,j} (u - u (· * sᵢⱼ))` on functions on the symmetric group has nonnegative real part. -/
-private theorem re_sum_conj_mul_sum_sub_swap_nonneg {k : 𝕜} (hk : 0 ≤ RCLike.re k)
-    (u : Perm ι → 𝕜) :
-    0 ≤ RCLike.re (∑ σ, conj (u σ) * (k * ∑ i, ∑ j, (u σ - u (σ * swap i j)))) := by
-  have h (i j : ι) := sum_conj_mul_sub_comp (e := Equiv.mulRight (swap i j))
-    (fun σ ↦ by simp [mul_assoc]) u
-  simp only [Equiv.coe_mulRight] at h
-  have hsum : ∑ σ, conj (u σ) * (k * ∑ i, ∑ j, (u σ - u (σ * swap i j))) =
-      ((∑ i, ∑ j, ∑ σ, ‖u σ - u (σ * swap i j)‖ ^ 2 / 2 : ℝ) : 𝕜) * k := by
-    simp_rw [RCLike.ofReal_sum _ fun i ↦ ∑ j, ∑ σ, ‖u σ - u (σ * swap i j)‖ ^ 2 / 2,
-      RCLike.ofReal_sum _ fun j ↦ ∑ σ, ‖u σ - u (σ * swap _ j)‖ ^ 2 / 2, ← h]
-    simp_rw [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun σ _ ↦ ?_
-    ring
-  rw [hsum, RCLike.re_ofReal_mul]
-  positivity
 
 /-- **The energy inequality.** If `d` and `w` differ by the reflection terms of `u`, then dropping
 these terms can only increase the real part of the pairing with `u`. The hypothesis is the form in
@@ -134,7 +108,11 @@ theorem sum_re_conj_mul_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {u d w : Perm ι 
     linear_combination conj (u σ) * h σ
   have hre := congrArg RCLike.re key
   rw [map_sub, RCLike.re_ofReal_mul, RCLike.re_ofReal_mul, map_sum, map_sum] at hre
-  linarith [re_sum_conj_mul_sum_sub_swap_nonneg hk u]
+  -- Right multiplication by a transposition is an involution of the symmetric group.
+  have hnonneg := re_sum_conj_mul_sum_sub_comp_nonneg hk (Finset.univ : Finset (ι × ι))
+    (e := fun p σ ↦ σ * swap p.1 p.2) (fun p _ σ ↦ by simp [mul_assoc]) u
+  simp only [Fintype.sum_prod_type] at hnonneg
+  linarith
 
 /-- The sum of the squares of a function over the orbit of `t • x` under the permutations of the
 coordinates. -/
@@ -148,22 +126,14 @@ private theorem radial_fderiv_eq {k : 𝕜} {f : (ι → 𝕜) → 𝕜} {z x : 
     2 * ((t : 𝕜) * fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)) =
       2 * (t * ((∑ i, z i * x (σ i)) * f (t • (x ∘ σ)))) -
         k * ∑ i, ∑ j, (f (t • (x ∘ σ)) - f (t • (x ∘ (σ * swap i j : Perm ι)))) := by
-  have h1 := two_mul_sum_mul_dunklFun k f (t • (x ∘ σ))
+  have h1 := two_mul_fderiv_comp_perm_self (x := t • x) (σ := σ)
+    (by simpa only [Pi.smul_comp] using h)
   have h2 : fderiv 𝕜 f (t • (x ∘ σ)) (t • (x ∘ σ)) =
       (t : 𝕜) * fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ) := by
-    rw [← smul_eq_mul, ← map_smul]
-    exact congrArg _ (RCLike.real_smul_eq_coe_smul (K := 𝕜) t (x ∘ σ))
-  have h3 (i j : ι) : (t • (x ∘ σ)) ∘ swap i j = t • (x ∘ (σ * swap i j : Perm ι)) := by
-    ext l
-    simp
-  have h4 : ∑ i, (t • (x ∘ σ)) i * dunklFun k i f (t • (x ∘ σ)) =
-      t * ((∑ i, z i * x (σ i)) * f (t • (x ∘ σ))) := by
-    simp_rw [h, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [Pi.smul_apply, Function.comp_apply, RCLike.real_smul_eq_coe_mul]
-    ring
-  simp only [h2, h3, h4] at h1
-  linear_combination -h1
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) t (x ∘ σ), map_smul, smul_eq_mul]
+  have h3 : ∑ i, z i * (t • x) (σ i) = t * ∑ i, z i * x (σ i) := by
+    simp only [Pi.smul_apply, RCLike.real_smul_eq_coe_mul, Finset.mul_sum, mul_left_comm]
+  rwa [Pi.smul_comp, h2, h3, mul_assoc] at h1
 
 /-- Along a ray the logarithmic derivative of the orbit sum of a joint eigenfunction is bounded by
 twice the real part of the eigenvalue: the reflection terms have the favourable sign. -/

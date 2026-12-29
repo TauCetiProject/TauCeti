@@ -34,6 +34,7 @@ variable {ι 𝕜 : Type*} [DecidableEq ι] [NontriviallyNormedField 𝕜]
 
 /-- The divided difference of a polynomial function is the value of the polynomial divided
 difference, including on the reflecting hyperplane. -/
+@[simp]
 theorem swapDividedDiff_eval [Finite ι] {i j : ι} (h : i ≠ j) (p : MvPolynomial ι 𝕜) (x : ι → 𝕜) :
     swapDividedDiff i j (fun y ↦ eval y p) x = eval x (demazure 𝕜 h p) := by
   have := Fintype.ofFinite ι
@@ -43,6 +44,7 @@ theorem swapDividedDiff_eval [Finite ι] {i j : ι} (h : i ≠ j) (p : MvPolynom
   simpa [eval_rename] using this.symm
 
 /-- The Dunkl operator on functions agrees with the Dunkl operator on polynomials. -/
+@[simp]
 theorem dunklFun_eval [Fintype ι] (k : 𝕜) (i : ι) (p : MvPolynomial ι 𝕜) (x : ι → 𝕜) :
     dunklFun k i (fun y ↦ eval y p) x = eval x (dunkl k i p) := by
   rw [dunklFun_apply, dunkl_apply, (p.hasFDerivAt_eval x).fderiv]
