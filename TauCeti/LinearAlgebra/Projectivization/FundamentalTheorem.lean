@@ -114,13 +114,6 @@ private lemma IsLineMap.linearIndependent_pair (hg : IsLineMap K L g) {x y : V}
   (LinearIndependent.pair_iff' (hg.ne_zero hx)).2 fun e he ↦
     (hg.mem_span_singleton_iff hx y).not.1 hy (mem_span_singleton.2 ⟨e, he⟩)
 
-/-- A nonzero vector in the line spanned by `w` spans the same line as `w`. -/
-private lemma span_singleton_eq_of_mem_of_ne_zero {t w : W} (ht : t ∈ L ∙ w) (h₀ : t ≠ 0) :
-    L ∙ t = L ∙ w :=
-  le_antisymm ((span_singleton_le_iff_mem _ _).2 ht)
-    ((span_singleton_le_iff_mem _ _).2
-      (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _) h₀ ht))
-
 variable (L) in
 open scoped Classical in
 /-- For `x` outside `K ∙ v₀`, the representative `t` of the line of `g x` such that `g v₀ + t`
