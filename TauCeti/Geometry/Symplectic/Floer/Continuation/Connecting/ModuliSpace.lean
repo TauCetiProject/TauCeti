@@ -22,8 +22,9 @@ and their moduli space is the space of the cylinders themselves.
   `x₋` to `x₊`, a subspace of `C(ℝ × ℝ, V)` with the compact-open topology. As such it is Hausdorff
   and second countable.
 * **Uniform closeness.** For a homotopy of Hamiltonians which is cylindrical near the ends, with
-  `J` tamed by `ω` on the compact set `B` and with nondegenerate orbits at the ends, the cylinders
-  near `u` in the compact-open topology are uniformly close to `u` on the whole cylinder
+  `J` tamed by `ω` on the compact set `B`, with the one-periodic orbits of the Hamiltonians `H₋` and
+  `H₊` of the ends in `B` nondegenerate and their suspended vector fields globally Lipschitz, the
+  cylinders near `u` in the compact-open topology are uniformly close to `u` on the whole cylinder
   (`TauCeti.SymplecticForm.eventually_nhds_connectingCylinderSpace_forall_norm_sub_le`). Indeed all
   these cylinders satisfy one energy bound, so a sequence that converges to `u` on compact sets
   converges in `C¹` there, and since its ends are those of `u`, no energy is lost at the ends.

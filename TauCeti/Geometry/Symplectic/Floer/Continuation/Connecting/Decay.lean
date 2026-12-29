@@ -13,8 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Ends
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -23,15 +22,19 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 Let `(V, ω)` be a symplectic vector space, let `H_{(s, t)}` be a homotopy from the Hamiltonian `H₋`
 to `H₊` and `J_{(s, t)}` a family of almost complex structures, cylindrical near the ends, and let
 `u` be a continuation cylinder, with values in a compact set on which `ω` tames `J`, from an orbit
-`x₋` of `H₋` to an orbit `x₊` of `H₊`. If both orbits are nondegenerate, then `u` and its first
-derivatives converge exponentially at both ends
-(`TauCeti.SymplecticForm.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem`): beyond the radius
+`x₋` of `H₋` to an orbit `x₊` of `H₊`. Suppose that both orbits are nondegenerate and that the
+suspended Hamiltonian vector fields of `H₋` and `H₊` are globally Lipschitz, so that the time-one
+flows, whose fixed points the orbits are, are defined. Then `u` and its first derivatives converge
+exponentially at both ends (`TauCeti.SymplecticForm.`
+`exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet`): beyond the radius
 where the data are cylindrical, `u` solves the Floer equation of `(H₋, J₋)` or `(H₊, J₊)`, and the
-estimate for half-cylinders of small energy applies.
+estimate for maps that solve Floer equations near their two ends applies
+(`TauCeti.SymplecticForm.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly`).
 
-Consequently the difference of two continuation cylinders between the same orbits lies in
-`W^{1,p}(ℝ × S¹, V)` for `1 ≤ p < ∞` (`TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem`), so all
-of them are perturbations of one cylinder by elements of a Banach space.
+Consequently, under the same assumptions, the difference of two continuation cylinders between the
+same orbits lies in `W^{1,p}(ℝ × S¹, V)` for `1 ≤ p < ∞`
+(`TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`), so all of them are
+perturbations of one cylinder by elements of a Banach space.
 
 ## References
 
@@ -78,7 +81,7 @@ ends, with `J` tamed by `ω` on the compact set `B`, and let the suspended vecto
 `t ∈ [0, 1]`, the sum of the distances of `u(s, t)` and `du(s, t)` to the value and the derivative
 of the stationary cylinder at `x₋` is at most `C e^{-κ |s|}` for `s ≤ -T`, and likewise at `x₊` for
 `s ≥ T`. -/
-theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem
+theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet
     (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
     ∃ κ > 0, ∃ C T, ∀ s, ∀ t ∈ Icc (0 : ℝ) 1,
       (s ≤ -T → ‖u (s, t) - xm t‖ + ‖fderiv ℝ u (s, t) -
@@ -90,53 +93,22 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem
   obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
   obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos hJ hH
-  have hu2 : ContDiff ℝ 2 u := contDiff_of_mem_floerCylinderSet hu
-  have hu0 (s : ℝ) : u (s, 1) = u (s, 0) := by simpa using periodic_of_mem_floerCylinderSet hu s 0
   have hfl := isComplexLinearMap_of_mem_floerCylinderSet hu
-  have hAm := tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl contDiff_const hH hJ
-    (fun _ _ ↦ rfl) hHper hB hJt hHm hu hxm hum
-  have hAp := tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl contDiff_const hH hJ
-    (fun _ _ ↦ rfl) hHper hB hJt hHp hu hxp hup
-  have hxm1 := (periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at).eq
-  have hxp1 := (periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at).eq
-  have hndm' (v : V) :=
-    ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (v := v) hLm (hHm.of_le (by simp)) hxm hndm
-  -- `u` is a constant family with gluing parameter `0`: the neck is empty, and the ends are thin.
-  obtain ⟨C, κ, hκ, ρ, hρ, -, hm, hp⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_isOpen (l := pure ())
-      (w := fun _ ↦ u) (R := fun _ ↦ 0) (Um := fun _ ↦ Iio (-R)) (Up := fun _ ↦ Ioi R)
-      (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper) isOpen_univ
-      (hJm.of_le (by simp)).contDiffOn (hcyl.periodic_almostComplex_neg hJper) (subset_univ _)
-      (hcyl.tames_almostComplex_neg hJt)
-      (hHp.of_le (by simp)) (hcyl.periodic_hamiltonian_pos hHper) isOpen_univ
-      (hJp.of_le (by simp)).contDiffOn (hcyl.periodic_almostComplex_pos hJper) (subset_univ _)
-      (hcyl.tames_almostComplex_pos hJt) hB hxm hxm1 hndm' hxm hxm1 hndm' hxp hxp1
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hLp (hHp.of_le (by simp)) hxp hndp)
-      (fun _ ↦ isOpen_Iio) (fun _ ↦ isOpen_Ioi) (fun _ ↦ contDiff_of_mem_floerCylinderSet hu)
-      (fun _ ↦ periodic_of_mem_floerCylinderSet hu) (fun _ _ _ _ ↦ mem_of_mem_floerCylinderSet hu _)
-      (fun _ _ _ _ ↦ mem_of_mem_floerCylinderSet hu _)
-      (fun _ z hz ↦
-        (hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le_neg (hfl z) (le_of_lt hz.1)).1)
-      (fun _ z hz ↦
-        (hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le (hfl z) (le_of_lt hz.1)).1)
-      (fun δ hδ ↦ ⟨1, .of_forall fun _ ↦ by simp [hδ.le]⟩)
-      (fun δ hδ ↦ by
-        obtain ⟨S, hS, h⟩ := exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
-          hu2 hu0 (hHm.of_le (by simp)) hum hAm hδ
-        obtain ⟨T, hT⟩ := mem_atBot_sets.1 (inter_mem (Iio_mem_atBot (-R)) hS)
-        rw [← neg_neg T, ← zero_add (-T)] at hT
-        exact ⟨-T, .of_forall fun _ a ↦ ⟨fun s hs ↦ (hT s hs.2).1, h _ _ fun s hs ↦ (hT s hs.2).2⟩⟩)
-      (fun δ hδ ↦ by
-        obtain ⟨S, hS, h⟩ := exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
-          hu2 hu0 (hHp.of_le (by simp)) hup hAp hδ
-        obtain ⟨T, hT⟩ := mem_atTop_sets.1 (inter_mem (Ioi_mem_atTop R) hS)
-        rw [← zero_add T] at hT
-        exact ⟨T, .of_forall fun _ b ↦ ⟨fun s hs ↦ (hT s hs.1).1, h _ _ fun s hs ↦ (hT s hs.1).2⟩⟩)
-  refine ⟨κ, hκ, C, ρ, fun s t ht ↦ ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
-  · refine (eventually_pure.1 hm s (by simpa using hs) t ht).trans_eq ?_
-    rw [abs_of_nonpos (by linarith [hρ]), add_zero, mul_neg, neg_neg]
-  · refine (eventually_pure.1 hp s (by simpa using hs) t ht).trans_eq ?_
-    rw [abs_of_nonneg (by linarith [hρ]), sub_zero]
+  exact exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly (R := R)
+    (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper) (hJm.of_le (by simp))
+    (hcyl.periodic_almostComplex_neg hJper) (hcyl.tames_almostComplex_neg hJt)
+    (hHp.of_le (by simp)) (hcyl.periodic_hamiltonian_pos hHper) (hJp.of_le (by simp))
+    (hcyl.periodic_almostComplex_pos hJper) (hcyl.tames_almostComplex_pos hJt) hB hxm
+    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hLm (hHm.of_le (by simp)) hxm hndm) hxp
+    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hLp (hHp.of_le (by simp)) hxp hndp)
+    (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu)
+    (mem_of_mem_floerCylinderSet hu)
+    (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg u hz.le).2 (hfl z))
+    (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le u hz.le).2 (hfl z)) hum
+    (tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl contDiff_const hH hJ (fun _ _ ↦ rfl)
+      hHper hB hJt hHm hu hxm hum) hup
+    (tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl contDiff_const hH hJ (fun _ _ ↦ rfl)
+      hHper hB hJt hHp hu hxp hup)
 
 /-- **The difference of two continuation cylinders lies in `W^{1,p}`.** Let `H` be a smooth homotopy
 and `J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the
@@ -144,15 +116,16 @@ ends, with `J` tamed by `ω` on the compact set `B`, and let the suspended vecto
 `H₊` be globally Lipschitz. If `u` and `v` are Floer cylinders in `B` between the same nondegenerate
 orbits `x₋` of `H₋` and `x₊` of `H₊`, and `1 ≤ p < ∞`, then `v - u` represents an element of
 `W^{1,p}(ℝ × S¹, V)`, since its jet decays exponentially. -/
-theorem exists_ae_eq_jet_sub_of_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+theorem exists_ae_eq_jet_sub_of_mem_connectingCylinderSet {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
     (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
     (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
     ∃ x : CylinderSobolev.W1p V p,
       ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) := by
-  obtain ⟨κ₁, hκ₁, C₁, R₁, hdu⟩ := exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem hcyl hH
-    hHper hJ hJper hB hJt hLm hLp hxm hndm hxp hndp hu
-  obtain ⟨κ₂, hκ₂, C₂, R₂, hdv⟩ := exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem hcyl hH
-    hHper hJ hJper hB hJt hLm hLp hxm hndm hxp hndp hv
+  have hdec {w : ℝ × ℝ → V} (hw : w ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :=
+    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
+      hJper hB hJt hLm hLp hxm hndm hxp hndp hw
+  obtain ⟨κ₁, hκ₁, C₁, R₁, hdu⟩ := hdec hu
+  obtain ⟨κ₂, hκ₂, C₂, R₂, hdv⟩ := hdec hv
   obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨C, hC⟩ := StripSobolev.exists_forall_norm_jet_sub_le_exp

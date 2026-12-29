@@ -10,23 +10,18 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
-import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Fredholm.LevelSet.Compact
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 
 /-!
@@ -113,40 +108,15 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff (hq : 2 < q) (hqt : q �
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) w) 0 ∧
       ∀ᶠ ξ in 𝓝 0, S ξ = 0 ↔
         ω.IsConnectingTrajectory H J K x₀ x₁ fun z ↦ w z + continuousValue q ξ z := by
-  have hwK := hw.mono (subset_of_mem_nhdsSet hK₀K)
   have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := mod_cast le_top
-  -- Truncate the data outside a neighbourhood of `K₀`.
-  obtain ⟨J', H', hJ', hH', -, -, hKJ, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
-    ω.exists_floerData_eventually_nhdsSet_eq_and_bounds (n := 2) le_rfl
-      (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) (hJ.of_le (hle 2)) (H := H)
-      (hH.of_le (hle 3)) (fun t ↦ by simp only [hJper t]) hHper hK₀
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
-    ω.floerData_of_contDiff (hJ'.of_le (by norm_num)) (hH'.of_le (by norm_num))
-  obtain ⟨B, hB⟩ := hwK.exists_forall_norm_fderiv_le (hH.of_le (hle 2)) hHper (hJ.of_le (hle 2)) hK
-    hJt
-  have hwB (z : ℝ × ℝ) : ‖fderiv ℝ w z (0, 1)‖ ≤ B :=
-    (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hB z)
-  have hwm := hw.contDiff.continuous.aestronglyMeasurable (μ := stripMeasure)
-  refine ⟨ω.floerSection (continuousValue q) (fun p ↦ J' p.2) (fun _ _ ↦ 0) (fun p ↦ H' p.2) w,
-    floerSection_zero .., ?_, ?_⟩
-  · rw [← ω.floerSobolevOperator_congr_data_of_eventually_nhdsSet q hKJ hw.mem]
-    exact hasStrictFDerivAt_floerSection_zero hq hqt hJc hGc hJ'c hG'c hwm hwB (fun z ↦ hJC z.2) hJd
-      (fun z ↦ hJ'K z.2)
-      (LipschitzWith.uniformEquicontinuous (fun (z : ℝ × ℝ) y ↦ fderiv ℝ (J' z.2) y) A
-        fun z ↦ hJ'L z.2) hGd hG'K
-      (LipschitzWith.uniformEquicontinuous _ A hG'L) (fun z ↦ (hX z _).1) fun z ↦ (hX z _).2
-  -- Near `K₀` the truncated data and the original ones give the same equation.
-  filter_upwards [eventually_forall_add_continuousValue_mem hK₀ hw.mem hK₀K,
-    eventually_forall_add_continuousValue_mem hK₀ hw.mem
-      (ω.eventually_nhdsSet_forall_hamiltonianVectorField_eq hKJ)] with ξ hξK hξ
-  rw [floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJc hGc hwm hwB (fun z ↦ hJC z.2)
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z.2))
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z))
-    (.of_forall fun z ↦ (ω.floerOperator_congr_data_of_eventually_nhdsSet hKJ (hw.mem z)).trans
-      (hw.floerOperator_eq_zero z)) ξ,
-    hwK.add_continuousValue_iff_ae_floer hq hqt hH hHper hJ hJper hK hJt hx₀ hx₁ hξK]
-  refine eventually_congr (.of_forall fun z ↦ ?_)
-  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero, (hξ z z.2).1, (hξ z z.2).2]
+  have hz : ContDiff ℝ (⊤ : ℕ∞) fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  -- Trajectories are the cylinders of data that do not depend on `s`.
+  simpa only [mem_connectingCylinderSet_comp_snd_iff] using
+    exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinderSet hq hqt
+      (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le (hle 1)) (hH.of_le (hle 2)) (R := 0) w)
+      (hH.comp hz) (fun _ ↦ hHper) (hJ.comp hz) (fun _ ↦ hJper) hK (fun z ↦ hJt z.2) hx₀ hx₁ hK₀
+      hK₀K (mem_connectingCylinderSet_comp_snd_iff.2 (hw.mono (subset_of_mem_nhdsSet hK₀K))) hw.mem
 
 /-- **The slice of the translation action at a regular trajectory.** Let `w` be a connecting
 trajectory between nondegenerate orbits in a compact set `K₀` of which `K` is a neighbourhood, whose

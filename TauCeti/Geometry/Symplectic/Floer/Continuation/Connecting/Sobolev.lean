@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev
 
 /-!
 # Continuation cylinders from Sobolev perturbations
@@ -85,12 +85,12 @@ private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 �
   obtain ⟨Cm, hCm⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt
     (hHm.of_le (by simp)) (hJm.of_le (by simp)) (hcyl.periodic_almostComplex_neg hJper) hB
     (hcyl.tames_almostComplex_neg hJt) hu huper huB (S := Iic (-R))
-    (fun z hz ↦ (hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le_neg (hufl z) hz).1)
+    (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg u hz).2 (hufl z))
     hg hgper hgM hug
   obtain ⟨Cp, hCp⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt
     (hHp.of_le (by simp)) (hJp.of_le (by simp)) (hcyl.periodic_almostComplex_pos hJper) hB
     (hcyl.tames_almostComplex_pos hJt) hu huper huB (S := Ici R)
-    (fun z hz ↦ (hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le (hufl z) hz).1)
+    (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le u hz).2 (hufl z))
     hg hgper hgM hug
   obtain ⟨C, hC⟩ := ((isCompact_Icc (a := -(R + 1)) (b := R + 1)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))).exists_bound_of_continuousOn

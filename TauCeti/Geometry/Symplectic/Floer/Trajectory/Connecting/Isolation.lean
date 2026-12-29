@@ -138,37 +138,24 @@ private theorem exists_pos_forall_norm_le_mul_norm_floerSobolevOperator
 
 /-- The hypotheses of the quadratic estimate on the cylinder for a connecting trajectory: the data
 `(J_t, 0, H_t)`, as data on the cylinder, are of class `C²` and `C³` and take all their values on
-`{0} × [0, 1]`, the coefficients of the linearized operator are essentially bounded, and `∂_t u` is
-bounded. -/
+`{0} × [0, 1]`, and `∂_t u` is bounded. -/
 private theorem floerData_bounds (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
     ContDiff ℝ 2 (uncurry fun (w : ℝ × ℝ) y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) ∧
       ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ H w.2) ∧
       (∀ z : ℝ × ℝ, ∃ z' ∈ {(0 : ℝ)} ×ˢ Icc (0 : ℝ) 1,
         (fun y ↦ (J z'.2 y).toLinearMap.toContinuousLinearMap) =
             (fun y ↦ (J z.2 y).toLinearMap.toContinuousLinearMap) ∧
           (fun _ : V ↦ (0 : ℝ)) = (fun _ ↦ 0) ∧ H z'.2 = H z.2) ∧
-      MemLp (ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) u) ∞ stripMeasure ∧
       ∃ D, ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ D := by
-  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
-  obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
-    hnd₁
-  obtain ⟨D, hD⟩ := h.exists_forall_norm_fderiv_le hH2 hHper hJ hK hJt
+  obtain ⟨D, hD⟩ := h.exists_forall_norm_fderiv_le (hH.of_le (by norm_num)) hHper hJ hK hJt
   exact ⟨hJ.comp (contDiff_fst.snd.prodMk contDiff_snd),
     hH.comp (contDiff_fst.snd.prodMk contDiff_snd),
     fun z ↦ ⟨(0, Int.fract z.2), ⟨rfl, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
       by simp only [hJper.apply_fract], rfl, hHper.apply_fract z.2⟩,
-    ω.memLp_floerJetCoeff hH2 (hJ.of_le one_le_two) (h.contDiff_nat 1)
-      h.tendstoUniformly_atBot.tendstoUniformlyOn h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀
-      hδ₁, D, fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hD z)⟩
+    D, fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hD z)⟩
 
 /-- **The linearized operator is quadratically small on differences of trajectories.** Let
 `1 ≤ p ≤ ∞`. If `v` is a connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small,
@@ -178,22 +165,16 @@ theorem exists_pos_forall_norm_floerSobolevOperator_le_mul {p : ℝ≥0∞} [Fac
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
     ∃ δ > 0, ∃ A, 0 ≤ A ∧ ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v → ∀ ε ≤ δ,
       (∀ z, ‖v z - u z‖ ≤ ε) → ∀ x : W1p V p,
         ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) →
           ‖ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun w ↦ H w.2) u x‖ ≤ A * ε * ‖x‖ := by
-  obtain ⟨hJ', hH', hJQ, hM, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
-    hnd₁
+  obtain ⟨hJ', hH', hJQ, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt
   obtain ⟨δ, hδ, A, hA, hquad⟩ := SymplecticForm.exists_pos_forall_norm_floerSobolevOperator_le_mul
     (p := p) hJ' contDiff_const hH' (isCompact_singleton.prod isCompact_Icc) hJQ hK
-    (h.contDiff_nat 1) h.mem hD h.floerOperator_eq_zero hM
+    (h.contDiff_nat 1) h.mem hD h.floerOperator_eq_zero
   exact ⟨δ, hδ, A, hA, fun v hv ↦ hquad v (hv.contDiff_nat 1) hv.floerOperator_eq_zero⟩
 
 /-- **The difference of two connecting trajectories lies in `W^{1,p}`.** If `u` and `v` are
@@ -245,11 +226,10 @@ theorem exists_pos_forall_exists_ae_eq_jet_and_norm_le {q : ℝ≥0∞} [Fact (1
       (∀ z, ‖v z - u z‖ ≤ ε) → ∃ x : W1p V q,
         ((x : Lp (V × V × V) q stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) ∧
           ‖x‖ ≤ C * ε := by
-  obtain ⟨hJ', hH', hJQ, hM, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
-    hnd₁
+  obtain ⟨hJ', hH', hJQ, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt
   obtain ⟨δ, hδ, C, hC, hnear⟩ := exists_pos_forall_norm_le_mul_of_ae_eq_jet_sub hJ' contDiff_const
     hH' (isCompact_singleton.prod isCompact_Icc) hJQ hK (h.contDiff_nat 1) h.mem hD
-    h.floerOperator_eq_zero hM hq hqt h.periodic hcl
+    h.floerOperator_eq_zero hq hqt h.periodic hcl
   refine ⟨δ, hδ, C, hC, fun v hv ε hε hvu ↦ ?_⟩
   obtain ⟨x, hxj⟩ := h.exists_ae_eq_jet_sub hqt hv hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   exact ⟨x, hxj, hnear v (hv.contDiff_nat 1) hv.periodic hv.floerOperator_eq_zero ε hε hvu x hxj⟩
@@ -279,7 +259,7 @@ theorem exists_pos_forall_eq_of_integral_inner_eq_zero
   obtain ⟨C, hC, hCx⟩ := h.exists_pos_forall_norm_le_mul_norm_floerSobolevOperator hns hH hHper hJ
     hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁ hker
   obtain ⟨δ, hδ, A, hA, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul (p := 2) hH
-    hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
+    hHper hJ hJper hK hJt
   refine ⟨min δ (1 / (2 * (C * A + 1))), lt_min hδ (by positivity), fun v hv hvu hslice ↦ ?_⟩
   set ε := min δ (1 / (2 * (C * A + 1)))
   -- `ξ = v - u` defines an element `x` of `W^{1,2}`.

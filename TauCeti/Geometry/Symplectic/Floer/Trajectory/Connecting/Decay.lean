@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Ends
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -24,12 +24,9 @@ orbits
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp`).
 Throughout, `ω` is assumed to tame `J` on the compact set `K`, and the suspended Hamiltonian vector
 field to be globally Lipschitz, so that the time-one flow, whose fixed points the ends are, is
-defined. The decay is the uniform estimate for
-Floer cylinders with thin necks and ends
-(`TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck`)
-applied to `u` alone, with an empty neck: near an end the loops of `u` are close to the orbit, and
-the energy of a window is a difference of actions, which is small
-(`TauCeti.SymplecticForm.exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le`).
+defined. The decay is the estimate for maps that solve Floer equations near their two ends
+(`TauCeti.SymplecticForm.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly`), as
+the actions of the loops of `u` converge at both ends.
 
 The file records the consequences that put a connecting trajectory in the scope of the Sobolev
 theory of the linearized operator:
@@ -68,30 +65,6 @@ namespace TauCeti.SymplecticForm
 
 open StripSobolev (jet stripMeasure)
 
-/-- **Windows of heights at which the loops are close to a loop have small energy.** Let `u` be a
-`C²` map with closed loops, and suppose that, along a filter `l` of heights `s`, the loops `u(s, ·)`
-converge uniformly to a loop `x` and their actions converge. For `δ > 0` there is a set `S ∈ l` such
-that on each window `[a, b] ⊆ S` the map is `δ`-close to `x` and has energy at most `δ`: the energy
-of the window is the difference of the actions of its two sides. -/
-theorem exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
-    {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u) (huper : ∀ s, u (s, 1) = u (s, 0))
-    (hH : ContDiff ℝ 1 (uncurry H)) {x : ℝ → V} {l : Filter ℝ} {c δ : ℝ}
-    (hx : TendstoUniformly (fun s t ↦ u (s, t)) x l)
-    (hc : Tendsto (fun s ↦ ω.hamiltonianAction H fun t ↦ u (s, t)) l (𝓝 c)) (hδ : 0 < δ) :
-    ∃ S ∈ l, ∀ a b, Icc a b ⊆ S → (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖u z - x z.2‖ ≤ δ) ∧
-      ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u z ≤ δ := by
-  refine ⟨_, (Metric.tendstoUniformly_iff.1 hx δ hδ).and
-    (hc.eventually (Metric.closedBall_mem_nhds _ (half_pos hδ))), fun a b hab ↦
-      ⟨fun z hz ↦ by simpa [dist_eq_norm'] using ((hab hz.1).1 z.2).le, ?_⟩⟩
-  rcases le_or_gt a b with hab' | hab'
-  · rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ
-      hu.contDiffOn hab' (subset_univ _) (fun s _ ↦ huper s)]
-    have ha := Real.dist_eq _ _ ▸ (hab (left_mem_Icc.2 hab')).2
-    have hb := Real.dist_eq _ _ ▸ (hab (right_mem_Icc.2 hab')).2
-    linarith [abs_le.1 ha, abs_le.1 hb]
-  · simpa [Icc_eq_empty hab'.not_ge] using hδ.le
-
 namespace IsConnectingTrajectory
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -122,40 +95,13 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤
           C * Real.exp (-(κ * |s|))) := by
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
-  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
-  have hu0 (s : ℝ) : u (s, 1) = u (s, 0) := by simpa using h.periodic s 0
-  -- `u` is the constant family over `Unit`, broken at `x₀` with gluing parameter `0`: the neck
-  -- `[1, -1]` is empty, and the windows of the ends are thin by the convergence of the loops and
-  -- of their actions.
-  obtain ⟨C, κ, hκ, ρ, hρ, -, hm, hp⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck (l := pure ())
-      (w := fun _ ↦ u) (R := fun _ ↦ 0) hH hHper isOpen_univ hJ.contDiffOn hJper hK
-      (subset_univ _) hJt hx₀ (by simpa using h.left_periodic 0)
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₀ hnd₀)
-      hx₀ (by simpa using h.left_periodic 0)
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₀ hnd₀)
-      hx₁ (by simpa using h.right_periodic 0)
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₁ hnd₁)
-      (fun _ ↦ h.contDiff_nat 3) (fun _ s ↦ h.periodic s) (fun _ s t ↦ h.mem (s, t))
-      (fun _ z _ ↦ h.isComplexLinearMap z)
-      (fun δ hδ ↦ ⟨1, .of_forall fun _ ↦ by simp [hδ.le]⟩)
-      (fun δ hδ ↦ by
-        obtain ⟨S, hS, h'⟩ := exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
-          (h.contDiff_nat 2) hu0 hH1 h.tendstoUniformly_atBot
-          (h.tendsto_hamiltonianAction_atBot hH2 hHper hJ hK hJt hx₀) hδ
-        obtain ⟨T, hT⟩ := mem_atBot_sets.1 hS
-        exact ⟨-T, .of_forall fun _ a ↦ h' _ _ fun s hs ↦ hT s (by simpa using hs.2)⟩)
-      (fun δ hδ ↦ by
-        obtain ⟨S, hS, h'⟩ := exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
-          (h.contDiff_nat 2) hu0 hH1 h.tendstoUniformly_atTop
-          (h.tendsto_hamiltonianAction_atTop hH2 hHper hJ hK hJt hx₁) hδ
-        obtain ⟨T, hT⟩ := mem_atTop_sets.1 hS
-        exact ⟨T, .of_forall fun _ b ↦ h' _ _ fun s hs ↦ hT s (by simpa using hs.1)⟩)
-  refine ⟨κ, hκ, C, ρ, fun s t ht ↦ ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
-  · refine (eventually_pure.1 hm s (by simpa using hs) t ht).trans_eq ?_
-    rw [abs_of_nonpos (by linarith [hρ]), add_zero, mul_neg, neg_neg]
-  · refine (eventually_pure.1 hp s (by simpa using hs) t ht).trans_eq ?_
-    rw [abs_of_nonneg (by linarith [hρ]), sub_zero]
+  exact exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly (R := 0) hH hHper hJ
+    hJper hJt hH hHper hJ hJper hJt hK hx₀
+    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₀ hnd₀) hx₁
+    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₁ hnd₁) (h.contDiff_nat 3)
+    h.periodic h.mem (fun z _ ↦ h.isComplexLinearMap z) (fun z _ ↦ h.isComplexLinearMap z)
+    h.tendstoUniformly_atBot (h.tendsto_hamiltonianAction_atBot hH2 hHper hJ hK hJt hx₀)
+    h.tendstoUniformly_atTop (h.tendsto_hamiltonianAction_atTop hH2 hHper hJ hK hJt hx₁)
 
 /-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: for a connecting
 trajectory between nondegenerate one-periodic orbits, in a compact set `K` on which `ω` tames `J`,

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.FamilyBounds
 
 /-!
 # Floer data truncated outside a compact set
@@ -47,29 +47,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- A family of maps `f_p : E → F` such that `(p, y) ↦ f_p(y)` is of class `C²` with compact support
-is bounded, with bounded and Lipschitz derivatives in `y`, uniformly in `p`. -/
-private theorem exists_forall_bounds_of_hasCompactSupport {P E F : Type*}
-    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : P → E → F} (hf : ContDiff ℝ 2 (uncurry f))
-    (hc : HasCompactSupport (uncurry f)) :
-    ∃ C : ℝ≥0, ∀ p, (∀ y, ‖f p y‖ ≤ C) ∧ (∀ y, ‖fderiv ℝ (f p) y‖ ≤ C) ∧
-      LipschitzWith C (fderiv ℝ (f p)) := by
-  have hfd : ContDiff ℝ 1 (uncurry fun p ↦ fderiv ℝ (f p)) :=
-    ContDiff.fderiv (f := fun q : P × E ↦ f q.1) (m := 2) (n := 1)
-      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)
-  have hcd : HasCompactSupport (uncurry fun p ↦ fderiv ℝ (f p)) := .intro hc.isCompact fun q hq ↦ by
-    have h : f q.1 =ᶠ[𝓝 q.2] 0 :=
-      (Continuous.prodMk_right q.1).continuousAt.eventually (notMem_tsupport_iff_eventuallyEq.1 hq)
-    rw [uncurry, h.fderiv_eq, fderiv_zero, Pi.zero_apply]
-  obtain ⟨C₀, hC₀⟩ := hc.exists_bound_of_continuous hf.continuous
-  obtain ⟨C₁, hC₁⟩ := hf.lipschitzWith_of_hasCompactSupport hc two_ne_zero
-  obtain ⟨C₂, hC₂⟩ := hfd.lipschitzWith_of_hasCompactSupport hcd one_ne_zero
-  refine ⟨C₀.toNNReal ⊔ (C₁ ⊔ C₂), fun p ↦ ⟨fun y ↦ (hC₀ (p, y)).trans
-    ((Real.le_coe_toNNReal _).trans (mod_cast le_sup_left)), fun y ↦ ?_, ?_⟩⟩
-  · exact (norm_fderiv_le_of_lipschitz ℝ (hC₁.comp (.prodMk_left p))).trans (by simp)
-  · exact (hC₂.comp (.prodMk_left p)).weaken (by simp)
-
 /-- **Truncated Floer data on the cylinder.** Let `(J, K_s, K_t)` be Floer data on `ℝ × ℝ` with `J`
 of class `C²` and `K_s`, `K_t` of class `C³`, which take all their values `(J_z, K_{s,z}, K_{t,z})`
 on a compact set `Q` of points `z`, as data do that have period one in `t` and are cylindrical near
@@ -92,47 +69,31 @@ theorem exists_cutoff_eventually_nhdsSet_eq_one_and_floerData_bounds [FiniteDime
           (fun z y ↦ χ y * Ks z y) (fun z y ↦ χ y * Kt z y) z)) := by
   obtain ⟨χ, hχs, -, hχ1, hχc, -⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
     (subset_univ K)
-  obtain ⟨ψ, hψs, -, hψ1, hψc, -⟩ := hQ.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
-    (subset_univ Q)
-  have hψ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ ψ p.1 := (hψs.of_le (by simp)).comp contDiff_fst
   have hχ0 (y : V) (hy : y ∉ tsupport χ) : χ =ᶠ[𝓝 y] 0 := notMem_tsupport_iff_eventuallyEq.1 hy
   have hχ (m : ℕ∞) : ContDiff ℝ m fun p : (ℝ × ℝ) × V ↦ χ p.2 :=
     (hχs.of_le (mod_cast le_top)).comp contDiff_snd
-  -- The data and the zeroth-order term, multiplied by `ψ`, are families of compact support.
-  have hbd {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : ℝ × ℝ → V → W}
-      (hf : ContDiff ℝ 2 (uncurry f)) (h0 : ∀ z, ∀ y ∉ tsupport χ, f z y = 0) :=
-    exists_forall_bounds_of_hasCompactSupport (f := fun z y ↦ ψ z • f z y) (hψ.smul hf) <|
-      .intro (hψc.isCompact.prod hχc.isCompact) fun q hq ↦ by
-        rcases not_and_or.1 hq with h | h
-        · simp [uncurry_def, image_eq_zero_of_notMem_tsupport h]
-        · simp [uncurry_def, h0 _ _ h]
   have hJ' : ContDiff ℝ 2 (uncurry fun z y ↦ χ y • J z y) := (hχ 2).smul hJ
-  obtain ⟨C₁, hC₁⟩ := hbd hJ' fun z y hy ↦ by simp [(hχ0 y hy).eq_of_nhds]
   have hX (F : V → ℝ) (y : V) (hy : y ∉ tsupport χ) :
       ω.hamiltonianVectorField (fun y ↦ χ y * F y) y = 0 := by
     have h : (fun y ↦ χ y * F y) =ᶠ[𝓝 y] fun _ ↦ 0 := (hχ0 y hy).mono fun _ h ↦ by simp [h]
     rw [ω.hamiltonianVectorField_congr_of_eventuallyEq h, hamiltonianVectorField_const,
       Pi.zero_apply]
-  obtain ⟨C₂, hC₂⟩ := hbd (ω.contDiff_uncurry_floerZerothOrder (n := 2) hJ'
+  -- The truncated data and their zeroth-order term are families supported in the support of `χ`.
+  obtain ⟨C₁, hC₁⟩ := hJ'.exists_forall_norm_le_and_lipschitzWith_fderiv hQ
+    (fun z ↦ (hJQ z).imp fun z' h ↦ ⟨h.1, by simp only [h.2.1]⟩) hχc.isCompact
+    fun z y hy ↦ by simp [(hχ0 y hy).eq_of_nhds]
+  obtain ⟨C₂, hC₂⟩ := (ω.contDiff_uncurry_floerZerothOrder (n := 2) hJ'
     (Ks := fun z y ↦ χ y * Ks z y) (Kt := fun z y ↦ χ y * Kt z y) ((hχ 3).mul hKs)
-    ((hχ 3).mul hKt)) fun z y hy ↦ by simp [floerZerothOrder_def, hX _ y hy]
-  -- The data and the zeroth-order term at `z` are those at a point of `Q`, where `ψ = 1`.
-  have hz (z : ℝ × ℝ) : ∃ z', (fun y ↦ χ y • J z y) = (fun y ↦ ψ z' • χ y • J z' y) ∧
-      ω.floerZerothOrder (fun z y ↦ χ y • J z y) (fun z y ↦ χ y * Ks z y)
-          (fun z y ↦ χ y * Kt z y) z =
-        fun y ↦ ψ z' • ω.floerZerothOrder (fun z y ↦ χ y • J z y) (fun z y ↦ χ y * Ks z y)
-          (fun z y ↦ χ y * Kt z y) z' y := by
-    obtain ⟨z', hz', h₁, h₂, h₃⟩ := hJQ z
-    have h1 : ψ z' = 1 := (hψ1 z' hz').self_of_nhds
-    exact ⟨z', by simp only [h1, one_smul, h₁], funext fun y ↦ by
-      simp only [h1, one_smul, floerZerothOrder_def, h₁, h₂, h₃]⟩
-  refine ⟨χ, hχs, eventually_nhdsSet_iff_forall.2 hχ1, C₁ ⊔ C₂, fun z y ↦ ?_, fun z y ↦ ?_,
-    fun z ↦ ?_, fun z y ↦ ?_, fun z ↦ ?_⟩ <;> obtain ⟨z', h₁, h₂⟩ := hz z
-  · exact (congrArg norm (congrFun h₁ y)).trans_le (((hC₁ z').1 y).trans (mod_cast le_sup_left))
-  · exact h₁ ▸ ((hC₁ z').2.1 y).trans (mod_cast le_sup_left)
-  · exact h₁ ▸ (hC₁ z').2.2.weaken le_sup_left
-  · exact h₂ ▸ ((hC₂ z').2.1 y).trans (mod_cast le_sup_right)
-  · exact h₂ ▸ (hC₂ z').2.2.weaken le_sup_right
+    ((hχ 3).mul hKt)).exists_forall_norm_le_and_lipschitzWith_fderiv hQ
+    (fun z ↦ (hJQ z).imp fun z' h ↦ ⟨h.1, funext fun y ↦ by
+      simp only [floerZerothOrder_def, h.2.1, h.2.2.1, h.2.2.2]⟩) hχc.isCompact
+    fun z y hy ↦ by simp [floerZerothOrder_def, hX _ y hy]
+  exact ⟨χ, hχs, eventually_nhdsSet_iff_forall.2 hχ1, C₁ ⊔ C₂,
+    fun z y ↦ ((hC₁ z).1 y).trans (mod_cast le_sup_left),
+    fun z y ↦ ((hC₁ z).2.1 y).trans (mod_cast le_sup_left),
+    fun z ↦ (hC₁ z).2.2.weaken le_sup_left,
+    fun z y ↦ ((hC₂ z).2.1 y).trans (mod_cast le_sup_right),
+    fun z ↦ (hC₂ z).2.2.weaken le_sup_right⟩
 
 /-- **Truncated Floer data.** Let `J_t(y)` be a family of endomorphisms of class `C^n` and `H_t(y)`
 a Hamiltonian of class `C^(n+1)`, where `n ≥ 2`, both of period one in `t`, and let `K ⊆ V` be
