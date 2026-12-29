@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.Circle
-public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.InvariantVolume
+public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.InvariantVolume.Basic
 public import TauCeti.MeasureTheory.Group.Circle
+import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 
 /-!
@@ -15,10 +16,9 @@ import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 
 The invariant metric `dθ²` of the circle is the one for which the velocity of `θ ↦ exp (θ i)` has
 length `1`. Its volume is the arclength measure `TauCeti.circleArcLength`, the image of Lebesgue
-measure on `AddCircle (2π)`. So the total volume is `2π`. The normalized Haar measure
-`TauCeti.haarProb Circle`, which `TauCeti.Lie.inv_smul_invariantVolume` compares with the invariant
-volume, is the image of `AddCircle.haarAddCircle` by
-`TauCeti.measurePreserving_toCircle_haarAddCircle`.
+measure on `AddCircle (2π)`. So the total volume is `2π`. This agrees with
+`TauCeti.haarProb_circle_eq_normalizedCircleArcLength`, by which the normalized Haar measure of the
+circle is the arclength measure divided by `2π`.
 
 ## Main results
 
@@ -42,20 +42,16 @@ attribute [local instance] finrank_real_complex_fact'
 private theorem mfderiv_inv_mul_curveVelocity_circleExp (t : ℝ) :
     mfderiv (𝓡 1) (𝓡 1) ((Circle.exp t)⁻¹ * ·) (Circle.exp t)
         (curveVelocity (𝓡 1) Circle.exp t) = circleGroupLieAlgebraGenerator := by
-  have hexp (x : ℝ) : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp x :=
-    (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
-  have hsub : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) (fun s : ℝ ↦ s - t) t (ContinuousLinearMap.id ℝ ℝ) :=
-    ((hasFDerivAt_id t).sub_const t).hasMFDerivAt
-  have hfun : ((Circle.exp t)⁻¹ * ·) ∘ Circle.exp = Circle.exp ∘ fun s : ℝ ↦ s - t := by
-    funext s
-    simp [Circle.exp_sub, div_eq_inv_mul]
+  have hid : fderiv ℝ id t (1 : ℝ) = 1 := by simp
+  have h (c : ℝ → Circle) (hc : c = fun s ↦ 1 * Circle.exp (id s)) :
+      mfderiv (𝓡 1) (𝓡 1) ((c t)⁻¹ * ·) (c t) (mfderiv 𝓘(ℝ) (𝓡 1) c t (1 : ℝ)) =
+        mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) := by
+    subst hc
+    exact (leftMaurerCartanForm_apply _ _).symm.trans
+      ((leftMaurerCartanForm_apply_mfderiv_mul_circleExp differentiableAt_id 1 _).trans
+        (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) hid))
   rw [curveVelocity_apply, circleGroupLieAlgebraGenerator_eq_mfderiv]
-  have hleft := mfderiv_comp_apply t (mdifferentiableAt_mul_left (a := (Circle.exp t)⁻¹)) (hexp t)
-    (1 : ℝ)
-  have hright := mfderiv_comp_apply_of_eq t (hexp 0) hsub.mdifferentiableAt (sub_self t) (1 : ℝ)
-  rw [hfun] at hleft
-  rw [hsub.mfderiv] at hright
-  exact hleft.symm.trans hright
+  exact h _ (funext fun s ↦ by rw [one_mul, id])
 
 variable (b : GroupLieAlgebra (𝓡 1) Circle →L[ℝ] GroupLieAlgebra (𝓡 1) Circle →L[ℝ] ℝ)
   (hsymm : ∀ v w, b v w = b w v) (hpos : ∀ v, v ≠ 0 → 0 < b v v)

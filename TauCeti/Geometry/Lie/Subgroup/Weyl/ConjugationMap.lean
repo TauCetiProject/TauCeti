@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # The conjugation map of a commutative subgroup
@@ -104,14 +105,19 @@ variable {G : Type*} [Group G] (K : Subgroup G) [IsMulCommutative K]
 /-- The **conjugation map** of a commutative subgroup `K`: it sends `(gK, t)` to `g t g⁻¹`, which
 does not depend on the representative `g` since `K` is commutative. -/
 def cosetConj (p : (G ⧸ K) × K) : G :=
-  Quotient.liftOn' p.1 (fun g ↦ g * p.2 * g⁻¹) fun a b hab ↦ by
-    have hcomm : (p.2 : G) * (a⁻¹ * b) = a⁻¹ * b * p.2 :=
-      congrArg Subtype.val (mul_comm' p.2 ⟨a⁻¹ * b, QuotientGroup.leftRel_apply.1 hab⟩)
-    calc a * p.2 * a⁻¹ = a * (p.2 * (a⁻¹ * b)) * b⁻¹ := by group
-      _ = b * p.2 * b⁻¹ := by rw [hcomm]; group
+  QuotientGroup.liftPeriodic K (fun g ↦ g * p.2 * g⁻¹) (fun a v hv ↦ by
+    have hcomm : v * p.2 = p.2 * v := congrArg Subtype.val (mul_comm' ⟨v, hv⟩ p.2)
+    rw [mul_assoc a, hcomm]
+    group) p.1
 
 @[simp]
-theorem cosetConj_mk (g : G) (t : K) : K.cosetConj (g, t) = g * t * g⁻¹ := (rfl)
+theorem cosetConj_mk (g : G) (t : K) : K.cosetConj (g, t) = g * t * g⁻¹ :=
+  QuotientGroup.liftPeriodic_mk K _ _ g
+
+/-- The conjugation map lifts to `(g, t) ↦ g t g⁻¹` on `G × K`. -/
+private theorem cosetConj_comp_prodMap_mk :
+    K.cosetConj ∘ Prod.map QuotientGroup.mk id = fun p : G × K ↦ p.1 * p.2 * p.1⁻¹ :=
+  funext fun p ↦ K.cosetConj_mk p.1 p.2
 
 /-- The conjugation map intertwines left translation of the coset with conjugation. -/
 theorem cosetConj_smul (g : G) (x : G ⧸ K) (t : K) :
@@ -134,8 +140,8 @@ theorem continuous_cosetConj [TopologicalSpace G] [IsTopologicalGroup G] :
     Continuous K.cosetConj := by
   refine ((QuotientGroup.isOpenQuotientMap_mk (N := K)).prodMap
     (.id : IsOpenQuotientMap (id : K → K))).isQuotientMap.continuous_iff.2 ?_
-  have h : Continuous fun p : G × K ↦ p.1 * p.2 * p.1⁻¹ := by fun_prop
-  exact h
+  rw [cosetConj_comp_prodMap_mk]
+  fun_prop
 
 end Group
 
@@ -163,9 +169,10 @@ theorem contMDiff_cosetConj :
   let _ := d.chartedSpace
   have := d.lieGroup
   have := isManifold_quotientOfIsClosed (I := I) hK
-  exact (((isSubmersion_quotientMk hK).prodMap IsSubmersion.id).contMDiff_comp_iff
-    (QuotientGroup.mk_surjective.prodMap Function.surjective_id) le_rfl).1
-    (contMDiff_mul_coe_mul_inv d)
+  refine (((isSubmersion_quotientMk hK).prodMap IsSubmersion.id).contMDiff_comp_iff
+    (QuotientGroup.mk_surjective.prodMap Function.surjective_id) le_rfl).1 ?_
+  rw [cosetConj_comp_prodMap_mk]
+  exact contMDiff_mul_coe_mul_inv d
 
 /-- **The derivative of the conjugation map.** At `(gK, t)`, it carries the image in `G ⧸ K` of the
 left-invariant vector of `X` at `g`, paired with a vector `v` tangent to `K` at `t`, to the
@@ -202,7 +209,7 @@ theorem mfderiv_cosetConj (g : G) (t : K) (X : GroupLieAlgebra I G) :
     (mulInvariantVectorField X g, v)
   have h₂ := mfderiv_comp_apply (g, t) hΦ (mdifferentiableAt_id.prodMap hι)
     (mulInvariantVectorField X g, v)
-  rw [mfderiv_prodMap hπ mdifferentiableAt_id, mfderiv_id] at h₁
+  rw [cosetConj_comp_prodMap_mk, mfderiv_prodMap hπ mdifferentiableAt_id, mfderiv_id] at h₁
   rw [mfderiv_prodMap mdifferentiableAt_id hι, mfderiv_id] at h₂
   have hv := (mulInvariantVectorFieldEquiv I (t : G)).apply_symm_apply
     (mfderiv 𝓘(ℝ, E') I (fun x : K ↦ (x : G)) t v)

@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
-import Mathlib.LinearAlgebra.Charpoly.Basic
-import Mathlib.Topology.Algebra.Polynomial
-import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 
 /-!
 # The sign of `det (f - 1)` for an isometry of a positive definite form
@@ -69,31 +67,27 @@ theorem det_mapQ_sub_id_nonneg [FiniteDimensional ℝ V] (hf : IsIsometry B f)
     have hres : f.restrict hfp = LinearMap.id :=
       LinearMap.ext fun v ↦ Subtype.ext (hp v v.property)
     rwa [LinearMap.det_eq_det_mul_det p f hfp, hres, LinearMap.det_id, one_mul] at hdet
-  -- `g s = det (Q - s)` is a polynomial in `s`, without zeros in `[0, 1)`.
-  let g : ℝ → ℝ := fun s ↦ (Q - s • LinearMap.id).det
-  have hg : Continuous g := by
-    have h : g = fun s ↦ (-1) ^ finrank ℝ (V ⧸ p) * Q.charpoly.eval s := by
-      funext s
-      have hneg : Q - s • LinearMap.id = (-1 : ℝ) • (algebraMap ℝ _ s - Q) := by
-        rw [Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id]
-        module
-      simp only [g, hneg, LinearMap.det_smul, LinearMap.eval_charpoly]
-    rw [h]
-    exact continuous_const.mul Q.charpoly.continuous
-  have hg0 : ∀ s ∈ Ico (0 : ℝ) 1, g s ≠ 0 := by
-    intro s hs h
-    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 (LinearMap.bot_lt_ker_of_det_eq_zero h).ne'
-    obtain ⟨v, rfl⟩ := p.mkQ_surjective x
-    refine hx0 ((Submodule.Quotient.mk_eq_zero p).2
-      (mem_of_sub_smul_mem hf hpos hp hs ((Submodule.Quotient.mk_eq_zero p).1 ?_)))
-    simpa [Q] using hx
-  have hg1 : g 1 = (p.mapQ p (f - LinearMap.id) hle).det := by
-    refine congrArg LinearMap.det (p.linearMap_qext (LinearMap.ext fun v ↦ ?_))
+  have hsub : p.mapQ p (f - LinearMap.id) hle = (-1 : ℝ) • (1 - Q) := by
+    refine p.linearMap_qext (LinearMap.ext fun v ↦ ?_)
     simp [Q]
-  rw [← hg1]
-  by_contra! hneg
-  obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc' zero_le_one hg.continuousOn
-    ⟨hneg.le, by simpa [g] using hQ.le⟩
-  exact hg0 s ⟨hs.1, hs.2.lt_of_ne fun h ↦ hneg.ne (h ▸ hs0)⟩ hs0
+  by_cases h0 : (p.mapQ p (f - LinearMap.id) hle).det = 0
+  · exact h0.ge
+  -- `Q` has no eigenvalue in `[0, 1)`, and `1` is not an eigenvalue since `det (Q - 1) ≠ 0`.
+  have hev : ∀ s ∈ Icc (0 : ℝ) 1, ¬ Module.End.HasEigenvalue Q s := by
+    intro s hs h
+    obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+    rcases hs.2.eq_or_lt with rfl | hs1
+    · refine h0 (LinearMap.det_eq_zero_iff_ker_ne_bot.2
+        ((Submodule.ne_bot_iff _).2 ⟨x, ?_, hx.2⟩))
+      rw [LinearMap.mem_ker, hsub, LinearMap.smul_apply, LinearMap.sub_apply, one_apply_eq_self,
+        hx.apply_eq_smul, one_smul, sub_self, smul_zero]
+    · obtain ⟨v, rfl⟩ := p.mkQ_surjective x
+      refine hx.2 ((Submodule.Quotient.mk_eq_zero p).2
+        (mem_of_sub_smul_mem hf hpos hp ⟨hs.1, hs1⟩ ((Submodule.Quotient.mk_eq_zero p).1 ?_)))
+      simpa [Q, sub_eq_zero] using hx.apply_eq_smul
+  rw [← sign_nonneg_iff, hsub, LinearMap.det_smul, sign_mul,
+    LinearMap.sign_det_one_sub_of_not_hasEigenvalue hev, sign_pos hQ, mul_one, sign_pow,
+    Left.sign_neg, sign_one, ← mul_pow, neg_one_mul, neg_neg, one_pow]
+  decide
 
 end TauCeti.BilinForm.IsIsometry

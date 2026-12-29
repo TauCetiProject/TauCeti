@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Probability
 
 /-!
@@ -78,8 +78,13 @@ instance isProbabilityMeasure_quotientHaarProb : IsProbabilityMeasure (quotientH
 
 /-- The measure on `G ⧸ K` is invariant under the translations by elements of `G`. -/
 instance smulInvariantMeasure_quotientHaarProb :
-    SMulInvariantMeasure G (G ⧸ K) (quotientHaarProb K) :=
-  smulInvariantMeasure_map (haarProb G) _ (fun _ _ ↦ rfl) QuotientGroup.measurable_coe
+    SMulInvariantMeasure G (G ⧸ K) (quotientHaarProb K) := by
+  -- The coset space `G ⧸ K` is by definition the orbit space of the action of `K.op` on `G`.
+  have : MeasurableConstSMul G (G ⧸ K) :=
+    inferInstanceAs (MeasurableConstSMul G (MulAction.orbitRel.Quotient K.op G))
+  rw [quotientHaarProb_def]
+  exact smulInvariantMeasure_map (haarProb G) _
+    (fun g a ↦ (MulAction.Quotient.smul_coe K g a).symm) QuotientGroup.measurable_coe
 
 /-- The lower integral over `G ⧸ K` of a function of the coset `gK` is its lower integral
 over `G`. -/
@@ -116,12 +121,6 @@ private def measurableEquivOp : K ≃ᵐ K.op where
   toEquiv := K.equivOp
   measurable_toFun := (measurable_mul_op.comp measurable_subtypeVal).subtype_mk
   measurable_invFun := (measurable_mul_unop.comp measurable_subtypeVal).subtype_mk
-
-private instance measurableMul_op [MeasurableMul G] : MeasurableMul K.op where
-  measurable_const_mul c :=
-    ((measurable_const_mul (c : Gᵐᵒᵖ)).comp measurable_subtypeVal).subtype_mk
-  measurable_mul_const c :=
-    ((measurable_mul_const (c : Gᵐᵒᵖ)).comp measurable_subtypeVal).subtype_mk
 
 end Op
 
