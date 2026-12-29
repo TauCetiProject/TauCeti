@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Covers
+public import TauCeti.Combinatorics.Young.StandardTableau.LatticeWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 
@@ -38,9 +39,13 @@ from the empty diagram to `μ`.
 ## Main results
 
 * `TauCeti.SkewStandardYoungTableau.addCell_initialDiagram`: raising the cutoff from `k` to `k + 1`
-  adds the cell labelled `k`.
+  adds the cell labelled `k`; `TauCeti.SkewStandardYoungTableau.rowLen_initialDiagram_succ` states
+  this for the row lengths.
 * `TauCeti.SkewStandardYoungTableau.initialDiagram_botEquiv`: on straight shapes these are the
   initial diagrams of `TauCeti.StandardYoungTableau`.
+* `TauCeti.SkewStandardYoungTableau.rowLen_initialDiagram_botEquiv_symm`: on straight shapes row
+  `r` of the initial diagram at the cutoff `k` has as many cells as the letter `r` has occurrences
+  among the first `k` letters of the row word.
 * `YoungDiagram.natCard_saturatedChain`, `YoungDiagram.natCard_saturatedChain_bot`: the saturated
   chains are as many as the standard tableaux.
 
@@ -87,10 +92,8 @@ theorem initialDiagram_def (T : SkewStandardYoungTableau inner outer) (k : ℕ) 
 @[simp]
 theorem coe_mem_initialDiagram {T : SkewStandardYoungTableau inner outer} {k : ℕ}
     (c : ↥(outer.cells \ inner.cells)) : (c : ℕ × ℕ) ∈ T.initialDiagram k ↔ (T c : ℕ) < k := by
-  have hc := Finset.mem_sdiff.mp c.property
-  simp only [YoungDiagram.mem_cells] at hc
-  rw [initialDiagram, SkewSemistandardYoungTableau.mem_splitShape, toSemistandard_apply]
-  simp [hc]
+  rw [initialDiagram, SkewSemistandardYoungTableau.mem_splitShape_of_mem_sdiff c.property,
+    toSemistandard_apply]
 
 /-- The inner diagram is contained in every initial diagram. -/
 theorem le_initialDiagram (T : SkewStandardYoungTableau inner outer) (k : ℕ) :
@@ -159,6 +162,15 @@ theorem addCell_initialDiagram (T : SkewStandardYoungTableau inner outer)
   · rintro ⟨hc, h⟩
     rw [← Fin.ext h, labeling_symm_apply_apply]
 
+/-- Raising the cutoff from `k` to `k + 1` lengthens the row containing the label `k` by one and
+leaves the other rows of the initial diagram unchanged. -/
+theorem rowLen_initialDiagram_succ (T : SkewStandardYoungTableau inner outer)
+    (k : Fin (outer.card - inner.card)) (r : ℕ) :
+    (T.initialDiagram (k + 1)).rowLen r =
+      (T.initialDiagram k).rowLen r + if r = (T.labeling.symm k).val.1 then 1 else 0 := by
+  rw [← T.addCell_initialDiagram k, (T.isAddable_initialDiagram k).rowLen_addCell]
+  grind
+
 /-- When `k` is one of the labels, the initial diagram at the cutoff `k + 1` covers the one at the
 cutoff `k` in Young's lattice. -/
 theorem initialDiagram_covBy_succ (T : SkewStandardYoungTableau inner outer) {k : ℕ}
@@ -191,14 +203,29 @@ theorem initialDiagram_botEquiv_symm (T : StandardYoungTableau outer) (i : Fin o
     ((botEquiv outer).symm T).initialDiagram i = T.initialDiagram i := by
   rw [← initialDiagram_botEquiv, Equiv.apply_symm_apply]
 
+/-- **The initial diagrams in terms of the row word.** For a standard tableau `T` of straight shape,
+row `r` of the diagram of the cells labelled below `k` has as many cells as the letter `r` has
+occurrences among the first `k` letters of the row word of `T`. -/
+theorem rowLen_initialDiagram_botEquiv_symm (T : StandardYoungTableau outer) (k r : ℕ) :
+    (((botEquiv outer).symm T).initialDiagram k).rowLen r = (T.rowWord.take k).count r := by
+  have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rcases lt_or_ge k outer.card with hk | hk
+    · rw [rowLen_initialDiagram_succ _ ⟨k, by omega⟩, ih, List.take_add_one,
+        List.getElem?_eq_getElem (by simpa using hk), coe_labeling_symm_botEquiv_symm,
+        ← YoungTableau.rowIndex_def]
+      simp [List.count_singleton, eq_comm (a := r)]
+    · rw [initialDiagram_eq_outer _ (by omega),
+        List.take_of_length_le (by rw [T.length_rowWord]; omega), T.count_rowWord]
+
 /-! ### Saturated chains -/
 
 /-- A standard skew tableau is determined by its initial diagrams. -/
 theorem initialDiagram_injective :
-    Function.Injective (initialDiagram (inner := inner) (outer := outer)) := fun T U h ↦ by
-  ext c
-  refine eq_of_forall_gt_iff fun k ↦ ?_
-  rw [← coe_mem_initialDiagram, ← coe_mem_initialDiagram, h]
+    Function.Injective (initialDiagram (inner := inner) (outer := outer)) :=
+  SkewSemistandardYoungTableau.splitShape_injective.comp toSemistandard_injective
 
 /-- Every saturated chain from `inner` to `outer` consists of the initial diagrams of a standard
 skew tableau. -/

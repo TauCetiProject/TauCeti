@@ -41,7 +41,7 @@ theorem arc_val (i : Fin 2) : (arc i).val = Equiv.swap i.castSucc i.succ := (rfl
 -- circles without evaluating the order isomorphisms between the defect sets.
 /-- The matching of four boundary points obtained by joining the defect of `arc i`
 to a fourth point. -/
-def arcMatching (i : Fin 2) : PlanarMatching 4 :=
+private def arcMatching (i : Fin 2) : PlanarMatching 4 :=
   if i = 0 then
     ⟨⟨Equiv.swap 0 1 * Equiv.swap 2 3, by decide +kernel⟩, by decide +kernel⟩
   else PlanarMatching.nested 2
@@ -49,14 +49,13 @@ def arcMatching (i : Fin 2) : PlanarMatching 4 :=
 /-- The boundary permutation pairs consecutive points for the left arc and reverses
 the four points for the right arc. -/
 @[simp]
-theorem arcMatching_val (i : Fin 2) :
+private theorem arcMatching_val (i : Fin 2) :
     (arcMatching i).val.val =
       if i = 0 then Equiv.swap 0 1 * Equiv.swap 2 3 else Fin.revPerm := by
   fin_cases i <;> decide +kernel
 
 /-- Gluing the identity above a one-arc diagram gives its boundary matching. -/
-@[simp]
-theorem arc_glue_id (i : Fin 2) :
+private theorem arc_glue_id (i : Fin 2) :
     (arc i).glue (HalfDiagram.id 1) = arcMatching i := by
   apply TLDiagram.matching_eq_of_halves
     (D := ⟨(arc i).glue (HalfDiagram.id 1), 0⟩) (E := ⟨arcMatching i, 0⟩)
@@ -66,8 +65,7 @@ theorem arc_glue_id (i : Fin 2) :
     fin_cases i <;> decide +kernel
 
 /-- Gluing the identity below a one-arc diagram gives the same boundary matching. -/
-@[simp]
-theorem id_glue_arc (i : Fin 2) :
+private theorem id_glue_arc (i : Fin 2) :
     (HalfDiagram.id 1).glue (arc i) = arcMatching i := by
   have h := TLDiagram.verticalReflect_mk_glue (arc i) (HalfDiagram.id 1) 0
   rw [arc_glue_id] at h

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Topology.VectorBundle.Smul
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Subbundles spanned by continuous local frames
@@ -72,6 +72,8 @@ instance; install it with `letI := TauCeti.subbundleTopology F V`.
 * `TauCeti.continuous_smul_subbundle`: so does fibrewise scalar multiplication.
 * `TauCeti.isInducing_totalSpaceMk_subbundle`: each fibre `V x` carries the topology induced from
   the total space of `V`.
+* `TauCeti.hasLocalSubbundleFrames_span_singleton`: the lines spanned by a nowhere vanishing
+  continuous section have continuous local frames.
 * `TauCeti.IsSubbundleFrameOn.continuousOn_coordChangeL`: the coordinate changes between the
   trivializations of two local frames are continuous on the overlap.
 * `TauCeti.vectorBundle_of_forall_mem_trivializationAtlas`: a fibre bundle structure on a family
@@ -437,6 +439,24 @@ theorem HasLocalSubbundleFrames.of_equiv {ι' : Type*} {V : Π x, Submodule 𝕜
 end Frame
 
 end Semiring
+
+section Singleton
+
+variable [Ring 𝕜] [IsDomain 𝕜] [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)]
+  [∀ x, IsTorsionFree 𝕜 (E x)]
+
+variable {F} in
+/-- **The lines spanned by a nowhere vanishing section form a subbundle**: the section itself is a
+continuous frame. -/
+theorem hasLocalSubbundleFrames_span_singleton {V : Π x, E x}
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0) :
+    HasLocalSubbundleFrames F (Fin 1) fun x ↦ 𝕜 ∙ V x :=
+  hasLocalSubbundleFrames_iff.2 fun x ↦ ⟨univ, isOpen_univ, mem_univ x, fun _ ↦ V,
+    { continuousOn _ := hV.continuousOn
+      linearIndependent {x} _ := .of_subsingleton 0 (hV₀ x)
+      span_eq _ := by rw [range_const] }⟩
+
+end Singleton
 
 section Norm
 

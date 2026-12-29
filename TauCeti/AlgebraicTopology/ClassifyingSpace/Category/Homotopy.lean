@@ -40,7 +40,9 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
   particular this holds for a category with a terminal or an initial object
   (`CategoryTheory.Limits.IsTerminal.contractibleSpace_classifyingSpace`,
   `CategoryTheory.Limits.IsInitial.contractibleSpace_classifyingSpace`). The empty category has
-  neither, and its classifying space is empty.
+  neither, and its classifying space is empty. It also holds for a preorder contracted in two steps,
+  `A ≤ L A ≥ z`, by a monotone map `L`
+  (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction`).
 
 ## References
 
@@ -250,6 +252,24 @@ theorem contractibleSpace_classifyingSpace_of_zigzag {c : C}
   rw [Functor.classifyingSpaceMap_id, Functor.classifyingSpaceMap_const, TopCat.hom_id] at hc
   have : Nonempty C := ⟨c⟩
   exact (contractible_iff_id_nullhomotopic _).2 ⟨vertex c, hc⟩
+
+/-- **Conical contraction.** Let `C` be a category with at most one arrow between any two objects,
+that is, a preorder. If there are an object `z` and a map `L` on objects, monotone for the
+existence of arrows, with arrows `A ⟶ L A` and `z ⟶ L A` for every `A`, then the classifying space
+of `C` is contractible. -/
+theorem contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction [Quiver.IsThin C]
+    (L : C → C) (z : C) (hL : ∀ A, Nonempty (A ⟶ L A)) (hz : ∀ A, Nonempty (z ⟶ L A))
+    (hmap : ∀ {A A' : C}, (A ⟶ A') → Nonempty (L A ⟶ L A')) :
+    ContractibleSpace (classifyingSpace C) :=
+  let T : C ⥤ C :=
+    { obj := L
+      map f := (hmap f).some
+      map_id _ := Subsingleton.elim _ _
+      map_comp _ _ := Subsingleton.elim _ _ }
+  let η : 𝟭 C ⟶ T := { app A := (hL A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  let ζ : (Functor.const C).obj z ⟶ T :=
+    { app A := (hz A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  contractibleSpace_classifyingSpace_of_zigzag ((Zigzag.of_hom η).trans (Zigzag.of_inv ζ))
 
 end TauCeti.CategoryTheory
 

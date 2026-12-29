@@ -1,0 +1,333 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
+
+/-!
+# The curvature of a perturbation with cylindrical ends
+
+Let `K` be a perturbation on the pair of pants `S = ℂ ∖ {0, 1}` with values in the functions on a
+manifold `M`, which is `C¹` on `S × M` and equals `H_q(t) dt` beyond some height `T₀` on each of the
+three ends `q`, for period-one `C¹` Hamiltonians `H_q`. This covers the pair-of-pants perturbation
+`TauCeti.Floer.pairOfPantsPerturbation` of the `H_q` and its perturbations over a compact part of
+`S`, such as those used to achieve transversality. Beyond the height `max T₀ 2`, `K` agrees with
+the pair-of-pants perturbation, whose curvature vanishes there. So the curvature `R_K` is supported
+over a compact part of `S`. Along a continuous map it is therefore integrable, and its integral is
+bounded, uniformly over all maps `u : S → M` with values in a given compact set. Without a sign
+condition on `K` this is what bounds the energy of the solutions of the Floer equation in terms of
+their asymptotic orbits.
+
+The module `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore` bounds the curvature of
+families of perturbations of the pair-of-pants perturbation which are supported where it vanishes.
+Here `K` may differ from the pair-of-pants perturbation up to any height, also where both are
+nonzero, and it need not be smooth at the punctures.
+
+## Main results
+
+* `TauCeti.Floer.eq_pairOfPantsPerturbation_of_notMem_truncation`: beyond `max T₀ 2`, `K` is the
+  pair-of-pants perturbation of its end Hamiltonians.
+
+In the namespace `TauCeti.SmoothTwoForm`:
+
+* `hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm`: the curvature vanishes far out on the
+  ends.
+* `IsNondegenerate.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm`: the curvature is
+  integrable over `S` along a continuous map.
+* `IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`: the
+  uniform bound on the integrated curvature, over the maps with values in a compact set.
+* `IsNondegenerate.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm`: the
+  integrated curvature converges along maps which converge almost everywhere on `S`.
+
+The namespace `TauCeti.SymplecticForm` has the integrability and the uniform bound for a symplectic
+vector space, which are the case of a constant form.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, Section 8.1, on the
+  curvature of Hamiltonian perturbations and the resulting energy bounds.
+-/
+
+public section
+
+open Set Function MeasureTheory Manifold Filter TauCeti.ThricePuncturedSphere
+open scoped Topology ENNReal
+
+namespace TauCeti
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+
+omit [TopologicalSpace M] in
+/-- A perturbation which is `H_q(t) dt` beyond the height `T₀` on every end `q` agrees, at the
+points of `S` off the truncation `S_R`, `R ≥ max T₀ 2`, with the pair-of-pants perturbation built
+from the `H_q`. -/
+theorem Floer.eq_pairOfPantsPerturbation_of_notMem_truncation
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w) {R : ℝ} (hR : max T₀ 2 ≤ R)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzR : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation R) :
+    K (Complex.equivRealProdCLM.symm z) =
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) := by
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzR
+  exact eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH q) (hR.trans hq.le)
+
+namespace SmoothTwoForm
+
+open Floer
+
+variable [IsManifold I (⊤ : ℕ∞) M]
+
+/-- **The curvature vanishes on the cylindrical parts of the ends.** The curvature of a
+perturbation which is `H_q(t) dt` beyond the height `T₀` on every end `q` vanishes at the points of
+`S` off the truncation at height `max T₀ 2`. -/
+theorem hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (ω : SmoothTwoForm I M)
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {z : ℝ × ℝ}
+    (hz : z ∈ thricePuncturedSphereReal)
+    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) (x : M) :
+    ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
+  have hev : ∀ᶠ w in 𝓝 z, K (Complex.equivRealProdCLM.symm w) =
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm w) := by
+    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
+      (isCompact_preimage_truncation (max T₀ 2)).isClosed.isOpen_compl.mem_nhds hzT] with w hw hwT
+    exact eq_pairOfPantsPerturbation_of_notMem_truncation hKH le_rfl hw hwT
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+  rw [ω.hamiltonianCurvature_congr_of_eventuallyEq
+    (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw]) (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw])]
+  exact ω.hamiltonianCurvature_pairOfPantsPerturbation_eq_zero_of_two_lt hH hHs
+    (mem_thricePuncturedSphereReal_iff.1 hz) ((le_max_right _ _).trans_lt hq) x
+
+omit [IsManifold I (⊤ : ℕ∞) M] in
+/-- A perturbation which is `C¹` on `S × M`, cut off beyond the height `T` on every end, is `C¹` on
+the whole plane. -/
+private theorem contMDiff_truncationCutoff_mul
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+        (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) (T : ℝ) (v : ℂ) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+      (uncurry fun z x ↦ truncationCutoff T z * K (Complex.equivRealProdCLM.symm z) x v) :=
+  ContMDiffOn.contMDiff_smul_fst_of_tsupport_subset
+    (g := uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
+    (fun p hp ↦ (hK p.1 hp.1 p.2 v).contMDiffWithinAt) isOpen_thricePuncturedSphereReal
+    (contDiff_truncationCutoff T).contMDiff.contMDiffOn
+    fun _ h ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff h
+
+/-- Over the truncation `S_T`, cutting a perturbation off beyond the height `T + 1` does not change
+its curvature. -/
+private theorem hamiltonianCurvature_truncationCutoff_mul (ω : SmoothTwoForm I M) {T : ℝ}
+    {z : ℝ × ℝ} (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T) :
+    ω.hamiltonianCurvature
+        (fun z x ↦ truncationCutoff (T + 1) z * K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ truncationCutoff (T + 1) z * K (Complex.equivRealProdCLM.symm z) x Complex.I) z =
+      ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z := by
+  -- Near the points of `S_T` the cutoff is `1`.
+  have hz' := mem_preimage_truncation_iff.1 hz
+  have h1 := truncationCutoff_eventuallyEq_one_of_forall_lt hz'.1
+    fun q ↦ (hz'.2 q).trans_lt (lt_add_one T)
+  exact ω.hamiltonianCurvature_congr_of_eventuallyEq
+    (h1.mono fun w hw ↦ funext fun x ↦ (congrArg (· * _) hw).trans (one_mul _))
+    (h1.mono fun w hw ↦ funext fun x ↦ (congrArg (· * _) hw).trans (one_mul _))
+
+namespace IsNondegenerate
+
+variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
+
+/-- **The curvature is integrable over the pair of pants**, along a map which is continuous on `S`,
+for a `C¹` perturbation which is `H_q(t) dt` beyond some height on every end `q`. -/
+theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (hω : ω.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+        (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {u : ℝ × ℝ → M}
+    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      thricePuncturedSphereReal :=
+  (((hω.continuousOn_hamiltonianCurvature_comp isOpen_thricePuncturedSphereReal
+    (fun z hz x ↦ hK z hz x 1) (fun z hz x ↦ hK z hz x Complex.I) hu).mono
+      (preimage_truncation_subset_thricePuncturedSphereReal (max T₀ 2))).integrableOn_compact
+        (isCompact_preimage_truncation _)).of_forall_sdiff_eq_zero
+    isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
+      ω.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm hKH hH hHs hz.1 hz.2 (u z)
+
+/-- **The integrated curvature is uniformly bounded.** Let `K` be a `C¹` perturbation, with values
+in the functions on a manifold `M`, which is `H_q(t) dt` beyond some height on every end `q`, and
+let `Q` be a compact subset of `M`. The integral over `S` of its curvature along a map `u : S → M`
+with values in `Q` is bounded by a constant which does not depend on `u`. If `M` is compact, `Q` can
+be all of `M`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    (hω : ω.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+        (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {Q : Set M}
+    (hQ : IsCompact Q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ × ℝ → M, MapsTo u thricePuncturedSphereReal Q →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
+  -- Cut `K` off beyond the height `T + 1`, where `R_K` vanishes: this changes nothing over `S_T`.
+  set T := max T₀ 2
+  set χ := truncationCutoff (T + 1)
+  have hcut (v : ℂ) : ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun p : (ℝ × (ℝ × ℝ)) × M ↦ χ p.1.2 * K (Complex.equivRealProdCLM.symm p.1.2) p.2 v) :=
+    (contMDiff_truncationCutoff_mul hK (T + 1) v).comp (contMDiff_fst.snd.prodMk contMDiff_snd)
+  have hoff (v : ℂ) (z : ℝ × ℝ)
+      (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (T + 1 + 1)) :
+      (fun x ↦ χ z * K (Complex.equivRealProdCLM.symm z) x v) = 0 := by
+    funext x
+    simp [χ, truncationCutoff_eq_zero_of_notMem hz]
+  obtain ⟨C, hC, hbound⟩ := hω.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact
+    (Ks := fun _ : ℝ ↦ fun z x ↦ χ z * K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun _ : ℝ ↦ fun z x ↦ χ z * K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hcut 1) (hcut Complex.I) (isCompact_singleton (x := 0))
+    (isCompact_preimage_truncation (T + 1 + 1)) hQ (fun _ _ ↦ hoff 1)
+    (fun _ _ ↦ hoff Complex.I)
+  refine ⟨C, hC, fun u hu ↦ ?_⟩
+  rw [setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := T) fun z hz q hq ↦
+      ω.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm hKH hH hHs hz
+        (fun h ↦ hq.not_ge ((mem_preimage_truncation_iff.1 h).2 q)) (u z),
+    ← ENNReal.ofReal_le_ofReal_iff hC, ← Real.eNorm_eq_ofReal_abs]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans <| (setLIntegral_congr_fun
+    (isCompact_preimage_truncation T).measurableSet fun z hz ↦ ?_).trans_le <|
+      (setLIntegral_le_lintegral _ _).trans (hbound 0 rfl u fun z hz ↦
+        hu (preimage_truncation_subset_thricePuncturedSphereReal _ hz))
+  rw [ω.hamiltonianCurvature_truncationCutoff_mul hz]
+
+/-- **The integrated curvature is continuous under pointwise convergence.** Let `K` be a `C¹`
+perturbation, with values in the functions on a compact manifold `M`, which is `H_q(t) dt` beyond
+some height on every end `q`. If maps `u i`, continuous on `S`, converge to `v` at almost every
+point of `S`, then the integrals over `S` of the curvature of `K` along the `u i` converge to the
+integral along `v`. In particular bubbling at finitely many points does not affect the limit. -/
+theorem tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm [CompactSpace M]
+    (hω : ω.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+        (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] {u : ι → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ i, ContinuousOn (u i) thricePuncturedSphereReal)
+    (huv : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
+      Tendsto (fun i ↦ u i z) l (𝓝 (v z))) :
+    Tendsto (fun i ↦ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u i z)) l
+      (𝓝 (∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z))) := by
+  set T := max T₀ 2
+  have hT := isCompact_preimage_truncation T
+  have hTS := preimage_truncation_subset_thricePuncturedSphereReal T
+  -- Over `S_T`, where all the curvature is, `R_K` is the curvature of `K` cut off beyond the height
+  -- `T + 1`, which is jointly continuous, and so bounded over the compact set `S_T × M`.
+  have hcut (w : ℂ) : ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (0 + 1)
+      (fun p : (ℝ × (ℝ × ℝ)) × M ↦
+        truncationCutoff (T + 1) p.1.2 * K (Complex.equivRealProdCLM.symm p.1.2) p.2 w) := by
+    rw [zero_add]
+    exact (contMDiff_truncationCutoff_mul hK (T + 1) w).comp
+      (contMDiff_fst.snd.prodMk contMDiff_snd)
+  have hcont := (hω.contMDiff_hamiltonianCurvature_family (by simp)
+    (Ks := fun _ : ℝ ↦ fun z x ↦
+      truncationCutoff (T + 1) z * K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun _ : ℝ ↦ fun z x ↦
+      truncationCutoff (T + 1) z * K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hcut 1) (hcut Complex.I)).continuous.comp
+      ((continuous_const (y := (0 : ℝ))).prodMk continuous_fst |>.prodMk
+        (continuous_snd (X := ℝ × ℝ) (Y := M)))
+  obtain ⟨C, hC⟩ := (hT.prod isCompact_univ).exists_bound_of_continuousOn hcont.continuousOn
+  simp only [setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := T)
+    fun _ hz q hq ↦ ω.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm hKH hH hHs hz
+      (fun h ↦ hq.not_ge ((mem_preimage_truncation_iff.1 h).2 q)) _]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) (.of_forall fun i ↦
+    ((hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hK hKH hH hHs
+      (hu i)).mono_set hTS).aestronglyMeasurable) (.of_forall fun i ↦
+    ae_restrict_of_forall_mem hT.measurableSet fun _ hz ↦ ?_)
+    (integrableOn_const hT.measure_lt_top.ne) ?_
+  · rw [← ω.hamiltonianCurvature_truncationCutoff_mul hz]
+    exact hC (_, u i _) ⟨hz, mem_univ _⟩
+  · filter_upwards [ae_restrict_of_ae_restrict_of_subset hTS huv,
+      ae_restrict_mem hT.measurableSet] with z hz hzT
+    simp only [← ω.hamiltonianCurvature_truncationCutoff_mul hzT]
+    exact (hcont.tendsto (z, v z)).comp (tendsto_const_nhds.prodMk_nhds hz)
+
+end IsNondegenerate
+
+end SmoothTwoForm
+
+/-! ### Targets in a symplectic vector space -/
+
+namespace SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+
+/-- **The curvature is integrable over the pair of pants**, along a map to a symplectic vector space
+which is continuous on `S`, for a `C¹` perturbation which is `H_q(t) dt` beyond some height on every
+end `q`. -/
+theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (ω : SymplecticForm V)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
+      ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) {u : ℝ × ℝ → V}
+    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      thricePuncturedSphereReal := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ contMDiffAt_prod_modelWithCornersSelf_iff.2 (hK z hz x v).contMDiffAt) hKH hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hu
+
+/-- **The integrated curvature is uniformly bounded over a compact set.** Let `K` be a `C¹`
+perturbation, with values in the functions on a symplectic vector space `V`, which is `H_q(t) dt`
+beyond some height on every end `q`, and let `Q` be a compact subset of `V`. The integral over `S`
+of its curvature along a map `u : S → V` with values in `Q` is bounded by a constant which does not
+depend on `u`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    (ω : SymplecticForm V)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
+      ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {Q : Set V} (hQ : IsCompact Q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ × ℝ → V, MapsTo u thricePuncturedSphereReal Q →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ contMDiffAt_prod_modelWithCornersSelf_iff.2 (hK z hz x v).contMDiffAt) hKH hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hQ
+
+end SymplecticForm
+
+end TauCeti

@@ -35,6 +35,8 @@ These are the two kinds of edges carrying the merge and split maps of the Khovan
   edge the number of circles changes by exactly one.
 * `TauCeti.OrientedPDCode.negativeCrossingCount_mod_two_congr_toPDCode`: two oriented PD-codes
   sharing the same underlying planar PD-code have the same number of negative crossings modulo `2`.
+* `TauCeti.OrientedPDCode.four_dvd_writhe_sub_of_toPDCode_eq`: two orientations of the same planar
+  PD-code have writhes congruent modulo `4`.
 * `TauCeti.OrientedPDCode.card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two` and
   `TauCeti.OrientedPDCode.neg_one_pow_card_false_add_negativeCrossingCount`: parity of
   `|S(s)| + n₋ + k(s)` and the resulting normalization-sign identity on a planar oriented PD-code.
@@ -456,6 +458,20 @@ theorem negativeCrossingCount_mod_two_congr_toPDCode {n : ℕ} {D₁ D₂ : Orie
       D₂.toPDCode.stateLoopCount (fun _ ↦ true) := by rw [h]
   have hcomp : D₁.componentCount = D₂.componentCount := congrArg PDCode.componentCount h
   simp only [Bool.true_eq_false, filter_false, card_empty, zero_add] at h₁ h₂
+  omega
+
+/-- Two oriented PD-codes sharing the same underlying planar PD-code have writhes congruent
+modulo `4`. -/
+theorem four_dvd_writhe_sub_of_toPDCode_eq {n : ℕ} {D₁ D₂ : OrientedPDCode n}
+    (hD₁ : D₁.toPDCode.IsPlanar) (h : D₁.toPDCode = D₂.toPDCode) :
+    (4 : ℤ) ∣ D₂.writhe - D₁.writhe := by
+  have hmod := negativeCrossingCount_mod_two_congr_toPDCode hD₁ h
+  have hcount₁ := D₁.positiveCrossingCount_add_negativeCrossingCount
+  have hcount₂ := D₂.positiveCrossingCount_add_negativeCrossingCount
+  have hwrithe₁ := D₁.writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
+  have hwrithe₂ := D₂.writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
+  refine ⟨(D₁.negativeCrossingCount / 2 : ℤ) -
+    (D₂.negativeCrossingCount / 2 : ℤ), ?_⟩
   omega
 
 /-- For a planar oriented PD-code `D`, the normalization sign `(-1) ^ (|S(s)| + n₋)` equals

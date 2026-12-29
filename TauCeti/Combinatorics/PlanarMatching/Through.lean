@@ -17,6 +17,8 @@ An arc within a boundary keeps its partner, while a through strand becomes a def
 The number of defects is the number of through strands, independent of the stored circles.
 It is invariant under both reflections of a diagram, left to right and upside down.
 These cuts provide the boundary data for the through-strand factorization and refined count.
+Cutting also bounds the position of an innermost arc: a matching of `n + 1 + (n + 1)` points joins
+some point `i ≤ n` to `i + 1` (`TauCeti.PlanarMatching.exists_fin_val_apply_eq_add_one`).
 
 The top half is read left to right, so it is obtained by cutting the bottom of the vertically
 reflected diagram. In the cyclic boundary numbering, partners of bottom through endpoints
@@ -123,6 +125,19 @@ theorem bottomHalf_apply (D : TLDiagram n m) (i : Fin n) :
 theorem bottomHalf_apply_eq_self_iff (D : TLDiagram n m) (i : Fin n) :
     D.bottomHalf.val i = i ↔ n ≤ (D.matching.val.val (i.castAdd m) : ℕ) :=
   D.bottomPartner_eq_self_iff i
+
+/-- If every bottom point of `D` lies on a through strand, each of them is joined to a top point. -/
+theorem exists_rowMatching_val_inl_eq_inr {D : TLDiagram n m} (h : D.through = n)
+    (i : Fin n) : ∃ j, D.rowMatching.val (.inl i) = .inr j := by
+  have hi := (D.bottomHalf_apply_eq_self_iff i).mp (by
+    rw [HalfDiagram.val_eq_one_iff.mpr h, Equiv.Perm.one_apply])
+  rcases hD : D.rowMatching.val (.inl i) with i' | j
+  · have he := congrArg Fin.val (D.finSumFinRevEquiv_rowMatching_val (.inl i))
+    have hc : finSumFinRevEquiv n m (n + m) rfl (.inl i) = i.castAdd m := Fin.ext (by simp)
+    rw [hD, finSumFinRevEquiv_inl_val, hc] at he
+    have := i'.isLt
+    omega
+  · exact ⟨j, rfl⟩
 
 /-- A cap keeps its partner when the diagram is cut. -/
 theorem castAdd_bottomHalf_apply (D : TLDiagram n m) (i : Fin n)
@@ -377,4 +392,21 @@ example :
     decide
 
 end TLDiagram
+
+/-- A planar matching of `n + 1 + (n + 1)` points joins some point `i ≤ n` to `i + 1`. This refines
+`TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`, which does not bound `i`. The matching is
+read as a diagram with `n + 2` points on the bottom and `n` on the top: not all of the bottom points
+lie on through strands, so its bottom half has an innermost cap. -/
+theorem PlanarMatching.exists_fin_val_apply_eq_add_one {n : ℕ}
+    (x : PlanarMatching (n + 1 + (n + 1))) :
+    ∃ i : Fin (n + 1), (x.val.val ⟨i, by omega⟩ : ℕ) = i + 1 := by
+  let D : TLDiagram (n + 2) n := ⟨x.cast (by omega), 0⟩
+  obtain ⟨c, hc⟩ := D.bottomHalf.exists_apply_castSucc_eq_succ
+    (by have := D.through_le_top; omega)
+  have hlt := not_le.1 ((D.bottomHalf_apply_eq_self_iff c.castSucc).not.1
+    (hc.trans_ne Fin.castSucc_lt_succ.ne'))
+  have h := congrArg Fin.val (D.castAdd_bottomHalf_apply c.castSucc hlt)
+  rw [hc, Fin.val_castAdd, Fin.val_succ] at h
+  exact ⟨c, (h.trans (PlanarMatching.coe_cast_val_apply_mk ..)).symm⟩
+
 end TauCeti

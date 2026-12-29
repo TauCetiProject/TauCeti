@@ -39,6 +39,9 @@ finitely many maps the images of a point of an attractor under all words are den
 (`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
 attractor are pairwise disjoint, then a set of extended diameter less than `δ` meets the attractor
 inside one image (`TauCeti.IFS.IsAttractor.exists_inter_subset_image`).
+A map that semiconjugates the maps of one system to those of another semiconjugates the composites
+along words (`TauCeti.IFS.semiconj_wordMap`); if it is continuous and every map of the second system
+is reached, it sends attractors to attractors (`TauCeti.IFS.IsAttractor.image`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -174,6 +177,11 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- Splitting a word after `m` letters splits its composite. -/
+theorem wordMap_take_wordMap_drop (m : ℕ) (w : List ι) (x : X) :
+    F.wordMap (w.take m) (F.wordMap (w.drop m) x) = F.wordMap w x := by
+  rw [← Function.comp_apply (f := F.wordMap _), ← wordMap_append, List.take_append_drop]
+
 /-- A set preserved by every map of the system is preserved by every word. -/
 theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
     MapsTo (F.wordMap w) s s := by
@@ -186,6 +194,22 @@ theorem wordMap_injective (hF : ∀ i, Injective (F i)) (w : List ι) : Injectiv
   induction w with
   | nil => exact injective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
+/-- If every map of the system is surjective, so is the composite along every word. -/
+theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
+    Surjective (F.wordMap w) := by
+  induction w with
+  | nil => exact surjective_id
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
+/-- If `σ` semiconjugates each map `F i` to `G (π i)`, then it semiconjugates the composite of `F`
+along a word `w` to that of `G` along the word `π w`. -/
+theorem semiconj_wordMap {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) (w : List ι) :
+    Semiconj σ (F.wordMap w) (G.wordMap (w.map π)) := by
+  induction w with
+  | nil => exact Semiconj.id_right
+  | cons i w ih => simpa only [List.map_cons, wordMap_cons] using (h i).comp_right ih
 
 /-- A fixed point of a map is fixed by every constant word in that map. -/
 theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
@@ -327,6 +351,18 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
+
+/-- Let `σ` semiconjugate each map `F i` to `G (π i)`, where `π` is surjective. If `σ` is continuous
+on an attractor `K` of `F`, then `σ '' K` is an attractor of `G`. -/
+protected theorem image {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (hK : F.IsAttractor K) (hσ : ContinuousOn σ K) (hπ : Surjective π)
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) : G.IsAttractor (σ '' K) where
+  isCompact := hK.isCompact.image_of_continuousOn hσ
+  nonempty := hK.nonempty.image σ
+  iUnion_image_eq := by
+    conv_rhs => rw [← hK.iUnion_image_eq, image_iUnion]
+    rw [← hπ.iUnion_comp]
+    exact iUnion_congr fun i ↦ ((h i).set_image K).symm
 
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
 then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/

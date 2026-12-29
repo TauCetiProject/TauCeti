@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Triangular
@@ -48,7 +49,9 @@ The argument only uses that `φ` is a morphism of coalgebras with `φ 1 = 1`
 (`apply_eq_algebraMap_counit_of_map_one_of_groupLikeSetSpan_eq_top` in the same namespace).
 Unlike the statement for reduced groups with unipotent points in
 `TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable`, it holds over every field and assumes
-neither reducedness nor finite type of `G`.
+neither reducedness nor finite type of `G`. Hence two homomorphisms `u` and `s` from a
+diagonalizable group that agree modulo a central unipotent subgroup are equal, because their ratio
+`u s⁻¹` is a homomorphism to that subgroup.
 
 ## Main declarations
 
@@ -62,6 +65,8 @@ In the `TauCeti.unipotentCommHopfAlgProperty` namespace:
 * `apply_eq_algebraMap_counit_of_map_one_of_groupLikeSetSpan_eq_top` and
   `bialgHom_eq_unit_comp_counit_of_groupLikeSetSpan_eq_top`: homomorphisms from a diagonalizable
   group to a unipotent group are trivial.
+* `eq_of_mul_inv_mem_quotientPointsSubgroup_of_isCentral`: homomorphisms from a diagonalizable group
+  that agree modulo a central unipotent subgroup are equal.
 
 ## References
 
@@ -70,6 +75,7 @@ In the `TauCeti.unipotentCommHopfAlgProperty` namespace:
 
 public section
 
+open WithConv
 open scoped TensorProduct
 
 namespace TauCeti
@@ -172,5 +178,44 @@ theorem bialgHom_eq_unit_comp_counit_of_groupLikeSetSpan_eq_top {K : Type w} [Ri
       (map_one φ) c
 
 end unipotentCommHopfAlgProperty
+
+/-- **Homomorphisms from a diagonalizable group that agree modulo a central unipotent subgroup are
+equal.** Here `F` cuts out the central unipotent subgroup, and `u` and `s` are homomorphisms from
+the group of `B`, regarded as points with values in `B`. -/
+theorem unipotentCommHopfAlgProperty.eq_of_mul_inv_mem_quotientPointsSubgroup_of_isCentral
+    {Q : _root_.CommHopfAlgCat.{v} k} {F : HopfIdeal k Q}
+    (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient Q F)) (hF : F.IsCentral)
+    {B : Type w} [CommRing B] [Bialgebra k B]
+    (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : Q →ₐc[k] B)
+    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+      CommHopfAlgCat.quotientPointsSubgroup Q F (CommAlgCat.of k B)) : u = s := by
+  let n : WithConv (Q →ₐ[k] B) := toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹
+  have hc : HopfAlgebra.IsCentralPoint n :=
+    CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup Q F hF (CommAlgCat.of k B) h
+  -- As `n` is central, it is a homomorphism.
+  have hcomul : AlgHom.mapValue (Bialgebra.comulAlgHom k B) n =
+      AlgHom.mapValue Algebra.TensorProduct.includeLeft n *
+        AlgHom.mapValue Algebra.TensorProduct.includeRight n := by
+    rw [BialgHom.mapValue_comulAlgHom_mul_inv, ← (hc.commute_mapValue _ _).eq,
+      mul_inv_cancel_right]
+  let ν : Q →ₐc[k] B := .ofAlgHom n.ofConv
+    (WithConv.toConv_injective (by
+      rw [Bialgebra.toConv_counitAlgHom, ← BialgHom.mapValue_counitAlgHom_mul_inv u s,
+        AlgHom.mapValue_apply]))
+    (WithConv.toConv_injective (by
+      rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+        Algebra.TensorProduct.map_comp_includeRight]
+      simpa only [AlgHom.mapValue_apply] using hcomul.symm))
+  have hν : F.toIdeal ≤ RingHom.ker ν.toAlgHom.toRingHom := fun x hx ↦
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff Q F _ _).mp h x hx
+  -- A homomorphism from a diagonalizable group to a unipotent group is trivial.
+  have htriv := hU.bialgHom_eq_unit_comp_counit_of_groupLikeSetSpan_eq_top hB
+    (Bialgebra.Quotient.liftBialgHom F.toIdeal ν hν)
+  have hn : n = 1 := by
+    apply WithConv.ofConv_injective
+    ext x
+    have hx := DFunLike.congr_fun htriv (Ideal.Quotient.mk F.toIdeal x)
+    simpa [ν] using hx
+  exact BialgHom.coe_toAlgHom_injective (WithConv.toConv_injective (mul_inv_eq_one.mp hn))
 
 end TauCeti

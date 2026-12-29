@@ -21,12 +21,13 @@ of the zero section, which does not meet the normal set of `f`: no `η ∈ Γ` a
 `TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback`).
 
 This file proves that the pullback is continuous for the normal topologies of Hörmander's spaces
-on the manifolds (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`):
+on the manifolds, for distributions with values in a field `𝕜` between `ℝ` and `ℂ`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`):
 
-`f^* : 𝓓'_Γ(Y) →L[ℝ] 𝓓'_{f^* Γ}(X)`.
+`f^* : 𝓓'_Γ(Y) →L[𝕜] 𝓓'_{f^* Γ}(X)`.
 
 This is the manifold version of the continuity of the pullback in the normal topology (Brouder,
-Dang and Hélein, Theorem 6.3; `TauCeti.WaveFrontSpace.pullbackCLM` on open subsets of Euclidean
+Dang and Hélein, Proposition 5.1; `TauCeti.WaveFrontSpace.pullbackCLM` on open subsets of Euclidean
 spaces), and the continuous form of Hörmander's Theorem 8.2.4 on a manifold.
 
 ## The argument
@@ -52,7 +53,7 @@ hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the
 ## Main declarations
 
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`: the pullback
-  `𝓓'_Γ(Y) →L[ℝ] 𝓓'_{f^* Γ}(X)`, with
+  `𝓓'_Γ(Y) →L[𝕜] 𝓓'_{f^* Γ}(X)`, with
   `TauCeti.BundleDistribution.ScalarWaveFrontSpace.toFunctional_pullbackCLM`.
 
 ## References
@@ -62,7 +63,7 @@ hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the
   on `𝓓'_Γ`) and §8.2 after it (the pullback on a manifold).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -79,6 +80,7 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleDistribution.ScalarWaveFrontSpace
 
@@ -92,7 +94,7 @@ variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 include hN in
 /-- The pullback of the elements of `𝓓'_Γ(Y)`, as a linear map into `𝓓'_{f^* Γ}(X)`. -/
 private def pullbackₗ :
-    ScalarWaveFrontSpace Γ →ₗ[ℝ] ScalarWaveFrontSpace (f.covectorPullback Γ) where
+    ScalarWaveFrontSpace 𝕜 Γ →ₗ[𝕜] ScalarWaveFrontSpace 𝕜 (f.covectorPullback Γ) where
   toFun u := BundleTest.ChartWaveFrontSpace.mk
     (BundleDistribution.pullback u.toFunctional f fun p hp ↦
       hN p (u.waveFrontSet_toFunctional_subset hp))
@@ -108,12 +110,12 @@ private def pullbackₗ :
 include hΓ hcone hΓ0 hN in
 /-- **Continuity of the pullback in the normal topology.** Let `Γ` be a cone of nonzero covectors
 of `Y`, closed in the complement of the zero section, which does not meet the normal set of `f`.
-Then the pullback `f^* T` (`TauCeti.BundleDistribution.pullback`) is a continuous linear map from
-`𝓓'_Γ(Y)` to `𝓓'_{f^* Γ}(X)`, for the normal topologies. -/
-def pullbackCLM : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace (f.covectorPullback Γ) :=
+Then the pullback `f^* T` (`TauCeti.BundleDistribution.pullback`) is a continuous `𝕜`-linear map
+from `𝓓'_Γ(Y)` to `𝓓'_{f^* Γ}(X)`, for the normal topologies. -/
+def pullbackCLM : ScalarWaveFrontSpace 𝕜 Γ →L[𝕜] ScalarWaveFrontSpace 𝕜 (f.covectorPullback Γ) :=
   ⟨pullbackₗ hN, BundleTest.ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM
     fun α z hz ↦ by
-    obtain ⟨B, hzB, hB, hformula⟩ := exists_restrictCLM_chartReading_pullback (f := f) α hz
+    obtain ⟨B, hzB, hB, hformula⟩ := exists_restrictCLM_chartReading_pullback (f := f) (𝕜 := 𝕜) α hz
     -- The Euclidean pullback along `g = c_β ∘ f ∘ c_α⁻¹` on `B`, for `β = f (c_α⁻¹ z)`.
     let P := TauCeti.WaveFrontSpace.pullbackCLM (Ω := B)
       (scalarDensityChart J (f ((scalarDensityChart I α).symm z)) ∘ f ∘
@@ -138,7 +140,7 @@ def pullbackCLM : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace (f.cove
 
 include hΓ hcone hΓ0 hN in
 @[simp]
-theorem toFunctional_pullbackCLM (u : ScalarWaveFrontSpace Γ) :
+theorem toFunctional_pullbackCLM (u : ScalarWaveFrontSpace 𝕜 Γ) :
     (pullbackCLM hΓ hcone hΓ0 hN u).toFunctional =
       BundleDistribution.pullback u.toFunctional f fun p hp ↦
         hN p (u.waveFrontSet_toFunctional_subset hp) :=

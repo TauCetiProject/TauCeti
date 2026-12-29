@@ -31,11 +31,11 @@ its base change to `𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Modules.isBaseChange_
   point of `X`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections_primeIdealOf`: the same,
   starting from a point of `V`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_basis_sections`: the
+  rank computed from a basis of the sections over an affine open;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff`: a condition
   on the rank of `E` can be checked on the sections of `E` over affine opens;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_stalk` and
-  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.free_stalk`: `E_x` is finite and free over
-  `𝒪_{X,x}`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.free_stalk`: `E_x` is free over `𝒪_{X,x}`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finrank_stalk`: its rank is `E.rank x`.
 -/
 
@@ -95,17 +95,9 @@ private lemma exists_isBaseChange_germₗ :
   obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property V hV
   exact ⟨V, ⟨x, hxV⟩, hV, rfl, ‹_›, ‹_›, E.obj.isBaseChange_germₗ ⟨x, hxV⟩ hV⟩
 
-/-! The general statements used for the next two instances are about `SheafOfModules.stalkModule`.
-It agrees by definition with `Scheme.Modules.stalkModule`: both are the module structure on the
-stalk of the underlying presheaf of modules. -/
-
-/-- The stalk of a finite locally free sheaf is a finitely generated module over the local
-ring. -/
-instance finite_stalk : Module.Finite (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
-  SheafOfModules.finite_stalk_of_isFiniteLocallyFree (R := X.sheaf) E.property x
-
 /-- The stalk of a finite locally free sheaf is a free module over the local ring. -/
 instance free_stalk : Module.Free (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
+  -- The sheaf and scheme module structures both come from the underlying presheaf of modules.
   SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := X.sheaf) E.property x
 
 /-- The stalk of a finite locally free sheaf `E` at `x` is free of rank `E.rank x` over the local
@@ -120,6 +112,13 @@ theorem finrank_stalk :
   have := Module.rankAtStalk_isBaseChange hb (IsLocalRing.closedPoint _)
   rw [Module.rankAtStalk_eq_finrank_of_free, hp, rankAtStalk_sections_primeIdealOf E hV] at this
   exact this
+
+variable {x} in
+/-- If the sections of `E` over an affine open `V` have a basis over `Γ(X, V)`, then the rank of `E`
+at every point of `V` is the number of elements of the basis, which is finite if `V` is nonempty. -/
+theorem rank_apply_eq_natCard_of_basis_sections {V : X.Opens} (hV : IsAffineOpen V) (hx : x ∈ V)
+    {ι : Type*} (b : Module.Basis ι Γ(X, V) Γ(E.obj, V)) : E.rank x = Nat.card ι :=
+  (E.finrank_stalk x).symm.trans (E.obj.finrank_stalk_of_basis ⟨x, hx⟩ hV b)
 
 end FiniteLocallyFreeSheaf
 

@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Semigroups.Orbit.Estimates
 /-! # Orbit estimates and fixed vectors of semigroups
 
 This file develops orbit increments, fixed-vector algebra, and norm estimates at nonnegative
-times. The contraction subclass also preserves norms before an orbit returns to its start.
+times. The contraction subclass has nonincreasing orbit norms and preserves norms before an orbit
+returns to its start.
 -/
 
 public section
@@ -144,6 +145,14 @@ theorem norm_apply_le (S : ContractionSemigroup X) (t : ℝ≥0) (x : X) :
   ‖S t x‖ ≤ ‖S t‖ * ‖x‖ := (S t).le_opNorm x
   _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (S.contracting t) (norm_nonneg x)
   _ = ‖x‖ := one_mul _
+
+/-- The norm of an orbit of a contraction semigroup is nonincreasing in time. -/
+theorem antitone_norm_apply (S : ContractionSemigroup X) (x : X) : Antitone fun t ↦ ‖S t x‖ := by
+  intro s t hst
+  obtain ⟨r, rfl⟩ := exists_add_of_le hst
+  dsimp only
+  rw [add_comm, ← toStronglyContinuousSemigroup_apply, StronglyContinuousSemigroup.map_add_apply]
+  exact S.norm_apply_le r (S s x)
 
 /-- The norm bound controls the separation of two orbits at a fixed time. -/
 theorem norm_orbit_sub_le (S : ContractionSemigroup X) (t : ℝ≥0) (x y : X) :

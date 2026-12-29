@@ -58,13 +58,17 @@ private theorem dist_children_ge {x : ℕ → E} {δ : ℝ}
     dsimp [k]
     exact lt_of_lt_of_le (Nat.sub_lt hk (by omega)) hi.1
 
-/-- Separation of the initial and tail convex hulls by `δ` forces every binary-tree
-average jump to have norm at least `δ / 2`, at every leaf and every time before the depth. -/
-theorem le_norm_treeAverage_succ_sub_of_separated_convexHulls {x : ℕ → E} {δ : ℝ}
+/-- Each parent average is the midpoint of the given child average and another
+next-level average at distance at least `δ` from it, provided the initial and tail
+convex hulls are separated by `δ`. -/
+theorem exists_treeAverage_eq_midpoint_of_separated_convexHulls {x : ℕ → E} {δ : ℝ}
     (hsep : ∀ k a, a ∈ convexHull ℝ (x '' Iic k) →
       ∀ b, b ∈ convexHull ℝ (x '' Ioi k) → δ ≤ dist a b)
     {n j : ℕ} (hj : j < n) (ω : Fin (2 ^ n)) :
-    δ / 2 ≤ ‖treeAverage x 2 n (j + 1) ω - treeAverage x 2 n j ω‖ := by
+    ∃ ω' : Fin (2 ^ n),
+      treeAverage x 2 n j ω =
+        midpoint ℝ (treeAverage x 2 n (j + 1) ω) (treeAverage x 2 n (j + 1) ω') ∧
+      δ ≤ dist (treeAverage x 2 n (j + 1) ω) (treeAverage x 2 n (j + 1) ω') := by
   let m := 2 ^ (n - (j + 1))
   let q := ω.val / 2 ^ (n - j)
   have hm : 0 < m := by dsimp [m]; positivity
@@ -91,14 +95,21 @@ theorem le_norm_treeAverage_succ_sub_of_separated_convexHulls {x : ℕ → E} {�
     rcases hcases with h | h
     · exact Or.inl (treeAverage_eq_of_div_eq x 2 n (j + 1) (h.trans h₀.symm))
     · exact Or.inr (treeAverage_eq_of_div_eq x 2 n (j + 1) (h.trans h₁.symm))
-  rw [hparent, ← dist_eq_norm]
   rcases hval with h | h
-  · rw [h, dist_left_midpoint]
-    norm_num
-    linarith
-  · rw [h, dist_right_midpoint]
-    norm_num
-    linarith
+  · exact ⟨ω₁, by rw [h, hparent], by rwa [h]⟩
+  · exact ⟨ω₀, by rw [h, hparent, midpoint_comm], by rwa [h, dist_comm]⟩
+
+/-- Separation of the initial and tail convex hulls by `δ` forces every binary-tree
+average jump to have norm at least `δ / 2`, at every leaf and every time before the depth. -/
+theorem le_norm_treeAverage_succ_sub_of_separated_convexHulls {x : ℕ → E} {δ : ℝ}
+    (hsep : ∀ k a, a ∈ convexHull ℝ (x '' Iic k) →
+      ∀ b, b ∈ convexHull ℝ (x '' Ioi k) → δ ≤ dist a b)
+    {n j : ℕ} (hj : j < n) (ω : Fin (2 ^ n)) :
+    δ / 2 ≤ ‖treeAverage x 2 n (j + 1) ω - treeAverage x 2 n j ω‖ := by
+  obtain ⟨ω', hmid, hdist⟩ := exists_treeAverage_eq_midpoint_of_separated_convexHulls hsep hj ω
+  rw [hmid, ← dist_eq_norm, dist_left_midpoint]
+  norm_num
+  linarith
 
 end Seminormed
 
