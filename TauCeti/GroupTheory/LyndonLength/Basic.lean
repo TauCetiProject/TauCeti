@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Hom.GroupNorm
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.DivisibleHull
+public import Mathlib.Topology.MetricSpace.BundledFun
 import Mathlib.Algebra.Order.Group.PiLex
 import TauCeti.Algebra.Order.Group.MinMax
 
@@ -46,6 +47,7 @@ seminorms in the sense of Mathlib's `GroupSeminormClass`, and `map_mul_le_add`, 
 
 * `TauCeti.LyndonLength G Λ`: Lyndon length functions `G → Λ`.
 * `TauCeti.LyndonLength.gromovProduct`: the Gromov product `c(g, f)` in `DivisibleHull Λ`.
+* `TauCeti.LyndonLength.toPseudoMetric`: the pseudometric `(g, f) ↦ l (g⁻¹ * f)` on `G`.
 * `TauCeti.LyndonLength.IsFree`: axioms (L4) and (L5).
 * `TauCeti.LyndonLength.IsRegular`: axiom (L6).
 * `TauCeti.LyndonLength.comap`: restriction along a group homomorphism.
@@ -264,6 +266,17 @@ theorem min_gromovProduct_le (g f h : G) :
 theorem min_map_add_map_sub_map_le (g f h : G) :
     min (l g + l f - l (g⁻¹ * f)) (l f + l h - l (f⁻¹ * h)) ≤ l g + l h - l (g⁻¹ * h) := by
   simpa only [min_le_iff, gromovProduct_le_gromovProduct_iff] using l.min_gromovProduct_le g f h
+
+/-- The pseudometric `(g, f) ↦ l (g⁻¹ * f)` on `G` given by a Lyndon length function `l`. -/
+def toPseudoMetric : PseudoMetric G Λ where
+  toFun g f := l (g⁻¹ * f)
+  refl' g := by simp
+  symm' g f := by rw [← map_inv_eq_map l, mul_inv_rev, inv_inv]
+  triangle' g f h := by simpa [mul_assoc] using map_mul_le_add l (g⁻¹ * f) (f⁻¹ * h)
+
+@[simp]
+theorem toPseudoMetric_apply (g f : G) : l.toPseudoMetric g f = l (g⁻¹ * f) :=
+  (rfl)
 
 /-! ### Free and regular length functions -/
 

@@ -49,7 +49,6 @@ Lyndon length function if and only if it acts freely on a `Λ`-tree
 
 ## Main definitions
 
-* `TauCeti.LyndonLength.toPseudoMetric l`: the pseudometric `(g, f) ↦ l (g⁻¹ * f)` on `G`.
 * `TauCeti.LyndonLength.ChiswellTree l`: the quotient of `{(g, a) | 0 ≤ a ≤ l g}`, equipped with an
   isometric `G`-action.
 * `TauCeti.LyndonLength.ChiswellTree.mk`: the class of `(g, a)`.
@@ -107,17 +106,6 @@ universe u v
 
 variable {G : Type u} {Λ : Type v} [Group G] [AddCommGroup Λ] [LinearOrder Λ]
   [IsOrderedAddMonoid Λ] (l : LyndonLength G Λ)
-
-/-- The pseudometric `(g, f) ↦ l (g⁻¹ * f)` on `G` given by a Lyndon length function `l`. -/
-def toPseudoMetric : PseudoMetric G Λ where
-  toFun g f := l (g⁻¹ * f)
-  refl' g := by simp
-  symm' g f := by rw [← map_inv_eq_map l, mul_inv_rev, inv_inv]
-  triangle' g f h := by simpa [mul_assoc] using map_mul_le_add l (g⁻¹ * f) (f⁻¹ * h)
-
-@[simp]
-theorem toPseudoMetric_apply (g f : G) : l.toPseudoMetric g f = l (g⁻¹ * f) :=
-  (rfl)
 
 /-- The pseudometric of `l` is `0`-hyperbolic with respect to `1`, because the Gromov products of
 `l` are `0`-hyperbolic. -/
