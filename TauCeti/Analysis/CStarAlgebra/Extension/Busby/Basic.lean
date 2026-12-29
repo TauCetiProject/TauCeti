@@ -76,7 +76,7 @@ theorem busbySplit_iff {τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J} :
 
 namespace BusbySplit
 
-/-- The zero map is split; it is the Busby invariant of the direct sum `J × A`. -/
+/-- The zero map is split. -/
 @[simp]
 protected theorem zero : BusbySplit (0 : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :=
   ⟨0, NonUnitalStarAlgHom.ext fun a ↦ by simp⟩

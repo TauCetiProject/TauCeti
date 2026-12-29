@@ -133,7 +133,7 @@ private theorem mk_add_mk_add_mk {t : Fin 3 → 𝓜(ℂ, J)} (ht : IsCuntzFamil
       mk_add_mk_add_mk ht, ← ht.busbySum_comp_equiv _ (finRotate 3).symm]
     congr 2
     ext i : 1
-    fin_cases i <;> rfl
+    fin_cases i <;> simp [finRotate_symm_apply]
 
 variable (A J) in
 /-- The classes of the split Busby invariants, a subsemigroup. -/
@@ -227,18 +227,19 @@ private theorem mk_add_mk_of_isCuntzFamily {s : Fin 2 → 𝓜(ℂ, J)} (hs : Is
   (map_add ofClass _ _).symm.trans (congrArg ofClass (BusbyClass.mk_add_mk hs τ σ))
 
 /-- Conjugation by an isometry does not change the class. -/
-private theorem mk_busbySum_unit {v : 𝓜(ℂ, J)}
+private theorem mk_busbySum_singleton {v : 𝓜(ℂ, J)}
     (hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ v) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
     mk (hv.busbySum fun _ ↦ τ) = mk τ := by
   obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
-  have h := (hs.toIsOrthogonalIsometryFamily.busbyStronglyEquivalent_busbySum_unit hv
-    τ).cstarExt_mk_eq
+  have h := (hs.toIsOrthogonalIsometryFamily.busbyStronglyEquivalent_busbySum_busbySum_zero
+    hv τ).cstarExt_mk_eq
   rw [← mk_add_mk_of_isCuntzFamily hs, ← mk_add_mk_of_isCuntzFamily hs, mk_zero, add_zero,
     add_zero] at h
   exact h.symm
 
 /-- **Sums along families of any finite size**: the class of the sum of the `τ i` is the sum of
 their classes. The range projections of the isometries need not add up to `1`. -/
+@[simp]
 theorem mk_busbySum {ι : Type*} [Fintype ι] {s : ι → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFamily s)
     (τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J) : mk (hs.busbySum τ) = ∑ i, mk (τ i) := by
   -- There is one Cuntz family of each nonzero size for which this holds.
@@ -250,7 +251,7 @@ theorem mk_busbySum {ι : Type*} [Fintype ι] {s : ι → 𝓜(ℂ, J)} (hs : Is
       refine ⟨t, ht, fun τ ↦ ?_⟩
       have hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ t 0 :=
         ht.comp_injective (Function.injective_of_subsingleton fun _ ↦ 0)
-      rw [Fin.sum_univ_one, ← mk_busbySum_unit hv (τ 0)]
+      rw [Fin.sum_univ_one, ← mk_busbySum_singleton hv (τ 0)]
       exact congrArg mk (NonUnitalStarAlgHom.ext fun a ↦ by
         simp [IsOrthogonalIsometryFamily.busbySum_apply])
     | succ n ih =>
@@ -268,14 +269,14 @@ theorem mk_busbySum {ι : Type*} [Fintype ι] {s : ι → 𝓜(ℂ, J)} (hs : Is
     obtain ⟨t, ht, h⟩ := key n
     let e := (Fintype.equivFinOfCardEq hn).symm
     obtain ⟨v, hv, hs'⟩ := ht.exists_busbySum_eq_busbySum (A := A) (hs.comp_injective e.injective)
-    rw [← hs.busbySum_comp_equiv τ e, hs', mk_busbySum_unit, h, ← e.sum_comp]
+    rw [← hs.busbySum_comp_equiv τ e, hs', mk_busbySum_singleton, h, ← e.sum_comp]
     simp only [Function.comp_apply]
 
 /-- The sum of two classes is the class of the sum along any pair of isometries with orthogonal
 ranges. -/
 theorem mk_add_mk {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFamily s)
     (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : mk τ + mk σ = mk (hs.busbySum ![τ, σ]) := by
-  simp [mk_busbySum hs]
+  simp
 
 /-- **Stable equivalence.** Two Busby invariants have the same class in the Ext monoid if and only
 if their sums with suitable split Busby invariants are strongly equivalent. -/
@@ -293,7 +294,7 @@ theorem mk_eq_mk_iff {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFami
     exact ⟨ρ, ρ', hρ, hρ', by
       simpa only [hs'] using hv.busbyStronglyEquivalent_busbySum_congr fun _ ↦ h⟩
   · rintro ⟨ρ, ρ', hρ, hρ', h⟩
-    simpa [← mk_add_mk, hρ.cstarExt_mk_eq_zero, hρ'.cstarExt_mk_eq_zero] using h.cstarExt_mk_eq
+    simpa [hρ.cstarExt_mk_eq_zero, hρ'.cstarExt_mk_eq_zero] using h.cstarExt_mk_eq
 
 /-- The class of a Busby invariant is zero if and only if its sum with some split Busby invariant is
 split. -/
@@ -306,7 +307,7 @@ theorem mk_eq_zero_iff {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFa
     exact ⟨ρ, hρ, h.busbySplit_iff.2 <|
       hs.busbySplit_busbySum (Fin.forall_fin_two.2 ⟨.zero, hρ'⟩)⟩
   · rintro ⟨ρ, hρ, h⟩
-    simpa [← mk_add_mk, hρ.cstarExt_mk_eq_zero] using h.cstarExt_mk_eq_zero
+    simpa [hρ.cstarExt_mk_eq_zero] using h.cstarExt_mk_eq_zero
 
 /-- **A class is invertible** in the Ext monoid if and only if the sum of its representative with
 some Busby invariant is split. -/
@@ -340,25 +341,27 @@ def lift {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J
     (hF : ∀ τ σ, BusbyStronglyEquivalent τ σ → F τ = F σ)
     (hadd : ∀ (s : Fin 2 → 𝓜(ℂ, J)) (hs : IsCuntzFamily s) (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J),
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
-    (hsplit : ∀ τ, BusbySplit τ → F τ = 0) : CStarExt A J →+ M where
-  toFun x := AddCon.liftOn x (Quotient.lift F hF) fun x y h ↦ by
-    obtain ⟨τ, rfl⟩ := BusbyClass.mk_surjective x
-    obtain ⟨σ, rfl⟩ := BusbyClass.mk_surjective y
-    obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
-    obtain ⟨ρ, ρ', hρ, hρ', h⟩ := (mk_eq_mk_iff hs.toIsOrthogonalIsometryFamily).1
-      ((AddCon.eq _).2 h)
-    have h := hF _ _ h
-    rw [hadd s hs, hadd s hs, hsplit _ hρ, hsplit _ hρ', add_zero, add_zero] at h
-    exact h
-  map_zero' := by
-    rw [← mk_zero]
-    exact hsplit 0 .zero
-  map_add' x y := by
-    obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
-    induction x with | mk τ
-    induction y with | mk σ
-    rw [mk_add_mk hs.toIsOrthogonalIsometryFamily]
-    exact hadd s hs τ σ
+    (hsplit : ∀ τ, BusbySplit τ → F τ = 0) : CStarExt A J →+ M :=
+  -- The induced map on strong equivalence classes; its value on `BusbyClass.mk τ` is `F τ` by the
+  -- computation rule of `Quotient.lift`.
+  let f : BusbyClass A J →ₙ+ M :=
+    { toFun := Quotient.lift F hF
+      map_add' x y := by
+        obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two 𝓜(ℂ, J)
+        induction x with | mk τ
+        induction y with | mk σ
+        rw [BusbyClass.mk_add_mk hs]
+        exact hadd s hs τ σ }
+  have hf : ∀ x ∈ BusbyClass.splitSubsemigroup A J, f x = 0 := by
+    rintro _ ⟨τ, hτ, rfl⟩
+    exact hsplit τ hτ
+  have hle : (BusbyClass.splitSubsemigroup A J).quotientAddCon ≤ AddCon.ker f :=
+    AddSubsemigroup.quotientAddCon_le_iff.2 fun a ha x ↦ by simp [hf a ha]
+  { toFun x := AddCon.liftOn x f fun _ _ h ↦ (AddCon.ker_rel f).1 (hle h)
+    map_zero' := by
+      rw [← mk_zero]
+      exact hsplit 0 .zero
+    map_add' x y := AddCon.induction_on₂ x y fun x y ↦ map_add f x y }
 
 @[simp]
 theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
@@ -381,7 +384,7 @@ theorem hom_ext {M : Type*} [AddZeroClass M] {f g : CStarExt A J →+ M}
 sends the class of an extension of `A` to the class of its pullback along `f`. -/
 def comap (f : A' →⋆ₙₐ[ℂ] A) : CStarExt A J →+ CStarExt A' J :=
   lift (fun τ ↦ mk (τ.comp f)) (fun _ _ h ↦ (h.comp f).cstarExt_mk_eq)
-    (fun s hs τ σ ↦ by simp [hs.busbySum_comp, mk_busbySum])
+    (fun s hs τ σ ↦ by simp [hs.busbySum_comp])
     fun _ h ↦ (h.comp f).cstarExt_mk_eq_zero
 
 @[simp]

@@ -352,11 +352,12 @@ section Ring
 variable {D : Type*} [Ring D] [StarRing D]
 
 /-- For isometries `s i` with orthogonal ranges and unitaries `u i`, some unitary acts as `u i` on
-the range of each `s i`. It can be chosen as the identity on the orthogonal complement. -/
+the range of each `s i`. -/
 theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq [Finite ι] {s : ι → D}
     (hs : IsOrthogonalIsometryFamily s) (u : ι → unitary D) :
     ∃ w : unitary D, ∀ i, w * s i = s i * u i := by
   have := Fintype.ofFinite ι
+  -- The unitary is the identity on the orthogonal complement `1 - P 1` of the ranges.
   let P (x : ι → D) : D := ∑ i, s i * x i * star (s i)
   have hP (x y : ι → D) : P x * P y = P (x * y) := by
     simpa only [P, Pi.mul_apply, mul_assoc] using
@@ -373,9 +374,7 @@ theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq [Finite ι] {s : ι →
   · simp [P, add_mul, sub_mul, hs.sum_mul_star_mul_apply]
 
 /-- **An isometry dilates to a unitary**: for a pair `s` of isometries with orthogonal ranges and an
-isometry `v` there is a unitary `u` which acts as `v` on the range of `s 0`. In matrix form with
-respect to `s` it is `!![v, 1 - v * v⋆; 0, v⋆]`, and it is the identity on the complement of the two
-ranges. -/
+isometry `v` there is a unitary `u` which acts as `v` on the range of `s 0`. -/
 theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul {s : Fin 2 → D}
     (hs : IsOrthogonalIsometryFamily s) {v : D} (hv : star v * v = 1) :
     ∃ u : unitary D, u * s 0 = s 0 * v := by
@@ -384,6 +383,8 @@ theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul {s : Fin 2 → D}
   have h0 := hs.star_mul_self 0
   have h1 := hs.star_mul_self 1
   have assoc {a b c : D} (h : a * b = c) (x : D) : a * (b * x) = c * x := by rw [← mul_assoc, h]
+  -- In matrix form with respect to `s` the unitary is `!![v, 1 - v * v⋆; 0, v⋆]`, and it is the
+  -- identity on the complement of the two ranges.
   refine ⟨⟨s 0 * v * star (s 0) + s 0 * (1 - v * star v) * star (s 1) +
     s 1 * star v * star (s 1) + (1 - s 0 * star (s 0) - s 1 * star (s 1)),
     Unitary.mem_iff.2 ⟨?_, ?_⟩⟩, ?_⟩

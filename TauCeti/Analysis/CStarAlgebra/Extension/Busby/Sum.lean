@@ -31,7 +31,7 @@ do not add up to `1` modulo `J`, no sum is unital.
   lift of the sum, so sums of split extensions split (`busbySplit_busbySum`).
 * `TauCeti.IsOrthogonalIsometryFamily.busbySum_cons`: nested sums are sums.
 * `TauCeti.IsCuntzFamily.exists_busbySum_eq_busbySum`,
-  `TauCeti.IsOrthogonalIsometryFamily.busbyStronglyEquivalent_busbySum_unit`: sums along
+  `TauCeti.IsOrthogonalIsometryFamily.busbyStronglyEquivalent_busbySum_busbySum_zero`: sums along
   incomplete families are conjugates by isometries of sums along Cuntz families, and conjugation by
   an isometry does not change the strong equivalence class after adding `0`.
 * `TauCeti.IsOrthogonalIsometryFamily.not_busbyWeaklyEquivalent_busbySum`: the failure for
@@ -136,7 +136,7 @@ theorem busbyStronglyEquivalent_busbySum_congr (hs : IsOrthogonalIsometryFamily 
 
 /-- The conjugate of a Busby invariant `τ` by an isometry becomes strongly equivalent to `τ` after
 adding `0` to both along a pair of isometries with orthogonal ranges. -/
-theorem busbyStronglyEquivalent_busbySum_unit {s : Fin 2 → 𝓜(ℂ, J)}
+theorem busbyStronglyEquivalent_busbySum_busbySum_zero {s : Fin 2 → 𝓜(ℂ, J)}
     (hs : IsOrthogonalIsometryFamily s) {v : 𝓜(ℂ, J)}
     (hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ v) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
     BusbyStronglyEquivalent (hs.busbySum ![τ, 0]) (hs.busbySum ![hv.busbySum fun _ ↦ τ, 0]) := by

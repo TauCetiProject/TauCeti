@@ -119,8 +119,9 @@ theorem comp {A' : Type*} [NonUnitalCStarAlgebra A'] (h : BusbyStronglyEquivalen
   let ⟨u, hu⟩ := h
   ⟨u, fun a ↦ hu (f a)⟩
 
-/-- Strong equivalence preserves splitness: conjugate the lift by the unitary multiplier. -/
+/-- Strong equivalence preserves splitness. -/
 theorem busbySplit (h : BusbyStronglyEquivalent τ σ) (hτ : BusbySplit τ) : BusbySplit σ := by
+  -- Conjugate the lift by the unitary multiplier.
   obtain ⟨u, hu⟩ := h
   obtain ⟨φ, rfl⟩ := busbySplit_iff.1 hτ
   exact busbySplit_iff.2 ⟨(Unitary.conjStarAlgAut ℂ _ u).toNonUnitalStarAlgHom.comp φ,

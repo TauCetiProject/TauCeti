@@ -17,17 +17,16 @@ induced by its Busby invariant `A → 𝓜(ℂ, J) ⧸ J` on `K₁` with the ind
 It vanishes for split extensions, is additive for sums of extensions and depends only on the strong
 equivalence class. So it defines a homomorphism from `CStarExt A J` to `Hom(K₁(A), K₀(J))`.
 
-The index map of the Toeplitz extension `0 → K(H) → 𝒯 → C(S¹, ℂ) → 0` sends the class of the
-coordinate function to minus the class of a rank-one projection, so the Toeplitz extension has a
-nonzero class.
-
 ## Main declarations
 
 * `TauCeti.CStarExt.indexHom`: the homomorphism `CStarExt A J →+ (K₁(A) →+ K₀(J))`.
 * `TauCeti.CStarExt.indexHom_ofExtension`: its value on the class of an extension is the index map
   of the extension.
-* `TauCeti.toeplitzAlgebra.cstarExt_ofExtension_ne_zero`: the class of the Toeplitz extension is
-  not zero.
+* `TauCeti.CStarExt.ofExtension_ne_zero`: an extension with nonzero index map has a nonzero class.
+* `TauCeti.BusbyWeaklyEquivalent.unitizationKOne_map_eq`: weakly equivalent Busby invariants induce
+  the same map on `K₁`.
+* `TauCeti.IsOrthogonalIsometryFamily.unitizationKOne_map_busbySum_apply`: the map induced on `K₁`
+  by the sum of two Busby invariants.
 
 ## References
 
@@ -76,15 +75,14 @@ variable (A J) in
 def indexHom : CStarExt A J →+ (Additive (UnitizationKOne ℂ A) →+ UnitizationKZero ℂ J) :=
   lift (fun τ ↦ (CoronaAlgebra.indexMap J).comp (MonoidHom.toAdditive (UnitizationKOne.map τ)))
     (fun _ _ h ↦ by rw [h.busbyWeaklyEquivalent.unitizationKOne_map_eq])
-    (fun s hs τ σ ↦ AddMonoidHom.ext fun x ↦
-      (congrArg (fun y ↦ CoronaAlgebra.indexMap J (.ofMul y))
-        (hs.unitizationKOne_map_busbySum_apply ![τ, σ] x.toMul)).trans
-          (map_add (CoronaAlgebra.indexMap J) _ _))
+    (fun s hs τ σ ↦ AddMonoidHom.ext fun x ↦ by
+      simp [hs.unitizationKOne_map_busbySum_apply])
     fun τ h ↦ by
       obtain ⟨φ, rfl⟩ := busbySplit_iff.1 h
       rw [UnitizationKOne.map_comp]
-      exact AddMonoidHom.ext fun x ↦ DFunLike.congr_fun
-        (CoronaAlgebra.indexMap_comp_map_eq_zero (B := J)) (.ofMul (UnitizationKOne.map φ x.toMul))
+      ext x
+      simpa using DFunLike.congr_fun (CoronaAlgebra.indexMap_comp_map_eq_zero (B := J))
+        (.ofMul (UnitizationKOne.map φ x))
 
 @[simp]
 theorem indexHom_mk (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :

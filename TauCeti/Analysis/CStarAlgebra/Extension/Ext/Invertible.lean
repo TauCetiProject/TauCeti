@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Extension.Ext.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 
 /-!
 # Invertible classes in the Ext monoid have completely positive lifts
@@ -41,18 +42,17 @@ namespace TauCeti
 variable {A J : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra J] [PartialOrder 𝓜(ℂ, J)] [StarOrderedRing 𝓜(ℂ, J)]
 
-/-- **Summands of split Busby invariants lift to completely positive contractions**, namely to the
-corners `a ↦ (s i)⋆ * Φ a * s i` of a star homomorphism `Φ` that lifts the sum. -/
+/-- **Summands of split Busby invariants lift to completely positive contractions.** -/
 theorem BusbySplit.exists_completelyPositiveMap_of_busbySum {ι : Type*} [Fintype ι]
     {s : ι → 𝓜(ℂ, J)} {hs : IsOrthogonalIsometryFamily s} {τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J}
     (h : BusbySplit (hs.busbySum τ)) (i : ι) :
     ∃ ψ : A →CP 𝓜(ℂ, J), (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧
       ∀ a, TwoSidedIdeal.Quotient.mk (coeTwoSidedIdeal ℂ J) (ψ a) = τ i a := by
   obtain ⟨Φ, hΦ⟩ := busbySplit_iff.1 h
+  -- The lift of `τ i` is the corner `a ↦ (s i)⋆ * Φ a * s i` of the lift `Φ` of the sum.
   refine ⟨(CompletelyPositiveMap.conj (s i)).comp (.ofClass Φ), fun a ↦ ?_, fun a ↦ ?_⟩
-  · have hs1 : ‖s i‖ ≤ 1 := abs_le_one_iff_mul_self_le_one.2 (by
-      rw [← CStarRing.norm_star_mul_self, hs.star_mul_self]
-      exact CStarRing.norm_le_one_of_mem_unitary (one_mem _)) |> (le_abs_self _).trans
+  · have hs1 : ‖s i‖ ≤ 1 :=
+      CStarAlgebra.one_sub_star_mul_self_nonneg_iff.1 (by simp [hs.star_mul_self i])
     calc ‖_‖ = ‖star (s i) * Φ a * s i‖ := by simp
       _ ≤ ‖star (s i)‖ * ‖Φ a‖ * ‖s i‖ := norm_mul₃_le
       _ ≤ 1 * ‖a‖ * 1 := by

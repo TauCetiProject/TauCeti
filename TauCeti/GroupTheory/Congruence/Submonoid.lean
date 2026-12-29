@@ -9,12 +9,13 @@ public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.GroupTheory.Congruence.Hom
 
 /-!
-# The quotient of a commutative monoid by a submonoid
+# The quotient of a commutative semigroup by a subsemigroup
 
 For a nonempty subsemigroup `S` of a commutative semigroup `M`, the congruence `S.quotientCon`
 relates `x` and `y` if `x * a = y * b` for some `a` and `b` in `S`. All elements of `S` have the
 same class, which is a unit for the multiplication of the quotient, so that the quotient is a
-commutative monoid even if `M` has no unit.
+commutative monoid even if `M` has no unit. It is the smallest congruence for which multiplication
+by elements of `S` does not change the class (`Subsemigroup.quotientCon_le_iff`).
 
 For a submonoid `S` of a commutative monoid `M`, the congruence `S.quotientCon` relates `x` and `y`
 if `x * a = y * b` for some `a` and `b` in `S`. It is the smallest congruence relating every element
@@ -77,6 +78,17 @@ theorem quotientCon_rel_iff {x y : M} : S.quotientCon x y ↔ ∃ a ∈ S, ∃ b
 @[to_additive quotientAddCon_of_mem /-- All elements of `S` are related to each other. -/]
 theorem quotientCon_of_mem {x y : M} (hx : x ∈ S) (hy : y ∈ S) : S.quotientCon x y :=
   quotientCon_rel_iff.2 ⟨y, hy, x, hx, mul_comm x y⟩
+
+/-- `S.quotientCon` is the smallest congruence relating `x * a` to `x` for all `x` and all `a` in
+`S`. -/
+@[to_additive quotientAddCon_le_iff
+  /-- `S.quotientAddCon` is the smallest congruence relating `x + a` to `x` for all `x` and all `a`
+in `S`. -/]
+theorem quotientCon_le_iff {c : Con M} : S.quotientCon ≤ c ↔ ∀ a ∈ S, ∀ x, c (x * a) x := by
+  refine ⟨fun h a ha x ↦ h (quotientCon_rel_iff.2 ⟨a, ha, a * a, mul_mem ha ha, mul_assoc x a a⟩),
+    fun h x y hxy ↦ ?_⟩
+  obtain ⟨a, ha, b, hb, hab⟩ := quotientCon_rel_iff.1 hxy
+  exact c.trans (c.symm (h a ha x)) (hab ▸ h b hb y)
 
 variable (S)
 
@@ -170,11 +182,11 @@ theorem quotientCon_one_of_mem {x : M} (hx : x ∈ S) : S.quotientCon x 1 :=
   /-- `S.quotientAddCon` is the smallest congruence relating every element of `S` to
 `0`. -/]
 theorem quotientCon_le_iff {c : Con M} : S.quotientCon ≤ c ↔ ∀ x ∈ S, c x 1 := by
-  refine ⟨fun h x hx ↦ h (quotientCon_one_of_mem hx), fun h x y hxy ↦ ?_⟩
-  obtain ⟨a, ha, b, hb, hab⟩ := quotientCon_rel_iff.1 hxy
-  have key (z : M) {s : M} (hs : s ∈ S) : c (z * s) z := by
-    simpa using c.mul (c.refl z) (h s hs)
-  exact c.trans (c.symm (key x ha)) (hab ▸ key y hb)
+  have : Nonempty S.toSubsemigroup := ⟨1, one_mem S⟩
+  refine (Subsemigroup.quotientCon_le_iff (S := S.toSubsemigroup)).trans
+    ⟨fun h a ha ↦ ?_, fun h a ha x ↦ ?_⟩
+  · simpa using h a ha 1
+  · simpa using c.mul (c.refl x) (h a ha)
 
 /-- A homomorphism is compatible with `S.quotientCon`, and so factors through its quotient, if and
 only if it is trivial on `S`. -/
