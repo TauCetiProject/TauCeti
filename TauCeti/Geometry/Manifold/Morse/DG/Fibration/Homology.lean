@@ -250,8 +250,8 @@ theorem homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom {p
         (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN q n).hom =
       (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
-  -- The squares are pasted as terms: `(homologyFunctor _ _ _).map` is `homologyMap`, and the objects
-  -- of `dgMorseComplexFunctor` are the DG Morse complexes, only up to unfolding.
+  -- The squares are pasted as terms: `(homologyFunctor _ _ _).map` is `homologyMap`, and the
+  -- objects of `dgMorseComplexFunctor` are the DG Morse complexes, only up to unfolding.
   have h₁ := (CommSq.mk (hX.dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison hf hdense
     hθ hc hN l hl)).map (homologyFunctor (ModuleCat R) _ (-(n : ℤ)))
   rw [dgMorseFibrationHomologyIso_hom_eq_homologyMap,
