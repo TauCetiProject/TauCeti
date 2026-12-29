@@ -97,7 +97,7 @@ private theorem exists_natCard_ne_of_natCard_ne (hq : IsGenericQuantumParameter 
   have hF {x : X} (hx : F x ≠ 0) : weightSpace D q (V x) nu ≠ ⊥ :=
     Submodule.nontrivial_iff_ne_bot.mp (nontrivial_of_finrank_pos (Nat.pos_of_ne_zero hx))
   have hFnu : F nu = 1 := by
-    change finrank K (weightSpace D q (V nu) nu) = 1
+    dsimp only [F]
     rw [weightSpace_irreducibleIntegrable_self hq]
     exact finrank_span_singleton (highestVector_ne_zero hq.ne_zero hnu)
   have h1 := (hfin nu).subset (t := {k | F (wt k) ≠ 0}) fun k hk => hF hk
@@ -108,9 +108,8 @@ private theorem exists_natCard_ne_of_natCard_ne (hq : IsGenericQuantumParameter 
       (Finset.mem_union_left _ (Finset.mem_image_of_mem wt (h1.mem_toFinset.mpr hk))),
     finsum_comp_eq_sum_natCard_smul wt' F h2 S fun k hk => Finset.mem_insert_of_mem
       (Finset.mem_union_right _ (Finset.mem_image_of_mem wt' (h2.mem_toFinset.mpr hk))),
-    Finset.sum_eq_sum_iff_single (Finset.mem_insert_self nu _) fun x _ hx => ?_, hFnu,
-    smul_eq_mul, smul_eq_mul, mul_one, mul_one] at hsum
-  · exact hne hsum
+    Finset.sum_eq_sum_iff_single (Finset.mem_insert_self nu _) fun x _ hx => ?_] at hsum
+  · exact hne (by simpa only [hFnu, smul_eq_mul, mul_one] using hsum)
   · rcases eq_or_ne (F x) 0 with h0 | h0
     · rw [h0, smul_zero, smul_zero]
     · rw [hall x hx (hF h0)]
@@ -158,8 +157,8 @@ private theorem natCard_eq_of_forall_finsum_finrank_eq (hq : IsGenericQuantumPar
   have hsum : nu + D.degreeWeight (γ + δ) = x := by rw [map_add, ← add_assoc, hδ]
   have hint := isIntegrable_irreducibleIntegrable (D := D) (lam := x) hq
   have hle := hmax (j := γ + δ)
-    (by change nu + D.degreeWeight (γ + δ) ∈ T
-        rw [hsum]
+    (by beta_reduce
+        rw [Set.mem_ofPred_eq, hsum]
         exact ⟨hxne, hint.weightSpace_ne_bot_of_irreducibleIntegrable hq hxw hw⟩)
     (by rw [map_add]; exact Nat.le_add_right _ _)
   rw [map_add] at hle
@@ -171,7 +170,7 @@ theorem finite_fiber_of_linearEquiv_directSum (hq : q ≠ 0) (hwt : ∀ k, D.IsD
     (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, V (wt k)) (nu : X)
     [FiniteDimensional K (weightSpace D q M nu)] : Finite {k // wt k = nu} :=
   ((g.finite_setOf_weightSpace_ne_bot nu).subset (t := {k | wt k = nu}) fun k hk =>
-    (show _ = nu from hk) ▸ weightSpace_self_ne_bot hq (hwt k)).to_subtype
+    hk.out ▸ weightSpace_self_ne_bot hq (hwt k)).to_subtype
 
 /-- **The character determines the multiplicities**: for generic `q`, let `M ≃ ⨁ₖ V(λₖ)` and
 `N ≃ ⨁ₖ V(λ'ₖ)` with all `λₖ` and `λ'ₖ` dominant. If `dim M_μ = dim N_μ < ∞` for all `μ`, then every

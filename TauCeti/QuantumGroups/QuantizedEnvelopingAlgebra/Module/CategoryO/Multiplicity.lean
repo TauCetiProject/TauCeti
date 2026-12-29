@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -92,9 +91,9 @@ theorem weightSpace_directSum [DecidableEq A] (mu : X) :
     weightSpace D q (⨁ a, Q a) mu = ⨆ a, (weightSpace D q (Q a) mu).map (lof K A Q a) := by
   rw [← TauCeti.DirectSum.piSubmodule_eq_iSup_map_lof]
   ext x
-  rw [TauCeti.DirectSum.mem_piSubmodule_iff]
-  exact ⟨fun hx a => map_mem_weightSpace (component (QuantizedEnvelopingAlgebra D q) A Q a) hx,
-    fun hx => mem_weightSpace.mpr fun y => DFinsupp.ext fun a => mem_weightSpace.mp (hx a) y⟩
+  simp only [TauCeti.DirectSum.mem_piSubmodule_iff, mem_weightSpace, DirectSum.ext_iff,
+    DirectSum.smul_apply]
+  exact forall_comm
 
 private theorem iSupIndep_map_lof_weightSpace [DecidableEq A] (mu : X) :
     iSupIndep fun a => (weightSpace D q (Q a) mu).map (lof K A Q a) :=
