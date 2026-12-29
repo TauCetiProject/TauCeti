@@ -7,12 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Analysis.Multiresolution.RefinableFunction
-public import TauCeti.Analysis.Multiresolution.RefinementProduct
+public import TauCeti.Analysis.Multiresolution.Refinement.Product
 public import TauCeti.Analysis.Fourier.LpSpace.Translates
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace.Conjugation
-import TauCeti.Analysis.Fourier.LpSpace.RefinementEquation
+import TauCeti.Analysis.Multiresolution.Refinement.Equation
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import TauCeti.Analysis.Multiresolution.RefinementProduct
+public import TauCeti.Analysis.Multiresolution.Refinement.Product
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Complex.Basic
