@@ -176,7 +176,7 @@ theorem exists_algHom_comap_eq_iff (hV : IsPValuation p d V) (hW : IsPValuation 
   refine ⟨σ.restrictScalars K, (existsUnique_comap_eq_of_henselianRing (L := L)
     V.henselization).unique ?_ hWH⟩
   rw [ValuationSubring.comap_comap, ← hW'H]
-  exact congrArg _ (RingHom.ext σ.commutes)
+  exact congrArg _ (RingHom.ext fun x ↦ by simp)
 
 /-- **Isomorphism Theorem** (Prestel–Roquette, Corollary 3.11). Let `(L, W)` and `(L', W')` be
 henselian algebraic extensions of a p-valued field `(K, V)`, both of the p-rank of `V`; for instance
@@ -192,6 +192,8 @@ theorem exists_algEquiv_comap_eq_iff (hV : IsPValuation p d V) (hW : IsPValuatio
     fun ⟨x, hx⟩ ↦ ⟨σ.symm x, by rw [← map_pow, hx, σ.symm.commutes]⟩⟩, fun h ↦ ?_⟩
   obtain ⟨σ, hσ⟩ := (hV.exists_algHom_comap_eq_iff hW hWV hW'V).mpr fun n a ↦ (h n a).mp
   obtain ⟨τ, -⟩ := (hV.exists_algHom_comap_eq_iff hW' hW'V hWV).mpr fun n a ↦ (h n a).mpr
-  exact ⟨AlgEquiv.ofBijective σ (Algebra.IsAlgebraic.algHom_bijective₂ σ τ).1, hσ⟩
+  refine ⟨AlgEquiv.ofBijective σ (Algebra.IsAlgebraic.algHom_bijective₂ σ τ).1, ?_⟩
+  rw [← hσ]
+  exact congrArg _ (RingHom.ext fun x ↦ by simp)
 
 end TauCeti.IsPValuation

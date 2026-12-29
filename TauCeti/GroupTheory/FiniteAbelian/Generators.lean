@@ -68,13 +68,8 @@ theorem exists_lifts_basis_quotient {G : Type*} [CommGroup G] (H : Subgroup G) [
   -- The `i`-th coordinate of the class of a product of powers of the `b i` is the `i`-th exponent.
   have he (k : ι → ℤ) (i : ι) : e (QuotientGroup.mk (∏ i, b i ^ k i)) i =
       .ofAdd (k i : ZMod (n i)) := by
-    rw [QuotientGroup.mk_prod, map_prod, Finset.prod_apply, Finset.prod_eq_single i]
-    · rw [QuotientGroup.mk_zpow, map_zpow, hb, e.apply_symm_apply, Pi.pow_apply,
-        Pi.mulSingle_eq_same, ← ofAdd_zsmul, zsmul_one]
-    · intro j _ hj
-      rw [QuotientGroup.mk_zpow, map_zpow, hb, e.apply_symm_apply, Pi.pow_apply,
-        Pi.mulSingle_eq_of_ne hj.symm, one_zpow]
-    · simp
+    simp_rw [QuotientGroup.mk_prod, map_prod, QuotientGroup.mk_zpow, map_zpow, hb,
+      e.apply_symm_apply, ← Pi.mulSingle_zpow, Finset.univ_prod_mulSingle, ← ofAdd_zsmul, zsmul_one]
   refine ⟨ι, inferInstance, n, b, fun i ↦ ?_, fun g ↦ ?_, fun k hk i ↦ ?_⟩
   · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hb, ← map_pow, ← Pi.mulSingle_pow,
       ← ofAdd_nsmul]
