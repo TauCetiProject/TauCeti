@@ -191,6 +191,13 @@ theorem pPartitionConeNum_def [LT L] [DecidableLT L] (γ : P → L) (w : Fin n �
     pPartitionConeNum R γ w = ∏ j ∈ descentSet (γ ∘ w), suffixMonomial R w (j + 1) := by
   rfl
 
+/-- `N_w` as a monomial: its exponent is the sum over the descents `j` of `γ ∘ w` of the exponents
+of the `s_(j + 1)`. -/
+theorem pPartitionConeNum_eq_monomial [LT L] [DecidableLT L] (γ : P → L) (w : Fin n → P) :
+    pPartitionConeNum R γ w = MvPolynomial.monomial
+      (∑ j ∈ descentSet (γ ∘ w), ∑ k : Fin n with j + 1 ≤ k.val, Finsupp.single (w k) 1) 1 := by
+  simp only [pPartitionConeNum_def, suffixMonomial_eq_monomial, MvPolynomial.monomial_sum_one]
+
 /-- The exponent of `s_i`. -/
 private noncomputable def suffixExponent (w : Fin n → P) (i : ℕ) : P →₀ ℕ :=
   ∑ k : Fin n with i ≤ k.val, Finsupp.single (w k) 1
@@ -207,9 +214,7 @@ private theorem suffixExponent_apply (w : Fin n ≃ P) (i : ℕ) (k : Fin n) :
 private theorem coe_pPartitionConeNum [LT L] [DecidableLT L] (γ : P → L) (w : Fin n → P) :
     (pPartitionConeNum R γ w : MvPowerSeries P R) =
       monomial (∑ j ∈ descentSet (γ ∘ w), suffixExponent w (j + 1)) 1 := by
-  rw [pPartitionConeNum, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_prod]
-  simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, coe_suffixMonomial, prod_monomial,
-    prod_const_one]
+  simp only [pPartitionConeNum_eq_monomial, MvPolynomial.coe_monomial, suffixExponent]
 
 /-- The monomials `s_i` are nonzero. -/
 theorem suffixMonomial_ne_zero [Nontrivial R] (w : Fin n → P) (i : ℕ) :
@@ -218,10 +223,8 @@ theorem suffixMonomial_ne_zero [Nontrivial R] (w : Fin n → P) (i : ℕ) :
 
 /-- The numerator `N_w`, a monomial, is nonzero. -/
 theorem pPartitionConeNum_ne_zero [Nontrivial R] [LT L] [DecidableLT L] (γ : P → L)
-    (w : Fin n → P) : pPartitionConeNum R γ w ≠ 0 := fun h => by
-  have := congrArg (coeff (∑ j ∈ descentSet (γ ∘ w), suffixExponent w (j + 1)))
-    (coe_pPartitionConeNum R γ w)
-  simp [h] at this
+    (w : Fin n → P) : pPartitionConeNum R γ w ≠ 0 := by
+  simp [pPartitionConeNum_eq_monomial]
 
 /-- **The numerators of a cone for a labelling and for the reversed labels are complementary**:
 for a word `w : Fin n → P` with distinct labels, `s_0 N_w N'_w = ∏_(i < n) s_i`, where `N'_w` is the
@@ -231,12 +234,15 @@ theorem suffixMonomial_zero_mul_pPartitionConeNum_mul [LinearOrder L] {γ : P �
     suffixMonomial R w 0 *
         (pPartitionConeNum R γ w * pPartitionConeNum R (OrderDual.toDual ∘ γ) w) =
       ∏ i : Fin n, suffixMonomial R w i := by
-  rw [pPartitionConeNum_def, pPartitionConeNum_def, Function.comp_assoc, descentSet_toDual_comp h,
-    mul_comm (∏ j ∈ descentSet (γ ∘ w), _), prod_sdiff (descentSet_subset_range _),
-    Fin.prod_univ_eq_prod_range (fun i => suffixMonomial R w i)]
+  -- the descents for the two labellings partition the positions `j < n - 1`
+  have hN : pPartitionConeNum R γ w * pPartitionConeNum R (OrderDual.toDual ∘ γ) w =
+      ∏ j ∈ range (n - 1), suffixMonomial R w (j + 1) := by
+    simp only [pPartitionConeNum_def, Function.comp_assoc, descentSet_toDual_comp h]
+    exact mul_comm _ _ |>.trans (prod_sdiff (descentSet_subset_range _))
+  rw [hN, Fin.prod_univ_eq_prod_range (fun i => suffixMonomial R w i)]
   cases n with
   | zero => simp [suffixMonomial_eq_one_of_le]
-  | succ k => rw [prod_range_succ', mul_comm, Nat.add_sub_cancel]
+  | succ k => simp [prod_range_succ', mul_comm]
 
 end Semiring
 

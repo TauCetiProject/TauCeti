@@ -81,7 +81,7 @@ theorem invVars_algebraMap_suffixMonomial (w : Fin n → P) (i : ℕ) :
     MvPolynomial.invVars (algebraMap (MvPolynomial P R) (FractionRing (MvPolynomial P R))
         (suffixMonomial R w i)) =
       (algebraMap (MvPolynomial P R) _ (suffixMonomial R w i))⁻¹ := by
-  simp [suffixMonomial_def, map_prod]
+  rw [suffixMonomial_eq_monomial, MvPolynomial.invVars_algebraMap_monomial]
 
 /-- Inverting the variables inverts the monomial `N_w`. -/
 @[simp]
@@ -89,7 +89,7 @@ theorem invVars_algebraMap_pPartitionConeNum [LT L] [DecidableLT L] (γ : P → 
     MvPolynomial.invVars (algebraMap (MvPolynomial P R) (FractionRing (MvPolynomial P R))
         (pPartitionConeNum R γ w)) =
       (algebraMap (MvPolynomial P R) _ (pPartitionConeNum R γ w))⁻¹ := by
-  simp [pPartitionConeNum_def, map_prod]
+  rw [pPartitionConeNum_eq_monomial, MvPolynomial.invVars_algebraMap_monomial]
 
 /-- Inverting the variables in `D_w = ∏_(i < n) (1 - s_i)` gives `(-1)^n D_w / ∏_(i < n) s_i`. -/
 theorem invVars_algebraMap_pPartitionConeDenom (w : Fin n → P) :
@@ -180,11 +180,13 @@ theorem exists_pPartitionRatFun_eq_div (hγ : Injective γ) :
   · have hD (w : LinExt P (Fintype.card P)) :=
       (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial P R)
         (FractionRing (MvPolynomial P R)))).mpr (pPartitionConeDenom_ne_zero R w.val)
-    rw [eq_div_iff (by rw [map_prod]; exact prod_ne_zero_iff.mpr fun w _ => hD w),
-      pPartitionRatFun_def, sum_mul, map_sum, map_prod]
+    simp only [map_sum, map_mul, map_prod]
+    rw [eq_div_iff (prod_ne_zero_iff.mpr fun w _ => hD w), pPartitionRatFun_def, sum_mul]
     refine sum_congr rfl fun w _ => ?_
-    rw [← mul_prod_erase univ _ (mem_univ w), ← mul_assoc, div_mul_cancel₀ _ (hD w), map_mul,
-      map_prod]
+    -- split the factor `D_w` off the common denominator and cancel it
+    rw [← mul_prod_erase univ (fun w' : LinExt P (Fintype.card P) =>
+      algebraMap _ (FractionRing (MvPolynomial P R)) (pPartitionConeDenom R w'.val)) (mem_univ w)]
+    field_simp [hD w]
 
 /-- **`pPartitionRatFun R γ` is the value of the generating function of the P-partitions**, for an
 injective labelling: for polynomials `A` and `B ≠ 0`, it is the quotient `A / B` if and only if

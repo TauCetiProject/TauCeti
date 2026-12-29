@@ -388,11 +388,13 @@ theorem pPartitionEulerianPolynomial_toDual_comp [Nonempty P] (hγ : Injective �
   classical
   rw [pPartitionEulerianPolynomial_def, pPartitionEulerianPolynomial_def, reflect_sum]
   refine sum_congr rfl fun w _ => ?_
-  have := card_descentSet_le (γ ∘ w.val)
-  have := Fintype.card_pos (α := P)
-  rw [reflect_monomial, revAt_le (by omega), Function.comp_assoc,
-    descentSet_toDual_comp (hγ.comp w.val.injective),
-    card_sdiff_of_subset (descentSet_subset_range _), card_range]
+  have hle := card_descentSet_le (γ ∘ w.val)
+  have hpos := Fintype.card_pos (α := P)
+  have hcard : #(descentSet (OrderDual.toDual ∘ γ ∘ w.val)) =
+      Fintype.card P - 1 - #(descentSet (γ ∘ w.val)) := by
+    simp [descentSet_toDual_comp (hγ.comp w.val.injective),
+      card_sdiff_of_subset (descentSet_subset_range _)]
+  rw [Function.comp_assoc, hcard, reflect_monomial, revAt_le (by omega)]
   congr 1
   omega
 

@@ -77,10 +77,10 @@ private theorem invVarsHom_algebraMap (p : MvPolynomial σ R) :
 private theorem invVarsHom_comp_invVarsHom :
     invVarsHom.comp invVarsHom = AlgHom.id R (FractionRing (MvPolynomial σ R)) := by
   have h : (invVarsHom.comp invVarsHom).comp (IsScalarTower.toAlgHom R (MvPolynomial σ R)
-      (FractionRing (MvPolynomial σ R))) = IsScalarTower.toAlgHom R _ _ :=
+      (FractionRing (MvPolynomial σ R))) =
+        (AlgHom.id R _).comp (IsScalarTower.toAlgHom R (MvPolynomial σ R) _) :=
     algHom_ext fun i => by simp [invVarsHom_algebraMap]
-  exact AlgHom.toRingHom_injective <| IsFractionRing.ringHom_ext (A := MvPolynomial σ R) fun p =>
-    DFunLike.congr_fun h p
+  exact IsLocalization.algHom_ext (nonZeroDivisors (MvPolynomial σ R)) h
 
 /-- The **inversion of the variables** `F ↦ F(1/x)`: the automorphism of the field of rational
 functions in the variables `σ` that sends every variable to its inverse. -/
@@ -91,8 +91,8 @@ noncomputable def invVars :
 /-- On a polynomial `p`, inverting the variables evaluates `p` at the inverses of the variables. -/
 theorem invVars_algebraMap (p : MvPolynomial σ R) :
     invVars (algebraMap _ (FractionRing (MvPolynomial σ R)) p) = aeval (fun i : σ =>
-      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) p :=
-  invVarsHom_algebraMap p
+      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) p := by
+  simp [invVars, invVarsHom_algebraMap]
 
 /-- Inverting the variables sends a variable to its inverse. -/
 @[simp]
@@ -139,8 +139,8 @@ theorem invVars_prod_one_sub_monomial {ι : Type*} (s : Finset ι) (d : ι → �
 
 /-- **Inverting the variables is an involution.** -/
 @[simp]
-theorem invVars_invVars (F : FractionRing (MvPolynomial σ R)) : invVars (invVars F) = F :=
-  DFunLike.congr_fun invVarsHom_comp_invVarsHom F
+theorem invVars_invVars (F : FractionRing (MvPolynomial σ R)) : invVars (invVars F) = F := by
+  simp [invVars, ← AlgHom.comp_apply, invVarsHom_comp_invVarsHom]
 
 /-- Inverting the variables is its own inverse. -/
 @[simp]
