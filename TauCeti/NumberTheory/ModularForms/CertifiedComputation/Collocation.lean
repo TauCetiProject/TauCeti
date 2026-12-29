@@ -21,12 +21,12 @@ horocycle, keeping only the coefficients with `n₀ i ≤ n < N i`. In terms of 
 coefficients `u (i, n) = a i n exp(-2π(n + r i)y)` this gives a square linear system
 `(1 - V) u = 0`, which the coefficients of an actual modular function satisfy only up to an error.
 
-This file defines the collocation matrix `V` and computes and bounds that error. Assume that every
-component retains at most `J` indices, `N i - n₀ i ≤ J`, so that sampling at the `J` points does not
-alias retained coefficients. The two truncated series, at `τⱼ` and at `-1/τⱼ`, each contribute a
-discarded tail, and `(1 - V) u` is exactly the sampled difference of those tails.
+This file defines the collocation matrix `V` and computes and bounds that error. In row `(i, n)`,
+the condition `N i - n₀ i ≤ J` prevents aliasing among retained coefficients of component `i`.
+The two truncated series at `τⱼ` and `-1/τⱼ` each contribute a discarded tail, and `(1 - V) u`
+is exactly the sampled difference of those tails.
 
-For the bound, assume moreover that `N i + r i ≥ 0` for every `i`, and let `y₀` be a height with
+For the uniform bound, assume `N i - n₀ i ≤ J` and `N i + r i ≥ 0` for every `i`. Choose `y₀` with
 `0 < y₀ < min y (y / (1/4 + y²))`. If `M₀` is the supremum of `‖F‖` on the lower horocycle segment
 `x + iy₀`, `|x| ≤ 1/2`, then
 `‖(1 - V) u‖ ≤ (δ(y) + y⁻ᵏ s δ(y / (1/4 + y²))) M₀`,
@@ -47,10 +47,10 @@ functions with the given expansions and transformation law.
 
 * `TauCeti.collocationMatrix_mulVec_apply`: `V u` samples `τ⁻ᵏ ρ(S)⁻¹ Fᴵ(-1/τ)`, where `Fᴵ` is the
   retained part with rescaled coefficients `u`.
-* `TauCeti.shiftedSampleCoeff_retainedPart`: if `N i - n₀ i ≤ J` for every `i`, sampling the
-  retained part at the height `y` recovers `u`.
+* `TauCeti.shiftedSampleCoeff_retainedPart`: if `N i - n₀ i ≤ J`, sampling the retained part at
+  height `y` recovers the rescaled coefficients of component `i`.
 * `TauCeti.one_sub_collocationMatrix_mulVec_rescaledCoeff_apply`: the exact residual, if
-  `N i - n₀ i ≤ J` for every `i` and the transformation law holds at the points `τⱼ`.
+  `N i - n₀ i ≤ J` for the row's component `i` and the transformation law holds at the points `τⱼ`.
 * `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le`: a bound for each row of
   the residual, from a bound for the discarded coefficients.
 * `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le`: the uniform bound above, in
@@ -123,12 +123,13 @@ theorem retainedPart_rescaledCoeff (a : ι → ℤ → ℂ) (z : ℂ) (i : ι) :
 
 variable {J : ℕ} [NeZero J]
 
-/-- **Exact extraction.** If every component retains at most `J` indices, then sampling the
-retained part at the height `y` at the `J` centered nodes recovers its rescaled coefficients. -/
-theorem shiftedSampleCoeff_retainedPart (hJ : ∀ i, N i - n₀ i ≤ J)
-    (u : CollocationIndex n₀ N → ℂ) (p : CollocationIndex n₀ N) :
+/-- **Exact extraction.** If the component of `p` retains at most `J` indices, sampling its
+retained part at height `y` at the `J` centered nodes recovers the rescaled coefficient `u p`. -/
+theorem shiftedSampleCoeff_retainedPart (u : CollocationIndex n₀ N → ℂ)
+    (p : CollocationIndex n₀ N) (hJ : N p.1 - n₀ p.1 ≤ J) :
     shiftedSampleCoeff J (r p.1) p.2 (fun x ↦ retainedPart r y u (x + y * I) p.1) = u p := by
   obtain ⟨i, n, hn⟩ := p
+  change N i - n₀ i ≤ J at hJ
   -- extend `u ⟨i, ·⟩` by zero to all integers
   let b : ℤ → ℂ := fun m ↦ if hm : m ∈ Ico (n₀ i) (N i) then u ⟨i, m, hm⟩ else 0
   have hfun (x : ℝ) : retainedPart r y u (x + y * I) i =
@@ -142,8 +143,7 @@ theorem shiftedSampleCoeff_retainedPart (hJ : ∀ i, N i - n₀ i ≤ J)
   rw [shiftedSampleCoeff_sum_mul_cexp hn fun m hm hdvd ↦ ?_]
   · simp only [b, dite_eq_left hn]
     simp
-  · have := hJ i
-    rw [mem_Ico] at hm hn
+  · rw [mem_Ico] at hm hn
     exact sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩))
 
 /-- The **collocation matrix** `V` of the transformation law `F τ = τ⁻ᵏ Sinv F(-1/τ)`, sampled at
@@ -188,21 +188,21 @@ theorem collocationMatrix_mulVec_apply (k : ℕ) (Sinv : Matrix ι ι ℂ)
 variable [DecidableEq ι] {F : ℂ → ι → ℂ} {a : ι → ℤ → ℂ} {k : ℕ} {Sinv : Matrix ι ι ℂ}
 
 /-- **The exact collocation residual.** Suppose that `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points
-`τⱼ = xⱼ + iy` over the `J` centered nodes, and that every component retains at most `J` indices.
+`τⱼ = xⱼ + iy` over the `J` centered nodes, and that component `i` retains at most `J` indices.
 For any coefficients `a`, with rescaled retained coefficients `u` and retained part `Fᴵ`, the
 entry of `(1 - V) u` at `(i, n)` is the sampled coefficient of index `n` of the `i`-th component of
 `τ⁻ᵏ Sinv (F - Fᴵ)(-1/τ) - (F - Fᴵ)(τ)`. -/
-theorem one_sub_collocationMatrix_mulVec_rescaledCoeff_apply (hJ : ∀ i, N i - n₀ i ≤ J)
+theorem one_sub_collocationMatrix_mulVec_rescaledCoeff_apply
     (hS : ∀ j : ZMod J, F (j.centeredNode + y * I) =
       ((j.centeredNode + y * I) ^ k)⁻¹ • (Sinv *ᵥ F (-(j.centeredNode + y * I)⁻¹)))
-    (p : CollocationIndex n₀ N) :
+    (p : CollocationIndex n₀ N) (hJ : N p.1 - n₀ p.1 ≤ J) :
     ((1 - collocationMatrix n₀ N J k Sinv r y) *ᵥ rescaledCoeff n₀ N a r y) p =
       shiftedSampleCoeff J (r p.1) p.2 fun x ↦
         (((x + y * I) ^ k)⁻¹ • (Sinv *ᵥ (F (-(x + y * I)⁻¹) -
             retainedPart r y (rescaledCoeff n₀ N a r y) (-(x + y * I)⁻¹)))) p.1 -
           (F (x + y * I) - retainedPart r y (rescaledCoeff n₀ N a r y) (x + y * I)) p.1 := by
   rw [Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, collocationMatrix_mulVec_apply]
-  nth_rw 1 [← shiftedSampleCoeff_retainedPart (r := r) (y := y) hJ (rescaledCoeff n₀ N a r y) p]
+  nth_rw 1 [← shiftedSampleCoeff_retainedPart (r := r) (y := y) (rescaledCoeff n₀ N a r y) p hJ]
   rw [← map_sub]
   refine shiftedSampleCoeff_congr fun j ↦ ?_
   rw [Matrix.mulVec_sub, smul_sub, ← hS j]
@@ -211,16 +211,16 @@ theorem one_sub_collocationMatrix_mulVec_rescaledCoeff_apply (hJ : ∀ i, N i - 
 
 /-- **Rowwise collocation residual bound.** Let `F : ℂ → (ι → ℂ)` have the shifted expansions
 `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the upper half-plane, with coefficients vanishing below
-`n₀ i`, cutoffs with `N i + r i ≥ 0`, and at most `J` retained indices in every component. Suppose
-that `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points `τⱼ = xⱼ + iy`, `y > 0`, over the `J` centered nodes,
-for a matrix with `‖Sinv *ᵥ v‖ ≤ s ‖v‖`, and that the discarded coefficients satisfy
+`n₀ i` and cutoffs with `N i + r i ≥ 0`. Fix a component `i` with at most `J` retained indices.
+Suppose `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points `τⱼ = xⱼ + iy`, `y > 0`, over the `J` centered
+nodes, for a matrix with `‖Sinv *ᵥ v‖ ≤ s ‖v‖`, and that the discarded coefficients satisfy
 `‖a i n‖ ≤ M exp(2π(n + r i)y₀)`, `n ≥ N i`, for a height `y₀` below both `y` and `y / (1/4 + y²)`.
 If `δ₁` bounds the tail factor `exp(-2π(N i + r i)(h - y₀)) / (1 - exp(-2π(h - y₀)))` of the
 component `i` at `h = y`, and `δ₂` that of every component at `h = y / (1/4 + y²)`, then the
 entries of the residual `(1 - V) u` in the component `i` have modulus at most
 `(δ₁ + y⁻ᵏ s δ₂) M`. -/
 theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M δ₁ δ₂ : ℝ}
-    (hy : 0 < y) (hy₀ : y₀ < y) (hy₀' : y₀ < y / (1 / 4 + y ^ 2)) (hJ : ∀ i, N i - n₀ i ≤ J)
+    (hy : 0 < y) (hy₀ : y₀ < y) (hy₀' : y₀ < y / (1 / 4 + y ^ 2))
     (hF : ∀ i τ, 0 < τ.im →
       HasSum (fun n : ℤ ↦ a i n * cexp (2 * π * I * (n + r i) * τ)) (F τ i))
     (ha : ∀ i, ∀ n < n₀ i, a i n = 0) (hN : ∀ i, 0 ≤ N i + r i)
@@ -228,7 +228,7 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M �
       ((j.centeredNode + y * I) ^ k)⁻¹ • (Sinv *ᵥ F (-(j.centeredNode + y * I)⁻¹)))
     (hs : ∀ v : ι → ℂ, ‖Sinv *ᵥ v‖ ≤ s * ‖v‖)
     (hM : ∀ i n, N i ≤ n → ‖a i n‖ ≤ M * Real.exp (2 * π * (n + r i) * y₀))
-    (p : CollocationIndex n₀ N)
+    (p : CollocationIndex n₀ N) (hJ : N p.1 - n₀ p.1 ≤ J)
     (hδ₁ : Real.exp (-(2 * π * (N p.1 + r p.1) * (y - y₀))) /
       (1 - Real.exp (-(2 * π * (y - y₀)))) ≤ δ₁)
     (hδ₂ : ∀ i, Real.exp (-(2 * π * (N i + r i) * (y / (1 / 4 + y ^ 2) - y₀))) /
@@ -248,7 +248,7 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M �
     rw [Pi.sub_apply, retainedPart_rescaledCoeff]
     exact (norm_sub_sum_Ico_mul_cexp_le (ha i) (hN i) hh (hM i) hz (hF i z hz₀)).trans
       (mul_le_mul_of_nonneg_left hδ hM₀)
-  rw [one_sub_collocationMatrix_mulVec_rescaledCoeff_apply hJ hS p]
+  rw [one_sub_collocationMatrix_mulVec_rescaledCoeff_apply hS p hJ]
   refine norm_shiftedSampleCoeff_le fun j ↦ ?_
   set τ : ℂ := j.centeredNode + y * I with hτ
   have him : τ.im = y := by simp [hτ]
@@ -318,8 +318,8 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le {y₀ s δ₁ δ�
       have hM₀ : 0 ≤ M₀ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
       positivity
   exact (pi_norm_le_iff_of_nonneg hbound).2 fun p ↦
-    norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le hy₁ hy hy' hJ hF ha hN hS hs
+    norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le hy₁ hy hy' hF ha hN hS hs
       (fun i n _ ↦ norm_le_iSup_norm_mul_exp (fun i x ↦ hF i _ (by simpa using hy₀)) i n)
-      p (hδ₁ p.1) hδ₂
+      p (hJ p.1) (hδ₁ p.1) hδ₂
 
 end TauCeti
