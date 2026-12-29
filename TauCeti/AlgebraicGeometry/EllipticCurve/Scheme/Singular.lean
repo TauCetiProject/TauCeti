@@ -44,8 +44,8 @@ In the namespace `WeierstrassCurve`, for `W` singular at a point `(x₀, y₀)` 
 * `ratFuncEquivProjModelFunctionFieldOfIsSingular`: the function field of `W.projModel` is
   `k(X)`, as a `k`-algebra.
 * `normalizationGenus_projModel_of_isSingular`: the normalization genus of `W.projModel` is zero.
-* `nonempty_normalization_projModel_iso_projectiveLine_of_isSingular`: the normalization of
-  `W.projModel` is isomorphic to the projective line.
+* `exists_normalization_projModel_iso_projectiveLine_of_isSingular`: the normalization of
+  `W.projModel` is isomorphic to the projective line over `k`.
 * `nonempty_algEquiv_functionField_projModel_projectiveLine_of_isSingular`: `W.projModel` and the
   projective line have `k`-isomorphic function fields.
 
@@ -123,11 +123,11 @@ theorem normalizationGenus_projModel_of_isSingular (hs : W.toAffine.IsSingular x
 
 /-- **The normalization of a singular projective Weierstrass cubic is the projective line**: if
 `W` has a singular point over `k`, the normalization of `W.projModel` in its function field is
-isomorphic to `ℙ¹_k`, being a regular proper curve with function field `k(X)`. -/
-theorem nonempty_normalization_projModel_iso_projectiveLine_of_isSingular
+isomorphic to `ℙ¹_k` over `k`, being a regular proper curve with function field `k(X)`. -/
+theorem exists_normalization_projModel_iso_projectiveLine_of_isSingular
     (hs : W.toAffine.IsSingular x₀ y₀) :
-    Nonempty ((W.projModel.fromSpecStalk (genericPoint W.projModel)).normalization ≅
-      projectiveLine k) := by
+    ∃ e : (W.projModel.fromSpecStalk (genericPoint W.projModel)).normalization ≅
+      projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
   have := Scheme.IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := W.projModel)
   have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
     (W.projModel ↘ Spec (.of k))
@@ -135,7 +135,7 @@ theorem nonempty_normalization_projModel_iso_projectiveLine_of_isSingular
     Scheme.IsCurveOver.isCurveOver_normalization k
   exact ⟨Scheme.isoProjectiveLine _ ((W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs).trans
     ((W.projModel.fromSpecStalk (genericPoint W.projModel)).fromNormalization.functionFieldAlgEquiv
-      k))⟩
+      k)), inferInstance⟩
 
 /-- **A singular projective Weierstrass cubic has the function field of the projective line**: if
 `W` has a singular point over `k`, the function fields of `W.projModel` and of `ℙ¹_k` are
