@@ -129,17 +129,14 @@ private theorem toComplex_smul (g : DeckGroup) (x : ℝ × ℝ) :
     have hpi : (2 * π : ℝ) ≠ 0 := by positivity
     field_simp [hpi]
 
+private theorem toComplex_injective : Function.Injective toComplex := fun x y h ↦
+  Prod.ext ((div_left_inj₀ (by positivity : (2 * π : ℝ) ≠ 0)).1 (congrArg Complex.im h))
+    (congrArg Complex.re h)
+
 /-- `FlatKleinBottle.DeckGroup` acts on `ℝ × ℝ` by deck transformations of `angleCover`. -/
 instance : MulAction DeckGroup (ℝ × ℝ) where
-  one_smul x := by ext <;> simp
-  mul_smul g h x := by
-    apply Prod.ext
-    · simp only [fst_smul, SemidirectProduct.mul_right, SemidirectProduct.mul_left,
-        toAdd_mul, zpowersHom_apply, MulEquiv.inv_zpow_apply, toAdd_zpow, smul_eq_mul,
-        Int.negOnePow_add, Units.val_mul, Int.cast_mul, Int.cast_add]
-      ring
-    · simp only [snd_smul, SemidirectProduct.mul_right, toAdd_mul, Int.cast_add]
-      ring
+  one_smul x := by exact toComplex_injective (by simp only [toComplex_smul, one_smul])
+  mul_smul g h x := by exact toComplex_injective (by simp only [toComplex_smul, mul_smul])
 
 /-- Each element of `FlatKleinBottle.DeckGroup` acts continuously on `ℝ × ℝ`. -/
 instance : ContinuousConstSMul DeckGroup (ℝ × ℝ) where
@@ -158,6 +155,7 @@ instance : ProperlyDiscontinuousSMul DeckGroup (ℝ × ℝ) :=
   continuous_toComplex.properlyDiscontinuousSMul toComplex_smul
 
 /-- The angular cover is invariant under the action of `DeckGroup`. -/
+@[simp]
 theorem angleCover_smul (g : DeckGroup) (x : ℝ × ℝ) :
     angleCover (g • x) = angleCover x := by
   have heq : g • x = ((-1) ^ g.right.toAdd * (x.1 + ((g.right.toAdd.negOnePow : ℤ) *

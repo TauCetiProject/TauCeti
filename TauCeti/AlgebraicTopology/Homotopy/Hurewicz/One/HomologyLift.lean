@@ -133,20 +133,4 @@ theorem exact_homologyMap_homologyLift [PathConnectedSpace Y]
     rw [homologyLift_hurewiczHomologyAddEquiv (X := Y) y φ]
     simpa using hk
 
-/-- A pointed continuous map between path-connected spaces whose image on fundamental groups lies
-in the commutator subgroup induces the zero map on first integral homology. -/
-theorem homologyMap_eq_zero_of_range_mapOfEq_le_commutator [PathConnectedSpace Y]
-    (f : X ⟶ Y) {x : X} {y : Y} (h : f x = y)
-    (hRange : (FundamentalGroup.mapOfEq f.hom h).range ≤ commutator (FundamentalGroup Y y)) :
-    (HomologicalComplex.homologyMap ((singularChains ℤ).map f) 1).hom = 0 := by
-  ext c
-  obtain ⟨d, rfl⟩ := (hurewiczHomologyAddEquiv x (.refl ℤ)).surjective c
-  obtain ⟨k, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of d
-  rw [homologyMap_hurewiczHomologyAddEquiv_mapOfEq f h]
-  have hk : FundamentalGroup.mapOfEq f.hom h k ∈ commutator (FundamentalGroup Y y) :=
-    hRange ⟨k, rfl⟩
-  have h1 : Group.Abelianization.of (FundamentalGroup.mapOfEq f.hom h k) = 1 :=
-    MonoidHom.mem_ker.1 (by rwa [Group.Abelianization.ker_of])
-  simp [h1]
-
 end TauCeti.HurewiczOne

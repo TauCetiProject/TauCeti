@@ -130,6 +130,23 @@ theorem homologyMap_hurewiczHomologyAddEquiv_mapOfEq [PathConnectedSpace X]
   subst h
   rw [FundamentalGroup.mapOfEq_rfl, homologyMap_hurewiczHomologyAddEquiv]
 
+/-- A pointed continuous map between path-connected spaces whose image on fundamental groups lies
+in the commutator subgroup induces the zero map on first integral homology. -/
+theorem homologyMap_eq_zero_of_range_mapOfEq_le_commutator {X₀ Y₀ : TopCat.{0}}
+    [PathConnectedSpace X₀] [PathConnectedSpace Y₀]
+    (f₀ : X₀ ⟶ Y₀) {x : X₀} {y : Y₀} (h : f₀ x = y)
+    (hRange : (FundamentalGroup.mapOfEq f₀.hom h).range ≤ commutator (FundamentalGroup Y₀ y)) :
+    (HomologicalComplex.homologyMap ((singularChains ℤ).map f₀) 1).hom = 0 := by
+  ext c
+  obtain ⟨d, rfl⟩ := (hurewiczHomologyAddEquiv x (.refl ℤ)).surjective c
+  obtain ⟨k, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of d
+  rw [homologyMap_hurewiczHomologyAddEquiv_mapOfEq f₀ h]
+  have hk : FundamentalGroup.mapOfEq f₀.hom h k ∈ commutator (FundamentalGroup Y₀ y) :=
+    hRange ⟨k, rfl⟩
+  have h1 : Group.Abelianization.of (FundamentalGroup.mapOfEq f₀.hom h k) = 1 :=
+    MonoidHom.mem_ker.1 (by rwa [Group.Abelianization.ker_of])
+  simp [h1]
+
 /-- **Independence of the base point**: the Hurewicz map is invariant under the change of base
 point along a path. -/
 -- Not a simp lemma: `FundamentalGroup.fundamentalGroupMulEquivOfPath_apply` is a simp lemma and

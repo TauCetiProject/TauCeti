@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Lifting
-import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
 # Loops traced by paths to translates in a quotient covering
@@ -95,10 +94,8 @@ subgroup.** -/
 theorem ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq (hp : IsQuotientCoveringMap p G)
     {x : X} (e : p ⁻¹' {x}) :
     (hp.fundamentalGroupToMulOpposite e).ker =
-      (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range := by
-  ext γ
-  rw [MonoidHom.mem_ker, hp.fundamentalGroupToMulOpposite_eq_one_iff,
-    hp.isCoveringMap.monodromy_eq_self_iff_mem_range e]
+      (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range :=
+  (hp.ker_fundamentalGroupToMulOpposite e).trans (hp.ker_monodromyPerm e)
 
 /-- The cover subgroup of a quotient covering map is normal in `π₁(X, x)`. -/
 theorem normal_range_mapOfEq (hp : IsQuotientCoveringMap p G) {x : X} (e : p ⁻¹' {x}) :
@@ -113,9 +110,8 @@ def quotientRangeMapOfEqMulEquiv [PathConnectedSpace E] (hp : IsQuotientCovering
     FundamentalGroup X x ⧸
       (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range ≃* Gᵐᵒᵖ :=
   letI := hp.normal_range_mapOfEq e
-  (QuotientGroup.quotientMulEquivOfEq
-      (hp.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq e).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (hp.fundamentalGroupToMulOpposite_surjective e))
+  QuotientGroup.liftEquiv _ (hp.fundamentalGroupToMulOpposite_surjective e)
+    (hp.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq e).symm
 
 /-- `quotientRangeMapOfEqMulEquiv` agrees with `fundamentalGroupToMulOpposite` on quotient
 representatives. -/
@@ -141,15 +137,13 @@ subgroup.** -/
 theorem ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq (hp : IsAddQuotientCoveringMap p G)
     {x : X} (e : p ⁻¹' {x}) :
     (hp.fundamentalGroupToMulOpposite e).ker =
-      (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range := by
-  ext γ
-  rw [MonoidHom.mem_ker, hp.fundamentalGroupToMulOpposite_eq_one_iff,
-    hp.isCoveringMap.monodromy_eq_self_iff_mem_range e]
+      (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range :=
+  hp.toMultiplicative.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq e
 
 /-- The cover subgroup of an additive quotient covering map is normal in `π₁(X, x)`. -/
 theorem normal_range_mapOfEq (hp : IsAddQuotientCoveringMap p G) {x : X} (e : p ⁻¹' {x}) :
     (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range.Normal :=
-  hp.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq e ▸ inferInstance
+  hp.toMultiplicative.normal_range_mapOfEq e
 
 /-- For a path-connected additive quotient cover, the quotient of `π₁(X, x)` by the cover
 subgroup is isomorphic to `(Multiplicative G)ᵐᵒᵖ` via `fundamentalGroupToMulOpposite`. -/
@@ -159,10 +153,7 @@ def quotientRangeMapOfEqMulEquiv [PathConnectedSpace E] (hp : IsAddQuotientCover
     FundamentalGroup X x ⧸
       (FundamentalGroup.mapOfEq ⟨p, hp.isCoveringMap.continuous⟩ e.property).range ≃*
         (Multiplicative G)ᵐᵒᵖ :=
-  letI := hp.normal_range_mapOfEq e
-  (QuotientGroup.quotientMulEquivOfEq
-      (hp.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq e).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (hp.fundamentalGroupToMulOpposite_surjective e))
+  hp.toMultiplicative.quotientRangeMapOfEqMulEquiv e
 
 /-- `quotientRangeMapOfEqMulEquiv` agrees with `fundamentalGroupToMulOpposite` on quotient
 representatives. -/
@@ -172,6 +163,6 @@ theorem quotientRangeMapOfEqMulEquiv_mk [PathConnectedSpace E] (hp : IsAddQuotie
     letI := hp.normal_range_mapOfEq e
     hp.quotientRangeMapOfEqMulEquiv e (QuotientGroup.mk γ) =
       hp.fundamentalGroupToMulOpposite e γ :=
-  (rfl)
+  hp.toMultiplicative.quotientRangeMapOfEqMulEquiv_mk e γ
 
 end IsAddQuotientCoveringMap

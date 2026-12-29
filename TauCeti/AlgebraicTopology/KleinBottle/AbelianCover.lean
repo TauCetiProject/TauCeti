@@ -13,7 +13,6 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
-import TauCeti.Topology.Homotopy.Monodromy.Basic
 import TauCeti.Topology.Homotopy.Monodromy.Quotient
 
 /-!
@@ -29,7 +28,7 @@ for the projections of the paths `s ↦ (s, 0)` and `y ↦ (0, y)` of `C`, based
 This file identifies `C` as the **universal abelian cover** of `K`:
 
 1. Under `TauCeti.KleinBottle.fundamentalGroupMulEquiv : π₁(K) ≃* ℤ ⋊ ℤ`, the loops `a` and `b`
-   correspond to the standard generators `inr 1` and `inl 1`
+   correspond to the standard generators `inr (ofAdd 1)` and `inl (ofAdd 1)`
    (`KleinBottle.fundamentalGroupMulEquiv_sectionLoop`,
    `KleinBottle.fundamentalGroupMulEquiv_fiberLoop`), giving the presentation
    `π₁(K) = ⟨a, b | a b a⁻¹ = b⁻¹⟩` with unique normal form `bᵐ aᵏ`
@@ -99,9 +98,8 @@ namespace AbelianCover
 `toKleinBottle (ofProd (0, 0))` of the Klein bottle. -/
 def angleBasepoint : angleCover ⁻¹' {toKleinBottle (ofProd (0, 0))} :=
   ⟨(0, 0), by
-    rw [mem_preimage, mem_singleton_iff, angleCover_apply,
-      show (0 : AddCircle (2 : ℝ)) = ((0 : ℝ) : AddCircle (2 : ℝ)) from
-        (QuotientAddGroup.mk_zero _).symm, toKleinBottle_ofProd_coe]
+    rw [mem_preimage, mem_singleton_iff, angleCover_apply, ← AddCircle.coe_zero (2 : ℝ),
+      toKleinBottle_ofProd_coe]
     simp⟩
 
 @[simp]
@@ -112,7 +110,7 @@ end AbelianCover
 
 /-! ### The generators `a` and `b` of `π₁(K)` -/
 
-/-- **The section loop `a` is the generator `inr 1` of `DeckGroup`.** -/
+/-- **The section loop `a` is the generator `inr (ofAdd 1)` of `DeckGroup`.** -/
 @[simp]
 theorem fundamentalGroupMulEquiv_sectionLoop :
     fundamentalGroupMulEquiv AbelianCover.angleBasepoint AbelianCover.sectionLoop =
@@ -129,14 +127,13 @@ theorem fundamentalGroupMulEquiv_sectionLoop :
     (funext fun t ↦ by
       simp only [Function.comp_apply, ContinuousMap.coe_mk, angleCover_apply, Path.cast_coe,
         Path.map_coe, AbelianCover.sectionPath_apply]
-      rw [show (0 : AddCircle (2 : ℝ)) = ((0 : ℝ) : AddCircle (2 : ℝ)) from
-        (QuotientAddGroup.mk_zero _).symm, AbelianCover.toKleinBottle_ofProd_coe]
+      rw [← AddCircle.coe_zero (2 : ℝ), AbelianCover.toKleinBottle_ofProd_coe]
       simp)
     (by simp)
     (by apply Prod.ext <;> simp)]
   simp
 
-/-- **The fibre loop `b` is the generator `inl 1` of `DeckGroup`.** -/
+/-- **The fibre loop `b` is the generator `inl (ofAdd 1)` of `DeckGroup`.** -/
 @[simp]
 theorem fundamentalGroupMulEquiv_fiberLoop :
     fundamentalGroupMulEquiv AbelianCover.angleBasepoint AbelianCover.fiberLoop =
@@ -278,10 +275,9 @@ theorem ker_monodromyHom_eq_range_mapOfEq :
     monodromyHom.ker =
       (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
         (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
-  ext γ
-  simpa [monodromyHom] using SetLike.ext_iff.1
+  exact (MonoidHom.ker_mulEquiv_comp (f := _) MulOpposite.opMulEquiv.symm).trans
     (isAddQuotientCoveringMap_toKleinBottle.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq
-      ⟨ofProd (0, 0), rfl⟩) γ
+      ⟨ofProd (0, 0), rfl⟩)
 
 /-- **The cover subgroup of `C` is `⟨b²⟩`.** -/
 theorem range_mapOfEq_eq_zpowers_fiberLoop_sq :
@@ -292,15 +288,9 @@ theorem range_mapOfEq_eq_zpowers_fiberLoop_sq :
       SemidirectProduct.inl (Multiplicative.ofAdd 2) := by
     rw [map_pow, fundamentalGroupMulEquiv_fiberLoop, ← map_pow, ← ofAdd_nsmul]
     simp
-  ext γ
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MonoidHom.mem_ker,
-    DeckGroup.ker_abelianizeHom, Subgroup.mem_zpowers_iff, Subgroup.mem_zpowers_iff]
-  constructor
-  · rintro ⟨n, hn⟩
-    refine ⟨n, (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).injective ?_⟩
-    rw [map_zpow, hsq, hn]
-  · rintro ⟨n, rfl⟩
-    exact ⟨n, by rw [map_zpow, hsq]⟩
+  rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.ker_comp_mulEquiv, DeckGroup.ker_abelianizeHom,
+    MonoidHom.map_zpowers, ← hsq]
+  simp only [MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply]
 
 /-- `monodromyHom` exhibits `Multiplicative (ℤ × ZMod 2)` as the abelianization of `π₁(K)`. -/
 theorem isAbelianization_monodromyHom : Group.IsAbelianization monodromyHom := by
@@ -427,6 +417,7 @@ theorem fundamentalGroupMulEquiv_upstairsFiberLoop :
     AddCircle.fundamentalGroupMulEquivZero_fromPath_zsmulLoop 2 two_ne_zero 1]
 
 /-- **The covering projection sends the generator of `π₁(C)` to `b²`.** -/
+@[simp↓]
 theorem mapOfEq_toKleinBottle_upstairsFiberLoop :
     FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
       (rfl : toKleinBottle (ofProd (0, 0)) = _) upstairsFiberLoop = fiberLoop ^ 2 := by
@@ -436,7 +427,7 @@ theorem mapOfEq_toKleinBottle_upstairsFiberLoop :
       .of (.mk ((upstairsFiberPath.map continuous_toKleinBottle).cast rfl rfl)) := by
     rw [upstairsFiberLoop_eq_fromPath, ContinuousMap.mapOfEq_fromPath_mk]
   rw [map_pow, fundamentalGroupMulEquiv_fiberLoop, ← map_pow, ← ofAdd_nsmul,
-    show (2 : ℕ) • (1 : ℤ) = 2 by rfl, hmk,
+    nsmul_one, Nat.cast_ofNat, hmk,
     fundamentalGroupMulEquiv_mk_eq
       (h := SemidirectProduct.inl (Multiplicative.ofAdd 2))
       (Γ := ⟨fun t : unitInterval ↦ (4 * π * (t : ℝ), 0),
