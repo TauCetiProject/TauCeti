@@ -49,6 +49,18 @@ variable {L Ω E : Type u}
   [NontriviallyNormedField Ω] [IsUltrametricDist Ω] [CompleteSpace Ω]
   [NontriviallyNormedField E] [IsUltrametricDist E] [CompleteSpace E]
 
+/-- The restriction from `Spa(L, L°)` to the spectrum of a Huber pair on the same field. -/
+noncomputable def fieldPairRestriction (S : Pair L) :
+    ofNormedField L ⟶
+      ofPair S (isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements) :=
+  comapOfPair _ _ S.toPowerBounded
+
+/-- The ring map of the restriction is the identity on the field. -/
+@[simp]
+theorem fieldPairRestriction_toRingHom (S : Pair L) :
+    (ofPairHomEquiv _ _ (fieldPairRestriction S)).toRingHom = RingHom.id L := by
+  simp [fieldPairRestriction]
+
 /-- A map between adic spectra of fields detects equality of maps to a field spectrum. -/
 theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
     {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by

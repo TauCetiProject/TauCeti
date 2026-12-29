@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Probability.Concentration.WeightedEventCount
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -311,10 +312,8 @@ theorem map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 {ρ : ℝ} (h�
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).map
         (fun p : ℝ × ℝ ↦ !₂[p.1, ρ * p.1 + √(1 - ρ ^ 2) * p.2]) =
       multivariateGaussian 0 (corrMatrix2 ρ) := by
-  rw [← map_stdGaussian_eq_multivariateGaussian_corrMatrix2 hρ, ← map_pi_eq_stdGaussian,
-    Measure.map_map (by fun_prop) (by fun_prop),
-    ← (measurePreserving_finTwoArrow (gaussianReal 0 1)).map_eq,
-    Measure.map_map (by fun_prop) (by fun_prop)]
+  rw [← map_stdGaussian_eq_multivariateGaussian_corrMatrix2 hρ,
+    ← measurePreserving_toLp_prod_gaussianReal.map_eq, Measure.map_map (by fun_prop) (by fun_prop)]
   refine congrArg (fun f ↦ Measure.map f _) (funext fun p ↦ ?_)
   ext i
   fin_cases i <;> simp

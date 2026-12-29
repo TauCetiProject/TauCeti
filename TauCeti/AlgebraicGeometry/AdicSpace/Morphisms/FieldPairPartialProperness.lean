@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
-public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
-public import TauCeti.RingTheory.Huber.Restricted.Noetherian
+public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
 
 /-!
 # Field-pair partial properness
@@ -17,20 +15,25 @@ For a complete nontrivially normed ultrametric field `K`, `fieldPairRestriction`
 map from `Spa(K, K°)` to `Spa(K, K⁺)` induced by the identity of `K`. The property
 `IsFieldPairPartiallyProper` tests the bijectivity of the comparison map for every such
 field and every open bounded valuation subring `K⁺`. It applies to arbitrary adic spaces.
+This test imposes no finite-type hypothesis. Huber's `TauCeti.AdicSpace.IsPartiallyProper`
+also requires local +weak finite type. We prove no comparison between the two properties.
 
 * `isFieldPairPartiallyProper_iff` expresses the test as unique lifting.
 * `IsFieldPairPartiallyProper.isMultiplicative` gives identities and composition.
+* `IsFieldPairPartiallyProper.hasOfPostcompProperty` gives cancellation of a postcomposition.
 * `IsFieldPairPartiallyProper.isStableUnderBaseChange` gives stability for any pullback square.
 
-* `isFieldPairPartiallyProper_comapOfPair_of_isIntegral` gives the test for maps of complete
-  Hausdorff sheafy pairs with integral extension of plus rings.
+* `isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral` gives the test for maps of
+  complete Hausdorff sheafy pairs when the target plus ring lies in the closure of the
+  elements integral over the image of the source plus ring.
 * `not_isFieldPairPartiallyProper_fieldPairRestriction` rules out restriction to a strictly
   smaller valuation subring.
 
 ## References
 
 * A. Caraiani and P. Scholze, *On the generic part of the cohomology of compact unitary
-  Shimura varieties*, §4.2, Proposition 4.2.19.
+  Shimura varieties*, §4.2, Remark 4.2.20, p. 712, for the criterion defining
+  `IsFieldPairPartiallyProper`.
 -/
 
 public section
@@ -44,24 +47,6 @@ open Huber
 universe u
 
 variable {K : Type u} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
-
-/-- The restriction from the power-bounded pair to a Huber pair on the same field. -/
-noncomputable def fieldPairRestriction (S : Pair K) :
-    ofPair (Pair.powerBounded K) (isSheafyForEveryPresentation_of_isStronglyNoetherian
-      (Pair.powerBounded K).isRingOfIntegralElements) ⟶
-    ofPair S (isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements) :=
-  comapOfPair _ _ {
-    toRingHom := RingHom.id K
-    continuous_toRingHom := continuous_id
-    map_mem_plus := fun x hx ↦ by
-      rw [Pair.powerBounded_plus]
-      exact S.isRingOfIntegralElements.le_powerBoundedSubring hx }
-
-/-- The ring map of the restriction is the identity on the field. -/
-@[simp]
-theorem fieldPairRestriction_toRingHom (S : Pair K) :
-    (ofPairHomEquiv _ _ (fieldPairRestriction S)).toRingHom = RingHom.id K := by
-  simp [fieldPairRestriction]
 
 variable {X Y : AdicSpace.{u}}
 
@@ -96,16 +81,17 @@ theorem isFieldPairPartiallyProper_iff (f : X ⟶ Y) :
       hu d (Prod.ext_iff.mp (congrArg Subtype.val hd))⟩
 
 /-- For complete Hausdorff sheafy Huber pairs, the map of affinoids satisfies the field-pair
-test if every element of the target plus ring is integral over the image of the source
-plus ring. -/
-theorem isFieldPairPartiallyProper_comapOfPair_of_isIntegral
+test if the target plus ring lies in the closure of the elements integral over the image
+of the source plus ring. This includes integral extensions by `subset_closure`. -/
+theorem isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral
     {A B : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
     [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
     [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
     [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
     {S : Pair A} {T : Pair B}
     (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
-    (φ : Pair.Hom S T) (hint : ∀ x ∈ T.plus, IsIntegral (S.plus.map φ.toRingHom) x) :
+    (φ : Pair.Hom S T)
+    (hint : ∀ x ∈ T.plus, x ∈ closure {y : B | IsIntegral (S.plus.map φ.toRingHom) y}) :
     IsFieldPairPartiallyProper (comapOfPair hS hT φ) := by
   refine (isFieldPairPartiallyProper_iff _).mpr ?_
   intro L _ _ _ R _ a b hab
@@ -118,13 +104,17 @@ theorem isFieldPairPartiallyProper_comapOfPair_of_isIntegral
     simpa only [ofPairHomEquiv_comp, ofPairHomEquiv_comapOfPair, Pair.Hom.toRingHom_comp,
       fieldPairRestriction_toRingHom, RingHom.id_comp] using
       congrArg (fun f ↦ (ofPairHomEquiv hS hL f).toRingHom) hab
+  have hclosed : IsClosed (α.toRingHom ⁻¹' (R.plus : Set L)) :=
+    (R.plus.toAddSubgroup.isClosed_of_isOpen R.isRingOfIntegralElements.isOpen).preimage
+      α.continuous_toRingHom
   let ψ : Pair.Hom T R :=
     { toRingHom := α.toRingHom
       continuous_toRingHom := α.continuous_toRingHom
-      map_mem_plus := fun x hx ↦ β.map_mem_plus_of_isIntegral α.toRingHom h (hint x hx) }
-  have inj : Function.Injective (ofPairHomEquiv hR hL (fieldPairRestriction R)).toRingHom := by
-    rw [fieldPairRestriction_toRingHom]
-    exact Function.injective_id
+      map_mem_plus := fun x hx ↦
+        closure_minimal (s := {y : B | IsIntegral (S.plus.map φ.toRingHom) y})
+          (fun _ hy ↦ β.map_mem_plus_of_isIntegral α.toRingHom h hy)
+          hclosed (hint x hx) }
+  have inj := (ofPairHomEquiv hR hL (fieldPairRestriction R)).toRingHom.injective
   have ha : fieldPairRestriction R ≫ comapOfPair hT hR ψ = a := by
     apply (ofPairHomEquiv hT hL).injective
     apply Pair.Hom.ext
@@ -167,6 +157,18 @@ instance IsFieldPairPartiallyProper.isMultiplicative :
     obtain ⟨c, hc, uc⟩ := (isFieldPairPartiallyProper_iff f).mp hf T S hS a d hd.1.symm
     refine ⟨c, ⟨hc.1, by rw [← Category.assoc, hc.2, hd.2]⟩, fun e he ↦ uc e ⟨he.1, ?_⟩⟩
     exact ud _ ⟨by rw [← Category.assoc, he.1], by rw [Category.assoc, he.2]⟩
+
+/-- If `g` and `f ≫ g` satisfy the field-pair test, so does `f`. -/
+instance IsFieldPairPartiallyProper.hasOfPostcompProperty :
+    IsFieldPairPartiallyProper.{u}.HasOfPostcompProperty IsFieldPairPartiallyProper.{u} := by
+  refine ⟨fun f g hg hfg ↦ (isFieldPairPartiallyProper_iff f).mpr ?_⟩
+  intro T _ _ _ S hS a b h
+  obtain ⟨c, hc, uc⟩ := (isFieldPairPartiallyProper_iff _).mp hfg T S hS a (b ≫ g)
+    (by rw [← Category.assoc, h, Category.assoc])
+  refine ⟨c, ⟨hc.1, ?_⟩, fun d hd ↦ uc d ⟨hd.1, by rw [← Category.assoc, hd.2]⟩⟩
+  exact ((isFieldPairPartiallyProper_iff g).mp hg T S hS (a ≫ f) (b ≫ g)
+    (by rw [h, Category.assoc])).unique
+      ⟨by rw [← Category.assoc, hc.1], by rw [Category.assoc, hc.2]⟩ ⟨h.symm, rfl⟩
 
 /-- A pullback of a field-pair partially proper morphism satisfies the test. -/
 instance IsFieldPairPartiallyProper.isStableUnderBaseChange :
