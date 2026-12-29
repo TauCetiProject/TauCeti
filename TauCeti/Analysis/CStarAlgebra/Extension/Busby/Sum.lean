@@ -28,7 +28,12 @@ do not add up to `1` modulo `J`, no sum is unital.
 * `TauCeti.IsCuntzFamily.busbyStronglyEquivalent_busbySum`: independence of the Cuntz family, and
   compatibility with strong equivalence of the summands.
 * `TauCeti.IsOrthogonalIsometryFamily.mkStarAlgHom_comp_sumHom`: the sum of multiplier lifts is a
-  lift of the sum.
+  lift of the sum, so sums of split extensions split (`busbySplit_busbySum`).
+* `TauCeti.IsOrthogonalIsometryFamily.busbySum_cons`: nested sums are sums.
+* `TauCeti.IsCuntzFamily.exists_busbySum_eq_busbySum`,
+  `TauCeti.IsOrthogonalIsometryFamily.busbyStronglyEquivalent_busbySum_unit`: sums along
+  incomplete families are conjugates by isometries of sums along Cuntz families, and conjugation by
+  an isometry does not change the strong equivalence class after adding `0`.
 * `TauCeti.IsOrthogonalIsometryFamily.not_busbyWeaklyEquivalent_busbySum`: the failure for
   incomplete families.
 
@@ -83,14 +88,68 @@ theorem busbySum_comp {A' : Type*} [NonUnitalCStarAlgebra A'] (hs : IsOrthogonal
     (hs.busbySum τ).comp f = hs.busbySum fun i ↦ (τ i).comp f :=
   sumHom_comp ..
 
-/-- **Sums of split extensions split**: if the star homomorphisms `φ i : A → 𝓜(ℂ, J)` lift the
-`τ i`, their sum along `s` lifts the sum of the `τ i`. -/
+/-- If the star homomorphisms `φ i : A → 𝓜(ℂ, J)` lift the `τ i`, their sum along `s` lifts the sum
+of the `τ i`. -/
 theorem mkStarAlgHom_comp_sumHom (hs : IsOrthogonalIsometryFamily s) {φ : ι → A →⋆ₙₐ[ℂ] 𝓜(ℂ, J)}
     (hφ : ∀ i, (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp (φ i) = τ i) :
     (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp (hs.sumHom φ) = hs.busbySum τ := by
   obtain rfl : (fun i ↦ (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp (φ i)) = τ := funext hφ
   rw [← toNonUnitalStarAlgHom_mkUnitalStarAlgHom]
   exact hs.comp_sumHom φ (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J))
+
+/-- **Sums of split extensions split.** -/
+theorem busbySplit_busbySum (hs : IsOrthogonalIsometryFamily s) (hτ : ∀ i, BusbySplit (τ i)) :
+    BusbySplit (hs.busbySum τ) := by
+  choose φ hφ using fun i ↦ busbySplit_iff.1 (hτ i)
+  exact busbySplit_iff.2 ⟨hs.sumHom φ, hs.mkStarAlgHom_comp_sumHom hφ⟩
+
+/-- Compression by the class of `s i` recovers `τ i` from the sum. -/
+theorem star_mk_mul_busbySum_apply_mul_mk (hs : IsOrthogonalIsometryFamily s)
+    (τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J) (a : A) (i : ι) :
+    star (TwoSidedIdeal.Quotient.mk (coeTwoSidedIdeal ℂ J) (s i)) * hs.busbySum τ a *
+      TwoSidedIdeal.Quotient.mk (coeTwoSidedIdeal ℂ J) (s i) = τ i a := by
+  rw [busbySum_eq_sumHom]
+  simpa only [Function.comp_apply, mkUnitalStarAlgHom_apply] using
+    (hs.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J))).star_mul_sumHom_apply_mul τ a i
+
+/-- **Nested sums of Busby invariants**: the sum of `τ 0, …, τ n` along the family
+`s 0, s 1 * t 0, …, s 1 * t (n - 1)` is the sum along `s` of `τ 0` and the sum of `τ 1, …, τ n`
+along `t`. -/
+theorem busbySum_cons {s : Fin 2 → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFamily s) {n : ℕ}
+    {t : Fin n → 𝓜(ℂ, J)} (ht : IsOrthogonalIsometryFamily t)
+    (τ : Fin (n + 1) → A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
+    (hs.cons ht).busbySum τ = hs.busbySum ![τ 0, ht.busbySum (Fin.tail τ)] := by
+  rw [busbySum_eq_sumHom hs, busbySum_eq_sumHom ht, ← sumHom_cons]
+  refine NonUnitalStarAlgHom.ext fun a ↦ ?_
+  simp [busbySum_apply, sumHom_apply, Fin.sum_univ_succ]
+
+/-- The sum along a fixed family is well defined on strong equivalence classes. -/
+theorem busbyStronglyEquivalent_busbySum_congr (hs : IsOrthogonalIsometryFamily s)
+    (h : ∀ i, BusbyStronglyEquivalent (τ i) (σ i)) :
+    BusbyStronglyEquivalent (hs.busbySum τ) (hs.busbySum σ) := by
+  choose u hu using fun i ↦ busbyStronglyEquivalent_iff.1 (h i)
+  obtain ⟨w, hw⟩ := hs.exists_unitary_mul_eq u
+  refine busbyStronglyEquivalent_iff.2 ⟨w, fun a ↦ ?_⟩
+  refine mul_sumHom_mul_star _ _ (u := fun i ↦ (CoronaAlgebra.mkUnitary J (u i) : CoronaAlgebra J))
+    (fun i ↦ ?_) fun i ↦ hu i a
+  simpa using congrArg (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J)) (hw i)
+
+/-- The conjugate of a Busby invariant `τ` by an isometry becomes strongly equivalent to `τ` after
+adding `0` to both along a pair of isometries with orthogonal ranges. -/
+theorem busbyStronglyEquivalent_busbySum_unit {s : Fin 2 → 𝓜(ℂ, J)}
+    (hs : IsOrthogonalIsometryFamily s) {v : 𝓜(ℂ, J)}
+    (hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ v) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
+    BusbyStronglyEquivalent (hs.busbySum ![τ, 0]) (hs.busbySum ![hv.busbySum fun _ ↦ τ, 0]) := by
+  obtain ⟨w, hw⟩ := hs.exists_unitary_mul_eq_mul (hv.star_mul_self ())
+  refine busbyStronglyEquivalent_iff.2 ⟨w, fun a ↦ ?_⟩
+  let q := mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J)
+  have h (x : CoronaAlgebra J) :
+      q w * (q (s 0) * x * star (q (s 0))) * star (q w) =
+        q (s 0) * (q v * x * star (q v)) * star (q (s 0)) := by
+    calc _ = q (w * s 0) * x * star (q (w * s 0)) := by
+          simp only [map_mul, StarMul.star_mul, mul_assoc]
+      _ = _ := by simp only [hw, map_mul, StarMul.star_mul, mul_assoc]
+  simpa [q, busbySum_apply, Fin.sum_univ_two] using h (τ a)
 
 /-- **Orthogonal ranges alone do not suffice.** Let `s` be a finite family of isometries in
 `𝓜(ℂ, J)` with orthogonal ranges such that `1 - ∑ i, s i * (s i)⋆` does not lie in `J`. Then no sum
@@ -136,6 +195,27 @@ theorem busbyStronglyEquivalent_busbySum (hs : IsCuntzFamily s) (ht : IsCuntzFam
   refine busbyStronglyEquivalent_iff.2 ⟨hs.comparisonUnitary ht u, fun a ↦ ?_⟩
   rw [mkUnitary_comparisonUnitary]
   exact comparisonUnitary_mul_sumHom_mul_star _ _ fun i ↦ hu i a
+
+/-- The sum along any family `s` of isometries with orthogonal ranges is the conjugate of the sum
+along a Cuntz family `t` by an isometry, here written as the sum along a family with one member. -/
+theorem exists_busbySum_eq_busbySum (ht : IsCuntzFamily t) (hs : IsOrthogonalIsometryFamily s) :
+    ∃ (v : 𝓜(ℂ, J)) (hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ v),
+      ∀ τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J, hs.busbySum τ = hv.busbySum fun _ ↦ ht.busbySum τ := by
+  let v := ∑ i, s i * star (t i)
+  have hv : star v * v = 1 := by
+    have h := hs.sum_mul_star_mul_sum t fun i ↦ star (t i)
+    rw [ht.sum_mul_star] at h
+    simpa [v] using h
+  refine ⟨v, ⟨fun _ ↦ hv, fun h ↦ absurd (Subsingleton.elim _ _) h⟩, fun τ ↦
+    NonUnitalStarAlgHom.ext fun a ↦ ?_⟩
+  have h := (ht.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J))).mul_sumHom_mul_star
+    (hs.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J)))
+    (w := mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J) v) (u := 1) (τ := τ) (σ := τ) (a := a)
+    (fun i ↦ by
+      rw [Function.comp_apply, ← map_mul, ht.sum_mul_star_mul_apply, Pi.one_apply, mul_one,
+        Function.comp_apply]) (by simp)
+  simpa [IsOrthogonalIsometryFamily.busbySum_apply, IsOrthogonalIsometryFamily.sumHom_apply]
+    using h.symm
 
 end IsCuntzFamily
 

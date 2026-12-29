@@ -40,8 +40,10 @@ from `A` to the corona algebra of `J`.
   over `J` and `A` if and only if their Busby invariants are equal.
 * `NonUnitalStarAlgHom.busbyInvariant_injective_iff`: the Busby invariant is injective if and only
   if the ideal is essential.
-* `NonUnitalStarAlgHom.exists_comp_eq_id_iff_exists_multiplier_lift`: the extension splits if and
-  only if the Busby invariant lifts to a star homomorphism into the multiplier algebra.
+* `TauCeti.BusbySplit`: the Busby invariant lifts to a star homomorphism into the multiplier
+  algebra.
+* `NonUnitalStarAlgHom.busbySplit_busbyInvariant_iff`: this holds if and only if the extension
+  splits.
 
 ## References
 
@@ -57,6 +59,37 @@ noncomputable section
 
 open DoubleCentralizer TwoSidedIdeal.Quotient TauCeti
 open scoped MultiplierAlgebra
+
+namespace TauCeti
+
+variable {J A : Type*} [NonUnitalCStarAlgebra J] [NonUnitalCStarAlgebra A]
+
+/-- A star homomorphism `τ : A → 𝓜(ℂ, J) ⧸ J` into the corona algebra is **split** if it lifts to a
+star homomorphism `A → 𝓜(ℂ, J)`. This means that `τ` is the Busby invariant of a split extension
+(`NonUnitalStarAlgHom.busbySplit_busbyInvariant_iff`). -/
+def BusbySplit (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : Prop :=
+  ∃ φ : A →⋆ₙₐ[ℂ] 𝓜(ℂ, J), (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp φ = τ
+
+theorem busbySplit_iff {τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J} :
+    BusbySplit τ ↔ ∃ φ : A →⋆ₙₐ[ℂ] 𝓜(ℂ, J), (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp φ = τ :=
+  Iff.rfl
+
+namespace BusbySplit
+
+/-- The zero map is split; it is the Busby invariant of the direct sum `J × A`. -/
+@[simp]
+protected theorem zero : BusbySplit (0 : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :=
+  ⟨0, NonUnitalStarAlgHom.ext fun a ↦ by simp⟩
+
+/-- Split maps stay split under restriction along star homomorphisms. -/
+theorem comp {A' : Type*} [NonUnitalCStarAlgebra A'] {τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J}
+    (hτ : BusbySplit τ) (f : A' →⋆ₙₐ[ℂ] A) : BusbySplit (τ.comp f) :=
+  let ⟨φ, hφ⟩ := hτ
+  ⟨φ.comp f, by rw [← hφ, NonUnitalStarAlgHom.comp_assoc]⟩
+
+end BusbySplit
+
+end TauCeti
 
 namespace NonUnitalStarAlgHom
 
@@ -288,13 +321,11 @@ theorem busbyInvariant_injective_iff :
     rw [sub_eq_zero.1 he, hex.apply_apply_eq_zero]
 
 /-- An extension **splits exactly when its Busby invariant lifts to the multiplier algebra**: there
-is a star homomorphism `s : A → E` with `π ∘ s = id` if and only if there is a star homomorphism
-`φ : A → 𝓜(ℂ, J)` whose composite with the quotient map is the Busby invariant. -/
-theorem exists_comp_eq_id_iff_exists_multiplier_lift :
-    (∃ s : A →⋆ₙₐ[ℂ] E, π.comp s = .id ℂ A) ↔
-      ∃ φ : A →⋆ₙₐ[ℂ] 𝓜(ℂ, J),
-        (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp φ = ι.busbyInvariant π hι hπ hex := by
-  constructor
+is a star homomorphism `φ : A → 𝓜(ℂ, J)` whose composite with the quotient map is the Busby
+invariant if and only if there is a star homomorphism `s : A → E` with `π ∘ s = id`. -/
+theorem busbySplit_busbyInvariant_iff :
+    BusbySplit (ι.busbyInvariant π hι hπ hex) ↔ ∃ s : A →⋆ₙₐ[ℂ] E, π.comp s = .id ℂ A := by
+  refine Iff.symm ⟨?_, ?_⟩
   · rintro ⟨s, hs⟩
     refine ⟨(ι.idealToMultiplier hι hex.mul_apply_mem_range).comp s, ?_⟩
     rw [← comp_assoc, ← busbyInvariant_comp ι π hι hπ hex, comp_assoc, hs, comp_id]

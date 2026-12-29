@@ -11,6 +11,11 @@ public import Mathlib.GroupTheory.Congruence.Hom
 /-!
 # The quotient of a commutative monoid by a submonoid
 
+For a nonempty subsemigroup `S` of a commutative semigroup `M`, the congruence `S.quotientCon`
+relates `x` and `y` if `x * a = y * b` for some `a` and `b` in `S`. All elements of `S` have the
+same class, which is a unit for the multiplication of the quotient, so that the quotient is a
+commutative monoid even if `M` has no unit.
+
 For a submonoid `S` of a commutative monoid `M`, the congruence `S.quotientCon` relates `x` and `y`
 if `x * a = y * b` for some `a` and `b` in `S`. It is the smallest congruence relating every element
 of `S` to `1` (`Submonoid.quotientCon_le_iff`), so its quotient is the cokernel of the inclusion of
@@ -19,31 +24,37 @@ by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`.
 
 ## Main definitions
 
+* `Subsemigroup.quotientCon`, `AddSubsemigroup.quotientAddCon`: the congruence defined by a nonempty
+  subsemigroup of a commutative semigroup.
+* `Subsemigroup.quotientConCommMonoid`, `AddSubsemigroup.quotientAddConAddCommMonoid`: the monoid
+  structure on its quotient.
 * `Submonoid.quotientCon`, `AddSubmonoid.quotientAddCon`: the congruence defined by a submonoid.
 * `Submonoid.quotientConCommGroup`, `AddSubmonoid.quotientAddConAddCommGroup`: the group structure
   on its quotient when every element of `M` has a multiple in `S`.
 
 ## Main results
 
+* `Subsemigroup.coe_quotientCon_eq_one_iff`, `Subsemigroup.isUnit_coe_quotientCon_iff`: the elements
+  whose class is trivial, and those whose class is invertible.
 * `Submonoid.isUnit_coe_quotientCon_iff`: the class of `x` is invertible if and only if `x` has a
   multiple in `S`.
 -/
 
 public section
 
-namespace Submonoid
+namespace Subsemigroup
 
-variable {M : Type*} [CommMonoid M] (S : Submonoid M)
+variable {M : Type*} [CommSemigroup M] (S : Subsemigroup M) [Nonempty S]
 
-/-- The congruence defined by a submonoid `S` of a commutative monoid: `x` and `y` are related if
-they become equal after multiplying each by an element of `S`. -/
+/-- The congruence defined by a nonempty subsemigroup `S` of a commutative semigroup: `x` and `y`
+are related if they become equal after multiplying each by an element of `S`. -/
 @[to_additive quotientAddCon
-  /-- The congruence defined by a submonoid `S` of an additive commutative monoid: `x`
-and `y` are related if they become equal after adding an element of `S` to each. -/]
+  /-- The congruence defined by a nonempty subsemigroup `S` of an additive commutative semigroup:
+`x` and `y` are related if they become equal after adding an element of `S` to each. -/]
 def quotientCon : Con M where
   r x y := ∃ a ∈ S, ∃ b ∈ S, x * a = y * b
   iseqv :=
-    { refl x := ⟨1, one_mem S, 1, one_mem S, rfl⟩
+    { refl x := let ⟨a, ha⟩ := ‹Nonempty S›; ⟨a, ha, a, ha, rfl⟩
       symm := fun ⟨a, ha, b, hb, h⟩ ↦ ⟨b, hb, a, ha, h.symm⟩
       trans := fun ⟨a, ha, b, hb, h⟩ ⟨a', ha', b', hb', h'⟩ ↦
         ⟨a * a', mul_mem ha ha', b' * b, mul_mem hb' hb, by
@@ -61,6 +72,92 @@ of `S`. -/
 of `S` to each. -/]
 theorem quotientCon_rel_iff {x y : M} : S.quotientCon x y ↔ ∃ a ∈ S, ∃ b ∈ S, x * a = y * b :=
   Con.rel_mk
+
+/-- All elements of `S` are related to each other. -/
+@[to_additive quotientAddCon_of_mem /-- All elements of `S` are related to each other. -/]
+theorem quotientCon_of_mem {x y : M} (hx : x ∈ S) (hy : y ∈ S) : S.quotientCon x y :=
+  quotientCon_rel_iff.2 ⟨y, hy, x, hx, mul_comm x y⟩
+
+variable (S)
+
+/-- The quotient of a commutative semigroup by a nonempty subsemigroup `S` is a commutative monoid,
+whose unit is the class of any element of `S`. -/
+@[to_additive quotientAddConAddCommMonoid
+  /-- The quotient of an additive commutative semigroup by a nonempty subsemigroup `S` is an
+additive commutative monoid, whose zero is the class of any element of `S`. -/]
+noncomputable abbrev quotientConCommMonoid : CommMonoid S.quotientCon.Quotient :=
+  have one_mul (x : S.quotientCon.Quotient) :
+      (↑(Classical.arbitrary S : M) : S.quotientCon.Quotient) * x = x := by
+    induction x using Con.induction_on with | H x =>
+    have ha := (Classical.arbitrary S).property
+    exact S.quotientCon.eq.2 <| quotientCon_rel_iff.2
+      ⟨_, ha, _, mul_mem ha ha, by dsimp only; rw [mul_comm _ x, mul_assoc]⟩
+  { (inferInstance : CommSemigroup S.quotientCon.Quotient) with
+    one := ↑(Classical.arbitrary S : M)
+    one_mul := one_mul
+    mul_one x := (mul_comm x _).trans (one_mul x) }
+
+attribute [local instance] quotientConCommMonoid AddSubsemigroup.quotientAddConAddCommMonoid
+
+variable {S}
+
+/-- The class of `x` in the quotient by `S` is trivial if and only if `x * a` lies in `S` for some
+`a` in `S`. -/
+@[to_additive coe_quotientAddCon_eq_zero_iff
+  /-- The class of `x` in the quotient by `S` is zero if and only if `x + a` lies in `S` for some
+`a` in `S`. -/]
+theorem coe_quotientCon_eq_one_iff {x : M} :
+    (x : S.quotientCon.Quotient) = 1 ↔ ∃ a ∈ S, x * a ∈ S := by
+  refine (S.quotientCon.eq (b := (Classical.arbitrary S : M))).trans
+    (quotientCon_rel_iff.trans ⟨?_, ?_⟩)
+  · rintro ⟨a, ha, b, hb, h⟩
+    exact ⟨a, ha, h ▸ mul_mem (Classical.arbitrary S).property hb⟩
+  · rintro ⟨a, ha, h⟩
+    have hs := (Classical.arbitrary S).property
+    exact ⟨a * _, mul_mem ha hs, x * a, h, by rw [← mul_assoc, mul_comm]⟩
+
+/-- The class of `x` in the quotient by `S` is invertible if and only if `x` has a multiple in
+`S`. -/
+@[to_additive isAddUnit_coe_quotientAddCon_iff
+  /-- The class of `x` in the quotient by `S` has a negative if and only if `x + y` lies in `S` for
+some `y`. -/]
+theorem isUnit_coe_quotientCon_iff {x : M} :
+    IsUnit (x : S.quotientCon.Quotient) ↔ ∃ y, x * y ∈ S := by
+  rw [isUnit_iff_exists_inv]
+  constructor
+  · rintro ⟨y, hy⟩
+    induction y using Con.induction_on with | H y =>
+    obtain ⟨a, -, h⟩ := coe_quotientCon_eq_one_iff.1 ((Con.coe_mul x y).trans hy)
+    exact ⟨y * a, by rwa [← mul_assoc]⟩
+  · rintro ⟨y, hy⟩
+    exact ⟨y, (Con.coe_mul x y).symm.trans
+      (coe_quotientCon_eq_one_iff.2 ⟨_, hy, mul_mem hy hy⟩)⟩
+
+end Subsemigroup
+
+namespace Submonoid
+
+variable {M : Type*} [CommMonoid M] (S : Submonoid M)
+
+/-- The congruence defined by a submonoid `S` of a commutative monoid: `x` and `y` are related if
+they become equal after multiplying each by an element of `S`. -/
+@[to_additive quotientAddCon
+  /-- The congruence defined by a submonoid `S` of an additive commutative monoid: `x`
+and `y` are related if they become equal after adding an element of `S` to each. -/]
+def quotientCon : Con M :=
+  have : Nonempty S.toSubsemigroup := ⟨1, one_mem S⟩
+  S.toSubsemigroup.quotientCon
+
+variable {S}
+
+/-- Two elements are related if and only if they become equal after multiplying each by an element
+of `S`. -/
+@[to_additive quotientAddCon_rel_iff
+  /-- Two elements are related if and only if they become equal after adding an element
+of `S` to each. -/]
+theorem quotientCon_rel_iff {x y : M} : S.quotientCon x y ↔ ∃ a ∈ S, ∃ b ∈ S, x * a = y * b :=
+  have : Nonempty S.toSubsemigroup := ⟨1, one_mem S⟩
+  Subsemigroup.quotientCon_rel_iff (S := S.toSubsemigroup)
 
 /-- The elements of `S` are related to `1`. -/
 @[to_additive quotientAddCon_zero_of_mem

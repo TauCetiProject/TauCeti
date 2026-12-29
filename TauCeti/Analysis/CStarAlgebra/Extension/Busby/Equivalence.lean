@@ -26,6 +26,7 @@ extensions over `J` and `A`, there are two coarser relations:
   `TauCeti.equivalence_busbyStronglyEquivalent` and `TauCeti.equivalence_busbyWeaklyEquivalent`.
 * `TauCeti.BusbyStronglyEquivalent.busbyWeaklyEquivalent`: strong equivalence implies weak
   equivalence.
+* `TauCeti.BusbyStronglyEquivalent.busbySplit_iff`: strong equivalence preserves splitness.
 * `NonUnitalStarAlgHom.busbyStronglyEquivalent_busbyInvariant_iff`: strong equivalence of Busby
   invariants in terms of the extensions.
 
@@ -110,6 +111,23 @@ theorem symm (h : BusbyStronglyEquivalent τ σ) : BusbyStronglyEquivalent σ τ
 theorem trans (h : BusbyStronglyEquivalent τ σ) (h' : BusbyStronglyEquivalent σ ρ) :
     BusbyStronglyEquivalent τ ρ :=
   equivalence_busbyStronglyEquivalent.trans h h'
+
+/-- Strong equivalence is preserved by restriction along star homomorphisms, that is by pullbacks
+of extensions. -/
+theorem comp {A' : Type*} [NonUnitalCStarAlgebra A'] (h : BusbyStronglyEquivalent τ σ)
+    (f : A' →⋆ₙₐ[ℂ] A) : BusbyStronglyEquivalent (τ.comp f) (σ.comp f) :=
+  let ⟨u, hu⟩ := h
+  ⟨u, fun a ↦ hu (f a)⟩
+
+/-- Strong equivalence preserves splitness: conjugate the lift by the unitary multiplier. -/
+theorem busbySplit (h : BusbyStronglyEquivalent τ σ) (hτ : BusbySplit τ) : BusbySplit σ := by
+  obtain ⟨u, hu⟩ := h
+  obtain ⟨φ, rfl⟩ := busbySplit_iff.1 hτ
+  exact busbySplit_iff.2 ⟨(Unitary.conjStarAlgAut ℂ _ u).toNonUnitalStarAlgHom.comp φ,
+    NonUnitalStarAlgHom.ext fun a ↦ by simp [← hu, Unitary.conjStarAlgAut_apply]⟩
+
+theorem busbySplit_iff (h : BusbyStronglyEquivalent τ σ) : BusbySplit τ ↔ BusbySplit σ :=
+  ⟨h.busbySplit, h.symm.busbySplit⟩
 
 end BusbyStronglyEquivalent
 
