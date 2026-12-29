@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Additive
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
-import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Semisimple
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
 
@@ -33,9 +32,11 @@ integer that vanishes. The quotient is then semisimple, with exactly these `n` s
 The proof has two steps, which work over every commutative ring.
 
 * In the quotient, every object is a direct summand of a finite biproduct of `X_0, …, X_(n - 1)`. It
-  is enough to show this for the objects `of m`, by induction on `m`. For `m < n` it holds before
-  the quotient is taken. For `m = n + k` the morphism `f_n ▷ of k` is negligible, and it is the
-  identity of `of m` up to morphisms through fewer than `m` points.
+  is enough to show this for the objects `of m`. The morphisms of `TLCat R δ` that factor in the
+  quotient through such a direct summand form an ideal. It contains `f_m` for `m < n`, and
+  `f_n ▷ of k`, which is negligible, for every `k`. So it contains every morphism, by
+  `TauCeti.TLCat.eq_top_of_jonesWenzlHom_whiskerRight_mem`, and in particular the identity of
+  `of m`.
 * The endomorphisms of `X_a` and the morphisms between distinct ones are known in the envelope, and
   the functor to the quotient is full. A multiple `r • f_a` with `a < n` is negligible only for
   `r = 0`, because its trace is `r * [a + 1]`.
@@ -132,15 +133,13 @@ theorem bijective_algebraMap_end_quotientJonesWenzl
     Function.Bijective (algebraMap R (End (quotientJonesWenzl h a))) := by
   let F := Karoubi.toEnvelope (TLCat R δ) ⋙ toMonoidalQuotient (envelopeNegligibleIdeal R δ)
   have ha := isUnit_qInt_of_le a.isLt.le h
-  -- The structure map is `R ≃ End X_a` before the quotient is taken, followed by the functor.
+  -- The equivalence `R ≃ End X_a` before the quotient is taken, followed by the functor.
   let φ : R →ₐ[R] End (quotientJonesWenzl h a) :=
     (F.mapEndAlgHom R (jonesWenzlObj a ha)).comp (endJonesWenzlObjEquiv (a : ℕ) ha : R →ₐ[R] _)
-  have hφ : ⇑(algebraMap R (End (quotientJonesWenzl h a))) = φ :=
-    funext fun r ↦ (φ.commutes r).symm
-  rw [hφ]
-  refine ⟨(injective_iff_map_eq_zero φ).2 fun r hr ↦ ?_,
-    ((F.mapEndAlgHom_surjective_iff R _).2 F.map_surjective).comp
-      (endJonesWenzlObjEquiv (a : ℕ) ha).surjective⟩
+  refine bijective_algebraMap_of_linearMap φ.toLinearMap
+    ⟨(injective_iff_map_eq_zero φ).2 fun r hr ↦ ?_,
+      ((F.mapEndAlgHom_surjective_iff R _).2 F.map_surjective).comp
+        (endJonesWenzlObjEquiv (a : ℕ) ha).surjective⟩
   have h0 := toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.1 <|
     (F.mapEndAlgHom_asHom R _ (endJonesWenzlObjEquiv (a : ℕ) ha r)).symm.trans
       (congrArg End.asHom hr)
@@ -158,31 +157,32 @@ private theorem prop_quotient_of (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R �
     (hP : ∀ a, P (quotientJonesWenzl h a)) (m : ℕ) :
     P ((toMonoidalQuotient (envelopeNegligibleIdeal R δ)).obj ((Karoubi.toEnvelope (TLCat R δ)).obj
       ((toKaroubi (TLCat R δ)).obj (of m)))) := by
-  let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-  obtain hm | hm := lt_or_ge m n
-  · -- Before the quotient is taken, `of m` is a summand of a biproduct of `X_0, …, X_m`.
-    have hle : additiveClosure (⨁ jonesWenzlFamily m (isUnit_qInt_of_le hm.le h)) ≤
-        P.inverseImage Q := additiveClosure_le_iff.2 <|
-      (P.inverseImage Q).prop_of_isLimit_fan (biproduct.isLimit _) fun c ↦
-        hP ⟨c, (Nat.lt_succ_iff.1 c.isLt).trans_lt hm⟩
-    exact hle _ (additiveClosure_jonesWenzlFamily_toKaroubi_of m _)
-  · -- The identity of `of (n + k)` is `f_n ▷ of k`, which is negligible, plus morphisms through
-    -- fewer points. So in the quotient it factors through an object satisfying `P`.
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
-    rw [← tensorObj_of]
-    let F := toKaroubi (TLCat R δ) ⋙ Karoubi.toEnvelope (TLCat R δ) ⋙ Q
-    have hF : F.map (jonesWenzlHom δ n ▷ of k) = 0 :=
-      toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.2 <|
-        mem_negligibleIdeal_iff_isLeftNegligible.1 <|
-          MonoidalIdeal.whiskerRight_mem _ _ ((jonesWenzlHom_mem_negligibleIdeal_iff h).2 h0)
-    have hmem := MorphismIdeal.le_def.1
-      (ObjectProperty.factorIdeal_le_comap (Q := P) F fun Z hZ ↦ ih Z.as hZ) _
-      (id_sub_jonesWenzlHom_whiskerRight_mem_factorIdeal (δ := δ) n k)
-    rw [MorphismIdeal.mem_comap_hom, F.map_sub, hF, sub_zero, F.map_id] at hmem
-    have : P.Nonempty := ⟨_, P.prop_zero⟩
-    exact (P.factorsThrough_id_iff _).1 (P.factorsThrough_of_mem_factorIdeal hmem)
+  let G := Karoubi.toEnvelope (TLCat R δ) ⋙ toMonoidalQuotient (envelopeNegligibleIdeal R δ)
+  let F := toKaroubi (TLCat R δ) ⋙ G
+  -- The morphisms of `TLCat R δ` that factor in the quotient through an object satisfying `P`.
+  have hI : P.factorIdeal.comap F = ⊤ := by
+    refine eq_top_of_jonesWenzlHom_whiskerRight_mem fun m ↦ ?_
+    obtain hm | hm := lt_or_ge m n
+    · -- The projection `f_m` factors through `X_m`.
+      refine ⟨m, 0, rfl, ?_⟩
+      let X := jonesWenzlObj m (isUnit_qInt_of_le hm.le h)
+      have hX := P.comp_mem_factorIdeal (hP ⟨m, hm⟩) (G.map X.decompId_p) (G.map X.decompId_i)
+      rw [← G.map_comp, ← Karoubi.decomp_p] at hX
+      -- The idempotent of `X_m` is `f_m` by definition (`jonesWenzlObj_p`).
+      rw [whiskerRight_of_zero]
+      exact (MorphismIdeal.mem_comap_hom _ F).2 hX
+    · -- The morphism `f_n ▷ of k` is negligible.
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+      refine ⟨n, k, rfl, ?_⟩
+      have hF : F.map (jonesWenzlHom δ n ▷ of k) = 0 :=
+        toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.2 <|
+          mem_negligibleIdeal_iff_isLeftNegligible.1 <|
+            MonoidalIdeal.whiskerRight_mem _ _ ((jonesWenzlHom_mem_negligibleIdeal_iff h).2 h0)
+      rw [MorphismIdeal.mem_comap_hom, hF]
+      exact zero_mem _
+  have hid : 𝟙 (of m) ∈ (P.factorIdeal.comap F).hom (of m) (of m) := hI ▸ MorphismIdeal.mem_top _
+  have : P.Nonempty := ⟨_, P.prop_zero⟩
+  rwa [MorphismIdeal.mem_comap_hom, F.map_id, P.mem_factorIdeal_iff, P.factorsThrough_id_iff] at hid
 
 /-- **The Jones–Wenzl objects of the root-of-unity quotient**: over a local ring in which
 `[1], …, [n]` are units and `[n + 1] = 0`, the images of `X_0, …, X_(n - 1)` in the quotient of the
@@ -193,11 +193,10 @@ theorem isSplitSimpleFamily_quotientJonesWenzl [IsLocalRing R]
     IsSplitSimpleFamily R (quotientJonesWenzl h) := by
   let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
   refine .of_forall_prop (bijective_algebraMap_end_quotientJonesWenzl h)
-    (fun a b hab ↦ ⟨fun g g' ↦ ?_⟩) fun P _ _ hP Y ↦ ?_
-  · have hz (f : quotientJonesWenzl h a ⟶ quotientJonesWenzl h b) : f = 0 := by
-      obtain ⟨f, rfl⟩ := (Karoubi.toEnvelope (TLCat R δ) ⋙ Q).map_surjective f
-      rw [jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab) f, Functor.map_zero]
-    exact (hz g).trans (hz g').symm
+    (fun a b hab ↦ ?_) fun P _ _ hP Y ↦ ?_
+  · have := subsingleton_of_forall_eq _ (jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab)
+      (ha := isUnit_qInt_of_le a.isLt.le h) (hb := isUnit_qInt_of_le b.isLt.le h))
+    exact (Karoubi.toEnvelope (TLCat R δ) ⋙ Q).map_surjective.subsingleton
   · obtain ⟨Y⟩ := Y
     exact (P.inverseImage Q).prop_of_toEnvelope (fun X ↦ prop_quotient_of h h0 P hP X.as) Y
 
@@ -253,8 +252,8 @@ theorem simple_iff_existsUnique_iso_quotientJonesWenzl (h : quantumOrder δ = (n
 characteristic, if `[n + 1]` is the first quantum integer that vanishes at `δ`. -/
 theorem card_simpleClasses_negligibleQuotient (h : quantumOrder δ = (n + 1 : ℕ)) :
     Nat.card (SimpleClasses (NegligibleQuotient K δ)) = n :=
-  (Nat.card_congr (isSplitSimpleFamily_quotientJonesWenzl_of_quantumOrder_eq
-    h).simpleClassesEquiv).symm.trans (Nat.card_fin n)
+  Nat.card_eq_of_equiv_fin
+    (isSplitSimpleFamily_quotientJonesWenzl_of_quantumOrder_eq h).simpleClassesEquiv.symm
 
 end Field
 
