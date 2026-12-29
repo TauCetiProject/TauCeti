@@ -16,9 +16,11 @@ import TauCeti.Probability.Process.SectionTheorem.Optional
 # Existence of the optional projection
 
 Let `𝓕` be a filtration satisfying the usual conditions for a finite measure `P`. This file proves
-that a jointly measurable process `X` with values in a Banach space has an optional projection as
-soon as the variables `X_τ 1_{τ < ∞}` are integrable, for all stopping times `τ`. In particular
-every bounded measurable process has one, and it can be chosen with the same bound.
+that a jointly strongly measurable process `X` with values in a Banach space has an optional
+projection as soon as the variables `X_τ 1_{τ < ∞}` are integrable, for all stopping times `τ`. In
+particular every bounded jointly strongly measurable process has one, and it can be chosen with the
+same bound. For real processes, or more generally with values in a separable space, joint strong
+measurability is the same as joint measurability.
 
 The projection is explicit for processes which do not depend on time. If `ξ` is an integrable
 variable and `M` is an optional process with right-continuous paths such that `M_t = E[ξ | 𝓕_t]` for
@@ -164,8 +166,8 @@ variable [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
 variable [MeasurableSpace ι] [BorelSpace ι] {X : ι → Ω → E}
 
 /-- **Existence of the optional projection.** For a finite measure and a filtration satisfying the
-usual conditions, every jointly measurable process `X` with values in a Banach space, for which
-`X_τ 1_{τ < ∞}` is integrable for every stopping time `τ`, has an optional projection. -/
+usual conditions, every jointly strongly measurable process `X` with values in a Banach space, for
+which `X_τ 1_{τ < ∞}` is integrable for every stopping time `τ`, has an optional projection. -/
 theorem exists_isOptionalProjection (hX : StronglyMeasurable (uncurry X))
     (hXi : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
     ∃ Y, IsOptionalProjection 𝓕 P X Y := by
@@ -181,8 +183,9 @@ theorem exists_isOptionalProjection (hX : StronglyMeasurable (uncurry X))
     (ae_of_all P fun ω ↦ (hMc ω).isRightContinuous) hG hMG measurableSet_Icc⟩
 
 /-- **Existence of the optional projection of a bounded process.** For a finite measure and a
-filtration satisfying the usual conditions, every jointly measurable process with values in a Banach
-space bounded by a constant has an optional projection which is bounded by the same constant. -/
+filtration satisfying the usual conditions, every jointly strongly measurable process with values in
+a Banach space bounded by a constant has an optional projection which is bounded by the same
+constant. -/
 theorem exists_isOptionalProjection_of_norm_le (hX : StronglyMeasurable (uncurry X)) {C : ℝ}
     (hC : ∀ t ω, ‖X t ω‖ ≤ C) : ∃ Y, IsOptionalProjection 𝓕 P X Y ∧ ∀ t ω, ‖Y t ω‖ ≤ C := by
   obtain ⟨Y, hY⟩ := exists_isOptionalProjection (𝓕 := 𝓕) (P := P) hX fun τ hτ ↦
