@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.PLGroupoid.Map
 
 /-!
 # Restriction of PL atlases and maps to the manifold interior
+
+The interior of a PL manifold with corners inherits a PL atlas in the underlying vector-space model
+(`TauCeti.hasGroupoid_PLGroupoid_interior`), and a map into or out of the interior is PL at a point
+exactly when it is PL read in the ambient manifold.
 -/
 
 open Function Set Filter Topology
@@ -41,19 +45,12 @@ private theorem isPLOn_interiorTransition [Nonempty (I.interior M)]
 /-- The inherited atlas on the interior of a finite-dimensional PL manifold is PL in the
 underlying vector-space model. -/
 public instance hasGroupoid_PLGroupoid_interior [HasGroupoid M (PLGroupoid I)] :
-    HasGroupoid (I.interior M) (PLGroupoid 𝓘(ℝ, E)) where
-  compatible := by
+    HasGroupoid (I.interior M) (PLGroupoid 𝓘(ℝ, E)) :=
+  hasGroupoid_PLGroupoid_of_isPLOn _ <| by
     rintro _ _ ⟨h, c, hc, rfl⟩ ⟨_, d, hd, rfl⟩
     let := h
-    have hcd : c.symm.trans d ∈ PLGroupoid I := HasGroupoid.compatible hc hd
-    have hdc : d.symm.trans c ∈ PLGroupoid I := HasGroupoid.compatible hd hc
-    rw [mem_PLGroupoid_iff]
-    constructor
-    · simpa only [mfld_simps] using
-        isPLOn_interiorTransition c d hcd
-    · rw [← OpenPartialHomeomorph.symm_source,
-        OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm]
-      simpa only [mfld_simps] using isPLOn_interiorTransition d c hdc
+    simpa only [mfld_simps] using
+      isPLOn_interiorTransition c d (HasGroupoid.compatible (G := PLGroupoid I) hc hd)
 
 /-- Restricting the source of a PL germ to the interior gives a PL germ in the vector model. -/
 public theorem IsPLMapAt.comp_interior_val {K F N : Type*}

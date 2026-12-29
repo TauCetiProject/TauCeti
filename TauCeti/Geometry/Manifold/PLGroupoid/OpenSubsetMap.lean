@@ -10,6 +10,10 @@ import all TauCeti.Geometry.Manifold.PLGroupoid.Map
 
 /-!
 # PL map germs on open subsets
+
+PL maps and PL germs read on open subsets: a map between open subsets of model spaces that agrees
+with a PL map of the ambient vector spaces is PL (`TauCeti.isPLMap_opens_of_isPLOn`), the
+inclusion of an open subset does not change PL germs, and PL germs are local.
 -/
 
 open Function Set Filter Topology

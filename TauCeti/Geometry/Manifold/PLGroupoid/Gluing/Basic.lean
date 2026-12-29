@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.PLGroupoid.OpenSubsetMap
 
 /-!
 # PL atlases assembled from open embeddings
+
+A space covered by open embeddings of PL manifolds, whose overlaps are read by maps that are PL
+near each point, has a PL atlas `TauCeti.chartedSpaceOfIsOpenEmbedding`
+(`TauCeti.hasGroupoid_PLGroupoid_chartedSpaceOfIsOpenEmbedding`).
 -/
 
 open Function Set Filter Topology StructureGroupoid
@@ -73,21 +77,17 @@ public theorem hasGroupoid_PLGroupoid_chartedSpaceOfIsOpenEmbedding :
     let := chartedSpaceOfIsOpenEmbedding (H := E) hf hcover
     HasGroupoid M (PLGroupoid 𝓘(ℝ, E)) := by
   let := chartedSpaceOfIsOpenEmbedding (H := E) hf hcover
-  constructor
-  intro a b ha hb
+  refine hasGroupoid_PLGroupoid_of_isPLOn _ fun ha hb => ?_
   obtain ⟨x, rfl⟩ :=
     exists_eq_chartAt_of_mem_atlas_chartedSpaceOfIsOpenEmbedding (H := E) hf hcover ha
   obtain ⟨y, rfl⟩ :=
     exists_eq_chartAt_of_mem_atlas_chartedSpaceOfIsOpenEmbedding (H := E) hf hcover hb
   obtain ⟨j, p, -, hp⟩ := exists_chartAt_chartedSpaceOfIsOpenEmbedding_eq (H := E) hf hcover x
   obtain ⟨k, q, -, hq⟩ := exists_chartAt_chartedSpaceOfIsOpenEmbedding_eq (H := E) hf hcover y
-  change (chartAt E x).symm.trans (chartAt E y) ∈ PLGroupoid 𝓘(ℝ, E)
-  rw [hp, hq, mem_PLGroupoid_iff]
-  constructor
-  · simpa only [mfld_simps] using isPLOn_openEmbedding_chartTransition hf hglue p q
-  · rw [← OpenPartialHomeomorph.symm_source,
-      OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm]
-    simpa only [mfld_simps] using isPLOn_openEmbedding_chartTransition hf hglue q p
+  change IsPLOn (_ ∘ ((chartAt E x).symm ≫ₕ chartAt E y) ∘ _)
+    (_ ⁻¹' ((chartAt E x).symm ≫ₕ chartAt E y).source ∩ _)
+  rw [hp, hq]
+  simpa only [mfld_simps] using isPLOn_openEmbedding_chartTransition hf hglue p q
 
 end OpenEmbedding
 

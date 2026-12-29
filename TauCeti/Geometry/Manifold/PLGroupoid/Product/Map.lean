@@ -6,10 +6,13 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Geometry.Manifold.PLGroupoid.Map
-public import TauCeti.Geometry.Manifold.PLGroupoid.Product
+public import TauCeti.Geometry.Manifold.PLGroupoid.Product.Basic
 
 /-!
 # Products of PL maps
+
+The product of two maps which are PL, or PL at given points, is PL for the product models
+(`TauCeti.IsPLMap.prodMap`, `TauCeti.IsPLMapAt.prodMap`).
 -/
 
 open Function Set Filter Topology

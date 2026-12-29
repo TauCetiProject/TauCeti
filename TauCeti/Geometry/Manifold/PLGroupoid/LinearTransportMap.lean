@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 
 /-!
 # PL maps between a charted space and its linearly transported atlas
+
+Moving an atlas along a continuous linear equivalence of model spaces does not change PL maps: the
+identity is PL in both directions between the two atlases
+(`TauCeti.isPLMap_id_chartedSpaceComp_linear`, `TauCeti.isPLMap_id_chartedSpaceComp_linear_symm`).
 -/
 
 open Function Set

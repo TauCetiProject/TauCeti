@@ -6,14 +6,18 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfSpace
-public import TauCeti.Geometry.Manifold.PLGroupoid.BoundaryPushout
+public import TauCeti.Geometry.Manifold.PLGroupoid.Gluing.Boundary.Basic
 public import TauCeti.Geometry.Manifold.PLGroupoid.Collar
 
 /-!
 # The standard PL collar of a Euclidean half-space
+
+The smooth standard collar of the half-space `ℍⁿ⁺¹` is also PL: in the boundary and normal models
+it is a linear map (`TauCeti.PLCollar.euclideanHalfSpace`). The identification of the boundary of
+the half-space with `ℝⁿ` is PL as well (`TauCeti.isPLMap_boundaryDiffeomorph`).
 -/
 
-open Function Set Topology
+open Function Set Filter Topology
 open scoped Manifold
 
 namespace TauCeti
@@ -29,17 +33,10 @@ public theorem isPLMap_boundaryDiffeomorph :
     IsPLMap (𝓡 n) (𝓡 n) (boundaryDiffeomorph (n := n) (k := ⊤)) := by
   rw [isPLMap_iff_forall_isPLMapAt]
   intro p
-  rw [isPLMapAt_iff]
-  refine ⟨(boundaryDiffeomorph (n := n) (k := ⊤)).continuous.continuousAt, ?_⟩
-  simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, range_id,
-    id_comp, comp_id, chartAt_self_eq, OpenPartialHomeomorph.refl_apply]
-  have hread : (boundaryDiffeomorph (n := n) (k := ⊤)) ∘
-      (chartAt (EuclideanSpace ℝ (Fin n)) p).symm = id := by
-    funext z
-    simp only [Function.comp_apply, chartAt_boundary_symm_apply, boundaryDiffeomorph_apply,
-      boundaryProj_boundaryParam, id_eq]
-  rw [hread]
-  exact (ContinuousAffineMap.id ℝ (EuclideanSpace ℝ (Fin n))).isPLWithinAt univ _
+  refine (isPLMapAt_of_mem_maximalAtlas
+    (StructureGroupoid.chart_mem_maximalAtlas (PLGroupoid (𝓡 n)) p)
+    (mem_chart_source _ p)).congr_of_eventuallyEq (Eventually.of_forall fun q => ?_)
+  rw [chartAt_boundary_apply, boundaryDiffeomorph_apply]
 
 private theorem isPLMap_collarDiffeomorph :
     IsPLMap ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1))
@@ -48,16 +45,8 @@ private theorem isPLMap_collarDiffeomorph :
   intro p
   rw [isPLMapAt_iff]
   refine ⟨(collarDiffeomorph (k := ⊤) n).continuous.continuousAt, ?_⟩
-  have hp (q : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
-      chartAt (ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) p q = q := by
-    change (chartAt _ p.1 q.1, chartAt _ p.2 q.2) = q
-    simp [chartAt_self_eq]
-  have hpsymm : ((chartAt (ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1))
-      p).symm : _ → _) = id := by
-    funext q
-    change ((chartAt _ p.1).symm q.1, (chartAt _ p.2).symm q.2) = q
-    simp [chartAt_self_eq]
-  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, hp, hpsymm, id_comp]
+  simp only [prodChartedSpace_chartAt, chartAt_self_eq, OpenPartialHomeomorph.refl_prod_refl,
+    OpenPartialHomeomorph.refl_apply, OpenPartialHomeomorph.refl_symm, id_comp]
   exact (isPLOn_collarDiffeomorph n).isPLWithinAt (mem_range_self p)
 
 private theorem isPLMap_normalIioOpens_val :

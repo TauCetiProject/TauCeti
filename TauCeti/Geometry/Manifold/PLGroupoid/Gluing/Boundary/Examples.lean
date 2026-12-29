@@ -6,13 +6,13 @@ Authors: Jin-Cheng Guu
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Geometry.Manifold.PLGroupoid.HalfSpacePushout
+public import TauCeti.Geometry.Manifold.PLGroupoid.Gluing.Boundary.HalfSpace
 
 /-!
 # Three- and four-dimensional PL half-space gluings
 
 The native pushout atlas works with an identity attachment and with a nonaffine
-tangential boundary reparametrization.
+tangential boundary reparametrization: `TauCeti.doubleRight` applied to one boundary coordinate.
 -/
 
 noncomputable section
@@ -24,89 +24,58 @@ namespace TauCeti
 
 private abbrev Coordinates (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-private def bend {n : ℕ} (i : Fin n) (a : ℝ) (x : Coordinates n) : Coordinates n :=
-  x + (a * max 0 (EuclideanSpace.proj i x)) • EuclideanSpace.single i 1
+/-- Coordinates split into the `i`-th coordinate and the remaining ones. -/
+private def splitAt {n : ℕ} (i : Fin n) : Coordinates n ≃L[ℝ] ℝ × ({j // j ≠ i} → ℝ) :=
+  LinearEquiv.toContinuousLinearEquiv
+    ((EuclideanSpace.equiv (Fin n) ℝ).toLinearEquiv.trans
+      { Equiv.piSplitAt i (fun _ => ℝ) with
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl })
 
-private theorem bend_coord {n : ℕ} (i : Fin n) (a : ℝ) (x : Coordinates n) :
-    EuclideanSpace.proj i (bend i a x) =
-      EuclideanSpace.proj i x + a * max 0 (EuclideanSpace.proj i x) := by
-  simp [bend, EuclideanSpace.proj]
-
-private theorem continuous_bend {n : ℕ} (i : Fin n) (a : ℝ) : Continuous (bend i a) :=
-  continuous_id.add ((continuous_const.mul (continuous_const.max
-    (EuclideanSpace.proj i).continuous)).smul continuous_const)
-
-private theorem bend_cancel {n : ℕ} (i : Fin n) (a b : ℝ) (ha : 0 ≤ 1 + a)
-    (hab : a + b * (1 + a) = 0) (x : Coordinates n) : bend i b (bend i a x) = x := by
-  have hmax : max 0 (EuclideanSpace.proj i (bend i a x)) =
-      (1 + a) * max 0 (EuclideanSpace.proj i x) := by
-    rw [bend_coord]
-    by_cases hx : 0 ≤ EuclideanSpace.proj i x
-    · rw [max_eq_right hx]
-      have hsign : 0 ≤ EuclideanSpace.proj i x + a * EuclideanSpace.proj i x := by
-        simpa only [add_mul, one_mul] using mul_nonneg ha hx
-      rw [max_eq_right hsign, add_mul, one_mul]
-    · have hx' := le_of_not_ge hx
-      rw [max_eq_left hx', mul_zero, add_zero, max_eq_left hx', mul_zero]
-  change bend i a x + (b * max 0 (EuclideanSpace.proj i (bend i a x))) •
-    EuclideanSpace.single i 1 = x
-  rw [hmax]
-  unfold bend
-  rw [add_assoc, ← add_smul]
-  have hcoef : a * max 0 (EuclideanSpace.proj i x) +
-      b * ((1 + a) * max 0 (EuclideanSpace.proj i x)) = 0 := by
-    rw [← mul_assoc, ← add_mul, hab, zero_mul]
-  rw [hcoef, zero_smul, add_zero]
-
-/-- A homeomorphism which doubles the positive part of one coordinate
-and fixes the negative part. -/
+/-- The homeomorphism `TauCeti.doubleRight` applied to the `i`-th coordinate: it doubles the
+positive part of that coordinate and fixes the others. -/
 private def tangentialBend {n : ℕ} (i : Fin n) :
-    EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) where
-  toFun := bend i 1
-  invFun := bend i (-(1 / 2))
-  left_inv := bend_cancel i 1 (-(1 / 2)) (by norm_num) (by norm_num)
-  right_inv := bend_cancel i (-(1 / 2)) 1 (by norm_num) (by norm_num)
-  continuous_toFun := continuous_bend i 1
-  continuous_invFun := continuous_bend i (-(1 / 2))
+    EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) :=
+  (splitAt i).toHomeomorph.trans
+    ((doubleRight.prodCongr (Homeomorph.refl _)).trans (splitAt i).toHomeomorph.symm)
 
-private theorem isPLOn_bend {n : ℕ} (i : Fin n) (a : ℝ) :
-    IsPLOn (bend i a) univ := by
-  let L : Coordinates n →L[ℝ] ℝ := EuclideanSpace.proj i
-  let u : Coordinates n := EuclideanSpace.single i 1
-  let P : Set (Coordinates n) := {x | L x ≤ 0}
-  let Q : Set (Coordinates n) := {x | (-L) x ≤ 0}
-  have hP : IsConvexPolyhedron P := isConvexPolyhedron_setOf_le L.toContinuousAffineMap
-  have hQ : IsConvexPolyhedron Q := isConvexPolyhedron_setOf_le (-L).toContinuousAffineMap
-  refine isPLOn_of_inter_of_inter hP hQ (fun x _ => ?_) ?_ ?_
-  · rcases le_total (L x) 0 with hx | hx
-    · exact Or.inl hx
-    · exact Or.inr (by simpa [Q] using hx)
-  · refine (isPLOn_id (univ ∩ P)).congr ?_
-    intro x hx
-    have hx' : x.ofLp i ≤ 0 := hx.2
-    simp [bend, max_eq_left hx']
-  · let A : Coordinates n →L[ℝ] Coordinates n :=
-      ContinuousLinearMap.id ℝ (Coordinates n) + a • L.smulRight u
-    refine (isPLOn_continuousAffineMap A.toContinuousAffineMap (univ ∩ Q)).congr ?_
-    intro x hx
-    have hx' : 0 ≤ x.ofLp i := by simpa [Q, L] using hx.2
-    change bend i a x = A x
-    simp [bend, A, u, L, max_eq_right hx', mul_smul]
+private theorem tangentialBend_apply {n : ℕ} (i : Fin n) (x : Coordinates n) :
+    tangentialBend i x = (splitAt i).symm (Prod.map doubleRight id (splitAt i x)) :=
+  (rfl)
 
-/-- The tangential bend is PL on both sides of its coordinate hyperplane. -/
+/-- The tangential bend is PL: it is `doubleRight` in one coordinate, conjugated by a linear
+coordinate change. -/
 private theorem isPLMap_tangentialBend {n : ℕ} (i : Fin n) :
-    IsPLMap 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (tangentialBend i) :=
-  isPLMap_iff_isPLOn_univ.mpr (isPLOn_bend i 1)
+    IsPLMap 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (tangentialBend i) := by
+  have hD : IsPLOn doubleRight univ := by
+    simpa only [mfld_simps] using ((mem_PLGroupoid_iff 𝓘(ℝ, ℝ)).1 doubleRight_mem_PLGroupoid).1
+  have hDi : IsPLOn (Prod.map doubleRight id) (univ : Set (ℝ × ({j // j ≠ i} → ℝ))) := by
+    simpa only [univ_prod_univ] using hD.prodMap (isPLOn_id univ)
+  refine isPLMap_iff_isPLOn_univ.2 <|
+    ((isPLOn_continuousAffineMap
+      (splitAt i).symm.toContinuousLinearMap.toContinuousAffineMap univ).comp
+      (hDi.comp (isPLOn_continuousAffineMap
+        (splitAt i).toContinuousLinearMap.toContinuousAffineMap univ) (subset_univ _))
+      (subset_univ _)).congr fun x _ => ?_
+  rw [tangentialBend_apply]
+  rfl
 
+/-- The tangential bend agrees with no affine map: restricted to the `i`-th coordinate axis it
+would give an affine representative of `doubleRight`. -/
 private theorem tangentialBend_nonaffine {n : ℕ} (i : Fin n) :
     ¬ ∃ A : Coordinates n →ᴬ[ℝ] Coordinates n, ∀ x, tangentialBend i x = A x := by
-  let u : Coordinates n := EuclideanSpace.single i 1
-  change ¬ ∃ A : Coordinates n →ᴬ[ℝ] Coordinates n, ∀ x, bend i 1 x = A x
-  apply not_exists_continuousAffineMap_eq (x := u) (y := -u)
-  intro h
-  have hc := congrArg (EuclideanSpace.proj i) h
-  simp only [map_add, map_smul, bend_coord, map_neg] at hc
-  norm_num [u, EuclideanSpace.proj] at hc
+  rintro ⟨A, hA⟩
+  let axis : ℝ →ᴬ[ℝ] Coordinates n :=
+    ((splitAt i).symm.toContinuousLinearMap.comp
+      (ContinuousLinearMap.inl ℝ ℝ ({j // j ≠ i} → ℝ))).toContinuousAffineMap
+  let coord : Coordinates n →ᴬ[ℝ] ℝ :=
+    ((ContinuousLinearMap.fst ℝ ℝ ({j // j ≠ i} → ℝ)).comp
+      (splitAt i).toContinuousLinearMap).toContinuousAffineMap
+  refine not_exists_continuousAffineMap_eq_doubleRight ⟨coord.comp (A.comp axis), fun t => ?_⟩
+  change doubleRight t = (splitAt i (A ((splitAt i).symm (t, 0)))).1
+  rw [← hA, tangentialBend_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+  rfl
 
 open _root_.TauCeti.EuclideanHalfSpace
 
