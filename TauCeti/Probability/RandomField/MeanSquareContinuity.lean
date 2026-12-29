@@ -52,6 +52,9 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
   everywhere strongly measurable `(t, ω) ↦ Z t ω` is integrable on that interval.
 * `TauCeti.IsSecondOrderField.continuous_centeredLp`: the centred field of a mean-square continuous
   second-order field over a finite measure is continuous into `L²(P; ℂ)`.
+* `TauCeti.IsSecondOrderStationary.continuousAt_centeredLp_zero_iff`: the centred field of a
+  second-order stationary field is continuous at `0` in `L²(P; ℂ)` exactly when the field is
+  mean-square continuous.
 * `TauCeti.IsMeanSquareContinuous.continuous_integral` and
   `TauCeti.IsMeanSquareContinuous.continuous_covariance`: the mean and the covariance kernel of a
   mean-square continuous second-order field are continuous, the kernel jointly on `T × T`.
@@ -140,7 +143,9 @@ theorem IsMeanSquareContinuous.continuous_integral [IsFiniteMeasure P]
   exact continuous_const.inner (hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h)
 
 /-- Over a finite measure, the centred field `t ↦ Z t - E Z t` of a mean-square continuous
-second-order field is continuous into `L²(P; ℂ)`. -/
+second-order field is continuous into `L²(P; ℂ)`. Here `E Z t` is the integral `∫ Z t dP`, so
+`Z t - E Z t` has mean zero when `P` is a probability measure, but not in general for other finite
+measures. -/
 theorem IsSecondOrderField.continuous_centeredLp [IsFiniteMeasure P]
     (hZ : IsSecondOrderField Z P) (hc : IsMeanSquareContinuous Z P) :
     Continuous hZ.centeredLp := by
@@ -222,6 +227,21 @@ theorem IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt [IsFinit
   · have hlag : Tendsto (fun t ↦ t - s) (𝓝 s) (𝓝 0) := by
       simpa only [sub_eq_add_neg, add_neg_cancel] using (continuous_add_const (-s)).tendsto s
     simpa using ((h.tendsto.comp hlag).const_sub (stationaryCov Z P 0)).const_mul 2
+
+/-- Over a finite measure, the centred field `IsSecondOrderField.centeredLp` of a second-order
+stationary field is continuous at `0` in `L²(P; ℂ)` if and only if the field is mean-square
+continuous. -/
+theorem IsSecondOrderStationary.continuousAt_centeredLp_zero_iff [IsFiniteMeasure P]
+    {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
+    ContinuousAt hZ.isSecondOrderField.centeredLp 0 ↔ IsMeanSquareContinuous Z P := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (hZ.isSecondOrderField.continuous_centeredLp h).continuousAt⟩
+  -- The stationary covariance is the real part of `⟪X x, X 0⟫`, for the centred field `X`.
+  rw [hZ.isMeanSquareContinuous_iff_continuousAt]
+  set X := hZ.isSecondOrderField.centeredLp
+  have hC : stationaryCov Z P = fun x ↦ (inner ℂ (X x) (X 0)).re := funext fun x ↦ by
+    rw [IsSecondOrderField.inner_centeredLp, Complex.ofReal_re, stationaryCov_def]
+  rw [hC]
+  exact Complex.continuous_re.continuousAt.comp (h.inner (𝕜 := ℂ) continuousAt_const)
 
 /-- **Mean-square continuity of a stationary field.** Over a finite measure, a second-order
 stationary field `Z` on an additive group with separately continuous addition has

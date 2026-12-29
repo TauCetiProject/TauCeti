@@ -18,6 +18,11 @@ covariances of the field, so the Hilbert space theory of a family with prescribe
 applies to `Z`. The scalars are complex because the spectral theory of stationary families
 integrates against the characters `t ↦ exp (2πiξt)`.
 
+Here `E Z t` is the integral `∫ Z t dP`, not divided by the mass of `P`; it is also the constant
+subtracted in Mathlib's covariance. When `P` is a probability measure it is the mean of `Z t`, and
+`Z t - E Z t` has mean zero. For any other finite measure, calling `Z t - E Z t` *centred* only
+names this subtraction: its integral need not be zero.
+
 ## Main definitions
 
 * `TauCeti.IsSecondOrderField.centeredLp`: the centred field as a family in `L²(P; ℂ)`.
@@ -40,13 +45,15 @@ variable {Ω T : Type*} [MeasurableSpace Ω] {Z : T → Ω → ℝ} {P : Measure
 
 namespace IsSecondOrderField
 
-/-- The complex-valued centred variable `Z t - E Z t` is square integrable. -/
+/-- The complex-valued variable `Z t - E Z t`, with `E Z t = ∫ Z t dP`, is square integrable. -/
 theorem memLp_ofReal_sub_integral (hZ : IsSecondOrderField Z P) (t : T) :
     MemLp (fun ω ↦ ((Z t ω - P[Z t] : ℝ) : ℂ)) 2 P :=
   (hZ.memLp t).sub_integral.ofReal
 
 /-- The **centred field in complex `L²`**: the family `t ↦ Z t - E Z t` of vectors in
-`L²(P; ℂ)`, for a second-order field `Z` over a finite measure `P`. -/
+`L²(P; ℂ)`, for a second-order field `Z` over a finite measure `P`. Here `E Z t` is the integral
+`∫ Z t dP`, not divided by the mass of `P`. So `Z t - E Z t` has mean zero, as the name suggests,
+when `P` is a probability measure, but not in general for other finite measures. -/
 noncomputable def centeredLp (hZ : IsSecondOrderField Z P) (t : T) : Lp ℂ 2 P :=
   (hZ.memLp_ofReal_sub_integral t).toLp _
 

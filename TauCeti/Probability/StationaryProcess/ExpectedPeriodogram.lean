@@ -11,8 +11,9 @@ public import TauCeti.Probability.StationaryProcess.SecondOrder
 /-!
 # The expected periodogram of a stationary process
 
-The periodogram of a family `X` of vectors in `L²(P)` is the squared norm of a Bochner integral in
-`L²(P)`. The periodogram of a random process is instead computed on each sample function `t ↦ Y t ω`
+The periodogram over `[0, T]`, for `T > 0`, of a family `X` of vectors in `L²(P)` is the squared
+norm of its finite Fourier integral, a Bochner integral in `L²(P)`, divided by `T`. The
+periodogram of a random process is instead computed on each sample function `t ↦ Y t ω`
 by an ordinary time integral, and its expectation is taken afterwards. The two agree when the
 sample functions represent an interval integrable family in `L²(P)` and are almost everywhere
 strongly measurable jointly in `(t, ω)`
@@ -23,7 +24,10 @@ large numbers for second-order stationary processes in terms of their sample fun
 Let `Z : ℝ → Ω → ℝ` be a mean-square continuous, second-order stationary process over a finite
 measure `P`, for which `(t, ω) ↦ Z t ω` is almost everywhere strongly measurable on the product
 space. Let `C(τ) = cov(Z τ, Z 0)` be its covariance and `μ` its spectral measure, that of the
-centred process `TauCeti.IsSecondOrderField.centeredLp`.
+centred process `t ↦ Z t - E Z t` (`TauCeti.IsSecondOrderField.centeredLp`). Here `E` is the
+integral against `P`, not divided by the mass of `P`. When `P` is a probability measure, `E Z t` is
+the mean of `Z t` and the centred process has mean zero; for other finite measures neither need
+hold, and "centred" only names the subtraction of `E Z t`.
 
 ## Main results
 
