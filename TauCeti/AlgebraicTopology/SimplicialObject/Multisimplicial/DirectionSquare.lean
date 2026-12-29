@@ -119,9 +119,11 @@ lemma directionSquareFace_of_mem (hd : d = i ∨ d = j) (k : Fin 2)
 /-- The face leaves inactive coordinates unchanged. -/
 @[simp]
 lemma directionSquareFace_of_notMem (hd : d = i ∨ d = j) (k : Fin 2)
-    (h : l ≠ d) (hl : ¬ (l = i ∨ l = j)) :
+    (hl : ¬ (l = i ∨ l = j)) :
     directionSquareFace hd k l =
-      eqToHom ((directionSquareDegree_of_notMem hl).trans (directionDegree_of_ne h).symm) := by
+      eqToHom ((directionSquareDegree_of_notMem hl).trans
+        (directionDegree_of_ne (i := d) (j := l) (fun e => hl (e.symm ▸ hd))).symm) := by
+  have h : l ≠ d := fun e => hl (e.symm ▸ hd)
   rw [directionSquareFace, dite_eq_right h, dite_eq_right hl]
 
 /-- The edge of a face fixes the other coordinate at the vertex opposite the face index. -/
@@ -141,10 +143,17 @@ lemma directionSquareFace_comp_directionEdgeMap (hd : d = i ∨ d = j) (k : Fin 
   by_cases hl : l = i ∨ l = j
   · rw [directionSquareFace_of_mem hd k h hl, directionSquareMap_of_mem hl]
     simp [h]
-  · rw [directionSquareFace_of_notMem hd k h hl, directionSquareMap_of_notMem hl]
+  · rw [directionSquareFace_of_notMem hd k hl, directionSquareMap_of_notMem hl]
     rw [← Category.assoc, eqToHom_trans]
     rw [Subsingleton.elim (SimplexCategory.σ 0) default]
 
+end CategoryTheory.SimplicialObject
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.SimplicialObject
+
+variable {I : Type u} [DecidableEq I] {i j d : I} {n : SimplexCategoryᵒᵖ}
 variable (X : (I → SimplexCategoryᵒᵖ) ⥤ Type v)
 
 /-- The square of the diagonal represented by a simplex in directions `i` and `j`. -/
@@ -183,7 +192,7 @@ def directionSquare (i j : I) (x : X.obj (directionSquareDegree i j)) :
 @[simp↓]
 lemma directionSquare_app (x : X.obj (directionSquareDegree i j))
     (z : (Δ[1] ⊗ Δ[1] : SSet.{v}).obj n) :
-    (directionSquare X i j x).app n z =
+    (X.directionSquare i j x).app n z =
       X.map (directionSquareMap i j (n := n) fun l =>
         if l = i then (SSet.stdSimplex.objEquiv z.1).op else
           (SSet.stdSimplex.objEquiv z.2).op) x := (rfl)
@@ -194,7 +203,7 @@ For distinct directions this identifies each side with the direction edge of a f
 @[simp↓ high]
 lemma directionSquare_app_edge (hd : d = i ∨ d = j) (k : Fin 2)
     (x : X.obj (directionSquareDegree i j)) :
-    (directionSquare X i j x).app (op ⦋1⦌)
+    (X.directionSquare i j x).app (op ⦋1⦌)
       (SSet.stdSimplex.objEquiv.symm (if i = d then 𝟙 ⦋1⦌ else
         SimplexCategory.σ 0 ≫ SimplexCategory.δ k),
        SSet.stdSimplex.objEquiv.symm (if j = d then 𝟙 ⦋1⦌ else
@@ -215,4 +224,4 @@ lemma directionSquare_app_edge (hd : d = i ∨ d = j) (k : Fin 2)
       by_cases h : j = d <;> simp [h, op_comp]
   · rw [directionSquareMap_of_notMem hl, directionSquareMap_of_notMem hl]
 
-end CategoryTheory.SimplicialObject
+end CategoryTheory.Functor
