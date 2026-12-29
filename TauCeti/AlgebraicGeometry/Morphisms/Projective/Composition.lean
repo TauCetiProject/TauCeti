@@ -58,7 +58,7 @@ variable {X Y S : Scheme.{u}}
 open ProjectiveBundles projectiveBundle in
 /-- **A projective morphism followed by a closed immersion is projective.** Unlike for composites of
 arbitrary projective morphisms, there is no condition on the base. -/
-theorem IsProjective.comp_right_of_isClosedImmersion (f : X ⟶ Y) (i : Y ⟶ S) [IsProjective f]
+instance IsProjective.comp_right_of_isClosedImmersion (f : X ⟶ Y) (i : Y ⟶ S) [IsProjective f]
     [IsClosedImmersion i] : IsProjective (f ≫ i) := by
   obtain ⟨F, _, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := f)
   have : F.obj.IsQuasicoherent := F.property
@@ -88,7 +88,7 @@ theorem IsProjective.comp_of_compactSpace [CompactSpace Y] [QuasiSeparatedSpace 
   have : QuasiSeparatedSpace g.image := quasiSeparatedSpace_of_surjective g.toImage
   obtain ⟨a, ha⟩ := IsProjective.exists_isRelativelyAmple_comp f g.toImage
   have := IsProjective.of_isRelativelyAmple _ ha
-  simpa using IsProjective.comp_right_of_isClosedImmersion (f ≫ g.toImage) g.imageι
+  simpa using (inferInstance : IsProjective ((f ≫ g.toImage) ≫ g.imageι))
 
 variable [CompactSpace S] [QuasiSeparatedSpace S]
 

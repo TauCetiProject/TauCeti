@@ -61,28 +61,31 @@ private theorem mul_pow_mul_le {C c m : ℕ} {w : ℕ → ℕ} (hc : c * w (m + 
           rw [show m - i = m - (i + 1) + 1 by omega]; ring
       _ ≤ w i := (Nat.mul_le_mul_left C ih).trans (hC i hi)
 
-variable (F : ℕᵒᵖ ⥤ Scheme.{u}) {b : LineBundleClass (F.obj (op 0))}
-  {a : ∀ i : ℕ, LineBundleClass (F.obj (op (i + 1)))}
+variable (F : ℕᵒᵖ ⥤ Scheme.{u}) {b : LineBundleClass (F.obj (op 0))} {m : ℕ}
+  {a : ∀ i : Fin m, LineBundleClass (F.obj (op (i + 1)))}
 
 variable (b a) in
 /-- The product `b ^ v 0 * a 0 ^ v 1 * ⋯ * a (m - 1) ^ v m` of pullbacks to the `m`-th stage. -/
-private noncomputable abbrev weightedClass (m : ℕ) (v : ℕ → ℕ) : LineBundleClass (F.obj (op m)) :=
+private noncomputable abbrev weightedClass (v : ℕ → ℕ) : LineBundleClass (F.obj (op m)) :=
   pullback (F.map (homOfLE m.zero_le).op) b ^ v 0 *
     ∏ i : Fin m, pullback (F.map (homOfLE i.is_lt).op) (a i) ^ v (i + 1)
 
 /-- The weighted product at stage `m + 1` is the pullback of the one at stage `m`, times a power of
-the last class. -/
-private theorem weightedClass_succ (m : ℕ) (v : ℕ → ℕ) :
-    weightedClass F b a (m + 1) v =
-      pullback (F.map (homOfLE m.le_succ).op) (weightedClass F b a m v) * a m ^ v (m + 1) := by
+the last class `a'`. -/
+private theorem weightedClass_succ {a : ∀ i : Fin (m + 1), LineBundleClass (F.obj (op (i + 1)))}
+    {a' : LineBundleClass (F.obj (op (m + 1)))} (ha' : a (Fin.last m) = a') (v : ℕ → ℕ) :
+    weightedClass F b a v =
+      pullback (F.map (homOfLE m.le_succ).op) (weightedClass F b (fun i ↦ a i.castSucc) v) *
+        a' ^ v (m + 1) := by
+  subst ha'
   simp only [weightedClass, Fin.prod_univ_castSucc, pullback_mul, pullback_prod, pullback_pow,
     pullback_comp, ← F.map_comp, ← op_comp, homOfLE_comp, Fin.val_castSucc, Fin.val_last,
     homOfLE_refl, op_id, F.map_id, pullback_id, mul_assoc]
 
 /-- The weighted products are multiplicative in the exponents. -/
-private theorem weightedClass_eq_pow_mul {m n : ℕ} {v v' w : ℕ → ℕ}
+private theorem weightedClass_eq_pow_mul {n : ℕ} {v v' w : ℕ → ℕ}
     (h : ∀ i ≤ m, w i = v i * n + v' i) :
-    weightedClass F b a m w = weightedClass F b a m v ^ n * weightedClass F b a m v' := by
+    weightedClass F b a w = weightedClass F b a v ^ n * weightedClass F b a v' := by
   simp only [weightedClass, mul_pow, ← Finset.prod_pow, ← pow_mul]
   rw [mul_mul_mul_comm, ← pow_add, ← Finset.prod_mul_distrib, h 0 m.zero_le]
   simp only [← pow_add]
@@ -95,8 +98,8 @@ there is a constant `C` such that the product of the pullbacks to `F m` of `b ^ 
 classes `a i ^ w (i + 1)`, for `i < m`, is relatively ample over `T` whenever `w m > 0` and
 `C * w (i + 1) ≤ w i` for all `i < m`. -/
 theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [CompactSpace T]
-    (g : F.obj (op 0) ⟶ T) (hb : b.IsRelativelyAmple g) (m : ℕ)
-    (ha : ∀ i < m, (a i).IsRelativelyAmple (F.map (homOfLE i.le_succ).op)) :
+    (g : F.obj (op 0) ⟶ T) (hb : b.IsRelativelyAmple g)
+    (ha : ∀ i : Fin m, (a i).IsRelativelyAmple (F.map (homOfLE (Nat.le_succ i)).op)) :
     ∃ C : ℕ, ∀ w : ℕ → ℕ, 0 < w m → (∀ i < m, C * w (i + 1) ≤ w i) →
       (pullback (F.map (homOfLE m.zero_le).op) b ^ w 0 *
         ∏ i : Fin m, pullback (F.map (homOfLE i.is_lt).op) (a i) ^ w (i + 1)).IsRelativelyAmple
@@ -104,15 +107,17 @@ theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [
   induction m with
   | zero => exact ⟨0, fun w hw _ ↦ by simpa using hb.pow hw⟩
   | succ m ih =>
-    obtain ⟨C, hC⟩ := ih fun i hi ↦ ha i (hi.trans m.lt_succ_self)
+    obtain ⟨C, hC⟩ := ih fun i ↦ ha i.castSucc
+    let a₀ (i : Fin m) := a i.castSucc
+    let aₘ : LineBundleClass (F.obj (op (m + 1))) := a (Fin.last m)
     -- With the exponents `C ^ (m - i)` the product `B₀` on `F m` is relatively ample over `T`. So
-    -- `a m * B₀ ^ c` is relatively ample over `T` for some `c`.
+    -- `aₘ * B₀ ^ c` is relatively ample over `T` for some `c`.
     have hB₀ := hC (fun i ↦ C ^ (m - i)) (by simp) fun i hi ↦ by
       rw [← pow_succ', show m - (i + 1) + 1 = m - i by omega]
     obtain ⟨c, hc⟩ :=
-      ((ha m m.lt_succ_self).eventually_isRelativelyAmple_comp_mul_pullback_pow hB₀).exists
+      ((ha (Fin.last m)).eventually_isRelativelyAmple_comp_mul_pullback_pow hB₀).exists
     -- For exponents `w` with ratios at least `C + c + 1`, the product is the `w (m + 1)`-st power
-    -- of `a m * B₀ ^ c` times the product on `F m` with the exponents `v`.
+    -- of `aₘ * B₀ ^ c` times the product on `F m` with the exponents `v`.
     refine ⟨C + c + 1, fun w hw hwC ↦ ?_⟩
     have hwC' (i : ℕ) (hi : i < m) : C * w (i + 1) ≤ w i :=
       (Nat.mul_le_mul_right _ (by omega)).trans (hwC i (by omega))
@@ -124,19 +129,19 @@ theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [
       rw [Nat.mul_sub, show C * (c * C ^ (m - (i + 1)) * w (m + 1)) =
         c * C ^ (m - (i + 1) + 1) * w (m + 1) by ring, show m - (i + 1) + 1 = m - i by omega]
       exact Nat.sub_le_sub_right (hwC' i hi) _
-    have hwv : weightedClass F b a m w =
-        weightedClass F b a m (fun i ↦ C ^ (m - i)) ^ (c * w (m + 1)) * weightedClass F b a m v :=
+    have hwv : weightedClass F b a₀ w =
+        weightedClass F b a₀ (fun i ↦ C ^ (m - i)) ^ (c * w (m + 1)) * weightedClass F b a₀ v :=
       weightedClass_eq_pow_mul F fun i hi ↦ by
         have := mul_pow_mul_le ((Nat.mul_le_mul_right _ c.le_succ).trans hwc) hwC' hi
         simp only [v]
         rw [show C ^ (m - i) * (c * w (m + 1)) = c * C ^ (m - i) * w (m + 1) by ring]
         omega
-    have hprod : weightedClass F b a (m + 1) w =
-        (a m * pullback (F.map (homOfLE m.le_succ).op)
-          (weightedClass F b a m fun i ↦ C ^ (m - i)) ^ c) ^ w (m + 1) *
-            pullback (F.map (homOfLE m.le_succ).op) (weightedClass F b a m v) := by
-      rw [weightedClass_succ, hwv, pullback_mul, pullback_pow, mul_pow, ← pow_mul,
-        mul_comm _ (a m ^ _), mul_assoc]
+    have hprod : weightedClass F b a w =
+        (aₘ * pullback (F.map (homOfLE m.le_succ).op)
+          (weightedClass F b a₀ fun i ↦ C ^ (m - i)) ^ c) ^ w (m + 1) *
+            pullback (F.map (homOfLE m.le_succ).op) (weightedClass F b a₀ v) := by
+      rw [weightedClass_succ F (a' := aₘ) rfl, hwv, pullback_mul, pullback_pow, mul_pow, ← pow_mul,
+        mul_comm _ (aₘ ^ _), mul_assoc]
     have key := (hc.pow hw).mul_pullback hv
     rw [← Category.assoc, ← F.map_comp, ← op_comp, homOfLE_comp] at key
     rwa [← weightedClass, hprod]
@@ -147,13 +152,13 @@ theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [
 `C` such that the product of the pullbacks to `F m` of `b ^ w 0` and of the classes
 `a i ^ w (i + 1)`, for `i < m`, is ample whenever `w m > 0` and `C * w (i + 1) ≤ w i` for all
 `i < m`. If `F 0` is quasi-affine, one can take `b = 1`. -/
-theorem exists_forall_isAmple_pullback_pow_mul_prod (hb : b.IsAmple) (m : ℕ)
-    (ha : ∀ i < m, (a i).IsRelativelyAmple (F.map (homOfLE i.le_succ).op)) :
+theorem exists_forall_isAmple_pullback_pow_mul_prod (hb : b.IsAmple)
+    (ha : ∀ i : Fin m, (a i).IsRelativelyAmple (F.map (homOfLE (Nat.le_succ i)).op)) :
     ∃ C : ℕ, ∀ w : ℕ → ℕ, 0 < w m → (∀ i < m, C * w (i + 1) ≤ w i) →
       (pullback (F.map (homOfLE m.zero_le).op) b ^ w 0 *
         ∏ i : Fin m, pullback (F.map (homOfLE i.is_lt).op) (a i) ^ w (i + 1)).IsAmple := by
   obtain ⟨C, hC⟩ := exists_forall_isRelativelyAmple_pullback_pow_mul_prod F
-    (terminal.from (F.obj (op 0))) (hb.isRelativelyAmple _) m ha
+    (terminal.from (F.obj (op 0))) (hb.isRelativelyAmple _) ha
   exact ⟨C, fun w hw hwC ↦ (hC w hw hwC).isAmple⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

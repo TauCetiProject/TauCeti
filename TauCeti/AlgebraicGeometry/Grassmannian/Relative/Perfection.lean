@@ -192,23 +192,23 @@ theorem exists_smooth_isProjective_perfection_iso_of_tower {n : ℕ} (P : Fin (n
 section Determinant
 
 variable {S X : Scheme.{u}} (x : X ⟶ S) [Smooth x] [IsProjective x] {hX : (p : Γ(X, ⊤)) = 0}
-  (F : ℕᵒᵖ ⥤ Scheme.{u}) (E : ∀ i : ℕ, FiniteLocallyFreeSheaf (F.obj (op i))) (k : ℕ → ℕ)
-  (hE : ∀ i, (p : Γ(grassmannian (E i).obj (k i), ⊤)) = 0)
-  (e : ∀ i, F.obj (op (i + 1)) ≅ (grassmannian (E i).obj (k i)).perfection p (hE i))
-  {m : ℕ} (he : ∀ i < m, (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
-    grassmannianToBase (E i).obj (k i) = F.map (homOfLE i.le_succ).op)
+  (F : ℕᵒᵖ ⥤ Scheme.{u}) {m : ℕ} (E : ∀ i : Fin m, FiniteLocallyFreeSheaf (F.obj (op i)))
+  (k : Fin m → ℕ) (hE : ∀ i, (p : Γ(grassmannian (E i).obj (k i), ⊤)) = 0)
+  (e : ∀ i : Fin m, F.obj (op (i + 1)) ≅ (grassmannian (E i).obj (k i)).perfection p (hE i))
+  (he : ∀ i, (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
+    grassmannianToBase (E i).obj (k i) = F.map (homOfLE (Nat.le_succ i)).op)
 
 include he
 
 /-- **An iterated perfected Grassmannian bundle has a smooth projective model with ample weighted
 determinants.** Let `S` be a scheme and let `⋯ ⟶ F 1 ⟶ F 0` be a tower of schemes such that `F 0` is
-the perfection of a smooth projective `S`-scheme `X` and `F (i + 1)` is the perfection of the
-Grassmannian of rank-`k i` quotients of a vector bundle `E i` on `F i`. Let `b` be an ample class on
-`F 0`. Then `F m` is isomorphic over `S` to the perfection of a smooth projective `S`-scheme `Y`
-with the following property. There is a constant `C` such that, for all exponents with `w m > 0` and
-`C * w (i + 1) ≤ w i` for `i < m`, the product of the pullbacks to `F m` of `b ^ w 0` and of the
-`w (i + 1)`-st powers of the determinants of the universal quotients of rank `k i` is the pullback
-of an ample class on `Y` from some stage of the Frobenius tower. -/
+the perfection of a smooth projective `S`-scheme `X` and, for `i < m`, `F (i + 1)` is the perfection
+of the Grassmannian of rank-`k i` quotients of a vector bundle `E i` on `F i`. Let `b` be an ample
+class on `F 0`. Then `F m` is isomorphic over `S` to the perfection of a smooth projective
+`S`-scheme `Y` with the following property. There is a constant `C` such that, for all exponents
+with `w m > 0` and `C * w (i + 1) ≤ w i` for `i < m`, the product of the pullbacks to `F m` of
+`b ^ w 0` and of the `w (i + 1)`-st powers of the determinants of the universal quotients of rank
+`k i` is the pullback of an ample class on `Y` from some stage of the Frobenius tower. -/
 theorem exists_smooth_isProjective_isAmple_det_of_tower (e₀ : F.obj (op 0) ≅ X.perfection p hX)
     {b : LineBundleClass (F.obj (op 0))} (hb : b.IsAmple) :
     ∃ (Y : Scheme.{u}) (y : Y ⟶ S) (_ : Smooth y) (_ : IsProjective y) (hY : (p : Γ(Y, ⊤)) = 0)
@@ -230,18 +230,19 @@ theorem exists_smooth_isProjective_isAmple_det_of_tower (e₀ : F.obj (op 0) ≅
   let s (i : ℕ) : F.obj (op i) ⟶ S :=
     F.map (homOfLE i.zero_le).op ≫ e₀.hom ≫ X.fromPerfection p hX ≫ x
   have hs₀ : e₀.hom ≫ X.fromPerfection p hX ≫ x = s 0 := by simp [s]
-  have hs (i : ℕ) (hi : i < m) :
+  have hs (i : Fin m) :
       (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
         grassmannianToBase (E i).obj (k i) ≫ s i = s (i + 1) := by
-    rw [reassoc_of% he i hi, ← F.map_comp_assoc, ← op_comp, homOfLE_comp]
+    rw [reassoc_of% he i, ← F.map_comp_assoc, ← op_comp, homOfLE_comp]
   obtain ⟨Y, _, _, y, hy, hy', hY, φ, hφ⟩ := exists_smooth_isProjective_perfection_iso_of_tower x
-    (fun i : Fin (m + 1) ↦ F.obj (op i)) (fun i ↦ s i) e₀ hs₀ (fun i ↦ E i) (fun i ↦ k i)
-    (fun i ↦ hE i) (fun i ↦ e i) (fun i ↦ hs i i.is_lt) (Fin.last m)
+    (fun i : Fin (m + 1) ↦ F.obj (op i)) (fun i ↦ s i) e₀ hs₀ E k hE e hs (Fin.last m)
+  have (i : Fin m) : QuasiCompact (F.map (homOfLE (Nat.le_succ i)).op) := by
+    rw [← he i]
+    infer_instance
   -- The composites `F (i + 1) ≅ G(k i, E i)^perf ⟶ G(k i, E i)` are affine.
   obtain ⟨C, hC⟩ := exists_forall_isAmple_det_of_tower F (fun i ↦ (E i).obj) k
     (fun i ↦ (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i))
-    (fun i hi ↦ by rw [← he i hi]; infer_instance) (fun i _ ↦ inferInstance)
-    (fun i hi ↦ (Category.assoc _ _ _).trans (he i hi)) hb
+    (fun i ↦ (Category.assoc _ _ _).trans (he i)) hb
   refine ⟨Y, y, hy, hy', hY, φ, hφ, C, fun w hw hwC ↦ ?_⟩
   obtain ⟨n, c, hc, h⟩ := exists_isAmple_pullback_fromPerfectionStage_eq
     ((hC w hw hwC).pullback φ.inv)

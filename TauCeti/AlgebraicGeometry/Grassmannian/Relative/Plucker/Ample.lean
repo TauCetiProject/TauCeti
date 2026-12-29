@@ -115,28 +115,27 @@ theorem isRelativelyAmple_det_grassmannianUniversalQuotient {X : Scheme.{u}} (E 
 
 section Tower
 
-variable (F : ℕᵒᵖ ⥤ Scheme.{u}) (E : ∀ i : ℕ, (F.obj (op i)).Modules) [∀ i, (E i).IsQuasicoherent]
-  (k : ℕ → ℕ) (c : ∀ i, F.obj (op (i + 1)) ⟶ grassmannian (E i) (k i))
-  {b : LineBundleClass (F.obj (op 0))} {m : ℕ}
-  (hF : ∀ i < m, QuasiCompact (F.map (homOfLE i.le_succ).op)) (hc : ∀ i < m, IsAffineHom (c i))
-  (hcF : ∀ i < m, c i ≫ grassmannianToBase (E i) (k i) = F.map (homOfLE i.le_succ).op)
+variable (F : ℕᵒᵖ ⥤ Scheme.{u}) {m : ℕ} (E : ∀ i : Fin m, (F.obj (op i)).Modules)
+  [∀ i, (E i).IsQuasicoherent] (k : Fin m → ℕ)
+  (c : ∀ i : Fin m, F.obj (op (i + 1)) ⟶ grassmannian (E i) (k i))
+  {b : LineBundleClass (F.obj (op 0))} [∀ i, IsAffineHom (c i)]
+  [∀ i : Fin m, QuasiCompact (F.map (homOfLE (Nat.le_succ i)).op)]
+  (hcF : ∀ i, c i ≫ grassmannianToBase (E i) (k i) = F.map (homOfLE (Nat.le_succ i)).op)
 
-include hF hc hcF
+include hcF
 
 /-- The determinant of the quotient that defines a stage of the tower is relatively ample over the
 stage below. -/
-private theorem isRelativelyAmple_pullback_det (i : ℕ) (hi : i < m) :
+private theorem isRelativelyAmple_pullback_det (i : Fin m) :
     (LineBundleClass.pullback (c i)
       (.mk (grassmannianUniversalQuotient (E i) (k i)).det)).IsRelativelyAmple
-        (F.map (homOfLE i.le_succ).op) := by
-  have := hc i hi
-  have := hF i hi
+        (F.map (homOfLE (Nat.le_succ i)).op) := by
   -- The Plücker embedding pulls `𝒪(1)` back to the determinant of the universal quotient.
   have h := (grassmannianUniversalQuotientπ (E i) (k i)).pullback_pluckerEmbedding_mk_twistingSheaf
     (rank_grassmannianUniversalQuotient (E i) (k i))
   rw [grassmannianClassifyingHom_grassmannianUniversalQuotientπ, Category.id_comp] at h
   rw [← h, LineBundleClass.pullback_comp]
-  exact isRelativelyAmple_pullback_pluckerEmbedding (c i) (hcF i hi)
+  exact isRelativelyAmple_pullback_pluckerEmbedding (c i) (hcF i)
 
 /-- **Weighted determinants on a tower over Grassmannians are relatively ample.** Let
 `⋯ ⟶ F 1 ⟶ F 0 ⟶ T` be a tower of schemes over a quasi-compact scheme `T` and let `m` be a natural
@@ -155,8 +154,8 @@ theorem exists_forall_isRelativelyAmple_det_of_tower {T : Scheme.{u}} [CompactSp
           (LineBundleClass.pullback (c i)
             (.mk (grassmannianUniversalQuotient (E i) (k i)).det)) ^ w (i + 1)).IsRelativelyAmple
               (F.map (homOfLE m.zero_le).op ≫ g) :=
-  LineBundleClass.exists_forall_isRelativelyAmple_pullback_pow_mul_prod F g hb m fun i hi ↦
-    isRelativelyAmple_pullback_det F E k c hF hc hcF i hi
+  LineBundleClass.exists_forall_isRelativelyAmple_pullback_pow_mul_prod F g hb
+    (isRelativelyAmple_pullback_det F E k c hcF)
 
 /-- **Weighted determinants on a tower over Grassmannians are ample.** Let `⋯ ⟶ F 1 ⟶ F 0` be a
 tower of schemes and let `m` be a natural number. For `i < m`, let `F (i + 1)` be quasi-compact over
@@ -172,8 +171,8 @@ theorem exists_forall_isAmple_det_of_tower (hb : b.IsAmple) :
         ∏ i : Fin m, LineBundleClass.pullback (F.map (homOfLE i.is_lt).op)
           (LineBundleClass.pullback (c i)
             (.mk (grassmannianUniversalQuotient (E i) (k i)).det)) ^ w (i + 1)).IsAmple :=
-  LineBundleClass.exists_forall_isAmple_pullback_pow_mul_prod F hb m fun i hi ↦
-    isRelativelyAmple_pullback_det F E k c hF hc hcF i hi
+  LineBundleClass.exists_forall_isAmple_pullback_pow_mul_prod F hb
+    (isRelativelyAmple_pullback_det F E k c hcF)
 
 end Tower
 
