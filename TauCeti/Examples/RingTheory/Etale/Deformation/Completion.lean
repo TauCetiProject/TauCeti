@@ -60,6 +60,13 @@ noncomputable def completionSplitEquiv :
   ((unit I).completionProdEquiv (unit I)).trans
     (AlgEquiv.prodCongr (completionUnitEquiv I) (completionUnitEquiv I))
 
+/-- `completionSplitEquiv` extends the identity of `B × B`. -/
+theorem completionSplitEquiv_of (x : B × B) :
+    completionSplitEquiv I (AdicCompletion.of _ _ x) =
+      (AdicCompletion.of I B x.1, AdicCompletion.of I B x.2) := by
+  rw [completionSplitEquiv, AlgEquiv.trans_apply, completionProdEquiv_of]
+  simp
+
 -- For a proper ideal, the lift of the exchange of the two factors is not the identity.
 example (hI : I.FG) (h : I ≠ ⊤) :
     ((unit I).prod (unit I)).completionMap ((unit I).prod (unit I)) hI
@@ -91,15 +98,6 @@ private noncomputable def toPowerSeries : E →ₐ[ℤ[X]] A⟦X⟧ :=
     rintro ⟨_, n, rfl⟩
     simpa only [Algebra.ofId_apply, map_pow] using (isUnit_algebraMap_two A).pow n
 
-omit [IsLocalization.Away (2 : ℤ) A] in
-private theorem algebraMap_X : algebraMap ℤ[X] A⟦X⟧ Polynomial.X = PowerSeries.X := by
-  simp [PowerSeries.algebraMap_apply']
-
-omit [IsLocalization.Away (2 : ℤ) A] in
-private theorem constantCoeff_algebraMap (p : ℤ[X]) :
-    PowerSeries.constantCoeff (algebraMap ℤ[X] A⟦X⟧ p) = algebraMap ℤ A (p.coeff 0) := by
-  simp [PowerSeries.algebraMap_apply', ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
 private theorem dvd_of_X_dvd_toPowerSeries (x : E) (hx : PowerSeries.X ∣ toPowerSeries E A x) :
     algebraMap ℤ[X] E Polynomial.X ∣ x := by
   obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj (2 : ℤ[X]) x
@@ -110,7 +108,9 @@ private theorem dvd_of_X_dvd_toPowerSeries (x : E) (hx : PowerSeries.X ∣ toPow
   have h : PowerSeries.X ∣ algebraMap ℤ[X] A⟦X⟧ p := by
     rw [← (toPowerSeries E A).commutes, ← hp, map_mul]
     exact hx.mul_right _
-  rw [PowerSeries.X_dvd_iff, constantCoeff_algebraMap] at h
+  rw [PowerSeries.X_dvd_iff, PowerSeries.algebraMap_apply',
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+    Polynomial.coeff_coe] at h
   exact (injective_iff_map_eq_zero _).1 (IsLocalization.injective A
     (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ)))) _ h
 
@@ -124,8 +124,12 @@ private theorem exists_X_dvd_sub_toPowerSeries (y : A⟦X⟧) :
       algebraMap ℤ[X] A⟦X⟧ (Polynomial.C m) := by
     rw [← (toPowerSeries E A).commutes, ← (toPowerSeries E A).commutes, hx, map_mul, map_pow,
       mul_comm]
-  rw [sub_mul, h, PowerSeries.X_dvd_iff]
-  simpa [constantCoeff_algebraMap, sub_eq_zero] using hm
+  have hC (k : ℤ) : PowerSeries.constantCoeff (algebraMap ℤ[X] A⟦X⟧ (Polynomial.C k)) =
+      algebraMap ℤ A k := by
+    rw [PowerSeries.algebraMap_apply', Polynomial.coe_C, PowerSeries.map_C,
+      PowerSeries.constantCoeff_C]
+  have h2 : (2 : ℤ[X]) = Polynomial.C 2 := (map_ofNat Polynomial.C 2).symm
+  rw [sub_mul, h, h2, PowerSeries.X_dvd_iff, map_sub, map_mul, map_pow, hC, hC, hm, sub_self]
 
 private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     (hJ : J = Ideal.span {algebraMap ℤ[X] E Polynomial.X})
@@ -133,7 +137,8 @@ private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     Function.Bijective (AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h) := by
   subst hJ
   have hX : (toPowerSeries E A : E →+* A⟦X⟧) (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X := by
-    rw [RingHom.coe_coe, AlgHom.commutes, algebraMap_X]
+    rw [RingHom.coe_coe, AlgHom.commutes, PowerSeries.algebraMap_apply', Polynomial.coe_X,
+      PowerSeries.map_X]
   refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular _
     (by rw [Ideal.map_span, Set.image_singleton, hX]) ?_ (fun x hx ↦ ?_) fun y ↦ ?_
   · rw [hX]
@@ -154,7 +159,7 @@ noncomputable def completionAwayEquiv :
   have h : ((Ideal.span {Polynomial.X}).map (algebraMap ℤ[X] E)).map
       (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X} := by
     rw [Ideal.map_map, (toPowerSeries E A).comp_algebraMap, Ideal.map_span, Set.image_singleton,
-      algebraMap_X]
+      PowerSeries.algebraMap_apply', Polynomial.coe_X, PowerSeries.map_X]
   have hc (p : ℤ[X]) : AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h
       (algebraMap ℤ[X] _ p) = algebraMap ℤ[X] A⟦X⟧ p := by
     rw [IsScalarTower.algebraMap_apply ℤ[X] E, AdicCompletion.liftOfComplete_algebraMap,
@@ -164,6 +169,15 @@ noncomputable def completionAwayEquiv :
       commutes' := hc }
     (bijective_liftOfComplete_toPowerSeries E A
       (by rw [Ideal.map_span, Set.image_singleton]) h)
+
+/-- On the image of `ℤ[X][1/2]`, `completionAwayEquiv` is the only map of `ℤ[X]`-algebras
+`φ : ℤ[X][1/2] → ℤ[1/2]⟦X⟧`. -/
+theorem completionAwayEquiv_algebraMap (φ : E →ₐ[ℤ[X]] A⟦X⟧) (x : E) :
+    completionAwayEquiv E A D (algebraMap E (away 2 E D).completion x) = φ x := by
+  have h : (completionAwayEquiv E A D).toAlgHom.comp
+      (IsScalarTower.toAlgHom ℤ[X] E (away 2 E D).completion) = φ :=
+    IsLocalization.algHom_ext (Submonoid.powers (2 : ℤ[X])) (Subsingleton.elim _ _)
+  simp [← h]
 
 -- No power of `2` moves `∑ Xⁿ / 2ⁿ` into `ℤ⟦X⟧`: this element of the completed lift is not in the
 -- localization `ℤ⟦X⟧[1/2]` of the completion of `ℤ[X]`.

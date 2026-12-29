@@ -151,7 +151,9 @@ theorem marking_factorₐ_quotientTensorEquiv (hI : I.FG) {K : Ideal B} (hK : �
 theorem algebraMap_completion_bijective (hI : IsNilpotent I) :
     Function.Bijective (algebraMap L.carrier L.completion) := by
   obtain ⟨k, hk⟩ := hI
-  -- The structure map of the completion is the canonical map `AdicCompletion.of`.
+  have h : ⇑(algebraMap L.carrier L.completion) = AdicCompletion.of _ _ :=
+    funext fun x ↦ by rw [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [h]
   exact AdicCompletion.of_bijective_iff.2 <|
     TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
 
@@ -260,14 +262,12 @@ theorem completionMap_unique (hI : I.FG) (g : D →ₐ[B ⧸ I] D')
 
 /-- For a map of lifts `f : E → E'`, the lift to the completions of the reduction of `f` is the map
 of completions induced by `f`. -/
+@[simp]
 theorem completionMap_reduceMap (hI : I.FG) (f : L.carrier →ₐ[B] M.carrier) :
     L.completionMap M hI (L.marking.reduceMap M.marking f) =
       AdicCompletion.mapₐ f (Ideal.map_le_iff_le_comap.1 (Ideal.map_map_algebraMap f I).le) := by
-  refine (L.completionMap_unique M hI _ _ (AlgHom.ext fun d ↦ ?_)).symm
-  obtain ⟨t, rfl⟩ := (L.completionMarking hI).surjective d
-  rw [AlgEquiv.reduceMap_apply, AlgEquiv.symm_apply_apply, AlgEquiv.reduceMap_apply,
-    completionMarking_apply, completionMarking_apply, AlgEquiv.symm_apply_apply,
-    AdicCompletion.lTensor_quotientTensorEquiv]
+  refine (L.completionMap_unique M hI _ _ (AlgEquiv.reduceMap_eq_iff.2 fun b x ↦ ?_)).symm
+  simp [completionMarking_apply, AdicCompletion.lTensor_quotientTensorEquiv]
 
 /-- The identity of `D` lifts to the identity of the completion. -/
 @[simp]

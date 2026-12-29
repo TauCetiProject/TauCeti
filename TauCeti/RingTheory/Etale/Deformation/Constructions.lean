@@ -38,7 +38,8 @@ product.
 
 * `TauCeti.EtaleDeformation.reduceMap_prod`, `TauCeti.EtaleDeformation.reduceMap_fst`,
   `TauCeti.EtaleDeformation.reduceMap_snd`: reduction is compatible with products.
-* `TauCeti.EtaleDeformation.away_marking_tmul_algebraMap`: the marking of a localization.
+* `TauCeti.EtaleDeformation.unit_marking_tmul`, `TauCeti.EtaleDeformation.prod_marking_tmul`,
+  `TauCeti.EtaleDeformation.away_marking_tmul_algebraMap`: the markings of the three constructions.
 * `TauCeti.EtaleDeformation.completionMarking_unit_tmul` and
   `TauCeti.EtaleDeformation.completionMarking_prod_tmul`: the markings of these completions.
 * `TauCeti.EtaleDeformation.completionProdEquiv_completionMap_prod`,
@@ -67,6 +68,11 @@ noncomputable abbrev unit : EtaleDeformation I (B ⧸ I) where
   carrier := B
   marking := Algebra.TensorProduct.rid B (B ⧸ I) (B ⧸ I)
 
+/-- The marking of the unit deformation is the multiplication `(B ⧸ I) ⊗[B] B → B ⧸ I`. -/
+theorem unit_marking_tmul (b : B ⧸ I) (x : B) :
+    (unit I).marking (b ⊗ₜ x) = b * Ideal.Quotient.mk I x := by
+  simp [Algebra.smul_def, mul_comm]
+
 /-- The completion of the unit deformation is the `I`-adic completion of `B`. -/
 noncomputable def completionUnitEquiv : (unit I).completion ≃ₐ[B] AdicCompletion I B :=
   AdicCompletion.congrₐ AlgEquiv.refl (by simp)
@@ -87,6 +93,7 @@ theorem completionUnitEquiv_symm_of (b : B) :
 
 /-- Through `completionUnitEquiv`, the marking of the completed unit deformation is the projection
 `B̂ → B ⧸ I`. -/
+@[simp]
 theorem completionMarking_unit_tmul (hI : I.FG) (b : B ⧸ I) (x : (unit I).completion) :
     (unit I).completionMarking hI (b ⊗ₜ x) =
       b * AdicCompletion.evalOneₐ I (completionUnitEquiv I x) := by
@@ -113,6 +120,12 @@ noncomputable abbrev prod : EtaleDeformation I (D × D') where
   carrier := L.carrier × M.carrier
   marking := (Algebra.TensorProduct.prodRight B (B ⧸ I) (B ⧸ I) L.carrier M.carrier).trans
     (AlgEquiv.prodCongr L.marking M.marking)
+
+/-- The marking of a product of lifts is computed componentwise. -/
+theorem prod_marking_tmul (b : B ⧸ I) (x : L.carrier × M.carrier) :
+    (L.prod M).marking (b ⊗ₜ x) = (L.marking (b ⊗ₜ x.1), M.marking (b ⊗ₜ x.2)) := by
+  obtain ⟨x, y⟩ := x
+  simp [Algebra.TensorProduct.prodRight_tmul]
 
 /-- The first projection of a product of lifts reduces to the first projection. -/
 theorem reduceMap_fst :
@@ -178,23 +191,20 @@ theorem completionProdEquiv_apply (hI : I.FG) (x : (L.prod M).completion) :
 
 /-- The marking of the completion of a product of lifts is the product of the markings of the
 completions. -/
+@[simp]
 theorem completionMarking_prod_tmul (hI : I.FG) (b : B ⧸ I) (x : (L.prod M).completion) :
     (L.prod M).completionMarking hI (b ⊗ₜ x) =
       (L.completionMarking hI (b ⊗ₜ (L.completionProdEquiv M x).1),
         M.completionMarking hI (b ⊗ₜ (L.completionProdEquiv M x).2)) := by
-  have h₁ := congr($((L.prod M).reduceMap_completionMap L hI (AlgHom.fst (B ⧸ I) D D'))
-    ((L.prod M).completionMarking hI (b ⊗ₜ x)))
-  have h₂ := congr($((L.prod M).reduceMap_completionMap M hI (AlgHom.snd (B ⧸ I) D D'))
-    ((L.prod M).completionMarking hI (b ⊗ₜ x)))
-  rw [AlgEquiv.reduceMap_apply, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply] at h₁ h₂
-  rw [AlgHom.fst_apply] at h₁
-  rw [AlgHom.snd_apply] at h₂
-  rw [completionProdEquiv_apply L M hI]
-  exact Prod.ext h₁.symm h₂.symm
+  have h₁ := AlgEquiv.reduceMap_eq_iff.1
+    ((L.prod M).reduceMap_completionMap L hI (AlgHom.fst (B ⧸ I) D D')) b x
+  have h₂ := AlgEquiv.reduceMap_eq_iff.1
+    ((L.prod M).reduceMap_completionMap M hI (AlgHom.snd (B ⧸ I) D D')) b x
+  rw [completionProdEquiv_apply L M hI, h₁, h₂, AlgHom.fst_apply, AlgHom.snd_apply]
 
 /-- The map into the completion of a product which lifts `(g, g')` has as components the lifts of
 `g` and `g'`. -/
+@[simp]
 theorem completionProdEquiv_completionMap_prod (hI : I.FG) (g : D'' →ₐ[B ⧸ I] D)
     (g' : D'' →ₐ[B ⧸ I] D') (x : N.completion) :
     L.completionProdEquiv M (N.completionMap (L.prod M) hI (g.prod g') x) =
@@ -234,8 +244,8 @@ theorem away_marking_tmul_algebraMap (b : B ⧸ I) (x : B) :
   have h : b ⊗ₜ[B] algebraMap B E x = algebraMap (B ⧸ I) ((B ⧸ I) ⊗[B] E)
       (b * Ideal.Quotient.mk I x) := by
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      Algebra.algebraMap_eq_smul_one x, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm,
-      Ideal.Quotient.algebraMap_eq]
+      ← Ideal.Quotient.algebraMap_eq, ← Algebra.commutes, ← Algebra.smul_def,
+      TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
   rw [h, AlgEquiv.commutes]
 
 end Away
