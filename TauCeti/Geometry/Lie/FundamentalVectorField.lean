@@ -78,7 +78,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `ρ : G → (V →L[𝕜] V)`, `ξ_V(v) = dρ₁(ξ) v`.
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul`: an equivariant map `f : M → N` sends
   `ξ_M` to `ξ_N`, and `TauCeti.mfderiv_fundamentalVectorField_zero_of_map_smul`: a map
-  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`.
+  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`. For the bundled
+  infinitesimal actions of smooth actions, the first statement is
+  `TauCeti.InfinitesimalAction.mfderiv_fundamental_of_map_smul`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
   tangent-lifted action covers `ξ_M`.
 * `MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero`,
@@ -963,6 +965,19 @@ variable {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpac
   [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
   [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
   {φ : M → N} {x : M}
+
+/-- **Equivariant maps relate infinitesimal actions.** If `φ : M → N` is differentiable at `x` and
+`φ (g • x) = g • φ x` for every `g`, then the differential of `φ` at `x` sends `ξ_M(x)` to
+`ξ_N(φ x)`. This is `TauCeti.mfderiv_fundamentalVectorField_of_map_smul` for the bundled
+infinitesimal actions, where the orbit maps are smooth. -/
+theorem InfinitesimalAction.mfderiv_fundamental_of_map_smul (hφ : MDifferentiableAt I' J φ x)
+    (hφx : ∀ g : G, φ (g • x) = g • φ x) (ξ : GroupLieAlgebra I G) :
+    mfderiv I' J φ x (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ (φ x) := by
+  rw [InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply]
+  exact mfderiv_fundamentalVectorField_of_map_smul hφ
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
+      (by simp)) hφx ξ
 
 /-- **Isotropy algebras under equivariant maps.** If `φ : M → N` is differentiable at `x` and
 `φ (g • x) = g • φ x` for every `g`, then `𝔤_x ⊆ 𝔤_{φ x}`: the differential of `φ` carries
