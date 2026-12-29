@@ -176,7 +176,8 @@ theorem lubinTateReciprocity_mk_of_isArithFrobeniusLift (hπ : Irreducible π) {
 
 /-- **The Lubin–Tate reciprocity isomorphism.** For every nonarchimedean local field `K` and every
 uniformizer `π`, the map `γ ↦ π ^ (-deg γ) · χ_π(γ)` is an isomorphism of topological groups from
-the topological abelianization of the Weil group onto `Kˣ`. -/
+the topological abelianization of the Weil group onto `Kˣ`. As a map it is `localWeilArtinEquiv K`
+inverted and followed by inversion; it is given here by the formula in terms of `π`. -/
 def lubinTateReciprocityEquiv (hπ : Irreducible π) :
     TopologicalAbelianization (WeilGroup K) ≃ₜ* Kˣ where
   toFun := lubinTateReciprocity hπ
