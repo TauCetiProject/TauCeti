@@ -12,7 +12,8 @@ public import Mathlib.AlgebraicGeometry.Properties
 /-!
 # Vanishing of sections on formal schemes
 
-For an ideal of definition of a formal scheme, `mem_radical_sections_iff` identifies the
+For any ideal of definition, `evaluation_eq_zero_of_mem_sections` shows that its sections
+vanish at every point of their domain. The theorem `mem_radical_sections_iff` identifies the
 radical over a quasi-compact open with the sections vanishing at every point.
 For a reduced quotient, `mem_sections_iff_of_isReduced` identifies the ideal itself on
 arbitrary opens, and `isGreatest_of_isReduced` shows it is the largest ideal of definition.
@@ -52,6 +53,16 @@ private theorem basicOpen_quotientι_app_eq_bot_iff :
   refine Iff.trans ?_ (preimage_bot _)
   exact iff_of_eq (congrArg (· = ⊥) (LocallyRingedSpace.preimage_basicOpen h.quotientι.hom s).symm)
 
+-- The ideal of definition cannot be inferred from the evaluation alone, so this is not a simp rule.
+/-- A section of an ideal of definition vanishes at every point of its domain. -/
+theorem evaluation_eq_zero_of_mem_sections (hs : s ∈ 𝒥.sections (op U)) (x : U) :
+    X.toLocallyRingedSpace.evaluation x s = 0 := by
+  refine (h.basicOpen_quotientι_app_eq_bot_iff (s := s)).mp ?_ x
+  rw [← h.ker_quotientι, mem_ker_sections_iff] at hs
+  rw [hs]
+  -- The pushforward zero over U is the zero section on its preimage in the quotient.
+  exact Scheme.basicOpen_zero _ _
+
 /-- On a quasi-compact open, a section vanishes at every point precisely when some
 single power belongs to the ideal of definition over the entire open. -/
 theorem mem_radical_sections_iff (hU : IsCompact (U : Set X)) :
@@ -83,10 +94,6 @@ theorem isGreatest_of_isReduced [IsReduced h.quotientScheme] :
   refine ⟨h, fun ℐ (i : ℐ.IsIdealOfDefinition) ↦
     (le_iff_sections (R := X.sheaf) (N₁ := ℐ)).mpr fun U s hs ↦ ?_⟩
   refine (mem_sections_iff_of_isReduced (X := X) h (U := U.unop) (s := s)).mpr ?_
-  refine (i.basicOpen_quotientι_app_eq_bot_iff (U := U.unop) (s := s)).mp ?_
-  rw [← i.ker_quotientι, mem_ker_sections_iff] at hs
-  rw [hs]
-  -- The pushforward zero over U is the zero section on its preimage in the quotient.
-  exact Scheme.basicOpen_zero _ _
+  exact i.evaluation_eq_zero_of_mem_sections (U := U.unop) hs
 
 end TauCeti.FormalScheme.IdealSheafData.IsIdealOfDefinition
