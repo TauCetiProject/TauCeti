@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.LargeParameter
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Complex
@@ -51,6 +52,13 @@ Write `r = t²`, `A = A₀ + 2 i θ` for a real one-form `θ`, and `ψ = t χ`. 
 By rigidity (`TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`), for
 large `r` they force `β = 0`, `|α| = 1` and `dα + i θ α = 0`. So `v = α` is the gauge
 transformation.
+
+## Smoothness assumptions
+
+As in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution`, the principal bundle of `s_ω`
+and its frame map `hs` are assumed smooth. Taubes's 1994 paper does not make these assumptions, and
+the library does not yet prove them, although `j` is smooth here. The module docstring of
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
 
 ## References
 
@@ -100,19 +108,6 @@ open TauCeti.SeibergWitten Orientation.HalfSpinModel
 section Algebra
 
 variable {Y : Type*}
-
-/-- Division of the Weitzenböck equation of `t χ` by `t`, with `v = χ`, `w = u₀` and `a = α`. -/
-private theorem vectorEquation_of_smul [AddCommGroup Y] [Module ℂ Y] [Module ℝ Y]
-    [IsScalarTower ℝ ℂ Y] {Δ C v w : Y} {a : ℂ} {n κ t : ℝ} (ht : t ≠ 0)
-    (h : t • Δ + (κ / 4) • t • v + (t ^ 2 * n ^ 2 / 4) • t • v +
-      (2 : ℝ)⁻¹ • (t • C - (t ^ 2 / 4) • ((4 * (t * a)) • w - (2 : ℂ) • t • v)) = 0) :
-    Δ + (t ^ 2 / 4 * (n ^ 2 - 1)) • v + (t ^ 2 / 2) • (v - a • w) +
-      ((κ / 4) • v + (2 : ℝ)⁻¹ • C) = 0 := by
-  refine (smul_eq_zero.1 ?_).resolve_left ht
-  rw [← h]
-  simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.ofReal_eq_complex_ofReal]
-  push_cast
-  module
 
 /-- The splitting `χ = (Re α) u₀ + (Im α) i u₀ + β`, with `v = χ`, `w = u₀` and `a = α`. -/
 private theorem re_smul_add_im_smul_add_sub [AddCommGroup Y] [Module ℂ Y] [Module ℝ Y]
@@ -244,6 +239,10 @@ local notation "∇⁺[" A "]" => AssociatedBundle.covariantDerivative
     (EuclideanSpace ℝ (Fin 4)) (leviCivitaConnection IB B)
       (isMetricCompatible_leviCivitaConnection IB)) A)
 
+/-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
+local notation "smooth∇⁺[" hA "]" => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 𝔰 hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA
+
 /-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
 local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ 𝔰 hs A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
@@ -275,12 +274,6 @@ variable {u A'} {hs} {JV : AlmostComplexStructure V}
   (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
   (he : (e.map b.repr.symm).toBasis.orientation = o)
 
-
-/-- The zeroth-order term `R = Scal / 4 + C(F_{A₀}) / 2` of the projected Weitzenböck equation. -/
-private def zerothOrder (hA' : IsConnectionForm A') (x : B) : W⁺ x →L[ℝ] W⁺ x :=
-  ((leviCivitaConnection IB B).scalarCurvature x / 4) • ContinuousLinearMap.id ℝ (W⁺ x) +
-    (2 : ℝ)⁻¹ • (SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x F♯[hA', x]).restrictScalars ℝ
-
 omit [IB.Boundaryless] in
 /-- The `Spinᶜ` connection of `A' + 2 i θ` is `∇_{A'} + θ ⊗ i`. -/
 private theorem covariantDerivative_translate (θ : SmoothForm IB B ℝ 1) :
@@ -302,13 +295,6 @@ private theorem isConnectionForm_connection (hA' : IsConnectionForm A') :
     (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA'
 
 omit [IB.Boundaryless] in
-/-- The `Spinᶜ` connection on `W⁺` is smooth. -/
-private theorem contMDiffCovariantDerivative_connection (hA' : IsConnectionForm A') :
-    CovariantDerivative.ContMDiffCovariantDerivative (∇⁺[A']) ∞ :=
-  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) (isConnectionForm_connection hj hJ₀ hF e h₀ h₂ hA') ⊤
-
-omit [IB.Boundaryless] in
 /-- The `Spinᶜ` connection on `W⁺` is a metric connection. -/
 private theorem isMetricCompatible_connection (hA' : IsConnectionForm A') :
     (∇⁺[A']).IsMetricCompatible :=
@@ -316,41 +302,9 @@ private theorem isMetricCompatible_connection (hA' : IsConnectionForm A') :
     (isConnectionForm_connection hj hJ₀ hF e h₀ h₂ hA')
 
 include hJV hu hu₁ hA hW he in
-/-- The canonical spinor satisfies `∇*∇ u₀ + R u₀ = 0`, since `D⁺_{A₀} u₀ = 0`. -/
-private theorem roughLaplacian_canonicalSpinor_add_eq_zero
-    (hω : (j.kahlerTwoForm hj).IsClosed) (x : B) :
-    haveI := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-      hA.isConnectionForm
-    (∇⁺[A']).roughLaplacian (leviCivitaConnection IB B) 𝔲[u] x +
-      zerothOrder hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm x (𝔲[u] x) = 0 := by
-  have h := SpinCStructure.halfSpinorDiracOperator_halfSpinorDiracOperator_eq (o := o) (hQ := hQ)
-    (b := b) (ρ := ρ) (hρ := hρ) 𝔰 hs hW hA.isConnectionForm
-    (contMDiff_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu) x
-  rw [funext (hA.halfSpinorDiracOperator_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV
-    hu hu₁ hW he hω), SpinCStructure.halfSpinorDiracOperator_def] at h
-  have h0 := h.symm.trans (CovariantDerivative.diracOperator_zero _ _ x)
-  simpa [zerothOrder, add_assoc] using h0
-
-omit [T2Space B] [CompactSpace B]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
-include hJV hu hu₁ hW he in
-/-- Clifford multiplication by the perturbation:
-`C(η_r) φ = C(F_{A₀}) φ - (r / 4) (4 ⟪u₀, φ⟫ u₀ - 2 φ)`. -/
-private theorem cliffordRestriction_canonicalPerturbation_apply (hA' : IsConnectionForm A') (r : ℝ)
-    {x : B} (φ : W⁺ x) :
-    SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x
-        (canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA' r x) φ =
-      SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x F♯[hA', x] φ -
-        (r / 4) • ((4 * ⟪𝔲[u] x, φ⟫_ℂ) • 𝔲[u] x - (2 : ℂ) • φ) := by
-  rw [canonicalPerturbation_def, map_sub, _root_.map_smul, _root_.map_smul, map_add,
-    SpinCStructure.cliffordRestriction_hodgeStar, sub_apply, smul_apply, smul_apply, add_apply,
-    cliffordRestriction_kahlerForm_apply _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
-      (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) hW (Jx := j.almostComplexStructureAt x)
-      (fun v ↦ by simp), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
-
-include hJV hu hu₁ hA hW he in
 /-- **The projected Weitzenböck equation** of a solution `(A₀ + 2 i θ, t χ)`:
-`∇*∇ χ + (t² / 4) (|χ|² - 1) χ + (t² / 2) (χ - α u₀) + R χ = 0`, where `α = ⟪u₀, χ⟫`. -/
+`∇*∇ χ + (t² / 4) (|χ|² - 1) χ + (t² / 2) (χ - α u₀) + R χ = 0`, where `α = ⟪u₀, χ⟫` and `R` is the
+curvature term of `A₀`. -/
 private theorem roughLaplacian_add_eq_zero_of_isSolution (θ : SmoothForm IB B ℝ 1) {t : ℝ}
     (ht : 0 < t) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
@@ -361,35 +315,20 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution (θ : SmoothForm IB B �
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (t • χ x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm (t ^ 2) x) :
     haveI := CovariantDerivative.contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-      (contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-        hA.isConnectionForm) θ contMDiff_smulIEquiv_bundle
+      smooth∇⁺[hA.isConnectionForm] θ contMDiff_smulIEquiv_bundle
     ((∇⁺[A']).addOneForm (CovariantDerivative.smulRightOneForm θ 𝐢)).roughLaplacian
         (leviCivitaConnection IB B) χ x +
       (t ^ 2 / 4 * (‖χ x‖ ^ 2 - 1)) • χ x +
         (t ^ 2 / 2) • (χ x - ⟪𝔲[u] x, χ x⟫_ℂ • 𝔲[u] x) +
-          zerothOrder hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm x (χ x) = 0 := by
-  have h := SpinCStructure.halfSpinorDiracOperator_halfSpinorDiracOperator_eq_of_selfDualPart_eq
-    (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) 𝔰 hs hW hA'
-    (ψ := t • χ) (hχ.const_smul_section (a := t)) hcurv
-  rw [funext hD, SpinCStructure.halfSpinorDiracOperator_def] at h
-  replace h := h.symm.trans (CovariantDerivative.diracOperator_zero _ _ x)
-  have hcov := covariantDerivative_translate hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs) (A' := A') θ
-  simp only [hcov] at h
-  rw [CovariantDerivative.roughLaplacian_const_smul] at h
-  rw [cliffordRestriction_canonicalPerturbation_apply hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
-    he] at h
-  have hin : ⟪𝔲[u] x, (t • χ) x⟫_ℂ = t * ⟪𝔲[u] x, χ x⟫_ℂ := by
-    rw [Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_right,
-      RCLike.ofReal_eq_complex_ofReal]
-  have hno : ‖(t • χ) x‖ ^ 2 = t ^ 2 * ‖χ x‖ ^ 2 := by
-    rw [Pi.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  have hC : SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x F♯[hA.isConnectionForm, x]
-      ((t • χ) x) = t • SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x
-        F♯[hA.isConnectionForm, x] (χ x) := by
-    rw [Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), _root_.map_smul,
-      ← RCLike.real_smul_eq_coe_smul (K := ℂ)]
-  rw [hin, hno, hC] at h
-  exact vectorEquation_of_smul ht.ne' h
+          SpinCStructure.weitzenbockTerm o hQ b ρ hρ 𝔰 x F♯[hA.isConnectionForm, x] (χ x) = 0 := by
+  rw [canonicalPerturbation_def] at hcurv
+  have h := SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero_of_selfDualPart_eq 𝔰 hs hW hA'
+    ht.ne' hχ hD hcurv
+  simp only [covariantDerivative_translate hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs) (A' := A') θ]
+    at h
+  rwa [cliffordProjection_kahlerForm_apply _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
+    (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) hW (Jx := j.almostComplexStructureAt x)
+    (fun v ↦ by simp)] at h
 
 omit [T2Space B] [CompactSpace B] in
 include hJV hu hu₁ hW he in
@@ -430,92 +369,23 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
   rw [← h, alternatingFormInner_apply, SmoothAlmostComplexStructure.kahlerTwoForm_apply,
     LinearEquiv.symm_apply_apply]
 
-/-- On a compact manifold the curvature of a connection and the scalar curvature are bounded. -/
-private theorem exists_norm_curvature_le (hA₀ : IsConnectionForm A') :
-    ∃ K, ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
-  have : IsManifold IB (∞ + 1) B := by simpa using (inferInstance : IsManifold IB ∞ B)
-  have h₁ : Continuous fun x : B ↦ ‖F♯[hA₀, x]‖ := by
-    simp only [← ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
-    exact (hA₀.circleCurvature.isSmoothForm.contMDiff_alternatingFormInner (n := ∞)
-      hA₀.circleCurvature.isSmoothForm).continuous.sqrt
-  have hS : ContMDiff IB 𝓘(ℝ) ∞ fun x : B ↦ (leviCivitaConnection IB B).scalarCurvature x :=
-    (leviCivitaConnection IB B).contMDiff_scalarCurvature
-  have h₂ : Continuous fun x : B ↦ |(leviCivitaConnection IB B).scalarCurvature x| :=
-    hS.continuous.abs
-  obtain ⟨K₁, hK₁⟩ := (isCompact_range h₁).bddAbove
-  obtain ⟨K₂, hK₂⟩ := (isCompact_range h₂).bddAbove
-  exact ⟨max K₁ K₂, fun x ↦
-    ⟨(hK₁ ⟨x, rfl⟩).trans (le_max_left _ _), (hK₂ ⟨x, rfl⟩).trans (le_max_right _ _)⟩⟩
-
-omit [CompactSpace B] in
-/-- A bound for the curvatures bounds the zeroth-order term `R`. -/
-private theorem norm_zerothOrder_le (hA₀ : IsConnectionForm A') {K : ℝ} {x : B}
-    (hK : ‖F♯[hA₀, x]‖ ≤ K) (hK' : |(leviCivitaConnection IB B).scalarCurvature x| ≤ K) :
-    ‖zerothOrder hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA₀ x‖ ≤ K := by
-  have hK₀ : 0 ≤ K := (norm_nonneg _).trans hK
-  refine ContinuousLinearMap.opNorm_le_bound _ hK₀ fun φ ↦ ?_
-  have h := SpinCStructure.norm_cliffordRestriction_apply_le (o := o) (hQ := hQ) (b := b) (ρ := ρ)
-    (hρ := hρ) 𝔰 F♯[hA₀, x] φ
-  have h2 : √2 ≤ 3 / 2 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
-  calc _ ≤ ‖((leviCivitaConnection IB B).scalarCurvature x / 4) • φ‖ +
-        ‖(2 : ℝ)⁻¹ • SpinCStructure.cliffordRestriction o hQ b ρ hρ 𝔰 x F♯[hA₀, x] φ‖ :=
-        norm_add_le _ _
-    _ ≤ K / 4 * ‖φ‖ + 2⁻¹ * (3 / 2 * K * ‖φ‖) := by
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos (four_pos (α := ℝ)),
-          Real.norm_of_nonneg (inv_nonneg.2 zero_le_two)]
-        gcongr
-        exact h.trans (by gcongr)
-    _ = K * ‖φ‖ := by ring
-
 include hW in
-/-- **The maximum principle** for a solution `(A₁, t χ)`: `|χ|² ≤ 1 + 4 K / t²`. -/
-private theorem norm_sq_le_of_isSolution (hA₀ : IsConnectionForm A')
-    {A₁ : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P))
-      (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA₁ : IsConnectionForm A₁) {t K : ℝ} (ht : 0 < t)
-    (hK : ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
-    {χ : ∀ y, W⁺ y}
+/-- **The maximum principle** for a solution `(A₀ + 2 i θ, t χ)`: `|χ|² ≤ 1 + 4 K / t²`. -/
+private theorem norm_sq_le_of_isSolution (θ : SmoothForm IB B ℝ 1) {t K : ℝ} (ht : 0 < t)
+    (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
+      |(leviCivitaConnection IB B).scalarCurvature x| ≤ K) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
-    (hD : ∀ y, D⁺[A₁] (t • χ) y = 0)
+    (hA₁ : IsConnectionForm (A' +ᵢ ((2 : ℝ) • θ)))
+    (hD : ∀ y, D⁺[A' +ᵢ ((2 : ℝ) • θ)] (t • χ) y = 0)
     (hcurv : ∀ x, (2 : ℝ)⁻¹ • (F♯[hA₁, x] + ⋆[x] F♯[hA₁, x]) =
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (t • χ x) +
-        canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) x) (x : B) :
-    ‖χ x‖ ^ 2 ≤ 1 + 4 * K / t ^ 2 := by
-  have hK₀ : 0 ≤ K := (norm_nonneg _).trans (hK x).1
-  have hη (y : B) : 2 * √2 * ‖canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) y‖ -
-      (leviCivitaConnection IB B).scalarCurvature y ≤ t ^ 2 + 4 * K := by
-    have hJx (v : TangentSpace IB y) :
-        j.almostComplexStructureAt y v = j.tangentLinearIsometryEquiv hj y v := by simp
-    have hn : ‖(j.almostComplexStructureAt y).kahlerForm‖ = √2 := by
-      rw [← norm_kahlerForm_sq_eq_two hF hJx, Real.sqrt_sq (norm_nonneg _)]
-    have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
-    have h2' : √2 ≤ 3 / 2 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
-    have hle : ‖canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) y‖ ≤
-        K + t ^ 2 / 4 * √2 := by
-      rw [canonicalPerturbation_def]
-      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 zero_le_two)]
-        refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (inv_nonneg.2 zero_le_two)).trans ?_
-        rw [Orientation.norm_hodgeStar]
-        linarith [(hK y).1]
-      · rw [norm_smul, hn, Real.norm_of_nonneg (by positivity)]
-    have h₁ := mul_le_mul_of_nonneg_left hle (by positivity : 0 ≤ 2 * √2)
-    have h₂ := neg_le_of_abs_le (hK y).2
-    nlinarith
-  have h := SpinCStructure.norm_sq_le_max_of_halfSpinorDiracOperator_eq_zero (o := o) (hQ := hQ)
-    (b := b) (ρ := ρ) (hρ := hρ) 𝔰 hs hW hA₁ (ψ := t • χ) (hχ.const_smul_section (a := t)) hD hcurv
-    hη x
-  rw [max_eq_right (by positivity), Pi.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs] at h
-  rw [← sub_nonneg]
-  have ht2 : 0 < t ^ 2 := by positivity
-  have : 1 + 4 * K / t ^ 2 - ‖χ x‖ ^ 2 = (t ^ 2 + 4 * K - t ^ 2 * ‖χ x‖ ^ 2) / t ^ 2 := by
-    field_simp
-  rw [this]
-  exact div_nonneg (by linarith) ht2.le
+        canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm (t ^ 2) x) (x : B) :
+    ‖χ x‖ ^ 2 ≤ 1 + 4 * K / t ^ 2 :=
+  SpinCStructure.norm_sq_le_one_add_of_selfDualPart_eq 𝔰 hs hW hA₁ ht.ne' hχ hD
+    (fun y ↦ norm_kahlerForm_sq_eq_two (Jx := j.almostComplexStructureAt y)
+      (J := j.tangentLinearIsometryEquiv hj) hF fun v ↦ by simp)
+    hK (fun x ↦ (hcurv x).trans (by rw [canonicalPerturbation_def])) x
 
 include hJV hu hu₁ hA hW he in
 /-- **Rigidity of a solution** `(A₀ + 2 i θ, t χ)` at large `t²`: `χ = α u₀` with `|α| = 1` and
@@ -524,7 +394,7 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
-    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
+    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 2 * finrank ℝ EB * c₀ + K ≤ c)
     (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
@@ -537,8 +407,7 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
       (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
         (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B)))
           (fun y ↦ ⟪𝔲[u] y, χ y⟫_ℂ) x = 0 := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA.isConnectionForm
+  have := smooth∇⁺[hA.isConnectionForm]
   have hun (y : B) : ‖𝔲[u] y‖ = 1 := by rw [norm_canonicalSpinor, hu₁]
   have hα := ContMDiff.inner_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
   have hβ := ContMDiff.sub_inner_canonicalSpinor_smul _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
@@ -550,29 +419,31 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
   have hsp' : (fun y ↦ (α y).re) • 𝔲[u] + (fun y ↦ (α y).im) • (fun y ↦ 𝐢 y (𝔲[u] y)) + β = χ :=
     funext hsp
   have hαβ (y : B) : ⟪𝔲[u] y, β y⟫ = 0 ∧ ⟪𝐢 y (𝔲[u] y), β y⟫ = 0 := by
-    have h : ⟪𝔲[u] y, β y⟫_ℂ = 0 := inner_sub_inner_smul_self_eq_zero (hun y) (χ y)
-    rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply, inner_real_eq_re_inner ℂ,
-      inner_real_eq_re_inner ℂ, inner_smul_left, h, mul_zero, map_zero, and_self]
-  have hαs (y : B) : (α y).re ^ 2 + (α y).im ^ 2 = ‖α y‖ ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
+    exact real_inner_sub_inner_smul_eq_zero (hun y) _
+  have hαs (y : B) : (α y).re ^ 2 + (α y).im ^ 2 = ‖α y‖ ^ 2 :=
+    add_eq_of_eq_sub' (Complex.sq_norm_sub_sq_re (α y)).symm
   have hvac := eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero (cov := ∇⁺[A']) (J := 𝐢)
-    (R := zerothOrder hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm) (u := 𝔲[u]) (β := β)
-    (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im) (c₀ := c₀) (K := K) (K₁ := 4 * K) (c := c)
-    (r := t ^ 2) θ _ (SmoothAlmostComplexStructure.isCompatibleOrientation_orientation
+    (R := fun y ↦ SpinCStructure.weitzenbockTerm o hQ b ρ hρ 𝔰 y F♯[hA.isConnectionForm, y])
+    (u := 𝔲[u]) (β := β) (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im) (r := t ^ 2) θ _
+    (SmoothAlmostComplexStructure.isCompatibleOrientation_orientation
       (j.compatible_kahlerTwoForm hj).isNondegenerate hF (j.inner_eq_eval₂_kahlerTwoForm hj)) hω
     (isMetricCompatible_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm)
     contMDiff_smulIEquiv_bundle (funext (AssociatedBundle.hom_smulIEquiv_eq_zero _))
     (fun y a c ↦ by simp [inner_real_eq_re_inner ℂ, inner_smul_left, inner_smul_right])
-    (fun y a ↦ by simp [smul_smul])
-    (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu) hun
-    (fun y ↦ by simp [zerothOrder, smul_comm Complex.I])
-    (roughLaplacian_canonicalSpinor_add_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he
-      hω) hc₀ (fun y ↦ norm_zerothOrder_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm
-        (hK y).1 (hK y).2) hc hcE (by linarith [(norm_nonneg _).trans (hK x).1]) hrK
+    (fun y a ↦ by simp [smul_smul]) (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀
+      h₂ o hQ b ρ hρ hJV hu) hun
+    (fun y ↦ by simp [SpinCStructure.weitzenbockTerm_apply, smul_comm Complex.I])
+    (SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero 𝔰 hs hW hA.isConnectionForm
+      (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
+      (hA.halfSpinorDiracOperator_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
+        hW he hω)) hc₀
+    (fun y ↦ SpinCStructure.norm_weitzenbockTerm_le o hQ b ρ hρ 𝔰 (hK y).1 (hK y).2) hc hcE
+    (mul_nonneg zero_le_four ((norm_nonneg _).trans (hK x).1)) hrK
     (Complex.reCLM.contDiff.contMDiff.comp hα) (Complex.imCLM.contDiff.contMDiff.comp hα) hβ
     (fun y ↦ (hαβ y).1) (fun y ↦ (hαβ y).2) (fun y ↦ (hαs y).trans_le (norm_inner_sq_le (hun y)
-      (norm_sq_le_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hW hA.isConnectionForm hA₁ ht hK hχ hD
-        hcurv y))) (fun y ↦ ?_) (fun y ↦ ?_) (fun y ↦ ?_) x
+      (norm_sq_le_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA hW θ ht hK hχ hA₁ hD hcurv y)))
+    (fun y ↦ ?_) (fun y ↦ ?_) (fun y ↦ ?_) x
   · exact ⟨sub_eq_zero.1 hvac.1, (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
       ((hαs x).symm.trans hvac.2.1), hvac.2.2⟩
   · rw [hsp', hsp]
@@ -584,17 +455,15 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
       (fun y ↦ re_smul_add_im_smul_add_sub (α y) (χ y) (𝔲[u] y))
       ((smul_eq_zero.1 ((SpinCStructure.halfSpinorDiracOperator_const_smul _ _ _ _ _ _ t
         ((hχ y).mdifferentiableAt (by simp))).symm.trans (hD y))).resolve_left ht.ne')
-  · rw [hαs]
-    exact inner_kahlerTwoForm_neg_mextDeriv_div_two_eq hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
-      he hA.isConnectionForm θ ht hA₁ (hcurv y)
+  · simpa only [hαs] using inner_kahlerTwoForm_neg_mextDeriv_div_two_eq hj hJ₀ hF e h₀ h₂ o hQ b ρ
+      hρ hJV hu hu₁ hW he hA.isConnectionForm θ ht hA₁ (hcurv y)
 
 omit [IB.Boundaryless] in
 include hJV hu hA in
 /-- On a compact manifold `∇_{A₀} u₀` is bounded. -/
 private theorem exists_norm_covariantDerivative_canonicalSpinor_le :
     ∃ c₀, ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀ := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA.isConnectionForm
+  have := smooth∇⁺[hA.isConnectionForm]
   exact CovariantDerivative.exists_norm_covariantDerivative_le _
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
 
@@ -604,7 +473,7 @@ private theorem exists_gauge_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
-    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
+    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 2 * finrank ℝ EB * c₀ + K ≤ c)
     (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
@@ -639,7 +508,10 @@ is gauge equivalent to the canonical solution `(A₀, √r u₀)`: there is a sm
 
 The pair `(A₀, √r u₀)` is itself a solution, by
 `IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero` and
-`selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`. -/
+`selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ : ℝ, ∀ r, r₀ ≤ r → ∀ A₁ (hA₁ : IsConnectionForm A₁) (ψ : ∀ y, W⁺ y),
@@ -651,10 +523,16 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
           canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm r x) →
       ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, A₁ = A' +ᵢ ((-2 : ℝ) • v.circleLogDeriv) ∧
         ∀ x, ψ x = (v x : ℂ) • ((√r : ℝ) : ℂ) • 𝔲[u] x := by
-  obtain ⟨K, hK⟩ := exists_norm_curvature_le hj hJ₀ hF e h₀ h₂ hA.isConnectionForm
+  obtain ⟨K₁, hK₁⟩ := (hA.isConnectionForm.circleCurvature.isSmoothForm.of_le
+    bot_le).exists_norm_alternatingFormEquiv_symm_le isCompact_univ (by simp)
+  obtain ⟨K₂, hK₂⟩ := (leviCivitaConnection IB B).exists_forall_abs_scalarCurvature_le
+  set K : ℝ := max K₁ K₂
+  have hK (x : B) : ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
+      |(leviCivitaConnection IB B).scalarCurvature x| ≤ K :=
+    ⟨(hK₁ x).trans (le_max_left _ _), (hK₂ x).trans (le_max_right _ _)⟩
   obtain ⟨c₀, hc₀⟩ :=
     exists_norm_covariantDerivative_canonicalSpinor_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hA
-  set c : ℝ := max (4 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
+  set c : ℝ := max (2 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
   refine ⟨max 1 (2 * c ^ 2 * (16 * c ^ 2 + 4 * K)), fun r hr A₁ hA₁ ψ hψ hD hcurv ↦ ?_⟩
   obtain ⟨hr1, hrK⟩ := max_le_iff.1 hr
   -- Normalize: `r = t²`, `A₁ = A₀ + 2 i θ` and `ψ = t χ`.

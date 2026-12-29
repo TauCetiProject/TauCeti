@@ -568,6 +568,17 @@ theorem wordKer_le_wordKer_of_mem_span {R κ : Type*} [CommSemiring R] [Module R
       Submodule.span_le.2 (Set.range_subset_iff.2 hx)
     exact ih (hle (h k))
 
+/-- Changing the sign of each operator preserves every word kernel. -/
+@[simp]
+theorem wordKer_neg {V : Type*} [AddCommGroup V] [Module R V]
+    (g : ι → End R V) (d : ℕ) : wordKer (fun i ↦ -g i) d = wordKer g d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    ext x
+    rw [mem_wordKer_succ, ih, mem_wordKer_succ]
+    simp only [LinearMap.neg_apply, mem_wordKer_iff, map_neg, neg_eq_zero]
+
 variable {f} {f' : ι → Module.End R N} {g : M →ₗ[R] N}
 
 /-- A linear map intertwining two families of endomorphisms maps `wordKer f d` into
