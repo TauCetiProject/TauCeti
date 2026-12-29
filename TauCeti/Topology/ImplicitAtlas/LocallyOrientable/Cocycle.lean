@@ -30,11 +30,12 @@ at `x` with class `o' × o`.
   `TauCeti.localHomologySdiffCross`. It is linear in each factor
   (`TauCeti.localHomologySdiffCross_add_left`, `TauCeti.localHomologySdiffCross_zsmul_right`, and
   their siblings). If `o'` and `o` are orientations, so is `o' × o`
-  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`). For `I ⊆ J ⊆ K ⊆ L` the product is
-  associative, `o'' × (o' × o) = (o'' × o') × o`, up to the degree identification
-  `t + (s + r) = t + s + r` (`TauCeti.localHomologySdiffCross_assoc`), and it commutes with
-  identifications of the degrees of its factors (`TauCeti.localHomologySdiffCross_eqToHom_left`,
-  `TauCeti.localHomologySdiffCross_eqToHom_right`).
+  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`). The product `o ↦ o' × o` with an
+  orientation `o'` is an isomorphism (`TauCeti.localHomologySdiffCrossEquiv`). For
+  `I ⊆ J ⊆ K ⊆ L` the product is associative, `o'' × (o' × o) = (o'' × o') × o`, up to the degree
+  identification `t + (s + r) = t + s + r` (`TauCeti.localHomologySdiffCross_assoc`), and it
+  commutes with identifications of the degrees of its factors
+  (`TauCeti.localHomologySdiffCross_eqToHom_left`, `TauCeti.localHomologySdiffCross_eqToHom_right`).
 * **Geometry.** By the cocycle condition of the footprint maps, `ψ_JK` restricts to a map
   `Z_IK → Z_IJ` near `x`, through which `s_(J ∖ I)` on `X_J` becomes the `E_(J ∖ I)` component of
   `s_(K ∖ I)` on `X_K` (`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). So the cross
@@ -122,6 +123,36 @@ theorem IsLocalOrientation.bijective_localHomologySdiffCross [∀ α, FiniteDime
   rw [funext (TauCeti.localHomologySdiffCross_def hIJ hJK o')]
   exact (ConcreteCategory.bijective_of_isIso _).comp (bijective_localHomologyCrossLeft 0 hs ho'
       (OpenPartialHomeomorph.refl ((α : ↥(J \ I)) → E α)) (by simp) r)
+
+/-- For `I ⊆ J ⊆ K` and a local orientation `o'` of `E_(K ∖ J)`, the isomorphism `o ↦ o' × o` from
+the local homology of `E_(J ∖ I)` at `0` in degree `r` to that of `E_(K ∖ I)` in degree
+`k = s + r`. -/
+def localHomologySdiffCrossEquiv [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    (o' : LocalOrientation ((α : ↥(K \ J)) → E α) 0 s) {r k : ℕ} (hk : s + r = k) :
+    (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(J \ I)) → E α)) r :
+        ModuleCat.{0} ℤ) ≃+
+      (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(K \ I)) → E α)) k :
+        ModuleCat.{0} ℤ) :=
+  AddEquiv.ofBijective
+    (AddMonoidHom.mk' (fun o ↦ eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(K \ I)) → E α))) hk) (localHomologySdiffCross hIJ hJK o'.val o))
+      fun o₁ o₂ ↦ by simp only [localHomologySdiffCross_def, map_add])
+    ((ConcreteCategory.bijective_of_isIso (eqToHom (congrArg (localHomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(K \ I)) → E α))) hk))).comp
+      (o'.property.bijective_localHomologySdiffCross hIJ hJK hs r))
+
+/-- `TauCeti.localHomologySdiffCrossEquiv` is the product of normal classes with `o'`. -/
+@[simp]
+theorem localHomologySdiffCrossEquiv_apply [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J)
+    (hJK : J ⊆ K) {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    (o' : LocalOrientation ((α : ↥(K \ J)) → E α) 0 s) {r k : ℕ} (hk : s + r = k)
+    (o : (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(J \ I)) → E α)) r :
+        ModuleCat.{0} ℤ)) :
+    localHomologySdiffCrossEquiv hIJ hJK hs o' hk o =
+      eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(K \ I)) → E α))) hk) (localHomologySdiffCross hIJ hJK o'.val o) :=
+  (rfl)
 
 /-- The product of normal classes is additive in its first factor. -/
 @[simp]
