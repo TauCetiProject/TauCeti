@@ -98,7 +98,8 @@ private theorem cupMatrix_mul_transpose : cupMatrix R n * (cupMatrix R n)ᵀ = 1
     cases a <;> cases b <;> simp [Matrix.mul_apply]
   rw [transpose_kroneckerPower, ← kroneckerPower_mul, h, kroneckerPower_one]
 
-/-- A matrix in the commutant sends the nested cups to an invariant vector. -/
+/-- If `M` commutes with the action of a matrix `g` of determinant one, then `M` sends the nested
+cups to a vector that is fixed by `g`. -/
 private theorem mul_cupMatrix_eq {M : Matrix (Fin n → Bool) (Fin n → Bool) R}
     {g : Matrix Bool Bool R} (hg : g.det = 1) (h : Commute M (g.kroneckerPower (Fin n))) :
     g.kroneckerPower (Fin n) * (M * cupMatrix R n) * (g.kroneckerPower (Fin n))ᵀ =
@@ -142,8 +143,9 @@ private theorem dyckEval_eq (x : TemperleyLieb R δ n) (p : {p : DyckWord // p.s
   simp only [nestedCup_ofFn_append, Fin.rev_rev, Matrix.mulVec_apply_eq_sum, toVector,
     Matrix.mul_apply, kroneckerPower_apply, Matrix.of_apply, Function.comp_def]
 
-/-- A matrix `E` that commutes with the two matrices is zero if `E` applied to the nested cups
-vanishes at the Dyck words. -/
+/-- Let `α` be a unit such that `α ^ (2 * j) - 1` is not a zero divisor for `1 ≤ j ≤ n`. A matrix
+`E` that commutes with the actions of `!![1, 1; 0, 1]` and `diag(α, α⁻¹)` is zero if `E` applied to
+the nested cups vanishes at the Dyck words. -/
 private theorem eq_zero_of_commute {E : Matrix (Fin n → Bool) (Fin n → Bool) R} (α : Rˣ)
     (hα : ∀ j, 1 ≤ j → j ≤ n → (α : R) ^ (2 * j) - 1 ∈ nonZeroDivisors R)
     (hu : Commute E ((unipotent : Matrix Bool Bool R).kroneckerPower (Fin n)))

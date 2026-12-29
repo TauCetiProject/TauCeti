@@ -48,8 +48,9 @@ the matrix of the equivalence `v ↦ f ∘ v` of index functions.
   power of a monomial matrix is invariant under the relabelling of its indices, up to the weights.
 * `Matrix.kroneckerPower_diagonal` and `Matrix.kroneckerPower_toMatrix_toPEquiv`: the Kronecker
   powers of diagonal and permutation-type matrices.
-* `Matrix.kroneckerPower_mulVec_comp_sum`: the action on the tensor power over `κ ⊕ κ'`, whose
-  vectors are matrices `X`, sends `X` to `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`.
+* `Matrix.kroneckerPower_mulVec_comp_sum`: when the factors are split into two parts `κ` and `κ'`,
+  so that the vectors are matrices `X`, the Kronecker power of `A` sends `X` to
+  `A^{⊗κ} * X * (A^{⊗κ'})ᵀ`.
 * `Matrix.map_kroneckerPower`: applying a monoid homomorphism to the entries commutes with the
   Kronecker power.
 -/

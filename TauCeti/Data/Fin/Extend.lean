@@ -27,8 +27,9 @@ with a fallback `g` recovers `f` below `t`.
 * `Fin.extend_val_apply_of_lt`: the extension of `fun s : Fin t ↦ f s` along `Fin.val` agrees
   with `f` at every `s < t`, whatever the fallback.
 * `Fin.extend_val_apply_of_le`: for `n ≤ y`, `Function.extend Fin.val f g y = g y`.
-* `Fin.extend_val_get_ofFn_append_stream`: extending a word of length `n`, with a sequence that
-  starts with another word of length `n` as the fallback, replaces the first word by the second.
+* `Fin.extend_val_get_ofFn_append_stream`: extending a word `t` of length `n` along `Fin.val`, with
+  the entries of a word `s` of length `n` followed by a sequence `p` as the fallback, gives the
+  entries of `t` followed by `p`.
 -/
 
 public section
