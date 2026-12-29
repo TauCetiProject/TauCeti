@@ -67,15 +67,15 @@ theorem relIndex_sup_ker_compl₂_subtype_dvd_of_orthogonal_zmod {n : ℕ} {M N 
     intro a ha
     apply AddSubgroup.mem_comap.mpr
     apply AddMonoidHom.mem_ker.mpr
-    ext b
-    have hb : (b.val : N) ∈ H := AddSubgroup.mem_addSubgroupOf.mp b.property
-    simpa only [f, domRestrictHom_apply, domRestrict_apply, compl₂_apply, AddSubgroup.coe_subtype,
-      zero_apply] using hU a ha b.val hb
+    rw [domRestrictHom_apply, domRestrict_eq_zero_iff]
+    intro b hb
+    simpa only [f, compl₂_apply, AddSubgroup.coe_subtype] using
+      hU a ha b (AddSubgroup.mem_addSubgroupOf.mp hb)
   rw [AddSubgroup.relIndex_sup_right, AddSubgroup.relIndex_ker]
   refine (AddSubgroup.card_dvd_of_le himage).trans ?_
-  rw [Nat.card_congr (domRestrictHomKerEquiv (ZMod n) L).toEquiv]
-  exact TauCeti.natCard_addMonoidHom_zmod_dvd n (K ⧸ L)
-
+  rw [Nat.card_congr (domRestrictHomKerEquiv (ZMod n) L).toEquiv,
+    AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+  exact TauCeti.natCard_addMonoidHom_zmod_dvd
 
 variable {n : ℕ} [NeZero n] {M N : Type*} [AddCommGroup M] [AddCommGroup N]
   (e : M →+ N →+ ZMod n)
