@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.Algebra.Module.Projective.LinearMap
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 
@@ -218,7 +219,6 @@ projective source. This is the continuous form of `Representation.baseChangeLinH
 It applies even to reduction modulo a maximal ideal, where taking invariants can fail to
 commute with scalar extension. -/
 def baseChangeLinHomIso (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
-    haveI : Module.Finite A (M →ₗ[A] N) := .equiv (dualTensorHomEquiv A M N)
     Iso ((ρ.linHom σ).baseChange B) ((ρ.baseChange B).linHom (σ.baseChange B)) :=
   let e := Representation.baseChangeLinHomEquiv (L := B) ρ.toRepresentation σ.toRepresentation
   Iso.ofEquiv <| .mk e.toLinearEquiv fun g ↦ by
