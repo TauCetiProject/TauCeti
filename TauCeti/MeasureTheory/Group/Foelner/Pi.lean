@@ -16,12 +16,12 @@ import TauCeti.MeasureTheory.Group.Foelner.Count
 /-!
 # Products of Følner families of finite sets
 
-Let `G j` be finitely many groups with measurable singletons and, for each `j`, let `F j i ⊆ G j` be
-finite sets forming a Følner family along a filter `l` for counting measure. Then the products
-`∏ j, F j i` form a Følner family of the product group `∏ j, G j` along `l`.
+Let finitely many groups `G j` act on types `X j` with measurable singletons. If the finite sets
+`F j i ⊆ X j` form a Følner family along a filter `l` for counting measure for each `j`, the
+products `∏ j, F j i` form a Følner family for the action of `∏ j, G j` on `∏ j, X j` along `l`.
 
-For a finite subset `F` of a group, `|gF ∆ F| = 2 (|F| - |gF ∩ F|)`, so the relative boundaries of
-`F` at `g` tend to zero exactly when the overlap ratios `|gF ∩ F| / |F|` tend to one, and overlap
+For a finite set `F` in a group action, `|gF ∆ F| = 2 (|F| - |gF ∩ F|)`. The relative boundaries
+of `F` at `g` tend to zero exactly when the overlap ratios `|gF ∩ F| / |F|` tend to one. Overlap
 ratios are multiplicative in products.
 
 ## Main results
@@ -36,20 +36,19 @@ open scoped Pointwise symmDiff
 
 variable {ι κ : Type*} {l : Filter ι}
 
-/-- **Products of Følner families.** Let `G j` be finitely many groups with measurable singletons.
-If for each `j` the finite sets `F j i ⊆ G j` form a Følner family along `l` for counting measure,
-then the products `∏ j, F j i` form a Følner family of `∏ j, G j` along `l` for counting
-measure. -/
-@[to_additive /-- **Products of additive Følner families.** Let `G j` be finitely many additive
-groups with measurable singletons. If for each `j` the finite sets `F j i ⊆ G j` form an additive
-Følner family along `l` for counting measure, then the products `∏ j, F j i` form an additive Følner
-family of `∏ j, G j` along `l` for counting measure. -/]
-theorem IsFoelner.piFinset [Fintype κ] [DecidableEq κ] {G : κ → Type*} [∀ j, Group (G j)]
-    [∀ j, MeasurableSpace (G j)] [∀ j, MeasurableSingletonClass (G j)]
-    {F : ∀ j, ι → Finset (G j)}
-    (hF : ∀ j, IsFoelner (G j) Measure.count l fun i => (F j i : Set (G j))) :
+/-- **Products of Følner families.** Suppose each group `G j` acts on a type `X j` with measurable
+singletons. If the finite sets `F j i ⊆ X j` form a Følner family along `l` for counting measure
+for each `j`, the products `∏ j, F j i` form such a family for the product action. -/
+@[to_additive /-- **Products of additive Følner families.** Suppose each additive group `G j` acts
+on a type `X j` with measurable singletons. If the finite sets `F j i ⊆ X j` form an additive
+Følner family along `l` for counting measure for each `j`, the products `∏ j, F j i` form such a
+family for the product action. -/]
+theorem IsFoelner.piFinset [Fintype κ] [DecidableEq κ] {G : κ → Type*} {X : κ → Type*}
+    [∀ j, Group (G j)] [∀ j, MulAction (G j) (X j)] [∀ j, MeasurableSpace (X j)]
+    [∀ j, MeasurableSingletonClass (X j)] {F : ∀ j, ι → Finset (X j)}
+    (hF : ∀ j, IsFoelner (G j) Measure.count l fun i => (F j i : Set (X j))) :
     IsFoelner (∀ j, G j) Measure.count l
-      fun i => (Fintype.piFinset fun j => F j i : Set (∀ j, G j)) := by
+      fun i => (Fintype.piFinset fun j => F j i : Set (∀ j, X j)) := by
   classical
   have hne : ∀ᶠ i in l, ∀ j, (F j i).Nonempty :=
     eventually_all.2 fun j => (TauCeti.isFoelner_count_iff.1 (hF j)).1
