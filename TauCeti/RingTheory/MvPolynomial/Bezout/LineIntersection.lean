@@ -18,7 +18,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.RingTheory.MvPolynomial.Bezout.Points
 import TauCeti.RingTheory.MvPolynomial.Line.Restriction
@@ -187,48 +186,34 @@ theorem card_lines_le_totalDegree_of_not_subset_zeroLocus [Infinite K]
   classical
   have : Module.Finite K s.direction := Module.finite_of_finrank_eq_succ hs
   obtain ⟨x₀, hx₀, hfx₀⟩ := not_subset.1 hf
-  -- Affine coordinates `A : K² → s` on the plane, with inverse `B` on `s`.
-  have hcoord := s.direction.exists_affineMap_coordinates x₀
-  rw [hs] at hcoord
-  obtain ⟨A, B, -, -, h⟩ := hcoord
-  have hAB (x) (hx : x ∈ s) : A (B x) = x := by
-    ext j
-    obtain ⟨L, hL, hLj⟩ := h j
-    have hLx : L (x - x₀) = 0 :=
-      (Submodule.mem_dualAnnihilator L).1 hL _ (s.vsub_mem_direction hx hx₀)
-    have hxj : x j - A (B x) j = L x - L x₀ := by simpa using congr($hLj x)
-    rw [← map_sub, hLx] at hxj
-    exact (sub_eq_zero.1 hxj).symm
-  have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.map B).map A = ℓ := by
-    rw [AffineSubspace.map_map]
+  have : Nonempty s := ⟨⟨x₀, hx₀⟩⟩
+  -- Affine coordinates `φ : s ≃ K²` on the plane.
+  let φ : s ≃ᵃ[K] (Fin 2 → K) := (AffineEquiv.vaddConst K (⟨x₀, hx₀⟩ : s)).symm.trans
+    (LinearEquiv.ofFinrankEq s.direction (Fin 2 → K) (by simp [hs])).toAffineEquiv
+  -- The restriction `F` of `f` to `s` is a nonzero polynomial of degree at most `deg f`.
+  set F := (s.subtype.comp φ.symm.toAffineMap).compMvPolynomial f
+  have hFf (x : s) : eval (φ x) F = eval (x : σ → K) f := by
+    simp [F, AffineMap.eval_compMvPolynomial]
+  have hF : F ≠ 0 := fun hF ↦ hfx₀ (by simpa [zeroLocus_span, hF] using (hFf ⟨x₀, hx₀⟩).symm)
+  -- A line of `s` is the image of its preimage in `s`.
+  have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.comap s.subtype).map s.subtype = ℓ := by
     ext x
-    refine ⟨?_, fun hx ↦ ⟨x, hx, hAB x (hℓ hx)⟩⟩
+    refine ⟨?_, fun hx ↦ ⟨⟨x, hℓ hx⟩, hx, rfl⟩⟩
     rintro ⟨y, hy, rfl⟩
-    rwa [AffineMap.coe_comp, Function.comp_apply, hAB y (hℓ hy)]
-  -- The restriction `F = f ∘ A` of `f` to `s` is a nonzero polynomial of degree at most `deg f`.
-  set F := A.compMvPolynomial f
-  have hFf (x) (hx : x ∈ s) : eval (B x) F = eval x f := by
-    rw [AffineMap.eval_compMvPolynomial, hAB x hx]
-  have hF : F ≠ 0 := fun hF ↦ hfx₀ (by simp [zeroLocus_span, ← hFf x₀ hx₀, hF])
-  calc #S = #(S.image fun ℓ ↦ ℓ.map B) := by
+    exact hy
+  calc #S = #(S.image fun ℓ ↦ ℓ.comap s.subtype) := by
         refine (Finset.card_image_of_injOn fun ℓ hℓ ℓ' hℓ' h ↦ ?_).symm
         rw [← hmap ℓ (hSs ℓ hℓ), ← hmap ℓ' (hSs ℓ' hℓ')]
-        exact congrArg (AffineSubspace.map A) h
+        exact congrArg (AffineSubspace.map s.subtype) h
     _ ≤ F.totalDegree := by
-        refine card_lines_le_totalDegree (AffineEquiv.refl K (Fin 2 → K)) hF ?_ ?_ <;>
+        refine card_lines_le_totalDegree φ hF ?_ ?_ <;>
           simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
         · intro ℓ hℓ
-          have h₁ : finrank K (ℓ.map B).direction ≤ 1 := by
-            have := Module.finite_of_finrank_eq_succ (hS ℓ hℓ)
-            rw [AffineSubspace.map_direction, ← hS ℓ hℓ]
-            exact Submodule.finrank_map_le _ _
-          have h₂ : 1 ≤ finrank K (ℓ.map B).direction := by
-            conv_lhs => rw [← hS ℓ hℓ, ← hmap ℓ (hSs ℓ hℓ), AffineSubspace.map_direction]
-            exact Submodule.finrank_map_le _ _
-          omega
-        · rintro ℓ hℓ _ ⟨x, hx, rfl⟩
-          rw [AffineEquiv.coe_refl, preimage_id, mem_zeroSet, hFf x (hSs ℓ hℓ hx)]
+          conv_rhs => rw [← hS ℓ hℓ, ← hmap ℓ (hSs ℓ hℓ), AffineSubspace.map_direction,
+            AffineSubspace.subtype_linear, Submodule.finrank_map_subtype_eq]
+        · intro ℓ hℓ x hx
+          rw [mem_preimage, mem_zeroSet, hFf]
           simpa [zeroLocus_span] using hSf ℓ hℓ hx
-    _ ≤ f.totalDegree := AffineMap.totalDegree_compMvPolynomial_le A f
+    _ ≤ f.totalDegree := AffineMap.totalDegree_compMvPolynomial_le _ f
 
 end MvPolynomial

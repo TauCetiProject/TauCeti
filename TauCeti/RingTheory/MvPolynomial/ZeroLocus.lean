@@ -275,13 +275,12 @@ private theorem toMvPolynomial_dvd_of_forall_eval_eq_zero [Fintype σ] [Decidabl
     ℓ.toMvPolynomial ∣ P := by
   by_cases hlin : ℓ.linear = 0
   · -- If `ℓ` is constant, then its polynomial is a unit or `0`.
-    have hℓ (x : σ → K) : ℓ x = ℓ 0 := by simp [ℓ.apply_eq_linear_add_apply_zero x, hlin]
-    have hC : ℓ.toMvPolynomial = C (ℓ 0) := by simp [AffineMap.toMvPolynomial_eq_sum, hlin]
-    rcases eq_or_ne (ℓ 0) 0 with h0 | h0
-    · rw [hC, h0, C_0, zero_dvd_iff]
-      exact MvPolynomial.funext fun x ↦ by simpa using h x ((hℓ x).trans h0)
-    · rw [hC]
-      exact ((Ne.isUnit h0).map C).dvd
+    obtain ⟨c, rfl⟩ := ℓ.linear_eq_zero_iff_exists_const.1 hlin
+    rw [AffineMap.toMvPolynomial_const]
+    rcases eq_or_ne c 0 with rfl | hc
+    · rw [C_0, zero_dvd_iff]
+      exact MvPolynomial.funext fun x ↦ by simpa using h x rfl
+    · exact (hc.isUnit.map C).dvd
   · obtain ⟨v, hv⟩ := LinearMap.surjective hlin 1
     -- The projection `g x = x - ℓ x • v` onto the hyperplane `ℓ = 0` along `v` kills `P`.
     let g : (σ → K) →ᵃ[K] (σ → K) :=
