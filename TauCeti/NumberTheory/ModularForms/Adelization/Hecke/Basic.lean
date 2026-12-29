@@ -57,7 +57,9 @@ finite places, where it lies in `K₁(N)`.
 * `TauCeti.AdelicGL2.IsAdelicLift.apply_mul_ofFinite_ofAdicCompletionGL`: an adelic lift of level
   prime to `p` is right invariant under `K_p`.
 * `TauCeti.AdelicGL2.heckeOperator_adelize`: `R_p φ_f = p^{1-k/2} φ_{T_p f}` at a level that
-  contains `K₁(N)` and is integral at `p`.
+  contains `K₁(N)` and is integral at `p`; `TauCeti.AdelicGL2.heckeOperator_adelize_level0` and
+  `TauCeti.AdelicGL2.heckeOperator_adelize_level1` are the cases of `K₀(N)` and `K₁(N)`, for
+  modular forms and cusp forms at once.
 * `TauCeti.AdelicGL2.hecke_adelize`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm`: the case of the
   level `K₀(N)` and of forms with nebentypus.
 * `TauCeti.AdelicGL2.hecke_adelize_Gamma1`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm_Gamma1`: the
@@ -410,6 +412,32 @@ theorem heckeOperator_adelize (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J
     ((adelize_isAdelicLift hT).smul _)
 
 include hpN in
+/-- **`R_p φ_f = p^{1-k/2} φ_{T_p f}` at level `K₀(N)`**, for `p ∤ N` and `f` in the character space
+of `χ`, with the character `u ↦ χ(d_u)⁻¹` of `K₀(N)`. -/
+theorem heckeOperator_adelize_level0 {χ : (ZMod N)ˣ →* ℂˣ} (f : F)
+    (hf : ⇑f ∈ functionCharSpace k χ) :
+    heckeOperator hp (adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f) =
+      (((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) •
+        adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
+          (heckeSlashSum k (diagCosetGamma1 N p) ⇑f) :=
+  heckeOperator_adelize hp hpN (level1_le_level0 ℚ _)
+    (fun u ↦ map_proj_mem_range_of_mem_level0 u.property (primePlace hp))
+    (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f
+    (isAdelicLift_of_mem_functionCharSpace hf).mem_levelFunctions
+
+include hpN in
+/-- **`R_p φ_f = p^{1-k/2} φ_{T_p f}` at level `K₁(N)`**, for `p ∤ N` and every slash-invariant form
+`f` for `Γ₁(N)`, with the trivial character of `K₁(N)`. -/
+theorem heckeOperator_adelize_level1 (f : F) :
+    heckeOperator hp (adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f) =
+      (((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) •
+        adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k
+          (heckeSlashSum k (diagCosetGamma1 N p) ⇑f) :=
+  heckeOperator_adelize hp hpN le_rfl
+    (fun u ↦ map_proj_mem_range_of_mem_level1 u.property (primePlace hp)) (fun _ _ ↦ by simp) f
+    (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
+
+include hpN in
 /-- **Hecke operators and adelization, with nebentypus.** For a modular form `f` of weight `k`,
 level `N` and nebentypus `χ`, and a prime `p ∤ N`, `R_p φ_f = p^{1-k/2} φ_{T_p f}`, for the
 adelization at level `K₀(N)` with character `u ↦ χ(d_u)⁻¹`. -/
@@ -420,12 +448,8 @@ theorem hecke_adelize {χ : (ZMod N)ˣ →* ℂˣ} {f : ModularForm ((Gamma1 N).
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _)
-    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
-      (level0_le_range_integralGL ℚ _ u.property) (primePlace hp))
-    (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
-      rw [levelFunctions_level0]
-      exact (coe_mem_functionCharSpace_iff k χ f).mpr hf)
+  exact heckeOperator_adelize_level0 hp hpN f
+    ((coe_mem_functionCharSpace_iff k χ f).mpr hf)
 
 include hpN in
 /-- For a cusp form `f` of weight `k`, level `N` and nebentypus `χ`, and a prime `p ∤ N`,
@@ -437,12 +461,8 @@ theorem hecke_adelize_cuspForm {χ : (ZMod N)ˣ →* ℂˣ}
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _)
-    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
-      (level0_le_range_integralGL ℚ _ u.property) (primePlace hp))
-    (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
-      rw [levelFunctions_level0]
-      exact (coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k χ f).mpr hf)
+  exact heckeOperator_adelize_level0 hp hpN f
+    ((coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k χ f).mpr hf)
 
 include hpN in
 /-- **Hecke operators and adelization at level `K₁(N)`**: for every modular form `f` for `Γ₁(N)`,
@@ -453,10 +473,7 @@ theorem hecke_adelize_Gamma1 (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
         adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
-  exact heckeOperator_adelize hp hpN le_rfl
-    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
-      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
-    (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
+  exact heckeOperator_adelize_level1 hp hpN f
 
 include hpN in
 /-- For every cusp form `f` for `Γ₁(N)` and every prime `p ∤ N`, `R_p φ_f = p^{1-k/2} φ_{T_p f}`,
@@ -467,10 +484,7 @@ theorem hecke_adelize_cuspForm_Gamma1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ))
         adelize (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
-  exact heckeOperator_adelize hp hpN le_rfl
-    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
-      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
-    (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
+  exact heckeOperator_adelize_level1 hp hpN f
 
 /-! ### Eigenvalues -/
 
@@ -494,8 +508,7 @@ theorem IsAdelicLift.heckeOperator_eq_smul (f : F)
     (ha : heckeSlashSum k (diagCosetGamma1 N p) ⇑f = a • ⇑f) :
     heckeOperator hp φ = ((((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) * a) • φ := by
   have hL := h.heckeOperator_heckeSlashSum hp hpN le_rfl
-    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
-      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
+    (fun u ↦ map_proj_mem_range_of_mem_level1 u.property (primePlace hp)) (fun _ _ ↦ by simp) f
   rw [ha, smul_smul] at hL
   exact hL.unique (isOpen_of_level1_le le_rfl) (integralUnits_le_map_det_of_level1_le le_rfl)
     (h.smul _)
