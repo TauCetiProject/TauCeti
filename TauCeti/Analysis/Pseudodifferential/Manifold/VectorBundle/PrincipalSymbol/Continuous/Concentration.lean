@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ChartQuantization
-import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 import Mathlib.Topology.UniformSpace.Dini
 
 /-!
@@ -167,35 +167,10 @@ private def chartFreq (c : OpenPartialHomeomorph M (CoordinateSpace n)) (x : M)
   (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
     (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x).inverse)
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem chartFreq_smul (c : OpenPartialHomeomorph M (CoordinateSpace n)) (x : M) (r : ℝ)
-    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-    chartFreq c x (r • ξ) = r • chartFreq c x ξ := by
-  simp only [chartFreq, ContinuousLinearMap.smul_comp, map_smul]
-
 section Chart
 
 variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
   (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-include hc in
-/-- Covectors whose frequencies in the chart have the same direction lie on the same ray. -/
-private theorem exists_eq_smul_of_chartFreq {x : M} (hx : x ∈ c.source)
-    {ξ ξ₀ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hξ₀ : ξ₀ ≠ 0)
-    (h : ‖chartFreq c x ξ‖⁻¹ • chartFreq c x ξ = ‖chartFreq c x ξ₀‖⁻¹ • chartFreq c x ξ₀) :
-    ∃ r : ℝ, 0 < r ∧ ξ = r • ξ₀ := by
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc
-  have hinv (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-      (innerSL ℝ (chartFreq c x ζ)).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ζ :=
-    innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ζ
-  have h1 : chartFreq c x ξ ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  have h2 : chartFreq c x ξ₀ ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ₀
-  obtain ⟨r, hr, hfreq⟩ := ((sameRay_iff_inv_norm_smul_eq_of_ne h1 h2).2 h).exists_pos_right h1 h2
-  rw [← chartFreq_smul] at hfreq
-  exact ⟨r, hr, (hinv ξ).symm.trans ((congrArg (fun η ↦ (innerSL ℝ η).comp
-    (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x)) hfreq).trans (hinv _))⟩
 
 /-- The principal symbol of the chart quantization, localized by a cutoff `β`, of the symbols
 concentrating at the position `y₀` and the unit frequency `ω₀`. -/
@@ -239,6 +214,7 @@ theorem exists_concentrating_mem_sectionHomogeneousCotangentSymbols (x₀ : M)
   set c := chartAt (CoordinateSpace n) x₀
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas x₀
+  have hc₁ := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := 1) x₀
   have hx₀ : x₀ ∈ c.source := mem_chart_source _ x₀
   set t := trivializationAt V E x₀
   set t' := trivializationAt W F x₀
@@ -260,11 +236,10 @@ theorem exists_concentrating_mem_sectionHomogeneousCotangentSymbols (x₀ : M)
     fun _ ↦ sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols,
     fun k r hr ↦ ?_, fun x ξ ↦ ?_⟩
   · ext u
-    have hdir : ‖r • chartFreq c x₀ ξ₀‖⁻¹ • r • chartFreq c x₀ ξ₀ = ω₀ :=
-      NormedSpace.normalize_smul_of_pos hr _
-    rw [hσ k hx₀ (smul_ne_zero hr.ne' hξ₀), chartFreq_smul, hβ1, hdir, hA,
-      Trivialization.frameReading_apply, t.symmL_continuousLinearMapAt ht,
-      t'.symmL_continuousLinearMapAt ht']
+    have hdir : ‖chartFreq c x₀ (r • ξ₀)‖⁻¹ • chartFreq c x₀ (r • ξ₀) = ω₀ :=
+      (inv_norm_smul_toDual_symm_comp_inverse_mvfderiv_eq_iff hc₁ hx₀).2 ⟨r, hr, rfl⟩
+    rw [hσ k hx₀ (smul_ne_zero hr.ne' hξ₀), hβ1, hdir, hA, Trivialization.frameReading_apply,
+      t.symmL_continuousLinearMapAt ht, t'.symmL_continuousLinearMapAt ht']
     simp
   by_cases hx : x ∈ c.source
   swap
@@ -276,7 +251,8 @@ theorem exists_concentrating_mem_sectionHomogeneousCotangentSymbols (x₀ : M)
       simp only [hξ, sectionClassicalPrincipalSymbol_zero_covector, smul_zero]⟩
   by_cases hray : c x = c x₀ ∧ ‖chartFreq c x ξ‖⁻¹ • chartFreq c x ξ = ω₀
   · obtain rfl := c.injOn hx hx₀ hray.1
-    obtain ⟨r, hr, rfl⟩ := exists_eq_smul_of_chartFreq hc hx hξ hξ₀ (hray.2.trans hω₀)
+    obtain ⟨r, hr, rfl⟩ :=
+      (inv_norm_smul_toDual_symm_comp_inverse_mvfderiv_eq_iff hc₁ hx).1 (hray.2.trans hω₀)
     exact .inl ⟨r, hr, rfl⟩
   refine .inr ⟨Real.exp (-(‖c x - c x₀‖ ^ 2 + ‖‖chartFreq c x ξ‖⁻¹ • chartFreq c x ξ - ω₀‖ ^ 2)),
     ⟨(Real.exp_pos _).le, Real.exp_lt_one_iff.2 (neg_lt_zero.2 ?_)⟩, fun k ↦ ?_⟩
