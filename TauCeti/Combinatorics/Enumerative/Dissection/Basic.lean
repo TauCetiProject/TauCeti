@@ -29,11 +29,12 @@ is recorded by the set of its vertices; its number of sides is the cardinality o
 
 * `TauCeti.Polygon.IsDissection N D`: `D` is a set of pairwise noncrossing diagonals.
 * `TauCeti.Polygon.IsRootSide N c`: `c` is the side `(0, N - 1)`.
+* `TauCeti.Polygon.IsSide N c`: `c` joins two consecutive vertices `i` and `i + 1`.
 * `TauCeti.Polygon.regionVertices D c`: the vertices of the region of `D` directly below `c`.
 
 ## Main results
 
-* `TauCeti.Polygon.eq_or_mem_of_mem_consecutivePairs_regionVertices`: consecutive vertices of a
+* `TauCeti.Polygon.isSide_or_mem_of_mem_consecutivePairs_regionVertices`: consecutive vertices of a
   region are joined by a side of the polygon or by a diagonal of the dissection.
 * `TauCeti.Polygon.sum_card_regionVertices`: the numbers of sides of all the regions add up to
   `N + 2 |D|`.
@@ -120,7 +121,7 @@ theorem isTriangulation_iff_isDissection :
 theorem IsTriangulation.isDissection (hD : IsTriangulation N D) : IsDissection N D :=
   (isTriangulation_iff_isDissection.mp hD).1
 
-/-! ### Regions -/
+/-! ### Sides -/
 
 /-- The root side `(0, N - 1)` of a convex polygon with `N` vertices. -/
 def IsRootSide (N : ℕ) (c : Fin N × Fin N) : Prop :=
@@ -149,6 +150,33 @@ theorem isRootSide_iff_eq {n : ℕ} {c : Fin (n + 1) × Fin (n + 1)} :
 /-- The root side is not a diagonal. -/
 theorem IsRootSide.not_isDiagonal (hc : IsRootSide N c) : ¬IsDiagonal N c :=
   fun h ↦ ((isDiagonal_iff c).mp h).2 (isRootSide_iff.mp hc)
+
+/-- A side `(i, i + 1)` of a convex polygon with vertices `0, 1, …, N - 1`. The remaining side
+`(0, N - 1)` is the root side, see `TauCeti.Polygon.IsRootSide`. -/
+def IsSide (N : ℕ) (c : Fin N × Fin N) : Prop :=
+  c.1.val + 1 = c.2.val
+
+/-- Unfolding lemma for `IsSide`. -/
+theorem isSide_iff : IsSide N c ↔ c.1.val + 1 = c.2.val :=
+  Iff.rfl
+
+/-- Being a side is decidable. -/
+instance : DecidablePred (IsSide N) := fun _ ↦
+  decidable_of_iff _ isSide_iff.symm
+
+/-- A side is not a diagonal. -/
+theorem IsSide.not_isDiagonal (hc : IsSide N c) : ¬IsDiagonal N c := fun h ↦ by
+  have := ((isDiagonal_iff c).mp h).1
+  have := isSide_iff.mp hc
+  omega
+
+/-- A chord is a side, the root side or a diagonal. -/
+theorem isSide_or_isRootSide_or_isDiagonal (hc : c.1 < c.2) :
+    IsSide N c ∨ IsRootSide N c ∨ IsDiagonal N c := by
+  simp only [isSide_iff, isRootSide_iff, isDiagonal_iff, Fin.lt_def] at *
+  omega
+
+/-! ### Regions -/
 
 /-- The vertices of the region of `D` directly below the chord `c = (a, b)`: those `v` with
 `a ≤ v ≤ b` that do not lie strictly between the endpoints of a chord `d ≠ c` in `D` with both
@@ -220,11 +248,6 @@ theorem eq_of_mem_regionVertices_left {k k' : Fin N}
 
 /-! ### Consecutive vertices of a region -/
 
-/-- The vertices of a region, listed from left to right, form a strictly increasing list. -/
-theorem isChain_sort_regionVertices :
-    ((regionVertices D c).sort (· ≤ ·)).IsChain (· < ·) :=
-  (sortedLT_sort _).isChain
-
 /-- The vertices of the region below `(a, b)`, listed from left to right, start with `a`. -/
 theorem head?_sort_regionVertices (hc : c.1 ≤ c.2) :
     ((regionVertices D c).sort (· ≤ ·)).head? = some c.1 :=
@@ -237,15 +260,15 @@ theorem getLast?_sort_regionVertices (hc : c.1 ≤ c.2) :
 
 /-- **The upper sides of a region.** For pairwise noncrossing chords `D`, two consecutive vertices
 of a region are joined by a side of the polygon or by a chord of `D`. -/
-theorem eq_or_mem_of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, ∀ e ∈ D, ¬Crosses d e)
+theorem isSide_or_mem_of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, ∀ e ∈ D, ¬Crosses d e)
     (hp : p ∈ ((regionVertices D c).sort (· ≤ ·)).consecutivePairs) :
-    p.1.val + 1 = p.2.val ∨ p ∈ D := by
+    IsSide N p ∨ p ∈ D := by
   obtain ⟨x, y⟩ := p
-  have hxy : x < y := isChain_sort_regionVertices.rel_of_mem_consecutivePairs hp
+  have hxy : x < y := (sortedLT_sort _).isChain.rel_of_mem_consecutivePairs hp
   have hx := (mem_sort _).1 (List.of_mem_zip hp).1
   have hy := (mem_sort _).1 (List.mem_of_mem_tail (List.of_mem_zip hp).2)
   have hbet : ∀ v, x < v → v < y → v ∉ regionVertices D c := fun v h₁ h₂ hv ↦
-    isChain_sort_regionVertices.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hv)
+    (sortedLT_sort _).isChain.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hv)
       ⟨h₁, h₂⟩
   rw [mem_regionVertices] at hx hy
   -- A vertex strictly between `x` and `y` lies strictly below a chord of `D` inside `[x, y]`.
@@ -261,6 +284,7 @@ theorem eq_or_mem_of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, ∀ 
       not_lt.1 fun h ↦ hy' ⟨hdv.trans h₂, h⟩⟩
   refine or_iff_not_imp_left.2 fun hside ↦ ?_
   simp only [Fin.lt_def, Fin.le_def] at hxy key
+  rw [isSide_iff] at hside
   dsimp only at hside
   -- the longest chord of `D` from `x` that ends at or before `y` ends at `y`
   obtain ⟨d, hd, hxd, hd₁, hd₂, hdy⟩ := key ⟨x.val + 1, by omega⟩ (by simp) (by simp only; omega)

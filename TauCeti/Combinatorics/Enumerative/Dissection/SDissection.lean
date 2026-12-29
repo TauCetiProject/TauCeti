@@ -21,7 +21,6 @@ these copies bounds one more region, which has two sides.
 
 ## Main definitions
 
-* `TauCeti.Polygon.IsSide N c`: `c` joins two consecutive vertices `i` and `i + 1`.
 * `TauCeti.Polygon.IsSDissection S N D μ`: the pair `(D, μ)` is an `S`-dissection of the `N`-gon.
 * `TauCeti.Polygon.regionCount D μ`: the number of regions of `(D, μ)`, those with two sides
   included.
@@ -48,33 +47,6 @@ namespace Polygon
 variable {S T : Set ℕ} {N : ℕ} {D : Finset (Fin N × Fin N)} {μ : Fin N × Fin N →₀ ℕ}
   {c : Fin N × Fin N}
 
-/-! ### Sides -/
-
-/-- A side `(i, i + 1)` of a convex polygon with vertices `0, 1, …, N - 1`. The remaining side
-`(0, N - 1)` is the root side, see `TauCeti.Polygon.IsRootSide`. -/
-def IsSide (N : ℕ) (c : Fin N × Fin N) : Prop :=
-  c.1.val + 1 = c.2.val
-
-/-- Unfolding lemma for `IsSide`. -/
-theorem isSide_iff : IsSide N c ↔ c.1.val + 1 = c.2.val :=
-  Iff.rfl
-
-/-- Being a side is decidable. -/
-instance : DecidablePred (IsSide N) := fun _ ↦
-  decidable_of_iff _ isSide_iff.symm
-
-/-- A side is not a diagonal. -/
-theorem IsSide.not_isDiagonal (hc : IsSide N c) : ¬IsDiagonal N c := fun h ↦ by
-  have := ((isDiagonal_iff c).mp h).1
-  have := isSide_iff.mp hc
-  omega
-
-/-- A chord is a side, the root side or a diagonal. -/
-theorem isSide_or_isRootSide_or_isDiagonal (hc : c.1 < c.2) :
-    IsSide N c ∨ IsRootSide N c ∨ IsDiagonal N c := by
-  simp only [isSide_iff, isRootSide_iff, isDiagonal_iff, Fin.lt_def] at *
-  omega
-
 /-! ### `S`-dissections -/
 
 /-- An `S`-dissection of the convex polygon with vertices `0, 1, …, N - 1`: a dissection `D` in
@@ -97,11 +69,28 @@ theorem isSDissection_iff :
 
 /-- The diagonals of an `S`-dissection form a dissection. -/
 theorem IsSDissection.isDissection (h : IsSDissection S N D μ) : IsDissection N D :=
-  h.1
+  (isSDissection_iff.1 h).1
+
+/-- Only the diagonals of an `S`-dissection and the sides of the polygon have further copies. -/
+theorem IsSDissection.mem_or_isSide_or_isRootSide (h : IsSDissection S N D μ) (hc : c ∈ μ.support) :
+    c ∈ D ∨ IsSide N c ∨ IsRootSide N c :=
+  (isSDissection_iff.1 h).2.1 c hc
+
+/-- The region of an `S`-dissection below a diagonal or below the root side has `k + 1` sides for
+some `k ∈ S`. -/
+theorem IsSDissection.exists_card_regionVertices (h : IsSDissection S N D μ)
+    (hc : c ∈ D ∨ IsRootSide N c) : ∃ k ∈ S, #(regionVertices D c) = k + 1 :=
+  (isSDissection_iff.1 h).2.2.1 c hc
+
+/-- If an `S`-dissection has a region with two sides, then `1 ∈ S`. -/
+theorem IsSDissection.one_mem (h : IsSDissection S N D μ) (hμ : μ ≠ 0) : 1 ∈ S :=
+  (isSDissection_iff.1 h).2.2.2 hμ
 
 /-- An `S`-dissection is a `T`-dissection for every larger set `T`. -/
 theorem IsSDissection.mono (h : IsSDissection S N D μ) (hST : S ⊆ T) : IsSDissection T N D μ :=
-  ⟨h.1, h.2.1, fun c hc ↦ (h.2.2.1 c hc).imp fun _ hk ↦ ⟨hST hk.1, hk.2⟩, fun hμ ↦ hST (h.2.2.2 hμ)⟩
+  isSDissection_iff.2 ⟨h.isDissection, fun _ ↦ h.mem_or_isSide_or_isRootSide,
+    fun _ hc ↦ (h.exists_card_regionVertices hc).imp fun _ hk ↦ ⟨hST hk.1, hk.2⟩,
+    fun hμ ↦ hST (h.one_mem hμ)⟩
 
 /-- Without two-sided regions, only the regions of the dissection `D` matter. -/
 theorem isSDissection_zero_iff :

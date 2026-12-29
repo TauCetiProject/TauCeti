@@ -12,7 +12,7 @@ import Mathlib.Algebra.Group.Units.Equiv
 import TauCeti.Data.List.Zip
 
 /-!
-# Sums over the consecutive pairs of a list
+# Products and sums over the consecutive pairs of a list
 
 The partial products of a word `w` in a group, started at `x`, are the entries of the list
 `w.scanl (· * ·) x`, and the steps of this path are its consecutive pairs. In a finite group, the
@@ -28,8 +28,9 @@ of them.
 * `List.sum_count_consecutivePairs_scanl_mul`, `List.sum_count_consecutivePairs_scanl_add`: over all
   starting points in a finite group, the paths of partial products (sums) of a word `w` step from
   `z` to `z * s` (`z + s`) as many times as `s` occurs in `w`.
-* `List.IsChain.sum_consecutivePairs_ite`: the sum over the consecutive pairs of a strictly
-  increasing list of a value that is `0` unless the pair contains a given interval.
+* `List.IsChain.prod_consecutivePairs_ite`, `List.IsChain.sum_consecutivePairs_ite`: the product
+  (sum) over the consecutive pairs of a strictly increasing list of a value that is `1` (`0`) unless
+  the pair contains a given interval.
 -/
 
 public section
@@ -59,12 +60,16 @@ theorem sum_count_consecutivePairs_scanl_mul {G : Type*} [Group G] [Fintype G] [
 
 /-- An interval `[x, y]` with `x < y` that has no member of a strictly increasing list in its
 interior and lies between two of them is contained in exactly one of the intervals between
+consecutive members, so multiplying over these a value that is `1` unless they contain it gives
+this value. -/
+@[to_additive /-- An interval `[x, y]` with `x < y` that has no member of a strictly increasing list
+in its interior and lies between two of them is contained in exactly one of the intervals between
 consecutive members, so summing over these a value that is `0` unless they contain it gives this
-value. -/
-theorem IsChain.sum_consecutivePairs_ite {α A : Type*} [LinearOrder α] [AddCommMonoid A]
+value. -/]
+theorem IsChain.prod_consecutivePairs_ite {α M : Type*} [LinearOrder α] [Monoid M]
     {l : List α} (hl : l.IsChain (· < ·)) {x y : α} (hxy : x < y) (hx : ∃ v ∈ l, v ≤ x)
-    (hy : ∃ v ∈ l, y ≤ v) (h : ∀ v ∈ l, ¬(x < v ∧ v < y)) (w : A) :
-    (l.consecutivePairs.map fun p ↦ if p.1 ≤ x ∧ y ≤ p.2 then w else 0).sum = w := by
+    (hy : ∃ v ∈ l, y ≤ v) (h : ∀ v ∈ l, ¬(x < v ∧ v < y)) (w : M) :
+    (l.consecutivePairs.map fun p ↦ if p.1 ≤ x ∧ y ≤ p.2 then w else 1).prod = w := by
   induction l with
   | nil => simp at hx
   | cons a l ih =>
@@ -83,9 +88,9 @@ theorem IsChain.sum_consecutivePairs_ite {α A : Type*} [LinearOrder α] [AddCom
         · rcases mem_cons.1 hv with rfl | hv
           · exact hc.1.le.trans hvx
           · exact (hpw.1.2 v hv).le.trans hvx
-      rw [consecutivePairs_cons_cons, map_cons, sum_cons]
+      rw [consecutivePairs_cons_cons, map_cons, prod_cons]
       by_cases hb : y ≤ b
-      · rw [ite_eq_left ⟨hax, hb⟩, List.sum_eq_zero, add_zero]
+      · rw [ite_eq_left ⟨hax, hb⟩, List.prod_eq_one, mul_one]
         intro z hz
         obtain ⟨p, hp, rfl⟩ := mem_map.1 hz
         refine ite_eq_right fun h' ↦ ?_
@@ -96,7 +101,7 @@ theorem IsChain.sum_consecutivePairs_ite {α A : Type*} [LinearOrder α] [AddCom
           · exact (hpw.2.1 _ h1).le
         exact absurd (hxy.trans_le (hb.trans (this.trans h'.1))) (lt_irrefl _)
       · have hbx : b ≤ x := not_lt.1 fun hb' ↦ h b (by simp) ⟨hb', not_le.1 hb⟩
-        rw [ite_eq_right fun h' ↦ hb h'.2, zero_add]
+        rw [ite_eq_right fun h' ↦ hb h'.2, one_mul]
         refine ih hc.2 ⟨b, by simp, hbx⟩ ?_ fun v hv ↦ h v (mem_cons_of_mem a hv)
         obtain ⟨v, hv, hyv⟩ := hy
         rcases mem_cons.1 hv with rfl | hv

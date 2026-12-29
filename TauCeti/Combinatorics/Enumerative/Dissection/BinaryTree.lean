@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Dissection.Tree
 public import TauCeti.Combinatorics.Tree.Plane.STree.Binary
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Triangulations of a convex polygon and binary trees
@@ -85,7 +86,7 @@ theorem bijOn_dissectionTree_isTriangulation (n : ℕ) :
     · obtain ⟨⟨T, μ⟩, hT, rfl⟩ := h.surjOn ht
       obtain rfl : μ = 0 := by
         by_contra hμ
-        simpa using (isSDissection_iff.1 hT.1).2.2.2 hμ
+        simpa using hT.1.one_mem hμ
       exact ⟨T, (hiff T).2 hT, rfl⟩
 
 /-- The triangulations of the convex `(n + 2)`-gon correspond to the binary trees with `n` internal
@@ -100,9 +101,10 @@ noncomputable def triangulationEquivBinaryTree (n : ℕ) :
 theorem toPlaneTree_triangulationEquivBinaryTree {n : ℕ}
     (T : {T : Finset (Fin (n + 2) × Fin (n + 2)) // IsTriangulation (n + 2) T}) :
     (triangulationEquivBinaryTree n T).val.toPlaneTree =
-      dissectionTree T.val 0 (0, Fin.last (n + 1)) :=
-  congrArg Subtype.val ((Set.BijOn.equiv _ (BinaryTree.bijOn_toPlaneTree n)).apply_symm_apply
-    (Set.BijOn.equiv _ (bijOn_dissectionTree_isTriangulation n) T))
+      dissectionTree T.val 0 (0, Fin.last (n + 1)) := by
+  rw [triangulationEquivBinaryTree, Equiv.trans_apply,
+    ← (BinaryTree.bijOn_toPlaneTree n).equiv_apply, Equiv.apply_symm_apply,
+    Set.BijOn.equiv_apply]
 
 end Polygon
 
