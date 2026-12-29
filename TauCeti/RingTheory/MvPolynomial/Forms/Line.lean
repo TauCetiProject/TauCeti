@@ -65,9 +65,7 @@ theorem bijective_aeval_of_natDegree_eq_one (e : L ⊗[k] A ≃ₐ[L] L[X]) {a :
     (ha : (e (1 ⊗ₜ a)).natDegree = 1) : Function.Bijective (aeval (R := k) a) := by
   obtain ⟨q, -, hq₁, hq₂⟩ := exists_comp_eq_X_of_natDegree_eq_one ha
   have hbij : Function.Bijective (aeval (R := L) (e (1 ⊗ₜ[k] a))) :=
-    Function.bijective_iff_has_inverse.2 ⟨aeval q,
-      fun p ↦ by simp only [← comp_eq_aeval, comp_assoc, hq₁, comp_X],
-      fun p ↦ by simp only [← comp_eq_aeval, comp_assoc, hq₂, comp_X]⟩
+    (algEquivOfCompEqX _ q hq₁ hq₂).bijective
   have hcomp : (e : L ⊗[k] A →ₐ[L] L[X]).comp ((Algebra.TensorProduct.map (.id L L) (aeval a)).comp
       (polyEquivTensor' k L : L[X] →ₐ[L] L ⊗[k] k[X])) = aeval (e (1 ⊗ₜ a)) := by
     ext

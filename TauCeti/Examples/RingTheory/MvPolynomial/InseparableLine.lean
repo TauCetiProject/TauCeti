@@ -10,7 +10,8 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.FieldTheory.RatFunc.Degree
+import TauCeti.FieldTheory.RatFunc.Valuation
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # A nontrivial inseparable form of the affine line
@@ -71,9 +72,7 @@ noncomputable def y (p : ℕ) (a : k) : InseparableLine p a := AdjoinRoot.root _
 
 /-- The equation of the curve. -/
 theorem y_pow : y p a ^ p = x p a + algebraMap k _ a * x p a ^ p := by
-  have h : y p a ^ p = AdjoinRoot.of _ (X + C a * X ^ p) := by
-    rw [y, ← AdjoinRoot.mk_X, ← map_pow, ← AdjoinRoot.mk_C]
-    exact AdjoinRoot.mk_eq_mk.2 dvd_rfl
+  have h : y p a ^ p = AdjoinRoot.of _ (X + C a * X ^ p) := AdjoinRoot.root_X_pow_sub_C_pow p _
   rw [h]
   simp [x, AdjoinRoot.algebraMap_eq']
 
@@ -187,13 +186,10 @@ theorem nonempty_algEquiv_polynomial_iff [CharP k p] :
 line. In characteristic `p` it becomes one over any extension that contains a `p`-th root of `t`, by
 `TauCeti.InseparableLine.baseChangeEquiv`. -/
 theorem isEmpty_algEquiv_polynomial_ratFunc_X :
-    IsEmpty (InseparableLine p (RatFunc.X : RatFunc k) ≃ₐ[RatFunc k] (RatFunc k)[X]) := by
-  refine ⟨fun e ↦ ?_⟩
-  obtain ⟨b, hb⟩ := exists_pow_eq_of_algEquiv e
-  have hdeg := congrArg RatFunc.intDegree hb
-  rw [RatFunc.intDegree_pow, RatFunc.intDegree_X] at hdeg
-  exact hp.out.one_lt.ne' (Nat.dvd_one.1
-    (Int.natCast_dvd_natCast.1 (by exact_mod_cast Dvd.intro _ hdeg)))
+    IsEmpty (InseparableLine p (RatFunc.X : RatFunc k) ≃ₐ[RatFunc k] (RatFunc k)[X]) :=
+  ⟨fun e ↦
+    let ⟨b, hb⟩ := exists_pow_eq_of_algEquiv e
+    RatFunc.pow_ne_X hp.out.one_lt b hb⟩
 
 end
 end InseparableLine
