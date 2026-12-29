@@ -221,21 +221,12 @@ theorem baseChangeAction_asIso_hom (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.hom = baseChangeMap (ρ θ).asIso.hom :=
   (rfl)
 
-/-- The inverse of `θ` acts on the base change by the scalar extension of its action on `H`. -/
+/-- The inverse of the automorphism by which `θ` acts on the base change is the scalar extension of
+the inverse of `ρ θ`. -/
 @[simp]
 theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
   (rfl)
-
-/-- An element `θ` acts on `s ⊗ h` through `h`. -/
-theorem baseChangeAction_asIso_hom_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
-    (baseChangeAction K ρ θ).asIso.hom.hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] (ρ θ).asIso.hom.hom h := by
-  rw [baseChangeAction_asIso_hom, baseChangeMap_apply_tmul]
-
-/-- The inverse of `θ` acts on `s ⊗ h` through `h`. -/
-theorem baseChangeAction_asIso_inv_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
-    (baseChangeAction K ρ θ).asIso.inv.hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] (ρ θ).asIso.inv.hom h := by
-  rw [baseChangeAction_asIso_inv, baseChangeMap_apply_tmul]
 
 end Action
 

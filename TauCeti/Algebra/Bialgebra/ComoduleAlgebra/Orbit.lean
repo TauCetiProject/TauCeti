@@ -101,11 +101,9 @@ theorem _root_.AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff {S : Type*} 
     simp [e, Algebra.ofId_apply, Algebra.smul_def]
   have h₂ (a : A) : e (q.toLinearMap.baseChange S (Comodule.endOfPoint A g (1 ⊗ₜ a))) =
       ((Algebra.ofId R S).comp q).pointAct (toConv g) a := by
-    have h : e.toLinearMap ∘ₗ q.toLinearMap.baseChange S = Module.Dual.baseChange S q.toLinearMap :=
-      TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ by simp [e]
     rw [← comp_orbitAlgHom, AlgHom.comp_apply, orbitAlgHom_apply,
-      ← Comodule.baseChange_endOfPoint_one_tmul, ← h]
-    -- Only the composite of linear maps on the right has to be evaluated.
+      ← Comodule.baseChange_endOfPoint_one_tmul]
+    -- `Module.Dual.baseChange` is by definition the scalar extension followed by `S ⊗ R ≃ S`.
     rfl
   refine ⟨fun h ↦ AlgHom.ext fun a ↦ ?_, fun h ↦ LinearMap.ext_one_tmul fun a ↦ e.injective ?_⟩
   · rw [← h₁, ← h₂, ← LinearMap.comp_apply, h]

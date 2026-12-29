@@ -84,9 +84,9 @@ theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEqu
   rw [Equiv.symm_apply_apply]
   refine (HopfAlgebra.pointsFunctor_map_apply_apply p _ x).symm.trans ?_
   refine congrArg (fun y : WithConv (H →ₐ[k] R) ↦ y.ofConv x) ?_
-  -- The functor of crossed cocycles maps by change of coefficients along the map of points.
-  exact ((congrArg (fun z : CrossedCocycle (ψ R) ↦ z δ) (e.homEquiv_eq p)).trans
-    (CrossedCocycle.map_apply _ (hψ p) _ δ)).symm
+  have h := homEquiv_comp_apply _ ψ hψ e (𝟙 D) p δ
+  rw [Category.id_comp] at h
+  exact h.symm
 
 end Coordinates
 

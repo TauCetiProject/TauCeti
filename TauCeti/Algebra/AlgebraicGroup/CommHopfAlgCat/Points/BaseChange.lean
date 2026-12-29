@@ -79,8 +79,9 @@ variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] {H : _root_.CommH
 
 variable {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
 
-/-- The scalar extension of points is equivariant. -/
-theorem baseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+/-- The scalar extension of points, `AlgHom.baseChangePointsMulEquiv`, is equivariant. -/
+theorem algHomBaseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : Θ)
+    (x : WithConv (H →ₐ[R] A)) :
     AlgHom.baseChangePointsMulEquiv (K := K) (pointsAction ρ A θ x) =
       pointsAction (baseChangeAction K ρ) A θ (AlgHom.baseChangePointsMulEquiv x) := by
   rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
@@ -93,7 +94,7 @@ noncomputable def baseChangeCocycleEquiv (ρ : Θ →* Aut H) {Γ : Type*} [Mono
     CrossedCocycle ((pointsAction ρ A).comp η) ≃
       CrossedCocycle ((pointsAction (baseChangeAction K ρ) A).comp η) :=
   CrossedCocycle.mapEquiv AlgHom.baseChangePointsMulEquiv fun γ x ↦
-    baseChangePointsMulEquiv_pointsAction ρ (η γ) x
+    algHomBaseChangePointsMulEquiv_pointsAction ρ (η γ) x
 
 /-- The values of the base change of a crossed cocycle. -/
 @[simp]
