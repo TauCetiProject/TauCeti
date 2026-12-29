@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Spline.BSpline.DualFunctional
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Polynomial.Eval.SpanSubPow
 import TauCeti.Analysis.Spline.BSpline.Marsden
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
 import TauCeti.MeasureTheory.Integral.Bochner.LinearExtension
 
@@ -83,19 +84,23 @@ theorem _root_.Monotone.exists_dual_bSpline_sub_pow {t : ℕ → ℝ} (ht : Mono
   · rw [hN, hgd]
     simp only [Nat.add_right_cancel_iff]
   -- On the support of `g`, Marsden's identity for `t'` with `j + k + k + 1` B-splines applies.
-  have hmars (x : ℝ) : g x * (y - x) ^ k = ∑ i ∈ range (j + k + k + 1),
-      (∏ m ∈ Finset.Icc 1 k, (y - t' (i + m))) * (g x * bSpline t' k i x) := by
+  let c (i : ℕ) := ∏ m ∈ Finset.Icc 1 k, (y - t' (i + m))
+  have hmars (x : ℝ) : g x * (y - x) ^ k =
+      g x * ∑ i : Fin (j + k + k + 1), c i.val * bSpline t' k i.val x := by
     by_cases hx : x ∈ Ioo (t j) (t (j + k + 1))
     · have hx' : x ∈ Ico (t' k) (t' (j + k + k + 1)) := by
         rw [e2, show t' k = t 0 by simp only [t', Nat.sub_self]]
         exact ⟨(ht (Nat.zero_le j)).trans hx.1.le, hx.2⟩
-      rw [marsden_identity ht' hx' y, mul_sum]
-      exact sum_congr rfl fun i _ ↦ by ring
-    · simp only [hg0 x hx, zero_mul, mul_zero, sum_const_zero]
-  simp_rw [hmars]
-  rw [integral_finsetSum _ fun i _ ↦ (hint i).const_mul _]
-  simp only [integral_const_mul, hgd, mul_ite, mul_one, mul_zero, sum_ite_eq', Finset.mem_range,
-    show j + k < j + k + k + 1 by omega, ite_true]
+      rw [Fin.sum_univ_eq_sum_range (fun i ↦ c i * bSpline t' k i x), marsden_identity ht' hx' y]
+    · rw [hg0 x hx, zero_mul, zero_mul]
+  let r : Fin (j + k + k + 1) := ⟨j + k, by omega⟩
+  have hd (i : Fin (j + k + k + 1)) :
+      ∫ x, g x * bSpline t' k i.val x = if i = r then 1 else 0 := by
+    simp only [hgd, ← Fin.val_inj, r]
+  have hrec := integral_mul_sum_mul_of_biorthogonal (j := r) (g := g)
+    (φ := fun i ↦ bSpline t' k i.val) (fun i ↦ c i.val) (fun i ↦ hint i.val) hd
+  rw [integral_congr_ae (.of_forall hmars), hrec]
+  dsimp only [c, r]
   refine prod_congr rfl fun m _ ↦ ?_
   rw [← hshift (j + m)]
   congr 2
@@ -150,8 +155,8 @@ theorem _root_.Monotone.exists_dual_bSpline_linearMap {t : ℕ → ℝ} (ht : Mo
   simp only [Pi.mul_apply]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by rw [hg0' x hx, zero_mul]]
   simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hC] using
-    eNorm_integral_smul_apply_le_eLpNorm hj hp hgn (ContinuousLinearMap.norm_id_le (𝕜 := ℝ)
-      (E := ℝ)) f
+    eNorm_integral_smul_apply_le_eLpNorm hj hp (.of_forall hgn)
+      (ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := ℝ)) f
 
 /-- If the functionals `L j`, `j < n`, map `x ↦ (y - x) ^ k` to the Marsden coefficients of
 `N_j`, then `∑_{j<n} L j (P) N_j(x) = P(x)` on `[t k, t n)` for every polynomial `P` of degree at
@@ -161,16 +166,16 @@ private theorem sum_map_eval_mul_bSpline {t : ℕ → ℝ} (ht : Monotone t) {k 
     (hL : ∀ j < n, ∀ y, L j (fun x ↦ (y - x) ^ k) = ∏ m ∈ Finset.Icc 1 k, (y - t (j + m)))
     {x : ℝ} (hx : x ∈ Ico (t k) (t n)) {P : ℝ[X]} (hP : P.natDegree ≤ k) :
     ∑ j ∈ range n, L j (fun x ↦ P.eval x) * bSpline t k j x = P.eval x := by
-  set Φ : (ℝ → ℝ) →ₗ[ℝ] ℝ := ∑ j ∈ range n, bSpline t k j x • L j - LinearMap.proj x
-  have hΦ (u : ℝ → ℝ) : Φ u = ∑ j ∈ range n, L j u * bSpline t k j x - u x := by
-    simp only [Φ, LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-      LinearMap.proj_apply, smul_eq_mul, mul_comm (bSpline t k _ x)]
-  have hle : Submodule.span ℝ (Set.range fun (y x : ℝ) ↦ (y - x) ^ k) ≤ LinearMap.ker Φ := by
-    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦ ?_)
-    rw [SetLike.mem_coe, LinearMap.mem_ker, hΦ, marsden_identity ht hx y, sub_eq_zero]
-    exact sum_congr rfl fun j hj ↦ by rw [hL j (mem_range.1 hj)]
-  have h := hle (Polynomial.eval_mem_span_sub_pow hP)
-  rwa [LinearMap.mem_ker, hΦ, sub_eq_zero] at h
+  let Φ : (ℝ → ℝ) →ₗ[ℝ] ℝ := ∑ j ∈ range n, bSpline t k j x • L j
+  have hΦ (u : ℝ → ℝ) : Φ u = ∑ j ∈ range n, L j u * bSpline t k j x := by
+    simp only [Φ, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+      mul_comm (bSpline t k _ x)]
+  rw [← hΦ]
+  refine LinearMap.eqOn_span (f := Φ) (g := LinearMap.proj x) ?_
+    (Polynomial.eval_mem_span_sub_pow hP)
+  rintro _ ⟨y, rfl⟩
+  simp only [hΦ, LinearMap.proj_apply, marsden_identity ht hx y]
+  exact sum_congr rfl fun j hj ↦ by rw [hL j (mem_range.1 hj)]
 
 /-- One term of a B-spline expansion with coefficients `L j h` on the knot interval
 `[t l, t (l+1))`, when `L j` satisfies the `Lᵖ` bound of `Monotone.exists_dual_bSpline_linearMap`:
@@ -304,18 +309,7 @@ theorem exists_quasiInterpolant (k : ℕ) :
               C * eLpNorm (fun x ↦ f x - P.eval x) p
                 (volume.restrict (Icc (t (l - k)) (t (l + k + 1))))) := by
   refine ⟨1 + (2 * k + 3) * 9 ^ k, fun t n ht hdeg ↦ ?_⟩
-  have hex (j : ℕ) : ∃ L : (ℝ → ℝ) →ₗ[ℝ] ℝ, j < n →
-      (∀ i, L (bSpline t k i) = if i = j then 1 else 0) ∧
-      (∀ y, L (fun x ↦ (y - x) ^ k) = ∏ m ∈ Finset.Icc 1 k, (y - t (j + m))) ∧
-      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℝ → ℝ,
-        ENNReal.ofReal |L f| ≤ ((2 * k + 3) * 9 ^ k : ℝ≥0∞) *
-          ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
-            eLpNorm f p (volume.restrict (Icc (t j) (t (j + k + 1)))) := by
-    by_cases hj : j < n
-    · obtain ⟨L, hL⟩ := ht.exists_dual_bSpline_linearMap k (hdeg j hj)
-      exact ⟨L, fun _ ↦ hL⟩
-    · exact ⟨0, fun h ↦ absurd h hj⟩
-  choose L hL using hex
+  choose! L hL using fun j (hj : j < n) ↦ ht.exists_dual_bSpline_linearMap k (hdeg j hj)
   have hC : (((1 + (2 * k + 3) * 9 ^ k : ℝ≥0)) : ℝ≥0∞) = 1 + (2 * k + 3) * 9 ^ k := by
     norm_cast
   refine ⟨L, fun c i hi ↦ ?_, fun p hp i hi f ↦ ((hL i hi).2.2 p hp f).trans ?_,

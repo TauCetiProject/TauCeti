@@ -228,11 +228,11 @@ theorem _root_.Monotone.exists_dual_bSpline {t : ℕ → ℝ} (ht : Monotone t) 
       hG.contDiffOn (fun y _ ↦ h0 y) fun y _ ↦ h1 y]
     split_ifs <;> simp [hk.ne']
 
-/-- Hölder's inequality on `[a,b]` for a density bounded by `C / (b - a)` times a linear
-functional of norm at most one. The bound scales as `(b - a)^(-1/p)`. -/
+/-- Hölder's inequality on `[a,b]` for a density bounded almost everywhere by
+`C / (b - a)` times a linear functional of norm at most one. The scale is `(b - a)^(-1/p)`. -/
 theorem eNorm_integral_smul_apply_le_eLpNorm {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {g : ℝ → ℝ} {C : ℝ} (hg : ∀ x, ‖g x‖ ≤ C / (b - a))
+    {g : ℝ → ℝ} {C : ℝ} (hg : ∀ᵐ x ∂volume.restrict (Icc a b), ‖g x‖ ≤ C / (b - a))
     {L : E →L[ℝ] ℝ} (hL : ‖L‖ ≤ 1) (f : ℝ → E) :
     ‖∫ x in Icc a b, (g x • L) (f x)‖ₑ ≤ ENNReal.ofReal C *
       ENNReal.ofReal (b - a) ^ (-(p.toReal)⁻¹) * eLpNorm f p (volume.restrict (Icc a b)) := by
@@ -242,8 +242,8 @@ theorem eNorm_integral_smul_apply_le_eLpNorm {E : Type*} [SeminormedAddCommGroup
     rw [one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ hh ENNReal.ofReal_ne_top,
       ENNReal.rpow_one]
   refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
-    (W := Set.univ) (.of_forall fun x _ ↦ (norm_smul_le (g x) L).trans
-      ((mul_le_of_le_one_right (norm_nonneg _) hL).trans (hg x))) hp (by simp)).trans_eq ?_)
+    (W := Set.univ) (hg.mono fun x hx _ ↦ (norm_smul_le (g x) L).trans
+      ((mul_le_of_le_one_right (norm_nonneg _) hL).trans hx)) hp (by simp)).trans_eq ?_)
   rw [Measure.restrict_apply_univ, Real.volume_Icc, ENNReal.ofReal_div_of_pos (sub_pos.2 hab),
     hpow, ← mul_assoc, ENNReal.div_mul_cancel hh ENNReal.ofReal_ne_top]
 
@@ -275,7 +275,7 @@ theorem _root_.Monotone.eNorm_coeff_le_eLpNorm {E : Type*} [SeminormedAddCommGro
   have hC : ENNReal.ofReal ((2 * k + 3) * 9 ^ k) = (2 * k + 3) * 9 ^ k := by
     exact_mod_cast ENNReal.ofReal_natCast ((2 * k + 3) * 9 ^ k)
   rw [← hC]
-  exact eNorm_integral_smul_apply_le_eLpNorm hj hp hgn hL f
+  exact eNorm_integral_smul_apply_le_eLpNorm hj hp (.of_forall hgn) hL f
 
 /-- The coefficient bound for real splines: for nondecreasing knots, `1 ≤ p ≤ ∞`, `j < n` and
 `h = t (j+k+1) - t j > 0`, the absolute value of `c j` is at most `(2k+3) 9^k h^(-1/p)` times the
