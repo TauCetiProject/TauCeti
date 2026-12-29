@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
+public import TauCeti.Probability.MarkovChain.Lumpability
 public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
 
 import Mathlib.Tactic.Ring
@@ -20,6 +21,9 @@ Neither kernel needs reversibility, irreducibility, or the Markov property.
 
 The comparison follows Aldous and Fill, *Reversible Markov Chains and Random Walks on Graphs*,
 Chapter 8, Corollary 8.39, expressed using entropy Rayleigh infima.
+
+A lumping of a finite kernel does not decrease the constant for a probability measure whose image is
+not a point mass (`ProbabilityTheory.Kernel.IsLumping.logSobolevConstant_le`).
 -/
 
 public section
@@ -100,5 +104,20 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
       rw [div_mul_eq_mul_div]
       exact (div_le_iff₀ hc).mpr (by simpa only [mul_comm] using hbound g))
   simpa only [M, mul_comm] using (div_le_iff₀ hc).mp hdiv
+
+/-- Let `κ'` be a lumping of a finite kernel `κ` along a map `g` of finite spaces, and let `π` be a
+probability measure whose image under `g` is not a point mass. Then the logarithmic Sobolev constant
+of `κ` for `π` is at most that of `κ'` for the image of `π`. -/
+theorem IsLumping.logSobolevConstant_le {T : Type*} [Fintype T] [MeasurableSpace T]
+    [MeasurableSingletonClass T] {κ : Kernel S S} [IsFiniteKernel κ] {g : S → T} {κ' : Kernel T T}
+    (h : κ.IsLumping g κ') (π : Measure S) [IsProbabilityMeasure π]
+    (hg : ∀ y, (π.map g).real {y} < 1) :
+    κ.logSobolevConstant π ≤ κ'.logSobolevConstant (π.map g) := by
+  have hgm : MeasurePreserving g π (π.map g) := Measurable.of_discrete.measurePreserving π
+  refine κ'.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm _
+    ((π.map g).exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one hg) fun f ↦ ?_
+  rw [← h.dirichletForm_comp π f,
+    ← hgm.entropy_comp (g := fun y ↦ f y ^ 2) Measurable.of_discrete.aemeasurable]
+  exact κ.logSobolevConstant_mul_entropy_sq_le_dirichletForm π fun x ↦ f (g x)
 
 end ProbabilityTheory.Kernel

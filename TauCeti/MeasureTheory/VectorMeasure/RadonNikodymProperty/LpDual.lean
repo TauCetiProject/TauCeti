@@ -135,13 +135,10 @@ private theorem sum_norm_lpDualVectorMeasure_le (hp : p ≠ ∞) (Φ : StrongDua
     ∑ A ∈ P.attach, indicatorConstLp p ((hPm A A.property).inter hT) (hμAT A) (x A)
   -- The test function `v` is bounded in norm by the indicator of `T`.
   have hv : ∀ᵐ s ∂μ, ‖v s‖ ≤ ‖indicatorConstLp p hT hμT (1 : ℝ) s‖ := by
-    filter_upwards [Lp.coeFn_fun_finsetSum P.attach
-        fun A ↦ indicatorConstLp p ((hPm A A.property).inter hT) (hμAT A) (x A),
-      ae_all_iff.2 fun A : P ↦ indicatorConstLp_coeFn (p := p)
-        (hs := (hPm A A.property).inter hT) (hμs := hμAT A) (c := x A),
-      indicatorConstLp_coeFn (p := p) (hs := hT) (hμs := hμT) (c := (1 : ℝ))] with s h₁ h₂ h₃
-    rw [h₁, h₃]
-    simp only [h₂]
+    filter_upwards [TauCeti.coeFn_finsetSum_indicatorConstLp (p := p) P.attach
+        (fun A : P ↦ (hPm A A.property).inter hT) (fun A ↦ hμAT A) fun A ↦ x A,
+      indicatorConstLp_coeFn (p := p) (hs := hT) (hμs := hμT) (c := (1 : ℝ))] with s h₁ h₂
+    rw [h₁, h₂]
     by_cases hs : ∃ A ∈ P, s ∈ A ∩ T
     · obtain ⟨A₀, hA₀, hsA₀⟩ := hs
       rw [Finset.sum_eq_single ⟨A₀, hA₀⟩]

@@ -109,6 +109,14 @@ of the simple roots. -/
 def simpleRootCoefficients (k : Fin t.numRoots) : Fin t.rank → ℤ :=
   (t.simplyConnectedBase ht).rootCoefficients k ∘ t.simpleSupportEquivSimplyConnectedBase ht
 
+/-- The numbered column of a root is its column of coefficients for the base of the pinned datum,
+read through the numbering of the simple roots. -/
+theorem simpleRootCoefficients_apply (k : Fin t.numRoots) (i : Fin t.rank) :
+    t.simpleRootCoefficients ht k i =
+      (t.simplyConnectedBase ht).rootCoefficients k
+        (t.simpleSupportEquivSimplyConnectedBase ht i) :=
+  (rfl)
+
 /-- The numbered column of a root is the only column whose product with the Cartan matrix is that
 root. -/
 theorem simpleRootCoefficients_eq_iff {k : Fin t.numRoots} {c : Fin t.rank → ℤ} :

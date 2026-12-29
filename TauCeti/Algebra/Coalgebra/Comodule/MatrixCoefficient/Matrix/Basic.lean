@@ -36,12 +36,15 @@ character of the represented group: the determinant character of the comodule.
   identity.
 * `TauCeti.Comodule.coact_basis_eq_sum_coefficientMatrix`: the coaction of a basis vector is the
   corresponding column of the coefficient matrix.
+* `Module.Basis.equivFinsuppOfBasisLeft_coact`: the coordinates of the coaction of a vector are the
+  product of the coefficient matrix with the coordinates of the vector.
 * `Module.Basis.matrixCoefficientSubmodule_le_of_coefficientMatrix_mem` and
   `Module.Basis.mem_matrixCoefficientSubmodule_iff_exists_matrix`: span and linear-combination
   characterizations of the matrix-coefficient submodule via entries of `coefficientMatrix`.
 * `TauCeti.Comodule.comul_coefficientMatrix_eq_sum`, `Module.Basis.coefficientMatrixRepr`, and
   `TauCeti.Comodule.counit_coefficientMatrix`: the coalgebra identities and `Coalgebra.Repr`
-  packaging.
+  packaging; `TauCeti.Comodule.comul_map_coefficientMatrix` is the first one after a coalgebra
+  morphism.
 * `TauCeti.Comodule.coefficientMatrix_mul_map_antipode` and
   `TauCeti.Comodule.map_antipode_mul_coefficientMatrix`: the two inverse-matrix identities.
 * `TauCeti.Comodule.isUnit_det_coefficientMatrix`: the determinant is a unit.
@@ -149,6 +152,16 @@ theorem coact_basis_eq_sum_coefficientMatrix (b : Basis ι R M) (j : ι) :
       ∑ i, b i ⊗ₜ[R] coefficientMatrix (C := C) b i j :=
   coact_eq_sum_basis_matrixCoefficient (C := C) b (b j)
 
+/-- The coordinates of the coaction of a vector `m`, in a basis of the comodule, are the product of
+the coefficient matrix with the coordinates of `m`. -/
+theorem _root_.Module.Basis.equivFinsuppOfBasisLeft_coact [DecidableEq ι] (b : Basis ι R M) (m : M)
+    (i : ι) :
+    TensorProduct.equivFinsuppOfBasisLeft b (coact (R := R) (C := C) m) i =
+      ∑ j, b.repr m j • coefficientMatrix (C := C) b i j := by
+  conv_lhs => rw [← b.sum_repr m]
+  simp only [map_sum, map_smul, coact_basis_eq_sum_coefficientMatrix]
+  simp [Finsupp.single_apply]
+
 /-- An element of `C` belongs to the matrix-coefficient submodule of a comodule with finite basis
 `b` precisely when it is an `R`-linear combination of entries of `coefficientMatrix b`. -/
 theorem _root_.Module.Basis.mem_matrixCoefficientSubmodule_iff_exists_matrix (b : Basis ι R M)
@@ -174,6 +187,16 @@ theorem comul_coefficientMatrix_eq_sum (b : Basis ι R M) (i j : ι) :
     Coalgebra.comul (R := R) (A := C) (coefficientMatrix (C := C) b i j) =
       ∑ k, coefficientMatrix (C := C) b i k ⊗ₜ[R] coefficientMatrix (C := C) b k j :=
   comul_matrixCoefficient_eq_sum (C := C) b (b.coord i) (b j)
+
+/-- Comultiplication of the image of a coefficient entry under a coalgebra morphism is matrix
+multiplication across the two tensor factors. -/
+@[simp]
+theorem comul_map_coefficientMatrix {F : Type*} [FunLike F C D] [CoalgHomClass F R C D] (f : F)
+    (b : Basis ι R M) (i j : ι) :
+    Coalgebra.comul (R := R) (f (coefficientMatrix (C := C) b i j)) =
+      ∑ k, f (coefficientMatrix (C := C) b i k) ⊗ₜ[R] f (coefficientMatrix (C := C) b k j) := by
+  simp only [← CoalgHomClass.map_comp_comul_apply, comul_coefficientMatrix_eq_sum, map_sum,
+    TensorProduct.map_tmul, LinearMap.coe_ofClass]
 
 /-- The finite-basis comultiplication expansion of `coefficientMatrix b i j`, packaged as a
 `Coalgebra.Repr`. -/

@@ -18,6 +18,8 @@ variable specialized to one. A matrix with rows `(a, b)` and `(c, d)` acts by su
 `a X + b` and `c X + d` into the two homogeneous variables. This works over any commutative
 semiring, including when the degree drops or the matrix is singular. The operation transports
 `MvPolynomial.linearSubstRep` to the univariate coordinates and composes in reverse matrix order.
+For the Cayley transform `x ↦ (x + 1) / (x - 1)` the values are given by
+`Polynomial.aeval_homogSubst_cayley` and `Polynomial.aeval_one_homogSubst_cayley`.
 -/
 
 public section
@@ -406,6 +408,24 @@ theorem X_sub_C_mul_homogSubst (g : R[X]) (r : R) (M : Matrix (Fin 2) (Fin 2) R)
     mul_homogSubst _ _ (natDegree_X_sub_C r).le le_rfl, X_sub_C_homogSubst]
 
 end CommRing
+
+/-- **The Cayley substitution.** Substitution along `!![1, 1; 1, -1]` gives, at a point `x ≠ 1` of a
+field, `(x - 1) ^ n p((x + 1) / (x - 1))` for a polynomial `p` of degree at most `n`. -/
+theorem aeval_homogSubst_cayley {R K : Type*} [CommRing R] [Field K] [Algebra R K] {p : R[X]}
+    {n : ℕ} (hp : p.natDegree ≤ n) {x : K} (hx : x ≠ 1) :
+    aeval x (p.homogSubst n !![1, 1; 1, -1]) =
+      (x - 1) ^ n * aeval ((x + 1) / (x - 1)) p := by
+  have hx' : x - 1 ≠ 0 := sub_ne_zero.2 hx
+  simpa [sub_eq_add_neg] using aeval_homogSubst_of_eq_mul hp !![1, 1; 1, -1] (x := x)
+    (y := (x + 1) / (x - 1)) (by simp [← sub_eq_add_neg, mul_div_cancel₀ _ hx'])
+
+/-- The Cayley substitution, along `!![1, 1; 1, -1]`, has at `1` the value `2 ^ n` times the
+coefficient of degree `n`. -/
+theorem aeval_one_homogSubst_cayley {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (p : R[X])
+    (n : ℕ) :
+    aeval (1 : A) (p.homogSubst n !![1, 1; 1, -1]) = algebraMap R A (p.coeff n) * 2 ^ n := by
+  rw [aeval_homogSubst_of_eq_zero p n _ (by simp)]
+  simp [one_add_one_eq_two]
 
 section Semifield
 

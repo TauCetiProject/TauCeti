@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 
 /-!
@@ -56,10 +57,7 @@ namespace FiniteProjectiveRight
 variable (R) in
 /-- The free right `R`-module `R^ι` of columns, as a finitely generated projective module. -/
 abbrev free (ι : Type) [Finite ι] : FiniteProjectiveRight R :=
-  ⟨ModuleCat.of Rᵐᵒᵖ (ι → R), by
-    have : Module.Finite Rᵐᵒᵖ R := .equiv (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm
-    have : Module.Free Rᵐᵒᵖ R := .of_equiv (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm
-    exact finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
+  ⟨ModuleCat.of Rᵐᵒᵖ (ι → R), finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
 
 variable (R) in
 /-- The free module on `ι ⊕ κ` is the biproduct of the free modules on `ι` and on `κ`. -/

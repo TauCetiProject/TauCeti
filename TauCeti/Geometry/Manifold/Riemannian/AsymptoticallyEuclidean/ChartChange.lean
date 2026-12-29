@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Data.Matrix.Diagonal
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate.Basic
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM

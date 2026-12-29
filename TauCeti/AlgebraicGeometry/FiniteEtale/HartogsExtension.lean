@@ -78,7 +78,7 @@ Exposé X, Corollaire 3.3.
   finite étale covers across points where purity holds, for Noetherian schemes.
 * [The Stacks Project, Lemma 31.5.11](https://stacks.math.columbia.edu/tag/0E9I), extension of
   sections across a closed subset of depth at least two.
-* [The Stacks Project, Section 26.13](https://stacks.math.columbia.edu/tag/01LL), relative
+* [The Stacks Project, Section 27.3](https://stacks.math.columbia.edu/tag/01LL), relative
   spectrum.
 -/
 

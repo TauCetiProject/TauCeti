@@ -8,9 +8,10 @@ module
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Analysis.Normed.Field.UniformRatio
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Binomial.Basic
-import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.Lattice.Basic
 
 /-!
@@ -33,8 +34,8 @@ local limit theorem gives, uniformly in `k`,
 
 where `n_σ²` is the normal density with mean `0` and variance `σ²`. By the scaling of the normal
 density, `n_σ²((k - n p) / √n) / √n` is the normal density with mean `n p` and variance `n σ²`
-at `k`. On the window `|k - n p| ≤ A √n` the value `n_σ²((k - n p) / √n)` is at least
-`n_σ²(A) > 0`, so an additive error `o(1)` becomes a relative error `o(1)`.
+at `k`. On the window `|k - n p| ≤ A √n` the value `n_σ²((k - n p) / √n)` is bounded below by a
+positive constant, so an additive error `o(1)` becomes a relative error `o(1)`.
 
 ## Main results
 
@@ -128,29 +129,25 @@ theorem binomial_localLimit_ratio {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : 
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, |(k : ℝ) - n * p| ≤ A * √(n : ℝ) →
       |Bin(n, p).real {k} / gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal k - 1| ≤
         ε := by
+  have hv : ((p : ℝ) * (1 - p)).toNNReal ≠ 0 := by simpa using mul_pos hp₀ (sub_pos.2 hp₁)
+  have h := (isCompact_Icc (a := -A) (b := A)).eventually_forall_norm_div_sub_one_le
+    (p := fun n k : ℕ ↦ |(k : ℝ) - n * p| ≤ A * √(n : ℝ))
+    (u := fun n k ↦ √(n : ℝ) * Bin(n, p).real {k}) (x := fun n k ↦ (k - n * p) / √(n : ℝ))
+    (contDiff_gaussianPDFReal 0 _ (n := 0)).continuous.continuousOn
+    (fun y _ ↦ (gaussianPDFReal_pos 0 _ y hv).ne')
+    (by
+      filter_upwards [eventually_gt_atTop 0] with n hn k hk
+      have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hn)
+      rwa [Set.mem_Icc, ← abs_le, abs_div, abs_of_pos hsn, div_le_iff₀ hsn])
+    fun ε hε ↦ by
+      simpa only [Real.norm_eq_abs] using
+        (binomial_localLimit hp₀ hp₁ ε hε).mono fun n hn k _ ↦ hn k
+  simp only [Real.norm_eq_abs] at h
   intro ε hε
-  set v := ((p : ℝ) * (1 - p)).toNNReal
-  have hv : v ≠ 0 := by
-    simpa [v] using mul_pos hp₀ (sub_pos.2 hp₁)
-  have hL : 0 < gaussianPDFReal 0 v A := gaussianPDFReal_pos _ _ _ hv
-  filter_upwards [binomial_localLimit hp₀ hp₁ _ (mul_pos hε hL), eventually_ne_atTop 0]
-    with n hn hn₀ k hk
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  set x := ((k : ℝ) - n * p) / √(n : ℝ)
-  have hx : |x| ≤ A := by
-    rw [abs_div, abs_of_pos hsn, div_le_iff₀ hsn]
-    exact hk
-  have hg : 0 < gaussianPDFReal 0 v x := gaussianPDFReal_pos _ _ _ hv
-  have hscale : gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal k =
-      gaussianPDFReal 0 v x / √(n : ℝ) :=
-    gaussianPDFReal_mul_mul_one_sub hn₀ hp₀.le hp₁.le _
-  have hratio : Bin(n, p).real {k} / (gaussianPDFReal 0 v x / √(n : ℝ)) - 1 =
-      (√(n : ℝ) * Bin(n, p).real {k} - gaussianPDFReal 0 v x) / gaussianPDFReal 0 v x := by
-    field_simp
-  rw [hscale, hratio, abs_div, abs_of_pos hg, div_le_iff₀ hg]
-  have hgA : gaussianPDFReal 0 v A ≤ gaussianPDFReal 0 v x :=
-    gaussianPDFReal_le_of_sq_le (sq_le_sq.2 (by simpa using hx.trans (le_abs_self A)))
-  exact (hn k).trans (by gcongr)
+  filter_upwards [h ε hε, eventually_ne_atTop 0] with n hn hn₀ k hk
+  rw [gaussianPDFReal_mul_mul_one_sub hn₀ hp₀.le hp₁.le, div_div_eq_mul_div,
+    mul_comm (Bin(n, p).real _)]
+  exact hn k hk
 
 /-- If `2 kₙ / √(2n) → x`, then eventually `kₙ` lies in the window `|kₙ| ≤ A √(2n)` with
 `A = |x| / 2 + 1`, and `|kₙ| ≤ n`, so that `n + kₙ ≥ 0`. -/

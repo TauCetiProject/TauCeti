@@ -94,6 +94,13 @@ instance instRiemannianBundleSphere :
     RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
   ⟨(sphereRoundMetric (E := E)).toRiemannianMetric⟩
 
+/-- Lowering the regularity of the round metric leaves its Riemannian bundle unchanged. -/
+theorem sphereRoundMetric_ofLE_riemannianBundle_eq {m : ℕ∞ω} :
+    (⟨((sphereRoundMetric (E := E) (n := n)).ofLE (m := m) le_top).toRiemannianMetric⟩ :
+      RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x)) =
+      instRiemannianBundleSphere := by
+  rw [ContMDiffRiemannianMetric.toRiemannianMetric_ofLE, instRiemannianBundleSphere]
+
 /-- The round metric is analytic. -/
 instance instIsContMDiffRiemannianBundleSphere :
     IsContMDiffRiemannianBundle (𝓡 n) ω (EuclideanSpace ℝ (Fin n))

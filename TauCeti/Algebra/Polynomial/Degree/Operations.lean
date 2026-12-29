@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -57,6 +58,9 @@ multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `
 degree, zero included, with the strict bound stated on `degree`.
 `Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
 the same degree `n` has degree `n` when the leading coefficients do not cancel.
+Over a domain, `Polynomial.max_natDegree_C_mul_add_C_mul` shows that a linear change
+`(a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials keeps the larger of the two
+degrees.
 -/
 
 public section
@@ -284,6 +288,15 @@ theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X])
   · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
     omega
 
+/-- Nonnegative leading coefficients cannot cancel in a sum of polynomials. -/
+theorem _root_.Polynomial.degree_add_eq_of_leadingCoeff_nonneg [PartialOrder R]
+    [IsOrderedAddMonoid R] {p q : R[X]} (hp : 0 ≤ p.leadingCoeff) (hq : 0 ≤ q.leadingCoeff) :
+    (p + q).degree = max p.degree q.degree := by
+  by_cases h : p.leadingCoeff + q.leadingCoeff = 0
+  · obtain ⟨hp', hq'⟩ := (add_eq_zero_iff_of_nonneg_left hp hq).mp h
+    simp [leadingCoeff_eq_zero.mp hp', leadingCoeff_eq_zero.mp hq']
+  exact degree_add_eq_of_leadingCoeff_add_ne_zero h
+
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/
 theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
@@ -313,5 +326,25 @@ theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
   have h₄ := (hsq a).1
   have h₅ := (hsq b).1
   omega
+
+/-- A linear change `(p, q) ↦ (a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials
+over a domain preserves the larger of their two degrees. -/
+theorem _root_.Polynomial.max_natDegree_C_mul_add_C_mul {S : Type*} [CommRing S]
+    [NoZeroDivisors S] {a b c d : S} (hdet : a * d - b * c ≠ 0) (p q : S[X]) :
+    max (C a * p + C b * q).natDegree (C c * p + C d * q).natDegree =
+      max p.natDegree q.natDegree := by
+  have hle (x y : S) (p q : S[X]) :
+      (C x * p + C y * q).natDegree ≤ max p.natDegree q.natDegree :=
+    (natDegree_add_le _ _).trans (max_le_max (natDegree_C_mul_le _ _) (natDegree_C_mul_le _ _))
+  refine (max_le (hle a b p q) (hle c d p q)).antisymm (max_le ?_ ?_)
+  -- `(a d - b c) p` and `(a d - b c) q` are linear combinations of the new pair
+  · rw [← natDegree_C_mul hdet, show C (a * d - b * c) * p =
+        C d * (C a * p + C b * q) + C (-b) * (C c * p + C d * q) by
+      simp only [map_sub, map_mul, map_neg]; ring]
+    exact hle _ _ _ _
+  · rw [← natDegree_C_mul hdet, show C (a * d - b * c) * q =
+        C (-c) * (C a * p + C b * q) + C a * (C c * p + C d * q) by
+      simp only [map_sub, map_mul, map_neg]; ring]
+    exact hle _ _ _ _
 
 end TauCeti

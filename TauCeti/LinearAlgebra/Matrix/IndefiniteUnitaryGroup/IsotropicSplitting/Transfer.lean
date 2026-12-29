@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Base change and pullback of isotropic splittings
@@ -108,8 +109,7 @@ core. -/
 @[simp]
 theorem map_ιCoord : (D.map hf).ιCoord = D.ιCoord.map f := by
   rw [ιCoord_def, ιCoord_def, map_ι, ← conjTranspose_map _ hf,
-    (inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv f D.isUnit_core.unit) :
-      (A₀.map f)⁻¹ = A₀⁻¹.map f), Matrix.map_mul, Matrix.map_mul]
+    ← map_nonsing_inv_of_isUnit f D.isUnit_core, Matrix.map_mul, Matrix.map_mul]
 
 variable [DecidableEq n]
 
@@ -154,7 +154,7 @@ theorem val_unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :
     simp only [map_k, map_l, map_ι, ← Matrix.map_mul, unipotent_mul_k, unipotent_mul_ι,
       unipotent_mul_l] <;>
     simp only [Matrix.map_mul, Matrix.map_add _ (map_add f), Matrix.map_sub _ (map_sub f),
-      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, map_invOf_two, hj']
+      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, map_invOf_ofNat, hj']
 
 /-- Base change commutes with bundled unipotent elements. -/
 theorem unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :

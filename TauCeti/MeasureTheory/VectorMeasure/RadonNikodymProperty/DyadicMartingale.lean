@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.MeasureTheory.VectorMeasure.Basic
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.Probability.Martingale.Convergence
 
@@ -217,17 +218,7 @@ theorem integrable_and_eq_withDensityᵥ_of_tendsto_eLpNorm_dyadicMartingale [Co
         (Eventually.of_forall m.integrable_dyadicMartingale) h s)
     filter_upwards [eventually_ge_atTop K] with N hKN
     exact (m.setIntegral_dyadicMartingale (dyadicFiltration.mono hKN s hs)).symm
-  -- These sets form a π-system generating the σ-algebra of the unit interval.
-  refine ext_of_generateFrom (⋃ K, {s | MeasurableSet[dyadicFiltration K] s}) ?_ ?_ ?_
-    (hset 0 _ MeasurableSet.univ)
-  · simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-    rintro s ⟨K, hs⟩
-    exact hset K s hs
-  · exact iSup_dyadicFiltration.symm.trans
-      (MeasurableSpace.generateFrom_iUnion_measurableSet _).symm
-  · exact isPiSystem_iUnion_of_monotone _
-      (fun K => @MeasurableSpace.isPiSystem_measurableSet _ (dyadicFiltration K))
-      fun i j hij s hs => dyadicFiltration.mono hij s hs
+  exact ext_of_iSup_eq dyadicFiltration.mono'.directed_le iSup_dyadicFiltration hset
 
 /-- If the variation of `m` is at most `C` times Lebesgue measure and the dyadic martingale of `m`
 converges in measure to `g`, then `g` is integrable and is a density of `m`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
@@ -39,6 +40,8 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
 * `TauCeti.Floer.differentiableAt_domain_of_contMDiffAt`,
   `TauCeti.Floer.mdifferentiableAt_target_of_contMDiffAt`: a datum on `ℂ` with manifold target
   that is `Cⁿ`, `n ≠ 0`, jointly in the domain and target points is differentiable in each of them.
+* `TauCeti.Floer.contMDiff_perturbationOfComponents`: the datum on `ℂ` with `Cⁿ` components is
+  `Cⁿ`.
 * `SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_perturbationPullback`: the Hamiltonian
   vector fields of the components of `φ^*K` are differentiable sections where those of `K` are.
 * `SmoothTwoForm.perturbedMFDeriv_perturbationPullback`,
@@ -101,6 +104,26 @@ theorem mdifferentiableAt_target_of_contMDiffAt
     (contMDiffAt_const.prodMk contMDiffAt_id)).clm_apply contMDiffAt_const).mdifferentiableAt hn
 
 end Differentiable
+
+/-- The datum on `ℂ` with manifold target whose components `(K_s, K_t)` are `Cⁿ`, jointly in the
+domain and target points, is `Cⁿ` jointly in the domain and target points. -/
+theorem contMDiff_perturbationOfComponents {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {n : WithTop ℕ∞} {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Kt)) :
+    ContMDiff (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
+      (fun p : ℂ × M ↦ perturbationOfComponents Ks Kt p.1 p.2) := by
+  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
+      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
+    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
+  have h : (fun p : ℂ × M ↦ perturbationOfComponents Ks Kt p.1 p.2) = fun p ↦
+      Ks (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
+        Kt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM := by
+    ext p v
+    simp [mul_comm]
+  rw [h]
+  exact ((hKs.comp he).smul contMDiff_const).add ((hKt.comp he).smul contMDiff_const)
 
 end TauCeti.Floer
 
@@ -284,10 +307,9 @@ theorem integral_eval₂_mfderiv_stdComplexLine_image (ω : SmoothTwoForm I M)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) =
       ∫ w in s, SmoothBundleForm.eval₂ ω ((u ∘ φ) w)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineImag) :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
-    rw [abs_of_nonneg (hdet w hw), smul_eq_mul,
-      ω.eval₂_mfderiv_comp_stdComplexLine (hφ w hw) (hu w hw)]
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineImag) := by
+  simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using
+    integral_apply_mfderiv_image ω.val hs hinj hφ hdet hu
 
 /-- **Invariance of the integrated curvature under changes of coordinates.** For a `C²` change of
 coordinates `φ` that is injective and orientation preserving on a measurable set `s`, the integral

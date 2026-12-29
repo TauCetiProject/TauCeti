@@ -144,6 +144,14 @@ variable {R : CommRingCat.{u}} in
 theorem tilde_adjunction_unit :
     (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
 
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction at an `R`-module `M` is the map `tilde.toOpen M ⊤` from `M` to
+the global sections of `M~`. -/
+theorem tilde_adjunction_unit_app (M : ModuleCat.{u} R) :
+    (tilde.adjunction (R := R)).unit.app M = tilde.toOpen M ⊤ := by
+  rw [tilde_adjunction_unit, tilde.toTildeΓNatIso]
+  exact (NatIso.ofComponents_hom_app _ _ M).trans (tilde.isoTop_hom M)
+
 section Exactness
 
 variable {R : CommRingCat.{u}}

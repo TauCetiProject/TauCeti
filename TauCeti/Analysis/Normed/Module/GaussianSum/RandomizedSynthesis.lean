@@ -98,7 +98,7 @@ theorem HasGaussianCotype.eLpNorm_lawNorm_smul_le (hE : HasGaussianCotype E 2 C)
             simpa only [eNorm_eq_self] using mul_le_mul' (hA i) (le_refl ‖a i‖ₑ))
     simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
       mul_assoc, mul_comm, mul_left_comm] using mul_le_mul_left hb (eLpNorm id 2 ν)
-  have hb := hE.eLpNorm_sum_smul_le hF x hscalar
+  have hb := hE.eLpNorm_sum_smul_le x hscalar
   rw [eLpNorm_randomized_sum_smul (fun i ↦ (hF i).aestronglyMeasurable)] at hb
   simpa only [ENNReal.coe_mul,
     ENNReal.coe_toNNReal hν.eLpNorm_ne_top, mul_assoc] using hb

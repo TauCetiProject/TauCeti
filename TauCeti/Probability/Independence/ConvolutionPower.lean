@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Data.List.OfFn
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 
@@ -15,7 +17,10 @@ import TauCeti.Probability.ProductMeasure
 # Laws of finite sums of independent random variables
 
 This file identifies the law of a finite sum of independent random variables with common law
-`μ` as the corresponding convolution power of `μ`.
+`μ` as the corresponding convolution power of `μ`. In a monoid that need not be commutative, the
+ordered product `X 0 * ⋯ * X (n - 1)` of a finite independent family with common law `μ` likewise
+has law `μ.mconvolutionPower n` (`ProbabilityTheory.iIndepFun.hasLaw_prod_ofFn_mconvolutionPower`,
+additive form `ProbabilityTheory.iIndepFun.hasLaw_sum_ofFn_convolutionPower`).
 
 An independent natural-valued count gives the mixture of these convolution powers. This is
 the random-sum construction underlying compound Poisson laws; the count may have any law,
@@ -29,7 +34,10 @@ starting point for the law of independent variables conditioned on the value of 
 In a monoid that need not be commutative, the ordered product `g₀ * ⋯ * g_{n-1}` of the first `n`
 coordinates of an infinite product of copies of `μ` has law the `n`-th multiplicative convolution
 power of `μ` (`MeasureTheory.Measure.hasLaw_prod_ofFn_infinitePi_mconvolutionPower`): this is the
-position at time `n` of the random walk with steps of law `μ`, multiplying on the right.
+position at time `n` of the random walk with steps of law `μ`, multiplying on the right. The product
+`g_{n-1} * ⋯ * g₀` in decreasing order has the same law
+(`MeasureTheory.Measure.infinitePi_map_prod_reverse_ofFn`, additive form
+`MeasureTheory.Measure.infinitePi_map_sum_reverse_ofFn`).
 -/
 
 public section
@@ -73,6 +81,42 @@ theorem iIndepFun.hasLaw_sum_convolutionPower [Fintype ι] (hindep : iIndepFun X
 
 end ProbabilityTheory
 
+namespace ProbabilityTheory
+
+variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
+  {P : Measure Ω} {μ : Measure α}
+
+/-- **The law of an ordered product of independent variables.** The ordered product
+`X 0 * ⋯ * X (n - 1)` of a finite independent family with common law `μ` has law the `n`-th
+convolution power of `μ`, also when the monoid is not commutative. -/
+@[to_additive iIndepFun.hasLaw_sum_ofFn_convolutionPower
+  /-- The ordered sum `X 0 + ⋯ + X (n - 1)` of a finite independent family with common law `μ` has
+  law the `n`-th convolution power of `μ`, also when the addition is not commutative. -/]
+theorem iIndepFun.hasLaw_prod_ofFn_mconvolutionPower {n : ℕ} {X : Fin n → Ω → α}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) :
+    HasLaw (fun ω => (List.ofFn fun i => X i ω).prod) (μ.mconvolutionPower n) P := by
+  have := hindep.isProbabilityMeasure
+  induction n with
+  | zero =>
+      rw [Measure.mconvolutionPower_zero]
+      exact hasLaw_dirac_of_ae_eq (Filter.Eventually.of_forall fun _ => by simp)
+  | succ n ih =>
+      have : IsProbabilityMeasure μ := (hlaw 0).isProbabilityMeasure_iff.mp ‹_›
+      -- The first `n` factors are independent of the last one.
+      let S : Finset (Fin (n + 1)) := Finset.univ.map Fin.castSuccEmb
+      have hS : Disjoint S {Fin.last n} := by simp [S]
+      have hmem (i : Fin n) : i.castSucc ∈ S := by simp [S]
+      have hφ : Measurable fun v : S → α => (List.ofFn fun i : Fin n => v ⟨_, hmem i⟩).prod :=
+        List.measurable_prod_ofFn.comp (measurable_pi_iff.2 fun i => measurable_pi_apply _)
+      have hind := (hindep.indepFun_finset₀ S {Fin.last n} hS fun i => (hlaw i).aemeasurable).comp
+        hφ (measurable_pi_apply ⟨Fin.last n, Finset.mem_singleton_self _⟩)
+      have hmul := IndepFun.hasLaw_fun_mul
+        (ih (hindep.precomp (Fin.castSucc_injective n)) fun i => hlaw i.castSucc)
+        (hlaw (Fin.last n)) hind
+      simpa only [List.ofFn_succ', List.prod_concat, Measure.mconvolutionPower_succ] using hmul
+
+end ProbabilityTheory
+
 namespace MeasureTheory.Measure
 
 /-- The sum of the coordinates of a finite product law has the corresponding convolution law. -/
@@ -110,6 +154,27 @@ theorem hasLaw_prod_ofFn_infinitePi_mconvolutionPower {α : Type*} [MeasurableSp
     simpa only [List.ofFn_succ', List.prod_concat, Fin.val_castSucc, Fin.val_last,
       mconvolutionPower_succ] using
         ProbabilityTheory.IndepFun.hasLaw_fun_mul ih (hiid.hasLaw n) hind
+
+/-- **The order of the factors does not affect the law of the product.** Under an infinite product
+of copies of a probability measure `μ` on a monoid, the product `g_{n-1} * ⋯ * g₀` of the first `n`
+coordinates in decreasing order has law `μ.mconvolutionPower n`, like the product
+`g₀ * ⋯ * g_{n-1}` in increasing order (`hasLaw_prod_ofFn_infinitePi_mconvolutionPower`). The monoid
+need not be commutative. -/
+@[to_additive
+  /-- Under an infinite product of copies of a probability measure `μ` on an additive monoid, the
+  sum `g_{n-1} + ⋯ + g₀` of the first `n` coordinates in decreasing order has law
+  `μ.convolutionPower n`, like the sum `g₀ + ⋯ + g_{n-1}` in increasing order
+  (`ProbabilityTheory.iIndepFun.hasLaw_sum_ofFn_convolutionPower`). The addition need not be
+  commutative. -/]
+theorem infinitePi_map_prod_reverse_ofFn {α : Type*} [MeasurableSpace α] [Monoid α]
+    [MeasurableMul₂ α] (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
+    (infinitePi fun _ : ℕ ↦ μ).map (fun u ↦ (List.ofFn fun i : Fin n ↦ u i).reverse.prod) =
+      μ.mconvolutionPower n := by
+  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  simp only [List.reverse_ofFn]
+  exact ((hiid.iIndepFun.precomp
+    (Fin.val_injective.comp Fin.rev_injective)).hasLaw_prod_ofFn_mconvolutionPower
+      fun i ↦ hiid.hasLaw _).map_eq
 
 variable {α : Type*} [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α]
 

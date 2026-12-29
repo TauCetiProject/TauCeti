@@ -25,7 +25,7 @@ The inner-product convention is `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩`.
 At a point with the space-form curvature identity of curvature `κ`, the squared norm
 is `2 d (d - 1) κ²` in dimension `d`.
 
-The normalization results are adapted from the formalizations in
+The normalization results and indexed inverse Gram formula are adapted from the formalizations in
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) and
 [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture).
 -/
@@ -33,7 +33,7 @@ The normalization results are adapted from the formalizations in
 public section
 
 open Bundle
-open scoped ContDiff Kronecker Manifold TensorProduct
+open scoped ContDiff InnerProductSpace Kronecker Manifold TensorProduct
 
 noncomputable section
 
@@ -139,6 +139,35 @@ theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [Decid
   simpa only [riemannCurvatureNorm, e, Module.Basis.tensorProduct_apply',
     LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul] using h
 
+/-- In a fixed basis, the squared full Riemann curvature norm is the contraction
+of two copies of the curvature coefficients with the four inverse metric factors. -/
+theorem riemannCurvatureNorm_sq_eq_sum_prod_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    let R (a : Fin 4 → ι) := cov.riemannCurvatureTensor x
+      (b (a 0)) (b (a 1)) (b (a 2)) (b (a 3))
+    cov.riemannCurvatureNorm x ^ 2 = ∑ a : Fin 4 → ι, ∑ a' : Fin 4 → ι,
+      R a * R a' * ∏ j, (Matrix.gram ℝ b)⁻¹ (a j) (a' j) := by
+  let e : (Fin 4 → ι) ≃ (ι × ι) × (ι × ι) :=
+    (Fin.appendEquiv 2 2).symm.trans (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+  rw [cov.riemannCurvatureNorm_sq_eq_sum_inv_gram x b]
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a' _
+  have he (a : Fin 4 → ι) : e a = ((a 0, a 1), (a 2, a 3)) := by
+    calc
+      e a = Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι)
+          (fun i ↦ a (Fin.castAdd 2 i), fun i ↦ a (Fin.natAdd 2 i)) :=
+        congrArg (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+          (Fin.appendEquiv_symm_apply 2 2 a)
+      _ = _ := by
+        simp only [Equiv.prodCongr_apply, finTwoArrowEquiv_apply]
+        congr
+  simp only [Matrix.kroneckerMap_apply, Fin.prod_univ_four, he]
+  ring
+
 /-- The full Riemann curvature norm controls every four-vector evaluation. -/
 theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :
     |cov.riemannCurvatureTensor x u v w z| ≤
@@ -147,6 +176,17 @@ theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :
     ((u ⊗ₜ[ℝ] v) ⊗ₜ[ℝ] (w ⊗ₜ[ℝ] z))
   simpa only [LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul,
     Real.norm_eq_abs, TensorProduct.norm_tmul, riemannCurvatureNorm, mul_assoc] using h
+
+/-- The curvature norm bounds the inner product with any value of the curvature tensor. -/
+theorem abs_inner_curvatureTensor_le (q : M) {K : ℝ}
+    (hK : cov.riemannCurvatureNorm q ≤ K) (a u v z : TangentSpace I q) :
+    |⟪a, cov.curvatureTensor q u v z⟫_ℝ| ≤ K * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+  rw [real_inner_comm, ← riemannCurvatureTensor_apply]
+  calc
+    _ ≤ cov.riemannCurvatureNorm q * ‖u‖ * ‖v‖ * ‖z‖ * ‖a‖ :=
+      cov.abs_riemannCurvatureTensor_le q u v z a
+    _ ≤ K * ‖u‖ * ‖v‖ * ‖z‖ * ‖a‖ := by gcongr
+    _ = _ := by ring
 
 /-- A uniform bound `C` on orthonormal coefficients bounds the full norm by `n² C`, where
 `n` is the dimension of the tangent space. -/
@@ -221,15 +261,9 @@ variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 set when the tangent metric is continuous. -/
 theorem exists_riemannCurvatureNorm_le_of_isCompact {K : Set M} (hK : IsCompact K) :
     ∃ C > 0, ∀ x ∈ K, cov.riemannCurvatureNorm x ≤ C := by
-  obtain ⟨C, hC⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact
+  obtain ⟨C, hC0, hC⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact
     (I := I) (F := E) (V := TangentSpace I) hK
-  refine ⟨(Module.finrank ℝ E : ℝ) ^ 2 * max C 0 + 1, by positivity, ?_⟩
-  intro x hx
-  have hbound := cov.riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le x
-    (hC x hx)
-  have hmax : (Module.finrank ℝ E : ℝ) ^ 2 * C ≤
-      (Module.finrank ℝ E : ℝ) ^ 2 * max C 0 :=
-    mul_le_mul_of_nonneg_left (le_max_left _ _) (sq_nonneg _)
-  linarith
+  refine ⟨(Module.finrank ℝ E : ℝ) ^ 2 * C + 1, by positivity, fun x hx ↦ ?_⟩
+  linarith [cov.riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le x (hC x hx)]
 
 end CovariantDerivative

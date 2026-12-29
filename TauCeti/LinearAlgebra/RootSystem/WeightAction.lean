@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
@@ -25,10 +26,12 @@ arise, for finitely many roots.
   roots `± (1, 0)`, the shear `(x, y) ↦ (x + y, y)` fixes the roots and moves the coroots. It is
   enough if `g` also normalizes a finite group containing the reflections
   (`RootPairing.mem_range_weightHom_of_conj_mem`). For the root datum of a reductive group with
-  respect to a maximal torus, the Weyl group is such a group.
+  respect to a maximal torus, the Weyl group is such a group. It acts on the characters of the
+  torus, so the finite group is allowed to live in any group containing the linear automorphisms.
 
 A group acting on the weight space by such automorphisms acts on the root pairing
-(`RootPairing.autOfWeightAction`).
+(`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
+representation on the weight space (`RootPairing.weightRepresentation`).
 
 ## References
 
@@ -125,11 +128,15 @@ theorem mem_range_weightHom_iff_forall_reflection [IsAddTorsionFree R]
 
 /-- **Preserving the roots is enough for automorphisms normalizing a finite group that contains the
 reflections.** Conjugating the reflection in a root gives the reflection of the finite group in the
-image root, and a finite group contains only one. -/
-theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R]
-    (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hW : ∀ i, P.reflection i ∈ W) {g : M ≃ₗ[R] M}
-    (hg : ∀ w ∈ W, g * w * g⁻¹ ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
+image root, and a finite group contains only one. The finite group `W` is a subgroup of any group
+`G` into which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
+identified with `M`. -/
+theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R] {G : Type*} [Group G]
+    {φ : (M ≃ₗ[R] M) →* G} (hφ : Function.Injective φ) (W : Subgroup G) [Finite W]
+    (hW : ∀ i, φ (P.reflection i) ∈ W) {g : M ≃ₗ[R] M}
+    (hg : ∀ w, φ w ∈ W → φ (g * w * g⁻¹) ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
     g ∈ (Equiv.weightHom P).range := by
+  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
   refine mem_range_weightHom_iff.mpr fun i ↦ ?_
   obtain ⟨j, hj⟩ := hroot i
   refine ⟨j, hj.symm, fun x ↦ ?_⟩
@@ -143,7 +150,7 @@ theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R]
     ext y
     obtain ⟨y, rfl⟩ := g.surjective y
     simp [f, hginv, reflection_apply, Module.reflection_apply, hj]
-  have h := Dual.eq_of_reflection_mem W (P.coroot_root_two j) hf (hW j)
+  have h := Dual.eq_of_reflection_mem (W.comap φ) (P.coroot_root_two j) hf (hW j)
     (hfW ▸ hg _ (hW i))
   simpa [f, hginv] using LinearMap.congr_fun h (g x)
 
@@ -180,5 +187,37 @@ theorem autOfWeightAction_smul (γ : Γ) (x : M) : autOfWeightAction ρ hρ γ �
   LinearEquiv.congr_fun (weightHom_autOfWeightAction ρ hρ γ) x
 
 end Action
+
+section Representation
+
+variable (P) {Γ Γ' : Type*} [Monoid Γ] [Monoid Γ'] (μ : Γ →* P.Aut)
+
+/-- The representation on weights attached to an action on a root pairing. -/
+noncomputable def weightRepresentation : Representation R Γ M :=
+  (Representation.ofDistribMulAction R P.Aut M).comp μ
+
+@[simp]
+theorem weightRepresentation_apply (σ : Γ) (x : M) :
+    P.weightRepresentation μ σ x = μ σ • x :=
+  (rfl)
+
+/-- The action on weights permutes the roots via the permutation on indices. -/
+theorem weightRepresentation_root (σ : Γ) (i : ι) :
+    P.weightRepresentation μ σ (P.root i) = P.root ((μ σ).indexEquiv i) := by
+  rw [weightRepresentation_apply, Equiv.root_indexEquiv_eq_smul]
+
+/-- The weight representation of an action restricted along `f` is the restricted
+representation. -/
+@[simp]
+theorem weightRepresentation_comp (f : Γ' →* Γ) :
+    P.weightRepresentation (μ.comp f) = (P.weightRepresentation μ).comp f :=
+  (rfl)
+
+/-- The weight representation of the trivial action is trivial. -/
+instance isTrivial_weightRepresentation_one :
+    (P.weightRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun x ↦ by simp
+
+end Representation
 
 end RootPairing

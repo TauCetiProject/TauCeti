@@ -45,6 +45,8 @@ moments are dominated by those of a measure for which it is finite.
   `e^{a|X|}` puts `(-a, a)` inside the exponential-integrability domain.
 * `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
   by `g + b` for some `g` with `exp ∘ g` integrable;
+* `TauCeti.integrable_exp_of_ae_abs_le` — under a finite measure, `exp ∘ f` is integrable when `f`
+  is bounded a.e.;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
   moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
@@ -53,6 +55,8 @@ moments are dominated by those of a measure for which it is finite.
   `TauCeti.mgf_le_exp_mul_integral_exp_mul_sq` — a square-exponential moment `∫ e^{a X²}`,
   `a > 0`, of an a.e.-measurable `X` gives exponential moments at every rate, with
   `mgf X μ t ≤ e^{t² / (4a)} ∫ e^{a X²}`;
+* `TauCeti.ae_eq_zero_of_forall_mgf_le` — a statistic whose moment-generating function is finite and
+  bounded on all of `ℝ` vanishes almost everywhere;
 * `TauCeti.not_integrable_exp_mul_of_not_integrable_rpow` and
   `TauCeti.not_integrable_exp_mul_of_not_integrable_pow` — no positive rate is integrable once a
   real, respectively natural, moment of `X` fails to exist;
@@ -145,6 +149,13 @@ theorem integrable_exp_of_ae_le_add {f g : Ω → ℝ} (hf : AEMeasurable f μ)
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
   exact Real.exp_le_exp.mpr (by linarith)
 
+/-- Under a finite measure `exp ∘ f` is integrable when `f` is a.e.-measurable and bounded a.e. This
+is `ProbabilityTheory.integrable_exp_mul_of_mem_Icc` at rate `1`. -/
+theorem integrable_exp_of_ae_abs_le [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : AEMeasurable f μ) {C : ℝ}
+    (hC : ∀ᵐ ω ∂μ, |f ω| ≤ C) : Integrable (fun ω ↦ Real.exp (f ω)) μ := by
+  simpa only [one_mul] using
+    integrable_exp_mul_of_mem_Icc (t := 1) hf (hC.mono fun ω hω ↦ abs_le.1 hω)
+
 /-- A statistic bounded below with an integrable exponential at a nonnegative rate lives on a
 finite measure: the exponential is bounded below by a positive constant. -/
 theorem isFiniteMeasure_of_integrable_exp_mul {b t : ℝ} (hb : ∀ᵐ ω ∂μ, b ≤ X ω)
@@ -175,6 +186,33 @@ theorem mgf_le_exp_mul_integral_exp_mul_sq {a : ℝ} (ha : 0 < a)
   have hsq : t ^ 2 / (4 * a) = a⁻¹ * (t / 2) ^ 2 := by field_simp; ring
   simp only [← Real.exp_add, hsq]
   exact Real.exp_le_exp.mpr (by linarith [two_mul_le_add_mul_sq (a := X ω) (b := t / 2) ha])
+
+/-- **A statistic with a bounded moment-generating function vanishes.** If `exp (s * X)` is
+integrable and `mgf X μ s ≤ C` for every real `s`, then `X = 0` almost everywhere. Indeed
+`2 + (s X)² ≤ exp (s X) + exp (-s X)`, so `s² ∫ X² ≤ 2 C` for every `s`. -/
+theorem ae_eq_zero_of_forall_mgf_le {C : ℝ}
+    (hX : ∀ s : ℝ, Integrable (fun ω ↦ Real.exp (s * X ω)) μ) (hC : ∀ s, mgf X μ s ≤ C) :
+    X =ᵐ[μ] 0 := by
+  have hint : Integrable (fun ω ↦ X ω ^ 2) μ :=
+    integrable_pow_of_integrable_exp_mul one_ne_zero (hX 1) (hX (-1)) 2
+  have hbound (s : ℝ) : s ^ 2 * ∫ ω, X ω ^ 2 ∂μ ≤ 2 * C := by
+    calc s ^ 2 * ∫ ω, X ω ^ 2 ∂μ = ∫ ω, s ^ 2 * X ω ^ 2 ∂μ := (integral_const_mul _ _).symm
+      _ ≤ ∫ ω, (Real.exp (s * X ω) + Real.exp (-s * X ω)) ∂μ := by
+        refine integral_mono (hint.const_mul _) ((hX s).add (hX (-s))) fun ω ↦ ?_
+        have h := Real.one_add_sq_div_two_le_cosh (s * X ω)
+        rw [Real.cosh_eq, ← neg_mul] at h
+        linarith [mul_pow s (X ω) 2]
+      _ = mgf X μ s + mgf X μ (-s) := integral_add (hX s) (hX (-s))
+      _ ≤ 2 * C := by linarith [hC s, hC (-s)]
+  -- A nonnegative number `I` with `s² I ≤ 2C` for every `s` is zero.
+  have hzero : ∫ ω, X ω ^ 2 ∂μ = 0 := by
+    refine le_antisymm ?_ (integral_nonneg fun ω ↦ sq_nonneg (X ω))
+    by_contra! hI
+    obtain ⟨n, hn⟩ := exists_nat_gt (2 * C / ∫ ω, X ω ^ 2 ∂μ)
+    rw [div_lt_iff₀ hI] at hn
+    nlinarith [hbound (n + 1), mul_nonneg (by positivity : (0 : ℝ) ≤ n ^ 2 + n + 1) hI.le]
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg (X ω)) hint).1 hzero] with ω hω
+  simpa using hω
 
 /-- **A statistic bounded below whose moment of order `q` is infinite has no positive exponential
 moment.** The nonpositive rates cost nothing here, so a positive rate would give exponential

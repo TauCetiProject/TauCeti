@@ -37,6 +37,8 @@ block is `1`, matching the single block of `𝔽₂[C₂]`.
   idempotents of `O[G]` onto those of `k[G]`.
 * `TauCeti.isBlockIdempotent_centerMapRingHom_iff`: a central idempotent of `O[G]` is a block
   idempotent exactly when its reduction is.
+* `TauCeti.IsBlockIdempotent.centerMapRingHom_residue`: over a Henselian local ring `O`, the
+  reduction of a block idempotent of `O[G]` to the residue field is a block idempotent.
 * `TauCeti.bijOn_centerMapRingHom_isBlockIdempotent`: reduction is a bijection from the block
   idempotents of `O[G]` onto those of `k[G]`.
 * `TauCeti.existsUnique_blockIdempotent_map_residue`: over a Henselian local ring `O`, every block
@@ -78,6 +80,15 @@ theorem isBlockIdempotent_centerMapRingHom_iff (hπ : Function.Surjective π)
     IsBlockIdempotent (centerMapRingHom G π b) ↔ IsBlockIdempotent b :=
   isPrimitiveIdempotent_map_iff_of_bijOn (centerMapRingHom G π)
     (bijOn_centerMapRingHom_isIdempotentElem I hπ hker) hb
+
+/-- **Blocks reduce to blocks.** For a Henselian local ring `O` with residue field `k`, the
+reduction of a block idempotent of `O[G]` is a block idempotent of `k[G]`. -/
+theorem IsBlockIdempotent.centerMapRingHom_residue [IsLocalRing O]
+    [HenselianRing O (IsLocalRing.maximalIdeal O)]
+    {b : Subalgebra.center O (MonoidAlgebra O G)} (hb : IsBlockIdempotent b) :
+    IsBlockIdempotent (centerMapRingHom G (IsLocalRing.residue O) b) :=
+  (isBlockIdempotent_centerMapRingHom_iff (IsLocalRing.maximalIdeal O)
+    IsLocalRing.residue_surjective IsLocalRing.ker_residue hb.isIdempotentElem).2 hb
 
 /-- **Blocks of `O[G]` and of `k[G]` correspond.** If `O` is Henselian along `I` and
 `π : O →+* k` is surjective with kernel `I`, reduction of coefficients is a bijection from the

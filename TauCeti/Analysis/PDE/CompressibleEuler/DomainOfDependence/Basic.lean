@@ -541,6 +541,14 @@ theorem futureDomainOfDependence_empty_right (κ : ℝ × E → ℝ × E) (D : S
   obtain ⟨t, -, ht⟩ := h J x hx hinext
   exact ht
 
+/-- A point which depends on a subset of the slice at the time `t₀` is not before this time. -/
+theorem le_fst_of_mem_futureDomainOfDependence {t₀ : ℝ} (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) : t₀ ≤ p.1 := by
+  obtain ⟨J, x, -, -, hx, hinext⟩ :=
+    (isPastCausalCurve_singleton κ (futureDomainOfDependence_subset hp)).exists_isPastInextendible
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
+  exact (hS htS).1.symm.trans_le (hx.isGreatest.2 ht)
+
 /-- **Curves leaving `D` are past-inextendible.** A past causal curve in `D` over a half-open
 interval `(a, p.1]`, whose limit point at the time `a` is not in `D`, is past-inextendible. -/
 theorem IsPastCausalCurve.isPastInextendible_of_notMem {a : ℝ}

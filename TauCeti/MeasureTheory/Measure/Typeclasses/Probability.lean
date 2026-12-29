@@ -30,10 +30,13 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 
 ## Main results
 
-* `MeasureTheory.Measure.one_sub_measure_compl_le`
+* `MeasureTheory.Measure.one_sub_measure_compl_le` and its real-valued form
+  `MeasureTheory.Measure.one_sub_measureReal_compl_le`
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
+* `MeasureTheory.eventually_isProbabilityMeasure_of_tendsto_measureReal_univ`: measures that are
+  zero or probability measures and whose masses converge to `1` are eventually probability measures.
 * `MeasureTheory.Measure.ext_of_singleton_of_ne`: on a countable space, probability measures that
   agree on all singletons but one are equal.
 * `MeasureTheory.Measure.measure_mem_eq_of_forall_eq_some`: two partially defined random variables
@@ -62,6 +65,18 @@ theorem not_isProbabilityMeasure_zero {α : Type*} [MeasurableSpace α] :
     ¬ IsProbabilityMeasure (0 : Measure α) :=
   fun _ ↦ IsProbabilityMeasure.ne_zero (0 : Measure α) rfl
 
+open Filter Topology in
+/-- If measures that are each zero or a probability measure have total masses converging to `1`,
+they are eventually probability measures. -/
+theorem eventually_isProbabilityMeasure_of_tendsto_measureReal_univ {ι : Type*} {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)]
+    (h : Tendsto (fun i ↦ (μ i).real Set.univ) l (𝓝 1)) :
+    ∀ᶠ i in l, IsProbabilityMeasure (μ i) := by
+  filter_upwards [h.eventually_ne one_ne_zero] with i hi
+  refine (eq_zero_or_isProbabilityMeasure (μ i)).resolve_left fun h0 ↦ hi ?_
+  rw [h0, measureReal_zero_apply]
+
 end MeasureTheory
 
 namespace MeasureTheory.Measure
@@ -76,6 +91,14 @@ on `s`: this is `μ univ ≤ μ s + μ sᶜ` (`MeasureTheory.measure_univ_le_add
 theorem one_sub_measure_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ sᶜ ≤ μ s :=
   tsub_le_iff_right.mpr (by simpa using measure_univ_le_add_compl (μ := μ) s)
+
+/-- For a probability measure, `1 - μ.real sᶜ ≤ μ.real s`, with no measurability assumption on
+`s`: the real-valued form of `MeasureTheory.Measure.one_sub_measure_compl_le`. -/
+theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ.real sᶜ ≤ μ.real s := by
+  have h := measureReal_union_le (μ := μ) s sᶜ
+  rw [Set.union_compl_self, probReal_univ] at h
+  linarith
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/

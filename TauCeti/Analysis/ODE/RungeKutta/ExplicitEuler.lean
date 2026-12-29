@@ -160,12 +160,15 @@ theorem exists_forall_explicitEuler_error_le (hy : IsIntegralCurveOn y f (Icc a 
     (hL : ∀ t ∈ Icc a b, LipschitzWith L (f t)) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ (h : ℕ → ℝ) (N : ℕ), (∀ k < N, 0 ≤ h k ∧ h k ≤ δ) → meshNode a h N ≤ b →
       ∀ n ≤ N, ‖y (meshNode a h n) - oneStepSeq (explicitEuler.increment f) a h (y a) n‖ ≤ ε := by
-  refine exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le (h₀ := 1) (L := L)
-    zero_lt_one (fun t s ht hs _ hts ↦ ?_) (fun τ hτ ↦ ?_) hε
-  · simpa only [explicitEuler_increment] using hL t ⟨ht, (le_add_of_nonneg_right hs).trans hts⟩
-  · apply exists_forall_norm_oneStepDefect_le_of_consistent (h₀ := 1) zero_lt_one hy _ _ hτ
-    · simpa only [explicitEuler_increment, Function.comp_def] using
-        hvel.comp continuousOn_fst mapsTo_fst_prod
-    · simp
+  obtain ⟨δ, hδ, h⟩ := exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le
+    (Φ := explicitEuler.increment f) (y := y) (a := a) (b := b) (h₀ := 1) (L := L) zero_lt_one
+    (fun t s ht hs _ hts ↦ by
+      simpa only [explicitEuler_increment] using hL t ⟨ht, (le_add_of_nonneg_right hs).trans hts⟩)
+    (fun τ hτ ↦ by
+      apply exists_forall_norm_oneStepDefect_le_of_consistent (h₀ := 1) zero_lt_one hy _ _ hτ
+      · simpa only [explicitEuler_increment, Function.comp_def] using
+          hvel.comp continuousOn_fst mapsTo_fst_prod
+      · simp) hε
+  exact ⟨δ, hδ, fun s N ↦ h (y a) s N (by simpa using hδ.le)⟩
 
 end TauCeti

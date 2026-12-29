@@ -18,7 +18,7 @@ A dependent family of random variables is independent if all but at most one coo
 almost surely constant; no measurability assumption or restriction on the index type is needed
 (`TauCeti.Probability.iIndepFun_of_ae_eq_const_outside_subsingleton`).
 
-Under a zero or probability measure `P`, a random variable `Z` is independent of a sub-σ-algebra `m`
+Under a zero or probability measure `P`, a random variable `Z` is independent of a σ-algebra `m`
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
@@ -71,6 +71,10 @@ independence hypothesis already makes `μ` a probability measure. For rows of in
 variables of length at most `N`, the measure that some row has at least `q` entries of norm above
 `R` is at most `card ι * N ^ q * τ ^ q`, where `τ` bounds each entry tail
 (`TauCeti.Probability.measure_exists_le_card_filter_lt_norm_le`).
+
+If each event `B k` is independent of the event `{σ = k}`, where `σ` is a random index with
+countably many values, then the event `B σ` is at most as likely as the most likely of the `B k`
+(`TauCeti.Probability.measure_mem_le_of_indepSet`).
 -/
 
 public section
@@ -120,6 +124,36 @@ theorem measure_exists_le_card_filter_mem_le {κ : ι → Type*} [Fintype ι]
     (measure_inter_exists_le_card_filter_mem_le univ E q fun i S hS ↦ by
       rw [univ_inter, (hE i).meas_biInter, ← hS, ← Finset.prod_const]
       exact Finset.prod_le_prod fun j _ ↦ hp i j)
+
+/-- **An event chosen at random, independently of the choice.** Let `σ` be a random index in a
+countable type such that every event `{σ = k}` is measurable. For every value `k` of `σ`, let
+the event `B k` be independent of `{σ = k}` and have measure at most `η`. Then the event
+`ω ∈ B (σ ω)` has measure at most `η`. The sets `B k` need not be measurable. -/
+theorem measure_mem_le_of_indepSet {κ : Type*} [Countable κ] {σ : Ω → κ}
+    (hσ : ∀ k, MeasurableSet (σ ⁻¹' {k})) {B : κ → Set Ω} {η : ℝ≥0∞}
+    (hind : ∀ k ∈ range σ, IndepSet (B k) (σ ⁻¹' {k}) μ) (hB : ∀ k ∈ range σ, μ (B k) ≤ η) :
+    μ {ω | ω ∈ B (σ ω)} ≤ η := by
+  let S : ℝ≥0∞ := ⨆ k ∈ range σ, μ (B k)
+  -- Independence makes the total mass act as `1` on `S`.
+  have hS : S * μ univ = S := by
+    simp only [S, ENNReal.iSup_mul]
+    refine iSup_congr fun k ↦ iSup_congr fun hk ↦ ?_
+    simpa using ((Indep_iff _ _ _).1 (hind k hk) (B k) univ
+      (MeasurableSpace.measurableSet_generateFrom rfl) .univ).symm
+  calc μ {ω | ω ∈ B (σ ω)} ≤ μ (⋃ k, B k ∩ σ ⁻¹' {k}) :=
+        measure_mono fun ω hω ↦ mem_iUnion.2 ⟨σ ω, hω, rfl⟩
+    _ ≤ ∑' k, μ (B k ∩ σ ⁻¹' {k}) := measure_iUnion_le _
+    _ ≤ ∑' k, S * μ (σ ⁻¹' {k}) := by
+        refine tsum_le_tsum fun k ↦ ?_
+        by_cases hk : k ∈ range σ
+        · rw [(hind k hk).measure_inter_eq_mul]
+          gcongr
+          exact le_iSup₂_of_le k hk le_rfl
+        · simp [preimage_singleton_eq_empty.2 hk]
+    _ = S * μ univ := by
+        rw [ENNReal.tsum_mul_left, ← tsum_univ,
+          tsum_measure_preimage_singleton countable_univ fun k _ ↦ hσ k, preimage_univ]
+    _ ≤ η := hS.trans_le (iSup₂_le hB)
 
 variable [IsProbabilityMeasure μ]
 
@@ -193,12 +227,12 @@ open Set
 
 variable {Ω β : Type*} [MeasurableSpace β]
 
-/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a
-sub-σ-algebra `m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z`
-in the ambient σ-algebra is not required beyond the almost-everywhere measurability carried by
-`HasLaw`. -/
+/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a σ-algebra
+`m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z` in the ambient
+σ-algebra is not required beyond the almost-everywhere measurability carried by `HasLaw`, and `m`
+need not be contained in the ambient σ-algebra. -/
 theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} (hm : m ≤ mΩ)
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β}
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P A • ν) (P.restrict A)) :
     Indep (.comap Z inferInstance) m P := by
   rcases eq_zero_or_isProbabilityMeasure P with rfl | hP
@@ -208,7 +242,8 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
   rintro _ A ⟨C, hC, rfl⟩ hA
   have hZA := h A hA
   calc
-    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) := (Measure.restrict_apply' (hm A hA)).symm
+    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) :=
+      (Measure.restrict_apply₀ (hZA.aemeasurable.nullMeasurableSet_preimage hC)).symm
     _ = Measure.map Z (P.restrict A) C :=
       (Measure.map_apply_of_aemeasurable hZA.aemeasurable hC).symm
     _ = (P A • ν) C := by rw [hZA.map_eq]
@@ -216,7 +251,7 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
     _ = Measure.map Z P C * P A := by rw [hZ.map_eq]
     _ = P (Z ⁻¹' C) * P A := by rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable hC]
 
-/-- If `Z` is independent of a sub-σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
+/-- If `Z` is independent of a σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
 an event `A` of `m` gives `Z` the law `P A • ν`. This is the converse of
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict`, for an arbitrary measure `P`. -/
 theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : Measure β}
@@ -232,12 +267,12 @@ theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν 
 
 /-- Under a zero or probability measure, restricted scalar-multiple laws on `A ∩ F` for every
 `m`-event `A` and an almost-surely holding event `F` imply that `Z` is independent of `m`. -/
-theorem indep_comap_of_forall_hasLaw_restrict_inter {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω} (hm : m ≤ mΩ)
+theorem indep_comap_of_forall_hasLaw_restrict_inter {m _ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω}
     (hF : ∀ᵐ ω ∂P, ω ∈ F)
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P (A ∩ F) • ν) (P.restrict (A ∩ F))) :
     Indep (.comap Z inferInstance) m P :=
-  indep_comap_of_forall_hasLaw_restrict hm fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
+  indep_comap_of_forall_hasLaw_restrict fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
 
 /-- Every independent, identically distributed family of random variables admits a measurable
 version agreeing almost everywhere at each index, preserving independence, identical distribution
