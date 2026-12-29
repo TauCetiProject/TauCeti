@@ -70,20 +70,16 @@ theorem integral_reducedTree_rootDegree {s t : ℝ} (hs : |s| ≤ 1) (ht : |t| �
         ∂bgwLaw ν =
       pgf id ν (ν.extinctionProb * s + (1 - ν.extinctionProb) * t) := by
   classical
-  set g : LocallyFiniteTree → ℝ := fun T ↦ if T.IsFinite then s else t
+  let g : LocallyFiniteTree → ℝ := {T | T.IsFinite}.piecewise (fun _ ↦ s) fun _ ↦ t
   have hF := measurableSet_setOf_isFinite
-  have hg : Measurable g := measurable_const.ite hF measurable_const
+  have hg : Measurable g := measurable_const.piecewise hF measurable_const
   have hg1 (T : LocallyFiniteTree) : ‖g T‖ ≤ 1 := by
-    simp only [g]
+    simp only [g, Set.piecewise]
     split_ifs <;> assumption
   have hgint : ∫ T, g T ∂bgwLaw ν = ν.extinctionProb * s + (1 - ν.extinctionProb) * t := by
-    have h := integral_add_compl hF (Integrable.of_bound hg.aestronglyMeasurable 1
-      (ae_of_all (bgwLaw ν) hg1))
-    have hFs : Set.EqOn g (fun _ ↦ s) {T | T.IsFinite} := fun T (hT : T.IsFinite) ↦ by simp [g, hT]
-    have hFt : Set.EqOn g (fun _ ↦ t) {T | T.IsFinite}ᶜ :=
-      fun T (hT : ¬T.IsFinite) ↦ by simp [g, hT]
-    rw [← h, setIntegral_congr_fun hF hFs, setIntegral_congr_fun hF.compl hFt, setIntegral_const,
-      setIntegral_const, probReal_compl_eq_one_sub hF, bgwLaw_isFinite, smul_eq_mul, smul_eq_mul]
+    rw [integral_piecewise hF (integrableOn_const (measure_ne_top _ _))
+      (integrableOn_const (measure_ne_top _ _))]
+    simp only [setIntegral_const, probReal_compl_eq_one_sub hF, bgwLaw_isFinite, smul_eq_mul]
   have habs : |∫ T, g T ∂bgwLaw ν| ≤ 1 := by
     simpa using norm_integral_le_of_norm_le_const (ae_of_all (bgwLaw ν) hg1)
   simp_rw [← prod_child_ite_isFinite]

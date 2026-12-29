@@ -51,13 +51,6 @@ namespace TauCeti.LocallyFiniteTree
 
 variable {T : LocallyFiniteTree}
 
-/-- A word has infinitely many descendants in `T` exactly when it is a vertex of `T` and the subtree
-at this vertex is infinite. -/
-theorem infinite_setOf_isVertex_append_iff {x : List ℕ} :
-    {y | T.IsVertex (x ++ y)}.Infinite ↔ T.IsVertex x ∧ ¬(x.foldl child T).IsFinite := by
-  rw [isFinite_iff, Set.not_finite]
-  by_cases hx : T.IsVertex x <;> simp [isVertex_append_iff_foldl_child, hx]
-
 variable (T) in
 /-- The *reduced tree* of `T`: the root and the vertices with infinitely many descendants, the
 children of each vertex being renumbered in increasing order. If `T` is finite, it is the one-vertex
@@ -105,21 +98,25 @@ theorem rootDegree_reducedTree_le : T.reducedTree.rootDegree ≤ T.rootDegree :=
     isFinite_iff_forall_child]
   simp only [not_not]
 
+/-- A child `[l]` of the root of the reduced tree comes from the `l`-th child of the root of `T`
+with infinitely many descendants: the index of the latter is that of a child of the root of `T`, and
+the subtree there is infinite. -/
+theorem getD_keptChildren_setOf_infinite_nil {l : ℕ} (hl : T.reducedTree.IsVertex [l]) :
+    let i := (T.keptChildren {x | {y | T.IsVertex (x ++ y)}.Infinite} []).getD (l - 1) 0
+    i ∈ Finset.Icc 1 T.rootDegree ∧ ¬(T.child i).IsFinite := by
+  rw [isVertex_singleton, reducedTree_def, rootDegree_keptTree] at hl
+  rw [List.getD_eq_getElem _ _ (by omega)]
+  exact mem_keptChildren_setOf_infinite_nil_iff.1 (List.getElem_mem _)
+
 /-- The subtree of the reduced tree at the child `[l]` of its root is the reduced tree of the
 subtree of `T` at the `l`-th child of the root with infinitely many descendants, whose index is `i`
-(see `mem_keptChildren_setOf_infinite_nil_iff`). -/
+(see `getD_keptChildren_setOf_infinite_nil`). -/
 theorem child_reducedTree {l : ℕ} (hl : T.reducedTree.IsVertex [l]) :
     let i := (T.keptChildren {x | {y | T.IsVertex (x ++ y)}.Infinite} []).getD (l - 1) 0
     T.reducedTree.child l = (T.child i).reducedTree := by
   intro i
+  have hi := Finset.mem_Icc.1 (getD_keptChildren_setOf_infinite_nil hl).1
   rw [reducedTree_def] at hl ⊢
-  have hl' := isVertex_singleton.1 hl
-  rw [rootDegree_keptTree] at hl'
-  have hi : i ∈ T.keptChildren {x | {y | T.IsVertex (x ++ y)}.Infinite} [] := by
-    simp only [i]
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    exact List.getElem_mem _
-  have hi := Finset.mem_Icc.1 (mem_keptChildren_setOf_infinite_nil_iff.1 hi).1
   rw [child_keptTree _ _ hl, reducedTree_def]
   congr 1
   ext x
@@ -146,11 +143,8 @@ theorem val_reducedTree_ne_zero (hT : ¬T.IsFinite) {u : List ℕ} (hu : T.reduc
   | cons l u ih =>
     have hl : T.reducedTree.IsVertex [l] := hu.of_append (v := u)
     rw [← val_child_apply, child_reducedTree hl]
-    refine ih ?_ (by rw [← child_reducedTree hl]; exact (isVertex_cons.1 hu).2.2)
-    have hl' := isVertex_singleton.1 hl
-    rw [reducedTree_def, rootDegree_keptTree] at hl'
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    exact (mem_keptChildren_setOf_infinite_nil_iff.1 (List.getElem_mem _)).2
+    exact ih (getD_keptChildren_setOf_infinite_nil hl).2
+      (by rw [← child_reducedTree hl]; exact (isVertex_cons.1 hu).2.2)
 
 /-- The reduced tree is finite exactly when the tree is finite. -/
 @[simp] theorem isFinite_reducedTree_iff : T.reducedTree.IsFinite ↔ T.IsFinite := by

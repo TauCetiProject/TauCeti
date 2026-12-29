@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict.Partition
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -249,8 +250,7 @@ theorem integral_prod_child (hμ : μ.IsBGW ν) {𝕜 : Type*} [RCLike 𝕜] {g 
     simp
   -- on the event that the root has `k` children, the subtrees are independent
   have hrestrict : μ.restrict (rootDegree ⁻¹' {k}) = ν {k} • μ[|rootDegree ⁻¹' {k}] := by
-    rw [ProbabilityTheory.cond, hroot, smul_smul, ENNReal.mul_inv_cancel hν
-      (hroot ▸ measure_ne_top μ _), one_smul]
+    rw [← measure_smul_cond (measure_ne_top μ _), hroot]
   rw [hrestrict, integral_smul_measure, ← measureReal_def, RCLike.real_smul_eq_coe_mul,
     ← integral_map (φ := fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1))
       (f := fun x ↦ ∏ i, g (x i)) (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop)),

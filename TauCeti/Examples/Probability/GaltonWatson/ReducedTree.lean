@@ -78,9 +78,8 @@ example :
     have hfin {c : ℝ≥0∞} (hc : c ≠ ∞) (n : ℕ) : (c • binomial n p) {k} ≠ ∞ :=
       ENNReal.mul_ne_top hc (measure_ne_top _ _)
     have h4 : (4 : ℝ≥0∞)⁻¹ ≠ ∞ := by simp
-    rw [offspringLaw_def, thinLaw_add, thinLaw_add, thinLaw_smul, thinLaw_smul, thinLaw_smul,
-      thinLaw_dirac, thinLaw_dirac, thinLaw_dirac,
-      measureReal_add_apply (ENNReal.add_ne_top.2 ⟨hfin h4 0, hfin h4 1⟩) (hfin (by simp) 2),
+    simp only [offspringLaw_def, thinLaw_add, thinLaw_smul, thinLaw_dirac]
+    rw [measureReal_add_apply (ENNReal.add_ne_top.2 ⟨hfin h4 0, hfin h4 1⟩) (hfin (by simp) 2),
       measureReal_add_apply (hfin h4 0) (hfin h4 1)]
     simp
   refine ⟨?_, ?_, ?_⟩ <;>
