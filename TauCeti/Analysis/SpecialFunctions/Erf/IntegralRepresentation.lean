@@ -288,20 +288,20 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
 
 /-- `|erfc z| ≤ 1` in the closed sector `|ph z| ≤ π/4`. -/
 theorem Complex.norm_erfc_le_one {z : ℂ} (hz : |z.im| ≤ z.re) : ‖Complex.erfc z‖ ≤ 1 := by
-  have hre : 0 ≤ (z ^ 2).re := by
-    simpa only [sq, mul_re, sub_nonneg] using sq_le_sq.2 (hz.trans (le_abs_self _))
-  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1)‖ ≤ π / 2 :=
-    (norm_integral_le_of_norm_le integrable_inv_one_add_sq.integrableOn
-      (.of_forall (norm_cexp_neg_mul_sq_div_sq_add_one_le hre))).trans_eq
-        (by simp [integral_Ioi_inv_one_add_sq])
-  have hexp : ‖cexp (-z ^ 2)‖ ≤ 1 := by
-    rw [Complex.norm_exp, neg_re]
-    exact Real.exp_le_one_iff.2 (neg_nonpos.2 hre)
-  calc ‖Complex.erfc z‖ ≤ 2 / π * 1 * (π / 2) := by
-        rw [Complex.erfc_eq_mul_integral hz, norm_mul, norm_mul, norm_div, norm_real, norm_ofNat,
-          Real.norm_of_nonneg Real.pi_pos.le]
-        gcongr
-    _ = 1 := by field_simp
+  have hre : 0 ≤ (z * √2).re := by
+    rw [re_mul_ofReal]
+    exact mul_nonneg ((abs_nonneg _).trans hz) (Real.sqrt_nonneg 2)
+  have hexp : Real.exp (((z * √2).im ^ 2 - (z * √2).re ^ 2) / 2) ≤ 1 := by
+    rw [Real.exp_le_one_iff, im_mul_ofReal, re_mul_ofReal, mul_pow, mul_pow]
+    have hsq : z.im ^ 2 ≤ z.re ^ 2 := sq_le_sq.2 (hz.trans (le_abs_self _))
+    have h2 : z.im ^ 2 * √2 ^ 2 ≤ z.re ^ 2 * √2 ^ 2 := by gcongr
+    linarith
+  have hc : 0 < √(π / 2) := by positivity
+  have h := norm_repeatedGaussianIntegral_le 0 hre
+  rw [repeatedGaussianIntegral_zero_eq_erfc, repeatedGaussianIntegral_zero_zero, ofReal_re,
+    mul_div_cancel_right₀ z (Complex.ofReal_sqrt_ne_zero two_pos), norm_mul, norm_real,
+    Real.norm_of_nonneg hc.le, mul_comm] at h
+  exact (le_of_mul_le_mul_right h hc).trans hexp
 
 /-- **The scaled form of DLMF 7.7.1**: for real `x > 0` and `|ph w| ≤ π/4`, written as
 `|Im w| ≤ Re w`, `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)`. -/

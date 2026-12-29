@@ -449,13 +449,20 @@ theorem abs_arg_lt_three_mul_pi_div_four_iff {z : ℂ} (hz : z ≠ 0) :
   · have hcos : Real.cos (3 * π / 4) = -(√2 / 2) := by
       rw [← Real.cos_pi_div_four, ← Real.cos_pi_sub]
       ring_nf
-    -- both sides say that `2 (Re z)² < ‖z‖²`
-    rw [← Real.strictAntiOn_cos.lt_iff_gt ⟨by positivity, by linarith [Real.pi_pos]⟩
-      ⟨abs_nonneg _, abs_arg_le_pi z⟩, hcos, Real.cos_abs, cos_arg hz,
-      lt_div_iff₀ (norm_pos_iff.2 hz), neg_mul, neg_lt,
-      ← sq_lt_sq₀ (neg_nonneg.2 hre.le) (by positivity),
-      ← sq_lt_sq₀ (neg_nonneg.2 hre.le) (abs_nonneg _), sq_abs, mul_pow, div_pow,
-      Real.sq_sqrt zero_le_two, Complex.sq_norm, normSq_apply]
+    have hre' : 0 ≤ -z.re := neg_nonneg.2 hre.le
+    have hcmp : |arg z| < 3 * π / 4 ↔ -z.re < √2 / 2 * ‖z‖ := by
+      rw [← Real.strictAntiOn_cos.lt_iff_gt ⟨by positivity, by linarith [Real.pi_pos]⟩
+        ⟨abs_nonneg _, abs_arg_le_pi z⟩, hcos, Real.cos_abs, cos_arg hz,
+        lt_div_iff₀ (norm_pos_iff.2 hz), neg_mul, neg_lt]
+    have hnorm : -z.re < √2 / 2 * ‖z‖ ↔ (-z.re) ^ 2 < (√2 / 2 * ‖z‖) ^ 2 :=
+      (sq_lt_sq₀ hre' (by positivity)).symm
+    have him : -z.re < |z.im| ↔ (-z.re) ^ 2 < |z.im| ^ 2 := (sq_lt_sq₀ hre' (abs_nonneg _)).symm
+    -- both squared inequalities say that `(Re z)² < (Im z)²`
+    have hsq : (√2 / 2 * ‖z‖) ^ 2 = (z.re ^ 2 + z.im ^ 2) / 2 := by
+      simp only [mul_pow, div_pow, Real.sq_sqrt zero_le_two, Complex.sq_norm, normSq_apply]
+      ring
+    rw [hcmp, hnorm, him, hsq]
+    simp only [neg_sq, sq_abs]
     constructor <;> intro h <;> linarith
 
 /-- On the right half-plane the principal argument is an arctangent:

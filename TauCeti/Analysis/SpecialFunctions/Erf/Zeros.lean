@@ -40,7 +40,7 @@ and `TauCeti.faddeeva` (DLMF §7.13(i)–(ii)).
 * `TauCeti.Complex.erf_ofReal_eq_zero_iff`, `TauCeti.Complex.erf_I_mul_ofReal_eq_zero_iff`:
   the only zero of `erf` on the real or the imaginary axis is `0`.
 * `TauCeti.Complex.orderLE_erf`: `erf` has order at most `2`.
-* `TauCeti.Complex.infinite_setOf_erf_eq`, `TauCeti.Complex.infinite_setOf_erfc_eq`: `erf` and
+* `Complex.infinite_setOf_erf_eq`, `Complex.infinite_setOf_erfc_eq`: `erf` and
   `erfc` take every complex value infinitely often.
 * `TauCeti.Complex.erf_eq_zero_iff`, `TauCeti.Complex.infinite_erf_zeros_firstQuadrant`,
   `TauCeti.Complex.exists_erf_zero_enumeration`: the zeros of `erf` through those in the open first
@@ -64,7 +64,7 @@ constant, so `Q′ = −2z` and `P′ − 2zP = r`. This is impossible: `P ≠ 0
 
 For `erfc`, the closed right half-plane is excluded by `Re w > 0` on the closed upper half-plane and
 `w(iz) = e^{z²} erfc z`. In the sector `|Im z| ≤ −Re z`, a zero would give `erfc(−z) = 2`, but
-`|erfc ζ| ≤ 1` for `|Im ζ| ≤ Re ζ`, by the integral DLMF 7.7.1.
+`|erfc ζ| ≤ 1` for `|Im ζ| ≤ Re ζ`, by the Gaussian decay of `√(π/2) erfc(z/√2)`.
 
 ## References
 
@@ -186,7 +186,7 @@ private theorem not_forall_erf_sub_eq_polynomial_eval_mul_cexp (a : ℂ) (P Q : 
 
 /-- `erf` takes every complex value infinitely often. In particular it has infinitely many zeros,
 and neither of its two limits `±1` along the real axis is an omitted value. -/
-theorem infinite_setOf_erf_eq (a : ℂ) : {z : ℂ | erf z = a}.Infinite := fun hfin ↦ by
+theorem _root_.Complex.infinite_setOf_erf_eq (a : ℂ) : {z : ℂ | erf z = a}.Infinite := fun hfin ↦ by
   obtain ⟨P, Q, -, hPQ⟩ := (orderLE_erf.sub (orderLE_const a 2))
     |>.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros (differentiable_erf.sub_const a)
       (by simpa only [sub_eq_zero] using hfin)
@@ -194,7 +194,7 @@ theorem infinite_setOf_erf_eq (a : ℂ) : {z : ℂ | erf z = a}.Infinite := fun 
 
 /-- `erfc` takes every complex value infinitely often. In particular it has infinitely many
 zeros. -/
-theorem infinite_setOf_erfc_eq (a : ℂ) : {z : ℂ | erfc z = a}.Infinite := by
+theorem _root_.Complex.infinite_setOf_erfc_eq (a : ℂ) : {z : ℂ | erfc z = a}.Infinite := by
   simpa only [erfc_def, sub_eq_iff_eq_add, ← sub_eq_iff_eq_add', eq_comm] using
     infinite_setOf_erf_eq (1 - a)
 
