@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Algebraic.Cardinality
 import TauCeti.Topology.Separation.Cardinality
@@ -290,12 +291,10 @@ theorem topologicalTrdeg_le_iff_exists_encard_le {m : ℕ∞} :
     rw [← Algebra.adjoin_image] at this
     exact IntermediateField.isAlgebraic_adjoin_iff.mpr this
   · -- The elements algebraic over `K(s)` form a dense intermediate field, algebraic over `K(s)`.
-    set B := IntermediateField.adjoin K s
-    have hf : DenseRange ((algebraicClosure B L).val.restrictScalars K) := by
-      simpa [DenseRange, mem_algebraicClosure_iff] using hd
-    refine (topologicalTrdeg_le_of_denseRange _ hf).trans ?_
-    rw [← trdeg_add_eq K B, trdeg_eq_zero (R := B), add_zero]
-    exact (toENat.monotone' (trdeg_adjoin_le s)).trans hs
+    have hf : DenseRange (IntermediateField.algebraicClosureAdjoin K s).val := by
+      simpa [DenseRange] using hd
+    exact (topologicalTrdeg_le_of_denseRange _ hf).trans
+      ((toENat.monotone' (IntermediateField.trdeg_algebraicClosureAdjoin_le s)).trans hs)
 
 /-- Let the elements of `L` algebraic over `K(s)` be dense in `L`, and let `f : L →ₐ[K] M` be
 continuous. Then every closed algebraically closed intermediate field `F` of `M` containing
