@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.Topology.ContinuousMap.PiLp
 
 /-!
 # Domination of operators with finite-cotype range
@@ -30,6 +32,8 @@ a pointwise bound on a power sum then gives a bound on the power sum of the ambi
   tail integral.
 * `ContinuousLinearMap.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le`: domination by the
   `L^r` norms.
+* `ContinuousLinearMap.norm_toLp_le_of_cot_le`: the resulting estimate for a finite family
+  with a uniform pointwise `ℓ^r` bound.
 * `ContinuousLinearMap.eLpNorm_sum_smul_apply_le_of_cot_le`: synthesis bounds from pointwise
   moment estimates.
 
@@ -115,8 +119,47 @@ theorem exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le
 
 end Domination
 
-variable {Ω ι K : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] [Fintype ι]
-  [TopologicalSpace K] [CompactSpace K] [T2Space K] {q r : ℝ} {B : ℝ≥0∞}
+variable {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] {q : ℝ}
+
+/-- For an operator on continuous functions with a range of cotype `q`, a uniform pointwise
+`ℓ^r` bound on a finite family controls the `ℓ^r` norm of its images whenever `q < r < ∞`.
+The same estimate applies to real and complex principal ideal representations. -/
+theorem norm_toLp_le_of_cot_le (T : C(K, 𝕜) →L[𝕜] E) (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1)
+    {r : ℝ} (hq : 1 ≤ q) (hqr : q < r) (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C)
+    {ι : Type*} [Fintype ι] (f : ι → C(K, 𝕜)) {B : ℝ}
+    (hf : ∀ t, ‖WithLp.toLp (.ofReal r) (fun i ↦ f i t)‖ ≤ B) :
+    ‖WithLp.toLp (.ofReal r) (fun i ↦ T (f i))‖ ≤
+      q ^ (1 / q) * C * lorentzEmbeddingConstant q r * ‖T‖ * B := by
+  classical
+  have : Fact (1 ≤ ENNReal.ofReal r) := ⟨ENNReal.one_le_ofReal.mpr (hq.trans hqr.le)⟩
+  rcases isEmpty_or_nonempty K with hK | hK
+  · simp [Subsingleton.elim T 0, funext_iff]
+  have hB := (norm_nonneg _).trans (hf (Classical.choice hK))
+  have hL := lorentzEmbeddingConstant_pos (zero_lt_one.trans_le hq) hqr (hq.trans_lt hqr)
+  let : MeasurableSpace K := borel K
+  have : BorelSpace K := ⟨rfl⟩
+  obtain ⟨μ, hμ, -, hbound⟩ := T.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le hν hq hC
+  let : MeasurableSpace ι := ⊤
+  let F : K → PiLp (.ofReal r) (fun _ : ι ↦ 𝕜) := fun t ↦ WithLp.toLp _ (fun i ↦ f i t)
+  have hFcoe : ⇑(ContinuousMap.piLp (.ofReal r) f) = F :=
+    funext fun t ↦ ContinuousMap.piLp_apply _ f t
+  have hF : eLpNorm F (.ofReal r) μ ≤ ENNReal.ofReal B := by
+    simpa only [hFcoe, measure_univ, ENNReal.one_rpow, one_mul] using
+      eLpNorm_le_of_ae_bound (μ := μ) (p := .ofReal r) (C := B)
+        (ContinuousMap.piLp (.ofReal r) f).continuous.aestronglyMeasurable
+        (Filter.Eventually.of_forall fun t ↦ by simpa only [ContinuousMap.piLp_apply] using hf t)
+  have hb := eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (μ := Measure.count) (.ofReal r)
+    (f := fun i ↦ ‖T (f i)‖ₑ) (g := fun i ↦ eLpNorm (f i) (.ofReal r) μ) .of_discrete
+    (Filter.Eventually.of_forall fun i ↦ by simpa only [eNorm_eq_self] using hbound r hqr (f i))
+  rw [eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp,
+    eLpNorm_count_eLpNorm_eval_piLp F] at hb
+  apply (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp
+  rw [mul_right_comm _ (lorentzEmbeddingConstant q r) ‖T‖]
+  simpa (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_coe_nnreal,
+    ofReal_norm] using hb.trans (mul_le_mul' le_rfl hF)
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] [Fintype ι]
+  {r : ℝ} {B : ℝ≥0∞}
 
 /-- **Synthesis bounds for operators on `C(K, 𝕜)`.** Let `T` be a bounded operator from `C(K, 𝕜)`
 into a space of cotype `q` with constant `C`, for a probability law supported in the unit ball. If
