@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Jump.Low
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
+import TauCeti.Computability.Problem.KonigLemma
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
@@ -58,8 +59,8 @@ Theorem).
   `TauCeti.SecondOrderArithmetic.exists_low_scottSet_mem`,
   `TauCeti.SecondOrderArithmetic.exists_low_scottSet`: countable Scott sets bounded in jump, and
   low Scott sets.
-* `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_forall_not_mem`,
-  `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_not_mem`: countable cone-avoiding Scott
+* `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_forall_notMem`,
+  `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_notMem`: countable cone-avoiding Scott
   sets.
 
 ## References
@@ -181,26 +182,26 @@ theorem exists_isScottSet_mem_subset {C : Set (Set ℕ)} {A₀ : Set ℕ} (hA₀
       (encodeTree T).oracle ≤ᵀ A.oracle →
       ∃ f : ℕ → Bool, IsPath f T ∧ (pathSet f).join A ∈ C) :
     ∃ S : Set (Set ℕ), IsScottSet S ∧ S.Countable ∧ A₀ ∈ S ∧ S ⊆ C := by
-  let I : Set (Set ℕ) := {X | ∃ T : Set (List Bool), IsInfiniteBinaryTree T ∧ encodeTree T = X}
-  let Sol : Set ℕ → Set (Set ℕ) := fun X =>
-    {Y | ∃ T : Set (List Bool), encodeTree T = X ∧ ∃ f : ℕ → Bool, IsPath f T ∧ pathSet f = Y}
   obtain ⟨S, hTI, hcnt, hA₀S, hSC, hclosed⟩ :=
-    exists_isTuringIdeal_mem_subset (I := I) (Sol := Sol) hA₀ hdown
-      (fun A X hA ⟨T, hT, hTX⟩ hXA => by
-        obtain ⟨f, hf, hC⟩ := hstep hA hT (hTX ▸ hXA)
-        exact ⟨pathSet f, ⟨T, hTX, f, hf, rfl⟩, hC⟩)
+    exists_isTuringIdeal_mem_subset (P := ReverseMathematics.Problem.wkl) hA₀ hdown
+      (fun A X hA hX hXA => by
+        obtain ⟨T, hT, rfl⟩ := ReverseMathematics.Problem.mem_instances_wkl.1 hX
+        obtain ⟨f, hf, hC⟩ := hstep hA hT hXA
+        exact ⟨pathSet f, ReverseMathematics.Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hC⟩)
   refine ⟨S, ⟨hTI, fun {T} hT hTS => ?_⟩, hcnt, hA₀S, hSC⟩
-  obtain ⟨Y, ⟨T', hT'eq, f, hf, rfl⟩, hYS⟩ := hclosed (encodeTree T) ⟨T, hT, rfl⟩ hTS
+  obtain ⟨Y, hY, hYS⟩ := ReverseMathematics.modelsProblem_iff.1 hclosed (encodeTree T)
+    (ReverseMathematics.Problem.encodeTree_mem_instances_wkl.2 hT) hTS
+  obtain ⟨T', _, hT'eq, f, hf, rfl⟩ := ReverseMathematics.Problem.mem_solutions_wkl.1 hY
   exact ⟨f, encodeTree_injective hT'eq ▸ hf, hYS⟩
 
-/-- Every set `A` with `A' ≤ᵀ X'` belongs to a countable Scott set whose members all satisfy
-`Y' ≤ᵀ X'`, obtained by iterating the relativized Low Basis Theorem
+/-- Every set `A` with `A' ≤ᵀ g` belongs to a countable Scott set whose members all satisfy
+`Y' ≤ᵀ g`, obtained by iterating the relativized Low Basis Theorem
 [S, VIII.2.18; DM, 5.6.14(3)]. -/
-theorem exists_isScottSet_mem_forall_jump_turingReducible {A X : Set ℕ}
-    (hAX : A.jump.oracle ≤ᵀ X.jump.oracle) :
+theorem exists_isScottSet_mem_forall_jump_turingReducible {A : Set ℕ} {g : ℕ →. ℕ}
+    (hAg : A.jump.oracle ≤ᵀ g) :
     ∃ S : Set (Set ℕ), IsScottSet S ∧ S.Countable ∧ A ∈ S ∧
-      ∀ Y ∈ S, Y.jump.oracle ≤ᵀ X.jump.oracle := by
-  refine exists_isScottSet_mem_subset (C := {Y : Set ℕ | Y.jump.oracle ≤ᵀ X.jump.oracle}) hAX
+      ∀ Y ∈ S, Y.jump.oracle ≤ᵀ g := by
+  refine exists_isScottSet_mem_subset (C := {Y : Set ℕ | Y.jump.oracle ≤ᵀ g}) hAg
     (fun _ _ hY hle => (Set.turingReducible_jump_jump hle).trans hY) ?_
   intro B hB T hT hTB
   let T' : Descriptive.tree Bool := ⟨T, isTree_def.1 hT.isTree⟩
@@ -226,7 +227,7 @@ theorem exists_low_scottSet :
 /-- **Cone-avoiding Scott set** (Simpson, Theorem VIII.2.24): given an oracle `X` and a countable
 family `C : ι → Set ℕ` with `∀ i, ¬ (C i ≤ᵀ X)`, there is a countable Scott set containing `X` and
 omitting every `C i`. -/
-theorem exists_isScottSet_mem_forall_not_mem {ι : Type*} [Countable ι] {X : Set ℕ}
+theorem exists_isScottSet_mem_forall_notMem {ι : Type*} [Countable ι] {X : Set ℕ}
     {C : ι → Set ℕ} (hCX : ∀ i : ι, ¬ (C i).oracle ≤ᵀ X.oracle) :
     ∃ S : Set (Set ℕ), IsScottSet S ∧ S.Countable ∧ X ∈ S ∧ ∀ i : ι, C i ∉ S := by
   let 𝒞 : Set (Set ℕ) := {Y : Set ℕ | ∀ i : ι, ¬ (C i).oracle ≤ᵀ Y.oracle}
@@ -244,10 +245,10 @@ theorem exists_isScottSet_mem_forall_not_mem {ι : Type*} [Countable ι] {X : Se
 
 /-- If `C` is not Turing reducible to `X`, there is a countable Scott set containing `X` and
 omitting `C`. -/
-theorem exists_isScottSet_mem_not_mem {X C : Set ℕ} (hCX : ¬ C.oracle ≤ᵀ X.oracle) :
+theorem exists_isScottSet_mem_notMem {X C : Set ℕ} (hCX : ¬ C.oracle ≤ᵀ X.oracle) :
     ∃ S : Set (Set ℕ), IsScottSet S ∧ S.Countable ∧ X ∈ S ∧ C ∉ S :=
   let ⟨S, hS, hcnt, hXS, hnot⟩ :=
-    exists_isScottSet_mem_forall_not_mem (C := fun _ : Unit => C) (fun _ => hCX)
+    exists_isScottSet_mem_forall_notMem (C := fun _ : Unit => C) (fun _ => hCX)
   ⟨S, hS, hcnt, hXS, hnot ()⟩
 
 end TauCeti.SecondOrderArithmetic
