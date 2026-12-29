@@ -45,6 +45,9 @@ and a cyclic group has at most one subgroup of each index.
   automorphism generates its Galois group.
 * `AlgEquiv.mem_zpowers_of_prime_finrank`: in a finite Galois extension of prime degree, every
   automorphism other than `1` generates the Galois group.
+* `AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one`: in a tower `E / L / F` with `L / F` normal of degree
+  `p ^ n` and `[E : L] = p`, an automorphism of `E / F` whose `p ^ n`-th power is not `1` has order
+  `[E : F]`. Then `AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one`: the extension `E / F` is cyclic.
 
 Conversely, let `σ` be an automorphism of an arbitrary extension `L/F` whose fixed field is `F`,
 and let `n ≠ 0`. The extension `L/F` need not be finite or Galois. Then the field `F_n` fixed by
@@ -225,6 +228,48 @@ theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L)
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
 
 end AlgEquiv
+
+/-- **The order of an automorphism of a tower.** Let `L / F` be normal of degree `p ^ n` and let
+`E / L` have degree `p`, for a prime `p`. If the `p ^ n`-th power of an automorphism `τ` of `E / F`
+is not the identity, then `τ` has order `p ^ (n + 1) = [E : F]`. -/
+theorem AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one {F L E : Type*} [Field F] [Field L] [Field E]
+    [Algebra F L] [Algebra L E] [Algebra F E] [IsScalarTower F L E] [Normal F L] {p n : ℕ}
+    [Fact p.Prime] (hL : finrank F L = p ^ n) (hE : finrank L E = p) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) : orderOf τ = p ^ (n + 1) := by
+  have hp : p.Prime := Fact.out
+  have : FiniteDimensional F L := finite_of_finrank_pos (hL ▸ pow_pos hp.pos n)
+  have : FiniteDimensional L E := finite_of_finrank_pos (hE ▸ hp.pos)
+  -- The restriction of `τ ^ p ^ n` to `L` is trivial, so `τ ^ p ^ n` is an automorphism of `E / L`.
+  have hres : restrictNormalHom L (τ ^ p ^ n) = 1 := by
+    rw [map_pow]
+    exact orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard _).trans <|
+      hL ▸ TauCeti.natCard_algEquiv_dvd_finrank F L
+  have hfix (x : L) : (τ ^ p ^ n) (algebraMap L E x) = algebraMap L E x := by
+    rw [← restrictNormal_commutes]
+    exact congrArg (algebraMap L E) (AlgEquiv.congr_fun hres x)
+  let ρ : Gal(E/L) := ofCommutes (τ ^ p ^ n).toRingEquiv hfix
+  have hρτ : ⇑ρ = ⇑(τ ^ p ^ n) := rfl
+  have hρ : ρ ^ p = 1 := orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard _).trans <|
+    hE ▸ TauCeti.natCard_algEquiv_dvd_finrank L E
+  refine orderOf_eq_prime_pow hτ ?_
+  rw [pow_succ, pow_mul]
+  ext x
+  have := AlgEquiv.congr_fun hρ x
+  rwa [coe_pow, hρτ, ← coe_pow] at this
+
+/-- **A criterion for a tower to be cyclic.** Let `L / F` be normal of degree `p ^ n` and let
+`E / L` have degree `p`, for a prime `p`. If `E / F` has an automorphism whose `p ^ n`-th power is
+not the identity, then `E / F` is a cyclic Galois extension of degree `p ^ (n + 1)`. -/
+theorem AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one {F L E : Type*} [Field F] [Field L] [Field E]
+    [Algebra F L] [Algebra L E] [Algebra F E] [IsScalarTower F L E] [Normal F L] {p n : ℕ}
+    [Fact p.Prime] (hL : finrank F L = p ^ n) (hE : finrank L E = p) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) :
+    IsGalois F E ∧ IsCyclic Gal(E/F) ∧ finrank F E = p ^ (n + 1) := by
+  have hp : p.Prime := Fact.out
+  have hFE : finrank F E = p ^ (n + 1) := by rw [← finrank_mul_finrank F L, hL, hE, pow_succ]
+  have : FiniteDimensional F E := finite_of_finrank_pos (hFE ▸ pow_pos hp.pos _)
+  have hle := (hFE.trans (orderOf_eq_pow_succ_of_pow_ne_one hL hE hτ).symm).le
+  exact ⟨.of_finrank_le_orderOf hle, ⟨τ, mem_zpowers_of_finrank_le_orderOf hle⟩, hFE⟩
 
 open Algebra.IsQuadraticExtension in
 /-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/

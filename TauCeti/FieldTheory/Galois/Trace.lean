@@ -33,6 +33,10 @@ a tower `K ⊆ L ⊆ M`.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
+* `AlgEquiv.pow_finrank_apply_of_apply_eq_add`, `AlgEquiv.pow_finrank_apply_of_apply_eq_mul`: if an
+  automorphism `τ` of an `L`-algebra extends a generator of the Galois group of a cyclic extension
+  `L / K` and translates (or multiplies) `y` by `b ∈ L`, then `τ ^ [L : K]` translates `y` by the
+  trace of `b` (or multiplies it by the norm).
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
@@ -155,6 +159,47 @@ theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     exact (TauCeti.prod_range_orderOf_eq_prod σ (mem_zpowers_of_finrank_le_orderOf hσ.ge)
       (fun τ ↦ τ x)).symm
   · simp [Module.finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin]
+
+section Tower
+
+variable {E : Type*} [CommSemiring E] [Algebra K E] [Algebra L E] [IsScalarTower K L E]
+  {σ : L ≃ₐ[K] L} {τ : E ≃ₐ[K] E}
+
+/-- Let `σ` generate the Galois group of a cyclic extension `L / K`, and let `τ` be an automorphism
+of an `L`-algebra `E` that extends `σ`. If `τ` translates `y` by an element `b` of `L`, then
+`τ ^ [L : K]` translates `y` by the trace of `b`. -/
+theorem pow_finrank_apply_of_apply_eq_add (hσ : orderOf σ = Module.finrank K L)
+    (hτ : Function.Semiconj (algebraMap L E) σ τ) {y : E} {b : L}
+    (hy : τ y = y + algebraMap L E b) :
+    (τ ^ Module.finrank K L) y = y + algebraMap K E (Algebra.trace K L b) := by
+  have key (n : ℕ) : (τ ^ n) y = y + algebraMap L E (∑ i ∈ Finset.range n, (σ ^ i) b) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply, ih, map_add, hy, ← hτ, add_assoc, ← map_add, map_sum,
+        Finset.sum_range_succ']
+      simp only [pow_succ', mul_apply, pow_zero, one_apply, add_comm b]
+  rw [key, ← algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank σ hσ,
+    ← IsScalarTower.algebraMap_apply]
+
+/-- Let `σ` generate the Galois group of a cyclic extension `L / K`, and let `τ` be an automorphism
+of an `L`-algebra `E` that extends `σ`. If `τ` multiplies `y` by an element `b` of `L`, then
+`τ ^ [L : K]` multiplies `y` by the norm of `b`. -/
+theorem pow_finrank_apply_of_apply_eq_mul (hσ : orderOf σ = Module.finrank K L)
+    (hτ : Function.Semiconj (algebraMap L E) σ τ) {y : E} {b : L}
+    (hy : τ y = algebraMap L E b * y) :
+    (τ ^ Module.finrank K L) y = algebraMap K E (Algebra.norm K b) * y := by
+  have key (n : ℕ) : (τ ^ n) y = algebraMap L E (∏ i ∈ Finset.range n, (σ ^ i) b) * y := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply, ih, map_mul, hy, ← hτ, ← mul_assoc, ← map_mul, map_prod,
+        Finset.prod_range_succ']
+      simp only [pow_succ', mul_apply, pow_zero, one_apply]
+  rw [key, ← algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank σ hσ,
+    ← IsScalarTower.algebraMap_apply]
+
+end Tower
 
 end AlgEquiv
 
