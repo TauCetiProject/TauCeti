@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
+import TauCeti.Data.EReal.Operations
 
 /-!
 # Positive and negative parts of extended reals, with values in `ℝ≥0∞`
@@ -117,16 +118,10 @@ theorem coe_ennreal_sub_eq_coe_ennreal_sub_of_add_eq_add {a b c d : ℝ≥0∞} 
         H h.symm ha hb]
     · exact H h hc hd
   intro a b c d h hc hd
-  lift c to NNReal using hc
-  lift d to NNReal using hd
-  induction a with
-  | top =>
-    obtain rfl : b = ∞ := by simpa [eq_comm] using h
-    simp
-  | coe a =>
-    lift b to NNReal using fun hb ↦ by simp [hb] at h
-    have h' : (a : ℝ) + d = c + b := by exact_mod_cast h
-    simp only [coe_nnreal_eq_coe_real, ← coe_sub]
-    exact_mod_cast (by linarith : (a : ℝ) - c = b - d)
+  -- Move the real numbers `c` and `d` across the equation.
+  rw [← coe_ennreal_toReal hc, ← coe_ennreal_toReal hd, sub_coe_eq_iff_eq_add_coe,
+    sub_coe_add_eq_add_sub, eq_comm, sub_coe_eq_iff_eq_add_coe, coe_ennreal_toReal hc,
+    coe_ennreal_toReal hd, add_comm (b : EReal)]
+  exact_mod_cast h.symm
 
 end EReal

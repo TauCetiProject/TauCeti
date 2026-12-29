@@ -18,13 +18,16 @@ measurable functions `u` and `v` with values in `ℝ≥0∞`, one of which has f
 integral of `f` is `∫⁻ u - ∫⁻ v`. It deduces that the integral is linear as long as no indeterminate
 form appears in the integrals.
 
-In the theorems on sums and differences, the two functions are almost everywhere measurable. They
-may take the forms `⊤ + ⊥`, `⊤ - ⊤` and `⊥ - ⊥`, even on a set of positive measure. The other
-conditions bear on the integrals: for a sum they must not be opposite infinities, for a difference
-they must not be the same infinity, and one of the two summands, or the function that is subtracted,
-must be `EIntegrable`. The last condition cannot be dropped: if `f` is real-valued and
-`∫⁻ f⁺ = ∫⁻ f⁻ = ∞`, then `f` and `-f` both have integral `⊥`, but the integral of `f + -f = 0` is
-`0`.
+In the theorems on the integral of a sum or of a difference, the two functions are almost everywhere
+measurable. The other conditions bear on the integrals: for a sum they must not be opposite
+infinities, for a difference they must not be the same infinity, and one of the two summands, or the
+function that is subtracted, must be `EIntegrable`. The last condition cannot be dropped: if `f` is
+real-valued and `∫⁻ f⁺ = ∫⁻ f⁻ = ∞`, then `f` and `-f` both have integral `⊥`, but the integral of
+`f + -f = 0` is `0`.
+
+These conditions allow the pointwise forms `⊤ + ⊥` and `⊤ - ⊤` on a set of positive measure, in
+which case one of the two functions is not `EIntegrable`. The form `⊥ - ⊥` can occur only on a null
+set: otherwise both integrals would be `⊥`.
 
 ## Main statements
 
