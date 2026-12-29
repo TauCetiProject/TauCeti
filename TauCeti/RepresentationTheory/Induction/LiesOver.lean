@@ -138,7 +138,7 @@ theorem LiesOver.indFDRep {S : Subgroup G} [S.FiniteIndex] {A : FDRep k S}
   obtain ⟨f, hf⟩ := h
   let η := (Action.res (FGModuleCat k) φ).map (indFDRepUnit A)
   -- Restriction leaves the underlying function of the unit unchanged.
-  haveI : Mono η := ConcreteCategory.mono_of_injective η (indFDRepUnit_injective A)
+  have : Mono η := ConcreteCategory.mono_of_injective η (indFDRepUnit_injective A)
   exact ⟨f ≫ η, (Limits.comp_eq_zero_iff_of_mono η).not.mpr hf⟩
 
 end Induction
