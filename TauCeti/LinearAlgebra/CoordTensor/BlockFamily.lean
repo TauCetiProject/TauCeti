@@ -72,8 +72,6 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
 * `TauCeti.CoordTensor.coeff_diagonal_eq_ite`: the coordinates of a diagonal tensor.
-* `TauCeti.CoordTensor.map_diagonal`: an additive map applied to the coordinates is applied to the
-  diagonal.
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.kroneckerPi_mulVec_coeff_diagonal`: a restriction of a diagonal tensor.
@@ -256,17 +254,6 @@ theorem coeff_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K)
     (diagonal d c).coeff x = ∑ j : Fin q, if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0 := by
   simp only [diagonal]
   exact Finset.sum_apply x Finset.univ _
-
-/-- Applying an additive map that fixes `0` to the coordinates of the diagonal tensor with diagonal
-`c` gives the diagonal tensor with diagonal `f ∘ c`. -/
-@[simp]
-theorem map_diagonal [Fintype ι] {L Φ : Type*} [AddCommMonoid L] [FunLike Φ K L]
-    [AddMonoidHomClass Φ K L] {q : ℕ} (c : Fin q → K) (f : Φ) :
-    (diagonal d c).map f = diagonal d (f ∘ c) :=
-  ext (by simp only [dim_map, dim_diagonal]) fun x => by
-    -- the format of `t.map f` is that of `t` by definition, so `x` is an index tuple of both
-    refine (coeff_map _ _ x).trans ((congrArg f (coeff_diagonal c _)).trans ?_)
-    simp only [coeff_diagonal, map_sum, apply_ite f, map_zero, Function.comp_apply, Fin.val_cast]
 
 /-- With at least one site, the coordinate of a diagonal tensor at the index tuple `(j, …, j)` is
 the diagonal entry `c j`. -/

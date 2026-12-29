@@ -90,15 +90,8 @@ parties, even with no party, where a tensor is a scalar.
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
   submonoid containing those of `t`.
-* `TauCeti.CoordTensor.map_mul`, `TauCeti.CoordTensor.map_add`,
-  `TauCeti.CoordTensor.map_npowRec`, `TauCeti.CoordTensor.map_unaryCast`: applying a homomorphism to
-  the coordinates commutes with Kronecker products, direct sums and Kronecker powers, and preserves
-  `Nat.unaryCast n`.
 * `TauCeti.CoordTensor.coeff_map_eq_zero_iff`: if `f` vanishes exactly at `0`, then `t.map f` is
   zero exactly when `t` is.
-* `TauCeti.CoordTensor.restrictLE.map`, `TauCeti.CoordTensor.HasDecomposition.map`,
-  `TauCeti.CoordTensor.tensorRank_map_le`: a ring homomorphism applied to the coordinates preserves
-  restriction and decompositions, and with at least one party does not increase the tensor rank.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -371,54 +364,6 @@ theorem coeff_map_eq_zero_iff {G : Type*} [Zero F] [Zero G] {t : CoordTensor F �
     (hf : ∀ a, f a = 0 ↔ a = 0) : (t.map f).coeff = 0 ↔ t.coeff = 0 := by
   simp only [funext_iff, Pi.zero_apply, coeff_map, hf, dim_map]
 
-@[simp]
-protected theorem map_zero {G : Type*} [Zero F] [Zero G] {f : F → G} (hf : f 0 = 0) :
-    (0 : CoordTensor F ι).map f = 0 :=
-  ext rfl fun _ => hf
-
-@[simp]
-protected theorem map_one {G : Type*} [One F] [One G] {f : F → G} (hf : f 1 = 1) :
-    (1 : CoordTensor F ι).map f = 1 :=
-  ext rfl fun _ => hf
-
-/-- Applying a multiplicative map to the coordinates commutes with the Kronecker product. -/
-@[simp]
-protected theorem map_mul {G Φ : Type*} [Mul F] [Mul G] [FunLike Φ F G] [MulHomClass Φ F G]
-    (f : Φ) (s t : CoordTensor F ι) : (s * t).map f = s.map f * t.map f :=
-  ext rfl fun _ => map_mul f _ _
-
-/-- Applying an additive map that fixes `0` to the coordinates commutes with the direct sum. -/
-@[simp]
-protected theorem map_add {G Φ : Type*} [AddZeroClass F] [AddZeroClass G] [Fintype ι]
-    [FunLike Φ F G] [AddMonoidHomClass Φ F G] (f : Φ) (s t : CoordTensor F ι) :
-    (s + t).map f = s.map f + t.map f :=
-  ext rfl fun x => by
-    -- the coordinates of both sides are the same case split, with the cases of `s` and `t`
-    -- read in `s.map f` and `t.map f`, whose formats are those of `s` and `t` by definition
-    rw [coeff_add, coeff_map]
-    exact (map_add f _ _).trans (by rw [apply_dite f, apply_dite f, map_zero]; rfl)
-
-/-- Applying a multiplicative map that fixes `1` to the coordinates commutes with Kronecker
-powers. -/
-@[simp]
-protected theorem map_npowRec {G Φ : Type*} [MulOneClass F] [MulOneClass G] [FunLike Φ F G]
-    [MonoidHomClass Φ F G] (f : Φ) (t : CoordTensor F ι) (n : ℕ) :
-    (npowRec n t).map f = npowRec n (t.map f) := by
-  induction n with
-  | zero => rw [npowRec, npowRec, CoordTensor.map_one (map_one f)]
-  | succ n ih => rw [npowRec, npowRec, CoordTensor.map_mul, ih]
-
-/-- Applying an additive map that fixes `0` and `1` to the coordinates of `Nat.unaryCast n` gives
-`Nat.unaryCast n`. -/
-@[simp]
-protected theorem map_unaryCast {G Φ : Type*} [AddZeroClass F] [One F] [AddZeroClass G] [One G]
-    [Fintype ι] [FunLike Φ F G] [AddMonoidHomClass Φ F G] [OneHomClass Φ F G] (f : Φ) (n : ℕ) :
-    (Nat.unaryCast n : CoordTensor F ι).map f = Nat.unaryCast n := by
-  induction n with
-  | zero => rw [Nat.unaryCast, Nat.unaryCast, CoordTensor.map_zero (map_zero f)]
-  | succ n ih =>
-    rw [Nat.unaryCast, Nat.unaryCast, CoordTensor.map_add, ih, CoordTensor.map_one (map_one f)]
-
 end Operations
 
 /-- For a multiplicative map `f`, the sum of the values of `f` at the coordinates of a Kronecker
@@ -490,14 +435,6 @@ theorem hasDecomposition_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
   rw [h]
   exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
 
-/-- A ring homomorphism carries a decomposition of `t` to one of `t.map f` with the same number of
-terms. -/
-theorem HasDecomposition.map {G : Type*} [CommSemiring G] {t : CoordTensor F ι} {r : ℕ}
-    (h : t.HasDecomposition r) (f : F →+* G) : (t.map f).HasDecomposition r := by
-  obtain ⟨A, hA⟩ := h
-  exact ⟨fun p => (A p).map f, funext fun x => by
-    simp only [coeff_map, hA, map_sum, map_prod, Matrix.map_apply]⟩
-
 end Decomposition
 
 section Restriction
@@ -534,23 +471,6 @@ theorem restrictLE.trans {s t u : CoordTensor F ι} (h₁ : s.restrictLE t) (h�
 instance : IsPreorder (CoordTensor F ι) restrictLE where
   refl := restrictLE_refl
   trans _ _ _ := restrictLE.trans
-
-/-- If `s` is the restriction of `t` by matrices `A p`, then `s.map f` is the restriction of
-`t.map f` by the matrices `(A p).map f`. -/
-theorem coeff_map_eq_kroneckerPi_mulVec {G : Type*} [CommSemiring G] {s t : CoordTensor F ι}
-    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F} (hA : s.coeff = kroneckerPi A *ᵥ t.coeff)
-    (f : F →+* G) :
-    (s.map f).coeff = kroneckerPi (fun p => (A p).map f) *ᵥ (t.map f).coeff := by
-  funext x
-  have ht : (t.map f).coeff = f ∘ t.coeff := funext fun y => coeff_map t f y
-  rw [coeff_map, hA, RingHom.map_mulVec, map_kroneckerPi, ht]
-
-/-- Restriction is preserved by a ring homomorphism applied to the coordinates. See
-`coeff_map_eq_kroneckerPi_mulVec` for the matrices. -/
-theorem restrictLE.map {G : Type*} [CommSemiring G] {s t : CoordTensor F ι} (h : s.restrictLE t)
-    (f : F →+* G) : (s.map f).restrictLE (t.map f) := by
-  obtain ⟨A, hA⟩ := h
-  exact ⟨_, coeff_map_eq_kroneckerPi_mulVec hA f⟩
 
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
@@ -1095,12 +1015,6 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
   rw [hA]
   exact funext fun x => (Fin.sum_prod_append_zero fun p => A p (x p)).symm
-
-/-- With at least one party, a ring homomorphism applied to the coordinates does not increase the
-tensor rank. -/
-theorem tensorRank_map_le [Nonempty ι] {G : Type*} [CommSemiring G] (t : CoordTensor F ι)
-    (f : F →+* G) : (t.map f).tensorRank ≤ t.tensorRank :=
-  tensorRank_le_iff.2 ((tensorRank_le_iff.1 le_rfl).map f)
 
 /-- The tensor rank is the least `r` for which `t` is a restriction of the natural number
 `Nat.unaryCast r`, the unit tensor `⟨r⟩`: it is the rank of `t` for the preorder of

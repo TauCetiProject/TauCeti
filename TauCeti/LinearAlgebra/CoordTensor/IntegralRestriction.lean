@@ -42,9 +42,6 @@ prices are monotone.
 * `TauCeti.CoordTensor.IsIntegralRestriction.add`,
   `TauCeti.CoordTensor.IsIntegralRestriction.mul`: integral restriction is compatible with the
   direct sum and the Kronecker product.
-* `TauCeti.CoordTensor.IsIntegralRestriction.map`, `TauCeti.CoordTensor.entrySize_map`: a ring
-  homomorphism that carries `O_v` into `O_w` carries integral restrictions for `v` to those for
-  `w`, and a map `f` with `w ∘ f = v` carries the entry size for `v` to that for `w`.
 * `TauCeti.CoordTensor.isIntegralRestriction_trivial_iff`: for the trivial absolute value,
   integral restrictions are all restrictions.
 * `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq`: reading the coordinates of `T` through
@@ -145,14 +142,6 @@ theorem IsIntegralRestriction.mul {U' : CoordTensor R ι} (h : IsIntegralRestric
   rw [reindex_apply, submatrix_apply, kroneckerMap_apply, map_mul]
   exact (mul_le_of_le_one_right (v.nonneg _) (hA₁' _ _ _)).trans (hA₁ _ _ _)
 
-/-- A ring homomorphism `f` that carries `O_v` into `O_w`, applied to the coordinates, carries
-integral restrictions for `v` to integral restrictions for `w`. -/
-theorem IsIntegralRestriction.map {R' : Type*} [CommSemiring R'] {w : AbsoluteValue R' ℝ}
-    (h : IsIntegralRestriction v U T) (f : R →+* R') (hf : ∀ a, v a ≤ 1 → w (f a) ≤ 1) :
-    IsIntegralRestriction w (U.map f) (T.map f) := by
-  obtain ⟨A, hA₁, hA₂⟩ := h
-  exact ⟨_, fun p i j => hf _ (hA₁ p i j), coeff_map_eq_kroneckerPi_mulVec hA₂ f⟩
-
 /-- The integral restrictions of `0` are the zero tensors. -/
 @[simp]
 theorem isIntegralRestriction_zero_iff : IsIntegralRestriction v U 0 ↔ U.coeff = 0 :=
@@ -230,17 +219,6 @@ theorem entrySize_eq_bot_iff : T.entrySize v = ⊥ ↔ T.coeff = 0 := by
   by_cases hT : T.coeff = 0
   · simp [entrySize_of_coeff_eq_zero hT, hT]
   · simp [entrySize_of_coeff_ne_zero hT, hT]
-
-/-- If `w (f a) = v a` for every `a`, then the entry size of `T.map f` for `w` is that of `T` for
-`v`. -/
-theorem entrySize_map {R' : Type*} [CommSemiring R'] {w : AbsoluteValue R' ℝ} {f : R → R'}
-    (hf : ∀ a, w (f a) = v a) (T : CoordTensor R ι) : (T.map f).entrySize w = T.entrySize v := by
-  have h0 : (T.map f).coeff = 0 ↔ T.coeff = 0 :=
-    coeff_map_eq_zero_iff fun a => by rw [← w.eq_zero, hf, v.eq_zero]
-  by_cases hT : T.coeff = 0
-  · rw [entrySize_of_coeff_eq_zero hT, entrySize_of_coeff_eq_zero (h0.2 hT)]
-  · rw [entrySize_of_coeff_ne_zero hT, entrySize_of_coeff_ne_zero (mt h0.1 hT)]
-    simp only [coeff_map, hf, dim_map]
 
 variable [Finite ι]
 

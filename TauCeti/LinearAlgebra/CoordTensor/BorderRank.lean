@@ -80,9 +80,6 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   `TauCeti.CoordTensor.borderRank_le_of_restrictLE`, `TauCeti.CoordTensor.borderRank_add_le`,
   `TauCeti.CoordTensor.borderRank_mul_le`: the border rank is at most the tensor rank, monotone
   under restriction, and, with at least one party, subadditive and submultiplicative.
-* `TauCeti.CoordTensor.HasBorderDecomposition.map`, `TauCeti.CoordTensor.borderRank_map_le`: a ring
-  homomorphism applied to the coordinates preserves approximate decompositions, and with at least
-  one party does not increase the border rank.
 * `TauCeti.CoordTensor.tensorRank_add_le`, `List.tensorRank_sum_le`: with at least one party,
   tensor rank is subadditive for binary and finite direct sums.
 * `TauCeti.CoordTensor.tensorRank_sum_replicate_le`,
@@ -172,16 +169,6 @@ theorem hasBorderDecomposition_zero_iff {t : CoordTensor F ι} {r : ℕ} :
     refine ⟨fun p x i => C (A p x i), fun x => ⟨?_, fun j hj => absurd hj j.not_lt_zero⟩⟩
     rw [hA]
     simp only [← map_prod, ← map_sum, coeff_C_zero]
-
-/-- A ring homomorphism carries an approximate decomposition of `t` to one of `t.map f` of the same
-degree and with the same number of terms. -/
-theorem HasBorderDecomposition.map {G : Type*} [CommSemiring G] {t : CoordTensor F ι} {h r : ℕ}
-    (ht : t.HasBorderDecomposition h r) (f : F →+* G) : (t.map f).HasBorderDecomposition h r := by
-  obtain ⟨A, hA⟩ := ht
-  refine ⟨fun p => (A p).map (mapRingHom f), fun x => ?_⟩
-  simp only [Matrix.map_apply, ← map_prod, ← map_sum]
-  simp only [coe_mapRingHom, Polynomial.coeff_map, CoordTensor.coeff_map]
-  exact ⟨congrArg f (hA x).1, fun j hj => by rw [(hA x).2 j hj, map_zero]⟩
 
 /-- With at least one party, an approximate decomposition of degree `h` is also one of every
 degree `h' ≥ h`, with the same number of terms. -/
@@ -399,13 +386,6 @@ theorem borderRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
     exact Nat.sInf_mem (s := {r | ∃ h, t.HasBorderDecomposition h r})
       ⟨_, 0, hasBorderDecomposition_zero_tensorRank t⟩
   exact ⟨h, ht.mono_terms hr⟩
-
-/-- With at least one party, a ring homomorphism applied to the coordinates does not increase the
-border rank. -/
-theorem borderRank_map_le [Nonempty ι] {G : Type*} [CommSemiring G] (t : CoordTensor F ι)
-    (f : F →+* G) : (t.map f).borderRank ≤ t.borderRank := by
-  obtain ⟨h, ht⟩ := borderRank_le_iff.1 (le_refl t.borderRank)
-  exact (ht.map f).borderRank_le
 
 /-- A tensor with an approximate decomposition has a decomposition. With no party, an approximate
 decomposition with `r` terms says that the scalar is `r` (degree `0`) or `0` (positive degree). -/

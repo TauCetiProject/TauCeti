@@ -34,7 +34,6 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`,
   `TauCeti.CoordTensor.pad_npowRec`: padding preserves the unit tensor, Kronecker products and
   Kronecker powers.
-* `TauCeti.CoordTensor.map_pad`: applying a map to every coordinate commutes with padding.
 * `TauCeti.CoordTensor.pad_refl`, `TauCeti.CoordTensor.pad_pad`: padding to the same set does
   nothing, and padding twice is padding once.
 -/
@@ -170,13 +169,6 @@ theorem pad_mul [Mul F] (T U : CoordTensor F S) : pad h (T * U) = pad h T * pad 
   · by_cases hs : (s : X) ∈ S <;> simp [hs]
   · simp only [coeff_pad, coeff_mul]
     congr 2 <;> funext s <;> ext <;> simp
-
-/-- Applying a map to every coordinate commutes with padding. -/
-@[simp]
-theorem map_pad {G : Type*} (T : CoordTensor F S) (f : F → G) :
-    (pad h T).map f = pad h (T.map f) :=
-  -- by definition, both sides have the format of `pad h T`, and the coordinates of `T` under `f`
-  (rfl)
 
 /-- Padding is compatible with Kronecker powers. -/
 @[simp]

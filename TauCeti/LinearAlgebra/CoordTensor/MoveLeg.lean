@@ -36,7 +36,6 @@ also covers `q = 0` and `a = b`.
 
 ## Main results
 
-* `TauCeti.CoordTensor.map_placeLeg`: a map applied to the coordinates is applied to the array.
 * `TauCeti.CoordTensor.isIntegralRestriction_placeLeg`: moving a leg from `a` to `b` is an integral
   restriction of the product with the wire `E_ab(q)`.
 
@@ -90,13 +89,6 @@ theorem coeff_placeLeg (x : ∀ s, Fin ((placeLeg p d q f).dim s)) :
     (placeLeg p d q f).coeff x =
       f (fun s => (Fin.cast (dim_placeLeg p d q f s) (x s)).divNat)
         (Fin.cast (by simp) (Fin.cast (dim_placeLeg p d q f p) (x p)).modNat) :=
-  (rfl)
-
-/-- Applying `g` to the coordinates of `placeLeg p d q f` applies it to the array `f`. -/
-@[simp]
-theorem map_placeLeg {L : Type*} (g : K → L) :
-    (placeLeg p d q f).map g = placeLeg p d q fun x i => g (f x i) :=
-  -- by definition, both sides have the format of `placeLeg p d q f`, and the entries `g (f x i)`
   (rfl)
 
 end PlaceLeg

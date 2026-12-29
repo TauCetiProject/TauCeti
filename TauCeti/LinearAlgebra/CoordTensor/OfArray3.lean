@@ -98,12 +98,6 @@ theorem coeff_ofArray3 (T : Fin a → Fin b → Fin c → F)
     (ofArray3 F a b c T).coeff x = T (x 0) (x 1) (x 2) :=
   rfl
 
-/-- Applying `f` to the coordinates of the tensor of an array applies it to the array. -/
-@[simp]
-theorem map_ofArray3 {G : Type*} (T : Fin a → Fin b → Fin c → F) (f : F → G) :
-    (ofArray3 F a b c T).map f = ofArray3 G a b c fun i j k => f (T i j k) :=
-  rfl
-
 /-- The direct sum of two arrays reads the indices through `finSumFinEquiv`. It agrees with
 each array on its own block and is zero on mixed triples. -/
 theorem ofArray3_add_ofArray3 [AddZeroClass F] (T : Fin a → Fin b → Fin c → F)
