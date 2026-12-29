@@ -304,15 +304,6 @@ theorem jacobiEpsilonTau_add_two_mul_jacobiK (τ u : ℂ) :
     jacobiETau_eq_jacobiK_mul]
   ring
 
-/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0`, from the corresponding shift of `Z`. DLMF
-22.16.29 gives only the shift by `2K`. -/
-theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
-    jacobiEpsilonTau τ (u + 2 * τ * jacobiK τ) =
-      jacobiEpsilonTau τ u + 2 * τ * jacobiETau τ - π * I / jacobiK τ := by
-  rw [jacobiEpsilonTau_def, jacobiEpsilonTau_def, jacobiZetaTau_add_two_mul_mul_jacobiK hu,
-    jacobiETau_eq_jacobiK_mul]
-  ring
-
 /-- **The lattice quasi-periods of `ℰ`**: `ℰ(u + 2mK + 2nτK) = ℰ(u) + 2mE + n(2τE - iπ/K)` where
 `θ_n(u|τ) ≠ 0`, for all integers `m` and `n`. -/
 theorem jacobiEpsilonTau_add_lattice {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) (m n : ℤ) :
@@ -322,6 +313,13 @@ theorem jacobiEpsilonTau_add_lattice {τ u : ℂ} (hu : nevilleTheta .n τ u ≠
   rw [jacobiEpsilonTau_def, jacobiEpsilonTau_def, jacobiZetaTau_add_lattice hu,
     jacobiETau_eq_jacobiK_mul]
   ring
+
+/-- `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` where `θ_n(u|τ) ≠ 0`, from the corresponding shift of `Z`. DLMF
+22.16.29 gives only the shift by `2K`. -/
+theorem jacobiEpsilonTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
+    jacobiEpsilonTau τ (u + 2 * τ * jacobiK τ) =
+      jacobiEpsilonTau τ u + 2 * τ * jacobiETau τ - π * I / jacobiK τ := by
+  simpa [add_sub_assoc] using jacobiEpsilonTau_add_lattice hu 0 1
 
 /-- **The quasi-periods of `Z` and `ℰ`**: where `θ_n(u|τ) ≠ 0`, `Z(u + 2K) = Z(u)`,
 `Z(u + 2τK) = Z(u) - iπ/K`, `ℰ(u + 2K) = ℰ(u) + 2E` and `ℰ(u + 2τK) = ℰ(u) + 2τE - iπ/K` (DLMF

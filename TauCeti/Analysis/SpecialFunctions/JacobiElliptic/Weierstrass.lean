@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
@@ -42,8 +43,9 @@ For the Weierstrass zeta function `ζ` of the same lattice and Jacobi's epsilon 
 wherever `θ_n(u|τ) ≠ 0`. Away from the zeros of `θ_s` and `θ_n` both sides have the derivative
 `−(2K)⁻² ℘(u/(2K)) = (1 + k²)/3 − ns²(u|τ)`, by `ζ′ = −℘`, `ℰ′ = dn²` and the derivatives of `cs`
 and `dn`; the complement of these zeros is connected and both sides are odd, so they agree. At the
-lattice points the law holds with the junk values `ζ(l) = η(l)` and `cs = 0`. Comparing the law at
-`u` and `u + 2K` gives the quasi-period `η(1) = 4K(E − (2 − k²)K/3)`, with `E = jacobiETau τ`.
+lattice points the law holds with the junk values `ζ(l) = η(l)` and `cs = 0`. Since `cs K = 0`,
+the law at `u = K` gives the quasi-period `η(1) = 2ζ(1/2) = 4K(E − (2 − k²)K/3)`, with
+`E = jacobiETau τ`; Legendre's relation then gives the other quasi-periods.
 
 ## Main results
 
@@ -394,45 +396,37 @@ private theorem weierstrassZeta_div_two_mul_jacobiK_of_ne_zero {u : ℂ}
     reduceCtorEq, iff_true, ↓reduceIte, neg_mul, mul_neg] at hc
   linear_combination hc / 2
 
+/-- **The quasi-period of `ζ` for the period `1`** of `ℤτ + ℤ`:
+`η(1) = 4K(E - (2 - k²)K/3)`, with `K = jacobiK τ`, `E = jacobiETau τ` and `k = thetaModulus τ`. -/
+theorem quasiPeriod_ω₂_periodPair_eq_jacobiETau :
+    (mk τ hτ).periodPair.quasiPeriod ⟨_, (mk τ hτ).periodPair.ω₂_mem_lattice⟩ =
+      4 * jacobiK τ * (jacobiETau τ - (2 - thetaModulus τ ^ 2) * jacobiK τ / 3) := by
+  have hK := two_mul_jacobiK_ne_zero hτ
+  have hs : nevilleTheta .s τ (jacobiK τ) ≠ 0 := fun h ↦ by
+    simpa [jacobiGlaisherTau_def, h] using jacobiSnTau_jacobiK hτ
+  have hc : jacobiGlaisherTau .c .s τ (jacobiK τ) = 0 := by
+    simpa [jacobiGlaisherTau_def] using jacobiGlaisherTau_c_s_add_jacobiK τ 0
+  -- the law at `u = K`, where `u / (2K) = 1 / 2`
+  have h := weierstrassZeta_div_two_mul_jacobiK_of_ne_zero hτ hs (nevilleTheta_n_jacobiK_ne_zero hτ)
+  rw [hc, zero_mul, add_zero, ← jacobiETau_def, div_eq_iff hK,
+    div_mul_cancel_right₀ (right_ne_zero_of_mul hK)] at h
+  rw [PeriodPair.quasiPeriod_eq_two_mul_weierstrassZeta]
+  simp only [periodPair_ω₂, one_div, h]
+  ring
+
 /-- The quasi-period of `ζ` for a period `l = nτ + m` of `ℤτ + ℤ`: `(2K)⁻¹ η(l)` is
-`2mE + n(2τE - iπ/K) - (2 - k²)(2mK + 2nτK)/3`, compare the law at `K` and `K + 2mK + 2nτK`. -/
+`2mE + n(2τE - iπ/K) - (2 - k²)(2mK + 2nτK)/3`, by `η(l) = n η(τ) + m η(1)` and Legendre's relation
+`η(τ) = τ η(1) - 2πi`. -/
 private theorem quasiPeriod_div_two_mul_jacobiK (l : (mk τ hτ).periodPair.lattice) {m n : ℤ}
     (hl : (l : ℂ) = n * τ + m) :
     (mk τ hτ).periodPair.quasiPeriod l / (2 * jacobiK τ) =
       2 * m * jacobiETau τ + n * (2 * τ * jacobiETau τ - π * I / jacobiK τ) -
         (2 - thetaModulus τ ^ 2) * (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ) / 3 := by
   have hK := right_ne_zero_of_mul (two_mul_jacobiK_ne_zero hτ)
-  have hn := nevilleTheta_n_jacobiK_ne_zero hτ
-  have hs : nevilleTheta .s τ (jacobiK τ) ≠ 0 := fun h ↦ by
-    simpa [jacobiGlaisherTau_def, h] using jacobiSnTau_jacobiK hτ
-  -- `cs` vanishes at `K` and at its lattice translates, since `cn K = 0`
-  have hc : jacobiGlaisherTau .c .s τ (jacobiK τ) = 0 := by
-    have h := jacobiCnTau_jacobiK τ
-    rw [jacobiCnTau, jacobiGlaisherTau_def, div_eq_zero_iff, or_iff_left hn] at h
-    rw [jacobiGlaisherTau_def, h, zero_div]
-  have h₀ := weierstrassZeta_div_two_mul_jacobiK_of_ne_zero hτ hs hn
-  have h₁ := weierstrassZeta_div_two_mul_jacobiK_of_ne_zero hτ
-    (mt (nevilleTheta_add_lattice_eq_zero_iff .s τ _ m n).1 hs)
-    (mt (nevilleTheta_add_lattice_eq_zero_iff .n τ _ m n).1 hn)
-  have hz : (jacobiK τ + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) / (2 * jacobiK τ) =
-      jacobiK τ / (2 * jacobiK τ) + l := by
-    rw [hl]
-    field_simp
-    ring
-  rw [hz, PeriodPair.weierstrassZeta_add_coe, jacobiEpsilonTau_add_lattice hn,
-    jacobiGlaisherTau_add_lattice, hc, mul_zero, zero_mul] at h₁
-  rw [hc, zero_mul] at h₀
-  linear_combination h₁ - h₀
-
-/-- **The quasi-period of `ζ` for the period `1`** of `ℤτ + ℤ`:
-`η(1) = 4K(E - (2 - k²)K/3)`, with `K = jacobiK τ`, `E = jacobiETau τ` and `k = thetaModulus τ`. -/
-theorem quasiPeriod_ω₂_periodPair_eq_jacobiETau :
-    (mk τ hτ).periodPair.quasiPeriod ⟨_, (mk τ hτ).periodPair.ω₂_mem_lattice⟩ =
-      4 * jacobiK τ * (jacobiETau τ - (2 - thetaModulus τ ^ 2) * jacobiK τ / 3) := by
-  have h := quasiPeriod_div_two_mul_jacobiK hτ ⟨_, (mk τ hτ).periodPair.ω₂_mem_lattice⟩
-    (m := 1) (n := 0) (by simp)
-  rw [div_eq_iff (two_mul_jacobiK_ne_zero hτ)] at h
-  linear_combination h
+  rw [PeriodPair.quasiPeriod_eq_intCast_mul_add _ l (m := n) (n := m) (by simp [hl]),
+    quasiPeriod_ω₁_periodPair, quasiPeriod_ω₂_periodPair_eq_jacobiETau hτ]
+  field_simp
+  ring
 
 /-- **`ζ` and Jacobi's epsilon function** (compare Lawden (3.6.17)): where `θ_n(u|τ) ≠ 0`,
 `(2K)⁻¹ ζ(u/(2K)) = ℰ(u) + cs(u) dn(u) - (2 - k²)u/3`, where `ζ` is the Weierstrass zeta function
