@@ -25,7 +25,8 @@ that `ρ ∘ φ` is a retract of `ρ'` near `1`: there is an injective linear ma
 field, an injective map is the same as one with a linear left inverse, so in terms of matrices `f`
 is a `P` with `P' P = 1` for some `P'`. Then the local conditions of `ρ'` at `c⁻¹(A)` give those of
 `ρ` at `A`. Subrepresentations, restrictions to open subgroups and conjugate fields are special
-cases.
+cases. For finite type it is enough that `f` is `ℤ_[ℓ]`-linear; for killing polynomials it has to
+commute with the coefficients `ℚ_ℓᵃˡᵍ` of the polynomials.
 
 The homomorphism `φ` is an open embedding, because `E'` is a number field
 (`AlgEquiv.isOpenEmbedding_of_apply_apply_eq`), so near `1` every element of `Gal(Ω/E)` is some
@@ -66,15 +67,14 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {Ω Ω' : Type*} [Field Ω] [Field Ω'] {A
   {ρ : Representation (PadicAlgCl ℓ) (Ω ≃ₐ[E] Ω) V}
   {ρ' : Representation (PadicAlgCl ℓ) (Ω' ≃ₐ[E'] Ω') V'}
   (c : Ω' ≃+* Ω) {φ : (Ω' ≃ₐ[E'] Ω') →* (Ω ≃ₐ[E] Ω)} (hφ : ∀ g x, φ g (c x) = c (g x))
-  (f : V →ₗ[PadicAlgCl ℓ] V') (hinj : Function.Injective f)
-  (hf : ∀ᶠ g : (A.comap (c : Ω' →+* Ω)).decompositionSubgroup E' in 𝓝 1,
-    ∀ v, f (ρ (φ g) v) = ρ' g (f v))
-include hφ hinj hf
+include hφ
 
 /-- **Finite type passes to retracts.** Let `E'` be a number field, and let `f : V → V'` be an
-injective linear map that intertwines `ρ ∘ φ` and `ρ'` near `1` in the decomposition group of
-`c⁻¹(A)`. If `ρ'` is of finite type at `c⁻¹(A)`, then `ρ` is of finite type at `A`. -/
-theorem IsFiniteTypeAt.of_comap_injective
+injective `ℤ_[ℓ]`-linear map that intertwines `ρ ∘ φ` and `ρ'` near `1` in the decomposition group
+of `c⁻¹(A)`. If `ρ'` is of finite type at `c⁻¹(A)`, then `ρ` is of finite type at `A`. -/
+theorem IsFiniteTypeAt.of_comap_injective (f : V →ₗ[ℤ_[ℓ]] V') (hinj : Function.Injective f)
+    (hf : ∀ᶠ g : (A.comap (c : Ω' →+* Ω)).decompositionSubgroup E' in 𝓝 1,
+      ∀ v, f (ρ (φ g) v) = ρ' g (f v))
     (h : IsFiniteTypeAt E' ρ' (A.comap (c : Ω' →+* Ω))) : IsFiniteTypeAt E ρ A := by
   refine isFiniteTypeAt_iff.2 ⟨fun hℓ ↦ ?_, fun L ↦ ?_⟩
   · -- `φ` is open, so the elements of `Gal(Ω/E)` near `1` are the `φ g` with `g` near `1`
@@ -102,15 +102,18 @@ theorem IsFiniteTypeAt.of_comap_injective
     rw [L.toGal_comap c hφ] at h'
     refine (isPotentiallyMaxAdmissible_comp_iff
       (L.range_decompositionSubgroupComap_mem_comap c hφ)).1
-        (h'.of_injective (f := f.restrictScalars ℤ_[ℓ])
+        (h'.of_injective
           (L.range_toGal_comp_decompositionSubgroupComap_mem_nhds c hφ)
           (hf.mono fun g hg v ↦ ?_) hinj)
     simpa [Representation.restrictScalars_apply] using hg v
 
 /-- **Killing polynomials pass to retracts.** Let `E'` be a number field, and let `f : V → V'` be an
-injective linear map that intertwines `ρ ∘ φ` and `ρ'` at `s`, and near `1` in the decomposition
-group of `c⁻¹(A)`. A polynomial that kills `s` for `ρ'` at `c⁻¹(A)` kills `φ s` for `ρ` at `A`. -/
-theorem PolyKillsAt.of_comap_injective {s : Ω' ≃ₐ[E'] Ω'} {P : (PadicAlgCl ℓ)[X]}
+injective `ℚ_ℓᵃˡᵍ`-linear map that intertwines `ρ ∘ φ` and `ρ'` at `s`, and near `1` in the
+decomposition group of `c⁻¹(A)`. A polynomial that kills `s` for `ρ'` at `c⁻¹(A)` kills `φ s` for
+`ρ` at `A`. -/
+theorem PolyKillsAt.of_comap_injective (f : V →ₗ[PadicAlgCl ℓ] V') (hinj : Function.Injective f)
+    (hf : ∀ᶠ g : (A.comap (c : Ω' →+* Ω)).decompositionSubgroup E' in 𝓝 1,
+      ∀ v, f (ρ (φ g) v) = ρ' g (f v)) {s : Ω' ≃ₐ[E'] Ω'} {P : (PadicAlgCl ℓ)[X]}
     (hs : ∀ v, f (ρ (φ s) v) = ρ' s (f v))
     (h : PolyKillsAt E' ρ' (A.comap (c : Ω' →+* Ω)) s P) : PolyKillsAt E ρ A (φ s) P := by
   refine polyKillsAt_iff.2 ⟨fun hℓ ↦ ?_, fun L hsA k hk ↦ ?_⟩
