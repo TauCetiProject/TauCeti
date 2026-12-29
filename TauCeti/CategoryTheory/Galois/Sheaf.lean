@@ -66,6 +66,55 @@ universe u
 
 namespace ContAction
 
+section
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G]
+
+variable (G)
+
+/-- View finite continuous sets as `G`-sets. -/
+-- The section types use the underlying sets of the finite actions.
+@[expose]
+def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
+  (Action.isContinuous FintypeCat G).ι ⋙ FintypeCat.incl.mapAction G
+
+/-- The presheaf of `G`-maps from finite continuous `G`-sets into a fixed `G`-set. -/
+-- The stalk and germ constructions use the presheaf on sections.
+@[expose]
+def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u :=
+  Functor.homPresheaf (toAction G)
+
+variable {G}
+
+/-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
+def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+    ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
+  Functor.homPresheafObjEquiv (toAction G) X S
+
+/-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
+-- Use this comparison explicitly so simp can apply the finite-site restriction
+-- and postcomposition laws before passing to the generic equivalence.
+theorem homPresheafObjEquiv_toAction (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
+    homPresheafObjEquiv X S = Functor.homPresheafObjEquiv (toAction G) X S :=
+  (rfl)
+
+/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
+    (S : ContAction FintypeCat.{u} G) (φ : ((homPresheaf G).obj X).obj (op S))
+    (s : S.obj.V) :
+    homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
+      f.hom (homPresheafObjEquiv X S φ s) :=
+  Functor.homPresheafObjEquiv_map_app (toAction G) f S φ s
+
+/-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
+theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
+    {φ ψ : ((homPresheaf G).obj X).obj (op S)}
+    (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
+  Functor.homPresheafObj_ext (toAction G) h
+
+end
+
 variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The jointly surjective topology on finite continuous `G`-sets: its covering sieves are
@@ -183,41 +232,13 @@ theorem isSmooth_stalk (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) :
     (isOpen_stabilizer S s)
   rw [smul_germ, MulAction.mem_stabilizer_iff.1 hg]
 
-variable (G)
-
-/-- View finite continuous sets as `G`-sets. -/
--- The section types use the underlying sets of the fiber functor.
-@[expose]
-def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
-  (Action.isContinuous FintypeCat G).ι ⋙ FintypeCat.incl.mapAction G
-
-/-- The presheaf of `G`-maps from finite continuous `G`-sets into a fixed `G`-set. -/
--- The stalk and germ constructions use the presheaf on sections.
-@[expose]
-def homPresheaf : Action (Type u) G ⥤ (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u :=
-  Functor.homPresheaf (toAction G)
-
-variable {G}
-
 omit [IsTopologicalGroup G] in
 /-- Forgetting the action after inclusion gives the fiber map on points. -/
+@[simp]
 theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
     (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
   -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
   -- takes in fiberFunctor. Neither changes its value or the carrier.
-  (rfl)
-
-/-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
-def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
-    ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
-  Functor.homPresheafObjEquiv (toAction G) X S
-
-omit [IsTopologicalGroup G] in
-/-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
--- Use this comparison explicitly so simp can apply the finite-site restriction
--- and postcomposition laws before passing to the generic equivalence.
-theorem homPresheafObjEquiv_toAction (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
-    homPresheafObjEquiv X S = Functor.homPresheafObjEquiv (toAction G) X S :=
   (rfl)
 
 omit [IsTopologicalGroup G] in
@@ -229,23 +250,6 @@ theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction Fintyp
       homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
   (Functor.homPresheafObjEquiv_map (toAction G) X f φ t).trans
     (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
-
-omit [IsTopologicalGroup G] in
-/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
-@[simp]
-theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
-    (S : ContAction FintypeCat.{u} G) (φ : ((homPresheaf G).obj X).obj (op S))
-    (s : S.obj.V) :
-    homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
-      f.hom (homPresheafObjEquiv X S φ s) :=
-  Functor.homPresheafObjEquiv_map_app (toAction G) f S φ s
-
-omit [IsTopologicalGroup G] in
-/-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
-theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
-    {φ ψ : ((homPresheaf G).obj X).obj (op S)}
-    (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
-  Functor.homPresheafObj_ext (toAction G) h
 
 /-- `G`-maps into a fixed `G`-set form a sheaf for the jointly surjective topology. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
