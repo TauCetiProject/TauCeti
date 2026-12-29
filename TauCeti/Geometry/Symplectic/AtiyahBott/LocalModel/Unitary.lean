@@ -245,13 +245,13 @@ Riemannian surface of genus `g`, at a connection form `Θ` with central curvatur
 `U(n)`-bundle, `n ≠ 0`, with `H⁰_Θ(𝔰𝔲(n), P) = 0`, the harmonic one-forms have dimension
 `(2g - 2) n² + 2`, stated here without subtraction. The surface enters through an isomorphism of its
 fundamental group with the surface group of genus `g`. -/
-theorem finrank_adHarmonicOneForms_unitaryGroup_add_eq (o : Manifold.Orientation I₀ M (Fin 2))
+theorem finrank_adHarmonicOneForms_unitaryGroup_add_eq
     (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
     (hss : adDerivedCohomologyZero hβ hΘ = ⊥) {b₀ : M} {g : ℕ}
     (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
     finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) + 2 * Fintype.card k ^ 2 =
       2 * g * Fintype.card k ^ 2 + 2 := by
-  have h := finrank_adHarmonicOneForms_add_eq hβ hΘ o hF hss
+  have h := finrank_adHarmonicOneForms_add_eq hβ hΘ hF hss
     (fun u _ hX ↦ Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center u hX) e
   rwa [finrank_model_unitaryGroup k IU, finrank_centerSubmodule_unitaryGroup, mul_one] at h
 
@@ -259,14 +259,13 @@ theorem finrank_adHarmonicOneForms_unitaryGroup_add_eq (o : Manifold.Orientation
 `finrank_adHarmonicOneForms_unitaryGroup_add_eq`, the harmonic one-forms without central part, the
 trace-free ones, have dimension `(2g - 2)(n² - 1)`, stated here without subtraction. -/
 theorem finrank_adHarmonicOneForms_inf_ker_adCenterProjection_unitaryGroup_add_eq
-    (o : Manifold.Orientation I₀ M (Fin 2))
     (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
     (hss : adDerivedCohomologyZero hβ hΘ = ⊥) {b₀ : M} {g : ℕ}
     (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
     finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ⊓
         LinearMap.ker (adCenterProjection U P I₀ IU 1) :) + 2 * Fintype.card k ^ 2 + 2 * g =
       2 * g * Fintype.card k ^ 2 + 2 := by
-  have h := finrank_adHarmonicOneForms_inf_ker_adCenterProjection_add_eq hβ hΘ o hF hss
+  have h := finrank_adHarmonicOneForms_inf_ker_adCenterProjection_add_eq hβ hΘ hF hss
     (fun u _ hX ↦ Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center u hX) e
   rwa [finrank_model_unitaryGroup k IU, finrank_centerSubmodule_unitaryGroup, mul_one,
     mul_one] at h

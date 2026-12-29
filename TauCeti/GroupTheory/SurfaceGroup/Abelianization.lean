@@ -51,7 +51,7 @@ characteristic zero.
   nonorientable surface group `S⁻(g + 1, 0)` is not isomorphic to any closed orientable surface
   group `S⁺(h, 0)`.
 * `TauCeti.SurfaceGroup.Orientable.finrank_addMonoidHom_of_mulEquiv`: the characters of the
-  closed orientable surface group of genus `g` with values in a commutative ring `R` form a free
+  closed orientable surface group of genus `g` with values in a commutative ring `R` form an
   `R`-module of rank `2 g`.
 
 ## References
