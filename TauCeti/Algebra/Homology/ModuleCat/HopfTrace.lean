@@ -363,7 +363,7 @@ theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ}
         (-1) ^ i.val * trace k (K.homology i.val) ((homologyMap φ i.val).hom ^ j)) *
         ∏ i : Fin (n + 1) with Even i.val, ((φ.f i.val).hom.charpoly.reverse : k⟦X⟧) =
       ∏ i : Fin (n + 1) with Odd i.val, ((φ.f i.val).hom.charpoly.reverse : k⟦X⟧) := by
-  letI := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+  let _ := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
   let s := (Finset.univ : Finset (Fin (n + 1)))
   let f (i : Fin (n + 1)) : Module.End k (K.homology i.val) := (homologyMap φ i.val).hom
   have hH := s.subst_exp_mul_prod_even_eq_prod_odd Fin.val f
