@@ -11,10 +11,8 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
+import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 
 /-!
 # Degree of multiplication on an abelian variety
@@ -93,15 +91,10 @@ theorem deg_mulBy_mul_eulerIntersectionNumber (A : AbelianVariety K) {g : ℕ} (
   have : IsFinite (Hom.toSchemeHom (mulBy A n)) := hf.isFinite
   have : Flat (Hom.toSchemeHom (mulBy A n)) := hf.flat
   have : (Hom.toSchemeHom (mulBy A n)).IsOver (Spec (.of K)) := ⟨(Hom.toOverHom (mulBy A n)).w⟩
-  have hu : pullback η[A.toOver].left c = 1 :=
-    Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
-  have hpull : pullback (Hom.toSchemeHom (mulBy A n)) c = c ^ (n ^ 2) := by
-    rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_of_cubeClass_eq_one_of_symmetric (cubeClass_eq_one c) hu hc, Over.id_left,
-      pullback_id]
   have hp := eulerIntersectionNumber_pullback_eq_finrank_mul K hX (Hom.toSchemeHom (mulBy A n))
     (fun _ ↦ c) A.zeroPoint
-  rw [← deg_eq_finrank hf, hpull, eulerIntersectionNumber_zpow K hX] at hp
+  rw [← deg_eq_finrank hf, pullback_toSchemeHom_mulBy_of_symmetric A hc,
+    eulerIntersectionNumber_zpow K hX] at hp
   rw [← hp, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
 
 /-- **The degree of multiplication by `n`.** On an abelian variety of dimension `g` over any

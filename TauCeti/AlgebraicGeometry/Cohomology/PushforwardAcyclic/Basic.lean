@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.AlgebraicGeometry.Cohomology.InjectiveResolution
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.HomologicalComplex
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
@@ -28,6 +29,7 @@ higher direct images gives exactness in positive degrees, and left exactness giv
 at degree zero. Its terms are flasque, so its complex of sections computes cohomology.
 This is the acyclic case of the Leray comparison.
 
+A flasque module sheaf is acyclic for the direct image along every morphism.
 For flat `j` followed by `f`, if a module sheaf is acyclic for both `j_*` and
 `(j ≫ f)_*`, then its direct image by `j` is acyclic for `f_*`.
 If `f` has affine diagonal and `V.ι ≫ f` is affine, the direct image along `V.ι` of the
@@ -277,6 +279,12 @@ theorem subsingleton_cohomology_pushforward_iff_of_isZeroHigherDirectImage (M : 
       Subsingleton (Cohomology M n) :=
   (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).addCommGroupIsoToAddEquiv
     |>.toEquiv.subsingleton_congr
+
+/-- A flasque module sheaf is acyclic for the direct image along every morphism. -/
+theorem rightAcyclic_pushforward_of_isFlasque (M : X.Modules) [M.presheaf.IsFlasque] :
+    (Scheme.Modules.pushforward f).rightAcyclic M :=
+  (Functor.rightAcyclic_iff _ _).2 fun q ↦ f.isZero_higherDirectImage_succ_of_isBasis M q
+    Y.isBasis_affineOpens fun _ _ ↦ Modules.subsingleton_cohomologyOn_succ_of_isFlasque M q _
 
 end AlgebraicGeometry.Scheme.Hom
 
