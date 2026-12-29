@@ -206,7 +206,7 @@ theorem isBicollar_sphereBicollar (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
 
 /-- The exterior of a ball, with its boundary sphere removed, is open: it is the complement of the
 compact image of the closed ball. -/
-theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
+private theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     IsOpen (ballExterior φ r \ range fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
   rw [range_comp' φ, range_smul_coe_sphere hr, ballExterior_sdiff_image_sphere]

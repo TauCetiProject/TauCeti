@@ -91,18 +91,6 @@ theorem compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles (v : spher
 
 end SphereWithoutPoles
 
-/-- The metric ball `ball c r`, regarded as an element of `Opens E`. -/
-def openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) : Opens E :=
-  ⟨ball c r, isOpen_ball⟩
-
-@[simp] theorem coe_openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) :
-    (openBall c r : Set E) = ball c r := by
-  rw [openBall, Opens.coe_mk]
-
-@[simp] theorem mem_openBall {E : Type*} [PseudoMetricSpace E] {c : E} {r : ℝ} {x : E} :
-    x ∈ openBall c r ↔ x ∈ ball c r := by
-  rw [← SetLike.mem_coe, coe_openBall]
-
 variable (F : Type*) [NormedAddCommGroup F]
 
 /-- The exterior of the closed ball of radius `R` about the origin. -/
@@ -137,15 +125,10 @@ theorem normExterior_le_puncturedSpace {R : ℝ} (hR : 0 ≤ R) :
 def unitBallOpens : Opens F :=
   ⟨ball 0 1, isOpen_ball⟩
 
-
 /-- The open unit ball, as a set. -/
 @[simp]
 theorem coe_unitBallOpens : (unitBallOpens F : Set F) = ball 0 1 := by
   rw [unitBallOpens, Opens.coe_mk]
-
-@[simp] theorem openBall_zero_one : openBall (0 : F) 1 = unitBallOpens F := by
-  apply Opens.ext
-  simp only [coe_openBall, coe_unitBallOpens]
 
 variable {F} in
 /-- A point lies in the open unit ball exactly when its norm is less than `1`. -/
@@ -186,7 +169,7 @@ theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} 
 variable {F} in
 /-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/
 theorem mem_unitBallOpens_iff_mem_ball {v : F} : v ∈ unitBallOpens F ↔ v ∈ ball 0 1 := by
-  rw [← openBall_zero_one, mem_openBall]
+  rw [← SetLike.mem_coe, coe_unitBallOpens]
 
 /-- The centre of the open unit ball. -/
 theorem zero_mem_unitBallOpens : (0 : F) ∈ unitBallOpens F :=

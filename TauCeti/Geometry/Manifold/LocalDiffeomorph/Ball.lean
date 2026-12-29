@@ -31,25 +31,25 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The radial parametrization is a local diffeomorphism into its open-ball codomain. -/
-theorem isLocalDiffeomorph_univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) :
-    IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (univBallToOpenBall c hr) := by
+theorem isLocalDiffeomorph_univBallToOpenBall {r : ℝ} (hr : 0 < r) :
+    IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (univBallToOpenBall (E := E) hr) := by
   have hΘ : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞
-      (OpenPartialHomeomorph.univBall c r) := by
+      (OpenPartialHomeomorph.univBall (0 : E) r) := by
     intro x
     exact OpenPartialHomeomorph.isLocalDiffeomorphAt_of_contMDiffOn (n := ∞)
-      (OpenPartialHomeomorph.univBall c r)
+      (OpenPartialHomeomorph.univBall (0 : E) r)
       ((contMDiffOn_iff_contDiffOn (n := ∞)).2 OpenPartialHomeomorph.contDiff_univBall.contDiffOn)
-      (by rw [OpenPartialHomeomorph.univBall_target c hr]
+      (by rw [OpenPartialHomeomorph.univBall_target (0 : E) hr]
           exact (contMDiffOn_iff_contDiffOn (n := ∞)).2
             OpenPartialHomeomorph.contDiffOn_univBall_symm)
       (by rw [OpenPartialHomeomorph.univBall_source]; exact mem_univ x)
   intro x
   apply IsLocalDiffeomorphAt.of_comp_left (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E))
-    (K := 𝓘(ℝ, E)) (f := (Subtype.val : openBall c r → E))
-    (e := univBallToOpenBall c hr)
+    (K := 𝓘(ℝ, E)) (f := (Subtype.val : ballOpens E r → E))
+    (e := univBallToOpenBall hr)
   · simpa only [Function.comp_def, coe_univBallToOpenBall] using hΘ x
   · exact TauCeti.isLocalDiffeomorph_subtype_val _
-  · exact (isEmbedding_univBallToOpenBall c hr).continuous.continuousAt
+  · exact (isEmbedding_univBallToOpenBall hr).continuous.continuousAt
 
 
 end TauCeti
