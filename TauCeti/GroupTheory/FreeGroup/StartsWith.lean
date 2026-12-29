@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.GroupTheory.FreeGroup.Orbit
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Logic.Equiv.Bool
 
@@ -66,6 +68,9 @@ in a product of powers of two distinct generators.
   `FreeGroup.sum_inv_pow_norm_mul_mk_singleton`: away from `1`, the radial function
   `x ↦ t^(-|x|)` is an eigenfunction of the sum over neighbours, with eigenvalue
   `t + (2 |α| - 1) / t`.
+* `FreeGroup.sum_inv_pow_norm_mk_singleton_mul_le`,
+  `FreeGroup.sum_inv_pow_norm_mul_mk_singleton_le`: for `t ≥ 1` this function is superharmonic at
+  every point, `1` included, for the same eigenvalue.
 * `FreeGroup.mk_singleton_mul_mem_startsWith_iff`: `w * g` starts with `w` exactly when `g` does
   not start with `w⁻¹`.
 * `FreeGroup.mk_singleton_smul_startsWith`: `w • startsWith w⁻¹` is the complement of
@@ -261,6 +266,30 @@ theorem sum_inv_pow_norm_mul_mk_singleton [Fintype α] {K : Type*} [Field K] {t 
       else (t + (2 * Fintype.card α - 1) / t) * t⁻¹ ^ norm g := by
   rw [← sum_inv_pow_norm_mk_singleton_mul ht, sum_apply_norm_mul_mk_singleton (fun n ↦ t⁻¹ ^ n),
     sum_apply_norm_mk_singleton_mul (fun n ↦ t⁻¹ ^ n)]
+
+/-- **Radial superharmonic functions of the Cayley tree.** For `t ≥ 1`, summing `x ↦ t^(-|x|)` over
+the neighbours `mk [x] * g` of any `g` gives at most `t + (2 |α| - 1) / t` times its value at `g`.
+Away from `g = 1` this is an equality, `FreeGroup.sum_inv_pow_norm_mk_singleton_mul`. -/
+theorem sum_inv_pow_norm_mk_singleton_mul_le [Fintype α] {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {t : K} (ht : 1 ≤ t) (g : FreeGroup α) :
+    ∑ x : α × Bool, t⁻¹ ^ norm (mk [x] * g) ≤
+      (t + (2 * Fintype.card α - 1) / t) * t⁻¹ ^ norm g := by
+  rw [sum_inv_pow_norm_mk_singleton_mul (zero_lt_one.trans_le ht).ne']
+  split_ifs with hg
+  · have : t⁻¹ ≤ t := (inv_le_one_of_one_le₀ ht).trans ht
+    rw [hg, norm_one, pow_zero, mul_one, sub_div, one_div, add_sub_left_comm]
+    exact le_add_of_nonneg_right (sub_nonneg.2 this)
+  · exact le_rfl
+
+/-- **Radial superharmonic functions of the Cayley tree, multiplying on the right.** The version of
+`FreeGroup.sum_inv_pow_norm_mk_singleton_mul_le` for the neighbours `g * mk [x]` of `g`. -/
+theorem sum_inv_pow_norm_mul_mk_singleton_le [Fintype α] {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {t : K} (ht : 1 ≤ t) (g : FreeGroup α) :
+    ∑ x : α × Bool, t⁻¹ ^ norm (g * mk [x]) ≤
+      (t + (2 * Fintype.card α - 1) / t) * t⁻¹ ^ norm g := by
+  have ht0 : t ≠ 0 := (zero_lt_one.trans_le ht).ne'
+  rw [sum_inv_pow_norm_mul_mk_singleton ht0, ← sum_inv_pow_norm_mk_singleton_mul ht0]
+  exact sum_inv_pow_norm_mk_singleton_mul_le ht g
 
 end Partition
 

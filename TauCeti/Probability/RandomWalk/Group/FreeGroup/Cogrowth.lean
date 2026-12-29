@@ -40,8 +40,9 @@ eigenfunction of the adjacency operator, with eigenvalue `λ(t)`
 group, so that the return probability `p_n` of the image walk is the sum of `μ^{*n}` over the kernel
 of `φ` (`MonoidAlgebra.hasSum_ker_coeff_pow`).
 
-* For `t ≥ 1` the function is superharmonic also at `1`, so `μ^{*n}(x) ≤ (λ(t)/2k)ⁿ t^(-|x|)`. If
-  `t > c`, summing over the kernel gives `p_n ≤ K (λ(t)/2k)ⁿ`, hence `2k ρ ≤ λ(t)`.
+* For `t ≥ 1` the function is superharmonic also at `1`, so `μ^{*n}(x) ≤ (λ(t)/2k)ⁿ t^(-|x|)`
+  (`TauCeti.coeff_freeGroupStep_pow_le`). If `t > c`, summing over the kernel gives
+  `p_n ≤ K (λ(t)/2k)ⁿ`, hence `2k ρ ≤ λ(t)`.
 * For `t > √(2k - 1)` the Green function of the walk at the parameter `z = 2k/λ(t)` satisfies
   `t^(-|x|) ≤ ∑ₙ zⁿ μ^{*n}(x)`. If `2k ρ < λ(t)`, summing over the kernel gives
   `∑_{x ∈ ker φ} t^(-|x|) ≤ ∑ₙ (z ρ)ⁿ < ∞`, hence `c ≤ t`.
@@ -117,45 +118,6 @@ private theorem two_mul_sqrt_lt_eigen [Nonempty α] {t : ℝ}
     ring
   linarith
 
-/-- For `t ≥ 1` the radial function `x ↦ t^(-|x|)` is superharmonic for the eigenvalue `λ(t)`. -/
-private theorem sum_inv_pow_norm_le {t : ℝ} (ht : 1 ≤ t) (g : FreeGroup α) :
-    ∑ x : α × Bool, t⁻¹ ^ norm (mk [x] * g) ≤ eigen α t * t⁻¹ ^ norm g := by
-  have ht0 : 0 < t := by linarith
-  rw [sum_inv_pow_norm_mk_singleton_mul ht0.ne']
-  split_ifs with hg
-  · subst hg
-    have : t⁻¹ ≤ t := (inv_le_one_of_one_le₀ ht).trans ht
-    rw [FreeGroup.norm_one, pow_zero, mul_one, eigen, sub_div, one_div]
-    linarith
-  · exact le_rfl
-
-/-- For `t ≥ 1`, `μ^{*n}(g) ≤ (λ(t) / 2k)ⁿ t^(-|g|)`. -/
-private theorem coeff_freeGroupStep_pow_le [Nonempty α] {t : ℝ} (ht : 1 ≤ t) (n : ℕ)
-    (g : FreeGroup α) :
-    (freeGroupStep α ^ n).coeff g ≤
-      (eigen α t / (2 * Fintype.card α)) ^ n * t⁻¹ ^ norm g := by
-  have ht0 : 0 < t := by linarith
-  have hE := eigen_pos (α := α) ht0
-  induction n generalizing g with
-  | zero =>
-    rw [pow_zero, pow_zero, one_mul, one_def, coeff_single]
-    by_cases hg : g = 1
-    · simp [hg]
-    · rw [Finsupp.single_eq_of_ne hg]
-      positivity
-  | succ n ih =>
-    rw [coeff_freeGroupStep_pow_succ]
-    calc _ ≤ (2 * Fintype.card α : ℝ)⁻¹ * ∑ x : α × Bool,
-          (eigen α t / (2 * Fintype.card α)) ^ n * t⁻¹ ^ norm (mk [x] * g) := by
-          gcongr with x
-          exact ih _
-      _ ≤ (2 * Fintype.card α : ℝ)⁻¹ * ((eigen α t / (2 * Fintype.card α)) ^ n *
-          (eigen α t * t⁻¹ ^ norm g)) := by
-          rw [← mul_sum]
-          gcongr
-          exact sum_inv_pow_norm_le ht g
-      _ = _ := by ring
-
 /-- For `1 ≤ u ≤ t`, the function `x ↦ t^(-|x|)` is at most the `N`-th partial sum of the Green
 function `∑ₙ (2k/λ(t))ⁿ μ^{*n}` of the walk on the free group plus the error term
 `(λ(u)/λ(t))^N u^(-|x|)`, which tends to `0` as `N → ∞` when `λ(u) < λ(t)`. -/
@@ -177,8 +139,10 @@ private theorem inv_pow_norm_le_sum [Nonempty α] {t u : ℝ} (hu : 1 ≤ u) (hu
     -- sum the induction hypothesis over the neighbours of `g`
     have h1 := Finset.sum_le_sum fun (x : α × Bool) (_ : x ∈ univ) ↦ ih (mk [x] * g)
     rw [sum_add_distrib, ← mul_sum, sum_comm] at h1
-    have h2 := h1.trans (add_le_add_right (mul_le_mul_of_nonneg_left (sum_inv_pow_norm_le hu g)
+    have h2 := h1.trans (add_le_add_right (mul_le_mul_of_nonneg_left
+      (sum_inv_pow_norm_mk_singleton_mul_le hu g)
       (by positivity : 0 ≤ (eigen α u / eigen α t) ^ N)) _)
+    rw [← eigen] at h2
     -- the partial sums satisfy `S_{N+1} = δ₁ + (2k/λ(t)) μ ⋆ S_N`
     have h3 : ∑ n ∈ range (N + 1),
         (2 * Fintype.card α / eigen α t) ^ n * (freeGroupStep α ^ n).coeff g =
