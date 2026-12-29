@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.BarInvariant
 public import TauCeti.LinearAlgebra.BilinearForm.AlmostOrthonormal
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # Almost orthonormal bases fixed by a semilinear map
@@ -94,9 +94,7 @@ theorem exists_eq_or_eq_neg_of_map_eq_self (hj : Function.Injective j)
     (hB : ∀ i k, v (B (j (b i)) (j (b k)) - if i = k then 1 else 0) < 1) {x : E} (hx : β x = x)
     (hxx : v (B (j x) (j x) - 1) < 1) : ∃ i, x = b i ∨ x = -b i := by
   -- The coordinates of `x` are fixed by `σ`.
-  have hrepr (i : ι) : σ (b.repr x i) = b.repr x i := by
-    have h : β = b.semilinearMap σ b := b.ext fun i ↦ by simp [hb]
-    rw [← b.repr_semilinearMap_apply σ b, ← h, hx]
+  have hrepr := (b.isFixedPt_iff_forall_repr (F := β) hb).mp hx
   -- They are the coefficients of `j x` in the almost orthonormal family.
   have hjx : Finsupp.linearCombination K (j ∘ b)
       ((b.repr x).mapRange (algebraMap A K) (map_zero _)) = j x := by
