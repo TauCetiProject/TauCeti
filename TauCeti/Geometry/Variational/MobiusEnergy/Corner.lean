@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
 /-!
 # Möbius energy at a polygon corner
@@ -28,13 +27,19 @@ namespace TauCeti.MobiusEnergy
 noncomputable def cornerKernel (c s t : ℝ) : ℝ :=
   (s ^ 2 + t ^ 2 - 2 * s * t * Real.cos c)⁻¹ - ((s + t) ^ 2)⁻¹
 
+/-- Express the corner kernel in edge distances using the law of cosines. -/
+theorem cornerKernel_def (c s t : ℝ) :
+    cornerKernel c s t =
+      (s ^ 2 + t ^ 2 - 2 * s * t * Real.cos c)⁻¹ - ((s + t) ^ 2)⁻¹ := (rfl)
+
 /-- On a strip of comparable edge distances the kernel dominates an inverse square. -/
 theorem le_cornerKernel {c s t : ℝ} (ht : s / 4 ≤ t) (ht' : t ≤ s / 2) :
     (1 + Real.cos c) / (32 * s ^ 2) ≤ cornerKernel c s t := by
+  rw [cornerKernel_def]
   rcases eq_or_lt_of_le (show 0 ≤ s by linarith) with hs | hs
   · have ht0 : t = 0 := by linarith
-    simp [cornerKernel, ← hs, ht0]
-  let d := s ^ 2 + t ^ 2 - 2 * s * t * Real.cos c
+    simp [← hs, ht0]
+  set d := s ^ 2 + t ^ 2 - 2 * s * t * Real.cos c
   have ht0 : 0 < t := by linarith
   have h : 0 ≤ 1 + Real.cos c := by linarith [Real.neg_one_le_cos c]
   have hd : 0 < d := by
@@ -46,7 +51,6 @@ theorem le_cornerKernel {c s t : ℝ} (ht : s / 4 ≤ t) (ht' : t ≤ s / 2) :
     dsimp [d]
     nlinarith [mul_nonneg (show 0 ≤ 2 * s * t - s ^ 2 / 2 by nlinarith) h]
   have hd' : d ≤ 4 * s ^ 2 := by linarith [mul_nonneg (sq_nonneg s) h]
-  change _ ≤ d⁻¹ - _
   rw [inv_sub_inv hd.ne' (by positivity)]
   calc
     _ = s ^ 2 / 2 * (1 + Real.cos c) / (4 * s ^ 2 * (4 * s ^ 2)) := by field_simp; ring
@@ -60,12 +64,8 @@ integral of `1 / s`. -/
 theorem lintegral_cornerKernel_eq_top {c r : ℝ} (hc : -1 < Real.cos c) (hr : 0 < r) :
     (∫⁻ s in Ioc 0 r, ∫⁻ t in Ioc 0 r, ENNReal.ofReal (cornerKernel c s t)) = ∞ := by
   have hinv : (∫⁻ s in Ioc 0 r, ENNReal.ofReal s⁻¹) = ∞ := by
-    by_contra hf
-    have hi : IntegrableOn (fun s : ℝ => s⁻¹) (Ioc 0 r) volume :=
-      (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-        (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs => inv_nonneg.mpr hs.1.le)).mp hf
-    have hi' := (intervalIntegrable_iff_integrableOn_Ioc_of_le hr.le).mpr hi
-    simp [hr.ne] at hi'
+    simpa only [pow_one, restrict_Ioo_eq_restrict_Ioc] using
+      TauCeti.lintegral_Ioo_inv_pow_eq_top (k := 1) le_rfl hr
   let k := (1 + Real.cos c) / 128
   have hk : 0 < k := by dsimp [k]; linarith
   apply top_unique
