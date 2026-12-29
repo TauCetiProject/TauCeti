@@ -15,7 +15,8 @@ A list `[g₁, …, gᵣ]` of polynomials is regarded as the decomposition `g₁
 ways to change two adjacent entries `a`, `b` without changing the composite. If `b = c ∘ d` with `c`
 of degree one, then `a`, `b` can be replaced by `a ∘ c`, `d`. If `a ∘ b = c ∘ d`, where
 `deg a = deg d` and `deg b = deg c` are coprime, then `a`, `b` can be replaced by `c`, `d`. These
-are the moves by which Ritt's first theorem relates any two complete decompositions of a polynomial.
+are the moves by which Ritt's first theorem relates any two complete decompositions of a polynomial
+over a field, provided that the degree of the polynomial is nonzero in that field.
 
 ## Main definitions
 
@@ -25,12 +26,14 @@ are the moves by which Ritt's first theorem relates any two complete decompositi
 
 * `Polynomial.rittMove_iff`, `Polynomial.rittMove_pair_iff`: characterizations of the moves between
   two lists, and between two lists of length two.
-* `Polynomial.RittMove.compList_eq`, `Polynomial.RittMove.map_natDegree_perm`,
-  `Polynomial.RittMove.length_eq`: a move keeps the composite, the degrees of the entries up to
-  order, and the length.
-* `Polynomial.RittMove.reflTransGen_compList_eq`,
-  `Polynomial.RittMove.reflTransGen_map_natDegree_perm`,
-  `Polynomial.RittMove.reflTransGen_length_eq`: so does a finite sequence of moves.
+* `Polynomial.RittMove.compList_eq`, `Polynomial.RittMove.length_eq`: a move keeps the composite
+  and the length.
+* `Polynomial.RittMove.map_natDegree_perm`: over a domain, a move keeps the degrees of the entries
+  up to order.
+* `Polynomial.RittMove.reflTransGen_compList_eq`, `Polynomial.RittMove.reflTransGen_length_eq`: a
+  finite sequence of moves keeps the composite and the length.
+* `Polynomial.RittMove.reflTransGen_map_natDegree_perm`: over a domain, a finite sequence of moves
+  keeps the degrees of the entries up to order.
 * `Polynomial.RittMove.reflTransGen_append_left`, `Polynomial.RittMove.reflTransGen_append_right`:
   lists connected by Ritt moves stay connected after adding the same entries at one end.
 * `Polynomial.RittMove.symm`: over a field the inverse of a move is a move.
