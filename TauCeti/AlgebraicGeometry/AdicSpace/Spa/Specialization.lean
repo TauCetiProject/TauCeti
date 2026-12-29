@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Valuation.Center
+import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Center
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Center
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -309,6 +310,19 @@ theorem exists_tate_specialization [IsTopologicalRing A] [Huber.IsTateRing A]
   ⟨specialization, mem_specialization_asIdeal_iff, specialization_surjective P,
     isSpectralMap_specialization P.plus, isClosedMap_specialization P.plus⟩
 
+open IsLocalRing in
+/-- Over a local subring, a closed point of the adic spectrum maps to the closed point. -/
+theorem specialization_eq_closedPoint_of_isClosed_singleton [SeparatelyContinuousAdd A]
+    {Aplus : Subring A} [IsLocalRing Aplus] (x : spa Aplus)
+    (hx : IsClosed ({x} : Set (spa Aplus))) :
+    (specialization x).val = closedPoint Aplus := by
+  have hs := (specializingMap_iff_isClosed_image_closure_singleton
+    (continuous_specialization Aplus)).mp (specializingMap_specialization Aplus) x
+  rw [hx.closure_eq, Set.image_singleton] at hs
+  have hc := (isClosed_reductionSpectrum Aplus).isClosedEmbedding_subtypeVal.isClosedMap _ hs
+  rw [Set.image_singleton] at hc
+  exact ((specializes_closedPoint (specialization x).val).mem_closed hc rfl).symm
+
 /-! ### Fields whose plus ring is a valuation ring -/
 
 section Field
@@ -352,28 +366,13 @@ theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
     IsClosed ({x} : Set (spa Kplus)) ↔ (specialization x).val = closedPoint Kplus := by
   let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
   have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
-  have hcl := (specializingMap_iff_closure_singleton (continuous_specialization Kplus)).mp
-    (specializingMap_specialization Kplus) x
-  constructor
-  · intro hx
-    have hs : IsClosed ({specialization x} : Set (reductionSpectrum Kplus)) := by
-      rw [hx.closure_eq, Set.image_singleton] at hcl
-      exact closure_eq_iff_isClosed.mp hcl.symm
-    have hc := (isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosedMap _ hs
-    rw [Set.image_singleton] at hc
-    have he : closedPoint Kplus = (specialization x).val :=
-      (specializes_closedPoint (specialization x).val).mem_closed hc rfl
-    exact he.symm
-  · intro hx
-    have he : ({x} : Set (spa Kplus)) =
-        (Subtype.val ∘ specialization) ⁻¹' {closedPoint Kplus} := by
-      ext z
-      -- Unfold preimage membership to expose the composite map at z.
-      change z = x ↔ (specialization z).val = closedPoint Kplus
-      rw [← hx, Subtype.val_injective.eq_iff, hinj.eq_iff]
-    rw [he]
-    exact (isClosed_singleton_closedPoint Kplus).preimage
-      (continuous_subtypeVal.comp (continuous_specialization Kplus))
+  refine ⟨specialization_eq_closedPoint_of_isClosed_singleton x, fun hx ↦ ?_⟩
+  -- Expose membership in the preimage so that hx can rewrite the value of the composite.
+  refine preimage_closedPoints_subset (Subtype.val_injective.comp hinj)
+    (continuous_subtypeVal.comp (continuous_specialization Kplus)) (show x ∈ _ from ?_)
+  change (specialization x).val ∈ closedPoints (PrimeSpectrum Kplus)
+  rw [hx]
+  exact isClosed_singleton_closedPoint Kplus
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
 

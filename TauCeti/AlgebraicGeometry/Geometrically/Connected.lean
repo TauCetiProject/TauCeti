@@ -288,7 +288,7 @@ theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X �
   have : UniversallyClosed q := MorphismProperty.of_isPullback h ‹_›
   have : Nonempty P := ⟨e' t₀⟩
   have : TauCeti.IsLocalSpace P := q.isClosedMap.specializingMap.isLocalSpace ht
-    fun y hy z hz ↦ (he' y hy).trans (he' z hz).symm
+    (Set.subsingleton_of_forall_eq (e' t₀) he')
   exact TauCeti.IsLocalSpace.connectedSpace
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected

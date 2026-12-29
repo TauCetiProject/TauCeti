@@ -16,7 +16,7 @@ open cover splits via `IsLocalSpace.openCoversSplit`, the splitting condition in
 
 For a valuation subring of a field with separately continuous addition,
 `isLocalSpace_spa_of_nonempty` proves locality when the adic spectrum is nonempty.
-For a Huber field with nontrivial topology and a valuation ring of integral elements,
+For a Huber field with nontrivial topology and a valuation subring of power-bounded elements,
 `isLocalSpace_spa_of_forall_mem_or_inv_mem` gives a common specialization of all points.
 For a local subring, `isLocalSpace_reductionSpectrum_of_nonempty` proves locality whenever
 the reduction spectrum is nonempty. For a local subring of power-bounded elements
@@ -41,7 +41,7 @@ theorem isLocalSpace_reductionSpectrum_of_nonempty {A : Type*} [CommRing A] [Top
   have : Nonempty (reductionSpectrum Aplus) := Set.nonempty_coe_sort.mpr hne
   have hf := (isClosed_reductionSpectrum Aplus).isClosedEmbedding_subtypeVal.isClosedMap
   exact hf.specializingMap.isLocalSpace (fun x ↦ specializes_closedPoint x)
-      (fun _ hx _ hy ↦ Subtype.ext (Eq.trans hx (Eq.symm hy)))
+    (Set.subsingleton_singleton.preimage Subtype.val_injective)
 
 /-- If the ambient topology is nontrivial and addition and multiplication are separately
 continuous, a local subring of power-bounded elements has a local reduction spectrum. -/
@@ -65,18 +65,22 @@ theorem isLocalSpace_spa_of_nonempty [SeparatelyContinuousAdd K] {Kplus : Subrin
   have hl := isLocalSpace_reductionSpectrum_of_nonempty (Aplus := Kplus)
     ⟨_, (specialization x).property⟩
   obtain ⟨p, hp⟩ := (isLocalSpace_iff _).mp hl
-  exact (specializingMap_specialization Kplus).isLocalSpace hp fun _ hx _ hy ↦
-    specialization_injective_of_forall_mem_or_inv_mem hK (Eq.trans hx (Eq.symm hy))
+  exact (specializingMap_specialization Kplus).isLocalSpace hp
+    (Set.subsingleton_singleton.preimage (specialization_injective_of_forall_mem_or_inv_mem hK))
 
 variable [IsTopologicalRing K] [Huber.IsHuberRing K] [NontrivialTopology K]
 
-/-- For a Huber field with nontrivial topology whose ring of integral elements contains
-each field element or its inverse, all points specialize to a common point. -/
-theorem isLocalSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
-    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : IsLocalSpace (spa P.plus) := by
+/-- For a Huber field with nontrivial topology and a valuation subring of power-bounded
+elements, all points of the adic spectrum specialize to a common point. -/
+theorem isLocalSpace_spa_of_forall_mem_or_inv_mem {Kplus : Subring K}
+    (hplus : Kplus ≤ Huber.powerBoundedSubring K)
+    (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) : IsLocalSpace (spa Kplus) := by
   apply isLocalSpace_spa_of_nonempty hK
+  apply Set.Nonempty.mono (spa_antitone hplus)
   refine Set.ne_empty_iff_nonempty.mp fun he ↦ not_isTopologicallyNilpotent_one K ?_
-  have h := one_mem_closure_zero_of_spa_eq_empty _ P.isRingOfIntegralElements he
+  rw [← Huber.Pair.powerBounded_plus] at he
+  have h := one_mem_closure_zero_of_spa_eq_empty _
+    (Huber.Pair.powerBounded K).isRingOfIntegralElements he
   rw [← specializes_iff_mem_closure, specializes_comm] at h
   exact isTopologicallyNilpotent_one_iff_specializes.mpr h
 
