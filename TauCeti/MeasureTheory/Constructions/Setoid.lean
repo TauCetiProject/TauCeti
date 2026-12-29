@@ -44,7 +44,7 @@ open MeasureTheory MeasurableSpace TopologicalSpace
 
 namespace Setoid
 
-variable {α β : Type*}
+variable {α β γ : Type*}
 
 /-- Equivalence relations carry the σ-algebra making each event `{p | p a b}` measurable: the
 σ-algebra pulled back from `α → α → Prop`. -/
@@ -71,6 +71,13 @@ theorem measurableSet_setOf_rel (a b : α) : MeasurableSet {p : Setoid α | p a 
 @[fun_prop]
 theorem measurable_comap (f : β → α) : Measurable (comap f : Setoid α → Setoid β) :=
   measurable_iff_rel.2 fun a b => measurable_iff_rel.1 measurable_id (f a) (f b)
+
+/-- Mapping a measure on equivalence relations along the pullback by `f` and then along the pullback
+by `g` is mapping it along the pullback by `f ∘ g`. -/
+theorem map_comap_map_comap (μ : Measure (Setoid α)) (f : β → α) (g : γ → β) :
+    (μ.map (comap f)).map (comap g) = μ.map (comap (f ∘ g)) := by
+  rw [Measure.map_map (measurable_comap g) (measurable_comap f)]
+  exact congrArg μ.map (funext fun _ => (comap_comp ..).symm)
 
 /-- The relation matrix map is measurable. -/
 @[fun_prop]
@@ -126,10 +133,7 @@ theorem measure_ext_of_finCylinders {μ ν : Measure (Setoid ℕ)} [IsFiniteMeas
     (h : ∀ s ∈ finCylinders, μ s = ν s) : μ = ν := by
   refine ext_of_generate_finite finCylinders generateFrom_finCylinders.symm
     isPiSystem_finCylinders h ?_
-  -- The restriction to the empty initial segment is the unique partition of `Fin 0`.
-  have huniv : (comap Fin.val ⁻¹' {(⊥ : Setoid (Fin 0))} : Set (Setoid ℕ)) = Set.univ :=
-    Set.eq_univ_of_forall fun r => Setoid.ext fun a => a.elim0
-  rw [← huniv]
+  rw [← preimage_comap_val_zero ⊥]
   exact h _ (preimage_comap_val_mem_finCylinders _)
 
 /-- A family of weights `a n p` on the partitions `p` of the initial segments `Fin n` is

@@ -59,13 +59,6 @@ theorem partitionExchangeable_iff :
       ∀ σ : Equiv.Perm α, (MulAction.fixedBy α σ)ᶜ.Finite → μ.map (Setoid.comap σ) = μ :=
   Iff.rfl
 
-/-- Restricting a measure on partitions along `f` and then along `g` is restricting it along
-`f ∘ g`. -/
-private theorem map_comap_map_comap {β γ : Type*} (μ : Measure (Setoid α)) (f : β → α)
-    (g : γ → β) : (μ.map (Setoid.comap f)).map (Setoid.comap g) = μ.map (Setoid.comap (f ∘ g)) := by
-  rw [Measure.map_map (measurable_comap g) (measurable_comap f)]
-  exact congrArg μ.map (funext fun _ => (Setoid.comap_comp ..).symm)
-
 /-- **Finite restrictions of an exchangeable measure.** Any two injections of a finite type into the
 labels give the same restricted measure. -/
 theorem PartitionExchangeable.map_comap_eq (hμ : μ.PartitionExchangeable) {ι : Type*} [Finite ι]
@@ -143,8 +136,8 @@ theorem partitionExchangeable_iff_forall_comap_perm [IsFiniteMeasure μ] :
     ⟨fun i => (⟨f i, hN i⟩ : Fin N), fun i j hij => hf (Fin.ext_iff.1 hij)⟩
   have hfσ : f = (Fin.val ∘ σ) ∘ Fin.castLE hnN :=
     funext fun i => (congrArg Fin.val (hσ i)).symm
-  rw [hfσ, ← map_comap_map_comap, ← map_comap_map_comap, hperm, map_comap_map_comap]
-  rfl
+  have hval : Fin.val ∘ Fin.castLE hnN = Fin.val := funext (Fin.val_castLE hnN)
+  rw [hfσ, ← map_comap_map_comap, ← map_comap_map_comap, hperm, map_comap_map_comap, hval]
 
 /-- The mass that an exchangeable measure gives to the cylinder of a partition of an initial
 segment depends only on the block sizes of the partition. -/

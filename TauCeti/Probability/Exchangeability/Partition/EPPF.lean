@@ -61,7 +61,7 @@ value is `0`. -/
 @[mk_iff]
 structure IsEPPF (f : Multiset ℕ → ℝ) : Prop where
   /-- The partition of no labels has probability one. -/
-  map_zero : f 0 = 1
+  apply_zero : f 0 = 1
   /-- The values are nonnegative. -/
   nonneg (s : Multiset ℕ) : 0 ≤ f s
   /-- The value is zero at multisets that are not block sizes. -/
@@ -70,27 +70,32 @@ structure IsEPPF (f : Multiset ℕ → ℝ) : Prop where
   eq_add_sum {s : Multiset ℕ} : 0 ∉ s →
     f s = f (1 ::ₘ s) + (s.map fun k => f ((k + 1) ::ₘ s.erase k)).sum
 
-/-- Every multiset of positive integers is the multiset of block sizes of a partition of an initial
-segment of `ℕ`. -/
-private theorem exists_sizes_eq {s : Multiset ℕ} (hs : 0 ∉ s) :
-    ∃ (n : ℕ) (p : Setoid (Fin n)), p.sizes = s :=
-  ⟨s.sum, exists_sizes_eq_iff.2 ⟨hs, (Nat.card_fin _).symm⟩⟩
-
 /-- The value of an EPPF at the block sizes of a partition of `Fin n` is the sum of its values at
 the block sizes of the extensions by one label. -/
 theorem IsEPPF.eq_sum_snoc {f : Multiset ℕ → ℝ} (hf : IsEPPF f) {n : ℕ} (p : Setoid (Fin n))
     [Fintype (Quotient p)] : f p.sizes = ∑ c, f (p.snoc c).sizes := by
   rw [sum_sizes_snoc, ← hf.eq_add_sum p.zero_notMem_sizes]
 
+/-- The weights given by a nonnegative function `f` of the block sizes are consistent exactly when
+`f` satisfies the addition rule at the block sizes of every partition of an initial segment. -/
+private theorem isConsistent_ofReal_sizes_iff {f : Multiset ℕ → ℝ} (hf : ∀ s, 0 ≤ f s) :
+    (IsConsistent fun _ p => ENNReal.ofReal (f p.sizes)) ↔
+      ∀ (n : ℕ) (p : Setoid (Fin n)), f p.sizes =
+        f (1 ::ₘ p.sizes) + (p.sizes.map fun k => f ((k + 1) ::ₘ p.sizes.erase k)).sum := by
+  classical
+  refine isConsistent_iff.trans (forall₂_congr fun n p => ?_)
+  let _ := Fintype.ofFinite (Quotient p)
+  have hsum : ∑' q : Setoid.comap Fin.castSucc ⁻¹' {p}, ENNReal.ofReal (f q.val.sizes) =
+      ENNReal.ofReal (∑ c, f (p.snoc c).sizes) := by
+    rw [← p.snocEquiv.tsum_eq, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun _ _ => hf _]
+    simp only [coe_snocEquiv_apply]
+  rw [hsum, ENNReal.ofReal_eq_ofReal_iff (hf _) (Finset.sum_nonneg fun _ _ => hf _),
+    sum_sizes_snoc]
+
 /-- The weights that an EPPF gives to the partitions of the initial segments are consistent. -/
 theorem IsEPPF.isConsistent {f : Multiset ℕ → ℝ} (hf : IsEPPF f) :
-    IsConsistent fun _ p => ENNReal.ofReal (f p.sizes) := by
-  classical
-  refine isConsistent_iff.2 fun n p => ?_
-  let _ := Fintype.ofFinite (Quotient p)
-  rw [← p.snocEquiv.tsum_eq, tsum_fintype, hf.eq_sum_snoc p,
-    ENNReal.ofReal_sum_of_nonneg fun _ _ => hf.nonneg _]
-  simp only [coe_snocEquiv_apply]
+    IsConsistent fun _ p => ENNReal.ofReal (f p.sizes) :=
+  (isConsistent_ofReal_sizes_iff hf.nonneg).2 fun _ p => hf.eq_add_sum p.zero_notMem_sizes
 
 end TauCeti
 
@@ -117,11 +122,6 @@ theorem HasEPPF.measure_preimage_singleton (hμ : μ.HasEPPF f) {n : ℕ} (p : S
     μ (Setoid.comap Fin.val ⁻¹' {p}) = ENNReal.ofReal (f p.sizes) :=
   hμ n p
 
-/-- The cylinder of the partition of `Fin 0` is the whole space. -/
-private theorem preimage_comap_val_zero (p : Setoid (Fin 0)) :
-    Setoid.comap (Fin.val : Fin 0 → ℕ) ⁻¹' {p} = Set.univ :=
-  Set.eq_univ_of_forall fun _ => Setoid.ext fun i => i.elim0
-
 /-- The total mass of a measure with EPPF `f` is `f 0`. -/
 theorem HasEPPF.measure_univ (hμ : μ.HasEPPF f) : μ Set.univ = ENNReal.ofReal (f 0) := by
   rw [← preimage_comap_val_zero ⊤, hμ, sizes_of_isEmpty]
@@ -129,7 +129,7 @@ theorem HasEPPF.measure_univ (hμ : μ.HasEPPF f) : μ Set.univ = ENNReal.ofReal
 /-- A measure with an EPPF is a probability measure. -/
 theorem HasEPPF.isProbabilityMeasure (hμ : μ.HasEPPF f) (hf : IsEPPF f) :
     IsProbabilityMeasure μ :=
-  ⟨by rw [hμ.measure_univ, hf.map_zero, ENNReal.ofReal_one]⟩
+  ⟨by rw [hμ.measure_univ, hf.apply_zero, ENNReal.ofReal_one]⟩
 
 /-- A measure whose cylinder masses are a function of the block sizes is exchangeable. -/
 theorem HasEPPF.partitionExchangeable (hμ : μ.HasEPPF f) : μ.PartitionExchangeable := by
@@ -150,7 +150,7 @@ theorem HasEPPF.eq_of_isEPPF (hμf : μ.HasEPPF f) (hμg : μ.HasEPPF g) (hf : I
   funext s
   by_cases hs : 0 ∈ s
   · rw [hf.eq_zero_of_zero_mem hs, hg.eq_zero_of_zero_mem hs]
-  · obtain ⟨n, p, rfl⟩ := exists_sizes_eq hs
+  · obtain ⟨n, p, rfl⟩ := exists_fin_sizes_eq_iff.2 hs
     exact (ENNReal.ofReal_eq_ofReal_iff (hf.nonneg _) (hg.nonneg _)).1 ((hμf n p).symm.trans
       (hμg n p))
 
@@ -159,15 +159,9 @@ theorem HasEPPF.eq_of_isEPPF (hμf : μ.HasEPPF f) (hμg : μ.HasEPPF g) (hf : I
 private theorem HasEPPF.eq_add_sum (hμ : μ.HasEPPF f) (hf : ∀ s, 0 ≤ f s) {n : ℕ}
     (p : Setoid (Fin n)) :
     f p.sizes = f (1 ::ₘ p.sizes) + (p.sizes.map fun k => f ((k + 1) ::ₘ p.sizes.erase k)).sum := by
-  classical
-  let _ := Fintype.ofFinite (Quotient p)
-  have h := (isConsistent_measure_preimage_comap_val_singleton μ).eq_tsum p
+  have h := isConsistent_measure_preimage_comap_val_singleton μ
   simp only [hμ.measure_preimage_singleton] at h
-  rw [← p.snocEquiv.tsum_eq, tsum_fintype] at h
-  simp only [coe_snocEquiv_apply] at h
-  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => hf _,
-    ENNReal.ofReal_eq_ofReal_iff (hf _) (Finset.sum_nonneg fun _ _ => hf _)] at h
-  rw [h, sum_sizes_snoc]
+  exact (isConsistent_ofReal_sizes_iff hf).1 h n p
 
 /-- An exchangeable probability measure on the partitions of `ℕ` has an EPPF. -/
 theorem PartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
@@ -180,7 +174,8 @@ theorem PartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
   have hf (n : ℕ) (p : Setoid (Fin n)) : f p.sizes = μ.real (Setoid.comap Fin.val ⁻¹' {p}) := by
     have h : ∃ (m : ℕ) (q : Setoid (Fin m)), q.sizes = p.sizes := ⟨n, p, rfl⟩
     simp only [f, h, ↓reduceDIte]
-    exact congrArg ENNReal.toReal (hμ.measure_preimage_eq_of_sizes_eq h.choose_spec.choose_spec)
+    rw [measureReal_def, measureReal_def,
+      hμ.measure_preimage_eq_of_sizes_eq h.choose_spec.choose_spec]
   have hnonneg (s : Multiset ℕ) : 0 ≤ f s := by
     simp only [f]
     split_ifs
@@ -189,11 +184,10 @@ theorem PartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
     rw [hf, ofReal_measureReal]
   refine ⟨f, ⟨?_, hnonneg, fun {s} hs => ?_, fun {s} hs => ?_⟩, hμf⟩
   · rw [← sizes_of_isEmpty (⊤ : Setoid (Fin 0)), hf, preimage_comap_val_zero, probReal_univ]
-  · have h : ¬∃ (n : ℕ) (p : Setoid (Fin n)), p.sizes = s := by
-      rintro ⟨n, p, rfl⟩
-      exact p.zero_notMem_sizes hs
+  · have h : ¬∃ (n : ℕ) (p : Setoid (Fin n)), p.sizes = s :=
+      fun h => exists_fin_sizes_eq_iff.1 h hs
     simp only [f, h, ↓reduceDIte]
-  · obtain ⟨n, p, rfl⟩ := exists_sizes_eq hs
+  · obtain ⟨n, p, rfl⟩ := exists_fin_sizes_eq_iff.2 hs
     exact hμf.eq_add_sum hnonneg p
 
 /-- **Exchangeable laws and EPPFs.** A probability measure on the partitions of `ℕ` is exchangeable
@@ -230,15 +224,17 @@ positive integers with sum `n`. -/
 theorem HasEPPF.measure_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ} {s : Multiset ℕ} (hs : 0 ∉ s)
     (hn : s.sum = n) :
     μ {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = s} = s.bell * ENNReal.ofReal (f s) := by
-  classical
-  let _ := Fintype.ofFinite {p : Setoid (Fin n) // p.sizes = s}
   have h := tsum_measure_preimage_singleton (μ := μ) (f := Setoid.comap (Fin.val : Fin n → ℕ))
     (Set.toFinite {p : Setoid (Fin n) | p.sizes = s}).countable
     fun p _ => Setoid.measurable_comap _ (measurableSet_singleton p)
   rw [Set.preimage_ofPred_eq] at h
-  rw [← h, ← card_sizes (α := Fin n) hs (by rw [hn, Nat.card_fin]), Nat.card_eq_fintype_card,
-    ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const, tsum_fintype]
-  exact Finset.sum_congr rfl fun p _ => by rw [hμ, p.property]
+  let _ := Fintype.ofFinite {p : Setoid (Fin n) | p.sizes = s}
+  have hterm (p : {p : Setoid (Fin n) | p.sizes = s}) :
+      μ (Setoid.comap Fin.val ⁻¹' {p.val}) = ENNReal.ofReal (f s) := by
+    rw [hμ, p.property]
+  have hcard : Fintype.card {p : Setoid (Fin n) | p.sizes = s} = s.bell :=
+    Nat.card_eq_fintype_card.symm.trans (card_sizes hs (by rw [hn, Nat.card_fin]))
+  rw [← h, tsum_congr hterm, tsum_fintype, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]
 
 /-- **The partition is uniform given its block sizes.** Conditionally on the block sizes of the
 restriction to the first `n` labels, if they have positive probability, each partition with these

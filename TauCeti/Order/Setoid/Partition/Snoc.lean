@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Order.Setoid.Partition.Sizes
+import TauCeti.Data.Multiset.Fintype
 import TauCeti.Order.Partition.Fibre
 
 /-!
@@ -120,13 +121,6 @@ theorem coe_snocEquiv_apply (c : Option (Quotient p)) :
 
 /-! ### Block sizes of an extension -/
 
-/-- Appending a value `b` to a tuple adds one to the size of the fibre of `b`. -/
-private theorem card_snoc_eq {β : Type*} [DecidableEq β] (g : Fin n → β) (b c : β) :
-    Nat.card {i // Fin.snoc (α := fun _ => β) g c i = b} =
-      Nat.card {i // g i = b} + if c = b then 1 else 0 := by
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
-    Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
-
 /-- If the new label forms its own block, the block sizes gain an entry `1`. -/
 @[simp]
 theorem sizes_snoc_none : (p.snoc none).sizes = 1 ::ₘ p.sizes := by
@@ -138,12 +132,8 @@ theorem sizes_snoc_none : (p.snoc none).sizes = 1 ::ₘ p.sizes := by
     · exact ⟨Fin.last n, Fin.snoc_last ..⟩
     · obtain ⟨i, rfl⟩ := Quotient.exists_rep x
       exact ⟨i.castSucc, Fin.snoc_castSucc ..⟩
-  have hnone : Nat.card {i : Fin n // some (Quotient.mk p i) = none} = 0 := by simp
-  rw [snoc, sizes_ker_of_surjective hsurj, sizes_eq_map_quotient p, univ_option,
-    Finset.insertNone, OrderEmbedding.coe_ofMapLEIff, Finset.cons_val, Multiset.map_cons,
-    Finset.map_val, Multiset.map_map, card_snoc_eq, hnone, ite_eq_left rfl]
-  refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
-  rw [Function.comp_apply, card_snoc_eq]
+  rw [snoc, sizes_ker_of_surjective hsurj, Multiset.map_univ_val_option, sizes_eq_map_quotient p]
+  simp only [Function.comp_def, Fin.card_fiber_snoc]
   simp
 
 /-- If the new label joins the block of `i`, the size `k` of that block becomes `k + 1`. -/
@@ -164,14 +154,12 @@ theorem sizes_snoc_some (i : Fin n) :
     exact ⟨j.castSucc, Fin.snoc_castSucc ..⟩
   have hk : Nat.card {j // p i j} = Nat.card {j // Quotient.mk p j = x} :=
     Nat.card_congr (Equiv.subtypeEquivRight fun j => by rw [hx, Quotient.eq, Setoid.comm'])
-  have huniv : (Finset.univ : Finset (Quotient p)).val =
-      x ::ₘ (Finset.univ.erase x : Finset (Quotient p)).val := by
-    rw [← Finset.insert_val_of_notMem (Finset.notMem_erase x _),
-      Finset.insert_erase (Finset.mem_univ x)]
-  rw [hg, sizes_ker_of_surjective hsurj, sizes_eq_map_quotient p, hk, huniv, Multiset.map_cons,
-    Multiset.map_cons, Multiset.erase_cons_head, card_snoc_eq, ite_eq_left rfl]
+  -- Split off the block `x` on both sides; the other blocks keep their sizes.
+  rw [hg, sizes_ker_of_surjective hsurj, Multiset.map_univ_val_eq_cons_erase _ x,
+    sizes_eq_map_quotient p, Multiset.map_univ_val_eq_cons_erase _ x, hk, Multiset.erase_cons_head,
+    Fin.card_fiber_snoc, ite_eq_left rfl]
   refine congrArg _ (Multiset.map_congr rfl fun y hy => ?_)
-  rw [card_snoc_eq, ite_eq_right (Finset.ne_of_mem_erase hy).symm, add_zero]
+  rw [Fin.card_fiber_snoc, ite_eq_right (Finset.ne_of_mem_erase hy).symm, add_zero]
 
 /-- **Summing over the extensions by one label.** The sum of a function of the block sizes over the
 extensions of `p` has one term for the new singleton and one for each block of `p`, whose size `k`
