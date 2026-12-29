@@ -25,7 +25,7 @@ level energies are nondecreasing in the level (`monotone_energy`), and `E_(m+1)(
 exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_iff`).
 
 The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
-corner `pᵢ`, are pairwise different and are not vertices of level `m`
+corner `pᵢ` (`sideMidpoint`), are pairwise different and are not vertices of level `m`
 (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
 meet at most in a common corner. Each of them has a neighbour in `V_m`
 (`exists_mem_vertices_mk_mem_edges_succ`). Together with `V_m` they make up `V_(m+1)`
@@ -39,6 +39,7 @@ the least energy is attained exactly by the functions that agree with the rule e
 
 ## Main definitions
 
+* `TauCeti.SierpinskiGasket.sideMidpoint`: the midpoint of the side opposite a corner.
 * `TauCeti.SierpinskiGasket.ruleExtension`: the extension of a function from `V_m` to `V_(m+1)`
   by the `(2/5, 2/5, 1/5)` rule.
 
@@ -161,6 +162,9 @@ theorem energy_succ_eq_iff (m : ℕ) (g : Plane → ℝ) :
 
 /-! ### The new points of level `m + 1` -/
 
+/-- The midpoint `qᵢ` of the side opposite the corner `pᵢ`. -/
+abbrev sideMidpoint (i : Fin 3) : Plane := midpoint ℝ (corner (i + 1)) (corner (i + 2))
+
 /-- The first coordinate of the midpoint of the side opposite the corner `pᵢ`. -/
 private theorem midpoint_corner_apply_zero (i : Fin 3) :
     midpoint ℝ (corner (i + 1)) (corner (i + 2)) 0 = ![3 / 4, 1 / 4, 1 / 2] i := by
@@ -187,8 +191,7 @@ private theorem midpoint_corner_ne_corner (i j : Fin 3) :
   fin_cases i <;> fin_cases j <;> norm_num [hs.ne]
 
 /-- The midpoints of the three sides of the triangle are different. -/
-private theorem midpoint_corner_injective :
-    Function.Injective fun i : Fin 3 ↦ midpoint ℝ (corner (i + 1)) (corner (i + 2)) := by
+theorem sideMidpoint_injective : Function.Injective sideMidpoint := by
   intro i j h
   have h₀ := congrArg (· 0) h
   simp only [midpoint_corner_apply_zero] at h₀
@@ -236,8 +239,7 @@ theorem wordMap_midpoint_injective (m : ℕ) :
   simp only at h
   by_cases hwv : List.ofFn w = List.ofFn v
   · rw [hwv] at h
-    have hij := midpoint_corner_injective
-      (wordMap_injective _ h)
+    have hij := sideMidpoint_injective (wordMap_injective _ h)
     rw [List.ofFn_injective hwv, hij]
   · exfalso
     obtain ⟨k, -, hk, -⟩ := exists_common_corner_of_mem_inter (by simp) hwv
@@ -251,6 +253,14 @@ theorem wordMap_midpoint_mem_vertices_succ {m : ℕ} (w : Fin m → Fin 3) (i : 
     sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ∈
       vertices (m + 1) := by
   simpa using wordMap_corner_mem_vertices (List.ofFn w ++ [i + 1]) (i + 2)
+
+/-- The midpoints of the sides are vertices of level `1`. -/
+theorem sideMidpoint_mem_vertices (i : Fin 3) : sideMidpoint i ∈ vertices 1 := by
+  simpa using wordMap_midpoint_mem_vertices_succ (m := 0) Fin.elim0 i
+
+/-- The midpoints of the sides are not corners. -/
+theorem sideMidpoint_notMem_vertices_zero (i : Fin 3) : sideMidpoint i ∉ vertices 0 := by
+  simpa using wordMap_midpoint_notMem_vertices (m := 0) Fin.elim0 i
 
 /-- The vertices of level `m + 1` are the vertices of level `m` together with the images `F_w(qᵢ)`
 of the midpoints of the sides under the words of length `m`. -/
