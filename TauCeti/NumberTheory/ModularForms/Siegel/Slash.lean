@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.GenusOne
+public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Manifold
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
+public import TauCeti.NumberTheory.ModularForms.Siegel.Weight
 public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
+import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Algebra.Group.AutomorphyFactor.Map
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Topology
 import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
@@ -25,6 +30,12 @@ Mathlib's notation `f ∣[ρ] γ` applies. It is the slash action
 The symplectic group `Sp_{2g}(ℝ)`, and through it every arithmetic subgroup, acts through its
 inclusion in `GSp⁺_{2g}(ℝ)`. A Siegel modular form of weight `ρ` for `Γ ≤ Sp_{2g}(ℝ)` is a
 holomorphic `f` with `f ∣[ρ] γ = f` for `γ ∈ Γ` and a growth condition.
+
+For a holomorphic weight `ρ` (`TauCeti.SiegelModularForm.Weight`), slashing preserves holomorphy
+(`TauCeti.SiegelModularForm.mdifferentiable_slash`): in the upper-triangular chart of `H_g`, the
+factor `Ω ↦ ρ(C Ω + D)⁻¹` is the holomorphic matrix function of `ρ` composed with the inverse of the
+holomorphic automorphy factor. Slashing also commutes with equivariant products
+(`TauCeti.SiegelModularForm.map₂_slash`), which is how products of forms are formed.
 
 Since `-1` acts trivially on `H_g` with automorphy factor `-1`, the slash by `-1` is the value-wise
 action of `ρ(-1)` (`TauCeti.SiegelModularForm.slash_of_coe_eq_neg_one`); this is the source of the
@@ -53,6 +64,10 @@ of `μ(γ)`. In genus one, with `ρ = det^k` and `e = k - 1`, it is Mathlib's we
 * `TauCeti.SiegelModularForm.smul_slash`, `TauCeti.SiegelModularForm.GLSymplectic_smul_slash`:
   the slash is complex-linear.
 * `TauCeti.SiegelModularForm.slash_inclusion`: `Sp_{2g}(ℝ)` slashes through `GSp⁺_{2g}(ℝ)`.
+* `TauCeti.SiegelModularForm.mdifferentiable_slash`,
+  `TauCeti.SiegelModularForm.GLSymplectic_mdifferentiable_slash`: for a holomorphic weight,
+  slashing preserves holomorphy.
+* `TauCeti.SiegelModularForm.map₂_slash`: slashing commutes with equivariant products.
 * `TauCeti.SiegelModularForm.slash_of_coe_eq_neg_one`,
   `TauCeti.SiegelModularForm.GLSymplectic_slash_of_coe_eq_neg_one`: `f ∣_ρ (-1) = ρ(-1) ∘ f`.
 * `TauCeti.SiegelModularForm.slash_detPowerRep_apply` and
@@ -159,6 +174,88 @@ theorem GLSymplectic_slash_of_coe_eq_neg_one (ρ : Representation ℂ (GL (Fin g
     (f : SiegelUpperHalfSpace g → V) : f ∣[ρ] γ = fun Ω ↦ ρ (-1) (f Ω) := by
   rw [← slash_inclusion]
   exact slash_of_coe_eq_neg_one ρ hγ f
+
+/-! ### Holomorphy -/
+
+section Holomorphy
+
+open scoped Manifold ContDiff
+
+attribute [local instance] Matrix.normedAddCommGroup Matrix.normedSpace
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+
+/-- For a holomorphic weight `ρ`, `γ ∈ GSp⁺_{2g}(ℝ)` and a vector `v`, the map
+`Ω ↦ ρ(C Ω + D)⁻¹ v` is holomorphic on `H_g`. -/
+theorem mdifferentiable_rep_autFactor_inv_apply (ρ : Weight (Fin g) W) (γ : GSpPos (Fin g) ℝ)
+    (v : W) :
+    MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) fun Ω ↦ ρ.rep (autFactor γ Ω)⁻¹ v := by
+  obtain ⟨μ, hμ, hγ⟩ := GSpPos.mem_iff'.1 γ.property
+  set M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ :=
+    ((γ : GL (Fin g ⊕ Fin g) ℝ) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+  have hval (Ω : SiegelUpperHalfSpace g) :
+      ((autFactor γ Ω)⁻¹ : GL (Fin g) ℂ) =
+        (siegelFactor M (ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ))))⁻¹ := by
+    rw [ofUpperEntries_upperEntries_coe, coe_units_inv, coe_autFactor]
+  intro Ω
+  have hA : DifferentiableAt ℂ (fun u : Coordinates g ↦ (siegelFactor M (ofUpperEntries u))⁻¹)
+      (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)) :=
+    (analyticAt_matrix_iff.2 fun i j ↦ AnalyticAt.matrix_inv_apply
+      (fun k l ↦
+        ((analyticAt_siegelFactor M _).comp (analyticAt_ofUpperEntries _)).matrix_apply k l)
+      (isUnit_det_siegelFactor_ofUpperEntries hγ hμ.ne' Ω).ne_zero i j).differentiableAt
+  have hρ := ρ.differentiableAt_matrixFun v (autFactor γ Ω)⁻¹
+  rw [hval] at hρ
+  have hchart : MDifferentiableAt 𝓘(ℂ, Coordinates g) 𝓘(ℂ, Coordinates g)
+      (fun Ω' : SiegelUpperHalfSpace g ↦ upperEntries (Ω' : Matrix (Fin g) (Fin g) ℂ)) Ω :=
+    contMDiff_upperEntries.mdifferentiableAt one_ne_zero
+  refine (DifferentiableAt.comp_mdifferentiableAt
+    (f := fun Ω' : SiegelUpperHalfSpace g ↦ upperEntries (Ω' : Matrix (Fin g) (Fin g) ℂ))
+    (hρ.comp (f := fun u : Coordinates g ↦ (siegelFactor M (ofUpperEntries u))⁻¹) _ hA)
+    hchart).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun Ω' ↦ ?_)
+  simp only [Function.comp_apply, ← hval, Representation.matrixFun_coe]
+
+/-- **Slashing preserves holomorphy.** For a holomorphic weight `ρ` and `γ ∈ GSp⁺_{2g}(ℝ)`, if
+`f` is holomorphic on `H_g` then so is `f ∣_ρ γ`. -/
+theorem mdifferentiable_slash (ρ : Weight (Fin g) W) (γ : GSpPos (Fin g) ℝ)
+    {f : SiegelUpperHalfSpace g → W} (hf : MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) f) :
+    MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) (f ∣[ρ.rep] γ) := by
+  -- Expand `f(γ • Ω)` in a basis `b` of `W`: `(f ∣_ρ γ)(Ω) = ∑ i, fᵢ(γ • Ω) ρ(C Ω + D)⁻¹ bᵢ`.
+  let b := Module.finBasis ℂ W
+  have hfγ : MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) fun Ω ↦ f (γ • Ω) :=
+    hf.comp ((contMDiff_const_smul (I := 𝓘(ℂ, Coordinates g)) (n := ω) γ).mdifferentiable
+      (by simp))
+  have hsum : f ∣[ρ.rep] γ =
+      ∑ i, fun Ω ↦ b.coord i (f (γ • Ω)) • ρ.rep (autFactor γ Ω)⁻¹ (b i) := by
+    funext Ω
+    rw [slash_apply, Finset.sum_apply, ← b.sum_repr (f (γ • Ω)), map_sum]
+    simp
+  rw [hsum]
+  exact MDifferentiable.sum fun i _ ↦ MDifferentiable.fun_smul
+    ((LinearMap.toContinuousLinearMap (b.coord i)).differentiable.comp_mdifferentiable hfγ)
+    (mdifferentiable_rep_autFactor_inv_apply ρ γ (b i))
+
+/-- **Slashing by `Sp_{2g}(ℝ)` preserves holomorphy.** -/
+theorem GLSymplectic_mdifferentiable_slash (ρ : Weight (Fin g) W) (γ : GLSymplectic (Fin g) ℝ)
+    {f : SiegelUpperHalfSpace g → W} (hf : MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) f) :
+    MDifferentiable 𝓘(ℂ, Coordinates g) 𝓘(ℂ, W) (f ∣[ρ.rep] γ) := by
+  rw [← slash_inclusion]
+  exact mdifferentiable_slash ρ _ hf
+
+end Holomorphy
+
+/-- **Slashing commutes with equivariant products.** If `B : V → W → U` satisfies
+`σ(A) B(v, w) = B(ρ(A) v, ρ'(A) w)` for every `A ∈ GL_g(ℂ)`, then the slash of
+`Ω ↦ B(f(Ω), h(Ω))` in weight `σ` is `Ω ↦ B((f ∣_ρ γ)(Ω), (h ∣_ρ' γ)(Ω))`. -/
+theorem map₂_slash {W U : Type*} [AddCommMonoid W] [Module ℂ W] [AddCommMonoid U] [Module ℂ U]
+    (ρ : Representation ℂ (GL (Fin g) ℂ) V) (ρ' : Representation ℂ (GL (Fin g) ℂ) W)
+    (σ : Representation ℂ (GL (Fin g) ℂ) U) (B : V → W → U)
+    (hB : ∀ A v w, σ A (B v w) = B (ρ A v) (ρ' A w)) (γ : GSpPos (Fin g) ℝ)
+    (f : SiegelUpperHalfSpace g → V) (h : SiegelUpperHalfSpace g → W) :
+    (fun Ω ↦ B (f Ω) (h Ω)) ∣[σ] γ = fun Ω ↦ B ((f ∣[ρ] γ) Ω) ((h ∣[ρ'] γ) Ω) := by
+  funext Ω
+  simp only [slash_apply, hB]
 
 /-! ### Scalar weight -/
 

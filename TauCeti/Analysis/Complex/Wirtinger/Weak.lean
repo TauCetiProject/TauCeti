@@ -28,7 +28,8 @@ is the distributional equation; for a general measure it is the corresponding ad
 
 ## Main results
 
-The relation is local, complex-linear, invariant under almost-everywhere replacement and
+The relation is local, complex-linear and closed under finite sums
+(`TauCeti.HasWeakConjWirtingerDerivOn.sum`), invariant under almost-everywhere replacement and
 compatible with continuous complex-linear maps. Its value is unique almost everywhere.
 `hasWeakConjWirtingerDerivOn_of_hasWeakLineDerivOn` and
 `HasWeakFDerivOn.hasWeakConjWirtingerDerivOn` compare it with the native real weak derivatives,
@@ -182,6 +183,18 @@ theorem HasWeakConjWirtingerDerivOn.const_smul (h : HasWeakConjWirtingerDerivOn 
   have := h.completeSpace
   simpa only [smul_apply, ContinuousLinearMap.id_apply, Pi.smul_def] using
     h.clm_comp (c • ContinuousLinearMap.id ℂ F)
+
+/-- Weak conjugate Wirtinger differentiation commutes with finite sums. -/
+theorem HasWeakConjWirtingerDerivOn.sum [CompleteSpace F] {ι : Type*} (s : Finset ι)
+    {u g : ι → ℂ → F} (h : ∀ i ∈ s, HasWeakConjWirtingerDerivOn μ Ω (u i) (g i)) :
+    HasWeakConjWirtingerDerivOn μ Ω (∑ i ∈ s, u i) (∑ i ∈ s, g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 /-- Almost-everywhere replacement on the open set preserves the source of a weak derivative. -/
 theorem HasWeakConjWirtingerDerivOn.congr_ae {v : ℂ → F}

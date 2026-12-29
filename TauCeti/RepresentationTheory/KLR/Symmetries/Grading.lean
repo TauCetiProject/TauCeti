@@ -9,13 +9,16 @@ public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
 
 /-!
-# Grading of horizontal reflection of the quiver Hecke algebra
+# Grading of diagram reflections of the quiver Hecke algebra
 
 The horizontal reflection `ω` preserves the coloured word span `QuiverHeckeAlgebra.gradedPiece`
 of each degree (`QuiverHeckeAlgebra.unop_reverseOpEquiv_mem_gradedPiece_iff`), for all
 parameters: it reverses each word, and sends a coloured generator `g e(i)` to `e(i) g`, which is
 again a coloured generator of the same degree. For homogeneous parameters `ω` is therefore a
 graded anti-involution.
+
+Strand reversal also preserves these spans. It reverses the positions of the dots
+and exchanges the two colours at each crossing, whose degree is symmetric in them.
 
 -/
 
@@ -60,6 +63,37 @@ theorem unop_reverseOpEquiv_mem_gradedPiece_iff {d : ℤ} {a : QuiverHeckeAlgebr
     unop (reverseOpEquiv P n a) ∈ gradedPiece P n d ↔ a ∈ gradedPiece P n d := by
   refine ⟨fun ha => ?_, unop_reverseOpEquiv_mem_gradedPiece⟩
   simpa using unop_reverseOpEquiv_mem_gradedPiece ha
+
+/-- Reversing the strand order preserves the span of coloured words of each degree. -/
+theorem strandRevEquiv_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
+    (ha : a ∈ gradedPiece P n d) : strandRevEquiv P n a ∈ gradedPiece P n d := by
+  rw [gradedPiece_def] at ha
+  refine TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (strandRevEquiv P n)
+    (AddMonoidHom.id ℤ) (fun s => ?_) ha
+  obtain ⟨g, i⟩ := s
+  cases g with
+  | idempotent j =>
+    simpa only [coloredGenerator_idempotent, map_mul, strandRevEquiv_e,
+      generatorDegree_idempotent, AddMonoidHom.id_apply, zero_add] using
+      SetLike.mul_mem_graded (e_mem_gradedPiece P (j ∘ Fin.rev))
+        (e_mem_gradedPiece P (i ∘ Fin.rev))
+  | dot r => simpa using y_mul_e_mem_gradedPiece P r.rev (i ∘ Fin.rev)
+  | crossing r =>
+    have h := neg_mem (psi_mul_e_mem_gradedPiece P r.rev (i ∘ Fin.rev))
+    simp only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc,
+      BraidGroup.strand_rev, BraidGroup.strandSucc_rev, Function.comp_apply, Fin.rev_rev,
+      ← neg_mul] at h
+    rw [A.crossingDegree_comm] at h
+    simpa only [coloredGenerator_crossing, map_mul, strandRevEquiv_psi, strandRevEquiv_e,
+      AddMonoidHom.id_apply, generatorDegree_crossing, BraidGroup.mk_eq_strand,
+      BraidGroup.mk_eq_strandSucc] using h
+
+/-- Strand reversal preserves and reflects membership in each degree piece. -/
+@[simp]
+theorem strandRevEquiv_mem_gradedPiece_iff {d : ℤ} {a : QuiverHeckeAlgebra P n} :
+    strandRevEquiv P n a ∈ gradedPiece P n d ↔ a ∈ gradedPiece P n d := by
+  refine ⟨fun ha => ?_, strandRevEquiv_mem_gradedPiece⟩
+  simpa using strandRevEquiv_mem_gradedPiece ha
 
 end Grading
 

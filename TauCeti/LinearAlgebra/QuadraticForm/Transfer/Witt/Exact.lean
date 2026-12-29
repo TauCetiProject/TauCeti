@@ -31,6 +31,8 @@ transfer gives an exact sequence for `ℂ / ℝ` but not for `ℚ(√2) / ℚ`.
   `y ↦ s (y * y)` is isotropic.
 * `TauCeti.WittRing.scharlauTransfer_one_eq_zero_iff_isSquare`: the same condition in
   square-root coordinates.
+* `TauCeti.WittRing.scharlauTransfer_wittClass_mk_rankOne_of_apply_one_eq_zero`: in square-root
+  coordinates `θ * θ = a`, a functional vanishing on `1` transfers `⟨θ⟩` to `⟨s θ⟩ · ⟨⟨-a⟩⟩`.
 * `TauCeti.WittRing.exact_baseChange_scharlauTransfer_iff`: exactness at `W(L)` holds exactly
   when `s` transfers `⟨1⟩` to zero.
 * `TauCeti.WittRing.exact_baseChange_traceTransfer_iff`: for the trace, exactness at `W(L)` holds
@@ -137,6 +139,51 @@ theorem WittRing.scharlauTransfer_one_eq_zero_iff_isSquare {a : K} {θ : L}
     · rw [hval]
       field_simp
       linear_combination -hw
+
+/-- **The transfer of `⟨θ⟩` in square-root coordinates.** For `L = K(θ)` with `θ * θ = a`, a
+nonzero functional `s` with `s 1 = 0` transfers the rank-one class `⟨θ⟩` to
+`⟨s θ, a · s θ⟩ = ⟨s θ⟩ · ⟨⟨-a⟩⟩`: in the coordinates `y = c₀ + c₁ θ` the transferred form is
+`s (θ y²) = s θ · (c₀² + a c₁²)`. -/
+theorem WittRing.scharlauTransfer_wittClass_mk_rankOne_of_apply_one_eq_zero {a : Kˣ} {θ : Lˣ}
+    (hθ₂ : (θ : L) * θ = algebraMap K L (a : K)) (s : L →ₗ[K] K) (hs : s ≠ 0) (h₁ : s 1 = 0)
+    {t : Kˣ} (ht : s θ = t) :
+    letI : Invertible (2 : L) := invertibleTwoOfBaseField K L
+    WittRing.scharlauTransfer s hs (wittClass (Quotient.mk (regularFormSetoid L) ⟨1, fun _ ↦ θ⟩)) =
+      wittClass (Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ t⟩) * oneFoldPfisterClass (-a) := by
+  let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
+  -- `θ ∉ K`, since `s` vanishes on `K` but not at `θ`.
+  have hθ : (θ : L) ∉ Set.range (algebraMap K L) := by
+    rintro ⟨r, hr⟩
+    rw [← hr, ← mul_one (algebraMap K L r), ← Algebra.smul_def, map_smul, h₁, smul_zero] at ht
+    exact t.ne_zero ht.symm
+  let b := quadraticExtensionBasis K L hθ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
+  -- In the coordinates `y = c₀ + c₁ θ`, the transferred form is `s (θ y²) = t c₀² + a t c₁²`.
+  have hclass : RegularFormClass.scharlauTransfer s hs
+      (Quotient.mk (regularFormSetoid L) ⟨1, fun _ ↦ θ⟩) =
+        Quotient.mk (regularFormSetoid K) ⟨2, ![t, t * a]⟩ := by
+    rw [RegularFormClass.scharlauTransfer_mk]
+    refine formClass_mk _ _ _ (QuadraticMap.Equivalent.symm ⟨?_⟩)
+    refine
+      { toLinearEquiv := b.equivFun.symm.trans (LinearEquiv.funUnique (Fin 1) K L).symm
+        map_app' := fun c ↦ ?_ }
+    have hsq : (θ : L) * ((c 0 • (1 : L) + c 1 • (θ : L)) * (c 0 • (1 : L) + c 1 • (θ : L))) =
+        (2 * c 0 * c 1 * a) • (1 : L) + (c 0 ^ 2 + a * c 1 ^ 2) • (θ : L) := by
+      simp only [Algebra.smul_def, mul_one, map_add, map_mul, map_pow, map_ofNat]
+      linear_combination (algebraMap K L (c 1) ^ 2 * θ + 2 * algebraMap K L (c 0) *
+        algebraMap K L (c 1)) * hθ₂
+    have hy : (b.equivFun.symm.trans (LinearEquiv.funUnique (Fin 1) K L).symm) c 0 =
+        c 0 • (1 : L) + c 1 • (θ : L) := by
+      simp [b, Module.Basis.equivFun_symm_apply, Fin.sum_univ_two]
+    rw [scharlauTransfer_apply, presentedForm_apply, presentedForm_apply, Fin.sum_univ_one,
+      Fin.sum_univ_two]
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, hy, hsq, map_add, map_smul,
+      h₁, ht, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_mul]
+    ring
+  rw [WittRing.scharlauTransfer_wittClass, hclass, RegularFormClass.mk_succ_eq_mk_rankOne_add,
+    oneFoldPfisterClass_eq, neg_neg, mul_add, mul_one, ← map_mul,
+    RegularFormClass.mk_rankOne_mul_mk_rankOne, map_add]
+  congr 3
+  simp
 
 private theorem exists_baseChange_rankOne_add_of_scharlauTransfer_eq_zero
     (s : L →ₗ[K] K) (hs : s ≠ 0) (h₁ : s 1 = 0) :

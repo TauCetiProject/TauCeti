@@ -155,11 +155,8 @@ theorem isEquilibriumState_iff_toReal (φ : C(X, ℝ))
   intro hν
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure (ν : Measure X)
   have he := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 hν) hfinite
-  have hp : topologicalPressure T φ ≠ ⊤ := fun h ↦
-    hfinite.ne ((topologicalPressure_continuousMap_eq_top_iff T φ).1 h)
   rw [← EReal.coe_ennreal_toReal he, ← EReal.coe_add,
-    ← EReal.coe_toReal hp (topologicalPressure_ne_bot_of_nonempty T φ),
-    EReal.coe_eq_coe_iff, EReal.toReal_coe]
+    ← coe_toReal_topologicalPressure hfinite φ, EReal.coe_eq_coe_iff, EReal.toReal_coe]
 
 /-- Under finite topological entropy, the maximal-entropy equality is equivalent to equality
 of the corresponding finite real values. -/

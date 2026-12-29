@@ -7,14 +7,14 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Entropy.Pi
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
-public import TauCeti.Probability.MarkovChain.Product.CoordinateKernel
+public import TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel
 
 /-!
 # Logarithmic Sobolev tensorization for coordinate updates
 
 The Dirichlet form of a weighted coordinate update on a finite product is the weighted sum of
 the mean Dirichlet forms of its coordinate sections (see
-`TauCeti.Probability.MarkovChain.Product.CoordinateKernel`). Entropy subadditivity then transports
+`TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel`). Entropy subadditivity then transports
 the section inequalities to the product. Testing a function of one coordinate gives the converse.
 So when no factor law is a point mass, the logarithmic Sobolev constant of the coordinate kernel
 is the least of the rate-scaled factor constants.

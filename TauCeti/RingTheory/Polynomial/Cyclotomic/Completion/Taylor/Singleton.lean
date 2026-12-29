@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -19,11 +20,12 @@ import TauCeti.RingTheory.PowerSeries.Dvd
 
 Let `ζ` be a root of the cyclotomic polynomial `Φ_n` in an `R`-algebra `B`. The Taylor expansion of
 `Φ_n` at `ζ` is `X` times a unit of `B⟦X⟧`, that is `Φ_n` is a uniformizer, exactly when `Φ_n′(ζ)`
-is a unit of `B`. Let `R[q]^{n}` be the completion of `R[q]` at the single order `n`. If `Φ_n`
-divides every polynomial vanishing at `ζ` and `Φ_n′(ζ)` is a non-zero-divisor, then `X ^ k` divides
-the Taylor expansion at `ζ` of `x ∈ R[q]^{n}` exactly when `Φ_n ^ k` divides `x`, so the expansion
-is injective. If `Φ_n′(ζ)` is a unit and `ζ` generates `B`, every power series is an expansion. In
-particular, if all three hold, the expansion at `ζ` is an isomorphism `R[q]^{n} ≃ B⟦X⟧`.
+is a unit of `B`. If `Φ_n` divides every polynomial vanishing at `ζ` and `Φ_n′(ζ)` is a
+non-zero-divisor, then `X ^ k` divides the Taylor expansion at `ζ` of `x ∈ R[q]^S`, `n ∈ S`, exactly
+when `Φ_n ^ k` divides `x`, so the expansion is injective on the completion `R[q]^{n}` of `R[q]` at
+the single order `n`. If `Φ_n′(ζ)` is a unit and `ζ` generates `B`, every power series is an
+expansion. In particular, if all three hold, the expansion at `ζ` is an isomorphism
+`R[q]^{n} ≃ B⟦X⟧`.
 
 For `n ∈ S`, if `Φ_n` is coprime to the cyclotomic polynomials of the other orders of `S`, the
 restriction from `R[q]^S` to `R[q]^{n}` is surjective. So if moreover `Φ_n′(ζ)` is a unit and `ζ`
@@ -40,12 +42,16 @@ unity in `B = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} �
 
 * `TauCeti.CycloCompletion.associated_X_taylorAt_fromPoly_cyclotomic_iff`: the Taylor expansion of
   `Φ_n` at `ζ` is `X` times a unit if and only if `Φ_n′(ζ)` is a unit.
-* `TauCeti.CycloCompletion.X_pow_dvd_taylorAt_iff`: `X ^ k` divides the Taylor expansion of an
-  element of `R[q]^{n}` if and only if `Φ_n ^ k` divides the element.
+* `TauCeti.CycloCompletion.X_pow_dvd_taylorAt_iff`: if `Φ_n` divides every polynomial vanishing at
+  `ζ` and `Φ_n′(ζ)` is a non-zero-divisor, `X ^ k` divides the Taylor expansion of an element of
+  `R[q]^S`, `n ∈ S`, if and only if `Φ_n ^ k` divides the element.
 * `TauCeti.CycloCompletion.taylorAt_singleton_injective`,
   `TauCeti.CycloCompletion.taylorAt_singleton_surjective`: the Taylor expansion of `R[q]^{n}` at
   `ζ` is injective under the hypotheses of `X_pow_dvd_taylorAt_iff`, and it is surjective if
   `Φ_n′(ζ)` is a unit and `ζ` generates `B`.
+* `TauCeti.CycloCompletion.taylorAt_singleton_root_bijective`: if `Φ_n` is separable over `R`, the
+  Taylor expansion of `R[q]^{n}` at the class `z_n` of `q` in `A_n = R[q]/(Φ_n)` is a bijection
+  onto `A_n⟦X⟧`.
 * `TauCeti.CycloCompletion.taylorAt_surjective`, `TauCeti.CycloCompletion.taylorAt_not_injective`:
   under coprimality of the cyclotomic polynomials, the Taylor expansion of `R[q]^S` is surjective at
   a root of `Φ_n` generating `B` with `Φ_n′(ζ)` a unit, and it is not injective if `R` is nonzero
@@ -87,6 +93,22 @@ theorem associated_X_taylorAt_fromPoly_cyclotomic_iff {S : Set ℕ} (hn : n ∈ 
   rw [PowerSeries.associated_X_iff, coeff_taylorAt_fromPoly, hasseDeriv_one,
     and_iff_right (by rw [constantCoeff_taylorAt, evalRoot_fromPoly, hζ])]
 
+/-- **The order of the Taylor expansion**: if `Φ_n` divides every polynomial vanishing at `ζ` and
+`Φ_n′(ζ)` is a non-zero-divisor, then `X ^ k` divides the Taylor expansion at `ζ` of an element `x`
+of `R[q]^S`, `n ∈ S`, exactly when `Φ_n ^ k` divides `x`. -/
+theorem X_pow_dvd_taylorAt_iff {S : Set ℕ} (hn : n ∈ S) (hζ : aeval ζ (cyclotomic n R) = 0)
+    (hdvd : ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p)
+    (hd : aeval ζ (derivative (cyclotomic n R)) ∈ B⁰) {x : CycloCompletion R S} {k : ℕ} :
+    PowerSeries.X ^ k ∣ taylorAt hn ζ hζ x ↔ fromPoly R S (cyclotomic n R) ^ k ∣ x := by
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
+    (proj (⟨_, cyclotomic_pow_mem_cycloIndex hn k⟩ : cycloIndex R S) x)
+  have hx : fromPoly R S (cyclotomic n R) ^ k ∣ x ↔ cyclotomic n R ^ k ∣ p := by
+    rw [← map_pow]
+    exact (proj_eq_zero_iff_dvd _ x).symm.trans (by rw [← hp, AdjoinRoot.mk_eq_zero])
+  rw [hx, pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero hζ hdvd hd, PowerSeries.X_pow_dvd_iff]
+  exact forall₂_congr fun i hi ↦ by
+    rw [coeff_taylorAt_of_proj_eq_mk _ ζ hζ (pow_dvd_pow _ hi) hp.symm]
+
 section Singleton
 
 variable (hζ : aeval ζ (cyclotomic n R) = 0)
@@ -95,22 +117,6 @@ section Injective
 
 variable (hdvd : ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p)
 include hdvd
-
-/-- **The order of the Taylor expansion**: if `Φ_n` divides every polynomial vanishing at `ζ` and
-`Φ_n′(ζ)` is a non-zero-divisor, then `X ^ k` divides the Taylor expansion at `ζ` of an element `x`
-of the completion `R[q]^{n}` at the single order `n` exactly when `Φ_n ^ k` divides `x`. -/
-theorem X_pow_dvd_taylorAt_iff (hd : aeval ζ (derivative (cyclotomic n R)) ∈ B⁰)
-    {x : CycloCompletion R {n}} {k : ℕ} :
-    PowerSeries.X ^ k ∣ taylorAt (Set.mem_singleton n) ζ hζ x ↔
-      fromPoly R {n} (cyclotomic n R) ^ k ∣ x := by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨_, cyclotomic_pow_mem_cycloIndex (Set.mem_singleton n) k⟩ : cycloIndex R {n}) x)
-  have hx : fromPoly R {n} (cyclotomic n R) ^ k ∣ x ↔ cyclotomic n R ^ k ∣ p := by
-    rw [← map_pow]
-    exact (proj_eq_zero_iff_dvd _ x).symm.trans (by rw [← hp, AdjoinRoot.mk_eq_zero])
-  rw [hx, pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero hζ hdvd hd, PowerSeries.X_pow_dvd_iff]
-  exact forall₂_congr fun i hi ↦ by
-    rw [coeff_taylorAt_of_proj_eq_mk _ ζ hζ (pow_dvd_pow _ hi) hp.symm]
 
 /-- If `Φ_n` divides every polynomial vanishing at `ζ` and `Φ_n′(ζ)` is a non-zero-divisor, the
 Taylor expansion at `ζ` of the completion `R[q]^{n}` at the single order `n` is injective. -/
@@ -124,7 +130,7 @@ theorem taylorAt_singleton_injective (hd : aeval ζ (derivative (cyclotomic n R)
   have h0 := (proj_eq_zero_iff_dvd
     (⟨_, cyclotomic_pow_mem_cycloIndex (Set.mem_singleton n) k⟩ : cycloIndex R {n}) x).2 <| by
       rw [map_pow]
-      exact (X_pow_dvd_taylorAt_iff hζ hdvd hd).1 (hx ▸ dvd_zero _)
+      exact (X_pow_dvd_taylorAt_iff _ hζ hdvd hd).1 (hx ▸ dvd_zero _)
   rw [← algHomOfDvd_proj (j := ⟨_, cyclotomic_pow_mem_cycloIndex (Set.mem_singleton n) k⟩) hk x,
     h0, map_zero, map_zero]
 
@@ -200,6 +206,16 @@ theorem taylorAt_singleton_surjective (hd : IsUnit (aeval ζ (derivative (cyclot
   exact PowerSeries.X_pow_dvd_iff.1 (hp (k + n)).1 k (by omega)
 
 end Singleton
+
+/-- If `Φ_n` is separable over `R`, the Taylor expansion of the completion `R[q]^{n}` at the
+universal root `z_n` of `Φ_n`, the class of `q` in `A_n = R[q]/(Φ_n)`, is a bijection onto
+`A_n⟦X⟧`. For instance `Φ_n` is separable if `n` is a unit of `R`. -/
+theorem taylorAt_singleton_root_bijective (hsep : (cyclotomic n R).Separable) :
+    Function.Bijective (taylorAt (Set.mem_singleton n) _ (aeval_root_cyclotomic R R n)) := by
+  have hd := isUnit_aeval_of_isCoprime (aeval_root_cyclotomic R R n) hsep
+  exact ⟨taylorAt_singleton_injective _
+      (fun p hp ↦ AdjoinRoot.mk_eq_zero.1 (AdjoinRoot.aeval_eq p ▸ hp)) hd.mem_nonZeroDivisors,
+    taylorAt_singleton_surjective _ hd AdjoinRoot.adjoinRoot_eq_top⟩
 
 /-- If `Φ_n` is coprime to the cyclotomic polynomials of the other orders of `S`, `Φ_n′(ζ)` is a
 unit and `ζ` generates `B`, the Taylor expansion of `R[q]^S` at `ζ` is surjective. -/

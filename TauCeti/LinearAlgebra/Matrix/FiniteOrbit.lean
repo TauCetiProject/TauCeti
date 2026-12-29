@@ -20,7 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 /-!
 # Finite orbits of integer vectors and roots of unity among eigenvalues
 
-Let `R` be an integral domain inside a field `K`, for instance `ℤ` inside `ℂ`. For a matrix `A`
+Let `R` be a commutative ring inside a field `K`, for instance `ℤ` inside `ℂ`. Such an `R` is an
+integral domain, so this need not be assumed separately. For a matrix `A`
 over `R`, a nonzero vector `n` over `R` with `A^p *ᵥ n = n` exists exactly when some eigenvalue `μ`
 of `A` in `K` satisfies `μ ^ p = 1`, provided `K` is algebraically closed: both say that `1` is an
 eigenvalue of `A^p`, a matrix over `R`, so that `det (1 - A^p) = 0`, and the eigenvalues of `A^p`
@@ -51,27 +52,28 @@ open Set
 
 namespace Matrix
 
-variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [IsDomain R] [Field K]
+variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [Field K]
   [Algebra R K] [FaithfulSMul R K]
 
 /-- For a matrix `M` over an integral domain `R`, a nonzero vector fixed by `M` exists iff
 `det (1 - M) = 0`: the case `μ = 1` of `Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul`. -/
-theorem exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero (M : Matrix ι ι R) :
+theorem exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero [IsDomain R] (M : Matrix ι ι R) :
     (∃ v : ι → R, v ≠ 0 ∧ M *ᵥ v = v) ↔ (1 - M).det = 0 := by
   simpa [Polynomial.IsRoot.def, eval_charpoly] using
     (isRoot_charpoly_iff_exists_mulVec_eq_smul (A := M) (μ := 1)).symm
 
-/-- For a matrix `B` over an integral domain `R` inside a field `K`, a nonzero vector over `R`
+/-- For a matrix `B` over a commutative ring `R` inside a field `K`, a nonzero vector over `R`
 fixed by `B` exists iff `1` is an eigenvalue of `B` in `K`. -/
 theorem exists_ne_zero_mulVec_eq_self_iff_one_mem_spectrum (B : Matrix ι ι R) :
     (∃ n : ι → R, n ≠ 0 ∧ B *ᵥ n = n) ↔ (1 : K) ∈ spectrum K (B.map (algebraMap R K)) := by
+  have : IsDomain R := IsDomain.of_faithfulSMul R K
   have h₂ : (1 : Matrix ι ι K) - B.map (algebraMap R K) = (algebraMap R K).mapMatrix (1 - B) := by
     rw [map_sub, map_one, RingHom.mapMatrix_apply]
   rw [exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero, spectrum.mem_iff, map_one,
     isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not, h₂, ← RingHom.map_det,
     map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R K)]
 
-/-- **Periodic vectors and roots of unity.** For a matrix `A` over an integral domain `R` inside
+/-- **Periodic vectors and roots of unity.** For a matrix `A` over a commutative ring `R` inside
 an algebraically closed field `K`, some nonzero vector over `R` satisfies `A ^ p *ᵥ n = n` iff
 some eigenvalue `μ` of `A` in `K` has `μ ^ p = 1`. -/
 theorem exists_ne_zero_pow_mulVec_eq_self_iff [IsAlgClosed K] (A : Matrix ι ι R) (p : ℕ) :
@@ -83,13 +85,14 @@ theorem exists_ne_zero_pow_mulVec_eq_self_iff [IsAlgClosed K] (A : Matrix ι ι 
   · rw [spectrum.map_pow_of_nonempty (spectrum.nonempty_of_isAlgClosed_of_finiteDimensional K _)]
     simp only [mem_image]
 
-/-- **Finite orbits and roots of unity.** For a matrix `A` over an integral domain `R` inside an
+/-- **Finite orbits and roots of unity.** For a matrix `A` over a commutative ring `R` inside an
 algebraically closed field `K`, with `det A ≠ 0`, some nonzero vector over `R` has a finite orbit
 under `n ↦ A *ᵥ n` iff some eigenvalue of `A` in `K` is a root of unity. -/
 theorem exists_ne_zero_finite_orbit_mulVec_iff [IsAlgClosed K] (A : Matrix ι ι R)
     (hA : A.det ≠ 0) :
     (∃ n : ι → R, n ≠ 0 ∧ (range fun k : ℕ ↦ (A *ᵥ ·)^[k] n).Finite) ↔
       ∃ μ ∈ spectrum K (A.map (algebraMap R K)), ∃ p : ℕ, 0 < p ∧ μ ^ p = 1 := by
+  have : IsDomain R := IsDomain.of_faithfulSMul R K
   constructor
   · rintro ⟨n, hn, hfin⟩
     -- two iterates agree, and injectivity makes `n` periodic

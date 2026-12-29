@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Algebra.Module.Rat
 import Mathlib.FieldTheory.Tower
 
 /-!
@@ -66,6 +68,10 @@ and field-range transport for intermediate fields and their algebra equivalences
   `L` lies in the bottom intermediate field of `L / F` if and only if it lies in `F`.
 * `IntermediateField.finrank_restrictScalars_eq`: restricting the scalars of an intermediate
   field `E` of `L / L'` to `K` does not change the degree of `L` over it.
+* `IntermediateField.finrank_toSubfield`: the degree of `L` over an intermediate field `E` is its
+  degree over the underlying subfield of `E`.
+* `IntermediateField.finrank_toSubfield_left`: for an intermediate field `E` of `L / ℚ`, the
+  underlying subfield of `E` has the same degree over `ℚ` as `E`.
 * `IntermediateField.finiteDimensional_extendScalars`: an intermediate field `L` of `Ω / K` that
   is finite-dimensional over `K` is finite-dimensional over each intermediate field `U ≤ L`.
 * `IntermediateField.nonempty_extendScalars_algEquiv_iff`: `extendScalars h₁` and
@@ -139,6 +145,32 @@ theorem finrank_restrictScalars_eq {K L' L : Type*} [Field K] [Field L'] [Field 
     (E : IntermediateField L' L) :
     Module.finrank (E.restrictScalars K) L = Module.finrank E L :=
   rfl
+
+/-- The degree of `L` over an intermediate field `E` of `L / K` is its degree over the underlying
+subfield of `E`, which has the same elements and acts on `L` in the same way. -/
+@[simp]
+theorem finrank_toSubfield {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (E : IntermediateField K L) : Module.finrank E.toSubfield L = Module.finrank E L :=
+  rfl
+
+/-- The degree over `ℚ` of the underlying subfield of an intermediate field `E` of `L / ℚ` is the
+degree of `E` over `ℚ`. -/
+-- `simp↓` is needed: otherwise `IntermediateField.coe_type_toSubfield` first rewrites the type
+-- `E.toSubfield` to `E` and leaves its `ℚ`-module structure, and then this lemma does not apply.
+@[simp↓]
+theorem finrank_toSubfield_left {L : Type*} [Field L] [CharZero L] [Algebra ℚ L]
+    (E : IntermediateField ℚ L) : Module.finrank ℚ E.toSubfield = Module.finrank ℚ E := by
+  -- the identity is a ring isomorphism, hence `ℚ`-linear for any two `ℚ`-algebra structures
+  let e : E.toSubfield ≃+* E :=
+    { toFun := fun x ↦ ⟨x, x.property⟩
+      invFun := fun x ↦ ⟨x, x.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl }
+  -- `convert` identifies the two `ℚ`-module structures on `E`
+  convert Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl ℚ) e (Subsingleton.elim _ _)
+  exact Subsingleton.elim _ _
 
 variable (K : Type*) {L' L : Type*} [Field K] [Field L'] [Field L] [Algebra K L'] [Algebra K L]
   [Algebra L' L] [IsScalarTower K L' L]

@@ -7,10 +7,12 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Preservation.Lax
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Functor.Pseudo
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.CompatibleEquivalence
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Fiber
 
 /-!
-# Transport of the equipment property along equivalences
+# Equipments and equivalences of double categories
 
 Let `D` and `E` be pseudo double categories, `G : E → D` a normal lax double functor and
 `F : D ⥤ E` a functor of tight categories with a natural isomorphism `η : 𝟭 D ≅ F ⋙ G`.
@@ -25,6 +27,18 @@ arrows between distinct isomorphic objects. `TauCeti.CodiscreteTightDouble Bool`
 in `DblCat` to the terminal double category, which is an equipment, but its tight isomorphism
 between the two distinct objects has no companion.
 
+Between equipments, equivalences are detected on tight categories and hom-categories: a pseudo
+double functor `F : D ⟶ E` of equipments is part of an equivalence in `DblCat` iff `F.toFunctor`
+and every `F.mapHomFunctor a b : LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)` are equivalences
+of categories. In an equipment the source–target functor `srcTgt` is a fibration whose fiber over
+`(a, b)` is `LooseHom a b`, and `F.mapLooseArrow` preserves cartesian morphisms, so this is the
+fiberwise criterion `Functor.CompatibleEquivalence.exists_compatibleEquivalence_iff` for functors
+of fibrations, transported along Shulman's unpacking of equivalences in `DblCat` into compatible
+equivalences (`DblCat.exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences`).
+The hypothesis that `D` is an equipment cannot be dropped: the equivalence from
+`CodiscreteTightDouble Bool` to the terminal double category is not an equivalence on
+hom-categories, since `LooseHom false true` is empty.
+
 ## Main declarations
 
 * `TauCeti.HasCompanions.of_natIso`, `TauCeti.HasConjoints.of_natIso`: every tight arrow of `D`
@@ -33,12 +47,15 @@ between the two distinct objects has no companion.
   equipment, whose tight isomorphisms have companions, is an equipment.
 * `TauCeti.isEquipment_iff_of_equivalence`: for `D` equivalent to an equipment, `D` is an
   equipment iff every tight isomorphism of `D` has a companion.
+* `TauCeti.DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor`: a
+  pseudo double functor between equipments is part of an equivalence in `DblCat` iff it is an
+  equivalence on tight categories and on every hom-category [Sh, Corollary 7.9].
 
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
   Categories **20** (2008), no. 18, 650–738, §7, for equivalences of double categories
-  ([arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2)).
+  ([arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2)), Corollary 7.9.
 -/
 
 public section
@@ -109,5 +126,43 @@ theorem isEquipment_iff_of_equivalence (e : Bicategory.Equivalence D E) [IsEquip
   ⟨fun _ _ _ i => HasCompanions.nonempty_companion i.hom, IsEquipment.of_equivalence e⟩
 
 end Equivalence
+
+section Criterion
+
+variable {D E : DblCat.{u, v, w, x}}
+
+/-- A pseudo double functor `F` between equipments is part of an equivalence in `DblCat` iff its
+tight functor is an equivalence of categories and so is each functor
+`F.mapHomFunctor a b : LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)` on hom-categories
+(Shulman [Sh, Corollary 7.9]). -/
+theorem DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor
+    [IsEquipment D] [IsEquipment E]
+    (F : D ⟶ E) :
+    (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔
+      F.toFunctor.IsEquivalence ∧
+        ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
+  rw [exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences]
+  constructor
+  · rintro ⟨C⟩
+    obtain ⟨-, -, hfib⟩ := (Functor.CompatibleEquivalence.exists_compatibleEquivalence_iff
+      F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt).mp
+      ⟨C.tight.prod C.tight, by rw [Equivalence.prod_functor, C.tight_functor],
+        C.toSrcTgtCompatibleEquivalence,
+        by rw [C.toSrcTgtCompatibleEquivalence_equiv, C.looseArrow_functor]⟩
+    exact ⟨C.tight_functor ▸ C.tight.isEquivalence_functor,
+      fun a b => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff a b).mp (hfib (a, b))⟩
+  · rintro ⟨hF, hhom⟩
+    obtain ⟨e, he⟩ := (Functor.CompatibleEquivalence.exists_compatibleEquivalence_over_iff
+      (e₀ := F.toFunctor.asEquivalence.prod F.toFunctor.asEquivalence)
+      F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt).mpr
+      ⟨fun u φ _ => by
+        have := PseudoDoubleFunctor.isStronglyCartesian_mapLooseArrow_map (F := F) u φ
+        rw [Equivalence.prod_functor, Functor.asEquivalence_functor]
+        infer_instance,
+        fun S => (F.toPrelaxDoubleFunctor.isEquivalence_mapSquare_iff S.1 S.2).mpr (hhom S.1 S.2)⟩
+    exact ⟨DblCat.CompatibleEquivalences.ofSrcTgtCompatibleEquivalence F.toFunctor.asEquivalence
+      F.toFunctor.asEquivalence_functor e he⟩
+
+end Criterion
 
 end TauCeti

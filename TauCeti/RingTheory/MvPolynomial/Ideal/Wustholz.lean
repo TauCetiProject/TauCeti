@@ -10,11 +10,9 @@ public import TauCeti.RingTheory.MvPolynomial.Ideal.HilbertFunction
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.Derivation.DerivativeMonomial
-import TauCeti.Topology.Algebra.Order.Polynomial
 
 /-!
 # Wüstholz's lower bound for multidegree Hilbert functions
@@ -66,7 +64,7 @@ group-theoretic inputs are not treated here.
 
 public section
 
-open Module Filter
+open Module
 
 namespace TauCeti.MvPolynomial
 
@@ -131,35 +129,6 @@ theorem choose_mul_multiWeightHilbertFunction_le (hw : ∀ i, ∃ k, w k i ≠ 0
   simpa only [Pi.smul_apply, smul_eq_mul, Multiset.coe_card] using
     Nat.mul_le_mul_right (C k) (h𝒜 _ hm)
 
-/-- W00, inequality (8.20), read on the Hilbert–Samuel polynomials `f` of `I` and `g` of `J` along
-the ray `t • D`, for block weights and a dual family of multidegree at most `c • D`: for all large
-`n`, `binom(S₀ + ℓ, ℓ) g(n)` is nonnegative and at most `f(n + S₀ c)`. -/
-private theorem eventually_choose_mul_eval_multiWeightHilbertPolynomial_le
-    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
-    (hpos : ∀ i, ∃ k, w k i ≠ 0) (δ : ι → Derivation K (MvPolynomial σ K) (MvPolynomial σ K))
-    {I J : Ideal (MvPolynomial σ K)} {Q : ι → MvPolynomial σ K} (hQ : ∀ j, Q j ∈ J)
-    (hδQ : ∀ i j, δ i (Q j) - (if i = j then 1 else 0) ∈ J) {D : κ → ℕ} {c : ℕ}
-    (hQD : ∀ j, Q j ∈ multiWeightFiltration K w (c • D)) {S₀ : ℕ}
-    (hI : ∀ l : List ι, l.length ≤ S₀ → ∀ x ∈ I,
-      (l.map fun i ↦ (δ i : Module.End K (MvPolynomial σ K))).prod x ∈ J) :
-    (∀ᶠ n : ℕ in atTop, 0 ≤ (Polynomial.C ((S₀ + Fintype.card ι).choose (Fintype.card ι) : ℚ) *
-        multiWeightHilbertPolynomial w J D).eval (n : ℚ)) ∧
-      ∀ᶠ n : ℕ in atTop,
-        (Polynomial.C ((S₀ + Fintype.card ι).choose (Fintype.card ι) : ℚ) *
-            multiWeightHilbertPolynomial w J D).eval (n : ℚ) ≤
-          (Polynomial.taylor ((S₀ * c : ℕ) : ℚ) (multiWeightHilbertPolynomial w I D)).eval
-            (n : ℚ) := by
-  refine ⟨?_, ?_⟩
-  · filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw J D] with n hn
-    rw [Polynomial.eval_C_mul, ← hn]
-    positivity
-  · filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw J D,
-      tendsto_add_atTop_nat (S₀ * c) |>.eventually
-        (eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw I D)] with n hJ hI'
-    rw [Polynomial.eval_C_mul, Polynomial.taylor_eval, ← hJ, ← Nat.cast_add, ← hI', add_smul,
-      mul_smul]
-    exact_mod_cast choose_mul_multiWeightHilbertFunction_le hpos δ hQ hδQ hQD hI (n • D)
-
 omit [Fintype ι] in
 /-- **Wüstholz's lemma, degree part** (W00, Theorem 8.18). Suppose `σ` is finite and the weights
 are block weights in which every variable has a positive weight. Let `δ_i` be `K`-derivations of
@@ -178,13 +147,10 @@ theorem natDegree_multiWeightHilbertPolynomial_le_of_derivation [Finite ι] (hw�
     (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r) :
     (multiWeightHilbertPolynomial w J D).natDegree ≤ r := by
   have := Fintype.ofFinite ι
-  have hN : ((S₀ + Fintype.card ι).choose (Fintype.card ι) : ℚ) ≠ 0 := by
-    exact_mod_cast (Nat.choose_pos (Nat.le_add_left _ _)).ne'
-  rw [← Polynomial.natDegree_C_mul hN]
-  obtain ⟨h₀, h⟩ :=
-    eventually_choose_mul_eval_multiWeightHilbertPolynomial_le hw₁ hw hpos δ hQ hδQ hQD hI
-  exact Polynomial.natDegree_le_of_eventually_eval_le
-    ((Polynomial.natDegree_taylor _ _).trans_le hr) h₀ h
+  exact natDegree_multiWeightHilbertPolynomial_le_of_mul_le (c := S₀ * c) hw₁ hw
+    (Nat.choose_pos (Nat.le_add_left _ _)).ne' (fun T ↦ by
+      simpa only [mul_smul] using choose_mul_multiWeightHilbertFunction_le hpos δ hQ hδQ hQD hI T)
+    hr
 
 /-- **Wüstholz's lemma** (W00, Theorem 8.18). Suppose `σ` is finite and the weights are block
 weights in which every variable has a positive weight. Let `δ_i` be `K`-derivations of `K[X]`, over
@@ -206,11 +172,7 @@ theorem choose_mul_coeff_multiWeightHilbertPolynomial_le (hw₁ : ∀ k i, w k i
     ((S₀ + Fintype.card ι).choose (Fintype.card ι) : ℚ) *
         (multiWeightHilbertPolynomial w J D).coeff r ≤
       (multiWeightHilbertPolynomial w I D).coeff r := by
-  rw [← Polynomial.coeff_C_mul, ← Polynomial.coeff_taylor_eq_coeff_of_natDegree_le hr
-    ((S₀ * c : ℕ) : ℚ)]
-  obtain ⟨h₀, h⟩ :=
-    eventually_choose_mul_eval_multiWeightHilbertPolynomial_le hw₁ hw hpos δ hQ hδQ hQD hI
-  exact Polynomial.coeff_le_of_eventually_eval_le
-    ((Polynomial.natDegree_taylor _ _).trans_le hr) h₀ h
+  exact mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le (c := S₀ * c) hw₁ hw (fun T ↦ by
+    simpa only [mul_smul] using choose_mul_multiWeightHilbertFunction_le hpos δ hQ hδQ hQD hI T) hr
 
 end TauCeti.MvPolynomial

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Data.Int.Interval
+import TauCeti.Data.Fintype.Fiber.Numbering
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -26,7 +27,9 @@ vectors for `U(p, q)` and in Flensted-Jensen's integral formula for discrete ser
 For an injective ranking `l` let `δ a = TauCeti.lowerCount ε l a` be the number of the `b` with
 `ε b = ε a` and `l b < l a`. This is the half sum of the positive roots up to a constant on each
 label. A weight `ν` is `K`-dominant for the order opposite to `l` if and only if `ν + δ` is strictly
-increasing in `l` on each label (`TauCeti.isKDominant_toDual_iff_add_lowerCount`).
+increasing in `l` on each label (`TauCeti.isKDominant_toDual_iff_add_lowerCount`). In a numbering
+of the labels by decreasing `l`, a dominant weight is antitone and `δ` counts the later indices
+(`TauCeti.IsKDominant.antitone_comp_fiberNumbering`, `TauCeti.lowerCount_fiberNumbering`).
 
 ## Main definitions
 
@@ -42,6 +45,8 @@ increasing in `l` on each label (`TauCeti.isKDominant_toDual_iff_add_lowerCount`
   matrices.
 * `TauCeti.isKDominant_toDual_iff_add_lowerCount`: `ν` is dominant for the order opposite
   to `l` if and only if `ν + δ` is strictly increasing in `l` on each label.
+* `TauCeti.IsKDominant.antitone_comp_fiberNumbering`, `TauCeti.lowerCount_fiberNumbering`: a
+  dominant weight and `δ` in a numbering of the labels by decreasing `l`.
 
 ## References
 
@@ -58,7 +63,8 @@ increasing in `l` on each label (`TauCeti.isKDominant_toDual_iff_add_lowerCount`
   `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
   Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), where the
-  labels are signs and `l` is integral and injective.
+  labels are signs and `l` is integral and injective. The numbering lemmas are extracted from the
+  proof of `New.Orbital.weyl_character_kTypeChar` in the same file.
 -/
 
 public section
@@ -185,5 +191,33 @@ theorem principalMinorProd_mul_left (hw : IsKDominant ε o w) (ho : Function.Inj
     hbo.principalMinorProd_eq_diagChar (OrderDual.toDual.injective.comp ho) hd]
 
 end IsKDominant
+
+/-! ### Numbering the fibres by decreasing `l` -/
+
+section Numbering
+
+variable {l : ι → α} {ε : ι → β} {N : β → ℕ}
+  {e : ∀ τ, Fin (N τ) ≃ {i // ε i = τ}} (he : ∀ τ, StrictAnti fun a ↦ l (e τ a))
+include he
+
+/-- A weight that is dominant for the order opposite to `l` decreases along a numbering of the
+fibres by decreasing `l`. -/
+theorem IsKDominant.antitone_comp_fiberNumbering {ν : ι → ℤ}
+    (hν : IsKDominant ε (OrderDual.toDual ∘ l) ν) (τ : β) : Antitone fun a ↦ ν (e τ a) := by
+  intro a b hab
+  rcases hab.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · exact isKDominant_iff.1 hν _ _ ((e τ a).property.trans (e τ b).property.symm)
+      (OrderDual.toDual_lt_toDual.2 (he τ hlt))
+
+/-- In a numbering of the fibres by decreasing `l`, `δ` at the `i`-th index of the fibre `τ` is the
+number of indices after it. -/
+theorem lowerCount_fiberNumbering [Fintype ι] [DecidableEq β] (τ : β) (i : Fin (N τ)) :
+    lowerCount ε l (e τ i) = N τ - 1 - i := by
+  rw [lowerCount_apply, Function.filter_fiber_lt_eq_map_Ioi he, card_map, Fin.card_Ioi]
+  have := i.isLt
+  omega
+
+end Numbering
 
 end TauCeti

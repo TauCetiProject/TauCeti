@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.GroupTheory.NoncommPiCoprod
+public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 import Mathlib.Algebra.Group.Equiv.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Matrix.Basic

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.Minpoly.Finite
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Criteria for primitive elements
@@ -45,6 +46,8 @@ polynomial has degree a power of `p` between `2` and `p`.
 * `Field.adjoin_simple_eq_top_iff_forall_natDegree_minpoly_le`: in a separable algebraic
   extension, an element generates the extension if and only if its minimal-polynomial degree is
   maximal.
+* `TauCeti.Field.nonempty_powerBasis_of_finrank_prime`: an extension of prime degree has a power
+  basis.
 * `Field.exists_adjoin_simple_eq_top_of_finrank_eq_of_irreducible_natDegree_pow`: if every
   irreducible polynomial over `F` has degree a power of `p`, an extension of degree `p` has a
   primitive element.
@@ -121,6 +124,18 @@ theorem exists_adjoin_simple_eq_top_of_finrank_eq_of_irreducible_natDegree_pow
   rw [adjoin.finrank hai, finrank_top', hE, hdeg]
 
 end Field
+
+/-- **An extension of prime degree has a power basis**: any element outside the base field generates
+it. -/
+theorem TauCeti.Field.nonempty_powerBasis_of_finrank_prime {F E : Type*} [Field F] [Field E]
+    [Algebra F E] (hp : (Module.finrank F E).Prime) : Nonempty (PowerBasis F E) := by
+  have : FiniteDimensional F E := Module.finite_of_finrank_pos hp.pos
+  obtain ⟨a, ha⟩ : ∃ a : E, a ∉ (⊥ : IntermediateField F E) := by
+    by_contra! h
+    exact hp.ne_one
+      (IntermediateField.bot_eq_top_iff_finrank_eq_one.1 (eq_top_iff.2 fun x _ ↦ h x))
+  exact ⟨.ofAdjoinSimpleEqTop (Algebra.IsIntegral.isIntegral a)
+    (TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime hp ha)⟩
 
 namespace IntermediateField
 

@@ -27,8 +27,9 @@ suffice without the local hypothesis on `X`.
 * *The lifting criterion.* If `X` is moreover locally path-connected, it is enough for `E` to be
   connected. By the lifting criterion `IsCoveringMap.existsUnique_continuousMap_lifts`, the
   identity of `X` lifts through `p` to a continuous map `s : X → E` with a prescribed value `e₀` at
-  `p e₀`. Then `s` is a continuous section of `p`, and `s ∘ p` and the identity of `E` are two
-  lifts of `p` through `p` that agree at `e₀`, so they are equal by uniqueness of lifts
+  `p e₀`. Then `s` is a continuous section of `p`
+  (`IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`), and `s ∘ p` and the identity of
+  `E` are two lifts of `p` through `p` that agree at `e₀`, so they are equal by uniqueness of lifts
   (`IsSeparatedMap.leftInverse_of_rightInverse`): the section `s` is a two-sided inverse of `p`.
   This is `IsCoveringMap.isHomeomorph_of_connectedSpace`.
 
@@ -38,6 +39,9 @@ connected homogeneous covering of a simply connected space is shown to be trivia
 
 ## Main results
 
+* `IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`: a covering map of a simply
+  connected, locally path-connected space has a continuous section through every point of its total
+  space.
 * `IsCoveringMap.isHomeomorph`: a covering map from a path-connected space to a simply connected
   space is a homeomorphism.
 * `IsCoveringMap.isHomeomorph_of_connectedSpace`: a covering map from a connected space to a
@@ -61,16 +65,23 @@ protected theorem isHomeomorph [PathConnectedSpace E] [SimplyConnectedSpace X]
     (hp : IsCoveringMap p) : IsHomeomorph p :=
   ⟨hp.continuous, hp.isOpenMap, hp.injective, hp.surjective⟩
 
+/-- A covering map of a simply connected, locally path-connected space has a continuous section
+through every point of its total space. -/
+theorem exists_rightInverse_of_simplyConnectedSpace [SimplyConnectedSpace X]
+    [LocallyPathConnectedSpace X] (hp : IsCoveringMap p) (e₀ : E) :
+    ∃ s : X → E, Continuous s ∧ Function.RightInverse s p ∧ s (p e₀) = e₀ := by
+  obtain ⟨s, ⟨hs₀, hs⟩, -⟩ := hp.existsUnique_continuousMap_lifts (ContinuousMap.id X) (p e₀) e₀
+    (ContinuousMap.id_apply _).symm
+  exact ⟨s, s.continuous, congrFun (hs.trans (ContinuousMap.coe_id X)), hs₀⟩
+
 /-- **A covering map from a connected space to a simply connected, locally path-connected space
 is a homeomorphism.** Its inverse is the lift of the identity of the base through the covering
 map. The total space need not be simply connected. -/
 theorem isHomeomorph_of_connectedSpace [ConnectedSpace E] [SimplyConnectedSpace X]
     [LocallyPathConnectedSpace X] (hp : IsCoveringMap p) : IsHomeomorph p := by
   obtain ⟨e₀⟩ := ‹ConnectedSpace E›.toNonempty
-  obtain ⟨s, ⟨-, hs⟩, -⟩ := hp.existsUnique_continuousMap_lifts (ContinuousMap.id X) (p e₀) e₀
-    (ContinuousMap.id_apply _).symm
-  have hsec : Function.RightInverse s p := congrFun (hs.trans (ContinuousMap.coe_id X))
+  obtain ⟨s, hs, hsec, -⟩ := hp.exists_rightInverse_of_simplyConnectedSpace e₀
   exact hp.isSeparatedMap.isHomeomorph_of_rightInverse hp.isLocalHomeomorph.isLocallyInjective
-    hp.continuous s.continuous hsec
+    hp.continuous hs hsec
 
 end IsCoveringMap

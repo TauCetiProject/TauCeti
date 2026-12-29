@@ -33,6 +33,12 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 
 * `TauCeti.OrthogonalPolynomials.gauss_quadrature`: `w_i > 0`, and
   `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber`:
+  Gauss quadrature of a polynomial of degree less than `2n` whose values at the nodes are the
+  indicator of a set of indices.
+* `IsOrthogonalityMeasure.integral_sub_sum_christoffelNumber` gives the exact error for
+  `deg q ≤ 2n`. In particular, `sum_christoffelNumber_mul_eval_monic_sq_lt_integral` shows
+  that the rule underestimates the integral of `p_n²`.
 * `TauCeti.OrthogonalPolynomials.christoffelNumber_eq`: `w_i = 1 / K_n(x_i, x_i)` for the zeros
   `x_i` of `p_{n+1}` and the monic Christoffel–Darboux kernel `K_n`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
@@ -151,6 +157,40 @@ theorem integral_eq_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegr
         rw [integral_const_mul, christoffelNumber_def, ← eval_divByMonic_X_sub_C_self]
         ring
 
+/-- Gauss quadrature of a polynomial `q` of degree less than `2n` whose values at the zeros of
+`monic μ n` are `1` on the indices in `S` and `0` elsewhere: `∫ q dμ = Σ_{i ∈ S} w_i`. -/
+theorem integral_eq_sum_filter_christoffelNumber
+    {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n)
+    (S : Fin n → Prop) [DecidablePred S]
+    (hv : ∀ i, q.eval (zeros μ n i) = if S i then 1 else 0) :
+    ∫ x, q.eval x ∂μ = ∑ i ∈ univ.filter S, christoffelNumber μ n i := by
+  rw [hμ.integral_eq_sum_christoffelNumber hq, sum_filter]
+  exact sum_congr rfl fun i _ => by rw [hv, mul_ite, mul_one, mul_zero]
+
+/-- For a polynomial of degree at most `2n`, the Gauss quadrature error is its coefficient
+of `X^(2n)` times the squared norm of the monic orthogonal polynomial of degree `n`. -/
+theorem integral_sub_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ 2 * n) :
+    (∫ x, q.eval x ∂μ) - ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) =
+      q.coeff (2 * n) * normSq μ (monic μ) n := by
+  by_cases hn : n = 0
+  · subst n
+    rw [eq_C_of_natDegree_le_zero (by simpa using hq : q.natDegree ≤ 0)]
+    simp [normSq_monic_zero, mul_comm]
+  -- Cancel the top coefficient without changing the values at the nodes.
+  have hd : (monic μ n ^ 2).natDegree = 2 * n := by
+    rw [natDegree_pow, natDegree_monic, Nat.mul_comm]
+  have hdeg : (q - C (q.coeff (2 * n)) * monic μ n ^ 2).natDegree < 2 * n := by
+    refine lt_of_le_of_lt (natDegree_le_pred ((natDegree_sub_le _ _).trans
+      (max_le hq ((natDegree_C_mul_le _ _).trans hd.le))) ?_) (by omega)
+    have hc := ((monic_monic μ n).pow 2).coeff_natDegree
+    rw [hd] at hc
+    simp [hc]
+  have h := hμ.integral_eq_sum_christoffelNumber hdeg
+  simp only [sq, eval_sub, eval_mul, eval_C, hμ.eval_monic_zeros, mul_zero, sub_zero] at h
+  rw [integral_sub (hμ.integrable_eval _) ((hμ.integrable_eval_mul_eval _ _).const_mul _),
+    integral_const_mul, ← pairing_def, ← normSq_def] at h
+  exact sub_eq_iff_eq_add'.mpr (sub_eq_iff_eq_add.mp h)
+
 /-- The Christoffel numbers of an orthogonality measure are positive. -/
 theorem christoffelNumber_pos (n : ℕ) (i : Fin n) : 0 < christoffelNumber μ n i := by
   have hℓ := hμ.eval_monic_divByMonic_zeros_ne_zero n i
@@ -180,6 +220,20 @@ theorem gauss_quadrature (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
         ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) :=
   ⟨hμ.christoffelNumber_pos n, fun _ hq => hμ.integral_eq_sum_christoffelNumber hq⟩
 
+/-- The Gauss rule strictly underestimates the integral of the squared monic polynomial
+of degree `n`. Thus exactness on all polynomials cannot extend to degree `2n`. -/
+theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral
+    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+    ∑ i, christoffelNumber μ n i * (monic μ n).eval (zeros μ n i) ^ 2 <
+      ∫ x, (monic μ n).eval x ^ 2 ∂μ := by
+  have h := hμ.integral_sub_sum_christoffelNumber (n := n) (q := monic μ n ^ 2)
+    (by simp [natDegree_pow, Nat.mul_comm])
+  have hc := coeff_pow_mul_natDegree (monic μ n) 2
+  rw [natDegree_monic, (monic_monic μ n).leadingCoeff, one_pow] at hc
+  simp only [eval_pow, hc, one_mul] at h
+  rw [← sub_pos, h]
+  exact hμ.normSq_pos (monic_ne_zero μ n)
+
 /-- **The Christoffel numbers are the reciprocals of the Christoffel function**
 (Andrews–Askey–Roy, Theorem 5.6.4): for the zeros `x_i` of `p_{n+1}`,
 `w_i = 1 / K_n(x_i, x_i)` with the monic kernel `K_n`. -/
@@ -198,6 +252,18 @@ theorem christoffelNumber_eq (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (i : Fi
       hμ.eval_monic_zeros, hμ.eval_monic_zeros]
     simp) (by simp), eval_kernelPolynomial] at h1
   exact eq_inv_of_mul_eq_one_left h1
+
+/-- The squared length of the vector of orthonormal polynomial values at a Gauss node
+is the reciprocal of its Christoffel number. -/
+theorem sum_sq_eval_orthonormal_zeros (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (i : Fin n) :
+    ∑ j : Fin n, (eval (zeros μ n i) (orthonormal μ j)) ^ 2 =
+      (christoffelNumber μ n i)⁻¹ := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    rw [christoffelNumber_eq hμ, inv_inv, cdKernel_monic_eq_sum_orthonormal,
+      ← Fin.sum_univ_eq_sum_range]
+    simp only [sq]
 
 /-- The Christoffel numbers sum to the total mass: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`. -/
 theorem sum_christoffelNumber (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 0 < n) :

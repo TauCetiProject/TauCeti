@@ -110,14 +110,6 @@ theorem iterateFrobenius_appTop_apply (hX : (p : Γ(X, ⊤)) = 0) (n : ℕ)
     rw [iterateFrobenius_succ, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
       frobenius_appTop_apply, ih, Nat.pow_succ', pow_mul]
 
-omit [Fact p.Prime] in
-/-- The prime `p` vanishes on the global sections of the spectrum of a ring of
-characteristic `p`. -/
-theorem natCast_spec_eq_zero (R : CommRingCat.{u}) [CharP R p] :
-    (p : Γ(Spec R, ⊤)) = 0 := by
-  have hR : (p : R) = 0 := CharP.cast_eq_zero R p
-  simpa only [map_natCast, map_zero] using congr((ΓSpecIso R).inv $hR)
-
 /-- On an affine scheme, iterated absolute Frobenius is induced by the corresponding iterated
 Frobenius of the coordinate ring. -/
 theorem Spec_map_iterateFrobenius (R : Type u) [CommRing R] [CharP R p] (n : ℕ) :

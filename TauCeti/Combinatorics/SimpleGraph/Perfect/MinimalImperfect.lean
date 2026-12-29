@@ -8,9 +8,10 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Berge
 
 import TauCeti.Combinatorics.SetFamily.SetPairs
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.InducedCycle
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 
 /-!
@@ -24,6 +25,7 @@ subgraphs, the second with all graphs on fewer vertices: a smallest counterexamp
 perfect graph theorem is minimum imperfect, and the arguments that exclude decompositions from it
 may compare it with graphs that are not induced subgraphs of it.
 
+Every imperfect graph contains a finite minimal imperfect induced subgraph.
 A minimal imperfect graph `G` is finite, and its chromatic number is one more than its clique
 number `ω(G)`: deleting any nonempty set of vertices leaves a graph colourable with `ω(G)` colours,
 while `G` itself is not. Two consequences are used throughout the theory of minimal imperfect
@@ -51,6 +53,10 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
 * `SimpleGraph.IsMinimalImperfect.cliqueNum_le_degree`,
   `SimpleGraph.IsMinimalImperfect.five_le_natCard`: every vertex has at least `ω(G)` neighbours,
   and `G` has at least five vertices.
+* `SimpleGraph.IsMinimalImperfect.not_neighborSet_subset`: no vertex is dominated by another one.
+* `SimpleGraph.isPerfect_iff_of_natCard_le_five`,
+  `SimpleGraph.colorable_compl_indepNum_iff_of_natCard_le_five`: among graphs on at most five
+  vertices only the pentagon is imperfect, and only it needs more than `α(G)` covering cliques.
 * `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`: Gasparian's bound
   `α(G) · ω(G) < |V|`.
 * `SimpleGraph.isMinimalImperfect_compl_iff`, `SimpleGraph.isMinimumImperfect_compl_iff`: both
@@ -61,9 +67,14 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
   on some `Fin n` is minimum imperfect.
 * `SimpleGraph.isMinimalImperfect_cycleGraph_of_odd`: odd cycles on at least five vertices are
   minimal imperfect.
+* `SimpleGraph.IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two`: a minimal imperfect
+  graph with a vertex of degree two is an odd cycle on at least five vertices. This applies when
+  one side of a 2-join is a path with an internal vertex and no attachments to its interior.
 
 ## References
 
+* G. Cornuéjols, *The strong perfect graph conjecture*, §3, Corollary 3.3 (p. 552),
+  for the application to 2-joins.
 * M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *The strong perfect graph theorem*,
   Annals of Mathematics 164 (2006), 51–229, p. 52, for minimum imperfect graphs.
 * N. Trotignon, *Perfect graphs: a survey*, arXiv:1301.5149, 2013, for minimal imperfect
@@ -97,6 +108,21 @@ theorem isMinimalImperfect_iff_forall_compl_singleton :
   obtain ⟨v, hv⟩ := (Set.ne_univ_iff_exists_notMem s).1 hs
   exact (h v).of_isIndContained
     (G.induceHomOfLE (Set.subset_compl_singleton_iff.2 hv)).isIndContained
+
+/-- Every imperfect graph contains a finite induced subgraph that is minimal imperfect. -/
+theorem exists_finset_isMinimalImperfect_induce (hG : ¬G.IsPerfect) :
+    ∃ s : Finset V, (G.induce (s : Set V)).IsMinimalImperfect := by
+  classical
+  obtain ⟨s, hs⟩ := exists_minimal_of_wellFoundedLT
+    (fun s : Finset V ↦ ¬(G.induce (s : Set V)).IsPerfect)
+    (exists_finset_not_isPerfect_induce hG)
+  refine ⟨s, isMinimalImperfect_iff_forall_compl_singleton.2 ⟨hs.1, fun v ↦ ?_⟩⟩
+  have he : (G.induce (s.erase v.val : Set V)).IsPerfect :=
+    by_contra fun h ↦ hs.not_lt h (Finset.erase_ssubset v.property)
+  refine ((Embedding.induce _).isoInduceImage _).isPerfect_iff.2 (he.induce_of_subset ?_)
+  rw [Embedding.coe_induce]
+  rintro _ ⟨w, hw, rfl⟩
+  exact Finset.mem_erase.2 ⟨Subtype.coe_ne_coe.2 (Set.mem_compl_singleton_iff.1 hw), w.property⟩
 
 namespace IsMinimalImperfect
 
@@ -180,6 +206,14 @@ theorem cliqueNum_le_degree (v : V) [Fintype (G.neighborSet v)] : G.cliqueNum �
   exact hG.not_colorable_cliqueNum ((hG.colorable_induce_compl
     (Set.singleton_nonempty v)).of_induce_compl_singleton_of_degree_lt hlt)
 
+/-- A minimal imperfect graph has no dominated vertex: for distinct vertices `u` and `v`, some
+neighbour of `u` is not a neighbour of `v`. Otherwise `u` could take the colour of `v` in an
+`ω(G)`-colouring of the other vertices. Nonadjacency of `u` and `v` is not assumed, since it
+follows from the inclusion of neighbourhoods. -/
+theorem not_neighborSet_subset {u v : V} (huv : u ≠ v) : ¬G.neighborSet u ⊆ G.neighborSet v :=
+  fun hsub ↦ hG.not_colorable_cliqueNum <| (hG.colorable_induce_compl
+    (Set.singleton_nonempty u)).of_induce_compl_singleton_of_neighborSet_subset huv hsub
+
 end IsMinimalImperfect
 
 /-- The complement of a minimal imperfect graph is minimal imperfect, by Lovász's perfect graph
@@ -204,6 +238,17 @@ private theorem IsMinimalImperfect.of_iso (hG : G.IsMinimalImperfect) (e : G ≃
 theorem Iso.isMinimalImperfect_iff (e : G ≃g H) :
     G.IsMinimalImperfect ↔ H.IsMinimalImperfect :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
+
+/-- An imperfect induced subgraph of a minimal imperfect graph is isomorphic to the
+whole graph. -/
+theorem IsMinimalImperfect.nonempty_iso_of_isIndContained (hG : G.IsMinimalImperfect)
+    (he : H ⊴ G) (hH : ¬H.IsPerfect) : Nonempty (G ≃g H) := by
+  obtain ⟨s, ⟨e⟩⟩ := isIndContained_iff_exists_iso_induce.mp he
+  have hs : s = Set.univ := by
+    by_contra h
+    exact hH (e.isPerfect_iff.mpr (hG.isPerfect_induce h))
+  subst s
+  exact ⟨G.induceUnivIso.symm.trans e.symm⟩
 
 /-- In a minimal imperfect graph `G`, the clique number and the independence number add up to
 less than the number of vertices: every vertex has at least `ω(G)` neighbours, and, since the
@@ -310,27 +355,77 @@ theorem IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard (hG : G.IsMinimalIm
   rw [hcard, ← Nat.card_eq_fintype_card] at this
   omega
 
+/-! ### Odd cycles -/
+
 /-- An odd cycle on at least five vertices is minimal imperfect: it is not perfect, and deleting a
 vertex leaves a path, which is bipartite. -/
 theorem isMinimalImperfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (ho : Odd n) :
     (cycleGraph n).IsMinimalImperfect := by
   refine isMinimalImperfect_iff_forall_compl_singleton.2
-    ⟨not_isPerfect_cycleGraph_of_odd hn ho, fun v ↦ IsBipartite.isPerfect ?_⟩
-  -- a vertex below `v` gets the parity of its value, a vertex above `v` the other parity; as `n`
-  -- is odd, the colours alternate along the path `v + 1, …, n - 1, 0, …, v - 1`
-  let f : ({v}ᶜ : Set (Fin n)) → Bool := fun a ↦
-    decide ((if (a : Fin n).val < v.val then (a : Fin n).val else (a : Fin n).val + 1) % 2 = 0)
-  refine (Coloring.mk f fun {a b} hab ↦ ?_).colorable.mono (by simp)
-  have ha : (a : Fin n) ≠ v := a.property
-  have hb : (b : Fin n) ≠ v := b.property
-  rw [induce_adj, TauCeti.cycleGraph_adj_iff_val (by omega)] at hab
-  rw [Fin.ne_iff_vne] at ha hb
-  obtain ⟨k, hk⟩ := ho
-  have := (a : Fin n).isLt
-  have := (b : Fin n).isLt
-  have := v.isLt
-  simp only [f, ne_eq, decide_eq_decide]
-  split_ifs <;> omega
+    ⟨not_isPerfect_cycleGraph_of_odd hn ho,
+      fun v ↦ IsBipartite.isPerfect (colorable_induce_compl_singleton_cycleGraph v)⟩
+
+/-- A triangle-free minimal imperfect graph is an odd cycle on at least five vertices. -/
+theorem IsMinimalImperfect.exists_iso_cycleGraph_of_cliqueFree_three (hG : G.IsMinimalImperfect)
+    (htri : G.CliqueFree 3) : ∃ n, 5 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) := by
+  obtain ⟨n, hn, ho, he⟩ := htri.exists_odd_cycleGraph_isIndContained_of_not_isBipartite
+    (fun hb ↦ hG.not_isPerfect hb.isPerfect)
+  exact ⟨n, hn, ho, hG.nonempty_iso_of_isIndContained he (not_isPerfect_cycleGraph_of_odd hn ho)⟩
+
+/-- A minimal imperfect graph with a vertex of degree two is an odd cycle on at least
+five vertices. -/
+theorem IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two (hG : G.IsMinimalImperfect)
+    {v : V} [Fintype (G.neighborSet v)] (hv : G.degree v = 2) :
+    ∃ n, 5 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) := by
+  have := hG.finite
+  apply hG.exists_iso_cycleGraph_of_cliqueFree_three
+  intro s hs
+  have hcard := hs.isClique.card_le_cliqueNum.trans (hG.cliqueNum_le_degree v)
+  rw [hs.card_eq, hv] at hcard
+  omega
+
+/-! ### Graphs on at most five vertices -/
+
+/-- Up to isomorphism the pentagon is the only imperfect graph on at most five vertices. -/
+theorem isPerfect_iff_of_natCard_le_five [Finite V] (hV : Nat.card V ≤ 5) :
+    G.IsPerfect ↔ ¬Nonempty (G ≃g cycleGraph 5) := by
+  refine ⟨fun hG ⟨e⟩ ↦ not_isPerfect_cycleGraph_of_odd le_rfl (by decide)
+    (e.isPerfect_iff.mp hG), fun h ↦ ?_⟩
+  by_contra hG
+  -- A minimal imperfect induced subgraph already uses all five vertices.
+  obtain ⟨s, hs⟩ := exists_finset_isMinimalImperfect_induce hG
+  have huniv : (s : Set V) = Set.univ := by
+    by_contra hne
+    have hcard := hs.five_le_natCard
+    rw [Nat.card_coe_set_eq] at hcard
+    exact (Set.ncard_lt_card hne).not_ge (hV.trans hcard)
+  rw [huniv] at hs
+  have hmin := G.induceUnivIso.isMinimalImperfect_iff.mp hs
+  -- Both clique numbers are at least two and their sum is strictly below five.
+  have htri : G.CliqueFree 3 := by
+    intro t ht
+    have hcl := ht.isClique.card_le_cliqueNum
+    rw [ht.card_eq] at hcl
+    have hi := hmin.compl.two_le_cliqueNum
+    rw [cliqueNum_compl] at hi
+    have := hmin.cliqueNum_add_indepNum_lt_natCard
+    omega
+  obtain ⟨n, hn, -, ⟨e⟩⟩ := hmin.exists_iso_cycleGraph_of_cliqueFree_three htri
+  have he := Nat.card_congr e.toEquiv
+  rw [Nat.card_fin] at he
+  have hn5 : n = 5 := by omega
+  subst hn5
+  exact h ⟨e⟩
+
+/-- On at most five vertices a graph admits a cover by as many cliques as its independence
+number exactly when it is not isomorphic to the pentagon. -/
+theorem colorable_compl_indepNum_iff_of_natCard_le_five [Finite V] (hV : Nat.card V ≤ 5) :
+    Gᶜ.Colorable G.indepNum ↔ ¬Nonempty (G ≃g cycleGraph 5) := by
+  refine ⟨fun hc ⟨e⟩ ↦ ?_, fun h ↦
+    ((isPerfect_iff_of_natCard_le_five hV).mpr h).colorable_compl_indepNum⟩
+  have hmin := e.isMinimalImperfect_iff.mpr
+    (isMinimalImperfect_cycleGraph_of_odd le_rfl (by decide))
+  exact hmin.compl.not_colorable_cliqueNum (by rwa [cliqueNum_compl])
 
 /-! ### Minimum imperfect graphs -/
 

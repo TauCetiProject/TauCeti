@@ -188,8 +188,8 @@ theorem boundary_single_mem_degenerate {n : ℕ} {c : SingularCube X (n + 1)}
   · subst hij
     rw [face_eq_of_isDegenerateAt hi 0 1, sub_self]
     exact Submodule.zero_mem _
-  · exact Submodule.sub_mem _ (single_mem_degenerate R (isDegenerate_face_of_ne hi hij 0) 1)
-      (single_mem_degenerate R (isDegenerate_face_of_ne hi hij 1) 1)
+  · exact Submodule.sub_mem _ (single_mem_degenerate R (isDegenerate_face_of_ne hi hij 1) 1)
+      (single_mem_degenerate R (isDegenerate_face_of_ne hi hij 0) 1)
 
 /-- The degenerate chains form a subcomplex. -/
 theorem boundary_mem_degenerate {n : ℕ} {f : CubicalChain X R (n + 1)}
@@ -326,7 +326,7 @@ theorem boundary_boundary (n : ℕ) : boundary X R n ∘ₗ boundary X R (n + 1)
 theorem boundary_ofCube {n : ℕ} (c : SingularCube X (n + 1)) :
     boundary X R n (ofCube X R c) =
       ∑ i : Fin (n + 1), (-1 : R) ^ (i : ℕ) •
-        (ofCube X R (SingularCube.face i 0 c) - ofCube X R (SingularCube.face i 1 c)) := by
+        (ofCube X R (SingularCube.face i 1 c) - ofCube X R (SingularCube.face i 0 c)) := by
   rw [ofCube_def, boundary_mk, CubicalChain.boundary_single_one, CubicalChain.boundaryCube_def]
   simp only [ofCube_def, ← Submodule.mkQ_apply, map_sum, map_smul, map_sub]
 

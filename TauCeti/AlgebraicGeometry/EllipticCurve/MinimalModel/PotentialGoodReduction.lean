@@ -74,8 +74,10 @@ discrete valuation ring of the extension dominating `R`.
 * `WeierstrassCurve.HasMultiplicativeReduction.not_isInteger_j` and
   `WeierstrassCurve.HasMultiplicativeReduction.not_hasPotentialGoodReduction`: multiplicative
   reduction gives a nonintegral `j`-invariant, so it is not potentially good.
-* `WeierstrassCurve.hasGoodReduction_freyCurve_one`: a curve `y² = x (x - 1) (x + B)` in Legendre
-  form with integral `j`-invariant has good reduction where `2` is a unit.
+* `WeierstrassCurve.exists_isUnit_of_isInteger_freyCurve_one_j` and
+  `WeierstrassCurve.hasGoodReduction_freyCurve_one`: a curve `y² = x (x - 1) (x + B)` in Legendre
+  form with integral `j`-invariant has unit parameters `B` and `1 + B` over an integrally closed
+  domain, and so good reduction over a discrete valuation ring, where `2` is a unit.
 * `WeierstrassCurve.hasGoodReduction_deuringNormalForm`: a curve `y² + axy + y = x³` in Deuring
   normal form with integral `j`-invariant has good reduction where `3` is a unit.
 * `WeierstrassCurve.hasPotentialGoodReduction_of_isInteger_j` and
@@ -243,17 +245,16 @@ private theorem isIntegral_of_sq_add_add_one_pow_three_eq {c : R} {x : K}
   · simp only [eval₂_sub, eval₂_pow, eval₂_add, eval₂_mul, eval₂_X, eval₂_C, eval₂_one]
     rw [h, sub_self]
 
-/-- **A curve in Legendre form with integral `j`-invariant has good reduction** over a discrete
-valuation ring in which `2` is a unit. The curve is `y² = x (x - 1) (x + B)`, that is
-`TauCeti.freyCurve 1 B`.
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- **A curve in Legendre form with integral `j`-invariant has unit parameters** over an integrally
+closed domain in which `2` is a unit. The curve is `y² = x (x - 1) (x + B)`, that is
+`TauCeti.freyCurve 1 B`, and the conclusion is that `B` and `1 + B` are images of units of `R`.
 
 The `j`-invariant `256 (B² + B + 1)³ / (B² (B + 1)²)` forces `B`, `1 / B` and `-1 / (B + 1)` to be
-roots of the monic polynomial `(X² + X + 1)³ - (j / 256) X² (X + 1)²`, so `B` and `B + 1` are units
-of `R`. The discriminant `16 B² (B + 1)²` of the integral equation is then a unit too (Silverman,
-*AEC*, VII.5.5). -/
-theorem hasGoodReduction_freyCurve_one (h2 : IsUnit (2 : R)) {B : K}
-    [(freyCurve 1 B).IsElliptic] (hj : IsLocalization.IsInteger R (freyCurve 1 B).j) :
-    (freyCurve 1 B).HasGoodReduction R := by
+roots of the monic polynomial `(X² + X + 1)³ - (j / 256) X² (X + 1)²`, so they lie in `R`. -/
+theorem exists_isUnit_of_isInteger_freyCurve_one_j [IsIntegrallyClosed R] (h2 : IsUnit (2 : R))
+    {B : K} [(freyCurve 1 B).IsElliptic] (hj : IsLocalization.IsInteger R (freyCurve 1 B).j) :
+    ∃ β : R, IsUnit β ∧ IsUnit (1 + β) ∧ algebraMap R K β = B := by
   obtain ⟨h2K, -, hB, hB1⟩ := (isElliptic_freyCurve_iff 1 B).mp ‹_›
   have hB0 : B ≠ 0 := hB.ne_zero
   have hB1' : 1 + B ≠ 0 := hB1.ne_zero
@@ -286,10 +287,21 @@ theorem hasGoodReduction_freyCurve_one (h2 : IsUnit (2 : R)) {B : K}
       field_simp
       linear_combination key))
   have hinj := IsFractionRing.injective R K
-  have hβu : IsUnit β := .of_mul_eq_one σ (hinj (by
-    rw [map_mul, hβ, hσ, mul_inv_cancel₀ hB0, map_one]))
-  have hβ1 : IsUnit (1 + β) := .of_mul_eq_one (-ρ) (hinj (by
-    rw [map_mul, map_add, map_neg, map_one, hβ, hρ, neg_neg, mul_inv_cancel₀ hB1']))
+  refine ⟨β, .of_mul_eq_one σ (hinj ?_), .of_mul_eq_one (-ρ) (hinj ?_), hβ⟩
+  · rw [map_mul, hβ, hσ, mul_inv_cancel₀ hB0, map_one]
+  · rw [map_mul, map_add, map_neg, map_one, hβ, hρ, neg_neg, mul_inv_cancel₀ hB1']
+
+/-- **A curve in Legendre form with integral `j`-invariant has good reduction** over a discrete
+valuation ring in which `2` is a unit. The curve is `y² = x (x - 1) (x + B)`, that is
+`TauCeti.freyCurve 1 B`.
+
+By `WeierstrassCurve.exists_isUnit_of_isInteger_freyCurve_one_j`, `B` and `B + 1` are units of
+`R`. The discriminant `16 B² (B + 1)²` of the integral equation is then a unit too (Silverman,
+*AEC*, VII.5.5). -/
+theorem hasGoodReduction_freyCurve_one (h2 : IsUnit (2 : R)) {B : K}
+    [(freyCurve 1 B).IsElliptic] (hj : IsLocalization.IsInteger R (freyCurve 1 B).j) :
+    (freyCurve 1 B).HasGoodReduction R := by
+  obtain ⟨β, hβu, hβ1, hβ⟩ := exists_isUnit_of_isInteger_freyCurve_one_j R h2 hj
   -- the integral equation `y² = x (x - 1) (x + β)` has unit discriminant
   have hbase : (freyCurve 1 β).baseChange K = freyCurve 1 B := by
     rw [baseChange, map_freyCurve, map_one, hβ]

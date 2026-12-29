@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -52,7 +53,10 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   `TauCeti.martingaleTransform_ae_eq_of_constant_after` are the almost everywhere versions.
 * `TauCeti.martingaleTransform_add_sub_min`: at any time `n ≤ b`, the transform of a process
   started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
-  `(a, n]`.
+  `(a, n]`; by `TauCeti.martingaleTransform_eq_add_sub_min_add`, at time `b` the transform of the
+  process itself exceeds it by `z (g a - c)`.
+* `TauCeti.martingaleTransform_sub_eq_sum_Ioc`: the increment of the transform between two times is
+  the sum of the weighted differences between them.
 
 ## References
 
@@ -125,6 +129,16 @@ theorem martingaleTransform_add_one (h : a ≤ n) (f : ℤ → Ω → E) (ω : �
   simp only [add_sub_cancel_right]
   abel
 
+variable (z v) in
+/-- Between two times `j ≤ b` at or after the starting time, the transform changes by the weighted
+differences over `(j, b]`. -/
+theorem martingaleTransform_sub_eq_sum_Ioc {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b) (f : ℤ → Ω → E)
+    (ω : Ω) :
+    martingaleTransform z v a f b ω - martingaleTransform z v a f j ω =
+      ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω) := by
+  rw [martingaleTransform_apply, martingaleTransform_apply, ← sum_Ioc_add_sum_Ioc _ haj hjb,
+    add_sub_add_left_eq_sub, add_sub_cancel_left]
+
 section Linear
 
 variable (z v a)
@@ -194,6 +208,17 @@ theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (hnb : n 
   rw [min_eq_left (h₂.trans hnb), min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
     min_eq_right (by omega : a ≤ j - 1)]
   simp
+
+variable (z v) in
+/-- The transform at time `b` of `g` started at time `a ≤ b` is the transform of the shifted
+stopped process `k ↦ c + (g (min k b) - g (min k a))` plus the initial coefficient applied to
+`g a - c`. -/
+theorem martingaleTransform_eq_add_sub_min_add (c : Ω → E) (hab : a ≤ b) (ω : Ω) :
+    martingaleTransform z v a g b ω =
+      martingaleTransform z v a (fun k ↦ c + (g (min k b) - g (min k a))) b ω +
+        z ω (g a ω - c ω) := by
+  rw [martingaleTransform_add_sub_min z v c hab le_rfl, martingaleTransform_apply, map_sub]
+  abel
 
 /-- The weighted differences of a process vanish on a stretch of times where it is constant. -/
 private theorem clm_apply_sub_eq_zero_of_constant {ω : Ω} {c d : ℤ} {x : E}

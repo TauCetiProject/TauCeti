@@ -19,9 +19,11 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Factoring matrices through a column range
@@ -54,6 +56,8 @@ vanishing on the range is a dot product with such a `z`.
   by applying a ring homomorphism or ring equivalence coordinatewise.
 * `Matrix.rangeVecMulLinearFromBlocksEquiv` and `Matrix.rangeMulVecBilinFromBlocksEquiv`: product
   decompositions for the row and column ranges of `Matrix.fromBlocks e 0 0 f`.
+* `Matrix.rangeMulVecBilinCompEquiv`: the column range of a block matrix with entries in
+  `Matrix κ κ R` is the group of `κ`-tuples in the column range of its flattening.
 * `Matrix.rangeVecMulLinearTransposeMapOpEquiv`: `Rᵐᵒᵖ`-linear isomorphism identifying the row
   range of `eᵀ.map MulOpposite.op` with the column range of `e`.
 * `Matrix.rangeMulVecBilinSubmatrixEquiv`: `Rᵐᵒᵖ`-linear isomorphism of column ranges when both
@@ -68,6 +72,8 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
 * `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column range of `y` lies in
   the kernel of `A.mulVecLin`.
+* `Matrix.GeneralLinearGroup.mem_range_mulVecLin_conj_iff`: conjugation transports the column range
+  by the inverse change of coordinates.
 * `Matrix.GeneralLinearGroup.smul_range_mulVecLin`: an invertible `g` carries the column range of
   `X` onto that of `g X`.
 * `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
@@ -98,6 +104,8 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.coe_span_col_eq_image` and `Matrix.GeneralLinearGroup.coe_span_col_eq_preimage`: the
   `S`-span of the columns of `M` is the image of `Sⁿ` under `M`, and for invertible `w` it is the
   preimage of `Sⁿ` under `w⁻¹`.
+* `Matrix.span_col_mul_map_algebraMap` and `Matrix.span_row_map_algebraMap_mul`: invertible
+  changes of generators preserve column and row spans over the coefficient ring.
 * `Matrix.exists_eq_mul_map_of_span_col_eq` and
   `Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`: a left-invertible matrix is
   determined up to `GL(S)` on the right by the `S`-span of its columns.
@@ -116,6 +124,10 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
   cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
+* `Matrix.span_col_mul`: the `T`-span of the columns of `M * N` is the image under `M` of the
+  `T`-span of the columns of `N`, for matrices over a `T`-algebra.
+* `Matrix.linearIndependent_col_mul`: a left factor with injective `mulVec` keeps the linear
+  independence of the columns.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
   supported on the top row.
@@ -130,6 +142,15 @@ vanishing on the range is a dot product with such a `z`.
   `L₁ × L₂` when `c` spans `L₁ ∩ L₂` and `X + Y` spans `L₁ + L₂`, for arbitrary column families.
 * `TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`: if `c Sⁿ = w₁ Sⁿ ∩ w₂ Sⁿ`
   and `d Sⁿ = w₁ Sⁿ + w₂ Sⁿ`, then `det c · det d = det w₁ · det w₂` up to a unit of `S`.
+
+## Attribution
+
+`Matrix.span_col_mul` and `Matrix.linearIndependent_col_mul` are adapted from
+`New.Filling.map_colLattice_finAdeleMatrix_mul` and
+`New.Filling.IsLatticeOfRank.map_of_hasLeftInv` in
+`src/New/Spanning/RemainingTerms/Discriminants.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean, where the matrices are over a number field and its finite adeles.
 -/
 
 public section
@@ -167,6 +188,35 @@ theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] 
 
 end LeftCancellation
 
+section ColumnsOfProducts
+
+variable {l m o : Type*} [Fintype m]
+
+/-- The `T`-span of the columns of `M * N` is the image under `M` of the `T`-span of the columns
+of `N`. -/
+theorem span_col_mul {T A : Type*} [CommSemiring T] [CommSemiring A] [Algebra T A]
+    (M : Matrix l m A) (N : Matrix m o A) :
+    Submodule.span T (Set.range (M * N).col) =
+      (Submodule.span T (Set.range N.col)).map (M.mulVecLin.restrictScalars T) := by
+  -- Column `j` of `M * N` is `M` applied to column `j` of `N`.
+  have h_col : M.mulVecLin.restrictScalars T ∘ N.col = (M * N).col := by
+    ext j : 1
+    rw [Function.comp_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+      col_mul_eq_mulVec_col]
+  rw [Submodule.map_span, ← Set.range_comp, h_col]
+
+/-- If `M.mulVec` is injective and the columns of `N` are linearly independent, then so are the
+columns of `M * N`. -/
+theorem linearIndependent_col_mul {R : Type*} [CommRing R] {M : Matrix l m R} {N : Matrix m o R}
+    (hN : LinearIndependent R N.col) (hM : Function.Injective M.mulVec) :
+    LinearIndependent R (M * N).col := by
+  have h := hN.map' M.mulVecLin (LinearMap.ker_eq_bot.2 hM)
+  convert h using 1
+  ext j : 1
+  rw [Function.comp_apply, mulVecLin_apply, col_mul_eq_mulVec_col]
+
+end ColumnsOfProducts
+
 variable {R m ι κ : Type*} [CommSemiring R] [Fintype ι]
 
 /-- Every column of `L` lies in the range of matrix-vector multiplication by `L`. -/
@@ -195,6 +245,21 @@ theorem GeneralLinearGroup.smul_range_mulVecLin {R m κ : Type*} [CommRing R] [F
     g • LinearMap.range X.mulVecLin = LinearMap.range ((g : Matrix m m R) * X).mulVecLin := by
   ext x
   simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, mulVec_mulVec]
+
+open scoped Matrix in
+/-- Conjugating a matrix transports its image by the inverse change of coordinates. -/
+theorem GeneralLinearGroup.mem_range_mulVecLin_conj_iff
+    {K n : Type*} [CommSemiring K] [Fintype n] [DecidableEq n]
+    (V : GL n K) (B : Matrix n n K) (x : n → K) :
+    x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
+      V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
+  simp only [LinearMap.mem_range, mulVecLin_apply, ← mulVec_mulVec]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨V.val *ᵥ y, by rw [mulVec_mulVec _ V.val, V.mul_inv, one_mulVec]⟩
+  · rintro ⟨y, hy⟩
+    refine ⟨V⁻¹.val *ᵥ y, ?_⟩
+    rw [mulVec_mulVec _ V.val, V.mul_inv, one_mulVec, hy, mulVec_mulVec, V.inv_mul, one_mulVec]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
@@ -292,6 +357,44 @@ theorem mem_span_col_one_iff [Finite o] [DecidableEq o] {x : o → A} :
   simpa using GeneralLinearGroup.mem_span_col_iff_mulVec_inv_mem (S := S) (1 : GL o A) (x := x)
 
 end SubalgebraSpan
+
+section ChangeOfGenerators
+
+open Submodule
+
+/-- Changing the generators of a column span by an invertible matrix over the
+coefficient ring preserves the span, including for rectangular matrices over an algebra. -/
+@[simp]
+theorem span_col_mul_map_algebraMap {R A m n : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Fintype n] [DecidableEq n] (M : Matrix m n A) (U : GL n R) :
+    span R (Set.range (M * U.val.map (algebraMap R A)).col) = span R (Set.range M.col) := by
+  let g := (Matrix.mulVecBilin R R M).comp ((Algebra.linearMap R A).compLeft n)
+  have he (V : GL n R) :
+      span R (Set.range (M * V.val.map (algebraMap R A)).col) = Submodule.map g ⊤ := by
+    -- The map g extends scalars entrywise and then multiplies by M.
+    have hcol : (M * V.val.map (algebraMap R A)).col = g ∘ V.val.col :=
+      funext fun _ ↦ Matrix.col_mul_eq_mulVec_col
+    rw [hcol, ← V.span_range_col_eq_top, Submodule.map_span, Set.range_comp]
+  simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one] using
+    (he U).trans (he 1).symm
+
+/-- Changing the generators of a row span by an invertible matrix over the
+coefficient ring preserves the span, including for rectangular matrices over an algebra. -/
+@[simp]
+theorem span_row_map_algebraMap_mul {R A m n : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Fintype m] [DecidableEq m] (U : GL m R) (M : Matrix m n A) :
+    span R (Set.range (U.val.map (algebraMap R A) * M).row) = span R (Set.range M.row) := by
+  let g := (M.vecMulLinear.restrictScalars R).comp ((Algebra.linearMap R A).compLeft m)
+  have he (V : GL m R) :
+      span R (Set.range (V.val.map (algebraMap R A) * M).row) = Submodule.map g ⊤ := by
+    -- The map g extends scalars entrywise and then multiplies by M.
+    have hrow : (V.val.map (algebraMap R A) * M).row = g ∘ V.val.row :=
+      funext fun _ ↦ Matrix.row_mul_eq_vecMul_row
+    rw [hrow, ← V.span_range_row_eq_top, Submodule.map_span, Set.range_comp]
+  simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul] using
+    (he U).trans (he 1).symm
+
+end ChangeOfGenerators
 
 section SubalgebraSpanRing
 
@@ -829,6 +932,47 @@ theorem coe_rangeMulVecBilinFromBlocksEquiv_symm_apply (e : Matrix ι' ι R) (f 
 
 end FromBlocks
 
+section Comp
+
+variable [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+/-- **Flattening on column ranges.** Let `M` be a matrix with entries in `Matrix κ κ R`. A vector of
+`κ × κ` matrices lies in the column range of `M` exactly when each of its `κ` inner columns lies
+in the column range of the flattening of `M`. So the column range of `M` is the group of `κ`-tuples
+in the column range of the flattening. -/
+def rangeMulVecBilinCompEquiv (M : Matrix ι' ι (Matrix κ κ R)) :
+    (κ → range ((comp ι' ι κ κ R M).mulVecBilin R Rᵐᵒᵖ)) ≃+
+      range (M.mulVecBilin (Matrix κ κ R) (Matrix κ κ R)ᵐᵒᵖ) where
+  toFun v := ⟨fun i ↦ .of fun a b ↦ (v b : ι' × κ → R) (i, a), by
+    choose y hy using fun b ↦ (v b).property
+    refine ⟨fun j ↦ .of fun c b ↦ y b (j, c), ?_⟩
+    ext i a b
+    rw [mulVecBilin_apply, mulVec, dotProduct, Matrix.sum_apply, ← comp_mulVec_apply]
+    exact congrFun (hy b) (i, a)⟩
+  invFun w b := ⟨fun p ↦ (w : ι' → Matrix κ κ R) p.1 p.2 b, by
+    obtain ⟨y, hy⟩ := w.property
+    refine ⟨fun p ↦ y p.1 p.2 b, funext fun p ↦ ?_⟩
+    rw [mulVecBilin_apply, comp_mulVec_apply, ← hy, mulVecBilin_apply, mulVec, dotProduct,
+      Matrix.sum_apply]⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem coe_rangeMulVecBilinCompEquiv_apply (M : Matrix ι' ι (Matrix κ κ R))
+    (v : κ → range ((comp ι' ι κ κ R M).mulVecBilin R Rᵐᵒᵖ)) (i : ι') (a b : κ) :
+    (rangeMulVecBilinCompEquiv M v : ι' → Matrix κ κ R) i a b = (v b : ι' × κ → R) (i, a) :=
+  (rfl)
+
+@[simp]
+theorem coe_rangeMulVecBilinCompEquiv_symm_apply (M : Matrix ι' ι (Matrix κ κ R))
+    (w : range (M.mulVecBilin (Matrix κ κ R) (Matrix κ κ R)ᵐᵒᵖ)) (b : κ) (p : ι' × κ) :
+    ((rangeMulVecBilinCompEquiv M).symm w b : ι' × κ → R) p =
+      (w : ι' → Matrix κ κ R) p.1 p.2 b :=
+  (rfl)
+
+end Comp
+
 end ColumnRange
 
 /-- The column range of `1 : Matrix m m R` is `Rᵐᵒᵖ`-linearly isomorphic to `m → Rᵐᵒᵖ`. -/
@@ -934,9 +1078,9 @@ end Matrix
 
 /-! ### Sums and intersections of column spans -/
 
-namespace TauCeti
-
 open Matrix
+
+namespace TauCeti
 
 section SpanColSupInf
 

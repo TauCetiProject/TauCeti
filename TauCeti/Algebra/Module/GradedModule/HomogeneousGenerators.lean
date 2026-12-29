@@ -31,11 +31,11 @@ additive subobjects, compatible with the action in the sense that a scalar of de
 * for an `ℕ`-indexed `ℬ`, any `m ∈ ℳ d` in the `B`-span of homogeneous elements `G` is a sum over
   the elements of `G` of degree `≤ d` with coefficients of degree `(d - p.1).toNat`
   (`TauCeti.GradedModule.exists_eq_sum_filter_decompose_smul`);
-* if `M` is finitely generated over `B` and every scalar of negative degree vanishes, then the
-  pieces `ℳ d` vanish for all `d` below some integer `d₀`
-  (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`). This covers both an
-  `ℕ`-indexed `ℬ`, with `e` the cast to `ℤ`, and a `ℤ`-indexed `ℬ` concentrated in nonnegative
-  degrees, with `e` the identity.
+* if `M` is finitely generated over `B` and every scalar of degree below some integer `b`
+  vanishes, then the pieces `ℳ d` vanish for all `d` below some integer `d₀`
+  (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`). The bound `b` may
+  be negative. With `b = 0` this covers both an `ℕ`-indexed `ℬ`, with `e` the cast to `ℤ`, and a
+  `ℤ`-indexed `ℬ` concentrated in nonnegative degrees, with `e` the identity.
 
 Finally, for `ℕ`-indexed decompositions `𝒜` of `A` and `ℳ` of `M` into submodules over a base
 semiring, compatible in the sense of `SetLike.GradedSMul 𝒜 ℳ`, if `A` is generated in degree one
@@ -114,27 +114,27 @@ theorem exists_eq_sum_filter_decompose_smul {B M σB σM : Type*} [Semiring B] [
       (c p)
 
 /-- **Vanishing in sufficiently negative degrees.** Let `ℬ` be a decomposition of `B` into additive
-subobjects, with a degree map `e` to `ℤ` under which every scalar of negative degree vanishes, and
+subobjects, with a degree map `e` to `ℤ` under which every scalar of degree below `b` vanishes, and
 let `ℳ` be a `ℤ`-indexed decomposition of the finitely generated `B`-module `M` into additive
 subobjects such that a scalar in `ℬ i` sends `ℳ j` into `ℳ (j + e i)`. Then `ℳ d` vanishes for
 all `d` below some integer `d₀`. -/
 theorem exists_forall_lt_forall_mem_piece_eq_zero {ιB B M σB σM : Type*} [DecidableEq ιB]
     [Semiring B] [SetLike σB B] [AddSubmonoidClass σB B] (ℬ : ιB → σB) [Decomposition ℬ]
     [AddCommMonoid M] [Module B M] [Module.Finite B M] [SetLike σM M] [AddSubmonoidClass σM M]
-    (ℳ : ℤ → σM) [Decomposition ℳ] (e : ιB → ℤ) (he : ∀ i, e i < 0 → ∀ b ∈ ℬ i, b = 0)
+    (ℳ : ℤ → σM) [Decomposition ℳ] (e : ιB → ℤ) {b : ℤ} (he : ∀ i, e i < b → ∀ b ∈ ℬ i, b = 0)
     (hgraded : ∀ (i : ιB) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + e i)) :
     ∃ d₀ : ℤ, ∀ d < d₀, ∀ m ∈ ℳ d, m = 0 := by
   classical
   obtain ⟨G, hGmem, hGspan⟩ := exists_finset_homogeneous_span (B := B) ℳ
   obtain ⟨d₀, hd₀⟩ := (G.image Prod.fst).exists_ge
-  refine ⟨d₀, fun d hd m hm ↦ ?_⟩
+  refine ⟨d₀ + b, fun d hd m hm ↦ ?_⟩
   have hm_span : m ∈ Submodule.span B (Set.range fun p : G ↦ p.val.2) :=
     hGspan ▸ Submodule.mem_top
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun B).mp hm_span
   rw [← decompose_of_mem_same ℳ hm, coe_decompose_sum]
   refine Finset.sum_eq_zero fun p _ ↦ ?_
   -- The degree-`d` component of `c p • p.2` only sees the components of `c p` of degree
-  -- `d - p.1 < 0`, which vanish.
+  -- `d - p.1 < b`, which vanish.
   refine (decompose_map_eq_sum ℬ ℳ ((smulAddHom B M).flip p.val.2) (fun i ↦ p.val.1 + e i)
     (fun i b hb ↦ hgraded i _ b hb _ (hGmem p.val p.property)) (c p) d).trans
     (Finset.sum_eq_zero fun i hi ↦ ?_)

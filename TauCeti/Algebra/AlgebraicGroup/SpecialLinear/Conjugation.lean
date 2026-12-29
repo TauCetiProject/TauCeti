@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -19,6 +20,8 @@ algebra. Over a field, its scheme-theoretic kernel is the represented centre of 
 for positive `n` is `μₙ`. This identifies the whole kernel scheme, including its infinitesimal
 structure when the characteristic divides `n`.
 
+A class of invertible matrices over a commutative ring lifts to `SLₙ` exactly when its determinant
+is an `n`-th power (`TauCeti.SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff`).
 The morphism is surjective on algebraically closed field-valued points. That it is a central
 isogeny over a field is proved in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny`.
 
@@ -68,6 +71,19 @@ theorem map_genericMatrix_conjugationMap (R : Type u) [CommRing R] :
     (coordinateMap R n).hom.coe_toAlgHom, ← h, conjugationMap_def, ← Category.assoc,
     CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
 
+/-- The image of `O(PGLₙ) → O(SLₙ)` contains the products `Xₚᵢ (X⁻¹)ⱼq` of an entry of the generic
+matrix `X` of `SLₙ` and an entry of its inverse. -/
+theorem genericMatrix_mul_inv_mem_range_conjugationMap (R : Type u) [CommRing R] (p i j q : Fin n) :
+    (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom p i *
+        ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom)⁻¹ j q ∈
+      (conjugationMap n R).hom.toAlgHom.range := by
+  have h := congrFun (congrFun (map_genericMatrix_conjugationMap n R)
+    (finProdFinEquiv (p, q))) (finProdFinEquiv (i, j))
+  rw [ProjectiveGeneralLinear.conjugationMatrix_apply] at h
+  simp only [Equiv.symm_apply_apply] at h
+  rw [← h]
+  exact ⟨_, rfl⟩
+
 /-- On algebra-valued points, the conjugation morphism sends a special-linear matrix to its
 inner automorphism of the matrix algebra. -/
 @[simp]
@@ -94,6 +110,16 @@ theorem pointsMulEquiv_conjugationMap {R : Type u} [CommRing R]
   simpa only [conjugationMap_def, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
     AlgHom.comp_assoc] using h
 
+/-- On `B`-points, `SLₙ → PGLₙ` sends a matrix to its class. -/
+theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
+    BialgHom.mapDomain (conjugationMap n R).hom g =
+      ProjectiveGeneralLinear.pointOfMatrix n
+        (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := B) n g)) := by
+  apply (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective
+  rw [ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, BialgHom.mapDomain_apply]
+  exact pointsMulEquiv_conjugationMap n (CommAlgCat.of R B) g
+
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/
 theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff
@@ -107,6 +133,19 @@ theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff
     ← Matrix.SpecialLinearGroup.toGL_mem_center_iff,
     ← Matrix.GeneralLinearGroup.innerAut_eq_one_iff,
     ← pointsMulEquiv_conjugationMap, MulEquiv.map_eq_one_iff]
+
+/-- Two points of `SLₙ` have the same image in `PGLₙ` exactly when they differ by a central
+matrix. -/
+theorem mapPointsFunctor_conjugationMap_app_eq_iff {R : Type u} [CommRing R] (A : CommAlgCat.{w} R)
+    (g h : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) A) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A g =
+        (CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A h ↔
+      (pointsMulEquiv (R := R) (A := A) n g)⁻¹ * pointsMulEquiv (R := R) (A := A) n h ∈
+        Subgroup.center (Matrix.SpecialLinearGroup (Fin n) A) := by
+  let f := ((CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A).hom
+  rw [← map_inv, ← map_mul, ← mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff,
+    CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor, eq_comm]
+  exact f.eq_iff
 
 /-- Over a field, the kernel of `SLₙ → PGLₙ` is the represented centre of `SLₙ`.
 The equality is of defining Hopf ideals, so also detects nonreduced central subgroup schemes. -/
@@ -165,6 +204,28 @@ theorem mapPointsFunctor_conjugationMap_app_surjective {R : Type u} [CommRing R]
   have hs' : Matrix.ProjectiveSpecialLinearGroup.toPGL (QuotientGroup.mk g) = p := by
     simpa using hs
   exact (congrArg Matrix.ProjGenLinGroup.innerAut hs').trans hp
+
+/-- **A class of invertible matrices lifts to `SLₙ` exactly when its determinant is an `n`-th
+power**, over every commutative ring. -/
+theorem pointOfMatrix_mem_range_mapDomain_conjugationMap_iff {R : Type u} [CommRing R]
+    {B : Type w} [CommRing B] [Algebra R B] {g : Matrix.GeneralLinearGroup (Fin n) B} :
+    ProjectiveGeneralLinear.pointOfMatrix n g ∈
+        (BialgHom.mapDomain (A := B) (conjugationMap n R).hom).range ↔
+      ∃ c : Bˣ, c ^ n = Matrix.GeneralLinearGroup.det g := by
+  have h (s : Matrix.SpecialLinearGroup (Fin n) B) :
+      ProjectiveGeneralLinear.pointOfMatrix (R := R) n s.toGL =
+          ProjectiveGeneralLinear.pointOfMatrix n g ↔
+        s.toPGL = Matrix.ProjGenLinGroup.mk g := by
+    rw [← (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective.eq_iff,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, ← Matrix.ProjGenLinGroup.innerAut_mk,
+      ← Matrix.ProjGenLinGroup.innerAut_mk, Matrix.ProjGenLinGroup.innerAut_injective.eq_iff,
+      MonoidHom.comp_apply]
+  have hdet := Matrix.ProjGenLinGroup.mk_mem_range_toPGL_iff (g := g)
+  rw [Fintype.card_fin] at hdet
+  rw [← hdet, MonoidHom.mem_range, MonoidHom.mem_range,
+    (pointsMulEquiv (R := R) (A := B) n).surjective.exists]
+  exact exists_congr fun s ↦ by rw [mapDomain_conjugationMap, h]
 
 end
 

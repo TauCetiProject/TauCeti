@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 
 /-!
 # Smooth Riemannian isometries for `WithMetric`
@@ -16,8 +17,10 @@ instance, and the tautological diffeomorphism `diffeomorph g ∞ : WithMetric g 
 preserves tangent inner products when `g` is installed as the `RiemannianBundle` instance on `M`
 (`TauCeti.WithMetric.riemannianIsometry`), or more generally whenever `M` carries an ambient
 `RiemannianBundle` whose inner product agrees pointwise with `g`
-(`TauCeti.WithMetric.riemannianIsometryOfInner`). Two pointwise-equal smooth metrics have
-isometric `WithMetric` copies (`TauCeti.WithMetric.riemannianIsometryOfInnerEq`).
+(`TauCeti.WithMetric.riemannianIsometryOfInner`). Its differentials are then linear isometric
+equivalences (`TauCeti.WithMetric.exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric`). Two
+pointwise-equal smooth metrics have isometric `WithMetric` copies
+(`TauCeti.WithMetric.riemannianIsometryOfInnerEq`).
 -/
 
 public section
@@ -61,6 +64,15 @@ def riemannianIsometryOfInner : RiemannianIsometry I I (WithMetric g) M where
 @[simp] theorem riemannianIsometryOfInner_symm_apply (x : M) :
     (riemannianIsometryOfInner g hg).symm x = toWithMetric g x :=
   congrFun ((riemannianIsometryOfInner g hg).coe_symm.trans (coe_diffeomorph_symm (g := g) ∞)) x
+
+/-- If the inner product of `M` is `g`, the differential of `ofWithMetric` is a linear isometric
+equivalence from the tangent spaces of the copy of `M` carrying `g` to those of `M`. -/
+theorem exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric (x : M) :
+    ∃ e : TangentSpace I (toWithMetric g x) ≃ₗᵢ[ℝ] TangentSpace I x,
+      ∀ v, e v = mfderiv I I ofWithMetric (toWithMetric g x) v := by
+  have h := (riemannianIsometryOfInner g hg).isLocalRiemannianIsometry
+  rw [coe_riemannianIsometryOfInner] at h
+  exact h.exists_linearIsometryEquiv_eq_mfderiv (toWithMetric g x)
 
 end Inner
 

@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # The completed group algebra of a profinite group
@@ -41,10 +43,11 @@ When `R` is a topological ring, the completed group algebra carries the inverse-
 the coarsest topology making every coefficient of every projection continuous. Scalar
 multiplication by `R` is continuous when multiplication in `R` is. When every open normal
 quotient `Γ ⧸ U` is finite, as it is for a compact `Γ` with separately continuous
-multiplication, the completed algebra is a topological ring, and it is compact when `R` is
-compact Hausdorff. It is totally disconnected when `R` is, and the map from `Γ` is continuous.
-It is commutative when `Γ` is, stated as the `IsMulCommutative` mixin and as a `CommRing`
-structure extending the ring structure, so that no second multiplication is installed.
+multiplication, the completed algebra is a topological ring. It is then linearly topologized when
+`R` is, and compact when `R` is compact Hausdorff. It is totally disconnected when `R` is, and the
+map from `Γ` is continuous. It is commutative when `Γ` is, stated as the `IsMulCommutative` mixin
+and as a `CommRing` structure extending the ring structure, so that no second multiplication is
+installed.
 
 For a general topological group `Γ` the map `of R Γ` need not be injective and the algebra may be
 commutative without `Γ` being so (both happen for an indiscrete `Γ`, whose only open normal
@@ -71,6 +74,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 
 * `TauCeti.completedGroupAlgebra.ext`, `TauCeti.completedGroupAlgebra.proj_surjective`: the
   inverse-limit description.
+* `TauCeti.completedGroupAlgebra.existsUnique_forall_proj_eq`: the inverse limit can be computed
+  over any cofinal family of open normal subgroups.
 * `TauCeti.completedGroupAlgebra.surjective_of_isClosed_of_exists_proj_eq`: a map from a compact
   space into `R[[Γ]]` that hits every element at every level through closed sets is surjective.
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
@@ -104,7 +109,7 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   `TauCeti.completedGroupAlgebra.isMulCommutative_iff`: for profinite `Γ` over a nontrivial `R`,
   the group elements are distinct, form a closed copy of `Γ` when `R` is Hausdorff, and the
   algebra is commutative exactly when `Γ` is.
-* The instances `IsTopologicalRing`, `ContinuousSMul R`, `CompactSpace`,
+* The instances `IsTopologicalRing`, `ContinuousSMul R`, `IsLinearTopology`, `CompactSpace`,
   `TotallyDisconnectedSpace`, `T2Space`, `UniformSpace` and `IsUniformAddGroup`, the
   `NoZeroSMulDivisors R` instance for `R` without zero divisors, and the `IsMulCommutative` and
   `CommRing` instances for commutative `Γ`.
@@ -119,7 +124,7 @@ public section
 
 namespace TauCeti
 
-open Topology
+open Filter Topology
 
 universe u v
 
@@ -281,6 +286,34 @@ theorem algHom_ext {g₁ g₂ : A →ₐ[R] completedGroupAlgebra R Γ}
   AlgHom.ext fun a ↦ ext fun U ↦ AlgHom.congr_fun (h U) a
 
 end Lift
+
+variable {R Γ} in
+/-- **The completed group algebra is the limit over any cofinal family of levels**: if every open
+normal subgroup of `Γ` contains a member of `𝒦`, then every family of elements of the group algebras
+`R[Γ ⧸ K]`, `K ∈ 𝒦`, that is compatible along the quotient maps is the family of projections of
+exactly one element of `R[[Γ]]`. -/
+theorem existsUnique_forall_proj_eq {𝒦 : Set (OpenNormalSubgroup Γ)}
+    (hcof : ∀ U : OpenNormalSubgroup Γ, ∃ K ∈ 𝒦, K ≤ U)
+    (x : ∀ K : 𝒦, MonoidAlgebra R (Γ ⧸ K.val.toSubgroup))
+    (hx : ∀ ⦃K L : 𝒦⦄ (hKL : K.val ≤ L.val),
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hKL) (x K) = x L) :
+    ∃! y : completedGroupAlgebra R Γ, ∀ K : 𝒦, proj R Γ K.val y = x K := by
+  choose k hk hkU using hcof
+  -- The image of `x K` at a level `U` does not depend on the member `K ≤ U` of `𝒦`.
+  have key {U : OpenNormalSubgroup Γ} {K L : 𝒦} (hK : K.val ≤ U) (hL : L.val ≤ U) :
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hK) (x K) =
+        MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hL) (x L) := by
+    have hM := hkU (K.val ⊓ L.val)
+    rw [← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_left),
+      ← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_right)]
+    simp only [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+  refine ⟨mk R Γ (fun U ↦ MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE (hkU U)) (x ⟨k U, hk U⟩))
+    fun U V hUV ↦ ?_, fun K ↦ ?_, fun y hy ↦ ext fun U ↦ ?_⟩
+  · rw [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+    exact key _ _
+  · rw [proj_mk]
+    exact hx (K := ⟨k K.val, hk K.val⟩) (hkU K.val)
+  · rw [proj_mk, ← hy, mapDomain_mapOfLE_proj]
 
 /-- The group elements inside the completed group algebra: `γ` goes to the family of the basis
 elements at its classes in the quotients `Γ ⧸ U`. This is the analogue of `MonoidAlgebra.of`;
@@ -598,6 +631,34 @@ instance [IsTopologicalSemiring R] : ContinuousMul (completedGroupAlgebra R Γ) 
 /-- When every open normal quotient of `Γ` is finite, the completed group algebra over a
 topological ring is a topological ring. -/
 instance [IsTopologicalRing R] : IsTopologicalRing (completedGroupAlgebra R Γ) where
+
+/-- When every open normal quotient of `Γ` is finite, the completed group algebra over a linearly
+topologized ring is linearly topologized: for an ideal `I` of `R` that is a neighbourhood of zero,
+the elements whose coefficients at a level lie in `I` form an ideal. -/
+instance [IsLinearTopology R R] :
+    IsLinearTopology (completedGroupAlgebra R Γ) (completedGroupAlgebra R Γ) := by
+  -- The filter generated by the left ideals that are neighbourhoods of zero is `𝓝 0`.
+  have hb := hasBasis_biInf_principal' (ι := Ideal (completedGroupAlgebra R Γ))
+    (p := fun N ↦ (N : Set (completedGroupAlgebra R Γ)) ∈ 𝓝 0)
+    (s := fun N ↦ (N : Set (completedGroupAlgebra R Γ)))
+    (fun N hN N' hN' ↦ ⟨N ⊓ N', inter_mem hN hN', inf_le_left, inf_le_right⟩) ⟨⊤, univ_mem⟩
+  constructor
+  convert hb
+  refine le_antisymm (le_iInf₂ fun N hN ↦ le_principal_iff.2 hN) ?_
+  refine le_of_le_of_eq (tendsto_iff_comap.1 ?_)
+    (by rw [(isInducing_coeffFamily R Γ).nhds_eq_comap, map_zero])
+  refine tendsto_pi_nhds.2 fun U ↦ tendsto_pi_nhds.2 fun g ↦
+    IsLinearTopology.hasBasis_ideal.tendsto_right_iff.2 fun I hI ↦ ?_
+  let J : Ideal (completedGroupAlgebra R Γ) := RingHom.ker
+    ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) (Ideal.Quotient.mk I)).comp
+      (proj R Γ U).toRingHom)
+  have hJ (x : completedGroupAlgebra R Γ) : x ∈ J ↔ ∀ h, (proj R Γ U x).coeff h ∈ I := by
+    rw [RingHom.mem_ker, ← MonoidAlgebra.coeff_inj, Finsupp.ext_iff]
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  have hJ0 : (J : Set (completedGroupAlgebra R Γ)) ∈ 𝓝 0 := by
+    filter_upwards [eventually_all.2 fun h ↦ (continuous_coeff_proj R Γ U h).tendsto' 0 0 (by simp)
+      hI] with x hx using (hJ x).2 hx
+  filter_upwards [hb.mem_of_mem hJ0] with x hx using (hJ x).1 hx g
 
 /-- The compatible coefficient families form a closed subset of the product of copies of `R`,
 so the completed group algebra is a closed embedding into it. -/

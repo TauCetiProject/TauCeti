@@ -57,7 +57,9 @@ data `uᵢ` of a Sobolev section.
   derivatives (`L` the identity) and real Cauchy–Riemann operators (`L` the complex antilinear
   part) both read this way.
 * `IsCovariantDerivativeOn.coord_tangentHom_eq_fderiv_add_chartZeroOrder`: the chart formula
-  `(∇ s)ᵢ = d sᵢ + Zᵢ sᵢ` of a covariant derivative.
+  `(∇ s)ᵢ = d sᵢ + Zᵢ sᵢ` of a covariant derivative, and
+  `IsCovariantDerivativeOn.norm_fderiv_coord_le`: the resulting bound
+  `‖d sᵢ‖ ≤ ‖(∇ s)ᵢ‖ + ‖Zᵢ‖ ‖sᵢ‖`.
 * `IsCovariantDerivativeOn.chartZeroOrder_apply_eq_coord_tangentHom`: on the image of chart `i`,
   `Zᵢ v` is the reading of `∇` on the section reading as the constant `v`.
 * `IsCovariantDerivativeOn.fderiv_coordChangeL_add_chartZeroOrder`: the zeroth-order terms of two
@@ -328,6 +330,19 @@ theorem coord_tangentHom_eq_fderiv_add_chartZeroOrder {A : FiniteBundleAtlas E M
     Finset.sum_apply, smul_apply, map_add, map_sum, map_smul, add_right_inj]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [(A.triv i).localFrameCoeff_eq_coeff hx, Basis.coord_apply, coord_def]
+
+/-- **The derivative of a reading through the covariant derivative.** In chart `i`, at a point where
+the section `s` is differentiable, the derivative `d sᵢ = (∇ s)ᵢ - Zᵢ sᵢ` of its reading is bounded
+by the readings of `∇ s` and of `s`: `‖d sᵢ‖ ≤ ‖(∇ s)ᵢ‖ + ‖Zᵢ‖ ‖sᵢ‖`, for the zeroth-order term `Zᵢ`
+of `∇`. -/
+theorem norm_fderiv_coord_le {A : FiniteBundleAtlas E M F V} {i : Fin A.n}
+    (hcov : IsCovariantDerivativeOn F cov (A.triv i).baseSet) {z : E} (hz : z ∈ A.image i)
+    {s : Π x, V x} (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (fun x ↦ TotalSpace.mk' F x (s x)) ((A.chart i).symm z)) :
+    ‖fderiv ℝ (A.coord i s) z‖ ≤
+      ‖A.tangentHom.coord i (cov s) z‖ + ‖A.chartZeroOrder cov i z‖ * ‖A.coord i s z‖ := by
+  rw [← sub_eq_iff_eq_add.2 (hcov.coord_tangentHom_eq_fderiv_add_chartZeroOrder hz hs)]
+  exact (norm_sub_le _ _).trans (add_le_add_right (ContinuousLinearMap.le_opNorm _ _) _)
 
 /-- On the image of chart `i`, the zeroth-order term of a covariant derivative in chart `i` applied
 to `v` is the reading of the covariant derivative of the section reading as the constant `v` in the

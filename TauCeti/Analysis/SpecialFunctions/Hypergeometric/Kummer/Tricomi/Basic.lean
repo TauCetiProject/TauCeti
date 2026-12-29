@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.PartialDslope
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
 
 /-!
 # Tricomi's function on the logarithmic plane
@@ -195,13 +196,9 @@ theorem _root_.Continuous.kummerULog {X : Type*} [TopologicalSpace X]
 formula (DLMF 13.2.42). -/
 theorem tendsto_kummerULog_intCast (a w : ℂ) (n : ℤ) :
     Tendsto (fun b => π / sin (π * b) * kummerUBracket a b w)
-      (𝓝[≠] (n : ℂ)) (𝓝 (kummerULog a n w)) := by
-  have hc : Continuous fun b => kummerULog a b w :=
-    (continuous_const.kummerULog continuous_id continuous_const)
-  refine (hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
-    self_mem_nhdsWithin] with b hb hne
-  exact kummerULog_eq_div_sin a (TauCeti.ne_intCast_of_mem_ball hb hne) w
+      (𝓝[≠] (n : ℂ)) (𝓝 (kummerULog a n w)) :=
+  tendsto_of_forall_ne_intCast (fun _ hb => kummerULog_eq_div_sin a hb w)
+    (continuous_const.kummerULog continuous_id continuous_const).continuousAt
 
 /-- The logarithmic-plane function agrees with the principal branch in the strip of the
 principal logarithm. -/

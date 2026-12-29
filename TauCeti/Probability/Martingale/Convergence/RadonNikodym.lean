@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.UnifTight
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.DyadicMartingale
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Function.UnifTight
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Basic
@@ -22,7 +21,9 @@ import TauCeti.Probability.Martingale.Convergence.Relative
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.MaximalInequality.FirstCrossing
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+import TauCeti.Probability.Martingale.OnCover.UnifTight
 import TauCeti.Probability.Martingale.VectorMeasure
+import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Martingale convergence under the Radon–Nikodým property
@@ -49,8 +50,9 @@ The same holds for martingales on a cover (`TauCeti.MartingaleOnCover`), whose l
 integrable: under the bound on the integrals, the levels are integrable on each `F 0`-measurable set
 of finite measure, and the restriction of the martingale by its indicator is an ordinary
 martingale. For `1 ≤ p < ∞`, Vitali's convergence theorem upgrades almost everywhere convergence to
-convergence in `Lᵖ` when the martingale is uniformly integrable and uniformly tight in `Lᵖ`; uniform
-tightness is automatic on a finite measure space. For `1 < p < ∞`, Doob's maximal inequality puts
+convergence in `Lᵖ` when the martingale is uniformly integrable in `Lᵖ`. On an infinite measure
+space Vitali's theorem also needs uniform tightness, which for a martingale follows from the `Lᵖ`
+bound (`TauCeti.MartingaleOnCover.unifTight`). For `1 < p < ∞`, Doob's maximal inequality puts
 the maximal function of an `Lᵖ`-bounded martingale on a cover in `Lᵖ`, and this single function
 dominates every level. So under the Radon–Nikodým property every `Lᵖ`-bounded martingale on a cover
 converges almost everywhere and in `Lᵖ`, on every filtration on whose levels the measure is
@@ -61,10 +63,14 @@ measure (`TauCeti.HasRNP.hasRNPWith`), so these results apply to every filtratio
 dyadic filtration of the unit interval, the converse implications
 (`TauCeti.hasRNP_of_forall_ae_tendsto`, `TauCeti.hasRNP_of_forall_tendsto_eLpNorm`) hold already
 for uniformly bounded martingales. Together they characterize the Radon–Nikodým property by
-martingale convergence on this single filtration: almost everywhere convergence of all
-`Lᵖ`-bounded martingales for any one `1 ≤ p ≤ ∞`, convergence in `Lᵖ` of all `Lᵖ`-bounded
-martingales for any one `1 < p < ∞`, or convergence in `L¹` of all uniformly integrable
-martingales.
+martingale convergence: almost everywhere convergence of all `Lᵖ`-bounded martingales for any one
+`1 ≤ p ≤ ∞`, convergence in `Lᵖ` of all `Lᵖ`-bounded martingales for any one `1 < p < ∞`, or
+convergence in `L¹` of all uniformly integrable martingales. Each of these three tests may be
+carried out on the dyadic filtration alone, or for martingales on a cover on all filtrations with
+σ-finite levels, on measure spaces in any fixed universe. For the second form the dyadic martingales
+are transported to a lift of the unit interval to that universe. There too uniformly bounded
+martingales on probability spaces suffice for the converse in `Lᵖ`, `p ≠ 0`
+(`TauCeti.hasRNP_of_forall_martingaleOnCover_tendsto_eLpNorm`).
 
 ## Main results
 
@@ -80,8 +86,8 @@ martingales.
   same `Lᵖ` bound; `MeasureTheory.Martingale.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le` is the
   case of ordinary martingales.
 * `TauCeti.MartingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable`: a
-  martingale on a cover that is uniformly integrable and uniformly tight in `Lᵖ`, `1 ≤ p < ∞`,
-  converges almost everywhere and in `Lᵖ` to a limit that generates it.
+  martingale on a cover that is uniformly integrable in `Lᵖ`, `1 ≤ p < ∞`, converges almost
+  everywhere and in `Lᵖ` to a limit that generates it.
 * `TauCeti.MartingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith`: an `Lᵖ`-bounded martingale on a
   cover with `1 < p < ∞` converges almost everywhere and in `Lᵖ` to a limit that generates it.
 * `MeasureTheory.Martingale.exists_tendsto_eLpNorm_of_hasRNPWith`: on a finite measure space, an
@@ -90,6 +96,13 @@ martingales.
 * `TauCeti.hasRNP_iff_forall_ae_tendsto`, `TauCeti.hasRNP_iff_forall_tendsto_eLpNorm`,
   `TauCeti.hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm`: the martingale characterizations
   of the Radon–Nikodým property on the dyadic filtration of the unit interval.
+* `TauCeti.hasRNP_of_forall_martingaleOnCover_tendsto_eLpNorm`: if every uniformly bounded
+  martingale on a cover, on probability spaces in a fixed universe, converges in `Lᵖ` for one
+  `p ≠ 0`, then the space has the Radon–Nikodým property.
+* `TauCeti.hasRNP_iff_forall_martingaleOnCover_ae_tendsto`,
+  `TauCeti.hasRNP_iff_forall_martingaleOnCover_tendsto_eLpNorm`,
+  `TauCeti.hasRNP_iff_forall_martingaleOnCover_uniformIntegrable_tendsto_eLpNorm`: the same
+  characterizations with martingales on a cover for all filtrations with σ-finite levels.
 
 ## References
 
@@ -302,26 +315,30 @@ theorem exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
   exact ⟨g, hgm, Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hC) hmeas
     (hgm.mono (iSup_le F.le)).aestronglyMeasurable hae, hae⟩
 
-/-- **Convergence in `Lᵖ` of uniformly integrable and tight martingales on a cover under the
-Radon–Nikodým property.** Let the measure be σ-finite on every level of the filtration `F`, let
-`1 ≤ p < ∞`, and let `E` have the Radon–Nikodým property with respect to the trim of `μ` to
-`⨆ n, F n`. Then every `E`-valued martingale on a cover `f` that is uniformly integrable and
-uniformly tight in `Lᵖ` converges almost everywhere and in `Lᵖ` to a function `g ∈ Lᵖ` that is
-strongly measurable for `⨆ n, F n` and generates `f`: each `f k` is a relative conditional
-expectation of `g` on `F k`. -/
+/-- **Convergence in `Lᵖ` of uniformly integrable martingales on a cover under the Radon–Nikodým
+property.** Let the measure be σ-finite on every level of the filtration `F`, let `1 ≤ p < ∞`, and
+let `E` have the Radon–Nikodým property with respect to the trim of `μ` to `⨆ n, F n`. Then every
+`E`-valued martingale on a cover `f` that is uniformly integrable in `Lᵖ` converges almost
+everywhere and in `Lᵖ` to a function `g ∈ Lᵖ` that is strongly measurable for `⨆ n, F n` and
+generates `f`: each `f k` is a relative conditional expectation of `g` on `F k`. The measure may be
+infinite; uniform tightness follows from the `Lᵖ` bound. -/
 theorem exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable
     (hE : @HasRNPWith Ω (⨆ n, F n) E _ _ (μ.trim (iSup_le F.le)))
     (hf : MartingaleOnCover f F μ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
-    (hui : UniformIntegrable f p μ) (hut : UnifTight f p μ) :
+    (hui : UniformIntegrable f p μ) :
     ∃ g : Ω → E, StronglyMeasurable[⨆ n, F n] g ∧ MemLp g p μ ∧
       (∀ k, IsRelativeCondExp (F.le k) μ g (f k)) ∧
       (∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω))) ∧
       Tendsto (fun n => eLpNorm (f n - g) p μ) atTop (𝓝 0) := by
-  obtain ⟨g, hgm, hgC, hae⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le hE hp
-    (le_iSup (fun n => eLpNorm (f n) p μ)) hui.iSup_eLpNorm_lt.ne
+  have hC := le_iSup fun n => eLpNorm (f n) p μ
+  obtain ⟨g, hgm, hgC, hae⟩ :=
+    hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le hE hp hC hui.iSup_eLpNorm_lt.ne
   have hgp : MemLp g p μ :=
     (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 (hgC.trans_lt hui.iSup_eLpNorm_lt)
-  -- Vitali's convergence theorem upgrades almost everywhere convergence to convergence in `Lᵖ`.
+  -- An `Lᵖ`-bounded martingale is uniformly tight, so Vitali's convergence theorem upgrades almost
+  -- everywhere convergence to convergence in `Lᵖ`.
+  have hut : UnifTight f p μ := hf.unifTight (F.le 0) (fun n => F.mono (Nat.zero_le n)) hp hp_top
+    hC hui.iSup_eLpNorm_lt.ne
   have hL := tendsto_Lp_of_tendsto_ae hp hp_top
     (fun n => ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable) hgp hui.unifIntegrable
     hut hae
@@ -364,10 +381,9 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith
     rw [eNorm_eq_self] at hω
     rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hω.ne]
     exact le_iSup (fun n => ‖f n ω‖ₑ) n
-  -- A family dominated by a single function in `Lᵖ` is uniformly integrable and tight.
+  -- A family dominated by a single function in `Lᵖ` is uniformly integrable.
   exact hf.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable hE hp.le hp_top
     (hD.uniformIntegrable_of_eNorm_le hp.le hp_top hmeas hle)
-    ((unifTight_const (ι := ℕ) hp_top hD).ae_mono hmeas hle)
 
 end TauCeti.MartingaleOnCover
 
@@ -424,24 +440,23 @@ end MeasureTheory.Martingale
 open MeasureTheory TauCeti.unitInterval
 open scoped unitInterval
 
+universe u
+
 namespace TauCeti
 
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-omit [CompleteSpace X] in
-/-- The Radon–Nikodým property with respect to Lebesgue measure on the σ-algebra generated by the
-dyadic filtration, the form in which the convergence theorems above use it. -/
-private theorem HasRNP.hasRNPWith_trim_dyadicFiltration (h : HasRNP X) :
-    @HasRNPWith I (⨆ n, dyadicFiltration n) X _ _ (volume.trim (iSup_le dyadicFiltration.le)) :=
-  @HasRNP.hasRNPWith X _ _ h I (⨆ n, dyadicFiltration n) _ _
+/-- A space with the Radon–Nikodým property has it with respect to the trim of a measure `μ` to the
+σ-algebra generated by a filtration with a nonempty index type on whose levels `μ` is σ-finite. This
+is the form in which the convergence theorems above use the property. -/
+theorem HasRNP.hasRNPWith_trim_iSup (h : HasRNP X) {S ι : Type*} {m : MeasurableSpace S}
+    [Preorder ι] [Nonempty ι] (μ : Measure S) (F : Filtration ι m) [SigmaFiniteFiltration μ F] :
+    @HasRNPWith S (⨆ i, F i) X _ _ (μ.trim (iSup_le F.le)) :=
+  have : SigmaFinite (μ.trim (iSup_le F.le)) :=
+    sigmaFiniteTrim_mono _ (le_iSup F (Classical.arbitrary ι))
+  @HasRNP.hasRNPWith X _ _ h S (⨆ i, F i) _ _
 
-omit [NormedSpace ℝ X] [CompleteSpace X] in
-/-- A function on the unit interval bounded in norm by `C` has `Lᵖ` seminorm at most `C`, because
-the unit interval has measure one. This bounds the martingales in the converse directions below. -/
-private theorem eLpNorm_le_ofReal_of_forall_norm_le {g : I → X}
-    (hg : AEStronglyMeasurable g volume) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) (p : ℝ≥0∞) :
-    eLpNorm g p volume ≤ ENNReal.ofReal C := by
-  simpa using eLpNorm_le_of_ae_bound (p := p) hg (Eventually.of_forall hC)
+variable [CompleteSpace X]
 
 /-- **The martingale criterion for the Radon–Nikodým property, almost everywhere form.** Let
 `1 ≤ p ≤ ∞`. A Banach space `X` has the Radon–Nikodým property if and only if every `Lᵖ`-bounded
@@ -453,9 +468,10 @@ theorem hasRNP_iff_forall_ae_tendsto {p : ℝ≥0∞} (hp : 1 ≤ p) :
   refine ⟨fun h f hf ⟨C, hC_top, hC⟩ => ?_, fun h => hasRNP_of_forall_ae_tendsto
     fun f hf ⟨C, hC⟩ => h f hf ⟨ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun n => ?_⟩⟩
   · obtain ⟨g, -, -, hg⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
-      h.hasRNPWith_trim_dyadicFiltration hp hC hC_top
+      (h.hasRNPWith_trim_iSup _ _) hp hC hC_top
     exact ⟨g, hg⟩
-  · exact eLpNorm_le_ofReal_of_forall_norm_le (hf.integrable n).aestronglyMeasurable (hC n) p
+  · exact eLpNorm_le_ofReal_of_ae_norm_le (hf.integrable n).aestronglyMeasurable
+      (.of_forall (hC n)) p
 
 /-- **The martingale criterion for the Radon–Nikodým property, `Lᵖ` form.** Let `1 < p < ∞`. A
 Banach space `X` has the Radon–Nikodým property if and only if every `Lᵖ`-bounded `X`-valued
@@ -468,9 +484,10 @@ theorem hasRNP_iff_forall_tendsto_eLpNorm {p : ℝ≥0∞} (hp : 1 < p) (hp_top 
     (zero_lt_one.trans hp).ne' fun f hf ⟨C, hC⟩ =>
       h f hf ⟨ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun n => ?_⟩⟩
   · obtain ⟨g, -, -, -, -, hg⟩ := hf.exists_tendsto_eLpNorm_of_hasRNPWith
-      h.hasRNPWith_trim_dyadicFiltration hp hp_top hC hC_top
+      (h.hasRNPWith_trim_iSup _ _) hp hp_top hC hC_top
     exact ⟨g, hg⟩
-  · exact eLpNorm_le_ofReal_of_forall_norm_le (hf.integrable n).aestronglyMeasurable (hC n) p
+  · exact eLpNorm_le_ofReal_of_ae_norm_le (hf.integrable n).aestronglyMeasurable
+      (.of_forall (hC n)) p
 
 /-- **The martingale criterion for the Radon–Nikodým property, uniformly integrable form.** A
 Banach space `X` has the Radon–Nikodým property if and only if every uniformly integrable
@@ -480,21 +497,102 @@ theorem hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm :
       UniformIntegrable f 1 volume →
       ∃ g : I → X, Tendsto (fun n => eLpNorm (f n - g) 1 volume) atTop (𝓝 0) := by
   refine ⟨fun h f hf hui => ?_, fun h => hasRNP_of_forall_tendsto_eLpNorm one_ne_zero
-    fun f hf ⟨C, hC⟩ => h f hf ?_⟩
-  · -- A uniformly integrable martingale is `L¹`-bounded, so it converges almost everywhere, and
-    -- Vitali's convergence theorem upgrades this to convergence in `L¹`.
-    have hmeas (n : ℕ) : AEStronglyMeasurable (f n) volume := (hf.integrable n).aestronglyMeasurable
-    obtain ⟨g, -, hgC, hg⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
-      h.hasRNPWith_trim_dyadicFiltration le_rfl (le_iSup (fun n => eLpNorm (f n) 1 volume))
-      hui.iSup_eLpNorm_lt.ne
-    exact ⟨g, tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hmeas
-      ((memLp_iff_eLpNorm_of_pos zero_lt_one).2 (hgC.trans_lt hui.iSup_eLpNorm_lt))
-      hui.unifIntegrable hg⟩
-  · -- A uniformly bounded family is dominated by a constant, hence uniformly integrable.
-    refine (memLp_const (μ := volume) (p := 1) C).uniformIntegrable_of_eNorm_le le_rfl
-      ENNReal.one_ne_top (fun n => (hf.integrable n).aestronglyMeasurable)
-      fun n => ae_of_all _ fun x => ?_
-    rw [← ofReal_norm, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((hC n x).trans (Real.le_norm_self C))
+    fun f hf ⟨C, hC⟩ => h f hf <| uniformIntegrable_of_eLpNorm_le ENNReal.one_lt_top
+      ENNReal.ofReal_ne_top fun n =>
+        eLpNorm_le_ofReal_of_ae_norm_le (hf.integrable n).aestronglyMeasurable
+          (.of_forall (hC n)) ∞⟩
+  obtain ⟨g, -, -, -, -, hg⟩ :=
+    hf.martingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable
+      (h.hasRNPWith_trim_iSup _ _) le_rfl ENNReal.one_ne_top hui
+  exact ⟨g, hg⟩
+
+/-- A dyadic martingale on the unit interval, lifted to any universe, is a martingale on a cover for
+some filtration. This lets convergence of martingales on measure spaces in a fixed universe restrict
+to the dyadic tests. -/
+private theorem exists_martingaleOnCover_ulift {f : ℕ → I → X}
+    (hf : Martingale f dyadicFiltration volume) :
+    ∃ F : Filtration ℕ (inferInstance : MeasurableSpace (ULift.{u} I)),
+      MartingaleOnCover (fun n => f n ∘ ULift.down.{u}) F
+        ((volume : Measure I).map ULift.up.{u}) := by
+  have hdown : MeasurePreserving ULift.down.{u} ((volume : Measure I).map ULift.up.{u}) volume :=
+    (measurable_up.measurePreserving _).symm MeasurableEquiv.ulift.symm
+  exact ⟨dyadicFiltration.comap hdown.measurable,
+    hf.martingaleOnCover.comp_measurePreserving hdown fun n => dyadicFiltration.comap_apply _ n⟩
+
+/-- **The martingale criterion for the Radon–Nikodým property on probability spaces, `Lᵖ` form.**
+Let `p ≠ 0`. If every uniformly bounded `X`-valued martingale on a cover, for any filtration indexed
+by `ℕ` on a probability space in a fixed universe, converges in `Lᵖ`, then `X` has the Radon–Nikodým
+property. This is the common converse direction of the two norm criteria below. -/
+theorem hasRNP_of_forall_martingaleOnCover_tendsto_eLpNorm {p : ℝ≥0∞} (hp : p ≠ 0)
+    (h : ∀ (S : Type u) [m : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
+      (F : Filtration ℕ m) (f : ℕ → S → X), MartingaleOnCover f F ν →
+      (∃ C : ℝ, ∀ n x, ‖f n x‖ ≤ C) →
+      ∃ g : S → X, Tendsto (fun n => eLpNorm (f n - g) p ν) atTop (𝓝 0)) :
+    HasRNP X := by
+  refine hasRNP_of_forall_tendsto_eLpNorm hp fun f hf ⟨C, hC⟩ => ?_
+  obtain ⟨F, hf'⟩ := exists_martingaleOnCover_ulift.{u} hf
+  obtain ⟨g, hg⟩ := h _ _ F _ hf' ⟨C, fun n x => hC n x.down⟩
+  exact ⟨g ∘ ULift.up, hg.congr fun n =>
+    MeasurableEquiv.ulift.symm.measurableEmbedding.eLpNorm_map_measure⟩
+
+/-- **The martingale criterion for the Radon–Nikodým property on σ-finite filtrations, almost
+everywhere form.** Let `1 ≤ p ≤ ∞`. A Banach space `X` has the Radon–Nikodým property if and only if
+every `Lᵖ`-bounded `X`-valued martingale on a cover, for any filtration indexed by `ℕ` with σ-finite
+levels on a measure space in any fixed universe, converges almost everywhere. -/
+theorem hasRNP_iff_forall_martingaleOnCover_ae_tendsto {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    HasRNP X ↔ ∀ (S : Type u) [m : MeasurableSpace S] (ν : Measure S) (F : Filtration ℕ m)
+      [SigmaFiniteFiltration ν F] (f : ℕ → S → X), MartingaleOnCover f F ν →
+      (∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ n, eLpNorm (f n) p ν ≤ C) →
+      ∃ g : S → X, ∀ᵐ x ∂ν, Tendsto (fun n => f n x) atTop (𝓝 (g x)) := by
+  refine ⟨fun h S _ ν F _ f hf ⟨C, hC_top, hC⟩ => ?_, fun h => hasRNP_of_forall_ae_tendsto
+    fun f hf ⟨C, hC⟩ => ?_⟩
+  · obtain ⟨g, -, -, hg⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
+      (h.hasRNPWith_trim_iSup ν F) hp hC hC_top
+    exact ⟨g, hg⟩
+  · obtain ⟨F, hf'⟩ := exists_martingaleOnCover_ulift.{u} hf
+    obtain ⟨g, hg⟩ := h _ _ F _ hf' ⟨ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun n =>
+      eLpNorm_le_ofReal_of_ae_norm_le ((hf'.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable
+        (.of_forall fun x => hC n x.down) p⟩
+    exact ⟨g ∘ ULift.up,
+      (measurable_up.measurePreserving (volume : Measure I)).quasiMeasurePreserving.ae hg⟩
+
+/-- **The martingale criterion for the Radon–Nikodým property on σ-finite filtrations, `Lᵖ` form.**
+Let `1 < p < ∞`. A Banach space `X` has the Radon–Nikodým property if and only if every
+`Lᵖ`-bounded `X`-valued martingale on a cover, for any filtration indexed by `ℕ` with σ-finite
+levels on a measure space in any fixed universe, converges in `Lᵖ`. -/
+theorem hasRNP_iff_forall_martingaleOnCover_tendsto_eLpNorm {p : ℝ≥0∞} (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
+    HasRNP X ↔ ∀ (S : Type u) [m : MeasurableSpace S] (ν : Measure S) (F : Filtration ℕ m)
+      [SigmaFiniteFiltration ν F] (f : ℕ → S → X), MartingaleOnCover f F ν →
+      (∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ n, eLpNorm (f n) p ν ≤ C) →
+      ∃ g : S → X, Tendsto (fun n => eLpNorm (f n - g) p ν) atTop (𝓝 0) := by
+  refine ⟨fun h S _ ν F _ f hf ⟨C, hC_top, hC⟩ => ?_, fun h =>
+    hasRNP_of_forall_martingaleOnCover_tendsto_eLpNorm.{u} (zero_lt_one.trans hp).ne'
+      fun S _ ν _ F f hf ⟨C, hC⟩ => h S ν F f hf ⟨ENNReal.ofReal C, ENNReal.ofReal_ne_top,
+        fun n => eLpNorm_le_ofReal_of_ae_norm_le
+          ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable (.of_forall (hC n)) p⟩⟩
+  obtain ⟨g, -, -, -, -, hg⟩ := hf.exists_tendsto_eLpNorm_of_hasRNPWith
+    (h.hasRNPWith_trim_iSup ν F) hp hp_top hC hC_top
+  exact ⟨g, hg⟩
+
+/-- **The martingale criterion for the Radon–Nikodým property on σ-finite filtrations, uniformly
+integrable form.** A Banach space `X` has the Radon–Nikodým property if and only if every uniformly
+integrable `X`-valued martingale on a cover, for any filtration indexed by `ℕ` with σ-finite levels
+on a measure space in any fixed universe, converges in `L¹`. On an infinite measure space no
+concentration on sets of finite measure has to be assumed, because `L¹`-bounded martingales on such
+filtrations are uniformly tight (`TauCeti.MartingaleOnCover.unifTight`). -/
+theorem hasRNP_iff_forall_martingaleOnCover_uniformIntegrable_tendsto_eLpNorm :
+    HasRNP X ↔ ∀ (S : Type u) [m : MeasurableSpace S] (ν : Measure S) (F : Filtration ℕ m)
+      [SigmaFiniteFiltration ν F] (f : ℕ → S → X), MartingaleOnCover f F ν →
+      UniformIntegrable f 1 ν →
+      ∃ g : S → X, Tendsto (fun n => eLpNorm (f n - g) 1 ν) atTop (𝓝 0) := by
+  refine ⟨fun h S _ ν F _ f hf hui => ?_, fun h =>
+    hasRNP_of_forall_martingaleOnCover_tendsto_eLpNorm.{u} one_ne_zero
+      fun S _ ν _ F f hf ⟨C, hC⟩ => h S ν F f hf <| uniformIntegrable_of_eLpNorm_le
+        ENNReal.one_lt_top ENNReal.ofReal_ne_top fun n => eLpNorm_le_ofReal_of_ae_norm_le
+          ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable (.of_forall (hC n)) ∞⟩
+  obtain ⟨g, -, -, -, -, hg⟩ := hf.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable
+    (h.hasRNPWith_trim_iSup ν F) le_rfl ENNReal.one_ne_top hui
+  exact ⟨g, hg⟩
 
 end TauCeti

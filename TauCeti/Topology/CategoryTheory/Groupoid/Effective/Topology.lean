@@ -265,7 +265,8 @@ theorem secondCountableTopology_arrows [SecondCountableTopology (Quiver.Total C)
 
 /-- **Separation of the effective arrow space.** For an étale topological groupoid, the total
 arrow space of its effective quotient is Hausdorff if and only if the object space is Hausdorff
-and the ineffective arrows form a closed set. -/
+and the ineffective arrows form a closed set. The arrow space of the groupoid itself need not be
+Hausdorff. -/
 theorem t2Space_arrows_iff :
     T2Space (Quiver.Total (EffectiveQuotient C)) ↔
       T2Space C ∧ IsClosed (ineffectiveArrows C) := by
@@ -314,14 +315,6 @@ theorem t2Space_arrows_iff :
       have hx : x₁ = x₂ := left_eq_right_of_mem_ineffectiveArrows hmem'
       subst x₂
       simp [Prefunctor.mapTotal, (toEffectiveQuotient_map_eq_iff hs).mpr hmem']
-
-/-- In an étale topological groupoid with Hausdorff arrows, closedness of the ineffective arrows
-makes the effective arrow space Hausdorff. -/
-theorem t2Space_arrows_of_isClosed_ineffectiveArrows [T2Space (Quiver.Total C)]
-    (hc : IsClosed (ineffectiveArrows C)) :
-    T2Space (Quiver.Total (EffectiveQuotient C)) :=
-  (t2Space_arrows_iff hs).mpr
-    ⟨(IsTopologicalGroupoid.isEmbedding_unit C).t2Space, hc⟩
 
 /-- Every ineffective kernel of the effective quotient is trivial. -/
 @[simp]

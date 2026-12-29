@@ -25,6 +25,9 @@ hold for forms of a type. On a subspace of arrows, the lift is bilinear in the d
   as a linear map between spaces of forms of a type.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLiftLinear`: on a subspace `M` of arrows,
   the bilinear map `(φ, y) ↦ L_φ y` from `M` and forms of type `e` to forms of type `e'`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.arrowLift`: the lift by an arbitrary datum, equal to
+  `IsArrow.formLift` for an arrow and to `0` otherwise, so that lifts by data can be named before
+  they are shown to be arrows.
 
 ## Main results
 
@@ -53,7 +56,8 @@ Ported from `New.formLift`, `New.IsArrow`, `New.conjForm`, `New.IsArrow.coe_form
 `New.IsArrow.formRep_formLift`, `New.IsArrow.integral_mul_formLift_swap` and
 `New.IsArrow.inner_formLift_adjoint` in `src/Lib/Weil/Lift.lean` of grh-lean at `72fead1`
 (https://github.com/lsernau/grh-lean, Apache 2.0). Here the lift of forms is defined for each
-arrow, rather than for all data through left inverses, and the measures are parameters.
+arrow, rather than for all data through left inverses, and the measures are parameters;
+`arrowLift` names a lift for every datum, as `New.formLift` did, but is `0` off the arrows.
 `IsArrow.formLift_comp_formLift_of_eq_smul` is ported from `New.Exchange.formLift_comp_eq_smul` in
 `src/New/Determinant/Exchange/OneSquare.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0).
@@ -319,6 +323,33 @@ theorem peterssonForm_formLift (hφ : Θ.IsArrow ν μs μt e e' φ)
     adelicUnitaryGroup.conj_petersson]
 
 end IsArrow
+
+/-! ### The lift by an arbitrary datum -/
+
+section ArrowLift
+
+variable [OpensMeasurableSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure ν]
+
+variable (Θ ν μs μt e e') in
+open scoped Classical in
+/-- **The lift of forms by a datum** `φ`: the lift `IsArrow.formLift` from forms of type `e` on `S`
+to forms of type `e'` on `T` when `φ` is an arrow from `e` to `e'`, and `0` otherwise. This names
+the lift by a datum before it is shown to be an arrow. -/
+def arrowLift (φ : X) :
+    (S.formsOfType μs e).toSubmodule →ₗ[ℂ] (T.formsOfType μt e').toSubmodule :=
+  if hφ : Θ.IsArrow ν μs μt e e' φ then hφ.formLift else 0
+
+/-- For an arrow, `arrowLift` is the lift `IsArrow.formLift`. -/
+@[simp] theorem arrowLift_of_isArrow (hφ : Θ.IsArrow ν μs μt e e' φ) :
+    Θ.arrowLift ν μs μt e e' φ = hφ.formLift := by
+  simp [arrowLift, hφ]
+
+/-- For a datum that is not an arrow, `arrowLift` is `0`. -/
+@[simp] theorem arrowLift_of_not_isArrow (hφ : ¬Θ.IsArrow ν μs μt e e' φ) :
+    Θ.arrowLift ν μs μt e e' φ = 0 := by
+  simp [arrowLift, hφ]
+
+end ArrowLift
 
 end ThetaKernel
 

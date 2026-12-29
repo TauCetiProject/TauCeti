@@ -90,12 +90,11 @@ theorem integrable_pow_halfStudentTMeasure_iff (hν : 0 < ν) (hs : 0 < s) (n : 
     integrable_rpow_halfStudentTMeasure_iff hν hs (n : ℝ)
 
 /-- Natural moments, including order zero, on their finite range. -/
-theorem integral_pow_halfStudentTMeasure (hν : 0 < ν) (hs : 0 < s) (n : ℕ)
-    (hn : (n : ℝ) < ν) :
+theorem integral_pow_halfStudentTMeasure (hs : 0 < s) (n : ℕ) (hn : (n : ℝ) < ν) :
     ∫ x, x ^ n ∂halfStudentTMeasure ν s =
       s ^ n * ν ^ ((n : ℝ) / 2) * Real.Gamma (((n : ℝ) + 1) / 2) *
         Real.Gamma ((ν - n) / 2) / (√π * Real.Gamma (ν / 2)) := by
-  simpa only [rpow_natCast] using integral_rpow_halfStudentTMeasure hν hs
+  simpa only [rpow_natCast] using integral_rpow_halfStudentTMeasure (n.cast_nonneg.trans_lt hn) hs
     (q := (n : ℝ)) (by linarith [Nat.cast_nonneg (α := ℝ) n]) hn
 
 /-- The mean of a half-Student t law exists exactly above degree one. -/

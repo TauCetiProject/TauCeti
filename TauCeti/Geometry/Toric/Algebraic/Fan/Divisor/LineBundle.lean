@@ -244,17 +244,8 @@ private theorem cartierFrame_transition_toOpen {τ σ : Φ.cones} (f : τ ⟶ σ
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R τ a)
         (colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
-  refine ((Φ.divisorSheafGlueData R a).transition_app_apply f U _).trans ?_
-  -- The gluing formula uses `Hom.app`, whose underlying map is the presheaf's `val.app`.
-  refine (congrArg _ (Φ.divisorSheafGlueData_map_toOpen R a f
-    (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U)
-    (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1))).trans ?_
-  rw [coneDivisorSectionsRestrictHom_cartierEquiv, map_one]
-  exact ConcreteCategory.congr_hom (tilde.toOpen_res
-    (Φ.coneDivisorSectionsModuleCat R τ a)
-    ((Φ.affineChartDiagram R).map f ⁻¹ᵁ (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U))
-    (colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
-    (eqToHom (by rw [← Scheme.Hom.comp_preimage, colimit.w]))) _
+  rw [divisorSheafGlueData_transition_toOpen, coneDivisorSectionsRestrictHom_cartierEquiv,
+    map_one]
 
 private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
     (SheafOfModules.unitToPushforwardObjUnit (Φ.affineChartι R σ).toRingCatSheafHom ≫

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic
 
 /-!
 # Real Dolbeault algebras
@@ -37,6 +38,8 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
 * `TauCeti.Hodge.DolbeaultAlgebra.d_mul_of_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultAlgebra.mul_comm_of_mem_totalPiece`: the Leibniz rule and graded
   commutativity for sums of types of a given total degree.
+* `TauCeti.Hodge.DolbeaultAlgebra.mem_zero_zero_of_mul_eq`: a left multiplicative identity has type
+  `(0, 0)`.
 * `TauCeti.Hodge.DolbeaultAlgebra.conj_eq_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is fixed by the conjugation.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
@@ -152,6 +155,13 @@ any given total degree. -/
 theorem mul_eq_left_of_mul_eq {m : ℤ} {e y : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a)
     (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) : y * e = y := by
   simp [X.mul_comm_of_mem_totalPiece (DolbeaultComplex.mem_totalPiece_of_mem he) hy, hl]
+
+include X in
+/-- A left multiplicative identity of a real Dolbeault algebra has type `(0, 0)`. -/
+theorem mem_zero_zero_of_mul_eq [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] {e : A}
+    (hl : ∀ a, e * a = a) : e ∈ 𝒜 (0, 0) :=
+  TauCeti.mem_zero_of_forall_mul_eq 𝒜
+    (fun ha hb ↦ by simpa using X.mul_comm_of_mem hb ha) hl
 
 /-- A left multiplicative identity of type `(0, 0)` is fixed by the conjugation. -/
 theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :

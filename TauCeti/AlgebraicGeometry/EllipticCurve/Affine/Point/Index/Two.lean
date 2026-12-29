@@ -28,7 +28,7 @@ Let `v` be a valuation on a field `F`, with valuation ring `O`, maximal ideal `�
 `k`, and let `W` be a Weierstrass curve over `F` with an integral model `W_O` over `O` whose
 reduction is singular at the origin, that is `a₃, a₄, a₆ ∈ 𝔪`. The points with nonsingular
 reduction form the subgroup `E₀(F)` of `W(F)` (`WeierstrassCurve.Affine.nonsingularReduction`).
-When `F` is complete for a discrete valuation with perfect residue field and the equation is
+When `F` is complete for a discrete valuation with finite residue field and the equation is
 minimal, the index `[E(F) : E₀(F)]` is the local index `c_v` that Tate's algorithm computes
 (Silverman, *Advanced Topics*, IV.9, Table 4.1). This file computes the index at the reduction
 symbols `III` and `III*`, where `c_v = 2`, and shows that it divides `2` when the tangent quadratic

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.SkewPolynomial.Basic
 public import TauCeti.Algebra.Polynomial.AdditivePolynomial
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Twisted evaluation of skew polynomials
@@ -34,9 +35,12 @@ in one variable, under addition and composition.
   `f(x + y) = f(x) + f(y)`.
 * `SkewPolynomial.twistedEval_mul`: the product of `R{F}` is composition,
   `(f * g)(x) = f(g(x))`.
+* `SkewPolynomial.twistedEval_add_right_of_add_pow`, `SkewPolynomial.twistedEval_mul_of_add_pow`:
+  the same two statements for any exponent `q` whose power map is additive on the algebra.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
-* `SkewPolynomial.range_twistedEval_X_right`: its image is the span of the powers `X ^ p ^ i`.
+* `SkewPolynomial.range_twistedEval`: the values at a point `x` of an `R`-algebra are the span of
+  the powers `x ^ p ^ i`. At the variable this is the span of the powers `X ^ p ^ i`.
 * `SkewPolynomial.twistedEval_mul_X_right`: the evaluation at the variable sends products to
   composition of polynomials.
 * `Polynomial.aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq`: when `p = 0` in `R`, the
@@ -168,11 +172,12 @@ theorem twistedEval_X_right_injective (hp : 1 < p) :
   rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
 
-/-- **The image of twisted evaluation at the variable.** The polynomials `∑ aᵢ X ^ p ^ i` are
-exactly the `R`-linear combinations of the powers `X ^ p ^ i`. -/
-theorem range_twistedEval_X_right :
-    Set.range (fun f : SkewPolynomial R ↦ twistedEval p f (Polynomial.X : R[X])) =
-      Submodule.span R (Set.range fun i ↦ (Polynomial.X : R[X]) ^ p ^ i) := by
+/-- **The image of twisted evaluation at a point.** The values `∑ aᵢ x ^ p ^ i` of the skew
+polynomials at a point `x` are exactly the `R`-linear combinations of the powers `x ^ p ^ i`. In
+particular, at the variable of `R[X]` they are the combinations of the powers `X ^ p ^ i`. -/
+theorem range_twistedEval (x : A) :
+    Set.range (fun f : SkewPolynomial R ↦ twistedEval p f x) =
+      Submodule.span R (Set.range fun i ↦ x ^ p ^ i) := by
   ext q
   constructor
   · rintro ⟨f, rfl⟩
@@ -213,16 +218,71 @@ theorem φ_iterate_apply_eq_pow (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) 
 
 end Action
 
+section PowAdd
+
+variable (q : ℕ)
+
+/-- **Twisted evaluation is additive in the point**, for any exponent `q` such that the map
+`x ↦ x ^ q` is additive on `A`: `f(x + y) = f(x) + f(y)`. -/
+theorem twistedEval_add_right_of_add_pow (hq : ∀ x y : A, (x + y) ^ q = x ^ q + y ^ q)
+    (f : SkewPolynomial R) (x y : A) :
+    twistedEval q f (x + y) = twistedEval q f x + twistedEval q f y := by
+  have hadd (n : ℕ) : (x + y) ^ q ^ n = x ^ q ^ n + y ^ q ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp only [pow_succ, pow_mul, ih, hq]
+  simp [twistedEval_def, hadd, mul_add, Finset.sum_add_distrib]
+
+/-- **The product of twisted polynomials is composition.** If the generator acts on `R` by
+`a ↦ a ^ q`, so that `X * a = a ^ q * X`, and the map `x ↦ x ^ q` is additive on `A`, then
+`(f * g)(x) = f(g(x))`. -/
+theorem twistedEval_mul_of_add_pow [MulSemiringAction (Multiplicative ℕ) R]
+    (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ q)
+    (hq : ∀ x y : A, (x + y) ^ q = x ^ q + y ^ q) (f g : SkewPolynomial R) (x : A) :
+    twistedEval q (f * g) x = twistedEval q f (twistedEval q g x) := by
+  -- For `q = 0`, the action gives `0 = 0 ^ 0 = 1` in `R`, so `A` is trivial.
+  rcases eq_or_ne q 0 with rfl | hq0
+  · have h01 : (0 : R) = 1 := by simpa using hF 0
+    have : Subsingleton A :=
+      subsingleton_of_zero_eq_one (by simpa using congrArg (algebraMap R A) h01)
+    exact Subsingleton.elim _ _
+  have : NeZero q := ⟨hq0⟩
+  -- The case of two monomials, `a b ^ q ^ n x ^ q ^ (n + m) = a (b x ^ q ^ m) ^ q ^ n`.
+  have hmm (n m : ℕ) (a b : R) : twistedEval q (monomial n a * monomial m b) x =
+      twistedEval q (monomial n a) (twistedEval q (monomial m b) x) := by
+    simp only [monomial_mul_monomial, φ_iterate_apply_eq_pow q hF, twistedEval_monomial, map_mul,
+      map_pow, mul_pow, ← pow_mul, pow_add]
+    ring
+  -- The monomial case `f = a Xⁿ`, by induction on `g`.
+  have hmon (n : ℕ) (a : R) (g : SkewPolynomial R) :
+      twistedEval q (monomial n a * g) x = twistedEval q (monomial n a) (twistedEval q g x) := by
+    induction g using SkewPolynomial.induction with
+    | h0 => simp
+    | ha m b g _ _ ihg =>
+      rw [mul_add, twistedEval_add, ihg, hmm, twistedEval_add,
+        twistedEval_add_right_of_add_pow q hq]
+  induction f using SkewPolynomial.induction with
+  | h0 => simp
+  | ha n a f _ _ ihf => rw [add_mul, twistedEval_add, twistedEval_add, ihf, hmon]
+
+end PowAdd
+
 variable [Fact p.Prime]
 
 /-- **Twisted evaluation is additive in the point.** If `p` is a prime with `p = 0` in `A`, then
 `f(x + y) = f(x) + f(y)`. -/
 theorem twistedEval_add_right (hpA : (p : A) = 0) (f : SkewPolynomial R) (x y : A) :
-    twistedEval p f (x + y) = twistedEval p f x + twistedEval p f y := by
-  have hadd (n : ℕ) : (x + y) ^ p ^ n = x ^ p ^ n + y ^ p ^ n := by
-    rw [add_pow_prime_pow_eq Fact.out, hpA]
-    simp
-  simp [twistedEval_def, hadd, mul_add, Finset.sum_add_distrib]
+    twistedEval p f (x + y) = twistedEval p f x + twistedEval p f y :=
+  twistedEval_add_right_of_add_pow p (fun _ _ ↦
+    TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero Fact.out (by rw [hpA, zero_mul])) f x y
+
+/-- Twisted evaluation is additive on finite sums of points, if `p` is a prime with `p = 0` in
+`A`. -/
+theorem twistedEval_finsetSum_right (hpA : (p : A) = 0) (f : SkewPolynomial R) {ι : Type*}
+    (s : Finset ι) (x : ι → A) :
+    twistedEval p f (∑ i ∈ s, x i) = ∑ i ∈ s, twistedEval p f (x i) :=
+  map_sum (⟨⟨twistedEval p f, twistedEval_zero_right p⟩, twistedEval_add_right p hpA f⟩ : A →+ A)
+    x s
 
 variable [MulSemiringAction (Multiplicative ℕ) R]
 
@@ -230,23 +290,9 @@ variable [MulSemiringAction (Multiplicative ℕ) R]
 that `F * a = a ^ p * F`, and `p = 0` in `A`, then `(f * g)(x) = f(g(x))`. -/
 theorem twistedEval_mul (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (hpA : (p : A) = 0) (f g : SkewPolynomial R) (x : A) :
-    twistedEval p (f * g) x = twistedEval p f (twistedEval p g x) := by
-  -- The case of two monomials, `a b ^ p ^ n x ^ p ^ (n + m) = a (b x ^ p ^ m) ^ p ^ n`.
-  have hmm (n m : ℕ) (a b : R) : twistedEval p (monomial n a * monomial m b) x =
-      twistedEval p (monomial n a) (twistedEval p (monomial m b) x) := by
-    simp only [monomial_mul_monomial, φ_iterate_apply_eq_pow p hF, twistedEval_monomial, map_mul,
-      map_pow, mul_pow, ← pow_mul, pow_add]
-    ring
-  -- The monomial case `f = a Fⁿ`, by induction on `g`.
-  have hmon (n : ℕ) (a : R) (g : SkewPolynomial R) :
-      twistedEval p (monomial n a * g) x = twistedEval p (monomial n a) (twistedEval p g x) := by
-    induction g using SkewPolynomial.induction with
-    | h0 => simp
-    | ha m b g _ _ ihg =>
-      rw [mul_add, twistedEval_add, ihg, hmm, twistedEval_add, twistedEval_add_right p hpA]
-  induction f using SkewPolynomial.induction with
-  | h0 => simp
-  | ha n a f _ _ ihf => rw [add_mul, twistedEval_add, twistedEval_add, ihf, hmon]
+    twistedEval p (f * g) x = twistedEval p f (twistedEval p g x) :=
+  twistedEval_mul_of_add_pow p hF (fun _ _ ↦
+    TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero Fact.out (by rw [hpA, zero_mul])) f g x
 
 /-- **Twisted evaluation at the variable sends products to composition.** If `F` acts on `R` by
 `a ↦ a ^ p` and `p = 0` in `R`, the polynomial of `f * g` is the composite of those of `f` and
@@ -292,6 +338,6 @@ theorem aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq (p : ℕ) [Fact p.P
     aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔
       ∃ g : SkewPolynomial R, g.twistedEval p X = f := by
   rw [aeval_C_X_add_Y_eq_iff_mem_span p hR, ← SetLike.mem_coe,
-    ← SkewPolynomial.range_twistedEval_X_right, Set.mem_range]
+    ← SkewPolynomial.range_twistedEval, Set.mem_range]
 
 end Polynomial

@@ -114,7 +114,6 @@ theorem bijective_frobeniusModPow (hplus : IsRingOfIntegralElements Rplus)
 Tate ring. This supplies the `Fact` hypothesis in Mathlib's integral tilt and Frobenius. -/
 theorem not_isUnit_natCast [Nontrivial R] (hplus : IsRingOfIntegralElements Rplus) :
     ¬ IsUnit (p : Rplus) := by
-  have := IsPerfectoidTateRing.isUniform p (R := R)
   obtain ⟨ϖ, -, c, hc, hnil⟩ := hplus.exists_pseudoUniformizer_natCast_eq_pow_mul (p := p)
   apply hplus.not_isUnit_of_isTopologicallyNilpotent
   have hcR : (p : R) = (ϖ : R) ^ p * (c : R) := by exact_mod_cast hc

@@ -31,6 +31,8 @@ product as an `Lp` vector with its almost-everywhere representative and additive
 the product of two indicator classes is the indicator class of the rectangle
 (`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
 constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+Precomposition with a product of measure-preserving maps acts factor by factor
+(`MeasureTheory.Lp.compMeasurePreserving_prodMul`).
 The norm of `prodMul f g` is at most the product of the factor norms, with equality for
 multiplicative norms when `ν` is s-finite (`MeasureTheory.Lp.norm_prodMul`). If `ν` is s-finite and
 there are no zero divisors, the product vanishes exactly when a factor does
@@ -296,6 +298,26 @@ theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
   rw [← indicatorConstLp_univ (μ := μ) (c := c), ← indicatorConstLp_univ (μ := ν) (c := d),
     prodMul_indicatorConstLp]
   simp only [Set.univ_prod_univ, indicatorConstLp_univ]
+
+/-- Precomposition with the product of two measure-preserving maps acts on a product vector factor
+by factor: `(F ⊗ G) ∘ (φ × ψ) = (F ∘ φ) ⊗ (G ∘ ψ)`. -/
+@[simp]
+theorem compMeasurePreserving_prodMul {γ δ : Type*} {mγ : MeasurableSpace γ}
+    {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ} [SFinite ξ] [SFinite η] {φ : γ → α}
+    {ψ : δ → β} (hφ : MeasurePreserving φ ξ μ) (hψ : MeasurePreserving ψ η ν) (F : Lp A p μ)
+    (G : Lp A p ν) :
+    compMeasurePreserving (Prod.map φ ψ) (hφ.prod hψ) (prodMul F G) =
+      prodMul (compMeasurePreserving φ hφ F) (compMeasurePreserving ψ hψ G) := by
+  have hprod := hφ.prod hψ
+  refine Lp.ext ?_
+  filter_upwards [coeFn_compMeasurePreserving (prodMul F G) hprod,
+    hprod.quasiMeasurePreserving.ae (coeFn_prodMul F G),
+    coeFn_prodMul (compMeasurePreserving φ hφ F) (compMeasurePreserving ψ hψ G),
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_compMeasurePreserving F hφ),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_compMeasurePreserving G hψ)]
+    with z hz hFG hz' hF hG
+  rw [hz, hz', hF, hG, Function.comp_apply, hFG, Prod.map_fst, Prod.map_snd, Function.comp_apply,
+    Function.comp_apply]
 
 section SMul
 

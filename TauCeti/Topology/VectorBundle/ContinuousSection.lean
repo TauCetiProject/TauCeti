@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
@@ -51,6 +51,8 @@ each orbit is continuous since the base is compact.
   sup norm over a compact base.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
+* The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
+  multiplication (`TauCeti.ContinuousSection.continuousMap_smul_apply`).
 * `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
@@ -62,6 +64,8 @@ each orbit is continuous since the base is compact.
 
 ## Main results
 
+* `IsCompact.exists_forall_norm_section_le`: on a compact set, the fibre norms of a section
+  continuous there are bounded.
 * `TauCeti.ContinuousSection.norm_apply_le` and `TauCeti.ContinuousSection.norm_le_iff`: the
   characterisation of the sup norm.
 * `TauCeti.ContinuousSection.instCompleteSpace`: completeness for finite-rank bundles.
@@ -86,6 +90,17 @@ open Bundle Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
+
+/-- **A continuous section is bounded on a compact set**: if the fibre norm is continuous on the
+total space and the section `s` is continuous on the compact set `K`, as a map into the total space,
+then its fibre norms are bounded on `K`. -/
+theorem _root_.IsCompact.exists_forall_norm_section_le {B F : Type*} [TopologicalSpace B]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+    [ContinuousFiberNorm F E] {K : Set B} (hK : IsCompact K) {s : ∀ x, E x}
+    (hs : ContinuousOn (fun x ↦ TotalSpace.mk' F x (s x)) K) : ∃ C ≥ 0, ∀ x ∈ K, ‖s x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hs.norm_bundle_of_continuousFiberNorm
+  exact ⟨max C 0, le_max_right _ _, fun x hx ↦
+    (hC (mem_image_of_mem _ hx)).trans (le_max_left _ _)⟩
 
 /-! ### The module of continuous sections -/
 
@@ -193,6 +208,33 @@ theorem sub_apply (s t : ContinuousSection 𝕜 F E) (x : B) : (s - t) x = s x -
 
 theorem smul_apply (c : 𝕜) (s : ContinuousSection 𝕜 F E) (x : B) : (c • s) x = c • s x :=
   (rfl)
+
+/-! ### The module over the continuous functions -/
+
+/-- A continuous scalar function acts on a continuous section by pointwise multiplication. -/
+instance : SMul C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul f s := mk 𝕜 (fun x ↦ f x • s x) <| continuous_iff_continuousAt.2 fun _ ↦
+    f.continuous.continuousAt.smul_section s.continuous.continuousAt
+
+/-- The action of a continuous scalar function on a continuous section is pointwise. -/
+@[simp]
+theorem continuousMap_smul_apply (f : C(B, 𝕜)) (s : ContinuousSection 𝕜 F E) (x : B) :
+    (f • s) x = f x • s x :=
+  (rfl)
+
+/-- The continuous sections of a vector bundle over `B` form a module over the ring `C(B, 𝕜)` of
+continuous scalar functions, by pointwise multiplication. -/
+instance : Module C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  one_smul s := ext fun x ↦ by simp
+  mul_smul f g s := ext fun x ↦ by simp [mul_smul]
+  smul_zero f := ext fun x ↦ by simp
+  smul_add f s t := ext fun x ↦ by simp
+  add_smul f g s := ext fun x ↦ by simp [add_smul]
+  zero_smul s := ext fun x ↦ by simp
+
+/-- The action of the scalars is the action of the constant functions. -/
+instance : IsScalarTower 𝕜 C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul_assoc c f s := ext fun x ↦ by simp [mul_smul]
 
 /-! ### The sup norm -/
 

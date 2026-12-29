@@ -107,15 +107,24 @@ theorem norm_localizationL1_le (g h : H) (m : M) :
   ext m : 1
   exact norm_le_zero_iff.mp ((norm_localizationL1_le g 0 m).trans (by simp))
 
+/-- Pairing an integrable mask with a bounded operator through the trace integrates its
+matrix coefficients between the shifted analysis and synthesis windows. -/
+theorem trace_comp_localizationL1 (g h : H) (m : M) (T : H →L[ℂ] H) :
+    (T ∘L (localizationL1 g h m).toContinuousLinearMap).trace =
+      ∫ z, m z * ⟪shift z g, T (shift z h)⟫_ℂ := by
+  let L : S →L[ℂ] ℂ := traceClassTraceCLM ℂ H ∘L (traceClass ℂ).compLeft T
+  have hL (A : S) : L A = (T ∘L A.toContinuousLinearMap).trace := by simp [L]
+  rw [← hL, localizationL1_apply, ← L.integral_comp_comm
+    (integrable_smul_localizationAtom (L1.integrable_coeFn m) g h)]
+  simp_rw [map_smul]
+  simp only [hL, toContinuousLinearMap_localizationAtom,
+    ContinuousLinearMap.trace_comp_rankOne, smul_eq_mul]
+
 /-- The trace only sees the pairing of the two windows and the integral of the mask. -/
 @[simp] theorem trace_localizationL1 (g h : H) (m : M) :
     (localizationL1 g h m).toContinuousLinearMap.trace = ⟪g, h⟫_ℂ * ∫ z, m z := by
-  rw [← traceClassTraceCLM_apply, localizationL1_apply,
-    ← (traceClassTraceCLM ℂ H).integral_comp_comm
-    (integrable_smul_localizationAtom (L1.integrable_coeFn m) g h)]
-  simp only [map_smul, traceClassTraceCLM_apply, toContinuousLinearMap_localizationAtom,
-    ContinuousLinearMap.trace_rankOne, LinearIsometry.inner_map_map, smul_eq_mul,
-    integral_const_mul, mul_comm]
+  simpa [← ContinuousLinearMap.mul_def, integral_const_mul, mul_comm] using
+    trace_comp_localizationL1 g h m 1
 
 /-- The trace-class integral has the same weak formula as bounded-mask localization. -/
 theorem isLocalization_localizationL1 (g h : H) (m : M) :

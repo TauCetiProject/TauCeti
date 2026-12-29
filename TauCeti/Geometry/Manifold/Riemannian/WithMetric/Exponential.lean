@@ -57,7 +57,7 @@ theorem mem_expDomain_iff_mfderiv_ofWithMetric {x : WithMetric g} {v : TangentSp
 
 /-- `ofWithMetric` intertwines `riemannianExp` on `WithMetric g` with `riemannianExp` on `M` when
 `M` carries `g`. -/
-theorem ofWithMetric_riemannianExp [I.Boundaryless] [T2Space M]
+theorem ofWithMetric_riemannianExp [T2Space M]
     (x : WithMetric g) (v : TangentSpace I x) :
     (riemannianExp I (WithMetric g) x v).ofWithMetric =
       riemannianExp I M x.ofWithMetric (mfderiv I I ofWithMetric x v) := by
@@ -80,7 +80,7 @@ theorem mem_expDomain_toWithMetric_iff (p : M) (v : TangentSpace I (toWithMetric
       (v := v)
 
 /-- `letI` version of `ofWithMetric_riemannianExp` at `toWithMetric g p`. -/
-theorem ofWithMetric_riemannianExp_toWithMetric [I.Boundaryless] [T2Space M]
+theorem ofWithMetric_riemannianExp_toWithMetric [T2Space M]
     (p : M) (v : TangentSpace I (toWithMetric g p)) :
     (riemannianExp I (WithMetric g) (toWithMetric g p) v).ofWithMetric =
       (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
@@ -99,13 +99,9 @@ theorem norm_mfderiv_diffeomorphWithMetric_rescale_const
         ∞).mfderivToContinuousLinearEquiv (by simp) x v‖ = √c * ‖v‖ := by
   set g_c := g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc
   refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [mul_pow, Real.sq_sqrt hc.le, ← real_inner_self_eq_norm_sq,
-    ← real_inner_self_eq_norm_sq, inner_def, inner_def]
-  dsimp only [g_c]
-  rw [ContMDiffRiemannianMetric.rescale_inner]
-  congr 1
-  exact congr_mfderiv_ofWithMetric_diffeomorphWithMetric g_c ∞ (by simp)
-    (fun b u ↦ g.inner b u u) x v
+  rw [mul_pow, Real.sq_sqrt hc.le, Diffeomorph.mfderivToContinuousLinearEquiv_apply,
+    norm_sq_mfderiv_diffeomorphWithMetric g_c (by simp), norm_sq_eq_inner,
+    ContMDiffRiemannianMetric.rescale_inner]
 
 /-- Exponential-domain transport under `diffeomorphWithMetric` for constant metric rescaling. -/
 theorem mfderiv_diffeomorphWithMetric_rescale_const_mem_expDomain
@@ -133,7 +129,7 @@ theorem mfderiv_diffeomorphWithMetric_rescale_const_mem_expDomain
     (fun b u ↦ u ∈ expDomain I M b) x v).mpr hmem
 
 /-- Exponential equivariance under `diffeomorphWithMetric` for constant metric rescaling. -/
-theorem riemannianExp_mfderiv_diffeomorphWithMetric_rescale_const [I.Boundaryless] [T2Space M]
+theorem riemannianExp_mfderiv_diffeomorphWithMetric_rescale_const [T2Space M]
     {c : ℝ} (hc : 0 < c) (x : WithMetric g) (v : TangentSpace I x) :
     riemannianExp I (WithMetric (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc))
         (diffeomorphWithMetric g (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc) ∞ x)

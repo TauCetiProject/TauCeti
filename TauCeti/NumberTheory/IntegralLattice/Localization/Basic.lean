@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Localizing an integral lattice at a prime
@@ -154,15 +155,11 @@ theorem completedRationalForm_tmul (a b : ℚ_[p]) (x y : V) :
 
 /-- The localized integral form is symmetric. -/
 theorem isSymm_localIntegralForm : (L.localIntegralForm p).IsSymm :=
-  LinearMap.BilinForm.isSymm_iff.mpr
-    (LinearMap.BilinForm.IsSymm.baseChange ℤ_[p]
-      (LinearMap.BilinForm.isSymm_iff.mp L.isSymm_integralForm))
+  LinearMap.BilinForm.isSymm_baseChange ℤ_[p] L.isSymm_integralForm
 
 /-- The completed rational form is symmetric. -/
 theorem isSymm_completedRationalForm : (L.completedRationalForm p).IsSymm :=
-  LinearMap.BilinForm.isSymm_iff.mpr
-    (LinearMap.BilinForm.IsSymm.baseChange ℚ_[p]
-      (LinearMap.BilinForm.isSymm_iff.mp L.isSymm))
+  LinearMap.BilinForm.isSymm_baseChange ℚ_[p] L.isSymm
 
 /-- The completed norm form is the norm form of the completed rational form. -/
 theorem norm_baseChange :
@@ -207,9 +204,7 @@ theorem isBaseChange_localizationToCompletion :
 /-- **The canonical map `L_p → V_p` is injective.** -/
 theorem localizationToCompletion_injective :
     Function.Injective (L.localizationToCompletion p) :=
-  (LinearMap.injective_iff_tensorProduct_mk_injective
-    (L.isBaseChange_localizationToCompletion p).liftBaseChange_injective).mpr
-    (Module.Flat.tensorProduct_mk_injective ℤ_[p] (L.LocalCarrier p) ℚ_[p])
+  (L.isBaseChange_localizationToCompletion p).injective_of_flat
 
 /-- **The image of `L_p` spans `V_p` over `ℚ_p`**, so `L_p` is full in the completion. -/
 theorem span_range_localizationToCompletion :
