@@ -55,7 +55,7 @@ public section
 
 open CategoryTheory Function Multiplicative WithConv
 open _root_.AlgHom (mapValue)
-open Algebra.TensorProduct (includeRight productMap)
+open Algebra.TensorProduct (includeLeft includeRight productMap)
 open scoped TensorProduct
 
 namespace TauCeti
@@ -113,15 +113,15 @@ private theorem mem_slopeIdeal_of_toBaseChangeTwistedCentralizer_eq_zero {π : L
     (AlgHom.baseChangePointsMulEquiv (k := K) (K := L)).symm (toConv q)
   have hx : mapValue φ x = (mapValue (IsScalarTower.toAlgHom K L _) b)⁻¹ * x *
       mapValue (IsScalarTower.toAlgHom K L _) b := by
-    have hq : q.restrictScalars K = productMap (IsScalarTower.toAlgHom K L _) x.ofConv := by
-      ext a
-      · exact (q.commutes a).trans (by simp)
-      · simp [x]
-    refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
-    rw [AlgHom.mapValue_apply]
-    refine (hφ _).trans ((DFunLike.congr_fun hq _).trans ?_)
-    exact (HopfAlgebra.productMap_semilinearEndOfPoint_conjugationComoduleAlgebra
-      σ b _ x (1 ⊗ₜ h)).trans (by simp)
+    -- `x` is the image under `q` of the tautological point, for which the relation holds.
+    have hxq : x = mapValue (q.restrictScalars K) (toConv includeRight) := by ext; simp [x]
+    have hq : (q.restrictScalars K).comp includeLeft = IsScalarTower.toAlgHom K L _ :=
+      AlgHom.ext q.commutes
+    have hφq : φ.comp (q.restrictScalars K) = (q.restrictScalars K).comp Φ' :=
+      AlgHom.ext fun v ↦ (hφ v).trans (congrArg q (hΦ' v).symm)
+    rw [hxq, AlgHom.mapValue_mapValue, hφq, ← AlgHom.mapValue_mapValue,
+      HopfAlgebra.mapValue_semilinearEndOfPointAlgHom_includeRight]
+    simp only [map_mul, map_inv, AlgHom.mapValue_mapValue, hq]
   obtain ⟨y, hy⟩ := exists_mapDomain_toBaseChangeTwistedCentralizer_eq hσ (b := b) φ
     (fun a ↦ (hφ (algebraMap L _ a)).trans (congrArg q
       (ComoduleAlgebra.isRightComoduleAlgebra.semilinearEndOfPoint_algebraMap σ b a))) hspan hx
@@ -160,12 +160,11 @@ private theorem eq_mul_of_commute_newtonHom {B : Type*} [CommRing B] [Algebra L 
   -- Evaluation at `x` of the image of `v` in `B ⊗[K] H` is evaluation of `v` at `y`.
   have hval (v : L ⊗[K] H) : productMap (.id K B) x.ofConv (φ.toLinearMap.rTensor H v) =
       y.ofConv v := by
-    induction v with
-    | add v w hv hw => simp only [map_add, hv, hw]
-    | tmul l a =>
-      have hl := map_smul y.ofConv l (1 ⊗ₜ a)
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at hl
-      simp [hl, x, φ, Algebra.smul_def]
+    have hy : productMap φ x.ofConv = y.ofConv.restrictScalars K :=
+      (congrArg₂ _ (AlgHom.ext fun l ↦ (y.ofConv.commutes l).symm) (by ext; simp [x])).trans
+        (AlgHom.productMap_comp_includeLeft_includeRight _)
+    rw [AlgHom.rTensor_toLinearMap_apply, ← AlgHom.comp_apply, AlgHom.productMap_comp_map,
+      AlgHom.id_comp, AlgHom.comp_id, hy, AlgHom.restrictScalars_apply]
   have key := HopfAlgebra.productMap_endOfPoint_conjugationComoduleAlgebra p (.id K B) x
     (φ.toLinearMap.rTensor H v)
   rw [AlgHom.mapValue_id, MonoidHom.id_apply, hcomm, hval,
@@ -184,7 +183,7 @@ private theorem slopeIdeal_le_centralizerHopfIdeal :
   refine Ideal.span_le.2 (Set.iUnion₂_subset fun r hr v hv ↦ Ideal.Quotient.eq_zero_iff_mem.1 ?_)
   have hcomm := BialgHom.commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker
     (SlopeProtorus.newtonHom hπ hσπ h) (g := toConv q) (Ideal.mk_ker (I := I)).ge
-    (Algebra.TensorProduct.includeLeft : _ →ₐ[L] _ ⊗[L] SlopeProtorus.CoordinateRing L)
+    (includeLeft : _ →ₐ[L] _ ⊗[L] SlopeProtorus.CoordinateRing L)
     (toConv includeRight)
   have key : q v ⊗ₜ[L] (1 : SlopeProtorus.CoordinateRing L) =
       q v ⊗ₜ[L] MonoidAlgebra.single (ofAdd r) 1 := by

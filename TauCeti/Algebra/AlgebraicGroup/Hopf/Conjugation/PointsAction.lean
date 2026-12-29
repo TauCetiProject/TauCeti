@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 
 /-!
@@ -23,6 +22,8 @@ the functions `A ⊗[R] H` on `G_A`. This file computes the action on points: th
   `(g · f)(x) = f(g⁻¹ x g)`, for points `x` with values in any `A`-algebra.
 * `TauCeti.HopfAlgebra.productMap_semilinearEndOfPoint_conjugationComoduleAlgebra`: the same formula
   for the semilinear action `b ∘ (σ ⊗ id)` of a point `b`, with `σ` applied to the scalars.
+* `TauCeti.HopfAlgebra.mapValue_semilinearEndOfPointAlgHom_includeRight`: the semilinear action
+  sends the tautological point `x₀` of `G` to `b⁻¹ x₀ b`.
 
 ## References
 
@@ -31,7 +32,7 @@ the functions `A ⊗[R] H` on `G_A`. This file computes the action on points: th
 
 public section
 
-open Algebra.TensorProduct (productMap)
+open Algebra.TensorProduct (includeLeft includeRight productMap)
 open WithConv
 open scoped TensorProduct
 
@@ -76,8 +77,28 @@ theorem productMap_semilinearEndOfPoint_conjugationComoduleAlgebra (σ : A →�
       productMap (φ.comp σ) ((AlgHom.mapValue φ b)⁻¹ * x * AlgHom.mapValue φ b).ofConv f := by
   let := (conjugationComoduleAlgebra (R := R) (H := H)).toComodule
   rw [Comodule.semilinearEndOfPoint_apply, productMap_endOfPoint_conjugationComoduleAlgebra,
-    AlgHom.rTensor_toLinearMap_apply, ← AlgHom.comp_apply]
-  congr 1
-  ext <;> simp
+    AlgHom.rTensor_toLinearMap_apply, ← AlgHom.comp_apply, AlgHom.productMap_comp_map,
+    AlgHom.comp_id]
+
+/-- **The semilinear conjugation action at the tautological point.** Let `x₀ ∈ G(A ⊗[R] H)` be the
+tautological point `h ↦ 1 ⊗ h`. The endomorphism `b ∘ (σ ⊗ id)` of `A ⊗[R] H` sends `x₀` to
+`b⁻¹ x₀ b`. -/
+theorem mapValue_semilinearEndOfPointAlgHom_includeRight (σ : A →ₐ[R] A)
+    (b : WithConv (H →ₐ[R] A)) :
+    letI := conjugationComoduleAlgebra (R := R) (H := H)
+    letI ι : A →ₐ[R] A ⊗[R] H := includeLeft
+    AlgHom.mapValue (ComoduleAlgebra.isRightComoduleAlgebra.semilinearEndOfPointAlgHom (B := H) σ b)
+        (toConv includeRight) =
+      (AlgHom.mapValue ι b)⁻¹ * toConv includeRight * AlgHom.mapValue ι b := by
+  let := conjugationComoduleAlgebra (R := R) (H := H)
+  have hid : productMap (includeLeft : A →ₐ[R] A ⊗[R] H) includeRight = .id R _ := by
+    simpa using AlgHom.productMap_comp_includeLeft_includeRight (.id R (A ⊗[R] H))
+  ext h
+  have key := productMap_semilinearEndOfPoint_conjugationComoduleAlgebra (B := A ⊗[R] H) σ b
+    includeLeft (toConv includeRight) (1 ⊗ₜ h)
+  rw [ofConv_toConv, hid, AlgHom.id_apply, Algebra.TensorProduct.productMap_apply_tmul, map_one,
+    one_mul] at key
+  rw [AlgHom.mapValue_apply]
+  exact (IsRightComoduleAlgebra.semilinearEndOfPointAlgHom_apply _ σ b _).trans key
 
 end TauCeti.HopfAlgebra
