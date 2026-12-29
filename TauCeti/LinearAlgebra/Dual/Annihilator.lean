@@ -31,7 +31,11 @@ complementary in the dual
 vector spaces.
 
 Over a field, a finite-dimensional subspace of a dual space whose functionals have no common
-zero other than `0` is the whole dual (`Submodule.dualCoannihilator_eq_bot_iff`).
+zero other than `0` is the whole dual (`Submodule.dualCoannihilator_eq_bot_iff`). More generally,
+if a space of functionals on `W` separates the points of `W`
+(`Submodule.eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot`), then every functional on a
+finite-dimensional space `V` is the pullback of one of them along any injective linear map `V → W`
+(`Submodule.exists_mem_comp_eq_of_dualCoannihilator_eq_bot`).
 
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
@@ -65,6 +69,13 @@ theorem dualAnnihilator_dualCoannihilator_eq_of_projective_quotient {R M : Type*
   intro φ
   simpa only [LinearMap.comp_apply, mkQ_apply] using
     (mem_dualCoannihilator t).mp ht _ (L.comp_mkQ_mem_dualAnnihilator φ)
+
+/-- A space of functionals whose only common zero is `0` separates points. -/
+theorem eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {Φ : Submodule R (Module.Dual R M)}
+    (hΦ : Φ.dualCoannihilator = ⊥) {v w : M} (h : ∀ φ ∈ Φ, φ v = φ w) : v = w := by
+  rw [← sub_eq_zero, ← mem_bot R, ← hΦ, mem_dualCoannihilator]
+  exact fun φ hφ ↦ by rw [map_sub, h φ hφ, sub_self]
 
 /-- A functional annihilates a submodule exactly when it vanishes on a basis of it. -/
 theorem mem_dualAnnihilator_iff_forall_basis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -153,6 +164,18 @@ theorem dualCoannihilator_eq_bot_iff {Φ : Submodule k (Module.Dual k V)}
     [FiniteDimensional k Φ] : Φ.dualCoannihilator = ⊥ ↔ Φ = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dualCoannihilator_top⟩
   rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := Φ), h, dualAnnihilator_bot]
+
+/-- If the functionals in `Φ` separate the points of `W`, then every functional on a
+finite-dimensional space `V` is the pullback of one in `Φ` along a given injective linear map
+`T : V → W`. -/
+theorem exists_mem_comp_eq_of_dualCoannihilator_eq_bot [FiniteDimensional k V]
+    {Φ : Submodule k (Module.Dual k W)} (hΦ : Φ.dualCoannihilator = ⊥) {T : V →ₗ[k] W}
+    (hT : Function.Injective T) (φ : Module.Dual k V) : ∃ ψ ∈ Φ, ψ ∘ₗ T = φ := by
+  have h : (Φ.map T.dualMap).dualCoannihilator = ⊥ := (Submodule.eq_bot_iff _).2 fun v hv ↦
+    hT <| eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hΦ fun ψ hψ ↦ by
+      simpa using (mem_dualCoannihilator v).1 hv _ (mem_map_of_mem hψ)
+  rw [dualCoannihilator_eq_bot_iff] at h
+  exact mem_map.1 (h ▸ mem_top (x := φ))
 
 end Submodule
 

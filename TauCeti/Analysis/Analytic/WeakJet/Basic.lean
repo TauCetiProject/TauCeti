@@ -8,14 +8,16 @@ module
 public import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.LinearAlgebra.Dual.Annihilator
 
 /-!
 # Weakly analytic families and their jets
 
 Many families of vectors depend analytically on a parameter although the space `W` in which they
-lie carries no useful topology. The guiding example is an Eisenstein series, a family of functions
-on an adelic group whose values at each point are holomorphic in the parameter. Here analyticity is
-tested on a space `L` of linear functionals on `W`, such as the evaluations and their derivatives.
+lie carries no useful topology. The guiding example is an Eisenstein series multiplied by a scalar
+function that clears its poles, a family of functions on an adelic group whose values at each point
+are holomorphic in the parameter. Here analyticity is tested on a space `L` of linear functionals on
+`W`, such as the evaluations and their derivatives.
 
 A family `φ : P → W` *has weak jets* at `a` if every `ℓ ∘ φ`, `ℓ ∈ L`, is analytic at `a`, and if
 for each direction `y` and each `n` the `n`-th derivatives at `0` of the functions
@@ -59,12 +61,6 @@ private theorem iteratedDeriv_line_congr {a : P} {φ ψ : P → W} (h : φ =ᶠ[
     simpa using (by fun_prop : Continuous fun t : 𝕜 ↦ a + t • y).tendsto 0
   exact Filter.EventuallyEq.iteratedDeriv_eq n
     ((hline.eventually h).mono fun t ht ↦ congrArg ℓ ht)
-
-/-- Two vectors agree if all functionals in a separating space agree on them. -/
-private theorem eq_of_forall_mem {L : Submodule 𝕜 (Dual 𝕜 W)} (hL : L.dualCoannihilator = ⊥)
-    {v w : W} (h : ∀ ℓ ∈ L, ℓ v = ℓ w) : v = w := by
-  rw [← sub_eq_zero, ← Submodule.mem_bot 𝕜, ← hL, Submodule.mem_dualCoannihilator]
-  exact fun ℓ hℓ ↦ by rw [map_sub, h ℓ hℓ, sub_self]
 
 variable [CompleteSpace 𝕜]
 
@@ -142,13 +138,13 @@ of `t ↦ ℓ (φ (a + t • y))` at `0`. -/
 noncomputable def weakJet (hL : L.dualCoannihilator = ⊥) (a y : P) (n : ℕ) :
     weakJetFamilies L a →ₗ[𝕜] W where
   toFun φ := (φ.property.2 y n).choose
-  map_add' φ ψ := eq_of_forall_mem hL fun ℓ hℓ ↦ by
+  map_add' φ ψ := Submodule.eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hL fun ℓ hℓ ↦ by
     rw [map_add, (φ.property.2 y n).choose_spec ℓ hℓ, (ψ.property.2 y n).choose_spec ℓ hℓ,
       ((φ + ψ).property.2 y n).choose_spec ℓ hℓ]
     simp only [Submodule.coe_add, Pi.add_apply, map_add]
     exact iteratedDeriv_fun_add ((φ.property.1 ℓ hℓ).comp_add_smul y).contDiffAt
       ((ψ.property.1 ℓ hℓ).comp_add_smul y).contDiffAt
-  map_smul' c φ := eq_of_forall_mem hL fun ℓ hℓ ↦ by
+  map_smul' c φ := Submodule.eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hL fun ℓ hℓ ↦ by
     rw [map_smul, (φ.property.2 y n).choose_spec ℓ hℓ, ((c • φ).property.2 y n).choose_spec ℓ hℓ]
     simp only [Submodule.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul]
     exact iteratedDeriv_const_mul_field c _
@@ -163,7 +159,7 @@ theorem apply_weakJet (hL : L.dualCoannihilator = ⊥) (y : P) (n : ℕ) (φ : w
 theorem weakJet_eq_iff (hL : L.dualCoannihilator = ⊥) (y : P) (n : ℕ) (φ : weakJetFamilies L a)
     {w : W} : weakJet hL a y n φ = w ↔ ∀ ℓ ∈ L, ℓ w =
       iteratedDeriv n (fun t : 𝕜 ↦ ℓ ((φ : P → W) (a + t • y))) 0 := by
-  refine ⟨?_, fun h ↦ eq_of_forall_mem hL fun ℓ hℓ ↦ ?_⟩
+  refine ⟨?_, fun h ↦ Submodule.eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hL fun ℓ hℓ ↦ ?_⟩
   · rintro rfl ℓ hℓ
     exact apply_weakJet hL y n φ hℓ
   · rw [apply_weakJet hL y n φ hℓ, h ℓ hℓ]

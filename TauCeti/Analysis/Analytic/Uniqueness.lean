@@ -239,8 +239,7 @@ theorem AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul 
   have hqv (v : E) (n : ℕ) : (q n fun _ ↦ v) = 0 := by
     let l : 𝕜 →L[𝕜] E := ContinuousLinearMap.toSpanSingleton 𝕜 v
     have hshift : HasFPowerSeriesAt (fun y ↦ f (p + y)) q (l 0) := by
-      rw [map_zero]
-      exact ⟨r, hq.r_le, hq.r_pos, fun hy ↦ by simpa only [zero_add] using hq.hasSum hy⟩
+      simpa [add_comm] using hq.hasFPowerSeriesAt.comp_sub (-p)
     simpa only [FormalMultilinearSeries.compContinuousLinearMap_apply, Function.comp_def, l,
       ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
       (hshift.compContinuousLinearMap.congr (h v)).apply_eq_zero n 1

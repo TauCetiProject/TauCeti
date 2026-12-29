@@ -360,8 +360,8 @@ theorem isIrreducible_iff_operator : A.IsIrreducible ↔ Nontrivial V ∧
     exact eq_top_iff.2 fun v _ ↦ mem_ofOperatorMem.1 (this ▸ GKSubmodule.mem_top v)
   · have := h.2 U.toLieSubmodule.toSubmodule (fun i v hv ↦ hU.operator_mem i hv) fun h0 ↦ hne <|
       GKSubmodule.ext fun v ↦ by
-        rw [GKSubmodule.mem_bot, ← Submodule.mem_bot k, ← h0]
-        exact Iff.rfl
+        rw [GKSubmodule.mem_bot, ← Submodule.mem_bot k, ← h0, LieSubmodule.mem_toSubmodule,
+          GKSubmodule.mem_toLieSubmodule]
     refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
     rw [this, GKSubmodule.toLieSubmodule_top, LieSubmodule.top_toSubmodule]
 

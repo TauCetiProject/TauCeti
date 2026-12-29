@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Analytic.Order
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Topology.Algebra.Module.FiniteDimension.ToMatrix
 
@@ -27,11 +30,42 @@ The determinant itself is smooth, hence analytic, on `W →L[𝕜] W`
 operators, `z ↦ Ring.inverse (M z)` is an analytic family divided by the analytic scalar
 `z ↦ det (M z)`. This is how a finite-dimensional reduction shows that inverses of analytic operator
 families are meromorphic.
+
+For matrices, Cramer's rule bounds orders of vanishing: if `A` and `c` are analytic at `z₀` and all
+entries of `A *ᵥ c` vanish at `z₀` to a higher order than `det A`, then `c z₀ = 0`
+(`AnalyticAt.apply_eq_zero_of_analyticOrderAt_det_lt`).
 -/
 
 public section
 
 open Module
+
+/-- If the determinant of an analytic matrix function `A` has order less than `n` at `z₀`, while all
+entries of `A *ᵥ c` have order at least `n` there, then the analytic vector function `c` vanishes
+at `z₀`. -/
+theorem AnalyticAt.apply_eq_zero_of_analyticOrderAt_det_lt {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] {A : 𝕜 → Matrix ι ι 𝕜} {c : 𝕜 → ι → 𝕜}
+    {z₀ : 𝕜} {n : ℕ} (hA : ∀ i j, AnalyticAt 𝕜 (fun z ↦ A z i j) z₀)
+    (hc : ∀ i, AnalyticAt 𝕜 (fun z ↦ c z i) z₀)
+    (hdet : analyticOrderAt (fun z ↦ (A z).det) z₀ < n)
+    (h : ∀ i, n ≤ analyticOrderAt (fun z ↦ (A z).mulVec (c z) i) z₀) : c z₀ = 0 := by
+  funext i
+  by_contra hi
+  -- Cramer's rule: `det A * c i` is a combination of the entries of `A *ᵥ c`.
+  have hcramer (z : 𝕜) : (A z).det * c z i = ∑ j, (A z).adjugate i j * (A z).mulVec (c z) j := by
+    have := congrFun (Matrix.mulVec_mulVec (c z) (A z).adjugate (A z)) i
+    rw [Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec] at this
+    exact this.symm
+  have hO : (fun z ↦ (A z).det * c z i) =O[nhds z₀] fun z ↦ (z - z₀) ^ n := by
+    simp_rw [hcramer]
+    refine Asymptotics.IsBigO.fun_sum fun j _ ↦ ?_
+    simpa using ((AnalyticAt.matrix_adjugate hA i j).continuousAt.isBigO_one 𝕜).mul
+      ((AnalyticAt.matrix_mulVec_apply hA hc j).natCast_le_analyticOrderAt_iff_isBigO.1 (h j))
+  have hdet' := AnalyticAt.matrix_det hA
+  refine hdet.not_ge ?_
+  rw [← add_zero (analyticOrderAt _ _), ← (hc i).analyticOrderAt_eq_zero.2 hi,
+    ← analyticOrderAt_mul hdet' (hc i)]
+  exact (hdet'.mul (hc i)).natCast_le_analyticOrderAt_iff_isBigO.2 hO
 
 namespace ContinuousLinearMap
 

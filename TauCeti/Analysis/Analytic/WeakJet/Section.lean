@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Analytic.WeakJet.Basic
 import TauCeti.Analysis.Analytic.Constructions
-import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Determinant
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Dual.Annihilator
@@ -23,12 +23,12 @@ analyticity in `W` is tested on a space of functionals as in
 pointwise to a section `s` gives a family with weak jets.
 
 Even if `E a` is not injective, the jets of `x ↦ E x (s x)` at `a` can detect the value `s a`. Let
-`F` be a finite-dimensional subspace of `V` on which `E b` is injective for a single parameter `b`,
-in a preconnected set containing `a` on which `E` is analytic. Then there are a direction `y` and an
-order `n` such that every section with values in `F` whose first `n` jets in the direction `y`
-vanish has the value `0` at `a` (`TauCeti.exists_forall_weakJet_eq_zero_imp_apply_eq_zero`). For
-`V = W = 𝕜` and `E x = x`, at `a = 0`, one jet does not suffice and two do; if `E` is identically
-zero then no number of jets suffices, so some injectivity is needed.
+`V` be finite-dimensional, and let `E b` be injective for a single parameter `b` in a preconnected
+set containing `a` on which `E` is analytic. Then there are a direction `y` and an order `n` such
+that every section whose first `n` jets in the direction `y` vanish has the value `0` at `a`
+(`TauCeti.exists_forall_weakJet_eq_zero_imp_apply_eq_zero`). For `V = W = 𝕜` and `E x = x`, at
+`a = 0`, one jet does not suffice and two do; if `E` is identically zero and `V ≠ 0` then no number
+of jets suffices, so some injectivity is needed.
 
 This is the finite-jet argument by which Langlands realizes the constituents of a parabolically
 induced representation in spaces of derivatives of Eisenstein series.
@@ -147,63 +147,23 @@ theorem apply_mem_weakJetFamilies {s : P → V} (hE : ∀ v, (fun x ↦ E x v) �
     (hs : s ∈ analyticSections 𝕜 V a) : (fun x ↦ E x (s x)) ∈ weakJetFamilies L a :=
   apply_mem_of_mem_analyticSections (fun _ hf _ hφ ↦ smul_mem_weakJetFamilies hf hφ) hE hs
 
-omit [CompleteSpace 𝕜] in
-/-- If a separating space `L` of functionals and an injective linear map `T` with finite-dimensional
-source are given, then every functional on the source is the pullback of one in `L`. -/
-private theorem exists_mem_comp_eq (hL : L.dualCoannihilator = ⊥) {F : Type*} [AddCommGroup F]
-    [Module 𝕜 F] [FiniteDimensional 𝕜 F] {T : F →ₗ[𝕜] W} (hT : Function.Injective T)
-    (φ : Dual 𝕜 F) : ∃ ℓ ∈ L, ℓ ∘ₗ T = φ := by
-  have h : (L.map T.dualMap).dualCoannihilator = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun v hv ↦ hT ?_
-    rw [map_zero, ← Submodule.mem_bot 𝕜, ← hL, Submodule.mem_dualCoannihilator]
-    exact fun ℓ hℓ ↦ (Submodule.mem_dualCoannihilator v).1 hv _ (Submodule.mem_map_of_mem hℓ)
-  rw [Submodule.dualCoannihilator_eq_bot_iff] at h
-  exact Submodule.mem_map.1 (h ▸ Submodule.mem_top (x := φ))
-
-omit [CompleteSpace 𝕜] in
-/-- The determinant step of the detection theorem. If the order of `det A` at `0` is less than `n`,
-while all entries of `A *ᵥ c` have order at least `n`, then `c` vanishes at `0`. -/
-private theorem apply_eq_zero_of_analyticOrderAt_det_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : 𝕜 → Matrix ι ι 𝕜} {c : 𝕜 → ι → 𝕜} {n : ℕ}
-    (hA : ∀ i j, AnalyticAt 𝕜 (fun t ↦ A t i j) 0) (hc : ∀ i, AnalyticAt 𝕜 (fun t ↦ c t i) 0)
-    (hdet : analyticOrderAt (fun t ↦ (A t).det) 0 < n)
-    (h : ∀ i, n ≤ analyticOrderAt (fun t ↦ (A t).mulVec (c t) i) 0) : c 0 = 0 := by
-  funext i
-  by_contra hi
-  -- Cramer's rule: `det A * c i` is a combination of the entries of `A *ᵥ c`.
-  have hcramer (t : 𝕜) : (A t).det * c t i = ∑ j, (A t).adjugate i j * (A t).mulVec (c t) j := by
-    have := congrFun (Matrix.mulVec_mulVec (c t) (A t).adjugate (A t)) i
-    rw [Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec] at this
-    exact this.symm
-  have hO : (fun t ↦ (A t).det * c t i) =O[𝓝 0] fun t : 𝕜 ↦ (t - 0) ^ n := by
-    simp_rw [hcramer]
-    refine Asymptotics.IsBigO.fun_sum fun j _ ↦ ?_
-    simpa using ((AnalyticAt.matrix_adjugate hA i j).continuousAt.isBigO_one 𝕜).mul
-      ((AnalyticAt.matrix_mulVec_apply hA hc j).natCast_le_analyticOrderAt_iff_isBigO.1 (h j))
-  have hdet' := AnalyticAt.matrix_det hA
-  refine hdet.not_ge ?_
-  rw [← add_zero (analyticOrderAt _ _), ← (hc i).analyticOrderAt_eq_zero.2 hi,
-    ← analyticOrderAt_mul hdet' (hc i)]
-  exact (hdet'.mul (hc i)).natCast_le_analyticOrderAt_iff_isBigO.2 hO
-
 /-- **Finitely many jets detect the value of a section.** Let `E x : V → W` be a family of linear
-maps that is analytic on a preconnected set `S` when tested on a separating space `L` of
-functionals, and let `F` be a finite-dimensional subspace of `V` on which `E b` is injective for one
-`b ∈ S`. Then for each `a ∈ S` there are a direction `y` and an order `n` such that an analytic
-section `s` at `a` with values in `F` vanishes at `a` as soon as the first `n` jets at `a` of
-`x ↦ E x (s x)` in the direction `y` vanish. -/
-theorem exists_forall_weakJet_eq_zero_imp_apply_eq_zero [CharZero 𝕜]
+maps on a finite-dimensional space `V` that is analytic on a preconnected set `S` when tested on a
+separating space `L` of functionals, and suppose that `E b` is injective for one `b ∈ S`. Then for
+each `a ∈ S` there are a direction `y` and an order `n` such that an analytic section `s` at `a`
+vanishes at `a` as soon as the first `n` jets at `a` of `x ↦ E x (s x)` in the direction `y`
+vanish. -/
+theorem exists_forall_weakJet_eq_zero_imp_apply_eq_zero [CharZero 𝕜] [FiniteDimensional 𝕜 V]
     (hL : L.dualCoannihilator = ⊥) {S : Set P} (hS : IsPreconnected S) (ha : a ∈ S) {b : P}
     (hb : b ∈ S) (hE : ∀ v, ∀ ℓ ∈ L, AnalyticOnNhd 𝕜 (fun x ↦ ℓ (E x v)) S)
-    (hEa : ∀ v, (fun x ↦ E x v) ∈ weakJetFamilies L a) {F : Submodule 𝕜 V} [FiniteDimensional 𝕜 F]
-    (hF : Disjoint F (E b).ker) :
-    ∃ (y : P) (n : ℕ), ∀ (s : P → V) (hs : s ∈ analyticSections 𝕜 V a), (∀ᶠ x in 𝓝 a, s x ∈ F) →
+    (hEa : ∀ v, (fun x ↦ E x v) ∈ weakJetFamilies L a) (hEb : Function.Injective (E b)) :
+    ∃ (y : P) (n : ℕ), ∀ (s : P → V) (hs : s ∈ analyticSections 𝕜 V a),
       (∀ i < n, weakJet hL a y i ⟨_, apply_mem_weakJetFamilies hEa hs⟩ = 0) → s a = 0 := by
   classical
-  let v := finBasis 𝕜 F
+  let v := finBasis 𝕜 V
   -- Choose functionals for which the matrix `A x i j = ℓ i (E x (v j))` is the identity at `b`.
-  choose ℓ hℓL hℓ using fun i ↦ exists_mem_comp_eq hL (T := E b ∘ₗ F.subtype)
-    (LinearMap.injective_domRestrict_iff.2 hF) (v.coord i)
+  choose ℓ hℓL hℓ using fun i ↦
+    Submodule.exists_mem_comp_eq_of_dualCoannihilator_eq_bot hL hEb (v.coord i)
   let A (x : P) : Matrix _ _ 𝕜 := .of fun i j ↦ ℓ i (E x (v j))
   have hA (i j) : AnalyticOnNhd 𝕜 (fun x ↦ A x i j) S := hE _ _ (hℓL i)
   have hAb : A b = 1 := by
@@ -221,29 +181,18 @@ theorem exists_forall_weakJet_eq_zero_imp_apply_eq_zero [CharZero 𝕜]
   obtain ⟨y, hy⟩ := hdet
   have hAy (i j) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ A (a + t • y) i j) 0 := (hA i j a ha).comp_add_smul y
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 fun h ↦ hy (analyticOrderAt_eq_top.1 h)
-  refine ⟨y, m + 1, fun s hs hsF hjet ↦ ?_⟩
-  -- Write `s` in coordinates, using a projection of `V` onto `F`.
-  obtain ⟨p, hp⟩ := F.subtype.exists_leftInverse_of_injective F.ker_subtype
-  have hpF {u : V} (hu : u ∈ F) : (p u : V) = u :=
-    congrArg Subtype.val (LinearMap.congr_fun hp ⟨u, hu⟩)
-  let c (x : P) (j) : 𝕜 := v.coord j (p (s x))
-  have hc (j) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ c (a + t • y) j) 0 :=
-    (analyticAt_of_mem_analyticSections hs (v.coord j ∘ₗ p)).comp_add_smul y
-  have hline : Tendsto (fun t : 𝕜 ↦ a + t • y) (𝓝 0) (𝓝 a) := by
-    simpa using (by fun_prop : Continuous fun t : 𝕜 ↦ a + t • y).tendsto 0
-  have hAc (i) : (fun t : 𝕜 ↦ ℓ i (E (a + t • y) (s (a + t • y)))) =ᶠ[𝓝 0]
-      fun t ↦ (A (a + t • y)).mulVec (c (a + t • y)) i := by
-    filter_upwards [hline.eventually hsF] with t ht
-    have := (ℓ i ∘ₗ E (a + t • y) ∘ₗ F.subtype).congr_arg (v.sum_repr (p (s (a + t • y))))
-    rw [map_sum] at this
-    simpa only [map_smul, LinearMap.comp_apply, Submodule.subtype_apply, hpF ht, smul_eq_mul,
-      A, c, Matrix.mulVec, dotProduct, Matrix.of_apply, Basis.coord_apply, mul_comm] using this.symm
-  have hc0 := apply_eq_zero_of_analyticOrderAt_det_lt hAy hc (n := m + 1)
+  refine ⟨y, m + 1, fun s hs hjet ↦ v.ext_elem fun j ↦ ?_⟩
+  have hc (j) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ v.repr (s (a + t • y)) j) 0 :=
+    (analyticAt_of_mem_analyticSections hs (v.coord j)).comp_add_smul y
+  have hAc (i) (t : 𝕜) : (A (a + t • y)).mulVec (v.repr (s (a + t • y))) i =
+      ℓ i (E (a + t • y) (s (a + t • y))) := by
+    conv_rhs => rw [← v.sum_repr (s (a + t • y)), map_sum, map_sum]
+    simp [A, Matrix.mulVec, dotProduct, mul_comm]
+  have hc0 := AnalyticAt.apply_eq_zero_of_analyticOrderAt_det_lt hAy hc (n := m + 1)
     (by rw [← hm]; exact_mod_cast m.lt_succ_self) fun i ↦ by
-      rw [← analyticOrderAt_congr (hAc i)]
+      simp_rw [hAc]
       exact (forall_weakJet_eq_zero_iff hL y (m + 1) _).1 hjet _ (hℓL i)
-  have hps : p (s a) = 0 := v.ext_elem fun j ↦ by simpa [c] using congrFun hc0 j
-  rw [← hpF hsF.self_of_nhds, hps, Submodule.coe_zero]
+  simpa using congrFun hc0 j
 
 end Detection
 
