@@ -106,12 +106,9 @@ theorem exists_analyticOnNhd_isRoot_components
             ∀ z, (h z).val.val = (puncturedDiscPow (d i).ne_zero z, g z) := by
   intro V
   let G : ↥(ball (0 : ℂ) 1 \ {0}) → ℂ[X] := fun s ↦ F s
-  have hc : ∀ i ≤ n, Continuous fun s ↦ (G s).coeff i := by
-    intro i hi
-    rcases hi.eq_or_lt with rfl | hi
-    · refine (continuous_const (y := (1 : ℂ))).congr fun s ↦ ?_
-      simpa only [hn _ s.property.1] using (hm _ s.property.1).coeff_natDegree.symm
-    · exact (hF i hi).continuousOn.comp_continuous continuous_subtypeVal fun s ↦ s.property.1
+  have hc : ∀ i ≤ n, Continuous fun s ↦ (G s).coeff i := fun _ hi ↦
+    (continuousOn_coeff_of_monic hm hn (fun i hi ↦ (hF i hi).continuousOn) hi).comp_continuous
+      continuous_subtypeVal fun s ↦ s.property.1
   have hp := isCoveringMap_fst_isRoot hc (fun s ↦ hn _ s.property.1) (fun s ↦ hs _ s.property)
   have hfin := finite_preimage_fst_isRoot (F := G) (b := puncturedDiscBasepoint)
     (hm _ puncturedDiscBasepoint.property.1).ne_zero
