@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
@@ -69,8 +70,8 @@ private theorem eq_zero_of_moduleCatBaseChangeTmul_eq_zero (he : ∀ r : R, e * 
       obtain ⟨r', hr'⟩ := (h.map_eq_zero_iff (r - algebraMap S R (f.hom r))).1 (by
         rw [map_sub, hfs, sub_self])
       refine ⟨f.hom r, Subtype.ext ?_⟩
-      rw [hφ, hr, ← sub_eq_zero, ← mul_sub, ← neg_sub, hr', mul_neg, ← mul_assoc, h.mul_self,
-        zero_mul, neg_zero]
+      rw [hφ, hr]
+      linear_combination (-e) * hr' - r' * h.mul_self
   let ι : RingHom.ker (ε : R →+* S) →ₗ[S] R := (RingHom.ker (ε : R →+* S)).subtype.restrictScalars S
   have hι : Function.Injective (ι.rTensor N ∘ (LinearEquiv.ofBijective φ hbij).rTensor N) :=
     (ε.rTensor_subtype_ker_injective N).comp (LinearEquiv.injective _)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.FirstOrderThickening
-public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Basic
 public import TauCeti.CategoryTheory.Linear.FlatToFirstOrder
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 import Mathlib.CategoryTheory.Abelian.ShortExact
