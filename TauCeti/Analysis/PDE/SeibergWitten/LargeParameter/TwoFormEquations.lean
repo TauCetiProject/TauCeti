@@ -64,6 +64,8 @@ The frames are taken at each point separately, and need not depend continuously 
   frame.
 * `TauCeti.SeibergWitten.add_hodgeStar_apply_eq_add_sub_smul`: the equation of two-forms, as
   `F + ⋆F = (r / 4) σ_χ + ζ` with `ζ = η - (r / 4) ω`.
+* `TauCeti.SeibergWitten.exists_norm_hom_le_and_norm_curvatureTensor_le`: on a closed manifold
+  the constants `c₁`, `c₂` and `C_V` of the coarse bounds exist.
 * `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bounds on `χ` and on its
   component `χ - P χ`, the vector equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with
   explicit constants.
@@ -234,6 +236,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
+variable (cov) in
+include hP in
+omit [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] in
+/-- **The bounds on the data of the coarse bounds.** On the compact `M`, the derivatives `∇P` and
+`∇*∇P` of the smooth field of endomorphisms `P` and the curvature of the smooth connection `∇` are
+bounded. -/
+theorem exists_norm_hom_le_and_norm_curvatureTensor_le :
+    ∃ c₁ ≥ 0, ∃ c₂ ≥ 0, ∃ C_V ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ c₁) ∧
+      (∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂) ∧
+      ∀ x (u w : TangentSpace I x) (s : V x),
+        ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖ := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  obtain ⟨c₁, hc₁, h₁⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
+      (by simpa using hP)).continuous.continuousOn
+  obtain ⟨c₂, hc₂, h₂⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
+  obtain ⟨C_V, hC_V, h₃⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  exact ⟨c₁, hc₁, c₂, hc₂, C_V, hC_V, fun x ↦ h₁ x (Set.mem_univ x), fun x ↦ h₂ x (Set.mem_univ x),
+    fun x ↦ h₃ x (Set.mem_univ x)⟩
+
 include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
 
 include hP₁ hP₂ in
@@ -347,16 +372,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)) ≤
         r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨p₁, _, hP₁⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
-      (by simpa using hP)).continuous.continuousOn
-  obtain ⟨p₂, _, hP₂⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
-  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  obtain ⟨p₁, -, p₂, -, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
+    exists_norm_hom_le_and_norm_curvatureTensor_le cov hP
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
   set C := 2 * finrank ℝ E * p₁ + p₂ + L
@@ -377,8 +395,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
   obtain ⟨⟨hr₀', hr₁⟩, hrC⟩ := by simpa only [max_le_iff] using hr
   obtain ⟨hχ₁, -, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd
-    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ (fun x ↦ hP₁ x (Set.mem_univ x))
-    (fun x ↦ hP₂ x (Set.mem_univ x)) (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl
+    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂ hC_V hΛ le_rfl
     (zero_lt_one.trans_le hr₁) hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by
     linarith [hχ₁ x, (div_le_one (zero_lt_one.trans_le hr₁)).2 hrC]
