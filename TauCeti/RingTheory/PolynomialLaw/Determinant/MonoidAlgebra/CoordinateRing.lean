@@ -109,9 +109,13 @@ def restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
     (E.evalMonoidAlgebra (of B G) (B ⊗[A] S) (toTensorMonoidAlgebra B S y))
   isCompat' {S} _ _ {S'} _ _ φ := by
     ext y
+    -- The algebra maps `comm` and `B ⊗ φ` have the linear maps of the same name underneath.
+    have hcomm (T : Type u) [CommSemiring T] [Algebra A T] (z : B ⊗[A] T) :
+        Algebra.TensorProduct.comm A B T z = TensorProduct.comm A B T z := rfl
+    have hmap (z : B ⊗[A] S) :
+        Algebra.TensorProduct.map (AlgHom.id B B) φ z = φ.toLinearMap.lTensor B z := rfl
     rw [Function.comp_apply, Function.comp_apply, toTensorMonoidAlgebra_rTensor,
-      ← map_evalMonoidAlgebra]
-    exact LinearMap.rTensor_comm φ.toLinearMap _
+      ← map_evalMonoidAlgebra, hcomm, hcomm, hmap, LinearMap.rTensor_comm]
 
 variable {A}
 
@@ -131,24 +135,27 @@ of `x` in `B[G]`. -/
 theorem ground_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d)
     (x : MonoidAlgebra A G) :
     (restrictScalarsLaw A E).ground x = E (mapRingHom G (algebraMap A B) x) := by
-  have hrid (z : B ⊗[A] A) : TensorProduct.lid A B (Algebra.TensorProduct.comm A B A z) =
-      Algebra.TensorProduct.rid A B B z :=
-    TensorProduct.lid_comm z
+  -- The algebra equivalences `comm` and `rid` have the linear ones of the same name underneath.
+  have hcomm (z : B ⊗[A] A) :
+      Algebra.TensorProduct.comm A B A z = TensorProduct.comm A B A z := rfl
+  have hrid (z : B ⊗[A] A) : Algebra.TensorProduct.rid A B B z = TensorProduct.rid A B z := rfl
   have hx : mapRingHom G (((Algebra.TensorProduct.rid A B B).toAlgHom : B ⊗[A] A →ₐ[B] B) :
         B ⊗[A] A →+* B)
       (mapRingHom G ((Algebra.TensorProduct.includeRight : A →ₐ[A] B ⊗[A] A) : A →+* B ⊗[A] A)
         (tensorCommAlgEquivL A A G (1 ⊗ₜ[A] x))) = mapRingHom G (algebraMap A B) x := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp only [tmul_add, _root_.map_add, hx, hy]
-    | single g a => simp [Algebra.algebraMap_eq_smul_one]
-  rw [PolynomialLaw.ground_apply, restrictScalarsLaw_toFun', hrid, ← hx, ← AlgEquiv.coe_toAlgHom,
-    map_evalMonoidAlgebra, evalMonoidAlgebra_self]
-  -- Lifting `of B G` gives the identity of `B[G]`: both agree on the basis elements, and
-  -- `B`-algebra maps out of `B` are unique.
-  have hlift : MonoidAlgebra.lift B (MonoidAlgebra B G) G (of B G) = AlgHom.id B _ :=
-    MonoidAlgebra.algHom_ext (fun g ↦ by simp) (Subsingleton.elim _ _)
-  rw [hlift, AlgHom.id_apply]
+    rw [tensorCommAlgEquivL_one_tmul, ← coe_mapRingHom]
+    simp only [← RingHom.comp_apply, ← mapRingHom_comp]
+    congr 2
+    ext a
+    simp [Algebra.algebraMap_eq_smul_one]
+  have hlift : MonoidAlgebra.lift B (MonoidAlgebra B G) G (of B G) = AlgHom.id B _ := by
+    have hof : (AlgHom.id B (MonoidAlgebra B G) : MonoidAlgebra B G →* MonoidAlgebra B G).comp
+        (of B G) = of B G :=
+      MonoidHom.ext fun g ↦ by simp
+    rw [MonoidAlgebra.lift_unique' (AlgHom.id B (MonoidAlgebra B G)), hof]
+  rw [PolynomialLaw.ground_apply, restrictScalarsLaw_toFun', hcomm, TensorProduct.lid_comm, ← hrid,
+    ← hx, ← AlgEquiv.coe_toAlgHom, map_evalMonoidAlgebra, evalMonoidAlgebra_self, hlift,
+    AlgHom.id_apply]
 
 /-- The restricted law of a `d`-dimensional determinant is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
@@ -214,7 +221,7 @@ theorem restrictScalarsLaw_injective {B : Type u} [CommSemiring B] [Algebra A B]
   have : IsScalarTower A B T := IsScalarTower.of_algebraMap_eq' rfl
   -- Multiplication `B ⊗[A] T → T` is a map of `B`-algebras, left inverse to `1 ⊗ ·`.
   let μ : B ⊗[A] T →ₐ[B] T :=
-    Algebra.TensorProduct.lift (Algebra.ofId B T) (AlgHom.id A T) fun _ _ ↦ Commute.all _ _
+    Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B T) (AlgHom.id A T)
   have hμ : mapRingHom G (μ : B ⊗[A] T →+* T)
       (mapRingHom G ((Algebra.TensorProduct.includeRight : T →ₐ[A] B ⊗[A] T) : T →+* B ⊗[A] T)
         x) = x := by
