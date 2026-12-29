@@ -125,42 +125,46 @@ theorem jointDualNorm_lt_eLpNorm_one_unitInterval {f : StrongDual ℝ X} (hf : f
   rw [id_eq, eLpNorm_id_top_unitInterval, Real.eNorm_of_nonneg ht.1.le]
   exact (ENNReal.ofReal_lt_one.mpr ht.2).ne
 
-/-- A density on the last `h` units of the interval, with moment `f` when `0 < h ≤ 1`. -/
-def intervalDensity (h : ℝ) (f : StrongDual ℝ X) : ℝ → StrongDual ℝ X :=
-  (Ioo (1 - h) 1).indicator fun _ ↦ (h * (1 - h / 2))⁻¹ • f
+section Density
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The density with values in a real normed space that is constant on the last `h` units of
+the interval and has moment `y` when `0 < h ≤ 1` and the space is complete. -/
+def intervalDensity (h : ℝ) (y : E) : ℝ → E :=
+  (Ioo (1 - h) 1).indicator fun _ ↦ (h * (1 - h / 2))⁻¹ • y
 
 /-- The density is constant on `(1 - h, 1)` and vanishes elsewhere. -/
-theorem intervalDensity_def (h : ℝ) (f : StrongDual ℝ X) :
-    intervalDensity h f = (Ioo (1 - h) 1).indicator fun _ ↦ (h * (1 - h / 2))⁻¹ • f := (rfl)
+theorem intervalDensity_def (h : ℝ) (y : E) :
+    intervalDensity h y = (Ioo (1 - h) 1).indicator fun _ ↦ (h * (1 - h / 2))⁻¹ • y := (rfl)
 
 /-- On the last `h` units of the interval the density is its constant value. -/
-@[simp] theorem intervalDensity_of_mem {h t : ℝ} (ht : t ∈ Ioo (1 - h) 1) (f : StrongDual ℝ X) :
-    intervalDensity h f t = (h * (1 - h / 2))⁻¹ • f := by
+@[simp] theorem intervalDensity_of_mem {h t : ℝ} (ht : t ∈ Ioo (1 - h) 1) (y : E) :
+    intervalDensity h y t = (h * (1 - h / 2))⁻¹ • y := by
   rw [intervalDensity_def, indicator_of_mem ht]
 
 /-- Off the last `h` units of the interval the density vanishes. -/
-@[simp] theorem intervalDensity_of_notMem {h t : ℝ} (ht : t ∉ Ioo (1 - h) 1)
-    (f : StrongDual ℝ X) : intervalDensity h f t = 0 := by
+@[simp] theorem intervalDensity_of_notMem {h t : ℝ} (ht : t ∉ Ioo (1 - h) 1) (y : E) :
+    intervalDensity h y t = 0 := by
   rw [intervalDensity_def, indicator_of_notMem ht]
 
 /-- These densities are integrable even when the height is large. -/
-theorem integrable_intervalDensity (h : ℝ) (f : StrongDual ℝ X) :
-    Integrable (intervalDensity h f) P := by
+theorem integrable_intervalDensity (h : ℝ) (y : E) : Integrable (intervalDensity h y) P := by
   rw [intervalDensity_def]
   exact (integrable_const _).indicator measurableSet_Ioo
 
-/-- The total integral is the functional scaled by the reciprocal midpoint. -/
-theorem integral_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : StrongDual ℝ X) :
-    ∫ t, intervalDensity h f t ∂P = (1 - h / 2)⁻¹ • f := by
+/-- The total integral is the moment scaled by the reciprocal midpoint. -/
+theorem integral_intervalDensity [CompleteSpace E] {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (y : E) :
+    ∫ t, intervalDensity h y t ∂P = (1 - h / 2)⁻¹ • y := by
   have hsub : Ioo (1 - h) 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo (sub_nonneg.mpr h₁) le_rfl
   have hP : Measure.real P (Ioo (1 - h) 1) = h := by
     simp [measureReal_restrict_apply, inter_eq_left.mpr hsub, h₀.le]
   rw [intervalDensity_def, integral_indicator_const _ measurableSet_Ioo, hP]
   rw [mul_inv, mul_smul, smul_inv_smul₀ h₀.ne']
 
-/-- Each density represents the same functional for `0 < h ≤ 1`. -/
-theorem integral_smul_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : StrongDual ℝ X) :
-    ∫ t, t • intervalDensity h f t ∂P = f := by
+/-- The density has moment `y` for `0 < h ≤ 1`. -/
+theorem integral_smul_intervalDensity [CompleteSpace E] {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1)
+    (y : E) : ∫ t, t • intervalDensity h y t ∂P = y := by
   have hsub : Ioo (1 - h) 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo (sub_nonneg.mpr h₁) le_rfl
   have hm : (∫ t in Ioo (1 - h) 1, t) = h * (1 - h / 2) := by
     rw [restrict_Ioo_eq_restrict_Ioc, ← intervalIntegral.integral_of_le (by linarith), integral_id]
@@ -169,21 +173,23 @@ theorem integral_smul_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) 
   rw [integral_indicator measurableSet_Ioo, Measure.restrict_restrict_of_subset hsub,
     integral_smul_const, hm, smul_inv_smul₀ (mul_pos h₀ (by linarith : 0 < 1 - h / 2)).ne']
 
-/-- The density has cost `‖f‖ / (1 - h / 2)`. -/
-theorem eLpNorm_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : StrongDual ℝ X) :
-    eLpNorm (intervalDensity h f) 1 P = ‖f‖ₑ / ENNReal.ofReal (1 - h / 2) := by
-  calc
-    _ = ‖∫ t, intervalDensity h f t ∂P‖ₑ := by
-      rw [intervalDensity_def, eLpNorm_indicator_const (c := (h * (1 - h / 2))⁻¹ • f)
-        measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top,
-        integral_indicator_const _ measurableSet_Ioo]
-      conv_rhs =>
-        rw [eNorm_smul, Real.eNorm_of_nonneg measureReal_nonneg, ofReal_measureReal]
-      simp [mul_comm]
-    _ = _ := by
-      have hd : 0 < 1 - h / 2 := by linarith
-      rw [integral_intervalDensity h₀ h₁, eNorm_smul, eNorm_inv hd.ne',
-        Real.eNorm_of_nonneg hd.le, ENNReal.div_eq_inv_mul]
+/-- The density has cost `‖y‖ / (1 - h / 2)`. -/
+theorem eLpNorm_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (y : E) :
+    eLpNorm (intervalDensity h y) 1 P = ‖y‖ₑ / ENNReal.ofReal (1 - h / 2) := by
+  have hsub : Ioo (1 - h) 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo (sub_nonneg.mpr h₁) le_rfl
+  have hP : P (Ioo (1 - h) 1) = ENNReal.ofReal h := by
+    simp [Measure.restrict_apply, inter_eq_left.mpr hsub]
+  have hd : 0 < 1 - h / 2 := by linarith
+  have hc : ‖(h * (1 - h / 2))⁻¹‖ₑ * ENNReal.ofReal h = (ENNReal.ofReal (1 - h / 2))⁻¹ := by
+    rw [Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_inv_of_pos hd]
+    congr 1
+    field_simp
+  rw [intervalDensity_def, eLpNorm_indicator_const measurableSet_Ioo.nullMeasurableSet
+    one_ne_zero ENNReal.one_ne_top, hP, eNorm_smul, ENNReal.toReal_one, div_one, ENNReal.rpow_one,
+    mul_right_comm, hc, ENNReal.div_eq_inv_mul]
+
+end Density
 
 /-- The norms of the representatives converge to the dual norm as their supports shrink. -/
 theorem tendsto_eLpNorm_intervalDensity (f : StrongDual ℝ X) :
