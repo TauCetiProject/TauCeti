@@ -16,11 +16,11 @@ import TauCeti.Topology.PartialHomeomorph.Contractible
 /-!
 # Nearly pseudoholomorphic discs through nearby points
 
-Let `M` be a closed manifold with an orthogonal almost complex structure `J` whose Kähler form is
-closed. Any two points of `M` at distance at most `R σ`, with `σ` small, lie on a disc of size `σ`
-whose differential fails to be complex linear only by `O(σ²)`
-(`TauCeti.exists_forall_exists_disc_norm_mfderiv_sub_le`). The constants depend only on `M`, `J`
-and `R`.
+Let `M` be a Riemannian manifold with an orthogonal almost complex structure `J` whose Kähler form
+is closed, and let `K ⊆ M` be compact. Any two points of `M` at distance at most `R σ`, the first in
+`K` and with `σ` small, lie on a disc of size `σ` whose differential fails to be complex linear only
+by `O(σ²)` (`TauCeti.exists_forall_exists_disc_norm_mfderiv_sub_le`). The constants depend only on
+`M`, `J`, `K` and `R`. On a closed manifold one takes `K = M`.
 
 The discs are the complex lines `s + i t ↦ e⁻¹(s p + t J₀ p)` in unitary Darboux charts `e`, in
 which `J` differs from the constant structure `J₀` by `O(‖x‖)` at `x`. So no pseudoholomorphic
@@ -147,7 +147,7 @@ private theorem norm_mfderiv_symm_comp_lineMap₀_le
 
 end Chart
 
-/-! ### Discs in a closed manifold -/
+/-! ### Discs centred in a compact set -/
 
 section Global
 
@@ -167,7 +167,7 @@ private theorem exists_almostComplexStructure_inner_apply_apply {E : Type*} [Nor
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
@@ -179,16 +179,17 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 include hω
 
-/-- **Nearly pseudoholomorphic discs through nearby points.** Let `M` be a closed manifold with an
-orthogonal almost complex structure `J` with closed Kähler form, and fix `R ≥ 0`. There are
-constants `C` and `σ₀ > 0` such that for `0 < σ ≤ σ₀` any two points `z` and `y` of `M` at distance
-at most `R σ` lie on a smooth disc `D`, `D 0 = z` and `D 1 = y`, defined on `|w| < 2`, with
-`dist (D w) z ≤ C σ |w|`, `‖dD‖ ≤ C σ` and `‖dD(i) - J dD(1)‖ ≤ C σ²`. The image of the disc lies
-in a compact contractible subset of `M`.
+/-- **Nearly pseudoholomorphic discs through nearby points.** Let `M` be a Riemannian manifold with
+an orthogonal almost complex structure `J` with closed Kähler form, `K` a compact subset of `M`, and
+fix `R ≥ 0`. There are constants `C` and `σ₀ > 0` such that for `0 < σ ≤ σ₀` any two points `z ∈ K`
+and `y ∈ M` at distance at most `R σ` lie on a smooth disc `D`, `D 0 = z` and `D 1 = y`, defined on
+`|w| < 2`, with `dist (D w) z ≤ C σ |w|`, `‖dD‖ ≤ C σ` and `‖dD(i) - J dD(1)‖ ≤ C σ²`. The image of
+the disc lies in a compact contractible subset of `M`.
 
 The discs are complex lines through `z` in unitary Darboux charts. -/
-theorem exists_forall_exists_disc_norm_mfderiv_sub_le {R : ℝ} (hR : 0 ≤ R) :
-    ∃ C ≥ 0, ∃ σ₀ > 0, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ z, ∀ y ∈ closedBall z (R * σ),
+theorem exists_forall_exists_disc_norm_mfderiv_sub_le {K : Set M} (hK : IsCompact K) {R : ℝ}
+    (hR : 0 ≤ R) :
+    ∃ C ≥ 0, ∃ σ₀ > 0, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ z ∈ K, ∀ y ∈ closedBall z (R * σ),
       ∃ (D : ℂ → M) (Q : Set M), D 0 = z ∧ D 1 = y ∧ ContMDiffOn 𝓘(ℝ, ℂ) I ∞ D (ball 0 2) ∧
         IsCompact Q ∧ ContractibleSpace Q ∧ MapsTo D (ball 0 2) Q ∧ ∀ w ∈ ball 0 2,
           dist (D w) z ≤ C * σ * ‖w‖ ∧ (∀ ξ : ℂ, ‖mfderiv 𝓘(ℝ, ℂ) I D w ξ‖ ≤ C * σ * ‖ξ‖) ∧
@@ -200,15 +201,15 @@ theorem exists_forall_exists_disc_norm_mfderiv_sub_le {R : ℝ} (hR : 0 ≤ R) :
   have hsymp : SmoothTwoForm.IsSymplectic (J.kahlerTwoForm hJ) :=
     ⟨hω, (J.compatible_kahlerTwoForm hJ).isNondegenerate⟩
   obtain ⟨R₁, hR₁, ρ₁, hρ₁, L, Λ, hchart⟩ := hsymp.exists_forall_isUnitaryDarbouxChart
-    (J.compatible_kahlerTwoForm hJ) hJ₀ finrank_euclideanSpace_fin isCompact_univ
+    (J.compatible_kahlerTwoForm hJ) hJ₀ finrank_euclideanSpace_fin hK
   -- In the chart, the points at distance `R σ` lie within `P σ` of the origin.
   set P : ℝ := Λ * R
   have : 0 ≤ P := by positivity
   refine ⟨Λ * P + (1 + L * R₁) * P + 4 * L * P ^ 2, by positivity,
-    min (ρ₁ / (R + 1)) (R₁ / (4 * P + 1)), by positivity, fun σ hσ hσ₀ z y hy ↦ ?_⟩
+    min (ρ₁ / (R + 1)) (R₁ / (4 * P + 1)), by positivity, fun σ hσ hσ₀ z hz y hy ↦ ?_⟩
   have hσ₁ := (le_div_iff₀ (by positivity)).1 (hσ₀.trans (min_le_left _ _))
   have hσ₂ := (le_div_iff₀ (by positivity)).1 (hσ₀.trans (min_le_right _ _))
-  obtain ⟨e, S, h, hze, hz₀, hRe, hρe, he, he', hS⟩ := hchart z (mem_univ z)
+  obtain ⟨e, S, h, hze, hz₀, hRe, hρe, he, he', hS⟩ := hchart z hz
   have hye : y ∈ e.source := hρe (closedBall_subset_closedBall (by linarith) hy)
   have hp : ‖e y‖ ≤ P * σ := by
     have h₁ := he.dist_le_mul y hye z hze

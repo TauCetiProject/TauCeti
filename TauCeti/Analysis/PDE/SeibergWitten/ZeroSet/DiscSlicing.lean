@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Hurwitz
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FrameCoord
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection.Contractible
 import TauCeti.Geometry.Symplectic.Manifold.UnitaryDarboux.Disc
 
@@ -142,8 +143,8 @@ private theorem exists_forall_norm_comp_le_of_norm_apply_add_le {R R' ρ : ℝ} 
       rw [hb, mpullbackWithin_eq_mpullback (isOpen_ball.uniqueMDiffOn q hq)
         ((hDp q hq).mdifferentiableAt (by simp))]
     exact h₁.congr h₂ (h₂ p hp)
-  · exact (((hL.contMDiff.frameCoord he hα).contMDiffOn (s := univ)).comp hD
-      (mapsTo_univ _ _)).contDiffOn.of_le (by simp)
+  · exact (((he.frameCoord_bundle (hL.contMDiff.clm_bundle_apply he) hα).contMDiffOn
+      (s := univ)).comp hD (mapsTo_univ _ _)).contDiffOn.of_le (by simp)
   · refine (extDeriv b p).opNorm_le_bound (le_max_right _ _) fun v ↦ ?_
     have hv := hL.extDeriv_mpullback_eq_lineCurvatureForm he hU he₁ θ hθ
       ((hDp p hp).of_le (by simp)) (hDU hp) (v 0) (v 1)
@@ -202,7 +203,8 @@ theorem exists_forall_norm_le_of_forall_mem_ball_ne_zero {K ρ R δ : ℝ} (N : 
       (∀ y, ‖α y‖ ≤ N) → (∀ y, ‖cov α y‖ ≤ K * √r) → (∀ y, ‖cov.covariantDBar JV J α y‖ ≤ K) →
       ∀ z, (∀ y ∈ ball z (ρ / √r), α y ≠ 0) → ‖α z‖ ≤ ε →
         ∀ y ∈ closedBall z (R / √r), ‖α y‖ ≤ δ := by
-  obtain ⟨C, hC, σ₀, hσ₀, hD⟩ := exists_forall_exists_disc_norm_mfderiv_sub_le hJ hω hR
+  obtain ⟨C, hC, σ₀, hσ₀, hD⟩ := exists_forall_exists_disc_norm_mfderiv_sub_le hJ hω
+    isCompact_univ hR
   obtain ⟨ε, hε, hdisc⟩ := exists_forall_norm_comp_le_of_norm_apply_add_le (I := I) (F := F)
     (V := V) (JV := JV) (R := 2) (R' := 1) (ρ := min 1 (ρ / (C + 1))) (K * C ^ 2) N one_lt_two
     (by positivity) ((min_le_left _ _).trans one_le_two) hδ
@@ -220,7 +222,7 @@ theorem exists_forall_norm_le_of_forall_mem_ball_ne_zero {K ρ R δ : ℝ} (N : 
   have hr₂ : 3 * K * C ≤ √r * (2 * ε) := (div_le_iff₀ (by positivity)).1
     ((le_max_right _ _).trans ((le_max_right _ _).trans hsr))
   obtain ⟨D, Q, hD₀, hD₁, hDs, hQ, hQc, hDQ, hgeom⟩ := hD t ht (inv_le_of_inv_le₀ hσ₀
-    ((le_max_left _ _).trans ((le_max_right _ _).trans hsr))) z y hy
+    ((le_max_left _ _).trans ((le_max_right _ _).trans hsr))) z (mem_univ z) y hy
   -- A unit frame of the line along the disc.
   obtain ⟨u, hu, U, hU, hQU, hu₁⟩ :=
     VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace (F := F)

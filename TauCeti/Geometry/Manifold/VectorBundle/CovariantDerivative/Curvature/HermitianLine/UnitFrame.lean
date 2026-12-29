@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FrameCoord
 
 /-!
 # A Hermitian line in a unit frame
@@ -27,8 +28,8 @@ computes `∇` in this trivialization: with the phase form `θ(v) = ⟪J e, ∇_
 * along a map `D` from a normed space, `d(D^*θ)` is the pullback of the curvature form of `∇`
   (`CovariantDerivative.IsHermitianLine.extDeriv_mpullback_eq_lineCurvatureForm`).
 
-The regularity of the coordinate function needs no connection: it is as smooth as `J`, `e` and `σ`
-(`ContMDiffAt.frameCoord`, `ContMDiff.frameCoord`, `MDifferentiableAt.frameCoord`).
+The regularity of the coordinate function needs no connection: it is as smooth as `e`, `J e` and `σ`
+(`ContMDiffAt.frameCoord_bundle`, `MDifferentiableAt.frameCoord_bundle`).
 
 So a unit frame turns a unitary connection on a complex line into the connection `d + i θ` with a
 real connection form `θ`, whose exterior derivative is the curvature form of `∇`
@@ -50,56 +51,6 @@ public section
 
 open Bundle Filter TauCeti
 open scoped ContDiff Manifold Topology
-
-section FrameCoord
-
-/-! ### Regularity of frame coordinates -/
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  {J : Π x : M, V x →L[ℝ] V x} {e σ : Π x : M, V x} {x : M}
-
-/-- For a field `J` of endomorphisms of a Riemannian vector bundle, the coordinate of a section `σ`
-in the frame `(e, J e)` is `C^n` at every point where `J`, `e` and `σ` are. -/
-theorem ContMDiffAt.frameCoord {n : ℕ∞ω} [IsContMDiffRiemannianBundle I n F V]
-    (hJ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)) x)
-    (he : CMDiffAt n (T% e) x) (hσ : CMDiffAt n (T% σ) x) :
-    ContMDiffAt I 𝓘(ℝ, ℂ) n (fun y ↦ TauCeti.frameCoord (J y) (e y) (σ y)) x := by
-  have h₁ : ContMDiffAt I 𝓘(ℝ) n (fun y ↦ inner ℝ (e y) (σ y)) x := he.inner_bundle hσ
-  have h₂ : ContMDiffAt I 𝓘(ℝ) n (fun y ↦ inner ℝ (J y (e y)) (σ y)) x :=
-    (hJ.clm_bundle_apply he).inner_bundle hσ
-  exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.contMDiff.contMDiffAt.comp x
-    (h₁.prodMk_space h₂)).congr_of_eventuallyEq (.of_forall fun y ↦ by
-      simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply])
-
-/-- For a `C^n` field `J` of endomorphisms of a Riemannian vector bundle, the coordinate of a `C^n`
-section `σ` in the frame `(e, J e)` of a `C^n` section `e` is a `C^n` complex function. -/
-theorem ContMDiff.frameCoord {n : ℕ∞ω} [IsContMDiffRiemannianBundle I n F V]
-    (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
-    (he : CMDiff n (T% e)) (hσ : CMDiff n (T% σ)) :
-    ContMDiff I 𝓘(ℝ, ℂ) n fun y ↦ TauCeti.frameCoord (J y) (e y) (σ y) :=
-  fun x ↦ (hJ x).frameCoord (he x) (hσ x)
-
-/-- For a field `J` of endomorphisms of a Riemannian vector bundle, the coordinate of a section `σ`
-in the frame `(e, J e)` is differentiable at every point where `J`, `e` and `σ` are. -/
-theorem MDifferentiableAt.frameCoord [IsContMDiffRiemannianBundle I 1 F V]
-    (hJ : MDifferentiableAt I (I.prod 𝓘(ℝ, F →L[ℝ] F))
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)) x)
-    (he : MDiffAt (T% e) x) (hσ : MDiffAt (T% σ) x) :
-    MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ TauCeti.frameCoord (J y) (e y) (σ y)) x :=
-  (Complex.equivRealProdCLM.symm.toContinuousLinearMap.mdifferentiableAt.comp x
-    ((he.inner_bundle hσ).prodMk_space ((hJ.clm_bundle_apply he).inner_bundle hσ)))
-      |>.congr_of_eventuallyEq
-        (.of_forall fun y ↦ by simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply])
-
-end FrameCoord
 
 namespace CovariantDerivative.IsHermitianLine
 
@@ -142,7 +93,8 @@ theorem frameCoord_apply_eq_mvfderiv_add (hL : cov.IsHermitianLine J) {e σ : Π
     real_inner_smul_left, inner_neg_left] at h₂
   rw [hL.apply_eq_phaseForm_smul he he₁, real_inner_smul_left] at h₁
   -- The real and imaginary parts of the coordinate are the two inner products.
-  have hz := ((hL.contMDiff x).mdifferentiableAt (by simp)).frameCoord he hσ
+  have hz := he.frameCoord_bundle
+    (((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he) hσ
   have hre := Complex.reCLM.mvfderiv_comp_apply hz v
   have him := Complex.imCLM.mvfderiv_comp_apply hz v
   simp only [Function.comp_def, Complex.reCLM_apply, Complex.imCLM_apply, re_frameCoord,
@@ -168,7 +120,8 @@ theorem frameCoord_apply_mfderiv_eq_fderiv_add (hL : cov.IsHermitianLine J) {e �
           (Complex.I * frameCoord (J (D w)) (e (D w)) (σ (D w))) := by
   have hd : fderiv ℝ (fun w ↦ frameCoord (J (D w)) (e (D w)) (σ (D w))) w ξ =
       mvfderiv I (fun y ↦ frameCoord (J y) (e y) (σ y)) (D w) (mfderiv 𝓘(ℝ, E') I D w ξ) := by
-    have hz := ((hL.contMDiff (D w)).mdifferentiableAt (by simp)).frameCoord he hσ
+    have hz := he.frameCoord_bundle
+      (((hL.contMDiff (D w)).mdifferentiableAt (by simp)).clm_bundle_apply he) hσ
     refine Eq.trans ?_ (mvfderiv_comp_apply w hz hD ξ)
     -- Mathlib identifies the tangent spaces of `E'` definitionally with `E'`.
     rw [mvfderiv_eq_fderiv]

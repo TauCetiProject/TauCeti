@@ -167,15 +167,12 @@ theorem exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le {R R' ρ : �
     (M := M) hR' hρ hδ
   refine ⟨ε, hε, fun c f a hf ha hB hM hfε hne hfc z hz ↦ ?_⟩
   -- Translate the centre to the origin.
-  have hmem {s : ℝ} {w : ℂ} (hw : w ∈ ball 0 s) : c + w ∈ ball c s := by simpa using hw
-  have htr : ContDiff ℝ 1 fun w : ℂ ↦ c + w := contDiff_const.add contDiff_id
-  have hd (w : ℂ) :
-      conjWirtingerDeriv (fun w ↦ f (c + w)) w 1 = conjWirtingerDeriv f (c + w) 1 := by
-    simp only [conjWirtingerDeriv_apply, fderiv_comp_add_left]
-  simpa using h (fun w ↦ f (c + w)) (fun w ↦ a (c + w))
+  have hmem {s : ℝ} {w : ℂ} (hw : w ∈ ball 0 s) : w + c ∈ ball c s := by simpa using hw
+  have htr : ContDiff ℝ 1 fun w : ℂ ↦ w + c := contDiff_id.add contDiff_const
+  simpa using h (fun w ↦ f (w + c)) (fun w ↦ a (w + c))
     (hf.comp htr.contDiffOn fun w hw ↦ hmem hw) (ha.comp htr.contDiffOn fun w hw ↦ hmem hw)
     (fun w hw ↦ hB _ (hmem hw)) (fun w hw ↦ hM _ (hmem hw))
-    (fun w hw ↦ by rw [hd]; exact hfε _ (hmem hw)) (fun w hw ↦ hne _ (hmem hw)) (by simpa using hfc)
-    (z - c) (by simpa [dist_eq_norm] using hz)
+    (fun w hw ↦ by rw [conjWirtingerDeriv_comp_add_right]; exact hfε _ (hmem hw))
+    (fun w hw ↦ hne _ (hmem hw)) (by simpa using hfc) (z - c) (by simpa [dist_eq_norm] using hz)
 
 end TauCeti
