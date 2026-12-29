@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Exact
 public import TauCeti.Topology.Homotopy.Cube.Concatenation
 public import TauCeti.Topology.Homotopy.Homotopic.With
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # The group structure on relative homotopy groups
@@ -56,6 +58,10 @@ distinguished direction, and in the order of Mathlib's `HomotopyGroup.mul_spec`.
   homomorphisms.
 * `TauCeti.RelHomotopyGroup.range_boundaryHom`: the image of the boundary homomorphism is the kernel
   of `π_n(A, a₀) → π_n(X, a₀)`.
+* `TauCeti.RelHomotopyGroup.boundaryFundamentalGroupHom`: the boundary homomorphism
+  `π_2(X, A, a₀) →* π₁(A, a₀)`, with values in Mathlib's fundamental group.
+* `TauCeti.RelHomotopyGroup.exists_ofHomotopyGroup_mul_eq`: a class of `π_2(X, A, a₀)` whose
+  boundary lies in a perfect group of boundaries comes from `π_2(X, a₀)` modulo commutators.
 * `TauCeti.RelHomotopyGroup.mul_comm_of_subsingleton`: `π_{n+1}(X, A, a₀)` is commutative when
   `π_n(A, a₀)` is trivial; in particular `π_2(X, A, a₀)` is commutative when `A` is simply
   connected.
@@ -435,6 +441,54 @@ theorem ofHomotopyGroup_mul [Nonempty N]
     (a b : HomotopyGroup (Option N) X.pair.fst (X.pair.map X.basepoint)) :
     (ofHomotopyGroup (a * b) : RelHomotopyGroup N X) = ofHomotopyGroup a * ofHomotopyGroup b :=
   ofHomotopyGroupHom.map_mul a b
+
+/-- The boundary homomorphism `π_2(X, A, a₀) →* π₁(A, a₀)`, with values in Mathlib's fundamental
+group. -/
+def boundaryFundamentalGroupHom :
+    RelHomotopyGroup (Fin 1) X →* FundamentalGroup X.pair.snd X.basepoint :=
+  HomotopyGroup.pi1MulEquivFundamentalGroup.toMonoidHom.comp boundaryHom
+
+/-- The homomorphism `boundaryFundamentalGroupHom` is the boundary homomorphism of relative homotopy
+groups, read in Mathlib's fundamental group. This is not a `simp` lemma, so that `simp` can use
+formulas for the values of `boundaryFundamentalGroupHom`. -/
+theorem boundaryFundamentalGroupHom_apply (a : RelHomotopyGroup (Fin 1) X) :
+    boundaryFundamentalGroupHom a =
+      HomotopyGroup.pi1MulEquivFundamentalGroup (boundaryHom a) :=
+  (rfl)
+
+/-- **Exactness at `π₁(A, a₀)`**: the loops of `A` that bound in `(X, A)` are those that die in
+`X`. -/
+theorem range_boundaryFundamentalGroupHom :
+    (boundaryFundamentalGroupHom (X := X)).range =
+      (FundamentalGroup.map X.pair.map.hom X.basepoint).ker := by
+  ext a
+  obtain ⟨a, rfl⟩ := HomotopyGroup.pi1MulEquivFundamentalGroup.surjective a
+  rw [MonoidHom.mem_ker, ← FundamentalGroup.mapOfEq_rfl,
+    ← HomotopyGroup.pi1MulEquivFundamentalGroup_map, MulEquiv.map_eq_one_iff,
+    ← HomotopyGroup.mapHom_apply, ← MonoidHom.mem_ker, ← range_boundaryHom]
+  exact exists_congr fun b ↦ by
+    rw [boundaryFundamentalGroupHom_apply, EmbeddingLike.apply_eq_iff_eq]
+
+/-- **Classes with boundary in a perfect group are spherical modulo commutators.** Let `H` be a
+perfect subgroup of `π₁(A, a₀)` that consists of boundaries of classes of `π_2(X, A, a₀)`. Then
+every class of `π_2(X, A, a₀)` with boundary in `H` is the product of the image of a class of
+`π_2(X, a₀)` and an element of the commutator subgroup. -/
+theorem exists_ofHomotopyGroup_mul_eq {H : Subgroup (FundamentalGroup X.pair.snd X.basepoint)}
+    [Group.IsPerfect H] (hH : H ≤ (boundaryFundamentalGroupHom (X := X)).range)
+    {a : RelHomotopyGroup (Fin 1) X} (ha : boundaryFundamentalGroupHom a ∈ H) :
+    ∃ b, ∃ c ∈ commutator (RelHomotopyGroup (Fin 1) X), ofHomotopyGroup b * c = a := by
+  -- As `H` is perfect, the boundary of `a` is the boundary of a product `c` of commutators.
+  have hcomm : H ≤ (commutator (RelHomotopyGroup (Fin 1) X)).map boundaryFundamentalGroupHom := by
+    rw [map_commutator_eq, ← Subgroup.commutator_eq_self (H := H)]
+    exact Subgroup.commutator_mono hH hH
+  obtain ⟨c, hc, hca⟩ := hcomm ha
+  -- So `a * c⁻¹` has trivial boundary, and comes from `π_2(X, a₀)`.
+  have hb : boundary (a * c⁻¹) = 1 := by
+    rw [← boundaryHom_apply,
+      ← MulEquiv.map_eq_one_iff HomotopyGroup.pi1MulEquivFundamentalGroup,
+      ← boundaryFundamentalGroupHom_apply, _root_.map_mul, map_inv, hca, mul_inv_cancel]
+  obtain ⟨b, hb⟩ := mem_range_ofHomotopyGroup_iff.2 (hb.trans HomotopyGroup.one_def)
+  exact ⟨b, c, hc, by rw [hb, inv_mul_cancel_right]⟩
 
 /-- **`π_{n+1}(X, A, a₀)` is commutative when `π_n(A, a₀)` is trivial**, for `n ≥ 1`. In degree
 two this says that `π_2(X, A, a₀)` is commutative when `π_1(A, a₀)` is trivial: every relative

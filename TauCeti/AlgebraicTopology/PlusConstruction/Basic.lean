@@ -55,6 +55,8 @@ fewer cells.
 ## Main results
 
 * `TauCeti.PlusConstruction.isClosedEmbedding_incl`: `X` is a closed subspace of `X⁺`.
+* `TauCeti.PlusConstruction.hom_ext`, `TauCeti.PlusConstruction.exists_comp_twoCellIncl_eq_iff`:
+  uniqueness and existence of extensions of maps from `Y` to `X⁺`.
 * `TauCeti.PlusConstruction.surjective_map_incl`, `TauCeti.PlusConstruction.ker_map_incl`: the map
   on fundamental groups is surjective with kernel `P`.
 * `TauCeti.PlusConstruction.ker_map_incl_subgroupLoops`: every perfect normal subgroup is the kernel
@@ -171,6 +173,24 @@ lemma attachCells_cell (i : ι) :
     (attachCells γ).cell ((attachCellsEquiv γ).symm i) = threeCell γ i :=
   cellAttachmentAttachCells_cell (attachingMap γ) i
 
+variable {γ} in
+/-- Two maps out of the plus construction are equal if they agree on the space `Y` with the 2-cells
+attached and on the 3-cells. -/
+theorem hom_ext {Z : TopCat.{u}} {f g : TopCat.of (PlusConstruction γ) ⟶ Z}
+    (h : TopCat.ofHom (twoCellIncl γ) ≫ f = TopCat.ofHom (twoCellIncl γ) ≫ g)
+    (hcell : ∀ i, threeCell γ i ≫ f = threeCell γ i ≫ g) : f = g :=
+  (attachCells γ).hom_ext h fun i ↦ by
+    obtain ⟨i, rfl⟩ := (attachCellsEquiv γ).symm.surjective i
+    rw [attachCells_cell, hcell]
+
+/-- **Maps extend over the 3-cells exactly when they kill the attaching spheres.** A map out of the
+space `Y` with the 2-cells attached extends to the plus construction if and only if its composite
+with every `attachingMap γ i` is nullhomotopic. -/
+theorem exists_comp_twoCellIncl_eq_iff {Z : TopCat.{u}} (f : TopCat.of (TwoCellAttachment γ) ⟶ Z) :
+    (∃ g : TopCat.of (PlusConstruction γ) ⟶ Z, TopCat.ofHom (twoCellIncl γ) ≫ g = f) ↔
+      ∀ i, (attachingMap γ i ≫ f).hom.Nullhomotopic :=
+  exists_cellAttachmentIncl_comp_eq_iff_nullhomotopic (attachingMap γ) f
+
 /-- The triple `X ⊆ Y ⊆ X⁺` of the plus construction, where `Y` is `X` with the 2-cells attached. -/
 abbrev triple : TopTriple.{u} :=
   .of (TopCat.ofHom (TwoCellAttachment.incl γ)) (TopCat.ofHom (twoCellIncl γ))
@@ -180,6 +200,12 @@ abbrev triple : TopTriple.{u} :=
 /-- The inner pair of `triple γ` is the pair `(Y, X)` of `TauCeti.TwoCellAttachment.basedPair γ`. -/
 lemma innerPair_obj_triple :
     TopTriple.innerPair.obj (triple γ) = (TwoCellAttachment.basedPair γ).pair :=
+  rfl
+
+/-- The outer pair of `triple γ` is the pair `(X⁺, Y)`. -/
+lemma outerPair_obj_triple :
+    TopTriple.outerPair.obj (triple γ) =
+      TopPair.of (TopCat.ofHom (twoCellIncl γ)) (isClosedEmbedding_twoCellIncl γ).isEmbedding :=
   rfl
 
 /-- The total pair of `triple γ` is the pair `(X⁺, X)`. -/
@@ -297,6 +323,11 @@ theorem quotientMulEquiv_mk (a : FundamentalGroup X x) :
       FundamentalGroup.map (incl γ) x a := by
   rw [quotientMulEquiv, QuotientGroup.liftEquiv_coe]
 
+@[simp]
+theorem quotientMulEquiv_symm_map (a : FundamentalGroup X x) :
+    (quotientMulEquiv γ).symm (FundamentalGroup.map (incl γ) x a) = a := by
+  rw [MulEquiv.symm_apply_eq, quotientMulEquiv_mk]
+
 end FundamentalGroup
 
 /-! ### The plus construction relative to a subgroup -/
@@ -310,6 +341,12 @@ variable (P : Subgroup (FundamentalGroup X x))
 /-- Loops representing the nontrivial elements of a subgroup `P` of `π₁(X, x)`. -/
 def subgroupLoops (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) : Path x x :=
   Quotient.out (FundamentalGroup.toPath g.val)
+
+/-- The trivial subgroup has no nontrivial elements, so the plus construction relative to it
+attaches no cells and `inclHomeomorphOfIsEmpty` applies. -/
+instance isEmpty_ne_one_of_mem_bot :
+    IsEmpty {g : FundamentalGroup X x // g ∈ (⊥ : Subgroup (FundamentalGroup X x)) ∧ g ≠ 1} :=
+  ⟨fun g ↦ g.property.2 (Subgroup.mem_bot.1 g.property.1)⟩
 
 /-- The loop `subgroupLoops P g` represents `g`. -/
 @[simp]

@@ -59,11 +59,24 @@ def cellPairMap (i : ι) : diskBoundaryPair.{w} 2 ⟶ (basedPair γ).pair :=
 lemma cellPairMap_fst (i : ι) : TopPair.Hom.fst (cellPairMap γ i) = diskCell γ i := by
   ext z
   rw [cellPairMap, TopPair.Hom.fst_comp]
+  -- The ambient space of the disk pair is `TopCat.disk 2`, and the coordinate `Fin.tail _ 0` of the
+  -- square is the coordinate `1`, only up to unfolding, so the equations are composed as terms.
   refine (RelGenLoop.toCubeBoundaryPairHom_fst_apply _ _).trans ?_
   have hz := diskBoundaryPairToCube_fst_apply_down z
   refine (cellRelGenLoop_apply γ i _).trans ?_
   exact (congrArg (cell γ i) (Prod.ext (congrFun hz 0) (congrFun hz 1))).trans
     (diskCell_apply γ i z).symm
+
+/-- On the boundary circle, `cellPairMap γ i` is the attaching map of the cell. -/
+@[simp]
+lemma cellPairMap_snd (i : ι) : TopPair.Hom.snd (cellPairMap γ i) = attachingMap γ i := by
+  ext s
+  refine (isClosedEmbedding_incl (γ := γ)).injective ?_
+  -- The map of the pair `(Y, X)` is `incl γ`, and that of the disk pair is the inclusion of the
+  -- boundary circle, by definition.
+  refine (TopPair.Hom.w_apply (cellPairMap γ i) s).trans ?_
+  rw [cellPairMap_fst]
+  exact (incl_attachingMap_apply γ i s).symm
 
 /-- The relative Hurewicz class of the `i`-th cell is the image of the generator of `H₂(D², S¹; R)`
 under the characteristic map of the cell. -/

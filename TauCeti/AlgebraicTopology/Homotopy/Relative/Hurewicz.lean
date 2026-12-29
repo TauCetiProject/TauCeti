@@ -399,8 +399,11 @@ lemma hurewiczHom_apply (a : Additive (RelHomotopyGroup (Fin (n + 1)) X)) :
 /-- The relative Hurewicz map kills the commutator subgroup, which matters only for
 `π_2(X, A, a₀)`. -/
 theorem hurewicz_eq_zero_of_mem_commutator {a : RelHomotopyGroup (Fin (n + 1)) X}
-    (ha : a ∈ commutator (RelHomotopyGroup (Fin (n + 1)) X)) : hurewicz R (n + 1) a = 0 :=
-  Group.Abelianization.commutator_le_ker (AddMonoidHom.toMultiplicativeRight (hurewiczHom R n)) ha
+    (ha : a ∈ commutator (RelHomotopyGroup (Fin (n + 1)) X)) : hurewicz R (n + 1) a = 0 := by
+  have h := Group.Abelianization.commutator_le_ker
+    (AddMonoidHom.toMultiplicativeRight (hurewiczHom R n)) ha
+  rwa [MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply, ofAdd_eq_one,
+    hurewiczHom_apply, toMul_ofMul] at h
 
 /-- **The relative Hurewicz homomorphism with integer coefficients**
 `π_{n+2}(X, A, a₀) → Hₙ₊₂(X, A; ℤ)`, `[p] ↦ p_*[Iⁿ⁺²]`: the relative Hurewicz homomorphism with

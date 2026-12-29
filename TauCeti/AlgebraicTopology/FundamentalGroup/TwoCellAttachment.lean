@@ -63,6 +63,8 @@ retracted onto `X` along the radial deformation of each punctured cell onto its 
 * `TauCeti.TwoCellAttachment.hom_ext`: maps out of the space are determined on `X` and the cells.
 * `TauCeti.TwoCellAttachment.exists_comp_incl_eq_iff`: a map out of `X` extends over the attached
   cells exactly when it makes every loop `γ i` nullhomotopic.
+* `TauCeti.TwoCellAttachment.exists_mapOfEq_comp_map_incl`: a based map that kills the classes of
+  the loops `γ i` induces a homomorphism that factors through the inclusion of `X`.
 * `TauCeti.TwoCellAttachment.map_incl_fromPath`: the inclusion kills the class of every loop
   `γ i` in the fundamental group.
 * `TauCeti.TwoCellAttachment.loopNormalClosure_le_ker_map_incl`: so it kills the normal subgroup
@@ -343,6 +345,20 @@ theorem exists_comp_incl_eq_iff (f : C(X, Y)) :
     exact h
   · intro h
     exact ⟨lift f fun i => (h i).some, lift_comp_incl _ _⟩
+
+/-- **A based map that kills the loops extends over the attached cells**: if `f : X → Y` sends the
+class of every loop `γ i` to `1` in `π₁(Y, y)`, then the homomorphism induced by `f` factors through
+the inclusion of `X`, as the homomorphism induced by an extension of `f`. -/
+theorem exists_mapOfEq_comp_map_incl {y : Y} (f : C(X, Y)) (hf : f x = y)
+    (h : ∀ i, FundamentalGroup.mapOfEq f hf
+      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i))) = 1) :
+    ∃ (g : C(TwoCellAttachment γ, Y)) (hg : g (incl γ x) = y),
+      (FundamentalGroup.mapOfEq g hg).comp (FundamentalGroup.map (incl γ) x) =
+        FundamentalGroup.mapOfEq f hf := by
+  obtain ⟨g, rfl⟩ := (exists_comp_incl_eq_iff f).2 fun i ↦
+    (FundamentalGroup.mapOfEq_fromPath_eq_one_iff f hf _).1 (h i)
+  refine ⟨g, hf, MonoidHom.ext fun a ↦ ?_⟩
+  rw [MonoidHom.comp_apply, ← FundamentalGroup.mapOfEq_rfl, FundamentalGroup.mapOfEq_comp]
 
 /-! ### The open cells -/
 

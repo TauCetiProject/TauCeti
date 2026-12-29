@@ -346,22 +346,18 @@ instance isIso_singularHomologyMap_toCubeBoundaryPairHom_diskBoundaryGenLoop :
     ← GenLoop.hurewicz_comp_singularHomologyIsoOfSubsetSingleton_hom]
   infer_instance
 
-/-- The connecting morphism `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ⟶ Hₙ₊₁(Sⁿ⁺¹; R)` of the disk pair is an
-isomorphism. -/
-instance isIso_singularHomologyδ_diskBoundaryPair :
-    IsIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) := by
-  have : IsIso ((reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2))) := by
-    rw [reducedSingularHomologyι_succ_app]
-    infer_instance
-  rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (n + 2)).inv,
-    singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
-  exact IsIso.comp_isIso' inferInstance this
-
 /-- **The relative homology of the disk pair through the Hurewicz class of the sphere**: the
 identification `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹; R) ≅ R` by the connecting morphism and the Hurewicz
 class of the tautological loop `TauCeti.diskBoundaryGenLoop (n + 1)`. -/
 def singularHomologyDiskBoundaryPairHurewiczIso :
     (diskBoundaryPair.{w} (n + 2)).singularHomology R (n + 2) ≅ R :=
+  have : IsIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) := by
+    have : IsIso ((reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2))) := by
+      rw [reducedSingularHomologyι_succ_app]
+      infer_instance
+    rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (n + 2)).inv,
+      singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
+    exact IsIso.comp_isIso' inferInstance this
   asIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) ≪≫
     (asIso (GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)))).symm
 
@@ -386,8 +382,8 @@ lemma singularHomologyDiskBoundaryPairHurewiczIso_inv_comp_singularHomologyδ :
     (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).inv ≫
         (diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl =
       GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)) :=
-  -- The two sides have the homology of the sphere as target only up to unfolding, so the equation is
-  -- given as a term.
+  -- The two sides have the homology of the sphere as target only up to unfolding, so the equation
+  -- is given as a term.
   (Iso.inv_comp_eq _).2 (singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz n R).symm
 
 end Universe

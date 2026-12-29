@@ -38,8 +38,8 @@ coefficients in local systems on `X⁺`, which is not proved here.
 * `TauCeti.PlusConstruction.isIso_singularHomologyMap_incl`: `X → X⁺` induces isomorphisms on
   singular homology.
 * `TauCeti.PlusConstruction.isZero_singularHomology`: `Hₙ(X⁺, X; R) = 0`.
-* `TauCeti.PlusConstruction.hurewicz_attachingSphere`: the attaching sphere of a 3-cell has the same
-  class in `H₂(Y, X; R)` as its 2-cell.
+* `TauCeti.PlusConstruction.hurewicz_attachingSphere_comp_singularHomologyπ`: the attaching
+  sphere of a 3-cell has the same class in `H₂(Y, X; R)` as its 2-cell.
 * `TauCeti.PlusConstruction.singularHomologyMap_threeCellPairMap_comp_singularHomologyδ`: the
   connecting morphism of the triple `X ⊆ Y ⊆ X⁺` sends each 3-cell to its 2-cell.
 * `TauCeti.PlusConstruction.isIso_singularHomologyδ_triple`: hence `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` is
@@ -73,7 +73,7 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 /-- **The attaching sphere of a 3-cell is homologous to its 2-cell relative to `X`**: the image in
 `H₂(Y, X; R)` of the Hurewicz class of `attachingSphere γ i` is the relative Hurewicz class of the
 `i`-th 2-cell, since the two differ by commutators in `π₂(Y, X, x)`. -/
-lemma hurewicz_attachingSphere (i : ι) :
+lemma hurewicz_attachingSphere_comp_singularHomologyπ (i : ι) :
     GenLoop.hurewicz R (attachingSphere γ i) ≫
         (TwoCellAttachment.basedPair γ).pair.singularHomologyπ R 2 =
       RelGenLoop.hurewicz R (TwoCellAttachment.cellRelGenLoop γ i) := by
@@ -108,7 +108,7 @@ theorem singularHomologyMap_threeCellPairMap_comp_singularHomologyδ (i : ι) :
     rw [GenLoop.hurewicz_eq_hurewicz_diskBoundaryGenLoop_comp]
     exact singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz_assoc 1 R _
   rw [TopTriple.singularHomologyδ_eq_comp_singularHomologyπ _ R 3 2 rfl,
-    ← hurewicz_attachingSphere]
+    ← hurewicz_attachingSphere_comp_singularHomologyπ]
   -- The inner pair of `triple γ` is the pair of `basedPair γ` (`innerPair_obj_triple`), and the
   -- homology of `Y` is the target of `δ` and the source of `π`, only up to unfolding, so the
   -- composite is reassociated as a term.

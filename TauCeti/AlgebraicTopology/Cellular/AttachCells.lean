@@ -77,6 +77,7 @@ private def skeletonPairHom :
   let r := skeletonObjIsoOfRangeEq (f := f.hom) hf (c.skeletonLT_toRelCWComplex le_rfl).symm
   TopPair.ofHom u.hom r.inv (by
     rw [← cancel_epi r.hom, ← Category.assoc, ← Category.assoc, r.hom_inv_id]
+    -- The map of the pair `(Y, X)` is `f`, which is `TopCat.ofHom f.hom`, by definition.
     exact (Category.id_comp f).trans
       (skeletonObjIsoOfRangeEq_hom_comp_map_comp (f := f.hom) hf _ _).symm)
 
