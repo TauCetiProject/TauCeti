@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Homology.Single
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Regularity.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorialResolution
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Bundle
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Regularity.Generation
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
@@ -18,7 +18,8 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
-import TauCeti.AlgebraicGeometry.ProjectiveBundle.StructureSheaf
+import TauCeti.CategoryTheory.Abelian.Exact
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # Quillen's resolution of a regular sheaf on a projective bundle
@@ -51,7 +52,6 @@ is zero.
 
 In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
-* `pullbackTwistAdjunction E n`: the adjunction between `π^*(-) ⊗ 𝒪(-n)` and `π_*(- ⊗ 𝒪(n))`;
 * `quillenSyzygy E n`, `quillenCoefficient E n`, `quillenTerm E n`: the functors `Zₙ₋₁`, `Tₙ` and
   `F ↦ π^*(Tₙ F) ⊗ 𝒪(-n)`;
 * `quillenShortComplex E F n`: the sequence `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`;
@@ -61,12 +61,6 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
 ## Main results
 
-* `epi_pullbackPushforwardAdjunction_unit_app_projection`,
-  `isIso_pullbackPushforwardAdjunction_unit_app_projection`: for a quasi-coherent module `N` on `S`,
-  the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank of `E` is nowhere zero;
-* `isIso_map_pullbackTwistAdjunction_counit_app`, `isIso_pullbackTwistAdjunction_counit_app`: the
-  functor `π_*(- ⊗ 𝒪(n))` maps the evaluation on a quasi-coherent module to an isomorphism, and the
-  evaluation on `π^* N ⊗ 𝒪(-n)` is an isomorphism for quasi-coherent `N`;
 * `isMumfordRegular_quillenSyzygy`: `Zₙ₋₁ F` is `n`-regular for `0`-regular `F`;
 * `shortExact_quillenShortComplex`: `0 ⟶ Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F ⟶ 0` is exact;
 * `isZero_quillenSyzygy`, `isZero_quillenCoefficient`, `isZero_quillenTerm`: if `E` has rank at most
@@ -106,54 +100,6 @@ section Definition
 
 variable (E : S.Modules) [E.IsQuasicoherent]
 
-/-- The functor `N ↦ π^* N ⊗ 𝒪(-n)` is left adjoint to `F ↦ π_*(F ⊗ 𝒪(n))`. -/
-def pullbackTwistAdjunction (n : ℤ) :
-    Scheme.Modules.pullback (projection S E) ⋙ tensorRight (twistingSheaf S E (-n)).obj ⊣
-      tensorRight (twistingSheaf S E n).obj ⋙ Scheme.Modules.pushforward (projection S E) :=
-  (pullbackPushforwardAdjunction (projection S E)).comp
-    (tensorTwistingSheafAdjunction S E (neg_add_cancel n))
-
-/-- The unit `N ⟶ π_*((π^* N ⊗ 𝒪(-n)) ⊗ 𝒪(n))` is the unit `N ⟶ π_* π^* N`, up to an
-isomorphism. -/
-theorem pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) :
-    (pullbackTwistAdjunction E n).unit.app N =
-      (pullbackPushforwardAdjunction (projection S E)).unit.app N ≫
-        (Scheme.Modules.pushforward (projection S E)).map
-          ((tensorTwistingSheafAdjunction S E (neg_add_cancel n)).unit.app
-            ((Scheme.Modules.pullback (projection S E)).obj N)) :=
-  Adjunction.comp_unit_app _ _ N
-
-/-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is the counit for `F ⊗ 𝒪(n)`, twisted by
-`𝒪(-n)`, up to an isomorphism. -/
-theorem pullbackTwistAdjunction_counit_app (n : ℤ) (F : (projectiveBundle S E).Modules) :
-    (pullbackTwistAdjunction E n).counit.app F =
-      (pullbackPushforwardAdjunction (projection S E)).counit.app
-        (F ⊗ (twistingSheaf S E n).obj) ▷ (twistingSheaf S E (-n)).obj ≫
-          (tensorTwistingSheafAdjunction S E (neg_add_cancel n)).counit.app F :=
-  Adjunction.comp_counit_app _ _ F
-
-/-- The kernel of the evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F`, as a functor of `F`. The body is
-exposed because the type of `kernel.ι` in `evaluationKernelι_app` has to match that of
-`evaluationKernelι`. -/
-@[expose, simps]
-def evaluationKernel (n : ℤ) :
-    (projectiveBundle S E).Modules ⥤ (projectiveBundle S E).Modules where
-  obj F := kernel ((pullbackTwistAdjunction E n).counit.app F)
-  map φ := kernel.map _ _ _ φ ((pullbackTwistAdjunction E n).counit.naturality φ).symm
-  map_id F := (cancel_mono (kernel.ι _)).1 (by simp)
-  map_comp φ ψ := (cancel_mono (kernel.ι _)).1 (by simp)
-
-/-- The inclusion of the kernel of the evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F`. -/
-def evaluationKernelι (n : ℤ) : evaluationKernel E n ⟶
-    (tensorRight (twistingSheaf S E n).obj ⋙ Scheme.Modules.pushforward (projection S E)) ⋙
-      Scheme.Modules.pullback (projection S E) ⋙ tensorRight (twistingSheaf S E (-n)).obj where
-  app F := kernel.ι ((pullbackTwistAdjunction E n).counit.app F)
-  naturality _ _ _ := kernel.lift_ι _ _ _
-
-@[simp]
-theorem evaluationKernelι_app (n : ℤ) (F : (projectiveBundle S E).Modules) :
-    (evaluationKernelι E n).app F = kernel.ι ((pullbackTwistAdjunction E n).counit.app F) := (rfl)
-
 /-- **The syzygies of Quillen's resolution.** The functor `quillenSyzygy E n` is Quillen's `Zₙ₋₁`:
 the identity for `n = 0`, and `Zₙ F` is the kernel of the evaluation
 `π^* π_*(Zₙ₋₁ F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. The body is exposed because
@@ -162,13 +108,14 @@ only after unfolding it. -/
 @[expose]
 def quillenSyzygy : ℕ → (projectiveBundle S E).Modules ⥤ (projectiveBundle S E).Modules
   | 0 => 𝟭 _
-  | n + 1 => quillenSyzygy n ⋙ evaluationKernel E n
+  | n + 1 => quillenSyzygy n ⋙ (pullbackTwistAdjunction S E n).counit.kernelFunctor
 
 @[simp]
 theorem quillenSyzygy_zero : quillenSyzygy E 0 = 𝟭 _ := (rfl)
 
 theorem quillenSyzygy_succ (n : ℕ) :
-    quillenSyzygy E (n + 1) = quillenSyzygy E n ⋙ evaluationKernel E n := (rfl)
+    quillenSyzygy E (n + 1) =
+      quillenSyzygy E n ⋙ (pullbackTwistAdjunction S E n).counit.kernelFunctor := (rfl)
 
 /-- **The coefficients of Quillen's resolution**: the functor `Tₙ F = π_*(Zₙ₋₁ F ⊗ 𝒪(n))` from
 modules on `P(E)` to modules on `S`. The body is exposed because the two sides of
@@ -197,43 +144,48 @@ theorem quillenTerm_def (n : ℕ) :
 
 /-- The evaluation `π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. -/
 def quillenTermToSyzygy (n : ℕ) : quillenTerm E n ⟶ quillenSyzygy E n :=
-  Functor.whiskerLeft (quillenSyzygy E n) (pullbackTwistAdjunction E n).counit
+  Functor.whiskerLeft (quillenSyzygy E n) (pullbackTwistAdjunction S E n).counit
 
 /-- The inclusion `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n)`. -/
 def quillenSyzygyToTerm (n : ℕ) : quillenSyzygy E (n + 1) ⟶ quillenTerm E n :=
-  Functor.whiskerLeft (quillenSyzygy E n) (evaluationKernelι E n)
+  Functor.whiskerLeft (quillenSyzygy E n) (pullbackTwistAdjunction S E n).counit.kernelFunctorι
 
 variable (F : (projectiveBundle S E).Modules)
 
 /-- The evaluation `π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F` is the counit of `pullbackTwistAdjunction`. -/
 theorem quillenTermToSyzygy_app (n : ℕ) :
     (quillenTermToSyzygy E n).app F =
-      (pullbackTwistAdjunction E n).counit.app ((quillenSyzygy E n).obj F) := (rfl)
+      (pullbackTwistAdjunction S E n).counit.app ((quillenSyzygy E n).obj F) := (rfl)
 
 /-- The inclusion `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n)` is that of the kernel of the evaluation. -/
 theorem quillenSyzygyToTerm_app (n : ℕ) :
     (quillenSyzygyToTerm E n).app F =
-      kernel.ι ((pullbackTwistAdjunction E n).counit.app ((quillenSyzygy E n).obj F)) := (rfl)
+      kernel.ι ((pullbackTwistAdjunction S E n).counit.app ((quillenSyzygy E n).obj F)) :=
+  NatTrans.kernelFunctorι_app _ _
 
 @[reassoc (attr := simp)]
 theorem quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app (n : ℕ) :
-    (quillenSyzygyToTerm E n).app F ≫ (quillenTermToSyzygy E n).app F = 0 :=
-  kernel.condition ((pullbackTwistAdjunction E n).counit.app ((quillenSyzygy E n).obj F))
+    (quillenSyzygyToTerm E n).app F ≫ (quillenTermToSyzygy E n).app F = 0 := by
+  rw [quillenSyzygyToTerm_app, quillenTermToSyzygy_app]
+  exact kernel.condition _
 
-instance mono_quillenSyzygyToTerm_app (n : ℕ) : Mono ((quillenSyzygyToTerm E n).app F) :=
-  inferInstanceAs
-    (Mono (kernel.ι ((pullbackTwistAdjunction E n).counit.app ((quillenSyzygy E n).obj F))))
+instance mono_quillenSyzygyToTerm_app (n : ℕ) : Mono ((quillenSyzygyToTerm E n).app F) := by
+  rw [quillenSyzygyToTerm_app]
+  exact equalizer.ι_mono
 
 /-- `Zₙ F` is the kernel of the evaluation `π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. -/
 def isLimitQuillenSyzygy (n : ℕ) : IsLimit (KernelFork.ofι _
     (quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E F n)) :=
-  kernelIsKernel ((pullbackTwistAdjunction E n).counit.app ((quillenSyzygy E n).obj F))
+  IsLimit.ofIsoLimit
+    (kernelIsKernel ((pullbackTwistAdjunction S E n).counit.app ((quillenSyzygy E n).obj F)))
+    (Fork.ext (Iso.refl _) ((Category.id_comp _).trans (quillenSyzygyToTerm_app E F n)))
 
 /-- The sequence `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F`. -/
 abbrev quillenShortComplex (n : ℕ) : ShortComplex (projectiveBundle S E).Modules :=
   .mk _ _ (quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E F n)
 
-/-- The sequence `0 ⟶ Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F` is exact, for every module `F`. -/
+/-- The sequence `Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F` is exact, for every module `F`. Its first map
+is a monomorphism (`mono_quillenSyzygyToTerm_app`). -/
 theorem exact_quillenShortComplex (n : ℕ) : (quillenShortComplex E F n).Exact :=
   ShortComplex.exact_of_f_is_kernel _ (isLimitQuillenSyzygy E F n)
 
@@ -296,6 +248,7 @@ theorem quillenAugmentation_app_f_zero :
 /-- The isomorphism `T₀ ≅ π_*`. -/
 def quillenCoefficientZeroIso :
     quillenCoefficient E 0 ≅ Scheme.Modules.pushforward (projection S E) :=
+  -- `quillenSyzygy E 0` is the identity functor and `((0 : ℕ) : ℤ)` is `0`, both by definition.
   Functor.isoWhiskerRight (tensorRightTwistingSheafZeroIso S E)
     (Scheme.Modules.pushforward (projection S E))
 
@@ -347,7 +300,7 @@ instance isQuasicoherent_quillenTerm_of_quillenCoefficient (n : ℕ)
   exact inferInstanceAs ((Scheme.Modules.pullback (projection S E)).obj
     ((quillenCoefficient E n).obj F) ⊗ (twistingSheaf S E (-n)).obj).IsQuasicoherent
 
-/-- If `F` is quasi-coherent, then so is `Zₙ₋₁ F`. -/
+/-- If `E` is of finite type and `F` is quasi-coherent, then `Zₙ₋₁ F` is quasi-coherent. -/
 instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
     ((quillenSyzygy E n).obj F).IsQuasicoherent := by
   induction n with
@@ -360,85 +313,6 @@ instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
 
 end Definition
 
-/-! ### The unit and the evaluation on quasi-coherent modules -/
-
-section Unit
-
-variable (E : FiniteLocallyFreeSheaf S)
-
-/-- The projection morphism `N ⊗ π_* 𝒪 ⟶ π_*(π^* N ⊗ 𝒪)` is an isomorphism for quasi-coherent
-`N`. -/
-private theorem isIso_tensorPushforwardHom_projection (N : S.Modules) [N.IsQuasicoherent] :
-    IsIso ((projection S E.obj).tensorPushforwardHom N (𝟙_ _)) := by
-  have : PreservesFiniteLimits (Scheme.Modules.pullback (projection S E.obj) ⋙
-      tensorRight (𝟙_ (projectiveBundle S E.obj).Modules)) :=
-    preservesFiniteLimits_of_natIso
-      (Functor.isoWhiskerLeft (Scheme.Modules.pullback (projection S E.obj))
-        (rightUnitorNatIso _)).symm
-  exact (projection S E.obj).isIso_tensorPushforwardHom_of_isQuasicoherent (𝟙_ _)
-    (fun q hq ↦ (isZero_higherDirectImage_twistingSheaf E hq (n := 0) fun x hx ↦ by
-      rw [hx]; push_cast; omega).of_iso (((projection S E.obj).higherDirectImage q).mapIso
-        ((SheafOfModules.isInvertible _).ι.mapIso (tensorUnitIsoTwistingSheafZero S E.obj)))) N
-
-/-- **The unit on quasi-coherent modules.** For a vector bundle `E` of any rank and a quasi-coherent
-module `N` on `S`, the unit `N ⟶ π_* π^* N` is an epimorphism. -/
-theorem epi_pullbackPushforwardAdjunction_unit_app_projection (N : S.Modules) [N.IsQuasicoherent] :
-    Epi ((pullbackPushforwardAdjunction (projection S E.obj)).unit.app N) :=
-  have := isIso_tensorPushforwardHom_projection E N
-  (projection S E.obj).epi_pullbackPushforwardAdjunction_unit_app_of_epi_tensorPushforwardHom N
-    (epi_unitToPushforwardObjUnit_projection E)
-
-/-- **The unit on quasi-coherent modules is an isomorphism** `N ≅ π_* π^* N`, if the rank of the
-vector bundle `E` is nowhere zero. -/
-theorem isIso_pullbackPushforwardAdjunction_unit_app_projection (hE : ∀ x, E.rank x ≠ 0)
-    (N : S.Modules) [N.IsQuasicoherent] :
-    IsIso ((pullbackPushforwardAdjunction (projection S E.obj)).unit.app N) :=
-  have := isIso_tensorPushforwardHom_projection E N
-  (projection S E.obj).isIso_pullbackPushforwardAdjunction_unit_app_of_isIso_tensorPushforwardHom N
-    (isIso_unitToPushforwardObjUnit_projection E hE)
-
-/-- For a quasi-coherent module `N` on `S`, the unit `N ⟶ π_*((π^* N ⊗ 𝒪(-n)) ⊗ 𝒪(n))` is an
-epimorphism. -/
-theorem epi_pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) [N.IsQuasicoherent] :
-    Epi ((pullbackTwistAdjunction E.obj n).unit.app N) := by
-  rw [pullbackTwistAdjunction_unit_app]
-  have h := epi_pullbackPushforwardAdjunction_unit_app_projection E N
-  exact epi_comp' h inferInstance
-
-/-- For quasi-coherent `F`, the functor `π_*(- ⊗ 𝒪(n))` maps the evaluation
-`π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` to an isomorphism. -/
-theorem isIso_map_pullbackTwistAdjunction_counit_app (n : ℤ)
-    (F : (projectiveBundle S E.obj).Modules) [F.IsQuasicoherent] :
-    IsIso ((tensorRight (twistingSheaf S E.obj n).obj ⋙
-      Scheme.Modules.pushforward (projection S E.obj)).map
-        ((pullbackTwistAdjunction E.obj n).counit.app F)) := by
-  have := (twistingSheaf S E.obj n).isQuasicoherent_obj
-  let N := (Scheme.Modules.pushforward (projection S E.obj)).obj
-    (F ⊗ (twistingSheaf S E.obj n).obj)
-  have := epi_pullbackTwistAdjunction_unit_app E n N
-  have h := (pullbackTwistAdjunction E.obj n).right_triangle_components F
-  have : IsSplitMono ((pullbackTwistAdjunction E.obj n).unit.app N) := ⟨⟨_, h⟩⟩
-  have : IsIso ((pullbackTwistAdjunction E.obj n).unit.app N) := isIso_of_epi_of_isSplitMono _
-  exact IsIso.of_isIso_fac_left (f := (pullbackTwistAdjunction E.obj n).unit.app N) h
-
-/-- The evaluation `π^* π_*(L ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ L` is an isomorphism for `L = π^* N ⊗ 𝒪(-n)` with
-`N` quasi-coherent. -/
-theorem isIso_pullbackTwistAdjunction_counit_app (n : ℤ) (N : S.Modules)
-    [N.IsQuasicoherent] :
-    IsIso ((pullbackTwistAdjunction E.obj n).counit.app
-      ((Scheme.Modules.pullback (projection S E.obj) ⋙
-        tensorRight (twistingSheaf S E.obj (-n)).obj).obj N)) := by
-  let L := Scheme.Modules.pullback (projection S E.obj) ⋙
-    tensorRight (twistingSheaf S E.obj (-n)).obj
-  have := epi_pullbackTwistAdjunction_unit_app E n N
-  have h := (pullbackTwistAdjunction E.obj n).left_triangle_components N
-  have : Epi (L.map ((pullbackTwistAdjunction E.obj n).unit.app N)) := inferInstance
-  have : IsSplitMono (L.map ((pullbackTwistAdjunction E.obj n).unit.app N)) := ⟨⟨_, h⟩⟩
-  have := isIso_of_epi_of_isSplitMono (L.map ((pullbackTwistAdjunction E.obj n).unit.app N))
-  exact IsIso.of_isIso_fac_left (f := L.map ((pullbackTwistAdjunction E.obj n).unit.app N)) h
-
-end Unit
-
 /-! ### The resolution of a regular sheaf -/
 
 section Regular
@@ -449,7 +323,7 @@ variable {E : FiniteLocallyFreeSheaf S} {F : (projectiveBundle S E.obj).Modules}
 /-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is an epimorphism for `F` quasi-coherent and
 `n`-regular. -/
 theorem epi_pullbackTwistAdjunction_counit_app {n : ℤ} (hF : isMumfordRegular E.obj n F) :
-    Epi ((pullbackTwistAdjunction E.obj n).counit.app F) := by
+    Epi ((pullbackTwistAdjunction S E.obj n).counit.app F) := by
   have := epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular hF le_rfl
   rw [pullbackTwistAdjunction_counit_app]
   exact epi_comp' ((tensorRight (twistingSheaf S E.obj (-n)).obj).map_epi _) inferInstance
@@ -459,11 +333,12 @@ theorem isZero_of_isMumfordRegular_of_isZero_pushforward {m : ℤ} (hF : isMumfo
     (h : IsZero ((Scheme.Modules.pushforward (projection S E.obj)).obj
       (F ⊗ (twistingSheaf S E.obj m).obj))) : IsZero F :=
   have := epi_pullbackTwistAdjunction_counit_app hF
-  IsZero.of_epi ((pullbackTwistAdjunction E.obj m).counit.app F)
+  IsZero.of_epi ((pullbackTwistAdjunction S E.obj m).counit.app F)
     ((Scheme.Modules.pullback (projection S E.obj) ⋙
       tensorRight (twistingSheaf S E.obj (-m)).obj).map_isZero h)
 
-/-- The `n`-th term `π^*(Tₙ F) ⊗ 𝒪(-n)` is `m`-regular for `n ≤ m`. -/
+/-- For `F` quasi-coherent, regular or not, the `n`-th term `π^*(Tₙ F) ⊗ 𝒪(-n)` is `m`-regular for
+`n ≤ m`. -/
 theorem isMumfordRegular_quillenTerm (n : ℕ) {m : ℤ} (hm : n ≤ m) :
     isMumfordRegular E.obj m ((quillenTerm E.obj n).obj F) :=
   isMumfordRegular_pullback_tensor_twistingSheaf E ((quillenCoefficient E.obj n).obj F) (by omega)
@@ -495,8 +370,7 @@ theorem isMumfordRegular_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) (n : �
     exact isMumfordRegular_add_one_X₁_of_shortExact (T := quillenShortComplex E.obj F n)
       (shortExact_quillenShortComplex_of_isMumfordRegular n ih)
       (isMumfordRegular_quillenTerm n (by omega)) ih
-      (@IsIso.epi_of_iso _ _ _ _ _
-        (isIso_map_pullbackTwistAdjunction_counit_app E n ((quillenSyzygy E.obj n).obj F)))
+      (isIso_map_pullbackTwistAdjunction_counit_app E n ((quillenSyzygy E.obj n).obj F)).epi_of_iso
 
 /-- **The short exact sequences of Quillen's resolution.** If `F` is quasi-coherent and `0`-regular,
 then `0 ⟶ Zₙ F ⟶ π^*(Tₙ F) ⊗ 𝒪(-n) ⟶ Zₙ₋₁ F ⟶ 0` is exact. -/
@@ -518,8 +392,8 @@ theorem quasiIso_quillenAugmentation (hF : isMumfordRegular E.obj 0 F) :
 
 /-- **Vanishing for the syzygies.** If `F` is quasi-coherent and `0`-regular, then
 `R^q π_*(Zₙ F ⊗ 𝒪(k)) = 0` for `k + q = n` with `q ≤ n`, including `q = 0`. -/
-theorem isZero_higherDirectImage_quillenSyzygy_tensor (hF : isMumfordRegular E.obj 0 F) {n q : ℕ}
-    {k : ℤ} (hk : k + q = n) (hq : q ≤ n) :
+theorem isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf
+    (hF : isMumfordRegular E.obj 0 F) {n q : ℕ} {k : ℤ} (hk : k + q = n) (hq : q ≤ n) :
     IsZero (((projection S E.obj).higherDirectImage q).obj
       ((quillenSyzygy E.obj (n + 1)).obj F ⊗ (twistingSheaf S E.obj k).obj)) := by
   let P := Scheme.Modules.pushforward (projection S E.obj)
@@ -560,10 +434,10 @@ theorem isZero_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) {n : ℕ}
     refine isZero_of_isMumfordRegular_of_isZero_pushforward (m := n)
       (isMumfordRegular_iff.2 fun q _ ↦ ?_)
       ((((projection S E.obj).higherDirectImageZeroIso).app _).isZero_iff.mp
-        (isZero_higherDirectImage_quillenSyzygy_tensor hF (by simp) (Nat.zero_le _)))
+        (isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf hF (by simp) (Nat.zero_le _)))
     have := (twistingSheaf S E.obj (n - q)).isQuasicoherent_obj
     rcases le_or_gt q n with h | h
-    · exact isZero_higherDirectImage_quillenSyzygy_tensor hF (by ring) h
+    · exact isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf hF (by ring) h
     · exact isZero_higherDirectImage_projection_of_rank_le E _ fun x ↦ (hn x).trans h
 
 /-- If `F` is quasi-coherent and `0`-regular and `E` has rank at most `n`, then `Tₙ F = 0`. -/
@@ -611,11 +485,13 @@ theorem shortExact_map_quillenSyzygy (hT : T.ShortExact) (h₁ : isMumfordRegula
           (Scheme.Modules.pullback (projection S E.obj) ⋙
             tensorRight (twistingSheaf S E.obj (-n)).obj)
     have := ih.mono_f
+    have w (F) := quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E.obj F n
     have : Epi (T.mapNatTrans (quillenTermToSyzygy E.obj n)).τ₁ :=
       (shortExact_quillenShortComplex h₁ n).epi_g
     exact hterm.of_isLimit_kernelFork ih.exact (T.mapNatTrans (quillenTermToSyzygy E.obj n))
-      (T.mapNatTrans (quillenSyzygyToTerm E.obj n)) (isLimitQuillenSyzygy E.obj T.X₁ n)
-      (isLimitQuillenSyzygy E.obj T.X₂ n) (isLimitQuillenSyzygy E.obj T.X₃ n)
+      (T.mapNatTrans (quillenSyzygyToTerm E.obj n))
+      (ShortComplex.hom_ext _ _ (w T.X₁) (w T.X₂) (w T.X₃))
+      (ShortComplex.isLimitMapNatTrans (fun F ↦ exact_quillenShortComplex E.obj F n) T _)
 
 /-- **Exactness of the coefficients.** The functor `Tₙ` maps a short exact sequence of modules, the
 first of which is quasi-coherent and `0`-regular, to a short exact sequence. -/
@@ -638,13 +514,14 @@ isomorphism. -/
 theorem isIso_quillenTermToSyzygy_zero_app_pullback :
     IsIso ((quillenTermToSyzygy E.obj 0).app
       ((Scheme.Modules.pullback (projection S E.obj)).obj N)) := by
-  have := isIso_pullbackTwistAdjunction_counit_app E 0 N
-  have e : (Scheme.Modules.pullback (projection S E.obj) ⋙
-      tensorRight (twistingSheaf S E.obj (-0)).obj).obj N ≅
-        (Scheme.Modules.pullback (projection S E.obj)).obj N :=
-    whiskerLeftIso _ (eqToIso (by rw [neg_zero])) ≪≫
-      (tensorRightTwistingSheafZeroIso S E.obj).app _
-  exact (NatTrans.isIso_app_iff_of_iso (pullbackTwistAdjunction E.obj 0).counit e).1 this
+  have := epi_pullbackTwistAdjunction_unit_app E 0 N
+  have e : (Scheme.Modules.pullback (projection S E.obj)).obj N ≅
+      (Scheme.Modules.pullback (projection S E.obj)).obj N ⊗ (twistingSheaf S E.obj (-0)).obj :=
+    (tensorRightTwistingSheafZeroIso S E.obj).symm.app _ ≪≫
+      whiskerLeftIso _ (eqToIso (by rw [neg_zero]))
+  rw [quillenTermToSyzygy_app]
+  -- `quillenSyzygy E.obj 0` is the identity functor and `((0 : ℕ) : ℤ)` is `0`, both by definition.
+  exact (pullbackTwistAdjunction S E.obj 0).isIso_counit_app_of_iso_of_epi_unit_app (A := N) e
 
 /-- For a quasi-coherent module `N` on `S`, the syzygies `Zₙ₋₁(π^* N)` vanish for `n ≠ 0`. -/
 theorem isZero_quillenSyzygy_pullback {n : ℕ} (hn : n ≠ 0) :

@@ -28,6 +28,8 @@ cokernel, it is a functor `C ⥤ CochainComplex C ℕ` on the nose.
 
 ## Main definitions
 
+* `CategoryTheory.NatTrans.kernelFunctor α`: the functor `X ↦ ker (α_X)` for a natural transformation
+  `α` between any two functors, with its inclusion `CategoryTheory.NatTrans.kernelFunctorι α`.
 * `CategoryTheory.NatTrans.cokernelFunctor ι`: the functor `X ↦ coker (ι_X)`.
 * `CategoryTheory.NatTrans.cosyzygyFunctor ι n`: its `n`-th iterate `X ↦ Zⁿ X`, the cosyzygies.
 * `CategoryTheory.NatTrans.resolution ι`: the complex `G X ⟶ G (Z¹ X) ⟶ G (Z² X) ⟶ ⋯`.
@@ -51,6 +53,41 @@ open CategoryTheory Limits
 namespace CategoryTheory.NatTrans
 
 variable {C : Type*} [Category* C]
+
+section Kernel
+
+variable {D : Type*} [Category* D] {F G : C ⥤ D}
+
+section
+
+variable [HasZeroMorphisms D] [HasKernels D] (α : F ⟶ G)
+
+/-- The functor `X ↦ ker (α_X : F X ⟶ G X)` for a natural transformation `α : F ⟶ G`. -/
+@[expose, simps, implicit_reducible]
+noncomputable def kernelFunctor : C ⥤ D where
+  obj X := kernel (α.app X)
+  map f := kernel.map (α.app _) (α.app _) (F.map f) (G.map f) (α.naturality f).symm
+
+/-- The kernel inclusions `ker (α_X) ⟶ F X`, as a natural transformation. -/
+noncomputable def kernelFunctorι : α.kernelFunctor ⟶ F where
+  app X := kernel.ι (α.app X)
+  naturality _ _ _ := kernel.lift_ι _ _ _
+
+@[simp]
+theorem kernelFunctorι_app (X : C) : α.kernelFunctorι.app X = kernel.ι (α.app X) :=
+  (rfl)
+
+end
+
+/-- Taking the kernels of a natural transformation out of an additive functor is additive. -/
+instance additive_kernelFunctor [Preadditive C] [Preadditive D] [HasKernels D] [F.Additive]
+    (α : F ⟶ G) : α.kernelFunctor.Additive where
+  map_add {X Y} f g := by
+    rw [← cancel_mono (kernel.ι (α.app Y))]
+    simp only [← α.kernelFunctorι_app, Preadditive.add_comp, α.kernelFunctorι.naturality,
+      Functor.map_add, Preadditive.comp_add]
+
+end Kernel
 
 section Construction
 
