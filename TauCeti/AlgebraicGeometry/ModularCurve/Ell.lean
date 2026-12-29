@@ -481,6 +481,11 @@ theorem negIso_hom_base (X : EllObj B) : X.negIso.hom.base = 𝟙 X.base :=
 theorem negIso_hom_total (X : EllObj B) : X.negIso.hom.total = X.curve.neg :=
   (rfl)
 
+/-- The negation automorphism composed with itself is the identity. -/
+@[reassoc (attr := simp)]
+theorem negIso_hom_comp_negIso_hom (X : EllObj B) : X.negIso.hom ≫ X.negIso.hom = 𝟙 X :=
+  hom_ext X.curve.neg_neg
+
 /-- The negation automorphism is its own inverse. -/
 @[simp]
 theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=

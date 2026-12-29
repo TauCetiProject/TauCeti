@@ -435,6 +435,7 @@ theorem yOneQuotientTopCoarseModuliData_classify_gammaOneToGammaZero (X : EllObj
   rw [← ofRepresentableBy_classify, ← map_yOneQuotientTopCoarseModuliData]
   exact (classify_map _ _ _ X α).symm
 
+omit [NeZero N] in
 include hN h4 in
 /-- **The coarse moduli scheme `Y₀(N)` of `[Γ₀(N)]` is a smooth relative curve** over a locally
 Noetherian scheme `B` with regular local rings on which `N ≥ 4` is invertible. The bound on `N` is
@@ -442,6 +443,7 @@ used to write it as a quotient of the fine moduli scheme `Y₁(N)`. -/
 theorem smoothOfRelativeDimension_one_structureMap_gammaZero [IsLocallyNoetherian B]
     [∀ b : B, IsRegularLocalRing (B.presheaf.stalk b)] (C : CoarseModuliData (gammaZero B N)) :
     SmoothOfRelativeDimension 1 C.structureMap := by
+  have : NeZero N := ⟨by lia⟩
   have : SmoothOfRelativeDimension 1 (yOneCoarseModuliData hN h4).structureMap := by
     rw [ofRepresentableBy_structureMap]
     exact EllObj.smoothOfRelativeDimension_one_yOne_structureMap B N hN h4

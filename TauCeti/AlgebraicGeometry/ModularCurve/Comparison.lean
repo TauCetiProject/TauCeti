@@ -270,11 +270,14 @@ theorem isRigid_gammaOne (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (hN4 : 4
     (gammaOne B N).IsRigid :=
   (isRigid_gammaOneNaive B N hN4).of_hom (gammaOneToGammaOneNaive B N hN)
 
+omit [NeZero N] in
 /-- **Where `N` is invertible, `(ℤ/Nℤ)ˣ` acts freely on `[Γ₁(N)]` by the diamond operators**: over a
 nonempty base, `aP = P` for a point `P` of exact order `N` only if `a = 1`. -/
 theorem actsFreely_gammaOneDiamond (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     ActsFreely (gammaOneDiamond B N) := by
-  refine actsFreely_iff.mpr fun X _ a α h ↦ Units.ext <| Multiplicative.ofAdd.injective <|
+  refine actsFreely_iff.mpr fun X ⟨x⟩ a α h ↦ ?_
+  have : NeZero N := ⟨fun h ↦ hN (X.structureMap x) (by simp [h])⟩
+  refine Units.ext <| Multiplicative.ofAdd.injective <|
     (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app _ α)).property.injective ?_
   replace h := congrArg (fun α ↦ (gammaOneEquiv X α).val) h
   rw [gammaOneDiamond_asIso_hom, gammaOneEquiv_gammaOneDiamondHom_app, ZMod.cast_eq_val,

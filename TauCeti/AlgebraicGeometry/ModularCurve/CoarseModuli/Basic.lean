@@ -198,6 +198,7 @@ noncomputable def ofIso {M : Scheme.{u}} (e : C.M ≅ M) : CoarseModuliData P wh
     C.injective_algClosed k s E E' α α' ((cancel_mono e.hom).mp h)
 
 /-- The morphism to a transported coarse moduli scheme induced by a morphism of moduli problems. -/
+@[simp]
 theorem map_ofIso {M : Scheme.{u}} (e : C'.M ≅ M) (φ : P ⟶ P') :
     C.map (C'.ofIso e) φ = C.map C' φ ≫ e.hom :=
   C.hom_ext fun X α ↦
