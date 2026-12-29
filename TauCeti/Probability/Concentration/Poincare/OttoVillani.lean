@@ -11,14 +11,16 @@ public import TauCeti.Analysis.PDE.HopfLax.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 
-import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.ParametricIntegral.Exponential
+import TauCeti.Analysis.Normed.Operator.QuadraticBound
 import TauCeti.Analysis.PDE.HopfLax.Integrable
 import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -37,8 +39,9 @@ Gentil and Ledoux. For a bounded continuous `g` let
 (`TauCeti.hopfLax`), a subsolution of `∂ₜ u + ‖∇u‖² / 4 = 0`. The logarithmic Sobolev inequality
 for `exp (t Q_t g / (2 C))` says that `t ↦ (1 / t) log ∫ exp (t Q_t g / (2 C)) dμ` is nonincreasing.
 Comparing time `2 C` with the limit `t → 0` gives the exponential bound
-`log ∫ exp (Q_{2C} g) dμ ≤ ∫ g dμ`, which is dual to the transport inequality by Kantorovich duality
-and the Donsker–Varadhan inequality.
+`log ∫ exp (Q_{2C} g) dμ ≤ ∫ g dμ`. That this bound is dual to the transport inequality, by
+Kantorovich duality and the Donsker–Varadhan inequality, is the characterization of Bobkov and
+Götze.
 
 The function `Q_t g` is in general not differentiable, and `μ` may charge the set where it is not.
 The logarithmic Sobolev inequality is therefore applied to the mollifications of `Q_t g` in space
@@ -50,7 +53,7 @@ absolutely continuous.
 * `MeasureTheory.Measure.LogSobolevInequality.antitoneOn_log_integral_exp_hopfLax_div`: the
   function `t ↦ (1 / t) log ∫ exp (t Q_t g / (2 C)) dμ` is nonincreasing on `t > 0`.
 * `MeasureTheory.Measure.LogSobolevInequality.log_integral_exp_hopfLax_le`: the dual form
-  `log ∫ exp (Q_{2C} g) dμ ≤ ∫ g dμ` of the transport inequality.
+  `log ∫ exp (Q_{2C} g) dμ ≤ ∫ g dμ` of the transport inequality, after Bobkov and Götze.
 * `MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv`: the Otto–Villani
   theorem.
 
@@ -58,6 +61,8 @@ absolutely continuous.
 
 * F. Otto and C. Villani, *Generalization of an inequality by Talagrand and links with the
   logarithmic Sobolev inequality*, J. Funct. Anal. 173 (2000), 361–400.
+* S. G. Bobkov and F. Götze, *Exponential integrability and transportation cost related to
+  logarithmic Sobolev inequalities*, J. Funct. Anal. 163 (1999), 1–28.
 * S. G. Bobkov, I. Gentil and M. Ledoux, *Hypercontractivity of Hamilton–Jacobi equations*,
   J. Math. Pures Appl. 80 (2001), 669–696.
 * N. Gozlan and C. Léonard, *Transport inequalities. A survey*, arXiv:1003.3852v1, Theorem 8.12.
@@ -72,25 +77,6 @@ namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The convex conjugate of `‖·‖ ^ 2` is `‖·‖ ^ 2 / 4`, as a bound: an affine function below
-`‖·‖ ^ 2` with slope `D` has constant term at most `-‖D‖ ^ 2 / 4`. -/
-private theorem add_sq_opNorm_div_four_nonpos {D : E →L[ℝ] ℝ} {a : ℝ}
-    (h : ∀ w, a + D w ≤ ‖w‖ ^ 2) : a + ‖D‖ ^ 2 / 4 ≤ 0 := by
-  have ha : a ≤ 0 := by simpa using h 0
-  have hD : ‖D‖ ≤ 2 * √(-a) := by
-    refine D.opNorm_le_bound (by positivity) fun w ↦ ?_
-    have hdisc := discrim_le_zero (a := ‖w‖ ^ 2) (b := -D w) (c := -a) fun r ↦ by
-      have := h (r • w)
-      rw [map_smul, smul_eq_mul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at this
-      linarith
-    refine abs_le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, mul_pow, sq_sqrt (neg_nonneg.2 ha)]
-    rw [discrim] at hdisc
-    linarith
-  have hsq := pow_le_pow_left₀ (norm_nonneg D) hD 2
-  rw [mul_pow, sq_sqrt (neg_nonneg.2 ha)] at hsq
-  linarith
-
 section Smooth
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {U : ℝ × E → ℝ} {M M' : ℝ}
@@ -100,8 +86,8 @@ omit [NormedSpace ℝ E] in
 private theorem integrable_exp_mul_slice [IsFiniteMeasure μ]
     (hU : Continuous U) (hUM : ∀ q, |U q| ≤ M) (r t : ℝ) :
     Integrable (fun x ↦ exp (r * U (t, x))) μ :=
-  integrable_exp_mul_of_mem_Icc (by fun_prop : Continuous _).aemeasurable
-    (.of_forall fun x ↦ abs_le.1 (hUM (t, x)))
+  (BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ U (t, x)) (by fun_prop) M
+    fun x ↦ hUM (t, x)).integrable_exp_mul r
 
 /-- Differentiation in time of the exponential integral `∫ exp (c t U (t, x)) dμ` of a bounded
 smooth function `U` with bounded derivative, with the integrability of the derivative. -/
@@ -113,37 +99,33 @@ private theorem hasDerivAt_integral_exp_mul [IsFiniteMeasure μ]
       (∫ x, exp (c * t * U (t, x)) * (c * U (t, x) + c * t * fderiv ℝ U (t, x) (1, 0)) ∂μ) t := by
   have hUc : Continuous U := hU.continuous
   have hDUc : Continuous (fderiv ℝ U) := hU.continuous_fderiv (by simp)
-  set A := |c| * (|t| + 1)
-  refine hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun s x ↦ exp (c * s * U (s, x)) *
-      (c * U (s, x) + c * s * fderiv ℝ U (s, x) (1, 0)))
-    (bound := fun _ ↦ exp (A * M) * (|c| * M + A * M')) (Metric.ball_mem_nhds t one_pos)
+  have hA {s : ℝ} (hs : s ∈ Metric.ball t 1) : |c * s| ≤ |c| * (|t| + 1) := by
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg c)
+    rw [Metric.mem_ball, Real.dist_eq] at hs
+    linarith [abs_sub_abs_le_abs_sub s t]
+  refine hasDerivAt_integral_exp (V := fun s x ↦ c * s * U (s, x))
+    (V' := fun s x ↦ c * U (s, x) + c * s * fderiv ℝ U (s, x) (1, 0))
+    (M := |c| * (|t| + 1) * M) (M' := |c| * M + |c| * (|t| + 1) * M')
+    (Metric.ball_mem_nhds t one_pos)
     (.of_forall fun s ↦ (by fun_prop : Continuous _).aestronglyMeasurable)
-    (integrable_exp_mul_slice hUc hUM _ t)
     (by fun_prop : Continuous _).aestronglyMeasurable (.of_forall fun x s hs ↦ ?_)
-    (integrable_const _) (.of_forall fun x s _ ↦ ?_)
-  · have hs' : |c * s| ≤ A := by
-      rw [abs_mul]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg c)
-      rw [Metric.mem_ball, Real.dist_eq] at hs
-      linarith [abs_sub_abs_le_abs_sub s t]
-    have hD : |fderiv ℝ U (s, x) (1, 0)| ≤ M' :=
+    (.of_forall fun x s hs ↦ ?_) (.of_forall fun x s _ ↦ ?_)
+  · refine (le_abs_self _).trans ?_
+    rw [abs_mul]
+    exact mul_le_mul (hA hs) (hUM _) (abs_nonneg _) (by positivity)
+  · have hD : |fderiv ℝ U (s, x) (1, 0)| ≤ M' :=
       ((fderiv ℝ U (s, x)).le_opNorm _).trans (by simpa [Prod.norm_def] using hDU (s, x))
-    rw [norm_mul, norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
-    refine mul_le_mul (exp_le_exp.2 ?_) ?_ (abs_nonneg _) (exp_pos _).le
-    · refine (le_abs_self _).trans ?_
-      rw [abs_mul]
-      exact mul_le_mul hs' (hUM _) (abs_nonneg _) (by positivity)
-    · refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_mul]
-        gcongr
-        exact hUM _
-      · rw [abs_mul]
-        exact mul_le_mul hs' hD (abs_nonneg _) (by positivity)
+    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [abs_mul]
+      gcongr
+      exact hUM _
+    · rw [abs_mul]
+      exact mul_le_mul (hA hs) hD (abs_nonneg _) (by positivity)
   · have h1 : HasDerivAt (fun r : ℝ ↦ U (r, x)) (fderiv ℝ U (s, x) (1, 0)) s :=
       ((hU.differentiable (by simp) (s, x)).hasFDerivAt.comp_hasDerivAt s
         ((hasDerivAt_id s).prodMk (hasDerivAt_const s x)))
-    simpa using ((((hasDerivAt_id s).const_mul c).mul h1).exp)
+    simpa using ((hasDerivAt_id s).const_mul c).fun_mul h1
 
 /-- The logarithmic Sobolev inequality for `exp (t U (t, ·) / (2 C))`, where `U` is a subsolution of
 `∂ₜ U + ‖∇U‖² / 4 = 0` at time `t`. The integral on the left is the derivative at `t` of the
@@ -186,9 +168,10 @@ private theorem LogSobolevInequality.mul_integral_le_mul_log [IsFiniteMeasure μ
   have hpt (x : E) : t * (exp (c * t * U (t, x)) *
       (c * U (t, x) + c * t * fderiv ℝ U (t, x) (1, 0))) ≤
         G x * exp (G x) - C / 2 * (‖fderiv ℝ G x‖ ^ 2 * exp (G x)) := by
-    have hD := add_sq_opNorm_div_four_nonpos (D := D x) (a := fderiv ℝ U (t, x) (1, 0)) fun w ↦ by
-      have := hsub x w
-      rwa [show ((1 : ℝ), w) = (1, 0) + (0, w) by simp, map_add] at this
+    have hD : fderiv ℝ U (t, x) (1, 0) + ‖D x‖ ^ 2 / 4 ≤ 0 :=
+        forall_add_apply_le_norm_sq_iff.1 fun w ↦ by
+        have := hsub x w
+        rwa [show ((1 : ℝ), w) = (1, 0) + (0, w) by simp, map_add] at this
     have hcC : C / 2 * c ^ 2 = c / 4 := by
       rw [hc]
       field_simp
@@ -208,7 +191,7 @@ private theorem LogSobolevInequality.mul_integral_le_mul_log [IsFiniteMeasure μ
 smooth subsolution of `∂ₜ U + ‖∇U‖² / 4 = 0` with bounded derivative, then
 `t ↦ (1 / t) log ∫ exp (t U (t, x) / (2 C)) dμ` is nonincreasing. -/
 private theorem LogSobolevInequality.antitoneOn_log_integral_exp_div_of_fderiv_le
-    [IsProbabilityMeasure μ] {C : ℝ} (h : LogSobolevInequality μ C) (hC : 0 < C)
+    [IsFiniteMeasure μ] [NeZero μ] {C : ℝ} (h : LogSobolevInequality μ C) (hC : 0 < C)
     (hU : ContDiff ℝ ∞ U) (hUM : ∀ q, |U q| ≤ M) (hDU : ∀ q, ‖fderiv ℝ U q‖ ≤ M')
     {a b : ℝ} (ha : 0 < a) (hsub : ∀ t ∈ Ioo a b, ∀ x w, fderiv ℝ U (t, x) (1, w) ≤ ‖w‖ ^ 2) :
     AntitoneOn (fun t ↦ log (∫ x, exp ((2 * C)⁻¹ * t * U (t, x)) ∂μ) / t) (Icc a b) := by
@@ -237,32 +220,26 @@ end Smooth
 section HopfLax
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  [IsProbabilityMeasure μ] {C : ℝ}
+  {C : ℝ}
 
 /-- The monotonicity behind the Otto–Villani theorem for a bounded continuous subsolution `u` in
 difference form. No differentiability of `u` is assumed: the logarithmic Sobolev inequality is
 applied to its space-time mollifications. -/
 private theorem LogSobolevInequality.log_integral_exp_div_le_of_add_smul_le
-    (h : LogSobolevInequality μ C) (hC : 0 < C) {u : ℝ × E → ℝ} {M : ℝ} (huc : Continuous u)
-    (huM : ∀ q, ‖u q‖ ≤ M) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
+    [IsFiniteMeasure μ] [NeZero μ] (h : LogSobolevInequality μ C) (hC : 0 < C) {u : ℝ × E → ℝ}
+    {M : ℝ} (huc : Continuous u) (huM : ∀ q, ‖u q‖ ≤ M) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
     (hsub : ∀ q : ℝ × E, a / 2 < q.1 → ∀ δ > 0, ∀ w, u (q + δ • (1, w)) ≤ u q + δ * ‖w‖ ^ 2) :
     log (∫ x, exp ((2 * C)⁻¹ * b * u (b, x)) ∂μ) / b ≤
       log (∫ x, exp ((2 * C)⁻¹ * a * u (a, x)) ∂μ) / a := by
-  -- Mollify `u` in space and time by normalized bumps of radius `a / 2 / (n + 2) < a / 2`.
+  -- Mollify `u` in space and time by normalized bumps of radius at most `a / 4 < a / 2`.
   let m : Measure (ℝ × E) := Measure.addHaar
   have hloc : LocallyIntegrable u m := huc.locallyIntegrable
-  let β (n : ℕ) : ContDiffBump (0 : ℝ × E) :=
-    ⟨a / 2 / (n + 2) / 2, a / 2 / (n + 2), by positivity, half_lt_self (by positivity)⟩
-  have hβ : Tendsto (fun n ↦ (β n).rOut) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  let β (n : ℕ) : ContDiffBump (0 : ℝ × E) := .shrinking (half_pos (half_pos ha)) n
   have hβs (n : ℕ) : (β n).rOut < a / 2 :=
-    div_lt_self (half_pos ha) (by linarith [n.cast_nonneg (α := ℝ)])
+    (ContDiffBump.rOut_shrinking_le _ n).trans_lt (half_lt_self (half_pos ha))
   let U (n : ℕ) : ℝ × E → ℝ := (β n).normed m ⋆[lsmul ℝ ℝ, m] u
-  have hU (n : ℕ) : ContDiff ℝ ∞ (U n) :=
-    (β n).hasCompactSupport_normed.contDiff_convolution_left _ (β n).contDiff_normed hloc
-  have hUM (n : ℕ) (q : ℝ × E) : |U n q| ≤ M :=
-    norm_convolution_lsmul_le_of_forall_norm_le (β n).support_normed_eq.subset (β n).nonneg_normed
-      (β n).integral_normed fun q _ ↦ huM q
+  have hU (n : ℕ) : ContDiff ℝ ∞ (U n) := (β n).contDiff_normed_convolution hloc
+  have hUM (n : ℕ) (q : ℝ × E) : |U n q| ≤ M := (β n).norm_normed_convolution_le (.of_forall huM) q
   -- Each mollification is a smooth subsolution, so its exponential integrals are monotone.
   have hanti (n : ℕ) := h.antitoneOn_log_integral_exp_div_of_fderiv_le hC (hU n) (hUM n)
     ((β n).hasCompactSupport_normed.norm_fderiv_convolution_left_le (β n).contDiff_normed hloc huM)
@@ -286,21 +263,25 @@ private theorem LogSobolevInequality.log_integral_exp_div_le_of_add_smul_le
     · rw [norm_of_nonneg (exp_pos _).le]
       gcongr
       exact (le_abs_self _).trans (hUM n _)
-    · exact ((ContDiffBump.convolution_tendsto_right_of_continuous hβ huc (r, x)).const_mul _).rexp
+    · exact ((ContDiffBump.convolution_tendsto_right_of_continuous
+        (ContDiffBump.tendsto_rOut_shrinking _) huc (r, x)).const_mul _).rexp
   exact le_of_tendsto_of_tendsto' (hlim (ha.trans_le hab)) (hlim ha) fun n ↦
     hanti n (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab
 
-/-- **Monotonicity along the Hopf–Lax evolution.** Let `μ` satisfy the logarithmic Sobolev
-inequality with constant `C > 0`, let `g` be bounded and continuous, and let
+/-- **Monotonicity along the Hopf–Lax evolution.** Let the finite measure `μ` satisfy the
+logarithmic Sobolev inequality with constant `C > 0`, let `g` be bounded and continuous, and let
 `Q_t g x = inf_y (g y + ‖x - y‖² / t)` be its Hopf–Lax evolution. Then
 `t ↦ (1 / t) log ∫ exp (t Q_t g / (2 C)) dμ` is nonincreasing on `t > 0`. -/
-theorem LogSobolevInequality.antitoneOn_log_integral_exp_hopfLax_div
+theorem LogSobolevInequality.antitoneOn_log_integral_exp_hopfLax_div [IsFiniteMeasure μ]
     (h : LogSobolevInequality μ C) (hC : 0 < C) (g : E →ᵇ ℝ) :
     AntitoneOn (fun t ↦ log (∫ x, exp ((2 * C)⁻¹ * t * hopfLax (‖·‖ ^ (2 : ℝ)) g t x) ∂μ) / t)
       (Ioi 0) := by
+  -- For `μ = 0` the function is constantly zero.
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp [antitoneOn_const]
   intro s (hs : 0 < s) t _ hst
   have hgM (x : E) : |g x| ≤ ‖g‖ := g.norm_coe_le_norm x
-  have hgb : BddBelow (range g) := ⟨-‖g‖, forall_mem_range.2 fun x ↦ (abs_le.1 (hgM x)).1⟩
+  have hgb : BddBelow (range g) := g.isBounded_range.bddBelow
   -- Freezing the time below `s / 2` extends the evolution to a bounded continuous function `u`.
   set u : ℝ × E → ℝ := fun q ↦ hopfLax (‖·‖ ^ (2 : ℝ)) g (max q.1 (s / 2)) q.2
   have huc : Continuous u :=
@@ -317,8 +298,11 @@ theorem LogSobolevInequality.antitoneOn_log_integral_exp_hopfLax_div
     simpa [u, max_eq_left hq.le, max_eq_left (by linarith : s / 2 ≤ q.1 + δ)] using this
   simpa only [hu hst, hu le_rfl] using key
 
-/-- **The dual form of the Otto–Villani theorem.** If `μ` satisfies the logarithmic Sobolev
-inequality with constant `C > 0` and `g` is bounded and continuous, then
+variable [IsProbabilityMeasure μ]
+
+/-- **The dual form of the Otto–Villani theorem**, in the sense of Bobkov and Götze. If `μ`
+satisfies the logarithmic Sobolev inequality with constant `C > 0` and `g` is bounded and
+continuous, then
 `log ∫ exp (Q g) dμ ≤ ∫ g dμ`, where `Q g x = inf_y (g y + ‖x - y‖² / (2 C))` is the Hopf–Lax
 evolution of `g` at time `2 C`. -/
 theorem LogSobolevInequality.log_integral_exp_hopfLax_le
@@ -326,21 +310,13 @@ theorem LogSobolevInequality.log_integral_exp_hopfLax_le
     log (∫ x, exp (hopfLax (‖·‖ ^ (2 : ℝ)) g (2 * C) x) ∂μ) ≤ ∫ x, g x ∂μ := by
   have h2C : 0 < 2 * C := by positivity
   have hgM (x : E) : |g x| ≤ ‖g‖ := g.norm_coe_le_norm x
-  have hgb : BddBelow (range g) := ⟨-‖g‖, forall_mem_range.2 fun x ↦ (abs_le.1 (hgM x)).1⟩
-  have hexpSet : integrableExpSet g μ = univ :=
-    integrableExpSet_eq_univ_of_mem_Icc g.continuous.aemeasurable
-      (.of_forall fun x ↦ abs_le.1 (hgM x))
-  -- The slope of the cumulant generating function of `g` at `0` is the mean of `g`.
-  have hcgf : HasDerivAt (cgf g μ) (∫ x, g x ∂μ) 0 := by
-    have h0 : (0 : ℝ) ∈ interior (integrableExpSet g μ) := by simp [hexpSet]
-    simpa [deriv_cgf_zero h0] using (analyticAt_cgf h0).differentiableAt.hasDerivAt
-  have hslope : Tendsto (fun t ↦ cgf g μ ((2 * C)⁻¹ * t) / t) (𝓝[>] 0)
-      (𝓝 ((2 * C)⁻¹ * ∫ x, g x ∂μ)) := by
-    have hd : HasDerivAt (fun t ↦ cgf g μ ((2 * C)⁻¹ * t)) ((2 * C)⁻¹ * ∫ x, g x ∂μ) 0 := by
-      have := HasDerivAt.comp (0 : ℝ) (h₂ := cgf g μ) (by simpa using hcgf)
-        ((hasDerivAt_id (0 : ℝ)).const_mul (2 * C)⁻¹)
-      simpa [mul_comm, Function.comp_def] using this
-    simpa [div_eq_inv_mul] using hd.tendsto_slope_zero_right
+  have hgb : BddBelow (range g) := g.isBounded_range.bddBelow
+  -- The slope at `0` of the cumulant generating function of `g / (2 C)` is its mean.
+  set f : E →ᵇ ℝ := (2 * C)⁻¹ • g
+  have hf (x : E) : f x = (2 * C)⁻¹ * g x := rfl
+  have hslope : Tendsto (fun t ↦ cgf f μ t / t) (𝓝[>] 0) (𝓝 ((2 * C)⁻¹ * ∫ x, g x ∂μ)) := by
+    simpa only [hf, integral_const_mul] using
+      tendsto_cgf_div_nhdsGT_zero (f.integrable μ) one_pos (f.integrable_exp_mul 1)
   -- Compare time `2 C` with small times, at which `Q_t g ≤ g`.
   have key : log (∫ x, exp (hopfLax (‖·‖ ^ (2 : ℝ)) g (2 * C) x) ∂μ) / (2 * C) ≤
       (2 * C)⁻¹ * ∫ x, g x ∂μ := by
@@ -356,23 +332,14 @@ theorem LogSobolevInequality.log_integral_exp_hopfLax_le
     have hQ := integrable_exp_mul_of_mem_Icc (t := (2 * C)⁻¹ * t)
       (integrable_hopfLax_norm_rpow two_pos hgM ht.1 μ).aemeasurable
       (.of_forall fun x ↦ abs_le.1 (abs_hopfLax_norm_rpow_le two_ne_zero hgM ht.1.le x))
-    refine log_le_log (integral_exp_pos hQ) (integral_mono hQ ?_ fun x ↦ ?_)
-    · exact hexpSet.symm.subset (mem_univ ((2 * C)⁻¹ * t))
-    · dsimp only
-      gcongr
-      exact hopfLax_norm_rpow_le_self two_ne_zero hgb ht.1.le x
+    rw [cgf, mgf]
+    refine log_le_log (integral_exp_pos hQ) (integral_mono hQ (f.integrable_exp_mul t) fun x ↦ ?_)
+    dsimp only
+    rw [hf, mul_left_comm, ← mul_assoc]
+    gcongr
+    exact hopfLax_norm_rpow_le_self two_ne_zero hgb ht.1.le x
   rw [div_eq_inv_mul] at key
   exact le_of_mul_le_mul_left key (inv_pos.2 h2C)
-
-omit [FiniteDimensional ℝ E] [NormedSpace ℝ E] in
-/-- The exponential of a multiple of a bounded continuous function is integrable. -/
-private theorem integrable_exp_div_boundedContinuous (φ : E →ᵇ ℝ) (r : ℝ) :
-    Integrable (fun y ↦ exp (φ y / r)) μ :=
-  integrable_exp_of_ae_abs_le (φ.continuous.div_const r).aemeasurable (C := ‖φ‖ / |r|)
-    (.of_forall fun y ↦ by
-      rw [abs_div]
-      gcongr
-      exact φ.norm_coe_le_norm y)
 
 /-- The dual form of the Otto–Villani theorem for a pair `(φ, ψ)` of bounded continuous potentials
 feasible for the quadratic cost. -/
@@ -389,7 +356,8 @@ private theorem LogSobolevInequality.log_integral_exp_div_le_of_add_le
   have hφ (y : E) : φ y / (2 * C) ≤ hopfLax (‖·‖ ^ (2 : ℝ)) g (2 * C) y := by
     simpa only [hg, show (2 : ℝ) - 1 = 1 by norm_num, rpow_one] using
       le_hopfLax_norm_rpow_neg_div (φ := ψ) h2C hφψ y
-  have hexp := integrable_exp_div_boundedContinuous (μ := μ) φ (2 * C)
+  have hexp : Integrable (fun y ↦ exp (φ y / (2 * C))) μ := by
+    simpa only [div_eq_inv_mul] using φ.integrable_exp_mul (2 * C)⁻¹
   have hexpQ : Integrable (fun y ↦ exp (hopfLax (‖·‖ ^ (2 : ℝ)) g (2 * C) y)) μ :=
     integrable_exp_of_ae_abs_le
       (integrable_hopfLax_norm_rpow two_pos g.norm_coe_le_norm h2C μ).aemeasurable
@@ -424,8 +392,8 @@ theorem LogSobolevInequality.wassersteinEDist_sq_le_klDiv
     have hxy := hfeas.ofReal_add_le y x
     rwa [edist_comm, eDist_eq_eNorm_sub, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg
       (norm_nonneg _) zero_le_two, ENNReal.ofReal_le_ofReal_iff (by positivity), add_comm] at hxy
-  have hexp : Integrable (fun y ↦ exp (φ y / (2 * C))) μ :=
-    integrable_exp_div_boundedContinuous φ (2 * C)
+  have hexp : Integrable (fun y ↦ exp (φ y / (2 * C))) μ := by
+    simpa only [div_eq_inv_mul] using φ.integrable_exp_mul (2 * C)⁻¹
   have hlog := h.log_integral_exp_div_le_of_add_le hC φ ψ hφψ
   -- The Donsker–Varadhan inequality for `φ / (2 C)`.
   calc ENNReal.ofReal (kantorovichDualValue ν μ φ ψ)

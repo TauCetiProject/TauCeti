@@ -111,7 +111,7 @@ theorem LogSobolevInequality.apply {μ : Measure E} {C : ℝ} (h : LogSobolevIne
 /-- **The logarithmic Sobolev inequality for exponentials.** Applied to `exp (G / 2)`, the
 inequality bounds the entropy of `exp G` by the energy of `G` weighted by `exp G`:
 `Ent_μ(exp G) ≤ (C / 2) ∫ ‖∇G‖² exp G dμ`. -/
-theorem LogSobolevInequality.entropy_exp_le [OpensMeasurableSpace E] {μ : Measure E} {C : ℝ}
+theorem LogSobolevInequality.entropy_exp_le {μ : Measure E} {C : ℝ}
     (h : LogSobolevInequality μ C) {G : E → ℝ}
     (hG : ContDiff ℝ ∞ G) (hexp : Integrable (fun x ↦ Real.exp (G x)) μ)
     (hGexp : Integrable (fun x ↦ G x * Real.exp (G x)) μ)
@@ -127,11 +127,15 @@ theorem LogSobolevInequality.entropy_exp_le [OpensMeasurableSpace E] {μ : Measu
       norm_smul, mul_pow, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le, hu2]
     norm_num
     ring
-  have key := h.apply u hu ((memLp_two_iff_integrable_sq_norm ?_).2 ?_) ?_ ?_
+  -- The squared gradient norm is integrable by hypothesis, so its square root is measurable.
+  have hduint : Integrable (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) μ := by
+    simpa only [hdu] using hdG.const_mul 4⁻¹
+  have hdum : AEStronglyMeasurable (fun x ↦ ‖fderiv ℝ u x‖) μ := by
+    simpa only [Real.sqrt_sq (norm_nonneg _)] using hduint.aemeasurable.sqrt.aestronglyMeasurable
+  have key := h.apply u hu ((memLp_two_iff_integrable_sq_norm hdum).2 ?_) ?_ ?_
   · simp only [hu2, hdu, integral_const_mul] at key
     linarith
-  · exact (hu.continuous_fderiv (by simp)).norm.aestronglyMeasurable
-  · simpa only [norm_norm, hdu] using hdG.const_mul 4⁻¹
+  · simpa only [norm_norm] using hduint
   · simpa only [hu2] using hexp
   · simpa only [hu2, Real.log_exp, mul_comm] using hGexp
 

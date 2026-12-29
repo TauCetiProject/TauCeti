@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 
@@ -23,6 +24,9 @@ continuous ones in a distributional identity tested against a compactly supporte
 Integration against `w` is then a continuous linear functional `u ↦ ∫ w • u ∂μ` on
 `α →ᵇ F` (`BoundedContinuousFunction.integralSMulCLM`), of norm at most `∫ ‖w‖ ∂μ`
 (`BoundedContinuousFunction.norm_integralSMulCLM_le`).
+
+Against a finite measure, the exponential of any multiple of a real bounded continuous function is
+integrable (`BoundedContinuousFunction.integrable_exp_mul`).
 
 More generally, a continuous bilinear pairing `B` with an integrable vector-valued weight defines
 `ContinuousLinearMap.boundedContinuousFunctionIntegralCLM`, with norm at most `‖B‖ * ∫ ‖w‖`.
@@ -49,6 +53,17 @@ theorem _root_.BoundedContinuousFunction.integrable_smul (u : α →ᵇ F) (hw :
     Integrable (fun x ↦ w x • u x) μ :=
   hw.smul_of_top_left (memLp_top_of_bound u.continuous.aestronglyMeasurable ‖u‖
     (ae_of_all _ u.norm_coe_le_norm))
+
+/-- The exponential of any multiple of a real bounded continuous function is integrable against a
+finite measure. -/
+theorem _root_.BoundedContinuousFunction.integrable_exp_mul [IsFiniteMeasure μ] (g : α →ᵇ ℝ)
+    (r : ℝ) : Integrable (fun x ↦ Real.exp (r * g x)) μ :=
+  .of_bound (by fun_prop : Continuous _).aestronglyMeasurable (Real.exp (|r| * ‖g‖))
+    (.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (g.norm_coe_le_norm x) (abs_nonneg r))
 
 variable [NormedSpace ℝ F]
 
