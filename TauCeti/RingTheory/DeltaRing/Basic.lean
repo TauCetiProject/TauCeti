@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Module.Rat
@@ -52,6 +53,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 * `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
   `TauCeti.DeltaRing.addCorrection`.
+* `TauCeti.DeltaRing.addCorrection_mem_graded`: the step of a multiplicative filtration that
+  contains `addCorrection p x y`, for given steps containing `x` and `y`.
 * `TauCeti.DeltaRing.delta_sub_mem_iff`: for `x - y ∈ I`, `δ (x - y) ∈ I` if and only if
   `δ x - δ y ∈ I`; `TauCeti.AddPDerivation.map_sub_mem_iff` is the version for additive
   `p`-derivations.
@@ -321,6 +324,27 @@ theorem addCorrection_mem_of_mem_left {I : Ideal A} {x : A} (y : A) (hx : x ∈ 
   rw [addCorrection_def]
   refine I.neg_mem (I.sum_mem fun i hi => ?_)
   exact I.mul_mem_right _ (I.mul_mem_right _ (I.pow_mem_of_mem hx i (Finset.mem_Ioo.mp hi).1))
+
+/-- Let `F` be a multiplicative family of additive subgroups of `A`, for instance an increasing or
+decreasing filtration. If `x ∈ F a` and `y ∈ F a ∩ F b`, then `addCorrection p x y` lies in
+`F ((p - 1) • a + b)`: each of its monomials is a product of `p - 1` factors in `F a`, each equal to
+`x` or `y`, and a last factor `y` in `F b`. In an increasing filtration `y ∈ F a` follows from
+`y ∈ F b` if `b ≤ a`, in a decreasing one if `a ≤ b`. -/
+theorem addCorrection_mem_graded {ι σ : Type*} [AddMonoid ι] [SetLike σ A] [AddSubgroupClass σ A]
+    {F : ι → σ} [SetLike.GradedMul F] {a b : ι} {x y : A} (hx : x ∈ F a) (hya : y ∈ F a)
+    (hyb : y ∈ F b) : addCorrection p x y ∈ F ((p - 1) • a + b) := by
+  have h {c : ι} {z w : A} (hz : z ∈ F a) (hw : w ∈ F c) (n : ℕ) : z ^ n * w ∈ F (n • a + c) := by
+    induction n with
+    | zero => simpa using hw
+    | succ n ih =>
+      rw [pow_succ', succ_nsmul', mul_assoc, add_assoc]
+      exact SetLike.mul_mem_graded hz ih
+  rw [addCorrection_def]
+  refine neg_mem (sum_mem fun i hi => ?_)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_Ioo.mp hi).2
+  have hk : i + k + 1 - i = k + 1 := by omega
+  rw [← nsmul_eq_mul', hk, Nat.add_sub_cancel, pow_succ, add_nsmul, add_assoc]
+  exact nsmul_mem (h hx (h hya hyb k) i) _
 
 end DeltaRing
 

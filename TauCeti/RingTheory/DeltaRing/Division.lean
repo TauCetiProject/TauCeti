@@ -59,7 +59,7 @@ as `A{x / d}`.
   relation.
 * `TauCeti.DeltaRing.iterate_delta_pow_eq`: the formula for `(δᵘ x) ^ p` if `d x = r`.
 * `TauCeti.DeltaRing.divRemainder_eq_zero`: `R_u = 0` if `δ r = 0`.
-* `TauCeti.DeltaRing.equivMvPolynomial_divRemainder_mem`,
+* `TauCeti.DeltaRing.equivMvPolynomial_divRemainder_mem_weightFiltrationLT`,
   `TauCeti.DeltaRing.degreeOf_divRemainder_lt`: the bounds on the weight and on the last exponent of
   `R_u`.
 * `TauCeti.DeltaRing.adjoin_range_iterate_delta_eq_span`: if `d x_s ∈ A` for all `s`, the
@@ -358,7 +358,8 @@ variable [hp : Fact p.Prime]
 
 /-- In the free `δ`-algebra give `x_{t,n}` the weight `p ^ n`. For `x = x_{s,0}` and `r ∈ A`, all
 monomials of `R_u` have weight less than `p ^ (u + 1)`, the weight of `x_{s,u} ^ p`. -/
-theorem equivMvPolynomial_divRemainder_mem (d r : A) {S : Type*} (s : S) (u : ℕ) :
+theorem equivMvPolynomial_divRemainder_mem_weightFiltrationLT (d r : A) {S : Type*} (s : S)
+    (u : ℕ) :
     FreeDeltaAlgebra.equivMvPolynomial p A S
         (divRemainder p d (.X s 0) (algebraMap A (FreeDeltaAlgebra p A S) r) u) ∈
       weightFiltrationLT A (fun i : S × ℕ => p ^ i.2) (p ^ (u + 1)) := by
@@ -369,7 +370,8 @@ theorem equivMvPolynomial_divRemainder_mem (d r : A) {S : Type*} (s : S) (u : �
   rw [hlt]
   induction u with
   | zero =>
-    rw [divRemainder_zero, FreeDeltaAlgebra.delta_algebraMap, map_smul, AlgEquiv.commutes]
+    rw [divRemainder_zero, FreeDeltaAlgebra.delta_algebraMap, map_smul, AlgEquiv.commutes,
+      MvPolynomial.algebraMap_eq]
     exact Submodule.smul_mem _ _ (C_mem_weightFiltration _ _)
   | succ u ih =>
     rw [divRemainder_succ, map_smul, map_add, map_addCorrection, map_smul,
@@ -382,11 +384,11 @@ theorem equivMvPolynomial_divRemainder_mem (d r : A) {S : Type*} (s : S) (u : �
           (fun _ n => (pow_succ' p n).le) ih)
       rw [Nat.mul_sub_one, ← pow_succ']
       omega
-    · refine weightFiltration_mono ?_ (addCorrection_mem_weightFiltration
-        (a := p ^ (u + 1)) (Submodule.smul_mem _ _ (X_mem_weightFiltration (s, u + 1))) ih
-        (Nat.sub_le _ _))
-      have h3 : (p - 1) * p ^ (u + 1) + p ^ (u + 1) = p ^ (u + 1 + 1) := by
-        rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hp.out.one_le, ← pow_succ']
+    · refine weightFiltration_mono ?_ (addCorrection_mem_graded
+        (a := p ^ (u + 1)) (Submodule.smul_mem _ _ (X_mem_weightFiltration (s, u + 1)))
+        (weightFiltration_mono (Nat.sub_le _ _) ih) ih)
+      have h3 : (p - 1) • p ^ (u + 1) + p ^ (u + 1) = p ^ (u + 1 + 1) := by
+        rw [← succ_nsmul, Nat.sub_add_cancel hp.out.one_le, smul_eq_mul, ← pow_succ']
       omega
 
 /-- In the free `δ`-algebra, for `x = x_{s,0}` and `r ∈ A`, each variable of level `u` occurs in
@@ -396,7 +398,8 @@ theorem degreeOf_divRemainder_lt (d r : A) {S : Type*} (s t : S) (u : ℕ) :
       (algebraMap A (FreeDeltaAlgebra p A S) r) u)).degreeOf (t, u) < p := by
   rw [MvPolynomial.degreeOf_lt_iff hp.out.pos]
   intro m hm
-  have h := mem_weightFiltrationLT_iff.mp (equivMvPolynomial_divRemainder_mem d r s u) m hm
+  have h := mem_weightFiltrationLT_iff.mp
+    (equivMvPolynomial_divRemainder_mem_weightFiltrationLT d r s u) m hm
   have h' : p ^ u * m (t, u) ≤ Finsupp.weight (fun i : S × ℕ => p ^ i.2) m := by
     obtain ⟨v, hv⟩ := exists_add_of_le (Finsupp.single_le_iff.2 (le_refl (m (t, u))))
     conv_rhs => rw [hv, map_add, Finsupp.weight_single, smul_eq_mul, mul_comm]
@@ -409,7 +412,8 @@ theorem le_of_mem_vars_divRemainder (d r : A) {S : Type*} (s : S) {u : ℕ} {i :
     (hi : i ∈ (FreeDeltaAlgebra.equivMvPolynomial p A S (divRemainder p d (.X s 0)
       (algebraMap A (FreeDeltaAlgebra p A S) r) u)).vars) : i.2 ≤ u := by
   obtain ⟨m, hm, him⟩ := (MvPolynomial.mem_vars_iff_mem_support i).1 hi
-  have h := mem_weightFiltrationLT_iff.mp (equivMvPolynomial_divRemainder_mem d r s u) m hm
+  have h := mem_weightFiltrationLT_iff.mp
+    (equivMvPolynomial_divRemainder_mem_weightFiltrationLT d r s u) m hm
   have h' := Finsupp.le_weight_of_ne_zero' (fun i : S × ℕ => p ^ i.2)
     (Finsupp.mem_support_iff.1 him)
   exact Nat.lt_succ_iff.1 ((Nat.pow_lt_pow_iff_right hp.out.one_lt).1 (h'.trans_lt h))
@@ -420,7 +424,7 @@ variable {D S : Type*} [CommRing D] [DeltaRing p D] [Algebra A D] {d : A}
 
 /-- `R_u` is a polynomial over `A` in the elements `δⁿ x`, obtained by evaluating the universal
 `R_u` of the free `δ`-algebra, whose monomials are bounded by
-`equivMvPolynomial_divRemainder_mem`. -/
+`equivMvPolynomial_divRemainder_mem_weightFiltrationLT`. -/
 theorem aeval_equivMvPolynomial_divRemainder (hD : IsDeltaMap p (algebraMap A D)) (d r : A)
     (x : S → D) (s : S) (u : ℕ) :
     MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1))
@@ -485,7 +489,7 @@ private theorem prod_iterate_delta_mem_span_of_mem_jacobson (hD : IsDeltaMap p (
   · rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial, map_one,
       one_mul]
     refine ihn _ (mem_weightFiltrationLT_iff.mp ?_ q hq) q rfl
-    have hR := equivMvPolynomial_divRemainder_mem (p := p) d (r i.1) i.1 i.2
+    have hR := equivMvPolynomial_divRemainder_mem_weightFiltrationLT (p := p) d (r i.1) i.1 i.2
     obtain ⟨w, hw⟩ := Nat.exists_eq_add_one_of_ne_zero (pow_ne_zero (i.2 + 1) hp.out.ne_zero)
     rw [hw, weightFiltrationLT_succ] at hR
     rw [← hm, hw, add_right_comm, weightFiltrationLT_succ]
