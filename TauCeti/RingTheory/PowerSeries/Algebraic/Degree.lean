@@ -170,8 +170,7 @@ theorem coe_derivative_mem_of_isAlgebraic (hf : IsAlgebraic K[X] f)
   rw [coe_derivative, ← TauCeti.laurentSeriesAlgebraDerivation_apply]
   refine (TauCeti.laurentSeriesAlgebraDerivation K).map_mem_of_isSeparable (fun r ↦ ?_) hfL
     (isSeparable_coe_iff.mpr hf)
-  rw [TauCeti.laurentSeriesAlgebraDerivation_apply,
-    TauCeti.LaurentSeries.derivative_algebraMap_ratFunc]
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, r.derivative_algebraMap_ratFunc]
   exact L.algebraMap_mem _
 
 /-- Every iterated derivative of an algebraic series `f` lies in the field `K(X)(f)`, over a field
@@ -189,6 +188,7 @@ theorem iterate_derivative_mem_adjoin (hf : IsAlgebraic K[X] f) (i : ℕ) :
 /-! ### The Catalan series -/
 
 /-- The Catalan series, a root of `X Y² - Y + 1`, has degree `2` over every field. -/
+@[simp]
 theorem algDegree_map_catalanSeries (K : Type*) [Field K] :
     algDegree (map (Nat.castRingHom K) catalanSeries) = 2 := by
   let P : K[X][X] := Polynomial.C Polynomial.X * Polynomial.X ^ 2 +

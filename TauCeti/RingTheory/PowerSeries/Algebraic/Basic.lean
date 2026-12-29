@@ -353,8 +353,8 @@ theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*}
         map (algebraMap K L) (Polynomial.aeval f p) :=
     (Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun p ↦ by
       simp [algebraMap_polynomial_powerSeries]) p f).symm
-  rw [Polynomial.derivative_mul, map_add, map_mul, map_mul, Polynomial.derivative_map, hmap, hmap,
-    h, hQ, map_zero, zero_mul, zero_mul, add_zero]
+  simp only [Polynomial.derivative_mul, Polynomial.derivative_map, map_add, map_mul, hmap, h, hQ,
+    map_zero, zero_mul, add_zero]
 
 /-- A power series is separable over the field `K(X)`, inside the field `K⸨X⸩` of Laurent series, if
 and only if it is algebraic over `K[X]`. The characteristic of `K` is arbitrary. -/

@@ -58,10 +58,11 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * `PowerSeries.isRational_mk_coeff_add_iff`: a series is rational iff its `m`-th shift is.
 * `PowerSeries.IsRational.isAlgebraic`: over a nontrivial ring, rational series are algebraic over
   the polynomials; if it is a `ℚ`-algebra, `exp` is not rational (`PowerSeries.not_isRational_exp`).
+* `PowerSeries.not_isRational_map_catalanSeries`: the Catalan series is not rational over any
+  nontrivial commutative ring.
 * `PowerSeries.exists_eq_X_pow_mul_and_mul_eq`: over any semiring, a denominator `Q ≠ 0` of a
   rational series is `Xᵏ Q₀` for a denominator `Q₀` with nonzero constant coefficient.
 * `PowerSeries.isRational_iff_exists_ne_zero`: over a field, any nonzero denominator is allowed.
-* `PowerSeries.not_isRational_map_catalanSeries`: the Catalan series is not rational over any field.
 * `PowerSeries.IsRational.map`, `PowerSeries.IsRational.rescale`: rationality is preserved by ring
   homomorphisms of the coefficients and by rescaling the variable.
 * `PowerSeries.IsRational.hadamard`: the Hadamard product of two rational series is rational.
@@ -222,6 +223,37 @@ theorem IsRational.isAlgebraic [Nontrivial R] (hf : IsRational f) : IsAlgebraic 
 @[simp]
 theorem not_isRational_exp [Nontrivial R] [Algebra ℚ R] : ¬ IsRational (exp R) :=
   fun h ↦ transcendental_exp R h.isAlgebraic
+
+variable (R) in
+/-- The Catalan series is not rational over any nontrivial commutative ring. -/
+@[simp]
+theorem not_isRational_map_catalanSeries [Nontrivial R] :
+    ¬ IsRational (map (Nat.castRingHom R) catalanSeries) := by
+  intro hR
+  -- Reduce modulo a maximal ideal, so that degrees are additive.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  obtain ⟨P, Q, hQ₀, h⟩ := hR.map (Ideal.Quotient.mk m)
+  rw [← RingHom.comp_apply, ← map_comp, RingHom.eq_natCast' (RingHom.comp _ _)] at h
+  have hQ : Q ≠ 0 := fun h0 ↦ hQ₀.ne_zero (by rw [h0, Polynomial.coeff_zero])
+  have hrel : Polynomial.X * P ^ 2 + Q ^ 2 = P * Q := by
+    apply Polynomial.coe_injective (R ⧸ m)
+    push_cast
+    rw [← h]
+    linear_combination (Q : (R ⧸ m)⟦X⟧) ^ 2 * X_mul_map_catalanSeries_sq_sub_add_one (R ⧸ m)
+  have hP : P ≠ 0 := by
+    rintro rfl
+    simp [hQ] at hrel
+  have h₁ : (Polynomial.X * P ^ 2).natDegree = 2 * P.natDegree + 1 := by
+    rw [Polynomial.natDegree_X_mul (pow_ne_zero 2 hP), Polynomial.natDegree_pow]
+  have h₂ : (Q ^ 2).natDegree = 2 * Q.natDegree := Polynomial.natDegree_pow Q 2
+  have h₃ : (P * Q).natDegree = P.natDegree + Q.natDegree := Polynomial.natDegree_mul hP hQ
+  rw [← hrel] at h₃
+  -- One of `X P²` and `Q²` has larger degree than the other and than `P Q`.
+  rcases le_or_gt Q.natDegree P.natDegree with hle | hlt
+  · rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt (by omega)] at h₃
+    omega
+  · rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by omega)] at h₃
+    omega
 
 /-! ### Linear recurrences -/
 
@@ -384,31 +416,6 @@ protected theorem IsRational.inv (hf : IsRational f) : IsRational f⁻¹ := by
   · rw [PowerSeries.inv_eq_zero.2 h]
     exact isRational_zero
   · exact hf.of_mul_eq_one (PowerSeries.mul_inv_cancel f h)
-
-/-- The Catalan series is not rational over any field. -/
-theorem not_isRational_map_catalanSeries (K : Type*) [Field K] :
-    ¬ IsRational (map (Nat.castRingHom K) catalanSeries) := by
-  rw [isRational_iff_exists_ne_zero]
-  rintro ⟨P, Q, hQ, h⟩
-  have hrel : Polynomial.X * P ^ 2 + Q ^ 2 = P * Q := by
-    apply Polynomial.coe_injective K
-    push_cast
-    rw [← h]
-    linear_combination (Q : K⟦X⟧) ^ 2 * X_mul_map_catalanSeries_sq_sub_add_one K
-  have hP : P ≠ 0 := by
-    rintro rfl
-    simp [hQ] at hrel
-  have h₁ : (Polynomial.X * P ^ 2).natDegree = 2 * P.natDegree + 1 := by
-    rw [Polynomial.natDegree_X_mul (pow_ne_zero 2 hP), Polynomial.natDegree_pow]
-  have h₂ : (Q ^ 2).natDegree = 2 * Q.natDegree := Polynomial.natDegree_pow Q 2
-  have h₃ : (P * Q).natDegree = P.natDegree + Q.natDegree := Polynomial.natDegree_mul hP hQ
-  rw [← hrel] at h₃
-  -- One of `X P²` and `Q²` has larger degree than the other and than `P Q`.
-  rcases le_or_gt Q.natDegree P.natDegree with hle | hlt
-  · rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt (by omega)] at h₃
-    omega
-  · rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by omega)] at h₃
-    omega
 
 /-! ### Partial fractions -/
 
