@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Archimedean.Defs
-import Mathlib.Data.Finsupp.Interval
+import Mathlib.Data.Finset.Finsupp
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -59,17 +59,11 @@ theorem finite_weight_lt_with_restriction_iff [Preorder M] [AddLeftMono M]
       rw [← weight_single]
       exact (weight_mono_of_nonneg hw (single_le_iff.mpr hlt.le)).trans_lt hf
     choose b hb using bound
-    let g : ι →₀ ℕ := onFinset hs.toFinset (fun i ↦ if w i < L then b i else 0)
-      (by simp; grind)
-    refine (Set.finite_Icc 0 g).subset ?_
+    refine (hs.toFinset.finsupp fun i ↦ Finset.Iic (b i)).finite_toSet.subset ?_
     rintro f ⟨hf, ha⟩
-    refine ⟨zero_le, fun i ↦ ?_⟩
-    by_cases hi : f i = 0
-    · simp [hi]
-    have h : w i < L := by
-      have hle : single i 1 ≤ f := single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi)
-      simpa [weight_single] using (weight_mono_of_nonneg hw hle).trans_lt hf
-    simpa [g, h] using hb i f hf ha
+    refine Finset.mem_finsupp_iff.mpr ⟨fun i hi ↦ ?_, fun i _ ↦ Finset.mem_Iic.mpr (hb i f hf ha)⟩
+    have hle : single i 1 ≤ f := single_one_le_iff.mpr hi
+    simpa [weight_single] using (weight_mono_of_nonneg hw hle).trans_lt hf
 
 /-- For positive weights in an Archimedean monoid, finitely many indices below a cutoff give
 finitely many multiplicity functions below it, without any admissibility restriction. -/
