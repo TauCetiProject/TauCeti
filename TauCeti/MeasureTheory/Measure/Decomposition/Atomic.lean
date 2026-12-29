@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -51,6 +52,8 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.atomicPart_eq_sum_dirac`: the atomic part as a sum of weighted Dirac
   measures.
 * `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
+* `MeasureTheory.Measure.tsum_measure_singleton_sq_le`: singleton masses at most `c` have squares
+  summing to at most `c * μ univ`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
   sums of a countably carried measure and a measure with zero singleton masses; in particular a
@@ -58,6 +61,8 @@ finite atoms and an atomless remainder.
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.le_of_forall_singleton`: a measure carried by a countable set is dominated
   by every measure that dominates its singleton masses.
+* `MeasureTheory.Measure.exists_le_forall_measure_singleton_le_one`: an infinite σ-finite measure
+  dominates finite measures of arbitrarily large mass with singleton masses at most `1`.
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.AbsolutelyContinuous.atomicPart`: a countably carried measure absolutely
@@ -210,6 +215,20 @@ theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0�
       _ ≤ μ univ := measure_mono (subset_univ _)
   · simp [Set.Infinite.ncard hB]
 
+/-- If every singleton has mass at most `c`, then the squared singleton masses sum to at most
+`c * μ univ`. -/
+theorem tsum_measure_singleton_sq_le (μ : Measure X) {c : ℝ≥0∞} (h : ∀ x, μ {x} ≤ c) :
+    ∑' x, μ {x} ^ 2 ≤ c * μ univ := by
+  calc ∑' x, μ {x} ^ 2 ≤ ∑' x, c * μ {x} := tsum_le_tsum fun x ↦ by
+        rw [sq]
+        gcongr
+        exact h x
+    _ = c * ∑' x, μ {x} := ENNReal.tsum_mul_left
+    _ ≤ c * μ univ := by
+        gcongr
+        simpa only [iUnion_of_singleton] using tsum_meas_le_meas_iUnion_of_disjoint μ
+          measurableSet_singleton fun x y hxy ↦ disjoint_singleton.2 hxy
+
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
     MeasurableSet (positiveSingletons μ) :=
@@ -339,6 +358,50 @@ theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable
       rw [key, key]
       exact tsum_le_tsum fun x ↦ h x x.property.2
     _ ≤ ρ s := measure_mono inter_subset_left
+
+open Filter in
+/-- **Finite minorants with small atoms.** A σ-finite measure `ν` of infinite total mass dominates
+finite measures of arbitrarily large total mass whose singletons all have mass at most `1`.
+
+If infinitely many points have mass at least `1` under `ν`, the counting measure on finitely many
+of them will do. Otherwise `ν` is still infinite off the finitely many such points, and its
+restrictions there to sets of finite measure will do. -/
+theorem exists_le_forall_measure_singleton_le_one (ν : Measure X) [SigmaFinite ν]
+    (hν : ν univ = ∞) (N : NNReal) :
+    ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (N : ℝ≥0∞) ≤ ρ univ := by
+  set D := {x | 1 ≤ ν {x}}
+  rcases D.finite_or_infinite with hD | hD
+  · -- `ν` is infinite off the finite set `D`, which it charges only finitely.
+    have hDc : ν Dᶜ = ∞ := by
+      have h := measure_add_measure_compl (μ := ν) hD.measurableSet
+      rw [hν] at h
+      exact (ENNReal.add_eq_top.1 h).resolve_left hD.measure_lt_top_of_sigmaFinite.ne
+    have hlim : Tendsto (fun n ↦ ν.restrict Dᶜ (spanningSets ν n)) atTop (nhds ∞) := by
+      have h := tendsto_measure_iUnion_atTop (μ := ν.restrict Dᶜ) (monotone_spanningSets ν)
+      rwa [iUnion_spanningSets, restrict_apply_univ, hDc] at h
+    obtain ⟨n, hn⟩ := (hlim.eventually_const_lt ENNReal.coe_lt_top).exists
+    rw [restrict_apply (measurableSet_spanningSets ν n)] at hn
+    refine ⟨ν.restrict (spanningSets ν n ∩ Dᶜ), restrict_le_self, ?_, fun x ↦ ?_, ?_⟩
+    · exact isFiniteMeasure_restrict.2 ((measure_mono inter_subset_left).trans_lt
+        (measure_spanningSets_lt_top ν n)).ne
+    · by_cases hx : x ∈ D
+      · rw [restrict_apply (measurableSet_singleton x),
+          singleton_inter_eq_empty.2 (by simp [hx]), measure_empty]
+        exact zero_le
+      · exact (restrict_apply_le _ _).trans (not_le.1 hx).le
+    · rw [restrict_apply_univ]
+      exact hn.le
+  · -- Count finitely many points of `D`.
+    obtain ⟨F, hFD, hF⟩ := hD.exists_subset_card_eq ⌈N⌉₊
+    have hcount (x : X) : count.restrict (F : Set X) {x} ≤ 1 :=
+      (restrict_apply_le _ _).trans (count_singleton x).le
+    refine ⟨count.restrict F, le_of_forall_singleton F.countable_toSet ?_ fun x hx ↦ ?_, ?_,
+      hcount, ?_⟩
+    · rw [restrict_apply' F.measurableSet, compl_inter_self, measure_empty]
+    · exact (hcount x).trans (hFD hx)
+    · exact isFiniteMeasure_restrict.2 (by simp [count_apply_finset])
+    · rw [restrict_apply_univ, count_apply_finset, hF]
+      exact_mod_cast Nat.le_ceil N
 
 omit [MeasurableSingletonClass X] in
 /-- A measure carried by a countable set and absolutely continuous with respect to `ρ` is
