@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Defs
 import TauCeti.Data.EReal.Sub
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Clamp
 import TauCeti.Topology.Order.LeftRightLim
 
@@ -270,8 +271,8 @@ theorem leftLim_toENNReal_sub {c : EReal} {a : ℝ} (h : c ≠ ⊤ ∨ leftLim F
   · simpa using (leftLim_eq_of_tendsto (f := fun _ : ℝ ↦ (0 : ℝ≥0∞)) (a := a) tendsto_const_nhds)
   refine leftLim_eq_of_tendsto ((EReal.continuous_toENNReal.tendsto _).comp ?_)
   simp only [sub_eq_add_neg]
-  exact (EReal.continuousAt_add (p := (c, -leftLim F a)) (by simpa using h) (.inl hc)).tendsto.comp
-    (tendsto_const_nhds.prodMk_nhds ((continuous_neg.tendsto _).comp (F.mono.tendsto_leftLim a)))
+  exact EReal.Tendsto.add tendsto_const_nhds (F.mono.tendsto_leftLim a).neg (by simpa using h)
+    (.inl hc)
 
 /-- The mass of a point `a` is the infimum of the masses of the intervals `(x, a]`. -/
 theorem measure_singleton_eq_iInf (a : ℝ) :

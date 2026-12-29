@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
@@ -126,11 +127,9 @@ instance : Add ERealStieltjes where
             · simp [top_le_iff.1 (h ▸ G.mono hy)]
           · rcases h with h | h <;> simp [h]
         · push Not at h
-          have h_add : ContinuousAt (fun p : EReal × EReal ↦ p.1 + p.2) (-F x, -G x) :=
-            EReal.continuousAt_add (.inr (by simp [h.2])) (.inl (by simp [h.1]))
           simp only [sub_eq_add_neg]
-          exact (h_add.comp_continuousWithinAt (f := fun y ↦ (-F y, -G y))
-            ((F.right_continuous x).neg.prodMk (G.right_continuous x).neg)).neg }
+          exact (EReal.Tendsto.add (F.right_continuous x).neg (G.right_continuous x).neg
+            (.inr (by simp [h.2])) (.inl (by simp [h.1]))).neg }
 
 /-- The sum is defined as `-(-F - G)`. This is `⊤` where one function is `⊤` and the other is `⊥`,
 while the pointwise sum `F x + G x` is `⊥` there. -/

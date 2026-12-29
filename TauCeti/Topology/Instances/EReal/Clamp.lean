@@ -9,6 +9,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -123,12 +124,9 @@ theorem ofReal_clamp_sub_le (r : ℝ≥0) (x y : EReal) :
 theorem tendsto_ofReal_clamp_sub (x y : EReal) :
     Tendsto (fun r ↦ ENNReal.ofReal (clamp r y - clamp r x)) atTop (𝓝 (y - x).toENNReal) := by
   rcases lt_or_ge x y with h | h
-  · -- subtraction is continuous at `(y, x)`
-    have h_add : ContinuousAt (fun p : EReal × EReal ↦ p.1 + p.2) (y, -x) :=
-      EReal.continuousAt_add (.inr (by simpa using h.ne_top)) (.inl h.ne_bot)
-    refine ((EReal.continuous_toENNReal.tendsto _).comp (h_add.tendsto.comp
-      ((tendsto_clamp y).prodMk_nhds
-        ((continuous_neg.tendsto _).comp (tendsto_clamp x))))).congr fun r ↦ ?_
+  · refine ((EReal.continuous_toENNReal.tendsto _).comp
+      (EReal.Tendsto.add (tendsto_clamp y) (tendsto_clamp x).neg
+        (.inr (by simpa using h.ne_top)) (.inl h.ne_bot))).congr fun r ↦ ?_
     simp [← EReal.coe_neg, ← EReal.coe_add, sub_eq_add_neg]
   · rw [EReal.toENNReal_eq_zero_iff.2 (EReal.sub_nonpos.2 h)]
     refine tendsto_const_nhds.congr fun r ↦ (ENNReal.ofReal_eq_zero.2 ?_).symm
