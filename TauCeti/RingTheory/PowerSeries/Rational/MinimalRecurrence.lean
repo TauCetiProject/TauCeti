@@ -20,23 +20,28 @@ only if `f` satisfies the linear recurrence with constant coefficients `∑ gᵢ
 file finds all recurrences of `f`, and of its tails `n ↦ f(n + k)`, from a presentation in lowest
 terms.
 
-If `P ≠ 0` and `Q` are coprime and `e = max (0, deg P - deg Q + 1)`, the polynomials that annihilate
-the tail of `f` from `k` on are the multiples of `X ^ (e - k) * Q.reverse`, where `e - k` is
-truncated at `0`. So `Q.reverse` generates the recurrences that hold eventually, and
-`X ^ e * Q.reverse` those that hold from the start. If `Q` has constant coefficient `1`, these
-generators are monic. For example, the sequence `1, 0, 0, …` has `P = Q = 1` and `e = 1`: it is
-annihilated by the multiples of `X`, and its tail from `1` on by every polynomial.
+Let the coefficients lie in a commutative semiring without zero divisors. If `P ≠ 0` and `Q` are
+coprime and `e = P.natDegree + 1 - Q.natDegree`, the polynomials that annihilate the tail of `f`
+from `k` on are the multiples of `X ^ (e - k) * Q.reverse`; both subtractions are truncated at `0`.
+So `Q.reverse` generates the recurrences that hold eventually, and `X ^ e * Q.reverse` those that
+hold from the start. If `Q` has constant coefficient `1`, these generators are monic. For example,
+the sequence `1, 0, 0, …` has `P = Q = 1` and `e = 1`: it is annihilated by the multiples of `X`,
+and its tail from `1` on by every polynomial.
+
+Over a field, if `Q` has nonzero constant coefficient and `deg P < deg Q`, then conversely `P` and
+`Q` are coprime as soon as `f` satisfies no recurrence of order less than `deg Q`.
 
 ## Main results
 
-* `PowerSeries.aeval_funLeft_succ_tail_eq_zero_iff`: the polynomials that annihilate the tail of
-  `f` from `k` on. `PowerSeries.aeval_funLeft_succ_eq_zero_iff` is the case `k = 0`.
-* `PowerSeries.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd`: if `deg P < deg Q + k`, these are
+* `IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff`: the polynomials that annihilate the tail of `f`
+  from `k` on. The case `k = 0` describes the recurrences that hold from the start.
+* `IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd`: if `deg P < deg Q + k`, these are
   the multiples of `Q.reverse`.
-* `PowerSeries.exists_aeval_funLeft_succ_tail_eq_zero_iff`: `g` annihilates some tail of `f` if and
+* `IsCoprime.exists_aeval_funLeft_succ_tail_eq_zero_iff`: `g` annihilates some tail of `f` if and
   only if `Q.reverse` divides `g`.
-* `PowerSeries.tfae_isCoprime_dvd_natDegree_le`: for `deg P < deg Q`, the fraction is in lowest
-  terms if and only if `f` satisfies no recurrence of order less than `deg Q`.
+* `PowerSeries.tfae_isCoprime_dvd_natDegree_le`: over a field, for `Q` with nonzero constant
+  coefficient and `deg P < deg Q`, the fraction is in lowest terms if and only if `f` satisfies no
+  recurrence of order less than `deg Q`.
 
 ## References
 
@@ -59,19 +64,22 @@ section NoZeroDivisors
 
 variable {R : Type*} [CommSemiring R] [NoZeroDivisors R] {P Q : R[X]} {f : ℕ → R}
 
-/-- **Minimal recurrences**: let `(∑ f(n) Xⁿ) * Q = P` with `P ≠ 0` and `Q` coprime. A polynomial
-`g`, evaluated at the shift of sequences, annihilates the tail `n ↦ f (n + k)` if and only if it is
-a multiple of `X ^ (e - k) * Q.reverse`, where `e = max (0, deg P - deg Q + 1)` and `e - k` is
-truncated at `0`. The condition `P ≠ 0` is needed: every polynomial annihilates `f = 0`, which has
-the presentation `P = 0`, `Q = 1` with `e = 1`. -/
-theorem aeval_funLeft_succ_tail_eq_zero_iff (hPQ : IsCoprime P Q) (hP : P ≠ 0)
+/-- **Minimal recurrences**: let `(∑ f(n) Xⁿ) * Q = P` with `P ≠ 0` and `Q` coprime, over a
+commutative semiring without zero divisors. A polynomial `g`, evaluated at the shift of sequences,
+annihilates the tail `n ↦ f (n + k)` if and only if it is a multiple of `X ^ (e - k) * Q.reverse`,
+where `e = P.natDegree + 1 - Q.natDegree` and both subtractions are truncated at `0`. For `k = 0`
+these are the recurrences that `f` satisfies from the start, the multiples of `X ^ e * Q.reverse`.
+
+The condition `P ≠ 0` is needed: every polynomial annihilates `f = 0`, which has the presentation
+`P = 0`, `Q = 1`, for which this formula gives `e = 1` because `natDegree 0 = 0`. -/
+theorem _root_.IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff (hPQ : IsCoprime P Q) (hP : P ≠ 0)
     (hf : mk f * (Q : R⟦X⟧) = P) (k : ℕ) (g : R[X]) :
     Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g (fun n ↦ f (n + k)) = 0 ↔
       Polynomial.X ^ (P.natDegree + 1 - Q.natDegree - k) * Q.reverse ∣ g := by
   obtain rfl | hg := eq_or_ne g 0
   · simp
   have : Nontrivial R := Polynomial.nontrivial_iff.1 ⟨_, _, hP⟩
-  have hQ := (isUnit_coeff_zero_of_isCoprime_of_mul_coe_eq hPQ hf).ne_zero
+  have hQ := (hPQ.isUnit_coeff_zero_of_mul_coe_eq hf).ne_zero
   rw [aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt le_rfl, ← Polynomial.reverse]
   -- For `g.reverse = Q * U`, the product `g.reverse * f` is the polynomial `U * P`.
   have key {U : R[X]} (hU : g.reverse = Q * U) : (U * P).degree < (g.natDegree + k : ℕ) ↔
@@ -87,30 +95,21 @@ theorem aeval_funLeft_succ_tail_eq_zero_iff (hPQ : IsCoprime P Q) (hP : P ≠ 0)
     ring
   constructor
   · rintro ⟨S, hS, h⟩
-    obtain ⟨U, hU⟩ := dvd_of_isCoprime_of_mul_coe_eq hPQ hf (mul_comm _ (mk f) ▸ h)
+    obtain ⟨U, hU⟩ := hPQ.dvd_of_mul_coe_eq hf (mul_comm _ (mk f) ▸ h)
     have hSU : S = U * P := Polynomial.coe_injective R (h.symm.trans (hmul hU))
-    rw [mul_comm, ← g.reverse_reverse_mul_X_pow_natTrailingDegree, hU,
-      Polynomial.reverse_mul_of_domain]
-    exact mul_dvd_mul (dvd_mul_right _ _) (pow_dvd_pow _ ((key hU).1 (hSU ▸ hS)))
+    rw [mul_comm, ← g.reverse_reverse_mul_X_pow_natTrailingDegree]
+    exact mul_dvd_mul (Polynomial.reverse_dvd_reverse ⟨U, hU⟩)
+      (pow_dvd_pow _ ((key hU).1 (hSU ▸ hS)))
   · intro h
     obtain ⟨U, hU⟩ := (Polynomial.dvd_reverse_iff_of_coeff_zero_ne_zero hQ).2
       (dvd_of_mul_left_dvd h)
     exact ⟨U * P, (key hU).2 (Polynomial.le_natTrailingDegree hg
       (Polynomial.X_pow_dvd_iff.1 (dvd_of_mul_right_dvd h))), hmul hU⟩
 
-/-- Let `(∑ f(n) Xⁿ) * Q = P` with `P ≠ 0` and `Q` coprime. A polynomial, evaluated at the shift of
-sequences, annihilates `f` if and only if it is a multiple of `X ^ e * Q.reverse`, where
-`e = max (0, deg P - deg Q + 1)`. -/
-theorem aeval_funLeft_succ_eq_zero_iff (hPQ : IsCoprime P Q) (hP : P ≠ 0)
-    (hf : mk f * (Q : R⟦X⟧) = P) (g : R[X]) :
-    Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g f = 0 ↔
-      Polynomial.X ^ (P.natDegree + 1 - Q.natDegree) * Q.reverse ∣ g := by
-  simpa using aeval_funLeft_succ_tail_eq_zero_iff hPQ hP hf 0 g
-
 /-- Let `(∑ f(n) Xⁿ) * Q = P` with `P` and `Q` coprime and `deg P < deg Q + k`. A polynomial,
 evaluated at the shift of sequences, annihilates the tail `n ↦ f (n + k)` if and only if it is a
 multiple of `Q.reverse`. -/
-theorem aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd (hPQ : IsCoprime P Q)
+theorem _root_.IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd (hPQ : IsCoprime P Q)
     (hf : mk f * (Q : R⟦X⟧) = P) {k : ℕ} (hk : P.degree < (Q.natDegree + k : ℕ)) (g : R[X]) :
     Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g (fun n ↦ f (n + k)) = 0 ↔
       Q.reverse ∣ g := by
@@ -123,22 +122,22 @@ theorem aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd (hPQ : IsCoprime P Q)
       funext fun n ↦ by simpa using congrArg (coeff (n + k)) h₀
     obtain ⟨c, -, rfl⟩ := Polynomial.isUnit_iff.1 hQ
     exact iff_of_true (by rw [hf₀, map_zero]) (by rw [Polynomial.reverse_C]; exact hQ.dvd)
-  · rw [aeval_funLeft_succ_tail_eq_zero_iff hPQ hP hf, Nat.sub_eq_zero_of_le, pow_zero, one_mul]
+  · rw [hPQ.aeval_funLeft_succ_tail_eq_zero_iff hP hf, Nat.sub_eq_zero_of_le, pow_zero, one_mul]
     have := (Polynomial.natDegree_lt_iff_degree_lt hP).2 hk
     omega
 
 /-- Let `(∑ f(n) Xⁿ) * Q = P` with `P` and `Q` coprime. A polynomial, evaluated at the shift of
 sequences, annihilates some tail `n ↦ f (n + k)` if and only if it is a multiple of
 `Q.reverse`. -/
-theorem exists_aeval_funLeft_succ_tail_eq_zero_iff (hPQ : IsCoprime P Q)
+theorem _root_.IsCoprime.exists_aeval_funLeft_succ_tail_eq_zero_iff (hPQ : IsCoprime P Q)
     (hf : mk f * (Q : R⟦X⟧) = P) (g : R[X]) :
     (∃ k, Polynomial.aeval (LinearMap.funLeft R R Nat.succ) g (fun n ↦ f (n + k)) = 0) ↔
       Q.reverse ∣ g := by
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨P.natDegree + 1, ?_⟩⟩
   · obtain rfl | hP := eq_or_ne P 0
-    · exact (aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hPQ hf (by simp) g).1 hk
-    · exact dvd_of_mul_left_dvd ((aeval_funLeft_succ_tail_eq_zero_iff hPQ hP hf k g).1 hk)
-  · refine (aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hPQ hf ?_ g).2 h
+    · exact (hPQ.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hf (by simp) g).1 hk
+    · exact dvd_of_mul_left_dvd ((hPQ.aeval_funLeft_succ_tail_eq_zero_iff hP hf k g).1 hk)
+  · refine (hPQ.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hf ?_ g).2 h
     exact Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast (by omega))
 
 end NoZeroDivisors
@@ -160,7 +159,7 @@ theorem tfae_isCoprime_dvd_natDegree_le (hQ : Q.coeff 0 ≠ 0) (hdeg : P.degree 
         Q.natDegree ≤ g.natDegree] := by
   have hQ₀ : Q ≠ 0 := by rintro rfl; simp at hQ
   tfae_have 1 → 2 := fun h g ↦ by
-    simpa using aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd h hf (k := 0)
+    simpa using h.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hf (k := 0)
       (by simpa [← Polynomial.degree_eq_natDegree hQ₀] using hdeg) g
   tfae_have 2 → 3 := fun h g hg hgf ↦ by
     have := Polynomial.natDegree_le_of_dvd ((h g).1 hgf) hg

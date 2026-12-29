@@ -11,17 +11,19 @@ import Mathlib.Algebra.Polynomial.Mirror
 /-!
 # Reversing a polynomial twice
 
-Reversal is an involution on polynomials with nonzero constant coefficient. In general, reversing
-twice removes the largest power of `X` that divides the polynomial. Over a semiring without zero
-divisors, it follows that `p` divides the reversal of `q` if and only if the reversal of `p` divides
-`q`, for `p` with nonzero constant coefficient.
+Reversal is an involution on polynomials with nonzero constant coefficient. In general, reversing a
+nonzero polynomial twice removes the largest power of `X` that divides it, and reversing `0` twice
+gives `0`. Over a semiring without zero divisors, reversal preserves divisibility, and `p` divides
+the reversal of `q` if and only if the reversal of `p` divides `q`, for `p` with nonzero constant
+coefficient.
 -/
 
 public section
 
 namespace Polynomial
 
-/-- Reversing a polynomial twice removes the largest power of `X` that divides it. -/
+/-- Reversing a nonzero polynomial twice removes the largest power of `X` that divides it. The
+identity also holds for `p = 0`, where both sides are `0`. -/
 @[simp] theorem reverse_reverse_mul_X_pow_natTrailingDegree {R : Type*} [Semiring R] (p : R[X]) :
     p.reverse.reverse * X ^ p.natTrailingDegree = p := by
   have h := p.mirror_mirror
@@ -33,16 +35,20 @@ namespace Polynomial
   simpa [natTrailingDegree_eq_zero.mpr (.inr h)] using
     f.reverse_reverse_mul_X_pow_natTrailingDegree
 
-/-- A polynomial `p` with nonzero constant coefficient divides the reversal of `q` if and only if
-the reversal of `p` divides `q`. -/
+/-- Over a semiring without zero divisors, reversal preserves divisibility. -/
+theorem reverse_dvd_reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[X]}
+    (h : p ∣ q) : p.reverse ∣ q.reverse := by
+  obtain ⟨u, rfl⟩ := h
+  rw [reverse_mul_of_domain]
+  exact dvd_mul_right _ _
+
+/-- Over a semiring without zero divisors, a polynomial `p` with nonzero constant coefficient
+divides the reversal of `q` if and only if the reversal of `p` divides `q`. -/
 theorem dvd_reverse_iff_of_coeff_zero_ne_zero {R : Type*} [Semiring R] [NoZeroDivisors R]
     {p q : R[X]} (hp : p.coeff 0 ≠ 0) : p ∣ q.reverse ↔ p.reverse ∣ q := by
-  constructor
-  · rintro ⟨u, hu⟩
-    rw [← reverse_reverse_mul_X_pow_natTrailingDegree q, hu, reverse_mul_of_domain, mul_assoc]
-    exact dvd_mul_right _ _
-  · rintro ⟨u, rfl⟩
-    rw [reverse_mul_of_domain, reverse_reverse_of_coeff_zero_ne_zero hp]
-    exact dvd_mul_right _ _
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← reverse_reverse_mul_X_pow_natTrailingDegree q]
+    exact (reverse_dvd_reverse h).mul_right _
+  · simpa [hp] using reverse_dvd_reverse h
 
 end Polynomial
