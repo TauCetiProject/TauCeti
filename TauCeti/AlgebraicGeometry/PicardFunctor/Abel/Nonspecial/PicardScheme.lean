@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Cohomology.Genus.Family
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.DisjointSections
-import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 
 /-!
 # The Picard scheme of a smooth proper curve over a separably closed field
@@ -30,7 +29,7 @@ on the base change of `X` to a field becomes rank-one nonspecial after a twist b
 `X` (`hasNonspecialTranslates_of_isSepClosed`), and the Picard scheme is glued from translates of
 the chart of rank-one nonspecial divisors of degree the genus.
 A rational point also makes the relative Picard presheaf an fppf sheaf
-(`isIso_relativePicardToFppfSheaf_of_isSepClosed`), so the Picard scheme represents
+(`isIso_relativePicardToFppfSheaf_of_section`), so the Picard scheme represents
 `T ↦ Pic(X_T) / Pic(T)` itself (`relativePicardGrpPresheafRepresentableBy`).
 
 The degree decomposition of the Picard scheme then represents each `Picᵈ`, and in particular `Pic⁰`,
@@ -84,15 +83,6 @@ twist by a line bundle on the curve. -/
 theorem hasNonspecialTranslates_of_isSepClosed [IsSepClosed k] : HasNonspecialTranslates f :=
   have ⟨_, hσ, hdisj⟩ := exists_sections k X
   .of_sections (Scheme.hasGenus_genus k X) hσ hdisj (by simp)
-
-/-- The comparison of the relative Picard presheaf of a smooth proper geometrically connected curve
-over a separably closed field with its fppf sheafification is an isomorphism, because the curve has
-a rational point. -/
-theorem isIso_relativePicardToFppfSheaf_of_isSepClosed [IsSepClosed k] :
-    IsIso (relativePicardToFppfSheaf f) :=
-  have ⟨_, hσ, _⟩ := exists_sections k X
-  have := SmoothOfRelativeDimension.smooth 1 f
-  isIso_relativePicardToFppfSheaf_of_section (hσ 0)
 
 /-- **A smooth proper geometrically connected curve over a separably closed field has a Picard
 scheme.** The relative Picard fppf sheaf is representable, in every genus. -/

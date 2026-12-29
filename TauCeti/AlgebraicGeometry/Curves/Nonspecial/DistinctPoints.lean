@@ -112,7 +112,7 @@ private theorem exists_mul_pointClass (hinj : Function.Injective fun i ↦ p i d
 /-- A line bundle with vanishing first cohomology, some global section, and few sections compared
 with the number of points has a twist by the points with one independent section. -/
 private theorem exists_mem_closure_of_subsingleton
-    (hinj : Function.Injective fun i ↦ p i default) (m : ℕ) (hdeg : m + X.genus k ≤ Nat.card ι) :
+    (hinj : Function.Injective fun i ↦ p i default) (m : ℕ) :
     ∀ L : InvertibleSheaf X, Subsingleton (Cohomology L.obj 1) →
       finrank k (Cohomology L.obj 0) = m + 1 → (m = 0 ∨ m + X.genus k < Nat.card ι) →
       ∃ c ∈ Subgroup.closure (Set.range (pointClass k hp)), ∃ N : InvertibleSheaf X,
@@ -123,7 +123,7 @@ private theorem exists_mem_closure_of_subsingleton
   | succ m ih =>
     intro L h₁ h₀ hm
     obtain ⟨i, N, hN, hN₀, hN₁⟩ := exists_mul_pointClass k hp hinj L h₁ h₀ (by omega)
-    obtain ⟨c, hc, N', hN', h⟩ := ih (by omega) N hN₁ hN₀ (.inr (by omega))
+    obtain ⟨c, hc, N', hN', h⟩ := ih N hN₁ hN₀ (.inr (by omega))
     refine ⟨(pointClass k hp i)⁻¹ * c,
       mul_mem (inv_mem (Subgroup.subset_closure ⟨i, rfl⟩)) hc, N', ?_, h⟩
     rw [hN', hN, mul_assoc]
@@ -157,8 +157,8 @@ theorem exists_mem_closure_nonspecial [Nonempty ι] (hinj : Function.Injective f
   have h₁ := subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree L hlarge
   have hRR := L.eulerDegree_eq_of_subsingleton k
   rw [hdeg] at hRR
-  obtain ⟨c, hc, N, hN, h⟩ := exists_mem_closure_of_subsingleton k hp hinj (e - X.genus k)
-    (by omega) L h₁ (by omega) (by omega)
+  obtain ⟨c, hc, N, hN, h⟩ := exists_mem_closure_of_subsingleton k hp hinj (e - X.genus k) L h₁
+    (by omega) (by omega)
   have hi₀ : pointClass k hp i₀ ∈ Subgroup.closure (Set.range (pointClass k hp)) :=
     Subgroup.subset_closure ⟨i₀, rfl⟩
   refine ⟨c₀ * c, mul_mem (zpow_mem hi₀ _) hc, N, ?_, h⟩

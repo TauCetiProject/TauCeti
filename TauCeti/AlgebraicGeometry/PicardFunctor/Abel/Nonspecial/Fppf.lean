@@ -213,11 +213,11 @@ theorem relativePicardFppfRankOneNonspecialLocus_map {T U : Over S}
 end Locus
 
 omit [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
-/-- For a proper, flat and universally open morphism with geometrically reduced fibres over a
-locally Noetherian scheme, the rank-one nonspecial locus of an fppf Picard section is open on its
+/-- For a proper and flat morphism with geometrically reduced fibres over a locally Noetherian
+scheme, the rank-one nonspecial locus of an fppf Picard section is open on its
 test scheme. -/
-theorem isOpen_relativePicardFppfRankOneNonspecialLocus [Flat f] [UniversallyOpen f]
-    [GeometricallyReduced f] {T : Over S}
+theorem isOpen_relativePicardFppfRankOneNonspecialLocus [Flat f] [GeometricallyReduced f]
+    {T : Over S}
     (x : (relativePicardFppfSheaf f).obj.obj (op T)) :
     IsOpen (relativePicardFppfRankOneNonspecialLocus f x) := by
   refine isOpen_iff_forall_mem_open.mpr fun t ht ↦ ?_

@@ -26,8 +26,8 @@ Noetherian scheme `S`, and let `T` be a scheme over `S`. The Abel map sends a re
 Cartier divisor `D` on `X_T = T ×_S X` to the class of `𝒪(D)` in `Pic(X_T) / Pic(T)`.
 
 * The points of `T` at which a relative Picard class is rank-one nonspecial form an open subset of
-  `T` (`isOpen_relativePicardRankOneNonspecialLocus`). This holds for any proper, flat and
-  universally open `f` with geometrically reduced fibres.
+  `T` (`isOpen_relativePicardRankOneNonspecialLocus`). This holds for any proper and flat `f`
+  with geometrically reduced fibres.
 * If the curves have genus `g`, a class which is rank-one nonspecial at every point of `T` is the
   Abel class of exactly one relative effective Cartier divisor of degree `g`
   (`existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ`).
@@ -129,13 +129,13 @@ private theorem exists_isNoetherianRing_map_eq [IsLocallyNoetherian S] [QuasiCom
   rw [← Functor.map_comp_apply, ← op_comp, hι, hy₀]
 
 /-- The relative Picard class of a line bundle on the base change of `f` to an affine scheme. -/
-private def bundleClass {R : Type u} [CommRing R] {r : Spec (.of R) ⟶ S}
+private abbrev bundleClass {R : Type u} [CommRing R] {r : Spec (.of R) ⟶ S}
     (M : InvertibleSheaf (pullback r f)) : (Pic).obj (op (Over.mk r)) :=
   QuotientGroup.mk (LineBundleClass.mk M)
 
 section Locus
 
-variable [IsProper f] [Flat f] [UniversallyOpen f] [GeometricallyReduced f]
+variable [IsProper f] [Flat f] [GeometricallyReduced f]
 
 /-- Near a nonspecial point of any base, a relative Picard class is the pullback of the class of a
 line bundle `M` over a Noetherian affine base which is nonspecial everywhere and has a section `s`
@@ -157,7 +157,6 @@ private theorem exists_section [IsLocallyNoetherian S] {T : Over S} (x : (Pic).o
     exact htV'.symm ▸ ht
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective y
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  replace hy : (Pic).map ι₁.op (bundleClass L) = _ := hy
   obtain ⟨R', _, _, r', c, hc, htc, M, s, hM, hloc, hs⟩ :=
     exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus f L
       ((relativePicardRankOneNonspecialLocus_mk f (T := Over.mk r) L).le hty)
@@ -167,11 +166,12 @@ private theorem exists_section [IsLocallyNoetherian S] {T : Over S} (x : (Pic).o
       (congrArg QuotientGroup.mk hM.symm)
   refine ⟨U, R', _, ‹_›, r', c', M, s, htV' ▸ htU, ?_, hloc, hs⟩
   rw [← hcM, ← Functor.map_comp_apply, ← op_comp, hc', ← hm, op_comp, op_comp,
-    Functor.map_comp_apply, Functor.map_comp_apply, ← hy]
+    Functor.map_comp_apply, Functor.map_comp_apply]
+  exact congrArg _ hy.symm
 
-/-- For a proper, flat and universally open morphism with geometrically reduced fibres over a
-locally Noetherian scheme, for instance a smooth proper family of curves, the rank-one nonspecial
-locus of a relative Picard class over any scheme is open. -/
+/-- For a proper and flat morphism with geometrically reduced fibres over a locally Noetherian
+scheme, for instance a smooth proper family of curves, the rank-one nonspecial locus of a relative
+Picard class over any scheme is open. -/
 theorem isOpen_relativePicardRankOneNonspecialLocus [IsLocallyNoetherian S] {T : Over S}
     (x : (relativePicardPresheaf f).obj (op T)) :
     IsOpen (relativePicardRankOneNonspecialLocus f x) := by
