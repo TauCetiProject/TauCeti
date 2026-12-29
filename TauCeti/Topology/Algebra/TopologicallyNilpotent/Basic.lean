@@ -194,9 +194,7 @@ section Jacobson
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
 
-/-- The topological nilradical is closed in a linearly topologised commutative topological ring.
-Each ideal that is a neighbourhood of zero has an open radical containing the topological
-nilradical. Membership in all these radicals forces the powers to tend to zero. -/
+/-- The topological nilradical is closed in a linearly topologised commutative topological ring. -/
 theorem isClosed_topologicalNilradical [IsTopologicalRing R] [IsLinearTopology R R] :
     IsClosed (topologicalNilradical R : Set R) := by
   apply isClosed_of_closure_subset
