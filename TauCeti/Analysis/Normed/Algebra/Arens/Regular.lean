@@ -204,7 +204,8 @@ theorem IsArensRegular.quotient {R : Type*} [SeminormedRing R] [NormedAlgebra ù
     (by simpa only [AlgHom.coe_toNonUnitalAlgHom, ContinuousAlgHom.coe_coe] using
       (Ideal.Quotient.mkA ùïú I).continuous)
     (by simpa only [AlgHom.coe_toNonUnitalAlgHom, ContinuousAlgHom.coe_coe,
-      Ideal.Quotient.coe_mkA] using Ideal.Quotient.isOpenMap_mk I)
+      Ideal.Quotient.coe_mkA, Ideal.Quotient.coe_mk, Submodule.coe_mkQ] using
+      Submodule.isOpenMap_mkQ I)
 
 end ContinuousLinearMap
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
-import TauCeti.MeasureTheory.Measure.Count.Integrable
 
 /-!
 # Conditional expectations need not concentrate on a common set
@@ -43,6 +42,10 @@ open scoped ENNReal
 
 namespace TauCeti.Examples
 
+private theorem integrable_indicator_zero :
+    Integrable (({0} : Set ℕ).indicator fun _ ↦ (1 : ℝ)) Measure.count :=
+  (integrableOn_const (by simp)).integrable_indicator (measurableSet_singleton 0)
+
 /-- The σ-algebra on `ℕ` of the partition pairing `0` with `n` has σ-finite trimmed counting
 measure, since its cells are finite. -/
 theorem sigmaFinite_trim_comap_update (n : ℕ) :
@@ -70,7 +73,7 @@ theorem not_unifTight_of_isRelativeCondExp_comap_update {p : ℝ≥0∞} (hp : p
   -- For `n ≠ 0`, `g n` is the average `1/2` of the indicator over the cell `{0, n}` of `n`.
   have hval (n : ℕ) (hn : n ≠ 0) : g n n = 2⁻¹ := by
     have hgF := ((isRelativeCondExp_comap_iff le_top fun _ ↦
-      (integrable_indicator_singleton_count 0 _).integrableOn).1 (hg n)).2
+      integrable_indicator_zero.integrableOn).1 (hg n)).2
     have hcell : Function.update id n 0 ⁻¹' {Function.update id n 0 n} = {0, n} := by
       ext k
       by_cases hk : k = n <;> simp [hk]
@@ -107,6 +110,6 @@ theorem not_unifTight_condExp_comap_update {p : ℝ≥0∞} (hp : p ≠ 0) :
       MeasurableSpace.comap (Function.update id n 0) ⊤]) p Measure.count :=
   not_unifTight_of_isRelativeCondExp_comap_update hp fun n ↦
     have := sigmaFinite_trim_comap_update n
-    (integrable_indicator_singleton_count 0 _).isRelativeCondExp_condExp
+    integrable_indicator_zero.isRelativeCondExp_condExp
 
 end TauCeti.Examples

@@ -114,12 +114,21 @@ end NormedField
 
 section Convolution
 
+variable [NormedField 𝕜] [NormedSpace ℝ 𝕜] in
+-- The convolution formula needs completeness. The real scalar action makes `𝕜` a normed algebra.
+local instance : CompleteSpace 𝕜 := by
+  have := NonUnitalNonAssocRing.isScalarTower_real 𝕜
+  have := NonUnitalNonAssocRing.smulCommClass_real 𝕜
+  let : NormedAlgebra ℝ 𝕜 :=
+    { Algebra.ofModule smul_mul_assoc mul_smul_comm with
+      norm_smul_le := _root_.norm_smul_le }
+  exact NormedAlgebra.Real.completeSpace 𝕜
+
 variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 /-- Convolution on the left with the point mass at `g` is left translation by `g`. -/
 theorem pointMass_mul (g : G) (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
     pointMass 𝕜 g * f = leftTranslation 𝕜 count g f := by
-  have := NormedAlgebra.Real.completeSpace 𝕜
   ext1
   refine Lp.ext (((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_)).trans
     (coeFn_ofConv_leftTranslation g f).symm)
@@ -130,7 +139,6 @@ theorem pointMass_mul (g : G) (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
 /-- Convolution on the right with the point mass at `g` is right translation by `g⁻¹`. -/
 theorem mul_pointMass (f : L1GroupAlgebra 𝕜 (count : Measure G)) (g : G) :
     f * pointMass 𝕜 g = rightTranslation 𝕜 count g⁻¹ f := by
-  have := NormedAlgebra.Real.completeSpace 𝕜
   ext1
   refine Lp.ext (((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_)).trans
     (coeFn_ofConv_rightTranslation g⁻¹ f).symm)

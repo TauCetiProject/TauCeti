@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
-import TauCeti.MeasureTheory.Measure.Count.Integrable
 
 /-!
 # Existence of relative conditional expectations depends on the σ-algebra
@@ -36,10 +35,14 @@ open scoped ENNReal
 
 namespace TauCeti.Examples
 
+private theorem integrable_indicator_singleton (n : ℕ) :
+    Integrable (({n} : Set ℕ).indicator fun _ ↦ (1 : ℝ)) Measure.count :=
+  (integrableOn_const (by simp)).integrable_indicator (measurableSet_singleton n)
+
 private theorem integrable_indicator_zero_sub_indicator_one :
     Integrable (({0} : Set ℕ).indicator (fun _ ↦ (1 : ℝ)) - ({1} : Set ℕ).indicator fun _ ↦ 1)
       Measure.count :=
-  (integrable_indicator_singleton_count 0 _).sub (integrable_indicator_singleton_count 1 _)
+  (integrable_indicator_singleton 0).sub (integrable_indicator_singleton 1)
 
 private theorem setIntegral_indicator_singleton_of_mem {s : Set ℕ} {n : ℕ} (hn : n ∈ s) :
     ∫ x in s, ({n} : Set ℕ).indicator (fun _ ↦ (1 : ℝ)) x ∂Measure.count = 1 := by
@@ -58,8 +61,8 @@ private theorem setIntegral_indicator_zero_sub_indicator_one (s : Set ℕ) :
       ℕ → ℝ) x ∂Measure.count =
       ∫ x in s, ({0} : Set ℕ).indicator (fun _ ↦ (1 : ℝ)) x ∂Measure.count -
         ∫ x in s, ({1} : Set ℕ).indicator (fun _ ↦ (1 : ℝ)) x ∂Measure.count :=
-  integral_sub (integrable_indicator_singleton_count 0 _).integrableOn
-    (integrable_indicator_singleton_count 1 _).integrableOn
+  integral_sub (integrable_indicator_singleton 0).integrableOn
+    (integrable_indicator_singleton 1).integrableOn
 
 /-- The indicator of `{0}` on `ℕ` with counting measure has no relative conditional expectation
 for the trivial σ-algebra. -/
@@ -73,7 +76,7 @@ theorem not_exists_isRelativeCondExp_bot_indicator_zero :
     H ⊥ bot_le (MeasurableSpace.comap_const ()).symm hg
   rintro m hm rfl h
   have := ((isRelativeCondExp_comap_iff hm fun _ ↦
-    (integrable_indicator_singleton_count 0 _).integrableOn).1 h).1 () (by simp)
+    (integrable_indicator_singleton 0).integrableOn).1 h).1 () (by simp)
   rw [setIntegral_indicator_singleton_of_mem rfl] at this
   exact one_ne_zero this
 

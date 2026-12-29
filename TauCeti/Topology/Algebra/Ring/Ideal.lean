@@ -60,7 +60,6 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   automatically once `I` is known to be closed.
 * `Ideal.Quotient.mk_mem_closure_zero_iff`: the image of `x` in `R ⧸ I` lies in the closure of
   zero exactly when `x` lies in the closure of `I`.
-* `Ideal.Quotient.isOpenMap_mk`: the quotient map by a two-sided ideal is open.
 * `Ideal.Quotient.bddBelow_support_mk`: modulo an open ideal, a family tending to zero at `-∞`
   vanishes for all sufficiently small indices.
 * `Ideal.Quotient.continuous_lift`: a continuous ring homomorphism annihilating a two-sided ideal
@@ -108,13 +107,6 @@ public section
 
 namespace Ideal.Quotient
 
-/-- The quotient map of a possibly noncommutative topological ring by a two-sided ideal is open.
-For commutative rings this is Mathlib's `QuotientRing.isOpenMap_coe`. -/
-theorem isOpenMap_mk {R : Type*} [TopologicalSpace R] [Ring R] [SeparatelyContinuousAdd R]
-    (I : Ideal R) [I.IsTwoSided] : IsOpenMap (Ideal.Quotient.mk I) :=
-  -- `Ideal.Quotient.mk I` is by definition the quotient map of the additive group `R` by `I`.
-  QuotientAddGroup.isOpenMap_coe
-
 section Separation
 
 variable {R : Type*} [TopologicalSpace R] [CommRing R] [SeparatelyContinuousAdd R] (I : Ideal R)
@@ -138,10 +130,11 @@ theorem mk_mem_closure_zero_iff {x : R} :
     Ideal.Quotient.mk I x ∈ closure ({0} : Set (R ⧸ I)) ↔ x ∈ closure (I : Set R) := by
   -- The quotient map is open and continuous, so preimages commute with closures, and the
   -- preimage of zero is `I`.
+  have hopen : IsOpenMap (Ideal.Quotient.mk I) := QuotientAddGroup.isOpenMap_coe
   have hpre : Ideal.Quotient.mk I ⁻¹' ({0} : Set (R ⧸ I)) = (I : Set R) := by
     ext a
     simp [Ideal.Quotient.eq_zero_iff_mem]
-  rw [← hpre, ← (isOpenMap_mk I).preimage_closure_eq_closure_preimage continuous_quotient_mk',
+  rw [← hpre, ← hopen.preimage_closure_eq_closure_preimage continuous_quotient_mk',
     Set.mem_preimage]
 
 end Separation
