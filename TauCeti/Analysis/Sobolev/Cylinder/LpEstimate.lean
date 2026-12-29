@@ -683,7 +683,7 @@ that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radi
 whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is absorbed:
 `J ≤ (4 A + A E K I) N`. -/
 private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ → F}
-    (hξ : ContDiff ℝ 1 ξ) (hf : Continuous f) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
+    (hf : Continuous f) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
     (hA : A ≠ ∞) (hE : E ≠ ∞) (hK : K ≠ ∞) (hεA : A * (ε * A') * 6 ≤ 1)
     (hI : ∫⁻ u, ENNReal.ofReal (weight δ u ^ 2) = I)
     (hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞)
@@ -697,18 +697,16 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
       (A * 4 + A * E * K * I) * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
   set J := ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure
   set N := ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure
-  have hjm : Measurable fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ) :=
-    (continuous_jet hξ).eNorm.measurable.pow_const _
   have hfm : Measurable fun z ↦ ‖f z‖ₑ ^ (p : ℝ) := hf.eNorm.measurable.pow_const _
   have hR := lintegral_lintegral_weight_mul (δ := δ) hfm
   rw [hI] at hR
   have hJ₁ : ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 2 * J := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 1 (Icc 0 1), mul_one, ENNReal.ofReal_ofNat]
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod, mul_one, ENNReal.ofReal_ofNat]
   have hJ₃ : ∫⁻ c, ∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 6 * J := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 3 (Icc 0 1),
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod,
       show (2 : ℝ) * 3 = 6 by norm_num, ENNReal.ofReal_ofNat]
   have hN₂ : ∫⁻ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ) = 4 * N := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hfm 2 (Icc 0 1),
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod,
       show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat]
   have hsum : 2 * J ≤ A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
     calc 2 * J = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) := hJ₁.symm
@@ -719,11 +717,11 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
           lintegral_mono fun c ↦ (h₁ c).trans (by gcongr; exact h₂ c)
       _ = A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
           rw [lintegral_const_mul' _ _ hA, lintegral_add_left
-            (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hfm 2 (Icc 0 1)),
-            lintegral_add_left ((measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
-              (Icc 0 1)).const_mul _),
-            lintegral_const_mul _ (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
-              (Icc 0 1)),
+            (measurable_setLIntegral_Ioo_sub_add_prod volume _ 2 (Icc (0 : ℝ) 1)),
+            lintegral_add_left ((measurable_setLIntegral_Ioo_sub_add_prod volume _ 3
+              (Icc (0 : ℝ) 1)).const_mul _),
+            lintegral_const_mul _ (measurable_setLIntegral_Ioo_sub_add_prod volume _ 3
+              (Icc (0 : ℝ) 1)),
             lintegral_const_mul' _ _ (ENNReal.mul_ne_top hE hK), hR, hN₂, hJ₃]
   have habs : J + J ≤ J + (A * 4 + A * E * K * I) * N := by
     calc J + J = 2 * J := (two_mul J).symm
@@ -782,7 +780,7 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
   have hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ1).aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg hq0.le (memLp_jet hξ p).eLpNorm_ne_top
-  have hmain := lintegral_jet_rpow_le_of_window hξ1 hf hA₂ hE hK₃ hεA rfl hJ
+  have hmain := lintegral_jet_rpow_le_of_window hf hA₂ hE hK₃ hεA rfl hJ
     (setLIntegral_window_jet_le hp1 hMc hM hBK hCZ hξ1 hper) fun c ↦
       (setLIntegral_window_rpow_le hp hξ1.continuous (hMor ξ hξ1 hper) hε0 hεt c).trans (by
         gcongr

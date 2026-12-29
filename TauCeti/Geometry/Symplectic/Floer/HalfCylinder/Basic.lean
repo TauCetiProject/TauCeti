@@ -411,7 +411,7 @@ theorem setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_hamiltonianAction
     (hRsub n).trans (Set.prod_mono le_rfl (subset_univ _))
   -- Exhaust the half-cylinder by the rectangles `[b - n, b] × [0, 1]`, on which the energy is the
   -- change of action.
-  exact setLIntegral_Iic_prod_eq_ofReal_of_tendsto (fun n ↦
+  exact setLIntegral_Iic_prod_eq_ofReal_of_tendsto (Eventually.of_forall fun n ↦
     ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub (fun z hz ↦ hJ z (hRsub n hz))
       hH (isOpen_Iio.prod isOpen_univ) hu (sub_le_self b n.cast_nonneg) (hRU n)
       (fun s h ↦ by simpa using hper s (h.2.trans_lt hb) 0) fun z hz ↦ hfloer z (hRsub n hz)) hL

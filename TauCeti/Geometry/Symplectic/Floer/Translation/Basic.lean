@@ -288,25 +288,20 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
   set f : ℝ × ℝ → ENNReal := fun z ↦
     ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-  -- `u` is also invariant under the translation by the positive period `|c|`.
-  have hper' : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + |c|, t) = u (s, t) := by
+  -- The energy density is invariant on the open strip, where the translate agrees with `u` nearby.
+  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + c, t) = f (s, t) := by
     intro s t ht
-    rcases abs_cases c with ⟨hc', -⟩ | ⟨hc', -⟩
-    · rw [hc', hper s t ht]
-    · rw [hc', ← hper (s + -c) t ht, neg_add_cancel_right]
-  -- So is its energy density on the open strip, where the translate agrees with `u` nearby.
-  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + |c|, t) = f (s, t) := by
-    intro s t ht
-    have hev : (fun w ↦ u (w + (|c|, 0))) =ᶠ[𝓝 (s, t)] u :=
+    have hev : (fun w ↦ u (w + (c, 0))) =ᶠ[𝓝 (s, t)] u :=
       Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ s, ht⟩)
-        fun ⟨a, b⟩ hw ↦ by simpa using hper' a b (Ioo_subset_Icc_self hw.2)
-    have h := floerEnergyDensity_cylindrical_comp_add_right ω H u |c| (s, t)
+        fun ⟨a, b⟩ hw ↦ by simpa using hper a b (Ioo_subset_Icc_self hw.2)
+    have h := floerEnergyDensity_cylindrical_comp_add_right ω H u c (s, t)
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hev, Prod.mk_add_mk, add_zero] at h
     simp only [f, ← h]
-  have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + |c|, z.2)) volume volume :=
-    (measurePreserving_add_right volume |c|).prod (MeasurePreserving.id volume)
+  have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + c, z.2)) volume volume :=
+    (measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)
   -- The energy over the open strip vanishes, so `u` is stationary.
-  have hE := setLIntegral_univ_prod_eq_zero_of_periodic measurableSet_Ioo (abs_pos.2 hc) hμ hf
+  have hE := setLIntegral_univ_prod_eq_zero_of_periodic
+    (MeasurableSet.univ.prod measurableSet_Ioo).nullMeasurableSet hc hμ hf
     (ne_top_of_le_ne_top hfin (lintegral_mono_set strip_Ioo_subset_Icc))
   exact (ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).2
     (eq_of_forall_floerEnergyDensity_eq_zero ω hU hu hRU hJ hfloer

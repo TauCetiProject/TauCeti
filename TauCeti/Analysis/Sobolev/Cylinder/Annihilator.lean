@@ -250,16 +250,15 @@ at most `A` times three times `∫ ‖g‖ᵠ` over `(c - 2, c + 2) × [0, 1]`, 
 finite over the strip, then `∫ ‖g‖²` is finite over the strip: integrating over the centre `c`
 turns each window of radius `r` into `2 r` times the strip. -/
 private theorem lintegral_rpow_two_ne_top_of_forall_window {g : ℝ × ℝ → V}
-    (hgm : StronglyMeasurable g) {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
+    {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
     (hN : ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure ≠ ∞)
     (hwin : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
       A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q)) :
     ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≠ ∞ := by
-  borelize V
-  have h1 := lintegral_setLIntegral_Ioo_sub_add_prod (μ := volume)
-    (hgm.measurable.eNorm.pow_const (2 : ℝ)) 1 (Icc 0 1)
-  have h2 := lintegral_setLIntegral_Ioo_sub_add_prod (μ := volume)
-    (hgm.measurable.eNorm.pow_const q) 2 (Icc 0 1)
+  have h1 := lintegral_setLIntegral_Ioo_sub_add_prod volume
+    (fun z ↦ ‖g z‖ₑ ^ (2 : ℝ)) 1 (Icc 0 1)
+  have h2 := lintegral_setLIntegral_Ioo_sub_add_prod volume
+    (fun z ↦ ‖g z‖ₑ ^ q) 2 (Icc 0 1)
   rw [mul_one, ENNReal.ofReal_ofNat] at h1
   rw [show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat] at h2
   have hint : 2 * ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≤
@@ -311,7 +310,7 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
   have hN : ∫⁻ z, ‖g z‖ₑ ^ (q : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hq0 hgm.aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg (by positivity) hgq.eLpNorm_ne_top
-  have hfin := lintegral_rpow_two_ne_top_of_forall_window hgm (ENNReal.mul_ne_top
+  have hfin := lintegral_rpow_two_ne_top_of_forall_window (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.coe_ne_top)
     (ENNReal.rpow_ne_top_of_nonneg (div_nonneg (by
       have : (q : ℝ) ≤ 2 := by exact_mod_cast hq2

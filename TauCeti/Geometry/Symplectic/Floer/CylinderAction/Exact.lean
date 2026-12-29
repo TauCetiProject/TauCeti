@@ -240,7 +240,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_sub_integral_
     congr 1
     simp only [A]
     ring
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hint hE hbot.neg
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral hint (.of_forall hE) hbot.neg
     htop.neg]
   congr 1
   ring
@@ -272,7 +272,7 @@ theorem IsNondegenerate.le_sub_of_tendsto_of_mextDeriv_eq
   -- On each rectangle `[-n, n] × [0, 1]` the action estimate holds; pass to the limit.
   refine le_of_tendsto_of_tendsto' (htop.comp hn)
     ((hbot.comp (tendsto_neg_atTop_atBot.comp hn)).sub
-      (tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hint)) fun n ↦ ?_
+      (tendsto_setIntegral_Icc_neg_prod hint)) fun n ↦ ?_
   have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
   simpa using hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα hG hu hper
@@ -448,7 +448,7 @@ theorem
     congr 1
     simp only [A']
     ring
-  rw [setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hint hE hbot.neg]
+  rw [setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral hint (.of_forall hE) hbot.neg]
   congr 1
   ring
 

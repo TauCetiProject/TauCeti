@@ -64,7 +64,7 @@ the plane data are cylindrical. The end data satisfy the hypotheses of these mat
 (`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`). The parameters need not
 satisfy `Rₖ ≥ 2` for every `k`: the hypotheses on the lengths of the necks force it eventually, and
 the proofs pass to that tail. The no-energy-loss windows are shrunk with
-`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`.
+`TauCeti.exists_eventually_lintegral_Ioo_prod_lt_of_le`.
 
 ## References
 
@@ -279,8 +279,9 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
     hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := fun _ ↦ 2) (b := b)
     (fun _ ↦ le_rfl) hbR (tendsto_atTop_add_const_right atTop (-2) hb |>.congr fun k ↦ by ring)
     -- No energy is lost on the neck above the height `2`.
-    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
-      (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
+    (fun δ hδ ↦ exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
+      (.of_forall fun _ ↦ by norm_num) (.of_forall fun _ ↦ by norm_num)
+      (by simpa only [zero_add] using hE δ hδ))
     (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2))) (hshift.eventually hv) hg
   rw [← hlev]
   exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm
@@ -343,8 +344,8 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
     hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := a) (b := fun k ↦ R k + 1) ha
     (fun _ ↦ le_rfl) (tendsto_atTop_add_const_right atTop 1 hRa |>.congr fun k ↦ by ring)
     -- No energy is lost on the neck above the heights `aₖ`.
-    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1) (fun _ ↦ by linarith)
-      (fun _ ↦ le_rfl) hE)
+    (fun δ hδ ↦ exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1)
+      (.of_forall fun _ ↦ by linarith) (.of_forall fun _ ↦ le_rfl) (hE δ hδ))
     (g' := fun z ↦ w (z.1 + -2, z.2)) hg
     ((hshift.eventually hw).mono fun s hs t ht ↦ by simpa only [id_eq, hpt] using hs t ht)
   rw [hlev]
@@ -405,8 +406,9 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
     hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
     (tendsto_atTop_add_const_right atTop (-2) hRt |>.congr fun k ↦ by ring)
     -- No energy is lost on the neck between the heights `2` and `Rₖ`.
-    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
-      (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
+    (fun δ hδ ↦ exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+      (.of_forall fun _ ↦ by norm_num) (.of_forall fun _ ↦ by norm_num)
+      (by simpa only [zero_add] using hE δ hδ))
     (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2))) (hshift.eventually hv) hw
   rw [← hlev]
   exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm

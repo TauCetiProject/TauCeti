@@ -258,8 +258,8 @@ private theorem exists_subseq_tendstoLocallyUniformly_comp_add {u : ℕ → ℝ 
   · obtain ⟨j, hj⟩ := hcov z
     rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgv j z hj), hg j hj]
     exact hvfl j z hj
-  · refine setLIntegral_univ_prod_le_of_forall_Ioi_neg_prod_le fun j ↦
-      (lintegral_congr_ae ?_).trans_le (hvE j)
+  · refine setLIntegral_univ_prod_le_of_eventually_Ioi_neg_prod_le (.of_forall fun j ↦
+      (lintegral_congr_ae ?_).trans_le (hvE j))
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Icc)] with z hz
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgv j z ⟨hz.1, mem_univ _⟩)]
 

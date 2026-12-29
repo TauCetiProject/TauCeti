@@ -175,8 +175,8 @@ private theorem setLIntegral_deriv_mul_eq (ha : Continuous a) (he : Continuous e
       0 ≤ deriv Φ (a z) * e z := mul_nonneg (hΦ0 _) (he0 z ⟨mem_univ _, hz.2⟩)
   refine ⟨ge_of_tendsto' (((htop.comp tendsto_natCast_atTop_atTop).sub
     (hbot.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).sub
-      (tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hdΦ)) fun n ↦ ?_,
-    setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hdΦ (fun n ↦ ?_)
+      (tendsto_setIntegral_Icc_neg_prod hdΦ)) fun n ↦ ?_,
+    setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral hdΦ (Eventually.of_forall fun n ↦ ?_)
       hbot htop⟩
   · exact (setIntegral_nonneg (hK n).measurableSet (hnn n)).trans_eq (hval n)
   · rw [← hval, ofReal_integral_eq_lintegral_ofReal (hi₁ n)]

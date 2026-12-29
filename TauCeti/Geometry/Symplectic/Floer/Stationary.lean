@@ -366,44 +366,39 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (hu : MDifferentiable �
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
   set f : ℝ × ℝ → ENNReal := fun z ↦
     ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-  -- `u` is also invariant under the translation by the positive period `|c|`.
-  have hper' : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + |c|, t) = u (s, t) := by
+  -- The energy density is invariant on the open strip, where the translate agrees with `u` nearby.
+  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + c, t) = f (s, t) := by
     intro s t ht
-    rcases abs_cases c with ⟨hc', -⟩ | ⟨hc', -⟩
-    · rw [hc', hper s t ht]
-    · rw [hc', ← hper (s + -c) t ht, neg_add_cancel_right]
-  -- So is its energy density on the open strip, where the translate agrees with `u` nearby.
-  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + |c|, t) = f (s, t) := by
-    intro s t ht
-    have hev : (fun w : ℝ × ℝ ↦ u (w.1 + |c|, w.2)) =ᶠ[𝓝 (s, t)] u :=
+    have hev : (fun w : ℝ × ℝ ↦ u (w.1 + c, w.2)) =ᶠ[𝓝 (s, t)] u :=
       Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ s, ht⟩)
-        fun w hw ↦ hper' w.1 w.2 (Ioo_subset_Icc_self hw.2)
+        fun w hw ↦ hper w.1 w.2 (Ioo_subset_Icc_self hw.2)
     -- By the chain rule for the translation, `u` has the same derivative at `(s, t)` and at
-    -- `(s + |c|, t)`, up to the identification of the tangent spaces at equal points.
-    have hτ : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (fun w : ℝ × ℝ ↦ (w.1 + |c|, w.2)) (s, t)
+    -- `(s + c, t)`, up to the identification of the tangent spaces at equal points.
+    have hτ : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (fun w : ℝ × ℝ ↦ (w.1 + c, w.2)) (s, t)
         (ContinuousLinearMap.id ℝ (ℝ × ℝ)) := by
-      have hfun : (fun w : ℝ × ℝ ↦ id w + ((|c|, (0 : ℝ)) : ℝ × ℝ)) =
-          fun w ↦ (w.1 + |c|, w.2) :=
+      have hfun : (fun w : ℝ × ℝ ↦ id w + ((c, (0 : ℝ)) : ℝ × ℝ)) =
+          fun w ↦ (w.1 + c, w.2) :=
         funext fun w ↦ Prod.ext (by simp) (by simp)
-      have h := ((hasFDerivAt_id (𝕜 := ℝ) (s, t)).add_const ((|c|, 0) : ℝ × ℝ)).hasMFDerivAt
+      have h := ((hasFDerivAt_id (𝕜 := ℝ) (s, t)).add_const ((c, 0) : ℝ × ℝ)).hasMFDerivAt
       rwa [hfun] at h
-    have hd : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s + |c|, t) =
-        (tangentSpaceCast I (u (s, t)) (u (s + |c|, t)) :
-          TangentSpace I (u (s, t)) →L[ℝ] TangentSpace I (u (s + |c|, t))) ∘L
+    have hd : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s + c, t) =
+        (tangentSpaceCast I (u (s, t)) (u (s + c, t)) :
+          TangentSpace I (u (s, t)) →L[ℝ] TangentSpace I (u (s + c, t))) ∘L
           mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) := by
-      have h1 := ((hu (s + |c|, t)).hasMFDerivAt.comp (s, t) hτ).mfderiv
-      -- `h1` reads `mfderiv u (s + |c|, t) ∘L id`, with the point written as `τ (s, t)`; both
+      have h1 := ((hu (s + c, t)).hasMFDerivAt.comp (s, t) hτ).mfderiv
+      -- `h1` reads `mfderiv u (s + c, t) ∘L id`, with the point written as `τ (s, t)`; both
       -- agree with the stated form by unfolding `ContinuousLinearMap.comp` and the projections.
       exact h1.symm.trans (hev.mfderiv_eq (I := 𝓘(ℝ, ℝ × ℝ)) (I' := I))
     simp only [f, floerEnergyDensity_def, perturbedMFDeriv_apply]
-    rw [hd, hper' s t (Ioo_subset_Icc_self ht)]
+    rw [hd, hper s t (Ioo_subset_Icc_self ht)]
     -- `tangentSpaceCast` between the tangent spaces at two equal points is the identity.
     rfl
-  have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + |c|, z.2)) volume volume :=
-    (measurePreserving_add_right volume |c|).prod (MeasurePreserving.id volume)
+  have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + c, z.2)) volume volume :=
+    (measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)
   -- The energy over the open strip vanishes, and the open and closed strips differ by the null
   -- set `ℝ × {0, 1}`.
-  have hE := setLIntegral_univ_prod_eq_zero_of_periodic measurableSet_Ioo (abs_pos.2 hc) hμ hf
+  have hE := setLIntegral_univ_prod_eq_zero_of_periodic
+    (MeasurableSet.univ.prod measurableSet_Ioo).nullMeasurableSet hc hμ hf
     (ne_top_of_le_ne_top hfin (lintegral_mono_set strip_Ioo_subset_Icc))
   have hae : (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] (univ : Set ℝ) ×ˢ Icc 0 1 := by
     rw [Measure.volume_eq_prod]
