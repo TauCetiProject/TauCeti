@@ -39,11 +39,15 @@ kept.
 * `TauCeti.CombinatorialMap.graph_adj_iff`: two distinct vertices are adjacent exactly when an
   edge of the multigraph joins them.
 * `TauCeti.CombinatorialMap.reachable_vertexOf_α`: the two ends of an edge lie in one component.
+* `TauCeti.CombinatorialMap.exists_walk_iterate_facePerm`: the way along a face is a walk in the
+  graph.
+* `TauCeti.CombinatorialMap.ncard_edgeSet_graph_le_edgeCount`: the graph has at most as many edges
+  as the map.
 * `TauCeti.CombinatorialMap.rootDist_α_right_le`: crossing an edge increases the distance from the
   root by at most `1`.
 * `TauCeti.CombinatorialMap.α_mem_ballDarts_iff`, `TauCeti.CombinatorialMap.ballDarts_mono`,
   `TauCeti.CombinatorialMap.ballDarts_zero`, `TauCeti.CombinatorialMap.mem_ballDarts_self`,
-  `TauCeti.CombinatorialMap.iUnion_ballDarts`.
+  `TauCeti.CombinatorialMap.ballDarts_eq_empty_iff`, `TauCeti.CombinatorialMap.iUnion_ballDarts`.
 
 ## References
 
@@ -107,6 +111,46 @@ theorem neighborSet_graph_subset (v : M.Vertex) :
   intro w hw
   obtain ⟨-, d, rfl, rfl⟩ := M.graph_adj_iff_exists_dart.1 hw
   exact ⟨d, rfl, rfl⟩
+
+/-- The way along a face from the dart `d` to `φⁿ d` is a walk in the graph: some walk between their
+vertices visits only vertices of the darts `d, φ d, …, φⁿ d`. -/
+theorem exists_walk_iterate_facePerm (d : D) (n : ℕ) :
+    ∃ p : M.graph.Walk (M.vertexOf d) (M.vertexOf (M.facePerm^[n] d)),
+      ∀ v ∈ p.support, ∃ i ≤ n, M.vertexOf (M.facePerm^[i] d) = v := by
+  induction n with
+  | zero => exact ⟨.nil, fun v hv ↦ ⟨0, le_rfl, by simpa [eq_comm] using hv⟩⟩
+  | succ n ih =>
+    obtain ⟨p, hp⟩ := ih
+    have hv : M.vertexOf (M.facePerm^[n + 1] d) = M.vertexOf (M.α (M.facePerm^[n] d)) := by
+      rw [iterate_succ_apply', facePerm_apply, vertexOf_σ]
+    obtain h | h := M.graph_adj_or_eq (M.facePerm^[n] d)
+    · refine ⟨(p.concat h).copy rfl hv.symm, fun v hv' ↦ ?_⟩
+      rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_concat, List.mem_append,
+        List.mem_singleton] at hv'
+      obtain h' | rfl := hv'
+      · obtain ⟨i, hi, rfl⟩ := hp v h'
+        exact ⟨i, by omega, rfl⟩
+      · exact ⟨n + 1, le_rfl, hv⟩
+    · refine ⟨p.copy rfl (h.trans hv.symm), fun v hv' ↦ ?_⟩
+      obtain ⟨i, hi, rfl⟩ := hp v (by simpa using hv')
+      exact ⟨i, by omega, rfl⟩
+
+/-- The graph of a map with finitely many edges has at most as many edges as the map. -/
+theorem ncard_edgeSet_graph_le_edgeCount [Finite M.Edge] :
+    M.graph.edgeSet.ncard ≤ M.edgeCount := by
+  -- Every edge of the graph is the pair of ends of an edge of the map.
+  have hsub : M.graph.edgeSet ⊆
+      range fun e : M.Edge ↦ s(M.vertexOf e.out, M.vertexOf (M.α e.out)) := by
+    intro s hs
+    induction s with
+    | mk x y =>
+      obtain ⟨-, d, rfl, rfl⟩ := M.graph_adj_iff_exists_dart.1 hs
+      refine ⟨M.edgeOf d, ?_⟩
+      obtain h | h := M.edgeOf_eq_edgeOf_iff.1 (M.edgeOf_out (M.edgeOf d)).symm <;>
+        simp [h, Sym2.eq_swap]
+  rw [← natCard_edge]
+  exact (ncard_le_ncard hsub (finite_range _)).trans
+    ((Nat.card_coe_set_eq _).symm.trans_le (Finite.card_range_le _))
 
 /-! ### Distances from a root dart -/
 
@@ -209,6 +253,12 @@ theorem ballDarts_zero (ρ : D) : M.ballDarts ρ 0 = ∅ := by
 /-- The root lies in every ball of positive radius. -/
 theorem mem_ballDarts_self {ρ : D} {r : ℕ} (hr : 0 < r) : ρ ∈ M.ballDarts ρ r :=
   Or.inl (SimpleGraph.mem_ball_self (by exact_mod_cast hr))
+
+/-- The ball darts are empty exactly for the radius `0`. -/
+@[simp]
+theorem ballDarts_eq_empty_iff {ρ : D} {r : ℕ} : M.ballDarts ρ r = ∅ ↔ r = 0 := by
+  refine ⟨fun h ↦ Nat.eq_zero_of_not_pos fun hr ↦ ?_, fun h ↦ h ▸ ballDarts_zero ρ⟩
+  exact notMem_empty ρ (h ▸ mem_ballDarts_self hr)
 
 /-- The union of the ball darts of all radii is the set of darts whose vertex is reachable from
 the vertex of `ρ`. -/

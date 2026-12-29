@@ -145,7 +145,7 @@ hom object, with these prescribed hom maps. -/
 def enrichedTensorLeftUnitorInverse : EnrichedFunctor V C (EnrichedTensorUnit × C) :=
   (enrichedTensorLeftUnitor V C).liftOfMap (EnrichedFunctor.id V C)
     (fun X ↦ (EnrichedTensorUnit.unit, X)) (fun _ ↦ rfl) (fun X Y ↦ (λ_ (X ⟶[V] Y)).inv)
-    -- The transport is along the reflexive equation `obj (X, unit) = X`.
+    -- The transport is along the reflexive equation `obj (unit, X) = X`.
     fun X Y ↦ (by simp : (λ_ (X ⟶[V] Y)).inv ≫ (λ_ (X ⟶[V] Y)).hom = 𝟙 _ ≫ eqToHom rfl)
 
 /-- Insert the singleton right factor using the inverse base right unitor on entire hom objects:
@@ -154,7 +154,7 @@ every hom object, with these prescribed hom maps. -/
 def enrichedTensorRightUnitorInverse : EnrichedFunctor V C (C × EnrichedTensorUnit) :=
   (enrichedTensorRightUnitor V C).liftOfMap (EnrichedFunctor.id V C)
     (fun X ↦ (X, EnrichedTensorUnit.unit)) (fun _ ↦ rfl) (fun X Y ↦ (ρ_ (X ⟶[V] Y)).inv)
-    -- The transport is along the reflexive equation `obj (unit, X) = X`.
+    -- The transport is along the reflexive equation `obj (X, unit) = X`.
     fun X Y ↦ (by simp : (ρ_ (X ⟶[V] Y)).inv ≫ (ρ_ (X ⟶[V] Y)).hom = 𝟙 _ ≫ eqToHom rfl)
 
 variable {C}

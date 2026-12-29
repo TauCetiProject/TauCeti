@@ -93,12 +93,12 @@ theorem forget_map_homOf (F : EnrichedFunctor V C D) {X Y : C}
     ForgetEnrichment.homTo_homOf]
 
 /-- Lift an enriched functor `G : EnrichedFunctor V A D` along `F : EnrichedFunctor V C D`
-inducing isomorphisms on all hom objects, with a prescribed object map `obj : A → C` satisfying
-`F.obj (obj a) = G.obj a` and prescribed hom maps `g`: each `g i j` followed by `F.map` must be
+with monomorphic hom maps, a prescribed object map `obj : A → C` satisfying
+`F.obj (obj a) = G.obj a`, and prescribed hom maps `g`: each `g i j` followed by `F.map` must be
 `G.map i j`, transported along `hobj`. The hom maps of the lift are `g` by definition; `lift` is
 the case where `g` is `G.map` followed by the inverse of `F.map`. -/
 @[expose]
-def liftOfMap (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
+def liftOfMap (F : EnrichedFunctor V C D) [∀ a b : C, Mono (F.map a b)]
     (G : EnrichedFunctor V A D) (obj : A → C) (hobj : ∀ a : A, F.obj (obj a) = G.obj a)
     (g : ∀ i j : A, (i ⟶[V] j) ⟶ (obj i ⟶[V] obj j))
     (hg : ∀ i j : A,
@@ -117,7 +117,7 @@ def liftOfMap (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
 
 /-- The enriched functor `liftOfMap` acts on objects by the prescribed object map. -/
 @[simp]
-lemma liftOfMap_obj (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
+lemma liftOfMap_obj (F : EnrichedFunctor V C D) [∀ a b : C, Mono (F.map a b)]
     (G : EnrichedFunctor V A D) (obj : A → C) (hobj : ∀ a : A, F.obj (obj a) = G.obj a)
     (g : ∀ i j : A, (i ⟶[V] j) ⟶ (obj i ⟶[V] obj j))
     (hg : ∀ i j : A,
@@ -127,7 +127,7 @@ lemma liftOfMap_obj (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
 
 /-- The enriched functor `liftOfMap` acts on hom objects by the prescribed hom maps. -/
 @[simp]
-lemma liftOfMap_map (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
+lemma liftOfMap_map (F : EnrichedFunctor V C D) [∀ a b : C, Mono (F.map a b)]
     (G : EnrichedFunctor V A D) (obj : A → C) (hobj : ∀ a : A, F.obj (obj a) = G.obj a)
     (g : ∀ i j : A, (i ⟶[V] j) ⟶ (obj i ⟶[V] obj j))
     (hg : ∀ i j : A,
@@ -137,7 +137,7 @@ lemma liftOfMap_map (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
 
 /-- Postcomposing `liftOfMap F G obj hobj g hg` with `F` recovers `G`. -/
 @[simp]
-lemma liftOfMap_comp (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)]
+lemma liftOfMap_comp (F : EnrichedFunctor V C D) [∀ a b : C, Mono (F.map a b)]
     (G : EnrichedFunctor V A D) (obj : A → C) (hobj : ∀ a : A, F.obj (obj a) = G.obj a)
     (g : ∀ i j : A, (i ⟶[V] j) ⟶ (obj i ⟶[V] obj j))
     (hg : ∀ i j : A,
@@ -145,11 +145,7 @@ lemma liftOfMap_comp (F : EnrichedFunctor V C D) [∀ a b : C, IsIso (F.map a b)
     (liftOfMap F G obj hobj g hg).comp V F = G := by
   refine EnrichedFunctor.ext V hobj fun i j ↦ ?_
   rw [EnrichedFunctor.comp_map, liftOfMap_map]
-  -- `(liftOfMap F G obj hobj g hg).obj i` is `obj i` by definition (`liftOfMap_obj`), but `rw`
-  -- cannot rewrite it in the argument of `F.map`, since the domain of `F.map` must stay the
-  -- codomain of `g i j`.
-  change (g i j ≫ F.map (obj i) (obj j)) ≫ eqToHom (by rw [hobj i, hobj j]) = G.map i j
-  rw [hg, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  exact (comp_eqToHom_iff _ _ _).mpr (hg i j)
 
 /-- Lift an enriched functor `G : EnrichedFunctor V A D` along `F : EnrichedFunctor V C D`
 inducing isomorphisms on all hom objects, with a prescribed object map `obj : A → C` satisfying

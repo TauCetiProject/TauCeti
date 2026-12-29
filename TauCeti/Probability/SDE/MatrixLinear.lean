@@ -37,8 +37,8 @@ Integration by parts in the Itô integral replaces the noise in the formula by t
 expression `Φ(0, t) (N t) + ∫₀ᵗ Φ(0, u) (A u (N u)) du`, for `N` the Itô integral of `Hₖ`. The
 theorem is then a statement on each path, `TauCeti.eq_add_integral_add_iff`.
 
-Throughout, the `Wₖ` are pre-Brownian motions relative to the filtration with almost surely
-continuous paths.
+Throughout, the `Wₖ` are pre-Brownian motions relative to the filtration, with no condition on their
+paths.
 
 ## Main results
 
@@ -122,7 +122,7 @@ private theorem brownianIntegrable_propagator_apply [IsFiniteMeasure P]
 the Itô integral of `K`, then the Itô integral of `L (Φ(0, t)) K t` is
 `L (Φ(0, t)) I t + ∫₀ᵗ L (Φ(0, u) A u) I u du`. -/
 private theorem isItoIntegral_propagator_mul {W K I : ℝ≥0 → Ω → ℝ}
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, Continuous (W · ω))
+    (hW : IsFilteredPreBrownianReal ℱ W P)
     (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T)) (hI : IsItoIntegral ℱ P W K I)
     (L : ((ι → ℝ) →L[ℝ] (ι → ℝ)) →L[ℝ] ℝ) :
     IsItoIntegral ℱ P W (fun t ω ↦ L (propagator A 0 t) * K t ω) fun t ω ↦
@@ -143,7 +143,7 @@ private theorem isItoIntegral_propagator_mul {W K I : ℝ≥0 → Ω → ℝ}
       L.intervalIntegral_comp_comm (hB t)]
   have hc : Continuous fun t : ℝ≥0 ↦ L (propagator A 0 t) :=
     L.continuous.comp (continuous_propagator_zero_left hA)
-  convert hI.mul_sub_integral hW hWc
+  convert hI.mul_sub_integral hW
     (a := fun t _ ↦ L (propagator A 0 t)) (a' := fun u _ ↦ -L (propagator A 0 u ∘L A u))
     (StronglyAdapted.isStronglyPredictable_of_continuous (fun _ ↦ stronglyMeasurable_const)
       fun _ ↦ hc)
@@ -158,11 +158,11 @@ private theorem isItoIntegral_propagator_mul {W K I : ℝ≥0 → Ω → ℝ}
 
 /-- **Itô integrals and the inverse propagator.** Let `Φ` be the propagator of a deterministic
 coefficient `A` that is integrable on finite intervals. Let `W` be a pre-Brownian motion relative to
-the filtration with almost surely continuous paths, and let `N` be the Itô integral of the
-vector-valued process `H` against `W`, coordinate by coordinate. Then the Itô integral of
+the filtration, and let `N` be the Itô integral of the vector-valued process `H` against `W`,
+coordinate by coordinate. Then the Itô integral of
 `Φ(0, t) (H t)` is `Φ(0, t) (N t) + ∫₀ᵗ Φ(0, u) (A u (N u)) du`. -/
 theorem IsItoIntegral.propagator_apply {W : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous (W · ω)) (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
+    (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
     {H N : ℝ≥0 → Ω → ι → ℝ}
     (hN : ∀ i, IsItoIntegral ℱ P W (fun t ω ↦ H t ω i) fun t ω ↦ N t ω i) (i : ι) :
     IsItoIntegral ℱ P W (fun t ω ↦ propagator A 0 t (H t ω) i) fun t ω ↦
@@ -177,7 +177,7 @@ theorem IsItoIntegral.propagator_apply {W : ℝ≥0 → Ω → ℝ} (hW : IsFilt
     rw [M.apply_eq_sum_smul_single x]
     simp [L, mul_comm]
   have hsum := Finset.sum_hom_rel (s := Finset.univ) (r := IsItoIntegral ℱ P W) .zero
-    fun j _ _ h ↦ (isItoIntegral_propagator_mul hW hWc hA (hN j) (L j)).add h
+    fun j _ _ h ↦ (isItoIntegral_propagator_mul hW hA (hN j) (L j)).add h
   convert hsum.congr ?_ using 1
   · ext t ω
     simp only [Finset.sum_apply]
@@ -206,7 +206,7 @@ namespace LinearSDE
 
 /-- **Variation of constants for linear systems of stochastic differential equations.** Let `A` and
 `a` be integrable on finite intervals, and let the `W k` be pre-Brownian motions relative to the
-filtration with almost surely continuous paths. Let `Φ` be the propagator of `A`, let `N k` be the
+filtration. Let `Φ` be the propagator of `A`, let `N k` be the
 Itô integral of `H k` against `W k` and `J k` that of `Φ(0, t) (H k t)`, coordinate by coordinate.
 For a process `X` with almost surely continuous paths, almost surely the equation
 `X t = ξ + ∫₀ᵗ (A u (X u) + a u) du + ∑ₖ N k t` holds for all `t` if and only if
@@ -214,7 +214,7 @@ For a process `X` with almost surely continuous paths, almost surely the equatio
 measurable. -/
 theorem ae_forall_eq_add_integral_add_iff_eq_propagator_apply [Fintype κ] {W : κ → ℝ≥0 → Ω → ℝ}
     (hW : ∀ k, IsFilteredPreBrownianReal ℱ (W k) P)
-    (hWc : ∀ k, ∀ᵐ ω ∂P, Continuous (W k · ω)) (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
+    (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
     {a : ℝ → ι → ℝ} (ha : ∀ T : ℝ≥0, IntegrableOn a (Icc 0 T))
     {H N J : κ → ℝ≥0 → Ω → ι → ℝ}
     (hN : ∀ k i, IsItoIntegral ℱ P (W k) (fun t ω ↦ H k t ω i) fun t ω ↦ N k t ω i)
@@ -226,7 +226,7 @@ theorem ae_forall_eq_add_integral_add_iff_eq_propagator_apply [Fintype κ] {W : 
       ∀ t : ℝ≥0, X t ω = propagator A t 0 (ξ ω +
         (∫ u in (0 : ℝ)..t, propagator A 0 u (a u)) + ∑ k, J k t ω) := by
   have hJN := ae_all_iff.2 fun k ↦ ae_all_iff.2 fun i ↦
-    isItoIntegral_unique (hW k) (hJ k i) (.propagator_apply (hW k) (hWc k) hA (hN k) i)
+    isItoIntegral_unique (hW k) (hJ k i) (.propagator_apply (hW k) hA (hN k) i)
   filter_upwards [hX, hJN, ae_all_iff.2 fun k ↦ ae_all_iff.2 fun i ↦ (hN k i).ae_continuous]
     with ω hXω hJω hNω
   let n (t : ℝ) : ι → ℝ := ∑ k, N k t.toNNReal ω
@@ -253,14 +253,14 @@ theorem ae_forall_eq_add_integral_add_iff_eq_propagator_apply [Fintype κ] {W : 
       (right_mem_Icc.2 t.coe_nonneg)
 
 /-- **Variation of constants for a constant matrix.** Let `a` be integrable on finite intervals, and
-let the `W k` be pre-Brownian motions relative to the filtration with almost surely continuous
-paths. Let `N k` be the Itô integral of `H k` against `W k` and `J k` that of `exp (-t B) (H k t)`,
+let the `W k` be pre-Brownian motions relative to the filtration.
+Let `N k` be the Itô integral of `H k` against `W k` and `J k` that of `exp (-t B) (H k t)`,
 coordinate by coordinate. For a process `X` with almost surely continuous paths, almost surely the
 equation `X t = ξ + ∫₀ᵗ (B (X u) + a u) du + ∑ₖ N k t` holds for all `t` if and only if
 `X t = exp (t B) (ξ + ∫₀ᵗ exp (-u B) (a u) du + ∑ₖ J k t)` for all `t`. -/
 theorem ae_forall_eq_add_integral_add_iff_eq_exp_apply [Fintype κ] {W : κ → ℝ≥0 → Ω → ℝ}
     (hW : ∀ k, IsFilteredPreBrownianReal ℱ (W k) P)
-    (hWc : ∀ k, ∀ᵐ ω ∂P, Continuous (W k · ω)) (B : (ι → ℝ) →L[ℝ] (ι → ℝ))
+    (B : (ι → ℝ) →L[ℝ] (ι → ℝ))
     {a : ℝ → ι → ℝ} (ha : ∀ T : ℝ≥0, IntegrableOn a (Icc 0 T))
     {H N J : κ → ℝ≥0 → Ω → ι → ℝ}
     (hN : ∀ k i, IsItoIntegral ℱ P (W k) (fun t ω ↦ H k t ω i) fun t ω ↦ N k t ω i)
@@ -271,18 +271,18 @@ theorem ae_forall_eq_add_integral_add_iff_eq_exp_apply [Fintype κ] {W : κ → 
         ∑ k, N k t ω) ↔
       ∀ t : ℝ≥0, X t ω = exp ((t : ℝ) • B) (ξ ω +
         (∫ u in (0 : ℝ)..t, exp (-(u • B)) (a u)) + ∑ k, J k t ω) := by
-  simpa using ae_forall_eq_add_integral_add_iff_eq_propagator_apply (A := fun _ ↦ B) hW hWc
+  simpa using ae_forall_eq_add_integral_add_iff_eq_propagator_apply (A := fun _ ↦ B) hW
     (fun _ ↦ continuousOn_const.integrableOn_Icc) ha hN (J := J) (by simpa using hJ) ξ hX
 
 /-- **Existence of solutions of linear systems.** Let `A` and `a` be integrable on finite intervals,
-and let the `W k` be pre-Brownian motions relative to the filtration with almost surely continuous
-paths. Let `N k` be the Itô integral of `H k` against `W k`, coordinate by coordinate, and let `ξ`
+and let the `W k` be pre-Brownian motions relative to the filtration.
+Let `N k` be the Itô integral of `H k` against `W k`, coordinate by coordinate, and let `ξ`
 be measurable at time `0`. There is a progressive process `X` with almost surely continuous paths
 and, almost surely, `X t = ξ + ∫₀ᵗ (A u (X u) + a u) du + ∑ₖ N k t` for all `t`. No integrability of
 `ξ` is needed. -/
 theorem exists_isStronglyProgressive [Fintype κ] {W : κ → ℝ≥0 → Ω → ℝ}
     (hW : ∀ k, IsFilteredPreBrownianReal ℱ (W k) P)
-    (hWc : ∀ k, ∀ᵐ ω ∂P, Continuous (W k · ω)) (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
+    (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
     {a : ℝ → ι → ℝ} (ha : ∀ T : ℝ≥0, IntegrableOn a (Icc 0 T))
     {H N : κ → ℝ≥0 → Ω → ι → ℝ}
     (hN : ∀ k i, IsItoIntegral ℱ P (W k) (fun t ω ↦ H k t ω i) fun t ω ↦ N k t ω i)
@@ -290,8 +290,8 @@ theorem exists_isStronglyProgressive [Fintype κ] {W : κ → ℝ≥0 → Ω →
     ∃ X : ℝ≥0 → Ω → ι → ℝ, IsStronglyProgressive ℱ X ∧ (∀ᵐ ω ∂P, Continuous (X · ω)) ∧
       ∀ᵐ ω ∂P, ∀ t : ℝ≥0, X t ω =
         ξ ω + (∫ u in (0 : ℝ)..t, (A u (X u.toNNReal ω) + a u)) + ∑ k, N k t ω := by
-  choose J hJ hJp _ using fun k i ↦ (IsItoIntegral.propagator_apply (hW k) (hWc k) hA (hN k)
-    i).locallyBrownianIntegrable.exists_isItoIntegral (hW k) (hWc k)
+  choose J hJ hJp _ using fun k i ↦ (IsItoIntegral.propagator_apply (hW k) hA (hN k)
+    i).locallyBrownianIntegrable.exists_isItoIntegral (hW k)
   have hΦ : Continuous fun t : ℝ≥0 ↦ propagator A t 0 :=
     (continuousOn_Ici_of_forall_Icc fun T hT ↦ continuousOn_propagator_left (hA ⟨T, hT⟩)
       (left_mem_Icc.2 hT)).comp_continuous NNReal.continuous_coe fun t ↦ t.coe_nonneg
@@ -313,19 +313,19 @@ theorem exists_isStronglyProgressive [Fintype κ] {W : κ → ℝ≥0 → Ω →
       (.finsetSum fun k _ ↦ hJk k)
   refine ⟨X, fun T ↦ (StronglyAdapted.isStronglyProgressive_of_continuous
     (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ hΦ) T).clm_apply (hv T), hXc, ?_⟩
-  filter_upwards [ae_forall_eq_add_integral_add_iff_eq_propagator_apply hW hWc hA ha hN
+  filter_upwards [ae_forall_eq_add_integral_add_iff_eq_propagator_apply hW hA ha hN
     (J := fun k t ω i ↦ J k i t ω) hJ ξ hXc] with ω hω
   exact hω.2 fun t ↦ rfl
 
 /-- **The mean of the solution of a linear system.** Let `A` and `a` be integrable on finite
-intervals, and let the `W k` be pre-Brownian motions relative to the filtration with almost surely
-continuous paths. Let `X` be a process with almost surely continuous paths and, almost surely,
+intervals, and let the `W k` be pre-Brownian motions relative to the filtration.
+Let `X` be a process with almost surely continuous paths and, almost surely,
 `X t = ξ + ∫₀ᵗ (A u (X u) + a u) du + ∑ₖ N k t` for all `t`, where `N k` is the Itô integral of a
 square-integrable `H k`. If `ξ` is integrable, then so is `X t`, and its mean is
 `Φ(t, 0) (E ξ + ∫₀ᵗ Φ(0, u) (a u) du)`, for `Φ` the propagator of `A`. -/
 theorem integrable_and_integral_eq [Fintype κ] [IsProbabilityMeasure P] {W : κ → ℝ≥0 → Ω → ℝ}
     (hW : ∀ k, IsFilteredPreBrownianReal ℱ (W k) P)
-    (hWc : ∀ k, ∀ᵐ ω ∂P, Continuous (W k · ω)) (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
+    (hA : ∀ T : ℝ≥0, IntegrableOn A (Icc 0 T))
     {a : ℝ → ι → ℝ} (ha : ∀ T : ℝ≥0, IntegrableOn a (Icc 0 T))
     {H N : κ → ℝ≥0 → Ω → ι → ℝ}
     (hN : ∀ k i, IsItoIntegral ℱ P (W k) (fun t ω ↦ H k t ω i) fun t ω ↦ N k t ω i)
@@ -341,7 +341,7 @@ theorem integrable_and_integral_eq [Fintype κ] [IsProbabilityMeasure P] {W : κ
     brownianIntegrable_propagator_apply hA (hH k) i
   let J (k : κ) (t : ℝ≥0) (ω : Ω) : ι → ℝ := propagator A 0 t (N k t ω) +
     ∫ u in (0 : ℝ)..t, propagator A 0 u (A u (N k u.toNNReal ω))
-  have hJ (k : κ) (i : ι) := IsItoIntegral.propagator_apply (hW k) (hWc k) hA (hN k) i
+  have hJ (k : κ) (i : ι) := IsItoIntegral.propagator_apply (hW k) hA (hN k) i
   have hJi (k : κ) (i : ι) : Integrable (fun ω ↦ J k t ω i) P :=
     ((hJ k i).memLp (hW k) (hHb k i) t).integrable one_le_two
   have hJ0 (k : κ) : ∫ ω, J k t ω ∂P = 0 := by
@@ -353,7 +353,7 @@ theorem integrable_and_integral_eq [Fintype κ] [IsProbabilityMeasure P] {W : κ
     (hξ.add (integrable_const _)).add (integrable_finsetSum _ fun k _ ↦ .of_eval (hJi k))
   have hXe : X t =ᵐ[P] fun ω ↦ propagator A t 0 (ξ ω +
       (∫ u in (0 : ℝ)..t, propagator A 0 u (a u)) + ∑ k, J k t ω) := by
-    filter_upwards [ae_forall_eq_add_integral_add_iff_eq_propagator_apply hW hWc hA ha hN
+    filter_upwards [ae_forall_eq_add_integral_add_iff_eq_propagator_apply hW hA ha hN
       (J := J) hJ ξ hXc, hX] with ω hω h
     exact hω.1 h t
   refine ⟨((propagator A t 0).integrable_comp hY).congr hXe.symm, ?_⟩

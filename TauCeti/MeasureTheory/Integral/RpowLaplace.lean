@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Lebesgue.InvIoi
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Marginal
 
 /-!
 # Negative powers as Gamma mixtures of exponentials
@@ -38,7 +40,8 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 ## Main results
 
 * `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi`: the integrand of Euler's integral
-  `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
+  `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable, and
+  `TauCeti.lintegral_rpow_mul_exp_neg_mul_Ioi` evaluates it as a lower integral, for every `r`.
 * `TauCeti.integral_inv_sqrt_mul_exp_neg_mul_Ioi`: the Laplace transform `√(π / c)` of
   `x ^ (-1/2)`.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
@@ -91,6 +94,25 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
     one_pos hr).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
   simp [neg_mul]
 
+/-- **Euler's integral** as a lower integral: `∫⁻₀^∞ t ^ (a - 1) exp (-r t) dt = Γ(a) r ^ (-a)` for
+`0 < a`, with `r ^ (-a)` computed in `ℝ≥0∞`. For `r ≤ 0` both sides are `∞`. -/
+theorem lintegral_rpow_mul_exp_neg_mul_Ioi {a : ℝ} (ha : 0 < a) (r : ℝ) :
+    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (a - 1) * exp (-(r * t))) =
+      ENNReal.ofReal (Gamma a) * ENNReal.ofReal r ^ (-a) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ENNReal.ofReal_eq_zero.2 hr, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 ha),
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (Gamma_pos_of_pos ha)).ne', eq_top_iff,
+      ← lintegral_ofReal_rpow_Ioi (a - 1)]
+    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ENNReal.ofReal_le_ofReal ?_
+    exact le_mul_of_one_le_right (rpow_nonneg ht.le _)
+      (one_le_exp (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hr ht.le)))
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_mul_Ioi ha hr),
+    integral_rpow_mul_exp_neg_mul_Ioi ha hr, ENNReal.ofReal_rpow_of_pos hr,
+    ← ENNReal.ofReal_mul (Gamma_pos_of_pos ha).le, one_div, inv_rpow hr.le, rpow_neg hr.le,
+    mul_comm _ (Gamma a)]
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  positivity
+
 /-- **The Laplace transform of `x ^ (-1/2)`**: `∫₀^∞ (√x)⁻¹ exp (-c x) dx = √(π / c)`. For `c ≤ 0`
 both sides vanish, the left one because its integrand is not integrable. -/
 theorem integral_inv_sqrt_mul_exp_neg_mul_Ioi (c : ℝ) :
@@ -141,20 +163,15 @@ theorem integrableOn_rpow_mul_exp_neg_div_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
 theorem lintegral_rpow_mul_exp_neg_div_Ioi {a : ℝ} (ha : 0 < a) (r : ℝ) :
     ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (-(a + 1)) * exp (-(r / t))) =
       ENNReal.ofReal (Gamma a) * ENNReal.ofReal r ^ (-a) := by
-  rcases le_or_gt r 0 with hr | hr
-  · rw [ENNReal.ofReal_eq_zero.2 hr, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 ha),
-      ENNReal.mul_top (ENNReal.ofReal_pos.2 (Gamma_pos_of_pos ha)).ne', eq_top_iff,
-      ← lintegral_ofReal_rpow_Ioi (-(a + 1))]
-    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ENNReal.ofReal_le_ofReal ?_
-    refine le_mul_of_one_le_right (rpow_nonneg ht.le _) (one_le_exp ?_)
-    rw [← neg_div]
-    exact div_nonneg (neg_nonneg.2 hr) ht.le
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_div_Ioi ha hr),
-    integral_rpow_mul_exp_neg_div_Ioi ha hr, ENNReal.ofReal_rpow_of_pos hr,
-    ← ENNReal.ofReal_mul (Gamma_pos_of_pos ha).le, one_div, inv_rpow hr.le, rpow_neg hr.le,
-    mul_comm _ (Gamma a)]
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  positivity
+  have h := setLIntegral_Ioi_comp_inv
+    fun x ↦ ENNReal.ofReal (x ^ (-(a - 1)) * exp (-(r / x)))
+  rw [← lintegral_rpow_mul_exp_neg_mul_Ioi ha r]
+  refine (setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_).trans
+    (h.symm.trans (setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_))
+  · rw [← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← rpow_two, ← rpow_neg ht.le,
+      ← rpow_add ht]
+    ring_nf
+  · simp only [inv_rpow ht.le, rpow_neg ht.le, inv_inv, div_inv_eq_mul]
 
 /-- The negative power `(1 / (π r²)) ^ a` produced by Euler's integral at the scale `π r²` is
 `π ^ (-a) r ^ (-2a)`. -/
@@ -195,33 +212,20 @@ theorem integrable_rpow_mul_exp_neg_mul_smul_prod (hα : -1 < α)
     (hint : IntegrableOn (fun x ↦ x ^ (-(α + 1)) • g x) (Ioi 0)) :
     Integrable (Function.uncurry fun x s : ℝ ↦ (s ^ α * exp (-(x * s))) • g x)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-  have hsint (x : ℝ) (hx : 0 < x) :
+  have hK : Measurable (Function.uncurry fun x s : ℝ ↦ s ^ α * exp (-(x * s))) := by fun_prop
+  have hi : ∀ᵐ x ∂volume.restrict (Ioi (0 : ℝ)),
       IntegrableOn (fun s ↦ s ^ α * exp (-(x * s))) (Ioi 0) := by
-    refine Integrable.of_integral_ne_zero ?_
-    rw [integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx]
-    have := Gamma_pos_of_pos (by linarith : 0 < α + 1)
-    positivity
-  -- `g` is recovered from the integrand by multiplying back the nonvanishing power.
-  have hg : AEStronglyMeasurable g (volume.restrict (Ioi 0)) := by
-    refine ((Measurable.aestronglyMeasurable (by fun_prop : Measurable fun x : ℝ ↦
-      x ^ (α + 1))).smul hint.aestronglyMeasurable).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [Pi.smul_apply', smul_smul, ← rpow_add hx, add_neg_cancel, rpow_zero, one_smul]
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x s : ℝ ↦
-      (s ^ α * exp (-(x * s))) • g x)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) :=
-    (Measurable.aestronglyMeasurable (by fun_prop)).smul hg.comp_fst
-  rw [integrable_prod_iff hmeas]
-  constructor
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    exact (hsint x hx).smul_const (g x)
-  · refine (hint.norm.const_mul (Gamma (α + 1))).congr ?_
+    simpa only [IntegrableOn, add_sub_cancel_right] using
+      integrableOn_rpow_mul_exp_neg_mul_Ioi (a := α + 1) (by linarith) hx
+  refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul
+    (hi.mono fun _ hx _ ↦ hx) ?_ ?_
+  · filter_upwards [hi] with x hx _
+    refine (abs_integral_eq_integral_abs_iff hx).mpr (.inl ?_)
+    exact ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : 0 < s) ↦ by positivity
+  · refine (hint.smul (Gamma (α + 1))).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    simp only [Function.uncurry_apply_pair, norm_smul, Real.norm_eq_abs]
-    rw [integral_mul_const, ← setIntegral_congr_fun measurableSet_Ioi
-      (fun s (hs : 0 < s) ↦ (abs_of_nonneg (by positivity : 0 ≤ s ^ α * exp (-(x * s)))).symm),
-      integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, abs_of_nonneg (by positivity)]
-    ring
+    rw [Pi.smul_apply, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul, mul_comm]
 
 /-- The power-weighted Laplace transform `s ↦ s ^ α • ∫ x in Ioi 0, exp (-(x * s)) • g x` is
 integrable on the positive half-line whenever `x ↦ x ^ (-(α + 1)) • g x` is. -/
@@ -241,21 +245,21 @@ theorem integral_Ioi_rpow_neg_smul (hα : -1 < α)
     ∫ x in Ioi (0 : ℝ), x ^ (-(α + 1)) • g x =
       (Gamma (α + 1))⁻¹ •
         ∫ s in Ioi (0 : ℝ), s ^ α • ∫ x in Ioi (0 : ℝ), exp (-(x * s)) • g x := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
   have hΓ : 0 < Gamma (α + 1) := Gamma_pos_of_pos (by linarith)
   calc
     _ = ∫ x in Ioi (0 : ℝ), (Gamma (α + 1))⁻¹ •
-          ∫ s in Ioi (0 : ℝ), (s ^ α * exp (-(x * s))) • g x := by
+          (∫ s in Ioi (0 : ℝ), s ^ α * exp (-(x * s))) • g x := by
       refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      rw [integral_smul_const, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul]
+      rw [integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul]
       congr 1
       field_simp
     _ = (Gamma (α + 1))⁻¹ • ∫ s in Ioi (0 : ℝ), ∫ x in Ioi (0 : ℝ),
           (s ^ α * exp (-(x * s))) • g x := by
-      rw [integral_smul, integral_integral_swap
-        (integrable_rpow_mul_exp_neg_mul_smul_prod hα hint)]
+      rw [integral_smul]
+      congr 1
+      exact Integrable.integral_smul_eq_integral_integral_smul
+        (K := fun x s ↦ s ^ α * exp (-(x * s))) (f := g)
+        (integrable_rpow_mul_exp_neg_mul_smul_prod hα hint)
     _ = _ := by
       congr 1
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
@@ -272,49 +276,13 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
     (hKk : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), K x t = k x)
     (hkf : Integrable (fun x ↦ k x • f x) μ) :
     ∫ x, k x • f x ∂μ = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x ∂μ := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
-  -- The average `k' x = ∫₀^∞ K x t dt` is measurable, and `K x = 0` a.e. where it vanishes.
-  set k' : X → ℝ := fun x ↦ ∫ t in Ioi (0 : ℝ), K x t
-  have hk' : Measurable k' := hK.stronglyMeasurable.integral_prod_right'.measurable
-  have hzero : ∀ᵐ p ∂μ.prod (volume.restrict (Ioi (0 : ℝ))), k' p.1 = 0 → K p.1 p.2 = 0 := by
-    refine (Measure.ae_prod_iff_ae_ae ?_).2 ?_
-    · exact ((measurableSet_eq_fun (hk'.comp measurable_fst) measurable_const).mem.imp
-        (measurableSet_eq_fun hK measurable_const).mem).setOf
-    filter_upwards [hKint] with x hx
-    by_cases h : k' x = 0
-    · filter_upwards [(integral_eq_zero_iff_of_nonneg_ae
-        (ae_restrict_of_forall_mem measurableSet_Ioi (hK₀ x)) hx).1 h] with t ht _ using ht
-    · exact .of_forall fun _ h' ↦ absurd h' h
-  -- Away from the zeros of `k'`, `f` is recovered from `k • f`.
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine (hK.aestronglyMeasurable.smul
-      ((hk'.inv.aestronglyMeasurable.smul hkf.aestronglyMeasurable).comp_fst)).congr ?_
-    filter_upwards [hzero, Measure.quasiMeasurePreserving_fst.ae hKk] with ⟨x, t⟩ hx hkx
-    simp only [Pi.smul_apply', Pi.inv_apply, Function.uncurry_apply_pair] at hx hkx ⊢
-    by_cases h : k' x = 0
-    · rw [hx h, zero_smul, zero_smul]
-    · rw [← hkx, smul_smul (k' x)⁻¹, inv_mul_cancel₀ h, one_smul]
-  -- For almost every `x`, the `t`-integral of `‖K x t • f x‖` is `‖k x • f x‖`.
-  have hnorm : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), ‖K x t • f x‖ = ‖k x • f x‖ := by
-    filter_upwards [hKk] with x hx
-    have hk : 0 ≤ k x := hx ▸ setIntegral_nonneg measurableSet_Ioi (hK₀ x)
-    rw [norm_smul, Real.norm_of_nonneg hk, ← hx, ← integral_mul_const]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-    rw [norm_smul, Real.norm_of_nonneg (hK₀ x t ht)]
-  have hint : Integrable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine (integrable_prod_iff hmeas).2 ⟨?_, hkf.norm.congr ?_⟩
-    · filter_upwards [hKint] with x hx
-      exact hx.smul_const (f x)
-    · filter_upwards [hnorm] with x hx
-      exact hx.symm
-  rw [← integral_integral_swap hint]
-  refine integral_congr_ae ?_
-  filter_upwards [hKk] with x hx
-  rw [integral_smul_const, hx]
+  have he : (fun x ↦ k x • f x) =ᵐ[μ] fun x ↦ (∫ t in Ioi (0 : ℝ), K x t) • f x :=
+    hKk.mono fun x hx ↦ congrArg (· • f x) hx.symm
+  refine (integral_congr_ae he).trans ?_
+  refine hK.aestronglyMeasurable.integral_smul_eq_integral_integral_smul
+    (hKint.mono fun _ hx _ ↦ hx) ?_ (hkf.congr he)
+  exact hKint.mono fun x hx _ ↦ (abs_integral_eq_integral_abs_iff hx).mpr
+    (.inl (ae_restrict_of_forall_mem measurableSet_Ioi (hK₀ x)))
 
 /-- **The Laplace transform of sine.** For `0 < s`, the Laplace transform of `sin` on the
 positive half-line is `1 / (1 + s ^ 2)`. -/

@@ -45,6 +45,9 @@ normalizer of `O_B` have the same description in terms of the `q_L` on both side
 * `TauCeti.ELDatum.Generators.exists_hom`: maps on the generators extend to homomorphisms of
   periodic systems.
 * `TauCeti.ELDatum.Generators.hom_ext`: such an extension is unique.
+* `TauCeti.ELDatum.Generators.exists_latticeSystem_hom`,
+  `TauCeti.ELDatum.Generators.latticeSystem_hom_ext`: the same for homomorphisms out of the system
+  `Λ ↦ Λ` over `O`.
 
 ## References
 
@@ -496,6 +499,43 @@ theorem exists_hom {R : Type u} [CommRing R] [Algebra O R] (P : PeriodicSystem.{
     rw [G.map_sum _ _ G.toLattice_smul, hg, hg, hg₀, hg₀, G.map_sum _ _ hm]
   · rw [PeriodicSystem.Hom.liftBaseChange_hom_tmul, one_smul, ← G.sum_single _ G.toLattice, hg,
       hg₀, sum_single]
+
+omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
+/-- The composite of a homomorphism with an isomorphism, evaluated at a vector. -/
+private theorem comp_toHom_hom_apply {R : Type u} [CommRing R] [Algebra O R]
+    {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    {T : PeriodicSystem.{u, w''} D R} (f : Q.Hom T) (e : P.Iso Q) (Λ : D.Lattice) (m : P.obj Λ) :
+    (f.comp e.toHom).hom Λ m = f.hom Λ (e.equiv Λ m) := by
+  simp
+
+/-- A homomorphism out of the system `Λ ↦ Λ` is determined by its values on the generators. -/
+theorem latticeSystem_hom_ext {P : PeriodicSystem.{_, w} D O} {f g : D.latticeSystem.Hom P}
+    (h : ∀ L q, f.hom L.val (G.toLattice L q) = g.hom L.val (G.toLattice L q)) : f = g := by
+  have key (f : D.latticeSystem.Hom P) (L : Set.Ioc (ϖ • Λ₀) Λ₀) (q : G.obj L) :
+      (f.comp D.latticeSystem.baseChangeSelfIso.toHom).hom L.val (1 ⊗ₜ[O] G.toLattice L q) =
+        f.hom L.val (G.toLattice L q) :=
+    -- `1 ⊗ₜ v` lies in `(D.latticeSystem.baseChange O).obj L` only by definition
+    -- (`baseChange_obj`), so the equations are composed instead of rewritten
+    (comp_toHom_hom_apply f _ L.val _).trans <| congrArg (f.hom L.val)
+      ((D.latticeSystem.baseChangeSelfIso_equiv_tmul _ 1 _).trans (one_smul O _))
+  have h' : f.comp D.latticeSystem.baseChangeSelfIso.toHom =
+      g.comp D.latticeSystem.baseChangeSelfIso.toHom :=
+    G.hom_ext fun L q ↦ (key f L q).trans ((h L q).trans (key g L q).symm)
+  have := congrArg (·.comp D.latticeSystem.baseChangeSelfIso.symm.toHom) h'
+  simpa only [PeriodicSystem.Hom.comp_assoc, PeriodicSystem.Iso.toHom_comp_toHom_symm,
+    PeriodicSystem.Hom.comp_id] using this
+
+/-- Maps on the generators extend to homomorphisms out of the system `Λ ↦ Λ`. -/
+theorem exists_latticeSystem_hom (P : PeriodicSystem.{_, w} D O) (m : ∀ L, G.obj L →+ P.obj L)
+    (hm : ∀ L (a : D.order) q, m L (a • q) = P.action L a (m L q)) :
+    ∃ f : D.latticeSystem.Hom P, ∀ L q, f.hom L.val (G.toLattice L q) = m L q := by
+  obtain ⟨f, hf⟩ := G.exists_hom P m hm
+  -- the inverse of `baseChangeSelfIso` is `v ↦ 1 ⊗ₜ v`, and `1 ⊗ₜ v` lies in the module of
+  -- `D.latticeSystem.baseChange O` by definition, as in the previous proof
+  exact ⟨f.comp D.latticeSystem.baseChangeSelfIso.symm.toHom, fun L q ↦
+    (comp_toHom_hom_apply f _ L.val _).trans <|
+      (congrArg (f.hom L.val) (D.latticeSystem.baseChangeSelfIso_equiv_symm_apply _ _)).trans
+        (hf L q)⟩
 
 end Standard
 

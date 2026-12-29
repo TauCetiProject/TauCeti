@@ -68,6 +68,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
   `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.IsMixed.of_pow_left`: mixedness relative to `q ^ r`, for `r ≠ 0` and `0 ≤ q`, implies
+  mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
@@ -293,6 +295,14 @@ theorem isMixed_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [IsMixed, IsMixed, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_pow_iff hr hq]
+
+/-- An endomorphism that is mixed relative to a power `q ^ r`, with `r ≠ 0` and `0 ≤ q`, is
+mixed relative to `q`: a weight `n` relative to `q ^ r` is the weight `r * n` relative to `q`. The
+converse fails, because a weight relative to `q` need not be divisible by `r`. -/
+theorem IsMixed.of_pow_left {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (h : IsMixed (q ^ r) F) :
+    IsMixed q F := fun α hα ↦
+  have ⟨n, hn⟩ := h α hα
+  ⟨r * n, (isWeilNumber_pow_left_iff hr hq).1 hn⟩
 
 /-! ### The weight multiset -/
 
