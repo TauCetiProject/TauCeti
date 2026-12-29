@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.NumberTheory.Niven
+import Mathlib.RingTheory.UniqueFactorizationDomain.Nat
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.DistanceRegular
@@ -399,9 +400,7 @@ theorem feit_higman (hP : G.IsGeneralizedPolygon m) {c : G.Coloring Bool} {s t :
       have h := hsq (π / 6) 3 (by rw [Nat.cast_ofNat, mul_div_cancel₀ _ (by simp), sin_pi])
         (by simp) (by rw [cos_pi_div_six, div_pow, sq_sqrt three_pos.le]; norm_num)
       -- both `3st` and `st` are squares, so `3` is a square
-      have h' := (Rat.isSquare_natCast_iff.2 h).div (Rat.isSquare_natCast_iff.2 (h3 (.inr rfl)))
-      rw [Nat.cast_mul, mul_div_cancel_right₀ _ (by positivity), Rat.isSquare_natCast_iff] at h'
-      exact Nat.prime_three.prime.not_isSquare h'
+      exact Nat.prime_three.prime.not_isSquare (.of_mul_right (by positivity) h (h3 (.inr rfl)))
     refine ⟨?_, fun h ↦ h3 (by omega), fun h ↦ ?_⟩
     · simp only [mem_insert, mem_singleton] at hmem ⊢
       omega
