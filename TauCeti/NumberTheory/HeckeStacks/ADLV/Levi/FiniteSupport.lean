@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.WittVector.Complete
@@ -130,13 +129,10 @@ theorem sum_neg_left_le_prefixSum_of_nonempty {α : Type*} [LinearOrder α] {ν 
   -- `b` is `σ`-conjugate to the block diagonal matrix `a * m`
   rw [← TwistedConjClasses.mk_inv_mul_mul (g * g') b, ← twistedConjugate_apply,
     ← twistedConjugate_twistedConjugate, h] at hb
-  have hm : iwahoriWeylLift u w ∈ leviSubgroup ν L := by
-    rw [iwahoriWeylLift_apply]
-    exact mul_mem (diagGL_mem_leviSubgroup ν _) (permutationGL_mem_leviSubgroup hν)
   have hzero {g : GL (Fin n) L} (hg : g ∈ leviSubgroup ν L) (i j) (hij : ¬ (ν i ≤ c ↔ ν j ≤ c)) :
       g.val i j = 0 := (mem_leviSubgroup ν).1 hg i j fun h ↦ hij (h ▸ .rfl)
   have hle := hb.ord_det_toBlock_le_prefixSum hv hvπ hs (P := (ν · ≤ c))
-    fun i j hj hi ↦ hzero (mul_mem ha.1 hm) i j (by tauto)
+    fun i j hj hi ↦ hzero (mul_mem ha.1 (iwahoriWeylLift_mem_leviSubgroup u hν)) i j (by tauto)
   -- the block of `a` is the image of an invertible matrix over `O`
   have hdet : v (a.val.toBlock (ν · ≤ c) (ν · ≤ c)).det = 1 := by
     obtain ⟨g, -, rfl⟩ := ha.2

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
@@ -52,6 +53,8 @@ of an affine group.
   `Φ`, and does not depend on `π`.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
+* `LinearMap.eq_mul_of_iterate_eq_zpow_smul`: if `Φ` shifts a filtration by `q`, then `q` is the
+  slope of every eigenvector of an iterate of `Φ` that lies in some but not all steps.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
 * `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
   the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
@@ -139,6 +142,45 @@ theorem slopeSpace_le_iff {U : Submodule L V} : Φ.slopeSpace π q ≤ U ↔
     ∀ (r : ℕ) (a : ℤ) (x : V), 0 < r → (a : ℚ) = r * q → Φ^[r] x = π ^ a • x → x ∈ U :=
   Submodule.span_le.trans
     ⟨fun h r a _ hr ha hx ↦ h ⟨r, a, hr, ha, hx⟩, fun h x ⟨r, a, hr, ha, hx⟩ ↦ h r a x hr ha hx⟩
+
+/-- **Slopes from a filtration.** Let `F` be a decreasing family of subsets of `V` indexed by `ℚ`,
+such that `π • x ∈ F (t + 1)` if and only if `x ∈ F t`, and `Φ x ∈ F (t + q)` if and only if
+`x ∈ F t`. If a vector `x` lies in some but not all members of `F` and satisfies
+`Φ ^ r x = π ^ a • x`, then `a = r * q`. So if every nonzero vector lies in some but not all
+members, `q` is the only possible slope of `Φ`. The members need not be stable under addition. -/
+theorem eq_mul_of_iterate_eq_zpow_smul {F : ℚ → Set V} (hF : Antitone F)
+    (hπF : ∀ t x, π • x ∈ F (t + 1) ↔ x ∈ F t) (hΦF : ∀ t x, Φ x ∈ F (t + q) ↔ x ∈ F t) {x : V}
+    (hx : ∃ t, x ∈ F t) (hx' : ∃ t, x ∉ F t) {r : ℕ} {a : ℤ} (h : Φ^[r] x = π ^ a • x) :
+    (a : ℚ) = r * q := by
+  -- The property `x ∈ F t` of `t` is antitone and not constant, so it has no nonzero period.
+  have hper {d : ℚ} (hd : ∀ t, x ∈ F (t + d) ↔ x ∈ F t) : d = 0 := by
+    obtain ⟨t, ht⟩ := hx
+    obtain ⟨t', ht'⟩ := hx'
+    by_contra hd₀
+    have hP : Periodic (x ∈ F ·) d := fun t ↦ propext (hd t)
+    exact ht' ((hP.apply_eq_of_antitone (fun _ _ h h' ↦ hF h h') hd₀ t t').mp ht)
+  have hπ : π ≠ 0 := by
+    rintro rfl
+    -- otherwise `x ∈ F (t + 1)` and `x ∈ F t` are both equivalent to `0 ∈ F (t + 1)`
+    refine one_ne_zero (hper fun t ↦ ?_)
+    rw [← hπF t x, ← hπF (t + 1) x, zero_smul, ← hπF (t + 1) 0, smul_zero]
+  have hstep (t : ℚ) (m : ℤ) : π ^ (m + 1) • x ∈ F (t + (m + 1 : ℤ)) ↔ π ^ m • x ∈ F (t + m) := by
+    have ht : t + (m + 1 : ℤ) = t + m + 1 := by push_cast; ring
+    rw [zpow_add_one₀ hπ, mul_comm (π ^ m) π, mul_smul, ht, hπF]
+  have hπF' (t : ℚ) (a : ℤ) : π ^ a • x ∈ F (t + a) ↔ x ∈ F t := by
+    induction a with
+    | zero => simp
+    | succ n ih => exact (hstep t n).trans ih
+    | pred n ih => exact (hstep t (-n - 1)).symm.trans (by rwa [sub_add_cancel])
+  have hΦF' (t : ℚ) (r : ℕ) : Φ^[r] x ∈ F (t + r * q) ↔ x ∈ F t := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      have ht : t + (r + 1 : ℕ) * q = t + r * q + q := by push_cast; ring
+      rw [iterate_succ_apply', ht, hΦF, ih]
+  refine (sub_eq_zero.1 (hper fun t ↦ ?_)).symm
+  have ht : t + (r * q - a) + a = t + r * q := by ring
+  rw [← hπF' _ a, ← h, ht, hΦF']
 
 /-- The slope spaces of `Φ` together span the span of the vectors `x` with `Φ ^ r x = π ^ c • x`
 for some `r > 0` and `c ∈ ℤ`. -/

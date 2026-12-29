@@ -26,6 +26,10 @@ constant (`Function.apply_eq_of_forall_periodic_Ioo`): each point differs from `
 such a period `c` plus its remainder modulo `c`, which lies in `[0, c)` and so is either `0` or
 another such period.
 
+A monotone or antitone function with a nonzero period is constant
+(`Function.Periodic.apply_eq_of_monotone`, `Function.Periodic.apply_eq_of_antitone`): every point is
+at most the translate of any other point by some multiple of the period.
+
 On the circle `α ⧸ zmultiples p`, with its circular order, a point `b` lies strictly between `a`
 and `a + δ`, for `0 < δ < p`, exactly when its representative in `[a, a + p)` lies in
 `(a, a + δ)` (`QuotientAddGroup.sbtw_coe_add_iff`).
@@ -86,6 +90,24 @@ theorem apply_eq_of_forall_periodic_Ioo [DenselyOrdered α] {ε : α} (hε : 0 <
     · rw [← hr₀]
     · exact (h _ ⟨hr₀, hr.2.trans hcε⟩).eq
   rw [h₀ x, h₀ y]
+
+/-- A monotone function with a nonzero period `c`, on an Archimedean linearly ordered additive group
+and with values in a partial order, takes the same value at every point. -/
+theorem Periodic.apply_eq_of_monotone [PartialOrder β] (hf : Periodic f c) (hmono : Monotone f)
+    (hc : c ≠ 0) (x y : α) : f x = f y := by
+  wlog hc₀ : 0 < c generalizing c
+  · exact this hf.neg (neg_ne_zero.2 hc) (neg_pos.2 (hc.lt_of_le (not_lt.1 hc₀)))
+  have hle (x y : α) : f x ≤ f y := by
+    obtain ⟨n, hn⟩ := Archimedean.arch (x - y) hc₀
+    exact (hmono (sub_le_iff_le_add'.1 hn)).trans_eq (hf.nsmul n y)
+  exact (hle x y).antisymm (hle y x)
+
+/-- An antitone function with a nonzero period `c`, on an Archimedean linearly ordered additive
+group and with values in a partial order, takes the same value at every point. -/
+theorem Periodic.apply_eq_of_antitone [PartialOrder β] (hf : Periodic f c) (hanti : Antitone f)
+    (hc : c ≠ 0) (x y : α) : f x = f y :=
+  OrderDual.toDual.injective <|
+    (hf.comp OrderDual.toDual).apply_eq_of_monotone hanti.dual_right hc x y
 
 end Function
 
