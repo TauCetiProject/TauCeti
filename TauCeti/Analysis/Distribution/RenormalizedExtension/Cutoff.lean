@@ -27,8 +27,8 @@ in a compact subset of `Ω` for every test function `φ` on `Ω`.
 * `Distribution.IsRenormalizationCutoff Ω r w`: `w` is such a cutoff.
 * `Distribution.IsRenormalizationCutoff.of_testFunction`: for a constant map `r = a`, the test
   functions equal to one near `a` are cutoffs.
-* `Distribution.IsRenormalizationCutoff.exists_pos_forall_norm_sub_lt`: on a compact subset of `Ω`,
-  `w` is one on a uniform neighbourhood of `S`.
+* `Distribution.IsRenormalizationCutoff.exists_pos_forall_eq_one_of_norm_sub_lt`: on a compact
+  subset of `Ω`, `w` is one on a uniform neighbourhood of `S`.
 * `ContinuousOn.exists_isRenormalizationCutoff`: on a proper space, cutoffs exist for every `r`
   continuous on `Ω`.
 
@@ -77,8 +77,8 @@ theorem IsRenormalizationCutoff.of_testFunction [NormedSpace ℝ E] {n : ℕ∞}
 
 /-- Over a compact subset `L` of `Ω`, a cutoff is one at all points `x` closer than some fixed
 `δ > 0` to `r x`. -/
-theorem IsRenormalizationCutoff.exists_pos_forall_norm_sub_lt (hw : IsRenormalizationCutoff Ω r w)
-    {L : Set E} (hL : IsCompact L) (hLΩ : L ⊆ Ω) :
+theorem IsRenormalizationCutoff.exists_pos_forall_eq_one_of_norm_sub_lt
+    (hw : IsRenormalizationCutoff Ω r w) {L : Set E} (hL : IsCompact L) (hLΩ : L ⊆ Ω) :
     ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ ∀ x ∈ L, ‖x - r x‖ < δ → w x = 1 := by
   obtain ⟨δ, hδ, hδL⟩ := hL.exists_pos_forall_mem_of_norm_le
     (continuousOn_id.sub (hw.continuousOn_map.mono hLΩ)) continuousOn_id isOpen_interior

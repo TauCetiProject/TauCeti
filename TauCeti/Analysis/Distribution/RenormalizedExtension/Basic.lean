@@ -118,7 +118,7 @@ private theorem exists_aestronglyMeasurable_and_norm_le (hw : IsRenormalizationC
       ∃ g : E → ℝ, AEStronglyMeasurable g (μ.restrict L) ∧ (∀ x ∈ L, ‖g x‖ ≤ C * M) ∧
         ∀ x ∈ L, φ x - w x * taylorPolynomial k φ (r x) x = g x * ‖x - r x‖ ^ (k + 1) := by
   obtain ⟨W, hW⟩ := hL.exists_bound_of_continuousOn (hw.continuousOn.mono hLΩ)
-  obtain ⟨δ, hδ, hδ1, hδw⟩ := hw.exists_pos_forall_norm_sub_lt hL hLΩ
+  obtain ⟨δ, hδ, hδ1, hδw⟩ := hw.exists_pos_forall_eq_one_of_norm_sub_lt hL hLΩ
   refine ⟨1 + (1 + |W|) * ((k + 1) * δ⁻¹ ^ (k + 1)), by positivity, fun φ M hφ hM ↦
     ⟨fun x ↦ (φ x - w x * taylorPolynomial k φ (r x) x) / ‖x - r x‖ ^ (k + 1), ?_,
       fun x hx ↦ ?_, fun x hx ↦ ?_⟩⟩
