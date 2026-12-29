@@ -52,7 +52,8 @@ result applies to ideals extended from a common commutative semiring, without as
 commutative.
 
 A ring isomorphism induces a multiplicative equivalence of ideals,
-`RingEquiv.idealMapMulEquiv`.
+`RingEquiv.idealMapMulEquiv`. For two ring isomorphisms out of `C`, transport of ideals along
+`b ∘ a⁻¹` is equality of preimages in `C` (`Ideal.map_symm_trans_eq_iff`).
 
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
 An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
@@ -192,6 +193,15 @@ theorem comap_pow_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
     (I : Ideal R) (e : S ≃+* R) (n : ℕ) :
     (I ^ n).comap (e : S →+* R) = I.comap (e : S →+* R) ^ n := by
   rw [← map_symm, ← map_symm, Ideal.map_pow]
+
+/-- For ring equivalences `a : C ≃+* A` and `b : C ≃+* B`, carrying `I` along `b ∘ a⁻¹` gives `J`
+exactly when `I` and `J` have the same preimage in `C`. -/
+theorem map_symm_trans_eq_iff {A B C : Type*} [Semiring A] [Semiring B] [Semiring C]
+    (a : C ≃+* A) (b : C ≃+* B) (I : Ideal A) (J : Ideal B) :
+    I.map ((a.symm.trans b : A ≃+* B) : A →+* B) = J ↔
+      I.comap (a : C →+* A) = J.comap (b : C →+* B) := by
+  rw [RingEquiv.toRingHom_trans, ← Ideal.map_map, Ideal.map_symm]
+  exact b.idealComapOrderIso.symm_apply_eq
 
 /-- Extension along a ring homomorphism commutes with finite products of ideals. -/
 theorem map_finset_prod {R S ι : Type*} [CommSemiring R] [CommSemiring S]

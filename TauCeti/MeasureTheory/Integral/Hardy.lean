@@ -55,6 +55,11 @@ constants. Below `(1 - 1/p - ε)^(-p)` the first inequality fails for `x ^ (δ -
 constant in Hardy's inequality `∫₀^∞ (x⁻¹ ∫₀ˣ f)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`, to which the
 optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 
+At these truncated powers the ratio of the two sides is exactly `(θ + δ) ^ (1 - p) / θ`, with
+`θ = 1 - 1/p - ε` and `θ = ε - 1 + 1/p` respectively, and it tends to `θ ^ (-p)` as `δ → 0⁺`. For
+`p < 1`, where the inequalities are reversed, the same functions show that the constants cannot be
+raised.
+
 ## Main declarations
 
 * `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le`: prefix Hardy inequality (`dt / t`).
@@ -64,6 +69,9 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.hardy_rpow_weight_le`: Hardy's inequality with a power weight.
 * `TauCeti.hardy_le`: its unweighted case `ε = 0`, with the constant `(p / (p - 1))^p`.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
+* `TauCeti.exists_hardy_rpow_weight_eq`, `TauCeti.exists_hardy_tail_rpow_weight_eq`: functions at
+  which the ratio of the two sides is exactly `(θ + δ) ^ (1 - p) / θ`, which by
+  `TauCeti.tendsto_ofReal_add_rpow_one_sub_div` tends to `θ ^ (-p)` as `δ → 0⁺`.
 * `TauCeti.hardy_rpow_weight_sharp`, `TauCeti.hardy_tail_rpow_weight_sharp`: their constants
   cannot be lowered.
 * `TauCeti.hardy_sharp`: the unweighted case `ε = 0`, so `(p / (p - 1))^p` is the best constant
@@ -289,18 +297,18 @@ theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ 
     (add_comm _ _) hanti.measurable.aemeasurable hf
     (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
 
-/-- A constant below `θ ^ (-p)` stays below `(θ + δ) ^ (-p)` for some `δ > 0`. This is the room
-left by a constant below the best one in the weighted Hardy inequalities. -/
-private theorem exists_pos_lt_ofReal_add_rpow_neg {p θ : ℝ} (hθ : 0 < θ) {c : ℝ≥0∞}
-    (hc : c < ENNReal.ofReal (θ ^ (-p))) :
-    ∃ δ : ℝ, c < ENNReal.ofReal ((θ + δ) ^ (-p)) ∧ 0 < δ := by
-  have hcont : ContinuousAt (fun δ : ℝ ↦ ENNReal.ofReal ((θ + δ) ^ (-p))) 0 :=
-    ENNReal.continuous_ofReal.continuousAt.comp <|
-      (Real.continuousAt_rpow_const _ _ (Or.inl (by simpa using hθ.ne'))).comp
-        (continuousAt_const.add continuousAt_id)
-  have hlim := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-  rw [add_zero] at hlim
-  exact ((hlim.eventually (eventually_gt_nhds hc)).and self_mem_nhdsWithin).exists
+/-- For `θ > 0`, the ratio `(θ + δ) ^ (1 - p) / θ` of the two sides of the weighted Hardy
+inequalities in `TauCeti.exists_hardy_rpow_weight_eq` and
+`TauCeti.exists_hardy_tail_rpow_weight_eq` tends to the constant `θ ^ (-p)` as `δ → 0⁺`. -/
+theorem tendsto_ofReal_add_rpow_one_sub_div {θ : ℝ} (hθ : 0 < θ) (p : ℝ) :
+    Tendsto (fun δ : ℝ ↦ ENNReal.ofReal ((θ + δ) ^ (1 - p) / θ)) (𝓝[>] 0)
+      (𝓝 (ENNReal.ofReal (θ ^ (-p)))) := by
+  have hcont : ContinuousAt (fun δ : ℝ ↦ (θ + δ) ^ (1 - p) / θ) 0 :=
+    ((continuousAt_const.add continuousAt_id).rpow_const
+      (Or.inl (by simpa using hθ.ne'))).div_const θ
+  have h0 : (θ + 0) ^ (1 - p) / θ = θ ^ (-p) := by
+    rw [add_zero, sub_eq_neg_add, Real.rpow_add_one hθ.ne', mul_div_cancel_right₀ _ hθ.ne']
+  exact ENNReal.tendsto_ofReal (h0 ▸ hcont.tendsto.mono_left nhdsWithin_le_nhds)
 
 /-- `(x ^ s) ^ p * x ^ r = x ^ (s * p + r)` in `ℝ≥0∞`, for `x > 0` and `p ≥ 0`: the right-hand
 integrand of the weighted Hardy inequality at a power of `x`. -/
@@ -319,6 +327,97 @@ private theorem ofReal_rpow_div_rpow_mul_ofReal_rpow {x b s p r : ℝ} (hx : 0 <
     mul_assoc, ofReal_rpow_rpow_mul_ofReal_rpow hx hp,
     ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hb.le) hp, Real.inv_rpow hb.le, Real.rpow_neg hb.le]
 
+/-- The two pieces, over `(0, 1]` and `(1, ∞)`, of the left-hand side of a weighted Hardy inequality
+at a truncated power add up to `(θ + δ) ^ (1 - p) / θ` times `(δ * p)⁻¹`. -/
+private theorem ofReal_rpow_neg_mul_add_eq {p θ δ : ℝ} (hp : 0 < p) (hθ : 0 < θ) (hδ : 0 < δ) :
+    ENNReal.ofReal ((θ + δ) ^ (-p)) * (ENNReal.ofReal (δ * p)⁻¹ + ENNReal.ofReal (θ * p)⁻¹) =
+      ENNReal.ofReal ((θ + δ) ^ (1 - p) / θ) * ENNReal.ofReal (δ * p)⁻¹ := by
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), sub_eq_neg_add, Real.rpow_add_one (by positivity)]
+  congr 1
+  field_simp
+
+/-- The right-hand side of a weighted Hardy inequality at the power `x ^ s` cut off to `A`. -/
+private theorem setLIntegral_indicator_rpow_rpow_mul_rpow {A : Set ℝ} (hA : MeasurableSet A)
+    (hA0 : A ⊆ Ioi 0) {p : ℝ} (hp : 0 < p) (s r : ℝ) :
+    ∫⁻ x in Ioi 0, A.indicator (fun x ↦ ENNReal.ofReal (x ^ s)) x ^ p * ENNReal.ofReal (x ^ r) =
+      ∫⁻ x in A, ENNReal.ofReal (x ^ (s * p + r)) := by
+  rw [← inter_eq_self_of_subset_left hA0, ← Measure.restrict_restrict hA, ← lintegral_indicator hA,
+    inter_eq_self_of_subset_left hA0]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+  by_cases hxA : x ∈ A
+  · rw [indicator_of_mem hxA, indicator_of_mem hxA, ofReal_rpow_rpow_mul_ofReal_rpow hx hp.le]
+  · rw [indicator_of_notMem hxA, indicator_of_notMem hxA, ENNReal.zero_rpow_of_pos hp, zero_mul]
+
+/-- The computation behind `exists_hardy_rpow_weight_eq` and `exists_hardy_tail_rpow_weight_eq`. The
+function is `x ^ s` cut off to `A`; its integral over `S x` is `x ^ σ / (θ + δ)` for `x` in `A` and
+constant for `x` in the complement `B` of `A` in `(0, ∞)`. -/
+private theorem exists_rpow_weight_eq {A B : Set ℝ} {S : ℝ → Set ℝ} {p ε δ θ s σ : ℝ}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : Disjoint A B) (hU : A ∪ B = Ioi 0)
+    (hp : 0 < p) (hθ : 0 < θ) (hδ : 0 < δ) (hσ : σ * p + p * (ε - 1) = s * p + ε * p)
+    (hI : ∫⁻ x in A, ENNReal.ofReal (x ^ (s * p + ε * p)) = ENNReal.ofReal (δ * p)⁻¹)
+    (hJ : ∫⁻ x in B, ENNReal.ofReal (x ^ (p * (ε - 1))) = ENNReal.ofReal (θ * p)⁻¹)
+    (hFA : ∀ x ∈ A, ∫⁻ t in S x, A.indicator (fun t ↦ ENNReal.ofReal (t ^ s)) t =
+      ENNReal.ofReal (x ^ σ / (θ + δ)))
+    (hFB : ∀ x ∈ B, ∫⁻ t in S x, A.indicator (fun t ↦ ENNReal.ofReal (t ^ s)) t =
+      ENNReal.ofReal (1 / (θ + δ))) :
+    ∃ f : ℝ → ℝ≥0∞, Measurable f ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ 0 ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ ∞ ∧
+      ∫⁻ x in Ioi 0, (∫⁻ t in S x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) =
+        ENNReal.ofReal ((θ + δ) ^ (1 - p) / θ) *
+          ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hb : 0 < θ + δ := by positivity
+  have hA0 : A ⊆ Ioi 0 := hU ▸ subset_union_left
+  have hB0 : B ⊆ Ioi 0 := hU ▸ subset_union_right
+  have hR := (setLIntegral_indicator_rpow_rpow_mul_rpow hA hA0 hp s (ε * p)).trans hI
+  refine ⟨_, (measurable_id.pow_const s).ennreal_ofReal.indicator hA,
+    hR ▸ (ENNReal.ofReal_pos.2 (by positivity)).ne', hR ▸ ENNReal.ofReal_ne_top, ?_⟩
+  refine Eq.trans ?_ (congrArg _ hR.symm)
+  rw [← ofReal_rpow_neg_mul_add_eq hp hθ hδ, ← hU, lintegral_union hB hAB, mul_add, ← hI, ← hJ,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  congr 1
+  · refine setLIntegral_congr_fun hA fun x hx ↦ ?_
+    rw [← hσ, ← ofReal_rpow_div_rpow_mul_ofReal_rpow (hA0 hx) hb hp.le]
+    exact congrArg (· ^ p * _) (hFA x hx)
+  · refine setLIntegral_congr_fun hB fun x hx ↦ ?_
+    have h := ofReal_rpow_div_rpow_mul_ofReal_rpow (s := 0) (r := p * (ε - 1)) (hB0 hx) hb hp.le
+    rw [Real.rpow_zero, zero_mul, zero_add] at h
+    exact (congrArg (· ^ p * _) (hFB x hx)).trans h
+
+/-- **The two sides of Hardy's inequality with a power weight, in an exact ratio.** For `p > 0`,
+`θ = 1 - 1/p - ε > 0` and every `δ > 0` there is a measurable `f` such that `∫₀^∞ f^p x^(εp) dx` is
+positive and finite and `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx` is exactly `(θ + δ) ^ (1 - p) / θ` times
+it. By `TauCeti.tendsto_ofReal_add_rpow_one_sub_div` the ratio tends to `θ ^ (-p)` as `δ → 0⁺`, so
+neither Hardy's inequality (`p ≥ 1`) nor its reversal (`p < 1`) holds with a better constant. -/
+theorem exists_hardy_rpow_weight_eq {p ε δ : ℝ} (hp : 0 < p) (hε : ε < 1 - p⁻¹) (hδ : 0 < δ) :
+    ∃ f : ℝ → ℝ≥0∞, Measurable f ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ 0 ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ ∞ ∧
+      ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) =
+        ENNReal.ofReal ((1 - p⁻¹ - ε + δ) ^ (1 - p) / (1 - p⁻¹ - ε)) *
+          ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  obtain ⟨θ, hθe⟩ : ∃ θ, θ = 1 - p⁻¹ - ε := ⟨_, rfl⟩
+  have hθ : 0 < θ := by linarith
+  rw [← hθe]
+  -- The function is `x ^ (θ + δ - 1) = x ^ (δ - ε - 1/p)` cut off to `(0, 1]`.
+  have hF {x : ℝ} (hx : 0 < x) :
+      ∫⁻ t in Ioc 0 x, (Ioc 0 1).indicator (fun t ↦ ENNReal.ofReal (t ^ (θ + δ - 1))) t =
+        ENNReal.ofReal (min x 1 ^ (θ + δ) / (θ + δ)) := by
+    rw [setLIntegral_indicator measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_comm,
+      lintegral_ofReal_rpow_Ioc (by linarith) (le_min hx.le zero_le_one), sub_add_cancel]
+  refine exists_rpow_weight_eq (s := θ + δ - 1) (σ := θ + δ) measurableSet_Ioc measurableSet_Ioi
+    Ioc_disjoint_Ioi_same (Ioc_union_Ioi_eq_Ioi zero_le_one) hp hθ hδ (by ring) ?_ ?_
+    (fun x hx ↦ by rw [hF hx.1, min_eq_left hx.2]) fun x (hx : 1 < x) ↦ by
+      rw [hF (zero_lt_one.trans hx), min_eq_right hx.le, Real.one_rpow]
+  · have h : (θ + δ - 1) * p + ε * p = δ * p - 1 := by rw [hθe]; field_simp; ring
+    rw [h, lintegral_ofReal_rpow_Ioc (by linarith [mul_pos hδ hp]) zero_le_one, sub_add_cancel,
+      Real.one_rpow, one_div]
+  · have h : p * (ε - 1) = -(θ * p) - 1 := by rw [hθe]; field_simp; ring
+    rw [h, lintegral_ofReal_rpow_Ioi_of_lt (by linarith [mul_pos hθ hp]) one_pos, sub_add_cancel,
+      Real.one_rpow, neg_div_neg_eq, one_div]
+
 /-- **The constant of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4; Hardy–Littlewood–Pólya, Theorems 327 and 330): for
 `p > 0`, `ε < 1 - 1/p` and every `c < (1 - 1/p - ε)^(-p)` there is a measurable `f` with
@@ -331,47 +430,10 @@ theorem hardy_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : ε < 1 - p⁻¹
       ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ ∞ ∧
       c * ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) <
         ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) := by
-  obtain ⟨δ, hcδ, hδ⟩ := exists_pos_lt_ofReal_add_rpow_neg (by linarith) hc
-  set a := δ - ε - p⁻¹ with ha
-  have ha1 : 0 < a + 1 := by linarith
-  have hδp : 0 < δ * p := mul_pos hδ hp
-  set f : ℝ → ℝ≥0∞ := (Ioc 0 1).indicator fun x ↦ ENNReal.ofReal (x ^ a) with hf
-  -- Both sides reduce to the integral of `x ^ (δ * p - 1)` over `(0, 1]`, which is `(δ * p)⁻¹`.
-  have hI : ∫⁻ x in Ioc (0 : ℝ) 1, ENNReal.ofReal (x ^ (δ * p - 1)) = ENNReal.ofReal (δ * p)⁻¹ := by
-    rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo (by linarith)
-      zero_le_one, sub_add_cancel, Real.one_rpow, one_div]
-  have hR : ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) = ENNReal.ofReal (δ * p)⁻¹ := by
-    calc ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p))
-        = ∫⁻ x in Ioi 0, (Ioc 0 1).indicator (fun x ↦ ENNReal.ofReal (x ^ (δ * p - 1))) x :=
-          setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-      _ = ENNReal.ofReal (δ * p)⁻¹ := by
-          rw [lintegral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
-            inter_eq_self_of_subset_left Ioc_subset_Ioi_self, hI]
-    by_cases hx1 : x ∈ Ioc (0 : ℝ) 1
-    · rw [hf, indicator_of_mem hx1, indicator_of_mem hx1,
-        ofReal_rpow_rpow_mul_ofReal_rpow hx hp.le]
-      congr 2
-      rw [ha]; field_simp; ring
-    · rw [hf, indicator_of_notMem hx1, indicator_of_notMem hx1, ENNReal.zero_rpow_of_pos hp,
-        zero_mul]
-  have hL : ENNReal.ofReal ((1 - p⁻¹ - ε + δ) ^ (-p)) * ENNReal.ofReal (δ * p)⁻¹ ≤
-      ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) := by
-    rw [← hI, ← lintegral_const_mul _ (by fun_prop)]
-    refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ ?_))
-      (lintegral_mono_set Ioc_subset_Ioi_self)
-    have hF : ∫⁻ t in Ioc 0 x, f t = ENNReal.ofReal (x ^ (a + 1) / (a + 1)) := by
-      rw [hf, setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦
-          indicator_of_mem (⟨ht.1, ht.2.trans hx.2⟩ : t ∈ Ioc (0 : ℝ) 1) _,
-        ← Measure.restrict_congr_set Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo (by linarith) hx.1.le]
-    rw [hF, ofReal_rpow_div_rpow_mul_ofReal_rpow hx.1 ha1 hp.le]
-    congr 3
-    · rw [ha]; ring
-    · rw [ha]; field_simp; ring
-  refine ⟨f, (measurable_id.pow_const a).ennreal_ofReal.indicator measurableSet_Ioc,
-    hR ▸ ENNReal.ofReal_ne_top, ?_⟩
-  rw [hR]
-  exact (ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 (inv_pos.2 hδp)).ne'
-    ENNReal.ofReal_ne_top hcδ).trans_le hL
+  obtain ⟨δ, hcδ, hδ⟩ := (((tendsto_ofReal_add_rpow_one_sub_div (by linarith) p).eventually
+    (eventually_gt_nhds hc)).and self_mem_nhdsWithin).exists
+  obtain ⟨f, hf, h0, h1, hfeq⟩ := exists_hardy_rpow_weight_eq hp hε hδ
+  exact ⟨f, hf, h1, hfeq ▸ ENNReal.mul_lt_mul_left h0 h1 hcδ⟩
 
 /-- **The constant of Hardy's inequality cannot be lowered** (Hardy–Littlewood–Pólya,
 Theorem 327): for `p > 1` and every `c < (p / (p - 1))^p` there is a measurable `f` with
@@ -390,6 +452,40 @@ theorem hardy_sharp {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞}
   exact ⟨f, hf, hfin, hlt.trans_eq (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
     (ENNReal.div_ofReal_rpow_of_pos hx _).symm)⟩
 
+/-- **The two sides of the tail form of Hardy's inequality with a power weight, in an exact ratio.**
+For `p > 0`, `θ = ε - 1 + 1/p > 0` and every `δ > 0` there is a measurable `f` such that
+`∫₀^∞ f^p x^(εp) dx` is positive and finite and `∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx` is exactly
+`(θ + δ) ^ (1 - p) / θ` times it. This is the tail analogue of
+`TauCeti.exists_hardy_rpow_weight_eq`. -/
+theorem exists_hardy_tail_rpow_weight_eq {p ε δ : ℝ} (hp : 0 < p) (hε : 1 - p⁻¹ < ε) (hδ : 0 < δ) :
+    ∃ f : ℝ → ℝ≥0∞, Measurable f ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ 0 ∧
+      ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ ∞ ∧
+      ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) =
+        ENNReal.ofReal ((ε - 1 + p⁻¹ + δ) ^ (1 - p) / (ε - 1 + p⁻¹)) *
+          ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  obtain ⟨θ, hθe⟩ : ∃ θ, θ = ε - 1 + p⁻¹ := ⟨_, rfl⟩
+  have hθ : 0 < θ := by linarith
+  rw [← hθe]
+  -- The function is `x ^ (-(θ + δ) - 1) = x ^ (-δ - ε - 1/p)` cut off to `(1, ∞)`.
+  have hF (x : ℝ) :
+      ∫⁻ t in Ici x, (Ioi 1).indicator (fun t ↦ ENNReal.ofReal (t ^ (-(θ + δ) - 1))) t =
+        ENNReal.ofReal (max x 1 ^ (-(θ + δ)) / (θ + δ)) := by
+    rw [← Measure.restrict_congr_set Ioi_ae_eq_Ici, setLIntegral_indicator measurableSet_Ioi,
+      Ioi_inter_Ioi, sup_comm, lintegral_ofReal_rpow_Ioi_of_lt (by linarith)
+      (lt_max_of_lt_right one_pos), sub_add_cancel, neg_div_neg_eq]
+  refine exists_rpow_weight_eq (s := -(θ + δ) - 1) (σ := -(θ + δ)) measurableSet_Ioi
+    measurableSet_Ioc Ioc_disjoint_Ioi_same.symm
+    ((union_comm _ _).trans (Ioc_union_Ioi_eq_Ioi zero_le_one)) hp hθ hδ (by ring) ?_ ?_
+    (fun x hx ↦ by rw [hF, max_eq_left (le_of_lt hx)])
+    fun x hx ↦ by rw [hF, max_eq_right hx.2, Real.one_rpow]
+  · have h : (-(θ + δ) - 1) * p + ε * p = -(δ * p) - 1 := by rw [hθe]; field_simp; ring
+    rw [h, lintegral_ofReal_rpow_Ioi_of_lt (by linarith [mul_pos hδ hp]) one_pos, sub_add_cancel,
+      Real.one_rpow, neg_div_neg_eq, one_div]
+  · have h : p * (ε - 1) = θ * p - 1 := by rw [hθe]; field_simp; ring
+    rw [h, lintegral_ofReal_rpow_Ioc (by linarith [mul_pos hθ hp]) zero_le_one, sub_add_cancel,
+      Real.one_rpow, one_div]
+
 /-- **The constant of the tail form of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4): for `p > 0`, `ε > 1 - 1/p` and every
 `c < (ε - 1 + 1/p)^(-p)` there is a measurable `f` with `∫₀^∞ f^p x^(εp) dx < ∞` and
@@ -401,50 +497,10 @@ theorem hardy_tail_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : 1 - p⁻¹
       ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) ≠ ∞ ∧
       c * ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) <
         ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) := by
-  obtain ⟨δ, hcδ, hδ⟩ := exists_pos_lt_ofReal_add_rpow_neg (by linarith) hc
-  set a := -δ - ε - p⁻¹ with ha
-  have ha1 : 0 < -(a + 1) := by linarith
-  have hδp : 0 < δ * p := mul_pos hδ hp
-  set f : ℝ → ℝ≥0∞ := (Ioi 1).indicator fun x ↦ ENNReal.ofReal (x ^ a) with hf
-  -- Both sides reduce to the integral of `x ^ (-(δ * p) - 1)` over `(1, ∞)`, which is `(δ * p)⁻¹`.
-  have hI : ∫⁻ x in Ioi (1 : ℝ), ENNReal.ofReal (x ^ (-(δ * p) - 1)) =
-      ENNReal.ofReal (δ * p)⁻¹ := by
-    rw [lintegral_ofReal_rpow_Ioi_of_lt (by linarith) one_pos, sub_add_cancel, Real.one_rpow,
-      neg_div_neg_eq, one_div]
-  have hR : ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) = ENNReal.ofReal (δ * p)⁻¹ := by
-    calc ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p))
-        = ∫⁻ x in Ioi 0, (Ioi 1).indicator (fun x ↦ ENNReal.ofReal (x ^ (-(δ * p) - 1))) x :=
-          setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-      _ = ENNReal.ofReal (δ * p)⁻¹ := by
-          rw [lintegral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-            inter_eq_self_of_subset_left (Ioi_subset_Ioi zero_le_one), hI]
-    by_cases hx1 : x ∈ Ioi (1 : ℝ)
-    · rw [hf, indicator_of_mem hx1, indicator_of_mem hx1,
-        ofReal_rpow_rpow_mul_ofReal_rpow hx hp.le]
-      congr 2
-      rw [ha]; field_simp; ring
-    · rw [hf, indicator_of_notMem hx1, indicator_of_notMem hx1, ENNReal.zero_rpow_of_pos hp,
-        zero_mul]
-  have hL : ENNReal.ofReal ((ε - 1 + p⁻¹ + δ) ^ (-p)) * ENNReal.ofReal (δ * p)⁻¹ ≤
-      ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) := by
-    rw [← hI, ← lintegral_const_mul _ (by fun_prop)]
-    refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_))
-      (lintegral_mono_set (Ioi_subset_Ioi zero_le_one))
-    have hx0 : 0 < x := zero_lt_one.trans hx
-    have hF : ∫⁻ t in Ici x, f t = ENNReal.ofReal (x ^ (a + 1) / -(a + 1)) := by
-      rw [hf, setLIntegral_congr_fun measurableSet_Ici fun t ht ↦
-          indicator_of_mem (hx.trans_le ht : t ∈ Ioi (1 : ℝ)) _,
-        ← Measure.restrict_congr_set Ioi_ae_eq_Ici,
-        lintegral_ofReal_rpow_Ioi_of_lt (by linarith) hx0, neg_div, div_neg]
-    rw [hF, ofReal_rpow_div_rpow_mul_ofReal_rpow hx0 ha1 hp.le]
-    congr 3
-    · rw [ha]; ring
-    · rw [ha]; field_simp; ring
-  refine ⟨f, (measurable_id.pow_const a).ennreal_ofReal.indicator measurableSet_Ioi,
-    hR ▸ ENNReal.ofReal_ne_top, ?_⟩
-  rw [hR]
-  exact (ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 (inv_pos.2 hδp)).ne'
-    ENNReal.ofReal_ne_top hcδ).trans_le hL
+  obtain ⟨δ, hcδ, hδ⟩ := (((tendsto_ofReal_add_rpow_one_sub_div (by linarith) p).eventually
+    (eventually_gt_nhds hc)).and self_mem_nhdsWithin).exists
+  obtain ⟨f, hf, h0, h1, hfeq⟩ := exists_hardy_tail_rpow_weight_eq hp hε hδ
+  exact ⟨f, hf, h1, hfeq ▸ ENNReal.mul_lt_mul_left h0 h1 hcδ⟩
 
 /-! ### Prefix integrals against `dt / t` -/
 

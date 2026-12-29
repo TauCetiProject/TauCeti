@@ -39,10 +39,14 @@ chart `Φ` (`CovariantDerivative.fiberwiseChartVertical`) is an isomorphism from
 The values of this map lie in the image under `P` of the `(j, J(f))`-antilinear maps, a subbundle
 of half the rank of `Hom(TM, V)` which depends on `ξ`. So this map is not the map `F_u` of McDuff
 and Salamon, Section 3.1, which uses a `J`-preserving trivialization and takes values in the
-`(0, 1)`-forms, and at a zero its derivative is not onto `L^p(Hom(TM, V))`. To get a Fredholm
-map at a zero, it still has to be composed with a projection onto the `(0, 1)`-forms along the
-fixed map, or `P` has to be replaced by a trivialization that intertwines the almost complex
-structures.
+`(0, 1)`-forms, and at a zero its derivative is not onto `L^p(Hom(TM, V))`.
+
+On a closed Riemann surface and for `2 < p < ∞`, let `V = u^*(TN, J)` for a pseudoholomorphic curve
+`u`, and let `Φ` be a chart with `(Φ (x, 0)).2 = u x` whose fibre derivative along the zero section
+is the identity. Then the composition with the projection onto the `(0, 1)`-forms
+(`TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.ZeroOne`) has a Fredholm derivative at
+`0`, the linearized operator `D_u`
+(`TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization`).
 
 The definition of this map uses no weak differential of `f`. It is the product of a coefficient,
 which is a superposition operator in `ξ` with values in `L^∞`, and the transported derivative
@@ -52,12 +56,18 @@ which is a superposition operator in `ξ` with values in `L^∞`, and the transp
 
 * `TauCeti.cauchyRiemannMapChartCoeff`: the coefficient `α ↦ ½ (α + P J L ∘ α ∘ j)`, where `L` is
   the fibre derivative of `Φ`, inverse to `P`.
+* `TauCeti.SobolevSection.cauchyRiemannMapChartCoeffL`: the coefficient along a Sobolev section, as
+  an operator on `L^p(Hom(TM, V))` (`TauCeti.SobolevSection.cauchyRiemannMapChartCoeffL_def`).
 * `TauCeti.SobolevSection.cauchyRiemannMapChart`: the Cauchy–Riemann section in the chart `Φ`
   (`TauCeti.SobolevSection.cauchyRiemannMapChart_def`).
 
 ## Main results
 
-* `TauCeti.SobolevSection.contDiffOn_cauchyRiemannMapChart`: it is smooth.
+* `TauCeti.SobolevSection.contDiffOn_cauchyRiemannMapChartCoeffL`,
+  `TauCeti.SobolevSection.contDiffOn_cauchyRiemannMapChart`: the coefficient operator and the
+  Cauchy–Riemann section are smooth.
+* `TauCeti.SobolevSection.cauchyRiemannMapChartCoeffL_cauchyRiemannMapChart`: the coefficient
+  operator at `ξ` fixes the value of the Cauchy–Riemann section at `ξ`.
 * `TauCeti.SobolevSection.represents_cauchyRiemannMapChart`,
   `TauCeti.SobolevSection.represents_cauchyRiemannMapChart_cauchyRiemannSection`: it is represented
   by `P ∘ ½ (Df + J(f) ∘ Df ∘ j)` for a weak differential `Df` of `f`, which for `f` of class `C¹`
@@ -143,6 +153,25 @@ theorem cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp {n : ℕ∞ω} (h
   simp only [cauchyRiemannMapChartCoeff_apply, ContinuousLinearMap.comp_apply, smul_apply,
     add_apply, map_smul, map_add, cov.fiberwiseDeriv_fiberwiseChartVertical hn hproj hw]
 
+/-- The coefficient of the Cauchy–Riemann operator in the chart `Φ` is idempotent on the source of
+`Φ`: it corresponds under `P` to the projection of `Hom(TM, TN)` onto the antilinear maps. -/
+theorem cauchyRiemannMapChartCoeff_cauchyRiemannMapChartCoeff {n : ℕ∞ω} (hn : n ≠ 0)
+    {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod I') (TotalSpace F V) (M × N) n}
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w : TotalSpace F V} (hw : w ∈ Φ.source)
+    (α : TangentSpace I w.proj →L[ℝ] V w.proj) :
+    cauchyRiemannMapChartCoeff j J cov Φ w (cauchyRiemannMapChartCoeff j J cov Φ w α) =
+      cauchyRiemannMapChartCoeff j J cov Φ w α := by
+  have hα : α = (cov.fiberwiseChartVertical I' Φ w).comp ((fiberwiseDeriv I I' Φ w).comp α) := by
+    ext v
+    exact (cov.fiberwiseChartVertical_fiberwiseDeriv hn hproj hw _).symm
+  rw [hα, cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp j J cov hn hproj hw,
+    cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp j J cov hn hproj hw]
+  congr 1
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, smul_apply, add_apply, map_smul, map_add,
+    J.apply_apply, j.apply_apply, map_neg, neg_neg]
+  module
+
 /-- The coefficient of the Cauchy–Riemann operator in the chart `Φ` depends smoothly on the point of
 the total space. -/
 theorem contMDiffOn_cauchyRiemannMapChartCoeff [FiniteDimensional ℝ E] [T2Space M]
@@ -188,11 +217,36 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {A : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   (hp : (finrank ℝ E : ℝ≥0∞) < p)
 
+/-- The coefficient `cauchyRiemannMapChartCoeff` along a section `ξ ∈ W^{1,p}(V)`, for `p` above the
+dimension of `M`, as a bounded operator on `L^p(Hom(TM, V))`: multiplication by the superposition of
+the coefficient with `ξ`, a section of class `L^∞` (`represents_cauchyRiemannMapChartCoeffL`). -/
+def cauchyRiemannMapChartCoeffL
+    (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
+    (ξ : SobolevSection A μ p 1) :
+    SobolevSection A.tangentHom μ p 0 →L[ℝ] SobolevSection A.tangentHom μ p 0 :=
+  homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
+    (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
+      (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
+        (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ))
+
+omit [cov.ContMDiffCovariantDerivative ∞] in
+/-- The coefficient operator along `ξ` is multiplication by the `L^∞` section obtained from the
+superposition of `cauchyRiemannMapChartCoeff` with `ξ`. -/
+theorem cauchyRiemannMapChartCoeffL_def
+    (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
+    (ξ : SobolevSection A μ p 1) :
+    cauchyRiemannMapChartCoeffL j J cov hp Φ ξ =
+      homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
+        (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
+          (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
+            (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ)) :=
+  (rfl)
+
 /-- **The Cauchy–Riemann section in a chart of the space of maps.** For `p` above the dimension of
 the closed manifold `M`, this is the map from `W^{1,p}(V)` to `L^p(Hom(TM, V))` which sends a
 section `ξ` with values in the source of `Φ` to `P ∘ ½ (Df + J(f) ∘ Df ∘ j)`, for the map
 `f x = (Φ (x, ξ x)).2` with weak differential `Df` (`represents_cauchyRiemannMapChart`). It is
-defined as the product of the coefficient `cauchyRiemannMapChartCoeff` along `ξ` and the transported
+defined as the coefficient `cauchyRiemannMapChartCoeffL` along `ξ`, applied to the transported
 derivative `mapChartDeriv`.
 
 Its values lie in the image under `P` of the `(j, J(f))`-antilinear maps, a subbundle of half the
@@ -201,28 +255,59 @@ map `F_u` of McDuff and Salamon, which takes values in the `(0, 1)`-forms. -/
 def cauchyRiemannMapChart
     (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
     (ξ : SobolevSection A μ p 1) : SobolevSection A.tangentHom μ p 0 :=
-  homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
-    (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
-      (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
-        (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ))
-    (mapChartDeriv cov Φ ξ)
+  cauchyRiemannMapChartCoeffL j J cov hp Φ ξ (mapChartDeriv cov Φ ξ)
 
-/-- The Cauchy–Riemann section in the chart `Φ` is the product of the coefficient
-`cauchyRiemannMapChartCoeff` along `ξ`, as an element of `L^∞`, and the transported derivative
-`mapChartDeriv`. -/
+/-- The Cauchy–Riemann section in the chart `Φ` is the coefficient operator
+`cauchyRiemannMapChartCoeffL` along `ξ`, applied to the transported derivative `mapChartDeriv`. -/
 theorem cauchyRiemannMapChart_def
     (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
     (ξ : SobolevSection A μ p 1) :
     cauchyRiemannMapChart j J cov hp Φ ξ =
-      homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
-        (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
-          (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
-            (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ))
-        (mapChartDeriv cov Φ ξ) :=
+      cauchyRiemannMapChartCoeffL j J cov hp Φ ξ (mapChartDeriv cov Φ ξ) :=
   (rfl)
 
 variable {Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V)
   (M × N) ∞}
+
+/-- The coefficient operator along `ξ` is smooth in `ξ`, in the operator norm. -/
+theorem contDiffOn_cauchyRiemannMapChartCoeffL (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) :
+    ContDiffOn ℝ ∞ (cauchyRiemannMapChartCoeffL j J cov hp Φ : SobolevSection A μ p 1 → _)
+      {ξ | ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source} := by
+  have := A.t2Space
+  have hΘ := contDiffOn_superposition (μ := μ) (p := p) (A := A)
+    (Φ := fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩)
+    (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) (.of_finrank_lt hp) ⊤
+    Φ.open_source (contMDiffOn_cauchyRiemannMapChartCoeff j J cov hproj)
+  exact (ContinuousLinearMap.contDiff (𝕜 := ℝ)
+    (F := SobolevSection A.tangentHom μ p 0 →L[ℝ] SobolevSection A.tangentHom μ p 0)
+    ((homMulTopL (μ := μ) (p := p) (k := 0) A.tangentHom
+      A.tangentHom.closure_dom_subset_baseSet).comp
+        (toLinftyL (.of_finrank_lt hp)))).comp_contDiffOn hΘ
+
+/-- The coefficient operator along `ξ` acts on representatives by the coefficient at the points
+`(x, ξ x)`. -/
+theorem represents_cauchyRiemannMapChartCoeffL (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
+    {ξ : SobolevSection A μ p 1} (hξ : ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source)
+    {η : SobolevSection A.tangentHom μ p 0} {s : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
+    (hs : η.Represents s) :
+    (cauchyRiemannMapChartCoeffL j J cov hp Φ ξ η).Represents fun x ↦
+      cauchyRiemannMapChartCoeff j J cov Φ ⟨x, toSection ξ x⟩ (s x) := by
+  have := A.t2Space
+  have h : HasContinuousRepresentatives A μ p 1 := .of_finrank_lt hp
+  have hΘ := (represents_toLinftyL_iff (HasContinuousRepresentatives.of_finrank_lt hp)).2
+    (represents_superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) h
+      (w := ξ) (Φ := fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) fun x ↦
+        ((contMDiffOn_cauchyRiemannMapChartCoeff j J cov hproj).contMDiffAt
+          (Φ.open_source.mem_nhds (hξ x))).of_le (by simp))
+  intro i
+  have himg : ((A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet).image i :
+      Set E) = A.tangentHom.image i :=
+    congrArg SetLike.coe ((FiniteBundleAtlas.image_hom (A := A.tangentHom) i).trans
+      (FiniteBundleAtlas.image_ofBaseSet i))
+  have hi := hΘ i
+  rw [himg] at hi
+  exact chartValueL_homMulTopL_ae_coord A.tangentHom A.tangentHom.closure_dom_subset_baseSet
+    hi (hs i)
 
 /-- **The Cauchy–Riemann section is smooth.** In a chart of the space of maps, the Cauchy–Riemann
 section is a smooth map from an open subset of the Banach space `W^{1,p}(V)` to the Banach space
@@ -232,14 +317,23 @@ theorem contDiffOn_cauchyRiemannMapChart (hproj : ∀ z ∈ Φ.source, (Φ z).1 
     ContDiffOn ℝ ∞ (cauchyRiemannMapChart j J cov hp Φ : SobolevSection A μ p 1 → _)
       {ξ | ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source} := by
   have := A.t2Space
-  have h : HasContinuousRepresentatives A μ p 1 := .of_finrank_lt hp
-  have hΘ := contDiffOn_superposition (μ := μ) (p := p) (A := A)
-    (Φ := fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩)
-    (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) h ⊤ Φ.open_source
-    (contMDiffOn_cauchyRiemannMapChartCoeff j J cov hproj)
-  exact (((homMulTopL (μ := μ) (p := p) (k := 0) A.tangentHom
-    A.tangentHom.closure_dom_subset_baseSet).comp (toLinftyL (.of_finrank_lt hp))).contDiff
-      |>.comp_contDiffOn hΘ).clm_apply (contDiffOn_mapChartDeriv cov h hproj)
+  exact (contDiffOn_cauchyRiemannMapChartCoeffL j J cov hp hproj).clm_apply
+    (contDiffOn_mapChartDeriv cov (.of_finrank_lt hp) hproj)
+
+/-- The coefficient operator along `ξ` fixes the Cauchy–Riemann section at `ξ`: it is idempotent,
+and the Cauchy–Riemann section lies in its range. -/
+theorem cauchyRiemannMapChartCoeffL_cauchyRiemannMapChart
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {ξ : SobolevSection A μ p 1}
+    (hξ : ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source) :
+    cauchyRiemannMapChartCoeffL j J cov hp Φ ξ (cauchyRiemannMapChart j J cov hp Φ ξ) =
+      cauchyRiemannMapChart j J cov hp Φ ξ := by
+  have h₁ := represents_cauchyRiemannMapChartCoeffL j J cov hp hproj hξ
+    (mapChartDeriv cov Φ ξ).represents_representative
+  have h₂ := represents_cauchyRiemannMapChartCoeffL j J cov hp hproj hξ h₁
+  simp only [cauchyRiemannMapChartCoeff_cauchyRiemannMapChartCoeff j J cov
+    (by simp : (∞ : ℕ∞ω) ≠ 0) hproj (hξ _)] at h₂
+  rw [cauchyRiemannMapChart_def]
+  exact SobolevSection.eq_of_ae_eq_coord h₂ h₁
 
 /-- If the transported derivative at `ξ` is represented by `P ∘ Df`, then the Cauchy–Riemann section
 at `ξ` is represented by `P ∘ ½ (Df + J(f) ∘ Df ∘ j)`. -/
@@ -254,25 +348,8 @@ theorem represents_cauchyRiemannMapChart_of_represents
       (cov.fiberwiseChartVertical I' Φ ⟨x, toSection ξ x⟩).comp ((2⁻¹ : ℝ) • (Df x +
         (J.toEndomorphism (Φ (TotalSpace.mk' F x (toSection ξ x))).2).comp
           ((Df x).comp (j.toEndomorphism x)))) := by
-  have := A.t2Space
-  have h : HasContinuousRepresentatives A μ p 1 := .of_finrank_lt hp
-  have hΘ := (represents_toLinftyL_iff (HasContinuousRepresentatives.of_finrank_lt hp)).2
-    (represents_superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) h
-      (w := ξ) (Φ := fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) fun x ↦
-        ((contMDiffOn_cauchyRiemannMapChartCoeff j J cov hproj).contMDiffAt
-          (Φ.open_source.mem_nhds (hξ x))).of_le (by simp))
-  have hF : (cauchyRiemannMapChart j J cov hp Φ ξ).Represents fun x ↦
-      cauchyRiemannMapChartCoeff j J cov Φ ⟨x, toSection ξ x⟩
-        ((cov.fiberwiseChartVertical I' Φ ⟨x, toSection ξ x⟩).comp (Df x)) := by
-    intro i
-    have himg : ((A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet).image i :
-        Set E) = A.tangentHom.image i :=
-      congrArg SetLike.coe ((FiniteBundleAtlas.image_hom (A := A.tangentHom) i).trans
-        (FiniteBundleAtlas.image_ofBaseSet i))
-    have hi := hΘ i
-    rw [himg] at hi
-    exact chartValueL_homMulTopL_ae_coord A.tangentHom A.tangentHom.closure_dom_subset_baseSet
-      hi (hDf i)
+  have hF := represents_cauchyRiemannMapChartCoeffL j J cov hp hproj hξ hDf
+  rw [← cauchyRiemannMapChart_def] at hF
   convert hF using 1
   exact funext fun x ↦
     (cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp j J cov (by simp) hproj (hξ x) _).symm
