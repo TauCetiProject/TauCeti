@@ -200,9 +200,10 @@ variable (b) in
 subgroup of `G_L`. Let `σ` fix `π ≠ 0`, let `L ⊗[K] H` be the direct sum of the slope spaces of
 `b ∘ (σ ⊗ id)`, and let `σ` have an element of every minimal period `n > 0`.
 
-The assumption on periods cannot be dropped. Let `L = K`, `σ = id`, let `π` not be a root of unity,
-and let `b ∈ G(K)` have finite order. Then every function has slope `0`, so `ν_b` is trivial and its
-centralizer is `G`, but `J_b` is the centralizer of `b`. -/
+The assumption on periods cannot be dropped. Let `L = K` with `2 ≠ 0`, let `σ = id`, let `π` not be
+a root of unity, and let `b = diag(-1, 1)` in `GL₂(K)`. Since `b` has finite order, every function
+has slope `0`. So `ν_b` is trivial and its centralizer is `GL₂`, but `J_b` is the centralizer of
+`b`, which is a proper subgroup. -/
 theorem kerOfSurjective_toBaseChangeTwistedCentralizer
     (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
     HopfIdeal.kerOfSurjective (toBaseChangeTwistedCentralizer hσ b).hom

@@ -97,8 +97,8 @@ noncomputable def sigmaCentralizerBaseChangeIsoOfIsBasic :
       (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b)).symm
 
 /-- The inverse of `sigmaCentralizerBaseChangeIsoOfIsBasic hb` is the coordinate map of the closed
-embedding `(J_b)_{Breve E} → G_{Breve E}`. -/
-@[simp]
+embedding `(J_b)_{Breve E} → G_{Breve E}`. This is not a `simp` lemma, because it would prevent the
+cancellation of `(sigmaCentralizerBaseChangeIsoOfIsBasic hb).hom` with its inverse. -/
 theorem sigmaCentralizerBaseChangeIsoOfIsBasic_inv :
     (sigmaCentralizerBaseChangeIsoOfIsBasic hb).inv = toBaseChangeTwistedCentralizer
       (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b :=
