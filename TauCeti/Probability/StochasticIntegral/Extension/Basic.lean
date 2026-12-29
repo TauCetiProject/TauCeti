@@ -253,15 +253,10 @@ theorem ae_forall_apply_eq_of_sub_bot {P' Q : Measure Ω}
   · have hWS (n : ℕ) : W n ∈ S := (hW n).1.1
     have hWS' (n : ℕ) : W n ∈ S' := (hW n).1.2
     refine ⟨⟨hI.mem_of_tendsto hWS hΦ.1 h_le h_lim, hJ.mem_of_tendsto hWS' hΦ.2 h_le h_lim⟩, ?_⟩
-    -- along a common subsequence, both sequences of integrals converge almost surely
-    obtain ⟨φ, hφ, hφ_lim⟩ :=
-      (hI.tendstoUcp hWS hΦ.1 h_le h_lim).exists_subseq_ae_tendstoUniformlyOn
-    obtain ⟨ψ, hψ, hψ_lim⟩ := ((hJ.tendstoUcp hWS' hΦ.2 h_le h_lim).comp
-      hφ.tendsto_atTop).exists_subseq_ae_tendstoUniformlyOn
-    filter_upwards [hP.ae_le hφ_lim, hP'.ae_le hψ_lim, ae_all_iff.2 fun n ↦ (hW n).2]
-      with ω h₁ h₂ h_eq t ht
-    refine tendsto_nhds_unique (((h₁ t).tendsto_at self_mem_Iic).comp hψ.tendsto_atTop) ?_
-    simpa only [Function.comp_def, h_eq _ t ht] using (h₂ t).tendsto_at self_mem_Iic
+    filter_upwards [(hI.tendstoUcp hWS hΦ.1 h_le h_lim).ae_forall_apply_eq
+      (hJ.tendstoUcp hWS' hΦ.2 h_le h_lim) hP hP', ae_all_iff.2 fun n ↦ (hW n).2]
+      with ω hω h_eq t ht
+    exact hω t fun n ↦ h_eq n t ht
 
 /-- **Uniqueness of the extension of the elementary integral**: two extensions of the elementary
 integral against `X` agree, up to indistinguishability, on the predictable processes which belong to

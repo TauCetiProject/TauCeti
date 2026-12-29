@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.LeftValue
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Control processes
@@ -46,6 +47,8 @@ tool with which the stochastic integral is extended from simple to predictable p
 * `ContinuousLinearMap.IsControlProcess.mono`, `add_right`, `add_const`, `const_mul`: a control
   process can be replaced by an adapted process with nondecreasing and right-continuous paths, if
   its values and the Stieltjes measures of its paths are larger.
+* `ContinuousLinearMap.IsControlProcess.of_le`: a control process for a filtration is one for every
+  smaller filtration to which it is adapted.
 * `ContinuousLinearMap.IsControlProcess.smul`, `neg`, `add`, `sub`: control processes of linear
   combinations. For sums and differences, one of the integrators must have almost surely
   right-continuous paths and almost everywhere strongly measurable values.
@@ -272,6 +275,18 @@ theorem mono (hA : B.IsControlProcess X A 𝓕 P) (hA'_adapted : Adapted 𝓕 A'
   isRightContinuous := hA'_rc
   lintegral_iSup_le V _ hτ := (hA.lintegral_iSup_le V hτ).trans <|
     Measure.controlNormSq_le_of_le (ae_of_all _ fun ω t ↦ h_le t ω) (ae_of_all _ h_meas) V
+
+/-- A control process of `X` for a filtration `𝓕` is a control process of `X` for every smaller
+filtration to which it is adapted. -/
+theorem of_le {𝓖 : Filtration ι mΩ} (hA : B.IsControlProcess X A 𝓕 P) (h : 𝓖 ≤ 𝓕)
+    (hA_adapted : Adapted 𝓖 A) : B.IsControlProcess X A 𝓖 P where
+  adapted := hA_adapted
+  nonneg := hA.nonneg
+  monotone := hA.monotone
+  isRightContinuous := hA.isRightContinuous
+  lintegral_iSup_le V τ hτ := by
+    simpa only [SimpleProcess.coe_ofLE, SimpleProcess.integral_ofLE] using
+      hA.lintegral_iSup_le (V.ofLE h) (hτ.mono_filtration h)
 
 /-- **Transfer of control processes.** Let `c ≥ 0`. If the elementary integrals of every simple
 process against `Y` are bounded, along almost every path, by `c` times values of its elementary
