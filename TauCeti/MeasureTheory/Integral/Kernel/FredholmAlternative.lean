@@ -12,28 +12,32 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
-# Fredholm's alternative for continuous kernels
+# Fredholm's alternative for integral operators
 
-Let `G` be a compact space with a finite measure `μ`, and let `k` be a continuous kernel on
-`G × G`. Let `A` be the integral operator `(A φ)(x) = ∫ k(x, y) φ(y) dμ(y)` on `C(G, 𝕜)` and `B`
-the integral operator of the transposed kernel `(x, y) ↦ k(y, x)`. Then
+Let `G` be a compact space with a finite measure `μ`, and let `A` and `B` be compact integral
+operators on `C(G, 𝕜)`, `(A φ)(x) = ∫ k(x, y) φ(y) dμ(y)` and `(B ψ)(x) = ∫ k'(x, y) ψ(y) dμ(y)`,
+that are adjoint for the bilinear pairing `⟨φ, ψ⟩ = ∫ φ ψ dμ`. Then for every scalar `c ≠ 0`
 
-* `1 - A` is bijective if and only if `1 - B` is;
-* the nullspaces of `1 - A` and `1 - B` are finite dimensional of the same dimension;
-* the integral equation of the second kind `φ - A φ = f` is solvable if and only if
-  `∫ f ψ dμ = 0` for every solution `ψ` of the homogeneous adjoint equation `ψ = B ψ`
+* `c - A` is bijective if and only if `c - B` is;
+* the nullspaces of `c - A` and `c - B` are finite dimensional of the same dimension;
+* the integral equation of the second kind `c φ - A φ = f` is solvable if and only if
+  `∫ f ψ dμ = 0` for every solution `ψ` of the homogeneous adjoint equation `B ψ = c ψ`
 
-(`TauCeti.fredholm_alternative_continuousKernel`).
+(`TauCeti.fredholm_alternative_of_isKernelOperator`). The kernels need not be continuous: weakly
+singular kernels, such as those of the boundary integral operators of potential theory, are
+covered as soon as their operators are compact and adjoint. For a continuous kernel `k` and its
+transpose `k'(x, y) = k(y, x)` both conditions hold automatically
+(`TauCeti.isCompactOperator_of_continuousKernel`, and Fubini's theorem), which gives the classical
+statement for `c = 1` (`TauCeti.fredholm_alternative_continuousKernel`).
 
-`A` and `B` are compact (`TauCeti.isCompactOperator_of_continuousKernel`) and adjoint for the
-bilinear pairing `⟨φ, ψ⟩ = ∫ φ ψ dμ` of continuous functions, by Fubini's theorem; no complex
-conjugation enters. No support condition on `μ` is assumed, so this pairing may be degenerate: its
-radical consists of the continuous functions vanishing `μ`-almost everywhere, which need not be
-`0` when `μ` does not charge every open set. The radical is closed, and the integral operators
-vanish on it, since they only see their argument `μ`-almost everywhere. So Fredholm's theorems
-for degenerate pairings (`LinearMap.finrank_ker_one_sub_eq_of_ker_le`,
-`LinearMap.exists_sub_eq_iff_pairing_of_ker_le`) apply. Bijectivity of `1 - A` is injectivity, by
-Riesz's theorem, and so is governed by the dimension of the nullspace.
+No complex conjugation enters the pairing, and no support condition on `μ` is assumed, so the
+pairing may be degenerate: its radical consists of the continuous functions vanishing
+`μ`-almost everywhere, which need not be `0` when `μ` does not charge every open set. The radical
+is closed, and the integral operators vanish on it, since they only see their argument
+`μ`-almost everywhere. So Fredholm's theorems for degenerate pairings
+(`LinearMap.finrank_ker_one_sub_eq_of_ker_le`, `LinearMap.exists_sub_eq_iff_pairing_of_ker_le`)
+apply to `c⁻¹ A` and `c⁻¹ B`. Bijectivity of `1 - c⁻¹ A` is injectivity, by Riesz's theorem, and
+so is governed by the dimension of the nullspace.
 
 ## References
 
@@ -111,13 +115,100 @@ private theorem IsKernelOperator.ker_integralPairing_le {k : G → G → 𝕜}
 
 /-- The integral operators of a continuous kernel and of its transpose are adjoint for the
 pairing, by Fubini's theorem. -/
-private theorem integralPairing_apply_eq_of_isKernelOperator (k : C(G × G, 𝕜))
+private theorem integral_apply_mul_of_continuousKernel (k : C(G × G, 𝕜))
     {A B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ (fun x y ↦ k (x, y)) A)
     (hB : IsKernelOperator μ (fun x y ↦ k (y, x)) B) (φ ψ : C(G, 𝕜)) :
-    integralPairing μ (A φ) ψ = integralPairing μ φ (B ψ) :=
+    ∫ x, A φ x * ψ x ∂μ = ∫ x, φ x * B ψ x ∂μ :=
   hA.integral_apply_mul hB (.of_bound
     k.continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact.aestronglyMeasurable ‖k‖
     (.of_forall k.norm_coe_le_norm)) φ ψ
+
+/-- A multiple of an integral operator vanishes on the radical of the pairing. -/
+private theorem IsKernelOperator.ker_integralPairing_le_smul {k : G → G → 𝕜}
+    {A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ k A) (c : 𝕜) :
+    LinearMap.ker (integralPairing μ) ≤
+      LinearMap.ker ((c • A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) := fun φ hφ ↦ by
+  have h0 : A φ = 0 := hA.ker_integralPairing_le hφ
+  simp [h0]
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- Over a field, `c • 1 - T = c • (1 - c⁻¹ • T)` for `c ≠ 0`. -/
+private theorem smul_one_sub_eq {c : 𝕜} (hc : c ≠ 0) (T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) :
+    c • 1 - T = c • (1 - c⁻¹ • T) := by
+  rw [smul_sub, smul_smul, mul_inv_cancel₀ hc, one_smul]
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- The nullspace of `c - T` is that of `1 - c⁻¹ T`, for `c ≠ 0`. -/
+private theorem ker_smul_one_sub {c : 𝕜} (hc : c ≠ 0) (T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) :
+    LinearMap.ker ((c • 1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) =
+      LinearMap.ker ((1 - c⁻¹ • T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) := by
+  rw [smul_one_sub_eq hc, ContinuousLinearMap.toLinearMap_smul, LinearMap.ker_smul _ _ hc]
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- For `c ≠ 0` and compact `T`, `c - T` is bijective exactly when the finite-dimensional
+nullspace of `1 - c⁻¹ T` is `0`. -/
+private theorem bijective_smul_one_sub_iff {c : 𝕜} (hc : c ≠ 0) {T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)}
+    (hT : IsCompactOperator T) :
+    Function.Bijective (c • 1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) ↔
+      finrank 𝕜 (LinearMap.ker
+        ((1 - c⁻¹ • T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) = 0 := by
+  have hT' : IsCompactOperator (c⁻¹ • T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) := hT.smul c⁻¹
+  have := hT'.finiteDimensional_ker_one_sub
+  rw [hT.bijective_smul_one_sub_iff_injective hc, Submodule.finrank_eq_zero,
+    ← ker_smul_one_sub hc, LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe]
+
+variable (μ) in
+/-- **Fredholm's alternative for compact integral operators.** Let `μ` be a finite measure on a
+compact space `G`, and let `A` and `B` be compact integral operators on `C(G, 𝕜)` that are adjoint
+for the bilinear pairing `∫ φ ψ dμ`. Then for every `c ≠ 0`, `c - A` is bijective if and only if
+`c - B` is, their nullspaces are finite dimensional of the same dimension, and `c φ - A φ = f` is
+solvable if and only if `∫ f ψ dμ = 0` for every solution of `B ψ = c ψ`. No continuity of the
+kernels and no support condition on `μ` is needed; this covers weakly singular kernels. -/
+theorem fredholm_alternative_of_isKernelOperator {c : 𝕜} (hc : c ≠ 0) {k k' : G → G → 𝕜}
+    {A B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ k A) (hB : IsKernelOperator μ k' B)
+    (hAc : IsCompactOperator A) (hBc : IsCompactOperator B)
+    (hAB : ∀ φ ψ, ∫ x, A φ x * ψ x ∂μ = ∫ x, φ x * B ψ x ∂μ) :
+    (Function.Bijective (c • 1 - A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) ↔
+      Function.Bijective (c • 1 - B : C(G, 𝕜) →L[𝕜] C(G, 𝕜))) ∧
+      FiniteDimensional 𝕜
+        (LinearMap.ker ((c • 1 - A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) ∧
+      FiniteDimensional 𝕜
+        (LinearMap.ker ((c • 1 - B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) ∧
+      finrank 𝕜 (LinearMap.ker ((c • 1 - A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) =
+        finrank 𝕜
+          (LinearMap.ker ((c • 1 - B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) ∧
+      ∀ f : C(G, 𝕜), (∃ φ, c • φ - A φ = f) ↔ ∀ ψ, B ψ = c • ψ → ∫ x, f x * ψ x ∂μ = 0 := by
+  -- Divide by `c`: the operators `c⁻¹ A` and `c⁻¹ B` are again compact, adjoint, and vanish on
+  -- the radical of the pairing, so Fredholm's theorems for degenerate pairings apply to them.
+  have hAc' := hAc.smul c⁻¹
+  have hBc' := hBc.smul c⁻¹
+  have hclosed := isClosed_ker_integralPairing (μ := μ) (𝕜 := 𝕜)
+  have hclosed' : IsClosed (LinearMap.ker (integralPairing μ (𝕜 := 𝕜)).flip : Set C(G, 𝕜)) := by
+    rw [flip_integralPairing]
+    exact hclosed
+  have hAP := hA.ker_integralPairing_le_smul c⁻¹
+  have hBP := hB.ker_integralPairing_le_smul c⁻¹
+  rw [← flip_integralPairing] at hBP
+  have hAB' (φ ψ : C(G, 𝕜)) : integralPairing μ ((c⁻¹ • A) φ) ψ =
+      integralPairing μ φ ((c⁻¹ • B) ψ) := by
+    simp only [smul_apply, map_smul, LinearMap.smul_apply, integralPairing_apply, hAB]
+  have hfin := LinearMap.finrank_ker_one_sub_eq_of_ker_le hclosed hclosed' hAc' hBc' hAP hBP hAB'
+  refine ⟨by rw [bijective_smul_one_sub_iff hc hAc, bijective_smul_one_sub_iff hc hBc, hfin],
+    ?_, ?_, by rw [ker_smul_one_sub hc, ker_smul_one_sub hc, hfin], fun f ↦ ?_⟩
+  · rw [ker_smul_one_sub hc]
+    exact hAc'.finiteDimensional_ker_one_sub
+  · rw [ker_smul_one_sub hc]
+    exact hBc'.finiteDimensional_ker_one_sub
+  have hsolv := LinearMap.exists_sub_eq_iff_pairing_of_ker_le hclosed hclosed' hAc' hBc' hAP hBP
+    hAB' (c⁻¹ • f)
+  have hφ (φ : C(G, 𝕜)) : c • φ - A φ = f ↔ φ - (c⁻¹ • A) φ = c⁻¹ • f := by
+    rw [eq_inv_smul_iff₀ hc, smul_apply, smul_sub, smul_inv_smul₀ hc]
+  have hψ (ψ : C(G, 𝕜)) : (c⁻¹ • B) ψ = ψ ↔ B ψ = c • ψ := by
+    rw [smul_apply, inv_smul_eq_iff₀ hc]
+  refine (exists_congr hφ).trans (hsolv.trans (forall_congr' fun ψ ↦ ?_))
+  rw [hψ, integralPairing_apply]
+  simp only [smul_apply, smul_eq_mul, mul_assoc, integral_const_mul, mul_eq_zero, inv_eq_zero, hc,
+    false_or]
 
 variable (μ) in
 /-- **Fredholm's alternative for continuous kernels.** Let `μ` be a finite measure on a compact
@@ -138,29 +229,11 @@ theorem fredholm_alternative_continuousKernel (k : C(G × G, 𝕜)) {A B : C(G, 
       finrank 𝕜 (LinearMap.ker ((1 - A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) =
         finrank 𝕜 (LinearMap.ker ((1 - B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) ∧
       ∀ f : C(G, 𝕜), (∃ φ, φ - A φ = f) ↔ ∀ ψ, B ψ = ψ → ∫ x, f x * ψ x ∂μ = 0 := by
-  have hAc := isCompactOperator_of_continuousKernel μ k hA
-  have hBc := isCompactOperator_of_continuousKernel μ (k.comp ⟨Prod.swap, continuous_swap⟩) hB
-  have hclosed := isClosed_ker_integralPairing (μ := μ) (𝕜 := 𝕜)
-  have hBP := hB.ker_integralPairing_le
-  rw [← flip_integralPairing] at hBP
-  have hAB := integralPairing_apply_eq_of_isKernelOperator k hA hB
-  have hclosed' : IsClosed (LinearMap.ker (integralPairing μ (𝕜 := 𝕜)).flip : Set C(G, 𝕜)) := by
-    rw [flip_integralPairing]
-    exact hclosed
-  have hfin := LinearMap.finrank_ker_one_sub_eq_of_ker_le hclosed hclosed' hAc hBc
-    hA.ker_integralPairing_le hBP hAB
-  -- By Riesz's theorem, `1 - T` is bijective for compact `T` exactly when it is injective, that
-  -- is, when its finite-dimensional nullspace is `0`.
-  have hbij {T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hT : IsCompactOperator T) :
-      Function.Bijective (1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) ↔
-        finrank 𝕜 (LinearMap.ker ((1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) =
-          0 := by
-    have := hT.finiteDimensional_ker_one_sub
-    rw [Submodule.finrank_eq_zero, LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe,
-      hT.bijective_one_sub_iff_injective]
-  refine ⟨by rw [hbij hAc, hbij hBc, hfin], hAc.finiteDimensional_ker_one_sub,
-    hBc.finiteDimensional_ker_one_sub, hfin, fun f ↦ ?_⟩
-  exact LinearMap.exists_sub_eq_iff_pairing_of_ker_le hclosed hclosed' hAc hBc
-    hA.ker_integralPairing_le hBP hAB f
+  have h := fredholm_alternative_of_isKernelOperator μ one_ne_zero hA hB
+    (isCompactOperator_of_continuousKernel μ k hA)
+    (isCompactOperator_of_continuousKernel μ (k.comp ⟨Prod.swap, continuous_swap⟩) hB)
+    (integral_apply_mul_of_continuousKernel k hA hB)
+  rw [one_smul] at h
+  simpa only [one_smul] using h
 
 end TauCeti

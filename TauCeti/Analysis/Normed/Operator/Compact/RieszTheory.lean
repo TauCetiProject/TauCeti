@@ -73,7 +73,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
 * `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
   surjective.
 * `IsCompactOperator.bijective_one_sub_iff_injective`: so `1 - K` is bijective exactly when it is
-  injective.
+  injective, and `IsCompactOperator.bijective_smul_one_sub_iff_injective`: so is `c - K` for every
+  scalar `c ≠ 0`.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
@@ -319,6 +320,18 @@ injective. -/
 theorem _root_.IsCompactOperator.bijective_one_sub_iff_injective (hK : IsCompactOperator K) :
     Function.Bijective (1 - K : X →L[𝕜] X) ↔ Function.Injective (1 - K : X →L[𝕜] X) :=
   ⟨fun h ↦ h.1, fun h ↦ ⟨h, hK.surjective_one_sub_of_injective h⟩⟩
+
+/-- By Riesz's theorem, for a compact operator `K` and a scalar `c ≠ 0`, the operator `c - K` is
+bijective exactly when it is injective. -/
+theorem _root_.IsCompactOperator.bijective_smul_one_sub_iff_injective (hK : IsCompactOperator K)
+    {c : 𝕜} (hc : c ≠ 0) :
+    Function.Bijective (c • 1 - K : X →L[𝕜] X) ↔ Function.Injective (c • 1 - K : X →L[𝕜] X) := by
+  have hu : Function.Bijective fun x : X ↦ (Units.mk0 c hc) • x := MulAction.bijective _
+  rw [show c • 1 - K = c • (1 - c⁻¹ • K) by rw [smul_sub, smul_smul, mul_inv_cancel₀ hc, one_smul],
+    FunLike.coe_smul]
+  -- `c • (1 - c⁻¹ K)` is the composition of `1 - c⁻¹ K` with the bijection `x ↦ c • x`.
+  exact (hu.of_comp_iff' _).trans
+    ((hK.smul c⁻¹).bijective_one_sub_iff_injective.trans (hu.1.of_comp_iff _).symm)
 
 end IsCompactOperator
 
