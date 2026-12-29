@@ -31,7 +31,7 @@ holds in every characteristic.
 
 ## Main results
 
-* `TauCeti.multTheta_mul_multTheta_sq`: the theta-addition form
+* `TauCeti.multTheta_mul_multTheta_eq_tprod_mul_add`: the theta-addition form
   `Θ_q(z) Θ_{q²}(-q z²) = (q²; q²)_∞ (Θ_{q³}(-q z³) + z Θ_{q³}(-q² z³))`.
 * `TauCeti.hasSum_quintupleProduct`: the quintuple product identity.
 * `TauCeti.summable_norm_quintupleProduct`, `TauCeti.hasSumLocallyUniformlyOn_quintupleProduct`:
@@ -213,7 +213,7 @@ private theorem hasSum_neg_one_zpow_mul_zpow_three_mul {t : 𝕜} (ht : ‖t‖ 
 
 /-- The Laurent coefficients of `Θ_q(z) Θ_{q²}(-q z²)`, grouped by the residue of the exponent
 of `z` modulo `3`. -/
-private theorem hasSum_multTheta_mul_multTheta_sq {q z : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0)
+private theorem hasSum_multTheta_mul_multTheta {q z : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0)
     (hz : z ≠ 0) :
     HasSum (fun k : ℤ ↦ (∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) *
         ((q ^ 3) ^ (k * (k - 1) / 2) * (-(q * z ^ 3)) ^ k +
@@ -254,14 +254,14 @@ private theorem hasSum_multTheta_mul_multTheta_sq {q z : 𝕜} (hq : ‖q‖ < 1
 /-- **The quintuple product identity**, as an addition formula for theta series: for `‖q‖ < 1` and
 `z ≠ 0`, `Θ_q(z) Θ_{q²}(-q z²) = (q²; q²)_∞ (Θ_{q³}(-q z³) + z Θ_{q³}(-q² z³))`, where
 `Θ_q(z) = ∑_{m ∈ ℤ} q^{m(m - 1)/2} z^m`. -/
-theorem multTheta_mul_multTheta_sq {q z : 𝕜} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
+theorem multTheta_mul_multTheta_eq_tprod_mul_add {q z : 𝕜} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
     multTheta q z * multTheta (q ^ 2) (-(q * z ^ 2)) =
       (∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) *
         (multTheta (q ^ 3) (-(q * z ^ 3)) + z * multTheta (q ^ 3) (-(q ^ 2 * z ^ 3))) := by
   rcases eq_or_ne q 0 with rfl | hq₀
   · simp
   have hq3 := norm_pow_lt_one hq three_ne_zero
-  exact (hasSum_multTheta_mul_multTheta_sq hq hq₀ hz).unique <|
+  exact (hasSum_multTheta_mul_multTheta hq hq₀ hz).unique <|
     ((hasSum_multTheta hq3 (by simp [hq₀, hz])).add
       ((hasSum_multTheta hq3 (by simp [hq₀, hz])).mul_left z)).mul_left _
 
@@ -297,7 +297,7 @@ theorem hasSum_quintupleProduct {q z : 𝕜} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
       ← ((multipliable_one_sub_mul_pow hq2 _).mul (multipliable_one_sub_mul_pow hq2 _)).tprod_mul
         (by simpa using multipliable_one_sub_pow_mul hq2 1)]
     exact tprod_congr fun j ↦ by field_simp; ring
-  have h := multTheta_mul_multTheta_sq hq hz
+  have h := multTheta_mul_multTheta_eq_tprod_mul_add hq hz
   rw [h₁, h₂, ← mul_assoc, mul_comm] at h
   rw [mul_left_cancel₀ (tprod_one_sub_pow_ne_zero hq2) h]
   exact ((hasSum_multTheta hq3 (by simp [hq₀, hz])).add

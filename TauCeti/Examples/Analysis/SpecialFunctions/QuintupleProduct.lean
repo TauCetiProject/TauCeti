@@ -12,9 +12,8 @@ public import TauCeti.Analysis.SpecialFunctions.QuintupleProduct
 # Checks for the quintuple product identity
 
 At `z = 1` the two factors `(q z²; q²)_∞` and `(q / z²; q²)_∞` of the quintuple product coincide, so
-the product contains the square of `(q; q²)_∞`. The terms `n = 0, 1, -1` of the series add up to
-`2 - 2q - 2q²`, which fixes the signs and exponents of `TauCeti.hasSum_quintupleProduct` on both
-sides of `n = 0`.
+the product contains the square of `(q; q²)_∞`. The terms `n = 0, 1, -1` of the series
+`∑ (-1)ⁿ q^{n(3n - 1)/2} (1 + qⁿ)` on the other side add up to `2 - 2q - 2q²`.
 -/
 
 public section
