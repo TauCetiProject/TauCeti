@@ -154,7 +154,9 @@ theorem mem_reductionSpectrum_iff {Aplus : Subring A} {𝔭 : PrimeSpectrum Aplu
   exact ⟨fun h a ha ↦ h ha, fun h a ha ↦ h a ha⟩
 
 open IsLocalRing in
-/-- The closed point of a local subring of power-bounded elements lies in its reduction spectrum. -/
+/-- If the ambient topology is nontrivial and addition and multiplication are separately
+continuous, the closed point of a local subring of power-bounded elements lies in its
+reduction spectrum. -/
 theorem closedPoint_mem_reductionSpectrum
     [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
     {Aplus : Subring A}
@@ -356,13 +358,9 @@ theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
     closure_eq_iff_isClosed]
   rw [(isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
     Set.image_singleton]
-  constructor
-  · intro hc
-    exact (Set.mem_singleton_iff.mp
-      ((specializes_closedPoint (specialization x).val).mem_closed hc (Set.mem_singleton _))).symm
-  · intro h
-    rw [h]
-    exact isClosed_singleton_closedPoint Kplus
+  rw [PrimeSpectrum.isClosed_singleton_iff_isMaximal, IsLocalRing.isMaximal_iff,
+    PrimeSpectrum.ext_iff]
+  rfl
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
 

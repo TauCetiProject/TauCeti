@@ -59,7 +59,7 @@ public section
 
 namespace TauCeti.ValuationSpectrum
 
-open Filter Topology TauCeti.Huber
+open Topology TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
@@ -87,10 +87,8 @@ theorem one_mem_closure_zero_of_spa_eq_empty (Aplus : Subring A)
   have hone_nil : IsTopologicallyNilpotent (1 : A) := by
     have hmem := hle ((Ideal.eq_top_iff_one _).mp htop)
     simpa [nilIdeal, toPowerBounded] using hmem
-  rw [← specializes_iff_mem_closure, specializes_comm, specializes_iff_pure]
-  have htend : Tendsto (fun _ : ℕ ↦ (1 : A)) atTop (nhds 0) := by
-    simpa [IsTopologicallyNilpotent] using hone_nil
-  simpa only [Tendsto, Filter.map_const] using htend
+  rw [← specializes_iff_mem_closure, specializes_comm]
+  exact isTopologicallyNilpotent_one_iff_specializes.mp hone_nil
 
 /-- **Wedhorn Proposition 7.49(1), closure form.** The adic spectrum of a Huber pair is empty
 exactly when `1` belongs to the closure of zero. -/
