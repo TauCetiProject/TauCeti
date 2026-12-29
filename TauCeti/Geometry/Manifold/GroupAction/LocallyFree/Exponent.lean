@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.LocallyFinite
-import TauCeti.Topology.VectorBundle.Associated.Circle.Character.OrbitSpace
+import TauCeti.Topology.FiberBundle.Principal.OrbitExtension.Compact
 
 /-!
 # The stabilizers of a locally free action have a common exponent

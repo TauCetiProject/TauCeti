@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Rational
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.FiberBundle.Principal.OrbitExtension
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
-import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
 
 /-!
 # First Chern classes of characters on orbit spaces of actions that need not be free
@@ -73,8 +72,6 @@ honest principal bundle `N × M → (N × M) / G`.
   171, Cambridge University Press, 2007, Chapters 1 and 2.
 * E. Lerman and S. Tolman, *Hamiltonian torus actions on symplectic orbifolds and toric
   varieties*, Trans. Amer. Math. Soc. 349 (1997), 4201–4230, Section 2.
-* A. M. Gleason, *Spaces with a compact Lie group of transformations*, Proc. Amer. Math. Soc. 1
-  (1950), 35–43 (equivariant functions obtained by averaging).
 -/
 
 public section
@@ -84,36 +81,6 @@ noncomputable section
 open Bundle CategoryTheory Function MulAction MulOpposite Set Topology
 
 namespace TauCeti
-
-/-! ### Characters with local equivariant maps -/
-
-section Compact
-
-variable {G M : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TopologicalSpace M] [NormalSpace M] [T2Space M] [MulAction G M] [ContinuousSMul G M]
-  {χ : G →* Circle}
-
-/-- **A character of a compact group is locally trivialized exactly when it kills the
-stabilizers.** For a compact group acting on a normal Hausdorff space, a continuous character `χ`
-has local equivariant maps to `U(1)` if and only if it is trivial on every stabilizer. -/
-theorem hasLocalEquivariantMaps_iff_stabilizer_le_ker (hχ : Continuous χ) :
-    HasLocalEquivariantMaps M χ ↔ ∀ x : M, stabilizer G x ≤ χ.ker := by
-  refine ⟨fun h ↦ h.stabilizer_le_ker, fun h ↦ .of_forall_exists fun x ↦ ?_⟩
-  -- A function of weight `χ` which does not vanish at `x`, and its phase.
-  obtain ⟨F, hF, hFχ, hFx⟩ := (exists_continuous_smul_eq_mul_ne_zero_iff hχ).2 (h x)
-  obtain ⟨u, hu, -, huχ⟩ := exists_continuousOn_phase_smul_eq_mul hF hFχ
-  exact ⟨{y | F y ≠ 0}, isOpen_ne_fun hF continuous_const, hFx,
-    fun g y hy ↦ by simpa [hFχ] using hy, u, hu, huχ⟩
-
-/-- **Powers of characters descend past stabilizers of bounded exponent.** If a compact group acts
-on a normal Hausdorff space and `sᵏ = 1` for every element `s` of every stabilizer, then the `k`-th
-power of every continuous character has local equivariant maps to `U(1)`. -/
-theorem HasLocalEquivariantMaps.pow_of_forall_stabilizer_pow_eq_one (hχ : Continuous χ) {k : ℕ}
-    (hk : ∀ x : M, ∀ s ∈ stabilizer G x, s ^ k = 1) : HasLocalEquivariantMaps M (χ ^ k) :=
-  (hasLocalEquivariantMaps_iff_stabilizer_le_ker (hχ.pow k)).2 fun x s hs ↦ by
-    rw [MonoidHom.mem_ker, pow_apply, ← map_pow, hk x s hs, map_one]
-
-end Compact
 
 /-! ### The integral class -/
 

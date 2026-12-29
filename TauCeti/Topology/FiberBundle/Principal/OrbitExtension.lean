@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 public import TauCeti.Topology.FiberBundle.MapFiber
@@ -107,13 +108,10 @@ theorem HasLocalEquivariantMaps.of_forall_exists [ContinuousConstSMul G M] {ρ :
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
   obtain ⟨V, hV, hxV, hVG, u, hu, huG⟩ := h x
   -- An invariant set is the preimage of its image in the orbit space.
-  have hmem {y : M} (hy : Quotient.mk (orbitRel G M) y ∈ Quotient.mk (orbitRel G M) '' V) :
-      y ∈ V := by
-    obtain ⟨z, hz, hzy⟩ := hy
-    obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hzy.symm)
-    exact hVG g z hz
+  have hsat := (isInvariantBlock_iff_preimage_image_quotientMk.1
+    fun g ↦ image_subset_iff.2 (hVG g)).subset
   exact ⟨_, isOpenQuotientMap_quotientMk.isOpenMap V hV, mem_image_of_mem _ hxV, u,
-    hu.mono fun _ ↦ hmem, fun g y hy ↦ huG g y (hmem hy)⟩
+    hu.mono hsat, fun g y hy ↦ huG g y (hsat hy)⟩
 
 /-- A homomorphism with local equivariant maps is trivial on every stabilizer. -/
 theorem HasLocalEquivariantMaps.stabilizer_le_ker {ρ : G →* T} (h : HasLocalEquivariantMaps M ρ)

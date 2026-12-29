@@ -43,9 +43,9 @@ functions of the value of the moment map.
   namespace `TauCeti.SmoothTwoForm.IsMomentMap`).
 * **Over a connected set `U` of values** with a level trivialization, `T` is the transport over `U`
   and the segment from `c₀` to `c₁` need not lie in `U`
-  (`TauCeti.IsLevelTrivialization.borelAreaHom_transport_basicClass`). When `N` is nonempty with
-  `H¹(N) = 0`, the formula characterizes the class `T [ω_{c₁}]`
-  (`TauCeti.IsLevelTrivialization.eq_transport_basicClass_iff`).
+  (`borelAreaHom_transport_basicClass_eq_sub_sum_orbitRationalFirstChernClass`, in the namespace
+  `TauCeti.IsLevelTrivialization`). When `N` is nonempty with `H¹(N) = 0`, the formula characterizes
+  the class `T [ω_{c₁}]` (`TauCeti.IsLevelTrivialization.eq_transport_basicClass_iff`).
 * **Over a contractible chamber** `U` of regular values over which `μ` is proper, a level
   trivialization `Θ : P₀ × U → M` extending the inclusion of the level at `c₀` exists, and the
   formula holds for all the classes `[Θ(·, u)^* σ]`, `u ∈ U`
@@ -215,7 +215,7 @@ the transport `T` over `U` from the level at `c₁` to the level at `c₀` satis
 
 for every `z ∈ H₂((N × P₀) ⧸ G; ℤ)`. The segment from `c₀` to `c₁` need not lie in `U`. If the level
 at `c₀` is nonempty, the hypotheses force the coadjoint action of `G` to be trivial. -/
-theorem borelAreaHom_transport_basicClass
+theorem borelAreaHom_transport_basicClass_eq_sub_sum_orbitRationalFirstChernClass
     (z : secondHomology (MulAction.orbitRel.Quotient G (N × P₀))) :
     haveI := hi₀.isEmbedding.t2Space
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I₀) (G := G) (M := P₀) ∞
@@ -252,9 +252,9 @@ theorem borelAreaHom_transport_basicClass
 
 omit [CompactSpace P₀] in
 /-- **The rational Chern classes of the reduced orbifold determine the transported reduced class.**
-In the setting of `TauCeti.IsLevelTrivialization.borelAreaHom_transport_basicClass`, let `N` be
-nonempty with `H¹(N) = 0`. Then the transport over `U` of the reduced class at `c₁` is the only
-basic class `a` of degree two on `P₀` with
+In the setting of `borelAreaHom_transport_basicClass_eq_sub_sum_orbitRationalFirstChernClass`, let
+`N` be nonempty with `H¹(N) = 0`. Then the transport over `U` of the reduced class at `c₁` is the
+only basic class `a` of degree two on `P₀` with
 
 `∫_z a = ∫_z [i₀^* σ] - 2π ∑ᵢ tᵢ ⟨c₁(P₀; χᵢ), pr_* z⟩`
 
@@ -289,8 +289,8 @@ theorem eq_transport_basicClass_iff [Nonempty N] [Subsingleton (deRhamCohomology
   have : CompactSpace (N × P₀) := MulAction.isProperMap_quotientMk_of_compactSpace (G := G)
     |>.compactSpace
   have : CompactSpace P₀ := Prod.snd_surjective (α := N).compactSpace continuous_snd
-  have hT := hΘ.borelAreaHom_transport_basicClass J' N hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h
-    hreg hσ hσinv s χ t hc
+  have hT := hΘ.borelAreaHom_transport_basicClass_eq_sub_sum_orbitRationalFirstChernClass J' N hu₀
+    hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h hreg hσ hσinv s χ t hc
   refine ⟨fun ha z ↦ ha ▸ hT z, fun ha ↦
     basicCohomology.borelAreaHom_injective I G I₀ P₀ J' N (AddMonoidHom.ext fun z ↦ ?_)⟩
   rw [ha z, hT z]
@@ -366,8 +366,8 @@ theorem exists_borelAreaHom_basicClass_slice_eq_sub_sum_orbitRationalFirstChernC
     hi₀μ hi₀G
   obtain rfl : (fun p ↦ Θ (p, u₀)) = i₀ := funext hΘ₀
   refine ⟨Θ, hΘ, hΘ₀, fun u c hu ι s χ t hc z ↦ ?_⟩
-  have H := hΘ.borelAreaHom_transport_basicClass J' N hu₀ hu hi₀ (hΘ.isSmoothEmbedding_slice u) hi₀G
-    (fun g p ↦ hΘ.map_smul g p u) hi₀μ (hΘ.range_slice hu) h
+  have H := hΘ.borelAreaHom_transport_basicClass_eq_sub_sum_orbitRationalFirstChernClass J' N hu₀ hu
+    hi₀ (hΘ.isSmoothEmbedding_slice u) hi₀G (fun g p ↦ hΘ.map_smul g p u) hi₀μ (hΘ.range_slice hu) h
     (fun x hx ↦ hreg x (by simp only [hx, hu₀]; exact u₀.property)) hσ hσinv s χ t hc z
   rwa [IsLevelTrivialization.transport_def, hΘ.basicCohomologyEquiv_slice,
     hΘ.basicCohomologyEquiv_slice] at H

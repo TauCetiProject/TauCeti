@@ -320,11 +320,6 @@ theorem transport_basicClass_of_differential_surjective [PreconnectedSpace U]
         basicCohomology.curvaturePairing (c₁ - c₀) hcG A hAinv hA := by
   obtain hP | ⟨⟨p⟩⟩ := isEmpty_or_nonempty P₀
   · -- The basic cohomology of an empty level vanishes.
-    have : Subsingleton (basicCohomology I G I₀ P₀ 2) := ⟨fun x y ↦ by
-      obtain ⟨α, hα, hdα, rfl⟩ := basicCohomology.exists_mk_eq x
-      obtain ⟨β, hβ, hdβ, rfl⟩ := basicCohomology.exists_mk_eq y
-      obtain rfl : α = β := Subtype.ext (funext fun p ↦ hP.elim p)
-      rfl⟩
     exact Subsingleton.elim _ _
   · have hp : μ (i₀ p) = c₀ := mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))
     -- Near `i₀ p`, the moment map takes values in `U`, over which it is invariant.
