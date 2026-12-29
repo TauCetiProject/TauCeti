@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Newton slopes of exterior powers
@@ -16,8 +15,6 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 For a semilinear endomorphism `Φ`, the exterior powers of a decent basis give the weights
 used to compare Newton slopes.
 
-* `exteriorPower.iterate_semilinearMap_basis_eq_prod_smul` computes the action on the wedge
-  basis when an iterate acts diagonally on a basis over a commutative ring.
 * Over a field, `LinearMap.HasNewtonSlopes.exteriorPower` sends a tuple of Newton slopes of
   `Φ` with respect to a nonzero `π` to its subset sums, with multiplicities.
 * `LinearMap.HasNewtonSlopes.exteriorPower_const` multiplies a constant Newton slope by the
@@ -25,35 +22,14 @@ used to compare Newton slopes.
 
 ## References
 
+* K. S. Kedlaya, *Slope filtrations revisited*, Proposition 4.6.3(c), for the
+  exterior-power calculation on an eigenvector basis.
 * M. Rapoport and M. Richartz, *On the classification and specialization of F-isocrystals
   with additional structure*, Lemma 2.2, for the comparison of Newton weights.
 * `LinearMap.HasNewtonSlopes.tensorProduct` for the corresponding tensor product formula.
 -/
 
 public section
-
-open Function Module
-
-namespace exteriorPower
-
-/-- If the `r`-th iterate of `Φ` scales each basis vector by `d i`, the same iterate of the
-induced map scales each basis wedge by the product of the selected scalars. -/
-theorem iterate_semilinearMap_basis_eq_prod_smul {R M ι : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [LinearOrder ι] {σ : R →+* R} {Φ : M →ₛₗ[σ] M} {r : ℕ} {d : ι → R}
-    {e : Basis ι R M} (he : ∀ i, Φ^[r] (e i) = d i • e i) {k : ℕ}
-    (s : Set.powersetCard ι k) :
-    (semilinearMap k Φ)^[r] (e.exteriorPower k s) =
-      (∏ i ∈ s.val, d i) • e.exteriorPower k s := by
-  have hw : Semiconj (fun v : ι → M ↦ ιMulti_family R k v s)
-      (Pi.map fun _ ↦ ⇑Φ) (semilinearMap k Φ) := by
-    intro v
-    simp only [ιMulti_family, semilinearMap_ιMulti, comp_def, Pi.map_apply]
-  have hv : Pi.map (fun _ : ι ↦ (⇑Φ)^[r]) e = fun i ↦ d i • e i := by
-    funext i
-    rw [Pi.map_apply, he]
-  rw [basis_apply, ← (hw.iterate_right r).eq, Pi.map_iterate, hv, ιMulti_family_smul]
-
-end exteriorPower
 
 namespace LinearMap.HasNewtonSlopes
 
@@ -74,7 +50,8 @@ private theorem exteriorPower_of_prod_eq_zpow_sum {w : ι → ℚ} (hw : Φ.HasN
   · intro s
     simp only [Int.cast_sum, ha, Finset.mul_sum]
   · intro s
-    rw [exteriorPower.iterate_semilinearMap_basis_eq_prod_smul he, h r a ha]
+    rw [exteriorPower.basis_apply,
+      exteriorPower.iterate_semilinearMap_ιMulti_family_eq_prod_smul he, h r a ha]
 
 /-- For nonzero `π`, a tuple of Newton slopes of `Φ` gives the sums over all `k`-element
 subsets as Newton slopes of its `k`-th exterior power. -/
