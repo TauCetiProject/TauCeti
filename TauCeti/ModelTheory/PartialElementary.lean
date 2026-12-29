@@ -17,10 +17,10 @@ A set `G ⊆ M × N` of pairs is *partial elementary*
 injective partial map preserving all formulas with parameters in its domain, a *partial elementary
 map* in the sense of Marker, *Model Theory: An Introduction*, §4.3.
 
-The empty set is partial elementary between elementarily equivalent structures, swapping
-coordinates preserves the notion, the union of a nonempty chain of partial elementary sets is
-partial elementary, and a partial elementary set defined at every point contains the graph of an
-elementary embedding.
+The empty set is partial elementary exactly between elementarily equivalent structures. Passing to
+a subset and swapping coordinates preserve the notion, and the union of a nonempty chain of partial
+elementary sets is partial elementary. The graph of an elementary embedding is partial elementary,
+and a partial elementary set defined at every point contains such a graph.
 -/
 
 public section
@@ -41,9 +41,24 @@ theorem partialElementary_iff {G : Set (M × N)} :
       ∀ φ : L.Formula G, φ.Realize (fun p => p.val.1) ↔ φ.Realize (fun p => p.val.2) :=
   Iff.rfl
 
-/-- The empty set of pairs is partial elementary between elementarily equivalent structures. -/
-theorem partialElementary_empty (h : M ≅[L] N) :
-    L.PartialElementary (∅ : Set (M × N)) := fun φ => by
+/-- A subset of a partial elementary set is partial elementary. -/
+theorem PartialElementary.mono {G H : Set (M × N)} (hG : L.PartialElementary G) (hHG : H ⊆ G) :
+    L.PartialElementary H := fun φ => by
+  have hφ := hG (φ.relabel (Set.inclusion hHG))
+  rw [Formula.realize_relabel, Formula.realize_relabel] at hφ
+  exact hφ
+
+/-- Structures with a partial elementary set of pairs between them are elementarily equivalent. -/
+theorem PartialElementary.elementarilyEquivalent {G : Set (M × N)} (hG : L.PartialElementary G) :
+    M ≅[L] N := elementarilyEquivalent_iff.2 fun φ => by
+  have hφ := hG (φ.relabel Empty.elim)
+  simpa only [Sentence.Realize, Formula.realize_relabel, Unique.eq_default] using hφ
+
+/-- The empty set of pairs is partial elementary exactly when the structures are elementarily
+equivalent. -/
+theorem partialElementary_empty_iff :
+    L.PartialElementary (∅ : Set (M × N)) ↔ M ≅[L] N := by
+  refine ⟨PartialElementary.elementarilyEquivalent, fun h φ => ?_⟩
   have hφ := h.realize_sentence (φ.relabel fun p => p.property.elim)
   simp only [Sentence.Realize, Formula.realize_relabel] at hφ
   convert hφ using 2 <;> exact funext fun p => p.property.elim
@@ -75,6 +90,14 @@ theorem partialElementary_sUnion {C : Set (Set (M × N))} (hC : IsChain (· ⊆ 
   have hφ := h G hGC (φ.restrictFreeVar f)
   exact (BoundedFormula.realize_restrictFreeVar (f := f) _ fun _ => rfl).symm.trans
     (hφ.trans (BoundedFormula.realize_restrictFreeVar (f := f) _ fun _ => rfl))
+
+/-- The graph of an elementary embedding is partial elementary. -/
+theorem ElementaryEmbedding.partialElementary_range (f : M ↪ₑ[L] N) :
+    L.PartialElementary (Set.range fun x => (x, f x)) := fun φ => by
+  rw [← f.map_formula φ]
+  convert Iff.rfl using 2
+  funext ⟨_, x, rfl⟩
+  rfl
 
 /-- A partial elementary set of pairs defined at every point of `M` contains the graph of an
 elementary embedding. -/

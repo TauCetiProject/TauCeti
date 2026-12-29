@@ -14,7 +14,9 @@ import Mathlib.Order.Zorn
 /-!
 # Universality and uniqueness of saturated structures
 
-A `κ`-saturated structure contains an elementary copy of every elementarily equivalent structure
+A partial elementary set of fewer than `κ` pairs into a `κ`-saturated structure extends to any
+further element (`FirstOrder.Language.IsSaturated.exists_partialElementary_insert`). Consequently a
+`κ`-saturated structure contains an elementary copy of every elementarily equivalent structure
 of cardinality at most `κ` (`FirstOrder.Language.IsSaturated.nonempty_elementaryEmbedding`; Marker,
 *Model Theory: An Introduction*, Lemma 4.3.17). Two elementarily equivalent `κ`-saturated
 structures of cardinality at most `κ` are isomorphic
@@ -29,9 +31,10 @@ is *partial elementary* (`FirstOrder.Language.PartialElementary`) when the first
 finitely many pairs of `G` satisfy a formula exactly when their second coordinates do. Such a set
 is the graph of an injective partial map.
 When `G` has fewer than `κ` elements, saturation of `N` lets `G` absorb a pair with any prescribed
-first coordinate (`FirstOrder.Language.IsSaturated.exists_realize_formula_iff_sum_unit`), and
-saturation of `M` a pair with any prescribed second coordinate. Partial elementary sets are closed
-under unions of chains, since a formula mentions only finitely many pairs.
+first coordinate (`FirstOrder.Language.IsSaturated.exists_partialElementary_insert`), and
+saturation of `M` a pair with any prescribed second coordinate
+(`FirstOrder.Language.IsSaturated.exists_partialElementary_insert_swap`). Partial elementary sets
+are closed under unions of chains, since a formula mentions only finitely many pairs.
 
 Instead of a transfinite recursion, the elements to be absorbed are enumerated along the initial
 ordinal of `κ`, so that each of them is preceded by fewer than `κ` others, and Zorn's lemma is
@@ -48,7 +51,7 @@ open scoped Cardinal
 
 namespace FirstOrder.Language
 
-universe u w
+universe u v w
 
 section IsCoord
 
@@ -79,40 +82,6 @@ end IsCoord
 section Extend
 
 variable {L : Language} {κ : Cardinal.{w}} {M N : Type w} [L.Structure M] [L.Structure N]
-
-/-- Forth: a partial elementary set of fewer than `κ` pairs into a `κ`-saturated structure
-absorbs a pair with any prescribed first coordinate. -/
-private theorem PartialElementary.exists_insert {G : Set (M × N)} (hG : L.PartialElementary G)
-    (hN : L.IsSaturated κ N) (hGκ : #G < κ) (x : M) :
-    ∃ y, L.PartialElementary (insert (x, y) G) := by
-  obtain ⟨y, hy⟩ := hN.exists_realize_formula_iff_sum_unit hGκ (partialElementary_iff.1 hG) x
-  refine ⟨y, partialElementary_iff.2 fun φ => ?_⟩
-  -- A pair of `insert (x, y) G` is either a pair of `G` or the new pair.
-  obtain ⟨g, hg⟩ := (Set.range_subset_range_iff_exists_comp
-    (f := (Subtype.val : ↥(insert (x, y) G) → M × N))
-    (g := Sum.elim (Subtype.val : G → M × N) fun _ : Unit => (x, y))).1 <| by
-      rw [Subtype.range_val, Set.Sum.elim_range, Subtype.range_val, Set.range_const,
-        Set.union_singleton]
-  have hcomp : ∀ {α : Type w} (π : M × N → α), (fun p : ↥(insert (x, y) G) => π p.val) =
-      Sum.elim (fun q : G => π q.val) (fun _ => π (x, y)) ∘ g := fun π => by
-    rw [show (fun p : ↥(insert (x, y) G) => π p.val) = π ∘ Subtype.val from rfl, hg,
-      ← Function.comp_assoc, Sum.comp_elim]
-    rfl
-  rw [hcomp Prod.fst, hcomp Prod.snd, ← Formula.realize_relabel, ← Formula.realize_relabel]
-  exact hy _
-
-/-- Back: a partial elementary set of fewer than `κ` pairs out of a `κ`-saturated structure
-absorbs a pair with any prescribed second coordinate. -/
-private theorem PartialElementary.exists_insert_swap {G : Set (M × N)}
-    (hG : L.PartialElementary G) (hM : L.IsSaturated κ M) (hGκ : #G < κ) (y : N) :
-    ∃ x, L.PartialElementary (insert (x, y) G) := by
-  have hGκ' : #(Prod.swap ⁻¹' G) < κ := by
-    rwa [← Set.image_swap_eq_preimage_swap, Cardinal.mk_image_eq Prod.swap_injective]
-  obtain ⟨x, hx⟩ := hG.swap.exists_insert hM hGκ' y
-  refine ⟨x, ?_⟩
-  convert hx.swap using 1
-  ext ⟨a, b⟩
-  simp [Prod.swap, and_comm]
 
 /-- **Zorn's lemma for partial elementary sets.** Let `σ i`, for `i` in a set enumerated in order
 type at most `κ.ord`, be elements of `M` or `N` to be absorbed. If the empty set of pairs is
@@ -172,6 +141,46 @@ namespace IsSaturated
 
 variable {L : Language} {κ : Cardinal.{w}}
 
+/-- **Extension of partial elementary maps**, forth: a partial elementary set of fewer than `κ`
+pairs into a `κ`-saturated structure absorbs a pair with any prescribed first coordinate. -/
+theorem exists_partialElementary_insert {M : Type u} {N : Type v} [L.Structure M] [L.Structure N]
+    (hN : L.IsSaturated κ N) {G : Set (M × N)} (hG : L.PartialElementary G)
+    (hGκ : Cardinal.lift.{w} #G < Cardinal.lift.{max u v} κ) (x : M) :
+    ∃ y, L.PartialElementary (insert (x, y) G) := by
+  -- Index the pairs of `G` by a type `ι` in the universe of `κ`.
+  obtain ⟨c, hcκ, hc⟩ := Cardinal.lt_lift_iff.1 hGκ
+  induction c using Cardinal.inductionOn with | _ ι
+  obtain ⟨e⟩ := Cardinal.lift_mk_eq'.1 hc
+  obtain ⟨y, hy⟩ := hN.exists_realize_formula_iff_sum_unit (a := fun i => (e i).val.1)
+    (b := fun i => (e i).val.2) hcκ
+    (fun φ => by
+      simpa only [Formula.realize_relabel] using! partialElementary_iff.1 hG (φ.relabel e)) x
+  refine ⟨y, partialElementary_iff.2 fun φ => ?_⟩
+  -- A pair of `insert (x, y) G` is either a pair of `G` or the new pair.
+  obtain ⟨g, hg⟩ := (Set.range_subset_range_iff_exists_comp
+    (f := (Subtype.val : ↥(insert (x, y) G) → M × N))
+    (g := Sum.elim (Subtype.val ∘ e) fun _ : Unit => (x, y))).1 <| by
+      rw [Subtype.range_val, Set.Sum.elim_range, e.surjective.range_comp, Subtype.range_val,
+        Set.range_const, Set.union_singleton]
+  change φ.Realize (Prod.fst ∘ Subtype.val) ↔ φ.Realize (Prod.snd ∘ Subtype.val)
+  rw [hg, ← Function.comp_assoc, ← Function.comp_assoc, Sum.comp_elim, Sum.comp_elim,
+    ← Formula.realize_relabel, ← Formula.realize_relabel]
+  exact hy _
+
+/-- **Extension of partial elementary maps**, back: a partial elementary set of fewer than `κ`
+pairs out of a `κ`-saturated structure absorbs a pair with any prescribed second coordinate. -/
+theorem exists_partialElementary_insert_swap {M : Type u} {N : Type v} [L.Structure M]
+    [L.Structure N] (hM : L.IsSaturated κ M) {G : Set (M × N)} (hG : L.PartialElementary G)
+    (hGκ : Cardinal.lift.{w} #G < Cardinal.lift.{max u v} κ) (y : N) :
+    ∃ x, L.PartialElementary (insert (x, y) G) := by
+  have hGκ' : Cardinal.lift.{w} #(Prod.swap ⁻¹' G) < Cardinal.lift.{max u v} κ := by
+    rwa [← Set.image_swap_eq_preimage_swap, Cardinal.mk_image_eq Prod.swap_injective]
+  obtain ⟨x, hx⟩ := hM.exists_partialElementary_insert hG.swap hGκ' y
+  refine ⟨x, ?_⟩
+  convert hx.swap using 1
+  ext ⟨a, b⟩
+  simp [Prod.swap, and_comm]
+
 /-- **Universality of saturated structures.** A `κ`-saturated structure contains an elementary
 copy of every elementarily equivalent structure of cardinality at most `κ`. -/
 theorem nonempty_elementaryEmbedding {M : Type w} [L.Structure M] (h : L.IsSaturated κ M)
@@ -187,8 +196,9 @@ theorem nonempty_elementaryEmbedding {M : Type w} [L.Structure M] (h : L.IsSatur
   -- Absorb every element of the range of `g`, in the order of `κ.ord`.
   obtain ⟨G, hG, hdom⟩ := exists_partialElementary_forall_isCoord (M := Set.range g) (N := M)
     Sum.inl ⟨Subtype.val, Subtype.val_injective⟩
-    (partialElementary_empty ((StrongHomClass.elementarilyEquivalent E).symm.trans hNM))
-    fun G hG hGκ x => (hG.exists_insert h hGκ x).elim fun y hy => ⟨(x, y), isCoord_inl.2 rfl, hy⟩
+    (partialElementary_empty_iff.2 ((StrongHomClass.elementarilyEquivalent E).symm.trans hNM))
+    fun G hG hGκ x => (h.exists_partialElementary_insert hG (by simpa using hGκ) x).elim
+      fun y hy => ⟨(x, y), isCoord_inl.2 rfl, hy⟩
   obtain ⟨f, -⟩ := hG.exists_elementaryEmbedding fun x =>
     (hdom x).elim fun p ⟨hp, hpx⟩ => ⟨p.2, isCoord_inl.1 hpx ▸ hp⟩
   exact ⟨f.comp E.toElementaryEmbedding⟩
@@ -205,11 +215,11 @@ theorem nonempty_equiv {M N : Type w} [L.Structure M] [L.Structure N] (hM : L.Is
       simpa using Cardinal.add_le_of_le hκ hMκ hNκ
     obtain ⟨g⟩ := (Cardinal.le_def _ _).1 hsum
     obtain ⟨G, hG, hcov⟩ := exists_partialElementary_forall_isCoord id g
-      (partialElementary_empty hMN) fun G hG hGκ z => match z with
-        | .inl x => (hG.exists_insert hN hGκ x).elim fun y hy =>
-            ⟨(x, y), isCoord_inl.2 rfl, hy⟩
-        | .inr y => (hG.exists_insert_swap hM hGκ y).elim fun x hx =>
-            ⟨(x, y), isCoord_inr.2 rfl, hx⟩
+      (partialElementary_empty_iff.2 hMN) fun G hG hGκ z => match z with
+        | .inl x => (hN.exists_partialElementary_insert hG (by simpa using hGκ) x).elim
+            fun y hy => ⟨(x, y), isCoord_inl.2 rfl, hy⟩
+        | .inr y => (hM.exists_partialElementary_insert_swap hG (by simpa using hGκ) y).elim
+            fun x hx => ⟨(x, y), isCoord_inr.2 rfl, hx⟩
     obtain ⟨f, hf⟩ := hG.exists_elementaryEmbedding fun x =>
       (hcov (.inl x)).elim fun p ⟨hp, hpx⟩ => ⟨p.2, isCoord_inl.1 hpx ▸ hp⟩
     have hsurj : Function.Surjective f := fun y => by
