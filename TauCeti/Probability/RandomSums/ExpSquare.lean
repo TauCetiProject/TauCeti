@@ -235,15 +235,17 @@ private theorem hypercontractive_sum_smul_complex
     · exact memLp_id_properComplexGaussianScalar 2 ENNReal.ofNat_ne_top
   have h2 := hi.eLpNorm_sum_smul_eq_lawNorm ha 2 x
   refine ⟨(memLp_iff_eLpNorm_of_pos two_pos).2 ?_, h2, fun k hk ↦ ?_⟩
-  · let L : E →ₗᵢ[ℂ] SeparationQuotient E :=
-      ⟨(SeparationQuotient.mkCLM ℂ E).toLinearMap, fun x ↦ SeparationQuotient.norm_mk x⟩
-    rw [h2, ← L.lawNorm_comp]
+  · rw [h2, ← (UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E)).lawNorm_comp]
     exact (hL2.lawNorm_ne_top _).lt_top
   have h := hi.eLpNorm_finsetSum_smul_le_of_momentBound ha
     (TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν'
       two_pos (Nat.one_le_iff_ne_zero.1 hk)) x Finset.univ
-  rwa [ENNReal.ofReal_mul k.cast_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat,
-    mul_comm (k : ℝ≥0∞), ← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, NNReal.coe_natCast] at h
+  have h2k : ENNReal.ofReal (k * 2) = 2 * k := by
+    rw [ENNReal.ofReal_mul k.cast_nonneg]
+    simp [mul_comm]
+  have hsqrt : (NNReal.sqrt k : ℝ≥0∞) = ENNReal.ofReal √k := by
+    rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, NNReal.coe_natCast]
+  simpa only [h2k, hsqrt, ENNReal.ofReal_ofNat] using h
 
 /-- **Exponential square integrability of phase and circular Gaussian sums.** If the coefficients
 `aᵢ` are independent with common law `ν`, either the uniform law on the unit circle or the standard

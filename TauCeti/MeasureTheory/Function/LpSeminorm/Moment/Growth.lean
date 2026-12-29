@@ -54,8 +54,12 @@ theorem MemLp.lintegral_enorm_pow_le_factorial_mul_pow_of_eLpNorm_le_sqrt_natCas
           ENNReal.ofReal_coe_nnreal]
         gcongr
     _ = ENNReal.ofReal (((K : ℝ) ^ 2 * v ^ 2) ^ k * (k : ℝ) ^ k) := by
-        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity), pow_mul,
-          mul_pow _ v, mul_pow _ √_, sq_sqrt k.cast_nonneg, mul_right_comm, mul_pow _ (k : ℝ)]
+        have hsq : (K * √k * v) ^ 2 = (K : ℝ) ^ 2 * v ^ 2 * k := by
+          rw [mul_pow, mul_pow, sq_sqrt k.cast_nonneg]
+          ring
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+        congr 1
+        rw [pow_mul, hsq, mul_pow]
     _ ≤ ENNReal.ofReal (k ! * (exp 1 * K ^ 2 * v ^ 2) ^ k) := by
         refine ENNReal.ofReal_le_ofReal ?_
         grw [TauCeti.pow_le_factorial_mul_exp_one_pow k]
