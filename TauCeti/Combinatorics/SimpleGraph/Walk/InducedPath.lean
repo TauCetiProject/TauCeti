@@ -155,27 +155,6 @@ theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPat
     · exact p.adj_getVert_succ hj
     · exact (p.adj_getVert_succ hi).symm
 
-/-- The interior of a path of length at least two is the support of the subpath
-from its second vertex to its penultimate vertex. -/
-theorem IsPath.exists_isSubwalk_interior {p : G.Walk u v} (hp : p.IsPath)
-    (hl : 2 ≤ p.length) :
-    ∃ q : G.Walk p.snd p.penultimate, q.IsSubwalk p ∧ p.length = q.length + 2 ∧
-      p.interior = {w | w ∈ q.support} := by
-  match p with
-  | .nil => simp at hl
-  | .cons _ .nil => simp at hl
-  | cons h (cons h' r) =>
-    obtain ⟨t, q, ht, he⟩ := exists_cons_eq_concat h' r
-    rw [he, ← concat_cons] at hp ⊢
-    obtain ⟨hp, hv⟩ := (isPath_concat _).mp hp
-    have hu := ((cons_isPath_iff _ _).mp hp).2
-    rw [penultimate_concat, concat_cons, snd_cons]
-    refine ⟨q, (q.isSubwalk_concat ht).cons h, by simp [Nat.add_assoc], ?_⟩
-    ext w
-    simp only [mem_interior, support_cons, support_concat, List.mem_cons, List.mem_append,
-      Set.mem_ofPred_eq] at *
-    grind
-
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
 to a new vertex `w` with no other neighbour on the path gives an induced path. -/
 theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj v w)

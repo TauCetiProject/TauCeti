@@ -154,6 +154,20 @@ theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk
   rw [Walk.length_concat, Walk.length_concat] at this
   exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
 
+/-- In a Berge graph, a vertex distinct from both ends of an odd antipath of length
+at least three and adjacent to every interior vertex is adjacent to at least one end. -/
+theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}
+    {r : Gᶜ.Walk a b} (hr : r.IsInducedPath)
+    (ho : Odd r.length) (h₁ : r.length ≠ 1) (hxa : x ≠ a) (hxb : x ≠ b)
+    (hx : ∀ w ∈ r.interior, G.Adj x w) : G.Adj a x ∨ G.Adj b x := by
+  by_contra! hn
+  have hxr : x ∉ r.support := fun h ↦
+    (Walk.mem_support_iff_eq_or_mem_interior.mp h).elim hxa fun h ↦
+      h.elim hxb fun h ↦ (hx _ h).ne rfl
+  obtain ⟨w, hw, h⟩ := hG.compl.exists_mem_interior_adj hr ho
+    (by have := Nat.odd_iff.mp ho; omega) hxr ⟨hxa.symm, hn.1⟩ ⟨hxb.symm, hn.2⟩
+  exact h.2 (hx w hw).symm
+
 /-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
 theorem isBerge_iff_forall_isHole :
     G.IsBerge ↔

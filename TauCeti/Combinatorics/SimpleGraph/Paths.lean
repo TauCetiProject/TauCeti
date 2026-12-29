@@ -223,6 +223,27 @@ theorem interior_map {f : G →g H} (hf : Function.Injective f) (p : G.Walk s t)
   · rintro ⟨z, ⟨hz, hzs, hzt⟩, rfl⟩
     exact ⟨⟨z, hz, rfl⟩, hf.ne hzs, hf.ne hzt⟩
 
+/-- The interior of a path of length at least two is the support of the subpath
+from its second vertex to its penultimate vertex. -/
+theorem IsPath.exists_isSubwalk_interior (hp : p.IsPath)
+    (hl : 2 ≤ p.length) :
+    ∃ q : G.Walk p.snd p.penultimate, q.IsSubwalk p ∧ p.length = q.length + 2 ∧
+      p.interior = {w | w ∈ q.support} := by
+  match p with
+  | .nil => simp at hl
+  | .cons _ .nil => simp at hl
+  | cons h (cons h' r) =>
+    obtain ⟨t, q, ht, he⟩ := exists_cons_eq_concat h' r
+    rw [he, ← concat_cons] at hp ⊢
+    obtain ⟨hp, hv⟩ := (isPath_concat _).mp hp
+    have hu := ((cons_isPath_iff _ _).mp hp).2
+    rw [penultimate_concat, concat_cons, snd_cons]
+    refine ⟨q, (q.isSubwalk_concat ht).cons h, by simp [Nat.add_assoc], ?_⟩
+    ext w
+    simp only [mem_interior, support_cons, support_concat, List.mem_cons, List.mem_append,
+      Set.mem_ofPred_eq] at *
+    grind
+
 end Interior
 
 end InternallyDisjoint

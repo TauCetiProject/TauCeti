@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 
 /-!
 # Neighbours along a path and paths that cannot be extended
@@ -36,6 +37,27 @@ open Set
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- A finite subset of a preconnected vertex set can be enlarged inside it
+to a finite preconnected set. -/
+theorem Preconnected.exists_finite_induce_preconnected {X Y : Set V}
+    (hX : (G.induce X).Preconnected)
+    (hY : Y.Finite) (hYX : Y ⊆ X) :
+    ∃ Z, Y ⊆ Z ∧ Z ⊆ X ∧ Z.Finite ∧ (G.induce Z).Preconnected := by
+  induction Y, hY using Set.Finite.induction_on with
+  | empty => exact ⟨∅, by simp, by simp, Set.finite_empty, .of_subsingleton⟩
+  | @insert a Y _ _ ih =>
+    obtain ⟨ha, hYX⟩ := Set.insert_subset_iff.mp hYX
+    rcases Y.eq_empty_or_nonempty with rfl | ⟨b, hb⟩
+    · exact ⟨{a}, by simp, by simpa, Set.finite_singleton _, .of_subsingleton⟩
+    obtain ⟨Z, hYZ, hZX, hf, hc⟩ := ih hYX
+    obtain ⟨p⟩ := hX ⟨a, ha⟩ ⟨b, hYX hb⟩
+    let q : G.Walk a b := p.map (Embedding.induce X).toHom
+    refine ⟨Z ∪ {w | w ∈ q.support}, Set.insert_subset (.inr q.start_mem_support)
+      (hYZ.trans Set.subset_union_left), Set.union_subset hZX ?_, hf.union q.support.finite_toSet,
+      (induce_union_connected hc q.connected_induce_support.preconnected
+        ⟨b, hYZ hb, q.end_mem_support⟩).preconnected⟩
+    exact fun w hw ↦ p.forall_mem_support_map_induce w hw
 
 namespace Walk
 
