@@ -79,9 +79,6 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
   then so are all entries `fᵢ`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
-* `Fin.prod_filter_le_castSucc_and_succ_le_eq_one_of_le`,
-  `Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le`: when `b ≤ a`, a product (sum) over the
-  steps `k.castSucc → k.succ` from `a` to `b` is empty.
 * `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
   consecutive gaps from `i` to `j` is at most `(g i - g j) ^ 2`.
 -/
@@ -369,18 +366,6 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     _ ≤ (a 0 * a (Fin.last (n + 1))) ^ 2 * (∏ i : Fin (n + 1), a i.castSucc) ^ 2 :=
       mul_le_mul (pow_le_pow_left₀ hδ hends _) hp (pow_nonneg hδ _) (pow_nonneg (hδ.trans hends) _)
     _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
-
-open Finset in
-/-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a product over such
-`k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `1`. -/
-@[to_additive /-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a sum
-over such `k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `0`. -/]
-theorem prod_filter_le_castSucc_and_succ_le_eq_one_of_le {M : Type*} [CommMonoid M] {n : ℕ}
-    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
-    ∏ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 1 :=
-  prod_eq_one fun _ hk ↦
-    have hk := (mem_filter.mp hk).2
-    (castSucc_lt_succ.not_ge (hk.2.trans (hba.trans hk.1))).elim
 
 end Fin
 

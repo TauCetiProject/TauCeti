@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
-import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
