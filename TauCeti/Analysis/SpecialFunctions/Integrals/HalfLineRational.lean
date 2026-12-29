@@ -44,8 +44,8 @@ Finally, for `c > 0` and `z ≠ 0` with `c + z` in the slit plane,
 antiderivative `z⁻¹ (log t - log (t + z))`, which tends to `0` at `+∞`. This is the model
 integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
 
-With `t = y + 1` and `r = -(1 + x)`, the negative of the real integral of `1 / (t (t + r))`
-gives the tail integral of the kernel `1 / (x - y)` against `1 / (1 + y)`.
+With `t = y + b` and `r = -(b + x)`, the negative of the real integral of `1 / (t (t + r))`
+gives the tail integral of the kernel `1 / (x - y)` against `1 / (b + y)`.
 
 ## Main results
 
@@ -68,12 +68,12 @@ gives the tail integral of the kernel `1 / (x - y)` against `1 / (1 + y)`.
 * `TauCeti.integrableOn_Ioi_one_div_mul_add` and `TauCeti.integral_Ioi_one_div_mul_add`: the real
   case `∫_c^∞ 1 / (t (t + r)) dt = (log (c + r) - log c) / r` for `c > 0`, `c + r > 0` and
   `r ≠ 0`.
-* `TauCeti.hasDerivAt_log_sub_log` gives the antiderivative
-  `(1 + x)⁻¹ (log (1 + y) - log (x - y))` of `(x - y)⁻¹ (1 + y)⁻¹` for `x ≠ -1` and `y ≠ -1, x`.
-* `TauCeti.integrableOn_Ioi_inv_sub_mul_inv_one_add` gives integrability on `(a, ∞)` for
-  `x < a` and `-1 < a`, including `x = -1`.
-* `TauCeti.integral_Ioi_inv_sub_mul_inv_one_add` evaluates this integral for `x ≠ -1`,
-  `x < a` and `-1 < a` as `-(1 + x)⁻¹ (log (1 + a) - log (x - a))`.
+* `TauCeti.hasDerivAt_inv_add_mul_log_add_sub_log_sub` gives the antiderivative
+  `(b + x)⁻¹ (log (b + y) - log (x - y))` of `(x - y)⁻¹ (b + y)⁻¹` for `x ≠ -b` and `y ≠ -b, x`.
+* `TauCeti.integrableOn_Ioi_inv_sub_mul_inv_add` gives integrability on `(a, ∞)` for
+  `x < a` and `-b < a`, including `x = -b`.
+* `TauCeti.integral_Ioi_inv_sub_mul_inv_add` evaluates this integral for `x ≠ -b`,
+  `x < a` and `-b < a` as `-(b + x)⁻¹ (log (b + a) - log (x - a))`.
 -/
 
 public section
@@ -382,45 +382,45 @@ theorem integral_Ioi_one_div_mul_add {c r : ℝ} (hc : 0 < c) (hcr : 0 < c + r) 
   push_cast
   ring
 
-/-- The antiderivative `y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` of
-`y ↦ (x - y)⁻¹ (1 + y)⁻¹`, for `y ≠ -1, x` and `x ≠ -1`. -/
-theorem hasDerivAt_log_sub_log {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0)
+/-- The antiderivative `y ↦ (b + x)⁻¹ (log (b + y) - log (x - y))` of
+`y ↦ (x - y)⁻¹ (b + y)⁻¹`, for `y ≠ -b, x` and `x ≠ -b`. -/
+theorem hasDerivAt_inv_add_mul_log_add_sub_log_sub {b x y : ℝ} (hx : b + x ≠ 0) (hy : b + y ≠ 0)
     (hxy : x - y ≠ 0) :
-    HasDerivAt (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y)))
-      ((x - y)⁻¹ * (1 + y)⁻¹) y := by
-  have h := ((((hasDerivAt_id' y).const_add 1).log hy).sub
-    (((hasDerivAt_id' y).const_sub x).log hxy)).const_mul (1 + x)⁻¹
+    HasDerivAt (fun y => (b + x)⁻¹ * (Real.log (b + y) - Real.log (x - y)))
+      ((x - y)⁻¹ * (b + y)⁻¹) y := by
+  have h := ((((hasDerivAt_id' y).const_add b).log hy).sub
+    (((hasDerivAt_id' y).const_sub x).log hxy)).const_mul (b + x)⁻¹
   refine h.congr_deriv ?_
   field_simp
   ring
 
-private theorem inv_sub_mul_inv_one_add_eq_neg_comp_add (x : ℝ) :
-    (fun y => (x - y)⁻¹ * (1 + y)⁻¹) =
-      fun y => -(1 / ((y + 1) * (y + 1 + -(1 + x)))) := by
+private theorem inv_sub_mul_inv_add_eq_neg_comp_add (b x : ℝ) :
+    (fun y => (x - y)⁻¹ * (b + y)⁻¹) =
+      fun y => -(1 / ((y + b) * (y + b + -(b + x)))) := by
   funext y
-  simp only [show 1 + y + -(1 + x) = -(x - y) by ring, add_comm y 1,
-    one_div, mul_inv_rev, inv_neg, neg_mul, neg_neg]
+  rw [add_comm y b, show b + y + -(b + x) = -(x - y) by ring]
+  simp only [one_div, mul_inv_rev, inv_neg, neg_mul, neg_neg]
 
-/-- For `-1 < a` and `x < a`, the product `(x - y)⁻¹ (1 + y)⁻¹` is integrable on `(a, ∞)`,
-including when `x = -1`. -/
-theorem integrableOn_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (ha : -1 < a) (hxa : x < a) :
-    IntegrableOn (fun y => (x - y)⁻¹ * (1 + y)⁻¹) (Ioi a) := by
-  rw [inv_sub_mul_inv_one_add_eq_neg_comp_add]
-  exact ((integrableOn_Ioi_comp_add_right_iff (c := 1)).2
-    (integrableOn_Ioi_one_div_mul_add (r := -(1 + x)) (by linarith) (by linarith))).neg
+/-- For `-b < a` and `x < a`, the product `(x - y)⁻¹ (b + y)⁻¹` is integrable on `(a, ∞)`,
+including when `x = -b`. -/
+theorem integrableOn_Ioi_inv_sub_mul_inv_add {b x a : ℝ} (ha : -b < a) (hxa : x < a) :
+    IntegrableOn (fun y => (x - y)⁻¹ * (b + y)⁻¹) (Ioi a) := by
+  rw [inv_sub_mul_inv_add_eq_neg_comp_add]
+  exact ((integrableOn_Ioi_comp_add_right_iff (c := b)).2
+    (integrableOn_Ioi_one_div_mul_add (r := -(b + x)) (by linarith) (by linarith))).neg
 
-/-- For `x ≠ -1`, `-1 < a` and `x < a`, the integral of `(x - y)⁻¹ (1 + y)⁻¹` over `(a, ∞)`
-is `-(1 + x)⁻¹ (log (1 + a) - log (x - a))`, where `Real.log (x - a) = Real.log (a - x)`. -/
-theorem integral_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (hx : 1 + x ≠ 0) (ha : -1 < a)
+/-- For `x ≠ -b`, `-b < a` and `x < a`, the integral of `(x - y)⁻¹ (b + y)⁻¹` over `(a, ∞)`
+is `-(b + x)⁻¹ (log (b + a) - log (x - a))`, where `Real.log (x - a) = Real.log (a - x)`. -/
+theorem integral_Ioi_inv_sub_mul_inv_add {b x a : ℝ} (hx : b + x ≠ 0) (ha : -b < a)
     (hxa : x < a) :
-    ∫ y in Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ =
-      -((1 + x)⁻¹ * (Real.log (1 + a) - Real.log (x - a))) := by
-  have hc : 0 < a + 1 := by linarith
-  have hcr : 0 < a + 1 + -(1 + x) := by linarith
-  rw [inv_sub_mul_inv_one_add_eq_neg_comp_add, integral_neg,
-    integral_comp_add_right_Ioi (fun t => 1 / (t * (t + -(1 + x))))]
+    ∫ y in Ioi a, (x - y)⁻¹ * (b + y)⁻¹ =
+      -((b + x)⁻¹ * (Real.log (b + a) - Real.log (x - a))) := by
+  have hc : 0 < a + b := by linarith
+  have hcr : 0 < a + b + -(b + x) := by linarith
+  rw [inv_sub_mul_inv_add_eq_neg_comp_add, integral_neg,
+    integral_comp_add_right_Ioi (fun t => 1 / (t * (t + -(b + x))))]
   rw [integral_Ioi_one_div_mul_add hc hcr (neg_ne_zero.mpr hx)]
-  rw [show a + 1 + -(1 + x) = -(x - a) by ring, Real.log_neg_eq_log, add_comm a 1]
+  rw [show a + b + -(b + x) = -(x - a) by ring, Real.log_neg_eq_log, add_comm a b]
   rw [div_eq_mul_inv, inv_neg]
   ring
 

@@ -152,7 +152,7 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_neg {x ε : ℝ} (hx :
     simp only [mem_ofPred_eq, abs_of_neg (show x - y < 0 by linarith)]
     linarith
   rw [hilbertTruncated_indicator_inv_one_add, hset, integral_Ici_eq_integral_Ioi,
-    integral_Ioi_inv_sub_mul_inv_one_add hx₁ (by norm_num) hx]
+    integral_Ioi_inv_sub_mul_inv_add hx₁ (by norm_num) hx]
   simp only [add_zero, Real.log_one, zero_sub, sub_zero]
   field_simp
 
@@ -178,7 +178,8 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos {x ε : ℝ} (hε 
   have hd : ∀ y ∈ uIcc 0 (x - ε), HasDerivAt
       (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y))) (g y) y := fun y hy => by
     rw [uIcc_of_le (by linarith)] at hy
-    exact hasDerivAt_log_sub_log h1x (by linarith [hy.1]) (by linarith [hy.2])
+    exact hasDerivAt_inv_add_mul_log_add_sub_log_sub h1x
+      (by linarith [hy.1]) (by linarith [hy.2])
   have hgc : ContinuousOn g (Icc 0 (x - ε)) := fun y hy =>
     (((continuousAt_const.sub continuousAt_id).inv₀
       (sub_ne_zero.2 (ne_of_gt (by linarith [hy.2] : y < x)))).mul
@@ -190,8 +191,8 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos {x ε : ℝ} (hε 
   rw [setIntegral_union
     (Set.disjoint_left.2 fun y h1 (h2 : x + ε < y) => by linarith [h1.2]) measurableSet_Ioi
     ((hgc.integrableOn_Icc).mono_set Ico_subset_Icc_self)
-    (integrableOn_Ioi_inv_sub_mul_inv_one_add ha hxa),
-    integral_Ioi_inv_sub_mul_inv_one_add h1x ha hxa]
+    (integrableOn_Ioi_inv_sub_mul_inv_add ha hxa),
+    integral_Ioi_inv_sub_mul_inv_add h1x ha hxa]
   rw [integral_Ico_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith),
     intervalIntegral.integral_eq_sub_of_hasDerivAt hd
