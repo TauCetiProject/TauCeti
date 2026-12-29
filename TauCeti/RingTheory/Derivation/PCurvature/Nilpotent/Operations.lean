@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Derivation.PCurvature.Hom
 public import TauCeti.RingTheory.Derivation.PCurvature.Nilpotent
+public import TauCeti.RingTheory.Connection.Quotient
+public import TauCeti.RingTheory.Connection.Submodule
 public import TauCeti.RingTheory.Derivation.PCurvature.TensorProduct
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.Hom
 import TauCeti.LinearAlgebra.End.TensorProduct
@@ -22,11 +24,16 @@ so the bounds on products of `p`-curvature operators require no flatness.
 For a finite projective module, duality preserves and reflects each exponent bound.
 More precisely, the common kernel of the dual words of length `m` is the annihilator of
 the `m`-th step of the original `p`-curvature filtration.
+
+Nilpotence of `p`-curvature at a given exponent is also closed under quotients, horizontal
+submodules, and kernels of horizontal maps.
 -/
 
 public section
 
 namespace TauCeti.ModuleConnection
+
+section TensorHomDual
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
@@ -67,5 +74,40 @@ theorem isNilpotentPCurvature_dual_iff (m : ℕ) :
     c.dual.IsNilpotentPCurvature p m ↔ c.IsNilpotentPCurvature p m := by
   rw [isNilpotentPCurvature_def, wordKer_pCurvature_dual, Submodule.dualAnnihilator_eq_top_iff,
     pCurvatureFiltration_eq_bot_iff]
+
+end TensorHomDual
+
+section SubQuot
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  {c : ModuleConnection (KaehlerDifferential.D R A) M} {p m : ℕ} [ExpChar A p]
+
+/-- The quotient of a connection with nilpotent `p`-curvature of exponent at most `m` has
+nilpotent `p`-curvature of exponent at most `m`. -/
+theorem IsNilpotentPCurvature.quotient (hc : c.IsNilpotentPCurvature p m) (P : Submodule A M)
+    (hP : ∀ x ∈ P, P.mkQ.rTensor Ω[A⁄R] (c x) = 0) :
+    (c.quotient P hP).IsNilpotentPCurvature p m :=
+  hc.of_horizontal_surjective (c.isHorizontal_mkQ P hP) P.mkQ_surjective
+
+/-- A horizontal submodule of a connection with nilpotent `p`-curvature of exponent at most `m` has
+nilpotent `p`-curvature of exponent at most `m`. -/
+theorem IsNilpotentPCurvature.restrict (hc : c.IsNilpotentPCurvature p m) (P : Submodule A M)
+    (hP : Function.Injective (P.subtype.rTensor Ω[A⁄R]))
+    (h : ∀ x ∈ P, c x ∈ LinearMap.range (P.subtype.rTensor Ω[A⁄R])) :
+    (c.restrict P hP h).IsNilpotentPCurvature p m :=
+  hc.of_horizontal_injective (isHorizontal_subtype_restrict hP h) Subtype.val_injective
+
+/-- The kernel connection of a horizontal map out of a connection with nilpotent `p`-curvature of
+exponent at most `m` has nilpotent `p`-curvature of exponent at most `m`. -/
+theorem IsNilpotentPCurvature.kerConnection {N : Type*} [AddCommGroup N] [Module A N]
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hc : c.IsNilpotentPCurvature p m) (hf : c.IsHorizontal c' f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω[A⁄R]))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω[A⁄R])) :
+    (hf.kerConnection hr hk).IsNilpotentPCurvature p m :=
+  hc.of_horizontal_injective (hf.isHorizontal_subtype_kerConnection hr hk) Subtype.val_injective
+
+end SubQuot
 
 end TauCeti.ModuleConnection
