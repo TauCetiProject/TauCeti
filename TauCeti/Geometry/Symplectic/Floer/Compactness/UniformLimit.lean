@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Bubble
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -71,25 +72,21 @@ theorem not_tendsto_norm_fderiv_atTop_of_tendstoLocallyUniformlyOn (ω : Symplec
     (hz : Tendsto z atTop (𝓝 z₀)) : ¬ Tendsto (fun n ↦ ‖fderiv ℝ (u n) (z n)‖) atTop atTop := by
   intro hblow
   have hUz := hU.mem_nhds hz₀
-  have hv : ContinuousAt v z₀ :=
-    (hlim.continuousOn (hu.mono fun _ h ↦ h.continuousOn).frequently).continuousAt hUz
-  -- On a neighbourhood `U'` of `z₀` the solutions eventually take values near `v z₀`.
-  obtain ⟨t, ht, hclose⟩ := Metric.tendstoLocallyUniformlyOn_iff.1 hlim 1 one_pos z₀ hz₀
-  obtain ⟨U', hU't, hU', hz₀'⟩ := _root_.mem_nhds_iff.1 (inter_mem hUz
-    (inter_mem (hU.nhdsWithin_eq hz₀ ▸ ht) (hv.preimage_mem_nhds (ball_mem_nhds _ one_pos))))
-  have hU'U : U' ⊆ U := fun y hy ↦ (hU't hy).1
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hclose.and (hu.and hfl))
-  have hmaps (n : ℕ) : MapsTo (u (n + N)) U' (closedBall (v z₀) 2) := fun y hy ↦ by
-    have h₁ := (hN (n + N) (Nat.le_add_left N n)).1 y (hU't hy).2.1
-    have h₂ : dist (v y) (v z₀) < 1 := (hU't hy).2.2
-    rw [mem_closedBall]
-    linarith [dist_triangle (u (n + N) y) (v y) (v z₀), dist_comm (u (n + N) y) (v y)]
-  have hsub : U' ×ˢ (univ : Set V) ⊆ U ×ˢ univ := prod_mono hU'U subset_rfl
+  have hvc : ContinuousOn v U := hlim.continuousOn (hu.mono fun _ h ↦ h.continuousOn).frequently
+  have hv : ContinuousAt v z₀ := hvc.continuousAt hUz
+  -- On a neighbourhood `O` of `z₀` the solutions eventually take values in a compact set `B`.
+  obtain ⟨O, B, hO, hzO, hB, -, -, hOB⟩ :=
+    ((hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hvc).1 hlim z₀
+      hz₀).exists_isCompact_eventually_mapsTo univ_mem
+  have hU'U : O ∩ U ⊆ U := inter_subset_right
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hOB.and (hu.and hfl))
+  have hsub : (O ∩ U) ×ˢ (univ : Set V) ⊆ U ×ˢ univ := prod_mono hU'U subset_rfl
   obtain ⟨φ, c, ε, b, hφ, -, hc, hε, hb, -, -, -, -, hb0, -⟩ :=
     ω.exists_tendstoLocallyUniformly_rescale_of_tendsto_norm_fderiv (u := fun n ↦ u (n + N))
-      (z := fun n ↦ z (n + N)) hU' hz₀' (isCompact_closedBall (v z₀) 2) (hKs.mono hsub)
+      (z := fun n ↦ z (n + N)) (hO.inter hU) ⟨hzO, hz₀⟩ hB (hKs.mono hsub)
       (hKt.mono hsub) (hJ.mono hsub) (fun n ↦ (hN _ (Nat.le_add_left N n)).2.1.mono hU'U)
-      hmaps (fun n y hy ↦ (hN _ (Nat.le_add_left N n)).2.2 y (hU'U hy))
+      (fun n ↦ (hN _ (Nat.le_add_left N n)).1.mono_left inter_subset_left)
+      (fun n y hy ↦ (hN _ (Nat.le_add_left N n)).2.2 y (hU'U hy))
       (hz.comp (tendsto_add_atTop_nat N)) (hblow.comp (tendsto_add_atTop_nat N))
   -- The rescaled maps converge to the constant `v z₀`, but their limit is not constant.
   have hconst (w : ℝ × ℝ) : b w = v z₀ := tendsto_nhds_unique (hb.tendsto_at w)

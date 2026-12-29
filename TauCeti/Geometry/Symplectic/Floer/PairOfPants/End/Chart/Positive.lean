@@ -466,6 +466,20 @@ theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ �
     (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
 
+open Filter in
+/-- **Bounded sets are translated into the end.** If `σ_i → ∞`, then for all `i` eventually the
+positive end chart sends the points `ζ + (σ_i, 0)`, for `ζ` in a bounded subset `D` of the plane,
+into `S`. -/
+theorem eventually_forall_positiveEndChart_add_mem {ι : Type*} {l : Filter ι} (q : Puncture)
+    {D : Set (ℝ × ℝ)} (hD : Bornology.IsBounded D) {σ : ι → ℝ} (hσ : Tendsto σ l atTop) :
+    ∀ᶠ i in l, ∀ ζ ∈ D, positiveEndChart q (ζ + (σ i, 0)) ∈ thricePuncturedSphereReal := by
+  obtain ⟨a, ha⟩ := hD.exists_norm_le
+  filter_upwards [hσ.eventually_gt_atTop a] with i hi ζ hζ
+  refine positiveEndChart_mem_thricePuncturedSphereReal ?_
+  have h := (abs_le.1 ((norm_fst_le ζ).trans (ha ζ hζ))).1
+  simp only [Prod.fst_add]
+  linarith
+
 /-- A map `Cⁿ` on `S` is `Cⁿ` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
 theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ × ℝ → V} {q : Puncture}
     {ζ : ℝ × ℝ} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hζ : 0 < ζ.1) :

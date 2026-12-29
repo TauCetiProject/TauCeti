@@ -193,7 +193,8 @@ theorem SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrica
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiff ℝ ℓ u :=
   ω.contDiff_of_isComplexLinearMap_perturbedFDeriv (J := fun z ↦ J z.2)
-    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) contDiff_const
+    (ContDiff.uncurry_comp_snd
+      (f := fun t x ↦ (J t x).toLinearMap.toContinuousLinearMap) hJ) contDiff_const
     (contDiff_uncurry_cylindrical hH) hu hfl
 
 /-- **Elliptic regularity at one parameter.** Let the structures `J(p, z, x)` be of class `C^ℓ` and

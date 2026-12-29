@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit
 
 /-!
@@ -76,10 +77,8 @@ theorem tendstoLocallyUniformly_fderiv_comp_positiveEndChart_add (ω : Symplecti
     have hsm : ∀ᶠ k in atTop, ContDiffOn ℝ (⊤ : ℕ∞)
         (fun ζ ↦ (w k ∘ positiveEndChart q) (ζ + (σ k, 0))) (ball 0 m) := by
       filter_upwards [hw, hfar] with k hk hζ
-      exact hk.comp ((contDiff_positiveEndChart q _).comp
-        (contDiff_id.add contDiff_const)).contDiffOn fun ζ h ↦
-          positiveEndChart_mem_thricePuncturedSphereReal
-            (two_pos.trans_le ((le_max_right R₁ 2).trans (hζ ζ h)))
+      exact (hk.comp_positiveEndChart q).comp (contDiff_id.add contDiff_const).contDiffOn
+        fun ζ h ↦ ⟨two_pos.trans_le ((le_max_right R₁ 2).trans (hζ ζ h)), mem_univ _⟩
     have hfl : ∀ᶠ k in atTop, ∀ ζ ∈ ball (0 : ℝ × ℝ) m,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ)
           (Je ζ.2 ((w k ∘ positiveEndChart q) (ζ + (σ k, 0))))
@@ -93,7 +92,8 @@ theorem tendstoLocallyUniformly_fderiv_comp_positiveEndChart_add (ω : Symplecti
     obtain ⟨h₁, h₂, -⟩ := ω.tendstoLocallyUniformlyOn_fderiv_of_tendstoLocallyUniformlyOn
       isOpen_ball contDiffOn_const
       (contDiff_uncurry_cylindrical (contDiff_uncurry_positiveEndHamiltonian hHs)).contDiffOn
-      (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn hsm hfl
+      (ContDiff.uncurry_comp_snd
+        (f := fun t x ↦ (Je t x).toLinearMap.toContinuousLinearMap) hJe).contDiffOn hsm hfl
       hlim.tendstoLocallyUniformlyOn
     exact ⟨h₁, h₂.congr fun k ζ _ ↦ fderiv_comp_add_right _⟩
   refine ⟨contDiff_iff_contDiffAt.2 fun ζ ↦ ?_, ?_⟩

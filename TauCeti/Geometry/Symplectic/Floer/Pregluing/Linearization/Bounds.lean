@@ -14,10 +14,12 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Bounds along a Floer cylinder between two orbits
 
-Let `v(s, t)` be a map from the cylinder to a symplectic vector space, of period one in `t`, whose
-loops converge in `C¹`, on one period, to one-periodic orbits of `X_{H_t}`. The gluing theorems
-assume that the derivative of `v` and the coefficient field on jets of the linearized Floer operator
-along `v` are bounded. This file derives these bounds from the convergence at the ends.
+Let `v(s, t)` be a map from the cylinder to a symplectic vector space, of period one in `t`.
+Suppose that at both ends `v(s, t)` and its full derivative converge, uniformly for `t` in one
+period, to an orbit `x(t)` of `X_{H_t}` and to the derivative of `(s, t) ↦ x(t)`; so
+`∂_t v → X_{H_t}(x)` and `∂_s v → 0`. The gluing theorems assume that the derivative of `v` and the
+coefficient field on jets of the linearized Floer operator along `v` are bounded. This file derives
+these bounds from the convergence at the ends.
 
 ## Main results
 
@@ -25,8 +27,9 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `exists_eventually_forall_norm_fderiv_le_of_orbit`: the derivative is bounded near an end at which
   it converges to that of an orbit.
-* `exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le`: if the loops converge to orbits at both
-  ends, the derivative and the coefficient field are bounded on the whole cylinder.
+* `exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le`: if the map and its full derivative
+  converge to those of orbits at both ends, the derivative and the coefficient field are bounded on
+  the whole cylinder.
 
 ## References
 
@@ -61,10 +64,12 @@ theorem exists_eventually_forall_norm_fderiv_le_of_orbit (ω : SymplecticForm V)
     ((smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp hX).continuousOn hc h
 
 /-- **A cylinder between two orbits has bounded derivative and coefficients.** Let `J_t` be a `C¹`
-family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`. If the loops of a
-`C¹` map `v` of period one in `t` converge in `C¹` on one period to orbits `x` and `x₊` of `X_{H_t}`
-at `∓∞`, then the derivative of `v` and the coefficient field on jets of the linearized Floer
-operator of the datum `H_t dt` along `v` are bounded. -/
+family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `v` be a `C¹`
+map of period one in `t`. Suppose that as `s → ∓∞`, uniformly on one period, `v(s, t)` converges to
+orbits `x(t)` and `x₊(t)` of `X_{H_t}` and the full derivative of `v` to that of the maps
+`(s, t) ↦ x(t)` and `(s, t) ↦ x₊(t)`, so that also `∂_s v → 0`. Then the derivative of `v` and the
+coefficient field on jets of the linearized Floer operator of the datum `H_t dt` along `v` are
+bounded. -/
 theorem exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le (ω : SymplecticForm V)
     {J : ℝ → V → V →L[ℝ] V} (hJ : ContDiff ℝ 1 (uncurry J)) (hJper : Periodic J 1)
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1) {x xp : ℝ → V}
