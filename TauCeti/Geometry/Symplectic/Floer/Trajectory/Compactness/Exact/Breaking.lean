@@ -127,10 +127,10 @@ private theorem isInvariant_cylinders :
 omit [NormedSpace ℝ V] in
 /-- The topology of the space of Floer cylinders is that of locally uniform convergence after
 `f`. -/
-private theorem isInducing_comp_cylinders (hQ : IsCompact Q) (hf : Continuous f)
+private theorem isInducing_postcomp_cylinders (hQ : IsCompact Q) (hf : Continuous f)
     (hf_inj : InjOn f Q) :
     IsInducing fun u : cylinders ω H J Q ↦ (⟨f, hf⟩ : C(M, V)).comp u.val :=
-  ContinuousMap.isInducing_comp_of_injOn hQ (e := ⟨f, hf⟩) hf_inj fun _ hu ↦ hu.mem
+  ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf⟩) hf_inj fun _ hu ↦ hu.mem
 
 /-- The translation flow along `s` on the space of Floer cylinders. -/
 private noncomputable def cylinderFlow (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
@@ -192,7 +192,7 @@ private theorem exists_subseq_tendsto_cylinders (hω : ω.IsNondegenerate)
   -- The limit is smooth by elliptic regularity.
   have hvs := hω.contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (n := ⊤) hH hJ hv hvfl
   refine ⟨φ, ⟨⟨v, hv.continuous⟩, hvs, hvper, hvQ, hvfl⟩, hφ, ?_, hd⟩
-  rw [(isInducing_comp_cylinders hQ hf.continuous hf_inj).tendsto_nhds_iff]
+  rw [(isInducing_postcomp_cylinders hQ hf.continuous hf_inj).tendsto_nhds_iff]
   exact ContinuousMap.tendsto_of_tendstoLocallyUniformly hconv
 
 /-- **The space of Floer cylinders with values in `Q` is compact.** -/
@@ -203,7 +203,7 @@ private theorem compactSpace_cylinders (hω : ω.IsNondegenerate)
       (univ ×ˢ (extChartAt I β).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hf : ContMDiff I 𝓘(ℝ, V) 1 f) (hf_inj : InjOn f Q) : CompactSpace (cylinders ω H J Q) := by
-  have := (isInducing_comp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
+  have := (isInducing_postcomp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
     ).pseudoMetrizableSpace
   refine compactSpace_iff_seqCompactSpace.2 ⟨fun u _ ↦ ?_⟩
   obtain ⟨φ, v, hφ, h, -⟩ :=
@@ -238,7 +238,7 @@ private theorem continuous_action (hω : ω.IsNondegenerate)
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hf : ContMDiff I 𝓘(ℝ, V) 1 f) (hf_inj : InjOn f Q) :
     Continuous fun u : cylinders ω H J Q ↦ action α H u.val := by
-  have := (isInducing_comp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
+  have := (isInducing_postcomp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
     ).firstCountableTopology
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace G M
@@ -442,7 +442,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq
   obtain ⟨n, f, hf, hf_inj, -⟩ := hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
   replace hf := hf.of_le (m := 1) (by simp)
   have := hω.compactSpace_cylinders hα hQ hH hJ hJt hf hf_inj
-  have := (isInducing_comp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
+  have := (isInducing_postcomp_cylinders (ω := ω) (H := H) (J := J) hQ hf.continuous hf_inj
     ).firstCountableTopology
   have hcont := hω.continuous_action hα hQ hH hJ hJt hf hf_inj
   have hanti := hω.antitone_action_cylinderFlow (J := J) (Q := Q) hα hH hJt

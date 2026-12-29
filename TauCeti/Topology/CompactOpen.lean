@@ -67,7 +67,7 @@ is locally compact (`ContinuousMap.flip`).
 
 On maps with values in a compact set `Q`, the compact-open topology is induced by postcomposition
 with any continuous map into a Hausdorff space that is injective on `Q`
-(`ContinuousMap.isInducing_comp_of_injOn`).
+(`ContinuousMap.isInducing_postcomp_of_injOn`).
 -/
 
 public section
@@ -256,7 +256,7 @@ theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} 
 
 /-- On maps with values in a compact set `Q`, the compact-open topology can be tested after a
 continuous map `e` into a Hausdorff space that is injective on `Q`. -/
-theorem isInducing_comp_of_injOn {M F : Type*} [TopologicalSpace M] [TopologicalSpace F]
+theorem isInducing_postcomp_of_injOn {M F : Type*} [TopologicalSpace M] [TopologicalSpace F]
     [T2Space F] {Q : Set M} (hQ : IsCompact Q) {e : C(M, F)} (he_inj : Set.InjOn e Q)
     {S : Set C(X, M)} (hS : ∀ u ∈ S, ∀ x, u x ∈ Q) :
     Topology.IsInducing fun u : S ↦ e.comp u.val := by
