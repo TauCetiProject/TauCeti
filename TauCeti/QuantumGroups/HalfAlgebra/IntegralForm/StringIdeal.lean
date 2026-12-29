@@ -17,8 +17,10 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivat
 
 Let `f` be Lusztig's half algebra over a field `K`, and let `f_A` be its integral form over
 `A = ℤ[v, v⁻¹]`. For a simple root `i`, this file studies the left ideals `∑_{m ≥ n} f_A θᵢ^(m)` of
-`f_A`, for `n = 0, 1, 2, …`. They are the filtration of `f_A` by the lengths of `i`-strings, in
-which the canonical basis of `f_A` is constructed.
+`f_A`, for `n = 0, 1, 2, …`. They are the filtration of `f_A` by the lengths of `i`-strings.
+At a generic parameter, for instance for `K = ℚ(v)`, this filtration is used to construct the
+canonical basis of `f_A`. That application is not in this file, and the results below hold at every
+parameter.
 
 Let `Rᵢ` be the right skew derivative at `θᵢ`. Every element of `f_A` is a sum of products
 `sₘ θᵢ^(m)` with `sₘ ∈ f_A` and `Rᵢ sₘ = 0`, and only `m ≥ n` are needed for an element of `f θᵢⁿ`.
@@ -26,6 +28,13 @@ It follows that `∑_{m ≥ n} f_A θᵢ^(m)` is the intersection of `f_A` with 
 the next ideal its elements are the products `s θᵢ^(n)` with `s ∈ f_A` and `Rᵢ s = 0`. All of this
 holds for every value of `v`: if `[m]! = 0` in the parameter `vᵢ`, then either `θᵢ^m = 0`, or
 `vᵢ = vᵢ⁻¹` and `Rᵢ` is zero on `f_A`.
+
+The expansion extends `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveDecomposition`, which
+is for the image `U_A⁺` of `f_A` and assumes that `vᵢ` is not a root of unity, and its proof follows
+the one given there. What is added is the case that `vᵢ` is a root of unity. If `vᵢ ≠ vᵢ⁻¹`, the
+terms with `[m]! = 0` are left out, since `θᵢ^m = 0`, and the coefficients of the others are
+integral as before. If `vᵢ = vᵢ⁻¹`, then `Rᵢ x = 0` for every `x ∈ f_A`, and `x` is its own
+expansion. The coefficients are not unique in general, and only their existence is stated.
 
 ## Main definitions
 
@@ -176,8 +185,10 @@ private theorem halfRemoveRight_eq_zero_of_sub_inv_eq_zero
       exact zero_mem _
   · exact mem_halfRemoveRightKer.2 (halfRemoveRight_quantumDividedPower_of_ne χ hχ hij _ n)
 
-/-- An element `u θᵢⁿ` of the integral half is a sum `∑ cₖ θᵢ^(k)` over the `k` in `[n, M]`, with
-`cₖ` in the kernel of `Rᵢ` and `[M]! ≠ 0`, if `vᵢ ≠ vᵢ⁻¹`. -/
+/-- An element `u θᵢⁿ` of the half algebra is a sum `∑ cₖ θᵢ^(k)` over the `k` in `[n, M]`, with
+`cₖ` in the kernel of `Rᵢ` and `[M]! ≠ 0`, if `vᵢ ≠ vᵢ⁻¹`. The proof follows that of
+`QuantizedEnvelopingAlgebra.integralFormPositiveDecomposition`, without the terms with
+`[k]! = 0`. -/
 private theorem exists_sum_range_eq_mul_pow
     (ht : v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ ≠ 0) (u : H) (n : ℕ) :
     ∃ (M : ℕ) (c : ℕ → H), quantumFactorial (v ^ D.symmetrizer i) M ≠ 0 ∧
