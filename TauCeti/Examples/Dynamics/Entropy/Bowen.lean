@@ -20,10 +20,14 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Expansive
 import TauCeti.Dynamics.LocalProduct.FullShift
 import TauCeti.Dynamics.LocalProduct.Specification
+import TauCeti.Dynamics.SymbolicDynamics.Expansive
+import TauCeti.Dynamics.SymbolicDynamics.TopologicalMixing
 import TauCeti.Examples.Dynamics.Specification.Swap
+import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Examples for Bowen's uniqueness theorem
@@ -71,8 +75,7 @@ theorem hasWeakSpecification_shift [Finite α] [Nonempty α] :
 variable [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
 /-- On the two-sided full shift, the free energy of an invariant probability for the potential
-`x ↦ f (x 0)` is at most `log (∑ b, exp (f b))`: the entropy is at most that of the zeroth
-coordinate, and Gibbs' inequality applies. -/
+`x ↦ f (x 0)` is at most `log (∑ b, exp (f b))`. -/
 private theorem measureEntropy_shift_add_integral_le (f : α → ℝ) {η : ProbabilityMeasure (ℤ → α)}
     (hη : η ∈ invariantProbabilities (shift (1 : ℤ))) :
     (measureEntropy (η : Measure (ℤ → α)) (shift (1 : ℤ)) : EReal) +
@@ -81,6 +84,7 @@ private theorem measureEntropy_shift_add_integral_le (f : α → ℝ) {η : Prob
   have hcoe : ⇑e = shift (1 : ℤ) := coe_shiftHomeomorph 1
   have hexp : IsExpansive e.toEquiv (1 / 2) := isExpansive_shiftHomeomorph
   rw [← hcoe] at hη ⊢
+  -- The entropy is at most that of the zeroth coordinate, and Gibbs' inequality applies.
   have hent : measureEntropy (η : Measure (ℤ → α)) e ≤
       ENNReal.ofReal (labelEntropy (η : Measure (ℤ → α)) fun x ↦ x 0) := by
     rw [← countablePartitionEntropy_eq_ofReal_labelEntropy]
@@ -104,28 +108,14 @@ private theorem measureEntropy_shift_add_integral_infinitePi (f : α → ℝ) (p
     (measureEntropy (Measure.infinitePi fun _ : ℤ ↦ p) (shift (1 : ℤ)) : EReal) +
       (∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) : ℝ) =
         (Real.log (∑ b, Real.exp (f b)) : EReal) := by
-  have := nonempty_of_isProbabilityMeasure p
-  have hZ : 0 < ∑ b, Real.exp (f b) :=
-    Finset.sum_pos (fun a _ ↦ Real.exp_pos _) Finset.univ_nonempty
-  have hterm (a : α) : Real.negMulLog (p.real {a}) + p.real {a} * f a =
-      p.real {a} * Real.log (∑ b, Real.exp (f b)) := by
-    rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
-    ring
-  have hsum : ∑ a, p.real {a} = 1 := by
-    simp_rw [hp]
-    rw [← Finset.sum_div, div_self hZ.ne']
-  have hreal : labelEntropy p id + ∫ a, f a ∂p = Real.log (∑ b, Real.exp (f b)) := by
-    rw [labelEntropy_def, integral_fintype .of_finite]
-    simp only [preimage_id, smul_eq_mul]
-    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.sum_mul, hsum,
-      one_mul]
   have hint : ∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) = ∫ a, f a ∂p := by
     have h := integral_map (μ := Measure.infinitePi fun _ : ℤ ↦ p) (φ := Function.eval 0)
       (measurable_pi_apply 0).aemeasurable (Measurable.of_discrete (f := f)).aestronglyMeasurable
     rw [Measure.infinitePi_map_eval] at h
     exact h.symm
   rw [measureEntropy_bernoulliShift_twoSided p, countablePartitionEntropy_eq_ofReal_labelEntropy,
-    EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add, hreal]
+    EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add,
+    labelEntropy_add_integral_of_measureReal_singleton_eq hp Function.injective_id]
 
 /-- **Check: Bernoulli measures as equilibrium states.** On the two-sided full shift over a finite
 alphabet, the Bernoulli measure whose letter `a` has mass `exp (f a) / ∑ b, exp (f b)` is the only
@@ -181,20 +171,14 @@ theorem exists_ergodic_forall_isEquilibriumState_iff_eq {T : X → X}
     (hswap : ∀ z w : X, z = w ∨ T z = w) (φ : X → ℝ) :
     ∃ μ : ProbabilityMeasure X, Ergodic T (μ : Measure X) ∧
       ∀ ν, IsEquilibriumState T φ ν ↔ ν = μ := by
-  have hinv : Function.Involutive T :=
-    fun z ↦ (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
+  have hinv := involutive_of_eq_or_apply_eq hswap
   let a := Classical.arbitrary X
   have hX (z : X) : z = a ∨ z = T a := (hswap a z).imp Eq.symm Eq.symm
   have : Finite X := finite_univ_iff.1 ((toFinite {a, T a}).subset fun z _ ↦ hX z)
   -- Distinct points are more than some `δ > 0` apart.
-  obtain ⟨δ, hδ, hsep⟩ : ∃ δ > 0, ∀ x y : X, x ≠ y → δ < dist x y := by
-    rcases eq_or_ne a (T a) with h | h
-    · refine ⟨1, one_pos, fun x y hxy ↦ (hxy ?_).elim⟩
-      rw [(hX x).elim id (·.trans h.symm), (hX y).elim id (·.trans h.symm)]
-    · refine ⟨dist a (T a) / 2, half_pos (dist_pos.2 h), fun x y hxy ↦ ?_⟩
-      have := dist_pos.2 h
-      rcases hX x with rfl | rfl <;> rcases hX y with rfl | rfl <;>
-        first | exact (hxy rfl).elim | linarith [dist_comm a (T a)]
+  obtain ⟨ρ, hρ, hdist⟩ := exists_pos_pairwise_le_dist (Function.injective_id (α := X))
+  obtain ⟨δ, hδ, hδρ⟩ := exists_between hρ
+  have hsep (x y : X) (hxy : x ≠ y) : δ < dist x y := hδρ.trans_le (hdist hxy)
   have hexp : IsExpansive (hinv.toPerm T) δ :=
     isExpansive_iff.2 fun x y hxy ↦ ⟨0, by simpa using hsep x y hxy⟩
   have hφ : HasBowenProperty (hinv.toPerm T) φ := by

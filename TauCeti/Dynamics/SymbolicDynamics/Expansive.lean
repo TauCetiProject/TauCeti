@@ -9,7 +9,9 @@ public import Mathlib.Topology.MetricSpace.PiNat
 public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.Subshift
+public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
+import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Shifts are expansive
@@ -27,7 +29,11 @@ fixed finite set of coordinates meeting every orbit are equal. Hence:
   shift-invariant subset (`TauCeti.IsExpansiveAction.subMulAction`);
 * for the metric `dist x y = (1/2)^n`, where `n` is the first coordinate at which `x` and `y`
   differ (Mathlib's `PiNat.metricSpace`), the one-sided full shift over a discrete alphabet is
-  positively expansive with constant `3/4` (`TauCeti.isPositivelyExpansive_shift_piNat`).
+  positively expansive with constant `3/4` (`TauCeti.isPositivelyExpansive_shift_piNat`);
+* for the metric `dist x y = (1/2)^N`, where `N` is the least `|i|` with `x i ≠ y i`
+  (`SymbolicDynamics.FullShift.twoSidedMetricSpace`), the two-sided full shift over a discrete
+  alphabet is expansive with constant `1/2`
+  (`SymbolicDynamics.FullShift.isExpansive_shiftHomeomorph`).
 -/
 
 public section
@@ -95,3 +101,31 @@ theorem isPositivelyExpansive_shift_piNat [TopologicalSpace α] [DiscreteTopolog
   norm_num
 
 end TauCeti
+
+namespace SymbolicDynamics.FullShift
+
+open TauCeti
+
+attribute [local instance] twoSidedMetricSpace
+
+/-- The two-sided full shift over a discrete alphabet is expansive with constant `1/2`, for the
+metric `dist x y = (1/2)^N`, `N` the least `|i|` with `x i ≠ y i`. -/
+theorem isExpansive_shiftHomeomorph {A : Type*} [TopologicalSpace A] [DiscreteTopology A] :
+    IsExpansive (shiftHomeomorph (A := A) (1 : ℤ)).toEquiv (1 / 2) := by
+  refine isExpansive_iff.2 fun x y hxy ↦ ?_
+  -- If `x i ≠ y i`, the `i`-th power of the shift separates `x` and `y` at the coordinate `0`.
+  have hpow (i : ℤ) (z : ℤ → A) : ((shiftHomeomorph (A := A) (1 : ℤ)).toEquiv ^ i) z 0 = z i := by
+    rw [← Homeomorph.coe_zpow]
+    obtain ⟨n, rfl | rfl⟩ := i.eq_nat_or_neg
+    · rw [Homeomorph.coe_zpow, zpow_natCast, Equiv.Perm.coe_pow, Homeomorph.coe_toEquiv,
+        coe_shiftHomeomorph, shift_iterate]
+      simp
+    · rw [Homeomorph.coe_zpow_neg_natCast, shiftHomeomorph_symm, coe_shiftHomeomorph, shift_iterate]
+      simp
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
+  refine ⟨i, lt_of_not_ge fun h ↦ hi ?_⟩
+  rw [← pow_one (1 / 2 : ℝ), dist_twoSided_le_iff] at h
+  rw [← hpow i x, ← hpow i y]
+  exact h 0 (by simp)
+
+end SymbolicDynamics.FullShift

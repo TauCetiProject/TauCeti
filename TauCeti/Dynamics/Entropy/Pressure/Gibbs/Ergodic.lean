@@ -14,10 +14,12 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.EquilibriumState
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Specification
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique
+import TauCeti.Dynamics.Ergodic.PartialMixing
 import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.Specification.Entropy
 import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Bowen's uniqueness theorem
@@ -193,42 +195,6 @@ private theorem mul_measureReal_preimage_le_sum {N : ℕ} {ℓ : X → Fin N} (h
   rw [Finset.sum_comm]
   exact Finset.sum_le_sum fun q _ ↦ hc q.1 q.2
 
-/-- A measurable set lies between a closed set and an open set of nearly the same mass. -/
-private theorem exists_isClosed_isOpen_measureReal_sdiff_lt [BorelSpace X] [IsFiniteMeasure μ]
-    {A : Set X} (hA : MeasurableSet A) {η : ℝ} (hη : 0 < η) :
-    ∃ K U, IsClosed K ∧ IsOpen U ∧ K ⊆ A ∧ A ⊆ U ∧ μ.real (A \ K) < η ∧ μ.real (U \ A) < η := by
-  have hη' : ENNReal.ofReal η ≠ 0 := (ENNReal.ofReal_pos.2 hη).ne'
-  obtain ⟨K, hKA, hK, hAK⟩ := hA.exists_isClosed_sdiff_lt (measure_ne_top μ A) hη'
-  obtain ⟨U, hAU, hU, -, hUA⟩ := hA.exists_isOpen_sdiff_lt (measure_ne_top μ A) hη'
-  exact ⟨K, U, hK, hU, hKA, hAU,
-    (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top μ _)).1 hAK,
-    (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top μ _)).1 hUA⟩
-
-omit [PseudoMetricSpace X] in
-/-- A measure-preserving map which is mixing up to a bounded gap is ergodic. -/
-private theorem ergodic_of_eventually_mul_le_sum [IsFiniteMeasure μ]
-    (hμT : MeasurePreserving T μ μ)
-    (hmix : ∃ c > 0, ∃ τ : ℕ, ∀ A B : Set X, MeasurableSet A → MeasurableSet B →
-      ∀ᶠ n : ℕ in atTop, c * (μ.real A * μ.real B) ≤
-        ∑ g ∈ Finset.range (τ + 1), μ.real (A ∩ T^[n + g] ⁻¹' B)) : Ergodic T μ := by
-  refine ⟨hμT, .of_preimage_eq_of_measurable hμT.measurable hμT.quasiMeasurePreserving
-    fun A hA hinv ↦ ?_⟩
-  obtain ⟨c, hc, τ, hmix⟩ := hmix
-  obtain ⟨n, hn⟩ := (hmix A Aᶜ hA hA.compl).exists
-  have hzero (g : ℕ) : μ.real (A ∩ T^[n + g] ⁻¹' Aᶜ) = 0 := by
-    have hit : T^[n + g] ⁻¹' A = A := by
-      rw [preimage_iterate_eq]
-      exact Function.iterate_fixed hinv _
-    rw [preimage_compl, hit, inter_compl_self, measureReal_empty]
-  simp only [hzero, Finset.sum_const_zero] at hn
-  have h0 : μ.real A * μ.real Aᶜ = 0 :=
-    le_antisymm (nonpos_of_mul_nonpos_right hn hc) (by positivity)
-  rcases mul_eq_zero.1 h0 with h0 | h0
-  · exact eventuallyEmptyOrUniv_iff'.2 (.inl (ae_eq_empty.2
-      ((measureReal_eq_zero_iff (measure_ne_top μ _)).1 h0)))
-  · exact eventuallyEmptyOrUniv_iff'.2 (.inr (ae_eq_univ.2
-      ((measureReal_eq_zero_iff (measure_ne_top μ _)).1 h0)))
-
 omit [PseudoMetricSpace X] in
 /-- If `R` and `S` preserve `μ` and commute, and `I`, `J` lie in the preimages under `S` of sets
 close to `A` and `B`, then `I ∩ R ⁻¹' J` has not much more mass than `A ∩ R ⁻¹' B`. -/
@@ -271,22 +237,16 @@ private theorem exists_isOpen_forall_label [BorelSpace X] [IsFiniteMeasure μ]
     ∃ U, IsOpen U ∧ μ.real (U \ A) < η ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ n > 2 * m, ∀ (N : ℕ)
       (ℓ : X → Fin N), (∀ y z, ℓ y = ℓ z → ∀ i < n, dist (T^[i] y) (T^[i] z) ≤ δ) →
         ∃ J : Finset (Fin N), ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U ∧ μ.real A - η ≤ μ.real (ℓ ⁻¹' J) := by
-  classical
   obtain ⟨K, U, hK, hU, hKA, hAU, hAK, hUA⟩ :=
-    exists_isClosed_isOpen_measureReal_sdiff_lt (μ := μ) hA hη
-  obtain ⟨ρ, hρ, hρU⟩ := hK.isCompact.exists_thickening_subset_open hU (hKA.trans hAU)
-  obtain ⟨m₀, hm₀⟩ := hwin ρ hρ
+    hA.exists_isClosed_isOpen_measureReal_sdiff_lt (measure_ne_top μ A) hη
+  obtain ⟨m₀, hm₀⟩ :=
+    exists_forall_exists_finset_preimage_subset hwin hK.isCompact hU (hKA.trans hAU)
   refine ⟨U, hU, hUA, m₀, fun m hm n hn N ℓ hℓ ↦ ?_⟩
-  -- Take the fibers that meet `T^[m] ⁻¹' K`.
-  let J : Finset (Fin N) := Finset.univ.filter fun i ↦ ∃ z, T^[m] z ∈ K ∧ ℓ z = i
-  have hKJ : T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J := fun z hz ↦ by simpa [J] using ⟨z, hz, rfl⟩
-  refine ⟨J, fun y hy ↦ ?_, ?_⟩
-  · obtain ⟨z, hz, hzy⟩ : ∃ z, T^[m] z ∈ K ∧ ℓ z = ℓ y := by simpa [J] using hy
-    exact hρU (Metric.mem_thickening_iff.2
-      ⟨_, hz, hm₀ n y z (hℓ y z hzy.symm) m hm (by omega)⟩)
-  · have h₁ := measureReal_sdiff (μ := μ) hKA hK.measurableSet
-    have h₂ := (hμT.iterate m).measureReal_preimage hK.measurableSet.nullMeasurableSet
-    linarith [measureReal_mono (μ := μ) hKJ]
+  obtain ⟨J, hKJ, hJU⟩ := hm₀ m hm n hn ℓ hℓ
+  refine ⟨J, hJU, ?_⟩
+  have h₁ := measureReal_sdiff (μ := μ) hKA hK.measurableSet
+  have h₂ := (hμT.iterate m).measureReal_preimage hK.measurableSet.nullMeasurableSet
+  linarith [measureReal_mono (μ := μ) hKJ]
 
 /-- The error in a product of two numbers in `[0, m]`, each known up to `η`. -/
 private theorem mul_sub_two_mul_le {a b i j m η : ℝ} (ha : 0 ≤ a) (ham : a ≤ m) (hj : 0 ≤ j)
@@ -394,20 +354,20 @@ space with weak specification. -/
 theorem IsExpansive.ergodic_of_isGibbsMeasure [MetricSpace X] [CompactSpace X] [BorelSpace X]
     {T : Equiv.Perm X} (h : IsExpansive T δ) (hδ : 0 < δ) (hT : Continuous T)
     (hspec : HasWeakSpecification T) (hμ : IsGibbsMeasure T φ μ)
-    (hμT : MeasurePreserving T μ μ) : Ergodic T μ :=
+    (hμT : MeasurePreserving T μ μ) : Ergodic T μ := by
   have := hμ.isFiniteMeasure
-  IsGibbsMeasure.ergodic_of_eventually_mul_le_sum hμT
-    (h.exists_eventually_mul_measureReal_le_sum hδ hT hspec hμ hμT)
+  obtain ⟨c, hc, τ, hmix⟩ := h.exists_eventually_mul_measureReal_le_sum hδ hT hspec hμ hμT
+  exact hμT.ergodic_of_eventually_mul_le_sum hc hmix
 
 /-- Invariant Gibbs measures are ergodic, for a positively expansive continuous map of a compact
 space with weak specification. -/
 theorem IsPositivelyExpansive.ergodic_of_isGibbsMeasure [PseudoMetricSpace X] [CompactSpace X]
     [BorelSpace X] {T : X → X} (h : IsPositivelyExpansive T δ) (hδ : 0 < δ) (hT : Continuous T)
     (hspec : HasWeakSpecification T) (hμ : IsGibbsMeasure T φ μ)
-    (hμT : MeasurePreserving T μ μ) : Ergodic T μ :=
+    (hμT : MeasurePreserving T μ μ) : Ergodic T μ := by
   have := hμ.isFiniteMeasure
-  IsGibbsMeasure.ergodic_of_eventually_mul_le_sum hμT
-    (h.exists_eventually_mul_measureReal_le_sum hδ hT hspec hμ hμT)
+  obtain ⟨c, hc, τ, hmix⟩ := h.exists_eventually_mul_measureReal_le_sum hδ hT hspec hμ hμT
+  exact hμT.ergodic_of_eventually_mul_le_sum hc hmix
 
 end Ergodic
 

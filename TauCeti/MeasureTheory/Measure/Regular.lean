@@ -82,6 +82,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `Measurable.exists_isClosed_measure_compl_iUnion_le`: for a weakly regular finite measure, every
   atom `a ⁻¹' {i}` of a measurable label `a` into a finite type contains a closed set `F i`, with
   `μ (⋃ i, F i)ᶜ` arbitrarily small.
+* `MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt`: for a weakly regular measure, a
+  measurable set of finite measure lies between a closed and an open set of nearly the same measure.
 
 ## Provenance
 
@@ -395,6 +397,18 @@ theorem IsSigmaCompact.exists_isCompact_subset_measure_ne_zero {α : Type*} [Mea
   obtain ⟨K, hK, rfl⟩ := hs
   obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
   exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
+
+/-- A measurable set of finite measure lies between a closed set and an open set of nearly the same
+measure, for a weakly regular measure. -/
+theorem MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt {X : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [OpensMeasurableSpace X] {μ : Measure X} [μ.WeaklyRegular] {A : Set X}
+    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) {η : ℝ} (hη : 0 < η) :
+    ∃ K U, IsClosed K ∧ IsOpen U ∧ K ⊆ A ∧ A ⊆ U ∧ μ.real (A \ K) < η ∧ μ.real (U \ A) < η := by
+  have hη' : ENNReal.ofReal η ≠ 0 := (ENNReal.ofReal_pos.2 hη).ne'
+  obtain ⟨K, hKA, hK, hAK⟩ := hA.exists_isClosed_sdiff_lt hμA hη'
+  obtain ⟨U, hAU, hU, -, hUA⟩ := hA.exists_isOpen_sdiff_lt hμA hη'
+  exact ⟨K, U, hK, hU, hKA, hAU, (ENNReal.lt_ofReal_iff_toReal_lt hAK.ne_top).1 hAK,
+    (ENNReal.lt_ofReal_iff_toReal_lt hUA.ne_top).1 hUA⟩
 
 namespace Measurable
 

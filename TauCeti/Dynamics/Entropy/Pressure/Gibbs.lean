@@ -205,15 +205,15 @@ theorem isFiniteMeasure [CompactSpace X] (h : IsGibbsMeasure T φ μ) : IsFinite
     exact (ENNReal.toReal_pos_iff.1 hpos).2⟩⟩
   infer_instance
 
-/-- On a compact space, the bounds for the mass of the Bowen balls of a Gibbs measure hold for all
+/-- For a finite measure, the bounds for the mass of the Bowen balls of a Gibbs measure hold for all
 lengths `n`, including `n = 0`. -/
-theorem exists_forall_inv_mul_exp_le_and_le_mul_exp [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
+theorem exists_forall_inv_mul_exp_le_and_le_mul_exp [IsFiniteMeasure μ]
+    (h : IsGibbsMeasure T φ μ) :
     ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ K ≥ 1, ∀ x, ∀ n : ℕ,
       K⁻¹ * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) ≤
           μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ∧
         μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ≤
           K * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) := by
-  have := h.isFiniteMeasure
   obtain ⟨ε₀, hε₀, h⟩ := isGibbsMeasure_iff_le.1 h
   refine ⟨ε₀, hε₀, fun ε hε hle ↦ ?_⟩
   obtain ⟨K, hK, h⟩ := h ε hε hle
@@ -230,42 +230,6 @@ theorem exists_forall_inv_mul_exp_le_and_le_mul_exp [CompactSpace X] (h : IsGibb
     exact ⟨inv_le_of_inv_le₀ hm ((le_max_right _ _).trans (le_max_right _ _)),
       (le_max_left _ _).trans (le_max_right _ _)⟩
   · refine ⟨le_trans ?_ (h x n hn).1, (h x n hn).2.trans ?_⟩ <;> gcongr <;> exact le_max_left _ _
-
-/-- **A potential with a Gibbs measure is bounded**, on a compact space. By the bounds for `n = 1`,
-`exp (φ x)` is comparable with the mass of the ball of radius `ε` about `x`, which contains one of
-finitely many balls of radius `ε / 2`. -/
-theorem isBounded_range [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
-    Bornology.IsBounded (range φ) := by
-  have := h.isFiniteMeasure
-  obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
-  obtain ⟨K₁, hK₁, h₁⟩ := h (ε / 2) (half_pos hε) (half_le_self hε.le)
-  obtain ⟨K₂, hK₂, h₂⟩ := h ε hε le_rfl
-  have hK₁' : 0 < K₁ := one_pos.trans_le hK₁
-  have hK₂' : 0 < K₂ := one_pos.trans_le hK₂
-  let P := (topologicalPressure T φ).toReal
-  have hlow (x : X) : K₁⁻¹ * Real.exp (φ x - P) ≤ μ.real (Metric.ball x (ε / 2)) := by
-    simpa [Metric.ball_eq_ball', P, neg_add_eq_sub] using (h₁ x 1 le_rfl).1
-  have hup (x : X) : μ.real (Metric.ball x ε) ≤ K₂ * Real.exp (φ x - P) := by
-    simpa [Metric.ball_eq_ball', P, neg_add_eq_sub] using (h₂ x 1 le_rfl).2
-  refine isBounded_iff_bddBelow_bddAbove.2 ⟨?_, ?_⟩
-  · obtain ⟨t, -, ht, hcov⟩ :=
-      finite_cover_balls_of_compact (isCompact_univ (X := X)) (half_pos hε)
-    refine (ht.bddBelow_biUnion (S := fun y ↦ φ '' Metric.ball y (ε / 2))).2 (fun y _ ↦ ?_)
-      |>.mono ?_
-    · have hpos : 0 < μ.real (Metric.ball y (ε / 2)) :=
-        (mul_pos (inv_pos.2 hK₁') (Real.exp_pos _)).trans_le (hlow y)
-      refine ⟨Real.log (μ.real (Metric.ball y (ε / 2)) / K₂) + P, ?_⟩
-      rintro _ ⟨x, hx, rfl⟩
-      rw [← le_sub_iff_add_le, Real.log_le_iff_le_exp (by positivity), div_le_iff₀' hK₂']
-      refine (measureReal_mono (Metric.ball_subset_ball' ?_)).trans (hup x)
-      linarith [Metric.mem_ball'.1 hx]
-    · rintro _ ⟨x, rfl⟩
-      obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov (mem_univ x))
-      exact mem_biUnion hy (mem_image_of_mem φ hxy)
-  · refine ⟨Real.log (K₁ * (μ.real univ + 1)) + P, ?_⟩
-    rintro _ ⟨x, rfl⟩
-    rw [← sub_le_iff_le_add, Real.le_log_iff_exp_le (by positivity), ← inv_mul_le_iff₀ hK₁']
-    exact (hlow x).trans ((measureReal_mono (subset_univ _)).trans (by linarith))
 
 /-- **A potential with a Gibbs measure has the Bowen property**: its Birkhoff sums along orbit
 segments that stay close differ by a uniformly bounded amount. -/
@@ -296,6 +260,12 @@ theorem hasBowenProperty (h : IsGibbsMeasure T φ μ) : HasBowenProperty T φ :=
     linarith
   exact hasBowenProperty_iff.2 ⟨ε / 2, half_pos hε, _, hC, fun n x y hxy ↦
     abs_sub_le_iff.2 ⟨key n x y hxy, key n y x fun j hj ↦ dist_comm (T^[j] x) _ ▸ hxy j hj⟩⟩
+
+/-- **A potential with a Gibbs measure is bounded**, on a compact space. No continuity of `φ` is
+assumed. -/
+theorem isBounded_range [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
+    Bornology.IsBounded (range φ) := by
+  simpa using h.hasBowenProperty.isBounded_image isCompact_univ.totallyBounded
 
 /-- Two Gibbs measures for the same potential give comparable masses to Bowen balls. -/
 theorem exists_measureReal_dynEntourage_ball_le_mul (hμ : IsGibbsMeasure T φ μ)
