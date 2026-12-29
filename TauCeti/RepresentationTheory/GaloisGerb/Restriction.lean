@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.Category.EquivariantModuleCat.Induction
 
 /-!
 # Restriction of a gerb representation
@@ -40,15 +41,17 @@ variable {F K X Y E D : Type*} [Field F] [Field K] [Algebra F K]
     GerbRep S ρ := by
   letI := MulSemiringAction.compHom K T.rightHom
   letI := MulSemiringAction.compHom K S.rightHom
-  letI := DistribMulAction.compHom V.toEquivariant φ
-  letI : SMulDistribClass E K V.toEquivariant := ⟨fun a c v ↦ by
-    rw [MulAction.compHom_smul_def φ, smul_distrib_smul, MulAction.compHom_smul_def T.rightHom,
-      hq, MulAction.compHom_smul_def S.rightHom, MulAction.compHom_smul_def φ]⟩
-  refine ⟨EquivariantModuleCat.of K E V.toEquivariant, V.finite, V.grading.coarsen f, ?_, ?_⟩
+  have hφ : ∀ (a : E) (c : K), a • c = φ a • c := fun a c ↦ by
+    rw [MulAction.compHom_smul_def S.rightHom, MulAction.compHom_smul_def T.rightHom, hq]
+  have act (a : E) (v : (EquivariantModuleCat.restrict hφ).obj V.toEquivariant) :
+      a • v = @SMul.smul D V.toEquivariant _ (φ a) v :=
+    MulAction.compHom_smul_def (G := V.toEquivariant) φ a v
+  refine ⟨(EquivariantModuleCat.restrict hφ).obj V.toEquivariant, V.finite,
+    V.grading.coarsen f, ?_, ?_⟩
   · intro x d v hv
-    rw [MulAction.compHom_smul_def φ, hb]
+    rw [act, hb]
     rw [InternalGrading.coarsen_piece] at hv
-    apply coarsenGrading_induction (motive := fun w ↦
+    apply coarsenGrading_induction (motive := fun w : V.toEquivariant ↦
       T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative) • w =
         (d (.ofAdd x) : K) • w) hv
     · intro y hy w hw
@@ -60,9 +63,9 @@ variable {F K X Y E D : Type*} [Field F] [Field K] [Algebra F K]
     · intro u w hu hw
       rw [smul_add, hu, hw, smul_add]
   · intro a x v hv
-    rw [MulAction.compHom_smul_def φ]
+    rw [act]
     rw [InternalGrading.coarsen_piece] at hv
-    apply coarsenGrading_induction (motive := fun w ↦
+    apply coarsenGrading_induction (motive := fun w : V.toEquivariant ↦
       φ a • w ∈ (V.grading.coarsen f).piece (ρ (S.rightHom a) x)) hv
     · intro y hy w hw
       have h := V.grading.mem_coarsen_of_mem f (V.smul_mem (φ a) y w hw)
@@ -76,10 +79,15 @@ variable {F K X Y E D : Type*} [Field F] [Field K] [Algebra F K]
 @[simp] theorem restrict_piece (V : GerbRep T τ) (f : Representation.IntertwiningMap τ ρ)
     (φ : E →* D) (hq : ∀ a, T.rightHom (φ a) = S.rightHom a)
     (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative))
-    (x : X) :
-    ((V.restrict f φ hq hb).grading.piece x : Submodule K V.toEquivariant) =
-      coarsenGrading V.grading.piece f x := by
-  -- The grading projection of the restriction is the coarsened grading by construction.
-  exact congrFun (V.grading.coarsen_piece f) x
+    : (V.restrict f φ hq hb).grading.piece = (coarsenGrading V.grading.piece f) := by
+  exact V.grading.coarsen_piece f
+
+/-- An element of the source extension acts through its image under the morphism. -/
+@[simp] theorem restrict_smul (V : GerbRep T τ) (f : Representation.IntertwiningMap τ ρ)
+    (φ : E →* D) (hq : ∀ a, T.rightHom (φ a) = S.rightHom a)
+    (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative))
+    (a : E) (v : (V.restrict f φ hq hb).toEquivariant) :
+    a • v = @SMul.smul D V.toEquivariant _ (φ a) v :=
+  MulAction.compHom_smul_def (G := V.toEquivariant) φ a v
 
 end GroupExtension.GerbRep
