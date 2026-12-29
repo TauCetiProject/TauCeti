@@ -15,7 +15,6 @@ import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
-import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Algebraic.Cardinality
 import TauCeti.Topology.Separation.Cardinality
@@ -76,11 +75,12 @@ algebraic elements.
 * `TauCeti.topologicalIndependenceDegree K L`: the topological independence degree, with the
   bounds `TauCeti.topologicalIndependenceDegree_le_iff` and
   `TauCeti.natCast_le_topologicalIndependenceDegree_iff`.
-* `AlgHom.topologicalIndependenceDegree_le_of_isInducing`: a topological embedding of an
-  algebraically closed field preserves independent sets and cannot lower the degree.
 * `TauCeti.topologicalIndependenceDegree_eq_zero_iff`: the degree vanishes if and only if the
   elements algebraic over `K` are dense, that is, if and only if the topological transcendence
   degree vanishes (`TauCeti.topologicalIndependenceDegree_eq_zero_iff_topologicalTrdeg_eq_zero`).
+* `TauCeti.IsTopAlgIndependent.image`, `TauCeti.topologicalIndependenceDegree_le_of_isInducing`:
+  a `K`-algebra map from an algebraically closed field that is a topological embedding preserves
+  topological algebraic independence, so the degree does not decrease along it.
 * `TauCeti.topologicalIndependenceDegree_of_discreteTopology`: for the discrete topology the
   degree is the transcendence degree.
 
@@ -294,12 +294,10 @@ theorem topologicalTrdeg_le_iff_exists_encard_le {m : ℕ∞} :
     rw [← Algebra.adjoin_image] at this
     exact IntermediateField.isAlgebraic_adjoin_iff.mpr this
   · -- The elements algebraic over `K(s)` form a dense intermediate field, algebraic over `K(s)`.
-    set B := IntermediateField.adjoin K s
-    have hf : DenseRange ((algebraicClosure B L).val.restrictScalars K) := by
-      simpa [DenseRange, mem_algebraicClosure_iff] using hd
-    refine (topologicalTrdeg_le_of_denseRange _ hf).trans ?_
-    rw [← trdeg_add_eq K B, trdeg_eq_zero (R := B), add_zero]
-    exact (toENat.monotone' (trdeg_adjoin_le s)).trans hs
+    have hf : DenseRange (IntermediateField.algebraicClosureAdjoin K s).val := by
+      simpa [DenseRange] using hd
+    exact (topologicalTrdeg_le_of_denseRange _ hf).trans
+      ((toENat.monotone' (IntermediateField.trdeg_algebraicClosureAdjoin_le s)).trans hs)
 
 /-- Let the elements of `L` algebraic over `K(s)` be dense in `L`, and let `f : L →ₐ[K] M` be
 continuous. Then every closed algebraically closed intermediate field `F` of `M` containing
@@ -477,6 +475,42 @@ theorem topologicalIndependenceDegree_self (K : Type u) [Field K] [TopologicalSp
     topologicalIndependenceDegree K K = 0 :=
   topologicalIndependenceDegree_eq_zero_of_isAlgebraic
 
+/-- A `K`-algebra map from an algebraically closed field `L` that is a topological embedding onto
+its image (for instance an isometric embedding of normed fields) carries topologically
+algebraically independent sets to topologically algebraically independent sets. -/
+theorem IsTopAlgIndependent.image [IsAlgClosed L] {M : Type w} [Field M] [Algebra K M]
+    [TopologicalSpace M] (hs : IsTopAlgIndependent K s) (f : L →ₐ[K] M) (hf : IsInducing f) :
+    IsTopAlgIndependent K (f '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ hcl
+  refine hs x hx ?_
+  rw [hf.closure_eq_preimage_closure_image]
+  refine closure_mono (fun z hz ↦ ?_) hcl
+  set E := IntermediateField.adjoin K (s \ {x})
+  have hfi : Function.Injective f := f.injective
+  have heq : f '' s \ {f x} = f '' (s \ {x}) := by
+    rw [Set.image_sdiff hfi, Set.image_singleton]
+  rw [Set.mem_ofPred_eq, heq, ← IntermediateField.adjoin_map] at hz
+  -- `z` is algebraic over `L`, acting on `M` through `f`, so it lies in the image of `f`. The
+  -- compatibility holds because `f` sends the preimage of `w` under `equivMap` back to `w`.
+  let : Algebra L M := f.toAlgebra
+  have hzL : IsAlgebraic L z := hz.ringHom_of_comp_eq
+    (E.val.toRingHom.comp (E.equivMap f).symm.toRingHom) (RingHom.id M)
+    (E.val.injective.comp (E.equivMap f).symm.injective) (RingHom.ext fun w ↦
+      congrArg Subtype.val ((E.equivMap f).apply_symm_apply w))
+  obtain ⟨y, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hzL.isIntegral
+  -- Transport algebraicity back along the isomorphism `K(s \ {x}) ≃ f(K(s \ {x}))`; both
+  -- composites send `e` to `f e`, which is how `equivMap` is defined (`coe_equivMap_apply`).
+  exact ⟨y, (isAlgebraic_ringHom_iff_of_comp_eq (E.equivMap f) f hfi rfl).mp hz, rfl⟩
+
+/-- The topological independence degree does not decrease along a `K`-algebra map from an
+algebraically closed field that is a topological embedding onto its image, for instance an
+isometric embedding of normed fields, also between fields in different universes. -/
+theorem topologicalIndependenceDegree_le_of_isInducing [IsAlgClosed L] {M : Type w} [Field M]
+    [Algebra K M] [TopologicalSpace M] (f : L →ₐ[K] M) (hf : IsInducing f) :
+    topologicalIndependenceDegree K L ≤ topologicalIndependenceDegree K M :=
+  topologicalIndependenceDegree_le_iff.mpr fun s hs ↦
+    f.toRingHom.injective.encard_image s ▸ (hs.image f hf).encard_le_topologicalIndependenceDegree
+
 /-- For the discrete topology the topological independence degree is the transcendence degree. -/
 @[simp]
 theorem topologicalIndependenceDegree_of_discreteTopology [DiscreteTopology L] :
@@ -486,43 +520,6 @@ theorem topologicalIndependenceDegree_of_discreteTopology [DiscreteTopology L] :
   rw [← hb.cardinalMk_eq_trdeg, Set.toENat_cardinalMk]
   exact (isTopAlgIndependent_iff_algebraicIndependent.mpr hb.1)
     |>.encard_le_topologicalIndependenceDegree
-
-section Embedding
-
-open IntermediateField
-
-variable {M : Type w} [Field M] [Algebra K M] [TopologicalSpace M] [IsAlgClosed L]
-
-/-- A topological field embedding preserves topological algebraic independence when the
-source is algebraically closed. No algebraic closedness of the target is required. -/
-theorem IsTopAlgIndependent.image (hs : IsTopAlgIndependent K s) (f : L →ₐ[K] M)
-    (hf : IsInducing f) : IsTopAlgIndependent K (f '' s) := by
-  rw [isTopAlgIndependent_iff] at hs ⊢
-  rintro _ ⟨x, hx, rfl⟩ hcl
-  apply hs x hx
-  rw [hf.closure_eq_preimage_closure_image, Set.mem_preimage]
-  let A := algebraicClosureAdjoin K (s \ {x})
-  have : IsAlgClosed (A.map f) := IsAlgClosed.of_ringEquiv' (A.equivMap f).toRingEquiv
-  have hsub : f '' s \ {f x} ⊆ A.map f := by
-    rw [coe_map, ← Set.image_singleton, ← Set.image_sdiff (f := f) f.injective]
-    exact Set.image_mono (subset_algebraicClosureAdjoin _ _)
-  refine closure_mono (fun y hy ↦ ?_) hcl
-  have hym := algebraicClosureAdjoin_le_of_isAlgClosed hsub
-    (mem_algebraicClosureAdjoin_iff.mpr hy)
-  obtain ⟨z, hz, rfl⟩ := (coe_map A f).le hym
-  exact ⟨z, mem_algebraicClosureAdjoin_iff.mp hz, rfl⟩
-
-/-- Topological independence degree is monotone under topological embeddings of
-algebraically closed fields into arbitrary topological extensions. -/
-theorem _root_.AlgHom.topologicalIndependenceDegree_le_of_isInducing
-    (f : L →ₐ[K] M) (hf : IsInducing f) :
-    topologicalIndependenceDegree K L ≤ topologicalIndependenceDegree K M := by
-  refine topologicalIndependenceDegree_le_iff.mpr fun s hs ↦ ?_
-  have hinj : Function.Injective f := f.injective
-  simpa only [hinj.encard_image] using
-    (hs.image f hf).encard_le_topologicalIndependenceDegree
-
-end Embedding
 
 end Independence
 

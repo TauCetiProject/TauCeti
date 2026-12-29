@@ -56,6 +56,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
 * `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
   valuation on a field contains a nonzero nonunit, the valuation is nontrivial.
+* `Valuation.Integers.exists_eq_mul_of_le`: over a field, `v x ≤ v u` implies that `x` is an
+  integral multiple of `u`.
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
@@ -161,6 +163,19 @@ theorem isNontrivial_of_ne_zero_of_not_isUnit {F Γ₀ O : Type*} [Field F]
     have hϖF : algebraMap O F ϖ ≠ 0 := (map_ne_zero_iff _ hv.hom_inj).mpr hϖ0
     exact ⟨algebraMap O F ϖ, (Valuation.ne_zero_iff _).mpr hϖF,
       fun h1 ↦ hϖu (hv.isUnit_of_one (isUnit_iff_ne_zero.mpr hϖF) h1)⟩
+
+/-- If `v x ≤ v u` in a valued field, then `x` is a multiple of `u` by an element of the ring of
+integers. For `x` and `u` in the ring of integers this is `Valuation.Integers.dvd_of_le`. -/
+theorem exists_eq_mul_of_le {K Γ₀ O : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation K Γ₀} [CommRing O] [Algebra O K] (hv : v.Integers O) {x u : K}
+    (h : v x ≤ v u) : ∃ z : O, x = u * algebraMap O K z := by
+  obtain ⟨z, hz⟩ := hv.exists_of_le_one (r := x / u) (by
+    rw [map_div₀]
+    exact div_le_one_of_le₀ h zero_le)
+  refine ⟨z, ?_⟩
+  rw [hz, mul_div_cancel_of_imp']
+  rintro rfl
+  simpa using h
 
 end Valuation.Integers
 

@@ -8,14 +8,17 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.Hull
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
 
 Points of faces are vertices, the vertex set is monotone under inclusion of complexes, and it is
-finite when the face set is. If every point of a set `A` in the underlying space is a vertex, as for
-a full lattice triangulation and its lattice, a face with vertices in `A` contains no other points
-of `A` (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying
+finite exactly when the face set is. A simplex is the convex hull of the points in it of any set
+containing the vertices (`Geometry.SimplicialComplex.convexHull_inter_convexHull_eq`). If every
+point of a set `A` in the underlying space is a vertex, as for a full lattice triangulation and its
+lattice, a face with vertices in `A` contains no other points of `A`
+(`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying
 space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional when there
 are finitely many of them. It is compact for a finite face set, and closed when its closed simplices
 form a locally finite family.
@@ -41,6 +44,18 @@ theorem vertices_mono {L : SimplicialComplex 𝕜 E} (h : K ≤ L) : K.vertices 
 theorem finite_vertices (hK : K.faces.Finite) : K.vertices.Finite := by
   rw [vertices_eq]
   exact hK.biUnion fun s _ => s.finite_toSet
+
+/-- A geometric complex with finitely many vertices has finitely many faces. -/
+theorem finite_faces_of_finite_vertices (hK : K.vertices.Finite) : K.faces.Finite :=
+  hK.toFinset.powerset.finite_toSet.subset fun _ hs => Finset.mem_coe.2 <|
+    Finset.mem_powerset.2 <| hK.subset_toFinset.2 fun _ hx => mem_vertices_of_mem_faces hs hx
+
+/-- If `A` contains the vertices of a complex, then the convex hull of the points of `A` in a
+simplex of the complex is the simplex. -/
+theorem convexHull_inter_convexHull_eq {A : Set E} (hKA : K.vertices ⊆ A) {s : Finset E}
+    (hs : s ∈ K.faces) :
+    convexHull 𝕜 (A ∩ convexHull 𝕜 (s : Set E)) = convexHull 𝕜 (s : Set E) :=
+  TauCeti.convexHull_inter_convexHull_of_subset fun _ hx => hKA (mem_vertices_of_mem_faces hs hx)
 
 /-- If every point of a set `A` in the underlying space of a complex is a vertex, then a face with
 vertices in `A` contains no points of `A` but its vertices. For a full lattice triangulation, `A`
