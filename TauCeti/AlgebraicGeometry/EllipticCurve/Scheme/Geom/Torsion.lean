@@ -77,8 +77,7 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_le_of_subschemeι_comp_mulBy`: a closed
   subscheme of `E` that `[n]` sends to the origin is contained in `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.subschemeι_comp_mulBy_of_finrank`: a finite locally
-  free subgroup scheme of `E` of constant rank `N` is killed by `N` (Deligne), and
-  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pow_eq_one_of_le_ker_left`: so are its points.
+  free subgroup scheme of `E` of constant rank `N` is killed by `N` (Deligne).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
@@ -331,24 +330,6 @@ theorem subschemeι_comp_mulBy_of_finrank {I : E.carrier.IdealSheafData} {N : �
     Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) := Over.mono_of_mono_left _
   rw [← homMk_subschemeι_comp_mulBy_eq_one_iff, comp_mulBy, zpow_natCast]
   exact GroupScheme.pow_eq_one_of_finrank_of_mono _ hfinite hflat hN
-
-variable {E} in
-/-- **A point of a finite locally free subgroup scheme of rank `N` is killed by `N`**: if the closed
-subscheme of `E` cut out by `I` is a subgroup scheme, finite and flat of constant rank `N` over `S`,
-then `x ^ N = 1` for every point `x` of `E`, with values in any `Z` over `S`, that lies on it. -/
-theorem pow_eq_one_of_le_ker_left {I : E.carrier.IdealSheafData} {N : ℕ}
-    (hgrp : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
-      IsMonHom (Over.homMk I.subschemeι :
-        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
-    (hfinite : IsFinite (I.subschemeι ≫ E.structureMap))
-    (hflat : Flat (I.subschemeι ≫ E.structureMap))
-    (hN : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N)
-    {Z : Over S} {x : Z ⟶ Over.mk E.structureMap} (hx : I ≤ x.left.ker) : x ^ N = 1 := by
-  have hl := IsClosedImmersion.lift_fac I.subschemeι x.left (by simpa using hx)
-  have hxS : x.left ≫ E.structureMap = Z.hom := Over.w x
-  rw [← zpow_natCast, ← comp_mulBy, Over.OverMorphism.ext_iff, Over.comp_left, hom_one_left, ← hl,
-    Category.assoc, subschemeι_comp_mulBy_of_finrank hgrp hfinite hflat hN, reassoc_of% hl,
-    reassoc_of% hxS]
 
 /-! ### Base change -/
 

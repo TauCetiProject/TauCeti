@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 
@@ -57,14 +58,14 @@ private theorem stalkIdeal_multiplesDivisor_of_lt_orderOf
     mul_left_inj] at hw
   exact hba (Fin.ext (pow_injOn_Iio_orderOf b.isLt ha hw))
 
-/-- **The rational points of a finite subgroup scheme all have the same multiplicity**: near each of
-its rational points `Q`, the subgroup scheme `V(I)` is the divisor `k [Q]`, with `k` independent of
-`Q`. -/
+/-- **The rational points of a locally quasi-finite subgroup scheme, for instance of a finite one,
+all have the same multiplicity**: near each of its rational points `Q`, the subgroup scheme `V(I)`
+is the divisor `k [Q]`, with `k` independent of `Q`. -/
 theorem exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow
     (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk I.subschemeι :
         Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
-    [IsFinite (I.subschemeι ≫ E.structureMap)] :
+    [LocallyQuasiFinite (I.subschemeι ≫ E.structureMap)] :
     ∃ k : ℕ, ∀ Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, I ≤ Q.left.ker → ∀ y,
       I.stalkIdeal (Q.left y) =
         (Scheme.Hom.ker (Y := E.carrier) Q.left ^ k).stalkIdeal (Q.left y) := by
@@ -105,7 +106,7 @@ theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
     (h : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       I ≤ x.left.ker → x ∈ Subgroup.zpowers P) :
     I = E.multiplesDivisor P N := by
-  have hPN := pow_eq_one_of_le_ker_left hI inferInstance inferInstance hrank hP
+  have hPN := GroupScheme.pow_eq_one_of_finrank_of_le_ker hI inferInstance inferInstance hrank hP
   have hN : 0 < N := by
     obtain ⟨_, _⟩ := hI
     exact (GroupScheme.finrank_pos (IsLocalRing.closedPoint K)).trans_eq (hrank _)
