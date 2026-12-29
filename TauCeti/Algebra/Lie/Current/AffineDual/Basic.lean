@@ -43,7 +43,7 @@ hypotheses. For `v ∈ ĝ` over the current `x`,
 (`TauCeti.CurrentAlgebra.lie_affineFunctional`), and for `c = 1` the current `[x, A] - x'` is the
 motion of `d + A dt` under the infinitesimal left gauge transformation `x`. The same holds for the
 automorphisms of `ĝ` which lift a Maurer–Cartan pair `(φ, θ)`, such as the adjoint action and the
-logarithmic derivative of a loop: they carry `λ_(A, c)` to `λ_(φ A - c θ, c)`
+logarithmic derivative of a loop preserving `κ`: they carry `λ_(A, c)` to `λ_(φ A - c θ, c)`
 (`TauCeti.CurrentAlgebra.affineFunctional_maurerCartanLiftEquiv`).
 
 ## Main definitions
@@ -276,9 +276,9 @@ theorem lie_affineFunctional (p : C × k) (v : ĝ) :
   ring
 
 /-- **The lift of a Maurer–Cartan pair acts by a gauge transformation.** Let `(φ, θ)` be a
-Maurer–Cartan pair for `-κ`, such as the adjoint action and the logarithmic derivative of a loop.
-The value of the functional of `(φ A - c θ, c)` at the image of `v` under the lift of the pair to
-the central extension is the value of the functional of `(A, c)` at `v`. -/
+Maurer–Cartan pair for `-κ`, such as the adjoint action and the logarithmic derivative of a loop
+preserving `κ`. The value of the functional of `(φ A - c θ, c)` at the image of `v` under the lift
+of the pair to the central extension is the value of the functional of `(A, c)` at `v`. -/
 theorem affineFunctional_maurerCartanLiftEquiv {φ : C ≃ₗ⁅k⁆ C} {θ : C}
     (h : IsMaurerCartanPair (-κ) φ θ) (p : C × k) (v : ĝ) :
     affineFunctional hκ hκs (φ p.1 - p.2 • θ, p.2) (maurerCartanLiftEquiv hκ.neg hκs.neg h v) =

@@ -38,11 +38,11 @@ action of a group on the formal currents (`TauCeti.CurrentAlgebra.affineFunction
 ## Main results
 
 * `TauCeti.CurrentAlgebra.affineFunctional_lift`: a Maurer–Cartan action on functionals.
-* `TauCeti.CurrentAlgebra.affineFunctional_lift_loopMaurerCartanAction`: the action of loops on the
-  functionals of connections.
-* `TauCeti.CurrentAlgebra.pointGauge_eq_iff_forall_affineFunctional`: a loop carries one connection
-  to another by a gauge transformation exactly when it carries the functional of the first to that
-  of the second.
+* `TauCeti.CurrentAlgebra.affineFunctional_lift_loopMaurerCartanAction`: the action of loops
+  preserving `κ` on the functionals of connections.
+* `TauCeti.CurrentAlgebra.pointGauge_eq_iff_forall_affineFunctional`: if `κ` is injective as a map
+  to the dual, a loop preserving `κ` carries one connection to another by a gauge transformation
+  exactly when it carries the functional of the first to that of the second.
 
 ## References
 
@@ -100,9 +100,10 @@ variable {κ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R 
   (hκ : κ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hκs : κ.IsSymm)
   [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul R R]
 
-/-- **The gauge action of loops is their coadjoint action.** The value of the functional of
-`(Ad g A - c dlog g, c)` at `g · v` is the value of the functional of `(A, c)` at `v`. For `c = 1`
-the current `Ad g A - dlog g` is the gauge transform of the connection `d + A dt`
+/-- **The gauge action of loops is their coadjoint action.** For a loop `g` preserving `κ`, the
+value of the functional of `(Ad g A - c dlog g, c)` at `g · v` is the value of the functional of
+`(A, c)` at `v`. For `c = 1` the current `Ad g A - dlog g` is the gauge transform of the connection
+`d + A dt`
 (`TauCeti.CurrentAlgebra.tangentScalarExtensionEquiv_loopAdjoint_sub_loopLogDeriv`). -/
 theorem affineFunctional_lift_loopMaurerCartanAction
     (g : Derivation.adjointFormStabilizer R⸨X⸩ (-κ)) (p : C × R)

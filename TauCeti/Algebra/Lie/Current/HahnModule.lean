@@ -82,13 +82,11 @@ theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
 coefficient module the coefficient comparison `R((t)) ⊗[R] V → V((t))` is a homeomorphism, linear
 over `R((t))`. -/
 def hahnModuleEquiv [Module.FinitePresentation R V] :
-    currentAlgebra R V ≃L[R⸨X⸩] _root_.HahnModule ℤ R V where
-  toLinearEquiv := LinearEquiv.ofBijective _
+    currentAlgebra R V ≃L[R⸨X⸩] _root_.HahnModule ℤ R V :=
+  let e := LinearEquiv.ofBijective _
     (_root_.HahnModule.tensorProductToHahnModule_bijective (Γ := ℤ) (R := R) (V := V))
-  continuous_toFun := (isInducing_tensorProductToHahnModule R V).continuous
-  continuous_invFun := (isInducing_tensorProductToHahnModule R V).continuous_iff.2 <|
-    continuous_id.congr fun x ↦ (LinearEquiv.apply_ofBijective_symm_apply _
-      (h := _root_.HahnModule.tensorProductToHahnModule_bijective) x).symm
+  .ofIsHomeomorph e <|
+    e.toEquiv.isHomeomorph_iff_isInducing.2 (isInducing_tensorProductToHahnModule R V)
 
 /-- The isomorphism of currents with vector-valued Laurent series is the coefficient comparison. -/
 @[simp]

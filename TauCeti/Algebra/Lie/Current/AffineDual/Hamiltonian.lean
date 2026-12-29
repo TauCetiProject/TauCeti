@@ -53,8 +53,8 @@ discrete topology on `S`.
   bracket is the Lie–Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`: the value of `H_v` at `d + A dt` is the
   value at `v` of the functional of `d + A dt`.
-* `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: the connections over `S` are the
-  `S`-valued functionals of level one.
+* `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: if `κ` identifies `L` with its dual, the
+  connections over `S` are the `S`-valued functionals of level one.
 
 ## References
 
