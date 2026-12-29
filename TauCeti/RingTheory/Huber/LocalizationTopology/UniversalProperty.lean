@@ -74,37 +74,14 @@ namespace PairOfDefinition
 
 /-! ### A sufficient criterion for continuity -/
 
-/-- Along `algebraMap`, some power of the ideal of definition multiplies the image of `A₀` into
-any prescribed open subgroup of `B`. This is the `A₀`-level base case of
-`exists_pow_mul_locSubring_mem_of_isBounded`. -/
-private theorem exists_pow_mul_algebraMap_mem {B : Type*} [Ring B] [TopologicalSpace B]
-    (P : PairOfDefinition A)
-    (S : Type*) [Ring S] [Algebra A S] (f : S →+* B)
-    (hf : ContinuousAt (f.comp (algebraMap A S)) 0) (G : OpenAddSubgroup B) :
-    ∃ m : ℕ, ∀ x ∈ P.ringOfDefinition.map (algebraMap A S),
-      ∀ b ∈ P.idealOfDefinition ^ m,
-        f (x * algebraMap A S (b : A)) ∈ (G : Set B) := by
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, ∀ b ∈ P.idealOfDefinition ^ m,
-      f (algebraMap A S (b : A)) ∈ (G : Set B) := by
-    have hcont : Filter.Tendsto (f.comp (algebraMap A S)) (𝓝 0) (𝓝 0) := by
-      rw [← map_zero (f.comp (algebraMap A S))]
-      exact hf
-    obtain ⟨n, -, hn⟩ := P.hasBasis_nhds_zero.mem_iff.mp (hcont (G.isOpen.mem_nhds G.zero_mem))
-    exact ⟨n, fun b hb ↦ hn ((P.mem_idealImage n).mpr ⟨b, hb, rfl⟩)⟩
-  refine ⟨m, ?_⟩
-  rintro _ ⟨a₀, ha₀, rfl⟩ b hb
-  rw [← map_mul (algebraMap A S)]
-  exact hm ⟨(a₀ : A) * (b : A), P.ringOfDefinition.mul_mem ha₀ b.property⟩
-    (Ideal.mul_mem_left _ ⟨a₀, ha₀⟩ hb)
-
-/-- The statement of `exists_pow_mul_algebraMap_mem` with `A₀` replaced by all of `D = A₀[T/s]`,
-for a numerator set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`.
+/-- If the images of the fractions generate a bounded submonoid `M`, multiplying the subring
+`D = A₀[T/s]` by a sufficiently high power of the ideal sends its image into any open subgroup.
 Every element of `D` is an `A₀`-linear combination of products of fractions, so `x · b` with
 `b ∈ Iᵐ` is a sum of terms
 `(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends each to a product of an
 element close to zero with an element of `M`. -/
 private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
-    [TopologicalSpace B] [NonarchimedeanAddGroup B] (P : PairOfDefinition A) (T : Set A) (s : A)
+    [TopologicalSpace B] (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S] (f : S →+* B)
     (hf : ContinuousAt (f.comp (algebraMap A S)) 0)
     (hpow : IsBounded (Submonoid.closure ((fun t ↦ f (divBy t s)) '' T) : Set B))
@@ -112,8 +89,10 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     ∃ m : ℕ, ∀ x ∈ locSubring P T s S, ∀ b ∈ P.idealOfDefinition ^ m,
       f (x * algebraMap A S (b : A)) ∈ (G : Set B) := by
   obtain ⟨V, hV, hVM⟩ := isBounded_iff.mp hpow (G : Set B) (G.isOpen.mem_nhds G.zero_mem)
-  obtain ⟨W, hWV⟩ := NonarchimedeanAddGroup.is_nonarchimedean V hV
-  obtain ⟨m, hm⟩ := exists_pow_mul_algebraMap_mem P S f hf W
+  have hcont : Filter.Tendsto (f.comp (algebraMap A S)) (𝓝 0) (𝓝 0) := by
+    rw [← map_zero (f.comp (algebraMap A S))]
+    exact hf
+  obtain ⟨m, -, hm⟩ := P.hasBasis_nhds_zero.mem_iff.mp (hcont hV)
   -- `f` sends each product of fractions into the bounded submonoid `M`
   have hμ {μ : S} (hμ : μ ∈ Submonoid.closure (Set.range fun t : T ↦ (divBy (t : A) s : S))) :
       f μ ∈ Submonoid.closure ((fun t ↦ f (divBy t s)) '' T) := by
@@ -134,9 +113,7 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
   intro μ hμmem b hb
   rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
   rw [Subring.smul_def, Algebra.smul_def, map_mul]
-  have hb' := hm 1 (Subring.one_mem _) b hb
-  rw [one_mul] at hb'
-  exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
+  exact hVM (Set.mul_mem_mul (hm ((P.mem_idealImage m).mpr ⟨b, hb, rfl⟩)) (hμ hμmem))
 
 /-- An additive map `f` from `Aₛ` to a nonarchimedean additive group is continuous for the
 localisation topology if, for every open additive subgroup `G`, there is an `m` such that
