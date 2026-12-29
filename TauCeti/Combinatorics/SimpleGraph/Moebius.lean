@@ -92,9 +92,9 @@ noncomputable def zetaMatrix : Matrix (SimpleGraph V) (SimpleGraph V) R :=
 
 variable (V R) in
 open Classical in
-/-- The **Möbius matrix** of the lattice of graphs on `V`: its `(G, H)` entry is the Möbius function
-`(-1)^{e(H) - e(G)}` of the interval `[G, H]` when `G ≤ H`, and `0` otherwise.  It is the inverse
-of `SimpleGraph.zetaMatrix`. -/
+/-- The **Möbius matrix** of the lattice of graphs on a finite vertex set `V`: its `(G, H)` entry is
+the Möbius function `(-1)^{e(H) - e(G)}` of the interval `[G, H]` when `G ≤ H`, and `0` otherwise.
+It is the inverse of `SimpleGraph.zetaMatrix`. -/
 noncomputable def mobiusMatrix : Matrix (SimpleGraph V) (SimpleGraph V) R :=
   Matrix.of fun G H => if G ≤ H then (-1) ^ (H.edgeSet.ncard - G.edgeSet.ncard) else 0
 

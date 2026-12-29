@@ -86,13 +86,6 @@ theorem gridAverageLp_apply (u : Lp ℝ 2 (timeMeasure T)) :
       (⨍ t in Ioc (τ k.castSucc) (τ k.succ), u t ∂timeMeasure T) :=
   cellAverageLp_apply _ _ u
 
-/-- A cell of a monotone grid in `[0, T]` has measure `τ (k + 1) - τ k`. -/
-private theorem measureReal_timeMeasure_cell (hτ : Monotone τ) (hT : τ (Fin.last N) ≤ T)
-    (k : Fin N) :
-    (timeMeasure T).real (Ioc (τ k.castSucc) (τ k.succ)) = τ k.succ - τ k.castSucc := by
-  rw [measureReal_def, toReal_timeMeasure_Ioc_of_le T (hτ k.castSucc_le_succ),
-    min_eq_left ((hτ (Fin.le_last _)).trans hT), min_eq_left ((hτ (Fin.le_last _)).trans hT)]
-
 /-- **The grid average by difference quotients.** For a monotone grid in `[0, T]`, the value of the
 grid average of `u` on the cell `(τ k, τ (k + 1)]` is `(∫ u) / (τ (k + 1) - τ k)`, with the integral
 over the cell. -/
@@ -104,7 +97,8 @@ theorem gridAverageLp_apply_eq_div (hτ : Monotone τ) (hT : τ (Fin.last N) ≤
         ((τ k.succ : ℝ) - τ k.castSucc)) := by
   rw [gridAverageLp_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [setAverage_eq, measureReal_timeMeasure_cell hτ hT, smul_eq_mul, inv_mul_eq_div]
+  rw [setAverage_eq, measureReal_timeMeasure_Ioc_of_le (hτ k.castSucc_le_succ)
+    ((hτ (Fin.le_last _)).trans hT), smul_eq_mul, inv_mul_eq_div]
 
 /-- **The grid step functions.** For a monotone grid, the range of the grid average consists of the
 functions that are constant on each cell `(τ k, τ (k + 1)]` and zero outside the cells. -/
@@ -127,7 +121,8 @@ theorem norm_gridAverageLp_sq (hτ : Monotone τ) (hT : τ (Fin.last N) ≤ T)
         ((τ k.succ : ℝ) - τ k.castSucc) := by
   rw [gridAverageLp, norm_cellAverageLp_sq _ _ hτ.pairwise_disjoint_on_Ioc_castSucc_succ]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [setAverage_eq, measureReal_timeMeasure_cell hτ hT, norm_smul, mul_pow, Real.norm_eq_abs,
+  rw [setAverage_eq, measureReal_timeMeasure_Ioc_of_le (hτ k.castSucc_le_succ)
+    ((hτ (Fin.le_last _)).trans hT), norm_smul, mul_pow, Real.norm_eq_abs,
     Real.norm_eq_abs, sq_abs, sq_abs]
   rcases eq_or_ne ((τ k.succ : ℝ) - τ k.castSucc) 0 with h0 | h0
   · simp [h0]
@@ -172,6 +167,12 @@ theorem indicatorConstLp_Iic_mem_range_gridAverageLp (hτ : Monotone τ) (h0 : �
     rw [h]
     exact Submodule.add_mem _ ih hc
 
+/-- The ranges of the grid averages for the dyadic grids of `[0, T]` increase with the level of the
+grid. -/
+theorem monotone_range_gridAverageLp_dyadicTime (T : ℝ≥0) :
+    Monotone fun n ↦ (gridAverageLp T (dyadicTime T n)).range := fun _ n hmn ↦
+  range_gridAverageLp_le_of_range_subset (dyadicTime_monotone T n) (monotone_range_dyadicTime T hmn)
+
 /-- **Convergence of the dyadic averages.** The averages of `u ∈ L²(0, T)` over the cells of the
 dyadic grids of `[0, T]` tend to `u` in `L²(0, T)`. -/
 theorem tendsto_gridAverageLp_dyadicTime (u : Lp ℝ 2 (timeMeasure T)) :
@@ -179,9 +180,6 @@ theorem tendsto_gridAverageLp_dyadicTime (u : Lp ℝ 2 (timeMeasure T)) :
   have hproj (n : ℕ) := isStarProjection_iff_eq_starProjection_range.1
     (isStarProjection_gridAverageLp (T := T) (dyadicTime_monotone T n))
   choose hK hP using hproj
-  have hmono : Monotone fun n ↦ (gridAverageLp T (dyadicTime T n)).range := fun m n hmn ↦
-    range_gridAverageLp_le_of_range_subset (dyadicTime_monotone T n)
-      (monotone_range_dyadicTime T hmn)
   set V := (⨆ n, (gridAverageLp T (dyadicTime T n)).range).topologicalClosure
   -- The indicator of `(-∞, a]` depends continuously on `a`, and for dyadic `a` it is in `V`.
   have hcont : Continuous fun a : ℝ≥0 ↦ indicatorConstLp 2 (measurableSet_Iic (a := a))
@@ -204,7 +202,8 @@ theorem tendsto_gridAverageLp_dyadicTime (u : Lp ℝ 2 (timeMeasure T)) :
       fun _ ↦ measure_ne_top _ _]
     exact Submodule.topologicalClosure_minimal _
       (Submodule.span_le.2 (range_subset_iff.2 hmem)) (Submodule.isClosed_topologicalClosure _)
-  have h := Submodule.starProjection_tendsto_self _ hmono u hdense
+  have h := Submodule.starProjection_tendsto_self _
+    (monotone_range_gridAverageLp_dyadicTime T) u hdense
   exact h.congr fun n ↦ (DFunLike.congr_fun (hP n) u).symm
 
 /-- The norms of the averages of `u ∈ L²(0, T)` over the cells of the dyadic grids of `[0, T]`

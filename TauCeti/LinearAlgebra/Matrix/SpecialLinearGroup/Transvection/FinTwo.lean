@@ -30,6 +30,9 @@ computations to find transvections, and matrices that are not upper triangular, 
   `!![1, b; 0, 1]`.
 * `Matrix.SpecialLinearGroup.mul_transvection_zero_one_mul_inv`: conjugation by an upper
   triangular matrix rescales the upper transvections by the square of its upper left entry.
+* `Matrix.SpecialLinearGroup.commutatorElement_transvection_zero_one`: the commutator of an upper
+  triangular matrix with upper left entry `a` and the upper transvection with parameter `t` is the
+  upper transvection with parameter `(a² - 1) t`.
 * `Matrix.SpecialLinearGroup.transvection_zero_one_sq_sub_one_mul_mem`: a subgroup normalized by the
   upper transvection with parameter `t` that contains an upper triangular matrix with upper left
   entry `a` contains the upper transvection with parameter `(a² - 1) t`.
@@ -69,6 +72,15 @@ theorem mul_transvection_zero_one_mul_inv (h : (0 : Fin 2) ≠ 1) {g : SpecialLi
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hg]
   linear_combination (-(g 0 0 * t)) * hdet
 
+open scoped commutatorElement in
+/-- The commutator of an upper triangular matrix `(a, b; 0, d)` of `SL₂(R)` with `e₀₁(t)` is
+`e₀₁((a² - 1) t)`. -/
+theorem commutatorElement_transvection_zero_one (h : (0 : Fin 2) ≠ 1)
+    {y : SpecialLinearGroup (Fin 2) R} (hy : y 1 0 = 0) (t : R) :
+    ⁅y, transvection h t⁆ = transvection h ((y 0 0 ^ 2 - 1) * t) := by
+  rw [commutatorElement_def, mul_transvection_zero_one_mul_inv h hy, transvection_inv,
+    ← transvection_add, ← sub_eq_add_neg, ← sub_one_mul]
+
 /-- If a subgroup `X` of `SL₂(R)` contains an upper triangular matrix `y = (a, b; 0, d)` and is
 normalized by `e₀₁(t)`, then it contains the commutator `e₀₁((a² - 1) t)` of the two. -/
 theorem transvection_zero_one_sq_sub_one_mul_mem (h : (0 : Fin 2) ≠ 1)
@@ -76,8 +88,8 @@ theorem transvection_zero_one_sq_sub_one_mul_mem (h : (0 : Fin 2) ≠ 1)
     (hy : y 1 0 = 0) {t : R} (ht : transvection h t ∈ Subgroup.normalizer (X : Set _)) :
     transvection h ((y 0 0 ^ 2 - 1) * t) ∈ X := by
   have hmem := mul_mem hyX ((Subgroup.mem_normalizer_iff.1 ht _).1 (inv_mem hyX))
-  rwa [← mul_assoc, ← mul_assoc, mul_transvection_zero_one_mul_inv h hy, transvection_inv,
-    ← transvection_add, ← sub_eq_add_neg, ← sub_one_mul] at hmem
+  rwa [← mul_assoc, ← mul_assoc, ← commutatorElement_def,
+    commutatorElement_transvection_zero_one h hy] at hmem
 
 /-- Over a ring without zero divisors, a noncentral subgroup of `SL₂(R)` normalized by two lower
 transvections with distinct nonzero parameters contains a matrix with nonzero lower left entry. -/

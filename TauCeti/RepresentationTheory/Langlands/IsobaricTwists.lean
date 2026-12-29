@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Multiset.Filter
-public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
+public import TauCeti.RepresentationTheory.Langlands.TwistString.Parity
 
 /-!
 # Isobaric twists with cuspidal labels
@@ -15,7 +15,8 @@ In the combinatorial part of C. P. Mok, *Endoscopic classification of representa
 of quasi-split unitary groups*, §2.3, (2.3.1) and (2.3.6), keep each unitary cuspidal
 label attached to its doubled exponents. This lets us recover a full multiset of blocks
 and detect stability under duality from the twists. The analytic identification of the
-label and exponent of a twist is separate.
+label and exponent of a twist is separate. The theorem `even_count_isobaricTwists_iff`
+tests the Arthur parity condition on the twists at self-dual labels.
 -/
 
 public section
@@ -80,6 +81,40 @@ theorem filterMap_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a 
       eq_zero_of_forall_notMem (by simp)
     simp [filterMap_map, Function.comp_def, h, hn]
 
+/-- The multiplicity drop between successive nonnegative exponents of a fixed label counts
+the blocks with that highest exponent. Exponents are doubled, so the step is two. -/
+theorem count_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a : α) (k : ℕ) :
+    (isobaricTwists s).count (a, (k : ℤ)) =
+      s.count (a, k) + (isobaricTwists s).count (a, (k : ℤ) + 2) := by
+  rw [← count_filterMap_fst_eq_some_snd, ← count_filterMap_fst_eq_some_snd,
+    ← count_filterMap_fst_eq_some_snd, filterMap_isobaricTwists, count_bind_twistString]
+
+/-- Ellipticity in terms of the labelled twists (Mok, §2.3). A parameter is multiplicity-free
+with every block fixed by duality exactly when multiplicities drop by at most one at fixed
+labels and never drop at other labels. Only nonnegative doubled exponents are needed. -/
+theorem nodup_and_fixed_iff_count_isobaricTwists [DecidableEq α] (d : α → α)
+    (s : Multiset (α × ℕ)) :
+    (s.Nodup ∧ ∀ p ∈ s, d p.1 = p.1) ↔
+      ∀ (a : α) (k : ℕ), (isobaricTwists s).count (a, (k : ℤ)) ≤
+        (if d a = a then 1 else 0) + (isobaricTwists s).count (a, (k : ℤ) + 2) := by
+  rw [nodup_iff_count_le_one]
+  simp only [count_isobaricTwists, Nat.add_le_add_iff_right]
+  constructor
+  · rintro ⟨h, hd⟩ a k
+    split
+    · exact h _
+    · rename_i hn
+      exact (count_eq_zero.mpr fun hm => hn (hd (a, k) hm)).le
+  · intro h
+    constructor
+    · rintro ⟨a, k⟩
+      exact (h a k).trans (by split <;> decide)
+    · rintro ⟨a, k⟩ hm
+      have hp := (count_pos.mpr hm).trans_le (h a k)
+      by_contra hn
+      dsimp only at hn
+      simp [hn] at hp
+
 /-- Even with repeated blocks, the twists recover all labels and dimensions together. -/
 theorem isobaricTwists_injective : Function.Injective (isobaricTwists (α := α)) := by
   classical
@@ -107,5 +142,17 @@ theorem map_prodMap_neg_isobaricTwists {β : Type*} (d : α → β) (s : Multise
   rw [Prod.map_fst, Prod.map_snd, id_eq]
   conv_rhs => rw [← map_neg_twistString]
   simp only [map_map, Function.comp_def, Prod.map_apply]
+
+/-- Test the classical parity condition directly on labelled twists. Here d is
+duality (conjugate duality for unitary groups), ε gives the cuspidal signs at
+fixed labels, and δ is the required sign of the dual group. -/
+theorem even_count_isobaricTwists_iff [DecidableEq α]
+    (s : Multiset (α × ℕ)) (d : α → α) (ε : α → ℤˣ) (δ : ℤˣ) :
+    (∀ a, d a = a → ∀ k : ℕ, ε a * (-1) ^ k ≠ δ →
+      Even ((isobaricTwists s).count (a, (k : ℤ)))) ↔
+    ∀ a, d a = a → ∀ n : ℕ, ε a * (-1) ^ n ≠ δ → Even (s.count (a, n)) := by
+  refine forall_congr' fun a => forall_congr' fun _ => ?_
+  simp only [← count_filterMap_fst_eq_some_snd, filterMap_isobaricTwists]
+  exact even_count_bind_twistString_iff _ _ _
 
 end TauCeti.Langlands

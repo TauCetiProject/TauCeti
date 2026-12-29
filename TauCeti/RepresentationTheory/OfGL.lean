@@ -214,6 +214,11 @@ theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
   (rfl)
 
+/-- Each `g` acts multiplicatively in the adjoint representation. -/
+theorem adRepresentation_apply_mul (ρ : G →* GL n A) (g : G) (X Y : Matrix n n A) :
+    adRepresentation ρ g (X * Y) = adRepresentation ρ g X * adRepresentation ρ g Y :=
+  map_mul (GeneralLinearGroup.innerAut (ρ g)) X Y
+
 theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by
   rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]

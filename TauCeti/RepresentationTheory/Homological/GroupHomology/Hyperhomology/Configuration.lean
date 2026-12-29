@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomogeneousChains
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SpectralSequence
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
@@ -73,6 +74,8 @@ The hyperhomology of `C_*(X)` is the abutment of a spectral sequence with first 
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
 * `TauCeti.configurationComplex.spectralSequence_page_two_d`: the first differential as an
   alternating sum of maps between the homology of stabilizers.
+* `TauCeti.groupHomology.chainsMap_configurationDifferential_homogeneousChain`: the map on
+  inhomogeneous chains induced by the differential of `C_*(X)`, on a homogeneous tuple.
 
 ## References
 
@@ -174,12 +177,9 @@ lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
       Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
         coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
     refine coinvariants_X_hom_ext fun w ↦ ?_
-    have haug : (permutationAugmentation k G (Fin 1 ↪ X)).hom (MonoidAlgebra.single w 1) = 1 := by
-      rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
-        Module.Basis.sumCoords_self_apply]
     rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
       coinvariantsFunctor_map_eqToHom_coinvariantsWord]
-    simp [haug]
+    simp
   rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply]
   refine (ConcreteCategory.congr_hom h _).trans ?_
   -- without the exclusions, `simp` would rewrite the map in `hw` before it can use `hw`
@@ -367,3 +367,22 @@ lemma groupHomologyMap_comp_groupHomologyToCoinvariants [Infinite X] [Infinite Y
 end Naturality
 
 end TauCeti.configurationComplex
+
+namespace TauCeti.groupHomology
+
+open _root_.groupHomology
+
+/-- The map on chains induced by the differential of the complex of ordered configurations sends
+`(g₀, …, gₙ) ⊗ [x]` to the alternating sum of the chains `(g₀, …, gₙ) ⊗ [∂ᵢ x]`. -/
+theorem chainsMap_configurationDifferential_homogeneousChain {k G X : Type u} [CommRing k]
+    [Group G] [MulAction G X] {m n : ℕ}
+    (g : Fin (n + 1) → G) (x : Fin (m + 1) ↪ X) (r : k) :
+    (chainsMap (MonoidHom.id G) (configurationDifferential k G X m)).f n
+        (homogeneousChain (Rep.ofMulAction k G _) g (MonoidAlgebra.single x r)) =
+      ∑ i : Fin (m + 1), (-1 : ℤ) ^ (i : ℕ) •
+        homogeneousChain (Rep.ofMulAction k G _) g
+          (MonoidAlgebra.single (configurationFace G X i x) r) := by
+  rw [chainsMap_f_homogeneousChain, configurationDifferential_single, map_sum]
+  simp only [map_zsmul, MonoidHom.coe_id, Function.id_comp]
+
+end TauCeti.groupHomology

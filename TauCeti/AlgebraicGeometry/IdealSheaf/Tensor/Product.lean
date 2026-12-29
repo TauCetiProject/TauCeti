@@ -353,6 +353,18 @@ theorem tensorSheafι_tensor (I : X.IdealSheafData) (L E : X.Modules) :
     I.tensorSheafι (L ⊗ E) = (α_ L E I.sheaf).hom ≫ L ◁ I.tensorSheafι E := by
   simp [tensorSheafι_eq_whiskerLeft_sheafιUnit]
 
+/-- If the multiplication `N ⊗ I ⟶ N` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_right (I : X.IdealSheafData) (M : X.Modules) {N : X.Modules}
+    (h : I.tensorSheafι N = 0) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [tensorSheafι_tensor, h, MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero]
+
+/-- If the multiplication `M ⊗ I ⟶ M` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_left (I : X.IdealSheafData) {M : X.Modules}
+    (h : I.tensorSheafι M = 0)
+    (N : X.Modules) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [← cancel_mono (β_ M N).hom, ← tensorSheafι_naturality,
+    tensorSheafι_tensor_eq_zero_right I N h, Limits.comp_zero, Limits.zero_comp]
+
 end SheafιUnit
 
 end

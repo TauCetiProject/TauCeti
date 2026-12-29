@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Linear
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
 import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
@@ -70,10 +69,8 @@ lemma homLinearEquiv_apply {E G : FinitelyPresentedSheaf X} (f : E ⟶ G) :
 /-- On a proper scheme over a Noetherian ring `R`, the morphisms between two coherent sheaves form a
 finitely generated `R`-module. -/
 theorem finite_hom [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))]
-    (E G : FinitelyPresentedSheaf X) : Module.Finite R (E ⟶ G) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
-  have := finite_cohomology_of_isProper R
-    ((ihom ((toModules X).obj E)).obj ((toModules X).obj G)) 0
-  exact .equiv (homLinearEquiv R E G).symm
+    (E G : FinitelyPresentedSheaf X) : Module.Finite R (E ⟶ G) :=
+  have := moduleFinite_hom_of_isProper R ((toModules X).obj E) ((toModules X).obj G)
+  .equiv ((toModules X).homLinearEquiv R E G).symm
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf

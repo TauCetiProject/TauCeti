@@ -95,7 +95,8 @@ charts whose source does not contain `x`
 * `TauCeti.BundleTest.delta`: the point mass at a point with a covector on the fibre.
 * `TauCeti.DualDensityTest I M F V`: the bundle tests with values in `V →L[ℝ] |Λ|`.
 * `TauCeti.BundleDistribution I M F V`: the distributional sections of `V`, the continuous linear
-  functionals on the tests with values in `V →L[ℝ] |Λ|`.
+  functionals on the tests with values in `V →L[ℝ] |Λ|`; `TauCeti.BundleDistribution I M F V A` are
+  the functionals with values in `A`, for instance in `ℂ`.
 
 ## References
 
@@ -942,8 +943,10 @@ abbrev DualDensityTest :=
 functionals on the bundle tests with values in the `V`-dual densities, the bundle of continuous
 linear maps from `V` to the density line `TauCeti.DensityBundle I M`. The density factor is what
 lets a section `u` of `V` act on such a test `s` without a choice of measure on `M`, through the
-integral of the density `x ↦ s x (u x)`. -/
-abbrev BundleDistribution :=
-  DualDensityTest I M F V →L_c[ℝ] ℝ
+integral of the density `x ↦ s x (u x)`. The functionals take values in a real topological vector
+space `A`, by default in `ℝ`; `TauCeti.BundleDistribution I M F V ℂ` are the complex-valued ones.
+The default value `ℝ` places `A` in the lowest universe. -/
+abbrev BundleDistribution (A : Type := ℝ) [AddCommGroup A] [Module ℝ A] [TopologicalSpace A] :=
+  DualDensityTest I M F V →L_c[ℝ] A
 
 end TauCeti

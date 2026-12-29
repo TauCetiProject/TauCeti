@@ -630,6 +630,15 @@ theorem fst_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
   obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q ζ
   simp [hk]
 
+/-- A point of the part `s > 0` of an end `p` lies in `S`, at a nonpositive height of every other
+end `q`. -/
+theorem positiveEndChart_mem_and_fst_positiveEndCoord_nonpos {p q : Puncture} (hpq : p ≠ q)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    positiveEndChart p ζ ∈ thricePuncturedSphereReal ∧
+      (positiveEndCoord q (positiveEndChart p ζ)).1 ≤ 0 :=
+  ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ,
+    fst_positiveEndCoord_nonpos_of_ne hpq (by rwa [fst_positiveEndCoord_positiveEndChart])⟩
+
 /-- The signed longitudinal coordinate `±Re ζ_q` of the end `q` at the point `φ'_q(ζ)` is
 `ζ.1`. -/
 @[simp]
@@ -919,23 +928,12 @@ theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAdd
     ContDiff ℝ n (uncurry (H q)) := by
   -- Far out on the end, `H'_q(t)` is the `dt` component of the pullback of `K` along `φ'_q`, at
   -- the height `max T₀ 1`, where the chart lands in `S`.
-  have hχ : ContDiff ℝ n fun p : ℝ × X ↦ ((max T₀ 1, p.1) : ℝ × ℝ) :=
-    contDiff_const.prodMk contDiff_fst
-  have hφ := (contDiff_positiveEndChart q n).comp hχ
-  have hdφ : ContDiff ℝ n fun p : ℝ × X ↦
-      fderiv ℝ (positiveEndChart q) (max T₀ 1, p.1) stdComplexLineImag :=
-    (((contDiff_positiveEndChart q ⊤).fderiv_right le_top).clm_apply contDiff_const).comp hχ
-  have hmem (p : ℝ × X) : (positiveEndChart q (max T₀ 1, p.1), p.2) ∈
-      thricePuncturedSphereReal ×ˢ (univ : Set X) :=
-    ⟨positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le (le_max_right _ _)),
-      mem_univ _⟩
-  have hH' : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) := by
-    convert (hdφ.fst.mul (hKs.comp_contDiff (hφ.prodMk contDiff_snd) hmem)).add
-      (hdφ.snd.mul (hKt.comp_contDiff (hφ.prodMk contDiff_snd) hmem)) using 1
-    funext ⟨t, x⟩
-    rw [uncurry_apply_pair, ← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
-      (ζ := (max T₀ 1, t)) (le_max_left _ _) x, perturbationPullback_apply]
-    rfl
+  have hH' : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
+    contDiff_uncurry_of_perturbationPullback_eq (s₀ := max T₀ 1) (contDiff_positiveEndChart q _)
+      (fun _ ↦ positiveEndChart_mem_thricePuncturedSphereReal
+        (zero_lt_one.trans_le (le_max_right _ _))) hKs hKt fun t ↦
+        funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
+          (ζ := (max T₀ 1, t)) (le_max_left _ _))
   -- Passing to the positive end chart twice gives back `H_q`.
   simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
 

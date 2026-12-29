@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.CoefficientChange
 public import TauCeti.CategoryTheory.Sites.ULift
+
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
 /-!
 # Lifting the universe of abelian group and module coefficients on the small étale site
@@ -22,6 +25,13 @@ from the small-site case
 Mathlib's `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`. The same holds
 for modules over a ring `Λ : Type u` with `ModuleCat.uliftFunctor Λ`
 (`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
+
+Lifting abelian sheaves on the small étale site from `AddCommGrpCat.{u}` to `AddCommGrpCat.{u + 1}`,
+the coefficients of big fppf cohomology, preserves injective objects
+(`Scheme.preservesInjectiveObjects_sheafCompose_smallEtaleTopology_addCommGrpCat_uliftFunctor`),
+since the small affine étale site is an essentially small cover-dense subcategory. Hence étale
+cohomology does not depend on the coefficient universe: `CategoryTheory.Sheaf.H.uliftEquiv`
+identifies `Hⁿ(X_ét, F)` with the cohomology of the universe lift of `F`.
 
 The same transport for an arbitrary functor, between categories whose sheaves on the small étale
 site are determined by their restrictions to the small affine étale site, is
@@ -68,5 +78,15 @@ instance preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor :
   GrothendieckTopology.PreservesSheafification.transport (A := ModuleCat.{u} Λ)
     (smallEtaleTopology X) (AffineEtale.topology X) (AffineEtale.Spec X)
     (ModuleCat.{max u w} Λ) _
+
+/-- Lifting abelian sheaves on the small étale site from `AddCommGrpCat.{u}` to
+`AddCommGrpCat.{u + 1}` preserves injective objects, since the small affine étale site is an
+essentially small cover-dense subcategory. Through `CategoryTheory.Sheaf.H.uliftEquiv`, étale
+cohomology therefore does not depend on the coefficient universe. -/
+instance preservesInjectiveObjects_sheafCompose_smallEtaleTopology_addCommGrpCat_uliftFunctor :
+    (sheafCompose (smallEtaleTopology X)
+      AddCommGrpCat.uliftFunctor.{u + 1, u}).PreservesInjectiveObjects :=
+  TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor.{u + 1}
+    (AffineEtale.Spec X)
 
 end AlgebraicGeometry.Scheme
