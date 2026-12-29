@@ -163,8 +163,6 @@ theorem aEquivalent_kuhnVertex (v : Fin (n + 1) → E) (x : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) :
     AEquivalent v fun t ↦ ∑ i, kuhnVertex x σ t.rev i • v i := by
   refine ⟨Fin.revPerm.trans σ, fun i ↦ ?_⟩
-  have hstep (j : Fin n) : ∑ i, kuhnStep j i • v i = v j.castSucc - v j.succ := by
-    simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
-  simp [Fin.rev_succ, Fin.rev_castSucc, add_smul, sum_add_distrib, hstep]
+  simp [Fin.rev_succ, Fin.rev_castSucc, add_smul, sum_add_distrib]
 
 end TauCeti
