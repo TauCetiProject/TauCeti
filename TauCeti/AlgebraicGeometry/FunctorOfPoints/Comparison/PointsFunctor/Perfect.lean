@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -80,6 +79,7 @@ noncomputable abbrev perfectPointsFunctor :
 variable {p R} in
 /-- A map of perfect `R`-algebras acts on the points of a scheme by precomposition with the map of
 spectra. -/
+@[simp]
 theorem perfectPointsFunctor_obj_map_apply_left {X : Over (Spec (CommRingCat.of R))}
     {A B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B) (y : ((perfectPointsFunctor p R).obj X).obj A) :
     Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ y) =
@@ -90,6 +90,7 @@ theorem perfectPointsFunctor_obj_map_apply_left {X : Over (Spec (CommRingCat.of 
 
 variable {p R} in
 /-- A morphism of schemes over `R` acts on points by postcomposition. -/
+@[simp]
 theorem perfectPointsFunctor_map_app_apply_left {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
     {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A) :
     Over.Hom.left (((perfectPointsFunctor p R).map f).app A y) = Over.Hom.left y ≫ f.left :=

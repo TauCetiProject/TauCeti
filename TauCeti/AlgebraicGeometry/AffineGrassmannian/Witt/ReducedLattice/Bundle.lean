@@ -48,7 +48,7 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
   compatible with restriction.
 * `TauCeti.AffineGrassmannian.reducedLatticeBundleSectionsEquiv_map`: the identification of the
   sections is compatible with restriction between affine opens.
-* `TauCeti.AffineGrassmannian.surjective_affineOpenLatticeToBundle`,
+* `TauCeti.AffineGrassmannian.affineOpenLatticeToBundle_surjective`,
   `TauCeti.AffineGrassmannian.ker_affineOpenLatticeToBundle`: the reduction map is surjective, with
   kernel `p Λ_U`.
 
@@ -175,7 +175,7 @@ theorem reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle (U : X.left.
 
 /-- Every section over an affine open `U` of the bundle of reductions is defined by an element of
 the lattice over `U`. -/
-theorem surjective_affineOpenLatticeToBundle (U : X.left.affineOpens) :
+theorem affineOpenLatticeToBundle_surjective (U : X.left.affineOpens) :
     Function.Surjective (affineOpenLatticeToBundle x U) := fun s ↦ by
   obtain ⟨v, hv⟩ := TensorProduct.mk_surjective (WittVector p Γ(X.left, U.val)) _ Γ(X.left, U.val)
     (WittVector.constantCoeff_surjective p) (reducedLatticeBundleSectionsEquiv x U s)

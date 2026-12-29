@@ -72,7 +72,7 @@ file does not show that the map to `Gr_{≤μ}` is proper. The valuative criteri
   injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
 * `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
   perfect rings, the map is an isomorphism over `Gr_μ`.
-* `TauCeti.AffineGrassmannian.lattice_awayNatCastBaseChange_eq_of_map_eq`: a map of perfect
+* `TauCeti.AffineGrassmannian.awayNatCastBaseChange_lattice_eq_of_map_eq`: a map of perfect
   `k`-algebras acts on the lattice of a point by base change.
 
 ## References
@@ -310,7 +310,7 @@ theorem perfectAlgebraWittDemazureResolutionToLattice_app_apply
 /-- If a map `χ : S ⟶ T` of perfect `k`-algebras with underlying ring map `ρ` sends the point `x` of
 the Demazure resolution to `y`, then the lattice of `y` is the base change of the lattice of `x`
 along `W(ρ)`. -/
-theorem lattice_awayNatCastBaseChange_eq_of_map_eq {S T : CommAlgCat.PerfectFpAlgCat.{u} p k}
+theorem awayNatCastBaseChange_lattice_eq_of_map_eq {S T : CommAlgCat.PerfectFpAlgCat.{u} p k}
     {χ : S ⟶ T} {ρ : S.obj →+* T.obj} (hρ : (χ.hom.hom : S.obj →+* T.obj) = ρ)
     {x : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) μ
       (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))}

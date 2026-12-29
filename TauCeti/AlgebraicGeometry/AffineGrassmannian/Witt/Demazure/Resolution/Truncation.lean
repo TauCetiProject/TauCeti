@@ -410,7 +410,7 @@ because the `k`-algebra structures of `T` through `S` and through `S'` agree onl
 theorem map_wittDemazureResolutionReductionFiberMap_app
     (h : (perfectAlgebraWittDemazureResolution p n _ k).map χ y = y') (l : M →ₛₗ[ρ] M')
     (hl : ∀ v, l (ψ v) =
-      ψ' (awayNatCastBaseChangeMap _ (lattice_awayNatCastBaseChange_eq_of_map_eq hρ h) v))
+      ψ' (awayNatCastBaseChangeMap _ (awayNatCastBaseChange_lattice_eq_of_map_eq hρ h) v))
     (T : PerfectFpAlgCat.{u} p S'.obj)
     (φ : (perfectRestrictScalars (algebraMap k S.obj)).obj ((perfectRestrictScalars ρ).obj T) ⟶
       (perfectRestrictScalars (algebraMap k S'.obj)).obj T)
@@ -449,7 +449,7 @@ theorem map_wittDemazureResolutionReductionFiberMap_app
   · have := congrArg (DemazureSublattice.step · i) htr
     simpa only [DemazureSublattice.step_truncate, min_eq_left hi] using this
   -- The steps after `m` correspond under `W(T) ⊗ Λ ≃ W(T) ⊗ Λ'`.
-  have hl' := lattice_awayNatCastBaseChange_eq_of_map_eq rfl h
+  have hl' := awayNatCastBaseChange_lattice_eq_of_map_eq rfl h
   let L := awayNatCastBaseChangeTrans _ (WittVector.map (algebraMap S'.obj T.obj))
     (WittVector.map_comp (p := p) (χ.hom.hom : S.obj →+* S'.obj) (algebraMap S'.obj T.obj)) hl'
   ext v

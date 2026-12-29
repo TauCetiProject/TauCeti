@@ -119,9 +119,9 @@ theorem affineOpenDemazureSublatticeToBundle_apply (U : X.left.affineOpens)
 
 /-- Every section over `U` of the bundle of reductions is defined by an element of the lattice of
 the chain over `U`. -/
-theorem surjective_affineOpenDemazureSublatticeToBundle (U : X.left.affineOpens) :
+theorem affineOpenDemazureSublatticeToBundle_surjective (U : X.left.affineOpens) :
     Function.Surjective (affineOpenDemazureSublatticeToBundle x U) :=
-  (surjective_affineOpenLatticeToBundle _ U).comp (LinearEquiv.surjective _)
+  (affineOpenLatticeToBundle_surjective _ U).comp (LinearEquiv.surjective _)
 
 /-- An element of the lattice `Λ` of the chain over `U` defines the zero section of the bundle of
 reductions exactly when it lies in `p Λ`. -/
@@ -139,7 +139,7 @@ theorem map_affineOpenDemazureSublatticeToBundle {U V : X.left.affineOpens} (h :
         (x ≫ perfectAlgebraWittDemazureResolutionToLattice p n μ k)).obj.presheaf.map
           (homOfLE h).op (affineOpenDemazureSublatticeToBundle x U v) =
       affineOpenDemazureSublatticeToBundle x V (awayNatCastBaseChangeMap _
-        (lattice_awayNatCastBaseChange_eq_of_map_eq (X.perfectSectionsAlgMap_hom_hom h)
+        (awayNatCastBaseChange_lattice_eq_of_map_eq (X.perfectSectionsAlgMap_hom_hom h)
           (map_affineOpenDemazureSublattice x h)) v) := by
   rw [affineOpenDemazureSublatticeToBundle_apply, affineOpenDemazureSublatticeToBundle_apply,
     map_affineOpenLatticeToBundle]
@@ -151,7 +151,7 @@ theorem map_affineOpenDemazureSublatticeToBundle {U V : X.left.affineOpens} (h :
 `#{j | m < μ j}` quotients of the sections over `U` of the bundle of reductions. It extends the
 chain of lattices over `U` by one step, the kernel of the quotient
 (`TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`). -/
-noncomputable abbrev reducedLatticeBundleFiberMap {μ : Fin n → ℕ} (hμ : ∀ j, μ j ≤ m + 1)
+noncomputable def reducedLatticeBundleFiberMap {μ : Fin n → ℕ} (hμ : ∀ j, μ j ≤ m + 1)
     (x : (perfectPointsFunctor p k).obj X ⟶
       perfectAlgebraWittDemazureResolution p n (fun j ↦ min (μ j) m) k) (U : X.left.affineOpens) :
     Grassmannian.perfectFunctor p Γ((reducedLatticeBundle
@@ -160,8 +160,20 @@ noncomputable abbrev reducedLatticeBundleFiberMap {μ : Fin n → ℕ} (hμ : �
       perfectRestrictScalars (algebraMap k (X.perfectSectionsAlg (p := p) U.val).obj) ⋙
         perfectAlgebraWittDemazureResolution p n μ k :=
   wittDemazureResolutionReductionFiberMap hμ (S := X.perfectSectionsAlg U.val)
-    (affineOpenDemazureSublattice x U) (surjective_affineOpenDemazureSublatticeToBundle x U)
+    (affineOpenDemazureSublattice x U) (affineOpenDemazureSublatticeToBundle_surjective x U)
     (ker_affineOpenDemazureSublatticeToBundle x U).le
+
+/-- `reducedLatticeBundleFiberMap` is the map
+`TauCeti.AffineGrassmannian.wittDemazureResolutionReductionFiberMap` for the chain over `U` and its
+reduction map to the sections of the bundle of reductions. -/
+theorem reducedLatticeBundleFiberMap_eq {μ : Fin n → ℕ} (hμ : ∀ j, μ j ≤ m + 1)
+    (x : (perfectPointsFunctor p k).obj X ⟶
+      perfectAlgebraWittDemazureResolution p n (fun j ↦ min (μ j) m) k) (U : X.left.affineOpens) :
+    reducedLatticeBundleFiberMap hμ x U =
+      wittDemazureResolutionReductionFiberMap hμ (S := X.perfectSectionsAlg U.val)
+        (affineOpenDemazureSublattice x U) (affineOpenDemazureSublatticeToBundle_surjective x U)
+        (ker_affineOpenDemazureSublatticeToBundle x U).le :=
+  (rfl)
 
 end AffineOpen
 
@@ -181,6 +193,7 @@ theorem isFiber_reducedLatticeBundleFiberMap (U : X.left.affineOpens) :
   have hU : e₀.hom.app (X.perfectSectionsAlg U.val) (affineOpenDemazureSublattice e₀.inv U) =
       U.property.fromSpecOver (R := k) :=
     (congrArg _ (affineOpenDemazureSublattice_def ..)).trans (Iso.inv_hom_id_app_apply e₀ _ _)
+  rw [reducedLatticeBundleFiberMap_eq]
   exact hU ▸ (isFiber_wittDemazureResolutionReductionFiberMap hμ _ _ _).comp_iso e₀
 
 /-- **The truncations of the Demazure tower are Grassmannian bundles.** Let all parts of `μ` be at
@@ -205,6 +218,7 @@ theorem exists_iso_grassmannianOver_reducedLatticeBundle :
     fun {U V} h T φ hφ _ _ hN ↦ ?_
   let E := (reducedLatticeBundle
     (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k)).obj
+  rw [reducedLatticeBundleFiberMap_eq, reducedLatticeBundleFiberMap_eq]
   -- By definition `X.perfectSectionsAlg U` is the ring `Γ(X, U)`.
   exact map_wittDemazureResolutionReductionFiberMap_app hμ (S := X.perfectSectionsAlg U.val)
     (S' := X.perfectSectionsAlg V.val) (y := affineOpenDemazureSublattice e₀.inv U)
