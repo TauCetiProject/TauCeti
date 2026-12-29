@@ -9,13 +9,14 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.Topology.Homotopy.SerreFibration.FundamentalGroup
 
 /-!
-# Connectivity of the total space of a Serre fibration
+# Connectivity of the total space of a Serre fibration, and of a locally trivial map
 
 Let `p : E → B` be a Serre fibration (`TauCeti.TopCat.serreFibrations`) and `F = p⁻¹(b)` a fibre.
 The exact homotopy sequence `π_k(F) → π_k(E) → π_k(B)` bounds the homotopy of the total space by
@@ -43,6 +44,14 @@ connected base has a simply connected total space, since `Sⁿ` is simply connec
 Oancea see that the sphere bundles of their Proposition 6.23 are simply connected, so that
 orientation local systems over them are trivial.
 
+The same lift computes the connectivity of the map `p` itself, with no hypothesis on the base: if
+`F` is nonempty and its homotopy groups vanish below degree `n`, then `p` is `n`-connected
+(`TauCeti.isNConnected_of_exists_trivialization`), and if `F` is nonempty and weakly contractible,
+then `p` is a weak homotopy equivalence
+(`TauCeti.isWeakHomotopyEquivalence_of_exists_trivialization`). In particular the projection of a
+fibre bundle with nonempty weakly contractible model fibre, such as a vector bundle, is a weak
+homotopy equivalence (`FiberBundle.isWeakHomotopyEquivalence_proj`).
+
 ## Main results
 
 * `TauCeti.TopCat.subsingleton_homotopyGroup_of_mem_serreFibrations`: `π_N(E, e)` is trivial when
@@ -64,11 +73,14 @@ orientation local systems over them are trivial.
 * `FiberBundle.subsingleton_homotopyGroup_totalSpace`, `FiberBundle.pathConnectedSpace_totalSpace`,
   `FiberBundle.forall_subsingleton_homotopyGroup_totalSpace`,
   `FiberBundle.simplyConnectedSpace_totalSpace`: the same for the total space of a fibre bundle.
+* `TauCeti.isNConnected_of_exists_trivialization`,
+  `TauCeti.isWeakHomotopyEquivalence_of_exists_trivialization`,
+  `FiberBundle.isWeakHomotopyEquivalence_proj`: a locally trivial map is as connected as its fibre.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Theorem 4.41.
+  Theorem 4.41 and Proposition 4.48.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, Proposition 6.23.
 -/
@@ -299,6 +311,34 @@ theorem simplyConnectedSpace_of_exists_trivialization
     HomotopyGroup.pi1EquivFundamentalGroup.symm.subsingleton
   exact simplyConnectedSpace_of_subsingleton_fundamentalGroup x
 
+/-- **A locally trivial map is as connected as its fibre.** If every point of the base of
+`p : E → B` lies in the base set of a trivialization with fibre `F`, where `F` is nonempty and
+`π_k(F)` is trivial for every `k < n` at every base point, then `p` is `n`-connected. -/
+theorem isNConnected_of_exists_trivialization {p : C(E, B)} [Nonempty F]
+    (h : ∀ b, ∃ e : Trivialization F p, b ∈ e.baseSet) {n : ℕ}
+    (hF : ∀ (x : F) k, k < n → Subsingleton (π_ k F x)) : p.IsNConnected n := by
+  -- The lift of `p` to a common universe is a Serre fibration with fibres homeomorphic to `F`.
+  have hp : (uliftHom h).hom.IsNConnected n := by
+    refine (TopCat.isNConnected_iff_of_mem_serreFibrations (mem_serreFibrations_uliftHom h) n).2
+      fun ⟨b⟩ ↦ ?_
+    obtain ⟨e, hb⟩ := h b
+    let φ := uliftHomFiberHomeomorph h hb
+    exact ⟨‹Nonempty F›.map φ.symm, fun x k hk ↦
+      have := hF (φ x) k hk
+      (HomotopyGroup.homeomorphEquiv φ x).subsingleton⟩
+  exact (Homeomorph.ulift.symm.isWeakHomotopyEquivalence.isNConnected_iff_of_comp_eq
+    Homeomorph.ulift.symm.isWeakHomotopyEquivalence (i := p) (j := (uliftHom h).hom) rfl).1 hp
+
+/-- **A locally trivial map with weakly contractible fibre is a weak homotopy equivalence.** If
+every point of the base of `p : E → B` lies in the base set of a trivialization with fibre `F`,
+where `F` is nonempty and all of its homotopy groups are trivial, then `p` is a weak homotopy
+equivalence. -/
+theorem isWeakHomotopyEquivalence_of_exists_trivialization {p : C(E, B)} [Nonempty F]
+    (h : ∀ b, ∃ e : Trivialization F p, b ∈ e.baseSet)
+    (hF : ∀ (x : F) (k : ℕ), Subsingleton (π_ k F x)) : p.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun _ ↦
+    isNConnected_of_exists_trivialization h fun x k _ ↦ hF x k
+
 end TauCeti
 
 namespace FiberBundle
@@ -337,5 +377,15 @@ connected.** For instance, for `n ≥ 2` the total space of a fibre bundle with 
 instance simplyConnectedSpace_totalSpace [SimplyConnectedSpace B] [SimplyConnectedSpace F] :
     SimplyConnectedSpace (TotalSpace F E) :=
   TauCeti.simplyConnectedSpace_of_exists_trivialization (exists_trivialization_mem_baseSet F E)
+
+variable (F E) in
+/-- **The projection of a fibre bundle with weakly contractible fibre is a weak homotopy
+equivalence.** If the model fibre `F` is nonempty and all of its homotopy groups are trivial, then
+the projection `TotalSpace F E → B` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj [Nonempty F]
+    (hF : ∀ (x : F) (k : ℕ), Subsingleton (π_ k F x)) :
+    (⟨TotalSpace.proj, continuous_proj F E⟩ : C(TotalSpace F E, B)).IsWeakHomotopyEquivalence :=
+  TauCeti.isWeakHomotopyEquivalence_of_exists_trivialization
+    (exists_trivialization_mem_baseSet F E) hF
 
 end FiberBundle

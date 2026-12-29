@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Pr
 public import TauCeti.AlgebraicTopology.Cohomology.Point
 public import TauCeti.RingTheory.MvPolynomial.RestrictDegree
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Algebra.DirectSum.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Topology.Homeomorph.Pi
 
@@ -93,6 +94,13 @@ theorem piClass_eq_of {ι : Type} (c : H K n 1) (i : ι) :
       (TopCat.singularCohomologyMap (TopCat.ofHom ⟨fun x : ι → ComplexProjectiveSpace n ↦ x i,
         continuous_apply i⟩) (2 * 1) c) :=
   TopCat.evenSingularCohomologyAlgHom_of _ c
+
+/-- Evaluation at the classes `pᵢ^* c` respects the gradings: the value of the homogeneous component
+of degree `d` of a polynomial `p` is the component in `H²ᵈ((CPⁿ)^ι; K)` of the value of `p`. -/
+theorem aeval_piClass_homogeneousComponent {ι : Type} (c : H K n 1) (p : MvPolynomial ι K)
+    (d : ℕ) :
+    aeval (piClass c) (homogeneousComponent d p) = DirectSum.of _ d (aeval (piClass c) p d) := by
+  rw [funext (piClass_eq_of c), DirectSum.aeval_of_one_homogeneousComponent]
 
 /-- **The classes `pᵢ^* c` are nilpotent**: `(pᵢ^* c) ^ (n + 1) = 0` in the even cohomology ring of
 `(CPⁿ)^ι`, since `cⁿ⁺¹ = 0` in that of `CPⁿ`. -/

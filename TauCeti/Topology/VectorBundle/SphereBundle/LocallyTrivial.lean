@@ -12,8 +12,7 @@ public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.AlgebraicTopology.Sphere.Zero
-import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
+import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -307,16 +306,12 @@ continuous on the total space and the model fibre `F` has dimension `n + 1`, the
 included, and a surjection on `πₙ`. -/
 theorem isNConnected_sphereBundleProj (hnorm : Continuous fun v : TotalSpace F E ↦ ‖v.snd‖) {n : ℕ}
     (hF : finrank ℝ F = n + 1) : (sphereBundleProj F E).IsNConnected n := by
+  -- The projection is locally trivial with fibre the unit sphere of `F`, which is
+  -- `(n - 1)`-connected.
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations
-    (TopCat.mem_serreFibrations_sphereBundleProj F E hnorm) n).2 fun b ↦ ?_
-  -- Every fibre is homeomorphic to the unit sphere of `F`, which is `(n - 1)`-connected.
-  obtain ⟨e, hb⟩ := exists_trivialization_sphereBundleProj F E hnorm b
-  let h : sphereBundleProj F E ⁻¹' {b} ≃ₜ sphere (0 : F) 1 := e.preimageSingletonHomeomorph hb
-  refine ⟨⟨h.symm ⟨_, (NormedSpace.sphere_nonempty.2 zero_le_one).some_mem⟩⟩,
-    fun x k hk ↦ ?_⟩
-  have := subsingleton_homotopyGroup_sphere_of_lt hF (N := Fin k) (by simpa using hk) (h x)
-  exact (HomotopyGroup.homeomorphEquiv h x).subsingleton
+  have : Nonempty (sphere (0 : F) 1) := ⟨⟨_, (NormedSpace.sphere_nonempty.2 zero_le_one).some_mem⟩⟩
+  exact isNConnected_of_exists_trivialization (exists_trivialization_sphereBundleProj F E hnorm)
+    fun x k hk ↦ subsingleton_homotopyGroup_sphere_of_lt hF (N := Fin k) (by simpa using hk) x
 
 variable (E) in
 /-- **An `n`-sphere bundle with `n ≥ 2` is simply connected exactly when its base is.** If the fibre
