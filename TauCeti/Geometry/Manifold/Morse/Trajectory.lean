@@ -14,17 +14,18 @@ import TauCeti.Topology.Order.Compact
 /-!
 # Convergence of prescribed forward gradient trajectories
 
-The maximal negative-gradient flow estimates also apply to any prescribed integral curve on
-`[0, ∞)`. A compact trap with finitely many critical points forces convergence to a critical point
+Let `f` be a `C²` function on a finite-dimensional Hausdorff manifold with a `C¹` Riemannian
+metric. Consider a prescribed negative-gradient solution on `[0, ∞)`. On a boundaryless
+manifold, a compact trap with finitely many critical points forces convergence to a critical point
 in that trap. In particular this applies to Morse functions, without compactness of the ambient
 manifold, and to proper bounded-below Morse functions without a separately supplied trap.
 
 If a forward curve has a cluster point `p` satisfying the square-gradient inequality
 `λ * |f y - f p| ≤ ‖grad f y‖²` locally for some `λ > 0`, then its Riemannian extended distance
-`Manifold.riemannianEDist I` to that point is bounded by `C * exp (-c * t)` for every `t ≥ 0`. This
-is the intrinsic distance of the metric on the tangent bundle, so no metric space structure on `M`
-is assumed; it induces the topology of `M` (`PseudoEMetricSpace.ofRiemannianMetric`), so it is
-continuous along the curve. The existing eventual estimate
+`Manifold.riemannianEDist I` to that point is bounded by `C * exp (-c * t)` for some `C, c > 0`
+and every `t ≥ 0`. This intrinsic distance induces the topology of the manifold
+(`PseudoEMetricSpace.ofRiemannianMetric`), so it is continuous along the curve.
+The eventual estimate
 `TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` supplies the tail
 bound, and `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient` supplies compact-trap
 convergence. Continuity on the initial compact time interval absorbs that interval into `C`.

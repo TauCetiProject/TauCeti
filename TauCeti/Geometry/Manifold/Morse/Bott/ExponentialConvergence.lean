@@ -23,8 +23,8 @@ convergence of negative gradient trajectories to nondegenerate critical points d
 them as stated. What that convergence uses is only Łojasiewicz's gradient inequality with exponent
 `1 / 2` at the limit.
 
-This file proves that inequality at every point `i s` of a Morse–Bott critical submanifold, for
-the Riemannian gradient and any continuous metric: near `i s`,
+For a `C²` embedding `i` and any continuous Riemannian metric, this file proves that near
+each point `i s` there is a constant `lam > 0` such that
 
 `lam * |f y - f (i s)| ≤ ‖grad f y‖ ^ 2`
 
@@ -36,22 +36,22 @@ carried to the gradient by
 chart the differential of `f` is bounded by a multiple of the length of its gradient.
 
 When `S` is compact and connected, `f` takes a single value on the image of `i`, and a single
-constant `lam` works on a whole neighbourhood of the image
+constant `lam > 0` works on a whole neighbourhood of the image
 (`IsNondegenerateCriticalSubmanifold.exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet`).
 
-Consequently a negative gradient trajectory with a cluster point on a Morse–Bott critical
-submanifold converges to it exponentially fast in the Riemannian distance
+Now assume `M` is Hausdorff, `f` is `C²` and the metric is `C¹`. A maximal negative gradient
+trajectory with a cluster point `i s` converges to that point exponentially fast in the
+Riemannian distance
 (`exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` in the same namespace), by
 the decay theorem `TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`
-for limits at which the Łojasiewicz inequality holds. This exponential decay at both ends of a
-trajectory between two critical components is what makes its two limits well-behaved endpoints,
-as needed for the source and target maps of spaces of trajectories between critical components of
-a Morse–Bott function.
+for cluster points satisfying the square-gradient inequality. Exponential decay at the two
+ends of a trajectory between critical components is used in the study of source and target
+maps for Morse–Bott trajectories.
 
 For a Morse–Bott function, presented by a family `i a : S a → M` of critical submanifolds
 (`TauCeti.IsMorseBottFamily`), the inequality therefore holds near every critical point. The
-critical points are not isolated, so for a merely smooth function a trapped trajectory need not
-converge; here it does, by Łojasiewicz's theorem
+critical points need not be isolated. Even so, each trajectory trapped in a compact set in
+forward time converges by Łojasiewicz's theorem
 (`TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`), which needs the inequality
 only at a cluster point. So if `f` is proper and bounded below, every forward negative gradient
 trajectory converges exponentially fast to a point `i a s` of one of the critical submanifolds, and
@@ -70,7 +70,8 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 * `exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet`: the same with one constant on a
   neighbourhood of a compact connected Morse–Bott critical submanifold.
 * `exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`: a trajectory of
-  `-grad f` with a cluster point on the submanifold converges to it exponentially fast.
+  `-grad f` with cluster point `i s` has distance to `i s` at most `C * exp (-μ * t)` for
+  some `C, μ > 0` and all sufficiently large `t`.
 
 In the namespace `TauCeti.IsMorseBottFamily`:
 

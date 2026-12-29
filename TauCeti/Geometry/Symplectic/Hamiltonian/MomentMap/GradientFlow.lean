@@ -22,10 +22,11 @@ import TauCeti.Topology.Compactness.Compact
 Let a compact commutative Lie group `G`, such as a torus, act smoothly on a finite-dimensional
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ : M → 𝔤*`, and
 let `T : 𝔤* → V` be a linear map into a real inner product space, for instance an isometry for an
-inner product on `𝔤*`. Equip `M` with a Riemannian metric, and let `f = ‖T ∘ μ‖²`. This file
-proves that the negative gradient flow of `f` converges, with a bound on the length of its tails,
-and that the stable stratum of each compact set of critical points on one level of `f` strong
-deformation retracts onto it.
+inner product on `𝔤*`. Equip `M` with a Riemannian metric, and let `f = ‖T ∘ μ‖²`. For a `C¹`
+metric we bound the tails of maximal negative gradient trajectories with a cluster point in
+a compact subset of a level of `f`. When `M` is compact, every trajectory converges and the
+stable stratum of each compact set of critical points on one level of `f` strong deformation
+retracts onto that set.
 
 Near every point `x₀`, the function `f` satisfies Łojasiewicz's gradient inequality with exponent
 `3 / 4` in the preferred chart at `x₀`
@@ -33,7 +34,7 @@ Near every point `x₀`, the function `f` satisfies Łojasiewicz's gradient ineq
 Near `x₀` the differential of `f` read in that chart is bounded by a multiple of the Riemannian
 length of the gradient, so the inequality holds for the gradient:
 
-`c |f x - f x₀| ^ (3 / 4) ≤ ‖grad f x‖` for `x` near `x₀`
+`c |f x - f x₀| ^ (3 / 4) ≤ ‖grad f x‖` for some `c > 0` and all `x` near `x₀`
 
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_mul_abs_sub_rpow_le_norm_mgradient`), for any continuous
 Riemannian metric. On a compact set `K` on which `f` takes a single value `b`, such as a compact
@@ -53,12 +54,11 @@ any point is defined for all positive time and stays in the compact manifold `M`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_tendsto_maximalIntegralCurve_neg_mgradient`), by
 Łojasiewicz's convergence theorem
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`). The critical
-points of `f` are in general not isolated, and the Morse–Bott inequality with exponent `1 / 2`
-fails, so neither the convergence theorem for isolated critical points nor the exponential rate
-of a Morse–Bott function applies.
+points of `f` need not be isolated, and the Morse–Bott inequality with exponent `1 / 2`
+can fail, so this argument gives no general exponential rate.
 
-For a uniform tail estimate, only a compact subset `C` of a level `f⁻¹(b)` is needed, even on a
-noncompact manifold. There is one constant `c > 0` such that every trajectory `γ` with a cluster
+For a `C¹` metric the tail estimate needs only a compact subset `C` of a level `f⁻¹(b)`, even
+on a noncompact manifold. There is a `c > 0` such that every maximal trajectory `γ` with a cluster
 point `p ∈ C` has, for large `t`, tail length and distance to `p` after time `t` at most
 
 `4 (f (γ t) - b) ^ (1 / 4) / c`
@@ -67,16 +67,19 @@ point `p ∈ C` has, for large `t`, tail length and distance to `p` after time `
 `TauCeti.SmoothTwoForm.IsMomentMap`).
 This is Łojasiewicz's bound `(f (γ t) - b) ^ (1 - θ) / (c (1 - θ))` for `θ = 3 / 4`
 (`TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
-of the inequality near `C`. In particular one can take `C = f⁻¹(b)` if the level set is compact.
+of the inequality near `C`. The starting time can depend on the trajectory. If its maximal
+interval misses a nonnegative time, `γ` eventually equals its initial point, which must then be
+`p`, so both sides vanish. One can take `C = f⁻¹(b)` if the level set is compact.
 
 At a critical point `q` near `x₀` the inequality reads `c |f q - f x₀| ^ (3 / 4) ≤ 0`, so `f` is
 locally constant on its critical set, hence constant on every connected component of it
 (`norm_apply_sq_eq_of_isPreconnected`).
 
-Let `C` be a compact set on which `f` is constant, such as a compact connected component of the
-critical set of `f` on which `f` is constant. Its **stable stratum** is the set of points whose
-trajectory converges into `C` (`TauCeti.negGradientStableSet`). Since the Łojasiewicz inequality
-holds near `C`, the results on Łojasiewicz critical sets of
+For the stable strata, assume again that `M` is compact and the metric is `C¹`. Let `C` be a
+compact set on which `f` takes the value `b`, such as a connected component of the critical set.
+Its **stable stratum** consists of points whose trajectory converges into `C`
+(`TauCeti.negGradientStableSet`). Since the Łojasiewicz inequality holds near `C`, the
+results on Łojasiewicz critical sets of
 `TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction` apply. Trajectories that start close
 enough to `C`, with `f ≥ b` along them, stay in any given neighbourhood of `C`
 (`eventually_nhdsSet_forall_maximalIntegralCurve_mem`). The trajectories converge to their
@@ -86,7 +89,9 @@ deformation retracts onto `C` (`exists_strong_deformation_retraction_negGradient
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`. The flow estimates
+use a `C¹` metric. Convergence from every starting point and the deformation retraction assume
+`M` compact. The tail estimate only requires a compact subset of a level.
 
 * `exists_mul_abs_sub_rpow_le_norm_mgradient`: Łojasiewicz's inequality with exponent `3 / 4` for
   the Riemannian gradient of `‖T ∘ μ‖²`, near every point.
@@ -95,16 +100,17 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `exists_tendsto_maximalIntegralCurve_neg_mgradient`: on a compact manifold, every negative
   gradient trajectory of `‖T ∘ μ‖²` converges to a critical point.
 * `exists_forall_eventually_pathELength_le_and_riemannianEDist_le`: for trajectories with a
-  cluster point in a compact subset of a level set, one constant `c` gives the uniform tail
-  bound `4 (f (γ t) - b) ^ (1 / 4) / c`.
+  cluster point in a compact subset of the level `f = b`, one constant `c > 0` gives the tail
+  bound `4 (f (γ t) - b) ^ (1 / 4) / c` for all sufficiently large `t` along each trajectory.
+  The starting time may depend on the trajectory.
 * `norm_apply_sq_eq_of_isPreconnected`: `‖T ∘ μ‖²` is constant on each connected component of its
   critical set.
-* `eventually_nhdsSet_forall_maximalIntegralCurve_mem`: trapping neighbourhoods of a compact set
-  on which `‖T ∘ μ‖²` is constant.
+* `eventually_nhdsSet_forall_maximalIntegralCurve_mem`: on compact `M`, trapping near a compact
+  subset of `f = b` for forward trajectories along which `f ≥ b`.
 * `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt` and
-  `eventually_forall_riemannianEDist_lt`: on the stable stratum of a compact set `C` on which
-  `‖T ∘ μ‖²` is constant, the trajectories converge to their limits locally uniformly, and
-  uniformly on compact subsets.
+  `eventually_forall_riemannianEDist_lt`: for compact `M` and a compact set `C` on which
+  `‖T ∘ μ‖²` is constant, the trajectories converge to their limits locally uniformly on the
+  stable stratum of `C`, and uniformly on its compact subsets.
 * `continuousOn_limUnder_negGradientStableSet`: the limit map is continuous on the stable stratum.
 * `exists_strong_deformation_retraction_negGradientStableSet`: the stable stratum of a compact set
   of critical points on which `‖T ∘ μ‖²` is constant strong deformation retracts onto it.
@@ -233,7 +239,7 @@ metric. Suppose `f = ‖T ∘ μ‖²` takes the value `b` on a compact set `C`,
 level set. If a maximal negative-gradient trajectory `γ` has a cluster point `p ∈ C`, then for
 all large `t` both the length of every piece of `γ` starting at time `t` and the Riemannian
 distance from `γ t` to `p` are at most `4 (f (γ t) - b) ^ (1 / 4) / c`. One constant `c > 0`
-works for all such trajectories. -/
+works for all such trajectories. The starting time may depend on the trajectory. -/
 theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
     ∃ c > 0, ∀ x, ∀ p ∈ C,
       MapClusterPt p atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) →

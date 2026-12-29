@@ -24,10 +24,10 @@ import TauCeti.Topology.Order.Monotone.Convergence
 Let `f` be a `C²` function on a finite-dimensional Hausdorff manifold `M` carrying a `C¹`
 Riemannian metric, and let `γ` be the maximal integral curve of the negative gradient `-grad f`
 through a point `x`. Neither `M` nor the sublevels of `f` need be compact, and the metric need not
-be complete. Along `γ` the function `f` decreases with derivative `-‖grad f‖²`
-(`TauCeti.hasDerivAt_comp_maximalIntegralCurve_neg_mgradient`); this is the energy dissipation
-identity, whose integrated form identifies the total energy `∫ ‖grad f (γ t)‖² dt` with the drop
-of `f` (`TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`).
+be complete. On the maximal interval, `f` decreases along `γ` with derivative `-‖grad f‖²`
+(`TauCeti.hasDerivAt_comp_maximalIntegralCurve_neg_mgradient`). If this interval contains
+`[0, ∞)` and `f (γ t)` tends to `c`, the integral of `‖grad f (γ t)‖²` over `(0, ∞)` equals
+`f x - c` (`TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`).
 
 Suppose that `M` is boundaryless and the forward trajectory of `x` stays in a compact set `K`.
 Then it exists for all positive time, every cluster point of `γ t` as `t → ∞` is a critical point of
@@ -53,19 +53,19 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.contMDiffOn_maximalIntegralCurve_neg_mgradient`: a negative gradient trajectory is
   `C²` on its interval of definition, including on manifolds with boundary.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
-  gradient trajectory is `-grad f`.
+  gradient trajectory is `-grad f` on its maximal interval.
 * `TauCeti.maximalIntegralCurve_neg_mgradient_neg`: a global negative gradient trajectory of `f`
   run backwards is the negative gradient trajectory of `-f`.
 * `TauCeti.maximalIntegralCurve_neg_mgradient_neg_of_nonpos`: the same for negative times, when
   the trajectory of `f` is only defined for all positive time.
 * `TauCeti.hasDerivAt_comp_maximalIntegralCurve_neg_mgradient` and
   `TauCeti.antitoneOn_comp_maximalIntegralCurve_neg_mgradient`: energy dissipation and
-  monotonicity along a negative gradient trajectory.
-* `TauCeti.energy_maximalIntegralCurve_neg_mgradient`: over a bounded time interval the energy
-  `½ ∫ ‖γ'‖²` of a negative gradient trajectory is half the drop of `f`.
+  monotonicity on the maximal interval of a negative gradient trajectory.
+* `TauCeti.energy_maximalIntegralCurve_neg_mgradient`: between two times in the maximal
+  interval, the signed integral `½ ∫ ‖γ'‖²` equals half the drop of `f`.
 * `TauCeti.integrableOn_Ioi_norm_mgradient_sq_maximalIntegralCurve` and
-  `TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`: the energy of a forward
-  trajectory along which `f` has a limit is finite, and equals the drop of `f`.
+  `TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`: if `γ` exists for every
+  `t ≥ 0` and `f (γ t) → c`, the squared speed is integrable on `(0, ∞)` with integral `f x - c`.
 * `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: a flow orbit solving the negative
   gradient equation is the maximal trajectory if `f` is C² along that orbit.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
@@ -73,21 +73,21 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
   trajectory converging to a critical point exists for all positive time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
-  `TauCeti.tendsto_comp_maximalIntegralCurve_neg_mgradient`: along a forward trajectory, `f` stays
-  above and tends to its value at any ω-limit point.
-* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient`: a trapped forward trajectory
-  exists for all positive time.
+  `TauCeti.tendsto_comp_maximalIntegralCurve_neg_mgradient`: if `γ` exists for every `t ≥ 0` and
+  has a cluster point `p` as `t → ∞`, then `f (γ t) ≥ f p` for `t ≥ 0` and `f (γ t) → f p`.
+* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient`: on a boundaryless manifold,
+  a forward trajectory trapped in a compact set exists for all nonnegative times.
 * `TauCeti.mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient`: the ω-limit
-  points of a trapped forward trajectory are critical.
-* `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient`: a trapped forward trajectory
-  converges to a critical point when only finitely many critical points lie in the trap.
+  points of such a trapped forward trajectory are critical.
+* `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient`: under the same hypotheses the
+  trajectory converges to a critical point if the trap has only finitely many critical points.
 * `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative
   gradient trajectory of a proper Morse function bounded below on a boundaryless manifold
   converges to a critical point.
 * `ContMDiffAt.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point
   is constant.
-* `TauCeti.negGradientStableSet`: the stable set of a set `C`, the points whose trajectory
-  converges to a point of `C`; `TauCeti.limUnder_mem_of_mem_negGradientStableSet` and
+* `TauCeti.negGradientStableSet`: the points whose trajectory exists for all `t ≥ 0` and
+  converges to a point of `C`. The results `TauCeti.limUnder_mem_of_mem_negGradientStableSet` and
   `TauCeti.tendsto_limUnder_of_mem_negGradientStableSet` describe the limit of such a trajectory,
   and `TauCeti.subset_negGradientStableSet` shows that a set of critical points lies in its own
   stable set; `TauCeti.mem_negGradientStableSet_of_tendsto` places a point in the stable set of
@@ -95,9 +95,10 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   disjoint sets are disjoint
   (`TauCeti.disjoint_negGradientStableSet`).
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient_of_mem_closure_negGradientStableSet` and
-  `TauCeti.le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet`: if `f ≥ b` on `C`, then
-  `f ≥ b` along the forward trajectories through the closure of the stable set of `C` and at their
-  ω-limit points.
+  `TauCeti.le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet`: on a boundaryless
+  manifold, if `f ≥ b` on `C`, then `f ≥ b` at every nonnegative time in the maximal interval
+  of each trajectory starting in the closure of the stable set of `C`. If the trajectory exists
+  for all nonnegative times, the bound holds also at its ω-limit points.
 
 ## References
 
