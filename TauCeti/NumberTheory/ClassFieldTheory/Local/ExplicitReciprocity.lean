@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
-import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.Unramified.Completion.AlgebraicClosure
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.RingTheory.FormalGroup.LubinTate.Character.ChangeOfUniformizer
@@ -24,7 +23,8 @@ the Lubin–Tate module of `f` as `[u⁻¹]_f`. In terms of the Lubin–Tate cha
 
 The local Artin map `Art : Kˣ → G_K^ab` is normalized to send uniformizers to arithmetic Frobenius
 lifts. For `K = ℚ_[p]` and `f = (1 + X) ^ p - 1` the law is the formula
-`TauCeti.ClassFieldTheory.localCyclotomicCharacter_artinMap_padic` for the cyclotomic character.
+`TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_padic` for the cyclotomic
+character.
 
 The proof compares two uniformizers `π` and `ϖ = v π`. A Frobenius lift `σ` satisfies
 `χ_ϖ(σ) = v χ_π(σ)`, because the two Lubin–Tate modules become isomorphic over the integers of the

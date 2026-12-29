@@ -47,6 +47,8 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
   carry multiplication by `a` to multiplication by `b`.
 * `AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top`: `x ↦ x - T x` is bijective on a complete
   module when the additive map `T` raises the adic filtration.
+* `RingHom.bijective_id_sub_mul_of_mem`: over an `I`-adically complete ring, `x ↦ x - b φ(x)` is
+  bijective for `b ∈ I` and an endomorphism `φ` which preserves `I`.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -206,6 +208,18 @@ theorem AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top {R M : Type*} [CommRin
     intro y
     obtain ⟨x, -, hx⟩ := h (by simp : y ∈ _)
     exact ⟨x, by simpa using hx⟩
+
+/-- **Semilinear equations over a complete ring.** Let `R` be `I`-adically complete, let `φ` be an
+endomorphism of `R` with `φ(I) ⊆ I`, and let `b ∈ I`. Then the equation `x - b φ(x) = y` has a
+unique solution `x` for every `y`. -/
+theorem RingHom.bijective_id_sub_mul_of_mem {R : Type*} [CommRing R] {I : Ideal R}
+    [IsAdicComplete I R] {φ : R →+* R} (hφ : I ≤ I.comap φ) {b : R} (hb : b ∈ I) :
+    Function.Bijective fun x ↦ x - b * φ x := by
+  refine ((AddMonoidHom.mulLeft b).comp φ.toAddMonoidHom).bijective_id_sub_of_mem_pow_smul_top
+    (I := I) fun n x hx ↦ ?_
+  rw [smul_eq_mul, Ideal.mul_top] at hx ⊢
+  rw [pow_succ']
+  exact Ideal.mul_mem_mul hb (((Ideal.pow_right_mono hφ n).trans (Ideal.le_comap_pow φ n)) hx)
 
 namespace IsLocalRing
 

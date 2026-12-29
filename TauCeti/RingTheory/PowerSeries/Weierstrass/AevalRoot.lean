@@ -142,8 +142,9 @@ theorem aevalRoot_congr {g' : A[X]} (H' : g'.IsDistinguishedAt I) {s' : B} (hs' 
 
 /-- **Semilinear functoriality.** Let `σ : B →+* B'` lie over `φ : A →+* A'`. Then `σ` sends the
 value of `ψ` at a root `s` of `g` to the value at `σ s` of the series `ψ^φ` obtained by applying `φ`
-to the coefficients. Here `σ s` is a root of some distinguished polynomial `g'` over `A'`, for
-instance of the image of `g`. -/
+to the coefficients. The evaluation at `σ s` needs a polynomial `g'` over `A'` which is
+distinguished at an ideal `I'` for which `A'` is complete, and which has `σ s` as a root. If
+`φ(I) ⊆ I'`, one may take for `g'` the image of `g` under `φ`. -/
 theorem map_aevalRoot_of_comp_eq {A' B' : Type*} [CommRing A'] [CommRing B'] [Algebra A' B']
     {φ : A →+* A'} {σ : B →+* B'} (hσ : σ.comp (algebraMap A B) = (algebraMap A' B').comp φ)
     {g' : A'[X]} {I' : Ideal A'} (H' : g'.IsDistinguishedAt I') [IsAdicComplete I' A']

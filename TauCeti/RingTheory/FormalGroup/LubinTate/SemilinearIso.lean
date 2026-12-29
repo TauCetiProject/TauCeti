@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
-import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -55,12 +53,6 @@ section BaseChange
 
 variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A]
 
-/-- An `O`-algebra endomorphism fixes the coefficients of a series defined over `O`. -/
-private theorem map_map_algebraMap (φ : A →ₐ[O] A) (h : PowerSeries O) :
-    (h.map (algebraMap O A)).map (φ : A →+* A) = h.map (algebraMap O A) := by
-  ext n
-  simp
-
 variable [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f : PowerSeries O} (φ : A →ₐ[O] A)
 
 /-- The base change to `A` of the Lubin–Tate group law of `f` solves the semilinear interpolation
@@ -74,10 +66,7 @@ private theorem isSemilinearLubinTateInterpolant_map_formalGroup
   rw [FormalGroupHom.map_toPowerSeries, hf.formalModule_act_uniformizer] at h
   refine IsLubinTateInterpolant.semilinear ⟨FormalGroup.zero_constantCoeff _,
     Fin.forall_fin_two.mpr ⟨FormalGroup.lin_coeff_X _, FormalGroup.lin_coeff_Y _⟩, h⟩ ?_
-  rw [FormalGroup.map_toPowerSeries, MvPowerSeries.map_map]
-  congr 2
-  ext x
-  simp
+  rw [FormalGroup.map_toPowerSeries, MvPowerSeries.map_map, φ.comp_algebraMap]
 
 /-- The base change to `A` of `[a]_f` solves the semilinear interpolation problem for `f` and `f`
 with linear form `a X`. -/
@@ -88,7 +77,7 @@ private theorem isSemilinearLubinTateInterpolant_map_act
       (((hf.formalModule hπ).act a).toPowerSeries.map (algebraMap O A)) := by
   have h₀ := (((hf.formalModule hπ).act a).map (algebraMap O A)).zero_constantCoeff
   rw [FormalGroupHom.map_toPowerSeries] at h₀
-  refine IsLubinTateInterpolant.semilinear ⟨h₀, fun _ ↦ ?_, ?_⟩ (map_map_algebraMap φ _)
+  refine IsLubinTateInterpolant.semilinear ⟨h₀, fun _ ↦ ?_, ?_⟩ (PowerSeries.map_map_algebraMap φ _)
   · exact (PowerSeries.coeff_map _ _ _).trans
       (by rw [FormalModule.coeff_one_act, Algebra.algebraMap_self, RingHom.id_apply])
   · have h := congrArg (fun u ↦ (FormalGroupHom.map u (algebraMap O A)).toPowerSeries)
@@ -111,14 +100,13 @@ private theorem existsUnique_isSemilinearLubinTateInterpolant_map
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
     (hA : Irreducible (algebraMap O A π))
     (hφ : ∀ x, residue A (φ x) = residue A x ^ Nat.card (ResidueField O)) {v : Oˣ}
-    (hv : ϖ = v * π) {w : A} (hw : φ w = algebraMap O A v * w) {σ : Type*} [Finite σ] (a : σ → O) :
+    (hv : ϖ = v * π) {w : A} (hw : φ w = algebraMap O A v * w) {σ : Type*} (a : σ → O) :
     ∃! H : MvPowerSeries σ A, IsSemilinearLubinTateInterpolant (φ : A →+* A)
       (g.map (algebraMap O A)) (f.map (algebraMap O A)) (fun i ↦ algebraMap O A (a i) * w) H := by
   -- write `q = p ^ n`, and transfer the Lubin–Tate conditions to `A`
   have := hf.finite_residueField
   have := Fintype.ofFinite (ResidueField O)
-  obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
-  obtain ⟨n, hp, hq⟩ := FiniteField.card (ResidueField O) p
+  obtain ⟨p, _, n, hp, hq⟩ := FiniteField.card' (ResidueField O)
   rw [← Nat.card_eq_fintype_card] at hq
   have : IsLocalHom (algebraMap O A) :=
     TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map _ hπ hA.not_isUnit
@@ -161,7 +149,7 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
     rw [PowerSeries.constantCoeff_map, hf.constantCoeff_eq_zero, map_zero]
   have hg₀ : PowerSeries.constantCoeff (g.map (algebraMap O A)) = 0 := by
     rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
-  have huniq {σ : Type} [Finite σ] {a : σ → O} {H G : MvPowerSeries σ A}
+  have huniq {σ : Type} {a : σ → O} {H G : MvPowerSeries σ A}
       (hH : IsSemilinearLubinTateInterpolant (φ : A →+* A) (g.map (algebraMap O A))
         (f.map (algebraMap O A)) (fun i ↦ algebraMap O A (a i) * w) H)
       (hG : IsSemilinearLubinTateInterpolant (φ : A →+* A) (g.map (algebraMap O A))
@@ -194,7 +182,9 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
   have hmap : PowerSeries.map (φ : A →+* A) θ = PowerSeries.subst
       (((hf.formalModule hπ).act v).toPowerSeries.map (algebraMap O A)) θ :=
     huniq (σ := Unit) (a := fun _ ↦ v) (H := MvPowerSeries.map (φ : A →+* A) θ)
-      (by simpa [hw] using hθ.map (map_map_algebraMap φ g) (map_map_algebraMap φ f) hf₀)
+      (by
+        simpa [hw] using hθ.map (PowerSeries.map_map_algebraMap φ g)
+          (PowerSeries.map_map_algebraMap φ f) hf₀)
       (by simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ hf₀ fun _ ↦
         isSemilinearLubinTateInterpolant_map_act φ hf hπ v)
   let θ' : FormalGroupHom ((hf.formalGroup hπ).map (algebraMap O A))

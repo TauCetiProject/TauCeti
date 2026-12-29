@@ -105,6 +105,7 @@ theorem aeval_iterate_comp (p q : R[X]) (n : ℕ) (a : A) :
 
 /-- The iterates of `p` and of its base change to an algebra `S` have the same values in an
 algebra over `S`. -/
+@[simp]
 theorem aeval_iterate_comp_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S A]
     [IsScalarTower R S A] (p : R[X]) (n : ℕ) (a : A) :
     aeval a ((p.map (algebraMap R S)).comp^[n] X) = aeval a (p.comp^[n] X) := by

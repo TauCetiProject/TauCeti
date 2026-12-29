@@ -52,6 +52,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
+* `PowerSeries.map_map_algebraMap`: extending the coefficients to an `A`-algebra `S` and then
+  mapping along `S →ₐ[A] T` is extending them to `T`.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -308,6 +310,13 @@ theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
   AlgHom.ext fun p => by
     simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
       RingHom.comp_apply]
+
+/-- A series over `A` with coefficients extended to an `A`-algebra `S` and then mapped along an
+`A`-algebra homomorphism `S →ₐ[A] T` is the same series with coefficients extended to `T`. -/
+@[simp]
+theorem map_map_algebraMap (f : S →ₐ[A] T) (φ : A⟦X⟧) :
+    map (f : S →+* T) (map (algebraMap A S) φ) = map (algebraMap A T) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, f.comp_algebraMap]
 
 end AlgHom
 

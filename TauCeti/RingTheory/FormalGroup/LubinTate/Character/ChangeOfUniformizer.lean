@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Character.Basic
-import TauCeti.Algebra.Polynomial.IterateComp
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.FormalGroup.LubinTate.SemilinearIso
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Lubin–Tate characters of different uniformizers
@@ -25,7 +22,9 @@ residue field, and let `σ` be an automorphism of a domain over `A` which acts o
 that `φ(w) = v w` for a unit `w` of `A`. By
 `TauCeti.IsLubinTateSeries.exists_formalGroupIso_map_eq_subst_act` there is an isomorphism
 `θ : F_f ≅ F_g` of Lubin–Tate modules over `A` with `θ^φ = θ ∘ [v]_f`. It carries torsion points to
-torsion points of the same exact level, and on a torsion point `t` of `F_f`, with `c = χ_π(σ)`,
+torsion points of the same exact level
+(`TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`), and on a torsion point `t` of
+`F_f`, with `c = χ_π(σ)`,
 
 `σ(θ(t)) = θ^φ(σ(t)) = θ([v]_f([c]_f(t))) = [v c]_g(θ(t))`.
 
@@ -46,48 +45,6 @@ public section
 open Polynomial IsLocalRing
 
 namespace TauCeti.IsLubinTatePolynomial
-
-/-- Let `P` be a Lubin–Tate polynomial and `Q` a polynomial over `A`, let `φ` be an endomorphism of
-`A` fixing their coefficients, and let `θ` be a series with `θ(0) = 0` and invertible linear
-coefficient such that `Q(θ) = θ^φ(P)`. Then a torsion point `t` for `P` is a root of the `k`-th
-iterate of `P` exactly when `θ(t)` is a root of the `k`-th iterate of `Q`. -/
-private theorem aeval_aevalRoot_iterate_eq_zero_iff {A B : Type*} [CommRing A] [IsLocalRing A]
-    [IsAdicComplete (maximalIdeal A) A] [CommRing B] [Algebra A B] {φ : A →+* A} {c : A} {q : ℕ}
-    {P Q : A[X]} (hP : IsLubinTatePolynomial c q P) (hPφ : P.map φ = P) (hQφ : Q.map φ = Q)
-    (k : ℕ) {θ : PowerSeries A}
-    (hθ₀ : PowerSeries.constantCoeff θ = 0) (hθ₁ : IsUnit (PowerSeries.coeff 1 θ))
-    (hθ : (Q : PowerSeries A).subst θ = (θ.map φ).subst (P : PowerSeries A)) {m : ℕ} {t : B}
-    (ht : aeval t (P.comp^[m] X) = 0) :
-    aeval ((hP.isDistinguishedAt_iterate m).aevalRoot ht θ) (Q.comp^[k] X) = 0 ↔
-      aeval t (P.comp^[k] X) = 0 := by
-  induction k generalizing θ t with
-  | zero =>
-    simpa using ((hP.isDistinguishedAt_iterate m).associated_aevalRoot ht hθ₀ hθ₁).eq_zero_iff.symm
-  | succ k ih =>
-    have H := hP.isDistinguishedAt_iterate m
-    have hP₀ := hP.isLubinTateSeries.hasSubst
-    have hsucc (R : A[X]) (s : B) (j : ℕ) :
-        aeval s (R.comp^[j + 1] X) = aeval (aeval s R) (R.comp^[j] X) := by
-      rw [Function.iterate_succ_apply, comp_X, aeval_iterate_comp]
-    have hφθ₀ : PowerSeries.constantCoeff (θ.map φ) = 0 := by
-      rw [PowerSeries.constantCoeff_map, hθ₀, map_zero]
-    -- `Q(θ(t)) = θ^φ(P(t))`, and `θ^φ` satisfies the same hypotheses as `θ`
-    have ht' : aeval (H.aevalRoot ht (P : PowerSeries A)) (P.comp^[m] X) = 0 := by
-      rw [H.aevalRoot_coe, ← hsucc]
-      exact hP.aeval_iterate_eq_zero_of_le m.le_succ ht
-    rw [hsucc, hsucc,
-      H.aeval_aevalRoot ht Q (.of_constantCoeff_zero' hθ₀), hθ, H.aevalRoot_subst ht H hP₀ ht',
-      ih (θ := θ.map φ) hφθ₀
-        (by simpa using hθ₁.map φ) ?_ ht', H.aevalRoot_coe]
-    have h := congrArg (PowerSeries.map φ) hθ
-    -- `PowerSeries.map` is `MvPowerSeries.map` on the unit index type.
-    have hl : (PowerSeries.map φ) ((Q : PowerSeries A).subst θ) =
-        ((Q : PowerSeries A).map φ).subst (θ.map φ) :=
-      PowerSeries.map_subst (.of_constantCoeff_zero' hθ₀) _
-    have hr : (PowerSeries.map φ) ((θ.map φ).subst (P : PowerSeries A)) =
-        ((θ.map φ).map φ).subst ((P : PowerSeries A).map φ) :=
-      PowerSeries.map_subst hP₀ _
-    rwa [hl, hr, ← polynomial_map_coe, ← polynomial_map_coe, hPφ, hQφ] at h
 
 variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CommRing A]
   [Algebra O A] {π ϖ : O} {f g : O[X]}
@@ -188,8 +145,7 @@ theorem character_eq_mul_character (hπ : Irreducible π)
       IsLubinTateSeries.formalModule_act_uniformizer] at h
     simpa only [polynomial_map_coe] using h.symm
   have hfix (h : O[X]) : (h.map (algebraMap O A)).map (φ : A →+* A) = h.map (algebraMap O A) := by
-    ext
-    simp
+    rw [Polynomial.map_map, φ.comp_algebraMap]
   rw [Units.ext_iff, Units.val_mul]
   refine (IsHausdorff.eq_iff_smodEq (I := maximalIdeal O)).mpr fun m ↦ SModEq.sub_mem.mpr ?_
   rw [smul_eq_mul, Ideal.mul_top]
@@ -198,7 +154,8 @@ theorem character_eq_mul_character (hπ : Irreducible π)
   obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
   have htA := (aeval_iterate_comp_map_algebraMap (S := A) f (m + 1) t).trans ht
   have hlevel (k : ℕ) := aeval_aevalRoot_iterate_eq_zero_iff (hf.map (algebraMap O A) rfl)
-    (hfix f) (hfix g) k hθ₀ (hθ₁ ▸ w.isUnit) hθfg htA
+    (hfix f) (hfix g) w.isUnit
+    (isSemilinearLubinTateInterpolant_unit_iff.mpr ⟨hθ₀, hθ₁, hθfg⟩) k htA
   simp only [aeval_iterate_comp_map_algebraMap] at hlevel
   have hs := (hlevel _).mpr ht
   exact (character_sub_mem_iff hϖ hg hL' σ hs ((hlevel m).not.mpr ht') _).mpr <|

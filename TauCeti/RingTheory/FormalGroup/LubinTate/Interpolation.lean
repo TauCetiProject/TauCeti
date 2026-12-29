@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Defs
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
@@ -19,6 +17,7 @@ import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.MvPowerSeries.Cotangent
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -43,7 +42,8 @@ Lubin–Tate series `f` and `g` for the same `π` and `a₁, …, aₙ ∈ O`, t
 
 and it is also the only such series with coefficients in the fraction field of `O`. In arity one
 this gives the homomorphisms `[a]_(f, g)` between Lubin–Tate formal groups, and in arity two, with
-linear part `X + Y` and `f = g`, the Lubin–Tate formal group law itself.
+linear part `X + Y` and `f = g`, the Lubin–Tate formal group law itself. The argument works for any
+set of variables, finite or not.
 
 The series is built degree by degree. If `H` solves the equation below degree `r ≥ 2`, then
 modifying `H` by a homogeneous `Δ` of degree `r` changes the degree-`r` part of
@@ -107,6 +107,8 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
 * `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
   uniqueness in semilinear interpolation over a complete discrete valuation ring.
+* `TauCeti.isSemilinearLubinTateInterpolant_unit_iff`: the one-variable semilinear problem in terms
+  of univariate power series.
 
 ## References
 
@@ -279,7 +281,7 @@ variable {σ R : Type*} [CommRing R]
 private def defect (φ : R →+* R) (f g : R⟦X⟧) (H : MvPowerSeries σ R) : MvPowerSeries σ R :=
   f.subst H - (H.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i)
 
-variable [Finite σ] {φ : R →+* R}
+variable {φ : R →+* R}
 
 /-- **The variation of the defect.** If `H` and `H'` have zero constant coefficient, then in each
 degree `m` at most the order of `H' - H`, the defect changes by `c x - dᵐ φ(x)` when the coefficient
@@ -295,10 +297,10 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
   have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order
     (he.trans (MvPowerSeries.le_order_map φ)) hg₀
-  simp only [toMvPowerSeries_eq_subst] at hg
-  rw [map_sub (MvPowerSeries.map φ), MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀),
+  rw [map_sub (MvPowerSeries.map φ), MvPowerSeries.subst_sub (.toMvPowerSeries hg₀),
     ← map_sub (MvPowerSeries.map φ), Algebra.algebraMap_self, RingHom.id_apply,
     MvPowerSeries.coeff_map] at hg
+  simp only [toMvPowerSeries_eq_subst] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf
   rw [defect, defect, sub_sub_sub_comm, map_sub, hf, hg]
 
@@ -355,25 +357,25 @@ theorem eq_of_lubinTate_functional_equation {π : R}
       rw [sub_mul, sub_eq_zero, ← hf, hx, hf, hg, RingHom.id_apply])
     hg₀ hH₀ hH'₀ hlin (by simpa using hH) (by simpa using hH')
 
-/-- The linear series `∑ aᵢ Xᵢ` solves the functional equation below degree two, when `f` and
-`g` have zero constant coefficient and linear coefficients `c` and `d` with `c aᵢ = d φ(aᵢ)`. -/
+/-- A series with zero constant coefficient and linear part `∑ aᵢ Xᵢ` exists and solves the
+functional equation below degree two, when `f` and `g` have zero constant coefficient and linear
+coefficients `c` and `d` with `c aᵢ = d φ(aᵢ)`. -/
 private theorem exists_two_le_order_defect {f g : R⟦X⟧} (hf₀ : constantCoeff f = 0)
     (hg₀ : constantCoeff g = 0) {a : σ → R} (ha : ∀ i, coeff 1 f * a i = coeff 1 g * φ (a i)) :
     ∃ L : MvPowerSeries σ R, MvPowerSeries.constantCoeff L = 0 ∧
       (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) L = a i) ∧
       2 ≤ (defect φ f g L).order := by
-  classical
-  have := Fintype.ofFinite σ
-  let L : MvPowerSeries σ R := ∑ i, MvPowerSeries.C (a i) * MvPowerSeries.X i
-  have hL₀ : MvPowerSeries.constantCoeff L = 0 := by simp [L]
+  obtain ⟨z, hz⟩ := cotangentCoeff_surjective a
+  obtain ⟨⟨L, hL⟩, rfl⟩ := Ideal.toCotangent_surjective _ z
+  have hL₀ : MvPowerSeries.constantCoeff L = 0 := RingHom.mem_ker.mp hL
   have hL₁ (i : σ) : MvPowerSeries.coeff (Finsupp.single i 1) L = a i := by
-    simp [L, MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff]
+    rw [← hz, cotangentCoeff_toCotangent]
   refine ⟨L, hL₀, hL₁, MvPowerSeries.nat_le_order (n := 2) fun e he ↦ ?_⟩
   -- compare with the zero series, whose defect vanishes
   have hdef0 : defect φ f g (0 : MvPowerSeries σ R) = 0 := by
-    rw [defect, subst_def, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero hf₀,
-      map_zero, ← MvPowerSeries.coe_substAlgHom (PowerSeries.hasSubst_subst_X hg₀), map_zero,
-      sub_zero]
+    simp_rw [defect, ← toMvPowerSeries_eq_subst]
+    rw [subst_def, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero hf₀,
+      map_zero, ← MvPowerSeries.coe_substAlgHom (.toMvPowerSeries hg₀), map_zero, sub_zero]
   have hle : (e.degree : ℕ∞) ≤ (L - 0).order := by
     rw [sub_zero]
     exact (MvPowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr hL₀).trans'
@@ -429,16 +431,17 @@ private theorem map_residue_defect (hφ : ∀ x, residue O (φ x) = residue O x 
   have hp : p ≠ 0 := expChar_ne_zero (ResidueField O) p
   have hHs : HasSubst H := .of_constantCoeff_zero hH
   have hHs' : HasSubst (MvPowerSeries.map (residue O) H) := .of_constantCoeff_zero (by simp [hH])
-  have hG (i : σ) : MvPowerSeries.map (residue O) (g.subst (MvPowerSeries.X i)) =
+  have hG (i : σ) : MvPowerSeries.map (residue O) (g.toMvPowerSeries i) =
       MvPowerSeries.X i ^ p ^ n := by
-    rw [PowerSeries.map_subst (.X i), hg.map_residue, MvPowerSeries.map_X, subst_pow (.X i),
-      subst_X (.X i)]
+    rw [toMvPowerSeries_eq_subst, PowerSeries.map_subst (.X i), hg.map_residue,
+      MvPowerSeries.map_X, subst_pow (.X i), subst_X (.X i)]
   have hHφ : (H.map φ).map (residue O) =
       (H.map (residue O)).map (iterateFrobenius (ResidueField O) p n) := by
     ext e
     simp [hφ, iterateFrobenius_def]
-  rw [defect, map_sub, PowerSeries.map_subst hHs, hf.map_residue, subst_pow hHs', subst_X hHs',
-    MvPowerSeries.map_subst (PowerSeries.hasSubst_subst_X hg.constantCoeff_eq_zero), hHφ]
+  simp_rw [defect, ← toMvPowerSeries_eq_subst]
+  rw [map_sub, PowerSeries.map_subst hHs, hf.map_residue, subst_pow hHs', subst_X hHs',
+    MvPowerSeries.map_subst (.toMvPowerSeries hg.constantCoeff_eq_zero), hHφ]
   simp_rw [hG]
   rw [← MvPowerSeries.map_iterateFrobenius_expand p hp, MvPowerSeries.map_expand,
     MvPowerSeries.expand, MvPowerSeries.coe_substAlgHom, sub_self]
@@ -526,69 +529,15 @@ private theorem exists_defect_eq_zero (hc : maximalIdeal O = Ideal.span {c})
 
 end Existence
 
-/-- Over a complete discrete valuation ring with uniformizer `c`, let `d` be in the maximal ideal
-and let `φ` preserve the maximal ideal. Then `d ^ (k + 2) = c b` for an element `b` such that
-`x ↦ x - b φ(x)` is bijective. So the equation `c x - d ^ (k + 2) φ(x) = c y` has a unique solution
-`x` for every `y`. -/
-private theorem bijective_sub_pow_mul_map {A : Type*} [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A] [IsAdicComplete (maximalIdeal A) A] {φ : A →+* A}
-    (hφ : maximalIdeal A ≤ (maximalIdeal A).comap φ) {c d : A} (hc : Irreducible c)
-    (hd : d ∈ maximalIdeal A) (k : ℕ) :
-    ∃ b, c * b = d ^ (k + 2) ∧ Function.Bijective fun x ↦ x - b * φ x := by
-  obtain ⟨e, rfl⟩ : c ∣ d := by rwa [← Ideal.mem_span_singleton, ← hc.maximalIdeal_eq]
-  refine ⟨e * (c * e) ^ (k + 1), by ring, ?_⟩
-  refine ((AddMonoidHom.mulLeft (e * (c * e) ^ (k + 1))).comp
-    φ.toAddMonoidHom).bijective_id_sub_of_mem_pow_smul_top (I := maximalIdeal A) fun r x hx ↦ ?_
-  rw [smul_eq_mul, Ideal.mul_top] at hx ⊢
-  have hb : e * (c * e) ^ (k + 1) ∈ maximalIdeal A :=
-    Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hd _ k.succ_pos)
-  rw [pow_succ']
-  exact Ideal.mul_mem_mul hb (((Ideal.pow_right_mono hφ r).trans (Ideal.le_comap_pow φ r)) hx)
-
-/-- Existence and uniqueness in semilinear Lubin–Tate interpolation, see
-`TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`. -/
-private theorem existsUnique_semilinear_functional_equation {A : Type*} [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A] [IsAdicComplete (maximalIdeal A) A] {p n : ℕ}
-    [ExpChar (ResidueField A) p] {φ : A →+* A}
-    (hφ : ∀ x, residue A (φ x) = residue A x ^ p ^ n) {c d : A} (hc : Irreducible c)
-    {f g : A⟦X⟧} (hf : IsLubinTateSeries c (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g)
-    {a : σ → A} (ha : ∀ i, c * a i = d * φ (a i)) :
-    ∃! H : MvPowerSeries σ A, MvPowerSeries.constantCoeff H = 0 ∧
-      (∀ i, MvPowerSeries.coeff (Finsupp.single i 1) H = a i) ∧
-      f.subst H = (H.map φ).subst fun i ↦ g.subst (MvPowerSeries.X i) := by
-  have hd : d ∈ maximalIdeal A := by
-    -- `c` and `d` have the same reduction, the linear coefficient of `X ^ p ^ n`
-    have h := congrArg (coeff 1) (hf.map_residue.trans hg.map_residue.symm)
-    rw [coeff_map, coeff_map, hf.coeff_one, hg.coeff_one] at h
-    rw [← residue_eq_zero_iff, ← h, residue_eq_zero_iff]
-    exact (mem_maximalIdeal c).mpr hc.not_isUnit
-  have hφm : maximalIdeal A ≤ (maximalIdeal A).comap φ := fun x hx ↦ by
-    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).mpr hx,
-      zero_pow hf.exponent_ne_zero]
-  have hb := bijective_sub_pow_mul_map hφm hc hd
-  obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero hc.maximalIdeal_eq hφ hf hg
-    (fun k y ↦ by
-      obtain ⟨b, hb, hbij⟩ := hb k
-      obtain ⟨x, hx⟩ := hbij.surjective y
-      exact ⟨x, by rw [← hb, ← hx]; ring⟩) ha
-  rw [defect, sub_eq_zero] at hH
-  refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H' ⟨h₀, h₁, h⟩ ↦ ?_⟩
-  refine eq_of_lubinTate_semilinear_functional_equation (fun r hr x hx ↦ ?_)
-    hg.constantCoeff_eq_zero h₀ hH₀ (fun i ↦ (h₁ i).trans (hH₁ i).symm) h hH
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
-  obtain ⟨b, hb, hbij⟩ := hb k
-  rw [hf.coeff_one, hg.coeff_one, ← hb, mul_assoc] at hx
-  exact hbij.injective (by simpa [sub_eq_zero] using mul_left_cancel₀ hc.ne_zero hx)
-
 /-- **Lubin–Tate interpolation** (LT65, Lemma 1 and the remarks after it). Let `O` be a discrete
 valuation ring with finite residue field of cardinality `q`, `π` a uniformizer, `f` and `g`
-Lubin–Tate series for `π` and `q`, and `K` a fraction field of `O`. For every finite family
-`(aᵢ)` in `O` there is a unique `H ∈ O⟦Xᵢ⟧` with zero constant term and linear part `∑ aᵢ Xᵢ`
-such that `f(H) = H(g(X₁), g(X₂), …)`, and every series over `K` with zero constant term, the same
-linear part and the same functional equation for the images of `f` and `g` is the image of `H`.
+Lubin–Tate series for `π` and `q`, and `K` a fraction field of `O`. For every family `(aᵢ)` in `O`,
+finite or not, there is a unique `H ∈ O⟦Xᵢ⟧` with zero constant term and linear part `∑ aᵢ Xᵢ` such
+that `f(H) = H(g(X₁), g(X₂), …)`, and every series over `K` with zero constant term, the same linear
+part and the same functional equation for the images of `f` and `g` is the image of `H`.
 -/
 theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
-    [IsDiscreteValuationRing O] [Finite (ResidueField O)] {π : O} (hπ : Irreducible π)
+    [IsDiscreteValuationRing O] {π : O} (hπ : Irreducible π)
     {f g : O⟦X⟧} (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
     (K : Type*) [Field K] [Algebra O K] [IsFractionRing O K] (a : σ → O) :
@@ -605,9 +554,9 @@ theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
           H'.subst (fun i ↦ (g.map (algebraMap O K)).subst (MvPowerSeries.X i)) →
         H' = MvPowerSeries.map (algebraMap O K) H := by
   have hπm := (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ
+  have := hf.finite_residueField
   have := Fintype.ofFinite (ResidueField O)
-  obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
-  obtain ⟨n, hp, hq⟩ := FiniteField.card (ResidueField O) p
+  obtain ⟨p, _, n, hp, hq⟩ := FiniteField.card' (ResidueField O)
   have := ExpChar.prime (R := ResidueField O) hp
   rw [← Nat.card_eq_fintype_card] at hq
   -- the identity of `O` lifts the `q`-power map of the residue field, and `π - πʳ` is `π` times a
@@ -639,9 +588,11 @@ theorem exists_lubinTate_interpolation {O : Type*} [CommRing O] [IsDomain O]
       (MvPowerSeries.map (algebraMap O K) H).subst
         fun i ↦ (g.map (algebraMap O K)).subst (MvPowerSeries.X i) := by
     have hmap := congrArg (MvPowerSeries.map (algebraMap O K)) hH
+    simp only [← toMvPowerSeries_eq_subst] at hmap
     rw [PowerSeries.map_subst (.of_constantCoeff_zero hH₀),
-      MvPowerSeries.map_subst (PowerSeries.hasSubst_subst_X hg₀)] at hmap
-    simpa only [PowerSeries.map_subst (.X _), MvPowerSeries.map_X] using hmap
+      MvPowerSeries.map_subst (.toMvPowerSeries hg₀)] at hmap
+    simpa only [toMvPowerSeries_eq_subst, PowerSeries.map_subst (.X _), MvPowerSeries.map_X]
+      using hmap
   refine eq_of_lubinTate_functional_equation (π := algebraMap O K π) (fun r hr ↦ ?_)
     (by rw [coeff_map, hf.coeff_one])
     (by rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
@@ -696,6 +647,18 @@ theorem isSemilinearLubinTateInterpolant_id_iff {f g : O⟦X⟧} {a : σ → O} 
     IsSemilinearLubinTateInterpolant (.id O) f g a H ↔ IsLubinTateInterpolant f g a H :=
   ⟨fun h ↦ ⟨h.constantCoeff_eq_zero, h.coeff_single, by simpa using h.subst_eq⟩,
     fun h ↦ ⟨h.constantCoeff_eq_zero, h.coeff_single, by simpa using h.subst_eq⟩⟩
+
+/-- In one variable, the semilinear interpolation problem is the equation `f(u) = u^φ(g)` for a
+series `u` with zero constant term and linear coefficient `a`. -/
+theorem isSemilinearLubinTateInterpolant_unit_iff {φ : O →+* O} {f g : O⟦X⟧} {a : O} {u : O⟦X⟧} :
+    IsSemilinearLubinTateInterpolant φ f g (fun _ : Unit ↦ a) u ↔
+      constantCoeff u = 0 ∧ coeff 1 u = a ∧ f.subst u = (u.map φ).subst g := by
+  have h : (u.map φ).subst g =
+      (MvPowerSeries.map φ u).subst fun i : Unit ↦ g.toMvPowerSeries i := by
+    simp only [toMvPowerSeries_unit, map_eq_mvPowerSeries_map, subst_def]
+  rw [h]
+  exact ⟨fun H ↦ ⟨H.constantCoeff_eq_zero, H.coeff_single (), H.subst_eq⟩,
+    fun H ↦ ⟨H.1, fun _ ↦ H.2.1, H.2.2⟩⟩
 
 namespace IsSemilinearLubinTateInterpolant
 
@@ -789,26 +752,51 @@ variable [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O⟦X⟧}
 /-- **Semilinear Lubin–Tate interpolation** (LT65, §2, Lemma 2). Let `O` be a complete discrete
 valuation ring, `φ` an endomorphism of `O` which lifts the `p ^ n`-power Frobenius of the residue
 field, and `f` and `g` Lubin–Tate series with exponent `p ^ n` for a uniformizer `π` and an element
-`d`. If `π aᵢ = d φ(aᵢ)` for a finite family `(aᵢ)` in `O`, then the semilinear interpolation
+`d`. If `π aᵢ = d φ(aᵢ)` for a family `(aᵢ)` in `O`, then the semilinear interpolation
 problem for `f`, `g` and `a` has exactly one solution. The condition on the `aᵢ` is the functional
 equation in degree one. -/
-theorem IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant [Finite σ]
+theorem IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant
     [IsAdicComplete (maximalIdeal O) O] {p n : ℕ} [ExpChar (ResidueField O) p] {φ : O →+* O}
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ n) (hπ : Irreducible π) {d : O}
     (hf : IsLubinTateSeries π (p ^ n) f) (hg : IsLubinTateSeries d (p ^ n) g) {a : σ → O}
     (ha : ∀ i, π * a i = d * φ (a i)) : ∃! H, IsSemilinearLubinTateInterpolant φ f g a H := by
-  obtain ⟨H, h, hu⟩ := existsUnique_semilinear_functional_equation hφ hπ hf hg ha
-  simp only [← toMvPowerSeries_eq_subst] at h hu
-  exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦
-    hu G ⟨hG.constantCoeff_eq_zero, hG.coeff_single, hG.subst_eq⟩⟩
+  have hφm : maximalIdeal O ≤ (maximalIdeal O).comap φ := fun x hx ↦ by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).mpr hx,
+      zero_pow hf.exponent_ne_zero]
+  obtain ⟨e, rfl⟩ : π ∣ d := by
+    -- `π` and `d` have the same reduction, the linear coefficient of `X ^ p ^ n`
+    have h := congrArg (coeff 1) (hf.map_residue.trans hg.map_residue.symm)
+    rw [coeff_map, coeff_map, hf.coeff_one, hg.coeff_one] at h
+    rw [← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq, ← residue_eq_zero_iff, ← h,
+      residue_eq_zero_iff]
+    exact (mem_maximalIdeal π).mpr hπ.not_isUnit
+  -- `d ^ (k + 2) = π b` with `b` in the maximal ideal, so `x ↦ x - b φ(x)` is bijective
+  have hb (k : ℕ) : Function.Bijective fun x ↦ x - e * (π * e) ^ (k + 1) * φ x :=
+    RingHom.bijective_id_sub_mul_of_mem hφm <| Ideal.mul_mem_left _ _ <|
+      Ideal.pow_mem_of_mem _ (Ideal.mul_mem_right _ _ ((mem_maximalIdeal π).mpr hπ.not_isUnit)) _
+        k.succ_pos
+  obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero hπ.maximalIdeal_eq hφ hf hg
+    (fun k y ↦ (hb k).surjective y |>.imp fun x hx ↦ by rw [← hx]; ring) ha
+  rw [defect, sub_eq_zero] at hH
+  simp only [← toMvPowerSeries_eq_subst] at hH
+  refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H' h' ↦ ?_⟩
+  refine eq_of_lubinTate_semilinear_functional_equation (φ := φ) (f := f) (fun r hr x hx ↦ ?_)
+    hg.constantCoeff_eq_zero h'.constantCoeff_eq_zero hH₀
+    (fun i ↦ (h'.coeff_single i).trans (hH₁ i).symm)
+    (by simpa only [toMvPowerSeries_eq_subst] using h'.subst_eq)
+    (by simpa only [toMvPowerSeries_eq_subst] using hH)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  rw [hf.coeff_one, hg.coeff_one] at hx
+  refine (hb k).injective (mul_left_cancel₀ hπ.ne_zero ?_)
+  simp only [map_zero, mul_zero, sub_zero]
+  linear_combination hx
 
 /-- The interpolation problem for two Lubin–Tate series for a uniformizer has exactly one
 solution. -/
-theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant [Finite σ]
+theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     ∃! H, IsLubinTateInterpolant f g a H := by
-  have := hf.finite_residueField
   obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hg (FractionRing O) a
   simp only [← toMvPowerSeries_eq_subst] at h hu
   exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦
@@ -816,22 +804,20 @@ theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant [Finite σ]
 
 /-- The solution of the interpolation problem for two Lubin–Tate series `f` and `g` for a
 uniformizer and the linear form `a`. -/
-def IsLubinTateSeries.interpolant [Finite σ]
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
+def IsLubinTateSeries.interpolant (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     MvPowerSeries σ O :=
   (hf.existsUnique_isLubinTateInterpolant hg hπ a).choose
 
 /-- `TauCeti.IsLubinTateSeries.interpolant` solves the interpolation problem. -/
-theorem IsLubinTateSeries.isLubinTateInterpolant_interpolant [Finite σ]
+theorem IsLubinTateSeries.isLubinTateInterpolant_interpolant
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     IsLubinTateInterpolant f g a (hf.interpolant hg hπ a) :=
   (hf.existsUnique_isLubinTateInterpolant hg hπ a).choose_spec.1
 
 /-- Two solutions of the interpolation problem for Lubin–Tate series for a uniformizer agree. -/
-theorem IsLubinTateInterpolant.unique [Finite σ]
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
+theorem IsLubinTateInterpolant.unique (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) {a : σ → O}
     {H G : MvPowerSeries σ O} (hH : IsLubinTateInterpolant f g a H)
     (hG : IsLubinTateInterpolant f g a G) : H = G :=
