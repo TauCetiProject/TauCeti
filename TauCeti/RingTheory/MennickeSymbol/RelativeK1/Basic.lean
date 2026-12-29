@@ -28,7 +28,8 @@ extends to a homomorphism `C_I →* SK₁(A, I)` from the universal Mennicke gro
 If `A` has Bass stable range at most two, surjective stability makes `SL₂(A, I) →* SK₁(A, I)`
 surjective, so **every element of `SK₁(A, I)` is a single symbol `[b/a]`** and `C_I →* SK₁(A, I)`
 is surjective. This applies to Dedekind domains, and to any commutative ring in which every nonzero
-prime ideal is maximal.
+prime ideal is maximal. Since `K₁(A, A) →* K₁(A)` is an isomorphism, it also follows, in stable
+range two, that the absolute group `SK₁(A)` is trivial if `C_A` is.
 
 ## Main definitions
 
@@ -52,6 +53,8 @@ prime ideal is maximal.
   of `SK₁(A, I)` is a symbol, and `C_I →* SK₁(A, I)` is surjective.
 * `TauCeti.specialIdealAlgebraicK1.mennickeSymbol_surjective_of_dimensionLEOne`: the case of a
   ring in which every nonzero prime ideal is maximal, such as a Dedekind domain.
+* `TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top`: in stable range two,
+  `SK₁(A) = 1` if the universal Mennicke group of the unit ideal is trivial.
 
 ## References
 
@@ -214,6 +217,18 @@ theorem ofMennickeGroup_surjective (hA : HasStableRangeLE A 2) :
 theorem mennickeSymbol_surjective_of_dimensionLEOne [Ring.DimensionLEOne A] :
     Function.Surjective (mennickeSymbol I) :=
   mennickeSymbol_surjective (hasStableRangeLE_two_of_dimensionLEOne A)
+
+/-- **`SK₁(A)` vanishes when the universal Mennicke group of the unit ideal is trivial**, for a
+commutative ring `A` of Bass stable range at most two: the homomorphism `K₁(A, A) →* K₁(A)` is
+surjective, and `C_A` surjects onto `SK₁(A, A)`. -/
+theorem _root_.TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top
+    (hA : HasStableRangeLE A 2) [Subsingleton (MennickeGroup (⊤ : Ideal A))] :
+    specialAlgebraicK1 A = ⊥ := by
+  have := (ofMennickeGroup_surjective (I := ⊤) hA).subsingleton
+  rw [show (⊤ : Ideal A).toTwoSided = ⊤ by ext; simp] at this
+  rw [← Subgroup.map_comap_eq_self_of_surjective idealAlgebraicK1.toAlgebraicK1_bijective_top.2
+    (specialAlgebraicK1 A), comap_toAlgebraicK1_specialAlgebraicK1,
+    (specialIdealAlgebraicK1 _).eq_bot_of_subsingleton, Subgroup.map_bot]
 
 end specialIdealAlgebraicK1
 

@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Measure.Sigma
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The grand canonical ensemble of hard spheres
@@ -52,7 +53,8 @@ every `f` and without σ-finiteness.
 
 * `TauCeti.HardSphere.one_add_le_partitionFunction`, `TauCeti.HardSphere.partitionFunction_le_exp`:
   the bounds for the partition function. It is nonincreasing in the diameter
-  (`TauCeti.HardSphere.antitone_partitionFunction`).
+  (`TauCeti.HardSphere.antitone_partitionFunction`), and the upper bound is its value for `ε ≤ 0`
+  (`TauCeti.HardSphere.partitionFunction_of_nonpos`).
 * `TauCeti.HardSphere.isProbabilityMeasure_grandCanonical`: the ensemble is a probability measure.
 * `TauCeti.HardSphere.measurePreserving_relabel_grandCanonical`: it is exchangeable.
 * `TauCeti.HardSphere.grandCanonical_image_sigmaMk`,
@@ -146,6 +148,7 @@ theorem one_add_le_partitionFunction (ε : ℝ) (μ : ℝ≥0) (f : X × V → �
   exact sum_le_tsum _
 
 /-- The partition function is not `0`. -/
+@[simp]
 theorem partitionFunction_ne_zero (ε : ℝ) (μ : ℝ≥0) (f : X × V → ℝ≥0∞) :
     partitionFunction ε μ f ≠ 0 :=
   (zero_lt_one.trans_le (le_self_add.trans (one_add_le_partitionFunction ε μ f))).ne'
@@ -162,16 +165,22 @@ section SigmaFinite
 
 variable [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)]
 
+/-- **The partition function of the ideal gas** is `exp (μ ∫ f)`, for a density `f` with a finite
+integral and `ε ≤ 0`. -/
+theorem partitionFunction_of_nonpos (hf : AEMeasurable f) (hfi : ∫⁻ z, f z ≠ ∞) (hε : ε ≤ 0)
+    (μ : ℝ≥0) :
+    partitionFunction ε μ f = ENNReal.ofReal (Real.exp (μ * (∫⁻ z, f z).toReal)) := by
+  rw [partitionFunction_def, ← ENNReal.tsum_ofReal_pow_div_factorial (by positivity)]
+  refine tsum_congr fun N ↦ ?_
+  rw [setLIntegral_hardCoreSet_prod_of_nonpos hf hε, ENNReal.ofReal_mul μ.coe_nonneg,
+    ENNReal.ofReal_toReal hfi, ENNReal.ofReal_coe_nnreal, mul_pow, ENNReal.mul_div_right_comm]
+
 /-- The partition function is at most `exp (μ ∫ f)`, its value for the ideal gas, for a density `f`
 with a finite integral. -/
 theorem partitionFunction_le_exp (hf : AEMeasurable f) (hfi : ∫⁻ z, f z ≠ ∞) (ε : ℝ) (μ : ℝ≥0) :
     partitionFunction ε μ f ≤ ENNReal.ofReal (Real.exp (μ * (∫⁻ z, f z).toReal)) := by
-  rw [partitionFunction_def, ← ENNReal.tsum_ofReal_pow_div_factorial (by positivity)]
-  gcongr with N
-  rw [ENNReal.ofReal_mul μ.coe_nonneg, ENNReal.ofReal_toReal hfi, ENNReal.ofReal_coe_nnreal,
-    mul_pow, ENNReal.mul_div_right_comm]
-  gcongr
-  exact setLIntegral_hardCoreSet_prod_le hf ε N
+  exact (antitone_partitionFunction μ f (min_le_left ε 0)).trans_eq
+    (partitionFunction_of_nonpos hf hfi (min_le_right ε 0) μ)
 
 /-- The partition function is finite for a density `f` with a finite integral. -/
 theorem partitionFunction_ne_top (hf : AEMeasurable f) (hfi : ∫⁻ z, f z ≠ ∞) (ε : ℝ) (μ : ℝ≥0) :
@@ -192,6 +201,7 @@ end SigmaFinite
 /-! ### The density -/
 
 /-- The density vanishes off the hard-core set. -/
+@[simp]
 theorem grandCanonicalDensity_of_notMem {N : ℕ} {Z : Fin N → X × V} (hZ : Z ∉ hardCoreSet ε N) :
     grandCanonicalDensity ε μ f N Z = 0 := by
   rw [grandCanonicalDensity_def, indicator_of_notMem hZ, ENNReal.zero_div]
@@ -287,7 +297,8 @@ theorem grandCanonical_eq_dirac [SigmaFinite (volume : Measure X)]
     simp [grandCanonicalDensity_def, h0]
 
 /-- The mass of the event that there are `N` particles and their configuration is in the measurable
-set `A`. It is a probability when the partition function is finite. -/
+set `A`. It is a probability when the partition function is finite and all the hard-core sets are
+measurable, as in `TauCeti.HardSphere.isProbabilityMeasure_grandCanonical_of_ne_top`. -/
 theorem grandCanonical_image_sigmaMk (ε : ℝ) (μ : ℝ≥0) (f : X × V → ℝ≥0∞) {N : ℕ}
     {A : Set (Fin N → X × V)} (hA : MeasurableSet A) :
     grandCanonical ε μ f (Sigma.mk N '' A) =
@@ -416,12 +427,11 @@ theorem integrable_fst_pow_grandCanonical (hf : AEMeasurable f) (ε : ℝ) (μ :
     simp only [HasFiniteIntegral, h, lintegral_pow_fst_grandCanonical]
     exact ENNReal.div_lt_top (partitionFunction_ne_top hf hfi ε _)
       (partitionFunction_ne_zero ε μ f)
-  refine (hr.const_mul (k ! : ℝ)).mono' (hm (g := fun N ↦ (N : ℝ) ^ k)).aestronglyMeasurable
-    (.of_forall fun p ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  have := Real.pow_div_factorial_le_exp (p.1 : ℝ) p.1.cast_nonneg k
-  rw [div_le_iff₀' (by positivity)] at this
-  rwa [← mul_one (p.1 : ℝ), Real.exp_natCast_mul, mul_one] at this
+  by_contra h
+  refine TauCeti.not_integrable_exp_mul_of_not_integrable_pow k
+    (.of_forall fun p ↦ p.1.cast_nonneg) h one_pos (hr.congr (.of_forall fun p ↦ ?_))
+  change Real.exp 1 ^ p.1 = _
+  rw [← Real.exp_natCast_mul, mul_comm]
 
 end Measurable
 

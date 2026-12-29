@@ -24,6 +24,10 @@ a continuous map from a quasi-sober space is the image of a component-generic po
 open set contains all the component-generic points. In a `T₀` space, so does every dense set which
 is locally finite near them (`Dense.genericPoints_subset_of_locallyFinite`).
 
+In a Noetherian quasi-sober space, the union of the closures of the points of a set `s` is closed
+as soon as every point outside `s` has a neighbourhood containing none of its specializations in
+`s` (`TauCeti.exists_mem_specializes_of_mem_closure`).
+
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
 points, and a nowhere dense subset contains no component-generic point
@@ -163,6 +167,28 @@ theorem IsClosed.exists_maximal_specializes {X : Type*} [TopologicalSpace X] [Qu
   refine ⟨z, z.property, hzx, fun y hy hyz ↦ ?_⟩
   exact congrArg Subtype.val ((TauCeti.mem_genericPoints_iff.mp hz) ⟨y, hy⟩
     ((subtype_specializes_iff _ _).mpr hyz))
+
+/-- **Closures in Noetherian spaces consisting of specializations.** Let `s` be a subset of a
+Noetherian quasi-sober space such that every point `η ∉ s` has a neighbourhood containing no
+specialization of `η` in `s`. Then every point of the closure of `s` is a specialization of a point
+of `s`, so that the union of the closures of the points of `s` is closed. -/
+theorem TauCeti.exists_mem_specializes_of_mem_closure
+    {X : Type*} [TopologicalSpace X] [TopologicalSpace.NoetherianSpace X] [QuasiSober X] {s : Set X}
+    (h : ∀ η ∉ s, ∃ U : Set X, IsOpen U ∧ η ∈ U ∧ ∀ y ∈ s, η ⤳ y → y ∉ U) {x : X}
+    (hx : x ∈ closure s) : ∃ y ∈ s, y ⤳ x := by
+  obtain ⟨z, hz, hzx⟩ := isClosed_closure.exists_genericPoint_specializes hx
+  refine ⟨z, by_contra fun hzs ↦ ?_, hzx⟩
+  obtain ⟨U, hU, hzU, hsU⟩ := h z hzs
+  -- Near `z`, the closure of `s` consists of specializations of `z`.
+  obtain ⟨_, ⟨V, hV, rfl⟩, hne, hVz⟩ :=
+    TopologicalSpace.NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
+      (closure {z}) hz
+  have hzV : (z : X) ∈ V :=
+    (isGenericPoint_closure.mem_open_set_iff (hV.preimage continuous_subtypeVal)).mpr
+      (hne.mono (subset_inter hVz subset_rfl))
+  obtain ⟨y, ⟨hyU, hyV⟩, hys⟩ := mem_closure_iff.mp z.property (U ∩ V) (hU.inter hV) ⟨hzU, hzV⟩
+  have hzy : z ⤳ ⟨y, subset_closure hys⟩ := specializes_iff_mem_closure.mpr (hVz hyV)
+  exact hsU y hys (hzy.map continuous_subtypeVal) hyU
 
 /-- In a Noetherian space, a dense open set contains the generic point of every irreducible
 component. -/

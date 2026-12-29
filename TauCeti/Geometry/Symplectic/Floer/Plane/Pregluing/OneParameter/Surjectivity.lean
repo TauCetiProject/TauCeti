@@ -65,8 +65,8 @@ In the namespace `TauCeti.Floer.PSSPlane`:
   uniqueness property of the gluing theorem, Floer planes converging to the broken one with
   parameters `R_k` are eventually `w_{R'_k} + ξ_{R'_k}`, with `R'_k - R_k → 0`.
 * `exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValue_of_regular`: for a
-  regular rigid `u` and a regular `v` of index one, there is a one-parameter family `w_R + ξ_R` of
-  Floer planes that eventually contains every such sequence.
+  regular rigid `u` and a regular `v` of index one, there is a continuous one-parameter family
+  `w_R + ξ_R` of Floer planes that eventually contains every such sequence.
 
 ## References
 
@@ -233,6 +233,7 @@ one-dimensional kernel. Let `z₀` be a point and `m` a functional with `m (∂s
 
 Then there are a constant `C'` and sections `ξ_R ∈ W^{1,p}(ℂ)` with the following properties.
 
+* For large `R`, `ξ_R` depends continuously on `R` in `W^{1,p}(ℂ)`.
 * For every large `R`, `ξ_R` satisfies the end constraint of `m` at `z₀`, `‖ξ_R‖ ≤ C' e^{-κ R}`,
   and `w_R + ξ_R`, with `w_R = preglueEnd x u v R`, is of class `C^ℓ` and solves the Floer
   equation on the plane.
@@ -310,6 +311,7 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
     (hj : MemLp (StripSobolev.jet fun z ↦ fderiv ℝ v z (1, 0)) p StripSobolev.stripMeasure)
     {z₀ : ℝ × ℝ} {m : V →L[ℝ] ℝ} (hm : m (fderiv ℝ v z₀ (1, 0)) ≠ 0) :
     ∃ (C' : ℝ) (ξ : ℝ → W1p V univ cylindricalWeight p),
+      (∃ R₀, ContinuousOn ξ (Ioi R₀)) ∧
       (∀ᶠ R in atTop, endConstraint p z₀ m R (ξ R) = 0 ∧ ‖ξ R‖ ≤ C' * exp (-(κ * R)) ∧
         ContDiff ℝ ℓ (fun z ↦ preglueEnd x u v R z +
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) ∧
@@ -339,16 +341,16 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
           ∀ᶠ k in l, ∀ z, w k z = preglueEnd x u v (R' k) z +
             continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R' k)) z := by
   -- The convergence of `u` and `v` splits into that of the values and of the derivatives.
-  obtain ⟨C', r, ξ, hr, hξ⟩ :=
+  obtain ⟨C', r, ξ, hr, hξc, hξ⟩ :=
     exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add ω hℓ hH hHℓ
       (le_max_right (R₁ + 1) 2) (fun ζ hζ ↦ hJeq ζ (by linarith [le_max_left (R₁ + 1) 2])) hx hxper
-      (hu.of_le one_le_two) huF hv hvp hvF hκ
+      hu huF hv hvp hvF hκ
       (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
       (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _)) huB hvB
       hvBv hp hpt hJℓ hJC hJ hJ'K hJ'L hG hG'K hG'L hQu hDu hQv hdim hj hm
-  refine ⟨C', ξ, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
+  refine ⟨C', ξ, hξc, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
   intro ι l _ w R hR hw hwF hwK hAwxp hwu hdwu hwv hdwv
   exact exists_tendsto_eventually_eq_preglueEnd_add_continuousValue ω hH hHs hΛH hK hnd hW hJe
     hKW hJet hJeq (fun _ _ ↦ ⟨rfl, rfl⟩) hx hxper hxK hxp hxpper hxpK hu

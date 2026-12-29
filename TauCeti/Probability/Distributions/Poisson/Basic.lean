@@ -42,7 +42,7 @@ processes in `ProbabilityTheory.IndepFun.hasLaw_add_sub_add_poissonMeasure`.
 public section
 
 open MeasureTheory ProbabilityTheory Real
-open scoped NNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti.Probability
 
@@ -52,6 +52,14 @@ theorem poissonMeasure_zero : poissonMeasure 0 = Measure.dirac 0 := by
   apply Measure.ext_of_singleton
   intro n
   cases n <;> simp [poissonMeasure_singleton]
+
+/-- The mass `(r ^ n / n!) / exp r` of a point under the Poisson law of rate `r`, computed in
+`ℝ≥0∞`. -/
+theorem poissonMeasure_singleton_eq_div (r : ℝ≥0) (n : ℕ) :
+    Po(r) {n} = (r : ℝ≥0∞) ^ n / n ! / ENNReal.ofReal (exp r) := by
+  rw [poissonMeasure_singleton, exp_neg, mul_div_assoc, mul_comm, ← div_eq_mul_inv,
+    ENNReal.ofReal_div_of_pos (exp_pos _), ENNReal.ofReal_div_of_pos (by positivity),
+    ENNReal.ofReal_pow r.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast]
 
 /-- A Poisson law of rate `r` has mass `exp (-r)` at zero. -/
 theorem poissonMeasure_real_singleton_zero (r : ℝ≥0) : Po(r).real {0} = exp (-(r : ℝ)) := by
@@ -390,6 +398,12 @@ theorem integral_neg_one_pow_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poi
     ∫ ω, (-1 : ℝ) ^ N ω ∂P = Real.exp (-(2 * r)) := by
   rw [← pgf_def, hN.pgf_poissonMeasure]
   exact congrArg Real.exp (by ring)
+
+/-- The mean of a Poisson random variable with values in `ℕ` is its rate. -/
+theorem integral_natCast_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P) :
+    ∫ ω, (N ω : ℝ) ∂P = r :=
+  (hN.integral_comp (f := fun n : ℕ ↦ (n : ℝ)) .of_discrete).trans
+    (TauCeti.Probability.integral_natCast_poissonMeasure r)
 
 /-- Every real exponential moment of a Poisson random variable is integrable. -/
 theorem integrable_exp_mul_map_cast_poissonMeasure

@@ -53,6 +53,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.coeFn_add_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_sub_ae_eq_of_ae_eq`,
   `MeasureTheory.Lp.coeFn_neg_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_smul_ae_eq_of_ae_eq`: if
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
+* `MeasureTheory.Lp.coeFn_finsetSum_smul`: the finite linear combination `∑ i ∈ s, c i • f i` in
+  `Lᵖ` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.dist_toLp_finsetSum_smul_toLp`: the distance from `hf.toLp f` to a finite
@@ -203,6 +205,14 @@ theorem eLpNorm_smul_add_smul_coeFn [NormedRing 𝕜] [Module 𝕜 E] [IsBounded
     (u v : Lp E p μ) : eLpNorm (fun x ↦ a • u x + b • v x) p μ = ‖a • u + b • v‖ₑ := by
   rw [eNorm_def]
   exact eLpNorm_congr_ae (coeFn_add_ae_eq_of_ae_eq (coeFn_smul _ _) (coeFn_smul _ _)).symm
+
+/-- A finite linear combination `∑ i ∈ s, c i • f i` in `Lᵖ` is almost everywhere the pointwise
+linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/
+theorem coeFn_finsetSum_smul [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
+    (s : Finset ι) (c : ι → 𝕜) (f : ι → Lp E p μ) :
+    ⇑(∑ i ∈ s, c i • f i) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x :=
+  (coeFn_finsetSum s _).trans <| (eventuallyEq_sum fun i _ ↦ coeFn_smul (c i) (f i)).trans
+    (.of_forall fun x ↦ by simp [Finset.sum_apply])
 
 /-- A finite linear combination `∑ i ∈ s, c i • (hf i).toLp (f i)` of `Lp` classes is almost
 everywhere the pointwise linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/

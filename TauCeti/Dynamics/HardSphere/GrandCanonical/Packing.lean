@@ -74,8 +74,8 @@ theorem ae_fst_le_grandCanonical_of_volume_div_le (hε : 0 < ε)
   · exact .of_forall fun _ ↦ hN
   · have h0 : (fun Z : Fin N → X × V ↦ grandCanonicalDensity ε μ f N Z / N !) = 0 := by
       ext Z
-      simp [grandCanonicalDensity_def,
-        hardCoreSet_eq_empty_of_volume_div_lt hε hρ (hK.trans_lt (by exact_mod_cast not_le.1 hN))]
+      simp [hardCoreSet_eq_empty_of_volume_div_lt hε hρ
+        (hK.trans_lt (by exact_mod_cast not_le.1 hN))]
     rw [h0, withDensity_zero]
     exact ae_zero.symm ▸ Filter.eventually_bot
 
