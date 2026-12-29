@@ -19,7 +19,9 @@ embedding is equivariant for the conjugation actions of the automorphisms of `P`
 
 Conversely the linear part of an element of `W_ext` is the action of a unique element of `W`, its
 finite part. This is a homomorphism `W_ext →* W` (`RootPairing.extendedAffineWeylGroupToWeylGroup`),
-a retraction of the embedding, and it is equivariant for the same automorphisms.
+a retraction of the embedding, and it is equivariant for the conjugation actions of all
+automorphisms of `P`
+(`RootPairing.coe_extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup`).
 
 For a root datum, a root pairing over `ℤ`, the extended affine Weyl group is `N ⋊ W`. Every element
 is uniquely a product `w tₓ` with `w ∈ W` and `tₓ` the translation by a cocharacter `x`
@@ -130,16 +132,28 @@ theorem extendedAffineWeylGroupToWeylGroup_surjective :
     Surjective P.extendedAffineWeylGroupToWeylGroup :=
   RightInverse.surjective P.extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine
 
+/-- The projection to the Weyl group is equivariant for the automorphisms of the root pairing, which
+act on both groups by conjugation. -/
+theorem coe_extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) :
+    (P.extendedAffineWeylGroupToWeylGroup (P.conjExtendedAffineWeylGroup g f) : P.Aut) =
+      g * P.extendedAffineWeylGroupToWeylGroup f * g⁻¹ := by
+  refine Equiv.coweightHom_injective P <| MulOpposite.unop_injective <|
+    LinearEquiv.symm_bijective.injective ?_
+  rw [Equiv.coweightHom_op, Equiv.coweightHom_op,
+    coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup, ← linear_coweightAffineHom]
+  simp only [coe_conjExtendedAffineWeylGroup_apply, map_mul, map_inv, AffineEquiv.linear_mul,
+    linear_coweightAffineHom, coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup]
+
 /-- The projection to the Weyl group is equivariant for the based automorphisms, which act on both
 groups by conjugation. -/
 theorem extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup {b : P.Base}
     (δ : b.basedAut) (f : P.extendedAffineWeylGroup) :
     P.extendedAffineWeylGroupToWeylGroup (P.conjExtendedAffineWeylGroup δ f) =
-      b.conjWeylGroup δ (P.extendedAffineWeylGroupToWeylGroup f) := by
-  rw [extendedAffineWeylGroupToWeylGroup_eq_iff, ← linear_coweightAffineHom]
-  simp only [Base.coe_conjWeylGroup_apply, coe_conjExtendedAffineWeylGroup_apply, map_mul, map_inv,
-    AffineEquiv.linear_mul, linear_coweightAffineHom,
-    coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup]
+      b.conjWeylGroup δ (P.extendedAffineWeylGroupToWeylGroup f) :=
+  Subtype.ext <| by
+    rw [coe_extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup,
+      Base.coe_conjWeylGroup_apply]
 
 /-- The root functional `αⱼ` composed with the linear part of `f` is `α_{w⁻¹ j}`, for the finite
 part `w` of `f`. -/

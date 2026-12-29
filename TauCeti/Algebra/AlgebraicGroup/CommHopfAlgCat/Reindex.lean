@@ -36,6 +36,8 @@ for different sets of legs. Fargues and Scholze use it for the fusion of excursi
   surjective. So the diagonal of an affine group is a closed subgroup.
 * `CommHopfAlgCat.injective_iteratedTensorProductReindex`: if `f` is injective, the morphism is
   injective.
+* `MonoidHom.mapDomain_reindex_pointPower`: the points of tuples that
+  `MonoidHom.pointPower` gives are compatible with reindexing.
 
 ## References
 
@@ -159,3 +161,27 @@ theorem injective_iteratedTensorProductReindex (H : κ → CommHopfAlgCat.{max u
   exact Function.LeftInverse.injective fun x ↦ congr($(h).hom x)
 
 end CommHopfAlgCat
+
+namespace MonoidHom
+
+open CommHopfAlgCat
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
+  {H : CommHopfAlgCat.{max u w} R} {Γ : Type*} [Monoid Γ] (φ : Γ →* WithConv (H →ₐ[R] A))
+  {I J : Type*} [Finite I] [Finite J]
+
+/-- For a map `f : I → J` of finite types, the homomorphism `G^J ⟶ G^I` sends the point of a tuple
+`γ : J → Γ` to the point of the tuple `γ ∘ f`. -/
+@[simp↓]
+theorem mapDomain_reindex_pointPower (f : I → J) (γ : J → Γ) :
+    BialgHom.mapDomain (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (φ.pointPower J γ) =
+      φ.pointPower I (γ ∘ f) := by
+  rw [pointPower_apply, pointPower_apply]
+  refine WithConv.ofConv_injective (AlgHom.ext fun c ↦ ?_)
+  exact (BialgHom.mapDomain_apply_apply _ _ c).trans
+    (iteratedTensorProductPointsMulEquiv_symm_reindex_apply R (CommAlgCat.of R A)
+      (fun _ : J ↦ H) f (fun j ↦ φ (γ j)) c)
+
+end MonoidHom

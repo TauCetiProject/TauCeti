@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -19,7 +20,7 @@ import Mathlib.Tactic.Ring
 A real number is *dyadic* (`Real.IsDyadic`) when it is `a / 2 ^ n` for an integer `a` and a
 natural number `n`. Dyadic numbers contain the integers and the integer powers of `2`, and are
 closed under addition, negation, subtraction, multiplication, multiplication by integer powers of
-`2` and division by powers of `2`.
+`2` and division by powers of `2`. There is a dyadic number between any two real numbers.
 
 Dyadic numbers are the breakpoints of the piecewise linear maps of Thompson's group `F`, and the
 endpoints of the intervals `[a / 2 ^ n, (a + 1) / 2 ^ n]` of dyadic subdivisions of `[0, 1]`.
@@ -116,6 +117,12 @@ theorem isDyadic_two_zpow (k : ℤ) : ((2 : ℝ) ^ k).IsDyadic := by
 @[simp]
 theorem isDyadic_two_pow (n : ℕ) : ((2 : ℝ) ^ n).IsDyadic := by
   exact_mod_cast isDyadic_two_zpow n
+
+/-- Between two real numbers there is a dyadic number. -/
+theorem exists_isDyadic_btwn {a b : ℝ} (h : a < b) : ∃ t : ℝ, t.IsDyadic ∧ a < t ∧ t < b := by
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (b - a)⁻¹ one_lt_two
+  obtain ⟨z, hz⟩ := exists_div_btwn (n := 2 ^ n) h (by exact_mod_cast hn)
+  exact ⟨z / 2 ^ n, ⟨z, n, rfl⟩, by exact_mod_cast hz⟩
 
 /-- A standard dyadic interval has consecutive endpoints on a grid of mesh `1 / 2 ^ n`. -/
 def IsDyadicInterval (a b : ℝ) : Prop :=

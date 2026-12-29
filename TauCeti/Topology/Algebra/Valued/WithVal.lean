@@ -54,6 +54,15 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.Completion.eq_congr_of_continuous`: it is the only continuous ring homomorphism
   extending `σ`.
 * `Valuation.Completion.valued_congr`: it preserves the completed valuations.
+* `Valuation.exists_ne_zero_le_of_dense`: if `ι : K →+* L` approximates every nonzero `r : L` to
+  precision `w r`, then the values of `ι` at nonzero elements are coinitial among the nonzero
+  values of `w`.
+* `Valuation.denseRange_withValMap_of_dense`: a ring map to a valued division ring that
+  approximates every element to any precision `w r` with `r ≠ 0` has dense range.
+* `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
+  valuations and coinitial values is uniformly inducing.
+* `Valuation.IsEquiv.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with
+  compatible valuations induces a map of completions compatible with the extended valuations.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
   `Valuation.Completion.congr_symm`: functoriality.
 * `Valuation.Completion.valued_eq_extension`: the completed valuation is the extension
@@ -138,6 +147,81 @@ theorem uniformContinuous_congr (σ : K ≃+* K')
   simpa [δ, WithVal.congr_apply, hσ, Valuation.apply_symm_eq_of_apply_eq hσ] using hx'
 
 end WithVal
+
+section
+
+open Topology
+
+namespace Valuation
+
+/-- If every nonzero `r : L` is approximated by some `ι a` with `w (ι a - r) < w r`, then every
+nonzero `r` bounds the value of `ι a` from above for some nonzero `a`. This is the coinitiality
+hypothesis of `Valuation.isUniformInducing_withValMap`. -/
+theorem exists_ne_zero_le_of_dense {K L Λ₀ : Type*} [NonAssocSemiring K] [Ring L]
+    [LinearOrderedCommMonoidWithZero Λ₀] (w : Valuation L Λ₀) (ι : K →+* L)
+    (hd : ∀ r : L, r ≠ 0 → ∃ a, w (ι a - r) < w r) (r : L) (hr : r ≠ 0) :
+    ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
+  obtain ⟨a, ha⟩ := hd r hr
+  refine ⟨a, ?_, (Valuation.map_eq_of_sub_lt _ ha).le⟩
+  rintro rfl
+  simp at ha
+
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- The neighbourhoods of zero in `WithVal v` are cut out by the values of nonzero elements. -/
+theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
+    (𝓝 (0 : WithVal v)).HasBasis (fun y : WithVal v ↦ y ≠ 0)
+      (fun y ↦ {x | v x.ofVal < v y.ofVal}) := by
+  refine (Valued.hasBasis_nhds_zero (WithVal v) Γ₀).to_hasBasis (fun γ _ ↦ ?_) fun y hy ↦ ?_
+  · obtain ⟨y, hy⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective
+      ((Valued.v : Valuation (WithVal v) Γ₀) : WithVal v →*₀ Γ₀) γ.val
+    rw [← Valuation.restrict_def] at hy
+    refine ⟨y, fun h ↦ γ.ne_zero (by rw [← hy, h, map_zero]), fun x hx ↦ ?_⟩
+    rw [Set.mem_ofPred_eq, ← hy, Valuation.restrict_lt_iff]
+    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal] at hx
+  · have h0 : (Valued.v : Valuation (WithVal v) Γ₀).restrict y ≠ 0 :=
+      (Valuation.ne_zero_iff _).mpr hy
+    refine ⟨Units.mk0 _ h0, trivial, fun x hx ↦ ?_⟩
+    rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
+    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal]
+
+/-- A ring map to a valued division ring whose image approximates every element to any precision
+has dense range for the valuation topologies. -/
+theorem denseRange_withValMap_of_dense {K L Γ₀ Λ₀ : Type*} [Ring K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
+    (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
+    DenseRange (WithVal.map v w ι) := by
+  intro l
+  refine (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_withVal w).nhds_of_zero l)).mpr
+    fun r hr ↦ ?_
+  obtain ⟨a, ha⟩ := hd l.ofVal r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
+  refine ⟨_, Set.mem_range_self (WithVal.toVal v a), ?_⟩
+  simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply, WithVal.ofVal_toVal] using ha
+
+/-- A map of valued division rings with compatible valuations is uniformly inducing when every
+nonzero value of `w` bounds the value of some nonzero element of `K` from above. -/
+theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [DivisionRing K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L) (h : (w.comap ι).IsEquiv v)
+    (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
+    IsUniformInducing (WithVal.map v w ι) := by
+  refine AddMonoidHom.isUniformInducing_of_isInducing (f := WithVal.map v w ι)
+    (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
+  refine (hasBasis_nhds_zero_withVal v).ext ((hasBasis_nhds_zero_withVal w).comap _)
+    (fun y hy ↦ ⟨WithVal.map v w ι y, (map_ne_zero _).mpr hy, fun x hx ↦ ?_⟩) fun r hr ↦ ?_
+  · rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.map_apply,
+      WithVal.ofVal_toVal, WithVal.ofVal_toVal] at hx
+    exact h.lt_iff_lt.mp hx
+  · obtain ⟨a, ha, har⟩ := hc r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
+    refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha, fun x hx ↦ ?_⟩
+    rw [Set.mem_ofPred_eq, WithVal.ofVal_toVal] at hx
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.ofVal_toVal]
+    exact (h.lt_iff_lt.mpr hx).trans_le har
+
+end Valuation
+
+end
 
 namespace Valuation.Completion
 
@@ -252,3 +336,36 @@ instance compatible_valued : (Valued.v : Valuation q.Completion Γ₀).Compatibl
 end ValuativeRel
 
 end Valuation.Completion
+
+namespace Valuation
+
+open UniformSpace
+
+-- the valuation of a completion is available for fields only
+variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+  {v : Valuation K Γ₀} {w : Valuation L Λ₀} {ι : K →+* L}
+
+/-- A continuous map of valued fields with compatible valuations induces a map of completions
+that is compatible with the extended valuations. -/
+theorem IsEquiv.isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
+    (hι : Continuous (WithVal.map v w ι)) :
+    ((Valued.v : Valuation w.Completion Λ₀).comap
+      (Completion.mapRingHom (WithVal.map v w ι) hι)).IsEquiv
+      (Valued.v : Valuation v.Completion Γ₀) := by
+  refine Valuation.isEquiv_of_val_le_one fun z ↦ ?_
+  have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
+  have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
+  have hc : Continuous (Completion.mapRingHom (WithVal.map v w ι) hι) := by
+    rw [Completion.coe_mapRingHom]
+    exact Completion.continuous_map
+  have hcl : IsClosed {z : v.Completion |
+      Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} :=
+    (Homeomorph.refl _).isClosed_setOfPred_iff (hT.preimage hc) hS
+  refine UniformSpace.Completion.induction_on z hcl fun a ↦ ?_
+  rw [Valuation.comap_apply, Completion.mapRingHom_coe hι, Valued.valuedCompletion_apply,
+    Valued.valuedCompletion_apply]
+  rw [WithVal.map_apply, WithVal.valued_toVal, ← WithVal.apply_ofVal, ← Valuation.comap_apply]
+  exact h.le_one_iff_le_one
+
+end Valuation

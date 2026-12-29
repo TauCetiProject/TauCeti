@@ -34,7 +34,8 @@ compatible.
   compatible set of developments, and `isLUB_sUnion`, that it is the least upper bound.
 * `TauCeti.CompressibleEuler.EquationOfState.Development.bddAbove_iff_pairwise_compatible` and
   `compatible_iff_exists_le`: a nonempty set of developments has an upper bound exactly when it is
-  pairwise compatible.
+  pairwise compatible. `TauCeti.CompressibleEuler.EquationOfState.eqOn_inter_iff_exists_extension`
+  is the case of two developments in terms of pairs `(D, U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.exists_maximal_development`: every development lies
   below a maximal one.
 
@@ -103,6 +104,8 @@ theorem IsDevelopment.causalPast_subset {D D' : Set (ℝ × EuclideanSpace ℝ (
 
 namespace Development
 
+open PartialSolution
+
 variable {d d₁ d₂ : e.Development t₀ Λ S Ubar} {c : Set (e.Development t₀ Λ S Ubar)}
 
 /-- **Causal pasts do not grow with a development.** If `d₁ ≤ d₂`, then the causal past in the
@@ -144,13 +147,13 @@ noncomputable def sUnion (c : Set (e.Development t₀ Λ S Ubar)) (hne : c.Nonem
 @[simp]
 theorem domain_sUnion (hne : c.Nonempty) (hc : c.Pairwise Compatible) :
     (sUnion c hne hc).domain = ⋃ d ∈ c, d.domain :=
-  IsDevelopment.domain_toDevelopment _
+  domain_ofIndicator _
 
 /-- The field of the union of a compatible set of developments agrees with the field of each member
 on its domain. -/
 theorem eqOn_field_sUnion (hne : c.Nonempty) (hc : c.Pairwise Compatible) (hd : d ∈ c) :
     EqOn (sUnion c hne hc).field d.field d.domain := fun q hq ↦ by
-  rw [sUnion, IsDevelopment.field_toDevelopment, indicator_of_mem (mem_biUnion hd hq)]
+  rw [sUnion, field_ofIndicator, indicator_of_mem (mem_biUnion hd hq)]
   exact eqOn_glue hc hd hq
 
 /-- **The union of a compatible set of developments is its least upper bound.** -/
@@ -159,7 +162,7 @@ theorem isLUB_sUnion (hne : c.Nonempty) (hc : c.Pairwise Compatible) :
   refine ⟨fun d hd ↦ le_iff.2 ⟨?_, eqOn_field_sUnion hne hc hd⟩,
     fun d hd ↦ le_iff.2 ⟨?_, fun q hq ↦ ?_⟩⟩
   · rw [domain_sUnion]
-    exact subset_biUnion_of_mem (u := domain) hd
+    exact subset_biUnion_of_mem (u := fun d : e.Development t₀ Λ S Ubar ↦ d.domain) hd
   · rw [domain_sUnion]
     exact iUnion₂_subset fun d' hd' ↦ (le_iff.1 (hd hd')).1
   · rw [domain_sUnion] at hq
@@ -194,6 +197,28 @@ theorem pairwise_compatible_of_isChain (hc : IsChain (· ≤ ·) c) : c.Pairwise
 
 end Development
 
+/-- **Compatibility and common extensions.** Two developments of the same data agree on the
+intersection of their domains exactly when they have a common extension. -/
+theorem eqOn_inter_iff_exists_extension
+    {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
+    (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
+    EqOn U₁ U₂ (D₁ ∩ D₂) ↔ ∃ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
+      (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
+      e.IsDevelopment t₀ Λ S Ubar D U ∧ D₁ ⊆ D ∧ EqOn U U₁ D₁ ∧ D₂ ⊆ D ∧ EqOn U U₂ D₂ := by
+  rw [← PartialSolution.compatible_ofIndicator_iff (h₁.congr eqOn_indicator)
+    (h₂.congr eqOn_indicator), Development.compatible_iff_exists_le]
+  constructor
+  · rintro ⟨d, hd₁, hd₂⟩
+    rw [PartialSolution.le_iff, PartialSolution.domain_ofIndicator,
+      PartialSolution.field_ofIndicator] at hd₁ hd₂
+    exact ⟨d.domain, d.field, d.isDevelopment, hd₁.1, hd₁.2.trans eqOn_indicator, hd₂.1,
+      hd₂.2.trans eqOn_indicator⟩
+  · rintro ⟨D, U, h, hD₁, hU₁, hD₂, hU₂⟩
+    exact ⟨h.toDevelopment, (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₁, hU₁⟩,
+      (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₂, hU₂⟩⟩
+
 /-! ### Maximal developments -/
 
 /-- **Existence of maximal developments.** Every development of initial data for the compressible
@@ -212,13 +237,14 @@ theorem IsDevelopment.exists_maximal {D : Set (ℝ × EuclideanSpace ℝ (Fin n)
     ∃ D' U', e.IsDevelopment t₀ Λ S Ubar D' U' ∧ D ⊆ D' ∧ EqOn U' U D ∧
       ∀ D'' U'', e.IsDevelopment t₀ Λ S Ubar D'' U'' → D' ⊆ D'' → EqOn U'' U' D' → D'' ⊆ D' := by
   obtain ⟨m, hm, hmax⟩ := exists_maximal_development h.toDevelopment
-  rw [← Development.toDevelopment_isDevelopment m,
-    Development.toDevelopment_le_toDevelopment_iff] at hm
-  refine ⟨m.domain, m.field, m.isDevelopment, hm.1, hm.2, fun D'' U'' h'' hsub heq ↦ ?_⟩
+  rw [PartialSolution.le_iff, PartialSolution.domain_ofIndicator,
+    PartialSolution.field_ofIndicator] at hm
+  refine ⟨m.domain, m.field, m.isDevelopment, hm.1, hm.2.trans eqOn_indicator,
+    fun D'' U'' h'' hsub heq ↦ ?_⟩
   have hle : m ≤ h''.toDevelopment := by
-    rw [← Development.toDevelopment_isDevelopment m,
-      Development.toDevelopment_le_toDevelopment_iff]
-    exact ⟨hsub, heq⟩
-  simpa using (Development.le_iff.1 (hmax hle)).1
+    rw [PartialSolution.le_iff, PartialSolution.domain_ofIndicator,
+      PartialSolution.field_ofIndicator]
+    exact ⟨hsub, (eqOn_indicator.mono hsub).trans heq⟩
+  simpa using (PartialSolution.le_iff.1 (hmax hle)).1
 
 end TauCeti.CompressibleEuler.EquationOfState

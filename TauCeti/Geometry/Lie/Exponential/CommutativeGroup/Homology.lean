@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Ker
 
 /-!
 # The first homology of a connected commutative Lie group
@@ -74,21 +75,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-omit [PreconnectedSpace G] in
-/-- Two derivations have the same exponential exactly when they differ by an element of the kernel
-of the exponential. -/
-private theorem lieExp_eq_lieExp_iff_mem_orbit (X Y : LeftInvariantDerivation I G) :
-    lieExp (I := I) X = lieExp Y ↔
-      X ∈ AddAction.orbit (lieExpAddMonoidHom (I := I) (G := G)).ker Y := by
-  rw [AddAction.mem_orbit_iff]
-  constructor
-  · intro h
-    refine ⟨⟨X - Y, ?_⟩, by rw [AddSubgroup.vadd_def, vadd_eq_add, sub_add_cancel]⟩
-    rw [mem_ker_lieExpAddMonoidHom, sub_eq_add_neg, lieExp_add, lieExp_neg, h, mul_inv_cancel]
-  · rintro ⟨k, rfl⟩
-    rw [AddSubgroup.vadd_def, vadd_eq_add, lieExp_add, mem_ker_lieExpAddMonoidHom.1 k.property,
-      one_mul]
-
 /-- **A connected commutative Lie group is the orbit space of its Lie algebra under translation by
 the kernel of the exponential.** It sends the orbit of `X` to `exp X`
 (`TauCeti.lieExpOrbitRelQuotientHomeomorph_mk`): the exponential is a continuous open surjection
@@ -99,7 +85,7 @@ def lieExpOrbitRelQuotientHomeomorph :
   ((isOpenMap_lieExp (I := I) (G := G)).isQuotientMap
       (contMDiff_lieExp (I := I) (G := G)).continuous
       lieExp_surjective_of_preconnectedSpace).addOrbitRelQuotientHomeomorph
-    lieExp_eq_lieExp_iff_mem_orbit
+    fun X Y ↦ by simpa using (lieExpAddMonoidHom (I := I) (G := G)).map_eq_map_iff_mem_orbit_ker
 
 /-- `TauCeti.lieExpOrbitRelQuotientHomeomorph` sends the orbit of `X` to `exp X`. -/
 @[simp]
@@ -183,31 +169,8 @@ theorem lieExpFirstHomologyEquiv_singularHomologyMap_of_lieExp
     (lieExpFirstHomologyEquiv (I := I') (G := G') (ContinuousMap.singularHomologyMap ℤ 1 ψ c) :
         LeftInvariantDerivation I' G') =
       f (lieExpFirstHomologyEquiv (I := I) (G := G) c) := by
-  -- The homeomorphisms with the orbit spaces, as continuous maps. Their types are written out
-  -- because the coercion from a homeomorphism does not elaborate against an unknown domain.
-  let e : C(AddAction.orbitRel.Quotient (lieExpAddMonoidHom (I := I) (G := G)).ker
-      (LeftInvariantDerivation I G), G) :=
-    (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap
-  let e' : C(AddAction.orbitRel.Quotient (lieExpAddMonoidHom (I := I') (G := G')).ker
-      (LeftInvariantDerivation I' G'), G') :=
-    (lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')).toContinuousMap
-  -- Read `ψ` on the orbit spaces, where it is induced by `f`.
-  let φ : C(_, _) :=
-    (lieExpOrbitRelQuotientHomeomorph (I := I') (G := G')).symm.toContinuousMap.comp (ψ.comp e)
-  have hφ : ∀ v, φ (_root_.Quotient.mk _ v) =
-      _root_.Quotient.mk (AddAction.orbitRel (lieExpAddMonoidHom (I := I') (G := G')).ker _)
-        (f v) := fun v ↦ by
-    simp [φ, e, hψ]
-  -- Every class comes from the orbit space, by `TauCeti.lieExpFirstHomologyEquiv_symm_apply`.
-  obtain ⟨c, rfl⟩ : ∃ c', ContinuousMap.singularHomologyMap ℤ 1 e c' = c :=
-    ⟨_, by rw [← lieExpFirstHomologyEquiv_symm_apply, LinearEquiv.symm_apply_apply]⟩
-  have hcomp : ψ.comp e = e'.comp φ := by
-    ext x
-    simp [φ, e, e']
-  rw [← ContinuousMap.singularHomologyMap_comp, hcomp, ContinuousMap.singularHomologyMap_comp,
-    lieExpFirstHomologyEquiv_singularHomologyMap_lieExpOrbitRelQuotientHomeomorph,
-    lieExpFirstHomologyEquiv_singularHomologyMap_lieExpOrbitRelQuotientHomeomorph]
-  exact AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap _ _ f hf φ hφ c
+  exact AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap_of_mk _ _ _ _ f hf ψ
+    (fun X ↦ by simp [hψ]) c
 
 /-- **Power maps act by multiplication.** The `n`-th power map of `G` acts on first homology,
 read in the kernel of the exponential through `TauCeti.lieExpFirstHomologyEquiv`, as

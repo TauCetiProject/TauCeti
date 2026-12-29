@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.GroupTheory.FixedSubgroup.TwistedTransporter
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
@@ -19,7 +19,8 @@ import Mathlib.GroupTheory.OrderOfElement
 Let `F` be an endomorphism of a group `G` and `x : G`. The *inner twist* of `F` by `x` is the
 endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x : G →* G).comp F`. Its fixed subgroup is
 the stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and its cosets are
-the fibres of the orbit map `g ↦ g⁻¹ * x * F g`.
+the fibres of the orbit map `g ↦ g⁻¹ * x * F g`. It is also the case of one
+endomorphism and one element of the twisted centralizer `TauCeti.twistedCentralizer`.
 
 Changing `x` by twisted conjugation transports the fixed subgroup by ordinary conjugation
 (`MonoidHom.fixedSubgroupConjEquiv`). This commutes with intertwining homomorphisms
@@ -48,14 +49,21 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
 
 * `MonoidHom.fixedSubgroupConjEquiv` transports the fixed subgroup by conjugation with `g`
   when `b` changes to `g * b * (F g)⁻¹`.
+* `MonoidHom.fixedSubgroup_conj_one_comp` and `MonoidHom.fixedSubgroup_conj_comp_id` are the
+  cases of the representative `1` and of the identity endomorphism.
 * `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
   homomorphisms.
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
   `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
+* `MonoidHom.conj_mem_fixedSubgroup_conj_comp_iff`: for `g` fixed by `F`, the conjugate
+  `y * g * y⁻¹` is fixed by the inner twist of `F` by `b` exactly when `y⁻¹ * b * F y` commutes
+  with `g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
+* `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup`: this fixed subgroup is the twisted
+  centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
   `MonoidHom.twistedConjugate_eq_twistedConjugate_iff`: the orbit map of `x` takes the value `x`
   at `g` exactly when the inner twist of `F` by `x` fixes `g`, and the same value at `g` and `h`
@@ -107,6 +115,14 @@ theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
   rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff_mul_eq_mul,
     mul_inv_eq_iff_eq_mul, eq_comm]
 
+/-- The twisted centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x` is the
+fixed subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. So the results on twisted
+transporters apply to this fixed subgroup. -/
+theorem twistedCentralizer_const_eq_fixedSubgroup (ι : Type*) [Nonempty ι] (F : G →* G) (x : G) :
+    TauCeti.twistedCentralizer (fun _ : ι ↦ F) (fun _ ↦ x) =
+      fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
+  rw [twistedCentralizer_eq_iInf_stabilizer, iInf_const, stabilizer_twistedConjAction]
+
 /-- The orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation takes the value `x` at
 `g` exactly when `g` is fixed by the inner twist `k ↦ x * F k * x⁻¹` of `F` by `x`. -/
 theorem twistedConjugate_eq_self_iff (F : G →* G) (x g : G) :
@@ -122,6 +138,15 @@ theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
       g * h⁻¹ ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
   rw [← twistedConjugate_eq_self_iff, twistedConjugate_mul, inv_inv, map_inv,
     mul_inv_eq_iff_eq_mul, ← eq_inv_mul_iff_mul_eq, twistedConjugate_apply F x h, mul_assoc]
+
+/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
+exactly when `y⁻¹ * b * F y` commutes with `g`. -/
+theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
+    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b : G →* G).comp F) ↔
+      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
+  rw [← twistedConjugate_eq_twistedConjugate_iff, twistedConjugate_mul, hg, mul_assoc,
+    inv_mul_eq_iff_eq_mul, twistedConjugate_apply, Subgroup.mem_centralizer_singleton_iff,
+    commute_iff_eq]
 
 /-- If the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x` has finitely many fixed points, the
 orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation has finite fibres: each nonempty
@@ -176,6 +201,29 @@ theorem coe_fixedSubgroupConjEquiv_symm_apply (F : G →* G) (b g : G)
     (x : fixedSubgroup ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F)) :
     ((F.fixedSubgroupConjEquiv b g).symm x : G) = g⁻¹ * (x : G) * g := by
   rw [fixedSubgroupConjEquiv, coe_fixedSubgroupCongr_symm_apply, MulAut.conj_symm_apply]
+
+/-- The inner twist of `F` by `1` has the fixed subgroup of `F`. -/
+theorem fixedSubgroup_conj_one_comp (F : G →* G) :
+    fixedSubgroup ((MulAut.conj (1 : G) : G →* G).comp F) = fixedSubgroup F := by
+  rw [map_one]
+  -- The automorphism `1 : MulAut G` is the identity map by definition.
+  rfl
+
+/-- The fixed subgroup of the inner automorphism by `x` is the centralizer of `x`. -/
+theorem fixedSubgroup_conj_comp_id (x : G) :
+    fixedSubgroup ((MulAut.conj x : G →* G).comp (MonoidHom.id G)) =
+      Subgroup.centralizer {x} := by
+  ext g
+  rw [mem_fixedSubgroup_conj_comp_iff_mul_eq_mul, MonoidHom.id_apply,
+    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, eq_comm]
+
+/-- Two successive changes of representative, by `g` and then by `g'`, agree with the change
+by `g' * g`. -/
+theorem coe_fixedSubgroupConjEquiv_mul_apply (F : G →* G) (b g g' : G)
+    (x : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
+    (F.fixedSubgroupConjEquiv b (g' * g) x : G) =
+      F.fixedSubgroupConjEquiv (g * b * (F g)⁻¹) g' (F.fixedSubgroupConjEquiv b g x) := by
+  simp only [coe_fixedSubgroupConjEquiv_apply, mul_inv_rev, mul_assoc]
 
 /-- **Naturality of representative change.** A homomorphism `ψ` intertwining `F` and `F'`
 commutes with transport on fixed subgroups, in the ambient target group. -/

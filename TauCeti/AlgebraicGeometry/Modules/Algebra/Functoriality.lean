@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
+import TauCeti.CategoryTheory.Monoidal.CommMon
 
 /-!
 # Functoriality of the algebra of regular functions
@@ -30,6 +31,8 @@ relative spectra over `Y` and over `X` are related under base change, is natural
   algebras `q_* 𝒪_W ⟶ p_* 𝒪_V` induced by `g : V ⟶ W` with `h : g ≫ q = p`;
 * `AlgebraicGeometry.Scheme.Hom.sectionsAlgHom_pushforwardStructureAlgebraMap_apply`: on
   sections over `U`, it is the map `Γ(W, q⁻¹ U) ⟶ Γ(V, p⁻¹ U)` induced by `g`;
+* `AlgebraicGeometry.Scheme.Hom.isIso_pushforwardStructureAlgebraMap_iff`: it is an isomorphism
+  exactly when `g` is an isomorphism on functions over the preimage of every open of `X`;
 * `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebraΓRingEquiv_symm_sectionsAlgHom`:
   on global sections, it is `g.appTop : Γ(W, ⊤) ⟶ Γ(V, ⊤)`;
 * `AlgebraicGeometry.Scheme.Hom.freeHomPushforwardEquiv_comp`: the description of module maps
@@ -114,6 +117,34 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.sectionsAlgHom_pushforwardStructureAlg
   -- restriction `Γ(V, (g ≫ q)⁻¹ U) ⟶ Γ(V, p⁻¹ U)` of the structure sheaf, and
   -- `unitToPushforwardObjUnit` is `g.app (q⁻¹ U)`; their composite is `appLE` by definition.
   rfl
+
+/-- The morphism of function algebras `q_* 𝒪_W ⟶ p_* 𝒪_V` induced by `g : V ⟶ W` over `X` is an
+isomorphism exactly when `g` induces isomorphisms `Γ(W, q⁻¹ U) ⟶ Γ(V, g⁻¹ q⁻¹ U)` for all opens `U`
+of `X`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.isIso_pushforwardStructureAlgebraMap_iff (g : V ⟶ W)
+    (h : g ≫ q = p) :
+    IsIso (Scheme.Hom.pushforwardStructureAlgebraMap g h) ↔
+      ∀ U : X.Opens, IsIso (g.app (q ⁻¹ᵁ U)) := by
+  -- On sections over `U` the map is `g.app (q ⁻¹ᵁ U)`, up to the identifications of sections.
+  have hU (U : X.Opens) :
+      Function.Bijective (CommMon.sectionsAlgHom (Scheme.Hom.pushforwardStructureAlgebraMap g h) U)
+        ↔ IsIso (g.app (q ⁻¹ᵁ U)) := by
+    have hp : p ⁻¹ᵁ U = g ⁻¹ᵁ q ⁻¹ᵁ U := by rw [← h, Scheme.Hom.comp_preimage]
+    have hg : ⇑(CommMon.sectionsAlgHom (Scheme.Hom.pushforwardStructureAlgebraMap g h) U) =
+        (p.pushforwardStructureAlgebraSectionsRingEquiv U).symm ∘
+          g.appLE (q ⁻¹ᵁ U) (p ⁻¹ᵁ U) hp.le ∘ q.pushforwardStructureAlgebraSectionsRingEquiv U :=
+      funext (Scheme.Hom.sectionsAlgHom_pushforwardStructureAlgebraMap_apply g h U)
+    rw [hg, EquivLike.comp_bijective, EquivLike.bijective_comp,
+      ← ConcreteCategory.isIso_iff_bijective, Scheme.Hom.app_eq_appLE,
+      g.appLE_congr hp.le rfl hp fun f ↦ IsIso f]
+  -- `(CommMon.forget _).map` takes the underlying morphism of modules (`CommMon.forget_map`).
+  have hX : IsIso (Scheme.Hom.pushforwardStructureAlgebraMap g h) ↔
+      IsIso (Scheme.Hom.pushforwardStructureAlgebraMap g h).hom.hom :=
+    (isIso_iff_of_reflects_iso _ (CommMon.forget X.Modules)).symm
+  rw [hX, Scheme.Modules.Hom.isIso_iff_isIso_app]
+  refine forall_congr' fun U ↦ ?_
+  rw [ConcreteCategory.isIso_iff_bijective, ← funext (CommMon.sectionsAlgHom_apply _ U)]
+  exact hU U
 
 /-- On global sections, the morphism of function algebras induced by `g : V ⟶ W` over `X` is the
 pullback `Γ(W, ⊤) ⟶ Γ(V, ⊤)` of global functions along `g`. -/

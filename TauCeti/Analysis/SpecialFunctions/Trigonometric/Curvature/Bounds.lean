@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Bounds for the nonpositive-curvature model cotangent
+# Bounds for the model cotangent
 
 For nonpositive curvature, the model cotangent is at most the sum of the square root of
 minus the curvature and the reciprocal of the radial parameter. At positive radii this
@@ -26,6 +27,10 @@ transverse direction: multiplying by `n - 1` gives the full distance-support tra
 comparison, which is strict only when `n > 1`. For nonpositive curvature and any signed
 radius, the model cotangent equals the linear-profile expression exactly when curvature
 or radius vanishes.
+
+For nonnegative curvature, `t` times the model cotangent is at least `1 - κ t²` up to half the
+model radius (from `Real.inv_sub_div_two_le_cot`), so that the model Laplacian of the squared
+distance differs from the Euclidean one by at most a multiple of the squared distance.
 
 The elementary hyperbolic estimate follows from `1 + 2x ≤ exp (2x)`.
 
@@ -125,5 +130,22 @@ linear-profile expression exactly when curvature or radius vanishes. -/
       linarith
     · exact (curvatureCotangent_lt_inv_sub_mul_div_three hklt hrpos).ne heq
   · rintro (rfl | rfl) <;> simp
+
+/-- For nonnegative curvature and radius at most half the model radius, `t` times the model
+cotangent is at least `1 - κ t²`. -/
+theorem one_sub_mul_sq_le_mul_curvatureCotangent {κ t : ℝ} (hκ : 0 ≤ κ) (ht : 0 < t)
+    (htκ : √κ * t ≤ Real.pi / 2) : 1 - κ * t ^ 2 ≤ t * curvatureCotangent κ t := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [ht.ne']
+  set x := √κ * t with hx_def
+  have hx : 0 < x := mul_pos (Real.sqrt_pos.2 hκ) ht
+  have hx2 : κ * t ^ 2 = x ^ 2 := by rw [hx_def, mul_pow, Real.sq_sqrt hκ.le]
+  have hcot : t * curvatureCotangent κ t = x * Real.cot x := by
+    rw [curvatureCotangent_of_pos hκ, hx_def]
+    ring
+  have h := mul_le_mul_of_nonneg_left (Real.inv_sub_div_two_le_cot hx htκ) hx.le
+  rw [mul_sub, mul_inv_cancel₀ hx.ne'] at h
+  rw [hx2, hcot]
+  nlinarith [sq_nonneg x]
 
 end TauCeti

@@ -10,9 +10,13 @@ public import TauCeti.Probability.Distributions.Pareto.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Distributions.Pareto.Support
+import TauCeti.Probability.Distributions.Stable.Levy
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
-# Local limit theorems for integer laws with a power-law tail, of any span
+# Local limit theorems for laws with a power-law tail
+
+## Integer laws of any span
 
 Let `Y` have the Pareto law on `[1, ∞)` with `P(Y > y) = y ^ (-α)` for `y ≥ 1`. For integers `c` and
 `d > 0` the integer variable `c + d ⌊Y⌋` has maximal span `d` on `c + dℤ`, and its right tail
@@ -26,6 +30,19 @@ summands and `f` is the density of the stable law `stableMeasure α 1 s (s tan (
 * For `1 < α < 2` the same holds with `k - n E[X 0]` in place of `k`.
 
 For `d = 1`, `c = 0` the law is that of `⌊Y⌋`, with `x ^ α P(⌊Y⌋ > x) → 1`.
+
+## Laws with a density
+
+The law of `Y` has a density, so it is not a lattice law, and `x ^ α P(Y > x) → 1`. For summands
+with this law, Stone's theorem applies with skewness `β = 1` and the scale `s` given by
+`2 C_α s ^ α = 1`, the one of the case `d = 1` above, for `0 < α < 1` and for `1 < α < 2`. In the
+last case the mean is `α / (α - 1)`. Two limits are explicit:
+
+* for `α = 1 / 2` the limit is the Lévy law of scale `π / 2`, and
+  `n² P(n² ≤ Sₙ ≤ n² + 1) → exp (-π / 4) / 2`;
+* for the symmetric law with `P(X > x) = 1 / (2 x)` for `x ≥ 1`, that is with density
+  `1 / (2 x²)` on `|x| ≥ 1`, where `α = 1`, the limit is the Cauchy law of scale `π / 2`, and
+  `n P(0 ≤ Sₙ ≤ 1) → 2 / π²`.
 -/
 
 public section
@@ -158,6 +175,23 @@ noncomputable def latticeParetoScale (α : ℝ) (d : ℕ) : ℝ≥0 :=
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℤ}
 
+/-- The formula for the scale as a real number, for `α > 0`. For `α ≥ 2`, where the scale has no
+meaning for the limit theorems, the right-hand side is still nonnegative. -/
+theorem coe_latticeParetoScale (hα : 0 < α) (d : ℕ) :
+    (latticeParetoScale α d : ℝ) = d * (2 * stableTailConstant α) ^ (-α⁻¹) := by
+  rw [latticeParetoScale, coe_toNNReal _ (mul_nonneg d.cast_nonneg ?_)]
+  rcases le_or_gt 0 (2 * stableTailConstant α) with hC | hC
+  · exact rpow_nonneg hC _
+  -- A negative base occurs only for `α > 2`, and then the cosine in its real power is nonnegative.
+  have hα2 : 2 ≤ α := by
+    by_contra! h
+    linarith [stableTailConstant_pos ⟨hα, h⟩]
+  have hinv : α⁻¹ ≤ 2⁻¹ := inv_anti₀ two_pos hα2
+  rw [rpow_def_of_neg hC, neg_mul, cos_neg]
+  refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc ⟨?_, ?_⟩)
+  · linarith [pi_pos, mul_pos (inv_pos.2 hα) pi_pos]
+  · linarith [mul_le_mul_of_nonneg_right hinv pi_pos.le]
+
 /-- The scale of the stable limit is positive for `α ∈ (0, 2)` and `d > 0`. -/
 theorem latticeParetoScale_pos (hα : α ∈ Ioo 0 2) (hd : 0 < d) : 0 < latticeParetoScale α d := by
   have := stableTailConstant_pos hα
@@ -167,7 +201,7 @@ theorem latticeParetoScale_pos (hα : α ∈ Ioo 0 2) (hd : 0 < d) : 0 < lattice
 theorem stableTailConstant_mul_latticeParetoScale_rpow (hα : α ∈ Ioo 0 2) (d : ℕ) :
     stableTailConstant α * (latticeParetoScale α d : ℝ) ^ α * (1 + 1) = (d : ℝ) ^ α := by
   have hC := stableTailConstant_pos hα
-  rw [latticeParetoScale, coe_toNNReal _ (by positivity), mul_rpow (by positivity) (by positivity),
+  rw [coe_latticeParetoScale hα.1, mul_rpow (by positivity) (by positivity),
     ← rpow_mul (by positivity), neg_mul, inv_mul_cancel₀ hα.1.ne', rpow_neg_one]
   field_simp
   norm_num
@@ -214,5 +248,134 @@ example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
   simpa using hindep.localLimit_lattice_of_tendsto_tails_of_one_lt hident
     (hlaw.map_eq ▸ hasMaximalSpan_latticePareto hα2.1 hd) (latticeParetoScale_pos hα2 hd) hα1 hα
     h.1 h.2
+
+/-! ### Laws with a density -/
+
+variable {Y : ℕ → Ω → ℝ}
+
+/-- For `α ∈ (0, 2)`, the two tail limits of a random variable with the Pareto law on `[1, ∞)`, in
+terms of the constants of the stable law of skewness `1` and scale `latticeParetoScale α 1`. -/
+private theorem tendsto_tails_of_hasLaw_paretoMeasure {Z : Ω → ℝ}
+    (hZ : HasLaw Z (paretoMeasure 1 α) P) (hα : α ∈ Ioo 0 2) :
+    Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < Z ω}) atTop
+        (𝓝 (stableTailConstant α * (latticeParetoScale α 1 : ℝ) ^ α * (1 + 1))) ∧
+      Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | Z ω < -x}) atTop
+        (𝓝 (stableTailConstant α * (latticeParetoScale α 1 : ℝ) ^ α * (1 - 1))) := by
+  rw [stableTailConstant_mul_latticeParetoScale_rpow hα, sub_self, mul_zero, Nat.cast_one, one_rpow]
+  constructor
+  · refine (one_rpow α ▸ tendsto_rpow_mul_paretoMeasure_real_Ioi zero_le_one hα.1).congr fun x ↦ ?_
+    rw [hZ.measureReal_eq (p := fun y ↦ x < y) measurableSet_Ioi, Ioi_def]
+  · have h1 : ∀ᵐ ω ∂P, 1 ≤ Z ω := ae_of_ae_map hZ.aemeasurable <| by
+      simpa only [hZ.map_eq] using ae_paretoMeasure_mem_Ici 1 α
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [measureReal_lt_neg_eventuallyEq_zero h1] with x hx
+    simp [hx]
+
+/-- **Pareto summands with a tail of index `0 < α < 1`.** No centering is needed. The bound `0 < α`
+follows from the hypotheses: for `α ≤ 0` the measure `paretoMeasure 1 α` is zero, so it is not the
+law of a random variable on a probability space. -/
+private theorem _root_.ProbabilityTheory.iIndepFun.localLimit_paretoMeasure_of_lt_one
+    (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 α) P) (hα : α < 1) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal α 1 (latticeParetoScale α 1) (latticeParetoScale α 1 * tan (π * α / 2))
+          (x / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+  have := (hlaw 0).isProbabilityMeasure_iff.1 hindep.isProbabilityMeasure
+  have hα0 : 0 < α := by
+    by_contra! hα0
+    have hpdf (x : ℝ) : paretoPDFReal 1 α x ≤ 0 := by
+      rw [paretoPDFReal]
+      split_ifs with hx
+      · rw [one_rpow, mul_one]
+        exact mul_nonpos_of_nonpos_of_nonneg hα0 (rpow_nonneg (zero_le_one.trans hx) _)
+      · exact le_rfl
+    refine IsProbabilityMeasure.ne_zero (paretoMeasure 1 α) ?_
+    simp [paretoMeasure_eq_withDensity_ofReal, ENNReal.ofReal_of_nonpos (hpdf _)]
+  have hα2 : α ∈ Ioo 0 2 := ⟨hα0, by linarith⟩
+  have h := tendsto_tails_of_hasLaw_paretoMeasure (hlaw 0) hα2
+  simpa only [one_mul] using hindep.localLimit_nonlattice_of_tendsto_tails_of_lt_one
+    (fun i ↦ (hlaw i).identDistrib (hlaw 0))
+    ((hlaw 0).map_eq ▸ Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _))
+    (latticeParetoScale_pos hα2 one_pos) hα0 hα h.1 h.2 H
+
+/-- **Pareto summands with a tail of index `1 < α < 2`.** The sums are centred at their mean
+`n α / (α - 1)`, and the variance of the summands is infinite. -/
+example (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 α) P) (hα1 : 1 < α)
+    (hα : α < 2) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal α 1 (latticeParetoScale α 1) (latticeParetoScale α 1 * tan (π * α / 2))
+          ((x - n * (α / (α - 1))) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+  have hα2 : α ∈ Ioo 0 2 := ⟨by linarith, hα⟩
+  have := isProbabilityMeasure_paretoMeasure one_pos hα2.1
+  have h := tendsto_tails_of_hasLaw_paretoMeasure (hlaw 0) hα2
+  have hmean : P[Y 0] = α / (α - 1) := by
+    rw [(hlaw 0).integral_paretoMeasure one_pos hα1, mul_one]
+  simpa only [one_mul, hmean] using hindep.localLimit_nonlattice_of_tendsto_tails_of_one_lt
+    (fun i ↦ (hlaw i).identDistrib (hlaw 0))
+    ((hlaw 0).map_eq ▸ Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _))
+    (latticeParetoScale_pos hα2 one_pos) hα1 hα h.1 h.2 H
+
+/-- **Pareto summands with a tail of index `1 / 2`.** If `P(Y i > x) = x ^ (-1 / 2)` for `x ≥ 1`,
+then `n² P(n² ≤ Sₙ ≤ n² + 1)` tends to `exp (-π / 4) / 2`, the value at `1` of the density of the
+Lévy law of scale `π / 2`. -/
+example (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 2⁻¹) P) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 *
+      P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc ((n : ℝ) ^ 2) ((n : ℝ) ^ 2 + 1)}) atTop
+      (𝓝 (exp (-π / 4) / 2)) := by
+  -- The scale `s = π / 2` solves `2 C s ^ (1 / 2) = 1` for `C = 1 / √(2 π)`.
+  have hscale : (latticeParetoScale 2⁻¹ 1 : ℝ) = π / 2 := by
+    rw [coe_latticeParetoScale (by norm_num), stableTailConstant_one_half, inv_inv,
+      rpow_neg (by positivity)]
+    norm_num [mul_pow, pi_pos.le]
+    ring
+  have hdens : levyPDFReal 0 (latticeParetoScale 2⁻¹ 1) 1 = exp (-π / 4) / 2 := by
+    have hsqrt : √(π / 2 / (2 * π)) = 1 / 2 := by
+      rw [show π / 2 / (2 * π) = (1 / 2) ^ 2 by field_simp, sqrt_sq (by norm_num)]
+    rw [levyPDFReal_of_lt one_pos, hscale, hsqrt]
+    simp only [sub_zero, one_rpow, mul_one]
+    ring_nf
+  refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
+  filter_upwards [hindep.localLimit_paretoMeasure_of_lt_one hlaw (by norm_num) 1 ε hε,
+    eventually_ne_atTop 0] with n hn hn0
+  have htan : tan (π * 2⁻¹ / 2) = 1 := by rw [show π * 2⁻¹ / 2 = π / 4 by ring, tan_pi_div_four]
+  have hn2 : (n : ℝ) ^ 2 / (n : ℝ) ^ 2 = 1 := div_self (by positivity)
+  have h₁ := hn ((n : ℝ) ^ 2) 1 ⟨zero_le_one, le_rfl⟩
+  simp only [inv_inv, rpow_two, hn2, htan, one_mul, mul_one, stablePDFReal_one_half_one, sub_self,
+    hdens] at h₁
+  rwa [Metric.mem_closedBall, Real.dist_eq]
+
+/-- **Symmetric summands with a tail of index one.** If `P(Y i > x) = 1 / (2 x)` for `x ≥ 1`, so
+that the law has density `1 / (2 x²)` on `|x| ≥ 1`, then `n P(0 ≤ Sₙ ≤ 1)` tends to `2 / π²`, the
+value at `0` of the density of the Cauchy law of scale `π / 2`. -/
+example (hindep : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P)
+    (hsymm : IdentDistrib (fun ω ↦ -Y 0 ω) (Y 0) P P)
+    (htail : ∀ x ≥ 1, P.real {ω | x < Y 0 ω} = 1 / (2 * x)) :
+    Tendsto (fun n : ℕ ↦ n * P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc 0 1}) atTop
+      (𝓝 (2 / π ^ 2)) := by
+  have hlattice : ¬ (P.map (Y 0)).IsLatticeLaw := by
+    refine Measure.not_isLatticeLaw_of_strictAntiOn_real_Ioi (b := 1) fun x hx y hy hxy ↦ ?_
+    have hx0 : 0 < x := one_pos.trans_le hx
+    have htail' (z : ℝ) (hz : 1 ≤ z) : (P.map (Y 0)).real (Ioi z) = 1 / (2 * z) := by
+      simpa only [map_measureReal_apply_of_aemeasurable hsymm.aemeasurable_snd measurableSet_Ioi,
+        preimage, mem_Ioi] using htail z hz
+    simp only [htail' x hx, htail' y hy]
+    gcongr
+  have hC : stableTailConstant 1 * (π / 2) = 1 / 2 := by
+    rw [stableTailConstant_one]
+    field_simp
+  have hdens : cauchyPDFReal 0 (NNReal.pi / 2) 0 = 2 / π ^ 2 := by
+    simp [cauchyPDFReal_def']
+    field_simp
+  have h := hindep.localLimit_nonlattice_of_tendsto_tail_of_symmetric (α := 1)
+    (s := NNReal.pi / 2) hident hlattice (half_pos NNReal.pi_pos) (by norm_num) hsymm ?_ 1
+  · refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
+    filter_upwards [h ε hε] with n hn
+    simpa [stablePDFReal_one_zero, hdens, Real.dist_eq] using hn 0 1 ⟨zero_le_one, le_rfl⟩
+  · simp only [NNReal.coe_div, NNReal.coe_real_pi, NNReal.coe_ofNat, rpow_one, hC]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with x hx
+    rw [htail x hx]
+    field_simp
 
 end TauCeti.Examples.LocalLimitPowerTail

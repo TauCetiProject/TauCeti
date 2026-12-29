@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Calculus.Deriv.GridIncrements
+import TauCeti.Probability.Distributions.Gaussian.Limit
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 
 /-!
 # Bulinskaya's lemma
@@ -43,6 +47,9 @@ of `[0, 1]` has `f t ω = 1`.
   tangency stated by `HasDerivWithinAt` and no hypothesis on the paths.
 * `TauCeti.measure_exists_eq_and_deriv_eq_zero`: Bulinskaya's lemma for paths almost surely
   differentiable at the points of `[a, b]`, with the tangency stated by `deriv`.
+* `IsOpen.ae_forall_deriv_ne_zero_of_hasGaussianLaw`: a family of Gaussian variables with nonzero
+  variances and almost surely differentiable paths on an open set almost surely has no tangency
+  with a given level.
 
 ## References
 
@@ -55,7 +62,7 @@ of `[0, 1]` has `f t ω = 1`.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory ProbabilityTheory Set Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -146,3 +153,54 @@ theorem measure_exists_eq_and_deriv_eq_zero (hm : ∀ t ∈ Icc a b, AEMeasurabl
   exact ⟨t, ht, htu, (ht' ▸ (hω t ht).hasDerivAt).hasDerivWithinAt⟩
 
 end TauCeti
+
+namespace IsOpen
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : ℝ → Ω → ℝ}
+
+/-- **Bulinskaya's lemma for Gaussian variables.** Let `f t`, for `t` in an open set `U ⊆ ℝ`, be
+real Gaussian variables with nonzero variances, and let almost every path `s ↦ f s ω` be
+differentiable at the points of `U`. Then for every level `u`, almost surely the path has nonzero
+derivative at every `t ∈ U` with `f t ω = u`. The variables need be neither centred nor jointly
+Gaussian. The variances must not vanish: for a standard normal `ξ`, every path of `f t = t ^ 2 * ξ`
+has value and derivative `0` at `t = 0`. -/
+theorem ae_forall_deriv_ne_zero_of_hasGaussianLaw {U : Set ℝ} (hU : IsOpen U)
+    (hf : ∀ t ∈ U, HasGaussianLaw (f t) P) (hv : ∀ t ∈ U, Var[f t; P] ≠ 0)
+    (hd : ∀ᵐ ω ∂P, ∀ t ∈ U, DifferentiableAt ℝ (fun s ↦ f s ω) t) (u : ℝ) :
+    ∀ᵐ ω ∂P, ∀ t ∈ U, f t ω = u → deriv (fun s ↦ f s ω) t ≠ 0 := by
+  -- Paths continuous at `t` make the variance continuous at `t`, so near `t` it is bounded below,
+  -- and the densities are bounded above.
+  have hloc (t : ℝ) (ht : t ∈ U) : ∃ a b, Icc a b ∈ 𝓝 t ∧ Icc a b ⊆ U ∧
+      ∀ s ∈ Icc a b, Var[f t; P] / 2 < Var[f s; P] := by
+    have hpos : 0 < Var[f t; P] := (variance_nonneg _ _).lt_of_ne' (hv t ht)
+    have hcont : ContinuousAt (fun s ↦ Var[f s; P]) t :=
+      (hU.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨t, ht⟩)).1 <|
+        tendsto_variance_of_ae_tendsto (fun s ↦ hf s s.property) <| hd.mono fun ω hω ↦
+          (hω t ht).continuousAt.tendsto.comp continuousAt_subtypeVal
+    obtain ⟨a, b, -, hab, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds
+      ((hcont.eventually_const_lt (half_lt_self hpos)).and (hU.mem_nhds ht))
+    exact ⟨a, b, hab, fun s hs ↦ (hsub hs).2, fun s hs ↦ (hsub hs).1⟩
+  choose! a b hab hsub hlow using hloc
+  obtain ⟨T, hTU, hT, hcover⟩ := TopologicalSpace.countable_cover_nhdsWithin
+    fun t ht ↦ mem_nhdsWithin_of_mem_nhds (hab t ht)
+  have hnull : ∀ᵐ ω ∂P, ∀ t ∈ T, ∀ s ∈ Icc (a t) (b t),
+      ¬(f s ω = u ∧ deriv (fun r ↦ f r ω) s = 0) := by
+    refine (ae_ball_iff hT).2 fun t ht ↦ ?_
+    have hpos : 0 < Var[f t; P] := (variance_nonneg _ _).lt_of_ne' (hv t (hTU ht))
+    have h := TauCeti.measure_exists_eq_and_deriv_eq_zero
+      (M := .ofReal (√(2 * Real.pi * (Var[f t; P] / 2)))⁻¹)
+      (fun s hs ↦ (hf s (hsub t (hTU ht) hs)).aemeasurable)
+      (hd.mono fun ω hω s hs ↦ hω s (hsub t (hTU ht) hs)) ENNReal.ofReal_ne_top
+      (fun s hs ↦ Measure.le_iff'.2 fun A ↦ ?_) u
+    · simpa [ae_iff, and_assoc] using h
+    · have hs' := hlow t (hTU ht) s hs
+      rw [(hf s (hsub t (hTU ht) hs)).map_eq_gaussianReal, smul_apply, smul_eq_mul]
+      refine (TauCeti.Probability.gaussianReal_apply_le _
+        (by simpa using (half_pos hpos).trans hs') A).trans ?_
+      rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
+      gcongr
+  filter_upwards [hnull] with ω hω t ht htu h0
+  obtain ⟨s, hs, hts⟩ := mem_iUnion₂.1 (hcover ht)
+  exact hω s hs t hts ⟨htu, h0⟩
+
+end IsOpen

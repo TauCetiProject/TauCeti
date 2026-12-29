@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
+public import TauCeti.Analysis.PDE.PartialSolution
 
 /-!
 # Developments of initial data for the compressible Euler equations
@@ -37,9 +38,9 @@ Developments of the same data are ordered by extension: `(D₁, U₁) ≤ (D₂,
   on the empty set is the empty one; `IsDevelopment.eq_empty_iff`: only these data have it.
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.comp_add`: spacetime translates of
   developments.
-* `TauCeti.CompressibleEuler.EquationOfState.Development`: the type of developments of given data,
-  with fields normalised to vanish off their domains, and its partial order.
-* `TauCeti.CompressibleEuler.EquationOfState.Development.Compatible`: compatibility.
+* `TauCeti.CompressibleEuler.EquationOfState.Development`: the partially ordered type of
+  developments of given data, with fields normalised to vanish off their domains. The order and
+  compatibility are those of `TauCeti.PartialSolution`.
 
 ## References
 
@@ -138,6 +139,12 @@ theorem mem_initial_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) {x : EuclideanS
     (t₀, x) ∈ D ↔ x ∈ S := by
   simpa using Set.ext_iff.1 h.inter_initialSlice (t₀, x)
 
+/-- Each point of a development depends on the data. -/
+theorem mem_futureDomainOfDependence (h : e.IsDevelopment t₀ Λ S Ubar D U)
+    {p : ℝ × EuclideanSpace ℝ (Fin n)} (hp : p ∈ D) :
+    p ∈ futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ S) :=
+  h.futureDomainOfDependence_eq.symm ▸ hp
+
 /-- A development only depends on the values of its field on its domain. -/
 theorem congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hU : EqOn U' U D) :
@@ -222,159 +229,29 @@ theorem IsDevelopment.eq_empty_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) : D 
     exact isDevelopment_empty_iff.1 h
 
 /-- The developments of the data `Ū` on `S` at the time `t₀`, for the equation of state `e` and the
-group `Λ` of periods. The field is a function on the whole spacetime; it is normalised to vanish off
-the domain, so that a development is determined by its domain and the values of its field there
-(`Development.ext`). Every pair satisfying `IsDevelopment` gives a term of this type
-(`IsDevelopment.toDevelopment`). -/
-structure Development (e : EquationOfState) (t₀ : ℝ)
+group `Λ` of periods, ordered by extension. The field of a development is a function on the whole
+spacetime; it is normalised to vanish off the domain, so that a development is determined by its
+domain and the values of its field there (`PartialSolution.ext`). Every pair satisfying
+`IsDevelopment` gives a term of this type (`IsDevelopment.toDevelopment`). -/
+abbrev Development (e : EquationOfState) (t₀ : ℝ)
     (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))) (S : Set (EuclideanSpace ℝ (Fin n)))
-    (Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) where
-  /-- The domain `D` of the development. -/
-  domain : Set (ℝ × EuclideanSpace ℝ (Fin n))
-  /-- The solution `U` of the development. -/
-  field : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ
-  /-- The pair `(D, U)` is a development. -/
-  isDevelopment : e.IsDevelopment t₀ Λ S Ubar domain field
-  /-- The field vanishes off the domain. -/
-  field_eq_zero_of_notMem : ∀ q ∉ domain, field q = 0
+    (Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :=
+  PartialSolution (e.IsDevelopment t₀ Λ S Ubar)
+
+/-- The domain and the field of a term of `Development` form a development. -/
+theorem Development.isDevelopment (d : e.Development t₀ Λ S Ubar) :
+    e.IsDevelopment t₀ Λ S Ubar d.domain d.field := d.prop
 
 /-- The development given by a pair `(D, U)`; the field is `U` on `D` and vanishes off `D`. -/
-noncomputable def IsDevelopment.toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    e.Development t₀ Λ S Ubar where
-  domain := D
-  field := D.indicator U
-  isDevelopment := h.congr eqOn_indicator
-  field_eq_zero_of_notMem _ hq := indicator_of_notMem hq U
-
-/-- The domain of the development given by `(D, U)` is `D`. -/
-@[simp]
-theorem IsDevelopment.domain_toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    h.toDevelopment.domain = D := (rfl)
-
-/-- The field of the development given by `(D, U)` is `U`, extended by zero from `D`. -/
-@[simp]
-theorem IsDevelopment.field_toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    h.toDevelopment.field = D.indicator U := (rfl)
-
-namespace Development
-
-variable {d d₁ d₂ d₃ : e.Development t₀ Λ S Ubar}
-
-/-- Two developments of the same data are equal if they have the same domain and their fields agree
-on it. -/
-@[ext (iff := false)]
-theorem ext (hD : d₁.domain = d₂.domain) (hU : EqOn d₁.field d₂.field d₁.domain) : d₁ = d₂ := by
-  have h : d₁.field = d₂.field := funext fun q ↦ by
-    by_cases hq : q ∈ d₁.domain
-    · exact hU hq
-    · rw [d₁.field_eq_zero_of_notMem q hq, d₂.field_eq_zero_of_notMem q (hD ▸ hq)]
-  cases d₁
-  cases d₂
-  subst hD h
-  rfl
-
-/-- Two developments of the same data are equal exactly when they have the same domain and their
-fields agree on it. -/
-theorem ext_iff :
-    d₁ = d₂ ↔ d₁.domain = d₂.domain ∧ EqOn d₁.field d₂.field d₁.domain :=
-  ⟨fun h ↦ h ▸ ⟨rfl, eqOn_refl _ _⟩, fun h ↦ ext h.1 h.2⟩
-
-/-- A development is the one given by its domain and its field. -/
-@[simp]
-theorem toDevelopment_isDevelopment (d : e.Development t₀ Λ S Ubar) :
-    d.isDevelopment.toDevelopment = d :=
-  ext rfl eqOn_indicator
-
-/-- Equality of developments in terms of pairs `(D, U)` which need not be normalised. -/
-@[simp]
-theorem toDevelopment_inj {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment = h₂.toDevelopment ↔ D₁ = D₂ ∧ EqOn U₁ U₂ D₁ := by
-  simp only [ext_iff, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine and_congr_right fun hD ↦ forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq, indicator_of_mem (hD ▸ hq)]
-
-/-- **Developments are partially ordered by extension**: `(D₁, U₁) ≤ (D₂, U₂)` when `D₁ ⊆ D₂` and
-`U₂ = U₁` on `D₁`. -/
-instance instPartialOrder : PartialOrder (e.Development t₀ Λ S Ubar) where
-  le d₁ d₂ := d₁.domain ⊆ d₂.domain ∧ EqOn d₂.field d₁.field d₁.domain
-  le_refl _ := ⟨Subset.rfl, eqOn_refl _ _⟩
-  le_trans _ _ _ h₁₂ h₂₃ := ⟨h₁₂.1.trans h₂₃.1, (h₂₃.2.mono h₁₂.1).trans h₁₂.2⟩
-  le_antisymm _ _ h₁₂ h₂₁ := ext (h₁₂.1.antisymm h₂₁.1) h₁₂.2.symm
-
-/-- The order of developments: the domain grows and the fields agree on the smaller domain. -/
-theorem le_iff :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain ∧ EqOn d₂.field d₁.field d₁.domain := Iff.rfl
-
-/-- The order of developments in terms of pairs `(D, U)` which need not be normalised. -/
-@[simp]
-theorem toDevelopment_le_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment ≤ h₂.toDevelopment ↔ D₁ ⊆ D₂ ∧ EqOn U₂ U₁ D₁ := by
-  simp only [le_iff, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine and_congr_right fun hsub ↦ ?_
-  refine forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq, indicator_of_mem (hsub hq)]
-
-/-- Two developments of the same data are compatible when their fields agree on the intersection of
-their domains. -/
-def Compatible (d₁ d₂ : e.Development t₀ Λ S Ubar) : Prop :=
-  EqOn d₁.field d₂.field (d₁.domain ∩ d₂.domain)
-
-/-- The definition of compatibility. -/
-theorem compatible_def :
-    d₁.Compatible d₂ ↔ EqOn d₁.field d₂.field (d₁.domain ∩ d₂.domain) := Iff.rfl
-
-/-- Compatibility in terms of pairs `(D, U)` which need not be normalised. -/
-@[simp]
-theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment.Compatible h₂.toDevelopment ↔ EqOn U₁ U₂ (D₁ ∩ D₂) := by
-  simp only [compatible_def, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq.1, indicator_of_mem hq.2]
-
-/-- A development is compatible with itself. -/
-@[refl, simp]
-theorem Compatible.refl (d : e.Development t₀ Λ S Ubar) : d.Compatible d := eqOn_refl _ _
-
-instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨Compatible.refl⟩
-
-/-- Compatibility is symmetric. -/
-@[symm]
-theorem Compatible.symm (h : d₁.Compatible d₂) : d₂.Compatible d₁ := by
-  rw [compatible_def, inter_comm]
-  exact EqOn.symm h
-
-instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
-
-/-- Compatibility passes to smaller developments. -/
-theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.Compatible d₂)
-    (h₁ : d₁' ≤ d₁) (h₂ : d₂' ≤ d₂) : d₁'.Compatible d₂' := fun q hq ↦ by
-  rw [← h₁.2 hq.1, ← h₂.2 hq.2]
-  exact h ⟨h₁.1 hq.1, h₂.1 hq.2⟩
-
-/-- Two developments with a common extension are compatible. -/
-theorem compatible_of_le_of_le (h₁ : d₁ ≤ d) (h₂ : d₂ ≤ d) : d₁.Compatible d₂ :=
-  (Compatible.refl d).mono h₁ h₂
-
-/-- Among compatible developments, one extends another exactly when its domain is larger. -/
-theorem Compatible.le_iff_domain_subset (h : d₁.Compatible d₂) :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain :=
-  ⟨fun hle ↦ hle.1, fun hsub ↦ ⟨hsub, fun _ hq ↦ (h ⟨hq, hsub hq⟩).symm⟩⟩
+noncomputable abbrev IsDevelopment.toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
+    e.Development t₀ Λ S Ubar :=
+  .ofIndicator D U (h.congr eqOn_indicator)
 
 /-- The data on the empty set have exactly one development, the empty one. -/
-noncomputable instance instUniqueEmpty : Unique (e.Development t₀ Λ ∅ Ubar) where
+noncomputable instance Development.instUniqueEmpty : Unique (e.Development t₀ Λ ∅ Ubar) where
   default := (isDevelopment_empty_iff (U := 0).2 rfl).toDevelopment
   uniq d := by
     have h := isDevelopment_empty_iff.1 d.isDevelopment
-    exact ext (by simpa using h) (by simp [h])
-
-end Development
+    exact PartialSolution.ext (by simpa using h) (by simp [h])
 
 end TauCeti.CompressibleEuler.EquationOfState

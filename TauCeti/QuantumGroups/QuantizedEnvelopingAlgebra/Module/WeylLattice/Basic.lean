@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.DividedPowerWord
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -59,7 +60,10 @@ The words `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` in the divided powers of Kashiwa
 applied to `v_λ`, span `V_A(λ)` over `A` for every `v`
 (`restrictScalars_weylLattice_eq_span_normalizedF`). When `v` is not a root of unity, those with
 every `nⱼ > 0` which lower weights by `λ - μ` span `V_A(λ)_μ`
-(`weylLatticeWeight_eq_span_normalizedF`).
+(`weylLatticeWeight_eq_span_normalizedF`). So let `g : V(λ) → V(μ)` be semilinear along an
+endomorphism `σ` of `K` and along an endomorphism `τ` of `U_v`. Then `g` maps `V_A(λ)` into `V_A(μ)`
+if `σ` preserves the image of `A` in `K`, `g` maps `v_λ` into `V_A(μ)` and `τ` maps the `fᵢ^(n)`
+into `U_A` (`map_mem_weylLattice`).
 
 For every `v`, the highest vector `weylLatticeHighestVector` of `V_A(λ)` is killed by `Eᵢ^(r)` for
 `r > 0` and by `Fᵢ^(n)` for `n > max(⟨λ, hᵢ⟩, 0)`
@@ -77,7 +81,8 @@ every commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module 
 Checks: `V_A(0) = A v_0` for every `K` (`weylLattice_zero`). When `A → K` is injective, `U_A` acts
 on `V_A(0)` by its counit (`smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero`), and in rank
 one, with `⟨λ, hᵢ⟩ = n ≥ 0`, `V_A(λ)` is free over `A` with basis `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, for
-every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`), with examples for `A₁` on
+every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`, and
+`weylLatticeModuleBasisOfSubsingleton` for `V_A(λ)` as a `U_A`-module), with examples for `A₁` on
 `X = ℤω` and on `X = ℤω ⊕ ℤ`. When `⟨λ, hᵢ⟩ = 0` for every `i`, in particular for every `λ ∈ X`
 when there are no simple roots, `V_A(λ) = A v_λ` for every `K`
 (`weylLattice_eq_span_of_coweight_eq_zero`), which is free of rank one when `A → K` is injective
@@ -497,6 +502,26 @@ theorem restrictScalars_weylLattice_eq_span_normalizedF :
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralForm p.1 p.2
 
+/-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of
+`A = ℤ[v, v⁻¹]`, and along `τ : U → U`. If `g` maps the highest vector into `V_A(μ)` and `τ` maps
+the `fᵢ^(n)` into `U_A`, then `g` maps `V_A(λ)` into `V_A(μ)`. -/
+theorem map_mem_weylLattice {mu : X} {σ : K →+* K}
+    (hσ : ∀ a, σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range)
+    {τ : QuantizedEnvelopingAlgebra D v →+* QuantizedEnvelopingAlgebra D v}
+    (g : IrreducibleIntegrable D v lam →ₛₗ[σ] IrreducibleIntegrable D v mu)
+    (hτ : ∀ x w, g (x • w) = τ x • g w) (hu : g (highestVector D v lam) ∈ weylLattice D K mu)
+    (hf : ∀ i n, τ (quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n) ∈
+      integralForm D K) {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLattice D K lam) :
+    g w ∈ weylLattice D K mu := by
+  rw [← Submodule.restrictScalars_mem ℤ[T;T⁻¹],
+    restrictScalars_weylLattice_eq_span_normalizedF] at hw
+  refine g.map_mem_of_mem_span (p := (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹]) hσ ?_ hw
+  rintro _ ⟨l, rfl⟩
+  rw [hτ, map_list_prod, List.map_map, Submodule.restrictScalars_mem]
+  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) hu
+  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
+  exact hf p.1 p.2
+
 /-! ### The weight grading -/
 
 section Grading
@@ -821,12 +846,10 @@ independent over `ℤ[v, v⁻¹]`, when `ℤ[v, v⁻¹] → K` is injective. -/
 theorem linearIndependent_quantumDividedPower_f_smul_highestVector [FaithfulSMul ℤ[T;T⁻¹] K]
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
     LinearIndependent ℤ[T;T⁻¹] fun j : Fin (n + 1) =>
-      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
-  have hv := isGenericQuantumParameter_laurentParameter K
-  refine LinearIndependent.restrict_scalars' (K := K) _ ?_
-  simp_rw [quantumDividedPower_def, smul_assoc]
-  exact (linearIndependent_f_pow_smul_highestVector hv hlam hn).units_smul
-    fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) j))
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam :=
+  LinearIndependent.restrict_scalars' (K := K) _
+    (linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+      (isGenericQuantumParameter_laurentParameter K) hlam hn.ge)
 
 section RankOne
 
@@ -893,6 +916,22 @@ theorem coe_weylLatticeBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.cowe
     (weylLatticeBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
       quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
   simp [weylLatticeBasisOfSubsingleton, Basis.span_apply]
+
+/-- The basis `weylLatticeBasisOfSubsingleton`, as a basis of the `U_A`-module `V_A(λ)` with its
+structure of `ℤ[v, v⁻¹]`-module, instead of the `ℤ[v, v⁻¹]`-submodule of `V(λ)`. -/
+noncomputable def weylLatticeModuleBasisOfSubsingleton (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) : Basis (Fin (n + 1)) ℤ[T;T⁻¹] (weylLattice D K lam) :=
+  (weylLatticeBasisOfSubsingleton i hn).map
+    ((Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _ (weylLattice D K lam)).restrictScalars ℤ[T;T⁻¹])
+
+@[simp]
+theorem coe_weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
+    (weylLatticeModuleBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
+  rw [weylLatticeModuleBasisOfSubsingleton, Basis.map_apply, LinearEquiv.restrictScalars_apply]
+  -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
+  exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
 
 end RankOne
 

@@ -21,7 +21,8 @@ at most `b v`; its *size* is `∑ e, x e`. An edge may be used repeatedly, wheth
 has parallel edges, and a loop at `v` counts once towards the usage of `v`. A *vertex cover* is a
 set of actual vertices meeting every edge, and the weight of a finite cover `C` is
 `∑ v ∈ C, b v`. At `b = 1` a multiset capacitated matching uses every edge at most once and no two
-edges with a common end, so it is an ordinary matching, and the weight of a cover is its size.
+edges with a common end. In a loopless graph this gives an ordinary matching. At unit capacity
+the weight of a cover is its size.
 
 This file proves the multiset capacitated form of Kőnig's theorem for bipartite multigraphs: some
 multiset capacitated matching has size equal to the weight of some vertex cover. Every multiset
@@ -32,8 +33,9 @@ graph are all allowed.
 
 For a bipartition `L, R`, direct every edge from its end in `L`. Packings of the vertex-capacitated
 set-to-set form of Menger's theorem between `L` and `R` with the capacities `b` then give multiset
-capacitated matchings of the same size and vice versa, and vertex covers are exactly its
-separators. These correspondences carry Menger's theorem over to Kőnig's theorem.
+capacitated matchings of the same size and vice versa, preserving the usage of every vertex.
+Vertex covers are exactly the separators of this arrow family. These correspondences carry
+Menger's theorem over to Kőnig's theorem.
 
 ## Main definitions
 
@@ -440,34 +442,40 @@ variable {L R : Finset V(G)}
 /-- **Packings give matchings.** For a bipartition `L, R`, a finite family of walks of the
 bipartite arrow family, each from a vertex of `L` to a vertex of `R`, in which every vertex `v`
 lies on at most `b v` members, gives a multiset capacitated matching for the capacities `b` whose
-size is the number of members. -/
+size is the number of members. The total multiplicity incident with each vertex equals the
+number of members through that vertex. -/
 theorem exists_isCapacitatedMatching_sum_eq_card [DecidableEq V(G)] (hLR : G.IsBipartition L R)
     {ι : Type*} [Fintype ι] {s t : ι → V(G)} {P : ∀ i, ArrowWalk (G.BipartiteHom L) (s i) (t i)}
     (hs : ∀ i, s i ∈ L) (ht : ∀ i, t i ∈ R) (hP : ∀ v, #{i | v ∈ (P i).vertices} ≤ b v) :
-    ∃ x : E(G) → ℕ, G.IsCapacitatedMatching b x ∧ ∑ e, x e = Fintype.card ι := by
-  classical
+    ∃ x : E(G) → ℕ, G.IsCapacitatedMatching b x ∧ ∑ e, x e = Fintype.card ι ∧
+      ∀ v, ∑ e ∈ G.incidentEdges {v}, x e = #{i | v ∈ (P i).vertices} := by
+  let := Classical.decEq E(G)
   choose a ha using fun i ↦ hLR.exists_eq_cons_nil (hs i) (ht i) (P i)
-  refine ⟨fun e ↦ #{i | (a i).edge = e}, isCapacitatedMatching_def.2 fun v ↦ ?_, ?_⟩
-  · -- A member counted at `v` passes through `v`, which is an end of its arrow.
+  let x (e : E(G)) := #{i | (a i).edge = e}
+  have usage (v : V(G)) : ∑ e ∈ G.incidentEdges {v}, x e = #{i | v ∈ (P i).vertices} := by
+    unfold x
     rw [sum_card_fiberwise_eq_card_filter]
-    refine (card_le_card fun i hi ↦ ?_).trans (hP v)
-    simp only [mem_filter, mem_univ, true_and] at hi ⊢
-    rwa [ha, BipartiteHom.mem_vertices_cons_nil_iff]
-  · rw [← card_eq_sum_card_fiberwise (by simp), card_univ]
+    congr 1
+    exact filter_congr fun i _ ↦ by rw [ha, BipartiteHom.mem_vertices_cons_nil_iff]
+  refine ⟨x, isCapacitatedMatching_def.2 (fun v ↦ (usage v).le.trans (hP v)), ?_, usage⟩
+  unfold x
+  rw [← card_eq_sum_card_fiberwise (by simp), card_univ]
 
 end IsBipartition
 
 /-- **Matchings give packings.** For a bipartition `L, R`, a multiset capacitated matching `x` for
 the capacities `b` gives a packing for the vertex-capacitated set-to-set form of Menger's theorem
 between `L` and `R` with `∑ e, x e` members: a family of paths from `L` to `R` whose interior
-vertices lie outside `L` and `R`, in which every vertex `v` lies on at most `b v` members. -/
+vertices lie outside `L` and `R`. Each vertex `v` lies on as many members as the total multiplicity
+of its incident edges, hence on at most `b v` members. -/
 theorem IsCapacitatedMatching.exists_paths_card_eq_sum [DecidableEq V(G)]
     (hx : G.IsCapacitatedMatching b x) {L R : Finset V(G)} (hLR : G.IsBipartition L R) :
     ∃ (k : ℕ) (s t : Fin k → V(G)) (P : ∀ i, ArrowWalk (G.BipartiteHom L) (s i) (t i)),
       (∀ i, s i ∈ L) ∧ (∀ i, t i ∈ R) ∧ (∀ i, (P i).IsPath) ∧
       (∀ i, ∀ v ∈ (P i).vertices, v ≠ s i → v ≠ t i → v ∉ L ∧ v ∉ R) ∧
-      (∀ v, #{i | v ∈ (P i).vertices} ≤ b v) ∧ k = ∑ e, x e := by
-  classical
+      (∀ v, #{i | v ∈ (P i).vertices} ≤ b v) ∧ k = ∑ e, x e ∧
+      ∀ v, #{i | v ∈ (P i).vertices} = ∑ e ∈ G.incidentEdges {v}, x e := by
+  let := Classical.decEq E(G)
   -- Index the members by an edge together with one of its `x e` copies.
   let σ := Fintype.equivFin (Σ e : E(G), Fin (x e))
   let A (i : Fin (Fintype.card (Σ e : E(G), Fin (x e)))) :=
@@ -478,15 +486,8 @@ theorem IsCapacitatedMatching.exists_paths_card_eq_sum [DecidableEq V(G)]
     disjoint_left.1 hLR.disjoint (A i).2.2.source_mem (h ▸ (A i).2.2.target_mem hLR)
   have hv (i) : ((ArrowWalk.nil _).cons (A i).2.2).vertices = [(A i).1, (A i).2.1] :=
     hLR.vertices_eq_pair (A i).2.2.source_mem ((A i).2.2.target_mem hLR) _
-  refine ⟨_, fun i ↦ (A i).1, fun i ↦ (A i).2.1, fun i ↦ (ArrowWalk.nil _).cons (A i).2.2,
-    fun i ↦ (A i).2.2.source_mem, fun i ↦ (A i).2.2.target_mem hLR, fun i ↦ ?_,
-    fun i v hvi hvs hvt ↦ ?_, fun v ↦ ?_, by simp⟩
-  · rw [ArrowWalk.isPath_def, hv]
-    simpa using hne i
-  · rw [hv] at hvi
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hvi
-    tauto
-  · -- The members through `v` are the copies of the edges at `v`.
+  have usage (v : V(G)) :
+      #{i | v ∈ ((ArrowWalk.nil _).cons (A i).2.2).vertices} = ∑ e ∈ G.incidentEdges {v}, x e := by
     calc _ = #{p : Σ e : E(G), Fin (x e) | p.1 ∈ G.incidentEdges {v}} := by
           refine card_equiv σ.symm fun i ↦ ?_
           simp only [mem_filter, mem_univ, true_and, BipartiteHom.mem_vertices_cons_nil_iff, hA]
@@ -497,7 +498,15 @@ theorem IsCapacitatedMatching.exists_paths_card_eq_sum [DecidableEq V(G)]
             simp
           rw [this, card_sigma]
           simp
-      _ ≤ b v := isCapacitatedMatching_def.1 hx v
+  refine ⟨_, fun i ↦ (A i).1, fun i ↦ (A i).2.1, fun i ↦ (ArrowWalk.nil _).cons (A i).2.2,
+    fun i ↦ (A i).2.2.source_mem, fun i ↦ (A i).2.2.target_mem hLR, fun i ↦ ?_,
+    fun i v hvi hvs hvt ↦ ?_, fun v ↦ (usage v).le.trans (isCapacitatedMatching_def.1 hx v),
+    by simp, usage⟩
+  · rw [ArrowWalk.isPath_def, hv]
+    simpa using hne i
+  · rw [hv] at hvi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hvi
+    tauto
 
 /-! ### Kőnig's theorem -/
 
@@ -514,7 +523,7 @@ theorem IsBipartition.exists_isCapacitatedMatching_isVertexCover_sum_eq {L R : F
   have := hLR.finite
   obtain ⟨k, s, t, P, X, hs, ht, -, -, hP, hX, hk⟩ :=
     exists_paths_setSeparator_sum_eq (Q := G.BipartiteHom L) b L R
-  obtain ⟨x, hx, hxk⟩ := hLR.exists_isCapacitatedMatching_sum_eq_card hs ht hP
+  obtain ⟨x, hx, hxk, -⟩ := hLR.exists_isCapacitatedMatching_sum_eq_card hs ht hP
   exact ⟨x, X, hx, hLR.isVertexCover_iff_forall_not_reachableAvoiding.2 hX,
     by rw [hxk, hk, Fintype.card_fin]⟩
 
