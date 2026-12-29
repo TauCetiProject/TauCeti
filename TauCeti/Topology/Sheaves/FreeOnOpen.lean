@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 public import Mathlib.Topology.Spectral.Prespectral
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import TauCeti.Topology.Sheaves.Functors
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
@@ -61,41 +61,12 @@ local notation "site" => Opens.grothendieckTopology
 
 variable (Λ : Type u) [Ring Λ] {X Y : TopCat.{u}}
 
-/-- The free sheaf on `U` corepresents the sections over `U`. -/
-noncomputable def freeOnOpenCorepresentableBy (U : Opens X) :
-    ((sheafSections (site X) (ModuleCat.{u} Λ)).obj (op U) ⋙
-      CategoryTheory.forget (ModuleCat.{u} Λ)).CorepresentableBy (
-        (freeModuleYonedaSheafFunctor (site X) Λ).obj U) where
-  homEquiv := freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ U _
-  homEquiv_comp g f := freeModuleYonedaSheafSectionsEquivOfRing_naturality_right (site X) Λ f g
-
-/-- The bijection of `freeOnOpenCorepresentableBy` is `freeModuleYonedaSheafSectionsEquivOfRing`.
-This is no `simp` lemma,
-because `simp` first rewrites the type of sections on its left side. -/
-lemma freeOnOpenCorepresentableBy_homEquiv {U : Opens X} {F : X.Sheaf (ModuleCat.{u} Λ)}
-    (f : (freeModuleYonedaSheafFunctor (site X) Λ).obj U ⟶ F) :
-    (freeOnOpenCorepresentableBy Λ U).homEquiv f =
-      freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ U F f :=
-  (rfl)
-
-/-- The inverse image of the free sheaf on `U` corepresents the sections over the preimage. -/
-private noncomputable def pullbackCorepresentableBy (f : Y ⟶ X) (U : Opens X) :
-    ((sheafSections (site Y) (ModuleCat.{u} Λ)).obj
-      (op ((Opens.map f).obj U)) ⋙ CategoryTheory.forget (ModuleCat.{u} Λ)).CorepresentableBy
-        ((pullback (ModuleCat.{u} Λ) f).obj ((freeModuleYonedaSheafFunctor (site X) Λ).obj U)) where
-  homEquiv := ((pullbackPushforwardAdjunction (ModuleCat.{u} Λ) f).homEquiv _ _).trans
-    (freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ U _)
-  -- sections of the direct image over `U` are by definition sections over the preimage of `U`
-  homEquiv_comp g h := (congrArg (freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ U _)
-    ((pullbackPushforwardAdjunction (ModuleCat.{u} Λ) f).homEquiv_naturality_right h g)).trans
-      (freeModuleYonedaSheafSectionsEquivOfRing_naturality_right (site X) Λ _ _)
-
 /-- The inverse image of the free sheaf on `U` is the free sheaf on the preimage of `U`. -/
 noncomputable def pullbackFreeOnOpenIso (f : Y ⟶ X) (U : Opens X) :
     (pullback (ModuleCat.{u} Λ) f).obj ((freeModuleYonedaSheafFunctor (site X) Λ).obj U) ≅
       (freeModuleYonedaSheafFunctor (site Y) Λ).obj ((Opens.map f).obj U) :=
-  (pullbackCorepresentableBy Λ f U).uniqueUpToIso
-    (freeOnOpenCorepresentableBy Λ ((Opens.map f).obj U))
+  -- The topological inverse image is the site pullback along `Opens.map f`.
+  TauCeti.CategoryTheory.pullbackFreeModuleYonedaSheafIso (site X) Λ (site Y) (Opens.map f) U
 
 /-- Under `pullbackFreeOnOpenIso`, a section `s` of `F` over the preimage of `U` corresponds to `s`
 as a section over `U` of the direct image of `F`.
@@ -108,18 +79,17 @@ lemma sectionsEquiv_homEquiv_pullbackFreeOnOpenIso_hom_comp (f : Y ⟶ X) {U : O
     freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ U ((pushforward (ModuleCat.{u} Λ) f).obj F)
         ((pullbackPushforwardAdjunction (ModuleCat.{u} Λ) f).homEquiv _ _
           ((pullbackFreeOnOpenIso Λ f U).hom ≫ g)) =
-      freeModuleYonedaSheafSectionsEquivOfRing (site Y) Λ ((Opens.map f).obj U) F g := by
-  rw [← freeOnOpenCorepresentableBy_homEquiv]
-  -- the left side is by definition the bijection of the private `pullbackCorepresentableBy`
-  exact (pullbackCorepresentableBy Λ f U).homEquiv_uniqueUpToIso_hom_comp _ g
+      freeModuleYonedaSheafSectionsEquivOfRing (site Y) Λ ((Opens.map f).obj U) F g :=
+  -- The topological adjunction is the continuous functor adjunction for `Opens.map f`.
+  TauCeti.CategoryTheory.sectionsEquiv_homEquiv_pullbackFreeModuleYonedaSheafIso_hom_comp
+    (site X) Λ (site Y) (Opens.map f) g
 
 variable (X) in
 /-- The free sheaf on the whole space is the constant sheaf with value `Λ`. -/
 noncomputable def freeOnOpenTopIso :
     (freeModuleYonedaSheafFunctor (site X) Λ).obj ⊤ ≅
       (constantSheaf (site X) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ) :=
-  (freeOnOpenCorepresentableBy Λ ⊤).uniqueUpToIso
-    ((isTerminalTop (α := Opens X)).constantModuleCorepresentableBy (site X) Λ)
+  (isTerminalTop (α := Opens X)).freeModuleYonedaSheafIso (site X) Λ
 
 /-- Under `freeOnOpenTopIso`, a morphism from the constant sheaf `Λ` corresponds to the image of
 `1` in the global sections.
@@ -130,10 +100,8 @@ lemma sectionsEquiv_freeOnOpenTopIso_hom_comp {F : X.Sheaf (ModuleCat.{u} Λ)}
       (ModuleCat.of Λ Λ) ⟶ F) :
     freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ ⊤ F ((freeOnOpenTopIso Λ X).hom ≫ g) =
       ((constantSheafAdj (site X) (ModuleCat.{u} Λ)
-        (isTerminalTop (α := Opens X))).homEquiv _ _ g).hom (1 : Λ) := by
-  rw [← freeOnOpenCorepresentableBy_homEquiv, ← IsTerminal.constantModuleCorepresentableBy_homEquiv]
-  exact (freeOnOpenCorepresentableBy Λ ⊤).homEquiv_uniqueUpToIso_hom_comp
-    ((isTerminalTop (α := Opens X)).constantModuleCorepresentableBy (site X) Λ) g
+        (isTerminalTop (α := Opens X))).homEquiv _ _ g).hom (1 : Λ) :=
+  (isTerminalTop (α := Opens X)).sectionsEquiv_freeModuleYonedaSheafIso_hom_comp (site X) Λ g
 
 variable (X) in
 /-- The free sheaf on the empty set is zero. -/
@@ -177,7 +145,8 @@ theorem isFinitelyPresentable_freeOnOpen {U : Opens X} (hU : IsCompact (U : Set 
   rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
   refine ⟨fun I _ _ ↦ ?_⟩
   have := TauCeti.Topology.preservesColimitsOfShape_sheafSections_moduleCat Λ hU hU' I
-  exact preservesColimitsOfShape_of_natIso (freeOnOpenCorepresentableBy Λ U).toIso.symm
+  exact preservesColimitsOfShape_of_natIso
+    (TauCeti.CategoryTheory.freeModuleYonedaSheafCorepresentableBy (site X) Λ U).toIso.symm
 
 /-- On a space with a basis of quasi-compact open sets, the free sheaves on the quasi-compact open
 sets form a strong generator of the category of sheaves of modules. -/

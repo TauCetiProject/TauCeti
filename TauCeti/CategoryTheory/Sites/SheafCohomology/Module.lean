@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
+public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.Algebra.Homology.Ext.Relative
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Sites.Linear
@@ -18,10 +19,11 @@ import TauCeti.CategoryTheory.Yoneda
 /-!
 # Free sheaves of modules on objects of a site and relative `Ext`
 
-Let `R` be a commutative ring and `(C, J)` a site. For an object `U` of `C`, the free sheaf of
+Let `R` be a ring and `(C, J)` a site. For an object `U` of `C`, the free sheaf of
 `R`-modules `R_U` is the sheafification of the presheaf `W ↦ R[Hom(W, U)]`, the free `R`-module on
 the representable presheaf. It corepresents the sections over `U`: morphisms `R_U ⟶ F` to a sheaf of
-`R`-modules are `R`-linearly the sections `F(U)`, naturally in `U` and in `F`.
+`R`-modules are the sections `F(U)`, naturally in both variables.
+For commutative `R` this is `R`-linear.
 
 For a morphism `i : U ⟶ V` the *relative free sheaf* `R_{V,U}` is the cokernel of `R_U ⟶ R_V`.
 Morphisms `R_{V,U} ⟶ F` are the sections of `F` over `V` whose restriction along `i` vanishes, and
@@ -122,6 +124,65 @@ lemma freeModuleYonedaSheafSectionsEquivOfRing_naturality_left {U V : C} (i : U 
         ((freeModuleYonedaSheafFunctor J R).map i ≫ f) =
       F.obj.map i.op (freeModuleYonedaSheafSectionsEquivOfRing J R V F f) :=
   (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_left J i F f
+
+/-- The free module sheaf on an object corepresents sections over that object. -/
+def freeModuleYonedaSheafCorepresentableBy (U : C) :
+    ((sheafSections J (ModuleCat.{v} R)).obj (op U) ⋙
+      CategoryTheory.forget (ModuleCat.{v} R)).CorepresentableBy
+        ((freeModuleYonedaSheafFunctor J R).obj U) where
+  homEquiv := freeModuleYonedaSheafSectionsEquivOfRing J R U _
+  homEquiv_comp g f := freeModuleYonedaSheafSectionsEquivOfRing_naturality_right J R f g
+
+/-- The corepresentation uses the section equivalence of the free module sheaf. -/
+-- No simp attribute: the simplifier normalizes the type of sections first.
+lemma freeModuleYonedaSheafCorepresentableBy_homEquiv {U : C} {F : Sheaf J (ModuleCat.{v} R)}
+    (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F) :
+    (freeModuleYonedaSheafCorepresentableBy J R U).homEquiv f =
+      freeModuleYonedaSheafSectionsEquivOfRing J R U F f :=
+  (rfl)
+
+section
+
+variable {D : Type*} [Category.{v} D] (K : GrothendieckTopology D)
+  [HasWeakSheafify K (ModuleCat.{v} R)] (u : C ⥤ D) [u.IsContinuous J K]
+  [(u.sheafPushforwardContinuous (ModuleCat.{v} R) J K).IsRightAdjoint]
+
+/-- Pulling the free module sheaf back along a continuous functor corepresents sections
+over the image object. -/
+private def pullbackCorepresentableBy (U : C) :
+    ((sheafSections K (ModuleCat.{v} R)).obj (op (u.obj U)) ⋙
+      CategoryTheory.forget (ModuleCat.{v} R)).CorepresentableBy
+        ((u.sheafPullback (ModuleCat.{v} R) J K).obj
+          ((freeModuleYonedaSheafFunctor J R).obj U)) where
+  homEquiv := ((u.sheafAdjunctionContinuous (ModuleCat.{v} R) J K).homEquiv _ _).trans
+    (freeModuleYonedaSheafSectionsEquivOfRing J R U _)
+  -- Sections of the pushforward at U are by definition sections at u(U).
+  homEquiv_comp g h := (congrArg (freeModuleYonedaSheafSectionsEquivOfRing J R U _)
+    ((u.sheafAdjunctionContinuous (ModuleCat.{v} R) J K).homEquiv_naturality_right h g)).trans
+      (freeModuleYonedaSheafSectionsEquivOfRing_naturality_right J R _ _)
+
+/-- The pullback of the free module sheaf on `U` is free on `u.obj U`. -/
+def pullbackFreeModuleYonedaSheafIso (U : C) :
+    (u.sheafPullback (ModuleCat.{v} R) J K).obj ((freeModuleYonedaSheafFunctor J R).obj U) ≅
+      (freeModuleYonedaSheafFunctor K R).obj (u.obj U) :=
+  (pullbackCorepresentableBy J R K u U).uniqueUpToIso
+    (freeModuleYonedaSheafCorepresentableBy K R (u.obj U))
+
+/-- The adjoint of the pullback comparison preserves the corresponding section. -/
+-- No simp attribute: the simplifier normalizes the type of pushforward sections first.
+lemma sectionsEquiv_homEquiv_pullbackFreeModuleYonedaSheafIso_hom_comp {U : C}
+    {F : Sheaf K (ModuleCat.{v} R)}
+    (g : (freeModuleYonedaSheafFunctor K R).obj (u.obj U) ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R U
+        ((u.sheafPushforwardContinuous (ModuleCat.{v} R) J K).obj F)
+        ((u.sheafAdjunctionContinuous (ModuleCat.{v} R) J K).homEquiv _ _
+          ((pullbackFreeModuleYonedaSheafIso J R K u U).hom ≫ g)) =
+      freeModuleYonedaSheafSectionsEquivOfRing K R (u.obj U) F g := by
+  rw [← freeModuleYonedaSheafCorepresentableBy_homEquiv]
+  -- The left side is the section equivalence of the pullback corepresentation.
+  exact (pullbackCorepresentableBy J R K u U).homEquiv_uniqueUpToIso_hom_comp _ g
+
+end
 
 /-- Evaluation at the universal section computes the section corresponding to a morphism. -/
 private lemma freeModuleYonedaSheafSectionsEquivOfRing_eval (U : C)

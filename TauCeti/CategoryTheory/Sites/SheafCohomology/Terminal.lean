@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import TauCeti.CategoryTheory.Yoneda
@@ -126,6 +127,31 @@ lemma constantModuleCorepresentableBy_homEquiv (hT : IsTerminal T) {F : Sheaf J 
 end
 
 open TauCeti.CategoryTheory
+
+section
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  (R : Type v) [Ring R] [HasWeakSheafify J (ModuleCat.{v} R)] {T : C}
+
+/-- The free module sheaf on a terminal object is the constant regular module sheaf. -/
+noncomputable def freeModuleYonedaSheafIso (hT : IsTerminal T) :
+    (freeModuleYonedaSheafFunctor J R).obj T ≅
+      (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) :=
+  (freeModuleYonedaSheafCorepresentableBy J R T).uniqueUpToIso
+    (hT.constantModuleCorepresentableBy J R)
+
+/-- Under the terminal comparison, the global section is the adjoint evaluated at one. -/
+-- No simp attribute: the simplifier first evaluates composites by naturality.
+lemma sectionsEquiv_freeModuleYonedaSheafIso_hom_comp (hT : IsTerminal T)
+    {F : Sheaf J (ModuleCat.{v} R)}
+    (g : (constantSheaf J (ModuleCat.{v} R)).obj (ModuleCat.of R R) ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R T F ((hT.freeModuleYonedaSheafIso J R).hom ≫ g) =
+      ((constantSheafAdj J (ModuleCat.{v} R) hT).homEquiv _ _ g).hom (1 : R) := by
+  rw [← freeModuleYonedaSheafCorepresentableBy_homEquiv, ← constantModuleCorepresentableBy_homEquiv]
+  exact (freeModuleYonedaSheafCorepresentableBy J R T).homEquiv_uniqueUpToIso_hom_comp
+    (hT.constantModuleCorepresentableBy J R) g
+
+end
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}]

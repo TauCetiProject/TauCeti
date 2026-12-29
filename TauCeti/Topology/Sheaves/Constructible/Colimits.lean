@@ -126,6 +126,7 @@ private noncomputable def pullbackConstantArrowIso (ι : Y ⟶ T) {M N : ModuleC
     (φ : M ⟶ N) :
     Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).map ((cst T).map φ)) ≅
       Arrow.mk ((cst Y).map φ) :=
+  -- `TopCat.Sheaf.pullback _ ι` is by definition the sheaf pullback along `Opens.map ι`.
   Arrow.isoOfNatIso ((Opens.map ι).constantSheafCompSheafPullbackIso (ModuleCat.{u} Λ)
     (Opens.grothendieckTopology T) (Opens.grothendieckTopology Y)) (Arrow.mk φ)
 
