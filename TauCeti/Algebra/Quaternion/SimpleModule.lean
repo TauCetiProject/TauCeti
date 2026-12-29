@@ -7,16 +7,15 @@ module
 
 public import Mathlib.Analysis.Quaternion
 public import TauCeti.RingTheory.SimpleModule.EndOpposite
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # Simple left Hamilton modules
 
 A nonzero vector identifies a simple left Hamilton module with the regular module.
-Its complex dimension is two for any complex action inducing the same real action.
-Quaternion conjugation converts the opposite algebra of right multiplications into
-the Hamilton algebra itself.
+Over the reals its complex dimension is two for any compatible complex action.
+Over any linearly ordered field, conjugation converts the opposite algebra of right
+multiplications into the Hamilton algebra itself.
 -/
 
 noncomputable section
@@ -27,9 +26,6 @@ open Quaternion
 
 namespace IsSimpleModule
 
-variable {V : Type*} [AddCommGroup V] [Module ℍ V] [Module ℝ V]
-    [IsScalarTower ℝ ℍ V] [IsSimpleModule ℍ V] {v : V}
-
 /-- A simple Hamilton module has complex dimension two whenever both scalar
 actions restrict to the same real action. -/
 theorem finrank_complex_eq_two (V : Type*) [AddCommGroup V] [Module ℍ V] [Module ℝ V]
@@ -37,27 +33,31 @@ theorem finrank_complex_eq_two (V : Type*) [AddCommGroup V] [Module ℍ V] [Modu
     Module.finrank ℂ V = 2 := by
   have := IsSimpleModule.nontrivial ℍ V
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have h := Module.finrank_mul_finrank ℝ ℂ V
-  rw [Complex.finrank_real_complex, ← ((smulEquiv ℍ hv).restrictScalars ℝ).finrank_eq,
+  have h := TauCeti.finrank_real_eq_two_mul_finrank_complex (V := V)
+  rw [← ((smulEquiv ℍ hv).restrictScalars ℝ).finrank_eq,
     Quaternion.finrank_eq_four] at h
   omega
 
+variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {V : Type*} [AddCommGroup V] [Module ℍ[R] V] [Module R V]
+    [IsScalarTower R ℍ[R] V] [IsSimpleModule ℍ[R] V] {v : V}
+
 /-- Identify endomorphisms with quaternions by conjugating the coefficient
 of the image of the chosen generator. -/
-def endAlgEquivQuaternion (hv : v ≠ 0) : Module.End ℍ V ≃ₐ[ℝ] ℍ :=
-  (endAlgEquivOpposite ℝ ℍ hv).trans Quaternion.starAe.symm
+def endAlgEquivQuaternion (hv : v ≠ 0) : Module.End ℍ[R] V ≃ₐ[R] ℍ[R] :=
+  (endAlgEquivOpposite R ℍ[R] hv).trans Quaternion.starAe.symm
 
 /-- The endomorphism attached to `a` sends the generator to its conjugate multiple.
 By linearity it acts in coordinates by right multiplication by `star a`. -/
-@[simp] theorem endAlgEquivQuaternion_symm_apply (hv : v ≠ 0) (a : ℍ) :
-    (endAlgEquivQuaternion hv).symm a v = star a • v := by
+@[simp] theorem endAlgEquivQuaternion_symm_apply (hv : v ≠ 0) (a : ℍ[R]) :
+    (endAlgEquivQuaternion R hv).symm a v = star a • v := by
   rw [endAlgEquivQuaternion, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm]
   rw [Quaternion.coe_starAe, Function.comp_apply, endAlgEquivOpposite_symm_apply]
 
 /-- The conjugate of the coordinate of an endomorphism recovers its value on the generator. -/
-@[simp] theorem endAlgEquivQuaternion_apply_smul (hv : v ≠ 0) (f : Module.End ℍ V) :
-    star (endAlgEquivQuaternion hv f) • v = f v := by
-  obtain ⟨a, rfl⟩ := (endAlgEquivQuaternion hv).symm.surjective f
+@[simp] theorem endAlgEquivQuaternion_apply_smul (hv : v ≠ 0) (f : Module.End ℍ[R] V) :
+    star (endAlgEquivQuaternion R hv f) • v = f v := by
+  obtain ⟨a, rfl⟩ := (endAlgEquivQuaternion R hv).symm.surjective f
   rw [AlgEquiv.apply_symm_apply, endAlgEquivQuaternion_symm_apply]
 
 end IsSimpleModule
