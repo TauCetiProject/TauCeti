@@ -63,7 +63,8 @@ theorem isSymbolAtInfinity_norm_rpow (k : ℕ) (p : ℝ) :
     -- The derivative `p ‖x‖ ^ (p - 2) ⟪x, ·⟫` is a product of symbols of orders `p - 2` and `1`.
     have h := ((ih (p - 2)).const_smul p).smul (innerSL ℝ (E := E)).isSymbolAlong
     rw [show p - 2 + 1 = p - 1 by ring] at h
-    exact IsSymbolAtInfinity.congr h (.of_forall fun x ↦ (TauCeti.fderiv_norm_rpow p x).symm)
+    refine IsSymbolAtInfinity.congr h (.of_forall fun x ↦ ?_)
+    simp only [TauCeti.fderiv_norm_rpow, smul_eq_mul]
 
 /-- The inversion in a sphere about the origin is a symbol of order `-1` and of every regularity
 at infinity. -/

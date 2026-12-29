@@ -81,16 +81,16 @@ theorem pullbackMetricCoeff_conformallyFlatMetric {E : Type*} [NormedAddCommGrou
   ext i j
   have hval : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E) (φ x) :=
     contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
-  have hcomp (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E) (fun y ↦ (φ y : E)) x v =
+  have hcomp (k : Fin n) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E) (fun y ↦ (φ y : E)) x
+          (EuclideanSpace.basisFun (Fin n) ℝ k) =
         mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E) (φ x)
-          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E) φ x v) :=
-    mfderiv_comp_apply x hval hφ v
+          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E) φ x
+            (EuclideanSpace.basisFun (Fin n) ℝ k)) :=
+    mfderiv_comp_apply x hval hφ _
   rw [Matrix.smul_apply, smul_eq_mul, pullbackMetricCoeff_apply, pullbackMetricCoeff_apply,
     (Yamabe.conformallyFlatMetric U u hu hpos).inner_riemannianBundle,
-    Yamabe.conformallyFlatMetric_inner]
-  exact congrArg₂ (fun v w : TangentSpace 𝓘(ℝ, E) (φ x : E) ↦
-    u (φ x) ^ (4 / ((finrank ℝ E : ℝ) - 2)) * inner ℝ v w) (hcomp _).symm (hcomp _).symm
+    Yamabe.conformallyFlatMetric_inner, hcomp, hcomp]
 
 /-! ### The conformal factor -/
 

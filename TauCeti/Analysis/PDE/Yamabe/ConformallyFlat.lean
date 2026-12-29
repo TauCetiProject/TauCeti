@@ -86,11 +86,14 @@ theorem scalarCurvature_conformallyFlatMetric (hn : finrank ℝ E ≠ 2) (hu : C
         (conformalCoefficient (finrank ℝ E) * -Δ u x) := by
   have hx : ContDiffAt ℝ 2 u x := (hu.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by simp)
   let g := (riemannianMetricVectorSpace E).ofLE (m := ∞) le_top
+  -- The flat metric on `U` has vanishing scalar curvature.
+  have hflat : (g.restrictOpenTangentSpace U).scalarCurvature x = 0 := by
+    rw [g.scalarCurvature_restrictOpenTangentSpace U x,
+      ContMDiffRiemannianMetric.scalarCurvature_riemannianMetricVectorSpace_ofLE]
+  -- So its conformal Laplacian is `-aₙ Δ`, which the transformation law relates to the curvature.
   rw [conformallyFlatMetric, scalarCurvature_rescale_eq_rpow_mul_conformalLaplacian _ hn
     (u := fun x : U ↦ u x) (fun x ↦ hpos x x.property), conformalLaplacian_def,
-    ← (g.restrictOpenTangentSpace U).scalarCurvature_def x,
-    g.scalarCurvature_restrictOpenTangentSpace U x,
-    ContMDiffRiemannianMetric.scalarCurvature_riemannianMetricVectorSpace_ofLE, zero_mul, add_zero,
+    ← (g.restrictOpenTangentSpace U).scalarCurvature_def x, hflat, zero_mul, add_zero,
     Manifold.laplaceBeltrami_restrictOpenTangentSpace_eq_laplacian U hx]
 
 /-- **Scalar-flat conformally flat metrics.** In dimension `n ≥ 3` the metric
