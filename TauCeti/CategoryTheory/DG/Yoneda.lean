@@ -416,12 +416,7 @@ theorem homologyMap_dgRepresentableHomIso_postcomp (X : C)
         (dgRepresentableHomIso R X N.toEnrichedFunctor).inv) 0).hom g =
       g ≫ DGHomotopyCategory.homOf R f hf := by
   rw [← dgRepresentableHomIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-  obtain ⟨g, hg, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R g
-  rw [DGHomotopyCategory.homOf_comp, DGHomotopyCategory.homOf_def,
-    homologyMap_dgHomotopyClass, DGHomotopyCategory.homOf_def]
-  congr 1
-  rw [dgCompZero_def]
-  exact dgHomComplexPostcomp_f_apply _ ⟨f, hf⟩ 0 g
+  exact homologyMap_dgHomComplexPostcomp_apply f hf g
 
 /-- On closed degree-zero morphisms the Yoneda bijection is the Yoneda bijection
 `TauCeti.dgYonedaEquiv` for DG natural transformations. -/

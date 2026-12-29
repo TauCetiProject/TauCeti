@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DG.ClosedCategory
 public import TauCeti.CategoryTheory.DG.FullSubcategory
+public import TauCeti.CategoryTheory.DG.HomotopyCategory
 
 /-!
 # Composition with closed morphisms of a DG category
@@ -40,6 +41,19 @@ theorem dgHomComplexPostcomp_f_apply (X : C) (g : dgCycles R Y Z) (d : ℤ)
     (dgClosedHomOf R g.val g.property) d z
   rw [dgClosedHom_dgClosedHomOf] at h
   exact h
+
+/-- In degree-zero homology, postcomposition by a closed morphism induces postcomposition
+by its class in the DG homotopy category. -/
+theorem homologyMap_dgHomComplexPostcomp_apply (f : DGHom R 0 Y Z) (hf : f ∈ dgCycles R Y Z)
+    (g : DGHomotopyCategory.of R X ⟶ DGHomotopyCategory.of R Y) :
+    (HomologicalComplex.homologyMap (dgHomComplexPostcomp X ⟨f, hf⟩) 0).hom g =
+      g ≫ DGHomotopyCategory.homOf R f hf := by
+  obtain ⟨g, hg, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R g
+  rw [DGHomotopyCategory.homOf_comp, DGHomotopyCategory.homOf_def,
+    homologyMap_dgHomotopyClass, DGHomotopyCategory.homOf_def]
+  congr 1
+  rw [dgCompZero_def]
+  exact dgHomComplexPostcomp_f_apply _ ⟨f, hf⟩ 0 g
 
 /-- Precomposition by a closed morphism as a cochain map of Hom complexes. -/
 noncomputable def dgHomComplexPrecomp (f : dgCycles R X Y) (Z : C) :
