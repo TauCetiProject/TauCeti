@@ -5,9 +5,10 @@ Authors: Fedor K. Popov, Leonardo Rastelli, Jin-Cheng Guu
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
+public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Vertex.Comparison.Jacobi
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
-public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.LinearAlgebra.Complex.Module
 
 /-!
@@ -21,8 +22,8 @@ level `k` to `k + (d + j)` for a state of weight `d`; under `j = -n-1` this is e
 the native mode shift `k + (d - n - 1)`.
 
 Morphisms retain their underlying linear maps and explicitly preserve every level.
-The canonical finite-support direct-sum projections are natural for these morphisms
-and satisfy the shifted mode square at every integer level, including negative ones.
+The native finite-support homogeneous components are natural for these morphisms and
+satisfy the shifted mode square at every integer level, including negative ones.
 
 The definitions and projection argument are adapted from Fedor K. Popov and Leonardo
 Rastelli's maintained Lean VOA development, revision `72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1`,
@@ -35,7 +36,6 @@ noncomputable section
 
 namespace TauCeti.VertexCoefficientComparison
 
-open DirectSum
 open scoped VertexOperator
 
 universe u v w
@@ -353,104 +353,56 @@ theorem exponentAdmissibleHomEquivNative_comp {P : Type*} [AddCommGroup P] [Modu
     exponentAdmissibleHomEquivNative_toLinearMap,
     exponentAdmissibleHomEquivNative_toLinearMap]
 
-/-! ## Canonical level projections -/
+/-! ## Homogeneous level components -/
 
 namespace NativeAdmissibleModule
 
 variable {A : VertexOperatorAlgebraAxioms ℂ V}
 
-/-- The chosen finite-support direct-sum decomposition of the specified levels. -/
-@[reducible]
-noncomputable def levelDecomposition (B : NativeAdmissibleModule A M) :
-    DirectSum.Decomposition B.level := B.isInternal_level.chooseDecomposition
-
-/-- The canonical projection onto a specified level. -/
-noncomputable def levelProj (B : NativeAdmissibleModule A M) (k : ℤ) : M →ₗ[ℂ] M :=
-  letI := B.levelDecomposition
-  (B.level k).subtype ∘ₗ (DirectSum.component ℂ ℤ (fun i => B.level i) k) ∘ₗ
-    (DirectSum.decomposeLinearEquiv B.level).toLinearMap
-
-/-- The level projection is the component of the finite direct-sum decomposition. -/
-theorem levelProj_apply (B : NativeAdmissibleModule A M) (k : ℤ) (x : M) :
-    B.levelProj k x =
-      (letI := B.levelDecomposition; (DirectSum.decompose B.level x k : M)) := by
-  unfold levelProj
-  rfl
-
-/-- Projection fixes a vector already in the selected level. -/
-theorem levelProj_of_mem_same (B : NativeAdmissibleModule A M)
-    {k : ℤ} {x : M} (hx : x ∈ B.level k) : B.levelProj k x = x := by
-  let _ := B.levelDecomposition
-  rw [levelProj_apply]
-  exact DirectSum.decompose_of_mem_same B.level hx
-
-/-- Projection kills a vector in a different level. -/
-theorem levelProj_of_mem_ne (B : NativeAdmissibleModule A M)
-    {j k : ℤ} {x : M} (hx : x ∈ B.level j) (hjk : j ≠ k) : B.levelProj k x = 0 := by
-  let _ := B.levelDecomposition
-  rw [levelProj_apply]
-  exact DirectSum.decompose_of_mem_ne B.level hx hjk
-
-/-- A projected vector belongs to the selected level. -/
-theorem levelProj_mem (B : NativeAdmissibleModule A M) (k : ℤ) (x : M) :
-    B.levelProj k x ∈ B.level k := by
-  let _ := B.levelDecomposition
-  rw [levelProj_apply]
-  exact (DirectSum.decompose B.level x k).property
-
-/-- Every negative-level projection vanishes, even when the requested level is absent. -/
-theorem levelProj_eq_zero_of_neg (B : NativeAdmissibleModule A M)
-    {k : ℤ} (hk : k < 0) (x : M) : B.levelProj k x = 0 := by
-  have h := B.levelProj_mem k x
+/-- Every negative homogeneous level component vanishes. -/
+theorem homogeneousComponent_eq_zero_of_neg (B : NativeAdmissibleModule A M)
+    {k : ℤ} (hk : k < 0) (x : M) :
+    (letI := B.isInternal_level.chooseDecomposition
+     TauCeti.homogeneousComponent B.level k x) = 0 := by
+  let _ := B.isInternal_level.chooseDecomposition
+  have h := TauCeti.homogeneousComponent_mem B.level k x
   rw [B.level_eq_bot_of_neg k hk] at h
   simpa using h
 
-/-- Linear induction over the finite level decomposition. -/
-theorem level_induction (B : NativeAdmissibleModule A M) {p : M → Prop} (x : M)
-    (hlevel : ∀ k, ∀ y ∈ B.level k, p y) (h0 : p 0)
-    (hadd : ∀ y z, p y → p z → p (y + z)) : p x := by
-  have hx : x ∈ ⨆ k, B.level k := by
-    rw [B.isInternal_level.submodule_iSup_eq_top]
-    exact Submodule.mem_top
-  induction hx using Submodule.iSup_induction' with
-  | mem k y hy => exact hlevel k y hy
-  | zero => exact h0
-  | add y z _ _ hy hz => exact hadd y z hy hz
-
-/-- Level projection is natural for every level-preserving native module morphism. -/
-theorem levelProj_naturality {B : NativeAdmissibleModule A M}
+/-- Homogeneous components are natural for every level-preserving native module morphism. -/
+theorem homogeneousComponent_naturality {B : NativeAdmissibleModule A M}
     {C : NativeAdmissibleModule A N} (f : NativeAdmissibleHom B C)
     (k : ℤ) (x : M) :
-    C.levelProj k (f.toWeakModuleHom x) = f.toWeakModuleHom (B.levelProj k x) := by
-  refine B.level_induction (p := fun y =>
-    C.levelProj k (f.toWeakModuleHom y) = f.toWeakModuleHom (B.levelProj k y))
-    x ?_ (by simp only [map_zero]) (fun y z hy hz => by
-    simp only [map_add]
-    rw [hy, hz])
-  intro j y hy
-  have hfy := f.map_level' j hy
-  by_cases hjk : j = k
-  · subst hjk
-    rw [B.levelProj_of_mem_same hy, C.levelProj_of_mem_same hfy]
-  · rw [B.levelProj_of_mem_ne hy hjk, C.levelProj_of_mem_ne hfy hjk, map_zero]
+    (letI := C.isInternal_level.chooseDecomposition
+     TauCeti.homogeneousComponent C.level k (f.toWeakModuleHom x)) =
+      f.toWeakModuleHom
+        (letI := B.isInternal_level.chooseDecomposition
+         TauCeti.homogeneousComponent B.level k x) := by
+  let _ := B.isInternal_level.chooseDecomposition
+  let _ := C.isInternal_level.chooseDecomposition
+  simp only [TauCeti.homogeneousComponent_apply]
+  simpa only [LinearMap.toAddMonoidHom_coe, id_eq,
+    FormalVertexAxioms.WeakModule.Hom.coe_toLinearMap] using
+    (_root_.DirectSum.map_decompose_shift B.level C.level
+      f.toWeakModuleHom.toLinearMap.toAddMonoidHom id Function.injective_id
+      (fun i y hy ↦ f.map_level' i hy) k x).symm
 
-/-- A homogeneous mode intertwines the source and shifted target level projections. -/
-theorem levelProj_ncoeff (B : NativeAdmissibleModule A M)
+/-- A homogeneous mode intertwines source and shifted target homogeneous components. -/
+theorem homogeneousComponent_ncoeff (B : NativeAdmissibleModule A M)
     {d : ℤ} {a : V} (ha : a ∈ A.grading d) (n k : ℤ) (x : M) :
-    B.levelProj (k + (d - n - 1)) (((B.toWeakModule.field a)[[n]]) x) =
-      ((B.toWeakModule.field a)[[n]]) (B.levelProj k x) := by
-  refine B.level_induction (p := fun y =>
-    B.levelProj (k + (d - n - 1)) (((B.toWeakModule.field a)[[n]]) y) =
-      ((B.toWeakModule.field a)[[n]]) (B.levelProj k y)) x ?_
-    (by simp only [map_zero]) (fun y z hy hz => by
-    simp only [map_add]
-    rw [hy, hz])
-  intro j y hy
-  have hmode := B.ncoeff_mem_level (n := n) ha hy
-  by_cases hjk : j = k
-  · subst hjk
-    rw [B.levelProj_of_mem_same hmode, B.levelProj_of_mem_same hy]
-  · rw [B.levelProj_of_mem_ne hmode (by omega), B.levelProj_of_mem_ne hy hjk, map_zero]
+    (letI := B.isInternal_level.chooseDecomposition
+     TauCeti.homogeneousComponent B.level (k + (d - n - 1))
+       (((B.toWeakModule.field a)[[n]]) x)) =
+      ((B.toWeakModule.field a)[[n]])
+        (letI := B.isInternal_level.chooseDecomposition
+         TauCeti.homogeneousComponent B.level k x) := by
+  let _ := B.isInternal_level.chooseDecomposition
+  simp only [TauCeti.homogeneousComponent_apply]
+  simpa only [LinearMap.toAddMonoidHom_coe] using
+    (_root_.DirectSum.map_decompose_shift B.level B.level
+      ((B.toWeakModule.field a)[[n]]).toAddMonoidHom (· + (d - n - 1))
+      (add_left_injective (d - n - 1))
+      (fun _ _ hy ↦ B.ncoeff_mem_level (n := n) ha hy) k x).symm
 
 end NativeAdmissibleModule
 
@@ -458,35 +410,37 @@ namespace ExponentAdmissibleModule
 
 variable {A : VertexOperatorAlgebraAxioms ℂ V}
 
-/-- Exponent data use the same canonical level projection as their native transport. -/
-noncomputable def levelProj (B : ExponentAdmissibleModule A M) (k : ℤ) : M →ₗ[ℂ] M :=
-  B.toNative.levelProj k
-
-/-- Exponent coefficients satisfy the shifted projection square at every integer level. -/
-theorem levelProj_coefficients (B : ExponentAdmissibleModule A M)
+/-- Exponent coefficients satisfy the shifted homogeneous-component square at every level. -/
+theorem homogeneousComponent_coefficients (B : ExponentAdmissibleModule A M)
     {d : ℤ} {a : V} (ha : a ∈ A.grading d) (j k : ℤ) (x : M) :
-    B.levelProj (k + (d + j)) (B.coefficients a j x) =
-      B.coefficients a j (B.levelProj k x) := by
-  have h := B.toNative.levelProj_ncoeff ha (-j - 1) k x
-  rw [show k + (d - (-j - 1) - 1) = k + (d + j) by ring] at h
-  rw [← VertexOperator.coeff_eq_ncoeff,
-    ← LinearMap.toVertexExponentCoefficients_apply,
-    B.toNative_toVertexExponentCoefficients] at h
-  exact h
+    (letI := B.isInternal_level.chooseDecomposition
+     TauCeti.homogeneousComponent B.level (k + (d + j)) (B.coefficients a j x)) =
+      B.coefficients a j
+        (letI := B.isInternal_level.chooseDecomposition
+         TauCeti.homogeneousComponent B.level k x) := by
+  let _ := B.isInternal_level.chooseDecomposition
+  simp only [TauCeti.homogeneousComponent_apply]
+  simpa only [LinearMap.toAddMonoidHom_coe] using
+    (_root_.DirectSum.map_decompose_shift B.level B.level
+      (B.coefficients a j).toAddMonoidHom (· + (d + j))
+      (add_left_injective (d + j))
+      (fun _ _ hy ↦ B.coefficients_mem_level ha hy) k x).symm
 
-/-- Exponent level projections are natural for every level-preserving coefficient morphism. -/
-theorem levelProj_naturality {B : ExponentAdmissibleModule A M}
+/-- Homogeneous components are natural for every level-preserving coefficient morphism. -/
+theorem homogeneousComponent_naturality {B : ExponentAdmissibleModule A M}
     {C : ExponentAdmissibleModule A N} (f : ExponentAdmissibleHom B C)
     (k : ℤ) (x : M) :
-    C.levelProj k (f.toLinearMap x) = f.toLinearMap (B.levelProj k x) := by
-  have h := NativeAdmissibleModule.levelProj_naturality
-    (exponentAdmissibleHomEquivNative B C f) k x
-  change C.toNative.levelProj k
-      ((exponentAdmissibleHomEquivNative B C f).toWeakModuleHom.toLinearMap x) =
-    (exponentAdmissibleHomEquivNative B C f).toWeakModuleHom.toLinearMap
-      (B.toNative.levelProj k x) at h
-  rw [exponentAdmissibleHomEquivNative_toLinearMap] at h
-  exact h
+    (letI := C.isInternal_level.chooseDecomposition
+     TauCeti.homogeneousComponent C.level k (f.toLinearMap x)) =
+      f.toLinearMap
+        (letI := B.isInternal_level.chooseDecomposition
+         TauCeti.homogeneousComponent B.level k x) := by
+  let _ := B.isInternal_level.chooseDecomposition
+  let _ := C.isInternal_level.chooseDecomposition
+  simp only [TauCeti.homogeneousComponent_apply]
+  simpa only [LinearMap.toAddMonoidHom_coe, id_eq] using
+    (_root_.DirectSum.map_decompose_shift B.level C.level f.toLinearMap.toAddMonoidHom
+      id Function.injective_id (fun i y hy ↦ f.map_level' i hy) k x).symm
 
 end ExponentAdmissibleModule
 
