@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.LeftQuotient
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # The relative bar complex of a subgroup and the presentation of `H₁(G, H; M)`
@@ -433,9 +434,7 @@ lemma hom_ext {φ ψ : relativeBarSequence H M ⟶ relativeBarSequence H' M'} (h
     φ = ψ := by
   have := (shortExact H M).epi_g
   have := (shortExact H' M').mono_f
-  refine ShortComplex.hom_ext _ _ ?_ h ?_
-  · rw [← cancel_mono (relativeBarSequence H' M').f, φ.comm₁₂, ψ.comm₁₂, h]
-  · rw [← cancel_epi (relativeBarSequence H M).g, ← φ.comm₂₃, ← ψ.comm₂₃, h]
+  exact ShortComplex.hom_ext_of_τ₂ h
 
 /-- The morphism of sequences induced by a group homomorphism `f : G →* G'` with `f(H) ≤ H'` and a
 coefficient map `u : M ⟶ Res_f M'`. -/

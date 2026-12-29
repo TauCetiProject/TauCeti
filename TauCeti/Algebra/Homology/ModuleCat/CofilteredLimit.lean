@@ -18,8 +18,9 @@ import TauCeti.Algebra.Homology.ShortComplex.Limit
 Cofiltered limits of modules are not exact in general, so homology does not commute with them. They
 are exact on systems of finite modules, by Kőnig's lemma
 (`nonempty_sections_of_finite_cofiltered_system`), and this file draws the consequences for
-complexes. If `F` is a cofiltered system of complexes of modules whose terms in the degree before
-`i` are finite sets, then `Hᵢ(lim F) = lim Hᵢ(F)`; no other term need be finite. Likewise the limit
+complexes. If `F` is a cofiltered system of complexes of modules whose terms in degree `c.prev i`
+are finite sets, then `Hᵢ(lim F) = lim Hᵢ(F)`. Here `c.prev i` is the degree before `i`, or `i`
+itself if no degree precedes `i`; the terms in the other degrees may be infinite. Likewise the limit
 of a cofiltered system of short exact sequences of complexes is short exact if the first complexes
 consist of finite modules.
 
@@ -127,8 +128,9 @@ namespace HomologicalComplex
 variable {ι : Type*} {c : ComplexShape ι}
 
 /-- **Homology commutes with cofiltered limits of complexes of finite modules**: the homology of
-complexes of modules in degree `i` preserves the limit of a cofiltered system `F` whose terms in the
-preceding degree are finite sets. The terms in the other degrees may be infinite. -/
+complexes of modules in degree `i` preserves the limit of a cofiltered system `F` whose terms in
+degree `c.prev i` are finite sets. This is the degree before `i`, or `i` itself if no degree precedes
+`i`. The terms in the other degrees may be infinite. -/
 theorem preservesLimit_homologyFunctor_of_finite [IsCofilteredOrEmpty J]
     {F : J ⥤ HomologicalComplex (ModuleCat.{w} R) c} {i : ι}
     (hF : ∀ j, Finite ((F.obj j).X (c.prev i))) :

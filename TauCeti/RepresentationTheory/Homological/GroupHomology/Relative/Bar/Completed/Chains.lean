@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Limits
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex
 import TauCeti.Algebra.Homology.ModuleCat.CofilteredLimit
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # The completed bar complexes of a pair and their homology
@@ -118,23 +119,30 @@ lemma homologyMap_toLevelBarSequence_τ₃_comp_homologyOneIso_hom :
   exact relativeBarChains.homologyMap_comp_homologyOneIso_hom (QuotientGroup.mk' N)
     (H.le_comap_map _) (toLevelCoefficients J N M)
 
+/-- The projection of the bar complexes onto those of a quotient pair is an epimorphism. So
+morphisms from the bar complexes of a quotient pair agree as soon as they agree on those of
+`(Γ, H)`. -/
+instance epi_toLevelBarSequence : Epi (toLevelBarSequence J N H M) := by
+  have hu : Function.Surjective (toLevelCoefficients J N M).hom :=
+    levelCoefficients.exists_toLevelCoefficients_eq J N
+  have : Epi (toLevelCoefficients J N M) := (Rep.epi_iff_surjective _).2 hu
+  have : Epi (toLevelBarSequence J N H M).τ₁ := by
+    rw [toLevelBarSequence_eq_map, relativeBarSequence.map_τ₁]
+    -- The instance is passed explicitly: its type agrees with the expected one only after unfolding
+    -- the composite restrictions of the coefficients to `H`.
+    refine @epi_leftChainsMap _ _ _ _ _ _ _ _ _ _ ?_ ((Rep.epi_iff_surjective _).2 hu)
+    rintro ⟨_, h, hh, rfl⟩
+    exact ⟨⟨h, hh⟩, rfl⟩
+  have : Epi (toLevelBarSequence J N H M).τ₂ := by
+    rw [toLevelBarSequence_eq_map, relativeBarSequence.map_τ₂]
+    exact epi_leftChainsMap _ _ (QuotientGroup.mk'_surjective N)
+  have := (relativeBarSequence.shortExact (H.map (QuotientGroup.mk' N))
+    (levelCoefficients J N M)).epi_g
+  exact ShortComplex.epi_of_epi_τ₁_of_epi_τ₂ _
+
 namespace levelBarSequence
 
 variable {J N H M}
-
-/-- Morphisms from the bar complexes of a quotient pair to those of another pair agree as soon as
-they agree after the projection from the bar complexes of `(Γ, H)`. -/
-lemma hom_ext {G : Type u} [Group G] {K : Subgroup G} {A : Rep.{u} R G}
-    {φ ψ : levelBarSequence J N H M ⟶ relativeBarSequence K A}
-    (h : toLevelBarSequence J N H M ≫ φ = toLevelBarSequence J N H M ≫ ψ) : φ = ψ := by
-  have : Epi (toLevelCoefficients J N M) :=
-    (Rep.epi_iff_surjective _).2 (levelCoefficients.exists_toLevelCoefficients_eq J N)
-  have := epi_leftChainsMap (QuotientGroup.mk' N) (toLevelCoefficients J N M)
-    (QuotientGroup.mk'_surjective N)
-  have h₂ := congrArg ShortComplex.Hom.τ₂ h
-  simp only [toLevelBarSequence_eq_map, ShortComplex.comp_τ₂, relativeBarSequence.map_τ₂] at h₂
-  exact relativeBarSequence.hom_ext <|
-    (cancel_epi (leftChainsMap (QuotientGroup.mk' N) (toLevelCoefficients J N M))).1 h₂
 
 variable {G : Type u} [Group G] {J' : Ideal R} {N' : Subgroup G} [N'.Normal] {H' : Subgroup G}
   {M' : Rep.{u} R G}
@@ -167,7 +175,7 @@ lemma toLevelBarSequence_comp_map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'
 @[simp]
 lemma map_id : map (le_refl J) (.id Γ) H.comap_id.ge N.comap_id.ge (𝟙 M) =
     𝟙 (levelBarSequence J N H M) :=
-  hom_ext <| by
+  (cancel_epi (toLevelBarSequence J N H M)).1 <| by
     rw [toLevelBarSequence_comp_map, relativeBarSequence.map_id, Category.id_comp, Category.comp_id]
 
 @[reassoc]
@@ -181,7 +189,7 @@ lemma map_comp_map {G' : Type u} [Group G'] {J'' : Ideal R} {N'' : Subgroup G'} 
         (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
         (by rw [← Subgroup.comap_comap]; exact hN.trans (Subgroup.comap_mono hN'))
         (u ≫ (Rep.resFunctor f).map u') :=
-  hom_ext <| by
+  (cancel_epi (toLevelBarSequence J N H M)).1 <| by
     rw [toLevelBarSequence_comp_map_assoc, toLevelBarSequence_comp_map,
       relativeBarSequence.map_comp_map_assoc, toLevelBarSequence_comp_map]
 
@@ -220,14 +228,14 @@ lemma toLevelBarSequence_comp_transitionMap (hJ : J ≤ J₁) (hN : N ≤ N₁) 
 @[simp]
 lemma transitionMap_refl :
     transitionMap H M (le_refl J) (le_refl N) = 𝟙 (levelBarSequence J N H M) :=
-  hom_ext <| by simp
+  (cancel_epi (toLevelBarSequence J N H M)).1 <| by simp
 
 @[reassoc (attr := simp)]
 lemma transitionMap_comp_transitionMap (hJ : J ≤ J₁) (hN : N ≤ N₁) (hJ' : J₁ ≤ J₂)
     (hN' : N₁ ≤ N₂) :
     transitionMap H M hJ hN ≫ transitionMap H M hJ' hN' =
       transitionMap H M (hJ.trans hJ') (hN.trans hN') :=
-  hom_ext <| by simp
+  (cancel_epi (toLevelBarSequence J N H M)).1 <| by simp
 
 /-- The transition maps commute with the maps induced by a map of pairs. -/
 @[reassoc]
@@ -236,7 +244,7 @@ lemma transitionMap_comp_map {J₁' : Ideal R} {N₁' : Subgroup G} [N₁'.Norma
     (hH : H ≤ H'.comap f) (hNN' : N ≤ N'.comap f) (hN₁ : N₁ ≤ N₁'.comap f) (u : M ⟶ Rep.res f M') :
     transitionMap H M hJ hN ≫ map h₁ f hH hN₁ u =
       map hJJ' f hH hNN' u ≫ transitionMap H' M' hJ' hN' :=
-  hom_ext <| by simp
+  (cancel_epi (toLevelBarSequence J N H M)).1 <| by simp
 
 /-- In degree one, the transition maps between the bar complexes induce the transition maps
 `TauCeti.RelativeBarH1.transitionMap` between the levels. -/
