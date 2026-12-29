@@ -145,7 +145,7 @@ theorem neg (h : hasEulerianExteriorWeights w k n d s) :
     hasEulerianExteriorWeights (fun i => -w i) k n d (-s - (n : ℤ) + 1) := by
   rw [hasEulerianExteriorWeights_iff]
   intro q
-  rw [show -s - (n : ℤ) + 1 + q = -(s + (n : ℤ) - 1 - q) by omega, wedgeMultiplicity_neg,
+  rw [wedgeMultiplicity_neg, show -(-s - (n : ℤ) + 1 + q) = s + (n : ℤ) - 1 - q by omega,
     h.multiplicity]
   have hrange : s ≤ s + (n : ℤ) - 1 - q ∧ s + (n : ℤ) - 1 - q < s + (n : ℤ) ↔
       0 ≤ q ∧ q < (n : ℤ) := by omega
@@ -182,7 +182,7 @@ theorem hasEulerianExteriorWeights_compl_iff (hk : k ≤ m) :
 
 /-- Negating the standard weights, with the corresponding shift, preserves the condition in both
 directions. -/
-theorem hasEulerianExteriorWeights_neg_iff :
+@[simp] theorem hasEulerianExteriorWeights_neg_iff :
     hasEulerianExteriorWeights (fun i => -w i) k n d (-s - (n : ℤ) + 1) ↔
       hasEulerianExteriorWeights w k n d s := by
   constructor

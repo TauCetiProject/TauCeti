@@ -367,7 +367,7 @@ theorem wedgeMultiplicity_sum_eq_choose_of_forall_sum_le'
       (#{a | w a = v'}).choose (T.card - #{a | v' < w a}) := by
   -- Negating the weights exchanges subsets of greatest and least total weight.
   obtain ⟨hT', hv''⟩ := forall_sum_neg_le_and_isGreatest hT hv'
-  simpa only [Finset.sum_neg_distrib, wedgeMultiplicity_neg, neg_inj, neg_lt_neg_iff] using
+  simpa only [Finset.sum_neg_distrib, wedgeMultiplicity_neg, neg_neg, neg_inj, neg_lt_neg_iff] using
     wedgeMultiplicity_sum_eq_choose_of_forall_sum_le hT' hv''
 
 /-! ### Eulerian rows -/

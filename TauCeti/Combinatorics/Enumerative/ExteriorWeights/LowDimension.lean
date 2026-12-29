@@ -54,45 +54,6 @@ namespace TauCeti
 
 variable {m k d : ℕ} {w : Fin m → ℤ} {s : ℤ}
 
-/-- The number of indices lighter than `v` is at most their total deficit from `v`. -/
-private theorem card_filter_lt_le_sum (w : Fin m → ℤ) (v : ℤ) :
-    (#{a | w a < v} : ℤ) ≤ ∑ a with w a < v, (v - w a) := by
-  simpa using Finset.card_nsmul_le_sum _ (fun a => v - w a) 1 fun a ha => by
-    simp only [Finset.mem_filter] at ha
-    omega
-
-/-- The number of indices heavier than `v` is at most their total excess over `v`. -/
-private theorem card_filter_gt_le_sum (w : Fin m → ℤ) (v : ℤ) :
-    (#{a | v < w a} : ℤ) ≤ ∑ a with v < w a, (w a - v) := by
-  simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub] using
-    card_filter_lt_le_sum (fun a => -w a) (-v)
-
-/-- If the total deficit from `v` of the indices lighter than `v` is at most their number, each
-of them has weight `v - 1`. -/
-private theorem eq_sub_one_of_sum_le_card {v : ℤ}
-    (hL : ∑ a with w a < v, (v - w a) ≤ #{a | w a < v}) {a : Fin m} (ha : w a < v) :
-    w a = v - 1 := by
-  -- Every index lighter than `v` contributes at least one to the deficit, so each contributes
-  -- exactly one.
-  have hle : ∀ b ∈ ({b | w b < v} : Finset (Fin m)), (1 : ℤ) ≤ v - w b := fun b hb => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-    omega
-  have hsum : ∑ b with w b < v, (1 : ℤ) = ∑ b with w b < v, (v - w b) := by
-    rw [Finset.sum_const, nsmul_eq_mul, mul_one]
-    exact le_antisymm (card_filter_lt_le_sum w v) hL
-  have := (Finset.sum_eq_sum_iff_of_le hle).1 hsum a (by simpa using ha)
-  omega
-
-/-- If the total excess over `v` of the indices heavier than `v` is at most their number, each
-of them has weight `v + 1`. -/
-private theorem eq_add_one_of_sum_le_card {v : ℤ}
-    (hU : ∑ a with v < w a, (w a - v) ≤ #{a | v < w a}) {a : Fin m} (ha : v < w a) :
-    w a = v + 1 := by
-  have := eq_sub_one_of_sum_le_card (w := fun a => -w a) (v := -v)
-    (by simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub] using hU) (a := a)
-    (by simpa using ha)
-  omega
-
 /-- If the deficit below `v` and the excess above `v` are at most the numbers of indices below
 and above `v`, every weight lies in `{v - 1, v, v + 1}`. -/
 private theorem shape_of_sum_le_card {v : ℤ}
@@ -102,13 +63,15 @@ private theorem shape_of_sum_le_card {v : ℤ}
       #{a | w a = v - 1} = #{a | w a < v} ∧ #{a | w a = v + 1} = #{a | v < w a} := by
   refine ⟨fun i => ?_, ?_, ?_⟩
   · rcases lt_trichotomy (w i) v with hi | hi | hi
-    · exact Or.inl (eq_sub_one_of_sum_le_card hL hi)
+    · exact Or.inl (Finset.eq_sub_one_of_sum_sub_le_card hL (Finset.mem_univ i) hi)
     · exact Or.inr (Or.inl hi)
-    · exact Or.inr (Or.inr (eq_add_one_of_sum_le_card hU hi))
+    · exact Or.inr (Or.inr (Finset.eq_add_one_of_sum_sub_le_card hU (Finset.mem_univ i) hi))
   · congr 1
-    exact Finset.filter_congr fun a _ => ⟨by omega, eq_sub_one_of_sum_le_card hL⟩
+    exact Finset.filter_congr fun a _ =>
+      ⟨by omega, Finset.eq_sub_one_of_sum_sub_le_card hL (Finset.mem_univ a)⟩
   · congr 1
-    exact Finset.filter_congr fun a _ => ⟨by omega, eq_add_one_of_sum_le_card hU⟩
+    exact Finset.filter_congr fun a _ =>
+      ⟨by omega, Finset.eq_add_one_of_sum_sub_le_card hU (Finset.mem_univ a)⟩
 
 /-! ### Rows of length two -/
 
@@ -139,8 +102,8 @@ private theorem surface_exterior_classification_of_two_mul_le (hk : 1 < k) (hkm 
       ∃ v : ℤ, (∀ i, w i = v ∨ w i = v + 1) ∧
         (#{i | w i = v} = 1 ∨ #{i | w i = v + 1} = 1) := by
   obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := h.exists_extremal hkm
-  have hL := card_filter_lt_le_sum w v
-  have hU := card_filter_gt_le_sum w v'
+  have hL := Finset.card_filter_lt_le_sum_sub Finset.univ w v
+  have hU := Finset.card_filter_gt_le_sum_sub Finset.univ w v'
   push_cast at hwidth
   -- Since `2 ≤ k`, a width of one forces `v' = v`.
   obtain rfl : v = v' := by
@@ -288,8 +251,8 @@ theorem threefold_exterior_classification (hk : 1 < k) (hkm : 2 * k ≤ m)
           #{i | w i = v - 1} = 1 ∧ #{i | w i = v + 1} = 1 := by
   obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := h.exists_extremal hkm
   have htotal : m.choose k = 6 * d := h.choose_eq three_pos
-  have hL := card_filter_lt_le_sum w v
-  have hU := card_filter_gt_le_sum w v'
+  have hL := Finset.card_filter_lt_le_sum_sub Finset.univ w v
+  have hU := Finset.card_filter_gt_le_sum_sub Finset.univ w v'
   push_cast at hwidth
   rcases hvv'.lt_or_eq with hlt | rfl
   · -- If `v < v'`, the width `k (v' - v) = 2` forces `k = 2`, `v' = v + 1`, and no weight lies

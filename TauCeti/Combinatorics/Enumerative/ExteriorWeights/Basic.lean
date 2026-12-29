@@ -108,10 +108,10 @@ theorem wedgeMultiplicity_add (w : Fin m → ℤ) (k : ℕ) (t b : ℤ) :
 
 /-- Negating every weight negates each degree-`k` sum. -/
 @[simp] theorem wedgeMultiplicity_neg (w : Fin m → ℤ) (k : ℕ) (t : ℤ) :
-    wedgeMultiplicity (fun i => -w i) k (-t) = wedgeMultiplicity w k t := by
+    wedgeMultiplicity (fun i => -w i) k t = wedgeMultiplicity w k (-t) := by
   unfold wedgeMultiplicity
   congr 1
-  exact Finset.filter_congr fun s _ => by rw [Finset.sum_neg_distrib, neg_inj]
+  exact Finset.filter_congr fun s _ => by rw [Finset.sum_neg_distrib, neg_eq_iff_eq_neg]
 
 /-- Taking complements identifies degree `m-k`, weight `t`, with degree `k` and
 weight equal to the total weight minus `t`. -/
@@ -153,9 +153,9 @@ theorem wedgeWeightSupport_neg (w : Fin m → ℤ) (k : ℕ) :
   constructor
   · intro ht
     refine ⟨-t, ?_, neg_neg t⟩
-    rwa [← wedgeMultiplicity_neg, neg_neg]
+    rwa [← wedgeMultiplicity_neg]
   · rintro ⟨s, hs, rfl⟩
-    rwa [wedgeMultiplicity_neg]
+    rwa [wedgeMultiplicity_neg, neg_neg]
 
 /-- Reflection about half the total weight sends the degree-`k` support to the complementary
 degree support. -/
