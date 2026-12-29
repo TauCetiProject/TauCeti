@@ -22,6 +22,7 @@ cells.
 
 ## Main results
 
+* `YoungDiagram.core_two_addStaircase_bot`: a staircase is its own `2`-core.
 * `YoungDiagram.core_two_eq_self_iff`: a diagram is its own `2`-core exactly when it is a
   staircase.
 * `YoungDiagram.RemovesHook.odd_of_addStaircase_bot`: the rim hooks of a staircase have odd size.
@@ -67,6 +68,21 @@ private theorem rowLen_add_eq_of_core_two_eq_self (h : core 2 μ = μ) (d : ℕ)
       omega
     · omega
 
+/-- **A staircase is its own `2`-core**: no rim hook with two cells can be removed from
+`(m - 1, …, 1, 0)`. -/
+@[simp]
+theorem core_two_addStaircase_bot (m : ℕ) :
+    core 2 ((⊥ : YoungDiagram).addStaircase m) = (⊥ : YoungDiagram).addStaircase m := by
+  have hrows : ((⊥ : YoungDiagram).addStaircase m).colLen 0 ≤ m :=
+    rowLen_eq_zero_iff.mp (by simp)
+  rw [core_eq_self_iff_forall_mem_betaSet hrows]
+  intro x hx
+  obtain ⟨i, hi⟩ := mem_betaSet.mp hx
+  simp only [betaNumber_def, rowLen_addStaircase, rowLen_bot] at hi
+  refine mem_betaSet.mpr ⟨⟨i + 1, by omega⟩, ?_⟩
+  simp only [betaNumber_def, rowLen_addStaircase, rowLen_bot]
+  omega
+
 /-- **The staircases are the `2`-cores**: no rim hook with two cells can be removed from a diagram
 exactly when it is a staircase `(m - 1, …, 1, 0)`. -/
 theorem core_two_eq_self_iff :
@@ -79,21 +95,13 @@ theorem core_two_eq_self_iff :
     · rw [rowLen_eq_zero_iff.mpr hi]
       omega
   · rintro ⟨m, rfl⟩
-    have hrows : ((⊥ : YoungDiagram).addStaircase m).colLen 0 ≤ m :=
-      rowLen_eq_zero_iff.mp (by simp)
-    rw [core_eq_self_iff_forall_mem_betaSet hrows]
-    intro x hx
-    obtain ⟨i, hi⟩ := mem_betaSet.mp hx
-    simp only [betaNumber_def, rowLen_addStaircase, rowLen_bot] at hi
-    refine mem_betaSet.mpr ⟨⟨i + 1, by omega⟩, ?_⟩
-    simp only [betaNumber_def, rowLen_addStaircase, rowLen_bot]
-    omega
+    exact core_two_addStaircase_bot m
 
 /-- **Every rim hook of a staircase has an odd number of cells.** -/
 theorem RemovesHook.odd_of_addStaircase_bot
     (h : RemovesHook p ((⊥ : YoungDiagram).addStaircase m) ν) : Odd p := by
   by_contra hp
-  exact core_eq_self_iff.mp (core_eq_self_of_dvd (core_two_eq_self_iff.mpr ⟨m, rfl⟩)
+  exact core_eq_self_iff.mp (core_eq_self_of_dvd (core_two_addStaircase_bot m)
     (Nat.not_odd_iff_even.mp hp).two_dvd) ν h
 
 end YoungDiagram
