@@ -10,11 +10,7 @@ public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
-import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
-import TauCeti.LinearAlgebra.PerfectPairing.ModN
-import TauCeti.RingTheory.Length
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.ModTwo
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.CharP.Two
@@ -80,17 +76,11 @@ theorem polar_modTwo_mk (x y : WallLattice F.rank) :
 
 /-- The polar pairing remains nonsingular modulo two, including in rank zero. -/
 theorem nondegenerate_polarBilin_modTwo : F.modTwo.polarBilin.Nondegenerate := by
-  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft (B := F.modTwo.polarBilin)
-    (QuadraticMap.isSymm_polarBilin _).isRefl]
-  intro c hc
-  induction c using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [Submodule.Quotient.mk_eq_zero, ← range_lsmul_eq_smul_top, ← Submodule.Quotient.mk_eq_zero]
-    apply ModN.injective_pairing (n := 2) F.unimodular
-    rw [map_zero]
-    refine AddMonoidHom.ext fun y ↦ ?_
-    rw [ModN.pairing_mk_apply, ← polar_modTwo_mk]
-    exact hc (Submodule.Quotient.mk y)
+  unfold modTwo
+  apply QuadraticMap.nondegenerate_polarBilin_descendModTwo _ F.unimodular
+  intro x y
+  rw [← QuadraticMap.polar_descendModTwo_mk]
+  exact F.polar_modTwo_mk x y
 
 /-- Recognize the reduction in any system of mod-two coordinates. A surjective additive
 map respecting quadratic values induces an isometry, since the reduction is nonsingular. -/

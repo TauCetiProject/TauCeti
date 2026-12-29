@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.LinearAlgebra.PerfectPairing.ModN
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.RingTheory.Length
 import Mathlib.Algebra.CharP.Two
 
 /-!
@@ -74,6 +76,30 @@ noncomputable def descendModTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) 
 theorem descendModTwo_mk (x : M) :
     Q.descendModTwo (Submodule.Quotient.mk x) = Q x := (rfl)
 
+/-- Polarization of the descended form agrees with the original pairing on representatives. -/
+@[simp]
+theorem polar_descendModTwo_mk (x y : M) :
+    polar Q.descendModTwo (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
+      polar Q x y := by
+  simp [polar, ← Submodule.Quotient.mk_add]
+
+/-- If the polarization of `Q` is the reduction of a perfect integral pairing, the descended
+form has nondegenerate polarization. -/
+theorem nondegenerate_polarBilin_descendModTwo {B : LinearMap.BilinForm ℤ M}
+    (hB : Function.Bijective B) (hpolar : ∀ x y, polar Q x y = (B x y : ZMod 2)) :
+    Q.descendModTwo.polarBilin.Nondegenerate := by
+  rw [Q.descendModTwo.isRefl_polarBilin.nondegenerate_iff_separatingLeft]
+  intro c hc
+  induction c using Submodule.Quotient.induction_on with
+  | _ x =>
+    rw [Submodule.Quotient.mk_eq_zero, ← TauCeti.range_lsmul_eq_smul_top,
+      ← Submodule.Quotient.mk_eq_zero]
+    apply ModN.injective_pairing (n := 2) hB
+    rw [map_zero]
+    refine AddMonoidHom.ext fun y ↦ ?_
+    rw [ModN.pairing_mk_apply, ← hpolar, ← polar_descendModTwo_mk]
+    exact hc (Submodule.Quotient.mk y)
+
 end QuadraticMap
 
 namespace QuadraticForm
@@ -98,37 +124,15 @@ theorem polar_reduceModTwo_mk (x y : M) :
       ((QuadraticMap.polar Q x y : ℤ) : ZMod 2) := by
   simp [QuadraticMap.polar, ← Submodule.Quotient.mk_add]
 
-/-- The linear form `y ↦ B(x, y) / 2`, for `x` whose polar pairings `B(x, y)` are all even. -/
-private def halfPolar {x : M} (hx : ∀ y, (2 : ℤ) ∣ QuadraticMap.polar Q x y) :
-    Module.Dual ℤ M where
-  toFun y := QuadraticMap.polar Q x y / 2
-  map_add' y z := by
-    rw [QuadraticMap.polar_add_right, Int.add_ediv_of_dvd_left (hx y)]
-  map_smul' k y := by
-    rw [QuadraticMap.polar_smul_right, smul_eq_mul, smul_eq_mul, RingHom.id_apply,
-      Int.mul_ediv_assoc _ (hx y)]
-
 /-- **Nonsingularity of the reduction modulo two.** If the polar form of an integral quadratic
 form `Q` identifies `M` with its `ℤ`-dual, as for the half-norm form of an even unimodular lattice,
 then the polar form of its reduction modulo two is nondegenerate. -/
 theorem nondegenerate_polarBilin_reduceModTwo (hQ : Function.Bijective Q.polarBilin) :
     Q.reduceModTwo.polarBilin.Nondegenerate := by
-  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft (B := Q.reduceModTwo.polarBilin)
-    (QuadraticMap.isSymm_polarBilin _).isRefl]
-  intro c hc
-  induction c using Submodule.Quotient.induction_on with
-  | _ x =>
-    -- Every pairing `B(x, y)` is even, so `B(x, ·) = 2 B(z, ·)` for some `z`, and `x = 2 z`.
-    have hx (y : M) : (2 : ℤ) ∣ QuadraticMap.polar Q x y := by
-      have h := (ZMod.intCast_zmod_eq_zero_iff_dvd (QuadraticMap.polar Q x y) 2).mp <| by
-        rw [← polar_reduceModTwo_mk]
-        exact hc (Submodule.Quotient.mk y)
-      exact_mod_cast h
-    obtain ⟨z, hz⟩ := hQ.2 (halfPolar Q hx)
-    have hxz : x = (2 : ℤ) • z := hQ.1 <| LinearMap.ext fun y ↦ by
-      rw [map_smul, hz, LinearMap.smul_apply, QuadraticMap.polarBilin_apply_apply]
-      exact (Int.mul_ediv_cancel' (hx y)).symm
-    rw [Submodule.Quotient.mk_eq_zero, hxz]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+  unfold reduceModTwo
+  apply QuadraticMap.nondegenerate_polarBilin_descendModTwo _ hQ
+  intro x y
+  rw [← QuadraticMap.polar_descendModTwo_mk]
+  exact Q.polar_reduceModTwo_mk x y
 
 end QuadraticForm

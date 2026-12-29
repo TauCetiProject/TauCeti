@@ -62,6 +62,8 @@ structure EvenWallForm (q : ℕ) where
   /-- The adjoint identifies the lattice with its integral dual. -/
   unimodular : Function.Bijective pairing
 
+attribute [simp] EvenWallForm.polar_eq
+
 namespace EvenWallForm
 
 variable {q : ℕ} (F G K : EvenWallForm q)
