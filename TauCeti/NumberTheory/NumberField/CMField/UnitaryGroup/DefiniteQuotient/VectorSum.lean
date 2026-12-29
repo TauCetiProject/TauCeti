@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.NumberTheory.NumberField.Global.Adeles.BoundedVectors
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 
 /-!
 # Sums over the rational vectors of one norm
@@ -16,7 +19,8 @@ rank `n′`. For a function `Φ₀` on `𝔸_f^{n′}` and `α ∈ E`, the **sum
 norm `α`** is the function `σ(g) = ∑_{x ∈ E^{n′}, x* x = α} Φ₀(g⁻¹ x)` on `G_f`, the function
 whose class sum Siegel's formula computes. This file defines it, with its analogue for `n′ × p`
 matrices with `ξ* ξ = B`, for a `p × p` matrix `B`, and shows that both are left invariant under the
-rational points and right invariant under the elements fixing `Φ₀`.
+rational points and right invariant under the elements fixing `Φ₀`. For compactly supported
+`Φ₀`, the vector sum at each unitary point has only finitely many nonzero terms.
 
 ## Main definitions
 
@@ -29,6 +33,11 @@ rational points and right invariant under the elements fixing `Φ₀`.
 * `TauCeti.normVectorSum_eq_gramMatrixSum`: vectors are `n′ × 1` matrices.
 * `TauCeti.normVectorSum_mul_left`, `TauCeti.normVectorSum_mul_right`: the invariances of the
   sum over vectors.
+* `TauCeti.finite_setOf_star_dotProduct_eq_of_isCompact`: a fixed rational norm shell meets a
+  compact condition at the finite places in only finitely many vectors.
+* `TauCeti.hasFiniteSupport_normVectorSum_term`: the summands of the norm-shell sum are finitely
+  supported after any invertible finite adelic change of coordinates.
+* `TauCeti.hasSum_normVectorSum`: the vector sum of a compactly supported function converges.
 
 ## Attribution
 
@@ -185,6 +194,62 @@ theorem normVectorSum_mul_right (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
   rw [normVectorSum_def, normVectorSum_def]
   refine tsum_congr fun x ↦ ?_
   simp only [Subgroup.coe_mul, _root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, hk]
+
+omit [DecidableEq n'] in
+/-- At fixed Hermitian norm, only finitely many rational vectors have their finite adelic image
+in a given compact set. -/
+theorem finite_setOf_star_dotProduct_eq_of_isCompact (α : E) {C : Set (n' → 𝔸ᶠ[E])}
+    (hC : IsCompact C) :
+    {x : n' → E | star x ⬝ᵥ x = α ∧ algebraMap E 𝔸ᶠ[E] ∘ x ∈ C}.Finite := by
+  classical
+  let R := Real.sqrt (∑ w : InfinitePlace E, ‖w.embedding α‖)
+  let B : Set (n' → InfiniteAdeleRing E) :=
+    Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ Metric.closedBall 0 R
+  have hB : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E R
+  refine (finite_setOf_comp_mem_of_isCompact_prod hB hC).subset fun x hx ↦
+    ⟨fun i _ w _ ↦ ?_, hx.2⟩
+  rw [Metric.mem_closedBall, dist_zero_right, Function.comp_apply,
+    InfiniteAdeleRing.norm_algebraMap_apply, ← w.norm_embedding_eq]
+  have hsum : ∑ j, ‖w.embedding (x j)‖ ^ 2 = (w.embedding α).re := by
+    have h := (w.embedding.map_star_dotProduct_self x).symm.trans (congrArg w.embedding hx.1)
+    simpa only [Complex.ofReal_re] using congrArg Complex.re h
+  apply Real.le_sqrt_of_sq_le
+  calc
+    ‖w.embedding (x i)‖ ^ 2 ≤ ∑ j, ‖w.embedding (x j)‖ ^ 2 :=
+      Finset.single_le_sum (fun j _ ↦ sq_nonneg ‖w.embedding (x j)‖) (Finset.mem_univ i)
+    _ = (w.embedding α).re := hsum
+    _ ≤ ‖w.embedding α‖ := Complex.re_le_norm _
+    _ ≤ ∑ v : InfinitePlace E, ‖v.embedding α‖ :=
+      Finset.single_le_sum (fun v _ ↦ norm_nonneg (v.embedding α)) (Finset.mem_univ w)
+
+open Classical in
+/-- For an invertible finite adelic matrix and a compactly supported function, only finitely many
+rational vectors of a fixed Hermitian norm give nonzero values after the change of coordinates. -/
+theorem hasFiniteSupport_normVectorSum_term {A : Type*} [Zero A] {Φ₀ : (n' → 𝔸ᶠ[E]) → A}
+    (hΦ₀ : HasCompactSupport Φ₀) (α : E) (g : GL n' 𝔸ᶠ[E]) :
+    Function.HasFiniteSupport (fun x : n' → E ↦ if star x ⬝ᵥ x = α then
+      Φ₀ ((↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) else 0) := by
+  have hC : IsCompact ((fun y ↦ (↑g : Matrix n' n' 𝔸ᶠ[E]) *ᵥ y) '' tsupport Φ₀) :=
+    IsCompact.image hΦ₀ (continuous_const.matrix_mulVec continuous_id)
+  refine (finite_setOf_star_dotProduct_eq_of_isCompact α hC).subset fun x hx ↦ ?_
+  rw [Function.mem_support] at hx
+  split at hx
+  next hn =>
+    refine ⟨hn, _, subset_tsupport Φ₀ hx, ?_⟩
+    exact GeneralLinearGroup.mulVec_inv_mulVec g (algebraMap E 𝔸ᶠ[E] ∘ x)
+  next => exact (hx rfl).elim
+
+open Classical in
+/-- The sum over rational vectors of fixed Hermitian norm against a compactly supported function
+converges at every finite unitary point. -/
+theorem hasSum_normVectorSum {Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ} (hΦ₀ : HasCompactSupport Φ₀)
+    (α : E) (g : finiteAdelicUnitaryGroup E n') :
+    HasSum (fun x : n' → E ↦ if star x ⬝ᵥ x = α then
+      Φ₀ ((((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *ᵥ
+        fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) else 0) (normVectorSum n' Φ₀ α g) := by
+  rw [normVectorSum_def]
+  exact (summable_of_hasFiniteSupport
+    (hasFiniteSupport_normVectorSum_term hΦ₀ α (g : GL n' 𝔸ᶠ[E]))).hasSum
 
 end Vectors
 

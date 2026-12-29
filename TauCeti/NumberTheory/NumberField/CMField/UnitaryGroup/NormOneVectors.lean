@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.BoundedVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 
 /-!
@@ -262,22 +262,11 @@ bounded at the infinite places, and their finite parts lie in the compact lattic
 theorem finite_normOneVectors (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (g : finiteAdelicUnitaryGroup E ι) : (V.normOneVectors g).Finite := by
   obtain ⟨B, hB⟩ := V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
-  -- The adelic vectors whose infinite parts are bounded by `B` at every place and whose finite
-  -- parts lie in the lattice of `g`: a compact set containing every norm-one vector.
-  let S : Set (ι → 𝔸[E]) :=
-    (fun p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]) ↦ fun i ↦ ((p.1 i, p.2 i) : 𝔸[E])) ''
-      ((Set.univ.pi fun _ ↦ Set.univ.pi fun w ↦ Metric.closedBall 0 B) ×ˢ V.finiteLattice g)
-  have hS : IsCompact S :=
-    ((isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E B).prod
-      (V.isCompact_finiteLattice g)).image (by fun_prop)
-  refine (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact hS).subset
-    fun y hy ↦ ⟨(algebraMap E (InfiniteAdeleRing E) ∘ y, algebraMap E 𝔸ᶠ[E] ∘ y),
-      ⟨fun i _ w _ ↦ ?_, hy.2⟩, ?_⟩
-  · rw [Metric.mem_closedBall, dist_zero_right]
-    exact hB y hy.1 i w
-  · ext i : 1
-    exact Prod.ext (AdeleRing.algebraMap_fst_def (𝓞 E) E _).symm
-      (AdeleRing.algebraMap_snd_def (𝓞 E) E _).symm
+  refine (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact_prod
+    (isCompact_univ_pi fun _ : ι ↦ isCompact_univ_pi_closedBall E B)
+    (V.isCompact_finiteLattice g)).subset fun y hy ↦ ⟨fun i _ w _ ↦ ?_, hy.2⟩
+  rw [Metric.mem_closedBall, dist_zero_right]
+  exact hB y hy.1 i w
 
 instance (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (g : finiteAdelicUnitaryGroup E ι) :
     Finite (V.normOneVectors g) :=
