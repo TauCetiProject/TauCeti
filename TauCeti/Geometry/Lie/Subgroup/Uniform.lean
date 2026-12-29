@@ -56,16 +56,20 @@ variable [IsUltrametricDist E]
 
 variable {p : ℕ} [IsTopologicalGroup G]
 
-/-- Small chart balls are powerful pro-p groups when the base field has characteristic
-zero and `‖p‖ < 1`. -/
-theorem eventually_exists_isPowerful_isProP [CompleteSpace E] [CharZero 𝕜] [Fact p.Prime]
-    (hlt : ‖(p : 𝕜)‖ < 1) :
+/-- Small chart balls are powerful pro-p groups when `p` is nonzero in the base field
+and `‖p‖ < 1`. -/
+theorem eventually_exists_isPowerful_isProP [CompleteSpace E]
+    (hp : (p : 𝕜) ≠ 0) (hlt : ‖(p : 𝕜)‖ < 1) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∃ U : OpenSubgroup G, (U : Set G) = B r ∧
       IsPowerful p U.toSubgroup ∧ IsProP p U.toSubgroup := by
   let q := if p = 2 then 4 else p
   have hq : (q : 𝕜) ≠ 0 := by
-    have : q ≠ 0 := by unfold q; split <;> simp [Nat.Prime.ne_zero (Fact.out : p.Prime)]
-    exact_mod_cast this
+    unfold q
+    split
+    · subst p
+      rw [show (4 : ℕ) = 2 ^ 2 by rfl, Nat.cast_pow]
+      exact pow_ne_zero _ hp
+    · exact hp
   have ht := I.eventually_tendsto_pow_pow G hlt
   have hs := extChartAt_preimage_mem_nhds (I := I) ht
   filter_upwards [eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall I G,
@@ -92,7 +96,7 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
   have : TotallyDisconnectedSpace G := totallyDisconnectedSpace_of_isUltrametricDist I G
   have hp : (p : 𝕜) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   obtain ⟨r, ⟨U, hU, hpow, hpro⟩, hr, him⟩ :=
-    ((eventually_exists_isPowerful_isProP I G hlt).and
+    ((eventually_exists_isPowerful_isProP I G hp hlt).and
       (eventually_mem_nhdsWithin.and (eventually_nhdsWithin_of_eventually_nhds
         (eventually_image_pow_extChartAt_symm_closedBall I G hp)))).exists
   have hfg : IsTopologicallyFinitelyGenerated U.toSubgroup := by
