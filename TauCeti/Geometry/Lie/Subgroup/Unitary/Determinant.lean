@@ -139,6 +139,14 @@ theorem contMDiff_detCircle :
   exact ((hdet.contMDiff.comp Unitary.contMDiff_val).codRestrict_sphere hmem).congr fun U ↦
     Circle.ext (coe_detCircle U)
 
+/-- The determinant `U(n) → U(1)` is smooth for every Lie group structure on `U(n)`. -/
+theorem contMDiff_detCircle_of_lieGroup
+    {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+    {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU}
+    [ChartedSpace HU (unitaryGroup n ℂ)] [LieGroup IU ∞ (unitaryGroup n ℂ)] :
+    ContMDiff IU (𝓡 1) ∞ (detCircle : unitaryGroup n ℂ → Circle) :=
+  TauCeti.Lie.contMDiff_of_continuous_monoidHom detCircle contMDiff_detCircle.continuous
+
 /-- **The determinant of `U(n)` as a smooth homomorphism** to the circle `U(1)`. -/
 def detCircleSmoothHom :
     ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞ (unitaryGroup n ℂ) Circle where

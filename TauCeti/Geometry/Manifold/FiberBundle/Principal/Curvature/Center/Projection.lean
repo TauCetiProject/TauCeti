@@ -406,15 +406,13 @@ theorem adCurvature_add_of_adCenterProjection_eq_self (hA : IsConnectionForm A)
     {a : adTensorialForms G P IB IG 1} (ha : adCenterProjection G P IB IG 1 a = a) :
     adCurvature hβ (hA.add_isAdTensorialForm (mem_adTensorialForms.1 a.property)) =
       adCurvature hβ hA + adCovariantExtDeriv hβ hA a := by
-  have h0 : adBracket hβ a a = 0 := adTensorialForms_ext fun x v ↦ by
-    have hv (u w : TangentSpace (IB.prod IG) x) : β (a.val.val x ![u]) (a.val.val x ![w]) = 0 :=
-      (hβ _ _).trans ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G)
-        (GroupLieAlgebra IG G) _).1 (adCenterProjection_eq_self_iff.1 ha x ![w]) _)
-    obtain ⟨u, w, rfl⟩ : ∃ u w, v = ![u, w] :=
-      ⟨v 0, v 1, funext fun i ↦ by fin_cases i <;> rfl⟩
-    rw [coe_adBracket, SmoothForm.wedgeWith_apply_one_one, hv, hv, sub_zero]
-    rfl
-  simpa only [one_smul, h0, smul_zero, add_zero] using adCurvature_add_smul hβ hA a 1
+  have hc (x) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) : β (a.val.val x v) z = 0 :=
+    (Lie.mem_center_iff_of_eq_lie hβ).1 (adCenterProjection_eq_self_iff.1 ha x v) z
+  refine Subtype.ext ?_
+  rw [Submodule.coe_add, coe_adCurvature, coe_adCurvature, coe_adCovariantExtDeriv,
+    gaugeCurvature_add_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hc,
+    gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v z ↦
+      (Lie.skew_of_eq_lie hβ z _).trans (neg_eq_zero.2 (hc x v z))]
 
 /-- **The central curvatures of two connections** differ by the covariant derivative of the
 central part of their difference: `F^𝔷_A = F^𝔷_A' + d^𝔷 (A - A')_𝔷`. -/

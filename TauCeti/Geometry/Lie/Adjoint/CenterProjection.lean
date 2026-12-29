@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CenterProjection
 public import TauCeti.Geometry.Lie.Adjoint.Compact
+public import TauCeti.Geometry.Lie.Adjoint.Module
 import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
@@ -46,6 +47,7 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
 ## Main definitions
 
 * `TauCeti.Lie.centerProjection`: the projection `p_𝔷` of `𝔤` onto its centre along `[𝔤, 𝔤]`.
+* `TauCeti.Lie.AdjointModule.centerProjection`: `p_𝔷` as a map of the adjoint module.
 * `TauCeti.Lie.centerSubmodule`: the centre `𝔷` as a subspace of the model space of `G`, a normed
   space.
 * `TauCeti.Lie.toCenterSubmodule`: the projection `p_𝔷` as a map onto that normed space.
@@ -168,6 +170,54 @@ theorem adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_i
   rw [centerProjection_adjointContinuousLinearMap, centerProjection_apply_eq_self_iff.2 hz,
     adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
 
+/-! ### The projection on the adjoint module -/
+
+namespace AdjointModule
+
+variable (I G) in
+/-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group along the derived
+algebra (`TauCeti.Lie.centerProjection`), as a map of the adjoint module. -/
+def centerProjection : AdjointModule I G →L[ℝ] AdjointModule I G :=
+  (of (I := I) (G := G)).toContinuousLinearMap ∘L Lie.centerProjection I G ∘L
+    (of (I := I) (G := G)).symm.toContinuousLinearMap
+
+@[simp]
+theorem centerProjection_of (X : GroupLieAlgebra I G) :
+    centerProjection I G (of X) = of (Lie.centerProjection I G X) := by
+  simp [centerProjection]
+
+/-- The projection onto the centre commutes with the adjoint action. -/
+theorem centerProjection_smul (g : G) (X : AdjointModule I G) :
+    centerProjection I G (g • X) = g • centerProjection I G X := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [smul_of, centerProjection_of, centerProjection_of, smul_of,
+    centerProjection_adjointContinuousLinearMap]
+
+/-- The projection onto the centre of the adjoint module fixes exactly the central elements. -/
+@[simp]
+theorem centerProjection_apply_eq_self_iff {X : AdjointModule I G} :
+    centerProjection I G X = X ↔ of.symm X ∈ center ℝ (GroupLieAlgebra I G) := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, of.injective.eq_iff, Lie.centerProjection_apply_eq_self_iff,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The projection onto the centre of the adjoint module vanishes exactly on the derived algebra. -/
+@[simp]
+theorem centerProjection_apply_eq_zero_iff {X : AdjointModule I G} :
+    centerProjection I G X = 0 ↔ of.symm X ∈ derivedSeries ℝ (GroupLieAlgebra I G) 1 := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, of.map_eq_zero_iff, Lie.centerProjection_apply_eq_zero_iff,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The projection onto the centre of the adjoint module is idempotent. -/
+@[simp]
+theorem centerProjection_centerProjection (X : AdjointModule I G) :
+    centerProjection I G (centerProjection I G X) = centerProjection I G X := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, centerProjection_of, Lie.centerProjection_centerProjection]
+
+end AdjointModule
+
 /-! ### The centre as a normed space -/
 
 variable (I G) in
@@ -197,13 +247,7 @@ theorem finrank_centerSubmodule_eq_of_lieEquiv
     {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace H' G'] [LieGroup I' ∞ G']
     (e : GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ GroupLieAlgebra I' G') :
     finrank ℝ (centerSubmodule I G) = finrank ℝ (centerSubmodule I' G') :=
-  -- The Lie algebras are the model spaces, by definition.
-  let f : E ≃ₗ[ℝ] E' := e.toLinearEquiv
-  have h : (centerSubmodule I G).map f.toLinearMap = centerSubmodule I' G' := by
-    ext X
-    rw [Submodule.mem_map_equiv, mem_centerSubmodule, mem_centerSubmodule]
-    exact e.symm.apply_mem_center_iff
-  h ▸ (f.submoduleMap (centerSubmodule I G)).finrank_eq
+  e.centerCongr.toLinearEquiv.finrank_eq
 
 variable (I G) in
 /-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group, as a continuous

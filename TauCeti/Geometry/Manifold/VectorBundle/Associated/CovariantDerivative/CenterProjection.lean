@@ -22,7 +22,8 @@ the adjoint action, so it is a bundle endomorphism of `ad(P)`
 `ad(P)`-valued forms on the base with this endomorphism.
 
 An equivariant linear map of the fibres is parallel for the connections induced by a connection form
-`Θ` (`TauCeti.AssociatedBundle.hom_continuousLinearMap_eq_zero`). Hence `p_𝔷` commutes with the
+`Θ` (`TauCeti.AssociatedBundle.hom_continuousLinearMap_eq_zero`); in particular `p_𝔷` is
+(`TauCeti.AdjointBundle.hom_centerProjection_eq_zero`). Hence `p_𝔷` commutes with the
 formal adjoint `d_Θ^*`, as it does with `d_Θ`, and it preserves the harmonic one-forms: the space
 `ℋ¹_Θ` is the direct sum of its central and of its `𝔨_ss`-valued part.
 
@@ -36,12 +37,12 @@ formal adjoint `d_Θ^*`, as it does with `d_Θ`, and it preserves the harmonic o
 
 ## Main definitions
 
-* `TauCeti.Lie.AdjointModule.centerProjection`: `p_𝔷` as a map of the adjoint module.
 * `TauCeti.AdjointBundle.centerProjection`: the central projection of `ad(P)`.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.hom_continuousLinearMap_eq_zero`: equivariant linear maps are parallel.
+* `TauCeti.AdjointBundle.hom_centerProjection_eq_zero`: the central projection of `ad(P)` is
+  parallel.
 * `TauCeti.AssociatedBundle.smoothFormalAdjoint_adCenterProjection_apply`:
   `d_Θ^* (p_𝔷 η) = p_𝔷 (d_Θ^* η)`.
 * `TauCeti.AssociatedBundle.adCenterProjection_mem_adHarmonicOneForms`: the central part of a
@@ -75,43 +76,6 @@ namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-namespace AssociatedBundle
-
-variable {B G F₁ F₂ : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
-  [DistribMulAction G F₁] [SMulCommClass G ℝ F₁] [ContinuousSMul G F₁]
-  [ContMDiffSMul IG 𝓘(ℝ, F₁) 1 G F₁]
-  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
-  [DistribMulAction G F₂] [SMulCommClass G ℝ F₂] [ContinuousSMul G F₂]
-  [ContMDiffSMul IG 𝓘(ℝ, F₂) 1 G F₂]
-
-/-- **Equivariant linear maps are parallel.** Let `L : F₁ → F₂` be an equivariant continuous linear
-map of representations of `G`. The induced homomorphism `P ×_G F₁ → P ×_G F₂` of associated bundles
-is parallel for the connections induced by a one-form `A` on the total space of `P`. -/
-@[simp]
-theorem hom_continuousLinearMap_eq_zero
-    [ContMDiffVectorBundle 1 F₁ (AssociatedBundle G P F₁) IB]
-    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (L : F₁ →L[ℝ] F₂) (hL : ∀ (g : G) v, L (g • v) = g • L v) (x : B) :
-    (covariantDerivative (F := F₁) A).hom (covariantDerivative (F := F₂) A)
-      (fun y ↦ continuousLinearMap (P := P) L hL y) x = 0 := by
-  ext v w
-  rw [CovariantDerivative.hom_apply_eq_extend _ _
-    ((contMDiff_continuousLinearMap (n := 1) L hL).mdifferentiableAt one_ne_zero)]
-  simpa [sub_eq_zero] using covariantDerivative_continuousLinearMap A L hL
-    (FiberBundle.mdifferentiableAt_extend IB F₁ w) v
-
-end AssociatedBundle
-
 /-! ### The central projection of the adjoint bundle -/
 
 section CenterProjection
@@ -126,26 +90,6 @@ variable {M : Type*}
   {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
 
-variable (IG G) in
-/-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group along the derived
-algebra (`TauCeti.Lie.centerProjection`), as a map of the adjoint module. -/
-def Lie.AdjointModule.centerProjection : AdjointModule IG G →L[ℝ] AdjointModule IG G :=
-  (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap ∘L Lie.centerProjection IG G ∘L
-    (AdjointModule.of (I := IG) (G := G)).symm.toContinuousLinearMap
-
-@[simp]
-theorem Lie.AdjointModule.centerProjection_of (X : GroupLieAlgebra IG G) :
-    AdjointModule.centerProjection IG G (AdjointModule.of X) =
-      AdjointModule.of (Lie.centerProjection IG G X) := by
-  simp [AdjointModule.centerProjection]
-
-/-- The projection onto the centre commutes with the adjoint action. -/
-theorem Lie.AdjointModule.centerProjection_smul (g : G) (X : AdjointModule IG G) :
-    AdjointModule.centerProjection IG G (g • X) = g • AdjointModule.centerProjection IG G X := by
-  obtain ⟨X, rfl⟩ := AdjointModule.of.surjective X
-  rw [AdjointModule.smul_of, AdjointModule.centerProjection_of, AdjointModule.centerProjection_of,
-    AdjointModule.smul_of, Lie.centerProjection_adjointContinuousLinearMap]
-
 namespace AdjointBundle
 
 open AssociatedBundle
@@ -157,10 +101,44 @@ compact structure group: the bundle map `[p, X] ↦ [p, p_𝔷 X]`
 def centerProjection (x : M) : AdjointBundle IG G P x →L[ℝ] AdjointBundle IG G P x :=
   continuousLinearMap (AdjointModule.centerProjection IG G) AdjointModule.centerProjection_smul x
 
+/-- The central projection of the adjoint bundle is the linear map of associated bundles induced by
+the central projection of the adjoint module. -/
+theorem centerProjection_def (x : M) :
+    centerProjection IG G P x = continuousLinearMap (AdjointModule.centerProjection IG G)
+      AdjointModule.centerProjection_smul x :=
+  (rfl)
+
 @[simp]
 theorem centerProjection_mk {x : M} (p : P x) (X : AdjointModule IG G) :
     centerProjection IG G P x (mk G p X) = mk G p (AdjointModule.centerProjection IG G X) :=
   continuousLinearMap_mk _ _ p X
+
+/-- The central projection of the adjoint bundle is idempotent. -/
+@[simp]
+theorem centerProjection_centerProjection {x : M} (v : AdjointBundle IG G P x) :
+    centerProjection IG G P x (centerProjection IG G P x v) = centerProjection IG G P x v := by
+  obtain ⟨p, X, rfl⟩ := exists_mk v
+  rw [centerProjection_mk, centerProjection_mk, AdjointModule.centerProjection_centerProjection]
+
+variable (IB IG G P) in
+/-- The central projection of the adjoint bundle is a `C^n` section of `Hom(ad(P), ad(P))`, for
+every `n`. -/
+theorem contMDiff_centerProjection {n : ℕ∞ω} :
+    ContMDiff IB (IB.prod 𝓘(ℝ, AdjointModule IG G →L[ℝ] AdjointModule IG G)) n
+      (fun x : M ↦ TotalSpace.mk' (AdjointModule IG G →L[ℝ] AdjointModule IG G)
+        (E := fun x : M ↦ AdjointBundle IG G P x →L[ℝ] AdjointBundle IG G P x) x
+        (centerProjection IG G P x)) :=
+  contMDiff_continuousLinearMap _ _
+
+/-- **The central projection of the adjoint bundle is parallel** for the connection induced by a
+one-form `A` on the total space of `P`. -/
+@[simp]
+theorem hom_centerProjection_eq_zero [IsManifold IB ∞ M] [ContMDiffFiberBundle ∞ G P IB IG]
+    [ContMDiffVectorBundle 1 (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : M) :
+    (covariantDerivative (F := AdjointModule IG G) A).hom
+      (covariantDerivative (F := AdjointModule IG G) A) (fun y ↦ centerProjection IG G P y) x = 0 :=
+  hom_continuousLinearMap_eq_zero A _ AdjointModule.centerProjection_smul x
 
 variable (IB IG G P) in
 /-- Composition with the central projection of the adjoint bundle is a smooth endomorphism of the
@@ -172,7 +150,7 @@ theorem contMDiff_postcomp_centerProjection [FiniteDimensional ℝ EB] [IsManifo
           TangentSpace IB x →L[ℝ] AdjointBundle IG G P x) x
         ((centerProjection IG G P x).postcomp (TangentSpace IB x))) :=
   (contMDiff_hom_bundle_iff _).2 <| contMDiff_clm_bundle_postcomp (centerProjection IG G P) <|
-    (contMDiff_hom_bundle_iff _).1 (contMDiff_continuousLinearMap _ _)
+    (contMDiff_hom_bundle_iff _).1 (contMDiff_centerProjection IB IG G P)
 
 end AdjointBundle
 
@@ -224,8 +202,8 @@ theorem smoothFormalAdjoint_adCenterProjection_apply (η : adTensorialForms G P 
   rw [CovariantDerivative.smoothFormalAdjoint_apply, CovariantDerivative.smoothFormalAdjoint_apply]
   refine Eq.trans (congrArg (fun α ↦ CovariantDerivative.formalAdjoint _ covT α x) ?_)
     (CovariantDerivative.formalAdjoint_comp_of_hom_eq_zero _ _ covT
-      ((contMDiff_continuousLinearMap (n := ⊤) _ _).mdifferentiableAt (by simp))
-      (hom_continuousLinearMap_eq_zero Θ _ AdjointModule.centerProjection_smul x)
+      ((AdjointBundle.contMDiff_centerProjection IB IG G P (n := ⊤)).mdifferentiableAt (by simp))
+      (AdjointBundle.hom_centerProjection_eq_zero Θ x)
       (adTensorialOneFormsEquivSection η).mdifferentiableAt)
   exact funext (adTensorialOneFormsEquivSection_adCenterProjection_apply η)
 

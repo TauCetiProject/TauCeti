@@ -24,7 +24,10 @@ one whose model space carries an `Ad`-invariant inner product.
 ## Main definitions
 
 * `ContinuousMulEquiv.groupLieAlgebraLieEquiv`: the isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, which is the
-  differential of `e` at the identity (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply`).
+  differential of `e` at the identity (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply`). It is
+  functorial in `e` (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_refl`,
+  `ContinuousMulEquiv.groupLieAlgebraLieEquiv_symm`,
+  `ContinuousMulEquiv.groupLieAlgebraLieEquiv_trans`).
 -/
 
 public section
@@ -44,6 +47,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+  {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G''] [LieGroup I'' ∞ G'']
 
 variable (I I') in
 /-- **The isomorphism of Lie algebras of a topological group isomorphism** between
@@ -54,7 +60,7 @@ def groupLieAlgebraLieEquiv (e : G ≃ₜ* G') : GroupLieAlgebra I G ≃ₗ⁅�
   have hφ : IsLocalDiffeomorphAt I I' ∞ φ 1 := by
     have h := (e.toDiffeomorph I I').isLocalDiffeomorph 1
     rw [coe_toDiffeomorph] at h
-    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_ofClass]
     exact h
   { φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ (by simp) with
     map_lie' := φ.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie hφ (by simp) _ _ }
@@ -65,10 +71,42 @@ theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I
       ((e : G ≃* G') : G →* G').groupLieAlgebraMap I I' ξ := by
   have h : (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I I' :
       ContMDiffMonoidMorphism I I' ∞ G G').toMonoidHom) = ((e : G ≃* G') : G →* G') :=
-    MonoidHom.ext fun g ↦
-      congrFun (ContinuousMonoidHom.coe_toContMDiffMonoidMorphism (ContinuousMonoidHom.ofClass e)) g
+    MonoidHom.ext fun g ↦ by
+      simp only [ContMDiffMonoidMorphism.coe_toMonoidHom,
+        ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_ofClass,
+        MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
   rw [← h]
   exact DFunLike.congr_fun (MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _) ξ
+
+/-- The identity of a Lie group induces the identity of its Lie algebra. -/
+@[simp]
+theorem groupLieAlgebraLieEquiv_refl :
+    (ContinuousMulEquiv.refl G).groupLieAlgebraLieEquiv I I = LieEquiv.refl := by
+  ext ξ
+  rw [groupLieAlgebraLieEquiv_apply, LieEquiv.refl_apply]
+  exact DFunLike.congr_fun MonoidHom.groupLieAlgebraMap_id ξ
+
+/-- The isomorphism of Lie algebras induced by a composition is the composition of the induced
+isomorphisms. -/
+theorem groupLieAlgebraLieEquiv_trans (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
+    (e.trans e').groupLieAlgebraLieEquiv I I'' =
+      (e.groupLieAlgebraLieEquiv I I').trans (e'.groupLieAlgebraLieEquiv I' I'') := by
+  ext ξ
+  rw [LieEquiv.trans_apply, groupLieAlgebraLieEquiv_apply, groupLieAlgebraLieEquiv_apply,
+    groupLieAlgebraLieEquiv_apply]
+  exact DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_comp ((e' : G' ≃* G'') : G' →* G'')
+    ((e : G ≃* G') : G →* G')
+    ((TauCeti.Lie.contMDiff_of_continuous_monoidHom e' e'.continuous 1).mdifferentiableAt (by simp))
+    ((TauCeti.Lie.contMDiff_of_continuous_monoidHom e e.continuous 1).mdifferentiableAt
+      (by simp))) ξ
+
+/-- The inverse of the isomorphism of Lie algebras induced by `e` is induced by `e⁻¹`. -/
+@[simp]
+theorem groupLieAlgebraLieEquiv_symm (e : G ≃ₜ* G') :
+    (e.groupLieAlgebraLieEquiv I I').symm = e.symm.groupLieAlgebraLieEquiv I' I := by
+  ext ξ
+  rw [LieEquiv.symm_apply_eq, ← LieEquiv.trans_apply, ← groupLieAlgebraLieEquiv_trans,
+    symm_trans_self, groupLieAlgebraLieEquiv_refl, LieEquiv.refl_apply]
 
 end ContinuousMulEquiv
 

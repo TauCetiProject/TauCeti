@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.ZMod.Basic
@@ -50,8 +50,9 @@ characteristic zero.
 * `TauCeti.SurfaceGroup.isEmpty_nonorientable_succ_zero_mulEquiv_orientable_zero`: the closed
   nonorientable surface group `S⁻(g + 1, 0)` is not isomorphic to any closed orientable surface
   group `S⁺(h, 0)`.
-* `TauCeti.SurfaceGroup.Orientable.finrank_addMonoidHom_real_of_mulEquiv`: the real characters of
-  the closed orientable surface group of genus `g` form a space of dimension `2 g`.
+* `TauCeti.SurfaceGroup.Orientable.finrank_addMonoidHom_of_mulEquiv`: the characters of the
+  closed orientable surface group of genus `g` with values in a commutative ring `R` form a free
+  `R`-module of rank `2 g`.
 
 ## References
 
@@ -107,12 +108,12 @@ theorem closedAbelianizationEquiv_symm_ofAdd_single_inr {g : ℕ} (i : Fin g) (n
   simp [MulEquiv.symm_apply_eq, ← ofAdd_zsmul, ← Pi.single_mul_right]
 
 open Module in
-/-- **The real characters of a closed orientable surface group** of genus `g` form a space of
-dimension `2 g`: a character is determined by its values at the generators `aᵢ` and `bᵢ`, which are
-arbitrary. -/
-theorem finrank_addMonoidHom_real_of_mulEquiv {g : ℕ} {Γ : Type*} [Group Γ]
-    (e : Orientable g 0 ≃* Γ) : finrank ℝ (Additive Γ →+ ℝ) = 2 * g := by
-  let L : (Additive Γ →+ ℝ) →ₗ[ℝ] (Fin g ⊕ Fin g → ℝ) :=
+/-- **The characters of a closed orientable surface group** of genus `g` with values in a
+commutative ring `R`, for instance the real ones, form an `R`-module of rank `2 g`: a character is
+determined by its values at the generators `aᵢ` and `bᵢ`, which are arbitrary. -/
+theorem finrank_addMonoidHom_of_mulEquiv {R : Type*} [CommRing R] [StrongRankCondition R] {g : ℕ}
+    {Γ : Type*} [Group Γ] (e : Orientable g 0 ≃* Γ) : finrank R (Additive Γ →+ R) = 2 * g := by
+  let L : (Additive Γ →+ R) →ₗ[R] (Fin g ⊕ Fin g → R) :=
     { toFun f := Sum.elim (fun i ↦ f (.ofMul (e (a g 0 i)))) fun i ↦ f (.ofMul (e (b g 0 i)))
       map_add' _ _ := funext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl)
       map_smul' _ _ := funext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl) }
@@ -123,7 +124,7 @@ theorem finrank_addMonoidHom_real_of_mulEquiv {g : ℕ} {Γ : Type*} [Group Γ]
         hom_ext (fun i ↦ congrFun h (.inl i)) (fun i ↦ congrFun h (.inr i)) fun j ↦ j.elim0
       refine AddMonoidHom.ext fun x ↦ ?_
       simpa using DFunLike.congr_fun h' (e.symm x.toMul)
-    · let φ : Orientable g 0 →* Multiplicative ℝ :=
+    · let φ : Orientable g 0 →* Multiplicative R :=
         lift (fun i ↦ .ofAdd (v (.inl i))) (fun i ↦ .ofAdd (v (.inr i))) Fin.elim0
           (by simp [orientableWord_def])
       refine ⟨(φ.comp e.symm.toMonoidHom).toAdditiveLeft, funext (Sum.rec (fun i ↦ ?_) fun i ↦ ?_)⟩

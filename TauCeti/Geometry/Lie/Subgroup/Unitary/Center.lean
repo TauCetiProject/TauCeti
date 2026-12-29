@@ -164,12 +164,6 @@ variable
   {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU}
   [ChartedSpace HU (unitaryGroup n ℂ)] [LieGroup IU ∞ (unitaryGroup n ℂ)]
 
-/-- The determinant `U(n) → U(1)` is smooth for every Lie group structure on `U(n)`. -/
-theorem contMDiff_detCircle_of_lieGroup :
-    ContMDiff IU (𝓡 1) ∞ (detCircle : unitaryGroup n ℂ → Circle) :=
-  Lie.contMDiff_of_continuous_monoidHom detCircle
-    Matrix.UnitaryGroup.contMDiff_detCircle.continuous
-
 /-- **The central part vanishes exactly when the differential of `det : U(n) → U(1)` does**, for
 every Lie group structure on `U(n)`. -/
 theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap

@@ -8,10 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
 public import TauCeti.Geometry.Manifold.Orientation.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
+import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
+import TauCeti.Geometry.Manifold.DeRham.Period.SurfaceGroup
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.TopCohomology
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
 
 /-!
@@ -52,6 +56,10 @@ All in the namespace `TauCeti.AssociatedBundle`.
 * `exists_openPartialHomeomorph_preimage_harmonicOneForms_of_adDerivedCohomologyZero_eq_bot`: the
   chart of these connections by harmonic one-forms, and its completeness up to gauge.
 * `finrank_harmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_eq_bot`: its dimension.
+* `finrank_adHarmonicOneForms_add_eq`,
+  `finrank_adHarmonicOneForms_inf_ker_adCenterProjection_add_eq`: when the adjoint action fixes the
+  centre, the harmonic one-forms have dimension `(2g - 2) dim 𝔨 + 2 dim 𝔷`, and those without
+  central part have dimension `(2g - 2) dim 𝔨_ss`.
 
 ## References
 
@@ -250,6 +258,68 @@ theorem finrank_harmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_
   rw [finrank_harmonicOneForms_eq_finrank_adCohomologyOne hβ hΘ hF,
     adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ hΘ hF e,
     (ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff hβ hΘ).2 hss]
+
+variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [PathConnectedSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {EG : Type} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  [CompactSpace G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
+  [IsIsometricSMul G (AdjointModule IG G)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+  (hΘ : IsConnectionForm Θ)
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- **The dimension of the local model when the adjoint action fixes the centre**, for instance for
+a connected structure group. Over a closed connected oriented Riemannian surface of genus `g`, at a
+connection form `Θ` with central curvature and `H⁰_Θ(𝔨_ss, P) = 0`, the harmonic one-forms have
+dimension `(2g - 2) dim 𝔨 + 2 dim 𝔷`, stated here without subtraction. -/
+theorem finrank_adHarmonicOneForms_add_eq (o : Manifold.Orientation I₀ M (Fin 2))
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
+    (hss : adDerivedCohomologyZero hβ hΘ = ⊥)
+    (hZ : ∀ (u : G), ∀ X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G),
+      Lie.adjointContinuousLinearMap (I := IG) u X = X)
+    {b₀ : M} {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
+    finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) + 2 * finrank ℝ EG =
+      2 * g * finrank ℝ EG + 2 * finrank ℝ (Lie.centerSubmodule IG G) := by
+  have h₀ : finrank ℝ (adCenterClosedForms G P I₀ IG 0) =
+      finrank ℝ (Lie.centerSubmodule IG G) := by
+    rw [← adCenterCohomology.finrank_top_eq_finrank_adCenterClosedForms_zero o,
+      finrank_adCenterCohomology P I₀ hZ, finrank_deRhamCohomology_top o, mul_one]
+  have h := adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ hΘ hF e
+  rwa [(ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff hβ hΘ).2 hss, h₀,
+    ← (adHarmonicOneFormsEquiv hβ hΘ hF).finrank_eq] at h
+
+/-- **The dimension of the local model with fixed central part.** In the setting of
+`finrank_adHarmonicOneForms_add_eq`, the harmonic one-forms without central part have dimension
+`(2g - 2) (dim 𝔨 - dim 𝔷)`, stated here without subtraction. -/
+theorem finrank_adHarmonicOneForms_inf_ker_adCenterProjection_add_eq
+    (o : Manifold.Orientation I₀ M (Fin 2))
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
+    (hss : adDerivedCohomologyZero hβ hΘ = ⊥)
+    (hZ : ∀ (u : G), ∀ X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G),
+      Lie.adjointContinuousLinearMap (I := IG) u X = X)
+    {b₀ : M} {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
+    finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ⊓
+        LinearMap.ker (adCenterProjection G P I₀ IG 1) :) + 2 * finrank ℝ EG +
+          2 * g * finrank ℝ (Lie.centerSubmodule IG G) =
+      2 * g * finrank ℝ EG + 2 * finrank ℝ (Lie.centerSubmodule IG G) := by
+  have := finiteDimensional_adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)
+  have := (adHarmonicOneFormsEquiv hβ hΘ hF).finiteDimensional
+  rw [← finrank_adHarmonicOneForms_add_eq hβ hΘ o hF hss hZ e,
+    (adHarmonicOneFormsEquiv hβ hΘ hF).finrank_eq, finrank_adCohomologyOne_eq_mul_add hβ hΘ hZ,
+    finrank_deRhamCohomology_one_of_mulEquiv_orientable I₀ e,
+    finrank_adHarmonicOneForms_inf_ker_adCenterProjection hβ hΘ hF]
+  ring
 
 end Dimension
 

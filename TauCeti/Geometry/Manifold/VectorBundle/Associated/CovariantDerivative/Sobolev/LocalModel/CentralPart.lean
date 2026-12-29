@@ -170,11 +170,13 @@ private theorem exists_openPartialHomeomorph_adCenterProjection_of_preimage_eq
         gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ) :
       adCenterProjection G P I₀ IG 1 η ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) :=
     adCenterProjection_mem_adHarmonicOneForms_of_gaugeCurvature_add_eq hΘ _ hβ hη.1 hη.2
-  obtain ⟨ψ, hψ0, hψ00, hψ', hψ, hψs, hψS⟩ :=
+  obtain ⟨ψ, hψφ, -, hψ0, hψ00, hψ', -, hψs, hψS⟩ :=
     exists_openPartialHomeomorph_mem_iff_of_comp_eq (n := ω) (by simp) hι
       adCenterProjection_adCenterProjection hp
       (fun ζ hζ ↦ adCenterProjection_mem_adHarmonicOneForms hΘ _ hζ)
-      hPS h0 hφ0 hφ' hφ hS
+      hPS h0 hφ0 hφ' hφ.contDiffOn fun a _ ↦ Set.ext_iff.1 hS a
+  -- `φ` is analytic everywhere, hence so is its correction.
+  have hψ : ContDiff ℝ ω ψ := hψφ ▸ hφ.add (p.contDiff.comp (contDiff_id.sub hφ))
   exact ⟨ψ, hψ0, hψ00, hψ', hψ, hψs, fun c a ha ↦ (hψS c a ha).trans
     (exists_congr fun η ↦ and_assoc)⟩
 

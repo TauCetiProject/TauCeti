@@ -21,8 +21,8 @@ arbitrary.
 
 This is the form of `b₁ = 2 g` needed where the genus of a surface enters through such an
 isomorphism, as in `TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel`.
-`Manifold.Orientation.finrank_deRhamCohomology_one_eq_two_mul_genus` is the form in which `g` is the
-genus defined by singular homology.
+`TauCeti.Manifold.Orientation.finrank_deRhamCohomology_one_eq_two_mul_genus` is the form in which
+`g` is the genus defined by singular homology.
 
 ## References
 
@@ -47,6 +47,6 @@ theorem finrank_deRhamCohomology_one_of_mulEquiv_orientable {b₀ : M} {g : ℕ}
     (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
     finrank ℝ (deRhamCohomology I M 1) = 2 * g :=
   (deRhamCohomology.periodEquiv I M b₀).finrank_eq.trans
-    (SurfaceGroup.Orientable.finrank_addMonoidHom_real_of_mulEquiv e)
+    (SurfaceGroup.Orientable.finrank_addMonoidHom_of_mulEquiv (R := ℝ) e)
 
 end TauCeti

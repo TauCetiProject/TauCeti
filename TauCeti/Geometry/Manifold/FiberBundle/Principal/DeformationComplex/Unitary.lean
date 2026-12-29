@@ -129,8 +129,9 @@ theorem pushforwardForm_detCircle_eq_iff_adCenterProjection_sub_eq_zero
     pushforwardForm IU (𝓡 1) f hf detCircle A = pushforwardForm IU (𝓡 1) f hf detCircle A' ↔
       adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1
         ⟨_, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ = 0 :=
-  pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero hA contMDiff_detCircle_of_lieGroup
-    hfφ (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hA'
+  pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero hA
+    Matrix.UnitaryGroup.contMDiff_detCircle_of_lieGroup hfφ
+    (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hA'
 
 omit [IB.Boundaryless] [IU.Boundaryless] in
 include hA in
@@ -143,12 +144,10 @@ theorem pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq
     (η : adTensorialForms (Matrix.unitaryGroup n ℂ) P IB IU 1) :
     pushforwardForm IU (𝓡 1) f hf detCircle (A + (η : SmoothForm _ _ EU 1)) =
         pushforwardForm IU (𝓡 1) f hf detCircle (A + (c : SmoothForm _ _ EU 1)) ↔
-      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 η = c := by
-  rw [pushforwardForm_detCircle_eq_iff_adCenterProjection_sub_eq_zero
-    (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) hfφ
-    (hA.add_isAdTensorialForm (mem_adTensorialForms.1 c.property)),
-    show (⟨_, _⟩ : adTensorialForms (Matrix.unitaryGroup n ℂ) P IB IU 1) = η - c from
-      Subtype.ext (add_sub_add_left_eq_sub _ _ _), map_sub, hc, sub_eq_zero]
+      adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 η = c :=
+  pushforwardForm_add_eq_iff_adCenterProjection_eq hA
+    Matrix.UnitaryGroup.contMDiff_detCircle_of_lieGroup hfφ
+    (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hc η
 
 end General
 

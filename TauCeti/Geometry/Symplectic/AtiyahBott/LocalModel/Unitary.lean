@@ -14,12 +14,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Lie.Subgroup.Center
-import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
-import TauCeti.Geometry.Manifold.DeRham.Period.SurfaceGroup
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.TopCohomology
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.CentralPart
+import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
 
 /-!
@@ -244,6 +240,16 @@ variable {k : Type*} [Fintype k] [DecidableEq k] [Nonempty k]
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 local notation "U" => Matrix.unitaryGroup k ℂ
 
+omit [Nonempty k] [IU.Boundaryless]
+  [IsIsometricSMul (Matrix.unitaryGroup k ℂ) (AdjointModule IU (Matrix.unitaryGroup k ℂ))] in
+include IU in
+variable (k IU) in
+/-- The model space of a Lie group structure on `U(n)` has dimension `n²`. -/
+private theorem finrank_model_unitaryGroup : finrank ℝ EU = Fintype.card k ^ 2 :=
+  -- `GroupLieAlgebra IU U` is by definition the tangent space of `U` at the identity, which is the
+  -- model space `EU`, so the dimension of the Lie algebra is that of `EU`.
+  (finrank_groupLieAlgebra_unitaryGroup (IU := IU) (ι := k)).trans (sq _).symm
+
 /-- **The dimension of the local model of a unitary bundle.** Over a closed connected oriented
 Riemannian surface of genus `g`, at a connection form `Θ` with central curvature on a principal
 `U(n)`-bundle, `n ≠ 0`, with `H⁰_Θ(𝔰𝔲(n), P) = 0`, the harmonic one-forms have dimension
@@ -255,18 +261,9 @@ theorem finrank_adHarmonicOneForms_unitaryGroup_add_eq (o : Manifold.Orientation
     (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup M b₀) :
     finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) + 2 * Fintype.card k ^ 2 =
       2 * g * Fintype.card k ^ 2 + 2 := by
-  have hZ (u : U) (X : GroupLieAlgebra IU U) (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IU U)) :
-      Lie.adjointContinuousLinearMap (I := IU) u X = X :=
-    Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center u hX
-  have h₀ : finrank ℝ (adCenterClosedForms U P I₀ IU 0) = 1 := by
-    rw [← adCenterCohomology.finrank_top_eq_finrank_adCenterClosedForms_zero o,
-      finrank_adCenterCohomology P I₀ hZ, finrank_centerSubmodule_unitaryGroup,
-      finrank_deRhamCohomology_top o]
-  have hU : finrank ℝ EU = Fintype.card k ^ 2 :=
-    (finrank_groupLieAlgebra_unitaryGroup (IU := IU) (ι := k)).trans (sq _).symm
-  have h := adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ hΘ hF e
-  rwa [(ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff hβ hΘ).2 hss, h₀, hU,
-    ← (adHarmonicOneFormsEquiv hβ hΘ hF).finrank_eq, mul_one] at h
+  have h := finrank_adHarmonicOneForms_add_eq hβ hΘ o hF hss
+    (fun u _ hX ↦ Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center u hX) e
+  rwa [finrank_model_unitaryGroup k IU, finrank_centerSubmodule_unitaryGroup, mul_one] at h
 
 /-- **The dimension of the local model with fixed determinant connection.** In the setting of
 `finrank_adHarmonicOneForms_unitaryGroup_add_eq`, the harmonic one-forms without central part, the
@@ -279,13 +276,10 @@ theorem finrank_adHarmonicOneForms_inf_ker_adCenterProjection_unitaryGroup_add_e
     finrank ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ⊓
         LinearMap.ker (adCenterProjection U P I₀ IU 1) :) + 2 * Fintype.card k ^ 2 + 2 * g =
       2 * g * Fintype.card k ^ 2 + 2 := by
-  have := finiteDimensional_adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)
-  have := (adHarmonicOneFormsEquiv hβ hΘ hF).finiteDimensional
-  rw [← finrank_adHarmonicOneForms_unitaryGroup_add_eq hβ hΘ o hF hss e,
-    (adHarmonicOneFormsEquiv hβ hΘ hF).finrank_eq, finrank_adCohomologyOne_unitaryGroup hβ hΘ,
-    finrank_deRhamCohomology_one_of_mulEquiv_orientable I₀ e,
-    finrank_adHarmonicOneForms_inf_ker_adCenterProjection hβ hΘ hF]
-  ring
+  have h := finrank_adHarmonicOneForms_inf_ker_adCenterProjection_add_eq hβ hΘ o hF hss
+    (fun u _ hX ↦ Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center u hX) e
+  rwa [finrank_model_unitaryGroup k IU, finrank_centerSubmodule_unitaryGroup, mul_one,
+    mul_one] at h
 
 end Dimension
 
