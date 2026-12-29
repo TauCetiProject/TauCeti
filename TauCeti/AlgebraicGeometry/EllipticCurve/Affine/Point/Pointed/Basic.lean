@@ -189,8 +189,8 @@ theorem pointEquivVariableChange_equivBaseChangeSelf_smul_point :
     X.curve.pointEquivVariableChange F C
       (equivBaseChangeSelf (C • X.curve).toAffine (C • X).point) =
         equivBaseChangeSelf X.curve.toAffine X.point := by
-  rw [← AddEquiv.eq_symm_apply, pointEquivVariableChange_symm_equivBaseChangeSelf,
-    coe_addEquivVariableChange_symm, smul_point]
+  rw [pointEquivVariableChange_equivBaseChangeSelf, smul_point, ← coe_addEquivVariableChange_symm,
+    AddEquiv.apply_symm_apply]
 
 /-- Over a field, a change of variables preserves which multiples of the marked point vanish. -/
 @[simp]

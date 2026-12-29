@@ -149,7 +149,7 @@ theorem coe_heckeSubgroupsEquiv (C : VariableChange F) (Ψ : (C • X).heckeSubg
 
 end Subgroups
 
-variable {N : ℕ} (n : ℕ) [NeZero n]
+variable {N : ℕ} (n : ℕ) [_hn : NeZero n]
 
 /-- **The quotient of `X = (E, P)` by a subgroup `Φ` in the Hecke sum**, as an elliptic curve with a
 point of exact order `N`. -/

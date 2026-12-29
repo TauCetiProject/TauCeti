@@ -60,7 +60,9 @@ variable {F : Type*} [Field F] [DecidableEq F] (X : PointedWeierstrassCurve F)
   [X.curve.IsElliptic] (Φ : AddSubgroup (X.curve⁄F).toAffine.Point) [Finite Φ]
 
 /-- **The quotient of a pointed elliptic curve** `(W, P)` by a finite subgroup `Φ`: Vélu's quotient
-curve `W / Φ`, marked by the image of `P` under the Vélu isogeny. -/
+curve `W / Φ`, marked by the image of `P` under the Vélu isogeny. The body is exposed because the
+type of the marked point depends on the curve, so that `veluQuotient_point` can be stated. -/
+@[expose]
 noncomputable def veluQuotient : PointedWeierstrassCurve F :=
   ⟨veluCurve X.curve.toAffine Φ,
     (Hom.ofIsogeny (veluIsogeny X.curve.toAffine Φ)).pointMap X.point⟩
@@ -74,6 +76,10 @@ theorem veluQuotient_def : X.veluQuotient Φ =
 @[simp]
 theorem veluQuotient_curve : (X.veluQuotient Φ).curve = veluCurve X.curve.toAffine Φ := (rfl)
 
+/-- The marked point of `X / Φ` is the image of that of `X` under the Vélu isogeny. -/
+theorem veluQuotient_point : (X.veluQuotient Φ).point =
+    (Hom.ofIsogeny (veluIsogeny X.curve.toAffine Φ)).pointMap X.point := (rfl)
+
 /-- The quotient of a pointed elliptic curve is a pointed elliptic curve. -/
 instance isElliptic_curve_veluQuotient : (X.veluQuotient Φ).curve.IsElliptic :=
   inferInstanceAs (veluCurve X.curve.toAffine Φ).IsElliptic
@@ -86,7 +92,7 @@ theorem zsmul_veluQuotient_point_eq_zero_iff (n : ℤ) :
       n • Point.equivBaseChangeSelf X.curve.toAffine X.point ∈ Φ := by
   have h := mem_ker_iff_pointMap_eq_zero (veluIsogeny X.curve.toAffine Φ) (n • X.point)
   rw [ker_veluIsogeny, map_zsmul, Hom.pointMap_zsmul] at h
-  rw [veluQuotient_def]
+  rw [veluQuotient_point]
   exact h.symm
 
 /-- The version of `zsmul_veluQuotient_point_eq_zero_iff` for natural multiples. -/

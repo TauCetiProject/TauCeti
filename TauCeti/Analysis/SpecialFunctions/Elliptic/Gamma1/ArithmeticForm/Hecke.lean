@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.HeckeSum
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
@@ -79,7 +79,7 @@ open scoped MatrixGroups ModularForm MonoidalCategory
 
 namespace TauCeti
 
-variable {N : ℕ} [NeZero N] {k : ℤ} {p : ℕ} [NeZero p]
+variable {N : ℕ} [NeZero N] {k : ℤ} {p : ℕ}
   {f g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
 
 /-- **The Hecke sum at `(ℂ / (ℤ z + ℤ), 1 / N)` is the classical Hecke operator.** If the avatar of
@@ -87,10 +87,11 @@ variable {N : ℕ} [NeZero N] {k : ℤ} {p : ℕ} [NeZero p]
 theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hp : p.Prime)
     (hf : IsWeakArithmeticForm k f) {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hF : analyticAvatar k f = F) (z : ℍ) :
-    (2 * Real.pi * I) ^ (-k) * heckeSum p (fun X ↦ f (.of ℂ ℂ)
+    (2 * Real.pi * I) ^ (-k) * heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun X ↦ f (.of ℂ ℂ)
         (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection X))
       ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ =
-        heckeTNat k p F z := by
+        heckeTNat k p (_hn := ⟨hp.ne_zero⟩) F z := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hp0 : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
   have hs := (hf.hasWeight (.of ℂ ℂ)).comp
     (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection)
@@ -130,10 +131,11 @@ into markings. -/
 theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hp : p.Prime)
     (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
     {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f = F) :
-    analyticAvatar k g = heckeTNat k p F ↔
+    analyticAvatar k g = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) F ↔
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hζ₀ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   refine ⟨fun h ζ hζ X ↦ ?_, fun h ↦ funext fun z ↦ ?_⟩
   · have hzero := (((hg.hasWeight (.of ℂ ℂ)).comp (ofPoint hζ₀)).sub (((hf.hasWeight
@@ -157,7 +159,8 @@ theorem IsArithmeticForm.existsUnique_eq_heckeSum (hp : p.Prime)
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticForm_iff_exists_modularForm.mp hf
   obtain ⟨g, ⟨hg, hgF⟩, -⟩ :=
@@ -175,7 +178,8 @@ theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hp : p.Prime)
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticCuspForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hp
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
@@ -193,7 +197,7 @@ private theorem existsUnique_arithmeticForms_eq_heckeSum (hp : p.Prime)
     ∃! g : arithmeticForms ℂ N k,
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   obtain ⟨g, ⟨hg, h⟩, huniq⟩ := (mem_arithmeticForms.mp f.property).existsUnique_eq_heckeSum hp
   exact ⟨⟨g, mem_arithmeticForms.mpr hg⟩, h, fun g' h' ↦
     Subtype.ext (huniq _ ⟨mem_arithmeticForms.mp g'.property, h'⟩)⟩
@@ -209,12 +213,13 @@ noncomputable def arithmeticHecke (hp : p.Prime) : Module.End ℂ (arithmeticFor
       (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec
     refine (existsUnique_arithmeticForms_eq_heckeSum hp _).unique (h (f + g)).1 fun hζ X ↦ ?_
     exact (congrArg₂ (· + ·) ((h f).1 hζ X) ((h g).1 hζ X)).trans
-      (congrFun (map_add (heckeSum p) _ _) X).symm
+      (congrFun (map_add (heckeSum p (_hn := ⟨hp.ne_zero⟩)) _ _) X).symm
   map_smul' c f := by
     have h (f : arithmeticForms ℂ N k) :=
       (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec
     refine (existsUnique_arithmeticForms_eq_heckeSum hp _).unique (h (c • f)).1 fun hζ X ↦ ?_
-    exact (congrArg (c • ·) ((h f).1 hζ X)).trans (congrFun (map_smul (heckeSum p) c _) X).symm
+    exact (congrArg (c • ·) ((h f).1 hζ X)).trans
+      (congrFun (map_smul (heckeSum p (_hn := ⟨hp.ne_zero⟩)) c _) X).symm
 
 /-- **The values of `T_p f` over `ℂ`** are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`, for every
 primitive root of unity used to turn points into markings. -/
@@ -223,7 +228,7 @@ theorem arithmeticHecke_apply_ofPoint (hp : p.Prime) (f : arithmeticForms ℂ N 
     {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
     (X : exactOrder ℂ N) :
     (arithmeticHecke N k hp f).val (.of ℂ ℂ) (ofPoint hζ X) =
-      heckeSum p (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X :=
+      heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X :=
   (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec.1 hζ X
 
 /-- **Characterization of `T_p f` by its values over `ℂ`**: an arithmetic modular form `g` is
@@ -232,7 +237,7 @@ theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
     g = arithmeticHecke N k hp f ↔
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   refine ⟨fun h ↦ h ▸ arithmeticHecke_apply_ofPoint hp f, fun h ↦ ?_⟩
   exact (existsUnique_arithmeticForms_eq_heckeSum hp f).unique h
     (arithmeticHecke_apply_ofPoint hp f)
@@ -240,7 +245,7 @@ theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
 /-- If the avatar of `f` is the modular form `F`, the avatar of `T_p f` is `T_p F`. -/
 theorem analyticAvatar_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N k)
     {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke N k hp f).val = heckeTNat k p F :=
+    analyticAvatar k (arithmeticHecke N k hp f).val = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) F :=
   ((mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff hp
     (mem_arithmeticForms.mp (arithmeticHecke N k hp f).property).toIsWeakArithmeticForm hF).mpr
       (arithmeticHecke_apply_ofPoint hp f)
@@ -248,7 +253,9 @@ theorem analyticAvatar_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N
 /-- If the avatar of `f` is the cusp form `F`, the avatar of `T_p f` is `T_p F`. -/
 theorem analyticAvatar_arithmeticHecke_cuspForm (hp : p.Prime) (f : arithmeticForms ℂ N k)
     {F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke N k hp f).val = heckeTCuspNat k p F := by
+    analyticAvatar k (arithmeticHecke N k hp f).val =
+      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) F := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   have h := analyticAvatar_arithmeticHecke hp f
     (F := (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)) (by
       rw [ModularFormClass.coe_modularForm, hF])
