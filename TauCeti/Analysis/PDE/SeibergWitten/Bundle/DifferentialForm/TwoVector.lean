@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 
 /-!
@@ -36,6 +37,8 @@ self-dual two-forms, such as orthogonality to the image of a differential operat
 * `TauCeti.SpinCStructure.selfDualTwoVector_selfDualPartForm`,
   `TauCeti.SpinCStructure.selfDualTwoVector_quadraticTwoFormSelfDualPolar`: the two-vectors of the
   self-dual part of a two-form and of the polarization of `q`.
+* `TauCeti.SpinCStructure.norm_selfDualPartForm_le`: the self-dual part of a two-form is no longer
+  than the form.
 * `TauCeti.SpinCStructure.exists_smoothForm_eq_selfDualTwoVector`: a smooth section of `Λ⁺_s` is a
   smooth two-form.
 
@@ -145,6 +148,17 @@ theorem selfDualTwoVector_selfDualPartForm (s : SpinCStructure F E 4) {x : X}
   rw [selfDualTwoVector_apply, selfDualTwoFormBundleInclusion_selfDualPartForm,
     twoFormBundleEquivAlternatingForm_symm_apply, selfDualPartTwoFormBundle_twoFormEquiv,
     LinearEquiv.symm_apply_apply]
+
+/-- Taking the self-dual part does not increase the norm of a two-form, measured on two-vectors. -/
+theorem norm_selfDualPartForm_le (s : SpinCStructure F E 4) {x : X}
+    (η : E x [⋀^Fin 2]→L[ℝ] ℝ) :
+    ‖s.selfDualPartForm o hQ b x η‖ ≤ ‖(alternatingFormEquiv (E x) 2).symm η‖ := by
+  rw [← (s.selfDualTwoVector o hQ b x).norm_map, selfDualTwoVector_selfDualPartForm, norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  have h := norm_add_le ((alternatingFormEquiv (E x) 2).symm η)
+    (⋆[s, x] ((alternatingFormEquiv (E x) 2).symm η))
+  rw [Orientation.norm_hodgeStar] at h
+  linarith
 
 end Fibre
 
