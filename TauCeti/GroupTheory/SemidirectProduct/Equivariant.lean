@@ -88,4 +88,18 @@ theorem smul_right (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) :
   simp only [semidirectProductAction, SemidirectProduct.congrHom_apply,
     MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
+open SemidirectProduct (inl inr)
+
+/-- The inclusion of the kernel commutes with the diagonal action. -/
+@[simp]
+theorem smul_inl (g : G) (v : Multiplicative V) :
+    g • (inl v : Multiplicative V ⋊[φ.toMulAut] M) = inl (g • v) :=
+  SemidirectProduct.ext (smul_left φ g (inl v)) ((smul_right φ g (inl v)).trans (smul_one g))
+
+/-- The canonical section commutes with the diagonal action. -/
+@[simp]
+theorem smul_inr (g : G) (m : M) :
+    g • (inr m : Multiplicative V ⋊[φ.toMulAut] M) = inr (g • m) :=
+  SemidirectProduct.ext ((smul_left φ g (inr m)).trans (smul_one g)) (smul_right φ g (inr m))
+
 end MulDistribMulActionHom

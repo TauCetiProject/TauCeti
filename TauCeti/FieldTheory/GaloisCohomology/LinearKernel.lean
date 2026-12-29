@@ -30,8 +30,6 @@ the Levi subgroup `GL(V₁) × GL(V₂)`. The set `H¹(G, M)` need not be trivia
 
 ## Main definitions
 
-* `MulDistribMulActionHom.toMulAut`: the action of `M` on the multiplicative copy of `V` through a
-  `G`-equivariant `φ : M → GL(V)`. The group `G` acts on `V ⋊ M` through both factors.
 * `MulDistribMulActionHom.nonabelianH1SemidirectProductEquiv`: the bijection
   `H¹(G, V ⋊ M) ≃ H¹(G, M)`.
 
@@ -39,7 +37,6 @@ the Levi subgroup `GL(V₁) × GL(V₂)`. The set `H¹(G, M)` need not be trivia
 
 * `TauCeti.NonabelianH1.IsGroupExtension.subsingleton_nonabelianH1_twistKer`: `H¹(G, ₍c₎V)` is
   trivial for each cocycle `c` of `A`.
-* `MulDistribMulActionHom.isGroupExtension_semidirectProduct`: the sequence `V → V ⋊ M → M`.
 
 ## References
 
@@ -132,8 +129,7 @@ def nonabelianH1SemidirectProductEquiv [Finite G] [FaithfulSMul G L]
     [ContinuousSMul G (Multiplicative V ⋊[φ.toMulAut] M)] :
     NonabelianH1 G (Multiplicative V ⋊[φ.toMulAut] M) ≃ NonabelianH1 G M :=
   (isGroupExtension_semidirectProduct φ).equivOfRightInverse
-    (s := ⟨inr, continuous_inr⟩) (fun g m ↦ SemidirectProduct.ext
-      ((smul_left φ g (inr m)).trans (smul_one g)).symm (smul_right φ g (inr m)).symm)
+    (s := ⟨inr, continuous_inr⟩) (fun g m ↦ (smul_inr φ g m).symm)
     (fun m ↦ SemidirectProduct.rightHom_inr m) fun _ ↦
       (isGroupExtension_semidirectProduct φ).subsingleton_nonabelianH1_twistKer
         (φ.toMonoidHom.comp rightHom)
@@ -161,8 +157,7 @@ the inclusion of `M`. -/
 theorem nonabelianH1SemidirectProductEquiv_symm_apply (y : NonabelianH1 G M) :
     (nonabelianH1SemidirectProductEquiv φ).symm y =
       map (ContinuousMonoidHom.id G) ⟨inr, continuous_inr⟩
-      (fun g m ↦ SemidirectProduct.ext
-      ((smul_left φ g (inr m)).trans (smul_one g)).symm (smul_right φ g (inr m)).symm) y :=
+        (fun g m ↦ (smul_inr φ g m).symm) y :=
   IsGroupExtension.equivOfRightInverse_symm_apply ..
 
 end Apply
