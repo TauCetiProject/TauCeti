@@ -136,18 +136,25 @@ def autPointsPresheafIso :
   NatIso.ofComponents
     (fun X ↦ ((autPointsEquiv hϖ X.unop.unop).trans
       (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr).toGrpIso)
-    fun {_ Y} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
-      let e := (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
+    fun {X Y} f ↦ ConcreteCategory.hom_ext _ _
+      fun x : WithConv (D.autHopfAlgebra →ₐ[O] X.unop.unop) ↦ by
       -- the presheaf of points restricts `x` by composition with `f`
       have hx : ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
           HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra).map f x =
             AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
-        autPointsSheaf_obj_map_apply D (J := CommAlgCat.fpqcTopology R) le_rfl f x
-      -- the components of the isomorphism are the given equivalences, by definition of `toGrpIso`
-      exact (congrArg (fun y ↦ e (autPointsEquiv hϖ Y.unop.unop y)) hx).trans <|
-        (congrArg e (mapAlgHom_autPointsEquiv hϖ _ x).symm).trans
-          ((autPresheaf_map_apply (D.standard R) f _).trans
-            (Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm f.unop.unop.hom _)).symm
+        HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
+          ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
+      -- The components of the isomorphism are the given equivalences, by definition of `toGrpIso`.
+      calc
+        _ = (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
+              (autPointsEquiv hϖ Y.unop.unop
+                (AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x)) :=
+          congrArg (fun y ↦ (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
+            (autPointsEquiv hϖ Y.unop.unop y)) hx
+        _ = ((D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr
+              (autPointsEquiv hϖ X.unop.unop x)).mapAlgHom f.unop.unop.hom := by
+          rw [Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm, mapAlgHom_autPointsEquiv]
+        _ = _ := (autPresheaf_map_apply (D.standard R) f _).symm
 
 variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
