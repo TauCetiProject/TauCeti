@@ -86,6 +86,9 @@ how the associativity of box tensor products of type `DA` bimodules reduces to t
 
 * `TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`: the coefficient matrix of `P ⊠ N` as a sum
   of these evaluations.
+* `TauCeti.TypeDAStructure.exists_forall_ge_pathCoeff_eq_zero`: these evaluations vanish from some
+  length on, for a matrix nilpotent over the tensor algebra and for a `P` whose operations vanish
+  from some arity on.
 * `TauCeti.TypeDAStructure.ungradedMatrixAct_sum_pathCoeff`: path sums along these evaluations are
   path sums of sums over cuts.
 * `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff`: for a left bounded `P`
@@ -431,16 +434,19 @@ theorem IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff [DecidableEq Y]
     Finset.sum_eq_zero fun j _ => hK f le_rfl j]
   rfl
 
-/-- Under either boundedness hypothesis the evaluations of the operations of `P` along the paths
-of the coefficient matrix of a type `D` structure `N` vanish from some length on. -/
-private theorem exists_pathCoeff_coeff_eq_zero (N : TypeDStructure dA ιA X)
-    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
-    ∃ J, ∀ len, J ≤ len → P.pathCoeff N.coeff len = 0 := by
-  rcases h with hN | ⟨K, hK⟩
-  · obtain ⟨J, hJ⟩ := N.isBounded_iff.mp hN
-    exact ⟨J, fun len hlen => Matrix.ext fun x x' => by
-      simp [pathCoeff_coeff_apply, hJ len hlen]⟩
-  · exact ⟨K, fun len hlen => P.pathCoeff_eq_zero N.coeff (hK len hlen)⟩
+/-- The evaluations of the operations of `P` along the paths of `Γ` vanish from some length on when
+`Γ` is nilpotent over the tensor algebra or the operations of `P` vanish from some arity on. The
+first condition holds for the coefficient matrix of a bounded type `D` structure
+(`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`) and for the block matrix of a left bounded type
+`DA` bimodule (`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`). -/
+theorem exists_forall_ge_pathCoeff_eq_zero
+    (h : IsNilpotent (Γ.map (TensorAlgebra.ι R)) ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    ∃ J, ∀ len, J ≤ len → P.pathCoeff Γ len = 0 := by
+  rcases h with ⟨J, hJ⟩ | ⟨K, hK⟩
+  · refine ⟨J, fun len hlen => Matrix.ext fun x x' => ?_⟩
+    rw [pathCoeff_apply, Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero
+      (pow_eq_zero_of_le hlen hJ), Matrix.zero_apply]
+  · exact ⟨K, fun len hlen => P.pathCoeff_eq_zero Γ (hK len hlen)⟩
 
 /-! ### Path sums of sums over cuts -/
 
@@ -689,7 +695,8 @@ theorem typeABoxDifferential_typeABoxModule_apply
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (φ : X → Y → M) (z : X) (y' : Y) :
     N.typeABoxDifferential (P.typeABoxModule Mm hMP) φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential (P.boxCoeff N) (fun p => φ p.2 p.1) (y', z) := by
-  obtain ⟨J, hJ⟩ := P.exists_pathCoeff_coeff_eq_zero N h
+  obtain ⟨J, hJ⟩ := P.exists_forall_ge_pathCoeff_eq_zero N.coeff
+    (h.imp_left N.isBounded_iff_isNilpotent.mp)
   have hC : (Matrix.of fun (p q : Y × X) =>
       ∑ len ∈ range J, P.pathCoeff N.coeff len p.2 q.2 p.1 q.1) = P.boxCoeff N := by
     ext p q
