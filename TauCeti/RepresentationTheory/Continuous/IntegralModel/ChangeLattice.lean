@@ -131,6 +131,7 @@ theorem changeLattice_toLinearMap (h : S ≤ T) :
   rw [mapQ_restrictScalars_apply_mk, ContinuousRep.Hom.id_apply, mapQ_apply, LinearMap.id_apply]
 
 /-- Two coefficient morphisms agree if they agree on classes of ambient vectors. -/
+@[ext 1100]
 theorem modLattice_hom_ext {L : IntegralModel O σ} {f g : S.modLattice.Hom L.modLattice}
     (h : ∀ x : V, f (Submodule.Quotient.mk x) = g (Submodule.Quotient.mk x)) : f = g :=
   ContinuousRep.Hom.ext fun x ↦ Submodule.Quotient.induction_on _ x h
@@ -142,8 +143,7 @@ theorem mapModLattice_comp_mapModLattice {P : Type*} [AddCommGroup P] [Module E 
     (hf : ∀ x ∈ T.lattice, f x ∈ L.lattice) (hg : ∀ y ∈ L.lattice, g y ∈ N.lattice) :
     (L.mapModLattice N g hg).comp (T.mapModLattice L f hf) =
       T.mapModLattice N (g.comp f) (fun x hx ↦ by simpa using hg _ (hf x hx)) := by
-  apply modLattice_hom_ext
-  intro x
+  ext x
   simp
 
 @[simp]
@@ -155,8 +155,7 @@ theorem mapModLattice_id (h : ∀ x ∈ S.lattice, ContinuousRep.Hom.id ρ x ∈
 @[simp]
 theorem changeLattice_self (T : IntegralModel O ρ) :
     changeLattice (lattice_le_lattice.mp (le_refl T.lattice)) = .id T.modLattice := by
-  apply modLattice_hom_ext
-  intro x
+  ext x
   simp
 
 @[simp]
@@ -164,8 +163,7 @@ theorem changeLattice_comp (h : S ≤ T) (k : T ≤ L) :
     (changeLattice k).comp (changeLattice h) =
       changeLattice (lattice_le_lattice.mp
         ((lattice_le_lattice.mpr h).trans (lattice_le_lattice.mpr k))) := by
-  apply modLattice_hom_ext
-  intro x
+  ext x
   simp
 
 /-- Every coefficient class lifts through change of lattice. -/
@@ -193,8 +191,7 @@ theorem changeLattice_comp_mapModLattice {L L' : IntegralModel O σ}
     (hS : ∀ x ∈ S.lattice, f x ∈ L.lattice) (hT : ∀ x ∈ T.lattice, f x ∈ L'.lattice) :
     (changeLattice k).comp (S.mapModLattice L f hS) =
       (T.mapModLattice L' f hT).comp (changeLattice h) := by
-  apply modLattice_hom_ext
-  intro x
+  ext x
   simp
 
 variable [ContinuousConstSMul E V]
@@ -221,12 +218,10 @@ def smulModLatticeIso (T : IntegralModel O ρ) (c : Eˣ) :
       rw [lattice_smul] at hx
       exact (Set.mem_smul_set_iff_inv_smul_mem (a := c) (A := (T.lattice : Set V))).mp hx))
     (by
-      apply modLattice_hom_ext
-      intro x
+      ext x
       simp [smul_smul])
     (by
-      apply modLattice_hom_ext
-      intro x
+      ext x
       simp [smul_smul])
 
 /-- The forward morphism of the homothety is multiplication by `c`. -/
@@ -374,8 +369,7 @@ theorem modLatticeProjection_comp_smulModLattice [ContinuousConstSMul E V]
     (T.modLatticeProjection W hW).comp (S.smulModLattice T c hc) =
       ((S.quotientModel W hW).smulModLattice (T.quotientModel W hW) c
         (smul_mem_quotientModel W hW c hc)).comp (S.modLatticeProjection W hW) := by
-  apply modLattice_hom_ext
-  intro x
+  ext x
   simp
 
 /-- Over a DVR, one exponent works for change of lattice on both the ambient coefficients
