@@ -60,6 +60,7 @@ theorem superdiagonalShift_apply (n : ℕ) (i j : Fin n) :
   (rfl)
 
 /-- Maps that preserve `0` and `1` preserve the superdiagonal shift. -/
+@[simp]
 theorem superdiagonalShift_map {B : Type*} [Zero B] [One B] (f : A → B) (h₀ : f 0 = 0)
     (h₁ : f 1 = 1) (n : ℕ) : (superdiagonalShift n).map f = superdiagonalShift n := by
   ext i j

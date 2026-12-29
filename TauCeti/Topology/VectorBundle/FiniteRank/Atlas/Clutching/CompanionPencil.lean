@@ -84,7 +84,8 @@ theorem nonempty_prodClutchingFunctor_obj_companionPencil_iso
     (prodClutchingFunctor ℂ sq hm).obj ⟨E, E, τ ≪≫ circlePowIso _ k⟩
   have hπ (i : Fin (d + 1)) : pullbackMap .fst (b.«π» i) ≫ (σ i ≪≫ circlePowIso _ k).hom =
       (hP.diagonalIso σ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (b.«π» i) := by
-    simpa using congrArg (circlePow X k • ·) (hP.diagonalIso_hom_π σ i).symm
+    rw [Iso.trans_hom, Iso.trans_hom, Category.assoc, ← circlePowIso_hom_naturality,
+      hP.diagonalIso_hom_π_assoc σ i, pullbackBicone_π]
   -- Replace the pencil by the homotopic automorphism `diag(1, …, 1, p(z))`, and split that.
   obtain ⟨e₁⟩ := nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic (sq := sq)
     (hm := hm) (h.hcomp (.refl (circlePowIso _ k)))
@@ -151,9 +152,11 @@ theorem nonempty_prodClutchingFunctor_obj_companionPencil_iso_biproduct {J : Typ
     simp [b, Preadditive.sum_comp, ← Preadditive.comp_sum, biproduct.total]
   have hπ (j : J) : pullbackMap .fst (b.«π» j) ≫ (ψ j ≪≫ circlePowIso _ k).hom =
       (χ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (b.«π» j) := by
-    simpa [hψ, hχ] using congrArg (circlePow X k • ·) (companionPencilHom_comp_pullbackMap
-      (biproduct.isBilimit _) (biproduct.isBilimit _) (g := biproduct.π E j) (G := b.«π» j)
-      (fun i ↦ by simp [b]) (p := q) (p' := p j) fun k ↦ by simp [hq]).symm
+    have h := companionPencilHom_comp_pullbackMap (biproduct.isBilimit _) (biproduct.isBilimit _)
+      (g := biproduct.π E j) (G := b.«π» j) (fun i ↦ by simp [b]) (p := q) (p' := p j)
+      fun k ↦ by simp [hq]
+    rw [Iso.trans_hom, Iso.trans_hom, Category.assoc, ← circlePowIso_hom_naturality, hψ, hχ,
+      reassoc_of% h]
   exact nonempty_prodClutchingFunctor_obj_iso_biproduct
     (P := fun j ↦ ⟨_, _, ψ j ≪≫ circlePowIso _ k⟩) hb hb _ hπ
 

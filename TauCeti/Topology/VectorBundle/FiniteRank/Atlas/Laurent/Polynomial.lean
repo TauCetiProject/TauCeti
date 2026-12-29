@@ -104,11 +104,7 @@ theorem pullbackMap_asHom_polynomialEnd {X' : Type w} [TopologicalSpace X'] (h :
   | monomial k f =>
     rw [Polynomial.map_monomial, asHom_polynomialEnd_monomial, asHom_polynomialEnd_monomial,
       asHom_pullbackEnd]
-    -- Both sides are maps between the pullbacks of `E` along `(x', z) ↦ h x'`, which agree
-    -- literally by `pullback_comp`.
-    exact (pullbackMap_smul _ _ _).trans <| congrArg₂ (· • ·) (circlePow_comp_prodMap h k) <|
-      (pullbackMap_pullbackMap (h.prodMap (.id Circle)) .fst f.asHom).trans
-        (pullbackMap_pullbackMap .fst h f.asHom).symm
+    simpa using pullbackMap_laurentHom h (.single k f.asHom)
 
 /-- **Clearing negative powers.** Every Laurent polynomial with coefficients endomorphisms of `E` is
 `z⁻ᵐ p(z)` for a natural number `m` and a polynomial `p`. -/

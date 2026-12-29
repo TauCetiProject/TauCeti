@@ -86,6 +86,16 @@ noncomputable def circlePowIso (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ)
     circlePowIso B 0 = Iso.refl B := by
   ext1; simp
 
+@[simp] theorem circlePowIso_symm (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) :
+    (circlePowIso B k).symm = circlePowIso B (-k) := by
+  ext1; simp
+
+/-- Multiplication by `zᵏ` commutes with bundle maps. -/
+@[reassoc]
+theorem circlePowIso_hom_naturality {B B' : FiniteRankAtlas ℂ (X × Circle)} (f : B ⟶ B') (k : ℤ) :
+    f ≫ (circlePowIso B' k).hom = (circlePowIso B k).hom ≫ f := by
+  simp
+
 /-- Exponents add in composites of multiplications by powers of the circle coordinate. -/
 @[simp] theorem circlePowIso_trans (B : FiniteRankAtlas ℂ (X × Circle)) (k l : ℤ) :
     circlePowIso B k ≪≫ circlePowIso B l = circlePowIso B (k + l) := by

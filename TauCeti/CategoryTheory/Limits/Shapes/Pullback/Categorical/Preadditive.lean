@@ -73,6 +73,28 @@ instance preservesZeroMorphisms_map {A' : Type u₄} {B' : Type u₅} {C' : Type
   -- `map_map_snd`.
   map_zero _ _ := hom_ext (ψ.left.map_zero _ _) (ψ.right.map_zero _ _)
 
+section Bicone
+
+variable {J : Type*} {x : J → F ⊡ G} (b₁ : Bicone fun j ↦ (x j).fst) (b₂ : Bicone fun j ↦ (x j).snd)
+  (w : F.obj b₁.pt ≅ G.obj b₂.pt)
+  (hπ : ∀ j, F.map (b₁.π j) ≫ (x j).iso.hom = w.hom ≫ G.map (b₂.π j))
+  (hι : ∀ j, F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j))
+
+/-- A bicone in `F ⊡ G` from bicones of the two families of components and an isomorphism of the
+images of their points that is compatible with the projections and inclusions. -/
+-- As for `binaryBicone`, its point must reduce in the types of the formulas for the arrows.
+@[expose, simps]
+def biconeMk : Bicone x where
+  pt := ⟨b₁.pt, b₂.pt, w⟩
+  π j := ⟨b₁.π j, b₂.π j, hπ j⟩
+  ι j := ⟨b₁.ι j, b₂.ι j, hι j⟩
+  ι_π i j := by
+    obtain rfl | h := eq_or_ne i j
+    · simpa using hom_ext (bicone_ι_π_self b₁ i) (bicone_ι_π_self b₂ i)
+    · simpa [h] using hom_ext (bicone_ι_π_ne b₁ h) (bicone_ι_π_ne b₂ h)
+
+end Bicone
+
 section BinaryBicone
 
 variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.snd y.snd]
@@ -360,25 +382,10 @@ theorem _root_.CategoryTheory.Functor.additive_of_comp_π₁_of_comp_π₂
 
 section Bicone
 
-variable {J : Type*} {x : J → F ⊡ G} (b₁ : Bicone fun j ↦ (x j).fst) (b₂ : Bicone fun j ↦ (x j).snd)
+variable {J : Type*} {x : J → F ⊡ G} {b₁ : Bicone fun j ↦ (x j).fst} {b₂ : Bicone fun j ↦ (x j).snd}
   (w : F.obj b₁.pt ≅ G.obj b₂.pt)
   (hπ : ∀ j, F.map (b₁.π j) ≫ (x j).iso.hom = w.hom ≫ G.map (b₂.π j))
   (hι : ∀ j, F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j))
-
-/-- A bicone in `F ⊡ G` from bicones of the two families of components and an isomorphism of the
-images of their points that is compatible with the projections and inclusions. -/
--- As for `binaryBicone`, its point must reduce in the types of the formulas for the arrows.
-@[expose, simps]
-def biconeMk : Bicone x where
-  pt := ⟨b₁.pt, b₂.pt, w⟩
-  π j := ⟨b₁.π j, b₂.π j, hπ j⟩
-  ι j := ⟨b₁.ι j, b₂.ι j, hι j⟩
-  ι_π i j := by
-    obtain rfl | h := eq_or_ne i j
-    · simpa using hom_ext (bicone_ι_π_self b₁ i) (bicone_ι_π_self b₂ i)
-    · simpa [h] using hom_ext (bicone_ι_π_ne b₁ h) (bicone_ι_π_ne b₂ h)
-
-variable {b₁ b₂}
 
 include hπ in
 /-- For finite biproducts, compatibility of the isomorphism `w` with the projections implies its

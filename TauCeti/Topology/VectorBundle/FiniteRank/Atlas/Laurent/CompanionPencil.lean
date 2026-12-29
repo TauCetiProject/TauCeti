@@ -82,6 +82,22 @@ theorem companionPencilHom_eq (hb : b.IsBilimit) (p : (End E)[X]) :
 
 variable (hb : b.IsBilimit) (hb' : b'.IsBilimit)
 
+/-- The constant coefficient of the companion pencil commutes with pullback. -/
+private theorem pullbackMap_endRingEquivMatrix_symm_companionPencil {Y : Type w}
+    [TopologicalSpace Y] (f : C(Y, X)) (p : (End E)[X]) :
+    pullbackMap f (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom =
+      ((pullbackBiconeIsBilimit f hb).endRingEquivMatrix.symm
+        (companionPencil d (p.map (pullbackEnd E f)) 0)).asHom := by
+  rw [pullbackMap_endRingEquivMatrix_symm, companionPencil_map, map_zero]
+
+/-- The linear coefficient of the companion pencil commutes with pullback. -/
+private theorem pullbackMap_endRingEquivMatrix_symm_superdiagonalShift {Y : Type w}
+    [TopologicalSpace Y] (f : C(Y, X)) :
+    pullbackMap f (hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom =
+      ((pullbackBiconeIsBilimit f hb).endRingEquivMatrix.symm
+        (superdiagonalShift (d + 1))).asHom := by
+  rw [pullbackMap_endRingEquivMatrix_symm, superdiagonalShift_map _ (map_zero _) (map_one _)]
+
 /-- The matrix of the companion pencil is the matrix `TauCeti.companionPencil` over the
 endomorphisms of the pullback of `E`, for the pullbacks of the coefficients of `p` and the scalar
 `z`. -/
@@ -101,11 +117,9 @@ theorem companionPencilHom_eq_endRingEquivMatrix_symm (p : (End E)[X]) :
     have := map_smul (hP.endAlgEquivMatrix C(X × Circle, ℂ)).symm (circlePow X 1) M
     rwa [hP.endAlgEquivMatrix_symm_apply C(X × Circle, ℂ),
       hP.endAlgEquivMatrix_symm_apply C(X × Circle, ℂ)] at this
-  rw [companionPencil_eq_sub_smul, h, map_sub, hsmul,
-    ← map_zero (pullbackEnd E .fst), ← companionPencil_map,
-    ← superdiagonalShift_map (pullbackEnd E .fst) (map_zero _) (map_one _), End.sub_asHom,
-    End.smul_asHom, ← pullbackMap_endRingEquivMatrix_symm, ← pullbackMap_endRingEquivMatrix_symm,
-    companionPencilHom_eq]
+  rw [companionPencil_eq_sub_smul, h, map_sub, hsmul, End.sub_asHom, End.smul_asHom,
+    companionPencilHom_eq, pullbackMap_endRingEquivMatrix_symm_companionPencil,
+    pullbackMap_endRingEquivMatrix_symm_superdiagonalShift]
 
 /-- **Invertibility of the companion pencil.** If `p` has degree at most `d`, its companion pencil
 with `d + 1` blocks is invertible exactly when `p(z)` is. -/
@@ -186,16 +200,10 @@ theorem pullbackMap_companionPencilHom {X' : Type w} [TopologicalSpace X'] (h : 
     (p : (End E)[X]) :
     pullbackMap (h.prodMap (.id Circle)) (companionPencilHom hb p) =
       companionPencilHom (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h)) := by
-  -- Both sides are maps between the pullbacks of `b.pt` along `(x', z) ↦ h x'`, which agree
-  -- literally by `pullback_comp`.
-  have hc (f : b.pt ⟶ b.pt) : pullbackMap (h.prodMap (.id Circle)) (pullbackMap .fst f) =
-      pullbackMap (ContinuousMap.fst : C(X' × Circle, X')) (pullbackMap h f) :=
-    (pullbackMap_pullbackMap (h.prodMap (.id Circle)) .fst f).trans
-      (pullbackMap_pullbackMap .fst h f).symm
-  rw [companionPencilHom_eq, companionPencilHom_eq, ← map_zero (pullbackEnd E h),
-    ← companionPencil_map, ← superdiagonalShift_map (pullbackEnd E h) (map_zero _) (map_one _),
-    ← pullbackMap_endRingEquivMatrix_symm, ← pullbackMap_endRingEquivMatrix_symm, pullbackMap_sub,
-    pullbackMap_smul, circlePow_comp_prodMap, hc, hc]
-  rfl
+  rw [companionPencilHom, companionPencilHom,
+    ← pullbackMap_endRingEquivMatrix_symm_companionPencil,
+    ← pullbackMap_endRingEquivMatrix_symm_superdiagonalShift]
+  refine (pullbackMap_laurentHom h _).trans (congrArg laurentHom ?_)
+  rw [Finsupp.mapRange_sub (pullbackMap_sub h), Finsupp.mapRange_single, Finsupp.mapRange_single]
 
 end TauCeti.FiniteRankAtlas
