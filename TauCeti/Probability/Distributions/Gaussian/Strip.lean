@@ -14,7 +14,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 /-!
 # Gaussian measure and the centered inradius
 
-A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`.
+A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`, and its
+complement has measure `2 - 2 Φ(w)`.
 Its Gaussian outer Minkowski content is twice the standard normal density at `w`.
 Every nonempty proper symmetric convex set admits an enclosing strip whose half-width
 is its distance from zero to the complement. Consequently its Gaussian measure is at most
@@ -51,6 +52,16 @@ theorem measureReal_stdGaussian_setOf_abs_inner_le {ν : E} (hν : ‖ν‖ = 1)
     map_measureReal_apply (by fun_prop)
       (measurableSet_Iic.preimage continuous_abs.measurable)]
   simp only [← Iic_def, preimage_ofPred_eq]
+
+/-- Outside a centered strip with unit normal and nonnegative half-width `M`, the standard
+Gaussian mass is `2 - 2 Φ(M)`. -/
+theorem measureReal_stdGaussian_setOf_lt_abs_inner {ν : E} (hν : ‖ν‖ = 1) {M : ℝ}
+    (hM : 0 ≤ M) :
+    (stdGaussian E).real {x | M < |⟪x, ν⟫|} = 2 - 2 * cdf (gaussianReal 0 1) M := by
+  rw [show {x : E | M < |⟪x, ν⟫|} = {x | |⟪x, ν⟫| ≤ M}ᶜ by ext; simp,
+    measureReal_compl (measurableSet_le (by fun_prop) (by fun_prop)), probReal_univ,
+    measureReal_stdGaussian_setOf_abs_inner_le hν hM]
+  ring
 
 /-- The outer Gaussian Minkowski content of a strip of half-width `w` is twice the
 normal density at `w`, including the two-sided neighborhood of a hyperplane at `w = 0`. -/
