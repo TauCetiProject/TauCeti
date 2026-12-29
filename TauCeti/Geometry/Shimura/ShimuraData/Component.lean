@@ -58,7 +58,7 @@ instance instFiniteConnectedComponentsPoint : Finite (ConnectedComponents D.Poin
 theorem connectedComponent_eq_orbit (x : D.Point) :
     connectedComponent x = orbit (Subgroup.connectedComponentOfOne
       (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ))) x :=
-  (isOpenQuotientMap_smul x).connectedComponent_eq_orbit
+  (isOpenQuotientMap_smul x).isQuotientMap.connectedComponent_eq_orbit
 
 /-- A rational point acts on the connected components of the conjugacy class through its image in
 the real points. -/

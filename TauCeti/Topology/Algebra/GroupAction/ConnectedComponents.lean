@@ -78,8 +78,8 @@ identity component of `G`.
 * `ConnectedComponents.orbitRelQuotientMap_toSubMulAction_injective`: the map `c / G_c → X / G` is
   injective. By `ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction` it is an
   open embedding if `c` is open.
-* `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
-  orbits of the identity component, if that is open.
+* `Topology.IsQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are
+  the orbits of the identity component, if that is open.
 
 The stabilizers of the components are studied in
 `TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer`.
@@ -669,13 +669,18 @@ end ConnectedComponents
 
 open MulAction in
 /-- **The components of a homogeneous space.** Let `G` be a topological group whose identity
-component is open, acting on `X` such that the orbit map `g ↦ g • x` is an open quotient map. Then
-the connected component of `x` is its orbit under the identity component of `G`. -/
-theorem IsOpenQuotientMap.connectedComponent_eq_orbit {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [DiscreteTopology (ConnectedComponents G)] [TopologicalSpace X]
-    [MulAction G X] {x : X} (hx : IsOpenQuotientMap fun g : G ↦ g • x) :
+component is open, acting on `X` such that the orbit map `g ↦ g • x` is a quotient map. Then the
+connected component of `x` is its orbit under the identity component of `G`. -/
+theorem Topology.IsQuotientMap.connectedComponent_eq_orbit {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [DiscreteTopology (ConnectedComponents G)]
+    [TopologicalSpace X] [MulAction G X] {x : X} (hx : IsQuotientMap fun g : G ↦ g • x) :
     connectedComponent x = orbit (Subgroup.connectedComponentOfOne G) x := by
-  have hopen := hx.isOpenMap.isOpen_orbit hx.surjective (H := Subgroup.connectedComponentOfOne G) <|
+  -- The topology of `X` is the orbit topology, for which the orbit maps are open.
+  have hmap : IsOpenMap fun g : G ↦ g • x := by
+    have h := hx.eq_orbitTopology
+    subst h
+    exact TauCeti.isOpenMap_smul_orbitTopology x
+  have hopen := hmap.isOpen_orbit hx.surjective (H := Subgroup.connectedComponentOfOne G) <|
     Subgroup.coe_connectedComponentOfOne (G := G) ▸
       ConnectedComponents.discreteTopology_iff.1 inferInstance 1
   have hcont : Continuous fun g : Subgroup.connectedComponentOfOne G ↦ g • x := by

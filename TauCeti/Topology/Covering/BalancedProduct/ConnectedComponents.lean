@@ -202,6 +202,14 @@ instance finite_connectedComponents [TopologicalSpace A] [Finite (ConnectedCompo
 
 variable [TopologicalSpace A]
 
+/-- The map `Γ\c → E ×_G A` is continuous. -/
+@[fun_prop]
+theorem continuous_componentMap (c : ConnectedComponents E) (a : A) :
+    Continuous (componentMap (G := G) c a) :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    ((continuous_mk.comp (.prodMk_left a)).comp continuous_subtypeVal).congr fun e ↦
+      (componentMap_mk c a e).symm
+
 /-- If the connected component `c` of `E` is open and the labels are discrete, the quotient `Γ\c` is
 an open subspace of `E ×_G A`. -/
 theorem isOpenEmbedding_componentMap [DiscreteTopology A] {c : ConnectedComponents E}

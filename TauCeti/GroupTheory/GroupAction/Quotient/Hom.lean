@@ -193,6 +193,7 @@ theorem quotientHomEquivFixedPoints_comp_quotientLift (g : G)
 
 /-- For `L ≤ L'`, the projection `G ⧸ L → G ⧸ L'` is equivariant for every action on `G` that
 descends to both quotients. -/
+@[simp]
 theorem quotientMapOfLE_smul {M : Type*} [Monoid M] [MulAction M G] {L L' : Subgroup G}
     [MulAction.QuotientAction M L] [MulAction.QuotientAction M L'] (h : L ≤ L') (m : M)
     (q : G ⧸ L) : quotientMapOfLE h (m • q) = m • quotientMapOfLE h q := by

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Shimura.ShimuraData.Component
 public import TauCeti.Topology.Covering.BalancedProduct.ConnectedComponents
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # The connected components of the analytic points
@@ -102,6 +103,12 @@ action of `G(ℚ)`: the orbit space `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`. -/
 abbrev ComponentClasses : Type :=
   BalancedProduct D.RationalPoints (ConnectedComponents D.Point) (D.FiniteAdelicPoints ⧸ K)
 
+/-- For open `K`, the space `G(ℚ)\(π₀(X) × G(𝔸_f)/K)` is discrete. -/
+theorem discreteTopology_componentClasses (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
+    DiscreteTopology (ComponentClasses D K) :=
+  have := QuotientGroup.discreteTopology hK
+  isQuotientMap_quotient_mk'.discreteTopology
+
 /-- The projection `Sh_K(G, X) → G(ℚ)\(π₀(X) × G(𝔸_f)/K)` sends `[x, a]_K` to the class of the
 connected component of `x` and the coset of `a`. For open `K` this class determines the connected
 component of `[x, a]_K` (`TauCeti.Shimura.AnalyticPoints.connectedComponentsEquiv`). -/
@@ -159,6 +166,13 @@ theorem range_componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelic
       BalancedProduct.componentClass ⁻¹' {.mk _ c (a : D.FiniteAdelicPoints ⧸ K)} := by
   rw [componentMap_eq, (orbitRelQuotientHomeomorphOfEq _ c).surjective.range_comp,
     BalancedProduct.range_componentMap]
+
+/-- The map `Γ\c → Sh_K(G, X)` is continuous. -/
+@[fun_prop]
+theorem continuous_componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
+    Continuous (componentMap K c a) :=
+  componentMap_eq (K := K) c a ▸ (BalancedProduct.continuous_componentMap c _).comp
+    (orbitRelQuotientHomeomorphOfEq _ c).continuous
 
 /-- For open `K`, the quotient `Γ\c` is an open subspace of `Sh_K(G, X)`. -/
 theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
@@ -227,7 +241,7 @@ end ChangeOfRepresentatives
 theorem range_componentMap_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
     range (componentMap K (x : ConnectedComponents D.Point) a) = connectedComponent (mk K x a) := by
-  have := QuotientGroup.discreteTopology hK
+  have := discreteTopology_componentClasses hK
   rw [range_componentMap, ← BalancedProduct.range_componentMap,
     BalancedProduct.range_componentMap_coe, mk_def]
 
@@ -240,7 +254,7 @@ theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoi
       ∃ q : D.RationalPoints, ∃ k ∈ K,
         (y : ConnectedComponents D.Point) = q • (x : ConnectedComponents D.Point) ∧
           b = q • a * k := by
-  have := QuotientGroup.discreteTopology hK
+  have := discreteTopology_componentClasses hK
   rw [← BalancedProduct.componentClass_eq_componentClass_iff, componentClass_mk, componentClass_mk,
     BalancedProduct.mk_coe_eq_mk_coe_iff]
 
@@ -248,7 +262,7 @@ theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoi
 `K`. -/
 def connectedComponentsEquiv (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
     ConnectedComponents (AnalyticPoints D K) ≃ ComponentClasses D K :=
-  have := QuotientGroup.discreteTopology hK
+  have := discreteTopology_componentClasses hK
   BalancedProduct.connectedComponentsEquiv
 
 /-- The component of `s` corresponds to the class of `s`. -/
@@ -256,7 +270,7 @@ def connectedComponentsEquiv (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
 theorem connectedComponentsEquiv_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (s : AnalyticPoints D K) :
     connectedComponentsEquiv hK s = BalancedProduct.componentClass s :=
-  have := QuotientGroup.discreteTopology hK
+  have := discreteTopology_componentClasses hK
   BalancedProduct.connectedComponentsEquiv_coe s
 
 /-- The class `[x, a]` corresponds to the component of `[x, a]_K`. -/
