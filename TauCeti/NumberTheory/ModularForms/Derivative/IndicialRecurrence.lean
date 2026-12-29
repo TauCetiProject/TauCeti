@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivative
 
 import Mathlib.Tactic
-import TauCeti.Algebra.LinearRecurrence.Triangular
+import TauCeti.Data.Nat.Recursion
 
 /-!
 # Formal indicial recurrences for iterated Serre-type operators
@@ -358,6 +358,32 @@ theorem coeff_operator_congr_of_indicialPolynomialEval_eq_zero
 
 /-! ### Resonant indices -/
 
+/-- The triangular condition that defines the candidate coefficients of
+`operator k α e s b f = h`: at a resonant index the entry is the prescribed value `t n`, and at
+every other index it is the coefficient equation, whose residual uses only the lower entries. -/
+private def ResonantCondition (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ) (b : Fin s → ℂ⟦X⟧)
+    (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) (c : ℕ → ℂ) (x : ℂ) : Prop :=
+  if indicialPolynomialEval k s b (α + n) = 0 then x = t n
+  else indicialPolynomialEval k s b (α + n) * x + operatorResidual k α e s b n c = coeff n h
+
+/-- Exactly one sequence satisfies the triangular condition at every index: the condition at `n`
+uses only the entries below `n`, and is a prescribed value or a one-step field solve. -/
+private theorem existsUnique_resonantCondition (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) :
+    ∃! c : ℕ → ℂ, ∀ n : ℕ, ResonantCondition k α e s b h t n c (c n) := by
+  refine Nat.existsUnique_forall_of_existsUnique _ (fun n c d x hcd ↦ ?_) (fun n c _ ↦ ?_)
+  · unfold ResonantCondition
+    split_ifs
+    · exact Iff.rfl
+    · rw [operatorResidual_congr hcd]
+  · unfold ResonantCondition
+    split_ifs with hn
+    · exact existsUnique_eq
+    · refine ⟨(coeff n h - operatorResidual k α e s b n c) /
+        indicialPolynomialEval k s b (α + n), by field_simp; ring, fun y hy ↦ ?_⟩
+      rw [eq_div_iff hn]
+      linear_combination hy
+
 /-- Candidate coefficients for the formal equation `operator k α e s b f = h`. At a resonant index
 `n`, where `indicialPolynomialEval k s b (α + n) = 0`, the candidate takes the prescribed value
 `t n`. At every other index the triangular recurrence determines it. When `coeff 0 e = 1`, the
@@ -365,18 +391,13 @@ resulting series solves the equation exactly when the operator residual equals t
 `h` at every resonant index. -/
 noncomputable def resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) : ℂ :=
-  triangularSolve (fun j ↦ indicialPolynomialEval k s b (α + j))
-    (operatorResidual k α e s b) (fun j ↦ coeff j h) t n
+  (existsUnique_resonantCondition k α e s b h t).choose n
 
-/-- The recurrence defining `resonantSolutionCoeff`, with no truncation in its statement. -/
-theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+private theorem resonantSolutionCoeff_spec (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) :
-    resonantSolutionCoeff k α e s b h t n =
-      if indicialPolynomialEval k s b (α + n) = 0 then t n else
-        (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
-          indicialPolynomialEval k s b (α + n) := by
-  unfold resonantSolutionCoeff
-  exact triangularSolve_eq (@operatorResidual_congr k α e s b) n
+    ResonantCondition k α e s b h t n (resonantSolutionCoeff k α e s b h t)
+      (resonantSolutionCoeff k α e s b h t n) :=
+  (existsUnique_resonantCondition k α e s b h t).choose_spec.1 n
 
 /-- At a resonant index the coefficient is the prescribed value. -/
 @[simp]
@@ -384,8 +405,22 @@ theorem resonantSolutionCoeff_of_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ)
     (hn : indicialPolynomialEval k s b (α + n) = 0) :
     resonantSolutionCoeff k α e s b h t n = t n := by
-  unfold resonantSolutionCoeff
-  exact triangularSolve_of_eq_zero hn
+  have hspec := resonantSolutionCoeff_spec k α e s b h t n
+  unfold ResonantCondition at hspec
+  split_ifs at hspec
+  exact hspec
+
+/-- At a nonresonant index the candidate satisfies the coefficient equation. -/
+theorem indicialPolynomialEval_mul_resonantSolutionCoeff_add_operatorResidual
+    (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ)
+    (hn : indicialPolynomialEval k s b (α + n) ≠ 0) :
+    indicialPolynomialEval k s b (α + n) * resonantSolutionCoeff k α e s b h t n +
+        operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t) = coeff n h := by
+  have hspec := resonantSolutionCoeff_spec k α e s b h t n
+  unfold ResonantCondition at hspec
+  split_ifs at hspec with h'
+  · exact absurd h' hn
+  · exact hspec
 
 /-- At a nonresonant index the coefficient is forced by the lower-data recurrence. -/
 theorem resonantSolutionCoeff_of_ne_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
@@ -394,9 +429,20 @@ theorem resonantSolutionCoeff_of_ne_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (
     resonantSolutionCoeff k α e s b h t n =
       (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
         indicialPolynomialEval k s b (α + n) := by
-  unfold resonantSolutionCoeff
-  exact triangularSolve_of_ne_zero
-    (q := fun j ↦ indicialPolynomialEval k s b (α + j)) (@operatorResidual_congr k α e s b) hn
+  rw [eq_div_iff hn]
+  linear_combination
+    indicialPolynomialEval_mul_resonantSolutionCoeff_add_operatorResidual k α e s b h t n hn
+
+/-- The recurrence defining `resonantSolutionCoeff`, with no truncation in its statement. -/
+theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) :
+    resonantSolutionCoeff k α e s b h t n =
+      if indicialPolynomialEval k s b (α + n) = 0 then t n else
+        (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
+          indicialPolynomialEval k s b (α + n) := by
+  split_ifs with hn
+  · exact resonantSolutionCoeff_of_eq_zero k α e s b h t n hn
+  · exact resonantSolutionCoeff_of_ne_zero k α e s b h t n hn
 
 /-- **The resonance obstructions.** If `coeff 0 e = 1`, the series built from
 `resonantSolutionCoeff` solves `operator k α e s b f = h` exactly when, at every resonant index `n`,
@@ -423,10 +469,8 @@ theorem operator_mk_resonantSolutionCoeff_eq_iff (k : ℤ) (α : ℂ) (e : ℂ�
     rw [hcoeff n]
     by_cases hn : indicialPolynomialEval k s b (α + n) = 0
     · rw [hn, zero_mul, zero_add, hobs n hn]
-    · unfold resonantSolutionCoeff
-      exact triangularSolve_spec
-        (q := fun j ↦ indicialPolynomialEval k s b (α + j))
-        (@operatorResidual_congr k α e s b) hn
+    · exact indicialPolynomialEval_mul_resonantSolutionCoeff_add_operatorResidual
+        k α e s b h t n hn
 
 /-- **Uniqueness through resonant indices.** If `coeff 0 e = 1`, a formal solution of
 `operator k α e s b f = h` is determined by its coefficients at the resonant indices: if it takes
@@ -435,20 +479,16 @@ theorem eq_mk_resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : 
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) {f : ℂ⟦X⟧} (hf : operator k α e s b f = h)
     (ht : ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 → coeff n f = t n) :
     f = PowerSeries.mk (resonantSolutionCoeff k α e s b h t) := by
+  have hcond : ∀ n : ℕ, ResonantCondition k α e s b h t n (fun m ↦ coeff m f) (coeff n f) := by
+    intro n
+    rw [ResonantCondition]
+    split_ifs with hn
+    · exact ht n hn
+    · rw [← coeff_operator k α e f he s b n, hf]
+  have := (existsUnique_resonantCondition k α e s b h t).choose_spec.2 _ hcond
   ext n
   rw [coeff_mk]
-  refine eq_of_triangular (n := n + 1) (q := fun j ↦ indicialPolynomialEval k s b (α + j))
-    (rhs := fun j ↦ coeff j h) (rhs' := fun j ↦ coeff j h)
-    (x := fun j ↦ coeff j f) (y := resonantSolutionCoeff k α e s b h t)
-    (@operatorResidual_congr k α e s b) ?_ ?_ (fun _ _ ↦ rfl) ?_ n n.lt_succ_self
-  · intro j _ _
-    rw [← coeff_operator k α e f he s b j, hf]
-  · intro j _ hj
-    unfold resonantSolutionCoeff
-    exact triangularSolve_spec (q := fun j ↦ indicialPolynomialEval k s b (α + j))
-      (@operatorResidual_congr k α e s b) hj
-  · intro j _ hj
-    exact (ht j hj).trans (resonantSolutionCoeff_of_eq_zero k α e s b h t j hj).symm
+  exact congrFun this n
 
 /-- **Formal solutions through resonant indices.** If `coeff 0 e = 1` and every resonance
 obstruction of the coefficients built from the prescribed values `t` vanishes, there is exactly one
@@ -490,10 +530,9 @@ theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
       refine ⟨?_, hf⟩
       by_cases hr : indicialPolynomialEval k s b α = 0
       · exact ht 0 (by simpa using hr)
-      · have hfc := congrArg (coeff 0) hf
-        rw [coeff_zero_operator k α e f he s b, map_zero] at hfc
-        have hc₀ := (mul_eq_zero.mp h₀).resolve_left hr
-        have hf₀ := (mul_eq_zero.mp hfc).resolve_left hr
+      · have hc₀ := (mul_eq_zero.mp h₀).resolve_left hr
+        have hf₀ : coeff 0 f = 0 := by_contra fun hc ↦
+          hr (indicialPolynomialEval_eq_zero_of_solution k α e f he s b hf hc)
         exact hf₀.trans hc₀.symm
     · rintro ⟨hf₀, hf⟩
       refine ⟨?_, hf⟩
