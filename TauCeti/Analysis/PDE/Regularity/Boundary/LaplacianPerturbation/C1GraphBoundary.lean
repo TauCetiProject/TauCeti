@@ -43,9 +43,13 @@ boundary (`Set.HasC1GraphBoundary`), for every finite `q > 2`:
   set an element of `H¹₀(Ω)` whose gradient lies in `L^q(Ω)` lies in `W^{1,q}_0(Ω)`
   (`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`).
 
-So the explicit-constant form of Meyers' Theorem 1 applies on bounded `C¹` domains. Some regularity
-of the boundary is needed for the second hypothesis: on the punctured disc it fails (see
-`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular`).
+So the explicit-constant form of Meyers' Theorem 1 applies on bounded `C¹` domains. In particular,
+for measurable `a`, uniformly elliptic in the inverse-coercive sense
+(`TauCeti.PDE.IsUniformlyEllipticAE`), the Dirichlet problem for `-div (a ∇u) = div F` is well posed
+in `W^{1,p'}_0(Ω)` for `2 - ε < p' < 2`, with `‖∇u‖_{p'} ≤ C ‖F‖_{p'}`
+(`exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_hasC1GraphBoundary`).
+Some regularity of the boundary is needed for the second hypothesis: on the punctured disc it fails
+(see `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular`).
 
 ## References
 
@@ -126,6 +130,41 @@ theorem exists_laplacianW1q0Regular_of_hasC1GraphBoundary {q : ℝ≥0∞} [Fact
   obtain ⟨K, hK⟩ := exists_laplacianW1qRegular_of_hasC1GraphBoundary hq hq_top hΩ hbdry
   exact ⟨K, laplacianW1q0Regular_of_isLipschitzDomain (F := EuclideanSpace ℝ (Fin n)) hq_top hΩ
     (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n) (by simp)) hK⟩
+
+/-- **Meyers' Theorem 1 below `2` on a bounded `C¹` domain.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open
+set with `C¹` graph boundary (`Set.HasC1GraphBoundary`) and let `0 < λ ≤ Λ`. There are `0 < ε < 1`
+and `C`, depending only on `Ω`, `λ` and `Λ`, with the following property. Let `a` be measurable and
+uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`, not necessarily
+symmetric, and let `2 - ε < p' < 2` have Hölder conjugate `p`. Then for every
+`F ∈ L^{p'}(Ω; ℝ^{n+1})` the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has
+exactly one solution `u ∈ W^{1,p'}_0(Ω)`, tested against every `v ∈ W^{1,p}_0(Ω)`, and
+`‖∇u‖_{p'} ≤ C ‖F‖_{p'}`. This is
+`exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular`
+with `q = 3`. -/
+theorem
+    exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_hasC1GraphBoundary
+    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
+    {lam Lam : ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam) :
+    ∃ ε ∈ Set.Ioo (0 : ℝ) 1, ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      IsUniformlyEllipticAE volume (Ω : Set E) a lam Lam →
+      AEStronglyMeasurable a (volume.restrict Ω) →
+      ∀ {p p' : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ p')] [p'.HolderConjugate p],
+      ENNReal.ofReal (2 - ε) < p' → p' < 2 → ∀ {F : E → E}, MemLp F p' (volume.restrict Ω) →
+      (∃! u : W1p0 volume Ω p', ∀ v : W1p0 volume Ω p, energyFormIntegral (volume.restrict Ω) a 0 0
+        (jetField (u : W1p volume Ω p')) (jetField (v : W1p volume Ω p)) =
+          -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω p) x⟫_ℝ) ∧
+      ∀ u : W1p0 volume Ω p', (∀ v : W1p0 volume Ω p, energyFormIntegral (volume.restrict Ω) a 0 0
+        (jetField (u : W1p volume Ω p')) (jetField (v : W1p volume Ω p)) =
+          -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω p) x⟫_ℝ) →
+        eLpNorm (W1p.gradient (u : W1p volume Ω p')) p' (volume.restrict Ω) ≤
+          C * eLpNorm F p' (volume.restrict Ω) := by
+  have h3 : (2 : ℝ≥0∞) < 3 := by norm_num
+  have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
+  obtain ⟨K, hK⟩ := exists_laplacianW1q0Regular_of_hasC1GraphBoundary h3 (by simp) hΩ hbdry
+  obtain ⟨ε, hε, C, hC⟩ :=
+    exists_forall_existsUnique_energyFormIntegral_eq_and_eLpNorm_gradient_le_of_laplacianW1q0Regular
+      (ι := Fin (n + 1)) (mu := volume) h3 K hlam hle
+  exact ⟨ε, hε, C, hC hΩ.measure_lt_top.ne hK⟩
 
 end PDE
 

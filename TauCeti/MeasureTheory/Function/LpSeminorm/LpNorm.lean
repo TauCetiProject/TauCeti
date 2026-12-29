@@ -35,10 +35,11 @@ Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
 (`MeasureTheory.lpNorm_smul_le_mul_lpNorm_of_ae_le`), and keeps an `Lᵖ` function in `Lᵖ` when it
-is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). For `1 ≤ p`, the
-lower-order terms `⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and
-`‖c‖ ≤ γ`, lie in `Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖`
-(`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
+is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). In particular, a cutoff
+with values in `[0, 1]` does not increase the `Lᵖ` norm
+(`MeasureTheory.lpNorm_smul_le_of_range_subset_Icc`). For `1 ≤ p`, the lower-order terms
+`⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and `‖c‖ ≤ γ`, lie in
+`Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖` (`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
 they can be moved to the right-hand side of an equation
 (`MeasureTheory.Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq`).
 
@@ -212,6 +213,16 @@ theorem memLp_smul_and_lpNorm_smul_le_of_ae_le {𝕜 : Type*} [NormedAddCommGrou
   ⟨hf.of_le_mul (hψ.smul hf.aestronglyMeasurable) (h.mono fun _ hx =>
       (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))),
     lpNorm_smul_le_mul_lpNorm_of_ae_le hf h⟩
+
+/-- **Multiplying by a cutoff.** Scalar multiplication by a real function with values in `[0, 1]`
+does not increase the `Lᵖ` norm of an `Lᵖ` function. -/
+theorem lpNorm_smul_le_of_range_subset_Icc [SMulZeroClass ℝ F] [IsBoundedSMul ℝ F] {ζ : α → ℝ}
+    {f : α → F} (hζ : Set.range ζ ⊆ Set.Icc 0 1) (hf : MemLp f p μ) :
+    lpNorm (fun x => ζ x • f x) p μ ≤ lpNorm f p μ := by
+  refine (lpNorm_smul_le_mul_lpNorm_of_ae_le hf (c := 1)
+    (Eventually.of_forall fun x => ?_)).trans_eq (one_mul _)
+  rw [Real.norm_of_nonneg (hζ ⟨x, rfl⟩).1]
+  exact (hζ ⟨x, rfl⟩).2
 
 /-- **The lower-order terms lie in `Lᵖ`.** For `1 ≤ p`, let `G ∈ Lᵖ(μ)` take values in an inner
 product space over `𝕜 = ℝ` or `ℂ` and `V ∈ Lᵖ(μ)` be `𝕜`-valued, and let `b` and `c` be

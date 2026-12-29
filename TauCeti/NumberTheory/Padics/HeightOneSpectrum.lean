@@ -24,6 +24,11 @@ The ideal identities build on Mathlib's `Rat.HeightOneSpectrum.span_natGenerator
 bijection `Rat.HeightOneSpectrum.primesEquiv` (including its inverse ideal-transport construction
 along `Rat.IsIntegralClosure.intEquiv R`).
 
+## Main definitions
+
+* `Rat.HeightOneSpectrum.primePlace hp`: the finite place of `ℚ` at a prime `p`, as a height-one
+  prime of `ℤ`.
+
 ## Main results
 
 * `Infinite (HeightOneSpectrum R)`: any ring of integers of `ℚ` has infinitely many height-one
@@ -33,6 +38,9 @@ along `Rat.IsIntegralClosure.intEquiv R`).
 * `Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator` and
   `Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm`: the height-one prime `v` is the ideal
   `(natGenerator v)`, and the height-one prime corresponding to `p` is `(p)`.
+* `Rat.HeightOneSpectrum.asIdeal_primePlace`, `Rat.HeightOneSpectrum.natCast_mem_asIdeal_primePlace`
+  and `Rat.HeightOneSpectrum.not_span_le_asIdeal_primePlace`: the ideal of the place at `p` is
+  `(p)`, it contains `p`, and it does not contain `(N)` for `p ∤ N`.
 * `Rat.HeightOneSpectrum.natGenerator_injective`: distinct height-one primes have distinct rational
   primes.
 * `Rat.HeightOneSpectrum.liesOver_asIdeal_iff`: a proper ideal of an `R`-algebra lies over `v`
@@ -126,6 +134,27 @@ theorem natGenerator_primesEquiv_symm (p : Nat.Primes) :
 theorem asIdeal_primesEquiv_symm (p : Nat.Primes) :
     ((primesEquiv (R := R)).symm p).asIdeal = Ideal.span {((p : ℕ) : R)} := by
   rw [asIdeal_eq_span_natGenerator, natGenerator_primesEquiv_symm]
+
+/-- The finite place of `ℚ` at a prime `p`, as a height-one prime of `ℤ`. -/
+noncomputable abbrev primePlace {p : ℕ} (hp : p.Prime) : HeightOneSpectrum ℤ :=
+  (primesEquiv (R := ℤ)).symm ⟨p, hp⟩
+
+/-- The prime ideal of the place at `p` is `p ℤ`. -/
+theorem asIdeal_primePlace {p : ℕ} (hp : p.Prime) :
+    (primePlace hp).asIdeal = Ideal.span {(p : ℤ)} :=
+  asIdeal_primesEquiv_symm (R := ℤ) ⟨p, hp⟩
+
+/-- The prime `p` lies in the ideal of the place at `p`. -/
+theorem natCast_mem_asIdeal_primePlace {p : ℕ} (hp : p.Prime) :
+    (p : ℤ) ∈ (primePlace hp).asIdeal :=
+  asIdeal_primePlace hp ▸ Ideal.mem_span_singleton_self _
+
+/-- For a prime `p ∤ N`, the ideal `(N)` is not contained in the ideal of the place at `p`. -/
+theorem not_span_le_asIdeal_primePlace {N p : ℕ} (hp : p.Prime) (hpN : p.Coprime N) :
+    ¬ Ideal.span {(N : ℤ)} ≤ (primePlace hp).asIdeal := by
+  rw [Ideal.span_singleton_le_iff_mem, asIdeal_primePlace, Ideal.mem_span_singleton,
+    Int.natCast_dvd_natCast]
+  exact (Nat.Prime.coprime_iff_not_dvd hp).mp hpN
 
 end PrimesEquiv
 
