@@ -39,6 +39,8 @@ the points of `Spec A` whose generic fibre lies in `V(I)`.
 * `TauCeti.SchematicClosure.flat_closure`: over a Dedekind domain, `A ⧸ I^♮` is flat.
 * `TauCeti.SchematicClosure.closure_unique`: a torsion-free quotient `A ⧸ J` with `K ⊗ J = I`
   has `J = I^♮`.
+* `TauCeti.SchematicClosure.closureIdeal_ker_map`: the closure ideal of the kernel of `K ⊗ f` is the
+  kernel of `f`, for an algebra map `f` from `A` to a flat algebra.
 * `TauCeti.SchematicClosure.closureIdeal_le_ker_iff`: a point with values in a torsion-free algebra
   kills `I^♮` iff its base change kills `I`.
 * `TauCeti.SchematicClosure.closureIdeal_bot_eq_scalarTorsionIdeal`: the closure of the zero
@@ -111,6 +113,22 @@ variable (K) in
 theorem le_closureIdeal_map (J : Ideal A) :
     J ≤ closureIdeal K (J.map (includeRight (R := O) (A := K) (B := A) : A →+* K ⊗[O] A)) :=
   Ideal.le_comap_map
+
+variable (K) in
+/-- **The closure of the generic fibre of a flat closed subscheme is itself**, for a closed
+subscheme given as the kernel of an algebra map `f : A → B` to a flat algebra. Only injectivity of
+`O → K` is needed; `closure_unique` is the version for a torsion-free quotient over the fraction
+field. -/
+theorem closureIdeal_ker_map [FaithfulSMul O K] {B : Type x} [CommRing B] [Algebra O B]
+    [Module.Flat O B] (f : A →ₐ[O] B) :
+    closureIdeal K (RingHom.ker
+        (Algebra.TensorProduct.map (AlgHom.id K K) f : K ⊗[O] A →+* K ⊗[O] B)) =
+      RingHom.ker (f : A →+* B) := by
+  ext a
+  rw [mem_closureIdeal, RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+    map_tmul, map_one,
+    ← includeRight_apply, map_eq_zero_iff _ (includeRight_injective
+      (FaithfulSMul.algebraMap_injective O K))]
 
 end Defs
 
