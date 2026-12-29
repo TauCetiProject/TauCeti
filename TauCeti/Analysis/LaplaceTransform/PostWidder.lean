@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
+import TauCeti.Probability.Distributions.Gamma.PDF
 
 /-!
 # Approximation by normalized Laplace coefficients
@@ -39,14 +40,7 @@ theorem integral_gammaMeasure_eq_smul_iteratedDeriv {E : Type*} [NormedAddCommGr
     (∫ x, f x ∂gammaMeasure (k + 1 : ℕ) a) =
       (((a : ℂ) ^ (k + 1) * (-1) ^ k / k !) • iteratedDeriv k F a) := by
   rcases ha.eq_or_lt with rfl | ha
-  · have hz : gammaPDF (k + 1 : ℕ) 0 = 0 := by
-      ext x
-      by_cases hx : 0 ≤ x
-      · rw [Pi.zero_apply, gammaPDF_of_nonneg hx, Real.rpow_natCast]
-        simp
-      · simp [gammaPDF_of_neg (not_le.mp hx)]
-    rw [gammaMeasure, hz]
-    simp
+  · simp
   have hk : (0 : ℝ) < (k + 1 : ℕ) := by positivity
   have hcoeff := (hasLaplace_pow_div_factorial_smul_iteratedDeriv hF k).const_smul
     ((a : ℂ) ^ (k + 1))
