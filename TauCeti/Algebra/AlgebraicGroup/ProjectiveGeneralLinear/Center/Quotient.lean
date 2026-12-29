@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
 
 /-!
@@ -49,7 +49,7 @@ variable (n : ℕ) (k : Type u) [Field k]
 /-- **`GLₙ → PGLₙ` is faithfully flat** over every field. -/
 theorem faithfullyFlat_conjugationMap :
     (conjugationMap n k).hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced _).2
+  (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective _).2
     (conjugationMap_injective n k)
 
 /-- **`PGLₙ` is the quotient of `GLₙ` by its center**: the coordinate algebra of `PGLₙ` is

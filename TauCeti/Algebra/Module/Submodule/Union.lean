@@ -179,6 +179,43 @@ section
 
 variable {N ι : Type*} [AddMonoid N]
 
+/-- Add one more map to a family of size `k` once the old values survive multiplication
+by `k!`. This step does not require the target monoids to be commutative. -/
+private theorem exists_forall_apply_ne_zero_insert [DecidableEq ι]
+    {A : ι → Type*} [∀ j, AddMonoid (A j)] (f : ∀ j, N →+ A j)
+    {i : ι} {s : Finset ι} (hi : f i ≠ 0)
+    {x : N} (hx : ∀ j ∈ s, s.card.factorial • f j x ≠ 0) :
+    ∃ z, ∀ j ∈ insert i s, f j z ≠ 0 := by
+  classical
+  by_cases hix : f i x = 0
+  · obtain ⟨y, hy⟩ := DFunLike.ne_iff.mp hi
+    rw [_root_.zero_apply] at hy
+    -- Each old map rules out at most one of y + n • x, and the new map rules out none.
+    by_contra! h
+    have bad (n : Fin (s.card + 1)) : ∃ j : s, f j (y + n.val • x) = 0 := by
+      obtain ⟨j, hj, he⟩ := h (y + n.val • x)
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · simp [hix, hy] at he
+      exact ⟨⟨j, hj⟩, he⟩
+    choose j hj using bad
+    obtain ⟨a, b, hne, he⟩ := Fintype.exists_ne_map_eq_of_card_lt j (by simp)
+    wlog hab : a.val < b.val generalizing a b
+    · exact this b a hne.symm he.symm (by omega)
+    have ha := hj a
+    rw [he] at ha
+    have hb := hj b
+    generalize j b = u at ha hb
+    rw [map_add, map_nsmul] at ha hb
+    rw [← Nat.add_sub_of_le hab.le, add_nsmul, ← add_assoc, ha, zero_add] at hb
+    apply hx u u.prop
+    obtain ⟨k, hk⟩ := Nat.dvd_factorial (show 0 < b.val - a.val by omega)
+      (show b.val - a.val ≤ s.card by omega)
+    rw [hk, mul_nsmul, hb, smul_zero]
+  · refine ⟨x, fun j hj ↦ ?_⟩
+    rcases Finset.mem_insert.mp hj with rfl | hj
+    · exact hix
+    exact fun h ↦ hx j hj (by rw [h, smul_zero])
+
 /-- A finite family of additive homomorphisms of infinite additive order has a
 common point at which none vanishes. The target monoids may have torsion. -/
 theorem exists_forall_apply_ne_zero_of_nsmul_ne_zero [Finite ι]
@@ -192,54 +229,28 @@ theorem exists_forall_apply_ne_zero_of_nsmul_ne_zero [Finite ι]
   induction s using Finset.induction_on generalizing f with
   | empty => exact ⟨0, by simp⟩
   | @insert i s _ ih =>
-    -- Ensure that no positive multiple up to the size of s kills an old value.
-    let g (j : ι) := s.card.factorial • f j
-    obtain ⟨x, hx⟩ := ih g fun j n hn ↦ by
-      dsimp only [g]
+    obtain ⟨x, hx⟩ := ih (fun j ↦ s.card.factorial • f j) fun j n hn ↦ by
       rw [← mul_smul]
       exact hf j _ (mul_ne_zero hn (Nat.factorial_ne_zero _))
-    by_cases hi : f i x = 0
-    · obtain ⟨y, hy⟩ := DFunLike.ne_iff.mp (show f i ≠ 0 by simpa using hf i 1 one_ne_zero)
-      change f i y ≠ 0 at hy
-      -- Each old map rules out at most one of y + n • x, and the new map rules out none.
-      by_contra! h
-      have bad (n : Fin (s.card + 1)) : ∃ j : s, f j (y + n.val • x) = 0 := by
-        obtain ⟨j, hj, he⟩ := h (y + n.val • x)
-        rcases Finset.mem_insert.mp hj with rfl | hj
-        · simp [hi, hy] at he
-        exact ⟨⟨j, hj⟩, he⟩
-      choose j hj using bad
-      obtain ⟨a, b, hne, he⟩ := Fintype.exists_ne_map_eq_of_card_lt j (by simp)
-      wlog hab : a.val < b.val generalizing a b
-      · exact this b a hne.symm he.symm (by omega)
-      have ha := hj a
-      rw [he] at ha
-      have hb := hj b
-      generalize j b = u at ha hb
-      rw [map_add, map_nsmul] at ha hb
-      rw [← Nat.add_sub_of_le hab.le, add_smul, ← add_assoc, ha, zero_add] at hb
-      apply hx u u.prop
-      obtain ⟨k, hk⟩ := Nat.dvd_factorial (show 0 < b.val - a.val by omega)
-        (show b.val - a.val ≤ s.card by omega)
-      dsimp only [g]
-      rw [AddMonoidHom.smul_apply, hk, mul_comm, mul_smul, hb, smul_zero]
-    · refine ⟨x, fun j hj ↦ ?_⟩
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · exact hi
-      intro h
-      apply hx j hj
-      simp [g, h]
+    apply exists_forall_apply_ne_zero_insert f (by simpa using hf i 1 one_ne_zero) (x := x)
+    simpa only [AddMonoidHom.smul_apply] using hx
 
 /-- A finite family of nonzero additive homomorphisms into torsion-free monoids has a
-common point at which none vanishes. The targets may vary with the index. -/
-theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddCommMonoid (A j)]
-    [∀ j, HasUniqueDiv (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
+common point at which none vanishes. The targets may vary with the index and need
+not be commutative. -/
+theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddMonoid (A j)]
+    [∀ j, IsAddTorsionFree (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
     ∃ n, ∀ j, f j n ≠ 0 := by
-  apply exists_forall_apply_ne_zero_of_nsmul_ne_zero f
-  intro j n hn h
-  refine hf j (AddMonoidHom.ext fun x ↦ nsmul_right_injective hn ?_)
-  simpa only [AddMonoidHom.smul_apply, _root_.zero_apply, smul_zero] using
-    DFunLike.congr_fun h x
+  classical
+  let := Fintype.ofFinite ι
+  suffices ∀ s : Finset ι, ∃ x, ∀ j ∈ s, f j x ≠ 0 by simpa using this Finset.univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, by simp⟩
+  | @insert i s _ ih =>
+    obtain ⟨x, hx⟩ := ih
+    refine exists_forall_apply_ne_zero_insert f (hf i) (x := x) fun j hj ↦ ?_
+    exact mt (nsmul_eq_zero_iff_right (Nat.factorial_ne_zero _)).mp (hx j hj)
 
 end
 
@@ -291,7 +302,8 @@ theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUnique
       LinearMap.smul_apply] using DFunLike.congr_fun h v
   obtain ⟨v, hv⟩ := AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero f hf
   refine ⟨v, fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_⟩
-  exact hv ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩ (sub_eq_zero.mpr hxy)
+  apply hv ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
+  simpa only [f, LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, sub_eq_zero] using hxy
 
 variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
 
