@@ -41,7 +41,8 @@ disjoint and each has volume at least `(ρ · min rᵢ) ^ n` times that of `U`, 
 of `K` meets a closed ball of radius `ρ` lie in a ball of radius `(1 + diam U) · ρ`. So at most a
 constant number of them meet the ball, independently of its centre and of `ρ` (Bishop and Peres,
 Lemma 2.2.5). The count needs only that the volumes of the images add up to at most the volume of
-their union, and is stated in that form, for a bounded set `U`, in
+their union, and `U` may depend on the word as long as it stays in one bounded set and its volume is
+bounded below; it is stated in that form in
 `TauCeti.IFS.IsSimilarity.exists_card_le_of_sum_hausdorffMeasure_le`.
 
 The measure is the image under a coding map of the product measure on `ℕ → ι` with marginal
@@ -156,44 +157,47 @@ section Borel
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **Counting lemma** (after Bishop and Peres, Lemma 2.2.5). Let `F` be a similarity system on a
-space of dimension `n` and `U` a bounded set with `μH[n] U ≠ 0`. There is a constant `N` such that,
-for every `ρ > 0` and every point `x`, a finite set `T` of stopping words at scale `ρ` has at most
-`N` elements if each of them sends a point of `closure U` within distance `ρ` of `x` and the
-measures of the images of `U` under the words of `T` add up to at most the measure of their
-union. The last condition holds in particular if the images are measurable and pairwise disjoint. -/
+space of dimension `n`, `B` a bounded set and `m ≠ 0`. There is a constant `N` such that, for every
+`ρ > 0` and every point `x`, a finite set `T` of stopping words at scale `ρ` has at most `N`
+elements if each of them sends a point of `closure B` within distance `ρ` of `x` and there are
+subsets `U w` of `B` with `m ≤ μH[n] (U w)`, one for each word `w` of `T`, such that the measures of
+their images under the words add up to at most the measure of the union of the images. The last
+condition holds in particular if the images are measurable and pairwise disjoint. -/
 theorem IsSimilarity.exists_card_le_of_sum_hausdorffMeasure_le [Nonempty ι] [Finite ι]
-    (hF : F.IsSimilarity) (hUb : Bornology.IsBounded U) (hU₀ : μH[finrank ℝ E] U ≠ 0) :
-    ∃ N : ℕ, ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)),
-      (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ closure U, dist (F.wordMap w k) x ≤ ρ) →
-        ∑ w ∈ T, μH[finrank ℝ E] (F.wordMap w '' U) ≤
-          μH[finrank ℝ E] (⋃ w ∈ T, F.wordMap w '' U) → T.card ≤ N := by
+    (hF : F.IsSimilarity) {B : Set E} (hB : Bornology.IsBounded B) {m : ℝ≥0∞} (hm : m ≠ 0) :
+    ∃ N : ℕ, ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)) (U : List ι → Set E),
+      (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ closure B, dist (F.wordMap w k) x ≤ ρ) →
+        (∀ w ∈ T, U w ⊆ B ∧ m ≤ μH[finrank ℝ E] (U w)) →
+          ∑ w ∈ T, μH[finrank ℝ E] (F.wordMap w '' U w) ≤
+            μH[finrank ℝ E] (⋃ w ∈ T, F.wordMap w '' U w) → T.card ≤ N := by
   set n := finrank ℝ E
   set c : ℝ≥0 := ⨅ i, F.ratio i
   have hc : 0 < c := F.iInf_ratio_pos
-  have hA₀ : (c : ℝ≥0∞) ^ n * μH[n] U ≠ 0 := mul_ne_zero (by simp [hc.ne']) hU₀
-  have hA : (c : ℝ≥0∞) ^ n * μH[n] U ≠ ∞ := ENNReal.mul_ne_top (by simp) hUb.measure_lt_top.ne
-  obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt (r := ENNReal.ofReal ((1 + diam U) ^ n) *
-    μH[n] (ball (0 : E) 1) / ((c : ℝ≥0∞) ^ n * μH[n] U))
-    (ENNReal.div_ne_top (ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne) hA₀)
-  refine ⟨N, fun ρ hρ x T hT hsum ↦ Nat.cast_le (α := ℝ≥0∞) |>.1 (le_trans ?_ hN.le)⟩
-  rw [ENNReal.le_div_iff_mul_le (Or.inl hA₀) (Or.inl hA)]
-  -- Each image has volume at least `(ρ · c) ^ n · vol U`. Comparing volumes,
-  -- `#T · (ρ · c) ^ n · vol U ≤ ((1 + diam U) · ρ) ^ n · vol (ball 0 1)`.
-  have key : (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U)) ≤
-      (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) :=
-    calc (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U))
-        = ∑ _w ∈ T, ((ρ : ℝ≥0∞) * c) ^ n * μH[n] U := by
+  have hA₀ : (c : ℝ≥0∞) ^ n * m ≠ 0 := mul_ne_zero (by simp [hc.ne']) hm
+  have hV : ENNReal.ofReal ((1 + diam B) ^ n) * μH[n] (ball (0 : E) 1) ≠ ∞ :=
+    ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt (ENNReal.div_ne_top hV hA₀)
+  refine ⟨N, fun ρ hρ x T U hT hU hsum ↦ Nat.cast_le (α := ℝ≥0∞) |>.1 (le_trans ?_ hN.le)⟩
+  rw [ENNReal.le_div_iff_mul_le (Or.inl hA₀) (Or.inr hV)]
+  -- Each image has volume at least `(ρ · c) ^ n · m`. Comparing volumes,
+  -- `#T · (ρ · c) ^ n · m ≤ ((1 + diam B) · ρ) ^ n · vol (ball 0 1)`.
+  have key : (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * m)) ≤
+      (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam B) ^ n) * μH[n] (ball (0 : E) 1)) :=
+    calc (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * m))
+        = ∑ _w ∈ T, ((ρ : ℝ≥0∞) * c) ^ n * m := by
           rw [Finset.sum_const, nsmul_eq_mul, mul_pow]
           ring
-      _ ≤ ∑ w ∈ T, μH[n] (F.wordMap w '' U) := Finset.sum_le_sum fun w hw ↦ by
+      _ ≤ ∑ w ∈ T, μH[n] (F.wordMap w '' U w) := Finset.sum_le_sum fun w hw ↦ by
           rw [hF.hausdorffMeasure_wordMap_image (Nat.cast_nonneg n), ENNReal.rpow_natCast]
           gcongr
-          exact_mod_cast (mul_iInf_ratio_lt_wordRatio (hT w hw).1).le
-      _ ≤ μH[n] (⋃ w ∈ T, F.wordMap w '' U) := hsum
-      _ ≤ μH[n] (closedBall x (ρ * (1 + diam U))) := measure_mono <| iUnion₂_subset fun w hw ↦ by
+          · exact_mod_cast (mul_iInf_ratio_lt_wordRatio (hT w hw).1).le
+          · exact (hU w hw).2
+      _ ≤ μH[n] (⋃ w ∈ T, F.wordMap w '' U w) := hsum
+      _ ≤ μH[n] (closedBall x (ρ * (1 + diam B))) := measure_mono <| iUnion₂_subset fun w hw ↦ by
           obtain ⟨hwρ, k, hk, hkx⟩ := hT w hw
-          exact hF.wordMap_image_subset_closedBall hUb (mem_stoppingWords.1 hwρ).1 hk hkx
-      _ = (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) := by
+          exact (image_mono (hU w hw).1).trans
+            (hF.wordMap_image_subset_closedBall hB (mem_stoppingWords.1 hwρ).1 hk hkx)
+      _ = (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam B) ^ n) * μH[n] (ball (0 : E) 1)) := by
           rw [Measure.addHaar_closedBall _ _ (by positivity)]
           simp [n, mul_pow, ENNReal.ofReal_mul, ENNReal.ofReal_pow, mul_assoc]
   exact (ENNReal.mul_le_mul_iff_right (by simp [hρ.ne']) (by simp)).1 key
@@ -206,9 +210,11 @@ private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF
     (hU : ∀ i, MapsTo (F i) U U) (hdisj : Pairwise (Disjoint on fun i ↦ F i '' U)) :
     ∃ N : ℕ, ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)),
       (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ K, dist (F.wordMap w k) x ≤ ρ) → T.card ≤ N := by
-  obtain ⟨N, hN⟩ := hF.exists_card_le_of_sum_hausdorffMeasure_le hUb (hUo.measure_ne_zero _ hU₀)
-  refine ⟨N, fun ρ hρ x T hT ↦ hN ρ hρ x T
-    (fun w hw ↦ ⟨(hT w hw).1, (hT w hw).2.imp fun k hk ↦ ⟨hKU hk.1, hk.2⟩⟩) ?_⟩
+  obtain ⟨N, hN⟩ := hF.exists_card_le_of_sum_hausdorffMeasure_le hUb
+    (hUo.measure_ne_zero μH[finrank ℝ E] hU₀)
+  refine ⟨N, fun ρ hρ x T hT ↦ hN ρ hρ x T (fun _ ↦ U)
+    (fun w hw ↦ ⟨(hT w hw).1, (hT w hw).2.imp fun k hk ↦ ⟨hKU hk.1, hk.2⟩⟩)
+    (fun _ _ ↦ ⟨Subset.rfl, le_rfl⟩) ?_⟩
   -- The images of `U` under the words of `T` are pairwise disjoint and measurable, as injective
   -- continuous images of an open set.
   exact (measure_biUnion_finset

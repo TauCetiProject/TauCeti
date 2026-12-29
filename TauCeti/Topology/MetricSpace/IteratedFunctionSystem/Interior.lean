@@ -179,7 +179,9 @@ private theorem exists_pos_forall_exists_ball_subset_ball_sdiff (hK : F.IsAttrac
   have hT (w) (hw : w ∈ T) : w ∈ F.stoppingWords ρ ∧ ∃ k ∈ K, dist (F.wordMap w k) x ≤ ρ := by
     simpa [T, -mem_stoppingWords] using hw
   obtain ⟨y, hy⟩ := h ρ T
-    (hN ρ hρ₀ x T (fun w hw ↦ (hT w hw).imp_right fun ⟨k, hk, hkx⟩ ↦ ⟨k, subset_closure hk, hkx⟩)
+    (hN ρ hρ₀ x T (fun _ ↦ K)
+      (fun w hw ↦ (hT w hw).imp_right fun ⟨k, hk, hkx⟩ ↦ ⟨k, subset_closure hk, hkx⟩)
+      (fun _ _ ↦ ⟨Subset.rfl, le_rfl⟩)
       (hK.sum_hausdorffMeasure_wordMap_image_le hF hs hρ₀ hρ₁ fun w hw ↦ (hT w hw).1))
     (fun w hw ↦ ⟨(mul_iInf_ratio_lt_wordRatio (hT w hw).1).le,
       (mem_stoppingWords.1 (hT w hw).1).1⟩) x
