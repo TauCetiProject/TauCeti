@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.LocallyConnected
+public import Mathlib.Topology.Connected.TotallyDisconnected
 
 /-!
 # Sets that separate two points
@@ -15,10 +16,10 @@ parts, one containing `p` and the other containing `q`, such that neither part m
 the other. Equivalently, `p` and `q` lie outside `s` and some clopen subset of the subspace `sᶜ`
 contains `p` and not `q`.
 
-Separated points lie in different connected components of `sᶜ`. The converse holds if the components
-of the subspace `sᶜ` are open in it, for instance if `s` is a closed set in a locally connected
-space. It fails in general: a component is contained in the intersection of the clopen sets
-containing it, and can be smaller.
+Separated points lie in different connected components of `sᶜ`. The converse holds if the space of
+components of the subspace `sᶜ` is totally separated, for instance if the components are open in
+`sᶜ`, as they are if `s` is a closed set in a locally connected space. It fails in general: a
+component is contained in the intersection of the clopen sets containing it, and can be smaller.
 
 ## Main definitions
 
@@ -34,9 +35,9 @@ containing it, and can be smaller.
   separates them.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
-* `Set.separates_iff_notMem_connectedComponentIn`: if the components of the complement of a set are
-  open in it, the set separates two points outside it if and only if they lie in different
-  components of its complement;
+* `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
+  set is totally separated, the set separates two points outside it if and only if they lie in
+  different components of its complement;
   `IsClosed.separates_iff_notMem_connectedComponentIn` is the case of a closed set in a locally
   connected space.
 -/
@@ -89,19 +90,23 @@ theorem separates_iff_exists_isClopen : s.Separates p q ↔
 namespace Separates
 
 /-- A set separating two points does not contain the first one. -/
+@[grind →]
 theorem notMem_left (h : s.Separates p q) : p ∉ s :=
   (separates_iff_exists_isClopen.1 h).1
 
 /-- Separation is symmetric in the two points. -/
+@[symm]
 protected theorem symm (h : s.Separates p q) : s.Separates q p := by
   obtain ⟨u, v, hp, hq, huv, hu, hv⟩ := h
   exact ⟨v, u, hq, hp, union_comm u v ▸ huv, hv.symm, hu.symm⟩
 
 /-- A set separating two points does not contain the second one. -/
+@[grind →]
 theorem notMem_right (h : s.Separates p q) : q ∉ s :=
   h.symm.notMem_left
 
 /-- Separated points are distinct. -/
+@[grind →]
 protected theorem ne (h : s.Separates p q) : p ≠ q := by
   rintro rfl
   obtain ⟨_, _, _, _, hp, hp'⟩ := separates_iff_exists_isClopen.1 h
@@ -150,17 +155,21 @@ theorem separates_comm : s.Separates p q ↔ s.Separates q p :=
 theorem not_separates_self : ¬ s.Separates p p :=
   fun h ↦ h.ne rfl
 
-/-- If the connected components of the subspace `sᶜ` are open in it, for instance if `sᶜ` is locally
-connected, then `s` separates two points outside it if and only if they lie in different connected
-components of `sᶜ`. -/
-theorem separates_iff_notMem_connectedComponentIn [DiscreteTopology (ConnectedComponents ↥sᶜ)]
-    (hp : p ∉ s) (hq : q ∉ s) : s.Separates p q ↔ q ∉ connectedComponentIn sᶜ p := by
-  refine ⟨fun h ↦ h.notMem_connectedComponentIn, fun h ↦ separates_iff_exists_isClopen.2
-    ⟨hp, hq, connectedComponent ⟨p, hp⟩,
-      ⟨isClosed_connectedComponent, ConnectedComponents.discreteTopology_iff.1 inferInstance _⟩,
-      mem_connectedComponent, ?_⟩⟩
-  rw [connectedComponentIn_eq_image hp] at h
-  exact fun h' ↦ h (mem_image_of_mem _ h')
+/-- If the space of connected components of the subspace `sᶜ` is totally separated, then `s`
+separates two points outside it if and only if they lie in different connected components of `sᶜ`.
+The hypothesis holds if the components are open in `sᶜ`, for instance if `sᶜ` is locally
+connected. -/
+theorem separates_iff_notMem_connectedComponentIn
+    [TotallySeparatedSpace (ConnectedComponents ↥sᶜ)] (hp : p ∉ s) (hq : q ∉ s) :
+    s.Separates p q ↔ q ∉ connectedComponentIn sᶜ p := by
+  refine ⟨fun h ↦ h.notMem_connectedComponentIn, fun h ↦ ?_⟩
+  have hne : ConnectedComponents.mk (⟨p, hp⟩ : ↥sᶜ) ≠ ConnectedComponents.mk ⟨q, hq⟩ := by
+    intro h'
+    rw [connectedComponentIn_eq_image hp] at h
+    exact h (mem_image_of_mem _ (ConnectedComponents.coe_eq_coe'.1 h'.symm))
+  obtain ⟨a, ha, hpa, hqa⟩ := exists_isClopen_of_totally_separated hne
+  exact separates_iff_exists_isClopen.2
+    ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
 
 end Set
 
