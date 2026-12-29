@@ -35,7 +35,7 @@ convergence.
 
 * `TauCeti.hasLaplace_fresnelC`, `TauCeti.hasLaplace_fresnelS`: DLMF 7.14.5 and 7.14.6.
 * `TauCeti.hasLaplace_fresnelC_sqrt`, `TauCeti.hasLaplace_fresnelS_sqrt`: DLMF 7.14.7 and 7.14.8.
-* `TauCeti.hasLaplace_cos_sq`, `TauCeti.hasLaplace_sin_sq`: DLMF 7.7.15 and 7.7.16.
+* `TauCeti.hasLaplace_cos_comp_sq`, `TauCeti.hasLaplace_sin_comp_sq`: DLMF 7.7.15 and 7.7.16.
 
 ## References
 
@@ -276,14 +276,14 @@ private theorem hasLaplace_comp_sq (ha : 0 < a.re) {G g F : ℂ → ℂ} (hg : C
   · rw [Complex.real_smul, ← Real.sqrt_inv, inv_div]
 
 /-- **DLMF 7.7.15**: for `Re a > 0`, `∫₀^∞ e^{−at} cos (t²) dt = √(π/2) f(a/√(2π))`. -/
-theorem hasLaplace_cos_sq (ha : 0 < a.re) :
+theorem hasLaplace_cos_comp_sq (ha : 0 < a.re) :
     HasLaplace (fun t : ℝ ↦ Complex.cos (t ^ 2)) a (√(π / 2) * fresnelAuxF (a / √(2 * π))) :=
   hasLaplace_comp_sq ha Complex.continuous_cos
     (fun t ↦ by simpa [← ofReal_cos] using Real.abs_cos_le_one t) fresnelC_zero hasDerivAt_fresnelC
     fun _ ↦ hasLaplace_fresnelC
 
 /-- **DLMF 7.7.16**: for `Re a > 0`, `∫₀^∞ e^{−at} sin (t²) dt = √(π/2) g(a/√(2π))`. -/
-theorem hasLaplace_sin_sq (ha : 0 < a.re) :
+theorem hasLaplace_sin_comp_sq (ha : 0 < a.re) :
     HasLaplace (fun t : ℝ ↦ Complex.sin (t ^ 2)) a (√(π / 2) * fresnelAuxG (a / √(2 * π))) :=
   hasLaplace_comp_sq ha Complex.continuous_sin
     (fun t ↦ by simpa [← ofReal_sin] using Real.abs_sin_le_one t) fresnelS_zero hasDerivAt_fresnelS
