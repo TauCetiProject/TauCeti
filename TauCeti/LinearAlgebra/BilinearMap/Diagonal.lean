@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 /-!
 # Comparing diagonals of bilinear maps
 
-Over a semiring the diagonal of a bilinear map is determined by its values on a spanning
+Over a commutative semiring the diagonal of a bilinear map is determined by its values on a spanning
 family and the pairwise sums of opposite entries. This criterion for comparing quadratic
 expressions works even when division by two is unavailable.
 -/

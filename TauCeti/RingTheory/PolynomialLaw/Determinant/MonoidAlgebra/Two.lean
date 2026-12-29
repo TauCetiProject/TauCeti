@@ -9,8 +9,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Amitsur
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.BilinearMap.Diagonal
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.Algebra.MonoidAlgebra.Module
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Two-dimensional determinants on groups
@@ -48,7 +47,7 @@ variable {A : Type u} [CommRing A] {G : Type*} [Group G]
 /-- The trace and determinant character of a two-dimensional group determinant, with
 Chenevier's trace identity. -/
 @[ext]
-structure TracePair (A G : Type*) [CommRing A] [Group G] where
+structure TracePair (A G : Type*) [CommSemiring A] [Group G] where
   /-- The trace function. -/
   trace : G → A
   /-- The determinant character. -/
@@ -59,20 +58,6 @@ structure TracePair (A G : Type*) [CommRing A] [Group G] where
     trace g * trace h = trace (g * h) + (det g : A) * trace (g⁻¹ * h)
 
 attribute [simp] TracePair.trace_one
-
-/-- The rank-two trace identity for a unit and an arbitrary algebra element. -/
-theorem trace_mul_trace_of_dim_two {R : Type*} [Semiring R] [Algebra A R]
-    (D : Determinant A R 2) (g : Rˣ) (h : R) :
-    D.trace g * D.trace h = D.trace (↑g * h) + D g * D.trace (↑g⁻¹ * h) := by
-  have hadd (x y : R) : D (x + y) = D x + D y + (D.trace x * D.trace y - D.trace (x * y)) := by
-    simpa only [one_smul, one_pow, one_mul, D.charCoeff_dim] using
-      D.charCoeff_two_smul_add_smul 1 1 x y
-  have he : D (↑g + h) = D g * D (1 + ↑g⁻¹ * h) := by
-    rw [← D.map_mul, mul_add, mul_one, Units.mul_inv_cancel_left]
-  rw [hadd, hadd, D.map_one, D.trace_one, one_mul] at he
-  have hm : D g * D (↑g⁻¹ * h) = D h := by rw [← D.map_mul, Units.mul_inv_cancel_left]
-  push_cast at he
-  linear_combination he + hm
 
 namespace TracePair
 
@@ -177,11 +162,8 @@ private theorem form_mul [LinearOrder G] {S : Type*} [CommSemiring S] [Algebra A
   let e := (Algebra.TensorProduct.includeRight (R := A) (A := S)
     (B := MonoidAlgebra A G)).toMonoidHom.comp (of A G)
   have he (g : G) : e g = 1 ⊗ₜ[A] of A G g := by simp [e]
-  have hspan : Submodule.span S (Set.range e) = ⊤ := by
-    have h : ⇑e = ⇑((basis G A).baseChange S) := by
-      funext g
-      simp [he, Module.Basis.baseChange_apply, of]
-    rw [h, Module.Basis.span_eq]
+  have hspan : Submodule.span S (Set.range e) = ⊤ :=
+    TauCeti.span_one_tmul_eq_top (A := S) (basis G A).span_eq
   let r := Algebra.TensorProduct.rid A S S
   let B := (LinearMap.BilinMap.baseChange S p.form).compr₂ r.toLinearMap
   have hb (g h : G) : B (e g) (e h) = algebraMap A S (p.entry g h) := by
