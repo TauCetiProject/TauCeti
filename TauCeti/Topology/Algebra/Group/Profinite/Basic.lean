@@ -44,6 +44,9 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
   contains an open subgroup containing it.
 * `Subgroup.exists_openNormalSubgroup_comap_le`: open subgroups of a subgroup are refined by
   pullbacks of ambient open normal subgroups.
+* `Subgroup.exists_openNormalSubgroup_surjective_map_mk'`: a quotient of a subgroup `H` by an open
+  normal subgroup is a quotient of the image of `H` in `G ⧸ N`, for some open normal subgroup `N`
+  of `G`.
 * `Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`: elements agreeing modulo a subgroup `K` have
   equal nonzero powers modulo any open subgroup of `K`, for `K` normal.
 * `QuotientGroup.connectedComponent_one`, `QuotientGroup.instTotallyDisconnectedSpace`:
@@ -171,6 +174,22 @@ theorem _root_.Subgroup.exists_openNormalSubgroup_comap_le (H : Subgroup G)
   refine ⟨N, fun x hx ↦ ?_⟩
   rw [OpenSubgroup.mem_toSubgroup, ← SetLike.mem_coe, ← hpre, Set.mem_preimage]
   exact hN (Subgroup.mem_comap.1 hx)
+
+/-- The quotient of a subgroup `H` of a profinite group by an open normal subgroup of `H` is a
+quotient of the image of `H` in the quotient of the ambient group by some open normal subgroup. -/
+theorem _root_.Subgroup.exists_openNormalSubgroup_surjective_map_mk' (H : Subgroup G)
+    (V : OpenNormalSubgroup H) :
+    ∃ (N : OpenNormalSubgroup G)
+      (φ : H.map (QuotientGroup.mk' N.toSubgroup) →* H ⧸ V.toSubgroup),
+      Function.Surjective φ := by
+  obtain ⟨N, hN⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  let f := (QuotientGroup.mk' N.toSubgroup).subgroupMap H
+  have hf : f.ker ≤ V.toSubgroup := fun x hx ↦
+    hN (Subgroup.mem_comap.mpr ((QuotientGroup.eq_one_iff (x : G)).mp (congrArg Subtype.val hx)))
+  let e := QuotientGroup.quotientKerEquivOfSurjective f
+    ((QuotientGroup.mk' N.toSubgroup).subgroupMap_surjective H)
+  exact ⟨N, (QuotientGroup.mapOfLE hf).comp e.symm.toMonoidHom,
+    (QuotientGroup.mapOfLE_surjective hf).comp e.symm.surjective⟩
 
 /-- If `x` and `y` agree modulo a normal subgroup `K` of a profinite group, then for every open
 subgroup `U` of `K` some nonzero power of `y` is the same power of `x` times an element of `U`. -/

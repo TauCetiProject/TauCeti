@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup.Pi
@@ -149,16 +148,9 @@ theorem pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)] [∀ i, Topologi
 subgroup need not be closed. -/
 theorem subgroup [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
     (hG : IsPronilpotent G) (K : Subgroup G) : IsPronilpotent K := fun V ↦ by
-  -- An open normal subgroup `N` of `G` meets `K` inside `V`, so `K ⧸ V` is a quotient of the image
-  -- of `K` in the nilpotent group `G ⧸ N`.
-  obtain ⟨N, hN⟩ := K.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  obtain ⟨N, φ, hφ⟩ := K.exists_openNormalSubgroup_surjective_map_mk' V
   have := hG N
-  let f : K →* G ⧸ N.toSubgroup := (QuotientGroup.mk' N.toSubgroup).comp K.subtype
-  have hf : f.ker ≤ V.toSubgroup := fun x hx ↦
-    hN (Subgroup.mem_comap.mpr ((QuotientGroup.eq_one_iff (x : G)).mp hx))
-  let e := QuotientGroup.quotientKerEquivRange f
-  exact Group.nilpotent_of_surjective ((QuotientGroup.mapOfLE hf).comp e.symm.toMonoidHom)
-    ((QuotientGroup.mapOfLE_surjective hf).comp e.symm.surjective)
+  exact Group.nilpotent_of_surjective φ hφ
 
 end IsPronilpotent
 

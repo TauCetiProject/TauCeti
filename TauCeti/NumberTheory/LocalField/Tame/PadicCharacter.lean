@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 
 /-!
 # The `ℓ`-adic tame character
@@ -258,14 +259,7 @@ theorem nonempty_continuousMulEquiv_piPadicInt :
   exact ⟨(quotientWildInertiaSubgroupEquiv K).trans <|
     (PrimeToPTateModule.continuousMulEquivPiPadicTateTwist _ _).trans <|
     (PrimeToPTateModule.piPadicTateTwistReindex _ hp).trans <|
-    ({ MulEquiv.piCongrRight fun ℓ ↦ (φ ℓ).toMultiplicative.toMulEquiv with
-      continuous_toFun := continuous_pi fun ℓ ↦
-        (φ ℓ).toMultiplicative.continuous.comp (continuous_apply ℓ)
-      continuous_invFun := continuous_pi fun ℓ ↦
-        (φ ℓ).toMultiplicative.symm.continuous.comp (continuous_apply ℓ) } :
-      (∀ ℓ : {ℓ : Nat.Primes // (ℓ : ℕ) ≠ ringChar 𝓀[K]},
-        Multiplicative (PadicTateTwist ℓ (AlgebraicClosure K))) ≃ₜ*
-          ∀ ℓ : {ℓ : Nat.Primes // (ℓ : ℕ) ≠ ringChar 𝓀[K]}, Multiplicative ℤ_[ℓ]).trans <|
+    (ContinuousMulEquiv.piCongrRight fun ℓ ↦ (φ ℓ).toMultiplicative).trans <|
     (ContinuousMulEquiv.piMultiplicative _).symm⟩
 
 end TauCeti

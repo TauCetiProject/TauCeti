@@ -50,6 +50,9 @@ pro-`p` group: for the free pro-`p` group of rank two, `G ⧸ γ_1` is `ℤ_p ^ 
 * `TauCeti.closedLowerCentralSeries_eq_topologicalClosure`: `γ_n` is the closure of the `n`-th term
   of the abstract lower central series.
 * `TauCeti.closedLowerCentralSeries_le_pLowerCentralSeries`: `γ_n ≤ λ_n` for every `p`.
+* `TauCeti.isNilpotent_quotient_closedLowerCentralSeries`,
+  `TauCeti.nilpotencyClass_quotient_closedLowerCentralSeries_le`: `G ⧸ γ_n` is nilpotent of class
+  at most `n`.
 
 ## References
 
@@ -143,6 +146,19 @@ theorem closedLowerCentralSeries_le_pLowerCentralSeries (p n : ℕ) :
     closedLowerCentralSeries G n ≤ pLowerCentralSeries p G n := by
   rw [closedLowerCentralSeries_eq_topologicalClosure, pLowerCentralSeries_eq_topologicalClosure]
   exact topologicalClosure_mono (lowerCentralSeries_le_pLowerCentralSeries p _ n)
+
+/-- The quotient `G ⧸ γ_n` is nilpotent. -/
+instance isNilpotent_quotient_closedLowerCentralSeries (n : ℕ) :
+    Group.IsNilpotent (G ⧸ closedLowerCentralSeries G n) :=
+  (Group.isNilpotent_congr
+    (QuotientGroup.quotientMulEquivOfEq (closedLowerCentralSeries_def G n))).mpr inferInstance
+
+/-- The quotient `G ⧸ γ_n` has nilpotency class at most `n`. -/
+theorem nilpotencyClass_quotient_closedLowerCentralSeries_le (n : ℕ) :
+    Group.nilpotencyClass (G ⧸ closedLowerCentralSeries G n) ≤ n :=
+  let e := QuotientGroup.quotientMulEquivOfEq (closedLowerCentralSeries_def G n).symm
+  (Group.nilpotencyClass_le_of_surjective e.toMonoidHom e.surjective).trans
+    (nilpotencyClass_quotient_pLowerCentralSeries_le n)
 
 /-! ### Functoriality -/
 

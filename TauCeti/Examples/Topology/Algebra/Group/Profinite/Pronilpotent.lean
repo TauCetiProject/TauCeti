@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-public import TauCeti.Topology.Algebra.Group.LowerCentralSeries
+public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Closed
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.Topology.Algebra.Group.Profinite.Pronilpotent
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Component
@@ -67,24 +67,24 @@ theorem not_nonempty_continuousMulEquiv_pi_maximalProPQuotient_perm_fin_three :
 
 /-! ### Quotients by the closed lower central series -/
 
-/-- The quotient of an absolute Galois group by the term `λ₂` of its closed lower central series, a
+/-- The quotient of an absolute Galois group by the term `γ₂` of its closed lower central series, a
 group of nilpotency class at most two, is the product of its maximal pro-`p` quotients. -/
 noncomputable example (K : Type*) [Field K] :
-    (Field.absoluteGaloisGroup K ⧸ pLowerCentralSeries 0 (Field.absoluteGaloisGroup K) 2) ≃ₜ*
+    (Field.absoluteGaloisGroup K ⧸ closedLowerCentralSeries (Field.absoluteGaloisGroup K) 2) ≃ₜ*
       ∀ p : Nat.Primes, maximalProPQuotient p
-        (Field.absoluteGaloisGroup K ⧸ pLowerCentralSeries 0 (Field.absoluteGaloisGroup K) 2) :=
-  (isNilpotent_quotient_pLowerCentralSeries 2).isPronilpotent
+        (Field.absoluteGaloisGroup K ⧸ closedLowerCentralSeries (Field.absoluteGaloisGroup K) 2) :=
+  (isNilpotent_quotient_closedLowerCentralSeries 2).isPronilpotent
     |>.continuousMulEquivPiMaximalProPQuotient
 
-/-- The quotients of two profinite groups by the terms `λ_k` of their closed lower central series
+/-- The quotients of two profinite groups by the terms `γ_k` of their closed lower central series
 are isomorphic exactly when their maximal pro-`p` quotients are, for every prime `p`. -/
 example (G H : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [TotallyDisconnectedSpace G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     [CompactSpace H] [TotallyDisconnectedSpace H] (k : ℕ) :
-    Nonempty ((G ⧸ pLowerCentralSeries 0 G k) ≃ₜ* (H ⧸ pLowerCentralSeries 0 H k)) ↔
-      ∀ p : Nat.Primes, Nonempty (maximalProPQuotient p (G ⧸ pLowerCentralSeries 0 G k) ≃ₜ*
-        maximalProPQuotient p (H ⧸ pLowerCentralSeries 0 H k)) :=
-  (isNilpotent_quotient_pLowerCentralSeries k).isPronilpotent.nonempty_continuousMulEquiv_iff
-    (isNilpotent_quotient_pLowerCentralSeries k).isPronilpotent
+    Nonempty ((G ⧸ closedLowerCentralSeries G k) ≃ₜ* (H ⧸ closedLowerCentralSeries H k)) ↔
+      ∀ p : Nat.Primes, Nonempty (maximalProPQuotient p (G ⧸ closedLowerCentralSeries G k) ≃ₜ*
+        maximalProPQuotient p (H ⧸ closedLowerCentralSeries H k)) :=
+  (isNilpotent_quotient_closedLowerCentralSeries k).isPronilpotent.nonempty_continuousMulEquiv_iff
+    (isNilpotent_quotient_closedLowerCentralSeries k).isPronilpotent
 
 end TauCeti
