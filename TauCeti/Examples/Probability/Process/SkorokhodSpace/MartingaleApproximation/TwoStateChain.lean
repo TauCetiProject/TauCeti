@@ -135,7 +135,7 @@ theorem exists_isTwoStateChain (n : ℕ) : ∃ (Ω : Type) (m : MeasurableSpace 
       simp [ν, integral_bernoulliMeasure, f, p]
     have hf₀ : Integrable (fun ω ↦ f (ξ 0 ω)) (P.prod Q) := by simp [ξ, g]
     simpa only [X, coe_mk, hint, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, smul_eq_mul]
-      using hN.condExp_comp_mark hξ hind hMξ hlaw hf hf₀ (.of_finite) hst
+      using hN.condExp_comp_eval_index hξ hind hMξ hlaw hf hf₀ (.of_finite) hst
 
 /-- The generator `A_n f` of the chain applied to a function `f`, extended from `{0, 1}` to an
 affine function on the real line. Only its values at `0` and `1` matter. -/

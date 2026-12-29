@@ -26,7 +26,7 @@ is integrable for `ν`,
 
 `E[f (X t) | X r, r ≤ s] = exp (-α (t - s)) f (X s) + (1 - exp (-α (t - s))) ∫ f dν`
 
-almost surely (`TauCeti.Probability.IsFilteredPoissonProcess.condExp_comp_mark`). This is the
+almost surely (`TauCeti.Probability.IsFilteredPoissonProcess.condExp_comp_eval_index`). This is the
 uniformization of a Markov process which is resampled from `ν` at rate `α` in every state. The new
 value may be equal to the old one, so `α` is the rate of the resamplings and not of the changes of
 state.
@@ -83,8 +83,8 @@ are independent, and independent of `M`, and `ξ 1, ξ 2, …` have law `ν`. Fo
 measurable function `f` with values in a real Banach space, integrable for `ν` and such that
 `f (ξ 0)` is integrable, the conditional expectation of `f (X t)` given the past of `X` up to time
 `s` is almost surely `exp (-α (t - s)) f (X s) + (1 - exp (-α (t - s))) ∫ f dν`. -/
-theorem condExp_comp_mark {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-    (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
+theorem condExp_comp_eval_index {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
     (hξ : ∀ k, Measurable (ξ k)) (hind : iIndepFun ξ P)
     (hMξ : IndepFun (fun ω t ↦ M t ω) (fun ω k ↦ ξ k ω) P)
     (hlaw : ∀ k, HasLaw (ξ (k + 1)) ν P) {f : E → G} (hf : StronglyMeasurable f)
@@ -100,7 +100,7 @@ theorem condExp_comp_mark {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   have hFs : StronglyMeasurable[F s] fun ω ↦ f (ξ (M s ω) ω) :=
     hf.comp_measurable ((Filtration.naturalOfMeasurable_le_iff _ hX F).1 le_rfl s)
   have hfX (t : ℝ≥0) : Integrable (fun ω ↦ f (ξ (M t ω) ω)) P :=
-    hf₀.comp_mark hfν (hM t).aemeasurable
+    hf₀.comp_eval_index hfν (hM t).aemeasurable
       (fun k ↦ hMξ.comp (measurable_pi_apply t) (measurable_pi_apply (k + 1))) hlaw
   have hcomap : MeasurableSpace.comap (fun ω ↦ (M t ω : ℝ) - M s ω) inferInstance ≤ mΩ :=
     ((h.measurable t).sub (h.measurable s)).comap_le
@@ -134,7 +134,7 @@ theorem condExp_comp_mark {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     have hPA := congrArg ENNReal.toReal ((Indep_iff _ _ _).1 hCind.symm A Cᶜ hA hC.compl)
     simp only [ENNReal.toReal_mul, ← measureReal_def] at hPA
     have hACc : (A ∩ Cᶜ : Set Ω) =ᵐ[P] (A ∩ {ω | M s ω < M t ω} : Set Ω) := .inter .rfl hCc
-    have hν := (hind.hasLaw_restrict_comp_mark hξ hM hMξ hlaw (hmono · s) t hA).integral_comp
+    have hν := (hind.hasLaw_restrict_eval_index hξ hM hMξ hlaw (hmono · s) t hA).integral_comp
       (f := f) hf.aestronglyMeasurable
     simp only [comp_def] at hν
     rw [setIntegral_congr_set hACc, hν, integral_smul_measure, ← measure_congr hACc,
