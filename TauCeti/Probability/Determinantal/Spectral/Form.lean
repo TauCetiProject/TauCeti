@@ -252,7 +252,7 @@ theorem setIntegral_norm_sum_mul_conj_sq {c : ℕ → 𝕜} (s : Finset ℕ)
     · simp [hc k hk h]
     · rw [F.setIntegral_norm_eigenfunction_sq h, mul_one]
   · intro i hi j hj hij
-    change (∫ y in W, RCLike.re (inner 𝕜 (X i y) (X j y)) ∂μ) = 0
+    simp_rw [real_inner_eq_re_inner 𝕜]
     rw [integral_re ((hX i).integrable_inner (hX j))]
     by_cases h₁ : F.eigenvalue i = 0
     · simp [X, hc i hi h₁]
