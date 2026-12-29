@@ -105,11 +105,11 @@ theorem projectiveDimension_quotient_le_of_initialSubmodule
 the graded quotients arising from finite presentations with all weights zero.
 In particular one only needs bounds on finitely generated graded modules. -/
 theorem globalDimension_le_iSup_quotient_initialSubmodule
-    [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal) :
-    globalDimension.{u} A ≤ ⨆ (k : ℕ) (K : Submodule A (Fin k → A)),
+    [Small.{v} A] [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal) :
+    globalDimension.{v} A ≤ ⨆ (k : ℕ) (K : Submodule A (Fin k → A)),
       projectiveDimension (ModuleCat.of F.AssociatedGraded
         ((Fin k → F.AssociatedGraded) ⧸ F.initialSubmodule (fun _ => 0) K)) := by
-  rw [globalDimension_eq_iSup_finite A]
+  rw [globalDimension_eq_globalDimension.{v, u} A, globalDimension_eq_iSup_finite.{u} A]
   refine iSup₂_le fun M hM => ?_
   obtain ⟨k, K, ⟨e⟩⟩ := Module.Finite.exists_fin_quot_equiv A M
   rw [← projectiveDimension_eq_of_iso e.toModuleIso]
@@ -117,18 +117,23 @@ theorem globalDimension_le_iSup_quotient_initialSubmodule
 
 /-- The left global dimension of a complete separated filtered ring is at most
 that of its associated graded ring when the latter is left noetherian. -/
-theorem globalDimension_le_associatedGraded [IsNoetherianRing F.AssociatedGraded]
-    (hF : IsCompleteFiltration F.ideal) :
-    globalDimension.{u} A ≤ globalDimension.{u} F.AssociatedGraded :=
-  (globalDimension_le_iSup_quotient_initialSubmodule hF).trans
+theorem globalDimension_le_associatedGraded [Small.{v} A] [Small.{v} F.AssociatedGraded]
+    [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal) :
+    globalDimension.{v} A ≤ globalDimension.{v} F.AssociatedGraded := by
+  rw [globalDimension_eq_globalDimension.{v, u} F.AssociatedGraded]
+  exact (globalDimension_le_iSup_quotient_initialSubmodule hF).trans
     (iSup₂_le fun _ _ => Abelian.projectiveDimension_le_globalDimension _)
 
 /-- The right global dimension bound, with no left noetherianity assumption. -/
 theorem globalDimension_mulOpposite_le_associatedGraded
+    [Small.{v} Aᵐᵒᵖ] [Small.{v} F.AssociatedGradedᵐᵒᵖ]
     [IsNoetherianRing F.AssociatedGradedᵐᵒᵖ] (hF : IsCompleteFiltration F.ideal) :
-    globalDimension.{u} Aᵐᵒᵖ ≤ globalDimension.{u} F.AssociatedGradedᵐᵒᵖ := by
+    globalDimension.{v} Aᵐᵒᵖ ≤ globalDimension.{v} F.AssociatedGradedᵐᵒᵖ := by
+  rw [globalDimension_eq_globalDimension.{v, u} Aᵐᵒᵖ,
+    globalDimension_eq_globalDimension.{v, u} F.AssociatedGradedᵐᵒᵖ]
   have := isNoetherianRing_of_ringEquiv _ F.associatedGradedOpEquiv.symm
-  exact (globalDimension_le_associatedGraded (isCompleteFiltration_op hF)).trans_eq
+  exact (globalDimension_le_associatedGraded.{u, u}
+    (isCompleteFiltration_op hF)).trans_eq
     F.associatedGradedOpEquiv.globalDimension_eq
 
 end TauCeti.AlgFiltration
