@@ -221,6 +221,40 @@ private theorem arrayPattern_succ {i j k : ℕ} (hi : i + 1 < r) (h : i + 1 + j 
   rw [arrayPattern, ite_eq_left hx, ite_eq_right (Nat.succ_ne_zero i), Nat.add_sub_cancel,
     show i + 1 + j - 1 = i + j by omega]
 
+/-! The values at the nodes with `i ≠ 0` in terms of the array. The indices of the entries are free
+arguments, so that each use can choose their form. -/
+
+/-- At a node with three positive coordinates, the value is a difference of two entries of `a`. -/
+private theorem arrayPattern_of_lt {i j k p p' q : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k)
+    (h : i + j + k = r) (hp' : p' = i + j) (hp : p + 1 = i + j) (hq : q + 1 = i) :
+    arrayPattern r μ ν a (i, j, k) = a p' i - a p q := by
+  subst hp' hq
+  obtain rfl : p = q + j := by omega
+  rw [arrayPattern_succ (by omega) h, extArray_of_lt (by omega) (by omega),
+    extArray_of_lt (by omega) (by omega)]
+
+/-- The values on the side `k = 0`. -/
+private theorem arrayPattern_top {i j p q : ℕ} (hj : 1 ≤ j) (h : i + j = r) (hp : p + 1 = r)
+    (hq : q + 1 = i) : arrayPattern r μ ν a (i, j, 0) = μ q - μ i - a p q := by
+  subst hq
+  obtain rfl : p = q + j := by omega
+  rw [arrayPattern_succ (by omega) h, h, extArray_top, extArray_of_lt (by omega) (by omega),
+    Nat.add_sub_cancel]
+
+/-- The values on the side `j = 0`. -/
+private theorem arrayPattern_diag {i j k q : ℕ} (hj : j = 0) (hk : 1 ≤ k) (h : i + k = r)
+    (hq : q + 1 = i) :
+    arrayPattern r μ ν a (i, j, k) =
+      (ν q + ∑ t ∈ range q, a q t) - (ν i + ∑ t ∈ range i, a i t) := by
+  subst hj hq
+  rw [arrayPattern_succ (by omega) h, add_zero, add_zero, extArray_diag (by omega),
+    extArray_diag (by omega)]
+  ring
+
+/-- `Finset.sum_range_succ` with a free upper bound. -/
+private theorem sum_range_of_succ_eq (f : ℕ → ℤ) {m n : ℕ} (h : m + 1 = n) :
+    ∑ t ∈ range n, f t = ∑ t ∈ range m, f t + f m := h ▸ sum_range_succ f m
+
 /-- Along a line `j = c` the partial sums telescope to the entries of the extended array. -/
 private theorem sum_arrayPattern_snd {c s : ℕ} (hc : 1 ≤ c) (hcr : c < r) (hs : s ≤ r - c) :
     ∑ t ∈ range (s + 1), arrayPattern r μ ν a (t, c, r - c - t) = extArray r μ ν a (s + c) s := by
@@ -240,9 +274,7 @@ private theorem sum_arrayPattern_thd {p s : ℕ} (hp : p + 1 < r) (hs : s ≤ p 
         (ν (p + 1) + ∑ q ∈ range (p + 1 - s), a (p + 1) q) := by
   induction s with
   | zero =>
-    rw [sum_range_one, Nat.sub_zero, arrayPattern_succ hp (by omega),
-      add_zero, add_zero, extArray_diag hp, extArray_diag (by omega), Nat.sub_zero]
-    ring
+    rw [sum_range_one, Nat.sub_zero, Nat.sub_zero, arrayPattern_diag rfl (by omega) (by omega) rfl]
   | succ s ih =>
     rw [sum_range_succ, ih (by omega)]
     rcases (Nat.succ_le_succ_iff.mp hs).eq_or_lt with rfl | hsp
@@ -250,13 +282,10 @@ private theorem sum_arrayPattern_thd {p s : ℕ} (hp : p + 1 < r) (hs : s ≤ p 
         Nat.sub_eq_zero_of_le (Nat.le_succ s), Nat.add_sub_cancel_left, sum_range_one,
         sum_range_zero, sum_range_zero]
       ring
-    · obtain ⟨d, rfl⟩ : ∃ d, p = s + 1 + d := ⟨p - (s + 1), by omega⟩
-      rw [show s + 1 + d + 1 - (s + 1) = d + 1 by omega,
-        arrayPattern_succ (by omega) (by omega),
-        show d + 1 + (s + 1) = s + 1 + d + 1 by omega, show d + (s + 1) = s + 1 + d by omega,
-        extArray_of_lt (by omega) hp, extArray_of_lt (by omega) (by omega),
-        show s + 1 + d - s = d + 1 by omega, show s + 1 + d + 1 - s = d + 1 + 1 by omega,
-        show s + 1 + d - (s + 1) = d by omega, sum_range_succ _ d, sum_range_succ _ (d + 1)]
+    · rw [arrayPattern_of_lt (p := p) (p' := p + 1) (q := p - (s + 1)) (by omega) (by omega)
+          (by omega) (by omega) (by omega) (by omega),
+        sum_range_of_succ_eq (a p) (m := p - (s + 1)) (by omega),
+        sum_range_of_succ_eq (a (p + 1)) (m := p + 1 - (s + 1)) (by omega)]
       ring
 
 /-- The whole sum along a line `k = r - (p + 1)`. -/
@@ -274,24 +303,16 @@ private theorem sum_arrayPattern_fst {c s : ℕ} (hs : s + (c + 1) < r) :
         (∑ p ∈ range (r - 1 - s), a p c - ∑ p ∈ range (r - s), a p (c + 1)) := by
   induction s with
   | zero =>
-    obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-    rw [sum_range_one, arrayPattern_succ (by omega) (by omega),
-      show c + 1 + (r + 1 - (c + 1) - 0) = r + 1 by omega,
-      show c + (r + 1 - (c + 1) - 0) = r by omega, extArray_top,
-      extArray_of_lt (by omega) (by omega), Nat.sub_zero, Nat.sub_zero, Nat.add_sub_cancel,
-      Nat.add_sub_cancel, sum_range_succ (fun p => a p c)]
+    rw [sum_range_one, arrayPattern_top (p := r - 1) (by omega) (by omega) (by omega) rfl,
+      sum_range_of_succ_eq (fun p => a p c) (m := r - 1) (n := r) (by omega), Nat.sub_zero,
+      Nat.sub_zero]
     ring
   | succ s ih =>
-    obtain ⟨d, rfl⟩ : ∃ d, r = d + (s + 1) + 1 := ⟨r - (s + 1) - 1, by omega⟩
     rw [sum_range_succ, ih (by omega),
-      arrayPattern_succ (by omega) (by omega),
-      show c + 1 + (d + (s + 1) + 1 - (c + 1) - (s + 1)) = d + 1 by omega,
-      show c + (d + (s + 1) + 1 - (c + 1) - (s + 1)) = d by omega,
-      extArray_of_lt (by omega) (by omega), extArray_of_lt (by omega) (by omega),
-      show d + (s + 1) + 1 - 1 - s = d + 1 by omega, show d + (s + 1) + 1 - s = d + 1 + 1 by omega,
-      show d + (s + 1) + 1 - 1 - (s + 1) = d by omega,
-      show d + (s + 1) + 1 - (s + 1) = d + 1 by omega, sum_range_succ _ d,
-      sum_range_succ _ (d + 1)]
+      arrayPattern_of_lt (p := r - 1 - (s + 1)) (p' := r - (s + 1)) (by omega) (by omega)
+        (by omega) (by omega) (by omega) rfl,
+      sum_range_of_succ_eq (fun p => a p c) (m := r - 1 - (s + 1)) (n := r - 1 - s) (by omega),
+      sum_range_of_succ_eq (fun p => a p (c + 1)) (m := r - (s + 1)) (n := r - s) (by omega)]
     ring
 
 /-- The whole sum along a line `i = c + 1`. -/
@@ -301,19 +322,17 @@ private theorem sum_arrayPattern_fst_top {c : ℕ} (hc : c + 1 < r)
       (μ c - ∑ p ∈ range r, a p c) - (μ (c + 1) - ∑ p ∈ range r, a p (c + 1)) +
         ((ν c + ∑ q ∈ range (c + 1), a c q) -
           (ν (c + 1) + ∑ q ∈ range (c + 1 + 1), a (c + 1) q)) := by
-  obtain ⟨d, rfl⟩ : ∃ d, r = d + 1 + (c + 1) := ⟨r - (c + 1) - 1, by omega⟩
-  have h₁ : ∑ p ∈ range (c + 1), a p c = a c c := by
-    rw [sum_range_succ, sum_eq_zero fun p hp => hzero p c (mem_range.mp hp), zero_add]
-  have h₂ : ∑ p ∈ range (c + 2), a p (c + 1) = a (c + 1) (c + 1) := by
-    rw [sum_range_succ, sum_eq_zero fun p hp => hzero p (c + 1) (mem_range.mp hp), zero_add]
-  have h₃ := sum_arrayPattern_fst (r := d + 1 + (c + 1)) (μ := μ) (ν := ν) (a := a) (c := c)
-    (s := d) (by omega)
-  rw [Nat.add_sub_cancel] at h₃
-  rw [sum_range_succ, Nat.add_sub_cancel, h₃,
-    arrayPattern_succ (by omega) (by omega), Nat.sub_self, add_zero, add_zero,
-    extArray_diag hc, extArray_diag (by omega), show d + 1 + (c + 1) - 1 - d = c + 1 by omega,
-    show d + 1 + (c + 1) - d = c + 2 by omega, h₁, h₂, sum_range_succ (fun q => a c q) c,
-    sum_range_succ (fun q => a (c + 1) q) (c + 1)]
+  obtain ⟨d, hd⟩ : ∃ d, r - (c + 1) = d + 1 := ⟨r - (c + 1) - 1, by omega⟩
+  have h₁ : ∑ p ∈ range (r - 1 - d), a p c = a c c := by
+    rw [sum_range_of_succ_eq _ (m := c) (by omega),
+      sum_eq_zero fun p hp => hzero p c (mem_range.mp hp), zero_add]
+  have h₂ : ∑ p ∈ range (r - d), a p (c + 1) = a (c + 1) (c + 1) := by
+    rw [sum_range_of_succ_eq _ (m := c + 1) (by omega),
+      sum_eq_zero fun p hp => hzero p (c + 1) (mem_range.mp hp), zero_add]
+  have h₃ := sum_arrayPattern_fst (r := r) (μ := μ) (ν := ν) (a := a) (c := c) (s := d) (by omega)
+  rw [← hd, h₁, h₂] at h₃
+  rw [sum_range_succ, h₃, arrayPattern_diag (Nat.sub_self _) (by omega) (by omega) rfl,
+    sum_range_succ (a c) c, sum_range_succ (a (c + 1)) (c + 1)]
   ring
 
 /-- The pattern of an array depends only on its entries below the diagonal. -/
@@ -525,10 +544,8 @@ theorem bzLabeling_zero (T : LRTableau ν lam μ) {j k : ℕ} (hj : j < r) (hk :
 theorem bzLabeling_succ (T : LRTableau ν lam μ) {i j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k)
     (h : i + 1 + j + k = r) :
     T.bzLabeling r (i + 1, j, k) =
-      (T.val.rowCount (i + 1 + j) (i + 1) : ℤ) - T.val.rowCount (i + j) i := by
-  unfold bzLabeling
-  rw [arrayPattern_succ (by omega) h, extArray_of_lt (by omega) (by omega),
-    extArray_of_lt (by omega) (by omega)]
+      (T.val.rowCount (i + 1 + j) (i + 1) : ℤ) - T.val.rowCount (i + j) i :=
+  arrayPattern_of_lt hj hk h rfl (by omega) rfl
 
 /-- The values of the pattern on the side `j = 0`. -/
 theorem bzLabeling_succ_of_snd_eq_zero (T : LRTableau ν lam μ) {i k : ℕ} (hk : 1 ≤ k)
@@ -537,8 +554,7 @@ theorem bzLabeling_succ_of_snd_eq_zero (T : LRTableau ν lam μ) {i k : ℕ} (hk
       ((ν.rowLen i + ∑ q ∈ range i, T.val.rowCount i q : ℕ) : ℤ) -
         (ν.rowLen (i + 1) + ∑ q ∈ range (i + 1), T.val.rowCount (i + 1) q : ℕ) := by
   unfold bzLabeling
-  rw [arrayPattern_succ (by omega) h, add_zero, add_zero,
-    extArray_diag (by omega), extArray_diag (by omega)]
+  rw [arrayPattern_diag rfl hk h rfl]
   push_cast
   ring
 
@@ -546,10 +562,8 @@ theorem bzLabeling_succ_of_snd_eq_zero (T : LRTableau ν lam μ) {i k : ℕ} (hk
 theorem bzLabeling_succ_of_thd_eq_zero (T : LRTableau ν lam μ) {i j : ℕ} (hj : 1 ≤ j)
     (h : i + 1 + j = r) :
     T.bzLabeling r (i + 1, j, 0) =
-      (μ.rowLen i : ℤ) - μ.rowLen (i + 1) - T.val.rowCount (r - 1) i := by
-  unfold bzLabeling
-  rw [arrayPattern_succ (by omega) h, h, extArray_top,
-    show i + j = r - 1 by omega, extArray_of_lt (by omega) (by omega), Nat.add_sub_cancel]
+      (μ.rowLen i : ℤ) - μ.rowLen (i + 1) - T.val.rowCount (r - 1) i :=
+  arrayPattern_top hj h (by omega) rfl
 
 /-- The proper partial sums of the pattern of a tableau along a line `j = c` are the row counts of
 the tableau off the diagonal. -/
