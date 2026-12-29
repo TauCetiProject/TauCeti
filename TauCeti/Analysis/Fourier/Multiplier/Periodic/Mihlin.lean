@@ -43,7 +43,7 @@ the lattice symbol is continuous, so every lattice point is admissible for the r
 `TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le`, and its Mihlin
 bound is `TauCeti.mihlinBound_interp`. The block symbol jumps at the dyadic endpoints;
 there the restriction uses the small outward dilation of
-`TauCeti.FourierMultiplierBound.exists_periodicMultiplier_dyadicBlock`.
+`TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_dyadicBlock_le`.
 
 ## References
 
