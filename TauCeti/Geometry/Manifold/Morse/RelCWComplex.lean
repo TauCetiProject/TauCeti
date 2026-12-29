@@ -181,8 +181,10 @@ characteristic map of the cell of `φ` sends the boundary sphere of the sup-norm
 `f = c - ε`. -/
 private theorem mapsTo_morseCellPartialEquiv_sphere {f : M → ℝ} {c : ℝ}
     (hf : ∀ y ∈ φ.source, f y = c + ∑ j, (if j.val < m then -1 else 1) * φ y j ^ 2) (hε : 0 < ε)
-    (hm : m ≤ n) : MapsTo (morseCellPartialEquiv φ hdisc hε hm) (sphere 0 1) {x | f x = c - ε} :=
-  fun _ hx ↦ OpenPartialHomeomorph.apply_morseCellMap_of_norm_eq_one hdisc hf hm hε.le
+    (hm : m ≤ n) : MapsTo (morseCellPartialEquiv φ hdisc hε hm) (sphere 0 1) {x | f x = c - ε} := by
+  intro x hx
+  rw [mem_ofPred_eq, coe_morseCellPartialEquiv, comp_apply]
+  exact OpenPartialHomeomorph.apply_morseCellMap_of_norm_eq_one hdisc hf hm hε.le
     (norm_unitBallHomeomorph_symm_eq_one hx)
 
 end MorseCell
