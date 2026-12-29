@@ -73,6 +73,8 @@ smoothly on it (`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeo
 * `TauCeti.sliceBundleMap_mk_mul`: it intertwines the right actions.
 * `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`: its fibres are the orbits of the arrows.
 * `TauCeti.surjective_sliceBundleMap_iff`: it is onto exactly when the slices meet every orbit.
+* `TauCeti.sliceBundleMap_comp`: composing the slices with an equivariant map composes the map to
+  `M` with it.
 * `TauCeti.contMDiff_sliceBundleMap`: it is smooth when `σ` is.
 * `TauCeti.isLocalDiffeomorph_sliceBundleMap`: it is a local diffeomorphism.
 * `TauCeti.isLieGroupoidAction_inducedActionCategoryProd`: for a proper action, the arrows act
@@ -236,6 +238,14 @@ theorem surjective_sliceBundleMap_iff :
     exact ⟨t⁻¹, x, hy⟩
   · obtain ⟨g, x, hy⟩ := h y
     exact ⟨(x, g⁻¹), by rw [sliceBundleMap_mk, inv_inv, hy]⟩
+
+/-- **Transport along an equivariant map.** If `e : M → N` commutes with the actions, the map to `N`
+of the slices `e ∘ σ` is `e` composed with the map to `M` of the slices `σ`: the two families of
+slices have the same bundle `X × G`, and `e` intertwines their maps to `M` and to `N`. -/
+theorem sliceBundleMap_comp {N : Type*} [MulAction G N] {e : M → N}
+    (he : ∀ (g : G) (y : M), e (g • y) = g • e y) :
+    (sliceBundleMap (e ∘ σ) : X × G → N) = e ∘ sliceBundleMap σ :=
+  funext fun q ↦ by rw [comp_apply, sliceBundleMap_apply, sliceBundleMap_apply, he, comp_apply]
 
 /-! ### Smoothness -/
 
