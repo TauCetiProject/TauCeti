@@ -25,9 +25,11 @@ the self-dual parts, not its Sobolev completion.
 The proof fixes the connection `A'` of one solution and writes `A j = A' + i θ j`.
 
 * A gauge transformation `u` replaces `θ j` by `θ j - 2 (-i dlog u)`. The homotopy class of `u` and
-  a factor `exp (i f)` can be chosen so that `θ j` is coclosed and its harmonic part lies in a
-  compact parallelotope
-  (`TauCeti.SpinCStructure.exists_bound_forall_exists_smul_connection_eq_and_codifferential_eq_zero`).
+  a factor `exp (i f)` can be chosen so that `θ j` is coclosed and its harmonic periods lie in
+  `[0, 4π)` (`TauCeti.SpinCStructure.MonopoleConfiguration.`
+  `exists_smul_connection_eq_add_and_codifferential_eq_zero_and_harmonicPeriods_mem_Ico`). This
+  bounds the `L²` pairings of `θ j` with the harmonic one-forms
+  (`TauCeti.exists_forall_abs_integral_alternatingFormInner_le`).
 * Witten's bound and the elliptic bootstrap then bound `(θ j, ψ j)` in `H^(t + 1)`
   (`SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`).
 * By Rellich's theorem a subsequence converges, and its limit solves the equations and is smooth
@@ -64,7 +66,7 @@ open Bundle Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti.CliffordAl
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open Filter
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff Topology Real
 
 namespace TauCeti.SpinCStructure
 
@@ -137,6 +139,7 @@ private theorem monopoleMap_eq_zero_of_isSolution {c : s.MonopoleConfiguration o
   subst h
   exact MonopoleConfiguration.isSolution_def.1 hc
 
+open MonopoleConfiguration in
 include hom in
 /-- **A priori bounds for the Seiberg–Witten solutions modulo gauge.** On a closed connected
 oriented Riemannian four-manifold with a smooth `Spinᶜ` structure whose positive half-spinors have
@@ -164,13 +167,24 @@ theorem exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution
         ‖P₁.ofContMDiffSection (t + 1) (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ R ∧
           ‖P₂.ofContMDiffSection (t + 1) (u j • c j).spinor‖ ≤ R := by
   borelize X
-  obtain ⟨C, hC⟩ := exists_bound_forall_exists_smul_connection_eq_and_codifferential_eq_zero
-    (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) om hA'
-  choose u θ hu hθ hθC using fun j ↦ hC (c j)
-  exact ⟨u, θ, hu, hθ, exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) X
+  have hkl : 0 + 1 + 1 + 2 = 2 + 2 := rfl
+  have hkl' : 0 + 1 + (2 + 1) = 2 + 2 := rfl
+  choose u θ hu hθ hper using fun j ↦
+    exists_smul_connection_eq_add_and_codifferential_eq_zero_and_harmonicPeriods_mem_Ico om
+      hkl hkl' ⟨A', mem_connectionForms_iff.2 hA'⟩ (c j)
+  -- The harmonic periods of the `θ j` lie in `[0, 4π)`, so their harmonic parts are bounded.
+  have hper' (j) : ‖harmonicPeriods om hkl hkl' (θ j)‖ ≤ 4 * π :=
+    (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ by
+      rw [Real.norm_of_nonneg (hper j i).1]
+      exact (hper j i).2.le
+  refine ⟨u, θ, hu, hθ, exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero
     hs hom hA' P₁ P₂ P₃ h₂ (fun j ↦ monopoleMap_eq_zero_of_isSolution
       ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) _ (hu j))
-    hθ (fun α hα ↦ ⟨C ⟨α, hα⟩, fun j ↦ hθC j ⟨α, hα⟩⟩) ht hη⟩
+    hθ (fun α hα ↦ ?_) ht hη⟩
+  obtain ⟨C, hC⟩ := exists_forall_abs_integral_alternatingFormInner_le om hkl hkl' ⟨α, hα⟩
+  exact ⟨|C| * (4 * π), fun j ↦ (hC (θ j)).trans
+    (mul_le_mul (le_abs_self C) (hper' j) (norm_nonneg _) (abs_nonneg C))⟩
 
 include hom in
 /-- **Compactness of the Seiberg–Witten solutions modulo gauge.** On a closed connected oriented

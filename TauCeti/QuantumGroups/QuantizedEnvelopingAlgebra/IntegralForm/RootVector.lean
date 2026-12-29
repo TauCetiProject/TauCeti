@@ -22,6 +22,8 @@ the root vectors in `v^(d_{i_k})` are in `U_A`. This holds for every word, reduc
 
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_rootVectorE_mem_integralForm`,
   `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_rootVectorF_mem_integralForm`.
+* `TauCeti.QuantizedEnvelopingAlgebra.rootVectorE_mem_integralForm`,
+  `TauCeti.QuantizedEnvelopingAlgebra.rootVectorF_mem_integralForm`.
 
 ## References
 
@@ -53,5 +55,17 @@ theorem quantumDividedPower_rootVectorF_mem_integralForm :
       integralForm D K := by
   rw [rootVectorF_def, ← map_quantumDividedPower, list_prod_map_braidOperator_mem_integralForm_iff]
   exact quantumDividedPower_f_mem_integralForm _ n
+
+/-- Positive root vectors themselves belong to Lusztig's integral form. -/
+theorem rootVectorE_mem_integralForm :
+    rootVectorE hgen ω k ∈ integralForm D K := by
+  simpa only [quantumDividedPower_one (hgen ω[k]).sub_inv_ne_zero] using
+    quantumDividedPower_rootVectorE_mem_integralForm hgen ω k 1
+
+/-- Negative root vectors themselves belong to Lusztig's integral form. -/
+theorem rootVectorF_mem_integralForm :
+    rootVectorF hgen ω k ∈ integralForm D K := by
+  simpa only [quantumDividedPower_one (hgen ω[k]).sub_inv_ne_zero] using
+    quantumDividedPower_rootVectorF_mem_integralForm hgen ω k 1
 
 end TauCeti.QuantizedEnvelopingAlgebra
