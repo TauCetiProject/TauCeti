@@ -70,24 +70,6 @@ variable {k A M : Type u} [CommRing k] [Ring A] [Algebra k A] [Module.Projective
   [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
   [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] {n : ℕ}
 
-omit [Module.Projective k A] in
-/-- The morphism `B₀(A) ⟶ M` attached to a central element is the augmentation `B₀(A) ⟶ A`
-followed by the map `A → M` attached to this element. -/
-private theorem hochschildBarComplexHomEquiv_zero (ψ : hochschildBimoduleCocycles k A M 0) :
-    hochschildBarComplexHomEquiv k A M 0 ψ.val =
-      (hochschildBarπ k A).f 0 ≫
-        ModuleCat.ofHom (hochschildBimoduleCocyclesZeroEquivHom k A M ψ) := by
-  refine (LinearEquiv.eq_symm_apply _).1 (MultilinearMap.ext fun v ↦ ?_)
-  rw [hochschildBarComplexHomEquiv_symm_apply]
-  -- The terms of the two complexes in degree zero are the bar chains and `A` by definition
-  -- (`hochschildBarComplex_X`, `ChainComplex.single₀_obj_zero`), which `rw` does not see through.
-  -- Hence `ModuleCat.hom_comp`, which holds by `rfl`, is applied by `refine`.
-  refine .trans ?_ ((hochschildBarChainsHomEquiv_apply _ v).trans <|
-    congrArg (hochschildBimoduleCocyclesZeroEquivHom k A M ψ)
-      (hochschildBarπ_f_zero_hom_apply k A _)).symm
-  rw [hochschildBarAugmentation_tmul_tprod, hochschildBimoduleCocyclesZeroEquivHom_apply, mul_one,
-    one_smul, Subsingleton.elim v 0]
-
 variable [HasExt.{w} (ModuleCat.{u} (A ⊗[k] Aᵐᵒᵖ))]
 
 variable (k A M n) in

@@ -43,6 +43,8 @@ bar chains.
 * `TauCeti.d_comp_hochschildBarComplexHomEquiv`: the same for the morphisms out of the bar complex.
 * `TauCeti.hochschildBarComplexHomEquiv_hom_tmul_tprod`: the map out of the bar complex that
   corresponds to a cochain `f` is `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`.
+* `TauCeti.hochschildBarComplexHomEquiv_zero`: in degree zero, the map that corresponds to a central
+  element `m` is the augmentation `B₀(A) ⟶ A` followed by `a ↦ a m`.
 * `TauCeti.linearYonedaObjMap_comp_hochschildBarCochainIso_hom`: naturality in the bimodule.
 
 ## References
@@ -234,6 +236,25 @@ theorem hochschildBarComplexHomEquiv_comp_ofHom {N : Type u} [AddCommGroup N] [M
     hochschildBarComplexHomEquiv_apply]
   exact (hochschildBarChainsHomEquiv_linearMap_comp g _).trans <|
     congrArg _ (LinearEquiv.apply_symm_apply _ f)
+
+-- The action `(a ⊗ op b) • c = a * c * b` of the enveloping algebra on `A`.
+attribute [local instance] instModuleTensorProductMop in
+/-- The morphism `B₀(A) ⟶ M` attached to a central element is the augmentation `B₀(A) ⟶ A`
+followed by the map `A → M` attached to this element. -/
+theorem hochschildBarComplexHomEquiv_zero (ψ : hochschildBimoduleCocycles k A M 0) :
+    hochschildBarComplexHomEquiv k A M 0 ψ.val =
+      (hochschildBarπ k A).f 0 ≫
+        ModuleCat.ofHom (hochschildBimoduleCocyclesZeroEquivHom k A M ψ) := by
+  refine (LinearEquiv.eq_symm_apply _).1 (MultilinearMap.ext fun v ↦ ?_)
+  rw [hochschildBarComplexHomEquiv_symm_apply]
+  -- The terms of the two complexes in degree zero are the bar chains and `A` by definition
+  -- (`hochschildBarComplex_X`, `ChainComplex.single₀_obj_zero`), which `rw` does not see through.
+  -- Hence `ModuleCat.hom_comp`, which holds by `rfl`, is applied by `refine`.
+  refine .trans ?_ ((hochschildBarChainsHomEquiv_apply _ v).trans <|
+    congrArg (hochschildBimoduleCocyclesZeroEquivHom k A M ψ)
+      (hochschildBarπ_f_zero_hom_apply k A _)).symm
+  rw [hochschildBarAugmentation_tmul_tprod, hochschildBimoduleCocyclesZeroEquivHom_apply, mul_one,
+    one_smul, Subsingleton.elim v 0]
 
 end HomEquiv
 
