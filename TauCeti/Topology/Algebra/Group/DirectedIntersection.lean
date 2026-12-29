@@ -10,12 +10,7 @@ import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Compactness.Compact
 
 /-!
-# Directed intersections of closed subgroups
-
-Let `K i` be a downward directed family of closed subgroups, at least one of them compact. By
-compactness, every neighbourhood of the intersection of the `K i` contains some `K i`
-(`Subgroup.exists_coe_subset_of_directed`). In particular, if the intersection is trivial, the `K i`
-become arbitrarily small.
+# Images of directed intersections of closed subgroups
 
 A continuous homomorphism from a compact group to a group with closed points commutes with downward
 directed intersections of closed subgroups. Indeed, the possible lifts of an element of every
@@ -26,30 +21,6 @@ the pullbacks has the prescribed image at each level.
 -/
 
 public section
-
-namespace Subgroup
-
-open Set Topology
-
-/-- Let `K` be a family of closed subgroups, directed downwards, at least one of them compact. Then
-every neighbourhood of the intersection of the `K i` contains some `K i`. -/
-@[to_additive /-- Let `K` be a family of closed additive subgroups, directed downwards, at least one
-of them compact. Then every neighbourhood of the intersection of the `K i` contains some `K i`. -/]
-theorem exists_coe_subset_of_directed {ι G : Type*} [Group G] [TopologicalSpace G]
-    {K : ι → Subgroup G} {i₀ : ι} (hdir : Directed (· ≥ ·) K)
-    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G)) {U : Set G}
-    (hU : U ∈ 𝓝ˢ ((⨅ i, K i : Subgroup G) : Set G)) : ∃ i, (K i : Set G) ⊆ U := by
-  have : Nonempty ι := ⟨i₀⟩
-  -- The subgroups `K i ∩ K i₀` are all compact, and each of them contains some `K k`.
-  obtain ⟨i, hi⟩ := exists_subset_nhds_of_isCompact' (V := fun i ↦ (K i : Set G) ∩ K i₀)
-    (fun i j ↦ let ⟨k, hki, hkj⟩ := hdir i j
-      ⟨k, inter_subset_inter_left _ hki, inter_subset_inter_left _ hkj⟩)
-    (fun i ↦ hcomp.inter_left (hclosed i)) (fun i ↦ (hclosed i).inter (hclosed i₀))
-    (nhdsSet_mono (by rw [← iInter_inter, ← coe_iInf]; exact inter_subset_left) hU)
-  obtain ⟨k, hki, hk₀⟩ := hdir i i₀
-  exact ⟨k, (subset_inter hki hk₀).trans hi⟩
-
-end Subgroup
 
 namespace MonoidHom
 

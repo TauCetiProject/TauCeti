@@ -27,7 +27,7 @@ The unbundled workhorse of profinite group theory, phrased for the type-class st
   Proposition 1.1.4). This is the unbundled counterpart of `ProfiniteGrp.toLimit_surjective`
   and `ProfiniteGrp.toLimit_injective`, which describe the same identification for the
   `ProfiniteGrp` category. The compactness input is `exists_forall_quotientGroupMk_eq`, for a
-  family of open subgroups of a group which need not be compact.
+  family of closed subgroups of a group which need not be compact, one of them compact.
 * Three companion forms of the same identification: a point of `G` is determined by its images
   in the finite quotients (`eq_of_forall_mk_eq`), a map into `G` is continuous as soon as all of
   its finite-quotient shadows are (`continuous_iff_forall_continuous_mk`), and a map into `G` has
@@ -83,10 +83,11 @@ theorem existsUnique_forall_mk_eq (x : ∀ U : OpenNormalSubgroup G, G ⧸ (U : 
       QuotientGroup.mk' (U : Subgroup G) g = x U → QuotientGroup.mk' (V : Subgroup G) g = x V) :
     ∃! g : G, ∀ U : OpenNormalSubgroup G, QuotientGroup.mk' (U : Subgroup G) g = x U := by
   simp only [QuotientGroup.mk'_apply] at hcompat ⊢
-  have hopen (U : OpenNormalSubgroup G) : IsOpen ((U : Subgroup G) : Set G) := U.isOpen'
+  have hclosed (U : OpenNormalSubgroup G) : IsClosed ((U : Subgroup G) : Set G) :=
+    U.toOpenSubgroup.isClosed
   obtain ⟨g, hg⟩ := exists_forall_quotientGroupMk_eq
-    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) hopen
-    ((Subgroup.isClosed_of_isOpen _ (hopen (Classical.arbitrary _))).isCompact) x hcompat
+    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) hclosed
+    (hclosed (Classical.arbitrary _)).isCompact x hcompat
   exact ⟨g, hg, fun g' hg' ↦ eq_of_forall_mk_eq fun U ↦ (hg' U).trans (hg U).symm⟩
 
 /-- A map into a profinite group is continuous exactly when all of its composites with the

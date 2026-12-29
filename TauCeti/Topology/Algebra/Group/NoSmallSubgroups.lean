@@ -12,7 +12,7 @@ import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.Connected
-import TauCeti.Topology.Algebra.Group.DirectedIntersection
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Topological groups with no small subgroups
@@ -47,8 +47,8 @@ no small subgroups if and only if it is discrete
   units of normed rings with integer norm homogeneity have no small subgroups, and normed additive
   groups with integer norm homogeneity have no small additive subgroups.
 * `ContinuousMonoidHom.exists_le_ker_of_directed_of_hasNoSmallSubgroups`: a continuous homomorphism
-  into an NSS group is trivial on some member of a downward directed family of compact subgroups
-  with trivial intersection.
+  into an NSS group is trivial on some member of a downward directed family of closed subgroups
+  with trivial intersection, one of them compact.
 * `ContinuousMonoidHom.isOpen_ker_of_hasNoSmallSubgroups`,
   `TauCeti.hasNoSmallSubgroups_iff_discreteTopology`: continuous homomorphisms out of profinite
   groups into NSS groups have open kernel, so an NSS profinite group is discrete.
@@ -238,8 +238,9 @@ theorem exists_le_ker_of_directed_of_hasNoSmallSubgroups
     (hdir : Directed (· ≥ ·) K) (hclosed : ∀ i, IsClosed (K i : Set G))
     (hcomp : IsCompact (K i₀ : Set G)) (hinf : ⨅ i, K i = ⊥) : ∃ i, K i ≤ f.ker := by
   obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hG'
-  obtain ⟨i, hi⟩ := Subgroup.exists_coe_subset_of_directed hdir hclosed hcomp (U := N)
-    (by rwa [hinf, Subgroup.coe_bot, nhdsSet_singleton])
+  obtain ⟨i, hi⟩ := IsCompact.exists_subset_of_directed (V := fun i ↦ (K i : Set G)) hcomp
+    hclosed hdir (U := N)
+    (by rwa [← Subgroup.coe_iInf, hinf, Subgroup.coe_bot, nhdsSet_singleton])
   exact ⟨i, hker (K i) hi⟩
 
 /-- A continuous homomorphism from a profinite group to a topological group with no small subgroups

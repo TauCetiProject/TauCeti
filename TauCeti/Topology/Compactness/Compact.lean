@@ -95,6 +95,9 @@ subset of `S` (`IsCompact.preimage_subtypeVal_of_forall_mem_iff`).
 A map with compact fibres preserves nonempty downward directed intersections of closed sets
 (`TauCeti.image_iInter_of_isCompact_preimage_singleton`). In particular a continuous map from a
 compact space to a T1 space does (`Continuous.image_iInter_of_isClosed`).
+
+Every neighbourhood of the intersection of a downward directed family of closed sets, one of them
+compact, contains a member of the family (`IsCompact.exists_subset_of_directed`).
 -/
 
 public section
@@ -120,6 +123,19 @@ theorem _root_.IsCompact.exists_finset_inter_iInter_subset {ι : Type*} {C U : S
   obtain ⟨S, hS⟩ := (hC.diff hU).elim_finite_subfamily_closed A hA
     (Set.disjoint_left.2 fun _ hx hA ↦ hx.2 (h ⟨hx.1, hA⟩))
   exact ⟨S, fun _ hx ↦ by_contra fun hxU ↦ Set.disjoint_left.1 hS ⟨hx.1, hxU⟩ hx.2⟩
+
+/-- Let `V` be a downward directed family of closed sets, at least one of them compact. Then every
+neighbourhood of the intersection of the `V i` contains some `V i`. If all the `V i` are compact,
+this is `exists_subset_nhds_of_isCompact'`. -/
+theorem _root_.IsCompact.exists_subset_of_directed {ι : Type*} {V : ι → Set X} {i₀ : ι}
+    (hcomp : IsCompact (V i₀)) (hclosed : ∀ i, IsClosed (V i)) (hdir : Directed (· ⊇ ·) V)
+    {U : Set X} (hU : U ∈ 𝓝ˢ (⋂ i, V i)) : ∃ i, V i ⊆ U := by
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨W, hW, hVW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
+  obtain ⟨i, hi⟩ := (hcomp.diff hW).elim_directed_family_closed V hclosed
+    (disjoint_left.2 fun _ hx hxV ↦ hx.2 (hVW hxV)) hdir
+  obtain ⟨k, hki, hk₀⟩ := hdir i i₀
+  exact ⟨k, fun _ hx ↦ hWU (by_contra fun hxW ↦ disjoint_left.1 hi ⟨hk₀ hx, hxW⟩ (hki hx))⟩
 
 /-- A map with compact fibres, such as a proper map, takes the intersection of a nonempty downward
 directed family of closed sets to the intersection of their images. No topology on the target is
