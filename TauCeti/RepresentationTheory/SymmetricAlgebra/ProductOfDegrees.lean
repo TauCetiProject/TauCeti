@@ -174,7 +174,9 @@ private theorem eq_one_of_mem_ker {g : G} (hg : g ∈ ρ.ker) {R : Polynomial K}
     R = 1 := by
   rw [(finrank_fixedSubmodule_eq_iff_mem_ker ρ).2 hg, MonoidHom.mem_ker.1 hg,
     LinearMap.charpoly_one, Polynomial.reverse_X_sub_one_pow] at hR
-  exact (mul_left_cancel₀ (pow_ne_zero _ Polynomial.one_sub_X_ne_zero) ((mul_one _).trans hR)).symm
+  have h1X : (1 - Polynomial.X : Polynomial K) ≠ 0 :=
+    sub_ne_zero.mpr (Polynomial.C_1 (R := K) ▸ (Polynomial.X_ne_C 1).symm)
+  exact (mul_left_cancel₀ (pow_ne_zero _ h1X) ((mul_one _).trans hR)).symm
 
 omit [Fintype G] in
 /-- For a pseudoreflection `s`, `det(1 - t s) = (1 - t) ^ (dim M - 1) * (1 - det(s) t)`. -/
@@ -186,7 +188,9 @@ private theorem eq_one_sub_det_mul_X {g : G} (hg : finrank K (M ⧸ (ρ g).fixed
     have := Submodule.finrank_quotient_add_finrank (ρ g).fixedSubmodule
     omega
   rw [hR] at h
-  exact mul_left_cancel₀ (pow_ne_zero _ Polynomial.one_sub_X_ne_zero) h
+  have h1X : (1 - Polynomial.X : Polynomial K) ≠ 0 :=
+    sub_ne_zero.mpr (Polynomial.C_1 (R := K) ▸ (Polynomial.X_ne_C 1).symm)
+  exact mul_left_cancel₀ (pow_ne_zero _ h1X) h
 
 omit [Fintype G] in
 open scoped Classical in

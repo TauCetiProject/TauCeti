@@ -94,8 +94,8 @@ theorem coeff_eq_neg_sum {u v : W} (huv : cs.BruhatLE u v)
     rintro rfl
     simp at hk
   have hc := congrArg (fun f : ℤ[X] => f.coeff k) (hP.reflect_sub_self_eq_sum huv)
-  rw [coeff_reflect_sub_self_of_two_mul_lt (hP.degree_lt u v huv hne) hk,
-    finsetSum_coeff] at hc
+  have hdeg := hP.degree_lt u v huv hne
+  rw [coeff_reflect_sub_self_of_add_lt (by omega), finsetSum_coeff] at hc
   exact neg_eq_iff_eq_neg.mp hc
 
 /-- Every entry on a comparable pair has constant coefficient one. -/
