@@ -9,6 +9,7 @@ public import TauCeti.Order.SymmetricChainDecomposition.ProductOfChains
 public import Mathlib.Data.Nat.Choose.Basic
 
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Data.Multiset.Fintype
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -73,20 +74,12 @@ private theorem coeff_chainsPoly_map {ι : Type*} [Fintype ι] [DecidableEq ι] 
   rw [h, coeff_rankGenFun]
   simp only [grade_piFin, Nat.cast_id]
 
-/-- Every multiset of ranks is the family of ranks of a product of chains over some `Fin n`. -/
-private theorem exists_eq_map_univ (s : Multiset ℕ) :
-    ∃ (n : ℕ) (t : Fin n → ℕ), s = univ.val.map t := by
-  induction s using Quotient.inductionOn with
-  | h l => exact ⟨l.length, l.get, by simp [Fin.univ_val_map]⟩
-
-private theorem sum_map_univ {ι : Type*} [Fintype ι] (t : ι → ℕ) :
-    (univ.val.map t).sum = ∑ i, t i := (rfl)
-
 /-- There is nothing above the top level. -/
 private theorem coeff_chainsPoly_eq_zero {s : Multiset ℕ} {k : ℕ} (h : s.sum < k) :
     (chainsPoly s).coeff k = 0 := by
-  obtain ⟨n, t, rfl⟩ := exists_eq_map_univ s
-  rw [coeff_chainsPoly_map, card_eq_zero, filter_eq_empty_iff]
+  classical
+  rw [← s.map_univ_coe, sum_map_val] at h
+  rw [← s.map_univ_coe, coeff_chainsPoly_map, card_eq_zero, filter_eq_empty_iff]
   intro x _ hx
   exact not_le.2 h (hx ▸ grade_piFin x ▸ grade_piFin_le x)
 
@@ -94,6 +87,11 @@ private theorem coeff_chainsPoly_eq_zero {s : Multiset ℕ} {k : ℕ} (h : s.sum
 private theorem coeff_chainsPoly_le {s : Multiset ℕ} {i j : ℕ}
     (h : |(2 * j - s.sum : ℤ)| ≤ |(2 * i - s.sum : ℤ)|) :
     (chainsPoly s).coeff i ≤ (chainsPoly s).coeff j := by
+  classical
+  -- View `s` as the family of ranks of a product of chains indexed by `s` itself.
+  have hs : ∑ a : s, (a : ℕ) = s.sum := by rw [← sum_map_val, s.map_univ_coe]
+  have hcoeff := coeff_chainsPoly_map fun a : s ↦ (a : ℕ)
+  rw [s.map_univ_coe] at hcoeff
   obtain hi | hi := lt_or_ge s.sum i
   · exact coeff_chainsPoly_eq_zero hi ▸ Nat.zero_le _
   have hj : min i (s.sum - i) ≤ min j (s.sum - j) ∧ j ≤ s.sum := by
@@ -103,15 +101,11 @@ private theorem coeff_chainsPoly_le {s : Multiset ℕ} {i j : ℕ}
   have key (k : ℕ) (hk : k ≤ s.sum) :
       (chainsPoly s).coeff (min k (s.sum - k)) = (chainsPoly s).coeff k := by
     obtain hk' | hk' := min_choice k (s.sum - k) <;> rw [hk']
-    obtain ⟨n, t, rfl⟩ := exists_eq_map_univ s
-    simpa only [coeff_chainsPoly_map, sum_map_univ] using card_filter_sum_eq_sub_piFin hk
+    simpa only [hcoeff, hs] using card_filter_sum_eq_sub_piFin (hk.trans_eq hs.symm)
   rw [← key i hi, ← key j hj.2]
   have hle (k : ℕ) : min k (s.sum - k) ≤ s.sum / 2 := by omega
-  have hi' := hle i
-  have hj' := hle j
-  obtain ⟨n, t, rfl⟩ := exists_eq_map_univ s
-  simpa only [coeff_chainsPoly_map] using
-    monotoneOn_card_filter_sum_eq_piFin (t := t) hi' hj' hj.1
+  simpa only [hcoeff] using monotoneOn_card_filter_sum_eq_piFin (t := fun a : s ↦ (a : ℕ))
+    (hs ▸ hle i) (hs ▸ hle j) hj.1
 
 /-- Among the levels `m, m - 1, …, m - (a + 1)` of a product of chains, with `m` the middle level
 after multiplying by a chain of rank `a + 1`, the two outer ones are together at most twice as large
@@ -243,10 +237,9 @@ theorem card_filter_sum_eq_half_mul_two_pow_le_piFin {ι : Type*} [Fintype ι] [
       (∏ i, (t i + 1)) * (∑ i, t i).choose ((∑ i, t i) / 2) := by
   have h := coeff_mul_chainsPoly_mul_two_pow_le (univ.val.map t) 0
   have hprod : ((univ.val.map t).map (· + 1)).prod = ∏ i, (t i + 1) := by
-    rw [Multiset.map_map]
-    rfl
+    simp only [Multiset.map_map, Function.comp_apply, prod_map_val]
   have hempty : chainsPoly 0 = 1 := by simp [chainsPoly]
-  rwa [hempty, one_mul, one_mul, Multiset.sum_zero, zero_add, sum_map_univ, hprod,
-    coeff_chainsPoly_map, chainPoly_one, coeff_one_add_X_pow, Nat.cast_id] at h
+  simpa only [hempty, one_mul, Multiset.sum_zero, zero_add, sum_map_val, hprod,
+    coeff_chainsPoly_map, chainPoly_one, coeff_one_add_X_pow, Nat.cast_id] using h
 
 end TauCeti

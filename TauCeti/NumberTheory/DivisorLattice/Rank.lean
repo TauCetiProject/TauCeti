@@ -62,12 +62,6 @@ theorem divisorRank_def (n k : ℕ) : n.divisorRank k = #{d ∈ n.divisors | Ω 
 @[simp]
 theorem divisorRank_zero_left (k : ℕ) : divisorRank 0 k = 0 := by simp [divisorRank_def]
 
-/-- The rank numbers of `n ≠ 0` are those of the product of the chains of possible exponents. -/
-private theorem divisorRank_eq_card_piFin {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
-    n.divisorRank k =
-      #{f : (p : n.primeFactors) → Fin (n.factorization p + 1) | ∑ p, (f p : ℕ) = k} :=
-  card_filter_cardFactors_eq_card_piFin n hn k
-
 /-- No divisor of `n` has more prime factors than `n`. -/
 theorem divisorRank_eq_zero_of_lt {n k : ℕ} (h : Ω n < k) : n.divisorRank k = 0 := by
   rw [divisorRank_def, Finset.card_eq_zero, filter_eq_empty_iff]
@@ -80,7 +74,8 @@ theorem divisorRank_cardFactors_sub {n k : ℕ} (hk : k ≤ Ω n) :
     n.divisorRank (Ω n - k) = n.divisorRank k := by
   obtain rfl | hn := eq_or_ne n 0
   · simp
-  rw [divisorRank_eq_card_piFin hn, divisorRank_eq_card_piFin hn, ← sum_primeFactors_factorization]
+  rw [divisorRank_def, divisorRank_def, card_filter_cardFactors_eq_card_piFin n hn,
+    card_filter_cardFactors_eq_card_piFin n hn, ← sum_primeFactors_factorization]
   exact TauCeti.card_filter_sum_eq_sub_piFin (sum_primeFactors_factorization n ▸ hk)
 
 /-- Only `1` has no prime factors. -/
@@ -171,7 +166,8 @@ theorem divisorRank_half_mul_two_pow_le (n : ℕ) :
   · simp
   have h := TauCeti.card_filter_sum_eq_half_mul_two_pow_le_piFin fun p : n.primeFactors ↦
     n.factorization p
-  rwa [sum_primeFactors_factorization, ← divisorRank_eq_card_piFin hn,
-    prod_coe_sort n.primeFactors fun p ↦ n.factorization p + 1, ← card_divisors hn] at h
+  rwa [sum_primeFactors_factorization, ← card_filter_cardFactors_eq_card_piFin n hn,
+    ← divisorRank_def, prod_coe_sort n.primeFactors fun p ↦ n.factorization p + 1,
+    ← card_divisors hn] at h
 
 end Nat

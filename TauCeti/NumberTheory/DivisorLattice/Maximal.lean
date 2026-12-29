@@ -61,6 +61,7 @@ noncomputable def maximalDivisors (n : ℕ) (x : ℝ) : Finset ℕ :=
 variable {n d e : ℕ} {x : ℝ}
 
 /-- Membership in the set of maximal divisors. -/
+@[simp, grind =]
 theorem mem_maximalDivisors :
     d ∈ n.maximalDivisors x ↔
       d ∈ n.divisors ∧ (d : ℝ) ≤ x ∧ ∀ e ∈ n.divisors, d ∣ e → (e : ℝ) ≤ x → e = d := by
