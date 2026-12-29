@@ -568,12 +568,8 @@ theorem mem_residual_setOf_forall_bijective_floerConformalW1pOperator
   refine Filter.mem_of_superset (mem_residual_setOf_forall_surjective_floerConformalW1pOperator
     (n := 0) hρ hUc hp hpt hCU hJ₂ hJJ hKs₃ hKt₃ hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt
     hwF (by simpa using hS)) fun q hq u hu hC hD hind ↦ ?_
-  -- A surjective operator has index the dimension of its kernel.
-  have hs := hq u hu hC hD (by exact_mod_cast hind)
-  refine ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hD.finite_ker hs
-    (le_antisymm hind ?_)
-  rw [ContinuousLinearMap.index_of_surjective _ hs]
-  exact Int.natCast_nonneg _
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hD.finite_ker
+    (hq u hu hC hD (by exact_mod_cast hind)) hind
 
 /-- **One small perturbation for countably many classes of solutions.** Let the data satisfy the
 hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace

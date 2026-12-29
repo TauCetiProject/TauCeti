@@ -106,7 +106,8 @@ private def bilinearSection (j : E →L[ℝ] E)
     (q : C(closure (Ω : Set E), F →L[ℝ] F) × ContinuousW1p μ Ω p F) :
     Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E)) :=
   ((ContinuousLinearMap.compL ℝ E E F).flip j).compLpL p _ (weakFDerivL _ q.2) -
-    (ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL μ p q.1 (weakFDerivL _ q.2)
+    (ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+      q.1 (weakFDerivL _ q.2)
 
 private theorem coeFn_bilinearSection (j : E →L[ℝ] E)
     (q : C(closure (Ω : Set E), F →L[ℝ] F) × ContinuousW1p μ Ω p F) :
@@ -115,9 +116,11 @@ private theorem coeFn_bilinearSection (j : E →L[ℝ] E)
   filter_upwards [Lp.coeFn_sub
       (((ContinuousLinearMap.compL ℝ E E F).flip j).compLpL p (μ.restrict (Ω : Set E))
         (weakFDerivL _ q.2))
-      ((ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL μ p q.1 (weakFDerivL _ q.2)),
+      ((ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL
+        measurableSet_closure.nullMeasurableSet p q.1 (weakFDerivL _ q.2)),
     ((ContinuousLinearMap.compL ℝ E E F).flip j).coeFn_compLpL (weakFDerivL _ q.2),
-    (ContinuousLinearMap.compL ℝ E F F).coeFn_closureToLpHolderL μ p q.1 (weakFDerivL _ q.2)]
+    (ContinuousLinearMap.compL ℝ E F F).coeFn_extendZeroHolderL
+      measurableSet_closure.nullMeasurableSet p q.1 (weakFDerivL _ q.2)]
     with x h h₁ h₂
   rw [bilinearSection, h, Pi.sub_apply, h₁, h₂]
   simp
@@ -130,10 +133,12 @@ private theorem hasFDerivAt_bilinearSection (j : E →L[ℝ] E)
         Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E)),
       HasFDerivAt (bilinearSection j) L q ∧ ∀ v,
         L v = bilinearSection j (q.1, v.2) -
-          (ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL μ p v.1 (weakFDerivL _ q.2) := by
+          (ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL
+            measurableSet_closure.nullMeasurableSet p v.1 (weakFDerivL _ q.2) := by
   -- Differentiate `(A, w) ↦ R w - B A w` and compose with `(A, u) ↦ (A, Du)`.
   let R := ((ContinuousLinearMap.compL ℝ E E F).flip j).compLpL p (μ.restrict (Ω : Set E))
-  let B := (ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL (Ω := Ω) μ p
+  let B := (ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL (s := closure (Ω : Set E))
+    (μ := μ.restrict (Ω : Set E)) measurableSet_closure.nullMeasurableSet p
   let T := (ContinuousLinearMap.id ℝ C(closure (Ω : Set E), F →L[ℝ] F)).prodMap
     (weakFDerivL (closureToLp μ p ℝ (Ω := Ω) (F := F)))
   have hΦ := (R.hasFDerivAt.comp (T q) hasFDerivAt_snd).sub
@@ -144,7 +149,8 @@ private theorem hasFDerivAt_bilinearSection (j : E →L[ℝ] E)
 private theorem contDiff_bilinearSection (j : E →L[ℝ] E) {n : ℕ∞ω} :
     ContDiff ℝ n (bilinearSection (μ := μ) (Ω := Ω) (p := p) (F := F) j) := by
   let D := weakFDerivL (closureToLp μ p ℝ (Ω := Ω) (F := F))
-  let B := (ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL (Ω := Ω) μ p
+  let B := (ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL (s := closure (Ω : Set E))
+    (μ := μ.restrict (Ω : Set E)) measurableSet_closure.nullMeasurableSet p
   have hD : ContDiff ℝ n fun q : C(closure (Ω : Set E), F →L[ℝ] F) × ContinuousW1p μ Ω p F ↦
       D q.2 := D.contDiff.comp contDiff_snd
   exact ((((ContinuousLinearMap.compL ℝ E E F).flip j).compLpL p
@@ -297,10 +303,11 @@ theorem coeFn_fderiv_cauchyRiemannSection (j : E →L[ℝ] E) {J : P × F → F 
   rw [key.fderiv, ContinuousLinearMap.comp_apply, hLv]
   filter_upwards [Lp.coeFn_sub (bilinearSection j
       (ContinuousMap.mkD (fun x ↦ J (a, prev _ u x)) 0, ξ))
-      ((ContinuousLinearMap.compL ℝ E F F).closureToLpHolderL μ p _ (weakFDerivL _ u)),
+      ((ContinuousLinearMap.compL ℝ E F F).extendZeroHolderL (s := closure (Ω : Set E))
+        measurableSet_closure.nullMeasurableSet p _ (weakFDerivL _ u)),
     coeFn_bilinearSection j (ContinuousMap.mkD (fun x ↦ J (a, prev _ u x)) 0, ξ),
-    (ContinuousLinearMap.compL ℝ E F F).coeFn_closureToLpHolderL μ p
-      (fderiv ℝ (fun q : P × ContinuousW1p μ Ω p F ↦
+    (ContinuousLinearMap.compL ℝ E F F).coeFn_extendZeroHolderL
+      measurableSet_closure.nullMeasurableSet p (fderiv ℝ (fun q : P × ContinuousW1p μ Ω p F ↦
         ContinuousMap.mkD (fun x ↦ J (q.1, prev _ q.2 x)) 0) (a, u) (b, ξ)) (weakFDerivL _ u),
     ae_restrict_mem Ω.isOpen.measurableSet] with x h₁ h₂ h₃ hx
   simp only [extendZero_of_mem _ (subset_closure hx)] at h₂ h₃ ⊢

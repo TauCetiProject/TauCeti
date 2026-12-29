@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -132,15 +133,6 @@ structure IsCompactFloerFamily : Prop where
 
 namespace IsCompactFloerFamily
 
-omit [FiniteDimensional ℝ V] in
-/-- A function smooth over `O × U × V` is smooth over `U × V` at a fixed parameter in `O`. -/
-private theorem contDiffOn_slice {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {m : WithTop ℕ∞} {f : P → ℝ × ℝ → V → W}
-    (hf : ContDiffOn ℝ m (uncurry (uncurry f)) ((O ×ˢ U) ×ˢ univ)) (hq : q ∈ O) :
-    ContDiffOn ℝ m (uncurry (f q)) (U ×ˢ univ) :=
-  hf.comp (f := fun y : (ℝ × ℝ) × V ↦ ((q, y.1), y.2)) (by fun_prop)
-    fun _ hy ↦ ⟨⟨hq, hy.1⟩, mem_univ _⟩
-
 variable (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt)
 include h
 
@@ -178,16 +170,18 @@ theorem contDiffOn_apply (hq : q ∈ O) :
     ContDiffOn ℝ (n + 1) (uncurry (J q)) (U ×ˢ univ) ∧
       ContDiffOn ℝ (n + 2) (uncurry (Ks q)) (U ×ˢ univ) ∧
         ContDiffOn ℝ (n + 2) (uncurry (Kt q)) (U ×ˢ univ) :=
-  ⟨contDiffOn_slice h.contDiffOn_structure hq, contDiffOn_slice h.contDiffOn_ds hq,
-    contDiffOn_slice h.contDiffOn_dt hq⟩
+  ⟨h.contDiffOn_structure.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hq, hz⟩,
+    h.contDiffOn_ds.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hq, hz⟩,
+    h.contDiffOn_dt.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hq, hz⟩⟩
 
 /-- The data at one parameter: the structure is `C¹` and the Hamiltonians are `C²` on `U × V`. -/
 private theorem contDiffOn_data (hq : q ∈ O) :
     ContDiffOn ℝ 1 (uncurry (J q)) (U ×ˢ univ) ∧ ContDiffOn ℝ 2 (uncurry (Ks q)) (U ×ˢ univ) ∧
       ContDiffOn ℝ 2 (uncurry (Kt q)) (U ×ˢ univ) :=
-  ⟨(contDiffOn_slice h.contDiffOn_structure hq).of_le (by exact_mod_cast Nat.le_add_left 1 n),
-    (contDiffOn_slice h.contDiffOn_ds hq).of_le (by exact_mod_cast Nat.le_add_left 2 n),
-    (contDiffOn_slice h.contDiffOn_dt hq).of_le (by exact_mod_cast Nat.le_add_left 2 n)⟩
+  have h' := h.contDiffOn_apply hq
+  ⟨h'.1.of_le (by exact_mod_cast Nat.le_add_left 1 n),
+    h'.2.1.of_le (by exact_mod_cast Nat.le_add_left 2 n),
+    h'.2.2.of_le (by exact_mod_cast Nat.le_add_left 2 n)⟩
 
 /-- The structure and the zeroth-order term, as functions of the parameter and the target point over
 one point of `U`, are differentiable. -/
@@ -353,22 +347,15 @@ in the direction `μ` of the parameter, at the parameter `q`
 `Lᵖ`. -/
 def floerConformalParameterOperator (ω : SymplecticForm V) (J : P → ℝ × ℝ → V → V →L[ℝ] V)
     (Ks Kt : P → ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (q : P) : P →L[ℝ] Lp V p (areaMeasure U ρ) :=
-  open scoped Classical in
-  if h : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ) then
-    ((ContinuousLinearMap.apply ℝ V).compLpL₂ p (areaMeasure U ρ)).flip (h.toLp _)
-  else 0
+  applyToLpL (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ)
 
 /-- When the parameter derivative is in `Lᵖ`, the operator it defines acts pointwise. -/
 theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V)
     (h : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ))
     (μ : P) :
     ω.floerConformalParameterOperator U ρ p J Ks Kt u q μ =ᵐ[areaMeasure U ρ]
-      fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ := by
-  rw [floerConformalParameterOperator, dite_eq_left h, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply]
-  filter_upwards [ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.apply ℝ V μ) (h.toLp _),
-    h.coeFn_toLp] with z h₁ h₂
-  rw [h₁, h₂, ContinuousLinearMap.apply_apply, smul_apply]
+      fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
+  coeFn_applyToLpL h μ
 
 variable (U ρ p) in
 /-- **The extended operator of a family of Floer data** on `W^{1,p}`: the linearization
@@ -437,10 +424,7 @@ theorem bijective_floerConformalExtendedOperator (ω : SymplecticForm V)
       Module.finrank ℝ P ≤ 0) :
     Bijective (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q) := by
   obtain ⟨hF, hind⟩ := ω.isFredholm_floerConformalExtendedOperator (J := J) (Ks := Ks) (Kt := Kt) hD
-  refine ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker hs
-    (le_antisymm (hind ▸ hi) ?_)
-  rw [ContinuousLinearMap.index_of_surjective _ hs]
-  exact Int.natCast_nonneg _
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hF.finite_ker hs (hind ▸ hi)
 
 end FiniteDimensional
 
@@ -510,9 +494,8 @@ private theorem contDiffAt_mkD_difference {K : Set (ℝ × ℝ)} [CompactSpace K
       Continuous fun t : K ↦ f r.2 t (w t + e r.1 t) - f a t (w t + e r.1 t) := by
   have hd : ContDiffOn ℝ (n + 1 : ℕ)
       (fun y : (P × (ℝ × ℝ)) × V ↦ f y.1.1 y.1.2 y.2 - f a y.1.2 y.2) ((O ×ˢ U) ×ˢ univ) := by
-    exact_mod_cast hf.sub ((contDiffOn_slice hf h.base_mem).comp
-      (f := fun y : (P × (ℝ × ℝ)) × V ↦ (y.1.2, y.2)) (by fun_prop)
-      fun y hy ↦ ⟨hy.1.2, mem_univ _⟩)
+    exact_mod_cast hf.sub
+      ((hf.comp_prodMap_prodMk_right fun _ hz ↦ ⟨h.base_mem, hz⟩).comp_prodMap_snd O)
   have hmem (t : K) : ((r.2, (t : ℝ × ℝ)), w t + e r.1 t) ∈ (O ×ˢ U) ×ˢ (univ : Set V) :=
     ⟨⟨hr, h.subset t.property⟩, mem_univ _⟩
   have hc := ContinuousMap.contDiffAt_mkD_comp_graph (n + 1 : ℕ)
@@ -627,9 +610,11 @@ private theorem exists_floerConformalFamilySection_eq
   obtain ⟨M, hM⟩ := h.exists_norm_le
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
   obtain ⟨L, hL⟩ := h.exists_lipschitzWith_zerothOrder
-  have hJc := (contDiffOn_slice h.contDiffOn_structure h.base_mem).continuousOn
-  have hGc := ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-    (contDiffOn_slice (h.contDiffOn_floerZerothOrder hUo) h.base_mem).continuousOn
+  have hJc := (h.contDiffOn_apply h.base_mem).1.continuousOn
+  have hGc := ω.continuousOn_floerConformalZerothOrder (J := J a) (Ks := Ks a) (Kt := Kt a)
+    hρ.isWeight.continuousOn hρ.isWeight.pos
+    ((h.contDiffOn_floerZerothOrder hUo).comp_prodMap_prodMk_right
+      fun _ hz ↦ ⟨h.base_mem, hz⟩).continuousOn
   refine ⟨fun r ↦ hwF.toLp _ + T r, fun r hr ↦ contDiffAt_const.add (hT r hr), fun r hr ↦ ?_⟩
   have hS := floerConformalSection_apply_ae (fst_ae_eq_continuousValue (V := V) hρ hp hpt)
     (ae_areaMeasure_mem hUo.measurableSet) hJc hGc hρ.isWeight.aemeasurable

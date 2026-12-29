@@ -36,11 +36,10 @@ measure.
   as a continuous linear map.
 * `ContinuousMap.extendZeroToLpTopL`: the class in `L^∞` of the extension by zero of a continuous
   function on a compact null-measurable set, as a continuous linear map.
-* `ContinuousLinearMap.closureToLpHolderL`: the pointwise pairing of a continuous function on the
-  closure of `Ω` with an element of `Lᵖ(Ω)` under a continuous bilinear map, as an element of
-  `Lᵖ(Ω)`.
-* `ContinuousLinearMap.extendZeroHolderL`: the same pairing for the continuous functions on a
-  compact null-measurable set, extended by zero, and `Lᵖ` of an arbitrary measure.
+* `ContinuousLinearMap.extendZeroHolderL`: the pointwise pairing of a continuous function on a
+  compact null-measurable set, extended by zero, with an element of `Lᵖ` under a continuous
+  bilinear map, as an element of `Lᵖ`, for an arbitrary measure. For the closure of `Ω` and the
+  restriction of the measure to `Ω`, it pairs the continuous functions on the closure with `Lᵖ(Ω)`.
 
 ## Main results
 
@@ -48,8 +47,7 @@ measure.
   zero of a continuous function on a compact null-measurable set is essentially bounded, by the sup
   norm.
 * `ContinuousMap.coeFn_closureToLp`: the class of `u` is represented by its extension by zero.
-* `ContinuousLinearMap.coeFn_closureToLpHolderL`, `ContinuousLinearMap.coeFn_extendZeroHolderL`: the
-  pairings are computed pointwise.
+* `ContinuousLinearMap.coeFn_extendZeroHolderL`: the pairing is computed pointwise.
 -/
 
 public section
@@ -169,33 +167,6 @@ end ContinuousMap
 
 namespace ContinuousLinearMap
 
-open ContinuousMap (closureToLp coeFn_closureToLp)
-
-variable {X 𝕜 F F' G : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  [SecondCountableTopologyEither X F] {Ω : Opens X}
-  [CompactSpace (closure (Ω : Set X))]
-
-/-- The pointwise pairing `(u, v) ↦ (x ↦ B (u x) (v x))` of the continuous functions on the compact
-closure of `Ω` with `Lᵖ(Ω)`, for a continuous bilinear map `B`, as a continuous bilinear map with
-values in `Lᵖ(Ω)`. -/
-def closureToLpHolderL (B : F →L[𝕜] F' →L[𝕜] G) (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] : C(closure (Ω : Set X), F) →L[𝕜]
-      Lp F' p (μ.restrict (Ω : Set X)) →L[𝕜] Lp G p (μ.restrict (Ω : Set X)) :=
-  B.holderL (μ.restrict (Ω : Set X)) ∞ p p ∘L closureToLp μ ∞ 𝕜
-
-/-- The pairing of `u` and `v` is `x ↦ B (u x) (v x)`. -/
-theorem coeFn_closureToLpHolderL (B : F →L[𝕜] F' →L[𝕜] G) (μ : Measure X)
-    [IsFiniteMeasureOnCompacts μ] (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(closure (Ω : Set X), F))
-    (v : Lp F' p (μ.restrict (Ω : Set X))) :
-    B.closureToLpHolderL μ p u v =ᵐ[μ.restrict (Ω : Set X)] fun x ↦ B (u.extendZero x) (v x) := by
-  filter_upwards [B.coeFn_holder (r := p) (closureToLp μ ∞ 𝕜 u) v, coeFn_closureToLp μ ∞ 𝕜 u]
-    with x hx hu
-  exact hx.trans (by rw [hu])
-
-section ExtendZero
-
 variable {X 𝕜 F F' G : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -215,7 +186,5 @@ theorem coeFn_extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMea
   filter_upwards [B.coeFn_holder (r := p) (ContinuousMap.extendZeroToLpTopL 𝕜 hs u) v,
     ContinuousMap.coeFn_extendZeroToLpTopL 𝕜 hs u] with x hx hu
   exact hx.trans (by rw [hu])
-
-end ExtendZero
 
 end ContinuousLinearMap

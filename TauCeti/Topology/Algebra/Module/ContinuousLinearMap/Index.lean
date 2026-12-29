@@ -48,8 +48,9 @@ operations that need them.
   to the realification of a complex-linear map, whose index is twice the complex index.
 * `ContinuousLinearMap.finrank_ker_eq_iff_index_eq` and
   `bijective_of_surjective_of_index_eq_zero`: index zero detects bijectivity for a surjective map
-  with finite-dimensional kernel; `bijective_of_injective_of_index_eq_zero` does the same for an
-  injective map with finite-dimensional cokernel.
+  with finite-dimensional kernel, and so does index at most zero
+  (`bijective_of_surjective_of_index_nonpos`); `bijective_of_injective_of_index_eq_zero` does the
+  same for an injective map with finite-dimensional cokernel.
 * `ContinuousLinearMap.surjective_of_index_eq_finrank_ker`: a map with finite-dimensional cokernel
   whose index is the dimension of its kernel is surjective.
 
@@ -236,6 +237,14 @@ lemma bijective_of_surjective_of_index_eq_zero (T : E →L[𝕜] F)
     Submodule.finrank_eq_zero.1
       ((T.finrank_ker_eq_iff_index_eq hT).2 (by exact_mod_cast hindex))
   exact ⟨LinearMap.ker_eq_bot.1 hker, hT⟩
+
+/-- A surjective operator of index at most zero with finite-dimensional kernel is bijective: the
+index of a surjective operator is the dimension of its kernel, so it is zero. -/
+lemma bijective_of_surjective_of_index_nonpos (T : E →L[𝕜] F)
+    (hfin : FiniteDimensional 𝕜 T.ker) (hT : Function.Surjective T)
+    (hindex : T.index ≤ 0) : Function.Bijective T :=
+  T.bijective_of_surjective_of_index_eq_zero hfin hT
+    (le_antisymm hindex (T.index_of_surjective hT ▸ Int.natCast_nonneg _))
 
 /-- An injective operator of index zero with finite-dimensional cokernel is bijective. Only
 finiteness of the cokernel is used, not the full Fredholm property. This is the converse of

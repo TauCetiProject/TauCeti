@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Sobolev.Conformal.W1p
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -81,17 +82,14 @@ extended operator `(ξ, μ) ↦ D_u ξ + S μ` of a family of Floer data is its 
 def floerParameterOperator (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
     (J : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : P → ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) :
     P →L[ℝ] Lp V 2 (volume.restrict U) :=
-  open scoped Classical in
-  if h : MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U) then
-    ((ContinuousLinearMap.apply ℝ V).compLpL₂ 2 (volume.restrict U)).flip (h.toLp _)
-  else 0
+  applyToLpL (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)
 
 /-- The operator is `0` by convention when the parameter derivative is not square integrable. -/
 theorem floerParameterOperator_of_not_memLp (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
     {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
     (h : ¬ MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)) :
     ω.floerParameterOperator U J Ks Kt u p = 0 :=
-  dite_eq_right h
+  applyToLpL_of_not_memLp h
 
 /-- When the parameter derivative is square integrable on `U`, the operator it defines acts
 pointwise. -/
@@ -99,11 +97,8 @@ theorem coeFn_floerParameterOperator (ω : SymplecticForm V) {U : Set (ℝ × �
     {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
     (h : MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U)) (μ : P) :
     ω.floerParameterOperator U J Ks Kt u p μ =ᵐ[volume.restrict U]
-      fun z ↦ ω.floerParameterDeriv J Ks Kt u p z μ := by
-  rw [floerParameterOperator, dite_eq_left h, flip_apply, compLpL₂_apply_apply]
-  filter_upwards [coeFn_compLp (ContinuousLinearMap.apply ℝ V μ) (h.toLp _), h.coeFn_toLp]
-    with z h₁ h₂
-  rw [h₁, h₂, ContinuousLinearMap.apply_apply]
+      fun z ↦ ω.floerParameterDeriv J Ks Kt u p z μ :=
+  coeFn_applyToLpL h μ
 
 /-- The parameter derivative of a constant family of data vanishes, as an operator to `L²`. -/
 @[simp]

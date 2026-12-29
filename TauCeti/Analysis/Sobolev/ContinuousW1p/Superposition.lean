@@ -121,7 +121,8 @@ private theorem fderivAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
 /-- The field `x ↦ f'(u x) ∘ Du x` of linear maps, in `Lᵖ(Ω)`. -/
 private def compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) : Lp (E →L[ℝ] G) p (μ.restrict (Ω : Set E)) :=
-  (ContinuousLinearMap.compL ℝ E F G).closureToLpHolderL μ p (fderivAlong f u hf) (weakFDeriv _ u)
+  (ContinuousLinearMap.compL ℝ E F G).extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+    (fderivAlong f u hf) (weakFDeriv _ u)
 
 omit [CompleteSpace G] in
 private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
@@ -129,8 +130,8 @@ private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     compFDeriv f u hf =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
       (fderiv ℝ f ((prev _ u).extendZero x)).comp (weakFDeriv _ u x) := by
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
-    (ContinuousLinearMap.compL ℝ E F G).coeFn_closureToLpHolderL μ p (fderivAlong f u hf)
-      (weakFDeriv _ u)] with x hx h
+    (ContinuousLinearMap.compL ℝ E F G).coeFn_extendZeroHolderL
+      measurableSet_closure.nullMeasurableSet p (fderivAlong f u hf) (weakFDeriv _ u)] with x hx h
   rw [compFDeriv, h, extendZero_of_mem _ (subset_closure hx),
     extendZero_of_mem _ (subset_closure hx), fderivAlong_apply, ContinuousLinearMap.compL_apply]
 
@@ -230,7 +231,8 @@ private theorem contDiffAt_superposition_nat (n : ℕ) {f : F → G} {u : Contin
     filter_upwards [eventually_contDiffAt hn hf] with v hv x
     exact (hv x).of_le le_add_self
   have hB : ContDiff ℝ n _ :=
-    ((ContinuousLinearMap.compL ℝ E F G).closureToLpHolderL (Ω := Ω) μ p
+    ((ContinuousLinearMap.compL ℝ E F G).extendZeroHolderL (s := closure (Ω : Set E))
+      (μ := μ.restrict (Ω : Set E)) measurableSet_closure.nullMeasurableSet p
       ).isBoundedBilinearMap.contDiff
   -- The two components are superpositions of continuous functions and a bounded bilinear map.
   refine contDiffAt_iff_prev_weakFDeriv (n := n).2
