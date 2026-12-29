@@ -31,6 +31,8 @@ makes the dimension of `H²(G, 𝔽_p)` the relation rank of `G`.
 
 ## Main results
 
+* `TauCeti.subsingleton_H1ConjInvariants_of_le_pLowerCentralStep`: `H¹(N, M)^G` vanishes for
+  trivial `T1Space` coefficients `M` killed by `p` whenever `N ≤ Nᵖ[N, G]`.
 * `TauCeti.pLowerCentralStep_proPKernel`: the relative elementary abelian `p`-quotient of the
   pro-`p` kernel is trivial, so `H¹(R, M)^G` vanishes for `R` the pro-`p` kernel and trivial
   coefficients `M` killed by `p` (`TauCeti.subsingleton_h1ConjInvariants_proPKernel`).
@@ -64,6 +66,26 @@ universe u v
 attribute [local instance 2000] Ring.toAddCommGroup
 
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G]
+
+/-! ### Vanishing of invariant degree-one classes -/
+
+/-- **Invariant degree-one classes vanish when `N ≤ Nᵖ[N, G]`.** For a normal subgroup `N` of a
+topological group `G` and a `T1Space` module `M` with trivial action and killed by `p`,
+`H¹(N, M)^G` is trivial as soon as `N ≤ Nᵖ[N, G]`. -/
+theorem subsingleton_H1ConjInvariants_of_le_pLowerCentralStep [IsTopologicalGroup G]
+    {N : Subgroup G} [N.Normal] {M : Type v} [AddCommGroup M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] [T1Space M] [DistribMulAction G M] [ContinuousSMul G M]
+    (htriv : ∀ (g : G) (m : M), g • m = m) (hpM : ∀ m : M, p • m = 0)
+    (hle : N ≤ pLowerCentralStep p N) : Subsingleton (H1ConjInvariants G M N) := by
+  -- `H¹(N, M)^G` is the group of continuous homomorphisms `N ⧸ Nᵖ[N, G] → M`, and the quotient
+  -- is trivial.
+  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) htriv p hpM
+  refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
+  have hn : (n : N ⧸ (pLowerCentralStep p N).subgroupOf N) = 1 := by
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact hle n.property
+  rw [hn, map_one, map_one]
 
 /-! ### The maximal pro-`p` kernel -/
 
@@ -123,17 +145,8 @@ by `p`, `H¹(R, M)^G` is trivial. -/
 theorem subsingleton_h1ConjInvariants_proPKernel {M : Type v} [AddCommGroup M]
     [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M] [DistribMulAction G M]
     [ContinuousSMul G M] (htriv : ∀ (g : G) (m : M), g • m = m) (hpM : ∀ m : M, p • m = 0) :
-    Subsingleton (H1ConjInvariants G M (proPKernel p G)) := by
-  -- `H¹(R, M)^G` is the group of continuous homomorphisms `R ⧸ Rᵖ[R, G] → M`, and the quotient
-  -- is trivial by `pLowerCentralStep_proPKernel`.
-  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := proPKernel p G) htriv p hpM
-  refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
-  obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective q
-  have hr : (r : proPKernel p G ⧸ (pLowerCentralStep p (proPKernel p G)).subgroupOf
-      (proPKernel p G)) = 1 := by
-    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, pLowerCentralStep_proPKernel]
-    exact r.property
-  rw [hr, map_one, map_one]
+    Subsingleton (H1ConjInvariants G M (proPKernel p G)) :=
+  subsingleton_H1ConjInvariants_of_le_pLowerCentralStep htriv hpM pLowerCentralStep_proPKernel.ge
 
 end MaximalKernel
 
@@ -197,14 +210,8 @@ theorem subsingleton_H1ConjInvariants_iff :
     rw [FunLike.coe_one, Pi.one_apply, eq_comm, QuotientGroup.eq_one_iff,
       Subgroup.mem_subgroupOf] at hq
     exact hq
-  · -- `Q` is trivial, so every character of `Q` is trivial.
-    intro hle
-    refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
-    obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
-    have hn : (n : N ⧸ (pLowerCentralStep p N).subgroupOf N) = 1 := by
-      rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
-      exact hle n.property
-    rw [hn, map_one, map_one]
+  · exact subsingleton_H1ConjInvariants_of_le_pLowerCentralStep htriv
+      (ZModModule.char_nsmul_eq_zero p)
 
 omit hN htriv in
 /-- **A closed normal subgroup of a pro-`p` group is trivial exactly when it has no nonzero
