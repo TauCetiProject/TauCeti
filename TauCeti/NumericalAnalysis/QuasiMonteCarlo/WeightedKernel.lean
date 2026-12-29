@@ -6,13 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.ZetaValues
 public import Mathlib.Topology.UnitInterval
+public import TauCeti.Topology.UnitInterval.Rotate
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Probability.HasLaw
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.MeasureTheory.Constructions.UnitInterval.Rotate
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Weighted anchored and unanchored kernels on the unit cube
@@ -55,6 +64,9 @@ functions, and for `x, y ∈ [0, 1]`, `η(x, y) = ∫₀¹ k_x k_y` with `k_x(t)
 * `TauCeti.posSemidef_unanchoredEta`, `TauCeti.posSemidef_unanchoredKernel`: the unanchored
   kernels are positive semidefinite on the unit interval and the unit cube, for nonnegative
   weights.
+* `TauCeti.integral_unanchoredEta`, `TauCeti.integral_unanchoredKernel`: `∫₀¹ η(x, y) dy = 0`, so
+  the integral of the unanchored kernel over its second argument is the weight `γ_∅`.
+* `TauCeti.integral_unanchoredEta_rotate`: `∫₀¹ η({x + t}, {y + t}) dt = B₂({x − y})`.
 
 ## References
 
@@ -280,5 +292,118 @@ theorem posSemidef_unanchoredKernel (s : ℕ) {γ : Finset (Fin s) → ℝ} (hγ
   refine (congrArg Matrix.PosSemidef ?_).mp
     (posSemidef_unanchoredEta.submatrix fun x : Cube s ↦ x j)
   exact Matrix.ext fun x y ↦ Matrix.submatrix_apply _ _ _ _ _
+
+/-! ### Integrals of the unanchored kernel -/
+
+/-- The unanchored kernel in one variable is jointly continuous. -/
+@[fun_prop]
+theorem continuous_unanchoredEta : Continuous fun p : ℝ × ℝ ↦ unanchoredEta p.1 p.2 := by
+  simp only [unanchoredEta_def, bernoulliTwo_def]
+  fun_prop
+
+/-- The unanchored kernel on the unit cube is jointly continuous. -/
+@[fun_prop]
+theorem continuous_unanchoredKernel (s : ℕ) (γ : Finset (Fin s) → ℝ) :
+    Continuous fun p : Cube s × Cube s ↦ unanchoredKernel s γ p.1 p.2 := by
+  simp only [unanchoredKernel_def, unanchoredEta_def, bernoulliTwo_def]
+  fun_prop
+
+/-- The integral of the unanchored kernel in one variable over its second argument is zero. -/
+@[simp]
+theorem integral_unanchoredEta (x : unitInterval) :
+    ∫ y : unitInterval, unanchoredEta x y = 0 := by
+  have hc : Continuous (unanchoredEta x) :=
+    continuous_unanchoredEta.comp (Continuous.prodMk_right (x : ℝ))
+  have h1 : ∫ y in 0..(x : ℝ), unanchoredEta x y =
+      ∫ y in 0..(x : ℝ), (1 / 3 - x + (x : ℝ) ^ 2 / 2 + y ^ 2 / 2) :=
+    intervalIntegral.integral_congr fun y hy ↦ by
+      rw [uIcc_of_le x.property.1] at hy
+      rw [unanchoredEta_comm, unanchoredEta_of_le hy.2]
+      ring
+  have h2 : ∫ y in (x : ℝ)..1, unanchoredEta x y =
+      ∫ y in (x : ℝ)..1, (1 / 3 + (x : ℝ) ^ 2 / 2 + y * (-1) + y ^ 2 / 2) :=
+    intervalIntegral.integral_congr fun y hy ↦ by
+      rw [uIcc_of_le x.property.2] at hy
+      rw [unanchoredEta_of_le hy.1]
+      ring
+  rw [← intervalIntegral_eq_integral_unitInterval (unanchoredEta x),
+    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 x)
+      (hc.intervalIntegrable x 1), h1, h2]
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only
+    [intervalIntegral.integral_add, intervalIntegral.integral_const,
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_div, integral_id,
+      integral_pow, smul_eq_mul]
+  ring
+
+/-- The integral of the unanchored kernel over its second argument is the weight `γ_∅` of the empty
+set of coordinates. -/
+@[simp]
+theorem integral_unanchoredKernel (s : ℕ) (γ : Finset (Fin s) → ℝ) (x : Cube s) :
+    ∫ y : Cube s, unanchoredKernel s γ x y = γ ∅ := by
+  have hterm (u : Finset (Fin s)) :
+      ∫ y : Cube s, ∏ j ∈ u, unanchoredEta (x j) (y j) = if u = ∅ then 1 else 0 := by
+    rw [integral_finset_prod_volume_eq_prod u fun j (t : unitInterval) ↦ unanchoredEta (x j) t]
+    simp [Finset.prod_const, Finset.card_eq_zero, zero_pow_eq]
+  simp only [unanchoredKernel_def]
+  rw [integral_finsetSum _ fun u _ ↦ Continuous.integrable_of_compactSpace
+    (by simp only [unanchoredEta_def, bernoulliTwo_def]; fun_prop)]
+  simp [integral_const_mul, hterm]
+
+/-- The function `x ↦ B₂({x})` is even. -/
+theorem bernoulliTwo_fract_neg (x : ℝ) :
+    bernoulliTwo (Int.fract (-x)) = bernoulliTwo (Int.fract x) := by
+  by_cases h : Int.fract x = 0
+  · rw [Int.fract_neg_eq_zero.2 h, h]
+  · rw [Int.fract_neg h, bernoulliTwo_def, bernoulliTwo_def]
+    ring
+
+/-- The average of the unanchored kernel over a common rotation of its two arguments:
+`∫₀¹ η({x + t}, {y + t}) dt = B₂({x - y})`. -/
+theorem integral_unanchoredEta_rotate (x y : unitInterval) :
+    ∫ t : unitInterval, unanchoredEta (unitInterval.rotate x t) (unitInterval.rotate y t) =
+      bernoulliTwo (Int.fract ((x : ℝ) - y)) := by
+  -- By invariance under the rotation by `x`, only the difference `c = {y - x}` matters.
+  set c : ℝ := Int.fract ((y : ℝ) - x) with hc
+  have hc0 : 0 ≤ c := Int.fract_nonneg _
+  have hc1 : c < 1 := Int.fract_lt_one _
+  have hrot : ∫ t : unitInterval, unanchoredEta (unitInterval.rotate x t)
+      (unitInterval.rotate y t) = ∫ t : unitInterval, unanchoredEta t (Int.fract (c + t)) := by
+    rw [← (unitInterval.measurePreserving_rotate x).hasLaw.integral_comp
+      (f := fun t : unitInterval ↦ unanchoredEta t (Int.fract (c + t)))
+      (continuous_unanchoredEta.measurable.comp (measurable_subtypeVal.prodMk
+        (measurable_subtypeVal.const_add c).fract)).aestronglyMeasurable]
+    refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+    simp only [Function.comp_apply, unitInterval.coe_rotate, hc, Int.fract_fract_add,
+      Int.fract_add_fract]
+    congr 2
+    ring
+  have e1 : EqOn (fun t ↦ 1 / 3 - c + c ^ 2 / 2 + t * (c - 1) + t ^ 2)
+      (fun t ↦ unanchoredEta t (Int.fract (c + t))) (uIoo 0 (1 - c)) := fun t ht ↦ by
+    rw [uIoo_of_le (by linarith)] at ht
+    have hf : Int.fract (c + t) = c + t :=
+      Int.fract_eq_self.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    dsimp only
+    rw [hf, unanchoredEta_of_le (by linarith)]
+    ring
+  have e2 : EqOn (fun t ↦ 1 / 3 + (c - 1) ^ 2 / 2 + t * (c - 2) + t ^ 2)
+      (fun t ↦ unanchoredEta t (Int.fract (c + t))) (uIoo (1 - c) 1) := fun t ht ↦ by
+    rw [uIoo_of_le (by linarith)] at ht
+    have hf : Int.fract (c + t) = c + t - 1 := by
+      rw [← Int.fract_sub_one]
+      exact Int.fract_eq_self.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    dsimp only
+    rw [hf, unanchoredEta_comm, unanchoredEta_of_le (by linarith)]
+    ring
+  rw [hrot, ← bernoulliTwo_fract_neg, neg_sub, ← hc,
+    ← intervalIntegral_eq_integral_unitInterval fun t ↦ unanchoredEta t (Int.fract (c + t)),
+    ← intervalIntegral.integral_add_adjacent_intervals
+      ((Continuous.intervalIntegrable (by fun_prop) _ _).congr_uIoo e1)
+      ((Continuous.intervalIntegrable (by fun_prop) _ _).congr_uIoo e2),
+    ← intervalIntegral.integral_congr_uIoo e1, ← intervalIntegral.integral_congr_uIoo e2,
+    bernoulliTwo_def]
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only
+    [intervalIntegral.integral_add, intervalIntegral.integral_const,
+      intervalIntegral.integral_mul_const, integral_id, integral_pow, smul_eq_mul]
+  ring
 
 end TauCeti
