@@ -23,8 +23,8 @@ Let `S` be an `R`-algebra of finite type. This file studies the condition that t
 over `S`. The condition does not depend on the presentation, because the conormal module of one
 formally smooth presentation `Q` is a direct summand of the sum of the conormal module of another
 one and `S ⊗[Q] Ω[Q⁄R]`. For the same reason, it then holds for every formally smooth presentation
-`Q` such that `S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `Q` is essentially of finite type. It is local on `Spec S`, it passes from `S` to a smooth
-`S`-algebra, and it holds for syntomic algebras.
+`Q` such that `S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `Q` is essentially of finite type. It is
+local on `Spec S`, it passes from `S` to a smooth `S`-algebra, and it holds for syntomic algebras.
 
 ## Main definitions
 
@@ -118,7 +118,8 @@ theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
     obtain ⟨E, q, hE, hq⟩ :=
       Q.exists_hom_isStandardSmooth_isBaseChange_cotangentMap (B := Localization.Away g.val)
     have := q.formallySmooth_ring hE.smooth.formallySmooth
-    have := q.finite_cotangentSpace (RingHom.FiniteType.of_finitePresentation hE.smooth.finitePresentation).essFiniteType
+    have := q.finite_cotangentSpace
+      (RingHom.FiniteType.of_finitePresentation hE.smooth.finitePresentation).essFiniteType
     obtain ⟨P, _, _, _⟩ := h g
     exact ⟨E, q, hq, P.finite_cotangent_of_formallySmooth E,
       P.projective_cotangent_of_projective E⟩
@@ -178,7 +179,8 @@ variable {R S} in
 `Q` of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite has finite projective conormal module. -/
 theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
     [h : HasFiniteProjectiveConormal R S] (Q : Extension R S) [FormallySmooth R Q.Ring]
-    [Module.Finite S Q.CotangentSpace] : Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
+    [Module.Finite S Q.CotangentSpace] :
+    Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
   obtain ⟨P, _, _, _, _⟩ := h.exists_extension
   exact ⟨P.finite_cotangent_of_formallySmooth Q, P.projective_cotangent_of_projective Q⟩
 
