@@ -151,7 +151,7 @@ theorem HasLaplace.tendsto_integral_Ioi_cocompact {f : ℝ → E} {s₀ : ℂ} {
     (h : HasLaplace f s₀ F) :
     Tendsto (fun s : ℂ ↦ ∫ t : ℝ in Ioi 0, exp (-s * t) • f t)
       (cocompact ℂ ⊓ 𝓟 {s : ℂ | s₀.re ≤ s.re}) (𝓝 0) := by
-  have hshift := Complex.tendsto_sub_cocompact_inf_principal_le_re 0 s₀
+  have hshift := Complex.tendsto_sub_const_cocompact_inf_principal_le_re 0 s₀
   rw [zero_add] at hshift
   refine ((tendsto_integral_Ici_smul_cexp_neg_mul_cocompact
     ((integrableOn_Ici_iff_integrableOn_Ioi).mpr h.integrable)).comp
