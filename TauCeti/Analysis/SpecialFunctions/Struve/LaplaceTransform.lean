@@ -129,8 +129,9 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
     change Measurable (fun p : ℝ × ℝ => k p.1 p.2)
     simp only [heq]
     fun_prop
-  have hkb (t s : ℝ) (ht : 0 < t) (hs : s ∈ Ioc (0 : ℝ) 1) :
+  have hkb (t s : ℝ) (ht : 0 < t) (hs : s ∈ uIoc (0 : ℝ) 1) :
       ‖k t s‖ ≤ ‖d‖ * Real.exp (|b.re| * t) := by
+    rw [uIoc_of_le zero_le_one] at hs
     rw [heq, norm_mul]
     refine mul_le_mul_of_nonneg_left ((norm_sinh_le_exp_abs_re _).trans
       (Real.exp_le_exp.mpr ?_)) (norm_nonneg _)
@@ -138,7 +139,8 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
       abs_of_pos ht, abs_of_pos hs.1]
     exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (abs_nonneg _) hs.2) ht.le
   have hw := intervalIntegrable_one_sub_sq_cpow (s := -(1 / 2 : ℂ)) (by norm_num)
-  convert (hasLaplace_intervalIntegral_mul hb zero_le_one hw hk hkb).const_smul (2 / π : ℂ) using 1
+  convert (hasLaplace_intervalIntegral_smul hb hw hk.aestronglyMeasurable hkb).const_smul
+    (2 / π : ℂ) using 1
   rw [smul_eq_mul]
   congr 1
   refine intervalIntegral.integral_congr fun s hs => ?_
@@ -158,7 +160,7 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
   have ht := h.congr_ae (g := fun t => k t s) (.of_forall fun t => by
     simp only [heq, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sinh, neg_mul]
     ring)
-  rw [ht.integral_eq, sub_neg_eq_add, smul_eq_mul, inv_sub_inv hn hn', ← mul_div_assoc]
+  rw [smul_eq_mul, ht.integral_eq, sub_neg_eq_add, smul_eq_mul, inv_sub_inv hn hn', ← mul_div_assoc]
   push_cast
   have hden : a ^ 2 - b ^ 2 + b ^ 2 * (1 - (s : ℂ) ^ 2) = (a - b * s) * (a + b * s) := by
     ring

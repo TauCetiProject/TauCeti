@@ -26,20 +26,21 @@ open Complex MeasureTheory Set
 namespace TauCeti
 
 /-- The Laplace transform commutes with integration against an integrable weight on
-an interval if the measurable kernel grows at most as `C exp(βt)` with `β < Re a`. -/
-theorem hasLaplace_intervalIntegral_mul {a : ℂ} {β C : ℝ} (hβ : β < a.re)
-    {x y : ℝ} (hxy : x ≤ y) {w : ℝ → ℂ} (hw : IntervalIntegrable w volume x y)
-    {k : ℝ → ℝ → ℂ} (hk : Measurable (Function.uncurry k))
-    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc x y → ‖k t s‖ ≤ C * Real.exp (β * t)) :
-    HasLaplace (fun t : ℝ => ∫ s in x..y, w s * k t s) a
-      (∫ s in x..y, w s * ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
-  have hw := (intervalIntegrable_iff_integrableOn_Ioc_of_le hxy).1 hw
-  let μ := (volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioc x y))
-  set F : ℝ × ℝ → ℂ := fun p => exp (-a * p.1) * (w p.2 * k p.1 p.2)
+an interval if the a.e. strongly measurable kernel grows at most as `C exp(βt)` with `β < Re a`. -/
+theorem hasLaplace_intervalIntegral_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {a : ℂ} {β C : ℝ} (hβ : β < a.re)
+    {x y : ℝ} {w : ℝ → ℂ} (hw : IntervalIntegrable w volume x y)
+    {k : ℝ → ℝ → E} (hk : AEStronglyMeasurable (Function.uncurry k)
+      ((volume.restrict (Ioi 0)).prod (volume.restrict (uIoc x y))))
+    (hkb : ∀ t s : ℝ, 0 < t → s ∈ uIoc x y → ‖k t s‖ ≤ C * Real.exp (β * t)) :
+    HasLaplace (fun t : ℝ => ∫ s in x..y, w s • k t s) a
+      (∫ s in x..y, w s • ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
+  have hw := intervalIntegrable_iff.mp hw
+  let μ := (volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (uIoc x y))
+  let F : ℝ × ℝ → E := fun p => exp (-a * p.1) • (w p.2 • k p.1 p.2)
   have hFm : AEStronglyMeasurable F μ := by
-    have hk' : Measurable fun p : ℝ × ℝ => k p.1 p.2 := hk
-    exact (show Measurable (fun p : ℝ × ℝ => exp (-a * p.1)) by fun_prop).aestronglyMeasurable.mul
-      (hw.aestronglyMeasurable.comp_snd.mul hk'.aestronglyMeasurable)
+    exact (show Measurable (fun p : ℝ × ℝ => exp (-a * p.1)) by fun_prop).aestronglyMeasurable.smul
+      (hw.aestronglyMeasurable.comp_snd.smul hk)
   have hG : Integrable (fun p : ℝ × ℝ => Real.exp ((β - a.re) * p.1) * (C * ‖w p.2‖)) μ :=
     (integrableOn_exp_mul_Ioi (by linarith) 0).mul_prod (hw.norm.const_mul C)
   have hF : Integrable F μ := by
@@ -49,24 +50,17 @@ theorem hasLaplace_intervalIntegral_mul {a : ℂ} {β C : ℝ} (hβ : β < a.re)
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioc)] with p hp
     obtain ⟨ht, hs⟩ := hp
     have hre : (-a * (p.1 : ℂ)).re = -a.re * p.1 := by simp
-    rw [norm_mul, norm_mul, norm_exp, hre]
+    rw [norm_smul, norm_smul, norm_exp, hre]
     calc Real.exp (-a.re * p.1) * (‖w p.2‖ * ‖k p.1 p.2‖)
         ≤ Real.exp (-a.re * p.1) * (‖w p.2‖ * (C * Real.exp (β * p.1))) := by
           gcongr; exact hkb p.1 p.2 ht hs
       _ = Real.exp ((β - a.re) * p.1) * (C * ‖w p.2‖) := by
         rw [show (β - a.re) * p.1 = -a.re * p.1 + β * p.1 by ring, Real.exp_add]; ring
-  have hinner (t : ℝ) : ∫ s in Ioc x y, F (t, s) =
-      exp (-a * t) • ∫ s in x..y, w s * k t s := by
-    simp only [F]
-    rw [integral_const_mul, intervalIntegral.integral_of_le hxy, smul_eq_mul]
-  refine HasLaplace.intro ((hF.integral_prod_left).congr (.of_forall hinner)) ?_
-  rw [intervalIntegral.integral_of_le hxy]
-  convert integral_integral_swap (f := fun t s => F (t, s)) hF using 1
-  · exact integral_congr_ae (.of_forall fun t => (hinner t).symm)
-  · refine integral_congr_ae (.of_forall fun s => ?_)
-    simp only [F, smul_eq_mul, ← integral_const_mul]
-    congr 1
-    funext t
-    ring
+  refine HasLaplace.intro ?_ ?_
+  · simp_rw [← intervalIntegral.integral_smul, intervalIntegral.intervalIntegral_eq_integral_uIoc]
+    exact hF.integral_prod_left.smul (if x ≤ y then 1 else -1 : ℝ)
+  · simp_rw [← intervalIntegral.integral_smul]
+    rw [← intervalIntegral_integral_swap (f := fun s t => F (t, s)) hF.swap]
+    simp only [F, smul_comm (exp _) (w _), integral_smul]
 
 end TauCeti
