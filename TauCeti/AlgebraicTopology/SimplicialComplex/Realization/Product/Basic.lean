@@ -21,7 +21,9 @@ noncomputable section
 
 namespace AbstractSimplicialComplex
 
-variable {α β : Type*} [Preorder α] [Preorder β] [DecidableEq α] [DecidableEq β]
+section Projections
+
+variable {α β : Type*} [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 
 /-- The coordinate projections of the staircase triangulation, realized continuously.
 Each coordinate adds barycentric weights over a fibre of the corresponding vertex projection. -/
@@ -61,6 +63,10 @@ theorem orderedProdRealizationMap_vertex (K : AbstractSimplicialComplex α)
     K.orderedProdRealizationMap L (vertex (K.orderedProd L) (a, b)) =
       (vertex K a, vertex L b) := by
   simp [orderedProdRealizationMap]
+
+end Projections
+
+variable {α β : Type*} [Preorder α] [Preorder β] [DecidableEq α] [DecidableEq β]
 
 /-- The canonical marginals commute with original-order monotone simplicial factor maps.
 The vertex maps may identify vertices; no injectivity or extension-order hypothesis is used. -/
