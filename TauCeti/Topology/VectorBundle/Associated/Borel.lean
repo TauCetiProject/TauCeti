@@ -32,7 +32,7 @@ The bundle is `TauCeti.BorelVectorBundle G P E`, whose fibre over `(b, y)` is `E
 `[p, v]` for the point `p` of `P` over `b` with coordinate `1` in the preferred trivialization of
 `P` at `b`. The total space carries the topology for which this identification is a homeomorphism
 `TauCeti.BorelVectorBundle.homeomorph` onto the total space of `P ×_G E`; it lies over the map
-`[p, v] ↦ (π p, π v)` (`TauCeti.BorelVectorBundle.homeomorph_proj`).
+`[p, v] ↦ (π p, π v)` (`TauCeti.BorelVectorBundle.proj_homeomorph_symm_mk`).
 
 **Charts.** Let `τ` be the preferred chart of `P ×_G E` at `b` and `φ` a trivialization of `E`
 over `W ⊆ Y`. The chart `τ` acts on the `E`-coordinate of a point over `x` by an element of `G`
@@ -47,11 +47,13 @@ and `φ` is linear, and the coordinate changes between such trivializations are 
 No local triviality of the action is needed: the charts use any trivialization of `E`, with no
 compatibility between the action and the trivialization.
 
-**The Thom pair.** The homeomorphism identifies the Thom pair of the Borel construction, the
-total space with the complement of the zero section, with the pair formed by `P ×_G E` and its
-subset `P ×_G E₀` of classes `[p, v]` with `v ≠ 0`
-(`TauCeti.BorelVectorBundle.thomPairIso`), and the zero section with the classes `[p, 0]`
-(`TauCeti.BorelVectorBundle.homeomorph_zeroSection`).
+**The Thom pair.** Since `G` acts on the fibres of `E` by additive maps, it preserves the zero
+section and its complement `E₀`. So the homeomorphism identifies the Thom pair of the Borel
+construction, the total space with the complement of the zero section, with the pair formed by
+`P ×_G E` and its subset `P ×_G E₀` of classes `[p, v]` with `v ≠ 0`
+(`TauCeti.BorelVectorBundle.thomPairIso`,
+`TauCeti.BorelVectorBundle.mk_mem_zeroSectionCompl_iff`), and the zero section with the classes
+`[p, 0]` (`TauCeti.BorelVectorBundle.homeomorph_zeroSection`).
 
 ## Main definitions
 
@@ -165,17 +167,33 @@ theorem homeomorph_symm_apply
       ⟨(w.proj, (w.snd : TotalSpace V E).proj), (w.snd : TotalSpace V E).snd⟩ :=
   (rfl)
 
-/-- The inverse homeomorphism lies over the map `[p, v] ↦ (π p, π v)` to `B × Y`. -/
+/-- The base point in `B × Y` of a point of `P ×_G E` is its base point in `B` together with the
+base point in `Y` of its preferred coordinate. By `proj_homeomorph_symm_mk` this is `(π p, π v)`
+for every representative `(p, v)`. -/
 theorem proj_homeomorph_symm
     (w : TotalSpace (TotalSpace V E) (AssociatedBundle G P (TotalSpace V E))) :
     ((homeomorph G P V E).symm w).proj = (w.proj, (w.snd : TotalSpace V E).proj) :=
   (rfl)
 
-/-- The homeomorphism lies over the map `[p, v] ↦ (π p, π v)` to `B × Y`. -/
+/-- The homeomorphism preserves base points in `B × Y`. -/
 theorem homeomorph_proj (z : TotalSpace V (BorelVectorBundle G P E)) :
     ((homeomorph G P V E z).proj, ((homeomorph G P V E z).snd : TotalSpace V E).proj) =
       z.proj :=
   (rfl)
+
+/-- The class `[p, v]` of any point `p` of `P` over `b` and any point `v` of `E` is the point
+`g • v` over `(b, π v)`, where `g` is the coordinate of `p` in the preferred trivialization of `P`
+at `b`. -/
+theorem homeomorph_symm_mk {b : B} (p : P b) (v : TotalSpace V E) :
+    (homeomorph G P V E).symm ⟨b, AssociatedBundle.mk G p v⟩ =
+      ⟨(b, v.proj), (show E v.proj from (trivializationAt G P b ⟨b, p⟩).2 • v.snd)⟩ := by
+  rw [AssociatedBundle.mk_def]
+  exact homeomorph_symm_apply _
+
+/-- The class `[p, v]` lies over `(π p, π v)`, for every representative `(p, v)`. -/
+theorem proj_homeomorph_symm_mk {b : B} (p : P b) (v : TotalSpace V E) :
+    ((homeomorph G P V E).symm ⟨b, AssociatedBundle.mk G p v⟩).proj = (b, v.proj) := by
+  rw [homeomorph_symm_mk]
 
 /-! ### The action of the charts of the associated bundle -/
 
@@ -437,14 +455,23 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
   [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P]
   {Y : Type u} {V : Type*} {E : Y → Type u} [TopologicalSpace (TotalSpace V E)]
-  [∀ y, Zero (E y)] [∀ y, MulAction G (E y)] [ContinuousSMul G (TotalSpace V E)]
+  [∀ y, AddMonoid (E y)] [∀ y, DistribMulAction G (E y)] [ContinuousSMul G (TotalSpace V E)]
 
 namespace BorelVectorBundle
+
+/-- The class `[p, v]` lies in `P ×_G E₀` if and only if `v ≠ 0`, for every representative
+`(p, v)`: the action of `G` preserves the zero section and its complement `E₀`. -/
+theorem mk_mem_zeroSectionCompl_iff {b : B} (p : P b) (v : TotalSpace V E) :
+    (AssociatedBundle.mk G p v : TotalSpace V E) ∈ zeroSectionCompl V E ↔ v.snd ≠ 0 := by
+  rw [AssociatedBundle.mk_def]
+  exact (mem_zeroSectionCompl (F := V) (E := E)
+    (v := (trivializationAt G P b ⟨b, p⟩).2 • v)).trans (smul_ne_zero_iff_ne _)
 
 variable (G P V E) in
 /-- **The Thom pair of the Borel construction** `P ×_G E → B × Y` is the Borel construction of the
 Thom pair `(E, E₀)` of `E`: the pair formed by the total space of `P ×_G E` and its subset
-`P ×_G E₀` of classes `[p, v]` with `v ≠ 0`. -/
+`P ×_G E₀` of classes `[p, v]` with `v ≠ 0`. The subset is given by the preferred coordinates, and
+`mk_mem_zeroSectionCompl_iff` describes it by arbitrary representatives. -/
 def thomPairIso : thomPair V (BorelVectorBundle G P E) ≅
     TopPair.ofSubset (X := TopCat.of
       (TotalSpace (TotalSpace V E) (AssociatedBundle G P (TotalSpace V E))))
@@ -470,11 +497,12 @@ theorem thomPairIso_inv_fst_apply
     (B := {w | (w.snd : TotalSpace V E) ∈ zeroSectionCompl V E}) _ _ w
 
 /-- The zero section of the Borel construction is the Borel construction of the zero section of
-`E`: the zero vector over `(b, y)` is the point `0_y` of the fibre over `b`. -/
-theorem homeomorph_zeroSection (z : B × Y) :
-    homeomorph G P V E (zeroSection V (BorelVectorBundle G P E) z) =
-      ⟨z.1, (zeroSection V E z.2 : TotalSpace V E)⟩ :=
-  (rfl)
+`E`: the zero vector over `(b, y)` is the class `[p, 0_y]`, for every point `p` of `P` over `b`. -/
+theorem homeomorph_zeroSection {b : B} (p : P b) (y : Y) :
+    homeomorph G P V E (zeroSection V (BorelVectorBundle G P E) (b, y)) =
+      ⟨b, AssociatedBundle.mk G p (zeroSection V E y)⟩ := by
+  rw [← Homeomorph.eq_symm_apply, homeomorph_symm_mk]
+  exact congrArg (TotalSpace.mk (b, y)) (smul_zero (A := E y) _).symm
 
 end BorelVectorBundle
 
