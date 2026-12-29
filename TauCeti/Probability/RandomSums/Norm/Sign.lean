@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
