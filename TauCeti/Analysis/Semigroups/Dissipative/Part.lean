@@ -34,7 +34,7 @@ local notation "G" => Submodule.comap (LinearMap.prodMap (Submodule.subtype L)
 
 /-- The part of the graph closure on the domain closure is single-valued, so Mathlib's
 partial linear map construction recovers exactly that part as its graph. -/
-theorem part_toLinearPMap_graph_eq (hA : IsDissipativeRel A) :
+@[simp] theorem part_toLinearPMap_graph_eq (hA : IsDissipativeRel A) :
     (G).toLinearPMap.graph = G := by
   -- Membership in the comap evaluates the two subtype inclusions on the pair.
   apply Submodule.toLinearPMap_graph_eq
@@ -74,17 +74,13 @@ theorem isMDissipative_part (hA : IsDissipativeRel A) {r : ℝ} (hr : 0 < r)
   rw [hu, hv]
   exact Subtype.ext he
 
-/-- Under the range condition the part has dense domain. Resolvent approximants to
-a first coordinate `x` of a pair `(x, y) ∈ A` have error at most `‖y‖ / t` at shift `t`,
-even if `y` lies outside the domain closure. -/
+/-- If the domain closure `L` is complete and the part is m-dissipative, then the
+domain of the part is dense in `L`. -/
 theorem dense_domain_part [CompleteSpace L] (hA : IsDissipativeRel A)
     (hm : IsMDissipative (G).toLinearPMap) :
     Dense ((G).toLinearPMap.domain : Set L) := by
-  intro z
-  rw [Topology.IsEmbedding.subtypeVal.isInducing.closure_eq_preimage_closure_image]
-  suffices (A.map (LinearMap.fst ℝ X X) : Set X) ⊆
-      closure (Subtype.val '' ((G).toLinearPMap.domain : Set L)) from
-    closure_minimal this isClosed_closure z.property
+  refine (Subtype.dense_iff (s := (L : Set X))).mpr
+    (closure_minimal (s := (A.map (LinearMap.fst ℝ X X) : Set X)) ?_ isClosed_closure)
   rintro _ ⟨⟨x, y⟩, hxy, rfl⟩
   have hx : x ∈ L := Submodule.le_topologicalClosure _ ⟨(x, y), hxy, rfl⟩
   apply Metric.mem_closure_iff.mpr
@@ -98,6 +94,7 @@ theorem dense_domain_part [CompleteSpace L] (hA : IsDissipativeRel A)
   have hp := (G).toLinearPMap.mem_graph u
   rw [hA.part_toLinearPMap_graph_eq] at hp
   have huv : ((u.val : X), (v : X)) ∈ A.topologicalClosure := hp
+  -- The resolvent approximant u is within ‖y‖ / t of x even when y lies outside L.
   have hb : t * ‖x - (u.val : X)‖ ≤ ‖y‖ := by
     have hid : t • (x - (u.val : X)) - (y - (v : X)) = -y := by
       rw [smul_sub, ← he]

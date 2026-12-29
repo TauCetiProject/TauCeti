@@ -16,10 +16,9 @@ the graph closure in `L` consists of the pairs whose two entries belong to `L`. 
 single-valued even when `A` itself has a nontrivial vertical fibre.
 
 `IsDissipativeRel.exists_contractionSemigroup_generator_graph_eq` identifies this part
-as the graph of a contraction semigroup generator on `L` when a positive shift of the
-graph closure has range containing `L`. The point is that density of the domain of
-the part must be proved, since the second coordinates of the original pairs need
-not belong to `L`.
+as the graph of a contraction semigroup generator on `L` when `L` is complete and a positive
+shift of the graph closure has range containing `L`. Density of the domain of the part requires
+proof since the second coordinates of the original pairs need not belong to `L`.
 
 ## References
 
@@ -39,7 +38,7 @@ local notation "G" => Submodule.comap (LinearMap.prodMap (Submodule.subtype L)
   (Submodule.subtype L)) (Submodule.topologicalClosure A)
 
 /-- **Generation by a dissipative linear relation** (Ethier–Kurtz, Theorem 1.4.3).
-If a positive shift of the graph closure covers the closure of the domain, there is
+If the domain closure `L` is complete and a positive shift of the graph closure covers `L`, there is
 a strongly continuous contraction semigroup on that subspace whose generator graph
 is exactly the part of the graph closure there. -/
 theorem exists_contractionSemigroup_generator_graph_eq [CompleteSpace L]
