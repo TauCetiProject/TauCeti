@@ -204,7 +204,6 @@ theorem inner_t2Vector_algebraMap (a : F) (x : K) :
     ⟪t2Vector K (algebraMap F K a), t2Vector K x⟫_ℝ =
       ⟪t2Vector F a, t2Vector F (Algebra.trace F K x)⟫_ℝ := by
   classical
-  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
   apply Complex.ofReal_injective
   rw [ofReal_inner_t2Vector, ofReal_inner_t2Vector]
   have hfib (τ : F →+* ℂ) : τ (Algebra.trace F K x) =
@@ -241,7 +240,6 @@ private theorem t2Vector_algebraMap_mem_spanT2 (a : 𝓞 F) :
 private theorem t2Vector_sub_mem_orthogonal_spanT2 (x : K) :
     t2Vector K x - (1 / (finrank F K : ℝ)) • t2Vector K (algebraMap F K (Algebra.trace F K x)) ∈
       (spanT2 F K)ᗮ := by
-  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
   have hm : (finrank F K : ℝ) ≠ 0 := mod_cast finrank_pos.ne'
   unfold spanT2
   refine Submodule.mem_orthogonal_span_range_iff.2 fun a ↦ ?_
@@ -260,8 +258,6 @@ projection of `t2Vector K y` away from `F`. -/
 private theorem sum_norm_sq_eq_norm_starProjection_sq_add (y : 𝓞 K) :
     ∑ σ : K →+* ℂ, ‖σ y‖ ^ 2 = ‖(spanT2 F K)ᗮ.starProjection (t2Vector K y)‖ ^ 2 +
       (1 / finrank F K : ℝ) * ∑ τ : F →+* ℂ, ‖τ (Algebra.trace F K (y : K))‖ ^ 2 := by
-  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
-  have hm : (finrank F K : ℝ) ≠ 0 := mod_cast finrank_pos.ne'
   set v := (1 / (finrank F K : ℝ)) • t2Vector K (algebraMap F K (Algebra.trace F K (y : K)))
   have horth := t2Vector_sub_mem_orthogonal_spanT2 (F := F) (y : K)
   have hv : v ∈ spanT2 F K := by
@@ -293,8 +289,7 @@ private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) 
       funext a
       simp [g]
     have h := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := ℝ) b.span_eq g
-    rw [hg] at h
-    exact h.symm
+    simpa only [hg, u, Function.comp_def, spanT2] using h.symm
   have hgu : gram ℝ u = (finrank F K : ℝ) • gram ℝ fun i ↦ t2Vector F (b i) := by
     ext i j
     simp only [u, Matrix.smul_apply, smul_eq_mul, gram_apply, inner_t2Vector_algebraMap_algebraMap]
@@ -307,7 +302,6 @@ private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) 
   have hdet := det_gram_t2Vector e
   rw [hfam, det_gram_sumElim_eq_mul_det_gram_starProjection _ _ hspan, hgu, det_smul,
     Fintype.card_fin, det_gram_t2Vector b] at hdet
-  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
   have := discr_ne_zero F
   have : 0 < finrank F K := finrank_pos
   rw [eq_div_iff (by positivity), mul_comm, ← hdet]
@@ -321,7 +315,6 @@ private theorem exists_trace_mem_and_starProjection_eq {R : Set (𝓞 F)}
       (spanT2 F K)ᗮ.starProjection (t2Vector K θ) =
         (spanT2 F K)ᗮ.starProjection (t2Vector K θ₀) ∧
       ((θ : K) ∈ Set.range (algebraMap F K) → (θ₀ : K) ∈ Set.range (algebraMap F K)) := by
-  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
   obtain ⟨r, hr, hdiv⟩ := hR (Algebra.intTrace (𝓞 F) (𝓞 K) θ₀)
   obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hdiv
   have hc' := congrArg (algebraMap (𝓞 F) F) hc
@@ -369,7 +362,7 @@ theorem hunter_relative {Γ : ℝ}
     rw [(posSemidef_gram ℝ _).posDef_iff_det_ne_zero, hA]
     have := discr_ne_zero K
     have := discr_ne_zero F
-    have : 0 < finrank F K := finrank_pos (R := F) (M := K)
+    have : 0 < finrank F K := finrank_pos
     positivity
   obtain ⟨x, hx0, hxA⟩ := hΓ A hApos
   -- The lattice vector `θ₀ = ∑ x j • e (inr j)` has `Q(θ₀) = xᵀ A x`.
