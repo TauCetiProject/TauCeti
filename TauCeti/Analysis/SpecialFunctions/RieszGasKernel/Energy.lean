@@ -281,54 +281,6 @@ private theorem lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le {s : ℝ} {V : 
     exact hμ
   simpa only [EReal.toENNReal_coe] using EReal.toENNReal_le_toENNReal hle
 
-end Seminormed
-
-section Normed
-
-variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- A lower semicontinuous field has a lower semicontinuous confinement. -/
-theorem lowerSemicontinuous_gasConfinement {s : ℝ} {V : E → EReal}
-    (hV : LowerSemicontinuous V) : LowerSemicontinuous (gasConfinement s V) := by
-  have hk : 0 < gasKernel.kappa s := lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s)
-  exact (LowerSemicontinuous.ereal_const_mul hk.le
-    (continuous_gasKernel s).lowerSemicontinuous).ereal_add hV
-
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- The symmetrized pair kernel of a lower semicontinuous field is lower semicontinuous. -/
-theorem lowerSemicontinuous_gasEnergyKernel [ContinuousSub E] {s : ℝ} {V : E → EReal}
-    (hV : LowerSemicontinuous V) : LowerSemicontinuous (gasEnergyKernel s V) := by
-  have hg : LowerSemicontinuous (fun p : E × E ↦ gasKernel s (p.1 - p.2)) :=
-    ((continuous_gasKernel s).comp (continuous_fst.sub continuous_snd)).lowerSemicontinuous
-  exact LowerSemicontinuous.ereal_const_mul (by norm_num)
-    ((hg.ereal_add (hV.comp continuous_fst)).ereal_add (hV.comp continuous_snd))
-
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- The confinement `κₛ g + V` of a confining field has a real lower bound. -/
-theorem IsGasConfining.exists_le_gasConfinement {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) : ∃ b : ℝ, ∀ x, (b : EReal) ≤ gasConfinement s V x := by
-  obtain ⟨c, hc⟩ := hV.bddBelow
-  have hbot (x : E) : gasConfinement s V x ≠ ⊥ := by
-    rw [gasConfinement, EReal.add_ne_bot_iff]
-    have hk : 0 < (gasKernel.kappa s : EReal) :=
-      EReal.coe_pos.mpr (lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s))
-    refine ⟨?_, ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) (hc x)⟩
-    rw [EReal.mul_ne_bot]
-    simp [hk.le, gasKernel_ne_bot]
-  obtain ⟨K, hK, hle⟩ := mem_cocompact.mp
-    (EReal.tendsto_nhds_top_iff_real.mp hV.tendsto_gasConfinement 0)
-  obtain ⟨b, hb⟩ := LowerSemicontinuousOn.exists_forall_coe_le (K := insert 0 K)
-    (hK.insert 0)
-    ((lowerSemicontinuous_gasConfinement hV.lowerSemicontinuous).lowerSemicontinuousOn _)
-    (fun x _ ↦ hbot x)
-  refine ⟨min b 0, fun x ↦ ?_⟩
-  rw [show ((min b 0 : ℝ) : EReal) = min (b : EReal) 0 by norm_cast]
-  by_cases hx : x ∈ K
-  · exact (min_le_left _ _).trans (hb x (mem_insert_of_mem 0 hx))
-  · have hx' : (0 : EReal) < gasConfinement s V x := hle hx
-    exact (min_le_right _ _).trans hx'.le
-
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- Every real sublevel set of a confining field is compact. -/
 theorem IsGasConfining.isCompact_sublevel_field {s : ℝ} {V : E → EReal}
@@ -400,6 +352,54 @@ private theorem half_field_add_le_gasEnergyKernel_of_pos {s : ℝ} (hs : 0 < s)
     (2⁻¹ : ℝ) * (V x + V y) ≤ gasEnergyKernel s V (x, y) := by
   apply mul_le_mul_of_nonneg_left _ (EReal.coe_nonneg.mpr (by norm_num : (0 : ℝ) ≤ 2⁻¹))
   exact add_le_add (le_add_of_nonneg_left (gasKernel_nonneg_of_pos hs (x - y))) le_rfl
+
+end Seminormed
+
+section Normed
+
+variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- A lower semicontinuous field has a lower semicontinuous confinement. -/
+theorem lowerSemicontinuous_gasConfinement {s : ℝ} {V : E → EReal}
+    (hV : LowerSemicontinuous V) : LowerSemicontinuous (gasConfinement s V) := by
+  have hk : 0 < gasKernel.kappa s := lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s)
+  exact (LowerSemicontinuous.ereal_const_mul hk.le
+    (continuous_gasKernel s).lowerSemicontinuous).ereal_add hV
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- The symmetrized pair kernel of a lower semicontinuous field is lower semicontinuous. -/
+theorem lowerSemicontinuous_gasEnergyKernel [ContinuousSub E] {s : ℝ} {V : E → EReal}
+    (hV : LowerSemicontinuous V) : LowerSemicontinuous (gasEnergyKernel s V) := by
+  have hg : LowerSemicontinuous (fun p : E × E ↦ gasKernel s (p.1 - p.2)) :=
+    ((continuous_gasKernel s).comp (continuous_fst.sub continuous_snd)).lowerSemicontinuous
+  exact LowerSemicontinuous.ereal_const_mul (by norm_num)
+    ((hg.ereal_add (hV.comp continuous_fst)).ereal_add (hV.comp continuous_snd))
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- The confinement `κₛ g + V` of a confining field has a real lower bound. -/
+theorem IsGasConfining.exists_le_gasConfinement {s : ℝ} {V : E → EReal}
+    (hV : IsGasConfining s V) : ∃ b : ℝ, ∀ x, (b : EReal) ≤ gasConfinement s V x := by
+  obtain ⟨c, hc⟩ := hV.bddBelow
+  have hbot (x : E) : gasConfinement s V x ≠ ⊥ := by
+    rw [gasConfinement, EReal.add_ne_bot_iff]
+    have hk : 0 < (gasKernel.kappa s : EReal) :=
+      EReal.coe_pos.mpr (lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s))
+    refine ⟨?_, ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) (hc x)⟩
+    rw [EReal.mul_ne_bot]
+    simp [hk.le, gasKernel_ne_bot]
+  obtain ⟨K, hK, hle⟩ := mem_cocompact.mp
+    (EReal.tendsto_nhds_top_iff_real.mp hV.tendsto_gasConfinement 0)
+  obtain ⟨b, hb⟩ := LowerSemicontinuousOn.exists_forall_coe_le (K := insert 0 K)
+    (hK.insert 0)
+    ((lowerSemicontinuous_gasConfinement hV.lowerSemicontinuous).lowerSemicontinuousOn _)
+    (fun x _ ↦ hbot x)
+  refine ⟨min b 0, fun x ↦ ?_⟩
+  rw [show ((min b 0 : ℝ) : EReal) = min (b : EReal) 0 by norm_cast]
+  by_cases hx : x ∈ K
+  · exact (min_le_left _ _).trans (hb x (mem_insert_of_mem 0 hx))
+  · have hx' : (0 : EReal) < gasConfinement s V x := hle hx
+    exact (min_le_right _ _).trans hx'.le
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 private theorem half_gasConfinement_add_field_sub_log_two_le_gasEnergyKernel_zero
