@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Villani's twisted norm for hypocoercive operators
@@ -29,19 +30,20 @@ The norm of a finite family `v` of vectors is `‖WithLp.toLp 2 v‖`, that is, 
 
 ## Main definitions
 
-* `TauCeti.twistedForm`: the bilinear form `((h, k))` with weights `a`, `b` and `c`.
+* `TauCeti.Hypocoercivity.twistedForm`: the bilinear form `((h, k))` with weights `a`, `b` and `c`.
 
 ## Main results
 
-* `TauCeti.twistedForm_generator_eq`: the expansion of `((h, L h))` into squares and commutator
-  terms.
-* `TauCeti.twistedForm_generator_ge`: `((h, L h)) ≥ (s⁶ / 2) ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)` for the weights
-  `s⁴`, `s⁶` and `s⁷`, if `s` is small enough in terms of the constants bounding the commutators
-  `[Aᵢ, Aⱼ*]` and `[Cᵢ, B]`.
-* `TauCeti.mul_le_twistedForm_self` and `TauCeti.twistedForm_self_le_mul`: for these weights,
-  `((h, h))` is comparable to `‖h‖² + ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)`.
-* `TauCeti.twistedForm_generator_ge_coercive`: `((h, L h)) ≥ lam ((h, h))` with an explicit `lam`,
-  if moreover `κ ‖h‖² ≤ ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)`.
+* `TauCeti.Hypocoercivity.twistedForm_generator_eq`: the expansion of `((h, L h))` into squares and
+  commutator terms.
+* `TauCeti.Hypocoercivity.twistedForm_generator_ge`:
+  `((h, L h)) ≥ (s⁶ / 2) ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)` for the weights `s⁴`, `s⁶` and `s⁷`, if `s` is
+  small enough in terms of the constants bounding the commutators `[Aᵢ, Aⱼ*]` and `[Cᵢ, B]`.
+* `TauCeti.Hypocoercivity.mul_le_twistedForm_self` and
+  `TauCeti.Hypocoercivity.twistedForm_self_le_mul`: for these weights, `((h, h))` is comparable to
+  `‖h‖² + ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)`.
+* `TauCeti.Hypocoercivity.twistedForm_generator_ge_coercive`: `((h, L h)) ≥ lam ((h, h))` with an
+  explicit `lam`, if moreover `κ ‖h‖² ≤ ∑ᵢ (‖Aᵢ h‖² + ‖Cᵢ h‖²)`.
 
 ## References
 
@@ -55,14 +57,9 @@ open scoped RealInnerProductSpace
 
 open WithLp (toLp)
 
-namespace TauCeti
+namespace TauCeti.Hypocoercivity
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The Cauchy-Schwarz inequality for finite families of vectors. -/
-private theorem abs_sum_inner_le_norm_toLp (u v : ι → E) :
-    |∑ i, ⟪u i, v i⟫| ≤ ‖toLp 2 u‖ * ‖toLp 2 v‖ := by
-  simpa only [PiLp.inner_apply] using abs_real_inner_le_norm (toLp 2 u) (toLp 2 v)
 
 /-- The twisted bilinear form
 `⟪h, k⟫ + a ∑ᵢ ⟪Aᵢ h, Aᵢ k⟫ + b ∑ᵢ (⟪Aᵢ h, Cᵢ k⟫ + ⟪Cᵢ h, Aᵢ k⟫) + c ∑ᵢ ⟪Cᵢ h, Cᵢ k⟫`
@@ -105,9 +102,9 @@ theorem abs_twistedForm_self_sub_le {θ : ℝ} (hθ : 0 ≤ θ) (ha : 0 ≤ a) (
     |twistedForm A B a b c h h -
         (‖h‖ ^ 2 + a * ∑ i, ‖A i h‖ ^ 2 + c * ∑ i, ‖⁅A i, B⁆ h‖ ^ 2)| ≤
       θ * (a * ∑ i, ‖A i h‖ ^ 2 + c * ∑ i, ‖⁅A i, B⁆ h‖ ^ 2) := by
-  have hcs := pow_le_pow_left₀ (abs_nonneg _)
-    (abs_sum_inner_le_norm_toLp (fun i ↦ A i h) fun i ↦ ⁅A i, B⁆ h) 2
-  simp only [mul_pow, PiLp.norm_sq_eq_of_L2, sq_abs] at hcs
+  have hcs := pow_le_pow_left₀ (norm_nonneg _)
+    (PiLp.norm_sum_inner_le (𝕜 := ℝ) (fun i ↦ A i h) fun i ↦ ⁅A i, B⁆ h) 2
+  simp only [mul_pow, PiLp.norm_sq_eq_of_L2, Real.norm_eq_abs, sq_abs] at hcs
   rw [twistedForm_apply_self]
   have hP : 0 ≤ ∑ i, ‖A i h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hQ : 0 ≤ ∑ i, ‖⁅A i, B⁆ h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -266,7 +263,7 @@ theorem twistedForm_generator_ge {α β s : ℝ} (hadj : ∀ i x y, ⟪A i x, y�
   generalize max 1 (max α β) = M at hαM hβM hM hs
   have cs {κ : Type _} [Fintype κ] (u v : κ → E) :
       -(‖toLp 2 u‖ * ‖toLp 2 v‖) ≤ ∑ i, ⟪u i, v i⟫ :=
-    neg_le_of_abs_le (abs_sum_inner_le_norm_toLp u v)
+    neg_le_of_abs_le (by simpa only [Real.norm_eq_abs] using PiLp.norm_sum_inner_le (𝕜 := ℝ) u v)
   have hsq {κ : Type _} [Fintype κ] (u : κ → E) : ∑ i, ‖u i‖ ^ 2 = ‖toLp 2 u‖ ^ 2 := by
     simp only [PiLp.norm_sq_eq_of_L2]
   have c₁ := cs (fun i ↦ A i h) fun i ↦ ∑ j, ⁅A i, A' j⁆ (A j h)
@@ -373,4 +370,4 @@ theorem twistedForm_generator_ge_coercive {A' : ι → Module.End ℝ E} {α β 
     _ ≤ s ^ 6 / (4 * (1 + √s)) * (2 * (1 + √s) * X) := by gcongr
     _ = s ^ 6 / 2 * X := by field_simp; ring
 
-end TauCeti
+end TauCeti.Hypocoercivity
