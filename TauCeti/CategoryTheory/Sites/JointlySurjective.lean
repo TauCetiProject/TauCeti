@@ -21,7 +21,7 @@ generates: they are the jointly surjective ones
 (`CategoryTheory.Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`), and a family
 generates a covering sieve exactly when it is jointly surjective
 (`CategoryTheory.Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`).
-Compatible functions glue uniquely on a jointly surjective sieve if pairs of points with
+Compatible functions glue uniquely on a jointly surjective presieve if pairs of points with
 equal images lift to pullbacks (`CategoryTheory.Types.existsUnique_glue_of_jointlySurjective`).
 This gives the descent step for sheaves of equivariant maps.
 -/
@@ -87,17 +87,21 @@ namespace CategoryTheory.Types
 
 open Limits
 
-/-- Functions on the members of a jointly surjective sieve glue uniquely when they agree
+/-- Functions on the members of a jointly surjective presieve glue uniquely when they agree
 on pullbacks. It suffices that pairs of points over the same base point lift to a pullback. -/
-theorem existsUnique_glue_of_jointlySurjective {C : Type*} [Category* C] [HasPullbacks C]
-    {F : C ⥤ Type u} {S : C} {R : Sieve S} {M : Type*}
+theorem existsUnique_glue_of_jointlySurjective {C : Type*} [Category* C]
+    {F : C ⥤ Type u} {S : C} {R : Presieve S} [R.HasPairwisePullbacks] {M : Type*}
     (cover : ∀ s : F.obj S, ∃ (T : C) (f : T ⟶ S), R f ∧ s ∈ Set.range (F.map f))
-    (lift : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (t : F.obj T) (v : F.obj U),
-      F.map f t = F.map k v → ∃ p : F.obj (pullback f k),
+    (lift : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (hf : R f) (hk : R k)
+      (t : F.obj T) (v : F.obj U),
+      F.map f t = F.map k v →
+      letI := Presieve.HasPairwisePullbacks.has_pullbacks hf hk
+      ∃ p : F.obj (pullback f k),
         F.map (pullback.fst f k) p = t ∧ F.map (pullback.snd f k) p = v)
     (x : ∀ {T : C} (f : T ⟶ S), R f → F.obj T → M)
-    (compat : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (hf : R f) (hk : R k)
-      (p : F.obj (pullback f k)),
+    (compat : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (hf : R f) (hk : R k),
+      letI := Presieve.HasPairwisePullbacks.has_pullbacks hf hk
+      ∀ p : F.obj (pullback f k),
       x f hf (F.map (pullback.fst f k) p) = x k hk (F.map (pullback.snd f k) p)) :
     ∃! y : F.obj S → M, ∀ (T : C) (f : T ⟶ S) (hf : R f) (t : F.obj T),
       y (F.map f t) = x f hf t := by
@@ -106,7 +110,7 @@ theorem existsUnique_glue_of_jointlySurjective {C : Type*} [Category* C] [HasPul
   refine ⟨fun s ↦ x (f s) (hf s) (t s), ?_, ?_⟩
   · intro U k hk v
     let s := F.map k v
-    obtain ⟨p, hp, hp'⟩ := lift (f s) k (t s) v (ht s)
+    obtain ⟨p, hp, hp'⟩ := lift (f s) k (hf s) hk (t s) v (ht s)
     simpa only [hp, hp'] using compat (f s) k (hf s) hk p
   · intro z hz
     funext s

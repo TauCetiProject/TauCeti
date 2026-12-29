@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Action.ModuleSheaf
-public import TauCeti.CategoryTheory.Action.Smooth.Site
+public import TauCeti.CategoryTheory.Action.Smooth.Sheaf
 public import TauCeti.RepresentationTheory.Smooth.Category
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Sheaves of modules on smooth sets
@@ -23,7 +22,7 @@ precomposition and the action of intertwiners by postcomposition.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Opposite
 
 universe u
 
@@ -32,17 +31,6 @@ namespace Action.SmoothSet
 variable {G : Type u} [Group G] [TopologicalSpace G]
   {Λ : Type*} [CommRing Λ] {M : Type u} [AddCommGroup M] [Module Λ M]
   (ρ : Representation Λ G M)
-
-/-- Equivariant maps to any `G`-set form a sheaf on smooth sets. -/
-theorem isSheaf_homPresheaf (X : Action (Type u) G) :
-    Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
-      ((Functor.homPresheaf (Action.isSmooth G).ι).obj X) :=
-  -- SmoothSet.forgetToType forgets the action after the inclusion. Its map on
-  -- points is therefore the action map used in both the cover and the lift.
-  Functor.isSheaf_homPresheaf (Action.isSmooth G).ι
-    (fun h ↦ mem_toGrothendieck_jointlySurjectivePretopology_iff.1 h)
-    (fun f k t v h ↦
-      Types.exists_of_isPullback ((IsPullback.of_hasPullback f k).map (forgetToType G)) t v h) X
 
 /-- Equivariant functions form a sheaf of modules for the jointly surjective topology. -/
 theorem isSheaf_modulePresheaf :

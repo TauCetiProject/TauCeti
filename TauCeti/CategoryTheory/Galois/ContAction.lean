@@ -85,6 +85,19 @@ variable (G : Type v) [Monoid G] [TopologicalSpace G]
 def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
   (Action.isContinuous FintypeCat G).ι ⋙ FintypeCat.incl.mapAction G
 
+/-- The underlying set of a finite continuous `G`-set, as a functor to types. -/
+abbrev fiberFunctor : ContAction FintypeCat.{u} G ⥤ Type u :=
+  forget₂ (ContAction FintypeCat.{u} G) FintypeCat.{u} ⋙ FintypeCat.incl
+
+variable {G} in
+/-- Forgetting the action after inclusion gives the fiber map on points. -/
+@[simp]
+theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
+    (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
+  -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
+  -- takes in fiberFunctor. Neither changes its value or the carrier.
+  (rfl)
+
 end
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -120,20 +133,6 @@ theorem isPretransitive_of_isConnected (X : ContAction FintypeCat.{u} G) [IsConn
     MulAction.IsPretransitive G X.obj.V :=
   have := isConnected_obj X
   FintypeCat.Action.pretransitive_of_isConnected G X.obj
-
-variable (G) in
-/-- The underlying set of a finite continuous `G`-set, as a functor to types. -/
-abbrev fiberFunctor : ContAction FintypeCat.{u} G ⥤ Type u :=
-  forget₂ (ContAction FintypeCat.{u} G) FintypeCat.{u} ⋙ FintypeCat.incl
-
-omit [IsTopologicalGroup G] in
-/-- Forgetting the action after inclusion gives the fiber map on points. -/
-@[simp]
-theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
-    (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
-  -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
-  -- takes in fiberFunctor. Neither changes its value or the carrier.
-  (rfl)
 
 /-- `G` acts on the underlying set of a finite continuous `G`-set. -/
 instance instMulActionFiberFunctorObj (S : ContAction FintypeCat.{u} G) :

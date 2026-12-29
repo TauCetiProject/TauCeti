@@ -37,7 +37,7 @@ universe u
 
 namespace CategoryTheory.Functor
 
-variable {C : Type*} [Category* C] {G : Type u} [Group G] (F : C ⥤ Action (Type u) G)
+variable {C : Type*} [Category* C] {G : Type*} [Group G] (F : C ⥤ Action (Type u) G)
   {Λ : Type*} [CommRing Λ] {M : Type u} [AddCommGroup M] [Module Λ M]
   (ρ : Representation Λ G M)
 

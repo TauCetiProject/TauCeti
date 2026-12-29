@@ -101,6 +101,15 @@ theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
       f.hom (homPresheafObjEquiv X S φ s) :=
   Functor.homPresheafObjEquiv_map_app (toAction G) f S φ s
 
+/-- Restriction of `G`-maps is precomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction FintypeCat.{u} G}
+    (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
+    homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
+      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
+  (Functor.homPresheafObjEquiv_map (toAction G) X f φ t).trans
+    (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
+
 /-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
 theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
     {φ ψ : ((homPresheaf G).obj X).obj (op S)}
@@ -225,16 +234,6 @@ theorem isSmooth_stalk (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) :
   refine Subgroup.isOpen_mono (fun g hg ↦ MulAction.mem_stabilizer_iff.2 ?_)
     (isOpen_stabilizer S s)
   rw [smul_germ, MulAction.mem_stabilizer_iff.1 hg]
-
-omit [IsTopologicalGroup G] in
-/-- Restriction of `G`-maps is precomposition. -/
-@[simp]
-theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction FintypeCat.{u} G}
-    (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
-    homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
-      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
-  (Functor.homPresheafObjEquiv_map (toAction G) X f φ t).trans
-    (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
 
 /-- `G`-maps into a fixed `G`-set form a sheaf for the jointly surjective topology. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :

@@ -28,9 +28,12 @@ comparison, which is strict only when `n > 1`. For nonpositive curvature and any
 radius, the model cotangent equals the linear-profile expression exactly when curvature
 or radius vanishes.
 
-For nonnegative curvature, `t` times the model cotangent is at least `1 - κ t²` up to half the
-model radius (from `Real.inv_sub_div_two_le_cot`), so that the model Laplacian of the squared
-distance differs from the Euclidean one by at most a multiple of the squared distance.
+For nonnegative curvature `κ` and `0 ≤ r` below the radius `π / √κ`, the product of the radius and
+the model cotangent is at most one, its value in curvature zero at `r > 0`. Up to half that radius
+it is at least `1 - κ r² / 2` (from `Real.inv_sub_div_two_le_cot`), so that the model Laplacian of
+the squared distance differs from the Euclidean one by at most a multiple of the squared distance.
+For every `κ` and `0 < r` with `√κ r ≤ π / 2` it is at least `1 - √κ r`, which is `1` for
+nonpositive curvature.
 
 The elementary hyperbolic estimate follows from `1 + 2x ≤ exp (2x)`.
 
@@ -47,6 +50,8 @@ The linear-profile comparison is adapted from Otis Chodosh's formalization in
 -/
 
 public noncomputable section
+
+open scoped Real
 
 namespace TauCeti
 
@@ -131,21 +136,58 @@ linear-profile expression exactly when curvature or radius vanishes. -/
     · exact (curvatureCotangent_lt_inv_sub_mul_div_three hklt hrpos).ne heq
   · rintro (rfl | rfl) <;> simp
 
+/-- For nonnegative curvature `κ` and `0 ≤ r`, with `r < π / √κ` when `κ > 0`, the product of the
+radius `r` and the model cotangent is at most one. -/
+theorem mul_curvatureCotangent_le_one {κ r : ℝ} (hκ : 0 ≤ κ) (hr : 0 ≤ r)
+    (hmodel : 0 < κ → r < π / √κ) : r * curvatureCotangent κ r ≤ 1 := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [hr.ne']
+  have ha : 0 < √κ := Real.sqrt_pos.2 hκ
+  have hx : 0 < √κ * r := mul_pos ha hr
+  have hxπ : √κ * r < π := by simpa [mul_comm] using (lt_div_iff₀ ha).1 (hmodel hκ)
+  rw [curvatureCotangent_of_pos hκ]
+  calc r * (√κ * Real.cot (√κ * r)) = √κ * r * Real.cot (√κ * r) := by ring
+    _ ≤ √κ * r * (√κ * r)⁻¹ := by gcongr; exact Real.cot_le_inv hx.le hxπ.le
+    _ = 1 := mul_inv_cancel₀ hx.ne'
+
+/-- For nonnegative curvature and radius at most half the model radius, `t` times the model
+cotangent is at least `1 - κ t² / 2`. -/
+theorem one_sub_mul_sq_div_two_le_mul_curvatureCotangent {κ t : ℝ} (hκ : 0 ≤ κ) (ht : 0 < t)
+    (htκ : √κ * t ≤ Real.pi / 2) : 1 - κ * t ^ 2 / 2 ≤ t * curvatureCotangent κ t := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [ht.ne']
+  have hx : 0 < √κ * t := mul_pos (Real.sqrt_pos.2 hκ) ht
+  rw [curvatureCotangent_of_pos hκ]
+  calc 1 - κ * t ^ 2 / 2 = 1 - (√κ * t) ^ 2 / 2 := by rw [mul_pow, Real.sq_sqrt hκ.le]
+    _ = √κ * t * ((√κ * t)⁻¹ - √κ * t / 2) := by field_simp
+    _ ≤ √κ * t * Real.cot (√κ * t) := by gcongr; exact Real.inv_sub_div_two_le_cot hx htκ
+    _ = t * (√κ * Real.cot (√κ * t)) := by ring
+
 /-- For nonnegative curvature and radius at most half the model radius, `t` times the model
 cotangent is at least `1 - κ t²`. -/
 theorem one_sub_mul_sq_le_mul_curvatureCotangent {κ t : ℝ} (hκ : 0 ≤ κ) (ht : 0 < t)
-    (htκ : √κ * t ≤ Real.pi / 2) : 1 - κ * t ^ 2 ≤ t * curvatureCotangent κ t := by
-  rcases hκ.eq_or_lt with rfl | hκ
-  · simp [ht.ne']
-  set x := √κ * t with hx_def
-  have hx : 0 < x := mul_pos (Real.sqrt_pos.2 hκ) ht
-  have hx2 : κ * t ^ 2 = x ^ 2 := by rw [hx_def, mul_pow, Real.sq_sqrt hκ.le]
-  have hcot : t * curvatureCotangent κ t = x * Real.cot x := by
-    rw [curvatureCotangent_of_pos hκ, hx_def]
-    ring
-  have h := mul_le_mul_of_nonneg_left (Real.inv_sub_div_two_le_cot hx htκ) hx.le
-  rw [mul_sub, mul_inv_cancel₀ hx.ne'] at h
-  rw [hx2, hcot]
-  nlinarith [sq_nonneg x]
+    (htκ : √κ * t ≤ Real.pi / 2) : 1 - κ * t ^ 2 ≤ t * curvatureCotangent κ t :=
+  le_trans (by linarith [mul_nonneg hκ (sq_nonneg t)])
+    (one_sub_mul_sq_div_two_le_mul_curvatureCotangent hκ ht htκ)
+
+/-- For `0 < r` with `√κ r ≤ π / 2`, the product of the radius and the model cotangent of curvature
+`κ` is at least `1 - √κ r`. For `κ ≤ 0`, where `√κ = 0`, this says that the product is at least
+one. -/
+theorem one_sub_sqrt_mul_le_mul_curvatureCotangent {κ r : ℝ} (hr : 0 < r)
+    (hmodel : √κ * r ≤ π / 2) : 1 - √κ * r ≤ r * curvatureCotangent κ r := by
+  rcases lt_or_ge κ 0 with hκ | hκ
+  · have hx : 0 < √(-κ) * r := mul_pos (Real.sqrt_pos.2 (neg_pos.2 hκ)) hr
+    rw [Real.sqrt_eq_zero_of_nonpos hκ.le, zero_mul, sub_zero, curvatureCotangent_of_neg hκ,
+      show r * (√(-κ) * (Real.cosh (√(-κ) * r) / Real.sinh (√(-κ) * r))) =
+        √(-κ) * r * Real.cosh (√(-κ) * r) / Real.sinh (√(-κ) * r) by ring,
+      one_le_div (Real.sinh_pos_iff.2 hx)]
+    exact (Real.sinh_lt_mul_cosh_of_pos hx).le
+  refine le_trans ?_ (one_sub_mul_sq_div_two_le_mul_curvatureCotangent hκ hr hmodel)
+  have hx : 0 ≤ √κ * r := by positivity
+  have hsq : κ * r ^ 2 = (√κ * r) ^ 2 := by rw [mul_pow, Real.sq_sqrt hκ]
+  rw [hsq]
+  nlinarith [hmodel.trans Real.pi_div_two_le_two]
 
 end TauCeti

@@ -22,6 +22,9 @@ The modulus of the exponential of a sum `∑ⱼ fⱼ` is compared with that of t
 second sum `∑ⱼ gⱼ` when the real parts of the terms are ordered except at one index, as in the
 minor-arc bounds for partition generating functions.
 
+The modulus of `exp z` is at least `exp (-‖z‖)`, the counterpart of Mathlib's upper bound
+`Complex.norm_exp_le_exp_norm`.
+
 For `‖ζ‖ ≤ 1` and `x > 0` the point `ζ exp (-x)` lies in the open unit disc. If `ζ` is a root of
 unity, this is the base of a q-series that tends radially to `ζ` as `x → 0⁺`. If `ζ ^ m = 1`, the
 `m`-th power of `ζ exp (-x / m)` is `exp (-x)`.
@@ -38,6 +41,12 @@ theorem exp_neg_mul_exp (z : ℂ) : exp (-z) * exp z = 1 := by
 /-- The complex exponential of the real logarithm of `x > 0` is `x`. -/
 theorem exp_ofReal_log {x : ℝ} (hx : 0 < x) : exp (Real.log x : ℂ) = x := by
   rw [← ofReal_exp, Real.exp_log hx]
+
+/-- The modulus of `exp z` is at least `exp (-‖z‖)`. See `Complex.norm_exp_le_exp_norm` for the
+upper bound. -/
+theorem exp_neg_norm_le_norm_exp (z : ℂ) : Real.exp (-‖z‖) ≤ ‖exp z‖ := by
+  rw [norm_exp]
+  exact Real.exp_le_exp.2 (neg_le_of_abs_le (abs_re_le_norm z))
 
 /-- If `∑ⱼ fⱼ = a` and `∑ⱼ gⱼ = b` with `Re fⱼ ≤ Re gⱼ` for every `j ≠ i`, then
 `‖exp a‖ ≤ ‖exp b‖ exp (Re fᵢ - Re gᵢ)`. -/

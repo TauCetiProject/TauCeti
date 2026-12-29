@@ -96,8 +96,8 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
   rw [isSheaf_iff_isSheaf_of_type]
   intro S R hR x hx
   obtain ⟨y, hy, unique⟩ := Types.existsUnique_glue_of_jointlySurjective
-    (F := F ⋙ Action.forget (Type u) G) (R := R) (M := X.V) (cover hR)
-    (fun f k t v h ↦ lift f k t v h)
+    (F := F ⋙ Action.forget (Type u) G) (R := R.arrows) (M := X.V) (cover hR)
+    (fun f k _ _ t v h ↦ lift f k t v h)
     (fun f hf t ↦ homPresheafObjEquiv F X _ (x f hf) t) (by
       intro T U f k hf hk p
       have := congr(homPresheafObjEquiv F X _
