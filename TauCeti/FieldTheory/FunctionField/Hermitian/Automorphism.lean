@@ -203,19 +203,6 @@ section Infinity
 variable {P : Place K F} (hP : P.ord x < 0)
 include hP
 
-/-- The functions `x ^ 4, y, x ^ 3, x, 1` are linearly independent over `K`: their orders at
-`P_∞` are `-12, -4, -9, -3, 0`. -/
-private theorem linearIndependent_five :
-    LinearIndependent K ![x ^ 4, y, x ^ 3, x, (1 : F)] := by
-  have hx : P.ord x = -3 := by simpa using h.ord_x_eq_of_ord_x_neg (by norm_num) hP
-  have hy : P.ord y = -4 := by
-    have := h.ord_y_eq_of_ord_x_neg (by norm_num) hP
-    push_cast at this
-    linarith
-  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
-  · fin_cases i <;> simp [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero]
-  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow]
-
 variable (hchar : (3 : K) = 0)
 include hchar
 
@@ -252,7 +239,7 @@ theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
       (algebraMap K F m ^ 3 + (algebraMap K F l * x) ^ 3) *
         (algebraMap K F m + algebraMap K F l * x) := by
     rw [pow_succ, add_pow_char]
-  have hcoef := Fintype.linearIndependent_iff.mp (h.linearIndependent_five hP)
+  have hcoef := Fintype.linearIndependent_iff.mp (h.linearIndependent_pow_four_y_pow_three_x_one hP)
     ![c ^ 3 - l ^ 4, c - c ^ 3, r ^ 3 - l ^ 3 * m, r - l * m ^ 3, t ^ 3 + t - m ^ 4] (by
       simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
@@ -336,14 +323,12 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
     ring
   have hxQ : 0 ≤ Q.ord x :=
     not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg (by norm_num)).unique hlt hP)
-  obtain ⟨a, hβ, ha, hα⟩ := h.exists_eq_neg_pow_three_of_four_le_ord hchar hxQ
-    (α := a₀ / c₀) (β := b₀ / c₀) (by
-      rw [hf, Q.ord_mul ((_root_.map_ne_zero _).mpr (inv_ne_zero hc₀)) z.ne_zero,
-        Place.ord_algebraMap, hzQ, zero_add])
+  have hord : Q.ord (y + algebraMap K F (b₀ / c₀) * x + algebraMap K F (a₀ / c₀)) = 4 := by
+    rw [hf, Q.ord_mul ((_root_.map_ne_zero _).mpr (inv_ne_zero hc₀)) z.ne_zero,
+      Place.ord_algebraMap, hzQ, zero_add]
+  obtain ⟨a, hβ, ha, hα⟩ := h.exists_eq_neg_pow_three_of_four_le_ord hchar hxQ hord.ge
   refine ⟨a, a₀ / c₀, ha, hα, ?_⟩
-  rw [sub_eq_add_neg, ← neg_mul, ← map_neg, ← hβ, hf,
-    Q.ord_mul ((_root_.map_ne_zero _).mpr (inv_ne_zero hc₀)) z.ne_zero, Place.ord_algebraMap, hzQ,
-    zero_add]
+  rwa [hβ, map_neg, neg_mul, ← sub_eq_add_neg] at hord
 
 /-- **The orbit of `P_∞` is finite**: an automorphism `σ` moves `P_∞` to a place `Q` with `4 Q`
 canonical, and such places are among the zeros of finitely many functions. -/

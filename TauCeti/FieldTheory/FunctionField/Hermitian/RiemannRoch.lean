@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.CanonicalDivisor
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.FieldTheory.FunctionField.Consequences.FirstPoleNumber
 import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
 
@@ -70,15 +71,21 @@ private theorem y_mem : y ∈ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoin
   (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
     ⟨by rw [h.ord_y hP], fun _ hQ ↦ h.ord_y_nonneg hP hQ⟩
 
+/-- The functions `x ^ 4, y, x ^ 3, x, 1` are linearly independent over `K`: their orders at
+`P_∞` are `-12, -4, -9, -3, 0`. -/
+theorem linearIndependent_pow_four_y_pow_three_x_one :
+    LinearIndependent K ![x ^ 4, y, x ^ 3, x, (1 : F)] := by
+  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
+  · fin_cases i <;> simp [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero]
+  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow, h.ord_x hP, h.ord_y hP]
+
 /-- The functions `1, x, y` are linearly independent over `K`: their orders at `P_∞` are
 `0, -3, -4`. -/
 private theorem linearIndependent_one_x_y : LinearIndependent K ![(1 : F), x, y] := by
-  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
-  · fin_cases i
-    · exact one_ne_zero
-    · exact h.transcendental_x.ne_zero
-    · exact h.transcendental_y.ne_zero
-  · fin_cases i <;> fin_cases j <;> simp_all [h.ord_x hP, h.ord_y hP]
+  convert (h.linearIndependent_pow_four_y_pow_three_x_one hP).comp
+    (![4, 3, 1] : Fin 3 → Fin 5) (by decide) using 1
+  ext i
+  fin_cases i <;> rfl
 
 private theorem span_le :
     Submodule.span K {1, x, y} ≤ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) := by
@@ -90,11 +97,9 @@ private theorem span_le :
     (by norm_num)), h34 (h.x_mem hP), h.y_mem hP⟩
 
 private theorem finrank_span : Module.finrank K (Submodule.span K {(1 : F), x, y}) = 3 := by
-  have := finrank_span_eq_card (h.linearIndependent_one_x_y hP)
-  rw [show Set.range ![(1 : F), x, y] = {1, x, y} by
-    ext; simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.mem_union,
-      Set.mem_singleton_iff, Set.mem_insert_iff]] at this
-  simpa using this
+  have hdim := finrank_span_eq_card (h.linearIndependent_one_x_y hP)
+  rw [Fin.range_fin_three] at hdim
+  exact hdim
 
 variable (hchar : (3 : K) = 0)
 include hchar
