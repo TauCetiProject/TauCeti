@@ -46,12 +46,13 @@ fact that filtered colimits of flat modules are flat.
 * `TauCeti.Algebra.IndEtale.exists_etale_forall_aeval_eq_zero`: finitely many polynomial
   equations satisfied by finitely many elements of an ind-étale algebra are already satisfied at
   an étale stage; `TauCeti.Algebra.IndEtale.exists_etale_aeval_eq_zero` is the case of one
-  equation.
+  equation, and `TauCeti.Algebra.IndEtale.exists_etale_algHom_apply_eq` lifts a single element.
 * `TauCeti.Algebra.IndEtale.flat`: an ind-étale algebra is flat (Stacks, Lemma 10.39.3 (05UU)).
 * `TauCeti.Algebra.IndEtale.isAlgebraic`: an ind-étale algebra over a domain is algebraic, as
   étale algebras are quasi-finite.
 * `TauCeti.Algebra.IndEtale.baseChange`: ind-étale algebras remain ind-étale after arbitrary
-  extension of scalars.
+  extension of scalars; `TauCeti.Algebra.IndEtale.tensorProduct_right` has the factors in the other
+  order.
 * `TauCeti.Algebra.IndEtale.of_isLocalization`: every localization is ind-étale, as the filtered
   colimit of the étale principal localizations at finite products of denominators.
 * `TauCeti.Algebra.IndEtale.iff_ind_etale`: `S` is ind-étale over `R` if and only if its
@@ -146,6 +147,14 @@ theorem exists_etale_aeval_eq_zero [IndEtale R S] {ι : Type*} [Finite ι] (x : 
     exists_etale_forall_aeval_eq_zero x (fun _ : Unit ↦ P) fun _ ↦ hP
   exact ⟨D, inferInstance, inferInstance, inferInstance, g, y, hy, hP ()⟩
 
+/-- Every element of an ind-étale `R`-algebra `S` is the image of an element of an étale
+`R`-algebra. -/
+theorem exists_etale_algHom_apply_eq [IndEtale R S] (x : S) :
+    ∃ (D : Type u) (_ : CommRing D) (_ : Algebra R D) (_ : Algebra.Etale R D) (g : D →ₐ[R] S)
+      (y : D), g y = x := by
+  obtain ⟨D, _, _, _, g, y, hy, -⟩ := exists_etale_aeval_eq_zero (R := R) ![x] 0 (map_zero _)
+  exact ⟨D, inferInstance, inferInstance, inferInstance, g, y 0, by simpa using congrFun hy 0⟩
+
 /-- An ind-étale algebra is flat: it is a filtered colimit of étale, hence flat, modules. -/
 instance flat [IndEtale R S] : Module.Flat R S := by
   obtain ⟨J, _, _, pres, hD⟩ := IndEtale.ind_etale (R := R) (S := S)
@@ -164,10 +173,8 @@ a domain `R` comes from an étale `R`-algebra, which is quasi-finite and hence a
 (`Algebra.QuasiFinite.isAlgebraic`). -/
 instance isAlgebraic [IsDomain R] [IndEtale R S] : _root_.Algebra.IsAlgebraic R S where
   isAlgebraic x := by
-    obtain ⟨D, _, _, _, g, y, hy, -⟩ := exists_etale_aeval_eq_zero (R := R) ![x] 0 (map_zero _)
-    have hx : g (y 0) = x := by simpa using congrFun hy 0
-    rw [← hx]
-    exact (_root_.Algebra.IsAlgebraic.isAlgebraic (y 0)).algHom g
+    obtain ⟨D, _, _, _, g, y, rfl⟩ := exists_etale_algHom_apply_eq (R := R) x
+    exact (_root_.Algebra.IsAlgebraic.isAlgebraic y).algHom g
 
 /-- Ind-étale algebras are stable under arbitrary base change: tensoring a filtered étale
 presentation with the new base preserves both the colimit and étaleness of its stages. -/
@@ -182,6 +189,13 @@ instance baseChange (T : Type u) [CommRing T] [Algebra R T] [IndEtale R S] :
     have := hD j
     exact inferInstanceAs (Algebra.Etale T (T ⊗[R] pres.diag.obj j))
   exact of_isColimit h (isColimitOfPreserves F pres.isColimit) AlgEquiv.refl
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- Base change of ind-étale algebras with the factors in the other order: if `S` is ind-étale over
+`R`, then `S ⊗[R] T` is ind-étale over its right factor `T`. -/
+theorem tensorProduct_right (T : Type u) [CommRing T] [Algebra R T] [IndEtale R S] :
+    IndEtale T (S ⊗[R] T) :=
+  .of_equiv (Algebra.TensorProduct.commRight R T S)
 
 /-- Every localization is ind-étale: invert finite sets of denominators first and take their
 filtered colimit. The submonoid may contain zero, and the base ring need not be Noetherian. -/
