@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.RingTheory.IntegralClosure.Map
-import TauCeti.RingTheory.Ideal.PrimesOver.Transport
+import TauCeti.NumberTheory.NumberField.AlgEquiv
 
 /-!
 # Transporting ideals of a ring of integers along an isomorphism of fields
@@ -24,9 +24,8 @@ of `𝓞 A` under an ideal of `𝓞 K` is carried to the ideal of `𝓞 B` under
 
 ## Main results
 
-* `NumberField.RingOfIntegers.algebraMap_comp_mapRingHom`,
-  `NumberField.RingOfIntegers.mapRingHom_injective`: compatibility with the ambient field
-  inclusions and injectivity of `mapRingHom`.
+* `NumberField.RingOfIntegers.algebraMap_comp_mapRingHom`: compatibility of `mapRingHom` with the
+  ambient field inclusions.
 * `NumberField.RingOfIntegers.mapAlgHom_apply`, `NumberField.RingOfIntegers.mapAlgHom_injective`:
   evaluation and injectivity of `mapAlgHom`.
 * `NumberField.RingOfIntegers.mapAlgEquiv_apply`,
@@ -65,11 +64,6 @@ theorem algebraMap_comp_mapRingHom (f : K →+* L) :
   ext x
   simp only [RingHom.comp_apply, ← coe_eq_algebraMap, mapRingHom_apply]
 
-/-- Restricting a homomorphism of fields to rings of integers yields an injective map. -/
-theorem mapRingHom_injective (f : K →+* L) : Function.Injective (mapRingHom f) :=
-  fun _ _ h ↦ RingOfIntegers.ext <| f.injective <| by
-    simpa only [RingOfIntegers.ext_iff, mapRingHom_apply] using h
-
 /-- Restricting an algebra homomorphism `f : K →ₐ[k] L` to rings of integers acts as `f` on
 underlying field elements. -/
 @[simp]
@@ -81,9 +75,9 @@ theorem mapAlgHom_apply {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
 /-- Restricting an algebra homomorphism of fields to rings of integers yields an injective map. -/
 theorem mapAlgHom_injective {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
     [FunLike F K L] [AlgHomClass F k K L] (f : F) :
-    Function.Injective (mapAlgHom f) :=
-  fun _ _ h ↦ mapRingHom_injective (f : K →+* L) <| RingOfIntegers.ext <| by
-    simpa only [RingOfIntegers.ext_iff, mapAlgHom_apply, mapRingHom_apply, RingHom.coe_coe] using h
+    Function.Injective (mapAlgHom f) := by
+  let _ := (f : K →+* L).toAlgebra
+  exact RingOfIntegers.algebraMap.injective K L
 
 /-- Restricting an algebra equivalence `e : K ≃ₐ[k] L` to rings of integers acts as `e` on
 underlying field elements. -/
@@ -158,9 +152,7 @@ theorem ringEquivOfRingEquiv_mapRingEquiv [IsFractionRing (𝓞 K) K] [IsFractio
 isomorphism `e : K ≃+* L` carrying `A` onto `B`. -/
 def subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
     (h : A.map (e : K →+* L) = B) : 𝓞 A ≃+* 𝓞 B :=
-  mapRingEquiv <| e.restrict A B fun x ↦ by
-    rw [← h, Subfield.mem_map]
-    exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy⟩
+  mapRingEquiv <| e.restrict A B fun x ↦ by simp [← h, Subfield.mem_map]
 
 /-- `subfieldMapRingEquiv e h` acts as `e` on underlying field elements. -/
 @[simp]
@@ -176,12 +168,10 @@ theorem algebraMap_subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Su
     (h : A.map (e : K →+* L) = B) (x : 𝓞 A) :
     algebraMap (𝓞 B) (𝓞 L) (subfieldMapRingEquiv e h x) =
       mapRingEquiv e (algebraMap (𝓞 A) (𝓞 K) x) :=
-  RingOfIntegers.ext <| by
-    rw [coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply (𝓞 B) (𝓞 L) L,
-      IsScalarTower.algebraMap_apply (𝓞 B) B L, mapRingEquiv_apply, coe_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply (𝓞 A) (𝓞 K) K,
-      IsScalarTower.algebraMap_apply (𝓞 A) A K, ← coe_eq_algebraMap, ← coe_eq_algebraMap]
-    exact subfieldMapRingEquiv_apply e h x
+  let hAB : ∀ y, y ∈ A ↔ e y ∈ B := fun y ↦ by simp [← h, Subfield.mem_map]
+  RingHom.congr_fun
+    (RingEquiv.algebraMap_comp_mapRingEquiv (e.restrict A B hAB) e
+      fun a ↦ (RingEquiv.restrict_apply_coe e A B hAB a).symm) x
 
 /-- The inverse of `subfieldMapRingEquiv e h` is the same construction for `e.symm`. -/
 theorem subfieldMapRingEquiv_symm (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
@@ -223,10 +213,11 @@ image of an ideal `P` of `𝓞 K` is the image of the ideal of `𝓞 A` under `P
 theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
     (h : A.map (e : K →+* L) = B) (P : Ideal (𝓞 K)) :
     (P.map (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)).under (𝓞 B) =
-      (P.under (𝓞 A)).map (RingOfIntegers.subfieldMapRingEquiv e h : 𝓞 A →+* 𝓞 B) :=
-  ((P.liesOver_map_ringEquiv_iff _ _ _
-    (RingHom.ext fun x ↦ RingOfIntegers.algebraMap_subfieldMapRingEquiv e h x)).mpr
-    (Ideal.over_under P)).over.symm
+      (P.under (𝓞 A)).map (RingOfIntegers.subfieldMapRingEquiv e h : 𝓞 A →+* 𝓞 B) := by
+  rw [← Ideal.comap_symm]
+  have hAB : ∀ y, y ∈ A ↔ e y ∈ B := fun y ↦ by simp [← h, Subfield.mem_map]
+  exact RingEquiv.under_comap_mapRingEquiv_symm (e.restrict A B hAB) e
+    (fun a ↦ (RingEquiv.restrict_apply_coe e A B hAB a).symm) P
 
 end Ideal
 
