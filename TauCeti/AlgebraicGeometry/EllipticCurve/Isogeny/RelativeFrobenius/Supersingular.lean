@@ -309,11 +309,6 @@ theorem natCard_torsionBy_lt [DecidableEq K] {n : ℤ} (hn : n ≠ 0) (hnK : (n 
   have hk : k ≠ 0 := right_ne_zero_of_mul hn
   have := W.finite_torsionBy (mod_cast hp.ne_zero : (p : ℤ) ≠ 0)
   have := W.finite_torsionBy hk
-  -- the `k`-torsion has at most `deg [k] = k²` points
-  have hk' : Nat.card (AddSubgroup.torsionBy W.toAffine.Point k) ≤ k.natAbs ^ 2 := by
-    have h := (mulByIntIsogenyOfNeZero W.toAffine hk).card_ker_le_degree
-    rwa [ker_mulByIntIsogeny_eq_torsionBy, Affine.baseChange_self,
-      degree_mulByIntIsogenyOfNeZero] at h
   -- multiplication by `k` maps the `p k`-torsion to the `p`-torsion, with kernel the `k`-torsion
   let φ := (zsmulAddGroupHom k).comp
     (AddSubgroup.torsionBy W.toAffine.Point ((p : ℤ) * k)).subtype
@@ -332,7 +327,8 @@ theorem natCard_torsionBy_lt [DecidableEq K] {n : ℤ} (hn : n ≠ 0) (hnK : (n 
   calc Nat.card (AddSubgroup.torsionBy W.toAffine.Point ((p : ℤ) * k))
       ≤ k.natAbs ^ 2 * p := by
         rw [← hcard]
-        exact Nat.mul_le_mul (hker.trans hk') (hrange.trans (by simpa using hp'))
+        exact Nat.mul_le_mul (hker.trans (W.natCard_torsionBy_le_natAbs_sq hk))
+          (hrange.trans (by simpa using hp'))
     _ < (p * k.natAbs) ^ 2 := by
         have h1 := hp.two_le
         have h2 : 0 < k.natAbs := Int.natAbs_pos.2 hk

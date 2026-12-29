@@ -52,6 +52,8 @@ skew-adjoint everywhere without changing that value.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.flat`: the flat map `v ↦ σ(v, ·)` at a point.
+* `TauCeti.SmoothTwoForm.Tames.flat_toEndomorphism_apply_neg`: if `σ` tames `J`, then `σ(J u, u)` is
+  negative for `u ≠ 0`.
 * `TauCeti.SmoothTwoForm.interior_apply_eq_ofSubsingleton_flat`: the interior product `ι_X σ` is
   the flat map applied to `X`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.interior_injective`: for a nondegenerate form,
@@ -130,6 +132,13 @@ theorem flat_apply (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
 theorem flat_apply_swap (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
     σ.flat x v w = -σ.flat x w v := by
   simpa only [flat_apply] using SmoothBundleForm.eval₂_swap σ x v w
+
+/-- If `σ` tames `J`, then `σ(J u, u)` is negative for `u ≠ 0`. -/
+theorem Tames.flat_toEndomorphism_apply_neg {σ : SmoothTwoForm I M}
+    {J : SmoothAlmostComplexStructure I M} (h : σ.Tames J) {x : M} {u : TangentSpace I x}
+    (hu : u ≠ 0) : σ.flat x (J.toEndomorphism x u) u < 0 := by
+  rw [σ.flat_apply_swap, neg_lt_zero, σ.flat_apply]
+  exact tames_iff.mp h x u hu
 
 /-- The interior product `ι_X σ` at a point is the flat map applied to `X`, read as a one-form. -/
 theorem interior_apply_eq_ofSubsingleton_flat (σ : SmoothTwoForm I M)

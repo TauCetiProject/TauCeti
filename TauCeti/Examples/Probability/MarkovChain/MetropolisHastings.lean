@@ -57,13 +57,21 @@ theorem barkerAcceptance_def (π : Bool → ℝ) (q : Matrix Bool Bool ℝ) (x y
 /-- The law with masses `1/3` at `false` and `2/3` at `true`. -/
 def law : Measure Bool := twoStateEquilibrium 1 half
 
-instance : IsProbabilityMeasure law := by unfold law; infer_instance
+/-- The law is the equilibrium of the Metropolis–Hastings chain, with probabilities `1` and
+`1/2`. -/
+theorem law_def : law = twoStateEquilibrium 1 half := (rfl)
 
+instance : IsProbabilityMeasure law := by rw [law_def]; infer_instance
+
+/-- The mass of `false` is `1/3`. -/
+@[simp]
 theorem law_real_false : law.real {false} = 1 / 3 := by
-  rw [law, twoStateEquilibrium_real_false, coe_half]; norm_num
+  rw [law_def, twoStateEquilibrium_real_false, coe_half]; norm_num
 
+/-- The mass of `true` is `2/3`. -/
+@[simp]
 theorem law_real_true : law.real {true} = 2 / 3 := by
-  rw [law, twoStateEquilibrium_real_true, coe_half]; norm_num
+  rw [law_def, twoStateEquilibrium_real_true, coe_half]; norm_num
 
 /-- The law `law` is also the equilibrium of the chain with probabilities `2/3` and `1/3`. -/
 theorem law_eq : law = twoStateEquilibrium (σ third) third := by
@@ -76,8 +84,8 @@ theorem law_eq : law = twoStateEquilibrium (σ third) third := by
 theorem metropolisHastingsKernel_law :
     metropolisHastingsKernel (fun x ↦ law.real {x}) (move 1) = twoStateChain 1 half := by
   apply acceptRejectKernel_eq_twoStateChain
-  · simp [metropolisAcceptance_def, move_apply, law_real_false, law_real_true]
-  · simp [metropolisAcceptance_def, move_apply, law_real_false, law_real_true, coe_half]
+  · simp [metropolisAcceptance_def, move_apply]
+  · simp [metropolisAcceptance_def, move_apply, coe_half]
     norm_num
 
 /-- With Barker's acceptance the chain moves with probabilities `2/3` and `1/3`. -/
@@ -85,13 +93,13 @@ theorem acceptRejectKernel_barkerAcceptance_law :
     acceptRejectKernel (move 1) (barkerAcceptance (fun x ↦ law.real {x}) (move 1)) =
       twoStateChain (σ third) third := by
   apply acceptRejectKernel_eq_twoStateChain <;>
-    simp [barkerAcceptance_def, move_apply, law_real_false, law_real_true, coe_third] <;>
+    simp [barkerAcceptance_def, move_apply, coe_third] <;>
     norm_num
 
 -- For the indicator of `false`, the Metropolis–Hastings chain has asymptotic variance `2/27`.
 example : (metropolisHastingsKernel (fun x ↦ law.real {x}) (move 1)).asymptoticVariance law
     (fun x ↦ bif x then 0 else 1) = 2 / 27 := by
-  rw [metropolisHastingsKernel_law, law, twoStateChain_asymptoticVariance, coe_half]
+  rw [metropolisHastingsKernel_law, law_def, twoStateChain_asymptoticVariance, coe_half]
   norm_num
 
 -- With Barker's acceptance it is `2/9`.
@@ -111,9 +119,9 @@ example (f : Bool → ℝ) :
   · intro x y; cases x <;> cases y <;> simp [move_apply]
   · intro x; cases x <;> simp [move_apply]
   · intro x y; cases x <;> cases y <;>
-      simp [barkerAcceptance_def, move_apply, law_real_false, law_real_true] <;> norm_num
+      simp [barkerAcceptance_def, move_apply] <;> norm_num
   · intro x y; cases x <;> cases y <;>
-      simp [barkerAcceptance_def, move_apply, law_real_false, law_real_true] <;> norm_num
+      simp [barkerAcceptance_def, move_apply] <;> norm_num
   · rw [acceptRejectKernel_barkerAcceptance_law, law_eq]
     exact twoStateChain_isReversible_twoStateEquilibrium _ _
   · rw [acceptRejectKernel_barkerAcceptance_law, law_eq,
@@ -150,12 +158,12 @@ example : (Kernel.id : Kernel Bool Bool).IsReversible (twoStateEquilibrium 1 1) 
     simp [Kernel.id_apply, move_apply, hxy, measureReal_def]
   · have hsing : ¬IsUnit (1 - (Kernel.id : Kernel Bool Bool).transitionMatrix +
         (twoStateEquilibrium 1 1).stationaryMatrix) := by
-      rw [Matrix.isUnit_iff_isUnit_det, ← Matrix.det_reindex_self finTwoEquiv.symm,
-        Matrix.det_fin_two]
-      simp [finTwoEquiv]
-      ring
+      -- The matrix is `Π`, whose two rows agree.
+      rw [Kernel.transitionMatrix_id, sub_self, zero_add, Matrix.isUnit_iff_isUnit_det,
+        Matrix.det_zero_of_row_eq (by decide : false ≠ true) (by ext; simp)]
+      exact not_isUnit_zero
     rw [Kernel.asymptoticVariance_def, Kernel.fundamentalMatrix_mulVec_of_not_isUnit hsing,
-      TauCeti.variance_fintype]
+      Measure.variance_bool]
     simp [integral_fintype Integrable.of_finite]
     norm_num
   · have := metropolisHastingsKernel_uniform 1

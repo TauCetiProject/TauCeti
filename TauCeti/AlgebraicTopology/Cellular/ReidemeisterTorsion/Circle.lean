@@ -191,7 +191,7 @@ variable (R : Type) [CommRing R]
 /-- **The equivariant incidence numbers of the lifted circle.** The coefficient of `g` in the entry
 of the differential of the based cellular complex of `ℝ → AddCircle P` over `R[G]` is the
 incidence number of the lifted `0`-cell `g • s 0 i` in the lifted `1`-cell `s 1 j`: `1` if the
-endpoint at `-1` of `s 1 j` is the point of `g • s 0 i`, minus `1` if the endpoint at `1` is. -/
+endpoint at `1` of `s 1 j` is the point of `g • s 0 i`, minus `1` if the endpoint at `-1` is. -/
 private theorem coeff_toMatrix_d_addCircle
     (s : letI := addCircleCWComplex P
       letI := cwComplexPreimage univ hG.isCoveringMap
@@ -205,9 +205,9 @@ private theorem coeff_toMatrix_d_addCircle
     (LinearMap.toMatrix (cellularChainComplexGroupRingBasis univ hG R s hs e 1)
         (cellularChainComplexGroupRingBasis univ hG R s hs e 0)
         ((cellularChainComplexGroupRing univ hG R).d 1 0).hom r q).coeff g =
-      (if map 1 (s 1 ((e 1).symm q)) (fun _ ↦ -1) = g • map 0 (s 0 ((e 0).symm r)) ![] then 1
+      (if map 1 (s 1 ((e 1).symm q)) (fun _ ↦ 1) = g • map 0 (s 0 ((e 0).symm r)) ![] then 1
         else 0) -
-      if map 1 (s 1 ((e 1).symm q)) (fun _ ↦ 1) = g • map 0 (s 0 ((e 0).symm r)) ![] then 1
+      if map 1 (s 1 ((e 1).symm q)) (fun _ ↦ -1) = g • map 0 (s 0 ((e 0).symm r)) ![] then 1
         else 0 := by
   let := addCircleCWComplex P
   let := cwComplexPreimage univ hG.isCoveringMap
@@ -258,7 +258,7 @@ private theorem exists_toMatrix_d_addCircle_eq
   have hentry (r q) : LinearMap.toMatrix (cellularChainComplexGroupRingBasis univ hG R s hs e 1)
       (cellularChainComplexGroupRingBasis univ hG R s hs e 0)
       ((cellularChainComplexGroupRing univ hG R).d 1 0).hom r q =
-        MonoidAlgebra.single ga 1 - MonoidAlgebra.single gb 1 := by
+        MonoidAlgebra.single gb 1 - MonoidAlgebra.single ga 1 := by
     refine MonoidAlgebra.coeff_injective (Finsupp.ext fun g ↦ ?_)
     rw [coeff_toMatrix_d_addCircle, Subsingleton.elim ((e 0).symm r) i₀,
       Subsingleton.elim ((e 1).symm q) i₁]
@@ -274,14 +274,14 @@ private theorem exists_toMatrix_d_addCircle_eq
   rcases hab with hab | hab
   · have hg : ga = gb * .ofAdd ⟨P, AddSubgroup.mem_zmultiples P⟩ :=
       hmul _ _ (sub_mem ha hx₀) (sub_mem hb hx₀) hab
-    refine ⟨gb, -1, .inr rfl, fun r q ↦ ?_⟩
+    refine ⟨gb, 1, .inl rfl, fun r q ↦ ?_⟩
+    rw [hentry, hg, mul_sub, mul_one, MonoidAlgebra.single_mul_single, mul_one]
+  · have hg : gb = ga * .ofAdd ⟨P, AddSubgroup.mem_zmultiples P⟩ :=
+      hmul _ _ (sub_mem hb hx₀) (sub_mem ha hx₀) (by rw [← neg_sub, hab, neg_neg])
+    refine ⟨ga, -1, .inr rfl, fun r q ↦ ?_⟩
     rw [hentry, hg, mul_sub, mul_one, MonoidAlgebra.single_mul_single, neg_one_mul,
       MonoidAlgebra.single_neg, MonoidAlgebra.single_neg]
     abel
-  · have hg : gb = ga * .ofAdd ⟨P, AddSubgroup.mem_zmultiples P⟩ :=
-      hmul _ _ (sub_mem hb hx₀) (sub_mem ha hx₀) (by rw [← neg_sub, hab, neg_neg])
-    refine ⟨ga, 1, .inl rfl, fun r q ↦ ?_⟩
-    rw [hentry, hg, mul_sub, mul_one, MonoidAlgebra.single_mul_single, mul_one]
 
 /-! ### The torsion -/
 

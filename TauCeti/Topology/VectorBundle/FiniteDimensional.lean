@@ -12,6 +12,9 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Finite-rank vector bundles: products of fibres and maps between fibres
 
+A fibre of a vector bundle is finite-dimensional if and only if the model fibre is
+(`VectorBundle.finiteDimensional_iff`).
+
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
 (`VectorBundle.finiteDimensional_pi`), of dimension `Nat.card ι * finrank R F`
@@ -40,9 +43,16 @@ variable (R : Type*) {B : Type*} (F : Type*) (E : B → Type*)
   [NormedAddCommGroup F] [NormedSpace R F]
   [(x : B) → TopologicalSpace (E x)] [FiberBundle F E]
   [(x : B) → AddCommGroup (E x)] [(x : B) → Module R (E x)] [VectorBundle R F E]
-  [FiniteDimensional R F]
 
 include F
+
+/-- A fibre of a vector bundle is finite-dimensional if and only if the model fibre is. -/
+protected theorem finiteDimensional_iff (b : B) :
+    FiniteDimensional R (E b) ↔ FiniteDimensional R F :=
+  ⟨fun _ ↦ (continuousLinearEquivAt R F E b).toLinearEquiv.finiteDimensional,
+    fun _ ↦ VectorBundle.finiteDimensional R F E b⟩
+
+variable [FiniteDimensional R F]
 
 /-- The product of the fibres of a finite-rank vector bundle at finitely many points is
 finite-dimensional. -/
