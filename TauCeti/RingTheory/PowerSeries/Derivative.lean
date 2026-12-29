@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.Derivation.Adjoin
 
 /-!
 # Derivative identities for power series
@@ -754,17 +755,16 @@ theorem derivative_mem_saturation_span_adjoin {M : Submonoid (Polynomial R)} {s 
       ((Submodule.span (Algebra.adjoin (Polynomial R) s) t).restrictScalars (Polynomial R)) := by
   set B := Algebra.adjoin (Polynomial R) s
   set N := Submodule.span B t
-  -- `B` is stable under `c • d⁄dX`, by the Leibniz rule.
-  have hB {a : A⟦X⟧} (ha : a ∈ B) : c • d⁄dX a ∈ B := by
-    induction ha using Algebra.adjoin_induction with
-    | mem a ha => exact hs a ha
-    | algebraMap q =>
+  -- `B` is stable under `c • d⁄dX`, which can be checked on generators over `R`.
+  have hB : Set.MapsTo (c • (d⁄dX : Derivation A A⟦X⟧ A⟦X⟧).restrictScalars R) B B := by
+    have hBR := Algebra.adjoin_eq_adjoin_union R Set.univ s
+      (Algebra.adjoin_univ R (Polynomial R))
+    rw [← Subalgebra.coe_restrictScalars R, hBR, Derivation.mapsTo_adjoin_iff, ← hBR]
+    rintro _ (⟨q, -, rfl⟩ | hg)
+    · change c • d⁄dX _ ∈ B
       rw [derivative_algebraMap_polynomial]
       exact B.smul_mem (B.algebraMap_mem _) c
-    | add a b _ _ ha hb => rw [map_add, smul_add]; exact B.add_mem ha hb
-    | mul a b ha hb ha' hb' =>
-      rw [Derivation.leibniz, smul_add, smul_eq_mul, smul_eq_mul, ← mul_smul_comm, ← mul_smul_comm]
-      exact B.add_mem (B.mul_mem ha hb') (B.mul_mem hb ha')
+    · exact hs _ hg
   induction hy using Submodule.span_induction with
   | mem y hy => exact ht y hy
   | zero => rw [map_zero]; exact Submodule.zero_mem _
