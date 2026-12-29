@@ -179,6 +179,18 @@ variable {A} in
 theorem mem_complement {x : d → K} : x ∈ A.complement ↔ ∀ i, A.normal i ⬝ᵥ x ≠ A.offset i :=
   Iff.rfl
 
+/-- The complement of `A` consists of the points of the complement of the deletion `A ∖ i₀` that do
+not lie on the hyperplane indexed by `i₀`. -/
+theorem complement_eq_complement_delete_inter (i₀ : ι) :
+    A.complement = (A.delete i₀).complement ∩ (A.hyperplane i₀)ᶜ := by
+  ext x
+  simp only [mem_complement, delete_normal, delete_offset, Subtype.forall, Set.mem_inter_iff,
+    Set.mem_compl_iff, mem_hyperplane]
+  exact ⟨fun h ↦ ⟨fun i _ ↦ h i, h i₀⟩, fun h i ↦ by
+    by_cases hi : i = i₀
+    · exact hi ▸ h.2
+    · exact h.1 i hi⟩
+
 /-- The intersection poset `L(A)`: the nonempty flats of `A`, ordered by reverse inclusion, so that
 the whole space is its least element. -/
 def IntersectionPoset : Set (Set (d → K))ᵒᵈ :=

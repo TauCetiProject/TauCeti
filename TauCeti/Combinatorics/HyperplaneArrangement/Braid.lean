@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Combinatorics.HyperplaneArrangement.Regions
+public import TauCeti.Combinatorics.Matroid.Linear.CompleteGraph
 import Mathlib.Data.Finite.Perm
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
@@ -56,48 +57,53 @@ open Finset OrderDual Polynomial
 
 namespace TauCeti.Arrangement
 
-/-- The braid arrangement in `Fin n → K`: the hyperplanes `x i = x j` for `i < j`. -/
+/-- The braid arrangement in `Fin n → K`: the hyperplanes `x i = x j` for `i < j`, with normal
+vectors `e_i - e_j`. -/
 def braidArrangement (K : Type*) [Ring K] [Nontrivial K] (n : ℕ) :
     Arrangement K {p : Fin n × Fin n // p.fst < p.snd} (Fin n) where
-  normal p := Pi.single p.val.fst 1 - Pi.single p.val.snd 1
+  normal := completeGraphVector K (Fin n)
   offset _ := 0
   normal_ne_zero p h := by
     have := congrFun h p.val.fst
-    simp [p.property.ne] at this
+    simp [completeGraphVector_def, p.property.ne] at this
 
 section Ring
 
 variable {K : Type*} [Ring K] [Nontrivial K] {n : ℕ}
 
 @[simp]
-theorem normal_braidArrangement (p : {p : Fin n × Fin n // p.fst < p.snd}) :
-    (braidArrangement K n).normal p = Pi.single p.val.fst 1 - Pi.single p.val.snd 1 :=
+theorem braidArrangement_normal :
+    (braidArrangement K n).normal = completeGraphVector K (Fin n) :=
   (rfl)
 
 @[simp]
-theorem offset_braidArrangement (p : {p : Fin n × Fin n // p.fst < p.snd}) :
+theorem braidArrangement_offset (p : {p : Fin n × Fin n // p.fst < p.snd}) :
     (braidArrangement K n).offset p = 0 :=
   (rfl)
 
 /-- The hyperplane indexed by `i < j` is `x i = x j`. -/
+@[simp high]
 theorem mem_hyperplane_braidArrangement_iff {p : {p : Fin n × Fin n // p.fst < p.snd}}
     {x : Fin n → K} :
     x ∈ (braidArrangement K n).hyperplane p ↔ x p.val.fst = x p.val.snd := by
-  simp [sub_dotProduct, sub_eq_zero]
+  simp [completeGraphVector_def, sub_dotProduct, sub_eq_zero]
 
 /-- The points on no hyperplane of the braid arrangement are the tuples with distinct
 coordinates. -/
+@[simp high]
 theorem mem_complement_braidArrangement_iff {x : Fin n → K} :
     x ∈ (braidArrangement K n).complement ↔ Function.Injective x := by
-  simp only [mem_complement, normal_braidArrangement, offset_braidArrangement,
-    sub_dotProduct, single_one_dotProduct, sub_ne_zero, Subtype.forall, Prod.forall]
+  simp only [mem_complement, braidArrangement_normal, braidArrangement_offset,
+    completeGraphVector_def, sub_dotProduct, single_one_dotProduct, sub_ne_zero, Subtype.forall,
+    Prod.forall]
   exact ⟨fun h ↦ Function.Injective.of_lt_imp_ne h, fun h i j hij ↦ h.ne hij.ne⟩
 
 /-- The flat of a set of pairs consists of the tuples whose coordinates agree on each pair. -/
+@[simp high]
 theorem mem_flat_braidArrangement_iff {B : Finset {p : Fin n × Fin n // p.fst < p.snd}}
     {x : Fin n → K} :
     x ∈ (braidArrangement K n).flat B ↔ ∀ p ∈ B, x p.val.fst = x p.val.snd := by
-  simp [sub_dotProduct, sub_eq_zero]
+  simp [completeGraphVector_def, sub_dotProduct, sub_eq_zero]
 
 /-- The tuples that are constant on the classes of `r` form the flat of the pairs related by
 `r`. -/
@@ -217,8 +223,8 @@ theorem mem_connectedComponentIn_complement_braidArrangement_iff {x y : Fin n �
     y ∈ connectedComponentIn (braidArrangement ℝ n).complement x ↔
       ∀ i j, x i < x j → y i < y j := by
   rw [mem_connectedComponentIn_complement_iff (mem_complement_braidArrangement_iff.2 hx)]
-  simp only [normal_braidArrangement, offset_braidArrangement, sub_dotProduct,
-    single_one_dotProduct, sub_zero, Subtype.forall, Prod.forall]
+  simp only [braidArrangement_normal, braidArrangement_offset, completeGraphVector_def,
+    sub_dotProduct, single_one_dotProduct, sub_zero, Subtype.forall, Prod.forall]
   constructor
   · intro h i j hij
     rcases lt_or_gt_of_ne (hx.ne_iff.1 hij.ne) with hlt | hlt
