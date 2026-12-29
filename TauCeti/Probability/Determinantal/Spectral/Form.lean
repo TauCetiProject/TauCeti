@@ -9,7 +9,11 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Probability.Determinantal.Kernel.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Spectral forms of kernels on windows
@@ -33,6 +37,10 @@ spectral kernels on which the moment theory of determinantal point processes res
   positive semidefinite rank-one matrices (`TauCeti.SpectralForm.posSemidef_submatrix`), so on a
   σ-compact R₁ space with opens-measurable σ-algebra and σ-finite `μ` the kernel matrices are
   positive semidefinite at almost every tuple of points (`TauCeti.IsSpectralKernel.isAEPSDKernel`).
+
+The squared L² norm of a row is `∑ₖ λₖ² ‖φₖ(x)‖²`
+(`TauCeti.SpectralForm.setIntegral_norm_apply_sq`). Integrating over the window gives the
+Hilbert–Schmidt identity `TauCeti.SpectralForm.setIntegral_setIntegral_norm_sq`.
 
 The rank-one kernels `φ(x) conj (φ(y))` of measurable `φ`, square-integrable on bounded windows,
 are spectral kernels (`TauCeti.isSpectralKernel_mul_conj`).
@@ -110,16 +118,20 @@ theorem ofReal_re_apply_self {x : S} (hx : x ∈ F.carrier) :
     ((RCLike.re (K x x) : ℝ) : 𝕜) = K x x :=
   ((RCLike.hasSum_ofReal 𝕜).2 (F.hasSum_re_apply_self hx)).unique (F.hasSum_apply_self hx)
 
+/-- An eigenfunction with nonzero eigenvalue has unit norm in `L²(μ|W)`, in real form. -/
+theorem setIntegral_norm_eigenfunction_sq {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
+    ∫ x in W, ‖F.eigenfunction k x‖ ^ 2 ∂μ = 1 := by
+  have h := F.orthonormal k k hk hk
+  simp only [ite_true, integral_conj_mul_self] at h
+  exact_mod_cast h
+
 /-- An eigenfunction with nonzero eigenvalue has unit norm in `L²(μ|W)`. -/
 theorem lintegral_enorm_eigenfunction_sq {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     ∫⁻ x in W, ‖F.eigenfunction k x‖ₑ ^ 2 ∂μ = 1 := by
-  have h := F.orthonormal k k hk hk
-  simp only [ite_true, integral_conj_mul_self] at h
-  have hint : ∫ x in W, ‖F.eigenfunction k x‖ ^ 2 ∂μ = 1 := by exact_mod_cast h
   have hi : Integrable (fun x ↦ ‖F.eigenfunction k x‖ ^ 2) (μ.restrict W) :=
     (memLp_two_iff_integrable_sq_norm (F.measurable_eigenfunction k).aestronglyMeasurable).1
       (F.memLp_eigenfunction k)
-  rw [← ENNReal.ofReal_one, ← hint,
+  rw [← ENNReal.ofReal_one, ← F.setIntegral_norm_eigenfunction_sq hk,
     ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ ↦ by positivity)]
   simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
@@ -166,6 +178,149 @@ theorem posSemidef_submatrix {ι : Type*} (x : ι → S) (hx : ∀ i, x i ∈ F.
         using F.hasSum _ (hx i) _ (hx j)
   exact PosSemidef.of_hasSum h fun k ↦
     (posSemidef_vecMulVec_self_star _).smul (F.eigenvalue_nonneg k)
+
+/-- On the carrier the diagonal has nonnegative real part. -/
+theorem re_apply_self_nonneg {x : S} (hx : x ∈ F.carrier) : 0 ≤ RCLike.re (K x x) :=
+  (F.hasSum_re_apply_self hx).nonneg fun k ↦ mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)
+
+/-- **The Cauchy–Schwarz bound for partial sums of a spectral form**: at points of the carrier,
+every partial sum of the expansion of `K x y` has norm at most `√(re K x x) √(re K y y)`. -/
+theorem norm_sum_le_sqrt_mul_sqrt (s : Finset ℕ) {x y : S} (hx : x ∈ F.carrier)
+    (hy : y ∈ F.carrier) :
+    ‖∑ k ∈ s, (F.eigenvalue k : 𝕜) * F.eigenfunction k x * conj (F.eigenfunction k y)‖ ≤
+      √(RCLike.re (K x x)) * √(RCLike.re (K y y)) := by
+  have hnn (z : S) (k : ℕ) : 0 ≤ F.eigenvalue k * ‖F.eigenfunction k z‖ ^ 2 :=
+    mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)
+  calc _ ≤ ∑ k ∈ s, √(F.eigenvalue k * ‖F.eigenfunction k x‖ ^ 2) *
+        √(F.eigenvalue k * ‖F.eigenfunction k y‖ ^ 2) := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ le_of_eq ?_)
+        simp only [norm_mul, RCLike.norm_conj, RCLike.norm_ofReal,
+          abs_of_nonneg (F.eigenvalue_nonneg k), Real.sqrt_mul (F.eigenvalue_nonneg k),
+          Real.sqrt_sq (norm_nonneg _)]
+        rw [mul_mul_mul_comm, Real.mul_self_sqrt (F.eigenvalue_nonneg k), mul_assoc]
+    _ ≤ √(∑ k ∈ s, F.eigenvalue k * ‖F.eigenfunction k x‖ ^ 2) *
+        √(∑ k ∈ s, F.eigenvalue k * ‖F.eigenfunction k y‖ ^ 2) :=
+        Real.sum_sqrt_mul_sqrt_le s (hnn x) (hnn y)
+    _ ≤ √(RCLike.re (K x x)) * √(RCLike.re (K y y)) := by
+        gcongr
+        · exact sum_le_hasSum s (fun k _ ↦ hnn x k) (F.hasSum_re_apply_self hx)
+        · exact sum_le_hasSum s (fun k _ ↦ hnn y k) (F.hasSum_re_apply_self hy)
+
+/-- On a measurable window, the real part of the diagonal is almost everywhere measurable with
+respect to `μ` restricted to the window. -/
+theorem aemeasurable_re_apply_self (F : SpectralForm K μ W) (hW : MeasurableSet W) :
+    AEMeasurable (fun x ↦ RCLike.re (K x x)) (μ.restrict W) := by
+  refine aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ ?_)
+    ((F.ae_mem_carrier hW).mono fun x hx ↦ (F.hasSum_re_apply_self hx).tendsto_sum_nat)
+  have := F.measurable_eigenfunction
+  have := RCLike.continuous_conj (K := 𝕜) |>.measurable
+  fun_prop
+
+/-- On a measurable window, the real part of the diagonal is integrable with respect to `μ`
+restricted to the window. -/
+theorem integrable_re_apply_self (F : SpectralForm K μ W) (hW : MeasurableSet W) :
+    Integrable (fun x ↦ RCLike.re (K x x)) (μ.restrict W) := by
+  exact (lintegral_ofReal_ne_top_iff_integrable
+    (F.aemeasurable_re_apply_self hW).aestronglyMeasurable
+    ((F.ae_mem_carrier hW).mono fun x hx ↦ F.re_apply_self_nonneg hx)).mp
+    (F.lintegral_re_apply_self_lt_top hW).ne
+
+/-- The integral of the real part of the diagonal over a measurable window is the sum of the
+eigenvalues. -/
+theorem setIntegral_re_apply_self (hW : MeasurableSet W) :
+    ∫ x in W, RCLike.re (K x x) ∂μ = ∑' k, F.eigenvalue k := by
+  rw [integral_eq_lintegral_of_nonneg_ae
+      ((F.ae_mem_carrier hW).mono fun x hx ↦ F.re_apply_self_nonneg hx)
+      (F.integrable_re_apply_self hW).aestronglyMeasurable,
+    F.lintegral_re_apply_self hW,
+    ← ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg F.summable_eigenvalue,
+    ENNReal.toReal_ofReal (tsum_nonneg F.eigenvalue_nonneg)]
+
+/-- **Parseval's identity for the eigenfunctions**: if the coefficients vanish at zero
+eigenvalues in `s`, then `∫_W ‖∑_{k ∈ s} c k conj (φₖ(y))‖² dμ = ∑_{k ∈ s} ‖c k‖²`. -/
+theorem setIntegral_norm_sum_mul_conj_sq {c : ℕ → 𝕜} (s : Finset ℕ)
+    (hc : ∀ k ∈ s, F.eigenvalue k = 0 → c k = 0) :
+    ∫ y in W, ‖∑ k ∈ s, c k * conj (F.eigenfunction k y)‖ ^ 2 ∂μ = ∑ k ∈ s, ‖c k‖ ^ 2 := by
+  let X (k : ℕ) (y : S) := c k * conj (F.eigenfunction k y)
+  have hX (k : ℕ) : MemLp (X k) 2 (μ.restrict W) :=
+    (F.memLp_eigenfunction k).star.const_mul (c k)
+  rw [integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero (X := X)
+    (fun i _ j _ ↦ (hX i).integrable_inner (hX j)) ?_]
+  · refine Finset.sum_congr rfl fun k hk ↦ ?_
+    simp only [X, norm_mul, RCLike.norm_conj, mul_pow, integral_const_mul]
+    by_cases h : F.eigenvalue k = 0
+    · simp [hc k hk h]
+    · rw [F.setIntegral_norm_eigenfunction_sq h, mul_one]
+  · intro i hi j hj hij
+    simp_rw [real_inner_eq_re_inner 𝕜]
+    rw [integral_re ((hX i).integrable_inner (hX j))]
+    by_cases h₁ : F.eigenvalue i = 0
+    · simp [X, hc i hi h₁]
+    by_cases h₂ : F.eigenvalue j = 0
+    · simp [X, hc j hj h₂]
+    simp only [X, RCLike.inner_apply, map_mul, RCLike.conj_conj, mul_mul_mul_comm
+      (c j) (conj _) (conj (c i))]
+    rw [integral_const_mul, F.orthonormal j i h₂ h₁, ite_eq_right hij.symm, mul_zero, map_zero]
+
+/-- **The squared L² norm of a row of a spectral form**: at a point `x` of the carrier of a
+measurable window, `∫_W ‖K x y‖² dμ(y) = ∑ₖ λₖ² ‖φₖ(x)‖²`. -/
+theorem setIntegral_norm_apply_sq (hW : MeasurableSet W) {x : S} (hx : x ∈ F.carrier) :
+    ∫ y in W, ‖K x y‖ ^ 2 ∂μ = ∑' k, F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
+  set c : ℕ → 𝕜 := fun k ↦ F.eigenvalue k * F.eigenfunction k x
+  have hnc (k : ℕ) : ‖c k‖ ^ 2 = F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
+    simp [c, norm_mul, abs_of_nonneg (F.eigenvalue_nonneg k), mul_pow]
+  symm
+  apply HasSum.tsum_eq
+  rw [hasSum_iff_tendsto_nat_of_nonneg (fun k ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _))]
+  have hpart (n : ℕ) : ∫ y in W, ‖∑ k ∈ Finset.range n, c k * conj (F.eigenfunction k y)‖ ^ 2 ∂μ =
+      ∑ k ∈ Finset.range n, F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 := by
+    rw [F.setIntegral_norm_sum_mul_conj_sq _ (fun k _ hk ↦ by simp [c, hk])]
+    simp_rw [hnc]
+  simp_rw [← hpart]
+  have := F.measurable_eigenfunction
+  have := RCLike.continuous_conj (K := 𝕜) |>.measurable
+  refine tendsto_integral_of_dominated_convergence
+    (fun y ↦ RCLike.re (K x x) * RCLike.re (K y y))
+    (fun n ↦ (by fun_prop : Measurable _).aestronglyMeasurable)
+    ((F.integrable_re_apply_self hW).const_mul _) (fun n ↦ ?_) ?_
+  · filter_upwards [F.ae_mem_carrier hW] with y hy
+    rw [Real.norm_of_nonneg (by positivity), ← Real.sq_sqrt (F.re_apply_self_nonneg hx),
+      ← Real.sq_sqrt (F.re_apply_self_nonneg hy), ← mul_pow]
+    gcongr
+    exact F.norm_sum_le_sqrt_mul_sqrt _ hx hy
+  · filter_upwards [F.ae_mem_carrier hW] with y hy
+    exact ((F.hasSum x hx y hy).tendsto_sum_nat.norm.pow 2)
+
+/-- **The Hilbert–Schmidt identity for a spectral form**: on a measurable window,
+`∫_W ∫_W ‖K x y‖² dμ dμ = ∑ₖ λₖ²`. -/
+theorem setIntegral_setIntegral_norm_sq (hW : MeasurableSet W) :
+    ∫ x in W, ∫ y in W, ‖K x y‖ ^ 2 ∂μ ∂μ = ∑' k, F.eigenvalue k ^ 2 := by
+  have hint (k : ℕ) : Integrable (fun x ↦ F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2)
+      (μ.restrict W) :=
+    ((memLp_two_iff_integrable_sq_norm (F.measurable_eigenfunction k).aestronglyMeasurable).1
+      (F.memLp_eigenfunction k)).const_mul _
+  have hk (k : ℕ) :
+      ∫ x in W, F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2 ∂μ = F.eigenvalue k ^ 2 := by
+    rw [integral_const_mul]
+    by_cases h : F.eigenvalue k = 0
+    · simp [h]
+    · rw [F.setIntegral_norm_eigenfunction_sq h, mul_one]
+  have hnorm : (fun k ↦ ∫ x in W, ‖F.eigenvalue k ^ 2 * ‖F.eigenfunction k x‖ ^ 2‖ ∂μ) =
+      fun k ↦ F.eigenvalue k ^ 2 := funext fun k ↦ by
+    simp_rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _))]
+    exact hk k
+  rw [integral_congr_ae ((F.ae_mem_carrier hW).mono fun x hx ↦ F.setIntegral_norm_apply_sq hW hx),
+    ← integral_tsum_of_summable_integral_norm hint (hnorm ▸ F.summable_eigenvalue.sq)]
+  simp_rw [hk]
+
+/-- On a measurable window, the kernel matrices of a spectral form are positive semidefinite at
+almost every tuple of points with respect to `μ` restricted to the window. -/
+theorem isAEPSDKernel_restrict (F : SpectralForm K μ W) (hW : MeasurableSet W) :
+    IsAEPSDKernel K (μ.restrict W) := by
+  refine isAEPSDKernel_iff.2 fun n ↦ ?_
+  filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ μ.restrict W)
+    fun _ ↦ F.ae_mem_carrier hW] with x hx
+  exact F.posSemidef_submatrix x hx
 
 end SpectralForm
 
