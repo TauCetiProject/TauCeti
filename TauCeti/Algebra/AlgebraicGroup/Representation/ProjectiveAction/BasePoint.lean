@@ -128,7 +128,7 @@ theorem _root_.CategoryTheory.Over.Hom.existsUnique_modObj_of_mapsTo_range [IsAl
   have : IsReduced ((Spec (.of H)).asOver (Spec (.of k))).left :=
     inferInstanceAs (IsReduced (Spec (.of H)))
   have : LocallyOfFiniteType ((Spec (.of H)).asOver (Spec (.of k))).hom :=
-    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+    inferInstanceAs (LocallyOfFiniteType (Spec (.of H) ↘ Spec (.of k)))
   refine (i.existsUnique_modObj_iff_invariantPoints_of_isAlgClosed).mpr fun g y ↦ ?_
   obtain ⟨φ, hφ⟩ := TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq (R := k) g.left
     ((Over.w g).trans (Spec.map_algebraMap_self k).symm)

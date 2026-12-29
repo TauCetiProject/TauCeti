@@ -149,7 +149,7 @@ noncomputable def toProjSymmetricAlgebraOver :
       Over.mk (Proj.toSpecCoeff
         (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (riemannRochSpace (poles hF z)))) :=
   Over.homMk (toProjSymmetricAlgebra hF z hgen) (by
-    simp only [Over.mk_hom, Proj.toSpecCoeff_def, ← TauCeti.SymmetricAlgebra.projToSpec_def,
+    simp only [Over.mk_hom, Proj.toSpecCoeff_homogeneousSubmodule,
       toProjSymmetricAlgebra_projToSpec])
 
 /-- The underlying scheme morphism of `toProjSymmetricAlgebraOver` is the embedding by the

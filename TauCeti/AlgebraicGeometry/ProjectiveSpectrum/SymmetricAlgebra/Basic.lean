@@ -235,6 +235,13 @@ open TauCeti.SymmetricAlgebra
 variable (R : Type u) [CommRing R] {M N : Type u}
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
+variable (M) in
+/-- The coefficient structure map of the projective spectrum of a symmetric algebra is
+`TauCeti.SymmetricAlgebra.projToSpec`. -/
+theorem toSpecCoeff_homogeneousSubmodule :
+    toSpecCoeff (homogeneousSubmodule R M) = projToSpec R M := by
+  rw [toSpecCoeff_def, projToSpec_def]
+
 /-- When the graded lift of a linear map satisfies the irrelevant-ideal condition, the induced
 morphism of projective spectra commutes with the coefficient structure morphisms
 `TauCeti.SymmetricAlgebra.projToSpec`. -/

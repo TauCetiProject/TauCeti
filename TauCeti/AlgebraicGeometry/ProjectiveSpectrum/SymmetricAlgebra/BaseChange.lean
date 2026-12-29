@@ -146,12 +146,6 @@ theorem symmetricAlgebraBaseChangeIso_inv_toSpecCoeff :
         toSpecCoeff (homogeneousSubmodule S (S ⊗[R] M)) = pullback.snd _ _ := by
   rw [← symmetricAlgebraBaseChangeIso_hom_snd R S M, Iso.inv_hom_id_assoc]
 
-/-- The coefficient structure map of the projective spectrum of a symmetric algebra is
-`TauCeti.SymmetricAlgebra.projToSpec`. -/
-theorem toSpecCoeff_homogeneousSubmodule :
-    toSpecCoeff (homogeneousSubmodule R M) = projToSpec R M := by
-  rw [toSpecCoeff_def, projToSpec_def]
-
 /-- The structure morphism of the projective spectrum of a symmetric algebra is its
 coefficient projection. -/
 theorem over_eq_toSpecCoeff_homogeneousSubmodule :
