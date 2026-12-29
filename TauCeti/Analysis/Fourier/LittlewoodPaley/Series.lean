@@ -161,24 +161,6 @@ private theorem norm_partialSum_le (hr : IndependentPhases ν r) (s : Finset ι)
 variable (hcover : ∀ᵐ ξ, ∃! i, ξ ∈ B i)
   (hfin : ∀ K : Set V, IsCompact K → 0 ∉ K → {i | (K ∩ B i).Nonempty}.Finite)
 
-omit [CompleteSpace X] in
-include hU in
-private theorem partialSum_stabilizes (a : fourierInvLpDomain V X (.ofReal p))
-    (s : Finset ι) (hs : ∀ ξ, (a : V → X) ξ ≠ 0 → ∀ i, ξ ∈ B i → i ∈ s) :
-    ∀ᶠ t : Finset ι in atTop, (∑ i ∈ t, U i) (fourierInvLpDomain.toLp a) =
-      ∑ i ∈ s, U i (fourierInvLpDomain.toLp a) := by
-  filter_upwards [eventually_ge_atTop s] with t ht
-  rw [sum_apply]
-  refine (Finset.sum_subset ht fun i _ hi ↦ ?_).symm
-  have hz : (B i).indicator (a : V → X) = 0 := by
-    funext ξ
-    by_cases h : ξ ∈ B i
-    · exact (indicator_of_mem h _).trans (not_ne_iff.mp fun hn ↦ hi (hs ξ hn i h))
-    · exact indicator_of_notMem h _
-  refine Lp.eq_zero_iff_ae_eq_zero.mpr ((hU i a).trans ?_)
-  filter_upwards with z
-  simp [hz, Real.fourierInv_eq]
-
 include hB hcover hd in
 private theorem synthesis_le (hpq : p.HolderConjugate q)
     (a : fourierInvLpDomain V X (.ofReal p)) {n : ℕ} (b : Fin n → ι) (hb : Injective b)
@@ -225,7 +207,15 @@ private theorem exists_limit [Nontrivial V] (hpq : p.HolderConjugate q)
     let s := H.toFinset
     have hs (ξ) (hξ : (a : V → X) ξ ≠ 0) (i) (hi : ξ ∈ B i) : i ∈ s :=
       H.mem_toFinset.mpr ⟨ξ, subset_tsupport _ hξ, hi⟩
-    refine ⟨_, tendsto_const_nhds.congr' (EventuallyEq.symm (partialSum_stabilizes hU a s hs)), ?_⟩
+    have hzero (i : ι) (hi : i ∉ s) : U i (fourierInvLpDomain.toLp a) = 0 := by
+      have hz : (B i).indicator (a : V → X) = 0 :=
+        Set.indicator_eq_zero.mpr (Set.disjoint_left.mpr fun ξ hξ hB ↦ hi (hs ξ hξ i hB))
+      refine Lp.eq_zero_iff_ae_eq_zero.mpr ((hU i a).trans ?_)
+      filter_upwards with z
+      simp [hz, Real.fourierInv_eq]
+    refine ⟨∑ i ∈ s, U i (fourierInvLpDomain.toLp a), ?_, ?_⟩
+    · simp only [sum_apply]
+      exact hasSum_sum_of_ne_finset_zero (L := .unconditional _) hzero
     let e := s.equivFin
     rw [eNorm_partialSum hB hU hr a s e]
     apply synthesis_le hB hd hcover hpq a (fun j ↦ (e.symm j).val)

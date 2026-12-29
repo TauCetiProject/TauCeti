@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
@@ -54,8 +55,7 @@ theorem exists_continuousLinearMap_apply_ae_eq_phase_smul
       ∀ i f, (U i f : Ω × S → X) =ᵐ[μ.prod σ] fun z ↦ (r i z.1 : ℂ) • T i f z.2 := by
   let a (i : ι) (z : Ω × S) := (r i z.1 : ℂ)
   have ha (i : ι) : MemLp (a i) ∞ (μ.prod σ) :=
-    memLp_top_of_bound (Circle.measurable_coe.comp ((hr i).comp measurable_fst)
-      |>.aestronglyMeasurable) 1 (.of_forall fun z ↦ by simp [a])
+    ((hr i).comp measurable_fst).aemeasurable.memLp_coe_circle
   let J := Lp.compMeasurePreservingₗᵢ (E := X) (p := p) ℂ Prod.snd
     (measurePreserving_snd (μ := μ) (ν := σ))
   refine ⟨fun i ↦ (Lp.multiplicationOperator ((ha i).toLp (a i))).comp
