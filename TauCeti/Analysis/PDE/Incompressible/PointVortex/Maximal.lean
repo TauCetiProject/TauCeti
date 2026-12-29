@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.Maximal
 public import TauCeti.Analysis.PDE.Incompressible.PointVortex.Basic
-import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Topology.Constructions.Pi
 
