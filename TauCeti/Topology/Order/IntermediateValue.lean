@@ -738,11 +738,11 @@ theorem ContinuousOn.tendsto_nhdsLT_of_leftInvOn {α β : Type*}
     (ht : Tendsto f (𝓝[<] T) atTop) : Tendsto g atTop (𝓝[<] T) := by
   intro u hu
   obtain ⟨x, hx⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin (a := T) (s := Iio T))
-  obtain ⟨a, ha, hau⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' (show x < T from hx)).mp
+  obtain ⟨a, ha, hau⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' (mem_Iio.mp hx)).mp
     (inter_mem hs hu)
   obtain ⟨b, hab, hb⟩ := exists_between ha
   have him := isPreconnected_Ioo.intermediate_value_Ici
-    (show b ∈ Ioo a T from ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
+    (mem_Ioo.mpr ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
     (hf.mono (hau.trans inter_subset_left)) ht
   have hmap := (hg.mono (hau.trans inter_subset_left)).mapsTo him
   exact mem_map_iff_exists_image.mpr
