@@ -127,14 +127,14 @@ theorem continuous_map (f : G →* H) (hf : Continuous f) : Continuous (map (n :
 /-- The identity induces the identity. -/
 @[simp]
 theorem map_id : map (n := n) (MonoidHom.id G) continuous_id = MonoidHom.id _ :=
-  QuotientGroup.monoidHom_ext _ (MonoidHom.ext (map_mk _ continuous_id))
+  QuotientGroup.map_id _ _
 
 /-- The induced homomorphisms compose. -/
 @[simp]
 theorem map_comp {K : Type w} [Group K] [TopologicalSpace K] [IsTopologicalGroup K] (f : G →* H)
     (hf : Continuous f) (g : H →* K) (hg : Continuous g) :
     map (n := n) (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
-  QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun x ↦ by simp)
+  (QuotientGroup.map_comp_map _ _ _ f g _ _ _).symm
 
 /-- The isomorphism of maximal quotients of class at most `n` induced by an isomorphism of
 topological groups. -/
@@ -182,7 +182,7 @@ theorem lift_mk (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →*
 @[simp]
 theorem lift_comp_mk (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →* H)
     (hf : Continuous f) : (lift hH f hf).comp (mk n G) = f :=
-  MonoidHom.ext (lift_mk hH f hf)
+  QuotientGroup.lift_comp_mk' _ f _
 
 /-- The factorisation is continuous. -/
 theorem continuous_lift (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →* H)

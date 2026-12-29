@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.Abelian.Maximal
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.FieldTheory.Galois.GaloisClosure
+import TauCeti.FieldTheory.Galois.SimpleComposita
 import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
@@ -132,18 +133,13 @@ variable (n K Ω) in
 `n`.** -/
 theorem lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot :
     (⊤ : Subgroup Gal(maximalNilpotentExtension n K Ω/K)).lowerCentralSeries n = ⊥ := by
-  set M := maximalNilpotentExtension n K Ω
-  have : T2Space Gal(M/K) := krullTopology_t2
-  -- It suffices that every `σ` in `γ_n(Gal(M/K))` fixes each of the fields generating `M`.
-  rw [← closedLowerCentralSeries_eq_bot_iff, eq_bot_iff]
-  suffices h : M ≤ IntermediateField.lift (fixedField (closedLowerCentralSeries Gal(M/K) n)) from
-    fun σ hσ ↦ AlgEquiv.ext fun x ↦
-      (mem_fixedField_iff _ _).mp ((mem_lift x).mp (h x.property)) σ hσ
-  refine (maximalNilpotentExtension_def n K Ω).trans_le (iSup_le fun ⟨L, hL⟩ x hx ↦ ?_)
-  have hLM : L.toIntermediateField ≤ M := L.toIntermediateField.le_maximalNilpotentExtension hL
-  exact (mem_lift (⟨x, hLM hx⟩ : M)).mpr ((mem_fixedField_iff _ _).mpr fun σ hσ ↦
-    (mem_fixingSubgroup_iff _ _).mp ((inclusion hLM).lowerCentralSeries_gal_eq_bot_iff.mp hL hσ)
-      _ ⟨⟨x, hx⟩, rfl⟩)
+  rw [maximalNilpotentExtension_def]
+  -- Restriction embeds the group of the compositum in the product of the groups of its members.
+  rw [← Subgroup.map_eq_bot_iff_of_injective _ (restrictNormalHomISupPi_injective _),
+    Subgroup.map_lowerCentralSeries, eq_bot_iff]
+  exact ((Subgroup.lowerCentralSeries_mono n le_top).trans
+    (Subgroup.top_lowerCentralSeries_pi_le n)).trans_eq
+      ((congrArg (Subgroup.pi Set.univ) (funext Subtype.prop)).trans Subgroup.pi_bot)
 
 /-- **A Galois subextension lies in the maximal nilpotent extension of class at most `n` exactly
 when its Galois group has class at most `n`.** -/

@@ -147,7 +147,7 @@ central series. -/
 theorem closedLowerCentralSeries_le_iff {n : ℕ} {N : Subgroup G} (hN : IsClosed (N : Set G)) :
     closedLowerCentralSeries G n ≤ N ↔ (⊤ : Subgroup G).lowerCentralSeries n ≤ N := by
   rw [closedLowerCentralSeries_eq_topologicalClosure]
-  exact ⟨(le_topologicalClosure _).trans, fun h ↦ topologicalClosure_minimal _ h hN⟩
+  exact hN.closure_subset_iff
 
 /-- The closed lower central series of a Hausdorff group reaches the trivial subgroup at `n`
 exactly when the group has class at most `n`. -/
