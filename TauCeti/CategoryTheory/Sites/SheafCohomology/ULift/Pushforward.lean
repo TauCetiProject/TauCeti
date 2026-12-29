@@ -159,9 +159,9 @@ lemma extUliftFreeYonedaSheafPushforward_mk₀_map_comp {F : Sheaf K AddCommGrpC
         ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} K).map (u.map i))).comp x (zero_add n)) =
       (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map i)).comp
         (extUliftFreeYonedaSheafPushforward.{w₁} u J K F W n x) (zero_add n) := by
-  rw [extUliftFreeYonedaSheafPushforward_apply, extUliftFreeYonedaSheafPushforward_apply,
-    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc,
-    Ext.mk₀_comp_mk₀_assoc, uliftFreeYonedaSheafToPushforward_naturality]
+  refine (Functor.mapExtPrecomp_mk₀_comp _ _ _ x).trans
+    (Eq.trans ?_ (Functor.mk₀_comp_mapExtPrecomp _ _ _ x).symm)
+  rw [uliftFreeYonedaSheafToPushforward_naturality]
 
 /-- The map `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)` commutes with composition with `Ext` classes of coefficient
 sheaves, which are restricted along `u`. -/

@@ -29,6 +29,7 @@ If `C` has enough injectives, the map is bijective in degree `0` for all `Y`, an
 * `CategoryTheory.Functor.mapExtPrecomp_comp`: naturality for `Ext` classes in the second variable.
 * `CategoryTheory.Functor.mapExtPrecomp_mk₀_comp`: compatibility with morphisms in the first
   variable.
+* `CategoryTheory.Functor.mk₀_comp_mapExtPrecomp`: compatibility with precomposition in the target.
 * `CategoryTheory.Functor.mapExtPrecomp_mapExtPrecomp`: compatibility with composition of functors.
 * `CategoryTheory.Functor.mapExtPrecomp_comp_mk₀_natTransApp`: compatibility with natural
   transformations of functors.
@@ -101,6 +102,13 @@ lemma mapExtPrecomp_mk₀_comp {P' Y : C} {n : ℕ} (f : P ⟶ P') (x : Ext.{w} 
       (F.mapExtPrecomp (c ≫ F.map f) Y n x : Ext.{w'} Q (F.obj Y) n) := by
   rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
     Ext.mk₀_comp_mk₀_assoc]
+
+/-- The map on `Ext` given by `c : Q ⟶ F P`, followed by precomposition with `g : Q' ⟶ Q`, is the
+map given by the morphism `Q' ⟶ Q ⟶ F P`. -/
+lemma mk₀_comp_mapExtPrecomp {Q' : D} (g : Q' ⟶ Q) {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
+    (Ext.mk₀ g).comp (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n) (zero_add n) =
+      F.mapExtPrecomp (g ≫ c) Y n x := by
+  rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mk₀_comp_mk₀_assoc]
 
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is natural in `Y`. -/
 lemma mapExtPrecomp_comp_mk₀ {Y Z : C} {n : ℕ} (x : Ext.{w} P Y n) (f : Y ⟶ Z) :

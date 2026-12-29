@@ -363,9 +363,11 @@ lemma pullback_comp_map (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V V' 
     (ψ : V ⟶ u.obj U) (j : V' ⟶ V) :
     pullback pb c G n ψ ≫ ((pb.obj G).cohomologyPresheaf n).map j.op =
       pullback pb c G n (j ≫ ψ) := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply,
-    Sheaf.cohomologyPresheaf_map_apply, Ext.mk₀_comp_mk₀_assoc, Functor.map_comp, Category.assoc]
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
+  refine (Sheaf.cohomologyPresheaf_map_apply _ j n _).trans
+    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans ?_)
+  rw [← Category.assoc, ← Functor.map_comp, pullback_eq_mapExtPrecomp]
+  rfl
 
 /-- Pulling back after restricting along `i : U₁ ⟶ U₂` is pulling back along `ψ ≫ u(i)`. -/
 @[reassoc]
@@ -373,13 +375,11 @@ lemma map_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U₁ U₂ : C
     (i : U₁ ⟶ U₂) (ψ : V ⟶ u.obj U₁) :
     (G.cohomologyPresheaf n).map i.op ≫ pullback pb c G n ψ =
       pullback pb c G n (ψ ≫ u.map i) := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply,
-    Sheaf.cohomologyPresheaf_map_apply G i n x]
-  -- The class `x` lies in `Hⁿ(U₂, G)`, which is `Ext` from the free sheaf only up to unfolding, so
-  -- `Ext.mapExactFunctor_comp` is applied through `congrArg` rather than by rewriting.
-  refine (congrArg (Ext.comp _ · (zero_add n)) (Ext.mapExactFunctor_comp pb _ _ _)).trans ?_
-  rw [Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc, Category.assoc, map_comp_app_comp_map]
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U₂) G n) ↦ ?_
+  refine (congrArg (pullback pb c G n ψ) (Sheaf.cohomologyPresheaf_map_apply G i n x)).trans
+    ((pb.mapExtPrecomp_mk₀_comp _ ((freeYonedaSheafFunctor J).map i) x).trans ?_)
+  rw [Category.assoc, map_comp_app_comp_map, pullback_eq_mapExtPrecomp]
+  rfl
 
 /-- In degree zero, the pullback sends the class of a map `g : ℤ[U] ⟶ G` to the composite
 `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U] ⟶ pb G`. -/
@@ -626,25 +626,16 @@ lemma cohomologyPresheafObjIsoH_hom_pullback_sheafPullback {T : C} (hT : IsTermi
   let d := (u.sheafPullbackConstantSheafIso AddCommGrpCat.{v} J K
     (AddCommGrpCat.of (ULift.{v} ℤ))).inv
   let eT := hT.freeYonedaSheafIsoConstant (J := J)
-  let y := x.mapExactFunctor pb
-  -- Unfold both comparisons and both pullbacks to compositions of `Ext` classes. These steps
-  -- are applied as terms: rewriting would retype the class `x` between `H'` and `Ext`.
-  refine (cohomologyPresheafObjIsoH_hom_apply _ n huT _).trans ?_
-  refine (congrArg (fun z ↦ (Ext.mk₀ huT.freeYonedaSheafIsoConstant.inv).comp z (zero_add n))
-    (H'.pullback_apply pb c G n (𝟙 _) x)).trans ?_
-  refine Eq.trans ?_ (congrArg (H.pullback pb d G n)
-    (cohomologyPresheafObjIsoH_hom_apply G n hT x)).symm
   have hs : huT.freeYonedaSheafIsoConstant.inv ≫
       (freeYonedaSheafFunctor K).map (𝟙 (u.obj T)) ≫ c.app T = d ≫ pb.map eT.inv := by
     rw [Functor.map_id, Category.id_comp]
     exact freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback_app u hT huT
-  refine (Ext.mk₀_comp_mk₀_assoc _ _ y).trans ?_
-  refine (congrArg (fun a ↦ (Ext.mk₀ a).comp y (zero_add n)) hs).trans ?_
-  have hr := congrArg ((Ext.mk₀ d).comp · (zero_add n))
-    (Ext.mapExactFunctor_comp pb (Ext.mk₀ eT.inv) x (zero_add n))
-  have hm := congrArg (fun a ↦ (Ext.mk₀ d).comp (a.comp y (zero_add n)) (zero_add n))
-    (Ext.mapExactFunctor_mk₀ pb eT.inv)
-  exact (hr.trans (hm.trans (Ext.mk₀_comp_mk₀_assoc d (pb.map eT.inv) y))).symm.trans
-    (H.pullback_apply pb d _).symm
+  -- Both sides are the map `pb.mapExtPrecomp` at `x`, for the two sides of `hs`. The steps are
+  -- applied as terms: rewriting would retype the class `x` between `H'` and `Ext`.
+  refine (cohomologyPresheafObjIsoH_hom_apply _ n huT _).trans
+    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans (Eq.trans ?_
+      ((congrArg (H.pullback pb d G n) (cohomologyPresheafObjIsoH_hom_apply G n hT x)).trans
+        (pb.mapExtPrecomp_mk₀_comp d eT.inv x)).symm))
+  exact congrArg (fun f ↦ pb.mapExtPrecomp f G n x) hs
 
 end CategoryTheory.Sheaf

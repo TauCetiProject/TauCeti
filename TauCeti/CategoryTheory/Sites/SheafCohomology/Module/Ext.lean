@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 public import TauCeti.CategoryTheory.Preadditive.TorsionFree
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.CategoryTheory.Sites.Monoidal
@@ -195,7 +196,7 @@ theorem constantIntToForget_comp_bijective (F : Sheaf J (ModuleCat.{w} Λ)) :
   · intro f f' h
     have h' := congrArg (fun u ↦ toSheafify J _ ≫ u.hom) h
     simp only [toSheafify_comp_constantIntToForget_comp] at h'
-    refine Sheaf.hom_ext (sheafify_hom_ext J _ _ F.property ?_)
+    refine constantSheaf_hom_ext J ?_
     ext V
     have hV := ConcreteCategory.congr_hom (NatTrans.congr_app h' V) ⟨1⟩
     rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
@@ -209,8 +210,7 @@ theorem constantIntToForget_comp_bijective (F : Sheaf J (ModuleCat.{w} Λ)) :
           have := ConcreteCategory.congr_hom (b.naturality i) ⟨1⟩
           ext
           simpa using this }
-    refine ⟨⟨sheafifyLift J g F.property⟩, Sheaf.hom_ext (sheafify_hom_ext J _ _
-      ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F).property ?_)⟩
+    refine ⟨⟨sheafifyLift J g F.property⟩, constantSheaf_hom_ext J ?_⟩
     refine (toSheafify_comp_constantIntToForget_comp _).trans ?_
     rw [toSheafify_sheafifyLift]
     ext V m

@@ -119,8 +119,8 @@ theorem Functor.sheafPullback_map_constantIntToForget :
         (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
           (u.sheafPullbackConstantSheafIso (ModuleCat.{w} Λ) J K (.of Λ Λ)).inv := by
   -- As `u` is final, a morphism from a constant presheaf is determined by its values on the `u(X)`.
-  refine Sheaf.hom_ext (sheafify_hom_ext K _ _ (ObjectProperty.FullSubcategory.property _)
-    ((Functor.Initial.constHomEquiv u.op _ _).injective (NatTrans.ext (funext fun ⟨X⟩ ↦ ?_))))
+  refine constantSheaf_hom_ext K
+    ((Functor.Initial.constHomEquiv u.op _ _).injective (NatTrans.ext (funext fun ⟨X⟩ ↦ ?_)))
   rw [Functor.Initial.constHomEquiv_apply, Functor.Initial.constHomEquiv_apply,
     Functor.whiskerLeft_app, Functor.whiskerLeft_app]
   have h₁ := NatTrans.congr_app (Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u _

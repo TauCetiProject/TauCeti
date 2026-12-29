@@ -202,9 +202,9 @@ lemma relativeExtToForget_mk₀_relativeCokernelMap_comp {U' V' U V : C}
           (zero_add n)) =
       (Ext.mk₀ (relativeCokernelMap (freeYonedaSheafFunctor J) i' i a b w)).comp
         (relativeExtToForget J R i F n x) (zero_add n) := by
-  simp only [relativeExtToForget_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
-    relativeCokernelMap_comp_relativeFreeYonedaSheafToForget]
+  refine (Functor.mapExtPrecomp_mk₀_comp _ _ _ x).trans
+    (Eq.trans ?_ (Functor.mk₀_comp_mapExtPrecomp _ _ _ x).symm)
+  rw [relativeCokernelMap_comp_relativeFreeYonedaSheafToForget]
 
 /-- In degree zero the comparison is the identity on the sections of `F` over `V` restricting to
 zero along `i`. -/
