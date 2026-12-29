@@ -48,31 +48,21 @@ variable (A : Type u) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
 private abbrev pullbackSpec : (Spec (.of A)).Modules ⥤ (ofSpf A).Modules :=
   (Spec (.of A)).toFormalSchemeModulesEquiv.inverse ⋙ Modules.pullback (ofSpfToSpec A)
 
-/-- Modules on the scheme `Spec A` and on it as a formal scheme are the same by definition, and so
-are their tensor products. -/
-private instance : (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.Braided :=
-  inferInstanceAs (𝟭 (Spec (.of A)).Modules).Braided
-
-private instance : (Modules.pullback (ofSpfToSpec A)).Braided :=
-  SheafOfModules.pullbackBraided (toRingCatSheafHom (ofSpfToSpec A))
-
 private theorem pullbackSpec_η :
     η (pullbackSpec A) = η (Modules.pullback (ofSpfToSpec A)) :=
   let P := Modules.pullback (ofSpfToSpec A)
-  have h : η (Spec (.of A)).toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
-    Functor.OplaxMonoidal.id_η (C := (Spec (.of A)).Modules)
-  (Functor.OplaxMonoidal.comp_η _ P).trans ((congrArg (P.map · ≫ η P) h).trans
-    ((congrArg (· ≫ η P) (P.map_id _)).trans (Category.id_comp _)))
+  (Functor.OplaxMonoidal.comp_η _ P).trans ((congrArg (P.map · ≫ η P)
+    (Spec (.of A)).toFormalSchemeModulesEquiv_inverse_η).trans ((congrArg (· ≫ η P)
+      (P.map_id _)).trans (Category.id_comp _)))
 
 private theorem pullbackSpec_μ (F G : (Spec (.of A)).Modules) :
     μ (pullbackSpec A) F G = μ (Modules.pullback (ofSpfToSpec A))
       ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj F)
       ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj G) :=
   let P := Modules.pullback (ofSpfToSpec A)
-  have h : μ (Spec (.of A)).toFormalSchemeModulesEquiv.inverse F G = 𝟙 _ :=
-    Functor.LaxMonoidal.id_μ (C := (Spec (.of A)).Modules) F G
-  (Functor.LaxMonoidal.comp_μ _ P F G).trans ((congrArg (μ P _ _ ≫ P.map ·) h).trans
-    ((congrArg (μ P _ _ ≫ ·) (P.map_id _)).trans (Category.comp_id _)))
+  (Functor.LaxMonoidal.comp_μ _ P F G).trans ((congrArg (μ P _ _ ≫ P.map ·)
+    ((Spec (.of A)).toFormalSchemeModulesEquiv_inverse_μ F G)).trans ((congrArg (μ P _ _ ≫ ·)
+      (P.map_id _)).trans (Category.comp_id _)))
 
 /-- The functor `M ↦ i^* M~` is braided monoidal, as a composite of such functors. -/
 @[no_expose] instance pullbackTildeBraided : (pullbackTilde A).Braided :=
@@ -87,9 +77,9 @@ theorem pullbackTilde_η : η (pullbackTilde A) = (pullbackTildeSelfIso A).hom :
   have h : η (pullbackTilde A) =
       (pullbackSpec A).map (η (tilde.functor (.of A))) ≫ η (pullbackSpec A) :=
     Functor.OplaxMonoidal.comp_η (tilde.functor (.of A)) (pullbackSpec A)
-  rw [pullbackTildeSelfIso_hom, Modules.pullbackObjUnitIso_hom, h, pullbackSpec_η]
-  exact congrArg₂ (fun a b ↦ (pullbackSpec A).map a ≫ b)
-    (TauCeti.AlgebraicGeometry.tilde_η (R := .of A)) (SheafOfModules.pullback_η _)
+  rw [pullbackTildeSelfIso_hom, h, pullbackSpec_η, Modules.pullback_η]
+  exact congrArg (fun a ↦ (pullbackSpec A).map a ≫ _)
+    (TauCeti.AlgebraicGeometry.tilde_η (R := .of A))
 
 /-- The unit comparison `𝒪 ⟶ i^* A~` of `M ↦ i^* M~` is the identification `𝒪 ≅ A^Δ`. -/
 @[simp]
