@@ -301,4 +301,19 @@ theorem regularOperIsomonodromyEquivalence_functor_obj_snd
   let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
   rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscrete_obj_snd]
 
+/-- The isomorphism over the punctured disc attached to `(q, q', g)` is the one whose extension to
+the disc has the value `g` at `t = 0`. -/
+@[simp]
+theorem puncturedHomEquiv_regularOperIsomonodromyEquivalence_functor_obj_iso_hom [Algebra ℚ S]
+    (x : Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S))) :
+    puncturedHomEquiv
+        ((OperGroupoid.toGaugeGroupoid _ e).obj
+          ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).fst)
+        ((OperGroupoid.toGaugeGroupoid _ e).obj
+          ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).snd)
+        ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).iso.hom =
+      x.as.2.2 := by
+  rw [regularOperIsomonodromyEquivalence_functor, ← puncturedIsoEquiv_apply]
+  exact (Equiv.eq_symm_apply _).mp (CategoricalPullback.ofDiscrete_obj_iso ..)
+
 end IsSl2Triple
