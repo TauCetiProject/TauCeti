@@ -37,8 +37,6 @@ times the cardinality and the sum of squares of the argument.
 
 `Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
 `1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
-`Finset.one_le_prod_add_sum` is a form of the second without subtraction, for linearly ordered
-semirings such as `[0, ∞]`: if `1 ≤ a i + b i` for every `i`, then `1 ≤ ∏ a i + ∑ b i`.
 
 `Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
 ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
@@ -197,32 +195,6 @@ theorem one_sub_sum_le_prod {ι R : Type*} [CommRing R] [PartialOrder R] [IsOrde
     (Multiset.forall_mem_map_iff.2 ha₀) (Multiset.forall_mem_map_iff.2 ha₁)
   rw [Multiset.map_map] at h
   exact sub_le_comm.1 h
-
-/-- If nonnegative `a i` and `b i` satisfy `1 ≤ a i + b i` for every `i ∈ s`, then the product of
-the `a i` and the sum of the `b i` add up to at least `1`. This is the union bound
-`1 - ∑ b i ≤ ∏ (1 - b i)` without subtraction. -/
-theorem one_le_prod_add_sum {ι R : Type*} [CommSemiring R] [LinearOrder R] [IsOrderedRing R]
-    {s : Finset ι} {a b : ι → R} (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i)
-    (hab : ∀ i ∈ s, 1 ≤ a i + b i) : 1 ≤ ∏ i ∈ s, a i + ∑ i ∈ s, b i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    simp only [forall_mem_insert] at ha hb hab
-    have ih := ih ha.2 hb.2 hab.2
-    have hP := prod_nonneg ha.2
-    rw [prod_insert hi, sum_insert hi, ← add_assoc]
-    rcases le_total (∏ k ∈ s, a k) 1 with h | h
-    · calc
-        _ ≤ 1 * ∏ k ∈ s, a k + ∑ k ∈ s, b k := by rwa [one_mul]
-        _ ≤ (a i + b i) * ∏ k ∈ s, a k + ∑ k ∈ s, b k := by gcongr; exact hab.1
-        _ ≤ _ := by
-          rw [add_mul]
-          gcongr
-          exact mul_le_of_le_one_right hb.1 h
-    · refine hab.1.trans (le_add_of_le_of_nonneg ?_ (sum_nonneg hb.2))
-      gcongr
-      exact le_mul_of_one_le_right ha.1 h
 
 /-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
 `w i * c i` vanishes. -/

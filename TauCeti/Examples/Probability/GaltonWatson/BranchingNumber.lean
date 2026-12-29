@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Probability.GaltonWatson.GenerationSize
 public import TauCeti.Probability.GaltonWatson.BranchingNumber
-import TauCeti.Combinatorics.Tree.Growth
 
 /-!
 # The critical probability of some Bienaymé–Galton–Watson trees
@@ -31,15 +30,6 @@ open scoped ENNReal
 namespace TauCeti.Examples.GaltonWatson
 
 section Supercritical
-
-/-- The mean of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `5 / 4`. -/
-theorem offspringMean_offspringLaw : offspringLaw.offspringMean = 5 / 4 := by
-  rw [offspringMean_def, offspringLaw_def]
-  simp only [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac, smul_eq_mul,
-    Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, mul_zero, zero_add, mul_one]
-  rw [ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, ENNReal.eq_div_iff (by simp)
-    (by simp), mul_add, ENNReal.mul_inv_cancel (by simp) (by simp)]
-  norm_num
 
 /-- Almost surely on survival, `p_c = 4 / 5` and `br = 5 / 4`. -/
 theorem ae_criticalProb_and_branchingNumber_offspringLaw :
