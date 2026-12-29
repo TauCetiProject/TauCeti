@@ -32,7 +32,11 @@ open MeasureTheory
 
 namespace Function.Antiperiodic
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {c : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {c : ℝ}
+
+section Integral
+
+variable [NormedSpace ℝ E]
 
 /-- Translating the interval of integration by an antiperiod negates the integral. -/
 theorem intervalIntegral_add_eq_neg (h : Antiperiodic f c) (a b : ℝ) :
@@ -48,14 +52,15 @@ theorem intervalIntegral_add_two_mul_eq_zero (h : Antiperiodic f c) (a : ℝ) :
     (c := (-1 : ℝ)) (fun x => by rw [h x, neg_one_smul]) a 2
   simpa [Finset.sum_range_succ, nsmul_eq_mul] using h2
 
+end Integral
+
 /-- An antiperiodic function that is interval integrable over `[0, 2 * c]` is interval integrable
 over every bounded interval. This is the antiperiodic counterpart of
 `Function.Periodic.intervalIntegrable₀`. -/
-theorem intervalIntegrable₀ (h : Antiperiodic f c) (hf : IntervalIntegrable f volume 0 (2 * c))
-    (a b : ℝ) : IntervalIntegrable f volume a b := by
+theorem intervalIntegrable₀ [IsAddTorsionFree E] (h : Antiperiodic f c)
+    (hf : IntervalIntegrable f volume 0 (2 * c)) (a b : ℝ) : IntervalIntegrable f volume a b := by
   rcases eq_or_ne c 0 with rfl | hc
-  · have := HasUniqueDiv.of_isTorsionFree ℝ E
-    rw [antiperiodic_zero_iff.1 h]
+  · rw [antiperiodic_zero_iff.1 h]
     exact intervalIntegrable_const
   · exact h.periodic_two_mul.intervalIntegrable₀ (mul_ne_zero two_ne_zero hc) hf a b
 

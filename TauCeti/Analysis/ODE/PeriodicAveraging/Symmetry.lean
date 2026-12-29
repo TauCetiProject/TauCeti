@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -34,8 +35,8 @@ primitive vanishing at zero is `1 - cos` (`PeriodicAveraging.primitive_sin`), wh
 antiperiodic (`PeriodicAveraging.not_antiperiodic_primitive_sin`), while the centered primitive is
 `-cos` (`PeriodicAveraging.centeredPrimitive_sin`).
 
-A periodic function that is odd about some phase `φ`, meaning `f (φ - τ) = -f (φ + τ)`, also has
-mean zero (`Function.Periodic.mean_eq_zero_of_odd`).
+A periodic function that is odd about some phase `φ`, meaning `f (φ - τ) = -f (φ + τ)` for almost
+every `τ`, also has mean zero (`Function.Periodic.mean_eq_zero_of_odd`).
 
 The mean-zero statements need no integrability hypothesis: when `f` is not integrable over a
 period, its mean is zero by convention.
@@ -62,12 +63,13 @@ theorem _root_.Function.Antiperiodic.mean_eq_zero (hp : Function.Antiperiodic f 
   rw [mean_eq_smul_integral, h, smul_zero]
 
 /-- A `P`-periodic function that is odd about some phase `φ`, in the sense that
-`τ ↦ f (φ + τ)` is odd, has mean zero over `P`. -/
+`f (φ - τ) = -f (φ + τ)` for almost every `τ`, has mean zero over `P`. -/
 theorem _root_.Function.Periodic.mean_eq_zero_of_odd (hp : Function.Periodic f P) {φ : ℝ}
-    (hodd : Function.Odd fun τ => f (φ + τ)) : mean P f = 0 := by
+    (hodd : ∀ᵐ τ, f (φ - τ) = -f (φ + τ)) : mean P f = 0 := by
   rw [← hp.mean_comp_add_left φ, mean_eq_smul_integral,
     ← (hp.const_add φ).intervalIntegral_neg_div_two_eq, neg_div,
-    intervalIntegral.integral_eq_zero_of_odd (g := fun τ => f (φ + τ)) (.of_forall hodd),
+    intervalIntegral.integral_eq_zero_of_odd (g := fun τ => f (φ + τ))
+      (by simpa only [sub_eq_add_neg] using hodd),
     smul_zero]
 
 /-- For `f` antiperiodic with antiperiod `P / 2` and integrable over `[0, P]`, translating the
@@ -76,12 +78,22 @@ mean-subtracted primitive by the half period reflects it about half its value at
 theorem primitive_add_half_period (hp : Function.Antiperiodic f (P / 2))
     (hf : IntervalIntegrable f volume 0 P) (t : ℝ) :
     primitive P f (t + P / 2) = primitive P f (P / 2) - primitive P f t := by
+  have := HasUniqueDiv.of_isTorsionFree ℝ E
   have hint := hp.intervalIntegrable₀ (by rwa [mul_div_cancel₀ P two_ne_zero])
   have hshift := hp.intervalIntegral_add_eq_neg 0 t
   rw [zero_add] at hshift
   simp only [primitive_def, hp.mean_eq_zero, sub_zero]
   rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 (P / 2)) (hint (P / 2) _),
     hshift, sub_eq_add_neg]
+
+/-- For `f` antiperiodic with antiperiod `P / 2` and integrable over `[0, P]`, the mean-subtracted
+primitive minus half its value at `P / 2` is antiperiodic with antiperiod `P / 2`. -/
+private theorem antiperiodic_primitive_sub_half (hp : Function.Antiperiodic f (P / 2))
+    (hf : IntervalIntegrable f volume 0 P) :
+    Function.Antiperiodic
+      (primitive P f - fun _ => (2 : ℝ)⁻¹ • primitive P f (P / 2)) (P / 2) := fun t => by
+  rw [Pi.sub_apply, Pi.sub_apply, primitive_add_half_period hp hf]
+  module
 
 /-- For `f` antiperiodic with antiperiod `P / 2` and integrable over `[0, P]`, the period mean of
 the mean-subtracted primitive is half its value at `P / 2`. -/
@@ -93,13 +105,8 @@ theorem mean_primitive_of_antiperiodic (hp : Function.Antiperiodic f (P / 2))
   by_cases hE : CompleteSpace E
   swap
   · rw [mean_of_not_completeSpace hE, primitive_def,
-      intervalIntegral.intervalIntegral_eq_integral_uIoc, integral_of_not_completeSpace hE,
-      smul_zero, smul_zero]
-  have hanti : Function.Antiperiodic
-      (primitive P f - fun _ => (2 : ℝ)⁻¹ • primitive P f (P / 2)) (P / 2) := fun t => by
-    rw [Pi.sub_apply, Pi.sub_apply, primitive_add_half_period hp hf]
-    module
-  have h := hanti.mean_eq_zero
+      intervalIntegral.integral_of_not_completeSpace hE, smul_zero]
+  have h := (antiperiodic_primitive_sub_half hp hf).mean_eq_zero
   rwa [mean_sub (intervalIntegrable_primitive hf) intervalIntegrable_const, mean_const hP,
     sub_eq_zero] at h
 
@@ -114,10 +121,9 @@ theorem centeredPrimitive_eq_of_antiperiodic (hp : Function.Antiperiodic f (P / 
 antiperiod `P / 2` and integrable over `[0, P]`, then so is its centered primitive. -/
 theorem centeredPrimitive_antiperiodic (hp : Function.Antiperiodic f (P / 2))
     (hf : IntervalIntegrable f volume 0 P) :
-    Function.Antiperiodic (centeredPrimitive P f) (P / 2) := fun t => by
-  rw [centeredPrimitive_eq_of_antiperiodic hp hf, centeredPrimitive_eq_of_antiperiodic hp hf,
-    primitive_add_half_period hp hf]
-  module
+    Function.Antiperiodic (centeredPrimitive P f) (P / 2) := by
+  rw [funext (centeredPrimitive_eq_of_antiperiodic hp hf)]
+  exact antiperiodic_primitive_sub_half hp hf
 
 /-- For `f` antiperiodic with antiperiod `P / 2` and integrable over `[0, P]`, the
 mean-subtracted primitive, which vanishes at zero, is antiperiodic exactly when `f` integrates to
@@ -139,10 +145,10 @@ theorem antiperiodic_iff_eq_centeredPrimitive [CompleteSpace E]
     (hp : Function.Antiperiodic f (P / 2)) (hf : IntervalIntegrable f volume 0 P) {F : ℝ → E}
     (hF : ∀ t, HasDerivAt F (f t) t) :
     Function.Antiperiodic F (P / 2) ↔ F = centeredPrimitive P f := by
+  have := HasUniqueDiv.of_isTorsionFree ℝ E
   refine ⟨fun hFa => ?_, fun h => h ▸ centeredPrimitive_antiperiodic hp hf⟩
   rcases eq_or_ne P 0 with rfl | hP
-  · have := HasUniqueDiv.of_isTorsionFree ℝ E
-    rw [zero_div, Function.antiperiodic_zero_iff] at hp hFa
+  · rw [zero_div, Function.antiperiodic_zero_iff] at hp hFa
     subst hp hFa
     funext t
     simp [centeredPrimitive_def, primitive_def]
