@@ -44,4 +44,9 @@ theorem norm_exp_le_norm_exp_mul_exp_of_hasSum {ι : Type*} {f g : ι → ℂ} {
   rw [norm_exp, norm_exp, ← Real.exp_add]
   exact Real.exp_le_exp.2 (by linarith)
 
+/-- Modulus of an exponential with complex coefficient on a horizontal line. -/
+theorem norm_exp_mul_ofReal_add_ofReal_mul_I (s : ℂ) (u y : ℝ) :
+    ‖exp (s * (↑u + y * I))‖ = Real.exp (s.re * u - s.im * y) := by
+  simp [norm_exp, mul_re]
+
 end Complex

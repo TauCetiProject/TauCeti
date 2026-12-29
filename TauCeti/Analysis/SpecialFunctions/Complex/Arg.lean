@@ -199,6 +199,18 @@ open Real
 
 namespace Complex
 
+open Filter Topology in
+/-- The punctured open sector `-α < arg z < β` is open when `β ≤ π`. -/
+theorem isOpen_setOf_ne_zero_and_neg_lt_arg_and_arg_lt (α : ℝ) {β : ℝ}
+    (hβ : β ≤ Real.pi) : IsOpen {z : ℂ | z ≠ 0 ∧ -α < z.arg ∧ z.arg < β} := by
+  refine isOpen_iff_eventually.2 fun z0 hz0 => ?_
+  have hslit : z0 ∈ slitPlane :=
+    mem_slitPlane_iff_arg.2 ⟨(lt_of_lt_of_le hz0.2.2 hβ).ne, hz0.1⟩
+  filter_upwards [(continuousAt_arg hslit).eventually (eventually_gt_nhds hz0.2.1),
+    (continuousAt_arg hslit).eventually (eventually_lt_nhds hz0.2.2),
+    eventually_ne_nhds hz0.1] with z hlo hhi hne
+  exact ⟨hne, hlo, hhi⟩
+
 /-- The argument of a quotient is the difference of the arguments exactly when that difference
 lies in `(-π, π]`. -/
 theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :

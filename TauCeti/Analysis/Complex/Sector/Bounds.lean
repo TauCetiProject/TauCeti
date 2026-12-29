@@ -5,6 +5,9 @@ Authors: OpenAI Codex
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
@@ -571,3 +574,30 @@ theorem tendsto_inv_ofReal_mul_cobounded_sector {c : ℝ} (hc : 0 < c) (θ : ℝ
   simpa only [Set.mem_ofPred_eq, abs_arg_inv, arg_ofReal_mul hc z] using hz
 
 end Complex
+
+namespace TauCeti
+
+open Filter Topology Asymptotics
+
+/-- On a closed subsector, an `O(|z| ^ p)` bound as `z → 0` holds on a punctured ball. -/
+theorem exists_forall_norm_le_of_isBigO_argSector_nhds {F : ℂ → ℂ} {p α' β' : ℝ}
+    (hO : F =O[𝓝[≠] 0 ⊓ 𝓟 {z : ℂ | -α' ≤ z.arg ∧ z.arg ≤ β'}] fun z => ‖z‖ ^ p) :
+    ∃ C, 0 ≤ C ∧ ∃ ε > 0, ∀ z, z ≠ 0 → ‖z‖ < ε → -α' ≤ z.arg → z.arg ≤ β' →
+      ‖F z‖ ≤ C * ‖z‖ ^ p := by
+  obtain ⟨C, hC, ε, hε, h⟩ := hO.exists_mem_basis (Metric.nhdsWithin_basis_ball.inf_principal _)
+  refine ⟨C, hC.le, ε, hε, fun z hz hzn hlo hhi => ?_⟩
+  simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) p)] using
+    h z ⟨⟨by rwa [Metric.mem_ball, dist_zero_right], hz⟩, hlo, hhi⟩
+
+/-- On a closed subsector, an `O(|z| ^ p)` bound as `z → ∞` holds outside a ball. -/
+theorem exists_forall_norm_le_of_isBigO_argSector_cobounded {F : ℂ → ℂ} {p α' β' : ℝ}
+    (hO : F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z : ℂ | -α' ≤ z.arg ∧ z.arg ≤ β'}]
+      fun z => ‖z‖ ^ p) :
+    ∃ C, 0 ≤ C ∧ ∃ R : ℝ, ∀ z, R ≤ ‖z‖ → -α' ≤ z.arg → z.arg ≤ β' →
+      ‖F z‖ ≤ C * ‖z‖ ^ p := by
+  obtain ⟨C, hC, R, -, h⟩ := hO.exists_mem_basis (Filter.hasBasis_cobounded_norm.inf_principal _)
+  refine ⟨C, hC.le, R, fun z hz hlo hhi => ?_⟩
+  simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) p)] using
+    h z ⟨hz, hlo, hhi⟩
+
+end TauCeti
