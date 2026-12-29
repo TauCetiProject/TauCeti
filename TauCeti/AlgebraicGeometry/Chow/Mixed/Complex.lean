@@ -280,6 +280,19 @@ lemma coe_cubicalToMixed_f_apply [IsLocallyNoetherian X] (α : cubicalCycles X j
     (hdegen := fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα)
     (cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl) _ n α
 
+/-- Followed by the inclusion of the mixed cycles into the cubical cycles over the `0`-simplex,
+`Chow.cubicalToMixed` is the pullback of cubical cycles. -/
+@[reassoc]
+lemma cubicalToMixed_ofSubmoduleι [IsLocallyNoetherian X] :
+    cubicalToMixed k X j ≫ (CubicalModule.ofSubmoduleι _ _
+      (fun i ε _ hα ↦ cubicalFace_mem_mixedCycles k i ε hα)
+      (fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα) :
+        mixedCubicalCycleModule k X j 0 ⟶ cubicalCycleModule k 𝔸(ULift.{u} (Fin 0); X) _) =
+      cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl := by
+  rw [cubicalToMixed]
+  -- `mixedCubicalCycleModule` is, by definition, the `CubicalModule.ofSubmodule` of the lemma.
+  exact CubicalModule.ofSubmoduleLift_ι _ _
+
 /-- The pullback identifies cubical cycles with the mixed cycles of simplex degree `0`. -/
 instance isIso_cubicalToMixed : IsIso (cubicalToMixed k X j) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -287,11 +300,7 @@ instance isIso_cubicalToMixed : IsIso (cubicalToMixed k X j) := by
     CubicalModule.ofSubmoduleι _ _ (fun i ε _ hα ↦ cubicalFace_mem_mixedCycles k i ε hα)
       fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα
   have : IsIso ι := CubicalModule.isIso_ofSubmoduleι (mixedCycles_zero_right X j)
-  have h : cubicalToMixed k X j ≫ ι =
-      cubicalCycleModulePullback k (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl := by
-    rw [cubicalToMixed]
-    -- `mixedCubicalCycleModule` is, by definition, the `CubicalModule.ofSubmodule` of the lemma.
-    exact CubicalModule.ofSubmoduleLift_ι _ _
+  have h : cubicalToMixed k X j ≫ ι = _ := cubicalToMixed_ofSubmoduleι k
   have : IsIso (cubicalToMixed k X j ≫ ι) := h ▸ inferInstance
   exact IsIso.of_isIso_comp_right _ ι
 
@@ -302,6 +311,14 @@ complex which identifies cubical cycles with the mixed cycles of simplex degree 
 def cubicalAxisι : cubicalCycleComplex k X j ⟶ mixedCycleComplex k X j :=
   CubicalModule.normalizedComplexFunctor.map (cubicalToMixed k X j) ≫
     (mixedCycleBicomplex k X j).rowZeroι
+
+variable (X j) in
+/-- The inclusion of the cube axis is the identification with the mixed cycles of simplex degree
+`0`, followed by the inclusion of the row `0`. -/
+lemma cubicalAxisι_def : cubicalAxisι k X j =
+    CubicalModule.normalizedComplexFunctor.map (cubicalToMixed k X j) ≫
+      (mixedCycleBicomplex k X j).rowZeroι :=
+  (rfl)
 
 /-- The inclusion of the cube axis sends a normalized cubical cycle to its pullback in the summand
 of bidegree `(n, 0)`. -/
@@ -418,6 +435,13 @@ normalized, to the mixed cycle complex which identifies simplicial cycles with t
 cube degree `0` (`Chow.isIso_simplicialToMixedColumn`). -/
 def simplicialAxisι : simplicialCycleComplex k X j ⟶ mixedCycleComplex k X j :=
   simplicialToMixedColumn k X j ≫ (mixedCycleBicomplex k X j).columnZeroι
+
+variable (X j) in
+/-- The inclusion of the simplex axis is the identification with the column `0`, followed by the
+inclusion of that column. -/
+lemma simplicialAxisι_def : simplicialAxisι k X j =
+    simplicialToMixedColumn k X j ≫ (mixedCycleBicomplex k X j).columnZeroι :=
+  (rfl)
 
 /-- The inclusion of the simplex axis sends a simplicial cycle to its pullback in the summand of
 bidegree `(0, m)`. -/
