@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.MeasureTheory.Constructions.BorelSpace.BoundedContinuousFunction
-import TauCeti.MeasureTheory.Function.L1Space.NatCast
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -231,7 +230,8 @@ theorem hasLaw_weighted_natCast_iff_forall_bounded (hμ : ∫ ω, (W ω : ℝ) �
     HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
       ∀ f : ℕ → ℝ, (∃ C, ∀ k, |f k| ≤ C) →
         ∫ ω, (W ω : ℝ) * f (W ω) ∂P = (∫ ω, (W ω : ℝ) ∂P) * ∫ ω, f (Y ω) ∂P' := by
-  have hW := (Integrable.of_integral_ne_zero hμ).aemeasurable_of_natCast
+  have hW : AEMeasurable W P := (MeasurableEmbedding.natCast (α := ℝ)).aemeasurable_comp_iff.1
+    (Integrable.of_integral_ne_zero hμ).aemeasurable
   have hw : AEMeasurable (fun k : ℕ ↦ (k : ℝ≥0)) (P.map W) :=
     (measurable_of_countable _).aemeasurable
   -- the weight `(W : ℝ≥0)` of the general statement, cast to `ℝ`, is `(W : ℝ)`
@@ -253,7 +253,8 @@ theorem hasLaw_weighted_natCast_iff_forall_singleton [IsFiniteMeasure P']
     (hμ : ∫ ω, (W ω : ℝ) ∂P ≠ 0) (hY : AEMeasurable Y P') :
     HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
       ∀ k : ℕ, (∫ ω, (W ω : ℝ) ∂P) * P'.real {ω | Y ω = k} = k * P.real {ω | W ω = k} := by
-  have hW := (Integrable.of_integral_ne_zero hμ).aemeasurable_of_natCast
+  have hW : AEMeasurable W P := (MeasurableEmbedding.natCast (α := ℝ)).aemeasurable_comp_iff.1
+    (Integrable.of_integral_ne_zero hμ).aemeasurable
   -- the masses of the weighted law
   have hmass (k : ℕ) : (k : ℝ) * P.real {ω | W ω = k} = (∫ ω, (W ω : ℝ) ∂P) *
       ((P.map W).weighted fun k ↦ (k : ℝ≥0)).real {k} := by
