@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The strongly regular equation
@@ -43,6 +44,10 @@ parameter bounds specify separately when a nonadjacent pair, an edge, or just a 
   `n - (2 * k - ℓ)` does not truncate when the graph has a vertex. The inner subtraction does
   not truncate exactly when `ℓ ≤ 2 * k`, which is guaranteed if the graph has an edge.
 * `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
+* `SimpleGraph.IsSRGWith.eq_top_iff`, `SimpleGraph.IsSRGWith.eq_top_iff_eq_top`: a strongly
+  regular graph with a vertex is complete exactly when `k + 1 = n`, so of two strongly regular
+  graphs with the same number of vertices and the same degree, one is complete exactly when the
+  other is.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
 * `SimpleGraph.IsSRGWith.ne_bot_of_pos`: a strongly regular graph with a vertex and `0 < k` has
@@ -210,6 +215,18 @@ theorem IsSRGWith.ne_bot_of_pos (h : G.IsSRGWith n k ℓ μ) (v : V) (hk : 0 < k
 theorem IsSRGWith.succ_le_card (h : G.IsSRGWith n k ℓ μ) (v : V) : k + 1 ≤ n := by
   rw [← h.card, ← h.regular v]
   exact G.degree_lt_card_verts v
+
+/-- A strongly regular graph is complete exactly when its degree is one less than its number of
+vertices, or it has no vertex. -/
+theorem IsSRGWith.eq_top_iff (h : G.IsSRGWith n k ℓ μ) : G = ⊤ ↔ (0 < n → k + 1 = n) := by
+  simpa only [h.card] using h.regular.eq_top_iff
+
+/-- Of two strongly regular graphs with the same number of vertices and the same degree, one is
+complete exactly when the other is. The numbers of common neighbours may differ. -/
+theorem IsSRGWith.eq_top_iff_eq_top {W : Type*} [Fintype W] {H : SimpleGraph W}
+    [DecidableRel H.Adj] {ℓ' μ' : ℕ} (hG : G.IsSRGWith n k ℓ μ) (hH : H.IsSRGWith n k ℓ' μ') :
+    G = ⊤ ↔ H = ⊤ :=
+  hG.eq_top_iff.trans hH.eq_top_iff.symm
 
 /-- **The parameter relation in a commutative ring.** For a strongly regular graph with at least
 one vertex, `k (k - ℓ - 1) = (n - k - 1) μ` with subtraction in any commutative ring, in
