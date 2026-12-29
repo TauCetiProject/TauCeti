@@ -16,7 +16,8 @@ import TauCeti.Algebra.Polynomial.Laurent.Basic
 A Laurent polynomial fixed by inversion is a polynomial in `T + T⁻¹`, over any
 commutative ring. The proof uses Mathlib's rescaled Chebyshev polynomials, which
 express `Tⁿ + T⁻ⁿ` without dividing by two. Consequently the result applies to
-integer coefficients and to rings of characteristic two.
+integer coefficients and to rings of characteristic two. The element `T + T⁻¹` is transcendental
+over the coefficients (`LaurentPolynomial.eval₂_add_T_neg_injective`), so the polynomial is unique.
 
 The shifted generator `T + T⁻¹ - 2` is convenient for converting a symmetric
 Alexander polynomial to the square of the Conway variable.
@@ -214,6 +215,36 @@ theorem invert_eq_self_iff_exists_eval₂ (p : R[T;T⁻¹]) :
     induction q using Polynomial.induction_on' with
     | add p q hp hq => simp [Polynomial.eval₂_add, hp, hq]
     | monomial n r => simp [Polynomial.eval₂_monomial, add_comm]
+
+/-- The powers `(T + T⁻¹)ⁱ` are monic of degree `i`. -/
+private theorem coeff_add_T_neg_pow (i : ℕ) {m : ℤ} (hm : (i : ℤ) ≤ m) :
+    ((T 1 + T (-1) : R[T;T⁻¹]) ^ i).coeff m = if m = i then 1 else 0 := by
+  induction i generalizing m with
+  | zero => simp
+  | succ i ih =>
+    push_cast at hm ⊢
+    rw [pow_succ, mul_add, AddMonoidAlgebra.coeff_add, add_apply, coeff_mul_T, coeff_mul_T,
+      ih (by omega), ih (by omega), ite_eq_right (by omega : m - -1 ≠ (i : ℤ)), add_zero]
+    exact if_congr (by omega) rfl rfl
+
+/-- The Laurent polynomial `T + T⁻¹` is transcendental over the coefficient ring: a polynomial is
+determined by its value there. With `LaurentPolynomial.invert_eq_self_iff_exists_eval₂`, this says
+that the Laurent polynomials fixed by inversion form a polynomial ring on `T + T⁻¹`. -/
+theorem eval₂_add_T_neg_injective :
+    Function.Injective (Polynomial.eval₂ (C : R →+* R[T;T⁻¹]) (T 1 + T (-1))) := by
+  rw [← Polynomial.coe_eval₂RingHom, injective_iff_map_eq_zero]
+  intro q hq
+  -- the coefficient of `Tⁿ`, for `n` the degree of `q`, is the leading coefficient of `q`
+  have h := congrArg (fun p : R[T;T⁻¹] ↦ p.coeff q.natDegree) hq
+  simp only [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_eq_sum_range,
+    AddMonoidAlgebra.coeff_sum, sum_apply, coeff_C_mul, AddMonoidAlgebra.coeff_zero,
+    zero_apply] at h
+  rw [Finset.sum_eq_single_of_mem q.natDegree (Finset.self_mem_range_succ _),
+    coeff_add_T_neg_pow _ le_rfl, ite_eq_left rfl, mul_one] at h
+  · exact Polynomial.leadingCoeff_eq_zero.mp h
+  · intro i hi hne
+    rw [Finset.mem_range] at hi
+    rw [coeff_add_T_neg_pow _ (by omega), ite_eq_right (by omega), mul_zero]
 
 /-- A Laurent polynomial is fixed by inversion exactly when it is an ordinary polynomial in the
 shifted generator `T + T⁻¹ - 2`, the square of the Conway variable after doubling exponents. -/
