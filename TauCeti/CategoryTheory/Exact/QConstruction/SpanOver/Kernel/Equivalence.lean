@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.CategoryTheory.Abelian.SerreClass.MorphismProperty
-public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Kernel
+public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Kernel.Basic
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremA
 import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Abelian.Subobject
@@ -105,9 +105,9 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
   -- The kernel of `l : F ⟶ N` is a quotient of that of `Z`.
   have hl : P (kernel l) := P.prop_X₂_of_exact ((kernelCokernelCompSequence_exact b l).exact 1)
     (hbl ▸ hZ) (P.prop_of_isZero (isZero_cokernel_of_epi b))
-  have hfk := kernelHom_ofInflation_comp_ofDeflation hX hZ ha hb hl hal hbl
-  rw [kernelFunctor_map_homOfInflation] at hf
-  obtain ⟨c, hc, hκc, hg⟩ := ofInflation_comp_eq_iff.1 (hf.symm.trans hfk)
+  rw [kernelFunctor_map_homOfInflation, kernelFunctor_map,
+    kernelHom_ofInflation_comp_ofDeflation hX hZ ha hb hl hal hbl] at hf
+  obtain ⟨c, hc, hκc, hg⟩ := ofInflation_comp_eq_iff.1 hf.symm
   have := (abelian_isInflation_iff c).1 hc
   have hκ : κ = (kernelMap hX hX' ι (by simp [w])).hom :=
     (cancel_mono (kernel.ι X'.hom)).1 (by rw [← sq.w, kernelMap_hom_ι])
@@ -129,8 +129,9 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
   refine ⟨⟨ofInflation d hd' ≫ ofDeflation b hb,
     isOver_ofInflation_comp_ofDeflation_iff.2 ⟨l, hdl, hbl⟩⟩,
     ⟨?_, hom_ext ?_⟩, fun ⟨χ, hχN⟩ ⟨hχ, hχ'⟩ ↦ ?_⟩
-  · refine (kernelHom_ofInflation_comp_ofDeflation hX' hZ hd' hb hl hdl hbl).trans ?_
-    simpa only [hdc] using hg
+  · rw [kernelFunctor_map, kernelHom_ofInflation_comp_ofDeflation hX' hZ hd' hb hl hdl hbl]
+    simp only [hdc]
+    exact hg
   · rw [comp_hom, homOfInflation_hom]
     exact ofInflation_comp_eq_iff.2 ⟨d, hd', hιd, rfl⟩
   · replace hχ' := congrArg Hom.hom hχ'
@@ -138,9 +139,8 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
     obtain ⟨d', hd'', hιd', rfl⟩ := ofInflation_comp_eq_iff.1 hχ'
     obtain ⟨l', hdl', hbl'⟩ := isOver_ofInflation_comp_ofDeflation_iff.1 hχN
     obtain rfl : l' = l := (cancel_epi b).1 (hbl'.trans hbl.symm)
-    have H := ofInflation_comp_ofDeflation_left_inj.1 <|
-      ((kernelHom_ofInflation_comp_ofDeflation hX' hZ hd'' hb hl hdl' hbl).symm.trans hχ).trans
-        hg.symm
+    rw [kernelFunctor_map, kernelHom_ofInflation_comp_ofDeflation hX' hZ hd'' hb hl hdl' hbl] at hχ
+    have H := ofInflation_comp_ofDeflation_left_inj.1 (hχ.trans hg.symm)
     have hkd' : kernel.ι X'.hom ≫ d' = c.hom ≫ kernel.ι l' := by simp [← H]
     obtain rfl : d' = d := sq.hom_ext (hιd'.trans hιd.symm) (hkd'.trans hkd.symm)
     rfl
@@ -216,7 +216,8 @@ theorem existsUnique_kernelFunctor_map_comp_eq {J : Subobject N} (hJ : W J.arrow
   have hL : P (kernel (i ≫ Y.hom)) :=
     P.prop_kernel_of_mono_comp hY i rfl
   have hiso := isIso_kernelMap_pullback hY J hL
-  have key := kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp hi hL sq.w rfl
+  have key := (kernelFunctor_map P hW (X := ⟨_, _, hJ⟩) ⟨_, isOver_homMk_iff.2 sq.w⟩).trans
+    (kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp hi hL sq.w rfl)
   refine ⟨⟨homMk p hp i hi, isOver_homMk_iff.2 sq.w⟩, ?_, fun f hf ↦ hom_ext ?_⟩
   · let a := kernelMap hL (prop_kernel P hW ⟨_, _, hJ⟩) p (by rw [sq.w, kernel.condition])
     let b := kernelMap hL hY i (kernel.condition _)
@@ -236,8 +237,8 @@ theorem existsUnique_kernelFunctor_map_comp_eq {J : Subobject N} (hJ : W J.arrow
     have := (abelian_isInflation_iff i').1 hi'
     have hM : P (kernel (i' ≫ Y.hom)) :=
       P.prop_kernel_of_mono_comp hY i' rfl
-    have := isIso_right_of_homMk_comp_ofDeflation_eq hq ((congrArg (· ≫ _)
-      (kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp' hi' hM w rfl)).symm.trans hf)
+    rw [kernelFunctor_map, kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp' hi' hM w rfl] at hf
+    have := isIso_right_of_homMk_comp_ofDeflation_eq hq hf
     have hL' := Subobject.mk_eq_pullback_of_kernelSubobject_le w <| Subobject.mk_le_mk_of_comm
       ((inv (kernelMap hM hY i' (kernel.condition _))).hom ≫ kernel.ι _) (by
         rw [Category.assoc, ← kernelMap_hom_ι hM hY i' (kernel.condition _)]

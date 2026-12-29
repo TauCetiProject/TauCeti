@@ -250,14 +250,27 @@ private noncomputable def isoOfEq {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h
     (⟨X, h, hh⟩ : SpanOver E W N) ≅ ⟨X, h', hh'⟩ where
   hom := ⟨𝟙 _, e ▸ isOver_id h⟩
   inv := ⟨𝟙 _, e ▸ isOver_id h⟩
-  hom_inv_id := hom_ext (Category.id_comp _)
-  inv_hom_id := hom_ext (Category.id_comp _)
+  hom_inv_id := by ext; simp
+  inv_hom_id := by ext; simp
+
+@[simp]
+private theorem isoOfEq_hom_hom {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
+    (isoOfEq (E := E) hh hh' e).hom.hom = 𝟙 _ :=
+  rfl
+
+@[simp]
+private theorem isoOfEq_inv_hom {X : C} {h h' : X ⟶ N} (hh : W h) (hh' : W h') (e : h = h') :
+    (isoOfEq (E := E) hh hh' e).inv.hom = 𝟙 _ :=
+  rfl
 
 /-- Composition with the identity is isomorphic to the identity functor. -/
 noncomputable def mapId (hW : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W (h ≫ 𝟙 N)) :
     map (E := E) (𝟙 N) hW ≅ 𝟭 _ :=
-  NatIso.ofComponents (fun X ↦ isoOfEq _ X.prop (Category.comp_id X.hom))
-    fun f ↦ hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+  NatIso.ofComponents (fun X ↦ isoOfEq _ X.prop (Category.comp_id X.hom)) fun f ↦ by
+    ext
+    simp only [comp_hom, isoOfEq_hom_hom, map_map_hom, Functor.id_map]
+    -- `simp` cannot remove the identities: their object is `X.left` only by unfolding `map`.
+    exact (Category.comp_id f.hom).trans (Category.id_comp f.hom).symm
 
 /-- The components of `mapId` are identity Q-morphisms. -/
 @[simp]
@@ -280,8 +293,11 @@ variable (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W' (h ≫ g
 /-- Composition with a composite is isomorphic to the composite of the two functors. -/
 noncomputable def mapComp : map (E := E) (g ≫ g') hgg' ≅ map g hg ⋙ map g' hg' :=
   NatIso.ofComponents
-    (fun X ↦ isoOfEq _ (hg' _ (hg _ X.prop)) (Category.assoc X.hom g g').symm)
-    fun f ↦ hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+    (fun X ↦ isoOfEq _ (hg' _ (hg _ X.prop)) (Category.assoc X.hom g g').symm) fun f ↦ by
+      ext
+      simp only [comp_hom, isoOfEq_hom_hom, Functor.comp_map, map_map_hom]
+      -- As for `mapId`, the objects of the identities are `X.left` only by unfolding `map`.
+      exact (Category.comp_id f.hom).trans (Category.id_comp f.hom).symm
 
 /-- The components of `mapComp` are identity Q-morphisms. -/
 @[simp]

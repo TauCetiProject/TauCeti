@@ -285,8 +285,10 @@ noncomputable def kernelFunctorToMap :
     have h : P (kernel (X.hom ≫ g)) := prop_kernel P hW' ((map g hg).obj X)
     ofInflation (kernelMap (prop_kernel P hW X) h (𝟙 X.left) (by simp))
       ((abelian_isInflation_iff _).2 (mono_kernelMap _ _ _ _))
-  naturality X Y f := kernelHom_comp_ofInflation (prop_kernel P hW X) (prop_kernel P hW Y)
-    f.isOver g (prop_kernel P hW' ((map g hg).obj X)) (prop_kernel P hW' ((map g hg).obj Y))
+  naturality X Y f := by
+    rw [Functor.comp_map, kernelFunctor_map, kernelFunctor_map]
+    exact kernelHom_comp_ofInflation (prop_kernel P hW X) (prop_kernel P hW Y) f.isOver g
+      (prop_kernel P hW' ((map g hg).obj X)) (prop_kernel P hW' ((map g hg).obj Y))
 
 /-- The component of `kernelFunctorToMap` at `h` is the inclusion of the kernel of `h` in that of
 `h ≫ g`. -/
