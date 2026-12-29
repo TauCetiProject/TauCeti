@@ -101,8 +101,8 @@ theorem ofEigenspaceAd_layer_eq_weightFiltration (h : L) (i : ℤ) :
 theorem ofEigenspaceAd_layer_eq_eigenspace_sup (h : L) (i : ℤ) :
     (ofEigenspaceAd R h).layer i =
       (ad R L h).eigenspace (i : R) ⊔ (ofEigenspaceAd R h).layer (i + 1) := by
-  simp only [ofEigenspaceAd_layer, Int.add_one_le_iff, le_iff_eq_or_lt (a := i), iSup_or,
-    iSup_sup_eq, iSup_iSup_eq_right]
+  simpa only [ofEigenspaceAd_layer, Int.add_one_le_iff] using
+    biSup_ge_eq_sup (fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) i
 
 /-- Layer `-i` of the filtration of `-h` is the sum of the eigenspaces of `ad h` at the integers
 `j ≤ i`. -/
@@ -136,16 +136,10 @@ theorem isCompl_ofEigenspaceAd_layer_layer_neg [IsDomain R] [CharZero R] [Module
     {h : L} {M : ℤ} (hM : (ofEigenspaceAd R h).layer M = ⊤) (i : ℤ) :
     IsCompl ((ofEigenspaceAd R h).layer (i + 1)) ((ofEigenspaceAd R (-h)).layer (-i)) := by
   have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
+  have htop : ⨆ j : ℤ, (ad R L h).eigenspace (j : R) = ⊤ :=
+    top_unique (((ofEigenspaceAd_layer h M).symm.trans hM).ge.trans (iSup₂_le_iSup _ _))
   rw [ofEigenspaceAd_neg_layer_neg, ofEigenspaceAd_layer]
-  refine ⟨hind.disjoint_biSup_biSup (s := {j | i + 1 ≤ j}) (t := {j | j ≤ i})
-    (Set.disjoint_left.2 fun j hj hj' ↦ ?_), codisjoint_iff_le_sup.2 ?_⟩
-  · simp only [Set.mem_ofPred_eq] at hj hj'
-    omega
-  · rw [← hM, ofEigenspaceAd_layer_le_iff]
-    intro j _
-    obtain hj | hj := le_or_gt j i
-    · exact le_sup_of_le_right (le_iSup₂_of_le j hj le_rfl)
-    · exact le_sup_of_le_left (le_iSup₂_of_le j (Int.add_one_le_iff.2 hj) le_rfl)
+  simpa [Int.lt_add_one_iff] using hind.isCompl_biSup_biSup_compl htop {j | i + 1 ≤ j}
 
 end LieFiltration
 

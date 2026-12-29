@@ -27,8 +27,7 @@ an ideal that becomes nilpotent modulo the preimage of `(X ^ n)`
 For a polynomial `f` and commuting elements `a` and `b` of an algebra with `a - b` nilpotent,
 `f(a) - f(b)` is nilpotent (`Commute.isNilpotent_aeval_sub_of_isNilpotent_sub`). In particular
 `f(s u)` is nilpotent whenever `f(s) = 0` and `u` is unipotent and commutes with `s`
-(`Commute.isNilpotent_aeval_mul`). If the constant coefficient of `f` is a unit, then `f(x)` is a
-unit for every nilpotent `x` (`IsNilpotent.isUnit_aeval`).
+(`Commute.isNilpotent_aeval_mul`).
 
 Let `s` be a simple root of `f` in an algebra, that is `f(s) = 0` and `f′(s)` is a unit, as at any
 root of a separable polynomial. At a commuting nilpotent perturbation `s + n` of `s`,
@@ -89,15 +88,6 @@ theorem Commute.isNilpotent_aeval_sub_of_isNilpotent_sub {R A : Type*} [CommSemi
   refine Commute.isNilpotent_mul_left (.add_left ?_ (hc.mul_left (.refl _))) hab
   exact (Algebra.commute_of_mem_adjoin_singleton_of_commute
     (aeval_mem_adjoin_singleton R b) hb.symm).symm
-
-/-- A polynomial whose constant coefficient is a unit takes unit values at the nilpotent elements of
-an algebra that need not be commutative. -/
-theorem IsNilpotent.isUnit_aeval {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {x : A}
-    (hx : IsNilpotent x) {f : R[X]} (hf : IsUnit (f.coeff 0)) : IsUnit (aeval x f) := by
-  have h := (Commute.zero_right x).isNilpotent_aeval_sub_of_isNilpotent_sub f (by rwa [sub_zero])
-  rw [← coeff_zero_eq_aeval_zero'] at h
-  rw [← add_sub_cancel (algebraMap R A (f.coeff 0)) (aeval x f)]
-  exact h.isUnit_add_left_of_commute (hf.map _) (Algebra.commute_algebraMap_right _ _)
 
 /-- If `s` is a root of a polynomial `f` and `u` is a unipotent element commuting with `s`, then
 `f(s u)` is nilpotent. -/
