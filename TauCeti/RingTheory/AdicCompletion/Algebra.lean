@@ -48,7 +48,9 @@ exponential characteristic of `R`.
 * `AdicCompletion.quotientPowSMulTopEquiv`: for an `R`-algebra `S`, the completion `Ŝ` of `S` for
   `I S` satisfies `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
 * `AdicCompletion.algebraMap_mem_map_iff`: for an ideal `K` containing a power of `I`, the image of
-  `x ∈ R` lies in `K R̂` if and only if `x ∈ K`.
+  `x ∈ R` lies in `K R̂` if and only if `x ∈ K`. So `K` is contracted from `R̂`
+  (`AdicCompletion.comap_map_algebraMap`), and inclusions into `K` can be checked in `R̂`
+  (`AdicCompletion.map_algebraMap_le_map_algebraMap_iff`).
 * `AdicCompletion.algebraMap_mem_map_pow_iff`: the image of `x ∈ R` lies in `I ^ n R̂` if and
   only if `x ∈ I ^ n`.
 * `AdicCompletion.exists_sub_algebraMap_mem_map_pow`: every element of `R̂` is congruent
@@ -178,6 +180,19 @@ theorem algebraMap_mem_map_iff {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) {x 
     Ideal.map_le_iff_le_comap.mpr fun y hy ↦ by
       rwa [Ideal.mem_comap, RingHom.mem_ker, toQuotient_algebraMap, Ideal.Quotient.eq_zero_iff_mem]
   simpa only [RingHom.mem_ker, toQuotient_algebraMap, Ideal.Quotient.eq_zero_iff_mem] using hker h
+
+/-- An ideal containing a power of `I` is contracted from its extension to the `I`-adic
+completion. -/
+theorem comap_map_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) :
+    (K.map (algebraMap R (AdicCompletion I R))).comap (algebraMap R (AdicCompletion I R)) = K :=
+  Ideal.ext fun _ ↦ algebraMap_mem_map_iff hK
+
+/-- Inclusions into an ideal containing a power of `I` can be checked in the `I`-adic
+completion. -/
+theorem map_algebraMap_le_map_algebraMap_iff {K L : Ideal R} (hL : ∃ n : ℕ, I ^ n ≤ L) :
+    K.map (algebraMap R (AdicCompletion I R)) ≤ L.map (algebraMap R (AdicCompletion I R)) ↔
+      K ≤ L := by
+  rw [Ideal.map_le_iff_le_comap, comap_map_algebraMap hL]
 
 /-- For a finitely generated ideal `I`, the adic completion modulo the extension of `I ^ n` is
 `R ⧸ I ^ n`: the isomorphism is induced by the projection `R̂ → R ⧸ I ^ n`. -/
