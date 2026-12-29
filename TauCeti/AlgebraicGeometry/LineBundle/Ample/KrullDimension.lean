@@ -9,21 +9,20 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.Data.ENat.Lattice
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Ample classes and the dimension of nonvanishing loci
 
-The affine nonvanishing loci `X_s` of global sections `s` of positive powers of an ample class cover
-the scheme `X`, so the dimension of `X` is the supremum of their dimensions. In particular one of
-them has dimension at least `d` as soon as `X` does.
+Finitely many affine nonvanishing loci `X_s` of global sections `s` of positive powers of an ample
+class cover the scheme `X`, so the dimension of `X` is the maximum of their dimensions. In
+particular one of them has the same dimension as `X`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_le_ringKrullDim_nonvanishingLocus`: on
-  a scheme of dimension at least `d`, some positive power of an ample class has a global section
-  whose nonvanishing locus is affine of dimension at least `d`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_ringKrullDim_nonvanishingLocus_eq`: some
+  positive power of an ample class has a global section whose nonvanishing locus is affine of the
+  same dimension as the scheme.
 -/
 
 public section
@@ -36,22 +35,32 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {X : Scheme.{u}}
 
-/-- **An ample class has affine nonvanishing loci of full dimension.** If `a` is ample on a scheme
-of dimension at least `d`, some positive power `aᵐ` is the class of a line bundle `L` with a global
-section `s` whose nonvanishing locus `X_s` is affine, with ring of functions of Krull dimension at
-least `d`. -/
-theorem IsAmple.exists_le_ringKrullDim_nonvanishingLocus {a : LineBundleClass X} (ha : a.IsAmple)
-    {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ topologicalKrullDim X) :
+/-- **An ample class has an affine nonvanishing locus of full dimension.** If `a` is ample on `X`,
+some positive power `aᵐ` is the class of a line bundle `L` with a global section `s` whose
+nonvanishing locus `X_s` is affine, with ring of functions of Krull dimension `dim X`. The scheme
+may be empty or of infinite dimension. -/
+theorem IsAmple.exists_ringKrullDim_nonvanishingLocus_eq {a : LineBundleClass X} (ha : a.IsAmple) :
     ∃ m : ℕ, 0 < m ∧ ∃ (L : InvertibleSheaf X) (_ : LineBundleClass.mk L = a ^ m) (s : Γ(L.obj, ⊤)),
       IsAffineOpen (L.obj.nonvanishingLocus s) ∧
-        (d : WithBot ℕ∞) ≤ ringKrullDim Γ(X, L.obj.nonvanishingLocus s) := by
-  choose m hm L hL s hx hs using ha.exists_isAffineOpen_nonvanishingLocus
-  -- The affine nonvanishing loci cover `X`, so their dimensions have supremum `dim X`.
-  rw [TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding (fun x ↦ (hs x).fromSpec)
-    (fun x ↦ (hs x).fromSpec.isOpenEmbedding)
-    fun x ↦ ⟨x, (hs x).range_fromSpec.symm ▸ hx x⟩] at hd
-  simp only [topologicalKrullDim_Spec] at hd
-  obtain ⟨x, hx⟩ := ENat.WithBot.natCast_le_iSup_iff.mp hd
-  exact ⟨m x, hm x, L x, hL x, s x, hs x, hx⟩
+        ringKrullDim Γ(X, L.obj.nonvanishingLocus s) = topologicalKrullDim X := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective a
+    refine ⟨1, one_pos, L, by rw [hL, pow_one], 0, ?_⟩
+    rw [Scheme.Modules.nonvanishingLocus_zero, topologicalKrullDim_eq_bot_iff.mpr hX]
+    exact ⟨isAffineOpen_bot X, ringKrullDim_eq_bot_of_subsingleton⟩
+  obtain ⟨S, hS, h⟩ := ha.exists_finset_isAffineOpen_nonvanishingLocus
+  -- The finitely many members of `S` cover `X`, so the maximum of their dimensions is `dim X`.
+  have hcover (x : X) : ∃ U : S, x ∈ U.val := by
+    obtain ⟨U, hU, hx⟩ := Opens.mem_sSup.mp (hS ▸ Opens.mem_top x)
+    exact ⟨⟨U, hU⟩, hx⟩
+  have haff (U : S) : IsAffineOpen U.val := (h U.val U.property).1
+  have : Nonempty S := (hcover hX.some).nonempty
+  have hdim := TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding
+    (fun U ↦ (haff U).fromSpec) (fun U ↦ (haff U).fromSpec.isOpenEmbedding)
+    fun x ↦ (hcover x).imp fun U hx ↦ (haff U).range_fromSpec.symm ▸ hx
+  simp only [topologicalKrullDim_Spec] at hdim
+  obtain ⟨U, hU⟩ := exists_eq_ciSup_of_finite (f := fun U : S ↦ ringKrullDim Γ(X, U.val))
+  obtain ⟨hUa, m, hm, L, hL, s, hs⟩ := h U.val U.property
+  exact ⟨m, hm, L, hL, s, hs ▸ hUa, by rw [hs, hU, hdim]⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

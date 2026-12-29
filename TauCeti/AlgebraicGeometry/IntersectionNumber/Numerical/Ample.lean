@@ -26,7 +26,7 @@ times its coefficient of `nᵈ`. By Serre vanishing, `χ(X, aⁿ) = dim_k Γ(X, 
 (`AlgebraicGeometry.Scheme.Modules.eventually_twistedEulerChar_eq_finrank`), so it suffices to bound
 `dim_k Γ(X, aⁿ)` below by a positive multiple of `nᵈ`. Some positive power of `a` is the class of a
 line bundle `L` with a global section `s` whose nonvanishing locus `X_s` is affine of dimension `d`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_le_ringKrullDim_nonvanishingLocus`).
+(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_ringKrullDim_nonvanishingLocus_eq`).
 There are `d` algebraically independent functions on `X_s`, and their monomials give linearly
 independent global sections of the powers of `L`
 (`AlgebraicGeometry.Scheme.Modules.exists_linearIndependent_tensorPow_of_algebraicIndependent`), so
@@ -73,7 +73,7 @@ variable {X : Scheme.{u}} (k : Type u) [Field k] [X.Over (Spec (.of k))]
 theorem IsAmple.eulerIntersectionNumber_pos {ι : Type*} [Fintype ι] {a : LineBundleClass X}
     (ha : a.IsAmple) (hX : topologicalKrullDim X = Fintype.card ι) :
     0 < eulerIntersectionNumber k fun _ : ι ↦ a := by
-  obtain ⟨m, hm, L, hL, s, -, hdim⟩ := ha.exists_le_ringKrullDim_nonvanishingLocus hX.ge
+  obtain ⟨m, hm, L, hL, s, -, hdim⟩ := ha.exists_ringKrullDim_nonvanishingLocus_eq
   -- Since `(aᵐ)ᵈ = mᵈ (aᵈ)`, it suffices to treat the class `b = aᵐ` of `L`.
   suffices h : 0 < eulerIntersectionNumber k fun _ : ι ↦ LineBundleClass.mk L by
     simp only [hL, ← zpow_natCast] at h
@@ -88,7 +88,8 @@ theorem IsAmple.eulerIntersectionNumber_pos {ι : Type*} [Fintype ι] {a : LineB
       (InvertibleSheaf.trivial X).obj (LineBundleClass.mk L ^ n) := by
     simpa only [Int.cast_natCast, zpow_natCast] using hqv n
   have hb : (LineBundleClass.mk L).IsAmple := hL ▸ ha.pow hm
-  obtain ⟨c, hc, hcq⟩ := Scheme.Modules.exists_pos_forall_le_finrank_tensorPow k s hdim
+  obtain ⟨c, hc, hcq⟩ := Scheme.Modules.exists_pos_forall_le_finrank_tensorPow k s
+    (hX.symm.trans hdim.symm).le
   have hle := coeff_le_coeff_of_eventually_eval_natCast_le (P := C c * Polynomial.X ^ _)
     (natDegree_C_mul_X_pow_le c _) hq ?_
   swap

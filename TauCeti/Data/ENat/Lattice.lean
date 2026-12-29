@@ -15,8 +15,7 @@ natural thresholds `n` at which some property `P n` holds. When `P` is antitone 
 implies it at every smaller threshold) and holds at `0`, the supremum recovers the property:
 `(k : ℕ∞) ≤ ⨆ (n : ℕ) (_ : P n), (n : ℕ∞)` exactly when `P k`.
 
-In `WithBot ℕ∞`, a natural number lies below the supremum of a family exactly when it lies below one
-of its members, and addition distributes over the supremum of any family, including an empty family.
+In `WithBot ℕ∞`, addition distributes over the supremum of any family, including an empty family.
 -/
 
 public section
@@ -38,21 +37,6 @@ theorem natCast_le_iSup_iff {P : ℕ → Prop} (hP : Antitone P) (h0 : P 0) {k :
     exact hP (Nat.succ_le_of_lt (ENat.natCast_lt_natCast.mp hkn)) hPn
 
 end Antitone
-
-/-- A natural number is at most a supremum in `WithBot ℕ∞` exactly when it is at most one of the
-terms. The family may be empty, and `n` may be `0`. -/
-theorem ENat.WithBot.natCast_le_iSup_iff {ι : Sort*} {f : ι → WithBot ℕ∞} {n : ℕ} :
-    (n : WithBot ℕ∞) ≤ ⨆ i, f i ↔ ∃ i, (n : WithBot ℕ∞) ≤ f i := by
-  refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ hi.trans (le_iSup f i)⟩
-  by_contra! hf
-  refine h.not_gt ?_
-  cases n with
-  | zero =>
-    simp only [Nat.cast_zero, WithBot.lt_zero_iff_eq_bot] at hf ⊢
-    simp [hf]
-  | succ n =>
-    simp only [Nat.cast_add, Nat.cast_one, ENat.WithBot.lt_add_one_iff] at hf ⊢
-    exact iSup_le hf
 
 /-- Addition in `WithBot ℕ∞` preserves arbitrary suprema, including the empty supremum. -/
 theorem WithBot.add_iSup_enat {ι : Sort*} (a : WithBot ℕ∞) (f : ι → WithBot ℕ∞) :
