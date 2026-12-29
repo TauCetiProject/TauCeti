@@ -745,17 +745,6 @@ end InfiniteTypeAHeckeAlgebra.IsMarkovTrace
 
 /-! ### The eigenprojection of a generator -/
 
-/-- A represented generator and its rescaled translate belong to the same subalgebras.
-The translate is the native eigenprojection when `s = q + q⁻¹`. -/
-theorem _root_.AlgHom.eigenprojection_mem_iff {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    {q : Rˣ} (π : InfiniteTypeAHeckeAlgebra R q →ₐ[R] A) (s : Rˣ) (i : ℕ) (S : Subalgebra R A) :
-    π ((↑s⁻¹ : R) • (InfiniteTypeAHeckeAlgebra.T q i + algebraMap R _ (↑q⁻¹ : R))) ∈ S ↔
-      π (InfiniteTypeAHeckeAlgebra.T q i) ∈ S := by
-  rw [map_smul, map_add, AlgHom.commutes]
-  change (↑s⁻¹ : R) • _ ∈ S.toSubmodule ↔ _ ∈ S.toSubmodule
-  rw [S.toSubmodule.smul_mem_iff_of_isUnit (s⁻¹).isUnit,
-    S.toSubmodule.add_mem_iff_left (algebraMap_mem S _)]
-
 namespace InfiniteTypeAHeckeAlgebra
 
 variable {R} {q : Rˣ} (s : Rˣ)

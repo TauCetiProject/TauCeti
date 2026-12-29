@@ -89,31 +89,25 @@ theorem tailVonNeumannAlgebra_eq_adjoin_eigenprojection (m : ℕ) (s : ℂˣ) :
   tailVonNeumannAlgebra_eq_adjoin_image π m _ fun n =>
     π.representedTailStage_eq_adjoin_eigenprojection m n s
 
-/-- Wenzl's complementary projections with indices at least `m` generate the same tail. -/
-theorem tailVonNeumannAlgebra_eq_adjoin_wenzlProjection (m : ℕ) (u : ℂˣ)
-    (hu : (u : ℂ) = 1 + (q : ℂ) ^ 2) :
+/-- Rescaled differences with indices at least `m` generate the von Neumann tail.
+For `u = 1 + q ^ 2` these are Wenzl's complementary projections. -/
+theorem tailVonNeumannAlgebra_eq_adjoin_wenzlProjection (m : ℕ) (u : ℂˣ) :
     π.tailVonNeumannAlgebra m = VonNeumannAlgebra.adjoin
       ((fun i => π ((↑u⁻¹ : ℂ) • (algebraMap ℂ _ ((q : ℂ) ^ 2) - (q : ℂ) • T q i))) ''
         Set.Ici m) :=
   tailVonNeumannAlgebra_eq_adjoin_image π m _ fun n =>
-    representedTailStage_eq_adjoin_wenzlProjection π m n u hu
+    π.representedTailStage_eq_adjoin_wenzlProjection m n u
 
 /-- The tail beginning at zero gives the full von Neumann algebra of the representation. -/
 theorem tailVonNeumannAlgebra_zero :
     π.tailVonNeumannAlgebra 0 = VonNeumannAlgebra.adjoin (Set.range π) := by
   rw [tailVonNeumannAlgebra_eq_adjoin_iUnion]
   congr 1
-  ext y
-  simp only [Set.mem_iUnion, representedTailStage_zero_left, SetLike.mem_coe,
-    AlgHom.mem_range, AlgHom.comp_apply, Set.mem_range]
-  constructor
-  · rintro ⟨n, x, rfl⟩
-    exact ⟨_, rfl⟩
-  · rintro ⟨x, rfl⟩
-    obtain ⟨n, hn⟩ := exists_mem_stage x
-    rw [← TypeAHeckeAlgebra.range_toInfinite] at hn
-    obtain ⟨a, rfl⟩ := hn
-    exact ⟨n, a, rfl⟩
+  simp_rw [representedTailStage_zero_left, AlgHom.range_comp, TypeAHeckeAlgebra.range_toInfinite,
+    Subalgebra.coe_map]
+  rw [← Set.image_iUnion,
+    ← Subalgebra.coe_iSup_of_directed (stage_mono (R := ℂ) (q := q)).directed_le,
+    iSup_stage, Algebra.coe_top, Set.image_univ]
 
 /-- Later von Neumann tails are contained in earlier ones, including the full
 algebra at zero. -/

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.PartialIsometry
 public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
@@ -328,10 +327,11 @@ theorem hilbertLeftMul_mul {a b : A} (ha : Continuous (φ.leftMul a))
       φ.hilbertLeftMul ha * φ.hilbertLeftMul hb :=
   φ.hilbertClassMap_clm_ext fun c => by simp [mul_assoc]
 
-/-- A star partial isometry acts continuously on the algebraic GNS space, with bound one. -/
-theorem continuous_leftMul_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a) :
-    Continuous (φ.leftMul a) := by
-  refine (φ.continuous_leftMul_iff a).mpr ⟨1, zero_le_one, fun b => ?_⟩
+omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
+/-- The GNS quadratic form of left multiplication by a star partial isometry is bounded
+by the quadratic form of the original element. -/
+theorem apply_star_mul_self_le_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a)
+    (b : A) : φ (star b * star a * a * b) ≤ φ (star b * b) := by
   let p := star a * a
   have hp : IsStarProjection p := ha.isStarProjection_star_mul_self
   have hzero : p * (b - p * b) = 0 := by
@@ -341,9 +341,15 @@ theorem continuous_leftMul_of_isStarPartialIsometry {a : A} (ha : IsStarPartialI
       mul_zero, sub_zero]
     rw [mul_sub]
   have h := φ.square_nonneg (b - p * b)
-  rw [heq, map_sub, sub_nonneg] at h
-  change φ (star b * (p * b)) ≤ φ (star b * b) at h
-  simpa only [Complex.ofReal_one, one_pow, one_mul, p, mul_assoc] using h
+  rw [heq, toLinearMap_apply, map_sub, sub_nonneg] at h
+  simpa only [p, mul_assoc] using h
+
+/-- A star partial isometry acts continuously on the algebraic GNS space, with bound one. -/
+theorem continuous_leftMul_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a) :
+    Continuous (φ.leftMul a) :=
+  (φ.continuous_leftMul_iff a).mpr ⟨1, zero_le_one, fun b => by
+    simpa only [Complex.ofReal_one, one_pow, one_mul] using
+      φ.apply_star_mul_self_le_of_isStarPartialIsometry ha b⟩
 
 /-- A star projection acts continuously on the algebraic GNS space. -/
 theorem continuous_leftMul_of_isStarProjection {p : A} (hp : IsStarProjection p) :
