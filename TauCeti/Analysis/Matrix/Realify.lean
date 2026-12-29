@@ -294,19 +294,13 @@ of `√2`. -/
 theorem linfty_opNNNorm_realify_le_sqrt_two_mul
     {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A.realify‖₊ ≤ NNReal.sqrt 2 * ‖A‖₊ := by
-  rw [linfty_opNNNorm_realify]
-  refine Finset.sup_le fun i _ ↦ ?_
-  calc
-    (∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊))
-        ≤ ∑ j, NNReal.sqrt 2 * ‖A i j‖₊ := Finset.sum_le_sum fun j _ ↦ by
-      have := RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
-      simpa only [← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, Real.coe_sqrt,
-        NNReal.coe_ofNat, coe_nnNorm, Real.norm_eq_abs] using this
-    _ = NNReal.sqrt 2 * ∑ j, ‖A i j‖₊ := (Finset.mul_sum _ _ _).symm
-    _ ≤ NNReal.sqrt 2 * ‖A‖₊ := by
-      gcongr
-      rw [linfty_opNNNorm_def]
-      exact Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
+  rw [linfty_opNNNorm_realify, linfty_opNNNorm_def, NNReal.mul_finset_sup]
+  refine Finset.sup_mono_fun fun i _ ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  have := RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
+  simpa only [← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, Real.coe_sqrt,
+    NNReal.coe_ofNat, coe_nnNorm, Real.norm_eq_abs] using this
 
 /-- Rectangular realification increases the induced infinity norm by at most a factor of `√2`:
 `‖A.realify‖ ≤ √2 * ‖A‖`. -/
