@@ -126,10 +126,8 @@ theorem map_mennickeSymbol {J : Ideal B} (f : A →+* B) (h : I.toTwoSided ≤ J
       mennickeSymbol J (p.map f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h)) := by
   have hmem : SpecialLinearGroup.map f (p.toSL : SpecialLinearGroup (Fin 2) A) ∈
       (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk J)).ker :=
-    SpecialLinearGroup.mem_ker_map_quotientMk_iff.2 fun i j ↦ by
-      simpa [Matrix.one_apply, apply_ite f] using
-        Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h
-          (SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 p.toSL.property i j)
+    SpecialLinearGroup.map_mem_ker_map_quotientMk
+      (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h) p.toSL.property
   have hrow : MennickePair.ofSL ⟨_, hmem⟩ =
       p.map f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h) := by
     refine Eq.trans ?_ (congrArg (MennickePair.map f _) p.ofSL_toSL)
