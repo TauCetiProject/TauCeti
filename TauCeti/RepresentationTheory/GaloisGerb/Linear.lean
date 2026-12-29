@@ -77,27 +77,47 @@ local notation "homSubmoduleEquiv" V:max W:max =>
       (Iff.mp (mem_homSubmodule V W (Subtype.val g)) (Subtype.property g)))
     (fun _ ↦ Eq.refl _) (fun _ ↦ Eq.refl _))
 
-/-- Addition of weight-preserving morphisms is inherited from equivariant maps. -/
+/-- The additive group on each morphism space comes from the weight-preserving subspace. -/
+instance : AddCommGroup (V ⟶ W) :=
+  (homSubmoduleEquiv V W).addCommGroup
+
+variable {V W} in
+/-- Forgetting weights preserves addition. -/
+@[simp] theorem add_hom (g g' : V ⟶ W) :
+    (g + g').hom = g.hom + g'.hom := (rfl)
+
+/-- Addition distributes over composition of gerb morphisms. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
-  homGroup V W :=
-    (homSubmoduleEquiv V W).addCommGroup
   add_comp _ _ _ g h j := by
-    exact hom_ext (Preadditive.add_comp _ _ _ g.hom h.hom j.hom)
+    apply hom_ext
+    simp only [comp_hom, add_hom, Preadditive.add_comp]
   comp_add _ _ _ g h j := by
-    exact hom_ext (Preadditive.comp_add _ _ _ g.hom h.hom j.hom)
+    apply hom_ext
+    simp only [comp_hom, add_hom, Preadditive.comp_add]
+
+/-- The base field acts on the subspace of weight-preserving morphisms. -/
+instance : Module F (V ⟶ W) :=
+  (homSubmoduleEquiv V W).addEquiv.module F
+
+variable {V W} in
+/-- Forgetting weights preserves multiplication by a base scalar. -/
+@[simp] theorem smul_hom (c : F) (g : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
+    (c • g).hom = c • g.hom := (rfl)
 
 /-- Scalar multiplication on gerb morphisms is linear in both composition slots. -/
 instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
-  homModule V W :=
-    (homSubmoduleEquiv V W).addEquiv.module F
   smul_comp _ _ _ c g h := by
     let := MulSemiringAction.compHom K S.rightHom
     let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
-    exact hom_ext (Linear.smul_comp _ _ _ c g.hom h.hom)
+    apply hom_ext
+    simp only [comp_hom, smul_hom, Linear.smul_comp]
   comp_smul _ _ _ g c h := by
     let := MulSemiringAction.compHom K S.rightHom
     let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
-    exact hom_ext (Linear.comp_smul _ _ _ g.hom c h.hom)
+    apply hom_ext
+    simp only [comp_hom, smul_hom, Linear.comp_smul]
 
 /-- The identification with the subspace of weight-preserving maps is linear. -/
 def homLinearEquiv : (V ⟶ W) ≃ₗ[F] homSubmodule V W :=
@@ -116,10 +136,6 @@ variable {V W}
 /-- Forgetting weights preserves the zero morphism. -/
 @[simp] theorem zero_hom : (0 : V ⟶ W).hom = 0 := (rfl)
 
-/-- Forgetting weights preserves addition. -/
-@[simp] theorem add_hom (g g' : V ⟶ W) :
-    (g + g').hom = g.hom + g'.hom := (rfl)
-
 /-- Negation acts on the underlying equivariant map. -/
 @[simp] theorem neg_hom (g : V ⟶ W) : (-g).hom = -g.hom := (rfl)
 
@@ -132,12 +148,6 @@ variable {V W}
 
 /-- Integer multiples act on the underlying equivariant map. -/
 @[simp] theorem zsmul_hom (n : ℤ) (g : V ⟶ W) : (n • g).hom = n • g.hom := (rfl)
-
-/-- Forgetting weights preserves multiplication by a base scalar. -/
-@[simp] theorem smul_hom (c : F) (g : V ⟶ W) :
-    letI := MulSemiringAction.compHom K S.rightHom
-    letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
-    (c • g).hom = c • g.hom := (rfl)
 
 /-- The forgetful functor is additive. -/
 instance : (forgetToEquivariant.{f, k, x, e, v} S rho).Additive where
