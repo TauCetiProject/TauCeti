@@ -75,9 +75,9 @@ theorem externalTensorToComplexCLM_tmul_smul (p : M × N) (c : ℂ) (v : V p.1) 
       c • externalTensorToComplexCLM V W p (v ⊗ₜ w : ExternalTensor ℝ V W p) := by
   rw [externalTensorToComplexCLM_tmul, externalTensorToComplexCLM_tmul, ExternalTensor.tmul_smul]
 
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [TopologicalSpace H]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [ChartedSpace H M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [TopologicalSpace H']
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [ChartedSpace H' N] {n : ℕ∞ω}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]

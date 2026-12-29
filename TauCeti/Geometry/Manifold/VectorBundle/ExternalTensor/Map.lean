@@ -7,23 +7,23 @@ module
 
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.ModelChange
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 
 /-!
 # External tensor products of bundle maps
 
-Let `V`, `V'` over `M` and `W`, `W'` over `N` be real vector bundles of finite rank. Bundle maps
+Let `V`, `V'` over `M` and `W`, `W'` over `N` be vector bundles of finite rank over a complete
+nontrivially normed field `𝕜`. Bundle maps
 `A : V → V'` and `B : W → W'` give the bundle map `A ⊠ B` between the external tensor product
 bundles `V ⊠ W` and `V' ⊠ W'` over `M × N` (`TauCeti.ExternalTensor`), which over `(x, y)` is the
 tensor product `TauCeti.ExternalTensor.mapL (A x) (B y)`, sending `v ⊗ w` to `A x v ⊗ B y w`. It is
 the tensor product `TauCeti.bundleTensorMap` of the pullbacks of `A` and `B` to `M × N`, so it is
-smooth when `A` and `B` are, for the Euclidean product model `I.prodWithLp J` of `M × N`
+`C^n` when `A` and `B` are, for the Euclidean product model `I.prodWithLp J` of `M × N`
 (`TauCeti.ExternalTensor.contMDiff_mapL`).
 
 ## Main declarations
 
-* `TauCeti.ExternalTensor.contMDiff_mapL`: `A ⊠ B` is smooth when `A` and `B` are.
+* `TauCeti.ExternalTensor.contMDiff_mapL`: `A ⊠ B` is `C^n` when `A` and `B` are.
 -/
 
 public section
@@ -35,63 +35,68 @@ open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
 
-variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   {V V' : M → Type*} {W W' : N → Type*}
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
-  [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
-  [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, TopologicalSpace (W' y)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)] [∀ x, TopologicalSpace (V' x)]
+  [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] [∀ y, TopologicalSpace (W y)]
+  [∀ y, AddCommGroup (W' y)] [∀ y, Module 𝕜 (W' y)] [∀ y, TopologicalSpace (W' y)]
 
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [ChartedSpace H' N] [T2Space N] [IsManifold J ∞ N]
-  {F G F' G' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I]
-  [TopologicalSpace (TotalSpace G V')] [FiberBundle G V'] [VectorBundle ℝ G V']
-  [ContMDiffVectorBundle ∞ G V' I]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  [ContMDiffVectorBundle ∞ F' W J]
-  [TopologicalSpace (TotalSpace G' W')] [FiberBundle G' W'] [VectorBundle ℝ G' W']
-  [ContMDiffVectorBundle ∞ G' W' J]
-  [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
-  [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul ℝ (W' y)]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [ChartedSpace H M]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [ChartedSpace H' N] {n : ℕ∞ω}
+  {F G F' G' : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+  [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] [FiniteDimensional 𝕜 G']
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+  [TopologicalSpace (TotalSpace G V')] [FiberBundle G V'] [VectorBundle 𝕜 G V']
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle 𝕜 F' W]
+  [TopologicalSpace (TotalSpace G' W')] [FiberBundle G' W'] [VectorBundle 𝕜 G' W']
+  [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul 𝕜 (V' x)]
+  [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul 𝕜 (W' y)]
 
-/-- The external tensor product `A ⊠ B` of smooth bundle maps, which over `(x, y)` is
-`TauCeti.ExternalTensor.mapL (A x) (B y)`, is a smooth bundle map from `V ⊠ W` to `V' ⊠ W'`, for
+/-- The external tensor product `A ⊠ B` of `C^n` bundle maps, which over `(x, y)` is
+`TauCeti.ExternalTensor.mapL (A x) (B y)`, is a `C^n` bundle map from `V ⊠ W` to `V' ⊠ W'`, for
 the Euclidean product model of `M × N`. -/
-theorem ExternalTensor.contMDiff_mapL {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ y, W y →L[ℝ] W' y}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x)))
-    (hB : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
-      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun y ↦ W y →L[ℝ] W' y) y (B y))) :
+theorem ExternalTensor.contMDiff_mapL {A : ∀ x, V x →L[𝕜] V' x} {B : ∀ y, W y →L[𝕜] W' y}
+    (hA : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun x ↦ V x →L[𝕜] V' x) x (A x)))
+    (hB : ContMDiff J (J.prod 𝓘(𝕜, F' →L[𝕜] G')) n
+      (fun y ↦ TotalSpace.mk' (F' →L[𝕜] G') (E := fun y ↦ W y →L[𝕜] W' y) y (B y))) :
     ContMDiff (I.prodWithLp J)
-      ((I.prodWithLp J).prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ProjectiveTensor ℝ G G')) ∞
-      (fun p ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ProjectiveTensor ℝ G G')
-        (E := fun p ↦ ExternalTensor ℝ V W p →L[ℝ] ExternalTensor ℝ V' W' p) p
+      ((I.prodWithLp J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F F' →L[𝕜] ProjectiveTensor 𝕜 G G')) n
+      (fun p ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F F' →L[𝕜] ProjectiveTensor 𝕜 G G')
+        (E := fun p ↦ ExternalTensor 𝕜 V W p →L[𝕜] ExternalTensor 𝕜 V' W' p) p
         (ExternalTensor.mapL (A p.1) (B p.2))) := by
+  let fst : C(M × N, M) := ContinuousMap.fst
+  let snd : C(M × N, N) := ContinuousMap.snd
+  -- The projections are `C^n` for the Euclidean product model.
+  have hfst : ContMDiff (I.prodWithLp J) I n fst :=
+    (WithLp.prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+      contMDiff_fst
+  have hsnd : ContMDiff (I.prodWithLp J) J n snd :=
+    (WithLp.prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+      contMDiff_snd
   -- `A ⊠ B` is the tensor product of the pullbacks of `A` and `B` to `M × N`.
   have h (p : M × N) : ExternalTensor.mapL (A p.1) (B p.2) =
-      bundleTensorMap (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-        (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
-        (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-        (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p :=
+      bundleTensorMap (E₁ := fst *ᵖ V) (E₁' := fst *ᵖ V') (E₂ := snd *ᵖ W) (E₂' := snd *ᵖ W')
+        (fun p ↦ A p.1) (fun p ↦ B p.2) p :=
     ContinuousLinearMap.coe_injective <| ExternalTensor.linearMap_ext fun v w ↦ by
       rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ExternalTensor.mapL_tmul]
       -- The fibres of the pullbacks are those of `V`, `V'`, `W` and `W'`.
-      exact (bundleTensorMap_tmul (𝕜 := ℝ) (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
-        (E₁' := (ContinuousMap.fst : C(M × N, M)) *ᵖ V')
-        (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-        (E₂' := (ContinuousMap.snd : C(M × N, N)) *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p v w).symm
+      exact (bundleTensorMap_tmul (𝕜 := 𝕜) (E₁ := fst *ᵖ V) (E₁' := fst *ᵖ V')
+        (E₂ := snd *ᵖ W) (E₂' := snd *ᵖ W') (fun p ↦ A p.1) (fun p ↦ B p.2) p v w).symm
   simp only [h]
-  exact contMDiff_bundleTensorMap
-    (Bundle.Pullback.contMDiff_hom_comp (fstWithLp I M J N) hA)
-    (Bundle.Pullback.contMDiff_hom_comp (sndWithLp I M J N) hB)
+  -- The pullbacks of `A` and `B` are `C^n` sections of the pullbacks of the Hom bundles, which
+  -- are the Hom bundles of the pullbacks.
+  have hA' := (Bundle.Pullback.contMDiff_homEquiv_symm fst hfst).comp
+    ((Bundle.Pullback.contMDiff_mk_iff fst hfst).2 (hA.comp hfst))
+  have hB' := (Bundle.Pullback.contMDiff_homEquiv_symm snd hsnd).comp
+    ((Bundle.Pullback.contMDiff_mk_iff snd hsnd).2 (hB.comp hsnd))
+  simp only [Function.comp_def, Bundle.Pullback.homEquiv_symm_apply] at hA' hB'
+  exact contMDiff_bundleTensorMap hA' hB'
 
 end TauCeti
