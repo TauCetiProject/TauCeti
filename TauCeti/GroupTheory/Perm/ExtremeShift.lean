@@ -35,6 +35,8 @@ These permutations relabel the min-max trees of permutations, see
 
 * `Finset.isGreatest_extremeShift_apply_self`, `Finset.isLeast_extremeShift_apply_self`: the least
   element of `V` is moved to the greatest one, and the greatest one to the least one.
+* `Finset.extremeShift_apply_eq_self_iff`: if `V` has at least two elements, the shift fixes none of
+  them.
 * `Finset.strictMonoOn_extremeShift`: the other elements of `V` keep their order.
 * `Finset.extremeShift_extremeShift_apply_self`: shifting back is the inverse permutation.
 * `Finset.extremeShift_map`: shifts are compatible with bijections that are increasing on `V`.
@@ -45,8 +47,8 @@ These permutations relabel the min-max trees of permutations, see
   definition of the operators `ψ_i`).
 * The definition and the statements follow `blockShift`, `blockShift_apply_of_notMem`,
   `blockShift_eq_one_of_card_le_one`, `strictMonoOn_blockShift`, `blockShift_apply_self`,
-  `blockShift_blockShift_apply_self`, `blockShift_image` and `image_blockShift` in
-  `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean` of
+  `blockShift_apply_self_ne`, `blockShift_blockShift_apply_self`, `blockShift_image` and
+  `image_blockShift` in `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean` of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, where the elements are those of `Fin n`. The proof of
   `Finset.extremeShift_map` follows that of `blockShift_image`.
@@ -119,6 +121,16 @@ theorem extremeShift_eq_one_iff : V.extremeShift a = 1 ↔ #V ≤ 1 := by
   rw [extremeShift]
   split_ifs
   · rw [inv_eq_one, h]
+  · exact h
+
+/-- The shift fixes an element of `V` exactly when `V` has no other element. By
+`Finset.extremeShift_eq_one_iff`, the shift is then the identity. -/
+theorem extremeShift_apply_eq_self_iff (hv : v ∈ V) : V.extremeShift a v = v ↔ #V ≤ 1 := by
+  have h : V.sort.formPerm v = v ↔ #V ≤ 1 := by
+    rw [List.formPerm_apply_mem_eq_self_iff _ (sort_nodup _ _) _ ((mem_sort _).2 hv), length_sort]
+  rw [extremeShift]
+  split_ifs
+  · rw [Perm.inv_eq_iff_eq, eq_comm, h]
   · exact h
 
 /-- The shift moves the least element of `V` to the greatest one. -/
