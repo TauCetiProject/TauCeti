@@ -33,13 +33,15 @@ carry exact Lagrangian maps for `λ_M` to exact Lagrangian maps for `λ_N` with 
 (`Diffeomorph.isExactLagrangianMap_cotangent_comp_iff`).
 
 The same holds for the cotangent map `(x, p) ↦ (f x, p ∘ (df_x)⁻¹)` of a map `f` with invertible
-differentials (`TauCeti.CotangentBundle.cotangentMap`), which need not be injective or surjective:
+differentials (`TauCeti.CotangentBundle.cotangentMap`), provided that the cotangent map is smooth;
+`f` need not be injective or surjective. See
 `TauCeti.CotangentBundle.mpullback_cotangentMap_liouvilleForm` and
-`TauCeti.CotangentBundle.mpullback_cotangentMap_symplecticForm`. This covers local diffeomorphisms,
-so the cotangent map of a covering map, such as `ℝ → ℝ / 2πℤ`, is a local symplectomorphism. It also
-covers the inclusion of a codimension-zero submanifold with boundary, which is not a local
-diffeomorphism. Over finite-dimensional manifolds the cotangent map has invertible differentials
-again (`TauCeti.CotangentBundle.isInvertible_mfderiv_cotangentMap`).
+`TauCeti.CotangentBundle.mpullback_cotangentMap_symplecticForm`. This covers smooth local
+diffeomorphisms, so the cotangent map of a covering map, such as `ℝ → ℝ / 2πℤ`, is a local
+symplectomorphism. It also covers the inclusion of a finite-dimensional codimension-zero submanifold
+with boundary, which is not a local diffeomorphism. If the cotangent map is smooth and the manifolds
+are finite-dimensional, then it has invertible differentials again
+(`TauCeti.CotangentBundle.isInvertible_mfderiv_cotangentMap`).
 
 In particular, if a group `G` acts on `M` by smooth maps, its cotangent-lifted action on `T*M`
 (`TauCeti.CotangentBundle.instMulAction`) preserves `λ` and `ω`
@@ -100,9 +102,9 @@ theorem mpullback_cotangentMap_symplecticForm [IsManifold I ∞ M] [IsManifold J
   rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_cotangentMap_liouvilleForm hd]
 
-/-- **The cotangent map of a map with invertible differentials has invertible differentials**, over
-finite-dimensional manifolds: it is symplectic, so its differentials are injective, and `T*M` and
-`T*N` have the same dimension. -/
+/-- **Smooth cotangent maps have invertible differentials.** If every differential of `f : M → N` is
+invertible and `M` is finite-dimensional, then the cotangent map of `f`, when smooth, has invertible
+differentials. -/
 theorem isInvertible_mfderiv_cotangentMap [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     [IsManifold J ∞ N] (hd : ∀ x, (mfderiv I J f x).IsInvertible)
     (hf : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (cotangentMap I J f))
@@ -116,6 +118,8 @@ theorem isInvertible_mfderiv_cotangentMap [FiniteDimensional ℝ E] [IsManifold 
   have : FiniteDimensional ℝ F := e.toLinearEquiv.finiteDimensional
   refine (isInvertible_mfderiv_iff_injective
     (e.prodCongr (e.arrowCongr (.refl ℝ ℝ))).toLinearEquiv.finrank_eq).2 ?_
+  -- `T*M` and `T*N` have the same dimension, and the cotangent map is symplectic, so its
+  -- differentials are injective.
   exact ((SmoothTwoForm.isSymplecticMap_iff_mpullback_eq hf).2
     (mpullback_cotangentMap_symplecticForm hd hf)).mfderiv_injective
       isSymplectic_symplecticForm.isNondegenerate z
