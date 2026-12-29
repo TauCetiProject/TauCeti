@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -50,6 +51,8 @@ discs.
   on the propagator coefficients.
 * `TauCeti.hasDerivAt_propagatorSeries_of_mem_eball`: `propagatorSeries` solves `Φ' = A * Φ` on
   `Metric.eball z₀ r`.
+* `IsOpen.exists_eq_mul_const_of_hasDerivAt_mul`: two solutions of `Φ' = A * Φ` on a preconnected
+  open set, one of them invertible at a point, differ by a constant right factor.
 * `TauCeti.linearODESolutionSpace`, `TauCeti.linearODESolutionSpace.evalEquivEball`,
   `TauCeti.linearODESolutionSpace.evalEquivBall`: the restricted solution submodule of
   `v' = A(z) v` and its evaluation linear isomorphisms with `E` on discs of positive radius.
@@ -388,6 +391,39 @@ theorem hasDerivAt_propagatorSeries_of_differentiable
     HasDerivAt (propagatorSeries A z₀) (A z * propagatorSeries A z₀ z) z :=
   hasDerivAt_propagatorSeries_of_mem_eball
     (r := ⊤) (by simpa [eball_top] using hA.differentiableOn) (by simp [eball_top])
+
+/-- **Solutions of a linear system differ by a constant right factor.** Let `Y` and `W` solve
+`Φ' z = A z * Φ z` on a preconnected open set `U ⊆ ℂ`, with values in a complete normed algebra,
+and let `Y` be invertible at one point of `U`. Then `W = Y * C` on `U` for a constant `C`. No
+regularity of `A` is needed. -/
+theorem _root_.IsOpen.exists_eq_mul_const_of_hasDerivAt_mul {U : Set ℂ} (hU : IsOpen U)
+    (hUc : IsPreconnected U) {A Y W : ℂ → B} (hY : ∀ z ∈ U, HasDerivAt Y (A z * Y z) z)
+    (hW : ∀ z ∈ U, HasDerivAt W (A z * W z) z) {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hunit : IsUnit (Y z₀)) :
+    ∃ C : B, ∀ z ∈ U, W z = Y z * C := by
+  -- On a ball around `z₀` where `Y` is invertible, `Y⁻¹ W` has derivative zero.
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hz₀)
+    ((hY z₀ hz₀).continuousAt (Units.isOpen.mem_nhds hunit)))
+  have hderiv (z : ℂ) (hz : z ∈ ball z₀ ε) :
+      HasDerivAt (fun ξ ↦ Ring.inverse (Y ξ) * W ξ) 0 z := by
+    obtain ⟨hzU, y, hy⟩ := hball hz
+    have hinv : HasDerivAt (fun ξ ↦ Ring.inverse (Y ξ)) (-(↑y⁻¹ * (A z * Y z) * ↑y⁻¹)) z := by
+      have h := hasFDerivAt_ringInverse (𝕜 := ℂ) y
+      rw [hy] at h
+      simpa [Function.comp_def] using h.comp_hasDerivAt z (hY z hzU)
+    refine (hinv.mul (hW z hzU)).congr_deriv ?_
+    rw [← hy, Ring.inverse_unit]
+    simp [mul_assoc]
+  obtain ⟨C, hC⟩ := isOpen_ball.exists_is_const_of_deriv_eq_zero (convex_ball z₀ ε).isPreconnected
+    (fun z hz ↦ (hderiv z hz).differentiableAt.differentiableWithinAt)
+    fun z hz ↦ (hderiv z hz).deriv
+  -- The identity theorem extends `W = Y C` from the ball to `U`.
+  have hWan : AnalyticOnNhd ℂ W U := DifferentiableOn.analyticOnNhd
+    (fun z hz ↦ (hW z hz).differentiableAt.differentiableWithinAt) hU
+  have hYan : AnalyticOnNhd ℂ (fun z ↦ Y z * C) U := DifferentiableOn.analyticOnNhd
+    (fun z hz ↦ ((hY z hz).mul_const C).differentiableAt.differentiableWithinAt) hU
+  refine ⟨C, fun z hz ↦ hWan.eqOn_of_preconnected_of_eventuallyEq hYan hUc hz₀ ?_ hz⟩
+  filter_upwards [ball_mem_nhds z₀ hε] with z hz
+  rw [← hC z hz, Ring.mul_inverse_cancel_left _ _ (hball hz).2]
 
 end Complete
 

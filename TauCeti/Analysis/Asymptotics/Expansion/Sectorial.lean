@@ -25,8 +25,9 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 * `TauCeti.hasBasis_logSubsectorFilter`, `TauCeti.mem_logSubsectorFilter_iff`,
   `TauCeti.logSubsectorFilter_eq_bot_iff`,
   `TauCeti.logSubsectorFilter_neBot`, `TauCeti.logSubsectorFilter_mono`,
-  `TauCeti.tendsto_re_logSubsectorFilter` and `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`:
-  the filter of a closed subsector;
+  `TauCeti.tendsto_re_logSubsectorFilter`, `TauCeti.eventually_im_mem_logSubsectorFilter`,
+  `TauCeti.tendsto_cexp_logSubsectorFilter` and
+  `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`: the filter of a closed subsector;
 * `TauCeti.isAsymptoticScale_cexp_logSubsectorFilter`: the powers of `z = exp ζ` form an
   asymptotic scale along each closed subsector;
 * `TauCeti.HasSectorialExpansion.mono`: a sectorial expansion restricts to smaller sectors and
@@ -34,6 +35,9 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 * `TauCeti.hasSectorialExpansion_singleton_iff`: at a single parameter `u`, a sectorial expansion
   is `Asymptotics.HasAsymptoticExpansion` in the scale `exp (n ζ)` along every closed proper
   subsector;
+* `TauCeti.HasSectorialExpansion.hasAsymptoticExpansion`,
+  `TauCeti.HasSectorialExpansion.tendsto`: at each parameter, a sectorial expansion is an asymptotic
+  expansion along every closed proper subsector, and gives the limit at `z = 0`;
 * `TauCeti.isFlat_cexp_iff`: for `r > 0`, `exp (a z^(-r)) z^μ` is `O(|z|^N)` for every `N` on the
   closed arc `φ₁ ≤ arg z ≤ φ₂` exactly when `re (a exp (-i r φ)) < 0` for every `φ` in the arc
   (for an empty arc, `φ₂ < φ₁`, both sides hold).
@@ -81,6 +85,16 @@ theorem tendsto_re_logSubsectorFilter (a b : ℝ) :
     Tendsto re (logSubsectorFilter a b) atBot :=
   tendsto_comap.mono_left inf_le_left
 
+/-- Along `logSubsectorFilter a b`, the direction `im ζ` stays in `[a, b]`. -/
+theorem eventually_im_mem_logSubsectorFilter (a b : ℝ) :
+    ∀ᶠ ζ in logSubsectorFilter a b, ζ.im ∈ Icc a b :=
+  mem_logSubsectorFilter_iff.2 ⟨0, fun _ _ h ↦ h⟩
+
+/-- Along `logSubsectorFilter a b`, `z = exp ζ` tends to `0`. -/
+theorem tendsto_cexp_logSubsectorFilter (a b : ℝ) :
+    Tendsto cexp (logSubsectorFilter a b) (𝓝 0) :=
+  tendsto_exp_comap_re_atBot.mono_left inf_le_left
+
 /-- For a direction `φ ∈ [a, b]`, the ray `x + i φ`, `x → -∞`, tends to `logSubsectorFilter a b`.
 -/
 theorem tendsto_ofReal_add_mul_I_logSubsectorFilter {a b φ : ℝ} (hφ : φ ∈ Icc a b) :
@@ -109,9 +123,7 @@ subsector. -/
 theorem isAsymptoticScale_cexp_logSubsectorFilter (a b : ℝ) :
     IsAsymptoticScale (logSubsectorFilter a b) (fun n ζ ↦ cexp (n * ζ)) := by
   simp only [exp_natCast_mul]
-  apply isAsymptoticScale_pow
-  rw [logSubsectorFilter_def]
-  exact tendsto_exp_comap_re_atBot.mono_left inf_le_left
+  exact isAsymptoticScale_pow (tendsto_cexp_logSubsectorFilter a b)
 
 variable {P E : Type*}
 
@@ -151,6 +163,26 @@ theorem hasSectorialExpansion_singleton_iff [NormedAddCommGroup E] [NormedSpace 
         (fun n ↦ c n u) fun ζ ↦ f ζ u := by
   simp only [hasSectorialExpansion_iff, hasAsymptoticExpansion_iff, principal_singleton, prod_pure,
     isBigO_map, Function.comp_def]
+
+/-- At each parameter `u ∈ U`, a sectorial expansion is an asymptotic expansion in the scale
+`exp (n ζ)` along every closed proper subsector. -/
+theorem HasSectorialExpansion.hasAsymptoticExpansion [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {a b a' b' : ℝ} {U : Set P} {c : ℕ → P → E} {f : ℂ → P → E}
+    (h : HasSectorialExpansion a b U c f) {u : P} (hu : u ∈ U) (ha : a < a') (hb : b' < b) :
+    HasAsymptoticExpansion (logSubsectorFilter a' b') (fun n ζ ↦ cexp (n * ζ)) (fun n ↦ c n u)
+      fun ζ ↦ f ζ u :=
+  (hasSectorialExpansion_singleton_iff a b u c f).1
+    (h.mono le_rfl le_rfl (singleton_subset_iff.2 hu)) a' b' ha hb
+
+/-- A function with a sectorial expansion tends to the constant term as `z → 0` in every closed
+proper subsector. -/
+theorem HasSectorialExpansion.tendsto [NormedAddCommGroup E] [NormedSpace ℂ E] {a b a' b' : ℝ}
+    {U : Set P} {c : ℕ → P → E} {f : ℂ → P → E} (h : HasSectorialExpansion a b U c f) {u : P}
+    (hu : u ∈ U) (ha : a < a') (hb : b' < b) :
+    Tendsto (fun ζ ↦ f ζ u) (logSubsectorFilter a' b') (𝓝 (c 0 u)) := by
+  have h' := h.hasAsymptoticExpansion hu ha hb
+  simp only [exp_natCast_mul] at h'
+  exact h'.tendsto_coeff_zero_of_pow (tendsto_cexp_logSubsectorFilter a' b')
 
 /-- The modulus of `exp (a exp (-r ζ) + μ ζ)`, with the real and imaginary parts of `ζ`
 separated. -/

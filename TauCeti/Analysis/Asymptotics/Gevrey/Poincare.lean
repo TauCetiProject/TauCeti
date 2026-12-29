@@ -33,6 +33,13 @@ public section
 open Asymptotics Complex Filter
 open scoped Nat Topology
 
+/-- Points near the vertex of a closed proper subsector lie in the open sector, of any radius. -/
+theorem TauCeti.eventually_mem_logSector {α β α' β' : ℝ} (hα : α < α') (hβ : β' < β) (ρ : ℝ) :
+    ∀ᶠ ζ in TauCeti.logSubsectorFilter α' β', ζ ∈ TauCeti.logSector α β ρ := by
+  filter_upwards [(tendsto_re_logSubsectorFilter α' β').eventually_lt_atBot (Real.log ρ),
+    eventually_im_mem_logSubsectorFilter α' β'] with ζ hre him
+  exact mem_logSector.2 ⟨hre, hα.trans_le him.1, him.2.trans_lt hβ⟩
+
 namespace TauCeti.IsGevreyAsymp
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
