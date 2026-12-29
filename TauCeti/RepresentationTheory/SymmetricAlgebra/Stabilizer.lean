@@ -15,9 +15,10 @@ public import TauCeti.RingTheory.Ideal.LiesOver
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.ShephardToddConverse
 import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
-import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.RegularLocalRing.MvPolynomial
