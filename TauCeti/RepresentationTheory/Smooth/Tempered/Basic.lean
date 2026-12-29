@@ -90,11 +90,11 @@ exponent of a smooth representation with `ι`-unitary central character. If `a` 
 centre, then `|ι (χ a)| = 1`. -/
 theorem HasIotaUnitaryCentralCharacter.norm_exponent_eq_one {E : Type*} [Field E]
     [AddCommGroup V] [Module E V] {ι : E →+* ℂ} {ρ : Representation E (GL m F) V} [IsSmooth ρ]
-    (hρ : HasIotaUnitaryCentralCharacter ι ρ) {b : m → α} {χ : (α → Fˣ) →* Eˣ}
-    (hχ : IsBlockExponent ρ b χ) {a : α → Fˣ}
+    (hρ : HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m)) {b : m → α}
+    {χ : (α → Fˣ) →* Eˣ} (hχ : IsBlockExponent ρ b χ) {a : α → Fˣ}
     (ha : a ∈ blockCompactModCenter F b) : ‖ι (χ a)‖ = 1 := by
   rw [mem_blockCompactModCenter_iff] at ha
-  obtain ⟨ω, hω, hω1⟩ := (hasIotaUnitaryCentralCharacter_iff ι ρ).1 hρ
+  obtain ⟨ω, hω, hω1⟩ := (hasIotaUnitaryCentralCharacter_iff ι ρ _).1 hρ
   cases isEmpty_or_nonempty m with
   | inl _ => rw [hχ.apply_congr (v := 1) isEmptyElim, map_one, Units.val_one, map_one, norm_one]
   | inr h =>
@@ -140,7 +140,8 @@ form for normalised exponents. This is Casselman's criterion, taken as the defin
 @[mk_iff]
 structure IsTempered : Prop extends IsAdmissible ρ where
   /-- The central character is unitary. -/
-  hasIotaUnitaryCentralCharacter : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ
+  hasIotaUnitaryCentralCharacter :
+    HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m)
   /-- The squares of the absolute values of the exponents are at most the modulus on the negative
   cone. -/
   norm_sq_le ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
@@ -157,7 +158,8 @@ file makes no statement about matrix coefficients. -/
 @[mk_iff]
 structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
   /-- The central character is unitary. -/
-  hasIotaUnitaryCentralCharacter : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ
+  hasIotaUnitaryCentralCharacter :
+    HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m)
   /-- The squares of the absolute values of the exponents are less than the modulus on the negative
   cone, away from the elements which are compact modulo the centre. -/
   norm_sq_lt ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
@@ -202,7 +204,7 @@ theorem SatisfiesStrictCasselmanCriterion.norm_div_sqrt_lt_one
 be checked on the monotone rankings. For a linear order, these are the rankings whose block upper
 triangular subgroups contain the upper triangular subgroup. -/
 theorem isTempered_iff_forall_monotone [PartialOrder m] : ρ.IsTempered ↔
-    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ∧
+    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m) ∧
       ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ →
         ∀ a ∈ blockNegativeCone F b, ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a :=
   (isTempered_iff ρ).trans <| and_congr_right' <| and_congr_right' <| forall_congr' fun _ ↦
@@ -212,7 +214,7 @@ theorem isTempered_iff_forall_monotone [PartialOrder m] : ρ.IsTempered ↔
 on the indices, it can be checked on the monotone rankings. -/
 theorem satisfiesStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
     ρ.SatisfiesStrictCasselmanCriterion ↔
-    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ∧
+    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m) ∧
       ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ →
         ∀ a ∈ blockNegativeCone F b, a ∉ blockCompactModCenter F b →
           ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a :=
@@ -238,7 +240,8 @@ theorem SatisfiesStrictCasselmanCriterion.isTempered (h : ρ.SatisfiesStrictCass
 admissible with unitary central character: there are no proper parabolic subgroups. -/
 theorem satisfiesStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
     ρ.SatisfiesStrictCasselmanCriterion ↔
-      ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ :=
+      ρ.IsAdmissible ∧
+        HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m) :=
   ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasIotaUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
     ⟨h, hω, fun _ _ _ _ _ _ ha ↦ absurd (mem_blockCompactModCenter_iff.2 fun i j ↦ by
       rw [Subsingleton.elim i j]) ha⟩⟩
@@ -246,7 +249,8 @@ theorem satisfiesStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
 /-- **A representation of `GL₁`** is tempered exactly when it is admissible with unitary central
 character: there are no proper parabolic subgroups. -/
 theorem isTempered_iff_of_subsingleton [Subsingleton m] :
-    ρ.IsTempered ↔ ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ :=
+    ρ.IsTempered ↔ ρ.IsAdmissible ∧
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (GeneralLinearGroup.scalar m) :=
   ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasIotaUnitaryCentralCharacter⟩, fun h ↦
     (satisfiesStrictCasselmanCriterion_iff_of_subsingleton.2 h).isTempered⟩
 

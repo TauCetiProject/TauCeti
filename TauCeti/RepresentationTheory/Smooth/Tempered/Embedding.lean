@@ -143,11 +143,12 @@ theorem HasWeilExponents.norm_apply_eq (h : HasWeilExponents ρ q) (ι ι' : E �
 exactly when it is unitary at another. -/
 theorem HasWeilExponents.hasIotaUnitaryCentralCharacter_iff (h : HasWeilExponents ρ q)
     (ι ι' : E →+* ℂ) :
-    HasIotaUnitaryCentralCharacter ι ρ ↔ HasIotaUnitaryCentralCharacter ι' ρ := by
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) ↔
+      HasIotaUnitaryCentralCharacter ι' ρ (GeneralLinearGroup.scalar m) := by
   cases subsingleton_or_nontrivial V with
   | inl _ =>
-    have hι (ι : E →+* ℂ) : HasIotaUnitaryCentralCharacter ι ρ :=
-      (Representation.hasIotaUnitaryCentralCharacter_iff ι ρ).2
+    have hι (ι : E →+* ℂ) : HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) :=
+      (Representation.hasIotaUnitaryCentralCharacter_iff ι ρ _).2
         ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
     exact iff_of_true (hι ι) (hι ι')
   | inr _ =>
@@ -244,7 +245,7 @@ theorem IsIotaTempered.isAdmissible (h : IsIotaTempered ι ρ) : IsAdmissible ρ
 
 /-- An `ι`-tempered representation has an `ι`-unitary central character. -/
 theorem IsIotaTempered.hasIotaUnitaryCentralCharacter (h : IsIotaTempered ι ρ) :
-    HasIotaUnitaryCentralCharacter ι ρ :=
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) :=
   hasIotaUnitaryCentralCharacter_baseChangeAlong_iff.1
     (isIotaTempered_def.1 h).hasIotaUnitaryCentralCharacter
 
@@ -289,7 +290,8 @@ theorem satisfiesIotaStrictCasselmanCriterion_id_iff [Module ℂ V]
 /-- **A representation of `GL₁`** over `E` is `ι`-tempered exactly when it is admissible with
 `ι`-unitary central character. -/
 theorem isIotaTempered_iff_of_subsingleton [Subsingleton m] :
-    IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ := by
+    IsIotaTempered ι ρ ↔
+      IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) := by
   rw [isIotaTempered_def, isTempered_iff_of_subsingleton, isAdmissible_baseChangeAlong_iff,
     hasIotaUnitaryCentralCharacter_baseChangeAlong_iff, RingHom.id_comp]
 
@@ -297,7 +299,7 @@ theorem isIotaTempered_iff_of_subsingleton [Subsingleton m] :
 when it is admissible with `ι`-unitary central character. -/
 theorem satisfiesIotaStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
     SatisfiesIotaStrictCasselmanCriterion ι ρ ↔
-      IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ := by
+      IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) := by
   rw [satisfiesIotaStrictCasselmanCriterion_def,
     satisfiesStrictCasselmanCriterion_iff_of_subsingleton, isAdmissible_baseChangeAlong_iff,
     hasIotaUnitaryCentralCharacter_baseChangeAlong_iff, RingHom.id_comp]
@@ -330,7 +332,7 @@ variable [IsAlgClosed E]
 `ρ` is `ι`-tempered exactly when it is admissible, its central character is `ι`-unitary, and
 its exponents `χ` satisfy `|ι (χ a)| ^ 2 ≤ δ_P(a)` on the negative cones. -/
 theorem isIotaTempered_iff : IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧
-    HasIotaUnitaryCentralCharacter ι ρ ∧
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) ∧
     ∀ ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* Eˣ), IsBlockExponent ρ b χ →
       ∀ a ∈ blockNegativeCone F b, ‖ι (χ a)‖ ^ 2 ≤ blockScalarModulus F b a := by
   simp only [isIotaTempered_def, isTempered_iff, isAdmissible_baseChangeAlong_iff,
@@ -342,7 +344,7 @@ theorem isIotaTempered_iff : IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧
 `ρ` itself, over an algebraically closed field `E`. -/
 theorem satisfiesIotaStrictCasselmanCriterion_iff : SatisfiesIotaStrictCasselmanCriterion ι ρ ↔
     IsAdmissible ρ ∧
-    HasIotaUnitaryCentralCharacter ι ρ ∧
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) ∧
     ∀ ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* Eˣ), IsBlockExponent ρ b χ →
       ∀ a ∈ blockNegativeCone F b, a ∉ blockCompactModCenter F b →
         ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a := by
@@ -355,7 +357,7 @@ theorem satisfiesIotaStrictCasselmanCriterion_iff : SatisfiesIotaStrictCasselman
 `ι`-temperedness over an algebraically closed field `E` can be checked on the monotone rankings. -/
 theorem isIotaTempered_iff_forall_monotone [PartialOrder m] : IsIotaTempered ι ρ ↔
     IsAdmissible ρ ∧
-    HasIotaUnitaryCentralCharacter ι ρ ∧
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) ∧
     ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* Eˣ, IsBlockExponent ρ b χ →
       ∀ a ∈ blockNegativeCone F b, ‖ι (χ a)‖ ^ 2 ≤ blockScalarModulus F b a := by
   simp only [isIotaTempered_def, isTempered_iff_forall_monotone, isAdmissible_baseChangeAlong_iff,
@@ -367,7 +369,7 @@ theorem isIotaTempered_iff_forall_monotone [PartialOrder m] : IsIotaTempered ι 
 algebraically closed field `E` and for a partial order on the indices. -/
 theorem satisfiesIotaStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
     SatisfiesIotaStrictCasselmanCriterion ι ρ ↔ IsAdmissible ρ ∧
-    HasIotaUnitaryCentralCharacter ι ρ ∧
+    HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) ∧
     ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* Eˣ, IsBlockExponent ρ b χ →
       ∀ a ∈ blockNegativeCone F b, a ∉ blockCompactModCenter F b →
         ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a := by

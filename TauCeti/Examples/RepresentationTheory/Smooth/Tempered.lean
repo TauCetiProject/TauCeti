@@ -35,8 +35,8 @@ example : ¬IsTempered (trivial ℂ (GL (Fin 2) F) ℂ) :=
 
 /-- The unramified character of `GL₁` with value `ζ` at a uniformizer is tempered at `ι` exactly
 when `|ι ζ| = 1`. -/
-theorem isIotaTempered_unramified_iff {E : Type*} [Field E] [TopologicalSpace Eˣ] (ι : E →+* ℂ)
-    (ζ : Eˣ) :
+theorem isIotaTempered_unramifiedCharacter_iff {E : Type*} [Field E] [TopologicalSpace Eˣ]
+    (ι : E →+* ℂ) (ζ : Eˣ) :
     IsIotaTempered ι (ofLinearCharacter ((unramifiedCharacter F ζ : Fˣ →* Eˣ).comp
       (GeneralLinearGroup.det (n := Fin 1)))) ↔ ‖ι ζ‖ = 1 := by
   rw [isIotaTempered_ofLinearCharacter_iff, and_iff_right
@@ -52,7 +52,7 @@ example {E : Type*} [Field E] [TopologicalSpace Eˣ] {ζ : Eˣ} (hζ : IsOfFinOr
     IsAbsolutelyTempered (ofLinearCharacter ((unramifiedCharacter F ζ : Fˣ →* Eˣ).comp
       (GeneralLinearGroup.det (n := Fin 1)))) := by
   refine isAbsolutelyTempered_def.2 fun ι ↦ ?_
-  rw [isIotaTempered_unramified_iff]
+  rw [isIotaTempered_unramifiedCharacter_iff]
   exact ((ι : E →* ℂ).isOfFinOrder ((Units.coeHom E).isOfFinOrder hζ)).norm_eq_one
 
 /- **Temperedness depends on the embedding.** The unramified character of `GL₁` whose value at a
@@ -82,9 +82,9 @@ example : ∃ (χ : GL (Fin 1) F →* (AlgebraicClosure ℚ)ˣ) (ι ι' : Algebr
   have hζ0 : ζ ≠ 0 := by rintro rfl; simp at hζ
   obtain ⟨ι, hι⟩ := hroot z hz ζ hζ
   obtain ⟨ι', hι'⟩ := hroot r hr ζ hζ
-  refine ⟨_, ι, ι', (isIotaTempered_unramified_iff ι (Units.mk0 ζ hζ0)).2 (by simpa [hι] using hz1),
-    fun h ↦ hr1.ne' ?_⟩
-  have := (isIotaTempered_unramified_iff ι' (Units.mk0 ζ hζ0)).1 h
+  refine ⟨_, ι, ι', (isIotaTempered_unramifiedCharacter_iff ι (Units.mk0 ζ hζ0)).2
+    (by simpa [hι] using hz1), fun h ↦ hr1.ne' ?_⟩
+  have := (isIotaTempered_unramifiedCharacter_iff ι' (Units.mk0 ζ hζ0)).1 h
   rwa [Units.val_mk0, hι', Complex.norm_real, Real.norm_of_nonneg (by linarith)] at this
 
 end TauCeti
