@@ -37,13 +37,13 @@ instance CStarModule.instULift {A E : Type*} [NonUnitalSemiring A] [StarRing A] 
   norm_eq_sqrt_norm_inner_self x := CStarModule.norm_eq_sqrt_norm_inner_self x.down
 
 @[simp]
-theorem CStarModule.inner_down_down {A E : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
+theorem ULift.inner_down_down {A E : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
     [AddCommGroup E] [Module ℂ E] [PartialOrder A] [SMul A E] [Norm A] [Norm E]
     [CStarModule A E] (x y : ULift.{w} E) : inner A x.down y.down = inner A x y :=
   (rfl)
 
 @[simp]
-theorem CStarModule.inner_up_up {A E : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
+theorem ULift.inner_up_up {A E : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
     [AddCommGroup E] [Module ℂ E] [PartialOrder A] [SMul A E] [Norm A] [Norm E]
     [CStarModule A E] (x y : E) : inner A (ULift.up.{w} x) (ULift.up y) = inner A x y :=
   (rfl)
@@ -56,7 +56,7 @@ variable (A E : Type*) [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule
 /-- The unitary between the lift of a Hilbert C⋆-module to another universe and the module. -/
 def ulift : CStarModuleUnitary A (ULift.{w} E) E where
   toLinearIsometryEquiv := .ulift ℂ E
-  inner_map_map' := CStarModule.inner_down_down
+  inner_map_map' := ULift.inner_down_down
 
 variable {A E}
 

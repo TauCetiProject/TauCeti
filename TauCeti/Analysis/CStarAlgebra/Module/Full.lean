@@ -759,9 +759,16 @@ variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModu
 
 /-- Unitarily equivalent Hilbert C⋆-modules have the same inner-product ideal. -/
 theorem innerIdeal_eq (U : CStarModuleUnitary A E F) : innerIdeal A E = innerIdeal A F := by
-  rw [innerIdeal_def, innerIdeal_def,
-    ← (U.toEquiv.prodCongr U.toEquiv).surjective.range_comp fun p : F × F ↦ inner A p.1 p.2]
-  exact congrArg _ (congrArg _ (congrArg _ (funext fun p ↦ (U.inner_map_map p.1 p.2).symm)))
+  have h : Set.range (fun p : E × E ↦ inner A p.1 p.2) =
+      Set.range fun p : F × F ↦ inner A p.1 p.2 := by
+    refine Set.Subset.antisymm ?_ ?_
+    · rintro _ ⟨⟨x, y⟩, rfl⟩
+      exact ⟨(U x, U y), U.inner_map_map x y⟩
+    · rintro _ ⟨⟨x, y⟩, rfl⟩
+      obtain ⟨x, rfl⟩ := EquivLike.surjective U x
+      obtain ⟨y, rfl⟩ := EquivLike.surjective U y
+      exact ⟨(x, y), (U.inner_map_map x y).symm⟩
+  rw [innerIdeal_def, innerIdeal_def, h]
 
 /-- Fullness is invariant under unitary equivalence of Hilbert C⋆-modules. -/
 theorem isFull_iff (U : CStarModuleUnitary A E F) :

@@ -678,6 +678,7 @@ theorem leftInner_imprimitivityBimodule_toCompletion (x y : E₀) :
     rw [ImprimitivityBimodule.action_leftInner, imprimitivityBimodule,
       ImprimitivityBimodule.action_ofAction, extAction_leftInner]
 
+open scoped _root_.CStarAlgebra in
 /-- A continuous linear map out of the completion intertwines the left actions of `A` if and only if
 its restriction to `E₀` intertwines the left actions of `A₀` along `α`. -/
 theorem map_action_imprimitivityBimodule_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -689,8 +690,7 @@ theorem map_action_imprimitivityBimodule_iff {F : Type*} [NormedAddCommGroup F] 
         φ (α a) (g (P.toCompletion x)) := by
   refine ⟨fun h a x ↦ by rw [← h, action_imprimitivityBimodule_toCompletion], fun h a u ↦ ?_⟩
   have h₁ := (P.imprimitivityBimodule hA hB).isometry_action.continuous
-  have h₂ : Continuous φ :=
-    NonUnitalStarAlgHom.instContinuousLinearMapClassComplex.map_continuous φ
+  have h₂ : Continuous φ := map_continuous φ
   refine P.denseRange_left.induction_on a (isClosed_eq (by fun_prop) (by fun_prop)) fun a ↦ ?_
   refine P.denseRange_toCompletion.induction_on u
     (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_

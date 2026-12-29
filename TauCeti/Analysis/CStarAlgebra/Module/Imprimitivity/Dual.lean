@@ -140,8 +140,7 @@ private noncomputable def dualAction : B →⋆ₙₐ[ℂ] AdjointableMap Aᵐ�
         inner_toDual_toDual, inner_toDual_toDual, leftInner_op_smul_left, star_star]
   map_smul' c b := AdjointableMap.ext fun z ↦ by
     have := CStarModule.isScalarTower Bᵐᵒᵖ E
-    rw [smul_apply, AdjointableMap.ofAdjointPair_apply, AdjointableMap.ofAdjointPair_apply,
-      star_smul, op_smul, smul_assoc, toDual_smul, star_star, MonoidHom.id_apply]
+    simp [star_smul, op_smul, smul_assoc]
   map_zero' := AdjointableMap.ext fun z ↦ by
     rw [AdjointableMap.ofAdjointPair_apply, star_zero, op_zero,
       (smulWithZero Bᵐᵒᵖ E).zero_smul, map_zero, zero_apply]
