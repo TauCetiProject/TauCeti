@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
@@ -1156,18 +1157,7 @@ theorem trace_fderiv_normalize (x : E) :
       (Module.finrank ℝ E - 1) / ‖x‖ := by
   by_cases hx : x = 0
   · subst x
-    have hz : fderiv ℝ (NormedSpace.normalize : E → E) 0 = 0 := by
-      by_cases hd : DifferentiableAt ℝ (NormedSpace.normalize : E → E) 0
-      · have he : (NormedSpace.normalize : E → E) =ᶠ[𝓝 0] fun _ => 0 := by
-          filter_upwards [hd.continuousAt.norm.eventually (gt_mem_nhds
-            (by simp : ‖NormedSpace.normalize (0 : E)‖ < 1))] with y hy
-          by_cases h : y = 0
-          · simp [h]
-          · exact False.elim ((NormedSpace.norm_normalize h).not_lt hy)
-        rw [he.fderiv_eq]
-        simp
-      exact fderiv_zero_of_not_differentiableAt hd
-    simp [hz]
+    simp
   have h := fderiv_norm_rpow_smul_self_of_ne (-1) hx
   simp only [Real.rpow_neg_one] at h
   unfold NormedSpace.normalize
