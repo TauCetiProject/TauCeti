@@ -74,25 +74,21 @@ theorem ae_forall_norm_le [ConditionallyCompleteLinearOrderBot ι] [TopologicalS
   rcases lt_or_ge C 0 with hC | hC
   · filter_upwards [hX _ hV.bot_mem] with ω hω
     exact absurd ((norm_nonneg _).trans (hω bot_ne_top)) hC.not_ge
-  let A : Set (ι × Ω) := {p | C < ‖uncurry Y p‖}
-  have hA : MeasurableSet[S.measurableSpace] A :=
-    hY.stronglyMeasurable.norm.measurable measurableSet_Ioi
-  -- the exceptional set does not meet the graph of any time of `S`
-  have hnull : P (Prod.snd '' A) = 0 := by
-    refine hV.measure_snd_image_eq_zero (hS _ hA) fun τ hτ ↦ ?_
+  -- by the section theorem, it is enough to prove `‖Y‖ ⊔ C = C` at the times of `S`
+  have h : (fun t ω ↦ ‖Y t ω‖ ⊔ C) ≡ᵐ[P] fun _ _ ↦ C := by
+    have hm : StronglyMeasurable[S.measurableSpace] (uncurry fun t ω ↦ ‖Y t ω‖ ⊔ C) := by
+      let _ := S.measurableSpace
+      exact hY.stronglyMeasurable.norm.sup stronglyMeasurable_const
+    refine hV.indist_of_stoppedValue (hm.mono hS) stronglyMeasurable_const fun τ hτ ↦ ?_
     have hbdd : ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω‖ ≤ C := by
       filter_upwards [hX τ hτ] with ω hω
       rw [norm_indicator_eq_indicator_norm]
       exact indicator_apply_le' hω fun _ ↦ hC
-    rw [snd_image_stochGraph_inter, measure_eq_zero_iff_ae_notMem]
     filter_upwards [hY.indicator_stoppedValue_ae_eq τ hτ,
-      ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂
-    rintro ⟨t, ht, htA⟩
-    have hYt : {ω | τ ω ≠ ⊤}.indicator (stoppedValue Y τ) ω = Y t ω := by
-      simp [stoppedValue, ← ht]
-    rw [← h₁, hYt] at h₂
-    exact h₂.not_gt htA
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with ω hω t
-  exact not_lt.1 fun hlt ↦ hω ⟨(t, ω), hlt, rfl⟩
+      ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂ hτω
+    rw [← h₁, indicator_of_mem (show ω ∈ {ω | τ ω ≠ ⊤} from hτω)] at h₂
+    exact sup_eq_right.2 h₂
+  filter_upwards [h] with ω hω t
+  exact sup_eq_right.1 (hω t)
 
 end MeasureTheory.IsProjection

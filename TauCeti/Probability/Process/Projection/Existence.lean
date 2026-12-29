@@ -89,7 +89,7 @@ theorem IsStronglyOptional.isOptionalProjection_const [Nonempty ι] (hM : IsStro
   refine ⟨isStronglyOptional_iff.1 hM, fun τ (hτ : IsStoppingTime 𝓕 τ) ↦ ?_⟩
   have hfin : MeasurableSet[hτ.measurableSpace] {ω | τ ω ≠ ⊤} :=
     hτ.measurable (measurableSet_singleton ⊤).compl
-  have hfin' : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSpace_le _ hfin
+  have hfin' : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSet_eq_top.compl
   rw [hstop]
   exact ((ae_eq_restrict_iff_indicator_ae_eq hfin').1 <| (ae_restrict_iff' hfin').2 <|
     hM.isStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp hcont hMξ hτ).trans
@@ -119,7 +119,7 @@ theorem IsStronglyOptional.isOptionalProjection_indicator [Nonempty ι] [Measura
   · rwa [hZM, hZM] at h
   · rw [indicator_apply_apply]
     exact (norm_indicator_le_norm_self _ t).trans (by simp)
-  · exact hξ.indicator (hτ.measurable' (measurableSet_singleton ⊤).compl)
+  · exact hξ.indicator hτ.measurableSet_eq_top.compl
 
 /-- **The optional projection of the indicator of a rectangle.** Let `G` be an event and `M` an
 optional process with almost surely right-continuous paths, such that `M_t = P(G | 𝓕_t)` almost
