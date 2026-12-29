@@ -135,25 +135,18 @@ theorem exists_natDegree_eq_algDegree (hf : IsAlgebraic K[X] f) :
 /-- The power series of degree `1` are the rational ones. -/
 @[simp]
 theorem algDegree_eq_one_iff : algDegree f = 1 ↔ IsRational f := by
-  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm ?_ (algDegree_pos_iff.mpr h.isAlgebraic)⟩
-  · obtain ⟨P, hP, hPf, hdeg⟩ :=
-      exists_natDegree_eq_algDegree (algDegree_pos_iff.mp (h ▸ Nat.one_pos))
-    rw [h] at hdeg
-    refine isRational_iff_exists_ne_zero.mpr ⟨-P.coeff 0, P.coeff 1, ?_, ?_⟩
-    · rw [← hdeg]
-      exact Polynomial.leadingCoeff_ne_zero.mpr hP
-    · rw [Polynomial.eq_X_add_C_of_natDegree_le_one hdeg.le] at hPf
-      simp only [map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_X,
-        algebraMap_polynomial_powerSeries] at hPf
-      rw [Polynomial.coe_neg, mul_comm]
-      exact eq_neg_of_add_eq_zero_left hPf
-  · obtain ⟨P, Q, hQ, hPQ⟩ := isRational_iff_exists_ne_zero.mp h
-    refine (algDegree_le_natDegree (P := Polynomial.C Q * Polynomial.X + Polynomial.C (-P))
-      (fun h0 ↦ hQ ?_) ?_).trans Polynomial.natDegree_linear_le
-    · simpa [Polynomial.coeff_C] using congrArg (fun p : K[X][X] ↦ p.coeff 1) h0
-    · simp only [map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_X,
-        algebraMap_polynomial_powerSeries, Polynomial.coe_neg]
-      rw [mul_comm, hPQ, add_neg_cancel]
+  rw [algDegree_def, minpoly.natDegree_eq_one_iff, isRational_iff_exists_ne_zero]
+  constructor
+  · rintro ⟨r, hr⟩
+    refine ⟨r.num, r.denom, r.denom_ne_zero, ?_⟩
+    rw [mul_comm]
+    exact RatFunc.coe_eq_coe_iff_denom_mul_eq_num.mp hr.symm
+  · rintro ⟨P, Q, hQ, hPQ⟩
+    have hQ' : ((Q : K⟦X⟧) : K⸨X⸩) ≠ 0 :=
+      (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr
+        (Polynomial.coe_eq_zero_iff.not.mpr hQ)
+    refine ⟨(P : K⟮X⟯) / (Q : K⟮X⟯), ?_⟩
+    rw [map_div₀, ← RatFunc.coe_coe, ← RatFunc.coe_coe, div_eq_iff hQ', ← hPQ, coe_mul]
 
 /-- Let `f` be an algebraic series. More than `algDegree f` power series that lie in the field
 `K(X)(f)` are linearly dependent over `K[X]`. -/
