@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Module.FiniteSum
 
 /-!
 # Finite differences of first Riesz sums
@@ -137,18 +138,6 @@ theorem rieszSum_triangle (a : ℕ → ℂ) {x y z t : ℝ} (hxy : x ≤ y) (hyz
   rw [he] at hzx
   linear_combination hzx - (1 + t : ℂ) * hyx
 
-private theorem norm_sum_window_le (a : ℕ → ℂ) {x y M : ℝ} (w : ℝ → ℝ)
-    (hw : ∀ p ∈ Set.Ioc x y, 0 < p → w p ∈ Set.Icc 0 M) :
-    ‖∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, a n * (w n : ℂ)‖ ≤ M * ∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, ‖a n‖ := by
-  rw [mul_sum]
-  refine (norm_sum_le ..).trans (sum_le_sum fun n hn ↦ ?_)
-  obtain ⟨hl, hu⟩ := mem_Ioc.mp hn
-  have hn₀ := (Nat.zero_le _).trans_lt hl
-  obtain ⟨hw₀, hw₁⟩ := hw n ⟨lt_of_not_ge fun h ↦ hl.not_ge (Nat.le_floor h),
-    (Nat.le_floor_iff' hn₀.ne').mp hu⟩ (Nat.cast_pos.mpr hn₀)
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hw₀, mul_comm M]
-  exact mul_le_mul_of_nonneg_left hw₁ (norm_nonneg _)
-
 /-- The geometric second difference of the first Riesz sum is bounded by `r - 1`
 times the sum of coefficient norms in the window. The coefficients may be complex. -/
 theorem norm_rieszSum_geometricSecondDiff_le (a : ℕ → ℂ) {x r : ℝ} (hr : 1 ≤ r) :
@@ -168,13 +157,16 @@ theorem norm_rieszSum_geometricSecondDiff_le (a : ℕ → ℂ) {x r : ℝ} (hr :
   rw [rieszSum_triangle a h₁ h₂ (t := r) (by ring),
     ← sum_Ioc_consecutive _ (Nat.floor_mono h₁) (Nat.floor_mono h₂), mul_add]
   refine (norm_add_le ..).trans (add_le_add
-    (norm_sum_window_le a (fun p ↦ r * (p - x) / p) ?_)
-    (norm_sum_window_le a (fun p ↦ (x * r * r - p) / p) ?_))
+    (norm_sum_Ioc_floor_smul_le a (fun p ↦ (↑(r * (p - x) / p) : ℂ)) ?_)
+    (norm_sum_Ioc_floor_smul_le a (fun p ↦ (↑((x * r * r - p) / p) : ℂ)) ?_))
   · intro p hp hp₀
-    exact ⟨div_nonneg (mul_nonneg (zero_le_one.trans hr) (sub_nonneg.mpr hp.1.le)) hp₀.le,
-      (div_le_iff₀ hp₀).mpr (by linarith [hp.2])⟩
+    have hp' := div_nonneg (mul_nonneg (zero_le_one.trans hr) (sub_nonneg.mpr hp.1.le)) hp₀.le
+    simp only [Complex.norm_real, Real.norm_of_nonneg hp']
+    exact (div_le_iff₀ hp₀).mpr (by linarith [hp.2])
   · intro p hp hp₀
-    exact ⟨div_nonneg (sub_nonneg.mpr hp.2) hp₀.le, (div_le_iff₀ hp₀).mpr
-      (by linarith [mul_le_mul_of_nonneg_right hp.1.le (zero_le_one.trans hr)])⟩
+    have hp' := div_nonneg (sub_nonneg.mpr hp.2) hp₀.le
+    simp only [Complex.norm_real, Real.norm_of_nonneg hp']
+    exact (div_le_iff₀ hp₀).mpr
+      (by linarith [mul_le_mul_of_nonneg_right hp.1.le (zero_le_one.trans hr)])
 
 end TauCeti
