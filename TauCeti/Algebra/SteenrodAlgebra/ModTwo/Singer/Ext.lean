@@ -36,8 +36,8 @@ The assumption on `N` cannot be dropped: for `N = R₊(𝔽₂)`, the identity d
 * `TauCeti.SingerModule.ModTwo.bijective_precomp_gradedExt_gradedAugmentation_trivialGradedModule`:
   the case of `N = 𝔽₂`, and of other vector spaces with trivial action.
 * `TauCeti.SingerModule.ModTwo.existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor`: if `R₊(M)`
-  is the colimit of a filtered diagram of modules `Mⱼ`, then `Ext^{s,t}(M, N)` is the limit of the
-  groups `Ext^{s,t}(Mⱼ, N)`, for `N` bounded below and finite in each degree.
+  is the colimit of a small filtered diagram of modules `Mⱼ`, then `Ext^{s,t}(M, N)` is the limit of
+  the groups `Ext^{s,t}(Mⱼ, N)`, for `N` bounded below and finite in each degree.
 * `TauCeti.SingerModule.ModTwo.existsUnique_gradedAugmentation_comp_eq`: graded maps from `R₊(M)` to
   a module which is bounded below factor uniquely through the augmentation.
 
@@ -128,12 +128,14 @@ theorem bijective_precomp_gradedExt_gradedAugmentation_trivialGradedModule (V : 
   bijective_precomp_gradedExt_gradedAugmentation M _
     (fun _ he ↦ trivialGradedModule_piece_eq_bot V d he.ne) s t
 
-/-- **`Ext` of a filtered system with colimit `R₊(M)`.** Let `D` be a filtered diagram of graded
-modules over the mod 2 Steenrod algebra whose colimit is the Singer construction `R₊(M)`, and let
-`N` be a graded module which vanishes below some degree and is finite in each degree, for example
-`trivialGradedModule V d` for `V` finite-dimensional, and in particular `𝔽₂`. Then every family of
-classes in `Ext^s(D j, N{t})` compatible with the maps of the diagram is the restriction, along
-`D j ⟶ R₊(M) ⟶ M`, of a unique class in `Ext^s(M, N{t})`. -/
+/-- **`Ext` of a filtered system with colimit `R₊(M)`.** Let `D` be a small filtered diagram of
+graded modules over the mod 2 Steenrod algebra whose colimit is the Singer construction `R₊(M)`, and
+let `N` be a graded module which vanishes below some degree and is finite in each degree, for
+example `trivialGradedModule V d` for `V` finite-dimensional, and in particular `𝔽₂`. Then every
+family of classes in `Ext^s(D j, N{t})` compatible with the maps of the diagram is the restriction,
+along `D j ⟶ R₊(M) ⟶ M`, of a unique class in `Ext^s(M, N{t})`. The index category is small: its
+objects and its morphisms fit into the universe of the modules, and its objects into that of the
+`Ext` groups. This always holds if it lies in `Type`, as `ℕ` does. -/
 theorem existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor {J : Type b} [Category.{a} J]
     [IsFiltered J] [UnivLE.{a, v}] [UnivLE.{b, v}] [UnivLE.{b, w}]
     {D : J ⥤ GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading} {c : Limits.Cocone D}

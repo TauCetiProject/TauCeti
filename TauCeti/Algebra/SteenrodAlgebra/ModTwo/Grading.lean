@@ -206,10 +206,9 @@ theorem trivialGradedModule_piece_eq_bot {e : ℤ} (he : e ≠ d) :
     (trivialGradedModule V d).grading.piece e = ⊥ :=
   InternalGrading.concentrated_piece_of_ne (ZMod 2) V he
 
-/-- The homogeneous pieces of `trivialGradedModule V d` are finite-dimensional if `V` is. -/
-instance [Module.Finite (ZMod 2) V] (e : ℤ) :
-    Module.Finite (ZMod 2) ((trivialGradedModule V d).grading.piece e) :=
-  have : Module.Finite (ZMod 2) (trivialGradedModule V d) := ‹Module.Finite (ZMod 2) V›
-  inferInstance
+/-- The underlying vector space of `trivialGradedModule V d` is `V` by definition, so it is
+finite-dimensional if `V` is. By instance search, so are its homogeneous pieces. -/
+instance [Module.Finite (ZMod 2) V] : Module.Finite (ZMod 2) (trivialGradedModule V d) :=
+  inferInstanceAs (Module.Finite (ZMod 2) V)
 
 end TauCeti.ModTwoSteenrodAlgebra

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
+public import TauCeti.Algebra.Homology.Opposite
 
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.CategoryTheory.Abelian.LeftDerived
@@ -29,6 +30,11 @@ Dually, for `V : B ⥤ C` preserving homology and projective objects (for instan
 abelian categories) and `e : V ⋙ F ≅ G`, computing `LₙF` on the image under `V` of a projective
 resolution gives `V ⋙ LₙF ≅ LₙG` (`CategoryTheory.Functor.leftDerivedPrecompIso`), again natural in
 compatible natural transformations (`CategoryTheory.Functor.leftDerivedPrecompIso_naturality`).
+
+For a contravariant functor `H : Dᵒᵖ ⥤ E` preserving homology and a projective resolution `P` of
+`X`, `H(LₙF X)` is the `n`-th cohomology of the complex `H(F P)`
+(`CategoryTheory.ProjectiveResolution.opLeftDerivedObjIso`), naturally in `X` and `P`. For
+`H = Hom(-, E)` with `E` injective, this computes the dual of a left derived functor.
 -/
 
 public section
@@ -306,3 +312,40 @@ theorem leftDerivedPrecompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : B �
 end Precomp
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ProjectiveResolution
+
+open Opposite HomologicalComplex
+
+variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
+  [Abelian C] [HasProjectiveResolutions C] [Abelian D] [Abelian E]
+
+/-- **Exact contravariant functors turn left derived functors into cohomology.** For `F` additive
+and `H` a contravariant functor preserving homology, `H(LₙF X)` is the `n`-th cohomology of
+`H(F P)`, for any projective resolution `P` of `X`. -/
+def opLeftDerivedObjIso {X : C} (P : ProjectiveResolution X) (F : C ⥤ D) [F.Additive]
+    (H : Dᵒᵖ ⥤ E) [H.Additive] [H.PreservesHomology] (n : ℕ) :
+    H.obj (op ((F.leftDerived n).obj X)) ≅
+      (((F.op ⋙ H).mapHomologicalComplex (ComplexShape.down ℕ).symm).obj P.complex.op).homology n :=
+  H.mapIso (P.isoLeftDerivedObj F n).op.symm ≪≫ opHomologyCompIso (Iso.refl (F.op ⋙ H)) P.complex n
+
+/-- `opLeftDerivedObjIso` is natural in `X`, for a chain map between the resolutions which
+lifts the given map. -/
+@[reassoc]
+theorem opLeftDerivedObjIso_hom_naturality {X Y : C} (f : X ⟶ Y) (P : ProjectiveResolution X)
+    (Q : ProjectiveResolution Y) (φ : P.complex ⟶ Q.complex)
+    (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) (F : C ⥤ D) [F.Additive]
+    (H : Dᵒᵖ ⥤ E) [H.Additive] [H.PreservesHomology] (n : ℕ) :
+    H.map ((F.leftDerived n).map f).op ≫ (P.opLeftDerivedObjIso F H n).hom =
+      (Q.opLeftDerivedObjIso F H n).hom ≫ homologyMap
+        (((F.op ⋙ H).mapHomologicalComplex (ComplexShape.down ℕ).symm).map
+          ((opFunctor C (ComplexShape.down ℕ)).map φ.op)) n := by
+  have h : ((F.leftDerived n).map f).op ≫ (P.isoLeftDerivedObj F n).op.inv =
+      (Q.isoLeftDerivedObj F n).op.inv ≫
+        (homologyMap ((F.mapHomologicalComplex (.down ℕ)).map φ) n).op :=
+    congrArg Quiver.Hom.op (P.isoLeftDerivedObj_inv_naturality f Q φ comm F n)
+  dsimp only [opLeftDerivedObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
+  rw [← H.map_comp_assoc, h, H.map_comp_assoc, assoc,
+    opHomologyCompIso_naturality_complex (Iso.refl (F.op ⋙ H)) φ n]
+
+end CategoryTheory.ProjectiveResolution

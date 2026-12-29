@@ -12,12 +12,13 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
-# Coproducts of internally graded modules
+# Coproducts and small colimits of internally graded modules
 
 The existing degreewise direct sum is a coproduct in `GradedModuleCat`. Its injections
 and universal map have internal degree zero, so the underlying direct-sum universal
 property lifts from modules to graded modules. The forgetful functor to modules preserves
-these coproducts.
+these coproducts. Together with coequalizers they give all small colimits of graded modules, and the
+forgetful functor to modules preserves these colimits too.
 
 The universal property follows `ModuleCat.coproductCoconeIsColimit` in
 `Mathlib.Algebra.Category.ModuleCat.Products`. The grading argument is
