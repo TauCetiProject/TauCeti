@@ -49,7 +49,8 @@ This file states the definition (`TauCeti.ImplicitAtlas`) and proves its first c
 data and axioms other than the local product model form `TauCeti.ImplicitAtlas.Core`, which
 implicit atlases with boundary also extend, and the consequences not involving the product model
 are proved for it. The extra obstructions `s_(J \ I)` are equivariant
-(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`). The zero sets are invariant
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`) and compatible with the footprint maps
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). The zero sets are invariant
 (`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), so `Γ_J` acts on `Z_IJ` by
 homeomorphisms (`TauCeti.ImplicitAtlas.Core.zeroSetAct`, a case of the restriction
 `TauCeti.ImplicitAtlas.restrictAct` of the actions to invariant subsets) and `ψ_IJ` is
@@ -312,6 +313,17 @@ theorem kuranishiSdiff_act (I : Finset A) {J : Finset A} (g : (α : J) → Γ α
   funext α
   rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
     Finset.restrict₂]
+
+/-- **The extra obstruction through a footprint map.** For `J ⊆ K` and `x ∈ Z_JK`, the extra
+obstruction `s_(J ∖ I)` at `ψ_JK x` consists of the components of `s_(K ∖ I)` at `x` indexed by
+`J ∖ I`. -/
+theorem kuranishiSdiff_footprintMap (I : Finset A) {J K : Finset A} (hJK : J ⊆ K)
+    (x : kuranishiZeroSet 𝒜.kuranishi J K) :
+    kuranishiSdiff 𝒜.kuranishi I J (𝒜.footprintMap hJK x) =
+      Finset.restrict₂ (π := E) (Finset.sdiff_subset_sdiff hJK subset_rfl)
+        (kuranishiSdiff 𝒜.kuranishi I K x) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_footprintMap, Finset.restrict₂, kuranishiSdiff_apply]
 
 /-- The domains of the cocycle condition match: for `J ⊆ K`, a point `x` of `Z_JK` lies in
 `Z_IK` exactly when `ψ_JK x` lies in `Z_IJ`. -/

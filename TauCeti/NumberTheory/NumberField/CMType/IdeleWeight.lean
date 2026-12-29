@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Weights on norm-one ideles relative to a CM type
@@ -14,6 +16,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
 The CM type chooses a complex embedding above each infinite place. Changing the embedding
 conjugates the circle coordinate, or equivalently negates its exponent. Ideles with trivial
 finite part detect all exponents, so finite residue factors cannot hide a change in weight.
+
+For a CM field, the angular factor of `x ∈ Eˣ` at `w` with exponent `2 e'(w)`,
+`e' = Φ.weightToDefault e`, is `Φ_w(x / star x) ^ e w`
+(`TauCeti.CMType.angular_zpow_weightToDefault`).
 -/
 
 public section
@@ -121,5 +127,28 @@ theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite (Φ : CMType E)
   simp only [normOneWeightCharacter_def] at h
   exact Φ.weightToDefault.injective
     (GlobalNumberFields.eq_of_normOneWeightCharacter_eq_on_trivialFinite h)
+
+/-- The angular factor of `x` at `w` with exponent `2 e'(w)`, `e' = Φ.weightToDefault e`, is
+`Φ_w(x / star x) ^ e w`. -/
+theorem angular_zpow_weightToDefault (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (w : InfinitePlace E) (x : Eˣ) :
+    (w.embedding (x : E) / (‖w.embedding (x : E)‖ : ℂ)) ^ (2 * Φ.weightToDefault e w) =
+      Φ.embedding w ((x : E) / star (x : E)) ^ e w := by
+  have hsq : (w.embedding (x : E) / (‖w.embedding (x : E)‖ : ℂ)) ^ (2 : ℤ) =
+      w.embedding ((x : E) / star (x : E)) := by
+    rw [zpow_ofNat]
+    refine (RCLike.div_conj_eq_div_norm_sq _).symm.trans ?_
+    rw [map_div₀, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj]
+  rw [_root_.zpow_mul, hsq, weightToDefault_apply]
+  by_cases h : w.embedding ∈ Φ
+  · rw [ite_eq_left h, Φ.embedding_of_mem h]
+  · have hy : star ((x : E) / star (x : E)) = ((x : E) / star (x : E))⁻¹ := by
+      rw [star_div₀, star_star, inv_div]
+    have hs : (star w.embedding) ((x : E) / star (x : E)) =
+        w.embedding ((x : E) / star (x : E))⁻¹ := by
+      refine (ComplexEmbedding.conjugate_coe_eq w.embedding _).trans ?_
+      rw [← hy, IsCMField.star_eq_complexConj (_ / _),
+        IsCMField.complexEmbedding_complexConj]
+    rw [ite_eq_right h, Φ.embedding_of_notMem h, hs, map_inv₀, _root_.inv_zpow']
 
 end TauCeti.CMType

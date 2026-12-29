@@ -37,8 +37,11 @@ spectral sequence converges to the cohomology of `E` itself:
   (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi`). It vanishes
   below the `s`-axis, that is in negative fibre degree
   (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralSequence_page_one_X`).
-* **Bounded filtration.** The piece `F^s Hⁿ(E; M)` of the filtration of the abutment vanishes for
-  `n < s` (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration`).
+* **Bounded filtration.** The piece `F^s Hⁿ(E; M)` of the filtration of the abutment is everything
+  for `s ≤ 0`
+  (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltrationι`) and
+  vanishes for `n < s`
+  (`TauCeti.TopCat.isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration`).
 * **Strong convergence.** On every late enough page the object at `(s, t)` is the graded piece
   `F^s H^{s+t} / F^{s+1} H^{s+t}` of the filtration of `H^{s+t}(E; M)`
   (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded`).
@@ -73,7 +76,17 @@ is the product, over the cells of `ΓB`, of the changes of values on the cohomol
 (`arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`, in the
 `TauCeti.TopCat` namespace), and which is an isomorphism on every page if `g` induces isomorphisms
 on the cohomology of every fibre
-(`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
+(`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`). The
+change of coefficients also induces a morphism of the spectral objects
+(`TopCat.Hom.arbitraryBaseSerreCohomologySpectralObjectCoefficientMap`), which is the map
+`Hⁿ(E; M) ⟶ Hⁿ(E; M')` induced by `g` on the abutments
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_coefficient_naturality`).
+
+The strong convergence isomorphisms are natural in `f` and in the coefficients: on every late enough
+page, the morphisms of spectral sequences are the maps induced on the graded pieces of the
+filtrations of the abutments. The results below
+also identify the induced maps on filtration pieces with the restrictions of the maps on
+the abutments.
 
 ## References
 
@@ -280,6 +293,14 @@ theorem isZero_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltration {s 
   isZero_serreCohomologySpectralObject_abutmentFiltration (mem_serreFibrations_pullbackFst hp _)
     R k M univ (subset_univ _) hn
 
+/-- **The filtration of the abutment of the cohomological Serre spectral sequence over an arbitrary
+base is exhaustive.** For any map `p : E ⟶ B`, the piece `F^s` of the filtration of the abutment,
+which sits at index `b = -s`, is the whole abutment for `s ≤ 0`, that is `0 ≤ b`. -/
+theorem isIso_arbitraryBaseSerreCohomologySpectralObject_abutmentFiltrationι {b : ℤ} (hb : 0 ≤ b)
+    (n : ℤ) :
+    IsIso ((p.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltrationι b n) :=
+  isIso_serreCohomologySpectralObject_abutmentFiltrationι R k M hb n
+
 /-- **Strong convergence of the cohomological Serre spectral sequence over an arbitrary base.**
 Let `p : E ⟶ B` be a Serre fibration, with no hypothesis on `B`. On every page `r ≥ 1` with
 `s < r` and `t + 1 < r`, the object at `(s, t)` is the graded piece
@@ -292,6 +313,16 @@ def arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded (r : ℤ) (hr : 1
         (-s - 1) (s + t)) :=
   serreCohomologySpectralSequencePageXIsoGraded (mem_serreFibrations_pullbackFst hp _) R k M
     (subset_univ _) r hr s t hs ht
+
+/-- `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded` is the strong
+convergence isomorphism `TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded` of the
+pullback of `p` to the CW approximation of `B`. -/
+lemma arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_eq (r : ℤ) (hr : 1 ≤ r) (s t : ℤ)
+    (hs : s < r) (ht : t + 1 < r) :
+    arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded hp R k M r hr s t hs ht =
+      serreCohomologySpectralSequencePageXIsoGraded (mem_serreFibrations_pullbackFst hp _) R k M
+        (subset_univ _) r hr s t hs ht :=
+  (rfl)
 
 end TopCat
 
@@ -354,20 +385,20 @@ lemma mapsTo_preimageSkeleton_pullbackMapOfCompEq (hf : f ≫ p' = p) (q : ℤ) 
       (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x) q
 
 /-- **The morphism of spectral objects of the cohomological Serre spectral sequences over an
-arbitrary base induced by a map over `B`**: the morphism of spectral objects of the filtrations of
+arbitrary base induced by a map over `B`**: the morphism
+`TauCeti.TopCat.serreCohomologySpectralObjectMapOver` of spectral objects of the filtrations of
 `ΓB ×_B E'` and `ΓB ×_B E` by the preimages of the skeleta of `ΓB`, induced by pulling back
-cochains along the map `ΓB ×_B E ⟶ ΓB ×_B E'`. It is built from the same morphism of filtered
-cochain complexes as `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver`
+cochains along the map `ΓB ×_B E ⟶ ΓB ×_B E'` over `ΓB`. It is built from the same morphism of
+filtered cochain complexes as
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver`
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom`),
 and on the abutments it is the map `Hⁿ(f)`
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`). -/
 abbrev arbitraryBaseSerreCohomologySpectralObjectMapOver (hf : f ≫ p' = p) :
     p'.arbitraryBaseSerreCohomologySpectralObject R k M ⟶
       p.arbitraryBaseSerreCohomologySpectralObject R k M :=
-  filteredSpaceCohomologySpectralObjectMap (ModuleCat.of R R) k M
-    (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
-    (mapsTo_preimageSkeleton_pullbackMapOfCompEq hf)
-    (monotone_preimageSkeleton _) (monotone_preimageSkeleton _)
+  serreCohomologySpectralObjectMapOver univ R k M
+    (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
 
 /-- The identity of `E` induces the identity of the spectral object of the cohomological Serre
 spectral sequence over an arbitrary base. -/
@@ -376,6 +407,7 @@ lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_id :
     arbitraryBaseSerreCohomologySpectralObjectMapOver R k M (f := 𝟙 E) (Category.id_comp p) =
       𝟙 _ := by
   simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    serreCohomologySpectralObjectMapOver, serreCohomologySpectralObjectMap,
     _root_.TopCat.pullbackMapOfCompEq_id, filteredSpaceCohomologySpectralObjectMap_id]
 
 /-- Composites of maps over `B` induce composites of morphisms of spectral objects of the
@@ -388,6 +420,7 @@ lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_comp {E'' : _root_.TopCa
       arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf' ≫
         arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf := by
   simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    serreCohomologySpectralObjectMapOver, serreCohomologySpectralObjectMap,
     ← _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq (sigmaCWApproximationMap B) hf hf']
   rw [filteredSpaceCohomologySpectralObjectMap_comp]
 
@@ -495,6 +528,48 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f (hp : se
     _root_.TopCat.singularCohomologyMap_comp]
   infer_instance
 
+open Abelian.SpectralObject
+
+variable (hp : serreFibrations p) (hp' : serreFibrations p')
+
+/-- **Over an arbitrary base, the maps of the pieces of the filtrations are the restrictions of
+`Hⁿ(f)`.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`. Under the
+identifications `TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the abutments in degree
+`n` with `Hⁿ(E'; M)` and `Hⁿ(E; M)`, the map induced by the morphism of spectral objects of `f` on
+the pieces at index `b`, which are `F^s Hⁿ` for `b = -s`, followed by the inclusion into `Hⁿ(E; M)`,
+is the inclusion into `Hⁿ(E'; M)` followed by `Hⁿ(f)`. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologySpectralObjectMapOver_comp_abutmentFiltrationι
+    (hf : f ≫ p' = p) (b : ℤ) (n : ℕ) :
+    opcyclesMapOfHom (arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf)
+        (homOfLE (bot_le : (⊥ : EInt) ≤ b)) (homOfLE (le_top : (b : EInt) ≤ ⊤)) n ≫
+        (p.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltrationι b n ≫
+          (arbitraryBaseSerreCohomologyAbutmentIso hp R k M n).hom =
+      (p'.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltrationι b n ≫
+        (arbitraryBaseSerreCohomologyAbutmentIso hp' R k M n).hom ≫
+          _root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M) f n := by
+  rw [abutmentFiltrationι_naturality_assoc,
+    arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality R k M hp hp']
+
+/-- **Strong convergence of the cohomological Serre spectral sequence over an arbitrary base is
+natural.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`, with no hypothesis on
+`B`. On every page `r ≥ 1` with `s < r` and `t + 1 < r`, the isomorphisms
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded` carry the morphism of
+cohomological Serre spectral sequences over an arbitrary base induced by `f` on the objects at
+`(s, t)` to the map induced by `f` on the graded pieces `F^s H^{s+t} / F^{s+1} H^{s+t}` of the
+cohomology of `E'` and `E`. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_hom_naturality
+    (hf : f ≫ p' = p) (r : ℤ) (hr : 1 ≤ r) (s t : ℤ) (hs : s < r) (ht : t + 1 < r) :
+    ((arbitraryBaseSerreCohomologySpectralSequenceMapOver R k M hf).hom r hr).f (s, t) ≫
+        (arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded hp R k M r hr s t hs ht).hom =
+      (arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded hp' R k M r hr s t hs ht).hom ≫
+        abutmentGradedMap (arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf) (-s - 1)
+          (s + t) := by
+  rw [arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_eq,
+    arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_eq]
+  exact serreCohomologySpectralSequencePageXIsoGraded_hom_naturality_over ..
+
 end MapOver
 
 end TopCat
@@ -520,6 +595,18 @@ abbrev arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap :
   TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap univ
     (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) R k g
 
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences over an arbitrary
+base induced by a change of coefficients**: the morphism
+`TauCeti.TopCat.serreCohomologySpectralObjectCoefficientMap` of the pullback of `p` to the CW
+approximation `ΓB` of `B`. On the abutments it is the change of coefficients
+`Hⁿ(E; M) ⟶ Hⁿ(E; M')`
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_coefficient_naturality`). -/
+abbrev arbitraryBaseSerreCohomologySpectralObjectCoefficientMap :
+    p.arbitraryBaseSerreCohomologySpectralObject R k M ⟶
+      p.arbitraryBaseSerreCohomologySpectralObject R k M' :=
+  TauCeti.TopCat.serreCohomologySpectralObjectCoefficientMap univ
+    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) R k g
+
 end TopCat.Hom
 
 namespace TauCeti
@@ -530,6 +617,27 @@ section Coefficients
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (R : Type u) [Ring R] (k : Type*) [Ring k]
   [Linear k (ModuleCat.{u} R)] {M M' : ModuleCat.{u} R} (g : M ⟶ M')
+
+/-- **The change of coefficients on the abutment over an arbitrary base.** For a Serre fibration
+`p`, under the identifications `TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the
+abutments in degree `n` with `Hⁿ(E; M)` and `Hⁿ(E; M')`, the morphism of spectral objects induced by
+`g : M ⟶ M'` is the change of coefficients of singular cohomology. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_coefficient_naturality
+    (hp : serreFibrations p) (n : ℕ) :
+    ((p.arbitraryBaseSerreCohomologySpectralObjectCoefficientMap R k g).hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (arbitraryBaseSerreCohomologyAbutmentIso hp R k M' n).hom =
+      (arbitraryBaseSerreCohomologyAbutmentIso hp R k M n).hom ≫
+        E.singularCohomologyValueMap (R := ModuleCat.of R R) k g n := by
+  have e := filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality (ModuleCat.of R R) k g
+    (monotone_preimageSkeleton (C := univ)
+      (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p)) n
+  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at e ⊢
+  -- The inverses are the map induced by the projection of the pullback to `E`, followed by the
+  -- inverses of the abutment isomorphisms of the filtration of the pullback.
+  rw [arbitraryBaseSerreCohomologyAbutmentIso_inv, arbitraryBaseSerreCohomologyAbutmentIso_inv,
+    Category.assoc, e, _root_.TopCat.singularCohomologyValueMap_naturality_assoc]
 
 /-- **The first page of the morphism of cohomological Serre spectral sequences over an arbitrary
 base induced by a change of coefficients.** For a Serre fibration `p`, the identifications
@@ -580,6 +688,48 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f
   have he : IsIso (_ ≫ _) := (congrArg IsIso e).mpr inferInstance
   exact IsIso.of_isIso_comp_left (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R)
     (k := k) (M := M) (p.fiberPullbackFstIso (sigmaCWApproximationMap B) c).hom q) _
+
+open Abelian.SpectralObject
+
+variable (hp : serreFibrations p)
+
+/-- **Over an arbitrary base, the maps of the pieces of the filtrations are the restrictions of the
+change of coefficients.** Let `p` be a Serre fibration. Under the identifications
+`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the abutments in degree `n` with
+`Hⁿ(E; M)` and `Hⁿ(E; M')`, the map induced by the morphism of spectral objects of `g : M ⟶ M'` on
+the pieces at index `b`, which are `F^s Hⁿ` for `b = -s`, followed by the inclusion into
+`Hⁿ(E; M')`, is the inclusion into `Hⁿ(E; M)` followed by the change of coefficients. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologySpectralObjectCoefficientMap_comp_abutmentFiltrationι (b : ℤ)
+    (n : ℕ) :
+    opcyclesMapOfHom (p.arbitraryBaseSerreCohomologySpectralObjectCoefficientMap R k g)
+        (homOfLE (bot_le : (⊥ : EInt) ≤ b)) (homOfLE (le_top : (b : EInt) ≤ ⊤)) n ≫
+        (p.arbitraryBaseSerreCohomologySpectralObject R k M').abutmentFiltrationι b n ≫
+          (arbitraryBaseSerreCohomologyAbutmentIso hp R k M' n).hom =
+      (p.arbitraryBaseSerreCohomologySpectralObject R k M).abutmentFiltrationι b n ≫
+        (arbitraryBaseSerreCohomologyAbutmentIso hp R k M n).hom ≫
+          E.singularCohomologyValueMap (R := ModuleCat.of R R) k g n := by
+  rw [abutmentFiltrationι_naturality_assoc,
+    arbitraryBaseSerreCohomologyAbutmentIso_hom_coefficient_naturality]
+
+/-- **Strong convergence of the cohomological Serre spectral sequence over an arbitrary base is
+natural in the coefficients.** Let `p : E ⟶ B` be a Serre fibration, with no hypothesis on `B`. On
+every page `r ≥ 1` with `s < r` and `t + 1 < r`, the isomorphisms
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded` for the coefficients `M`
+and `M'` carry the morphism of cohomological Serre spectral sequences over an arbitrary base induced
+by `g : M ⟶ M'` on the objects at `(s, t)` to the map induced by `g` on the graded pieces
+`F^s H^{s+t} / F^{s+1} H^{s+t}` of the cohomology of `E`. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_hom_coefficient_naturality
+    (r : ℤ) (hr : 1 ≤ r) (s t : ℤ) (hs : s < r) (ht : t + 1 < r) :
+    ((p.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap R k g).hom r hr).f (s, t) ≫
+        (arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded hp R k M' r hr s t hs ht).hom =
+      (arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded hp R k M r hr s t hs ht).hom ≫
+        abutmentGradedMap (p.arbitraryBaseSerreCohomologySpectralObjectCoefficientMap R k g)
+          (-s - 1) (s + t) := by
+  rw [arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_eq,
+    arbitraryBaseSerreCohomologySpectralSequencePageXIsoGraded_eq]
+  exact serreCohomologySpectralSequencePageXIsoGraded_hom_coefficient_naturality ..
 
 end Coefficients
 

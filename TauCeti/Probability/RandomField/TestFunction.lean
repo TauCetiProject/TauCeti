@@ -303,14 +303,14 @@ then `m` is independent of the whole family `(T f)_(f ∈ K)`: up to null sets, 
 combination of its members is again a member. -/
 theorem indep_blockSigma {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {T : F → Ω → ℝ} [IsFiniteMeasure P]
-    (hT : IsLinearRandomField T P) (hm : m ≤ mΩ) (K : Submodule ℝ F)
+    (hT : IsLinearRandomField T P) (K : Submodule ℝ F)
     (h : ∀ f ∈ K, Indep m (.comap (T f) inferInstance) P) :
     Indep m (Probability.blockSigma T K) P := by
   have := (h 0 K.zero_mem).isZeroOrProbabilityMeasure
   have hX : Measurable fun ω (f : (K : Set F)) ↦ T f ω := .of_eval fun f ↦ hT.measurable f
   rw [Probability.blockSigma_eq_comap_restrict]
   refine (indep_comap_of_forall_hasLaw_restrict (ν := P.map fun ω (f : (K : Set F)) ↦ T f ω)
-    hm fun A hA ↦ ⟨hX.aemeasurable, Measure.ext_of_map_linearCombination fun a ↦ ?_⟩).symm
+    fun A hA ↦ ⟨hX.aemeasurable, Measure.ext_of_map_linearCombination fun a ↦ ?_⟩).symm
   -- A linear combination of values of `T` on `K` is almost surely again a value of `T` on `K`.
   have hae : T (∑ f ∈ a.support, a f • (f : F)) =ᵐ[P]
       fun ω ↦ Finsupp.linearCombination ℝ (fun f : (K : Set F) ↦ T f ω) a := by

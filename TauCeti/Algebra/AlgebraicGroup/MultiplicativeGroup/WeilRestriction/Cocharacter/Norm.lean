@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Cocharacter.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Norm
 public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
@@ -50,6 +51,8 @@ bialgebra map out of `H`.
 * `TauCeti.Algebra.WeilRestriction.baseChangePointsMulEquiv_mapDomain_cocharacterNorm`: the product
   formula.
 * `TauCeti.Algebra.WeilRestriction.cocharacterNorm_comp`: functoriality in the group.
+* `TauCeti.Algebra.WeilRestriction.multiplicativeGroupNorm_comp_cocharacterNorm`: compatibility with
+  the relative norm in a tower.
 * `TauCeti.Algebra.WeilRestriction.cocharacterNorm_convMul`: multiplicativity in the cocharacter.
 * `TauCeti.Algebra.WeilRestriction.mapDomain_cocharacterNorm_baseChangeCocharacter`: the norm of a
   cocharacter defined over `K` is its composite with the algebra norm.
@@ -249,6 +252,29 @@ theorem cocharacterNorm_comp {H' : Type*} [Semiring H'] [Bialgebra K H']
   rw [eq_cocharacterNorm_iff, TauCeti.Bialgebra.TensorProduct.map_id_comp, ← BialgHom.comp_assoc,
     multiplicativeGroupCocharacter_comp_map_cocharacterNorm]
 
+omit [Algebra.IsFiniteSplit L (L ⊗[K] B)] in
+/-- **The norm of a cocharacter in a tower.** Let `C/B/K` be a tower and `τ₀ : C →ₐ[K] L`. If `μ` is
+fixed by the automorphisms of `L` over `K` that fix the restriction of `τ₀` to `B`, then the norm of
+`μ` from `C` is the relative norm `N_{C/B}` followed by the norm of `μ` from `B`. -/
+theorem multiplicativeGroupNorm_comp_cocharacterNorm {C : Type*} [CommRing C] [Algebra K C]
+    [Algebra B C] [IsScalarTower K B C] [Module.Finite K C] [Module.Finite B C] [Module.Free B C]
+    [Algebra.IsFiniteSplit L (L ⊗[K] C)] [MulAction.IsPretransitive (L ≃ₐ[K] L) (C →ₐ[K] L)]
+    (τ₀ : C →ₐ[K] L) (μ : L ⊗[K] H →ₐc[L] L[T;T⁻¹])
+    (hμ : ∀ σ : L ≃ₐ[K] L, σ • τ₀.domRestrict B = τ₀.domRestrict B →
+      μ.scalarConjCocharacter σ = μ) :
+    (multiplicativeGroupNorm K B C).comp (cocharacterNorm (τ₀.domRestrict B) μ hμ) =
+      cocharacterNorm τ₀ μ fun σ hσ ↦
+        hμ σ (AlgHom.ext fun b ↦ DFunLike.congr_fun hσ (algebraMap B C b)) := by
+  -- `L ⊗[K] B` is a subalgebra of `L ⊗[K] C`, so `L` splits `B`
+  have : Nontrivial C := τ₀.toRingHom.domain_nontrivial
+  have : Algebra.IsFiniteSplit L (L ⊗[K] B) :=
+    .of_injective (Algebra.TensorProduct.map (AlgHom.id L L) (IsScalarTower.toAlgHom K B C))
+      (Module.Flat.lTensor_preserves_injective_linearMap (M := L)
+        (IsScalarTower.toAlgHom K B C).toLinearMap (FaithfulSMul.algebraMap_injective B C))
+  rw [eq_cocharacterNorm_iff, TauCeti.Bialgebra.TensorProduct.map_id_comp, ← BialgHom.comp_assoc,
+    multiplicativeGroupCocharacter_comp_map_multiplicativeGroupNorm,
+    multiplicativeGroupCocharacter_comp_map_cocharacterNorm]
+
 /-- The norm of the cocharacter `λ_{τ₀}` of `Res_{B/K} 𝔾ₘ` is the identity. -/
 @[simp]
 theorem cocharacterNorm_multiplicativeGroupCocharacter :
@@ -259,9 +285,9 @@ theorem cocharacterNorm_multiplicativeGroupCocharacter :
 
 /-- The norm of the trivial cocharacter is the trivial homomorphism. -/
 @[simp]
-theorem cocharacterNorm_convOne :
-    cocharacterNorm τ₀ (1 : WithConv (L ⊗[K] H →ₐc[L] L[T;T⁻¹])).ofConv
-        (fun σ _ ↦ BialgHom.scalarConjCocharacter_convOne σ) =
+theorem cocharacterNorm_trivialCocharacter :
+    cocharacterNorm τ₀ (trivialCocharacter L (L ⊗[K] H))
+        (fun σ _ ↦ BialgHom.scalarConjCocharacter_trivialCocharacter σ) =
       (1 : WithConv (H →ₐc[K] WeilRestriction K B B[T;T⁻¹])).ofConv := by
   rw [eq_comm, eq_cocharacterNorm_iff]
   apply WithConv.toConv_injective

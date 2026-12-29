@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Monomorphism
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Sites.Descent.AutomorphismGroup.Functoriality
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
-public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
+public import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 
 /-!
 # The automorphism group space of an object of a stack
@@ -339,6 +339,14 @@ def baseChange :
   hom := Over.sigmaPresheafMap (Functor.whiskerRight
       (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
     Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)
+
+/-- The morphism of presheaves underlying `baseChange x q` changes the automorphisms by
+`overMapCompAutomorphismPresheafIso x q` and then composes the first components with `q`. -/
+lemma baseChange_hom : (baseChange x q).hom =
+    Over.sigmaPresheafMap (Functor.whiskerRight
+        (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
+      Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x) :=
+  (rfl)
 
 @[simp]
 lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace

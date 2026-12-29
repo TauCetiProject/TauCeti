@@ -33,6 +33,9 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 * `TauCeti.relativeDiscreteModules_restrictScalars`: restriction of scalars along a ring
   homomorphism `R ⊗[k] Λ → S ⊗[k] Λ'` which is coefficientwise continuous on `Λ`
   (`TauCeti.IsCoefficientwiseContinuous`) preserves relative discreteness.
+* `TauCeti.isCoefficientwiseContinuous_symm_of_one_tmul`: the inverse of an automorphism of
+  `R ⊗[k] Λ` which extends an automorphism of `Λ` with continuous inverse is coefficientwise
+  continuous on `Λ`.
 * `CommAlgCat.isCoefficientwiseContinuous_symm_of_semiconj`: coefficientwise continuity on `Λ` of
   inverses of automorphisms passes from `R ⊗[k] Λ` to `S ⊗[k] Λ` along a morphism `R ⟶ S` which
   intertwines the automorphisms.
@@ -141,6 +144,16 @@ theorem relativeDiscreteModules_restrictScalars {S : Type*} [CommRing S] [Algebr
   -- `1 ⊗ l` acts on the restriction as its image under `σ`, by
   -- `ModuleCat.restrictScalars.smul_def`.
   exact ho
+
+/-- If an automorphism `e` of `R ⊗[k] Λ` is given by an automorphism `f` of `Λ` on the tensors
+`1 ⊗ l`, and the inverse of `f` is continuous, then the inverse of `e` is coefficientwise continuous
+on `Λ`. -/
+theorem isCoefficientwiseContinuous_symm_of_one_tmul {e : RingAut (R ⊗[k] Λ)} {f : Λ ≃ₐ[k] Λ}
+    (hf : Continuous f.symm) (he : ∀ l, e ((1 : R) ⊗ₜ[k] l) = 1 ⊗ₜ[k] f l) :
+    IsCoefficientwiseContinuous fun l => e.symm ((1 : R) ⊗ₜ[k] l) := by
+  have h (l : Λ) : e.symm ((1 : R) ⊗ₜ[k] l) = 1 ⊗ₜ[k] f.symm l :=
+    (RingEquiv.symm_apply_eq e).2 (by rw [he, AlgEquiv.apply_symm_apply])
+  simpa only [h] using .tmul (1 : R) hf
 
 end TauCeti
 

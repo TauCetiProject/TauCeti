@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.LinearReduction
 import Mathlib.Algebra.Lie.AdjointAction.Basic
 import Mathlib.FieldTheory.Separable
 import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.Algebra.Lie.Subalgebra.Cartan
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Engel
 import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Symplectomorphism
 import TauCeti.Geometry.Symplectic.Plane

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.Topology.VectorBundle.Projectivization.ComplexLineClass
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.DegreeTwo
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 
 /-!
@@ -31,7 +32,10 @@ vanishes, so the total class is `1` (`TauCeti.totalChernClass_eq_one_of_finrank_
 are those of the class of the tautological sub-line: for a line bundle the relation reads
 `a - π^* c₁(E) = 0`. In every rank `c₁(E)` is `TauCeti.firstChernClass F E`, the first Chern class
 of the determinant line (`TauCeti.chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass`,
-in `TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass`).
+in `TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass`), and in rank `r + 1` the
+top class `c_{r+1}(E)` is the Euler class of the underlying real bundle
+(`TauCeti.chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass`, in
+`TauCeti.Topology.VectorBundle.Projectivization.Chern.EulerClass`).
 
 The classes are natural: a map `E' → E` over a continuous map `g : B' → B` of compact spaces that is
 an isomorphism on each fibre induces a map of projectivizations over `g` pulling the line class back
@@ -462,8 +466,7 @@ theorem chernClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [CompactSpace
   have hΦ : Continuous fun x : TotalSpace F (Trivial B F) ↦
       TotalSpace.mk' F (E := Trivial Unit F) (ContinuousMap.const B () x.proj)
         (ContinuousLinearEquiv.refl ℂ F x.snd) :=
-    (Trivial.isInducing_toProd Unit F).continuous_iff.2
-      (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B F).continuous))
+    Trivial.continuous_totalSpaceMap continuous_const (ContinuousLinearEquiv.refl ℂ F).continuous
   rw [← singularCohomologyMap_chernClass (E := Trivial Unit F) (V := V) (E' := Trivial B F)
     (V' := V) (g := ContinuousMap.const B ()) (Φ := fun _ ↦ .refl ℂ F) hΦ i]
   have : Unique (TopCat.of Unit) := inferInstanceAs (Unique Unit)

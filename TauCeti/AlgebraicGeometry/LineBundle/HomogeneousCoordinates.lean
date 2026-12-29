@@ -81,6 +81,11 @@ the quotient of a section by `s i`, times `v i`.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_smul`: the evaluation is additive,
   and maps `r • t` to the pull-back of the function `r` along the point times the evaluation of
   `t`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_base_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_sum_smul`: for a point of a scheme
+  over `Spec R` with values in `R`, the evaluation is linear over `R`, and the evaluation of a
+  combination of the sections `s i` with coefficients in `R` is the same combination of the
+  coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_eval_apply_eq_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eval`:
   the evaluation is compatible with a lift of a morphism up to a unit function, and the preimage
@@ -428,6 +433,37 @@ function `r` on `X` is the pull-back of `r` along the point times the evaluation
 theorem eval_smul (h : x.IsHomogeneousCoordinates M s v) (r : Γ(X, ⊤)) (t : Γ(M, ⊤)) :
     h.eval (r • t) = x.appTop r * h.eval t :=
   h.isSectionLift_eval.map_smul_eq_mul r t
+
+/-- The evaluation in homogeneous coordinates maps a finite sum of sections to the sum of their
+evaluations. -/
+@[simp]
+theorem eval_sum {κ : Type*} (h : x.IsHomogeneousCoordinates M s v) (S : Finset κ)
+    (t : κ → Γ(M, ⊤)) : h.eval (∑ j ∈ S, t j) = ∑ j ∈ S, h.eval (t j) :=
+  map_sum (AddMonoidHom.mk' h.eval h.eval_add) t S
+
+/-- **The evaluation is linear over the base ring.** At a point `y` of a scheme over `Spec R` with
+values in `R`, the evaluation in homogeneous coordinates of the product of a section `t` with the
+constant function `r : R` is `r` times the evaluation of `t`. -/
+theorem eval_base_smul {R : CommRingCat.{u}} {p : X ⟶ Spec R} {y : Spec R ⟶ X}
+    {v : ι → Γ(Spec R, ⊤)} (h : y.IsHomogeneousCoordinates M s v) (hy : y ≫ p = 𝟙 _) (r : R)
+    (t : Γ(M, ⊤)) :
+    h.eval (((Scheme.ΓSpecIso R).inv ≫ p.appTop).hom r • t) =
+      (Scheme.ΓSpecIso R).inv r * h.eval t := by
+  have hc : (Scheme.ΓSpecIso R).inv ≫ p.appTop ≫ y.appTop = (Scheme.ΓSpecIso R).inv := by
+    rw [← Scheme.Hom.comp_appTop, hy, Scheme.Hom.id_appTop, Category.comp_id]
+  rw [eval_smul]
+  congr 1
+  simpa using ConcreteCategory.congr_hom hc r
+
+/-- **Evaluation of a combination of the sections over the base ring.** If a point `y` of a scheme
+over `Spec R` with values in `R` has homogeneous coordinates `θ` for the sections `s i`, the
+evaluation at `y` of `∑ i, μ i • s i` is `∑ i, μ i * θ i`. -/
+theorem eval_sum_smul [Fintype ι] {R : CommRingCat.{u}} {p : X ⟶ Spec R} {y : Spec R ⟶ X}
+    {θ : ι → R} (h : y.IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso R).inv (θ i))
+    (hy : y ≫ p = 𝟙 _) (μ : ι → R) :
+    h.eval (∑ i, ((Scheme.ΓSpecIso R).inv ≫ p.appTop).hom (μ i) • s i) =
+      (Scheme.ΓSpecIso R).inv (∑ i, μ i * θ i) := by
+  simp only [eval_sum, h.eval_base_smul hy, eval_section, map_sum, map_mul]
 
 /-- The evaluations of any family of sections are homogeneous coordinates of the point for that
 family. -/

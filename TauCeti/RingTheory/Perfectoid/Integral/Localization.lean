@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Localization
+import TauCeti.RingTheory.Perfectoid.Integral.Reduced
+import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
@@ -37,10 +39,16 @@ perfectoid valuation ring `V` with `p ≠ 0`, which is `π`-adically separated w
 nonzero primes are those containing `p`, and the smallest of them, `√(pV)`, gives the rank-one
 localization of `V`.
 
+An integral perfectoid ring with total divisibility is reduced, hence a domain as soon as it is
+nontrivial. If it is separated for a nonzero element `ϖ`, inverting `ϖ` gives its fraction field.
+
 ## Main results
 
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.of_isLocalization_atPrime`: the localization of an
   integral perfectoid valuation ring at a prime, nonzero unless `p = 0`, is integral perfectoid.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing`: an
+  integral perfectoid valuation ring that is `ϖ`-adically separated for some `ϖ ≠ 0` is a domain,
+  and inverting `ϖ` gives its fraction field.
 
 ## References
 
@@ -90,5 +98,15 @@ theorem of_isLocalization_atPrime (q : Ideal V) [q.IsPrime] (hq : (p : V) = 0 �
       (IsIntegrallyClosed.pow_dvd_pow_iff hp.ne_zero).mp,
       frobeniusModPow_surjective_of_isLocalization_atPrime hπp (frobeniusModPow_surjective hπp)
         hπq hdvd⟩
+
+/-- Let `V` be an integral perfectoid ring with total divisibility, separated for the `ϖ`-adic
+topology of a nonzero element `ϖ`. Then `V` is a domain and `V[1/ϖ]` is its fraction field. -/
+theorem exists_isDomain_isLocalization_away_fractionRing (p : ℕ) [Fact p.Prime] {V : Type*}
+    [CommRing V] [PreValuationRing V] [IsIntegralPerfectoid p V] {ϖ : V} (hϖ : ϖ ≠ 0)
+    [IsHausdorff (span {ϖ}) V] : ∃ _ : IsDomain V, IsLocalization.Away ϖ (FractionRing V) :=
+  have := nontrivial_of_ne _ _ hϖ
+  have := isReduced p (A := V)
+  have := PreValuationRing.isDomain_of_isReduced V
+  ⟨this, PreValuationRing.isLocalization_away_of_isFractionRing hϖ (FractionRing V)⟩
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid

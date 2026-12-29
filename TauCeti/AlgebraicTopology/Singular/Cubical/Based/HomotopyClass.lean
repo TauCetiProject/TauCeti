@@ -23,7 +23,7 @@ because a degenerate based cube is constant.
 The main result is the **face relation**: if an `(n + 1)`-cube `c` is `n`-based at `x`, its faces
 are generalized loops, and
 
-`Σᵢ (-1) ^ i ([face i 0 c] - [face i 1 c]) = 0` in `π_n(X, x)`,
+`Σᵢ (-1) ^ i ([face i 1 c] - [face i 0 c]) = 0` in `π_n(X, x)`,
 
 that is, `basedClassHom` kills the boundary of `c`
 (`TauCeti.NormalizedCubicalChain.basedClassHom_boundary_ofCube`), and hence the boundary of every
@@ -37,13 +37,13 @@ whose singular chains deform into combinations of based cubes.
 Write `a = k` and `b = k + 1` for two adjacent coordinates. Precomposing `c` with the
 reparametrisation `z ↦ z[a ↦ max(z_a, 2 z_b - 1), b ↦ min(1, 2 z_b)]` *caps* the face `b = 1`: the
 new cube runs `c` at double speed in the coordinate `b` and then the face `b = 1`, swept along the
-coordinate `a`. Its face `b = 1` is constant, its face `a = 0` is the concatenation of the old
-face `a = 0` with the old face `b = 1`, and every other face is an old face concatenated with a
-constant loop. As the face `b = 1` has sign `-(-1) ^ b = (-1) ^ a` in the alternating sum, the sum
-is unchanged. Reflecting the coordinate `b` swaps the two faces in that coordinate and reverses
-every other face in it, which negates the sum. Capping, reflecting and capping again therefore
-makes both faces in the coordinate `b` constant without changing whether the sum vanishes. Doing
-this for `b = n, n - 1, …, 1` leaves a cube whose faces outside the first coordinate are all
+coordinate `a`. Its face `b = 1` is constant, its face `a = 0` is the concatenation of the old face
+`a = 0` with the old face `b = 1`, and every other face is an old face concatenated with a constant
+loop. As the face `b = 1` has in the alternating sum the sign `(-1) ^ b = -(-1) ^ a` of the face
+`a = 0`, the sum is unchanged. Reflecting the coordinate `b` swaps the two faces in that coordinate
+and reverses every other face in it, which negates the sum. Capping, reflecting and capping again
+therefore makes both faces in the coordinate `b` constant without changing whether the sum vanishes.
+Doing this for `b = n, n - 1, …, 1` leaves a cube whose faces outside the first coordinate are all
 constant; such a cube is a homotopy relative to the boundary between its two faces in the first
 coordinate, whose classes then agree.
 
@@ -359,8 +359,8 @@ variable {n : ℕ}
 /-- The signed classes of the two faces of a cube in the coordinate `j`. -/
 private def faceTerm (x : X) (c : SingularCube X (n + 3)) (j : Fin (n + 3)) :
     Additive (HomotopyGroup (Fin (n + 2)) X x) :=
-  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (basedClass x (face j 0 c)) -
-    Additive.ofMul (basedClass x (face j 1 c)))
+  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (basedClass x (face j 1 c)) -
+    Additive.ofMul (basedClass x (face j 0 c)))
 
 /-- Capping does not change the alternating sum of the classes of the faces. -/
 private lemma sum_faceTerm_comp_capMap {c : SingularCube X (n + 3)} (hc : FacesBased x c)
