@@ -182,32 +182,10 @@ theorem logBranch_ofReal_add (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
     (div_ne_zero hv (exp_ne_zero _)), Real.log_exp]
   ring
 
-/-- Near a slit-plane point `z`, the branch based at `log z` is the principal logarithm. -/
-theorem logBranch_log_eventuallyEq {z : ℂ} (h : z ∈ slitPlane) :
-    logBranch (log z) =ᶠ[nhds z] log := by
-  filter_upwards [(continuousAt_clog h).eventually (Metric.ball_mem_nhds (log z) Real.pi_pos),
-    eventually_ne_nhds (slitPlane_ne_zero h)] with q hq hq0
-  have him : |(log q - log z).im| < Real.pi :=
-    (abs_im_le_norm _).trans_lt (by rwa [dist_eq_norm] at hq)
-  conv_lhs => rw [← exp_log hq0]
-  exact logBranch_exp (abs_lt.mp him).1 (abs_lt.mp him).2.le
-
-/-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
-theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :
-    logBranch (a + n * (2 * Real.pi * I)) v = logBranch a v + n * (2 * Real.pi * I) := by
-  rw [logBranch_def, exp_add, exp_int_mul_two_pi_mul_I, mul_one, logBranch_def]
-  ring
-
-end Complex
-
-namespace TauCeti
-
-open Complex Set
-
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
 branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to
 the strip on which that branch inverts `Complex.exp`. -/
-private theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
+theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
     (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
     {z₀ : X} (hz₀ : z₀ ∈ U) :
     L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g := by
@@ -225,7 +203,26 @@ private theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U 
   filter_upwards [hstrip, hU.mem_nhds hz₀] with z hz hzU
   have hgz : g z = Complex.exp (L z) := (hEq hzU).symm
   simp only [Function.comp_apply, hgz]
-  exact (logBranch_exp (by linarith [abs_lt.mp hz |>.1]) (le_of_lt (abs_lt.mp hz).2)).symm
+  exact (logBranch_exp (abs_lt.mp hz).1 (abs_lt.mp hz).2.le).symm
+
+/-- Near a slit-plane point `z`, the branch based at `log z` is the principal logarithm. -/
+theorem logBranch_log_eventuallyEq {z : ℂ} (h : z ∈ slitPlane) :
+    logBranch (log z) =ᶠ[nhds z] log :=
+  (eventuallyEq_logBranch_comp isOpen_slitPlane (g := id)
+    (fun w hw ↦ (continuousAt_clog hw).continuousWithinAt)
+    (fun w hw ↦ exp_log (slitPlane_ne_zero hw)) h).symm
+
+/-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
+theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :
+    logBranch (a + n * (2 * Real.pi * I)) v = logBranch a v + n * (2 * Real.pi * I) := by
+  rw [logBranch_def, exp_add, exp_int_mul_two_pi_mul_I, mul_one, logBranch_def]
+  ring
+
+end Complex
+
+namespace TauCeti
+
+open Complex Set
 
 /-- The value of `g` at `z₀`, translated by the branch based at `L z₀`, is `1`, which lies in the
 slit plane. -/
@@ -301,8 +298,7 @@ theorem exists_contDiffOn_eqOn_exp_comp {E : Type*} [NormedAddCommGroup E] [Norm
     Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg.continuousOn hU₀
   refine ⟨L, fun z hz => ?_, hLeq⟩
   have hbranch : ContDiffAt ℂ n (logBranch (L z)) (g z) :=
-    contDiffAt_const.add ((Complex.contDiffAt_log (div_exp_mem_slitPlane hLeq hz)).comp (g z)
-      (contDiffAt_id.div_const _))
+    (analyticAt_logBranch (div_exp_mem_slitPlane hLeq hz)).contDiffAt
   exact (((hbranch.restrict_scalars ℝ).comp z ((hg z hz).contDiffAt (hUo.mem_nhds hz)))
     |>.congr_of_eventuallyEq (eventuallyEq_logBranch_comp hUo hLc hLeq hz)).contDiffWithinAt
 

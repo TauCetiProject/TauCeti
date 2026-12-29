@@ -77,11 +77,8 @@ theorem exists_isAnalyticContinuationAlong_comp_logBranch_of_loop {G : ℂ → E
     ∃ f : I → ℂ → E, IsAnalyticContinuationAlong f γ univ ∧
       f 0 = (fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I))) ∧
       f 1 = (fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I) + n)) := by
-  have hre : ∀ t, (ℓ t).re < 0 := fun t ↦ by
-    have h := hγ1 t
-    rw [← hexp t, Complex.norm_exp] at h
-    by_contra hh
-    linarith [Real.one_le_exp (not_lt.mp hh)]
+  have hre : ∀ t, (ℓ t).re < 0 := fun t ↦
+    Real.exp_lt_one_iff.mp (by simpa only [← hexp t, Complex.norm_exp] using hγ1 t)
   have hf := (isAnalyticContinuationAlong_comp_logBranch (s := univ) hG
     hℓ.continuousOn fun t _ ↦ hre t).congr_path
     (γ' := γ) fun t _ ↦ (hexp t).symm

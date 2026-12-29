@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 public import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Analytic continuation of based logarithms and of the principal log around circles
@@ -72,30 +71,24 @@ private theorem isAnalyticContinuationAlong_logBranch_exp :
     simpa only [div_self (Complex.exp_ne_zero _)] using Complex.one_mem_slitPlane
   refine ⟨Complex.continuous_exp.continuousOn, fun a _ ↦ Complex.analyticAt_logBranch (hslit a),
     fun a _ ↦ ?_⟩
-  have hcont2 : ContinuousAt (fun p : ℂ × ℂ ↦ Complex.logBranch a p.2) (a, Complex.exp a) :=
-    (Complex.analyticAt_logBranch (hslit a)).continuousAt.comp_of_eq
-      continuous_snd.continuousAt rfl
-  have hlt : ∀ᶠ p : ℂ × ℂ in 𝓝 (a, Complex.exp a),
-      ‖Complex.logBranch p.1 p.2 - Complex.logBranch a p.2‖ < 1 := by
-    have := Metric.tendsto_nhds.mp
-      ((Complex.continuousAt_logBranch_prod (hslit a)).sub hcont2) 1 zero_lt_one
-    simpa using this
-  have hmem : {p : ℂ × ℂ |
-      ‖Complex.logBranch p.1 p.2 - Complex.logBranch a p.2‖ < 1 ∧ p.2 ≠ 0} ∈
-      𝓝 a ×ˢ 𝓝 (Complex.exp a) := by
-    rw [← nhds_prod_eq]
-    exact hlt.and (continuous_snd.continuousAt.eventually
-      (eventually_ne_nhds (Complex.exp_ne_zero _)))
-  obtain ⟨V, hV, W', hW', hVW'⟩ := Filter.mem_prod_iff.mp hmem
-  obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhds_iff.mp hW'
-  filter_upwards [nhdsWithin_le_nhds (Filter.inter_mem hV
-    (Complex.continuous_exp.continuousAt.preimage_mem_nhds
-      (isOpen_ball.mem_nhds (mem_ball_self hε))))] with u ⟨huV, huW⟩
-  filter_upwards [isOpen_ball.mem_nhds huW] with z hzW
-  obtain ⟨hnorm, hz0⟩ := hVW' (mk_mem_prod huV (hεW hzW))
-  exact Complex.eq_of_exp_eq_of_norm_sub_lt
-    ((Complex.exp_logBranch _ hz0).trans (Complex.exp_logBranch _ hz0).symm)
-    (hnorm.trans (by linarith [Real.two_le_pi]))
+  let U := {v : ℂ | v / Complex.exp a ∈ Complex.slitPlane}
+  have hU : IsOpen U :=
+    Complex.isOpen_slitPlane.preimage (continuous_id.div_const (Complex.exp a))
+  have hLc : ContinuousOn (Complex.logBranch a) U := fun v hv ↦
+    (Complex.analyticAt_logBranch hv).continuousAt.continuousWithinAt
+  have hEq : EqOn (Complex.exp ∘ Complex.logBranch a) id U := fun v hv ↦
+    Complex.exp_logBranch a (fun h ↦ Complex.slitPlane_ne_zero hv (by simp [h]))
+  have hnear : ∀ᶠ u in 𝓝 a, Complex.exp u ∈ U :=
+    Complex.continuous_exp.continuousAt.eventually (hU.mem_nhds (hslit a))
+  have hcont : ContinuousAt (fun u : ℂ ↦ |(u - a).im|) a :=
+    (continuous_abs.comp Complex.continuous_im).continuousAt.comp
+      (continuousAt_id.sub continuousAt_const)
+  have hstrip : ∀ᶠ u in 𝓝 a, |(u - a).im| < Real.pi :=
+    hcont (Iio_mem_nhds (by simp [Real.pi_pos]))
+  filter_upwards [(hnear.and hstrip).filter_mono nhdsWithin_le_nhds] with u hu
+  have he := Complex.eventuallyEq_logBranch_comp hU hLc hEq hu.1
+  rw [Complex.logBranch_exp (abs_lt.mp hu.2).1 (abs_lt.mp hu.2).2.le] at he
+  exact he.symm
 
 /-- **The local logarithms form a continuation.** Along `t ↦ exp (L t)` with `L` continuous on
 `s`, the based branches `Complex.logBranch (L t)`, that is `q ↦ L t + log (q / exp (L t))`, form
