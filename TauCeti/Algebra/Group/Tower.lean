@@ -39,7 +39,7 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.Twisted`: the product `∏ₙ Gₙ` with the twisted action of `∏ₙ Gₙ`.
 * `TauCeti.GroupTower.lim`: the subgroup of compatible families, with its coordinate projections
   `TauCeti.GroupTower.proj` and the universal property `TauCeti.GroupTower.lift`.
-* `TauCeti.GroupTower.transition`: the composite transition maps `Gₙ →* Gₘ` for `m ≤ n`.
+* `TauCeti.GroupTower.transitionOfLE`: the composite transition maps `Gₙ →* Gₘ` for `m ≤ n`.
 * `TauCeti.GroupTower.limOne`: the orbit set of the twisted action, pointed by the orbit of `1`.
 * `TauCeti.GroupTower.Hom`: morphisms of towers, with the induced maps `Hom.limMap` and
   `Hom.limOneMap`.
@@ -171,62 +171,74 @@ end Lift
 /-! ### Composite transition maps -/
 
 /-- The composite transition map `Gₙ →* Gₘ` of a tower, for `m ≤ n`. -/
-def transition {m n : ℕ} (h : m ≤ n) : G n →* G m :=
+def transitionOfLE {m n : ℕ} (h : m ≤ n) : G n →* G m :=
   Nat.leRec (motive := fun n _ ↦ G n →* G m) (MonoidHom.id (G m)) (fun n _ φ ↦ φ.comp (r n)) h
 
 @[simp]
-lemma transition_self (n : ℕ) : r.transition (le_refl n) = MonoidHom.id (G n) :=
+lemma transitionOfLE_refl (n : ℕ) : r.transitionOfLE (le_refl n) = MonoidHom.id (G n) :=
   Nat.leRec_self ..
 
-lemma transition_succ {m n : ℕ} (h : m ≤ n) :
-    r.transition (Nat.le_succ_of_le h) = (r.transition h).comp (r n) :=
+lemma transitionOfLE_succ_right {m n : ℕ} (h : m ≤ n) :
+    r.transitionOfLE (Nat.le_succ_of_le h) = (r.transitionOfLE h).comp (r n) :=
   Nat.leRec_succ ..
 
 @[simp]
-lemma transition_le_succ (n : ℕ) : r.transition n.le_succ = r n := by
-  rw [r.transition_succ le_rfl, transition_self, MonoidHom.id_comp]
+lemma transitionOfLE_succ (n : ℕ) : r.transitionOfLE n.le_succ = r n := by
+  rw [r.transitionOfLE_succ_right le_rfl, transitionOfLE_refl, MonoidHom.id_comp]
 
 /-- The composite transition maps compose. -/
 @[simp]
-lemma transition_transition {l m n : ℕ} (h : l ≤ m) (h' : m ≤ n) (g : G n) :
-    r.transition h (r.transition h' g) = r.transition (h.trans h') g := by
+lemma transitionOfLE_transitionOfLE {l m n : ℕ} (h : l ≤ m) (h' : m ≤ n) (g : G n) :
+    r.transitionOfLE h (r.transitionOfLE h' g) = r.transitionOfLE (h.trans h') g := by
   induction n, h' using Nat.le_induction with
   | base => simp
   | succ n h' ih =>
-    rw [r.transition_succ h', r.transition_succ (h.trans h'), MonoidHom.comp_apply, ih,
-      MonoidHom.comp_apply]
+    rw [r.transitionOfLE_succ_right h', r.transitionOfLE_succ_right (h.trans h'),
+      MonoidHom.comp_apply, ih, MonoidHom.comp_apply]
+
+@[simp]
+lemma transition_transitionOfLE {n k : ℕ} (h : n + 1 ≤ k) (g : G k) :
+    r n (r.transitionOfLE h g) = r.transitionOfLE (n.le_succ.trans h) g := by
+  rw [← r.transitionOfLE_transitionOfLE n.le_succ h, transitionOfLE_succ]
+
+@[simp]
+lemma transitionOfLE_transition {n k : ℕ} (h : n ≤ k) (g : G (k + 1)) :
+    r.transitionOfLE h (r k g) = r.transitionOfLE (h.trans k.le_succ) g := by
+  rw [← r.transitionOfLE_transitionOfLE h k.le_succ, transitionOfLE_succ]
 
 /-- The composite transition maps carry the coordinates of a compatible family to each other. -/
 @[simp]
-lemma transition_coe {m n : ℕ} (h : m ≤ n) (g : r.lim) :
-    r.transition h ((g : ∀ n, G n) n) = (g : ∀ n, G n) m := by
+lemma transitionOfLE_coe {m n : ℕ} (h : m ≤ n) (g : r.lim) :
+    r.transitionOfLE h ((g : ∀ n, G n) n) = (g : ∀ n, G n) m := by
   induction n, h using Nat.le_induction with
   | base => simp
-  | succ n h ih => rw [r.transition_succ h, MonoidHom.comp_apply, map_coe_succ, ih]
+  | succ n h ih => rw [r.transitionOfLE_succ_right h, MonoidHom.comp_apply, map_coe_succ, ih]
 
-/-- If every transition map is surjective, then so are their composites. -/
-lemma transition_surjective (h : ∀ n, Function.Surjective (r n)) {m n : ℕ} (hmn : m ≤ n) :
-    Function.Surjective (r.transition hmn) := by
+/-- If the transition maps `Gₖ₊₁ →* Gₖ` for `m ≤ k` are surjective, then so are the composites
+`Gₙ →* Gₘ`. -/
+lemma transitionOfLE_surjective {m n : ℕ} (h : ∀ k, m ≤ k → Function.Surjective (r k))
+    (hmn : m ≤ n) : Function.Surjective (r.transitionOfLE hmn) := by
   induction n, hmn using Nat.le_induction with
   | base => simpa using Function.surjective_id
   | succ n hmn ih =>
-    rw [r.transition_succ hmn]
-    exact ih.comp (h n)
+    rw [r.transitionOfLE_succ_right hmn]
+    exact ih.comp (h n hmn)
 
 /-- **A compatible family is given by its coordinates from some level on.** Elements
 `zₖ : Gₙ₊ₖ` with `rₙ₊ₖ(zₖ₊₁) = zₖ` are the coordinates in degrees `≥ n` of an element of
 `lim G`. -/
 theorem exists_coe_add_eq (n : ℕ) (z : ∀ k, G (n + k)) (hz : ∀ k, r (n + k) (z (k + 1)) = z k) :
     ∃ g : r.lim, ∀ k, (g : ∀ n, G n) (n + k) = z k := by
-  have hz' {j k : ℕ} (h : j ≤ k) : r.transition (Nat.add_le_add_left h n) (z k) = z j := by
+  have hz' {j k : ℕ} (h : j ≤ k) : r.transitionOfLE (Nat.add_le_add_left h n) (z k) = z j := by
     induction k, h using Nat.le_induction with
     | base => simp
     | succ k h ih =>
       rw [← ih, ← hz k]
-      exact DFunLike.congr_fun (r.transition_succ (Nat.add_le_add_left h n)) (z (k + 1))
-  refine ⟨⟨fun m ↦ r.transition (Nat.le_add_left m n) (z m), r.mem_lim.mpr fun m ↦ ?_⟩,
+      exact DFunLike.congr_fun (r.transitionOfLE_succ_right (Nat.add_le_add_left h n)) (z (k + 1))
+  refine ⟨⟨fun m ↦ r.transitionOfLE (Nat.le_add_left m n) (z m), r.mem_lim.mpr fun m ↦ ?_⟩,
     fun k ↦ ?_⟩
-  · rw [← hz' m.le_succ, transition_transition, ← r.transition_le_succ, transition_transition]
+  · rw [← hz' m.le_succ, transitionOfLE_transitionOfLE, ← r.transitionOfLE_succ,
+      transitionOfLE_transitionOfLE]
   · exact hz' (Nat.le_add_left k n)
 
 /-- If every transition map is surjective, then so are the projections from the limit. -/
@@ -234,7 +246,7 @@ theorem proj_surjective (h : ∀ n, Function.Surjective (r n)) (n : ℕ) :
     Function.Surjective (r.proj n) := fun y ↦ by
   obtain ⟨g, hg⟩ := r.exists_coe_add_eq n
     (Nat.rec y fun k ↦ Function.surjInv (h (n + k))) fun k ↦ Function.surjInv_eq (h (n + k)) _
-  exact ⟨g, hg 0⟩
+  exact ⟨g, (r.proj_apply n g).trans (hg 0)⟩
 
 /-- The nonabelian `lim¹` of a tower of groups: the orbit set of the twisted action of `∏ₙ Gₙ`
 on `∏ₙ Gₙ`. It is a pointed set, pointed by the orbit of the identity family. -/
@@ -345,8 +357,8 @@ def limEquivConj {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x
 @[simp]
 lemma coe_limEquivConj_apply {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n)
     (g : r.lim) (n : ℕ) :
-    (r.limEquivConj h g : ∀ n, G n) n = y n * (g : ∀ n, G n) n * (y n)⁻¹ :=
-  (rfl)
+    (r.limEquivConj h g : ∀ n, G n) n = y n * (g : ∀ n, G n) n * (y n)⁻¹ := by
+  simp [limEquivConj, MulAction.stabilizerEquivStabilizer_apply]
 
 @[simp]
 lemma coe_limEquivConj_symm_apply {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n)
@@ -400,6 +412,14 @@ structure Hom (r : GroupTower G) (s : GroupTower H) where
   comm (n : ℕ) (g : G (n + 1)) : s n (app (n + 1) g) = app n (r n g)
 
 attribute [simp] Hom.comm
+
+/-- A morphism of towers commutes with the composite transition maps. -/
+@[simp]
+lemma Hom.transitionOfLE_app {r : GroupTower G} {s : GroupTower H} (f : Hom r s) {m n : ℕ}
+    (h : m ≤ n) (g : G n) : s.transitionOfLE h (f.app n g) = f.app m (r.transitionOfLE h g) := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n h ih => rw [← transitionOfLE_transition _ h, f.comm, ih, transitionOfLE_transition]
 
 /-- The identity morphism of a tower. -/
 def Hom.id : Hom r r where
@@ -474,12 +494,10 @@ theorem Hom.mem_range_limMap_iff (f : Hom r s)
   have hd (n : ℕ) : (u n)⁻¹ * r n (u (n + 1)) ∈ (f.app n).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hu, proj_apply, proj_apply,
       map_coe_succ, inv_mul_cancel]
-  have := κ.isPretransitive_of_surjective hκ
-  obtain ⟨c, hc⟩ := MulAction.exists_smul_eq (∀ n, (f.app n).ker) (⟨1⟩ : κ.Twisted)
-    ⟨fun n ↦ ⟨_, hd n⟩⟩
+  obtain ⟨c, hc⟩ := κ.exists_mul_map_inv_eq hκ fun n ↦ ⟨_, hd n⟩
   refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
-  · have hcn := congrArg Subtype.val (congrFun (congrArg Twisted.val hc) n)
-    simp only [val_smul, Pi.one_apply, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
+  · have hcn := congrArg Subtype.val (hc n)
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
     rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
   · simp [hu, (f.app n).mem_ker.mp (c n).property]
 

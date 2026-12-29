@@ -23,13 +23,14 @@ coordinates are, so the lift of continuous homomorphisms is continuous, and for 
 and continuous transition maps the limit is closed in the product, hence compact when every group
 is compact.
 
-If the transition maps are open and surjective, then so are the projections, and if they also have
-compact kernels, then so do the projections; more generally, the projections from the limit of a
-tower of proper maps are proper. So the limit of such a tower of locally compact groups is locally
-compact, although the groups need not be compact and the limit need not be profinite. A continuous
-homomorphism from the limit to a group with no small subgroups factors through some `Gₙ`, and a map
-into the limit has dense range as soon as its coordinates have. The global Weil group of a number
-field is a limit of this kind.
+If the transition maps are open quotient maps, then so are the projections, and the projections from
+the limit of a tower of proper maps are proper. For topological groups this means that the
+projections have compact kernels if the transition maps are open quotient maps with compact kernels.
+So the limit of such a tower of locally compact topological groups is locally compact, although the
+groups need not be compact and the limit need not be profinite. If the transition maps are open
+quotient maps, a continuous homomorphism from the limit to a group with no small subgroups factors
+through some `Gₙ`; if they are continuous, a map into the limit has dense range as soon as its
+coordinates have. The global Weil group of a number field is a limit of this kind.
 
 ## Main statements
 
@@ -44,11 +45,12 @@ field is a limit of this kind.
   density of the range of a map into the limit, and of the map of limits induced by a morphism.
 * `TauCeti.GroupTower.isOpenQuotientMap_proj`, `TauCeti.GroupTower.isProperMap_proj`: the
   projections from the limit are open quotient maps, or proper, if the transition maps are.
-* `TauCeti.GroupTower.locallyCompactSpace_lim`: the limit is locally compact if the transition maps
-  are proper and one of the groups is locally compact.
+* `TauCeti.GroupTower.locallyCompactSpace_lim`: for topological groups, the limit is locally compact
+  if the transition maps are proper and one of the groups is locally compact.
 * `TauCeti.GroupTower.exists_comp_proj_eq`,
-  `TauCeti.GroupTower.exists_comp_proj_eq_of_finite_range`: a continuous homomorphism from the limit
-  whose image has no small subgroups, for instance a finite image, factors through some `Gₙ`.
+  `TauCeti.GroupTower.exists_comp_proj_eq_of_finite_range`: if the transition maps are open quotient
+  maps, a continuous homomorphism from the limit whose image has no small subgroups, for instance a
+  finite image in a T₁ group, factors through some `Gₙ`.
 * `TauCeti.GroupTower.limContinuousMulEquivConj`: changing the transition maps by suitable inner
   automorphisms does not change the limit.
 -/
@@ -94,21 +96,21 @@ theorem compactSpace_lim [∀ n, T2Space (G n)] [∀ n, CompactSpace (G n)]
 /-! ### Neighbourhoods -/
 
 /-- The composites of continuous transition maps are continuous. -/
-theorem continuous_transition (hr : ∀ n, Continuous (r n)) {m n : ℕ} (h : m ≤ n) :
-    Continuous (r.transition h) := by
+theorem continuous_transitionOfLE (hr : ∀ n, Continuous (r n)) {m n : ℕ} (h : m ≤ n) :
+    Continuous (r.transitionOfLE h) := by
   induction n, h using Nat.le_induction with
   | base => simpa using continuous_id
   | succ n h ih =>
-    rw [r.transition_succ h]
+    rw [r.transitionOfLE_succ_right h]
     exact ih.comp (hr n)
 
 /-- The composites of transition maps that are open quotient maps are open quotient maps. -/
-theorem isOpenQuotientMap_transition (hr : ∀ n, IsOpenQuotientMap (r n)) {m n : ℕ} (h : m ≤ n) :
-    IsOpenQuotientMap (r.transition h) := by
+theorem isOpenQuotientMap_transitionOfLE (hr : ∀ n, IsOpenQuotientMap (r n)) {m n : ℕ}
+    (h : m ≤ n) : IsOpenQuotientMap (r.transitionOfLE h) := by
   induction n, h using Nat.le_induction with
   | base => simpa using IsOpenQuotientMap.id
   | succ n h ih =>
-    rw [r.transition_succ h]
+    rw [r.transitionOfLE_succ_right h]
     exact ih.comp (hr n)
 
 /-- For continuous transition maps, a set is a neighbourhood of a point `g` of the limit exactly
@@ -117,10 +119,10 @@ of `g`. -/
 theorem mem_nhds_iff_eventually (hr : ∀ n, Continuous (r n)) {g : r.lim} {s : Set r.lim} :
     s ∈ 𝓝 g ↔ ∀ᶠ n in atTop, ∃ U ∈ 𝓝 (r.proj n g), r.proj n ⁻¹' U ⊆ s := by
   have hanti : Antitone fun n ↦ comap (r.proj n) (𝓝 (r.proj n g)) := fun m n h ↦ by
-    have hmn : r.proj m = r.transition h ∘ r.proj n := funext fun x ↦ by simp
+    have hmn : r.proj m = r.transitionOfLE h ∘ r.proj n := funext fun x ↦ by simp
     beta_reduce
     rw [hmn, ← comap_comap]
-    exact comap_mono ((r.continuous_transition hr h).tendsto _).le_comap
+    exact comap_mono ((r.continuous_transitionOfLE hr h).tendsto _).le_comap
   have hnhds : 𝓝 g = ⨅ n, comap (r.proj n) (𝓝 (r.proj n g)) := by
     have hproj (n : ℕ) : ⇑(r.proj n) = Function.eval n ∘ Subtype.val := funext (r.proj_apply n)
     rw [IsInducing.subtypeVal.nhds_eq_comap, nhds_pi, Filter.pi, comap_iInf]
@@ -142,12 +144,13 @@ theorem eventually_ker_proj_subset {s : Set r.lim} (hs : s ∈ 𝓝 1) :
   refine (eventually_ge_atTop (I.sup id)).mono fun n hn g hg ↦ hts (hUt fun i hi ↦ ?_)
   have hg' : (g : ∀ n, G n) n = 1 := (r.proj_apply n g).symm.trans ((r.proj n).mem_ker.mp hg)
   have hin : i ≤ n := (Finset.le_sup (f := id) hi).trans hn
-  rw [← r.transition_coe hin, hg', map_one]
+  rw [← r.transitionOfLE_coe hin, hg', map_one]
   exact mem_of_mem_nhds (hU i)
 
 /-! ### Dense maps into the limit -/
 
-/-- A map into the limit has dense range if all its coordinates have dense range. -/
+/-- For continuous transition maps, a map into the limit has dense range if all its coordinates have
+dense range. -/
 theorem denseRange_of_denseRange_proj (hr : ∀ n, Continuous (r n)) {X : Type*} {f : X → r.lim}
     (hf : ∀ n, DenseRange fun x ↦ r.proj n (f x)) : DenseRange f := fun g ↦ by
   refine mem_closure_iff_nhds.mpr fun s hs ↦ ?_
@@ -195,16 +198,16 @@ theorem isOpenQuotientMap_proj (hr : ∀ n, IsOpenQuotientMap (r n)) (n : ℕ) :
     IsOpenMap.of_nhds_le fun g s hs ↦ ?_⟩
   obtain ⟨m, ⟨U, hU, hUs⟩, hnm⟩ := (((r.mem_nhds_iff_eventually fun n ↦ (hr n).continuous).mp
     (mem_map.mp hs)).and (eventually_ge_atTop n)).exists
-  have hU' := (r.isOpenQuotientMap_transition hr hnm).isOpenMap.image_mem_nhds hU
-  rw [proj_apply, transition_coe, ← r.proj_apply] at hU'
+  have hU' := (r.isOpenQuotientMap_transitionOfLE hr hnm).isOpenMap.image_mem_nhds hU
+  rw [proj_apply, transitionOfLE_coe, ← r.proj_apply] at hU'
   refine mem_of_superset hU' ?_
   rintro _ ⟨u, hu, rfl⟩
   obtain ⟨x, rfl⟩ := r.proj_surjective (fun n ↦ (hr n).surjective) m u
   simpa using hUs hu
 
-/-- If the transition maps are proper, then so are the projections from the limit. For transition
-maps that are open quotient maps this says that the projections have compact kernels if the
-transition maps do, by `MonoidHom.isProperMap_iff_isCompact_ker`. -/
+/-- If the transition maps are proper, then so are the projections from the limit. For topological
+groups and transition maps that are open quotient maps this says that the projections have compact
+kernels if the transition maps do, by `MonoidHom.isProperMap_iff_isCompact_ker`. -/
 theorem isProperMap_proj (hr : ∀ n, IsProperMap (r n)) (n : ℕ) : IsProperMap (r.proj n) := by
   refine isProperMap_iff_ultrafilter.mpr ⟨r.continuous_proj n, fun 𝒰 y hy ↦ ?_⟩
   -- Properness of `rₙ₊ₖ` lifts a limit in `Gₙ₊ₖ` of the image of `𝒰` to a limit in `Gₙ₊ₖ₊₁`.
@@ -224,13 +227,13 @@ theorem isProperMap_proj (hr : ∀ n, IsProperMap (r n)) (n : ℕ) : IsProperMap
   obtain ⟨g, hg⟩ := r.exists_coe_add_eq n z fun k ↦ (hlift k _ (hz k)).1
   refine ⟨g, (r.proj_apply n g).trans (hg 0), tendsto_id'.mp <|
     tendsto_subtype_rng.mpr (tendsto_pi_nhds.mpr fun m ↦ ?_)⟩
-  have hm := ((r.continuous_transition (fun n ↦ (hr n).continuous)
+  have hm := ((r.continuous_transitionOfLE (fun n ↦ (hr n).continuous)
     (Nat.le_add_left m n)).tendsto _).comp (hz m)
-  rw [← hg m, transition_coe] at hm
+  rw [← hg m, transitionOfLE_coe] at hm
   exact hm.congr fun x ↦ by simp
 
-/-- If the transition maps are proper and one of the groups is locally compact, then the limit is
-locally compact. -/
+/-- For topological groups, if the transition maps are proper and one of the groups is locally
+compact, then the limit is locally compact. -/
 theorem locallyCompactSpace_lim [∀ n, IsTopologicalGroup (G n)] (hr : ∀ n, IsProperMap (r n))
     (n : ℕ) [WeaklyLocallyCompactSpace (G n)] : LocallyCompactSpace r.lim :=
   have := (r.isProperMap_proj hr n).weaklyLocallyCompactSpace
@@ -244,13 +247,11 @@ in a T₁ group, and to all continuous homomorphisms to `GLₘ(ℂ)`. -/
 theorem eventually_ker_proj_le_ker {M : Type*} [Group M] [TopologicalSpace M] (φ : r.lim →ₜ* M)
     (hφ : HasNoSmallSubgroups (φ : r.lim →* M).range) :
     ∀ᶠ n in atTop, (r.proj n).ker ≤ (φ : r.lim →* M).ker := by
-  let ψ := (φ : r.lim →* M).rangeRestrict
-  have hψ : Continuous ψ := φ.continuous.subtype_mk _
-  obtain ⟨U, hU, h⟩ := hasNoSmallSubgroups_iff.mp hφ
-  refine (r.eventually_ker_proj_subset (hψ.continuousAt.preimage_mem_nhds
-    (by rwa [map_one]))).mono fun n hn ↦ ?_
-  rw [← (φ : r.lim →* M).ker_rangeRestrict, ← Subgroup.map_eq_bot_iff]
-  exact h _ (by simpa [Set.image_subset_iff] using hn)
+  let ψ : r.lim →ₜ* (φ : r.lim →* M).range :=
+    ⟨(φ : r.lim →* M).rangeRestrict, φ.continuous.subtype_mk _⟩
+  obtain ⟨N, hN, h⟩ := ψ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hφ
+  exact (r.eventually_ker_proj_subset hN).mono fun n hn ↦
+    (h _ hn).trans_eq (φ : r.lim →* M).ker_rangeRestrict
 
 /-- If the transition maps are open quotient maps, then a continuous homomorphism from the limit
 whose image has no small subgroups factors through the projection to some `Gₙ`. -/
@@ -268,7 +269,9 @@ from the limit to a T₁ group factors through the projection to some `Gₙ`. -/
 theorem exists_comp_proj_eq_of_finite_range (hr : ∀ n, IsOpenQuotientMap (r n)) {M : Type*}
     [Group M] [TopologicalSpace M] [T1Space M] (φ : r.lim →ₜ* M) (hφ : (Set.range φ).Finite) :
     ∃ (n : ℕ) (ψ : G n →ₜ* M), ∀ g, ψ (r.proj n g) = φ g :=
-  have : Finite (φ : r.lim →* M).range := hφ
+  have : Finite (φ : r.lim →* M).range := by
+    rw [← SetLike.coe_sort_coe, Set.finite_coe_iff, MonoidHom.coe_range]
+    simpa using hφ
   r.exists_comp_proj_eq hr φ hasNoSmallSubgroups_of_discreteTopology
 
 /-! ### Changing the transition maps by inner automorphisms -/
