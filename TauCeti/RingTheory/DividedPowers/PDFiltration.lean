@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
+import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Data.Nat.Factorial.PFree.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
@@ -486,10 +487,9 @@ theorem dpow_mem_ideal_of_natCast_pow_mul_eq (hp : IsLeftRegular (p : R))
   have hstep (k : ℕ) : (p : R) * g (k + 1) = g k ^ p := by
     refine hp.pow (p * ∑ i ∈ Finset.range k, p ^ i) ?_
     have h := hg (k + 1)
-    rw [Finset.sum_range_succ', pow_zero] at h
-    simp only [pow_succ', ← Finset.mul_sum] at h
+    rw [geom_sum_succ, pow_succ' p k] at h
     calc _ = (p : R) ^ (p * ∑ i ∈ Finset.range k, p ^ i + 1) * g (k + 1) := by ring
-      _ = (y ^ p ^ k) ^ p := by rw [← pow_mul, mul_comm (p ^ k), ← h]; ring
+      _ = (y ^ p ^ k) ^ p := by rw [← pow_mul, mul_comm (p ^ k), ← h]
       _ = _ := by rw [← hg]; ring
   have hg0 : g 0 = y := by simpa using hg 0
   obtain ⟨w, hw, hwy⟩ := exists_mem_ideal_factorial_mul_eq hu hstep hgF m 0

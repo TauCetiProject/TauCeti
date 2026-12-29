@@ -34,8 +34,6 @@ the ideal, in degree `m` (`DividedPowers.pdAlgFiltration_eq_adjoin`).
 * `TauCeti.AlgFiltration.adjoin_pair_ideal_le_of_pow_mem`: if `a` has degree `1` and `b` has degree
   at most `α k`, then the term of order `α m` is contained in `Gᵐ` for every filtration `G` with
   `a ^ α ∈ G¹` and `b ∈ Gᵏ`.
-* `TauCeti.AlgFiltration.add_pow_mem_of_pow_mem`: if `x ^ α ∈ G¹` and `u ∈ Gᵖ⁻¹`, then
-  `(x ^ p + u) ^ α ∈ Gᵖ`, for `p, α ≠ 1`.
 -/
 
 public section
@@ -119,19 +117,5 @@ theorem adjoin_pair_ideal_le_of_pow_mem {G : AlgFiltration A} {α β k : ℕ} {a
     simpa using Ideal.mul_mem_right _ _ (hpow _)
   simpa [Finsupp.prod_fintype, Fin.prod_univ_two] using
     G.antitone hm (G.mul_mem ha' (SetLike.pow_mem_graded (s 1) hb))
-
-/-- If `x ^ α ∈ G¹` and `u ∈ Gᵖ⁻¹`, then `(x ^ p + u) ^ α ∈ Gᵖ`, unless `p` or `α` is `1`. For
-`α = 1` this fails in general, as `u` lies in `Gᵖ⁻¹` only. -/
-theorem add_pow_mem_of_pow_mem (G : AlgFiltration A) {p α : ℕ} (hp : p ≠ 1) (hα : α ≠ 1) {x u : A}
-    (hx : x ^ α ∈ G.ideal 1) (hu : u ∈ G.ideal (p - 1)) : (x ^ p + u) ^ α ∈ G.ideal p := by
-  obtain rfl | hα' : α = 0 ∨ 2 ≤ α := by lia
-  · simpa using SetLike.pow_mem_graded p hx
-  have hpα : p ≤ α * (p - 1) := by
-    have := Nat.mul_le_mul_right (p - 1) hα'
-    lia
-  refine adjoin_pair_ideal_le_of_pow_mem hx hu hpα p ?_
-  rw [← smul_eq_mul]
-  refine SetLike.pow_mem_graded α (add_mem ?_ (mem_adjoin_ideal ![1, p] ![x, u] 1))
-  simpa using SetLike.pow_mem_graded p (mem_adjoin_ideal ![1, p] ![x, u] 0)
 
 end TauCeti.AlgFiltration
