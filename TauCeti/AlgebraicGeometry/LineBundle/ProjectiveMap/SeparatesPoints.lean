@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 
 /-!
 # Sections that separate the points of a scheme over a base
