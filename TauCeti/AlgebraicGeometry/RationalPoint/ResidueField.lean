@@ -64,8 +64,7 @@ end Field
 
 /-- **Field-valued points of locally quasi-finite schemes are defined over finite extensions.** A
 morphism from the spectrum of a field `L` to a locally quasi-finite scheme over a field `k`, for
-instance a finite one, factors through the spectrum of a finite extension of `k`: the residue field
-of its image. -/
+instance a finite one, factors through the spectrum of a finite extension of `k`. -/
 theorem Hom.exists_comp_eq_and_isFinite_comp {k L : Type u} [Field k] [Field L] {X : Scheme.{u}}
     (p : X ⟶ Spec (.of k)) [LocallyQuasiFinite p] (σ : Spec (.of L) ⟶ X) :
     ∃ (F : Type u) (_ : Field F) (q : Spec (.of L) ⟶ Spec (.of F)) (j : Spec (.of F) ⟶ X),

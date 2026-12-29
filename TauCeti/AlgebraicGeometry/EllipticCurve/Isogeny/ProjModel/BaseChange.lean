@@ -42,25 +42,6 @@ namespace TauCeti.Isogeny
 variable {K L : Type u} [Field K] [Field L] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic]
   [W₂.IsElliptic]
 
-/-- The morphism of an isogeny `φ` carries the generic point of the source to the generic point of
-the target, along the pullback `φ^*` of rational functions. -/
-@[reassoc]
-private theorem SpecMap_algebraMap_tautologicalPoint_toProjModelHom
-    (φ : Isogeny W₁.toAffine W₂.toAffine) :
-    Spec.map (CommRingCat.ofHom (algebraMap W₁.toAffine.CoordinateRing W₁.toAffine.FunctionField)) ≫
-        W₁.tautologicalPoint ≫ φ.toProjModelHom.hom =
-      Spec.map (CommRingCat.ofHom (φ.fieldPullback : W₂.toAffine.FunctionField →+* _)) ≫
-        Spec.map (CommRingCat.ofHom
-          (algebraMap W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField)) ≫
-          W₂.tautologicalPoint := by
-  rw [SpecMap_algebraMap_tautologicalPoint, reassoc_of% W₁.SpecMap_algebraMap_tautologicalPoint,
-    ← Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc,
-    ← Spec.map_comp_assoc]
-  congr 2
-  ext z
-  simpa using projModelFunctionFieldEquiv_functionFieldMap_toProjModelHom φ
-    (W₂.projModelFunctionFieldEquiv z)
-
 /-- **The morphism of an isogeny commutes with base change**: for a homomorphism of fields `f`, the
 morphism of projective models of `φ.map f` lies over the morphism of `φ`. -/
 @[reassoc]

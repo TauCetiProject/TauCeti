@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Isogeny
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
@@ -29,6 +30,9 @@ schemes of `E` used for level structures and quotients, which are given by ideal
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_subschemeι_kernelIdeal`: the closed
   subscheme of `kernelIdeal f` is the fibre of `f` over the zero section, and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.kernelIdeal_eq_of_isPullback`: it is the only one.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_kernel_ι_left`: it is the ideal sheaf of the
+  kernel of `f` in the category of group schemes over `S`. For multiplication by `n` it is the ideal
+  sheaf of `E[n]` (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.kernelIdeal_intCast`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_grpObj_isMonHom_kernelIdeal`: the kernel is a
   subgroup scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.kernelIdeal_le_ker_left_iff`: a section of `E` lies
@@ -99,6 +103,24 @@ theorem isPullback_subschemeι_kernelIdeal (f : E.toCommGrp ⟶ E'.toCommGrp) :
   isPullback_of_isClosedImmersion _ _ _ _
     (by rw [Category.assoc, ← kernelIdeal_le_ker_iff, Scheme.IdealSheafData.ker_subschemeι])
     (by rw [Scheme.IdealSheafData.ker_subschemeι, kernelIdeal_def])
+
+/-- **`kernelIdeal f` is the ideal sheaf of the group scheme kernel** of `f`, as a closed subscheme
+of `E`. -/
+@[simp]
+theorem ker_kernel_ι_left (f : E.toCommGrp ⟶ E'.toCommGrp) :
+    (kernel.ι ((CommGrp.forget₂Grp (Over S)).map f)).hom.hom.left.ker = kernelIdeal f := by
+  have h : IsPullback (kernel.ι ((CommGrp.forget₂Grp (Over S)).map f)).hom.hom.left
+      (kernel ((CommGrp.forget₂Grp (Over S)).map f)).X.hom f.hom.hom.hom.left E'.zero := by
+    rw [← one_left]
+    -- `CommGrp.forget₂Grp` keeps the underlying morphism of schemes, by definition
+    exact GroupScheme.isPullback_kernel_left _
+  exact Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ h
+
+/-- The kernel of multiplication by `n` is the `n`-torsion `E[n]`, as a closed subscheme of `E`. -/
+@[simp]
+theorem kernelIdeal_intCast (n : ℤ) :
+    kernelIdeal (n : End E.toCommGrp).asHom = (E.torsionι n).left.ker := by
+  rw [kernelIdeal_def, intCast_hom_hom_hom, ker_torsionι_left]
 
 /-- A point of `E` with values in `Z` lies on the kernel of `f` exactly when it is killed by the
 homomorphism of groups of points with values in `Z` induced by `f`. -/

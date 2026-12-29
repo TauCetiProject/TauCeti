@@ -114,9 +114,9 @@ theorem degree_toEllipticCurveGeomHom (φ : Isogeny W₁.toAffine W₂.toAffine)
   rw [GroupScheme.degree_eq_finrank, Scheme.Hom.finrank_of_isPullback _ _ _ _ h,
     finrank_toProjModelHom_hom]
 
-/-- **Isogenies of Weierstrass curves are the isogenies of elliptic curves over `Spec K`**: an
-isogeny `f : E₁ ⟶ E₂` has a dominant underlying morphism of projective models preserving the zero
-sections, so it comes from a unique isogeny `W₁ → W₂` (`equivProjModelHom`). -/
+/-- **Isogenies of Weierstrass curves are the isogenies of elliptic curves over `Spec K`**: the
+bijection between isogenies `W₁ → W₂` and isogenies `E₁ ⟶ E₂` which sends `φ` to
+`φ.toEllipticCurveGeomHom`. -/
 noncomputable def equivEllipticCurveGeomIsogeny :
     Isogeny W₁.toAffine W₂.toAffine ≃
       {f : W₁.toEllipticCurveGeom.toCommGrp ⟶ W₂.toEllipticCurveGeom.toCommGrp // IsIsogeny f} :=
@@ -127,7 +127,9 @@ noncomputable def equivEllipticCurveGeomIsogeny :
         Iso.cancel_iso_inv_right] at h'
       refine equivProjModelHom.injective (Subtype.ext (RegularProperCurveCat.hom_ext ?_))
       simpa using h'
-    · let m := (toEllipticCurveGeomIso W₁).inv ≫ f.hom.hom.hom.left ≫
+    · -- the morphism `m` of projective models underlying `f` is dominant and preserves the zero
+      -- sections, so it comes from an isogeny `W₁ → W₂`
+      let m := (toEllipticCurveGeomIso W₁).inv ≫ f.hom.hom.hom.left ≫
         (toEllipticCurveGeomIso W₂).hom
       have : IsDominant m := inferInstance
       have : m.IsOver (Spec (.of K)) := ⟨by
@@ -199,17 +201,16 @@ only if `φ.ker` is. -/
 theorem isCyclic_ker_toEllipticCurveGeomHom_iff :
     IsCyclic (IsMonHom.monoidHom φ.toEllipticCurveGeomHom.hom.hom.hom
       (𝟙_ (Over (Spec (.of K))))).ker ↔ IsAddCyclic φ.ker := by
-  let e := W₁.toEllipticCurveGeomPointsMulEquiv.trans
-    (Affine.Point.equivBaseChangeSelf W₁.toAffine).toMultiplicative
-  have h : (IsMonHom.monoidHom φ.toEllipticCurveGeomHom.hom.hom.hom
-      (𝟙_ (Over (Spec (.of K))))).ker.map (e : _ →* _) = AddSubgroup.toSubgroup φ.ker := by
-    ext y
-    obtain ⟨x, rfl⟩ := e.surjective y
-    refine (Subgroup.mem_map_iff_mem e.injective).trans ?_
-    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, φ.comp_toEllipticCurveGeomHom_eq_one_iff]
-    simp [e]
-  rw [(e.subgroupMap _).isCyclic, h]
-  exact isCyclic_multiplicative_iff (α := φ.ker)
+  -- the isomorphism between the groups of points restricts to one between the kernels
+  let e := W₁.toEllipticCurveGeomPointsMulEquiv.toEquiv.trans
+    (Multiplicative.toAdd.trans (Affine.Point.equivBaseChangeSelf W₁.toAffine).toEquiv)
+  let e' : (IsMonHom.monoidHom φ.toEllipticCurveGeomHom.hom.hom.hom
+      (𝟙_ (Over (Spec (.of K))))).ker ≃* Multiplicative φ.ker :=
+    { toEquiv := (e.subtypeEquiv fun x ↦ by
+        rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, φ.comp_toEllipticCurveGeomHom_eq_one_iff]
+        simp [e]).trans Multiplicative.ofAdd
+      map_mul' := fun x y ↦ Multiplicative.toAdd.injective (Subtype.ext (by simp [e])) }
+  rw [e'.isCyclic, isCyclic_multiplicative_iff]
 
 end Points
 

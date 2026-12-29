@@ -115,9 +115,6 @@ theorem exists_isIsogeny_kernelIdeal_eq_iff {I : E.carrier.IdealSheafData} :
     exact ⟨quotientOfIsogeny f,
       ⟨((quotientOfIsogeny f).existsUnique_iso_ellipticProjectionHom_comp_eq f rfl).choose⟩⟩
   · rintro ⟨Q, ⟨e⟩⟩
-    have : Mono e.hom.hom.hom.hom.left :=
-      have := isIso_iff_isIso_hom_hom_hom_left.mp (inferInstance : IsIso e.hom)
-      inferInstance
     exact ⟨Q.ellipticProjectionHom ≫ e.hom, inferInstance, by simp⟩
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

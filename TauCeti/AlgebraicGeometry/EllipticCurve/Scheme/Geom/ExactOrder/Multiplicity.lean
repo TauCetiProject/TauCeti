@@ -90,21 +90,6 @@ theorem exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow
   conv_lhs => rw [← hIt, Scheme.IdealSheafData.stalkIdeal_comap, h0]
   rw [← hzt, ← Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.stalkIdeal_comap]
 
-/-- A rational point `P` of a finite subgroup scheme of rank `N` satisfies `N P = 0`. -/
-private theorem pow_eq_one_of_le_ker
-    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
-      IsMonHom (Over.homMk I.subschemeι :
-        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
-    [IsFinite (I.subschemeι ≫ E.structureMap)]
-    (hrank : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N)
-    {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} (hP : I ≤ P.left.ker) :
-    P ^ N = 1 := by
-  have hl := IsClosedImmersion.lift_fac I.subschemeι P.left (by simpa using hP)
-  rw [← zpow_natCast, zpow_eq_one_iff_left_comp_mulBy_left, ← hl, Category.assoc,
-    subschemeι_comp_mulBy_of_finrank hI inferInstance inferInstance hrank, reassoc_of% hl,
-    left_comp_structureMap_assoc]
-  exact Category.id_comp _
-
 /-- **Finite subgroups with cyclic group of points, over an algebraically closed field.** Let `V(I)`
 be a finite subgroup scheme of `E` of rank `N`, and `P` a rational point of `V(I)`. If every
 rational point of `V(I)` is a multiple of `P`, then `V(I)` is the divisor `[P] + ⋯ + [NP]`. The
@@ -120,7 +105,7 @@ theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
     (h : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       I ≤ x.left.ker → x ∈ Subgroup.zpowers P) :
     I = E.multiplesDivisor P N := by
-  have hPN := pow_eq_one_of_le_ker hI hrank hP
+  have hPN := pow_eq_one_of_le_ker_left hI inferInstance inferInstance hrank hP
   have hN : 0 < N := by
     obtain ⟨_, _⟩ := hI
     exact (GroupScheme.finrank_pos (IsLocalRing.closedPoint K)).trans_eq (hrank _)
