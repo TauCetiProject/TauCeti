@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
-import TauCeti.Analysis.Convex.Hull
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Combination

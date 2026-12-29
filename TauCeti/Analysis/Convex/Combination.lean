@@ -61,6 +61,8 @@ These are what make the image of a simplex under a map affine on it, and injecti
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
 set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
 (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
+A combination of points of `s` with nonnegative weights of any total `c` lies in the dilate
+`c • convexHull 𝕜 s` (`Finset.sum_smul_mem_smul_convexHull`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -224,6 +226,21 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
   simpa [abs_mul, abs_of_pos (ha _)] using hx
 
 end Convex
+
+/-- A combination of points of a nonempty set `s` with nonnegative weights lies in the dilate of the
+convex hull of `s` by the total weight. Points of weight zero need not lie in `s`. -/
+theorem Finset.sum_smul_mem_smul_convexHull {t : Finset ι} {x : ι → 𝕜} {z : ι → E} {s : Set E}
+    (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i) (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, x i • z i ∈ (∑ i ∈ t, x i) • convexHull 𝕜 s := by
+  obtain h | h := (sum_nonneg hx).eq_or_lt'
+  · rw [h, Set.zero_smul_set (convexHull_nonempty_iff.2 hs), Set.mem_zero]
+    exact sum_eq_zero fun i hi ↦ by rw [(sum_eq_zero_iff_of_nonneg hx).1 h i hi, zero_smul]
+  · rw [Set.mem_smul_set_iff_inv_smul_mem₀ h.ne', smul_sum]
+    simp only [smul_smul]
+    exact (convex_convexHull 𝕜 s).sum_mem_of_ne_zero
+      (fun i hi ↦ mul_nonneg (inv_nonneg.2 h.le) (hx i hi))
+      (by rw [← mul_sum, inv_mul_cancel₀ h.ne'])
+      fun i hi hi0 ↦ subset_convexHull 𝕜 s (hxs i hi (right_ne_zero_of_mul hi0))
 
 namespace AffineBasis
 
