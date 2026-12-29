@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Prod
-public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import Mathlib.LinearAlgebra.Prod
 
 /-!
@@ -14,7 +14,8 @@ public import Mathlib.LinearAlgebra.Prod
 
 The product pieces and coordinatewise differential give a DG algebra on `A × B`.
 Its projections and the pairing of two DG algebra maps are DG algebra maps, with the
-usual projection formulas.
+usual projection formulas. The product `f × g` of two DG algebra maps is a quasi-isomorphism when
+`f` and `g` are, since cycles and boundaries of a product are computed coordinatewise.
 -/
 
 public section
@@ -96,6 +97,53 @@ theorem prod_ext {f g : DGAlgHom hA (hB.prod hC)}
     (hfst : (fst hB hC).comp f = (fst hB hC).comp g)
     (hsnd : (snd hB hC).comp f = (snd hB hC).comp g) : f = g := by
   rw [← prod_unique f, ← prod_unique g, hfst, hsnd]
+
+section ProdMap
+
+variable {D : Type*} [Ring D] [Algebra R D] {𝒟 : ℤ → Submodule R D} [GradedAlgebra 𝒟]
+  {dD : D →ₗ[R] D} {hD : IsDGAlgebra 𝒟 dD}
+
+/-- The product `f × g : A × B → C × D` of two DG algebra maps, acting coordinatewise. -/
+noncomputable def prodMap (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) :
+    DGAlgHom (hA.prod hB) (hC.prod hD) :=
+  (f.comp (fst hA hB)).prod (g.comp (snd hA hB))
+
+@[simp]
+theorem prodMap_apply (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) (x : A × B) :
+    f.prodMap g x = (f x.1, g x.2) := by
+  simp [prodMap]
+
+/-- The product of two surjective DG algebra maps is surjective. -/
+theorem prodMap_surjective {f : DGAlgHom hA hC} {g : DGAlgHom hB hD}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) :
+    Function.Surjective (f.prodMap g) := fun y ↦ by
+  obtain ⟨a, ha⟩ := hf y.1
+  obtain ⟨b, hb⟩ := hg y.2
+  exact ⟨(a, b), by simp [ha, hb]⟩
+
+/-- The product of two quasi-isomorphisms is a quasi-isomorphism. -/
+theorem prodMap_cohomologyMap_bijective {f : DGAlgHom hA hC} {g : DGAlgHom hB hD}
+    (hf : Function.Bijective f.cohomologyMap) (hg : Function.Bijective g.cohomologyMap) :
+    Function.Bijective (f.prodMap g).cohomologyMap := by
+  obtain ⟨hfs, hfi⟩ := f.bijective_cohomologyMap_iff_forall_cycles.1 hf
+  obtain ⟨hgs, hgi⟩ := g.bijective_cohomologyMap_iff_forall_cycles.1 hg
+  refine (f.prodMap g).bijective_cohomologyMap_iff_forall_cycles.2
+    ⟨fun ⟨y₁, y₂⟩ hy ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [(hC.prod hD).mem_cycles, LinearMap.prodMap_apply, Prod.mk_eq_zero] at hy
+    obtain ⟨a, ha, c, hc⟩ := hfs y₁ (hC.mem_cycles.2 hy.1)
+    obtain ⟨b, hb, d, hd⟩ := hgs y₂ (hD.mem_cycles.2 hy.2)
+    refine ⟨(a, b), ?_, (c, d), ?_⟩
+    · rw [(hA.prod hB).mem_cycles, LinearMap.prodMap_apply, hA.mem_cycles.1 ha,
+        hB.mem_cycles.1 hb, Prod.mk_zero_zero]
+    · rw [LinearMap.prodMap_apply, hc, hd, prodMap_apply, Prod.mk_sub_mk]
+  · rintro ⟨⟨c, d⟩, hcd⟩
+    rw [(hA.prod hB).mem_cycles, LinearMap.prodMap_apply, Prod.mk_eq_zero] at hx
+    rw [LinearMap.prodMap_apply, prodMap_apply, Prod.mk.injEq] at hcd
+    obtain ⟨a, ha⟩ := hfi x.1 (hA.mem_cycles.2 hx.1) ⟨c, hcd.1⟩
+    obtain ⟨b, hb⟩ := hgi x.2 (hB.mem_cycles.2 hx.2) ⟨d, hcd.2⟩
+    exact ⟨(a, b), by simp [ha, hb]⟩
+
+end ProdMap
 
 end DGAlgHom
 end TauCeti
