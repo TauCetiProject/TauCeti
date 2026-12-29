@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Widesubcategory
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -36,6 +37,10 @@ quasicategories is `CategoryTheory.nerve.isGeometricSetup_iff`.
 
 The diagonal condition does not follow from the other ones: the surjective maps of types are not a
 geometric setup (`CategoryTheory.MorphismProperty.not_isGeometricSetup_epimorphisms_type`).
+
+* For a geometric setup, the wide subcategory of admissible arrows has pullbacks and the
+  inclusion preserves them (`hasPullbacks_wideSubcategory` and
+  `preservesLimitsOfShape_wideSubcategoryInclusion`).
 
 ## References
 
@@ -73,6 +78,40 @@ diagonals. -/
 theorem IsGeometricSetup.of_hasOfPostcompProperty [E.IsMultiplicative] [E.IsStableUnderBaseChange]
     [E.HasPullbacks] [E.HasOfPostcompProperty E] : E.IsGeometricSetup where
   diagonal_mem _ _ f _ hf := diagonal_mem_of_hasOfPostcompProperty f hf
+
+/-! ### Pullbacks in the wide subcategory -/
+
+/-- A cospan of admissible arrows has a common pullback in both categories. -/
+private theorem exists_isPullback_hom [E.IsGeometricSetup] {X Y S : WideSubcategory E}
+    (f : X ⟶ S) (g : Y ⟶ S) :
+    ∃ (P : WideSubcategory E) (p : P ⟶ X) (q : P ⟶ Y),
+      IsPullback p q f g ∧ IsPullback p.hom q.hom f.hom g.hom := by
+  have := E.hasPullback g.hom f.property
+  let P : WideSubcategory E := ⟨pullback f.hom g.hom⟩
+  let p : P ⟶ X := ⟨_, E.pullback_fst f.hom g.hom g.property⟩
+  let q : P ⟶ Y := ⟨_, E.pullback_snd f.hom g.hom f.property⟩
+  have h : IsPullback p.hom q.hom f.hom g.hom := .of_hasPullback _ _
+  refine ⟨P, p, q, IsPullback.mk' (WideSubcategory.hom_ext E h.w) ?_ ?_, h⟩
+  · intro T a b hp hq
+    exact WideSubcategory.hom_ext E (h.hom_ext (congrArg (·.hom) hp) (congrArg (·.hom) hq))
+  · intro T a b w
+    obtain ⟨l, hl, hr⟩ := h.exists_lift a.hom b.hom (congrArg (·.hom) w)
+    have hlE := E.of_postcomp (W' := E) l p.hom p.property (by rw [hl]; exact a.property)
+    exact ⟨⟨l, hlE⟩, WideSubcategory.hom_ext E hl, WideSubcategory.hom_ext E hr⟩
+
+/-- The admissible arrows of a geometric setup form a category with pullbacks. -/
+instance hasPullbacks_wideSubcategory [E.IsGeometricSetup] :
+    HasPullbacks (WideSubcategory E) := by
+  have {X Y S : WideSubcategory E} {f : X ⟶ S} {g : Y ⟶ S} : HasLimit (cospan f g) := by
+    obtain ⟨_, _, _, h, _⟩ := exists_isPullback_hom f g
+    exact h.hasPullback
+  exact hasPullbacks_of_hasLimit_cospan _
+
+/-- The inclusion of the admissible arrows of a geometric setup preserves pullbacks. -/
+instance preservesLimitsOfShape_wideSubcategoryInclusion [E.IsGeometricSetup] :
+    PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion E) :=
+  preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
+    exists_isPullback_hom f g
 
 /-! ### Examples and smaller classes -/
 
