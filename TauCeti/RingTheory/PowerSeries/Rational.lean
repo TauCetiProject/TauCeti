@@ -21,6 +21,7 @@ import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
 # Rational power series
@@ -59,6 +60,8 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * `PowerSeries.exists_eq_X_pow_mul_and_mul_eq`: over any semiring, a denominator `Q ≠ 0` of a
   rational series is `Xᵏ Q₀` for a denominator `Q₀` with nonzero constant coefficient.
 * `PowerSeries.isRational_iff_exists_ne_zero`: over a field, any nonzero denominator is allowed.
+* `PowerSeries.isRational_mk_of_sum_coeff_mul_eq_zero`: over a field, if the sequence `(aₙ)`
+  satisfies the recurrence read off from a nonzero polynomial, then `∑ aₙ Xⁿ` is rational.
 * `PowerSeries.IsRational.map`, `PowerSeries.IsRational.rescale`: rationality is preserved by ring
   homomorphisms of the coefficients and by rescaling the variable.
 * `PowerSeries.IsRational.hadamard`: the Hadamard product of two rational series is rational.
@@ -373,6 +376,15 @@ theorem isRational_iff_exists_ne_zero :
   refine ⟨fun ⟨P, Q, hQ, h⟩ ↦ ⟨P, Q, fun h0 ↦ by simp [h0] at hQ, h⟩, fun ⟨P, Q, hQ, h⟩ ↦ ?_⟩
   obtain ⟨-, Q₀, P₀, -, hQ₀, h₀⟩ := exists_eq_X_pow_mul_and_mul_eq hQ h
   exact ⟨P₀, Q₀, hQ₀.isUnit, h₀⟩
+
+/-- If a sequence `a` in a field satisfies the recurrence `∑_{i ≤ d} Qᵢ a(n + d - i) = 0` for all
+`n`, for a polynomial `Q ≠ 0` of degree at most `d`, then `∑ a(n) Xⁿ` is rational. The coefficients
+`Q₀` and `Q_d` may be zero. -/
+theorem isRational_mk_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    (hQ0 : Q ≠ 0) {a : ℕ → K}
+    (ha : ∀ n, ∑ i ∈ Finset.range (d + 1), Q.coeff i * a (n + d - i) = 0) : IsRational (mk a) := by
+  obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff hQ a).2 ha
+  exact isRational_iff_exists_ne_zero.2 ⟨P, Q, hQ0, by rw [mul_comm, hP]⟩
 
 /-- The inverse of a rational series over a field is rational. This includes the value `f⁻¹ = 0`
 for a series `f` with constant coefficient `0`. -/

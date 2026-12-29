@@ -172,9 +172,7 @@ theorem coe_reflect_mul_negSeries {Q P : R[X]} {d : ℕ} {f : ℤ → R} (hQ : Q
       rw [coeff_X_pow_mul', coeff_mk]
       split_ifs <;> first | omega | simp | (congr 2; omega)
     · rw [Polynomial.revAt_eq_self_of_lt hn, sum_eq_zero fun i _ ↦ ite_eq_left (by omega)]
-      refine (coeff_coe_mul_mk_eq_zero_iff hQ _).2 (fun m ↦ ?_) n hn.le
-      rw [← hf m]
-      exact sum_congr rfl fun i hi ↦ by rw [Nat.cast_sub (by grind), Nat.cast_add]
+      exact coeff_coe_mul_mk_natCast_eq_zero hQ hf hn.le
   rw [map_neg, Polynomial.coeff_coe, hPn, coeff_coe_reflect_mul_negSeries hQ,
     eq_neg_iff_add_eq_zero, ← sum_add_distrib]
   refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
