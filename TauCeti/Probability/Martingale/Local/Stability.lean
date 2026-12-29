@@ -45,9 +45,8 @@ covered.
   local martingale, and being locally a local martingale is being a local martingale. Here the index
   is conditionally complete.
 
-No completeness of the filtration or integrability of the initial value is required. The stability
-of the classes of martingales and the statements on sums and differences hold on a σ-finite
-filtration; the other results are for a finite measure.
+No completeness of the filtration or integrability of the initial value is required. The measure may
+be infinite, provided that it is σ-finite on the initial σ-algebra.
 
 The proofs use the raw-filtration optional sampling theorem in
 `TauCeti.Probability.Martingale.ContinuousStopping` and Mathlib's `ProbabilityTheory.IsStable`
@@ -155,13 +154,13 @@ end ProbabilityTheory.IsLocalMartingale
 namespace MeasureTheory.IsStronglyProgressive
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 section LinearOrder
 
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration P ℱ] {X : ι → Ω → E}
 
 /-- Indicator-stopping preserves local martingality for a strongly progressive process with
 almost-surely right-continuous paths. The stopping time may be infinite or have arbitrary range;
@@ -190,7 +189,7 @@ theorem locally_martingale_stoppedProcess (hp : IsStronglyProgressive ℱ X)
   rw [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess, inf_comm,
     ← stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
     ← stoppedProcess_indicator_comm']
-  exact hn.1.stoppedProcess hn.2.1 hn.2.2 hτ
+  exact hn.1.stoppedProcess_of_sigmaFiniteFiltration hn.2.1 hn.2.2 hτ
 
 end LinearOrder
 
@@ -198,7 +197,7 @@ section ConditionallyComplete
 
 variable {ι : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration P ℱ] {X : ι → Ω → E}
 
 /-- On a right-continuous filtration, a pre-localizing sequence of martingale stages suffices
 for a strongly progressive process with almost-surely right-continuous paths to be local. -/
@@ -222,6 +221,7 @@ theorem locally_locally_martingale_iff [ℱ.IsRightContinuous]
     (hp : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) :
     Locally (fun Y ↦ Locally (fun Z ↦ Martingale Z ℱ P) ℱ Y P) ℱ X P ↔
       Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
+  have : SigmaFinite P := .of_trim (ℱ.le ⊥)
   constructor
   · intro hM
     have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM

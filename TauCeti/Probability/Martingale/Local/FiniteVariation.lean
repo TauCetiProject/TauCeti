@@ -176,8 +176,8 @@ private lemma indist_initial_of_martingale {M : ι → Ω → ℝ} (hM : Marting
   let S := spanningSets (P.trim (𝓕.le ⊥))
   have h (n : ℕ) : M ≡ᵐ[P.restrict (S n)] fun _ ↦ M ⊥ := by
     have hS : MeasurableSet[𝓕 ⊥] (S n) := measurableSet_spanningSets _ n
-    have : IsFiniteMeasure (P.restrict (S n)) := isFiniteMeasure_restrict.2
-      (trim_measurableSet_eq (𝓕.le ⊥) hS ▸ (measure_spanningSets_lt_top _ n).ne)
+    have : IsFiniteMeasure (P.restrict (S n)) :=
+      inferInstanceAs (IsFiniteMeasure (P.restrict (spanningSets (P.trim (𝓕.le ⊥)) n)))
     exact indist_initial_of_martingale_of_isFiniteMeasure
       (hM.restrict fun t ↦ 𝓕.mono bot_le _ hS) hM_pred hM_rc hM_var
   have hS := (ae_restrict_iUnion_iff S _).2 h

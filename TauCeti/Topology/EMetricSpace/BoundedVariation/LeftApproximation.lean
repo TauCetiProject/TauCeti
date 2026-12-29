@@ -66,12 +66,13 @@ theorem inter_Iic_eq_add_edist_of_isGreatest (f : α → E) (hp : IsGreatest (s 
   rw [h, eVariationOn.union' f hgreatest isLeast_singleton hp.1.2.le,
     eVariationOn.subsingleton f subsingleton_singleton, add_zero]
 
-/-- Anything smaller than the variation up to `x` is smaller than the variation up to some earlier
-point `b` plus the distance between the values at `b` and `x`: take for `b` the last point before
-`x` of a partition with a large sum. -/
+/-- If `c` is less than the variation of `f` on `s ∩ (-∞, x]`, then there is a point `b < x` of `s`
+such that `c` is less than the variation of `f` on `s ∩ (-∞, b]` plus the distance between `f b` and
+`f x`. The point `x` need not belong to `s`. -/
 theorem exists_lt_inter_Iic_add_edist {f : α → E} {c : ℝ≥0∞}
     (hc : c < eVariationOn f (s ∩ Iic x)) :
     ∃ b ∈ s ∩ Iio x, c < eVariationOn f (s ∩ Iic b) + edist (f b) (f x) := by
+  -- take for `b` the last point before `x` of a partition with a large sum
   rw [eVariationOn_eq_strictMonoOn, lt_iSup_iff] at hc
   obtain ⟨⟨n, u, hu, hus⟩, hc⟩ := hc
   dsimp only at hc
