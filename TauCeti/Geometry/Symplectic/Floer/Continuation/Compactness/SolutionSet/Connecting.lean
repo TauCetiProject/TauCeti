@@ -8,13 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Analysis.Calculus.Equicontinuity
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.Topology.UniformSpace.Ascoli
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -48,23 +45,9 @@ The energy identity of continuation cylinders gives two estimates.
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
 
-The last results are about translates of such cylinders, as they occur when cylinders break.
-
-* **Translates.** The translate by `a` solves the Floer equation of `H₋` for `s ≤ a - R` and that of
-  `H₊` for `s ≥ a + R`
-  (`TauCeti.SymplecticForm.`
-  `isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_connectingCylinderSet`),
-  and the actions of its loops tend to `A(x₋)` and `A(x₊)`
-  (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet`).
-* **Pointwise convergence is `C¹` convergence.** The cylinders from `x₋` to `x₊` have one bound for
-  their derivatives
-  (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_mem_connectingCylinderSet`), so
-  translates of them that converge pointwise converge locally uniformly
-  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet`). The
-  derivatives converge too, for the cylinders themselves
-  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet`) and for
-  their translates by amounts tending to `∞`
-  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet`).
+The actions of the loops of a translate of such a cylinder, for the Hamiltonians `H₋` and `H₊` of
+the ends, tend to `A(x₋)` and `A(x₊)`
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet`).
 
 ## References
 
@@ -190,31 +173,6 @@ private theorem integrableOn_fderiv_and_neg_integral_le_of_mem_floerCylinderSet
   rw [← integral_neg]
   exact setIntegral_mono_on hint.neg hb (MeasurableSet.univ.prod measurableSet_Icc)
     fun z hz ↦ hHb z hz _ (mem_of_mem_floerCylinderSet hu z)
-
-/-- **The Floer equations of a translated continuation cylinder.** The translate by `a` of a
-continuation cylinder solves the Floer equation of the negative end for `s ≤ a - R` and that of the
-positive end for `s ≥ a + R`. -/
-theorem isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_connectingCylinderSet
-    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀) {xm xp : ℝ → V}
-    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) (a : ℝ) :
-    (∀ z : ℝ × ℝ, z.1 ≤ a - R → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jm z.2 (u (z - (a, 0))))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ Hm z.2) (fun z ↦ u (z - (a, 0))) z :
-        ℝ × ℝ →ₗ[ℝ] V)) ∧
-    ∀ z : ℝ × ℝ, a + R ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jp z.2 (u (z - (a, 0))))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ Hp z.2) (fun z ↦ u (z - (a, 0))) z :
-        ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
-  have hF := isComplexLinearMap_of_mem_floerCylinderSet hu
-  have hadd (z : ℝ × ℝ) : z - (a, 0) = z + (-a, 0) := by simp [sub_eq_add_neg]
-  simp only [hadd]
-  exact ⟨fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right _ z
-      ((hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg _
-        (by simp only [Prod.fst_add]; linarith)).2 (hF _)),
-    fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right _ z
-      ((hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le _
-        (by simp only [Prod.fst_add]; linarith)).2 (hF _))⟩
 
 variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
@@ -352,80 +310,6 @@ theorem tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet
   · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
       hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_pos hJ hH).2 hu
       hxp hp).comp (tendsto_atTop_add_const_right atTop (-a) tendsto_id)
-
-/-- **The continuation cylinders between two orbits have bounded derivatives**, with one bound for
-all cylinders in the compact set `B` from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`. -/
-theorem exists_forall_norm_fderiv_le_of_mem_connectingCylinderSet :
-    ∃ M, ∀ u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp, ∀ z, ‖fderiv ℝ u z‖ ≤ M := by
-  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hxm
-    hxp
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl contDiff_const
-    (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt E
-  exact ⟨M, fun u hu ↦ hM u (hE hu)⟩
-
-/-- **Translates of continuation cylinders that converge pointwise converge locally uniformly.** Let
-`w k` be continuation cylinders in the compact set `B` from the orbit `x₋` of `H₋` to the orbit `x₊`
-of `H₊`. If their translates by some `a k` converge pointwise, they do so locally uniformly. -/
-theorem tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet
-    {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → V} {a : ι → ℝ × ℝ} {f : ℝ × ℝ → V}
-    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hlim : ∀ z, Tendsto (fun k ↦ w k (z - a k)) l (𝓝 (f z))) :
-    TendstoLocallyUniformly (fun k z ↦ w k (z - a k)) f l := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
-    hJt hxm hxp
-  have hd (k : ι) : Differentiable ℝ fun z ↦ w k (z - a k) := by
-    obtain ⟨⟨E, hE⟩, -, -⟩ := mem_connectingCylinderSet.1 (hw k)
-    exact ((contDiff_of_mem_floerCylinderSet (n := 1) hE).differentiable one_ne_zero).comp
-      (by fun_prop)
-  have hequi := equicontinuousOn_of_forall_isCompact_norm_fderiv_le isOpen_univ
-    (fun k ↦ (hd k).differentiableOn)
-    fun _ _ _ ↦ ⟨M, fun k z _ ↦ by simpa only [fderiv_comp_sub] using hM _ (hw k) (z - a k)⟩
-  exact tendstoLocallyUniformly_iff_forall_isCompact.2 fun C hC ↦
-    (hequi.mono (subset_univ C)).tendstoUniformlyOn_of_tendsto hC fun z _ ↦ hlim z
-
-/-- **Continuation cylinders that converge pointwise converge in `C¹`.** Let `w k` be continuation
-cylinders in the compact set `B` from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`. If `w k`
-tends to `v` pointwise, then the derivatives converge to that of `v`, locally uniformly. -/
-theorem tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet
-    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V}
-    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hwv : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (v z))) :
-    TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
-    hJt hxm hxp
-  choose E hE using fun k ↦ (mem_connectingCylinderSet.1 (hw k)).1
-  exact tendstoLocallyUniformly_fderiv_of_eventually_floer contDiff_const (hH.of_le (by simp))
-    (hJ.of_le (by simp)) (fun k ↦ contDiff_of_mem_floerCylinderSet (hE k))
-    (fun _ _ ↦ ⟨M, fun k z _ ↦ hM _ (hw k) z⟩) (fun _ ↦ ⟨univ, univ_mem, .of_forall fun k z _ ↦
-      isComplexLinearMap_of_mem_floerCylinderSet (hE k) z⟩) hwv
-
-/-- **Translates of continuation cylinders that converge pointwise converge in `C¹`.** Let `w k` be
-continuation cylinders in the compact set `B` from the orbit `x₋` of `H₋` to the orbit `x₊` of
-`H₊`, and let `a k → ∞`. If the translates `w k (· - (a k, 0))` tend to `u` pointwise, then their
-derivatives converge to that of `u`, locally uniformly. -/
-theorem tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet
-    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {a : ι → ℝ}
-    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (ha : Tendsto a l atTop) (hwu : ∀ z, Tendsto (fun k ↦ w k (z - (a k, 0))) l (𝓝 (u z))) :
-    TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z - (a k, 0))) (fderiv ℝ u) l := by
-  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
-    hJt hxm hxp
-  choose E hE using fun k ↦ (mem_connectingCylinderSet.1 (hw k)).1
-  have hd (k : ι) (z : ℝ × ℝ) : fderiv ℝ (fun z ↦ w k (z - (a k, 0))) z =
-      fderiv ℝ (w k) (z - (a k, 0)) := fderiv_comp_sub _
-  simp only [← hd]
-  refine tendstoLocallyUniformly_fderiv_of_eventually_floer (J := fun z ↦ Jm z.2)
-    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ Hm z.2) (ω := ω) contDiff_const
-    ((hHm.of_le (by simp)).comp (by fun_prop : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2)))
-    ((hJm.of_le (by simp)).comp (by fun_prop : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2)))
-    (fun k ↦ (contDiff_of_mem_floerCylinderSet (hE k)).comp (by fun_prop))
-    (fun _ _ ↦ ⟨M, fun k z _ ↦ (hd k z).symm ▸ hM _ (hw k) _⟩) (fun z₀ ↦ ?_) hwu
-  -- On compact sets the translated cylinders eventually solve the equation of the negative end.
-  exact ⟨{z | z.1 < z₀.1 + 1}, (isOpen_lt continuous_fst continuous_const).mem_nhds (by simp),
-    (ha.eventually_ge_atTop (z₀.1 + 1 + R)).mono fun k hk z hz ↦
-      (isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_connectingCylinderSet hcyl (hw k)
-        (a k)).1 z (by linarith [mem_ofPred_eq ▸ hz])⟩
 
 end Homotopy
 

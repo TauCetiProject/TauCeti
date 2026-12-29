@@ -12,12 +12,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -41,9 +39,10 @@ surjectivity of the gluing map, as `TauCeti.Geometry.Symplectic.Floer.Gluing.Sur
 trajectories.
 
 * **`C¹` convergence.** The convergence is locally uniform, and the derivatives converge too
-  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet`
-  and `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet`): on
-  compact sets the translates eventually solve the equation of the negative end.
+  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_floerCylinderSet` and
+  `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_floerCylinderSet`): the cylinders
+  have one energy bound, and on compact sets the translates eventually solve the equation of the
+  negative end.
 * **The a priori estimate.** The orbits being nondegenerate, the `w_k` are exponentially close to
   `x` in the neck and to `x₀` and `x₁` beyond the pieces. So the differences
   `w_k(· - (R_k, 0)) - w_{R_k}` tend to zero in `W^{1,q}`.
@@ -119,48 +118,26 @@ private theorem tendstoLocallyUniformly_comp_sub_of_broken
         (fun k z ↦ fderiv ℝ (fun z ↦ w k (z - (R k, 0))) (z + (R k, 0))) (fderiv ℝ v) l := by
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) - (R k, 0) = z - (2 * R k, 0) := by
     ext <;> simp; ring
-  have hdwu := tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet hcyl hH hJ
-    hHper hB hJt hx₀ hx₁ (a := fun k ↦ 2 * R k) hw (hR.const_mul_atTop two_pos) hwu
-  have hdwv := tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt
-    hx₀ hx₁ hw hwv
+  -- The cylinders have one energy bound, so the convergence results for Floer cylinders apply.
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
+    hx₁
+  have hw' (k : ι) := hE (hw k)
+  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by simp)
+  have hJ2 : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap :=
+    hJ.of_le (by simp)
+  have hdwu := tendstoLocallyUniformly_fderiv_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
+    hH2 hJ2 (fun _ _ ↦ rfl) hHper hB hJt (a := fun k ↦ 2 * R k) hw'
+    (hR.const_mul_atTop two_pos) hwu
+  have hdwv := tendstoLocallyUniformly_fderiv_of_mem_floerCylinderSet hcyl contDiff_const hH2
+    hJ2 (fun _ _ ↦ rfl) hHper hB hJt hw' hwv
   simp only [fderiv_comp_sub, hsub, add_sub_cancel_right]
-  refine ⟨tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt hx₀
-    hx₁ hw hwu, hdwu, ?_, hdwv⟩
-  simpa only [sub_zero] using tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet hcyl hH
-    hJ hHper hB hJt hx₀ hx₁ (a := fun _ ↦ 0) hw (by simpa only [sub_zero] using hwv)
+  refine ⟨tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const hH2 hJ2
+    (fun _ _ ↦ rfl) hHper hB hJt hw' hwu, hdwu, ?_, hdwv⟩
+  simpa only [sub_zero] using tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl
+    contDiff_const hH2 hJ2 (fun _ _ ↦ rfl) hHper hB hJt (a := fun _ ↦ 0) hw'
+    (by simpa only [sub_zero] using hwv)
 
 include hcyl hH hHper hJ hJper hB hJt hndm hndp hx₀ hx hx₁ hu hv
-
-omit hndm hndp in
-/-- The two pieces of a broken continuation cylinder converge to their ends exponentially in `C¹`,
-at a common rate `κ` and with a common constant. This is the analogue for continuation cylinders of
-`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp`, whose proof it follows. -/
-private theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x₀ 0))
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x 0))
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (x₁ 0)) :
-    ∃ κ > 0, ∃ C,
-      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x₀ t‖ + ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x₀ t))‖ ≤
-          C * Real.exp (κ * s)) ∧
-      (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ + ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x t))‖ ≤
-          C * Real.exp (-(κ * s))) ∧
-      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ + ‖fderiv ℝ v (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x t))‖ ≤
-          C * Real.exp (κ * s)) ∧
-      ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x₁ t‖ + ‖fderiv ℝ v (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (x₁ t))‖ ≤
-          C * Real.exp (-(κ * s)) := by
-  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
-  obtain ⟨κ₁, hκ₁, C₁, R₁, h₁⟩ := hu.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
-    (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper) (hJm.of_le (by simp))
-    (hcyl.periodic_almostComplex_neg hJper) hB (hcyl.tames_almostComplex_neg hJt) hLm hx₀ hnd₀ hx
-    hnd
-  obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ :=
-    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
-      hJper hB hJt hLm hLp hx hnd hx₁ hnd₁ hv
-  exact exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs hκ₁ hκ₂ h₁ h₂
 
 /-- **The a priori estimate for continuation cylinders converging to a broken one.** Continuation
 cylinders `w k` that converge pointwise to a broken one, with necks of length `2 R k`, differ after
@@ -188,14 +165,14 @@ private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_comp_sub_sub_preglu
     hJt hx₀ hx₁ hw hR hwu hwv
   obtain ⟨κ, hκ, C, hum, hux, hvx, hvxp⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hcyl hH hHper hJ hJper hB
-      hJt hLm hLp hx₀ hx hx₁ hu hv (hndm x₀ hu.left_periodic hx₀ hx₀B)
-      (hndm x hu.right_periodic hx hxB) (hndp x₁ hx₁per hx₁ hx₁B)
+      hJt hLm hLp hx (hndm x hu.right_periodic hx hxB) hx₁ (hndp x₁ hx₁per hx₁ hx₁B) hx₀
+      (hndm x₀ hu.left_periodic hx₀ hx₀B) hu hv
   have hws (k : ι) {n : ℕ∞} : ContDiff ℝ n fun z ↦ w k (z - (R k, 0)) :=
     (contDiff_of_mem_floerCylinderSet (hE k)).comp (by fun_prop)
   have hwper (k : ι) (s : ℝ) : Periodic (fun t ↦ w k ((s, t) - (R k, 0))) 1 := fun t ↦ by
     simpa using periodic_of_mem_floerCylinderSet (hE k) (s - R k) t
   choose hFm hFp using fun k ↦
-    isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_connectingCylinderSet hcyl (hw k) (R k)
+    isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_floerCylinderSet hcyl (hE k) (R k)
   choose hAm hAp using fun k ↦ tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet hcyl
     hH hJ hHper hB hJt hx₀ hx₁ (hw k) (R k)
   obtain ⟨C', κ', hκ', ρ, -, hwx, hwm, hwp⟩ :=
@@ -316,8 +293,10 @@ theorem exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderS
     hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hu hv hw
     (by simpa [sub_eq_add_neg] using hR.atTop_add hs2.neg) ?_ hwv hq hqt
     (hsu.mono fun k hk ↦ by simpa [hshift] using hk) hr hξ⟩
-  have hwu' := tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt
-    hx₀ hx₁ hw hwu
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
+    hx₁
+  have hwu' := tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
+    (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt (fun k ↦ hE (hw k)) hwu
   simpa only [hshift, Prod.mk_zero_zero, add_zero] using
     (hwu'.comp_add_of_tendsto (hu.contDiff_nat 0).continuous
       (hs.prodMk_nhds tendsto_const_nhds :
