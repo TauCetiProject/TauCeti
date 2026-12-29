@@ -186,7 +186,8 @@ private theorem IsExtComparisonBijective.adicCompletion_wittIdealCoeff
         (CommAlgCat.wittIdealReduction p Λ I hcc).app b x :=
     let := WittVector.mapAlgebra p B b
     WittVector.isSMulReductionMod_almostReduction p Λ I hcc b
-      (CommAlgCat.algebraMap_wittVector_obj p b) hI
+      (CommAlgCat.algebraMap_wittVector_obj p b) (surjective_frobenius B p)
+      PerfectRing.bijective_frobenius.2 hI
   rw [← whiskerModuleCoeff_associator_inv_comp_whiskerRight]
   rw [moduleCoeffMap_associator_inv_comp_whiskerRight] at h
   -- `ψ ⋙ (F ⋙ forget₂)` and `(ψ ⋙ F) ⋙ forget₂` are equal by definition, so whiskering

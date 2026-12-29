@@ -28,8 +28,8 @@ residue rings.
 * `WittVector.idealTensorConstantCoeff_tmul`: its value on pure tensors.
 * `WittVector.isSMulReductionMod_idealTensorConstantCoeff`: it is a reduction modulo `p`.
 
-If `B` and `A` are perfect and `A` is a `B`-algebra, the target is `A ⊗_B (B ⊗ Λ) ⊗_B I`, the almost
-coefficients of the primitive comparison when `I` is the maximal ideal of a valuation ring `B`.
+If `A` is a `B`-algebra, the target is `A ⊗_B (B ⊗ Λ) ⊗_B I`, the almost coefficients of the
+primitive comparison when `I` is the maximal ideal of a valuation ring `B`.
 
 * `WittVector.almostReduction`: the map `(Λ ⊗ W(I)) ⊗ W(A) → A ⊗_B (B ⊗ Λ) ⊗_B I`.
 * `WittVector.almostReduction_tmul`: its value on pure tensors.
@@ -101,7 +101,7 @@ theorem isSMulReductionMod_idealTensorConstantCoeff [CharP B p] [CharP A p]
 section AlmostReduction
 
 variable (p) {B : Type*} [CommRing B] [Algebra (WittVector p B) B]
-  (Λ : Type*) [CommRing Λ] [Algebra (WittVector p B) Λ] (I : Ideal B)
+  (Λ : Type*) [Ring Λ] [Algebra (WittVector p B) Λ] (I : Ideal B)
   (hB : algebraMap (WittVector p B) B = constantCoeff)
   (A : Type*) [CommRing A] [Algebra B A] [Algebra (WittVector p B) (WittVector p A)]
   (hA : ∀ r, algebraMap (WittVector p B) (WittVector p A) r = map (algebraMap B A) r)
@@ -148,9 +148,13 @@ theorem almostReduction_lTensor {A' : Type*} [CommRing A'] [Algebra B A']
       rw [LinearMap.lTensor_tmul, almostReduction_tmul, almostReduction_tmul, hF,
         LinearMap.rTensor_tmul]
 
-/-- If `B` and `A` are perfect and `I` is radical, `almostReduction` is a reduction modulo `p`. -/
-theorem isSMulReductionMod_almostReduction [CharP B p] [PerfectRing B p] [PerfectRing A p]
-    (hI : I.IsRadical) : IsSMulReductionMod (p : Λ) (almostReduction p Λ I hB A hA) := by
+/-- Let `B` have characteristic `p` and surjective Frobenius, and let the `p`-th power map of `A` be
+surjective (for instance, let `B` and `A` be perfect). If `I` is radical, `almostReduction` is a
+reduction modulo `p`. The algebra `A` may be zero. -/
+theorem isSMulReductionMod_almostReduction [CharP B p]
+    (hfrobB : Function.Surjective (_root_.frobenius B p))
+    (hfrobA : Function.Surjective fun a : A ↦ a ^ p) (hI : I.IsRadical) :
+    IsSMulReductionMod (p : Λ) (almostReduction p Λ I hB A hA) := by
   let : Algebra (WittVector p B) A := Algebra.compHom A (algebraMap (WittVector p B) B)
   have : IsScalarTower (WittVector p B) B A := .of_algebraMap_eq' rfl
   let e := rearrangeOfSurjective (hB ▸ constantCoeff_surjective p) Λ I A
@@ -159,8 +163,9 @@ theorem isSMulReductionMod_almostReduction [CharP B p] [PerfectRing B p] [Perfec
     exact isSMulReductionMod_of_subsingleton _ _
   have : CharP A p := TauCeti.charP_of_ringHom_of_prime (algebraMap B A) p
   obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).1 <|
-    isSMulReductionMod_idealTensorConstantCoeff (Λ := Λ) (surjective_frobenius B p)
-      (surjective_frobenius A p) I hI hB (coeff_zero_smul_of_algebraMap_eq_map p hA
+    isSMulReductionMod_idealTensorConstantCoeff (Λ := Λ) hfrobB
+      (fun a ↦ (hfrobA a).imp fun x hx ↦ (_root_.frobenius_def p x).trans hx) I hI hB
+      (coeff_zero_smul_of_algebraMap_eq_map p hA
         (congrArg ((algebraMap B A).comp ·) hB))
   exact (isSMulReductionMod_iff _ _).2 ⟨e.surjective.comp hsurj,
     fun x ↦ (e.map_eq_zero_iff).trans (hexact x)⟩

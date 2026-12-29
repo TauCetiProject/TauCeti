@@ -165,20 +165,22 @@ namespace TensorProduct.AlgebraTensorModule
 
 section RTensor
 
-variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
-  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+variable {R S M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
 
 /-- An `S`-linear map on the left factor of a tensor product over `R` commutes with an `R`-linear
 map on the right factor, as `S`-linear maps. -/
-theorem rTensor_comp_lTensor_comm {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q]
-    [Module R Q] (f : M →ₗ[S] N) (g : P →ₗ[R] Q) :
+theorem rTensor_comp_lTensor_comm [Semiring S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [Module S N] [IsScalarTower R S N] {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : M →ₗ[S] N) (g : P →ₗ[R] Q) :
     rTensor R Q f ∘ₗ lTensor S M g = lTensor S N g ∘ₗ rTensor R P f :=
   AlgebraTensorModule.ext fun _ _ ↦ by simp
 
 /-- If `g ∘ₗ f = s • id`, then the same holds after tensoring on the right with an
 `R`-module `P`. -/
-theorem rTensor_comp_rTensor_eq_smul_id (P : Type*) [AddCommMonoid P] [Module R P]
+theorem rTensor_comp_rTensor_eq_smul_id [CommSemiring S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] [Module S N] [IsScalarTower R S N] (P : Type*) [AddCommMonoid P]
+    [Module R P]
     {f : M →ₗ[S] N} {g : N →ₗ[S] M} {s : S} (h : g ∘ₗ f = s • LinearMap.id) :
     rTensor R P g ∘ₗ rTensor R P f = s • LinearMap.id := by
   refine AlgebraTensorModule.ext fun x y ↦ ?_

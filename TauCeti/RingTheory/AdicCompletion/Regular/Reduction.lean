@@ -92,7 +92,7 @@ variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R 
 
 /-- Modulo `r`, a module and its `(r)`-adic completion agree: a reduction modulo `r` of the
 completion of `M` restricts to a reduction modulo `r` of `M`. -/
-theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [AddGroup Y]
+theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [AddZeroClass Y]
     {f : AdicCompletion (Ideal.span {r}) M →+ Y} (hf : IsSMulReductionMod r f) :
     IsSMulReductionMod r (f ∘ AdicCompletion.of (Ideal.span {r}) M) := by
   obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff r f).1 hf
@@ -103,7 +103,8 @@ theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [Ad
       ((AdicCompletion.range_of_sup_smul_top_eq_top hfg M).ge (mem_top (x := z)))
     rw [ideal_span_singleton_smul] at hw
     obtain ⟨w, -, rfl⟩ := hw
-    exact ⟨m, by simpa using (hexact (r • w)).2 ⟨w, rfl⟩⟩
+    have h0 : f (r • w) = 0 := (hexact _).2 ⟨w, rfl⟩
+    exact ⟨m, by simp [h0]⟩
   · rintro ⟨z, hz⟩
     have hm : m ∈ Ideal.span {r} • (⊤ : Submodule R M) :=
       AdicCompletion.comap_of_smul_top_le hfg M <| by
@@ -117,7 +118,7 @@ theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [Ad
 
 section Lift
 
-variable {r : R} {G : Type*} [AddCommGroup G]
+variable {r : R} {G : Type*} [AddMonoid G]
 
 /-- An additive map that kills the multiples of `r` kills the submodule `(r) ^ 1 M`. -/
 private theorem toAddSubgroup_le_ker (f : M →+ G) (hf : ∀ x, f (r • x) = 0) :
@@ -147,6 +148,7 @@ theorem AddMonoidHom.liftAdicCompletion_of (f : M →+ G) (hf : ∀ x, f (r • 
   f.liftAdicCompletion_apply hf (AdicCompletion.eval_of _ _ 1 m)
 
 /-- The extension to the completion kills the multiples of `r`. -/
+@[simp]
 theorem AddMonoidHom.liftAdicCompletion_smul (f : M →+ G) (hf : ∀ x, f (r • x) = 0)
     (x : AdicCompletion (Ideal.span {r}) M) : f.liftAdicCompletion hf (r • x) = 0 := by
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (AdicCompletion.eval (Ideal.span {r}) M 1 x)
@@ -163,11 +165,11 @@ theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • 
     ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
   rw [ideal_span_singleton_smul] at hw
   obtain ⟨w, -, rfl⟩ := hw
-  simpa [h, hg] using f.liftAdicCompletion_smul hf w
+  simp [h, hg]
 
 /-- The extension to the completion is natural: a commutative square of additive maps extends to the
 completions. -/
-theorem AddMonoidHom.liftAdicCompletion_map {G' : Type*} [AddCommGroup G'] {f : M →+ G}
+theorem AddMonoidHom.liftAdicCompletion_map {G' : Type*} [AddMonoid G'] {f : M →+ G}
     {g : N →+ G'} (hf : ∀ x, f (r • x) = 0) (hg : ∀ x, g (r • x) = 0) (u : M →ₗ[R] N) (k : G →+ G')
     (h : ∀ m, g (u m) = k (f m)) (x : AdicCompletion (Ideal.span {r}) M) :
     g.liftAdicCompletion hg (AdicCompletion.map (Ideal.span {r}) u x) =

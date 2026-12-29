@@ -9,8 +9,8 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Frobenius
 
-import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -36,8 +36,8 @@ ideal containing `p`, such as the `(p, [ϖ])`-adic topology of `A_inf`
 ## Main results
 
 * `TauCeti.WittVector.padicIntHom_zmod`: for `R = ZMod p` it is `WittVector.fromPadicInt`.
-* `TauCeti.WittVector.algebraMap_eq_padicIntHom`: for `R` perfect it is the structure map of every
-  `ℤ_p`-algebra structure on `𝕎 R`.
+* `TauCeti.WittVector.coeff_algebraMap_padicInt`: the Witt-vector coefficients of the image of
+  `x : ℤ_[p]` under any `ℤ_p`-algebra structure on `𝕎 R` are the images of those of `x`.
 * `TauCeti.WittVector.padicIntHom_injective`: it is injective.
 * `TauCeti.WittVector.instCharZero`: Witt vectors of a ring of characteristic `p` have
   characteristic zero.
@@ -76,11 +76,13 @@ theorem padicIntHom_zmod : padicIntHom p (ZMod p) = fromPadicInt p := by
   ext x n
   simp [coeff_padicIntHom]
 
-/-- For `R` perfect, `𝕎 R` is `p`-adically separated, so it has only one `ℤ_p`-algebra structure:
-its structure map is `padicIntHom`. -/
-theorem algebraMap_eq_padicIntHom [PerfectRing R p] [Algebra ℤ_[p] (𝕎 R)] :
-    algebraMap ℤ_[p] (𝕎 R) = padicIntHom p R :=
-  PadicInt.ringHom_eq_of_isHausdorff _ _
+/-- For any `ℤ_p`-algebra structure on `𝕎 R`, the Witt-vector coefficients of the image of a
+`p`-adic integer are the images in `R` of its coefficients in `𝕎 (ZMod p)`: since `𝕎 R` is
+`p`-adically separated, the structure map is `padicIntHom`. -/
+theorem coeff_algebraMap_padicInt [Algebra (ZMod p) R] [Algebra ℤ_[p] (𝕎 R)] (x : ℤ_[p]) (n : ℕ) :
+    (algebraMap ℤ_[p] (𝕎 R) x).coeff n = algebraMap (ZMod p) R ((fromPadicInt p x).coeff n) := by
+  rw [PadicInt.ringHom_eq_of_isHausdorff (algebraMap ℤ_[p] (𝕎 R)) (padicIntHom p R),
+    coeff_padicIntHom, RingHom.ext_zmod (algebraMap (ZMod p) R) (ZMod.castHom dvd_rfl R)]
 
 /-- The structure map `ℤ_[p] → 𝕎 R` is injective: `R` is nontrivial, so `ZMod p → R` is injective,
 and so is the map it induces on Witt vectors. -/

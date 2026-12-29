@@ -247,7 +247,8 @@ private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRin
     isSMulReductionMod_natCast_iff.1 h₁.comp_adicCompletionOf
   let := wittTiltAlgebra (p := p) (R := R) A
   exact isSMulReductionMod_natCast_iff.2 <|
-    _root_.WittVector.isSMulReductionMod_comp_padicIntBaseChange p (algebraMap_wittTilt A) h₂
+    _root_.WittVector.isSMulReductionMod_comp_padicIntBaseChange p (algebraMap_wittTilt A)
+      PerfectRing.bijective_frobenius.2 PerfectRing.bijective_frobenius.2 h₂
 
 /-- Completed base change: the map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^` is bijective on the
 cohomology of `N`, when the cohomology with coefficients `ℤ_p` is finitely generated. -/

@@ -30,9 +30,9 @@ theorem isSMulReductionMod_natCast_iff {R M N : Type*} [Semiring R] [AddCommMono
   simp only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul]
 
 /-- A map between types with one element is a reduction modulo every scalar. -/
-theorem isSMulReductionMod_of_subsingleton {R M N : Type*} [SMul R M] [Zero M] [Zero N]
-    [Subsingleton M] [Subsingleton N] (r : R) (f : M → N) : IsSMulReductionMod r f :=
-  (isSMulReductionMod_iff r f).2 ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩,
-    fun _ ↦ iff_of_true (Subsingleton.elim _ _) ⟨0, Subsingleton.elim _ _⟩⟩
+theorem isSMulReductionMod_of_subsingleton {R M N : Type*} [SMul R M] [Zero N]
+    [Nonempty M] [Subsingleton M] [Subsingleton N] (r : R) (f : M → N) : IsSMulReductionMod r f :=
+  (isSMulReductionMod_iff r f).2 ⟨Function.surjective_to_subsingleton f,
+    fun x ↦ iff_of_true (Subsingleton.elim _ _) ⟨x, Subsingleton.elim _ _⟩⟩
 
 end TauCeti
