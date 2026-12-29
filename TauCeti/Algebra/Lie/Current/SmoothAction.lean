@@ -370,10 +370,7 @@ a formal current and a central coordinate acts by the extension of `ρ` on `u`, 
 the central element `(0, z)` under `ρ`. -/
 def extendExtensionAction (ρ : ofTwoCocycle cP →ₗ[R] Module.End R M)
     (hρ : IsLoopSmooth (ρ ∘ₗ sP)) : ofTwoCocycle cC →ₗ[R] Module.End R M :=
-  extendAction (ρ ∘ₗ sP) hρ ∘ₗ (ofTwoCocycle.proj cC).toLinearMap +
-    ρ ∘ₗ LinearEquiv.toLinearMap (ofProdLinearEquiv cP) ∘ₗ LinearMap.inr R P ZP ∘ₗ
-      LinearEquiv.toLinearMap zP ∘ₗ LinearMap.snd R C ZC ∘ₗ
-        LinearEquiv.toLinearMap (ofProdLinearEquiv cC).symm
+  ofTwoCocycle.extendLinearMap cC (extendAction (ρ ∘ₗ sP) hρ) (ρ (ofTwoCocycle.centralElement cP))
 
 /-- The extended action of a pair `(u, z)` of a formal current and a central coordinate. -/
 @[simp]
@@ -381,8 +378,9 @@ theorem extendExtensionAction_ofProd (ρ : ofTwoCocycle cP →ₗ[R] Module.End 
     (hρ : IsLoopSmooth (ρ ∘ₗ sP)) (u : C) (z : ZC) :
     extendExtensionAction ρ hρ (ofProd cC (u, z)) =
       extendAction (ρ ∘ₗ sP) hρ u + ρ (ofProd cP (0, zP z)) := by
-  simp [extendExtensionAction, ofTwoCocycle.proj_apply, coe_ofProdLinearEquiv,
-    coe_ofProdLinearEquiv_symm]
+  rw [extendExtensionAction, ofTwoCocycle.extendLinearMap_ofProd,
+    ofTwoCocycle.ofProd_eq_add_smul_centralElement cP 0 (zP z)]
+  simp [Prod.mk_zero_zero, of_zero]
 
 /-- On currents, the extended action is the extension of the action on polynomial currents. -/
 @[simp]

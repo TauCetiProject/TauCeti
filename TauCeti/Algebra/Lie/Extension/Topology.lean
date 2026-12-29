@@ -123,8 +123,8 @@ theorem continuous_proj : Continuous (proj c) := by
 theorem isLocallyConstant_snd : IsLocallyConstant fun v : ofTwoCocycle c ↦ ((ofProd c).symm v).2 :=
   (continuous_iff.mp continuous_id').2
 
-/-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is continuous when `f` is; no
-condition is needed on the discrete coefficients. -/
+/-- The linear map `x + a K ↦ f x + a • n` on a central extension by `R` is continuous when `f` is;
+no condition is needed on the discrete coefficients. -/
 theorem continuous_extendLinearMap {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N]
     [ContinuousAdd N] (c : twoCocycle R L (TrivialLieModule R L R)) {f : L →ₗ[R] N}
     (hf : Continuous f) (n : N) : Continuous (extendLinearMap c f n) :=

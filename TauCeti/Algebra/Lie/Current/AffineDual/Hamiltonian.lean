@@ -36,11 +36,13 @@ The coordinate algebra of connections is the universal algebra of functions on t
 continuous linear maps `ℓ` from `ĝ` to a complete Hausdorff linearly topologized commutative
 `k`-algebra `S` with `ℓ K = 1` are the restrictions along `v ↦ H_v` of the continuous algebra
 homomorphisms to `S`, each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftEquiv`). This needs
-none of the three hypotheses above. If `κ` identifies `L` with its dual, it follows that the
-connections `d + A dt` over any commutative `k`-algebra `S` are the `S`-valued continuous linear
-functionals on `ĝ` of level one (`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the
-discrete topology on `S`. The functional of such a connection does not depend on the basis `b`, and
-it is defined for every `L` (`TauCeti.CurrentAlgebra.connectionFunctional`).
+none of the three hypotheses above.
+
+A connection `d + A dt` over any commutative `k`-algebra `S` defines an `S`-valued continuous linear
+functional on `ĝ` of level one (`TauCeti.CurrentAlgebra.connectionFunctional`), for every `L`, with
+or without a basis. If `L` is finitely generated and projective and `κ` identifies it with its dual,
+these are all of them, each for exactly one connection, for the discrete topology on `S`
+(`TauCeti.CurrentAlgebra.connectionFunctional_bijective`).
 
 ## Main definitions
 
@@ -56,8 +58,9 @@ it is defined for every `L` (`TauCeti.CurrentAlgebra.connectionFunctional`).
   bracket is the Lie–Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`: the value of `H_v` at `d + A dt` is the
   value at `v` of the functional of `d + A dt`, over every commutative `k`-algebra.
-* `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: if `κ` identifies `L` with its dual, the
-  connections over `S` are the `S`-valued functionals of level one.
+* `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: if `L` is finitely generated and
+  projective and `κ` identifies it with its dual, the connections over `S` are the `S`-valued
+  functionals of level one.
 
 ## References
 
@@ -218,6 +221,14 @@ theorem connectionFunctional_ofProd (A : S⸨X⸩ ⊗[k] L) (x : C) (a : Trivial
       algebraMap k S (TrivialLieModule.equiv k C k a) := by
   simp [connectionFunctional_apply]
 
+/-- The value of the functional of `d + A dt` at the mode `t^n ⊗ x` is the coefficient of order
+`-1 - n` of the series `κ(A, x)`. -/
+theorem connectionFunctional_ofProd_single_tmul (A : S⸨X⸩ ⊗[k] L) (n : ℤ) (x : L) :
+    connectionFunctional hκ hκs A (ofProd cκ (HahnSeries.single n 1 ⊗ₜ x, 0)) =
+      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff (-1 - n) := by
+  simp [TensorProduct.tmul_eq_smul_one_tmul (HahnSeries.single n (1 : S)) x,
+    HahnSeries.coeff_single_mul]
+
 /-- The functional of a connection has level one. -/
 @[simp]
 theorem connectionFunctional_centralElement (A : S⸨X⸩ ⊗[k] L) :
@@ -253,23 +264,57 @@ theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [Topolog
     AlgHom.commutes]
 
 /-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `L`
-is free and `κ` identifies it with its dual, then the connections `d + A dt` over `S` correspond to
-the linear maps of level one from the central extension to `S` which are continuous for the discrete
-topology on `S`. The hypothesis on `κ` forces `L` to have finite rank. -/
-theorem connectionFunctional_bijective [Module.Free k L] [DiscreteTopology S]
-    (hκb : Function.Bijective κ) :
+is finitely generated and projective and `κ` identifies it with its dual, then the connections
+`d + A dt` over `S` correspond to the linear maps of level one from the central extension to `S`
+which are continuous for the discrete topology on `S`. -/
+theorem connectionFunctional_bijective [Module.Finite k L] [Module.Projective k L]
+    [DiscreteTopology S] (hκb : Function.Bijective κ) :
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
       (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) := by
-  obtain rfl : ‹TopologicalSpace S› = ⊥ := DiscreteTopology.eq_bot
-  let : UniformSpace S := ⊥
-  have : IsUniformAddGroup S := inferInstance
-  have : IsLinearTopology S S := inferInstance
-  let b := Module.Free.chooseBasis k L
-  convert (levelOneLiftEquiv (S := S) b hκ hκs).symm.bijective.comp
-    (evalConnection_bijective (S := S) b hκb) using 3 with A
-  ext v
-  simp
+  -- Finite families `v` and `w` which are dual to each other under `κ`.
+  obtain ⟨n, p, s, -, -, hps⟩ := Module.Finite.exists_comp_eq_id_of_projective k L
+  choose v hv using fun i ↦ hκb.2 (LinearMap.proj i ∘ₗ s)
+  let w (i : Fin n) : L := p fun j ↦ if i = j then 1 else 0
+  have hw (x : L) : ∑ i, κ (v i) x • w i = x := by
+    simpa [hv] using (LinearMap.pi_apply_eq_sum_univ p (s x)).symm.trans (LinearMap.congr_fun hps x)
+  have hvw (y : L) : ∑ i, κ y (w i) • v i = y := hκb.1 <| LinearMap.ext fun x ↦ by
+    conv_rhs => rw [← hw x]
+    simp [mul_comm]
+  refine ⟨fun A B h ↦ ?_, fun ⟨ℓ, hℓ⟩ ↦ ?_⟩
+  · -- A connection `A` is determined by the series `κ(A, w i)`, whose coefficients are values.
+    have hA (A : S⸨X⸩ ⊗[k] L) :
+        ∑ i, LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ w i) • (1 ⊗ₜ[k] v i) = A := by
+      induction A using TensorProduct.inductionOn with
+      | add A B hA hB => simp [add_smul, Finset.sum_add_distrib, hA, hB]
+      | tmul f y =>
+        conv_rhs => rw [← hvw y, TensorProduct.tmul_sum]
+        simp [TensorProduct.smul_tmul']
+    rw [← hA A, ← hA B]
+    refine Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (HahnSeries.ext (funext fun j ↦ ?_))
+    simpa only [connectionFunctional_ofProd_single_tmul, sub_sub_cancel] using
+      DFunLike.congr_fun (Subtype.ext_iff.1 h) (ofProd cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ w i, 0))
+  · -- The values of `ℓ` at the modes of `w i` are the coefficients of a Laurent series.
+    obtain ⟨N, -, hN⟩ := (CurrentAlgebra.hasBasis_nhds_zero k L).mem_iff.1
+      ((ℓ.comp (inl cκ)).continuous.continuousAt.preimage_mem_nhds (t := {0})
+        (by rw [map_zero]; exact (isOpen_discrete _).mem_nhds rfl))
+    have hg (i : Fin n) : ∃ g : S⸨X⸩,
+        g.coeff = fun j ↦ ℓ.comp (inl cκ) (HahnSeries.single (-1 - j) 1 ⊗ₜ w i) := by
+      refine ⟨.ofSuppBddBelow _ ⟨-1 - N, fun j hj ↦ ?_⟩, HahnSeries.coeff_ofSuppBddBelow⟩
+      by_contra! hlt
+      exact hj (hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _))
+    choose g hg using hg
+    have h : (connectionFunctional hκ hκs (∑ i, g i ⊗ₜ v i)).comp (inl cκ) = ℓ.comp (inl cκ) := by
+      refine ContinuousLinearMap.coe_injective (linearMap_ext_of_continuous Submodule.span_univ
+        (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) fun m x _ ↦ ?_)
+      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+        LieAlgebra.ofTwoCocycle.inl_apply, connectionFunctional_ofProd_single_tmul]
+      conv_rhs => rw [← hw x, TensorProduct.tmul_sum, map_sum]
+      simp [hg]
+    refine ⟨∑ i, g i ⊗ₜ v i, Subtype.ext (ContinuousLinearMap.ext fun u ↦ ?_)⟩
+    obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective u
+    simpa [LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement cκ x a, hℓ] using
+      DFunLike.congr_fun h x
 
 end Points
 
