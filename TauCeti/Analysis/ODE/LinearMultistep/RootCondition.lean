@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.LinearMultistep.ZeroStability
 public import TauCeti.Algebra.Polynomial.FieldDivision
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.LinearRecurrence.NatShift
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -40,31 +41,9 @@ variable {k : ℕ} {m : LinearMultistepMethod k}
 the coefficients of `X ^ n % ρ` give the weights of the starting values at step `n`. -/
 theorem eq_sum_coeff_X_pow_mod_rho_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
     (hρ : m.rho ≠ 0) {y : ℕ → E} (hy : ∀ n, ∑ j : Fin (k + 1), m.α j • y (n + j) = 0)
-    (n : ℕ) : y n = ∑ i ∈ range k, (X ^ n % m.rho).coeff i • y i := by
-  -- Pair a polynomial with the sequence by sending each monomial X^i to y i.
-  let F : ℝ[X] →ₗ[ℝ] E := lsum fun i ↦ LinearMap.toSpanSingleton ℝ E (y i)
-  have hX (i : ℕ) : F (X ^ i) = y i := by
-    rw [← monomial_one_right_eq_X_pow]
-    simp [F]
-  have hshift (i : ℕ) : F (X ^ i * m.rho) = 0 := by
-    rw [rho_eq_sum_monomial, Finset.mul_sum, map_sum, ← hy i]
-    refine sum_congr rfl fun j _ ↦ ?_
-    simp [X_pow_mul_monomial, F, add_comm]
-  have hmul (q : ℝ[X]) : F (q * m.rho) = 0 := by
-    rw [q.as_sum_support_C_mul_X_pow, Finset.sum_mul, map_sum]
-    refine sum_eq_zero fun i _ ↦ ?_
-    rw [mul_assoc, ← smul_eq_C_mul, map_smul, hshift, smul_zero]
-  have hs : (X ^ n % m.rho).support ⊆ range k := by
-    intro i hi
-    rw [mem_range, ← WithBot.coe_lt_coe]
-    exact ((le_degree_of_mem_supp i hi).trans_lt (degree_mod_lt _ hρ)).trans_le
-      (natDegree_le_iff_degree_le.mp m.natDegree_rho_le)
-  calc
-    y n = F (X ^ n % m.rho) := by
-      rw [EuclideanDomain.mod_eq_sub_mul_div, mul_comm m.rho, map_sub, hmul, sub_zero, hX]
-    _ = _ := by
-      rw [Polynomial.lsum_apply, Polynomial.sum_eq_of_subset _ (by simp) hs]
-      simp
+    (n : ℕ) : y n = ∑ i ∈ range k, (X ^ n % m.rho).coeff i • y i :=
+  eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero hρ m.natDegree_rho_le
+    (funext fun i ↦ (m.aeval_funLeft_succ_rho_apply y i).trans (hy i)) n
 
 /-- **The root condition implies zero-stability.** A uniform bound for the coefficient
 lengths of the remainders of powers of `X` is a zero-stability constant. -/

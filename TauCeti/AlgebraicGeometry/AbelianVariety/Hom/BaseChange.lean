@@ -125,6 +125,13 @@ def baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
   eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
     pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L)))
 
+/-- The base-change projection is the first projection of the fibre product
+`A ×_{Spec K} Spec L`, through the identification `baseChange_toOver`. -/
+lemma baseChangeπ_def (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    A.baseChangeπ L = eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
+      pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  (rfl)
+
 /-- The base-change projection and the structure morphism to the extension field exhibit the
 underlying scheme of the base change as a pullback. -/
 lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Difference
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.IdealSheaf
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Cohomology
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -174,12 +175,13 @@ private theorem IsEffective.forall_subsingleton_mul_toLineBundleClass_iff
       ∀ L : InvertibleSheaf X, LineBundleClass.mk L = a → Subsingleton (Cohomology L.obj n) := by
   have : IsFinite (hD.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)) :=
     hD.isEffectiveCartier_sectionsIdealSheaf.isFinite_subschemeι_comp
+  have := hD.sectionsIdealSheaf.discreteTopology_subscheme (Spec (.of k))
   -- Twisting a line bundle `M` by `𝒪_X(-D)` preserves vanishing of `Hⁿ`.
   refine hD.forall_mul_toLineBundleClass_iff (fun M ↦ Subsingleton (Cohomology M n))
     (fun e ↦ (cohomologyBaseLinearEquivOfIso k e n).toEquiv.subsingleton_congr) (fun M ↦ ?_) a
-  have h := Scheme.IdealSheafData.subsingleton_cohomology_tensor_sheaf_iff k
-    hD.sectionsIdealSheaf (E := (InvertibleSheaf.toFixedRankOne X).obj M) hn
-  rwa [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+  simpa only [InvertibleSheaf.toFiniteLocallyFree, ObjectProperty.ιOfLE_obj_obj] using
+    hD.sectionsIdealSheaf.subsingleton_cohomology_tensor_sheaf_iff
+      (E := (InvertibleSheaf.toFiniteLocallyFree X).obj M) hn
 
 end Scheme.CartierDivisor
 

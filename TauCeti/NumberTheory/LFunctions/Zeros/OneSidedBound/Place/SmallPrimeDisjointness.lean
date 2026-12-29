@@ -12,14 +12,18 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
-# Separation of the small primes from the theta-lift levels
+# Separation of the small primes, the auxiliary places and the level places
 
 The primes at or below the second cutoff do not divide the rational modulus of the
 auxiliary and principal levels. Consequently their finite places are outside the chosen
 level supports, so a local integral subgroup supported there is not constrained by those
 level conditions.
 
-This is the prime separation used in `New.Data.IsMarked.not_dvd_M_mul_N` in
+The two level supports are also separated from each other: neither an auxiliary place nor its
+conjugate is a place of the level factor `π_N`, because the rational level prime `N` is coprime to
+the auxiliary level factor.
+
+The separation of the small primes is the one used in `New.Data.IsMarked.not_dvd_M_mul_N` in
 [lsernau/grh-lean, `New/UpperBound/Divisibility/MarkedPrimes.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/MarkedPrimes.lean
@@ -78,5 +82,21 @@ theorem disjoint_primesOver_auxiliaryPrimePlaces_union_levelPrimePlaces {p : ℕ
   · exact w.asIdeal.mul_mem_right _ (D.natCast_mem_of_mem_auxiliaryPrimePlaces haux)
   · exact w.asIdeal.mul_mem_left _
       (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp hN))
+
+/-- An auxiliary place is not a place of the level factor `π_N`, as the level prime `N` is coprime
+to the auxiliary level factor. -/
+theorem notMem_levelPrimePlaces_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : w ∉ D.levelPrimePlaces := fun h ↦
+  D.notMem_auxiliaryPrimePlaces_of_levelPrime_mem
+    (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp h)) hw
+
+/-- The conjugate of an auxiliary place is not a place of the level factor `π_N`: a place and its
+conjugate lie above the same rational prime, and `N` is coprime to the auxiliary level factor. -/
+theorem conjPlace_notMem_levelPrimePlaces_of_mem_auxiliaryPrimePlaces
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ D.auxiliaryPrimePlaces) :
+    w.conjPlace ∉ D.levelPrimePlaces := fun h ↦
+  D.notMem_auxiliaryPrimePlaces_of_levelPrime_mem
+    ((HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff w _).mp
+      (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp h))) hw
 
 end TauCeti.OneSidedBound.AdmissibleData

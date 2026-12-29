@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Even
 import Mathlib.Algebra.Group.Int.Even
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Multiset.Involution
 
 /-!
 # Multisets stable under `x ↦ c / x`
@@ -61,31 +62,34 @@ private theorem induction_of_map_div_eq {P : Multiset K → Prop} (zero : P 0)
     (fixed : ∀ a T, a ≠ 0 → a * a = c → P T → P (a ::ₘ T))
     (pair : ∀ a T, a ≠ 0 → c ≠ 0 → a * a ≠ c → P T → P (a ::ₘ c / a ::ₘ T)) :
     ∀ S : Multiset K, S.map (c / ·) = S → (0 : K) ∉ S → P S := by
-  classical
-  intro S
-  induction hn : card S using Nat.strong_induction_on generalizing S with
-  | _ n ih =>
-  intro hS h0
+  intro S hS h0
   rcases S.empty_or_exists_mem with rfl | ⟨a, ha⟩
   · exact zero
-  have ha0 : a ≠ 0 := fun h ↦ h0 (h ▸ ha)
   have hca : c / a ∈ S := hS ▸ mem_map_of_mem (c / ·) ha
-  -- For `c = 0` the element `c / a = 0` would lie in `S`.
   have hc : c ≠ 0 := fun hc ↦ h0 (by simpa [hc] using hca)
-  have hinv : Function.Involutive (c / · : K → K) := fun x ↦ div_div_cancel₀ hc
-  have herase : (S.erase a).map (c / ·) = S.erase (c / a) := by
-    rw [map_erase _ hinv.injective, hS]
-  have hcard : card (S.erase a) < n := hn ▸ card_erase_lt_of_mem ha
-  have h0a : (0 : K) ∉ S.erase a := fun h ↦ h0 (mem_of_mem_erase h)
-  by_cases hfix : c / a = a
-  · rw [← cons_erase ha]
-    exact fixed a _ ha0 ((div_eq_iff ha0).1 hfix).symm
-      (ih _ hcard _ rfl (by rwa [hfix] at herase) h0a)
-  · have hca' : c / a ∈ S.erase a := mem_erase_of_ne hfix |>.2 hca
-    rw [← cons_erase ha, ← cons_erase hca']
-    refine pair a _ ha0 hc (fun h ↦ hfix ((div_eq_iff ha0).2 h.symm))
-      (ih _ ((card_erase_lt_of_mem hca').trans hcard) _ rfl ?_ fun h ↦ h0a (mem_of_mem_erase h))
-    rw [map_erase _ hinv.injective, herase, div_div_cancel₀ hc, erase_comm]
+  clear hca ha a
+  obtain ⟨t, p, ht, hp, rfl⟩ :=
+    (map_eq_self_iff_exists_eq_add_add_map (f := (c / ·)) (s := S)
+      (fun _ _ ↦ div_div_cancel₀ hc)).mp hS
+  clear hS
+  rw [mem_add, mem_add, not_or, not_or] at h0
+  obtain ⟨⟨ht0, hp0⟩, -⟩ := h0
+  induction p using Multiset.induction_on with
+  | empty =>
+    rw [map_zero, add_zero, add_zero]
+    induction t using Multiset.induction_on with
+    | empty => exact zero
+    | @cons a t ih =>
+      rw [forall_mem_cons] at ht
+      rw [mem_cons, not_or] at ht0
+      have ha := Ne.symm ht0.1
+      exact fixed a t ha ((div_eq_iff ha).mp ht.1).symm (ih ht.2 ht0.2)
+  | @cons a p ih =>
+    rw [forall_mem_cons] at hp
+    rw [mem_cons, not_or] at hp0
+    have ha := Ne.symm hp0.1
+    rw [map_cons, add_cons a, cons_add, add_cons]
+    exact pair a _ ha hc (fun h ↦ hp.1 ((div_eq_iff ha).mpr h.symm)) (ih hp.2 hp0.2)
 
 /-- If `s * s = c` and `c ≠ 0`, the elements `s` and `-s` are not the left half of a pair
 `{a, c / a}` with `a * a ≠ c`, nor its right half. -/

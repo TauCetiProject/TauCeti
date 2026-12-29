@@ -30,8 +30,8 @@ import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 Let `A` be a discrete valuation ring with fraction field `K` and uniformizer `π`, and let `L / K`
 be a finite separable extension. This file proves that adjoining an `n`-th root of `π`, where `n`
 is a multiple of every ramification index of `L` over `A`, eliminates tame ramification (Stacks,
-Lemma 15.116.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
-ramification (Stacks, Lemma 15.116.7 (0EXW)).
+Lemma 15.117.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
+ramification (Stacks, Lemma 15.117.7 (0EXW)).
 
 The elimination step follows SGA 1, Exposé X, Lemme 3.6 via the local structure of the Abhyankar
 model (`TauCeti.exists_algEquiv_localization_abhyankarModel`). If `L / K` is tamely ramified with
@@ -48,7 +48,7 @@ common tame exponent
 exponent invertible in `κ_A`, and any further tame multiple `d * e₀` works the same way inside a
 separable closure. Together with the converse
 `TauCeti.IsDiscreteValuationRing.isTamelyRamifiedWRT_of_isUnramifiedWRT_of_pow_eq_of_irreducible`,
-this gives the three-way equivalence of Lemma 15.116.7 (`TauCeti.Algebra.isTamelyRamifiedWRT_tfae`).
+this gives the three-way equivalence of Lemma 15.117.7 (`TauCeti.Algebra.isTamelyRamifiedWRT_tfae`).
 
 ## Main results
 
@@ -61,13 +61,13 @@ this gives the three-way equivalence of Lemma 15.116.7 (`TauCeti.Algebra.isTamel
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_kummer`,
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_forall_kummer`, and
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_adjoin_root`: the Kummer characterizations of
-  tame ramification (Stacks, Lemma 15.116.7).
+  tame ramification (Stacks, Lemma 15.117.7).
 
 ## References
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé X, Lemme 3.6.
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
-* [Stacks Project, Lemma 15.116.7](https://stacks.math.columbia.edu/tag/0EXW).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.7](https://stacks.math.columbia.edu/tag/0EXW).
 -/
 
 public section
@@ -188,7 +188,7 @@ respect to `integralClosure A K₁`.
 
 No invertibility assumption on `n` itself is needed: `n` may be a wild multiple of the tame
 ramification indices. This is the finite separable case of Abhyankar's lemma for discrete valuation
-rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.116.4 (0BRM)). -/
+rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.117.4 (0BRM)). -/
 @[stacks 0BRM "finite separable case, factor field of Kummer base change"]
 theorem IsTamelyRamifiedWRT.isUnramifiedWRT_of_surjective_of_pow_eq_of_irreducible
     (h : IsTamelyRamifiedWRT A L) {π : A} (hπ : Irreducible π) {n : ℕ}
@@ -364,7 +364,7 @@ private theorem exists_kummer_witness_of_dvd {Ω : Type u} [Field Ω] [IsSepClos
     h.isUnramifiedWRT_of_pow_eq_of_irreducible K hπ hdvd hβ (adjoin_adjoinSimple_gen_eq_top α)⟩
 
 variable (K L) in
-/-- **Kummer characterization of tame ramification** (Stacks, Lemma 15.116.7). Let `A` be a
+/-- **Kummer characterization of tame ramification** (Stacks, Lemma 15.117.7). Let `A` be a
 discrete valuation ring with fraction field `K` and uniformizer `π`, and let `L / K` be a finite
 separable extension. The following are equivalent:
 
@@ -414,7 +414,7 @@ theorem isTamelyRamifiedWRT_tfae {π : A} (hπ : Irreducible π) :
   tfae_finish
 
 variable (K) in
-/-- **Kummer characterization of tame ramification, existential form** (Stacks, Lemma 15.116.7,
+/-- **Kummer characterization of tame ramification, existential form** (Stacks, Lemma 15.117.7,
 (1) ⇔ (2)): `L` is tamely ramified with respect to `A` iff it embeds over `K` into a finite
 separable extension of some tame Kummer extension `K(π ^ (1 / e))` that is unramified with respect
 to the discrete valuation ring `A[π ^ (1 / e)]`. -/
@@ -433,7 +433,7 @@ theorem isTamelyRamifiedWRT_iff_exists_kummer {π : A} (hπ : Irreducible π) :
 
 variable (K) in
 /-- **Kummer characterization of tame ramification, universal-multiple form** (Stacks, Lemma
-15.116.7, (1) ⇔ (3)): `L` is tamely ramified with respect to `A` iff there exists `e₀ ≥ 1`
+15.117.7, (1) ⇔ (3)): `L` is tamely ramified with respect to `A` iff there exists `e₀ ≥ 1`
 invertible in `κ_A` admitting an unramified Kummer witness at every tame multiple `d * e₀`. -/
 @[stacks 0EXW "(1) ⇔ (3)"]
 theorem isTamelyRamifiedWRT_iff_exists_forall_kummer {π : A} (hπ : Irreducible π) :

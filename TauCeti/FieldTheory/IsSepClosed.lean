@@ -24,17 +24,19 @@ or separability assumption is needed on its other elements.
 
 ## Quadratics over a separably closed field
 
-A separably closed field solves every quadratic **except** the inseparable ones. A quadratic
-`a X² + b X + c` with `a ≠ 0` is inseparable exactly when its derivative `2a X + b` vanishes, that
-is when `2 = 0` and `b = 0`; away from that case the equation has a root in the field itself.
+Over a separably closed field, every quadratic `a X² + b X + c` with `a ≠ 0` and nonzero derivative
+has a root in the field itself. The derivative is `2a X + b`, which is the zero polynomial exactly
+when `2 = 0` and `b = 0`; a quadratic with zero derivative need not have a root. A nonzero
+derivative is weaker than separability of the quadratic, which also excludes a double root: where
+`2 ≠ 0`, the polynomial `X²` has a nonzero derivative and is not separable.
 
 Both halves are already available. Where `2 ≠ 0` the quadratic formula applies as soon as the
 discriminant is a square, and a separably closed field supplies square roots
 (`IsSepClosed.isSquare`). Where `2 = 0` the polynomial `a X² + b X + c` with `b ≠ 0` is
 separable, and `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C` is exactly that case.
 
-The excluded case is genuinely excluded: over an imperfect separably closed field of
-characteristic `2`, such as the separable closure of `𝔽₂(t)`, the equation `X² = t` has no
+The hypothesis on the derivative cannot simply be dropped: over an imperfect separably closed field
+of characteristic `2`, such as the separable closure of `𝔽₂(t)`, the equation `X² = t` has no
 solution.
 
 ## Separable elements and embeddings of separably closed fields
@@ -68,6 +70,8 @@ its conclusion, so instance search could not find it.
 * `IsSepClosed.prod_units_pow_eq_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of a unit
   `a`, for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
+* `IsSepClosed.pow_sub_self_surjective`: the Artin–Schreier map `x ↦ x ^ p - x` is onto a
+  separably closed field of characteristic `p`.
 -/
 
 public section
@@ -128,6 +132,17 @@ theorem IsSepClosed.prod_units_pow_eq_sub {K : Type*} [Field K] [IsSepClosed K] 
   rw [← Polynomial.nthRoots, hroots, Multiset.map_map] at heval
   simpa using heval.symm
 
+/-- **The Artin–Schreier map `x ↦ x ^ p - x` is onto** a separably closed field of characteristic
+`p`, perfect or not: for `p` prime, `X ^ p - X - a` has derivative `-1`, so it is separable and
+has a root; for `p = 0` the map is `x ↦ 1 - x`. -/
+theorem IsSepClosed.pow_sub_self_surjective (p : ℕ) (K : Type*) [Field K] [IsSepClosed K]
+    [CharP K p] : Function.Surjective fun x : K ↦ x ^ p - x := fun a ↦ by
+  rcases CharP.char_is_prime_or_zero K p with hp | rfl
+  · obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1)
+      (-a) dvd_rfl hp.two_le (neg_ne_zero.mpr one_ne_zero)
+    exact ⟨x, by linear_combination hx⟩
+  · exact ⟨1 - a, by simp⟩
+
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed
 field: the minimal polynomial of such an element is separable, so it splits in that field. -/
@@ -140,10 +155,12 @@ theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Fie
 
 namespace TauCeti
 
-/-- **A quadratic with a nonvanishing derivative has a root in a separably closed field.** The
-derivative of `a X² + b X + c` is `2a X + b`, so the hypothesis `2 ≠ 0 ∨ b ≠ 0` says exactly that
-the quadratic is separable; without it the equation can be `X² = t` for a non-square `t`, which has
-no solution over an imperfect separably closed field of characteristic `2`. -/
+/-- **A quadratic whose derivative is not the zero polynomial has a root in a separably closed
+field.** The derivative of `a X² + b X + c` is `2a X + b`, so for `a ≠ 0` the hypothesis
+`2 ≠ 0 ∨ b ≠ 0` says exactly that it is a nonzero polynomial. The quadratic may still have a double
+root and so fail to be separable, as `X²` does where `2 ≠ 0`. Without the hypothesis the equation
+can be `X² = t` for a non-square `t`, which has no solution, over an imperfect separably closed
+field of characteristic `2`. -/
 theorem exists_quadratic_eq_zero_of_isSepClosed {K : Type*} [Field K] [IsSepClosed K] {a : K}
     (ha : a ≠ 0) (b c : K) (h : (2 : K) ≠ 0 ∨ b ≠ 0) :
     ∃ x : K, a * (x * x) + b * x + c = 0 := by

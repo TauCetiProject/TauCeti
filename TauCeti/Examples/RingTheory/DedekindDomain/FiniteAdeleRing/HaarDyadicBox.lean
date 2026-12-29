@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Countable

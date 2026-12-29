@@ -19,7 +19,7 @@ A vector field `Z` on a manifold carrying a two-form `ω` is a **Liouville vecto
 holds exactly when `ι_Z ω` is a primitive of `ω`
 (`TauCeti.isLiouvilleVectorField_iff_mextDeriv_interior_eq`). In particular, if `λ` is a
 primitive of `ω` and `ι_Z ω = λ`, then `Z` is a Liouville vector field
-(`TauCeti.isLiouvilleVectorField_mextDeriv_of_interior_eq`). This is the Liouville field of the
+(`TauCeti.isLiouvilleVectorField_of_interior_eq`). This is the Liouville field of the
 primitive `λ`, the kind of vector field used to define Liouville domains and hypersurfaces of
 contact type. On a normed space the same characterization is stated with the flat exterior
 derivative (`TauCeti.isLiouvilleVectorField_extDeriv_iff`).
@@ -40,8 +40,8 @@ form `-dλ`, the radial field `p ∂_p` is the Liouville field of the primitive 
 * `TauCeti.IsLiouvilleVectorField`: the property `L_Z ω = ω`.
 * `TauCeti.isLiouvilleVectorField_iff_mextDeriv_interior_eq`: for a closed form, `Z` is a
   Liouville vector field exactly when `d (ι_Z ω) = ω`.
-* `TauCeti.isLiouvilleVectorField_mextDeriv_of_interior_eq`: `ι_Z dλ = λ` implies
-  `L_Z dλ = dλ`.
+* `TauCeti.isLiouvilleVectorField_of_interior_eq`: `dλ = ω` and `ι_Z ω = λ` imply
+  `L_Z ω = ω`.
 * `TauCeti.mlieDerivForm_apply_eq_self_of_eventually_interior_eq`: if `ω` is closed and
   `ι_Z ω` is a primitive of `ω` near a point, then `L_Z ω = ω` at that point.
 * `TauCeti.mlieDerivForm_apply_eq_self_of_isOpen`: if `dα = ω` and `ι_Z ω = α` on an open set,
@@ -108,13 +108,14 @@ theorem isLiouvilleVectorField_mextDeriv_iff [IsManifold I 2 M] {α : RoughForm 
       (isSmoothBundleForm_mextDeriv α hα' (n := 1) (by norm_num))).mdifferentiable one_ne_zero) hZ
     (mextDeriv_mextDeriv α hα')
 
-/-- **The Liouville field of a primitive.** If `α` is a `C²` one-form and the differentiable
-vector field `Z` satisfies `ι_Z dα = α`, then `Z` is a Liouville vector field of `dα`. -/
-theorem isLiouvilleVectorField_mextDeriv_of_interior_eq [IsManifold I 2 M]
+/-- **The Liouville field of a primitive.** If `α` is a `C²` primitive of the two-form `ω`,
+`dα = ω`, and the differentiable vector field `Z` satisfies `ι_Z ω = α`, then `Z` is a Liouville
+vector field of `ω`. -/
+theorem isLiouvilleVectorField_of_interior_eq [IsManifold I 2 M] {ω : RoughForm I M ℝ 2}
     {α : RoughForm I M ℝ 1} {Z : (x : M) → TangentSpace I x} (hα : IsSmoothForm I 2 α)
     (hZ : MDifferentiable I I.tangent (fun y ↦ (Z y : TangentBundle I M)))
-    (h : (mextDeriv α).interior Z = α) :
-    IsLiouvilleVectorField (mextDeriv α) Z := by
+    (hdα : mextDeriv α = ω) (h : ω.interior Z = α) : IsLiouvilleVectorField ω Z := by
+  subst hdα
   rw [isLiouvilleVectorField_mextDeriv_iff hα hZ, h]
 
 /-- **A Liouville field at a point, from a primitive near it.** Let `ω` be a two-form with

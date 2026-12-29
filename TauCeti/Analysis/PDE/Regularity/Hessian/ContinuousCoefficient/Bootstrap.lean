@@ -17,9 +17,9 @@ For continuous, elliptic principal coefficients and locally bounded lower-order 
 strong solution gains integrability locally up to the exponent of the forcing. The interior gain
 near a point assumes that the value and the first derivative already have the larger exponent
 (`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn`); the bootstrap
-(in the `TauCeti.PDE` namespace,
-`exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_forall_interior_gain`) removes
-that assumption and gives native Sobolev representatives on relatively compact open subdomains.
+(`PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`)
+removes that assumption and gives native Sobolev representatives on relatively compact open
+subdomains.
 
 ## References
 
@@ -58,18 +58,19 @@ theorem strongSolution_interiorW2pUpgrade
       (Wkp.value 2 v : E → ℝ) =ᵐ[volume.restrict U] u ∧
       ∀ᵐ y ∂volume.restrict U,
         traceCLM ℝ E (a y ∘L Wkp.iteratedGradient 1 v y) +
-          ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y :=
-  PDE.exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_forall_interior_gain
-    (A := a) hq_top
-    (fun t _ hpt htq V _ hVΩ w g hg hw hgw heq x hx ↦ by
-      have hVΩ' : (V : Set E) ⊆ Ω := subset_closure.trans hVΩ
-      obtain ⟨ρ, hρ, hρV, v, hv, -⟩ :=
-        exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn
-          hp (hpt.trans_lt (htq.trans_lt hq_top.lt_top)).ne (hp.trans_le hpt)
-          (htq.trans_lt hq_top.lt_top).ne (ha.mono hVΩ') (fun y hy ↦ hell y (hVΩ' hy)) w hg hw
-          hgw (heq.mono fun y hy ↦ (traceCLM_apply _).symm.trans hy) hx
-      exact ⟨⟨ball x ρ, isOpen_ball⟩, mem_ball_self hρ, hρV, v, hv⟩)
-    hb hc hf hu hUc hUΩ
+          ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y := by
+  obtain ⟨S, hS, H⟩ :=
+    PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq
+      (E := E) (p := p) (q := q) hq_top
+  refine H (fun t ht _ V _ hVΩ w g hg hw hgw heq x hx ↦ ?_) hb hc hf hu hUc hUΩ
+  obtain ⟨hpt, htq⟩ := hS t ht
+  have hVΩ' : (V : Set E) ⊆ Ω := subset_closure.trans hVΩ
+  obtain ⟨ρ, hρ, hρV, v, hv, -⟩ :=
+    exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn
+      hp (hpt.trans_lt (htq.trans_lt hq_top.lt_top)).ne (hp.trans_le hpt)
+      (htq.trans_lt hq_top.lt_top).ne (ha.mono hVΩ') (fun y hy ↦ hell y (hVΩ' hy)) w hg hw
+      hgw (heq.mono fun y hy ↦ (traceCLM_apply _).symm.trans hy) hx
+  exact ⟨⟨ball x ρ, isOpen_ball⟩, mem_ball_self hρ, hρV, v, hv⟩
 
 /-- A strong solution `u ∈ W^{2,p}(Ω)`, for `1 < p ≤ ∞`, of `tr (a ∘ D²u) + ⟪b, ∇u⟫ + c u = f` with
 continuous elliptic principal coefficient `a`, locally bounded `b`, `c` and data locally in `L^q`,

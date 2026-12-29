@@ -16,6 +16,8 @@ For a discrete codomain, locally constant functions are exactly continuous maps:
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
 is then a finite, hence discrete, subspace. A function on a subset that near each of its points
 agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+Along a quotient map `f`, a function `g` is locally constant exactly when `g ∘ f` is
+(`Topology.IsQuotientMap.isLocallyConstant_comp_iff`).
 Extension by one (or by zero) along an open embedding with closed range preserves local constancy
 (`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
 -/
@@ -61,6 +63,13 @@ theorem toContinuousMap_equivContinuousMap_symm {X Y : Type*} [TopologicalSpace 
   (rfl)
 
 end LocallyConstant
+
+/-- Local constancy descends along quotient maps: for a quotient map `f`, the function `g` is
+locally constant exactly when `g ∘ f` is. -/
+theorem Topology.IsQuotientMap.isLocallyConstant_comp_iff {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Topology.IsQuotientMap f) {g : Y → Z} :
+    IsLocallyConstant (g ∘ f) ↔ IsLocallyConstant g := by
+  simp only [IsLocallyConstant, Set.preimage_comp, hf.isOpen_preimage]
 
 namespace IsLocallyConstant
 

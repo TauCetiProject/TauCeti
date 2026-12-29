@@ -64,9 +64,11 @@ lemma finiteSupport_of_forall_isZero {F : ∀ i, C ⥤ D i} {X Y : C} (hY : fini
   hY.subset fun i hi ↦ mt (h i) hi
 
 /-- Objects with finite support are closed under retracts. -/
-instance (F : ∀ i, C ⥤ D i) [∀ i, HasZeroMorphisms (D i)] :
+instance (F : ∀ i, C ⥤ D i) :
     (finiteSupport F).IsStableUnderRetracts where
-  of_retract r hY := finiteSupport_of_forall_isZero hY fun i hi ↦ .of_mono (r.map (F i)).i hi
+  of_retract r hY := finiteSupport_of_forall_isZero hY fun i hi ↦ by
+    let := hi.hasZeroMorphisms
+    exact IsZero.of_mono (r.map (F i)).i hi
 
 end Basic
 

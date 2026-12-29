@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.Data.Sym.NatCard
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.MvPolynomial.Division
@@ -22,7 +23,8 @@ becomes the constant coefficient in these coordinates. This file records that
 the equivalence sends a generator to the linear form with the same coordinates, and that it carries
 each homogeneous submodule of the symmetric algebra to the corresponding total-degree submodule of
 the polynomial ring. A linear map permuting basis vectors, such as a permutation representation,
-acts on the polynomial ring by renaming variables. The generators of basis vectors behave like
+acts on the polynomial ring by renaming variables, and in finite bases every linear map acts by the
+linear substitution given by its matrix. The generators of basis vectors behave like
 variables: they are nonzerodivisors, and a power of one of them divides a product with a power of
 another only through the remaining factor. Changes between two chosen bases substitute each
 variable by its finite coordinate sum. The general two-basis comparison applies to any module;
@@ -43,6 +45,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
 * `map_homogeneousSubmodule_equivMvPolynomial`: the basis-induced equivalence carries the degree
   `n` part of a symmetric algebra to the degree `n` part of a multivariate polynomial ring.
 * `SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff`: the degreewise form of that comparison.
+* `SymmetricAlgebra.equivMvPolynomialGraded`, `SymmetricAlgebra.equivMvPolynomialSymmGraded`: the
+  equivalence and its inverse as graded ring homomorphisms.
 * `Module.Basis.equivMvPolynomial_symmetricAlgebra_apply`: the basis-induced equivalence sends the
   basis vector `b.symmetricAlgebra d` to the monomial `xᵈ`; these basis vectors are homogeneous of
   degree `d.degree` and multiply by adding exponents.
@@ -50,6 +54,11 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   `∏ᵢ (b i) ^ d i` in the generators of the basis vectors.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
+* `SymmetricAlgebra.equivMvPolynomial_map_eq_aeval`: in arbitrary bases, a linear map acts on
+  polynomial coordinates by evaluation at the coordinate linear forms of its images.
+* `SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix`: in finite bases with a
+  common index type, a linear map acts on the polynomial rings by the substitution of standard
+  vectors by its matrix.
 * `Module.Basis.symmetricAlgebra_reindex`: reindexing a basis reindexes the monomial basis of the
   symmetric algebra along the induced map on exponent vectors.
 * `SymmetricAlgebra.isRegular_ι_basis`: the generators of basis vectors are nonzerodivisors.
@@ -133,6 +142,42 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule 
     (b : Basis ι R M) {n : ℕ} {p : MvPolynomial ι R} (hp : p.IsHomogeneous n) :
     (SymmetricAlgebra.equivMvPolynomial b).symm p ∈ homogeneousSubmodule R M n := by
   rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R M b, AlgEquiv.apply_symm_apply]
+
+variable {R M} in
+/-- The polynomial equivalence induced by a basis, as a graded ring homomorphism from the symmetric
+algebra to the polynomial ring graded by total degree. -/
+noncomputable def _root_.SymmetricAlgebra.equivMvPolynomialGraded {ι : Type w} (b : Basis ι R M) :
+    homogeneousSubmodule R M →+*ᵍ MvPolynomial.homogeneousSubmodule ι R where
+  __ := (SymmetricAlgebra.equivMvPolynomial b).toRingHom
+  map_mem ha := (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
+    ((SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R M b _ _).mpr ha)
+
+variable {R M} in
+/-- The graded form of the polynomial equivalence has the same value as the equivalence. -/
+@[simp]
+theorem _root_.SymmetricAlgebra.equivMvPolynomialGraded_apply {ι : Type w} (b : Basis ι R M)
+    (a : SymmetricAlgebra R M) :
+    SymmetricAlgebra.equivMvPolynomialGraded b a = SymmetricAlgebra.equivMvPolynomial b a :=
+  (rfl)
+
+variable {R M} in
+/-- The inverse of the polynomial equivalence induced by a basis, as a graded ring homomorphism
+from the polynomial ring graded by total degree to the symmetric algebra. -/
+noncomputable def _root_.SymmetricAlgebra.equivMvPolynomialSymmGraded {ι : Type w}
+    (b : Basis ι R M) :
+    MvPolynomial.homogeneousSubmodule ι R →+*ᵍ homogeneousSubmodule R M where
+  __ := (SymmetricAlgebra.equivMvPolynomial b).symm.toRingHom
+  map_mem hp := SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b
+    ((MvPolynomial.mem_homogeneousSubmodule _ _).mp hp)
+
+variable {R M} in
+/-- The graded form of the inverse polynomial equivalence has the same value as the inverse. -/
+@[simp]
+theorem _root_.SymmetricAlgebra.equivMvPolynomialSymmGraded_apply {ι : Type w} (b : Basis ι R M)
+    (p : MvPolynomial ι R) :
+    SymmetricAlgebra.equivMvPolynomialSymmGraded b p =
+      (SymmetricAlgebra.equivMvPolynomial b).symm p :=
+  (rfl)
 
 variable {R M} in
 /-- Under the polynomial equivalence induced by `b`, the basis vector `b.symmetricAlgebra d` is the
@@ -251,6 +296,22 @@ theorem _root_.Module.Basis.coe_symmetricAlgebraHomogeneous_apply {ι : Type w}
   rw [TauCeti.prod_map_X_eq_monomial, Sym.coe_equivFinsuppDegree_apply]
 
 variable {R M} in
+/-- In arbitrary bases `b` of `M` and `c` of `N`, the algebra map of a linear map `f` acts on
+polynomial coordinates by substituting the coordinate linear form of `f (b i)` for each variable.
+The bases may have different, infinite index types. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_aeval
+    {N : Type*} [AddCommMonoid N] [Module R N] {ι κ : Type*}
+    (b : Basis ι R M) (c : Basis κ R N) (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
+    SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
+      MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (f (b i)))
+        (SymmetricAlgebra.equivMvPolynomial b x) := by
+  have : (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f) =
+      (MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (f (b i)))).comp
+        (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
+    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
+  exact AlgHom.congr_fun this x
+
+variable {R M} in
 /-- A linear map carrying each basis vector `b i` to a basis vector `c (e i)` acts on the
 polynomial rings of the two bases by renaming the variables along `e`. -/
 theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid N] [Module R N]
@@ -258,10 +319,24 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid
     (h : ∀ i, f (b i) = c (e i)) (x : SymmetricAlgebra R M) :
     SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
       MvPolynomial.rename e (SymmetricAlgebra.equivMvPolynomial b x) := by
-  have : ((SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f)) =
-      (MvPolynomial.rename e).comp (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
-    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp [h i]
-  exact AlgHom.congr_fun this x
+  rw [SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c f, MvPolynomial.rename_eq_aeval]
+  simp [h, Function.comp_def]
+
+variable {R M} in
+/-- In the polynomial coordinates of finite bases `b` of `M` and `c` of `N` with the same index
+type, the algebra map of a linear map `f : M →ₗ[R] N` is the substitution of standard vectors by
+the matrix of `f` in `b` and `c`: the variable `Xⱼ` goes to `∑ᵢ (toMatrix b c f)ᵢⱼ Xᵢ`, the
+coordinates of `f (b j)` in `c`. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix
+    {N : Type*} [AddCommMonoid N] [Module R N] {ι : Type w} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι R M) (c : Basis ι R N) (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
+    SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
+      polynomialAction (LinearMap.toMatrix b c f) (SymmetricAlgebra.equivMvPolynomial b x) := by
+  rw [SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c f]
+  congr 1
+  ext j
+  simp [polynomialAction_X, LinearMap.toMatrix_apply, Basis.constr_apply_fintype,
+    MvPolynomial.smul_eq_C_mul]
 
 variable {R M} in
 /-- The monomial basis of the symmetric algebra of a reindexed basis is the monomial basis of the
@@ -390,15 +465,8 @@ theorem equivMvPolynomial_symm_eq_aeval (b : Module.Basis ι R M) (c : Module.Ba
     (p : MvPolynomial ι R) :
     SymmetricAlgebra.equivMvPolynomial c ((SymmetricAlgebra.equivMvPolynomial b).symm p) =
       MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (b i)) p := by
-  let f := (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp
-    (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom
-  have hf := MvPolynomial.aeval_unique f
-  have hg : f ∘ MvPolynomial.X = fun i ↦ c.constr R MvPolynomial.X (b i) := by
-    funext i
-    simp only [f, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      SymmetricAlgebra.equivMvPolynomial_symm_X, SymmetricAlgebra.equivMvPolynomial_ι]
-  rw [hg] at hf
-  exact AlgHom.congr_fun hf p
+  simpa using SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c LinearMap.id
+    ((SymmetricAlgebra.equivMvPolynomial b).symm p)
 
 end BasisChange
 

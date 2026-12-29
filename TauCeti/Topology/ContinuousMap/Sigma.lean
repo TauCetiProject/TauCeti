@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Maps.Basic
+import TauCeti.Topology.LocallyFinite.Sigma
 
 /-!
 # Maps out of and onto the summands of a disjoint union
@@ -79,17 +80,12 @@ theorem isClosedEmbedding_sigma {A : Type*} [TopologicalSpace A] {f : ∀ i, C(Z
     (hf : ∀ i, IsClosedEmbedding (f i)) (hd : Pairwise (Disjoint on fun i ↦ range (f i)))
     (hlf : LocallyFinite fun i ↦ range (f i)) :
     IsClosedEmbedding (ContinuousMap.sigma f) := by
-  refine .of_continuous_injective_isClosedMap (ContinuousMap.sigma f).continuous ?_ fun s hs ↦ ?_
-  · rintro ⟨i, x⟩ ⟨j, y⟩ h
-    obtain rfl | hij := eq_or_ne i j
-    · exact congrArg (Sigma.mk i) ((hf i).injective h)
-    · exact ((hd hij).ne_of_mem ⟨x, rfl⟩ ⟨y, rfl⟩ h).elim
-  · have : ContinuousMap.sigma f '' s = ⋃ i, f i '' (Sigma.mk i ⁻¹' s) := by
-      ext z
-      simp [Sigma.exists]
-    rw [this]
-    exact (hlf.subset fun i ↦ image_subset_range _ _).isClosed_iUnion fun i ↦
-      (hf i).isClosedMap _ (hs.preimage continuous_sigmaMk)
+  refine .of_continuous_injective_isClosedMap (ContinuousMap.sigma f).continuous ?_
+    (hlf.isClosedMap_sigma fun i ↦ (hf i).isClosedMap)
+  rintro ⟨i, x⟩ ⟨j, y⟩ h
+  obtain rfl | hij := eq_or_ne i j
+  · exact congrArg (Sigma.mk i) ((hf i).injective h)
+  · exact ((hd hij).ne_of_mem ⟨x, rfl⟩ ⟨y, rfl⟩ h).elim
 
 end ContinuousMap
 

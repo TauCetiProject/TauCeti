@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Analysis.Matrix.RowMajor
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -48,6 +49,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
   entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `Measurable.matrix_vandermonde` — the Vandermonde matrix of a measurable family of nodes is
+  measurable, and so by `Measurable.matrix_det` is its determinant.
 * `Matrix.measurable_charpoly_coeff` — the coefficients of the characteristic polynomial are
   measurable.
 * `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
@@ -257,6 +260,17 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- The Vandermonde matrix of a measurable family of nodes is measurable. Together with
+`Measurable.matrix_det` this lets `fun_prop` prove that a Vandermonde determinant is a measurable
+function of its nodes. -/
+@[fun_prop]
+theorem _root_.Measurable.matrix_vandermonde {R α : Type*} [CommRing R] [MeasurableSpace R]
+    [MeasurableMul₂ R] [MeasurableSpace α] {n : ℕ} {v : α → Fin n → R} (hv : Measurable v) :
+    Measurable fun x ↦ Matrix.vandermonde (v x) :=
+  Measurable.of_eval_matrix _ fun i j ↦ by
+    simp only [Matrix.vandermonde_apply]
+    fun_prop
 
 /-- Every characteristic coefficient is a measurable function of the matrix, since it is a
 polynomial in the entries. -/

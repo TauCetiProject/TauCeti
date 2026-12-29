@@ -126,10 +126,11 @@ private theorem isCompact_preimage_compl_image_ball [CompactSpace M] {e : E → 
     ⟨⟨x, mem_puncture.2 fun hx0 ↦ hx ⟨0, mem_ball_self one_pos, hx0.symm⟩⟩, rfl⟩]
   exact (he.isOpenMap _ isOpen_ball).isClosed_compl.isCompact
 
-/-- **The connected sum of compact spaces is compact.** It is covered by the images of the two
-summands with the open unit balls removed. -/
-theorem compactSpace [CompactSpace M] [CompactSpace N] (h₁ : IsOpenEmbedding e₁)
-    (h₂ : IsOpenEmbedding e₂) : CompactSpace (ConnectedSum e₁ e₂) := by
+/-- The exteriors of the two open unit balls cover the connected sum. -/
+theorem image_inl_union_image_inr_of_injective (h₁ : Function.Injective e₁)
+    (h₂ : Function.Injective e₂) :
+    inl e₁ e₂ '' ((↑) ⁻¹' (e₁ '' ball 0 1)ᶜ) ∪ inr e₁ e₂ '' ((↑) ⁻¹' (e₂ '' ball 0 1)ᶜ) =
+      (univ : Set (ConnectedSum e₁ e₂)) := by
   -- A point of the open unit ball, other than its centre, is glued to a point outside the open
   -- unit ball of the other summand, as the inversion sends it outside the unit sphere.
   have hinv {v w : E} (hv : v ≠ 0) (hv1 : ‖v‖ < 1) (hw : ‖w‖ < 1) : inversion 0 1 v ≠ w := by
@@ -138,29 +139,31 @@ theorem compactSpace [CompactSpace M] [CompactSpace N] (h₁ : IsOpenEmbedding e
     rw [dist_zero_right, dist_zero_right, one_pow] at hd
     rw [hd, one_div, inv_lt_one₀ (norm_pos_iff.2 hv)] at hw
     exact hv1.not_gt hw
-  refine ⟨?_⟩
-  have hcov : (univ : Set (ConnectedSum e₁ e₂)) =
-      inl e₁ e₂ '' ((↑) ⁻¹' (e₁ '' ball 0 1)ᶜ) ∪ inr e₁ e₂ '' ((↑) ⁻¹' (e₂ '' ball 0 1)ᶜ) := by
-    refine (eq_univ_of_forall fun p ↦ ?_).symm
-    rcases range_inl_union_range_inr e₁ e₂ ▸ mem_univ p with ⟨x, rfl⟩ | ⟨y, rfl⟩
+  refine eq_univ_of_forall fun p ↦ ?_
+  · rcases range_inl_union_range_inr e₁ e₂ ▸ mem_univ p with ⟨x, rfl⟩ | ⟨y, rfl⟩
     · by_cases hx : (x : M) ∈ e₁ '' ball 0 1
       · obtain ⟨v, hv, hxv⟩ := hx
         have hv0 : v ≠ 0 := by rintro rfl; exact mem_puncture.1 x.property hxv.symm
-        refine Or.inr ⟨⟨_, apply_inversion_mem_puncture h₂.injective hv0⟩, ?_, ?_⟩
+        refine Or.inr ⟨⟨_, apply_inversion_mem_puncture h₂ hv0⟩, ?_, ?_⟩
         · rintro ⟨w, hw, hwv⟩
-          exact hinv hv0 (mem_ball_zero_iff.1 hv) (mem_ball_zero_iff.1 hw) (h₂.injective hwv).symm
-        · exact ((inl_eq_inr_iff h₁.injective).2 ⟨v, hv0, hxv, rfl⟩).symm
+          exact hinv hv0 (mem_ball_zero_iff.1 hv) (mem_ball_zero_iff.1 hw) (h₂ hwv).symm
+        · exact ((inl_eq_inr_iff h₁).2 ⟨v, hv0, hxv, rfl⟩).symm
       · exact Or.inl ⟨x, hx, rfl⟩
     · by_cases hy : (y : N) ∈ e₂ '' ball 0 1
       · obtain ⟨w, hw, hyw⟩ := hy
         have hw0 : w ≠ 0 := by rintro rfl; exact mem_puncture.1 y.property hyw.symm
-        have hx := apply_inversion_mem_puncture h₁.injective hw0
+        have hx := apply_inversion_mem_puncture h₁ hw0
         refine Or.inl ⟨⟨_, hx⟩, ?_, ?_⟩
         · rintro ⟨v, hv, hvw⟩
-          exact hinv hw0 (mem_ball_zero_iff.1 hw) (mem_ball_zero_iff.1 hv) (h₁.injective hvw).symm
+          exact hinv hw0 (mem_ball_zero_iff.1 hw) (mem_ball_zero_iff.1 hv) (h₁ hvw).symm
         · exact (inl_inversion_eq_inr hx (hyw ▸ y.property)).trans (congrArg _ (Subtype.ext hyw))
       · exact Or.inr ⟨y, hy, rfl⟩
-  rw [hcov]
+/-- **The connected sum of compact spaces is compact.** It is covered by the images of the two
+summands with the open unit balls removed. -/
+theorem compactSpace [CompactSpace M] [CompactSpace N] (h₁ : IsOpenEmbedding e₁)
+    (h₂ : IsOpenEmbedding e₂) : CompactSpace (ConnectedSum e₁ e₂) := by
+  refine ⟨?_⟩
+  rw [← image_inl_union_image_inr_of_injective h₁.injective h₂.injective]
   exact ((isCompact_preimage_compl_image_ball h₁).image (continuous_inl e₁ e₂)).union
     ((isCompact_preimage_compl_image_ball h₂).image (continuous_inr e₁ e₂))
 

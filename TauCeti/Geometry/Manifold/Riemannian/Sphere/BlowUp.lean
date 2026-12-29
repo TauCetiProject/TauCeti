@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Riemannian.BlowUp
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Topology
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic
 
 /-!
 # Small spheres in a star-shaped domain and their blow-up

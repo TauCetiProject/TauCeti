@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Periodization
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 
 /-!
 # Weak derivatives of the elements of `W^{1,p}` of the cylinder
@@ -46,6 +47,13 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   (`TauCeti.CylinderSobolev.hasWeakFDerivOn_continuousValue`). In particular the continuous
   representative has a weak derivative on the plane which is locally `Lᵖ` and of period one in `t`
   (`TauCeti.CylinderSobolev.exists_hasWeakFDerivOn_continuousValue`).
+* **The continuous representative determines the jet.** The components `ξ_s` and `ξ_t` being the
+  weak derivatives of the continuous representative, the Sobolev embedding is injective
+  (`TauCeti.CylinderSobolev.continuousValue_injective`), and when the representative is of class
+  `C¹` the element is its classical jet (`TauCeti.CylinderSobolev.ae_eq_jet_continuousValue`).
+  By injectivity, an operator on `W^{1,p}` with closed range and a finite-dimensional kernel
+  controls the norm together with the supremum of the continuous representative
+  (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
 
 The nonlinear Floer section of a map of the cylinder is formed on increments in `W^{1,p}`, `p > 2`;
 this file is the passage from such increments to the weak solutions of Cauchy–Riemann equations on
@@ -272,6 +280,46 @@ theorem exists_hasWeakFDerivOn_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x
     ext <;> simp
   · filter_upwards [hgsx', hgtx'] with z hs ht
     simp [hs, ht]
+
+/-- **An element with a `C¹` representative is its jet.** For `2 < p < ∞`, if the continuous
+representative of `x ∈ W^{1,p}(ℝ × S¹, V)` is of class `C¹`, then `x` agrees almost everywhere on
+the strip with the jet of the representative. -/
+theorem ae_eq_jet_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p)
+    (hx : ContDiff ℝ 1 (continuousValue p x)) :
+    (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (continuousValue p x) := by
+  obtain ⟨D, hD, -, -, hDx⟩ := exists_hasWeakFDerivOn_continuousValue hp hpt x
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hDeq : fderiv ℝ (continuousValue p x) =ᵐ[volume] D := by
+    simpa using (hx.contDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⊤)).ae_eq hD
+  filter_upwards [fst_ae_eq_continuousValue hp hpt x, hDx, ae_restrict_of_ae hDeq] with z h₁ h₂ h₃
+  rw [jet_apply, h₃, h₂.1, h₂.2, ← h₁]
+
+/-- **The Sobolev embedding is injective.** For `2 < p < ∞`, an element of `W^{1,p}(ℝ × S¹, V)` is
+determined by its continuous representative. -/
+theorem continuousValue_injective (hp : 2 < p) (hpt : p ≠ ∞) :
+    Function.Injective (continuousValue (V := V) p) :=
+  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+    have h := ae_eq_jet_continuousValue hp hpt x (by rw [hx]; exact contDiff_const)
+    refine Subtype.ext (Lp.ext (h.trans ?_))
+    filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
+    rw [Submodule.coe_zero, hz, hx, jet_apply]
+    simp
+
+/-- **Closed range and the supremum control the `W^{1,p}` norm.** For `2 < p < ∞`, a continuous
+linear operator `T` on `W^{1,p}(ℝ × S¹, V)` with closed range and a finite-dimensional kernel
+controls the norm together with the supremum of the continuous representative:
+`‖x‖ ≤ c (‖T x‖ + sup ‖x‖)`. -/
+theorem exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range (hp : 2 < p)
+    (hpt : p ≠ ∞) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {T : W1p V p →L[ℝ] F}
+    (hT : IsClosed (T.range : Set F)) [FiniteDimensional ℝ T.ker] :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ x : W1p V p, ‖x‖ ≤ c * (‖T x‖ + ‖continuousValue p x‖) := by
+  obtain ⟨C, P, hP, hC⟩ := ContinuousLinearMap.exists_compact_estimate_of_isClosed_range _ hT
+  refine ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_compact_estimate _ hP hC ?_
+  rw [LinearMap.ker_eq_bot.2 (continuousValue_injective hp hpt)]
+  exact disjoint_bot_right
 
 end Plane
 

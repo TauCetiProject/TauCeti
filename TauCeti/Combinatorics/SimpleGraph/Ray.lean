@@ -19,6 +19,8 @@ infinite simple path (ray) `p : ℕ → V` starting at `a`.
 
 ## Main results
 
+* `SimpleGraph.exists_ray_of_forall_exists_adj`: a ray is constructed greedily if one can always
+  step to a new vertex and preserve a property of the visited set and the current vertex.
 * `SimpleGraph.exists_ray_of_infinite_reachable`: König's infinity lemma for locally finite simple
   graphs.
 * `SimpleGraph.finite_reachable_deleteEdges`: deleting any set of edges crossed by every ray
@@ -71,41 +73,43 @@ private theorem exists_adj_infinite_reachableAvoiding {G : SimpleGraph V}
   exact (hinf.sdiff (Set.finite_singleton x))
     ((hnbrs.biUnion fun y hy => hno y hy.1 hy.2).subset hsub)
 
+/-- **Greedy construction of a ray.** Let `P F v` be a property of a set `F` of forbidden vertices
+and a vertex `v`. If `P F v` always gives a neighbour `w` of `v`, different from `v` and not in `F`,
+such that `P (insert v F) w` holds, then `P K a` for a vertex `a ∉ K` gives a ray that starts at `a`
+and avoids `K`. -/
+theorem exists_ray_of_forall_exists_adj {G : SimpleGraph V} {P : Set V → V → Prop}
+    (hP : ∀ F v, P F v → ∃ w, G.Adj v w ∧ w ∉ insert v F ∧ P (insert v F) w)
+    {K : Set V} {a : V} (ha : a ∉ K) (hK : P K a) :
+    ∃ p : ℕ → V, p 0 = a ∧ Function.Injective p ∧ (∀ n, p n ∉ K) ∧
+      ∀ n, G.Adj (p n) (p (n + 1)) := by
+  choose! next hadj hnew hnext using hP
+  -- The state after `n` steps consists of the forbidden set and the current vertex.
+  let q : ℕ → Set V × V := Nat.rec (K, a) fun _ x ↦ (insert x.2 x.1, next x.1 x.2)
+  have hq (n : ℕ) : P (q n).1 (q n).2 := by
+    induction n with
+    | zero => exact hK
+    | succ n ih => exact hnext _ _ ih
+  have hmono : Monotone fun n ↦ (q n).1 := monotone_nat_of_le_succ fun n ↦ Set.subset_insert _ _
+  have hnot (n : ℕ) : (q n).2 ∉ (q n).1 := by
+    cases n with
+    | zero => exact ha
+    | succ n => exact hnew _ _ (hq n)
+  refine ⟨fun n ↦ (q n).2, rfl, .of_lt_imp_ne fun m n hmn heq ↦ hnot n ?_,
+    fun n hn ↦ hnot n (hmono (Nat.zero_le n) hn), fun n ↦ hadj _ _ (hq n)⟩
+  exact heq ▸ hmono (Nat.succ_le_of_lt hmn) (Set.mem_insert _ _)
+
 /-- **König's infinity lemma** for locally finite simple graphs: if infinitely many vertices are
 reachable from `a` in `G`, then there is an infinite simple path (ray) starting at `a`. -/
 theorem exists_ray_of_infinite_reachable (G : SimpleGraph V)
     (hlf : ∀ x, {y | G.Adj x y}.Finite) {a : V}
     (hinf : {v | G.Reachable a v}.Infinite) :
     ∃ p : ℕ → V, p 0 = a ∧ Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1)) := by
-  let State :=
-    {s : V × Set V // s.1 ∉ s.2 ∧ {v | TauCeti.ReachableAvoiding G.AdjHom s.2 s.1 v}.Infinite}
   have h0 : {v | TauCeti.ReachableAvoiding G.AdjHom ∅ a v}.Infinite := hinf.mono fun _ hv =>
     Nonempty.elim hv fun p => reachableAvoiding_adjHom_iff.2 ⟨p, fun u _ => Set.notMem_empty u⟩
-  let s0 : State := ⟨(a, ∅), Set.notMem_empty a, h0⟩
-  let step : State → State := fun s =>
-    let h := exists_adj_infinite_reachableAvoiding (hlf s.val.1) s.property.2
-    ⟨(Classical.choose h, insert s.val.1 s.val.2),
-      (Classical.choose_spec h).2.1, (Classical.choose_spec h).2.2⟩
-  have hstep : ∀ s, G.Adj s.val.1 (step s).val.1 ∧ (step s).val.2 = insert s.val.1 s.val.2 :=
-    fun s => ⟨(Classical.choose_spec
-      (exists_adj_infinite_reachableAvoiding (hlf s.val.1) s.property.2)).1, rfl⟩
-  let seq : ℕ → State := Nat.rec s0 fun _ s => step s
-  have hseq : ∀ n, seq (n + 1) = step (seq n) := fun _ => rfl
-  have hadj : ∀ n, G.Adj (seq n).val.1 (seq (n + 1)).val.1 := fun n => by
-    rw [hseq n]; exact (hstep (seq n)).1
-  have hforb : ∀ m n, m < n → (seq m).val.1 ∈ (seq n).val.2 := fun m n hmn => by
-    induction n with
-    | zero => exact absurd hmn (Nat.not_lt_zero m)
-    | succ n ih =>
-      rw [hseq n, (hstep (seq n)).2]
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hmn with hlt | rfl
-      · exact Set.mem_insert_of_mem _ (ih hlt)
-      · exact Set.mem_insert _ _
-  refine ⟨fun n => (seq n).val.1, rfl, fun m n (hEq : (seq m).val.1 = (seq n).val.1) => ?_, hadj⟩
-  rcases lt_trichotomy m n with hlt | rfl | hgt
-  · exact absurd (hEq ▸ hforb m n hlt) (seq n).property.1
-  · rfl
-  · exact absurd (hEq.symm ▸ hforb n m hgt) (seq m).property.1
+  obtain ⟨p, hp0, hinj, -, hadj⟩ := exists_ray_of_forall_exists_adj
+    (P := fun F v ↦ {u | TauCeti.ReachableAvoiding G.AdjHom F v u}.Infinite)
+    (fun _ v ↦ exists_adj_infinite_reachableAvoiding (hlf v)) (Set.notMem_empty a) h0
+  exact ⟨p, hp0, hinj, hadj⟩
 
 /-- In a locally finite simple graph `G`, if every ray starting at `a` crosses a set of edges
 `cut`, then only finitely many vertices are reachable from `a` after deleting `cut`. -/

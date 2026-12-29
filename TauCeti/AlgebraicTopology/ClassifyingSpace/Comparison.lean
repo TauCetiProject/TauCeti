@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.CWComplex
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
-public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.HomotopyEquiv
+public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
 
 /-!
@@ -41,11 +41,9 @@ from the cellular to the simplicial model, inducing `e` under the identification
 `TauCeti.classifyingSpaceFundamentalGroupMulEquiv` of both fundamental groups. Every group has a
 presentation, for instance the tautological one, so this applies to every group.
 
-Semilocal simple connectivity is a homotopy invariant
-(`ContinuousMap.HomotopyEquiv.semilocallySimplyConnectedSpace`), and Milnor's classifying space has
-it, so the cellular classifying space is semilocally simply connected as well
-(`TauCeti.instSemilocallySimplyConnectedSpaceCellularClassifyingSpace`). Being a Hausdorff CW
-complex, it is also locally path-connected. So the existence theorem for the cellular model,
+Being a Hausdorff CW complex, the cellular classifying space is locally path-connected and
+semilocally simply connected (`TauCeti.instSemilocallySimplyConnectedSpaceOfCWComplexUniv`). So the
+existence theorem for the cellular model,
 `TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`, carries the standing
 hypotheses of covering-space theory exactly as the existence theorem for Milnor's model,
 `TauCeti.exists_isEilenbergMacLaneSpaceOne`, does.
@@ -71,8 +69,6 @@ hypotheses of covering-space theory exactly as the existence theorem for Milnor'
   under the identifications of both fundamental groups with `G`.
 * `TauCeti.homotopicRel_cellularHomotopyEquivClassifyingSpace_toFun`: the comparison of the two
   models is determined by `e` up to homotopy relative to the base point.
-* `TauCeti.instSemilocallySimplyConnectedSpaceCellularClassifyingSpace`: the cellular classifying
-  space is semilocally simply connected.
 * `TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`: every group `G` has a
   presentation whose cellular classifying space is a `K(G, 1)`, locally path-connected and
   semilocally simply connected.
@@ -266,13 +262,6 @@ theorem exists_path_map_cellularHomotopyEquivClassifyingSpace_invFun :
   exact ⟨γ, fun a ↦ by
     rw [hγ, MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply, MulEquiv.symm_trans_apply,
       MulEquiv.symm_symm]⟩
-
-/-- **The cellular classifying space is semilocally simply connected.** It is homotopy equivalent
-to Milnor's classifying space of its fundamental group, which is semilocally simply connected, and
-semilocal simple connectivity is a homotopy invariant. -/
-instance instSemilocallySimplyConnectedSpaceCellularClassifyingSpace :
-    SemilocallySimplyConnectedSpace (cellularClassifyingSpace R) :=
-  (cellularHomotopyEquivClassifyingSpace R (MulEquiv.refl _)).semilocallySimplyConnectedSpace
 
 end ClassifyingSpace
 

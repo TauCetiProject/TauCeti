@@ -210,6 +210,23 @@ theorem isIso_twistedHomologyMap (hf : f.IsWeakHomotopyEquivalence)
   have := hf.quasiIso_twistedChainComplexMap L
   inferInstance
 
+/-- Precomposing with a weak homotopy equivalence `f` does not change whether a map `g` induces an
+isomorphism on homology with coefficients in `L`. -/
+theorem isIso_twistedHomologyMap_comp_left_iff {X Y Z : TopCat.{v}} {f : X ⟶ Y}
+    (hf : f.hom.IsWeakHomotopyEquivalence) (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, v, v} R Z)
+    (n : ℕ) : IsIso (twistedHomologyMap (f ≫ g) L n) ↔ IsIso (twistedHomologyMap g L n) := by
+  have : IsIso (twistedHomologyMap f ((pullback g.hom).obj L) n) := hf.isIso_twistedHomologyMap _ n
+  rw [twistedHomologyMap_comp, isIso_comp_left_iff, isIso_comp_left_iff]
+
+/-- Postcomposing with a weak homotopy equivalence `g` does not change whether a map `f` induces an
+isomorphism on homology with local coefficients, when the system `L` is pulled back along `g`. -/
+theorem isIso_twistedHomologyMap_comp_right_iff {X Y Z : TopCat.{v}} (f : X ⟶ Y) {g : Y ⟶ Z}
+    (hg : g.hom.IsWeakHomotopyEquivalence) (L : LocalCoefficientSystem.{u, v, v} R Z) (n : ℕ) :
+    IsIso (twistedHomologyMap (f ≫ g) L n) ↔
+      IsIso (twistedHomologyMap f ((pullback g.hom).obj L) n) := by
+  have : IsIso (twistedHomologyMap g L n) := hg.isIso_twistedHomologyMap _ n
+  rw [twistedHomologyMap_comp, isIso_comp_left_iff, isIso_comp_right_iff]
+
 /-- **An inclusion of subspaces which is a weak homotopy equivalence induces a quasi-isomorphism
 of singular chains with local coefficients**: if `A ⊆ B ⊆ Z` and the inclusion of `A` in `B` is a
 weak homotopy equivalence, then for every local coefficient system `L` on `Z` the map of twisted

@@ -130,6 +130,21 @@ theorem range_toAlgHom_eq_holomorphyRing_compl [IsIntegrallyClosed (CoordinateRi
       holomorphyRing {P}ᶜ := by
   rw [range_toAlgHom_eq_holomorphyRing, setOf_restrict_ne_infty_eq_compl hc hP]
 
+/-- For coprime degrees the only place where an affine function can have a pole
+is the place above infinity. -/
+theorem setOf_exists_notMem_integers_eq_singleton (hc : n.Coprime f.natDegree)
+    {P : Place K (FractionRing (CoordinateRing K n f))}
+    (hP : P.restrict K (RatFunc K) = Place.infty K) :
+    {Q : Place K (FractionRing (CoordinateRing K n f)) |
+      ∃ r : CoordinateRing K n f,
+        algebraMap (CoordinateRing K n f) (FractionRing (CoordinateRing K n f)) r ∉ Q.integers} =
+      {P} := by
+  rw [← compl_compl ({P} : Set (Place K (FractionRing (CoordinateRing K n f)))),
+    ← setOf_restrict_ne_infty_eq_compl hc hP]
+  ext Q
+  simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, ← forall_algebraMap_mem_integers_iff,
+    not_forall]
+
 end Domain
 
 section Dedekind
