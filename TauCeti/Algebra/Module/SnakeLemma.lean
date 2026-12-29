@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.SnakeLemma
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.LinearMap.Range
+public import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -276,36 +277,14 @@ variable {V' W' : Type*} [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Modu
   (h : p ≤ q.comap f) (h' : p' ≤ q'.comap f') (hu : p ≤ p'.comap u) (hv : q ≤ q'.comap v)
   (hf : v ∘ₗ f = f' ∘ₗ u)
 
-include hv hf in
-/-- In a commuting square `v ∘ f = f' ∘ u` of maps of pairs, the map `V ⧸ p → V' ⧸ p'` induced by
-`u` carries `ker (V ⧸ p → W ⧸ q)` into `ker (V' ⧸ p' → W' ⧸ q')`. -/
-theorem mapQ_mem_ker_mapQ {y : V ⧸ p} (hy : y ∈ ker (p.mapQ q f h)) :
-    p.mapQ p' u hu y ∈ ker (p'.mapQ q' f' h') :=
-  map_mem_ker_of_comp_eq (d := p.mapQ q f h) _ (f' := q.mapQ q' v hv)
-    (by ext x; simpa using congrArg Quotient.mk (LinearMap.congr_fun hf x)) hy
-
-include hf in
-/-- A commuting square `v ∘ f = f' ∘ u` of maps of pairs restricts to a commuting square of the maps
-between `p`, `q`, `p'` and `q'`. -/
-theorem restrict_comp_restrict_of_comp_eq :
-    v.restrict hv ∘ₗ f.restrict h = f'.restrict h' ∘ₗ u.restrict hu := by
-  ext x; simpa using LinearMap.congr_fun hf x
-
-include hu hf in
-/-- In a commuting square `v ∘ f = f' ∘ u` of maps of pairs, the map `q → q'` induced by `v` carries
-`f(p)` into `f'(p')`. -/
-theorem range_restrict_le_comap_range_restrict :
-    range (f.restrict h) ≤ (range (f'.restrict h')).comap (v.restrict hv) :=
-  range_le_comap_range_of_comp_eq (restrict_comp_restrict_of_comp_eq h h' hu hv hf)
-
 /-- **Naturality of the connecting map of a map of pairs.** Let `v ∘ f = f' ∘ u`, where `u` carries
 `p` into `p'` and `v` carries `q` into `q'`. Then the connecting maps of `f` and `f'` commute with
 the maps that `u` and `v` induce on the kernels and on the cokernels. -/
 theorem mapQConnecting_comp_restrict_mapQ :
     mapQConnecting h' ∘ₗ (p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h))
-        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ h h' hu hv hf) =
+        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf) =
       (range (f.restrict h)).mapQ (range (f'.restrict h')) (v.restrict hv)
-        (range_restrict_le_comap_range_restrict h h' hu hv hf) ∘ₗ mapQConnecting h := by
+        (range_restrict_le_comap_range_restrict_of_comp_eq h h' hu hv hf) ∘ₗ mapQConnecting h := by
   refine LinearMap.ext fun ⟨y, hy⟩ ↦ ?_
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ y
   rw [LinearMap.comp_apply, LinearMap.comp_apply, mapQConnecting_mk, mapQ_apply]
@@ -320,9 +299,9 @@ from `ker (V ⧸ p → W ⧸ q)` exactly when its image under the connecting map
 theorem mem_range_restrict_mapQ_iff (hv_inj : Injective v)
     (hreg : ∀ x, f' x ∈ q.map v → x ∈ range u) {y : ker (p'.mapQ q' f' h')} :
     y ∈ range ((p.mapQ p' u hu).restrict (p := ker (p.mapQ q f h))
-        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ h h' hu hv hf)) ↔
+        (q := ker (p'.mapQ q' f' h')) (fun _ ↦ mapQ_mem_ker_mapQ_of_comp_eq h h' hu hv hf)) ↔
       mapQConnecting h' y ∈ range ((range (f.restrict h)).mapQ (range (f'.restrict h'))
-        (v.restrict hv) (range_restrict_le_comap_range_restrict h h' hu hv hf)) := by
+        (v.restrict hv) (range_restrict_le_comap_range_restrict_of_comp_eq h h' hu hv hf)) := by
   constructor
   · rintro ⟨y, rfl⟩
     exact ⟨mapQConnecting h y, by

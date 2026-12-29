@@ -308,6 +308,8 @@ theorem regularOperIsomonodromyEquivalence_functor_obj_snd
 
 /-- The isomorphism over the punctured disc attached to `(q, q', g)` is the one whose extension to
 the disc has the value `g` at `t = 0`. -/
+-- `simp` uses this lemma here, not `regularOperIsomonodromyEquivalence_functor`: it cannot replace
+-- the functor in the left side, because the type of the isomorphism depends on it.
 @[simp]
 theorem puncturedHomEquiv_regularOperIsomonodromyEquivalence_functor_obj_iso_hom [Algebra ℚ S]
     (x : Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S))) :

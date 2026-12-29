@@ -363,8 +363,9 @@ local notation "𝔫[" E "]" => Submodule.restrictScalars R (LieSubalgebra.toSub
     (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
 
 /-! As above, the constructions and proofs below that quote the general statements about maps of
-pairs from `TauCeti.Algebra.Module.SnakeLemma` unfold the definitions of this file: those statements
-are about the induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name.
+pairs from `TauCeti.LinearAlgebra.LinearMap.RegularRestriction` and
+`TauCeti.Algebra.Module.SnakeLemma` unfold the definitions of this file: those statements are about
+the induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name.
 The square is always `mapValue φ ∘ ∇_ad = ∇_ad ∘ mapValue φ`. -/
 
 /-- **Base change of algebroid fibres** along an algebra map `φ : B → C` intertwining the
@@ -374,8 +375,8 @@ noncomputable def HasOperSymbol.algebroidMap (h : HasOperSymbol e A ψ) :
       LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd) :=
   ((𝔫[B]).mapQ 𝔫[C] (Derivation.mapValue φ) fun _ ↦
     HopfIdeal.mapValue_mem_lieSubalgebra _ φ).restrict fun _ ↦
-      Submodule.mapQ_mem_ker_mapQ _ _ _ (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
-        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
+      Submodule.mapQ_mem_ker_mapQ_of_comp_eq _ _ _
+        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
 
 /-- Base change sends the class of `x` to the class of `φ ∘ x`. -/
 @[simp]
@@ -441,7 +442,7 @@ noncomputable def HasOperSymbol.deformationMap (h : HasOperSymbol e A ψ) :
     ((Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
       fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
         (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) <|
-      Submodule.range_restrict_le_comap_range_restrict _ _
+      LinearMap.range_restrict_le_comap_range_restrict_of_comp_eq _ _
         (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
         (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
 
@@ -517,7 +518,7 @@ theorem HasOperSymbol.deformationMap_injective (h : HasOperSymbol e A ψ)
       D'.adConnection (Derivation.mapValue φ A) x ∈ LinearMap.range (Derivation.mapValue φ) →
         x ∈ LinearMap.range (Derivation.mapValue φ)) :
     Function.Injective (h.deformationMap D hodd φ hφ) := by
-  refine LinearMap.injective_mapQ_of_regular (Submodule.restrict_comp_restrict_of_comp_eq _ _
+  refine LinearMap.injective_mapQ_of_regular (LinearMap.restrict_comp_restrict_of_comp_eq _ _
       (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
       (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)))
     (LinearMap.injective_restrict (mapValue_injective hinj) _) ?_
