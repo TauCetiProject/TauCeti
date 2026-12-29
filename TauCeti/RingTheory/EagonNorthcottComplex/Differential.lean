@@ -19,14 +19,14 @@ import TauCeti.RingTheory.KoszulComplex.Basic
 For a linear map `φ : F → G` of modules over a commutative ring `A` and a natural number `n`, this
 file constructs the terms and the differentials of the Eagon–Northcott complex
 `⋯ → ⋀ⁿ⁺¹F ⊗ (Sym¹G)^∨ ⊗ (⋀ⁿG)^∨ → ⋀ⁿF ⊗ (Sym⁰G)^∨ ⊗ (⋀ⁿG)^∨ → A`
-as linear maps. The last differential is given by `⋀ⁿφ`. The others split one vector off a wedge,
-apply `φ` to it, and let the result act on the linear forms on `SymⁱG` by `(g l)(s) = l(g s)`.
-For finite projective `G` the duals `(SymⁱG)^∨` are the divided powers of `G^∨`. In general they
-can't be replaced by the symmetric powers `Symⁱ(G^∨)`.
+as linear maps. The first differential, the map to `A`, is given by `⋀ⁿφ`. The others split one
+vector off a wedge, apply `φ` to it, and let the result act on the linear forms on `SymⁱG` by
+`(g l)(s) = l(g s)`. For finite projective `G` the duals `(SymⁱG)^∨` are the divided powers of
+`G^∨`. In general they can't be replaced by the symmetric powers `Symⁱ(G^∨)`.
 
 Two consecutive differentials compose to zero because contractions of a wedge anticommute, while
-the elements of `G` act on linear forms in any order. At the last step the composite factors
-through `⋀ⁿ⁺¹φ`, so there one needs `⋀ⁿ⁺¹G = 0`.
+the elements of `G` act on linear forms in any order. The composite of the first two differentials
+factors through `⋀ⁿ⁺¹φ`, so there one needs `⋀ⁿ⁺¹G = 0`.
 
 ## Main definitions
 
@@ -34,7 +34,8 @@ through `⋀ⁿ⁺¹φ`, so there one needs `⋀ⁿ⁺¹G = 0`.
   `⋀ᵏ⁺¹F ⊗ (Symⁱ⁺¹G)^∨ → ⋀ᵏF ⊗ (SymⁱG)^∨`.
 * `TauCeti.EagonNorthcottTerm A F G n i`: the term `⋀ⁿ⁺ⁱF ⊗ (SymⁱG)^∨ ⊗ (⋀ⁿG)^∨`.
 * `LinearMap.eagonNorthcottTermDifferential φ n i`: the differential between two such terms.
-* `LinearMap.eagonNorthcottFirstDifferential φ n`: the last map of the complex, to `A`.
+* `LinearMap.eagonNorthcottFirstDifferential φ n`: the first differential, from the term of index
+  `1` to `A`.
 
 ## Main results
 
@@ -44,7 +45,7 @@ through `⋀ⁿ⁺¹φ`, so there one needs `⋀ⁿ⁺¹G = 0`.
 * `LinearMap.eagonNorthcottTermDifferential_comp_eagonNorthcottTerm_map` and
   `LinearMap.eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map`: naturality in `F` and
   `G`.
-* `LinearMap.range_eagonNorthcottFirstDifferential`: for projective `G`, the image of the last
+* `LinearMap.range_eagonNorthcottFirstDifferential`: for projective `G`, the image of the first
   differential is the ideal of `n × n` minors of `φ`.
 
 ## References
@@ -206,14 +207,15 @@ theorem eagonNorthcottTermDifferential_comp_self (i : ℕ) :
     (congrArg _ (φ.exteriorSymmetricDualDifferential_comp_self (n + i) i)).trans
       (LinearMap.rTensor_zero _)
 
-/-- The last map `⋀ⁿF ⊗ (Sym⁰G)^∨ ⊗ (⋀ⁿG)^∨ → A` of the Eagon–Northcott complex. It sends
-`x ⊗ l ⊗ μ` to `l(1) μ(⋀ⁿφ(x))`, where `1` is the empty product in `Sym⁰G`. -/
+/-- The first differential `⋀ⁿF ⊗ (Sym⁰G)^∨ ⊗ (⋀ⁿG)^∨ → A` of the Eagon–Northcott complex, from the
+term of index `1` to the term of index `0`. It sends `x ⊗ l ⊗ μ` to `l(1) μ(⋀ⁿφ(x))`, where `1` is
+the empty product in `Sym⁰G`. -/
 def eagonNorthcottFirstDifferential : TauCeti.EagonNorthcottTerm A F G n 0 →ₗ[A] A :=
   TensorProduct.lift ((LinearMap.lcomp A A (exteriorPower.map n φ)).flip ∘ₗ
     (TensorProduct.rid A _).toLinearMap ∘ₗ
       (Dual.eval A _ (⨂ₛ[A] j : Fin 0, (j.elim0 : G))).lTensor (⋀[A]^n F))
 
-/-- The value of the last map on `x ⊗ l ⊗ μ` is `l(1) μ(⋀ⁿφ(x))`. -/
+/-- The value of the first differential on `x ⊗ l ⊗ μ` is `l(1) μ(⋀ⁿφ(x))`. -/
 @[simp]
 theorem eagonNorthcottFirstDifferential_tmul (x : ⋀[A]^n F) (l : Dual A (Sym[A]^0G))
     (μ : Dual A (⋀[A]^n G)) :
@@ -221,8 +223,8 @@ theorem eagonNorthcottFirstDifferential_tmul (x : ⋀[A]^n F) (l : Dual A (Sym[A
       l (⨂ₛ[A] j : Fin 0, (j.elim0 : G)) * μ (exteriorPower.map n φ x) := by
   simp [eagonNorthcottFirstDifferential]
 
-/-- For every `φ`, the composite of the last two maps factors through `⋀ⁿ⁺¹φ`: it contracts
-`⋀ⁿ⁺¹φ(x)` with the linear form on `G` given by `l` and evaluates `μ` at the result. -/
+/-- For every `φ`, the composite of the first two differentials factors through `⋀ⁿ⁺¹φ`: it
+contracts `⋀ⁿ⁺¹φ(x)` with the linear form on `G` given by `l` and evaluates `μ` at the result. -/
 private theorem eagonNorthcottFirstDifferential_eagonNorthcottTermDifferential_tmul
     (x : ⋀[A]^(n + 1) F) (l : Dual A (Sym[A]^1G)) (μ : Dual A (⋀[A]^n G)) :
     φ.eagonNorthcottFirstDifferential n
@@ -242,7 +244,7 @@ private theorem eagonNorthcottFirstDifferential_eagonNorthcottTermDifferential_t
   simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply] using
     LinearMap.congr_fun h x
 
-/-- The last two maps of the Eagon–Northcott complex compose to zero if `⋀ⁿ⁺¹G = 0`. -/
+/-- The first two differentials of the Eagon–Northcott complex compose to zero if `⋀ⁿ⁺¹G = 0`. -/
 @[simp]
 theorem eagonNorthcottFirstDifferential_comp_eagonNorthcottTermDifferential
     [Subsingleton (⋀[A]^(n + 1) G)] :
@@ -262,7 +264,7 @@ theorem eagonNorthcottTermDifferential_comp_eagonNorthcottTerm_map (h : g ∘ₗ
   TensorProduct.ext' fun z μ ↦ congrArg (· ⊗ₜ[A] (μ ∘ₗ exteriorPower.map n g))
     (LinearMap.congr_fun (exteriorSymmetricDualDifferential_comp_map (n + i) i h) z)
 
-/-- The last map is natural with respect to pairs `f : F → F'` and `g : G' → G` with
+/-- The first differential is natural with respect to pairs `f : F → F'` and `g : G' → G` with
 `g ∘ φ' ∘ f = φ`. -/
 theorem eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map (h : g ∘ₗ φ' ∘ₗ f = φ) :
     φ'.eagonNorthcottFirstDifferential n ∘ₗ TauCeti.EagonNorthcottTerm.map f g n 0 =
@@ -279,8 +281,8 @@ theorem eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map (h : g ∘�
     LinearMap.dualMap_apply, h₀]
   simp only [LinearMap.comp_apply, exteriorPower.map_comp, Nat.add_zero]
 
-/-- For a pair `f : F → F'` and `g : G' → G` with `g ∘ φ' ∘ f = φ`, the image of the last map of `φ`
-lies in that of `φ'`. -/
+/-- For a pair `f : F → F'` and `g : G' → G` with `g ∘ φ' ∘ f = φ`, the image of the first
+differential of `φ` lies in that of `φ'`. -/
 theorem range_eagonNorthcottFirstDifferential_le (h : g ∘ₗ φ' ∘ₗ f = φ) :
     LinearMap.range (φ.eagonNorthcottFirstDifferential n) ≤
       LinearMap.range (φ'.eagonNorthcottFirstDifferential n) := by
@@ -289,8 +291,8 @@ theorem range_eagonNorthcottFirstDifferential_le (h : g ∘ₗ φ' ∘ₗ f = φ
 
 variable (φ)
 
-/-- The image of the last map is the ideal generated by the values of the linear forms on `⋀ⁿG` at
-the elements of the image of `⋀ⁿφ`. -/
+/-- The image of the first differential is the ideal generated by the values of the linear forms
+on `⋀ⁿG` at the elements of the image of `⋀ⁿφ`. -/
 theorem range_eagonNorthcottFirstDifferential_eq_span :
     LinearMap.range (φ.eagonNorthcottFirstDifferential n) =
       Ideal.span
@@ -311,8 +313,8 @@ theorem range_eagonNorthcottFirstDifferential_eq_span :
       (MultilinearMap.constOfIsEmpty (RingHom.id A) (fun _ ↦ G) (1 : A)) fun e ↦ by ext; simp
     exact ⟨(x ⊗ₜ l) ⊗ₜ μ, by simp [l]⟩
 
-/-- For projective `G`, the image of the last map is the ideal of `n × n` minors of `φ`. No
-finiteness of `G` is needed. -/
+/-- For projective `G`, the image of the first differential is the ideal of `n × n` minors of `φ`.
+No finiteness of `G` is needed. -/
 theorem range_eagonNorthcottFirstDifferential [Projective A G] :
     LinearMap.range (φ.eagonNorthcottFirstDifferential n) = (LinearMap.range φ).minorsIdeal n := by
   rw [range_eagonNorthcottFirstDifferential_eq_span]

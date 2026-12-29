@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.EagonNorthcottComplex.Differential
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.ModuleCat
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 
 /-!
@@ -20,24 +20,24 @@ Let `φ : F → G` be a linear map of modules over a commutative ring `A`, and l
 number with `⋀ⁿ⁺¹G = 0`, for example the rank of `G` if `G` is finite projective. The
 **Eagon–Northcott complex** of `φ` is the chain complex
 `⋯ → ⋀ⁿ⁺¹F ⊗ (Sym¹G)^∨ ⊗ (⋀ⁿG)^∨ → ⋀ⁿF ⊗ (Sym⁰G)^∨ ⊗ (⋀ⁿG)^∨ → A`
-whose last differential is given by `⋀ⁿφ`. The other differentials split one vector off a wedge and
-apply `φ` to it. The zeroth homology is the quotient of `A` by the image of the last differential.
-If `G` is projective, this image is the ideal of `n × n` minors of `φ`. The complex is the
-candidate for a resolution of the quotient by the ideal of maximal minors. For `n = 1` and `G = A`
-its terms are isomorphic to those of the Koszul complex of `φ`.
+whose first differential, the map to `A`, is given by `⋀ⁿφ`. The other differentials split one
+vector off a wedge and apply `φ` to it. The zeroth homology is the quotient of `A` by the image of
+the first differential. If `G` is projective, this image is the ideal of `n × n` minors of `φ`. The
+complex is the candidate for a resolution of the quotient by the ideal of maximal minors. For
+`n = 1` and `G = A` its terms are isomorphic to those of the Koszul complex of `φ`.
 
 No condition of projectivity or rank is needed for the construction, only `⋀ⁿ⁺¹G = 0`.
 
 ## Main definitions
 
 * `LinearMap.eagonNorthcottComplex φ n`: the Eagon–Northcott complex, with terms
-  `LinearMap.eagonNorthcottX` and differentials `LinearMap.eagonNorthcottD`.
+  `TauCeti.eagonNorthcottX` and differentials `LinearMap.eagonNorthcottD`.
 * `LinearMap.eagonNorthcottComplex.map`: the chain map given by `f : F → F'` and `g : G' → G` with
   `g ∘ φ' ∘ f = φ`. It is functorial. For `g = id` it is naturality in `F`.
 * `LinearMap.eagonNorthcottComplex.mapIso`: the isomorphism given by linear equivalences of the
   sources and of the targets.
 * `LinearMap.eagonNorthcottComplex.homologyZeroEquiv`: the zeroth homology is the quotient of `A`
-  by the image of the last differential.
+  by the image of the first differential.
 * `LinearMap.eagonNorthcottComplex.homologyZeroEquivMinorsIdeal`: for projective `G`, the zeroth
   homology is the quotient of `A` by the ideal of `n × n` minors of `φ`.
 
@@ -71,18 +71,22 @@ universe u
 open CategoryTheory Module TauCeti
 open scoped TensorProduct
 
+namespace TauCeti
+
+/-- The terms of the Eagon–Northcott complex: the ring `A` in index `0`, and
+`⋀ⁿ⁺ⁱF ⊗ (SymⁱG)^∨ ⊗ (⋀ⁿG)^∨` in index `i + 1`. -/
+@[expose] def eagonNorthcottX (A F G : Type u) [CommRing A] [AddCommGroup F] [Module A F]
+    [AddCommGroup G] [Module A G] (n : ℕ) : ℕ → ModuleCat.{u} A
+  | 0 => .of A A
+  | i + 1 => .of A (EagonNorthcottTerm A F G n i)
+
+end TauCeti
+
 namespace LinearMap
 
 variable {A : Type u} [CommRing A] {F G F' G' F'' G'' : Type u} [AddCommGroup F] [Module A F]
   [AddCommGroup G] [Module A G] [AddCommGroup F'] [Module A F'] [AddCommGroup G'] [Module A G']
   [AddCommGroup F''] [Module A F''] [AddCommGroup G''] [Module A G'']
-
-variable (A F G) in
-/-- The terms of the Eagon–Northcott complex: the ring `A` in index `0`, and
-`⋀ⁿ⁺ⁱF ⊗ (SymⁱG)^∨ ⊗ (⋀ⁿG)^∨` in index `i + 1`. -/
-@[expose] def eagonNorthcottX (n : ℕ) : ℕ → ModuleCat.{u} A
-  | 0 => .of A A
-  | i + 1 => .of A (EagonNorthcottTerm A F G n i)
 
 /-- The differentials of the Eagon–Northcott complex, as morphisms of modules. -/
 def eagonNorthcottD (φ : F →ₗ[A] G) (n : ℕ) :
@@ -109,8 +113,8 @@ theorem eagonNorthcottD_comp_eagonNorthcottD (φ : F →ₗ[A] G) (n : ℕ)
   | i + 1 => ModuleCat.hom_ext (φ.eagonNorthcottTermDifferential_comp_self n i)
 
 /-- The **Eagon–Northcott complex** of a linear map `φ : F → G` with `⋀ⁿ⁺¹G = 0`. The term of index
-`0` is `A`, the term of index `i + 1` is `⋀ⁿ⁺ⁱF ⊗ (SymⁱG)^∨ ⊗ (⋀ⁿG)^∨`, and the last differential is
-given by `⋀ⁿφ`.
+`0` is `A`, the term of index `i + 1` is `⋀ⁿ⁺ⁱF ⊗ (SymⁱG)^∨ ⊗ (⋀ⁿG)^∨`, and the first differential
+is given by `⋀ⁿφ`.
 
 The body is exposed so that the terms are definitionally the modules above. -/
 @[expose] def eagonNorthcottComplex (φ : F →ₗ[A] G) (n : ℕ) [Subsingleton (⋀[A]^(n + 1) G)] :
@@ -264,25 +268,13 @@ private theorem range_d_one_zero :
   congr(LinearMap.range ($(d_succ φ n 0)).hom)
 
 /-- The zeroth homology of the Eagon–Northcott complex is the quotient of `A` by the image of the
-last differential; see `homologyZeroEquiv_homologyπ`. -/
+first differential; see `homologyZeroEquiv_homologyπ`. -/
 def homologyZeroEquiv :
     (φ.eagonNorthcottComplex n).homology 0 ≃ₗ[A]
       A ⧸ LinearMap.range (φ.eagonNorthcottFirstDifferential n) :=
   ((φ.eagonNorthcottComplex n).homologyZeroIsoCokernel ≪≫
     ModuleCat.cokernelIsoRangeQuotient _).toLinearEquiv ≪≫ₗ
       Submodule.quotEquivOfEq _ _ (range_d_one_zero φ n)
-
-/-- For any chain complex of modules, the isomorphism of the zeroth homology with the quotient by
-the image of the first differential sends the class of a cycle to its class. -/
-private theorem cokernelIsoRangeQuotient_homologyπ (K : ChainComplex (ModuleCat.{u} A) ℕ)
-    (z : K.cycles 0) :
-    (K.homologyZeroIsoCokernel ≪≫ ModuleCat.cokernelIsoRangeQuotient (K.d 1 0)).toLinearEquiv
-        (K.homologyπ 0 z) =
-      Submodule.Quotient.mk (p := LinearMap.range (K.d 1 0).hom) (K.iCycles 0 z) := by
-  rw [Iso.toLinearEquiv_apply, ← ModuleCat.comp_apply, Iso.trans_hom,
-    ChainComplex.homologyπ_comp_homologyZeroIsoCokernel_hom_assoc,
-    ModuleCat.cokernel_π_cokernelIsoRangeQuotient_hom, ModuleCat.comp_apply, ModuleCat.ofHom_apply,
-    Submodule.mkQ_apply]
 
 /-- `homologyZeroEquiv` sends the class of a cycle to the class of the corresponding scalar. -/
 @[simp]
@@ -291,10 +283,12 @@ theorem homologyZeroEquiv_homologyπ (z : (φ.eagonNorthcottComplex n).cycles 0)
       Ideal.Quotient.mk (LinearMap.range (φ.eagonNorthcottFirstDifferential n))
         ((φ.eagonNorthcottComplex n).iCycles 0 z) := by
   -- The term of index `0` is `A` by definition, so both quotients are quotients of `A`, and
-  -- `Submodule.quotEquivOfEq` is the identity on representatives.
+  -- `Submodule.quotEquivOfEq` is the identity on representatives. The composite isomorphism in
+  -- `homologyZeroEquiv` is applied one factor at a time, which also holds by definition.
   rw [homologyZeroEquiv]
   exact (LinearEquiv.trans_apply _).trans <|
-    (congrArg _ (cokernelIsoRangeQuotient_homologyπ (φ.eagonNorthcottComplex n) z)).trans <|
+    (congrArg _ (ChainComplex.cokernelIsoRangeQuotient_homologyZeroIsoCokernel_homologyπ
+      (φ.eagonNorthcottComplex n) z)).trans <|
       Submodule.quotEquivOfEq_mk _ _ (range_d_one_zero φ n) _
 
 /-- The chain map given by a pair `(f, g)` induces the quotient map on zeroth homology. -/
