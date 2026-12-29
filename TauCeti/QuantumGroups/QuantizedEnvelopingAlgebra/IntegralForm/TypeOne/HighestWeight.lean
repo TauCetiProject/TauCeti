@@ -107,11 +107,7 @@ theorem IsHighestWeightVector.smul_mem_of_dividedF_smul_mem {w : X → Submodule
     · rw [List.concat_eq_append, dividedEWord_append, dividedEWord_cons, dividedEWord_nil, mul_one,
         mul_smul, ← p.2.natPred_add_one, hm.dividedE_succ_smul, smul_zero]
       exact zero_mem _
-  induction wF with
-  | nil => rwa [dividedFWord_nil, one_smul]
-  | cons p wF ih =>
-    rw [dividedFWord_cons, mul_smul, ← p.2.natPred_add_one]
-    exact hF _ _ _ ih
+  exact dividedFWord_smul_mem hF hE wF
 
 variable [DecidableEq X] {G : InternalGrading k M X}
 
