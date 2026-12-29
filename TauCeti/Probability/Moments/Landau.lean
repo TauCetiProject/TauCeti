@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -166,33 +167,50 @@ theorem eqOn_mgf_of_analyticOnNhd (hI : IsPreconnected I) (hF : AnalyticOnNhd �
 
 variable {w g : Ω → ℝ} {a b s : ℝ}
 
-private theorem ae_toReal_smul_exp_eq (hw0 : 0 ≤ᵐ[μ] w) (hg : ∀ᵐ x ∂μ, 0 < g x) (s : ℝ) :
-    (fun x ↦ (ENNReal.ofReal (w x)).toReal • Real.exp (s * Real.log (g x))) =ᵐ[μ]
-      fun x ↦ w x * g x ^ s := by
-  filter_upwards [hw0, hg] with x hwx hgx
-  rw [ENNReal.toReal_ofReal hwx, smul_eq_mul, Real.rpow_def_of_pos hgx, mul_comm s]
+private theorem ae_smul_exp_mul_log_eq (hg : ∀ᵐ x ∂μ, 0 < g x) (w : Ω → ℝ) (s : ℝ) :
+    (fun x ↦ w x • Real.exp (s * Real.log (g x))) =ᵐ[μ] fun x ↦ w x * g x ^ s := by
+  filter_upwards [hg] with x hx
+  rw [smul_eq_mul, Real.rpow_def_of_pos hx, mul_comm s]
+
+/-- Two of the functions `w * g ^ s` determine `w`, so `w` is almost everywhere
+measurable if they are. -/
+private theorem aemeasurable_of_integrable_mul_rpow (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b)
+    (hint : ∀ s ∈ Ioo a b, Integrable (fun x ↦ w x * g x ^ s) μ) : AEMeasurable w μ := by
+  obtain ⟨s, has, hsb⟩ := exists_between hab
+  obtain ⟨t, hst, htb⟩ := exists_between hsb
+  have hs := (hint s ⟨has, hsb⟩).aemeasurable
+  have ht := (hint t ⟨has.trans hst, htb⟩).aemeasurable
+  refine (hs.mul ((ht.div hs).pow_const (-s / (t - s)))).congr ?_
+  filter_upwards [hg] with x hx
+  rcases eq_or_ne (w x) 0 with hwx | hwx
+  · simp [hwx]
+  have hquot : w x * g x ^ t / (w x * g x ^ s) = g x ^ (t - s) := by
+    rw [mul_div_mul_left _ _ hwx, Real.rpow_sub hx]
+  have hpow : (g x ^ (t - s)) ^ (-s / (t - s)) = (g x ^ s)⁻¹ := by
+    rw [← Real.rpow_mul hx.le, mul_div_cancel₀ _ (sub_pos.2 hst).ne', Real.rpow_neg hx.le]
+  simp only [Pi.mul_apply, Pi.div_apply, hquot, hpow]
+  exact mul_inv_cancel_right₀ (Real.rpow_pos_of_pos hx s).ne' (w x)
 
 /-- **Landau's theorem** for a real-analytic continuation. Let `w ≥ 0` and `g > 0` almost
 everywhere, and suppose that `∫ w * g ^ s` converges to `F s` for `s` in a nonempty open interval
 `(a, b)`. If `F` is real-analytic on an interval `I` that contains `(a, b)`, then the integral
 converges to `F s` for every `s ∈ I`. -/
-theorem integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (hw : AEMeasurable w μ)
-    (hw0 : 0 ≤ᵐ[μ] w) (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b) (hI : IsPreconnected I)
-    (habI : Ioo a b ⊆ I) (hF : AnalyticOnNhd ℝ F I)
+theorem integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (hw0 : 0 ≤ᵐ[μ] w)
+    (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b) (hI : IsPreconnected I) (habI : Ioo a b ⊆ I)
+    (hF : AnalyticOnNhd ℝ F I)
     (hint : ∀ s ∈ Ioo a b, Integrable (fun x ↦ w x * g x ^ s) μ)
     (hFs : ∀ s ∈ Ioo a b, ∫ x, w x * g x ^ s ∂μ = F s) (hs : s ∈ I) :
     Integrable (fun x ↦ w x * g x ^ s) μ ∧ ∫ x, w x * g x ^ s ∂μ = F s := by
+  have hw : AEMeasurable w μ := aemeasurable_of_integrable_mul_rpow hg hab hint
   -- The integral is the moment-generating function of `log g` for the measure of density `w`.
   set ν := μ.withDensity fun x ↦ ENNReal.ofReal (w x)
   have hν (s : ℝ) : s ∈ integrableExpSet (fun x ↦ Real.log (g x)) ν ↔
       Integrable (fun x ↦ w x * g x ^ s) μ :=
-    (integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)).trans
-      (integrable_congr (ae_toReal_smul_exp_eq hw0 hg s))
+    (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hw hw0).trans
+      (integrable_congr (ae_smul_exp_mul_log_eq hg w s))
   have hmgf (s : ℝ) : mgf (fun x ↦ Real.log (g x)) ν s = ∫ x, w x * g x ^ s ∂μ :=
-    (integral_withDensity_eq_integral_toReal_smul₀ hw.ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _).trans
-      (integral_congr_ae (ae_toReal_smul_exp_eq hw0 hg s))
+    (TauCeti.MeasureTheory.integral_withDensity_ofReal hw hw0 _).trans
+      (integral_congr_ae (ae_smul_exp_mul_log_eq hg w s))
   obtain ⟨t₀, ht₀⟩ := nonempty_Ioo.2 hab
   have hint₀ : t₀ ∈ interior (integrableExpSet (fun x ↦ Real.log (g x)) ν) :=
     interior_maximal (fun s hs ↦ (hν s).2 (hint s hs)) isOpen_Ioo ht₀
@@ -209,14 +227,14 @@ and suppose that `∫ w * g ^ s` converges to `F s` for real `s` in a nonempty o
 `(a, b)`. If `F : ℂ → ℂ` is holomorphic near every point of a real interval `I` that contains
 `(a, b)`, for instance `I = [a', b)` with `a' < a`, then the integral converges to `F s` for every
 `s ∈ I`. -/
-theorem integrable_mul_rpow_and_integral_eq_of_analyticAt {F : ℂ → ℂ} (hw : AEMeasurable w μ)
-    (hw0 : 0 ≤ᵐ[μ] w) (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b) (hI : IsPreconnected I)
+theorem integrable_mul_rpow_and_integral_eq_of_analyticAt {F : ℂ → ℂ} (hw0 : 0 ≤ᵐ[μ] w)
+    (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b) (hI : IsPreconnected I)
     (habI : Ioo a b ⊆ I) (hF : ∀ s ∈ I, AnalyticAt ℂ F s)
     (hint : ∀ s ∈ Ioo a b, Integrable (fun x ↦ w x * g x ^ s) μ)
     (hFs : ∀ s ∈ Ioo a b, ((∫ x, w x * g x ^ s ∂μ : ℝ) : ℂ) = F s) (hs : s ∈ I) :
     Integrable (fun x ↦ w x * g x ^ s) μ ∧ ((∫ x, w x * g x ^ s ∂μ : ℝ) : ℂ) = F s := by
   -- Apply the real-analytic form to `Re F`; the function `Im F` vanishes on `I`.
-  have h := integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (F := fun s ↦ (F s).re) hw hw0 hg
+  have h := integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (F := fun s ↦ (F s).re) hw0 hg
     hab hI habI (fun s hs ↦ (hF s hs).re_ofReal) hint
     (fun s hs ↦ by rw [← hFs s hs, Complex.ofReal_re]) hs
   obtain ⟨t₀, ht₀⟩ := nonempty_Ioo.2 hab

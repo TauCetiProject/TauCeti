@@ -82,8 +82,8 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
 In terms of the exponential, `exp |Im z| / 4 ≤ ‖sin z‖` for `|Im z| ≥ log 2 / 2`
-(`Complex.exp_abs_im_div_four_le_norm_sin`), and `exp |Im z| / 2 ≤ ‖sin z‖` on the vertical lines
-where `cos (Re z) = 0` (`Complex.exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero`).
+(`Complex.exp_abs_im_div_four_le_norm_sin`), and `|sin (Re z)| exp |Im z| / 2 ≤ ‖sin z‖` for every
+`z` (`Complex.abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin`).
 Both norms are at most `Real.cosh z.im` (`Complex.norm_cos_le_cosh_im`,
 `Complex.norm_sin_le_cosh_im`).
 For real `b` and positive `a`, the supremum of `‖Complex.cos (b * z)‖` on `|Im z| < a` is
@@ -555,19 +555,24 @@ theorem abs_sin_re_mul_cosh_im_le_norm_sin (z : ℂ) :
       = |(sin z).re| := by rw [sin_re, abs_mul, abs_of_pos (Real.cosh_pos _)]
     _ ≤ ‖sin z‖ := abs_re_le_norm (sin z)
 
+/-- The norm of the complex sine is at least `|Real.sin z.re| * exp |Im z| / 2`. On the vertical
+lines `Re z ∈ π / 2 + π ℤ` the factor `|Real.sin z.re|` is `1`. -/
+theorem abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin (z : ℂ) :
+    |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
+  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
+    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
+    exact Real.exp_le_two_mul_cosh |z.im|
+  calc |Real.sin z.re| * Real.exp |z.im| / 2
+      = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
+    _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
+    _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+
 /-- Whenever `Real.sin z.re ≠ 0`, the reciprocal of `Complex.sin z` decays exponentially in
 `|z.im|`: `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)`. -/
 theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
     ‖(sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|) := by
   have hsin_pos : 0 < |Real.sin z.re| := abs_pos.mpr hz
-  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
-    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
-    exact Real.exp_le_two_mul_cosh |z.im|
-  have hge : |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ :=
-    calc |Real.sin z.re| * Real.exp |z.im| / 2
-        = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
-      _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
-      _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+  have hge := abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin z
   rw [norm_inv]
   refine ((inv_le_inv₀ (lt_of_lt_of_le (by positivity) hge) (by positivity)).mpr hge).trans_eq ?_
   rw [Real.exp_neg]
@@ -633,15 +638,6 @@ theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im
     rwa [Real.exp_add, Real.exp_log two_pos] at this
   rw [Real.abs_sinh, Real.sinh_eq]
   linarith
-
-/-- On the vertical lines `Re z ∈ π / 2 + π ℤ`, where `cos (Re z) = 0`, the norm of the complex sine
-is at least `exp |Im z| / 2`. -/
-theorem exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero {z : ℂ} (hz : Real.cos z.re = 0) :
-    Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
-  have hsin : |Real.sin z.re| = 1 := by simp [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hz]
-  have h : Real.cosh |z.im| ≤ ‖sin z‖ := by
-    simpa [hsin] using abs_sin_re_mul_cosh_im_le_norm_sin z
-  linarith [Real.exp_le_two_mul_cosh |z.im|]
 
 /-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
 theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by

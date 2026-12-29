@@ -73,7 +73,12 @@ private theorem norm_le_of_norm_sin_pi_mul_smul_le {v : E} {C t c : ℝ}
     · have hcos : Real.cos (π * z).re = 0 := by
         rw [re_ofReal_mul, hn]
         exact Real.cos_eq_zero_iff.2 ⟨n, by ring⟩
-      linarith [exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero hcos, Real.exp_pos |(π * z).im|]
+      have hsin : |Real.sin (π * z).re| = 1 := by
+        rw [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hcos]
+        simp
+      have h := abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin (π * z)
+      rw [hsin, one_mul] at h
+      linarith [Real.exp_pos |(π * z).im|]
   have hexp : Real.exp (t + c * |z.im|) =
       Real.exp (π * |z.im|) * Real.exp (t - (π - c) * |z.im|) := by
     rw [← Real.exp_add]
@@ -91,12 +96,14 @@ private theorem norm_le_of_norm_sin_pi_mul_smul_le {v : E} {C t c : ℝ}
 half-plane `n₀ - 1 / 2 < Re z`, for an integer `n₀`. If `‖f z‖ ≤ C exp (τ Re z + c |Im z|)` there,
 with `0 ≤ τ` and `c ≤ π`, then `‖h z‖` is at most a constant multiple of
 `exp (τ Re z - (π - c) |Im z|)` for `n₀ + 1 / 2 < Re z`. -/
-private theorem norm_le_of_eq_sin_pi_mul_smul {h : ℂ → E} {C τ c : ℝ} {n₀ : ℤ} (hC : 0 ≤ C)
-    (hτ : 0 ≤ τ) (hc : c ≤ π) (hh : DifferentiableOn ℂ h {z | n₀ - 1 / 2 < z.re})
+private theorem norm_le_of_eq_sin_pi_mul_smul {h : ℂ → E} {C τ c : ℝ} {n₀ : ℤ} (hτ : 0 ≤ τ)
+    (hc : c ≤ π) (hh : DifferentiableOn ℂ h {z | n₀ - 1 / 2 < z.re})
     (hfh : ∀ z ∈ {z : ℂ | n₀ - 1 / 2 < z.re}, f z = sin (π * z) • h z)
     (hf : ∀ z ∈ {z : ℂ | n₀ - 1 / 2 < z.re}, ‖f z‖ ≤ C * Real.exp (τ * z.re + c * |z.im|))
     (hz : n₀ + 1 / 2 < z.re) :
     ‖h z‖ ≤ 4 * C * Real.exp (τ + (π - c)) * Real.exp (τ * z.re - (π - c) * |z.im|) := by
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hf z (by rw [mem_ofPred_eq]; linarith))) (Real.exp_pos _)
   -- The bound away from the integers.
   have hfar (w : ℂ) (hw : n₀ - 1 / 2 < w.re) (hw' : 1 ≤ |w.im| ∨ ∃ n : ℤ, w.re = n + 1 / 2) :
       ‖h w‖ ≤ 4 * C * Real.exp (τ * w.re - (π - c) * |w.im|) :=
@@ -210,7 +217,7 @@ private theorem eq_zero_of_carlson_aux {f : ℂ → ℂ} {τ B C c : ℝ} (hc : 
   have hh0 : EqOn h 0 {w | n₀ + 1 / 2 < w.re} :=
     TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im (sub_pos.2 hc)
       (hh.mono (ofPred_subset_ofPred.2 fun w hw ↦ by linarith)) fun w hw ↦
-        norm_le_of_eq_sin_pi_mul_smul hM (abs_nonneg τ) hc.le hh hfh
+        norm_le_of_eq_sin_pi_mul_smul (abs_nonneg τ) hc.le hh hfh
           (fun w hw ↦ hbound w (hpos hw).le) hw
   -- Hence `f` vanishes far to the right, and so everywhere.
   have hf0 : EqOn f 0 {w | 0 < w.re} := by
