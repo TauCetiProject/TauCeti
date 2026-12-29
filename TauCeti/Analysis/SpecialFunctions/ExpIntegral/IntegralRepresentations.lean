@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.MeasureTheory.Integral.Asymptotics
+import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Integrals expressed through the exponential integrals
@@ -50,6 +52,11 @@ oscillatory case, it is the limit of the integrals over `[x, R]` as `R → ∞`.
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, §6.7(i), <https://dlmf.nist.gov/6.7>.
+
+The proofs of DLMF 6.7.7–6.7.8 follow that of DLMF 6.7.11,
+`TauCeti.integral_one_sub_cexp_neg_mul_cos_mul_div` in
+`TauCeti/Analysis/SpecialFunctions/ExpIntegral/SinCosIntegral/Integral.lean`: the trigonometric
+function is split into exponentials and the defining integrals of `Ein(a ± ib)` are recognised.
 -/
 
 public section
@@ -168,10 +175,8 @@ theorem integral_exp_neg_mul_div_add {a b : ℂ} {x : ℝ} (ha : 0 < a.re)
 `b ∈ slitPlane`. DLMF states it for `b > 0`. -/
 theorem integral_exp_neg_ofReal_mul_div_add {a : ℝ} (ha : 0 < a) {b : ℂ} (hb : b ∈ slitPlane) :
     ∫ t in Ioi (0 : ℝ), cexp (-(a * t)) / (t + b) = cexp (a * b) * expIntegralE 1 (a * b) := by
-  have h (t : ℝ) (ht : 0 ≤ t) : (a : ℂ) * (t + b) ∈ slitPlane := by
-    rw [mem_slitPlane_iff] at hb ⊢
-    simp only [re_ofReal_mul, im_ofReal_mul, add_re, add_im, ofReal_re, ofReal_im, zero_add]
-    exact hb.imp (fun hb ↦ by positivity) fun hb ↦ mul_ne_zero ha.ne' hb
+  have h (t : ℝ) (ht : 0 ≤ t) : (a : ℂ) * (t + b) ∈ slitPlane :=
+    ofReal_mul_mem_slitPlane ha (ofReal_add_mem_slitPlane hb ht)
   simpa using integral_exp_neg_mul_div_add (x := 0) (by simpa using ha) h
 
 /-- **DLMF 6.7.1**, second integral: `∫₀^∞ e^{iat}/(t + ib) dt = e^{ab} E₁(ab)` for `a > 0`, as the
@@ -315,6 +320,20 @@ private theorem neg_I_mul_mem_slitPlane (hx : |a.im| < x) (t : ℝ) (ht : x ≤ 
   exact ⟨mem_slitPlane_iff.2 (Or.inr (him₁ ▸ (by linarith : a.im - t < 0).ne)),
     mem_slitPlane_iff.2 (Or.inr (him₂ ▸ (by linarith : -a.im - t < 0).ne))⟩
 
+/-- `−i (ia) = a`. -/
+private theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
+  rw [mul_comm a, neg_mul, I_mul_I_mul, neg_neg]
+
+/-- `−i (y + ia) = a − iy`. -/
+private theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
+  rw [mul_add, neg_I_mul_mul_I]
+  ring
+
+/-- `−i (y − ia) = −a − iy`. -/
+private theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
+  rw [mul_sub, neg_I_mul_mul_I]
+  ring
+
 /-- **DLMF 6.7.3**: `∫ₓ^∞ e^{it}/(a² + t²) dt = (i/(2a)) (e^a E₁(a − ix) − e^{−a} E₁(−a − ix))`
 for `a ≠ 0` and `x > |Im a|`. DLMF states it for `a, x > 0`. The integral converges absolutely
 (`TauCeti.integrableOn_exp_neg_mul_div_sq_add_sq` at `c = −i`). -/
@@ -324,10 +343,8 @@ theorem integral_exp_mul_I_div_sq_add_sq (ha : a ≠ 0) (hx : |a.im| < x) :
         cexp (-a) * expIntegralE 1 (-a - I * x)) := by
   have h := integral_exp_neg_mul_div_sq_add_sq (c := -I) (by simp) ha
     (fun t ht ↦ (neg_I_mul_mem_slitPlane hx t ht).1) fun t ht ↦ (neg_I_mul_mem_slitPlane hx t ht).2
-  have e₀ : -I * (a * I) = a := by linear_combination (-a) * I_sq
-  have e₁ : -I * (x - a * I) = -a - I * x := by linear_combination a * I_sq
-  have e₂ : -I * (x + a * I) = a - I * x := by linear_combination (-a) * I_sq
-  simp only [e₀, e₁, e₂, neg_mul, neg_neg, mul_comm I ((_ : ℝ) : ℂ)] at h ⊢
+  simp only [neg_I_mul_mul_I, neg_I_mul_sub_mul_I, neg_I_mul_add_mul_I] at h
+  simp only [neg_mul, neg_neg, mul_comm I ((_ : ℝ) : ℂ)] at h ⊢
   rw [h]
   field_simp
   linear_combination (cexp (-a) * expIntegralE 1 (-a - x * I) -
@@ -341,10 +358,8 @@ theorem tendsto_integral_mul_exp_mul_I_div_sq_add_sq (hx : |a.im| < x) :
         cexp (-a) * expIntegralE 1 (-a - I * x)) / 2)) := by
   have h := tendsto_integral_mul_exp_neg_mul_div_sq_add_sq (c := -I) (by simp)
     (fun t ht ↦ (neg_I_mul_mem_slitPlane hx t ht).1) fun t ht ↦ (neg_I_mul_mem_slitPlane hx t ht).2
-  have e₀ : -I * (a * I) = a := by linear_combination (-a) * I_sq
-  have e₁ : -I * (x - a * I) = -a - I * x := by linear_combination a * I_sq
-  have e₂ : -I * (x + a * I) = a - I * x := by linear_combination (-a) * I_sq
-  simpa only [e₀, e₁, e₂, neg_mul, neg_neg, mul_comm I ((_ : ℝ) : ℂ)] using h
+  simp only [neg_I_mul_mul_I, neg_I_mul_sub_mul_I, neg_I_mul_add_mul_I] at h
+  simpa only [neg_mul, neg_neg, mul_comm I ((_ : ℝ) : ℂ)] using h
 
 end Oscillatory
 
@@ -398,38 +413,19 @@ DLMF states it for `x > 0` and `0 ≤ α < 1`. -/
 theorem Real.exp_mul_integral_exp_neg_mul_div_one_sub {x α : ℝ} (hx : x ≠ 0) (hα : α < 1) :
     Real.exp x * ∫ t in (0 : ℝ)..α, Real.exp (-(x * t)) / (1 - t) =
       expIntegralEi x - expIntegralEi ((1 - α) * x) := by
-  have hne (t : ℝ) (ht : t ∈ uIcc 0 α) : 1 - t ≠ 0 := by
-    have := ht.2.trans_lt (max_lt one_pos hα)
-    linarith
-  have hderiv (t : ℝ) (ht : t ∈ uIcc 0 α) :
-      HasDerivAt (fun t ↦ -expIntegralEi ((1 - t) * x))
-        (Real.exp x * (Real.exp (-(x * t)) / (1 - t))) t := by
-    have hlin : HasDerivAt (fun t : ℝ ↦ (1 - t) * x) (-1 * x) t :=
-      ((hasDerivAt_id t).const_sub 1).mul_const x
-    refine ((hasDerivAt_expIntegralEi (mul_ne_zero (hne t ht) hx)).comp t hlin).neg.congr_deriv ?_
-    have he : Real.exp ((1 - t) * x) = Real.exp x * Real.exp (-(x * t)) := by
-      rw [← Real.exp_add]
-      ring_nf
-    have := hne t ht
-    rw [he]
-    field_simp
-  rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv]
-  · simp only [sub_zero, one_mul]
-    ring
-  · exact (ContinuousOn.mul (by fun_prop)
-      (ContinuousOn.div (by fun_prop) (by fun_prop) hne)).intervalIntegrable
-
-/-- `e^{−(a + ib)t} = e^{−at} e^{−ibt}`. -/
-private theorem exp_neg_add_mul_I_mul (a b t : ℂ) :
-    cexp (-((a + b * I) * t)) = cexp (-(a * t)) * cexp (-(b * t) * I) := by
-  rw [← Complex.exp_add]
-  ring_nf
-
-/-- `e^{−(a − ib)t} = e^{−at} e^{ibt}`. -/
-private theorem exp_neg_sub_mul_I_mul (a b t : ℂ) :
-    cexp (-((a - b * I) * t)) = cexp (-(a * t)) * cexp (b * t * I) := by
-  rw [← Complex.exp_add]
-  ring_nf
+  have h0 : (0 : ℝ) ∉ uIcc ((1 - α) * x) x := by
+    rcases hx.lt_or_gt with hx | hx
+    · exact notMem_uIcc_of_gt (mul_neg_of_pos_of_neg (sub_pos.2 hα) hx) hx
+    · exact notMem_uIcc_of_lt (mul_pos (sub_pos.2 hα) hx) hx
+  have hsub := intervalIntegral.smul_integral_comp_sub_mul (a := 0) (b := α)
+    (fun u ↦ Real.exp u / u) x x
+  rw [mul_zero, sub_zero, show x - x * α = (1 - α) * x by ring,
+    Real.integral_exp_div_eq_expIntegralEi_sub h0, smul_eq_mul] at hsub
+  rw [← hsub, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  -- the substitution `u = x − xt`
+  simp only [show x - x * t = x * (1 - t) by ring, ← mul_div_assoc, mul_div_mul_left _ _ hx]
+  rw [← Real.exp_add, show x * (1 - t) = x + -(x * t) by ring]
 
 /-- **DLMF 6.7.7** for complex `a` and `b`:
 `∫₀¹ e^{−at} sin(bt)/t dt = (Ein(a + ib) − Ein(a − ib))/(2i)`. -/
@@ -442,8 +438,8 @@ theorem integral_cexp_neg_mul_mul_sin_mul_div (a b : ℂ) :
     ring
   rw [hEin, ← integral_add_expIntegralEin]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
-  linear_combination cexp (-(a * t)) / (2 * t) * Complex.two_sin (b * t)
+  rw [cexp_neg_add_mul_I_mul, cexp_neg_sub_mul_I_mul]
+  linear_combination cexp (-(a * t)) * Complex.sin (b * t) / t * I_sq
 
 /-- **DLMF 6.7.7**: `∫₀¹ e^{−at} sin(bt)/t dt = Im Ein(a + ib)` for real `a` and `b`. -/
 theorem integral_exp_neg_mul_mul_sin_mul_div (a b : ℝ) :
@@ -458,15 +454,11 @@ theorem integral_exp_neg_mul_mul_sin_mul_div (a b : ℝ) :
 theorem integral_cexp_neg_mul_mul_one_sub_cos_mul_div (a b : ℂ) :
     ∫ t in (0 : ℝ)..1, cexp (-(a * t)) * (1 - Complex.cos (b * t)) / t =
       (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 - expIntegralEin a := by
-  have hint (w : ℂ) := (intervalIntegrable_one_sub_exp_neg_mul_div w).const_mul 2⁻¹
-  have hEin : (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 =
-      2⁻¹ * expIntegralEin (a + b * I) + 2⁻¹ * expIntegralEin (a - b * I) := by ring
-  rw [hEin, ← integral_add_expIntegralEin, expIntegralEin_def a,
-    ← intervalIntegral.integral_sub ((hint _).add (hint _))
+  rw [← integral_one_sub_cexp_neg_mul_mul_cos_mul_div, expIntegralEin_def a,
+    ← intervalIntegral.integral_sub
+      (intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div a b)
       (intervalIntegrable_one_sub_exp_neg_mul_div a)]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
-  linear_combination -(cexp (-(a * t)) / (2 * t)) * Complex.two_cos (b * t)
+  exact intervalIntegral.integral_congr fun t _ ↦ by ring
 
 /-- **DLMF 6.7.8**: `∫₀¹ e^{−at} (1 − cos(bt))/t dt = Re Ein(a + ib) − Ein(a)` for real `a` and
 `b`. -/
