@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.Order.Bounds.Countable
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -131,15 +132,11 @@ theorem ae_totallyBounded_image (hM : Martingale M ℱ μ) (hS : S.Countable) (h
 even if the sampling set itself is unbounded. -/
 theorem ae_forall_totallyBounded_image_inter_Iic (hM : Martingale M ℱ μ) (hS : S.Countable) :
     ∀ᵐ ω ∂μ, ∀ T : ι, TotallyBounded ((M · ω) '' (S ∩ Iic T)) := by
-  by_cases hb : BddAbove S
-  · filter_upwards [hM.ae_totallyBounded_image hS hb] with ω hω T
-    exact hω.subset (image_mono inter_subset_left)
-  have h : ∀ᵐ ω ∂μ, ∀ t ∈ S, TotallyBounded ((M · ω) '' (S ∩ Iic t)) :=
-    (ae_ball_iff hS).mpr fun t _ ↦ hM.ae_totallyBounded_image (hS.mono inter_subset_left)
-      (bddAbove_Iic.mono inter_subset_right)
-  filter_upwards [h] with ω hω T
-  obtain ⟨t, ht, hT⟩ := not_bddAbove_iff.mp hb T
-  exact (hω t ht).subset (image_mono (inter_subset_inter_right _ (Iic_subset_Iic.mpr hT.le)))
+  obtain ⟨D, hD, hSD⟩ := hS.exists_countable_forall_inter_Iic_subset_Iic
+  filter_upwards [(ae_ball_iff hD).mpr fun t _ ↦ hM.ae_totallyBounded_image
+    (hS.mono inter_subset_left) (bddAbove_Iic.mono inter_subset_right)] with ω hω T
+  obtain ⟨t, ht, hT⟩ := hSD T
+  exact (hω t ht).subset (image_mono (subset_inter inter_subset_left hT))
 
 /-- Almost surely, convergence of a martingale along any filter concentrated on the sampled
 times up to `T` is equivalent to convergence of the distances to a countable set of test points.

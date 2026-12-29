@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Separation
+import TauCeti.ModelTheory.SetTheory.Ordinal
 
 /-!
 # Power Set in the generic extension
@@ -135,17 +136,6 @@ private theorem realize_memFormula {S : Language.set.Substructure ZFSet.{u}} (v 
     (z : S) : memFormula.Realize (Sum.elim v ![z]) ↔ (z : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) := by
   simp [memFormula]
 
-/-- The formula `x ⊆ a` of set theory, for the distinguished variable `x` and the parameter `a`. -/
-private abbrev subsetFormula : Language.set.Formula (Fin 1 ⊕ Fin 1) :=
-  ∀' (mem.boundedFormula₂ &0 (Term.var (Sum.inl (Sum.inr 0))) ⟹
-    mem.boundedFormula₂ &0 (Term.var (Sum.inl (Sum.inl 0))))
-
-omit hM hG in
-private theorem realize_subsetFormula {S : Language.set.Substructure ZFSet.{u}} (v : Fin 1 → S)
-    (z : S) : subsetFormula.Realize (Sum.elim v ![z]) ↔
-      ∀ w : S, (w : ZFSet.{u}) ∈ (z : ZFSet.{u}) → (w : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) := by
-  simp [subsetFormula, Formula.Realize, Matrix.empty_eq (default : Fin 0 → S)]
-
 /-- **Subsets of a ground name are captured by the power name.** Let `M` be a transitive model of
 ZF, `P` a preorder coded in `M`, and `G` a filter generic over `M`. For a name code `x ∈ M`, every
 element of the extension `M[G]` contained in the valuation of the name coded by `x` belongs to the
@@ -183,10 +173,12 @@ theorem exists_mem_groundNames_mk_val_eq_powerset {τ : PName.{u + 1, u} P.Cond}
   obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
   -- Separate the power name by the formula `σ ⊆ τ`.
   refine ⟨_, decodeName_mem_groundNames (sepCode_forces_mem hM (powerCode_mem hM hxM)
-    subsetFormula ![⟨_, hτ⟩]) (isNameCode_sepCode (isNameCode_powerCode hx)), fun G hG ↦ ?_⟩
+    (set.subsetFormula (Sum.inr 0) (Sum.inl 0)) ![⟨_, hτ⟩])
+    (isNameCode_sepCode (isNameCode_powerCode hx)), fun G hG ↦ ?_⟩
   rw [mk_val_decodeName_sepCode_forces hM hG (powerCode_mem hM hxM) (isNameCode_powerCode hx)]
   ext z
-  simp only [mem_sep, mem_powerset, realize_subsetFormula, Function.comp_apply,
+  simp only [mem_sep, mem_powerset, set.realize_subsetFormula, relMap_mem_substructure,
+    Sum.elim_inl, Sum.elim_inr, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, PName.coe_toExtension]
   constructor
   · rintro ⟨-, hz, hsub⟩

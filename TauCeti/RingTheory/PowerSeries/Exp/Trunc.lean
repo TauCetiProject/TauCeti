@@ -15,6 +15,10 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 /-!
 # Taylor polynomials of the exponential
 
+Over a `ℚ`-algebra, the coefficient of `xʲ` in the truncation of length `n + 1` is `1 / j!`
+for `j ≤ n` and zero otherwise (`PowerSeries.coeff_trunc_exp`). If the algebra is nontrivial,
+the polynomial has degree `n` (`PowerSeries.natDegree_trunc_exp`).
+
 Truncating the rescaled formal exponential gives the polynomial Taylor approximation to
 `exp (z X)`. Its derivative minus `z` times the polynomial is a single monomial, the
 first coefficient lost when differentiating the truncated series. The rescaled exponential is
@@ -27,6 +31,28 @@ public section
 
 open scoped Polynomial Nat
 open Finset PowerSeries
+
+namespace PowerSeries
+
+open Polynomial
+
+/-- The coefficients of the truncated exponential `1 + x + ⋯ + xⁿ / n!`: the coefficient of `xʲ`
+is `1 / j!` for `j ≤ n` and `0` for `j > n`. -/
+theorem coeff_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] (n j : ℕ) :
+    (trunc (n + 1) (exp A)).coeff j = if j ≤ n then algebraMap ℚ A (1 / j !) else 0 := by
+  simp [coeff_trunc, coeff_exp]
+
+/-- Over a nontrivial `ℚ`-algebra, the truncated exponential `1 + x + ⋯ + xⁿ / n!` has degree
+`n`. -/
+@[simp]
+theorem natDegree_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] [Nontrivial A] (n : ℕ) :
+    (trunc (n + 1) (exp A)).natDegree = n := by
+  refine natDegree_eq_of_le_of_coeff_ne_zero
+    (Nat.le_of_lt_succ (natDegree_trunc_lt (exp A) n)) ?_
+  rw [coeff_trunc_exp, ite_eq_left le_rfl, _root_.map_ne_zero]
+  exact one_div_ne_zero (Nat.cast_ne_zero.2 n.factorial_ne_zero)
+
+end PowerSeries
 
 namespace TauCeti
 

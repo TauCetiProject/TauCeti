@@ -615,4 +615,46 @@ theorem height_apply_le_of_locallyOfFiniteType_source (k : Type u) [Field k]
   lift c to ℕ using hfin
   simp
 
+open Scheme.IdealSheafData
+
+/-- Local dimension on a scheme locally of finite type over a field is unchanged at every
+point above the original point after a field extension. This is the field case of
+[Stacks Project, Tag 02FY](https://stacks.math.columbia.edu/tag/02FY). -/
+theorem _root_.CategoryTheory.IsPullback.topologicalKrullDimAt_eq_of_field {K L : Type u}
+    [Field K] [Field L] [Algebra K L] {X X' : Scheme.{u}} {π : X' ⟶ X}
+    {q : X' ⟶ Spec (.of L)} {f : X ⟶ Spec (.of K)} [hf : LocallyOfFiniteType f]
+    (h : IsPullback π q f (Spec.map (CommRingCat.ofHom (algebraMap K L)))) (x : X') :
+    topologicalKrullDimAt X' x = topologicalKrullDimAt X (π x) := by
+  apply le_antisymm
+  · -- Every open neighbourhood downstairs pulls back to one of the same dimension.
+    rw [topologicalKrullDimAt_eq_iInf (π x)]
+    refine le_iInf fun U ↦ (topologicalKrullDimAt_le_of_isOpen
+      (U.property.1.preimage π.continuous) (Set.mem_preimage.mpr U.property.2)).trans_eq ?_
+    exact topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
+      ((isPullback_morphismRestrict π ⟨U.val, U.property.1⟩).paste_vert h)
+  -- A component through the image point can split, but its base change stays pure.
+  let : X.Over (Spec (.of K)) := ⟨f⟩
+  have : LocallyOfFiniteType (X ↘ Spec (.of K)) := hf
+  rw [topologicalKrullDimAt_eq_iSup_toNat_trdeg_residueField K]
+  refine iSup₂_le fun ξ _ ↦ iSup_le fun hx ↦ ?_
+  let I := vanishingIdeal (⟨closure {ξ}, isClosed_closure⟩ : Closeds X)
+  have hdim : IsPureDimensional (Algebra.trdeg K (X.residueField ξ)).toNat I.subscheme := by
+    rw [isPureDimensional_iff_topologicalKrullDim_eq,
+      ← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
+      coe_support_vanishingIdeal, Closeds.coe_mk,
+      topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField K]
+  let i := pullback.snd I.subschemeι π
+  obtain ⟨z, rfl⟩ : x ∈ Set.range i := by
+    rw [Scheme.Pullback.range_snd]
+    exact (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff ξ _).mpr hx
+  have H := (IsPullback.of_hasPullback I.subschemeι π).paste_vert h
+  let : (pullback I.subschemeι π).Over (Spec (.of L)) := ⟨i ≫ q⟩
+  have : LocallyOfFiniteType q := MorphismProperty.of_isPullback h inferInstance
+  have : LocallyOfFiniteType (pullback I.subschemeι π ↘ Spec (.of L)) :=
+    inferInstanceAs (LocallyOfFiniteType (i ≫ q))
+  have hpure := H.isoPullback.hom.homeomorph.isPureDimensional_iff.mpr
+    ((isPureDimensional_pullback_Spec_map_iff_of_field (L := L) (I.subschemeι ≫ f)).mpr hdim)
+  exact (topologicalKrullDimAt_eq_of_isPureDimensional L hpure z).ge.trans
+    (i.isEmbedding.isInducing.topologicalKrullDimAt_le z)
+
 end TauCeti.AlgebraicGeometry

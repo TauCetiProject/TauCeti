@@ -63,11 +63,21 @@ theorem triple_notMem_goodSet : triple ∉ goodSet 1 3 :=
 def pastGrazing : Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
   ![(!₂[-2, 1], !₂[-1, 0]), (0, 0)]
 
+/-- The first sphere is at `(-2, 1)` and has velocity `(-1, 0)`. -/
+@[simp]
+theorem pastGrazing_zero : pastGrazing 0 = (!₂[-2, 1], !₂[-1, 0]) := by
+  simp [pastGrazing]
+
+/-- The second sphere is at rest at the origin. -/
+@[simp]
+theorem pastGrazing_one : pastGrazing 1 = (0, 0) := by
+  simp [pastGrazing]
+
 private theorem contactPairs_pastGrazing : contactPairs 1 pastGrazing = ∅ := by
   have h : pastGrazing ∈ openHardCoreSet 1 2 := by
     refine mem_openHardCoreSet_two_iff.2 (lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_)
     rw [EuclideanSpace.norm_sq_eq]
-    norm_num [pastGrazing, Fin.sum_univ_two]
+    norm_num [Fin.sum_univ_two]
   exact (contactPairs_eq_empty_iff_mem_openHardCoreSet (openHardCoreSet_subset_hardCoreSet h)).2 h
 
 /-- **A grazing contact in the past**: the reversed motion of `pastGrazing` is free up to a grazing
@@ -77,11 +87,11 @@ theorem breaksDown_reversal_pastGrazing : BreaksDown 2 1 (reversal 2 1 pastGrazi
   have hD : collisionDiscriminant 1
       ((negVelocities pastGrazing 0).1 - (negVelocities pastGrazing 1).1)
       ((negVelocities pastGrazing 0).2 - (negVelocities pastGrazing 1).2) = 0 := by
-    simp [collisionDiscriminant_def, pastGrazing, EuclideanSpace.norm_sq_eq, PiLp.inner_apply,
+    simp [collisionDiscriminant_def, EuclideanSpace.norm_sq_eq, PiLp.inner_apply,
       Fin.sum_univ_two]
   refine breaksDown_of_collisionDiscriminant_eq_zero zero_le_one hD ?_
   rw [collisionTime_def, hD]
-  simp [pastGrazing, EuclideanSpace.norm_sq_eq, PiLp.inner_apply, Fin.sum_univ_two]
+  simp [EuclideanSpace.norm_sq_eq, PiLp.inner_apply, Fin.sum_univ_two]
 
 /-- The motion of `pastGrazing` at the times `t ≥ 0` is free, without contact. -/
 theorem isTrajectory_pastGrazing :
@@ -90,7 +100,7 @@ theorem isTrajectory_pastGrazing :
   refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
   have ht : 0 ≤ t := ht
   rw [EuclideanSpace.norm_sq_eq]
-  simp [pastGrazing, Fin.sum_univ_two]
+  simp [Fin.sum_univ_two]
   nlinarith
 
 /-- The state is not good, although its motion at the times `t ≥ 0` is a trajectory without contact.
