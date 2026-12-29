@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -103,16 +104,8 @@ theorem contMDiffAt_trans_symm_of_contMDiffAt_frame {φ ψ : ∀ y, G ≃L[ℝ] 
   have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
   have := VectorBundle.isTopologicalAddGroup ℝ F E
   have := VectorBundle.continuousSMul ℝ F E
-  have hf : ContMDiffAt IY IB n f y₀ := (contMDiffAt_totalSpace_iff.1 (hφ 0)).1
   -- The frame `ψ` is a `C^n` section along `f` of the Hom bundle from the trivial bundle to `E`.
-  have hψ' : ContMDiffAt IY (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (G →L[ℝ] F)
-      (E := fun b ↦ Trivial B G b →L[ℝ] E b) (f y) (ψ y : G →L[ℝ] E (f y))) y₀ := by
-    refine (contMDiffAt_hom_bundle _).2 ⟨hf, contMDiffAt_clm_apply.2 fun v ↦ ?_⟩
-    refine (contMDiffAt_totalSpace_iff.1 (hψ v)).2.congr_of_eventuallyEq ?_
-    filter_upwards [hf.continuousAt.eventually ((trivializationAt F E (f y₀)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' (f y₀)))] with y hy
-    simp [ContinuousLinearMap.inCoordinates,
-      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hy]
+  have hψ' := contMDiffAt_hom_trivial_of_forall_apply (φ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ
   have hinv := ContMDiffAt.clm_bundle_inverse (E₁ := Trivial B G)
     (ϕ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ' ContinuousLinearMap.isInvertible_equiv
   refine contMDiffAt_clm_apply.2 fun v ↦ ?_
