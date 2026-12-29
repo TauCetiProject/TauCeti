@@ -621,7 +621,9 @@ private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA := .ofPerm 
 
 private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB := .ofPerm imageB (by decide)
 
-private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA⁻¹ := .ofPerm _ (by decide)
+private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA⁻¹ :=
+  -- `imageA` is defined as an involution, so its inverse is the same function
+  .copy (σ := imageA) inferInstance (Equiv.ext fun _ ↦ rfl)
 
 private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB⁻¹ := .ofPerm _ (by decide)
 

@@ -56,7 +56,8 @@ private instance : Equiv.Perm.HasTable 9 14 19 a := .ofPerm a (by decide)
 
 private instance : Equiv.Perm.HasTable 9 14 19 b := .ofPerm b (by decide)
 
-private instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ := .ofPerm _ (by decide)
+private instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ :=
+  .copy (σ := a) inferInstance a_inv
 
 private instance : Equiv.Perm.HasTable 9 14 19 b⁻¹ := .ofPerm _ (by decide)
 

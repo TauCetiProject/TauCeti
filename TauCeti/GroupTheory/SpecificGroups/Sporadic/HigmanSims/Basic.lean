@@ -103,7 +103,9 @@ private instance : Equiv.Perm.HasTable 7 10 10 a := .ofPerm a (by decide)
 
 private instance : Equiv.Perm.HasTable 7 10 10 b := .ofPerm b (by decide)
 
-private instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ := .ofPerm _ (by decide)
+private instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ :=
+  -- `a` is defined as an involution, so its inverse is the same function
+  .copy (σ := a) inferInstance (Equiv.ext fun _ ↦ rfl)
 
 private instance : Equiv.Perm.HasTable 7 10 10 b⁻¹ := .ofPerm _ (by decide)
 

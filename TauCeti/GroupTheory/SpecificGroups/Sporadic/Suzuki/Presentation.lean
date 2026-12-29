@@ -586,7 +586,9 @@ private instance : Equiv.Perm.HasTable 12 33 54 imageF := .ofPerm imageF (by dec
 
 private instance : Equiv.Perm.HasTable 12 33 54 imageG := .ofPerm imageG (by decide)
 
-private instance : Equiv.Perm.HasTable 12 33 54 imageA⁻¹ := .ofPerm _ (by decide)
+private instance : Equiv.Perm.HasTable 12 33 54 imageA⁻¹ :=
+  -- `imageA` is defined as an involution, so its inverse is the same function
+  .copy (σ := imageA) inferInstance (Equiv.ext fun _ ↦ rfl)
 
 /-! ### The images and the generators of the model as words in each other -/
 
