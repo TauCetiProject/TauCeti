@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation
 public import TauCeti.NumberTheory.NumberField.EmbeddingSplitting
 public import TauCeti.NumberTheory.NumberField.LatticeAction
 import TauCeti.NumberTheory.NumberField.CMType.RealTensor
+import TauCeti.NumberTheory.NumberField.CyclicAction
 
 /-!
 # The CM type of a lattice with an action of a ring of integers
@@ -35,14 +36,11 @@ one does.
 * `TauCeti.CMType.ofAction`: the CM type of an action with a vector whose orbit spans `V` over `ℝ`.
 
 The eigenspaces are `RingHom.actionEigenspace ρ σ`, the subspace of `V` on which `𝓞 L` acts through
-`σ`.
+`σ`. That each embedding occurs at most once is `RingHom.finrank_actionEigenspace_eq_one`.
 
 ## Main results
 
-* `RingHom.finrank_actionEigenspace_eq_one`: a nonzero eigenspace is a line, if the orbit of some
-  vector spans `V` over `ℂ`.
-* `RingHom.finrank_eq_natCard_actionEigenspace_ne_bot`: the dimension of `V` is then the number of
-  embeddings that occur in it.
+* `RingHom.actionEigenspace_star_ne_bot_iff`: exactly one embedding of each conjugate pair occurs.
 * `TauCeti.CMType.ofAction_eq_of_linearEquiv`, `TauCeti.CMType.ofAction_eq`: isomorphic actions have
   the same CM type, and the CM type of an action isomorphic to that on `ℂ^Φ` is `Φ`.
 * `TauCeti.CMType.exists_linearEquiv_mem_iff`: the isomorphism `V ≃ ℂ^Φ` and the fractional ideal
@@ -70,203 +68,28 @@ variable {L : Type*} [Field L] {V : Type*} [AddCommGroup V] [Module ℂ V]
 
 section Cyclic
 
-/-- The action of `ℂ ⊗ 𝓞 L` on `V` that extends an action `ρ` of `𝓞 L`: this is
-`TauCeti.tensorToModuleEnd` for the `𝓞 L`-module structure on `V` given by `ρ`. -/
-private noncomputable def tensorEnd (ρ : 𝓞 L →+* Module.End ℂ V) :
-    ℂ ⊗[ℤ] 𝓞 L →ₐ[ℂ] Module.End ℂ V :=
-  letI := Module.compHom V ρ
-  haveI : SMulCommClass (𝓞 L) ℂ V := SMul.comp.smulCommClass ρ
-  tensorToModuleEnd ℂ (𝓞 L) V
-
-private theorem tensorEnd_tmul (ρ : 𝓞 L →+* Module.End ℂ V) (z : ℂ) (a : 𝓞 L) (v : V) :
-    tensorEnd ρ (z ⊗ₜ a) v = z • ρ a v :=
-  letI := Module.compHom V ρ
-  haveI : SMulCommClass (𝓞 L) ℂ V := SMul.comp.smulCommClass ρ
-  tensorToModuleEnd_tmul z a v
-
-private theorem tensorEnd_one_tmul (ρ : 𝓞 L →+* Module.End ℂ V) (a : 𝓞 L) (v : V) :
-    tensorEnd ρ (1 ⊗ₜ a) v = ρ a v := by
-  rw [tensorEnd_tmul, one_smul]
-
-private theorem embeddingEval_one_tmul (σ : L →+* ℂ) (a : 𝓞 L) :
-    embeddingEval L ℂ ℂ σ (1 ⊗ₜ a) = σ (a : L) := by
-  rw [embeddingEval_tmul, one_mul, embeddingRingHom_self_apply]
-
-/-- On the eigenspace at `σ`, the algebra `ℂ ⊗ 𝓞 L` acts through evaluation at `σ`. -/
-private theorem tensorEnd_apply_of_mem {ρ : 𝓞 L →+* Module.End ℂ V} {σ : L →+* ℂ} {v : V}
-    (hv : v ∈ ρ.actionEigenspace σ) (t : ℂ ⊗[ℤ] 𝓞 L) :
-    tensorEnd ρ t v = embeddingEval L ℂ ℂ σ t • v := by
-  let _ := Module.compHom V ρ
-  have : SMulCommClass (𝓞 L) ℂ V := SMul.comp.smulCommClass ρ
-  -- `ρ` is the ring homomorphism of the module structure that it defines.
-  have hρ : Module.toModuleEnd ℂ (S := 𝓞 L) V = ρ := RingHom.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
-  rw [← hρ, RingHom.actionEigenspace_toModuleEnd] at hv
-  exact tensorToModuleEnd_apply_of_mem_embeddingEigenspace hv t
-
-variable [NumberField L]
-
-variable (L) in
-private theorem isUnit_discr_complex : IsUnit ((discr L : ℤ) : ℂ) :=
-  .mk0 _ (Int.cast_ne_zero.2 (discr_ne_zero L))
-
-/-- The idempotent of `ℂ ⊗ 𝓞 L` at an embedding. -/
-private noncomputable abbrev idem (σ : L →+* ℂ) : ℂ ⊗[ℤ] 𝓞 L :=
-  embeddingIdempotent (Embeddings.card L ℂ) (isUnit_discr_complex L) σ
-
-/-- The component of a vector in the eigenspace at an embedding. -/
-private noncomputable def component (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) (σ : L →+* ℂ) : V :=
-  tensorEnd ρ (idem σ) v₀
-
-variable {ρ : 𝓞 L →+* Module.End ℂ V} {v₀ : V} {σ : L →+* ℂ}
-
-private theorem tensorEnd_component (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) (σ : L →+* ℂ)
-    (t : ℂ ⊗[ℤ] 𝓞 L) :
-    tensorEnd ρ t (component ρ v₀ σ) = embeddingEval L ℂ ℂ σ t • component ρ v₀ σ := by
-  rw [component, ← mul_apply_eq_comp, ← map_mul, mul_embeddingIdempotent, map_smul,
-    LinearMap.smul_apply]
-
-private theorem tensorEnd_idem_apply (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) (σ : L →+* ℂ)
-    (t : ℂ ⊗[ℤ] 𝓞 L) :
-    tensorEnd ρ (idem σ) (tensorEnd ρ t v₀) = embeddingEval L ℂ ℂ σ t • component ρ v₀ σ := by
-  rw [← tensorEnd_component, component, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul,
-    ← map_mul, mul_comm]
-
-private theorem action_component (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) (σ : L →+* ℂ) (a : 𝓞 L) :
-    ρ a (component ρ v₀ σ) = σ (a : L) • component ρ v₀ σ := by
-  rw [← tensorEnd_one_tmul, tensorEnd_component, embeddingEval_one_tmul]
-
-private theorem sum_component (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) :
-    ∑ σ, component ρ v₀ σ = v₀ := by
-  have h := congrArg (fun t ↦ tensorEnd ρ t v₀) (completeOrthogonalIdempotents_embeddingIdempotent
-    (R := ℂ) (Embeddings.card L ℂ) (isUnit_discr_complex L)).complete
-  simpa only [map_sum, LinearMap.sum_apply, map_one, one_apply_eq_self, component] using h
-
-private theorem action_eq_sum (ρ : 𝓞 L →+* Module.End ℂ V) (v₀ : V) (a : 𝓞 L) :
-    ρ a v₀ = ∑ σ : L →+* ℂ, σ (a : L) • component ρ v₀ σ := by
-  conv_lhs => rw [← sum_component ρ v₀, map_sum]
-  exact Finset.sum_congr rfl fun σ _ ↦ action_component ρ v₀ σ a
-
-omit [NumberField L] in
-/-- If the orbit of `v₀` spans `V` over `ℂ`, then `V` is a cyclic module over `ℂ ⊗ 𝓞 L`. -/
-private theorem exists_tensorEnd_eq
-    (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) (v : V) :
-    ∃ t, tensorEnd ρ t v₀ = v := by
-  have h : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) ≤
-      LinearMap.range ((LinearMap.applyₗ v₀).comp (tensorEnd ρ).toLinearMap) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨a, rfl⟩
-    refine LinearMap.mem_range.2 ⟨1 ⊗ₜ a, ?_⟩
-    rw [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply,
-      tensorEnd_one_tmul]
-  simpa only [LinearMap.mem_range, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
-    AlgHom.toLinearMap_apply] using h (hv₀ ▸ Submodule.mem_top (x := v))
-
-/-- The eigenspace at `σ` is the line spanned by the component of `v₀`, or zero. -/
-private theorem actionEigenspace_eq_span
-    (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) (σ : L →+* ℂ) :
-    ρ.actionEigenspace σ = Submodule.span ℂ {component ρ v₀ σ} := by
-  refine le_antisymm (fun v hv ↦ ?_) ?_
-  · -- `ℂ ⊗ 𝓞 L` acts on `v` through evaluation at `σ`, so the idempotent at `σ` fixes `v`.
-    obtain ⟨t, ht⟩ := exists_tensorEnd_eq hv₀ v
-    refine Submodule.mem_span_singleton.2 ⟨embeddingEval L ℂ ℂ σ t, ?_⟩
-    rw [← tensorEnd_idem_apply, ht, tensorEnd_apply_of_mem hv,
-      embeddingEval_embeddingIdempotent_self, one_smul]
-  · rw [Submodule.span_singleton_le_iff_mem, RingHom.mem_actionEigenspace]
-    exact action_component ρ v₀ σ
-
-private theorem actionEigenspace_ne_bot_iff
-    (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) :
-    ρ.actionEigenspace σ ≠ ⊥ ↔ component ρ v₀ σ ≠ 0 := by
-  rw [actionEigenspace_eq_span hv₀, Ne, Submodule.span_singleton_eq_bot]
-
-/-- **Every embedding occurs at most once**: if the orbit of some vector spans `V` over `ℂ`, a
-nonzero eigenspace is a line. -/
-theorem _root_.RingHom.finrank_actionEigenspace_eq_one
-    (h : ∃ v : V, Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
-    (hσ : ρ.actionEigenspace σ ≠ ⊥) : finrank ℂ (ρ.actionEigenspace σ) = 1 := by
-  obtain ⟨v₀, hv₀⟩ := h
-  rw [actionEigenspace_eq_span hv₀, finrank_span_singleton ((actionEigenspace_ne_bot_iff hv₀).1 hσ)]
-
-/-- **Coordinates in the eigenspaces.** Let the orbit of `v₀` span `V` over `ℂ`, and let `P` be the
-predicate that an embedding occurs in `V`. There is an isomorphism of the functions on the
-embeddings that occur with `V` that takes `(σ a)_σ` to `ρ a v₀`, for `a : 𝓞 L`, and multiplication
-by `(σ a)_σ` to `ρ a`. -/
-theorem _root_.RingHom.exists_linearEquiv_of_span_eq_top
-    (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤) {P : (L →+* ℂ) → Prop}
-    (hP : ∀ σ, P σ ↔ ρ.actionEigenspace σ ≠ ⊥) :
-    ∃ F : ({σ // P σ} → ℂ) ≃ₗ[ℂ] V, (∀ a : 𝓞 L, F (fun σ ↦ σ.val (a : L)) = ρ a v₀) ∧
-      ∀ (a : 𝓞 L) (c : {σ // P σ} → ℂ), F (fun σ ↦ σ.val (a : L) * c σ) = ρ a (F c) := by
-  classical
-  let _ := Fintype.ofFinite {σ // P σ}
-  have hw (σ : L →+* ℂ) : P σ ↔ component ρ v₀ σ ≠ 0 :=
-    (hP σ).trans (actionEigenspace_ne_bot_iff hv₀)
-  -- The components outside `P` vanish, so sums over all embeddings are sums over `P`.
-  have hsum (c : (L →+* ℂ) → ℂ) :
-      ∑ σ : {σ // P σ}, c σ • component ρ v₀ σ = ∑ σ, c σ • component ρ v₀ σ := by
-    rw [← Finset.sum_subtype (Finset.univ.filter P) (by simp) fun σ ↦ c σ • component ρ v₀ σ]
-    exact Finset.sum_filter_of_ne fun σ _ h ↦ (hw σ).2 (right_ne_zero_of_smul h)
-  let f := Fintype.linearCombination ℂ fun σ : {σ // P σ} ↦ component ρ v₀ σ
-  have hf (c : {σ // P σ} → ℂ) : f c = ∑ σ, c σ • component ρ v₀ σ :=
-    Fintype.linearCombination_apply ..
-  have hinj : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun c hc ↦ funext fun τ ↦ ?_
-    -- The idempotent at `τ` isolates the coordinate at `τ`.
-    have h : tensorEnd ρ (idem τ.val) (f c) = c τ • component ρ v₀ τ := by
-      rw [hf, map_sum]
-      refine (Finset.sum_eq_single τ (fun σ _ hσ ↦ ?_) (by simp)).trans ?_
-      · rw [map_smul, tensorEnd_component, embeddingEval_embeddingIdempotent_of_ne _ _
-          fun h ↦ hσ (Subtype.ext h), zero_smul, smul_zero]
-      · rw [map_smul, tensorEnd_component, embeddingEval_embeddingIdempotent_self, one_smul]
-    rw [hc, map_zero] at h
-    exact (smul_eq_zero.1 h.symm).resolve_right ((hw τ).1 τ.property)
-  have hsurj : Function.Surjective f := fun v ↦ by
-    obtain ⟨t, rfl⟩ := exists_tensorEnd_eq hv₀ v
-    refine ⟨fun σ ↦ embeddingEval L ℂ ℂ σ.val t, ?_⟩
-    rw [hf, hsum fun σ ↦ embeddingEval L ℂ ℂ σ t]
-    conv_rhs => rw [← sum_component ρ v₀, map_sum]
-    exact Finset.sum_congr rfl fun σ _ ↦ (tensorEnd_component ρ v₀ σ t).symm
-  have hbij : Function.Bijective f := ⟨hinj, hsurj⟩
-  refine ⟨.ofBijective f hbij, fun a ↦ ?_, fun a c ↦ ?_⟩
-  · rw [LinearEquiv.ofBijective_apply, hf, hsum fun σ ↦ σ (a : L), action_eq_sum]
-  · rw [LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, hf, hf, map_sum]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [map_smul, action_component, smul_smul, mul_comm]
-
-/-- The dimension of `V` is the number of embeddings that occur in it, if the orbit of some vector
-spans `V` over `ℂ`. -/
-theorem _root_.RingHom.finrank_eq_natCard_actionEigenspace_ne_bot
-    (h : ∃ v : V, Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤) :
-    finrank ℂ V = Nat.card {σ // ρ.actionEigenspace σ ≠ ⊥} := by
-  obtain ⟨v₀, hv₀⟩ := h
-  obtain ⟨F, -, -⟩ := RingHom.exists_linearEquiv_of_span_eq_top hv₀
-    (P := (ρ.actionEigenspace · ≠ ⊥)) fun _ ↦ Iff.rfl
-  let _ := Fintype.ofFinite {σ // ρ.actionEigenspace σ ≠ ⊥}
-  rw [← F.finrank_eq, finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+variable [NumberField L] {ρ : 𝓞 L →+* Module.End ℂ V} {σ : L →+* ℂ}
 
 /-- A coordinate at an embedding that occurs: a linear form taking the value `σ a` at `ρ a v₀`. -/
-private theorem exists_linearMap_action_eq (hσ : component ρ v₀ σ ≠ 0) :
+private theorem exists_linearMap_action_eq {v₀ : V}
+    (hv₀ : Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤)
+    (hσ : ρ.actionEigenspace σ ≠ ⊥) :
     ∃ p : V →ₗ[ℂ] ℂ, ∀ a : 𝓞 L, p (ρ a v₀) = σ (a : L) := by
-  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℂ hσ
-  refine ⟨(f (component ρ v₀ σ))⁻¹ • f ∘ₗ tensorEnd ρ (idem σ), fun a ↦ ?_⟩
-  have h : tensorEnd ρ (idem σ) (ρ a v₀) = σ (a : L) • component ρ v₀ σ := by
-    rw [← tensorEnd_one_tmul ρ a v₀, tensorEnd_idem_apply, embeddingEval_one_tmul]
-  rw [LinearMap.smul_apply, LinearMap.comp_apply, h, map_smul, smul_eq_mul, smul_eq_mul,
-    mul_left_comm, inv_mul_cancel₀ hf, mul_one]
-
-omit [NumberField L] in
-/-- A vector whose orbit spans `V` over `ℝ` is one whose orbit spans `V` over `ℂ`. -/
-private theorem span_complex_eq_top
-    (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤) :
-    ∃ v : V, Submodule.span ℂ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤ :=
-  h.imp fun _ ↦ Submodule.span_eq_top_of_span_eq_top ℝ ℂ _
+  obtain ⟨F, hF, -⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top (Embeddings.card L ℂ) hv₀
+    (P := (ρ.actionEigenspace · ≠ ⊥)) fun _ ↦ Iff.rfl
+  refine ⟨LinearMap.proj ⟨σ, hσ⟩ ∘ₗ F.symm.toLinearMap, fun a ↦ ?_⟩
+  rw [← hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, F.symm_apply_apply,
+    LinearMap.proj_apply]
 
 /-- An embedding and its conjugate do not both occur. -/
-private theorem component_star_eq_zero
-    (hv₀ : Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤)
-    (hσ : component ρ v₀ σ ≠ 0) : component ρ v₀ (star σ) = 0 := by
+private theorem actionEigenspace_star_eq_bot
+    (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
+    (hσ : ρ.actionEigenspace σ ≠ ⊥) : ρ.actionEigenspace (star σ) = ⊥ := by
   by_contra hσ'
-  obtain ⟨p, hp⟩ := exists_linearMap_action_eq hσ
-  obtain ⟨q, hq⟩ := exists_linearMap_action_eq hσ'
+  obtain ⟨v₀, hv₀⟩ := h
+  have hv₀' := Submodule.span_eq_top_of_span_eq_top ℝ ℂ _ hv₀
+  obtain ⟨p, hp⟩ := exists_linearMap_action_eq hv₀' hσ
+  obtain ⟨q, hq⟩ := exists_linearMap_action_eq hv₀' hσ'
   -- `q` is the complex conjugate of `p` on the orbit of `v₀`, hence on its real span `V`.
   have hpq : q.restrictScalars ℝ =
       Complex.conjAe.toLinearMap ∘ₗ p.restrictScalars ℝ := by
@@ -288,11 +111,10 @@ theorem _root_.RingHom.actionEigenspace_star_ne_bot_iff
     (hdim : finrank ℚ L = 2 * finrank ℂ V) :
     ρ.actionEigenspace (star σ) ≠ ⊥ ↔ ¬ρ.actionEigenspace σ ≠ ⊥ := by
   classical
-  have hcard := RingHom.finrank_eq_natCard_actionEigenspace_ne_bot (span_complex_eq_top h)
-  obtain ⟨v₀, hv₀⟩ := h
-  have hdisj (τ : L →+* ℂ) (hτ : ρ.actionEigenspace τ ≠ ⊥) : ¬ρ.actionEigenspace (star τ) ≠ ⊥ := by
-    rw [actionEigenspace_ne_bot_iff (Submodule.span_eq_top_of_span_eq_top ℝ ℂ _ hv₀)] at hτ ⊢
-    exact not_not.2 (component_star_eq_zero hv₀ hτ)
+  have hcard := ρ.finrank_eq_natCard_actionEigenspace_ne_bot (Embeddings.card L ℂ)
+    (h.imp fun _ ↦ Submodule.span_eq_top_of_span_eq_top ℝ ℂ _)
+  have hdisj (τ : L →+* ℂ) (hτ : ρ.actionEigenspace τ ≠ ⊥) : ¬ρ.actionEigenspace (star τ) ≠ ⊥ :=
+    not_not.2 (actionEigenspace_star_eq_bot h hτ)
   refine ⟨fun h h' ↦ hdisj σ h' h, fun hσ ↦ ?_⟩
   -- The embeddings that occur and their conjugates are disjoint and make up half of all each.
   let S : Finset (L →+* ℂ) := {τ | ρ.actionEigenspace τ ≠ ⊥}
@@ -390,8 +212,8 @@ theorem exists_linearEquiv_mem_iff [Module.Finite ℤ Λ] (hΛ : ∀ a, ∀ v �
       ∀ c : Φ → ℂ, F c ∈ Λ ↔ ∃ b ∈ 𝔟, Φ.evaluation b = c := by
   obtain ⟨v₀, hv₀, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     fun h : Λ = ⊥ ↦ (finrank_pos (R := ℚ) (M := L)).ne' (by rw [← hrank, h, finrank_bot])
-  obtain ⟨F, hF, hFmul⟩ := RingHom.exists_linearEquiv_of_span_eq_top
-    (Submodule.span_eq_top_of_span_eq_top ℝ ℂ _
+  obtain ⟨F, hF, hFmul⟩ := exists_linearEquiv_actionEigenspace_of_span_eq_top
+    (Embeddings.card L ℂ) (Submodule.span_eq_top_of_span_eq_top ℝ ℂ _
       (span_range_action_eq_top hΛ hspan hrank hv₀ h0)) (P := (· ∈ Φ)) hΦ
   have heval (x : L) : Φ.evaluation x = fun σ : Φ ↦ (σ : L →+* ℂ) x :=
     funext (Φ.evaluation_apply x)

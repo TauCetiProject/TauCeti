@@ -59,6 +59,7 @@ factor `M`, `(M ⊗[R] N)(σ)` is the image of `M(σ) ⊗[R] N`.
 * `RingHom.actionEigenspace_le_comap`, `RingHom.map_actionEigenspace`: a linear map that commutes
   with two actions sends `V(σ)` into `W(σ)`, and an isomorphism sends it onto `W(σ)`.
 * `TauCeti.NumberField.isInternal_embeddingEigenspace`: `M = ⨁_σ M(σ)`.
+* `RingHom.isInternal_actionEigenspace`: `V = ⨁_σ V(σ)`, for an action on a vector space over `K`.
 * `TauCeti.NumberField.embeddingEigenspace_le_comap`: an `R`-linear map commuting with the
   `𝓞 L`-actions sends `M(σ)` into `N(σ)`.
 * `TauCeti.NumberField.embeddingEigenspace_tensorProduct`: for an `R`-module `N`, with `𝓞 L`
@@ -375,3 +376,19 @@ theorem embeddingEigenspace_tensorProduct [SMulCommClass R (𝓞 L) M]
 end Bijective
 
 end TauCeti.NumberField
+
+/-- **The eigenspace decomposition** `V = ⨁_σ V(σ)` for an action `ρ` of `𝓞 L` on a vector space `V`
+over a field `K` of characteristic zero that receives all `[L : ℚ]` embeddings of `L`. -/
+theorem RingHom.isInternal_actionEigenspace {L K V : Type*} [Field L] [NumberField L] [Field K]
+    [CharZero K] [AddCommGroup V] [Module K V] [DecidableEq (L →+* K)]
+    (ρ : 𝓞 L →+* Module.End K V) (hK : Fintype.card (L →+* K) = finrank ℚ L) :
+    DirectSum.IsInternal ρ.actionEigenspace := by
+  let _ := Module.compHom V ρ
+  have : SMulCommClass (𝓞 L) K V := SMul.comp.smulCommClass ρ
+  -- `ρ` is the ring homomorphism of the module structure that it defines.
+  have hρ : Module.toModuleEnd K (S := 𝓞 L) V = ρ := RingHom.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+  have h : ρ.actionEigenspace = TauCeti.NumberField.embeddingEigenspace L K K V :=
+    funext fun σ ↦ by rw [← RingHom.actionEigenspace_toModuleEnd, hρ]
+  rw [h]
+  exact TauCeti.NumberField.isInternal_embeddingEigenspace hK
+    (.mk0 _ (Int.cast_ne_zero.2 (discr_ne_zero L)))

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Action
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Homology
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Tangent.Endomorphism
+import TauCeti.NumberTheory.NumberField.CyclicAction
 
 /-!
 # Complex abelian schemes with complex multiplication
@@ -121,7 +122,7 @@ theorem mem_tangentCMType {σ : L →+* ℂ} :
 theorem finrank_actionEigenspace_eq_one_of_mem_tangentCMType {σ : L →+* ℂ}
     (hσ : σ ∈ tangentCMType ρ hL) :
     finrank ℂ ((tangentAction ρ).actionEigenspace σ) = 1 :=
-  RingHom.finrank_actionEigenspace_eq_one
+  (tangentAction ρ).finrank_actionEigenspace_eq_one (NumberField.Embeddings.card L ℂ)
     ((exists_span_range_tangentAction_eq_top ρ hL).imp fun _ ↦
       Submodule.span_eq_top_of_span_eq_top ℝ ℂ _) (mem_tangentCMType.1 hσ)
 

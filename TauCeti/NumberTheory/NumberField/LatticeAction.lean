@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -25,8 +24,9 @@ it is isomorphic to a nonzero fractional ideal of `L`.
 
 Let `𝓞 L` act on a vector space `V` over a field of characteristic zero. A nonzero algebraic integer
 acts without kernel. If the action preserves a subgroup `Λ` of `V` of rank `[L : ℚ]`, then the orbit
-of any nonzero vector of `Λ` has the same rank as `Λ`. If `V` is a complex vector space, the orbit
-therefore spans `V` over `ℝ` as soon as `Λ` does. For this, `Λ` need not be finitely generated.
+of any nonzero vector of `Λ` has the same rank as `Λ`. If `V` is also a vector space over a field
+`k` of characteristic zero, the orbit therefore spans `V` over `k` as soon as `Λ` does; for instance
+`k = ℝ` for a lattice in a complex vector space. For this, `Λ` need not be finitely generated.
 
 ## Main results
 
@@ -37,12 +37,13 @@ therefore spans `V` over `ℝ` as soon as `Λ` does. For this, `Λ` need not be 
 * `TauCeti.NumberField.exists_tensorRat_linearEquiv`: `ℚ ⊗ M` is one-dimensional over `L`.
 * `TauCeti.NumberField.exists_tensorRat_linearEquiv_of_action`: the same for a subgroup that is
   stable under an action of `𝓞 L`.
-* `RingHom.eq_zero_of_action_apply_eq_zero`: a nonzero algebraic integer acts without kernel.
+* `TauCeti.NumberField.eq_zero_of_action_apply_eq_zero`: a nonzero algebraic integer acts
+  without kernel.
 * `RingHom.action_injective`: an action of `𝓞 L` on a nonzero vector space is faithful.
 * `TauCeti.NumberField.exists_zsmul_eq_action`: every vector of `Λ` has a nonzero integer multiple
   in the orbit of a given nonzero vector of `Λ`.
 * `TauCeti.NumberField.span_range_action_eq_top`: the orbit of a nonzero vector of `Λ` spans `V`
-  over `ℝ`.
+  over `k`.
 -/
 
 public section
@@ -113,8 +114,8 @@ variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
 omit [NumberField L] in
 /-- **A nonzero algebraic integer acts without kernel** on a vector space over a field of
 characteristic zero, as it divides a nonzero integer. -/
-theorem RingHom.eq_zero_of_action_apply_eq_zero {ρ : 𝓞 L →+* Module.End K V} {a : 𝓞 L} {v : V}
-    (hv : v ≠ 0) (ha : ρ a v = 0) : a = 0 := by
+theorem TauCeti.NumberField.eq_zero_of_action_apply_eq_zero {ρ : 𝓞 L →+* Module.End K V}
+    {a : 𝓞 L} {v : V} (hv : v ≠ 0) (ha : ρ a v = 0) : a = 0 := by
   by_contra h0
   obtain ⟨r, hr, b, hb⟩ := (RingOfIntegers.isIntegral a).isAlgebraic.exists_ne_zero_dvd
     (mem_nonZeroDivisors_of_ne_zero h0)
@@ -130,7 +131,7 @@ theorem RingHom.action_injective [Nontrivial V] (ρ : 𝓞 L →+* Module.End K 
     Function.Injective ρ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact (injective_iff_map_eq_zero ρ).2 fun a ha ↦
-    RingHom.eq_zero_of_action_apply_eq_zero hv (by rw [ha, LinearMap.zero_apply])
+    TauCeti.NumberField.eq_zero_of_action_apply_eq_zero hv (by rw [ha, LinearMap.zero_apply])
 
 namespace TauCeti.NumberField
 
@@ -162,7 +163,7 @@ theorem exists_zsmul_eq_action (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
     (hv : v ∈ Λ) : ∃ n : ℤ, n ≠ 0 ∧ ∃ a : 𝓞 L, n • v = ρ a v₀ := by
   let _ := moduleOfAction hΛ
   have : IsTorsionFree (𝓞 L) Λ := .of_smul_eq_zero fun a x h ↦ or_iff_not_imp_right.2 fun hx ↦
-    RingHom.eq_zero_of_action_apply_eq_zero (Subtype.coe_ne_coe.2 hx) (congrArg Subtype.val h)
+    eq_zero_of_action_apply_eq_zero (Subtype.coe_ne_coe.2 hx) (congrArg Subtype.val h)
   -- `Λ` has rank one over `𝓞 L`, so `a • v = b • v₀` with `a ≠ 0`; then clear the denominator `a`.
   obtain ⟨a, b, ha, hab⟩ := exists_smul_eq_smul_of_finrank_eq_one
     (finrank_tensorProduct_eq_one hrank) (s := (⟨v₀, hv₀⟩ : Λ)) (Subtype.coe_ne_coe.1 h0) ⟨v, hv⟩
@@ -172,37 +173,33 @@ theorem exists_zsmul_eq_action (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
     rw [smul_comm, hab, ← mul_smul, ← hc, smul_assoc]
   exact ⟨n, hn, c, congrArg Subtype.val h⟩
 
-end TauCeti.NumberField
+variable {k : Type*} [Field k] [CharZero k] [Module k V]
 
-end CharZero
-
-/-! ### Actions on complex vector spaces -/
-
-namespace TauCeti.NumberField
-
-variable {V : Type*} [AddCommGroup V] [Module ℂ V] {ρ : 𝓞 L →+* Module.End ℂ V} {Λ : Submodule ℤ V}
-
-/-- **The orbit of a nonzero vector spans over the real numbers.** Let `Λ` be a subgroup of `V` of
-rank `[L : ℚ]` that spans `V` over `ℝ` and is stable under an action of `𝓞 L`. For `v₀ ≠ 0` in `Λ`,
-the vectors `ρ a v₀` span `V` over `ℝ`. -/
+/-- **The orbit of a nonzero vector spans.** Let `Λ` be a subgroup of `V` of rank `[L : ℚ]` that is
+stable under an action of `𝓞 L` and spans `V` over a field `k` of characteristic zero, which need
+not be the field over which `𝓞 L` acts linearly. For `v₀ ≠ 0` in `Λ`, the vectors `ρ a v₀` span `V`
+over `k`. -/
 theorem span_range_action_eq_top (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
-    (hspan : Submodule.span ℝ (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) {v₀ : V}
+    (hspan : Submodule.span k (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) {v₀ : V}
     (hv₀ : v₀ ∈ Λ) (h0 : v₀ ≠ 0) :
-    Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤ := by
+    Submodule.span k (Set.range fun a : 𝓞 L ↦ ρ a v₀) = ⊤ := by
   refine eq_top_iff.2 (hspan.ge.trans (Submodule.span_le.2 fun v hv ↦ ?_))
   obtain ⟨n, hn, a, ha⟩ := exists_zsmul_eq_action hΛ hrank hv₀ h0 hv
-  have hva : v = (n : ℝ)⁻¹ • ρ a v₀ := by
-    rw [← ha, ← Int.cast_smul_eq_zsmul ℝ, inv_smul_smul₀ (Int.cast_ne_zero.2 hn)]
+  have hva : v = (n : k)⁻¹ • ρ a v₀ := by
+    rw [← ha, ← Int.cast_smul_eq_zsmul k, inv_smul_smul₀ (Int.cast_ne_zero.2 hn)]
   rw [hva]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
 
-/-- For a subgroup of rank `[L : ℚ]` that spans `V` over `ℝ` and is stable under an action of
-`𝓞 L`, some orbit spans `V` over `ℝ`. This is the hypothesis of `TauCeti.CMType.ofAction`. -/
+/-- For a subgroup of rank `[L : ℚ]` that spans `V` over `k` and is stable under an action of
+`𝓞 L`, some orbit spans `V` over `k`. For `k = ℝ` and a complex vector space `V`, this is the
+hypothesis of `TauCeti.CMType.ofAction`. -/
 theorem exists_span_range_action_eq_top (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
-    (hspan : Submodule.span ℝ (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) :
-    ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤ :=
+    (hspan : Submodule.span k (Λ : Set V) = ⊤) (hrank : finrank ℤ Λ = finrank ℚ L) :
+    ∃ v : V, Submodule.span k (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤ :=
   let ⟨v, hv, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     fun h : Λ = ⊥ ↦ (finrank_pos (R := ℚ) (M := L)).ne' (by rw [← hrank, h, finrank_bot])
   ⟨v, span_range_action_eq_top hΛ hspan hrank hv h0⟩
 
 end TauCeti.NumberField
+
+end CharZero
