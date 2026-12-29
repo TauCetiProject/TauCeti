@@ -38,38 +38,6 @@ variable {X : TopCat.{u}} {R : Type u} [CommRing R] {Z S : Closeds X}
 
 noncomputable section
 
-/-- For `Z ⊆ S`, taking sections on `W` supported in `Z` forgets a prior support condition
-in `S`. -/
-def supportedSubmoduleSectionsFunctorCompIso (hZS : Z ≤ S) (W : Opens X) :
-    supportedSubmoduleFunctor (R := R) S ⋙ supportedSubmoduleSectionsFunctor Z W ≅
-      supportedSubmoduleSectionsFunctor Z W :=
-  (associator _ _ _).symm ≪≫
-    isoWhiskerRight (supportedSubmoduleFunctorCompIso hZS) ((sheafSections _ _).obj (op W))
-
-/-- The comparison on `W` is induced by including the supported-section sheaf. -/
-@[simp]
-lemma supportedSubmoduleSectionsFunctorCompIso_hom_app (hZS : Z ≤ S) (W : Opens X)
-    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) :
-    (supportedSubmoduleSectionsFunctorCompIso hZS W).hom.app F =
-      (supportedSubmoduleSectionsFunctor Z W).map (F.supportedSubmoduleι S) := by
-  simp only [supportedSubmoduleSectionsFunctorCompIso, Iso.trans_hom, NatTrans.comp_app,
-    Iso.symm_hom, associator_inv_app, isoWhiskerRight_hom, whiskerRight_app,
-    supportedSubmoduleFunctorCompIso_hom_app, supportedSubmoduleCompIso_hom, Category.id_comp]
-  rfl
-
-/-- The nested-support comparison on sections respects restriction of opens. -/
-@[reassoc]
-lemma supportedSubmoduleSectionsFunctorCompIso_hom_restrict (hZS : Z ≤ S)
-    {W' W : Opens X} (i : W' ⟶ W) :
-    whiskerLeft (supportedSubmoduleFunctor (R := R) S) (supportedSubmoduleSectionsRestrict Z i) ≫
-        (supportedSubmoduleSectionsFunctorCompIso hZS W').hom =
-      (supportedSubmoduleSectionsFunctorCompIso hZS W).hom ≫
-        supportedSubmoduleSectionsRestrict Z i := by
-  apply NatTrans.ext
-  funext F
-  simp only [NatTrans.comp_app, whiskerLeft_app, supportedSubmoduleSectionsFunctorCompIso_hom_app]
-  exact ((supportedSubmoduleSectionsRestrict Z i).naturality (F.supportedSubmoduleι S)).symm
-
 variable [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
 
 /-- For nested closed supports, derived sections supported in `Z` are unchanged by
@@ -79,7 +47,7 @@ def rightDerivedFunctorPlusSupportedSubmoduleCompIso (hZS : Z ≤ S) :
       (supportedSubmoduleFunctor S).rightDerivedFunctorPlus ⋙
         (supportedSubmoduleFunctor Z).rightDerivedFunctorPlus :=
   rightDerivedFunctorPlusCompIsoOfIso _ (supportedSubmoduleFunctorCompIso hZS)
-    fun I _ ↦ isRightAcyclic_supportedSubmoduleFunctor_of_isFlasque Z (I.supportedSubmoduleSheaf S)
+    fun I _ ↦ Z.isRightAcyclic_supportedSubmoduleFunctor_of_isFlasque (I.supportedSubmoduleSheaf S)
 
 /-- The comparison derives the inverse of the underived comparison and then applies
 the canonical derived composition map. -/
@@ -104,7 +72,7 @@ def rightDerivedFunctorPlusSupportedSubmoduleSectionsCompIso (hZS : Z ≤ S) (W 
       (supportedSubmoduleFunctor S).rightDerivedFunctorPlus ⋙
         (supportedSubmoduleSectionsFunctor Z W).rightDerivedFunctorPlus :=
   rightDerivedFunctorPlusCompIsoOfIso _ (supportedSubmoduleSectionsFunctorCompIso hZS W)
-    fun I _ ↦ isRightAcyclic_supportedSubmoduleSectionsFunctor_of_isFlasque Z W
+    fun I _ ↦ Z.isRightAcyclic_supportedSubmoduleSectionsFunctor_of_isFlasque W
       (I.supportedSubmoduleSheaf S)
 
 /-- On an open the derived comparison is induced by the underived nested-support
