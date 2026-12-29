@@ -141,12 +141,11 @@ with `σ`. -/
 theorem tateModuleBaseChange_tateModuleGaloisRepresentation {g : K ≃ₐ[F] K} {σ : Ω ≃ₐ[L] Ω}
     (h : ∀ x, f (g x) = σ (f x)) (x : TateModule ℓ (W⁄K).toAffine.Point) :
     W.tateModuleBaseChange L f ℓ (W.tateModuleGaloisRepresentation ℓ g x) =
-      (W⁄L).tateModuleGaloisRepresentation ℓ σ (W.tateModuleBaseChange L f ℓ x) :=
-  TateModule.ext fun n ↦ Subtype.ext <| by
-    rw [coe_proj_tateModuleBaseChange, coe_proj_tateModuleGaloisRepresentation,
-      coe_proj_tateModuleGaloisRepresentation, coe_proj_tateModuleBaseChange,
-      W.pointBaseChange_map L (σ := σ.toAlgHom) fun x ↦ by
-        simpa only [AlgEquiv.coe_toAlgHom] using h x]
+      (W⁄L).tateModuleGaloisRepresentation ℓ σ (W.tateModuleBaseChange L f ℓ x) := by
+  rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, TateModule.mapLinearMap_apply,
+    tateModuleGaloisRepresentation_apply, tateModuleGaloisRepresentation_apply]
+  exact TateModule.map_commSq (W.pointBaseChange_map L (σ := σ.toAlgHom) fun x ↦ by
+    simpa only [AlgEquiv.coe_toAlgHom] using h x) x
 
 end Representation
 

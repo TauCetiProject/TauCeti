@@ -104,8 +104,8 @@ private theorem sub_one_sq_eq_zero_of_minimal [IsDiscreteValuationRing 𝒪[K]]
   let e := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) C ℓ
   exact (e.toLinearEquiv.sub_one_sq_eq_zero_congr_iff (e.isIntertwining' σ)).mp h
 
-/-- Inertia acts unipotently on `T_ℓ E` at split multiplicative reduction, because it does so on
-every level `E[ℓ ^ n]`. -/
+/-- Inertia acts unipotently on `T_ℓ E` at split multiplicative reduction, for `ℓ` different from
+the residue characteristic, because it does so on every level `E[ℓ ^ n]`. -/
 private theorem sub_one_sq_eq_zero_of_split [E.IsElliptic]
     (hE : (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Gal(AlgebraicClosure K/K)}
@@ -185,6 +185,9 @@ theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
   refine (e'.sub_one_sq_eq_zero_congr_iff (LinearMap.ext fun x ↦ ?_)).mpr
     ((E⁄K).tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction hE hℓ hσ)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he', he']
+  -- `Field.absoluteGaloisGroup K` is by definition `Gal(AlgebraicClosure K/K)` and `toAlgEquiv` is
+  -- the identity between them, so `σ` and `mapOfProlongation e σ` stand for the automorphisms that
+  -- `mapOfProlongation_commutes` compares.
   exact E.tateModuleBaseChange_tateModuleGaloisRepresentation K ℓ (mapOfProlongation_commutes e σ) x
 
 /-- **Ramified multiplicative inertia has an element with rank-one coinvariants.** Let `E` be an
@@ -203,6 +206,10 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
     (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
   have := (E⁄(AlgebraicClosure F)).free_tateModule hℓF
   obtain ⟨σ, hσ, P, hP, hne⟩ := hram
+  -- The element of the image is `(mapOfProlongation e).toMonoidHom σ`, that is
+  -- `mapOfProlongation e σ`, in `Field.absoluteGaloisGroup F`. This group is by definition
+  -- `Gal(AlgebraicClosure F/F)` and `toAlgEquiv` is the identity between them, so the square-zero
+  -- statement and `hne`, both about `toAlgEquiv (mapOfProlongation e σ)`, are about this element.
   refine Representation.hasRankOneImage_of_unipotent (Subgroup.mem_map_of_mem _ hσ)
     ((E⁄(AlgebraicClosure F)).finrank_tateModule hℓF)
     (E.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)

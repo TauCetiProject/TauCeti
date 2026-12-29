@@ -85,11 +85,10 @@ field.** -/
 def tateModuleVariableChangeRepresentationEquiv :
     Representation.Equiv ((C • W).tateModuleGaloisRepresentation (K := K) ℓ)
       (W.tateModuleGaloisRepresentation ℓ) :=
-  .mk (W.tateModuleVariableChangeEquiv K C ℓ) fun σ ↦ LinearMap.ext fun x ↦
-    TateModule.ext fun n ↦ Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        coe_proj_tateModuleVariableChangeEquiv, coe_proj_tateModuleGaloisRepresentation,
-        map_pointEquivVariableChange]
+  .mk (W.tateModuleVariableChangeEquiv K C ℓ) fun σ ↦ LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tateModuleVariableChangeEquiv,
+      TateModule.mapLinearEquiv_apply, tateModuleGaloisRepresentation_apply]
+    exact TateModule.map_commSq (fun P ↦ (W.map_pointEquivVariableChange K C σ.toAlgHom P).symm) x
 
 /-- The equivalence of representations has `tateModuleVariableChangeEquiv` as its underlying
 map. -/
