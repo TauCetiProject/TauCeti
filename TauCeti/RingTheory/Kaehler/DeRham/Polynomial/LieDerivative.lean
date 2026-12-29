@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.Data.Multiset.Sort
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation

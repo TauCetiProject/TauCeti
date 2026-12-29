@@ -18,7 +18,7 @@ Let `φ` be a diffeomorphism of a compact surface `M` preserving a closed nondeg
 and let `X_φ = (ℝ / ℤ)_s × Y_φ` be its symplectic suspension, with an almost complex structure `J`
 of block form whose vertical restriction is tamed by the vertical form. This file computes Taubes's
 weighted count `Gr_J(A)` of embedded curves of the closed four-manifold `X_φ`
-(`TauCeti.SmoothAlmostComplexStructure.taubesCount`) in the cross classes `χ c = -[ℝ / ℤ] × c`,
+(`TauCeti.SmoothAlmostComplexStructure.taubesCount`) in the cross classes `χ c = [ℝ / ℤ] × c`,
 without points: these classes have index `A · A - κ · A = 0`.
 
 In `taubesCount` nothing about the suspension is chosen by hand. The four-manifold is oriented by
@@ -34,8 +34,8 @@ of `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.EmbeddedCount` and
 these values on the orbit tori, compute `Gr_J`.
 
 The Poincaré dual in `X_φ` of a class `pr₂^* ψ` pulled back from `Y_φ`, for the orientation of `X_φ`
-by `J`, is `-χ (PD_Y(ψ))` for the orientation of `Y_φ` given by `dt` and `σ`. So `Gr_J` in this
-class is the coefficient of the zeta function at `-PD_Y(ψ)`.
+by `J`, is `χ (PD_Y(ψ))` for the orientation of `Y_φ` given by `dt` and `σ`. So `Gr_J` in this
+class is the coefficient of the zeta function at `PD_Y(ψ)`.
 
 These are counts at a block almost complex structure whose orbit tori have nondegenerate labels.
 They are not a statement about the counts at a generic `J`.
@@ -47,7 +47,7 @@ They are not a statement about the counts at a generic `J`.
 * `TauCeti.SmoothMappingTorus.intCast_taubesCount_circleCrossHom_eq_coeff_orbitZeta`: it is the
   coefficient at `c` of the zeta function of the closed orbits.
 * `TauCeti.SmoothMappingTorus.intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`:
-  `Gr_J(PD_X(pr₂^* ψ))` is the coefficient at `-PD_Y(ψ)` of the zeta function.
+  `Gr_J(PD_X(pr₂^* ψ))` is the coefficient at `PD_Y(ψ)` of the zeta function.
 * `TauCeti.SmoothMappingTorus.finsum_taubesCount_circleCrossHom_eq_coeff_lefschetzZeta_of_le`:
   summed over the classes `c` of a given time period, `Gr_J(χ c)` is a coefficient of the Lefschetz
   zeta function.
@@ -151,7 +151,7 @@ is a symplectic form. Let `x i` be points of least periods `d i > 0`, one on eac
 `φ`, and suppose that along the orbit torus of each `x i` the vertical restriction of `J` does not
 depend on `s`. Then for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, Taubes's count
 (`TauCeti.SmoothAlmostComplexStructure.taubesCount`) without points of the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
 `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))`, with `D i = d(φ^[d i])_(x i)`,
 `ε i = sgn det (1 - D i)` and `σ' i = -1` if `det (1 + D i) < 0`, `σ' i = 1` otherwise. -/
 theorem taubesCount_circleCrossHom_eq_coeff_eulerProduct
@@ -201,7 +201,7 @@ zeta function.** Under the hypotheses of
 `TauCeti.SmoothMappingTorus.taubesCount_circleCrossHom_eq_coeff_eulerProduct`, orient `Y_φ` by `dt`
 followed by the symplectic orientation of `σ`, and `X_φ` by `J`. Then over any `ℚ`-algebra `K` and
 for every class `ψ ∈ H²(Y_φ; ℤ)`, torsion classes included, Taubes's count without points of the
-class `PD_X(pr₂^* ψ)` is the coefficient at `-PD_Y(ψ)` of the orbit zeta function
+class `PD_X(pr₂^* ψ)` is the coefficient at `PD_Y(ψ)` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)`. -/
 theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
     (hσn : σ.IsNondegenerate) (K : Type*) [CommRing K] [Algebra ℚ K]
@@ -215,7 +215,7 @@ theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
       (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff
-        (-(TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
+        ((TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
           (((orientation φ (hσn.orientation (finrank_eq_two_of_finrank_prod_prod hW))
             (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
               (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)).toHomologicalOrientation
@@ -242,7 +242,7 @@ complex structure on `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with 
 by `ω_v`, so that `σ` is a symplectic form. Let `x i` be points of least periods `d i > 0`, one on
 each periodic orbit of `φ`, and suppose that along the orbit torus of each `x i` with `d i ≤ T` the
 vertical restriction of `J` does not depend on `s`. Then over a field `k` of characteristic zero,
-for every `a ≤ T`, the sum of Taubes's counts without points of the classes `χ c = -[ℝ / ℤ] × c`,
+for every `a ≤ T`, the sum of Taubes's counts without points of the classes `χ c = [ℝ / ℤ] × c`,
 over the classes `c ∈ H₁(Y_φ; ℤ)` of time period `a`, is the coefficient of `tᵃ` in the Lefschetz
 zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. For `φ` nondegenerate up to every period,
 `T = a` gives every coefficient. -/

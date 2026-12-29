@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Basi
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 
 /-!
 # Noncentral subgroups of `SL₂(F)` normalized by an arithmetic subgroup
@@ -71,18 +72,13 @@ private theorem exists_map_eq_conj_diag2nUnit (H : Subgroup (SpecialLinearGroup 
   obtain ⟨p, s, hs, rfl⟩ := IsFractionRing.div_surjective A r
   have hs₀ : s ≠ 0 := nonZeroDivisors.ne_zero hs
   -- some power `v = u ^ k` is congruent to `1` modulo the denominator `s` of `r`
-  have : Finite (A ⧸ Ideal.span {s}) :=
-    Ring.HasFiniteQuotients.finiteQuotient (by simpa [Ideal.span_singleton_eq_bot] using hs₀)
-  obtain ⟨k, hk, hvk⟩ := isOfFinOrder_iff_pow_eq_one.1
-    (isOfFinOrder_of_finite (Units.map (Ideal.Quotient.mk (Ideal.span {s})).toMonoidHom u))
-  rw [← map_pow] at hvk
-  obtain ⟨w, hw⟩ : s ∣ ((u ^ k)⁻¹ : Aˣ) - (u ^ k : Aˣ) := by
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-    have hinv := congrArg Units.val (congrArg (·⁻¹) hvk)
-    have hv := congrArg Units.val hvk
-    rw [← map_inv] at hinv
-    simpa using hinv.trans hv.symm
+  obtain ⟨k, hk, hvk⟩ := Ring.HasFiniteQuotients.exists_dvd_pow_sub_one hs₀
+    (isCoprime_one_left.of_isCoprime_of_dvd_left u.isUnit.dvd)
+  rw [← Units.val_pow_eq_pow_val] at hvk
   set v := u ^ k
+  obtain ⟨w, hw⟩ : s ∣ ((v⁻¹ : Aˣ) : A) - v := by
+    refine (hvk.mul_left (-((v⁻¹ : Aˣ) * (v + 1) : A))).trans (dvd_of_eq ?_)
+    linear_combination -(v : A) * v.inv_mul
   -- hence the conjugate of `diag(v, v⁻¹)` by `e₀₁(r)` is integral
   obtain ⟨γ, hγ₀⟩ : ∃ γ : SpecialLinearGroup (Fin 2) A,
       (γ : Matrix (Fin 2) (Fin 2) A) = !![(v : A), p * w; 0, ((v⁻¹ : Aˣ) : A)] :=

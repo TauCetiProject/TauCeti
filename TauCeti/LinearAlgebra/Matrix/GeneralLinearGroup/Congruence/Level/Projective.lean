@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Pr
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.GroupTheory.Index.SupDisjoint
+import TauCeti.GroupTheory.Index.Sup.Disjoint
 import TauCeti.RingTheory.FractionalIdeal.Basic
 
 /-!

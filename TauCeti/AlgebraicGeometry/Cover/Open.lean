@@ -32,6 +32,8 @@ a cover by affine opens.
 
 * `TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top`: two morphisms `Spec R ⟶ X` which agree
   after composing with every `Spec R[1/a] ⟶ Spec R`, `a ∈ s`, are equal.
+* `TauCeti.AlgebraicGeometry.Spec.opensRange_sup_opensRange_eq_top_of_isCoprime`: `Spec R[1/a]` and
+  `Spec R[1/b]` cover `Spec R` when `a` and `b` are coprime.
 * `AlgebraicGeometry.Scheme.Hom.span_basicOpen_range_subset_affine_eq_top`: the basic opens
   whose images under a morphism from `Spec R` lie in affine opens cover `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.exists_openCover_coprod`: a morphism `T ⟶ A ⨿ B` factors
@@ -234,5 +236,18 @@ theorem hom_ext_of_span_eq_top {R : Type u} [CommRing R] (s : Set R) (hs : Ideal
       Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a.val))) ≫ g) : f = g :=
   (Scheme.affineOpenCoverOfSpanRangeEqTop (R := .of R) (fun a : s ↦ a.val)
     (by rwa [Subtype.range_coe])).openCover.hom_ext _ _ h
+
+/-- For coprime elements `a` and `b` of `R`, the open immersions `Spec R[1/a] ⟶ Spec R` and
+`Spec R[1/b] ⟶ Spec R` cover `Spec R`. -/
+theorem opensRange_sup_opensRange_eq_top_of_isCoprime {R : Type u} [CommRing R] {a b : R}
+    (h : IsCoprime a b) :
+    (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a)))).opensRange ⊔
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away b)))).opensRange = ⊤ := by
+  have h' : (⨆ i ∈ ({a, b} : Set R), PrimeSpectrum.basicOpen i) = ⊤ :=
+    PrimeSpectrum.iSup_basicOpen_eq_top_iff'.mpr <|
+      (Ideal.eq_top_iff_one _).mpr (Ideal.mem_span_pair.mpr h)
+  rw [iSup_pair] at h'
+  exact (congrArg₂ _ (Scheme.Hom.opensRange_localizationAway (R := .of R) a)
+    (Scheme.Hom.opensRange_localizationAway (R := .of R) b)).trans h'
 
 end TauCeti.AlgebraicGeometry.Spec

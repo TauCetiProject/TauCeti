@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
@@ -16,22 +17,28 @@ be done in either order, and the bordered invariants reflect this as the associa
 `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of the box tensor product of type `DA` bimodules `P = ^B P_A`,
 `Q = ^A Q_C` and `U = ^C U_D` (`TauCeti.TypeDAStructure.boxTypeDA`). This file proves it, together
 with the associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M` over `A` from which it
-follows, over a ring of characteristic two. As for the existing box tensor products, the operations
-of `M`, `P` and `Q` vanish from some arity on, which makes every box tensor product involved a
-finite sum; nothing is asked of `U`.
+follows, over a ring of characteristic two. The box tensor products themselves are also defined when
+the second factor is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`); the associativities
+here are proved when the operations of `P` and `Q` vanish from some arity on, which makes `P ⊠ Q`
+and `Q ⊠ U` finite sums. Associativity with `M` holds for every `M` when `Q` and `U` are left
+bounded, and for every `U` when the operations of `M` vanish from some arity on.
 
 **Associativity with `A∞` modules.** The operation `m_{n+1}(φ, d₁, …, dₙ)` of `(M ⊠ Q) ⊠ U` is the
 component at `n` of the differential of the matrix module of `M ⊠ Q` over `W × {0, …, n}`, twisted
 by the block matrix of `U` on `d₁, …, dₙ`
 (`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential` and
 `TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply`). The associativity
-of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for any twisting matrix, not only for
-the coefficient matrix of a type `D` structure
-(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`), so this twisted
-differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
+of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for twisting matrices that need not
+satisfy a structure equation, not only for the coefficient matrix of a type `D` structure
+(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`); unless the operations
+of `M` vanish from some arity on, the path sums along the twisting matrix must vanish from some
+length on. This is where left boundedness of `U` enters: those along the block matrix of a left
+bounded `U` do
+(`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero`). So this
+twisted differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
 evaluations of the operations of `Q` along the paths of the block matrix of `U`. Those evaluations
-are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U`
-is a path `w → ⋯ → w'` of generators of `U` together with a cut of the inputs `d_{x+1}, …, d_{x'}`,
+are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U` is
+a path `w → ⋯ → w'` of generators of `U` together with a cut of the inputs `d_{x+1}, …, d_{x'}`,
 which is exactly what the coefficient of `Q ⊠ U` on `d_{x+1}, …, d_{x'}` sums over
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`); a path with a decreasing step meets a vanishing
 entry of the block matrix. The twisted differential of the matrix module of `M` over
@@ -49,7 +56,9 @@ module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠
 
 * `TauCeti.TypeDAStructure.typeABoxAct_typeABoxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_typeABoxModule_act_apply`: associativity
-  `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M`.
+  `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`, when the operations of `Q` vanish from some arity on, for every
+  `A∞` module `M` when `Q` and `U` are left bounded, and for every `Q` and `U` when the operations
+  of `M` vanish from some arity on.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_boxTypeDA`: associativity `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of
   type `DA` bimodules, on the coefficients.
 
@@ -169,7 +178,7 @@ theorem sum_pathCoeff_blockMatrix (hdA : IsUngradedDGAlgebra dA) {L : ℕ}
     ∑ len ∈ range L, Q.pathCoeff
         (Matrix.of fun (p q : W × Fin (n + 1)) => U.blockMatrix d p.2 q.2 p.1 q.1) len
         (w, x) (w', x') z z' =
-      (Q.boxTypeDA U hdA ⟨L, hL⟩).blockMatrix d x x' (z, w) (z', w') := by
+      (Q.boxTypeDA U hdA (.inr ⟨L, hL⟩)).blockMatrix d x x' (z, w) (z', w') := by
   -- Split each path in `W × {0, …, n}` into a path of generators of `U` and a path of cut points,
   -- and read the latter as a cut of the window between `x` and `x'`.
   have hsplit (len : ℕ) : Q.pathCoeff
@@ -219,27 +228,43 @@ section Module
 variable [CharP R 2] {M : Type*} [AddCommGroup M] [Module R M]
   (Mm : UngradedAInfinityRightModule dA M)
 
-/-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`.** For an `A∞` right module `M` over `A` and type
-`DA` bimodules `^A Q_C` and `^C U_D`, the operations of `M` and of `Q` vanishing from some arity on,
-the operation `m_{n+1}(·, d₁, …, dₙ)` of the type `A` module `(M ⊠ Q) ⊠ U` is that of
+variable {Q U Mm} in
+/-- One-sided boundedness of `Q ⊠ U` and `M` from that of `Q` and `M` and of `U` and `M`: the
+operations of `M` vanish from some arity on, or `Q` and `U`, and so `Q ⊠ U`, are left bounded. -/
+theorem isLeftBounded_boxTypeDA_or_exists_act_eq_zero
+    (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMU : U.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hdA : IsUngradedDGAlgebra dA)
+    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    (Q.boxTypeDA U hdA (.inr hQ)).IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0 :=
+  (and_or_right.mpr ⟨hMQ, hMU⟩).imp_left fun h => h.1.boxTypeDA h.2 hdA
+
+/-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`.** Let `M` be an `A∞` right module over `A`, and
+`^A Q_C` and `^C U_D` type `DA` bimodules, the operations of `Q` vanishing from some arity on.
+Suppose that `Q` and `U` are left bounded, or that the operations of `M` vanish from some arity on.
+Then the operation `m_{n+1}(·, d₁, …, dₙ)` of the type `A` module `(M ⊠ Q) ⊠ U` is that of
 `M ⊠ (Q ⊠ U)`, under the identification of the row vectors `W → Z → M` with the row vectors
 `Z × W → M`. -/
 theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
+    (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMU : U.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (φ : W → Z → M) (w' : W) (z' : Z) :
-    U.typeABoxAct (Q.typeABoxModule Mm hM) n d φ w' z' =
-      (Q.boxTypeDA U hdA hQ).typeABoxAct Mm n d (fun p => φ p.2 p.1) (z', w') := by
-  obtain ⟨K', hK'⟩ := Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ
-  obtain ⟨K, hK⟩ := id hM
-  obtain ⟨L, hL⟩ := hQ
+    U.typeABoxAct (Q.typeABoxModule Mm hMQ) n d φ w' z' =
+      (Q.boxTypeDA U hdA (.inr hQ)).typeABoxAct Mm n d (fun p => φ p.2 p.1) (z', w') := by
   -- Both operations are twisted differentials of matrix modules over products with `0, …, n`.
-  rw [U.typeABoxAct_apply_eq_twistedDifferential _ hK',
-    (Q.boxTypeDA U hdA ⟨L, hL⟩).typeABoxAct_apply_eq_twistedDifferential Mm hK]
+  rw [U.typeABoxAct_apply_eq_twistedDifferential _
+      (hMU.imp_right fun hM => Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ),
+    (Q.boxTypeDA U hdA (.inr hQ)).typeABoxAct_apply_eq_twistedDifferential Mm
+      (isLeftBounded_boxTypeDA_or_exists_act_eq_zero hMQ hMU hdA hQ)]
+  obtain ⟨L, hL⟩ := hQ
   -- Uncurry the iterated matrix modules into matrix modules over products of the indices.
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
-    Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hM
-    (J := L) fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
+    Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hMQ
+      (hMU.imp_left fun hU =>
+        let ⟨K, hK⟩ := hU.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero n
+        ⟨K, fun _ hk f => hK f hk d⟩) (J := L)
+      fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]
   -- Regrouping the indices, the two twisting matrices and the two row vectors agree.
@@ -247,7 +272,7 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
       (Matrix.of fun (p q : W × Fin (n + 1)) => U.blockMatrix d p.2 q.2 p.1 q.1) len
       a.2 b.2 a.1 b.1) = Matrix.reindex (Equiv.prodAssoc Z W (Fin (n + 1)))
       (Equiv.prodAssoc Z W (Fin (n + 1))) (Matrix.of fun (p q : (Z × W) × Fin (n + 1)) =>
-        (Q.boxTypeDA U hdA ⟨L, hL⟩).blockMatrix d p.2 q.2 p.1 q.1) := by
+        (Q.boxTypeDA U hdA (.inr ⟨L, hL⟩)).blockMatrix d p.2 q.2 p.1 q.1) := by
     ext a b
     rw [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.of_apply, Matrix.of_apply]
     exact Q.sum_pathCoeff_blockMatrix U hdA hL d _ _ _ _ _ _
@@ -261,17 +286,22 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   rw [hΔ, hψ, Equiv.prodAssoc_apply]
 
 /-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` of type `A` modules.** For an `A∞` right module
-`M` over `A` and type `DA` bimodules `^A Q_C` and `^C U_D`, the operations of `M` and of `Q`
-vanishing from some arity on, the operations of the type `A` module `(M ⊠ Q) ⊠ U` are those of
-`M ⊠ (Q ⊠ U)`, under the identification of the row vectors `W → Z → M` with the row vectors
-`Z × W → M`. -/
+`M` over `A` and type `DA` bimodules `^A Q_C` and `^C U_D`, the operations of `Q` vanishing from
+some arity on, and either `Q` and `U` left bounded or the operations of `M` vanishing from some
+arity on, the operations of the type `A` module `(M ⊠ Q) ⊠ U` are those of `M ⊠ (Q ⊠ U)`, under the
+identification of the row vectors `W → Z → M` with the row vectors `Z × W → M`. -/
 theorem typeABoxModule_typeABoxModule_act_apply (hdA : IsUngradedDGAlgebra dA)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
+    (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMU : U.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (φ : W → Z → M) (w' : W) (z' : Z) :
-    (U.typeABoxModule (Q.typeABoxModule Mm hM)
-        (Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ)).act n d φ w' z' =
-      ((Q.boxTypeDA U hdA hQ).typeABoxModule Mm hM).act n d (fun p => φ p.2 p.1) (z', w') := by
-  rw [typeABoxModule_act, typeABoxModule_act, Q.typeABoxAct_typeABoxModule_apply U Mm hdA hM hQ]
+    (U.typeABoxModule (Q.typeABoxModule Mm hMQ) (hMU.imp_right fun hM =>
+        Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ)).act n d φ w' z' =
+      ((Q.boxTypeDA U hdA (.inr hQ)).typeABoxModule Mm
+        (isLeftBounded_boxTypeDA_or_exists_act_eq_zero hMQ hMU hdA hQ)).act n d
+          (fun p => φ p.2 p.1) (z', w') := by
+  rw [typeABoxModule_act, typeABoxModule_act,
+    Q.typeABoxAct_typeABoxModule_apply U Mm hdA hMQ hMU hQ]
 
 end Module
 
@@ -291,25 +321,25 @@ coefficient of `δ_n(d₁, …, dₙ)` of `(P ⊠ Q) ⊠ U` from `(y ⊗ z) ⊗ 
 theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (y y' : Y) (z z' : Z) (w w' : W) :
-    (P.boxTypeDA Q hdB hP).boxTypeDACoeff U hdB n d ((y, z), w) ((y', z'), w') =
-      P.boxTypeDACoeff (Q.boxTypeDA U hdA hQ) hdB n d (y, (z, w)) (y', (z', w')) := by
+    (P.boxTypeDA Q hdB (.inr hP)).boxTypeDACoeff U hdB n d ((y, z), w) ((y', z'), w') =
+      P.boxTypeDACoeff (Q.boxTypeDA U hdA (.inr hQ)) hdB n d (y, (z, w)) (y', (z', w')) := by
   have hB := hdB.isUngradedDGRightModule
   have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB hP
-  obtain ⟨K, hK⟩ := (P.boxTypeDA Q hdB hP).exists_forall_ge_boxModule_act_eq_zero hB
+  obtain ⟨K, hK⟩ := (P.boxTypeDA Q hdB (.inr hP)).exists_forall_ge_boxModule_act_eq_zero hB
     (P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hP hQ)
   -- The identification `ψ ↦ fun (y, z) => ψ z y` of the row vectors of `(B ⊠ P) ⊠ Q` with those
   -- of `B ⊠ (P ⊠ Q)` intertwines their operations.
   let e : (Z → Y → B) →ₗ[R] Y × Z → B := (LinearEquiv.curryProdComm R B Z Y).symm.toLinearMap
   have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := LinearEquiv.curryProdComm_symm_apply ψ
   have hact (k : ℕ) (c : Fin k → C) (ψ : Z → Y → B) :
-      ((P.boxTypeDA Q hdB hP).boxModule hB).act k c (e ψ) =
-        e ((Q.typeABoxModule (P.boxModule hB) hPM).act k c ψ) := by
+      ((P.boxTypeDA Q hdB (.inr hP)).boxModule hB).act k c (e ψ) =
+        e ((Q.typeABoxModule (P.boxModule hB) (Or.inr hPM)).act k c ψ) := by
     funext p
     rw [he, he]
-    exact (P.typeABoxModule_boxModule_act_apply Q hdB hB hP k c ψ p.2 p.1).symm
-  have hK' (k : ℕ) (hk : K ≤ k) : (Q.typeABoxModule (P.boxModule hB) hPM).act k = 0 := by
+    exact (P.typeABoxModule_boxModule_act_apply Q hdB hB (.inr hP) k c ψ p.2 p.1).symm
+  have hK' (k : ℕ) (hk : K ≤ k) : (Q.typeABoxModule (P.boxModule hB) (Or.inr hPM)).act k = 0 := by
     refine MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext fun y => ?_
-    rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP, hK k hk]
+    rw [P.typeABoxModule_boxModule_act_apply Q hdB hB (.inr hP), hK k hk]
     simp
   -- The unit row at `(y ⊗ z) ⊗ w` is the image of the unit row at `y ⊗ (z ⊗ w)`.
   set φ : W → Z → Y → B := fun w₀ z₀ u => Pi.single (M := fun _ : Y × (Z × W) => B) (y, (z, w)) 1
@@ -319,8 +349,9 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
     funext w₀ q
     simp only [he, hφ, Pi.single_apply, Prod.ext_iff, and_assoc]
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply, hrow,
-    U.typeABoxAct_comp_apply _ _ e (fun k c ψ => hact k c ψ) hK' hK, he]
-  exact congrFun (Q.typeABoxAct_typeABoxModule_apply U (P.boxModule hB) hdA hPM hQ n d φ w' z') y'
+    U.typeABoxAct_comp_apply _ _ e (fun k c ψ => hact k c ψ) (Or.inr ⟨_, hK'⟩) (Or.inr ⟨_, hK⟩), he]
+  exact congrFun (Q.typeABoxAct_typeABoxModule_apply U (P.boxModule hB) hdA (Or.inr hPM)
+    (Or.inr hPM) hQ n d φ w' z') y'
 
 end Bimodule
 

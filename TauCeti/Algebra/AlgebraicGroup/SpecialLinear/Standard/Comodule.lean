@@ -33,6 +33,8 @@ theory.
 * `TauCeti.SpecialLinear.coefficientMatrix_basisFun`: its coefficient matrix is the generic
   matrix of `SL_n`; `map_antipode_coefficientMatrix` identifies its antipode with the adjugate,
   and `antipode_coefficientMatrix_zero_zero` and its siblings spell this out for `SL₂`.
+* `TauCeti.SpecialLinear.det_coefficientMatrix_basisFun`: the coefficient matrix has determinant
+  one; `coefficientMatrix_mul_sub_mul_eq_one` is the equation `a d - b c = 1` for `SL₂`.
 * `TauCeti.SpecialLinear.matrixCoefficientSubalgebra_standard`: the matrix coefficients of the
   standard representation generate `O(SL_n)`.
 * `TauCeti.SpecialLinear.ofConv_coefficientMatrix`: a point evaluates the coefficient matrix to
@@ -128,6 +130,15 @@ theorem det_coefficientMatrix_basisFun :
     (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n))).det =
       1 := by
   rw [coefficientMatrix_basisFun, det_map_genericMatrix_coordinateMap]
+
+/-- The determinant equation `a d - b c = 1` for the coordinates `[[a, b], [c, d]]` of `SL₂`. -/
+theorem coefficientMatrix_mul_sub_mul_eq_one :
+    Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 0 0 *
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 1 1 -
+      Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 0 1 *
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 1 0 =
+      1 := by
+  rw [← Matrix.det_fin_two, det_coefficientMatrix_basisFun]
 
 /-- In `O(SL_n)` the antipode of the coefficient matrix of the standard comodule is its adjugate:
 the inverse of a determinant-one matrix. -/
