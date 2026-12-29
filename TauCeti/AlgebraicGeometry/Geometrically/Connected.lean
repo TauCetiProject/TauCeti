@@ -289,7 +289,7 @@ theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X �
   have : Nonempty P := ⟨e' t₀⟩
   have : TauCeti.IsLocalSpace P := q.isClosedMap.specializingMap.isLocalSpace ht
     (Set.subsingleton_of_forall_eq (e' t₀) he')
-  exact TauCeti.IsLocalSpace.connectedSpace
+  infer_instance
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the

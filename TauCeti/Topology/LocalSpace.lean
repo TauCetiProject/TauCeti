@@ -21,6 +21,7 @@ point (`IsLocalRing.specializes_closedPoint`).
 ## Main declarations
 
 * `TauCeti.IsLocalSpace`: local spaces;
+* `TauCeti.IsLocalSpace.connectedSpace`: the connectedness instance for local spaces;
 * `TauCeti.isLocalSpace_iff_forall_univ_mem`: the characterization by open covers;
 * `SpecializingMap.isLocalSpace`: locality from a subsingleton fibre over a common specialization;
 * `Continuous.isLocalSpace_of_surjective` and `Homeomorph.isLocalSpace_iff`: transport of locality.
@@ -126,7 +127,7 @@ theorem isLocalSpace_iff_existsUnique_isClosed_singleton [CompactSpace X] [T0Spa
     exact specializes_iff_mem_closure.2 (hx z hz' ▸ hz)
 
 /-- A local space is connected. -/
-theorem IsLocalSpace.connectedSpace [IsLocalSpace X] : ConnectedSpace X := by
+instance (priority := 100) IsLocalSpace.connectedSpace [IsLocalSpace X] : ConnectedSpace X := by
   obtain ⟨s, hs⟩ := IsLocalSpace.exists_forall_specializes (X := X)
   refine { toNonempty := ⟨s⟩, isPreconnected_univ := ?_ }
   exact isPreconnected_of_forall s fun x _ ↦

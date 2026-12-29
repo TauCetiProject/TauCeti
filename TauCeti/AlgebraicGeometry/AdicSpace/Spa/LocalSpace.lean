@@ -54,8 +54,8 @@ theorem isLocalSpace_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpac
 
 variable {K : Type*} [Field K] [TopologicalSpace K]
 
-/-- If the plus ring is a valuation subring, all points of a nonempty adic spectrum
-specialize to a common point. -/
+/-- For a field with separately continuous addition and a valuation subring, all points
+of a nonempty adic spectrum specialize to a common point. -/
 theorem isLocalSpace_spa_of_nonempty [SeparatelyContinuousAdd K] {Kplus : Subring K}
     (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (hne : (spa Kplus).Nonempty) :
     IsLocalSpace (spa Kplus) := by

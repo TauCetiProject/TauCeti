@@ -9,13 +9,14 @@ public import TauCeti.RingTheory.HahnSeries.Map
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Coefficient ideals of Hahn series
 
 The kernel of any coefficientwise ring map is the coefficient ideal of the original
 kernel (`HahnSeries.ker_mapRingHom`). Coefficient ideals respect product bounds and
-preserve nilpotence.
+preserve nilpotence, and truncation preserves them.
 -/
 
 public section
@@ -80,10 +81,30 @@ theorem coeffIdeal_mul_eq_bot (h : I * J = ⊥) :
     coeffIdeal (Γ := Γ) I * coeffIdeal J = ⊥ :=
   eq_bot_iff.mpr ((coeffIdeal_mul_le I J).trans (by rw [h, coeffIdeal_bot]))
 
+/-- If `I * J = ⊥`, a series with coefficients in `I` and one with coefficients in `J` have product
+zero. -/
+theorem mul_eq_zero_of_mem_coeffIdeal (h : I * J = ⊥) {f g : R⟦Γ⟧} (hf : f ∈ coeffIdeal I)
+    (hg : g ∈ coeffIdeal J) : f * g = 0 :=
+  Ideal.mul_eq_zero_of_mul_eq_bot (coeffIdeal_mul_eq_bot h) hf hg
+
 theorem isNilpotent_coeffIdeal (h : IsNilpotent I) :
     IsNilpotent (coeffIdeal (Γ := Γ) I) := by
   obtain ⟨d, hd⟩ := h
   refine ⟨d, eq_bot_iff.mpr ((coeffIdeal_pow_le I d).trans ?_)⟩
   rw [hd, Ideal.zero_eq_bot, coeffIdeal_bot]
+
+/-- The part of a series below `c` has coefficients in `I` exactly when the coefficients of the
+series below `c` lie in `I`. -/
+theorem truncLT_mem_coeffIdeal_iff [DecidableLT Γ] {c : Γ} {f : R⟦Γ⟧} :
+    truncLT c f ∈ coeffIdeal I ↔ ∀ i < c, f.coeff i ∈ I := by
+  rw [mem_coeffIdeal_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [HahnSeries.coeff_truncLT]
+  split_ifs with hi <;> simp [hi]
+
+/-- Truncation preserves the coefficient ideals. -/
+theorem truncLT_mem_coeffIdeal [DecidableLT Γ] (c : Γ) {f : R⟦Γ⟧} (hf : f ∈ coeffIdeal I) :
+    truncLT c f ∈ coeffIdeal I :=
+  truncLT_mem_coeffIdeal_iff.2 fun i _ ↦ mem_coeffIdeal_iff.1 hf i
 
 end HahnSeries
