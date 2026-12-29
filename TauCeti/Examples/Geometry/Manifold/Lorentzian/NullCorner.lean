@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Corner
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
+public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # An optical function that is not regular on the stratum of a corner
@@ -20,6 +23,11 @@ So for an optical function `du ≠ 0` does not imply the hypothesis of
 corner is a point, on which `du` is not surjective. The conclusion of that theorem is not refuted
 here. It does hold for `u`, which is linear: Mathlib's notion of a submersion does not see the faces
 of the quadrant.
+
+The null normal `-grad u = (1, -1)` is transverse to the faces of the quadrant, and no integral
+curve of it passes through a point with `x = 0` in both directions of time. So in
+`IsOpticalFunctionOn.exists_contMDiffOn_localFlow_of_range_eq` the tangency of `-grad u` to the
+faces cannot be omitted.
 -/
 
 public section
@@ -124,5 +132,29 @@ theorem not_isRegularPoint_sumCoord_depthStratum_two :
     rw [Nat.sub_self]
     infer_instance
   exact not_isRegularPoint_of_subsingleton
+
+/-- **There is no null generator through the face `x = 0` in both directions of time**: an integral
+curve of `-grad (x + y) = (1, -1)` through a point with `x = 0` leaves the quadrant at once in
+backward time. -/
+theorem not_isMIntegralCurveOn_neg_gradient_sumCoord {γ : ℝ → EuclideanQuadrant 2}
+    (h0 : (γ 0).val 0 = 0) {ε : ℝ} (hε : 0 < ε) :
+    ¬ IsMIntegralCurveOn γ (fun p ↦ -metric.gradient sumCoord p) (Ioo (-ε) ε) := by
+  intro hγ
+  let x : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hx : HasMFDerivAt (𝓡c 2) 𝓘(ℝ) (fun p : EuclideanQuadrant 2 ↦ p.val 0) (γ 0) x :=
+    x.hasMFDerivAt.comp (γ 0) (𝓡c 2).hasMFDerivAt
+  have hxv (v : EuclideanSpace ℝ (Fin 2)) :
+      mvfderiv (𝓡c 2) (fun p : EuclideanQuadrant 2 ↦ p.val 0) (γ 0) v = x v :=
+    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c 2) _ (γ 0) v).trans
+      (congrArg (fun L : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ ↦ L v) hx.mfderiv)
+  -- The coordinate `x` has derivative `1` along the curve, but a minimum at time `0`.
+  have hd := (hasDerivWithinAt_comp_curve hx.mdifferentiableAt
+    (hγ 0 ⟨neg_lt_zero.2 hε, hε⟩)).hasDerivAt (Ioo_mem_nhds (neg_lt_zero.2 hε) hε)
+  have hmin : IsLocalMin ((fun p : EuclideanQuadrant 2 ↦ p.val 0) ∘ γ) 0 := .of_forall fun t ↦ by
+    simpa only [Function.comp_apply, h0] using (γ t).property 0
+  have h : x (-!₂[(-1 : ℝ), 1]) = 0 := by
+    rw [← gradient_sumCoord (γ 0)]
+    exact (hxv _).symm.trans (hmin.hasDerivAt_eq_zero hd)
+  simp [x] at h
 
 end TauCeti.Manifold.QuadrantExample
