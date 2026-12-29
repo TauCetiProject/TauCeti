@@ -44,6 +44,8 @@ This file also collects the closure properties of such a condition that hold for
   of the target lifts to a vector of the source, and the entries against the target basis are then
   fixed linear combinations of the entries against the source basis, with coefficients read off the
   lift and independent of `g`;
+* an intertwining map with a linear left inverse carries the condition from target to source: over a
+  field, it passes to subrepresentations;
 * changing the basis of a single representation is the special case of the identity map, so the
   condition is basis independent;
 * against the basis of pure tensors of basis vectors, the matrix coefficients of a tensor power of a
@@ -68,8 +70,13 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
   at pure tensors is the product of the coefficients.
 * `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
   a basis are the matrix coefficients at the coordinate forms and the basis vectors.
+* `Representation.matrixCoefficient_mem_of_toMatrix_mem`: all matrix coefficients lie in any
+  subalgebra containing the matrix entries against one basis.
 * `Representation.toMatrix_mem_of_toMatrix_mem_of_surjective`: the matrix coefficients of a
   quotient representation stay inside any subalgebra containing those of the source.
+* `Representation.toMatrix_mem_of_toMatrix_mem_of_leftInverse`: the matrix coefficients of a
+  representation embedded with a linear left inverse stay inside any subalgebra containing those of
+  the ambient representation.
 * `Representation.toMatrix_mem_of_toMatrix_mem`: changing basis keeps the matrix
   coefficients inside any subalgebra.
 * `Representation.toMatrix_tensorPower` and
@@ -238,6 +245,27 @@ variable {k : Type u} [CommSemiring k] {G : Type z} [Monoid G] {W : Type v} [Add
   [Module k W]
 variable {V : Type y} [AddCommMonoid V] [Module k V]
 
+/-- **Every matrix coefficient lies in any subalgebra of functions containing the matrix entries
+against one finite basis**: the coefficient at a linear form `ξ` and a vector `x` is a linear
+combination of the entries, with coefficients read off `ξ` and `x`. -/
+theorem matrixCoefficient_mem_of_toMatrix_mem (A : Subalgebra k (G → k))
+    {ι : Type w} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k W)
+    {ρ : Representation k G W}
+    (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (ξ : Module.Dual k W) (x : W) :
+    ρ.matrixCoefficient ξ x ∈ A := by
+  have key : ρ.matrixCoefficient ξ x
+      = ∑ p : ι, ∑ l : ι, (ξ (b p) * b.repr x l) •
+          fun g => LinearMap.toMatrix b b (ρ g) p l := by
+    funext g
+    conv_lhs => rw [matrixCoefficient_apply, ← b.sum_repr (ρ g x),
+      ← LinearMap.toMatrix_mulVec_repr b b]
+    simp only [map_sum, map_smul, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.sum_apply,
+      Pi.smul_apply, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun l _ => by ring
+  rw [key]
+  exact Subalgebra.sum_mem _ fun p _ =>
+    Subalgebra.sum_mem _ fun l _ => Subalgebra.smul_mem _ (h p l) _
+
 /-- **The matrix coefficients of a quotient representation stay inside any subalgebra of
 functions.**  If `σ` is the image of `ρ` under a surjective intertwining map, and every matrix
 coefficient of `ρ` against a basis of the source lies in a subalgebra `A` of the functions on the
@@ -250,27 +278,25 @@ theorem toMatrix_mem_of_toMatrix_mem_of_surjective (A : Subalgebra k (G → k))
     (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (i j : κ) :
     (fun g => LinearMap.toMatrix c c (σ g) i j) ∈ A := by
   obtain ⟨w, hw⟩ := hf (c j)
-  have key : (fun g => LinearMap.toMatrix c c (σ g) i j)
-      = ∑ p : ι, ∑ l : ι, (b.repr w l * c.repr (f (b p)) i) •
-          fun g => LinearMap.toMatrix b b (ρ g) p l := by
-    funext g
-    have hfg : σ g (c j) = f (ρ g w) := by
-      rw [← hw]
-      exact (Representation.IntertwiningMap.isIntertwining ρ σ f g w).symm
-    have hexp : ∀ p, b.repr (ρ g w) p = ∑ l, b.repr w l * LinearMap.toMatrix b b (ρ g) p l := by
-      intro p
-      simpa [Matrix.mulVec, dotProduct, mul_comm] using
-        (congr_fun (LinearMap.toMatrix_mulVec_repr b b (ρ g) w) p).symm
-    rw [LinearMap.toMatrix_apply, hfg]
-    conv_lhs => rw [← b.sum_repr (ρ g w)]
-    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-      Pi.smul_apply, smul_eq_mul, hexp]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun l _ => by ring
-  rw [key]
-  exact Subalgebra.sum_mem _ fun p _ =>
-    Subalgebra.sum_mem _ fun l _ => Subalgebra.smul_mem _ (h p l) _
+  convert matrixCoefficient_mem_of_toMatrix_mem A b h (c.coord i ∘ₗ f.toLinearMap) w with g
+  rw [toMatrix_apply_eq_matrixCoefficient, matrixCoefficient_apply, matrixCoefficient_apply, ← hw,
+    LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.isIntertwining]
+
+/-- **The matrix coefficients of a linearly split subrepresentation stay inside any subalgebra of
+functions.** If an intertwining map from `σ` to `ρ` has a linear left inverse, not assumed
+equivariant, and every matrix coefficient of `ρ` against a basis lies in a subalgebra `A` of the
+functions on the group, then so does every matrix coefficient of `σ` against a basis. -/
+theorem toMatrix_mem_of_toMatrix_mem_of_leftInverse (A : Subalgebra k (G → k))
+    {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
+    (b : Module.Basis ι k W) (c : Module.Basis κ k V)
+    {ρ : Representation k G W} {σ : Representation k G V}
+    (f : Representation.IntertwiningMap σ ρ) {q : W →ₗ[k] V} (hq : Function.LeftInverse q f)
+    (h : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A) (i j : κ) :
+    (fun g => LinearMap.toMatrix c c (σ g) i j) ∈ A := by
+  convert matrixCoefficient_mem_of_toMatrix_mem A b h (c.coord i ∘ₗ q) (f (c j)) with g
+  rw [toMatrix_apply_eq_matrixCoefficient, matrixCoefficient_apply, matrixCoefficient_apply,
+    LinearMap.comp_apply, ← Representation.IntertwiningMap.isIntertwining, hq]
 
 /-- **Changing basis keeps the matrix coefficients inside any subalgebra of functions**: if every
 matrix coefficient of `ρ` against one basis lies in a subalgebra `A` of the functions on the group,
