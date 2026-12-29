@@ -52,6 +52,8 @@ path components of a sublevel, which the trajectories starting there never leave
 
 * `TauCeti.TwistingChainSystem.twistingCocycle_restrict`: the twisting cocycle of a restriction is
   the restriction of the twisting cocycle.
+* `TauCeti.ContinuationChainSystem.IsRepresenting.restrict`: the restriction of a representing
+  continuation chain system represents the restricted classes.
 
 ## References
 
@@ -66,6 +68,8 @@ noncomputable section
 namespace TauCeti
 
 open NormalizedCubicalChain
+
+universe u
 
 variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
   [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*}
@@ -197,6 +201,21 @@ theorem restrict_chain (T : ContinuationChainSystem κ κ' S S')
     (hst : ∀ x y, x ∈ s → y ∉ t → IsEmpty (N x y)) (x : s) (y : t) :
     (T.restrict s t hs ht hst).chain x y = T.chain x y :=
   (rfl)
+
+/-- **A restriction of a representing continuation chain system represents the restricted
+classes.** -/
+theorem IsRepresenting.restrict {N : P → Q → TopCat.{u}} {κ : ∀ x y z, C(M x y × N y z, N x z)}
+    {κ' : ∀ x y z, C(N x y × M' y z, N x z)} {k : Type u} [CommRing k]
+    {S : TwistingChainSystem ind ι k} {S' : TwistingChainSystem indQ ι' k}
+    {A : ∀ x y, Set (N x y)}
+    {ν : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
+      (ind x - indQ y).toNat} {T : ContinuationChainSystem κ κ' S S'} (hT : T.IsRepresenting A ν)
+    (hs : ∀ x y, x ∈ s → y ∉ s → IsEmpty (M x y)) (ht : ∀ x y, x ∈ t → y ∉ t → IsEmpty (M' x y))
+    (hst : ∀ x y, x ∈ s → y ∉ t → IsEmpty (N x y)) :
+    (T.restrict s t hs ht hst).IsRepresenting (N := fun (x : s) (y : t) ↦ N x y)
+      (fun x y ↦ A x y) fun x y ↦ ν x y :=
+  (isRepresenting_iff (N := fun (x : s) (y : t) ↦ N x y) _ _).2 fun x y hxy ↦
+    (T.restrict_chain s t hs ht hst x y).symm ▸ (T.isRepresenting_iff ν).1 hT x y hxy
 
 end ContinuationChainSystem
 

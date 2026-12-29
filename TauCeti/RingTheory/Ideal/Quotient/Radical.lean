@@ -43,7 +43,8 @@ theorem RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical
   let l := Ideal.Quotient.lift (RingHom.ker f) g fun _ ha ↦
     ((mem_nilradical.mp (hker ha)).map g).eq_zero
   refine ⟨l.comp (f.quotientKerEquivOfSurjective hs).symm.toRingHom, ?_⟩
-  exact congrArg l.comp (RingHom.quotientKerEquivOfSurjective_symm_comp hs)
+  simp only [RingHom.comp_assoc, RingHom.quotientKerEquivOfSurjective_symm_comp hs, l,
+    Ideal.Quotient.lift_comp_mk]
 
 namespace Ideal
 

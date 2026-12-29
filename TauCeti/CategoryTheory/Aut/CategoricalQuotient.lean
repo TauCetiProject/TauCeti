@@ -36,6 +36,8 @@ categorical quotients, such as their uniqueness up to isomorphism, are those of 
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.hom_ext`,
   `TauCeti.CategoryTheory.IsCategoricalQuotient.eq_desc`: a morphism out of the quotient is
   determined by its composite with the quotient morphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.comp_isIso`: a categorical quotient followed by an
+  isomorphism is a categorical quotient.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: a functor which reflects colimits, such as
   `Over S ⥤ C`, reflects categorical quotients.
 -/

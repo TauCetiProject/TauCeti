@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.LocalProperties.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.RingHom.VCover
 
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Algebra.Prod
 import TauCeti.RingTheory.Ideal.Quotient.Radical
