@@ -23,9 +23,11 @@ namespace TauCeti.BitWord
 variable {n : ℕ}
 
 /-- The unsigned binary numeral of a word, with the low bit first. -/
+@[expose]
 def num (b : Fin n → Bool) : ℕ := ∑ i, (b i).toNat * 2 ^ (i : ℕ)
 
 /-- Pack a tuple of bits into a bit vector in increasing order of significance. -/
+@[expose]
 def equivBitVec : (Fin n → Bool) ≃ BitVec n :=
   (Equiv.arrowCongr (Equiv.refl _) finTwoEquiv.symm).trans
     (finFunctionFinEquiv.trans BitVec.equivFin.toEquiv.symm)
