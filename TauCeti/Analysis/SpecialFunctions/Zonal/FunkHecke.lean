@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.Sphere
-public import TauCeti.Analysis.SpecialFunctions.Zonal.Orthogonality
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Uniqueness
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -15,7 +14,7 @@ import TauCeti.Analysis.MvPolynomial.Sphere.L2Pairing
 import TauCeti.RingTheory.MvPolynomial.Harmonic.Orthogonal
 
 /-!
-# The Funk–Hecke formula and the reproducing property
+# The Funk–Hecke formula
 
 Let `n ≥ 3`, let `η` be a unit vector of `ℝⁿ`, and let `σ` be the uniform probability measure on
 the unit sphere (`TauCeti.Probability.uniformSphereMeasure`). For a harmonic homogeneous
@@ -25,9 +24,7 @@ polynomial `p` of degree `l` and a function `f` on `(-1, 1)` with
 `∫ p(x) f(⟪η, x⟫) dσ(x) = p(η) λ_l(f)`,
 
 with `λ_l(f) = c_n ∫_{-1}^{1} (1 - t²)^{(n-3)/2} ω_{n,l}(t) f(t) dt`, where `ω_{n,l}` is the
-normalized zonal polynomial and `c_n` the polar constant. Taking for `f` the zonal polynomial
-`ω_{n,l}` itself and using the orthogonality of the zonal polynomials gives the
-**reproducing property** `∫ p(x) ω_{n,l}(⟪x, y⟫) dσ(x) = p(y) / dim H_l` for `y` on the sphere.
+normalized zonal polynomial and `c_n` the polar constant.
 
 ## Main results
 
@@ -37,7 +34,6 @@ normalized zonal polynomial and `c_n` the polar constant. Taking for `f` the zon
 * `TauCeti.integral_sphereEval_smul_comp_inner`: the Funk–Hecke formula, for `f` with values in a
   real normed space and weighted integrable on `(-1, 1)`.
 * `TauCeti.integral_sphereEval_smul_comp_inner_of_continuous`: the same for continuous `f`.
-* `TauCeti.integral_sphereEval_mul_zonalPolynomial`: the reproducing property.
 
 ## Implementation notes
 
@@ -270,27 +266,5 @@ theorem integral_sphereEval_smul_comp_inner_of_continuous {F : Type*} [NormedAdd
   have h := (integrable_comp_inner_uniformSphereMeasure_iff hd hη hf.aestronglyMeasurable).1
     (hf.comp (continuous_const.inner continuous_id)).integrable_uniformSphereMeasure
   rwa [finrank_euclideanSpace_fin] at h
-
-/-- **The reproducing property of the zonal polynomial.** For `n ≥ 3`, a harmonic homogeneous
-polynomial `p` of degree `l` and a point `y` of the unit sphere,
-`∫ p(x) ω_{n,l}(⟪x, y⟫) dσ(x) = p(y) / dim H_l` for the uniform law `σ` on the sphere. -/
-theorem integral_sphereEval_mul_zonalPolynomial (hn : 3 ≤ n)
-    (hp : p ∈ harmonicSubmodule (Fin n) ℝ l) (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    ∫ x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, sphereEval p x *
-        (zonalPolynomial n l).eval ⟪(x : EuclideanSpace ℝ (Fin n)), y⟫
-        ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) =
-      sphereEval p y / Module.finrank ℝ (harmonicSubmodule (Fin n) ℝ l) := by
-  simp_rw [real_inner_comm (y : EuclideanSpace ℝ (Fin n))]
-  have h := integral_sphereEval_smul_comp_inner_of_continuous hn (norm_eq_of_mem_sphere y) hp
-    (zonalPolynomial n l).continuous
-  simp only [smul_eq_mul] at h
-  rw [h, sphereEval_apply, Algebra.algebraMap_self, div_eq_mul_inv (MvPolynomial.eval _ p)]
-  congr 1
-  have horth := integral_zonalPolynomial_mul_zonalPolynomial (by omega : 2 ≤ n) l l
-  simp only [↓reduceIte, ← polarConstant_def, one_div] at horth
-  rw [← horth]
-  congr 1
-  refine integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_)
-  ring
 
 end TauCeti
