@@ -394,6 +394,13 @@ theorem coeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤
     PowerSeries.coeff k (equivAlgHomPowerSeries D a) = D k a :=
   PowerSeries.coeff_mk k fun j ↦ D j a
 
+/-- The constant coefficient of the arc of a Hasse–Schmidt derivation is its component of index
+zero. -/
+@[simp]
+theorem constantCoeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤) (a : A) :
+    PowerSeries.constantCoeff (equivAlgHomPowerSeries D a) = D 0 a := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_equivAlgHomPowerSeries_apply]
+
 @[simp]
 theorem equivAlgHomPowerSeries_symm_apply (φ : A →ₐ[R] PowerSeries B) (k : ℕ) (a : A) :
     equivAlgHomPowerSeries.symm φ k a = PowerSeries.coeff k (φ a) := (rfl)
@@ -563,6 +570,15 @@ theorem equivAlgHomAdjoinRoot_apply (D : HasseSchmidtDerivation R A B m) (a : A)
 theorem equivAlgHomAdjoinRoot_symm_apply (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X])) (k : ℕ)
     (a : A) : equivAlgHomAdjoinRoot.symm φ k a =
       (AdjoinRoot.modByMonicHom (monic_X_pow (m + 1)) (φ a)).coeff k := (rfl)
+
+/-- The constant coefficient of the jet of a Hasse–Schmidt derivation is its component of index
+zero. -/
+@[simp↓]
+theorem jetConstantCoeff_equivAlgHomAdjoinRoot_apply (D : HasseSchmidtDerivation R A B m) (a : A) :
+    PowerSeries.jetConstantCoeff B m (equivAlgHomAdjoinRoot D a) = D 0 a := by
+  rw [equivAlgHomAdjoinRoot_apply, map_sum,
+    Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
+  simp [AdjoinRoot.algebraMap_eq]
 
 /-- **Restriction of the order is truncation of jets**: under
 `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`, restricting a Hasse–Schmidt derivation
