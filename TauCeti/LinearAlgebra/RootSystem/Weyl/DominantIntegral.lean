@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Numerator
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The Weyl orbit and the Weyl numerator of a dominant integral weight
@@ -205,13 +206,14 @@ theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_c
 end Ordered
 
 open _root_.RootPairing in
-/-- **A dominant weight of a root datum dominates its Weyl orbit**: for a root pairing over `ℤ`,
-where every coroot takes integer values on every weight, if `x` is dominant, then `w • x ≤ x` for
-every `w` in the Weyl group. -/
+/-- **A dominant weight of a root datum dominates its Weyl orbit**: for a finite root pairing
+over `ℤ` with a base, where every coroot takes integer values on every weight, if `x` is dominant,
+then `w • x ≤ x` for every `w` in the Weyl group. -/
 theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber
-    {P : _root_.RootPairing ι ℤ M N} [P.IsReduced] (b : P.Base) {x : M}
-    (hx : x ∈ dominantChamber P b) (w : P.weylGroup) : P.rootLE b (w • x) x :=
-  rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hx
+    {P : _root_.RootPairing ι ℤ M N} (b : P.Base) {x : M}
+    (hx : x ∈ dominantChamber P b) (w : P.weylGroup) : P.rootLE b (w • x) x := by
+  have := b.isReduced
+  exact rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hx
     (P.flip.mem_coweightLattice.mpr fun _ ↦ ⟨_, rfl⟩) w
 
 /-- **A dominant integral weight is the only dominant integral weight in its Weyl orbit**: if both
