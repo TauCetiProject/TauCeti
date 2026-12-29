@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.QuasiPeriodic.ShiftedSeries
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Analysis.Complex.UpperHalfPlane.InversionBounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -52,23 +53,6 @@ open Complex Finset
 open scoped Real Matrix
 
 namespace TauCeti
-
-/-- On the centered horocycle segment `|Re τ| ≤ 1/2` at nonnegative height, the height of
-`-τ⁻¹` is at least `Im τ / (1/4 + (Im τ)²)`. -/
-theorem im_div_quarter_add_sq_le_im_neg_inv {τ : ℂ} (hre : |τ.re| ≤ 1 / 2) (him : 0 ≤ τ.im) :
-    τ.im / (1 / 4 + τ.im ^ 2) ≤ (-τ⁻¹).im := by
-  simpa only [show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num] using
-    div_sq_add_sq_le_im_neg_inv hre him
-
-/-- At positive height, the inverted weight factor `(τ ^ k)⁻¹` multiplies an upper bound on
-the norm of a vector by at most `(Im τ ^ k)⁻¹`. -/
-theorem norm_inv_pow_smul_le_of_norm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
-    {τ : ℂ} {k : ℕ} {v : E} {B : ℝ} (him : 0 < τ.im) (hB : ‖v‖ ≤ B) :
-    ‖(τ ^ k)⁻¹ • v‖ ≤ (τ.im ^ k)⁻¹ * B := by
-  have hpow : τ.im ^ k ≤ ‖τ‖ ^ k := pow_le_pow_left₀ him.le (im_le_norm τ) k
-  refine (norm_smul_le _ _).trans ?_
-  rw [norm_inv, norm_pow]
-  exact mul_le_mul (inv_anti₀ (pow_pos him _) hpow) hB (norm_nonneg _) (by positivity)
 
 /-- **Finiteness of the horocycle supremum.** If the components of `F` have shifted expansions
 `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the horizontal line `Im τ = y₀`, then `‖F‖` is bounded

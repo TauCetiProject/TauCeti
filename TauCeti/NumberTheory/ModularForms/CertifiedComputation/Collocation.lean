@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.QuasiPeriodic.Sampling
 public import TauCeti.NumberTheory.ModularForms.CertifiedComputation.HorocycleBound
+import TauCeti.Analysis.Complex.UpperHalfPlane.InversionBounds
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
