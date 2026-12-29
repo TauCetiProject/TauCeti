@@ -48,6 +48,8 @@ assume it; permutations, block sums, inversion of `q` and the product formulas d
   `n > 0` is a unit.
 * `TauCeti.eq_formalNahmSeries_iff`: the system and the constant coefficient `1` characterize the
   formal Nahm series, under the same hypothesis.
+* `TauCeti.qPochhammer_mul_coeff_single_add_formalNahmSeries`: the recursion of the coefficients in
+  steps of any length `m` along one coordinate.
 * `TauCeti.formalNahmSeries_inv`: inversion of `q` exchanges `A` and `1 - A`.
 * `TauCeti.formalNahmSeries_submatrix`, `TauCeti.formalNahmSeries_fromBlocks`: a permutation of the
   coordinates renames the variables, and a block diagonal sum gives a product.
@@ -93,6 +95,15 @@ theorem constantCoeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) :
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalNahmSeries, h]
   simp
 
+/-- The coefficients of the formal Nahm series are units when every `1 - q ^ n` with `n > 0` is a
+unit. -/
+theorem isUnit_coeff_formalNahmSeries (A : Matrix ι ι ℤ) {q : Rˣ}
+    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (n : ι →₀ ℕ) :
+    IsUnit (coeff n (formalNahmSeries A q)) := by
+  rw [coeff_formalNahmSeries]
+  exact (Units.isUnit _).mul (IsUnit.prod_univ_iff.2 fun i ↦
+    ((isUnit_qPochhammer_self_iff _ _).2 fun k _ ↦ hq k).ringInverse)
+
 /-- If `1 - q` is not a unit, then the inverses in the coefficients are `0` by convention, and the
 formal Nahm series is `1`. -/
 theorem formalNahmSeries_eq_one_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ}
@@ -135,42 +146,52 @@ theorem map_formalNahmSeries (φ : R →+* S) (A : Matrix ι ι ℤ) {q : Rˣ}
 
 /-! ### The `q`-difference system -/
 
-/-- The recursion of the coefficients of the formal Nahm series in the direction of the variable
-`t j`. This is the coefficientwise form of `formalNahmSeries_qDifference`. -/
-private theorem one_sub_pow_mul_coeff_formalNahmSeries {A : Matrix ι ι ℤ} (hA : A.IsSymm)
-    {q : Rˣ} (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (j : ι) (m : ι →₀ ℕ) :
-    (1 - (q : R) ^ (m j + 1)) * coeff (Finsupp.single j 1 + m) (formalNahmSeries A q) =
-      (((-q) ^ A j j : Rˣ) : R) *
-        (((q ^ (A.col j ⬝ᵥ fun i ↦ (m i : ℤ)) : Rˣ) : R) * coeff m (formalNahmSeries A q)) := by
+/-- The recursion of the coefficients of the formal Nahm series in steps of `m` in the direction of
+the variable `t j`. For `m = 1` this is the coefficientwise form of
+`formalNahmSeries_qDifference`. -/
+theorem qPochhammer_mul_coeff_single_add_formalNahmSeries {A : Matrix ι ι ℤ} (hA : A.IsSymm)
+    {q : Rˣ} (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (j : ι) (m : ℕ) (n : ι →₀ ℕ) :
+    qPochhammer ((q : R) ^ (n j + 1)) q m *
+        coeff (Finsupp.single j m + n) (formalNahmSeries A q) =
+      ((((-1) ^ m * q ^ (m * (m + 1) / 2)) ^ A j j : Rˣ) : R) *
+        (((q ^ (m * (A.col j ⬝ᵥ fun i ↦ (n i : ℤ))) : Rˣ) : R) *
+          coeff n (formalNahmSeries A q)) := by
   classical
-  have hn : (fun i ↦ (((Finsupp.single j 1 + m : ι →₀ ℕ) i : ℕ) : ℤ)) =
-      Pi.single j 1 + fun i ↦ (m i : ℤ) := by
+  have hn : (fun i ↦ (((Finsupp.single j m + n : ι →₀ ℕ) i : ℕ) : ℤ)) =
+      Pi.single j (m : ℤ) + fun i ↦ (n i : ℤ) := by
     ext i
     rcases eq_or_ne j i with rfl | h
     · simp
     · simp [h.symm]
-  have hcol : Pi.single j 1 ⬝ᵥ A *ᵥ (fun i ↦ (m i : ℤ)) = A.col j ⬝ᵥ fun i ↦ (m i : ℤ) := by
-    rw [hA.dotProduct_mulVec_comm, dotProduct_comm, mulVec_single_one]
+  have hcol : Pi.single j (m : ℤ) ⬝ᵥ A *ᵥ (fun i ↦ (n i : ℤ)) =
+      m * (A.col j ⬝ᵥ fun i ↦ (n i : ℤ)) := by
+    rw [single_dotProduct, mulVec, dotProduct_comm, dotProduct_comm (A.col j)]
+    simp only [dotProduct, col_apply, hA.apply]
   -- Only the factor of the denominator at `j` changes.
-  have hprod : (1 - (q : R) ^ (m j + 1)) *
-      ∏ i, Ring.inverse (qPochhammer (q : R) q ((Finsupp.single j 1 + m : ι →₀ ℕ) i)) =
-        ∏ i, Ring.inverse (qPochhammer (q : R) q (m i)) := by
+  have hprod : qPochhammer ((q : R) ^ (n j + 1)) q m *
+      ∏ i, Ring.inverse (qPochhammer (q : R) q ((Finsupp.single j m + n : ι →₀ ℕ) i)) =
+        ∏ i, Ring.inverse (qPochhammer (q : R) q (n i)) := by
+    have hu := (isUnit_qPochhammer_self_iff (q : R) (n j + m)).2 fun i _ ↦ hq i
+    rw [← qPochhammer_self_mul_qPochhammer_pow_succ] at hu
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j),
-      ← Finset.mul_prod_erase Finset.univ (fun i ↦ Ring.inverse (qPochhammer (q : R) q (m i)))
+      ← Finset.mul_prod_erase Finset.univ (fun i ↦ Ring.inverse (qPochhammer (q : R) q (n i)))
         (Finset.mem_univ j), ← mul_assoc]
     congr 1
-    · rw [add_apply, Finsupp.single_eq_same, add_comm 1 (m j), qPochhammer_succ,
-        ← pow_succ', Ring.inverse_mul (Or.inr (hq _)), ← mul_assoc,
-        Ring.mul_inverse_cancel _ (hq _), one_mul]
+    · rw [add_apply, Finsupp.single_eq_same, add_comm m (n j),
+        ← qPochhammer_self_mul_qPochhammer_pow_succ, Ring.mul_inverse_rev, ← mul_assoc,
+        Ring.mul_inverse_cancel _ (isUnit_of_mul_isUnit_right hu), one_mul]
     · refine Finset.prod_congr rfl fun i hi ↦ ?_
       simp [(Finset.ne_of_mem_erase hi).symm]
-  have hunit (d e c : ℤ) : (-1 : Rˣ) ^ (A j j + d) * q ^ (A j j + e + c) =
-      (-q) ^ A j j * (q ^ c * ((-1) ^ d * q ^ e)) := by
-    rw [neg_eq_neg_one_mul q, _root_.mul_zpow, _root_.zpow_add, _root_.zpow_add, _root_.zpow_add]
+  have hunit (d e c : ℤ) :
+      (-1 : Rˣ) ^ (A j j * m + d) * q ^ (A j j * ((m : ℤ) * (m + 1) / 2) + e + c) =
+        ((-1) ^ m * q ^ (m * (m + 1) / 2)) ^ A j j * (q ^ c * ((-1) ^ d * q ^ e)) := by
+    rw [_root_.mul_zpow, _root_.zpow_add, _root_.zpow_add, _root_.zpow_add, mul_comm (A j j),
+      mul_comm (A j j), _root_.zpow_mul, _root_.zpow_mul, zpow_natCast]
+    norm_cast
     simp only [mul_assoc, mul_left_comm, mul_comm]
   rw [coeff_formalNahmSeries, coeff_formalNahmSeries, hn, formalExponent_add_right hA, hcol,
     ← hprod]
-  simp only [dotProduct_add, dotProduct_single_one, formalExponent_single_one, diag_apply, hunit,
+  simp only [dotProduct_add, dotProduct_single, formalExponent_single, diag_apply, hunit,
     Units.val_mul]
   ring
 
@@ -184,7 +205,7 @@ theorem formalNahmSeries_qDifference [DecidableEq ι] {A : Matrix ι ι ℤ} (hA
       C (((-q) ^ A j j : Rˣ) : R) * X j * torusScale q (A.col j) (formalNahmSeries A q) := by
   refine sub_torusScale_single_eq_iff.2 fun m ↦ ?_
   rw [coeff_torusScale_eq_zpow_dotProduct]
-  exact one_sub_pow_mul_coeff_formalNahmSeries hA hq j m
+  simpa using qPochhammer_mul_coeff_single_add_formalNahmSeries hA hq j 1 m
 
 /-- **Characterization of the formal Nahm series.** For a symmetric integral matrix `A` and a unit
 `q` such that every `1 - q ^ n` with `n > 0` is a unit, it is the only power series with constant
@@ -250,22 +271,25 @@ theorem FormalNahmDatum.formalNahmSeries_blockSum (F : FormalNahmDatum ι) (F' :
 
 /-! ### Inversion of `q` and Euler products -/
 
+/-- The signs of the formal Nahm series of `1 - A` in terms of the signs for `A`. -/
+theorem neg_one_zpow_diag_one_sub_dotProduct [DecidableEq ι] {G : Type*} [Group G]
+    [HasDistribNeg G] (A : Matrix ι ι ℤ) (n : ι → ℕ) :
+    (-1 : G) ^ ((1 - A).diag ⬝ᵥ fun i ↦ (n i : ℤ)) =
+      (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * (-1) ^ ∑ i, n i := by
+  have h : (1 - A).diag ⬝ᵥ (fun i ↦ (n i : ℤ)) =
+      -(A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) + ((∑ i, n i : ℕ) : ℤ) := by
+    rw [diag_sub, diag_one, sub_dotProduct, one_dotProduct]
+    push_cast
+    ring
+  rw [h, _root_.zpow_add, _root_.zpow_neg, ← _root_.inv_zpow, inv_neg_one, zpow_natCast]
+
 /-- **Inversion of `q`** exchanges the matrices `A` and `1 - A`: `F_A(t, q⁻¹) = F_{1 - A}(t, q)`. -/
 theorem formalNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ) :
     formalNahmSeries A q⁻¹ = formalNahmSeries (1 - A) q := by
   ext n
   have hexp := formalExponent_sub_left 1 hA fun i ↦ (n i : ℤ)
   rw [formalExponent_one_left] at hexp
-  have hsign : (-1 : Rˣ) ^ (((1 - A).diag) ⬝ᵥ fun i ↦ (n i : ℤ)) =
-      (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * ∏ i, (-1) ^ n i := by
-    have h1 : (1 - A).diag ⬝ᵥ (fun i ↦ (n i : ℤ)) =
-        -(A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) + ((∑ i, n i : ℕ) : ℤ) := by
-      rw [diag_sub, diag_one, sub_dotProduct, one_dotProduct]
-      push_cast
-      ring
-    rw [h1, _root_.zpow_add, _root_.zpow_neg, ← _root_.inv_zpow, inv_neg_one, zpow_natCast,
-      Finset.prod_pow_eq_pow_sum]
-  rw [coeff_formalNahmSeries, coeff_formalNahmSeries, hexp, hsign]
+  rw [coeff_formalNahmSeries, coeff_formalNahmSeries, hexp, neg_one_zpow_diag_one_sub_dotProduct]
   simp only [ringInverse_qPochhammer_inv_self, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     _root_.zpow_sub, zpow_natCast, _root_.inv_zpow, Units.val_mul, Units.val_pow_eq_pow_val,
     Units.val_neg, Units.val_one]
