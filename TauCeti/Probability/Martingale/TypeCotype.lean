@@ -29,10 +29,10 @@ By design, the predicates `TauCeti.MartingaleTypeBound` and `TauCeti.MartingaleC
 only martingales on finite probability spaces. Hytönen–van Neerven–Veraar–Weis define martingale
 type and cotype `p` through general `Lᵖ` martingale difference sequences, with a single exponent.
 For exponents at least `1`, `TauCeti.Probability.Martingale.TypeCotype.OnCover` shows by
-approximation that the finite tests admit the same constants as all martingales on a cover; for
-equal inner and outer exponents (`r = t` for type, `r = q` for cotype) this is their notion. For
-`r` different from the inner exponent, comparing with their notion also needs the
-change-of-exponent theorem.
+approximation that the finite tests admit the same constants as all martingales on a cover, on
+filtrations whose initial level is σ-finite; for equal inner and outer exponents (`r = t` for type,
+`r = q` for cotype) this is their notion. For `r` different from the inner exponent, comparing with
+their notion also needs the change-of-exponent theorem.
 
 The exponents are meant to be positive (the type and cotype theory uses exponents at least `1`),
 and the space is meant to be complete. As usual, the definitions accept every real exponent and

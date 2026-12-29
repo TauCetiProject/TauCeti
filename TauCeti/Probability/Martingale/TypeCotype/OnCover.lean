@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.TypeCotype
+import TauCeti.MeasureTheory.Function.LpSeminorm.MemLp
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
+import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Martingale type and cotype on general filtrations
@@ -247,15 +249,6 @@ private theorem MartingaleCotypeBound.eLpNorm_jumpNorm_le_of_forall_memLp {q : �
         rw [mul_comm]
         exact hδε.le
 
-/-- With a nonzero constant, a bound by an `Lᵖ` norm only has to be shown when that norm is
-finite. -/
-private theorem le_mul_eLpNorm_of_memLp_imp {E : Type*} [TopologicalSpace E] [ENorm E] {g : Ω → E}
-    {a : ℝ≥0∞} {p : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ 0)
-    (h : MemLp g p μ → a ≤ C * eLpNorm g p μ) : a ≤ C * eLpNorm g p μ := by
-  by_cases hg : eLpNorm g p μ = ∞
-  · simp [hg, hC]
-  · exact h ((memLp_iff_eLpNorm_of_ne_zero hp).2 (lt_top_iff_ne_top.2 hg))
-
 /-- **Martingale type on general filtrations.** A martingale type bound with inner exponent
 `t ≥ 1`, outer exponent `r ≥ 1` and constant `C`, tested on finite probability spaces, holds for
 every martingale on a cover, on a filtration whose initial level is σ-finite. The levels need not
@@ -268,7 +261,7 @@ theorem MartingaleTypeBound.eLpNorm_le_of_martingaleOnCover {t : ℝ}
   rcases subsingleton_or_nontrivial X with hX | hX
   · simp [Subsingleton.elim (f n) 0]
   refine le_mul_eLpNorm_of_memLp_imp (ENNReal.ofReal_pos.2 hr₀).ne'
-    (zero_lt_one.trans_le (h.one_le ht₀ hr₀)).ne' fun hJ ↦ ?_
+    (ENNReal.coe_ne_zero.2 (zero_lt_one.trans_le (h.one_le ht₀ hr₀)).ne') fun hJ ↦ ?_
   exact h.eLpNorm_le_of_forall_memLp ht hr hf fun j hj ↦ hJ.of_jumpNorm ht₀
     (fun k _ ↦ ((hf.stronglyAdapted k).mono (ℱ.le k)).aestronglyMeasurable) hj
 
@@ -286,7 +279,7 @@ theorem MartingaleCotypeBound.eLpNorm_jumpNorm_le_of_martingaleOnCover {q : ℝ}
       rw [Subsingleton.elim (f j) 0]
       exact .zero
   refine le_mul_eLpNorm_of_memLp_imp (ENNReal.ofReal_pos.2 hr₀).ne'
-    (zero_lt_one.trans_le (h.one_le hq₀ hr₀)).ne' fun hfn ↦ ?_
+    (ENNReal.coe_ne_zero.2 (zero_lt_one.trans_le (h.one_le hq₀ hr₀)).ne') fun hfn ↦ ?_
   refine h.eLpNorm_jumpNorm_le_of_forall_memLp hq hr hf fun j hj ↦ ?_
   have : SigmaFinite (μ.trim (ℱ.le j)) := sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))
   exact hf.memLp_of_le hj (ENNReal.one_le_ofReal.2 hr) hfn
@@ -314,25 +307,16 @@ private theorem exists_martingaleOnCover_ulift {S : Type} [a : MeasurableSpace S
         eLpNorm (f j) (.ofReal r) ν) ∧
       ∀ n s, eLpNorm (jumpNorm (fun j ↦ f j ∘ ULift.down.{u}) n s) (.ofReal r)
         (ν.map ULift.up.{u}) = eLpNorm (jumpNorm f n s) (.ofReal r) ν := by
-  -- Transport the filtration and the martingale along `ULift.up`.
-  let F' : Filtration ℕ (inferInstance : MeasurableSpace (ULift.{u} S)) :=
-    ⟨fun j ↦ (F j).map ULift.up, fun _ _ h ↦ MeasurableSpace.map_mono (F.mono h),
-      fun j ↦ MeasurableSpace.map_mono (F.le j)⟩
-  have hdu : (ULift.down.{u} ∘ ULift.up.{u} : S → S) = id := funext fun _ ↦ ULift.down_up _
-  -- `ULift.down` is measurable from the pushed-forward level, since `down ∘ up = id`.
-  have hdown (j : ℕ) : Measurable[(F j).map ULift.up.{u}, F j] ULift.down.{u} := fun s hs ↦ by
-    rwa [MeasurableSpace.map_def, ← Set.preimage_comp, hdu, Set.preimage_id]
-  have hf' : Martingale (fun j ↦ f j ∘ ULift.down.{u}) F' (ν.map ULift.up.{u}) :=
-    hf.map measurable_up (fun _ ↦ MeasurableSpace.comap_map_le)
-      (fun j ↦ (hf.stronglyAdapted j).comp_measurable (hdown j)) fun j ↦ .of_eq <| by
-        rw [Function.comp_assoc, hdu, Function.comp_id]
-  have hfm (j : ℕ) : AEStronglyMeasurable (f j ∘ ULift.down.{u}) (ν.map ULift.up.{u}) :=
-    ((hf'.stronglyAdapted j).mono (F'.le j)).aestronglyMeasurable
-  refine ⟨F', hf'.martingaleOnCover, fun j ↦ ?_, fun n s ↦ ?_⟩
-  · rw [eLpNorm_map_measure (hfm j) measurable_up.aemeasurable, Function.comp_assoc, hdu,
-      Function.comp_id]
-  · rw [eLpNorm_map_measure (aemeasurable_jumpNorm (fun j _ ↦ hfm j) s).aestronglyMeasurable
-      measurable_up.aemeasurable, jumpNorm_comp, Function.comp_assoc, hdu, Function.comp_id]
+  -- `ULift.up` is a measurable equivalence, with inverse `ULift.down`.
+  have hup : MeasurableEmbedding (ULift.up.{u} : S → ULift.{u} S) :=
+    MeasurableEquiv.ulift.symm.measurableEmbedding
+  have hdown : MeasurePreserving ULift.down.{u} (ν.map ULift.up.{u}) ν :=
+    (measurable_up.measurePreserving _).symm MeasurableEquiv.ulift.symm
+  refine ⟨F.comap hdown.measurable,
+    hf.martingaleOnCover.comp_measurePreserving hdown fun j ↦ F.comap_apply _ j,
+    fun j ↦ hup.eLpNorm_map_measure, fun n s ↦ ?_⟩
+  rw [jumpNorm_comp]
+  exact hup.eLpNorm_map_measure
 
 /-- The admissible constants of a martingale type bound with inner exponent `t ≥ 1` and outer
 exponent `r ≥ 1` are the same on finite probability spaces as for all martingales on a cover, on
