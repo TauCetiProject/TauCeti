@@ -20,13 +20,14 @@ import TauCeti.RingTheory.Idempotents.Matrix
 Let `E` be a finite complete orthogonal family of idempotent matrices: `E i * E j = 0` for
 `i ≠ j` and `∑ i, E i = 1`. The matrix `∑ i, c i • E i` acts on the range of each `E i` as the
 scalar `c i`, so its eigenspace at `μ` has dimension `∑ i with c i = μ, rank (E i)`
-(`Matrix.finrank_eigenspace_mulVecLin_sum_smul`). For a Hermitian matrix `M = ∑ i, θ i • E i`
-with real `θ i`, this computes the sorted eigenvalue list `hM.eigenvalues₀` as a multiset: each
-`θ i` occurs `rank (E i)` times, and these counts add up when several `θ i` coincide
-(`Matrix.IsHermitian.map_eigenvalues₀_eq_sum_replicate_rank`). Neither symmetry of the `E i` nor
-distinctness of the `θ i` is needed. When the `θ i` are distinct, the multiplicity of `θ i` is
-exactly `rank (E i)` (`Matrix.IsHermitian.card_filter_eigenvalues₀_eq_rank`). The rank of an
-idempotent matrix is its trace (`Matrix.IsIdempotentElem.trace_eq_rank`), which is often the
+(`Matrix.finrank_eigenspace_mulVecLin_sum_smul`), and its characteristic polynomial is
+`∏ i, (X - c i) ^ rank (E i)` (`Matrix.charpoly_sum_smul`). For a Hermitian matrix
+`M = ∑ i, θ i • E i` with real `θ i`, this computes the sorted eigenvalue list `hM.eigenvalues₀`
+as a multiset: each `θ i` occurs `rank (E i)` times, and these counts add up when several `θ i`
+coincide (`Matrix.IsHermitian.map_eigenvalues₀_eq_sum_replicate_rank`). Neither symmetry of the
+`E i` nor distinctness of the `θ i` is needed. When the `θ i` are distinct, the multiplicity of
+`θ i` is exactly `rank (E i)` (`Matrix.IsHermitian.card_filter_eigenvalues₀_eq_rank`). The rank of
+an idempotent matrix is its trace (`Matrix.IsIdempotentElem.trace_eq_rank`), which is often the
 easier quantity to compute.
 
 This is how a spectrum is read off from a spectral decomposition built from explicit eigenvectors,
@@ -34,6 +35,10 @@ or from the primitive idempotents of an association scheme.
 
 ## Main results
 
+* `CompleteOrthogonalIdempotents.mulVecLin`: a complete orthogonal family of idempotent matrices
+  acts on column vectors as one of idempotent endomorphisms.
+* `Matrix.charpoly_sum_smul`: over a field, the characteristic polynomial of `∑ i, c i • E i` is
+  `∏ i, (X - c i) ^ rank (E i)`.
 * `Matrix.finrank_eigenspace_mulVecLin_sum_smul`: over a field, the eigenspace of
   `∑ i, c i • E i` at `μ` has dimension `∑ i with c i = μ, rank (E i)`.
 * `Matrix.IsHermitian.card_filter_eigenvalues₀_eq_sum_rank`: for `M = ∑ i, θ i • E i` Hermitian,
@@ -59,26 +64,45 @@ namespace Matrix
 
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
 
+/-- A complete orthogonal family of idempotent matrices acts on column vectors as a complete
+orthogonal family of idempotent endomorphisms. -/
+theorem _root_.CompleteOrthogonalIdempotents.mulVecLin {R : Type*} [CommSemiring R]
+    {E : ι → Matrix n n R} (hE : CompleteOrthogonalIdempotents E) :
+    CompleteOrthogonalIdempotents fun i ↦ (E i).mulVecLin := by
+  -- Transport the family to endomorphisms along the algebra isomorphism `toLinAlgEquiv'`.
+  have hφ (A : Matrix n n R) : toLinAlgEquiv' A = A.mulVecLin :=
+    LinearMap.ext fun v ↦ (toLinAlgEquiv'_apply A v).trans (mulVecLin_apply A v).symm
+  simpa [Function.comp_def, hφ] using
+    hE.map ((toLinAlgEquiv' : Matrix n n R ≃ₐ[R] End R (n → R)) : Matrix n n R →+* End R (n → R))
+
 section Field
 
-variable {K : Type*} [Field K] [DecidableEq K] {E : ι → Matrix n n K}
+variable {K : Type*} [Field K] {E : ι → Matrix n n K}
 
 /-- **Eigenspaces of an idempotent decomposition.** For a complete orthogonal family of
 idempotent matrices `E`, the eigenspace of `∑ i, c i • E i` at `μ` has dimension
 `∑ i with c i = μ, rank (E i)`. -/
-theorem finrank_eigenspace_mulVecLin_sum_smul (hE : CompleteOrthogonalIdempotents E)
-    (c : ι → K) (μ : K) :
+theorem finrank_eigenspace_mulVecLin_sum_smul [DecidableEq K]
+    (hE : CompleteOrthogonalIdempotents E) (c : ι → K) (μ : K) :
     finrank K (End.eigenspace (∑ i, c i • E i).mulVecLin μ) = ∑ i with c i = μ, (E i).rank := by
-  -- Transport the family to endomorphisms along the algebra isomorphism `toLinAlgEquiv'`.
   let φ := (toLinAlgEquiv' : Matrix n n K ≃ₐ[K] End K (n → K))
   have hφ (A : Matrix n n K) : φ A = A.mulVecLin :=
     LinearMap.ext fun v ↦ (toLinAlgEquiv'_apply A v).trans (mulVecLin_apply A v).symm
-  have hE' : CompleteOrthogonalIdempotents fun i ↦ (E i).mulVecLin := by
-    simpa [Function.comp_def, hφ] using hE.map (φ : Matrix n n K →+* End K (n → K))
-  have h := hE'.eigenspace_sum_smul c μ
+  have h := hE.mulVecLin.eigenspace_sum_smul c μ
   simp only [← hφ, ← map_smul, ← map_sum] at h
   rw [← hφ, h, hφ, finrank_range_mulVecLin,
     OrthogonalIdempotents.rank_sum hE.toOrthogonalIdempotents]
+
+open Polynomial in
+/-- **The characteristic polynomial of an idempotent decomposition.** For a complete orthogonal
+family of idempotent matrices `E`, the characteristic polynomial of `∑ i, c i • E i` is
+`∏ i, (X - c i) ^ rank (E i)`. The scalars `c i` need not be distinct. -/
+theorem charpoly_sum_smul (hE : CompleteOrthogonalIdempotents E) (c : ι → K) :
+    (∑ i, c i • E i).charpoly = ∏ i, (X - C (c i)) ^ (E i).rank := by
+  have hlin : (∑ i, c i • E i).mulVecLin = ∑ i, c i • (E i).mulVecLin := by
+    simp only [mulVecLin, map_sum, map_smul]
+  rw [← charpoly_mulVecLin, hlin, hE.mulVecLin.charpoly_sum_smul]
+  simp only [finrank_range_mulVecLin]
 
 end Field
 

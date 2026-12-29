@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Idempotents
+import TauCeti.LinearAlgebra.Charpoly.DirectSum
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Eigenspaces of combinations of complete orthogonal idempotents
@@ -16,12 +20,17 @@ Let `P` be a finite complete orthogonal family of idempotent endomorphisms of a 
 the range of each `P i` as the scalar `c i`, and its eigenspace at `μ` is the range of the
 idempotent `∑ i with c i = μ, P i` (`CompleteOrthogonalIdempotents.eigenspace_sum_smul`). The
 family need not be self-adjoint in any sense, and the same scalar may occur several times. This is
-how the multiplicities of the eigenvalues of `f` are read off from the ranks of the `P i`.
+how the multiplicities of the eigenvalues of `f` are read off from the ranks of the `P i`. On a
+finite-dimensional space the ranges of the `P i` decompose the space, so the characteristic
+polynomial of `f` is `∏ i, (X - c i) ^ rank (P i)`
+(`CompleteOrthogonalIdempotents.charpoly_sum_smul`).
 
 ## Main results
 
 * `CompleteOrthogonalIdempotents.eigenspace_sum_smul`: the eigenspace of `∑ i, c i • P i` at `μ`
   is the range of `∑ i with c i = μ, P i`.
+* `CompleteOrthogonalIdempotents.charpoly_sum_smul`: the characteristic polynomial of
+  `∑ i, c i • P i` is `∏ i, (X - c i) ^ rank (P i)`.
 * `CompleteOrthogonalIdempotents.hasEigenvalue_sum_smul_iff`: the eigenvalues of
   `∑ i, c i • P i` are the coefficients of the nonzero members of the family;
   `CompleteOrthogonalIdempotents.hasEigenvalue_sum_smul_iff_of_ne_zero` is the case of a family of
@@ -92,5 +101,33 @@ theorem hasEigenvalue_sum_smul_iff_of_ne_zero (hP : CompleteOrthogonalIdempotent
     (hP₀ : ∀ i, P i ≠ 0) (c : ι → K) (μ : K) :
     Module.End.HasEigenvalue (∑ i, c i • P i) μ ↔ μ ∈ Set.range c := by
   simp [hP.hasEigenvalue_sum_smul_iff, hP₀]
+
+open Polynomial in
+/-- **The characteristic polynomial of an idempotent decomposition.** For a complete orthogonal
+family of idempotent endomorphisms `P` of a finite-dimensional vector space, the characteristic
+polynomial of `∑ i, c i • P i` is `∏ i, (X - c i) ^ rank (P i)`. The scalars `c i` need not be
+distinct. -/
+theorem charpoly_sum_smul [FiniteDimensional K V] (hP : CompleteOrthogonalIdempotents P)
+    (c : ι → K) :
+    (∑ i, c i • P i).charpoly =
+      ∏ i, (X - C (c i)) ^ Module.finrank K (LinearMap.range (P i)) := by
+  classical
+  -- The ranges of the `P i` decompose the space, and `f = ∑ j, c j • P j` acts on that of `P i`
+  -- as `c i`.
+  set f : Module.End K V := ∑ j, c j • P j
+  have hint : DirectSum.IsInternal fun i ↦ LinearMap.range (P i) := by
+    simpa only [Module.End.smul_top_eq_range] using
+      TauCeti.isInternal_smul_top (S := K) (M := V) hP
+  have hmul (i : ι) : f * P i = c i • P i := by
+    simp [f, Finset.sum_mul, hP.mul_eq]
+  have hf (i : ι) : Set.MapsTo f (LinearMap.range (P i)) (LinearMap.range (P i)) := by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨c i • w, by rw [← mul_apply_eq_comp, hmul, LinearMap.smul_apply, map_smul]⟩
+  rw [LinearMap.charpoly_eq_prod_charpoly_restrict hint hf]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  have hres : f.restrict (hf i) = c i • 1 := by
+    ext ⟨_, w, rfl⟩
+    exact (LinearMap.coe_restrict_apply _ _).trans (LinearMap.congr_fun (hmul i) w)
+  rw [hres, LinearMap.charpoly_smul_one]
 
 end CompleteOrthogonalIdempotents

@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Algebra.Algebra.Spectrum.Idempotents
+import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
@@ -38,6 +43,14 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
+* `TauCeti.mul_adjMat_eq_eigenmatrix_smul`: `E_i A_j = P_ij E_i`, without assuming the scheme
+  axioms that make the algebra commutative.
+* `TauCeti.eigenmatrix_injective`: distinct primitive idempotents have distinct rows in `P`.
+* `TauCeti.IsPrimitiveIdempotents.range_mulVecLin_eq_iInf_eigenspace`: the column space of `E_i`
+  is the common eigenspace of the `A_j` for the eigenvalues `P_ij`.
+* `TauCeti.charpoly_adjMat`, `TauCeti.spectrum_adjMat`: the characteristic polynomial of `A_j` is
+  `∏_i (X - P_ij) ^ m_i`, so the eigenvalues of `A_j` are the `P_ij`, with multiplicities given by
+  the ranks `m_i` of the `E_i`.
 * `TauCeti.inner_adjMat_eq_vecMul_eigenmatrix` and
   `TauCeti.exists_posSemidef_inner_adjMat_eq_vecMul`: spectral coordinates for class sums
   and positive semidefinite realizations of nonnegative spectral weights.
@@ -112,6 +125,14 @@ theorem adjMat_eq_sum_eigenmatrix_smul {rel : X → X → Fin (d + 1)}
     adjMat rel j = ∑ i, eigenmatrix rel E i j • E i := by
   simp_rw [← adjMat_mul_eq_eigenmatrix_smul hE, ← Finset.mul_sum, hE.complete.complete,
     Matrix.mul_one]
+
+/-- The primitive idempotent `E_i` absorbs the adjacency matrix `A_j` from the right as well:
+`E_i A_j = P_ij E_i`. -/
+theorem mul_adjMat_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
+    E i * adjMat rel j = eigenmatrix rel E i j • E i := by
+  simp [adjMat_eq_sum_eigenmatrix_smul hE j, Finset.mul_sum,
+    hE.complete.toOrthogonalIdempotents.mul_eq]
 
 omit [DecidableEq X] in
 /-- A matrix in the adjacency span equals its expansion in the corresponding column of `Q`:
@@ -395,6 +416,68 @@ theorem charpoly_intersectionMatrix {rel : X → X → Fin (d + 1)} (h : IsAssoc
       eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE, Matrix.mul_one]
   have hcon := Matrix.charpoly_units_conj U (intersectionMatrix rel j)
   rw [← hcon, hUval, hsim, Matrix.charpoly_diagonal]
+
+/-- Distinct primitive idempotents have distinct rows in the first eigenmatrix: for `i ≠ l` some
+`A_j` has different eigenvalues `P_ij ≠ P_lj` on the column spaces of `E_i` and `E_l`. -/
+theorem eigenmatrix_injective {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) : Function.Injective (eigenmatrix rel E) := by
+  intro i l hil
+  by_contra hne
+  -- `E_i = ∑_j c_j A_j` acts on each `E_m` by the scalar `∑_j c_j P_mj`, which would then be the
+  -- same for `m = i`, where it is `1`, and for `m = l`, where it is `0`.
+  obtain ⟨c, hc⟩ := (mem_bmAlgebra_iff_exists_sum rel).1 (hE.mem_bmAlgebra i)
+  have hmul (m : Fin (d + 1)) : E i * E m = (∑ j, c j * eigenmatrix rel E m j) • E m := by
+    simp_rw [← hc, Finset.sum_mul, smul_mul_assoc, adjMat_mul_eq_eigenmatrix_smul hE, smul_smul,
+      Finset.sum_smul]
+  have hi := hmul i
+  have hl := hmul l
+  rw [(hE.complete.idem i).eq] at hi
+  rw [hE.complete.ortho hne, ← hil, eq_comm, smul_eq_zero] at hl
+  rw [hl.resolve_right (hE.ne_zero l), zero_smul] at hi
+  exact hE.ne_zero i hi
+
+/-- **The column space of a primitive idempotent is a common eigenspace.** The range of `E_i` is
+the space of vectors `v` with `A_j v = P_ij v` for every class `j`. -/
+theorem IsPrimitiveIdempotents.range_mulVecLin_eq_iInf_eigenspace {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (i : Fin (d + 1)) :
+    LinearMap.range (E i).mulVecLin =
+      ⨅ j, Module.End.eigenspace (adjMat rel j).mulVecLin (eigenmatrix rel E i j) := by
+  refine le_antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨w, rfl⟩
+    refine Submodule.mem_iInf _ |>.2 fun j ↦ ?_
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec,
+      adjMat_mul_eq_eigenmatrix_smul hE, smul_mulVec]
+  have hv' (j : Fin (d + 1)) : adjMat rel j *ᵥ v = eigenmatrix rel E i j • v :=
+    Module.End.mem_eigenspace_iff.1 (Submodule.mem_iInf _ |>.1 hv j)
+  -- `E_l v = 0` for `l ≠ i`, as some `A_j` has different eigenvalues on `E_i` and `E_l`.
+  have h0 (l : Fin (d + 1)) (hl : l ≠ i) : E l *ᵥ v = 0 := by
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 ((eigenmatrix_injective hE).ne hl)
+    have h := congrArg (E l *ᵥ ·) (hv' j)
+    simp only [mulVec_mulVec, mul_adjMat_eq_eigenmatrix_smul hE, smul_mulVec, mulVec_smul] at h
+    rw [← sub_eq_zero, ← sub_smul, smul_eq_zero] at h
+    exact h.resolve_left (sub_ne_zero.2 hj)
+  refine ⟨v, ?_⟩
+  rw [mulVecLin_apply]
+  conv_rhs => rw [← one_mulVec v, ← hE.complete.complete, sum_mulVec]
+  exact (Finset.sum_eq_single i (fun l _ hl ↦ h0 l hl) (by simp)).symm
+
+/-- **The eigenvalues of an adjacency matrix and their multiplicities.** The characteristic
+polynomial of `A_j` is `∏_i (X - P_ij) ^ m_i`, where `m_i` is the rank of `E_i`, which is also its
+trace (`Matrix.IsIdempotentElem.trace_eq_rank`): the eigenvalue `P_ij` of `A_j` occurs with
+multiplicity `∑ {m_l | P_lj = P_ij}`. -/
+theorem charpoly_adjMat {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) :
+    (adjMat rel j).charpoly =
+      ∏ i, (Polynomial.X - Polynomial.C (eigenmatrix rel E i j)) ^ (E i).rank := by
+  rw [adjMat_eq_sum_eigenmatrix_smul hE j, Matrix.charpoly_sum_smul hE.complete]
+
+/-- The eigenvalues of `A_j` are the entries `P_ij` of the `j`-th column of the first
+eigenmatrix. -/
+theorem spectrum_adjMat {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) :
+    spectrum ℝ (adjMat rel j) = Set.range fun i ↦ eigenmatrix rel E i j := by
+  rw [adjMat_eq_sum_eigenmatrix_smul hE j,
+    hE.complete.spectrum_sum_smul_of_ne_zero hE.ne_zero]
 
 /-- The entrywise meaning of the second eigenmatrix: `E j` takes the value
 `|X|⁻¹ Q_(rel x y, j)` on the pairs `(x, y)` of class `rel x y`. -/
