@@ -90,6 +90,8 @@ These bounds control the growth of hypergeometric coefficients.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
 * `Complex.inv_Gamma_mul_Gamma_add_natCast_mul_choose` —
   `Γ(a)⁻¹ Γ(a + k) (c choose k) = (a)ₖ (-c)ₖ / k! (-1)ᵏ` off the poles.
+* `Complex.ne_neg_natCast_of_le_norm` — a positive lower bound on `‖b + n‖` for all natural
+  `n` excludes the poles of `Γ`.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
   the real axis.
@@ -413,6 +415,11 @@ theorem inv_Gamma_mul_Gamma_add_natCast_mul_choose {a : ℂ} (ha : ∀ m : ℕ, 
     ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow c k]
   field_simp [Gamma_ne_zero ha]
   linear_combination -((ascPochhammer ℂ k).eval a * Ring.choose c k) * h1
+
+/-- A positive uniform lower bound on `‖b + n‖` excludes the nonpositive integers. -/
+theorem ne_neg_natCast_of_le_norm {b : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ n : ℕ, δ ≤ ‖b + n‖) (m : ℕ) : b ≠ -m := by
+  exact norm_sub_pos_iff.mp (by simpa only [sub_neg_eq_add] using hδ.trans_le (h m))
 
 /-- A complex number with positive real part is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :

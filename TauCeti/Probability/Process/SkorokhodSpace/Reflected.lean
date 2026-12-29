@@ -44,7 +44,8 @@ process without negative jumps:
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
   (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
-  (`TauCeti.Cadlag.measurable_reflected`).
+  (`TauCeti.Cadlag.measurable_reflected`). For the negated path it is the drawdown
+  `t ↦ x.runningSup t - x t` of `x` (`TauCeti.Cadlag.reflected_negPath_apply`).
 
 The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
 `TauCeti.Cadlag.firstPassageBelow_lt_iff`, `TauCeti.Cadlag.le_runningInf_iff`,
@@ -372,6 +373,12 @@ theorem runningInf_add (τ t : ℝ≥0) :
 
 /-- The reflected path at time `t` is the value of the path minus its running infimum. -/
 theorem reflected_apply (t : ℝ≥0) : reflected x t = x t - runningInf x t := (rfl)
+
+/-- The negated path reflected at its running infimum is the drawdown of the path: its value at `t`
+is the running supremum of the path minus its current value. -/
+@[simp] theorem reflected_negPath_apply (t : ℝ≥0) :
+    reflected (negPath x) t = x.runningSup t - x t := by
+  rw [reflected_apply, runningInf_negPath, negPath_apply, negPath_apply, neg_sub_neg]
 
 /-- The reflected path of a constant path is the zero path. -/
 @[simp] theorem reflected_const {a : ℝ} : reflected (const a) = const 0 :=
