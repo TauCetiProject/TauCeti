@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.WittVector.Ideal.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.AdicCompletion
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.BaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtendScalars
+import TauCeti.Algebra.Category.ModuleCat.ModuleCoeff
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.TensorProduct.IdealSection
 import TauCeti.LinearAlgebra.TensorProduct.Map
@@ -186,6 +187,10 @@ private theorem IsExtComparisonBijective.adicCompletion_wittIdealCoeff
     let := WittVector.mapAlgebra p B b
     WittVector.isSMulReductionMod_almostReduction p Λ I hcc b
       (CommAlgCat.algebraMap_wittVector_obj p b) hI
+  rw [← whiskerModuleCoeff_associator_inv_comp_whiskerRight]
+  rw [moduleCoeffMap_associator_inv_comp_whiskerRight] at h
+  -- `ψ ⋙ (F ⋙ forget₂)` and `(ψ ⋙ F) ⋙ forget₂` are equal by definition, so whiskering
+  -- `wittIdealReduction` with `ψ` gives a map out of the coefficients of `ψ ⋙ wittIdealCoeff`.
   refine IsExtComparisonBijective.adicCompletion (a := (p : Λ))
     (F := ψ ⋙ CommAlgCat.wittIdealCoeff p Λ I) (F' := ψ' ⋙ CommAlgCat.wittIdealCoeff p Λ I)
     (q := ψ.whiskerLeft (CommAlgCat.wittIdealReduction p Λ I hcc))
@@ -232,10 +237,13 @@ theorem IsExtComparisonBijective.periodCoeff_of_ideal
       ((Functor.associator φ ψ ((CommAlgCat.wittCoeff p Λ ⋙ Q) ⋙
           ModuleCat.extendScalars (algebraMap Λ K))).inv ≫
         whiskerRight β ((CommAlgCat.wittCoeff p Λ ⋙ Q) ⋙
-          ModuleCat.extendScalars (algebraMap Λ K)))) α :=
-    (isExtComparisonBijective_extendScalars_iff_tensorLeft K
-      (β := (Functor.associator φ ψ _).inv ≫ whiskerRight β (CommAlgCat.wittCoeff p Λ ⋙ Q))).mpr
-        hten
+          ModuleCat.extendScalars (algebraMap Λ K)))) α := by
+    rw [← whiskerModuleCoeff_associator_inv_comp_whiskerRight,
+      isExtComparisonBijective_extendScalars_iff_tensorLeft,
+      whiskerModuleCoeff_associator_inv_comp_whiskerRight]
+    -- `(F ⋙ Q) ⋙ G` and `F ⋙ (Q ⋙ G)` are equal by definition.
+    exact hten
+  rw [moduleCoeffMap_associator_inv_comp_whiskerRight] at hext ⊢
   exact (isExtComparisonBijective_whiskerRight_iff_of_iso
     (isoWhiskerRight (isoWhiskerRight (CommAlgCat.periodAlgModuleIso p B Λ)
       (ModuleCat.extendScalars (algebraMap Λ K)))

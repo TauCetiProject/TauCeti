@@ -52,6 +52,7 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 * `AddMonoidHom.liftAdicCompletion`: an additive map on `M` that kills the multiples of `r` extends
   to the `(r)`-adic completion, and `TauCeti.IsSMulReductionMod.liftAdicCompletion`: the extension
   of a reduction modulo `r` is a reduction modulo `r`.
+* `AddMonoidHom.liftAdicCompletion_smul`: the extension kills the multiples of `r`.
 * `AddMonoidHom.eq_liftAdicCompletion`, `AddMonoidHom.liftAdicCompletion_map`: the extension is the
   only one that kills the multiples of `r`, and it is natural.
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
@@ -145,6 +146,13 @@ theorem AddMonoidHom.liftAdicCompletion_of (f : M →+ G) (hf : ∀ x, f (r • 
     f.liftAdicCompletion hf (AdicCompletion.of (Ideal.span {r}) M m) = f m :=
   f.liftAdicCompletion_apply hf (AdicCompletion.eval_of _ _ 1 m)
 
+/-- The extension to the completion kills the multiples of `r`. -/
+theorem AddMonoidHom.liftAdicCompletion_smul (f : M →+ G) (hf : ∀ x, f (r • x) = 0)
+    (x : AdicCompletion (Ideal.span {r}) M) : f.liftAdicCompletion hf (r • x) = 0 := by
+  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (AdicCompletion.eval (Ideal.span {r}) M 1 x)
+  rw [f.liftAdicCompletion_apply hf (m := r • m)
+    (by rw [map_smul, ← hm, Submodule.Quotient.mk_smul]), hf]
+
 /-- The extension to the completion is unique: an additive map on the completion that kills the
 multiples of `r` and restricts to `f` on `M` is `f.liftAdicCompletion hf`. -/
 theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • x) = 0)
@@ -155,11 +163,7 @@ theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • 
     ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
   rw [ideal_span_singleton_smul] at hw
   obtain ⟨w, -, rfl⟩ := hw
-  have hw : f.liftAdicCompletion hf (r • w) = 0 := by
-    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _
-      (AdicCompletion.eval (Ideal.span {r}) M 1 w)
-    rw [f.liftAdicCompletion_apply hf (m := r • n) (by rw [map_smul, ← hn]; rfl), hf]
-  simpa [h, hg] using hw
+  simpa [h, hg] using f.liftAdicCompletion_smul hf w
 
 /-- The extension to the completion is natural: a commutative square of additive maps extends to the
 completions. -/

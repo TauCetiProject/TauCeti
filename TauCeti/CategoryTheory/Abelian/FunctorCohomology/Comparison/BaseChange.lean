@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ScalarUnitIso
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.ModuleCoeff
 
 /-!
 # Base-change transport for `Ext` comparison maps
@@ -105,8 +106,13 @@ theorem IsExtComparisonBijective.tensorLeft_of_comp_eq_smul_id
             (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))).inv ≫
           whiskerRight β (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))))
       α := by
+  have h := hβ.tensorLeft K hN hN'
+  rw [whiskerModuleCoeff_associator_inv_comp_whiskerRight,
+    moduleCoeffMap_associator_inv_comp_whiskerRight] at h
+  rw [moduleCoeffMap_associator_inv_comp_whiskerRight]
   exact (isExtComparisonBijective_whiskerRight_iff_of_iso
-    (isoWhiskerRight (ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu)
-      (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})) β α).mp (hβ.tensorLeft K hN hN')
+    (isoWhiskerRight (Functor.associator P Q _ ≪≫
+      ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu)
+        (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})) β α).mp h
 
 end CategoryTheory.Functor

@@ -290,6 +290,13 @@ private noncomputable def ellAdicToPeriod :
   ellAdicToCompletion Λ ≫ (tiltLocallyConstant (p := p) (R := R)).whiskerLeft
     (CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).hom
 
+/-- The components of `ellAdicToPeriod`. -/
+private theorem ellAdicToPeriod_app (A : TestRingCat.{0}) :
+    (ellAdicToPeriod (p := p) (R := R) Λ).app A =
+      (ellAdicToCompletion Λ).app A ≫
+        (CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).hom.app (tiltLocallyConstant.obj A) := by
+  simp [ellAdicToPeriod]
+
 /-- The map `Λ ⊗ W(LC(A)) → P_Λ(R♭ ⊗ LC(A))` is bijective on the cohomology of `N`, when the
 cohomology with coefficients `ℤ_p` is finitely generated. -/
 private theorem isExtComparisonBijective_ellAdicToPeriod
@@ -309,6 +316,9 @@ private theorem isExtComparisonBijective_ellAdicToPeriod
   refine NatTrans.ext <| funext fun A ↦ AddCommGrpCat.hom_ext ?_
   refine TensorAlong.addHom_ext (f := algebraMap ℤ_[p] Λ) fun l w ↦ ?_
   rw [TensorAlong.tmul_def]
+  refine (congrArg ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).inv.app
+    (tiltLocallyConstant.obj A)).hom (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+      (ellAdicToPeriod_app (R := R) Λ A)) _)).trans ?_
   refine (Iso.hom_inv_id_apply ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).app
     (tiltLocallyConstant.obj A)) _).trans ?_
   refine (ellAdicToCompletion_app_tmul (R := R) Λ A l w).trans ?_
@@ -330,6 +340,7 @@ private theorem periodAlg_map_primitiveAlgebraMap_ellAdicToPeriod (c : PadicTest
           (show (CommAlgCat.wittVector p (PreTilt R p)).obj (tilt.obj c) from
             _root_.WittVector.map c.locallyConstantToTiltRing w))) := by
   let A := genericTest.obj c
+  rw [ellAdicToPeriod_app]
   refine (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
     ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).hom.naturality
       (primitiveAlgebraMap.app c))) _).symm.trans <| .trans (congrArg
@@ -376,6 +387,24 @@ noncomputable def primitivePeriodMap (e : periodCoeff Λ K ≅ Ψ) :
     Functor.moduleCoeffMap (primitivePeriodMapLinear Λ K e)
 
 variable {Λ K} in
+/-- The values of `primitivePeriodMap e`: on `K ⊗ W(LC(T))`, it is the identification with
+`K ⊗_Λ (Λ ⊗ W(LC(T)))`, followed by the base changes to `K` of `ellAdicToPeriod` and of the map that
+the primitive map induces on `P_Λ`, followed by `e`. -/
+private theorem primitivePeriodMap_app_apply (e : periodCoeff Λ K ≅ Ψ) (c : PadicTest p R)
+    (x : K ⊗[ℤ_[p]] (ellAdicCoeff p).obj (genericTest.obj c)) :
+    (primitivePeriodMap e).app c x =
+      (e.hom.app c).hom (((CommAlgCat.periodCoeff p (PreTilt R p) Λ K).map
+        (primitiveAlgebraMap.app c)).hom (((ModuleCat.extendScalars (algebraMap Λ K)).map
+          ((ellAdicToPeriod (p := p) (R := R) Λ).app (genericTest.obj c))).hom
+            (((Functor.scalarExtensionCompIso (ellAdicCoeff p)
+              (IsScalarTower.toAlgHom ℤ_[p] Λ K)).inv.app (genericTest.obj c)).hom
+                ((Functor.scalarExtensionForgetIso (ellAdicCoeff p) K).inv.app
+                  (genericTest.obj c) x)))) :=
+  -- This unfolds `primitivePeriodMap` and `primitivePeriodMapLinear`, whose components are
+  -- composites of the components of the whiskered maps, by definition.
+  rfl
+
+variable {Λ K} in
 /-- The primitive period map sends `a ⊗ w` to the image of `a ⊗ 1 ⊗ W(LC(T, 𝔽_p) → S♭)(w)`. -/
 @[simp]
 theorem primitivePeriodMap_app_tmul (e : periodCoeff Λ K ≅ Ψ) (c : PadicTest p R) (a : K)
@@ -401,11 +430,11 @@ theorem primitivePeriodMap_app_tmul (e : periodCoeff Λ K ≅ Ψ) (c : PadicTest
       (Functor.scalarExtensionCompIso_inv_app Φ _ A)) _).trans <|
         ModuleCat.extendScalarsComp'_hom_app_tmul (algebraMap ℤ_[p] Λ) (algebraMap Λ K)
           (algebraMap ℤ_[p] K) (IsScalarTower.algebraMap_eq _ _ _) (Φ.obj A) a w'
-  refine (congrArg ((primitivePeriodMapLinear Λ K e).app c).hom h₁).trans ?_
-  refine congrArg (e.hom.app c).hom ?_
+  refine (primitivePeriodMap_app_apply e c (a ⊗ₜ[ℤ_[p]] w')).trans
+    (congrArg (e.hom.app c).hom ?_)
   refine (congrArg ((CommAlgCat.periodCoeff p (PreTilt R p) Λ K).map
     (primitiveAlgebraMap.app c)).hom (congrArg ((ModuleCat.extendScalars (algebraMap Λ K)).map
-      ((ellAdicToPeriod (p := p) (R := R) Λ).app A)).hom h₂)).trans ?_
+      ((ellAdicToPeriod (p := p) (R := R) Λ).app A)).hom ((congrArg _ h₁).trans h₂))).trans ?_
   refine (congrArg _ (ModuleCat.ExtendScalars.map_tmul (algebraMap Λ K) _ a x)).trans ?_
   refine (ModuleCat.ExtendScalars.map_tmul (algebraMap Λ K) _ a _).trans ?_
   exact congrArg (a ⊗ₜ[Λ, algebraMap Λ K] ·)
@@ -483,8 +512,11 @@ theorem isExtComparisonBijective_primitivePeriodMap
       Functor.isoWhiskerRight (Functor.scalarExtensionCompIso (ellAdicCoeff p)
         (IsScalarTower.toAlgHom ℤ_[p] Λ K)).symm (forget₂ _ AddCommGrpCat.{0}))
     (Functor.isoWhiskerRight e.symm (forget₂ _ AddCommGrpCat.{0})) <|
-        NatTrans.ext <| funext fun c ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun _ ↦
-          Iso.hom_inv_id_apply (e.app c) _).2 h₃
+        NatTrans.ext <| funext fun c ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ by
+          -- `e` cancels in the formula for `primitivePeriodMap`. The rest of the formula is, by
+          -- the definition of whiskering, the composite of the maps in `h₁` and `h₂`.
+          exact (congrArg (e.inv.app c).hom (primitivePeriodMap_app_apply e c x)).trans
+            (Iso.hom_inv_id_apply (e.app c) _)).2 h₃
 
 end PadicTest
 
