@@ -139,10 +139,13 @@ open Finset
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
 /-- The norm of `(σᵢ |σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^p`, for `1/p = 1/r + 1/q`. -/
-theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hR : 0 < r.toReal)
+theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hR : 0 < r.toReal)
     (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
     ‖toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
       (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  have hP : 0 < p.toReal := by
+    rw [← inv_pos, hinv]
+    exact add_pos_of_pos_of_nonneg (inv_pos.2 hR) (by positivity)
   rw [norm_eq_sum hP, one_div]
   congr 1
   refine sum_congr rfl fun i _ ↦ ?_

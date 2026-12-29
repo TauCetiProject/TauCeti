@@ -118,7 +118,7 @@ theorem rpow_sum_le_of_norm_matrixCLM_diagonal_le {r : ℝ≥0∞} [r.HolderTrip
       (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
       toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
     matrixCLM_diagonal_apply _ _
-  rw [hD, PiLp.norm_toLp_mul_weight_mul hP hR hinv.symm] at h
+  rw [hD, PiLp.norm_toLp_mul_weight_mul hR hinv.symm] at h
   set S : ℝ := ∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal
   have hS : 0 ≤ S := sum_nonneg fun i _ ↦ by positivity
   rw [one_div]

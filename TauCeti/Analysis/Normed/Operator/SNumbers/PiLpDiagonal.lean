@@ -188,7 +188,8 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
   obtain ⟨e, he, hcard, heM⟩ :=
     Submodule.exists_forall_norm_le_one_and_card_le_of_rank_quotient_le hM f
   have hf : f e = toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i := by
-    rfl
+    ext i
+    simp [f]
   rw [hf] at heM
   set D := matrixCLM q p (Matrix.diagonal σ)
   refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, le_trans ?_
