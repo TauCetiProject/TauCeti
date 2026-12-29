@@ -32,9 +32,9 @@ A meromorphic inner function is `θ = α e^{icz} B(z)` on the upper half-plane, 
   (`TauCeti.Examples.InnerRepresentation.norm_deriv_sub_I_div_mul_sub_two_mul_I_div`). Here
   `B = -θ`: the normalizing constant of the factor with zero `2i` is `-1`.
 * The normalized Blaschke factor with zero `1 + i` has the value `1 / √5 > 0` at `i`
-  (`TauCeti.Examples.InnerRepresentation.upperHalfPlaneBlaschkeFactor_one_add_I`). So
+  (`TauCeti.Examples.InnerRepresentation.upperHalfPlaneBlaschkeFactor_one_add_I_I`). So
   `θ = b_{1 + i}` has `c = 0` and `α = (1 + 2i) / √5`, and `|θ'(x)| = 2 / ((x - 1)² + 1)`
-  (`TauCeti.Examples.InnerRepresentation.norm_deriv_one_add_I`).
+  (`TauCeti.Examples.InnerRepresentation.norm_deriv_sub_one_add_I_div_sub_one_sub_I`).
 * The Blaschke product `B` with the zeros `√n + i / n`, `n ≥ 1`, is meromorphic inner, with
   `|B'(x)| = ∑ (2 / n) / |x - √n - i / n|²`
   (`TauCeti.Examples.InnerRepresentation.isMeromorphicInner_upperHalfPlaneBlaschkeProduct_sqrtZero`,
@@ -122,7 +122,7 @@ theorem norm_deriv_sub_I_div_mul_sub_two_mul_I_div (x : ℝ) :
   · fun_prop (disch := assumption)
 
 /-- The normalized Blaschke factor with zero `1 + i` has the value `1 / √5` at `i`. -/
-theorem upperHalfPlaneBlaschkeFactor_one_add_I :
+theorem upperHalfPlaneBlaschkeFactor_one_add_I_I :
     upperHalfPlaneBlaschkeFactor (1 + I) I = (1 / √5 : ℝ) := by
   have h : ‖(1 : ℂ) + I + I‖ = √5 := by
     rw [norm_def, normSq_apply]
@@ -131,7 +131,7 @@ theorem upperHalfPlaneBlaschkeFactor_one_add_I :
 
 /-- `b_{1 + i} = α B` with `α = (1 + 2i) / √5` and `B` the normalized Blaschke factor with zero
 `1 + i`. -/
-theorem eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I (z : ℂ) :
+theorem sub_div_sub_eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I (z : ℂ) :
     (z - (1 + I)) / (z - (1 - I)) =
       (1 + 2 * I) / (√5 : ℝ) * upperHalfPlaneBlaschkeFactor (1 + I) z := by
   have h1 : (1 + I) ^ 2 + 1 = 1 + 2 * I := by linear_combination I_sq
@@ -148,7 +148,7 @@ theorem eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I (z : ℂ) :
     rw [mul_comm I, mul_div_cancel_right₀ _ h3]
 
 /-- For `θ = b_{1 + i}`, `|θ'(x)| = 2 / ((x - 1)² + 1)`. -/
-theorem norm_deriv_one_add_I (x : ℝ) :
+theorem norm_deriv_sub_one_add_I_div_sub_one_sub_I (x : ℝ) :
     ‖deriv (fun z : ℂ ↦ (z - (1 + I)) / (z - (1 - I))) x‖ = 2 / ((x - 1) ^ 2 + 1) := by
   have hx : (x : ℂ) - (1 - I) ≠ 0 := fun h ↦ by simpa using congrArg im h
   have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
@@ -161,7 +161,8 @@ theorem norm_deriv_one_add_I (x : ℝ) :
     ring
   · rw [norm_div, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg 5), norm_def, normSq_apply]
     norm_num
-  · simp [eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I, upperHalfPlaneBlaschkeProduct_def]
+  · simp [sub_div_sub_eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I,
+      upperHalfPlaneBlaschkeProduct_def]
   · rw [(finite_range _).isClosed.closure_eq]
     rintro ⟨i, hi⟩
     simpa using congrArg im hi
