@@ -109,11 +109,6 @@ private theorem weighted_vectorPower_lowerGram
     mul_comm, ← vectorPower_add, vectorPower_lowerGram hd]
   simp only [Pi.add_apply]
 
--- The triangular Jacobian times the pullback of the invariant density.
-private def chartWeight (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
-  ENNReal.ofReal (lowerJacobian A) *
-    ENNReal.ofReal (RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
-
 private def gammaPullback (s : Fin m → ℂ) :=
   (lowerChart 𝕜 m).indicator fun A ↦
     (chartWeight A).toReal • ((etr (lowerGram A) : ℂ) * vectorPower s (lowerGram A))
@@ -146,7 +141,7 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
       2 ^ m * ∏ i, y.1 i ^ (1 + finrank ℝ 𝕜 * (m - 1 - i.val)) := by
     rw [ENNReal.toReal_ofReal (lowerJacobian_pos ha).le]
     simp [lowerJacobian_def]
-  simp only [Function.comp_apply, chartWeight, ENNReal.toReal_mul,
+  simp only [Function.comp_apply, chartWeight_def, ENNReal.toReal_mul,
     mul_smul, ← mul_smul_comm, weighted_vectorPower_lowerGram ha, htrace, hjac,
     Finset.prod_apply, p]
   rw [Finset.prod_congr rfl (fun i _ ↦ diagKernel_eq (𝕜 := 𝕜) i (s i) (hx i))]
@@ -156,30 +151,6 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
   ring
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
-private theorem measurable_chartWeight :
-    Measurable (chartWeight (𝕜 := 𝕜) (m := m)) := by
-  have h : Continuous (lowerGram (𝕜 := 𝕜) (m := m)) :=
-    continuous_iff_continuousAt.mpr fun A ↦ (hasFDerivAt_lowerGram A).continuousAt
-  have hj : Continuous (lowerJacobian (𝕜 := 𝕜) (m := m)) := by
-    change Continuous fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ lowerJacobian A
-    simp only [lowerJacobian_def]
-    exact continuous_const.mul (continuous_finsetProd _ fun i _ ↦
-      (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_elem i i)).pow _)
-  exact hj.measurable.ennreal_ofReal.mul
-    (((RCLike.continuous_re.comp (continuous_subtypeVal.comp h).matrix_det).measurable.pow_const
-      _).ennreal_ofReal)
-
-private theorem measurePreserving_lowerGram :
-    MeasurePreserving lowerGram
-      (((coordVolume 𝕜 m).restrict (lowerChart 𝕜 m)).withDensity chartWeight) (invMeasure 𝕜 m) := by
-  have hg : Measurable (lowerGram (𝕜 := 𝕜) (m := m)) :=
-    (continuous_iff_continuousAt.mpr fun A ↦ (hasFDerivAt_lowerGram A).continuousAt).measurable
-  refine ⟨hg, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
-  rw [lintegral_map hf hg, lintegral_withDensity_eq_lintegral_mul _
-    (g := fun A ↦ f (lowerGram A)) measurable_chartWeight (hf.comp hg),
-    lintegral_invMeasure, lintegral_posCone_eq_lowerChart]
-  simp only [Pi.mul_apply, chartWeight, mul_assoc]
 
 /-- **The gamma integral of the cone** for complex vector exponents, in the normalization
 where the independent entries carry product Lebesgue measure. The shift at index `i`
@@ -192,7 +163,7 @@ theorem integral_vectorPower {s : Fin m → ℂ}
     have hg := measurePreserving_lowerGram (𝕜 := 𝕜) (m := m)
     rw [← hg.map_eq, integral_map hg.measurable.aemeasurable,
       integral_withDensity_eq_integral_toReal_smul measurable_chartWeight
-        (ae_of_all _ fun _ ↦ ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)]
+        (ae_of_all _ chartWeight_lt_top)]
     · exact (integral_indicator (isOpen_lowerChart 𝕜 m).measurableSet).symm
     · apply Measurable.aestronglyMeasurable
       simp only [vectorPower_def, leadingMinor_def, Matrix.leadingBlock_eq_submatrix]
@@ -220,7 +191,7 @@ theorem integrable_vectorPower_iff (s : Fin m → ℂ) :
   refine ⟨fun h ↦ ?_, fun hs ↦ Integrable.of_integral_ne_zero ?_⟩
   · have hp := measurePreserving_lowerGram.integrable_comp_of_integrable h
     rw [integrable_withDensity_iff_integrable_smul' measurable_chartWeight
-      (ae_of_all _ fun _ ↦ ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)] at hp
+      (ae_of_all _ chartWeight_lt_top)] at hp
     have hpull : Integrable (gammaPullback s) (coordVolume 𝕜 m) :=
       (integrable_indicator_iff (isOpen_lowerChart 𝕜 m).measurableSet).mpr hp
     have hprod := measurePreserving_selfAdjointCoordinates_symm.integrable_comp_of_integrable hpull
@@ -232,8 +203,8 @@ theorem integrable_vectorPower_iff (s : Fin m → ℂ) :
         hprod (ae_of_all _ fun _ ↦ Complex.ofReal_ne_zero.mpr (Real.exp_pos _).ne')
     intro i
     have hi : Integrable (diagFactor (z i)) := by
-      refine integrable_of_integrable_fin_prod (μ := fun _ ↦ volume) (f := fun j ↦ diagFactor (z j))
-        hd i fun j _ ↦ ⟨Ioi 0, measurableSet_Ioi, (by simp), fun t ht ↦ ?_⟩
+      refine hd.of_fin_prod (f := fun j ↦ diagFactor (z j)) i
+        fun j _ ↦ ⟨Ioi 0, measurableSet_Ioi, (by simp), fun t ht ↦ ?_⟩
       rw [diagFactor, indicator_of_mem ht, diagKernel]
       exact mul_ne_zero two_ne_zero (mul_ne_zero
         (Complex.cpow_ne_zero_iff.mpr (.inl (Complex.ofReal_ne_zero.mpr (mem_Ioi.mp ht).ne')))

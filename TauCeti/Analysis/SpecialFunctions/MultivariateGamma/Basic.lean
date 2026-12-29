@@ -224,11 +224,8 @@ theorem coneGammaVec_ne_zero_iff (s : Fin m → ℂ) :
 theorem coneGammaVec_ne_zero {s : Fin m → ℂ}
     (hs : ∀ i, (finrank ℝ 𝕜 : ℝ) / 2 * i.val < (s i).re) :
     coneGammaVec 𝕜 m s ≠ 0 := by
-  refine (coneGammaVec_ne_zero_iff s).mpr fun i n h ↦ ?_
-  have hp : 0 < (s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val) : ℂ).re := by
-    simpa using sub_pos.mpr (hs i)
-  rw [h, Complex.neg_re, Complex.natCast_re] at hp
-  exact (neg_nonpos.mpr (Nat.cast_nonneg n)).not_gt hp
+  refine (coneGammaVec_ne_zero_iff s).mpr fun i ↦ Complex.ne_neg_natCast_of_re_pos ?_
+  simpa using sub_pos.mpr (hs i)
 
 variable (𝕜 m) in
 /-- The scalar gamma function of the cone, given by a constant exponent vector. -/
