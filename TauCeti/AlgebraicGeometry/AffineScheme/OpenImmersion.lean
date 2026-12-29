@@ -25,6 +25,10 @@ that `φ s * a = φ r` and `φ s` is not a zero divisor in `S`
 hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
 (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
 
+Each point of `Spec S` has a neighbourhood that is a principal open of `Spec R`: there is `f` in
+`R`, not vanishing at the point, such that `R → R_f` factors through `φ`
+(`RingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion`).
+
 If `R` is a domain and `S` is nonzero, then `φ` is injective
 (`RingHom.injective_of_isOpenImmersion`) and `S`, which is a domain by
 `AlgebraicGeometry.isIntegral_of_isOpenImmersion`, has the same field of fractions as `R`
@@ -71,6 +75,24 @@ theorem isEpi_of_isOpenImmersion :
     Algebra.IsEpi R S :=
   letI := φ.toAlgebra
   CommRingCat.epi_iff_epi.mp ((mono_SpecMap_iff_epi (CommRingCat.ofHom φ)).mp inferInstance)
+
+/-- **An affine open contains a principal open around each of its points.** Let
+`Spec φ : Spec S → Spec R` be an open immersion and `q` a prime of `S`. There is an element `f` of
+`R`, not in the preimage of `q`, such that `R → R_f` factors through `φ`. -/
+theorem exists_comp_eq_algebraMap_away_of_isOpenImmersion (q : Ideal S) [hq : q.IsPrime] :
+    ∃ f ∉ q.comap φ, ∃ ψ : S →+* Localization.Away f, ψ.comp φ = algebraMap R _ := by
+  let i := Spec.map (CommRingCat.ofHom φ)
+  obtain ⟨_, ⟨f, rfl⟩, hqf, hf⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
+      (Set.mem_range_self (f := i) ⟨q, hq⟩) i.isOpenEmbedding.isOpen_range
+  let j := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))
+  have hj : Set.range j ⊆ Set.range i :=
+    (PrimeSpectrum.localization_away_comap_range (Localization.Away f) f).trans_subset hf
+  refine ⟨f, hqf, (Spec.preimage (IsOpenImmersion.lift i j hj)).hom, ?_⟩
+  have h : CommRingCat.ofHom φ ≫ Spec.preimage (IsOpenImmersion.lift i j hj) =
+      CommRingCat.ofHom (algebraMap R (Localization.Away f)) :=
+    Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, IsOpenImmersion.lift_fac])
+  exact congrArg CommRingCat.Hom.hom h
 
 /-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. For every element `a` of
 `S` there are `r` and `s` in `R` with `φ s * a = φ r` and `φ s ≠ 0`. If `S` is not a domain, `φ s`

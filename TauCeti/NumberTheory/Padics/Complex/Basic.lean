@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.AdicCompletion.Basic
@@ -285,6 +286,14 @@ example :
   with_reducible_and_instances rfl
 
 end PadicComplex
+
+/-- The elements of `ℂ_[p]` algebraic over any embedded field are dense. -/
+theorem TauCeti.PadicComplex.denseRange_algebraicClosure {p : ℕ} [Fact p.Prime]
+    (K : Type*) [Field K] [Algebra K ℂ_[p]] :
+    DenseRange (algebraicClosure K ℂ_[p]).val := by
+  let := (algebraMap K ℂ_[p]).charZero
+  refine (PadicComplex.dense_setOf_isAlgebraic p).mono fun x hx ↦ ?_
+  exact ⟨⟨x, mem_algebraicClosure_iff.mpr ((Set.mem_ofPred.mp hx).tower_top K)⟩, rfl⟩
 
 namespace PadicAlgCl
 

@@ -16,10 +16,11 @@ import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
 Let `δ` be a loop value for which every quantum integer `[k]` with `k > 0` is invertible. For every
 `a`, the Jones–Wenzl projection `f_a` cuts out an object `X_a` of the additive and idempotent
 envelope `Karoubi (Mat_ (TLCat R δ))` of the Temperley–Lieb category
-(`TauCeti.TLCat.genericJonesWenzl`). Over a local ring, the objects `X_0, X_1, …` form a split
-simple family (`TauCeti.TLCat.isSplitSimpleFamily_genericJonesWenzl`): the endomorphisms of each are
-the scalars, there are no nonzero morphisms between distinct ones, and every object of the envelope
-is a finite biproduct of them.
+(`TauCeti.TLCat.genericJonesWenzl`). The object `X_0` is isomorphic to the tensor unit
+(`TauCeti.TLCat.nonempty_genericJonesWenzl_zero_iso_tensorUnit`). Over a local ring, the objects
+`X_0, X_1, …` form a split simple family (`TauCeti.TLCat.isSplitSimpleFamily_genericJonesWenzl`):
+the endomorphisms of each are the scalars, there are no nonzero morphisms between distinct ones, and
+every object of the envelope is a finite biproduct of them.
 
 Over a field this classifies the simple objects: an object is simple exactly when it is isomorphic
 to `X_a` for exactly one `a` (`TauCeti.TLCat.simple_iff_existsUnique_iso_genericJonesWenzl`). The
@@ -38,7 +39,7 @@ finite biproduct of `X_0, …, X_n` by the Clebsch–Gordan rule
 
 public section
 
-open CategoryTheory Idempotents Limits
+open CategoryTheory Idempotents Limits MonoidalCategory
 
 namespace TauCeti.TLCat
 
@@ -54,6 +55,13 @@ noncomputable abbrev genericJonesWenzl (h : ∀ k : ℕ, 0 < k → IsUnit (qInt 
     Karoubi (Mat_ (TLCat R δ)) :=
   (Karoubi.toEnvelope (TLCat R δ)).obj
     (jonesWenzlObj a fun k hk ↦ h k (Finset.mem_Icc.1 hk).1)
+
+/-- The Jones–Wenzl object `X_0` is isomorphic to the tensor unit of the envelope. -/
+theorem nonempty_genericJonesWenzl_zero_iso_tensorUnit
+    (h : ∀ k : ℕ, 0 < k → IsUnit (qInt R δ k)) :
+    Nonempty (genericJonesWenzl h 0 ≅ 𝟙_ (Karoubi (Mat_ (TLCat R δ)))) :=
+  ⟨(Karoubi.toEnvelope (TLCat R δ)).mapIso (eqToIso (jonesWenzlObj_zero _)) ≪≫
+    (Functor.Monoidal.εIso (Karoubi.toEnvelope (TLCat R δ))).symm⟩
 
 /-- **The Jones–Wenzl objects are a split simple family** in the additive and idempotent envelope of
 the Temperley–Lieb category over a local ring in which `[k]` is a unit for every `k > 0`: each has

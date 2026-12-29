@@ -150,7 +150,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
-  `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
+  `MeasureTheory.Measure.integrableOn_quantile_iff`. For an integrable law,
+  `MeasureTheory.Measure.integrableOn_quantile_Icc` gives integrability on the closed interval
+  `[0, 1]`. If only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
 * `MeasureTheory.Measure.setIntegral_quantile_add_setIntegral_quantile_eq_integral` — the lower
@@ -1264,6 +1266,11 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
 
+/-- The quantile function of an integrable law is integrable on the closed interval `[0, 1]`. -/
+theorem integrableOn_quantile_Icc (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
+    (hμ : Integrable id μ) : IntegrableOn μ.quantile (Icc 0 1) :=
+  (integrableOn_Icc_iff_integrableOn_Ioo).2 ((integrableOn_quantile_iff μ).2 hμ)
+
 /-- If the negative part of a real probability law (or the zero measure) is integrable, its quantile
 function is integrable on the levels `Ioo 0 t` for every `t < 1`: there it is bounded above by
 its value at `t`. -/
@@ -1394,34 +1401,9 @@ plateaus, but the part of a plateau strictly to the right of a point whose cumul
 below `1` is null, so almost every point is the least point reaching its own level. -/
 theorem quantile_cdf_ae (ν : Measure ℝ) [IsZeroOrProbabilityMeasure ν] :
     (fun x => ν.quantile (cdf ν x)) =ᵐ[ν] id := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | h
-  · simp only [ae_zero]
-    exact Filter.eventually_bot
-  have hplateau : ∀ᵐ (x : ℝ) ∂ν, ∀ q : ℚ, ¬ (q < x ∧ cdf ν q = cdf ν x) :=
-    (eventually_countable_forall (l := ae ν) (ι := ℚ) (α := ℝ)
-      (p := fun x q ↦ ¬ (q < x ∧ cdf ν q = cdf ν x))).2 fun q ↦ ae_not_of_lt_of_cdf_eq ν q
-  have hpos : ∀ᵐ (x : ℝ) ∂ν, 0 < cdf ν x := by
-    filter_upwards [hplateau] with x hx
-    have hne0 : cdf ν x ≠ 0 := by
-      rintro h0
-      obtain ⟨q, _, hq2⟩ := exists_rat_btwn (show x - 1 < x from by linarith)
-      have hq0 : cdf ν q = 0 := by
-        refine le_antisymm ?_ (cdf_nonneg ν _)
-        simpa [h0] using monotone_cdf ν hq2.le
-      exact hx q ⟨hq2, h0 ▸ hq0⟩
-    exact lt_of_le_of_ne (cdf_nonneg ν x) (Ne.symm hne0)
-  filter_upwards [hpos, hplateau] with x hx hqx
-  simp only [id_eq]
-  rw [quantile_def]
-  have hmem : (x : ℝ) ∈ {z | cdf ν x ≤ cdf ν z} := Set.mem_ofPred_eq.mpr le_rfl
-  refine le_antisymm (csInf_le (bddBelow_setOf_le_cdf ν hx) hmem) ?_
-  refine le_csInf ⟨x, hmem⟩ ?_
-  intro z hz
-  by_contra hzx
-  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_of_not_ge hzx)
-  have hqc : cdf ν q = cdf ν x :=
-    le_antisymm (monotone_cdf ν hq2.le) (hz.trans (monotone_cdf ν hq1.le))
-  exact hqx q ⟨hq2, hqc⟩
+  filter_upwards [ν.ae_cdf_le_cdf_iff] with x hx
+  have hset : {z | cdf ν x ≤ cdf ν z} = Ici x := Set.ext hx
+  rw [quantile_def, hset, csInf_Ici, id_eq]
 
 /-- **The CDF/quantile transport of an atomless real law.** The cumulative distribution function
 and the quantile function of an atomless probability measure `ν` on `ℝ` push `ν` and Lebesgue

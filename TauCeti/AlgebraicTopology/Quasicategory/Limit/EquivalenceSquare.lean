@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
-import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Pasting
 
