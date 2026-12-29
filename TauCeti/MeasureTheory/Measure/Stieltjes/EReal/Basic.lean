@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Defs
 import TauCeti.Data.EReal.Sub
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Topology.Instances.EReal.Clamp
 
 /-!
 # The measure of an extended-real Stieltjes function
@@ -18,14 +20,17 @@ Mathlib's `StieltjesFunction`.
 
 The measure need not be σ-finite, and the masses of the intervals `Ioc a b` alone do not determine
 it: `F x = -1 / x` for `x < 0` and `F x = ⊤` for `0 ≤ x` gives infinite mass to every `(a, 0]` with
-`a < 0`, whether or not `0` is an atom. The outer measure used here gives the largest possible
-mass, that is, the mass of `{a}` is the limit of the masses of the intervals `(x, a]` as `x`
-increases to `a`, which is `∞` in this example. This choice makes the measure additive in `F`, see
-`TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Linear`.
+`a < 0`, whether or not `0` is an atom. The measure defined here is the largest one with these
+masses, see `TauCeti.ERealStieltjes.le_measure_iff`. The mass of `{a}` is then the limit of the
+masses of the intervals `(x, a]` as `x` increases to `a`, which is `∞` in this example. With this
+choice, `(F + G).measure` is the restriction of `F.measure + G.measure` to the region which
+`(F + G).measure` can charge, see `TauCeti.ERealStieltjes.measure_add`. Without the restriction this
+fails, for instance if `F = ⊤`.
 
 For the same reason, the masses of the intervals which contain their left end point `a` are written
-as left limits at `a` of differences. They are the differences of the left limits, by
-`TauCeti.ERealStieltjes.leftLim_toENNReal_sub`, unless `F` tends to `⊤` at `a` from the left.
+as left limits at `a` of differences. Unless `F` tends to `⊤` at `a` from the left,
+`TauCeti.ERealStieltjes.leftLim_toENNReal_sub` computes these limits: for `a < b`, the mass of
+`[a, b]` is `(F b - F(a-)).toENNReal` and the mass of `[a, b)` is `(F(b-) - F(a-)).toENNReal`.
 
 ## Main definitions
 
@@ -35,6 +40,8 @@ as left limits at `a` of differences. They are the differences of the left limit
 
 ## Main results
 
+* `TauCeti.ERealStieltjes.le_measure_iff`: the measure is the largest one which is at most
+  `(F b - F a).toENNReal` on every `(a, b]`.
 * `TauCeti.ERealStieltjes.measure_Ioc`: the mass of `(a, b]` is `(F b - F a).toENNReal`.
 * `TauCeti.ERealStieltjes.measure_Ioo`: the mass of `(a, b)` is `(F(b-) - F a).toENNReal`.
 * `TauCeti.ERealStieltjes.measure_singleton`, `TauCeti.ERealStieltjes.measure_singleton_eq_top_iff`:
@@ -73,83 +80,15 @@ variable (F : ERealStieltjes)
 
 /-! ### Truncation -/
 
-/-- The truncation of an extended real to `[-n, n]`. -/
-private def clamp (n : ℕ) (x : EReal) : ℝ :=
-  (max ((-n : ℝ) : EReal) (min ((n : ℝ) : EReal) x)).toReal
-
-private theorem coe_clamp (n : ℕ) (x : EReal) :
-    (clamp n x : EReal) = max ((-n : ℝ) : EReal) (min ((n : ℝ) : EReal) x) := by
-  refine EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top n) (max_le ?_ (min_le_left _ _)))
-    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (le_max_left _ _))
-  exact EReal.coe_le_coe (by linarith [n.cast_nonneg (α := ℝ)])
-
-private theorem monotone_clamp (n : ℕ) : Monotone (clamp n) := fun x y hxy ↦ by
-  rw [← EReal.coe_le_coe_iff, coe_clamp, coe_clamp]
-  gcongr
-
-private theorem continuous_clamp (n : ℕ) : Continuous (clamp n) := by
-  rw [← EReal.continuous_coe_iff]
-  simp only [coe_clamp]
-  fun_prop
-
-private theorem tendsto_clamp (x : EReal) :
-    Tendsto (fun n ↦ (clamp n x : EReal)) atTop (𝓝 x) := by
-  have h_top : Tendsto (fun n : ℕ ↦ ((n : ℝ) : EReal)) atTop (𝓝 ⊤) :=
-    EReal.tendsto_coe_atTop.comp tendsto_natCast_atTop_atTop
-  have h_bot : Tendsto (fun n : ℕ ↦ ((-n : ℝ) : EReal)) atTop (𝓝 ⊥) :=
-    EReal.tendsto_coe_atBot.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
-  simp only [coe_clamp]
-  simpa using h_bot.max (h_top.min (tendsto_const_nhds (x := x)))
-
-/-- Truncation does not increase lengths. -/
-private theorem ofReal_clamp_sub_le (n : ℕ) (x y : EReal) :
-    ENNReal.ofReal (clamp n y - clamp n x) ≤ (y - x).toENNReal := by
-  rcases le_total y x with hxy | hxy
-  · exact (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 (monotone_clamp n hxy))).trans_le zero_le
-  rcases eq_or_ne x y with rfl | hne
-  · simp
-  induction x with
-  | bot => simp [EReal.sub_bot hne.symm]
-  | top => exact absurd (top_le_iff.1 hxy).symm hne
-  | coe x =>
-    induction y with
-    | bot => simp at hxy
-    | top => simp
-    | coe y =>
-      rw [← EReal.coe_sub, EReal.real_coe_toENNReal]
-      have h (z : ℝ) : clamp n z = max (-n : ℝ) (min (n : ℝ) z) := by
-        rw [← EReal.coe_eq_coe_iff, coe_clamp, EReal.coe_strictMono.monotone.map_max,
-          EReal.coe_strictMono.monotone.map_min]
-      rw [h, h]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have := EReal.coe_le_coe_iff.1 hxy
-      grind
-
-/-- The truncation of an extended-real Stieltjes function to `[-n, n]`. -/
-private def truncate (n : ℕ) : StieltjesFunction ℝ where
-  toFun x := clamp n (F x)
-  mono' _ _ hxy := monotone_clamp n (F.mono hxy)
+/-- The truncation of an extended-real Stieltjes function to `[-r, r]`. -/
+private def truncate (r : ℝ≥0) : StieltjesFunction ℝ where
+  toFun x := EReal.clamp r (F x)
+  mono' _ _ hxy := EReal.monotone_clamp r (F.mono hxy)
   right_continuous' x :=
-    (continuous_clamp n).continuousAt.comp_continuousWithinAt (F.right_continuous x)
+    (EReal.continuous_clamp r).continuousAt.comp_continuousWithinAt (F.right_continuous x)
 
-private theorem truncate_apply (n : ℕ) (x : ℝ) : F.truncate n x = clamp n (F x) :=
+private theorem truncate_apply (r : ℝ≥0) (x : ℝ) : F.truncate r x = EReal.clamp r (F x) :=
   rfl
-
-private theorem tendsto_ofReal_truncate_sub (a b : ℝ) :
-    Tendsto (fun n ↦ ENNReal.ofReal (F.truncate n b - F.truncate n a)) atTop
-      (𝓝 (F b - F a).toENNReal) := by
-  simp only [truncate_apply]
-  rcases lt_or_ge (F a) (F b) with h | h
-  · -- subtraction is continuous at `(F b, F a)`
-    have h_add : ContinuousAt (fun p : EReal × EReal ↦ p.1 + p.2) (F b, -F a) :=
-      EReal.continuousAt_add (.inr (by simpa using h.ne_top)) (.inl h.ne_bot)
-    refine ((EReal.continuous_toENNReal.tendsto _).comp (h_add.tendsto.comp
-      ((tendsto_clamp (F b)).prodMk_nhds
-        ((continuous_neg.tendsto _).comp (tendsto_clamp (F a)))))).congr fun n ↦ ?_
-    simp [← EReal.coe_neg, ← EReal.coe_add, sub_eq_add_neg]
-  · rw [EReal.toENNReal_eq_zero_iff.2 (EReal.sub_nonpos.2 h)]
-    refine tendsto_const_nhds.congr fun n ↦ (ENNReal.ofReal_eq_zero.2 ?_).symm
-    exact sub_nonpos.2 (monotone_clamp n h)
 
 /-! ### The outer measure -/
 
@@ -195,21 +134,28 @@ theorem outer_def : F.outer = OuterMeasure.ofFunction F.length F.length_empty :=
 theorem outer_le_length (s : Set ℝ) : F.outer s ≤ F.length s :=
   OuterMeasure.ofFunction_le _
 
+variable {F} in
+/-- The outer measure of `F` is the largest one which is at most `(F b - F a).toENNReal` on every
+interval `(a, b]`. -/
+theorem le_outer_iff {μ : OuterMeasure ℝ} :
+    μ ≤ F.outer ↔ ∀ a b, μ (Ioc a b) ≤ (F b - F a).toENNReal := by
+  refine ⟨fun h a b ↦ (h _).trans ((F.outer_le_length _).trans_eq (F.length_Ioc a b)), fun h ↦ ?_⟩
+  exact OuterMeasure.le_ofFunction.2 fun s ↦ le_iInf₂ fun a b ↦ le_iInf fun hs ↦
+    (measure_mono hs).trans (h a b)
+
 /-- The measures of the truncations of `F` are at most the outer measure of `F`. -/
-private theorem toOuterMeasure_measure_truncate_le (n : ℕ) :
-    (F.truncate n).measure.toOuterMeasure ≤ F.outer := by
-  refine OuterMeasure.le_ofFunction.2 fun s ↦ le_iInf₂ fun a b ↦ le_iInf fun h ↦ ?_
-  calc (F.truncate n).measure s ≤ (F.truncate n).measure (Ioc a b) := measure_mono h
-    _ = ENNReal.ofReal (F.truncate n b - F.truncate n a) := StieltjesFunction.measure_Ioc _ a b
-    _ ≤ (F b - F a).toENNReal := ofReal_clamp_sub_le n (F a) (F b)
+private theorem toOuterMeasure_measure_truncate_le (r : ℝ≥0) :
+    (F.truncate r).measure.toOuterMeasure ≤ F.outer :=
+  le_outer_iff.2 fun a b ↦ ((F.truncate r).measure_Ioc a b).trans_le <|
+    EReal.ofReal_clamp_sub_le r (F a) (F b)
 
 /-- The outer measure of `(a, b]` is its length. -/
 @[simp]
 theorem outer_Ioc (a b : ℝ) : F.outer (Ioc a b) = (F b - F a).toENNReal := by
   refine le_antisymm ((F.outer_le_length _).trans_eq (F.length_Ioc a b)) ?_
-  refine le_of_tendsto' (F.tendsto_ofReal_truncate_sub a b) fun n ↦ ?_
-  rw [← StieltjesFunction.measure_Ioc]
-  exact F.toOuterMeasure_measure_truncate_le n (Ioc a b)
+  refine le_of_tendsto' (EReal.tendsto_ofReal_clamp_sub (F a) (F b)) fun r ↦ ?_
+  rw [← truncate_apply, ← truncate_apply, ← StieltjesFunction.measure_Ioc]
+  exact F.toOuterMeasure_measure_truncate_le r (Ioc a b)
 
 /-- Borel sets are Carathéodory-measurable for the outer measure of `F`. -/
 theorem borel_le_caratheodory_outer : borel ℝ ≤ F.outer.caratheodory := by
@@ -234,6 +180,11 @@ on `(a, b]`. -/
 protected def measure : Measure ℝ :=
   F.outer.toMeasure (BorelSpace.measurable_eq.trans_le F.borel_le_caratheodory_outer)
 
+theorem measure_def :
+    F.measure =
+      F.outer.toMeasure (BorelSpace.measurable_eq.trans_le F.borel_le_caratheodory_outer) :=
+  (rfl)
+
 /-- On measurable sets, the measure of `F` is its outer measure. -/
 theorem measure_eq_outer {s : Set ℝ} (hs : MeasurableSet s) : F.measure s = F.outer s :=
   toMeasure_apply _ _ hs
@@ -242,6 +193,15 @@ theorem measure_eq_outer {s : Set ℝ} (hs : MeasurableSet s) : F.measure s = F.
 @[simp]
 theorem measure_Ioc (a b : ℝ) : F.measure (Ioc a b) = (F b - F a).toENNReal := by
   rw [F.measure_eq_outer measurableSet_Ioc, outer_Ioc]
+
+variable {F} in
+/-- The measure of `F` is the largest one which is at most `(F b - F a).toENNReal` on every interval
+`(a, b]`. This characterizes it, although the masses of these intervals do not. -/
+theorem le_measure_iff {μ : Measure ℝ} :
+    μ ≤ F.measure ↔ ∀ a b, μ (Ioc a b) ≤ (F b - F a).toENNReal := by
+  refine ⟨fun h a b ↦ (h _).trans_eq (F.measure_Ioc a b), fun h ↦ Measure.le_iff.2 fun s hs ↦ ?_⟩
+  rw [F.measure_eq_outer hs]
+  exact le_outer_iff (μ := μ.toOuterMeasure).2 h s
 
 /-- For a real Stieltjes function, the measure is that of Mathlib's `StieltjesFunction.measure`. -/
 @[simp]
@@ -305,8 +265,9 @@ private theorem leftLim_toENNReal_sub_eq_iInf (c : EReal) (a : ℝ) :
     EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl (F.mono hxy))
   rw [leftLim_eq_of_tendsto (h.tendsto_nhdsLT a), sInf_image']
 
-/-- The left limit of `c - F` is `c - F(a-)`, unless both `c` and `F(a-)` are `⊤`. In that case the
-right side is `0`, but the left side is `∞` if `F` is not `⊤` before `a`. -/
+/-- The left limit of `(c - F x).toENNReal` at `a` is `(c - F(a-)).toENNReal`, unless both `c` and
+`F(a-)` are `⊤`. In that case the right side is `0`, but the left side is `∞` if `F` is not `⊤`
+before `a`. -/
 theorem leftLim_toENNReal_sub {c : EReal} {a : ℝ} (h : c ≠ ⊤ ∨ leftLim F a ≠ ⊤) :
     leftLim (fun x ↦ (c - F x).toENNReal) a = (c - leftLim F a).toENNReal := by
   rcases eq_or_ne c ⊥ with rfl | hc
@@ -378,8 +339,8 @@ theorem measure_Ico {a b : ℝ} (hab : a < b) :
 /-- The mass of `[a, ∞)`, in terms of the limit of `F` at `∞`. -/
 theorem measure_Ici {l : EReal} (hl : Tendsto F atTop (𝓝 l)) (a : ℝ) :
     F.measure (Ici a) = leftLim (fun x ↦ (l - F x).toENNReal) a := by
-  rw [← F.measure_singleton_add (F.mono.ge_of_tendsto hl a), ← F.measure_Ioi hl a,
-    ← measure_union (by simp) measurableSet_Ioi, singleton_union, insert_Ioi]
+  rw [Measure.measure_Ici_eq_singleton_add_Ioi, F.measure_Ioi hl,
+    F.measure_singleton_add (F.mono.ge_of_tendsto hl a)]
 
 end ERealStieltjes
 

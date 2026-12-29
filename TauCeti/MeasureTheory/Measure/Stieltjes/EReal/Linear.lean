@@ -26,10 +26,15 @@ sense: `(F + G).measure` is the restriction of `F.measure + G.measure` to the re
 ## Main results
 
 * `TauCeti.ERealStieltjes.measure_setOf_eq_bot`,
-  `TauCeti.ERealStieltjes.measure_setOf_exists_lt_eq_top`: the regions of infinite value are null.
+  `TauCeti.ERealStieltjes.measure_setOf_exists_lt_eq_top`: the set `{x | F x = ⊥}` and the set
+  `{x | ∃ y < x, F y = ⊤}` are null. The second one does not contain the first point where `F` is
+  `⊤`, if there is one, and this point can have infinite mass.
 * The measure of an extended-real Stieltjes function is s-finite (an instance).
 * `TauCeti.ERealStieltjes.measure_smul`: `(c • F).measure = c • F.measure`.
-* `TauCeti.ERealStieltjes.measure_add`: the measure of a sum.
+* `TauCeti.ERealStieltjes.measure_add`: `(F + G).measure` is the restriction of
+  `F.measure + G.measure` to the region described above.
+* `TauCeti.ERealStieltjes.measure_add_Ioc`: on an interval `(a, b]` such that `F + G` is finite at
+  `a` and `b`, the measure is additive without restriction.
 
 ## Provenance
 
@@ -194,11 +199,17 @@ theorem measure_smul (c : ℝ≥0) : (c • F).measure = c • F.measure := by
 /-- The increments of a sum are at most the sums of the increments. -/
 private theorem toENNReal_add_sub_add_le (a b : ℝ) :
     ((F + G) b - (F + G) a).toENNReal ≤ (F b - F a).toENNReal + (G b - G a).toENNReal := by
-  simp only [ERealStieltjes.add_apply]
-  induction F a <;> induction F b <;> induction G a <;> induction G b <;>
-    try simp [← EReal.coe_neg, ← EReal.coe_sub]; done
-  simp only [← EReal.coe_neg, ← EReal.coe_sub, EReal.real_coe_toENNReal]
-  exact (ENNReal.ofReal_le_ofReal (by linarith)).trans ENNReal.ofReal_add_le
+  by_cases ha : (F + G) a = ⊤
+  · simp [ha]
+  obtain ⟨hFa, hGa⟩ := not_or.1 (mt add_apply_eq_top_iff.2 ha)
+  by_cases hb : (F + G) b = ⊤
+  · rcases add_apply_eq_top_iff.1 hb with h | h
+    · simp [h, EReal.top_sub hFa]
+    · simp [h, EReal.top_sub hGa]
+  obtain ⟨hFb, hGb⟩ := not_or.1 (mt add_apply_eq_top_iff.2 hb)
+  rw [add_apply_eq_add (.inl hFa) (.inr hGa), add_apply_eq_add (.inl hFb) (.inr hGb),
+    EReal.add_sub_add_comm (.inr hGa) (.inl hFa)]
+  exact EReal.toENNReal_add_le
 
 /-- A point of infinite mass for `F + G` has infinite mass for `F` or `G`. -/
 private theorem measure_add_singleton_le (x : ℝ) :
@@ -210,11 +221,14 @@ private theorem measure_add_singleton_le (x : ℝ) :
   · exact EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl (F.mono le_sup_left))
   · exact EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl (G.mono le_sup_right))
 
-private theorem measure_add_Ioc {a b : ℝ} (ha : (F + G) a ≠ ⊥) (hb : (F + G) b ≠ ⊤) :
+/-- On an interval `(a, b]` the measure is additive, without the restriction of `measure_add`, if
+`F + G` is not `⊥` at `a` and not `⊤` at `b`. For the right derivatives of two divergence functions,
+this applies to the intervals with end points in the interior of the common effective domain. -/
+theorem measure_add_Ioc {a b : ℝ} (ha : (F + G) a ≠ ⊥) (hb : (F + G) b ≠ ⊤) :
     (F + G).measure (Ioc a b) = F.measure (Ioc a b) + G.measure (Ioc a b) := by
   rcases le_or_gt b a with hba | hab
   · simp [Ioc_eq_empty_of_le hba]
-  -- all the values of `F` and `G` at `a` and `b` are finite
+  -- the values of `F` and `G` at `a` are finite, and those at `b` are not `⊤`
   have hFab := F.mono hab.le
   have hGab := G.mono hab.le
   obtain ⟨hFb, hGb⟩ := not_or.1 (mt add_apply_eq_top_iff.2 hb)
@@ -222,15 +236,10 @@ private theorem measure_add_Ioc {a b : ℝ} (ha : (F + G) a ≠ ⊥) (hb : (F + 
   have hGa := ne_top_of_le_ne_top hGb hGab
   rw [ne_eq, add_apply_eq_bot_iff] at ha
   simp only [hFa, hGa, ne_eq, not_false_eq_true, and_true, true_and, not_or] at ha
-  simp only [measure_Ioc, add_apply_of_ne_top hFa hGa, add_apply_of_ne_top hFb hGb]
-  lift F a to ℝ using ⟨hFa, ha.1⟩ with x
-  lift G a to ℝ using ⟨hGa, ha.2⟩ with y
-  lift F b to ℝ using ⟨hFb, ne_bot_of_le_ne_bot (EReal.coe_ne_bot x) hFab⟩ with z
-  lift G b to ℝ using ⟨hGb, ne_bot_of_le_ne_bot (EReal.coe_ne_bot y) hGab⟩ with w
-  norm_cast at hFab hGab
-  simp only [← EReal.coe_add, ← EReal.coe_sub, EReal.real_coe_toENNReal]
-  rw [← ENNReal.ofReal_add (sub_nonneg.2 hFab) (sub_nonneg.2 hGab)]
-  ring_nf
+  rw [measure_Ioc, measure_Ioc, measure_Ioc, add_apply_eq_add (.inl hFa) (.inr hGa),
+    add_apply_eq_add (.inl hFb) (.inr hGb), EReal.add_sub_add_comm (.inr hGa) (.inl hFa),
+    EReal.toENNReal_add ((EReal.sub_nonneg (.inr hFa) (.inr ha.1)).2 hFab)
+      ((EReal.sub_nonneg (.inr hGa) (.inr ha.2)).2 hGab)]
 
 /-- The measure of a sum is the restriction of the sum of the measures to the region where `F + G`
 is not `⊥` and before which it is not `⊤`. By `restrict_measure_eq_self`, this is the region that

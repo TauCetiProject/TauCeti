@@ -41,18 +41,8 @@ theorem toENNReal_sub_add_toENNReal_sub (hxy : x ≤ y) (hyz : y ≤ z) :
   | bot => simp [le_bot_iff.mp hxy]
   | top => simp [top_le_iff.mp hyz]
   | coe y =>
-    induction x with
-    | top => simp at hxy
-    | bot => simp [sub_bot (ne_bot_of_le_ne_bot (coe_ne_bot y) hyz)]
-    | coe x =>
-      induction z with
-      | bot => simp at hyz
-      | top => simp
-      | coe z =>
-        norm_cast at hxy hyz
-        simp only [← coe_sub, real_coe_toENNReal]
-        rw [← ENNReal.ofReal_add (_root_.sub_nonneg.2 hyz) (_root_.sub_nonneg.2 hxy),
-          sub_add_sub_cancel]
+    rw [← toENNReal_add ((EReal.sub_nonneg (by simp) (by simp)).2 hyz)
+      ((EReal.sub_nonneg (by simp) (by simp)).2 hxy), ← add_sub_assoc, EReal.sub_add_cancel]
 
 /-- The length of an interval of `EReal` is the supremum of the lengths along a family of lower
 end points. No hypothesis is needed: if `x = ⊤`, both sides are `0` or `∞` according to whether

@@ -13,10 +13,13 @@ import TauCeti.Topology.Instances.EReal.Affine
 # Stieltjes functions with values in the extended reals
 
 An extended-real Stieltjes function is a function `F : ℝ → EReal` which is monotone and
-right-continuous. The right derivative of a convex function `φ : ℝ → (-∞, ∞]` is one: it is `⊥` to
-the left of the effective domain of `φ` and `⊤` to its right. The measure attached to such a
-function in `TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic` is then the second derivative of
-`φ`.
+right-continuous. The motivating example is the right derivative of a divergence function, that is,
+of a convex function `φ : [0, ∞) → [0, ∞]` which is continuous, also at the end points of its
+effective domain `{φ ≠ ∞}`, and finite near `1`. The right derivative is extended by `⊥` to the left
+of the effective domain and by `⊤` to its right. Convexity without continuity is not enough: if `φ`
+jumps at the left end point of its domain, then its right derivative is `⊥` there and is not
+right-continuous. The measure attached to such a function in
+`TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic` is then the second derivative of `φ`.
 
 The sum `F + G` is defined as `-(-F - G)`. It is the pointwise sum in `EReal`, except that it is `⊤`
 wherever one of the two functions is `⊤`, even if the other one is `⊥` there. The pointwise sum,
@@ -31,7 +34,7 @@ for which `⊤ + ⊥ = ⊥`, is not right-continuous in general: if `F x = log x
 
 ## Main results
 
-* `TauCeti.ERealStieltjes.add_apply`, `TauCeti.ERealStieltjes.add_apply_of_ne_top`: the values of a
+* `TauCeti.ERealStieltjes.add_apply`, `TauCeti.ERealStieltjes.add_apply_eq_add`: the values of a
   sum, with `TauCeti.ERealStieltjes.add_apply_eq_top_iff` and
   `TauCeti.ERealStieltjes.add_apply_eq_bot_iff` for its infinite values.
 * `TauCeti.ERealStieltjes.exists_toERealStieltjes_eq`: an extended-real Stieltjes function without
@@ -125,25 +128,29 @@ instance : Add ERealStieltjes where
           exact (h_add.comp_continuousWithinAt (f := fun y ↦ (-F y, -G y))
             ((F.right_continuous x).neg.prodMk (G.right_continuous x).neg)).neg }
 
+/-- The sum is defined as `-(-F - G)`. This is `⊤` where one function is `⊤` and the other is `⊥`,
+while the pointwise sum `F x + G x` is `⊥` there. -/
 protected theorem add_apply (x : ℝ) : (F + G) x = -(-F x - G x) :=
   (rfl)
 
 variable {F G} in
-/-- Where neither function is `⊤`, the sum is the pointwise sum. -/
-theorem add_apply_of_ne_top {x : ℝ} (hF : F x ≠ ⊤) (hG : G x ≠ ⊤) : (F + G) x = F x + G x := by
-  rw [ERealStieltjes.add_apply, EReal.neg_sub (.inl (by simpa using hF)) (.inr hG), neg_neg]
+/-- The sum is the pointwise sum, except where the values of `F` and `G` are opposite
+infinities. -/
+theorem add_apply_eq_add {x : ℝ} (h1 : F x ≠ ⊤ ∨ G x ≠ ⊥) (h2 : F x ≠ ⊥ ∨ G x ≠ ⊤) :
+    (F + G) x = F x + G x := by
+  rw [ERealStieltjes.add_apply, EReal.neg_sub (by simpa using h1) (by simpa using h2), neg_neg]
 
 variable {F G} in
+/-- The sum is `⊤` exactly where one of the two functions is `⊤`, whatever the other value is. -/
 @[simp]
 theorem add_apply_eq_top_iff {x : ℝ} : (F + G) x = ⊤ ↔ F x = ⊤ ∨ G x = ⊤ := by
-  rw [ERealStieltjes.add_apply]
-  cases F x <;> cases G x <;> simp [← EReal.coe_neg, ← EReal.coe_sub]
+  simp [ERealStieltjes.add_apply, sub_eq_add_neg, EReal.add_eq_bot_iff]
 
 variable {F G} in
+/-- The sum is `⊥` exactly where one of the two functions is `⊥` and the other is not `⊤`. -/
 theorem add_apply_eq_bot_iff {x : ℝ} :
     (F + G) x = ⊥ ↔ (F x = ⊥ ∧ G x ≠ ⊤) ∨ (F x ≠ ⊤ ∧ G x = ⊥) := by
-  rw [ERealStieltjes.add_apply]
-  cases F x <;> cases G x <;> simp [← EReal.coe_neg, ← EReal.coe_sub]
+  simp [ERealStieltjes.add_apply, sub_eq_add_neg, EReal.add_eq_top_iff]
 
 instance : AddCommMonoid ERealStieltjes where
   add_assoc F G H := ext fun x ↦ by simp [ERealStieltjes.add_apply, sub_eq_add_neg, add_assoc]
@@ -157,6 +164,7 @@ instance : SMul ℝ≥0 ERealStieltjes where
     { toFun := fun x ↦ ((c : ℝ≥0∞) : EReal) * F x
       mono' := fun _ _ hxy ↦ mul_le_mul_of_nonneg_left (F.mono hxy) (EReal.coe_ennreal_nonneg _)
       right_continuous' := fun x ↦ by
+        simp only [EReal.coe_nnreal_eq_coe_real]
         exact (EReal.continuous_coe_mul (c : ℝ)).continuousAt.comp_continuousWithinAt
           (F.right_continuous x) }
 
