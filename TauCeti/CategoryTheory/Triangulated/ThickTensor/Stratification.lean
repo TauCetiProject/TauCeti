@@ -147,28 +147,29 @@ theorem support_eq_empty_iff_isZero [∀ X : C, (tensorLeft X).PreservesZeroMorp
 variable [BraidedCategory C] {g : α → C}
 
 omit hs in
-/-- Under local-to-global generation and minimality of point ideals, an ideal contains
-every object whose support it covers. Minimality is expressed by requiring each nonzero
-object of a point ideal to generate its point object. -/
+/-- An ideal covering the support of an object contains it if the object is generated
+by its point pieces and the point ideals on its support are minimal. Here minimality
+means that each nonzero member of a point ideal generates its point object. -/
 theorem prop_of_support_subset_of_localToGlobal
-    (hmem : ∀ X p, p ∈ s X ↔ ¬ IsZero (X ⊗ g p))
-    (hlg : ∀ X : C, (ofObj fun p ↦ X ⊗ g p).localizingTensorIdealClosure X)
-    (hmin : ∀ p X, (singleton (g p)).localizingTensorIdealClosure X → ¬ IsZero X →
-      (singleton X).localizingTensorIdealClosure (g p))
-    {P : ObjectProperty C} [P.IsLocalizingTensorIdeal] {X : C}
+    (hmem : ∀ X p, p ∈ s X ↔ ¬ IsZero (X ⊗ g p)) {X : C}
+    (hlg : (ofObj fun p ↦ X ⊗ g p).localizingTensorIdealClosure X)
+    (hmin : ∀ p ∈ s X, ∀ Y, (singleton (g p)).localizingTensorIdealClosure Y → ¬ IsZero Y →
+      (singleton Y).localizingTensorIdealClosure (g p))
+    {P : ObjectProperty C} [P.IsLocalizingTensorIdeal]
     (hX : s X ⊆ supportUnion s P) : P X := by
-  suffices (ofObj fun p ↦ X ⊗ g p).localizingTensorIdealClosure ≤ P from this X (hlg X)
+  suffices (ofObj fun p ↦ X ⊗ g p).localizingTensorIdealClosure ≤ P from this X hlg
   rw [localizingTensorIdealClosure_le_iff, ofObj_le_iff]
   intro p
   by_cases hp : IsZero (X ⊗ g p)
   · exact P.prop_of_isZero hp
-  obtain ⟨Y, hY, hpY⟩ := mem_supportUnion_iff.mp (hX ((hmem X p).2 hp))
+  have hpX := (hmem X p).2 hp
+  obtain ⟨Y, hY, hpY⟩ := mem_supportUnion_iff.mp (hX hpX)
   have hpiece : (singleton (g p)).localizingTensorIdealClosure (Y ⊗ g p) :=
     prop_tensor_of_tensorLE_top Y ((singleton (g p)).le_localizingTensorIdealClosure _ (by simp))
   have hle : (singleton (Y ⊗ g p)).localizingTensorIdealClosure ≤ P := by
     rw [localizingTensorIdealClosure_le_iff, singleton_le_iff]
     exact prop_tensor_right hY _
-  exact prop_tensor_of_tensorLE_top X (hle _ (hmin p _ hpiece ((hmem Y p).1 hpY)))
+  exact prop_tensor_of_tensorLE_top X (hle _ (hmin p hpX _ hpiece ((hmem Y p).1 hpY)))
 
 /-- The stratification criterion of Barthel, Heard and Sanders, Theorem 4.1.
 For support tested by tensoring with point objects of singleton support, stratification
@@ -206,9 +207,9 @@ theorem injOn_supportUnion_iff_localToGlobal_and_minimal
     have : P.IsLocalizingTensorIdeal := hP
     have : Q.IsLocalizingTensorIdeal := hQ
     exact le_antisymm
-      (fun X hX ↦ prop_of_support_subset_of_localToGlobal hmem hlg hmin
+      (fun X hX ↦ prop_of_support_subset_of_localToGlobal hmem (hlg X) (fun p _ ↦ hmin p)
         (he ▸ (gc_supportUnion s).le_u_l P X hX))
-      (fun X hX ↦ prop_of_support_subset_of_localToGlobal hmem hlg hmin
+      (fun X hX ↦ prop_of_support_subset_of_localToGlobal hmem (hlg X) (fun p _ ↦ hmin p)
         (he.symm ▸ (gc_supportUnion s).le_u_l Q X hX))
 
 end CategoryTheory.ObjectProperty
