@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.FreeOrthogonal.CompactType
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
 import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
+import TauCeti.Topology.Algebra.StarSubalgebra
 
 /-!
 # The universal C*-algebra of the free orthogonal quantum group
@@ -152,7 +153,7 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     simp only [fundamentalMatrix_apply, ← Set.range_comp]
     rfl
   rw [hrange]
-  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _
+  exact (of F).topologicalClosure_adjoin_eq_top (UniversalCompletion.denseRange_of _)
     (StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top
       (FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix F)) subset_rfl
 

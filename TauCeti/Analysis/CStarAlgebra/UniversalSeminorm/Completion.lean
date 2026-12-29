@@ -135,17 +135,6 @@ theorem denseRange_of : DenseRange (of hA) := by
   rw [← funext (coe_equiv_eq_of hA)]
   exact Completion.denseRange_coe.comp (e).surjective.denseRange (Completion.continuous_coe _)
 
-/-- A set containing the image of star algebra generators of the core generates the universal
-completion as a closed star subalgebra. -/
-theorem topologicalClosure_adjoin_eq_top {s : Set A} {t : Set (UniversalCompletion hA)}
-    (hs : StarAlgebra.adjoin ℂ s = ⊤) (ht : of hA '' s ⊆ t) :
-    (StarAlgebra.adjoin ℂ t).topologicalClosure = ⊤ := by
-  have hle : (of hA).range ≤ StarAlgebra.adjoin ℂ t := by
-    rw [StarAlgHom.range_eq_map_top, ← hs, StarAlgHom.map_adjoin]
-    exact StarAlgebra.adjoin_mono ht
-  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
-  exact (denseRange_of hA).mono fun _ hx ↦ hle hx
-
 variable {B : Type*} [CStarAlgebra B]
 
 open scoped _root_.CStarAlgebra in
