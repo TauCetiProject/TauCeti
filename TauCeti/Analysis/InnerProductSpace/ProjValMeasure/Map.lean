@@ -117,21 +117,20 @@ theorem map_map (P : ProjValMeasure X H) (f : X → Y) (g : Y → Z)
   intro B hB
   simp only [map_proj, Set.preimage_comp]
 
+/-- Viewing a pushforward PVM as a POVM agrees with pushing forward the underlying POVM. -/
+@[simp]
+theorem toPosOpValMeasure_map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
+    (P.map f hf).toPosOpValMeasure = P.toPosOpValMeasure.map f hf := by
+  ext B hB
+  simp
+
 /-- **Change of variables** for the integral against a projection-valued measure: integrating a
 bounded Borel symbol `f` on `Y` against the transported measure `P.map κ hκ` is integrating its
 pullback `f ∘ κ` against `P`. -/
 theorem integral_map (P : ProjValMeasure X H) (κ : X → Y) (hκ : Measurable κ)
     (f : BoundedBorelFunction Y) :
     (P.map κ hκ).integral f = P.integral (BoundedBorelFunction.compStarAlgHom' κ hκ f) := by
-  -- Both sides are continuous in `f`, so it suffices to compare them on simple symbols, which
-  -- are sums of multiples of indicators of measurable sets.
-  refine (congrFun ((P.map κ hκ).eq_integral_of_continuous
-    (P.continuous_integral.comp (map_continuous _)) fun s => ?_) f).symm
-  rw [Function.comp_apply]
-  induction s using SimpleFunc.induction with
-  | @const c B hB =>
-    simp [BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
-      BoundedBorelFunction.compStarAlgHom'_indicator]
-  | add _ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
+  rw [← PosOpValMeasure.integral_toPosOpValMeasure, P.toPosOpValMeasure_map,
+    P.toPosOpValMeasure.integral_map κ hκ f, PosOpValMeasure.integral_toPosOpValMeasure]
 
 end TauCeti.ProjValMeasure

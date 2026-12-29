@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Finite-outcome POVMs and finite Naimark dilation
 
 A finite-outcome positive operator-valued measure (POVM) on `ℂⁿ` with `outcomes` outcomes is a
 family `effect : Fin outcomes → Matrix (Fin n) (Fin n) ℂ` of positive semidefinite matrices
-summing to the identity (`TauCeti.FinitePOVM`).
+summing to the identity (`TauCeti.FinitePOVM`). Every `FinitePOVM n outcomes` embeds injectively
+into `PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n))` via
+`FinitePOVM.toPosOpValMeasure`.
 
 This file proves the finite-dimensional Naimark dilation theorem: every `M : FinitePOVM n outcomes`
 is the compression `M.effect i = Vᴴ * Q i * V` of a finite projection-valued measure `Q` on `ℂᵐ`
@@ -24,9 +28,10 @@ by an isometry `V : Matrix (Fin m) (Fin n) ℂ` (`Vᴴ * V = 1`). The minimal di
 `m = ∑ i, (M.effect i).rank` (`FinitePOVM.exists_minimal_dilation`), which satisfies
 `m ≤ n * outcomes` (`naimark_dilation_finite`).
 
-The minimal construction spectrally decomposes each positive semidefinite effect `M.effect i`,
-retains only its nonzero eigenvalues to form the factor `B i : Matrix (S i) (Fin n) ℂ` with
-`(B i)ᴴ * B i = M.effect i`, stacks the factors vertically into `V`, and takes `Q i` to be the
+The minimal construction applies the rank-sized Gram factorization
+`Matrix.PosSemidef.exists_eq_conjTranspose_mul_self_of_rank_le` to obtain
+`B i : Matrix (Fin (M.effect i).rank) (Fin n) ℂ` with `(B i)ᴴ * B i = M.effect i` and full row
+rank (hence surjective `mulVec`), stacks the factors vertically into `V`, and takes `Q i` to be the
 diagonal coordinate projection onto the `i`-th block.
 
 ## Main declarations
@@ -34,6 +39,8 @@ diagonal coordinate projection onto the `i`-th block.
 * `TauCeti.FinitePOVM n outcomes`: finite-outcome POVMs on `ℂⁿ`.
 * `FinitePOVM.ext`, `isHermitian_effect`, `effect_nonneg`, `effect_le_one`, `sum_rank_le`,
   `outcomes_pos_of_pos`: characteristic API, contractivity, and rank bound.
+* `FinitePOVM.toPosOpValMeasure`, `toPosOpValMeasure_effect`, `toPosOpValMeasure_effect_singleton`,
+  `toPosOpValMeasure_injective`: embedding into `PosOpValMeasure`.
 * `FinitePOVM.exists_minimal_dilation`: minimal-rank Naimark dilation of dimension
   `∑ i, (M.effect i).rank` with pairwise orthogonal projections and spanning minimality.
 * `TauCeti.naimark_dilation_finite`: every `FinitePOVM n outcomes` dilates to a finite PVM on
@@ -49,7 +56,8 @@ diagonal coordinate projection onto the `i`-th block.
 
 public section
 
-open scoped ComplexOrder MatrixOrder Matrix
+open MeasureTheory
+open scoped ComplexOrder ENNReal InnerProductSpace MatrixOrder Matrix
 
 namespace TauCeti
 
@@ -108,52 +116,74 @@ theorem outcomes_pos_of_pos (M : FinitePOVM n outcomes) (hn : 0 < n) : 0 < outco
   have := congrFun (congrFun hc ⟨0, hn⟩) ⟨0, hn⟩
   simp at this
 
+/-! ## Embedding into `PosOpValMeasure` -/
+
+/-- View a finite-outcome POVM on `ℂⁿ` as a `PosOpValMeasure` on `Fin outcomes` acting on
+`EuclideanSpace ℂ (Fin n)`. -/
+noncomputable def toPosOpValMeasure (M : FinitePOVM n outcomes) :
+    PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n)) where
+  effect B _ :=
+    letI : DecidablePred (· ∈ B) := Classical.decPred _
+    (∑ i ∈ Finset.univ.filter (· ∈ B), M.effect i).toEuclideanLin.toContinuousLinearMap
+  diag ξ := Measure.sum fun i : Fin outcomes =>
+    ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i
+  diag_finite ξ := ⟨by
+    rw [Measure.sum_apply _ MeasurableSet.univ, tsum_fintype]
+    exact ENNReal.sum_lt_top.mpr fun i _ => by simp⟩
+  inner_effect B hB ξ := by
+    classical
+    have hnn (i : Fin outcomes) :=
+      (Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i)).inner_nonneg_right ξ
+    rw [Measure.sum_apply _ hB, tsum_fintype]
+    simp only [smul_apply, smul_eq_mul, Measure.dirac_apply' _ hB,
+      Set.indicator_apply, Pi.one_apply, mul_ite, mul_one, mul_zero]
+    rw [ENNReal.toReal_sum fun i _ => by split_ifs <;> simp]
+    push_cast
+    change ⟪ξ, (∑ i ∈ Finset.univ.filter (· ∈ B), M.effect i).toEuclideanLin ξ⟫_ℂ = _
+    rw [map_sum, LinearMap.sum_apply, inner_sum, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hi : i ∈ B
+    · simp only [hi, ↓reduceIte]
+      obtain ⟨hre, him⟩ := Complex.nonneg_iff.mp (hnn i)
+      rw [ENNReal.toReal_ofReal hre]
+      exact Complex.ext rfl him.symm
+    · simp [hi]
+  effect_univ := by
+    classical
+    ext ξ i
+    simp [M.complete]
+
+/-- The effect of `M.toPosOpValMeasure` on a finite set of outcomes `s` is the operator of
+`∑ i ∈ s, M.effect i`. -/
+theorem toPosOpValMeasure_effect (M : FinitePOVM n outcomes) (s : Finset (Fin outcomes))
+    (h : MeasurableSet (s : Set (Fin outcomes))) :
+    M.toPosOpValMeasure.effect s h =
+      (∑ i ∈ s, M.effect i).toEuclideanLin.toContinuousLinearMap := by
+  let _ : DecidablePred (· ∈ (s : Set (Fin outcomes))) := Classical.decPred _
+  change (∑ i ∈ Finset.univ.filter (· ∈ (s : Set (Fin outcomes))),
+    M.effect i).toEuclideanLin.toContinuousLinearMap = _
+  congr 2
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext i; simp
+
+/-- The effect of `M.toPosOpValMeasure` on a singleton `{i}` is the operator of `M.effect i`. -/
+@[simp]
+theorem toPosOpValMeasure_effect_singleton (M : FinitePOVM n outcomes) (i : Fin outcomes)
+    (h : MeasurableSet ({i} : Set (Fin outcomes))) :
+    M.toPosOpValMeasure.effect {i} h = (M.effect i).toEuclideanLin.toContinuousLinearMap := by
+  simpa using M.toPosOpValMeasure_effect {i} (by simp)
+
+/-- Embedding finite-outcome POVMs into `PosOpValMeasure` is injective. -/
+theorem toPosOpValMeasure_injective :
+    Function.Injective (toPosOpValMeasure (n := n) (outcomes := outcomes)) := by
+  intro M N h
+  refine FinitePOVM.ext fun i => ?_
+  have h1 := congrArg (fun E : PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n)) =>
+    E.effect {i} (MeasurableSet.singleton i)) h
+  simp only [toPosOpValMeasure_effect_singleton] at h1
+  exact Matrix.toEuclideanLin.injective (congrArg ContinuousLinearMap.toLinearMap h1)
+
 /-! ## Minimal-rank finite Naimark dilation helpers -/
-
-/-- The subtype of nonzero-eigenvalue indices of a Hermitian matrix. -/
-private abbrev NonzeroEigIdx {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.IsHermitian) : Type :=
-  {j : Fin n // hA.eigenvalues j ≠ 0}
-
-/-- Spectral square-root factor restricted to the nonzero eigenvalues of a positive semidefinite
-matrix `A`, satisfying `Bᴴ * B = A`. -/
-private noncomputable def psdFactor {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
-    (hA : A.PosSemidef) : Matrix (NonzeroEigIdx hA.isHermitian) (Fin n) ℂ :=
-  fun j k => (Real.sqrt (hA.isHermitian.eigenvalues j.val) : ℂ) *
-    (hA.isHermitian.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ)ᴴ j.val k
-
-private lemma psdFactor_conjTranspose_mul_self {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
-    (hA : A.PosSemidef) : (psdFactor hA)ᴴ * psdFactor hA = A := by
-  let hH := hA.isHermitian
-  let U : Matrix (Fin n) (Fin n) ℂ := hH.eigenvectorUnitary
-  ext a b
-  rw [Matrix.mul_apply]
-  have hterm (j : Fin n) :
-      (Real.sqrt (hH.eigenvalues j) : ℂ) * (Real.sqrt (hH.eigenvalues j) : ℂ) =
-        (hH.eigenvalues j : ℂ) := by
-    exact_mod_cast Real.mul_self_sqrt (hA.eigenvalues_nonneg j)
-  have hsub :
-      ∑ j : NonzeroEigIdx hH, (psdFactor hA)ᴴ a j * psdFactor hA j b =
-      ∑ j ∈ Finset.univ.filter fun j : Fin n => hH.eigenvalues j ≠ 0,
-        U a j * (hH.eigenvalues j : ℂ) * Uᴴ j b := by
-    refine Finset.sum_bij (fun j _ => j.val) (fun j _ => by simp [j.property])
-      (fun _ _ _ _ h => Subtype.ext h)
-      (fun j hj => ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩) fun j _ => ?_
-    simp only [Matrix.conjTranspose_apply, psdFactor, star_mul, Complex.star_def,
-      Complex.conj_ofReal, starRingEnd_self_apply]
-    calc U a j.val * (Real.sqrt (hH.eigenvalues j.val) : ℂ) *
-            ((Real.sqrt (hH.eigenvalues j.val) : ℂ) * Uᴴ j.val b)
-        = U a j.val *
-            ((Real.sqrt (hH.eigenvalues j.val) : ℂ) * (Real.sqrt (hH.eigenvalues j.val) : ℂ)) *
-            Uᴴ j.val b := by ring
-      _ = U a j.val * (hH.eigenvalues j.val : ℂ) * Uᴴ j.val b := by rw [hterm j.val]
-  rw [hsub, Finset.sum_filter]
-  have hfilt :
-      ∑ j : Fin n, (if hH.eigenvalues j ≠ 0 then U a j * (hH.eigenvalues j : ℂ) * Uᴴ j b else 0) =
-      ∑ j : Fin n, U a j * (hH.eigenvalues j : ℂ) * Uᴴ j b :=
-    Finset.sum_congr rfl fun j _ => by by_cases hj : hH.eigenvalues j = 0 <;> simp [hj]
-  rw [hfilt]
-  have hspec := congrFun (congrFun hH.spectral_theorem a) b
-  simpa [Unitary.conjStarAlgAut_apply, Matrix.mul_apply, Matrix.diagonal_apply, U] using hspec.symm
 
 /-- Coordinate projection onto the rows whose `e.symm`-tag equals `i`. -/
 private def blockDiag {m outcomes : ℕ} {S : Fin outcomes → Type}
@@ -162,19 +192,9 @@ private def blockDiag {m outcomes : ℕ} {S : Fin outcomes → Type}
 
 private lemma isStarProjection_blockDiag {m outcomes : ℕ} {S : Fin outcomes → Type}
     (e : (Σ i, S i) ≃ Fin m) (i : Fin outcomes) :
-    IsStarProjection (blockDiag e i) := by
-  refine (isStarProjection_iff' (p := blockDiag e i)).mpr ⟨?_, ?_⟩
-  · ext r s
-    simp only [blockDiag, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply]
-    by_cases hrs : r = s
-    · subst hrs; by_cases h : (e.symm r).fst = i <;> simp [h]
-    · simp [hrs]
-  · ext r s
-    simp only [blockDiag, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply,
-      Matrix.diagonal_apply]
-    by_cases hrs : r = s
-    · subst hrs; by_cases h : (e.symm r).fst = i <;> simp [h]
-    · simp [hrs, Ne.symm hrs]
+    IsStarProjection (blockDiag e i) :=
+  Matrix.isStarProjection_diagonal_iff.2 fun _ => by
+    split_ifs <;> simp [IsStarProjection.one, IsStarProjection.zero]
 
 private lemma blockDiag_mul_eq_zero {m outcomes : ℕ} {S : Fin outcomes → Type}
     (e : (Σ i, S i) ≃ Fin m) {i j : Fin outcomes} (hij : i ≠ j) :
@@ -196,12 +216,11 @@ private lemma sum_blockDiag {m outcomes : ℕ} {S : Fin outcomes → Type}
   · subst hrs; simp [blockDiag]
   · simp [blockDiag, hrs]
 
-private lemma minimalDilation_compression (M : FinitePOVM n outcomes) {m : ℕ}
-    (e : (Σ i : Fin outcomes, NonzeroEigIdx (M.positive i).isHermitian) ≃ Fin m)
-    (i : Fin outcomes) :
-    let V : Matrix (Fin m) (Fin n) ℂ :=
-      fun r k => psdFactor (M.positive (e.symm r).fst) (e.symm r).snd k
-    Vᴴ * blockDiag e i * V = M.effect i := by
+private lemma minimalDilation_compression {n m outcomes : ℕ} {S : Fin outcomes → Type}
+    [∀ i, Fintype (S i)] (B : ∀ i : Fin outcomes, Matrix (S i) (Fin n) ℂ)
+    (e : (Σ i, S i) ≃ Fin m) (i : Fin outcomes) :
+    let V : Matrix (Fin m) (Fin n) ℂ := fun r k => B (e.symm r).fst (e.symm r).snd k
+    Vᴴ * blockDiag e i * V = (B i)ᴴ * B i := by
   intro V
   ext a b
   rw [Matrix.mul_apply]
@@ -213,9 +232,8 @@ private lemma minimalDilation_compression (M : FinitePOVM n outcomes) {m : ℕ}
   simp only [Equiv.symm_apply_apply]
   rw [Fintype.sum_sigma]
   have hinner (i' : Fin outcomes) :
-      ∑ j : NonzeroEigIdx (M.positive i').isHermitian,
-        (if i' = i then star (V (e ⟨i', j⟩) a) * V (e ⟨i', j⟩) b else 0) =
-      if i' = i then ((psdFactor (M.positive i))ᴴ * psdFactor (M.positive i)) a b else 0 := by
+      ∑ j : S i', (if i' = i then star (V (e ⟨i', j⟩) a) * V (e ⟨i', j⟩) b else 0) =
+      if i' = i then ((B i)ᴴ * B i) a b else 0 := by
     by_cases hi : i' = i
     · subst hi
       simp only [↓reduceIte, Matrix.mul_apply, Matrix.conjTranspose_apply]
@@ -224,43 +242,18 @@ private lemma minimalDilation_compression (M : FinitePOVM n outcomes) {m : ℕ}
       rw [e.symm_apply_apply]
     · simp [hi]
   simp_rw [hinner]
-  simp [psdFactor_conjTranspose_mul_self (M.positive i)]
+  simp
 
-private lemma psdFactor_mul_eigenvector_inv {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
-    (hA : A.PosSemidef) (j j' : NonzeroEigIdx hA.isHermitian) :
-    let hH := hA.isHermitian
-    let U : Matrix (Fin n) (Fin n) ℂ := hH.eigenvectorUnitary
-    let ξ : Fin n → ℂ := fun k => ((Real.sqrt (hH.eigenvalues j.val))⁻¹ : ℂ) * U k j.val
-    ∑ k : Fin n, psdFactor hA j' k * ξ k = if j' = j then 1 else 0 := by
-  intro hH U ξ
-  have hpos : 0 < hH.eigenvalues j.val :=
-    lt_of_le_of_ne (hA.eigenvalues_nonneg j.val) (Ne.symm j.property)
-  have hsqrt_ne : (Real.sqrt (hH.eigenvalues j.val) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr hpos).ne'
-  have hunit := congrFun
-    (congrFun (Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.property) j'.val) j.val
-  have hrew : ∑ k : Fin n, psdFactor hA j' k * ξ k =
-      (Real.sqrt (hH.eigenvalues j'.val) : ℂ) * ((Real.sqrt (hH.eigenvalues j.val))⁻¹ : ℂ) *
-        (Uᴴ * U) j'.val j.val := by
-    rw [Matrix.mul_apply, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp only [psdFactor, ξ, U]; ring
-  rw [hrew, show (Uᴴ * U) j'.val j.val = (1 : Matrix (Fin n) (Fin n) ℂ) j'.val j.val from hunit]
-  by_cases hjj : j' = j
-  · subst hjj; simp; field_simp [hsqrt_ne]
-  · have hval : j'.val ≠ j.val := fun h => hjj (Subtype.ext h)
-    simp [hjj, hval]
-
-private lemma minimalDilation_mulVec_single (M : FinitePOVM n outcomes) {m : ℕ}
-    (e : (Σ i : Fin outcomes, NonzeroEigIdx (M.positive i).isHermitian) ≃ Fin m) (r : Fin m) :
-    let V : Matrix (Fin m) (Fin n) ℂ :=
-      fun t k => psdFactor (M.positive (e.symm t).fst) (e.symm t).snd k
+private lemma minimalDilation_mulVec_single {n m outcomes : ℕ} {S : Fin outcomes → Type}
+    (B : ∀ i : Fin outcomes, Matrix (S i) (Fin n) ℂ)
+    (hsurj : ∀ i, Function.Surjective (B i).mulVec)
+    (e : (Σ i, S i) ≃ Fin m) (r : Fin m) :
+    let V : Matrix (Fin m) (Fin n) ℂ := fun t k => B (e.symm t).fst (e.symm t).snd k
     ∃ (i : Fin outcomes) (ξ : Fin n → ℂ), (blockDiag e i * V).mulVec ξ = Pi.single r 1 := by
+  classical
   intro V
   rcases hsym : e.symm r with ⟨i, j⟩
-  let hH := (M.positive i).isHermitian
-  let U : Matrix (Fin n) (Fin n) ℂ := hH.eigenvectorUnitary
-  let ξ : Fin n → ℂ := fun k => ((Real.sqrt (hH.eigenvalues j.val))⁻¹ : ℂ) * U k j.val
+  obtain ⟨ξ, hξ⟩ := hsurj i (Pi.single j 1)
   refine ⟨i, ξ, ?_⟩
   ext s
   have hQV : ((blockDiag e i * V).mulVec ξ) s =
@@ -270,12 +263,12 @@ private lemma minimalDilation_mulVec_single (M : FinitePOVM n outcomes) {m : ℕ
   rcases hsyms : e.symm s with ⟨i', j'⟩
   by_cases hi : i' = i
   · subst hi
-    simp only [↓reduceIte, Matrix.mulVec, dotProduct, V]
-    have hsnd : ∑ k, psdFactor (M.positive (e.symm s).fst) (e.symm s).snd k * ξ k =
-        ∑ k, psdFactor (M.positive i') j' k * ξ k := by
+    simp only [↓reduceIte]
+    have hVξ : (V.mulVec ξ) s = (B i').mulVec ξ j' := by
+      simp only [Matrix.mulVec, dotProduct, V]
       generalize e.symm s = p at hsyms ⊢
       subst hsyms; rfl
-    rw [hsnd, psdFactor_mul_eigenvector_inv (M.positive i') j j']
+    rw [hVξ, congrFun hξ j', Pi.single_apply]
     have hs_iff : s = r ↔ j' = j :=
       ⟨fun h => by
           subst h; rw [hsym] at hsyms; exact (eq_of_heq (Sigma.mk.inj_iff.mp hsyms).2).symm,
@@ -297,22 +290,27 @@ theorem exists_minimal_dilation (M : FinitePOVM n outcomes) :
       (∀ i, M.effect i = Vᴴ * Q i * V) ∧
       Submodule.span ℂ {v : Fin m → ℂ | ∃ (i : Fin outcomes) (ξ : Fin n → ℂ),
         v = (Q i * V).mulVec ξ} = ⊤ := by
-  classical
   intro m
-  have hcard : Fintype.card (Σ i : Fin outcomes, NonzeroEigIdx (M.positive i).isHermitian) = m := by
-    rw [Fintype.card_sigma]
-    exact Finset.sum_congr rfl fun i _ =>
-      ((M.positive i).isHermitian.rank_eq_card_non_zero_eigs).symm
+  choose B hB using fun i =>
+    (M.positive i).exists_eq_conjTranspose_mul_self_of_rank_le
+      (m := Fin (M.effect i).rank) (by simp)
+  have hcard : Fintype.card (Σ i : Fin outcomes, Fin (M.effect i).rank) = m := by
+    simp [Fintype.card_sigma, m]
   let e := Fintype.equivFinOfCardEq hcard
-  let V : Matrix (Fin m) (Fin n) ℂ :=
-    fun r k => psdFactor (M.positive (e.symm r).fst) (e.symm r).snd k
-  have hcomp := minimalDilation_compression M e
+  let V : Matrix (Fin m) (Fin n) ℂ := fun r k => B (e.symm r).fst (e.symm r).snd k
+  have hcomp (i : Fin outcomes) : Vᴴ * blockDiag e i * V = M.effect i :=
+    (minimalDilation_compression B e i).trans (hB i).symm
   have hQsum := sum_blockDiag e
   have hViso : Vᴴ * V = 1 := by
     calc Vᴴ * V = Vᴴ * (∑ i, blockDiag e i) * V := by rw [hQsum, Matrix.mul_one]
       _ = ∑ i, Vᴴ * blockDiag e i * V := by simp [Matrix.mul_sum, Matrix.sum_mul]
       _ = ∑ i, M.effect i := Finset.sum_congr rfl fun i _ => hcomp i
       _ = 1 := M.complete
+  have hsurj (i : Fin outcomes) : Function.Surjective (B i).mulVec := by
+    change Function.Surjective (B i).mulVecLin
+    refine LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq ?_)
+    rw [Matrix.finrank_range_mulVecLin, ← Matrix.rank_conjTranspose_mul_self (B i), ← hB i,
+      Module.finrank_fin_fun]
   have hspan : Submodule.span ℂ {v : Fin m → ℂ | ∃ (i : Fin outcomes) (ξ : Fin n → ℂ),
       v = (blockDiag e i * V).mulVec ξ} = ⊤ := by
     rw [eq_top_iff]
@@ -320,7 +318,7 @@ theorem exists_minimal_dilation (M : FinitePOVM n outcomes) :
     rw [show v = ∑ r : Fin m, v r • Pi.single r (1 : ℂ) by
       ext s; simp [Finset.sum_apply, Pi.single_apply]]
     refine Submodule.sum_mem _ fun r _ => Submodule.smul_mem _ _ ?_
-    obtain ⟨i, ξ, hξ⟩ := minimalDilation_mulVec_single M e r
+    obtain ⟨i, ξ, hξ⟩ := minimalDilation_mulVec_single B hsurj e r
     exact Submodule.subset_span ⟨i, ξ, hξ.symm⟩
   exact ⟨V, blockDiag e, hViso, isStarProjection_blockDiag e,
     fun _ _ hij => blockDiag_mul_eq_zero e hij, hQsum, fun i => (hcomp i).symm, hspan⟩

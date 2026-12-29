@@ -3,6 +3,14 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/-
+Adapted from: Spectra (https://github.com/adambornemann-glitch/Spectra),
+  `Spectra/ProjValMeasure/Basic.lean` at commit
+  `8dbaaf6728d1342ae16acf79fd7eef7c59b37e63`.
+Copyright (c) 2026 Spectra Formalization Project.
+Authors: Adam Bornemann
+Released under the Apache 2.0 license.
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
@@ -19,7 +27,10 @@ space `H`, assigns to each measurable set `B ⊆ X` a bounded operator `effect B
 such that `effect univ = 1` and each vector `ξ : H` has a finite scalar measure `diag ξ` with
 `⟪ξ, effect B hB ξ⟫_ℂ = ((diag ξ B).toReal : ℂ)`.
 
-This design mirrors `TauCeti.ProjValMeasure`, omitting the multiplicativity axiom `proj_inter`.
+The structure, API, and many proofs adapt `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic`
+(itself adapted from Spectra and the AIQ-Kitware DKPS formalization), omitting the multiplicativity
+axiom `proj_inter`; the measurable pushforward (`map`, `map_effect`, `map_diag`, `map_id`,
+`map_map`) adapts `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map`.
 Positivity, self-adjointness, contractivity (`0 ≤ effect B hB ≤ 1` and `‖effect B hB‖ ≤ 1`),
 monotonicity, finite additivity, complementation, and weak-operator countable additivity follow
 from the structure's laws. Conversely, `PosOpValMeasure.mkOfEffect` constructs a POVM from the
@@ -33,6 +44,8 @@ classical weak-operator countably additive axioms.
 * `TauCeti.PosOpValMeasure.isSelfAdjoint_effect`, `isPositive_effect`, `effect_nonneg`,
   `effect_le_one`, `effect_mono`, `norm_effect_le_one`, `effect_union`, `effect_compl`,
   `effect_empty`: the classical effect and additivity laws.
+* `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`, `diag_neg`,
+  `diag_add_add_diag_sub`: diagonal scalar measure properties.
 * `TauCeti.PosOpValMeasure.hasSum_inner_effect_self_of_pairwise_disjoint` and
   `hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality from either data
@@ -47,6 +60,14 @@ classical weak-operator countably additive axioms.
   Chapter 4.
 * M. A. Naimark, *On a representation of additive operator set functions*, C. R. (Doklady) Acad.
   Sci. URSS 41 (1943), 359–361.
+* Adam Bornemann, *Spectra*, `Spectra/ProjValMeasure/Basic.lean`,
+  https://github.com/adambornemann-glitch/Spectra
+  (commit `8dbaaf6728d1342ae16acf79fd7eef7c59b37e63`).
+* AIQ-Kitware, *DKPS formalization*,
+  `ForTauCeti/Analysis/InnerProductSpace/ProjValMeasure/Basic.lean`,
+  https://github.com/AIQ-Kitware/aiq-dkps-formalization.
+* `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic` and
+  `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map`.
 -/
 
 public section
@@ -225,6 +246,40 @@ theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
     (ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top)
       (measure_ne_top (μ := E.diag ξ) (s := B)))).mp hr
 
+/-- Negating a vector leaves its diagonal scalar measure unchanged. -/
+@[simp]
+theorem diag_neg (E : PosOpValMeasure X H) (ξ : H) : E.diag (-ξ) = E.diag ξ := by
+  simpa using E.diag_smul (-1 : ℂ) ξ
+
+/-- **Parallelogram law for diagonal measures**: the sum of the diagonal measures of `ξ + η` and
+`ξ - η` equals twice the sum of the diagonal measures of `ξ` and `η`. -/
+theorem diag_add_add_diag_sub (E : PosOpValMeasure X H) (ξ η : H) :
+    E.diag (ξ + η) + E.diag (ξ - η) = (2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η := by
+  refine Measure.ext fun B hB => ?_
+  have hcomplex :
+      (((E.diag (ξ + η) + E.diag (ξ - η)) B).toReal : ℂ) =
+        ((((2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η) B).toReal : ℂ) := by
+    have h₁ := measure_ne_top (μ := E.diag (ξ + η)) (s := B)
+    have h₂ := measure_ne_top (μ := E.diag (ξ - η)) (s := B)
+    have h₃ := measure_ne_top (μ := E.diag ξ) (s := B)
+    have h₄ := measure_ne_top (μ := E.diag η) (s := B)
+    rw [add_apply, ENNReal.toReal_add h₁ h₂, add_apply, smul_apply, smul_apply,
+      smul_eq_mul, smul_eq_mul,
+      ENNReal.toReal_add (ENNReal.mul_ne_top (by norm_num) h₃)
+        (ENNReal.mul_ne_top (by norm_num) h₄),
+      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+    push_cast
+    simp only [← E.inner_effect B hB, map_add, map_sub, inner_add_left, inner_add_right,
+      inner_sub_left, inner_sub_right]
+    ring
+  have hreal : ((E.diag (ξ + η) + E.diag (ξ - η)) B).toReal =
+      (((2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η) B).toReal := by
+    exact_mod_cast hcomplex
+  exact (ENNReal.toReal_eq_toReal_iff'
+    (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩)
+    (ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top (by norm_num) (measure_ne_top _ _),
+      ENNReal.mul_ne_top (by norm_num) (measure_ne_top _ _)⟩)).mp hreal
+
 /-! ## Weak-operator countable additivity -/
 
 /-- Diagonal weak-operator countable additivity on pairwise disjoint measurable sequences. -/
@@ -266,14 +321,12 @@ theorem hasSum_inner_effect_of_pairwise_disjoint (E : PosOpValMeasure X H)
 
 /-! ## Constructor from weak-operator countable additivity -/
 
-/-- Construct a `PosOpValMeasure` from positive operators satisfying `effect ∅ = 0`,
-`effect univ = 1`, and countable additivity of diagonal matrix elements on pairwise disjoint
-measurable sequences. -/
+/-- Construct a `PosOpValMeasure` from positive operators satisfying `effect univ = 1` and
+countable additivity of diagonal matrix elements on pairwise disjoint measurable sequences. -/
 noncomputable def mkOfEffect
     (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
     (hpos : ∀ (B : Set X) (hB : MeasurableSet B), (effect B hB).IsPositive)
     (huniv : effect Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ H)
-    (hempty : effect ∅ MeasurableSet.empty = 0)
     (hadd : ∀ (f : ℕ → Set X) (hf : ∀ n, MeasurableSet (f n)), Pairwise (Disjoint on f) →
       ∀ ξ : H,
         HasSum (fun n => ⟪ξ, effect (f n) (hf n) ξ⟫_ℂ)
@@ -282,26 +335,25 @@ noncomputable def mkOfEffect
   effect := effect
   diag ξ := Measure.ofMeasurable
     (fun B hB => ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re)
-    (by simp [hempty])
+    (by
+      have h0 : ⟪ξ, effect ∅ MeasurableSet.empty ξ⟫_ℂ = 0 :=
+        tendsto_nhds_unique tendsto_const_nhds
+          (hadd (fun _ => ∅) (fun _ => MeasurableSet.empty) (fun _ _ _ => Set.empty_disjoint _)
+            ξ).summable.tendsto_atTop_zero
+      simp [h0])
     (fun f hf hdisj => by
       have hre : HasSum (fun n => (⟪ξ, effect (f n) (hf n) ξ⟫_ℂ).re)
           (⟪ξ, effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ).re :=
         Complex.reCLM.hasSum (hadd f hf hdisj ξ)
-      have hnn (B : Set X) (hB : MeasurableSet B) : 0 ≤ (⟪ξ, effect B hB ξ⟫_ℂ).re := by
-        have hp : 0 ≤ ⟪ξ, effect B hB ξ⟫_ℂ := by
-          rw [← inner_conj_symm]
-          exact star_nonneg_iff.mpr ((hpos B hB).inner_nonneg_left ξ)
-        exact (Complex.nonneg_iff.mp hp).1
+      have hnn (B : Set X) (hB : MeasurableSet B) : 0 ≤ (⟪ξ, effect B hB ξ⟫_ℂ).re :=
+        (Complex.nonneg_iff.mp ((hpos B hB).inner_nonneg_right ξ)).1
       rw [← hre.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun n => hnn (f n) (hf n)) hre.summable])
   diag_finite ξ := ⟨by
     rw [Measure.ofMeasurable_apply Set.univ MeasurableSet.univ]
     exact ENNReal.ofReal_lt_top⟩
   inner_effect B hB ξ := by
     rw [Measure.ofMeasurable_apply B hB]
-    have hp : 0 ≤ ⟪ξ, effect B hB ξ⟫_ℂ := by
-      rw [← inner_conj_symm]
-      exact star_nonneg_iff.mpr ((hpos B hB).inner_nonneg_left ξ)
-    obtain ⟨hre, him⟩ := Complex.nonneg_iff.mp hp
+    obtain ⟨hre, him⟩ := Complex.nonneg_iff.mp ((hpos B hB).inner_nonneg_right ξ)
     rw [ENNReal.toReal_ofReal hre]
     exact Complex.ext rfl him.symm
   effect_univ := huniv
@@ -310,8 +362,8 @@ noncomputable def mkOfEffect
 @[simp]
 theorem mkOfEffect_effect
     (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
-    (hpos huniv hempty hadd) (B : Set X) (hB : MeasurableSet B) :
-    (mkOfEffect effect hpos huniv hempty hadd).effect B hB = effect B hB :=
+    (hpos huniv hadd) (B : Set X) (hB : MeasurableSet B) :
+    (mkOfEffect effect hpos huniv hadd).effect B hB = effect B hB :=
   (rfl)
 
 /-! ## Extensionality -/

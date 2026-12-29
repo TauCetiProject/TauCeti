@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
@@ -24,6 +23,12 @@ For a positive operator-valued measure `E` on `X` acting on a complex Hilbert sp
 constructs the operator integral `E.integral f = ∫ f dE` of a bounded Borel symbol
 `f : BoundedBorelFunction X` as a continuous complex-linear map
 `BoundedBorelFunction X →L[ℂ] (H →L[ℂ] H)`.
+
+The construction adapts `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral` (with the
+polarization and parallelogram bound replacing the PVM contraction estimate), and change of
+variables (`integral_map`) adapts `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map`.
+`ProjValMeasure.integral` is now defined directly by restricting `PosOpValMeasure.integral` to
+`P.toPosOpValMeasure`, adding only multiplicativity.
 
 On a simple symbol taking the value `c` on the measurable fibre `s ⁻¹' {c}`, the integral is the
 finite sum `∑ c • E(s ⁻¹' {c})`. Its diagonal matrix element against `ξ` is the integral of `s`
@@ -44,13 +49,14 @@ sharp contraction bound `‖E.integral f‖ ≤ ‖f‖` follows from Naimark di
   integrals against `E.diag ξ`.
 * `PosOpValMeasure.integral_star`: the integral preserves the involution.
 * `PosOpValMeasure.isPositive_integral_of_nonneg` and `integral_nonneg_of_nonneg`: positivity.
-* `PosOpValMeasure.integral_toPosOpValMeasure`: compatibility with `ProjValMeasure.integral`.
 * `PosOpValMeasure.integral_map`: change of variables under measurable pushforward.
 
 ## References
 
 * V. Paulsen, *Completely Bounded Maps and Operator Algebras*, Cambridge University Press, 2002,
   Chapter 4.
+* `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral` and
+  `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map`.
 -/
 
 public section
@@ -226,10 +232,8 @@ theorem integral_indicator (E : PosOpValMeasure X H) {B : Set X} (hB : Measurabl
 /-- Integrating the constant symbol `1` yields the identity operator. -/
 @[simp]
 theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
-  have h1 : (1 : BoundedBorelFunction X) =
-      BoundedBorelFunction.indicator Set.univ MeasurableSet.univ 1 := by
-    ext x; simp
-  rw [h1, E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
+  rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
+    E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
 
 /-- Integrating a constant scalar symbol gives the corresponding scalar multiple of the identity. -/
 @[simp]
@@ -298,15 +302,6 @@ order. -/
 theorem integral_nonneg_of_nonneg (E : PosOpValMeasure X H) {f : BoundedBorelFunction X}
     (hf : ∀ x, 0 ≤ f x) : 0 ≤ E.integral f :=
   ContinuousLinearMap.nonneg_iff_isPositive.mpr (E.isPositive_integral_of_nonneg hf)
-
-/-- Integrating against `P.toPosOpValMeasure` agrees with `ProjValMeasure.integral`. -/
-@[simp]
-theorem integral_toPosOpValMeasure (P : ProjValMeasure X H) (f : BoundedBorelFunction X) :
-    P.toPosOpValMeasure.integral f = P.integral f := by
-  refine (congrFun (P.toPosOpValMeasure.eq_integral_of_continuous P.continuous_integral fun s => ?_)
-    f).symm
-  rw [P.integral_ofSimpleFunc, P.toPosOpValMeasure.integral_ofSimpleFunc]
-  simp only [ProjValMeasure.toPosOpValMeasure_effect]
 
 /-- **Change of variables** for the integral against a POVM: integrating a bounded Borel symbol
 `f` on `Y` against `E.map g hg` is integrating its pullback `f ∘ g` against `E`. -/

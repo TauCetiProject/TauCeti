@@ -364,6 +364,19 @@ theorem indicator_mul_indicator (s t : Set X) (hs : MeasurableSet s) (ht : Measu
   simp only [_root_.mul_apply, indicator_apply]
   exact (Set.inter_indicator_mul _ _ x).symm
 
+/-- The indicator of a measurable set with value `1` is self-adjoint. -/
+@[simp] theorem star_indicator_one (s : Set X) (hs : MeasurableSet s) :
+    star (indicator s hs (1 : BoundedBorelFunction X)) = indicator s hs 1 := by
+  rw [← map_star, star_one]
+
+/-- The indicator of a disjoint union of measurable sets is the sum of their indicators. -/
+theorem indicator_union_of_disjoint {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hst : Disjoint s t) (f : BoundedBorelFunction X) :
+    indicator (s ∪ t) (hs.union ht) f = indicator s hs f + indicator t ht f := by
+  ext x
+  simp only [_root_.add_apply, indicator_apply]
+  exact congrFun (Set.indicator_union_of_disjoint hst f) x
+
 /-- Multiplying a symbol on the left by `indicator s hs 1` restricts it to `s`. -/
 @[simp] theorem indicator_one_mul (s : Set X) (hs : MeasurableSet s)
     (f : BoundedBorelFunction X) : indicator s hs 1 * f = indicator s hs f := by
@@ -511,6 +524,26 @@ theorem ofSimpleFunc_piecewise_const_zero (s : Set X) (hs : MeasurableSet s) (c 
       c • indicator s hs 1 := by
   ext x
   by_cases hx : x ∈ s <;> simp [MeasureTheory.SimpleFunc.piecewise_apply, hx]
+
+/-- The symbol `g ∘ s` for a simple function `s` is the finite linear combination of the indicators
+of its fibres weighted by `g`. -/
+theorem ofSimpleFunc_map_eq_sum_indicator {β : Type*} (s : MeasureTheory.SimpleFunc X β)
+    (g : β → ℂ) :
+    ofSimpleFunc (s.map g) =
+      ∑ c ∈ s.range, g c • indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
+  ext x
+  rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
+  · simp
+  · intro c _ hc
+    simp [Ne.symm hc]
+
+/-- A complex simple symbol is the finite linear combination of the indicators of its fibres
+weighted by its values. -/
+theorem ofSimpleFunc_eq_sum_indicator (s : MeasureTheory.SimpleFunc X ℂ) :
+    ofSimpleFunc s =
+      ∑ c ∈ s.range, c • indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
+  have hs : s.map id = s := by ext x; rfl
+  simpa only [hs, id_eq] using ofSimpleFunc_map_eq_sum_indicator s id
 
 /-- **Uniform approximation by simple symbols.** Every bounded Borel symbol is the limit, in the
 supremum norm, of simple symbols whose values are bounded by its norm. -/
