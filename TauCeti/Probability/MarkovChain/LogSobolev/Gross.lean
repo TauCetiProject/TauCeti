@@ -190,8 +190,7 @@ example (hπ : ∀ x, π.real {x} < 1) {c : ℝ} (hc : 0 < c) :
 example (ν : Measure Bool) [IsProbabilityMeasure ν] (hν : ν.real {false} = 1 / 2) {t q : ℝ}
     (ht : 0 ≤ t) (hq : q - 1 ≤ Real.exp (2 * t)) (f : Bool → ℝ) :
     lpNorm ((Kernel.const Bool ν).heatSemigroup t *ᵥ f) (ENNReal.ofReal q) ν ≤ lpNorm f 2 ν := by
-  have hrev : (Kernel.const Bool ν).IsReversible ν :=
-    isReversible_iff_singleton.2 fun x y => by simp only [const_apply, mul_comm]
+  have hrev : (Kernel.const Bool ν).IsReversible ν := isReversible_const ν
   have hν' : ν.real {true} = 1 / 2 := by
     rw [probReal_singleton_true_eq_one_sub, hν]
     norm_num

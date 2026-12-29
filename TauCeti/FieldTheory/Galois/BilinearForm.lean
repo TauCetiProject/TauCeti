@@ -18,7 +18,8 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
+import TauCeti.LinearAlgebra.BilinearForm.Classification
+import TauCeti.Topology.Algebra.MulAction.Discrete
 import TauCeti.RepresentationTheory.GaloisDescent.NonabelianH1
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 
@@ -50,6 +51,8 @@ symplectic group, and its cohomology is trivial.
 * `LinearMap.BilinForm.galoisFormSetoid_iff`: the relation is isometry over `k`.
 * `LinearMap.BilinForm.exists_baseChange_eq_iff`: a bilinear form on `L ⊗[k] V` comes from `V` if
   and only if it commutes with the Galois action, when the fixed scalars are `k`.
+* `LinearMap.BilinForm.exists_galoisFormsEquiv_mk`: the isometry determines a cocycle
+  representing the class of the target form.
 * `LinearMap.BilinForm.galoisFormsEquiv_mk`: the class of a form `C` is the class of the cocycle
   `σ ↦ φ⁻¹ * σ • φ`, for any isometry `φ` from `B_L` to `C_L`.
 * `LinearMap.BilinForm.IsAlt.subsingleton_nonabelianH1`: the cohomology of the isometry group of a
@@ -76,10 +79,10 @@ variable {k L V : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
 
 /-! ### The Galois action on a scalar extension -/
 
-/-- `LinearEquiv.semilinearConj_apply` for the `SMul` instance of the tensor product. -/
+/-- `LinearEquiv.conj_smul_apply` for the `SMul` instance of the tensor product. -/
 private theorem tensor_conj_apply (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) (σ : L ≃ₐ[k] L) (x : L ⊗[k] V) :
-    e.semilinearConj σ x = σ • e (σ⁻¹ • x) :=
-  e.semilinearConj_apply σ x
+    (σ • e) x = σ • e (σ⁻¹ • x) :=
+  LinearEquiv.conj_smul_apply σ e x
 
 /-- The scalar extension of a bilinear form commutes with the Galois action. -/
 @[simp]
@@ -93,7 +96,7 @@ noncomputable scoped instance isometryGroupGaloisAction (B : BilinForm k V) :
     MulDistribMulAction (L ≃ₐ[k] L) (isometryGroup (B.baseChange L)) :=
   letI : SMul (L ≃ₐ[k] L) (isometryGroup (B.baseChange L)) :=
     ⟨fun σ e ↦ ⟨σ • (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V), mem_isometryGroup_iff.2 fun x y ↦ by
-      rw [LinearEquiv.conj_smul_def, tensor_conj_apply, tensor_conj_apply, baseChange_smul_smul,
+      rw [tensor_conj_apply, tensor_conj_apply, baseChange_smul_smul,
         isometryGroup_map_app, ← baseChange_smul_smul, ScalarAut.smul_inv_smul_tensor,
         ScalarAut.smul_inv_smul_tensor]⟩⟩
   Subtype.coe_injective.mulDistribMulAction (isometryGroup (B.baseChange L)).subtype
@@ -124,18 +127,15 @@ theorem exists_baseChange_eq_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
   have h (v w : V) : ∃ c, algebraMap k L c = C (1 ⊗ₜ v) (1 ⊗ₜ w) :=
     Algebra.IsInvariant.isInvariant (A := k) (B := L) (G := L ≃ₐ[k] L) _ fun σ ↦ by
       rw [AlgEquiv.smul_def, ← hC, ScalarAut.smul_tmul, ScalarAut.smul_tmul, map_one]
-  choose b hb using h
-  have hi := (algebraMap k L).injective
-  have hs (c : k) (v : V) : (1 : L) ⊗ₜ[k] (c • v) = algebraMap k L c • (1 : L) ⊗ₜ[k] v := by
-    rw [algebraMap_smul, TensorProduct.tmul_smul]
-  refine ⟨LinearMap.mk₂ k b
-    (fun v v' w ↦ hi (by simp only [map_add, hb, TensorProduct.tmul_add, LinearMap.add_apply]))
-    (fun c v w ↦ hi (by
-      rw [hb, hs, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, map_mul, hb]))
-    (fun v w w' ↦ hi (by simp only [map_add, hb, TensorProduct.tmul_add]))
-    (fun c v w ↦ hi (by rw [hb, hs, map_smul, smul_eq_mul, smul_eq_mul, map_mul, hb])), ?_⟩
+  let i := TensorProduct.mk k L V 1
+  let B : BilinForm k V := LinearMap.restrictScalarsRange₂ i i (Algebra.linearMap k L)
+    (algebraMap k L).injective C h
+  refine ⟨B, ?_⟩
   ext v w
-  simp [← hb, Algebra.algebraMap_eq_smul_one]
+  change B.baseChange L (1 ⊗ₜ v) (1 ⊗ₜ w) = C (1 ⊗ₜ v) (1 ⊗ₜ w)
+  rw [baseChange_one_tmul_one_tmul]
+  exact LinearMap.restrictScalarsRange₂_apply i i (Algebra.linearMap k L)
+    (algebraMap k L).injective C h v w
 
 /-! ### Forms as points of an orbit
 
@@ -213,7 +213,7 @@ private theorem smulDistribClass_transport :
   smul_distrib_smul σ e C := by
     refine (transport_eq_iff.2 fun x y ↦ ?_).symm
     have h (z : L ⊗[k] V) : σ⁻¹ • (σ • e) z = e (σ⁻¹ • z) := by
-      rw [LinearEquiv.conj_smul_def, tensor_conj_apply, ScalarAut.inv_smul_smul_tensor]
+      rw [tensor_conj_apply, ScalarAut.inv_smul_smul_tensor]
     rw [galois_smul_apply, h, h, transport_eq_iff.1 (rfl : e • C = e • C), galois_smul_apply]
 
 attribute [local instance] smulDistribClass_transport
@@ -227,22 +227,16 @@ private theorem equivalent_iff_exists_smul_eq [IsGalois k L] {C D : BilinForm k 
   · rintro ⟨f⟩
     refine ⟨⟨(f.baseChange L).toLinearEquiv, fun σ ↦ LinearEquiv.ext fun x ↦ ?_⟩,
       transport_eq_iff.2 fun x y ↦ (f.baseChange L).map_app y x⟩
-    have h := ScalarAut.map_smul_eq_of_forall_one_tmul σ
-      ((f.baseChange L).toLinearEquiv : L ⊗[k] V →ₗ[L] L ⊗[k] V) (ScalarAut.semilinearMap σ)
-      (fun v ↦ by
-        have h : (f.baseChange L).toLinearEquiv (1 ⊗ₜ v) = 1 ⊗ₜ f v := f.baseChange_tmul 1 v
-        rw [LinearEquiv.coe_toLinearMap, h, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
-          map_one])
-      (σ⁻¹ • x)
-    rw [ScalarAut.semilinearMap_apply, ScalarAut.smul_inv_smul_tensor] at h
-    exact (tensor_conj_apply _ σ x).trans h.symm
+    have h := LinearMap.rTensor_baseChange (σ : L →ₐ[k] L) (σ⁻¹ • x) f.toLinearEquiv.toLinearMap
+    rw [ScalarAut.rTensor_toLinearMap_eq_smul, ScalarAut.rTensor_toLinearMap_eq_smul,
+      ScalarAut.smul_inv_smul_tensor] at h
+    rw [tensor_conj_apply, IsometryEquiv.toLinearEquiv_baseChange]
+    exact h
   · rintro ⟨⟨t, ht⟩, htC⟩
     obtain ⟨f, hf, -⟩ := (LinearMap.existsUnique_baseChange_eq_iff t.toLinearMap).2 fun σ x ↦ by
       rw [ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul]
-      have h := (tensor_conj_apply t σ (σ • x)).symm.trans
-        (LinearEquiv.congr_fun (ht σ) (σ • x))
-      rw [ScalarAut.inv_smul_smul_tensor] at h
-      exact h.symm
+      apply (LinearMap.semilinearConj_eq_self_iff t.toLinearMap σ).1 _ x
+      rw [← LinearEquiv.toLinearMap_semilinearConj, ← LinearEquiv.conj_smul_def, ht σ]
     have hbij : Function.Bijective f :=
       (LinearMap.baseChange_bijective_iff (A := L) (f := f)).mp (by rw [hf]; exact t.bijective)
     have hunit (v : V) : 1 ⊗ₜ[k] f v = t (1 ⊗ₜ v) :=
@@ -302,11 +296,7 @@ private abbrev discreteLinearEquiv : TopologicalSpace (L ⊗[k] V ≃ₗ[L] L �
 
 attribute [local instance] discreteLinearEquiv
 
-/-- The local topology on the automorphism group is discrete. -/
-private theorem discreteTopology_linearEquiv :
-    DiscreteTopology (L ⊗[k] V ≃ₗ[L] L ⊗[k] V) := ⟨rfl⟩
-
-attribute [local instance] discreteTopology_linearEquiv
+attribute [local instance] discreteTopology_bot
 
 variable [TopologicalSpace (isometryGroup (B.baseChange L))]
   [DiscreteTopology (isometryGroup (B.baseChange L))]
@@ -320,12 +310,6 @@ private theorem isEmbedding_isometryGroupInclusion :
     Topology.IsEmbedding (isometryGroupInclusion (L := L) B) :=
   (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_of_discreteTopology
     Subtype.val_injective fun _ _ ↦ isOpen_discrete _).isEmbedding
-
-/-- The Galois action on the discrete automorphism group is continuous. -/
-private theorem continuousSMul_linearEquiv [FiniteDimensional k L] :
-    ContinuousSMul Gal(L/k) (L ⊗[k] V ≃ₗ[L] L ⊗[k] V) := ⟨continuous_of_discreteTopology⟩
-
-attribute [local instance] continuousSMul_linearEquiv
 
 variable [FiniteDimensional k L] [IsGalois k L]
 
@@ -365,6 +349,37 @@ theorem galoisFormsEquiv_mk {C : BilinForm k V}
   exact ((NonabelianH1.Cocycle.eq_connecting_iff coe_smul_isometryGroup hi _).2 fun σ ↦ by
     rw [hc', LinearEquiv.conj_smul_def]).symm
 
+/-- The cocycle of an isometry between scalar extensions represents the class of its target. -/
+theorem exists_galoisFormsEquiv_mk {C : BilinForm k V}
+    (φ : (B.baseChange L).IsometryEquiv (C.baseChange L)) :
+    ∃ c : NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)),
+      (∀ σ, (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv) ∧
+      galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨C, ⟨φ⟩⟩) = .mk c := by
+  have hφ : φ.toLinearEquiv • B.baseChange L = C.baseChange L :=
+    transport_eq_iff.2 fun x y ↦ φ.map_app y x
+  have hb (σ : Gal(L/k)) : φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv ∈
+      Set.range (isometryGroupInclusion B) := by
+    change _ ∈ (isometryGroup (B.baseChange L)).subtype.range
+    rw [range_subtype_isometryGroup, MulAction.mem_stabilizer_iff, mul_smul]
+    have he : (σ • φ.toLinearEquiv) • B.baseChange L = C.baseChange L := by
+      calc
+        _ = (σ • φ.toLinearEquiv) • (σ • B.baseChange L) :=
+          congrArg ((σ • φ.toLinearEquiv) • ·) (galois_smul_baseChange B σ).symm
+        _ = σ • (φ.toLinearEquiv • B.baseChange L) :=
+          (smul_distrib_smul σ φ.toLinearEquiv (B.baseChange L)).symm
+        _ = σ • C.baseChange L := congrArg (σ • ·) hφ
+        _ = C.baseChange L := galois_smul_baseChange C σ
+    exact (congrArg (φ.toLinearEquiv⁻¹ • ·) (he.trans hφ.symm)).trans
+      (inv_smul_smul φ.toLinearEquiv (B.baseChange L))
+  let hi := isEmbedding_isometryGroupInclusion (L := L) B
+  let c := NonabelianH1.Cocycle.connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
+    coe_smul_isometryGroup hi φ.toLinearEquiv hb
+  have hc (σ : Gal(L/k)) : (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) =
+      φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv :=
+    NonabelianH1.Cocycle.apply_connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
+      coe_smul_isometryGroup hi hb σ
+  exact ⟨c, hc, galoisFormsEquiv_mk B φ c hc⟩
+
 /-- The class of `B` is the base point. -/
 @[simp]
 theorem galoisFormsEquiv_mk_self :
@@ -394,7 +409,7 @@ theorem IsAlt.subsingleton_nonabelianH1 [FiniteDimensional k L] [IsGalois k L]
     have hndL := ((nondegenerate_baseChange_iff (A := L) B (Module.finBasis k V)).2 hnd).congr
       φ.toLinearEquiv
     rw [hφ] at hndL
-    exact hB.equivalent_of_finrank_eq hnd hCalt
+    exact hB.equivalent_of_finrank_eq hCalt hnd
       ((nondegenerate_baseChange_iff C (Module.finBasis k V)).1 hndL) rfl
   have : Subsingleton (Quotient (galoisFormSetoid L B)) :=
     ⟨Quotient.ind₂ fun C D ↦ Quotient.sound ((h C.val C.property).symm.trans (h D.val D.property))⟩

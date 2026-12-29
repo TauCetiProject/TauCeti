@@ -39,10 +39,6 @@ intersections `U a ⊓ U b` with `g a a = 1` and the cocycle identity on triple 
 (`UnitCocycle.ofOpens`, `UnitCocycle.valInf`, `UnitCocycle.eq_ofOpens`). These are the transition
 functions of the glued line bundle.
 
-This is the form in which line bundles are descended along cofiltered limits of schemes: the
-transition functions of a line bundle on the limit are functions on finitely many quasi-compact
-opens, which come from a finite stage, and they glue there.
-
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.UnitCocycle`: unit cocycles on a family of morphisms of schemes.

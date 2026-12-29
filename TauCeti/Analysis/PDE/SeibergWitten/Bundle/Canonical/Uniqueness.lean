@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
@@ -51,6 +51,13 @@ Write `r = t²`, `A = A₀ + 2 i θ` for a real one-form `θ`, and `ψ = t χ`. 
 By rigidity (`TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`), for
 large `r` they force `β = 0`, `|α| = 1` and `dα + i θ α = 0`. So `v = α` is the gauge
 transformation.
+
+## Smoothness assumptions
+
+As in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution`, the principal bundle of `s_ω`
+and its frame map `hs` are assumed smooth. Taubes's 1994 paper does not make these assumptions, and
+the library does not yet prove them, although `j` is smooth here. The module docstring of
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
 
 ## References
 
@@ -639,7 +646,10 @@ is gauge equivalent to the canonical solution `(A₀, √r u₀)`: there is a sm
 
 The pair `(A₀, √r u₀)` is itself a solution, by
 `IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero` and
-`selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`. -/
+`selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add`.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ r₀ : ℝ, ∀ r, r₀ ≤ r → ∀ A₁ (hA₁ : IsConnectionForm A₁) (ψ : ∀ y, W⁺ y),

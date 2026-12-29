@@ -23,6 +23,8 @@ This file records supplementary basic lemmas about sieves and presieves compleme
 * `CategoryTheory.Presieve.ofArrows_sigma_ι_comp_desc`: reindexing the composite coproduct
   inclusions `Sigma.ι X j ≫ Sigma.desc f` along `Σ _ : κ, ι` for nonempty `κ` gives
   `Presieve.ofArrows X f`.
+* `TauCeti.CategoryTheory.isSplitEpi_sigmaDesc_of_ofArrows_eq_top`: if a family generates the
+  maximal sieve and its coproduct exists, the coproduct map is split epi.
 -/
 
 public section
@@ -65,3 +67,18 @@ lemma ofArrows_sigma_ι_comp_desc {C : Type*} [Category* C] {κ ι : Type*} [Non
     fun i ↦ ⟨⟨k₀, i⟩, rfl⟩
 
 end CategoryTheory.Presieve
+
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti.CategoryTheory
+
+/-- If a family generates the maximal sieve and its coproduct exists, its coproduct map
+is split epi. -/
+theorem isSplitEpi_sigmaDesc_of_ofArrows_eq_top
+    {C : Type*} [Category* C] {X : C} {I : Type*} {U : I → C}
+    [HasCoproduct U] (f : ∀ i, U i ⟶ X) (h : Sieve.ofArrows U f = ⊤) :
+    IsSplitEpi (Sigma.desc f) := by
+  obtain ⟨i, g, hg⟩ := Sieve.ofArrows.exists (Sieve.id_mem_iff_eq_top.mpr h)
+  exact IsSplitEpi.mk' ⟨g ≫ Sigma.ι U i, by rw [Category.assoc, Sigma.ι_comp_desc, hg]⟩
+
+end TauCeti.CategoryTheory
