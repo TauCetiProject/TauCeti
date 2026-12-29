@@ -42,6 +42,7 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`: the ring `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval`: restriction `B_(0,r] → B_[s,t]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscLift`: the universal property of the inverse limit.
+* `TauCeti.RamifiedWittVector.puncturedDiscUniformizer`: the uniformizer `π` as a unit of `B_(0,r]`.
 
 ## Main results
 
@@ -51,6 +52,8 @@ converge on a punctured disc: there is no variable here.
   of inner exponents `u i` arbitrarily close to `0`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
   injective.
+* `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
+  only if its restrictions to the annuli with exponents in `[s, r]` are.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
@@ -318,6 +321,24 @@ theorem existsUnique_puncturedDiscToInterval_eq
 
 end Cofinal
 
+/-- **Units of `B_(0,r]`.** A function on the punctured disc is invertible if and only if its
+restrictions to the annuli with exponents in `[s, r]` are. -/
+theorem isUnit_puncturedPeriodDiscRing_iff {x : D r} : IsUnit x ↔
+    ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r), IsUnit (puncturedDiscToInterval hs hsr le_rfl x) := by
+  refine ⟨fun h s hs hsr ↦ h.map _, fun h ↦ ?_⟩
+  choose v hv using h
+  -- The inverses on the annuli are compatible because inverses are unique.
+  obtain ⟨y, hy, -⟩ := existsUnique_puncturedDiscToInterval_eq (hpow := hpow) (hπ := hπ) (hc := hc)
+    (u := fun s : Ioc (0 : ℝ) r ↦ s.val) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
+    (fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩)
+    (fun s ↦ ↑(v s.val s.property.1 s.property.2)⁻¹) fun s t hst ↦ by
+      refine Units.eq_inv_of_mul_eq_one_right ?_
+      rw [hv, ← intervalRingRestrict_puncturedDiscToInterval
+        s.property.1 s.property.2 le_rfl hst t.property.2 le_rfl, ← map_mul, ← hv,
+        Units.inv_mul, map_one]
+  refine .of_mul_eq_one y (PuncturedPeriodDiscRing.ext fun s hs hsr ↦ ?_)
+  rw [map_mul, hy ⟨s, hs, hsr⟩, ← hv, Units.mul_inv, map_one]
+
 /-- A map to `B_(0,r]` is continuous if its composites with the restrictions to the annuli with
 exponents in `[s, r]` are. -/
 theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] {g : X → D r} :
@@ -427,6 +448,26 @@ theorem dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing :
 theorem isUnit_algebraMap_self_puncturedPeriodDiscRing : IsUnit (algebraMap O (D r) π) := by
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap]
   exact (IsLocalization.Away.algebraMap_isUnit _).map _
+
+variable (hpow hπ hc r) in
+/-- The uniformizer `π` as a unit of `B_(0,r]`. -/
+noncomputable def puncturedDiscUniformizer : (D r)ˣ :=
+  (isUnit_algebraMap_self_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ) (hc := hc)).unit
+
+@[simp]
+theorem coe_puncturedDiscUniformizer :
+    (puncturedDiscUniformizer hpow hπ hc r : D r) = algebraMap O (D r) π :=
+  (rfl)
+
+variable (hpow hπ hc) in
+/-- Restriction to an annulus sends the uniformizer to the uniformizer. -/
+@[simp]
+theorem map_puncturedDiscUniformizer {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
+    Units.map ((puncturedDiscToInterval hs hst htr : D r →ₐ[Wᵇ] _) : D r →* _)
+      (puncturedDiscUniformizer hpow hπ hc r) =
+        intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) :=
+  Units.ext <| by simp [IsScalarTower.algebraMap_apply O Wᵇ (D r),
+    IsScalarTower.algebraMap_apply O Wᵇ (IntervalRing hpow hπ hc hs _)]
 
 /-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
 determined by their values on bounded vectors. -/

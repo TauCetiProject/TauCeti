@@ -28,6 +28,9 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 * `Matrix.GeneralLinearGroup.exists_map_eq_mul_map`: for two bounded homomorphisms `f, g : A →+* B`
   such that every `y : B` is `f x - g x` with `‖x‖ ≤ C * ‖y‖`, a matrix `F` near the identity
   satisfies `f(h) = F * g(h)` for an invertible matrix `h` over `A`.
+* `Matrix.GeneralLinearGroup.exists_mul_eq_mul_one_add`: a version for homomorphisms `f, g` of
+  matrix rings and a closed additive subgroup `J` of the matrices over `B`, with
+  `F * g U = f U * (1 + X)` for some `X ∈ J`.
 * `Matrix.GeneralLinearGroup.exists_map_mul_map_eq`: the factorization, with an explicit bound for
   the distance to the identity and for the two factors.
 * `Matrix.GeneralLinearGroup.exists_pos_forall_exists_map_mul_map_eq`: under the hypotheses of the
@@ -35,7 +38,8 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 
 ## References
 
-* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.7.2.
+* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.7.2 and, for
+  `exists_mul_eq_mul_one_add`, the proof of Lemma 7.1.2.
 -/
 
 public section
@@ -79,6 +83,31 @@ theorem exists_map_eq_mul_map {A B : Type*} [NormedCommRing A] [IsUltrametricDis
       norm_map_le_mul_norm Y s C.coe_nonneg hsC⟩) hF hF'
   refine ⟨h, hh, Matrix.ext fun i j ↦ ?_⟩
   simpa [Matrix.mul_apply] using congr($hhF i j)
+
+/-- **Matrices near the identity up to a closed subgroup of matrices.** Let `f` and `g` be
+continuous homomorphisms from the ring of square matrices over `A` to the one over `B`, for
+ultrametric normed commutative rings `A` and `B`, with `A` complete. Let `J` be a closed additive
+subgroup of the matrices over `B`, let `‖F - 1‖ < 1` and `κ < 1`. Suppose that for every
+`ε ∈ (0, ‖F - 1‖]`, every matrix `Y` with `‖Y‖ ≤ ε` is a sum `X + (f V - g V)` up to an error of
+norm at most `κ * ε`, where `X ∈ J` and where `X`, `V`, `f V` and `g V` have norm at most `ε`. Then
+`F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X ∈ J`, where `U - 1`,
+`f U - 1`, `g U - 1` and `X` have norm at most `‖F - 1‖`.
+
+The homomorphisms need not be given by maps on entries: in the application to Frobenius modules, `g`
+is such a map followed by conjugation with a diagonal matrix. -/
+theorem exists_mul_eq_mul_one_add {A B : Type*} [NormedCommRing A] [IsUltrametricDist A]
+    [CompleteSpace A] [NormedCommRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
+    (hf : Continuous f) (hg : Continuous g) {J : AddSubgroup (Matrix n n B)}
+    (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} (hF : ‖F - 1‖ < 1) {κ : ℝ}
+    (hκ : κ < 1)
+    (hfg : ∀ ε, 0 < ε → ε ≤ ‖F - 1‖ → ∀ Y : Matrix n n B, ‖Y‖ ≤ ε → ∃ X ∈ J, ∃ V : Matrix n n A,
+      ‖X‖ ≤ ε ∧ ‖V‖ ≤ ε ∧ ‖f V‖ ≤ ε ∧ ‖g V‖ ≤ ε ∧ ‖Y - (X + (f V - g V))‖ ≤ κ * ε) :
+    ∃ (U : GL n A), ∃ X ∈ J, F * g U = f U * (1 + X) ∧ ‖(U : Matrix n n A) - 1‖ ≤ ‖F - 1‖ ∧
+      ‖f U - 1‖ ≤ ‖F - 1‖ ∧ ‖g U - 1‖ ≤ ‖F - 1‖ ∧ ‖X‖ ≤ ‖F - 1‖ := by
+  let _ : NormedRing (Matrix n n A) := elementwiseNormedRing
+  let _ : NormedRing (Matrix n n B) := elementwiseNormedRing
+  have : CompleteSpace (Matrix n n A) := Matrix.elementwiseCompleteSpace
+  exact RingHom.exists_units_mul_map_eq_map_mul_one_add hf hg hJ hF hκ hfg le_rfl
 
 section Factorization
 

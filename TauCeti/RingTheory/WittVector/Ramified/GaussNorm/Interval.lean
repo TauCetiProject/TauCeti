@@ -41,7 +41,8 @@ power-multiplicative.
 ## Main results
 
 * `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
-  exponent.
+  exponent; `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_div_of_exponent_le`: the resulting bound
+  `|x|_s ≤ |x|_r ^ (s / r)` for `0 ≤ s ≤ r`.
 * `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity in the exponent, and hence continuity
   on open sets of exponents.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
@@ -107,6 +108,21 @@ theorem gaussNorm_le_rpow_mul_rpow_of_add_eq_one (hf : ∀ a, 0 ≤ f a) (hc : 0
   have := gaussNorm_nonneg (c := c) (ρ := r) hf x
   gcongr
   exacts [hxr.gaussTerm_le n, hxs.gaussTerm_le n]
+
+/-- **For smaller exponents, a finite Gauss norm with `c ≤ 1` is controlled by the one with exponent
+`r`**: `|x|_s ≤ |x|_r ^ (s / r)` for `0 ≤ s ≤ r`. This is log-convexity between the exponents `0`
+and `r`. -/
+theorem gaussNorm_le_rpow_div_of_exponent_le (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (hs : 0 ≤ s) (hsr : s ≤ r) (hx : HasGaussNorm f c r x) :
+    gaussNorm f c s x ≤ gaussNorm f c r x ^ (s / r) := by
+  rcases hs.eq_or_lt with rfl | hs
+  · simp [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl)]
+  have hr := hs.trans_le hsr
+  have h := gaussNorm_le_rpow_mul_rpow_of_add_eq_one hf hc hr.le le_rfl (a := s / r)
+    (b := 1 - s / r) (by positivity) (sub_nonneg.2 ((div_le_one hr).2 hsr)) (by ring) hx
+    (hasGaussNorm_of_eq_zero hf hc hc1 (.inr rfl) x)
+  rwa [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl), Real.rpow_zero, Real.one_rpow, mul_one,
+    mul_zero, add_zero, div_mul_cancel₀ _ hr.ne'] at h
 
 private theorem gaussTerm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
     (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) (n : ℕ) :
