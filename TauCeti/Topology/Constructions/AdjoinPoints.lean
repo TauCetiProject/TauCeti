@@ -19,8 +19,11 @@ filters it is the construction by which spaces of trajectories are compactified:
 the broken trajectories, and `N i` consists of the sets containing all trajectories close to the
 `i`-th one.
 
-If each `N i` has a basis of open sets, in the form that it contains the interiors of its members,
-then
+A map out of the space is continuous exactly when its restriction to `M` is continuous and
+converges along each `N i` to the value at the `i`-th new point
+(`TauCeti.AdjoinPoints.continuous_iff`), and the new points form a closed set
+(`TauCeti.AdjoinPoints.isClosed_range_point`). If each `N i` has a basis of open sets, in the form
+that it contains the interiors of its members, then
 
 * the neighbourhoods of the `i`-th new point are the sets which contain it and whose trace on `M`
   belongs to `N i` (`TauCeti.AdjoinPoints.nhds_point`);
@@ -28,8 +31,8 @@ then
   from the neighbourhood filters of `M` (`TauCeti.AdjoinPoints.t2Space`);
 * the space is compact if there are finitely many new points and removing from `M` an open member of
   each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`);
-* if `N i` is the filter of the ends of a ray `(a, ∞) → M`, embedded in `M`, the ray and the new
-  point together are a half-open interval
+* if the space is Hausdorff and `N i` is the filter of the ends of a ray `(a, ∞) → M`, embedded in
+  `M`, the ray and the new point together are a half-open interval
   (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
 
 ## Main definitions
@@ -63,8 +66,14 @@ theorem point_injective : Function.Injective (point : ι → AdjoinPoints N) :=
   fun _ _ h ↦ point.inj h
 
 /-- The points that are not new are those of `M`. -/
+@[simp]
 theorem compl_range_point : (range (point : ι → AdjoinPoints N))ᶜ = range of := by
   ext (m | i) <;> simp
+
+/-- The points not in `M` are the new points. -/
+@[simp]
+theorem compl_range_of : (range (of : M → AdjoinPoints N))ᶜ = range point := by
+  rw [← compl_range_point, compl_compl]
 
 variable [TopologicalSpace M]
 
@@ -89,11 +98,24 @@ theorem isOpenEmbedding_of : IsOpenEmbedding (of : M → AdjoinPoints N) :=
   .of_continuous_injective_isOpenMap (continuous_def.2 fun _ hU ↦ hU.1) of_injective fun U hU ↦
     isOpen_iff.2 ⟨by rwa [preimage_image_eq _ of_injective], fun i ⟨_, _, h⟩ ↦ by cases h⟩
 
+/-- The new points form a closed set. -/
+theorem isClosed_range_point : IsClosed (range (point : ι → AdjoinPoints N)) := by
+  rw [← isOpen_compl_iff, compl_range_point]
+  exact isOpenEmbedding_of.isOpen_range
+
 /-- The filter `N i` converges to the `i`-th new point. -/
 theorem tendsto_of_nhds_point (i : ι) : Tendsto of (N i) (𝓝 (point i : AdjoinPoints N)) :=
   fun _ hs ↦
     have ⟨_, hU, hUo, hi⟩ := mem_nhds_iff.1 hs
     mem_of_superset (hUo.2 i hi) (preimage_mono hU)
+
+/-- **Universal property.** A map out of the space is continuous exactly when its restriction to `M`
+is continuous and converges along each filter `N i` to its value at the `i`-th new point. -/
+theorem continuous_iff {Y : Type*} [TopologicalSpace Y] {f : AdjoinPoints N → Y} :
+    Continuous f ↔ Continuous (f ∘ of) ∧ ∀ i, Tendsto (f ∘ of) (N i) (𝓝 (f (point i))) :=
+  ⟨fun hf ↦ ⟨hf.comp isOpenEmbedding_of.continuous, fun i ↦
+    (hf.tendsto _).comp (tendsto_of_nhds_point i)⟩, fun ⟨hc, ht⟩ ↦ continuous_def.2 fun _ hV ↦
+    isOpen_iff.2 ⟨hV.preimage hc, fun i hi ↦ ht i (hV.mem_nhds hi)⟩⟩
 
 /-- An open member of `N i` together with the `i`-th new point is open. -/
 theorem isOpen_insert_point {i : ι} {U : Set M} (hU : IsOpen U) (hUi : U ∈ N i) :
@@ -118,8 +140,9 @@ private theorem disjoint_pure_point_map_of (i : ι) (l : Filter M) :
     Disjoint (pure (point i : AdjoinPoints N)) (map of l) :=
   disjoint_of_disjoint_of_mem (disjoint_singleton_left.2 (by simp)) (mem_pure.2 rfl) range_mem_map
 
-/-- The space is Hausdorff if `M` is, the filters `N i` are pairwise disjoint, and each of them is
-disjoint from the neighbourhood filters of `M`. -/
+/-- The space is Hausdorff if `M` is, each filter `N i` contains the interiors of its members, the
+filters `N i` are pairwise disjoint, and each of them is disjoint from the neighbourhood filters of
+`M`. -/
 theorem t2Space [T2Space M] (hN : ∀ i, ∀ s ∈ N i, interior s ∈ N i)
     (hdisj : Pairwise (Function.onFun Disjoint N)) (hnhds : ∀ i m, Disjoint (N i) (𝓝 m)) :
     T2Space (AdjoinPoints N) := by
@@ -225,8 +248,9 @@ private theorem continuous_reparamRay (hN : ∀ s ∈ N i, interior s ∈ N i) (
     · rw [mem_preimage, reparamRay_of_not_pos hs₀]
       exact hS.1
 
-/-- **A ray closes up to a half-open interval.** If `N i` is the filter of the sets containing the
-end of an injective continuous ray `g : (a, ∞) → M`, then the `i`-th new point has a neighbourhood
+/-- **A ray closes up to a half-open interval.** Suppose that the space is Hausdorff and that `N i`
+contains the interiors of its members. If `N i` is the filter of the sets containing the end of an
+injective continuous ray `g : (a, ∞) → M`, then the `i`-th new point has a neighbourhood
 homeomorphic to `[0, 1)`, with the new point at `0`. -/
 theorem exists_homeomorph_Ico_of_map_atTop_eq [T2Space (AdjoinPoints N)]
     (hN : ∀ s ∈ N i, interior s ∈ N i) (hg : Continuous g) (hinj : Function.Injective g)

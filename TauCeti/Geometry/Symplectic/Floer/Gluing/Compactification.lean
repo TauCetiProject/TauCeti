@@ -8,21 +8,20 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
-public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Symplectic.Floer.Gluing.End
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
 # The compactified one-dimensional moduli space
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, let `H` be a one-periodic Hamiltonian
 with nondegenerate one-periodic orbits in a compact set `K`, and let `x₀ ≠ x₁` be orbits between
-which trajectories of the Floer equation break at most once. This file proves that, for regular
-trajectories, the space of connecting trajectories and once-broken trajectories from `x₀` to `x₁`,
-modulo translation (`TauCeti.SymplecticForm.CompactifiedModuliSpace`), is a compact one-dimensional
-manifold with boundary, and that its boundary consists of the once-broken trajectories
+which trajectories of the Floer equation break at most once. This file proves that, if there are
+finitely many once-broken trajectories and all the trajectories involved are regular, the space of
+connecting trajectories and once-broken trajectories from `x₀` to `x₁`, modulo translation
+(`TauCeti.SymplecticForm.CompactifiedModuliSpace`), is a compact one-dimensional manifold with
+boundary, and that its boundary consists of the once-broken trajectories
 (`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
 
 * The connecting trajectories modulo translation form a one-dimensional manifold, by the implicit
@@ -31,9 +30,9 @@ manifold with boundary, and that its boundary consists of the once-broken trajec
   obtained by gluing `b` with a parameter `R > R₀`, and each of them is obtained once
   (`TauCeti.SymplecticForm.exists_isOpenEmbedding_map_atTop_eq_breakingFilter`). So `b` and the
   trajectories near it form a half-open interval, with `b` as its endpoint `R = ∞`.
-* The space is compact and Hausdorff, by the compactness of the space of trajectories up to breaking
-  and the uniqueness of broken limits
-  (`TauCeti.SymplecticForm.compactSpace_compactifiedModuliSpace`,
+* The space is compact and Hausdorff, by the compactness of the space of trajectories up to
+  breaking, the finiteness of the set of once-broken trajectories, and the uniqueness of broken
+  limits (`TauCeti.SymplecticForm.compactSpace_compactifiedModuliSpace`,
   `TauCeti.SymplecticForm.t2Space_compactifiedModuliSpace`).
 
 The trajectories obtained by gluing lie near the broken one, but not necessarily in the same compact
@@ -67,9 +66,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- **The glued trajectories are all the trajectories close to a broken one.** Let `H` and `J` be
 smooth of period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let
 `K` be a compact set on which `ω` tames `J` and in which all one-periodic orbits are nondegenerate.
-Let `b` be a once-broken trajectory between orbits `x₀` and `x₁`, with values in a compact set `K₀`
-of which `K` is a neighbourhood, such that, for some `2 < q < ∞`, the linearized operators on
-`W^{1,q}(ℝ × S¹, V)` of both of its members are onto with kernels of dimension one. Then there is an
+Let `b` be a once-broken trajectory between orbits `x₀` and `x₁`, with intermediate orbit `y`.
+Suppose that all connecting trajectories in `K` from `x₀` to `y`, and from `y` to `x₁`, take values
+in a compact set `K₀` of which `K` is a neighbourhood and, for some `2 < q < ∞`, have linearized
+operators on `W^{1,q}(ℝ × S¹, V)` which are onto with kernels of dimension one. Then there is an
 open embedding of a ray `(R₀, ∞)` into the moduli space of connecting trajectories in `K` from `x₀`
 to `x₁`, such that the sets containing the end of the ray are those containing all trajectories
 close to `b`. -/

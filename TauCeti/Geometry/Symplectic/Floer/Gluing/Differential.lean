@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Compactification
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Confinement
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
@@ -57,50 +58,6 @@ open Filter Function Matrix Metric Set Topology
 open scoped ENNReal InnerProductSpace NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-section Count
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
-
-/-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
-orbit, which is a one-periodic orbit in `K`. -/
-private def brokenModuliSpaceEquiv (hK : IsClosed K) (x z : ω.periodicOrbitsIn H K) :
-    ω.BrokenModuliSpace H J K x z ≃
-      Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z},
-        ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z where
-  toFun b := ⟨⟨⟨b.1.val, by
-      obtain ⟨u, -⟩ := Quotient.exists_rep b.2.1
-      have hu := isConnectingTrajectory_val u
-      exact mem_periodicOrbitsIn.2 ⟨hu.right_periodic, b.1.property.1, hu.right_mem hK⟩⟩,
-    fun h ↦ b.1.property.2.1 (congrArg Subtype.val h).symm,
-    fun h ↦ b.1.property.2.2 (congrArg Subtype.val h)⟩, b.2⟩
-  invFun b := ⟨⟨b.1.val.val, periodicOrbitsIn.hasDerivAt b.1.val,
-    fun h ↦ b.1.property.1 (Subtype.ext h.symm), fun h ↦ b.1.property.2 (Subtype.ext h)⟩, b.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- **Counting once-broken trajectories by their intermediate orbit.** The number of once-broken
-trajectories in a closed set `K` between two one-periodic orbits `x` and `z` in `K` is the sum, over
-the other one-periodic orbits `y` in `K`, of the numbers of pairs of trajectories modulo translation
-from `x` to `y` and from `y` to `z`. -/
-theorem natCard_brokenModuliSpace (hK : IsClosed K) (x z : ω.periodicOrbitsIn H K)
-    [Fintype (ω.periodicOrbitsIn H K)] [DecidableEq (ω.periodicOrbitsIn H K)]
-    [Finite (ω.BrokenModuliSpace H J K x z)] :
-    Nat.card (ω.BrokenModuliSpace H J K x z) = ∑ y with y ≠ x ∧ y ≠ z,
-      Nat.card (ω.ConnectingModuliSpace H J K x y × ω.ConnectingModuliSpace H J K y z) := by
-  have e := brokenModuliSpaceEquiv (J := J) hK x z
-  have := Finite.of_equiv _ e
-  have (y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z}) :
-      Finite (ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z) :=
-    Finite.of_injective (fun p ↦ (⟨y, p⟩ : Σ y : {y : ω.periodicOrbitsIn H K // y ≠ x ∧ y ≠ z},
-      ω.ConnectingModuliSpace H J K x y.val × ω.ConnectingModuliSpace H J K y.val z))
-      fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-  rw [Nat.card_congr e, Nat.card_sigma]
-  exact (Finset.sum_subtype (Finset.univ.filter fun y ↦ y ≠ x ∧ y ≠ z) (by simp) fun y ↦
-    Nat.card (ω.ConnectingModuliSpace H J K x y × ω.ConnectingModuliSpace H J K y z)).symm
-
-end Count
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
@@ -270,16 +227,9 @@ theorem floerMatrix_closedBall_mul_self_eq_zero {R R' a : ℝ} {b : ℝ → ℝ}
     [Fintype (ω.periodicOrbitsIn H (closedBall 0 R'))] :
     ω.floerMatrix J (closedBall 0 R') hH₂ * ω.floerMatrix J (closedBall 0 R') hH₂ = 0 := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  -- The metric of the complex structure of `F` is the given inner product.
-  let J₀ : AlmostComplexStructure F :=
-    { toLinearMap := (LinearMap.lsmul ℂ F Complex.I).restrictScalars ℝ
-      square_neg := by ext v; simp [smul_smul] }
-  have hg (v w : F) : ω v (J₀ w) = ⟪v, w⟫_ℝ := by
-    have hJ₀ : J₀ w = Complex.I • w := rfl
-    rw [hω, real_inner_eq_re_inner ℂ, hJ₀]
-    simp [inner_smul_right]
   have hball (y : ω.periodicOrbitsIn H (closedBall 0 R')) (t : ℝ) : ‖y.val t‖ ≤ R :=
-    norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic hg hR ha hHR
+    norm_le_of_hasDerivAt_hamiltonianVectorField_of_periodic (ω.apply_ofComplexModule_eq_inner hω)
+      hR ha hHR
       (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.periodic y) t
   refine floerMatrix_mul_self_eq_zero hq hqt hω hH hHper hJ hJper (isCompact_closedBall 0 R') hJc hL
     (fun y hy hy' _ ↦ hnd y hy hy') hreg₂ (isCompact_closedBall 0 R)

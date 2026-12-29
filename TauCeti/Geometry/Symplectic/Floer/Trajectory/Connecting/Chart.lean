@@ -47,8 +47,8 @@ second countable, is a topological manifold of dimension `d`
 
 For `d = 1` this is the one-dimensional moduli space in which each broken trajectory is one end
 (`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`). If trajectories break at
-most once and the broken ones are regular too, adding the broken trajectories gives a compact
-one-manifold with boundary
+most once, there are finitely many once-broken trajectories and they are regular too, adding the
+broken trajectories gives a compact one-manifold with boundary
 (`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
 
 The proof takes a slice of the translation action.

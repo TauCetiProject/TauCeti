@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Gluing.End
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
+import TauCeti.Order.Filter.AtTopBot.Disjoint
 
 /-!
 # The ends of a one-dimensional moduli space of connecting trajectories
@@ -69,17 +70,6 @@ section Real
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
-
-/-- If the images of the ends of two rays are disjoint filters, the rays are disjoint far out. -/
-private theorem exists_forall_ne_of_disjoint_map_atTop {M : Type*} {r r' : ℝ} {g : Ioi r → M}
-    {g' : Ioi r' → M} (h : Disjoint (map g atTop) (map g' atTop)) :
-    ∃ A : ℝ, ∀ R : Ioi r, A < R → ∀ R' : Ioi r', A < R' → g R ≠ g' R' := by
-  obtain ⟨s, hs, t, ht, hst⟩ := Filter.disjoint_iff.1 h
-  obtain ⟨A, hA⟩ := mem_atTop_sets.1 (mem_map.1 hs)
-  obtain ⟨B, hB⟩ := mem_atTop_sets.1 (mem_map.1 ht)
-  exact ⟨max A B, fun R hR R' hR' ↦ hst.ne_of_mem
-    (hA R (Subtype.coe_le_coe.1 ((le_max_left _ _).trans hR.le)))
-    (hB R' (Subtype.coe_le_coe.1 ((le_max_right _ _).trans hR'.le)))⟩
 
 /-- **The ends of the moduli space are the broken trajectories.** Let `H` and `J` be smooth of
 period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a
@@ -162,9 +152,13 @@ theorem exists_isCompact_compl_iUnion_range_connectingModuliSpace (hq : 2 < q) (
   have hlim (b) := tendsto_mk_breakingFilter (hu b) (hv b)
     (tendsto_comp_val_Ioi_atTop.2 tendsto_id) (hGu b) (hGv b)
   have hdisj (p : {p : ω.BrokenModuliSpace H J K x₀ x₁ × ω.BrokenModuliSpace H J K x₀ x₁ //
-      p.1 ≠ p.2}) := exists_forall_ne_of_disjoint_map_atTop <|
-    (disjoint_breakingFilter hH2 hHper hJ2 hJper hK hJt hx₀ hx₁ p.property).mono
-      (hlim p.val.1) (hlim p.val.2)
+      p.1 ≠ p.2}) : ∃ A : ℝ, ∀ R : Ioi (r p.val.1), A < R → ∀ R' : Ioi (r p.val.2), A < R' →
+        (Quotient.mk _ (G _ R) : ω.ConnectingModuliSpace H J K x₀ x₁) ≠ Quotient.mk _ (G _ R') := by
+    obtain ⟨a, a', h⟩ := disjoint_map_atTop_iff.1 <|
+      (disjoint_breakingFilter hH2 hHper hJ2 hJper hK hJt hx₀ hx₁ p.property).mono
+        (hlim p.val.1) (hlim p.val.2)
+    exact ⟨max a a', fun R hR R' hR' ↦ h R (Subtype.coe_le_coe.1 ((le_max_left _ _).trans hR.le))
+      R' (Subtype.coe_le_coe.1 ((le_max_right _ _).trans hR'.le))⟩
   choose M hM using hdisj
   obtain ⟨M₁, hM₁⟩ := Finite.exists_le r
   obtain ⟨M₂, hM₂⟩ := Finite.exists_le M
