@@ -70,8 +70,9 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
 ## Implementation notes
 
 The selector-based greedy prefix construction in `isPAOver_of_exists_uniform_selector` adapts
-`IsInfiniteTree.isExtendable_leftmostPrefix` and reuses `computableIn_nat_rec_append_singleton`
-from `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
+`IsInfiniteTree.isExtendable_leftmostPrefix` from
+`TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean` and reuses
+`ComputableIn.nat_rec_append_singleton` from `TauCeti/Computability/RecursiveIn.lean`.
 
 ## References
 
@@ -213,9 +214,9 @@ private theorem exists_selector_of_uniform_selector {α : Type*} [Primcodable α
   exact ⟨fun hf => not_not.1 fun hna => hs0 hf ((hc₀ a).1 hna),
     fun ht => not_not.1 fun hna => hs1 ht ((hc₁ a).1 hna)⟩
 
--- Adapts `IsInfiniteTree.isExtendable_leftmostPrefix` and reuses
--- `computableIn_nat_rec_append_singleton` from
--- `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
+-- Adapts `IsInfiniteTree.isExtendable_leftmostPrefix` from
+-- `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean` and reuses
+-- `ComputableIn.nat_rec_append_singleton` from `TauCeti/Computability/RecursiveIn.lean`.
 private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     (h : Code × Code × ℕ → Bool) (hh : ComputableIn {P.oracle} h)
     (hspec : ∀ c₀ c₁ n, (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
@@ -243,7 +244,7 @@ private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     induction n with
     | zero => exact (Descriptive.Tree.initialSegment_zero f).symm
     | succ n ih => rw [Descriptive.Tree.initialSegment_succ, ← ih]
-  have hpref : ComputableIn {P.oracle} pref := computableIn_nat_rec_append_singleton hnext
+  have hpref : ComputableIn {P.oracle} pref := hnext.nat_rec_append_singleton
   exact ⟨f, isPath_iff.2 fun n => hpref_seg n ▸ (hpref_ext n).mem,
     (turingReducible_pathSet_iff_computableIn f P).2 (hnext.comp hpref)⟩
 
