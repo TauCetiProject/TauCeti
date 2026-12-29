@@ -73,6 +73,8 @@ so their total degrees are bounded.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
+* `MvPolynomial.totalDegree_algHom_apply_le`: the same bound for the value `φ p` of an algebra
+  homomorphism `φ`, in terms of the total degrees of the `φ (X i)` with `i ∈ p.vars`.
 * `MvPolynomial.totalDegree_polynomial_aeval_le` and `MvPolynomial.totalDegree_polynomial_aeval`:
   the total degree of `h(f)`, for a univariate polynomial `h`, is at most `deg h * deg f`, with
   equality over a semiring without zero divisors.
@@ -207,6 +209,16 @@ theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring 
     (aeval f p).totalDegree ≤ p.totalDegree * D := by
   rw [aeval_def, IsScalarTower.algebraMap_eq R S (MvPolynomial τ S), algebraMap_eq]
   exact totalDegree_eval₂_C_comp_le p (algebraMap R S) hf
+
+/-- An algebra homomorphism whose values on the variables of `p` have total degree at most `D`
+multiplies the total degree of `p` by at most `D`. This is `MvPolynomial.totalDegree_aeval_le` for a
+homomorphism that is not given as an evaluation. -/
+theorem totalDegree_algHom_apply_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ S) {D : ℕ} (p : MvPolynomial σ R)
+    (hφ : ∀ i ∈ p.vars, (φ (X i)).totalDegree ≤ D) :
+    (φ p).totalDegree ≤ p.totalDegree * D := by
+  rw [aeval_unique φ]
+  exact totalDegree_aeval_le p hφ
 
 /-- Evaluating a univariate polynomial `h` at a multivariate polynomial `f` gives total degree at
 most the product of the degrees. -/
