@@ -148,7 +148,7 @@ theorem subsingleton_of_mul_eq_one [T1Space M] (hS : S.IsTopologicallyNilpotent)
     (hT : T.IsTopologicallyNilpotent) (h : S * T = 1) : Subsingleton M := by
   refine subsingleton_of_forall_eq 0 fun m ↦ tendsto_const_nhds_iff.mp <|
     ((hS 0).comp (tendsto_id.prodMk (hT.tendsto_pow_apply m))).congr fun n ↦ ?_
-  have h' : Function.LeftInverse S T := fun x ↦ congr($h x)
+  have h' : Function.LeftInverse S T := fun x ↦ by simpa using congr($h x)
   simpa [FunLike.coe_pow_eq_iterate] using h'.iterate n m
 
 end IsTopologicallyNilpotent

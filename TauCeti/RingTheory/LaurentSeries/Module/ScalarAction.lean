@@ -36,7 +36,7 @@ variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
 /-- The action of Laurent series on `V((t)) = HahnModule ℤ R V` by continuous endomorphisms. -/
 noncomputable def smulCLM : R⸨X⸩ →+* (HahnModule ℤ R V →L[R] HahnModule ℤ R V) :=
   letI : IsScalarTower R⸨X⸩ (HahnModule ℤ R V →L[R] HahnModule ℤ R V)
-    (HahnModule ℤ R V →L[R] HahnModule ℤ R V) := ⟨fun _ _ _ ↦ rfl⟩
+    (HahnModule ℤ R V →L[R] HahnModule ℤ R V) := ⟨fun _ _ _ ↦ by ext1; simp⟩
   RingHom.smulOneHom
 
 variable {R V}

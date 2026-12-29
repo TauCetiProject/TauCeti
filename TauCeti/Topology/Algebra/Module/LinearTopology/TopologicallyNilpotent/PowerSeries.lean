@@ -192,8 +192,8 @@ noncomputable def aeval (hT : T.IsTopologicallyNilpotent) : R⟦X⟧ →ₐ[R] M
 
 /-- The action of a power series is the sum of its terms. -/
 theorem aeval_apply (hT : T.IsTopologicallyNilpotent) (p : R⟦X⟧) (m : M) :
-    hT.aeval p m = ∑' n, coeff n p • (T ^ n) m :=
-  hT.aevalLinearMap_apply p m
+    hT.aeval p m = ∑' n, coeff n p • (T ^ n) m := by
+  rw [aeval, AlgHom.ofLinearMap_apply, aevalLinearMap_apply]
 
 /-- The series defining the action of a power series converges to it. -/
 theorem hasSum_aeval_apply (hT : T.IsTopologicallyNilpotent) (p : R⟦X⟧) (m : M) :
@@ -203,8 +203,8 @@ theorem hasSum_aeval_apply (hT : T.IsTopologicallyNilpotent) (p : R⟦X⟧) (m :
 /-- On polynomials the action of power series is the usual one. -/
 @[simp]
 theorem aeval_coe (hT : T.IsTopologicallyNilpotent) (f : Polynomial R) :
-    hT.aeval f = Polynomial.aeval (T : M →ₗ[R] M) f :=
-  hT.aevalLinearMap_coe f
+    hT.aeval f = Polynomial.aeval (T : M →ₗ[R] M) f := by
+  rw [aeval, AlgHom.ofLinearMap_apply, aevalLinearMap_coe]
 
 /-- The variable acts by `T`. -/
 @[simp]
@@ -219,14 +219,15 @@ theorem aeval_C (hT : T.IsTopologicallyNilpotent) (a : R) :
 
 /-- The action of a power series on a vector is jointly continuous if `R` acts continuously. -/
 theorem continuous_aeval [TopologicalSpace R] [ContinuousSMul R M]
-    (hT : T.IsTopologicallyNilpotent) : Continuous fun p : R⟦X⟧ × M ↦ hT.aeval p.1 p.2 :=
-  hT.continuous_aevalLinearMap
+    (hT : T.IsTopologicallyNilpotent) : Continuous fun p : R⟦X⟧ × M ↦ hT.aeval p.1 p.2 := by
+  simpa only [aeval, AlgHom.ofLinearMap_apply] using hT.continuous_aevalLinearMap
 
 /-- The endomorphisms given by all power series are equicontinuous at zero. -/
 theorem eventually_forall_aeval_apply_mem (hT : T.IsTopologicallyNilpotent) {U : Set M}
     (hU : U ∈ 𝓝 0) : ∀ᶠ m in 𝓝 (0 : M), ∀ p, hT.aeval p m ∈ U := by
   obtain ⟨W, hW, hWU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp hU
-  exact (hT.eventually_forall_aevalLinearMap_apply_mem hW).mono fun m hm p ↦ hWU (hm p)
+  filter_upwards [hT.eventually_forall_aevalLinearMap_apply_mem hW] with m hm p
+  simpa only [aeval, AlgHom.ofLinearMap_apply] using hWU (hm p)
 
 /-- For any topology on `R`, every pointwise continuous homomorphism `R⟦X⟧ →ₐ[R] End_R M` which
 sends `X` to `T` is equal to `ContinuousLinearMap.IsTopologicallyNilpotent.aeval`. -/
@@ -236,11 +237,11 @@ theorem eq_aeval [TopologicalSpace R] (hT : T.IsTopologicallyNilpotent)
   ext p m
   -- Apply `φ` to the expansion of `p` as the sum of its monomials.
   refine HasSum.unique ?_ (hT.hasSum_aeval_apply p m)
-  refine ((hasSum_of_monomials_self p).map
-    ((LinearMap.applyₗ m).comp φ.toLinearMap) (hφ m)).congr_fun fun n ↦ ?_
-  have hn : monomial n (coeff n p) = coeff n p • (X : R⟦X⟧) ^ n := by
+  have hn (n : ℕ) : monomial n (coeff n p) = coeff n p • (X : R⟦X⟧) ^ n := by
     rw [monomial_eq_C_mul_X_pow, smul_eq_C_mul]
-  simp [hn, h, ← ContinuousLinearMap.toLinearMap_pow]
+  simpa [Function.comp_def, hn, h, ← ContinuousLinearMap.toLinearMap_pow] using
+    (hasSum_of_monomials_self p).map ((LinearMap.applyₗ m).comp φ.toLinearMap)
+      ((hφ m).congr fun _ ↦ by simp)
 
 /-- In every `R⟦X⟧`-module structure which extends the `R`-module structure, for which `X` acts by
 `T` and for which `p • m` is continuous in `p` for every `m`, a power series acts by
@@ -248,8 +249,10 @@ theorem eq_aeval [TopologicalSpace R] (hT : T.IsTopologicallyNilpotent)
 theorem smul_eq_aeval_apply [TopologicalSpace R] (hT : T.IsTopologicallyNilpotent)
     [Module R⟦X⟧ M] [IsScalarTower R R⟦X⟧ M] (hc : ∀ m : M, Continuous fun p : R⟦X⟧ ↦ p • m)
     (h : ∀ m : M, (X : R⟦X⟧) • m = T m) (p : R⟦X⟧) (m : M) :
-    p • m = hT.aeval p m :=
-  congr($(hT.eq_aeval (φ := Algebra.lsmul R R M) hc (LinearMap.ext h)) p m)
+    p • m = hT.aeval p m := by
+  have hφ := hT.eq_aeval (φ := Algebra.lsmul R R M) (by simpa using hc)
+    (LinearMap.ext fun m ↦ by simp [h])
+  simpa using congr($hφ p m)
 
 /-- A continuous linear map which intertwines two topologically nilpotent endomorphisms is linear
 for the two power series actions. -/
@@ -303,7 +306,7 @@ theorem continuousSMul_powerSeriesModule [TopologicalSpace R] [ContinuousSMul R 
     letI := hT.powerSeriesModule
     ContinuousSMul R⟦X⟧ M :=
   letI := hT.powerSeriesModule
-  ⟨hT.continuous_aeval⟩
+  ⟨hT.continuous_aeval.congr fun p ↦ (hT.powerSeriesModule_smul_def p.1 p.2).symm⟩
 
 end IsTopologicallyNilpotent
 
@@ -324,7 +327,9 @@ theorem isTopologicallyNilpotent_iff_existsUnique_module :
     hT.continuousSMul_powerSeriesModule, hT.X_smul_powerSeriesModule⟩, ?_⟩,
     fun ⟨_, ⟨_, _, h⟩, _⟩ ↦ isTopologicallyNilpotent_of_continuousSMul h⟩
   rintro inst ⟨_, _, h⟩
-  exact Module.ext' _ _ (hT.smul_eq_aeval_apply (fun _ ↦ continuous_id.smul continuous_const) h)
+  exact Module.ext' _ _ fun p m ↦
+    (hT.smul_eq_aeval_apply (fun _ ↦ continuous_id.smul continuous_const) h p m).trans
+      (hT.powerSeriesModule_smul_def p m).symm
 
 /-- The form of `ContinuousLinearMap.isTopologicallyNilpotent_iff_existsUnique_module` with algebra
 homomorphisms `R⟦X⟧ →ₐ[R] End_R M` in place of module structures. -/
@@ -334,8 +339,10 @@ theorem isTopologicallyNilpotent_iff_existsUnique_algHom :
   refine ⟨fun hT ↦ ⟨hT.aeval, ⟨hT.aeval_X, hT.continuous_aeval⟩, fun φ ⟨h, hφ⟩ ↦
     hT.eq_aeval (fun _ ↦ hφ.comp (.prodMk_left _)) h⟩, fun ⟨φ, ⟨h, hφ⟩, _⟩ ↦ ?_⟩
   let _ : Module R⟦X⟧ M := Module.compHom M (φ : R⟦X⟧ →+* Module.End R M)
-  have : ContinuousSMul R⟦X⟧ M := ⟨hφ⟩
-  exact isTopologicallyNilpotent_of_continuousSMul fun m ↦ congr($h m)
+  have hsmul (p : R⟦X⟧) (m : M) : p • m = φ p m :=
+    (MulAction.compHom_smul_def ..).trans (Module.End.smul_def ..)
+  have : ContinuousSMul R⟦X⟧ M := ⟨hφ.congr fun p ↦ (hsmul p.1 p.2).symm⟩
+  exact isTopologicallyNilpotent_of_continuousSMul fun m ↦ by simp [hsmul, h]
 
 end Iff
 

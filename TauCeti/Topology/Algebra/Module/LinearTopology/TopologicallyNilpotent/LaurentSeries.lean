@@ -192,7 +192,8 @@ theorem map_smul_laurentSeriesModule {N : Type*} [AddCommGroup N] [Module R N] [
       map_smul' p m := by
         simpa [hT.powerSeriesModule_smul_def, hS.powerSeriesModule_smul_def] using
           hT.map_aeval_apply hS f h p m }
-  exact (g.extendScalarsOfIsLocalization (.powers X) R⸨X⸩).map_smul r m
+  have hg (x : M) : f x = g.extendScalarsOfIsLocalization (.powers X) R⸨X⸩ x := by simp [g]
+  rw [hg, hg, map_smul]
 
 /-- If `T` is open, that is, a topological automorphism, then every Laurent series acts continuously
 in the `R⸨X⸩`-module structure given by `T`. -/
@@ -268,7 +269,8 @@ theorem eq_laurentSeriesModule (hT : T.IsTopologicallyNilpotent) (hb : Function.
     (hc : ∀ m : M, Continuous fun f : HahnModule ℤ R R ↦ (HahnModule.of R).symm f • m)
     (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) :
     inst = hT.laurentSeriesModule hb := by
-  -- Two actions of `R⸨X⸩` which agree on power series are equal.
+  -- Two actions of `R⸨X⸩` which agree on power series are equal. By definition
+  -- `Module.toAddMonoidEnd` sends `f` to `f • ·`, here for each of the two module structures.
   have := TauCeti.LaurentSeries.ringHom_ext (f := @Module.toAddMonoidEnd R⸨X⸩ M _ _ inst)
     (g := @Module.toAddMonoidEnd R⸨X⸩ M _ _ (hT.laurentSeriesModule hb)) fun p ↦ by
       ext m
@@ -299,7 +301,8 @@ theorem isTopologicallyNilpotent_and_isUnit_iff_existsUnique_module :
     exact ⟨hT.laurentSeriesModule hb, ⟨hT.isScalarTower_laurentSeriesModule hb,
       hT.continuous_smul_laurentSeriesModule hb ho, hT.single_one_smul_laurentSeriesModule hb⟩,
       fun _ ⟨_, hc, h⟩ ↦ hT.eq_laurentSeriesModule hb (fun _ ↦ hc.comp (.prodMk_left _)) h⟩
-  · have : ContinuousConstSMul R⸨X⸩ M := ⟨fun f ↦ hc.comp (.prodMk_right (HahnModule.of R f))⟩
+  · have : ContinuousConstSMul R⸨X⸩ M := ⟨fun f ↦
+      (hc.comp (.prodMk_right (HahnModule.of R f))).congr fun _ ↦ by simp⟩
     exact ⟨hc.isTopologicallyNilpotent_laurentSeries_smul h,
       isUnit_of_continuousConstSMul_laurentSeries h⟩
 

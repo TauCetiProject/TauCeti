@@ -426,7 +426,8 @@ theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*}
     letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
     ContinuousSMul R⟦X⟧ M :=
   letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
-  ⟨hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)⟩
+  ⟨(hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)).congr fun p ↦ by
+    simp [MulAction.compHom_smul_def]⟩
 
 end Topology
 
