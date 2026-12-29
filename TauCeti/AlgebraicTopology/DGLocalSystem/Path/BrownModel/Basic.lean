@@ -68,6 +68,7 @@ model gives `∂ e_x = ∑_y ε(m_{x,y}) e_y`
 
 * `TauCeti.BrownModel B b H R P ind`: a semi-free model of `C_*(P_b B; R)` over `C_*(Ω_b B; R)` on
   the generators `P` with indices `ind`.
+* `TauCeti.BrownModel.copy M m hm`: the Brown model `M` with its cocycle replaced by an equal one.
 * `TauCeti.BrownModel.changePhantom H M`: the Brown model `M` moved to the phantom parameter `H`.
 * `TauCeti.BrownModel.baseChain M x`: the base chain of the generator `x` of `M`.
 
@@ -169,6 +170,52 @@ theorem cocycle_m_eq_zero_of_le (M : BrownModel B b H R P ind) {x y : P} (h : in
     M.cocycle.m x y = 0 :=
   TwistingCocycle.one_sided_of_nonpos _ M.cocycle.mem_graded
     (fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) x y h
+
+/-- **Copy of a Brown model** with a twisting cocycle `m` equal to its own. It fixes the cocycle of
+the model up to unfolding: when a cocycle met elsewhere, such as the Barraud–Cornea cocycle of a
+Morse function, is only provably that of a Brown model, the results on Brown models apply to it
+through the copy. -/
+-- Exposed so that the cocycle of the copy reduces to `m`: the types of the twisted complexes and
+-- direct maps of the copy depend on it.
+@[expose] def copy (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : BrownModel B b H R P ind where
+  cocycle := m
+  wellFounded := hm ▸ M.wellFounded
+  comparison := M.comparison
+  comparison_mem := M.comparison_mem
+  linearCombination_comparison_m := hm ▸ M.linearCombination_comparison_m
+  exists_differential_eq_and_linearCombination_add_eq :=
+    hm ▸ M.exists_differential_eq_and_linearCombination_add_eq
+
+/-- The cocycle of a copy of a Brown model is the given one. -/
+@[simp]
+theorem copy_cocycle (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).cocycle = m :=
+  (rfl)
+
+/-- The comparison of a copy of a Brown model is that of the original. -/
+@[simp]
+theorem copy_comparison (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).comparison = M.comparison :=
+  (rfl)
+
+/-- A copy of a Brown model is equal to the original. -/
+theorem copy_eq (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : M.copy m hm = M := by
+  subst hm
+  rfl
 
 variable (H) in
 /-- **Changing the phantom parameter of a Brown model.** The same cocycle, with the comparison

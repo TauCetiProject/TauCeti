@@ -231,7 +231,6 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
       FGComoduleCat.IsLeftResolution ε ∧ ∀ n, tensorPowRetractHull U (K.X n) ∧
         HasWeightsIn R G ((corestrict f.toCoalgHom).obj (K.X n))
           {g | weightSpace R G ((corestrict f.toCoalgHom).obj V) g ≠ ⊥} := by
-  have : Module.Free R C := h.free
   let T : Set G := {g | weightSpace R G ((corestrict f.toCoalgHom).obj V) g ≠ ⊥}
   refine (exists_isLeftResolution
     (fun X ↦ HasWeightsIn R G ((corestrict f.toCoalgHom).obj X) T)

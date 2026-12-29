@@ -12,8 +12,8 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Algebra.Polynomial.VanishingMoments
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -163,7 +163,14 @@ theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {m' : LinearMultistepM
     rw [← sum_fin _ (by simp) (hdeg m.natDegree_sigma_le m'.natDegree_sigma_le),
       ← Finset.sum_sub_distrib]
     simp only [coeff_sub, coeff_sigma, sub_mul]
-  simp only [X_sub_one_pow_dvd_iff_forall_sum_coeff_mul_pow_eq_zero, hρ, hσ]
+  -- divisibility by a power of `X - 1` means that moments of the coefficients vanish
+  have hdvd (P : ℝ[X]) (n : ℕ) :
+      (X - 1) ^ n ∣ P ↔ ∀ q < n, P.sum (fun j a ↦ a * (j : ℝ) ^ q) = 0 := by
+    simpa only [C_1, one_pow, mul_one] using
+      X_sub_C_pow_dvd_iff_forall_sum_mul_pow_mul_pow_eq_zero (p := P) (n := n)
+        (isRegular_one (R := ℝ)).left fun i _ ↦
+          (IsRegular.of_ne_zero (Nat.cast_ne_zero.2 i.factorial_ne_zero)).left
+  simp only [hdvd, hρ, hσ]
   refine ⟨fun H q hq ↦ ?_, fun H q hq ↦ ?_⟩
   · have := H (q + 1) (by lia)
     rw [h (q + 1) hq, h' (q + 1) hq, ← mul_sub, Nat.add_sub_cancel] at this
