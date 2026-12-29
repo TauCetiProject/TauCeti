@@ -26,6 +26,8 @@ unitors and coherence laws are those of `TauCeti.Algebra.Coalgebra.Comodule.Mono
 * `MonoidalCategory (TauCeti.FGComoduleCat R C)`: the standard monoidal category structure.
 * `TauCeti.FGComoduleCat.monoidalIncl`: the inclusion into all comodules is monoidal, with identity
   comparisons `TauCeti.FGComoduleCat.incl_μ`, `incl_δ`, `incl_ε`, and `incl_η`.
+* `LinearEquiv.toFGComoduleCatTensorUnitIso`: a comodule with trivial coaction and a linear
+  equivalence to `R` is isomorphic to the tensor unit.
 * `TauCeti.FGComoduleCat.tensorHom_tmul`: tensor products of morphisms on pure tensors.
 * `TauCeti.FGComoduleCat.leftUnitor_hom_apply`,
   `TauCeti.FGComoduleCat.rightUnitor_hom_apply`, and
@@ -178,6 +180,31 @@ theorem tensorUnit_coact_apply (r : R) :
     Comodule.coact (R := R) (C := C) (M := ↑(𝟙_ (FGComoduleCat.{u, v, u} R C))) r =
       r ⊗ₜ[R] (1 : C) :=
   ComoduleCat.tensorUnit_coact_apply r
+
+/-- A comodule with coaction `x ↦ x ⊗ 1` and a linear equivalence to `R` is isomorphic to the unit
+comodule. -/
+noncomputable def _root_.LinearEquiv.toFGComoduleCatTensorUnitIso {X : FGComoduleCat.{u, v, u} R C}
+    (e : X ≃ₗ[R] R) (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) :
+    X ≅ 𝟙_ (FGComoduleCat.{u, v, u} R C) :=
+  isoOfLinearEquiv (N := 𝟙_ (FGComoduleCat.{u, v, u} R C)) e <| LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hX, TensorProduct.map_tmul, LinearMap.id_apply]
+    exact (tensorUnit_coact_apply (e x)).symm
+
+/-- The forward map of `LinearEquiv.toFGComoduleCatTensorUnitIso` is the given linear
+equivalence. -/
+@[simp]
+theorem _root_.LinearEquiv.toFGComoduleCatTensorUnitIso_hom_apply {X : FGComoduleCat.{u, v, u} R C}
+    (e : X ≃ₗ[R] R) (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) (x : X) :
+    (e.toFGComoduleCatTensorUnitIso hX).hom x = e x :=
+  isoOfLinearEquiv_hom_apply ..
+
+/-- The inverse map of `LinearEquiv.toFGComoduleCatTensorUnitIso` is the inverse linear
+equivalence. -/
+@[simp]
+theorem _root_.LinearEquiv.toFGComoduleCatTensorUnitIso_inv_apply {X : FGComoduleCat.{u, v, u} R C}
+    (e : X ≃ₗ[R] R) (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) (r : R) :
+    (e.toFGComoduleCatTensorUnitIso hX).inv r = e.symm r :=
+  isoOfLinearEquiv_inv_apply ..
 
 /-- The monoidal tensor product of two finite-comodule morphisms is their ordinary tensor
 product on underlying linear maps. -/
