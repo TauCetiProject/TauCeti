@@ -25,9 +25,6 @@ a chart or along a classifying map.
 * `AlgebraicGeometry.Scheme.Modules.pullbackObjIsoOfEqComp_hom_app_pullbackSections`: its value on
   the pullback of a section, and `pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE` on its
   restriction to a smaller open.
-* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq`: the
-  composites underlying `pullbackObjIsoOfEqComp` along `A ≫ m ≫ p` do not depend on the
-  bracketing.
 -/
 
 public section
@@ -85,32 +82,5 @@ theorem pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE (W : Z.Opens) (V' : Y.
   simp only [pullbackObjIsoOfEqComp_hom, Hom.comp_app, ConcreteCategory.comp_apply]
   rw [Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h,
     Scheme.Hom.pullbackSectionsLE_comp c M W f V' hV' hV, Scheme.Hom.pullbackSectionsLE_naturality]
-
-section Assoc
-
-variable {T P₁ P₂ P₃ : Scheme.{u}}
-
-/-- Composing comparisons of pullbacks along `A ≫ m ≫ p`, bracketed as `(A ≫ m) ≫ p` or as
-`A ≫ b` for `b = m ≫ p`, gives the same result. This is the associativity of the composites
-underlying `Scheme.Modules.pullbackObjIsoOfEqComp`, for morphisms `u` and `v` that need not be
-isomorphisms. -/
-@[reassoc]
-theorem pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq {A : T ⟶ P₁} {m : P₁ ⟶ P₂}
-    {p : P₂ ⟶ P₃} {b : P₁ ⟶ P₃} (hb : b = m ≫ p) {c : T ⟶ P₃}
-    (H : c = A ≫ b) (H' : c = (A ≫ m) ≫ p) (O : P₃.Modules) {O₂ : P₂.Modules} {O₁ : P₁.Modules}
-    (u : (pullback p).obj O ⟶ O₂) (v : (pullback m).obj O₂ ⟶ O₁) :
-    (pullbackCongr H').hom.app O ≫ (pullbackComp (A ≫ m) p).inv.app O ≫
-        (pullback (A ≫ m)).map u ≫ (pullbackComp A m).inv.app O₂ ≫ (pullback A).map v =
-      (pullbackCongr H).hom.app O ≫ (pullbackComp A b).inv.app O ≫
-        (pullback A).map ((pullbackCongr hb).hom.app O ≫ (pullbackComp m p).inv.app O ≫
-          (pullback m).map u ≫ v) := by
-  subst hb H
-  rw [pullbackCongr_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
-    Iso.refl_hom, NatTrans.id_app, Category.id_comp, Functor.map_comp, Functor.map_comp,
-    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
-  simp only [pullbackCongr, eqToIso.hom, eqToHom_app]
-  rw [← Functor.comp_map, ← NatTrans.naturality_assoc]
-
-end Assoc
 
 end AlgebraicGeometry.Scheme.Modules
