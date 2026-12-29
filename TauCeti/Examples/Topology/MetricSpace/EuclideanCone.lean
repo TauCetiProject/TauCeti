@@ -17,7 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
-import TauCeti.Analysis.Normed.Module.Ball.Antipodes
+import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
