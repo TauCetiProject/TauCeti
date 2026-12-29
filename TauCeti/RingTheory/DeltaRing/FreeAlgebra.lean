@@ -43,10 +43,13 @@ As for `TauCeti.FreeDeltaRing`, the free `δ`-algebra is a type synonym, here fo
   is a `δ`-map.
 * `TauCeti.FreeDeltaAlgebra.delta_X`: `δ x_{s,n} = x_{s,n+1}`.
 * `TauCeti.FreeDeltaAlgebra.frobenius_X`: `φ x_{s,n} = x_{s,n} ^ p + p * x_{s,n+1}`.
-* `TauCeti.FreeDeltaAlgebra.equivMvPolynomial_delta_mem_weightFiltration`: if `x_{s,n}` has weight
-  `p ^ n`, then `δ` multiplies weight bounds by `p`.
+* `TauCeti.DeltaRing.addCorrection_mem_weightFiltration`: a weight bound for `addCorrection` on a
+  polynomial ring.
+* `TauCeti.FreeDeltaAlgebra.equivMvPolynomial_delta_mem_weightFiltration`: if the weight of
+  `x_{s,n+1}` is at most `p` times that of `x_{s,n}`, then `δ` multiplies weight bounds by `p`.
 * `TauCeti.FreeDeltaAlgebra.lift_apply_X`: the `δ`-map attached to `f` sends `x_{s,n}` to
-  `δ^[n] (f s)`.
+  `δ^[n] (f s)`; on polynomials it is evaluation at these elements
+  (`TauCeti.FreeDeltaAlgebra.lift_apply_eq_aeval_equivMvPolynomial`).
 * `TauCeti.FreeDeltaAlgebra.algHom_ext`: `B`-algebra maps out of the free `δ`-algebra agreeing
   on every `x_{s,n}` are equal.
 * `TauCeti.FreeDeltaAlgebra.isDeltaMap_ext`: `B`-algebra `δ`-maps out of the free `δ`-algebra
@@ -67,6 +70,30 @@ open scoped TensorProduct
 namespace TauCeti
 
 open DeltaRing
+
+namespace DeltaRing
+
+open TauCeti.MvPolynomial
+
+/-- If all monomials of `P` have weight at most `a` and those of `Q` weight at most `b ≤ a`, then
+those of `addCorrection p P Q` have weight at most `(p - 1) * a + b`. -/
+theorem addCorrection_mem_weightFiltration {p : ℕ} {B : Type*} [CommRing B] {σ : Type*}
+    {w : σ → ℕ} {a b : ℕ} {P Q : MvPolynomial σ B} (hP : P ∈ weightFiltration B w a)
+    (hQ : Q ∈ weightFiltration B w b) (hab : b ≤ a) :
+    addCorrection p P Q ∈ weightFiltration B w ((p - 1) * a + b) := by
+  rw [addCorrection_def]
+  refine neg_mem (sum_mem fun i hi => ?_)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_Ioo.mp hi).2
+  rw [← map_natCast (MvPolynomial.C (σ := σ) (R := B)), mul_comm _ (MvPolynomial.C _),
+    ← MvPolynomial.smul_eq_C_mul]
+  refine Submodule.smul_mem _ _ (weightFiltration_mono ?_
+    (SetLike.mul_mem_graded (SetLike.pow_mem_graded i hP) (SetLike.pow_mem_graded _ hQ)))
+  have h1 : i + k + 1 - i = k + 1 := by omega
+  have h2 : i + k + 1 - 1 = i + k := by omega
+  rw [h1, h2, smul_eq_mul, smul_eq_mul, add_mul, add_mul, one_mul, add_assoc]
+  gcongr
+
+end DeltaRing
 
 /-- The free `δ`-algebra on a type `S` over a ring `B`, for the prime `p`: the polynomial ring
 `B ⊗[ℤ] FreeDeltaRing p S = B[x_{s,n} | s ∈ S, n ∈ ℕ]`. When `B` is a `δ`-ring it carries the
@@ -235,24 +262,6 @@ section Weight
 
 open TauCeti.MvPolynomial
 
-omit hp [DeltaRing p B] in
-/-- If all monomials of `P` have weight at most `a` and those of `Q` weight at most `b ≤ a`, then
-those of `addCorrection p P Q` have weight at most `(p - 1) * a + b`. -/
-theorem addCorrection_mem_weightFiltration {σ : Type*} {w : σ → ℕ} {a b : ℕ}
-    {P Q : MvPolynomial σ B} (hP : P ∈ weightFiltration B w a) (hQ : Q ∈ weightFiltration B w b)
-    (hab : b ≤ a) : addCorrection p P Q ∈ weightFiltration B w ((p - 1) * a + b) := by
-  rw [addCorrection_def]
-  refine neg_mem (sum_mem fun i hi => ?_)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_Ioo.mp hi).2
-  rw [← map_natCast (MvPolynomial.C (σ := σ) (R := B)), mul_comm _ (MvPolynomial.C _),
-    ← MvPolynomial.smul_eq_C_mul]
-  refine Submodule.smul_mem _ _ (weightFiltration_mono ?_
-    (SetLike.mul_mem_graded (SetLike.pow_mem_graded i hP) (SetLike.pow_mem_graded _ hQ)))
-  have h1 : i + k + 1 - i = k + 1 := by omega
-  have h2 : i + k + 1 - 1 = i + k := by omega
-  rw [h1, h2, smul_eq_mul, smul_eq_mul, add_mul, add_mul, one_mul, add_assoc]
-  gcongr
-
 /-- Weight bounds for `P`, `δ P`, `Q` and `δ Q` give one for `δ (P * Q)`. -/
 private theorem equivMvPolynomial_delta_mul_mem {w : S × ℕ → ℕ} {P Q : FreeDeltaAlgebra p B S}
     {m n : ℕ} (hP : equivMvPolynomial p B S P ∈ weightFiltration B w m)
@@ -267,12 +276,12 @@ private theorem equivMvPolynomial_delta_mul_mem {w : S × ℕ → ℕ} {P Q : Fr
   · rw [mul_assoc, ← nsmul_eq_mul, mul_add]
     exact nsmul_mem (SetLike.mul_mem_graded hP' hQ') p
 
-private theorem equivMvPolynomial_delta_monomial_mem (u : S × ℕ →₀ ℕ) (b : B) :
+private theorem equivMvPolynomial_delta_monomial_mem {w : S × ℕ → ℕ}
+    (hw : ∀ s n, w (s, n + 1) ≤ p * w (s, n)) (u : S × ℕ →₀ ℕ) (b : B) :
     equivMvPolynomial p B S (delta p ((equivMvPolynomial p B S).symm (.monomial u b))) ∈
-      weightFiltration B (fun i : S × ℕ => p ^ i.2)
-        (p * Finsupp.weight (fun i : S × ℕ => p ^ i.2) u) := by
+      weightFiltration B w (p * Finsupp.weight w u) := by
   have hC (c : B) : equivMvPolynomial p B S (delta p ((equivMvPolynomial p B S).symm
-      (.monomial 0 c))) ∈ weightFiltration B (fun i : S × ℕ => p ^ i.2) 0 := by
+      (.monomial 0 c))) ∈ weightFiltration B w 0 := by
     have h : (equivMvPolynomial p B S).symm (.monomial 0 c) = algebraMap B _ c :=
       (equivMvPolynomial p B S).symm.commutes c
     rw [h, delta_algebraMap, AlgEquiv.commutes]
@@ -289,29 +298,30 @@ private theorem equivMvPolynomial_delta_monomial_mem (u : S × ℕ →₀ ℕ) (
     | zero => simpa using hC b
     | succ n ih =>
       have hX : equivMvPolynomial p B S (delta p (X i.1 i.2)) ∈
-          weightFiltration B (fun i : S × ℕ => p ^ i.2) (p * p ^ i.2) := by
-        rw [delta_X, equivMvPolynomial_X, ← pow_succ']
-        exact X_mem_weightFiltration (w := fun i : S × ℕ => p ^ i.2) (i.1, i.2 + 1)
+          weightFiltration B w (p * w i) := by
+        rw [delta_X, equivMvPolynomial_X]
+        exact weightFiltration_mono (hw i.1 i.2) (X_mem_weightFiltration _)
       rw [Finsupp.single_add, MvPolynomial.monomial_add_single, pow_one, map_mul, map_add,
         equivMvPolynomial_symm_X, Finsupp.weight_single _ i 1, one_smul]
       exact equivMvPolynomial_delta_mul_mem (by simp) ih
         (by simpa using X_mem_weightFiltration i) hX
 
-/-- Give the variable `x_{s,n}` of the free `δ`-algebra the weight `p ^ n`. If all monomials of `P`
-have weight at most `n`, then those of `δ P` have weight at most `p * n`. -/
-theorem equivMvPolynomial_delta_mem_weightFiltration {P : FreeDeltaAlgebra p B S} {n : ℕ}
-    (hP : equivMvPolynomial p B S P ∈ weightFiltration B (fun i : S × ℕ => p ^ i.2) n) :
-    equivMvPolynomial p B S (delta p P) ∈
-      weightFiltration B (fun i : S × ℕ => p ^ i.2) (p * n) := by
+/-- Give the variables `x_{s,n}` of the free `δ`-algebra weights `w (s, n)` that grow at most by the
+factor `p` from `x_{s,n}` to `x_{s,n+1}`, for instance `w (s, n) = c s * p ^ n`. If all monomials of
+`P` have weight at most `n`, then those of `δ P` have weight at most `p * n`. -/
+theorem equivMvPolynomial_delta_mem_weightFiltration {w : S × ℕ → ℕ}
+    (hw : ∀ s n, w (s, n + 1) ≤ p * w (s, n)) {P : FreeDeltaAlgebra p B S} {n : ℕ}
+    (hP : equivMvPolynomial p B S P ∈ weightFiltration B w n) :
+    equivMvPolynomial p B S (delta p P) ∈ weightFiltration B w (p * n) := by
   -- Sums of polynomials of weight at most `n` whose `δ` has weight at most `p * n` are again such,
   -- by the bound for the correction term of the sum rule. So it suffices to treat monomials.
   suffices h : ∀ s ⊆ (equivMvPolynomial p B S P).support, equivMvPolynomial p B S (delta p
       ((equivMvPolynomial p B S).symm (∑ u ∈ s, .monomial u ((equivMvPolynomial p B S P).coeff u))))
-        ∈ weightFiltration B (fun i : S × ℕ => p ^ i.2) (p * n) by
+        ∈ weightFiltration B w (p * n) by
     simpa [MvPolynomial.support_sum_monomial_coeff] using h _ subset_rfl
   classical
   intro s hs
-  have hw {u : S × ℕ →₀ ℕ} (hu : u ∈ (equivMvPolynomial p B S P).support) :=
+  have hPw {u : S × ℕ →₀ ℕ} (hu : u ∈ (equivMvPolynomial p B S P).support) :=
     mem_weightFiltration_iff.mp hP u hu
   induction s using Finset.induction_on with
   | empty => simp
@@ -320,13 +330,13 @@ theorem equivMvPolynomial_delta_mem_weightFiltration {P : FreeDeltaAlgebra p B S
     rw [Finset.sum_insert hus, map_add, delta_add, map_add, map_add, map_addCorrection,
       AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
     refine add_mem (add_mem ?_ (ih hs.2)) ?_
-    · exact weightFiltration_mono (Nat.mul_le_mul_left p (hw hs.1))
-        (equivMvPolynomial_delta_monomial_mem u _)
+    · exact weightFiltration_mono (Nat.mul_le_mul_left p (hPw hs.1))
+        (equivMvPolynomial_delta_monomial_mem hw u _)
     · have h := addCorrection_mem_weightFiltration (p := p) (b := n) (a := n)
         (P := .monomial u ((equivMvPolynomial p B S P).coeff u))
         (Q := ∑ u ∈ s, .monomial u ((equivMvPolynomial p B S P).coeff u))
-        (monomial_mem_weightFiltration_iff.mpr (Or.inl (hw hs.1)))
-        (sum_mem fun v hv => monomial_mem_weightFiltration_iff.mpr (Or.inl (hw (hs.2 hv)))) le_rfl
+        (monomial_mem_weightFiltration_iff.mpr (Or.inl (hPw hs.1)))
+        (sum_mem fun v hv => monomial_mem_weightFiltration_iff.mpr (Or.inl (hPw (hs.2 hv)))) le_rfl
       rwa [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hp.out.one_le] at h
 
 end Weight
@@ -399,6 +409,19 @@ def lift : (S → D) ≃
 theorem lift_apply_X (f : S → D) (s : S) (n : ℕ) :
     (lift p B S hD f).val (X s n) = (delta p)^[n] (f s) :=
   liftAlgHom_X f s n
+
+/-- In terms of the identification with the polynomial ring, the `δ`-map attached to `f : S → D`
+evaluates polynomials at `x_{s,n} = δ^[n] (f s)`. -/
+theorem lift_apply_eq_aeval_equivMvPolynomial (f : S → D) (y : FreeDeltaAlgebra p B S) :
+    (lift p B S hD f).val y =
+      MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (f i.1))
+        (equivMvPolynomial p B S y) := by
+  have h : (lift p B S hD f).val =
+      (MvPolynomial.aeval fun i : S × ℕ => (delta p)^[i.2] (f i.1)).comp
+        (equivMvPolynomial p B S).toAlgHom := by
+    ext s n
+    simp
+  rw [h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
 
 /-- The function attached to a `δ`-map out of the free `δ`-algebra is its restriction to the
 generators `x_{s,0}`. -/

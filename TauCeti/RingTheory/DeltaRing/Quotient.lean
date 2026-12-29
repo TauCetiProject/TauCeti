@@ -35,9 +35,6 @@ for instance in the construction of prismatic envelopes.
 
 * `TauCeti.DeltaRing.forall_delta_mem_span_iff`: an ideal is `δ`-stable once `δ` maps its
   generators into it.
-* `TauCeti.DeltaRing.delta_sub_mem_iff`: for `x - y ∈ I`, `δ (x - y) ∈ I` if and only if
-  `δ x - δ y ∈ I`.
-* `TauCeti.DeltaRing.delta_mul_mem_of_mem`: if `I` contains `p`, `x` and `y`, then `δ (x * y) ∈ I`.
 * `TauCeti.DeltaRing.delta_mem_mul`, `TauCeti.DeltaRing.delta_mem_pow`: products and powers of
   `δ`-stable ideals are `δ`-stable.
 * `TauCeti.DeltaRing.IsDeltaMap.delta_mem_ker`: kernels of `δ`-maps are `δ`-stable.
@@ -105,25 +102,6 @@ theorem forall_delta_mem_span_iff {S : Set A} :
     rw [smul_eq_mul, delta_mul]
     refine add_mem (add_mem (Ideal.mul_mem_left _ _ hx') ?_) (Ideal.mul_mem_left _ _ hx')
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hx p (Nat.pos_of_ne_zero hp))
-
-/-- For `x ≡ y` modulo an ideal `I`, the element `δ (x - y)` lies in `I` if and only if
-`δ x ≡ δ y` modulo `I`. The ideal `I` need not be `δ`-stable. -/
-theorem delta_sub_mem_iff {x y : A} (h : x - y ∈ I) :
-    delta p (x - y) ∈ I ↔ delta p x - delta p y ∈ I := by
-  have hx : delta p x - delta p y = delta p (x - y) + addCorrection p (x - y) y := by
-    rw [sub_eq_iff_eq_add, add_right_comm, ← delta_add, sub_add_cancel]
-  rw [hx, I.add_mem_iff_left (addCorrection_mem_of_mem_left y h)]
-
-/-- If an ideal `I` contains `p`, `x` and `y`, then `δ (x * y) ∈ I`. The ideal `I` need not be
-`δ`-stable. -/
-theorem delta_mul_mem_of_mem (hpI : (p : A) ∈ I) {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
-    delta p (x * y) ∈ I := by
-  rcases eq_or_ne p 0 with hp | hp
-  · rw [delta_eq_zero_of_p_eq_zero hp]
-    exact zero_mem _
-  rw [delta_mul, mul_assoc (p : A)]
-  exact add_mem (add_mem (I.mul_mem_right _ (I.pow_mem_of_mem hx p (Nat.pos_of_ne_zero hp)))
-    (I.mul_mem_right _ (I.pow_mem_of_mem hy p (Nat.pos_of_ne_zero hp)))) (I.mul_mem_right _ hpI)
 
 /-- If `δ` maps the ideals `I` and `J` into themselves, then it maps `I * J` into itself. -/
 theorem delta_mem_mul (hI : ∀ x ∈ I, delta p x ∈ I) (hJ : ∀ x ∈ J, delta p x ∈ J) :

@@ -52,6 +52,9 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 * `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
   `TauCeti.DeltaRing.addCorrection`.
+* `TauCeti.DeltaRing.delta_sub_mem_iff`: for `x - y ∈ I`, `δ (x - y) ∈ I` if and only if
+  `δ x - δ y ∈ I`; `TauCeti.AddPDerivation.map_sub_mem_iff` is the version for additive
+  `p`-derivations.
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
@@ -380,16 +383,21 @@ protected theorem map_neg (x : R) : δ (-x) = -δ x - addCorrection p x (-x) := 
   rw [add_neg_cancel, δ.map_zero] at h
   linear_combination -h
 
-/-- If `δ` maps the ideal `I` into itself, then `δ x - δ y ∈ I` whenever `x - y ∈ I`. -/
-theorem map_sub_map_mem {I : Ideal R} (hI : ∀ x ∈ I, δ x ∈ I) {x y : R} (h : x - y ∈ I) :
-    δ x - δ y ∈ I := by
+/-- For `x ≡ y` modulo an ideal `I`, the element `δ (x - y)` lies in `I` if and only if
+`δ x ≡ δ y` modulo `I`. The ideal `I` need not be `δ`-stable. -/
+theorem map_sub_mem_iff {I : Ideal R} {x y : R} (h : x - y ∈ I) :
+    δ (x - y) ∈ I ↔ δ x - δ y ∈ I := by
   have hx : δ x - δ y = δ (x - y) + addCorrection p (x - y) y := by
     have h' := δ.map_add (x - y) y
     rw [sub_add_cancel] at h'
     rw [h']
     ring
-  rw [hx]
-  exact I.add_mem (hI _ h) (addCorrection_mem_of_mem_left y h)
+  rw [hx, I.add_mem_iff_left (addCorrection_mem_of_mem_left y h)]
+
+/-- If `δ` maps the ideal `I` into itself, then `δ x - δ y ∈ I` whenever `x - y ∈ I`. -/
+theorem map_sub_map_mem {I : Ideal R} (hI : ∀ x ∈ I, δ x ∈ I) {x y : R} (h : x - y ∈ I) :
+    δ x - δ y ∈ I :=
+  (δ.map_sub_mem_iff h).1 (hI _ h)
 
 end AddPDerivation
 
@@ -442,6 +450,12 @@ theorem coe_toAddPDerivation : ⇑(toAddPDerivation p A) = delta p :=
 /-- `δ (-x) = -δ x - addCorrection p x (-x)`. -/
 theorem delta_neg (x : A) : delta p (-x) = -delta p x - addCorrection p x (-x) :=
   (toAddPDerivation p A).map_neg x
+
+/-- For `x ≡ y` modulo an ideal `I`, the element `δ (x - y)` lies in `I` if and only if
+`δ x ≡ δ y` modulo `I`. The ideal `I` need not be `δ`-stable. -/
+theorem delta_sub_mem_iff {I : Ideal A} {x y : A} (h : x - y ∈ I) :
+    delta p (x - y) ∈ I ↔ delta p x - delta p y ∈ I := by
+  simpa only [coe_toAddPDerivation] using (toAddPDerivation p A).map_sub_mem_iff h
 
 /-- `δ (1 + 1) = addCorrection p 1 1`. -/
 theorem delta_one_add_one : delta p (1 + 1 : A) = addCorrection p 1 1 := by

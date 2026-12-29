@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.DeltaRing.FreeAlgebra
 public import TauCeti.RingTheory.DeltaRing.Quotient
+import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.Localization
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
@@ -117,8 +118,12 @@ theorem isUnit_one_sub_delta_divUnit (hdJ : d ∈ Ring.jacobson A)
       (delta p (d ^ p ^ (u + 1) * divUnit p d u)) _ hpJ)
   have h : 1 < p ^ (u + 1) := Nat.one_lt_pow u.succ_ne_zero (by omega)
   rw [← mul_pow_sub_one (Nat.ne_zero_of_lt h) d, mul_assoc]
-  exact TauCeti.Ring.isUnit_one_sub_of_mem_jacobson (delta_mul_mem_of_mem hpJ hdJ
-    (Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hdJ _ (Nat.sub_pos_of_lt h))))
+  refine TauCeti.Ring.isUnit_one_sub_of_mem_jacobson ?_
+  rw [← pow_one (Ring.jacobson A)]
+  refine delta_mem_pow_of_mem_pow_succ hpJ ?_
+  rw [pow_succ, pow_one]
+  exact Ideal.mul_mem_mul hdJ
+    (Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hdJ _ (Nat.sub_pos_of_lt h)))
 
 /-- The elements `λ_u` are units. -/
 theorem isUnit_divUnit (hd : IsDistinguished p d) (hdJ : d ∈ Ring.jacobson A)
@@ -325,8 +330,11 @@ theorem deltaStabilization_span_singleton_smul_sub (hB : IsDeltaMap p (algebraMa
     deltaStabilization p (Ideal.span {d • x - r}) =
       Ideal.span (insert (d • x - r) (Set.range (divRelation p d x r))) := by
   have h := deltaStabilization_span_range_smul_sub hB hd hdJ hpJ (fun _ : Unit => x) fun _ => r
-  rwa [Set.range_const, Set.singleton_union,
-    ← (Equiv.punitProd ℕ).symm.surjective.range_comp] at h
+  have hr : (Set.range fun i : Unit × ℕ => divRelation p d x r i.2) =
+      Set.range (divRelation p d x r) := by
+    ext
+    simp
+  rwa [Set.range_const, Set.singleton_union, hr] at h
 
 /-- If `d x = r`, then `(δᵘ x) ^ p = (-p + d ^ (p ^ (u + 1)) λ_u) δᵘ⁺¹ x + R_u`. -/
 theorem iterate_delta_pow_eq (hB : IsDeltaMap p (algebraMap A B)) (hd : IsDistinguished p d)
@@ -370,10 +378,11 @@ theorem equivMvPolynomial_divRemainder_mem (d r : A) {S : Type*} (s : S) (u : �
     have h2 := hp.out.two_le
     refine Submodule.smul_mem _ _ (add_mem ?_ ?_)
     · refine weightFiltration_mono ?_
-        (FreeDeltaAlgebra.equivMvPolynomial_delta_mem_weightFiltration ih)
+        (FreeDeltaAlgebra.equivMvPolynomial_delta_mem_weightFiltration
+          (fun _ n => (pow_succ' p n).le) ih)
       rw [Nat.mul_sub_one, ← pow_succ']
       omega
-    · refine weightFiltration_mono ?_ (FreeDeltaAlgebra.addCorrection_mem_weightFiltration
+    · refine weightFiltration_mono ?_ (addCorrection_mem_weightFiltration
         (a := p ^ (u + 1)) (Submodule.smul_mem _ _ (X_mem_weightFiltration (s, u + 1))) ih
         (Nat.sub_le _ _))
       have h3 : (p - 1) * p ^ (u + 1) + p ^ (u + 1) = p ^ (u + 1 + 1) := by
@@ -418,46 +427,40 @@ theorem aeval_equivMvPolynomial_divRemainder (hD : IsDeltaMap p (algebraMap A D)
       (FreeDeltaAlgebra.equivMvPolynomial p A S (divRemainder p d (.X s 0)
         (algebraMap A (FreeDeltaAlgebra p A S) r) u)) =
       divRemainder p d (x s) (algebraMap A D r) u := by
-  have h : (MvPolynomial.aeval fun i : S × ℕ => (delta p)^[i.2] (x i.1)).comp
-      (FreeDeltaAlgebra.equivMvPolynomial p A S).toAlgHom =
-        (FreeDeltaAlgebra.lift p A S hD x).val := by
-    ext s n
-    simp
-  have h' := map_divRemainder (FreeDeltaAlgebra.lift p A S hD x).property d (.X s 0)
-    (algebraMap A _ r) u
-  rwa [AlgHom.commutes, FreeDeltaAlgebra.lift_apply_X, Function.iterate_zero_apply, ← h,
-    AlgHom.comp_apply] at h'
+  rw [← FreeDeltaAlgebra.lift_apply_eq_aeval_equivMvPolynomial hD,
+    map_divRemainder (FreeDeltaAlgebra.lift p A S hD x).property, AlgHom.commutes,
+    FreeDeltaAlgebra.lift_apply_X, Function.iterate_zero_apply]
 
 /-- If `d x_s = r_s` for all `s`, then a monomial in the `δⁿ x_s` with a factor `(δⁿ x_s) ^ p` is
 rewritten by the relation of index `n`. -/
-private theorem aeval_monomial_eq (hD : IsDeltaMap p (algebraMap A D)) (hd : IsDistinguished p d)
-    (hdJ : d ∈ Ring.jacobson A) (hpJ : (p : A) ∈ Ring.jacobson A) {x : S → D} {r : S → A}
-    (h : ∀ s, d • x s = algebraMap A D (r s)) (i : S × ℕ) (v : S × ℕ →₀ ℕ) :
-    MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1))
-        (.monomial (Finsupp.single i p + v) (1 : A)) =
+private theorem prod_iterate_delta_single_add (hD : IsDeltaMap p (algebraMap A D))
+    (hd : IsDistinguished p d) (hdJ : d ∈ Ring.jacobson A) (hpJ : (p : A) ∈ Ring.jacobson A)
+    {x : S → D} {r : S → A} (h : ∀ s, d • x s = algebraMap A D (r s)) (i : S × ℕ) (v : S × ℕ →₀ ℕ) :
+    ((Finsupp.single i p + v).prod fun i k => (delta p)^[i.2] (x i.1) ^ k) =
       (-(p : A) + d ^ p ^ (i.2 + 1) * divUnit p d i.2) •
-        MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1))
-          (.monomial (Finsupp.single (i.1, i.2 + 1) 1 + v) (1 : A)) +
+        ((Finsupp.single (i.1, i.2 + 1) 1 + v).prod fun i k => (delta p)^[i.2] (x i.1) ^ k) +
       MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1))
         (FreeDeltaAlgebra.equivMvPolynomial p A S (divRemainder p d (.X i.1 0)
           (algebraMap A (FreeDeltaAlgebra p A S) (r i.1)) i.2) * .monomial v 1) := by
-  rw [map_mul, aeval_equivMvPolynomial_divRemainder hD, MvPolynomial.monomial_single_add,
-    MvPolynomial.monomial_single_add, pow_one, map_mul, map_mul, map_pow, MvPolynomial.aeval_X,
-    MvPolynomial.aeval_X,
-    iterate_delta_pow_eq hD hd hdJ hpJ (h i.1), add_mul, smul_mul_assoc]
+  have hsingle (j : S × ℕ) (n : ℕ) :
+      ((Finsupp.single j n + v).prod fun i k => (delta p)^[i.2] (x i.1) ^ k) =
+        (delta p)^[j.2] (x j.1) ^ n * v.prod fun i k => (delta p)^[i.2] (x i.1) ^ k := by
+    simp [Finsupp.prod_add_index', pow_add]
+  rw [map_mul, aeval_equivMvPolynomial_divRemainder hD, MvPolynomial.aeval_monomial, map_one,
+    one_mul, hsingle, hsingle, pow_one, iterate_delta_pow_eq hD hd hdJ hpJ (h i.1), add_mul,
+    smul_mul_assoc]
 
 /-- Every monomial in the iterates `δ^n (x_s)` is a linear combination of those with exponents
 less than `p`. The proof is by induction on the weight, and for fixed weight on the degree: a factor
 `(δ^n (x_s)) ^ p` is replaced by a multiple of `δ^(n+1) (x_s)`, which has the same weight and
 smaller degree, plus terms of smaller weight. -/
-private theorem aeval_monomial_mem_span (hD : IsDeltaMap p (algebraMap A D))
+private theorem prod_iterate_delta_mem_span_of_mem_jacobson (hD : IsDeltaMap p (algebraMap A D))
     (hd : IsDistinguished p d) (hdJ : d ∈ Ring.jacobson A) (hpJ : (p : A) ∈ Ring.jacobson A)
     {x : S → D} {r : S → A} (h : ∀ s, d • x s = algebraMap A D (r s)) (n : ℕ) :
     ∀ m : S × ℕ →₀ ℕ, Finsupp.weight (fun i : S × ℕ => p ^ i.2) m = n →
-      MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1)) (.monomial m (1 : A)) ∈
-        Submodule.span A ((fun m : S × ℕ →₀ ℕ =>
-          MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (x i.1)) (.monomial m (1 : A))) ''
-            {m | ∀ i, m i < p}) := by
+      (m.prod fun i k => (delta p)^[i.2] (x i.1) ^ k) ∈
+        Submodule.span A ((fun m : S × ℕ →₀ ℕ => m.prod fun i k => (delta p)^[i.2] (x i.1) ^ k) ''
+          {m | ∀ i, m i < p}) := by
   induction n using Nat.strong_induction_on with
   | _ n ihn =>
   intro m
@@ -471,15 +474,17 @@ private theorem aeval_monomial_mem_span (hD : IsDeltaMap p (algebraMap A D))
   obtain ⟨v, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.2 hi)
   rw [map_add, Finsupp.weight_single, smul_eq_mul, ← pow_succ'] at hm
   rw [map_add, Finsupp.degree_single] at hk
-  rw [aeval_monomial_eq hD hd hdJ hpJ h i v]
+  rw [prod_iterate_delta_single_add hD hd hdJ hpJ h i v]
   refine add_mem (Submodule.smul_mem _ _ (ihk _ ?_ _ rfl ?_))
     (MvPolynomial.mem_submodule_of_support
       (N := (Submodule.span A _).comap (MvPolynomial.aeval _).toLinearMap)
-      fun q hq => ihn _ ?_ q rfl)
+      fun q hq => ?_)
   · rw [map_add, Finsupp.degree_single, ← hk]
     exact Nat.add_lt_add_right hp.out.one_lt _
   · rw [map_add, Finsupp.weight_single, one_smul, hm]
-  · refine mem_weightFiltrationLT_iff.mp ?_ q hq
+  · rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial, map_one,
+      one_mul]
+    refine ihn _ (mem_weightFiltrationLT_iff.mp ?_ q hq) q rfl
     have hR := equivMvPolynomial_divRemainder_mem (p := p) d (r i.1) i.1 i.2
     obtain ⟨w, hw⟩ := Nat.exists_eq_add_one_of_ne_zero (pow_ne_zero (i.2 + 1) hp.out.ne_zero)
     rw [hw, weightFiltrationLT_succ] at hR
@@ -500,12 +505,12 @@ private theorem prod_iterate_delta_mem_span_of_isUnit (hD : IsDeltaMap p (algebr
     ((Function.Semiconj.iterate_right (f := algebraMap A D) hD.map_delta n).eq y).symm
   have hm : (m.prod fun i k => (delta p)^[i.2] (x i.1) ^ k) =
       (m.prod fun i k => (delta p)^[i.2] (e * r i.1) ^ k) • 1 := by
-    simp only [← Algebra.algebraMap_eq_smul_one, hx, hδ, Finsupp.prod, map_prod, map_pow]
+    simp only [← Algebra.algebraMap_eq_smul_one, hx, hδ, map_finsuppProd, map_pow]
   rw [hm]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, fun _ => hp.out.pos, by simp⟩)
 
 /-- The localization of `prod_iterate_delta_mem_span` at a maximal ideal `P` of `A`. If `d ∈ P`, use
-`aeval_monomial_mem_span`; otherwise `d` becomes a unit. -/
+`prod_iterate_delta_mem_span_of_mem_jacobson`; otherwise `d` becomes a unit. -/
 private theorem algebraMap_prod_iterate_delta_mem_span (hD : IsDeltaMap p (algebraMap A D))
     (hd : IsDistinguished p d) (P : Ideal A) [P.IsMaximal] (hpP : (p : A) ∈ P)
     (A' : Type*) {D' : Type*} [CommRing A'] [CommRing D'] [Algebra A A'] [Algebra D D']
@@ -539,14 +544,14 @@ private theorem algebraMap_prod_iterate_delta_mem_span (hD : IsDeltaMap p (algeb
   have hδ (n : ℕ) (y : D) :
       algebraMap D D' ((delta p)^[n] y) = (delta p)^[n] (algebraMap D D' y) :=
     (Function.Semiconj.iterate_right (f := algebraMap D D') hD'.map_delta n).eq y
-  simp only [Finsupp.prod, map_prod, map_pow, hδ]
+  simp only [map_finsuppProd, map_pow, hδ]
   by_cases hdP : d ∈ P
   · have := IsLocalization.AtPrime.isLocalRing A' P
     have hJ {a : A} (ha : a ∈ P) : algebraMap A A' a ∈ Ring.jacobson A' := by
       rwa [IsLocalRing.ringJacobson_eq_maximalIdeal,
         IsLocalization.AtPrime.to_map_mem_maximal_iff A' P]
-    simpa [MvPolynomial.aeval_monomial, Finsupp.prod] using
-      aeval_monomial_mem_span hAD (hd.map hA') (hJ hdP) (by simpa using hJ hpP) h' _ m rfl
+    exact prod_iterate_delta_mem_span_of_mem_jacobson hAD (hd.map hA') (hJ hdP)
+      (by simpa using hJ hpP) h' _ m rfl
   · exact prod_iterate_delta_mem_span_of_isUnit hAD
       (IsLocalization.map_units A' (⟨d, hdP⟩ : P.primeCompl)) h' m
 
@@ -580,9 +585,12 @@ theorem adjoin_range_iterate_delta_eq_span (hD : IsDeltaMap p (algebraMap A D))
     rintro _ ⟨Q, rfl⟩
     refine MvPolynomial.mem_submodule_of_support
       (N := (Submodule.span A _).comap (MvPolynomial.aeval _).toLinearMap) fun m _ => ?_
-    simpa [MvPolynomial.aeval_monomial] using prod_iterate_delta_mem_span hD hd hpJ h m
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial, map_one,
+      one_mul]
+    exact prod_iterate_delta_mem_span hD hd hpJ h m
   · rintro _ ⟨m, -, rfl⟩
-    exact Subalgebra.prod_mem _ fun i _ =>
+    rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule]
+    exact SubmonoidClass.finsuppProd_mem _ _ _ fun i _ =>
       pow_mem (Algebra.subset_adjoin (Set.mem_range_self i)) _
 
 end Span
