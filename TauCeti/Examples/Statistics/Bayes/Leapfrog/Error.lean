@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Statistics.Bayes.Leapfrog.Error
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Basic

@@ -259,7 +259,7 @@ omit [MeasurableSpace G] [BorelSpace G]
 /-- A classical operator has a Haar average, which is an equivariant classical operator. -/
 private theorem exists_average
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    [CompactSpace M] [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
       m, (∀ g u, Q (σ g u) = τ g (Q u)) ∧
