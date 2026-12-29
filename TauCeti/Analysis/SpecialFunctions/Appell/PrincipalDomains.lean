@@ -33,7 +33,8 @@ vanishing outside `appellDomain1` vanish there too.
 * `Complex.isOpen_appellDomain1`, `Complex.starConvex_appellDomain1`,
   `Complex.isConnected_appellDomain1`: `appellDomain1` is open, star-shaped about `0` and
   connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`)
-  and under `(x, y) ↦ (x / (x - 1), y / (y - 1))` (`Complex.mem_appellDomain1_div_sub_one`).
+  and under `(x, y) ↦ (x / (x - 1), y / (y - 1))` (`Complex.mem_appellDomain1_div_sub_one`);
+  `Complex.mem_appellDomain1_sub_div_one_sub` is a criterion for `(x / (x - 1), (y - x) / (1 - x))`.
 * `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
   the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
 * `Complex.frequently_notMem_appellDomain1` gives nearby points outside the domain along a
@@ -83,6 +84,15 @@ theorem mem_appellDomain1_div_sub_one {x y : ℂ} (h : (x, y) ∈ appellDomain1)
     (x / (x - 1), y / (y - 1)) ∈ appellDomain1 :=
   mem_appellDomain1.2 ⟨one_sub_div_sub_one_mem_slitPlane (mem_appellDomain1.1 h).1,
     one_sub_div_sub_one_mem_slitPlane (mem_appellDomain1.1 h).2⟩
+
+/-- For `1 - x` and `(1 - y) / (1 - x)` in the slit plane, the map
+`(x, y) ↦ (x / (x - 1), (y - x) / (1 - x))` takes `(x, y)` into `appellDomain1`, since
+`1 - x / (x - 1) = 1 / (1 - x)` and `1 - (y - x) / (1 - x) = (1 - y) / (1 - x)`. -/
+theorem mem_appellDomain1_sub_div_one_sub {x y : ℂ} (hx : 1 - x ∈ slitPlane)
+    (hxy : (1 - y) / (1 - x) ∈ slitPlane) :
+    (x / (x - 1), (y - x) / (1 - x)) ∈ appellDomain1 := by
+  refine mem_appellDomain1.2 ⟨one_sub_div_sub_one_mem_slitPlane hx, ?_⟩
+  rwa [one_sub_div (slitPlane_ne_zero hx), sub_sub_sub_cancel_right]
 
 /-- `appellDomain1` is the square of the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
 theorem appellDomain1_eq_prod :
