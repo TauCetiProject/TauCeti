@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Connected
-public import TauCeti.Topology.Algebra.Group.Covering
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Constructions.Basic
@@ -52,7 +51,7 @@ maps the identity component onto the identity component. This holds if `p` is an
 ## Main results
 
 * `MonoidHom.range_centralComponentHom_le_center`: the image of `π₀(Z⁺)` is central if `H` is
-  connected and the kernel of `p` is totally disconnected.
+  connected.
 * `MonoidHom.ker_liftedComponentGroupMap`: if `q : H' → H` maps the identity component of the lifted
   centralizer onto the identity component, the kernel of the map on component groups is the image of
   the kernel of `q`.
@@ -106,8 +105,9 @@ theorem liftedCentralizer_eq_comap_center
   congrArg (Subgroup.comap p) hψ
 
 /-- The lifted centralizer is closed if `p` is continuous and `L` is Hausdorff. -/
-theorem isClosed_liftedCentralizer [TopologicalSpace H] [TopologicalSpace L] [ContinuousMul L]
-    [T2Space L] (hp : Continuous p) : IsClosed (ψ.liftedCentralizer p : Set H) :=
+theorem isClosed_liftedCentralizer [TopologicalSpace H] [TopologicalSpace L]
+    [SeparatelyContinuousMul L] [T2Space L] (hp : Continuous p) :
+    IsClosed (ψ.liftedCentralizer p : Set H) :=
   (Set.isClosed_centralizer _).preimage hp
 
 variable [TopologicalSpace H] [IsTopologicalGroup H]
@@ -145,19 +145,34 @@ instance normal_range_centralComponentHom : (ψ.centralComponentHom p).range.Nor
   rw [range_centralComponentHom]
   exact Subgroup.Normal.map inferInstance _ (QuotientGroup.mk'_surjective _)
 
-/-- **The image of `π₀(Z⁺)` in `π₀(S_ψ⁺)` is central** if `H` is connected and the kernel of `p` is
-totally disconnected, for instance finite. So an irreducible representation of `π₀(S_ψ⁺)` has a
-central character on `π₀(Z⁺)`. -/
-theorem range_centralComponentHom_le_center [PreconnectedSpace H]
-    [TotallyDisconnectedSpace p.ker] :
+variable {ψ p} in
+/-- If `H` is connected, an element `z` of `Z⁺` and its conjugates in `H` have the same class in
+`π₀(S_ψ⁺)`. -/
+theorem liftedComponentGroup_mk_eq_of_eq_conj [PreconnectedSpace H] {z w : ψ.liftedCentralizer p}
+    (hz : (z : H) ∈ (Subgroup.center L).comap p) (h : H) (hw : (w : H) = h * z * h⁻¹) :
+    (w : ψ.LiftedComponentGroup p) = z := by
+  -- Conjugating `z` is a continuous map from `H` to `S_ψ⁺`, and `π₀(S_ψ⁺)` is totally disconnected.
+  let c (g : H) : ψ.liftedCentralizer p :=
+    ⟨g * z * g⁻¹, ψ.comap_center_le_liftedCentralizer p <|
+      (inferInstance : ((Subgroup.center L).comap p).Normal).conj_mem _ hz g⟩
+  have hc : Continuous c := by fun_prop
+  have hw' : c h = w := Subtype.ext hw.symm
+  have hz' : c 1 = z := Subtype.ext (by simp [c])
+  rw [← hw', ← hz']
+  exact (isPreconnected_range (QuotientGroup.continuous_mk.comp hc)).subsingleton ⟨h, rfl⟩ ⟨1, rfl⟩
+
+/-- **The image of `π₀(Z⁺)` in `π₀(S_ψ⁺)` is central** if `H` is connected. So an irreducible
+representation of `π₀(S_ψ⁺)` has a central character on `π₀(Z⁺)`. -/
+theorem range_centralComponentHom_le_center [PreconnectedSpace H] :
     (ψ.centralComponentHom p).range ≤ Subgroup.center (ψ.LiftedComponentGroup p) := by
   rw [range_centralComponentHom]
   rintro _ ⟨z, hz, rfl⟩
   refine Subgroup.mem_center_iff.mpr fun x ↦ ?_
   induction x using QuotientGroup.induction_on with
   | H x =>
-    have h := Subgroup.mem_center_iff.mp (p.comap_center_le_center hz) x
-    exact congrArg (QuotientGroup.mk' _) (Subtype.ext h)
+    rw [← mul_inv_eq_iff_eq_mul, QuotientGroup.mk'_apply, ← QuotientGroup.mk_mul,
+      ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
+    exact liftedComponentGroup_mk_eq_of_eq_conj hz x (by simp)
 
 end Defs
 
@@ -216,6 +231,28 @@ theorem liftedComponentGroupMap_mk (hq : Continuous q) (h : ψ.liftedCentralizer
     ψ.liftedComponentGroupMap p hq h = (ψ.liftedCentralizerMap p q h : ψ.LiftedComponentGroup p) :=
   (rfl)
 
+/-- The maps of lifted component groups for `q : H' → H` and `r : H'' → H'` compose to the map for
+`q ∘ r`. The source for `q ∘ r` is written with `p ∘ (q ∘ r)` on one side and with `(p ∘ q) ∘ r` on
+the other, which are equal by definition. -/
+theorem liftedComponentGroupMap_comp {H'' : Type*} [Group H''] [TopologicalSpace H'']
+    [IsTopologicalGroup H''] {r : H'' →* H'} (hq : Continuous q) (hr : Continuous r) :
+    ψ.liftedComponentGroupMap p (q := q.comp r) (hq.comp hr) =
+      (ψ.liftedComponentGroupMap p hq).comp (ψ.liftedComponentGroupMap (p.comp q) hr) := by
+  ext x
+  simp only [comp_apply, QuotientGroup.mk'_apply]
+  rfl
+
+/-- The map of lifted component groups for `q : H' → H` sends the image in `π₀(S_ψ⁺)` of a class in
+`π₀(Z⁺)` to the image of its class under `q`. -/
+theorem liftedComponentGroupMap_centralComponentHom_mk (hq : Continuous q)
+    (z : (Subgroup.center L).comap (p.comp q)) :
+    ψ.liftedComponentGroupMap p hq (ψ.centralComponentHom (p.comp q) z) =
+      ψ.centralComponentHom p
+        ((⟨q z, z.property⟩ : (Subgroup.center L).comap p) :
+          _ ⧸ Subgroup.connectedComponentOfOne ((Subgroup.center L).comap p)) := by
+  simp only [centralComponentHom_mk, liftedComponentGroupMap_mk]
+  exact congrArg _ (Subtype.ext (by simp))
+
 theorem liftedComponentGroupMap_surjective (hq : Continuous q) (hs : Function.Surjective q) :
     Function.Surjective (ψ.liftedComponentGroupMap p hq) :=
   QuotientGroup.map_surjective_of_surjective _ _ _
@@ -264,6 +301,37 @@ theorem coe_liftedCentralizerConj_apply (h : H)
     (liftedCentralizerConj p h hψ z : H) = h * z * h⁻¹ := by
   simp [liftedCentralizerConj]
 
+/-- Conjugation by an element `c` of the lifted centralizer of `ψ` is an inner automorphism of the
+lifted centralizer. -/
+theorem liftedCentralizerConj_self (c : ψ.liftedCentralizer p)
+    (hψ : (MulAut.conj (p c)).toMonoidHom.comp ψ = ψ) :
+    liftedCentralizerConj p (c : H) hψ = TauCeti.ContinuousAut.conj c := by
+  ext z
+  simp
+
+/-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted centralizers. -/
+theorem liftedCentralizerConj_trans (h h' : H)
+    (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ')
+    (hψ' : (MulAut.conj (p h')).toMonoidHom.comp ψ' = ψ'') :
+    (liftedCentralizerConj p h hψ).trans (liftedCentralizerConj p h' hψ') =
+      liftedCentralizerConj p (h' * h) (by rw [← hψ', ← hψ]; ext; simp [mul_assoc]) := by
+  ext z
+  simp [mul_assoc]
+
+/-- The inverse of conjugation by `h` is conjugation by `h⁻¹` on lifted centralizers. -/
+theorem liftedCentralizerConj_symm (h : H) (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
+    (liftedCentralizerConj p h hψ).symm =
+      liftedCentralizerConj p h⁻¹ (by rw [← hψ]; ext; simp [mul_assoc]) :=
+  ContinuousMulEquiv.ext fun z ↦ (liftedCentralizerConj p h hψ).injective <| by
+    ext
+    simp [mul_assoc]
+
+@[simp]
+theorem coe_liftedCentralizerConj_symm_apply (h : H)
+    (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') (z : ψ'.liftedCentralizer p) :
+    ((liftedCentralizerConj p h hψ).symm z : H) = h⁻¹ * z * h := by
+  simp [liftedCentralizerConj_symm]
+
 /-- If `ψ'` is the conjugate of `ψ` by `p h`, conjugation by `h` as an isomorphism of lifted
 component groups. So `π₀(S_ψ⁺)` depends, up to isomorphism, only on the conjugacy class of `ψ`. -/
 def liftedComponentGroupConj (h : H) (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
@@ -278,6 +346,13 @@ theorem liftedComponentGroupConj_mk (h : H) (hψ : (MulAut.conj (p h)).toMonoidH
       (liftedCentralizerConj p h hψ z : ψ'.LiftedComponentGroup p) :=
   (rfl)
 
+@[simp]
+theorem liftedComponentGroupConj_symm_mk (h : H)
+    (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') (z : ψ'.liftedCentralizer p) :
+    (liftedComponentGroupConj p h hψ).symm z =
+      ((liftedCentralizerConj p h hψ).symm z : ψ.LiftedComponentGroup p) := by
+  rw [MulEquiv.symm_apply_eq, liftedComponentGroupConj_mk, ContinuousMulEquiv.apply_symm_apply]
+
 /-- The inverse of conjugation by `h` is conjugation by `h⁻¹` on lifted component groups. -/
 theorem liftedComponentGroupConj_symm (h : H)
     (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
@@ -285,9 +360,7 @@ theorem liftedComponentGroupConj_symm (h : H)
       liftedComponentGroupConj p h⁻¹ (by rw [← hψ]; ext; simp [mul_assoc]) := by
   ext z
   induction z using QuotientGroup.induction_on with
-  | H z =>
-    rw [MulEquiv.symm_apply_eq, liftedComponentGroupConj_mk, liftedComponentGroupConj_mk]
-    exact congrArg _ (Subtype.ext (by simp [mul_assoc]))
+  | H z => simp [liftedCentralizerConj_symm]
 
 /-- Conjugation by an element of the lifted centralizer of `ψ` is an inner automorphism of the
 lifted component group. -/
@@ -297,9 +370,8 @@ theorem liftedComponentGroupConj_self (c : ψ.liftedCentralizer p)
   ext z
   induction z using QuotientGroup.induction_on with
   | H z =>
-    rw [liftedComponentGroupConj_mk, MulAut.conj_apply, ← QuotientGroup.mk_mul,
-      ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
-    exact congrArg _ (Subtype.ext (by simp))
+    rw [liftedComponentGroupConj_mk, liftedCentralizerConj_self, TauCeti.ContinuousAut.conj_apply,
+      MulAut.conj_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
 
 /-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted component groups. -/
 theorem liftedComponentGroupConj_trans (h h' : H)
@@ -309,14 +381,23 @@ theorem liftedComponentGroupConj_trans (h h' : H)
       liftedComponentGroupConj p (h' * h) (by rw [← hψ', ← hψ]; ext; simp [mul_assoc]) := by
   ext z
   induction z using QuotientGroup.induction_on with
-  | H z =>
-    simp only [MulEquiv.trans_apply, liftedComponentGroupConj_mk]
-    exact congrArg _ (Subtype.ext (by simp [mul_assoc]))
+  | H z => simp [← liftedCentralizerConj_trans p h h' hψ hψ']
+
+/-- The maps of lifted component groups for a continuous homomorphism `q : H' → H` are compatible
+with conjugation by `h` on the source and by `q h` on the target. -/
+theorem liftedComponentGroupMap_conj [TopologicalSpace H'] [IsTopologicalGroup H'] {q : H' →* H}
+    (hq : Continuous q) (h : H') (hψ : (MulAut.conj (p.comp q h)).toMonoidHom.comp ψ = ψ')
+    (x : ψ.LiftedComponentGroup (p.comp q)) :
+    ψ'.liftedComponentGroupMap p hq (liftedComponentGroupConj (p.comp q) h hψ x) =
+      liftedComponentGroupConj p (q h) hψ (ψ.liftedComponentGroupMap p hq x) := by
+  induction x using QuotientGroup.induction_on with
+  | H x =>
+    simp only [liftedComponentGroupConj_mk, liftedComponentGroupMap_mk]
+    exact congrArg _ (Subtype.ext (by simp))
 
 /-- Conjugation is compatible with the homomorphisms from `π₀(Z⁺)`: conjugation by `h` on `π₀(S_ψ⁺)`
-is the identity on `π₀(Z⁺)` if `H` is connected and the kernel of `p` is totally disconnected. -/
-theorem liftedComponentGroupConj_centralComponentHom [PreconnectedSpace H]
-    [TotallyDisconnectedSpace p.ker] (h : H)
+is the identity on `π₀(Z⁺)` if `H` is connected. -/
+theorem liftedComponentGroupConj_centralComponentHom [PreconnectedSpace H] (h : H)
     (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ')
     (z : (Subgroup.center L).comap p ⧸
       Subgroup.connectedComponentOfOne ((Subgroup.center L).comap p)) :
@@ -324,8 +405,7 @@ theorem liftedComponentGroupConj_centralComponentHom [PreconnectedSpace H]
   induction z using QuotientGroup.induction_on with
   | H z =>
     simp only [centralComponentHom_mk, liftedComponentGroupConj_mk]
-    refine congrArg _ (Subtype.ext ?_)
-    simp [Subgroup.mem_center_iff.mp (p.comap_center_le_center z.property) h]
+    exact liftedComponentGroup_mk_eq_of_eq_conj z.property h (by simp)
 
 end Conjugation
 
@@ -410,6 +490,20 @@ theorem liftedComponentGroupToEnhancementGroup_mk (hp : p.range ≤ π.ker) (hc 
     ψ.liftedComponentGroupToEnhancementGroup hp hc h =
       (ψ.liftedCentralizerToCentralizer hp h : ψ.EnhancementGroup π) :=
   (rfl)
+
+/-- The homomorphisms to the enhancement group are compatible with the map of lifted component
+groups for a continuous homomorphism `q : H' → H`. -/
+@[simp]
+theorem liftedComponentGroupToEnhancementGroup_liftedComponentGroupMap [TopologicalSpace H']
+    [IsTopologicalGroup H'] {q : H' →* H} (hp : p.range ≤ π.ker) (hc : Continuous p)
+    (hq : Continuous q) (x : ψ.LiftedComponentGroup (p.comp q)) :
+    ψ.liftedComponentGroupToEnhancementGroup hp hc (ψ.liftedComponentGroupMap p hq x) =
+      ψ.liftedComponentGroupToEnhancementGroup (p := p.comp q)
+        ((range_comp p q).trans_le ((Subgroup.map_le_range p _).trans hp)) (hc.comp hq) x := by
+  induction x using QuotientGroup.induction_on with
+  | H x =>
+    simp only [liftedComponentGroupMap_mk, liftedComponentGroupToEnhancementGroup_mk]
+    exact congrArg _ (Subtype.ext (by simp))
 
 /-- The homomorphism to the enhancement group is compatible with conjugation. -/
 theorem liftedComponentGroupToEnhancementGroup_conj {ψ' : D →* L} (hp : p.range ≤ π.ker)

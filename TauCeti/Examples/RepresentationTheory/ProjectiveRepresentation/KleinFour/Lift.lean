@@ -185,8 +185,9 @@ private theorem slJ_mul_slI_mul_inv (i : k) (hi : i * i = -1) :
   simp only [SpecialLinearGroup.coe_mul]
   simp [slI, slJ, hi]
 
-/-- **The embedding of `Q₈` in `SL₂(k)`** for a square root `i` of `-1` in `k`: `aʲ ↦ Iʲ` and
-`x aʲ ↦ J Iʲ`, with `I = diag(i, -i)` and `J = iB`. -/
+/-- **The homomorphism `Q₈ →* SL₂(k)`** for a square root `i` of `-1` in `k`: `aʲ ↦ Iʲ` and
+`x aʲ ↦ J Iʲ`, with `I = diag(i, -i)` and `J = iB`. It is injective when `2 ≠ 0` in `k`
+(`quaternionLiftSL_injective`). -/
 def quaternionLiftSL (i : k) (hi : i * i = -1) : QuaternionGroup 2 →* SL(2, k) :=
   quaternionHom (slJ_sq i hi) (slJ_mul_slI_mul_inv i hi)
 
@@ -194,6 +195,11 @@ def quaternionLiftSL (i : k) (hi : i * i = -1) : QuaternionGroup 2 →* SL(2, k)
 the composite of `quaternionLiftSL` with the inclusion of `SL₂(k)`. -/
 noncomputable def quaternionLift (i : k) (hi : i * i = -1) : QuaternionGroup 2 →* GL (Fin 2) k :=
   Matrix.SpecialLinearGroup.toGL.comp (quaternionLiftSL i hi)
+
+/-- `quaternionLift` and `quaternionLiftSL` have the same matrices as values. -/
+theorem coe_quaternionLift (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
+    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k) = quaternionLiftSL i hi g := by
+  rw [quaternionLift, MonoidHom.comp_apply, SpecialLinearGroup.coe_GL_coe_matrix]
 
 /-- `quaternionLiftSL` sends `a` to `I = diag(i, -i)`. -/
 theorem coe_quaternionLiftSL_a_one (i : k) (hi : i * i = -1) :
@@ -210,19 +216,19 @@ theorem coe_quaternionLiftSL_xa_zero (i : k) (hi : i * i = -1) :
 
 /-- `quaternionLift` sends `a` to `I = diag(i, -i)`. -/
 theorem coe_quaternionLift_a_one (i : k) (hi : i * i = -1) :
-    (quaternionLift i hi (.a 1) : Matrix (Fin 2) (Fin 2) k) = !![i, 0; 0, -i] :=
-  coe_quaternionLiftSL_a_one i hi
+    (quaternionLift i hi (.a 1) : Matrix (Fin 2) (Fin 2) k) = !![i, 0; 0, -i] := by
+  rw [coe_quaternionLift, coe_quaternionLiftSL_a_one]
 
 /-- `quaternionLift` sends `x` to `J = iB`. -/
 theorem coe_quaternionLift_xa_zero (i : k) (hi : i * i = -1) :
-    (quaternionLift i hi (.xa 0) : Matrix (Fin 2) (Fin 2) k) = !![0, i; i, 0] :=
-  coe_quaternionLiftSL_xa_zero i hi
+    (quaternionLift i hi (.xa 0) : Matrix (Fin 2) (Fin 2) k) = !![0, i; i, 0] := by
+  rw [coe_quaternionLift, coe_quaternionLiftSL_xa_zero]
 
 /-- `quaternionLift` takes values in `SL₂(k)`. -/
 @[simp]
 theorem det_quaternionLift (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
-    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k).det = 1 :=
-  Matrix.SpecialLinearGroup.det_coe _
+    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k).det = 1 := by
+  rw [coe_quaternionLift, SpecialLinearGroup.det_coe]
 
 /-- **Check: the pullback of `q` to `Q₈` lifts to `GL₂(k)`.** For a square root `i` of `-1` in
 `k`, `quaternionLift i hi` lifts `q ∘ π`; its values lie in `SL₂(k)` by `det_quaternionLift`. -/
@@ -240,8 +246,9 @@ theorem mk_comp_quaternionLift (i : k) (hi : i * i = -1) :
 
 /-- The image of `quaternionLiftSL i hi x` in `PGL₂(k)` is `q (π x)`. -/
 theorem toPGL_quaternionLiftSL (i : k) (hi : i * i = -1) (x : QuaternionGroup 2) :
-    SpecialLinearGroup.toPGL (quaternionLiftSL i hi x) = q (quaternionProj x) :=
-  DFunLike.congr_fun (mk_comp_quaternionLift i hi) x
+    SpecialLinearGroup.toPGL (quaternionLiftSL i hi x) = q (quaternionProj x) := by
+  rw [← MonoidHom.comp_apply q, ← mk_comp_quaternionLift i hi, quaternionLift,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply]
 
 /-- Every `quaternionLift i hi g` is a scalar multiple of `M (π g)`. -/
 theorem exists_quaternionLift_eq_smul (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
@@ -272,19 +279,17 @@ theorem quaternionLiftSL_injective [NeZero (2 : k)] (i : k) (hi : i * i = -1) :
     exact two_ne_zero (α := k) (by linear_combination -h00)
   · rw [pow_succ 2 1, pow_one, pow_mul, slI_sq, neg_one_sq]
 
-/-- The image of `h ∈ SL₂(k)` in `PGL₂(k)` commutes with `q g` exactly when `h` commutes with `M g`
+/-- The image of `x ∈ GL₂(k)` in `PGL₂(k)` commutes with `q g` exactly when `x` commutes with `M g`
 up to a scalar. -/
-theorem commute_toPGL_q_iff (h : SL(2, k)) (g : Q) :
-    Commute (SpecialLinearGroup.toPGL h) (q g) ↔
-      ∃ u : kˣ, (u : k) • ((h : Matrix (Fin 2) (Fin 2) k) * M k g) = M k g * h := by
-  obtain ⟨x, hx⟩ := ProjGenLinGroup.mk_surjective (q (k := k) g)
-  obtain ⟨c, hc⟩ := (mk_eq_q_iff x g).1 hx
-  rw [← hx, commute_iff_eq, MonoidHom.comp_apply, ← map_mul, ← map_mul,
-    ProjGenLinGroup.mk_eq_mk_iff]
+theorem commute_mk_q_iff (x : GL (Fin 2) k) (g : Q) :
+    Commute (ProjGenLinGroup.mk x) (q g) ↔
+      ∃ u : kˣ, (u : k) • ((x : Matrix (Fin 2) (Fin 2) k) * M k g) = M k g * x := by
+  obtain ⟨y, hy⟩ := ProjGenLinGroup.mk_surjective (q (k := k) g)
+  obtain ⟨c, hc⟩ := (mk_eq_q_iff y g).1 hy
+  rw [← hy, commute_iff_eq, ← map_mul, ← map_mul, ProjGenLinGroup.mk_eq_mk_iff]
   refine exists_congr fun u ↦ ?_
   rw [Units.ext_iff, GeneralLinearGroup.coe_mul_scalar, Units.val_mul, Units.val_mul, hc,
-    SpecialLinearGroup.coe_GL_coe_matrix, Matrix.mul_smul, Matrix.smul_mul, smul_comm,
-    c.isUnit.smul_left_cancel]
+    Matrix.mul_smul, Matrix.smul_mul, smul_comm, c.isUnit.smul_left_cancel]
 
 /-- An element of `SL₂(k)` whose image in `PGL₂(k)` commutes with the Klein-four subgroup is one of
 `±1`, `±I`, `±J` and `±JI`, written here without a choice of a square root of `-1`. -/
@@ -294,8 +299,9 @@ private theorem coe_eq_of_commute [NeZero (2 : k)] {h : SL(2, k)}
       (∃ x : k, x * x = -1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![x, 0; 0, -x]) ∨
       (∃ y : k, y * y = -1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![0, y; y, 0]) ∨
       ∃ y : k, y * y = 1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![0, y; -y, 0] := by
-  obtain ⟨u, hu⟩ := (commute_toPGL_q_iff h a).1 (hh a)
-  obtain ⟨v, hv⟩ := (commute_toPGL_q_iff h b).1 (hh b)
+  simp only [MonoidHom.comp_apply, commute_mk_q_iff, SpecialLinearGroup.coe_GL_coe_matrix] at hh
+  obtain ⟨u, hu⟩ := hh a
+  obtain ⟨v, hv⟩ := hh b
   have hdet := h.det_coe
   obtain ⟨x, y, z, w, hm⟩ : ∃ x y z w : k, (h : Matrix (Fin 2) (Fin 2) k) = !![x, y; z, w] :=
     ⟨_, _, _, _, eta_fin_two _⟩
@@ -339,9 +345,9 @@ theorem mem_range_quaternionLiftSL_iff [NeZero (2 : k)] (i : k) (hi : i * i = -1
     exact (Commute.all _ _).map q
   · intro hh
     have hI : slI i hi ∈ (quaternionLiftSL i hi).range :=
-      ⟨.a 1, by ext : 1; rw [coe_quaternionLiftSL_a_one]; rfl⟩
+      ⟨.a 1, by ext : 1; rw [coe_quaternionLiftSL_a_one, coe_slI]⟩
     have hJ : slJ i hi ∈ (quaternionLiftSL i hi).range :=
-      ⟨.xa 0, by ext : 1; rw [coe_quaternionLiftSL_xa_zero]; rfl⟩
+      ⟨.xa 0, by ext : 1; rw [coe_quaternionLiftSL_xa_zero, coe_slJ]⟩
     -- The range contains `-1 = I²`.
     have hmem {t : SL(2, k)} (ht : t ∈ (quaternionLiftSL i hi).range) (h' : h = t ∨ h = -t) :
         h ∈ (quaternionLiftSL i hi).range := by
@@ -350,29 +356,14 @@ theorem mem_range_quaternionLiftSL_iff [NeZero (2 : k)] (i : k) (hi : i * i = -1
       · rw [← neg_one_mul, ← slI_sq i hi]
         exact mul_mem (pow_mem hI 2) ht
     rcases coe_eq_of_commute hh with ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩
-    · refine hmem (one_mem _) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
-      all_goals
-        rintro rfl
-        ext r s
-        rw [hm]
-        fin_cases r <;> fin_cases s <;> simp
-    · refine hmem hI ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
-      all_goals
-        rintro rfl
-        ext r s
-        rw [hm]
-        fin_cases r <;> fin_cases s <;> simp [coe_slI]
-    · refine hmem hJ ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
-      all_goals
-        rintro rfl
-        ext r s
-        rw [hm]
-        fin_cases r <;> fin_cases s <;> simp [coe_slJ]
-    · refine hmem (mul_mem hJ hI) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
-      all_goals
-        rintro rfl
-        ext r s
-        rw [hm]
-        fin_cases r <;> fin_cases s <;> simp [coe_slI, coe_slJ, hi]
+    on_goal 1 => refine hmem (one_mem _) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
+    on_goal 3 => refine hmem hI ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
+    on_goal 5 => refine hmem hJ ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
+    on_goal 7 => refine hmem (mul_mem hJ hI) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
+    all_goals
+      rintro rfl
+      ext r s
+      rw [hm]
+      fin_cases r <;> fin_cases s <;> simp [coe_slI, coe_slJ, hi]
 
 end TauCeti.Examples.KleinFour

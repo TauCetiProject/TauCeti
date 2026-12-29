@@ -9,7 +9,8 @@ public import TauCeti.Examples.RepresentationTheory.ProjectiveRepresentation.Kle
 public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
+import TauCeti.Topology.Algebra.Group.Covering
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
 /-!
@@ -69,7 +70,8 @@ theorem ker_cover : (cover W).ker = Subgroup.center SL(2, ℂ) := by
 
 theorem range_cover : (cover W).range = (MonoidHom.snd PGL(Fin 2, ℂ) W).ker := by
   have hs : Function.Surjective (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℂ)) :=
-    ProjectiveSpecialLinearGroup.isoPSLOfAlgClosedOfNonempty.symm.surjective
+    fun x ↦ ⟨ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed x, by
+      rw [← ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed_symm_apply, MulEquiv.symm_apply_apply]⟩
   ext ⟨x, w⟩
   constructor
   · rintro ⟨h, hh⟩
@@ -77,7 +79,8 @@ theorem range_cover : (cover W).range = (MonoidHom.snd PGL(Fin 2, ℂ) W).ker :=
   · rintro (rfl : w = 1)
     obtain ⟨h, rfl⟩ := hs x
     induction h using QuotientGroup.induction_on with
-    | H h => exact ⟨h, rfl⟩
+    | H h =>
+      exact ⟨h, by rw [cover_apply, ProjectiveSpecialLinearGroup.toPGL_mk, MonoidHom.comp_apply]⟩
 
 variable {ψ : D →* PGL(Fin 2, ℂ) × W}
 
@@ -193,6 +196,19 @@ def enhancementGroupEquiv (hψ : ((MonoidHom.fst _ W).comp ψ).range = (q (k := 
     ((congrArg _ ker_quaternionProj).trans
       (map_center_quaternionEquivLiftedComponentGroup hψ))).symm.trans <|
   QuotientGroup.quotientKerEquivOfSurjective _ quaternionProj_surjective
+
+/-- The isomorphism `enhancementGroupEquiv` is induced by the projection of the quaternion group
+onto the Klein-four group, under the isomorphism `quaternionEquivLiftedComponentGroup`. -/
+@[simp]
+theorem enhancementGroupEquiv_quaternionEquivLiftedComponentGroup
+    (hψ : ((MonoidHom.fst _ W).comp ψ).range = (q (k := ℂ)).range) (x : QuaternionGroup 2) :
+    enhancementGroupEquiv hψ (ψ.liftedComponentGroupToEnhancementGroup range_cover.le
+      continuous_cover (quaternionEquivLiftedComponentGroup hψ x)) = quaternionProj x := by
+  rw [← liftedComponentGroupQuotientEquiv_mk ψ range_cover continuous_cover
+    (map_connectedComponentOfOne_liftedCentralizer hψ), enhancementGroupEquiv,
+    MulEquiv.trans_apply, MulEquiv.symm_apply_apply, MulEquiv.trans_apply,
+    (MulEquiv.symm_apply_eq _).2 (QuotientGroup.congr_mk _ _ _ _ x).symm]
+  exact QuotientGroup.kerLift_mk _ x
 
 /-- **Check: a parameter with Klein-four image in `PGL₂(ℂ)` has enhancement group `C₂ × C₂`.** -/
 theorem isKleinFour_enhancementGroup
