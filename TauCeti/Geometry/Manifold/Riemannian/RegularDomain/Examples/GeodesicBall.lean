@@ -48,7 +48,7 @@ in the `IsCompact` namespace supplies a single radius.
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Graduate Texts in Mathematics 176,
-  Springer, 2018, Chapter 6, Lemma 6.16 and Theorem 6.17.
+  Springer, 2018, Chapter 6, Problem 6-5 and Theorem 6.17.
 * G. P. Paternain, M. Salo, G. Uhlmann, *Geometric Inverse Problems, with Emphasis on Two
   Dimensions*, Cambridge University Press (2023), Example 3.1.4.
 * Related formalizations: <https://github.com/frenzymath/lean-eval-submissions> and

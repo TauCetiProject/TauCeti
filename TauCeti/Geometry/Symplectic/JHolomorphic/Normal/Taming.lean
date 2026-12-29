@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Taming forms for the normal linearization along a pseudoholomorphic curve
@@ -211,11 +212,7 @@ theorem eventually_forall_div_two_mul_norm_sq_le_apply_normalDilation
         gcongr
         exact (hΩ p hp).trans (le_abs_self M)
       _ = |M| * δ * ‖u‖ ^ 2 := by ring
-  have hMδ : |M| * δ ≤ c / 2 := by
-    rw [show |M| * δ = c / 2 * (|M| / (|M| + 1)) by
-      simp only [δ]; field_simp]
-    exact mul_le_of_le_one_right (by positivity)
-      ((div_le_one (by positivity)).2 (by linarith))
+  have hMδ : |M| * δ ≤ c / 2 := mul_le_half_of_le_div (abs_nonneg M) hc.le le_rfl
   have hsplit : Ω p u (normalDilation J a p u) = Ω p u (normalLinearization J p u) -
       Ω p u ((normalLinearization J p - normalDilation J a p) u) := by
     rw [sub_apply, map_sub]; ring

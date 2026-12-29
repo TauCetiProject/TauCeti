@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
@@ -45,6 +46,7 @@ dyadic annuli and compares their contributions with a geometric series.
 * `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
   `s` of natural numbers `k > m`.
+* `Nat.tsum_ite_lt_inv_sq_le_two_div` — `∑_{k > m} k⁻² ≤ 2 / (m + 1)` in `ℝ≥0∞`.
 * `TauCeti.summable_mul_rpow_of_count_growth` — weighted reciprocal powers are summable
   when sublevel counts grow at a smaller exponent.
 * `TauCeti.summable_natCast_rpow_neg_of_ncard_fiber_le` — `∑ N(i) ^ (-σ)` converges for
@@ -53,6 +55,8 @@ dyadic annuli and compares their contributions with a geometric series.
   an `RCLike` field for an integer exponent `n > 1`.
 * `TauCeti.not_summable_norm_zpow_neg_add_mul` — along a nonvanishing arithmetic progression
   `w + v n` in `ℂ`, the norms of the inverse `k`-th powers are not summable for `k < 2`.
+* `TauCeti.not_summable_one_div_add_add_two_sq` — the double series `∑_{a, b ≥ 0} (a + b + 2)⁻²`
+  over `ℕ × ℕ` diverges; it is the comparison series for lattice sums of weight two.
 * `TauCeti.tsum_Ioi_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has tails `∑_{m > n}` bounded by a multiple of `(n + 1 + n₀) ^ e`.
 -/
@@ -116,6 +120,22 @@ theorem sum_inv_sq_le_two_div_of_forall_lt {α : Type*} [Field α] [LinearOrder 
   (Finset.sum_le_sum_of_subset_of_nonneg
     (fun k hk ↦ Finset.mem_Ioo.2 ⟨hs k hk, Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)⟩)
     fun _ _ _ ↦ by positivity).trans (sum_Ioo_inv_sq_le m (s.sup id + 1))
+
+open scoped ENNReal in
+/-- **The tail of `∑ k⁻²` in `ℝ≥0∞`.** `∑_{k > m} 1 / k ^ 2 ≤ 2 / (m + 1)`, with the real
+bound `2 / (m + 1)` embedded by `ENNReal.ofReal`. -/
+theorem _root_.Nat.tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
+    ∑' k : ℕ, (if m < k then ((k : ℝ≥0∞) ^ 2)⁻¹ else 0) ≤ ENNReal.ofReal (2 / (m + 1)) := by
+  refine ENNReal.tsum_le_of_sum_range_le fun n ↦ ?_
+  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
+  have hterm : ∀ k ∈ (Finset.range n).filter (m < ·),
+      ((k : ℝ≥0∞) ^ 2)⁻¹ = ENNReal.ofReal (((k : ℝ) ^ 2)⁻¹) := fun k hk ↦ by
+    have hk : (0 : ℝ) < k := by exact_mod_cast (Finset.mem_filter.1 hk).2.trans_le' (Nat.zero_le m)
+    rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow hk.le,
+      ENNReal.ofReal_natCast]
+  rw [Finset.sum_congr rfl hterm, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  exact ENNReal.ofReal_le_ofReal
+    (sum_inv_sq_le_two_div_of_forall_lt fun k hk ↦ (Finset.mem_filter.1 hk).2)
 
 open Filter Topology
 
@@ -279,6 +299,27 @@ theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} (hE 
     exact Subtype.ext (by simp only at h; omega)
   · have := m.property.out
     exact le_of_eq (congrArg b (by omega))
+
+/-- `∑_{a,b ≥ 0} (a + b + 2)^{−2}` diverges. Adapted from B. Braams,
+`lean-DLMF`, `DLMF/Theta/PowerSeries.lean`. -/
+theorem not_summable_one_div_add_add_two_sq :
+    ¬ Summable fun p : ℕ × ℕ ↦ (1 : ℝ) / ((p.1 : ℝ) + p.2 + 2) ^ 2 := by
+  intro h
+  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
+  refine .of_nonneg_of_le (fun _ ↦ by positivity) (fun a ↦ ?_) (h.prod.mul_left 4)
+  -- the terms with `b ≤ a` contribute at least `(a + 1) / (2 (a + 1))²`
+  have hsum := (h.prod_factor a).card_add_one_nsmul_le_tsum
+    (s := Finset.range a) (j := a) (by simp) (fun b hb ↦ by
+      have := (Finset.mem_range.mp hb).le
+      gcongr) (fun _ _ _ ↦ by positivity)
+  rw [Finset.card_range, nsmul_eq_mul] at hsum
+  calc (1 : ℝ) / ((a + 1 : ℕ) : ℝ) = 4 * (((a + 1 : ℕ) : ℝ) * (1 / (2 * (a + 1)) ^ 2)) := by
+        push_cast
+        field_simp
+        norm_num
+    _ ≤ _ := by
+      rw [show 2 * ((a : ℝ) + 1) = a + a + 2 by ring]
+      exact mul_le_mul_of_nonneg_left hsum (by norm_num)
 
 end TauCeti
 

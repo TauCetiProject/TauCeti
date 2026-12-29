@@ -28,6 +28,8 @@ field of a place of `F' / k'` is a `k'`-algebra, and the `k`-algebra structure n
 * `TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree`: `deg P' = deg P · f(P' ∣ P)`.
 * `TauCeti.Place.degree_restrict_le`: hence `deg P ≤ deg P'`, the form consumed when a
   finiteness statement about places of `F` is transported to `F'`.
+* `TauCeti.Place.relativeDegree_eq_one_of_degree_eq_one`: a place of degree one has relative
+  degree one.
 * `TauCeti.Place.relativeDegree_eq_one_of_isSepClosed`: a separable extension of a separably closed
   residue field has relative degree `1`.
 
@@ -64,6 +66,11 @@ theorem degree_eq_degree_restrict_mul_relativeDegree :
     P'.degree = (P'.restrict k F).degree * relativeDegree k F P' := by
   rw [degree_eq_finrank, degree_eq_finrank, relativeDegree_def,
     Module.finrank_mul_finrank k (P'.restrict k F).ResidueField P'.ResidueField]
+
+variable {P'} in
+/-- A place of degree one has relative degree one over the place below it. -/
+theorem relativeDegree_eq_one_of_degree_eq_one (h : P'.degree = 1) : relativeDegree k F P' = 1 :=
+  Nat.eq_one_of_mul_eq_one_left ((degree_eq_degree_restrict_mul_relativeDegree k F P').symm.trans h)
 
 /-- A separable extension of a separably closed residue field has relative degree `1`. -/
 @[simp]

@@ -22,7 +22,8 @@ the weight `w S k` (`TauCeti.configurationCount_nsmul_eq`).
 Indeed, let `l` be a configuration in the class `k • [S]` and let `A'` be the class of its
 components other than `S`, so that `A' = (k - l S) • [S]`. Since `f A' ≥ 0`, the multiplicity
 `l S` is at least `k`; since `A'` has nonnegative area, it is at most `k`. So `A' = 0` has area
-zero, and there are no other components.
+zero, and there are no other components. The last two steps only use the area and that `l S ≥ k`
+(`TauCeti.eq_single_of_mem_compatibleConfigurations_nsmul`).
 
 ## References
 
@@ -37,6 +38,33 @@ namespace TauCeti
 variable {ι H R : Type*} [AddCommMonoid H] {r : ι → ι → Prop} {cls : ι → H} {s : Set ι}
   {ω : H →+ ℝ} {f : H →+ ℤ} {S : ι}
 
+/-- **A component that exhausts the area is the only one.** If the candidates have positive area
+and a configuration in the class `k • cls S` contains the candidate `S` with multiplicity at least
+`k`, then it is `S` with multiplicity `k`. -/
+theorem eq_single_of_mem_compatibleConfigurations_nsmul (hpos : ∀ c ∈ s, 0 < ω (cls c))
+    (hS : S ∈ s) {k : ℕ} {l : ι →₀ ℕ}
+    (hl : l ∈ compatibleConfigurations r cls s (k • cls S)) (hk : k ≤ l S) :
+    l = Finsupp.single S k := by
+  have hle := mul_area_le_of_mem_compatibleConfigurations (fun c hc ↦ (hpos c hc).le) hl S
+  rw [map_nsmul, nsmul_eq_mul] at hle
+  rw [mem_compatibleConfigurations] at hl
+  have hlS : l S = k := le_antisymm
+    (Nat.cast_le.1 (le_of_mul_le_mul_right hle (hpos S hS))) hk
+  -- The components of `l` other than `S` form a configuration, in a class of area zero.
+  have hsub : (l.erase S).support ⊆ l.support := by
+    classical
+    exact Finsupp.support_erase.trans_subset (Finset.erase_subset _ _)
+  have hl' : l.erase S ∈ compatibleConfigurations r cls s
+      (Finsupp.linearCombination ℕ cls (l.erase S)) :=
+    mem_compatibleConfigurations.2 ⟨fun c hc ↦ hl.1 (hsub hc), hl.2.1.mono (mod_cast hsub), rfl⟩
+  have harea : ω (Finsupp.linearCombination ℕ cls (l.erase S)) = 0 := by
+    have h := congrArg ω hl.2.2
+    rw [← Finsupp.single_add_erase S l, map_add, Finsupp.linearCombination_single, hlS] at h
+    simpa using h
+  have hzero : l.erase S = 0 :=
+    eq_zero_of_mem_compatibleConfigurations_of_area_nonpos hpos hl' harea.le
+  rw [← Finsupp.single_add_erase S l, hzero, hlS, add_zero]
+
 /-- **Configurations in the multiples of a rigid class.** Suppose that the candidates have positive
 area and that an additive functional `f` is negative on the class of the candidate `S` and
 nonnegative on that of every other candidate. Then the only configuration in the class
@@ -44,40 +72,23 @@ nonnegative on that of every other candidate. Then the only configuration in the
 theorem compatibleConfigurations_nsmul_eq_singleton (hpos : ∀ c ∈ s, 0 < ω (cls c)) (hS : S ∈ s)
     (hfS : f (cls S) < 0) (hf : ∀ c ∈ s, c ≠ S → 0 ≤ f (cls c)) (k : ℕ) :
     compatibleConfigurations r cls s (k • cls S) = {Finsupp.single S k} := by
-  have hsupp : (↑(Finsupp.single S k).support : Set ι) ⊆ {S} :=
-    mod_cast Finsupp.support_single_subset
-  refine Set.eq_singleton_iff_unique_mem.2 ⟨mem_compatibleConfigurations.2
-    ⟨hsupp.trans (Set.singleton_subset_iff.2 hS), (Set.pairwise_singleton S r).mono hsupp,
-      by simp⟩, fun l hl ↦ ?_⟩
+  refine Set.eq_singleton_iff_unique_mem.2 ⟨single_mem_compatibleConfigurations_nsmul hS k,
+    fun l hl ↦ eq_single_of_mem_compatibleConfigurations_nsmul hpos hS hl ?_⟩
   rw [mem_compatibleConfigurations] at hl
-  -- The components of `l` other than `S` form a configuration, in the class `A'`.
-  set A' := Finsupp.linearCombination ℕ cls (l.erase S) with hA'
-  have hsub : (l.erase S).support ⊆ l.support := by
-    classical
-    exact Finsupp.support_erase.trans_subset (Finset.erase_subset _ _)
-  have hl' : l.erase S ∈ compatibleConfigurations r cls s A' :=
-    mem_compatibleConfigurations.2 ⟨fun c hc ↦ hl.1 (hsub hc), hl.2.1.mono (mod_cast hsub), rfl⟩
-  have hsum : l S • cls S + A' = k • cls S := by
-    rw [← hl.2.2, hA', ← Finsupp.linearCombination_single, ← map_add, Finsupp.single_add_erase]
-  have hf' : 0 ≤ f A' := by
-    rw [hA', Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  -- The components of `l` other than `S` have nonnegative value under `f`.
+  have hf' : 0 ≤ f (Finsupp.linearCombination ℕ cls (l.erase S)) := by
+    rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
     refine Finset.sum_nonneg fun c hc ↦ ?_
     rw [map_nsmul]
-    have hcs : c ∈ s := (mem_compatibleConfigurations.1 hl').1 hc
-    exact nsmul_nonneg (hf c hcs fun h ↦ by simp [h] at hc) _
-  have hω' := area_nonneg_of_mem_compatibleConfigurations (fun c hc ↦ (hpos c hc).le) hl'
-  have hfsum : l S * f (cls S) + f A' = k * f (cls S) := by
-    simpa using congrArg f hsum
-  have hωsum : l S * ω (cls S) + ω A' = k * ω (cls S) := by
-    simpa using congrArg ω hsum
-  have hle : (l S : ℝ) ≤ k := le_of_mul_le_mul_right (by linarith) (hpos S hS)
-  have hge : (k : ℤ) ≤ l S := (mul_le_mul_right_of_neg hfS).1 (by linarith)
-  have hlS : l S = k := le_antisymm (mod_cast hle) (mod_cast hge)
-  have hzero : l.erase S = 0 :=
-    eq_zero_of_mem_compatibleConfigurations_of_area_nonpos hpos hl' <| by
-      rw [hlS] at hωsum
-      linarith
-  rw [← Finsupp.single_add_erase S l, hzero, hlS, add_zero]
+    have hcS : c ≠ S := fun h ↦ by simp [h] at hc
+    exact nsmul_nonneg (hf c (hl.1 (Finsupp.mem_support_iff.2 <| by
+      simpa [hcS] using Finsupp.mem_support_iff.1 hc)) hcS) _
+  have hsum : l S * f (cls S) + f (Finsupp.linearCombination ℕ cls (l.erase S)) =
+      k * f (cls S) := by
+    have h := congrArg f hl.2.2
+    rw [← Finsupp.single_add_erase S l, map_add, Finsupp.linearCombination_single] at h
+    simpa using h
+  exact_mod_cast (mul_le_mul_right_of_neg hfS).1 (by linarith : l S * f (cls S) ≤ k * f (cls S))
 
 /-- **The count in the multiples of a rigid class.** Under the hypotheses of
 `TauCeti.compatibleConfigurations_nsmul_eq_singleton`, the weighted count in the class `k • cls S`

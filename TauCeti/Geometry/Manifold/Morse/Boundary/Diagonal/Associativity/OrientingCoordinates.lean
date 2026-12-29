@@ -60,8 +60,8 @@ two such functions order the tree slice alike
 (`IsMorseSmaleTree.eventually_lt_iff_lt_of_mvfderiv_pos`). Linear forms read in charts flattening
 the tree slice give the coordinates.
 
-The signs of the broken trees at the ends of the tree slice are not compared with these coordinates
-here.
+The signs of the broken trees at the ends of the tree slice are compared with these coordinates in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.CrossingTime`.
 
 ## Main definitions
 
@@ -72,6 +72,9 @@ here.
   `morseTreeFixedLengthSign_eq_of_map_eq`), and reversed by reversing any one of the four
   orientations (`morseTreeFixedLengthSign_neg_root`, `morseTreeFixedLengthSign_neg_firstLeaf`,
   `morseTreeFixedLengthSign_neg_secondLeaf`, `morseTreeFixedLengthSign_neg_thirdLeaf`).
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.IsIncreasingAlongOrientation`: functions
+  `G z`, one for each tree `z`, with positive derivatives at `z` along the positive vectors of the
+  tree slice.
 
 ## Main results
 
@@ -89,6 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   slice are those on which this derivative is positive.
 * `IsMorseSmaleTree.exists_isOrientingCoordinates`: the orientations of a one-dimensional tree slice
   orient it by local coordinates, across trees of length zero.
+* `IsMorseSmaleTree.eventually_mul_lt_iff_and_of_mvfderiv_pos`: the order of the tree slice near a
+  tree of nonzero length read off a function `κ`, up to a sign.
 
 ## References
 
@@ -514,10 +519,41 @@ theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsMorseSmaleTree hX₀ hX₁ h
   exact hs.eventually_lt_iff_lt_of_mvfderiv_pos_prod one_ne_zero hQ hL hzQ ⟨hz, ht⟩ hG hG' hτ hGv
     hG'v
 
+/-- **Signed orders on the tree slice.** Let `z` be a tree of nonzero length from `p` to `q`, `r`
+and `s`, with `ind p = ind q + ind r + ind s`, and `v` a vector of the kernel of the comparison map
+at `z`, tangent to the tree slice, along which `G'` and `ε G` have positive derivatives, `ε = ±1`.
+If near `z` the function `κ` orders the tree slice as `G` does, then near `z`, `ε κ` orders it as
+`G'` does, on both sides of `z`. -/
+theorem eventually_mul_lt_iff_and_of_mvfderiv_pos (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s))) {z : ℝ × M}
+    (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (ht : z.1 ≠ 0) {G G' κ : ℝ × M → ℝ}
+    (hG : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) G z)
+    (hG' : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) G' z)
+    {v : ℝ × ({i // φp.weight i < 0} → ℝ)}
+    (hv : v ∈ LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs z).toLinearMap)
+    {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+    (hGv : 0 < (ε : ℝ) * (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G z).comp
+      ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) v)
+    (hG'v : 0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G' z).comp
+      ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) v)
+    (hκ : ∀ᶠ w in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] z,
+      (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
+    ∀ᶠ w in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] z,
+      ((ε : ℝ) * κ z < ε * κ w ↔ G' z < G' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ G' w < G' z) := by
+  obtain ⟨Q, L, hzQ, hQ, hs, hL⟩ := h.exists_isSliceChart_line hf₀ hk hz ht
+  have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq hφr hφs h hf₀ hz ht hv
+  rw [mvfderiv_comp_prodMap_apply] at hGv hG'v
+  rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (setOf_fst_ne_zero_mem_nhds ht))]
+    at hκ ⊢
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos_prod one_ne_zero hQ hL hzQ ⟨hz, ht⟩ hG hG' hτ
+    hε hGv hG'v hκ
+
 omit hφp hφq hφr hφs in
 /-- Where the comparison map is onto, its kernel line has a basis positive for the orientation of
 the tree slice. -/
-private theorem exists_basis_orientation_eq
+theorem exists_basis_orientation_eq_morseTreeSliceOrientation
     (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
     (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
     (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
@@ -559,7 +595,7 @@ private theorem exists_orientingCoordinate_of_fst_ne_zero
   obtain ⟨Q, L, hxQ, hQ, hs, hL⟩ := h.exists_isSliceChart_line hf₀ hk hx ht
   have hC₀ := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hx
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the tree slice.
-  obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC₀
+  obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation o₀ o₁ o₂ o₃ hk hC₀
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq hφr hφs h hf₀ hx ht (b₀ 0).property
   have hτ0 := prodMk_unstableFrame_ne_zero_of_mem hφp hf₀
     (((hX₀.mem_morseTreeSlice hX₁ hX₂ hX₃ hY hY').1 hx).elim (·.2.1) (·.2.1))
@@ -687,7 +723,7 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
     fun x y hy z hz hyz ↦ Subtype.ext (hi x ⟨hy, y.property⟩ ⟨hz, z.property⟩ hyz),
     fun x y z hz ↦ ?_⟩, hG0, fun x z hz ↦ ⟨hd x z hz, fun b hb ↦ hp x z ⟨hz, z.property⟩ _ b hb⟩⟩
   have hC := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ z.property
-  obtain ⟨b, hb⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC
+  obtain ⟨b, hb⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation o₀ o₁ o₂ o₃ hk hC
   have hx := hp x z ⟨hz.1, z.property⟩ hC b hb
   have hy := hp y z ⟨hz.2, z.property⟩ hC b hb
   by_cases ht : (z : ℝ × M).1 = 0
@@ -707,6 +743,106 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
       (eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hφr hφs h hf₀ hk z.property ht
         ((hd x z hz.1).mdifferentiableAt one_ne_zero) ((hd y z hz.2).mdifferentiableAt one_ne_zero)
         (b 0).property hx hy)
+
+/-! ### Functions increasing along the orientation -/
+
+/-- Functions `G z` on `ℝ × M`, one for each tree `z` of the one-dimensional tree slice from `p` to
+`q`, `r` and `s`, are *increasing along its orientation* given by `o₀`, `o₁`, `o₂` and `o₃`
+(`TauCeti.IsAdaptedPseudoGradient.morseTreeSliceOrientation`) when each `G z` is differentiable at
+`z`, with a positive derivative there, on the direction of the length and the unstable frame, along
+every positively oriented vector of the kernel of the comparison map. The orienting coordinates of
+`IsMorseSmaleTree.exists_isOrientingCoordinates` are such functions
+(`IsMorseSmaleTree.isIncreasingAlongOrientation_of_forall_mem`). -/
+def IsIncreasingAlongOrientation (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
+    (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
+    (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
+    (o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
+    (G : ℝ × M → ℝ × M → ℝ) : Prop :=
+  ∀ z (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s),
+    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) (G z) z ∧
+      ∀ b : Basis (Fin 1) ℝ
+          (LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs z).toLinearMap),
+        b.orientation = hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+          hk z (surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hz) →
+        0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (G z) z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) (b 0)
+
+section IsIncreasingAlongOrientation
+
+variable {hφp hφq hφr hφs} {h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY'}
+  {hf₀ : IsMorse 𝓘(ℝ, E) f₀}
+  {o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p))}
+  {o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q))}
+  {o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r))}
+  {o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s))}
+  {hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+    (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s))}
+  {G : ℝ × M → ℝ × M → ℝ}
+
+/-- Functions are increasing along the orientation of the tree slice when they are differentiable
+at each tree `z`, with a positive derivative there along the positive vectors of the kernel of the
+comparison map. -/
+theorem isIncreasingAlongOrientation_iff :
+    h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G ↔
+      ∀ z (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s),
+        MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) (G z) z ∧
+          ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
+              (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs z).toLinearMap),
+            b.orientation = hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+              hk z (surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hz) →
+            0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (G z) z).comp
+              ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) (b 0) :=
+  Iff.rfl
+
+/-- Functions increasing along the orientation of the tree slice are differentiable at their base
+points. -/
+theorem IsIncreasingAlongOrientation.mdifferentiableAt
+    (hG : h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G) {z : ℝ × M}
+    (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
+    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) (G z) z :=
+  (hG z hz).1
+
+/-- A function increasing along the orientation of the tree slice has a positive derivative along
+the positive vectors of the kernel of the comparison map. -/
+theorem IsIncreasingAlongOrientation.mvfderiv_pos
+    (hG : h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G) {z : ℝ × M}
+    (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)
+    (b : Basis (Fin 1) ℝ
+      (LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs z).toLinearMap))
+    (hb : b.orientation =
+      hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk z
+        (surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hz)) :
+    0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (G z) z).comp
+      ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) (b 0) :=
+  (hG z hz).2 b hb
+
+/-- **Orienting coordinates increase along the orientation.** Let coordinates `g x`, one for each
+tree `x` of the tree slice from `p` to `q`, `r` and `s`, be `C¹` on sets `U x ∋ x`, with positive
+derivatives there along the positive vectors, as those of
+`IsMorseSmaleTree.exists_isOrientingCoordinates` are. Then any functions `G z`, for trees `z`, equal
+to the coordinate `g z` at `z`, are increasing along the orientation of the tree slice. -/
+theorem isIncreasingAlongOrientation_of_forall_mem
+    {U : ↥(hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) →
+      Set ↥(hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)}
+    {g : ↥(hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) → ℝ × M → ℝ} (hU : ∀ x, x ∈ U x)
+    (hg : ∀ x, ∀ z ∈ U x, ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) 1 (g x) z ∧
+      ∀ b : Basis (Fin 1) ℝ (LinearMap.ker
+          (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs z).toLinearMap),
+        b.orientation = hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+          hk z (surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ z.property) →
+        0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (g x) z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp (z : ℝ × M).2)) (b 0))
+    (hG : ∀ z (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s), G z = g ⟨z, hz⟩) :
+    h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G := fun z hz ↦ by
+  obtain ⟨hd, hpos⟩ := hg ⟨z, hz⟩ ⟨z, hz⟩ (hU _)
+  rw [hG z hz]
+  exact ⟨hd.mdifferentiableAt one_ne_zero, hpos⟩
+
+end IsIncreasingAlongOrientation
 
 end IsMorseSmaleTree
 

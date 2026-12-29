@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.FrameIndex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
 
 /-!
 # The index of a pair of pants in a symplectic manifold in terms of capped ends
@@ -89,7 +90,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   {σ : SmoothTwoForm I M}
 
-/-! ### Trivialized families at the inputs and at the output -/
+/-! ### Trivialized families at the output -/
 
 section Loop
 
@@ -99,18 +100,6 @@ variable {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
 variable (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) γ ρ)
   (hΦ : Continuous fun p : 𝕀 × TangentSpace I (γ 0) ↦ (⟨γ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
   (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
-
-/-- At an input, the propagator of `S` has the index of `Φ` in the frame. -/
-private theorem conleyZehnderIndex_propagatorPath_of_input (hSc : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
-    (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) :
-    (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
-      frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
-  rw [frameConleyZehnderIndex_def]
-  refine (imInnerSymplecticForm F).conleyZehnderIndex_congr _ _ _ fun t ↦ ?_
-  ext v
-  rw [framePath_apply, ← hS t v, ContinuousLinearEquiv.symm_apply_apply, propagatorPath_apply]
 
 /-- At the output, where the positive end chart runs backwards along the loop, the propagator of `S`
 has minus the index of `Φ` in the frame. -/
@@ -211,10 +200,10 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
   rw [Int.cast_sub, Int.cast_natCast,
     hχ.two_mul_chern_add_grading_add_sub_eq hσ hc hcap hΦ hΦσ hΦ₀ hΦ₁ κ₀ κ₁ κ, hind,
     Puncture.sum_univ,
-    conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      (hSi .zero (by decide)),
-    conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      (hSi .one (by decide)),
+    conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex (hχ.isSymplecticFrame _) (hΦ _)
+      (hΦσ _) _ (hSω _) (hSi .zero (by decide)),
+    conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex (hχ.isSymplecticFrame _) (hΦ _)
+      (hΦσ _) _ (hSω _) (hSi .one (by decide)),
     conleyZehnderIndex_propagatorPath_of_output (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
       hSo (hΦ₀ _)]
   ring

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.Idempotents.Combination
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -79,9 +80,11 @@ algebra map `R → (ι → A)` of the product algebra.
   simultaneous values.
 * `AlgHom.exists_apply_eq_comp_of_entries`: an algebra map `(ι → T) →ₐ[T] (κ → T)` whose matrix
   entries are all `0` or `1` is induced by a map `κ → ι`.
-* `AlgHom.exists_eq_comp_piEvalAlgHom`: an algebra homomorphism from a finite product of algebras
-  into a domain factors through one of the projections.
-* `RingHom.exists_comp_evalRingHom_eq`: the same for homomorphisms of semirings.
+* `AlgHom.exists_eq_comp_piEvalAlgHom_of_mul_eq_zero`, `AlgHom.exists_eq_comp_piEvalAlgHom`: an
+  algebra homomorphism from a finite product of algebras into an algebra without nontrivial
+  idempotents, for example a domain, factors through one of the projections.
+* `RingHom.exists_comp_evalRingHom_eq`: the version for homomorphisms of semirings into a nontrivial
+  semiring without zero divisors.
 * `AlgHom.sigmaEquivPi`: maps from a finite product into a nontrivial semiring without zero divisors
   are precisely maps from one factor, precomposed with its projection.
 * `AlgHom.finsum_apply_pi`: `∑_{φ : ∏ Aᵢ → B} φ x = ∑ᵢ ∑_{σ : Aᵢ → B} σ (xᵢ)`.
@@ -92,6 +95,9 @@ algebra map `R → (ι → A)` of the product algebra.
   characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `AlgHom.piConvolution` convolves two algebra maps out of `G → B`. For composable points of
+  the action groupoid, this operation gives their composition.
+* `AlgHom.piConvolution_assoc` states associativity when `G` is a finite semigroup.
 * `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
@@ -214,13 +220,16 @@ theorem exists_apply_eq_comp_of_entries {T ι κ : Type*} [CommSemiring T] [Nont
   simp [h0]
 
 
-/-- **An algebra homomorphism from a finite product into a domain factors through a projection.**
-For a finite family of `R`-algebras `A i` and an `R`-algebra `B` without zero divisors, every
-`φ : (Π i, A i) →ₐ[R] B` is `ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. This
-generalises Mathlib's `AlgHom.eq_piEvalAlgHom`, the case `A i = B = R`. -/
-theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
-    {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*} [Semiring B]
-    [Algebra R B] [NoZeroDivisors B] [Nontrivial B] (φ : (Π i, A i) →ₐ[R] B) :
+/-- **An algebra homomorphism from a finite product into an algebra without nontrivial idempotents
+factors through a projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial
+`R`-algebra in which `1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B`
+this means that `0` and `1` are its only idempotents. Then every `φ : (Π i, A i) →ₐ[R] B` is
+`ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. -/
+theorem exists_eq_comp_piEvalAlgHom_of_mul_eq_zero {R ι : Type*} [CommSemiring R]
+    [_root_.Finite ι] {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*}
+    [Semiring B] [Algebra R B] [Nontrivial B]
+    (hB : ∀ a b : B, a * b = 0 → a + b = 1 → a = 0 ∨ b = 0)
+    (φ : (Π i, A i) →ₐ[R] B) :
     ∃ i, ∃ ψ : A i →ₐ[R] B, φ = ψ.comp (Pi.evalAlgHom R A i) := by
   classical
   have := Fintype.ofFinite ι
@@ -230,16 +239,23 @@ theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Fini
   obtain ⟨i, hi⟩ : ∃ i, φ (Pi.single i 1) ≠ 0 := by
     by_contra! h
     simp_all
-  have h2 : ∀ j ≠ i, φ (Pi.single j 1) = 0 := by
-    refine fun j hj ↦ (eq_zero_or_eq_zero_of_mul_eq_zero ?_).resolve_left hi
-    rw [← map_mul]
-    convert map_zero φ
+  have hadd : φ (Pi.single i 1) + φ (Function.update 1 i 0) = 1 := by
+    rw [← map_add, ← map_one φ]
+    congr 1
     ext k
-    by_cases hk : k = i
-    · subst hk
-      simp [hj]
-    · simp [hk]
-  have h3 : φ (Pi.single i 1) = 1 := by rwa [Fintype.sum_eq_single i h2] at h1
+    obtain rfl | hk := eq_or_ne k i <;> simp [*]
+  have h0 : φ (Function.update 1 i 0) = 0 := (hB _ _ (by
+    rw [← map_mul, ← map_zero φ]
+    congr 1
+    ext k
+    obtain rfl | hk := eq_or_ne k i <;> simp [*]) hadd).resolve_left hi
+  have h3 : φ (Pi.single i 1) = 1 := by rwa [h0, add_zero] at hadd
+  have h2 : ∀ j ≠ i, φ (Pi.single j 1) = 0 := by
+    intro j hj
+    rw [← mul_zero (φ (Pi.single j 1)), ← h0, ← map_mul]
+    congr 1
+    ext k
+    obtain rfl | hk := eq_or_ne k i <;> simp [hj.symm, *]
   -- `φ` only sees the `i`-th coordinate: the other summands of `x` are killed by `Pi.single j 1`.
   have h4 (x : Π i, A i) : φ x = φ (Pi.single i (x i)) := by
     conv_lhs => rw [← Finset.univ_sum_single x, map_sum]
@@ -253,6 +269,16 @@ theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Fini
       map_add' a b := by rw [Pi.single_add, map_add]
       commutes' r := by rw [← Pi.algebraMap_apply ι A r i, ← h4, AlgHom.commutes] },
     AlgHom.ext h4⟩
+
+/-- **An algebra homomorphism from a finite product into a domain factors through a projection.**
+For a finite family of `R`-algebras `A i` and an `R`-algebra `B` without zero divisors, every
+`φ : (Π i, A i) →ₐ[R] B` is `ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. This
+generalises Mathlib's `AlgHom.eq_piEvalAlgHom`, the case `A i = B = R`. -/
+theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
+    {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*} [Semiring B]
+    [Algebra R B] [NoZeroDivisors B] [Nontrivial B] (φ : (Π i, A i) →ₐ[R] B) :
+    ∃ i, ∃ ψ : A i →ₐ[R] B, φ = ψ.comp (Pi.evalAlgHom R A i) :=
+  exists_eq_comp_piEvalAlgHom_of_mul_eq_zero (fun _ _ h _ ↦ eq_zero_or_eq_zero_of_mul_eq_zero h) φ
 
 /-- Maps from a finite product into a nontrivial domain are precisely maps from one factor,
 precomposed with the corresponding projection. This includes the empty product, which has no
@@ -451,3 +477,91 @@ theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → 
 end FunLeft
 
 end TauCeti
+
+namespace AlgHom
+
+variable {k B R G : Type*} [CommSemiring k] [CommSemiring B] [CommSemiring R] [Algebra k B]
+  [Algebra k R] [Fintype G] [DecidableEq G] (u v : (G → B) →ₐ[k] R)
+
+section Mul
+
+variable [Mul G]
+
+/-- Convolution of two algebra maps on functions on a finite type with multiplication.
+For each `h`, evaluate `u` on the right translate by `h`. The idempotents of `v` select the
+resulting coordinates. The two maps need not agree on the constants. -/
+noncomputable def piConvolution : (G → B) →ₐ[k] R :=
+  let he := (CompleteOrthogonalIdempotents.single fun _ : G ↦ B).map v.toRingHom
+  ((he.linearCombinationAlgHom (R := R)).restrictScalars k).comp
+    (AlgHom.pi fun h ↦ u.comp (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h)))
+
+/-- Expand convolution in the coordinate idempotents of the two maps. -/
+theorem piConvolution_apply (φ : G → B) :
+    piConvolution u v φ =
+      ∑ g : G, ∑ h : G, u (Pi.single g (φ (g * h))) * v (Pi.single h 1) := by
+  let F : G → R := fun h ↦ u (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h) φ)
+  have he : (AlgHom.pi fun h ↦ u.comp
+      (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h))) φ = F := by
+    funext h
+    rw [AlgHom.pi_apply, AlgHom.comp_apply]
+  simp only [piConvolution, comp_apply, he, restrictScalars_apply,
+    CompleteOrthogonalIdempotents.linearCombinationAlgHom_apply, Function.comp_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_eq_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun h _ ↦ ?_
+  rw [← Finset.sum_mul, ← map_sum]
+  have e := Finset.univ_sum_single (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h) φ)
+  simp only [TauCeti.AlgHom.funLeft_apply] at e
+  rw [e]
+
+@[simp]
+theorem piConvolution_const (b : B) :
+    piConvolution u v (Function.const G b) = u (Function.const G b) := by
+  simp only [piConvolution_apply, Function.const_apply]
+  simp only [← Finset.mul_sum, ← map_sum, ← Finset.sum_mul]
+  have e := Finset.univ_sum_single (1 : G → B)
+  simp only [Pi.one_apply] at e
+  rw [e, map_one, mul_one]
+  exact congrArg u (Finset.univ_sum_single (Function.const G b))
+
+end Mul
+
+variable [Semigroup G]
+
+/-- Convolution of algebra maps on functions on a finite semigroup is associative. -/
+theorem piConvolution_assoc (t : (G → B) →ₐ[k] R) :
+    piConvolution (piConvolution u v) t = piConvolution u (piConvolution v t) := by
+  refine AlgHom.ext fun φ ↦ ?_
+  simp only [piConvolution_apply]
+  -- Both sides are the sum over all triples `(a, b, c)`, labelled by `φ (a * b * c)`.
+  trans ∑ a : G, ∑ b : G, ∑ c : G,
+    u (Pi.single a (φ (a * b * c))) * v (Pi.single b 1) * t (Pi.single c 1)
+  · simp only [Finset.sum_mul]
+    rw [Finset.sum_comm]
+    trans ∑ c : G, ∑ a : G, ∑ b : G,
+      u (Pi.single a (φ (a * b * c))) * v (Pi.single b 1) * t (Pi.single c 1)
+    · refine Finset.sum_congr rfl fun c _ ↦ ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun a _ ↦ ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b _ ↦ ?_
+      simp only [← Finset.sum_mul, ← map_sum]
+      have collapse := congrArg (AddMonoidHom.single (fun _ : G ↦ B) a)
+        (Fintype.sum_pi_single (a * b) (fun g ↦ φ (g * c)))
+      simp only [map_sum, AddMonoidHom.single_apply] at collapse
+      rw [collapse]
+    · rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
+  · refine Finset.sum_congr rfl fun a _ ↦ ?_
+    simp only [Finset.mul_sum]
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [Finset.sum_eq_single (b * c)]
+    · rw [Pi.single_eq_same, _root_.mul_assoc a b c, _root_.mul_assoc]
+    · intro g _ hg
+      simp [hg.symm]
+    · simp
+
+end AlgHom

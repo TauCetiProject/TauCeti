@@ -58,6 +58,10 @@ the chart is `x ↦ x - a`.
   `pr_ker (φ.symm y - a) = pr_ker y`.
 * `HasStrictFDerivAt.generalizedInverse_apply_lyapunovSchmidtChart_symm`: the generalized inverse
   attached to `C` and `Q` sends `f (φ.symm y) - f a` to the component of `y` in `C`.
+* `HasStrictFDerivAt.lyapunovSchmidtChart_sub_sub_mem`,
+  `HasStrictFDerivAt.lyapunovSchmidtChart_mem_ker_iff`: the chart moves `x - a` along `C`, and if
+  `f x - f a` lies in the range of `T`, it sends `x` into the kernel of `T` exactly when
+  `f x = f a`.
 * `HasStrictFDerivAt.hasStrictFDerivAt_lyapunovSchmidtChart`,
   `HasStrictFDerivAt.hasStrictFDerivAt_lyapunovSchmidtChart_symm`,
   `HasStrictFDerivAt.hasStrictFDerivAt_comp_lyapunovSchmidtChart_symm`: the chart and its inverse
@@ -149,6 +153,21 @@ theorem projectionL_ker_lyapunovSchmidtMap (f : E → F) (a : E) (hT : T.HasGene
     T.ker.projectionL C hC (lyapunovSchmidtMap f a hT hC hQ x) =
       T.ker.projectionL C hC (x - a) :=
   apply_lyapunovSchmidtMap_of_le_ker f a hT hC hQ (Submodule.ker_projectionL hC).ge x
+
+/-- The Lyapunov–Schmidt map moves `x - a` along the complement `C` of the kernel of `T`. -/
+theorem lyapunovSchmidtMap_sub_sub_mem (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
+    (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) (x : E) :
+    lyapunovSchmidtMap f a hT hC hQ x - (x - a) ∈ C := by
+  rw [← Submodule.projectionL_apply_eq_zero_iff hC, map_sub,
+    projectionL_ker_lyapunovSchmidtMap, sub_self]
+
+/-- If `f x - f a` lies in the range of `T`, then the Lyapunov–Schmidt map sends `x` into the
+kernel of `T` exactly when `f x = f a`. -/
+theorem lyapunovSchmidtMap_mem_ker_iff (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
+    (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) {x : E} (hx : f x - f a ∈ T.range) :
+    lyapunovSchmidtMap f a hT hC hQ x ∈ T.ker ↔ f x = f a := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, apply_lyapunovSchmidtMap,
+    (Submodule.projectionL_eq_self_iff hQ.symm _).2 hx, sub_eq_zero]
 
 /-- The Lyapunov–Schmidt map sends `a` to `0`. -/
 @[simp]
@@ -252,6 +271,20 @@ theorem mem_lyapunovSchmidtChart_source : a ∈ (hf.lyapunovSchmidtChart hT hC h
 /-- The Lyapunov–Schmidt chart sends `a` to `0`. -/
 theorem lyapunovSchmidtChart_self : hf.lyapunovSchmidtChart hT hC hQ a = 0 := by
   rw [coe_lyapunovSchmidtChart, lyapunovSchmidtMap_self]
+
+/-- The Lyapunov–Schmidt chart moves `x - a` along the complement `C` of the kernel of `T`. -/
+theorem lyapunovSchmidtChart_sub_sub_mem (x : E) :
+    hf.lyapunovSchmidtChart hT hC hQ x - (x - a) ∈ C := by
+  rw [coe_lyapunovSchmidtChart]
+  exact lyapunovSchmidtMap_sub_sub_mem f a hT hC hQ x
+
+/-- **The chart straightens the fibre.** If `f x - f a` lies in the range of `T`, then the
+Lyapunov–Schmidt chart sends `x` into the kernel of `T` exactly when `f x = f a`. So, when `f` takes
+its values in `f a + range T`, the chart carries the fibre `f⁻¹ (f a)` into the kernel of `T`. -/
+theorem lyapunovSchmidtChart_mem_ker_iff {x : E} (hx : f x - f a ∈ T.range) :
+    hf.lyapunovSchmidtChart hT hC hQ x ∈ T.ker ↔ f x = f a := by
+  rw [coe_lyapunovSchmidtChart]
+  exact lyapunovSchmidtMap_mem_ker_iff f a hT hC hQ hx
 
 /-- `0` lies in the target of the Lyapunov–Schmidt chart. -/
 theorem zero_mem_lyapunovSchmidtChart_target :

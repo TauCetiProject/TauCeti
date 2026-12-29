@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.Noncollapsing.Basic
-public import TauCeti.Geometry.RicciFlow.ShrinkingCylinder
+public import TauCeti.Geometry.RicciFlow.ShrinkingCylinder.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Prod.BallVolume
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 

@@ -19,9 +19,9 @@ Let `K` be a Markov kernel on a countable state space `S` with measurable single
 `mark (ω k) (ω (k + 1))`. Self-loops `ω (k + 1) = ω k` are steps too. Given a measure `π` on `S`
 and weights `p : C → ℝ≥0∞`, the *reversed output condition* `IsReversedOutput π K mark p` says that
 for every class `c` and state `x` the flow `∑_y [mark y x = c] π {y} K y {x}` into `x` through steps
-of class `c` is `p c * π {x}`. The constant `p c` does not depend on `x`. Read backwards in time
-from `x`, the stationary chain then takes a step of class `c` with probability `p c`, whatever
-`x` is.
+of class `c` is `p c * π {x}`. The constant `p c` does not depend on `x`. If `π` is invariant for
+`K`, the stationary chain, read backwards in time from `x`, then takes a step of class `c` with
+probability `p c`, for every `x` with `0 < π {x} < ∞`.
 
 This is the uniformized form of Kelly's condition (3.10) for quasi-reversibility. The output
 theorem below is the discrete-time core of the output theorems for queues and networks: the
@@ -71,9 +71,10 @@ namespace TauCeti.Probability
 variable {S C : Type*} [MeasurableSpace S]
 
 /-- The **reversed output condition**: for every class `c` and every state `x`, the flow
-`∑_y [mark y x = c] π {y} K y {x}` into `x` through steps of class `c` is `p c * π {x}`. In the
-chain read backwards from `x`, the next step has class `c` with probability `p c`, whatever `x`
-is. -/
+`∑_y [mark y x = c] π {y} K y {x}` into `x` through steps of class `c` is `p c * π {x}`. When `S`
+is countable with measurable singletons, `K` is a Markov kernel and `π` is invariant for `K`, this
+says that in the stationary chain read backwards from `x` the next step has class `c` with
+probability `p c`, for every `x` with `0 < π {x} < ∞`. -/
 def IsReversedOutput (π : Measure S) (K : Kernel S S) (mark : S → S → C) (p : C → ℝ≥0∞) :
     Prop :=
   ∀ c x, ∑' y, {y | mark y x = c}.indicator (fun y ↦ π {y} * K y {x}) y = p c * π {x}
