@@ -94,18 +94,16 @@ theorem rootVectorF_mem_gradedPiece (w : List ι) (p : Fin w.length) :
 
 /-- The divided power of a positive root vector is the prefix braid translate of the simple
 divided power at that position. -/
-theorem quantumDividedPower_rootVectorE (w : List ι) (p : Fin w.length) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer w[p]) (rootVectorE hgen w p) n =
-      ((w.take p).map (braidOperator hgen)).prod
-        (quantumDividedPower (q ^ D.symmetrizer w[p]) (e D q w[p]) n) := by
+theorem quantumDividedPower_rootVectorE (t : K) (w : List ι) (p : Fin w.length) (n : ℕ) :
+    quantumDividedPower t (rootVectorE hgen w p) n =
+      ((w.take p).map (braidOperator hgen)).prod (quantumDividedPower t (e D q w[p]) n) := by
   rw [rootVectorE_def, map_quantumDividedPower]
 
 /-- The divided power of a negative root vector is the prefix braid translate of the simple
 divided power at that position. -/
-theorem quantumDividedPower_rootVectorF (w : List ι) (p : Fin w.length) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer w[p]) (rootVectorF hgen w p) n =
-      ((w.take p).map (braidOperator hgen)).prod
-        (quantumDividedPower (q ^ D.symmetrizer w[p]) (f D q w[p]) n) := by
+theorem quantumDividedPower_rootVectorF (t : K) (w : List ι) (p : Fin w.length) (n : ℕ) :
+    quantumDividedPower t (rootVectorF hgen w p) n =
+      ((w.take p).map (braidOperator hgen)).prod (quantumDividedPower t (f D q w[p]) n) := by
   rw [rootVectorF_def, map_quantumDividedPower]
 
 /-- The positive root vector at each position is nonzero. -/

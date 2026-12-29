@@ -110,15 +110,20 @@ theorem rootSeqDegree_def (w : List ι) (p : Fin w.length) :
     D.rootSeqDegree w p =
       ((w.take p).map D.rootLatticeReflection).prod (Finsupp.single w[p] 1) := (rfl)
 
-private theorem linearCombination_root_reflected (w : List ι) (c : ι →₀ ℤ) :
-    Finsupp.linearCombination ℤ D.root ((w.map D.rootLatticeReflection).prod c) =
-      D.weightAction (D.weylCoxeterSystem.wordProd w) (Finsupp.linearCombination ℤ D.root c) := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, CoxeterSystem.wordProd_cons,
-      map_mul, D.weightAction_weylCoxeterSystem_simple]
-    rw [← ih, D.reflection_linearCombination_root, D.rootLatticeReflection_apply]
+omit [DecidableEq ι] in
+/-- The degree at the first position is the coordinate of the first simple root. -/
+@[simp]
+theorem rootSeqDegree_cons_zero (i : ι) (w : List ι) :
+    D.rootSeqDegree (i :: w) 0 = Finsupp.single i 1 := by
+  simp [rootSeqDegree_def]
+
+omit [DecidableEq ι] in
+/-- At a successor position the degree is the first reflection applied to the degree in the
+tail. -/
+@[simp]
+theorem rootSeqDegree_cons_succ (i : ι) (w : List ι) (p : Fin w.length) :
+    D.rootSeqDegree (i :: w) p.succ = D.rootLatticeReflection i (D.rootSeqDegree w p) := by
+  simp [rootSeqDegree_def, List.take_succ_cons]
 
 omit [DecidableEq ι] in
 /-- The root in the weight lattice represented by the coordinates at a word position. -/
@@ -130,19 +135,6 @@ theorem linearCombination_root_rootSeqDegree (w : List ι) (p : Fin w.length) :
   simp
 
 omit [DecidableEq ι] in
-private theorem linearCombination_simpleTorus_reflected (w : List ι) (c : ι →₀ ℤ) :
-    Finsupp.linearCombination ℤ D.simpleTorus ((w.map D.rootLatticeReflection).prod c) =
-      (w.map D.coreflection).prod (Finsupp.linearCombination ℤ D.simpleTorus c) := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← ih]
-    rw [D.rootLatticeReflection_apply, D.coreflection_apply,
-      D.pairing_root_linearCombination_eq_symmetrizer_mul, D.pairing_linearCombination_root_coroot,
-      map_sub, map_zsmul, Finsupp.linearCombination_single, one_smul, D.simpleTorus_def, smul_comm,
-      ← natCast_zsmul, smul_smul]
-
-omit [DecidableEq ι] in
 /-- Using the root-sequence coefficients on the simple toral directions gives the prefix
 translate of the simple toral direction at that position. -/
 theorem linearCombination_simpleTorus_rootSeqDegree (w : List ι) (p : Fin w.length) :
@@ -150,13 +142,6 @@ theorem linearCombination_simpleTorus_rootSeqDegree (w : List ι) (p : Fin w.len
       ((w.take p).map D.coreflection).prod (D.simpleTorus w[p]) := by
   rw [rootSeqDegree_def, linearCombination_simpleTorus_reflected]
   simp
-
-private theorem coe_wordProd_eq_prod_coreflection (w : List ι) :
-    (D.weylCoxeterSystem.wordProd w : Y ≃ₗ[ℤ] Y) = (w.map D.coreflection).prod := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    simp [CoxeterSystem.wordProd_cons, Subgroup.coe_mul, ih]
 
 omit [DecidableEq ι] in
 /-- The root paired with its weighted coroot has value twice the symmetrizer of the simple
