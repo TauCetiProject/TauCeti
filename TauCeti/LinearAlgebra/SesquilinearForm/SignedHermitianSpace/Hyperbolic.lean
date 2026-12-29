@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Family
 
 /-!
 # Hyperbolic spaces, isotropic vectors and hyperbolic frames
@@ -31,11 +32,11 @@ lies in a hyperbolic plane (`TauCeti.SignedHermitianSpace.IsIsotropic.exists_isH
 The span of a hyperbolic frame is nondegenerate, so it splits off: `V ≅ H^ι ⊥ Pᗮ`
 (`TauCeti.SignedHermitianSpace.IsHyperbolicFrame.equivalent_hyperbolic_prod`).
 
-The dual vectors `yⱼ` are first chosen with `h xᵢ yⱼ = δᵢⱼ`, which nondegeneracy allows; then
-`yⱼ` is corrected by a combination of the `xᵢ` to make the `yⱼ` mutually orthogonal and isotropic.
-For `i < j` the correction kills `h yᵢ yⱼ` directly, and for `i = j` it uses that every
-`c` with `σ c = ε c` is `s + ε σ s` (`TauCeti.exists_units_add_smul_eq`); this is where the
-nontrivial involution replaces division by `2`.
+The dual vectors `yⱼ` are first chosen with `h yⱼ xᵢ = δᵢⱼ`, which nondegeneracy allows; then
+`LinearMap.exists_dual_isotropic_family` corrects them by combinations of the `xᵢ` to make them
+mutually orthogonal and isotropic. It needs every `h yᵢ yᵢ` to have the form `s + ε σ s`, which
+holds since every `c` with `σ c = ε c` does (`TauCeti.exists_units_add_smul_eq`); this is where the
+nontrivial involution replaces division by `2`. Multiplying the result by `ε` gives `h xᵢ yⱼ = δᵢⱼ`.
 
 ## Main definitions
 
@@ -369,53 +370,23 @@ theorem isIsotropic_iff {x : V} : H.IsIsotropic x ↔ H.form x x = 0 ∧ x ≠ 0
 
 variable [RingHomInvPair σ σ]
 
-/-- The triangular correction making a dual frame isotropic: for a matrix `G` with
-`σ (G j i) = ε • G i j`, some `μ` has `G i j + ε • μ i j + σ (μ j i) = 0` for all `i`, `j`. -/
-private theorem exists_add_smul_add_eq_zero (hσ : ∃ z, σ z ≠ z) {ι : Type*} [LinearOrder ι]
-    {G : ι → ι → K} (hG : ∀ i j, σ (G j i) = ε • G i j) :
-    ∃ μ : ι → ι → K, ∀ i j, G i j + ε • μ i j + σ (μ j i) = 0 := by
-  have hσσ (a : K) : σ (σ a) = a := RingHomInvPair.comp_apply_eq₂
-  -- On the diagonal, `-G i i = s + ε σ s`; take `μ i i = σ s`.
-  choose s hs using fun i ↦ exists_units_add_smul_eq hσ (c := -G i i) (by
-    rw [map_neg, hG i i, smul_neg])
-  refine ⟨fun i j ↦ if i < j then -(ε • G i j) else if i = j then σ (s i) else 0, fun i j ↦ ?_⟩
-  rcases lt_trichotomy i j with hij | rfl | hij
-  · simp [hij, hij.not_gt, hij.ne', smul_smul]
-  · simp only [lt_irrefl, ↓reduceIte, hσσ]
-    rw [add_assoc, add_comm (ε • σ _), hs i, add_neg_cancel]
-  · simp [hij, hij.not_gt, hij.ne', hG, smul_smul]
-
 /-- **Hyperbolic frames from isotropic frames.** Over a field whose involution is not the
 identity, a finite linearly independent family `x` spanning a totally isotropic subspace is the
 first half of a hyperbolic frame. The space need not be finite-dimensional. -/
 theorem exists_isHyperbolicFrame (hσ : ∃ z, σ z ≠ z) {ι : Type*} [Finite ι] [DecidableEq ι]
     {x : ι → V} (hx : LinearIndependent K x) (hxx : ∀ i j, H.form (x i) (x j) = 0) :
     ∃ y, H.IsHyperbolicFrame x y := by
-  cases nonempty_fintype ι
-  -- Dual vectors `e j` with `h (x i) (e j) = δᵢⱼ`.
+  -- Dual vectors `u j` with `h (u j) (x i) = δᵢⱼ`.
   choose u hu using H.exists_form_apply_eq_ite hx
-  set e : ι → V := fun j ↦ ((ε : ℤ) : K) • u j
-  have hxe (i j : ι) : H.form (x i) (e j) = if i = j then 1 else 0 := by
-    simp only [e, map_smul, smul_eq_mul, H.form_swap (u j), hu, Int.units_smul_eq_cast_mul]
-    split_ifs <;> simp [*, Int.cast_units_mul_self]
-  have hex := form_right_left_of_form_left_right hxe
-  -- Correct `e j` by `∑ μ i j • x i`.
-  obtain ⟨μ, hμ⟩ : ∃ μ : ι → ι → K, ∀ i j, H.form (e i) (e j) + ε • μ i j + σ (μ j i) = 0 := by
-    let _ : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-    exact exists_add_smul_add_eq_zero hσ fun i j ↦ by
-      rw [H.form_swap (e i), map_zsmul_unit, RingHomInvPair.comp_apply_eq₂]
-  obtain ⟨y, hy⟩ : ∃ y : ι → V, ∀ j, y j = e j + ∑ i, μ i j • x i := ⟨_, fun _ ↦ rfl⟩
-  have hxy (i j : ι) : H.form (x i) (y j) = if i = j then 1 else 0 := by
-    simp [hy, map_sum, hxx, hxe]
-  refine ⟨y, ⟨hxx, fun i j ↦ ?_, hxy⟩⟩
-  have hey : H.form (e i) (y j) = H.form (e i) (e j) + ε • μ i j := by
-    rw [hy j]
-    simp [map_sum, hex, Int.units_smul_eq_cast_mul, mul_comm]
-  have hyy : H.form (y i) (y j) = H.form (e i) (y j) + σ (μ j i) := by
-    rw [hy i]
-    simp [map_sum, hxy]
-  rw [hyy, hey]
-  exact hμ i j
+  obtain ⟨y, hyx, hyy, -⟩ := H.form.exists_dual_isotropic_family (ε := ((ε : ℤ) : K))
+    (fun v w ↦ by rw [H.form_swap w v, Int.units_smul_eq_cast_mul]) x u
+    (fun i ↦ by
+      obtain ⟨s, hs⟩ := exists_units_add_smul_eq hσ (H.apply_form_self (u i))
+      exact ⟨s, by rw [← hs, Int.units_smul_eq_cast_mul]⟩)
+    hxx (fun i j ↦ by simp [hu, eq_comm])
+  refine ⟨fun j ↦ ((ε : ℤ) : K) • y j, hxx, by simp [hyy], fun i j ↦ ?_⟩
+  simp only [map_smul, smul_eq_mul, H.form_swap (y j), hyx, Int.units_smul_eq_cast_mul]
+  split_ifs <;> simp_all [Int.cast_units_mul_self]
 
 /-- **Every isotropic vector is the first half of a hyperbolic pair.** Over a field whose
 involution is not the identity, an isotropic vector `x` is the first half of a hyperbolic frame

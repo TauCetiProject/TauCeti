@@ -36,6 +36,7 @@ normed `K`-algebra:
   `TauCeti.normOneClass_envelopingAdicBaseChangeNormedRing`: the norm is complete, ultrametric
   and takes the value one at one.
 * `TauCeti.envelopingAdicBaseChangeNormedRing_norm_le_one_iff`: the closed unit ball is `Û(L)`.
+  `TauCeti.absorbent_range_one_tmul_envelopingAdicCompletion`: the image of `Û(L)` is absorbent.
 * `Module.Basis.isOrthonormalBasis_envelopingAdicBaseChange`: for every ordered basis of `L`, the
   ordered PBW monomials `u^α` form an orthonormal basis of `Û(L)_K`, so every element is the
   unconditional sum `∑ α, c α • u^α` of its PBW series, with norm `sup_α ‖c α‖`. Its coefficients
@@ -94,9 +95,9 @@ private theorem mul_unitBall_subset : Û° * Û° ⊆ Û° := by
   exact ⟨x * y, by dsimp only; rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]⟩
 
 include hR hϖ hϖ₁ in
-/-- Every element of `Û(L)_K` lies in a multiple of `Û(L)`, since its PBW coefficients are
-bounded. -/
-private theorem absorbent_unitBall : Absorbent K Û° := by
+/-- **The image of `Û(L)` absorbs `Û(L)_K`**: every element of `Û(L)_K` lies in all sufficiently
+large multiples of `Û(L)`, since its PBW coefficients are bounded. -/
+theorem absorbent_range_one_tmul_envelopingAdicCompletion : Absorbent K Û° := by
   have := hR.isAdicComplete_span_singleton hϖ₁
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   intro y
@@ -117,7 +118,8 @@ gauge of the image of `Û(L)` in `K ⊗[R] Û(L)`. It is the supremum of the nor
 coefficients, by `Module.Basis.latticeGauge_envelopingAdicBaseChange`. -/
 def envelopingAdicBaseChangeRingNorm : RingNorm (K ⊗[R] Û) :=
   { (latticeGaugeRingSeminorm K (balanced_unitBall L hR) (add_unitBall_subset L)
-      (absorbent_unitBall L hR hϖ hϖ₁) (mul_unitBall_subset L) : RingSeminorm (K ⊗[R] Û)) with
+      (absorbent_range_one_tmul_envelopingAdicCompletion L hR hϖ hϖ₁) (mul_unitBall_subset L) :
+        RingSeminorm (K ⊗[R] Û)) with
     eq_zero_of_map_eq_zero' y hy := by
       simp only [AddGroupSeminorm.toFun_eq_coe, RingSeminorm.toFun_eq_coe,
         coe_latticeGaugeRingSeminorm] at hy
@@ -176,7 +178,7 @@ theorem isUltrametricDist_envelopingAdicBaseChangeNormedRing :
   .isUltrametricDist_of_isNonarchimedean_norm fun x y => by
     simpa only [envelopingAdicBaseChangeNormedRing_norm] using isNonarchimedean_latticeGauge
       (balanced_unitBall L hR (ϖ := ϖ)) (add_unitBall_subset L (K := K) (ϖ := ϖ))
-      (absorbent_unitBall L hR hϖ hϖ₁) x y
+      (absorbent_range_one_tmul_envelopingAdicCompletion L hR hϖ hϖ₁) x y
 
 /-! ### Completeness and the PBW orthonormal basis -/
 

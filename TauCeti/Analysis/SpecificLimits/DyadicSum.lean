@@ -131,6 +131,8 @@ dyadic series.
 * `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`.
+* `TauCeti.two_rpow_mul_mul_sum_Icc_le`: moving the weight `2^{βj}` of a product
+  `xⱼ ∑_{|k - j| ≤ N} yₖ` onto the indices `k` costs a factor `2^{|β| (N + 1)}`.
 * `TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow`: the window-sum estimate
   `‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ 2L 2^{|s| L} 2^{ks} C` over `ℤ` when `‖gⱼ‖ ≤ C 2^{js}`.
 * `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted tail-sum estimate
@@ -690,6 +692,36 @@ theorem two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGroup G]
         gcongr
         · exact Real.rpow_mul_natCast_le_of_mem_Ico' one_le_two s hj
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
+    _ = _ := by ring
+
+/-- **Moving a dyadic weight onto a window.** If `xⱼ ≥ 0` and `yₖ ≥ 0` for
+`j - N - 1 ≤ k < j + N + 1`, the weighted product `2^{(α + β) j} xⱼ ∑_{|k - j| ≤ N} yₖ` is at most
+`2^{|β| (N + 1)} 2^{α j} xⱼ ∑_{j - N - 1 ≤ k < j + N + 1} 2^{β k} yₖ`: moving the weight `2^{β j}`
+onto the indices `k` with `|k - j| ≤ N` costs a factor `2^{|β| (N + 1)}`. -/
+theorem two_rpow_mul_mul_sum_Icc_le (α β : ℝ) (N j : ℕ) {x y : ℕ → ℝ} (hx : 0 ≤ x j)
+    (hy : ∀ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 0 ≤ y k) :
+    2 ^ ((α + β) * j) * (x j * ∑ k ∈ Finset.Icc (j - N) (j + N), y k) ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * (2 ^ (α * j) * x j *
+        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * y k) := by
+  have hsub : Finset.Icc (j - N) (j + N) ⊆ Finset.Ico (j - (N + 1)) (j + (N + 1)) := fun k hk ↦ by
+    rw [Finset.mem_Icc] at hk
+    rw [Finset.mem_Ico]
+    omega
+  have h := two_rpow_mul_norm_sum_Ico_le β (C := 1)
+    (g := fun k ↦ if k ∈ Finset.Icc (j - N) (j + N) then y k else 0) (x := y)
+    (fun k ↦ by split_ifs <;> simp) j (N + 1)
+  have hnorm : ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), (2 : ℝ) ^ (β * k) * ‖y k‖ =
+      ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * y k :=
+    Finset.sum_congr rfl fun k hk ↦ by rw [Real.norm_of_nonneg (hy k hk)]
+  simp only [Finset.sum_ite_mem, Finset.inter_eq_right.2 hsub, hnorm,
+    Real.norm_of_nonneg (Finset.sum_nonneg fun k hk ↦ hy k (hsub hk)), max_eq_left zero_le_one,
+    one_mul] at h
+  calc _ = 2 ^ (α * j) * x j * (2 ^ (β * j) * ∑ k ∈ Finset.Icc (j - N) (j + N), y k) := by
+        rw [add_mul, Real.rpow_add two_pos]
+        ring
+    _ ≤ 2 ^ (α * j) * x j * (2 ^ (|β| * (N + 1 : ℕ)) *
+          ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * y k) :=
+        mul_le_mul_of_nonneg_left h (mul_nonneg (by positivity) hx)
     _ = _ := by ring
 
 /-- **Window sums of dyadically weighted terms.** If `‖gⱼ‖ ≤ C 2^{js}` with `C ≥ 0` for every

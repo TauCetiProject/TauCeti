@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Eulerian
-public import TauCeti.Data.Tree.Basic
+public import TauCeti.Data.Tree.Parent
 import TauCeti.Combinatorics.Enumerative.ListStatistics
 import TauCeti.Data.List.InductionOnMin
 import TauCeti.GroupTheory.Perm.List
@@ -38,9 +38,13 @@ number.
 
 ## Main results
 
+* `BinaryTree.isIncreasing_iff_forall_isParent`: a tree is increasing exactly when every parent is
+  smaller than its children.
 * `List.increasingTree_append_cons`: the recursion for `T(l)`.
 * `List.inorder_increasingTree`, `BinaryTree.IsIncreasing.increasingTree_inorder`: the symmetric
   order of `T(l)` is `l`, and an increasing tree is the tree of its symmetric order.
+* `TauCeti.root?_eq_some_zero_of_mem_increasingBinaryTrees`: the root of an increasing binary tree
+  labeled by `Fin (n + 1)` is `0`.
 * `TauCeti.ncard_increasingBinaryTrees`: there are `n!` increasing binary trees on `Fin n`.
 * `TauCeti.ncard_sep_increasingBinaryTrees`: the trees with a given property are counted by the
   permutations whose tree has it.
@@ -62,7 +66,12 @@ number.
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the letters are natural numbers, and the
   vertices with a left child are counted by describing the children of each vertex; here the count
-  is an induction on the word, which also allows repeated letters.
+  is an induction on the word, which also allows repeated letters. `IsIncreasing.lt_of_isParent`
+  follows `lt_of_mem_treeEdges` in
+  `EnumerativeCombinatorics/Permutation/UnorderedBinaryTree.lean` there, and the lemmas on the
+  labels and the root of a tree in `increasingBinaryTrees n` follow
+  `isIncreasingBinaryTree_iff`, `nodup_of_isIncreasingBinaryTree` and `rootLabel_eq_one` in
+  `EnumerativeCombinatorics/Permutation/FlipEquivalence.lean` there.
 -/
 
 public section
@@ -94,6 +103,13 @@ theorem isIncreasing_node {a : α} {l r : BinaryTree α} :
     (node a l r).IsIncreasing ↔ (∀ x ∈ l.inorder, a < x) ∧ (∀ x ∈ r.inorder, a < x) ∧
       l.IsIncreasing ∧ r.IsIncreasing := Iff.rfl
 
+/-- In an increasing tree, the label of a parent is smaller than the label of its child. -/
+theorem IsIncreasing.lt_of_isParent {t : BinaryTree α} (ht : t.IsIncreasing) {a b : α}
+    (h : t.IsParent a b) : a < b := by
+  induction t with
+  | nil => exact absurd h (not_isParent_nil a b)
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node]
+
 end LT
 
 /-- Over a preorder, `node a l r` is increasing exactly when `a` is smaller than the labels of the
@@ -109,6 +125,22 @@ theorem isIncreasing_node_iff_forall_child [Preorder α] {a : α} {l r : BinaryT
       grind [inorder_node]
   rw [isIncreasing_node]
   grind
+
+/-- Over a preorder, a tree is increasing exactly when the label of every parent is smaller than the
+labels of its children. -/
+theorem isIncreasing_iff_forall_isParent [Preorder α] {t : BinaryTree α} :
+    t.IsIncreasing ↔ ∀ a b, t.IsParent a b → a < b := by
+  refine ⟨fun ht _ _ ↦ ht.lt_of_isParent, fun h ↦ ?_⟩
+  induction t with
+  | nil => exact isIncreasing_nil
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node_iff_forall_child, root?_node]
+
+/-- If a minimal element is a label of an increasing tree, then it is the label of the root. -/
+theorem IsIncreasing.root?_eq_some_of_isMin [Preorder α] {t : BinaryTree α} (ht : t.IsIncreasing)
+    {a : α} (ha : a ∈ t.inorder) (hmin : IsMin a) : t.root? = some a := by
+  cases t with
+  | nil => simp at ha
+  | node c l r => grind [inorder_node, isIncreasing_node, root?_node, hmin.not_lt]
 
 /-- Relabeling an increasing tree along a strictly monotone map gives an increasing tree. -/
 theorem IsIncreasing.map [Preorder α] [Preorder β] {f : α → β} (hf : StrictMono f)
@@ -264,6 +296,22 @@ def increasingBinaryTrees (n : ℕ) : Set (BinaryTree (Fin n)) :=
 @[simp]
 theorem mem_increasingBinaryTrees {n : ℕ} {t : BinaryTree (Fin n)} :
     t ∈ increasingBinaryTrees n ↔ t.IsIncreasing ∧ t.inorder.Perm (List.finRange n) := Iff.rfl
+
+/-- The labels of a tree in `increasingBinaryTrees n` are distinct. -/
+theorem nodup_inorder_of_mem_increasingBinaryTrees {n : ℕ} {t : BinaryTree (Fin n)}
+    (ht : t ∈ increasingBinaryTrees n) : t.inorder.Nodup :=
+  ht.2.nodup_iff.2 (List.nodup_finRange n)
+
+/-- Every element of `Fin n` is a label of a tree in `increasingBinaryTrees n`. -/
+theorem mem_inorder_of_mem_increasingBinaryTrees {n : ℕ} {t : BinaryTree (Fin n)}
+    (ht : t ∈ increasingBinaryTrees n) (i : Fin n) : i ∈ t.inorder :=
+  ht.2.mem_iff.2 (List.mem_finRange i)
+
+/-- The root of a tree in `increasingBinaryTrees (n + 1)` is `0`. -/
+theorem root?_eq_some_zero_of_mem_increasingBinaryTrees {n : ℕ} {t : BinaryTree (Fin (n + 1))}
+    (ht : t ∈ increasingBinaryTrees (n + 1)) : t.root? = some 0 :=
+  ht.1.root?_eq_some_of_isMin (mem_inorder_of_mem_increasingBinaryTrees ht 0)
+    fun b _ ↦ Fin.zero_le b
 
 /-- **Permutations are increasing binary trees**: sending `σ` to the tree `T(σ)` of the word
 `σ 0, …, σ (n - 1)` is a bijection from the permutations of `Fin n` to the increasing binary trees

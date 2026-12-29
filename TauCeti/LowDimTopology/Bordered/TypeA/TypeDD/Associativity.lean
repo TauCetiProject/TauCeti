@@ -62,8 +62,8 @@ idempotents of `E` of their generators. The proof has three steps.
   the generators with matching idempotents, relabelled; no coefficient leads from them to the
   others, so the box tensor differential of a row vector supported on them is that of the
   restriction there and vanishes elsewhere
-  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero`). Cutting each
+  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply`,
+  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not`). Cutting each
   entry of `E ⊗ M` along the idempotents of `E`, which sum to `1`, recovers it.
 
 ## Main definitions
@@ -219,7 +219,8 @@ private theorem rTensor_typeABoxAct_lTensor_tmul_apply (hM : ∃ K, ∀ k, K ≤
     (P.rTensor ιE hE hι hιι hsum).typeABoxAct (Mm.lTensor hE) n (fun i => a i ⊗ₜ[R] e i)
         (fun p => (e₀ * ιE p.2) ⊗ₜ[R] ψ p.1) (y, u) =
       (LinearMap.mulRight R (ιE u)).rTensor M (TensorProduct.piRight R R E (fun _ : Y => M)
-        (((P.typeABoxModule Mm hM).lTensor hE).act n (fun i => a i ⊗ₜ[R] e i) (e₀ ⊗ₜ[R] ψ)) y) := by
+        (((P.typeABoxModule Mm (Or.inr hM)).lTensor hE).act n (fun i => a i ⊗ₜ[R] e i)
+          (e₀ ⊗ₜ[R] ψ)) y) := by
   have ⟨K, hK⟩ := hM
   have hK' : ∀ k, K + 1 ≤ k → Mm.act k = 0 := fun k hk => hK k (by omega)
   have hKE := Mm.lTensor_act_eq_zero_of_le hE hK
@@ -269,7 +270,7 @@ theorem rTensor_typeABoxAct_lTensor_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act
         (fun p => (LinearMap.mulRight R (ιE p.2)).rTensor M
           (TensorProduct.piRight R R E (fun _ : Y => M) ξ p.1)) (y, u) =
       (LinearMap.mulRight R (ιE u)).rTensor M (TensorProduct.piRight R R E (fun _ : Y => M)
-        (((P.typeABoxModule Mm hM).lTensor hE).act n c ξ) y) := by
+        (((P.typeABoxModule Mm (Or.inr hM)).lTensor hE).act n c ξ) y) := by
   -- The row vector on the left is `lTensorRow ιE ξ`, additive in `ξ`, so it suffices to treat
   -- pure tensors `e₀ ⊗ ψ`.
   rw [show (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
@@ -285,7 +286,7 @@ theorem rTensor_typeABoxAct_lTensor_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act
     -- Both sides are multilinear in the inputs, so it suffices to treat pure tensors `aᵢ ⊗ eᵢ`.
     exact MultilinearMap.map_apply_eq_map_apply_of_tmul
       (f := (P.rTensor ιE hE hι hιι hsum).typeABoxAct (Mm.lTensor hE) n)
-      (g := ((P.typeABoxModule Mm hM).lTensor hE).act n)
+      (g := ((P.typeABoxModule Mm (Or.inr hM)).lTensor hE).act n)
       (LinearMap.proj (y, u) ∘ₗ LinearMap.applyₗ fun p : Y × U => (e₀ * ιE p.2) ⊗ₜ[R] ψ p.1)
       ((LinearMap.mulRight R (ιE u)).rTensor M ∘ₗ LinearMap.proj y ∘ₗ
         (TensorProduct.piRight R R E fun _ : Y => M).toLinearMap ∘ₗ
@@ -343,8 +344,9 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
     (hME : ∃ K, ∀ k, K ≤ k → (Mm.lTensor hE).act k = 0)
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     ∃ K, (∀ n, K ≤ n →
-      (((P.typeABoxModule Mm hM).lTensor hE).matrixAct X n fun _ => N.coeff) = 0) ∧
-      ∀ n, K ≤ n → (((P.rTensor ιE hE hι hιι hsum).typeABoxModule (Mm.lTensor hE) hME).matrixAct
+      (((P.typeABoxModule Mm (Or.inr hM)).lTensor hE).matrixAct X n fun _ => N.coeff) = 0) ∧
+      ∀ n, K ≤ n → (((P.rTensor ιE hE hι hιι hsum).typeABoxModule (Mm.lTensor hE)
+        (Or.inr hME)).matrixAct
         X n fun _ => N.coeff) = 0 := by
   rcases h with hN | ⟨L, hL⟩
   · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
@@ -353,7 +355,7 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
       fun _ => Or.inl rfl⟩
   · obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM ⟨L, hL⟩
     obtain ⟨K₂, hK₂⟩ := (P.rTensor ιE hE hι hιι hsum).exists_forall_ge_typeABoxModule_act_eq_zero
-      (Mm.lTensor hE) hME ⟨L, fun l hl => P.rTensor_coeff_eq_zero (hL l hl)⟩
+      (Mm.lTensor hE) hME (P.exists_forall_ge_rTensor_coeff_eq_zero ⟨L, hL⟩)
     refine ⟨K₁ + K₂ + 1, fun n hn => ?_, fun n hn => ?_⟩
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _
         (UngradedAInfinityRightModule.lTensor_act_eq_zero_of_le _ hE hK₁ n (by omega)),
@@ -369,17 +371,17 @@ private theorem lTensorRow_typeABoxDifferential_apply (hdB : IsUngradedDGAlgebra
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (h' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0)
     (ψ : X → E ⊗[R] (Y → M)) (x : X) (q : Y × U) :
-    lTensorRow ιE (N.typeABoxDifferential ((P.typeABoxModule Mm hM).lTensor hE) ψ x) q =
+    lTensorRow ιE (N.typeABoxDifferential ((P.typeABoxModule Mm (Or.inr hM)).lTensor hE) ψ x) q =
       ((P.rTensor ιE hE hι hιι hsum).boxTypeD N (hdB.tensorProduct hE) h').typeABoxDifferential
         (Mm.lTensor hE) (fun p => lTensorRow ιE (ψ p.2) p.1) (q, x) := by
   obtain ⟨K, hK₁, hK₂⟩ := P.exists_matrixAct_lTensor_typeABoxModule_eq_zero Mm N hM hME h
-  rw [← N.typeABoxDifferential_comp_apply ((P.typeABoxModule Mm hM).lTensor hE)
-    ((P.rTensor ιE hE hι hιι hsum).typeABoxModule (Mm.lTensor hE) hME) (lTensorRow ιE)
+  rw [← N.typeABoxDifferential_comp_apply ((P.typeABoxModule Mm (Or.inr hM)).lTensor hE)
+    ((P.rTensor ιE hE hι hιι hsum).typeABoxModule (Mm.lTensor hE) (Or.inr hME)) (lTensorRow ιE)
     (fun n c ξ => funext fun q => by
       rw [typeABoxModule_act, lTensorRow_apply]
       exact P.rTensor_typeABoxAct_lTensor_apply Mm hM n c ξ q.1 q.2) hK₁ hK₂]
   exact (P.rTensor ιE hE hι hιι hsum).typeABoxDifferential_typeABoxModule N (Mm.lTensor hE)
-    (hdB.tensorProduct hE) hME h' _ x q
+    (hdB.tensorProduct hE) (Or.inr hME) (Or.inr hME) h' _ x q
 
 /-- The box tensor differential of `E ⊗ M` with `(P ⊗ [I_E]) ⊠ N` on the extension of `φ` by zero:
 at a generator `(y ⊗ (idem x).2) ⊗ x` with `idemA y = (idem x).1` it is the box tensor
@@ -397,6 +399,10 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
           (Mm.lTensor hE) φ ⟨(y, x), hyu.1⟩
       else 0 := by
   obtain ⟨K, hK⟩ := hME
+  have hK' (n : ℕ) (hn : K ≤ n) : ((Mm.lTensor hE).matrixAct ((Y × U) × X) n fun _ =>
+      ((P.rTensor ιE hE hι hιι hsum).boxTypeD N (hdB.tensorProduct hE) h').coeff) = 0 := by
+    rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn),
+      _root_.zero_apply]
   -- No coefficient leads from the matching generators to the others, and the extension of `φ`
   -- vanishes off them.
   have hp (q q' : (Y × U) × X) (hq : (idemA q.1.1, q.1.2) = N.idem q.2)
@@ -418,9 +424,9 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
     generalize extendRow N φ = ψ at hφe hext0 ⊢
     rw [boxTensorTypeDD_eq_reindex, hφe, ← (boxTensorTypeDDEquiv N).apply_symm_apply ⟨(y, x), hy⟩,
       TypeDStructure.typeABoxDifferential_reindex_apply, boxTensorTypeD_eq_restrict,
-      TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero _ _ _ hK hext0,
+      TypeDStructure.typeABoxDifferential_restrict_apply _ _ _ hK' hext0,
       coe_boxTensorTypeDDEquiv_symm_apply]
-  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero _ _ hp hK hext0
+  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not _ _ hp hK' hext0
       fun hq => hyu ⟨congrArg Prod.fst hq, congrArg Prod.snd hq⟩
 
 /-- **Associativity of the box tensor product of a type `A` module with a type `DD` structure,
@@ -441,14 +447,14 @@ theorem typeABoxDifferential_lTensor_typeABoxModule (hdB : IsUngradedDGAlgebra d
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (φ : {p : Y × X // idemA p.1 = (N.idem p.2).1} → E ⊗[R] M)
     (hφ : ∀ q, (LinearMap.mulRight R (ιE (N.idem q.val.2).2)).rTensor M (φ q) = φ q) :
-    N.typeABoxDifferential ((P.typeABoxModule Mm hM).lTensor hE)
+    N.typeABoxDifferential ((P.typeABoxModule Mm (Or.inr hM)).lTensor hE)
         (N.typeABoxTypeDDRowAssoc idemA φ) =
       N.typeABoxTypeDDRowAssoc idemA
         ((P.boxTensorTypeDD N hP hιA hdB hE hι hιι hsum hιo h).typeABoxDifferential
           (Mm.lTensor hE) φ) := by
   have hME := Mm.exists_forall_ge_lTensor_act_eq_zero hE hM
   have h' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
-    h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩
+    h.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero
   -- Cut each entry along the idempotents of `E`, which sum to `1`.
   have hdecomp (t : E ⊗[R] M) : t = ∑ u, (LinearMap.mulRight R (ιE u)).rTensor M t := by
     induction t using TensorProduct.inductionOn with

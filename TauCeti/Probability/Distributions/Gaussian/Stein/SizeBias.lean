@@ -10,7 +10,6 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Algebra.Order.Group.MinMax
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -23,8 +22,10 @@ import TauCeti.Topology.Algebra.Order.Group
 Let `X` be a real random variable with mean `μ` and variance `s² > 0`, and let `Xˢ` satisfy the
 *size-bias identity* `E[X f(X)] = μ E[f(Xˢ)]` for every bounded continuous `f`. For `X ≥ 0` with
 `μ > 0` this says that `Xˢ` has the size-biased law of `X`, the law with density `x / μ` with
-respect to the law of `X`. If `E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is
-measurable, then the law of `W = (X - μ)/s` is within
+respect to the law of `X`
+(`TauCeti.Probability.hasLaw_weighted_toNNReal_iff_forall_boundedContinuous`). If
+`E(Xˢ - X)² < ∞` and `m` is a sub-σ-algebra for which `X` is measurable, then the law of
+`W = (X - μ)/s` is within
 
   `|μ| s⁻² √(2/π) √(Var E[Xˢ - X | m]) + |μ| s⁻³ E(Xˢ - X)²`
 
@@ -143,24 +144,6 @@ private theorem integral_mul_comp_eq_of_sizeBias [IsFiniteMeasure P] {X Xs : Ω 
           (hfW.const_mul _), integral_const_mul, integral_const_mul, hg]
         ring
 
-/-- **Conditioning.** For `f` in the Stein class and a sub-σ-algebra `m` for which `X` is
-measurable, `f′((X - a)/s)` is `m`-measurable, so it does not distinguish the increment
-`D = Xˢ - X` from its conditional expectation `E[D | m]`. -/
-private theorem integral_mul_deriv_comp_eq_condExp (hm : m ≤ mΩ)
-    [SigmaFinite (P.trim hm)] {X Xs : Ω → ℝ} (hX : Measurable[m] X)
-    (hD : Integrable (fun ω => Xs ω - X ω) P) (a s : ℝ) {f : ℝ → ℝ} (hf : f ∈ steinClass) :
-    ∫ ω, (Xs ω - X ω) * deriv f ((X ω - a) / s) ∂P =
-      ∫ ω, deriv f ((X ω - a) / s) * P[fun ω => Xs ω - X ω | m] ω ∂P := by
-  obtain ⟨-, -, hd, hL⟩ := mem_steinClass.1 hf
-  have hWm : StronglyMeasurable[m] fun ω => deriv f ((X ω - a) / s) :=
-    (hL.continuous.measurable.comp ((hX.sub_const a).div_const s)).stronglyMeasurable
-  have hb : ∀ᵐ ω ∂P, ‖deriv f ((X ω - a) / s)‖ ≤ √(2 / π) := .of_forall fun ω => hd _
-  have he := TauCeti.MeasureTheory.integral_condExp_smul hm hD hWm.aestronglyMeasurable
-    (hD.mul_bdd (hWm.mono hm).aestronglyMeasurable hb)
-  simp only [smul_eq_mul] at he
-  simp_rw [mul_comm (deriv f _)]
-  exact he.symm
-
 /-- **The Stein operator under a size-bias coupling.** For `f` in the Stein class,
 `W = (X - μ)/s`, `D = Xˢ - X`, `Y = E[D | m]` for a sub-σ-algebra `m` for which `X` is
 measurable, and the Taylor remainder
@@ -178,7 +161,10 @@ private theorem integral_stein_eq_of_sizeBias [IsProbabilityMeasure P] (hm : m �
           (Xs ω - X ω) / s * deriv f ((X ω - P[X]) / s)) ∂P := by
   obtain ⟨hfd, hf1, hd, hL⟩ := mem_steinClass.1 hf
   have h1 := integral_mul_comp_eq_of_sizeBias hXi hsb s hf
-  have h3 := integral_mul_deriv_comp_eq_condExp hm hX hDi P[X] s hf
+  -- `f′(W)` is `m`-measurable, so it does not distinguish `D` from `E[D | m]`
+  have h3 := (integral_mul_deriv_comp_eq_condExp_of_mem_steinClass hf hm
+    ((hX.sub_const P[X]).div_const s).stronglyMeasurable.aestronglyMeasurable hDi).trans
+      (integral_congr_ae (.of_forall fun ω => mul_comm _ _))
   set μ := P[X]
   set Y := P[fun ω => Xs ω - X ω | m]
   have hXm : AEStronglyMeasurable X P := hXi.aestronglyMeasurable

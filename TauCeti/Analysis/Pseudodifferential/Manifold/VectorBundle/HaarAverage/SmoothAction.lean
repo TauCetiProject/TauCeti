@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 /-!
 # Equivariant quantization for smooth isometric actions of compact Lie groups
 
-Let a compact Lie group `G` act smoothly on a compact manifold `M`, and by fibrewise linear
+Let a compact Lie group `G` act smoothly on a `σ`-compact manifold `M`, and by fibrewise linear
 isometries, smoothly in trivializations (`TauCeti.IsometricBundleAction.IsContMDiff`), on complex
 vector bundles `E → M` and `F → M`. This file shows that every homogeneous symbol from `E` to `F`
 that the actions intertwine is the principal symbol of a classical pseudodifferential operator
@@ -43,7 +43,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E] [VectorBundle ℝ V E]
@@ -60,12 +60,12 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Φ : IsometricBundleAction ℂ V E G} {Ψ : IsometricBundleAction ℂ W F G} {m : ℝ}
 
 /-- **Equivariant quantization for a smooth isometric action.** Let a compact Lie group `G` act
-smoothly on the compact manifold `M`, and by smooth isometric actions `Φ` on `E` and `Ψ` on `F`. Let
-`s` be a smooth homogeneous symbol of degree `m` from `E` to `F` with
+smoothly on the `σ`-compact manifold `M`, and by smooth isometric actions `Φ` on `E` and `Ψ` on `F`.
+Let `s` be a smooth homogeneous symbol of degree `m` from `E` to `F` with
 `Ψ g x (s(g⁻¹ x, ξ ∘ dg) u) = s(x, ξ) (Φ g x u)`. Then `s` is the principal symbol of a classical
 pseudodifferential operator `Q` of order `m` that commutes with `G`: if `v = g · u` for smooth
 sections `u`, `v` of `E`, then `Q v = g · Q u`. -/
-theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_of_isContMDiff
+theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_of_isContMDiff [SigmaCompactSpace M]
     (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
     (hΨ : Ψ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}

@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.YSliceOrientation
 import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.TargetBroken
 import TauCeti.Topology.Separation.Finsum
+import Mathlib.Geometry.Manifold.Metrizable
 
 /-!
 # Signs of metric flow trees with a long internal edge
@@ -80,6 +81,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_finsum_mem_morseTreeFixedLengthSign_atTop` and
   `eventually_finsum_mem_morseTreeFixedLengthSign_atBot`: so are the signed counts of the trees of
   each large positive, respectively negative, signed length.
+* `eventually_forall_bijective_morseTreeComparison_comp_inr_atTop` and
+  `eventually_forall_bijective_morseTreeComparison_comp_inr_atBot`: the trees of each large
+  positive, respectively negative, signed length are transverse to the levels of the length.
 
 ## References
 
@@ -595,6 +599,71 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
     (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
     (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hpe heq hv hw
     hmem tendsto_id hu hu').mono fun _ ht ↦ ht.2
+
+include hk in
+/-- **The trees of a large signed length are transverse to the levels of the length.** Under the
+hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.eventually_finsum_mem_morseTreeFixedLengthSign_atTop`, for all
+large `T` the comparison map restricts to an isomorphism on `0 × Vp` at every tree from `p` to `q`,
+`r` and `s` of signed length `T`, so that its sign at fixed length is `±1`. -/
+theorem eventually_forall_bijective_morseTreeComparison_comp_inr_atTop
+    (hR : IsMorseSmaleTriple hX₀ hX₁ hY')
+    (hR' : IsMorseSmaleTriple hY' hX₂ hX₃) (hY's : hY'.IsMorseSmale) (hg' : IsMorse 𝓘(ℝ, E) g') :
+    ∀ᶠ T in atTop, ∀ v, (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+      Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
+        (𝔬₂.chart r) (𝔬₃.chart s) (T, v)).toLinearMap ∘ₗ
+          LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ)) := by
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  obtain ⟨𝔬ₑ⟩ := hY'.nonempty_morseOrientation
+  by_contra hcon
+  -- Otherwise there are trees of lengths tending to infinity where this fails; a subsequence
+  -- converges to a broken tree, near which it holds.
+  obtain ⟨T, hT, hTv⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)
+  push Not at hTv
+  choose v hv hbij using hTv
+  obtain ⟨⟨a, b⟩, n, hn, hab⟩ := CompactSpace.tendsto_subseq fun k ↦ (v k, hY'.flow (T k) (v k))
+  obtain ⟨e, he⟩ := hX₀.exists_mem_morseRightBrokenTreeSet_of_tendsto_atTop hR hR' h₀ h₁ h₂ h₃ hY's
+    hf₀ hf₁ hf₂ hf₃ hg' (by omega) (x := fun k ↦ (T (n k), v (n k))) (fun k ↦ hv (n k))
+    (hT.comp hn.tendsto_atTop) hab.fst_nhds hab.snd_nhds
+  obtain ⟨hpe, her, ha, hb⟩ := mem_morseRightBrokenTreeSet.1 he
+  obtain ⟨k, hk⟩ := (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop
+    (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
+    (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart e) hR hR' hf₀ hg' (𝔬₀.orientation p)
+    (𝔬₁.orientation q) (𝔬₂.orientation r) (𝔬₃.orientation s) (𝔬ₑ.orientation e) hpe her ha hb
+    (.of_forall fun k ↦ hv (n k)) (hT.comp hn.tendsto_atTop) hab.fst_nhds hab.snd_nhds).exists
+  exact hbij (n k) hk.1
+
+include hk in
+/-- **The trees of a very negative signed length are transverse to the levels of the length.** Under
+the hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.eventually_finsum_mem_morseTreeFixedLengthSign_atBot`, for all `t`
+negative enough the comparison map restricts to an isomorphism on `0 × Vp` at every tree from `p` to
+`q`, `r` and `s` of signed length `t`, so that its sign at fixed length is `±1`. -/
+theorem eventually_forall_bijective_morseTreeComparison_comp_inr_atBot
+    (hL : IsMorseSmaleTriple hX₀ hY hX₃)
+    (hL' : IsMorseSmaleTriple hY hX₁ hX₂) (hYs : hY.IsMorseSmale) (hg : IsMorse 𝓘(ℝ, E) g) :
+    ∀ᶠ t in atBot, ∀ v, (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+      Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
+        (𝔬₂.chart r) (𝔬₃.chart s) (t, v)).toLinearMap ∘ₗ
+          LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ)) := by
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  obtain ⟨𝔬ₑ⟩ := hY.nonempty_morseOrientation
+  by_contra hcon
+  -- As for large lengths, a sequence of counterexamples would converge to a broken tree.
+  obtain ⟨T, hT, hTv⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)
+  push Not at hTv
+  choose v hv hbij using hTv
+  obtain ⟨⟨a, b⟩, n, hn, hab⟩ := CompactSpace.tendsto_subseq fun k ↦ (v k, hY.flow (-T k) (v k))
+  obtain ⟨e, he⟩ := hX₀.exists_mem_morseLeftBrokenTreeSet_of_tendsto_atBot hL hL' h₀ h₁ h₂ h₃ hYs
+    hf₀ hf₁ hf₂ hf₃ hg (by omega) (x := fun k ↦ (T (n k), v (n k))) (fun k ↦ hv (n k))
+    (hT.comp hn.tendsto_atTop) hab.fst_nhds hab.snd_nhds
+  obtain ⟨hpe, heq, ha, hb⟩ := mem_morseLeftBrokenTreeSet.1 he
+  obtain ⟨k, hk⟩ := (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot
+    (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
+    (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart e) hL hL' hf₀ hg (𝔬₀.orientation p)
+    (𝔬₁.orientation q) (𝔬₂.orientation r) (𝔬₃.orientation s) (𝔬ₑ.orientation e) hpe heq ha hb
+    (.of_forall fun k ↦ hv (n k)) (hT.comp hn.tendsto_atTop) hab.fst_nhds hab.snd_nhds).exists
+  exact hbij (n k) hk.1
 
 end Count
 

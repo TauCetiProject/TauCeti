@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Tietze
-public import Mathlib.Geometry.Manifold.SmoothApprox
+public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Homotopy.Basic
-public import Mathlib.Topology.MetricSpace.HausdorffDimension
+public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Geometry.Manifold.SmoothApprox.NowhereZero
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
 # Homotoping a map off a point of a higher-dimensional chart
@@ -22,19 +25,16 @@ of `φ⁻¹(B)`.
 This is the key lemma behind cellular approximation, where `D` is a cube or a disk, `Y` is a
 complex `Z ∪ eⁿ` with a cell attached, and `φ` is the inverse of the characteristic map on the
 open cell. Hatcher's proof approximates `f` by a map that is linear on the simplices of a fine
-subdivision. Here the approximation is differentiable instead:
+subdivision. Here the approximation comes from differentiable maps instead:
 
-* by the Tietze extension theorem, `φ ∘ f` restricted to the closed set of points sent into
-  `φ⁻¹(closedBall c (r / 2))` extends to a continuous map `E → F`, which Mathlib approximates
-  uniformly within `r / 8` by a differentiable map `G : E → F`
-  (`Continuous.exists_contDiff_approx`);
-* since `dim E < dim F`, the complement of the range of `G` is dense
-  (`Differentiable.dense_compl_range_of_finrank_lt_finrank`), so some point `p` of
-  `ball c (r / 8)` is not a value of `G`;
+* since `dim E < dim F`, the map `φ ∘ f - c` on the closed set of points sent into
+  `φ⁻¹(closedBall c (r / 2))` is uniformly within `r / 8` of a continuous map `E → F` without zeros
+  (`ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`), so `φ ∘ f` is within `r / 8` there of
+  a continuous map `G : E → F` that misses `c`;
 * a bump function (`ContDiffBump`) equal to `1` on `closedBall c (r / 4)` and supported in
   `ball c (r / 2)` interpolates between `φ ∘ f` and `G`. The interpolated map agrees with `G`,
-  hence avoids `p`, where `φ ∘ f` lies in `closedBall c (r / 4)`, and moves `φ ∘ f` by less than
-  `r / 8` elsewhere, hence also avoids `p` there;
+  hence avoids `c`, where `φ ∘ f` lies in `closedBall c (r / 4)`, and moves `φ ∘ f` by less than
+  `r / 8` elsewhere, hence also avoids `c` there;
 * the straight-line homotopy in the chart from `φ ∘ f` to the interpolated map stays in
   `ball c r` and is stationary wherever the bump function vanishes, so it glues with the constant
   homotopy outside the chart (`ContinuousMap.exists_homotopyRel_of_segment_subset_target`).
@@ -123,14 +123,16 @@ variable {E F Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace Y] [T2Space Y]
 
-/-- A differentiable map `G : E → F` approximating `φ ∘ f` within `r / 8` on the points sent into
-the chart `closedBall c (r / 2)`, together with a point `p` of `ball c (r / 8)` that `G` misses. -/
-private lemma exists_differentiable_approx_notMem_range {D : Set E} (f : C(D, Y))
+omit [FiniteDimensional ℝ F] in
+/-- A continuous map `G : E → F` which misses `c` and approximates `φ ∘ f` within `r / 8` on the
+points sent into the chart `closedBall c (r / 2)`. -/
+private lemma exists_continuous_approx_forall_ne {D : Set E} (f : C(D, Y))
     (hD : IsClosed D) (hEF : finrank ℝ E < finrank ℝ F) (φ : OpenPartialHomeomorph Y F) {c : F}
     {r : ℝ} (hr : 0 < r) (hφ : ball c r ⊆ φ.target) :
-    ∃ G : E → F, Differentiable ℝ G ∧
+    ∃ G : E → F, Continuous G ∧
       (∀ x : D, f x ∈ φ.symm '' closedBall c (r / 2) → dist (G x) (φ (f x)) < r / 8) ∧
-      ∃ p ∈ ball c (r / 8), p ∉ range G := by
+      ∀ x, G x ≠ c := by
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (Nat.zero_lt_of_lt hEF)
   have hsub : closedBall c (r / 2) ⊆ φ.target :=
     (closedBall_subset_ball (by linarith)).trans hφ
   set K : Set D := f ⁻¹' (φ.symm '' closedBall c (r / 2))
@@ -139,18 +141,19 @@ private lemma exists_differentiable_approx_notMem_range {D : Set E} (f : C(D, Y)
       (φ.continuousOn_symm.mono hsub)).isClosed.preimage f.continuous
   have hKsource : K ⊆ f ⁻¹' φ.source :=
     preimage_mono (φ.mapsTo_symm.mono_left hsub).image_subset
-  obtain ⟨u, hu⟩ := ContinuousMap.exists_extension
-    (hD.isClosedEmbedding_subtypeVal.comp hK.isClosedEmbedding_subtypeVal)
-    ⟨fun x : K => φ (f x), φ.continuousOn.comp_continuous
-      (f.continuous.comp continuous_subtypeVal) fun x => hKsource x.property⟩
-  obtain ⟨G, hG, hGu, -⟩ := u.continuous.exists_contDiff_approx (1 : ℕ∞) continuous_const
-    (fun _ => show (0 : ℝ) < r / 8 by positivity)
-  obtain ⟨p, hp, hpG⟩ :=
-    ((hG.differentiable one_ne_zero).dense_compl_range_of_finrank_lt_finrank
-      hEF).inter_open_nonempty (ball c (r / 8)) isOpen_ball (nonempty_ball.2 (by positivity))
-  refine ⟨G, hG.differentiable one_ne_zero, fun x hx => ?_, p, hp, hpG⟩
-  rw [← show u x = φ (f x) from congr($hu ⟨x, hx⟩)]
-  exact hGu x
+  -- Extend `φ ∘ f - c` by zero to `E`, and approximate it on the image of `K` by a map without
+  -- zeros.
+  let g : E → F := Function.extend Subtype.val (fun x : D ↦ φ (f x) - c) 0
+  have hg (x : D) : g x = φ (f x) - c := Subtype.val_injective.extend_apply _ _ x
+  have hgK : ContinuousOn g (Subtype.val '' K) :=
+    Topology.IsInducing.subtypeVal.continuousOn_image_iff.2
+      (((φ.continuousOn.comp f.continuous.continuousOn hKsource).sub continuousOn_const).congr
+        fun x _ ↦ hg x)
+  obtain ⟨h, hh, hh₀, hhg⟩ := hgK.exists_continuous_forall_ne_zero_dist_lt hEF
+    (hD.isClosedMap_subtypeVal _ hK) (by positivity : 0 < r / 8)
+  refine ⟨fun x ↦ h x + c, hh.add continuous_const, fun x hx ↦ ?_,
+    fun x hx ↦ hh₀ x (by simpa using hx)⟩
+  simpa [hg, dist_eq_norm, sub_sub_eq_add_sub] using hhg x (mem_image_of_mem _ hx)
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Interpolating `φ ∘ f` towards a map `G` that is close to it on `closedBall c (r / 2)`, by a
@@ -228,25 +231,25 @@ theorem exists_homotopyRel_notMem_range {D : Set E} (f : C(D, Y)) (hD : IsClosed
       (∀ x, f x ∈ φ.source → g x ∈ φ.source) ∧ ∃ p ∈ ball c r, φ.symm p ∉ range g := by
   -- `hEF` forces `F` to be finite dimensional, since `finrank` is `0` otherwise.
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (Nat.zero_lt_of_lt hEF)
-  obtain ⟨G, hG, hGu, p, hp, hpG⟩ := exists_differentiable_approx_notMem_range f hD hEF φ hr hφ
+  obtain ⟨G, hG, hGu, hGc⟩ := exists_continuous_approx_forall_ne f hD hEF φ hr hφ
   obtain ⟨w, hw, hcl, hseg, hS, hwG, hwd⟩ :=
-    exists_chart_value_interpolation f φ hr hφ hG.continuous hGu
+    exists_chart_value_interpolation f φ hr hφ hG hGu
   obtain ⟨g, hg, hg', ⟨Hf⟩⟩ := f.exists_homotopyRel_of_segment_subset_target φ hw hcl hseg hS
-  refine ⟨g, ⟨Hf⟩, fun x hx ↦ ?_, p, ball_subset_ball (by linarith) hp, ?_⟩
+  refine ⟨g, ⟨Hf⟩, fun x hx ↦ ?_, c, mem_ball_self hr, ?_⟩
   · rw [hg x hx]
     exact φ.map_target (hseg x hx (right_mem_segment _ _ _))
   rintro ⟨x, hx⟩
-  have hpt : p ∈ φ.target := hφ (ball_subset_ball (by linarith) hp)
+  have hct : c ∈ φ.target := hφ (mem_ball_self hr)
   by_cases hs : f x ∈ φ.source
-  · -- Inside the chart, `g x = φ.symm (w x)`, so `w x = p`.
+  · -- Inside the chart, `g x = φ.symm (w x)`, so `w x = c`.
     have hv := φ.symm.injOn (by rw [φ.symm_source]; exact hseg x hs (right_mem_segment _ _ _))
-      (by rw [φ.symm_source]; exact hpt) ((hg x hs).symm.trans hx)
+      (by rw [φ.symm_source]; exact hct) ((hg x hs).symm.trans hx)
     by_cases hc : dist (φ (f x)) c ≤ r / 4
-    · exact hpG ⟨x, by rw [← hv, hwG x hs hc]⟩
-    · have := dist_triangle (φ (f x)) (w x) c
-      rw [mem_ball, ← hv] at hp
-      linarith [hwd x hs]
+    · exact hGc x (by rw [← hwG x hs hc, hv])
+    · have := hwd x hs
+      rw [hv] at this
+      linarith
   · rw [hg' x hs] at hx
-    exact hs (hx ▸ φ.map_target hpt)
+    exact hs (hx ▸ φ.map_target hct)
 
 end ContinuousMap
