@@ -43,7 +43,7 @@ In all of them the parameters are images of elements of `𝔪`.
   stable under the raising operators.
 * `TauCeti.BosonSystem.E_mem_smul_lattice_or`, `TauCeti.BosonSystem.flipE_mem_smul_lattice_or`: the
   raising operators on the classes.
-* `TauCeti.BosonSystem.exists_stringVec_sub_mem`: the classes as members of strings.
+* `TauCeti.BosonSystem.exists_sub_stringVec_mem`: the classes as members of strings.
 
 ## References
 
@@ -73,7 +73,7 @@ private def IsStringClass (S : BosonSystem I K V) (A : Type*) [CommRing A] [IsLo
     x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β
 
 /-- The statement of the induction in degree `β`. -/
-private structure IsLoopStep (S : BosonSystem I K V) (A : Type*) [CommRing A] [IsLocalRing A]
+private structure IsCrystalAt (S : BosonSystem I K V) (A : Type*) [CommRing A] [IsLocalRing A]
     [Module A V] (β : I →₀ ℕ) : Prop extends IsStable S A β where
   classes_flip : S.flip.classes A β = S.classes A β
   E_classes {i : I} {γ : I →₀ ℕ} {x : V} (h : β = γ + single i 1) (hx : x ∈ S.classes A β) :
@@ -88,7 +88,7 @@ variable {S : BosonSystem I K V} {A : Type*} [CommRing A] [IsLocalRing A] [Algeb
   [Module A V] [IsScalarTower A K V]
 
 omit [Algebra A K] [IsScalarTower A K V] in
-private theorem isStable_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem isStable_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hsβ : IsStable S A β) (γ : I →₀ ℕ) (hγ : γ ≤ β) : IsStable S A γ :=
   hγ.eq_or_lt.elim (fun h => h ▸ hsβ) fun h => (hP γ h).toIsStable
 
@@ -129,7 +129,7 @@ private theorem stringLattice_le_of_eq {β γ : I →₀ ℕ} {i : I} {n m : ℕ
 
 /-- Exchange of the lowering operators of one index on a class: `F F' x` is congruent to `F' F x` or
 to `F' F' x`, modulo the sum of the lattices of the two sides. -/
-private theorem F_flipF_classes {β γ δ : I →₀ ℕ} {i : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem F_flipF_classes {β γ δ : I →₀ ℕ} {i : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single i 1) (hγ : γ = δ + single i 1) {x : V} (hx : x ∈ S.classes A δ) :
     S.F i (S.flipF i x) - S.flipF i (S.F i x) ∈
         maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) ∨
@@ -164,7 +164,7 @@ private theorem F_flipF_classes {β γ δ : I →₀ ℕ} {i : I} (hP : ∀ γ <
 
 /-- The exchange lemma: the image of a word under `Fᵢ` is congruent to the image of a class under
 some `Fₖ'`. -/
-private theorem exists_flipF_of_isWord {β γ : I →₀ ℕ} {i : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem exists_flipF_of_isWord {β γ : I →₀ ℕ} {i : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single i 1) {w : V} (hw : S.IsWord γ w) :
     ∃ k δ y, β = δ + single k 1 ∧ y ∈ S.classes A δ ∧
       S.F i w - S.flipF k y ∈ maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) := by
@@ -202,7 +202,7 @@ private theorem exists_flipF_of_isWord {β γ : I →₀ ℕ} {i : I} (hP : ∀ 
         apply_mem_contentWordClasses i hyc, h1⟩
 
 /-- Half of the equality of the two lattices, modulo the maximal ideal. -/
-private theorem lattice_le_flip_sup {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) :
+private theorem lattice_le_flip_sup {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) :
     S.lattice A β ≤ S.flip.lattice A β ⊔
       maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) := by
   refine contentWordLattice_le_iff.2 fun w hw => ?_
@@ -217,8 +217,8 @@ private theorem lattice_le_flip_sup {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoo
     simpa using add_mem (Submodule.mem_sup_right h) (Submodule.mem_sup_left h1)
 
 /-- The statement of the induction is symmetric in the two sides. -/
-private theorem IsLoopStep.flip {β : I →₀ ℕ} (hP : ∀ γ ≤ β, IsLoopStep S A γ) :
-    IsLoopStep S.flip A β where
+private theorem IsCrystalAt.flip {β : I →₀ ℕ} (hP : ∀ γ ≤ β, IsCrystalAt S A γ) :
+    IsCrystalAt S.flip A β where
   toIsStable := isStable_flip_of_forall_le fun γ hγ => (hP γ hγ).toIsStable
   classes_flip := by rw [flip_flip, (hP β le_rfl).classes_flip]
   E_classes {i γ x} h hx := by
@@ -240,12 +240,12 @@ private theorem IsLoopStep.flip {β : I →₀ ℕ} (hP : ∀ γ ≤ β, IsLoopS
     refine ⟨γ, n, min (n - s) (m - s), m, c, hβ, ?_, ?_, by omega, by omega, ?_⟩
     · rwa [(hP γ (hβ ▸ le_self_add)).lattice_flip]
     · exact (isPrimitive_flip_boson_iff S).2 hprim
-    · rw [(hP β le_rfl).lattice_flip, stringVec_flip_boson]
+    · rw [(hP β le_rfl).lattice_flip, flip_boson_stringVec]
       simpa only [sub_add_sub_cancel] using add_mem h (smul_mono_right _ hΛ h1)
 
-private theorem isLoopStep_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ)
-    (γ : I →₀ ℕ) (hγ : γ < β) : IsLoopStep S.flip A γ :=
-  IsLoopStep.flip hpA fun κ hκ => hP κ (hκ.trans_lt hγ)
+private theorem isCrystalAt_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ)
+    (γ : I →₀ ℕ) (hγ : γ < β) : IsCrystalAt S.flip A γ :=
+  IsCrystalAt.flip hpA fun κ hκ => hP κ (hκ.trans_lt hγ)
 
 omit [Module A V] [IsScalarTower A K V] in
 private theorem param_flip_mem (i : I) :
@@ -253,10 +253,10 @@ private theorem param_flip_mem (i : I) :
   simpa only [flip_param] using hpA i
 
 /-- Step 1 for the lattices, by Nakayama's lemma. -/
-private theorem lattice_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) :
+private theorem lattice_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) :
     S.flip.lattice A β = S.lattice A β := by
   have h1 := lattice_le_flip_sup hpA hP
-  have h2 := lattice_le_flip_sup (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP)
+  have h2 := lattice_le_flip_sup (param_flip_mem hpA) (isCrystalAt_flip_of_forall_lt hpA hP)
   rw [flip_flip, sup_comm (S.flip.lattice A β)] at h2
   have hfg : (S.lattice A β ⊔ S.flip.lattice A β).FG :=
     (fg_contentWordLattice β).sup (fg_contentWordLattice β)
@@ -265,7 +265,7 @@ private theorem lattice_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β,
   have h4 := Submodule.le_of_le_smul_of_le_jacobson hfg hJ (sup_le le_sup_left h2)
   exact (le_sup_right.trans h4).antisymm (le_sup_left.trans h3)
 
-private theorem classes_subset_flip {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) :
+private theorem classes_subset_flip {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) :
     S.classes A β ⊆ S.flip.classes A β := by
   have hL : contentWordLattice A S.flip.F S.flip.u β = contentWordLattice A S.F S.u β :=
     lattice_flip_of_forall_lt hpA hP
@@ -283,15 +283,15 @@ private theorem classes_subset_flip {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoo
     simpa using add_mem hx h
 
 /-- Step 1 for the classes. -/
-private theorem classes_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) :
+private theorem classes_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) :
     S.flip.classes A β = S.classes A β := by
   refine subset_antisymm ?_ (classes_subset_flip hpA hP)
   simpa only [flip_flip] using
-    classes_subset_flip (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP)
+    classes_subset_flip (param_flip_mem hpA) (isCrystalAt_flip_of_forall_lt hpA hP)
 
 /-! ### Step 2: the raising operators preserve the lattices -/
 
-private theorem E_mem_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem E_mem_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.lattice A β) : S.E j x ∈ S.lattice A γ := by
   have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   rw [← lattice_flip_of_forall_lt hpA hP] at hx
@@ -313,14 +313,14 @@ private theorem E_mem_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ <
         ((hP δ hδβ).E_mem hη' hvL)
   simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using key hx
 
-private theorem isStable_of_forall_isLoopStep {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) :
+private theorem isStable_of_forall_isCrystalAt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) :
     IsStable S A β where
   lattice_flip := lattice_flip_of_forall_lt hpA hP
   E_mem h hx := E_mem_of_forall_lt hpA hP h hx
   flipE_mem {i γ x} h hx := by
     rw [← (hP γ (h ▸ lt_add_single γ i one_pos)).lattice_flip, ← flip_E]
     rw [← lattice_flip_of_forall_lt hpA hP] at hx
-    exact E_mem_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP) h hx
+    exact E_mem_of_forall_lt (param_flip_mem hpA) (isCrystalAt_flip_of_forall_lt hpA hP) h hx
 
 /-! ### Step 3: the raising operators on the classes -/
 
@@ -353,7 +353,7 @@ private theorem E_flipF_classes_of_sub_mem [Algebra A K] [IsScalarTower A K V] {
 
 /-- Step 3 for `Fⱼ' v`, when `v ≡ y` and `Eⱼ Fⱼ' y ≡ Fⱼ' Eⱼ y`. -/
 private theorem E_flipF_classes_of_comm {β γ κ : I →₀ ℕ} {j : I}
-    (hP : ∀ γ < β, IsLoopStep S A γ) (hβ : β = γ + single j 1) (hγ : γ = κ + single j 1) {v y : V}
+    (hP : ∀ γ < β, IsCrystalAt S A γ) (hβ : β = γ + single j 1) (hγ : γ = κ + single j 1) {v y : V}
     (hv : v ∈ S.classes A γ) (hd : v - y ∈ maximalIdeal A • S.lattice A γ)
     (h1 : S.E j (S.flipF j y) - S.flipF j (S.E j y) ∈ maximalIdeal A • S.lattice A γ)
     (h2 : S.E j y = 0 ∨
@@ -363,7 +363,7 @@ private theorem E_flipF_classes_of_comm {β γ κ : I →₀ ℕ} {j : I}
         S.F j (S.E j (S.flipF j v)) - S.flipF j v ∈ maximalIdeal A • S.lattice A β := by
   have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   have hκβ : κ < β := (hγ ▸ lt_add_single κ j one_pos : κ < γ).trans hγβ
-  have hsβ := isStable_of_forall_isLoopStep hpA hP
+  have hsβ := isStable_of_forall_isCrystalAt hpA hP
   have hsγ := (hP γ hγβ).toIsStable
   have hF (x : V) (hx : x ∈ S.lattice A γ) : S.F j x ∈ S.lattice A β :=
     hβ ▸ apply_mem_contentWordLattice j hx
@@ -397,13 +397,13 @@ private theorem E_flipF_classes_of_comm {β γ κ : I →₀ ℕ} {j : I}
   abel
 
 /-- Step 3 for a class `Fⱼ' v`. -/
-private theorem E_flipF_classes {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem E_flipF_classes {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single j 1) {v : V} (hv : v ∈ S.classes A γ) :
     S.E j (S.flipF j v) ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j (S.flipF j v) ∈ S.classes A γ ∧
         S.F j (S.E j (S.flipF j v)) - S.flipF j v ∈ maximalIdeal A • S.lattice A β := by
   have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
-  have hsβ := isStable_of_forall_isLoopStep hpA hP
+  have hsβ := isStable_of_forall_isCrystalAt hpA hP
   have hst := isStable_of_forall_lt hP hsβ
   obtain ⟨η, n, s, m, c, hγ, hc, hprim, hsm, -, hd⟩ := (hP γ hγβ).exists_string j hv
   have hm := adString_eq_zero hprim
@@ -433,7 +433,7 @@ private theorem E_flipF_classes {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β
         (smul_mono_right _ hΛ h1) (h2.imp_right fun h => smul_mono_right _ hΛ' h)
 
 /-- Step 3 for a word `Fₖ' v`. -/
-private theorem E_flipF_isWord {β γ δ : I →₀ ℕ} {j k : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem E_flipF_isWord {β γ δ : I →₀ ℕ} {j k : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single j 1) (hδ : β = δ + single k 1) {v : V} (hv : v ∈ S.classes A δ) :
     S.E j (S.flipF k v) ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j (S.flipF k v) ∈ S.classes A γ ∧
@@ -453,15 +453,15 @@ private theorem E_flipF_isWord {β γ δ : I →₀ ℕ} {j k : I} (hP : ∀ γ 
     exact flipF_mem_classes_flip k ((hP η hηβ).classes_flip ▸ h.1)
   · rw [S.F_flipF hk, ← map_sub]
     exact Submodule.map_mem_smul (fun y hy =>
-      flipF_mem_of_eq (isStable_of_forall_isLoopStep hpA hP) (hP δ hδβ).toIsStable hδ hy) h.2
+      flipF_mem_of_eq (isStable_of_forall_isCrystalAt hpA hP) (hP δ hδβ).toIsStable hδ hy) h.2
 
 /-- Step 3 for all classes. -/
-private theorem E_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsLoopStep S A γ)
+private theorem E_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsCrystalAt S A γ)
     (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.classes A β) :
     S.E j x ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j x ∈ S.classes A γ ∧ S.F j (S.E j x) - x ∈ maximalIdeal A • S.lattice A β := by
   have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
-  have hsβ := isStable_of_forall_isLoopStep hpA hP
+  have hsβ := isStable_of_forall_isCrystalAt hpA hP
   obtain ⟨k, δ, v, hδ, hv, hcong⟩ := exists_sub_flipF_mem_of_mem_classes hγβ.ne_bot
     hsβ.lattice_flip (classes_flip_of_forall_lt hpA hP) hx
   have e1 := Submodule.map_mem_smul (fun x hx => hsβ.E_mem hβ hx) hcong
@@ -476,20 +476,20 @@ private theorem E_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ 
 
 /-- Step 3 for the operators `Eⱼ'`, by exchanging the sides. -/
 private theorem flipE_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I}
-    (hP : ∀ γ < β, IsLoopStep S A γ) (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.classes A β) :
+    (hP : ∀ γ < β, IsCrystalAt S A γ) (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.classes A β) :
     S.flipE j x ∈ maximalIdeal A • S.lattice A γ ∨ S.flipE j x ∈ S.classes A γ ∧
       S.flipF j (S.flipE j x) - x ∈ maximalIdeal A • S.lattice A β := by
   have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   rw [← classes_flip_of_forall_lt hpA hP] at hx
   rw [← (hP γ hγβ).classes_flip, ← (hP γ hγβ).lattice_flip,
     ← lattice_flip_of_forall_lt hpA hP, ← flip_E, ← flip_F]
-  exact E_classes_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP) hβ hx
+  exact E_classes_of_forall_lt (param_flip_mem hpA) (isCrystalAt_flip_of_forall_lt hpA hP) hβ hx
 
 /-! ### Step 4: the classes as members of strings -/
 
 /-- If `x ≡ Fᵢ' v` for a class `v` that is congruent to a member of a string, then so is `x`. -/
 private theorem exists_string_of_flipF {β γ : I →₀ ℕ} {i : I} (hst : ∀ κ ≤ β, IsStable S A κ)
-    (hγ : IsLoopStep S A γ) (hβ : β = γ + single i 1) {x v : V} (hv : v ∈ S.classes A γ)
+    (hγ : IsCrystalAt S A γ) (hβ : β = γ + single i 1) {x v : V} (hv : v ∈ S.classes A γ)
     (hx : S.flipF i v - x ∈ maximalIdeal A • S.lattice A β) : IsStringClass S A i β x := by
   obtain ⟨δ, n, s, m, c, hδ, hc, hprim, hsm, hsn, h⟩ := hγ.exists_string i hv
   have hβδ : β = δ + single i (n + 1) := by rw [hβ, hδ, single_add, add_assoc]
@@ -505,7 +505,7 @@ private theorem exists_string_of_flipF {β γ : I →₀ ℕ} {i : I} (hst : ∀
   convert sub_mem (add_mem h1 h2) hx using 1
   abel
 
-private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) (i : I)
+private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsCrystalAt S A γ) (i : I)
     {x : V} (hx : x ∈ S.classes A β) : IsStringClass S A i β x := by
   have hxL := mem_contentWordLattice_of_mem_contentWordClasses hx
   by_cases hi : β i = 0
@@ -515,7 +515,7 @@ private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β
   obtain ⟨γ, hβ⟩ : ∃ γ, β = γ + single i 1 := ⟨β - single i 1,
     (Finsupp.sub_add_single_one_cancel hi).symm⟩
   have hγβ : γ < β := hβ ▸ lt_add_single γ i one_pos
-  have hsβ := isStable_of_forall_isLoopStep hpA hP
+  have hsβ := isStable_of_forall_isCrystalAt hpA hP
   have hst := isStable_of_forall_lt hP hsβ
   rcases E_classes_of_forall_lt hpA hP hβ hx with hE | ⟨hE, hFE⟩
   · rcases flipE_classes_of_forall_lt hpA hP hβ hx with hE' | ⟨hE', hFE'⟩
@@ -532,11 +532,11 @@ private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β
 
 /-! ### The results in all degrees -/
 
-private theorem isLoopStep (β : I →₀ ℕ) : IsLoopStep S A β := by
+private theorem isCrystalAt (β : I →₀ ℕ) : IsCrystalAt S A β := by
   induction β using WellFoundedLT.induction with
   | _ β hP =>
     exact {
-      toIsStable := isStable_of_forall_isLoopStep hpA hP
+      toIsStable := isStable_of_forall_isCrystalAt hpA hP
       classes_flip := classes_flip_of_forall_lt hpA hP
       E_classes := fun h hx => E_classes_of_forall_lt hpA hP h hx
       flipE_classes := fun h hx => flipE_classes_of_forall_lt hpA hP h hx
@@ -544,7 +544,7 @@ private theorem isLoopStep (β : I →₀ ℕ) : IsLoopStep S A β := by
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 the lattices of all degrees are stable. -/
-theorem isStable (β : I →₀ ℕ) : IsStable S A β := (isLoopStep hpA β).toIsStable
+theorem isStable (β : I →₀ ℕ) : IsStable S A β := (isCrystalAt hpA β).toIsStable
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 **the words in the operators `Fᵢ` and the words in the operators `Fᵢ'` span the same lattices**. -/
@@ -554,7 +554,7 @@ theorem lattice_flip (β : I →₀ ℕ) : S.flip.lattice A β = S.lattice A β 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 **the words in the operators `Fᵢ` and the words in the operators `Fᵢ'` have the same classes**. -/
 theorem classes_flip (β : I →₀ ℕ) : S.flip.classes A β = S.classes A β :=
-  (isLoopStep hpA β).classes_flip
+  (isCrystalAt hpA β).classes_flip
 
 variable {β : I →₀ ℕ} (i : I) {x : V}
 
@@ -611,7 +611,7 @@ second case `Fᵢ` recovers the class of `x`. -/
 theorem E_mem_smul_lattice_or (hx : x ∈ S.classes A (β + single i 1)) :
     S.E i x ∈ maximalIdeal A • S.lattice A β ∨ S.E i x ∈ S.classes A β ∧
       S.F i (S.E i x) - x ∈ maximalIdeal A • S.lattice A (β + single i 1) :=
-  (isLoopStep hpA _).E_classes rfl hx
+  (isCrystalAt hpA _).E_classes rfl hx
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
 Then, modulo `𝔪`, the operator `Eᵢ'` sends the class of `x` to zero or to a class, and in the second
@@ -619,16 +619,16 @@ case `Fᵢ'` recovers the class of `x`. -/
 theorem flipE_mem_smul_lattice_or (hx : x ∈ S.classes A (β + single i 1)) :
     S.flipE i x ∈ maximalIdeal A • S.lattice A β ∨ S.flipE i x ∈ S.classes A β ∧
       S.flipF i (S.flipE i x) - x ∈ maximalIdeal A • S.lattice A (β + single i 1) :=
-  (isLoopStep hpA _).flipE_classes rfl hx
+  (isCrystalAt hpA _).flipE_classes rfl hx
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
 Then every member of `S.classes A β` is congruent modulo `𝔪` to a vector `l^(n-s) κ_s` of the string
 at `i` of a primitive vector `c` of a lattice. -/
-theorem exists_stringVec_sub_mem (hx : x ∈ S.classes A β) :
+theorem exists_sub_stringVec_mem (hx : x ∈ S.classes A β) :
     ∃ (γ : I →₀ ℕ) (n s m : ℕ) (c : V), β = γ + single i n ∧ c ∈ S.lattice A γ ∧
       (S.boson i).IsPrimitive m c ∧ s ≤ m ∧ s ≤ n ∧
       x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β :=
-  (isLoopStep hpA β).exists_string i hx
+  (isCrystalAt hpA β).exists_string i hx
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
 For `x` in `S.classes A β`, the vector `Fᵢ Fᵢ' x` is congruent modulo `𝔪` to `Fᵢ' Fᵢ x` or to
@@ -639,7 +639,7 @@ theorem F_flipF_sub_mem_or (hx : x ∈ S.classes A β) :
       S.F i (S.flipF i x) - S.flipF i (S.flipF i x) ∈
         maximalIdeal A • S.lattice A (β + single i 1 + single i 1) := by
   simpa only [lattice_flip hpA, sup_idem] using
-    F_flipF_classes hpA (fun γ _ => isLoopStep hpA γ) rfl rfl hx
+    F_flipF_classes hpA (fun γ _ => isCrystalAt hpA γ) rfl rfl hx
 
 end BosonSystem
 

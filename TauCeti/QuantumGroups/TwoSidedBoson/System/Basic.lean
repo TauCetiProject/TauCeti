@@ -184,10 +184,10 @@ def flip : BosonSystem I K V where
     (S.flip.boson i).IsPrimitive m c ↔ (S.boson i).IsPrimitive m c :=
   TwoSidedBoson.isPrimitive_flip_iff (M := S.boson i)
 
-@[simp] theorem adString_flip_boson (i : I) (c : V) (s : ℕ) :
+@[simp] theorem flip_boson_adString (i : I) (c : V) (s : ℕ) :
     (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := (rfl)
 
-@[simp] theorem stringVec_flip_boson (i : I) (c : V) (n s : ℕ) :
+@[simp] theorem flip_boson_stringVec (i : I) (c : V) (n s : ℕ) :
     (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := (rfl)
 
 @[simp] theorem flip_F (i : I) : S.flip.F i = S.flipF i := (rfl)

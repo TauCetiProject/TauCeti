@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.TwoSidedBoson.System.Loop
+public import TauCeti.QuantumGroups.TwoSidedBoson.System.LatticeFlip
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Data.Finsupp.AddSingle
 
@@ -24,7 +24,7 @@ image, and `Eᵢ` sends the other classes to zero. All statements are about repr
 * `TauCeti.BosonSystem.coeff_mem_of_sum_mem`: distinct classes are linearly independent modulo `𝔪`.
 * `TauCeti.BosonSystem.coeff_mem_of_E_sum_mem`: the classes that `Eⱼ` does not kill have
   coefficients in `𝔪` in every combination that it kills.
-* `TauCeti.BosonSystem.notMem_smul_of_mem_classes`: no class is zero modulo `𝔪`.
+* `TauCeti.BosonSystem.notMem_smul_lattice_of_mem_classes`: no class is zero modulo `𝔪`.
 * `TauCeti.BosonSystem.E_sub_mem_iff_F_sub_mem`: `Eᵢ y ≡ x` if and only if `Fᵢ x ≡ y`.
 * `TauCeti.BosonSystem.eq_zero_of_forall_E_mem`: only the class of `u` is killed by all `Eᵢ`.
 
@@ -142,8 +142,8 @@ theorem coeff_mem_of_E_sum_mem {ι : Type*} {γ : I →₀ ℕ} {j : I} (t : Fin
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
 and let `u ≠ 0`. Then no class is zero modulo `𝔪`. -/
-theorem notMem_smul_of_mem_classes (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V} (hx : x ∈ S.classes A β) :
-    x ∉ maximalIdeal A • S.lattice A β := fun h =>
+theorem notMem_smul_lattice_of_mem_classes (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ S.classes A β) : x ∉ maximalIdeal A • S.lattice A β := fun h =>
   notMem_maximalIdeal.2 isUnit_one <|
     coeff_mem_of_sum_mem hpA hu {()} (fun _ => x) (fun _ => 1) (fun _ _ => hx)
       (fun _ _ _ _ _ => rfl) (by simpa using h) (mem_singleton_self ())
@@ -164,7 +164,7 @@ theorem E_sub_mem_iff_F_sub_mem {β : I →₀ ℕ} {i : I} {x y : V}
   constructor
   · intro h
     rcases E_mem_smul_lattice_or hpA i hy with h1 | ⟨-, h1⟩
-    · exact absurd (by simpa using sub_mem h1 h) (notMem_smul_of_mem_classes hpA hu hx)
+    · exact absurd (by simpa using sub_mem h1 h) (notMem_smul_lattice_of_mem_classes hpA hu hx)
     · have h2 := apply_mem_smul_contentWordLattice i h
       rw [map_sub] at h2
       simpa using sub_mem h1 h2
@@ -178,7 +178,7 @@ theorem eq_zero_of_forall_E_mem (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V} (hx
   by_contra hβ
   obtain ⟨i, γ, y, rfl, hy, h1⟩ := exists_sub_apply_mem_of_mem_contentWordClasses hβ hx
   have h2 := E_sub_mem_of_sub_F_mem hpA i h1
-  exact notMem_smul_of_mem_classes hpA hu hy.mem_contentWordClasses
+  exact notMem_smul_lattice_of_mem_classes hpA hu hy.mem_contentWordClasses
     (by simpa using sub_mem (h i γ rfl) h2)
 
 end BosonSystem
