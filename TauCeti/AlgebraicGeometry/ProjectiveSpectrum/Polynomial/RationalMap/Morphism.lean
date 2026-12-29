@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMa
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Composition
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Finite
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Morphisms of projective spaces given by forms
@@ -115,7 +116,7 @@ theorem surjective_homOfForms (hIJ : Nat.card I ≤ Nat.card J) (ha : 0 < a)
     simp only [hF, TopologicalSpace.Opens.coe_top, dense_univ]
   have hdom := isDominant_rationalMapOfForms_of_formsDomain_eq_top hIJ ha hF hd
   rw [rationalMapOfForms_def, Scheme.PartialMap.isDominant_toRationalMap_iff] at hdom
-  have := TauCeti.MvPolynomial.finite_of_forall_X_pow_mem
+  have := MvPolynomial.finite_of_forall_X_pow_mem
     (fun i ↦ (F i).property.constantCoeff_eq_zero ha.ne')
     (exists_X_pow_mem_span_of_formsDomain_eq_top hF)
   have := isFinite_homOfForms ha hF
@@ -140,7 +141,7 @@ private theorem Scheme.Hom.exists_homOfForms_eq (φ : Proj 𝒜 ⟶ Proj ℬ) [�
 theorem Scheme.Hom.isFinite_of_formsDegree_pos (φ : Proj 𝒜 ⟶ Proj ℬ)
     [φ.IsOver (Spec (.of R))] (hdeg : 0 < φ.toRationalMap.formsDegree) : IsFinite φ := by
   obtain ⟨F, hF, _, hφ⟩ := φ.exists_homOfForms_eq
-  have := TauCeti.MvPolynomial.finite_of_forall_X_pow_mem
+  have := MvPolynomial.finite_of_forall_X_pow_mem
     (fun i ↦ (F i).property.constantCoeff_eq_zero hdeg.ne')
     (exists_X_pow_mem_span_of_formsDomain_eq_top hF)
   have := isFinite_homOfForms hdeg hF

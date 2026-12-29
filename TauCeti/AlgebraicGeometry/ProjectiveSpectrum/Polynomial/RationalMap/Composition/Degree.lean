@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMa
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Finite
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
 import TauCeti.RingTheory.UniqueFactorizationDomain.IntegralExtension
 
@@ -227,7 +228,7 @@ theorem formsDegree_comp_of_domain_left_eq_top (f : Proj 𝒜 ⤏ Proj ℬ) (g :
   obtain ⟨b, G, hG, rfl⟩ := g.exists_isJointlyRelPrime_rationalMapOfForms_eq
   rw [formsDegree_rationalMapOfForms hF, formsDegree_rationalMapOfForms hG]
   rw [domain_rationalMapOfForms hF] at hf
-  have := TauCeti.MvPolynomial.finite_of_forall_X_pow_mem
+  have := MvPolynomial.finite_of_forall_X_pow_mem
     (fun i ↦ (F i).property.constantCoeff_eq_zero ha.ne')
     (exists_X_pow_mem_span_of_formsDomain_eq_top hf)
   exact formsDegree_rationalMapOfForms_comp _ _

@@ -30,8 +30,6 @@ of projective spaces.
 
 ## Main results
 
-* `TauCeti.MvPolynomial.finite_of_forall_X_pow_mem`: finitely many such forms, or polynomials
-  without constant term, exist only if there are finitely many variables.
 * `TauCeti.MvPolynomial.finite_aeval_of_forall_X_pow_mem`: the substitution is a finite ring
   homomorphism.
 * `TauCeti.MvPolynomial.algebraicIndependent_of_forall_X_pow_mem`: if there are at most `|J|` such
@@ -45,22 +43,6 @@ open MvPolynomial
 namespace TauCeti.MvPolynomial
 
 variable {R I J : Type*} [CommRing R] {a : I → ℕ} {F : I → MvPolynomial J R}
-
-/-- If finitely many polynomials without constant term generate an ideal containing a power of each
-variable, there are finitely many variables: a variable which occurs in none of the polynomials has
-no power in the ideal. -/
-theorem finite_of_forall_X_pow_mem [Nontrivial R] [Finite I] (hF : ∀ i, constantCoeff (F i) = 0)
-    (hX : ∀ j, ∃ N, (X j : MvPolynomial J R) ^ N ∈ Ideal.span (Set.range F)) : Finite J := by
-  classical
-  obtain ⟨t, ht⟩ := exists_finset_span_le_span_X_image (Set.finite_range F) <| by
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, ← ker_constantCoeff]
-    exact hF i
-  refine Set.finite_univ_iff.mp (t.finite_toSet.subset fun j _ ↦ ?_)
-  obtain ⟨N, hN⟩ := hX j
-  obtain ⟨l, hl, hjl⟩ := mem_ideal_span_X_image.mp (ht hN) (Finsupp.single j N)
-    (by simp [X_pow_eq_monomial, support_monomial])
-  rwa [← (Finsupp.single_apply_ne_zero.mp hjl).1]
 
 /-- **Finiteness of substitution by forms.** Let `F_i` be forms of positive degrees in finitely
 many variables, such that a power of each variable lies in the ideal they generate. Then

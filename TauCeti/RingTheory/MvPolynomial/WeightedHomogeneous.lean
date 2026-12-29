@@ -114,6 +114,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   weight `0` has weight `0`.
 * `MvPolynomial.weightedHomogeneousComponent_aeval`: such a substitution commutes with taking
   weighted homogeneous components.
+* `MvPolynomial.homogeneousComponent_mul_aeval`: substituting forms of a common degree `a > 0`
+  carries the homogeneous component of degree `n` to the one of degree `a * n`.
 * `MvPolynomial.isWeightedHomogeneous_algHom_apply_iff`: an injective algebra homomorphism whose
   values on the variables are weighted homogeneous of the weights of the variables preserves and
   reflects weighted homogeneity.
@@ -403,6 +405,18 @@ theorem weightedHomogeneousComponent_aeval {M : Type*} [AddCommMonoid M] {w : σ
   rw [aeval_weightedHomogeneousComponent (weightedHomogeneousSubmodule R v) hg]
   -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
   exact (weightedDecomposition.decompose'_apply R v _ m).symm
+
+/-- Let `F` be forms of a common degree `a > 0`. The homogeneous component of degree `a * n` of
+`p(F)` is `p_n(F)`, where `p_n` is the homogeneous component of degree `n` of `p`. -/
+theorem homogeneousComponent_mul_aeval {a : ℕ} {F : σ → MvPolynomial τ R}
+    (hF : ∀ i, (F i).IsHomogeneous a) (ha : 0 < a) (n : ℕ) (p : MvPolynomial σ R) :
+    homogeneousComponent (a * n) (MvPolynomial.aeval F p) =
+      MvPolynomial.aeval F (homogeneousComponent n p) := by
+  have h := weightedHomogeneousComponent_comp_weight (1 : σ → ℕ) (r := AddMonoidHom.mulLeft a)
+    (mul_right_injective₀ ha.ne') n p
+  have hw : AddMonoidHom.mulLeft a ∘ (1 : σ → ℕ) = fun _ ↦ a := funext fun _ ↦ mul_one a
+  rw [hw, AddMonoidHom.coe_mulLeft] at h
+  exact (weightedHomogeneousComponent_aeval hF p (a * n)).trans (congrArg (MvPolynomial.aeval F) h)
 
 /-- **Weighted homogeneity along an injective homomorphism.** If the values of an injective algebra
 homomorphism `φ` on the variables are weighted homogeneous for the weights `v`, each `φ (X i)` of
