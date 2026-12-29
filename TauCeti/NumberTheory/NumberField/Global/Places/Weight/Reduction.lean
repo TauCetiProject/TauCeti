@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Places.Weight
+public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Basic
+public import TauCeti.Data.Finsupp.Weight
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Algebra.Exact.Basic
 
@@ -29,13 +30,6 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K]
 
-/-- Both coefficient changes below commute with the finite sum defining degree. -/
-private theorem degree_map {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    (f : A →+ B) (x : ι →₀ A) : (mapRange f f.map_zero x).degree = f x.degree := by
-  -- Express both degrees as finsupp sums so that the homomorphism passes through the sum.
-  change (mapRange f f.map_zero x).sum (fun _ q ↦ q) = f (x.sum fun _ z ↦ z)
-  rw [sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
-
 variable (K)
 
 /-- Include the integral families of degree zero among the global weights. -/
@@ -44,7 +38,7 @@ noncomputable def integralWeight :
   ((mapRange.addMonoidHom (Int.castAddHom ℚ)).comp
     (degree : (Place K →₀ ℤ) →+ ℤ).ker.subtype).codRestrict (globalWeight K) fun x ↦ by
       refine (mem_globalWeight K _).mpr ⟨?_, fun w ↦ ?_⟩
-      · exact (degree_map (Int.castAddHom ℚ) x.val).trans
+      · exact (degree_mapRange (Int.castAddHom ℚ) x.val).trans
           (by rw [AddMonoidHom.mem_ker.mp x.property, map_zero])
       · refine ⟨x.val (.inr w) + x.val (.inr w), ?_, fun _ ↦ ⟨_, rfl⟩⟩
         simp only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
@@ -54,9 +48,7 @@ noncomputable def integralWeight :
 /-- The slope of an integral weight is the given integer viewed in the rationals. -/
 @[simp] theorem integralWeight_apply (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) (v : Place K) :
     (integralWeight K x).val v = (x.val v : ℚ) := by
-  -- Projecting the codomain restriction gives the underlying map on finitely supported families.
-  change mapRange (Int.castAddHom ℚ) (map_zero _) x.val v = _
-  rw [mapRange_apply, Int.coe_castAddHom]
+  simp [integralWeight, AddMonoidHom.codRestrict_apply]
 
 /-- Reduction of a global weight modulo integers at each place. -/
 noncomputable def weightResidue : globalWeight K →+ (Place K →₀ AddCircle (1 : ℚ)) :=
@@ -70,9 +62,9 @@ noncomputable def weightResidue : globalWeight K →+ (Place K →₀ AddCircle 
     mapRange.addMonoidHom_apply, mapRange_apply, QuotientAddGroup.mk'_apply]
 
 /-- The sum of the residues is zero, as required by the global invariant sequence. -/
-theorem degree_weightResidue (x : globalWeight K) : (weightResidue K x).degree = 0 := by
+@[simp] theorem degree_weightResidue (x : globalWeight K) : (weightResidue K x).degree = 0 := by
   let f := QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℚ))
-  exact (degree_map f x.val).trans (by rw [((mem_globalWeight K _).mp x.property).1, map_zero])
+  exact (degree_mapRange f x.val).trans (by rw [((mem_globalWeight K _).mp x.property).1, map_zero])
 
 /-- Inclusion of the integral families loses no information. -/
 theorem integralWeight_injective : Function.Injective (integralWeight K) := by
@@ -99,12 +91,14 @@ theorem exact_integralWeight_weightResidue :
     have hz : y.degree = 0 := by
       apply Int.cast_injective (α := ℚ)
       rw [Int.cast_zero]
-      -- Expose the bundled cast so that degree_map rewrites the degree of the lift.
-      change Int.castAddHom ℚ y.degree = 0
-      rw [← degree_map, hy]
+      rw [← Int.coe_castAddHom, ← degree_mapRange, hy]
       exact ((mem_globalWeight K _).mp x.property).1
-    exact ⟨⟨y, AddMonoidHom.mem_ker.mpr hz⟩, Subtype.ext hy⟩
+    refine ⟨⟨y, AddMonoidHom.mem_ker.mpr hz⟩, Subtype.ext ?_⟩
+    ext v
+    rw [integralWeight_apply, ← hy, mapRange_apply, Int.coe_castAddHom]
   · rintro ⟨y, rfl⟩
-    exact ⟨y.val, rfl⟩
+    refine ⟨y.val, ?_⟩
+    ext v
+    rw [integralWeight_apply, mapRange_apply, Int.coe_castAddHom]
 
 end TauCeti.GlobalNumberFields
