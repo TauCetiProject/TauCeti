@@ -79,6 +79,22 @@ theorem facetTrace_def (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
           (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior)) := by
   rw [facetTrace]
 
+/-- A Sobolev trace is integrable for surface measure on each closed facet. -/
+theorem integrableOn_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) (u : W1p μ K.cellOpen p) :
+    IntegrableOn (K.facetTrace hF hp i u) (K.faceOpposite i).closedInterior μHE[n] := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let := nontrivial_of_finrank_eq_succ hF
+  have : IsFiniteMeasure
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (K.cellOpen : Set F))) := by
+    rw [coe_cellOpen]
+    exact isFiniteMeasure_restrict.mpr
+      ((K.isLipschitzDomain_interior_closedInterior hF).euclideanHausdorffMeasure_frontier_lt_top
+        (K.isBounded_interior_closedInterior.closure.subset frontier_subset_closure)).ne
+  have := isFiniteMeasure_of_le _
+    (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+  exact (Lp.memLp _).integrable Fact.out
+
 /-- On the closed facet, the facet trace agrees almost everywhere with the trace on the
 frontier of the open cell. -/
 theorem coeFn_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
