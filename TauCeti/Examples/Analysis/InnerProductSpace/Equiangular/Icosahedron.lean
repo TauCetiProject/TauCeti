@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Equiangular.AbsoluteBound
 import TauCeti.Analysis.InnerProductSpace.Equiangular.RelativeBound
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The six diagonals of the icosahedron
@@ -62,13 +63,12 @@ noncomputable def icosahedronDiagonal (i : Fin 6) : EuclideanSpace ℝ (Fin 3) :
   (√(φ + 2))⁻¹ • ![!₂[0, 1, φ], !₂[0, -1, φ], !₂[1, φ, 0], !₂[-φ, 0, 1], !₂[φ, 0, 1],
     !₂[-1, φ, 0]] i
 
-/-- The golden ratio satisfies `φ / (φ + 2) = 1 / √5`. -/
-private theorem goldenRatio_div_goldenRatio_add_two : φ / (φ + 2) = (√5)⁻¹ := by
-  have h5 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have : 0 < √5 := by positivity
-  rw [div_eq_iff (by linarith [Real.goldenRatio_pos]), Real.goldenRatio]
-  field_simp
-  linarith
+/-- The coordinates of the six unit vectors on the diagonals of the icosahedron. -/
+@[simp]
+theorem icosahedronDiagonal_apply (i : Fin 6) (k : Fin 3) :
+    icosahedronDiagonal i k = (√(φ + 2))⁻¹ * ![![0, 1, φ], ![0, -1, φ], ![1, φ, 0], ![-φ, 0, 1],
+      ![φ, 0, 1], ![-1, φ, 0]] i k := by
+  fin_cases i <;> rfl
 
 /-- The Gram matrix of the six diagonals of the icosahedron: `1` on the diagonal and `±1/√5` off
 it, with the sign `-` exactly for the pairs `{1, 2}`, `{2, 3}`, `{3, 4}`, `{4, 5}` and `{5, 1}`. -/
@@ -82,13 +82,13 @@ theorem inner_icosahedronDiagonal (i j : Fin 6) :
         ![(√5)⁻¹, -(√5)⁻¹, (√5)⁻¹, (√5)⁻¹, -(√5)⁻¹, 1]] i j := by
   have h2 : 0 < φ + 2 := by linarith [Real.goldenRatio_pos]
   have h5 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  simp only [icosahedronDiagonal, real_inner_smul_left, real_inner_smul_right, ← mul_assoc,
-    ← mul_inv, Real.mul_self_sqrt h2.le, ← goldenRatio_div_goldenRatio_add_two]
-  -- Each entry is `(φ + 2)⁻¹` times an inner product of two of the vectors, compared with `1` or
+  have hc (x y : ℝ) : (√(φ + 2))⁻¹ * x * ((√(φ + 2))⁻¹ * y) = x * y / (φ + 2) := by
+    rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt h2.le, inv_mul_eq_div]
+  simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, icosahedronDiagonal_apply, hc,
+    ← Finset.sum_div, Fin.sum_univ_three, ← goldenRatio_div_goldenRatio_add_two]
+  -- Each entry is an inner product of two of the vectors divided by `φ + 2`, compared with `1` or
   -- with `±φ / (φ + 2)`; writing `φ = (1 + √5) / 2`, both sides agree since `√5 ^ 2 = 5`.
-  fin_cases i <;> fin_cases j <;>
-    simp [PiLp.inner_apply, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] <;>
-    field_simp <;> linarith
+  fin_cases i <;> fin_cases j <;> simp <;> field_simp <;> linarith
 
 /-- The six diagonals of the icosahedron are equiangular with angle `1/√5`. -/
 theorem isEquiangular_icosahedronDiagonal : IsEquiangular ℝ icosahedronDiagonal (√5)⁻¹ := by

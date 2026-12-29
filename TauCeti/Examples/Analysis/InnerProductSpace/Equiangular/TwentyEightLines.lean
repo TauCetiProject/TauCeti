@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.SimpleGraph.TwoGraph
 import TauCeti.Analysis.InnerProductSpace.Equiangular.AbsoluteBound
 import TauCeti.Analysis.InnerProductSpace.Equiangular.Neumann
 import TauCeti.Analysis.InnerProductSpace.Equiangular.RelativeBound
+import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
@@ -55,21 +56,30 @@ namespace TauCeti.Examples
 def pairVector (s : Finset (Fin 8)) : EuclideanSpace ℝ (Fin 8) :=
   WithLp.toLp 2 fun k => if k ∈ s then 3 else -1
 
-/-- The coordinates of `pairVector s` are `4 [k ∈ s] - 1`. -/
-private theorem ite_mem_eq (s : Finset (Fin 8)) (k : Fin 8) :
-    (if k ∈ s then (3 : ℝ) else -1) = 4 * (if k ∈ s then 1 else 0) - 1 := by
-  split_ifs <;> norm_num
+/-- The coordinates of `pairVector s` are `3` on `s` and `-1` off `s`. -/
+@[simp]
+theorem pairVector_apply (s : Finset (Fin 8)) (k : Fin 8) :
+    pairVector s k = if k ∈ s then 3 else -1 :=
+  (rfl)
+
+/-- The coordinates of `pairVector s` add up to `4 |s| - 8`. -/
+theorem sum_pairVector (s : Finset (Fin 8)) : ∑ k, pairVector s k = 4 * #s - 8 := by
+  have h (k : Fin 8) : pairVector s k = (if k ∈ s then 4 else 0) - 1 := by
+    rw [pairVector_apply]
+    split_ifs <;> norm_num
+  rw [sum_congr rfl fun k _ => h k, sum_sub_distrib]
+  simp [mul_comm]
 
 /-- The inner product of `pairVector s` and `pairVector t` is `16 |s ∩ t| - 4 |s| - 4 |t| + 8`. -/
 theorem inner_pairVector (s t : Finset (Fin 8)) :
     ⟪pairVector s, pairVector t⟫_ℝ = 16 * #(s ∩ t) - 4 * #s - 4 * #t + 8 := by
-  have h (k : Fin 8) : (4 * (if k ∈ t then 1 else 0) - 1) * (4 * (if k ∈ s then 1 else 0) - 1) =
-      16 * (if k ∈ s ∩ t then (1 : ℝ) else 0) - 4 * (if k ∈ s then 1 else 0) -
-        4 * (if k ∈ t then 1 else 0) + 1 := by
+  have h (k : Fin 8) : ⟪pairVector s k, pairVector t k⟫_ℝ =
+      4 * pairVector (s ∩ t) k - pairVector s k - pairVector t k + 3 := by
     by_cases hs : k ∈ s <;> by_cases ht : k ∈ t <;> simp [hs, ht] <;> norm_num
-  simp only [pairVector, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, ite_mem_eq, h,
-    sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_boole, filter_mem_eq_inter, univ_inter]
-  simp
+  simp only [PiLp.inner_apply, h, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_pairVector,
+    sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
 
 /-- The hyperplane of `ℝ⁸` of the vectors with coordinate sum zero, the orthogonal complement of
 the all-one vector. -/
@@ -77,17 +87,15 @@ noncomputable abbrev sumZeroHyperplane : Submodule ℝ (EuclideanSpace ℝ (Fin 
   (ℝ ∙ WithLp.toLp 2 (fun _ => (1 : ℝ)))ᗮ
 
 /-- The hyperplane of coordinate sum zero in `ℝ⁸` has dimension `7`. -/
+@[simp]
 theorem finrank_sumZeroHyperplane : finrank ℝ sumZeroHyperplane = 7 := by
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 8)) = 7 + 1) := ⟨by simp⟩
-  refine Submodule.finrank_orthogonal_span_singleton fun h => ?_
-  simpa using congr(WithLp.ofLp $h 0)
+  rw [EuclideanSpace.finrank_orthogonal_span_const, Fintype.card_fin]
 
 /-- For a two-element subset `s`, the coordinates of `pairVector s` add up to `0`. -/
 theorem pairVector_mem_sumZeroHyperplane {s : Finset (Fin 8)} (hs : #s = 2) :
     pairVector s ∈ sumZeroHyperplane := by
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
-  simp only [pairVector, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_one, ite_mem_eq,
-    sum_sub_distrib, ← mul_sum, sum_boole, filter_mem_eq_inter, univ_inter, hs]
+  rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
+    EuclideanSpace.inner_const_one_left, sum_pairVector, hs]
   norm_num
 
 /-- The 28 lines: for each two-element subset `s` of `{0, …, 7}`, the unit vector
@@ -95,6 +103,12 @@ theorem pairVector_mem_sumZeroHyperplane {s : Finset (Fin 8)} (hs : #s = 2) :
 noncomputable def twentyEightLines (s : {s : Finset (Fin 8) | #s = 2}) : sumZeroHyperplane :=
   ⟨(√24)⁻¹ • pairVector s,
     sumZeroHyperplane.smul_mem _ (pairVector_mem_sumZeroHyperplane s.property)⟩
+
+/-- The vector of `ℝ⁸` underlying the unit vector `twentyEightLines s` is `pairVector s / √24`. -/
+@[simp]
+theorem coe_twentyEightLines (s : {s : Finset (Fin 8) | #s = 2}) :
+    (twentyEightLines s : EuclideanSpace ℝ (Fin 8)) = (√24)⁻¹ • pairVector s :=
+  (rfl)
 
 /-- There are `28` two-element subsets of `{0, …, 7}`. -/
 private theorem card_twoSubsets : Fintype.card {s : Finset (Fin 8) | #s = 2} = 28 := by
@@ -105,7 +119,7 @@ theorem inner_twentyEightLines (s t : {s : Finset (Fin 8) | #s = 2}) :
     ⟪twentyEightLines s, twentyEightLines t⟫_ℝ = (2 * #((s : Finset (Fin 8)) ∩ t) - 1) / 3 := by
   have h24 : (√24)⁻¹ * (√24)⁻¹ = (24 : ℝ)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt (by norm_num)]
-  rw [Submodule.coe_inner, twentyEightLines, twentyEightLines, real_inner_smul_left,
+  rw [Submodule.coe_inner, coe_twentyEightLines, coe_twentyEightLines, real_inner_smul_left,
     real_inner_smul_right, ← mul_assoc, h24, inner_pairVector, s.property, t.property]
   ring
 
@@ -237,8 +251,7 @@ theorem seidelMatrix_mul_self_signGraph_twentyEightLines :
       (27 : ℝ) • 1 + (6 : ℝ) • (signGraph twentyEightLines).seidelMatrix ℝ := by
   rw [sub_smul_one_mul_sub_smul_one_eq_zero_iff.1
     seidelMatrix_sub_smul_one_mul_eq_zero_signGraph_twentyEightLines]
-  norm_num
-  abel
+  module
 
 /-- The two-graph of the 28 lines is regular of degree `10`:
 `S² = 27 I + 6 S = (n - 1) I + (n - 2 - 2 a) S` for `n = 28` and `a = 10`. -/
