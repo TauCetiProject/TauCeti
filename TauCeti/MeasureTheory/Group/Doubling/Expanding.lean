@@ -8,12 +8,16 @@ module
 public import TauCeti.MeasureTheory.Group.Foelner.Expanding
 public import TauCeti.MeasureTheory.Group.Doubling.Maximal
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Group.Contracting
+import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Topology.Algebra.Group.Contraction
 
 /-!
 # Maximal inequalities for expanding windows
 
 For increasing images of a compact identity neighborhood under
 expanding automorphisms, the maximal inequality holds with constant `m (B⁻¹ * B) / m B`.
+Pointwise contraction of the inverses gives σ-compactness and right invariance of Haar measure.
 Theorem `maximal_ineq_of_expanding` applies to almost everywhere measurable `ℝ≥0∞`-valued functions.
 Theorem `maximal_ineq_integral_of_expanding` bounds the norm of each window integral
 `‖∫ u in e j '' B, f (u • x) ∂m‖ₑ` for `f : X → E`. It requires only that the norm
@@ -32,22 +36,21 @@ open Filter MeasureTheory Set Topology
 open scoped ENNReal Pointwise symmDiff
 
 variable {H X : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [MeasurableSpace H] [BorelSpace H] [T2Space H] [SigmaCompactSpace H]
+  [MeasurableSpace H] [BorelSpace H] [T2Space H]
   [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
-  {m : Measure H} [m.IsMulRightInvariant]
 
 namespace TauCeti.MeasureTheory
 
-variable [LocallyCompactSpace H]
-  {e : ℕ → H ≃ₜ* H} {B : Set H}
+variable {e : ℕ → H ≃ₜ* H} {B : Set H}
 
-omit [SigmaCompactSpace H] [T2Space H] in
+omit [T2Space H] in
 /-- Increasing automorphic images of a compact identity neighborhood
 form a doubling family with the doubling ratio of the original neighborhood. -/
 theorem isDoublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     (hb : IsCompact B) (h1 : B ∈ 𝓝 1)
     (hmono : Monotone (fun n ↦ e n '' B)) :
     IsDoublingFamily m (fun n ↦ e n '' B) (m (B⁻¹ * B) / m B) := by
+  have := hb.locallyCompactSpace_of_mem_nhds_of_group h1
   have hnh (n) : e n '' B ∈ 𝓝 1 := by
     have ho : IsOpenMap (e n) := (e n).toHomeomorph.isOpenMap
     simpa only [map_one] using ho.image_mem_nhds h1
@@ -60,14 +63,18 @@ theorem isDoublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
 /-- Maximal inequality for expanding windows, including conjugates by powers
 of an expanding element. The constant is the doubling ratio for these
 nested windows. All indices, including zero, enter the supremum. -/
-theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
-    [m.IsMulRightInvariant] (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
+theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure]
+    (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     (hb : IsCompact B) (h1 : B ∈ 𝓝 1)
     (hmono : Monotone (fun n ↦ e n '' B))
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
       (m (B⁻¹ * B) / m B) * ∫⁻ x, f x ∂μ := by
+  have := hb.locallyCompactSpace_of_mem_nhds_of_group h1
+  have := hb.sigmaCompactSpace_of_tendsto_symm h1 he
+  have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
+  have := m.isMulRightInvariant_of_tendsto_symm he
   have hd := isDoublingFamily_image m hb h1 hmono
   exact hd.maximal_ineq_of_tendsto_measure_mul_symmDiff
     (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)
@@ -76,8 +83,8 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
 /-- The weak maximal inequality for the norm of window averages has constant
 the doubling ratio whenever the norm is measurable almost everywhere.
 The inequality does not require integrability. -/
-theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
-    [m.IsMulRightInvariant] (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
+theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure]
+    (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     (hb : IsCompact B) (h1 : B ∈ 𝓝 1)
     (hmono : Monotone (fun n ↦ e n '' B))
     {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
@@ -85,6 +92,10 @@ theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.
     {f : X → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ‖∫ u in e j '' B, f (u • x) ∂m‖ₑ} ≤
       (m (B⁻¹ * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  have := hb.locallyCompactSpace_of_mem_nhds_of_group h1
+  have := hb.sigmaCompactSpace_of_tendsto_symm h1 he
+  have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
+  have := m.isMulRightInvariant_of_tendsto_symm he
   have hd := isDoublingFamily_image m hb h1 hmono
   exact hd.maximal_ineq_integral_of_tendsto_measure_mul_symmDiff
     (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)

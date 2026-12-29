@@ -127,9 +127,10 @@ theorem maximal_ineq_of_tendsto_measure_mul_symmDiff
   rw [← mul_assoc c D, mul_comm c D]
   refine h.maximal_ineq_of_exists_measure_mul_le μ hf r fun n ↦ ?_
   have h1 := mem_of_mem_nhds (h.mem_nhds_one n)
-  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto
-    (F := fun j ↦ F (j + i)) ((hF _ (h.isCompact n) h1).comp (tendsto_add_atTop_nat i)) c hc
-  exact ⟨_, h.isCompact (j + i), hi.trans_le (measure_mono (h.mono (Nat.le_add_left i j))), hj⟩
+  have hle := TauCeti.MeasureTheory.eventually_measure_mul_le_of_tendsto
+    (hF _ (h.isCompact n) h1) (show 1 < c from hc)
+  obtain ⟨j, hj, hij⟩ := (hle.and (eventually_ge_atTop i)).exists
+  exact ⟨_, h.isCompact j, hi.trans_le (measure_mono (h.mono hij)), hj⟩
 
 /-- A doubling family of Følner windows gives a maximal bound on norms of integrals
 when the norm of the function is measurable almost everywhere. -/

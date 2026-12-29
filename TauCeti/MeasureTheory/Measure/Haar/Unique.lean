@@ -25,6 +25,9 @@ inversion-invariant. More generally, on any locally compact group, two regular (
 with the first finite on compacts) left-invariant measures—the second a Haar measure—that agree on
 a single set of positive finite measure are equal.
 
+On a σ-compact locally compact group, every left-invariant measure finite on compact
+sets is a multiple of Haar measure. In particular, it is regular.
+
 ## Main results
 
 * `ContinuousMulEquiv.quasiMeasurePreserving_haar`: a continuous group isomorphism
@@ -82,6 +85,38 @@ theorem ContinuousMulEquiv.quasiMeasurePreserving_haar {G H : Type*}
   ⟨e.continuous.measurable.aemeasurable, absolutelyContinuous_isHaarMeasure (μ.map e) ν⟩
 
 namespace MeasureTheory.Measure
+
+section SigmaCompact
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+
+/-- A left-invariant measure finite on compact sets on a σ-compact locally compact group
+is a multiple of any Haar measure. -/
+@[to_additive
+/-- A left-invariant measure finite on compact sets on a σ-compact locally compact additive
+group is a multiple of any additive Haar measure. -/]
+theorem isMulLeftInvariant_eq_smul_of_sigmaCompactSpace (μ ν : Measure G)
+    [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] [ν.IsHaarMeasure] :
+    μ = haarScalarFactor μ ν • ν := by
+  apply ext_of_iUnion_eq_univ (iUnion_compactCovering G)
+  intro n
+  ext s hs
+  rw [restrict_apply hs, restrict_apply hs]
+  exact measure_isMulInvariant_eq_smul_of_isCompact_closure μ ν
+    ((isCompact_compactCovering G n).closure_of_subset Set.inter_subset_right)
+
+/-- A left-invariant measure finite on compact sets on a σ-compact locally compact group
+is regular. -/
+@[to_additive
+/-- A left-invariant measure finite on compact sets on a σ-compact locally compact additive
+group is regular. -/]
+theorem regular_of_isMulLeftInvariant_of_sigmaCompactSpace (μ : Measure G)
+    [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] : μ.Regular := by
+  rw [isMulLeftInvariant_eq_smul_of_sigmaCompactSpace μ haar]
+  infer_instance
+
+end SigmaCompact
 
 section FiniteHaar
 

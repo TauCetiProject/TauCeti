@@ -8,14 +8,17 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import TauCeti.Topology.Algebra.Group.Contraction
 
 /-!
 # The Haar factor of an expanding automorphism
 
 The Haar factor controls the volumes of iterated images. If inverse iterates
 contract every element to the identity, the forward factor is at least one.
-The modular character is trivial on each contracted element. When the whole
-group contracts, every left Haar measure is also right invariant.
+The modular character is trivial on each contracted element. If a sequence
+of inverse automorphisms sends each element to the identity in the limit,
+every left Haar measure is also right invariant.
 
 ## References
 
@@ -66,19 +69,26 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- A locally compact group is unimodular if the inverses of a sequence
+of continuous automorphisms converge pointwise to one. -/
+theorem isMulRightInvariant_of_tendsto_symm {e : ℕ → V ≃ₜ* V}
+    (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1)) : m.IsMulRightInvariant := by
+  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
+  have := hK.sigmaCompactSpace_of_tendsto_symm hU he
+  apply isMulRightInvariant_of_modularCharacter_eq_one m
+  intro g
+  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp (he g)
+  simp only [Function.comp_def, ContinuousMulEquiv.modularCharacter_apply, map_one] at ht
+  exact tendsto_nhds_unique tendsto_const_nhds ht
+
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
-  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
-  have hcover : ⋃ n : ℕ, D^[n] '' K = univ := by
-    apply eq_univ_of_forall
-    intro x
-    obtain ⟨n, hn⟩ := ((hD x).eventually (eventually_mem_set.mpr hU)).exists
-    have hi : Function.LeftInverse D D.symm := D.apply_symm_apply
-    exact mem_iUnion.mpr ⟨n, _, hn, hi.iterate n x⟩
-  have : SigmaCompactSpace V :=
-    ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), hcover⟩⟩
-  exact isMulRightInvariant_of_modularCharacter_eq_one m fun g ↦
-    TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
+  refine isMulRightInvariant_of_tendsto_symm m
+    (e := fun n ↦ ((D.symm : TauCeti.ContinuousAut V) ^ n).symm) fun v ↦ ?_
+  simp only [ContinuousMulEquiv.symm_symm]
+  refine (hD v).congr' (Eventually.of_forall fun n ↦ ?_)
+  simpa only [TauCeti.ContinuousAut.smul_def] using
+    smul_iterate_apply (D.symm : TauCeti.ContinuousAut V) n v
 
 end MeasureTheory.Measure

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Foelner.Tempered
 public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Contraction
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -38,7 +39,7 @@ namespace TauCeti.MeasureTheory
 variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [LocallyCompactSpace H] {e : ℕ → H ≃ₜ* H}
 
-variable [MeasurableSpace H] [BorelSpace H] (m : Measure H) [m.IsHaarMeasure] [m.Regular]
+variable [MeasurableSpace H] [BorelSpace H] (m : Measure H) [m.IsHaarMeasure]
 
 variable [T2Space H]
 
@@ -48,6 +49,9 @@ theorem tendsto_measure_mul_symmDiff_image
     (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     {B K : Set H} (hb : IsCompact B) (hp : 0 < m B) (hk : IsCompact K) (h1 : 1 ∈ K) :
     Tendsto (fun n ↦ m ((K * (e n '' B)) ∆ (e n '' B)) / m (e n '' B)) atTop (𝓝 0) := by
+  obtain ⟨_, hK, hU⟩ := exists_compact_mem_nhds (1 : H)
+  have := hK.sigmaCompactSpace_of_tendsto_symm hU he
+  have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
   refine ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_
   obtain ⟨O, ho, hopen, -, hsmall⟩ := hb.measurableSet.exists_isOpen_sdiff_lt (μ := m)
     hb.measure_lt_top.ne (mul_ne_zero hε.ne' hp.ne')
@@ -75,6 +79,9 @@ theorem isTemperedFoelner_image_of_subset
     {B L : Set H} (hb : IsCompact B) (hp : 0 < m B) (hl : IsCompact L)
     (hsub : ∀ k j, k < j → (e k '' B)⁻¹ ⊆ e j '' L) :
     IsTemperedFoelner m (fun n ↦ e n '' B) (m (L * B) / m B) := by
+  obtain ⟨_, hK, hU⟩ := exists_compact_mem_nhds (1 : H)
+  have := hK.sigmaCompactSpace_of_tendsto_symm hU he
+  have := m.regular_of_isMulLeftInvariant_of_sigmaCompactSpace
   have hc (n) := hb.image (e n).continuous
   have hpos (n) : 0 < m (e n '' B) := by
     rw [m.measure_image_eq_mulEquivHaarChar_mul (e n) B]

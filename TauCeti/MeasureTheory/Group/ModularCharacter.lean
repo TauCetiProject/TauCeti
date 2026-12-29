@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -482,12 +483,7 @@ theorem inv_eq_withDensity_modularCharacter [μ.InnerRegular] :
 theorem map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace [SigmaCompactSpace G]
     (g : G) : map (· * g) μ = modularCharacter g • μ := by
   rw [modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor μ g]
-  apply ext_of_iUnion_eq_univ (iUnion_compactCovering G)
-  intro n
-  ext s hs
-  rw [restrict_apply hs, restrict_apply hs]
-  exact measure_isMulInvariant_eq_smul_of_isCompact_closure _ μ
-    ((isCompact_compactCovering G n).closure_of_subset Set.inter_subset_right)
+  exact isMulLeftInvariant_eq_smul_of_sigmaCompactSpace _ μ
 
 /-- A left Haar measure on a σ-compact group with trivial modular character
 is also right invariant. -/
