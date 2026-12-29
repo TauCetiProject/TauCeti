@@ -56,7 +56,7 @@ theorem apply_cyclicEigenProj_eq_smul_of_pow_apply_eq_self
   have hm0 : m ≠ 0 := fun h ↦ hm (by simp [h])
   have hξ0 : ξ ≠ 0 := by
     intro h
-    simpa [h, hm0] using hξ
+    simp [h, hm0] at hξ
   let := invertibleOfNonzero hm
   have hpow : (Units.mk0 ξ hξ0 ^ a) ^ m = 1 := by
     apply Units.ext
