@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Probability.Condensation.SwapDrop
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -83,14 +85,9 @@ theorem map_swapDrop_restrict_sumCond {n : ℕ} (hn : 0 < n) (k : ℕ) :
       measureReal_restrict_apply (measurable_swapDrop (measurableSet_singleton u)),
       Set.preimage_singleton, ← Set.ofPred_and]
     exact sumCond_real_swapDrop_unique hn k u
-  have hright : ((wordLaw μ (n - 1)).withDensity
-      fun u ↦ ENNReal.ofReal (residualWeight μ k u)).real {u} =
-      (wordLaw μ (n - 1)).real {u} * residualWeight μ k u := by
-    simp only [TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := {u})
-      (ae_restrict_of_ae (ae_of_all _ fun u ↦ residualWeight_nonneg μ k u))
-      (measurableSet_singleton u).nullMeasurableSet (measurable_of_countable _).aemeasurable,
-      integral_singleton, smul_eq_mul]
-  rw [hleft, hright, mul_comm]
+  rw [hleft, measureReal_def, measureReal_def,
+    withDensity_apply_singleton (measurable_of_countable _),
+    ENNReal.toReal_ofReal_mul _ _ (residualWeight_nonneg μ k u)]
 
 /-- The residual weight is integrable with respect to the law of the independent word. -/
 theorem integrable_residualWeight (r k : ℕ) :
@@ -195,7 +192,8 @@ theorem tendsto_tvDist_map_swapDrop_sumCond (hn : ∀ᶠ i in l, 0 < n i)
         le_min zero_le_one (residualWeight_nonneg μ (s i) u))
       (Eventually.of_forall hint)
       (Eventually.of_forall fun i ↦ ?_) ?_
-    · simpa using integral_mono (hint i) (integrable_const (1 : ℝ)) (fun u ↦ min_le_left _ _)
+    · simpa using TauCeti.MeasureTheory.integral_min_le_left (integrable_const (1 : ℝ))
+        (integrable_residualWeight (μ := μ) (n i - 1) (s i))
     · intro ε hε
       refine (hw ε hε).congr fun i ↦ ?_
       congr 1
