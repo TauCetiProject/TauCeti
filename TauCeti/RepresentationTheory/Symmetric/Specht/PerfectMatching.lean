@@ -8,11 +8,9 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.Scale
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
-import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Combinatorics.Enumerative.PerfectMatching.Pairing
-import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.DoubleCosetPairing
-import TauCeti.RepresentationTheory.Rep.DirectSum.Character
+import TauCeti.RepresentationTheory.Rep.DirectSum.Decomposition
 import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
 import TauCeti.RepresentationTheory.Symmetric.Stable.SetPartition
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Littlewood
@@ -176,9 +174,8 @@ theorem nonempty_equiv_ind_trivial_directSum_of_character_eq {k : Type*} [Field 
       (centralizer {D.val}).subtype).Equiv (Representation.directSum ρ)) := by
   have h : Nonempty ((Representation.ofMulAction k (Perm (Fin (2 * n)))
       (Perm (Fin (2 * n)) ⧸ centralizer {D.val})).Equiv (Representation.directSum ρ)) := by
-    apply Representation.nonempty_equiv_of_character_eq
-    funext σ
-    rw [char_ofMulAction, Representation.char_directSum]
+    refine Representation.nonempty_equiv_directSum_iff_character_eq_sum.2 (funext fun σ ↦ ?_)
+    rw [char_ofMulAction, Finset.sum_apply]
     simp_rw [hρ]
     exact_mod_cast congrArg (Int.cast : ℤ → k)
       (D.natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar σ)
