@@ -44,8 +44,8 @@ the polygon, including the root side. Under these assumptions:
   vertices.
 * `TauCeti.Polygon.isSTree_dissectionTree_iff`: the tree is an `S`-tree if and only if the
   dissection is an `S`-dissection.
-* `TauCeti.Polygon.count_spans_dissectionTree`: each chord is spanned by as many internal vertices
-  as there are regions below that chord.
+* `TauCeti.Polygon.count_spans_dissectionTree`: the number of internal vertices spanning a chord is
+  its number of further copies, plus one if it is a diagonal of the dissection or the root side.
 * `TauCeti.Polygon.bijOn_dissectionTree`: sending a dissection to its tree is a bijection from the
   `S`-dissections of the `(m + 1)`-gon with `r` regions onto the plane `S`-trees with `m + r`
   vertices, of which `m` are leaves.
