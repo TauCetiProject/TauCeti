@@ -14,7 +14,6 @@ import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -55,9 +54,8 @@ product with a space of parameters.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `IsCompactFloerFamily`: families of Floer data that vary over a compact set.
-* `floerConformalParameterOperator`: the derivative `S` of the Floer operator in the parameter, as
-  an operator to `Lᵖ(U, ρ ds dt; V)`.
+* `IsCompactlySupportedFloerFamily`: families of Floer data whose variation is compactly supported:
+  they vary over a compact set only.
 * `floerConformalExtendedOperator`: the extended operator `(η, μ) ↦ D_{q,u} η + S μ`.
 * `floerConformalFamilySection`: the section `Ψ`.
 
@@ -65,12 +63,12 @@ In the namespace `TauCeti.SymplecticForm`:
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `IsCompactFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is differentiable in the
-  parameter.
-* `IsCompactFloerFamily.contDiffAt_floerConformalFamilySection`: joint smoothness of `Ψ`.
-* `IsCompactFloerFamily.fderiv_floerConformalFamilySection`: the derivative of `Ψ` at a map `u` is
-  the extended operator.
-* `IsCompactFloerFamily.floerConformalFamilySection_eq_zero`: solutions are zeros of `Ψ`.
+* `IsCompactlySupportedFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is
+  differentiable in the parameter.
+* `IsCompactlySupportedFloerFamily.contDiffAt_floerConformalFamilySection`: joint smoothness of `Ψ`.
+* `IsCompactlySupportedFloerFamily.fderiv_floerConformalFamilySection`: the derivative of `Ψ` at a
+  map `u` is the extended operator.
+* `IsCompactlySupportedFloerFamily.floerConformalFamilySection_eq_zero`: solutions are zeros of `Ψ`.
 
 ## References
 
@@ -99,14 +97,14 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 /-! ### Families of data that vary over a compact set -/
 
 variable (ω U ρ Z O a n J Ks Kt) in
-/-- **Families of Floer data that vary over a compact set.** The data `(J_q, K_{s,q}, K_{t,q})`,
-with `q` in the open set `O` of parameters, are of class `C^(n+1)` for `J` and `C^(n+2)` for the
-Hamiltonians, jointly in the parameter, the point of `U` and the point of `V`. Over the points of
-`U` off the compact set `Z ⊆ U` they agree with the data at the base parameter `a ∈ O`. The
-structure `J_a` is bounded, and `J_a` and the zeroth-order term `ρ^(-1/2) G_a` of the Floer operator
-in the orthonormal frame are Lipschitz in the point of `V`, uniformly over the plane. Nothing is
-assumed on the size of the data at the other parameters. -/
-structure IsCompactFloerFamily : Prop where
+/-- **Families of Floer data with compactly supported variation.** The data `(J_q, K_{s,q},
+K_{t,q})`, with `q` in the open set `O` of parameters, are of class `C^(n+1)` for `J` and `C^(n+2)`
+for the Hamiltonians, jointly in the parameter, the point of `U` and the point of `V`. Over the
+points of `U` off the compact set `Z ⊆ U` they agree with the data at the base parameter `a ∈ O`.
+The structure `J_a` is bounded, and `J_a` and the zeroth-order term `ρ^(-1/2) G_a` of the Floer
+operator in the orthonormal frame are Lipschitz in the point of `V`, uniformly over the plane.
+Nothing is assumed on the size of the data at the other parameters. -/
+structure IsCompactlySupportedFloerFamily : Prop where
   /-- The set of parameters is open. -/
   isOpen : IsOpen O
   /-- The base parameter is one of the parameters. -/
@@ -131,9 +129,9 @@ structure IsCompactFloerFamily : Prop where
   exists_lipschitzWith_zerothOrder : ∃ L : ℝ≥0, ∀ z,
     LipschitzWith L (ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a) z)
 
-namespace IsCompactFloerFamily
+namespace IsCompactlySupportedFloerFamily
 
-variable (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt)
+variable (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt)
 include h
 
 /-- The points over a parameter in `O` and a point of `U` form a neighbourhood. -/
@@ -157,7 +155,7 @@ theorem contDiffOn_floerZerothOrder (hU : IsOpen U) :
     fun r _ ↦ ω.floerZerothOrder_def ..
 
 /-- A family is a family of any smaller order of smoothness. -/
-theorem of_le {m : ℕ} (hmn : m ≤ n) : IsCompactFloerFamily ω U ρ Z O a m J Ks Kt :=
+theorem of_le {m : ℕ} (hmn : m ≤ n) : IsCompactlySupportedFloerFamily ω U ρ Z O a m J Ks Kt :=
   { h with
     contDiffOn_structure := h.contDiffOn_structure.of_le
       (by exact_mod_cast Nat.add_le_add_right hmn 1)
@@ -248,37 +246,6 @@ private theorem floerConformalJetCoeff_eq (hU : IsOpen U) (hq : q ∈ O) {z : �
   exact ω.floerConformalJetCoeff_eq_firstOrderJetCoeff hJ'.hasFDerivAt
     (ω.hasFDerivAt_floerConformalZerothOrder ρ hG'.hasFDerivAt).differentiableAt.hasFDerivAt hs ht
 
-/-- The coefficient field of the linearized operator is continuous on `U` along a `C¹` map. -/
-private theorem continuousOn_floerConformalJetCoeff (hρ : IsWeight U ρ) (hq : q ∈ O)
-    (hu : ContDiffOn ℝ 1 u U) :
-    ContinuousOn (ω.floerConformalJetCoeff ρ (J q) (Ks q) (Kt q) u) U := by
-  obtain ⟨hJ, hs, ht⟩ := h.contDiffOn_data hq
-  have hd (z : ℝ × ℝ) (hz : z ∈ U) (y : V) : DifferentiableAt ℝ (J q z) y ∧
-      DifferentiableAt ℝ (ω.floerZerothOrder (J q) (Ks q) (Kt q) z) y :=
-    have hφ : DifferentiableAt ℝ (fun y : V ↦ (q, y)) y := by fun_prop
-    (h.differentiableAt_data hρ.isOpen hq hz y).imp (·.comp y hφ) (·.comp y hφ)
-  obtain ⟨-, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder hρ.isOpen
-    hρ.continuousOn hρ.pos hJ hs ht (J' := fun z y ↦ fderiv ℝ (J q z) y)
-    (G' := fun z y ↦ fderiv ℝ (ω.floerConformalZerothOrder ρ (J q) (Ks q) (Kt q) z) y)
-    (fun z hz y ↦ (hd z hz y).1.hasFDerivAt) (fun z hz y ↦
-      (ω.hasFDerivAt_floerConformalZerothOrder ρ
-        (hd z hz y).2.hasFDerivAt).differentiableAt.hasFDerivAt)
-  have hg : ContinuousOn (fun z ↦ (z, u z)) U := continuousOn_id.prodMk hu.continuousOn
-  have hm : MapsTo (fun z ↦ (z, u z)) U (U ×ˢ univ) := fun z hz ↦ ⟨hz, mem_univ _⟩
-  have hb : ContinuousOn (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)) U :=
-    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
-      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').smul
-      ((hu.continuousOn_fderiv_of_isOpen hρ.isOpen le_rfl).clm_apply continuousOn_const)
-  refine ContinuousOn.congr (fun z hz ↦ ?_)
-    fun z hz ↦ h.floerConformalJetCoeff_eq hρ.isOpen hq hz
-  have hzU := hρ.isOpen.mem_nhds hz
-  have hflip : ContinuousAt (fun z ↦ (fderiv ℝ (J q z) (u z)).flip) z :=
-    (ContinuousLinearMap.flipₗᵢ ℝ V V V).continuous.continuousAt.comp
-      ((hJ'c.comp hg hm).continuousAt hzU)
-  exact (continuousAt_firstOrderJetCoeff ((hJ.continuousOn.comp hg hm).continuousAt hzU)
-    ((hflip.clm_apply (hb.continuousAt hzU)).add
-      ((hG'c.comp hg hm).continuousAt hzU))).continuousWithinAt
-
 /-- **The coefficient fields of the family are essentially bounded.** Along a `C¹` map `u` with
 `ρ^(-1/2) ∂t u` bounded on `U`, the coefficient field of the linearized Floer operator of the data
 at every parameter is in `L^∞`: over the compact set `Z` it is continuous, and off `Z` it is that of
@@ -286,7 +253,11 @@ the base data. -/
 theorem memLp_top_floerConformalJetCoeff (hρ : IsWeight U ρ) (hq : q ∈ O)
     (hu : ContDiffOn ℝ 1 u U) {B : ℝ} (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B) :
     MemLp (ω.floerConformalJetCoeff ρ (J q) (Ks q) (Kt q) u) ∞ (areaMeasure U ρ) := by
-  have hc := h.continuousOn_floerConformalJetCoeff hρ hq hu
+  obtain ⟨hJ, hs, ht⟩ := h.contDiffOn_data hq
+  have hn {z : ℝ × ℝ} (hz : z ∈ U) : U ×ˢ (univ : Set V) ∈ 𝓝 (z, u z) :=
+    (hρ.isOpen.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
+  have hc := ω.continuousOn_floerConformalJetCoeff hρ (fun z hz ↦ hJ.contDiffAt (hn hz))
+    (fun z hz ↦ hs.contDiffAt (hn hz)) (fun z hz ↦ ht.contDiffAt (hn hz)) hu
   obtain ⟨A, hA⟩ := h.isCompact.exists_bound_of_continuousOn (hc.mono h.subset)
   obtain ⟨M, hM⟩ := h.exists_norm_le
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith_structure
@@ -333,29 +304,11 @@ theorem memLp_inv_sqrt_smul_floerParameterDeriv (hρ : IsWeight U ρ) (hq : q �
     exact mul_le_mul_of_nonneg_right hz (norm_nonneg _)
   · rw [hvan z hzU hzZ, smul_zero, norm_zero, indicator_of_notMem hzZ, norm_zero, mul_zero]
 
-end IsCompactFloerFamily
+end IsCompactlySupportedFloerFamily
 
 /-! ### The extended operator -/
 
 variable [Fact (1 ≤ p)]
-
-variable (U ρ p) in
-/-- **The parameter derivative as an operator to `Lᵖ` of a conformal metric.** It sends `μ ∈ P` to
-the class in `Lᵖ(U, ρ ds dt; V)` of `ρ^(-1/2)` times the derivative of the Floer operator along `u`
-in the direction `μ` of the parameter, at the parameter `q`
-(`TauCeti.SymplecticForm.floerParameterDeriv`). It is `0` by convention when this field is not in
-`Lᵖ`. -/
-def floerConformalParameterOperator (ω : SymplecticForm V) (J : P → ℝ × ℝ → V → V →L[ℝ] V)
-    (Ks Kt : P → ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (q : P) : P →L[ℝ] Lp V p (areaMeasure U ρ) :=
-  applyToLpL (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ)
-
-/-- When the parameter derivative is in `Lᵖ`, the operator it defines acts pointwise. -/
-theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V)
-    (h : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z) p (areaMeasure U ρ))
-    (μ : P) :
-    ω.floerConformalParameterOperator U ρ p J Ks Kt u q μ =ᵐ[areaMeasure U ρ]
-      fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
-  coeFn_applyToLpL h μ
 
 variable (U ρ p) in
 /-- **The extended operator of a family of Floer data** on `W^{1,p}`: the linearization
@@ -478,13 +431,14 @@ theorem floerConformalFamilySection_eq_of_ae_eq (hρ : HasBoundedGeometry U ρ)
   rw [floerConformalFamilySection, dite_eq_left hm]
   exact Lp.ext (hm.coeFn_toLp.trans hg.symm)
 
-namespace IsCompactFloerFamily
+namespace IsCompactlySupportedFloerFamily
 
 /-- For a function `f` smooth over `O × U × V` and a compact set `K ⊆ U`, the difference of the
 values of `f_q` and `f_a` along the graph of `w + e x` over `K` depends smoothly on `(x, q)`, as a
 continuous function on `K`. -/
 private theorem contDiffAt_mkD_difference {K : Set (ℝ × ℝ)} [CompactSpace K]
-    (h : IsCompactFloerFamily ω U ρ K O a n J Ks Kt) (hU : IsOpen U) (hw : ContinuousOn w U)
+    (h : IsCompactlySupportedFloerFamily ω U ρ K O a n J Ks Kt) (hU : IsOpen U)
+    (hw : ContinuousOn w U)
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W}
     (hf : ContDiffOn ℝ (n + 1) (uncurry (uncurry f)) ((O ×ˢ U) ×ˢ univ)) (r : X × P)
@@ -535,7 +489,7 @@ superposition operator with values in the endomorphisms of `V`, over the compact
 derivative `ρ^(-1/2) ∂t w + ξ_t`, plus a superposition operator with values in `V`. The set `K`
 stands for `Z`. -/
 private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [CompactSpace K]
-    (h : IsCompactFloerFamily ω U ρ K O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (h : IsCompactlySupportedFloerFamily ω U ρ K O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hw : ContinuousOn w U) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) :
     ∃ T : ConformalSobolev.W1p V U ρ p × P → Lp V p (areaMeasure U ρ),
@@ -593,7 +547,8 @@ a function of `(ξ, q)` that is as smooth as the data, the section of the family
 conformal Floer section of the data at the base parameter at `ξ`. It is represented by the Floer
 operator `ρ^(-1/2) F_q(w + ξ)` in jet form. -/
 private theorem exists_floerConformalFamilySection_eq
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
@@ -626,9 +581,9 @@ private theorem exists_floerConformalFamilySection_eq
     filter_upwards [Lp.coeFn_add (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a)
         (Kt a) w r.1) (hwF.toLp _ + T r), Lp.coeFn_add (hwF.toLp _) (T r), hwF.coeFn_toLp, hTr r hr,
       hS] with z h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, h₄, h₅, floerOperator_eq_add_floerZerothOrder,
-      smul_add, smul_add, ← floerConformalZerothOrder_def, ← (J a z (w z)).map_smul, sub_apply,
-      floerConformalFamilyField_def]
+    rw [h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, h₄, h₅]
+    simp only [floerConformalFamilyField_def, floerOperator_eq_add_floerZerothOrder,
+      floerConformalZerothOrder_def, smul_add, map_smul, sub_apply]
     abel
   have he := floerConformalFamilySection_eq_of_ae_eq hρ hae
   exact ⟨he, he ▸ hae⟩
@@ -639,7 +594,8 @@ varies over a compact set, let `2 < p < ∞`, and let `w` be a reference map, co
 the Floer operator `ρ^(-1/2) F_q(w + ξ)` in jet form is in `Lᵖ` for every parameter `q ∈ O`, and it
 represents the section of the family. -/
 theorem coeFn_floerConformalFamilySection
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
@@ -651,13 +607,15 @@ theorem coeFn_floerConformalFamilySection
 
 /-- **The section of a family is jointly smooth in the map and the parameter.** Let the data be a
 family of order `n` that varies over a compact set, let `2 < p < ∞`, and let `w` be as in
-`TauCeti.SymplecticForm.IsCompactFloerFamily.coeFn_floerConformalFamilySection`. If the conformal
-Floer section of the data at the base parameter is of class `C^m`, `m ≤ n + 1`, then the section
+`TauCeti.SymplecticForm.IsCompactlySupportedFloerFamily.coeFn_floerConformalFamilySection`. If the
+conformal Floer section of the data at the base parameter is of class `C^m`, `m ≤ n + 1`, then the
+section
 `(ξ, q) ↦ ρ^(-1/2) F_q(w + ξ)` of the family is `C^m` at every pair with `q ∈ O`. For `m = 1` the
 hypothesis on the base data is provided by `TauCeti.SymplecticForm.contDiff_floerConformalSection`,
 and for `m = 2` by `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`. -/
 theorem contDiffAt_floerConformalFamilySection
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ContinuousOn w U) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
@@ -674,7 +632,8 @@ theorem contDiffAt_floerConformalFamilySection
 the Floer equation of the data at `q ∈ O` there, and `x ∈ W^{1,p}_0(U, V)` is the class of the
 orthonormal jet of `u - w`, then the section of the family vanishes at `(x, q)`. -/
 theorem floerConformalFamilySection_eq_zero
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ∀ z ∈ U, DifferentiableAt ℝ w z) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
@@ -693,7 +652,7 @@ theorem floerConformalFamilySection_eq_zero
 
 /-- The derivative of the Floer operator in the parameter, in terms of the derivatives of the
 structure and of the zeroth-order term. -/
-private theorem floerParameterDeriv_eq (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt)
+private theorem floerParameterDeriv_eq (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt)
     (hU : IsOpen U) (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (μ : P) :
     ω.floerParameterDeriv J Ks Kt u q z μ =
       fderiv ℝ (fun r : P × V ↦ J r.1 z r.2) (q, u z) (μ, 0) (fderiv ℝ u z (0, 1)) +
@@ -769,7 +728,7 @@ private theorem floerConformalFamilyField_add_smul_ae_eq (hρ : HasBoundedGeomet
 /-- The derivative of the Floer operator in jet form at the jet of `u`, in the direction of a
 parameter `μ` and of a jet `v = (η, η_s, η_t)`, is the sum of the linearized operator applied to `v`
 and of the parameter derivative applied to `μ`. -/
-private theorem fderiv_add_fderiv_eq (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt)
+private theorem fderiv_add_fderiv_eq (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt)
     (hU : IsOpen U) (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (μ : P) (v : V × V × V) :
     v.2.1 + (fderiv ℝ (fun r : P × V ↦ J r.1 z r.2) (q, u z) (μ, v.1)
         ((√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)) + J q z (u z) v.2.2) +
@@ -796,7 +755,8 @@ private theorem fderiv_add_fderiv_eq (h : IsCompactFloerFamily ω U ρ Z O a n J
 /-- The extended operator at a map `u` is represented by the pointwise derivative of the Floer
 operator in jet form at the jet of `u - w`. -/
 private theorem floerConformalExtendedOperator_ae_eq
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ∀ z ∈ U, DifferentiableAt ℝ w z) (hq : q ∈ O) (hu : ContDiffOn ℝ 1 u U)
     {B' : ℝ} (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B')
     {x : ConformalSobolev.W1p V U ρ p}
@@ -835,13 +795,14 @@ private theorem floerConformalExtendedOperator_ae_eq
 
 /-- **The derivative of the section of a family is the extended operator.** Let the data be a family
 that varies over a compact set, let `2 < p < ∞`, let `w` be a reference map as in
-`TauCeti.SymplecticForm.IsCompactFloerFamily.coeFn_floerConformalFamilySection`, differentiable on
-`U`, and let the section of the base data be `C¹`. Let `u` be `C¹` on `U` with `ρ^(-1/2) ∂t u`
-bounded, and let `x ∈ W^{1,p}_0(U, V)` be the class of the orthonormal jet of `u - w`. Then for
-every parameter `q ∈ O` the derivative of the section of the family at `(x, q)` is the extended
-operator `(η, μ) ↦ D_{q,u} η + S μ`. -/
+`TauCeti.SymplecticForm.IsCompactlySupportedFloerFamily.coeFn_floerConformalFamilySection`,
+differentiable on `U`, and let the section of the base data be `C¹`. Let `u` be `C¹` on `U` with
+`ρ^(-1/2) ∂t u` bounded, and let `x ∈ W^{1,p}_0(U, V)` be the class of the orthonormal jet of `u -
+w`. Then for every parameter `q ∈ O` the derivative of the section of the family at `(x, q)` is the
+extended operator `(η, μ) ↦ D_{q,u} η + S μ`. -/
 theorem fderiv_floerConformalFamilySection
-    (h : IsCompactFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (h : IsCompactlySupportedFloerFamily ω U ρ Z O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p)
     (hpt : p ≠ ∞) (hw : ∀ z ∈ U, DifferentiableAt ℝ w z) {B : ℝ}
     (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) w z) p
@@ -880,6 +841,6 @@ theorem fderiv_floerConformalFamilySection
     (h.differentiableAt_data hUo hq hz _).1 (hasFDerivAt_floerConformalZerothOrder_uncurry
       (h.differentiableAt_data hUo hq hz _).2).differentiableAt _ _ _ _ _ _
 
-end IsCompactFloerFamily
+end IsCompactlySupportedFloerFamily
 
 end TauCeti.SymplecticForm
