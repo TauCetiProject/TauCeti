@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.Testing.BayesRisk
+import TauCeti.Probability.Distributions.Bernoulli.BoolMeasure
 import TauCeti.Statistics.Testing.Affinity
 
 /-!
@@ -26,15 +27,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The Bernoulli law with mass `p` at `true` as a `boolMeasure`. -/
-private theorem bernoulliMeasure_true_false_eq_boolMeasure (p : I) :
-    bernoulliMeasure true false p = boolMeasure (ENNReal.ofReal (1 - p)) (ENNReal.ofReal p) := by
-  ext
-  · rw [boolMeasure_apply_false, ← ofReal_measureReal]
-    simp
-  · rw [boolMeasure_apply_true, ← ofReal_measureReal]
-    simp
-
 /-- The Bayes risk of the test between two Bernoulli laws. -/
 theorem bayesBinaryRisk_bernoulliMeasure (p q : I) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     bayesBinaryRisk (bernoulliMeasure true false p) (bernoulliMeasure true false q)
@@ -44,7 +36,8 @@ theorem bayesBinaryRisk_bernoulliMeasure (p q : I) {a b : ℝ} (ha : 0 ≤ a) (h
       boolMeasure c d = (boolMeasure 1 1).withDensity fun x ↦ if x then d else c := by simp
   have h_nonneg {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) : 0 ≤ min (a * c) (b * d) :=
     le_min (mul_nonneg ha hc) (mul_nonneg hb hd)
-  rw [bernoulliMeasure_true_false_eq_boolMeasure, bernoulliMeasure_true_false_eq_boolMeasure,
+  rw [Probability.bernoulliMeasure_true_false_eq_boolMeasure,
+    Probability.bernoulliMeasure_true_false_eq_boolMeasure,
     h (.ofReal (1 - p)), h (.ofReal (1 - q)),
     bayesBinaryRisk_withDensity _ .of_discrete .of_discrete,
     ENNReal.ofReal_add (h_nonneg (one_sub_nonneg p) (one_sub_nonneg q))

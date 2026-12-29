@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
 
 /-!
 # The measure on `Bool` with given masses
@@ -24,8 +25,8 @@ measure `TauCeti.boolMeasure a b` with mass `a` at `false` and `b` at `true`, fo
 * `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
   are equal.
 * `TauCeti.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
-* `TauCeti.map_decide_mem_eq_boolMeasure`: the law under `μ` of the indicator of a measurable set
-  `s` is `boolMeasure (μ sᶜ) (μ s)`.
+* `MeasureTheory.Measure.map_decide_mem_eq_boolMeasure`: the law under `μ` of the indicator of a
+  measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
 
 ## Provenance
 
@@ -47,11 +48,6 @@ open scoped ENNReal
 theorem MeasureTheory.Measure.ext_bool {π₁ π₂ : Measure Bool} (h_false : π₁ {false} = π₂ {false})
     (h_true : π₁ {true} = π₂ {true}) : π₁ = π₂ :=
   Measure.ext_iff_singleton.mpr (Bool.forall_bool.mpr ⟨h_false, h_true⟩)
-
-/-- The indicator of a measurable set, as a function to `Bool`, is measurable. -/
-theorem MeasurableSet.measurable_decide_mem {X : Type*} [MeasurableSpace X] {s : Set X}
-    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) : Measurable fun x ↦ decide (x ∈ s) :=
-  measurable_to_bool (by simpa [preimage] using hs)
 
 namespace TauCeti
 
@@ -127,8 +123,8 @@ theorem map_not_boolMeasure (a b : ℝ≥0∞) : (boolMeasure a b).map not = boo
   ext <;> rw [Measure.map_apply .of_discrete (measurableSet_singleton _)] <;> simp [preimage]
 
 /-- The law under `μ` of the indicator `x ↦ decide (x ∈ s)` of a measurable set `s`. -/
-theorem map_decide_mem_eq_boolMeasure {X : Type*} [MeasurableSpace X] (μ : Measure X) {s : Set X}
-    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+theorem _root_.MeasureTheory.Measure.map_decide_mem_eq_boolMeasure {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) {s : Set X} [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
     μ.map (fun x ↦ decide (x ∈ s)) = boolMeasure (μ sᶜ) (μ s) := by
   ext <;> rw [Measure.map_apply hs.measurable_decide_mem (measurableSet_singleton _)] <;>
     simp [preimage, compl_def]

@@ -12,7 +12,8 @@ public import TauCeti.Statistics.Decision.BayesRisk
 
 For the problem of identifying a parameter `θ : Θ` exactly, the 0–1 loss of the answer `z : Θ` is
 `0` if `θ = z` and `1` otherwise. The average risk of an estimator for this loss is the
-probability that its answer is wrong.
+mass of the event that its answer is wrong, a probability if the prior is a probability measure and
+the kernels are Markov.
 
 ## Main definitions
 
@@ -23,7 +24,7 @@ probability that its answer is wrong.
 * `TauCeti.lintegral_zeroOneLoss_left`: the expected loss of the answer `z` under a measure `ρ`
   on the parameters is `ρ {z}ᶜ`.
 * `TauCeti.avgRisk_zeroOneLoss`: the average risk is the mass of `{p | p.1 ≠ p.2}` under the joint
-  law of the parameter and the answer.
+  measure of the parameter and the answer.
 
 ## Provenance
 
@@ -90,10 +91,10 @@ theorem lintegral_zeroOneLoss_right [MeasurableSingletonClass Θ] (ρ : Measure 
     ∫⁻ z, zeroOneLoss θ z ∂ρ = ρ {θ}ᶜ := by
   simp_rw [zeroOneLoss_comm θ, lintegral_zeroOneLoss_left]
 
-/-- The average risk of an estimator `κ` for the 0–1 loss is the probability that the parameter
-and the answer differ. -/
+/-- The average risk of an estimator `κ` for the 0–1 loss is the mass of the event that the
+parameter and the answer differ. -/
 theorem avgRisk_zeroOneLoss [MeasurableSpace X] [MeasurableEq Θ] (P : Kernel Θ X)
-    [IsSFiniteKernel P] (κ : Kernel X Θ) [IsSFiniteKernel κ] (π : Measure Θ) [SFinite π] :
+    (κ : Kernel X Θ) [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :
     avgRisk zeroOneLoss P κ π = (π ⊗ₘ (κ ∘ₖ P)) {p | p.1 ≠ p.2} := by
   simpa using avgRisk_eq_compProd_setOf_eq_one measurable_uncurry_zeroOneLoss
     (fun θ z ↦ by simp [em]) P κ π

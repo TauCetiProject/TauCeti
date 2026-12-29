@@ -9,6 +9,10 @@ public import Mathlib.Probability.Decision.BayesEstimator
 public import TauCeti.MeasureTheory.Measure.Bool.BoolMeasure
 public import TauCeti.Statistics.Decision.ZeroOneLoss
 import Mathlib.Probability.Decision.Risk.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
+import TauCeti.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Inf
+import TauCeti.MeasureTheory.Measure.WithDensity.Min
 
 /-!
 # The Bayes risk of the test between two measures
@@ -16,14 +20,18 @@ import Mathlib.Probability.Decision.Risk.Basic
 Consider the test between two measures `μ` and `ν` on `X`, for a prior `π` on `Bool`: the point
 `false` stands for `μ` and `true` for `ν`. This is the estimation problem with parameter space
 `Bool`, observation kernel `Kernel.boolKernel μ ν` and the 0–1 loss. Its Bayes risk
-`TauCeti.bayesBinaryRisk μ ν π` is the least weighted sum `π {false} * α + π {true} * β` of the
-error probabilities `α` under `μ` and `β` under `ν` of a randomized test. For s-finite measures it
-is the least value of `π {false} * μ E + π {true} * ν Eᶜ`, where `E` is the event on which the test
-answers `true`. The measures and the prior need not have mass `1`.
+`TauCeti.bayesBinaryRisk μ ν π` is the infimum over randomized tests of the weighted sum
+`π {false} * α + π {true} * β` of the error masses `α` under `μ` and `β` under `ν`. It is also the
+least value of `π {false} * μ E + π {true} * ν Eᶜ`, where `E` is the event on which a nonrandomized
+test answers `true`. The measures and the prior are arbitrary; the error masses are probabilities if
+`μ` and `ν` are probability measures.
 
-If `ζ` is a measure with `ν ≪ ζ`, the Bayes risk is the integral
+If `ζ` is a measure with `ν ≪ ζ`, and `μ` and `ν` have Lebesgue decompositions with respect to `ζ`,
+the Bayes risk is the integral
 `∫⁻ x, min (π {false} * μ.rnDeriv ζ x) (π {true} * ν.rnDeriv ζ x) ∂ζ`. The part of `μ` which is
-singular with respect to `ζ` does not contribute. In particular one may take `ζ = ν`.
+singular with respect to `ζ` does not contribute. For `ζ = ν` the integrand is
+`min (π {false} * μ.rnDeriv ν x) (π {true})`, and only the Lebesgue decomposition of `μ` with
+respect to `ν` is needed.
 
 ## Main definitions
 
@@ -36,11 +44,12 @@ singular with respect to `ζ` does not contribute. In particular one may take `�
 
 * `TauCeti.bayesBinaryRisk_eq_iInf_kernel`, `TauCeti.bayesBinaryRisk_eq_iInf_measurableSet`: the
   Bayes risk as an infimum over randomized tests and over events.
+* `TauCeti.exists_measurableSet_eq_bayesBinaryRisk`: some event attains the Bayes risk.
 * `TauCeti.bayesBinaryRisk_withDensity`, `TauCeti.bayesBinaryRisk_eq_lintegral_min`,
   `TauCeti.bayesBinaryRisk_eq_lintegral_min_rnDeriv`: the integral formulas.
 * `TauCeti.isArgminEstimator_binaryArgminEstimator`,
-  `TauCeti.avgRisk_binaryArgminEstimator`: the test `binaryArgminEstimator μ ν π` attains the
-  Bayes risk.
+  `TauCeti.avgRisk_binaryArgminEstimator`: for finite `μ`, `ν` and `π`, the test
+  `binaryArgminEstimator μ ν π` attains the Bayes risk.
 * `TauCeti.bayesBinaryRisk_smul_smul`, `TauCeti.bayesBinaryRisk_smul_prior`,
   `TauCeti.bayesBinaryRisk_map_not`: weights and exchange of the two hypotheses.
 * `TauCeti.bayesBinaryRisk_le_min`, `TauCeti.bayesBinaryRisk_self`,
@@ -76,7 +85,7 @@ theorem bayesBinaryRisk_def (μ ν : Measure X) (π : Measure Bool) :
 /-! ### Randomized tests -/
 
 /-- The average risk of a randomized test `κ` between `μ` and `ν` is the sum of its two error
-probabilities weighted by the prior. -/
+masses weighted by the prior. -/
 theorem avgRisk_zeroOneLoss_boolKernel (μ ν : Measure X) (κ : Kernel X Bool) (π : Measure Bool) :
     avgRisk zeroOneLoss (Kernel.boolKernel μ ν) κ π =
       π {false} * (κ ∘ₘ μ) {true} + π {true} * (κ ∘ₘ ν) {false} := by
@@ -93,8 +102,8 @@ theorem avgRisk_zeroOneLoss_boolKernel_deterministic (μ ν : Measure X) (π : M
     Measure.map_apply hf (measurableSet_singleton _)]
   simp [preimage, compl_def]
 
-/-- The Bayes risk is the least weighted sum of the two error probabilities of a randomized
-test. -/
+/-- The Bayes risk is the infimum over randomized tests of the weighted sum of the two error
+masses. -/
 theorem bayesBinaryRisk_eq_iInf_kernel (μ ν : Measure X) (π : Measure Bool) :
     bayesBinaryRisk μ ν π = ⨅ (κ : Kernel X Bool) (_ : IsMarkovKernel κ),
       π {false} * (κ ∘ₘ μ) {true} + π {true} * (κ ∘ₘ ν) {false} := by
@@ -192,21 +201,6 @@ theorem bayesBinaryRisk_ne_top (μ ν : Measure X) [IsFiniteMeasure μ] (π : Me
     [IsFiniteMeasure π] : bayesBinaryRisk μ ν π ≠ ∞ :=
   ne_top_of_le_ne_top (by finiteness) ((bayesBinaryRisk_le_min μ ν π).trans (min_le_left _ _))
 
-/-- When the two measures are equal, the best test ignores the observation. -/
-@[simp]
-theorem bayesBinaryRisk_self (μ : Measure X) (π : Measure Bool) :
-    bayesBinaryRisk μ μ π = min (π {false}) (π {true}) * μ univ := by
-  refine le_antisymm (by simpa [min_mul_mul_right] using bayesBinaryRisk_le_min μ μ π) ?_
-  rw [bayesBinaryRisk_eq_iInf_kernel]
-  refine le_iInf₂ fun κ _ ↦ ?_
-  have h : μ univ = (κ ∘ₘ μ) {true} + (κ ∘ₘ μ) {false} := by
-    rw [← Measure.comp_apply_univ (κ := κ),
-      ← measure_add_measure_compl (measurableSet_singleton true)]
-    simp
-  rw [h, mul_add]
-  gcongr
-  exacts [min_le_left _ _, min_le_right _ _]
-
 /-- **Data processing inequality** for the test between two measures: applying a Markov kernel to
 the observation does not decrease the Bayes risk. -/
 theorem bayesBinaryRisk_le_bayesBinaryRisk_comp (μ ν : Measure X) (π : Measure Bool)
@@ -230,10 +224,8 @@ theorem lintegral_min_le_bayesBinaryRisk {ζ : Measure X} {p q : X → ℝ≥0�
     rw [Measure.bind_apply (measurableSet_singleton b) κ.aemeasurable,
       lintegral_withDensity_eq_lintegral_mul _ hf (hκ b)]
     simp
-  have h_mono {ρ ρ' : Measure X} (h : ρ ≤ ρ') (b : Bool) : (κ ∘ₘ ρ) {b} ≤ (κ ∘ₘ ρ') {b} := by
-    rw [Measure.bind_apply (measurableSet_singleton b) κ.aemeasurable,
-      Measure.bind_apply (measurableSet_singleton b) κ.aemeasurable]
-    exact lintegral_mono' h le_rfl
+  have h_mono {ρ ρ' : Measure X} (h : ρ ≤ ρ') (b : Bool) : (κ ∘ₘ ρ) {b} ≤ (κ ∘ₘ ρ') {b} :=
+    Measure.bind_mono_left κ.aemeasurable h {b}
   grw [← h_mono hμ, ← h_mono hν]
   rw [h_comp hp, h_comp hq, ← lintegral_const_mul _ (by fun_prop),
     ← lintegral_const_mul _ (by fun_prop), ← lintegral_add_left (by fun_prop)]
@@ -248,88 +240,73 @@ theorem lintegral_min_le_bayesBinaryRisk {ζ : Measure X} {p q : X → ℝ≥0�
         exacts [min_le_left _ _, min_le_right _ _]
     _ = _ := by simp only [mul_assoc]
 
-/-- If `ν` has density `q` with respect to `ζ`, and the part of `μ` which is not singular with
-respect to `ζ` has density `p`, then some event attains the integral of the least weighted
-density. -/
-private theorem exists_measurableSet_le_lintegral_min {ζ s : Measure X} {p q : X → ℝ≥0∞}
-    (hp : Measurable p) (hq : Measurable q) (hs : s ⟂ₘ ζ) (π : Measure Bool) :
-    ∃ E, MeasurableSet E ∧
-      π {false} * (s + ζ.withDensity p) E + π {true} * (ζ.withDensity q) Eᶜ ≤
-        ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
-  -- the event where the weighted density of `ν` is the larger one, without a `ζ`-null set that
-  -- carries `s`
-  set F := {x | π {false} * p x ≤ π {true} * q x}
-  have hF : MeasurableSet F := measurableSet_le (hp.const_mul _) (hq.const_mul _)
-  have hE := hF.inter hs.measurableSet_nullSet
-  have h_null : ζ.withDensity q hs.nullSetᶜ = 0 :=
-    withDensity_absolutelyContinuous ζ q hs.measure_compl_nullSet
-  refine ⟨F ∩ hs.nullSet, hE, ?_⟩
-  have h_false : (s + ζ.withDensity p) (F ∩ hs.nullSet) ≤ ∫⁻ x in F, p x ∂ζ := by
-    rw [add_apply, measure_mono_null inter_subset_right hs.measure_nullSet, zero_add,
-      withDensity_apply _ hE]
-    exact lintegral_mono_set inter_subset_left
-  have h_true : ζ.withDensity q (F ∩ hs.nullSet)ᶜ ≤ ∫⁻ x in Fᶜ, q x ∂ζ := by
-    rw [compl_inter, ← withDensity_apply _ hF.compl]
-    simpa [h_null] using measure_union_le (μ := ζ.withDensity q) Fᶜ hs.nullSetᶜ
-  grw [h_false, h_true]
-  rw [← lintegral_const_mul _ hp, ← lintegral_const_mul _ hq,
-    ← lintegral_add_compl (fun x ↦ min _ _) hF]
-  refine add_le_add (setLIntegral_mono' hF fun x hx ↦ le_min le_rfl hx)
-    (setLIntegral_mono' hF.compl fun x hx ↦ le_min (not_le.1 hx).le le_rfl)
-
 /-- The Bayes risk of the test between two measures given by densities with respect to `ζ`. -/
 theorem bayesBinaryRisk_withDensity (ζ : Measure X) {p q : X → ℝ≥0∞} (hp : Measurable p)
     (hq : Measurable q) (π : Measure Bool) :
     bayesBinaryRisk (ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
   refine le_antisymm ?_ (lintegral_min_le_bayesBinaryRisk hp hq le_rfl le_rfl π)
-  obtain ⟨E, hE, h_le⟩ := exists_measurableSet_le_lintegral_min hp hq
-    (Measure.MutuallySingular.zero_left (μ := ζ)) π
-  rw [zero_add] at h_le
-  exact (bayesBinaryRisk_le_measurableSet _ _ π hE).trans h_le
+  have h_sing : 0 ⟂ₘ ζ := .zero_left
+  obtain ⟨E, hE, h_eq⟩ :=
+    h_sing.exists_measurableSet_eq_lintegral_min hp hq (π {false}) (π {true})
+  rw [zero_add] at h_eq
+  exact (bayesBinaryRisk_le_measurableSet _ _ π hE).trans_eq h_eq
 
-/-- The Bayes risk is the integral of the least weighted density with respect to any measure `ζ`
-with `ν ≪ ζ`. The part of `μ` which is singular with respect to `ζ` does not contribute. For
-`μ ≪ ζ` and `ν` arbitrary, use `TauCeti.bayesBinaryRisk_comm`. -/
+/-- When the two measures are equal, the best test ignores the observation. -/
+@[simp]
+theorem bayesBinaryRisk_self (μ : Measure X) (π : Measure Bool) :
+    bayesBinaryRisk μ μ π = min (π {false}) (π {true}) * μ univ := by
+  simpa using bayesBinaryRisk_withDensity μ (p := fun _ ↦ 1) (q := fun _ ↦ 1) measurable_const
+    measurable_const π
+
+/-- If `ν ≪ ζ`, and `μ` and `ν` have Lebesgue decompositions with respect to `ζ`, the Bayes risk is
+the integral of the least weighted density with respect to `ζ`. The part of `μ` which is singular
+with respect to `ζ` does not contribute. If `μ ≪ ζ` instead, under the same two decomposition
+hypotheses, exchange the measures with `TauCeti.bayesBinaryRisk_comm`. -/
 theorem bayesBinaryRisk_eq_lintegral_min {ζ : Measure X} [μ.HaveLebesgueDecomposition ζ]
     [ν.HaveLebesgueDecomposition ζ] (hν : ν ≪ ζ) (π : Measure Bool) :
     bayesBinaryRisk μ ν π =
       ∫⁻ x, min (π {false} * μ.rnDeriv ζ x) (π {true} * ν.rnDeriv ζ x) ∂ζ := by
   refine le_antisymm ?_ (lintegral_min_le_bayesBinaryRisk (μ.measurable_rnDeriv ζ)
     (ν.measurable_rnDeriv ζ) (μ.withDensity_rnDeriv_le ζ) (ν.withDensity_rnDeriv_le ζ) π)
-  obtain ⟨E, hE, h_le⟩ := exists_measurableSet_le_lintegral_min (μ.measurable_rnDeriv ζ)
-    (ν.measurable_rnDeriv ζ) (μ.mutuallySingular_singularPart ζ) π
-  rw [Measure.singularPart_add_rnDeriv, Measure.withDensity_rnDeriv_eq _ _ hν] at h_le
-  exact (bayesBinaryRisk_le_measurableSet μ ν π hE).trans h_le
+  obtain ⟨E, hE, h_eq⟩ := (μ.mutuallySingular_singularPart ζ).exists_measurableSet_eq_lintegral_min
+    (μ.measurable_rnDeriv ζ) (ν.measurable_rnDeriv ζ) (π {false}) (π {true})
+  rw [Measure.singularPart_add_rnDeriv, Measure.withDensity_rnDeriv_eq _ _ hν] at h_eq
+  exact (bayesBinaryRisk_le_measurableSet μ ν π hE).trans_eq h_eq
 
-/-- The Bayes risk as an integral with respect to `ν`. -/
+/-- The Bayes risk as an integral with respect to `ν`, if `μ` has a Lebesgue decomposition with
+respect to `ν`. -/
 theorem bayesBinaryRisk_eq_lintegral_min_rnDeriv (μ ν : Measure X)
     [μ.HaveLebesgueDecomposition ν] (π : Measure Bool) :
     bayesBinaryRisk μ ν π = ∫⁻ x, min (π {false} * μ.rnDeriv ν x) (π {true}) ∂ν := by
   have h_one : ν.withDensity (fun _ ↦ 1) = ν := withDensity_one
   refine le_antisymm ?_ ?_
-  · obtain ⟨E, hE, h_le⟩ := exists_measurableSet_le_lintegral_min (μ.measurable_rnDeriv ν)
-      measurable_const (μ.mutuallySingular_singularPart ν) (q := fun _ ↦ 1) π
-    rw [Measure.singularPart_add_rnDeriv, h_one] at h_le
-    simpa using (bayesBinaryRisk_le_measurableSet μ ν π hE).trans h_le
+  · obtain ⟨E, hE, h_eq⟩ :=
+      (μ.mutuallySingular_singularPart ν).exists_measurableSet_eq_lintegral_min
+        (μ.measurable_rnDeriv ν) (q := fun _ ↦ 1) measurable_const (π {false}) (π {true})
+    rw [Measure.singularPart_add_rnDeriv, h_one] at h_eq
+    simpa using (bayesBinaryRisk_le_measurableSet μ ν π hE).trans_eq h_eq
   · simpa using lintegral_min_le_bayesBinaryRisk (μ.measurable_rnDeriv ν) measurable_const
       (μ.withDensity_rnDeriv_le ν) h_one.le π
 
-/-- Some nonrandomized test attains the Bayes risk between two s-finite measures. -/
-theorem exists_measurableSet_eq_bayesBinaryRisk (μ ν : Measure X) [SFinite μ] [SFinite ν]
-    (π : Measure Bool) :
+/-- Some nonrandomized test, which answers `true` on the event `E`, attains the Bayes risk. -/
+theorem exists_measurableSet_eq_bayesBinaryRisk (μ ν : Measure X) (π : Measure Bool) :
     ∃ E, MeasurableSet E ∧ π {false} * μ E + π {true} * ν Eᶜ = bayesBinaryRisk μ ν π := by
-  obtain ⟨ζ, _, hζ, -⟩ := exists_isFiniteMeasure_absolutelyContinuous ν
-  obtain ⟨E, hE, h_le⟩ := exists_measurableSet_le_lintegral_min (μ.measurable_rnDeriv ζ)
-    (ν.measurable_rnDeriv ζ) (μ.mutuallySingular_singularPart ζ) π
-  rw [Measure.singularPart_add_rnDeriv, Measure.withDensity_rnDeriv_eq _ _ hζ,
-    ← bayesBinaryRisk_eq_lintegral_min hζ] at h_le
-  exact ⟨E, hE, h_le.antisymm (bayesBinaryRisk_le_measurableSet μ ν π hE)⟩
+  obtain ⟨E, hE, h_eq⟩ :=
+    Measure.exists_measurableSet_add_compl_eq_inf_apply_univ (π {false} • μ) (π {true} • ν)
+  refine ⟨E, hE, le_antisymm ?_ (bayesBinaryRisk_le_measurableSet μ ν π hE)⟩
+  -- the infimum `ρ` of the weighted measures is at most both of them, with density `1`
+  set ρ := π {false} • μ ⊓ π {true} • ν
+  have h_one : ρ.withDensity (fun _ ↦ 1) = ρ := withDensity_one
+  rw [bayesBinaryRisk_eq_bayesBinaryRisk_one_one]
+  calc π {false} * μ E + π {true} * ν Eᶜ = ρ univ := by simpa using h_eq
+    _ ≤ _ := by
+      simpa using lintegral_min_le_bayesBinaryRisk measurable_const measurable_const
+        (h_one.trans_le inf_le_left) (h_one.trans_le inf_le_right) (boolMeasure 1 1)
 
-/-- The Bayes risk is the least weighted sum of the two error probabilities of a nonrandomized
-test, which answers `true` on the event `E`. -/
-theorem bayesBinaryRisk_eq_iInf_measurableSet (μ ν : Measure X) [SFinite μ] [SFinite ν]
-    (π : Measure Bool) :
+/-- The Bayes risk is the least weighted sum of the two error masses of a nonrandomized test,
+which answers `true` on the event `E`. -/
+theorem bayesBinaryRisk_eq_iInf_measurableSet (μ ν : Measure X) (π : Measure Bool) :
     bayesBinaryRisk μ ν π =
       ⨅ (E : Set X) (_ : MeasurableSet E), π {false} * μ E + π {true} * ν Eᶜ := by
   obtain ⟨E, hE, h_eq⟩ := exists_measurableSet_eq_bayesBinaryRisk μ ν π
@@ -343,8 +320,8 @@ theorem bayesBinaryRisk_of_mutuallySingular (h : μ ⟂ₘ ν) (π : Measure Boo
 
 /-- If both hypotheses have positive weight, the Bayes risk vanishes if and only if the two
 measures are mutually singular. -/
-theorem bayesBinaryRisk_eq_zero_iff_mutuallySingular [SFinite μ] [SFinite ν]
-    (h_false : π {false} ≠ 0) (h_true : π {true} ≠ 0) :
+theorem bayesBinaryRisk_eq_zero_iff_mutuallySingular (h_false : π {false} ≠ 0)
+    (h_true : π {true} ≠ 0) :
     bayesBinaryRisk μ ν π = 0 ↔ μ ⟂ₘ ν := by
   refine ⟨fun h ↦ ?_, fun h ↦ bayesBinaryRisk_of_mutuallySingular h π⟩
   obtain ⟨E, hE, h_eq⟩ := exists_measurableSet_eq_bayesBinaryRisk μ ν π
@@ -356,8 +333,9 @@ theorem bayesBinaryRisk_eq_zero_iff_mutuallySingular [SFinite μ] [SFinite ν]
 open Classical in
 /-- The test between `μ` and `ν` that answers `true` where
 `π {false} * dμ/dξ ≤ π {true} * dν/dξ`, for the law `ξ = π {true} • ν + π {false} • μ` of the
-observation (`ProbabilityTheory.boolKernel_comp_measure`). It maximizes the posterior
-probability of the answer. -/
+observation (`ProbabilityTheory.boolKernel_comp_measure`). For finite `μ`, `ν` and `π`, it maximizes
+the posterior probability of the answer at `ξ`-almost every observation, and it attains the Bayes
+risk (`TauCeti.avgRisk_binaryArgminEstimator`). -/
 noncomputable def binaryArgminEstimator (μ ν : Measure X) (π : Measure Bool) (x : X) : Bool :=
   decide (π {false} * μ.rnDeriv (Kernel.boolKernel μ ν ∘ₘ π) x ≤
     π {true} * ν.rnDeriv (Kernel.boolKernel μ ν ∘ₘ π) x)
@@ -376,8 +354,9 @@ theorem measurable_binaryArgminEstimator (μ ν : Measure X) (π : Measure Bool)
   simp only [preimage, mem_singleton_iff, binaryArgminEstimator_eq_true_iff]
   exact measurableSet_le (by fun_prop) (by fun_prop)
 
-/-- `binaryArgminEstimator μ ν π` minimizes the posterior expected loss, hence it is a Bayes
-estimator (`ProbabilityTheory.IsArgminEstimator.isBayesEstimator`). -/
+/-- For finite `μ`, `ν` and `π`, the test `binaryArgminEstimator μ ν π` minimizes the posterior
+expected loss at almost every observation, for the measure `Kernel.boolKernel μ ν ∘ₘ π`. Hence it is
+a Bayes estimator (`ProbabilityTheory.IsArgminEstimator.isBayesEstimator`). -/
 theorem isArgminEstimator_binaryArgminEstimator (μ ν : Measure X) [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (π : Measure Bool) [IsFiniteMeasure π] :
     IsArgminEstimator zeroOneLoss (Kernel.boolKernel μ ν) π (binaryArgminEstimator μ ν π) := by
@@ -393,7 +372,8 @@ theorem isArgminEstimator_binaryArgminEstimator (μ ν : Measure X) [IsFiniteMea
     rw [Bool.eq_false_of_not_eq_true h]
     simpa [h_true] using h'
 
-/-- The risk of the test `binaryArgminEstimator μ ν π` is the Bayes risk. -/
+/-- For finite `μ`, `ν` and `π`, the risk of the test `binaryArgminEstimator μ ν π` is the Bayes
+risk. -/
 theorem avgRisk_binaryArgminEstimator (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (π : Measure Bool) [IsFiniteMeasure π] :
     avgRisk zeroOneLoss (Kernel.boolKernel μ ν)
