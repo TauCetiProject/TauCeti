@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Group.MeasurableEquiv
 public import TauCeti.Topology.Algebra.Group.Conjugacy
@@ -25,6 +26,11 @@ for the atom, which matters when the orbit map has a noncompact stabilizer.
 
 ## Main results
 
+* `TauCeti.SubordinatePartition.Increasing` requires the transformed label to refine
+  the original label almost everywhere.
+* `TauCeti.SubordinatePartition.tendsto_measure_label_smul_ne` applies to translations that tend
+  to the identity along a countably generated filter. For a finite measure, the measure of
+  points that change their label tends to zero.
 * `TauCeti.SubordinatePartition.ae_atom_subset_orbit`: almost every atom lies in one `V`-orbit.
 * `TauCeti.SubordinatePartition.relabel`: relabeling by a measurable equivalence of standard Borel
   spaces.
@@ -173,5 +179,51 @@ theorem translate_label [SeparatelyContinuousMul G] (η : SubordinatePartition G
   (rfl)
 
 end SubordinatePartition
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter
+open scoped Topology
+
+namespace SubordinatePartition
+
+variable {G X Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
+  {mX : MeasurableSpace X} [MeasurableSpace Y] [StandardBorelSpace Y]
+  {μ : Measure X} {V : Subgroup G}
+
+/-- After applying `T`, the label refines the original partition almost everywhere. -/
+def Increasing (η : SubordinatePartition G μ V Y) (T : X → X) : Prop :=
+  ∀ᵐ x ∂μ, (η.label ∘ T) ⁻¹' {η.label (T x)} ⊆ η.label ⁻¹' {η.label x}
+
+/-- The atom of the translated label lies in the original atom almost everywhere. -/
+theorem increasing_iff {η : SubordinatePartition G μ V Y} {T : X → X} :
+    η.Increasing T ↔ ∀ᵐ x ∂μ, (η.label ∘ T) ⁻¹' {η.label (T x)} ⊆ η.label ⁻¹' {η.label x} :=
+  Iff.rfl
+
+end SubordinatePartition
+
+variable {X G Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
+  [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace Y]
+  {μ : Measure X} [IsFiniteMeasure μ] (η : SubordinatePartition G μ V Y)
+
+/-- For a finite measure, the measure of points that leave their atom tends to zero
+as the translations tend to the identity along a countably generated filter. -/
+theorem SubordinatePartition.tendsto_measure_label_smul_ne [MeasurableConstSMul V X]
+    {α : Type*} {l : Filter α} [l.IsCountablyGenerated] {v : α → V} (hv : Tendsto v l (𝓝 1)) :
+    Tendsto (fun i ↦ μ {x | η.label (v i • x) ≠ η.label x}) l (𝓝 0) := by
+  let E (i : α) := {x | η.label (v i • x) ≠ η.label x}
+  have hm (i : α) : MeasurableSet (E i) :=
+    (measurableSet_eq_fun (η.measurable_label.comp (measurable_id.const_smul (v i)))
+      η.measurable_label).compl
+  have h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ E i ↔ x ∈ (∅ : Set X) := by
+    filter_upwards [η.ae_isSubordinateAt] with x hx
+    obtain ⟨U, ho, h1, hu⟩ := (isSubordinateAt_iff.mp hx).2
+    filter_upwards [hv (ho.mem_nhds h1)] with i hi
+    have hstay : η.label (v i • x) = η.label x := hu ⟨v i, hi, rfl⟩
+    simp [E, hstay]
+  simpa only [measure_empty] using
+    tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure l MeasurableSet.empty hm h
 
 end TauCeti

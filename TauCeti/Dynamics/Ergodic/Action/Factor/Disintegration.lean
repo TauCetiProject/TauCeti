@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 
 import TauCeti.Probability.Kernel.CondDistrib
@@ -32,6 +33,10 @@ independent product of two systems over a common factor.
 
 ## Main results
 
+* `Measurable.invariant_factorDisintegration_comap` shows that a sample from the
+  disintegration at the observed label has the original law.
+* `Measurable.ae_ae_factorDisintegration_comap_eq` shows that the kernel has the same
+  row at the original point and at that sample almost surely.
 * `TauCeti.compProd_factorDisintegration`: `ρ ⊗ₘ factorDisintegration π μ` is the law of
   `x ↦ (π x, x)` under `μ`, where `ρ` is the law of `π`.
 * `TauCeti.factorDisintegration_comp`: averaging the disintegration over `ρ` returns `μ`.
@@ -108,6 +113,15 @@ theorem factorDisintegration_map_ae_eq {X' : Type*} [MeasurableSpace X'] [Standa
   exact (condDistrib_map hπ'.aemeasurable aemeasurable_id he.aemeasurable).trans
     (condDistrib_comp (hπ'.comp he).aemeasurable aemeasurable_id he)
 
+/-- Sampling a point with the observed label preserves the measure. -/
+theorem _root_.Measurable.invariant_factorDisintegration_comap (hπ : Measurable π)
+    (μ : Measure X) [IsFiniteMeasure μ] : ((factorDisintegration π μ).comap π hπ).Invariant μ := by
+  have h : MeasurePreserving π μ (μ.map π) := ⟨hπ, rfl⟩
+  have he : (μ.map π).bind (factorDisintegration π μ) = μ := factorDisintegration_comp h
+  rw [Measure.bind_map hπ.aemeasurable (factorDisintegration π μ).measurable.aemeasurable] at he
+  rw [Kernel.Invariant, Kernel.coe_comap, Function.comp_def]
+  exact he
+
 variable [MeasurableEq Z]
 
 /-- **Concentration on the fibres.** If `π` carries `μ` to `ρ`, then for `ρ`-almost every `z`, the
@@ -116,6 +130,17 @@ theorem ae_ae_factorDisintegration (hπ : MeasurePreserving π μ ρ) :
     ∀ᵐ z ∂ρ, ∀ᵐ x ∂factorDisintegration π μ z, π x = z := by
   have := hπ.sfinite
   exact ae_ae_of_map_prodMk_eq_compProd hπ.measurable (compProd_factorDisintegration hπ).symm
+
+/-- The conditional kernel has the same row at the original point and a conditional
+sample almost surely. -/
+theorem _root_.Measurable.ae_ae_factorDisintegration_comap_eq (hπ : Measurable π)
+    (μ : Measure X) [IsFiniteMeasure μ] :
+    ∀ᵐ x ∂μ, ∀ᵐ y ∂(factorDisintegration π μ).comap π hπ x,
+      (factorDisintegration π μ).comap π hπ y = (factorDisintegration π μ).comap π hπ x := by
+  have h : MeasurePreserving π μ (μ.map π) := ⟨hπ, rfl⟩
+  simp only [Kernel.comap_apply]
+  filter_upwards [ae_of_ae_map hπ.aemeasurable (ae_ae_factorDisintegration h)] with x hx
+  filter_upwards [hx] with y hy using congrArg (factorDisintegration π μ) hy
 
 /-- **Uniqueness of the disintegration.** If `π` carries `μ` to `ρ` and a finite kernel `η` is
 concentrated on the fibres of `π` for `ρ`-almost every point and averages to `μ` over `ρ`, then

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
+import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Instances.NNReal
 
@@ -101,11 +102,7 @@ theorem measure_preimage_mul_normalizerConj (μ : Measure U) [μ.IsHaarMeasure] 
     (a : U) (g : normalizer (U : Set G)) (S : Set U) :
     μ (((a * ·) ∘ U.normalizerConj g) ⁻¹' S) =
       (mulEquivHaarChar (U.normalizerConj g) : ℝ≥0∞)⁻¹ * μ S := by
-  rw [Set.preimage_comp]
-  have he := mulEquivHaarChar_smul_preimage μ (X := (a * ·) ⁻¹' S) (U.normalizerConj g)
-  rw [ENNReal.smul_def, smul_eq_mul, measure_preimage_mul] at he
-  rw [← he, ENNReal.inv_mul_cancel_left
-    (by exact_mod_cast (mulEquivHaarChar_pos (U.normalizerConj g)).ne') ENNReal.coe_ne_top]
+  rw [Set.preimage_comp, measure_preimage_mulEquiv, measure_preimage_mul, div_eq_mul_inv, mul_comm]
 
 omit [IsClosed (U : Set G)] in
 /-- **Conjugation factors are multiplicative.** The factor by which conjugation by `a * b` scales
