@@ -22,8 +22,9 @@ the zeros at radius `x²` and use a different estimate on each side.
   the extra factor of `x` still leaves a summable power `‖ρ‖ ^ (-3/2)`.
 
 A reciprocal sum bounded by a logarithmic square at height `x²` costs only a logarithmic
-square at `x`. The argument applies to entire functions of order strictly below
-`3/2` with all zeros in `Re z ≤ 1`.
+square at `x`. The order bound `A < 3/2` supplies the summable tail with weight
+`‖ρ‖ ^ (-(3/2 : ℝ))`. The half-plane `Re ρ ≤ 1` controls the unit step, whereas
+`Re ρ ≤ σ` controls the power of `x`. The constant is uniform in both `x ≥ 1` and `σ`.
 -/
 
 public section
