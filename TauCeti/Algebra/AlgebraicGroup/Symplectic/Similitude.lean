@@ -165,8 +165,8 @@ theorem mem_pointsSubgroup_iff' (p : GL (Fin (m + m)) A × Aˣ) :
     (by rwa [Matrix.transpose_transpose])
   rwa [Matrix.transpose_transpose] at this
 
-/-- **Conjugation by a similitude and the form `Jₘ M`**: for a similitude `(h, r)`, the matrix
-`Jₘ (h M h⁻¹)` is the congruate of `Jₘ M` along `h⁻¹`, times `r`. -/
+/-- **Conjugation by a similitude and the form `Jₘ M`**: for a similitude `g` with matrix `h`
+and multiplier `r`, the matrix `Jₘ (h M h⁻¹)` is the congruate of `Jₘ M` along `h⁻¹`, times `r`. -/
 theorem JFin_mul_conj (g : pointsSubgroup R m A) (M : Matrix (Fin (m + m)) (Fin (m + m)) A) :
     JFin m A * (g.val.1.val * M * g.val.1⁻¹.val) =
       (g.val.2 : A) • (g.val.1⁻¹.valᵀ * (JFin m A * M) * g.val.1⁻¹.val) :=

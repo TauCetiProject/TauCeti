@@ -29,7 +29,8 @@ multiplier `-1`, exchanges the positive and the negative definite case.
 
 ## Main results
 
-* `Matrix.IsDefiniteComplexStructure.mul_self`: a definite complex structure has square `-1`.
+* `Matrix.IsDefiniteComplexStructure.mul_self_eq_neg_one`: a definite complex structure has square
+  `-1`.
 * `Matrix.IsDefiniteComplexStructure.conj`: similitudes conjugate definite complex structures to
   definite complex structures.
 * `Matrix.isDefiniteComplexStructure_iff_exists`: the definite complex structures are the conjugates
@@ -51,8 +52,8 @@ variable {m : ℕ}
 
 /-- **Definite complex structures**: the real matrices `A` which preserve the standard symplectic
 form `Jₘ` and for which `Jₘ A` is symmetric and positive or negative definite. They satisfy
-`A ^ 2 = -1` (`Matrix.IsDefiniteComplexStructure.mul_self`). For the positive sign this is the
-matrix form of `TauCeti.SymplecticForm.Compatible`, for the form `(x, y) ↦ xᵀ Jₘ y`. -/
+`A ^ 2 = -1` (`Matrix.IsDefiniteComplexStructure.mul_self_eq_neg_one`). For the positive sign this
+is the matrix form of `TauCeti.SymplecticForm.Compatible`, for the form `(x, y) ↦ xᵀ Jₘ y`. -/
 def IsDefiniteComplexStructure (A : Matrix (Fin (m + m)) (Fin (m + m)) ℝ) : Prop :=
   A * JFin m ℝ * Aᵀ = JFin m ℝ ∧ ((JFin m ℝ * A).PosDef ∨ (-(JFin m ℝ * A)).PosDef)
 
@@ -71,7 +72,8 @@ theorem isDefiniteComplexStructure_neg_JFin : (-JFin m ℝ).IsDefiniteComplexStr
   exact .one
 
 /-- A definite complex structure has square `-1`. -/
-theorem IsDefiniteComplexStructure.mul_self (hA : A.IsDefiniteComplexStructure) : A * A = -1 := by
+theorem IsDefiniteComplexStructure.mul_self_eq_neg_one (hA : A.IsDefiniteComplexStructure) :
+    A * A = -1 := by
   have hsymm : (JFin m ℝ * A).IsHermitian :=
     hA.2.elim (·.isHermitian) fun h ↦ by simpa using h.isHermitian.neg
   simpa using mul_self_eq_neg_smul_one_of_isSymm (r := 1) (JFin_mul_self m ℝ) (JFin_transpose m ℝ)

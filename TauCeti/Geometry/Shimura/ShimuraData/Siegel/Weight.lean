@@ -44,12 +44,12 @@ variable (m : ℕ)
 theorem hasRationalWeight : (siegel m).HasRationalWeight :=
   gl2.hasRationalWeight.map (ofGL2 m)
 
-/-- **The weight of the Siegel datum is not trivial**: the multiplier of its value at `t` is
-`t⁻²`. -/
+/-- **The weight of the Siegel datum is not trivial.** -/
 theorem weightCocharacter_ne_trivialCocharacter :
     (siegel m).weightCocharacter ≠ CommHopfAlgCat.ofHom
       (trivialCocharacter ℝ (CommHopfAlgCat.baseChange (K := ℝ) (siegel m).G.obj.obj)) := by
   intro h
+  -- The multiplier of the value of the weight at `t = 2` is `t⁻²`, which is not `1`.
   let u : ℝˣ := Units.mk0 2 two_ne_zero
   have hu : BialgHom.mapDomain (point m).val.hom (weight ℝ u) = 1 := by
     have h' := congrArg (fun l ↦ Cocharacter.pointsHom ℝ l.hom u)

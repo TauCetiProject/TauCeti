@@ -33,12 +33,13 @@ open CategoryTheory WithConv TauCeti.DeligneTorus
 
 namespace TauCeti.Shimura.PureDatum.gl2
 
-/-- **The datum of the modular curves has rational weight**: its weight is `t ↦ t⁻¹ • 1`. -/
+/-- **The datum of the modular curves has rational weight.** -/
 @[simp]
 theorem hasRationalWeight : gl2.HasRationalWeight := by
   let w := GeneralLinear.weightCocharacter (R := ℚ) (N := 2) fun _ ↦ -1
   let e := (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
     (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := ℝ)).symm
+  -- The weight is the cocharacter `w`, that is, `t ↦ t⁻¹ • 1`.
   refine (hasRationalWeight_iff gl2.point).2 ⟨w, ?_⟩
   -- Both sides are `t⁻¹ • 1` at the real point `t = 2`.
   let u : ℝˣ := Units.mk0 2 two_ne_zero

@@ -138,8 +138,7 @@ theorem not_isOfHodgeType_adjoint (D : PureDatum) : ¬D.adjoint.IsOfHodgeType :=
 
 /-! ### Examples -/
 
-/-- For a point `h` of a datum of Hodge type, `h(i)` is not trivial: its image in `GSp₂ₘ(ℝ)` has
-square `-1`. -/
+/-- For a point `h` of a datum of Hodge type, `h(i)` is not trivial. -/
 theorem IsOfHodgeType.mapDomain_imaginaryUnitPoint_ne_one (hD : D.IsOfHodgeType) (x : D.Point) :
     BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
   obtain ⟨m, hm, f, _⟩ := hD
