@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Conj
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.CyclicQuotient
 import TauCeti.Algebra.Group.Conj
@@ -40,6 +41,8 @@ the coordinate at a class `C` is the functional `TauCeti.classCoeff R C`.
 * `TauCeti.MonoidAlgebra.cyclicQuotientEquivConjClasses_mapRingHom` and
   `TauCeti.MonoidAlgebra.cyclicQuotientEquivConjClasses_mapDomainRingHom`: naturality in the
   coefficient ring and in the group.
+* `Finsupp.sum_out_conj_eq_mapDomain_mk`: the sum of a finitely supported function over a conjugacy
+  class, as a sum over the cosets of a centralizer.
 
 ## References
 
@@ -53,7 +56,47 @@ noncomputable section
 
 open MonoidAlgebra
 
+/-- The sum of `f` over the conjugacy class of `g` is the sum of its values at the conjugates of `g`
+by representatives of the cosets of the centralizer of `g`. -/
+theorem Finsupp.sum_out_conj_eq_mapDomain_mk {G M : Type*} [Group G] [AddCommMonoid M] {g : G}
+    {H : Subgroup G} [Fintype (G ⧸ H)] (hH : H = Subgroup.centralizer {g}) (f : G →₀ M) :
+    ∑ q : G ⧸ H, f (q.out * g * q.out⁻¹) =
+      Finsupp.mapDomain ConjClasses.mk f (ConjClasses.mk g) := by
+  classical
+  have hbij := ConjClasses.bijOn_out_conj hH
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f₁ f₂ h₁ h₂ => simp [Finset.sum_add_distrib, Finsupp.mapDomain_add, h₁, h₂]
+  | single x a =>
+    rw [Finsupp.mapDomain_single]
+    by_cases hx : ConjClasses.mk x = ConjClasses.mk g
+    · obtain ⟨q, -, rfl⟩ := hbij.surjOn (ConjClasses.mem_carrier_iff_mk_eq.2 hx)
+      rw [hx, Finsupp.single_eq_same, Finset.sum_eq_single q
+        (fun q' _ hq ↦ Finsupp.single_eq_of_ne fun h ↦
+          hq (hbij.injOn (Set.mem_univ _) (Set.mem_univ _) h)) (by simp)]
+      exact Finsupp.single_eq_same
+    · rw [Finsupp.single_eq_of_ne (Ne.symm hx)]
+      refine Finset.sum_eq_zero fun q _ ↦ Finsupp.single_eq_of_ne ?_
+      rintro rfl
+      exact hx (ConjClasses.mem_carrier_iff_mk_eq.1 (hbij.mapsTo (Set.mem_univ q)))
+
 namespace TauCeti
+
+/-- A submodule contains all commutators of a monoid algebra once it contains the commutators of
+the elements `single g a`. -/
+private theorem commutatorSubmodule_le_of_single {k R G : Type*} [Semiring k] [Ring R] [Module k R]
+    [Monoid G] {S : Submodule k R[G]}
+    (h : ∀ (g h : G) (a b : R), single g a * single h b - single h b * single g a ∈ S) :
+    commutatorSubmodule k R[G] ≤ S := by
+  refine commutatorSubmodule_le_iff.2 fun x y ↦ ?_
+  induction x using induction_linear with
+  | zero => simp
+  | add x x' hx hx' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hx hx'
+  | single g a =>
+    induction y using induction_linear with
+    | zero => simp
+    | add y y' hy hy' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hy hy'
+    | single g' b => exact h g g' a b
 
 section Conjugates
 
@@ -92,19 +135,12 @@ private theorem toConjClasses_single (g : G) (r : R) :
 
 private theorem commutatorSubmodule_le_ker_toConjClasses :
     commutatorSubmodule k R[G] ≤ LinearMap.ker (toConjClasses k R G) := by
-  refine (commutatorSubmodule_le_ker_iff _).2 fun x y ↦ ?_
-  induction x using induction_linear with
-  | zero => simp
-  | add x x' hx hx' => rw [add_mul, mul_add, map_add, map_add, hx, hx']
-  | single g a =>
-    induction y using induction_linear with
-    | zero => simp
-    | add y y' hy hy' => rw [mul_add, add_mul, map_add, map_add, hy, hy']
-    | single h b =>
-      have hc : ConjClasses.mk (g * h) = ConjClasses.mk (h * g) :=
-        ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨g⁻¹, by simp⟩)
-      rw [single_mul_single, single_mul_single, toConjClasses_single, toConjClasses_single, hc,
-        (Submodule.Quotient.eq _).2 (mul_sub_mul_mem_commutatorSubmodule k R a b)]
+  refine commutatorSubmodule_le_of_single fun g h a b ↦ ?_
+  have hc : ConjClasses.mk (g * h) = ConjClasses.mk (h * g) :=
+    ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨g⁻¹, by simp⟩)
+  rw [LinearMap.mem_ker, map_sub, sub_eq_zero, single_mul_single, single_mul_single,
+    toConjClasses_single, toConjClasses_single, hc,
+    (Submodule.Quotient.eq _).2 (mul_sub_mul_mem_commutatorSubmodule k R a b)]
 
 /-- The class of `r g` for `r` in `R / [R, R]`. -/
 private def cyclicSingle (g : G) : cyclicQuotient k R →ₗ[k] cyclicQuotient k R[G] :=
@@ -187,7 +223,7 @@ theorem cyclicQuotientEquivConjClasses_apply_one (c : cyclicQuotient ℤ R[G]) :
     by_cases hg : g = 1
     · simp [hg, Finsupp.mapDomain_single, ConjClasses.one_eq_mk_one]
     · have h1 : (1 : ConjClasses G) ≠ ConjClasses.mk g := by
-        simpa [ConjClasses.one_eq_mk_one, ConjClasses.mk_eq_mk_iff_isConj] using Ne.symm hg
+        rwa [ConjClasses.one_eq_mk_one, Ne, ConjClasses.mk_one_eq_mk_iff]
       simp [Finsupp.mapDomain_single, Finsupp.single_eq_of_ne h1,
         Finsupp.single_eq_of_ne (Ne.symm hg)]
 
@@ -286,22 +322,14 @@ theorem commutatorSubmodule_eq_span :
     TauCeti.commutatorSubmodule R R[G] =
       Submodule.span R (Set.range fun p : G × G ↦
         (single (p.1 * p.2 * p.1⁻¹) 1 - single p.2 1 : R[G])) := by
-  refine le_antisymm (TauCeti.commutatorSubmodule_le_iff.2 fun x y ↦ ?_)
+  refine le_antisymm (TauCeti.commutatorSubmodule_le_of_single fun g h a b ↦ ?_)
     (Submodule.span_le.2 ?_)
-  · induction x using induction_linear with
-    | zero => simp
-    | add x x' hx hx' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hx hx'
-    | single g a =>
-      induction y using induction_linear with
-      | zero => simp
-      | add y y' hy hy' => simpa [add_mul, mul_add, add_sub_add_comm] using add_mem hy hy'
-      | single h b =>
-        have hmem : single (g * (h * g) * g⁻¹) (1 : R) - single (h * g) 1 ∈
-            Submodule.span R (Set.range fun p : G × G ↦
-              (single (p.1 * p.2 * p.1⁻¹) 1 - single p.2 1 : R[G])) :=
-          Submodule.subset_span ⟨(g, h * g), rfl⟩
-        simpa [single_mul_single, smul_sub, mul_assoc, mul_comm b a] using
-          Submodule.smul_mem _ (a * b) hmem
+  · have hmem : single (g * (h * g) * g⁻¹) (1 : R) - single (h * g) 1 ∈
+        Submodule.span R (Set.range fun p : G × G ↦
+          (single (p.1 * p.2 * p.1⁻¹) 1 - single p.2 1 : R[G])) :=
+      Submodule.subset_span ⟨(g, h * g), rfl⟩
+    simpa [single_mul_single, smul_sub, mul_assoc, mul_comm b a] using
+      Submodule.smul_mem _ (a * b) hmem
   · rintro _ ⟨⟨h, g⟩, rfl⟩
     exact TauCeti.single_conj_sub_single_mem_commutatorSubmodule R g h 1
 

@@ -101,6 +101,18 @@ theorem conjClassesTrace_regular (u : Module.End R[G] R[G]) :
     conjClassesTrace R G R[G] u = Finsupp.mapDomain ConjClasses.mk (u 1).coeff := by
   simp [conjClassesTrace_eq_sum_of_retract (Module.Basis.singleton Unit R[G]) .id .id (by simp)]
 
+/-- `conjClassesTrace` commutes with scalars from `R`. -/
+@[simp]
+theorem conjClassesTrace_smul [Module R P] [IsScalarTower R R[G] P] [SMulCommClass R[G] R P]
+    (a : R) (u : Module.End R[G] P) :
+    conjClassesTrace R G P (a • u) = a • conjClassesTrace R G P u := by
+  obtain ⟨n, π, i, -, -, hπi⟩ := Module.Finite.exists_comp_eq_id_of_projective R[G] P
+  simp only [conjClassesTrace_eq_sum_of_retract (Pi.basisFun R[G] (Fin n)) i π hπi,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [LinearMap.smul_apply, i.map_smul_of_tower]
+  simp [Finsupp.mapDomain_smul]
+
 /-- On the zero module `conjClassesTrace` vanishes. -/
 @[simp]
 theorem conjClassesTrace_eq_zero_of_subsingleton [Subsingleton P] (u : Module.End R[G] P) :

@@ -60,34 +60,6 @@ open TauCeti.MonoidAlgebra (singleOneSMulLinearMap singleOneSMulLinearMap_apply)
 
 variable {R G P : Type*} [CommRing R] [Group G] [AddCommGroup P] [Module R[G] P]
 
-/-- Conjugating `g⁻¹` by representatives of the cosets of the centralizer of `g` runs once through
-the conjugacy class of `g⁻¹`. -/
-private theorem sum_out_conj_eq_mapDomain (g : G)
-    [Fintype (G ⧸ (centralizer {g}).subtype.range)] (f : G →₀ R) :
-    ∑ q : G ⧸ (centralizer {g}).subtype.range, f (q.out * g⁻¹ * q.out⁻¹) =
-      Finsupp.mapDomain ConjClasses.mk f (ConjClasses.mk g⁻¹) := by
-  classical
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ => simp [Finset.sum_add_distrib, Finsupp.mapDomain_add, h₁, h₂]
-  | single x a =>
-    rw [Finsupp.mapDomain_single]
-    simp only [Finsupp.single_apply]
-    by_cases hx : ConjClasses.mk x = ConjClasses.mk g⁻¹
-    · obtain ⟨h, rfl⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hx.symm)
-      have hq (q : G ⧸ (centralizer {g}).subtype.range) :
-          q.out * g⁻¹ * q.out⁻¹ = h * g⁻¹ * h⁻¹ ↔ QuotientGroup.mk h = q := by
-        have hmem : h⁻¹ * q.out ∈ (centralizer {g}).subtype.range ↔ Commute (h⁻¹ * q.out) g := by
-          simp [Subgroup.mem_centralizer_singleton_iff]
-        conv_rhs => rw [← QuotientGroup.out_eq' q]
-        rw [QuotientGroup.eq, hmem, ← Commute.inv_right_iff, commute_iff_eq,
-          mul_inv_eq_iff_eq_mul, mul_assoc h⁻¹, inv_mul_eq_iff_eq_mul]
-        simp only [mul_assoc]
-      simp [hx, hq]
-    · rw [ite_eq_right (Ne.symm hx)]
-      refine Finset.sum_eq_zero fun q _ ↦ ite_eq_right fun h ↦ hx ?_
-      exact ConjClasses.mk_eq_mk_iff_isConj.2 (IsConj.symm (isConj_iff.2 ⟨q.out, h⟩))
-
 namespace LinearMap
 
 variable [Module.Finite R[G] P] [Module.Projective R[G] P]
@@ -115,8 +87,11 @@ theorem conjClassesTrace_centralizer_apply_one_eq_apply_mk_inv (g : G) [Module R
       TauCeti.cyclicQuotientEquivOfComm_mk,
       conjClassesTrace_eq_sum_of_retract (Pi.basisFun R[G] (Fin n)) i π hπi u,
       sum_apply]
+    have hC : (centralizer {g}).subtype.range = centralizer {g⁻¹} := by
+      ext x
+      simp [Subgroup.mem_centralizer_singleton_iff]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Pi.basisFun_repr, Pi.basisFun_apply, ← sum_out_conj_eq_mapDomain]
+    rw [Pi.basisFun_repr, Pi.basisFun_apply, ← Finsupp.sum_out_conj_eq_mapDomain_mk hC]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp [hu, ← mul_smul, single_mul_single, smul_eq_mul, mul_assoc]
   · have := (centralizer {g}).subsingleton_of_infinite_quotient P hP
@@ -199,11 +174,9 @@ times the value of the Hattori–Stallings rank of `P` at the class of `1`. -/
 theorem projectiveTrace_id_eq_natCard_mul_hattoriStallingsRank_apply_one [Module.Finite R P]
     [Module.Projective R P] :
     LinearMap.projectiveTrace R P .id = Nat.card G * hattoriStallingsRank R G P 1 := by
-  have h1 : centralizer {(1 : G)} = ⊤ := by
-    ext x
-    simp [Subgroup.mem_centralizer_singleton_iff]
-  simpa [ConjClasses.one_eq_mk_one, h1] using
-    projectiveTrace_singleOneSMulLinearMap (R := R) (P := P) (1 : G)
+  rw [← LinearMap.conjClassesTrace_id, LinearMap.conjClassesTrace_apply_one_eq_projectiveGroupTrace,
+    ← LinearMap.projectiveTrace_restrictScalars_eq_card_mul_projectiveGroupTrace]
+  rfl
 
 /-- For a finite projective `R[G]`-module `P` that is finite and free over `R`, for instance when
 `R` is a local ring or `ℤ`, the character of the representation of `G` on `P` at `g` is the order of
