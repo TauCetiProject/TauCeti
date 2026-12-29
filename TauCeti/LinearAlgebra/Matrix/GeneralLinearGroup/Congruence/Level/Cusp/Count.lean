@@ -62,9 +62,8 @@ the cusps of `Γ₀(N)`.
 * `TauCeti.GL2K0.exists_cuspLabel_eq`: every pair `(𝔡, ū)` is a label.
 * `TauCeti.GL2K0.cuspEquiv_mk`, `TauCeti.GL2K0.cuspEquiv_symm_cuspLabel` and their `SL` versions:
   the cusp `[a : b]` corresponds to the label of `(a, b)`.
-* `TauCeti.GL2K0.finite_orbitRel_quotient_map`,
-  `TauCeti.GL2K0.finite_orbitRel_quotient_map_comap_toGL`: there are finitely many cusps when
-  `A ⧸ 𝔫` is finite.
+* `TauCeti.GL2K0.finite_orbitRel_quotient_map_comap_toGL`: there are finitely many cusps of
+  `K₀(𝔫) ∩ SL₂(A)` when `A ⧸ 𝔫` is finite.
 * `TauCeti.GL2K0.card_orbitRel_quotient_map`,
   `TauCeti.GL2K0.card_orbitRel_quotient_map_comap_toGL`: the two cusp counts.
 * `TauCeti.GL2K0.card_orbitRel_quotient_map_of_isMaximal`,
@@ -356,16 +355,11 @@ theorem exists_cuspLabel_eq [IsDomain A] (H : Subgroup Aˣ)
 
 variable {K : Type*} [Field K] [Algebra A K] [IsFractionRing A K]
 
-/-- The coprime representative chosen for a point of `ℙ¹(K)`. -/
-private theorem exists_rep (P : ℙ K (Fin 2 → K)) :
-    ∃ (v : Fin 2 → A) (hv : IsCoprime (v 0) (v 1)),
-      mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero = P :=
-  exists_isCoprime_mk_algebraMap_comp_eq A P
-
 /-- The label of the coprime representative chosen for a point of `ℙ¹(K)`. -/
 private noncomputable def repLabel (H : Subgroup Aˣ) (P : ℙ K (Fin 2 → K)) :
     Σ 𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}, CuspResidueClass 𝔫 H 𝔡 :=
-  cuspLabel 𝔫 H (exists_rep (A := A) P).choose (exists_rep P).choose_spec.choose
+  cuspLabel 𝔫 H (exists_isCoprime_mk_algebraMap_comp_eq A P).choose
+    (exists_isCoprime_mk_algebraMap_comp_eq A P).choose_spec.choose
 
 section repLabel
 
@@ -380,8 +374,8 @@ include hΓ
 chosen representatives of two points agree exactly when the points are in one orbit. -/
 private theorem repLabel_eq_repLabel_iff (P Q : ℙ K (Fin 2 → K)) :
     repLabel 𝔫 H P = repLabel 𝔫 H Q ↔ orbitRel Γ _ P Q := by
-  obtain ⟨hP, hP'⟩ := (exists_rep (A := A) P).choose_spec
-  obtain ⟨hQ, hQ'⟩ := (exists_rep (A := A) Q).choose_spec
+  obtain ⟨hP, hP'⟩ := (exists_isCoprime_mk_algebraMap_comp_eq A P).choose_spec
+  obtain ⟨hQ, hQ'⟩ := (exists_isCoprime_mk_algebraMap_comp_eq A Q).choose_spec
   unfold repLabel
   rw [← hΓ _ _ hP hQ, hP', hQ']
   exact ⟨(orbitRel Γ _).symm, (orbitRel Γ _).symm⟩
@@ -389,8 +383,8 @@ private theorem repLabel_eq_repLabel_iff (P Q : ℙ K (Fin 2 → K)) :
 /-- The chosen representative of the point `[a : b]` has the same label as `(a, b)`. -/
 private theorem repLabel_mk {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)) :
     repLabel 𝔫 H (mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero) = cuspLabel 𝔫 H v hv := by
-  obtain ⟨hP, hP'⟩ := (exists_rep (A := A) (mk K (algebraMap A K ∘ v)
-    hv.algebraMap_comp_ne_zero)).choose_spec
+  obtain ⟨hP, hP'⟩ := (exists_isCoprime_mk_algebraMap_comp_eq A
+    (mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero)).choose_spec
   unfold repLabel
   rw [← hΓ _ _ hP hv, hP']
 
@@ -475,15 +469,6 @@ theorem cuspEquivSL_symm_cuspLabel {v : Fin 2 → A} (hv : IsCoprime (v 0) (v 1)
     (cuspEquivSL 𝔫 K).symm (cuspLabel 𝔫 (powMonoidHom 2 : Aˣ →* Aˣ).range v hv) =
       ⟦mk K (algebraMap A K ∘ v) hv.algebraMap_comp_ne_zero⟧ :=
   (Equiv.symm_apply_eq _).mpr (cuspEquivSL_mk 𝔫 hv).symm
-
-variable (K) in
-/-- Over a finite quotient `A ⧸ 𝔫`, `K₀(𝔫)` has finitely many cusps. -/
-theorem finite_orbitRel_quotient_map [Finite (A ⧸ 𝔫)] :
-    Finite (orbitRel.Quotient ((GL2K0 𝔫).map (Matrix.GeneralLinearGroup.map (algebraMap A K)))
-      (ℙ K (Fin 2 → K))) :=
-  have := finite_le_of_finite_quotient 𝔫
-  have (𝔡 : {𝔡 : Ideal A // 𝔫 ≤ 𝔡}) := finite_cuspResidueClass 𝔫 ⊤ 𝔡
-  Finite.of_equiv _ (cuspEquiv 𝔫 K).symm
 
 variable (K) in
 /-- Over a finite quotient `A ⧸ 𝔫`, `K₀(𝔫) ∩ SL₂(A)` has finitely many cusps. -/

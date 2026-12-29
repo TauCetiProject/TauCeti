@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Scalar
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
@@ -246,11 +247,10 @@ theorem orbitRel_map_mk_iff {v w : Fin 2 → A} (hv : IsCoprime (v 0) (v 1))
   constructor
   · -- The unit multiple is absorbed by a scalar matrix, which lies in `K₀(𝔫)`.
     rintro ⟨γ, hγ, u, hu⟩
-    refine ⟨GeneralLinearGroup.scalar (Fin 2) u⁻¹ * γ, mul_mem (mem_iff.mpr ?_) hγ, ?_⟩
-    · simp [GeneralLinearGroup.scalar]
-    · rw [mul_smul, hu]
-      ext i
-      simp [GeneralLinearGroup.scalar, Units.smul_def, smul_eq_mulVec]
+    refine ⟨GeneralLinearGroup.scalar (Fin 2) u⁻¹ * γ, mul_mem (scalar_mem 𝔫 u⁻¹) hγ, ?_⟩
+    rw [mul_smul, hu]
+    ext i
+    simp [GeneralLinearGroup.scalar, Units.smul_def, smul_eq_mulVec]
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨γ, hγ, 1, (one_smul _ _).symm⟩
 
