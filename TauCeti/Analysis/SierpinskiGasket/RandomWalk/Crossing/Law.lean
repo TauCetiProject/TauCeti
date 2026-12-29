@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
-import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
 
 /-!
 # The crossing-time law of the Sierpiński gasket
