@@ -36,7 +36,7 @@ bi-`T`-invariant function is one of the `D^l_{00}`, and so is every continuous `
 
 ## Main results
 
-* `TauCeti.SU2.exists_torus_mul_mul_eq_inv`: **Gel'fand's criterion**, `g⁻¹ ∈ T g T`.
+* `TauCeti.SU2.exists_inv_eq_torus_mul_mul`: **Gel'fand's criterion**, `g⁻¹ ∈ T g T`.
 * `TauCeti.SU2.mconvolution_comm_of_biInvariant`: bi-`T`-invariant functions commute under
   convolution, for every left invariant measure.
 * `TauCeti.SU2.isGelfandPair_torus`: `(SU(2), T)` is a Gel'fand pair for every left invariant
@@ -90,21 +90,14 @@ namespace TauCeti.SU2
 
 /-- **Gel'fand's criterion for `(SU(2), T)`.** Every `g⁻¹` lies in the double coset `T g T` of
 the maximal torus `T`. -/
-theorem exists_torus_mul_mul_eq_inv (g : SU2) :
-    ∃ k₁ ∈ torus, ∃ k₂ ∈ torus, k₁ * g * k₂ = g⁻¹ := by
+theorem exists_inv_eq_torus_mul_mul (g : SU2) :
+    ∃ k₁ ∈ torus, ∃ k₂ ∈ torus, g⁻¹ = k₁ * g * k₂ := by
   obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
   refine ⟨torusExp (π / 2 - γ / 2 - α / 2), torusExp_mem_torus _,
     torusExp (-(π / 2) - γ / 2 - α / 2), torusExp_mem_torus _, ?_⟩
   rw [torusExp_mul_euler, euler_mul_torusExp, euler_inv, euler_def (-γ), eulerMiddle_neg_eq_euler,
     torusExp_mul_euler, euler_mul_torusExp]
   congr 1 <;> ring
-
-/-- Gel'fand's criterion in the form `g⁻¹ = k₁ * g * k₂` consumed by
-`MeasureTheory.mconvolution_comm_of_forall_inv_mem_doubleCoset`. -/
-private theorem exists_inv_eq_torus_mul_mul (g : SU2) :
-    ∃ k₁ ∈ torus, ∃ k₂ ∈ torus, g⁻¹ = k₁ * g * k₂ := by
-  obtain ⟨k₁, hk₁, k₂, hk₂, h⟩ := exists_torus_mul_mul_eq_inv g
-  exact ⟨k₁, hk₁, k₂, hk₂, h.symm⟩
 
 /-- **Bi-`T`-invariant functions commute under convolution**, for every left invariant measure
 on `SU(2)`, such as the normalized Haar measure. The functions need not be continuous or
@@ -177,34 +170,23 @@ private theorem integral_mul_conj_matrixElement_eq_zero_of_biInvariant {F : SU2 
 /-! ### The zonal spherical functions -/
 
 /-- **Integrals over the maximal torus.** Integrating a function against the normalized Haar
-measure of the torus is averaging it over `torusExp t`, `t ∈ [0, 2π]`. -/
-theorem integral_haarProb_torus_eq_intervalIntegral {F : torus → ℂ}
-    (hF : AEStronglyMeasurable F (haarProb torus)) :
+measure of the torus is averaging it over `torusExp t`, `t ∈ [0, 2π]`. No regularity is required
+of the integrand. -/
+theorem integral_haarProb_torus_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (F : torus → E) :
     ∫ k, F k ∂haarProb torus =
-      ((2 * π)⁻¹ : ℂ) * ∫ t in (0 : ℝ)..(2 * π), F ⟨torusExp t, torusExp_mem_torus t⟩ := by
-  -- the normalized Haar measure of the circle is normalized arc length, the image of `(2π)⁻¹ dt`
-  -- on `(0, 2π]`, and `torusContinuousMulEquiv` carries it to the normalized Haar measure of `T`
-  have : normalizedCircleArcLength.IsMulLeftInvariant := by
-    rw [normalizedCircleArcLength_def]
-    infer_instance
-  have hcirc : haarProb Circle = normalizedCircleArcLength :=
-    (eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure Circle _).symm
-  have htorus : MeasurePreserving torusContinuousMulEquiv (haarProb Circle) (haarProb torus) :=
-    MonoidHom.measurePreserving (f := torusContinuousMulEquiv.toMulEquiv.toMonoidHom)
-      torusContinuousMulEquiv.continuous torusContinuousMulEquiv.surjective (by simp)
+      (2 * π)⁻¹ • ∫ t in (0 : ℝ)..(2 * π), F ⟨torusExp t, torusExp_mem_torus t⟩ := by
+  -- `torusContinuousMulEquiv` carries normalized arc length on the circle, the image of
+  -- `(2π)⁻¹ dt` on `(0, 2π]`, to the normalized Haar measure of `T`
   have hexp := (measurePreserving_circleExp_restrict_Ioc 0).map_eq
-  rw [zero_add] at hexp
-  have hac : circleArcLength ≪ haarProb Circle := by
-    rw [hcirc, normalizedCircleArcLength_def]
-    exact Measure.absolutelyContinuous_smul (by simp [Real.pi_pos])
-  rw [← htorus.integral_comp torusContinuousMulEquiv.toHomeomorph.measurableEmbedding, hcirc,
-    normalizedCircleArcLength_def, integral_smul_measure, ← hexp,
-    integral_map Circle.exp.continuous.aemeasurable
-      (f := fun z ↦ F (torusContinuousMulEquiv z))
-      (hexp ▸ (hF.comp_measurePreserving htorus).mono_ac hac),
-    intervalIntegral.integral_of_le (by positivity), ENNReal.toReal_ofReal (by positivity),
-    Complex.real_smul]
-  push_cast
+  have hμ : (volume.restrict (Set.Ioc 0 (2 * π))).restrict (Set.Ioc 0 (0 + 2 * π)) =
+      volume.restrict (Set.Ioc 0 (2 * π)) := by
+    rw [zero_add, Measure.restrict_restrict_of_subset subset_rfl]
+  rw [← measurePreserving_torusContinuousMulEquiv.integral_comp
+      torusContinuousMulEquiv.toHomeomorph.measurableEmbedding,
+    haarProb_circle_eq_normalizedCircleArcLength, normalizedCircleArcLength_def,
+    integral_smul_measure, ← hexp, zero_add, integral_map_circleExp_of_restrict_Ioc hμ,
+    intervalIntegral.integral_of_le (by positivity), ENNReal.toReal_ofReal (by positivity)]
   congr 2
   funext t
   exact congrArg F (Subtype.ext ((torusContinuousMulEquiv_apply _).trans (torusExp_def t).symm))
@@ -226,8 +208,8 @@ theorem isSphericalFunction_matrixElement_two_mul_self (l : ℕ) :
   biInvariant := biInvariant_matrixElement_two_mul_self l
   map_one := by simp [matrixElement_one]
   integral_eq_mul g h := by
-    rw [integral_haarProb_torus_eq_intervalIntegral
-      (Continuous.aestronglyMeasurable (by fun_prop))]
+    rw [integral_haarProb_torus_eq_intervalIntegral, Complex.real_smul]
+    push_cast
     exact integral_matrixElement_mul_torusExp_mul l _ _ g h
 
 /-- **The central matrix elements are eigenfunctions of convolution.** For every continuous
@@ -293,8 +275,8 @@ theorem exists_eq_matrixElement_iff_integral_mul_torusExp_mul {φ : SU2 → ℂ}
   -- the functional equation makes `φ` spherical, in particular bi-`T`-invariant
   have hs : torus.IsSphericalFunction (haarProb torus) φ :=
     (Subgroup.isSphericalFunction_iff hφ).2 ⟨⟨1, by simp [h1]⟩, fun g h ↦ by
-      rw [integral_haarProb_torus_eq_intervalIntegral
-      (Continuous.aestronglyMeasurable (by fun_prop))]
+      rw [integral_haarProb_torus_eq_intervalIntegral, Complex.real_smul]
+      push_cast
       exact hfe g h⟩
   -- so `φ` is an eigenfunction of convolution, and one of the `D^l_{00}`
   refine (exists_eq_matrixElement_iff_mconvolution_eq_smul hφ hs.biInvariant h1).2
