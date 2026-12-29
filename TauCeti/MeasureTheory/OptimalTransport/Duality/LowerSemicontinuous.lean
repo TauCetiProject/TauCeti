@@ -202,8 +202,6 @@ theorem isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuo
       ENNReal.ofReal (kantorovichDualValue μ ν φ ψ) = r} (transportCost c μ ν) := by
   let : PseudoMetricSpace X := TopologicalSpace.pseudoMetrizableSpacePseudoMetric X
   let : PseudoMetricSpace Y := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Y
-  have : Nonempty X := nonempty_of_isProbabilityMeasure μ
-  have : Nonempty Y := nonempty_of_isProbabilityMeasure ν
   constructor
   · rintro r ⟨φ, ψ, hfeas, rfl⟩
     exact hfeas.ofReal_kantorovichDualValue_le_transportCost (φ.integrable μ) (ψ.integrable ν)
@@ -218,7 +216,7 @@ theorem isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuo
       ⟨n, forall_mem_range.2 (lscApproxAux_le_natCast c n)⟩
     -- The certifying potentials are `cn`-conjugate, hence bounded and uniformly continuous for
     -- the chosen metrics, which induce the given topologies by construction (`replaceTopology`).
-    obtain ⟨φ', ψ', rfl, rfl⟩ := exists_boundedContinuousFunction_of_eq_iInf_sub
+    obtain ⟨φ', ψ', rfl, rfl, -, -⟩ := exists_boundedContinuousFunction_of_eq_iInf_sub
       (lipschitzWith_lscApproxAux c n).uniformContinuous hcn_nonneg (lscApproxAux_le_natCast c n)
       hφ hψ
     have hfeas : DualFeasible (fun z ↦ (c z : EReal)) φ' ψ' :=

@@ -43,7 +43,7 @@ extended-cost transform needs its own conventions; `TauCeti.cTransformExtended` 
 subtraction by additive residuation.
 
 Apart from the upper-semicontinuity, Borel measurability and closed-section results, and the
-metric continuity result on pseudometric spaces, the two factors are bare types and the results are
+uniform continuity results on uniform spaces, the two factors are bare types and the results are
 order-theoretic identities about the transform. They are the algebraic and topological halves of
 the Kantorovich dual problem, to be combined with the integrability conditions that make the two
 marginal integrals of a dual pair meaningful.
@@ -73,7 +73,7 @@ marginal integrals of a dual pair meaningful.
   sections is upper semicontinuous, and `TauCeti.measurable_cTransform_of_upperSemicontinuous` —
   it is then Borel measurable, while `TauCeti.uniformContinuous_iInf_sub` shows that a
   real-valued infimal transform is uniformly continuous when the target-variable sections of the
-  cost share a uniform modulus and its infima are finite;
+  cost are uniformly equicontinuous;
 * `TauCeti.cTransform_add_const` — the transform turns an additive real constant into its
   negative, which is the normalisation freedom of the dual problem, and
   `TauCeti.cTransform_add_add`, `TauCeti.cSuperdifferential_add_add`,
@@ -100,8 +100,8 @@ marginal integrals of a dual pair meaningful.
   finite value and its transform are bounded real potentials, each the real
   infimal transform of the other.
 * `TauCeti.exists_boundedContinuousFunction_of_eq_iInf_sub` — for a bounded uniformly continuous
-  cost, two real potentials each the infimal transform of the other are bounded continuous
-  functions.
+  cost, two real potentials each the infimal transform of the other are bounded and uniformly
+  continuous.
 
 ## References
 
@@ -340,55 +340,73 @@ theorem cTransformSymm_coe [Nonempty Y] (c : X × Y → ℝ) (ψ : Y → ℝ) (x
   simpa only [cTransformSymm_eq_cTransform] using
     cTransform_coe (fun p : Y × X ↦ c (p.2, p.1)) ψ x hbdd
 
-/-- The infimal `c`-transform of a real potential inherits a uniform modulus of continuity from
-the target-variable sections of the cost. -/
-theorem uniformContinuous_iInf_sub [PseudoMetricSpace Y]
-    {c : X × Y → ℝ} {φ : X → ℝ}
-    (hc : ∀ ε > 0, ∃ δ > 0, ∀ x y y', dist y y' < δ → dist (c (x, y)) (c (x, y')) < ε)
-    (hbdd : ∀ y, BddBelow (Set.range fun x ↦ c (x, y) - φ x)) :
+/-- The infimal `c`-transform of a real potential is uniformly continuous when the target-variable
+sections of the cost are uniformly equicontinuous.
+
+The infima are taken in `ℝ`, where an unbounded infimum takes the junk value `0`. The infima at two
+points where the sections are uniformly close are both bounded or both unbounded. -/
+theorem uniformContinuous_iInf_sub [UniformSpace Y]
+    {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformEquicontinuous fun x y ↦ c (x, y)) :
     UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
   rcases isEmpty_or_nonempty X with hX | hX
   · simpa only [Real.iInf_of_isEmpty] using uniformContinuous_const (b := (0 : ℝ))
-  refine Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hcδ⟩ := hc (ε / 2) (by positivity)
-  have key : ∀ y₁ y₂ : Y, dist y₁ y₂ < δ →
-      (⨅ x, (c (x, y₁) - φ x)) - ε / 2 ≤ ⨅ x, (c (x, y₂) - φ x) := by
-    intro y₁ y₂ h
-    refine le_ciInf fun x ↦ ?_
-    have h1 : (⨅ x, (c (x, y₁) - φ x)) ≤ c (x, y₁) - φ x := ciInf_le (hbdd y₁) x
-    have h2 : dist (c (x, y₁)) (c (x, y₂)) < ε / 2 := hcδ x y₁ y₂ h
+  refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
+  -- A lower bound at `y₁`, lowered by `ε / 2`, is a lower bound at every nearby `y₂`.
+  have key (y₁ y₂ : Y) (h : ∀ x, dist (c (x, y₁)) (c (x, y₂)) < ε / 2)
+      (hb : BddBelow (Set.range fun x ↦ c (x, y₁) - φ x)) (x : X) :
+      (⨅ x, (c (x, y₁) - φ x)) - ε / 2 ≤ c (x, y₂) - φ x := by
+    have h1 : (⨅ x, (c (x, y₁) - φ x)) ≤ c (x, y₁) - φ x := ciInf_le hb x
+    have h2 := h x
     rw [Real.dist_eq, abs_lt] at h2
     linarith [h2.1, h2.2]
-  refine ⟨δ, hδ, fun y y' hy' ↦ ?_⟩
-  have h1 := key y' y (by rwa [dist_comm])
-  have h2 := key y y' hy'
-  rw [Real.dist_eq, abs_lt]
-  constructor <;> linarith
+  filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
+  have hp' (x : X) : dist (c (x, p.2)) (c (x, p.1)) < ε / 2 := by
+    simpa only [dist_comm] using hp x
+  by_cases hb : BddBelow (Set.range fun x ↦ c (x, p.1) - φ x)
+  · have hb' : BddBelow (Set.range fun x ↦ c (x, p.2) - φ x) :=
+      ⟨_, Set.forall_mem_range.2 (key p.1 p.2 hp hb)⟩
+    have h1 := le_ciInf (key p.1 p.2 hp hb)
+    have h2 := le_ciInf (key p.2 p.1 hp' hb')
+    rw [Real.dist_eq, abs_lt]
+    constructor <;> linarith
+  · have hb' : ¬BddBelow (Set.range fun x ↦ c (x, p.2) - φ x) := fun h ↦
+      hb ⟨_, Set.forall_mem_range.2 (key p.2 p.1 hp' h)⟩
+    rwa [Real.iInf_of_not_bddBelow hb, Real.iInf_of_not_bddBelow hb', dist_self]
 
 /-- The infimal `c`-transform of a real potential is uniformly continuous when the cost is. -/
-theorem uniformContinuous_iInf_sub_of_uniformContinuous [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformContinuous c)
-    (hbdd : ∀ y, BddBelow (Set.range fun x ↦ c (x, y) - φ x)) :
+theorem uniformContinuous_iInf_sub_of_uniformContinuous [UniformSpace X]
+    [UniformSpace Y] {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformContinuous c) :
     UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) :=
-  uniformContinuous_iInf_sub (fun ε hε ↦ by
-    obtain ⟨δ, hδ, h⟩ := Metric.uniformContinuous_iff.1 hc ε hε
-    exact ⟨δ, hδ, fun x y y' hy ↦ h (by simpa [Prod.dist_eq] using hy)⟩) hbdd
+  uniformContinuous_iInf_sub fun U hU ↦ by
+    obtain ⟨V, hV, W, hW, h⟩ := entourageProd_subset (hc hU)
+    filter_upwards [hW] with p hp x
+    exact @h ((x, p.1), (x, p.2)) ⟨refl_mem_uniformity hV, hp⟩
 
 /-- **Regularity of conjugate potentials.** Let `c` be a bounded uniformly continuous cost on a
-product of nonempty pseudometric spaces, and let `φ`, `ψ` be real potentials each of which is the
-real infimal transform of the other: `φ x = ⨅ y, (c (x, y) - ψ y)` and
-`ψ y = ⨅ x, (c (x, y) - φ x)`. Then both are bounded and uniformly continuous, so they are bounded
-continuous functions.
+product of uniform spaces, and let `φ`, `ψ` be real potentials each of which is the real infimal
+transform of the other: `φ x = ⨅ y, (c (x, y) - ψ y)` and `ψ y = ⨅ x, (c (x, y) - φ x)`. Then both
+are bounded and uniformly continuous, so they are bounded continuous functions.
 
-The infima are taken in `ℝ`, where an unbounded infimum takes the junk value `0`; the bounds on
-`c` rule this out. -/
-theorem exists_boundedContinuousFunction_of_eq_iInf_sub [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] [Nonempty X] [Nonempty Y] {c : X × Y → ℝ} (hc : UniformContinuous c)
+The infima are taken in `ℝ`, where an empty or unbounded infimum takes the junk value `0`. The
+bounds on `c` rule out unbounded infima; if one factor is empty, the potential on the other is
+`0`. -/
+theorem exists_boundedContinuousFunction_of_eq_iInf_sub [UniformSpace X]
+    [UniformSpace Y] {c : X × Y → ℝ} (hc : UniformContinuous c)
     {m M : ℝ} (hcm : ∀ z, m ≤ c z) (hcM : ∀ z, c z ≤ M) {φ : X → ℝ} {ψ : Y → ℝ}
     (hφ : ∀ x, φ x = ⨅ y, (c (x, y) - ψ y)) (hψ : ∀ y, ψ y = ⨅ x, (c (x, y) - φ x)) :
-    ∃ (φ' : X →ᵇ ℝ) (ψ' : Y →ᵇ ℝ), ⇑φ' = φ ∧ ⇑ψ' = ψ := by
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  obtain ⟨y₀⟩ := ‹Nonempty Y›
+    ∃ (φ' : X →ᵇ ℝ) (ψ' : Y →ᵇ ℝ),
+      ⇑φ' = φ ∧ ⇑ψ' = ψ ∧ UniformContinuous φ ∧ UniformContinuous ψ := by
+  -- If one factor is empty, the potential on the other is the empty infimum, which is `0`.
+  rcases isEmpty_or_nonempty X with _ | _
+  · obtain rfl : ψ = 0 := funext fun y ↦ by rw [hψ, Real.iInf_of_isEmpty, Pi.zero_apply]
+    exact ⟨0, 0, Subsingleton.elim _ _, rfl, uniformContinuous_of_const isEmptyElim,
+      uniformContinuous_const⟩
+  rcases isEmpty_or_nonempty Y with _ | _
+  · obtain rfl : φ = 0 := funext fun x ↦ by rw [hφ, Real.iInf_of_isEmpty, Pi.zero_apply]
+    exact ⟨0, 0, rfl, Subsingleton.elim _ _, uniformContinuous_const,
+      uniformContinuous_of_const isEmptyElim⟩
+  have x₀ : X := Classical.arbitrary X
+  have y₀ : Y := Classical.arbitrary Y
   -- An infimum is bounded by its value at `y₀`, or is the junk value `0` if it is unbounded.
   have hφle (x : X) : φ x ≤ max (M - ψ y₀) 0 := by
     rw [hφ x]
@@ -402,10 +420,6 @@ theorem exists_boundedContinuousFunction_of_eq_iInf_sub [PseudoMetricSpace X]
     · exact (ciInf_le hb x₀).trans ((sub_le_sub_right (hcM _) _).trans (le_max_left _ _))
     · rw [Real.iInf_of_not_bddBelow hb]
       exact le_max_right _ _
-  have hbψ (y : Y) : BddBelow (Set.range fun x ↦ c (x, y) - φ x) :=
-    ⟨m - max (M - ψ y₀) 0, Set.forall_mem_range.2 fun x ↦ by linarith [hcm (x, y), hφle x]⟩
-  have hbφ (x : X) : BddBelow (Set.range fun y ↦ c (x, y) - ψ y) :=
-    ⟨m - max (M - φ x₀) 0, Set.forall_mem_range.2 fun y ↦ by linarith [hcm (x, y), hψle y]⟩
   have hφge (x : X) : m - max (M - φ x₀) 0 ≤ φ x := by
     rw [hφ x]
     exact le_ciInf fun y ↦ by linarith [hcm (x, y), hψle y]
@@ -413,11 +427,11 @@ theorem exists_boundedContinuousFunction_of_eq_iInf_sub [PseudoMetricSpace X]
     rw [hψ y]
     exact le_ciInf fun x ↦ by linarith [hcm (x, y), hφle x]
   have hψu : UniformContinuous ψ := by
-    have h := uniformContinuous_iInf_sub_of_uniformContinuous (φ := φ) hc hbψ
+    have h := uniformContinuous_iInf_sub_of_uniformContinuous (φ := φ) hc
     rwa [← funext hψ] at h
   have hφu : UniformContinuous φ := by
     have h := uniformContinuous_iInf_sub_of_uniformContinuous (c := fun z : Y × X ↦ c (z.2, z.1))
-      (φ := ψ) (hc.comp uniformContinuous_swap) hbφ
+      (φ := ψ) (hc.comp uniformContinuous_swap)
     rwa [← funext hφ] at h
   set C := |m| + max (M - φ x₀) 0 + max (M - ψ y₀) 0
   exact ⟨.ofNormedAddCommGroup φ hφu.continuous C fun x ↦ abs_le.2
@@ -425,7 +439,7 @@ theorem exists_boundedContinuousFunction_of_eq_iInf_sub [PseudoMetricSpace X]
         by linarith [hφle x, abs_nonneg m, le_max_right (M - φ x₀) 0]⟩,
     .ofNormedAddCommGroup ψ hψu.continuous C fun y ↦ abs_le.2
       ⟨by linarith [hψge y, neg_abs_le m, le_max_right (M - φ x₀) 0],
-        by linarith [hψle y, abs_nonneg m, le_max_right (M - ψ y₀) 0]⟩, rfl, rfl⟩
+        by linarith [hψle y, abs_nonneg m, le_max_right (M - ψ y₀) 0]⟩, rfl, rfl, hφu, hψu⟩
 
 /-- A `c`-transform is upper semicontinuous when each function in its defining infimum is upper
 semicontinuous. -/

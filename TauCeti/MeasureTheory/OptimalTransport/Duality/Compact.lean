@@ -152,10 +152,10 @@ theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
     rw [hψcoe, hφcoe] at h
     exact h
   have hcu : UniformContinuous c := CompactSpace.uniformContinuous_of_continuous hc
-  refine ⟨φ', ψ', ?_, (uniformContinuous_iInf_sub_of_uniformContinuous hcu hbddψ).continuous, ?_,
+  refine ⟨φ', ψ', ?_, (uniformContinuous_iInf_sub_of_uniformContinuous hcu).continuous, ?_,
     hφle, hψle⟩
   · exact (uniformContinuous_iInf_sub_of_uniformContinuous (c := fun q : Y × X ↦ c (q.2, q.1))
-      (hcu.comp uniformContinuous_swap) hbddφ).continuous
+      (hcu.comp uniformContinuous_swap)).continuous
   · intro x y
     have h := cTransformSymm_add_le c (fun y ↦ (ψ' y : EReal)) x y
     rw [hφcoe, ← EReal.coe_add] at h
