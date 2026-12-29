@@ -31,6 +31,9 @@ every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 * `TauCeti.evidence μ₀ Φ y`: the evidence `Z(y)`.
 * `TauCeti.bayesPosterior μ₀ Φ y`: the posterior `μʸ`.
 
+For likelihoods proportional to a weight almost everywhere, the evidence scales by the
+same factor and the posterior is the normalized weighted prior.
+
 ## Main results
 
 * `TauCeti.evidence_pos`: the evidence is positive.
@@ -220,5 +223,111 @@ theorem evidence_le_measure_univ {μ₀ : Measure X} {Φ : X → Y → ℝ} {y :
   refine lintegral_mono_ae (hΦ.mono fun u hu ↦ ?_)
   rw [likelihood_def, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_nonpos]
   exact hu
+
+section Proportional
+
+open MeasureTheory.Measure
+
+variable {X E : Type*} [MeasurableSpace X]
+  {μ₀ : Measure X} {Φ : X → E → ℝ} {w : X → ℝ≥0∞} {y : E} {c : ℝ≥0∞}
+
+/-- A proportionality factor for the positive finite likelihood is positive and finite. -/
+private theorem ne_zero_ne_top_of_likelihood_eq [NeZero μ₀]
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) : c ≠ 0 ∧ c ≠ ∞ := by
+  obtain ⟨u, hu⟩ := hw.exists
+  have h0 := (likelihood_pos Φ y u).ne'
+  have ht := likelihood_ne_top Φ y u
+  rw [hu] at h0 ht
+  exact ⟨left_ne_zero_of_mul h0,
+    (ENNReal.lt_top_of_mul_ne_top_left ht (right_ne_zero_of_mul h0)).ne⟩
+
+/-- If the likelihood is `c * w u` a.e., the evidence is `c * ∫ w u dμ₀(u)`. -/
+theorem evidence_eq_mul_lintegral_of_likelihood_eq
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) :
+    evidence μ₀ Φ y = c * ∫⁻ u, w u ∂μ₀ := by
+  by_cases hμ : μ₀ = 0
+  · simp [evidence_def, hμ]
+  have : NeZero μ₀ := ⟨hμ⟩
+  rw [evidence_def, ← lintegral_const_mul' _ _ (ne_zero_ne_top_of_likelihood_eq hw).2]
+  exact lintegral_congr_ae hw
+
+/-- If the likelihood is `c * w u` a.e., the evidence is finite exactly when
+`∫ w u dμ₀(u)` is. -/
+theorem evidence_ne_top_iff_of_likelihood_eq (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) :
+    evidence μ₀ Φ y ≠ ∞ ↔ ∫⁻ u, w u ∂μ₀ ≠ ∞ := by
+  by_cases hμ : μ₀ = 0
+  · simp [evidence_def, hμ]
+  have : NeZero μ₀ := ⟨hμ⟩
+  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hw
+  simp [evidence_eq_mul_lintegral_of_likelihood_eq hw, ENNReal.mul_eq_top, h0, htop]
+
+/-- If the likelihood is `c * w u` a.e. with `w` almost everywhere measurable,
+the evidence of a nonzero prior is positive. -/
+theorem evidence_pos_of_likelihood_eq [NeZero μ₀] (hm : AEMeasurable w μ₀)
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) : 0 < evidence μ₀ Φ y := by
+  have hlik : AEMeasurable (likelihood Φ y) μ₀ :=
+    (hm.const_mul c).congr (Filter.EventuallyEq.symm hw)
+  rw [pos_iff_ne_zero, evidence_def, Ne, lintegral_eq_zero_iff' hlik]
+  intro h
+  obtain ⟨u, hu⟩ := h.exists
+  exact (likelihood_pos Φ y u).ne' hu
+
+/-- If the likelihood is `c * w u` a.e. with `w u` bounded for `μ₀`-almost every `u`,
+the evidence of a finite prior is finite. -/
+theorem evidence_ne_top_of_likelihood_eq [IsFiniteMeasure μ₀]
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) {M : ℝ≥0∞} (hM : M ≠ ∞)
+    (hwM : ∀ᵐ u ∂μ₀, w u ≤ M) : evidence μ₀ Φ y ≠ ∞ := by
+  rw [evidence_ne_top_iff_of_likelihood_eq hw]
+  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hwM)
+  rw [lintegral_const]
+  exact ENNReal.mul_ne_top hM (measure_ne_top μ₀ _)
+
+/-- **The posterior for proportional likelihoods.** If the likelihood is `c * w u` a.e., the
+posterior is
+the prior weighted by `w u` and normalized by `∫ w u dμ₀(u)`; it does not depend
+on `c`. When this integral is `0` or `∞` both sides are the zero measure. -/
+theorem bayesPosterior_eq_smul_withDensity_of_likelihood_eq
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) :
+    bayesPosterior μ₀ Φ y = (∫⁻ u, w u ∂μ₀)⁻¹ • μ₀.withDensity w := by
+  by_cases hμ : μ₀ = 0
+  · simp [bayesPosterior_def, hμ]
+  have : NeZero μ₀ := ⟨hμ⟩
+  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hw
+  have hcancel (p : ℝ≥0∞) : (c * p)⁻¹ * c = p⁻¹ := by
+    simpa only [mul_one, ENNReal.div_eq_inv_mul] using ENNReal.mul_div_mul_left 1 p h0 htop
+  have hlik : likelihood Φ y =ᵐ[μ₀] c • w := hw
+  rw [bayesPosterior_def, evidence_eq_mul_lintegral_of_likelihood_eq hw,
+    withDensity_congr_ae hlik, withDensity_smul' _ _ htop, smul_smul, hcancel]
+
+/-- The posterior mass `p(y)⁻¹ ∫_A w u dμ₀(u)` of a measurable set `A` when the
+likelihood is `c * w u` a.e., with `p(y) = ∫ w u dμ₀(u)`. -/
+theorem bayesPosterior_apply_of_likelihood_eq (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u)
+    {A : Set X} (hA : MeasurableSet A) :
+    bayesPosterior μ₀ Φ y A =
+      (∫⁻ u, w u ∂μ₀)⁻¹ * ∫⁻ u in A, w u ∂μ₀ := by
+  rw [bayesPosterior_eq_smul_withDensity_of_likelihood_eq hw, smul_apply,
+    withDensity_apply _ hA, smul_eq_mul]
+
+/-- The posterior mass `p(y)⁻¹ ∫_A w u dμ₀(u)` of any set `A` under an s-finite prior when
+the likelihood is `c * w u` a.e., with `p(y) = ∫ w u dμ₀(u)`. -/
+theorem bayesPosterior_apply_of_likelihood_eq' [SFinite μ₀]
+    (hw : ∀ᵐ u ∂μ₀, likelihood Φ y u = c * w u) (A : Set X) :
+    bayesPosterior μ₀ Φ y A =
+      (∫⁻ u, w u ∂μ₀)⁻¹ * ∫⁻ u in A, w u ∂μ₀ := by
+  rw [bayesPosterior_eq_smul_withDensity_of_likelihood_eq hw, smul_apply,
+    withDensity_apply' _ A, smul_eq_mul]
+
+variable [MeasurableSpace E]
+
+/-- Jointly measurable weights proportional to the likelihood give measurable posterior masses
+for an s-finite prior. -/
+theorem measurable_bayesPosterior_apply_of_likelihood_eq [SFinite μ₀]
+    {w : X × E → ℝ≥0∞} (hm : Measurable w) {c : E → ℝ≥0∞}
+    (hw : ∀ y, ∀ᵐ u ∂μ₀, likelihood Φ y u = c y * w (u, y))
+    (A : Set X) : Measurable fun y ↦ bayesPosterior μ₀ Φ y A := by
+  simp_rw [bayesPosterior_apply_of_likelihood_eq' (hw _) A]
+  exact hm.lintegral_prod_left'.inv.mul (hm.lintegral_prod_left' (μ := μ₀.restrict A))
+
+end Proportional
 
 end TauCeti
