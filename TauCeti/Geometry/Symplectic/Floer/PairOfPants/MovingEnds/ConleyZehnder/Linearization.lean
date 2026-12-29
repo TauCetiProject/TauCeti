@@ -23,12 +23,13 @@ solve the Floer equation `(du - X_K)^{0,1} = 0` on it, for a perturbation `K` eq
 `H_i(t) dt` on the input end `i` and to `H_∞(t) dt` on the output end, and almost complex structures
 which there depend only on the angle, and suppose that `u` converges along the ends to contractible
 nondegenerate one-periodic orbits `x_i` of the `H_i` and `x_∞` of `H_∞`. This file proves that the
-linearized Floer operator `D_u` (`TauCeti.SmoothTwoForm.floerLinearization`), read in a unitary
+linearized Floer operator `D_u` (`TauCeti.SmoothTwoForm.floerLinearization`), read in a complex
 frame along `u` which far out on every end is a unitary frame near the limit orbit, is a Fredholm
 operator `W^{1,2}_0 → L²` for the cylindrical weight of the sphere, of index
 
 `∑ i, CZ(x_i) - CZ(x_∞) - (|ι| - 1) n`
-(`TauCeti.SmoothTwoForm.IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub`).
+(`IsSymplectic.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_of_movingEnds` in
+the namespace `TauCeti.SmoothTwoForm`).
 
 Here `CZ(x_i)` and `CZ(x_∞)` are the Conley–Zehnder indices of the linearized flows along the orbits
 read in the frames of `x_i^* TM` and `x_∞^* TM` which `u` induces on its ends
@@ -46,8 +47,9 @@ orbit, so the propagator is the reversed linearized flow, whose index is minus t
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub`: the
-  index of the linearized Floer operator along a sphere with moving input ends.
+* `IsSymplectic.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_of_movingEnds`,
+  in the namespace `TauCeti.SmoothTwoForm`: the index of the linearized Floer operator along a
+  sphere with moving input ends.
 
 ## References
 
@@ -94,9 +96,12 @@ omit [Fintype ι] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [Compac
 the reversed orbit `t ↦ x_∞(-t)` on the output end. -/
 private theorem elim_mem_periodicSolutions : ∀ e : Option ι,
     (e.elim (fun t ↦ xout.val (-t)) fun i ↦ (x i).val) ∈ periodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (e.elim (positiveEndHamiltonian (fun _ ↦ Hout) inf) H t)) 1
+      (fun t ↦ σ.hamiltonianVectorField (e.elim (fun t y ↦ -Hout (-t) y) H t)) 1
   | none => by
-      refine (mem_periodicSolutions_positiveEndHamiltonian_iff (x := fun t ↦ xout.val (-t))).2 ?_
+      have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ Hout) inf = fun t y ↦ -Hout (-t) y :=
+        positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf
+      refine (hHe ▸ mem_periodicSolutions_positiveEndHamiltonian_iff
+        (x := fun t ↦ xout.val (-t))).2 ?_
       simp only [endSign_inf, neg_one_mul, neg_neg]
       exact contractiblePeriodicSolutions_subset xout.property
   | some i => contractiblePeriodicSolutions_subset (x i).property
@@ -109,10 +114,10 @@ private theorem isUnitaryOrbitFrame_elim
       (fun t y ↦ (Jₑ (some i) t y).toLinearMap.toContinuousLinearMap) (H i) ((x i).val 0)
       (Θ (some i)) (Ψ (some i)))
     (hΘ' : σ.IsUnitaryOrbitFrame (fun t y ↦ (Jₑ none t y).toLinearMap.toContinuousLinearMap)
-      (positiveEndHamiltonian (fun _ ↦ Hout) inf) (xout.val 0) (Θ none) (Ψ none)) :
+      (fun t y ↦ -Hout (-t) y) (xout.val 0) (Θ none) (Ψ none)) :
     ∀ e : Option ι, σ.IsUnitaryOrbitFrame
       (fun t y ↦ (Jₑ e t y).toLinearMap.toContinuousLinearMap)
-      (e.elim (positiveEndHamiltonian (fun _ ↦ Hout) inf) H)
+      (e.elim (fun t y ↦ -Hout (-t) y) H)
       ((e.elim (fun t ↦ xout.val (-t)) fun i ↦ (x i).val) 0) (Θ e) (Ψ e)
   | none => by simpa using hΘ'
   | some i => hΘ i
@@ -139,7 +144,7 @@ cylindrical weight of the sphere and any torsion-free connection, is Fredholm of
 `∑ i, CZ(x_i, ρ_i) - CZ(x_∞, ρ_∞) - (|ι| - 1) n`. Here `n` is the complex dimension of `F`, and
 `CZ(x, ρ)` is the Conley–Zehnder index of the linearized flow along `x` read in the frame `ρ`
 (`TauCeti.frameConleyZehnderIndex`). -/
-theorem IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub
+theorem IsSymplectic.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_of_movingEnds
     (hσ : σ.IsSymplectic)
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
@@ -187,7 +192,7 @@ theorem IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub
       (fun t y ↦ (Jₑ (some i) t y).toLinearMap.toContinuousLinearMap) (H i) ((x i).val 0)
       (Θ (some i)) (Ψ (some i)))
     (hΘ' : σ.IsUnitaryOrbitFrame (fun t y ↦ (Jₑ none t y).toLinearMap.toContinuousLinearMap)
-      (positiveEndHamiltonian (fun _ ↦ Hout) inf) (xout.val 0) (Θ none) (Ψ none))
+      (fun t y ↦ -Hout (-t) y) (xout.val 0) (Θ none) (Ψ none))
     (hχe : ∀ e, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ∀ v,
       χ (movingEndChart c a e ζ) v = Θ e ζ.2 (u (movingEndChart c a e ζ)) v)
     {ρ : ∀ i t, F ≃L[ℝ] TangentSpace I (orbitLoop (x i) t)}
@@ -225,19 +230,24 @@ theorem IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub
   have hXo := (hX hHouts).of_le (m := 1) one_le_two
   have hXo' := (hX (contMDiff_uncurry_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf)
     hHouts)).of_le (m := 1) one_le_two
+  -- The output-end lemmas of the pair of pants read the end Hamiltonian at the puncture `inf`.
+  have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ Hout) inf = fun t y ↦ -Hout (-t) y :=
+    positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf
+  have hΘo : σ.IsUnitaryOrbitFrame (fun t y ↦ (Jₑ none t y).toLinearMap.toContinuousLinearMap)
+      (positiveEndHamiltonian (fun _ ↦ Hout) inf) (xout.val 0) (Θ none) (Ψ none) := hHe ▸ hΘ'
   have hΘe := isUnitaryOrbitFrame_elim hΘ hΘ'
   have hSc (e : Option ι) := (hΘe e).contDiff_trivializedCoeff.continuous
   have hSω (e : Option ι) := (hΘe e).im_inner_trivializedCoeff_add_eq_zero hω
   obtain ⟨hF, hind⟩ :=
     isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds ha hsep hout
       hω cov htor
-      (fun | none => contMDiff_uncurry_positiveEndHamiltonian hHouts | some i => hHs i)
+      (fun | none => hHe ▸ contMDiff_uncurry_positiveEndHamiltonian hHouts | some i => hHs i)
       (fun e _ hζ v ↦ perturbationPullback_movingEndChart hKH hKH' e hζ v) hJe hJₑ hJ hK hfl
       (elim_mem_periodicSolutions (x := x) (xout := xout))
       (fun | none => hus' | some i => hus i) hχs hχJ hΘe hχe
-      (fun | none => periodic_positiveEndHamiltonian hHout | some i => hH i)
+      (fun | none => hHe ▸ periodic_positiveEndHamiltonian hHout | some i => hH i)
       (fun
-        | none => hΘ'.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff_of_positiveEnd hXo hXo'
+        | none => hΘo.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff_of_positiveEnd hXo hXo'
             hHout hxout
         | some i => (hΘ i).not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff (hx i))
       (fun e ↦ propagatorPath (hSc e))
@@ -253,10 +263,11 @@ theorem IsSymplectic.isFredholm_and_index_eq_sum_frameConleyZehnderIndex_sub
       exact (hρΘ i t v).trans (h.trans (orbitLinearizedFlow_apply (hX₁ i) (x i) t _).symm))
   have ho := conleyZehnderIndex_propagatorPath_eq_neg_frameConleyZehnderIndex hρout
     (continuous_orbitLinearizedFlow hXo xout) (hΦσ hHouts xout) (hSc none) (hSω none)
-    (fun t v w hw ↦ hΘ'.apply_dysonSeriesLeft_of_output hXo hXo' hHout (fun t v ↦ by
-      have h := hΘ'.apply_orbitLoop_of_positiveEnd hXo hXo' t v
-      rw [endSign_inf, neg_one_mul] at h
-      exact (hρoutΘ t v).trans h) t hw) (orbitLinearizedFlow_zero hXo xout)
+    (fun t v w hw ↦ hΘo.apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow hXo hXo' hHout
+      (fun t v ↦ by
+        have h := hΘo.apply_orbitLoop_of_positiveEnd hXo hXo' t v
+        rw [endSign_inf, neg_one_mul] at h
+        exact (hρoutΘ t v).trans h) t hw) (orbitLinearizedFlow_zero hXo xout)
   rw [Fintype.sum_option, ho, Finset.sum_congr rfl fun i _ ↦ hi i]
   ring
 

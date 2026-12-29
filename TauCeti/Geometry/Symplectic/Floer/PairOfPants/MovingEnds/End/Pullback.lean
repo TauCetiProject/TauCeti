@@ -14,9 +14,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Pullback
 On a sphere with moving input ends all ends are read in positive end charts
 (`TauCeti.Floer.movingEndChart`). This file shows that a perturbation datum which far out is
 `H_i(t) dt` on the input end `i` and `H_∞(t) dt` on the output end is there `H_i(t) dt` on the input
-end `i`, and `H'_∞(t) dt` with `H'_∞(t, x) = -H_∞(-t, x)`
-(`TauCeti.Floer.positiveEndHamiltonian`) on the output end, whose positive end chart reverses both
-coordinates.
+end `i`, and `H'_∞(t) dt` with `H'_∞(t, x) = -H_∞(-t, x)` on the output end, whose positive end
+chart reverses both coordinates. These are the end Hamiltonians `e.elim (fun t y ↦ -Hout (-t) y) H`
+of the associativity family in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity`.
 
 ## Main results
 
@@ -57,7 +57,7 @@ theorem perturbationPullback_movingEndChart {K : ℂ → X → ℂ →L[ℝ] ℝ
     perturbationPullback (movingEndChart c a e)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ζ =
-      fun x ↦ v.2 * e.elim (positiveEndHamiltonian (fun _ ↦ Hout) inf) H ζ.2 x := by
+      fun x ↦ v.2 * e.elim (fun t y ↦ -Hout (-t) y) H ζ.2 x := by
   funext x
   cases e with
   | none =>
@@ -65,7 +65,7 @@ theorem perturbationPullback_movingEndChart {K : ℂ → X → ℂ →L[ℝ] ℝ
       perturbationPullback_endChart_eq_cylindricalEndLift]
     dsimp only
     rw [hKH' _ _ _ (by simpa using hζ)]
-    simp [positiveEndHamiltonian_apply]
+    simp
   | some i =>
     rw [movingEndChart_some,
       perturbationPullback_realChart K (hasDerivAt_add_mul_cylindricalEndLift _ _ _), mul_assoc,

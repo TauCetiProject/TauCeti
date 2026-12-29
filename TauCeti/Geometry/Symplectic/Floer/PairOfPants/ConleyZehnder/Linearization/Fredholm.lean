@@ -118,7 +118,7 @@ theorem IsPairOfPantsFrame.apply_dysonSeriesLeft_trivializedCoeff
   · refine (hΘ q).apply_dysonSeriesLeft_eq_orbitLinearizedFlow (fun t v ↦
       ((hρ q t v).trans ?_).trans (orbitLinearizedFlow_apply (hX q) (x q) t _).symm) t v
     rw [Puncture.endSign_eq_one hq, one_mul]
-  · refine (hΘ .inf).apply_dysonSeriesLeft_of_output (hX .inf) (hX' .inf) hH
+  · refine (hΘ .inf).apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow (hX .inf) (hX' .inf) hH
       (fun t v ↦ (hρ .inf t v).trans ?_) t hw
     rw [endSign_inf, neg_one_mul]
 

@@ -32,8 +32,8 @@ flow `dφ_{0,t}(x(0))`, the frame `ρ_t = Φ_t ∘ Ψ_t` is the value of the uni
 
 * `TauCeti.Floer.not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq`: nondegeneracy of the return
   map.
-* `TauCeti.Floer.not_hasEigenvalue_dysonSeriesLeft_of_output`: nondegeneracy of the return map at an
-  output end, where the end chart runs backwards along the loop.
+* `TauCeti.Floer.not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_symm_eq`: nondegeneracy of the
+  return map at an output end, where the end chart runs backwards along the loop.
 * `TauCeti.Floer.conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex`: the index of the
   propagator.
 * `TauCeti.Floer.conleyZehnderIndex_propagatorPath_eq_neg_frameConleyZehnderIndex`: the index of the
@@ -84,7 +84,7 @@ theorem not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq (hρp : ∀ v, (ρ 
 loop. If a periodic frame, read backwards along the loop, carries the propagator of `S` to the
 reversal of a family `Φ` which starts at the identity, and `Φ(1)` fixes no nonzero vector, the
 return map of `S` does not have the eigenvalue `1`. -/
-theorem not_hasEigenvalue_dysonSeriesLeft_of_output (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
+theorem not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_symm_eq (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
     (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
       ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
     (hΦ₀ : ∀ v, Φ 0 v = v) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :

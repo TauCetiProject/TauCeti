@@ -79,7 +79,7 @@ theorem IsPairOfPantsFrame.not_hasEigenvalue_dysonSeriesLeft
         Φ .inf (unitInterval.symm t) w) (q : Puncture) :
     ¬ Module.End.HasEigenvalue ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
   rcases eq_or_ne q .inf with rfl | hq
-  · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
+  · exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_symm_eq (hχ.apply_zero_eq_apply_one _)
       hSo (hΦ₀ _) (hΦ₁ _)
   · exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq (hχ.apply_zero_eq_apply_one _)
       (hSi q hq) (hΦ₁ _)

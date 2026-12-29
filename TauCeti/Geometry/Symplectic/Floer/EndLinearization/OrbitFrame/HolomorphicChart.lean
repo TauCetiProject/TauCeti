@@ -33,7 +33,7 @@ on the ends in the index theorems for Cauchy–Riemann operators on surfaces wit
 Nothing is assumed of the surface or of the form of the chart. The statement applies to the end lift
 of a PSS plane (`TauCeti.Geometry.Symplectic.Floer.Plane.End.Frame`) and to the ends of a sphere
 with moving input ends
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.Linearization`).
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.Linearization.Fredholm`).
 
 ## Main results
 

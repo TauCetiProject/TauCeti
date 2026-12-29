@@ -37,7 +37,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`:
 * `periodic_trivializedCoeff_of_positiveEnd`: the coefficient of the orbit is one-periodic.
 * `apply_orbitLoop_of_positiveEnd`: the frame along the loop of the orbit.
 * `apply_eq_mfderiv_of_tendsto`: the limit along the end of a frame which far out is `Θ_t(u)`.
-* `apply_dysonSeriesLeft_of_output`: the propagator at an output end.
+* `apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow`: the propagator at an output end.
 * `not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff_of_positiveEnd`: if the orbit is nondegenerate
   for `H_q`, the return map of its coefficient has no eigenvalue `1`.
 
@@ -108,9 +108,9 @@ theorem apply_orbitLoop_of_positiveEnd
     (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX),
     endSign_mul_endSign_mul] at h
 
-/-- If a family of maps along the end `q`, equal to `Θ_t(u)` far out on the end for a unitary frame
-`Θ` near the orbit `x`, converges at the angle `±t` to `ρ` at the point `x(t)`, then
-`ρ = dφ_{0,t}(x(0)) ∘ Ψ_{±t}` for the flow `φ` of `H_q`. -/
+/-- If a family of vectors `ξ` along the end `q`, equal to `Θ_t(u) v` far out on the end for a
+unitary frame `Θ` near the orbit `x`, converges at the angle `±t` to a vector `w` at the point
+`x(t)`, then `w = dφ_{0,t}(x(0)) (Ψ_{±t} v)` for the flow `φ` of `H_q`. -/
 theorem apply_eq_mfderiv_of_tendsto
     (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ) {T₀ : ℝ}
     {u : ℝ × ℝ → M} {ξ : ∀ z, TangentSpace I (u z)} (t : 𝕀) {v : F}
@@ -139,7 +139,7 @@ theorem apply_eq_mfderiv_of_tendsto
 
 /-- At an output the frame along the loop of the orbit carries the propagator of the coefficient of
 the orbit to the linearized flow, run backwards from the time `1`. -/
-theorem apply_dysonSeriesLeft_of_output [FiniteDimensional ℂ F]
+theorem apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow [FiniteDimensional ℂ F]
     (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ)
     (hH : Periodic (H q) 1)
     {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)} (hρ : ∀ (t : 𝕀) v, (ρ t v : E) =
@@ -187,8 +187,9 @@ theorem not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff_of_positiveEnd [Finit
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 t) (x.val 0) (Ψ (-t) v) :=
     (orbitLinearizedFlow_apply hX x t _).trans
       (congrArg _ (DFunLike.congr_fun (he (-t)) v))
-  refine not_hasEigenvalue_dysonSeriesLeft_of_output (ρ := ρ) (Φ := orbitLinearizedFlow hX x)
-    (fun v ↦ ?_) (fun t v w hw ↦ hΘ.apply_dysonSeriesLeft_of_output hX hX' hH hρ t hw)
+  refine not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_symm_eq (ρ := ρ)
+    (Φ := orbitLinearizedFlow hX x) (fun v ↦ ?_)
+    (fun t v w hw ↦ hΘ.apply_symm_dysonSeriesLeft_eq_orbitLinearizedFlow hX hX' hH hρ t hw)
     (orbitLinearizedFlow_zero hX x) ((isNondegenerateFixedPt_iff_orbitLinearizedFlow hX x).1 hx)
   -- The frame closes up, because the unitary frame is one-periodic along the trajectory.
   have hflow (t : ℝ) (w : E) : (mfderiv I I (timeDependentFlowOf
