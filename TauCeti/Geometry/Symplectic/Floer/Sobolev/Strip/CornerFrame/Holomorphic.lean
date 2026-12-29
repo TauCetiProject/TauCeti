@@ -44,6 +44,7 @@ In the namespace `TauCeti.StripSobolev`:
 
 In the namespace `TauCeti.StripSobolev.IsHolomorphicCornerFrame`:
 
+* `mono`: the restriction to a narrower strip.
 * `exists_isCornerFrame`: the extension to the plane.
 * `surjective_movingCauchyRiemann`: the operator `∂s + i ∂t` is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
@@ -85,6 +86,16 @@ structure IsHolomorphicCornerFrame (a : ι → ℂ → E) (α β : ι → ℝ) (
     (∀ (x : ι → ℂ) (i : ι), c * rexp (cornerExponent (α i) (β i) z.re) * ‖x i‖ ≤
       ‖∑ j, x j • a j z‖) ∧
     ∀ j, ‖a j z‖ ≤ C * rexp (cornerExponent (α j) (β j) z.re)
+
+/-- A holomorphic corner frame restricts to narrower strips. -/
+theorem IsHolomorphicCornerFrame.mono {a : ι → ℂ → E} {α β : ι → ℝ} {ε ε' : ℝ}
+    (h : IsHolomorphicCornerFrame a α β ε) (hε' : 0 < ε') (hle : ε' ≤ ε) :
+    IsHolomorphicCornerFrame a α β ε' := by
+  have hsub : Complex.im ⁻¹' Ioo (-ε') (1 + ε') ⊆ Complex.im ⁻¹' Ioo (-ε) (1 + ε) :=
+    preimage_mono (Ioo_subset_Ioo (by linarith) (by linarith))
+  obtain ⟨c, hc, C, hb⟩ := h.exists_bounds
+  exact ⟨hε', fun j ↦ (h.differentiableOn j).mono hsub, h.rank_eq, c, hc, C,
+    fun z hz ↦ hb z (hsub hz)⟩
 
 /-! ### A determinant criterion -/
 

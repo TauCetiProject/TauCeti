@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Calculus.MeanValue.Exp
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -42,6 +44,8 @@ from `α` to `β`.
   strip which is bounded by multiples of `exp (cornerExponent α β (Re z))` near the ends is bounded
   by such a multiple.
 * `TauCeti.StripSobolev.norm_deriv_le_mul_exp_cornerExponent`: Cauchy's estimate for these bounds.
+* `TauCeti.StripSobolev.exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent`: a holomorphic
+  function on a strip whose derivative decays exponentially at both ends is bounded.
 -/
 
 public section
@@ -91,6 +95,15 @@ theorem cornerExponent_eq_add_abs (α β s : ℝ) :
 theorem continuous_cornerExponent : Continuous (cornerExponent α β) := by
   rw [funext (cornerExponent_def α β)]
   fun_prop
+
+/-- For `α ≥ 0 ≥ β` the corner exponent is nonpositive. -/
+theorem cornerExponent_nonpos (hα : 0 ≤ α) (hβ : β ≤ 0) (s : ℝ) :
+    cornerExponent α β s ≤ 0 := by
+  rcases le_total s 0 with hs | hs
+  · rw [cornerExponent_of_nonpos hs]
+    exact mul_nonpos_of_nonneg_of_nonpos hα hs
+  · rw [cornerExponent_of_nonneg hs]
+    exact mul_nonpos_of_nonpos_of_nonneg hβ hs
 
 /-- The exponent is Lipschitz with constant `|α| + |β|`. -/
 theorem abs_cornerExponent_sub_le (α β a b : ℝ) :
@@ -232,5 +245,78 @@ theorem norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ E] {f : ℂ → E}
     exact (Complex.abs_re_le_norm _).trans (mem_sphere_iff_norm.1 hζ).le
   have h₃ : (|α| + |β|) * |ζ.re - z.re| ≤ (|α| + |β|) * r := by gcongr
   linarith
+
+/-- A curve on a half-line with exponentially decaying velocity stays at bounded distance from its
+starting point. -/
+private theorem norm_sub_le_of_norm_deriv_le_exp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g g' : ℝ → F} {C γ : ℝ} (hγ : 0 < γ)
+    (hg : ∀ s, 0 ≤ s → HasDerivAt g (g' s) s) (hb : ∀ s, 0 ≤ s → ‖g' s‖ ≤ C * rexp (-(γ * s)))
+    {s : ℝ} (hs : 0 ≤ s) : ‖g s - g 0‖ ≤ C / γ := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hb 0 le_rfl)
+  refine (norm_sub_le_gronwallBound_of_norm_deriv_right_le (α := -γ)
+    (fun x hx ↦ (hg x hx.1).continuousAt.continuousWithinAt)
+    (fun x hx ↦ (hg x hx.1).hasDerivWithinAt) (fun x hx ↦ by simpa using hb x hx.1) s
+    (right_mem_Icc.2 hs)).trans ?_
+  simp only [gronwallBound_of_K_ne_0 (neg_ne_zero.2 hγ.ne'), zero_mul, zero_add, div_neg]
+  rw [neg_mul, ← mul_neg]
+  exact mul_le_of_le_one_right (div_nonneg hC hγ.le) (by linarith [exp_pos (-γ * (s - 0))])
+
+/-- A holomorphic function on a horizontal strip is bounded when its derivative is at most a
+multiple of `exp (cornerExponent α β (Re z))` with `α > 0 > β`, so that it decays exponentially at
+both ends. -/
+theorem exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ E]
+    {f : ℂ → E} {a b C : ℝ} (hα : 0 < α) (hβ : β < 0)
+    (hf : DifferentiableOn ℂ f (Complex.im ⁻¹' Ioo a b))
+    (hC : ∀ z ∈ Complex.im ⁻¹' Ioo a b, ‖deriv f z‖ ≤ C * rexp (cornerExponent α β z.re)) :
+    ∃ B, ∀ z ∈ Complex.im ⁻¹' Ioo a b, ‖f z‖ ≤ B := by
+  rcases (Ioo a b).eq_empty_or_nonempty with h | ⟨y₀, hy₀⟩
+  · exact ⟨0, fun z hz ↦ by simp [h] at hz⟩
+  have hd (z : ℂ) (hz : z ∈ Complex.im ⁻¹' Ioo a b) : HasDerivAt f (deriv f z) z :=
+    (hf.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)).hasDerivAt
+  have hC₀ : 0 ≤ C := by
+    have h := (norm_nonneg _).trans (hC (y₀ * Complex.I) (by simpa using hy₀))
+    exact nonneg_of_mul_nonneg_left h (exp_pos _)
+  -- the vertical segment `Re z = 0`
+  have hvert (y : ℝ) (hy : y ∈ Ioo a b) :
+      ‖f (y * Complex.I) - f (y₀ * Complex.I)‖ ≤ C * (b - a) := by
+    refine ((convex_Ioo a b).is_linear_preimage Complex.imCLM.toLinearMap.isLinear
+      |>.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℂ) (fun z hz ↦ (hd z hz).differentiableAt)
+      (fun z hz ↦ (hC z hz).trans (mul_le_of_le_one_right hC₀
+        (exp_le_one_iff.2 (cornerExponent_nonpos hα.le hβ.le _)))) (by simpa using hy₀)
+      (by simpa using hy)).trans ?_
+    rw [← sub_mul, norm_mul, Complex.norm_I, mul_one, ← Complex.ofReal_sub, Complex.norm_real]
+    gcongr
+    exact abs_le.2 ⟨by linarith [hy.1, hy₀.2], by linarith [hy.2, hy₀.1]⟩
+  -- the horizontal half-lines, in the direction `σ`
+  have hhor (σ γ : ℝ) (hσ : |σ| = 1) (hγ : 0 < γ)
+      (he : ∀ s, 0 ≤ s → cornerExponent α β (σ * s) = -(γ * s)) (y : ℝ) (hy : y ∈ Ioo a b)
+      (s : ℝ) (hs : 0 ≤ s) : ‖f ((σ * s : ℝ) + y * Complex.I) - f (y * Complex.I)‖ ≤ C / γ := by
+    have hmem (s : ℝ) : ((σ * s : ℝ) + y * Complex.I : ℂ) ∈ Complex.im ⁻¹' Ioo a b := by
+      simpa using hy
+    have h := norm_sub_le_of_norm_deriv_le_exp (g := fun s : ℝ ↦ f ((σ * s : ℝ) + y * Complex.I))
+      (g' := fun s ↦ (σ : ℂ) • deriv f ((σ * s : ℝ) + y * Complex.I)) (C := C) hγ (fun s _ ↦ ?_)
+      (fun s hs ↦ ?_) hs
+    · simpa using h
+    · refine (hd _ (hmem s)).scomp s (HasDerivAt.add_const _ ?_)
+      simpa using ((hasDerivAt_id s).const_mul σ).ofReal_comp
+    · rw [norm_smul, Complex.norm_real, norm_eq_abs, hσ, one_mul]
+      refine (hC _ (hmem s)).trans_eq ?_
+      rw [← he s hs]
+      simp
+  refine ⟨‖f (y₀ * Complex.I)‖ + C * (b - a) + max (C / α) (C / -β), fun z hz ↦ ?_⟩
+  have h₁ : ‖f z - f (z.im * Complex.I)‖ ≤ max (C / α) (C / -β) := by
+    rcases le_total z.re 0 with hs | hs
+    · have h := hhor (-1) α (by simp) hα (fun s hs ↦ by
+        rw [cornerExponent_of_nonpos (by linarith)]; ring) z.im hz (-z.re) (by linarith)
+      rw [neg_one_mul, neg_neg, Complex.re_add_im] at h
+      exact h.trans (le_max_left _ _)
+    · have h := hhor 1 (-β) (by simp) (by linarith) (fun s hs ↦ by
+        rw [one_mul, cornerExponent_of_nonneg hs]; ring) z.im hz z.re hs
+      rw [one_mul, Complex.re_add_im] at h
+      exact h.trans (le_max_right _ _)
+  have h₂ := hvert z.im hz
+  calc ‖f z‖ = ‖f (y₀ * Complex.I) + (f (z.im * Complex.I) - f (y₀ * Complex.I)) +
+        (f z - f (z.im * Complex.I))‖ := by congr 1; abel
+    _ ≤ _ := (norm_add₃_le).trans (by gcongr)
 
 end TauCeti.StripSobolev
