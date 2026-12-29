@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The partition generating function on the unit disc
@@ -199,9 +200,10 @@ open scoped Topology in
 `x → 1⁻`. -/
 theorem tendsto_re_partitionGenFun_nhdsLT_one :
     Tendsto (fun x : ℝ ↦ (partitionGenFun x).re) (𝓝[<] 1) atTop := by
-  have hsub : Tendsto (fun x : ℝ ↦ 1 - x) (𝓝[<] 1) (𝓝[>] 0) := by
-    rw [Tendsto, Filter.map_subLeft_nhdsLT, sub_self]
-  refine tendsto_atTop_mono' _ ?_ (tendsto_inv_nhdsGT_zero.comp hsub)
+  have hinv : Tendsto (fun x : ℝ ↦ (1 - x)⁻¹) (𝓝[<] 1) atTop := by
+    simpa only [pow_one] using
+      (tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := 1)).2 one_ne_zero
+  refine tendsto_atTop_mono' _ ?_ hinv
   filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
   exact inv_one_sub_le_re_partitionGenFun hx.1.le
 
