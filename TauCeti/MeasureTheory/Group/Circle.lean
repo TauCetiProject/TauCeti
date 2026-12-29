@@ -12,6 +12,9 @@ import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Topology.Covering.Countable
 
 /-!
 # Measures on the circle
@@ -26,6 +29,7 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
 ## Main definitions and results
 
 * `TauCeti.circleDensityMeasure`: normalized arc length weighted by a density.
+* `TauCeti.nullSingletonClass_circleDensityMeasure`: every such measure vanishes on singletons.
 * `TauCeti.isFiniteMeasure_circleDensityMeasure`: a circle-integrable density gives a finite
   measure.
 * `TauCeti.integral_map_circleExp_of_restrict_Ioc`: integration against the pushforward along
@@ -41,6 +45,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
 * `TauCeti.isMulLeftInvariant_circleArcLength`: the arclength measure is invariant under
   rotations.
+* `TauCeti.haarProb_circle_eq_normalizedCircleArcLength`: normalised arc length is the
+  normalized Haar measure of the circle group.
 * `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
   `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ico`,
@@ -78,6 +84,14 @@ is `φ` itself. -/
 def circleDensityMeasure (φ : ℂ → ℝ) : Measure Circle :=
   ((volume.restrict (Ioc 0 (2 * π))).withDensity
     fun θ ↦ ENNReal.ofReal ((2 * π)⁻¹ * φ (circleMap 0 1 θ))).map Circle.exp
+
+/-- A measure given by a circle density assigns zero mass to every singleton. -/
+instance nullSingletonClass_circleDensityMeasure (φ : ℂ → ℝ) :
+    NullSingletonClass (circleDensityMeasure φ) := by
+  rw [circleDensityMeasure]
+  exact Measure.nullSingletonClass_map_of_countable_preimage
+    Circle.exp.continuous.measurable.aemeasurable fun ζ ↦
+      (Circle.isCoveringMap_exp.countable_fiber ζ).to_set
 
 /-- A measure on `Circle` given by a circle-integrable density with respect to normalized arc
 length is finite. -/
@@ -238,6 +252,18 @@ instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant
   have hmul : Measurable (Circle.exp β * ·) := by fun_prop
   rw [circleArcLength_def, Measure.map_map hmul hh, hcomp, ← Measure.map_map hh hadd.measurable,
     hadd.map_eq]
+
+/-- **Rotations preserve normalised arc length.** -/
+instance isMulLeftInvariant_normalizedCircleArcLength :
+    normalizedCircleArcLength.IsMulLeftInvariant := by
+  rw [normalizedCircleArcLength_def]
+  infer_instance
+
+/-- **Normalised arc length is the Haar measure of the circle.** The normalized Haar measure of
+the compact group `Circle` is `TauCeti.normalizedCircleArcLength`, `dθ / 2π`. -/
+theorem haarProb_circle_eq_normalizedCircleArcLength :
+    haarProb Circle = normalizedCircleArcLength :=
+  (eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure Circle _).symm
 
 /-- **Arclength of a half circle with the weight `sin`.** Integrating `H(exp(iδ) u) sin δ` over
 `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`, where

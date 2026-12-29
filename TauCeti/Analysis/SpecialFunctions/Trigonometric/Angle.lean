@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
+public import Mathlib.Topology.Instances.AddCircle.Real
 
 import Mathlib.Algebra.Field.Periodic
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -33,7 +34,13 @@ For integers `m ≠ 0` and `n`, the cosine of `2 n π / m` is one exactly when `
 the order of the rank-two rotations in the geometric representation of a Coxeter group.
 
 Finally, it records polar coordinates with the angle in an interval of length `2π`: they are
-injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation.
+injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation. The
+complex polar form `z = ‖z‖ e^{iθ}` is the same as the pair of real equations for the coordinates
+of `z`.
+
+The circle of angles is compact and has more than one point, as `AddCircle (2π)` does; recorded
+as instances, these make `C(Real.Angle, ℝ)` a space of continuous functions on a compact space,
+with the supremum norm.
 
 ## Main results
 
@@ -42,6 +49,10 @@ injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a 
   injective on `(0, ∞) × [a, b)`.
 * `Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq`: each point `(u, v)` of the plane is
   `√(u² + v²) (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`.
+* `Complex.ofReal_add_ofReal_mul_I_eq_norm_mul_exp_iff`: `z = x + y i` satisfies
+  `z = ‖z‖ e^{iθ}` exactly when `(x, y) = √(x² + y²) (cos θ, sin θ)`.
+* `Real.exists_mem_Ico_mul_sqrt_mul_cos_eq_and_mul_sqrt_mul_sin_eq`: a point `(u, v)` of the
+  plane with `u² + v² = c² q` is `c √q (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`.
 * `Real.mul_cos_ne_zero_or_mul_sin_ne_zero`: for `r ≠ 0`, `r cos φ` and `r sin φ` are not both
   zero.
 * `Real.exists_int_eq_add_of_cos_sin_eq`: reals whose `cos` and `sin` at `2π` times them agree
@@ -61,9 +72,21 @@ injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a 
   nonpositive (`Real.Angle.toReal_add_toReal_eq_sub_pi_iff`).
 * `Real.Angle.eq_two_mul_of_abs_toReal_eq`: if `θ + α = β ∈ (0, 2π)` with `|θ| = α`, then
   `β = 2α`.
+* `Real.Angle.instCompactSpace`, `Real.Angle.instNontrivial`: the circle of angles is compact
+  and has more than one point, as `AddCircle (2π)` does.
 -/
 
 public section
+
+/-- The circle of angles is compact, as `AddCircle (2π)` is. -/
+instance Real.Angle.instCompactSpace : CompactSpace Real.Angle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  inferInstanceAs (CompactSpace (AddCircle (2 * Real.pi)))
+
+/-- The circle of angles has more than one point, as `AddCircle (2π)` does. -/
+instance Real.Angle.instNontrivial : Nontrivial Real.Angle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  inferInstanceAs (Nontrivial (AddCircle (2 * Real.pi)))
 
 /-- **Equal angles are exactly equal normalisations.** Two reals agree in `Real.Angle` — that is,
 differ by an integer multiple of `2π` — exactly when their representatives in `[0, 2π)` agree,
@@ -215,6 +238,31 @@ theorem Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (a u v : ℝ) :
   refine ⟨φ, hφ, ?_, ?_⟩
   · rw [← hnorm, ← h.1, Complex.norm_mul_cos_arg]
   · rw [← hnorm, ← h.2, Complex.norm_mul_sin_arg]
+
+/-- `θ` is an argument of `x + y * I`, in the form `z = ‖z‖ * exp (I * θ)`, exactly when
+`x = √(x ^ 2 + y ^ 2) * cos θ` and `y = √(x ^ 2 + y ^ 2) * sin θ`. -/
+theorem Complex.ofReal_add_ofReal_mul_I_eq_norm_mul_exp_iff {x y θ : ℝ} :
+    (x + y * Complex.I : ℂ) = ‖(x + y * Complex.I : ℂ)‖ * Complex.exp (Complex.I * θ) ↔
+      x = √(x ^ 2 + y ^ 2) * Real.cos θ ∧ y = √(x ^ 2 + y ^ 2) * Real.sin θ := by
+  rw [Complex.norm_add_mul_I, mul_comm Complex.I, Complex.ext_iff]
+  simp [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+
+/-- Polar form with a scaled radius: a point `(u, v)` of the plane with `u ^ 2 + v ^ 2 = c ^ 2 * q`
+is `c * √q * (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`. -/
+theorem Real.exists_mem_Ico_mul_sqrt_mul_cos_eq_and_mul_sqrt_mul_sin_eq {c q u v : ℝ} (a : ℝ)
+    (h : u ^ 2 + v ^ 2 = c ^ 2 * q) :
+    ∃ φ ∈ Set.Ico a (a + 2 * Real.pi), c * √q * Real.cos φ = u ∧ c * √q * Real.sin φ = v := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_pow two_ne_zero, zero_mul] at h
+    obtain ⟨hu, hv⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg u) (sq_nonneg v)).1 h
+    exact ⟨a, Set.left_mem_Ico.2 (by linarith [Real.two_pi_pos]),
+      by simp [pow_eq_zero_iff two_ne_zero |>.1 hu], by simp [pow_eq_zero_iff two_ne_zero |>.1 hv]⟩
+  obtain ⟨φ, hφ, hu, hv⟩ := exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq a (u / c) (v / c)
+  have hq : (u / c) ^ 2 + (v / c) ^ 2 = q := by
+    rw [div_pow, div_pow, ← add_div, h, mul_div_cancel_left₀ _ (pow_ne_zero 2 hc)]
+  rw [hq] at hu hv
+  exact ⟨φ, hφ, by rw [mul_assoc, hu, mul_div_cancel₀ _ hc],
+    by rw [mul_assoc, hv, mul_div_cancel₀ _ hc]⟩
 
 /-- If `r ≠ 0`, then `r cos φ` and `r sin φ` are not both zero. -/
 theorem Real.mul_cos_ne_zero_or_mul_sin_ne_zero {r : ℝ} (hr : r ≠ 0) (φ : ℝ) :

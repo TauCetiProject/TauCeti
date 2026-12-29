@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Distribution.TemperateGrowth
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -23,6 +24,8 @@ import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -71,6 +74,8 @@ have temperate growth.
 
 ## Main results
 
+* `Function.HasTemperateGrowth.of_eventuallyEq_homogeneous`: on a proper space, smooth maps
+  homogeneous off a compact set have temperate growth for every real degree.
 * `ContDiff.exists_bound_iteratedFDeriv_pos_and_hasTemperateGrowth_of_eqOn_affine`:
   smooth maps affine outside a compact set have bounded positive derivatives and temperate growth.
 
@@ -100,17 +105,23 @@ have temperate growth.
 * `Function.HasTemperateGrowth.basis_repr_fderiv_apply`: so do the coordinates of `Df(x) v` in a
   basis.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
+* `Function.HasTemperateGrowth.polynomial_eval`: a polynomial in one function of temperate growth
+  has temperate growth.
 * `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
   temperate growth has temperate growth.
 * `Function.HasTemperateGrowth.aeval`: so does a polynomial in one function of temperate growth
   with values in a normed algebra, which need not be commutative.
 * `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
   coordinates of a finite basis.
+* `Function.HasTemperateGrowth.mvPolynomial_eval_euclideanSpace`: so does a polynomial in the
+  coordinates of `EuclideanSpace ℝ ι`.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
   equivalence preserves and reflects temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
+* `Function.HasTemperateGrowth.inv`: `1 / f` has temperate growth if `‖f‖` is bounded below by a
+  negative power of `1 + ‖x‖`.
 * `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
   function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I_apply`, in
   `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
@@ -189,6 +200,50 @@ namespace Function.HasTemperateGrowth
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F}
+
+open Filter Metric Topology in
+/-- A smooth map agreeing off a compact set with a positively homogeneous map of any
+real degree has temperate growth. The order `n` derivative scales with degree `α - n`
+outside a sufficiently large ball. -/
+theorem of_eventuallyEq_homogeneous [ProperSpace E] {g h : E → F} {α : ℝ}
+    (hg : ContDiff ℝ ∞ g) (hhom : ∀ t : ℝ, 0 < t → ∀ x, h (t • x) = t ^ α • h x)
+    (heq : g =ᶠ[cocompact E] h) : g.HasTemperateGrowth := by
+  obtain ⟨r, hr⟩ := Metric.closedBall_compl_subset_of_mem_cocompact heq (0 : E)
+  let R := max 1 (r + 1)
+  have hR : 1 ≤ R := le_max_left _ _
+  have hgh (x : E) (hx : R ≤ ‖x‖) : g =ᶠ[𝓝 x] h := by
+    have hx' : r < ‖x‖ := (lt_add_one _).trans_le ((le_max_right _ _).trans hx)
+    filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds hx')] with y hy
+    exact hr (by simpa using hy)
+  refine ⟨hg, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_nat_ge (α - n)
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
+    (hg.continuous_iteratedFDeriv (m := n) (by simp)).continuousOn
+  have hR0 : 0 < R := zero_lt_one.trans_le hR
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_closedBall_self hR0.le))
+  refine ⟨k, C, fun x ↦ ?_⟩
+  rcases le_or_gt ‖x‖ R with hx | hx
+  · exact (hC x (by simpa using hx)).trans
+      (le_mul_of_one_le_right hC0 (one_le_pow₀ (by simp)))
+  let t := ‖x‖ / R
+  have ht : 1 < t := (one_lt_div hR0).2 hx
+  have ht0 : 0 < t := zero_lt_one.trans ht
+  let z := t⁻¹ • x
+  have hz : ‖z‖ = R := by
+    dsimp only [z, t]
+    rw [inv_div, div_eq_mul_inv]
+    exact norm_smul_inv_norm' (𝕜 := ℝ) hR0.le (norm_pos_iff.mp (hR0.trans hx))
+  have htz : t • z = x := by simp only [z, smul_inv_smul₀ ht0.ne']
+  have hscale := TauCeti.norm_iteratedFDeriv_smul_of_homogeneous hhom ht0 (j := n) (x := z)
+  rw [htz, ← ((hgh x hx.le).iteratedFDeriv ℝ n).eq_of_nhds,
+    ← ((hgh z hz.ge).iteratedFDeriv ℝ n).eq_of_nhds] at hscale
+  rw [hscale, mul_comm C]
+  refine mul_le_mul ?_ (hC z (by simpa using hz.le)) (norm_nonneg _) (by positivity)
+  calc
+    t ^ (α - n) ≤ t ^ (k : ℝ) := Real.rpow_le_rpow_of_exponent_le ht.le hk
+    _ = t ^ k := Real.rpow_natCast t k
+    _ ≤ (1 + ‖x‖) ^ k := pow_le_pow_left₀ ht0.le
+      ((div_le_self (norm_nonneg _) hR).trans (by simp)) _
 
 /-- A smooth function all of whose iterated derivatives are bounded has temperate growth. -/
 theorem of_norm_iteratedFDeriv_le (hf : ContDiff ℝ ∞ f)
@@ -286,6 +341,13 @@ theorem prod {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι →
     simp only [Finset.prod_insert ha]
     exact (hf a (by simp)).mul (ih fun i hi ↦ hf i (by simp [hi]))
 
+/-- A polynomial `x ↦ p (f x)` in a function `f` of temperate growth has temperate growth. -/
+theorem polynomial_eval {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] {f : E → R}
+    (hf : f.HasTemperateGrowth) (p : Polynomial R) :
+    (fun x ↦ p.eval (f x)).HasTemperateGrowth := by
+  simp_rw [Polynomial.eval_eq_sum_range]
+  exact .sum fun i _ ↦ (HasTemperateGrowth.const _).fun_mul (hf.fun_pow i)
+
 /-- **Polynomials in functions of temperate growth have temperate growth.** If each `f i` has
 temperate growth, so does `x ↦ P(f₁ x, …, fₙ x)` for every polynomial `P` with coefficients in the
 target algebra. -/
@@ -322,6 +384,14 @@ theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
   mvPolynomial_eval (fun i ↦ (RCLike.ofRealCLM (K := 𝕜)).hasTemperateGrowth.comp
     (HasTemperateGrowth.id.basis_repr b i)) P
 
+/-- A polynomial `u ↦ P(u₁, …, uₙ)` in the coordinates `uᵢ = u.ofLp i` of `EuclideanSpace ℝ ι` has
+temperate growth. -/
+theorem mvPolynomial_eval_euclideanSpace {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (P : MvPolynomial ι 𝕜) :
+    (fun u : EuclideanSpace ℝ ι ↦
+      MvPolynomial.eval (fun i ↦ (u.ofLp i : 𝕜)) P).HasTemperateGrowth := by
+  simpa using mvPolynomial_eval_basis_repr (EuclideanSpace.basisFun ι ℝ).toBasis P
+
 /-- If `g ∘ f = id` with `g` of temperate growth, then `‖x‖` is bounded by a polynomial in
 `‖f x‖`. -/
 theorem exists_norm_le_of_leftInverse {g : F → E} (hg : g.HasTemperateGrowth)
@@ -340,6 +410,40 @@ by the intermediate value theorem the function has constant sign. -/
 theorem abs {f : E → ℝ} (hf : f.HasTemperateGrowth) (h0 : ∀ x, f x ≠ 0) :
     (fun x ↦ |f x|).HasTemperateGrowth := by
   simpa only [abs_eq_sign_mul hf.1.continuous h0] using (HasTemperateGrowth.const _).fun_mul hf
+
+/-- **Reciprocals of functions of temperate growth.** If `f : E → 𝕜`, with `𝕜 = ℝ` or `ℂ`, has
+temperate growth and is bounded below by a negative power of `1 + ‖x‖`, that is
+`c ≤ ‖f x‖ (1 + ‖x‖) ^ k` for some `c > 0`, then `x ↦ (f x)⁻¹` has temperate growth. -/
+theorem inv {𝕜 : Type*} [RCLike 𝕜] {f : E → 𝕜} (hf : f.HasTemperateGrowth) {c : ℝ} (hc : 0 < c)
+    {k : ℕ} (hfc : ∀ x, c ≤ ‖f x‖ * (1 + ‖x‖) ^ k) :
+    (fun x ↦ (f x)⁻¹).HasTemperateGrowth := by
+  have hf0 (x : E) : f x ≠ 0 := fun h ↦ by
+    have := hfc x
+    rw [h, norm_zero, zero_mul] at this
+    exact this.not_gt hc
+  refine ⟨hf.1.inv hf0, fun n ↦ ?_⟩
+  obtain ⟨k₁, C₁, -, h₁⟩ := hf.norm_iteratedFDeriv_le_uniform n
+  set a := min c 1
+  set C := max C₁ 1
+  refine ⟨k₁ * n + k * (n + 1), (n.factorial : ℝ) ^ 2 * C ^ n / a ^ (n + 1), fun x ↦ ?_⟩
+  -- At `x`, apply the bound for reciprocals with `ε = a / (1 + ‖x‖) ^ k` and
+  -- `C (1 + ‖x‖) ^ k₁` in place of the bound of the derivatives of `f`.
+  have hx1 : 1 ≤ 1 + ‖x‖ := le_add_of_nonneg_right (norm_nonneg x)
+  have ha : 0 < a := lt_min hc one_pos
+  have hw : 0 < (1 + ‖x‖) ^ k := by positivity
+  have hε₁ : a / (1 + ‖x‖) ^ k ≤ 1 :=
+    div_le_one_of_le₀ ((min_le_right _ _).trans (one_le_pow₀ hx1)) hw.le
+  have hεx : a / (1 + ‖x‖) ^ k ≤ ‖f x‖ := by
+    rw [div_le_iff₀ hw]
+    exact (min_le_left _ _).trans (hfc x)
+  have hC : 1 ≤ C * (1 + ‖x‖) ^ k₁ :=
+    one_le_mul_of_one_le_of_one_le (le_max_right _ _) (one_le_pow₀ hx1)
+  have h := TauCeti.norm_iteratedFDeriv_inv_comp_le (hf.1.of_le (by exact_mod_cast le_top))
+    (div_pos ha hw) hε₁ hεx hC fun i _ hi ↦
+      (h₁ i hi x).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  refine h.trans_eq ?_
+  rw [div_pow, mul_pow, ← pow_mul, ← pow_mul, pow_add (1 + ‖x‖)]
+  field_simp
 
 /-- If a real function `f` has temperate growth, so does `x ↦ exp(i t f(x))` for every real `t`. -/
 theorem cexp_mul_I {f : E → ℝ} (hf : f.HasTemperateGrowth) (t : ℝ) :

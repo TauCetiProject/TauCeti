@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.BallVolume
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Rescale
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod.Basic
 
 /-!
 # Intrinsic ball volumes for Riemannian products

@@ -156,4 +156,15 @@ theorem classCoeff_single {k : Type*} [CommSemiring k] (C : ConjClasses G) (h : 
   rw [classCoeff_apply]
   simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
 
+/-- `classCoeff k C x` is the value at `C` of the pushforward of the coefficients of `x` along
+`ConjClasses.mk`. -/
+theorem classCoeff_eq_mapDomain_apply {k : Type*} [CommSemiring k] (C : ConjClasses G)
+    (x : MonoidAlgebra k G) :
+    classCoeff k C x = Finsupp.mapDomain ConjClasses.mk x.coeff C := by
+  classical
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
+  | single g r => simp [Finsupp.mapDomain_single, Finsupp.single_apply, eq_comm]
+
 end TauCeti

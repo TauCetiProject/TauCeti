@@ -22,11 +22,11 @@ Flath's factorization of irreducible admissible representations of a restricted 
 The existence proof restricts `M` to the commuting actions of the two factors
 (`TauCeti.Algebra.TensorProduct.moduleLeft` and `moduleRight`). A simple `A`-submodule `V` exists
 by finite-dimensionality, and its isotypic component is stable under `B`, so it is all of `M`.
-Evaluation identifies `V ⊗[k] (V →ₗ[A] M)` with `M` (`TauCeti.isotypicTensorEquiv`, which uses
-Schur's lemma and density over the algebraically closed field `k`). The multiplicity space
-`W = V →ₗ[A] M` carries the action of `B` on the target, evaluation intertwines the action of
-`A ⊗[k] B` on `M` with `TauCeti.BialgebraModule.tensorPairAction`, and a dimension count shows
-that `W` is simple (`TauCeti.isotypicComponent_eq_top_of_commuting` and
+By Schur's lemma over the algebraically closed field `k`, the endomorphisms of `V` are scalars, so
+evaluation identifies `V ⊗[k] (V →ₗ[A] M)` with `M` (`TauCeti.isotypicTensorEquiv`). The
+multiplicity space `W = V →ₗ[A] M` carries the action of `B` on the target, evaluation intertwines
+the action of `A ⊗[k] B` on `M` with `TauCeti.BialgebraModule.tensorPairAction`, and `W` is
+simple because evaluation is injective (`TauCeti.isotypicComponent_eq_top_of_commuting` and
 `TauCeti.isSimpleModule_linearMap_of_commuting`).
 
 For uniqueness, when `W` is free over `k` the restriction of `V ⊗[k] W` to `A` is a direct sum
@@ -140,11 +140,13 @@ theorem exists_tensorProduct_equiv_of_isSimpleModule [IsScalarTower k (A ⊗[k] 
       (fun a m hm ↦ by rw [← Algebra.TensorProduct.smul_moduleLeft]; exact hA a m hm)
       (fun b m hm ↦ by rw [← Algebra.TensorProduct.smul_moduleRight]; exact hB b m hm)
   have htop := isotypicComponent_eq_top_of_commuting (k := k) (B := B) hM V
-  let E := (isotypicTensorEquiv k htop).restrictScalars k
-  have hE : ∀ x, E x = isotypicEval k x := isotypicTensorEquiv_apply k htop
+  have hEnd : Function.Surjective (algebraMap k (Module.End A V)) :=
+    (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2
+  let E := (isotypicTensorEquiv k hEnd htop).restrictScalars k
+  have hE : ∀ x, E x = isotypicEval k x := isotypicTensorEquiv_apply k hEnd htop
   refine ⟨V, V →ₗ[A] M, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    isSimpleModule_linearMap_of_commuting hM htop, inferInstance,
+    isSimpleModule_linearMap_of_commuting hEnd hM htop, inferInstance,
     .of_injective (LinearMap.restrictScalarsₗ k A V M k) (LinearMap.restrictScalars_injective _),
     E, fun t x ↦ ?_⟩
   induction t using TensorProduct.inductionOn with

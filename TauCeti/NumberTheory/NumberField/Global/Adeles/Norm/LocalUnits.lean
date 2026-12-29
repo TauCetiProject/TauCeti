@@ -70,6 +70,13 @@ theorem coe_normUnitsOfAdicCompletion (w : HeightOneSpectrum (𝓞 L))
       finiteAdeleNorm K L (ofAdicCompletion L w (π : w.adicCompletion L)) := by
   rw [normUnitsOfAdicCompletion, Units.coe_map, coe_unitsOfAdicCompletion_apply]
 
+/-- `N_{L/K}(x_w)` is multiplicative in the component `π` of `x_w` at `w`. -/
+theorem normUnitsOfAdicCompletion_mul (w : HeightOneSpectrum (𝓞 L))
+    (π π' : (w.adicCompletion L)ˣ) :
+    normUnitsOfAdicCompletion K w (π * π') =
+      normUnitsOfAdicCompletion K w π * normUnitsOfAdicCompletion K w π' := by
+  simp only [normUnitsOfAdicCompletion, map_mul]
+
 /-- The component of `N_{L/K}(x_w)` at the place `u` of `K` below `w` is the local norm
 `N_{L_w/K_u}(π)`. -/
 theorem normUnitsOfAdicCompletion_apply_under (w : HeightOneSpectrum (𝓞 L))

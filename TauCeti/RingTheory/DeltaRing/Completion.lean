@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -25,8 +26,12 @@ hypothesis on `I` is needed for the construction. When `I` is finitely generated
 A ring endomorphism of the `p`-adic completion of any commutative ring `R` is a Frobenius lift if
 and only if it lifts the `p`-th power map modulo `p` on the image of `R`.
 
-Nothing here assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
+None of this assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
 separated.
+
+A Frobenius lift `φ` of a ring `R` inherits properties of the `p`-th power map of `R ⧸ p`: if that
+map is surjective and `R` is `p`-adically complete, then `φ` is surjective; if it is injective, `R`
+is `p`-adically separated and `p` is regular in `R`, then `φ` is injective.
 
 ## Main definitions and results
 
@@ -44,6 +49,9 @@ separated.
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
 * `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
   completion of a ring can be checked on the ring.
+* `TauCeti.DeltaRing.IsFrobeniusLift.surjective`, `TauCeti.DeltaRing.IsFrobeniusLift.injective`:
+  a Frobenius lift of a `p`-adically complete ring is surjective, or injective if `p` is regular,
+  as soon as the `p`-th power map modulo `p` is.
 
 ## References
 
@@ -92,12 +100,8 @@ theorem delta_mem_pow_of_mem_pow_succ (hp : (p : A) ∈ I) {n : ℕ} {x : A}
 (Bhatt and Scholze, *Prisms and prismatic cohomology*, Lemma 2.17): `δ` is uniformly continuous
 for the `I`-adic topology, with modulus `n + 1`. -/
 theorem delta_sub_delta_mem_pow (hp : (p : A) ∈ I) {n : ℕ} {x y : A}
-    (h : x - y ∈ I ^ (n + 1)) : delta p x - delta p y ∈ I ^ n := by
-  have e := delta_add (p := p) (x - y) y
-  rw [sub_add_cancel] at e
-  rw [e, add_right_comm, add_sub_cancel_right]
-  exact add_mem (delta_mem_pow_of_mem_pow_succ hp h)
-    (Ideal.pow_le_pow_right n.le_succ (addCorrection_mem_of_mem_left y h))
+    (h : x - y ∈ I ^ (n + 1)) : delta p x - delta p y ∈ I ^ n :=
+  (delta_sub_mem_iff (Ideal.pow_le_pow_right n.le_succ h)).1 (delta_mem_pow_of_mem_pow_succ hp h)
 
 end Ideal
 
@@ -245,13 +249,41 @@ theorem isFrobeniusLift_adicCompletion_iff
       φ (algebraMap R _ x) - algebraMap R _ x ^ p := by
   refine ⟨fun h x ↦ h.dvd_sub_pow _, fun h ↦ ⟨fun x ↦ ?_⟩⟩
   -- `x` is congruent modulo `p` to the image of some `r : R`.
-  obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 x
-  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hr
+  obtain ⟨r, hr⟩ := exists_algebraMap_pow_dvd_sub x 1
+  rw [pow_one, map_natCast] at hr
   have h₁ : (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣ φ x - φ (algebraMap R _ r) := by
     simpa using map_dvd φ hr
   have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)
   convert dvd_sub (dvd_add h₁ (h r)) h₂ using 1
   ring
+
+variable {φ : R →+* R}
+
+open Ideal Function in
+/-- A Frobenius lift of a `p`-adically complete ring `R` is surjective if the `p`-th power map of
+`R ⧸ p` is. -/
+theorem IsFrobeniusLift.surjective [IsAdicComplete (span {(p : R)}) R] (hφ : IsFrobeniusLift p φ)
+    (h : Surjective fun x : R ⧸ span {(p : R)} ↦ x ^ p) : Surjective φ := by
+  have hI : (span {(p : R)}).map φ = span {(p : R)} := map_span_natCast φ p
+  have : IsHausdorff ((span {(p : R)}).map φ) R := by rw [hI]; infer_instance
+  refine surjective_of_mk_map_comp_surjective φ (I := span {(p : R)}) ?_
+  rw [hI]
+  intro x
+  obtain ⟨y, rfl⟩ := h x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨y, (hφ.mk_eq y).trans (map_pow _ y p)⟩
+
+open Ideal Function in
+/-- A Frobenius lift of a `p`-adically separated ring `R` in which `p` is regular is injective if
+the `p`-th power map of `R ⧸ p` is. -/
+theorem IsFrobeniusLift.injective [IsHausdorff (span {(p : R)}) R] (hφ : IsFrobeniusLift p φ)
+    (hp : IsRegular (p : R)) (h : Injective fun x : R ⧸ span {(p : R)} ↦ x ^ p) :
+    Injective φ :=
+  φ.injective_of_ker_le_span_singleton (by rw [map_natCast]; exact hp.left.isSMulRegular)
+    fun x hx ↦ by
+      have hx' : Ideal.Quotient.mk (span {(p : R)}) x = Ideal.Quotient.mk _ 0 := h <| by
+        simp only [← map_pow, ← hφ.mk_eq, RingHom.mem_ker.mp hx, φ.map_zero]
+      rwa [RingHom.map_zero, Ideal.Quotient.eq_zero_iff_mem] at hx'
 
 end FrobeniusLift
 

@@ -16,11 +16,10 @@ that `u_*[S]` has area `∫_S u*ω` for a smooth map from a closed oriented conn
 This gives the area functional on the integral classes used to label spaces of curves, without
 requiring a surface representative as part of the data.
 
-There are two conventions to reconcile. The fundamental class uses `ULift ℤ` coefficients,
-whereas `closedFormHomologyPeriod` uses `ℤ`. And the period on the fundamental class is the
-*negative* of the oriented integral, by
-`TauCeti.closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm`.
-`TauCeti.areaHom` incorporates both conversions and is natural under smooth maps.
+The area is the period of `ω` on the class, by
+`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`. The fundamental class
+of a homology orientation uses `ULift ℤ` coefficients, whereas `closedFormHomologyPeriod` uses `ℤ`.
+`TauCeti.areaHom` incorporates this conversion and is natural under smooth maps.
 -/
 
 public section
@@ -38,19 +37,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [SigmaCompactSpace X]
 
 /-- The **area homomorphism** of a closed two-form `σ` on `H₂(X; ℤ)`, read with integer
-coefficients: minus the period `⟨[σ], A⟩` of `σ`. The sign makes it the integral of `σ` over
-oriented surfaces, `areaHom σ (u_*[S]) = ∫_S u^* σ` (`TauCeti.areaHom_mapFundamentalClass`), since
-Tau Ceti's period of a closed form on a fundamental class is minus that integral. -/
+coefficients: the period `⟨[σ], A⟩` of `σ`. It is the integral of `σ` over oriented surfaces,
+`areaHom σ (u_*[S]) = ∫_S u^* σ` (`TauCeti.areaHom_mapFundamentalClass`). -/
 def areaHom (σ : closedForms I X 2) : secondHomology X →+ ℝ :=
   -- With coefficients `ℤ`, the homology of `TopCat.toSSet` is definitionally the homology
   -- of `singularChains ℤ`, the domain of the period.
-  -((closedFormHomologyPeriod σ).comp (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom)
+  (closedFormHomologyPeriod σ).comp (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom
 
-/-- The area of a class is minus the period of `σ` on the class read with coefficients `ℤ`. -/
+/-- The area of a class is the period of `σ` on the class read with coefficients `ℤ`. -/
 theorem areaHom_apply (σ : closedForms I X 2) (A : secondHomology X) :
     areaHom σ A =
-      -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) := by
-  refine congrArg Neg.neg ((AddMonoidHom.comp_apply _ _ A).trans ?_)
+      closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) := by
+  refine (AddMonoidHom.comp_apply _ _ A).trans ?_
   exact congrArg (closedFormHomologyPeriod σ)
     (congrFun (LinearMap.toAddMonoidHom_coe (uliftIntHomologyIso (TopCat.of X) 2).hom.hom) A)
 
@@ -60,7 +58,7 @@ theorem areaHom_add (σ τ : closedForms I X 2) :
     areaHom (σ + τ) = areaHom σ + areaHom τ := by
   unfold areaHom
   rw [closedFormHomologyPeriod_add]
-  exact (congrArg Neg.neg (AddMonoidHom.add_comp _ _ _)).trans (neg_add _ _)
+  exact AddMonoidHom.add_comp _ _ _
 
 /-- Scaling a closed two-form scales its area homomorphism. -/
 @[simp]
@@ -68,21 +66,21 @@ theorem areaHom_smul (a : ℝ) (σ : closedForms I X 2) :
     areaHom (a • σ) = a • areaHom σ := by
   unfold areaHom
   rw [closedFormHomologyPeriod_smul]
-  exact (congrArg Neg.neg (AddMonoidHom.smul_comp _ _ _)).trans (smul_neg _ _).symm
+  exact AddMonoidHom.smul_comp _ _ _
 
 /-- The zero form gives zero area on every class. -/
 @[simp]
 theorem areaHom_zero : areaHom (0 : closedForms I X 2) = 0 := by
   unfold areaHom
   rw [closedFormHomologyPeriod_zero]
-  exact (congrArg Neg.neg (AddMonoidHom.zero_comp _)).trans neg_zero
+  exact AddMonoidHom.zero_comp _
 
 /-- Negating a closed two-form reverses the sign of its area homomorphism. -/
 @[simp]
 theorem areaHom_neg (σ : closedForms I X 2) : areaHom (-σ) = -areaHom σ := by
   unfold areaHom
   rw [closedFormHomologyPeriod_neg]
-  exact congrArg Neg.neg (AddMonoidHom.neg_comp _ _)
+  exact AddMonoidHom.neg_comp _ _
 
 /-- Subtracting closed two-forms subtracts their area homomorphisms. -/
 @[simp]
@@ -100,7 +98,6 @@ theorem areaHom_mpullback {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
       ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
         (TopCat.ofHom ⟨f, hf.continuous⟩)).hom A) := by
   rw [areaHom_apply, areaHom_apply]
-  apply congrArg Neg.neg
   refine (closedFormHomologyPeriod_mpullback hf σ _).trans ?_
   apply congrArg (closedFormHomologyPeriod σ)
   -- Transport the naturality square across the chain and functor presentations of homology.
@@ -120,9 +117,8 @@ theorem areaHom_mapFundamentalClass {W K S : Type} [NormedAddCommGroup W] [Norme
     (σ : closedForms I X 2) :
     areaHom σ ((o.toHomologicalOrientation hW).mapFundamentalClass hW ⟨u, hu.continuous⟩) =
       integralTopForm o (TauCeti.mpullback J I u σ.val.val) := by
-  rw [areaHom_apply, neg_eq_iff_eq_neg,
-    ← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
-      hW o hu σ]
+  rw [areaHom_apply,
+    ← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass hW o hu σ]
   rw [uliftIntHomologyIso_hom, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
   exact congrArg _ (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _)
 

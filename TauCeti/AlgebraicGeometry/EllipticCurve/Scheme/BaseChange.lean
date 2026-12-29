@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.BaseChange
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 -- Proof-only: the body of `projModelVariableChangeIso` is not exposed.
 import all TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ProjModel
 
@@ -44,6 +45,11 @@ Along a ring isomorphism `φ : R ≃+* R'` the base change morphism is an isomor
   `Spec f`.
 * `WeierstrassCurve.isPullback_projModelBaseChange`: the square formed by the base change
   morphism, the structure morphisms and `Spec f` is a pullback square.
+* `WeierstrassCurve.exists_iso_hom_comp_projModelBaseChange_eq`: a morphism of projective models
+  which is a base change along `Spec f` and preserves the zero sections is a pointed isomorphism
+  over `Spec R'` followed by the base change morphism.
+* `WeierstrassCurve.exists_iso_projModel_map_of_isPullback`: a base change along `Spec f` of a
+  scheme isomorphic to `projModel W` is isomorphic to `projModel (W.map f)`.
 * `WeierstrassCurve.comp_projModelBaseChange_eq_iff`: cancelling `projModelBaseChange` on morphisms
   that agree over `Spec R'`.
 * `WeierstrassCurve.projModelZero_projModelBaseChange`: the base change morphism carries the zero
@@ -56,8 +62,11 @@ Along a ring isomorphism `φ : R ≃+* R'` the base change morphism is an isomor
 * `WeierstrassCurve.projModelAffinePoint_projModelBaseChange`: the base change morphism sends the
   point `[f x : f y : 1]` to the pullback along `Spec f` of the point `[x : y : 1]`.
 * `WeierstrassCurve.projModelBaseChange_id` and `WeierstrassCurve.projModelBaseChange_comp`: base
-  change is compatible with the identity and with composition of ring homomorphisms.
-* `WeierstrassCurve.projModelVariableChangeIso_hom_projModelBaseChange`: base change is compatible
+  change is compatible with the identity and with composition of ring homomorphisms;
+  `WeierstrassCurve.eqToHom_projModelBaseChange_comp` is the composition law for curves only
+  propositionally equal to the extended ones.
+* `WeierstrassCurve.projModelVariableChangeIso_hom_projModelBaseChange`,
+  `WeierstrassCurve.projModelBaseChange_projModelVariableChangeIso_hom`: base change is compatible
   with the isomorphisms induced by changes of variables.
 * `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_map_hom`: a relation by a change of
   variables between morphisms into projective models passes to base changes.
@@ -307,11 +316,41 @@ base change morphism and `Spec f` is a pullback square. -/
 theorem isPullback_projModelZero_projModelBaseChange :
     IsPullback (W.map f).projModelZero (Spec.map (CommRingCat.ofHom f))
       (W.projModelBaseChange f) W.projModelZero :=
-  .of_right
-    (by simpa only [W.projModelZero_projModelOver, (W.map f).projModelZero_projModelOver]
-      using IsPullback.id_horiz (Spec.map (CommRingCat.ofHom f)))
-    (W.projModelZero_projModelBaseChange f)
-    (W.isPullback_projModelBaseChange f).flip
+  (W.isPullback_projModelBaseChange f).of_sections W.projModelZero_projModelOver
+    (W.map f).projModelZero_projModelOver (W.projModelZero_projModelBaseChange f)
+
+variable {W f} in
+/-- **Pointed cartesian morphisms of projective models.** If `F : projModel V ⟶ projModel W`
+exhibits `projModel V` as the base change of `projModel W` along `Spec f`, and carries the zero
+section to the zero section, then `F` is the composite of an isomorphism
+`projModel V ≅ projModel (W.map f)` over `Spec R'`, which preserves the zero sections, with the base
+change morphism. -/
+theorem exists_iso_hom_comp_projModelBaseChange_eq {V : WeierstrassCurve R'}
+    {F : V.projModel ⟶ W.projModel}
+    (hF : IsPullback F V.projModelOver W.projModelOver (Spec.map (CommRingCat.ofHom f)))
+    (h0 : V.projModelZero ≫ F = Spec.map (CommRingCat.ofHom f) ≫ W.projModelZero) :
+    ∃ e : V.projModel ≅ (W.map f).projModel, e.hom ≫ (W.map f).projModelOver = V.projModelOver ∧
+      e.hom ≫ W.projModelBaseChange f = F ∧ V.projModelZero ≫ e.hom = (W.map f).projModelZero := by
+  have hB := W.isPullback_projModelBaseChange f
+  have he := hF.isoIsPullback_hom_snd _ _ hB
+  have hF' := hF.isoIsPullback_hom_fst _ _ hB
+  exact ⟨hF.isoIsPullback _ _ hB, he, hF',
+    hB.hom_ext (by simp [hF', h0, projModelZero_projModelBaseChange]) (by simp [he])⟩
+
+variable {W f} in
+/-- **Base change of a projective model up to isomorphism.** If `a : X ⟶ Y` exhibits `X` as the
+base change along `Spec f` of a scheme `Y` isomorphic over `Spec R` to `projModel W`, then `X` is
+isomorphic over `Spec R'` to `projModel (W.map f)`, compatibly with `a` and the base change
+morphism. -/
+theorem exists_iso_projModel_map_of_isPullback {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R')}
+    {fY : Y ⟶ Spec (.of R)} {a : X ⟶ Y} (H : IsPullback a π fY (Spec.map (CommRingCat.ofHom f)))
+    (e : Y ≅ W.projModel) (he : e.hom ≫ W.projModelOver = fY) :
+    ∃ e' : X ≅ (W.map f).projModel, e'.hom ≫ (W.map f).projModelOver = π ∧
+      e'.hom ≫ W.projModelBaseChange f = a ≫ e.hom := by
+  have hB := W.isPullback_projModelBaseChange f
+  have HW : IsPullback (a ≫ e.hom) π W.projModelOver (Spec.map (CommRingCat.ofHom f)) :=
+    H.of_iso (.refl _) e (.refl _) (.refl _) (by simp) (by simp) (by simp [he]) (by simp)
+  exact ⟨HW.isoIsPullback _ _ hB, HW.isoIsPullback_hom_snd _ _ hB, HW.isoIsPullback_hom_fst _ _ hB⟩
 
 /-! ### Points -/
 
@@ -374,6 +413,19 @@ theorem projModelBaseChange_comp {R'' : Type u} [CommRing R''] (g : R' →+* R''
     (fun p ↦ by rw [GradedRingHom.comp_apply, baseChangeGradedHom_mk, baseChangeGradedHom_mk,
       MvPolynomial.map_map]) _ _
 
+/-- Base change along `φ` followed by base change along `ψ` is base change along `ψ.comp φ`, for
+curves `W'` and `W''` that are only propositionally equal to `W.map φ` and `W'.map ψ`. -/
+@[reassoc]
+theorem eqToHom_projModelBaseChange_comp {R'' : Type u} [CommRing R''] {W : WeierstrassCurve R}
+    {W' : WeierstrassCurve R'} {W'' : WeierstrassCurve R''} (φ : R →+* R') (ψ : R' →+* R'')
+    (h : W' = W.map φ) (h' : W'' = W'.map ψ) :
+    eqToHom (congrArg projModel h') ≫ W'.projModelBaseChange ψ ≫ eqToHom (congrArg projModel h) ≫
+        W.projModelBaseChange φ =
+      eqToHom (congrArg projModel (by rw [h', h, map_map])) ≫
+        W.projModelBaseChange (ψ.comp φ) := by
+  subst h h'
+  simp
+
 /-! ### Changes of variables -/
 
 /-- Base change carries the isomorphism induced by the change of variables `C` to the one induced
@@ -392,6 +444,17 @@ theorem projModelVariableChangeIso_hom_projModelBaseChange (C : VariableChange R
     (fun p ↦ linearSubst (C.map f).toMatrix (MvPolynomial.map f p))
     (fun p ↦ by simp [variableChangeGradedHom_apply, baseChangeGradedHom_mk])
     (fun p ↦ by simp [variableChangeGradedHom_apply, baseChangeGradedHom_mk, map_linearSubst]) _ _
+
+/-- The commutation of base change with the isomorphism induced by a change of variables
+(`projModelVariableChangeIso_hom_projModelBaseChange`), solved for the composite which starts with
+the base change morphism of `C • W`. -/
+@[reassoc]
+theorem projModelBaseChange_projModelVariableChangeIso_hom (C : VariableChange R) :
+    (C • W).projModelBaseChange f ≫ (W.projModelVariableChangeIso C).hom =
+      eqToHom (congrArg projModel (map_variableChange W C f).symm) ≫
+        ((W.map f).projModelVariableChangeIso (C.map f)).hom ≫ W.projModelBaseChange f := by
+  rw [projModelVariableChangeIso_hom_projModelBaseChange, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
 
 /-- A relation by a change of variables between morphisms into projective models passes to base
 change. The equations `U` and `U'` over the new base may be identified with the base changes by

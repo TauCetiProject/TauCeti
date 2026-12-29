@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
+import Mathlib.Algebra.Ring.Identities
 
 /-!
 # Truncations and finite expansions of power series
@@ -77,10 +78,16 @@ This file collects facts used to compare power series to a finite order `m`:
   the truncation below `n` evaluates like any polynomial with the same coefficients below `n`.
 * `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
   `Polynomial.aeval f Q`.
+* `PowerSeries.coeff_add_X_pow_mul_pow_mul`: for `n ≠ 0`, the coefficient of degree `n` of
+  `(x + X ^ n * u) ^ m * h` is that of `x ^ m * h` plus `m x(0) ^ (m - 1) u(0) h(0)`.
 * `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
   through the truncation of `f` below `n`.
 * `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail
   decomposition `f = trunc N f + X ^ N * (C g₀ + u)`.
+* `PowerSeries.sum_coeff_mul_eq_zero_of_forall_X_pow`: a functional
+  `F ↦ ∑ₚ coeff p.2 (F * q p.1) * h p` vanishes if it vanishes on the powers of `X`.
+* `PowerSeries.eq_zero_of_forall_sum_coeff_X_pow_mul_ite_eq_zero`: if moreover `q` is supported at
+  one index, with constant term not a zero divisor, then the corresponding `h p` vanish.
 * `PowerSeries.exists_mul_toPowerSeries_shift`: shifting the starting index of a generating series
   preserves polynomiality after right multiplication by a fixed polynomial.
 -/
@@ -228,6 +235,58 @@ theorem coeff_coe_mul_eq_sum (p : Polynomial R) (g : R⟦X⟧) {N : ℕ} (hN : p
   rw [← Polynomial.eval₂_C_X_eq_coe, Polynomial.eval₂_eq_sum_range' _ hN, Finset.sum_mul,
     map_sum]
   simp [mul_assoc, coeff_C_mul]
+
+section Relations
+
+variable {κ : Type*} {S : Finset (κ × ℕ)} {h : κ × ℕ → R}
+
+/-- A linear functional `F ↦ ∑ p ∈ S, coeff p.2 (F * q p.1) * h p` on power series that vanishes on
+the powers of the variable vanishes. -/
+theorem sum_coeff_mul_eq_zero_of_forall_X_pow {q : κ → R⟦X⟧}
+    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * q p.1) * h p = 0) (F : R⟦X⟧) :
+    ∑ p ∈ S, coeff p.2 (F * q p.1) * h p = 0 := by
+  let N := S.sup Prod.snd + 1
+  have hF (p) (hp : p ∈ S) : coeff p.2 (F * q p.1) =
+      ∑ n ∈ Finset.range N, coeff n F * coeff p.2 (X ^ n * q p.1) := by
+    rw [coeff_mul_eq_of_coeff_eq (I := (trunc N F : R⟦X⟧)) p.2 fun k hk ↦ by
+        rw [Polynomial.coeff_coe, coeff_trunc, ite_eq_left]
+        exact Nat.lt_succ_of_le (hk.trans (Finset.le_sup (f := Prod.snd) hp)),
+      coeff_coe_mul_eq_sum _ _ (natDegree_trunc_lt F _)]
+    exact Finset.sum_congr rfl fun n hn ↦ by
+      rw [coeff_trunc, ite_eq_left (Finset.mem_range.1 hn)]
+  rw [Finset.sum_congr rfl fun p hp ↦ by rw [hF p hp, Finset.sum_mul], Finset.sum_comm]
+  exact Finset.sum_eq_zero fun n _ ↦ by simp_rw [mul_assoc, ← Finset.mul_sum, hq n, mul_zero]
+
+/-- If the functional `F ↦ ∑ p ∈ S, coeff p.2 (F * q p.1) * h p` vanishes on the powers of the
+variable, for a family `q` that is `g` at one index `j` and zero elsewhere, and the constant term of
+`g` is not a zero divisor, then the coefficients `h (j, k)` vanish. -/
+theorem eq_zero_of_forall_sum_coeff_X_pow_mul_ite_eq_zero [DecidableEq κ] {j : κ} {g : R⟦X⟧}
+    (hg : constantCoeff g ∈ nonZeroDivisors R)
+    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * if p.1 = j then g else 0) * h p = 0)
+    {k : ℕ} (hk : (j, k) ∈ S) : h (j, k) = 0 := by
+  classical
+  by_contra hne
+  -- The relation for `X ^ l`, with `l` maximal such that `h (j, l) ≠ 0`, reads
+  -- `constantCoeff g * h (j, l) = 0`.
+  obtain ⟨⟨i, l⟩, hp, hmax⟩ :=
+    Finset.exists_max_image {p ∈ S | p.1 = j ∧ h p ≠ 0} Prod.snd ⟨(j, k), by simp [hk, hne]⟩
+  simp only [Finset.mem_filter] at hp hmax
+  obtain ⟨hpS, rfl, hpne⟩ := hp
+  have := hq l
+  rw [Finset.sum_eq_single (i, l)] at this
+  · exact hpne (hg.1 _
+      (by simpa [coeff_X_pow_mul'] using this))
+  · rintro ⟨i', m⟩ hm hne'
+    by_cases hi : i' = i
+    · subst hi
+      by_cases hh : h (i', m) = 0
+      · simp [hh]
+      · have hml : m < l := lt_of_le_of_ne (hmax (i', m) ⟨hm, rfl, hh⟩) fun h ↦ hne' (by rw [h])
+        simp [coeff_X_pow_mul', hml.not_ge]
+    · simp [hi]
+  · exact fun h ↦ absurd hpS h
+
+end Relations
 
 /-- The constant coefficient of an integer power of a unit `u` of `R⟦X⟧` is the same power of
 the constant coefficient of `u`, as a unit of `R`. -/
@@ -422,6 +481,32 @@ theorem X_mul_derivative_trunc (n : ℕ) (φ : R⟦X⟧) :
       coeff_succ_X_mul, coeff_derivative]
     split_ifs <;> simp
 
+/-- For `n ≠ 0`, perturbing `x` by `X ^ n * u` changes the coefficient of degree `n` of `x ^ m * h`
+by `m x(0) ^ (m - 1) u(0) h(0)`. -/
+theorem coeff_add_X_pow_mul_pow_mul (x u h : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n ((x + X ^ n * u) ^ m * h) = coeff n (x ^ m * h) +
+      m * constantCoeff x ^ (m - 1) * constantCoeff u * constantCoeff h := by
+  obtain ⟨k, hk⟩ := add_pow_expansion x (X ^ n * u) m
+  -- The remainder `k * (X ^ n * u) ^ 2` is divisible by `X ^ (2 * n)`.
+  have hexp : (x + X ^ n * u) ^ m * h = x ^ m * h +
+      X ^ n * ((m : R⟦X⟧) * x ^ (m - 1) * u * h) + X ^ (2 * n) * (k * u ^ 2 * h) := by
+    rw [hk]
+    ring
+  simp [hexp, coeff_X_pow_mul', show ¬2 * n ≤ n by omega]
+
+/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
+truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
+theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
+      m * constantCoeff f ^ (m - 1) * coeff n f := by
+  have ht₀ : constantCoeff ((trunc n f : Polynomial R) : R⟦X⟧) = constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
+  have h := coeff_add_X_pow_mul_pow_mul ((trunc n f : Polynomial R) : R⟦X⟧)
+    (mk fun i ↦ coeff (i + n) f) 1 hn m
+  rw [add_comm (_ : R⟦X⟧) (X ^ n * _), ← eq_X_pow_mul_shift_add_trunc] at h
+  simpa [ht₀] using h
+
 end CommSemiring
 
 section CommRing
@@ -464,24 +549,6 @@ theorem coeff_eval_trunc (Q : Polynomial (Polynomial R)) (f : R⟦X⟧) {N i : �
   have h0 := X_pow_dvd_iff.mp hdvd i hi
   rw [map_sub, Polynomial.coeff_coe, sub_eq_zero] at h0
   exact h0.symm
-
-/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
-truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
-theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
-    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
-      m * constantCoeff f ^ (m - 1) * coeff n f := by
-  set t : R⟦X⟧ := ((trunc n f : Polynomial R) : R⟦X⟧)
-  set q : R⟦X⟧ := mk fun i ↦ coeff (i + n) f
-  have hft : f - t = X ^ n * q := sub_eq_of_eq_add (eq_X_pow_mul_shift_add_trunc n f)
-  have ht0 : constantCoeff t = constantCoeff f := by
-    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
-      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
-  -- `f ^ m - t ^ m = (∑ fⁱ t^(m - 1 - i)) (f - t)`, whose constant factor is `m f(0) ^ (m - 1)`.
-  rw [← sub_eq_iff_eq_add', ← map_sub, ← (Commute.all f t).geom_sum₂_mul, hft, mul_left_comm,
-    coeff_X_pow_mul']
-  simp only [le_refl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
-    map_sum, map_pow, ht0, geom_sum₂_self]
-  simp [q]
 
 end CommRing
 

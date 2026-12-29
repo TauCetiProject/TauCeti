@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.MonoidAlgebra.ConjClasses
 import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 

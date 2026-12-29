@@ -183,6 +183,26 @@ lemma pullback_map_hom {Y : Scheme.{u}} (f : X ⟶ Y) {E F : QuasicoherentSheaf 
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {X} in
+/-- Naturality of transports to the pullback of quasicoherent sheaves. Let `ψ : A ⟶ B` be a
+morphism of `𝒪_X`-modules which, along identifications `A = f^* E` and `B = f^* F`, is the
+pullback of modules of `φ : E ⟶ F`. Then `ψ` followed by the transport of `B` to the underlying
+sheaf of `(pullback f).obj F` is the transport of `A` followed by `(pullback f).map φ`. This is
+the naturality square of comparisons, built from `eqToIso`, between a pullback functor on a full
+subcategory of modules and `pullback f`. -/
+theorem comp_eqToHom_eq_eqToHom_comp_pullback_map_hom {Y : Scheme.{u}} (f : X ⟶ Y)
+    {E F : QuasicoherentSheaf Y} (φ : E ⟶ F) {A B : X.Modules}
+    (hA : A = (Scheme.Modules.pullback f).obj E.obj)
+    (hB : B = (Scheme.Modules.pullback f).obj F.obj) (ψ : A ⟶ B)
+    (hψ : ψ = eqToHom hA ≫ (Scheme.Modules.pullback f).map φ.hom ≫ eqToHom hB.symm) :
+    ψ ≫ eqToHom (hB.trans (pullback_obj_obj f F).symm) =
+      eqToHom (hA.trans (pullback_obj_obj f E).symm) ≫ ((pullback f).map φ).hom := by
+  subst hψ hA hB
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  -- `pullback f` is the lift of module pullback, so on underlying morphisms it is module
+  -- pullback by definition.
+  rfl
+
+variable {X} in
 /-- Pullback of quasicoherent sheaves commutes with the inclusion into all modules. This is
 Mathlib's `ObjectProperty.liftCompιIso` for the lift defining `pullback f`; its components are
 identities (`pullbackCompιIso_hom_app`). -/
@@ -202,6 +222,24 @@ variable {X} in
 lemma pullbackCompιIso_inv_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
     (pullbackCompιIso f).inv.app E = eqToHom (pullback_obj_obj f E).symm :=
   (rfl)
+
+variable {X} in
+/-- The identification of the pullback of the underlying module of `E` with the underlying module
+of its pullback as a quasi-coherent sheaf is an isomorphism of `𝒪_X`-modules. Instance search does
+not find this from the isomorphism, which lives in `SheafOfModules X.ringCatSheaf`: `X.Modules` is
+that category only up to unfolding. -/
+instance isIso_pullbackCompιIso_app_inv {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
+    IsIso (C := X.Modules) ((pullbackCompιIso f).app E).inv :=
+  Iso.isIso_inv ((pullbackCompιIso f).app E)
+
+variable {X} in
+/-- The identification of the pullback of the underlying module of `E` with the underlying module
+of its pullback as a quasi-coherent sheaf is an epimorphism of `𝒪_X`-modules. Instance search does
+not derive this from `isIso_pullbackCompιIso_app_inv`: `IsIso.epi_of_iso` fails to unify with this
+morphism of `SheafOfModules X.ringCatSheaf` read in `X.Modules`, so it is applied here directly. -/
+instance epi_pullbackCompιIso_app_inv {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
+    Epi (C := X.Modules) ((pullbackCompιIso f).app E).inv :=
+  IsIso.epi_of_iso _
 
 /-- Pullback of quasi-coherent modules along the identity is naturally the identity. -/
 noncomputable def pullbackId (X : Scheme.{u}) :

@@ -10,9 +10,10 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.CategoryTheory.Abelian.Refinements
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.Plus
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 
 /-!
 # Projections of the mapping cocone and short exact sequences
@@ -43,6 +44,10 @@ compares the mapping cone of the first map with the third term.
   natural in commutative squares.
 * `CochainComplex.mappingCocone.fstCompHomotopy`: the standard null-homotopy of `fst φ ≫ φ`, given
   by minus the second projection.
+* `CochainComplex.mappingCocone.lift_f`: the components of a morphism to the mapping cocone, in
+  terms of the two inclusions.
+* `CochainComplex.mappingCocone.lift_fst_snd`: the morphism to the mapping cocone given by its two
+  projections is the identity.
 * `CochainComplex.mappingCocone.ext_cochain_to_iff` and
   `CochainComplex.mappingCocone.ext_cochain_from_iff`: a cochain to or from the mapping cocone is
   determined by its composites with the two projections, or with the two inclusions.
@@ -58,6 +63,8 @@ compares the mapping cone of the first map with the third term.
   of `CochainComplex.mappingCocone.triangle` is, in components, `CochainComplex.mappingCocone.inr`.
 * `CochainComplex.mappingCocone.isStrictlyGE`: the mapping cocone of a morphism of complexes
   strictly concentrated in degrees at least `n` is strictly concentrated in degrees at least `n`.
+* `CochainComplex.mappingCocone.acyclic_mappingCocone_iff_quasiIso`: the mapping cocone of a
+  morphism is acyclic exactly when the morphism is a quasi-isomorphism;
 * `CochainComplex.mappingCocone.quasiIso_lift_of_shortExact`: for a short exact sequence `S` of
   cochain complexes, the lift `S.X₁ ⟶ mappingCocone S.g` of `S.f` is a quasi-isomorphism.
 
@@ -153,6 +160,14 @@ lemma map_fst {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (mappingCone.fst φ₁).val.v (n + -1) n (by lia) ≫ a.f n
   apply mappingCone.ext_from φ₁ n (n + -1) (by lia) <;> simp [mappingCone.map]
 
+/-- The first projection of the mapping cocone is natural in commutative squares, in each degree. -/
+@[reassoc (attr := simp)]
+lemma map_f_fst_f {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
+    (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+    (p : ℤ) :
+    (map φ₁ φ₂ a b comm).f p ≫ (fst φ₂).f p = (fst φ₁).f p ≫ a.f p :=
+  congr_hom (map_fst φ₁ φ₂ a b comm) p
+
 omit [HasBinaryBiproducts C] in
 /-- The components of the second projection of the mapping cocone are those of the second
 projection of the mapping cone. -/
@@ -241,6 +256,24 @@ lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
     (h₂ : f ≫ (snd φ).v p q hpq = g ≫ (snd φ).v p q hpq) : f = g := by
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- The components of the morphism `lift φ α β _` to the mapping cocone are the sums of those of
+`α` and `β`, followed by the two inclusions. -/
+lemma lift_f {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (α : M ⟶ K)
+    (β : Cochain M L (-1)) (hαβ : δ (-1) 0 β + Cochain.ofHom (α ≫ φ) = 0) (p q : ℤ)
+    (hpq : p + -1 = q) :
+    (lift φ α β hαβ).f p =
+      α.f p ≫ (inl φ).v p p (add_zero p) + β.v p q hpq ≫ (inr φ).val.v q p (by lia) := by
+  apply ext_to φ p q hpq <;> simp
+
+omit [HasBinaryBiproducts C] in
+/-- The morphism to the mapping cocone of `φ` given by its two projections is the identity. -/
+@[simp]
+lemma lift_fst_snd {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] :
+    lift φ (fst φ) (snd φ) (by simp) = 𝟙 _ := by
+  ext n
+  apply ext_to φ n (n + -1) rfl <;> simp
 
 omit [HasBinaryBiproducts C] in
 /-- Two morphisms from a term of the mapping cocone are equal if their compositions with both
@@ -472,14 +505,11 @@ section Abelian
 
 variable {C : Type*} [Category* C] [Abelian C]
 
-/-- The mapping cocone of an identity morphism is acyclic, since it is contractible. -/
-lemma acyclic_mappingCocone_id (L : CochainComplex C ℤ) : (mappingCocone (𝟙 L)).Acyclic :=
-  fun i ↦ by
-    rw [HomologicalComplex.exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero]
-    have := ((mappingCone.homotopyToZeroOfId L).shift (-1)).homologyMap_eq i
-    simp only [CategoryTheory.Functor.map_id, Functor.map_zero, homologyMap_id,
-      homologyMap_zero] at this
-    exact this
+/-- The mapping cocone of a morphism is acyclic exactly when the morphism is a
+quasi-isomorphism. -/
+theorem acyclic_mappingCocone_iff_quasiIso {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
+    (mappingCocone φ).Acyclic ↔ QuasiIso φ := by
+  rw [mappingCocone, acyclic_shift_iff, ← quasiIso_iff_acyclic_mappingCone]
 
 variable {K L : CochainComplex C ℤ} (φ : K ⟶ L)
 
@@ -494,7 +524,7 @@ private lemma toId_comp_fst : toId φ ≫ fst (𝟙 L) = fst φ ≫ φ :=
 
 @[reassoc]
 private lemma toId_f_fst_f (p : ℤ) : (toId φ).f p ≫ (fst (𝟙 L)).f p = (fst φ).f p ≫ φ.f p :=
-  HomologicalComplex.congr_hom (toId_comp_fst φ) p
+  map_f_fst_f _ _ _ _ _ p
 
 @[reassoc]
 private lemma toId_f_snd_v (p : ℤ) :
@@ -554,7 +584,7 @@ theorem quasiIso_lift_of_shortExact (hS : S.ShortExact) :
   -- homology sequence of the short exact sequence
   -- `X₁ ⟶ mappingCocone S.g ⟶ mappingCocone (𝟙 X₃)`, whose third term is acyclic.
   have hT := shortExact_lift_toId hS
-  have hC := acyclic_mappingCocone_id S.X₃
+  have hC := (acyclic_mappingCocone_iff_quasiIso (𝟙 S.X₃)).2 inferInstance
   rw [quasiIso_iff]
   intro n
   rw [quasiIsoAt_iff_isIso_homologyMap]

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Quaternion-group infrastructure
@@ -58,8 +59,11 @@ form used by its explicit Dixon-prime certificate.
   `quaternionHom` is injective when `orderOf r = 2 * n`, and its image is `Subgroup.closure {r, s}`.
 * `TauCeti.index_quaternionRotations`, `TauCeti.natCard_quaternionRotations`: the rotation subgroup
   has index `2` and cardinality `2 * n`.
+* `TauCeti.neZero_of_finite_quaternionGroup`: if `QuaternionGroup n` is finite, then `n ≠ 0`.
 * `TauCeti.conj_eq_inv_of_notMem_quaternionRotations`: an element outside the rotation subgroup
   conjugates every rotation to its inverse.
+* `TauCeti.quaternionGroup_a_zpow`, `TauCeti.quaternionGroup_a_pow`: the `k`-th power of `a i` is
+  `a (k * i)`.
 * `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
   nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
 * `TauCeti.center_quaternionGroup_eq_zpowers`,
@@ -79,6 +83,8 @@ form used by its explicit Dixon-prime certificate.
   `TauCeti.isComplement'_quaternionGroup_two_pow_iff`: every nontrivial subgroup of
   `QuaternionGroup (2 ^ k)` contains `QuaternionGroup.a (2 ^ k)`, so only `⊥` and `⊤` admit
   complements.
+* `Subgroup.isCyclic_of_isMulCommutative_quaternionGroup`: every commutative subgroup of
+  `QuaternionGroup n` is cyclic.
 * `TauCeti.exponent_quaternionGroup_two`: `QuaternionGroup 2` has exponent four.
 * `TauCeti.commutatorElement_quaternionGroup_a_xa`,
   `TauCeti.quaternionGroup_a_two_mul_mem_commutator`: `⁅a i, xa j⁆ = a (2 * i)`, so `a (2 * i)`
@@ -278,6 +284,23 @@ theorem inv_quaternionGroup_xa (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n)⁻¹ = QuaternionGroup.xa ((n : ZMod (2 * n)) + i) :=
   inv_eq_of_mul_eq_one_left (by simp [sub_self])
 
+/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for an integer `k`. -/
+@[simp]
+theorem quaternionGroup_a_zpow (i : ZMod (2 * n)) (k : ℤ) :
+    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
+  have h := map_zpow ((quaternionRotations n).subtype.comp
+    (quaternionRotationsMulEquiv n).symm.toMonoidHom) (Multiplicative.ofAdd i) k
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    MulEquiv.coe_toMonoidHom, coe_quaternionRotationsMulEquiv_symm, toAdd_ofAdd,
+    ← ofAdd_zsmul, zsmul_eq_mul] at h
+  exact h.symm
+
+/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for a natural number `k`. -/
+@[simp]
+theorem quaternionGroup_a_pow (i : ZMod (2 * n)) (k : ℕ) :
+    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
+  rw [← zpow_natCast, quaternionGroup_a_zpow, Int.cast_natCast]
+
 open scoped commutatorElement in
 /-- The commutator of `a i` and `xa j` is `a (2 * i)`. -/
 theorem commutatorElement_quaternionGroup_a_xa (i j : ZMod (2 * n)) :
@@ -309,6 +332,13 @@ theorem natCard_quaternionGroup (n : ℕ) : Nat.card (QuaternionGroup n) = 4 * n
     rfl
   · rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
 
+/-- If `QuaternionGroup n` is finite, then `n` is nonzero: `QuaternionGroup 0` is infinite. This is
+the converse of Mathlib's `Fintype` instance for nonzero `n`. -/
+theorem neZero_of_finite_quaternionGroup (n : ℕ) [Finite (QuaternionGroup n)] : NeZero n :=
+  ⟨by
+    rintro rfl
+    exact Nat.card_pos.ne' (natCard_quaternionGroup 0)⟩
+
 /-- The quaternion rotation subgroup has cardinality `2 * n` for every `n : ℕ` (including `n = 0`,
 where both sides are zero). -/
 @[simp]
@@ -327,8 +357,15 @@ theorem quaternionGroup_a_self_ne_one [NeZero n] :
   rw [ZMod.val_natCast, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
   exact NeZero.ne n hv
 
-/-- The half-turn rotation `QuaternionGroup.a n` squares to the identity for every `n : ℕ`. -/
+/-- The rotation `a (2 * n)` is the identity of `QuaternionGroup n`. -/
 @[simp]
+theorem quaternionGroup_a_two_mul_self (n : ℕ) :
+    (QuaternionGroup.a (2 * (n : ZMod (2 * n))) : QuaternionGroup n) = 1 := by
+  rw [← QuaternionGroup.a_zero]
+  congr 1
+  exact_mod_cast ZMod.natCast_self (2 * n)
+
+/-- The half-turn rotation `QuaternionGroup.a n` squares to the identity for every `n : ℕ`. -/
 theorem quaternionGroup_a_self_sq (n : ℕ) :
     (QuaternionGroup.a n : QuaternionGroup n) ^ 2 = 1 := by
   rw [← QuaternionGroup.xa_sq (0 : ZMod (2 * n)), ← pow_mul, QuaternionGroup.xa_pow_four]
@@ -401,16 +438,11 @@ theorem center_quaternionGroup_eq_zpowers {n : ℕ} (hn : n ≠ 1) :
     have h0 := hg (QuaternionGroup.xa 0)
     rw [QuaternionGroup.xa_mul_a, QuaternionGroup.a_mul_xa, zero_add, zero_sub,
       QuaternionGroup.xa.injEq] at h0
-    rcases (ZMod.neg_eq_self_iff i).mp h0.symm with rfl | hi
+    rw [eq_comm, neg_eq_iff_add_eq_zero, ← two_mul] at h0
+    rcases (ZMod.two_mul_eq_zero_iff rfl).mp h0 with rfl | rfl
     · rw [QuaternionGroup.a_zero]
       exact one_mem _
-    · rcases eq_zero_or_neZero n with rfl | _
-      · have hi0 : i = 0 := i.val_eq_zero.mp (by omega)
-        rw [hi0, QuaternionGroup.a_zero]
-        exact one_mem _
-      · have hval : i.val = n := Nat.eq_of_mul_eq_mul_left zero_lt_two hi
-        rw [← i.natCast_zmod_val, hval]
-        exact Subgroup.mem_zpowers _
+    · exact Subgroup.mem_zpowers _
 
 /-- For `n ≠ 1`, the centre of `QuaternionGroup n` lies in the rotation subgroup. -/
 theorem center_quaternionGroup_le_quaternionRotations {n : ℕ} (hn : n ≠ 1) :
@@ -452,6 +484,39 @@ theorem isMulCommutative_quaternionGroup_iff {n : ℕ} :
 theorem not_isMulCommutative_quaternionGroup {n : ℕ} (hn : n ≠ 1) :
     ¬ IsMulCommutative (QuaternionGroup n) :=
   mt isMulCommutative_quaternionGroup_iff.mp hn
+
+/-- **Every commutative subgroup of `QuaternionGroup n` is cyclic**, for every `n : ℕ`. -/
+theorem _root_.Subgroup.isCyclic_of_isMulCommutative_quaternionGroup {n : ℕ}
+    (A : Subgroup (QuaternionGroup n)) [IsMulCommutative A] : IsCyclic A := by
+  -- Either `A` lies in the cyclic rotation subgroup, or `A` contains some `x = xa i` and lies in
+  -- the subgroup generated by `x`.
+  by_cases hA : A ≤ quaternionRotations n
+  · exact Subgroup.isCyclic_of_le hA
+  obtain ⟨x, hxA, hx⟩ := not_le_iff_exists_mem_notMem.mp hA
+  -- A rotation in `A` commutes with `x` and is inverted by `x`, so it is `1` or `a n = x ^ 2`.
+  have hrot : ∀ g ∈ A, g ∈ quaternionRotations n → g ∈ Subgroup.zpowers x := by
+    intro g hgA hg
+    have hinv : g⁻¹ = g := by
+      rw [← conj_eq_inv_of_notMem_quaternionRotations hx hg, setLike_mul_comm hxA hgA,
+        mul_inv_cancel_right]
+    cases x with
+    | a i => exact absurd (a_mem_quaternionRotations i) hx
+    | xa i =>
+      obtain ⟨j, rfl⟩ := mem_quaternionRotations_iff.mp hg
+      rw [inv_quaternionGroup_a, QuaternionGroup.a.injEq, neg_eq_iff_add_eq_zero, ← two_mul] at hinv
+      rcases (ZMod.two_mul_eq_zero_iff rfl).mp hinv with rfl | rfl
+      · rw [QuaternionGroup.a_zero]
+        exact one_mem _
+      · rw [← QuaternionGroup.xa_sq i]
+        exact pow_mem (Subgroup.mem_zpowers _) 2
+  refine Subgroup.isCyclic_of_le (H' := Subgroup.zpowers x) fun g hg ↦ ?_
+  by_cases hgr : g ∈ quaternionRotations n
+  · exact hrot g hg hgr
+  have hgx : g * x⁻¹ ∈ quaternionRotations n :=
+    (Subgroup.mul_mem_iff_of_index_two (index_quaternionRotations n)).mpr
+      (iff_of_false hgr (mt inv_mem_iff.mp hx))
+  rw [← inv_mul_cancel_right g x]
+  exact mul_mem (hrot _ (mul_mem hg (inv_mem hxA)) hgx) (Subgroup.mem_zpowers x)
 
 /-- For nonzero `n`, the subgroup of order two generated by `QuaternionGroup.a n` has no complement
 in `QuaternionGroup n`. -/

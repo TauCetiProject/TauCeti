@@ -139,18 +139,6 @@ theorem degree_eq_zero_iff (i : ι × (ℕ ⊕ ℕ)) : degree i = 0 ↔ i = (i.1
 
 /-! ### Homogeneity of the modes and of translation -/
 
-/-- The negative beta mode `β_(a,-k-1)` multiplies by the creation variable of level `k`. -/
-private theorem betaMode_neg_natCast_sub_one {R : Type*} [CommSemiring R] (a : ι) (k : ℕ)
-    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
-    betaMode a (-(k : ℤ) - 1) p = X (a, Sum.inl k) * p := by
-  rw [betaMode_apply_of_neg a (by omega), neg_sub, sub_neg_eq_add, add_sub_cancel_left,
-    Int.toNat_natCast]
-
-/-- The nonpositive gamma mode `γ_(a,-k)` multiplies by the creation variable of level `k`. -/
-private theorem gammaMode_neg_natCast (a : ι) (k : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
-    gammaMode a (-(k : ℤ)) p = X (a, Sum.inr k) * p := by
-  rw [gammaMode_apply_of_nonpos a (by omega), neg_neg, Int.toNat_natCast]
-
 /-- The beta mode `β_(a,n)` shifts weights by `b a - (n + 1) • s`. -/
 theorem isHomogeneous_betaMode {R : Type*} [CommSemiring R] (s : M) (b : ι → M) (a : ι)
     (n : ℤ) :
@@ -220,24 +208,6 @@ section VertexAlgebra
 
 variable [HasUniqueDiv (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)]
 
-/-- Multiplying by a beta creation variable is a negative beta mode, so its field is an
-`n`-th product with the beta field. -/
-private theorem formalVertexAxioms_field_X_inl_mul (a : ι) (k : ℕ)
-    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
-    (formalVertexAxioms (R := R)).field (X (a, Sum.inl k) * p) =
-      VertexOperator.nthProduct (-(k : ℤ) - 1) (betaField a)
-        ((formalVertexAxioms (R := R)).field p) := by
-  rw [← formalVertexAxioms_field_betaMode_apply, betaMode_neg_natCast_sub_one]
-
-/-- Multiplying by a gamma creation variable is a nonpositive gamma mode, so its field is an
-`n`-th product with the gamma field. -/
-private theorem formalVertexAxioms_field_X_inr_mul (a : ι) (k : ℕ)
-    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
-    (formalVertexAxioms (R := R)).field (X (a, Sum.inr k) * p) =
-      VertexOperator.nthProduct (-(k : ℤ) - 1) (gammaField a)
-        ((formalVertexAxioms (R := R)).field p) := by
-  rw [← formalVertexAxioms_field_gammaMode_apply, sub_add_cancel, gammaMode_neg_natCast]
-
 /-- The field of a monomial has modes of the degrees given by its weight. -/
 private theorem isHomogeneous_ncoeff_formalVertexAxioms_field_monomial (s : M) (b : ι → M)
     (d : ι × (ℕ ⊕ ℕ) →₀ ℕ) (r : R) (n : ℤ) :
@@ -305,13 +275,9 @@ theorem weightedHomogeneousSubmodule_degree_zero_eq_range_rename {R : Type*} [Co
   constructor
   · intro hp
     obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range p (fun a : ι ↦ (a, Sum.inr 0))
-      (fun a a' h ↦ congrArg Prod.fst h) fun i hi ↦ by
-        obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support i).mp hi
-        have hle := Finsupp.le_weight_of_ne_zero degree_nonneg
-          (Finsupp.mem_support_iff.mp hid)
-        rw [hp (mem_support_iff.mp hd)] at hle
-        exact ⟨i.1, ((degree_eq_zero_iff i).mp
-          (le_antisymm hle (degree_nonneg i))).symm⟩
+      (fun a a' h ↦ congrArg Prod.fst h) fun i hi ↦
+        ⟨i.1, ((degree_eq_zero_iff i).mp
+          (le_antisymm (hp.le_of_mem_vars degree_nonneg hi) (degree_nonneg i))).symm⟩
     exact ⟨q, hq⟩
   · rintro ⟨q, rfl⟩
     refine IsWeightedHomogeneous.rename (w := 0) (fun d _ ↦ ?_) _ fun a ↦ ?_

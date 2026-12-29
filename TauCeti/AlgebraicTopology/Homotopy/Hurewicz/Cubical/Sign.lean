@@ -13,18 +13,12 @@ import TauCeti.Topology.Homotopy.GenLoop.Loop
 
 The Hurewicz class of a generalized loop `p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, x)` is the image under `p` of
 the selected generator of `Hₙ₊₁(Iⁿ⁺¹, ∂Iⁿ⁺¹)` (`GenLoop.hurewicz`), while its cubical Hurewicz
-class is the class of the singular cube `p` itself (`GenLoop.cubicalHurewicz`). The two agree up
-to a universal sign (`HomotopyGroup.exists_hurewicz_eq_units_smul_cubicalHurewicz`). The identity
-cube of `Iⁿ⁺¹` has coordinate `(-1)^(n(n+1)/2)` against the selected generator
-(`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle`), so that sign is
-`(-1)^(n(n+1)/2)`, over every ring:
-
-`hurewicz p = (-1)^(n(n+1)/2) • cubicalHurewicz p`
-
-(`GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`, and
-`HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz` on homotopy classes). In degree
-`m = n + 1` the two maps agree when `m ≡ 0, 1 mod 4` and differ by a sign when `m ≡ 2, 3 mod 4`; in
-particular they differ by a sign on `π₂`.
+class is the class of the singular cube `p` itself (`GenLoop.cubicalHurewicz`). The class of the
+identity cube of `Iⁿ⁺¹` is the selected generator
+(`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle`), so the
+cubical–simplicial comparison carries one Hurewicz class to the other, over every ring and in
+every degree (`GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`, and
+`HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewicz` on homotopy classes).
 
 Transposing the two coordinates of a generalized loop of `X` in dimension two negates its cubical
 Hurewicz class (`GenLoop.cubicalHurewicz_congr_swap`). At the level of chains, the boundary of the
@@ -34,15 +28,16 @@ transposed square is minus the boundary of the square
 minus the identity square in relative homology, and every generalized loop is the image of these
 two under its map of pairs.
 
-These signs compare classes built with different coordinate conventions: for instance the torus
+This sign compares classes built with different coordinate conventions: for instance the torus
 swept out by a loop of based loops, whose first coordinate is the loop parameter, with the class
 of the corresponding double loop, whose first coordinate is the family parameter.
 
 ## Main results
 
-* `GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`,
-  `HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`: the Hurewicz class is
-  `(-1)^(n(n+1)/2)` times the cubical Hurewicz class, read in simplicial singular homology.
+* `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`,
+  `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewicz`,
+  `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewiczHom`: the comparison carries the
+  cubical Hurewicz class to the Hurewicz class.
 * `GenLoop.cubicalHurewicz_congr_swap`: transposing the coordinates of a generalized loop in
   dimension two negates its cubical Hurewicz class.
 
@@ -63,7 +58,7 @@ open scoped unitInterval Topology Topology.Homotopy
 
 universe u
 
-/-! ### The Hurewicz sign -/
+/-! ### Comparison of the Hurewicz classes -/
 
 namespace GenLoop
 
@@ -71,34 +66,23 @@ open TauCeti
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-/-- **The Hurewicz class is `(-1)^(n(n+1)/2)` times the cubical Hurewicz class.** Over every ring
-`k`, the Hurewicz class of a generalized loop `p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, x)` is `(-1)^(n(n+1)/2)`
-times its cubical Hurewicz class, read in simplicial singular homology. -/
-theorem hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz {n : ℕ}
-    (p : Ω^ (Fin (n + 1)) X x) :
-    (GenLoop.hurewicz (ModuleCat.of k k) p).hom 1 =
-      (-1 : k) ^ (n * (n + 1) / 2) •
-        (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (GenLoop.cubicalHurewicz k p) := by
-  set ε : k := (-1 : k) ^ (n * (n + 1) / 2) with hε
-  have hεε : ε * ε = 1 := by
-    rw [hε, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-  -- `p` carries the identity cube, which is `ε` times the selected generator, to the image of its
-  -- cubical Hurewicz class in `Hₙ₊₁(X, {x})`
+/-- **The cubical and singular Hurewicz classes agree.** Over every ring `k`, the
+cubical–simplicial comparison carries the cubical Hurewicz class of a generalized loop
+`p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, x)`, the class of the cube `p`, to its Hurewicz class in simplicial
+singular homology. -/
+theorem singularCubicalHomologyIso_inv_cubicalHurewicz {n : ℕ} (p : Ω^ (Fin (n + 1)) X x) :
+    (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (cubicalHurewicz k p) =
+      (hurewicz (ModuleCat.of k k) p).hom 1 := by
+  -- `p` carries the identity cube, which is the selected generator, to the image of its cubical
+  -- Hurewicz class in `Hₙ₊₁(X, {x})`
   have h := singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPairCycle k p
-  rw [singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle, map_smul] at h
+  rw [singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle] at h
   have hdef := ConcreteCategory.congr_hom
     (hurewicz_comp_singularHomologyIsoOfSubsetSingleton_hom (ModuleCat.of k k) p) (1 : k)
-  have h2 : ε • (GenLoop.hurewicz (ModuleCat.of k k) p).hom 1 =
-      (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (GenLoop.cubicalHurewicz k p) := by
-    apply (singularHomologyIsoOfSubsetSingleton (ModuleCat.of k k) n x).toLinearEquiv.injective
-    refine ((map_smul _ ε _).trans ?_).trans (h.trans ?_)
-    · exact congrArg (ε • ·) hdef
-    · exact (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-        (singularHomologyIsoOfSubsetSingleton_hom (ModuleCat.of k k) n x)) _).symm
-  -- multiply `h2` by `ε` and use `ε * ε = 1`
-  have h3 := congrArg (ε • ·) h2
-  simp only [smul_smul, hεε, one_smul] at h3
-  exact h3
+  apply (singularHomologyIsoOfSubsetSingleton (ModuleCat.of k k) n x).toLinearEquiv.injective
+  exact ((LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (singularHomologyIsoOfSubsetSingleton_hom (ModuleCat.of k k) n x)) _).trans h.symm).trans
+      hdef.symm
 
 end GenLoop
 
@@ -108,18 +92,26 @@ open TauCeti
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-/-- **The Hurewicz map is `(-1)^(n(n+1)/2)` times the cubical Hurewicz map**, over every ring `k`:
-the Hurewicz class of `a ∈ πₙ₊₁(X, x)` is `(-1)^(n(n+1)/2)` times its cubical Hurewicz class, read
-in simplicial singular homology. This determines the universal sign of
-`HomotopyGroup.exists_hurewicz_eq_units_smul_cubicalHurewicz`. -/
-theorem hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz (n : ℕ)
+/-- **The cubical and singular Hurewicz maps agree**: over every ring `k`, the cubical–simplicial
+comparison carries the cubical Hurewicz class of `a ∈ πₙ₊₁(X, x)` to its Hurewicz class in
+simplicial singular homology. -/
+theorem singularCubicalHomologyIso_inv_cubicalHurewicz (n : ℕ)
     (a : HomotopyGroup (Fin (n + 1)) X x) :
-    (hurewicz (ModuleCat.of k k) n a).hom 1 =
-      (-1 : k) ^ (n * (n + 1) / 2) •
-        (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (cubicalHurewicz k n a) :=
+    (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (cubicalHurewicz k n a) =
+      (hurewicz (ModuleCat.of k k) n a).hom 1 :=
   Quotient.inductionOn a fun p ↦ by
-    rw [hurewicz_mk, cubicalHurewicz_mk]
-    exact GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz k p
+    rw [cubicalHurewicz_mk, hurewicz_mk]
+    exact GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz k p
+
+/-- **The cubical and singular Hurewicz homomorphisms agree**: over every ring `k`, the
+cubical–simplicial comparison carries the cubical Hurewicz class of `a ∈ πₙ₊₁(X, x)` to its
+Hurewicz class in simplicial singular homology. -/
+theorem singularCubicalHomologyIso_inv_cubicalHurewiczHom (n : ℕ)
+    (a : Additive (HomotopyGroup (Fin (n + 1)) X x)) :
+    (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (cubicalHurewiczHom k n a) =
+      (hurewiczHom (ModuleCat.of k k) n a).hom 1 := by
+  rw [cubicalHurewiczHom_apply, hurewiczHom_apply]
+  exact singularCubicalHomologyIso_inv_cubicalHurewicz k n a.toMul
 
 end HomotopyGroup
 

@@ -26,6 +26,8 @@ of the Schur functions.
 * `TauCeti.skewKostkaNumber_ne_zero_iff`: it is nonzero exactly when such a tableau exists.
 * `TauCeti.skewKostkaNumber_bot`: on a straight shape `λ/∅` it is the Kostka number of `λ`.
 * `TauCeti.skewKostkaNumber_eq_zero_of_not_le`: it vanishes unless `μ ≤ λ`.
+* `TauCeti.skewKostkaNumber_eq_zero_of_infinite_support`: it vanishes when the weight function has
+  infinite support.
 
 ## References
 
@@ -95,5 +97,13 @@ theorem skewKostkaNumber_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬i
   haveI : IsEmpty {T : SkewSemistandardYoungTableau inner outer // ⇑T.content = w} :=
     ⟨fun T => h T.val.le⟩
   Nat.card_of_isEmpty
+
+/-- **A skew Kostka number vanishes when the weight function has infinite support**: a tableau uses
+only finitely many letters. -/
+theorem skewKostkaNumber_eq_zero_of_infinite_support (inner outer : YoungDiagram) {w : ℕ → ℕ}
+    (hw : (Function.support w).Infinite) : skewKostkaNumber inner outer w = 0 := by
+  by_contra h
+  obtain ⟨T, rfl⟩ := skewKostkaNumber_ne_zero_iff.mp h
+  exact hw T.content.hasFiniteSupport
 
 end TauCeti

@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.PhaseShift
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Whittaker.Conjugation
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # Coulomb waves in Whittaker form
@@ -30,6 +33,9 @@ the radius we translate the logarithmic coordinate by `log 2 ∓ iπ/2` before e
 
 The average of the two waves is the real irregular wave `G`. At zero coupling and
 order zero the four waves reduce to sine, cosine and the exponentials `exp(±iρ)`.
+
+At positive radius the derivative of `H⁺` comes from its Whittaker form, and those of `H⁻`
+and `G` follow by conjugation and averaging.
 
 ## References
 
@@ -126,9 +132,6 @@ theorem coulombFComplex_eq_whittakerM_neg (ℓ : ℕ) (η : ℝ) (z : ℂ) :
       whittakerM (-((η : ℂ) * I)) (ℓ + 1 / 2) (-2 * z * I) := by
   have hμ : (ℓ : ℂ) + 1 / 2 = ℓ + 1 - 1 / 2 := by ring
   have hb : 2 * ((ℓ : ℂ) + 1) = 2 * ℓ + 2 := by ring
-  have hΓ : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
-    have h : 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
-    rw [h, Gamma_nat_eq_factorial]
   have hp : I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) = (2 * z) ^ (ℓ + 1) := by
     rw [← mul_pow, mul_left_comm, I_mul_I]
     ring
@@ -137,7 +140,8 @@ theorem coulombFComplex_eq_whittakerM_neg (ℓ : ℕ) (η : ℝ) (z : ℂ) :
       (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) := by
     rw [mul_assoc, hp, mul_pow, zpow_neg, ← Int.natCast_add_one, zpow_natCast,
       inv_mul_cancel_left₀ (by positivity)]
-  rw [coulombFComplex_def, hμ, whittakerM_sub_half, hb, hΓ, he, sub_neg_eq_add, hs]
+  rw [coulombFComplex_def, hμ, whittakerM_sub_half, hb, Gamma_two_mul_natCast_add_two,
+    he, sub_neg_eq_add, hs]
   simp only [← Nat.cast_add_one, cpow_natCast]
   ring
 
@@ -231,6 +235,42 @@ theorem conj_coulombHPlus (ℓ : ℕ) (η ρ : ℝ) :
 theorem conj_coulombHMinus (ℓ : ℕ) (η ρ : ℝ) :
     conj (coulombHMinus ℓ η ρ) = coulombHPlus ℓ η ρ := by
   rw [← conj_coulombHPlus, conj_conj]
+
+/-- The outgoing wave takes the value `0` at the origin, by convention. -/
+@[simp]
+theorem coulombHPlus_zero (ℓ : ℕ) (η : ℝ) : coulombHPlus ℓ η 0 = 0 := by
+  have h : (ℓ : ℂ) + 1 + η * I ≠ 0 :=
+    ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)
+  simp [coulombHPlus_def, zero_cpow h]
+
+/-- The incoming wave takes the value `0` at the origin, by convention. -/
+@[simp]
+theorem coulombHMinus_zero (ℓ : ℕ) (η : ℝ) : coulombHMinus ℓ η 0 = 0 := by
+  rw [← conj_coulombHPlus, coulombHPlus_zero, map_zero]
+
+/-- A simultaneous change of sign of the coupling and the radius takes the outgoing wave to
+`(-1)^ℓ` times the incoming wave. -/
+@[simp]
+theorem coulombHPlus_neg_neg (ℓ : ℕ) (η ρ : ℝ) :
+    coulombHPlus ℓ (-η) (-ρ) = (-1) ^ ℓ * coulombHMinus ℓ η ρ := by
+  have hθ : (coulombTheta ℓ (-η) (-ρ) : ℂ) * I = ℓ * (-(π * I)) + -(coulombTheta ℓ η ρ * I) := by
+    rw [coulombTheta_def, coulombTheta_def, mul_neg, Real.log_neg_eq_log, coulombPhase_neg]
+    push_cast
+    ring
+  have hphase : cexp (coulombTheta ℓ (-η) (-ρ) * I) =
+      (-1) ^ ℓ * cexp (-(coulombTheta ℓ η ρ * I)) := by
+    rw [hθ, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_neg_pi_mul_I]
+  have hz : -2 * ((-ρ : ℝ) : ℂ) * I = 2 * ρ * I := by push_cast; ring
+  rw [coulombHPlus_def, coulombHMinus_def, hphase, hz, ofReal_neg, neg_mul, ← sub_eq_add_neg]
+  ring
+
+/-- Simultaneously negating the coupling and radius takes the incoming wave to
+`(-1)^ℓ` times the outgoing wave. -/
+@[simp]
+theorem coulombHMinus_neg_neg (ℓ : ℕ) (η ρ : ℝ) :
+    coulombHMinus ℓ (-η) (-ρ) = (-1) ^ ℓ * coulombHPlus ℓ η ρ := by
+  simpa only [map_mul, map_pow, map_neg, map_one, conj_coulombHPlus, conj_coulombHMinus] using
+    congrArg conj (coulombHPlus_neg_neg ℓ η ρ)
 
 private theorem log_neg_two_mul_mul_I {ρ : ℝ} (hρ : 0 < ρ) :
     log (-2 * (ρ : ℂ) * I) = Real.log (2 * ρ) - π / 2 * I := by
@@ -365,6 +405,31 @@ theorem analyticOnNhd_coulombHMinus (ℓ : ℕ) (η : ℝ) :
   exact fun ρ hρ => (analyticOnNhd_coulombHMinusLog_comp_log ℓ η ρ
     (ofReal_mem_slitPlane.mpr hρ)).restrictScalars.comp (ofRealCLM.analyticAt ρ)
 
+/-- The derivative of the outgoing wave at a positive radius, through its Whittaker form
+(DLMF 33.2.7): the constant `(−i)^ℓ e^{πη/2 + iσ_ℓ(η)}` times `−2i W'_{−iη,ℓ+½}(−2iρ)`. -/
+theorem hasDerivAt_coulombHPlus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombHPlus ℓ η)
+      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I) *
+        (deriv (whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2)) (-2 * ρ * I) * (-2 * I))) ρ := by
+  have hz : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ.ne']
+  have hlin : HasDerivAt (fun z : ℂ => -2 * z * I) (-2 * I) (ρ : ℂ) := by
+    simpa using ((hasDerivAt_id (ρ : ℂ)).const_mul (-2)).mul_const I
+  have hW := (((analyticOnNhd_whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2) _
+    hz).differentiableAt.hasDerivAt.comp (ρ : ℂ) hlin).const_mul
+      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I))).comp_ofReal
+  refine hW.congr_of_eventuallyEq ?_
+  filter_upwards [Ioi_mem_nhds hρ] with x hx
+  exact coulombHPlus_eq_whittakerW ℓ η hx
+
+/-- At a positive radius the derivative of the incoming wave is the conjugate of the derivative
+of the outgoing wave. -/
+theorem hasDerivAt_coulombHMinus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombHMinus ℓ η) (conj (deriv (coulombHPlus ℓ η) ρ)) ρ := by
+  have h := (hasDerivAt_coulombHPlus ℓ η hρ).star
+  rw [← (hasDerivAt_coulombHPlus ℓ η hρ).deriv] at h
+  simp only [Complex.star_def, conj_coulombHPlus] at h
+  exact h
+
 /-! ### The irregular wave and the free case -/
 
 /-- The irregular Coulomb wave `G_ℓ(η,ρ)` at positive radius, the average of the
@@ -374,6 +439,18 @@ def coulombG (ℓ : ℕ) (η ρ : ℝ) : ℂ := (coulombHPlus ℓ η ρ + coulom
 /-- The decomposition of `G_ℓ` into outgoing and incoming waves. -/
 theorem coulombG_def (ℓ : ℕ) (η ρ : ℝ) :
     coulombG ℓ η ρ = (coulombHPlus ℓ η ρ + coulombHMinus ℓ η ρ) / 2 := (rfl)
+
+/-- The irregular wave takes the value `0` at the origin, by convention. -/
+@[simp]
+theorem coulombG_zero (ℓ : ℕ) (η : ℝ) : coulombG ℓ η 0 = 0 := by
+  simp [coulombG_def]
+
+/-- Negating both the charge parameter and the radius multiplies the irregular wave by `(-1)^ℓ`. -/
+@[simp]
+theorem coulombG_neg_neg (ℓ : ℕ) (η ρ : ℝ) :
+    coulombG ℓ (-η) (-ρ) = (-1) ^ ℓ * coulombG ℓ η ρ := by
+  rw [coulombG_def, coulombG_def, coulombHPlus_neg_neg, coulombHMinus_neg_neg]
+  ring
 
 /-- The irregular wave is the real part of the outgoing wave. -/
 theorem coulombG_eq_re_coulombHPlus (ℓ : ℕ) (η ρ : ℝ) :
@@ -391,6 +468,15 @@ theorem analyticOnNhd_coulombG (ℓ : ℕ) (η : ℝ) :
   rw [funext (coulombG_def ℓ η)]
   exact fun ρ hρ => ((analyticOnNhd_coulombHPlus ℓ η ρ hρ).add
     (analyticOnNhd_coulombHMinus ℓ η ρ hρ)).div_const
+
+/-- At a positive radius the derivative of the irregular wave is the average of the derivatives
+of the outgoing and incoming waves. -/
+theorem hasDerivAt_coulombG (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombG ℓ η)
+      ((deriv (coulombHPlus ℓ η) ρ + deriv (coulombHMinus ℓ η) ρ) / 2) ρ := by
+  rw [funext (coulombG_def ℓ η)]
+  exact (((hasDerivAt_coulombHPlus ℓ η hρ).differentiableAt.hasDerivAt).add
+    (hasDerivAt_coulombHMinus ℓ η hρ).differentiableAt.hasDerivAt).div_const 2
 
 /-- The free outgoing wave of order zero (DLMF 33.5.5). -/
 theorem coulombHPlus_zero_zero {ρ : ℝ} (hρ : ρ ≠ 0) :

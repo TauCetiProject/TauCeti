@@ -53,6 +53,9 @@ is a theta kernel of `(V, U₂)`.
   the real Weil action on the real datum.
 * `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul`: the product formula for maps into a direct
   sum, and `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul_pairTheta` its case `x₂ = 0`.
+* `TauCeti.WeilData.thetaOnRealData_twist`: twisting the two characters multiplies it by the
+  character of the pair, and `TauCeti.WeilData.thetaOnRealData_twist_left` the case of the first
+  one.
 
 ## Attribution
 
@@ -191,15 +194,10 @@ theorem thetaOnRealData_boxProd_eq_mul {b₁ b₂ : Type*} [Fintype b₁] [Decid
           (pairSigns_comp_sumProdDistrib hs s)) φ v) =
       c₀ * W.thetaOnRealData h₄ h₇ θ₁ α γ₁ f x₁ (g, u) φ *
         W.thetaOnRealData h₄ h₇ θ₂ α γ₂ F x₂ (g, l) v := by
-  -- The translation `(x₁; x₂)` has the parts `x₁` and `x₂` along the splitting of the coordinates.
-  have hx : (adelicSplitEquiv E ((Equiv.sumProdDistrib b₁ b₂ n).symm.trans
-      (e.prodCongr (.refl n)))).symm (adelicUncurry E b n
-        ((fromRows x₁.1 x₂.1).submatrix e.symm id, (fromRows x₁.2 x₂.2).submatrix e.symm id)) =
-        (adelicUncurry E b₁ n x₁, adelicUncurry E b₂ n x₂) := by
-    ext ⟨i, j⟩ <;> simp [adelicUncurry_apply, vec]
   rw [thetaOnRealData_apply, thetaOnRealData_apply, thetaOnRealData_apply,
     ← boxProd_realIntegrated, W.pairWeilRep_boxProd_of_target_blocks h₄ h₇ hs _ _ _ _ hh,
-    dataHeisenbergRep_boxProd, hx, hθ]
+    ← adelicSplitEquiv_sumProdDistrib_adelicUncurry, dataHeisenbergRep_boxProd,
+    ContinuousAddEquiv.symm_apply_apply, hθ]
 
 /-- The product formula `thetaOnRealData_boxProd_eq_mul` at the translation `(x; 0)`: the second
 factor is the theta kernel `θ₂(ω_{α,γ₂}(g, l)(v ⊗ F))` of the maps into `U₂`. -/
@@ -230,3 +228,48 @@ theorem thetaOnRealData_boxProd_eq_mul_pairTheta {b₁ b₂ : Type*} [Fintype b�
   exact W.thetaOnRealData_boxProd_eq_mul h₄ h₇ hs hθ α γ₁ γ₂ f F x 0 g hh φ v
 
 end TauCeti.WeilData
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+namespace WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) {n b : Type*} [Fintype n] [DecidableEq n] [Fintype b]
+  [DecidableEq b] {s : n → ℤˣ} {t : b → ℤˣ}
+
+/-- **Twisting the characters.** Multiplying the characters `a, β` by `μ, μ′` multiplies the theta
+functional on real data at `p` by the character `μ(det p₂) μ′(det p₁)⁻¹` of the pair. -/
+theorem thetaOnRealData_twist (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+    (a β μ μ' : normOneAutomorphicCharacters E) (F : W.spaceOfData (pairSigns t s))
+    (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E])
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E t)
+    (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.thetaOnRealData h₄ h₇ θ (a * μ) (β * μ') F x p φ =
+      (pairCharacter s t μ μ' p : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x p φ := by
+  rw [thetaOnRealData_apply, thetaOnRealData_apply, pairWeilRep_twist, map_smul, map_smul,
+    smul_eq_mul]
+
+/-- **Twisting the first character.** Multiplying the first character by `χ` multiplies the theta
+functional on real data at `(g, h)` by `χ(det h)`. -/
+theorem thetaOnRealData_twist_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+    (a χ β : normOneAutomorphicCharacters E) (F : W.spaceOfData (pairSigns t s))
+    (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s)
+    (h : adelicUnitaryGroup E t)
+    (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.thetaOnRealData h₄ h₇ θ (a * χ) β F x (g, h) φ =
+      (χ.val (adelicUnitaryGroup.det E t h) : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x (g, h) φ := by
+  simpa [pairCharacter_apply] using W.thetaOnRealData_twist h₄ h₇ θ a β χ 1 F x (g, h) φ
+
+end WeilData
+
+end TauCeti
+
+end

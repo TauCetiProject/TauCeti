@@ -25,6 +25,8 @@ operations that need them.
 
 * `ContinuousLinearMap.index`: the index of a continuous linear map.
 * `ContinuousLinearMap.index_eq_finrank_sub`: the defining dimension formula.
+* `ContinuousLinearMap.index_eq_finrank_sub_of_isCompl`: the same formula with the cokernel
+  replaced by any complement of the range.
 * `ContinuousLinearMap.index_eq_of_finiteDimensional`: between finite-dimensional spaces,
   the index is the dimension of the domain minus the dimension of the codomain.
 * `ContinuousLinearMap.index_zero`: the index of the zero map is the difference of the dimensions.
@@ -83,6 +85,12 @@ lemma index_eq_finrank_sub (T : E →L[𝕜] F) :
       finrank 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) := by
   rw [index_def]
   exact LinearMap.index_eq_finrank_sub
+
+/-- The index is `dim ker T − dim Q` for any complement `Q` of the range of `T`. -/
+lemma index_eq_finrank_sub_of_isCompl (T : E →L[𝕜] F) {Q : Submodule 𝕜 F}
+    (h : IsCompl (LinearMap.range (T : E →ₗ[𝕜] F)) Q) :
+    index T = (finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) : ℤ) - finrank 𝕜 Q :=
+  (T : E →ₗ[𝕜] F).index_eq_finrank_sub_of_isCompl h
 
 /-- The index of the zero continuous linear map is the dimension of its domain minus the
 dimension of its codomain. -/
@@ -238,9 +246,7 @@ lemma bijective_of_injective_of_index_eq_zero (T : E →L[𝕜] F)
   have hcoker : finrank 𝕜 (F ⧸ T.range) = 0 := by
     have := T.index_of_injective hT
     omega
-  have hrange : T.range = ⊤ :=
-    Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker)
-  exact ⟨hT, LinearMap.range_eq_top.1 hrange⟩
+  exact ⟨hT, (T : E →ₗ[𝕜] F).surjective_iff_finrank_coker_eq_zero.2 hcoker⟩
 
 /-- An operator with finite-dimensional cokernel whose index is the dimension of its kernel is
 surjective: the dimension of the cokernel is then `0`. This is the converse of

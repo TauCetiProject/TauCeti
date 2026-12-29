@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange
 
 /-!
 # Base change of the orthogonal group scheme of a quadratic form
@@ -38,6 +39,8 @@ base-change theorem for Hopf-ideal quotients then gives the isomorphism, as for
   (`TauCeti.QuadraticOrthogonal.coordinateHopfAlgebraBaseChangeIsoBaseChangeForm`).
 * `TauCeti.QuadraticOrthogonal.coordinateHopfAlgebraBaseChangeIso_hom_tmul_mkQuotient`: its value
   on a pure tensor of a class of a general-linear function.
+* `TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_baseChangePointsMulEquiv`: a point of `O(q')` and
+  the point of `O(q)` it restricts to have the same matrix.
 * `TauCeti.QuadraticOrthogonal.groupSchemeBaseChangeIso`: base change of the group scheme `O(q)`,
   compatible with the inclusions into `GLₙ` (`map_inclusion_comp_groupSchemeBaseChangeIso_hom`).
 
@@ -56,7 +59,7 @@ open QuadraticForm (coefficientMatrix baseChangeForm)
 
 namespace TauCeti.QuadraticOrthogonal
 
-universe u v
+universe u v w
 
 section Coordinate
 
@@ -220,6 +223,35 @@ theorem mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_inv
           (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
             (definingHopfIdeal R n q)) :=
   CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIsoOfMapEq_inv _ _ _ _
+
+/-- **The matrix of a point is unchanged by base change of the coefficient ring.** A point of
+`O(q')` over `K` and the point of `O(q)` over `R` it restricts to along the base-change isomorphism
+have the same matrix. -/
+theorem coe_pointsMulEquiv_baseChangePointsMulEquiv
+    (hq : (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R K) =
+      coefficientMatrix q' (Pi.basisFun K (Fin n)))
+    (A : CommAlgCat.{w} K)
+    (p : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra K n q') A) :
+    (pointsMulEquiv R n q (CommAlgCat.restrictScalarsObj (algebraMap R K) A)
+        (CommHopfAlgCat.baseChangePointsMulEquiv (K := K) A (coordinateHopfAlgebra R n q)
+          ((CommHopfAlgCat.Hom.mapPointsFunctor
+            (coordinateHopfAlgebraBaseChangeIso hq).hom).app A p)) : GL (Fin n) A) =
+      pointsMulEquiv K n q' A p := by
+  set e := coordinateHopfAlgebraBaseChangeIso hq
+  -- The restricted point is the point of the presented base change along `e⁻¹`.
+  have hp : CommHopfAlgCat.baseChangePointsMulEquiv (K := K) A (coordinateHopfAlgebra R n q)
+      ((CommHopfAlgCat.Hom.mapPointsFunctor e.hom).app A p) =
+      CommHopfAlgCat.baseChangeIsoPointsMulEquiv e.symm A p :=
+    WithConv.ofConv_injective (AlgHom.ext fun h ↦
+      ((CommHopfAlgCat.baseChangePointsMulEquiv_apply_apply _ _ _ h).trans
+        (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ _)).trans
+        (CommHopfAlgCat.baseChangeIsoPointsMulEquiv_apply_apply e.symm A p h).symm)
+  have h := GeneralLinear.pointsMulEquiv_quotientPointsHom_baseChangeIsoPointsMulEquiv n
+    (definingHopfIdeal R n q) (definingHopfIdeal K n q') e.symm
+    (mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_inv hq) A p
+  rw [pointsMulEquiv_coe, pointsMulEquiv_coe] at h
+  rw [hp]
+  exact h
 
 end Coordinate
 

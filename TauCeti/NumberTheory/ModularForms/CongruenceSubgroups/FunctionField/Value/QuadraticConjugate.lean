@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Galois
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Conjugate
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Stabilizer
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
 # Galois conjugates of values at quadratic points act through multiplication matrices
@@ -36,7 +37,7 @@ The second half, which identifies `M` with the Artin symbol of `σ` on the ray c
 proved here.
 
 Where `j(τ) ≠ 0, 1728` the Fricke values determine the action on the values at `τ` of every
-function of `F_N` without poles on `ℍ`
+function of `F_N` finite at `τ`
 (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction`).
 
 At `j(τ) = 1728` and `j(τ) = 0` every Fricke value at `τ` vanishes, and the regularized products
@@ -49,7 +50,7 @@ where `z_a = (a₀ τ + a₁) / N` and `c⁴ = g₂` (respectively
 Since `σ` fixes these invariants, `PeriodPair.exists_forall_map_weierstrassP_div_eq` gives a
 multiplication matrix `M` through which `σ` acts on the rescaled division values, hence on the
 regularized products. These products (at `j(τ) = 0`, already those of the form `f_a f_b² / j`)
-determine the action on the values at `τ` of the functions of `F_N` without poles on `ℍ` up to the
+determine the action on the values at `τ` of the functions of `F_N` finite at `τ` up to the
 actual units of the order, which act trivially
 (`TauCeti.forall_frickePairFunction_vecMul_apply_eq_iff`,
 `TauCeti.forall_frickeTripleFunction_vecMul_apply_eq_iff`), so the action of `σ` on these values is
@@ -61,7 +62,7 @@ conjugation of `ℤ[i] / 3` preserves every square of a division value without b
 
 Together, at every `τ ∈ ℍ` with `τ² + B τ + C = 0` for some `B, C ∈ ℤ`, that is at every
 quadratic algebraic integer in `ℍ`, the same multiplication matrix `M` gives `σ(F(τ)) = F^M(τ)`
-for every function of `F_N` without poles on `ℍ`, by
+for every function of `F_N` finite at `τ`, by
 `TauCeti.exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`.
 
 ## Main results
@@ -71,10 +72,21 @@ for every function of `F_N` without poles on `ℍ`, by
 * `unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePairFunction` and
   `unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTripleFunction`
   (in `TauCeti`): at `j(τ) = 1728` and `j(τ) = 0` the regularized products determine the action
-  on the values of the functions of `F_N` without poles on `ℍ`.
+  on the values of the functions of `F_N` finite at `τ`.
 * `exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`
-  (in `TauCeti`): `σ` acts on the values of the functions of `F_N` without poles on `ℍ` through a
+  (in `TauCeti`): `σ` acts on the values of the functions of `F_N` finite at `τ` through a
   multiplication matrix, at every quadratic algebraic integer `τ ∈ ℍ`.
+* `map_map_eq_map_map_of_apply_ofQuotient_eq` (in `TauCeti`): any two such `σ` commute on the
+  values at `τ` of the functions of `F_N` finite at `τ`, since multiplication matrices
+  commute.
+* `map_finprod_eq_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq` (in `TauCeti`): `σ`
+  fixes the product of the values at `τ` of the conjugates `F^M` over all multiplication
+  matrices `M`.
+* `finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq` (in `TauCeti`): hence
+  this product lies in every subfield of `ℂ` containing `τ` and `j(τ)`.
+* `mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq` (in `TauCeti`): a value
+  `F(τ)` that every conjugate `F^M` by a multiplication matrix also takes at `τ` lies in every
+  subfield of `ℂ` containing `τ` and `j(τ)`.
 
 ## References
 
@@ -89,7 +101,7 @@ public noncomputable section
 
 open CongruenceSubgroup MulOpposite OnePoint QuadraticAlgebra Subgroup.CompactifiedQuotient
 open TauCeti.RiemannSurface UpperHalfPlane
-open scoped Matrix MatrixGroups PeriodPair Real
+open scoped IsMulCommutative Matrix MatrixGroups PeriodPair Real
 
 namespace TauCeti
 
@@ -229,7 +241,7 @@ fixing `j(τ)`, and let `M ∈ GL(2, ℤ/Nℤ)`. Suppose that every `γ` through
 values at `τ` (as given by
 `TauCeti.exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`) differs from `M` by
 the reduction `U = M⁻¹ γ` of a unit of the order. Then `σ(F(τ)) = F^M(τ)` for every `F ∈ F_N`
-without poles on the upper half-plane, since `U` fixes the values at `τ`. -/
+finite at `τ`, since `U` fixes the values at `τ`. -/
 private theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_exists_unit
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {σ : ℂ →+* ℂ}
     (hσ : σ (ModularForm.j τ) = ModularForm.j τ) {M : GL (Fin 2) (ZMod N)}
@@ -242,9 +254,7 @@ private theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_
               MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
               (ofQuotient (Quotient.mk _ τ)) = σ z) →
       ∃ U ∈ unitPeriodMatrixSubgroup (-C) (-B) N, (U : GL (Fin 2) (ZMod N)) = M⁻¹ * γ)
-    {F : modularFunctionField N}
-    (hF : ∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (ofQuotient (Quotient.mk _ τ')) ≠ ∞) {z : ℂ}
+    {F : modularFunctionField N} {z : ℂ}
     (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z) :
     (unop (modularFunctionFieldGLAction N M) F :
@@ -252,16 +262,16 @@ private theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_
         (ofQuotient (Quotient.mk _ τ)) = σ z := by
   obtain ⟨γ, -, hγ⟩ := exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
     (N := N) hσ
-  obtain ⟨U, hU, hUγ⟩ := hM γ hγ
+  obtain ⟨U, hU, hUγ⟩ := hM γ fun F _ ↦ hγ F
   -- `F^γ = (F^M)^U`, and `U` fixes the value at `τ`.
-  rw [← hγ F hF z hz, ← eq_inv_mul_iff_mul_eq.mp hUγ, map_mul, unop_mul, RingAut.mul_apply,
+  rw [← hγ F z hz, ← eq_inv_mul_iff_mul_eq.mp hUγ, map_mul, unop_mul, RingAut.mul_apply,
     modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU]
 
 /-- **The value law at `j = 1728` follows from the regularized products.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0` and `j(τ) = 1728`, where every Fricke value vanishes, let `σ` be a ring
 endomorphism of `ℂ`, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
 `σ((f_a f_b / (j - 1728))(τ)) = (f_{a M} f_{b M} / (j - 1728))(τ)` for all nonzero `a`, `b`. Then
-`σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` without poles on the upper half-plane. -/
+`σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` finite at `τ`. -/
 theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePairFunction
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (h₆ : ModularForm.E₆ τ = 0)
     {σ : ℂ →+* ℂ} {M : GL (Fin 2) (ZMod N)}
@@ -269,16 +279,14 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePa
       σ (frickePairFunction a b τ) =
         frickePairFunction (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
           (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
-    {F : modularFunctionField N}
-    (hF : ∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (ofQuotient (Quotient.mk _ τ')) ≠ ∞) {z : ℂ}
+    {F : modularFunctionField N} {z : ℂ}
     (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z) :
     (unop (modularFunctionFieldGLAction N M) F :
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = σ z := by
   refine unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_exists_unit hτ
-    (by rw [(ModularForm.j_eq_1728_iff τ).mpr h₆, map_ofNat]) (fun γ hγ ↦ ?_) hF hz
+    (by rw [(ModularForm.j_eq_1728_iff τ).mpr h₆, map_ofNat]) (fun γ hγ ↦ ?_) hz
   -- `M⁻¹ γ` fixes the regularized products, so it is the reduction of a unit.
   exact (forall_frickePairFunction_vecMul_apply_eq_iff hτ h₆ (M⁻¹ * γ)).mp fun a b ha hb ↦
     apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ frickePairModularFunction
@@ -289,7 +297,7 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePa
 `τ² + B τ + C = 0` and `j(τ) = 0`, where every Fricke value vanishes, let `σ` be a ring
 endomorphism of `ℂ`, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
 `σ((f_a f_b² / j)(τ)) = (f_{a M} f_{b M}² / j)(τ)` for all nonzero `a`, `b`. Then
-`σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` without poles on the upper half-plane. -/
+`σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` finite at `τ`. -/
 theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTripleFunction
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (h₄ : ModularForm.E₄ τ = 0)
     {σ : ℂ →+* ℂ} {M : GL (Fin 2) (ZMod N)}
@@ -298,16 +306,14 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTr
         frickeTripleFunction (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
           (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
           (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
-    {F : modularFunctionField N}
-    (hF : ∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (ofQuotient (Quotient.mk _ τ')) ≠ ∞) {z : ℂ}
+    {F : modularFunctionField N} {z : ℂ}
     (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z) :
     (unop (modularFunctionFieldGLAction N M) F :
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = σ z := by
   refine unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_exists_unit hτ
-    (by rw [(ModularForm.j_eq_zero_iff τ).mpr h₄, map_zero]) (fun γ hγ ↦ ?_) hF hz
+    (by rw [(ModularForm.j_eq_zero_iff τ).mpr h₄, map_zero]) (fun γ hγ ↦ ?_) hz
   -- `M⁻¹ γ` fixes the regularized products, so it is the reduction of a unit.
   exact (forall_frickeTripleFunction_vecMul_apply_eq_iff hτ h₄ (M⁻¹ * γ)).mp fun a b ha hb ↦
     apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ (fun a b ↦ frickeTripleModularFunction a b b)
@@ -318,7 +324,7 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTr
 /-- **Galois conjugates of values at a quadratic point.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`, and let `σ` be a ring endomorphism of `ℂ` fixing `τ` and `j(τ)`. Then there is
 a multiplication matrix `M ∈ periodMatrixGroup (-C) (-B)` with `σ(F(τ)) = F^M(τ)` for every
-`F ∈ F_N` without poles on the upper half-plane. Where `j(τ) ≠ 0, 1728` the Fricke values determine
+`F ∈ F_N` finite at `τ`. Where `j(τ) ≠ 0, 1728` the Fricke values determine
 this action of `M` on values; at `j(τ) = 1728` and `j(τ) = 0`, where they all vanish, the
 regularized products `f_a f_b / (j - 1728)` and `f_a f_b² / j` do. The matrix `M` itself is only
 determined up to the reductions of the units of the order, which act trivially on values. -/
@@ -326,9 +332,7 @@ theorem exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_ap
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {σ : ℂ →+* ℂ}
     (hj : σ (ModularForm.j τ) = ModularForm.j τ) (hσ : σ τ = τ) :
     ∃ M ∈ periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N),
-      ∀ F : modularFunctionField N,
-        (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
+      ∀ F : modularFunctionField N, ∀ z : ℂ,
         (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
             (ofQuotient (Quotient.mk _ τ)) = z →
           (unop (modularFunctionFieldGLAction N M) F :
@@ -337,19 +341,121 @@ theorem exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_ap
   by_cases h₆ : ModularForm.E₆ τ = 0
   · obtain ⟨M, hM, hpair⟩ :=
       exists_mem_periodMatrixGroup_forall_frickePairFunction_apply_eq (N := N) hτ h₆ hσ
-    exact ⟨M, hM, fun F hF z hz ↦
+    exact ⟨M, hM, fun F z hz ↦
       unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePairFunction hτ h₆
-        hpair hF hz⟩
+        hpair hz⟩
   by_cases h₄ : ModularForm.E₄ τ = 0
   · obtain ⟨M, hM, htriple⟩ :=
       exists_mem_periodMatrixGroup_forall_frickeTripleFunction_apply_eq (N := N) hτ h₄ hσ
-    exact ⟨M, hM, fun F hF z hz ↦
+    exact ⟨M, hM, fun F z hz ↦
       unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTripleFunction hτ h₄
-        (fun a b ha hb ↦ htriple a b b ha hb hb) hF hz⟩
+        (fun a b ha hb ↦ htriple a b b ha hb hb) hz⟩
   obtain ⟨M, hM, hfricke⟩ :=
     exists_mem_periodMatrixGroup_forall_frickeFunction_apply_eq (N := N) hτ hj hσ
-  exact ⟨M, hM, fun F hF z hz ↦
+  exact ⟨M, hM, fun F z hz ↦
     unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction h₄ h₆ hj
-      hfricke hF hz⟩
+      hfricke hz⟩
+
+/-- **Galois conjugates commute on values at a quadratic point.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, and let `σ` and `ρ` be ring endomorphisms of `ℂ` fixing `τ` and `j(τ)`. Then
+`σ(ρ(F(τ))) = ρ(σ(F(τ)))` for every `F ∈ F_N` finite at `τ`: both act on
+these values through multiplication matrices, by
+`exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`, and
+the group of multiplication matrices is commutative. -/
+theorem map_map_eq_map_map_of_apply_ofQuotient_eq {τ : ℍ} {B C : ℤ}
+    (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {σ ρ : ℂ →+* ℂ}
+    (hσj : σ (ModularForm.j τ) = ModularForm.j τ) (hστ : σ τ = τ)
+    (hρj : ρ (ModularForm.j τ) = ModularForm.j τ) (hρτ : ρ τ = τ)
+    (F : modularFunctionField N) {z : ℂ} (hz : (F : MeromorphicFunction
+      ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ)) = z) : σ (ρ z) = ρ (σ z) := by
+  obtain ⟨M, hM, hlaw⟩ :=
+    exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+      (N := N) hτ hσj hστ
+  obtain ⟨P, hP, hplaw⟩ :=
+    exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+      (N := N) hτ hρj hρτ
+  have hcomm : M * P = P * M :=
+    congrArg Subtype.val (Commute.all
+      (⟨M, hM⟩ : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N)) ⟨P, hP⟩).eq
+  have h₁ := hlaw _ _ (hplaw F z hz)
+  have h₂ := hplaw _ _ (hlaw F z hz)
+  have hfun := congrArg (fun g ↦ unop (modularFunctionFieldGLAction N g) F) hcomm
+  simp only [map_mul, unop_mul, RingAut.mul_apply] at hfun
+  rw [← hfun] at h₁
+  exact OnePoint.coe_injective (h₁.symm.trans h₂)
+
+/-! ### Products over the multiplication matrices -/
+
+/-- **Galois conjugates fix the products over the multiplication matrices.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, let `σ` be a ring endomorphism of `ℂ` fixing `τ` and `j(τ)`, and let `F ∈ F_N`
+be such that each conjugate `F^M` by a multiplication matrix `M ∈ periodMatrixGroup (-C) (-B)` is
+finite at `τ`. Then `σ` fixes the product `∏_M F^M(τ)` of the values at `τ`.
+Indeed `σ(F^M(τ)) = F^{M M_σ}(τ)` for the multiplication matrix `M_σ` of `σ`, and `M ↦ M M_σ`
+permutes the group. -/
+theorem map_finprod_eq_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {σ : ℂ →+* ℂ}
+    (hj : σ (ModularForm.j τ) = ModularForm.j τ) (hσ : σ τ = τ) {F : modularFunctionField N}
+    {v : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N) → ℂ}
+    (hv : ∀ M : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N),
+      (unop (modularFunctionFieldGLAction N M) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = v M) :
+    σ (∏ᶠ M, v M) = ∏ᶠ M, v M := by
+  obtain ⟨Mσ, hMσ, hlaw⟩ :=
+    exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+      (N := N) hτ hj hσ
+  -- `σ` sends the value of `F^M` to that of `F^{M Mσ}`.
+  have hmul (M : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N)) :
+      σ (v M) = v (M * ⟨Mσ, hMσ⟩) := by
+    rw [← OnePoint.coe_eq_coe, ← hlaw _ _ (hv M), ← hv, Subgroup.coe_mul, map_mul,
+      unop_mul, RingAut.mul_apply]
+  rw [map_finprod σ (Set.toFinite _), funext hmul]
+  exact finprod_comp_equiv (Equiv.mulRight _)
+
+/-- **Products over the multiplication matrices lie in `K(j(τ))`.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, and let `F ∈ F_N` be such that each conjugate `F^M` by a multiplication matrix
+`M ∈ periodMatrixGroup (-C) (-B)` is finite at `τ`. Then the product
+`∏_M F^M(τ)` of the values at `τ` lies in every subfield `k` of `ℂ` containing `τ` and `j(τ)`: every
+automorphism of `ℂ` over `k` fixes it, by
+`map_finprod_eq_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`, and the fixed field of
+these automorphisms is `k`. -/
+theorem finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {k : Subfield ℂ} (hτk : (τ : ℂ) ∈ k)
+    (hjk : ModularForm.j τ ∈ k) {F : modularFunctionField N}
+    {v : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N) → ℂ}
+    (hv : ∀ M : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N),
+      (unop (modularFunctionFieldGLAction N M) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = v M) :
+    ∏ᶠ M, v M ∈ k := by
+  obtain ⟨y, hy⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := k) (∏ᶠ M, v M)).mpr
+    fun σ ↦ map_finprod_eq_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq (σ := σ) hτ
+      (σ.commutes ⟨_, hjk⟩) (σ.commutes ⟨_, hτk⟩) hv
+  exact hy ▸ y.property
+
+/-- **Values fixed by the multiplication matrices lie in `K(j(τ))`.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, and let `F ∈ F_N` be such that every conjugate `F^M` by a multiplication matrix
+`M ∈ periodMatrixGroup (-C) (-B)`, including `F` itself, takes the same finite value `z` at `τ`.
+Then `z` lies in every subfield `k` of `ℂ` containing `τ` and `j(τ)`. -/
+theorem mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {k : Subfield ℂ} (hτk : (τ : ℂ) ∈ k)
+    (hjk : ModularForm.j τ ∈ k) {F : modularFunctionField N} {z : ℂ}
+    (hv : ∀ M ∈ periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N),
+      (unop (modularFunctionFieldGLAction N M) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = z) :
+    z ∈ k := by
+  have hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ)) = z := by
+    simpa using hv 1 (Subgroup.one_mem _)
+  -- Every automorphism of `ℂ` over `k` sends `z = F(τ)` to the value of some `F^M` at `τ`, so it
+  -- fixes `z`, and the fixed field of these automorphisms is `k`.
+  obtain ⟨y, hy⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := k) z).mpr fun σ ↦ by
+    obtain ⟨M, hM, hlaw⟩ :=
+      exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+        (N := N) (σ := σ) hτ (σ.commutes ⟨_, hjk⟩) (σ.commutes ⟨_, hτk⟩)
+    exact (OnePoint.coe_injective ((hv M hM).symm.trans (hlaw F z hz))).symm
+  exact hy ▸ y.property
 
 end TauCeti

@@ -48,11 +48,16 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
 * `RingHom.finiteProjectiveModulesExtendScalarsIdIso`: extension along a ring endomorphism equal to
   the identity is naturally isomorphic to the identity functor, through `A ⊗_A P ≃ P`.
+* `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso`: extension along a composite `g ∘ f` is
+  naturally isomorphic to extension along `f` and then along `g`, through
+  `C ⊗_A P ≃ C ⊗_B (B ⊗_A P)`.
 * `RingHom.finiteProjectiveModulesRestrictScalars`: when `S` is a finitely generated projective
   `R`-module through `f`, restriction of scalars as an additive functor between the categories of
   finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesRestrictScalarsCompιIso`: followed by the inclusion into all
   modules, it is restriction of scalars `ModuleCat.restrictScalars f` on all modules.
+* `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv`: for an `R`-algebra `S`, the
+  restriction of an `S`-module `M` along `algebraMap R S` is `M` with its own `R`-module structure.
 
 ## Main results
 
@@ -201,6 +206,59 @@ noncomputable def finiteProjectiveModulesExtendScalarsObjEquiv
 
 end CommRing
 
+section Composite
+
+variable {A B C : Type u} [Ring A] [Ring B] [Ring C] (f : A →+* B) (g : B →+* C) (k : A →+* C)
+  (hk : g.comp f = k)
+
+/-- **Extension of scalars along a composite.** Extending finitely generated projective `A`-modules
+along a ring homomorphism `k` equal to `g ∘ f` is naturally isomorphic to extending them along `f`
+and then along `g`, through the inverse of `C ⊗_B (B ⊗_A P) ≃ C ⊗_A P`,
+`t ⊗ (s ⊗ p) ↦ (t * g s) ⊗ p` (`TauCeti.BalancedExtension.cancelBaseChange`). The equation `hk`
+admits homomorphisms that are not syntactically the composite, such as `RingHom.op (v.comp u)` for
+`u : R →+* S` and `v : S →+* T`, which equals `(RingHom.op v).comp (RingHom.op u)`. This is the form
+of `TauCeti.BalancedExtension.functorComp` for finitely generated projective modules. -/
+noncomputable def finiteProjectiveModulesExtendScalarsOfCompIso :
+    k.finiteProjectiveModulesExtendScalars ≅
+      f.finiteProjectiveModulesExtendScalars ⋙ g.finiteProjectiveModulesExtendScalars :=
+  Iso.symm <| NatIso.ofComponents
+    (F := f.finiteProjectiveModulesExtendScalars ⋙ g.finiteProjectiveModulesExtendScalars)
+    (G := k.finiteProjectiveModulesExtendScalars)
+    (fun P ↦ ObjectProperty.isoMk _
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).toModuleIso)
+    fun {P Q} φ ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext
+      -- On underlying linear maps this is naturality of `cancelBaseChange` and `congrRingHom`.
+      (by rw [LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.comp_assoc,
+          BalancedExtension.cancelBaseChange_comp_map, ← LinearMap.comp_assoc,
+          BalancedExtension.congrRingHom_comp_map, LinearMap.comp_assoc] :
+        ((BalancedExtension.cancelBaseChange f g).trans
+              (BalancedExtension.congrRingHom hk)).toLinearMap ∘ₗ
+            BalancedExtension.map g (BalancedExtension.map f φ.hom.hom) =
+          BalancedExtension.map k φ.hom.hom ∘ₗ
+            ((BalancedExtension.cancelBaseChange f g).trans
+              (BalancedExtension.congrRingHom hk)).toLinearMap)
+
+/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` at `P` is, on
+underlying modules, `C ⊗_A P ≃ C ⊗_B (B ⊗_A P)`, `t ⊗ p ↦ t ⊗ (1 ⊗ p)`. -/
+theorem finiteProjectiveModulesExtendScalarsOfCompIso_hom_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsOfCompIso f g k hk).hom.app P).hom.hom =
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).symm.toLinearMap :=
+  (rfl)
+
+/-- The inverse component of `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` at `P` is, on
+underlying modules, `C ⊗_B (B ⊗_A P) ≃ C ⊗_A P`, `t ⊗ (s ⊗ p) ↦ (t * g s) ⊗ p`. -/
+theorem finiteProjectiveModulesExtendScalarsOfCompIso_inv_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsOfCompIso f g k hk).inv.app P).hom.hom =
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).toLinearMap :=
+  (rfl)
+
+end Composite
+
 section Square
 
 variable {A B C D : Type u} [Ring A] [Ring B] [Ring C] [Ring D] (f₁ : A →+* B) (g₁ : B →+* D)
@@ -216,19 +274,27 @@ trivial square it is the identity (`RingHom.finiteProjectiveModulesExtendScalars
 noncomputable def finiteProjectiveModulesExtendScalarsCompIso :
     f₁.finiteProjectiveModulesExtendScalars ⋙ g₁.finiteProjectiveModulesExtendScalars ≅
       f₂.finiteProjectiveModulesExtendScalars ⋙ g₂.finiteProjectiveModulesExtendScalars :=
-  ((finiteProjectiveModules D).fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ g₁.finiteProjectiveModulesExtendScalarsCompιIso ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight f₁.finiteProjectiveModulesExtendScalarsCompιIso _ ≪≫
-      Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ ((BalancedExtension.functorComp.{u, u} f₁ g₁).symm ≪≫
-        BalancedExtension.functorCongr h ≪≫ BalancedExtension.functorComp f₂ g₂) ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight f₂.finiteProjectiveModulesExtendScalarsCompιIso.symm _ ≪≫
-      Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ g₂.finiteProjectiveModulesExtendScalarsCompιIso.symm ≪≫
-      (Functor.associator _ _ _).symm)
+  (finiteProjectiveModulesExtendScalarsOfCompIso f₁ g₁ _ h).symm ≪≫
+    finiteProjectiveModulesExtendScalarsOfCompIso f₂ g₂ _ rfl
+
+/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` on an arbitrary
+element of `D ⊗_B (B ⊗_A P)`: it is `TauCeti.BalancedExtension.cancelBaseChange` along `f₁, g₁`,
+followed by the transport `TauCeti.BalancedExtension.congrRingHom h` and by the inverse of
+`cancelBaseChange` along `f₂, g₂`. -/
+theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply
+    (P : (finiteProjectiveModules A).FullSubcategory)
+    (x : BalancedExtension g₁ (BalancedExtension f₁ P.obj)) :
+    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom x =
+      (BalancedExtension.cancelBaseChange f₂ g₂).symm
+        (BalancedExtension.congrRingHom h (BalancedExtension.cancelBaseChange f₁ g₁ x)) := by
+  -- By definition the composite isomorphism applies its two factors in turn.
+  change ((finiteProjectiveModulesExtendScalarsOfCompIso f₂ g₂ _ rfl).hom.app P).hom.hom
+    (((finiteProjectiveModulesExtendScalarsOfCompIso f₁ g₁ _ h).inv.app P).hom.hom x) = _
+  rw [finiteProjectiveModulesExtendScalarsOfCompIso_hom_app_hom_hom,
+    finiteProjectiveModulesExtendScalarsOfCompIso_inv_app_hom_hom,
+    BalancedExtension.congrRingHom_refl, LinearEquiv.trans_refl]
+  -- The composite equivalence applies `cancelBaseChange` and then `congrRingHom`.
+  rfl
 
 /-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` is, on underlying
 modules, `D ⊗_B (B ⊗_A P) ≃ D ⊗_A P ≃ D ⊗_C (C ⊗_A P)`, the composite of the inverse of
@@ -243,27 +309,18 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom
           (BalancedExtension.functorCongr h).hom.app P.obj ≫
             (BalancedExtension.functorComp f₂ g₂).hom.app P.obj ≫
               eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₂ g₂ P).symm := by
-  simp [finiteProjectiveModulesExtendScalarsCompIso,
-    Functor.FullyFaithful.whiskeringRight_preimage_app, eqToHom_map]
-
-/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` on an arbitrary
-element of `D ⊗_B (B ⊗_A P)`: it is `TauCeti.BalancedExtension.cancelBaseChange` along `f₁, g₁`,
-followed by the transport `TauCeti.BalancedExtension.congrRingHom h` and by the inverse of
-`cancelBaseChange` along `f₂, g₂`. -/
-theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply
-    (P : (finiteProjectiveModules A).FullSubcategory)
-    (x : BalancedExtension g₁ (BalancedExtension f₁ P.obj)) :
-    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom x =
+  refine ModuleCat.hom_ext (LinearMap.ext
+    fun (x : BalancedExtension g₁ (BalancedExtension f₁ P.obj)) ↦ ?_)
+  have h' : (BalancedExtension.functorComp f₂ g₂).hom.app P.obj
+        ((BalancedExtension.functorCongr h).hom.app P.obj
+          ((BalancedExtension.functorComp f₁ g₁).inv.app P.obj x)) =
       (BalancedExtension.cancelBaseChange f₂ g₂).symm
         (BalancedExtension.congrRingHom h (BalancedExtension.cancelBaseChange f₁ g₁ x)) := by
-  -- The `eqToHom`s of `finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom` act as identities.
-  calc _ = (BalancedExtension.functorComp f₂ g₂).hom.app P.obj
-        ((BalancedExtension.functorCongr h).hom.app P.obj
-          ((BalancedExtension.functorComp f₁ g₁).inv.app P.obj x)) :=
-      congr($(finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom f₁ g₁ f₂ g₂ h P) x)
-    _ = _ := by
-      rw [BalancedExtension.functorComp_inv_app_apply, BalancedExtension.functorCongr_hom_app_apply,
-        BalancedExtension.functorComp_hom_app_apply]
+    rw [BalancedExtension.functorComp_inv_app_apply, BalancedExtension.functorCongr_hom_app_apply,
+      BalancedExtension.functorComp_hom_app_apply]
+  -- By definition composites apply their factors in turn, and the `eqToHom`s are identities.
+  exact (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply f₁ g₁ f₂ g₂ h P x).trans
+    h'.symm
 
 /-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` sends
 `t ⊗ (s ⊗ p)` to `(t * g₁ s) ⊗ (1 ⊗ p)`; in particular it sends `1 ⊗ (1 ⊗ p)` to `1 ⊗ (1 ⊗ p)`. -/
@@ -492,6 +549,52 @@ theorem finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
   (rfl)
 
 end RestrictScalars
+
+section Algebra
+
+variable {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
+  (hfin : letI := (algebraMap R S).toModule; Module.Finite R S)
+  (hproj : letI := (algebraMap R S).toModule; Module.Projective R S)
+  (M : (finiteProjectiveModules S).FullSubcategory) [Module R M.obj] [IsScalarTower R S M.obj]
+
+/-- For a finitely generated projective `S`-module `M` whose `R`-module structure factors through
+`algebraMap R S`, restricting the scalars of `M` along `algebraMap R S` gives back `M` as an
+`R`-module. This is `ModuleCat.restrictScalarsAlgebraMapIso` on finitely generated projective
+modules. -/
+noncomputable def finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv :
+    (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj ≃ₗ[R] M.obj :=
+  (((algebraMap R S).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app M ≪≫
+    ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) M.obj).toLinearEquiv
+
+/-- `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity on elements, up
+to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
+@[simp]
+theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_apply
+    (m : (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj) :
+    finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M m =
+      (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).hom
+        m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.app_hom,
+    finiteProjectiveModulesRestrictScalarsCompιIso_hom_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M.obj _
+
+/-- The inverse of `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity
+on elements, up to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
+@[simp]
+theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_symm_apply (m : M.obj) :
+    (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).symm m =
+      (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj
+        hfin hproj M).symm).hom m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_symm, Iso.trans_symm, Iso.toLinearEquiv_apply,
+    Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
+    finiteProjectiveModulesRestrictScalarsCompιIso_inv_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact congrArg _ (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := S) M.obj m)
+
+end Algebra
 
 end RingHom
 

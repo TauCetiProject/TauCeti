@@ -38,12 +38,16 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
 * `TauCeti.eq_of_forall_mul_eq_mul_of_lintegral_eq`: two proportional `ℝ≥0`-valued functions
   with the same nonzero finite Lebesgue integral are equal.
+* `MeasureTheory.lintegral_le_lintegral_of_forall_measure_le`: if `μ s ≤ ν s` for every set `s` of
+  a sub-σ-algebra `m`, then `∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν` for every `m`-measurable `f : α → ℝ≥0∞`.
 * `MeasureTheory.exists_measurable_le_lintegral_rpow_eq`: every `f : α → ℝ≥0∞` has a measurable
   minorant `g ≤ f` with `∫⁻ g ^ p = ∫⁻ f ^ p`, for `p ≥ 0`.
 * `TauCeti.lintegral_div_const_rpow`: dividing by a constant `t ≠ 0` scales the integral of a
   `p`-th power, `p ≥ 0`, by `t⁻ᵖ`: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ`.
 * `TauCeti.measure_ne_top_of_setLIntegral_ne_top`: if `f` is bounded below by a nonzero constant
   outside a set of finite measure, then finite lower integral on `s` forces `μ s ≠ ∞`.
+* `MeasureTheory.ae_lt_top_of_ae_le`: a function with an almost everywhere measurable upper bound of
+  finite integral is finite almost everywhere.
 * `TauCeti.measure_singleton_eq_zero_of_setLIntegral_ne_top`: a finite lower integral on `s` gives
   no mass to a point of `s` where `f` is infinite.
 * `TauCeti.setLIntegral_le_add_mul_measure_sdiff`: if `f ≤ c` almost everywhere on `s \ t`, then
@@ -131,6 +135,17 @@ theorem eq_of_forall_mul_eq_mul_of_lintegral_eq {f g : α → ℝ≥0} {y : α}
   funext x
   rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
 
+/-- If `μ s ≤ ν s` for every set `s` of a sub-σ-algebra `m`, then the integral against `μ` of an
+`m`-measurable function with values in `[0, ∞]` is at most its integral against `ν`. -/
+theorem _root_.MeasureTheory.lintegral_le_lintegral_of_forall_measure_le {α : Type*}
+    {m m0 : MeasurableSpace α} (hm : m ≤ m0) {μ ν : Measure α}
+    (hμν : ∀ s, MeasurableSet[m] s → μ s ≤ ν s) {f : α → ℝ≥0∞} (hf : Measurable[m] f) :
+    ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
+  rw [← lintegral_trim hm hf, ← lintegral_trim hm hf]
+  refine lintegral_mono' (Measure.le_iff.2 fun s hs ↦ ?_) le_rfl
+  rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs]
+  exact hμν s hs
+
 /-- Dividing by a constant: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ` for `t ≠ 0` and `p ≥ 0`. -/
 theorem lintegral_div_const_rpow (h : α → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ} (hp : 0 ≤ p) :
     ∫⁻ x, (h x / t) ^ p ∂μ = (t ^ p)⁻¹ * ∫⁻ x, h x ^ p ∂μ := by
@@ -184,6 +199,13 @@ theorem measure_singleton_eq_zero_of_setLIntegral_ne_top [MeasurableSingletonCla
   calc ∞ = f x * μ {x} := by rw [hfx, ENNReal.top_mul hμx]
     _ = ∫⁻ y in {x}, f y ∂μ := (lintegral_singleton _ _).symm
     _ ≤ ∫⁻ y in s, f y ∂μ := lintegral_mono_set (singleton_subset_iff.2 hx)
+
+/-- A function which is almost everywhere at most an almost everywhere measurable function of finite
+integral is finite almost everywhere. The function itself need not be measurable, so finiteness of
+its own lower integral would not be enough. -/
+theorem _root_.MeasureTheory.ae_lt_top_of_ae_le {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ)
+    (hfg : f ≤ᵐ[μ] g) (hg_top : ∫⁻ x, g x ∂μ ≠ ∞) : ∀ᵐ x ∂μ, f x < ∞ := by
+  filter_upwards [hfg, ae_lt_top' hg hg_top] with x hx hx' using hx.trans_lt hx'
 
 /-- Bounding `∫⁻ x in s, f x ∂μ` by `∫⁻ x in t, f x ∂μ` plus an upper bound on `s \ t`: if `f ≤ c`
 almost everywhere on `s \ t`, then `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
@@ -305,5 +327,23 @@ theorem antitoneOn_setLIntegral_Ioo_div {μ : Measure ℝ} {f g : ℝ → ℝ≥
     lintegral_union measurableSet_Ico hdisj, mul_add]
   exact add_le_add ((ENNReal.div_mul_cancel (hG0 s hs) (hG_top s hs) :
     q * (∫⁻ x in Ioo a s, g x ∂μ) = ∫⁻ x in Ioo a s, f x ∂μ).symm.le) htail
+
+/-- If the density ratio decreases on each ray, integrating the radial integrals over the
+parameter space preserves the comparison with a common radial weight. -/
+theorem antitoneOn_lintegral_setLIntegral_Ioo_div {ν : Measure ℝ} {f : α → ℝ → ℝ≥0∞}
+    {g : ℝ → ℝ≥0∞} {a R : ℝ} (hg : Measurable g) (hg₀ : ∀ x ∈ Ioo a R, g x ≠ 0)
+    (hg_top : ∀ x ∈ Ioo a R, g x ≠ ⊤)
+    (hm : ∀ u, AntitoneOn (fun x ↦ f u x / g x) (Ioo a R))
+    (hG₀ : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂ν) ≠ 0)
+    (hG_top : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂ν) ≠ ⊤) :
+    AntitoneOn (fun r ↦ (∫⁻ u, (∫⁻ x in Ioo a r, f u x ∂ν) ∂μ) /
+      (∫⁻ x in Ioo a r, g x ∂ν)) (Ioc a R) := by
+  intro s hs t ht hst
+  simp only [ENNReal.div_eq_inv_mul]
+  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hG₀ t ht)),
+    ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hG₀ s hs))]
+  refine lintegral_mono fun u ↦ ?_
+  simpa only [ENNReal.div_eq_inv_mul] using
+    antitoneOn_setLIntegral_Ioo_div hg hg₀ hg_top (hm u) hG₀ hG_top hs ht hst
 
 end TauCeti

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Flip
+public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 
 /-!
 # Flipping a dual pair
@@ -43,12 +44,18 @@ ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and 
 
 * `TauCeti.WeilData.pairFlip_realEquiv_apply`, `TauCeti.WeilData.pairFlip_finEquiv_apply`: the
   real and finite parts of the flip.
+* `TauCeti.WeilData.moment_pairFlip_realMap`,
+  `TauCeti.Fock.HasFiniteMoments.pairFlip_realMap`: the real part of the flip keeps every moment of
+  a Fock vector, and so finite moments.
 * `TauCeti.WeilData.pairFlip_finEquiv_smul`: the finite part is conjugate-linear over the finite
   adeles.
+* `TauCeti.WeilData.star_pairFlip_finEquiv_dotProduct`: `(c y*)* (c x*) = -x* y`.
+* `TauCeti.WeilData.semichar_pairFlip_finEquiv`: `semi(c z*) = semi(z)⁻¹`.
 * `TauCeti.WeilData.star_pairFlipScalar_mul_self`: `conj κ · κ = -1`.
 * `TauCeti.WeilData.pairFlip_equiv_adelicUncurry`: on adelic matrices the flip is
   `Y ↦ (ε_{s′} Y_∞* ε_s, (c α / conj α) Y_f*)`.
 * `TauCeti.WeilData.pairFlip_equiv_onHom_smul`: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹`.
+* `TauCeti.WeilData.pairFlip_realMap_polyVector`: the flip on polynomial vectors.
 * `TauCeti.WeilData.pairWeilRep_pairFlip`:
   `ω_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(h, g⁻) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -156,6 +163,32 @@ theorem pairFlip_realEquiv_apply (y : InfinitePlace E × n × n' → ℂ) :
     (W.pairFlip hc s s').realEquiv y = Fock.pairFlipCoords s' s (InfinitePlace E) y :=
   (rfl)
 
+/-- The real part of the flip keeps every moment, since the adjoint of the real coordinates keeps
+the sup norm and the measure. -/
+@[simp]
+theorem moment_pairFlip_realMap (N : ℕ)
+    (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
+    Fock.moment N ((W.pairFlip hc s s').realMap y) = Fock.moment N y := by
+  have h_mp := ReproducingModel.measurePreserving_of_vacuum
+    (β := Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (β' := Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (pairSigns (-s) s')))
+    (Fock.measure (InfinitePlace E × n' × n)) (Fock.measure (InfinitePlace E × n × n'))
+    (W.pairFlip hc s s').gaussian_realEquiv
+  have h_norm (x : InfinitePlace E × n × n' → ℂ) : ‖x‖ = ‖(W.pairFlip hc s s').realEquiv x‖ := by
+    rw [pairFlip_realEquiv_apply, Fock.norm_pairFlipCoords]
+  simp only [Fock.moment_eq_lintegral_ofReal, CoordChange.realMap_apply, RingHom.id_apply, h_norm]
+  exact h_mp.lintegral_comp_emb (W.pairFlip hc s s').realEquiv.toHomeomorph.measurableEmbedding
+    fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ N * ‖y x‖)
+
+/-- The real part of the flip keeps finite moments. -/
+theorem _root_.TauCeti.Fock.HasFiniteMoments.pairFlip_realMap
+    {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hy : Fock.HasFiniteMoments y) :
+    Fock.HasFiniteMoments ((W.pairFlip hc s s').realMap y) :=
+  Fock.hasFiniteMoments_iff.2 fun N ↦ by
+    rw [moment_pairFlip_realMap]
+    exact hy.moment_ne_top N
+
 /-- The finite part of the flip is `z ↦ c · z*`. -/
 @[simp]
 theorem pairFlip_finEquiv_apply (z : n × n' → 𝔸ᶠ[E]) (p : n' × n) :
@@ -168,6 +201,19 @@ theorem pairFlip_finEquiv_smul (a : 𝔸ᶠ[E]) (z : n × n' → 𝔸ᶠ[E]) :
   funext p
   rw [Pi.smul_apply, pairFlip_finEquiv_apply, pairFlip_finEquiv_apply, Pi.smul_apply,
     smul_eq_mul, smul_eq_mul, star_mul', mul_left_comm]
+
+/-- The finite part of the flip negates the hermitian dot product:
+`(c y*)* (c x*) = -x* y`. -/
+theorem star_pairFlip_finEquiv_dotProduct (x y : n × n' → 𝔸ᶠ[E]) :
+    star ((W.pairFlip hc s s').finEquiv y) ⬝ᵥ (W.pairFlip hc s s').finEquiv x = -(star x ⬝ᵥ y) :=
+  star_flipFinEquiv_dotProduct hc x y
+
+/-- The finite part of the flip inverts the semicharacter: `semi(c z*) = semi(z)⁻¹`. -/
+@[simp]
+theorem semichar_pairFlip_finEquiv (z : n × n' → 𝔸ᶠ[E]) :
+    W.semichar ((W.pairFlip hc s s').finEquiv z) = (W.semichar z)⁻¹ := by
+  rw [semichar_apply, semichar_apply, ← dotProduct, ← dotProduct, ← Pi.star_def, ← Pi.star_def,
+    star_pairFlip_finEquiv_dotProduct, mul_neg, AddChar.map_neg_eq_inv]
 
 /-- On the adelic vector of an adelic `n × n′` matrix `Y`, the flip is
 `Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)`, with `κ = α c conj α⁻¹`. -/
@@ -236,6 +282,15 @@ theorem pairFlip_equiv_onHom_smul (g : adelicUnitaryGroup E s) (h : adelicUnitar
       (star_eq_conjTranspose _).symm.trans
         (coe_inv_eq_star_of_mem_unitarySubgroup g.property.2).symm]
     simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+
+/-- The real part of the flip carries the polynomial vector of `P` to that of its signed transpose
+`X_{τ,i,j} ↦ s′_i s_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
+theorem pairFlip_realMap_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
+    (W.pairFlip hc s s').realMap (Fock.polyVector _ P) =
+      Fock.polyVector _ (Fock.pairFlipPoly s' s (InfinitePlace E) ℂ P) := by
+  rw [← Fock.pairFlip_polyVector]
+  refine ReproducingModel.ext fun y ↦ ?_
+  rw [CoordChange.realMap_apply, pairFlip_realEquiv_apply, Fock.pairFlip_apply, RingHom.id_apply]
 
 end WeilData
 

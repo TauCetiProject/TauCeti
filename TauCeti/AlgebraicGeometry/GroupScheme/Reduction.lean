@@ -9,8 +9,7 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.AlgebraicGeometry.ValuativeCriterion
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
 # Reduction of monoid-scheme points over a valuation ring
@@ -71,12 +70,17 @@ theorem restrictIntegralPointsHom_injective [IsSeparated G.hom]
     (hRK : Function.Injective (algebraMap R B)) :
     Function.Injective (restrictIntegralPointsHom G B) := by
   intro P Q h
-  let i := Spec.map (CommRingCat.ofHom (algebraMap R B))
-  have : IsSchemeTheoreticallyDominant i :=
-    (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr hRK
-  apply Over.OverMorphism.ext
-  refine TauCeti.ext_of_isSchemeTheoreticallyDominant i G.hom (P.w.trans Q.w.symm) ?_
-  simpa only [restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h
+  -- a section is a point over the `R`-algebra `R`, whose structure morphism is the identity
+  have hw (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
+      P.left ≫ G.hom = Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    exact Over.w P
+  have hPQ := G.specOverMap_comp_injective hRK (a₁ := Over.homMk P.left (hw P))
+    (a₂ := Over.homMk Q.left (hw Q)) <| Over.OverMorphism.ext <| by
+      simpa only [Over.comp_left, TauCeti.AlgebraicGeometry.specOverMap_left,
+        AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom, Over.homMk_left,
+        restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h
+  exact Over.OverMorphism.ext (by simpa only [Over.homMk_left] using congrArg Over.Hom.left hPQ)
 
 end Restriction
 
@@ -115,12 +119,8 @@ extends to an integral point. -/
 theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
     Function.Surjective (restrictIntegralPointsHom G K) := by
   intro P
-  let S : ValuativeCommSq G.hom := ⟨R, K, P.left, 𝟙 _, ⟨by simp⟩⟩
-  have h : UniversallyClosed G.hom := inferInstance
-  rw [UniversallyClosed.eq_valuativeCriterion] at h
-  obtain ⟨⟨l⟩⟩ := h.1 S
-  exact ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right),
-    Over.OverMorphism.ext l.fac_left⟩
+  obtain ⟨Q, hQ⟩ := UniversallyClosed.exists_specMap_comp_left_eq G P.left (by simp)
+  exact ⟨Q, Over.OverMorphism.ext (by rw [restrictIntegralPointsHom_apply_left, hQ])⟩
 
 variable [UniversallyClosed G.hom] [IsSeparated G.hom]
 

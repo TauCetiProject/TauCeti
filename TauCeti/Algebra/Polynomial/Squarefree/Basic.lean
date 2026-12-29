@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Squarefree.Basic
+public import Mathlib.FieldTheory.Separable
 
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.FieldTheory.Separable
+import Mathlib.FieldTheory.KummerPolynomial
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Squarefree
 
 /-! # Simple roots of squarefree polynomials
@@ -23,6 +25,11 @@ the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`.
 
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
+
+If the characteristic is zero or exceeds the degree of a polynomial, it is separable
+whenever it is irreducible or squarefree. The irreducible case is adapted from B. Braams,
+`lean-POLY` (<https://github.com/bjbraams/lean-POLY>), `POLY/Squarefree/Decomposition.lean`,
+`POLY.Polynomial.separable_of_irreducible_of_dvd`.
 -/
 
 public section
@@ -55,6 +62,31 @@ theorem ne_C_mul_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R] {f : R[X]}
 
 end Squarefree
 
+section
+
+variable {F : Type*} [Field F] {p : F[X]}
+
+/-- An irreducible polynomial is separable in characteristic zero or above its degree. -/
+theorem Irreducible.separable_of_natDegree_lt_ringChar (hp : Irreducible p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable :=
+  hp.separable_of_natCast_natDegree_ne_zero <| TauCeti.natCast_ne_zero_of_le_of_ringChar hchar
+    hp.natDegree_pos.ne' le_rfl
+
+/-- A squarefree polynomial is separable in characteristic zero or above its degree. -/
+theorem Squarefree.separable_of_natDegree_lt_ringChar (hp : Squarefree p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable := by
+  induction p using WfDvdMonoid.induction_on_irreducible with
+  | zero => exact (hp.ne_zero rfl).elim
+  | unit u hu => exact separable_one.of_dvd hu.dvd
+  | mul r q _ hq ih =>
+    have bound {s : F[X]} (hs : s ∣ q * r) :=
+      hchar.imp_right (lt_of_le_of_lt (natDegree_le_of_dvd hs hp.ne_zero))
+    obtain ⟨hqr, _, hr⟩ := squarefree_mul_iff.mp hp
+    exact (hq.separable_of_natDegree_lt_ringChar (bound (dvd_mul_right q r))).mul
+      (ih hr (bound (dvd_mul_left r q))) hqr.isCoprime
+
+end
+
 namespace TauCeti.Polynomial
 
 /-- `-(X ^ 2 + 1)` is squarefree over a field in which `2 ≠ 0`: `X ^ 2 + 1 = X ^ 2 - C (-1)` is
@@ -67,3 +99,23 @@ theorem squarefree_neg_X_sq_add_one {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) :
     (neg_ne_zero.mpr one_ne_zero)).squarefree.neg
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+/-- If `a` is nonzero and not a `p`-th power for a prime `p`, then `1 - a X ^ p` is squarefree. -/
+theorem squarefree_one_sub_C_mul_X_pow_of_prime {k : Type*} [Field k] {p : ℕ}
+    (hp : p.Prime) {a : k} (ha : ∀ b : k, b ^ p ≠ a) :
+    Squarefree (1 - C a * X ^ p : k[X]) := by
+  have ha0 : a ≠ 0 := fun h0 ↦ ha 0 (by rw [h0, zero_pow hp.ne_zero])
+  -- `1 - a X ^ p` is associated to `X ^ p - a⁻¹`, which is irreducible.
+  have hirr : Irreducible (X ^ p - C a⁻¹ : k[X]) := by
+    refine irreducible_X_pow_sub_C_of_prime hp fun b hb ↦ ha b⁻¹ ?_
+    rw [inv_pow, hb, inv_inv]
+  have hu : IsUnit (C (-a)) := isUnit_C.mpr (IsUnit.mk0 _ (neg_ne_zero.mpr ha0))
+  have he : (1 - C a * X ^ p : k[X]) = C (-a) * (X ^ p - C a⁻¹) := by
+    rw [mul_sub, ← C_mul, neg_mul, mul_inv_cancel₀ ha0, C_neg, C_neg, C_1]
+    ring
+  rw [he]
+  exact ((irreducible_isUnit_mul hu).mpr hirr).squarefree
+
+end Polynomial

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Kernel.IonescuTulcea.Maps
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 
 /-!
 # Trajectory measures with s-finite initial laws, and their uniqueness
@@ -21,11 +23,18 @@ a probability initial law.
 
 Conversely, `ProbabilityTheory.Kernel.eq_trajMeasure` shows that these identities characterize the
 trajectory measure: a measure with initial law `μ₀` whose prefix laws follow the kernels `κ` is
-`trajMeasure μ₀ κ`, for a σ-finite initial law. Since a composition-product sees a kernel only
-almost everywhere, the trajectory measure is unchanged when each kernel is modified on a null set
-of prefixes (`ProbabilityTheory.Kernel.trajMeasure_congr`), for any initial law: this follows by
-uniqueness from almost every starting point. The splitting of a prefix through time `n + 1`
-into its prefix through time `n` and its last coordinate is `MeasurableEquiv.IicProdSucc`.
+`trajMeasure μ₀ κ`, for a σ-finite initial law. In particular, kernels that are point masses
+along one trajectory give the point mass there
+(`ProbabilityTheory.Kernel.trajMeasure_dirac_of_apply_eq_dirac`). Since a composition-product
+sees a kernel only almost everywhere, the trajectory measure is unchanged when each kernel is
+modified on a null set of prefixes (`ProbabilityTheory.Kernel.trajMeasure_congr`), for any
+initial law: this follows by uniqueness from almost every starting point. The splitting of a
+prefix through time `n + 1` into its prefix through time `n` and its last coordinate is
+`MeasurableEquiv.IicProdSucc`.
+
+When every transition kernel is constant, so that each coordinate is drawn without looking at the
+past, the trajectory measure is the product of the initial law and the constant values
+(`ProbabilityTheory.Kernel.trajMeasure_const`), Mathlib's `MeasureTheory.Measure.infinitePi`.
 -/
 
 public section
@@ -114,21 +123,24 @@ theorem eq_trajMeasure [SigmaFinite μ₀] {P : Measure ((n : ℕ) → X n)}
   have := hfin P h₀
   have := hfin _ (trajMeasure_map_eval_zero (κ := κ))
   -- Restricted measures on trajectories are determined by the laws of their prefixes.
-  have hproj : IsProjectiveMeasureFamily
-      fun I : Finset ℕ ↦ ((trajMeasure μ₀ κ).restrict (E k)).map I.restrict :=
-    fun I J hJI ↦ by
-      rw [Measure.map_map (measurable_restrict₂ hJI) (measurable_restrict _),
-        restrict₂_comp_restrict]
-  refine IsProjectiveLimit.unique ((isProjectiveLimit_nat_iff hproj _).2 fun n ↦ ?_) fun _ ↦ rfl
+  refine TauCeti.Measure.ext_of_map_frestrictLe fun n ↦ ?_
   -- The set `E k` is an event of the prefix through time `n`.
   let S : Set ((i : Iic n) → X i) :=
     (fun y ↦ y ⟨0, mem_Iic.2 (Nat.zero_le n)⟩) ⁻¹' spanningSets μ₀ k
   have hs : MeasurableSet S := measurable_pi_apply _ (measurableSet_spanningSets μ₀ k)
   have hE : E k = frestrictLe n ⁻¹' S := rfl
-  -- `isProjectiveLimit_nat_iff` states the right side with `(Iic n).restrict`, which is
-  -- `frestrictLe n` by definition.
-  rw [← frestrictLe, hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
+  rw [hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
     ← Measure.restrict_map (measurable_frestrictLe n) hs, hprefix n]
+
+/-- If each transition kernel sends the prefix of `x` through time `n` to the point mass at
+`x (n + 1)`, then the trajectory measure started from the point mass at `x 0` is the point mass at
+`x`. -/
+theorem trajMeasure_dirac_of_apply_eq_dirac {x : (n : ℕ) → X n}
+    (h : ∀ n, κ n (frestrictLe n x) = Measure.dirac (x (n + 1))) :
+    trajMeasure (Measure.dirac (x 0)) κ = Measure.dirac x := by
+  refine (eq_trajMeasure (Measure.map_dirac' (measurable_pi_apply 0) _) fun n ↦ ?_).symm
+  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (measurable_frestrictLe n),
+    Measure.dirac_compProd, h, Measure.map_dirac' measurable_prodMk_left]
 
 /-- The trajectory measure is unchanged when each transition kernel is modified on a null set of
 prefixes of the trajectory measure. -/
@@ -161,5 +173,19 @@ theorem trajMeasure_congr
     rw [← Measure.compProd_congr hn,
       map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure_of_sFinite]
   exact Measure.comp_congr htraj
+
+/-- **Constant kernels give the product measure.** The trajectory measure of the initial law
+`μ 0` and of the transition kernels constant equal to `μ (n + 1)` is the product measure
+`Measure.infinitePi μ`: when no coordinate depends on the past, the coordinates are independent
+with laws `μ n`. -/
+theorem trajMeasure_const (μ : (n : ℕ) → Measure (X n)) [∀ n, IsProbabilityMeasure (μ n)] :
+    trajMeasure (μ 0) (fun n ↦ const _ (μ (n + 1))) = Measure.infinitePi μ := by
+  -- Mathlib builds the product over `ℕ` as the same trajectory measure, `infinitePiNat`, from
+  -- the product law on the prefixes through time `0`.
+  have h₀ : (μ 0).map (MeasurableEquiv.piUnique fun i : Iic 0 ↦ X i).symm =
+      Measure.pi fun i : Iic 0 ↦ μ i :=
+    ((measurePreserving_piUnique fun i : Iic 0 ↦ μ i).symm _).map_eq
+  rw [trajMeasure, h₀, ← Measure.infinitePiNat]
+  exact (Measure.isProjectiveLimit_infinitePiNat μ).unique (Measure.isProjectiveLimit_infinitePi μ)
 
 end ProbabilityTheory.Kernel

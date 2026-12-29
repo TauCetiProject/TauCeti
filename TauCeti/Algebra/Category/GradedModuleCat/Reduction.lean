@@ -64,6 +64,17 @@ theorem positiveReduction_mk (f : M ⟶ N) (x : M) :
     positiveReduction f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f.hom x) :=
   Submodule.mapQ_apply _ _ _ x
 
+/-- A graded map reduces to zero exactly when its image lies in the action of positive scalars. -/
+theorem positiveReduction_eq_zero_iff (f : M ⟶ N) :
+    positiveReduction f = 0 ↔ ∀ x : M,
+      f.hom x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) := by
+  constructor
+  · intro h x
+    rw [← Submodule.Quotient.mk_eq_zero, ← positiveReduction_mk, h, LinearMap.zero_apply]
+  · intro h
+    ext x
+    simp [h]
+
 /-- Reduction preserves identity morphisms. -/
 @[simp]
 theorem positiveReduction_id (M : GradedModuleCat.{v} 𝒜) :

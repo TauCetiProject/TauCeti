@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.Cyclic
-import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Index.Comap
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole
 import TauCeti.RepresentationTheory.SU2.InvariantAxis
 
@@ -24,7 +25,7 @@ in `SU(2)` to the concrete cyclic model `TauCeti.SU2.cyclicSubgroup n` of its or
 
 The argument passes through the rotation group. The image `p(H)` of `H` under the double cover
 `p : SU(2) → SO(3)` is a finite group of rotations of odd order, and such a group fixes each
-of its poles (`TauCeti.Matrix.SpecialOrthogonalGroup.stabilizer_eq_top_of_odd_card`), so all of
+of its poles (`TauCeti.stabilizer_eq_top_of_odd_natCard`), so all of
 `p(H)` fixes one axis. A finite subgroup of `SU(2)` whose rotations fix an axis is conjugate to
 the cyclic model of its order
 (`Subgroup.exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self`).
@@ -36,6 +37,8 @@ order three, `p⁻¹(p(H))` is cyclic of order six.
 
 * `Subgroup.even_natCard_iff_SU2_center_le`: a finite subgroup of `SU(2)` has even order exactly
   when it contains `-1`.
+* `Subgroup.comap_map_toSO3_of_even_natCard`, `Subgroup.natCard_eq_two_mul_natCard_map_toSO3`:
+  an even-order subgroup is the full preimage of its rotation group and has twice its order.
 * `Subgroup.exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard`: a subgroup of `SU(2)` of odd
   order is conjugate in `SU(2)` to the cyclic model of its order.
 * `Subgroup.isCyclic_of_SU2_of_odd_natCard`: in particular it is cyclic.
@@ -87,6 +90,23 @@ theorem even_natCard_iff_SU2_center_le (H : Subgroup SU2) [Finite H] :
     have hdvd := H.orderOf_dvd_natCard (h hneg)
     rwa [orderOf_torusHom_neg_one] at hdvd
 
+/-- An even-order subgroup of `SU(2)` is the full inverse image of its rotation group. -/
+theorem comap_map_toSO3_of_even_natCard (H : Subgroup SU2) [Finite H] (h : Even (Nat.card H)) :
+    (H.map toSO3).comap toSO3 = H :=
+  comap_map_eq_self (by rw [ker_toSO3]; exact (H.even_natCard_iff_SU2_center_le).mp h)
+
+/-- The double cover halves the order of an even-order subgroup of `SU(2)`. -/
+theorem natCard_eq_two_mul_natCard_map_toSO3 (H : Subgroup SU2) (h : Even (Nat.card H)) :
+    Nat.card H = 2 * Nat.card (H.map toSO3) := by
+  have hc := (H.map toSO3).natCard_comap_of_le_range toSO3 (H.map_le_range toSO3)
+  rw [ker_toSO3, SU2.natCard_center] at hc
+  refine Eq.trans ?_ hc
+  rcases finite_or_infinite H with hH | hH
+  · rw [H.comap_map_toSO3_of_even_natCard h]
+  · have : Infinite ((H.map toSO3).comap toSO3) :=
+      Infinite.of_injective (inclusion (le_comap_map toSO3 H)) (inclusion_injective _)
+    simp only [Nat.card_eq_zero_of_infinite]
+
 /-- **Finite subgroups of `SU(2)` of odd order.** A finite subgroup `H` of `SU(2)` of odd order,
 equivalently one not containing `-1` (`Subgroup.even_natCard_iff_SU2_center_le`), is conjugate in
 `SU(2)` to the concrete cyclic model of its order: `u H u⁻¹ = cyclicSubgroup (Nat.card H)` for some
@@ -108,7 +128,8 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard (H : Subgroup SU2)
     obtain ⟨p⟩ := nonempty_poles_iff.mpr hK
     refine ⟨p, poles.coe_ne_zero p, fun h hh ↦ ?_⟩
     have hk : (⟨toSO3 h, H.mem_map_of_mem _ hh⟩ : K) ∈ stabilizer K p := by
-      rw [stabilizer_eq_top_of_odd_card hKodd p]
+      rw [TauCeti.stabilizer_eq_top_of_odd_natCard (fun _ ↦ card_fixedBy_poles)
+        poles.exists_ne_one_smul_eq hKodd p]
       exact mem_top _
     exact (poles.coe_smul_eq_mulVec _ p).symm.trans
       (congrArg Subtype.val (mem_stabilizer_iff.mp hk))

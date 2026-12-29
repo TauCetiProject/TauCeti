@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.AddConstMap.Basic
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
@@ -14,7 +15,6 @@ import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.AddConstMap
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -53,6 +53,10 @@ relation `τ_n ∘ d_0 = d_n` with the coface maps (`TauCeti.ParacyclicCategory.
   `TauCeti.ConnesCyclicObject.toSimplicial` restricting along `Δ ⥤ Λ` and
   `TauCeti.ConnesCyclicObject.whiskering` postcomposing with a functor. The operator presentation
   of cyclic objects by simplicial objects with operators `t_n` is `TauCeti.CyclicObject`.
+* `TauCeti.ConnesCyclicObject.ofParacyclic`: the cyclic object given by a functor `Λ_∞ᵒᵖ ⥤ C`
+  compatible with `TauCeti.ParacyclicCategory.homRel`; `TauCeti.ConnesCyclicObject.homMk` and
+  `TauCeti.ConnesCyclicObject.isoMk` construct morphisms and isomorphisms of cyclic objects by
+  checking naturality on the morphisms of `Λ_∞`.
 
 ## References
 
@@ -132,17 +136,11 @@ lemma id_apply (x : ℤ) : (𝟙 a : a ⟶ a) x = x := rfl
 lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
     (f ≫ g) x = g (f x) := rfl
 
-private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
-    ∃ r q : ℤ, 0 ≤ r ∧ r < (m : ℤ) + 1 ∧ x = r + q * ((m : ℤ) + 1) :=
-  have hc : (0 : ℤ) < (m : ℤ) + 1 := by positivity
-  ⟨_, _, Int.emod_nonneg x hc.ne', Int.emod_lt_of_pos x hc,
-    (Int.emod_add_ediv_mul x ((m : ℤ) + 1)).symm⟩
-
 /-- A morphism `[m] ⟶ [n]` is determined by its values at `0, …, m`. -/
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
-  ext x
-  obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul a.len x
-  rw [map_add_mul_len, map_add_mul_len, ← Int.toNat_of_nonneg h0, h _ (by omega)]
+  refine AddConstMapClass.eq_of_eqOn_Ico (a := (a.len : ℤ) + 1) (by omega) 0 fun x ⟨h₀, h₁⟩ ↦ ?_
+  lift x to ℕ using h₀
+  exact h x (by omega)
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
@@ -155,40 +153,14 @@ private lemma ofFinFun_of_lt (m n : ℕ) (g : Fin (m + 1) → ℤ) {r : ℤ} (h0
   rw [ofFinFun, AddConstMap.coe_replaceConsts]
   exact AddConstMap.extendFin_of_lt _ g h0 (by exact_mod_cast h1)
 
-/-- For `0 ≤ r ≤ m`, the element `r` of `Fin (m + 1)` has value `r`. -/
-private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : ℤ) + 1) :
-    ((Fin.ofNat (m + 1) r.toNat : ℕ) : ℤ) = r := by
-  rw [Fin.val_ofNat, Nat.mod_eq_of_lt (by omega)]
-  omega
-
 /-- The morphism `[m] ⟶ [n]` determined by a monotone map `g : Fin (m + 1) → ℤ` with
 `g m ≤ g 0 + (n + 1)`: it sends `r + q (m + 1)` to `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
 def ofFin (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) : mk m ⟶ mk n where
   toAddConstMap := ofFinFun m n g
   monotone := by
-    -- An `AddConstMap` is monotone once it is monotone on one period `[0, m + 1]`, where
-    -- `ofFinFun m n g` takes the values `g 0, …, g m` and then `g 0 + (n + 1)`.
-    refine (AddConstMapClass.monotone_iff_Icc (by positivity) 0).2
-      fun x ⟨hx0, hx1⟩ y ⟨hy0, hy1⟩ hxy ↦ ?_
-    simp only [zero_add] at hx1 hy1
-    have hval0 : ofFinFun m n g 0 = g 0 := by
-      rw [ofFinFun_of_lt _ _ _ le_rfl (by positivity)]
-      congr
-    rcases hy1.lt_or_eq with hy | rfl
-    · rw [ofFinFun_of_lt _ _ _ hx0 (by omega), ofFinFun_of_lt _ _ _ hy0 hy]
-      apply hg
-      have := val_ofNat_toNat hx0 (by omega : x < (m : ℤ) + 1)
-      have := val_ofNat_toNat hy0 hy
-      rw [Fin.le_def]
-      omega
-    · have hlast' := AddConstMapClass.map_add_const (ofFinFun m n g) 0
-      rw [zero_add, hval0] at hlast'
-      rw [hlast']
-      rcases hx1.lt_or_eq with hx | rfl
-      · rw [ofFinFun_of_lt _ _ _ hx0 hx]
-        exact (hg (Fin.le_last _)).trans hlast
-      · rw [hlast']
+    rw [ofFinFun, AddConstMap.coe_replaceConsts]
+    exact AddConstMap.monotone_extendFin hg fun i ↦ (hg i.le_last).trans hlast
 
 private lemma ofFin_apply_eq (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (x : ℤ) :
@@ -596,6 +568,13 @@ variable (C : Type*) [Category C]
 def toSimplicial : ConnesCyclicObject C ⥤ SimplicialObject C :=
   (Functor.whiskeringLeft _ _ C).obj CyclicCategory.fromSimplex.op
 
+/-- Colimits of cyclic objects are computed on the underlying simplicial objects. -/
+instance {J : Type*} [Category* J] [Limits.HasColimitsOfShape J C] :
+    Limits.PreservesColimitsOfShape J (toSimplicial C) :=
+  -- `toSimplicial` is precomposition with `Δᵒᵖ ⥤ Λᵒᵖ` by definition.
+  inferInstanceAs (Limits.PreservesColimitsOfShape _
+    ((Functor.whiskeringLeft _ _ C).obj CyclicCategory.fromSimplex.op))
+
 variable {C}
 
 @[simp]
@@ -609,6 +588,14 @@ functorially in the functor (identities and compositions are preserved on the no
 abbrev whiskering (D : Type*) [Category D] :
     (C ⥤ D) ⥤ ConnesCyclicObject C ⥤ ConnesCyclicObject D :=
   Functor.whiskeringRight _ _ _
+
+variable (C) in
+/-- Restriction along `Δ ⥤ Λ` is restriction along `Λ_∞ ⥤ Λ` followed by restriction along
+`Δ ⥤ Λ_∞`. -/
+lemma toSimplicial_eq : toSimplicial C =
+    (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.toCyclic.op ⋙
+      (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.fromSimplex.op :=
+  rfl
 
 /-- Restriction to simplicial objects commutes with postcomposition. -/
 lemma toSimplicial_comp_whiskering {D : Type*} [Category D] (F : C ⥤ D) :
@@ -633,6 +620,51 @@ lemma map_τ_pow_len_succ (X : ConnesCyclicObject C) (n : ℕ) :
   -- `End.of (𝟙 _)` is `1` by definition.
   rw [key, CyclicCategory.τ_pow_len_succ, End.one_asHom, op_id, X.map_id]
   rfl
+
+open ParacyclicCategory Opposite in
+/-- The cyclic object given by a paracyclic object `X : Λ_∞ᵒᵖ ⥤ C` on which two morphisms of `Λ_∞`
+with the same image in `Λ` act in the same way. -/
+@[expose, simps! obj]
+def ofParacyclic (X : ParacyclicCategoryᵒᵖ ⥤ C)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f g : a ⟶ b), homRel f g → X.map f.op = X.map g.op) :
+    ConnesCyclicObject C :=
+  (CategoryTheory.Quotient.lift homRel X.rightOp fun _ _ f g hfg ↦
+    congrArg Quiver.Hom.op (h f g hfg)).leftOp
+
+open ParacyclicCategory in
+/-- On the images in `Λ` of the morphisms of `Λ_∞`, `ofParacyclic X h` agrees with `X`. -/
+@[simp]
+lemma ofParacyclic_map_toCyclic_map (X : ParacyclicCategoryᵒᵖ ⥤ C)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f g : a ⟶ b), homRel f g → X.map f.op = X.map g.op)
+    {a b : ParacyclicCategory} (f : a ⟶ b) :
+    (ofParacyclic X h).map (toCyclic.map f).op = X.map f.op :=
+  rfl
+
+variable {X Y : ConnesCyclicObject C}
+
+open ParacyclicCategory Opposite in
+/-- A morphism of cyclic objects from its components. It suffices to check naturality on the images
+in `Λ` of the morphisms of `Λ_∞`. -/
+-- The body is exposed because `simps` proves its lemmas by `rfl`.
+@[expose, simps]
+def homMk (α : ∀ a, X.obj a ⟶ Y.obj a)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ α _ =
+      α (op (toCyclic.obj b)) ≫ Y.map (toCyclic.map f).op) : X ⟶ Y where
+  app := α
+  naturality a b f := by
+    obtain ⟨f, rfl⟩ : ∃ g, f = Quiver.Hom.op g := ⟨f.unop, rfl⟩
+    induction f using CategoryTheory.Quotient.induction with
+    | h f => exact h f
+
+open ParacyclicCategory Opposite in
+/-- An isomorphism of cyclic objects from its components. It suffices to check naturality on the
+images in `Λ` of the morphisms of `Λ_∞`. -/
+-- The body is exposed because `simps` proves its lemmas by `rfl`.
+@[expose, simps!]
+def isoMk (e : ∀ a, X.obj a ≅ Y.obj a)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ (e _).hom =
+      (e (op (toCyclic.obj b))).hom ≫ Y.map (toCyclic.map f).op) : X ≅ Y :=
+  NatIso.ofComponents e fun f ↦ (homMk (fun a ↦ (e a).hom) h).naturality f
 
 end ConnesCyclicObject
 

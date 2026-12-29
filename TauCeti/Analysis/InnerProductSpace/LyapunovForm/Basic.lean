@@ -28,19 +28,28 @@ a Lyapunov form as the hyperbolic ones, those without eigenvalues on the imagina
 proves the easy half: an operator with a Lyapunov form has no purely imaginary eigenvalue
 (`ContinuousLinearMap.HasLyapunovForm.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul`). The converse
 is `ContinuousLinearMap.hasLyapunovForm_iff_forall_eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul`
-in `TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic`.
+in `TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic`. The easy half needs no inner
+product: it holds on a normed space for a symmetric bilinear form `B` with `B (A v) v > 0` for
+`v ≠ 0`, here `B v w = ⟪S v, w⟫`
+(`ContinuousLinearMap.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos`).
 
 ## Main declarations
 
 * `ContinuousLinearMap.HasLyapunovForm`: `A` has a Lyapunov form, unfolded by
   `ContinuousLinearMap.hasLyapunovForm_iff`.
+* `ContinuousLinearMap.innerSL_comp_apply_swap_and_forall_pos`: a Lyapunov form `S` of `A` gives
+  the symmetric bilinear form `B v w = ⟪S v, w⟫` with `B (A v) v > 0` for `v ≠ 0`.
 * `ContinuousLinearMap.isSymmetric_neg_and_forall_le_inner_neg_apply_neg_apply`: `-S` is a
   Lyapunov form of `-A` whenever `S` is one of `A`, with the same constant;
   `ContinuousLinearMap.HasLyapunovForm.neg` is the corresponding statement for `HasLyapunovForm`.
+* `ContinuousLinearMap.HasLyapunovForm.of_comp_eq`: having a Lyapunov form is invariant under
+  conjugation by a continuous linear equivalence.
 * `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric`: a symmetric operator bounded below has a
-  Lyapunov form; `ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric` applies this to a
-  limit of symmetric operators, and `ContinuousLinearMap.hasLyapunovForm_sub_smul_id_of_isSymmetric`
-  to its shifts `A - c • id` with `|c|` below the bound.
+  Lyapunov form; `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective` applies this to
+  an injective symmetric operator on a finite-dimensional space,
+  `ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric` to a limit of symmetric operators,
+  and `ContinuousLinearMap.hasLyapunovForm_sub_smul_id_of_isSymmetric` to the shifts `A - c • id` of
+  a symmetric operator with `|c|` below the bound.
 * `ContinuousLinearMap.hasLyapunovForm_comp_of_isSymmetric`: more generally `S = H` is a Lyapunov
   form of `K ∘ H` when `K` has a coercive quadratic form and `H` is symmetric and bounded below,
   with the inequality itself in `ContinuousLinearMap.mul_sq_mul_norm_sq_le_inner_apply_comp_apply`.
@@ -53,6 +62,9 @@ in `TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic`.
 * `ContinuousLinearMap.hasLyapunovForm_one_sub_smul_add_smul`: a symmetric Lyapunov form `S` of
   `A` is a Lyapunov form of every `(1 - t) A + t S` with `0 ≤ t ≤ 1`, which joins `A` to the
   bounded-below symmetric operator `S` through operators with Lyapunov forms.
+* `ContinuousLinearMap.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos`: an operator
+  `A` on a normed space with a symmetric bilinear form `B` such that `B (A v) v > 0` for `v ≠ 0` has
+  no purely imaginary eigenvalue.
 * `ContinuousLinearMap.HasLyapunovForm.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul`: `A` has no
   purely imaginary eigenvalue, and in particular is injective.
 * `ContinuousLinearMap.HasLyapunovForm.neg_adjoint`: in finite dimensions, `-A†` has a Lyapunov
@@ -75,6 +87,21 @@ open scoped InnerProductSpace Topology
 
 namespace ContinuousLinearMap
 
+/-- **An operator with a bilinear Lyapunov form has no purely imaginary eigenvalue.** If `B` is
+symmetric, `B (A v) v > 0` for `v ≠ 0`, and `A v = -θ • w` and `A w = θ • v`, so that
+`A (v + i w) = i θ (v + i w)` in the complexification, then `v = 0` and `w = 0`. -/
+theorem eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E →L[ℝ] E} {B : E →L[ℝ] E →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {θ : ℝ} {v w : E}
+    (hv : A v = -θ • w) (hw : A w = θ • v) : v = 0 ∧ w = 0 := by
+  have hsum : B (A v) v + B (A w) w = 0 := by simp [hv, hw, hB w v]
+  have hnonneg (u : E) : 0 ≤ B (A u) u := by
+    rcases eq_or_ne u 0 with rfl | hu
+    exacts [by simp, (hAB u hu).le]
+  constructor <;> by_contra h
+  · linarith [hAB v h, hnonneg w]
+  · linarith [hAB w h, hnonneg v]
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {A : E →L[ℝ] E}
 
 /-- A bounded operator `A` has a *Lyapunov form* if there are a symmetric operator `S` and a
@@ -87,6 +114,16 @@ def HasLyapunovForm (A : E →L[ℝ] E) : Prop :=
 theorem hasLyapunovForm_iff : A.HasLyapunovForm ↔
     ∃ S : E →L[ℝ] E, (S : E →ₗ[ℝ] E).IsSymmetric ∧ ∃ c > 0, ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ :=
   Iff.rfl
+
+/-- **A Lyapunov form as a bilinear form.** If `S` is symmetric and `c ‖v‖² ≤ ⟪S (A v), v⟫` with
+`c > 0`, then the bilinear form `B v w = ⟪S v, w⟫` is symmetric and `B (A v) v > 0` for `v ≠ 0`. -/
+theorem innerSL_comp_apply_swap_and_forall_pos {S : E →L[ℝ] E} {c : ℝ}
+    (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hc : 0 < c) (hcS : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ) :
+    (∀ v w, (innerSL ℝ).comp S v w = (innerSL ℝ).comp S w v) ∧
+      ∀ v, v ≠ 0 → 0 < (innerSL ℝ).comp S (A v) v := by
+  simp only [comp_apply, innerSL_apply_apply]
+  exact ⟨fun v w ↦ by rw [hS.apply_clm, real_inner_comm],
+    fun v hv ↦ (by positivity : 0 < c * ‖v‖ ^ 2).trans_le (hcS v)⟩
 
 /-- **Negating a Lyapunov form.** If `S` is a Lyapunov form of `A` with constant `c`, then `-S`
 is one of `-A` with the same constant. Along the flow of `A` this reverses time. -/
@@ -102,6 +139,28 @@ theorem HasLyapunovForm.neg (h : A.HasLyapunovForm) : (-A).HasLyapunovForm := by
   obtain ⟨S, hS, c, hc, hcS⟩ := h
   obtain ⟨hS', hcS'⟩ := isSymmetric_neg_and_forall_le_inner_neg_apply_neg_apply hS hcS
   exact ⟨-S, hS', c, hc, hcS'⟩
+
+/-- **Lyapunov forms of conjugate operators.** If a continuous linear equivalence `e` intertwines
+`A` with `B` and `B` has a Lyapunov form, then so does `A`. -/
+theorem HasLyapunovForm.of_comp_eq [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] {B : F →L[ℝ] F} (hB : B.HasLyapunovForm)
+    (e : E ≃L[ℝ] F) (h : (e : E →L[ℝ] F) ∘L A = B ∘L (e : E →L[ℝ] F)) : A.HasLyapunovForm := by
+  obtain ⟨S, hS, c, hc, hcS⟩ := hB
+  have : 0 < ‖(e.symm : F →L[ℝ] E)‖ + 1 := by positivity
+  refine ⟨adjoint (e : E →L[ℝ] F) ∘L S ∘L (e : E →L[ℝ] F), fun v w ↦ ?_,
+    c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2, by positivity, fun v ↦ ?_⟩
+  · simpa [adjoint_inner_left, adjoint_inner_right] using hS (e v) (e w)
+  · have hv : ‖v‖ ≤ (‖(e.symm : F →L[ℝ] E)‖ + 1) * ‖e v‖ := by
+      calc ‖v‖ = ‖(e.symm : F →L[ℝ] E) (e v)‖ := by simp
+        _ ≤ ‖(e.symm : F →L[ℝ] E)‖ * ‖e v‖ := le_opNorm _ _
+        _ ≤ _ := by gcongr; linarith
+    have hAv : e (A v) = B (e v) := DFunLike.congr_fun h v
+    calc c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2 * ‖v‖ ^ 2
+        ≤ c / (‖(e.symm : F →L[ℝ] E)‖ + 1) ^ 2 *
+          ((‖(e.symm : F →L[ℝ] E)‖ + 1) * ‖e v‖) ^ 2 := by gcongr
+      _ = c * ‖e v‖ ^ 2 := by field_simp
+      _ ≤ ⟪S (B (e v)), e v⟫_ℝ := hcS (e v)
+      _ = _ := by simp [adjoint_inner_left, hAv]
 
 /-- **The Lyapunov inequality for a composite `K ∘ H`.** If the quadratic form of `K` is bounded
 below by `κ ‖w‖²` with `κ ≥ 0`, and `H` is symmetric with `α ‖v‖ ≤ ‖H v‖` for some `α ≥ 0`, then
@@ -134,6 +193,16 @@ theorem hasLyapunovForm_of_isSymmetric (hA : (A : E →ₗ[ℝ] E).IsSymmetric) 
     (hgap : ∀ v, α * ‖v‖ ≤ ‖A v‖) : A.HasLyapunovForm := by
   simpa using hasLyapunovForm_comp_of_isSymmetric (K := .id ℝ E) hA one_pos
     (fun w ↦ by rw [one_mul, id_apply, real_inner_self_eq_norm_sq]) hα hgap
+
+/-- **An injective symmetric operator on a finite-dimensional space has a Lyapunov form**: it is
+bounded below, so `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric` applies. -/
+theorem hasLyapunovForm_of_isSymmetric_of_injective [FiniteDimensional ℝ E]
+    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hinj : Function.Injective A) : A.HasLyapunovForm := by
+  obtain ⟨K, hK, hAK⟩ := (A : E →ₗ[ℝ] E).exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hinj)
+  have hK' : (0 : ℝ) < K := hK
+  refine hasLyapunovForm_of_isSymmetric hA (inv_pos.2 hK') fun v ↦ ?_
+  rw [inv_mul_le_iff₀ hK']
+  exact A.bound_of_antilipschitz hAK v
 
 /-- **A limit of symmetric operators bounded below has a Lyapunov form.** If symmetric operators
 `F i` tend to `A` and `α ‖v‖ ≤ ‖A v‖` with `α > 0`, then `A` is symmetric, so it has the Lyapunov
@@ -188,14 +257,8 @@ eigenvalue `i ω`, then `v = 0` and `w = 0`. -/
 theorem HasLyapunovForm.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul (h : A.HasLyapunovForm)
     {ω : ℝ} {v w : E} (hv : A v = -ω • w) (hw : A w = ω • v) : v = 0 ∧ w = 0 := by
   obtain ⟨S, hS, c, hc, hcS⟩ := h
-  have h₁ := hcS v
-  have h₂ := hcS w
-  rw [hv, map_smul, inner_smul_left, RCLike.conj_to_real] at h₁
-  rw [hw, map_smul, inner_smul_left, RCLike.conj_to_real, hS.apply_clm v w, real_inner_comm] at h₂
-  have hv0 : ‖v‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖v‖, sq_nonneg ‖w‖]
-  have hw0 : ‖w‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖v‖, sq_nonneg ‖w‖]
-  exact ⟨norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hv0),
-    norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hw0)⟩
+  obtain ⟨hB, hAB⟩ := innerSL_comp_apply_swap_and_forall_pos hS hc hcS
+  exact eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB hv hw
 
 /-- **The norm estimate for a Lyapunov form.** If `S` is symmetric and `c ‖v‖² ≤ ⟪S (A v), v⟫` for
 every `v`, then `c ‖v‖ ≤ ‖A‖ ‖S v‖`. -/

@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -34,6 +35,9 @@ mean of any product of at most `m` signs: it is one when every index occurs an e
 times and zero otherwise. `HasKWiseIndepSigns.integral_mul` and
 `HasKWiseIndepSigns.integral_mul_mul_mul_of_ne` are the second and fourth mixed moments used by
 sketching estimators such as CountSketch.
+For signs of order at least `2`, that is, pairwise independent signs,
+`HasKWiseIndepSigns.not_ae_exists_tendsto` shows that a sequence of signs whose consecutive terms
+are distinct, for instance a subsequence, does not converge almost surely.
 -/
 
 public section
@@ -41,7 +45,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Real Set
-open scoped ENNReal NNReal ProbabilityTheory unitInterval
+open scoped ENNReal NNReal ProbabilityTheory Topology unitInterval
 
 namespace TauCeti.Probability
 
@@ -310,23 +314,10 @@ is not absolutely continuous with respect to Lebesgue measure. No independence i
 theorem not_absolutelyContinuous_map_sum_of_hasLaw_rademacherMeasure
     {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NeZero P] {X : ι → Ω → ℝ}
     {s : Finset ι} (hX : ∀ i ∈ s, HasLaw (X i) rademacherMeasure P) :
-    ¬ P.map (fun ω ↦ ∑ i ∈ s, X i ω) ≪ volume := by
-  let S := (Int.castRingHom ℝ).range
-  have hc : (S : Set ℝ).Countable := countable_range (Int.castRingHom ℝ)
-  have hm : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) P :=
-    Finset.aemeasurable_fun_sum _ fun i hi ↦ (hX i hi).aemeasurable
-  intro hac
-  have hnull := hac (hc.measure_zero volume)
-  rw [Measure.map_apply_of_aemeasurable hm hc.measurableSet] at hnull
-  have hsign : ∀ᵐ ω ∂P, ∀ i ∈ s, X i ω = 1 ∨ X i ω = -1 :=
-    (eventually_all_finset s).2 fun i hi ↦
-      ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i hi).map_eq
-  obtain ⟨ω, hω, h⟩ := ((measure_eq_zero_iff_ae_notMem.1 hnull).and hsign).exists
-  apply hω
-  exact S.sum_mem fun i hi ↦ by
-    rcases h i hi with he | he
-    · rw [he]; exact S.one_mem
-    · rw [he]; exact S.neg_mem S.one_mem
+    ¬ P.map (fun ω ↦ ∑ i ∈ s, X i ω) ≪ volume :=
+  not_absolutelyContinuous_map_comp_sum_of_ae_int (fun i hi ↦ (hX i hi).aemeasurable)
+    (fun i hi ↦ (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i hi).map_eq).mono
+      fun ω h ↦ h.elim (fun h ↦ ⟨1, by simp [h]⟩) fun h ↦ ⟨-1, by simp [h]⟩) id
 
 /-- A real variable with law `rademacherMeasure` has norm one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
@@ -580,5 +571,28 @@ theorem HasKWiseIndepSigns.integral_mul_mul_mul_of_ne [DecidableEq ι]
   rw [h]
   by_cases hca : c = a <;> by_cases hdb : d = b <;> by_cases hcb : c = b <;> by_cases hda : d = a
   all_goals subst_vars; simp_all [Multiset.count_cons]
+
+/-- Under `HasKWiseIndepSigns` of order at least `2`, a sequence of signs `ε (φ n)` with
+`φ n ≠ φ (n + 1)` for all `n` does not converge almost surely. In particular no subsequence of a
+sequence of pairwise independent signs converges almost surely. -/
+theorem HasKWiseIndepSigns.not_ae_exists_tendsto (hε : HasKWiseIndepSigns μ ε m) (hm : 2 ≤ m)
+    {φ : ℕ → ι} (hφ : ∀ n, φ n ≠ φ (n + 1)) :
+    ¬ ∀ᵐ ω ∂μ, ∃ z, Tendsto (fun n ↦ ε ω (φ n)) atTop (𝓝 z) := by
+  classical
+  intro h
+  have : IsProbabilityMeasure μ := (hε.hasLaw (φ 0)).isProbabilityMeasure
+  -- the products of consecutive terms have integral `0`, but they tend to `1`
+  have hlim : Tendsto (fun n ↦ ∫ ω, ε ω (φ n) * ε ω (φ (n + 1)) ∂μ) atTop (𝓝 (∫ _, 1 ∂μ)) := by
+    refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
+      (fun n ↦ ((hε.hasLaw _).aemeasurable.mul (hε.hasLaw _).aemeasurable).aestronglyMeasurable)
+      (integrable_const _) (fun n ↦ ?_) ?_
+    · filter_upwards [(hε.hasLaw (φ n)).ae_norm_eq_one_of_rademacherMeasure,
+        (hε.hasLaw (φ (n + 1))).ae_norm_eq_one_of_rademacherMeasure] with ω h1 h2
+      simp [norm_mul, h1, h2]
+    · filter_upwards [h, ae_all_iff.2 fun n ↦
+        (hε.hasLaw (φ n)).ae_sq_eq_one_of_rademacherMeasure] with ω ⟨z, hz⟩ hsq
+      have hz1 : z ^ 2 = 1 := tendsto_nhds_unique (hz.pow 2) (by simp [hsq])
+      simpa [← hz1, sq] using hz.mul (hz.comp (tendsto_add_atTop_nat 1))
+  simp [hε.integral_mul hm, hφ] at hlim
 
 end TauCeti.Probability

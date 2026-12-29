@@ -19,16 +19,19 @@ Let `Γ` be a group with a homomorphism `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])
 such that `j(Γ′)` fixes `Λ` and `θ(z)` and contains every element of `G_p` doing so, `Γ′`
 contains every `g` with `j g` near `1`, and for every `l` some `g ∈ Γ′` has `g(z) = [ε] ^ l z`.
 
-For `Γ = G_K` with `K / ℚ_[p]` finite, `j` the inclusion and `Γ′ = Γ`, every chart with residue
-degree `f = f(K / ℚ_[p])` and `θ(z)` a uniformizer of `𝒪[K]` is a Kummer chart.
+If `j(Γ) = G_K` with `K / ℚ_[p]` finite, for instance if `Γ = G_K` and `j` is the inclusion, then
+every chart with residue degree `f = f(K / ℚ_[p])` and `θ(z)` a uniformizer of `𝒪[K]` is a Kummer
+chart of `(Γ, j)` with `Γ′ = Γ`. Such charts exist: see
+`TauCeti.NumberTheory.Padics.Complex.KummerChart.Existence`.
 
 ## Main definitions
 
 * `TauCeti.PadicComplexInt.KummerChart`: a Kummer chart of `(Γ, j)` relative to `ε`.
 * `TauCeti.PadicComplexInt.KummerChart.differentBound`: `d = 0` if `e = 1`, else `v_p(e) + 1`.
 * `TauCeti.PadicComplexInt.KummerChart.IsUnramified`: `E = z + p` and `e = 1`.
-* `TauCeti.PadicComplexInt.KummerChart.ofLocalField`: the Kummer chart of `G_K` attached to a
-  chart of residue degree `f(K / ℚ_[p])` whose `θ(z)` is a uniformizer of `𝒪[K]`.
+* `TauCeti.PadicComplexInt.KummerChart.ofLocalField`: the Kummer chart of `(Γ, j)`, for
+  `j(Γ) = G_K`, attached to a chart of residue degree `f(K / ℚ_[p])` whose `θ(z)` is a uniformizer
+  of `𝒪[K]`.
 
 ## Main results
 
@@ -36,8 +39,6 @@ degree `f = f(K / ℚ_[p])` and `θ(z)` a uniformizer of `𝒪[K]` is a Kummer c
   and `θ(z)`.
 * `TauCeti.PadicComplexInt.KummerChart.differentBound_eq_zero_iff`: `d = 0 ↔ e = 1`.
 * `TauCeti.PadicComplexInt.KummerChart.IsUnramified.differentBound_eq_zero`.
-* `TauCeti.PadicComplexInt.KummerChart.exists_isUnramified_of_isUnramified`: for `K / ℚ_[p]`
-  unramified, `G_K` has an unramified Kummer chart.
 
 ## References
 
@@ -94,6 +95,9 @@ namespace KummerChart
 variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ε : PreTilt 𝓞_ℂ_[p] p} (k : KummerChart j ε)
 
+/-- The residue degree `f` of a Kummer chart is nonzero. -/
+instance : NeZero k.f := ⟨k.chart.f_ne_zero⟩
+
 /-- An element of `Γ` lies in the chart subgroup `Γ′` exactly when its image in `G_p` fixes the
 constants `Λ` pointwise and fixes `θ(z)`. -/
 theorem mem_subgroup_iff {g : Γ} : g ∈ k.subgroup ↔ FixesConstAndThetaZ k.chart (j g) := by
@@ -145,41 +149,42 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
-/-- The Kummer chart of `G_K = Gal(PadicAlgCl p / K)`, for `K / ℚ_[p]` finite, with `j` the
-inclusion into `G_p` and `Γ′ = G_K`, attached to a chart `c` with `θ(c.z) = π` a uniformizer of
-`𝒪[K]` and to a compatible system `ε` of primitive `p ^ n`-th roots of unity. The two
-conditions together give the stabiliser: the residue degree of `c` is `f(K / ℚ_[p])`, so `θ`
-maps `Λ[1/p]` onto the maximal unramified subextension `K₀` of `K`, and `π` is a uniformizer, so
-`K = K₀(π)`.
+/-- Let `K / ℚ_[p]` be finite and let `j : Γ →* G_p` have image `G_K = Gal(PadicAlgCl p / K)`, for
+instance the inclusion of `G_K`, whose image is given by
+`TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup`. This is the Kummer chart of `(Γ, j)` with
+`Γ′ = Γ` attached to a chart `c` with `θ(c.z) = π` a uniformizer of `𝒪[K]` and to a compatible
+system `ε` of primitive `p ^ n`-th roots of unity. The two conditions together give the stabiliser:
+the residue degree of `c` is `f(K / ℚ_[p])`, so `θ` maps `Λ[1/p]` onto the maximal unramified
+subextension `K₀` of `K`, and `π` is a uniformizer, so `K = K₀(π)`.
 Hence the image of `G_K` in `G_p` is exactly the subgroup of elements fixing `Λ` pointwise and
 fixing `θ(c.z) = π`; such elements need not fix `c.z` itself. -/
 noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K))
     {π : 𝒪[K]} (hπ : Irreducible π)
     (hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
       ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]))
-    {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) :
-    KummerChart (AlgEquiv.restrictScalarsHom (S := K) ℚ_[p] :
-      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ε where
+    (hε : ε.IsPrimitiveRootSystem) (hj : j.range = embeddingSubgroup ℚ_[p] K (PadicAlgCl p)) :
+    KummerChart j ε where
   isPrimitiveRootSystem := hε
   f := inertiaDegree ℚ_[p] K
   chart := c
   subgroup := ⊤
   index_coprime := by simp [Subgroup.index_top]
   fixes g _ := by
-    rw [fixesConstAndThetaZ_iff_mem_embeddingSubgroup c hπ hθ,
-      ← TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup]
-    exact MonoidHom.mem_range.mpr ⟨g, rfl⟩
+    rw [fixesConstAndThetaZ_iff_mem_embeddingSubgroup c hπ hθ, ← hj]
+    exact ⟨g, rfl⟩
   exists_eq_of_fixes σ hσ := by
-    have hmem := (fixesConstAndThetaZ_iff_mem_embeddingSubgroup c hπ hθ σ).mp hσ
-    rw [← TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup] at hmem
-    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp hmem
+    rw [fixesConstAndThetaZ_iff_mem_embeddingSubgroup c hπ hθ, ← hj] at hσ
+    obtain ⟨g, hg⟩ := hσ
     exact ⟨g, Subgroup.mem_top g, hg⟩
   eventually_mem := Filter.Eventually.of_forall Subgroup.mem_top
   exists_map_z l := by
-    obtain ⟨g, hg⟩ := exists_algEquiv_map_z_eq_teichmuller_pow_mul c hπ hθ hε.untilt_eq_one l
+    obtain ⟨σ, hσ⟩ := exists_algEquiv_map_z_eq_teichmuller_pow_mul c hπ hθ hε.untilt_eq_one l
+    obtain ⟨g, hg⟩ : σ.restrictScalars ℚ_[p] ∈ j.range := by
+      rw [hj, ← range_restrictScalarsHom_eq_embeddingSubgroup]
+      exact ⟨σ, AlgEquiv.restrictScalarsHom_apply ℚ_[p] σ⟩
     refine ⟨g, Subgroup.mem_top g, ?_⟩
-    rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.galoisEquiv_restrictScalars]
-    exact hg
+    rw [hg, AlgEquiv.galoisEquiv_restrictScalars]
+    exact hσ
 
 section ofLocalField
 
@@ -187,46 +192,35 @@ variable (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K))
   (hπ : Irreducible π)
   (hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
     ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]))
-  {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem)
+  (hε : ε.IsPrimitiveRootSystem) (hj : j.range = embeddingSubgroup ℚ_[p] K (PadicAlgCl p))
 
 /-- The residue degree of `ofLocalField` is `f(K / ℚ_[p])`. -/
 @[simp]
-theorem ofLocalField_f : (ofLocalField c hπ hθ hε).f = inertiaDegree ℚ_[p] K := (rfl)
+theorem ofLocalField_f : (ofLocalField c hπ hθ hε hj).f = inertiaDegree ℚ_[p] K := (rfl)
 
-/-- The subgroup `Γ′` of `ofLocalField` is all of `G_K`. -/
+/-- The subgroup `Γ′` of `ofLocalField` is all of `Γ`. -/
 @[simp]
-theorem ofLocalField_subgroup : (ofLocalField c hπ hθ hε).subgroup = ⊤ := (rfl)
+theorem ofLocalField_subgroup : (ofLocalField c hπ hθ hε hj).subgroup = ⊤ := (rfl)
 
 /-- The residue degree and chart of `ofLocalField` are `f(K / ℚ_[p])` and `c`, as a bundled
 pair (the type of the chart depends on the residue degree). -/
 theorem ofLocalField_sigma_chart :
-    (⟨_, (ofLocalField c hπ hθ hε).chart⟩ : Σ f, TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) =
+    (⟨_, (ofLocalField c hπ hθ hε hj).chart⟩ : Σ f, TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) =
       ⟨_, c⟩ := (rfl)
 
 /-- The element `z` of the chart of `ofLocalField` is `c.z`. -/
 @[simp]
-theorem ofLocalField_chart_z : (ofLocalField c hπ hθ hε).chart.z = c.z := (rfl)
+theorem ofLocalField_chart_z : (ofLocalField c hπ hθ hε hj).chart.z = c.z := (rfl)
 
 /-- The ramification index of the chart of `ofLocalField` is `c.e`. -/
 @[simp]
-theorem ofLocalField_chart_e : (ofLocalField c hπ hθ hε).chart.e = c.e := (rfl)
+theorem ofLocalField_chart_e : (ofLocalField c hπ hθ hε hj).chart.e = c.e := (rfl)
 
 /-- The Eisenstein element of the chart of `ofLocalField` is `c.E`. -/
 @[simp]
-theorem ofLocalField_chart_E : (ofLocalField c hπ hθ hε).chart.E = c.E := (rfl)
+theorem ofLocalField_chart_E : (ofLocalField c hπ hθ hε hj).chart.E = c.E := (rfl)
 
 end ofLocalField
-
-/-- For `K / ℚ_[p]` unramified and `ε` a compatible system of primitive roots of unity, the group
-`G_K` has an unramified Kummer chart. -/
-theorem exists_isUnramified_of_isUnramified [TauCeti.IsUnramified ℚ_[p] K]
-    {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem) :
-    ∃ k : KummerChart (AlgEquiv.restrictScalarsHom (S := K) ℚ_[p] :
-      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ε,
-      k.IsUnramified := by
-  obtain ⟨c, π, hπ, he, hE, -, hθ⟩ := exists_unramified_chart_of_isUnramified (p := p) (K := K)
-  exact ⟨ofLocalField c hπ hθ hε, (isUnramified_iff _).mpr
-    ⟨by simpa using hE, by simpa using he⟩⟩
 
 end LocalField
 

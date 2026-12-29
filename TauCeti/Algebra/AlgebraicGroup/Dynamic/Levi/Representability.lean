@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Representability of dynamic Levi subgroups
@@ -19,6 +18,7 @@ isomorphism identifies quotient points with their ambient points, over every com
 algebra, including nonreduced ones. Restriction to the Levi identifies each function with
 the constant coefficient of its conjugation family
 (`BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply`).
+A cocharacter factors through its own dynamic Levi (`BialgHom.leviDefiningHopfIdeal_le_ker`).
 
 No field, smoothness, reductivity, or finite-type hypothesis is needed. When the ambient
 coordinate algebra is of finite type, its Levi quotient is of finite type by the existing
@@ -79,14 +79,26 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
 
+/-- A point lies in the dynamic Levi if and only if its kernel contains the defining ideal. -/
+theorem _root_.BialgHom.mem_levi_iff_toIdeal_le_ker {A : Type w} [CommRing A] [Algebra R A]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
+    g ∈ levi A l ↔ (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
+
+/-- A cocharacter factors through its own dynamic Levi, so it kills every function vanishing
+there. -/
+theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
+  rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, l.genericPoint_self, ofConv_toConv] at h
+
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/
 theorem toConv_mkQuotient_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :
     toConv (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toAlgHom ∈
       levi (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) l := by
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R _),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+  rw [l.mem_levi_iff_toIdeal_le_ker, ofConv_toConv, CommHopfAlgCat.mkQuotient_ker]
 
 /-- Restriction to the dynamic Levi sends the constant Laurent coefficient of a function's
 conjugation family to the restriction of the function itself. -/

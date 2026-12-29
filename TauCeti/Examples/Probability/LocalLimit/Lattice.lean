@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Lattice
+public import TauCeti.Probability.LocalLimit.Lattice.Basic
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -36,8 +36,7 @@ example (X : ℕ → Ω → ℤ) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
       HasLaw (Int.cast : ℤ → ℝ) Ber((1 : ℝ), -1, p) Ber((1 : ℤ), -1, p)).fun_comp
         ⟨(hident 0).aemeasurable_fst, hlaw⟩
   have hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P :=
-    hreal.memLp ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2
-      (integrable_bernoulliMeasure _ _ _ _))
+    hreal.memLp_comp_bernoulliMeasure id 2
   intro h
   have := hasMaximalSpanOne_of_localLimit_lattice X hident hX h
   rw [hlaw, Measure.hasMaximalSpanOne_bernoulliMeasure_iff] at this

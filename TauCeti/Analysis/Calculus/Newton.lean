@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Newton iteration
@@ -21,7 +23,9 @@ The sequence `TauCeti.newtonSeq` iterates this map from a specified starting poi
 at a zero, it stays there (`TauCeti.newtonSeq_eq_self_of_eq_zero`).
 `TauCeti.newtonDir` is the correction itself, the Newton direction, along which damped Newton
 methods take shortened steps. On a Banach space the Newton direction is continuous wherever the
-derivative is continuous and invertible (`TauCeti.continuousAt_newtonDir`).
+derivative is continuous and invertible (`TauCeti.continuousAt_newtonDir`). For a real function
+of a real variable the Newton map is `x - f x / deriv f x` (`TauCeti.newtonMap_eq_sub_div_deriv`),
+including where the derivative vanishes or does not exist, since both sides are then `x`.
 
 Where `f` has derivative `f'` at `x`, the Newton step is `x - f'⁻¹ (f x)`
 (`HasFDerivAt.newtonMap_eq`). For a continuous affine map `f`, such as `x ↦ M x + c`, whose
@@ -193,5 +197,15 @@ theorem continuousAt_newtonDir [CompleteSpace E] {f : E → F} {z : E}
     (differentiableAt_of_isInvertible_fderiv hinv).continuousAt
 
 end Normed
+
+/-- **The Newton map of a real function of a real variable** is `x - f x / f'(x)`. Where
+`deriv f x = 0`, in particular where `f` is not differentiable, both sides are `x`. -/
+theorem newtonMap_eq_sub_div_deriv (f : ℝ → ℝ) (x : ℝ) : newtonMap f x = x - f x / deriv f x := by
+  -- The derivative is `deriv f x • id`, whose inverse is `(deriv f x)⁻¹ • id` (`0` if `f' x = 0`).
+  have h : fderiv ℝ f x = deriv f x • ContinuousLinearMap.id ℝ ℝ := by
+    rw [← toSpanSingleton_deriv]
+    exact ContinuousLinearMap.ext_ring (by simp)
+  rw [newtonMap_def, h, ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id]
+  simp [div_eq_inv_mul]
 
 end TauCeti

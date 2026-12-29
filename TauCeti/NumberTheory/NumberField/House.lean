@@ -47,6 +47,8 @@ theorem.
 * `NumberField.house_natCast`: the house of a natural number is itself.
 * `NumberField.house_prod_le_prod_house`: the house of a finite product is at most the product of
   the houses.
+* `NumberField.house_sum_rat_smul_le`: a rational linear combination with coefficients of
+  absolute value at most `t` has house at most `t` times the sum of the houses.
 * `NumberField.house_mul_le_of_le`, `NumberField.house_pow_le_of_le`: bounds on the houses of the
   factors of a product, or of the base of a power, bound its house.
 * `NumberField.house_finsuppProd_pow_le`: a monomial of total degree at most `d` in elements of
@@ -77,13 +79,11 @@ namespace NumberField
 
 open Finset Module Polynomial
 
-/-- If every complex conjugate `φ x` of `x` has norm at most `C` (with `0 ≤ C`), then
-`house x ≤ C`. -/
+/-- If every complex conjugate `φ x` of `x` has norm at most `C`, then `house x ≤ C`. -/
 theorem house_le_of_forall_norm_embedding_le {F : Type*} [Field F] [NumberField F] {x : F}
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ φ : F →+* ℂ, ‖φ x‖ ≤ C) : house x ≤ C := by
-  rw [house_eq_sup', ← NNReal.coe_mk C hC, NNReal.coe_le_coe]
-  exact Finset.sup'_le Finset.univ_nonempty _ fun φ _ ↦
-    NNReal.coe_le_coe.mp (by simpa only [NNReal.coe_mk, coe_nnNorm] using h φ)
+    {C : ℝ} (h : ∀ φ : F →+* ℂ, ‖φ x‖ ≤ C) : house x ≤ C := by
+  rw [house, pi_norm_le_iff_of_nonempty]
+  exact h
 
 /-- If every conjugate `σ γ` of `γ` has absolute value `s ^ d * ‖P(σ g)‖`, where `1 ≤ s` and `P` has
 degree `d ≤ n`, and `max 1 ‖σ g‖ ≤ R` for every conjugate, then the house of `γ` is at most
@@ -122,6 +122,18 @@ theorem house_natCast (n : ℕ) : house (n : K) = n := by
 theorem house_prod_le_prod_house {ι : Type*} (s : Finset ι) (x : ι → K) :
     house (∏ i ∈ s, x i) ≤ ∏ i ∈ s, house (x i) := by
   simpa [house, map_prod] using norm_prod_le s fun i ↦ canonicalEmbedding K (x i)
+
+/-- The house of a linear combination with rational coefficients of absolute value at most `t` is at
+most `t` times the sum of the houses. -/
+theorem house_sum_rat_smul_le {ι : Type*} {s : Finset ι} {c : ι → ℚ} (x : ι → K) {t : ℝ}
+    (hc : ∀ i ∈ s, |(c i : ℝ)| ≤ t) :
+    house (∑ i ∈ s, c i • x i) ≤ (∑ i ∈ s, house (x i)) * t := by
+  rw [Finset.sum_mul]
+  refine (house_sum_le_sum_house _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  refine house_le_of_forall_norm_embedding_le fun σ ↦ ?_
+  rw [Rat.smul_def, map_mul, map_ratCast, norm_mul, Complex.norm_ratCast,
+    mul_comm |(c i : ℝ)|]
+  exact mul_le_mul (norm_embedding_le_house _ σ) (hc i hi) (abs_nonneg _) (house_nonneg _)
 
 /-- Bounds on the houses of two factors bound the house of their product. -/
 theorem house_mul_le_of_le {x y : K} {X Y : ℝ} (hx : house x ≤ X) (hy : house y ≤ Y) :

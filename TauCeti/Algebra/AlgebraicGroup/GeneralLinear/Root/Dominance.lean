@@ -9,6 +9,7 @@ public import Mathlib.Order.Comparable
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
 
 /-!
 # The dominance order on coweights and weights of the general linear group
@@ -43,8 +44,12 @@ components `0` and `2` differ.
 
 ## Main results
 
+* `TauCeti.GeneralLinear.mem_dominantChamber_flip_diagonalRootBase_iff`: the dominant coweights of
+  `GL_(n+1)` are the decreasing tuples.
 * `TauCeti.GeneralLinear.dominates_iff_rootLE_flip`: the partial-sum dominance order on the
   coweights of `GL_(n+1)` is the coroot order of the standard base.
+* `TauCeti.GeneralLinear.comp_perm_mem_saturatedSet_iff`: permuting the entries of a coweight
+  of `GLₙ` does not affect membership in a saturated set for the coroot order.
 * `TauCeti.GeneralLinear.dominates_of_forall_pairing_le`: the partial-sum dominance order on the
   characters of the diagonal torus of `GLₙ` is detected by pairing with the cocharacters with
   weakly increasing exponents.
@@ -69,6 +74,16 @@ open RootPairing
 
 universe u
 
+/-- **The dominant cocharacters of `GL_(n+1)` are the decreasing tuples**, for the standard base
+`e_i - e_(i+1)`. -/
+theorem mem_dominantChamber_flip_diagonalRootBase_iff {n : ℕ} {x : ULift.{u} (Fin (n + 1)) → ℤ} :
+    x ∈ dominantChamber (diagonalRootDatum.{u} (n + 1)).flip (diagonalRootBase n).flip ↔
+      Antitone fun i ↦ x (.up i) := by
+  simp only [mem_dominantChamber_flip_iff, diagonalRootDatum_root'_apply,
+    mem_diagonalRootBase_support, Fin.antitone_iff_succ_le, forall_exists_index,
+    forall_apply_eq_imp_iff]
+  simp
+
 /-- **The dominance order on the coweights of `GL_(n+1)` is the coroot order.** A coweight `ν` of
 the diagonal torus lies below `μ` for the standard base, that is, `μ - ν` is a sum of the simple
 coroots `e_i - e_(i+1)` with natural coefficients, exactly when `μ` and `ν` have the same total
@@ -89,6 +104,23 @@ theorem dominates_iff_rootLE_flip {n : ℕ} {ν μ : ULift.{u} (Fin (n + 1)) →
       congrArg _ (diagonalRootDatum_coroot_diagonalSimpleRootIndex_apply n i j)
   rw [hcoroot]
   exact ⟨fun h ↦ funext fun j ↦ congrFun h j.down, fun h ↦ funext fun j ↦ congrFun h (ULift.up j)⟩
+
+/-- **Permuting the entries of a coweight of `GLₙ` does not affect membership in a saturated
+set.** -/
+@[simp]
+theorem comp_perm_mem_saturatedSet_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).flip.Base}
+    {μ lam : ULift.{u} (Fin n) → ℤ} (σ : Equiv.Perm (ULift.{u} (Fin n))) :
+    lam ∘ σ ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
+      lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by
+  induction σ using Equiv.Perm.swap_induction_on generalizing lam with
+  | one => simp
+  | swap_mul τ i j hij ih =>
+    have hswap : lam ∘ Equiv.swap i j =
+        (diagonalRootDatum.{u} n).flip.reflection ⟨(i, j), hij⟩ lam := by
+      ext a
+      rw [← coreflection_eq_flip_reflection, diagonalRootDatum_coreflection_apply,
+        Function.comp_apply]
+    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih, hswap, reflection_mem_saturatedSet_iff]
 
 /-- **The dominance order on the characters of the diagonal torus of `GLₙ` is detected by the
 cocharacters with weakly increasing exponents.** Let `x = (x₀, …, xₙ₋₁)` and `y` be characters

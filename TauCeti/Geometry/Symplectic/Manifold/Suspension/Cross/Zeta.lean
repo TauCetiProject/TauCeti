@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ClosedOrbit
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorusCount
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Count
 import TauCeti.AlgebraicTopology.Singular.Kunneth.AddCircle
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
@@ -18,7 +18,7 @@ mapping torus and let `X_φ = (ℝ / ℤ)_s × Y_φ` carry `Ω = ds ∧ dt + ω_
 carry the series of Taubes's count on `X_φ`:
 
 * the weighted counts `Gr(A)` of the configurations of embedded orbit tori, for
-  `A ∈ H₂(X_φ; ℤ)`, are collected in `Nov(ℤ, H₂(X_φ; ℤ), area)`, along the area `A ↦ -⟨[Ω], A⟩`
+  `A ∈ H₂(X_φ; ℤ)`, are collected in `Nov(ℤ, H₂(X_φ; ℤ), area)`, along the area `A ↦ ⟨[Ω], A⟩`
   (`TauCeti.areaHom` of `TauCeti.SmoothMappingTorus.suspensionClosedForm`), where they form the
   product of the local multiplicity series of the orbit tori
   (`TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_eulerProduct`);
@@ -34,12 +34,11 @@ series to the first.
 **The cross map.** The cross product with the circuit class of the circle gives the additive map
 (`TauCeti.SmoothMappingTorus.circleCrossHom`)
 
-`χ : H₁(Y_φ; ℤ) → H₂(X_φ; ℤ)`,  `c ↦ -[ℝ / ℤ] × c`.
+`χ : H₁(Y_φ; ℤ) → H₂(X_φ; ℤ)`,  `c ↦ [ℝ / ℤ] × c`.
 
-The sign is that of the complex orientation of the orbit tori: the embedded pseudoholomorphic
-orbit torus `(ℝ / ℤ) × γ` over a closed orbit `γ` of least period has class `χ [γ]`
-(`TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`), since its class is minus
-the class `[ℝ / ℤ] × [γ]` of the parametrized torus
+The embedded pseudoholomorphic orbit torus `(ℝ / ℤ) × γ` over a closed orbit `γ` of least period
+has class `χ [γ]` (`TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`), since its
+class is the class `[ℝ / ℤ] × [γ]` of the parametrized torus
 (`TauCeti.SmoothMappingTorus.uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus`).
 
 **Areas are time periods.** The area of `χ c` is the time period of `c`
@@ -91,12 +90,14 @@ class of every orbit torus lies in it; by the Künneth splitting, these are the 
 in `H₂(Y_φ; ℤ)` does not vanish (`TauCeti.SmoothMappingTorus.mem_range_circleCrossHom_iff`). So
 the counts `Gr(A)` of the orbit tori of `X_φ` are indexed by the classes of `H₁(Y_φ; ℤ)`, torsion
 included, and there they are the coefficients of the zeta function of `φ`. The comparison of the
-labels of the orbit tori with the determinant signs of their twisted normal operators is not made
-here.
+labels of the orbit tori with the determinant signs of their twisted normal operators is
+`TauCeti.SmoothMappingTorus.embeddedTorusLabel_range_orbitTorus_of_block` when the vertical
+restriction of the almost complex structure does not depend on `s` along the orbit torus, and is not
+done otherwise.
 
 ## Main definitions
 
-* `TauCeti.SmoothMappingTorus.circleCrossHom`: the cross map `c ↦ -[ℝ / ℤ] × c` from
+* `TauCeti.SmoothMappingTorus.circleCrossHom`: the cross map `c ↦ [ℝ / ℤ] × c` from
   `H₁(Y_φ; ℤ)` to `H₂((ℝ / ℤ) × Y_φ; ℤ)`.
 
 ## Main results
@@ -157,63 +158,63 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 /-! ### The cross map -/
 
 variable (φ) in
-/-- The **cross map** `χ : H₁(Y_φ; ℤ) → H₂((ℝ / ℤ) × Y_φ; ℤ)`, `c ↦ -[ℝ / ℤ] × c`: minus the cross
-product with the circuit class of the circle, read with coefficients `ℤ`. The sign makes `χ` send
+/-- The **cross map** `χ : H₁(Y_φ; ℤ) → H₂((ℝ / ℤ) × Y_φ; ℤ)`, `c ↦ [ℝ / ℤ] × c`: the cross product
+with the circuit class of the circle, read with coefficients `ℤ`. It sends
 the class of a closed orbit of least period to the class of its embedded pseudoholomorphic orbit
 torus (`TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`). -/
 noncomputable def circleCrossHom :
     ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1 →+
       secondHomology (UnitAddCircle × SmoothMappingTorus φ) :=
-  -(((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
+  ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
       |>.toAddMonoidHom).comp
     (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
-      (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1)).toAddMonoidHom)
+      (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1)).toAddMonoidHom
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [SigmaCompactSpace M] in
-/-- The cross map is minus the cross product with the circuit class of the circle. -/
+/-- The cross map is the cross product with the circuit class of the circle. -/
 theorem circleCrossHom_apply
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     circleCrossHom φ c =
-      -(uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
+      (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
         (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
           (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1) c) :=
   (rfl)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [SigmaCompactSpace M] in
-/-- Read with integer coefficients, `χ c` is `-[ℝ / ℤ] × c`. -/
+/-- Read with integer coefficients, `χ c` is `[ℝ / ℤ] × c`. -/
 @[simp]
 theorem uliftIntHomologyIso_hom_circleCrossHom
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
         (circleCrossHom φ c) =
-      -TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
         (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1) c := by
-  rw [circleCrossHom_apply, map_neg]
-  exact congrArg Neg.neg (CategoryTheory.Iso.inv_hom_id_apply _ _)
+  rw [circleCrossHom_apply]
+  exact CategoryTheory.Iso.inv_hom_id_apply _ _
 
 /-- **The area of `χ c` is the time period of `c`.** For a class `c ∈ H₁(Y_φ; ℤ)`, the area
-`-⟨[Ω], χ c⟩` of `χ c = -[ℝ / ℤ] × c` is the time period `N(c) = ∫_c dt`. -/
+`⟨[Ω], χ c⟩` of `χ c = [ℝ / ℤ] × c` is the time period `N(c) = ∫_c dt`. -/
 @[simp]
 theorem areaHom_suspensionClosedForm_circleCrossHom
     (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     areaHom (suspensionClosedForm hσ hσc) (circleCrossHom φ c) = timePeriodHom φ c := by
-  rw [areaHom_apply, uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg,
+  rw [areaHom_apply, uliftIntHomologyIso_hom_circleCrossHom,
     closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear_fundamentalClass]
 
 /-- **The vertical form has zero period on `χ c`.** For a class `c ∈ H₁(Y_φ; ℤ)`, the fiber form
-`ω_v` has zero period on `χ c = -[ℝ / ℤ] × c`. -/
+`ω_v` has zero period on `χ c = [ℝ / ℤ] × c`. -/
 theorem closedFormHomologyPeriod_verticalForm_circleCrossHom
     (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     closedFormHomologyPeriod (verticalForm hσ hσc)
       ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
         (circleCrossHom φ c)) = 0 := by
-  rw [uliftIntHomologyIso_hom_circleCrossHom, map_neg,
+  rw [uliftIntHomologyIso_hom_circleCrossHom,
     closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero hσc rfl
-      one_ne_zero, neg_zero]
+      one_ne_zero]
 
 variable (φ) in
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
@@ -227,7 +228,7 @@ theorem circleCrossHom_injective : Function.Injective (circleCrossHom φ) := fun
   rw [uliftIntHomologyIso_hom_circleCrossHom, uliftIntHomologyIso_hom_circleCrossHom] at h'
   -- The Künneth lemma is stated in degree `1 + n`; at `n = 1` this is the degree `2` of `χ`.
   exact TopCat.injective_singularHomologyCrossBilinear_addCircleFundamentalClass
-    (SmoothMappingTorus φ) 1 (neg_injective h')
+    (SmoothMappingTorus φ) 1 h'
 
 variable (φ) in
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
@@ -249,13 +250,13 @@ theorem mem_range_circleCrossHom_iff (A : secondHomology (UnitAddCircle × Smoot
         (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1)) := by
     constructor
     · rintro ⟨c, rfl⟩
-      exact ⟨-c, by rw [map_neg, uliftIntHomologyIso_hom_circleCrossHom]⟩
+      exact ⟨c, (uliftIntHomologyIso_hom_circleCrossHom c).symm⟩
     · rintro ⟨c, hc⟩
-      refine ⟨-c, e.toLinearEquiv.injective ?_⟩
+      refine ⟨c, e.toLinearEquiv.injective ?_⟩
       -- `Iso.toLinearEquiv_apply` does not fire: `secondHomology` and the homology of
       -- `TopCat.toSSet` are the same module only up to unfolding, so the goal is restated.
-      change e.hom.hom (circleCrossHom φ (-c)) = e.hom.hom A
-      rw [uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg, hc]
+      change e.hom.hom (circleCrossHom φ c) = e.hom.hom A
+      rw [uliftIntHomologyIso_hom_circleCrossHom, hc]
   refine key.trans
     ((TopCat.mem_range_singularHomologyCrossBilinear_addCircleFundamentalClass_iff (n := 1) _).trans
       ?_)
@@ -296,7 +297,6 @@ theorem circleCrossHom_closedOrbitHomologyClass [I.Boundaryless] {d : ℕ} {x : 
       (embeddedCurveClass J (range (orbitTorus φ hx))),
     uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ, circleCrossHom_apply,
     ← orbitTorusHomologyClass_def]
-  exact (map_neg _ _).symm
 
 /-! ### The count of the orbit tori -/
 
@@ -444,7 +444,7 @@ include hφ hd hmin horb hJ hpos hfin in
 /-- **The counts of the orbit tori by classes of `H₁(Y_φ; ℤ)`.** Under the hypotheses of
 `TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct`,
 for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, the weighted count `Gr(χ c)` of the
-configurations of the orbit tori in the class `χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the
+configurations of the orbit tori in the class `χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the
 Euler product `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))` of the closed orbits in
 `Nov(ℤ, H₁(Y_φ; ℤ), N)`. -/
 theorem configurationCount_circleCrossHom_eq_coeff_eulerProduct [I.Boundaryless]
@@ -480,7 +480,7 @@ include hd hmin hJ in
 /-- **The orbit tori have no count off the range of the cross map.** Let `x i` be periodic points
 of `φ` of least periods `d i > 0`, and `J` send `∂_s` to `T` along their orbit tori. Then, whatever
 the weights, the weighted count of the configurations of these orbit tori vanishes in every class
-`A ∈ H₂(X_φ; ℤ)` that is not of the form `χ c = -[ℝ / ℤ] × c` for a class `c ∈ H₁(Y_φ; ℤ)`, that is
+`A ∈ H₂(X_φ; ℤ)` that is not of the form `χ c = [ℝ / ℤ] × c` for a class `c ∈ H₁(Y_φ; ℤ)`, that is
 (`TauCeti.SmoothMappingTorus.mem_range_circleCrossHom_iff`), whose image in `H₂(Y_φ; ℤ)` does not
 vanish: the class of every orbit torus is in the range of `χ`. -/
 theorem configurationCount_eq_zero_of_notMem_range_circleCrossHom [I.Boundaryless] {R : Type*}
@@ -500,7 +500,7 @@ hypotheses of
 `TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct`,
 over any `ℚ`-algebra `K` and for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, the
 weighted count `Gr(χ c)` of the configurations of the orbit tori in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` of the closed orbits
 in `Nov(K, H₁(Y_φ; ℤ), N)`. -/
 theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta [I.Boundaryless]
@@ -537,7 +537,7 @@ field along their orbit tori, and let the orbit torus of each `x i` carry the fo
 the label read off from its linearized return map `D i = d(φ^[d i])_(x i)`. Then over any
 `ℚ`-algebra `K` and for every class `c ∈ H₁(Y_φ; ℤ)` of time period at most `T`, torsion classes
 included, the weighted count of the configurations of these orbit tori in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` of the `x i` in
 `Nov(K, H₁(Y_φ; ℤ), N)`. Periodic points of period above `T` may be degenerate. -/
 theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le [I.Boundaryless]

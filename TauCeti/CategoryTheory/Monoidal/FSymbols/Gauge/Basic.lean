@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
 # Normalized changes of fusion basis
@@ -188,25 +190,8 @@ theorem change_apply
           (g.val a b e).val i i' * (g.val e c d).val j j' *
             F a b c d ⟨e, i', j'⟩ ⟨f, k', l'⟩ *
               (g.val b c f).inv k' k * (g.val a f d).inv l' l := by
-  rw [change, Matrix.mul_apply]
-  simp only [Fintype.sum_sigma]
-  -- The right basis matrix is zero outside the fixed internal label f.
-  rw [Fintype.sum_eq_single f]
-  · simp only [right_inv_val, Matrix.blockDiagonal'_apply_eq,
-      Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k' _ => Finset.sum_congr rfl fun l' _ => ?_
-    rw [Matrix.mul_apply]
-    simp only [Fintype.sum_sigma]
-    -- The left basis matrix similarly selects the fixed internal label e.
-    rw [Fintype.sum_eq_single e]
-    · simp only [left_val, Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply,
-        Fintype.sum_prod_type, Finset.sum_mul, mul_assoc]
-    · intro e' he'
-      exact Finset.sum_eq_zero fun _ _ => by
-        rw [left_val, Matrix.blockDiagonal'_apply_ne _ _ _ he'.symm, zero_mul]
-  · intro f' hf'
-    exact Finset.sum_eq_zero fun _ _ => by
-      rw [right_inv_val, Matrix.blockDiagonal'_apply_ne _ _ _ hf', mul_zero]
+  rw [change, left_val, right_inv_val,
+    Matrix.blockDiagonal'_kronecker_mul_mul_blockDiagonal'_kronecker_apply]
 
 /-- Normalized changes of fusion basis preserve the middle-unit triangle. -/
 theorem change_triangle (P : PreFSymbols R N) (a c d : ι)
@@ -222,23 +207,15 @@ theorem change_triangle (P : PreFSymbols R N) (a c d : ι)
 theorem change_mul_inverse (P : PreFSymbols R N) (a b c d : ι) :
     change g P.F a b c d *
       ((right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val) = 1 := by
-  simp only [change, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((right g a b c d)⁻¹).val (right g a b c d).val]
-  rw [Units.inv_mul, Matrix.one_mul]
-  rw [← Matrix.mul_assoc (P.F a b c d) (P.Finv a b c d), P.F_mul_Finv,
-    Matrix.one_mul]
-  exact Units.mul_inv (left g a b c d)
+  rw [change_def]
+  exact Matrix.mul_mul_mul_mul_mul_eq_one (Units.mul_inv _) (Units.inv_mul _) (P.F_mul_Finv a b c d)
 
 /-- The changed inverse fusion matrix is also a left inverse of the changed forward matrix. -/
 theorem inverse_mul_change (P : PreFSymbols R N) (a b c d : ι) :
     ((right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val) *
       change g P.F a b c d = 1 := by
-  simp only [change, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((left g a b c d)⁻¹).val (left g a b c d).val]
-  rw [Units.inv_mul, Matrix.one_mul]
-  rw [← Matrix.mul_assoc (P.Finv a b c d) (P.F a b c d), P.Finv_mul_F,
-    Matrix.one_mul]
-  exact Units.mul_inv (right g a b c d)
+  rw [change_def]
+  exact Matrix.mul_mul_mul_mul_mul_eq_one (Units.mul_inv _) (Units.inv_mul _) (P.Finv_mul_F a b c d)
 
 /-- Change the fusion bases of invertible F-matrices satisfying the middle-unit triangle. -/
 def changePreFSymbols (P : PreFSymbols R N) : PreFSymbols R N where
@@ -292,6 +269,29 @@ theorem smul_preFSymbols_Finv (P : PreFSymbols R N) (a b c d : ι) :
     (g • P).Finv a b c d =
       (right g a b c d).val * P.Finv a b c d * ((left g a b c d)⁻¹).val := by
   rw [smul_eq_changePreFSymbols, changePreFSymbols_Finv]
+
+/-- The gauge change of the F-matrices without inverses of the gauge: `F' * G_R = G_L * F`. -/
+theorem smul_preFSymbols_F_mul_right (P : PreFSymbols R N) (a b c d : ι) :
+    (g • P).F a b c d * (right g a b c d).val = (left g a b c d).val * P.F a b c d := by
+  rw [smul_preFSymbols_F, change_def, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+
+/-- The gauge change of the inverse F-matrices without inverses of the gauge:
+`F'⁻¹ * G_L = G_R * F⁻¹`. -/
+theorem smul_preFSymbols_Finv_mul_left (P : PreFSymbols R N) (a b c d : ι) :
+    (g • P).Finv a b c d * (left g a b c d).val = (right g a b c d).val * P.Finv a b c d := by
+  rw [smul_preFSymbols_Finv, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+
+/-- The changed inverse fusion matrix in the original fusion-space coordinates. -/
+theorem smul_preFSymbols_Finv_apply (P : PreFSymbols R N) (a b c d e f : ι)
+    (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    (g • P).Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ =
+      ∑ i' : Fin (N.N a b e), ∑ j' : Fin (N.N e c d),
+        ∑ k' : Fin (N.N b c f), ∑ l' : Fin (N.N a f d),
+          (g.val b c f).val k k' * (g.val a f d).val l l' *
+            P.Finv a b c d ⟨f, k', l'⟩ ⟨e, i', j'⟩ *
+              (g.val a b e).inv i' i * (g.val e c d).inv j' j := by
+  rw [smul_preFSymbols_Finv, right_val, left_inv_val,
+    Matrix.blockDiagonal'_kronecker_mul_mul_blockDiagonal'_kronecker_apply]
 
 private theorem change_pentagon_left
     (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)

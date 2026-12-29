@@ -28,7 +28,8 @@ at a prime.
 * `AdicCompletion.toQuotient`: the projection to a quotient by an ideal containing a power
   of the completion ideal, computed using `AdicCompletion.factor_evalₐ`.
 * `AdicCompletion.mapₐ`: the map of completions induced by an algebra homomorphism, with
-  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, the
+  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, its form
+  `AdicCompletion.mapₐ_comp_algebraMap` for ring homomorphisms, `AdicCompletion.mapₐ_congr`, the
   functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
   `AdicCompletion.mapₐ_comm`.
 * `AdicCompletion.mapₐ_injective` and `AdicCompletion.mapₐ_bijective`: the map of completions is
@@ -39,6 +40,10 @@ at a prime.
   maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are bijective.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
   `evalOneₐ I`.
+* `AdicCompletion.evalOneₐ_mapₐ`, `AdicCompletion.evalOneₐ_congrₐ`: the induced maps of completions
+  modulo the ideals themselves.
+* `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `S ⧸ I` is the
+  inverse limit of the ideals `I / I ^ n`.
 * `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
   `AdicCompletion I S ≃ₐ[R] AdicCompletion (Ideal.span {f ξ}) S'` when `I = Ideal.span {ξ}`, `f`
   is surjective modulo `f ξ`, and `ξ ^ n`-divisibility descends along `f`, with
@@ -52,9 +57,10 @@ at a prime.
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `AdicCompletion.congrₐ`: the isomorphism of completions induced by an algebra isomorphism,
-  with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism),
-  `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`, and the laws
-  `AdicCompletion.congrₐ_refl`, `AdicCompletion.congrₐ_symm` and `AdicCompletion.congrₐ_trans`.
+  with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism), its pointwise
+  form `AdicCompletion.congrₐ_apply`, `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`,
+  and the laws `AdicCompletion.congrₐ_refl`, `AdicCompletion.congrₐ_symm` and
+  `AdicCompletion.congrₐ_trans`.
 * `IsAdicComplete.liftAlgHomSucc`: the algebra map to an `I`-adically complete ring assembled from
   compatible algebra maps to the quotients `S ⧸ I ^ (n + 1)`, a reindexing of Mathlib's
   `IsAdicComplete.liftAlgHom` convenient when level `0` should be `S ⧸ I` rather than the zero
@@ -111,13 +117,15 @@ theorem toQuotient_of {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :
     toQuotient I hK (of I R r) = Ideal.Quotient.mk K r := by
   simp [toQuotient]
 
-/-- Projection onto open ideal quotients commutes with reduction. -/
+/-- Projection onto open ideal quotients commutes with reduction. The larger ideal
+contains the same power as the smaller one. -/
 @[simp]
 theorem factor_toQuotient {K L : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K)
-    (hL : ∃ n : ℕ, I ^ n ≤ L) (hKL : K ≤ L) (x : AdicCompletion I R) :
-    Ideal.Quotient.factor hKL (toQuotient I hK x) = toQuotient I hL x := by
+    (hKL : K ≤ L) (x : AdicCompletion I R) :
+    Ideal.Quotient.factor hKL (toQuotient I hK x) =
+      toQuotient I ⟨hK.choose, hK.choose_spec.trans hKL⟩ x := by
   rw [toQuotient_eq I hK hK.choose_spec,
-    toQuotient_eq I hL (hK.choose_spec.trans hKL)]
+    toQuotient_eq I _ (hK.choose_spec.trans hKL)]
   simp only [RingHom.comp_apply, Ideal.Quotient.factor_comp_apply]
 
 /-- The projection onto a power quotient is the usual evaluation map. -/
@@ -167,6 +175,14 @@ theorem evalₐ_mapₐ (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (n : ℕ) (x
 theorem mapₐ_of (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
     mapₐ f hf (of I S x) = of I' S' (f x) :=
   ext_evalₐ fun n ↦ by simp
+
+/-- The map of completions induced by `f` restricts to `f`, as an equality of ring homomorphisms
+`S → AdicCompletion I' S'`. -/
+theorem mapₐ_comp_algebraMap (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
+    (mapₐ f hf : AdicCompletion I S →+* AdicCompletion I' S').comp
+        (algebraMap S (AdicCompletion I S)) =
+      (algebraMap S' (AdicCompletion I' S')).comp (f : S →+* S') :=
+  RingHom.ext (mapₐ_of f hf)
 
 omit [CommRing R] [Algebra R S] [Algebra R S'] in
 /-- Pointwise-equal algebra homomorphisms (possibly over distinct base rings `R₁` and `R₂`) induce
@@ -283,6 +299,11 @@ theorem toAlgHom_congrₐ (e : S ≃ₐ[R] S') (he : I.map e = I') :
       mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) :=
   AlgHom.ext fun _ ↦ rfl
 
+/-- Pointwise form of `AdicCompletion.toAlgHom_congrₐ`. -/
+theorem congrₐ_apply (e : S ≃ₐ[R] S') (he : I.map e = I') (x : AdicCompletion I S) :
+    congrₐ e he x = mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) x :=
+  DFunLike.congr_fun (toAlgHom_congrₐ e he) x
+
 /-- The identity isomorphism of `S` induces the identity isomorphism of `AdicCompletion I S`. -/
 @[simp]
 theorem congrₐ_refl (he : I.map (AlgEquiv.refl : S ≃ₐ[R] S) = I) :
@@ -353,6 +374,40 @@ theorem evalOneₐ_eq_mk_of_evalₐ_one {z : AdicCompletion I S} {x : S}
     evalOneₐ I z = Ideal.Quotient.mk I x := by
   rw [← factorₐ_evalₐ_one, hx]
   exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) x
+
+/-- Modulo `I'`, the map of completions `mapₐ f hf` is the map `S ⧸ I → S' ⧸ I'` induced by `f`. -/
+@[simp]
+theorem evalOneₐ_mapₐ (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : AdicCompletion I S) :
+    evalOneₐ I' (mapₐ f hf x) = Ideal.quotientMap I' (f : S →+* S') hf (evalOneₐ I x) := by
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalₐ I 1 x)
+  rw [evalOneₐ_eq_mk_of_evalₐ_one hy.symm, Ideal.quotientMap_mk]
+  exact evalOneₐ_eq_mk_of_evalₐ_one (by rw [evalₐ_mapₐ, ← hy, Ideal.quotientMap_mk]; simp)
+
+/-- Modulo `I'`, the isomorphism of completions `congrₐ e he` is the map `S ⧸ I → S' ⧸ I'` induced
+by `e`. -/
+@[simp]
+theorem evalOneₐ_congrₐ (e : S ≃ₐ[R] S') (he : I.map e = I') (x : AdicCompletion I S) :
+    evalOneₐ I' (congrₐ e he x) =
+      Ideal.quotientMap I' (e : S →+* S') (he ▸ Ideal.le_comap_map) (evalOneₐ I x) :=
+  evalOneₐ_mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) x
+
+/-- **The kernel of the projection onto `S ⧸ I` is the inverse limit of the `I / I ^ n`**: an
+element of the completion vanishes modulo `I` if and only if each of its reductions lies in the
+ideal `I / I ^ n` of `S ⧸ I ^ n`. -/
+theorem evalOneₐ_eq_zero_iff_forall {x : AdicCompletion I S} :
+    evalOneₐ I x = 0 ↔ ∀ n, evalₐ I n x ∈ I.map (Ideal.Quotient.mk (I ^ n)) := by
+  refine ⟨fun hx n ↦ ?_, fun h ↦ ?_⟩
+  · obtain rfl | hn := n.eq_zero_or_pos
+    · have : Subsingleton (S ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+      exact Subsingleton.elim 0 (evalₐ I 0 x) ▸ zero_mem _
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
+    have hr₁ := evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le hn hr.symm)
+    rw [← hr]
+    exact Ideal.mem_map_of_mem _ (Ideal.Quotient.eq_zero_iff_mem.1 (hr₁.symm.trans hx))
+  · have h₁ : I.map (Ideal.Quotient.mk (I ^ 1)) = ⊥ := by
+      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker, pow_one]
+    have h₂ : evalₐ I 1 x = 0 := by simpa [h₁] using h 1
+    rw [← factorₐ_evalₐ_one, h₂, _root_.map_zero]
 
 section MapEquivOfSpanSingleton
 

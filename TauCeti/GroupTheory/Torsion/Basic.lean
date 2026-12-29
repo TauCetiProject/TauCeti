@@ -61,6 +61,8 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
 * `AddEquiv.primaryComponent_eq_bot_iff`: an additive equivalence preserves the triviality of
   the `p`-primary component.
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
+* `IsAddTorsion.of_natCast_eq_zero`: a semiring in which a positive integer maps to `0` has
+  torsion underlying additive monoid.
 * `TauCeti.AddCommGroup.prime_dvd_natCard_torsion_iff`: a prime `p` divides the order of a finite
   torsion subgroup exactly when some nonzero element is killed by `p`.
 -/
@@ -245,6 +247,12 @@ every `m`. -/
 theorem _root_.IsAddPGroup.isAddTorsion {M : Type*} [AddGroup M] (h : IsAddPGroup p M)
     (hp : p ≠ 0) : IsAddTorsion M := fun m ↦ h.isOfFinAddOrder hp m
 
+/-- A semiring in which a positive integer `p` maps to `0` has torsion underlying additive monoid:
+every element is killed by `p`. -/
+theorem _root_.IsAddTorsion.of_natCast_eq_zero {S : Type*} [NonAssocSemiring S] (hp : 0 < p)
+    (h : (p : S) = 0) : IsAddTorsion S :=
+  fun z ↦ isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp, by rw [nsmul_eq_mul, h, zero_mul]⟩
+
 /-- **Cauchy's theorem for the torsion subgroup.** For a prime `p` and an abelian group whose
 torsion subgroup is finite, `p` divides the order of the torsion subgroup exactly when some
 nonzero element is killed by `p`. -/
@@ -271,6 +279,8 @@ end TauCeti
 
 * `IsMulTorsion.exists_prime_orderOf_mem`: a nontrivial subgroup of a torsion group contains an
   element of prime order.
+* `IsMulTorsion.subsingleton_of_forall_primaryComponent_eq_bot`: a torsion commutative group with
+  trivial `p`-primary component for every prime `p` is trivial.
 * `MonoidHom.injective_domRestrict_of_isMulTorsion`: a homomorphism with torsion-free kernel is
   injective on every torsion subgroup, in particular on every finite subgroup.
 -/
@@ -282,12 +292,29 @@ variable {G : Type*} [Group G]
 /-- **Elements of prime order in a nontrivial subgroup.** A nontrivial subgroup of a torsion group
 contains an element of prime order: if `g ≠ 1` has order `n` and the prime `p` divides `n`, then
 `g ^ (n / p)` has order `p`. For a finite group this is a weak form of Cauchy's theorem. -/
+@[to_additive /-- **Elements of prime order in a nontrivial additive subgroup.** A nontrivial
+additive subgroup of a torsion additive group contains an element of prime order. -/]
 theorem IsMulTorsion.exists_prime_orderOf_mem (hG : IsMulTorsion G) {H : Subgroup G}
     (hH : H ≠ ⊥) : ∃ g ∈ H, (orderOf g).Prime := by
   obtain ⟨g, hgH, hg⟩ := H.bot_or_exists_ne_one.resolve_left hH
   obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd (orderOf_eq_one_iff.not.mpr hg)
   refine ⟨g ^ (orderOf g / p), H.pow_mem hgH _, ?_⟩
   rwa [orderOf_pow_orderOf_div (hG g).orderOf_pos.ne' hpg]
+
+/-- **Primary components detect a torsion group.** A torsion commutative group is trivial if its
+`p`-primary component is trivial for every prime `p`. -/
+@[to_additive /-- **Primary components detect a torsion group.** A torsion additive commutative
+group is trivial if its `p`-primary component is trivial for every prime `p`. -/]
+theorem IsMulTorsion.subsingleton_of_forall_primaryComponent_eq_bot {A : Type*} [CommGroup A]
+    (hA : IsMulTorsion A) (h : ∀ p : ℕ, p.Prime → CommGroup.primaryComponent A p = ⊥) :
+    Subsingleton A := by
+  by_contra hne
+  have := not_subsingleton_iff_nontrivial.1 hne
+  obtain ⟨g, -, hg⟩ := hA.exists_prime_orderOf_mem (H := ⊤) top_ne_bot
+  have hmem : g ∈ CommGroup.primaryComponent A (orderOf g) :=
+    CommGroup.mem_primaryComponent.2 ⟨1, by rw [pow_one, pow_orderOf_eq_one]⟩
+  rw [h _ hg, Subgroup.mem_bot] at hmem
+  exact hg.ne_one (orderOf_eq_one_iff.2 hmem)
 
 /-- **Injectivity on torsion subgroups.** A group homomorphism whose kernel is torsion-free is
 injective on every torsion subgroup: two elements with the same image differ by an element of the
@@ -305,3 +332,18 @@ theorem MonoidHom.injective_domRestrict_of_isMulTorsion {H : Type*} [Group H] (f
   exact Subtype.ext h1
 
 end PrimeOrder
+
+/-- Reindexing a family preserves uniqueness and existence of a decomposition into a torsion
+factor and a product of integral powers. The exponents follow the same reindexing as the family. -/
+theorem Equiv.existsUnique_eq_torsion_mul_prod_zpow {G : Type*} [CommGroup G]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (e : ι ≃ κ) {ε : κ → G} {x : G}
+    (h : ∃! ζa : CommGroup.torsion G × (κ → ℤ),
+      x = ζa.1 * ∏ j, ε j ^ ζa.2 j) :
+    ∃! ζa : CommGroup.torsion G × (ι → ℤ),
+      x = ζa.1 * ∏ i, ε (e i) ^ ζa.2 i := by
+  let E := Equiv.prodCongr (Equiv.refl (CommGroup.torsion G))
+    (e.symm.arrowCongr (Equiv.refl ℤ))
+  refine (E.existsUnique_congr ?_).mp h
+  rintro ⟨ζ, a⟩
+  simp [E, e.prod_comp (fun j ↦ ε j ^ a j)]

@@ -49,6 +49,8 @@ of a principal connection into the curvature of the induced connection.
 
 * `TauCeti.fundamentalLinearMap I G V`: the linear map `ξ ↦ ξ_V` from the Lie algebra of `G` to
   the endomorphisms of `V`, for a linear action of `G` on `V`.
+* `TauCeti.fundamentalEnd I G V R ξ`: the endomorphism `ξ_V`, linear over a second field of scalars
+  `R` commuting with the action.
 
 ## Main results
 
@@ -77,12 +79,16 @@ of a principal connection into the curvature of the induced connection.
   homomorphism `φ : K →* G` carries the action of `ξ ∈ Lie(K)` to that of `dφ ξ ∈ Lie(G)`.
 * `MonoidHom.fundamentalLinearMap_groupLieAlgebraMap`: for an action through a homomorphism
   `φ : K →* G`, `ξ ∈ Lie(K)` acts as `dφ ξ ∈ Lie(G)` does.
+* `MonoidHom.fundamentalLinearMap_groupLieAlgebraMap_apply_apply_eq_add`: the Leibniz rule for the
+  action of `dφ ξ` on the values of a bilinear map equivariant along `φ`.
 * `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
   `(ξ y)_V (u y)` is `C^n` in `y` when `ξ` and `u` are.
 * `MDifferentiableAt.fundamentalLinearMap_apply`, `TauCeti.mvfderiv_fundamentalLinearMap_apply`: it
   is differentiable at a point when `ξ` and `u` are, with the product rule.
 * `TauCeti.fundamentalLinearMap_lie`: the infinitesimal action is a Lie algebra homomorphism into
   the endomorphisms of `V`.
+* `TauCeti.hasDerivAt_mulInvariantExp_smul_smul`: for a real Lie group, the curve
+  `t ↦ exp (t ξ) • v` solves the linear differential equation `x' = ξ_V x`.
 
 ## References
 
@@ -150,6 +156,25 @@ theorem fundamentalLinearMap_apply_smul {R : Type*} [DivisionSemiring R] [Module
     funext fun g ↦ smul_comm g c v
   rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, horbit, mvfderiv_const_smul_field,
     smul_apply]
+
+variable (I G V) in
+/-- The infinitesimal action `ξ_V` of `ξ` in the Lie algebra (`TauCeti.fundamentalLinearMap`) as an
+`R`-linear endomorphism of `V`, when `G` acts linearly over a second division ring of scalars `R`,
+such as `ℂ` for a complex representation of a real Lie group. -/
+def fundamentalEnd (R : Type*) [DivisionSemiring R] [Module R V]
+    [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] [SMulCommClass G R V]
+    (ξ : GroupLieAlgebra I G) : Module.End R V where
+  toFun := fundamentalLinearMap I G V ξ
+  map_add' := map_add _
+  map_smul' := fundamentalLinearMap_apply_smul ξ
+
+/-- `fundamentalEnd` acts as the infinitesimal action `fundamentalLinearMap`. -/
+@[simp]
+theorem fundamentalEnd_apply {R : Type*} [DivisionSemiring R] [Module R V]
+    [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] [SMulCommClass G R V]
+    (ξ : GroupLieAlgebra I G) (v : V) :
+    fundamentalEnd I G V R ξ v = fundamentalLinearMap I G V ξ v :=
+  (rfl)
 
 /-- The fundamental linear map evaluates to the fundamental vector field, read in `V` through the
 canonical identification of the tangent spaces of `V` with `V`. -/
@@ -252,6 +277,37 @@ theorem _root_.MonoidHom.fundamentalLinearMap_groupLieAlgebraMap {EK HK : Type*}
   ext u
   exact (φ.map_fundamentalLinearMap_groupLieAlgebraMap hφ (ContinuousLinearMap.id 𝕜 V) hsmul ξ
     u).symm
+
+/-- **The Leibniz rule along a homomorphism.** Let `φ : K →* G` be a homomorphism differentiable at
+the identity, and `B : W₁ × W₂ → V` a continuous bilinear map from linear representations of `K` to
+one of `G` that is equivariant along `φ`, `B (k • u) (k • w) = φ k • B u w`. Then the image `dφ ξ`
+of `ξ ∈ Lie(K)` acts on the values of `B` by the Leibniz rule
+`(dφ ξ)_V (B u w) = B (ξ_W₁ u) w + B u (ξ_W₂ w)`. -/
+theorem _root_.MonoidHom.fundamentalLinearMap_groupLieAlgebraMap_apply_apply_eq_add
+    {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+    {IK : ModelWithCorners 𝕜 EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    [Group K] {W₁ W₂ : Type*} [NormedAddCommGroup W₁] [NormedSpace 𝕜 W₁] [DistribMulAction K W₁]
+    [SMulCommClass K 𝕜 W₁] [ContMDiffSMul IK 𝓘(𝕜, W₁) 1 K W₁] [NormedAddCommGroup W₂]
+    [NormedSpace 𝕜 W₂] [DistribMulAction K W₂] [SMulCommClass K 𝕜 W₂]
+    [ContMDiffSMul IK 𝓘(𝕜, W₂) 1 K W₂] (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1)
+    (B : W₁ →L[𝕜] W₂ →L[𝕜] V)
+    (hB : ∀ (k : K) (u : W₁) (w : W₂), B (k • u) (k • w) = φ k • B u w)
+    (ξ : GroupLieAlgebra IK K) (u : W₁) (w : W₂) :
+    fundamentalLinearMap I G V (φ.groupLieAlgebraMap IK I ξ) (B u w) =
+      B (fundamentalLinearMap IK K W₁ ξ u) w + B u (fundamentalLinearMap IK K W₂ ξ w) := by
+  have hu := (ContMDiffSMul.contMDiff_smul_const (I := IK) (I' := 𝓘(𝕜, W₁)) (n := 1) u)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : K))
+  have hw := (ContMDiffSMul.contMDiff_smul_const (I := IK) (I' := 𝓘(𝕜, W₂)) (n := 1) w)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : K))
+  -- The orbit map of `B u w` under `φ` is `B` applied to the orbit maps of `u` and `w`, so its
+  -- derivative is given by the product rule.
+  have horbit : (fun k : K ↦ φ k • B u w) = fun k : K ↦ (B (k • u)) (k • w) :=
+    funext fun k ↦ (hB k u w).symm
+  have hBu : MDifferentiableAt IK 𝓘(𝕜, W₂ →L[𝕜] V) (fun k : K ↦ B (k • u)) 1 :=
+    B.mdifferentiableAt.comp (1 : K) hu
+  rw [φ.groupLieAlgebraMap_apply, fundamentalLinearMap_mfderiv_apply hφ (map_one φ), horbit,
+    mvfderiv_clm_apply hBu hw, ← Function.comp_def B fun k : K ↦ k • u, B.mvfderiv_comp_apply hu,
+    one_smul, one_smul, fundamentalLinearMap_apply, fundamentalLinearMap_apply]
 
 variable (I G V) in
 /-- The derivatives `d_1(g ↦ g • v)` of the orbit maps, which depend linearly on `v`, hence
@@ -387,6 +443,30 @@ theorem fundamentalLinearMap_lie (ξ η : GroupLieAlgebra I G) :
 
 end Bracket
 
+section Exponential
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+
+/-- **The exponential flow of a linear action.** The curve `t ↦ exp (t ξ) • v` solves the linear
+differential equation `x' = ξ_V x`. This is the case of a linear action of
+`GroupLieAlgebra.isMIntegralCurve_mulInvariantExp_smul_smul`, read as a derivative in the vector
+space `V`. -/
+theorem hasDerivAt_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (v : V) (t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • v)
+      (fundamentalLinearMap I G V ξ (mulInvariantExp (I := I) (t • ξ) • v)) t := by
+  have h := ξ.isMIntegralCurve_mulInvariantExp_smul_smul (I' := 𝓘(ℝ, V)) v
+    (fun _ ↦ ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero _ 1) t
+  refine hasDerivAt_iff_hasFDerivAt.2 ((hasMFDerivAt_iff_hasFDerivAt.1 h).congr_fderiv ?_)
+  exact congrArg (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ))
+    (fundamentalLinearMap_apply_eq_fundamentalVectorField (I := I) (V := V) ξ _).symm
+
+end Exponential
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -449,19 +529,9 @@ theorem fundamentalLinearMap_apply_apply_eq_add {W U : Type*} [NormedAddCommGrou
     (ξ : GroupLieAlgebra I G) (u : V) (w : W) :
     fundamentalLinearMap I G U ξ (B u w) =
       B (fundamentalLinearMap I G V ξ u) w + B u (fundamentalLinearMap I G W ξ w) := by
-  have hu := (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) u)
-    |>.mdifferentiableAt one_ne_zero (x := (1 : G))
-  have hw := (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, W)) (n := 1) w)
-    |>.mdifferentiableAt one_ne_zero (x := (1 : G))
-  -- The orbit map of `B u w` is `B` applied to the orbit maps of `u` and `w`, so its derivative
-  -- is given by the product rule.
-  have horbit : (fun g : G ↦ g • B u w) = fun g : G ↦ (B (g • u)) (g • w) :=
-    funext fun g ↦ (hB g u w).symm
-  have hBu : MDifferentiableAt I 𝓘(𝕜, W →L[𝕜] U) (fun g : G ↦ B (g • u)) 1 :=
-    B.mdifferentiableAt.comp (1 : G) hu
-  rw [fundamentalLinearMap_apply, horbit, mvfderiv_clm_apply hBu hw,
-    ← Function.comp_def B fun g : G ↦ g • u, B.mvfderiv_comp_apply hu, one_smul, one_smul,
-    fundamentalLinearMap_apply, fundamentalLinearMap_apply]
+  -- The case `φ = id` of equivariance along a homomorphism.
+  simpa using (MonoidHom.id G).fundamentalLinearMap_groupLieAlgebraMap_apply_apply_eq_add
+    mdifferentiableAt_id B hB ξ u w
 
 end ContinuousLinearMap
 

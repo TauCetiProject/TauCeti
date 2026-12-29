@@ -15,6 +15,7 @@ public import TauCeti.Probability.Process.RunningMax
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -185,30 +186,16 @@ theorem mul_measure_exists_mem_le_le_setIntegral_of_countable [IsFiniteMeasure �
     {S : Set ι} (hS : S.Countable) {T : ι} (hST : ∀ t ∈ S, t ≤ T) :
     ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω} ≤
       ENNReal.ofReal (∫ ω in {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω}, f T ω ∂μ) := by
-  classical
-  have := hS.to_subtype
-  let A : Finset S → Set Ω := fun F ↦ {ω | ∃ t ∈ F, (ε : ℝ) ≤ f t ω}
-  have hdir : Directed (· ⊆ ·) A := fun F G ↦ ⟨F ∪ G,
-    fun _ ⟨t, ht, h⟩ ↦ ⟨t, Finset.mem_union_left _ ht, h⟩,
-    fun _ ⟨t, ht, h⟩ ↦ ⟨t, Finset.mem_union_right _ ht, h⟩⟩
-  have hUnion : (⋃ F, A F) = {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω} := by
-    simpa only [A, ← exists_prop, Set.ofPred_exists, iUnion_subtype] using
-      (Set.iUnion_eq_iUnion_finset (fun t : S ↦ {ω | (ε : ℝ) ≤ f t ω})).symm
-  rw [← hUnion, hdir.measure_iUnion, ENNReal.mul_iSup]
-  apply iSup_le
-  intro F
-  have hbound := hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε
-    (F := F.map (Function.Embedding.subtype _)) (T := T) (by
-      intro t ht
-      obtain ⟨⟨t, htS⟩, _, rfl⟩ := Finset.mem_map.1 ht
-      exact hST t htS)
-  have hset : {ω | ∃ t ∈ F.map (Function.Embedding.subtype _), (ε : ℝ) ≤ f t ω} = A F := by
-    ext ω
-    simp [A]
-  rw [hset] at hbound
-  refine hbound.trans (ENNReal.ofReal_le_ofReal (setIntegral_mono_set
-    (hf.integrable T).integrableOn (Eventually.of_forall (fun _ ↦ hnonneg T _)) ?_))
-  exact Eventually.of_forall (subset_iUnion A F)
+  refine TauCeti.mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω})
+    (fun _ _ h _ ⟨t, ht, hεt⟩ ↦ ⟨t, h ht, hεt⟩) hS ?_ fun F hF ↦ ?_
+  · ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    exact ⟨fun ⟨t, ht, hεt⟩ ↦ ⟨⟨{t}, by simpa using ht⟩, t, by simp, hεt⟩,
+      fun ⟨F, t, ht, hεt⟩ ↦ ⟨t, F.property ht, hεt⟩⟩
+  · refine (hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε fun t ht ↦ hST t (hF ht)).trans
+      (ENNReal.ofReal_le_ofReal (setIntegral_mono_set (hf.integrable T).integrableOn
+        (Eventually.of_forall fun _ ↦ hnonneg T _) (Eventually.of_forall ?_)))
+    exact fun _ ⟨t, ht, hεt⟩ ↦ ⟨t, hF ht, hεt⟩
 
 /-- The event-refined Doob inequality also holds for strict crossings on a countable set. -/
 theorem mul_measure_exists_mem_lt_le_setIntegral_of_countable [IsFiniteMeasure μ]

@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.Algebra.Ring.Units
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 import TauCeti.NumberTheory.Padics.Module
@@ -91,6 +92,12 @@ statements about the values of even cocycles to the coefficients `ℤ_ℓ`.
   `O' = ℤ_ℓ` this is the map `u_*`.
 * `TauCeti.GaloisRep.isLocallyConstant_tateTwistChar_smul`: `G_E` acts locally constantly on
   `(O/ℓ^ν)(−e)`.
+* `TauCeti.GaloisRep.tateTwistChar_smul_eq_self_of_pow_smul_eq_zero`,
+  `TauCeti.GaloisRep.tateTwistChar_smul_eq_self`: an element whose cyclotomic character is `1`
+  modulo `ℓ ^ ν` acts trivially on the elements killed by `ℓ ^ ν`, in particular on
+  `(O/ℓ^ν)(−e)`.
+* `TauCeti.GaloisRep.smul_sub_mem_cocycleSelmerModule_inertiaAbove`: the coboundaries
+  `g ↦ cyc(g)^{−e} • y − y` vanish on the inertia above places not above `ℓ`.
 * `TauCeti.GaloisRep.smul_sub_mem_evenCocycles`: the coboundaries `g ↦ cyc(g)^{−e} • y − y` are
   even cocycles.
 * `TauCeti.GaloisRep.eq_zero_of_forall_addMonoidHom_apply_eq_zero`: the additive maps
@@ -176,6 +183,47 @@ theorem isLocallyConstant_tateTwistChar_smul {O : Type*} [CommRing O] [Algebra �
   rw [heq]
   exact ((IsLocallyConstant.iff_continuous _).mpr ((PadicInt.continuous_appr ν).comp
     (Units.continuous_val.comp ((cyclotomicCharacter.continuous ℓ E Ω).inv.pow e)))).comp _
+
+/-- **Elements with cyclotomic character `1` modulo `ℓ ^ ν` act trivially on the elements killed
+by `ℓ ^ ν`.** If `ℓ ^ ν` divides `cyc(u) − 1`, then `cyc(u)^{−e}` acts trivially on every element
+`x` of an `O`-module with `ℓ ^ ν • x = 0`. -/
+theorem tateTwistChar_smul_eq_self_of_pow_smul_eq_zero {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O]
+    {V : Type*} [AddCommGroup V] [Module O V] {e ν : ℕ} {u : Ω ≃ₐ[E] Ω}
+    (hu : (ℓ : ℤ_[ℓ]) ^ ν ∣ (cyclotomicCharacter Ω ℓ u.toRingEquiv : ℤ_[ℓ]) - 1) {x : V}
+    (hx : (ℓ : O) ^ ν • x = 0) : tateTwistChar ℓ E Ω O e u • x = x := by
+  have hpow :
+      (ℓ : ℤ_[ℓ]) ^ ν ∣ ((cyclotomicCharacter Ω ℓ u.toRingEquiv ^ e : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) - 1 := by
+    simpa [Units.val_pow_eq_pow_val] using hu.trans (sub_dvd_pow_sub_pow _ 1 e)
+  -- `cyc(u)^{−e}` is `1 + ℓ^ν d`, and `ℓ^ν` kills `x`
+  obtain ⟨d, hd⟩ := Units.dvd_val_inv_sub_one_iff.mpr hpow
+  have h := congrArg (algebraMap ℤ_[ℓ] O) (eq_add_of_sub_eq' hd)
+  rw [map_add, map_one, map_mul, map_pow, map_natCast] at h
+  rw [tateTwistChar_apply, inv_pow, h]
+  simp [add_smul, mul_smul, smul_comm ((ℓ : O) ^ ν) (algebraMap ℤ_[ℓ] O d) x, hx]
+
+/-- If the cyclotomic character of `u` is `1` modulo `ℓ ^ ν`, then `u` acts trivially on
+`(O/ℓ^ν)(−e)`. -/
+theorem tateTwistChar_smul_eq_self {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {e ν : ℕ}
+    {u : Ω ≃ₐ[E] Ω} (hu : (ℓ : ℤ_[ℓ]) ^ ν ∣ (cyclotomicCharacter Ω ℓ u.toRingEquiv : ℤ_[ℓ]) - 1)
+    (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) : tateTwistChar ℓ E Ω O e u • x = x :=
+  tateTwistChar_smul_eq_self_of_pow_smul_eq_zero hu
+    (Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (R := O) (Ideal.mem_span_singleton_self _) x)
+
+/-- **The coboundaries are unramified away from `ℓ`.** For `y ∈ (O/ℓ^ν)(−e)` and a set `T` of
+finite places of `E` none of which lies above `ℓ`, the coboundary `g ↦ cyc(g)^{−e} • y − y` is a
+locally constant cocycle vanishing on the inertia above `T`, as `cyc` is trivial there
+(`TauCeti.GaloisRep.cyclotomicCharacter_eq_one_of_mem_inertiaAbove`). -/
+theorem smul_sub_mem_cocycleSelmerModule_inertiaAbove {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O]
+    {e ν : ℕ} {T : Set (HeightOneSpectrum (𝓞 E))} (hT : ∀ v ∈ T, (ℓ : 𝓞 E) ∉ v.asIdeal)
+    (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
+    (fun g ↦ tateTwistChar ℓ E Ω O e g • y - y) ∈
+      cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
+        (inertiaAbove E Ω T) ∅ := by
+  obtain ⟨hlc, hcoc, -, -⟩ := mem_cocycleSelmerModule_iff.mp
+    (smul_sub_mem_cocycleSelmerModule (O := O) (map_mul (tateTwistChar ℓ E Ω O e))
+      (isLocallyConstant_tateTwistChar_smul e y))
+  refine mem_cocycleSelmerModule_iff.mpr ⟨hlc, hcoc, fun g hg ↦ ?_, by simp⟩
+  simp [tateTwistChar_apply, cyclotomicCharacter_eq_one_of_mem_inertiaAbove hT hg]
 
 end TateTwist
 
@@ -344,19 +392,13 @@ the inertia at the places not above `ℓ`
 `ℓ`, and `cyc(g^c) = cyc(g)`. -/
 theorem smul_sub_mem_evenCocycles (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
     (fun g ↦ tateTwistChar ℓ E Ω O e g • y - y) ∈ evenCocycles ℓ hc O e ν S := by
-  obtain ⟨hlc, hcoc, -, -⟩ := mem_cocycleSelmerModule_iff.mp
-    (smul_sub_mem_cocycleSelmerModule (O := O) (map_mul (tateTwistChar ℓ E Ω O e))
-      (isLocallyConstant_tateTwistChar_smul e y))
-  -- the coboundary vanishes where `cyc = 1`
-  have h1 {g : Ω ≃ₐ[E] Ω} (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1) :
-      tateTwistChar ℓ E Ω O e g • y - y = 0 := by
-    simp [tateTwistChar_apply, hg]
-  refine (mem_evenCocycles_iff hc).mpr ⟨hlc, hcoc, fun g hg ↦ h1 ?_,
-    fun g hg ↦ h1 (mem_cyclotomicKerAbove_iff.mp hg).2,
+  obtain ⟨hlc, hcoc, hI, -⟩ := mem_cocycleSelmerModule_iff.mp
+    (smul_sub_mem_cocycleSelmerModule_inertiaAbove (E := E) (Ω := Ω) (O := O) (e := e)
+      (T := ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ)
+      (fun v hv ↦ by simpa using (not_or.mp (not_or.mp hv).1).1) y)
+  refine (mem_evenCocycles_iff hc).mpr ⟨hlc, hcoc, hI, fun g hg ↦ ?_,
     fun g ↦ by rw [tateTwistChar_algAutCongr]⟩
-  refine cyclotomicCharacter_eq_one_of_mem_inertiaAbove (fun v hv ↦ ?_) hg
-  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_or] at hv
-  exact hv.1.1
+  simp [tateTwistChar_apply, (mem_cyclotomicKerAbove_iff.mp hg).2]
 
 /-- **The odd cocycles of exponent `0`** are the everywhere unramified homomorphisms: the locally
 constant additive maps `z` with `z (g * h) = z g + z h` vanishing on the inertia groups at all the

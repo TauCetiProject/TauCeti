@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
+public import Mathlib.RingTheory.WittVector.Teichmuller
+public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
@@ -33,6 +34,18 @@ is not injective.
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
+* `TauCeti.RamifiedWittVector.ringEquivWittVector_teichmuller`: for `π = q = p`, the coordinate
+  comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
+* `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
+  `a ^ (q ^ n) x_n`.
+* `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
+  `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
+* `TauCeti.RamifiedWittVector.teichmuller_mul_verschiebung_pow`: the projection formula
+  `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`.
+* `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
+  `TauCeti.RamifiedWittVector.mul_coeff_one`: the first coordinate of a sum with a vector whose
+  zeroth coordinate vanishes, and of a product.
 
 ## References
 
@@ -147,5 +160,115 @@ theorem frobenius_pow_teichmuller (n : ℕ) (a : A) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', AlgHom.mul_apply, ih, frobenius_teichmuller, ← pow_mul, ← pow_succ]
+
+/-- For uniformizer `p` and residue cardinality `p`, the Teichmüller representatives of ramified
+Witt vectors are Mathlib's `p`-typical ones under the coordinate comparison
+`ringEquivWittVector`. -/
+@[simp]
+theorem ringEquivWittVector_teichmuller {p : ℕ} [Fact p.Prime]
+    [Fact (maximalIdeal O = Ideal.span {(p : O)})] [Fact ((p : O) ∈ nonZeroDivisors O)]
+    (hq : q = p) (a : A) :
+    ringEquivWittVector hq (teichmuller a : RamifiedWittVector (p : O) A) =
+      _root_.WittVector.teichmuller p a := by
+  ext n
+  rw [coeff_ringEquivWittVector]
+  cases n with
+  | zero => rw [coeff_zero_teichmuller, _root_.WittVector.teichmuller_coeff_zero]
+  | succ n =>
+    rw [coeff_teichmuller_of_ne_zero a n.succ_ne_zero,
+      _root_.WittVector.teichmuller_coeff_pos p a _ n.succ_pos]
+
+/-- Multiplication by `[a]` multiplies the `n`-th coordinate by `a ^ (q ^ n)`. -/
+theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
+    (teichmuller a * x).coeff n = a ^ q ^ n * x.coeff n := by
+  have hU : teichmuller (X none) * mk (fun k ↦ X (some k)) =
+      (mk fun k ↦ X none ^ q ^ k * X (some k) : W (MvPolynomial (Option ℕ) O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rw [ghostMap_apply, ghostMap_apply, map_mul, ghostComponent_teichmuller, ghostComponent_apply,
+      ghostComponent_apply, ramifiedGhost_def, ramifiedGhost_def, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [coeff_mk, coeff_mk, mul_pow, ← pow_mul, ← pow_add,
+      Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), mul_left_comm]
+  have h := congrArg (fun z ↦ (map (aeval fun k ↦ k.elim a x.coeff) z).coeff n) hU
+  have hx : map (aeval fun k ↦ k.elim a x.coeff) (mk (fun k ↦ X (some k)) : W _) = x := by
+    ext k; simp
+  simpa [hx] using h
+
+/-- A ramified Witt vector is the sum of `[x_0]` and `V (x_1, x_2, …) = (0, x_1, x_2, …)`. -/
+theorem teichmuller_coeff_zero_add (x : W A) :
+    teichmuller (x.coeff 0) + verschiebung (mk fun n ↦ x.coeff (n + 1)) = x := by
+  have hU : teichmuller (X 0) + verschiebung (mk fun n ↦ X (n + 1)) =
+      (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rcases n with _ | n
+    · simp
+    · rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_teichmuller,
+        ghostComponent_succ_verschiebung, ghostComponent_apply, ghostComponent_apply,
+        ramifiedGhost_def, ramifiedGhost_def, Finset.sum_range_succ' _ (n + 1), Finset.mul_sum]
+      simp [pow_succ', mul_assoc, add_comm]
+  have h := congrArg (map (aeval x.coeff)) hU
+  have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
+      mk fun n ↦ x.coeff (n + 1) := by ext n; simp
+  rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
+
+/-- **The expansion of a ramified Witt vector with remainder**: `x` is the sum of the `V ^ i [x_i]`
+for `i < n` and of `V ^ n (x_n, x_{n+1}, …)`. -/
+theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
+    ∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i)) +
+      (verschiebung ^ n) (mk fun i ↦ x.coeff (n + i)) = x := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    have h := teichmuller_coeff_zero_add (mk fun i ↦ x.coeff (n + i) : W A)
+    refine Eq.trans ?_ ih
+    rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
+    simp [add_assoc, add_comm 1]
+
+/-- The coordinates of a finite sum `∑ V ^ i [y_i]` for `i < m` are `y_0, …, y_{m-1}, 0, 0, …`. -/
+@[simp]
+theorem coeff_sum_verschiebung_pow_teichmuller (y : ℕ → A) (m n : ℕ) :
+    (∑ i ∈ Finset.range m, (verschiebung ^ i) (teichmuller (y i)) : W A).coeff n =
+      if n < m then y n else 0 := by
+  have h := sum_verschiebung_pow_teichmuller_add (mk fun i ↦ if i < m then y i else 0 : W A) m
+  have h0 : (mk fun i ↦ (mk fun i ↦ if i < m then y i else 0 : W A).coeff (m + i) : W A) = 0 := by
+    ext; simp
+  rw [h0, map_zero, add_zero] at h
+  rw [← coeff_mk (π := π) (fun i ↦ if i < m then y i else 0) n, ← h]
+  refine congrArg (coeff · n) (Finset.sum_congr rfl fun i hi ↦ ?_)
+  simp [Finset.mem_range.1 hi]
+
+/-- **The projection formula for Teichmüller representatives**:
+`[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`. -/
+theorem teichmuller_mul_verschiebung_pow (a : A) (n : ℕ) (x : W A) :
+    teichmuller a * (verschiebung ^ n) x = (verschiebung ^ n) (teichmuller (a ^ q ^ n) * x) := by
+  rw [mul_comm (teichmuller a), mul_comm (teichmuller _) x, ← frobenius_pow_teichmuller,
+    verschiebung_pow_mul_frobenius_pow]
+
+/-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
+coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
+theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
+    (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
+  -- Both sides are first coordinates of vectors `V z`, by `x = [x_0] + V (x_1, x_2, …)`.
+  have h := teichmuller_coeff_zero_add (x + y)
+  rw [add_coeff_zero, hy, add_zero] at h
+  have hV : verschiebung (mk fun n ↦ (x + y).coeff (n + 1) : W A) =
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) + mk fun n ↦ y.coeff (n + 1)) := by
+    rw [map_add]
+    linear_combination h - teichmuller_coeff_zero_add x - verschiebung_mk_coeff_succ hy
+  simpa [-map_add] using congrArg (coeff · 1) hV
+
+/-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
+theorem mul_coeff_one (x y : W A) :
+    (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
+      algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
+  -- `x y = [x_0] y + V (x' * F y)` for the shift `x'` of `x`.
+  have h : x * y = teichmuller (x.coeff 0) * y +
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) * frobenius y) := by
+    rw [verschiebung_mul_frobenius, ← add_mul, teichmuller_coeff_zero_add]
+  rw [h, add_coeff_one_of_coeff_zero_eq_zero _ (verschiebung_coeff_zero _), coeff_teichmuller_mul,
+    verschiebung_coeff_succ, mul_coeff_zero, coeff_zero_frobenius, coeff_mk]
+  ring
 
 end TauCeti.RamifiedWittVector

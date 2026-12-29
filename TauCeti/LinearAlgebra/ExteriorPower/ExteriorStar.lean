@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Volume
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -84,9 +85,16 @@ of Ichino–Prasanna, Lemma 5.4, on `⋀²` of a four-dimensional space. They ar
 * `LinearMap.IsSymm.sesqExteriorPower_exteriorStar_apply`,
   `LinearMap.IsSymm.sesqExteriorPower_exteriorStar_exteriorStar`: the Gram form of `H` against the
   exterior operator, for an involutive `σ` and a Hermitian `H`.
+* `LinearMap.IsSymm.separatingLeft_sesqExteriorPower`: the Gram form on an exterior power is
+  nondegenerate when the volume is a unit.
+* `LinearMap.IsSymm.sesqExteriorPower_exteriorStar_apply_comm`,
+  `LinearMap.IsSymm.smul_sesqExteriorPower_exteriorStar_apply_comm`: on the middle exterior power,
+  `h (L x) y = (-1) ^ k * h (L y) x`, and the same for `b = i • h`, for an involutive `σ` and a
+  Hermitian `H`.
 * `LinearMap.IsExteriorStar.sesqExteriorPower_apply_comm`,
-  `LinearMap.IsExteriorStar.apply_sesqExteriorPower_apply_apply`: the same on the middle exterior
-  power over an integral domain, with no assumption on `σ`.
+  `LinearMap.IsExteriorStar.apply_sesqExteriorPower_apply_apply`: on the middle exterior power
+  with `k ≠ 0`, `h (L x) y = (-1) ^ k * h (L y) x` and `σ (h (L x) (L y)) = vol(H) * h x y`,
+  over an integral domain, with no assumption on `σ`.
 * `LinearMap.IsExteriorStar.smul_sesqExteriorPower_apply_comm`,
   `LinearMap.IsExteriorStar.apply_smul_sesqExteriorPower_apply_apply`: **the skew-pairing
   identities** (Ichino–Prasanna, Lemma 5.4) for the skew-Hermitian form `i • h` with `σ i = -i`.
@@ -158,8 +166,7 @@ section Similitude
 
 variable {S : Type*} [Monoid S] [DistribMulAction S R] [IsScalarTower S R R]
 variable [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
-variable [Module.Finite R M] {hkl : k + l = finrank R M}
-  {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
+variable {hkl : k + l = finrank R M} {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
 
 /-- **Equivariance of the exterior operator**, with the determinant cleared, for a surjective
 endomorphism `g` multiplying `H` by `ν`. The scalar `ν ^ l • (1 : R)` uses only the action of
@@ -170,12 +177,12 @@ theorem IsExteriorStar.det_smul_map_similitude (hL : IsExteriorStar H vol hkl L)
     LinearMap.det g • L (exteriorPower.map l g x) =
       (ν ^ l • (1 : R)) • exteriorPower.map k g (L x) := by
   -- Test against transformed vectors so that both pairings scale by known factors.
-  refine (wedgePairing vol hkl).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  refine wedgePairing_injective vol hkl (LinearMap.ext fun y ↦ ?_)
   obtain ⟨z, rfl⟩ := exteriorPower.map_surjective (n := l) hg_surj y
   have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
     vol.toLinearMap g) (L x) z
   simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  simp only [toPerfPair_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
     isExteriorStar_iff.mp hL, sesqExteriorPower_map_map_of_similitude (ν := ν) (f := g) hg]
   rw [smul_one_mul, mul_smul_comm]
 
@@ -231,11 +238,10 @@ wedge-pairing identity. -/
 theorem isExteriorStar_iff_eq {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
     {hkl : k + l = finrank R M} {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M} :
     IsExteriorStar H vol hkl L ↔ L = H.exteriorStar vol hkl := by
-  refine ⟨fun h ↦ LinearMap.ext fun x ↦ (wedgePairing vol hkl).toPerfPair.injective ?_,
+  refine ⟨fun h ↦ LinearMap.ext fun x ↦ wedgePairing_injective vol hkl ?_,
     fun h ↦ h ▸ isExteriorStar_exteriorStar H vol hkl⟩
   refine LinearMap.ext fun y ↦ ?_
-  rw [toPerfPair_apply, toPerfPair_apply, wedgePairing_exteriorStar_apply,
-    isExteriorStar_iff.1 h]
+  rw [wedgePairing_exteriorStar_apply, isExteriorStar_iff.1 h]
 
 /-- **Existence and uniqueness of the exterior operator** (Ichino–Prasanna, §5.2): for every
 `σ`-sesquilinear form `H` and trivialisation `vol` of the top exterior power there is exactly one
@@ -259,9 +265,9 @@ theorem smul_exteriorStar_of_apply_eq_mul (H : M →ₛₗ[σ] M →ₗ[R] R)
     {vol vol' : ⋀[R]^(finrank R M) M ≃ₗ[R] R} (hkl : k + l = finrank R M) {α : R}
     (h : ∀ z, vol' z = α * vol z) :
     α • H.exteriorStar vol' hkl = H.exteriorStar vol hkl := by
-  refine LinearMap.ext fun x ↦ (wedgePairing vol hkl).toPerfPair.injective <|
+  refine LinearMap.ext fun x ↦ wedgePairing_injective vol hkl <|
     LinearMap.ext fun y ↦ ?_
-  simp only [toPerfPair_apply, LinearMap.smul_apply, map_smul, smul_eq_mul,
+  simp only [LinearMap.smul_apply, map_smul, smul_eq_mul,
     ← wedgePairing_apply_of_apply_eq_mul hkl h, wedgePairing_exteriorStar_apply]
 
 /-- For `σ = id` and a perfect (`Function.Bijective B`) bilinear form `B`, the exterior operator
@@ -293,8 +299,8 @@ theorem IsOrthoᵢ.smul_exteriorStar_exteriorPower [Nontrivial R] {H : M →ₛ�
   have hcard : k + l = Fintype.card ι := hkl.trans (finrank_eq_card_basis b)
   have hs : s = Set.powersetCard.compl hcard t :=
     (Set.powersetCard.disjoint_iff_eq_compl hcard).1 hst
-  refine (wedgePairing vol hkl).toPerfPair.injective ((b.exteriorPower l).ext fun u ↦ ?_)
-  simp only [toPerfPair_apply, map_smul, map_zsmul_unit, LinearMap.smul_apply,
+  refine wedgePairing_injective vol hkl ((b.exteriorPower l).ext fun u ↦ ?_)
+  simp only [map_smul, map_zsmul_unit, LinearMap.smul_apply,
     wedgePairing_exteriorStar_apply, hH.sesqExteriorPower_exteriorPower,
     wedgePairing_basis_exteriorPower vol hkl b, Set.powersetCard.disjoint_iff_eq_compl hcard, hs,
     (Set.powersetCard.compl hcard).apply_eq_iff_eq]
@@ -413,11 +419,10 @@ theorem IsSymm.exteriorStar_exteriorStar {H : M →ₛₗ[σ] M →ₗ[R] R} (h�
     rw [h₁, sesqVolume_compl₂]
   have hstar : H.exteriorStar vol hkl = S.exteriorStar vol hkl ∘ₛₗ exteriorPower.map l g := by
     rw [h₂, exteriorStar_comp]
-  refine (wedgePairing vol hlk).toPerfPair.injective (LinearMap.ext fun w ↦ ?_)
+  refine wedgePairing_injective vol hlk (LinearMap.ext fun w ↦ ?_)
   have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hlk
     (vol : ⋀[R]^(finrank R M) M →ₗ[R] R) g) x w
   simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  simp only [toPerfPair_apply]
   calc wedgePairing vol hlk (H.exteriorStar vol hlk (H.exteriorStar vol hkl x)) w
       -- Pass from `H` to `S` on both sides of the pairing.
       = wedgePairing vol hlk (S.exteriorStar vol hlk (S.exteriorStar vol hkl
@@ -495,6 +500,54 @@ theorem IsSymm.sesqExteriorPower_exteriorStar_exteriorStar {H : M →ₛₗ[σ] 
   have hsign : ((-1 : R) ^ (k * l)) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   linear_combination (H.sesqVolume vol * H.sesqExteriorPower l x' x) * hsign
 
+/-- **Nondegeneracy of the Gram form on exterior powers**: if `σ` is involutive, `H` is
+`σ`-Hermitian and its volume is a unit, then the Gram form of `H` on `⋀[R]^l M` is left
+nondegenerate. -/
+theorem IsSymm.separatingLeft_sesqExteriorPower {H : M →ₛₗ[σ] M →ₗ[R] R}
+    (hσ : Function.Involutive σ) (hH : H.IsSymm) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (hvol : IsUnit (H.sesqVolume vol)) :
+    (H.sesqExteriorPower l).SeparatingLeft := by
+  intro x hx
+  rcases lt_or_ge (finrank R M) l with h | hl
+  · exact exteriorPower.eq_zero_of_finrank_lt l h x
+  -- The pairing with `x` is the perfect wedge pairing with `L x`, and `L` is injective since the
+  -- two exterior operators compose to a unit multiple of the identity.
+  have hkl : finrank R M - l + l = finrank R M := Nat.sub_add_cancel hl
+  have hlk : l + (finrank R M - l) = finrank R M := by omega
+  have hL : H.exteriorStar vol hkl x = 0 :=
+    eq_zero_of_forall_wedgePairing_eq_zero vol hkl fun y ↦ by
+      rw [wedgePairing_exteriorStar_apply, hx]
+  have hunit : IsUnit ((-1 : R) ^ ((finrank R M - l) * l) * H.sesqVolume vol) :=
+    ((isUnit_neg_one (α := R)).pow _).mul hvol
+  rw [← hunit.smul_eq_zero, ← hH.exteriorStar_exteriorStar hσ vol hkl hlk, hL, map_zero]
+
+/-- **Symmetry of the Gram form against the exterior operator, for an involutive `σ`**
+(Ichino–Prasanna, Lemma 5.4): if `σ` is involutive, `H` is `σ`-Hermitian and `L` is its exterior
+operator on the middle exterior power `⋀[R]^k M`, then `h (L x) y = (-1) ^ k * h (L y) x` for the
+Gram form `h` of `H` on `⋀[R]^k M`. -/
+theorem IsSymm.sesqExteriorPower_exteriorStar_apply_comm {H : M →ₛₗ[σ] M →ₗ[R] R}
+    (hσ : Function.Involutive σ) (hH : H.IsSymm) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (hkk : k + k = finrank R M) (x y : ⋀[R]^k M) :
+    H.sesqExteriorPower k (H.exteriorStar vol hkk x) y =
+      (-1) ^ k * H.sesqExteriorPower k (H.exteriorStar vol hkk y) x := by
+  rw [hH.sesqExteriorPower_exteriorStar_apply hσ vol hkk hkk,
+    hH.sesqExteriorPower_exteriorStar_apply hσ vol hkk hkk, wedgePairing_comm vol hkk hkk x y,
+    pow_mul]
+  rcases neg_one_pow_eq_or R k with h | h <;> simp only [h] <;> ring
+
+/-- **The first skew-pairing identity, for an involutive `σ`** (Ichino–Prasanna, Lemma 5.4): if
+`σ` is involutive, `H` is `σ`-Hermitian and `L` is its exterior operator on the middle exterior
+power `⋀[R]^k M`, then for every scalar `i` the form `b = i • h`, `h` the Gram form of `H` on
+`⋀[R]^k M`, satisfies `b (L x) y = (-1) ^ k * b (L y) x`. -/
+theorem IsSymm.smul_sesqExteriorPower_exteriorStar_apply_comm {H : M →ₛₗ[σ] M →ₗ[R] R}
+    (hσ : Function.Involutive σ) (hH : H.IsSymm) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (hkk : k + k = finrank R M) (i : R) (x y : ⋀[R]^k M) :
+    (i • H.sesqExteriorPower k) (H.exteriorStar vol hkk x) y =
+      (-1) ^ k * (i • H.sesqExteriorPower k) (H.exteriorStar vol hkk y) x := by
+  simp only [LinearMap.smul_apply, smul_eq_mul,
+    hH.sesqExteriorPower_exteriorStar_apply_comm hσ vol hkk x y]
+  ring
+
 /-- **Symmetry of the Gram form against the exterior operator** (Ichino–Prasanna, Lemma 5.4): over
 an integral domain, if `H` is `σ`-Hermitian and `L` is its exterior operator on the middle
 exterior power `⋀[R]^k M` with `k ≠ 0`, then `h (L x) y = (-1) ^ k * h (L y) x` for the Gram form
@@ -507,11 +560,8 @@ theorem IsExteriorStar.sesqExteriorPower_apply_comm [IsDomain R] {H : M →ₛ�
     H.sesqExteriorPower k (L x) y = (-1) ^ k * H.sesqExteriorPower k (L y) x := by
   rcases eq_or_ne H 0 with rfl | h0
   · simp
-  have hσ := hH.involutive_of_ne_zero h0
-  rw [isExteriorStar_iff_eq.1 hL, hH.sesqExteriorPower_exteriorStar_apply hσ vol hkk hkk,
-    hH.sesqExteriorPower_exteriorStar_apply hσ vol hkk hkk, wedgePairing_comm vol hkk hkk x y,
-    pow_mul]
-  rcases neg_one_pow_eq_or R k with h | h <;> simp only [h] <;> ring
+  rw [isExteriorStar_iff_eq.1 hL]
+  exact hH.sesqExteriorPower_exteriorStar_apply_comm (hH.involutive_of_ne_zero h0) vol hkk x y
 
 /-- **The exterior operator scales the Gram form by the volume, up to `σ`** (Ichino–Prasanna,
 Lemma 5.4): over an integral domain, if `H` is `σ`-Hermitian and `L` is its exterior operator on
@@ -538,8 +588,11 @@ theorem IsExteriorStar.smul_sesqExteriorPower_apply_comm [IsDomain R]
     {hkk : k + k = finrank R M} {L : ⋀[R]^k M →ₛₗ[σ] ⋀[R]^k M}
     (hL : IsExteriorStar H vol hkk L) (hH : H.IsSymm) (i : R) (x y : ⋀[R]^k M) :
     (i • H.sesqExteriorPower k) (L x) y = (-1) ^ k * (i • H.sesqExteriorPower k) (L y) x := by
-  simp only [LinearMap.smul_apply, smul_eq_mul, hL.sesqExteriorPower_apply_comm hH x y]
-  ring
+  rcases eq_or_ne H 0 with rfl | h0
+  · simp
+  rw [isExteriorStar_iff_eq.1 hL]
+  exact hH.smul_sesqExteriorPower_exteriorStar_apply_comm (hH.involutive_of_ne_zero h0) vol hkk i
+    x y
 
 /-- **The second skew-pairing identity** (Ichino–Prasanna, Lemma 5.4 and Remark 5.5): over an
 integral domain, if `H` is `σ`-Hermitian, `L` is its exterior operator on the middle exterior

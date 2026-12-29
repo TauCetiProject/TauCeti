@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Basic
 public import Mathlib.Data.Finset.Max
+public import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.Ring
 
 /-!
@@ -28,6 +29,10 @@ the walk, which are therefore the times at which the exploration restarts in a n
 vertices other than the current one: these are the vertices to which an edge from the current
 vertex would be an extra edge of its component.
 
+The steps of an exploration only read the adjacency between unprocessed vertices. This is the
+locality behind the analysis of the components of random graphs: from a given state, the
+future of the exploration is independent of the edges at the processed vertices.
+
 ## Main definitions
 
 * `TauCeti.ExplorationState`: the processed and the waiting vertices.
@@ -44,6 +49,8 @@ vertex would be an extra edge of its component.
 
 * `SimpleGraph.card_processed_explorationState`: up to the final step, `k` vertices are processed
   after `k` steps.
+* `SimpleGraph.mem_processed_union_waiting_explorationState_of_adj`: the neighbours of a processed
+  vertex are processed or waiting.
 * `SimpleGraph.existsUnique_current_explorationState_eq_singleton`: every vertex is current at
   exactly one step.
 * `SimpleGraph.explorationState_of_le`: the exploration is constant after `Fintype.card V`
@@ -55,6 +62,10 @@ vertex would be an extra edge of its component.
 * `SimpleGraph.explorationWalk_succ_of_isExplorationBoundary`: at a boundary the walk lies exactly
   one below its previous minimum.
 * `SimpleGraph.card_unseen_explorationState`: the count of the unseen vertices.
+* `SimpleGraph.card_unseen_explorationState_eq_of_explorationWalk_eq`: the exploration walk up to
+  `k` determines the number of unseen vertices at step `k`.
+* `TauCeti.ExplorationState.iterate_step_eq_of_adj_iff`: two graphs with the same adjacency
+  between the vertices not yet processed are explored in the same way.
 
 ## Implementation notes
 
@@ -171,6 +182,11 @@ theorem mem_unseen {v : V} :
     v ∈ s.unseen ↔ v ∉ s.processed ∧ v ∉ s.waiting ∧ v ∉ s.current := by
   simp [unseen]
 
+/-- When some vertex is waiting, the unseen vertices are those neither processed nor waiting. -/
+theorem unseen_eq_compl_of_waiting_nonempty (h : s.waiting.Nonempty) :
+    s.unseen = (s.processed ∪ s.waiting)ᶜ := by
+  rw [unseen, union_eq_left.2 ((current_subset_waiting h).trans subset_union_right)]
+
 @[simp]
 theorem mem_discoveries {G : SimpleGraph V} {v : V} :
     v ∈ s.discoveries G ↔ v ∈ s.unseen ∧ ∃ u ∈ s.current, G.Adj u v := by
@@ -191,6 +207,17 @@ theorem step_waiting (G : SimpleGraph V) :
     (s.step G).waiting = (s.waiting \ s.current) ∪ s.discoveries G :=
   (rfl)
 
+theorem step_def (G : SimpleGraph V) :
+    s.step G = ⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ s.discoveries G⟩ :=
+  (rfl)
+
+/-- Two successive states determine the discoveries without querying adjacency again. -/
+theorem step_waiting_inter_unseen (s : ExplorationState V) (G : SimpleGraph V) :
+    (s.step G).waiting ∩ s.unseen = s.discoveries G := by
+  ext v
+  simp only [step_waiting, mem_inter, mem_union, mem_sdiff, mem_discoveries, mem_unseen]
+  grind
+
 /-- The number of other waiting vertices is one less than the number of waiting vertices, or
 zero when none is waiting. -/
 theorem slots_eq_card_waiting_sub_one : s.slots = #s.waiting - 1 := by
@@ -205,6 +232,16 @@ theorem card_step_waiting (G : SimpleGraph V) :
   refine card_union_of_disjoint (disjoint_left.2 fun v hv hd ↦ ?_)
   exact (mem_unseen.1 (discoveries_subset_unseen G hd)).2.1 (mem_sdiff.1 hv).1
 
+/-- A step uses up at most one waiting vertex, so after `t` steps at least `#s.waiting - t` vertices
+are waiting. -/
+theorem card_waiting_le_card_waiting_iterate_step_add (G : SimpleGraph V) (t : ℕ) :
+    #s.waiting ≤ #((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting + t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', card_step_waiting, slots_eq_card_waiting_sub_one]
+    omega
+
 /-- A step keeps the processed and the waiting vertices disjoint. -/
 theorem disjoint_step (h : Disjoint s.processed s.waiting) (G : SimpleGraph V) :
     Disjoint (s.step G).processed (s.step G).waiting := by
@@ -218,6 +255,66 @@ theorem disjoint_step (h : Disjoint s.processed s.waiting) (G : SimpleGraph V) :
     · exact hc hv
   · have := mem_unseen.1 (hd hw)
     tauto
+
+/-- A step only adds vertices to the processed and the waiting ones. -/
+theorem processed_union_waiting_subset_step (G : SimpleGraph V) :
+    s.processed ∪ s.waiting ⊆ (s.step G).processed ∪ (s.step G).waiting := by
+  intro v hv
+  simp only [step_processed, step_waiting, mem_union, mem_sdiff] at hv ⊢
+  rcases hv with hv | hv
+  · exact Or.inl (Or.inl hv)
+  · by_cases hc : v ∈ s.current
+    · exact Or.inl (Or.inr hc)
+    · exact Or.inr (Or.inl ⟨hv, hc⟩)
+
+/-- The vertices neither processed nor waiting after a step are the unseen vertices that the step
+does not discover. -/
+theorem compl_processed_union_waiting_step (G : SimpleGraph V) :
+    ((s.step G).processed ∪ (s.step G).waiting)ᶜ = s.unseen \ s.discoveries G := by
+  ext v
+  simp only [step_processed, step_waiting, mem_compl, mem_union, mem_sdiff, mem_unseen]
+  grind
+
+/-- The number of vertices neither processed nor waiting after a step is the number of unseen
+vertices before it minus the number of discoveries. -/
+theorem card_compl_processed_union_waiting_step (G : SimpleGraph V) :
+    #((s.step G).processed ∪ (s.step G).waiting)ᶜ = #s.unseen - #(s.discoveries G) := by
+  rw [compl_processed_union_waiting_step, card_sdiff_of_subset (discoveries_subset_unseen G)]
+
+/-- While some vertex is waiting, a step moves the discoveries to the waiting vertices and uses up
+the current one, so it lowers the number of vertices not yet processed by one. -/
+theorem card_compl_processed_union_waiting_step_add (h : s.waiting.Nonempty) (G : SimpleGraph V) :
+    #((s.step G).processed ∪ (s.step G).waiting)ᶜ + #(s.step G).waiting + 1 =
+      #(s.processed ∪ s.waiting)ᶜ + #s.waiting := by
+  have hd := card_le_card (discoveries_subset_unseen (s := s) G)
+  have hw := h.card_pos
+  rw [card_compl_processed_union_waiting_step, card_step_waiting, slots_eq_card_waiting_sub_one,
+    ← unseen_eq_compl_of_waiting_nonempty h]
+  omega
+
+/-- A step only reads the adjacency between vertices that are not processed. -/
+theorem step_eq_step_of_adj_iff (h : Disjoint s.processed s.waiting) {G G' : SimpleGraph V}
+    (hG : ∀ x ∉ s.processed, ∀ y ∉ s.processed, (G.Adj x y ↔ G'.Adj x y)) :
+    s.step G = s.step G' := by
+  have hd : s.discoveries G = s.discoveries G' := by
+    ext x
+    simp only [mem_discoveries]
+    refine and_congr_right fun hx ↦ exists_congr fun u ↦ and_congr_right fun hu ↦ ?_
+    exact hG u (disjoint_left.1 (disjoint_current_processed h) hu) x (mem_unseen.1 hx).1
+  ext x <;> simp [hd]
+
+/-- Two graphs with the same adjacency between the vertices that are not processed in the state
+`s` are explored in the same way from `s`. -/
+theorem iterate_step_eq_of_adj_iff (h : Disjoint s.processed s.waiting) {G G' : SimpleGraph V}
+    (hG : ∀ x ∉ s.processed, ∀ y ∉ s.processed, (G.Adj x y ↔ G'.Adj x y)) (t : ℕ) :
+    (fun s : ExplorationState V ↦ s.step G)^[t] s =
+      (fun s : ExplorationState V ↦ s.step G')^[t] s := by
+  induction t generalizing s with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ t ih =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, step_eq_step_of_adj_iff h hG]
+    refine ih (disjoint_step h G') fun x hx y hy ↦ hG x (fun h ↦ hx ?_) y (fun h ↦ hy ?_)
+    all_goals simp [h]
 
 /-- A step adds the current vertex to the processed ones. -/
 theorem card_step_processed (h : Disjoint s.processed s.waiting) (G : SimpleGraph V) :
@@ -333,6 +430,12 @@ theorem processed_explorationState (k : ℕ) :
   | succ k ih => rw [explorationState_succ, ExplorationState.step_processed, ih, range_add_one,
       biUnion_insert, union_comm]
 
+/-- A vertex is processed precisely when it was current at an earlier step. -/
+theorem mem_processed_explorationState_iff {k : ℕ} {v : V} :
+    v ∈ (G.explorationState k).processed ↔ ∃ i < k, v ∈ (G.explorationState i).current := by
+  rw [processed_explorationState, mem_biUnion]
+  simp only [mem_range]
+
 /-- The processed vertices increase along the exploration. -/
 theorem monotone_processed_explorationState :
     Monotone fun k ↦ (G.explorationState k).processed :=
@@ -340,20 +443,33 @@ theorem monotone_processed_explorationState :
 
 /-- The discovered vertices, processed or waiting, increase along the exploration. -/
 theorem monotone_processed_union_waiting_explorationState :
-    Monotone fun k ↦ (G.explorationState k).processed ∪ (G.explorationState k).waiting := by
-  refine monotone_nat_of_le_succ fun k v hv ↦ ?_
-  simp only [explorationState_succ, ExplorationState.step_processed,
-    ExplorationState.step_waiting, mem_union, mem_sdiff] at hv ⊢
-  rcases hv with hv | hv
-  · exact Or.inl (Or.inl hv)
-  · by_cases hc : v ∈ (G.explorationState k).current
-    · exact Or.inl (Or.inr hc)
-    · exact Or.inr (Or.inl ⟨hv, hc⟩)
+    Monotone fun k ↦ (G.explorationState k).processed ∪ (G.explorationState k).waiting :=
+  monotone_nat_of_le_succ fun k ↦ (G.explorationState k).processed_union_waiting_subset_step G
+
+/-- The neighbours of a processed vertex have been discovered: they are processed or waiting. -/
+theorem mem_processed_union_waiting_explorationState_of_adj {k : ℕ} {u v : V}
+    (hu : u ∈ (G.explorationState k).processed) (huv : G.Adj u v) :
+    v ∈ (G.explorationState k).processed ∪ (G.explorationState k).waiting := by
+  obtain ⟨i, hi, hui⟩ := G.mem_processed_explorationState_iff.1 hu
+  refine G.monotone_processed_union_waiting_explorationState (Nat.succ_le_of_lt hi) ?_
+  simp only [Nat.succ_eq_add_one, explorationState_succ, ExplorationState.step_processed,
+    ExplorationState.step_waiting, mem_union, mem_sdiff]
+  by_cases hd : v ∈ (G.explorationState i).unseen
+  · exact Or.inr (Or.inr (ExplorationState.mem_discoveries.2 ⟨hd, u, hui, huv⟩))
+  · grind [ExplorationState.mem_unseen]
 
 /-- The current vertex is not yet processed. -/
 theorem disjoint_current_processed_explorationState (k : ℕ) :
     Disjoint (G.explorationState k).current (G.explorationState k).processed :=
   ExplorationState.disjoint_current_processed (G.disjoint_processed_waiting_explorationState k)
+
+/-- Current sets at distinct times are disjoint, including after completion. -/
+theorem pairwise_disjoint_current_explorationState :
+    Pairwise fun i j ↦ Disjoint (G.explorationState i).current (G.explorationState j).current := by
+  refine Pairwise.of_lt ?_
+  intro i j hij
+  exact (G.disjoint_current_processed_explorationState j).symm.mono_left fun _ hv ↦
+    G.mem_processed_explorationState_iff.mpr ⟨i, hij, hv⟩
 
 /-- Up to the final step `Fintype.card V`, exactly `k` vertices are processed after `k`
 steps. -/
@@ -405,22 +521,14 @@ theorem current_explorationState_of_le {k : ℕ} (hk : Fintype.card V ≤ k) :
 /-- Every vertex is the current vertex at exactly one step of the exploration. -/
 theorem existsUnique_current_explorationState_eq_singleton (v : V) :
     ∃! k, (G.explorationState k).current = {v} := by
-  obtain ⟨i, -, hi⟩ : ∃ i ∈ range (Fintype.card V), v ∈ (G.explorationState i).current := by
-    rw [← mem_biUnion, ← processed_explorationState, G.processed_explorationState_of_le le_rfl]
+  obtain ⟨i, -, hi⟩ : ∃ i < Fintype.card V, v ∈ (G.explorationState i).current := by
+    rw [← G.mem_processed_explorationState_iff, G.processed_explorationState_of_le le_rfl]
     exact mem_univ v
-  -- A vertex current at step `a` is processed from step `a + 1` on, so never current again.
-  have key : ∀ a b, a < b → v ∈ (G.explorationState a).current →
-      v ∉ (G.explorationState b).current := fun a b hab ha hb ↦
-    Finset.disjoint_left.1 (G.disjoint_current_processed_explorationState b) hb
-      (G.monotone_processed_explorationState (Nat.succ_le_of_lt hab)
-        (mem_union_right (G.explorationState a).processed ha))
   refine ⟨i, eq_singleton_iff_unique_mem.2
     ⟨hi, fun x hx ↦ card_le_one_iff.1 ExplorationState.card_current_le_one hx hi⟩, fun j hj ↦ ?_⟩
   have hj' : v ∈ (G.explorationState j).current := hj ▸ mem_singleton_self v
-  rcases lt_trichotomy j i with hji | rfl | hij
-  · exact absurd hi (key j i hji hj')
-  · rfl
-  · exact absurd hj' (key i j hij hi)
+  by_contra hne
+  exact Finset.disjoint_left.1 (G.pairwise_disjoint_current_explorationState hne) hj' hi
 
 @[simp]
 theorem explorationWalk_zero : G.explorationWalk 0 = 0 := by
@@ -475,6 +583,16 @@ theorem waiting_explorationState_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.card
 theorem isExplorationBoundary_card : G.IsExplorationBoundary (Fintype.card V) :=
   (G.waiting_explorationState_eq_empty_iff le_rfl).1 (G.waiting_explorationState_of_le le_rfl)
 
+variable {G} in
+/-- No boundary comes after the final step `Fintype.card V`, since the walk is constant from
+there on. -/
+theorem IsExplorationBoundary.le_card {k : ℕ} (hk : G.IsExplorationBoundary k) :
+    k ≤ Fintype.card V := by
+  by_contra! h
+  rcases hk with hk | hk
+  · omega
+  · exact (hk _ h).ne (G.explorationWalk_of_le h.le)
+
 /-- Before every vertex is processed, the number of waiting vertices after step `k + 1` is one
 more than the height of the exploration walk above its minimum over the first `k + 1` times. -/
 theorem card_waiting_explorationState_succ {k : ℕ} (hk : k < Fintype.card V) :
@@ -493,12 +611,7 @@ theorem explorationWalk_succ_of_isExplorationBoundary {k : ℕ}
     (h : G.IsExplorationBoundary (k + 1)) :
     G.explorationWalk (k + 1) =
       (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk - 1 := by
-  -- After the final step the walk is constant, so there is no further boundary.
-  have hk : k < Fintype.card V := by
-    by_contra hk
-    rcases h with h | h
-    · omega
-    · exact (h _ (by omega)).ne (G.explorationWalk_of_le (by omega))
+  have hk : k < Fintype.card V := h.le_card
   have := G.card_waiting_explorationState_succ hk
   rw [(G.waiting_explorationState_eq_empty_iff hk).2 h, card_empty] at this
   omega
@@ -530,6 +643,25 @@ theorem card_unseen_explorationState {k : ℕ} (hk : k < Fintype.card V) :
     #(G.explorationState k).unseen + k + 1 + (G.explorationState k).slots = Fintype.card V := by
   have := ExplorationState.card_unseen_add (G.disjoint_processed_waiting_explorationState k)
   rwa [G.card_processed_explorationState hk.le, G.card_current_explorationState hk] at this
+
+variable {G} in
+/-- The number of unseen vertices at step `k` is determined by the exploration walk up to `k`. -/
+theorem card_unseen_explorationState_eq_of_explorationWalk_eq
+    {H : SimpleGraph V} {k : ℕ} (h : ∀ i ≤ k, H.explorationWalk i = G.explorationWalk i) :
+    #(H.explorationState k).unseen = #(G.explorationState k).unseen := by
+  rcases lt_or_ge k (Fintype.card V) with hk | hk
+  · have hinf : (range (k + 1)).inf' nonempty_range_add_one H.explorationWalk =
+        (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk :=
+      inf'_congr _ rfl fun i hi ↦ h i (mem_range_succ_iff.1 hi)
+    have := H.slots_explorationState k
+    have := G.slots_explorationState k
+    have := H.card_unseen_explorationState hk
+    have := G.card_unseen_explorationState hk
+    have := h k le_rfl
+    omega
+  · congr 1
+    ext v
+    simp [H.processed_explorationState_of_le hk, G.processed_explorationState_of_le hk]
 
 /-- The exploration walk of the edgeless graph decreases by one at each step until every vertex
 is processed. -/

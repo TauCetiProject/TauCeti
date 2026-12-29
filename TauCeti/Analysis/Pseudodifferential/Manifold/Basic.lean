@@ -14,7 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -76,6 +76,13 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.classicalPseudodifferentialOperators m`: the properly supported operators all of whose
   chart compressions are quantizations of classical symbols of order `m`, a complex submodule of
   the operators on `C^∞(M, ℂ)`.
+* `OpenPartialHomeomorph.chartCompressionSymbol`,
+  `OpenPartialHomeomorph.chartCompressionSymbol_eq_iff`: the symbol of the chart compression of an
+  operator of order `m`, the unique classical symbol whose quantization is this compression, as a
+  linear function of the operator.
+* `OpenPartialHomeomorph.chartCompressionSymbol_mulLeft_comp`,
+  `OpenPartialHomeomorph.chartCompressionSymbol_comp_mulLeft`: the symbol of the chart compression
+  of the product of an operator with a smooth function, on either side.
 * `TauCeti.exists_hasNearDiagonalKernel_of_eq_complexChartCompression`: the symbol of a chart
   compression has its kernel supported within a bounded distance of the diagonal.
 * `TauCeti.classicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`, has
@@ -95,6 +102,9 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_isCompact`: a properly supported
   operator which agrees on every compact set with a classical pseudodifferential operator of
   order `m` is one.
+* `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_apply_eq`: a properly supported
+  assignment of functions `T u` to smooth functions `u`, given over every compact set by a classical
+  pseudodifferential operator of order `m`, is given by a single one.
 * `TauCeti.conj_mem_classicalPseudodifferentialOperators_iff`: invariance under diffeomorphisms.
   For a diffeomorphism `Φ : N → M`, the transport `f ↦ (P (f ∘ Φ⁻¹)) ∘ Φ` of `P` to `N` is a
   classical pseudodifferential operator of order `m` exactly when `P` is one; proper support is
@@ -281,8 +291,9 @@ theorem IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_e
     ∃ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport θ ∧
       LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ θ = LinearMap.mulLeft ℂ f ∘ₗ P := by
   obtain ⟨K', hK', hPK'⟩ := hP.exists_isCompact_forall_eqOn hf.isCompact
-  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  refine ⟨ContMDiffMap.ofReal θ, ContMDiffMap.hasCompactSupport_ofReal.2 hθc, ?_⟩
+  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
+    𝓘(ℝ, CoordinateSpace n)
+  refine ⟨θ, hθc, ?_⟩
   ext u x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
   by_cases hx : x ∈ tsupport f
@@ -712,6 +723,51 @@ theorem mem_classicalPseudodifferentialOperators_of_forall_isCompact {m : ℝ}
   · simp [hx]
   · rw [hPQ _ _ ⟨x, subset_tsupport _ hx, rfl⟩]
 
+/-- **Patching classical operators along compact sets.** Let `T` assign to every smooth function `u`
+on `M` a function `T u` on `M`, and suppose that on every compact set `K` it is given by a classical
+pseudodifferential operator of order `m`: there is such an operator `Q` with `Q u = T u` on `K` for
+all `u`. If moreover `T` is properly supported, then `T` is itself a classical pseudodifferential
+operator of order `m`. The operators on the different compact sets need not be compatible in any
+other way than through `T`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_forall_apply_eq {m : ℝ}
+    {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ → M → ℂ}
+    (hT : ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
+      (∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        tsupport u ⊆ K → ∀ x ∉ K', T u x = 0) ∧
+        ∀ u, (∀ᶠ y in 𝓝ˢ K', u y = 0) → ∀ x ∈ K, T u x = 0)
+    (h : ∀ K : Set M, IsCompact K → ∃ Q ∈ classicalPseudodifferentialOperators m,
+      ∀ u, ∀ x ∈ K, Q u x = T u x) :
+    ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x, Q u x = T u x := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  -- `T u` is smooth, and `T` is linear, since both hold near and at every point.
+  have hsmooth (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ (T u) := fun x ↦ by
+    obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+    obtain ⟨Q, -, hQ⟩ := h K hK
+    exact (Q u).contMDiff.contMDiffAt.congr_of_eventuallyEq
+      (Filter.mem_of_superset hKx fun y hy ↦ (hQ u y hy).symm)
+  have hadd (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+      T (u + v) x = T u x + T v x := by
+    obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+    simp [← hQ _ x rfl]
+  have hsmul (c : ℂ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+      T (c • u) x = c * T u x := by
+    obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+    simp [← hQ _ x rfl, ContMDiffMap.complex_smul_apply]
+  let Q₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    { toFun u := ⟨T u, hsmooth u⟩
+      map_add' u v := ContMDiffMap.ext (hadd u v)
+      map_smul' c u := ContMDiffMap.ext fun x ↦ (hsmul c u x).trans
+        (ContMDiffMap.complex_smul_apply c ⟨T u, hsmooth u⟩ x).symm }
+  refine ⟨Q₀, mem_classicalPseudodifferentialOperators_of_forall_isCompact
+    (isProperlySupported_iff.2 fun K hK ↦ ?_) fun K hK ↦ ?_, fun _ _ ↦ rfl⟩
+  · obtain ⟨K', hK', hT₁, hT₂⟩ := hT K hK
+    exact ⟨K', hK', fun u hu ↦ closure_minimal
+      (fun x hx ↦ by_contra fun hxK' ↦ hx (hT₁ u hu x hxK')) hK'.isClosed, hT₂⟩
+  · obtain ⟨Q, hQ, hQT⟩ := h K hK
+    exact ⟨Q, hQ, fun u x hx ↦ (hQT u x hx).symm⟩
+
 /-! ### Invariance under diffeomorphisms -/
 
 section Diffeomorph
@@ -759,7 +815,8 @@ section Multiplication
 /-- The cutoff `φ · L (g ∘ e⁻¹)` in a chart `e`, for a complex-valued smooth function `g` on `M`
 and a real-linear functional `L` on `ℂ`. For `L` the real and the imaginary part, these cutoffs
 split `φ · (g ∘ e⁻¹)` (`TauCeti.chartPartCutoff_re_add_im`), so that multiplying an operator by `g`
-splits its chart compressions (`TauCeti.complexChartCompression_mulLeft_comp`). -/
+splits its chart compressions (`TauCeti.complexChartCompression_mulLeft_comp`,
+`TauCeti.complexChartCompression_comp_mulLeft`). -/
 def chartPartCutoff {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (L : ℂ →L[ℝ] ℝ)
@@ -807,6 +864,38 @@ theorem complexChartCompression_mulLeft_comp {e : OpenPartialHomeomorph M (Coord
     LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, Complex.real_smul]
   linear_combination
     -P (e.complexCutoffPullback he ψ f) (e.symm y) * chartPartCutoff_re_add_im he g φ y
+
+/-- **Chart compressions of a composition with a multiplication.** In a chart `e`, the compression
+of `u ↦ P (g u)` by `φ` and `ψ` is the compression of `P` by `φ` and `ψ (Re g)` plus `i` times its
+compression by `φ` and `ψ (Im g)`, where `g` is read in the chart (`TauCeti.chartPartCutoff`). -/
+theorem complexChartCompression_comp_mulLeft {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) (y : CoordinateSpace n) :
+    e.complexChartCompression he φ ψ (P ∘ₗ LinearMap.mulLeft ℂ g) f y =
+      e.complexChartCompression he φ (chartPartCutoff he g Complex.reCLM ψ) P f y +
+        Complex.I *
+          e.complexChartCompression he φ (chartPartCutoff he g Complex.imCLM ψ) P f y := by
+  -- On the manifold, `g` times the pullback by `ψ` is the pullback by `ψ (Re g)` plus `i` times
+  -- the pullback by `ψ (Im g)`.
+  have key : g * e.complexCutoffPullback he ψ f =
+      e.complexCutoffPullback he (chartPartCutoff he g Complex.reCLM ψ) f +
+        Complex.I • e.complexCutoffPullback he (chartPartCutoff he g Complex.imCLM ψ) f := by
+    ext y
+    by_cases hy : y ∈ e.source
+    · have h := chartPartCutoff_re_add_im he g ψ (e y)
+      rw [e.left_inv hy] at h
+      simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_add, Pi.add_apply,
+        ContMDiffMap.complex_smul_apply,
+        OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hy, Complex.real_smul]
+      linear_combination -f (e y) * h
+    · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hy]
+  simp only [OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, key, map_add, map_smul, ContMDiffMap.coe_add, Pi.add_apply,
+    ContMDiffMap.complex_smul_apply, smul_add, Complex.real_smul]
+  ring
 
 /-- **The identity in a chart.** The compression of the identity by `φ` and `ψ` in a chart is
 multiplication by `φ ψ`, the quantization of the symbol `φ(x) ψ(x)` of order `0`. -/
@@ -867,31 +956,12 @@ theorem comp_mulLeft_mem_classicalPseudodifferentialOperators {m : ℝ}
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     P ∘ₗ LinearMap.mulLeft ℂ g ∈ classicalPseudodifferentialOperators m := by
   refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hP.1.comp_mulLeft g, fun e he φ ψ ↦ ?_⟩
-  set ψ₁ := chartPartCutoff he g Complex.reCLM ψ
-  set ψ₂ := chartPartCutoff he g Complex.imCLM ψ
-  obtain ⟨a₁, ha₁⟩ := hP.2 e he φ ψ₁
-  obtain ⟨a₂, ha₂⟩ := hP.2 e he φ ψ₂
+  obtain ⟨a₁, ha₁⟩ := hP.2 e he φ (chartPartCutoff he g Complex.reCLM ψ)
+  obtain ⟨a₂, ha₂⟩ := hP.2 e he φ (chartPartCutoff he g Complex.imCLM ψ)
   refine ⟨a₁ + Complex.I • a₂, fun u x ↦ ?_⟩
-  -- On the manifold, `g` times the pullback by `ψ` is the pullback by `ψ (Re g)` plus `i` times
-  -- the pullback by `ψ (Im g)`.
-  have key (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) :
-      g * e.complexCutoffPullback he ψ f =
-        e.complexCutoffPullback he ψ₁ f + Complex.I • e.complexCutoffPullback he ψ₂ f := by
-    ext y
-    by_cases hy : y ∈ e.source
-    · have h := chartPartCutoff_re_add_im he g ψ (e y)
-      rw [e.left_inv hy] at h
-      simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_add, Pi.add_apply,
-        ContMDiffMap.complex_smul_apply,
-        OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hy, Complex.real_smul]
-      linear_combination -f (e y) * h
-    · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hy]
   rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add,
-    ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul]
-  simp only [OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, key, map_add, map_smul, ContMDiffMap.coe_add, Pi.add_apply,
-    ContMDiffMap.complex_smul_apply, smul_add, Complex.real_smul]
-  ring
+    ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
+    complexChartCompression_comp_mulLeft]
 
 /-- **Multiplication by a smooth function is a classical pseudodifferential operator of order
 `0`.** -/
@@ -1055,3 +1125,113 @@ theorem mem_classicalPseudodifferentialOperators_of_mem_differentialOperators
       (im_comp_restrictScalars_comp_ofReal_mem_differentialOperators hQ)))
 
 end TauCeti
+
+/-! ### The symbol of a chart compression -/
+
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+
+/-- The **symbol of a chart compression**: the classical symbol of order `m` whose quantization is
+the compression `u ↦ φ · (P ((ψ u) ∘ e)) ∘ e⁻¹` of a classical pseudodifferential operator `P` of
+order `m` to the chart `e`, by cutoffs `φ` and `ψ` with compact supports in the chart target. It is
+unique and depends linearly on `P`. -/
+def chartCompressionSymbol :
+    classicalPseudodifferentialOperators (n := n) (M := M) m →ₗ[ℂ] ClassicalSymbol n ℂ ℂ m where
+  toFun P := ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose
+  map_add' P Q := ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
+      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
+      rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add, h, h, h]
+      simp
+  map_smul' c P := ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
+      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
+      rw [RingHom.id_apply, ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, h, h]
+      simp
+
+/-- The quantization of the symbol of a chart compression of `P` is the chart compression of `P`. -/
+@[simp]
+theorem quantizeSchwartzValue_chartCompressionSymbol
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) (u : 𝓢(CoordinateSpace n, ℂ))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient u x =
+      e.complexChartCompression he φ ψ P.val
+        (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
+  ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose_spec u x
+
+/-- The symbol of the chart compression by `φ` and `ψ` vanishes at the positions where `φ` does. -/
+theorem coefficient_chartCompressionSymbol_eq_zero
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) {x : CoordinateSpace n}
+    (hx : φ x = 0) (ξ : CoordinateSpace n) :
+    (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient (x, ξ) = 0 := by
+  obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he φ ψ P).toSymbol.exists_norm_coefficient_le {x}
+    isCompact_singleton
+  exact eq_zero_of_forall_quantizeSchwartzValue_eq_zero (Symbol.continuous_coefficient_slice _ x)
+    (hC x rfl) (fun u _ ↦ by simp [hx]) ξ
+
+/-- The symbol of the chart compression of `P` is the only classical symbol whose quantization is
+this compression. -/
+theorem chartCompressionSymbol_eq_iff
+    {P : classicalPseudodifferentialOperators (n := n) (M := M) m} {a : ClassicalSymbol n ℂ ℂ m} :
+    e.chartCompressionSymbol he φ ψ P = a ↔
+      ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+        quantizeSchwartzValue a.toSymbol.coefficient u x =
+          e.complexChartCompression he φ ψ P.val
+            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
+  refine ⟨?_, fun h ↦ ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ ?_⟩
+  · rintro rfl u x
+    exact quantizeSchwartzValue_chartCompressionSymbol he φ ψ P u x
+  · rw [quantizeSchwartzValue_chartCompressionSymbol, h]
+
+/-- The chart compression symbol of `u ↦ g · P u` splits along the real and imaginary parts of `g`
+read in the chart. -/
+theorem chartCompressionSymbol_mulLeft_comp
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.chartCompressionSymbol he φ ψ
+        ⟨_, mulLeft_comp_mem_classicalPseudodifferentialOperators P.property g⟩ =
+      e.chartCompressionSymbol he (chartPartCutoff he g Complex.reCLM φ) ψ P +
+        Complex.I • e.chartCompressionSymbol he (chartPartCutoff he g Complex.imCLM φ) ψ P :=
+  (chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ by
+    rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add,
+      ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, smul_eq_mul,
+      complexChartCompression_mulLeft_comp]
+    simp only [quantizeSchwartzValue_chartCompressionSymbol]
+
+/-- The chart compression symbol of `u ↦ P (g u)` splits along the real and imaginary parts of `g`
+read in the chart. -/
+theorem chartCompressionSymbol_comp_mulLeft
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.chartCompressionSymbol he φ ψ
+        ⟨_, comp_mulLeft_mem_classicalPseudodifferentialOperators P.property g⟩ =
+      e.chartCompressionSymbol he φ (chartPartCutoff he g Complex.reCLM ψ) P +
+        Complex.I • e.chartCompressionSymbol he φ (chartPartCutoff he g Complex.imCLM ψ) P :=
+  (chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ by
+    rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add,
+      ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, smul_eq_mul,
+      complexChartCompression_comp_mulLeft]
+    simp only [quantizeSchwartzValue_chartCompressionSymbol]
+
+/-- Operators whose outputs agree on `e⁻¹(supp φ)` have the same chart compression symbol. -/
+theorem chartCompressionSymbol_congr
+    {P Q : classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (h : ∀ f, ∀ x ∈ e.symm '' tsupport φ, P.val f x = Q.val f x) :
+    e.chartCompressionSymbol he φ ψ P = e.chartCompressionSymbol he φ ψ Q :=
+  (chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ by
+    rw [quantizeSchwartzValue_chartCompressionSymbol, complexChartCompression_apply,
+      complexChartCompression_apply]
+    by_cases hx : φ x = 0
+    · simp [hx]
+    · rw [h _ _ ⟨x, subset_tsupport _ hx, rfl⟩]
+
+end OpenPartialHomeomorph

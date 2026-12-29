@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
@@ -35,6 +36,9 @@ finite-rank free lattice, `D(M)` is a split torus.
 * `TauCeti.GaloisDescent.groupAlgebraAction_single`: its value on a monomial.
 * `TauCeti.GaloisDescent.coeff_groupAlgebraAction`: its coefficient formula.
 * `TauCeti.GaloisDescent.groupAlgebraAction_smul`: semilinearity over the coefficient algebra.
+* `Representation.diagonalizablePointsAction`: the induced action on the `L`-points
+  `Multiplicative M →* Lˣ` of `D(M)`, with `Representation.coe_diagonalizablePointsAction_apply`
+  and `Representation.coe_inv_diagonalizablePointsAction_apply`.
 * `Representation.IntertwiningMap.groupAlgebraAction_mapDomainBialgHom`: compatibility with
   equivariant exponent maps.
 * `TauCeti.GaloisDescent.groupAlgebraActionSemilinearEquiv`: the semilinear action.
@@ -159,11 +163,53 @@ end Semiring
 
 variable [CommSemiring L] [Algebra k L]
 
+/-- The action of `L ≃ₐ[k] L` on the `L`-points `Multiplicative M →* Lˣ` of the diagonalizable
+group `D(M)`: `(σ • t)(m) = σ (t (σ⁻¹ m))`, with `σ⁻¹` acting on `m` through `rho`. -/
+noncomputable def _root_.Representation.diagonalizablePointsAction
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) :
+    (L ≃ₐ[k] L) →* MulAut (Multiplicative M →* Lˣ) where
+  toFun σ := (rho.toMulAut.dualAction Lˣ σ).trans
+    (MulEquiv.monoidHomCongrRight (Units.mapEquiv σ.toMulEquiv))
+  map_one' := by ext t m; simp [MulAut.one_def]
+  map_mul' σ τ := by ext t m; simp [MulAut.mul_def]
+
+/-- The value of `σ • t` at `m` is `σ (t (σ⁻¹ m))`. -/
+@[simp]
+theorem _root_.Representation.coe_diagonalizablePointsAction_apply
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ)
+    (m : Multiplicative M) :
+    (rho.diagonalizablePointsAction σ t m : L) = σ (t (.ofAdd (rho σ⁻¹ m.toAdd)) : L) := by
+  simp [Representation.diagonalizablePointsAction]
+
+/-- The inverse of `σ • t` at `m` is `σ` applied to the inverse of `t` at `σ⁻¹ m`. -/
+@[simp]
+theorem _root_.Representation.coe_inv_diagonalizablePointsAction_apply
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ)
+    (m : Multiplicative M) :
+    (↑(rho.diagonalizablePointsAction σ t m)⁻¹ : L) = σ ↑(t (.ofAdd (rho σ⁻¹ m.toAdd)))⁻¹ := by
+  have h := Representation.coe_diagonalizablePointsAction_apply rho σ t⁻¹ m
+  rwa [map_inv (rho.diagonalizablePointsAction σ) t,
+    inv_apply (rho.diagonalizablePointsAction σ t) m, inv_apply t] at h
+
 section Action
 
 variable {N : Type*} [AddCommGroup N]
 variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 variable {tau : Representation ℤ (L ≃ₐ[k] L) N}
+
+/-- Precomposition by an intertwiner commutes with the Galois action on points. -/
+@[simp] theorem _root_.Representation.IntertwiningMap.diagonalizablePointsAction_comp
+    (f : Representation.IntertwiningMap rho tau)
+    (σ : L ≃ₐ[k] L) (t : Multiplicative N →* Lˣ) :
+    rho.diagonalizablePointsAction σ (t.comp f.toLinearMap.toAddMonoidHom.toMultiplicative) =
+      (tau.diagonalizablePointsAction σ t).comp f.toLinearMap.toAddMonoidHom.toMultiplicative := by
+  apply MonoidHom.ext
+  intro m
+  apply Units.ext
+  simp only [Representation.coe_diagonalizablePointsAction_apply, MonoidHom.comp_apply,
+    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    LinearMap.toAddMonoidHom_coe, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Representation.IntertwiningMap.isIntertwining rho tau f σ⁻¹]
 
 /-- The map of split group algebras induced by an equivariant exponent map commutes with
 the simultaneous Galois action on coefficients and exponents. -/
@@ -319,3 +365,32 @@ theorem comul_groupAlgebraAction
       simp
 
 end TauCeti.GaloisDescent
+
+/-! ### Change of coefficients on diagonalizable points
+
+For the map of bands in Kottwitz (2014), §2.10, p. 10, postcompose with the map on units.
+The equivariance proof uses the evaluation formula as in the exponent change above.
+-/
+
+namespace Representation
+
+variable {M L L' : Type*} [AddCommGroup M] [CommSemiring L] [CommSemiring L']
+
+variable {k k' : Type*} [CommSemiring k] [CommSemiring k'] [Algebra k L] [Algebra k' L']
+
+/-- Postcomposition is equivariant for a pair of automorphisms that agree on coefficients
+through `φ` and induce the same action on the characters. For a change of Galois extension,
+take `σ` to be the restriction of `σ'`. -/
+theorem comp_diagonalizablePointsAction
+    (ρ : Representation ℤ (L ≃ₐ[k] L) M) (ρ' : Representation ℤ (L' ≃ₐ[k'] L') M)
+    (φ : L →* L') (σ : L ≃ₐ[k] L) (σ' : L' ≃ₐ[k'] L')
+    (hφ : ∀ a, φ (σ a) = σ' (φ a)) (hρ : ρ σ⁻¹ = ρ' σ'⁻¹)
+    (t : Multiplicative M →* Lˣ) :
+    (Units.map φ).comp (ρ.diagonalizablePointsAction σ t) =
+      ρ'.diagonalizablePointsAction σ' ((Units.map φ).comp t) := by
+  apply MonoidHom.ext
+  intro m
+  apply Units.ext
+  simp only [MonoidHom.comp_apply, Units.coe_map, coe_diagonalizablePointsAction_apply, hφ, hρ]
+
+end Representation

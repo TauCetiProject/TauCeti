@@ -18,7 +18,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 /-!
 # The weighted circle action on `ℂ²` and its ellipsoid quotient
 
-Let `a` and `b` be positive natural numbers. The circle acts on `ℂ²` with weights `a` and `b`,
+Let `a` and `b` be natural numbers. The circle acts on `ℂ²` with weights `a` and `b`,
 
 `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)`
 
@@ -30,8 +30,9 @@ Let `a` and `b` be positive natural numbers. The circle acts on `ℂ²` with wei
 
 `E = {z ∈ ℂ² | a |z₁|² + b |z₂|² = 2 ε}`
 
-(`TauCeti.Toric.weightedEllipsoid a b ε`). It is compact and preserved by the action, which acts
-on it continuously. For `a = b = 1` this is the Hopf action on a round three-sphere.
+(`TauCeti.Toric.weightedEllipsoid a b ε`). It is preserved by the action, which acts on it
+continuously, and it is compact for positive weights. For `a = b = 1` this is the Hopf action on a
+round three-sphere.
 
 The isotropy of the action is read off from the weights:
 
@@ -47,20 +48,21 @@ The isotropy of the action is read off from the weights:
   points off the axes (`TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self`), and least
   periods `2π / a` and `2π / b` on the axes `z₂ = 0` and `z₁ = 0`.
 
-When `a` and `b` are coprime and `ε > 0`, the reduced space `E / S¹` is a topological sphere with
-two isotropy points, whose cyclic stabilizers have orders `a` and `b` (nontrivial exactly when the
-weight exceeds `1`). Weights with a common factor are reduced to this case in
+When `a` and `b` are positive and coprime and `ε > 0`, the reduced space `E / S¹` is a topological
+sphere with two isotropy points, whose cyclic stabilizers have orders `a` and `b` (nontrivial
+exactly when the weight exceeds `1`). Weights with a common factor are reduced to this case in
 `TauCeti.Geometry.Toric.WeightedCircle.CommonFactor`.
 
 * **The quotient.** The weighted Hopf map `z ↦ [z₁ ^ b : z₂ ^ a]` to the complex projective line
   is invariant, because `u` multiplies both homogeneous coordinates by `u ^ (a b)`. Its fibres on
-  `E` are exactly the orbits: if `(z₁ ^ b, z₂ ^ a) = c (w₁ ^ b, w₂ ^ a)` for `z, w ∈ E`, comparing
-  the two sides of the defining equation of `E` forces `|c| = 1` and `|z_j| = |w_j|`, and the
-  quotients `z_j / w_j` are circle elements `u₁, u₂` with `u₁ ^ b = u₂ ^ a`. Since `a` and `b` are
+  `E` are exactly the orbits: for coprime weights, including `(0, 1)` and `(1, 0)`, and `ε > 0`, if
+  `(z₁ ^ b, z₂ ^ a) = c (w₁ ^ b, w₂ ^ a)` for `z, w ∈ E`, comparing the two sides of the defining
+  equation of `E` forces `|c| = 1` and `|z_j| = |w_j|`, and the quotients `z_j / w_j` are circle
+  elements `u₁, u₂` with `u₁ ^ b = u₂ ^ a`. Since `a` and `b` are
   coprime, a Bézout identity produces `v` with `v ^ a = u₁` and `v ^ b = u₂`
-  (`TauCeti.pow_eq_pow_iff_of_coprime'`), so that `z = v • w`. Every line is reached,
-  by scaling a choice of roots `(r₁, r₂)` with `r₁ ^ b = v₁` and `r₂ ^ a = v₂` along the weighted
-  real dilation `λ ↦ (λ ^ a r₁, λ ^ b r₂)` until it meets `E`. Since `E` is compact and the
+  (`TauCeti.pow_eq_pow_iff_of_coprime'`), so that `z = v • w`. For positive weights every line is
+  reached, by scaling a choice of roots `(r₁, r₂)` with `r₁ ^ b = v₁` and `r₂ ^ a = v₂` along the
+  weighted real dilation `λ ↦ (λ ^ a r₁, λ ^ b r₂)` until it meets `E`. Since `E` is compact and the
   projective line is Hausdorff, the induced continuous bijection is a homeomorphism
   `E / S¹ ≃ₜ ℂℙ¹` (`TauCeti.Toric.weightedOrbitHomeomorph`).
 * **The isotropy points.** The axis `z₂ = 0` of `E`, with stabilizers of order `a`, is the fibre
@@ -90,7 +92,7 @@ over the two poles are recorded separately and are not erased.
   `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_snd_eq_zero`,
   `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_fst_eq_zero`: the least periods
   `2π / gcd(a, b)`, `2π / a` and `2π / b` of the rotations off the axes and on the two axes.
-* `TauCeti.Toric.isCompact_weightedEllipsoid`: the ellipsoid is compact.
+* `TauCeti.Toric.isCompact_weightedEllipsoid`: the ellipsoid is compact for positive weights.
 * `TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_ne_zero`: off the axes the stabilizer has
   order `gcd(a, b)`; `TauCeti.Toric.stabilizer_weightedEllipsoid_eq_bot`: for coprime weights the
   action is free off the axes.
@@ -99,9 +101,10 @@ over the two poles are recorded separately and are not erased.
   have orders `a` and `b`; `TauCeti.Toric.finite_stabilizer_weightedEllipsoid` and
   `TauCeti.Toric.isCyclic_stabilizer_weightedEllipsoid`: every stabilizer on the ellipsoid is
   finite cyclic.
-* `TauCeti.Toric.weightedHopf_eq_weightedHopf_iff`: the fibres of the weighted Hopf map are the
-  orbits.
-* `TauCeti.Toric.weightedHopf_surjective`: the weighted Hopf map is surjective.
+* `TauCeti.Toric.weightedHopf_eq_weightedHopf_iff`: for coprime weights, the fibres of the weighted
+  Hopf map are the orbits.
+* `TauCeti.Toric.weightedHopf_surjective`: for positive weights, the weighted Hopf map is
+  surjective.
 * `TauCeti.Toric.weightedHopf_eq_mk_iff_snd_eq_zero`,
   `TauCeti.Toric.weightedHopf_eq_mk_iff_fst_eq_zero`: the fibres over the two poles are the axes.
 
@@ -245,6 +248,12 @@ theorem mem_weightedEllipsoid {z : ℂ × ℂ} :
 theorem weightedRotation_mem_weightedEllipsoid_iff {u : Circle} {z : ℂ × ℂ} :
     weightedRotation a b u z ∈ weightedEllipsoid a b ε ↔ z ∈ weightedEllipsoid a b ε := by
   simp
+
+/-- A nonempty ellipsoid `a |z₁|² + b |z₂|² = 2 ε` with `ε ≠ 0` has `0 < ε`. -/
+theorem pos_of_mem_weightedEllipsoid {z : ℂ × ℂ} (hz : z ∈ weightedEllipsoid a b ε)
+    (hε : ε ≠ 0) : 0 < ε := by
+  have : (0 : ℝ) ≤ a * ‖z.1‖ ^ 2 + b * ‖z.2‖ ^ 2 := by positivity
+  exact lt_of_le_of_ne (by linarith [mem_weightedEllipsoid.1 hz]) hε.symm
 
 theorem isClosed_weightedEllipsoid : IsClosed (weightedEllipsoid a b ε) :=
   isClosed_eq (by fun_prop) continuous_const
@@ -391,26 +400,40 @@ theorem snd_ne_zero_of_fst_eq_zero_of_mem_weightedEllipsoid (hε : 0 < ε) {z : 
   simp only [h₁, h₂, norm_zero] at hz
   linarith
 
-/-- **Every stabilizer on the ellipsoid is finite** for positive weights and `ε > 0`: it is
-contained in the group of `a`-th or of `b`-th roots of unity. -/
-theorem finite_stabilizer_weightedEllipsoid (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε)
-    (z : weightedEllipsoid a b ε) : Finite (MulAction.stabilizer Circle z) := by
-  obtain h₁ | h₁ := eq_or_ne (z : ℂ × ℂ).1 0
-  · have h₂ := snd_ne_zero_of_fst_eq_zero_of_mem_weightedEllipsoid hε z.property h₁
-    exact Nat.finite_of_card_ne_zero <| by
-      rw [natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero hb h₁ h₂]
-      exact hb.ne'
-  · have : NeZero a := ⟨ha.ne'⟩
-    have hle : MulAction.stabilizer Circle z ≤ (powMonoidHom a : Circle →* Circle).ker :=
-      fun u hu ↦ by simpa using (mem_stabilizer_weightedEllipsoid_iff.1 hu).1 h₁
-    have := Finite.of_equiv _ (powMonoidHomKerEquivRootsOfUnity (G := Circle) a).toEquiv.symm
-    exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
+/-- For `ε > 0`, if the ellipsoid has a point on the axis `z₂ = 0`, then the weight `a` of the other
+coordinate is not zero. -/
+private theorem ne_zero_of_snd_eq_zero_of_mem_weightedEllipsoid (hε : 0 < ε) {z : ℂ × ℂ}
+    (hz : z ∈ weightedEllipsoid a b ε) (h₂ : z.2 = 0) : a ≠ 0 := by
+  rintro rfl
+  have hz := mem_weightedEllipsoid.1 hz
+  simp only [h₂, norm_zero, Nat.cast_zero] at hz
+  linarith
 
-/-- **Every stabilizer on the ellipsoid is cyclic** for positive weights and `ε > 0`, being a
-finite subgroup of the circle. -/
-theorem isCyclic_stabilizer_weightedEllipsoid (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε)
-    (z : weightedEllipsoid a b ε) : IsCyclic (MulAction.stabilizer Circle z) := by
-  have := finite_stabilizer_weightedEllipsoid ha hb hε z
+/-- **Every stabilizer on the ellipsoid is finite** for `ε > 0`: some coordinate `z_j ≠ 0` has a
+nonzero weight, `a` or `b`, and the stabilizer is contained in the group of `a`-th or of `b`-th
+roots of unity. -/
+theorem finite_stabilizer_weightedEllipsoid (hε : 0 < ε) (z : weightedEllipsoid a b ε) :
+    Finite (MulAction.stabilizer Circle z) := by
+  obtain ⟨n, hn, hu⟩ : ∃ n ≠ 0, ∀ u ∈ MulAction.stabilizer Circle z, u ^ n = 1 := by
+    by_cases h : a ≠ 0 ∧ (z : ℂ × ℂ).1 ≠ 0
+    · exact ⟨a, h.1, fun u hu ↦ (mem_stabilizer_weightedEllipsoid_iff.1 hu).1 h.2⟩
+    have h' : b ≠ 0 ∧ (z : ℂ × ℂ).2 ≠ 0 := by
+      by_contra h'
+      have hz := mem_weightedEllipsoid.1 z.property
+      simp only [ne_eq, not_and_or, not_not] at h h'
+      rcases h with h | h <;> rcases h' with h' | h' <;> simp only [h, h', norm_zero,
+        Nat.cast_zero] at hz <;> linarith
+    exact ⟨b, h'.1, fun u hu ↦ (mem_stabilizer_weightedEllipsoid_iff.1 hu).2 h'.2⟩
+  have : NeZero n := ⟨hn⟩
+  have hle : MulAction.stabilizer Circle z ≤ (powMonoidHom n : Circle →* Circle).ker :=
+    fun u h ↦ by simpa using hu u h
+  exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
+
+/-- **Every stabilizer on the ellipsoid is cyclic** for `ε > 0`, being a finite subgroup of the
+circle. -/
+theorem isCyclic_stabilizer_weightedEllipsoid (hε : 0 < ε) (z : weightedEllipsoid a b ε) :
+    IsCyclic (MulAction.stabilizer Circle z) := by
+  have := finite_stabilizer_weightedEllipsoid hε z
   infer_instance
 
 /-! ### The weighted Hopf map -/
@@ -448,10 +471,9 @@ theorem weightedHopfVector_ne_zero (hε : 0 < ε) {z : ℂ × ℂ} (hz : z ∈ w
   simp only [h₁, h₂, norm_zero] at hz'
   linarith
 
-/-- If the weighted Hopf vectors of two points of the ellipsoid are proportional, the two points
-have coordinates of equal moduli. Comparing `|z₁| ^ b = |c| |w₁| ^ b` and `|z₂| ^ a = |c| |w₂| ^ a`
-with the defining equation of the ellipsoid forces `|c| = 1`. -/
-theorem norm_eq_of_weightedHopfVector_eq_smul (ha : 0 < a) (hb : 0 < b) {z w : ℂ × ℂ}
+/-- If the weighted Hopf vectors of two points of the ellipsoid are proportional and the weights are
+not both zero, the two points have coordinates of equal moduli. -/
+theorem norm_eq_of_weightedHopfVector_eq_smul (hab : a ≠ 0 ∨ b ≠ 0) {z w : ℂ × ℂ}
     (hz : z ∈ weightedEllipsoid a b ε) (hw : w ∈ weightedEllipsoid a b ε) {c : ℂ}
     (h : weightedHopfVector a b z = c • weightedHopfVector a b w) :
     ‖z.1‖ = ‖w.1‖ ∧ ‖z.2‖ = ‖w.2‖ := by
@@ -459,9 +481,21 @@ theorem norm_eq_of_weightedHopfVector_eq_smul (ha : 0 < a) (hb : 0 < b) {z w : �
     simpa [norm_pow] using congrArg norm (congrFun h 0)
   have h₂ : ‖z.2‖ ^ a = ‖c‖ * ‖w.2‖ ^ a := by
     simpa [norm_pow] using congrArg norm (congrFun h 1)
-  have ha' : (0 : ℝ) < a := by exact_mod_cast ha
-  have hb' : (0 : ℝ) < b := by exact_mod_cast hb
   have hzw := (mem_weightedEllipsoid.1 hz).trans (mem_weightedEllipsoid.1 hw).symm
+  -- If a weight vanishes, one of the two equations reads `1 = |c|`.
+  obtain rfl | ha := eq_or_ne a 0
+  · have hb : b ≠ 0 := by simpa using hab
+    have hc : ‖c‖ = 1 := by simpa using h₂.symm
+    exact ⟨(pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hb).1 (by rw [h₁, hc, one_mul]),
+      (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+        (mul_left_cancel₀ (Nat.cast_ne_zero.2 hb) (by simpa using hzw))⟩
+  obtain rfl | hb := eq_or_ne b 0
+  · have hc : ‖c‖ = 1 := by simpa using h₁.symm
+    exact ⟨(pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+        (mul_left_cancel₀ (Nat.cast_ne_zero.2 ha) (by simpa using hzw)),
+      (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) ha).1 (by rw [h₂, hc, one_mul])⟩
+  have ha' : (0 : ℝ) < a := by positivity
+  have hb' : (0 : ℝ) < b := by positivity
   -- If the moduli of `z` are coordinatewise at most those of `w`, they are equal.
   have key {x y x' y' : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxx : x ≤ x') (hyy : y ≤ y')
       (hxy : a * x ^ 2 + b * y ^ 2 = a * x' ^ 2 + b * y' ^ 2) : x = x' ∧ y = y' := by
@@ -473,14 +507,14 @@ theorem norm_eq_of_weightedHopfVector_eq_smul (ha : 0 < a) (hb : 0 < b) {z w : �
       (pow_left_inj₀ hy (hy.trans hyy) two_ne_zero).1 hy2'⟩
   obtain hc | hc := le_total ‖c‖ 1
   · have hle₁ : ‖z.1‖ ≤ ‖w.1‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-      hb.ne').1 (h₁ ▸ mul_le_of_le_one_left (by positivity) hc)
+      hb).1 (h₁ ▸ mul_le_of_le_one_left (by positivity) hc)
     have hle₂ : ‖z.2‖ ≤ ‖w.2‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-      ha.ne').1 (h₂ ▸ mul_le_of_le_one_left (by positivity) hc)
+      ha).1 (h₂ ▸ mul_le_of_le_one_left (by positivity) hc)
     exact key (norm_nonneg _) (norm_nonneg _) hle₁ hle₂ (by linarith)
   · have hle₁ : ‖w.1‖ ≤ ‖z.1‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-      hb.ne').1 (h₁ ▸ le_mul_of_one_le_left (by positivity) hc)
+      hb).1 (h₁ ▸ le_mul_of_one_le_left (by positivity) hc)
     have hle₂ : ‖w.2‖ ≤ ‖z.2‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-      ha.ne').1 (h₂ ▸ le_mul_of_one_le_left (by positivity) hc)
+      ha).1 (h₂ ▸ le_mul_of_one_le_left (by positivity) hc)
     obtain ⟨h₁', h₂'⟩ := key (norm_nonneg _) (norm_nonneg _) hle₁ hle₂ (by linarith)
     exact ⟨h₁'.symm, h₂'.symm⟩
 
@@ -492,15 +526,16 @@ private theorem coe_circleDiv {z w : ℂ} (hw : w ≠ 0) (h : ‖z‖ = ‖w‖)
     (circleDiv hw h : ℂ) = z / w :=
   rfl
 
-/-- **The fibres of the weighted Hopf map are orbits.** For coprime positive weights, if the
+/-- **The fibres of the weighted Hopf map are orbits.** For coprime weights, if the
 weighted Hopf vectors of two points `z` and `w` of the ellipsoid are proportional, then `z` lies in
 the orbit of `w`. -/
-theorem exists_weightedRotation_eq_of_weightedHopfVector_eq_smul (ha : 0 < a) (hb : 0 < b)
-    (hab : a.Coprime b) {z w : ℂ × ℂ} (hz : z ∈ weightedEllipsoid a b ε)
+theorem exists_weightedRotation_eq_of_weightedHopfVector_eq_smul (hab : a.Coprime b)
+    {z w : ℂ × ℂ} (hz : z ∈ weightedEllipsoid a b ε)
     (hw : w ∈ weightedEllipsoid a b ε) {c : ℂ}
     (h : weightedHopfVector a b z = c • weightedHopfVector a b w) :
     ∃ u : Circle, weightedRotation a b u w = z := by
-  obtain ⟨n₁, n₂⟩ := norm_eq_of_weightedHopfVector_eq_smul ha hb hz hw h
+  obtain ⟨n₁, n₂⟩ := norm_eq_of_weightedHopfVector_eq_smul
+    (Nat.coprime_iff_isRelPrime.1 hab).ne_zero_or_ne_zero hz hw h
   have h₁ : z.1 ^ b = c * w.1 ^ b := by simpa using congrFun h 0
   have h₂ : z.2 ^ a = c * w.2 ^ a := by simpa using congrFun h 1
   -- A circle element `v` with `v ^ a = z₁ / w₁` (when `w₁ ≠ 0`) and `v ^ b = z₂ / w₂`
@@ -515,13 +550,22 @@ theorem exists_weightedRotation_eq_of_weightedHopfVector_eq_smul (ha : 0 < a) (h
       · simp [hw₂, norm_eq_zero.1 (n₂.trans (by simp [hw₂]))]
       · simp [← Circle.coe_pow, hv₂ hw₂, coe_circleDiv, div_mul_cancel₀ _ hw₂]
   obtain hw₁ | hw₁ := eq_or_ne w.1 0
-  · have : NeZero b := ⟨hb.ne'⟩
-    obtain ⟨v, hv⟩ := (Circle.isQuotientCoveringMap_npow b).surjective
-      (if hw₂ : w.2 = 0 then 1 else circleDiv hw₂ n₂)
+  · obtain rfl | hb := eq_or_ne b 0
+    · -- Here `a = 1` and `c = 1`, so `z = w`.
+      obtain rfl : a = 1 := by simpa using hab
+      obtain rfl : c = 1 := by simpa using h₁.symm
+      exact ⟨1, (weightedRotation_one w).trans <| Prod.ext
+        (hw₁.trans (norm_eq_zero.1 (n₁.trans (by simp [hw₁]))).symm) (by simpa using h₂.symm)⟩
+    obtain ⟨v, hv⟩ := Circle.exists_pow_nat_eq
+      (if hw₂ : w.2 = 0 then 1 else circleDiv hw₂ n₂) hb
     exact ⟨v, hrot (fun h ↦ absurd hw₁ h) fun hw₂ ↦ by simpa [hw₂] using hv⟩
   obtain hw₂ | hw₂ := eq_or_ne w.2 0
-  · have : NeZero a := ⟨ha.ne'⟩
-    obtain ⟨v, hv⟩ := (Circle.isQuotientCoveringMap_npow a).surjective (circleDiv hw₁ n₁)
+  · obtain rfl | ha := eq_or_ne a 0
+    · obtain rfl : b = 1 := by simpa using hab
+      obtain rfl : c = 1 := by simpa using h₂.symm
+      exact ⟨1, (weightedRotation_one w).trans <| Prod.ext
+        (by simpa using h₁.symm) (hw₂.trans (norm_eq_zero.1 (n₂.trans (by simp [hw₂]))).symm)⟩
+    obtain ⟨v, hv⟩ := Circle.exists_pow_nat_eq (circleDiv hw₁ n₁) ha
     exact ⟨v, hrot (fun _ ↦ hv) fun h ↦ absurd hw₂ h⟩
   -- Both coordinates of `w` are nonzero: `(z₁ / w₁) ^ b = c = (z₂ / w₂) ^ a`.
   have hpow : circleDiv hw₁ n₁ ^ b = circleDiv hw₂ n₂ ^ a := by
@@ -585,16 +629,16 @@ theorem weightedHopf_smul (hε : 0 < ε) (u : Circle) (z : weightedEllipsoid a b
   exact ⟨(u : ℂ) ^ (a * b), (weightedHopfVector_weightedRotation u z).symm⟩
 
 /-- **The fibres of the weighted Hopf map are the orbits** of the weighted circle action on the
-ellipsoid, for coprime positive weights. -/
-theorem weightedHopf_eq_weightedHopf_iff (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
-    (hε : 0 < ε) {z w : weightedEllipsoid a b ε} :
+ellipsoid, for coprime weights. -/
+theorem weightedHopf_eq_weightedHopf_iff (hab : a.Coprime b) (hε : 0 < ε)
+    {z w : weightedEllipsoid a b ε} :
     weightedHopf hε z = weightedHopf hε w ↔ z ∈ MulAction.orbit Circle w := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨c, hc⟩ := (mk_eq_mk_iff' ℂ _ _ _ _).1 h
-    obtain ⟨u, hu⟩ := exists_weightedRotation_eq_of_weightedHopfVector_eq_smul ha hb hab z.property
+    obtain ⟨u, hu⟩ := exists_weightedRotation_eq_of_weightedHopfVector_eq_smul hab z.property
         w.property
       hc.symm
-    exact ⟨u, Subtype.ext hu⟩
+    exact ⟨u, Subtype.ext (by rw [coe_smul_weightedEllipsoid, hu])⟩
   · rintro ⟨u, rfl⟩
     exact weightedHopf_smul hε u w
 
@@ -628,25 +672,25 @@ theorem weightedHopf_surjective (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε) :
 
 /-- The weighted Hopf map sends a point of the ellipsoid to `[1 : 0]` exactly when it lies on the
 axis `z₂ = 0`, where the stabilizer has order `a`. -/
-theorem weightedHopf_eq_mk_iff_snd_eq_zero (ha : 0 < a) (hε : 0 < ε)
-    (z : weightedEllipsoid a b ε) :
+theorem weightedHopf_eq_mk_iff_snd_eq_zero (hε : 0 < ε) (z : weightedEllipsoid a b ε) :
     weightedHopf hε z = mk ℂ ![1, 0] (by simp) ↔ (z : ℂ × ℂ).2 = 0 := by
   rw [weightedHopf_def, mk_eq_mk_iff']
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ⟨(z : ℂ × ℂ).1 ^ b, ?_⟩⟩
   · exact eq_zero_of_pow_eq_zero (n := a) (by simpa using (congrFun hc 1).symm)
   · ext i
-    fin_cases i <;> simp [h, ha.ne']
+    fin_cases i <;> simp [h, ne_zero_of_snd_eq_zero_of_mem_weightedEllipsoid hε z.property h]
 
 /-- The weighted Hopf map sends a point of the ellipsoid to `[0 : 1]` exactly when it lies on the
 axis `z₁ = 0`, where the stabilizer has order `b`. -/
-theorem weightedHopf_eq_mk_iff_fst_eq_zero (hb : 0 < b) (hε : 0 < ε)
-    (z : weightedEllipsoid a b ε) :
+theorem weightedHopf_eq_mk_iff_fst_eq_zero (hε : 0 < ε) (z : weightedEllipsoid a b ε) :
     weightedHopf hε z = mk ℂ ![0, 1] (by simp) ↔ (z : ℂ × ℂ).1 = 0 := by
   rw [weightedHopf_def, mk_eq_mk_iff']
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ⟨(z : ℂ × ℂ).2 ^ a, ?_⟩⟩
   · exact eq_zero_of_pow_eq_zero (n := b) (by simpa using (congrFun hc 0).symm)
-  · ext i
-    fin_cases i <;> simp [h, hb.ne']
+  · have hb : b ≠ 0 := ne_zero_of_snd_eq_zero_of_mem_weightedEllipsoid hε
+      (swap_mem_weightedEllipsoid.2 z.property) h
+    ext i
+    fin_cases i <;> simp [h, hb]
 
 /-- **The weighted quotient of the ellipsoid is a sphere.** For coprime positive weights and
 `ε > 0`, the weighted Hopf map induces a homeomorphism from the orbit space of the weighted circle
@@ -658,11 +702,11 @@ def weightedOrbitHomeomorph (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (hε :
   Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective
       (Quotient.lift (weightedHopf hε) fun z w h ↦
-        (weightedHopf_eq_weightedHopf_iff ha hb hab hε).2 h)
+        (weightedHopf_eq_weightedHopf_iff hab hε).2 h)
       ⟨fun z w h ↦ by
         induction z using Quotient.inductionOn
         induction w using Quotient.inductionOn
-        exact Quotient.sound ((weightedHopf_eq_weightedHopf_iff ha hb hab hε).1 h),
+        exact Quotient.sound ((weightedHopf_eq_weightedHopf_iff hab hε).1 h),
       fun x ↦ by
         obtain ⟨z, hz⟩ := weightedHopf_surjective ha hb hε x
         exact ⟨Quotient.mk _ z, hz⟩⟩)

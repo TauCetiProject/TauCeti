@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
@@ -42,10 +43,17 @@ image of `W(S)`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius`: the contraction
   principle, when `W(S)` is `(p, ξ)`-adically precomplete, and
   `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one`, its
-  case `S = O_C♭` for a nonarchimedean field `C` in which `p ≠ 0`, with `p` not a unit of `O_C` and
-  `O_C` `p`-adically complete, where `ε ≠ 1` is the only condition on `ε`.
+  case `S = R♭` for a `p`-adically complete valuation ring `R` with `p ≠ 0` in which every nonzero
+  element divides some power of every nonunit, such as the valuation ring of a nonarchimedean
+  field or `𝓞_ℂ_[p]`, where `ε ≠ 1` is the only condition on `ε`.
 * `TauCeti.Perfectoid.BMaxPlus.natCast_pow_mul_mem_range_of_dvd_mu`: if `e ∣ μ` and `e ^ n y` lies
   in `A_max`, then so does `p ^ (2 n) y`.
+* `TauCeti.Perfectoid.BMaxPlus.exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq`: if
+  `e ∣ μ`, the solutions `w` of `U y = e ^ n w` with `y` over `A_max` have bounded denominators.
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective`: `W(S) → B⁺_max` is injective when
+  `W(S)` is `(p, ξ)`-adically separated, and
+  `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective_of_isPrimitiveRoot`, its case
+  `S = O_C♭` when the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity.
 
 ## Provenance
 
@@ -54,8 +62,10 @@ Adapted from `New.Period.Amax.mem_span_pow_of_p_pow_dvd`,
 `New.Period.amaxImage.p_pow_mul_mem_of_dvd_mu` in
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
-There `S` is the tilt of `O_C`.
+Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean, and
+from `New.Lift.Chart.exists_p_pow_mul_mem_amaxImage` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of the same project. There `S` is the tilt of
+`O_C`.
 
 ## References
 
@@ -66,6 +76,7 @@ There `S` is the tilt of `O_C`.
 public section
 
 open _root_.WittVector Polynomial
+open scoped Matrix
 
 namespace TauCeti.Perfectoid
 
@@ -141,6 +152,42 @@ theorem natCast_pow_mul_mem_range_of_dvd_mu {e : WittVector p S} (he : e ∣ mu 
     (p : BMaxPlus p ε) ^ (2 * n) * y ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
   exists_algebraMap_eq_pow_mul_of_dvd_mu (AMax.natCast_mul_xiDivP p ε).symm he
     (fun _ hF _ hz ↦ mem_range_of_aeval_mul_mem_range p ε hξ hF hz) h
+
+/-- **Bounded denominators of solutions of a linear system.** Let `ξ` be regular modulo `p` in
+`W(S)` and let `e` divide `μ`. For every matrix `U` over `B⁺_max` and every `n` there is a `k` such
+that `U y = e ^ n w` with `y` over the image of `A_max` puts `p ^ k w` over the image of `A_max`. -/
+theorem exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq {l d : Type*} [Finite l] [Fintype d]
+    (U : Matrix l d (BMaxPlus p ε)) {e : WittVector p S} (he : e ∣ mu p ε) (n : ℕ) :
+    ∃ k : ℕ, ∀ {y : d → BMaxPlus p ε} {w : l → BMaxPlus p ε},
+      U *ᵥ y = algebraMap (WittVector p S) (BMaxPlus p ε) e ^ n • w →
+      (∀ i, y i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range) →
+      ∀ i, (p : BMaxPlus p ε) ^ k * w i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
+  -- `p ^ m` clears the denominators of `U`, and removing `e ^ n` costs a further `p ^ (2 n)`
+  obtain ⟨⟨_, m, rfl⟩, N, hN⟩ :=
+    TauCeti.IsLocalization.exists_matrix_map_eq_smul (.powers (p : AMax p ε)) U
+  have hU (i : l) (j : d) :
+      (p : BMaxPlus p ε) ^ m * U i j ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
+    ⟨N i j, by simpa [Algebra.smul_def] using congrFun₂ hN i j⟩
+  refine ⟨2 * n + m, fun {y w} h hy i ↦ ?_⟩
+  rw [pow_add, mul_assoc]
+  refine natCast_pow_mul_mem_range_of_dvd_mu p ε hξ he ?_
+  have hi := congrFun h i
+  rw [Pi.smul_apply, smul_eq_mul] at hi
+  rw [mul_left_comm, ← hi, Matrix.mulVec, dotProduct, Finset.mul_sum]
+  exact sum_mem fun j _ ↦ by rw [← mul_assoc]; exact mul_mem (hU i j) (hy j)
+
+/-- If `ξ` is regular modulo `p` and `W(S)` is `(p, ξ)`-adically separated, then
+`W(S) → B⁺_max` is injective. -/
+theorem algebraMap_wittVector_injective
+    [IsHausdorff (Ideal.span {(p : WittVector p S), xi p ε}) (WittVector p S)] :
+    Function.Injective (algebraMap (WittVector p S) (BMaxPlus p ε)) := by
+  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ IsHausdorff.haus'
+    (I := Ideal.span {(p : WittVector p S), xi p ε}) a fun n ↦ ?_
+  -- `a` vanishes in `A_max`, so `p ^ n ∣ a` there, that is, `a ∈ (p, ξ) ^ n`
+  have h0 : algebraMap (WittVector p S) (AMax p ε) a = 0 :=
+    algebraMap_injective p ε (by rw [← IsScalarTower.algebraMap_apply, ha, map_zero])
+  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
+  exact (AMax.natCast_pow_dvd_algebraMap_iff p ε hξ).mp (h0 ▸ dvd_zero _)
 
 end BMaxPlus
 
@@ -224,6 +271,43 @@ theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius
 
 end Descent
 
+section RankOne
+
+variable {R : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (Ideal.span {(p : R)}) R]
+
+/-- **Contraction over a rank-one valuation ring.** Let `R` be a `p`-adically complete valuation
+ring with `p ≠ 0` in which every nonzero element divides some power of every nonunit, and let
+`ε ≠ 1` in `R♭`. Let `V` be a subset of `B⁺_max` contained in the image of `A_max`, and
+`u ∈ A_inf`, such that every `v ∈ V` satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then
+`p ^ (n + 1) v` lies in the image of `A_inf` for every `v ∈ V`. -/
+theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one
+    (hR : ∀ ⦃x d : R⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n) (hpR : (p : R) ≠ 0)
+    {ε : PreTilt R p} (hε : ε ≠ 1)
+    {n : ℕ} {u : WittVector p (PreTilt R p)} {V : Set (BMaxPlus p ε)}
+    (hV : V ⊆ Set.range (algebraMap (AMax p ε) (BMaxPlus p ε)))
+    (hφ : ∀ v ∈ V, ∃ w ∈ V,
+      algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) (xi p ε) ^ n * v =
+        algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) u * frobenius p ε w)
+    {v : BMaxPlus p ε} (hv : v ∈ V) :
+    ∃ a : WittVector p (PreTilt R p),
+      algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p ε) a =
+        (p : BMaxPlus p ε) ^ (n + 1) * v := by
+  have hnp : ¬IsUnit (p : WittVector p (PreTilt R p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : R)) (by simpa using h.map (fontaineTheta R p))
+  have : IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt R p)), xi p ε})
+      (WittVector p (PreTilt R p)) := by
+    by_cases hu : IsUnit (xi p ε)
+    · rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) hu]
+      infer_instance
+    · have := PreTilt.isAdicComplete_span_pair_of_not_isUnit hR hpR hnp hu
+      infer_instance
+  refine exists_algebraMap_eq_natCast_pow_mul_of_frobenius p ε (isSMulRegular_xi p ε
+    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ hε ?_))) hV hφ hv
+  rw [← (_root_.frobeniusEquiv (PreTilt R p) p).apply_symm_apply ε, h, map_one]
+
+end RankOne
+
 section Field
 
 open scoped _root_.NormedField Valued
@@ -231,34 +315,23 @@ open scoped _root_.NormedField Valued
 variable {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
   [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
 
-/-- **Contraction over a nonarchimedean field.** Let `C` be a nonarchimedean field with `p ≠ 0` in
-`C`, `p` not a unit of `O_C` and `O_C` `p`-adically complete, and let `ε ≠ 1` in `O_C♭`. Let `V` be
-a subset of `B⁺_max` contained in the image of `A_max`, and `u ∈ A_inf`, such that every `v ∈ V`
-satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then `p ^ (n + 1) v` lies in the image of `A_inf` for
-every `v ∈ V`. -/
-theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one (hpC : (p : C) ≠ 0)
-    {ε : PreTilt (𝒪[C]) p} (hε : ε ≠ 1)
-    {n : ℕ} {u : WittVector p (PreTilt (𝒪[C]) p)} {V : Set (BMaxPlus p ε)}
-    (hV : V ⊆ Set.range (algebraMap (AMax p ε) (BMaxPlus p ε)))
-    (hφ : ∀ v ∈ V, ∃ w ∈ V,
-      algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε) (xi p ε) ^ n * v =
-        algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε) u * frobenius p ε w)
-    {v : BMaxPlus p ε} (hv : v ∈ V) :
-    ∃ a : WittVector p (PreTilt (𝒪[C]) p),
-      algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε) a =
-        (p : BMaxPlus p ε) ^ (n + 1) * v := by
-  have hnp : ¬IsUnit (p : WittVector p (PreTilt (𝒪[C]) p)) := fun h ↦
+/-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then
+`A_inf = W(O_C♭) → B⁺_max` is injective. -/
+theorem algebraMap_wittVector_injective_of_isPrimitiveRoot {ε : PreTilt (𝒪[C]) p}
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
+    Function.Injective (algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε)) := by
+  have hpu : ¬IsUnit (p : WittVector p (PreTilt (𝒪[C]) p)) := fun h ↦
     (Fact.out : ¬IsUnit (p : 𝒪[C])) (by simpa using h.map (fontaineTheta (𝒪[C]) p))
-  have : IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt (𝒪[C]) p)), xi p ε})
-      (WittVector p (PreTilt (𝒪[C]) p)) := by
-    by_cases hu : IsUnit (xi p ε)
-    · rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) hu]
-      infer_instance
-    · have := PreTilt.isAdicComplete_span_pair_of_not_isUnit hpC hnp hu
-      infer_instance
-  refine exists_algebraMap_eq_natCast_pow_mul_of_frobenius p ε (isSMulRegular_xi p ε
-    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ hε ?_))) hV hφ hv
-  rw [← (_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).apply_symm_apply ε, h, map_one]
+  have hξu : ¬IsUnit (xi p ε) := fun h ↦ by
+    simpa [PreTilt.fontaineTheta_xi_eq_zero ε hε] using h.map (fontaineTheta (𝒪[C]) p)
+  have hp : (p : 𝒪[C]) ≠ 0 := fun h ↦
+    PreTilt.natCast_ne_zero_of_isPrimitiveRoot_untilt ε hε (by simpa using congrArg Subtype.val h)
+  have := PreTilt.isAdicComplete_span_pair_of_not_isUnit
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit) hp hpu hξu
+  exact algebraMap_wittVector_injective p ε
+    (PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt))
 
 end Field
 

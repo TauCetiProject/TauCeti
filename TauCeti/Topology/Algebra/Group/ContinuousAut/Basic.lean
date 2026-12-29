@@ -66,6 +66,8 @@ outer Galois action on a profinite fundamental group.
   is commutative (`range_conj_eq_bot_iff`).
 * `TauCeti.ContinuousAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup `N` is
   the centralizer of `N`.
+* `TauCeti.ContinuousAut.continuous_mulAut_conjNormal`: the abstract automorphism
+  `MulAut.conjNormal g` of a normal subgroup is continuous.
 * `TauCeti.ContinuousAut.conjNormal_coe`: conjugation by an element of `N` is the inner
   automorphism of `N` by that element.
 * `TauCeti.ContinuousAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`, so the range of
@@ -298,6 +300,12 @@ theorem toMulAut_conjNormal (g : G) :
     toMulAut (conjNormal g : ContinuousAut N) = MulAut.conjNormal g :=
   (rfl)
 
+/-- Conjugation by `g` on a normal subgroup is continuous, as the abstract automorphism
+`MulAut.conjNormal g`. -/
+theorem continuous_mulAut_conjNormal (g : G) : Continuous (MulAut.conjNormal g : MulAut N) := by
+  rw [← toMulAut_conjNormal, coe_toMulAut]
+  exact map_continuous _
+
 /-- Conjugation by an element of `N` is the inner automorphism of `N` by that element. -/
 @[simp]
 theorem conjNormal_coe (n : N) : conjNormal (n : G) = conj n :=
@@ -333,6 +341,17 @@ theorem _root_.Subgroup.normalizerConjHom_apply (g : Subgroup.normalizer (H : Se
 theorem _root_.Subgroup.toMulAut_normalizerConjHom (g : Subgroup.normalizer (H : Set G)) :
     toMulAut (H.normalizerConjHom g) = H.normalizerMonoidHom g :=
   H.toMulEquiv_normalizerConj g
+
+/-- Under the inclusion of a subgroup, iterates of conjugation by a normalizer element
+agree with the iterates in the ambient group. -/
+@[simp] theorem _root_.Subgroup.coe_iterate_normalizerConj_apply {H : Subgroup G}
+    (s : Subgroup.normalizer (H : Set G))
+    (n : ℕ) (v : H) : ((H.normalizerConj s)^[n] v : G) =
+      (conj (s : G))^[n] v := by
+  have h : Function.Semiconj (Subtype.val : H → G) (H.normalizerConj s)
+      (conj (s : G)) := fun x ↦ by
+    rw [Subgroup.coe_normalizerConj_apply, conj_apply, Subgroup.coe_inv]
+  exact h.iterate_right n v
 
 end Normalizer
 

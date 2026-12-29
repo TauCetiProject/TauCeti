@@ -27,12 +27,16 @@ monotone along the vertices of every simplex.
   last face is constant at `x` are `x`.
 * `SSet.map_const_succ_of_δ_zero`: the last `n + 1` vertices of an `(n + 1)`-simplex whose
   face opposite to the initial vertex is constant at `y` are `y`.
+* `SSet.map_eq_map_const_of_δ_eq_map_const`: if the `i`-th face of a simplex is constant at `y`,
+  each image of the simplex under an operator that avoids `i` is constant at `y`.
 * `SSet.δ_zero_σ_one_σ_one`: the face `0` of `s₁ s₁ e` is the degenerate `2`-simplex at the
   target of the edge `e`.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
 * `SSet.lift_id_const_app_one`, `SSet.lift_const_id_app_one`: the graphs of a constant map at `x`
   send a `1`-simplex `e` to the pair of `e` and the degenerate edge at `x`, in either order.
+* `SSet.const_whiskerRight`: the product of a constant map with an identity factors through the
+  graph of the constant map.
 -/
 
 public section
@@ -52,6 +56,15 @@ theorem map_map_const_zero (X : SSet.{u}) {m m' : SimplexCategory} (f : m' ⟶ m
     X.map f.op (X.map (SimplexCategory.const m ⦋0⦌ 0).op x) =
       X.map (SimplexCategory.const m' ⦋0⦌ 0).op x := by
   rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (f ≫ _)]
+
+/-- If the `i`-th face of a simplex `σ` is constant at `y`, then the image of `σ` under a simplicial
+operator that avoids the vertex `i` is constant at `y`. -/
+lemma map_eq_map_const_of_δ_eq_map_const {n : ℕ} {σ : X _⦋n + 1⦌} {y : X _⦋0⦌} {i : Fin (n + 2)}
+    (hσ : X.δ i σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op y) {m : SimplexCategory}
+    (g : m ⟶ ⦋n + 1⦌) (hg : ∀ j, g.toOrderHom j ≠ i) :
+    X.map g.op σ = X.map (SimplexCategory.const m ⦋0⦌ 0).op y := by
+  obtain ⟨ψ, rfl⟩ := SimplexCategory.eq_comp_δ_of_not_surjective' g i hg
+  rw [op_comp, Functor.map_comp_apply, ← SimplicialObject.δ_def, hσ, map_map_const_zero]
 
 /-- The face `0` of the degenerate `3`-simplex `s₁ s₁ e` on an edge `e` is the degenerate
 `2`-simplex on the target of `e`. -/
@@ -89,18 +102,16 @@ lemma map_const_castSucc_of_δ_last {n : ℕ} {σ : X _⦋n + 1⦌} {x : X _⦋0
     (hσ : X.δ (Fin.last (n + 1)) σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op x)
     (j : Fin (n + 1)) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.castSucc).op σ = x := by
-  have h := congrArg (X.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j).op) hσ
-  rw [SimplicialObject.δ_def, map_const_map, map_const_map] at h
-  simpa [SimplexCategory.δ, Fin.succAbove_last] using h
+  simpa [SimplexCategory.const_eq_id] using map_eq_map_const_of_δ_eq_map_const hσ
+    (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.castSucc) fun _ ↦ Fin.castSucc_ne_last j
 
 /-- If the face of an `(n + 1)`-simplex `σ` opposite to its initial vertex is the constant simplex
 at a vertex `y`, then the vertex `j.succ` of `σ` is `y`, since it is the vertex `j` of that face. -/
 lemma map_const_succ_of_δ_zero {n : ℕ} {σ : X _⦋n + 1⦌} {y : X _⦋0⦌}
     (hσ : X.δ 0 σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op y) (j : Fin (n + 1)) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.succ).op σ = y := by
-  have h := congrArg (X.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j).op) hσ
-  rw [SimplicialObject.δ_def, map_const_map, map_const_map] at h
-  simpa [SimplexCategory.δ, Fin.succAbove_zero] using h
+  simpa [SimplexCategory.const_eq_id] using map_eq_map_const_of_δ_eq_map_const hσ
+    (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.succ) fun _ ↦ Fin.succ_ne_zero j
 
 /-- The constant map `Δ[1] ⟶ X` at a vertex `x` is the degenerate edge at `x`. -/
 lemma yonedaEquiv_const_one (x : X _⦋0⦌) :
@@ -140,5 +151,12 @@ of the degenerate edge at `x` and `e`. -/
 lemma lift_const_id_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
     (lift (const x) (𝟙 W)).app _ e = ((Edge.id x).edge, e) :=
   Prod.ext (const_app_one x e) rfl
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The product of a constant map at a vertex `x` with the identity of `Y` is the projection to `Y`
+followed by the graph `Y ⟶ X ⊗ Y` of the constant map. -/
+lemma const_whiskerRight {W : SSet.{u}} (x : X _⦋0⦌) (Y : SSet.{u}) :
+    (const x : W ⟶ X) ▷ Y = snd W Y ≫ lift (const x) (𝟙 Y) := by
+  apply CartesianMonoidalCategory.hom_ext <;> simp
 
 end SSet

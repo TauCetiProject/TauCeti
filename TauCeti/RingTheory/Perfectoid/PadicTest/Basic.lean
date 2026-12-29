@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.TestRing
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
@@ -45,7 +46,10 @@ Functors describe the rings attached to a test.
   over `ℤ` (`TauCeti.PadicTest.flat_int_genericRing`).
 * `TauCeti.PadicTest.genericAlgFunctor ψ` sends a test to `S[1/p]` as a `k`-algebra through
   `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
-  group of `S[1/p]`.
+  group of `S[1/p]`. The localization maps form a natural transformation
+  `TauCeti.PadicTest.ringToGenericAlg ψ` from `TauCeti.PadicTest.ringFunctor` to the rings of
+  `genericAlgFunctor ψ`. The ring `k` acts on `genericAddCommGrp` by
+  `TauCeti.PadicTest.genericAction ψ`.
 * `TauCeti.PadicTest.genericRingFunctor`, `TauCeti.PadicTest.genericTest` and
   `TauCeti.PadicTest.genericTestOver ψ` send a test to `S[1/p]` as a commutative ring, as a test
   ring and, through `ψ`, as a test `k`-algebra.
@@ -230,6 +234,14 @@ theorem algFunctor_obj : algFunctor.obj c = CommAlgCat.of R c.ProdRing :=
 theorem algFunctor_map (f : c ⟶ d) :
     algFunctor.map f = CommAlgCat.ofHom f :=
   rfl
+
+/-- `algFunctor` is full: a map of the underlying algebras is a map of tests. -/
+instance : (algFunctor (p := p) (R := R)).Full :=
+  ⟨fun f ↦ ⟨f.hom, CommAlgCat.hom_ext rfl⟩⟩
+
+/-- `algFunctor` is faithful. -/
+instance : (algFunctor (p := p) (R := R)).Faithful :=
+  ⟨fun h ↦ congrArg CommAlgCat.Hom.hom h⟩
 
 variable {c} in
 /-- A map of tests carries the structure map of the source to that of the target. -/
@@ -638,6 +650,30 @@ theorem algebraMap_genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)
     algebraMap k ((genericAlgFunctor ψ).obj c) t = c.genericStructureMap (ψ t) :=
   (rfl)
 
+/-- The localization maps `S → S[1/p]`, as a map from `PadicTest.ringFunctor` to the rings of
+`genericAlgFunctor ψ`. -/
+noncomputable def ringToGenericAlg (ψ : k →+* Localization.Away (p : R)) :
+    ringFunctor (p := p) (R := R) ⟶
+      genericAlgFunctor ψ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u} where
+  app c := CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)
+  naturality c d f := by
+    ext x
+    exact (genericRingMap_algebraMap (c := c) f x).symm
+
+/-- On elements, `ringToGenericAlg ψ` is the localization map `S → S[1/p]`. The objects are in
+their `simp` normal forms `algFunctor.obj c` and `(genericAlgFunctor ψ).obj c`. -/
+@[simp]
+theorem ringToGenericAlg_app_apply (ψ : k →+* Localization.Away (p : R)) (c : PadicTest p R)
+    (x : c.ProdRing) :
+    DFunLike.coe (F := algFunctor.obj c →+* (genericAlgFunctor ψ).obj c)
+      ((ringToGenericAlg ψ).app c).hom x = algebraMap c.ProdRing c.GenericRing x :=
+  (rfl)
+
+/-- The component of `ringToGenericAlg ψ` at `c` is the localization map `S → S[1/p]`. -/
+theorem ringToGenericAlg_app_hom (ψ : k →+* Localization.Away (p : R)) (c : PadicTest p R) :
+    ((ringToGenericAlg ψ).app c).hom = algebraMap c.ProdRing c.GenericRing :=
+  (rfl)
+
 /-- The generic ring `S[1/p]` of a `p`-adic test as a test algebra over a ring `k` mapping to
 `R[1/p]`. -/
 -- Exposed so that `((genericTestOver ψ).obj c).obj` is definitionally `(genericAlgFunctor ψ).obj c`
@@ -686,6 +722,24 @@ theorem genericAddCommGrp_obj : (genericAddCommGrp p R).obj c = AddCommGrpCat.of
 theorem genericAddCommGrp_map_apply (f : c ⟶ d) (x : c.GenericRing) :
     (genericAddCommGrp p R).map f x = genericRingMap (c := c) f x :=
   (rfl)
+
+/-- The action of `k` on the coefficients `S ↦ T = S[1/p]` through `k → R[1/p] → T`, for a ring map
+`ψ : k →+* R[1/p]`. -/
+-- The abelian group underlying the `k`-module `T` of `genericAlgFunctor ψ` is by definition that of
+-- `genericAddCommGrp p R`.
+noncomputable def genericAction {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R)) :
+    k →+* End (genericAddCommGrp p R) :=
+  Functor.moduleScalarAction (genericAlgFunctor ψ ⋙ forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
+    forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
+
+/-- On elements, `t : k` acts on `T` as multiplication by its image under `k → R[1/p] → T`. -/
+@[simp]
+theorem genericAction_app_apply {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R))
+    (t : k) (x : c.GenericRing) :
+    (genericAction ψ t).asHom.app c x = c.genericStructureMap (ψ t) * x :=
+  -- `t • x` in `(genericAlgFunctor ψ).obj c` is by definition the product with the image of `t`.
+  Functor.moduleScalarAction_app_apply (genericAlgFunctor ψ ⋙
+    forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t c x
 
 end GenericRing
 

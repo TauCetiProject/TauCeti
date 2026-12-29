@@ -15,6 +15,10 @@ subsequence (`TauCeti.totallyBounded_of_forall_exists_cauchySeq`). In a complete
 sequential criterion for relative compactness in which the limits of the subsequences need not lie
 in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences converging in `s`.
 
+It is also enough that `s` be approximated by totally bounded sets: for every entourage `V`, some
+totally bounded set has a point `V`-close to each point of `s`
+(`TauCeti.totallyBounded_of_forall_exists_totallyBounded`).
+
 A function on a nonempty directed preorder is Cauchy at infinity as soon as it is Cauchy along every
 monotone sequence (`TauCeti.cauchySeq_of_forall_monotone_seq`). The filter `atTop` need not be
 countably generated, and the sequences need not tend to infinity.
@@ -23,6 +27,7 @@ countably generated, and the sequences need not tend to infinity.
 public section
 
 open Filter Set
+open scoped Uniformity
 
 namespace TauCeti
 
@@ -46,6 +51,20 @@ theorem totallyBounded_of_forall_exists_cauchySeq
   obtain ⟨N, hN⟩ : ∃ N, ∀ p q, p ≥ N → q ≥ N → (u (φ p), u (φ q)) ∈ V :=
     hcauchy.mem_entourage hV
   exact hu (φ (N + 1)) (φ N) (hφ (Nat.lt_add_one N)) (hN (N + 1) N N.le_succ le_rfl)
+
+/-- A set that is approximated by totally bounded sets, uniformly up to any entourage, is totally
+bounded. The approximating sets need not be subsets of `s`. -/
+theorem totallyBounded_of_forall_exists_totallyBounded
+    (h : ∀ V ∈ 𝓤 α, ∃ t, TotallyBounded t ∧ ∀ x ∈ s, ∃ y ∈ t, (x, y) ∈ V) :
+    TotallyBounded s := by
+  intro V hV
+  obtain ⟨W, hW, hWV⟩ := comp_mem_uniformity_sets hV
+  obtain ⟨t, ht, hst⟩ := h W hW
+  obtain ⟨F, hF, htF⟩ := ht W hW
+  refine ⟨F, hF, fun x hx ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := hst x hx
+  obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (htF hy)
+  exact mem_iUnion₂.2 ⟨z, hz, hWV ⟨y, hxy, hyz⟩⟩
 
 /-- A function `f` on a nonempty directed preorder is a Cauchy net if `f ∘ u` is a Cauchy sequence
 for every monotone sequence `u`. -/

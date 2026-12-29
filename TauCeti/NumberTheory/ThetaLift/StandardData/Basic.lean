@@ -37,6 +37,14 @@ Its column-support input is `New.IsValuationPair.exists_firstCols_iff` in
 [grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean).
 The proofs here are independent.
 
+`Subring.standardRowDatum_fromCols_zero` computes the standard row datum of block rows `(x₀ | 0)`
+through the standard column datum of `1`, and `Subring.standardColDatum_transpose` says that a
+square standard column datum is invariant under transposition. They are adapted from the
+finite-vector steps of `New.Exchange.namedVector_det_fromCols_eq_boxProd` and
+`New.Exchange.stdColDatum_transpose_eq_stdDatum` in `src/New/Determinant/Exchange/LargeTriple.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
+
 `Subring.standardColDatum_add_mul` is adapted from
 `New.Exchange.IntegralFrame.stdColDatum_shear_of_isIntMatrix` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
@@ -297,5 +305,43 @@ theorem areMatrixPartners_standardData [Finite (MaximalSpectrum O)] :
   ⟨fun _ ↦ O.exists_toRows₂_inv_eq_of_standardRowDatum_ne_zero χ s,
     (fun _ ↦ O.exists_toCols₁_eq_of_standardColDatum_ne_zero χ s),
     O.standardRowDatum_map_toRows₂_inv_eq_mul_standardColDatum χ s⟩
+
+open scoped Classical in
+/-- **The standard row datum of `(x₀ | 0)`.** For the first rows `(x₀ | 0)`, the standard row
+datum of `M = (M₁ | M₂)` is `χ(det x₀)⁻¹` times the standard column datum of `1` at `M₂` if `M₁`
+is integral, and `0` otherwise. -/
+theorem standardRowDatum_fromCols_zero (x₀ : Matrix b b O) (M : Matrix a (b ⊕ a) A) :
+    O.standardRowDatum χ (fromCols x₀ 0) M = if ∀ i j, M i (Sum.inl j) ∈ O then
+      (χ x₀.det)⁻¹ * O.standardColDatum χ 1 (M.submatrix id Sum.inr) else 0 := by
+  rw [standardRowDatum_eq_dite, standardColDatum_eq_dite]
+  by_cases h₁ : ∀ i j, M i (Sum.inl j) ∈ O
+  · by_cases h₂ : ∀ i j, M.submatrix id Sum.inr i j ∈ O
+    · have h : ∀ i j, M i j ∈ O := fun i j ↦ by
+        rcases j with j | j
+        exacts [h₁ i j, h₂ i j]
+      have h_blocks : fromRows (fromCols x₀ 0) (of fun i j ↦ (⟨M i j, h i j⟩ : O)) =
+          fromBlocks x₀ 0 (of fun i j ↦ (⟨M i (Sum.inl j), h₁ i j⟩ : O))
+            (of fun i j ↦ (⟨M.submatrix id Sum.inr i j, h₂ i j⟩ : O)) := by
+        ext (i | i) (j | j) <;> simp
+      rw [dite_eq_left h, ite_eq_left h₁, dite_eq_left h₂, h_blocks, det_fromBlocks_zero₁₂, map_mul,
+        mul_inv, Matrix.one_mul]
+    · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₂ fun i j ↦ h i _
+      rw [dite_eq_right h, ite_eq_left h₁, dite_eq_right h₂, mul_zero]
+  · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₁ fun i j ↦ h i _
+    rw [dite_eq_right h, ite_eq_right h₁]
+
+/-- A square standard column datum is invariant under transposition. -/
+@[simp]
+theorem standardColDatum_transpose (r : Matrix a a O) (N : Matrix a a A) :
+    O.standardColDatum χ r Nᵀ = O.standardColDatum χ r N := by
+  by_cases h : ∃ N₀ : Matrix a a O, N₀.map Subtype.val = N
+  · obtain ⟨N₀, rfl⟩ := h
+    rw [← transpose_map, standardColDatum_map, standardColDatum_map, det_mul, det_mul,
+      det_transpose]
+  · have hT : ¬ ∃ N₀ : Matrix a a O, N₀.map Subtype.val = Nᵀ := fun ⟨N₀, hN⟩ ↦
+      h ⟨N₀ᵀ, by rw [transpose_map, hN, transpose_transpose]⟩
+    rw [O.standardColDatum_eq_zero_of_not_integral χ r hT,
+      O.standardColDatum_eq_zero_of_not_integral χ r h]
+
 
 end Subring

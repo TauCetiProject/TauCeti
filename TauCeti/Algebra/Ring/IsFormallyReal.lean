@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.Algebra.Ring.Pi
+public import Mathlib.Algebra.Ring.Prod
+public import Mathlib.RingTheory.NonUnitalSubsemiring.Defs
 import TauCeti.Algebra.Ring.Semireal
 
 /-!
@@ -18,7 +21,9 @@ Indeed, the map is strictly positive on every nonempty sum of such squares
 of nonzero elements witnesses formal reality.
 
 Formal reality pulls back along an injective ring homomorphism, even if it does not preserve
-the unit. In particular this applies to individual factors of a product of rings.
+the unit. In particular this applies to individual factors of a product of rings, and to
+subsemirings without unit (`NonUnitalSubsemiringClass.instIsFormallyReal`).
+Products inherit formal reality by projecting sums of squares with `IsSumSq.map`.
 
 In a formally real ring, an element with vanishing square is zero, and so is `a` whenever
 `a * a + s = 0` for a sum of squares `s`. If `n • a = 0` for a positive
@@ -82,9 +87,33 @@ theorem of_injective {S F : Type*} [NonUnitalNonAssocSemiring S] [FunLike F S R]
 
 end IsFormallyReal
 
+/-- A subsemiring without unit of a formally real ring is formally real. -/
+instance NonUnitalSubsemiringClass.instIsFormallyReal {S R : Type*} [NonUnitalNonAssocSemiring R]
+    [IsFormallyReal R] [SetLike S R] [NonUnitalSubsemiringClass S R] (s : S) :
+    IsFormallyReal s :=
+  .of_injective (NonUnitalSubsemiringClass.subtype s) Subtype.val_injective
+
 /-- A formally real ring has unique division by positive natural numbers. -/
 instance HasUniqueDiv.of_isFormallyReal {R : Type*} [NonUnitalNonAssocRing R]
     [IsFormallyReal R] : HasUniqueDiv R where
   nsmul_right_injective _ hn _ _ h :=
     sub_eq_zero.mp <| IsFormallyReal.eq_zero_of_nsmul_eq_zero hn <| by
       simp only [nsmul_sub, h, sub_self]
+
+/-- A dependent product of formally real nonunital, nonassociative semirings is formally real. -/
+instance Pi.instIsFormallyReal {ι : Type*} {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, IsFormallyReal (A i)] :
+    IsFormallyReal (∀ i, A i) := by
+  refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ funext fun i ↦ ?_
+  exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (Pi.evalNonUnitalRingHom A i))
+    (congrFun h i)
+
+/-- A binary product of formally real nonunital, nonassociative semirings is formally real. -/
+instance Prod.instIsFormallyReal {A B : Type*}
+    [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B]
+    [IsFormallyReal A] [IsFormallyReal B] : IsFormallyReal (A × B) := by
+  refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ Prod.ext ?_ ?_
+  · exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (NonUnitalRingHom.fst A B))
+      (congrArg Prod.fst h)
+  · exact IsFormallyReal.eq_zero_of_mul_self_add (hs.map (NonUnitalRingHom.snd A B))
+      (congrArg Prod.snd h)

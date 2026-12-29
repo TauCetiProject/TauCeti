@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
-public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.RandomMeasure.AeEq
 
 /-!
@@ -23,10 +22,13 @@ of the tested measurable set. A countable generating π-system and a finite-inte
 allow the finite-measure integrality and extensionality criteria to be applied on each piece.
 
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
-any countable-generation assumption. On a locally compact sigma-compact Hausdorff space,
-intensity finite on compact sets implies almost-sure local finiteness. These statements
-justify passing from the independent-count definition to point-measure realizations; they
-do not assert simplicity, since atomic intensities allow multiple occurrences.
+any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies
+almost-sure local finiteness, even if open sets are not measurable. On a locally compact
+sigma-compact Hausdorff space with measurable open sets and a countably generated σ-algebra,
+the atoms of almost every realization then form a closed discrete set, as in a locally finite
+point configuration. These statements justify passing from the independent-count definition to
+point-measure realizations; they do not assert simplicity, since atomic intensities allow multiple
+occurrences.
 
 ## References
 
@@ -101,17 +103,42 @@ theorem IsPoissonRandomMeasure.ae_eq_of_forall_ae_eq [MeasurableSpace.CountablyG
   (Measure.ae_eq_of_forall_ae_eq_of_cover (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ)
     h.ae_ne_top_spanningSets fun A hA ↦ (heq A hA).mono fun _ h ↦ h.symm).symm
 
-/-- If the intensity is finite on compact sets, almost every realization of a Poisson
-random measure is locally finite. The assertion holds simultaneously at every location. -/
-theorem IsPoissonRandomMeasure.ae_isLocallyFiniteMeasure
-    [TopologicalSpace X] [OpensMeasurableSpace X] [T2Space X]
-    [WeaklyLocallyCompactSpace X] [SigmaCompactSpace X]
-    [IsFiniteMeasureOnCompacts Λ] (h : IsPoissonRandomMeasure P N Λ) :
+/-- On a Lindelöf space, a Poisson random measure with locally finite intensity has almost surely
+locally finite realizations. The assertion holds simultaneously at every location; open sets need
+not be measurable. -/
+theorem IsPoissonRandomMeasure.ae_isLocallyFiniteMeasure [TopologicalSpace X] [LindelofSpace X]
+    [IsLocallyFiniteMeasure Λ] (h : IsPoissonRandomMeasure P N Λ) :
     ∀ᵐ ω ∂P, IsLocallyFiniteMeasure (N ω) := by
-  let K := CompactExhaustion.choice X
-  have hfinite (n : ℕ) : ∀ᵐ ω ∂P, N ω (K n) < ∞ :=
-    h.ae_lt_top (K.isCompact n).measurableSet (K.isCompact n).measure_lt_top
-  filter_upwards [ae_all_iff.2 hfinite] with ω hω
-  exact (K.isLocallyFiniteMeasure_iff (N ω)).2 hω
+  set V := Λ.finiteSpanningSetsInOpen
+  have hfinite : ∀ᵐ ω ∂P, ∀ n, N ω (toMeasurable Λ (V.set n)) < ∞ :=
+    ae_all_iff.2 fun n ↦ h.ae_lt_top (measurableSet_toMeasurable Λ _)
+      ((measure_toMeasurable _).trans_lt (V.finite n))
+  filter_upwards [hfinite] with ω hω
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (V.spanning.ge (mem_univ y))
+  exact ⟨_, Filter.mem_of_superset ((V.set_mem n).mem_nhds hn) (subset_toMeasurable Λ _), hω n⟩
+
+section Atoms
+
+variable [TopologicalSpace X] [OpensMeasurableSpace X] [T2Space X] [WeaklyLocallyCompactSpace X]
+  [SigmaCompactSpace X] [MeasurableSpace.CountablyGenerated X] [IsFiniteMeasureOnCompacts Λ]
+
+/-- If the intensity is finite on compact sets, the atoms of almost every realization of a Poisson
+random measure on a countably generated, locally compact, sigma-compact Hausdorff space form a
+closed set. -/
+theorem IsPoissonRandomMeasure.ae_isClosed_positiveSingletons (h : IsPoissonRandomMeasure P N Λ) :
+    ∀ᵐ ω ∂P, IsClosed (N ω).positiveSingletons := by
+  filter_upwards [h.ae_isIntegerValued, h.ae_isLocallyFiniteMeasure] with ω hω _
+  exact hω.isClosed_positiveSingletons
+
+/-- If the intensity is finite on compact sets, the atoms of almost every realization of a Poisson
+random measure on a countably generated, locally compact, sigma-compact Hausdorff space form a
+discrete set. -/
+theorem IsPoissonRandomMeasure.ae_isDiscrete_positiveSingletons (h : IsPoissonRandomMeasure P N Λ) :
+    ∀ᵐ ω ∂P, IsDiscrete (N ω).positiveSingletons := by
+  filter_upwards [h.ae_isIntegerValued, h.ae_isLocallyFiniteMeasure] with ω hω _
+  exact hω.isDiscrete_positiveSingletons
+
+end Atoms
 
 end TauCeti.Probability

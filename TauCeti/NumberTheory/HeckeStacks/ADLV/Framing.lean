@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 
 /-!
@@ -31,6 +32,8 @@ carries the locus for `b` onto the locus for `h * b * (σ h)⁻¹`.
   conjugate. For commutative targets this says that `κ b` and `κ w` have the same image in the
   `τ`-coinvariants; applied to the Kottwitz homomorphism it is the Kottwitz obstruction to
   nonemptiness.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mk_eq_mk`: the locus is nonempty if `b` is
+  `σ`-conjugate to `w`.
 
 ## References
 
@@ -90,6 +93,14 @@ def twistedConjEquiv (σ : H →* H) (I : Subgroup H) (b w h : H) :
     ((twistedConjEquiv σ I b w h).symm q : H ⧸ I) = h⁻¹ • (q : H ⧸ I) :=
   (rfl)
 
+/-- Replacing `b` by its `σ`-conjugate `h * b * (σ h)⁻¹` conjugates the permutation
+`gI ↦ bσ(g)I` by left multiplication by `h`. -/
+@[simp] theorem twistedTranslation_twistedConj_smul (σ : H ≃* H) {I : Subgroup H}
+    (hI : I.map (σ : H →* H) = I) (b h : H) (q : H ⧸ I) :
+    twistedTranslation σ hI (h * b * (σ h)⁻¹) (h • q) = h • twistedTranslation σ hI b q := by
+  induction q using QuotientGroup.induction_on with | _ g
+  simp [mul_assoc]
+
 /-- An element of the `σ`-centralizer of `b`, the stabilizer of `b` under twisted conjugation,
 preserves the point locus for `b` under left multiplication. -/
 theorem smul_mem_affineDeligneLusztigPoints_iff_of_mem_stabilizer {σ : H →* H}
@@ -132,5 +143,14 @@ theorem exists_twistedConjugate_eq_of_nonempty {A : Type*} [Group A] {σ : H →
   refine ⟨κ g, ?_⟩
   rw [← MonoidHom.map_twistedConjugate κ hκ, hxy]
   simp [(MonoidHom.mem_ker).mp (hI hx), (MonoidHom.mem_ker).mp (hI hy)]
+
+/-- If `b` is `σ`-conjugate to `w`, the point locus for `b` and `w` is nonempty. -/
+theorem affineDeligneLusztigPoints_nonempty_of_mk_eq_mk {σ : H →* H} {I : Subgroup H} {b w : H}
+    (hb : MonoidHom.TwistedConjClasses.mk σ b = MonoidHom.TwistedConjClasses.mk σ w) :
+    (affineDeligneLusztigPoints σ I b w).Nonempty := by
+  obtain ⟨g, hg⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mp hb.symm
+  refine ⟨((g⁻¹ : H) : H ⧸ I), mem_affineDeligneLusztigPoints_iff.mpr ⟨g⁻¹, ?_, rfl⟩⟩
+  rw [MonoidHom.twistedConjugate_apply, inv_inv, map_inv, hg]
+  exact DoubleCoset.mem_doubleCoset_self I I w
 
 end TauCeti.ADLV

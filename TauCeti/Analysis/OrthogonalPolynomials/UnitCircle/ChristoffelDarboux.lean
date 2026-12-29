@@ -26,14 +26,19 @@ with `P(ζ) = 1`, is a minimum, equal to the reciprocal of the kernel at `z = ζ
 
 ## Main definitions
 
+* `TauCeti.kernelPoly μ n ζ`: the Christoffel-Darboux kernel of degree `n` at `ζ`, as a polynomial
+  in `z`.
 * `MeasureTheory.Measure.christoffel μ n ζ`: the Christoffel function.
 
 ## Main statements
 
 * `MeasureTheory.Measure.christoffelDarboux`: the Christoffel-Darboux formula.
-* `TauCeti.polyInner_sum_monicOP_eq_mul_eval`: the reproducing property of the kernel.
+* `MeasureTheory.Measure.christoffelDarboux'`: the same kernel through `Φₙ` and `Φₙ*`.
+* `TauCeti.polyInner_kernelPoly_eq_mul_eval`: the reproducing property of the kernel.
 * `TauCeti.isLeast_integral_norm_sq_eval` and `MeasureTheory.Measure.christoffel_eq`:
   the least value of `∫ |P|² dμ` is `μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`.
+* `MeasureTheory.Measure.christoffel_pos`: the Christoffel function of a finite nontrivial measure
+  is positive.
 
 ## References
 
@@ -100,16 +105,82 @@ theorem _root_.MeasureTheory.Measure.christoffelDarboux (μ : Measure Circle) (h
     simp
   | succ n ih => rw [christoffelDarboux_step hμ (n + 1), sum_range_succ, mul_add, ih]
 
+/-- **The Christoffel-Darboux formula at equal index.** For a nontrivial measure on the unit circle
+and all complex `z`, `ζ`, the kernel of degree `n` is also given by `Φₙ` and `Φₙ*`:
+`(1 - conj ζ z) ∑_{k≤n} conj (Φₖ(ζ)) Φₖ(z) / Pₖ
+  = (conj (Φₙ*(ζ)) Φₙ*(z) - conj ζ z conj (Φₙ(ζ)) Φₙ(z)) / Pₙ`. -/
+theorem _root_.MeasureTheory.Measure.christoffelDarboux' (μ : Measure Circle) (hμ : IsNontrivial μ)
+    (n : ℕ) (z ζ : ℂ) :
+    (1 - conj ζ * z) * ∑ k ∈ range (n + 1),
+        conj ((monicOP μ k).eval ζ) * (monicOP μ k).eval z / (verblunskyProd μ k : ℂ) =
+      (conj ((reversedPoly n (monicOP μ n)).eval ζ) * (reversedPoly n (monicOP μ n)).eval z -
+          conj ζ * z * (conj ((monicOP μ n).eval ζ) * (monicOP μ n).eval z)) /
+        (verblunskyProd μ n : ℂ) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [sum_range_succ, mul_add, μ.christoffelDarboux hμ]
+    ring
+
+/-! ## The kernel polynomial -/
+
+/-- The Christoffel-Darboux kernel `∑_{k≤n} (conj (Φₖ(ζ)) / Pₖ) Φₖ` of degree `n` at `ζ`, as a
+polynomial, where `Φₖ = monicOP μ k` and `Pₖ = ∏_{j<k} (1 - |αⱼ|²)`. -/
+def kernelPoly (μ : Measure Circle) (n : ℕ) (ζ : ℂ) : ℂ[X] :=
+  ∑ k ∈ range (n + 1), C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k
+
+theorem kernelPoly_def (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
+    kernelPoly μ n ζ = ∑ k ∈ range (n + 1),
+      C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k := (rfl)
+
+@[simp]
+theorem kernelPoly_zero (μ : Measure Circle) (ζ : ℂ) : kernelPoly μ 0 ζ = 1 := by
+  simp [kernelPoly_def]
+
+theorem kernelPoly_succ (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
+    kernelPoly μ (n + 1) ζ = kernelPoly μ n ζ +
+      C (conj ((monicOP μ (n + 1)).eval ζ) / (verblunskyProd μ (n + 1) : ℂ)) *
+        monicOP μ (n + 1) := by
+  rw [kernelPoly_def, sum_range_succ, ← kernelPoly_def]
+
+theorem natDegree_kernelPoly_le (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
+    (kernelPoly μ n ζ).natDegree ≤ n :=
+  natDegree_sum_le_of_forall_le _ _ fun k hk ↦
+    (natDegree_C_mul_le _ _).trans ((natDegree_monicOP μ k).trans_le (mem_range_succ_iff.1 hk))
+
+/-- The value of the kernel polynomial at `z` is the sum in the Christoffel-Darboux formula. -/
+theorem eval_kernelPoly (μ : Measure Circle) (n : ℕ) (ζ z : ℂ) :
+    (kernelPoly μ n ζ).eval z = ∑ k ∈ range (n + 1),
+      conj ((monicOP μ k).eval ζ) * (monicOP μ k).eval z / (verblunskyProd μ k : ℂ) := by
+  simp [kernelPoly_def, eval_finsetSum, div_mul_eq_mul_div]
+
+/-- The value of the kernel polynomial at `ζ` itself is the diagonal `∑_{k≤n} |Φₖ(ζ)|² / Pₖ`. -/
+theorem eval_kernelPoly_self (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
+    (kernelPoly μ n ζ).eval ζ =
+      ((∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k : ℝ) : ℂ) := by
+  simp [eval_kernelPoly, Complex.conj_mul']
+
+/-- For a nontrivial measure, the diagonal `∑_{k≤n} |Φₖ(ζ)|² / Pₖ` of the Christoffel-Darboux kernel
+is positive. -/
+theorem sum_norm_sq_eval_monicOP_div_pos (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) :
+    0 < ∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k :=
+  sum_pos' (fun k _ ↦ div_nonneg (by positivity) (verblunskyProd_pos hμ k).le)
+    ⟨0, by simp, by simp⟩
+
+/-- For a nontrivial measure, the kernel polynomial at `ζ` does not vanish at `ζ`. -/
+theorem eval_kernelPoly_self_ne_zero (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) :
+    (kernelPoly μ n ζ).eval ζ ≠ 0 := by
+  rw [eval_kernelPoly_self]
+  exact Complex.ofReal_ne_zero.2 (sum_norm_sq_eval_monicOP_div_pos hμ n ζ).ne'
+
 /-! ## The reproducing property -/
 
 /-- **The reproducing property.** For a finite nontrivial measure, the inner product with the
-kernel `K = ∑_{k≤n} (conj (Φₖ(ζ)) / Pₖ) Φₖ` evaluates the polynomials of degree at most `n` at `ζ`:
+kernel `K = kernelPoly μ n ζ` evaluates the polynomials of degree at most `n` at `ζ`:
 `⟨K, Q⟩ = μ(circle) Q(ζ)`. -/
-theorem polyInner_sum_monicOP_eq_mul_eval [IsFiniteMeasure μ] (hμ : IsNontrivial μ) {n : ℕ}
+theorem polyInner_kernelPoly_eq_mul_eval [IsFiniteMeasure μ] (hμ : IsNontrivial μ) {n : ℕ}
     {Q : ℂ[X]} (hQ : Q.natDegree ≤ n) (ζ : ℂ) :
-    polyInner μ (∑ k ∈ range (n + 1),
-        C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k) Q =
-      μ.real Set.univ * Q.eval ζ := by
+    polyInner μ (kernelPoly μ n ζ) Q = μ.real Set.univ * Q.eval ζ := by
   induction n generalizing Q with
   | zero =>
     have h : polyInner μ 1 (C (Q.coeff 0)) = Q.coeff 0 * μ.real Set.univ := by
@@ -124,10 +195,8 @@ theorem polyInner_sum_monicOP_eq_mul_eval [IsFiniteMeasure μ] (hμ : IsNontrivi
         ((natDegree_C_mul_le _ _).trans (natDegree_monicOP μ _).le))) ?_
       simp [hR]
     have hQR : Q = R + C (Q.coeff (n + 1)) * monicOP μ (n + 1) := by rw [hR, sub_add_cancel]
-    have hKΦ : polyInner μ (∑ k ∈ range (n + 1),
-        C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k)
-        (monicOP μ (n + 1)) = 0 := by
-      rw [polyInner_sum_left]
+    have hKΦ : polyInner μ (kernelPoly μ n ζ) (monicOP μ (n + 1)) = 0 := by
+      rw [kernelPoly_def, polyInner_sum_left]
       exact sum_eq_zero fun k hk ↦ by
         rw [polyInner_C_mul_left, polyInner_monicOP_monicOP_eq_zero (mem_range.1 hk), mul_zero]
     have hΦR : polyInner μ (monicOP μ (n + 1)) R = 0 := by
@@ -135,7 +204,7 @@ theorem polyInner_sum_monicOP_eq_mul_eval [IsFiniteMeasure μ] (hμ : IsNontrivi
       exact (degree_le_of_natDegree_le hRdeg).trans_lt (by exact_mod_cast n.lt_succ_self)
     have hP : (verblunskyProd μ (n + 1) : ℂ) ≠ 0 := by
       exact_mod_cast (verblunskyProd_pos hμ (n + 1)).ne'
-    rw [sum_range_succ, hQR]
+    rw [kernelPoly_succ, hQR]
     simp only [polyInner_add_left, polyInner_add_right, polyInner_C_mul_left, polyInner_C_mul_right,
       ih hRdeg, hKΦ, hΦR, polyInner_monicOP_self hμ, eval_add, eval_mul, eval_C]
     simp only [map_div₀, Complex.conj_conj, Complex.conj_ofReal]
@@ -218,24 +287,18 @@ theorem isLeast_integral_norm_sq_eval (hμ : IsNontrivial μ) (n : ℕ) (ζ : �
     refine ⟨⟨1, by simp, by simp, by simp [h0]⟩, ?_⟩
     rintro _ ⟨P, -, -, rfl⟩
     exact integral_nonneg fun _ ↦ by positivity
-  set S := ∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k with hS
-  set K := ∑ k ∈ range (n + 1),
-    C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k with hK
-  have hS0 : S ≠ 0 := ne_of_gt <| sum_pos'
-    (fun k _ ↦ div_nonneg (by positivity) (verblunskyProd_pos hμ k).le) ⟨0, by simp, by simp⟩
-  have hKζ : K.eval ζ = S := by
-    simp [hK, hS, eval_finsetSum, div_mul_eq_mul_div, Complex.conj_mul']
-  have hKdeg : K.natDegree ≤ n := natDegree_sum_le_of_forall_le _ _ fun k hk ↦
-    (natDegree_C_mul_le _ _).trans ((natDegree_monicOP μ k).trans_le (mem_range_succ_iff.1 hk))
+  set S := ∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k
+  set K := kernelPoly μ n ζ
+  have hS0 : S ≠ 0 := (sum_norm_sq_eval_monicOP_div_pos hμ n ζ).ne'
   -- The minimizer is `P₀ = K / K(ζ)`, and `⟨P₀, P⟩` is the same for all competing `P`.
   have hP₀ {P : ℂ[X]} (hP : P.natDegree ≤ n) (hζ : P.eval ζ = 1) :
       polyInner μ (C (S : ℂ)⁻¹ * K) P = ((μ.real Set.univ * S⁻¹ : ℝ) : ℂ) := by
-    rw [hK]
-    simp only [polyInner_C_mul_left, polyInner_sum_monicOP_eq_mul_eval hμ hP, hζ, mul_one]
+    simp only [K, polyInner_C_mul_left, polyInner_kernelPoly_eq_mul_eval hμ hP, hζ, mul_one]
     rw [← Complex.ofReal_inv, Complex.conj_ofReal, mul_comm, Complex.ofReal_mul]
-  have hdeg₀ : (C (S : ℂ)⁻¹ * K).natDegree ≤ n := (natDegree_C_mul_le _ _).trans hKdeg
+  have hdeg₀ : (C (S : ℂ)⁻¹ * K).natDegree ≤ n :=
+    (natDegree_C_mul_le _ _).trans (natDegree_kernelPoly_le μ n ζ)
   have hζ₀ : (C (S : ℂ)⁻¹ * K).eval ζ = 1 := by
-    rw [eval_mul, eval_C, hKζ, inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hS0)]
+    rw [eval_mul, eval_C, eval_kernelPoly_self, inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hS0)]
   refine ⟨⟨_, hdeg₀, hζ₀, ?_⟩, ?_⟩
   · rw [← Complex.ofReal_inj, ← polyInner_self_eq_integral_norm_sq, hP₀ hdeg₀ hζ₀]
   · rintro _ ⟨P, hP, hζ, rfl⟩
@@ -257,5 +320,12 @@ theorem _root_.MeasureTheory.Measure.christoffel_eq (μ : Measure Circle) (hμ :
     μ.christoffel n ζ = μ.real Set.univ *
       (∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k)⁻¹ :=
   (isLeast_integral_norm_sq_eval hμ n ζ).csInf_eq
+
+/-- The Christoffel function of a finite nontrivial measure on the unit circle is positive. -/
+theorem _root_.MeasureTheory.Measure.christoffel_pos (μ : Measure Circle) [IsFiniteMeasure μ]
+    (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) : 0 < μ.christoffel n ζ := by
+  have : NeZero μ := ⟨by rintro rfl; exact isNontrivial_iff.1 hμ ∅ (by simp)⟩
+  rw [μ.christoffel_eq hμ]
+  exact mul_pos measureReal_univ_pos (inv_pos.2 (sum_norm_sq_eval_monicOP_div_pos hμ n ζ))
 
 end TauCeti

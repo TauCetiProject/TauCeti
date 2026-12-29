@@ -5,25 +5,50 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.RingQuot
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Subalgebra.Center.BaseChange
 
 /-!
-# The toral generators of the specialized integral form at `v = 1`
+# The specialized integral form at `v = 1`
 
 Let `A = ℤ[v, v⁻¹]` and let `R` be a commutative `A`-algebra in which `v = 1`. In the specialized
 integral form `U_R = R ⊗_A U_A` of a quantized enveloping algebra, the toral generators `K_y` are
 central and satisfy `K_y² = 1`, for every `y ∈ Y`. The second relation needs only `v = v⁻¹` in `R`,
 so it also holds when `v = -1`.
 
+On a vector of a `U_R`-module that is fixed by `K_y`, the action of the toral binomials
+`[K_y; 0 choose n]` by integers `binom(N, n)` determines the action of the `[K_y; c choose n]` for
+every integer `c`, by the Pascal recurrence `specializedToralBinomial_add_one`.
+
+This file also defines the quotient `IntegralFormAtOne D R` of `U_R` by the relations `K_y = 1`, for
+`y ∈ Y`, with its universal property and the images of the divided powers and of the toral binomials
+of degree one. The definition makes sense for every commutative `A`-algebra `R`; the relations
+between these elements when `v = 1` in `R` are in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations`.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne D R`: the quotient.
+* `IntegralFormAtOne.mk`, `IntegralFormAtOne.lift`: the quotient map and the universal property.
+* `IntegralFormAtOne.dividedE`, `IntegralFormAtOne.dividedF`, `IntegralFormAtOne.toralH`,
+  `IntegralFormAtOne.simpleH`: the images of the divided powers and of the toral binomials of
+  degree one.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.commute_specializedK`: `K_y` is central in `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedK_mul_self`: `K_y² = 1` in `U_R`, if
   `v = v⁻¹` in `R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedToralBinomial_smul_of_zero`: if the
+  `[K_y; 0 choose n]` act by `binom(N, n)` on a vector fixed by `K_y`, then the `[K_y; c choose n]`
+  act by `binom(N + c, n)`.
+* `IntegralFormAtOne.lift_dividedE`, `IntegralFormAtOne.lift_dividedF`,
+  `IntegralFormAtOne.lift_toralH`, `IntegralFormAtOne.lift_simpleH`: the values of
+  `IntegralFormAtOne.lift` on these images.
+* `IntegralFormAtOne.algHom_ext`: homomorphisms on the quotient that agree after `mk` are equal.
 
 ## References
 
@@ -66,8 +91,7 @@ theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
     (x : IntegralFormBaseChange D R) : Commute (specializedK D R y) x := by
   have hs : Algebra.adjoin ℤ[T;T⁻¹]
       ((integralForm D 𝕂).val ⁻¹' integralFormGenerators D 𝕂) = ⊤ := by
-    rw [← Algebra.comap_val_adjoin (integralForm_def D 𝕂).ge, ← integralForm_def]
-    exact eq_top_iff.mpr fun z _ => z.property
+    simpa only [Subalgebra.coe_val] using adjoin_preimage_integralFormGenerators D 𝕂
   have hgen : integralFormGenerators D 𝕂 ⊆
       {z | ∀ hz : z ∈ integralForm D 𝕂,
         Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨z, hz⟩)} := by
@@ -116,6 +140,160 @@ theorem specializedK_mul_self
     simp only [Algebra.smul_def, map_sub, hR, sub_self, zero_mul, TensorProduct.zero_tmul]
   nth_rewrite 2 [h]
   rw [specializedK_mul_specializedK, add_neg_cancel, specializedK_zero]
+
+/-- **Shifting toral binomials at `v = 1`.** Suppose that `v = 1` in `R`, and let `m` be a vector
+fixed by `K_y`. If the `[K_y; 0 choose n]` act on `m` by the integers `binom(N, n)`, then the
+`[K_y; c choose n]` act on `m` by the integers `binom(N + c, n)`. -/
+theorem specializedToralBinomial_smul_of_zero {M : Type*} [AddCommGroup M]
+    [Module (IntegralFormBaseChange D R) M] (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {m : M} {y : Y}
+    (hK : specializedK D R y • m = m) {N : ℤ}
+    (h : ∀ n, specializedToralBinomial D R y 0 n • m = Ring.choose N n • m) (c : ℤ) (n : ℕ) :
+    specializedToralBinomial D R y c n • m = Ring.choose (N + c) n • m := by
+  have hT := algebraMap_T_eq_one hR
+  have hK' : specializedK D R (-y) • m = m := by
+    conv_lhs => rw [← hK]
+    rw [smul_smul, specializedK_mul_specializedK, neg_add_cancel, specializedK_zero, one_smul]
+  -- The Pascal recurrences for the toral binomials and for the integers, acting on `m`.
+  have step {c a : ℤ} {t : ℕ} (hc : specializedToralBinomial D R y c t • m = a • m) :
+      specializedToralBinomial D R y (c + 1) (t + 1) • m =
+        specializedToralBinomial D R y c (t + 1) • m + a • m := by
+    rw [specializedToralBinomial_add_one, hT, hT, one_smul, one_smul, add_smul, mul_smul, hc,
+      smul_comm, hK']
+  have pascal (a : ℤ) (t : ℕ) :
+      Ring.choose (a + 1) (t + 1) • m = Ring.choose a (t + 1) • m + Ring.choose a t • m := by
+    rw [Ring.choose_succ_succ, add_smul]
+    exact add_comm _ _
+  induction c using Int.induction_on generalizing n with
+  | zero => simpa using h n
+  | succ c ih =>
+    cases n with
+    | zero => simp
+    | succ t => rw [step (ih t), ih, show N + ((c : ℤ) + 1) = N + c + 1 by omega, pascal]
+  | pred c ih =>
+    induction n with
+    | zero => simp
+    | succ t iht =>
+      have h1 := step iht
+      rw [show -(c : ℤ) - 1 + 1 = -c by omega, ih,
+        show N + -(c : ℤ) = N + (-(c : ℤ) - 1) + 1 by omega, pascal] at h1
+      exact (add_right_cancel h1).symm
+
+/-! ### The quotient by the relations `K_y = 1` -/
+
+variable (D R)
+
+/-- The quotient of the specialized integral form `U_R` by the relations `K_y = 1`, for `y ∈ Y`. It
+is of interest when `v = 1` in `R`. -/
+abbrev IntegralFormAtOne : Type _ :=
+  RingQuot fun a b : IntegralFormBaseChange D R => ∃ y : Y, a = specializedK D R y ∧ b = 1
+
+namespace IntegralFormAtOne
+
+/-- The quotient map `U_R → IntegralFormAtOne D R`. -/
+noncomputable def mk : IntegralFormBaseChange D R →ₐ[R] IntegralFormAtOne D R :=
+  RingQuot.mkAlgHom R _
+
+theorem mk_def : mk D R = RingQuot.mkAlgHom R _ := (rfl)
+
+theorem mk_surjective : Function.Surjective (mk D R) := by
+  rw [mk_def]
+  exact RingQuot.mkAlgHom_surjective R _
+
+@[simp] theorem mk_specializedK (y : Y) : mk D R (specializedK D R y) = 1 := by
+  rw [mk, RingQuot.mkAlgHom_rel R ⟨y, rfl, rfl⟩, map_one]
+
+/-- Algebra homomorphisms on the quotient which agree after `mk` are equal. The priority is high so
+that `ext` uses this lemma, and not the one of Mathlib for `RingQuot`, which introduces
+`RingQuot.mkAlgHom` instead of `mk`. -/
+@[ext high]
+theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : IntegralFormAtOne D R →ₐ[R] B}
+    (h : f.comp (mk D R) = g.comp (mk D R)) : f = g :=
+  RingQuot.ringQuot_ext' R f g (by simpa only [mk_def] using h)
+
+/-- **The universal property of the quotient**: homomorphisms of `R`-algebras on
+`IntegralFormAtOne D R` are those on `U_R` that send every `K_y` to `1`. -/
+noncomputable def lift {B : Type*} [Semiring B] [Algebra R B] :
+    {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1} ≃
+      (IntegralFormAtOne D R →ₐ[R] B) :=
+  (Equiv.subtypeEquivRight fun f => ⟨by rintro h _ _ ⟨y, rfl, rfl⟩; rw [h, map_one],
+    fun h y => by rw [h ⟨y, rfl, rfl⟩, map_one]⟩).trans (RingQuot.liftAlgHom R)
+
+@[simp]
+theorem lift_mk {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
+    (x : IntegralFormBaseChange D R) : lift D R f (mk D R x) = f.val x := by
+  rw [lift, Equiv.trans_apply, Equiv.subtypeEquivRight_apply, mk,
+    RingQuot.liftAlgHom_mkAlgHom_apply]
+
+@[simp]
+theorem lift_comp_mk {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) :
+    (lift D R f).comp (mk D R) = f.val :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, lift_mk]
+
+@[simp]
+theorem lift_symm_apply {B : Type*} [Semiring B] [Algebra R B] (g : IntegralFormAtOne D R →ₐ[R] B) :
+    ((lift D R).symm g).val = g.comp (mk D R) := by
+  rw [← lift_comp_mk, Equiv.apply_symm_apply]
+
+/-- The image of `Eᵢ^(n)`. -/
+noncomputable def dividedE (i : ι) (n : ℕ) : IntegralFormAtOne D R :=
+  mk D R (specializedDividedE D R i n)
+
+theorem dividedE_def (i : ι) (n : ℕ) : dividedE D R i n = mk D R (specializedDividedE D R i n) :=
+  (rfl)
+
+/-- The image of `Fᵢ^(n)`. -/
+noncomputable def dividedF (i : ι) (n : ℕ) : IntegralFormAtOne D R :=
+  mk D R (specializedDividedF D R i n)
+
+theorem dividedF_def (i : ι) (n : ℕ) : dividedF D R i n = mk D R (specializedDividedF D R i n) :=
+  (rfl)
+
+/-- The image `H_y` of `[K_y; 0 choose 1]`. -/
+noncomputable def toralH (y : Y) : IntegralFormAtOne D R :=
+  mk D R (specializedToralBinomial D R y 0 1)
+
+theorem toralH_def (y : Y) : toralH D R y = mk D R (specializedToralBinomial D R y 0 1) := (rfl)
+
+/-- The image `Hᵢ` of `[Kᵢ; 0 choose 1]`, in `vᵢ`. -/
+noncomputable def simpleH (i : ι) : IntegralFormAtOne D R :=
+  mk D R (specializedSimpleToralBinomial D R i 1)
+
+theorem simpleH_def (i : ι) : simpleH D R i = mk D R (specializedSimpleToralBinomial D R i 1) :=
+  (rfl)
+
+@[simp] theorem dividedE_zero (i : ι) : dividedE D R i 0 = 1 := by simp [dividedE]
+
+@[simp] theorem dividedF_zero (i : ι) : dividedF D R i 0 = 1 := by simp [dividedF]
+
+@[simp]
+theorem lift_dividedE {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
+    (i : ι) (n : ℕ) :
+    lift D R f (dividedE D R i n) = f.val (specializedDividedE D R i n) := by
+  rw [dividedE_def, lift_mk]
+
+@[simp]
+theorem lift_dividedF {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
+    (i : ι) (n : ℕ) :
+    lift D R f (dividedF D R i n) = f.val (specializedDividedF D R i n) := by
+  rw [dividedF_def, lift_mk]
+
+@[simp]
+theorem lift_toralH {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) (y : Y) :
+    lift D R f (toralH D R y) = f.val (specializedToralBinomial D R y 0 1) := by
+  rw [toralH_def, lift_mk]
+
+@[simp]
+theorem lift_simpleH {B : Type*} [Semiring B] [Algebra R B]
+    (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) (i : ι) :
+    lift D R f (simpleH D R i) = f.val (specializedSimpleToralBinomial D R i 1) := by
+  rw [simpleH_def, lift_mk]
+
+end IntegralFormAtOne
 
 end QuantizedEnvelopingAlgebra
 

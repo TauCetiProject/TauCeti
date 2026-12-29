@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Basic
-import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.IsAugmentation
+public import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.RingHom.SquareZero
 
@@ -22,7 +23,8 @@ over `R ⧸ I`. Conversely, elements of an ideal `I` of `A` whose images span th
 its cotangent space, which makes `I` a module over `R ⧸ I`. For a surjective `A`-algebra map
 `θ : R →ₐ[A] B` and `μ ∈ ker θ`, multiplication by `μ` descends to an additive map
 `B →+ R ⧸ (ker θ)²` compatible with `θ.kerSquareLift`, and when `ker θ = Ideal.span {ξ}` with `ξ`
-regular its fibers are characterized by multiplication by `θ τ`.
+regular its fibers are characterized by multiplication by `θ τ`. For an ideal `I` of a commutative
+`R`-algebra, the conormal module is the cokernel of the multiplication map `I ⊗[R] I → I`.
 
 ## Main declarations
 
@@ -31,11 +33,15 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `Ideal.le_span_sup_sq_of_span_toCotangent_eq_top`: elements whose images span the cotangent
   space generate the ideal modulo its square.
 * `Ideal.toCotangentEquivOfSqEqBot`: a square-zero ideal is isomorphic to its cotangent space.
+* `Ideal.exact_mul'_toCotangent`: for an ideal `I` of a commutative `R`-algebra, the sequence
+  `I ⊗[R] I → I → I ⧸ I²` is exact.
 * `AlgHom.finite_cotangent_ker_of_fg`: finite generation of the kernel gives finiteness of its
   cotangent space over the base.
 * `AlgHom.finite_cotangent_ker`: the noetherian specialization.
 * `AlgHom.smul_cotangent_ker`: on the cotangent space of an augmentation ideal, `A` acts through
   the augmentation.
+* `AlgHom.kerCotangentMap`: for an augmentation `s : A →ₐ[R] R`, the map taking `a` to the class of
+  `a - s a`, with the Leibniz rule `AlgHom.kerCotangentMap_mul`.
 * `AlgHom.kerSquareMul`, `AlgHom.kerSquareMul_apply`, `AlgHom.kerSquareLift_kerSquareMul`,
   `AlgHom.mul_kerSquareMul`: for surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the additive map
   `B →+ R ⧸ (ker θ)²` induced by multiplication by `μ`.
@@ -139,6 +145,20 @@ theorem toCotangentEquivOfSqEqBot_symm_apply (hI : I ^ 2 = ⊥) (x : I) :
 
 end SqEqBot
 
+section Mul'
+
+variable (R : Type*) {A : Type*} [CommSemiring R]
+
+/-- For an ideal `I` of a commutative `R`-algebra, the sequence `I ⊗[R] I → I → I ⧸ I²` is exact:
+the kernel of `I → I ⧸ I²` is the image of the multiplication map. -/
+theorem exact_mul'_toCotangent [CommRing A] [Algebra R A] (I : Ideal A) :
+    Function.Exact (LinearMap.mul' R I) (I.toCotangent.restrictScalars R) := fun x ↦ by
+  rw [LinearMap.restrictScalars_apply, I.toCotangent_eq_zero, pow_two, ← LinearMap.mem_range',
+    range_linearMap_mul', Submodule.mem_comap, Submodule.restrictScalars_mem,
+    LinearMap.restrictScalars_apply, Submodule.subtype_apply]
+
+end Mul'
+
 end Ideal
 
 namespace AlgHom
@@ -178,6 +198,52 @@ theorem smul_cotangent_ker (a : A) (x : (RingHom.ker (s : A →+* R)).Cotangent)
     a • x = s a • x := by
   rw [← algebraMap_smul A (s a) x, ← sub_eq_zero, ← sub_smul]
   exact Ideal.Cotangent.smul_eq_zero_of_mem (by simp [RingHom.mem_ker]) x
+
+/-- The first-order displacement along an augmentation `s : A →ₐ[R] R`: the class of `a - s a` in
+the cotangent space of the augmentation ideal. -/
+noncomputable def kerCotangentMap : A →ₗ[R] (RingHom.ker (s : A →+* R)).Cotangent :=
+  (RingHom.ker (s : A →+* R)).toCotangent.restrictScalars R ∘ₗ s.augmentationProjection
+
+/-- `kerCotangentMap` is the class of the projection onto the augmentation ideal. -/
+theorem kerCotangentMap_apply (a : A) :
+    s.kerCotangentMap a =
+      (RingHom.ker (s : A →+* R)).toCotangent (s.augmentationProjection a) :=
+  (rfl)
+
+/-- On the augmentation ideal, `kerCotangentMap` is the quotient map. -/
+@[simp]
+theorem kerCotangentMap_coe (a : RingHom.ker (s : A →+* R)) :
+    s.kerCotangentMap a = (RingHom.ker (s : A →+* R)).toCotangent a := by
+  rw [kerCotangentMap_apply, augmentationProjection_of_mem_ker]
+
+/-- Constants have no first-order displacement. -/
+@[simp]
+theorem kerCotangentMap_algebraMap (r : R) : s.kerCotangentMap (algebraMap R A r) = 0 := by
+  rw [kerCotangentMap_apply, augmentationProjection_algebraMap, map_zero]
+
+/-- The unit has no first-order displacement. -/
+@[simp]
+theorem kerCotangentMap_one : s.kerCotangentMap 1 = 0 := by
+  simpa using s.kerCotangentMap_algebraMap 1
+
+/-- The Leibniz rule for the action of `A` through the augmentation. -/
+theorem kerCotangentMap_mul (a b : A) :
+    s.kerCotangentMap (a * b) = s a • s.kerCotangentMap b + s b • s.kerCotangentMap a := by
+  refine s.kerCotangentMap.map_mul_eq_smul_add_smul s s.kerCotangentMap_algebraMap
+    (fun x hx y hy ↦ ?_) a b
+  rw [s.kerCotangentMap_coe ⟨x * y, Ideal.mul_mem_right _ _ hx⟩, Ideal.toCotangent_eq_zero, pow_two]
+  exact Ideal.mul_mem_mul hx hy
+
+/-- Every class in the cotangent space is the displacement of some element. -/
+theorem kerCotangentMap_surjective : Function.Surjective s.kerCotangentMap := fun c ↦ by
+  obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ c
+  exact ⟨a, s.kerCotangentMap_coe a⟩
+
+/-- The displacement of `a` vanishes exactly when `a - s a` lies in the square of the augmentation
+ideal. -/
+theorem kerCotangentMap_eq_zero_iff (a : A) :
+    s.kerCotangentMap a = 0 ↔ a - algebraMap R A (s a) ∈ RingHom.ker (s : A →+* R) ^ 2 := by
+  rw [kerCotangentMap_apply, Ideal.toCotangent_eq_zero, coe_augmentationProjection]
 
 /-- The cotangent space of a finitely generated augmentation ideal is finite over the base. -/
 instance finite_cotangent_ker_of_finite [Module.Finite A (RingHom.ker (s : A →+* R))] :

@@ -19,7 +19,8 @@ import Mathlib.RingTheory.Flat.Equalizer
 
 Scalar extension retains the full cocharacter lattice of the integral Chevalley algebra.
 Its derived algebra is spanned by all root vectors and the coroot Cartan vectors when two
-is invertible. Over every coefficient ring its center is the common kernel of the roots in the
+is invertible; over `ℤ` it is contained in their span. It is a finitely generated module over every
+coefficient ring. Over every coefficient ring its center is the common kernel of the roots in the
 toral module. Over a `ℚ`-algebra the center and the derived ideal are complementary.
 No splitting of the integral cocharacter lattice is required.
 
@@ -109,7 +110,29 @@ theorem lie_mem_span_cartan_coroot_root (x y : ChevalleyLieAlgebra c) :
         simpa only [root_lie_root] using hb i j)
   exact (Submodule.Quotient.mk_eq_zero S).mp (congr($h x y))
 
+/-- The derived ideal over `ℤ` is contained in the span of the coroot Cartan vectors and the root
+vectors. -/
+theorem derivedSeries_one_le_span :
+    (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
+      Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
+  rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
+  exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸ lie_mem_span_cartan_coroot_root c x y
+
 variable (A : Type*) [CommRing A]
+
+/-- Over every coefficient ring the derived ideal is a finitely generated module, also when the
+cocharacter lattice is not finitely generated. -/
+theorem finite_derivedSeries_one :
+    Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
+  have : IsNoetherian ℤ
+      (Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c))) :=
+    isNoetherian_span_of_finite ℤ ((finite_range _).union (finite_range _))
+  have := isNoetherian_of_le (derivedSeries_one_le_span c)
+  -- The underlying submodule of an ideal has the same carrier and module structure by definition.
+  -- Exposing it allows rewriting with the base change, which is described as a submodule.
+  change Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
+  rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+  exact .of_surjective _ (Submodule.toBaseChange_surjective A _)
 
 /-- Every coroot Cartan vector belongs to the derived algebra after any scalar extension. -/
 theorem tmul_cartan_coroot_mem_derivedSeries_one (i : ι) :
@@ -147,13 +170,8 @@ theorem derivedSeries_one_eq_span [Invertible (2 : A)] :
       Submodule.span A (range (fun i ↦ (1 : A) ⊗ₜ[ℤ] cartan c (P.coroot i)) ∪
         range (fun i ↦ (1 : A) ⊗ₜ[ℤ] root c i)) := by
   apply le_antisymm
-  · have h : (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
-        Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
-      rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
-      exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸
-        lie_mem_span_cartan_coroot_root c x y
-    rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
-    refine (Submodule.baseChange_mono A h).trans ?_
+  · rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+    refine (Submodule.baseChange_mono A (derivedSeries_one_le_span c)).trans ?_
     simp only [Submodule.baseChange_span, image_union, ← range_comp, Function.comp_def]
     exact le_rfl
   · refine Submodule.span_le.mpr ?_
@@ -211,6 +229,17 @@ theorem mem_derivedSeries_one_iff [Invertible (2 : A)]
       simpa only [TensorProduct.smul_tmul', smul_eq_mul, mul_one] using
         D.smul_mem ((baseChangeEquiv c A x).2 i)
         (tmul_root_mem_derivedSeries_one c A i)
+
+/-- Over any commutative ring in which `2` is invertible, the Chevalley Lie algebra is the sum of
+its Cartan part and its derived ideal. -/
+theorem range_baseChange_cartan_sup_derivedSeries_one [Invertible (2 : A)] :
+    LinearMap.range ((cartan c).baseChange A) ⊔
+      (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+  have hx : x - (cartan c).baseChange A (baseChangeEquiv c A x).1 ∈
+      LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 :=
+    (mem_derivedSeries_one_iff c A _).mpr (by simp)
+  exact Submodule.mem_sup.mpr ⟨_, ⟨_, rfl⟩, _, hx, add_sub_cancel _ _⟩
 
 @[simp] theorem baseChange_cartan_lie_cartan (y z : A ⊗[ℤ] Y) :
     ⁅(cartan c).baseChange A y, (cartan c).baseChange A z⁆ = 0 := by
@@ -280,6 +309,27 @@ private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
     simp [hx, TensorProduct.smul_tmul']
   | add x z hx hz => simp [hx, hz, TensorProduct.add_tmul]
 
+/-- The bracket with a scalar-extended Cartan vector has no toral coordinate. -/
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_fst (y : Y) (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
+    (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).1 = 0 := by
+  have hfst (z : ChevalleyLieAlgebra c) : (equivProd c ⁅cartan c y, z⁆).1 = 0 := by
+    let f : ChevalleyLieAlgebra c →ₗ[ℤ] Y := (LinearMap.fst ℤ Y (ι →₀ ℤ)) ∘ₗ
+      (equivProd c).toLinearMap ∘ₗ bracketBilin c (cartan c y)
+    exact LinearMap.congr_fun (linearMap_ext (f := f) (g := 0) (by simp [f]) (by simp [f])) z
+  induction x using TensorProduct.inductionOn with
+  | tmul a x => simp [hfst]
+  | add x z hx hz => simp [LieRing.lie_add, hx, hz]
+
+/-- The bracket with the scalar-extended Cartan vector of `y` multiplies the coordinate at the root
+`αᵢ` by `⟨αᵢ, y⟩`. -/
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_snd_apply (y : Y)
+    (x : A ⊗[ℤ] ChevalleyLieAlgebra c) (i : ι) :
+    (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
+      (P.root' i y : A) * (baseChangeEquiv c A x).2 i := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x => simp [equivProd_cartan_lie_snd, mul_comm, mul_left_comm]
+  | add x z hx hz => simp [LieRing.lie_add, hx, hz, mul_add]
+
 /-- Over every coefficient ring, the center consists of the common root kernel in the toral
 coordinate and zero root coordinates. This retains all central directions of the full cocharacter
 lattice. -/
@@ -287,12 +337,6 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
     x ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       (baseChangeEquiv c A x).2 = 0 ∧
         ∀ i, (P.root' i).baseChange A (baseChangeEquiv c A x).1 = 0 := by
-  have hcoord (y : Y) (i : ι) :
-      (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
-        (P.root' i y : A) * (baseChangeEquiv c A x).2 i := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a x => simp [equivProd_cartan_lie_snd, mul_comm, mul_left_comm]
-    | add x z hx hz => simp [LieRing.lie_add, hx, hz, mul_add]
   have heq (hr : (baseChangeEquiv c A x).2 = 0) :
       x = (cartan c).baseChange A (baseChangeEquiv c A x).1 :=
     (baseChangeEquiv c A).injective (by rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr)
@@ -303,7 +347,8 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
       ext i
       refine P.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero i
         (fun y ↦ ?_) fun z ↦ ?_
-      · rw [zsmul_eq_mul, ← hcoord, hlie, map_zero, Prod.snd_zero, zero_apply]
+      · rw [zsmul_eq_mul, ← baseChangeEquiv_tmul_cartan_lie_snd_apply, hlie, map_zero,
+          Prod.snd_zero, zero_apply]
       · have h := baseChangeEquiv_lie_root_reflectionPerm_fst c A x i
         rw [← lie_skew, hlie, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using

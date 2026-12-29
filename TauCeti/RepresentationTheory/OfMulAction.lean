@@ -55,6 +55,9 @@ Galois group.
   evaluated at a basis vector.
 * `Representation.ofMulAction_comp_subtype`: restricting a permutation representation to a
   subgroup gives the permutation representation of the subgroup.
+* `Representation.ofMulAction_subgroup_apply_eq_single_mul`,
+  `Representation.ofMulAction_subgroup_eq_mulLeft`: an element `s` of a subgroup of `G` acts on
+  `k[G]` by left multiplication by `single s 1`.
 * `Representation.IntertwiningMap.coeff_ofMulAction_single_smul`: the matrix entries of an
   intertwining map between permutation representations are invariant under the diagonal action.
 * `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single`: on `k[X]`, `a ∈ k[G]` sends `r [x]` to
@@ -69,6 +72,10 @@ Galois group.
   representation are right multiplications.
 * `Rep.leftRegularHom_hom_apply`: the morphism `Rep.leftRegularHom A x` out of the left regular
   representation sends `a : k[G]` to `a • x`.
+* `Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`: the morphism
+  `Rep.leftRegularHom A x` sends `1` to `x`.
+* `Rep.leftRegularHom_comp`: the composite of `Rep.leftRegularHom A x` with a morphism `f : A ⟶ B`
+  is `Rep.leftRegularHom B (f.hom x)`.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction`: the orbit sums of `k[X]` are invariant
   under the permutation representation.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction_smul`: for commuting actions of `G` and `H`,
@@ -177,6 +184,21 @@ theorem _root_.Representation.ofMulAction_comp_subtype {G : Type*} [Group G] [Mu
     (S : Subgroup G) : (ofMulAction k G X).comp S.subtype = ofMulAction k S X :=
   MonoidHom.ext fun s ↦ (ofMulAction_subgroup S s).symm
 
+/-- An element `s` of a subgroup `S` of `G` acts on `k[G]` by left multiplication with the
+corresponding basis element: the version of `Representation.leftRegular_apply_eq_single_mul` for a
+subgroup. -/
+theorem _root_.Representation.ofMulAction_subgroup_apply_eq_single_mul {G : Type*} [Group G]
+    (S : Subgroup G) (s : S) (x : MonoidAlgebra k G) :
+    ofMulAction k S G s x = MonoidAlgebra.single (s : G) 1 * x := by
+  rw [ofMulAction_subgroup, ← leftRegular_apply_eq_single_mul]
+
+/-- The action on `k[G]` of an element `s` of a subgroup `S` of `G`, as the linear map of left
+multiplication by `single s 1`. -/
+theorem _root_.Representation.ofMulAction_subgroup_eq_mulLeft {k G : Type*} [CommSemiring k]
+    [Group G] (S : Subgroup G) (s : S) :
+    ofMulAction k S G s = LinearMap.mulLeft k (MonoidAlgebra.single (s : G) (1 : k)) :=
+  LinearMap.ext (ofMulAction_subgroup_apply_eq_single_mul S s)
+
 /-- The matrix entries `(t, s) ↦ φ(s)(t)` of an intertwining map `φ : k[X] → k[Y]` between
 permutation representations are invariant under the diagonal action of `G` on `X × Y`. -/
 theorem _root_.Representation.IntertwiningMap.coeff_ofMulAction_single_smul {G Y : Type*}
@@ -209,6 +231,30 @@ section LeftRegular
 
 open scoped _root_.MonoidAlgebra
 
+section Ring
+
+open CategoryTheory
+
+universe u v
+
+variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
+
+/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
+theorem _root_.Rep.leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
+    (Rep.leftRegularHom A x).hom (.single 1 1) = x := by
+  rw [Rep.leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
+
+/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
+with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
+rule would rewrite the left side of `Rep.augmentationι_comp_augmentation_assoc`. -/
+@[reassoc]
+theorem _root_.Rep.leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
+    Rep.leftRegularHom A x ≫ f = Rep.leftRegularHom B (f.hom x) := by
+  ext g
+  simp [Rep.hom_comm_apply]
+
+end Ring
+
 variable {k G : Type*} [CommRing k] [Monoid G]
 
 /-- The endomorphism of the left regular representation `k[G]` corresponding to `x`
@@ -234,6 +280,11 @@ theorem _root_.Rep.leftRegularHom_hom_apply {A : Rep k G} (x : A) (a : k[G]) :
   | single g r =>
     rw [asAlgebraHom_single, LinearMap.smul_apply]
     exact Rep.leftRegularHom_hom_single g x r
+
+/-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
+theorem _root_.Rep.leftRegularHomEquiv_leftRegularHom {A : Rep k G} (x : A) :
+    Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) = x :=
+  (Rep.leftRegularHomEquiv A).apply_symm_apply x
 
 end LeftRegular
 

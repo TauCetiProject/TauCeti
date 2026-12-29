@@ -14,14 +14,20 @@ public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.PermutationModule
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
--- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) and, through this import,
--- of finite products (`TensorProduct.piRight`) are used only to construct the invariant and
--- intertwiner comparisons.
+-- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) is used only to construct
+-- the intertwiner comparison `Representation.intertwiningMapBaseChangeEquiv`.
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
--- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof, and the
--- splitting of a module over a finite product of rings (`TensorProduct.equivPiOfBijective`) only
--- in the proof of `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
+-- Non-public: flat extension of vectors cut out by finitely many linear maps
+-- (`TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`) is used only in the proof
+-- of `Representation.mem_range_lTensor_subtype_of_finite`.
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+-- Non-public: the splitting of a module over a finite product of rings
+-- (`TensorProduct.equivPiOfBijective`) is used only in the proof of
+-- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`. Through this import, base
+-- change of finite products (`TensorProduct.piRight`) is used only to construct
+-- `Representation.intertwiningMapBaseChangeEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
@@ -90,6 +96,10 @@ to torsion modules and do not require the coefficient algebra to be flat.
   `Representation.asAlgebraHom_baseChange_mapRingHom` the same for `MonoidAlgebra.mapRingHom`.
 * `Representation.Equiv.asAlgebraHom_ne_zero_of_baseChange`: an element of `R[G]` acting
   nontrivially on a representation equivalent to `A ⊗_R V` acts nontrivially on `V`.
+* `Representation.mem_range_lTensor_subtype_of_finite`: if the vectors of a submodule `Q` fixed by
+  a finite set `T` lie in `P`, then so do those of `A ⊗ Q` in `A ⊗ P`, for flat `A`. Its corollary
+  `Representation.invariantsBaseChangeMap_bijective_of_finite` says that flat scalar extension
+  commutes with invariants cut out by finitely many elements.
 * `Representation.invariantsBaseChangeEquiv`: flat scalar extension of commutative rings
   commutes with taking the invariants of a group finitely generated as a monoid.
 * `Representation.invariantsBaseChangeMap`: the comparison map `A ⊗_R V^G → (A ⊗_R V)^G`
@@ -108,6 +118,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   fixed vector.
 * `Representation.character_baseChange`: the character of a base-changed representation is the
   image of the character.
+* `Representation.character_baseChange_eq_algebraMap_trace`: the same for a finite free module over
+  a commutative ring.
 * `FDRep.character_baseChange`: the same for the scalar extension of an object of `FDRep`.
 * `TauCeti.ClassFunction.ofFDRep_baseChange`: the same as class functions, the coefficients changed
   along `algebraMap K L`.
@@ -119,6 +131,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.baseChangeLinHomEquiv`: for a finite projective source, scalar extension of the
   representation `linHom ρ σ` on `Hom(V, W)` is `linHom` of the scalar extensions.
 * `Representation.IntertwiningMap.baseChange`: base change transports an intertwining map.
+* `Representation.IntertwiningMap.baseChange_surjective`,
+  `Representation.IntertwiningMap.baseChange_exact`: base change is right exact on intertwining
+  maps.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
@@ -295,6 +310,12 @@ def baseChangeTowerEquiv (ρ : Representation R G V) :
     ext
     simp
 
+/-- The underlying map of `Representation.baseChangeTowerEquiv` is Mathlib's
+`TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
+theorem baseChangeTowerEquiv_apply (ρ : Representation R G V) (x : B ⊗[A] (A ⊗[R] V)) :
+    baseChangeTowerEquiv ρ x = AlgebraTensorModule.cancelBaseChange R A B B V x :=
+  (rfl)
+
 /-- The equivalence `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` moves the scalar `a` into the first factor. -/
 @[simp]
 theorem baseChangeTowerEquiv_tmul (ρ : Representation R G V) (b : B) (a : A) (v : V) :
@@ -364,8 +385,7 @@ change of `ρ` as the base change of its action on `V`. -/
 theorem asAlgebraHom_baseChange_mapRingHom (ρ : Representation R G V) (a : MonoidAlgebra R G) :
     (baseChange A ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) a) =
       (ρ.asAlgebraHom a).baseChange A := by
-  rw [← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe, ← MonoidAlgebra.toRingHom_mapAlgHom]
-  exact asAlgebraHom_baseChange_mapAlgHom ρ a
+  rw [← MonoidAlgebra.mapAlgHom_ofId_apply, asAlgebraHom_baseChange_mapAlgHom]
 
 /-- An element of `R[G]` which acts nontrivially on a representation `σ` over `A` also acts
 nontrivially on every representation over `R` whose base change is equivalent to `σ`. -/
@@ -406,6 +426,24 @@ section FixedVectors
 variable {R : Type u} {A : Type v} [CommRing R] [Ring A] [Algebra R A]
 variable [AddCommGroup V] [Module R V]
 
+/-- **Vectors fixed by finitely many elements, after flat scalar extension.** Suppose that a vector
+of the submodule `Q` lies in `P` as soon as it is fixed by the elements of a finite set `T`. Then
+the same holds after a flat scalar extension to a possibly noncommutative algebra: a vector in the
+range of `A ⊗ Q` that is fixed by the elements of `T` lies in the range of `A ⊗ P`. -/
+theorem mem_range_lTensor_subtype_of_finite [Module.Flat R A] (ρ : Representation R G V)
+    {T : Set G} (hT : T.Finite) {P Q : Submodule R V}
+    (hP : ∀ v ∈ Q, (∀ t ∈ T, ρ t v = v) → v ∈ P) {x : A ⊗[R] V}
+    (hxQ : x ∈ LinearMap.range (Q.subtype.lTensor A)) (hx : ∀ t ∈ T, baseChange A ρ t x = x) :
+    x ∈ LinearMap.range (P.subtype.lTensor A) := by
+  have : Finite T := hT
+  refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero
+    (fun t : T ↦ ρ t - LinearMap.id)
+    (fun v hv h ↦ hP v hv fun t ht ↦ by simpa [sub_eq_zero] using h ⟨t, ht⟩) hxQ fun t ↦ ?_
+  have ht := hx t t.property
+  rw [baseChange_apply, LinearMap.baseChange_eq_lTensor] at ht
+  rw [LinearMap.lTensor_sub, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply, ht,
+    sub_self]
+
 /-- If membership in a submodule is characterized by fixedness under a finitely generated monoid
 action, then after flat scalar extension to a possibly noncommutative algebra, the range of the
 tensored inclusion is exactly the submodule of fixed vectors. -/
@@ -413,26 +451,15 @@ theorem mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg [Module.Flat R A] [
     (ρ : Representation R G V) (P : Submodule R V)
     (hP : ∀ v, v ∈ P ↔ ∀ g, ρ g v = v) {x : A ⊗[R] V} :
     x ∈ LinearMap.range (P.subtype.lTensor A) ↔ ∀ g, baseChange A ρ g x = x := by
-  obtain ⟨T, hT, hfinite⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
-  have : Finite T := hfinite
-  let defect : V →ₗ[R] (T → V) := LinearMap.pi fun g ↦ ρ g - LinearMap.id
-  have hEq : LinearMap.ker defect = P := by
-    ext v
-    rw [hP, ← ρ.fixed_iff_of_closure_eq_top hT v]
-    simp only [defect, LinearMap.mem_ker, LinearMap.pi_apply, funext_iff, Pi.zero_apply,
-      LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]
-  have hPi := TensorProduct.lTensor_pi_eq_tmul_iff
-    (fun g : T ↦ ρ g - LinearMap.id) x (0 : A) (0 : T → V)
-  simp only [zero_tmul, ← LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_sub,
-    LinearMap.baseChange_id, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero,
-    ← baseChange_apply] at hPi
-  have hmem : x ∈ LinearMap.ker (AlgebraTensorModule.lTensor R A defect) ↔
-      ∀ g, baseChange A ρ g x = x := by
-    rw [LinearMap.mem_ker, AlgebraTensorModule.coe_lTensor,
-      ← (ρ.baseChange A).fixed_iff_of_closure_eq_top hT x]
-    exact hPi
-  rw [Module.Flat.ker_lTensor_eq, hEq] at hmem
-  simpa only [LinearMap.mem_range, AlgebraTensorModule.coe_lTensor] using hmem
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ g
+    have h : ρ g ∘ₗ P.subtype = P.subtype := LinearMap.ext fun v ↦ (hP v).1 v.property g
+    rw [baseChange_apply, LinearMap.baseChange_eq_lTensor, ← LinearMap.lTensor_comp_apply, h]
+  · obtain ⟨T, hT, hfinite⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
+    exact ρ.mem_range_lTensor_subtype_of_finite (Q := ⊤) hfinite
+      (fun v _ hv ↦ (hP v).2 ((ρ.fixed_iff_of_closure_eq_top hT v).1 fun g ↦ hv g g.property))
+      (LinearMap.lTensor_surjective A (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) x)
+      fun t _ ↦ hx t
 
 end FixedVectors
 
@@ -491,14 +518,25 @@ theorem invariantsBaseChangeMap_injective (ρ : Representation R G V) :
   exact Module.Flat.lTensor_preserves_injective_linearMap (M := A) ρ.invariants.subtype
     ρ.invariants.injective_subtype h'
 
+/-- **Flat scalar extension commutes with invariants cut out by finitely many elements.** If the
+vectors fixed by the elements of a finite set `T` are invariant, the invariant comparison map is
+bijective for flat coefficients. -/
+theorem invariantsBaseChangeMap_bijective_of_finite (ρ : Representation R G V) {T : Set G}
+    (hT : T.Finite) (h : ∀ v, (∀ t ∈ T, ρ t v = v) → v ∈ ρ.invariants) :
+    Function.Bijective (ρ.invariantsBaseChangeMap (A := A)) := by
+  refine ⟨ρ.invariantsBaseChangeMap_injective, fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := ρ.mem_range_lTensor_subtype_of_finite (Q := ⊤) hT (fun v _ ↦ h v)
+    (LinearMap.lTensor_surjective A (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) y.val)
+    fun t _ ↦ (mem_invariants _ _).1 y.property t
+  exact ⟨x, Subtype.ext ((ρ.coe_invariantsBaseChangeMap x).trans hx)⟩
+
 /-- For a group finitely generated as a monoid and a flat extension of commutative rings,
 the invariant comparison map is bijective. -/
 theorem invariantsBaseChangeMap_bijective [Monoid.FG G] (ρ : Representation R G V) :
     Function.Bijective (ρ.invariantsBaseChangeMap (A := A)) := by
-  refine ⟨ρ.invariantsBaseChangeMap_injective, fun y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := (ρ.mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg
-    ρ.invariants (mem_invariants ρ)).2 ((mem_invariants _ _).1 y.property)
-  exact ⟨x, Subtype.ext ((ρ.coe_invariantsBaseChangeMap x).trans hx)⟩
+  obtain ⟨T, hT, hfinite⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
+  exact ρ.invariantsBaseChangeMap_bijective_of_finite hfinite fun v hv ↦
+    (mem_invariants _ _).2 ((ρ.fixed_iff_of_closure_eq_top hT v).1 fun g ↦ hv g g.property)
 
 /-- For a flat extension of commutative rings `R → A` and a group `G` finitely generated as a
 monoid, the canonical comparison identifies the scalar extension of the invariant submodule
@@ -609,6 +647,15 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 namespace Representation
 
+/-- The character of the base change of a representation on a finite free module over a commutative
+ring is the image of the trace. Over a field see `Representation.character_baseChange`, which needs
+no finiteness. -/
+theorem character_baseChange_eq_algebraMap_trace {R A M G : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Monoid G]
+    (ρ : Representation R G M) (g : G) :
+    (baseChange A ρ).character g = algebraMap R A (LinearMap.trace R M (ρ g)) := by
+  rw [character, baseChange_apply, LinearMap.trace_baseChange]
+
 /-- **The character is unchanged by base change**, read through the structure map: the character of
 `L ⊗[K] V` at `g` is the image in `L` of the character of `V` at `g`, because the trace of a
 base-changed endomorphism is the image of its trace. -/
@@ -617,7 +664,7 @@ theorem character_baseChange {G : Type*} [Monoid G]
     (ρ : Representation K G V) (g : G) :
     (baseChange L ρ).character g = algebraMap K L (ρ.character g) := by
   by_cases hV : FiniteDimensional K V
-  · simp [character, baseChange_apply, LinearMap.trace_baseChange]
+  · exact character_baseChange_eq_algebraMap_trace ρ g
   · -- Both traces are `0`: `L ⊗[K] V` is finite-dimensional over `L` only if `V` is over `K`.
     have hL : ¬ FiniteDimensional L (L ⊗[K] V) := fun h => hV (by
       have h' := Module.rank_lt_aleph0_iff.2 h
@@ -709,6 +756,21 @@ underlying linear map. Not `@[simp]`: it would rewrite the left-hand side of
 theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
     ⇑(f.baseChange A) = f.toLinearMap.baseChange A :=
   (rfl)
+
+/-- The base change of a surjective intertwining map is surjective. -/
+theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f) (A : Type*)
+    [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) := by
+  rw [coe_baseChange]
+  exact LinearMap.baseChange_surjective A hf
+
+/-- **Base change is right exact on intertwining maps**: if `V → W → U → 0` is exact, then so is
+its base change at `A ⊗ W`. -/
+theorem baseChange_exact {R G V W U : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] [AddCommGroup U] [Module R U] {ρ : Representation R G V}
+    {σ : Representation R G W} {τ : Representation R G U} {f : IntertwiningMap ρ σ}
+    {g : IntertwiningMap σ τ} (h : Function.Exact f g) (hg : Function.Surjective g) (A : Type*)
+    [Ring A] [Algebra R A] : Function.Exact (f.baseChange A) (g.baseChange A) := by
+  simpa only [coe_baseChange, LinearMap.baseChange_eq_lTensor] using lTensor_exact A h hg
 
 /-- The `A[G]`-linear map attached to a base-changed intertwining map `f` is `A ⊗ f` on the
 underlying types: `Representation.IntertwiningMap.equivLinearMapAsModule` keeps the

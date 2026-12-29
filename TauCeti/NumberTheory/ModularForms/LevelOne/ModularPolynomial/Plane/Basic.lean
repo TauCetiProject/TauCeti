@@ -9,9 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
-public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
-public import TauCeti.NumberTheory.ModularForms.Degeneracy.PrimitiveMatrixOrbit
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
@@ -76,6 +74,35 @@ theorem modularPolynomialPlaneIdeal_def : modularPolynomialPlaneIdeal n K = Idea
 
 /-- The coordinate ring of the affine modular-polynomial curve over `K`. -/
 abbrev ModularPolynomialCoordinateRing : Type u := K[X][Y] ⧸ modularPolynomialPlaneIdeal n K
+
+section Evaluation
+
+variable {n K} {A : Type*} [CommRing A] (i : K →+* A) (x y : A)
+  (h : aevalAeval x y (modularPolynomial n) = 0)
+
+/-- Evaluate the coordinate ring at a solution of the integral modular equation in `A`,
+using `i` for the coefficients in `K`. -/
+def ModularPolynomialCoordinateRing.eval₂ : ModularPolynomialCoordinateRing n K →+* A :=
+  let _ := i.toAlgebra
+  let e : aevalAeval x y ΦK = 0 :=
+    (aevalAeval_map_of_comp_eq (φ := Int.castRingHom K) (RingHom.ext_int _ _) x y
+      (modularPolynomial n)).trans h
+  (aevalAevalZeroEquiv ΦK (A := A) ⟨(x, y), e⟩).toRingHom
+
+/-- Evaluation of the class of a polynomial is its iterated evaluation in the two coordinates. -/
+@[simp]
+theorem ModularPolynomialCoordinateRing.eval₂_mk (p : K[X][Y]) :
+    ModularPolynomialCoordinateRing.eval₂ i x y h (Ideal.Quotient.mk _ p) =
+      p.eval₂ (eval₂RingHom i x) y := by
+  let _ : Algebra K A := i.toAlgebra
+  have hx : (aeval x : K[X] →ₐ[K] A).toRingHom = eval₂RingHom i x := by
+    refine RingHom.ext fun q ↦ ?_
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_def,
+      RingHom.algebraMap_toAlgebra, coe_eval₂RingHom]
+  rw [ModularPolynomialCoordinateRing.eval₂, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    aevalAevalZeroEquiv_apply_mk, aevalAeval_eq_eval₂, hx]
+
+end Evaluation
 
 /-- The affine scheme cut out by the classical modular equation over `K`. -/
 abbrev modularPolynomialPlane : Scheme.{u} := Spec (.of (ModularPolynomialCoordinateRing n K))
@@ -173,7 +200,7 @@ def modularPolynomialOrbitMap :
     obtain ⟨γ, rfl⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
     apply Subtype.ext
     refine Prod.ext (j_smul_SL2Z _ _) ?_
-    obtain ⟨c, hc, -, -⟩ := exists_conjScale_mem_Gamma0_of_dvd n 1 n (by simp) γ
+    obtain ⟨c, hc⟩ := CongruenceSubgroup.mem_Gamma0_iff_dvd.mp γ.property
     exact (congrArg j (conjScale_smul_scaleGL_smul _ c hc η).symm).trans (j_smul_SL2Z _ _)
 
 @[simp]
@@ -183,16 +210,10 @@ theorem modularPolynomialOrbitMap_mk (τ : ℍ) :
 /-- Every complex point of the plane equation is represented by a Gamma-zero orbit. -/
 theorem modularPolynomialOrbitMap_surjective : Surjective (modularPolynomialOrbitMap n) := by
   rintro ⟨⟨x, y⟩, h⟩
-  obtain ⟨τ, rfl⟩ := j_surjective x
-  dsimp only at h
-  rw [aevalAeval_map_of_comp_eq (Subsingleton.elim _ _), aevalAeval_j_modularPolynomial,
-    ← IsRoot.def, ← mem_roots (monic_cyclicIsogenyPolynomial j τ).ne_zero,
-    roots_cyclicIsogenyPolynomial, Multiset.mem_map] at h
-  obtain ⟨B, hB, hj⟩ := h
-  obtain ⟨γ, hγ⟩ := TauCeti.exists_smul_eq_scaleGL_smul_of_isPrimitive
-    (FixedDetMatrices.mem_primitiveReps.mp hB).2 j_smul_SL2Z
-  exact ⟨Quotient.mk _ (γ • τ), Subtype.ext
-    (Prod.ext (j_smul_SL2Z _ _) ((hγ τ).symm.trans hj))⟩
+  rw [aevalAeval_map_of_comp_eq (Subsingleton.elim _ _),
+    aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq] at h
+  obtain ⟨τ, hx, hy⟩ := h
+  exact ⟨Quotient.mk _ τ, Subtype.ext (Prod.ext hx hy)⟩
 
 /-- The two coordinates identify complex zeros with scheme points over the complex base. -/
 def modularPolynomialSchemePointEquiv :

@@ -23,6 +23,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Algebra.Exact.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -45,12 +46,15 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
+* `Module.Basis.endMatrix` represents the endomorphism basis `b.end` by matrices.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
   vector to a single coordinate.
 * `TauCeti.matrixGeneralLinearEquiv`: matrix `GL` and the linear automorphisms of coordinate
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `Module.Basis.matrixLinearEquiv`: the same identification for a module with a finite basis; in
+  coordinates a matrix acts by multiplication (`Module.Basis.matrixLinearEquiv_equivFun_symm`).
 * `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
   that basis on both sides.
 * `LinearMap.toMatrix'_pow`: the matrix of a power of an endomorphism of `n → R` is the power of
@@ -167,6 +171,37 @@ end TauCeti
 
 namespace Module.Basis
 
+section
+
+variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ]
+
+/-- The basis of matrices obtained by representing the endomorphisms in `b.end` as matrices
+in the standard coordinates. -/
+noncomputable def endMatrix (b : Module.Basis κ R (ι → R)) :
+    Module.Basis (κ × κ) R (Matrix ι ι R) :=
+  b.end.map Matrix.toLin'.symm
+
+/-- The matrix at index `a` represents the corresponding endomorphism in `b.end`. -/
+theorem endMatrix_apply (b : Module.Basis κ R (ι → R)) (a : κ × κ) :
+    b.endMatrix a = Matrix.toLin'.symm (b.end a) := by
+  rw [endMatrix, Module.Basis.map_apply]
+
+/-- The coordinates of a matrix in `b.endMatrix` are the entries of its matrix in `b`. -/
+@[simp] theorem endMatrix_repr_apply (b : Module.Basis κ R (ι → R))
+    (M : Matrix ι ι R) (i j : κ) :
+    b.endMatrix.repr M (i, j) = LinearMap.toMatrix b b M.mulVecLin i j := by
+  simp only [endMatrix, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    Matrix.toLin'_apply', Module.Basis.end_repr_apply, Matrix.stdBasis_repr_apply]
+
+/-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
+@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis κ R (ι → R)) (i j : κ) :
+    LinearMap.toMatrix b b (b.endMatrix (i, j)).mulVecLin = Matrix.single i j 1 := by
+  rw [endMatrix_apply, ← Matrix.toLin'_apply', LinearEquiv.apply_symm_apply,
+    Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]
+
+end
+
 /-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
 noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M) :
@@ -180,6 +215,15 @@ noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMo
     (g : Matrix.GeneralLinearGroup ι R) (x : M) :
     matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
   rfl
+
+/-- **A matrix acts on coordinates by multiplication**: the automorphism attached to `g` sends the
+vector with coordinates `x` to the vector with coordinates `g *ᵥ x`. -/
+theorem matrixLinearEquiv_equivFun_symm {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : ι → R) :
+    b.matrixLinearEquiv g (b.equivFun.symm x) = b.equivFun.symm (g.val.mulVec x) := by
+  rw [matrixLinearEquiv_apply, Matrix.toLin_apply, ← equivFun_apply,
+    LinearEquiv.apply_symm_apply, equivFun_symm_apply]
 
 /-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
 @[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]

@@ -58,10 +58,18 @@ Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
 
 ## Main results
 
+* `TauCeti.inv_heckeElement_apply_mem_integralAdeles`: `(c_w^{-j} j_w(γᵀ))⁻¹` is integral, for any
+  subfield `K₀`.
 * `TauCeti.heckeElement_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(γᵀ) ∈ GU⁺`;
   `TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(η_jᵀ) ∈ GU⁺`.
+* `TauCeti.heckeElement_minusculeDiag_mul`: `c_w^{-j} j_w(η_jᵀ)` is multiplicative in `π`;
+  `TauCeti.heckeElement_minusculeDiag_mem_similitudePrincipalLevel`: for a unit of `𝒪_w` it lies
+  in `K(𝔑)`, when `𝔑` lies neither in `w` nor in a place above the conjugate of the place of `K₀`
+  below `w`.
 * `TauCeti.map_proj_inv_heckeElement`: the component of `(c_w^{-j} j_w(γᵀ))⁻¹` at `w` is `γ` when
-  the place of `K₀` below `w` is split.
+  the place of `K₀` below `w` is split;
+  `TauCeti.map_proj_inv_heckeElement_of_ne`: its components at the places other than `w` that do
+  not lie above the conjugate of the place of `K₀` below `w` are `1`.
 * `TauCeti.tauHecke_eq_zero_of_lt`: `τ_{w,j} = 0` for `j > n`.
 * `TauCeti.tauHecke_mem_supported_unitarySimilitudesPlus`: `τ_{w,j}` is supported on `GU⁺`.
 * `Representation.asAlgebraHom_tauHecke_apply_eq_sum`: `τ_{w,j}` acts as the sum of the actions
@@ -86,7 +94,9 @@ Adapted from `New.Variety.invHeckeIsogeny` and `New.Variety.heckeSum` in
 `New.Variety.tauHecke` in `src/Lib/Shimura/HeckeTower/Model.lean`, of the Riemann Hypothesis
 project of the Lean community (https://github.com/leanprover-community/riemann-hypothesis,
 Apache 2.0, at commit `bc0e48a9c6`), which descends from grh-lean
-(https://github.com/lsernau/grh-lean).
+(https://github.com/lsernau/grh-lean). `TauCeti.map_proj_inv_heckeElement_of_ne` is adapted from
+`New.Variety.invHeckeIsogeny_inv_mulVec_of_ne` in
+`src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the same project.
 -/
 
 public section
@@ -140,20 +150,30 @@ theorem map_proj_inv_heckeElement [IsCMField K₀]
   rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_self hu, one_pow, mul_one,
     ← proj_eq_map, proj_ofSplitPlace_self]
 
-/-- **The Hecke elements lie in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
-`ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral
-matrix `A` with `A B = ϖ 1` for an integral `B`, the element `c_w^{-j} j_w(γᵀ)` lies in `GU⁺` for
-every `j` such that `ker Ā = 0` when `j = 0`; in particular for `j = dim ker Ā`. -/
-theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
-    {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {A B : Matrix ι ι (w.adicCompletionIntegers E)}
-    (hAB : A * B = ϖ • 1) {γ : GL ι (w.adicCompletion E)}
-    (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ} (hj₀ : j = 0 → A.residueKer = ⊥) :
-    heckeElement K₀ hw π j γ ∈ unitarySimilitudesPlus E ι := by
-  -- `c_w^{-j} ∈ GU`, `j_w(γᵀ) ∈ U(𝔸_f) ⊆ GU`, and the inverse `ι_w(γ) c_w^j` is integral
-  refine mem_unitarySimilitudesPlus_iff.2 ⟨mul_mem (inv_mem (pow_mem
-    (centralScalar_mem_unitarySimilitudes w π) j))
-    (finiteAdelicUnitaryGroup_le_unitarySimilitudes (SetLike.coe_mem _)), fun i k ↦ ?_⟩
+/-- **The Hecke element at `w` is trivial away from `w` and the places above the conjugate of the
+place of `K₀` below `w`.** The component of `(c_w^{-j} j_w(γᵀ))⁻¹` at a finite place `u ≠ w` is
+`1` when the place of `K₀` below `u` is not the conjugate of the one below `w`. -/
+theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w)
+    (hu' : u.under (𝓞 K₀) ≠ (w.under (𝓞 K₀)).conjPlace) (π : (w.adicCompletion E)ˣ) (j : ℕ)
+    (γ : GL ι (w.adicCompletion E)) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
+      (heckeElement K₀ hw π j γ)⁻¹ = 1 := by
+  have h₁ : u.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
+    hu' (by rw [← h, under_conjPlace_eq_conjPlace_under, conjPlace_conjPlace])
+  have h₂ : u ≠ w.conjPlace := fun h ↦ hu' (by rw [h, under_conjPlace_eq_conjPlace_under])
+  rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_of_under_ne h₁, one_pow, mul_one,
+    ← proj_eq_map, proj_ofSplitPlace_of_ne hw hu h₂]
+
+/-- **The inverses of the Hecke elements are integral.** For an element `ϖ ∈ 𝒪_w` whose image `π`
+in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral matrix `A` with `A B = ϖ 1` for an
+integral `B`, the inverse `ι_w(γ) c_w^j` of `c_w^{-j} j_w(γᵀ)` has integral entries for every `j`
+such that `ker Ā = 0` when `j = 0`. -/
+theorem inv_heckeElement_apply_mem_integralAdeles {ϖ : w.adicCompletionIntegers E}
+    {π : (w.adicCompletion E)ˣ} (hπ : algebraMap _ (w.adicCompletion E) ϖ = π)
+    {A B : Matrix ι ι (w.adicCompletionIntegers E)} (hAB : A * B = ϖ • 1)
+    {γ : GL ι (w.adicCompletion E)} (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ}
+    (hj₀ : j = 0 → A.residueKer = ⊥) (i k : ι) :
+    (↑(heckeElement K₀ hw π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) i k ∈ integralAdeles (𝓞 E) E := by
   have hπ_int : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E := hπ ▸ ϖ.property
   have hy := star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles
     (K₀ := K₀) hπ_int
@@ -181,6 +201,22 @@ theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuad
     · rw [zero_mul]
       exact zero_mem _
 
+/-- **The Hecke elements lie in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
+`ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral
+matrix `A` with `A B = ϖ 1` for an integral `B`, the element `c_w^{-j} j_w(γᵀ)` lies in `GU⁺` for
+every `j` such that `ker Ā = 0` when `j = 0`; in particular for `j = dim ker Ā`. -/
+theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
+    {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {A B : Matrix ι ι (w.adicCompletionIntegers E)}
+    (hAB : A * B = ϖ • 1) {γ : GL ι (w.adicCompletion E)}
+    (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ} (hj₀ : j = 0 → A.residueKer = ⊥) :
+    heckeElement K₀ hw π j γ ∈ unitarySimilitudesPlus E ι :=
+  -- `c_w^{-j} ∈ GU`, `j_w(γᵀ) ∈ U(𝔸_f) ⊆ GU`, and the inverse `ι_w(γ) c_w^j` is integral
+  mem_unitarySimilitudesPlus_iff.2 ⟨mul_mem (inv_mem (pow_mem
+    (centralScalar_mem_unitarySimilitudes w π) j))
+    (finiteAdelicUnitaryGroup_le_unitarySimilitudes (SetLike.coe_mem _)),
+    inv_heckeElement_apply_mem_integralAdeles hw hπ hAB hγ hj₀⟩
+
 /-- **`c_w^{-j} j_w(η_jᵀ)` lies in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
 `ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and any `j`, the element `c_w^{-j} j_w(η_jᵀ)`, for
 `η_j = diag(π 1_j, 1_{n - j})`, lies in `GU⁺`. -/
@@ -194,6 +230,47 @@ theorem heckeElement_minusculeDiag_mem_unitarySimilitudesPlus [IsCMField K₀]
     (HeckeRing.GLn.map_minusculeDiagLift hπ n j) fun hj ↦ by
       -- `η_0 = 1`
       simp [hj, HeckeRing.GLn.minusculeDiagLift_def, residueKer_one]
+
+/-- `c_w^{-j} j_w(η_jᵀ)`, for `η_j = diag(π 1_j, 1_{n - j})`, is multiplicative in `π`. -/
+theorem heckeElement_minusculeDiag_mul (π π' : (w.adicCompletion E)ˣ) (n j : ℕ) :
+    heckeElement K₀ hw (π * π') j (HeckeRing.GLn.minusculeDiag (π * π') n j) =
+      heckeElement K₀ hw π j (HeckeRing.GLn.minusculeDiag π n j) *
+        heckeElement K₀ hw π' j (HeckeRing.GLn.minusculeDiag π' n j) := by
+  -- `c_w` is central and multiplicative in `π`
+  have h (g : GL (Fin n) 𝔸ᶠ[E]) : Commute (centralScalar E K₀ (Fin n) w π' ^ j)⁻¹ g :=
+    ((commute_centralScalar w π' g).pow_left j).inv_left
+  have hc : (centralScalar E K₀ (Fin n) w (π * π') ^ j)⁻¹ =
+      (centralScalar E K₀ (Fin n) w π ^ j)⁻¹ * (centralScalar E K₀ (Fin n) w π' ^ j)⁻¹ := by
+    rw [centralScalar_mul, (commute_centralScalar w π (centralScalar E K₀ (Fin n) w π')).mul_pow,
+      _root_.mul_inv_rev, (h _).eq]
+  simp only [heckeElement_def, HeckeRing.GLn.transposeMulEquiv_minusculeDiag]
+  rw [HeckeRing.GLn.minusculeDiag_mul, map_mul, Subgroup.coe_mul, hc]
+  exact (h _).mul_mul_mul_comm _ _
+
+/-- For a unit `u` of `𝒪_w`, `c_w^{-j} j_w(diag(u 1_j, 1_{n - j})ᵀ)` lies in `K(𝔑)`, when `𝔑` lies
+neither in `w` nor in a place of `E` above the conjugate of the place of `K₀` below `w`, in
+particular at a safe place (`TauCeti.IsSafePlace`). -/
+theorem heckeElement_minusculeDiag_mem_similitudePrincipalLevel [IsCMField K₀]
+    [Algebra.IsQuadraticExtension ℚ K₀] {n : ℕ} {𝔑 : Ideal (𝓞 E)} (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
+    (h𝔑' : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal)
+    (u : (w.adicCompletionIntegers E)ˣ) (j : ℕ) :
+    heckeElement K₀ hw (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) j
+      (HeckeRing.GLn.minusculeDiag
+        (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) n j) ∈
+        similitudePrincipalLevel E (Fin n) 𝔑 := by
+  have hu (u : (w.adicCompletionIntegers E)ˣ) :
+      (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u : w.adicCompletion E) ∈
+        w.adicCompletionIntegers E := by simp
+  rw [heckeElement_def, HeckeRing.GLn.transposeMulEquiv_minusculeDiag]
+  refine mul_mem (inv_mem (pow_mem (centralScalar_mem_similitudePrincipalLevel h𝔑' (hu u)
+    (by rw [← map_inv]; exact hu u⁻¹)) j)) (dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑
+      (h𝔑' _ (under_conjPlace_eq_conjPlace_under ..))
+      ⟨GeneralLinearGroup.diagonal fun i ↦ if (i : ℕ) < j then u else 1, ?_⟩)
+  rw [TauCeti.map_diagGL, HeckeRing.GLn.minusculeDiag_def]
+  congr 1
+  funext i
+  split_ifs <;> simp
 
 /-! ### The elements `τ_{w,j}` of the group ring -/
 

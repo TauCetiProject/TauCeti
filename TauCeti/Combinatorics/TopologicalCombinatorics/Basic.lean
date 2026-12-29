@@ -16,6 +16,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -27,7 +28,9 @@ facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds 
 `kuhnStep j`, the differences of consecutive unit vectors `Pi.single i 1`, in the order specified
 by a permutation. Distinct steps are distinct vectors (`kuhnStep_injective`), and the steps of
 the facet `x₀ = 0` are those of one dimension less with a zero prepended (`kuhnStep_succ`).
-`sum_kuhnVertex` shows that this operation preserves the coordinate sum. `kuhnVertex_injective`
+`sum_kuhnVertex` shows that this operation preserves the coordinate sum, and `sum_kuhnStep_smul` and
+`sum_kuhnVertex_smul` compute the combinations of points with the coordinates of a step and of a
+staircase vertex as weights. `kuhnVertex_injective`
 distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
 `weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
 staircases by the same weight.
@@ -41,8 +44,8 @@ only sequence starting at the base vector and taking the steps `kuhnStep (σ j)`
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
-Cumulative-coordinate formulas describe each step and show that any two vertices are
-coordinatewise within one, even when the staircase leaves the grid.
+Cumulative-coordinate formulas (`prefixSum_kuhnVertex`) describe each step and show that any two
+vertices are coordinatewise within one, even when the staircase leaves the grid.
 
 This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
 *Some combinatorial lemmas in topology* (1960).
@@ -182,6 +185,30 @@ def kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
   rw [Finset.sum_comm]
   simp only [hstep, Finset.sum_const_zero, add_zero]
 
+/-- The combination of points `p i` with the coordinates of a step as weights is the difference
+`p j - p (j + 1)`. -/
+@[simp] theorem sum_kuhnStep_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n + 1) → E)
+    (j : Fin n) : ∑ i, kuhnStep j i • p i = p j.castSucc - p j.succ := by
+  simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
+
+/-- The combination of points `p i` with the coordinates of a staircase vertex as weights: the
+combination for the base vector `v`, plus the steps `p j - p (j + 1)` taken before the position
+`t`. -/
+theorem sum_kuhnVertex_smul {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin (n + 1) → E)
+    (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) (t : Fin (n + 1)) :
+    ∑ i, kuhnVertex v σ t i • p i = ∑ i, v i • p i +
+      ∑ j, (if (σ.symm j).castSucc < t then 1 else 0 : ℤ) • (p j.castSucc - p j.succ) := by
+  induction t using Fin.induction with
+  | zero => simp
+  | succ t ih =>
+    have hlt (j : Fin n) : (if (σ.symm j).castSucc < t.succ then 1 else 0 : ℤ) =
+        (if (σ.symm j).castSucc < t.castSucc then 1 else 0) + if j = σ t then 1 else 0 := by
+      have h : σ.symm j = t ↔ j = σ t := Equiv.symm_apply_eq σ
+      grind
+    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, sum_kuhnStep_smul, hlt,
+      add_assoc]
+    simp
+
 /-- The coordinate-index-weighted sum of a staircase vertex recovers its position. -/
 theorem weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
    (t : Fin (n + 1)) :
@@ -310,6 +337,15 @@ theorem sum_Iic_kuhnVertex_castSucc {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Eq
     by_cases h : σ.symm j = k
     · simp [h]
     · simp [h, Ne.symm h, le_iff_lt_or_eq]
+
+/-- The prefix sum of length `i + 1` of a staircase vertex is that of the base vector, plus one once
+the step `i` has been taken. -/
+theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+    (t : Fin (n + 1)) (i : Fin n) :
+    prefixSum (i.val + 1) (kuhnVertex v σ t) =
+      prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
+  simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
+    sum_Iic_kuhnVertex_castSucc v σ t i
 
 private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)

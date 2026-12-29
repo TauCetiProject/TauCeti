@@ -48,7 +48,9 @@ does for the Floer section of the cylinder.
   (`floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`, in the namespace
   `TauCeti.SymplecticForm`), already for `C¹` data: its classical derivative agrees almost
   everywhere with its weak one, so the equation holds almost everywhere on `U`, and the Floer
-  operator of a `C¹` map is continuous. For a family of complex structures and an increment of
+  operator of a `C¹` map is continuous. For a family of complex structures the two statements are
+  combined in `contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`, in
+  the namespace `TauCeti.SymplecticForm`. For such a family and an increment of
   norm at most `ε`, this gives a classical solution within `‖ι‖ ε` of `w` at every point, `ι` the
   continuous-representative map
   (`exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal`, in the namespace
@@ -56,7 +58,9 @@ does for the Floer section of the cylinder.
   solution `u'` differentiable on `U` is the solution `w + ξ` in the orthonormal frame for the
   element `x` of `W^{1,p}_0(U, V)` represented by the orthonormal jet of `u' - w`
   (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`), the form in which
-  solutions near a pre-glued map are compared with the glued ones.
+  solutions near a pre-glued map are compared with the glued ones. So if a small weak solution
+  meeting a linear constraint at a point is unique, a classical solution near `w` which meets it is
+  that one (`TauCeti.SymplecticForm.eqOn_add_continuousValue_of_ae_eq_orthonormalJet`).
 * **Zeros of the conformal Floer section.** In particular, around a solution `w` the zeros of
   `floerConformalSection`, such as those in the charts of
   `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`, are
@@ -151,6 +155,36 @@ theorem ae_floerConformal_add_of_floerOperator_eq_zero (hρ : HasBoundedGeometry
   simpa only [fderiv_sub (hu' z hzU) (hw z hzU), smul_smul, mul_inv_cancel₀ hs, one_smul,
     sub_apply, add_sub_cancel] using h
 
+/-- **Uniqueness of constrained weak solutions applied to a classical solution.** Let `2 < p < ∞`
+and let `ρ` have bounded geometry on `U`. Let `w` and `u'` be differentiable at every point of `U`,
+let `u'` solve the Floer equation on `U`, and let `l (u' a) = l (w a)` for a point `a ∈ U` and a
+continuous linear map `l`. Suppose that the only element of `W^{1,p}_0(U, V)` of norm at most `r`
+which is in the kernel of `l` at `a` and solves the Floer equation in the orthonormal frame around
+`w` is `ξ`. If the orthonormal jet of `u' - w` represents an element of `W^{1,p}_0(U, V)` of norm at
+most `r`, then `u' = w + ξ` on `U`. -/
+theorem eqOn_add_continuousValue_of_ae_eq_orthonormalJet (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) {u' : ℝ × ℝ → V} (hw : ∀ z ∈ U, DifferentiableAt ℝ w z)
+    (hu' : ∀ z ∈ U, DifferentiableAt ℝ u' z) (hF : ∀ z ∈ U, ω.floerOperator J Ks Kt u' z = 0)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {l : V →L[ℝ] E} {a : ℝ × ℝ} (ha : a ∈ U)
+    (hl : l (u' a) = l (w a)) {r : ℝ} {ξ η : ConformalSobolev.W1p V U ρ p}
+    (hη : (η : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (u' - w))
+    (hηr : ‖η‖ ≤ r)
+    (hξ : ∀ x : ConformalSobolev.W1p V U ρ p, l (continuousValue p hρ x a) = 0 → ‖x‖ ≤ r →
+      (∀ᵐ z ∂areaMeasure U ρ,
+        (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+            J z (w z + continuousValue p hρ x z) ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
+              ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+          ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0) →
+      x = ξ) :
+    EqOn u' (fun z ↦ w z + continuousValue p hρ ξ z) U := by
+  have h : EqOn (continuousValue p hρ η) (u' - w) U := eqOn_continuousValue_of_ae_eq hρ hp hpt
+    (fun z hz ↦ ((hu' z hz).sub (hw z hz)).continuousAt.continuousWithinAt)
+    (hη.mono fun z hz ↦ by rw [hz, orthonormalJet_apply])
+  have hηξ := hξ η (by rw [h ha, Pi.sub_apply, map_sub, hl, sub_self]) hηr
+    (ω.ae_floerConformal_add_of_floerOperator_eq_zero hρ hp hpt hw hu' hF hη)
+  intro z hz
+  simp only [← hηξ, h hz, Pi.sub_apply, add_sub_cancel]
+
 /-- **Solutions in the orthonormal frame are as regular as the data.** Let `2 < p < ∞`, let `ρ`
 have bounded geometry on `U` and `ℓ ≤ ∞`. Let `w` be `C¹` on `U`, `J` of class `C^ℓ` and `K_s`,
 `K_t` of class `C^(ℓ+1)` jointly on `U × V`. If `u = w + ξ`, for
@@ -184,7 +218,8 @@ theorem contDiffOn_add_continuousValue_of_ae_floerConformal
   have hDu := (hw.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).add
     (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
   have hDuloc := (hw.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
-    (ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x)
+    (ConformalSobolev.memLpLoc_jetForm hρ.isWeight
+      (Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ))))
   -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
   have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
     rwa [uncurry_def] at hJ
@@ -196,9 +231,8 @@ theorem contDiffOn_add_continuousValue_of_ae_floerConformal
     (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le hJ2) ?_
   filter_upwards [ae_floer_of_ae_floerConformal hρ h] with z hz
   rw [← hz, floerZerothOrder_def]
-  simp only [Pi.add_apply, add_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', one_smul, zero_smul, add_zero,
-    zero_add, map_add, map_sub]
+  simp only [Pi.add_apply, add_apply, ConformalSobolev.jetForm_apply, one_smul, zero_smul,
+    add_zero, zero_add, map_add, map_sub]
   abel
 
 /-- **Solutions in the orthonormal frame are classical solutions.** Under the hypotheses of
@@ -258,6 +292,43 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
       fun z _ ↦ floerOperator_eq_add_floerZerothOrder ω J Ks Kt u z
   exact Measure.eqOn_open_of_ae_eq hFae hUo hFc continuousOn_const hz
 
+/-- **Solutions in the orthonormal frame are classical solutions, as regular as the data.** Let
+`2 < p < ∞`, let `ρ` have bounded geometry on `U` and `1 ≤ ℓ ≤ ∞`, and let `J` be a family of
+complex structures on `V`, of class `C^ℓ` jointly on `U × V` as operators, with `K_s`, `K_t` of
+class `C^(ℓ+1)` there. Let `w` be of class `C¹` on `U`. If `w + ξ`, for `ξ` the continuous
+representative of `x ∈ W^{1,p}_0(U, V)`, solves the Floer equation in the orthonormal frame almost
+everywhere for the area measure, then it is of class `C^ℓ` on `U` and solves the Floer equation at
+every point of `U`. This is
+`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal` together with
+`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`, for a
+family of complex structures. -/
+theorem contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (h : ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          (J z (w z + continuousValue p hρ x z)).toLinearMap
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
+          (w z + continuousValue p hρ x z) = 0) :
+    ContDiffOn ℝ ℓ (fun z ↦ w z + continuousValue p hρ x z) U ∧
+      ∀ z ∈ U, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+        (fun z ↦ w z + continuousValue p hρ x z) z = 0 := by
+  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
+  -- The regularity theorems apply `J` as a continuous linear map.
+  have h' := h.mono fun z hz ↦ by rwa [← LinearMap.coe_toContinuousLinearMap'] at hz
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
+  exact ⟨contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJ hKs hKt hw
+      (.of_forall fun z ↦ hJ2 z _) h',
+    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
+      (hJ.of_le (by exact_mod_cast hℓ)) (hKs.of_le h2) (hKt.of_le h2) hw
+      (.of_forall fun z ↦ hJ2 z _) h' hz⟩
+
 /-- **Small weak solutions give nearby classical solutions.** Let `2 < p < ∞`, let `ρ` have bounded
 geometry on `U` and `1 ≤ ℓ ≤ ∞`, and let `J` be a family of complex structures on `V`, of class
 `C^ℓ` jointly on `U × V` as operators, with `K_s`, `K_t` of class `C^(ℓ+1)` there. Let `w` be of
@@ -285,17 +356,9 @@ theorem exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal
       (∀ z ∈ U,
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0) ∧
       ∀ z, ‖u z - w z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ε := by
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The regularity theorems apply `J` as a continuous linear map.
-  have h' := h.mono fun z hz ↦ by rwa [← LinearMap.coe_toContinuousLinearMap'] at hz
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
-  refine ⟨fun z ↦ w z + continuousValue p hρ x z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJ hKs hKt (hw.of_le hℓ')
-      (.of_forall fun z ↦ hJ2 z _) h',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
-      (hJ.of_le hℓ') (hKs.of_le h2) (hKt.of_le h2) (hw.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) h'
-      hz, fun z ↦ ?_⟩
+  obtain ⟨hu, huF⟩ := contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
+    hρ hp hpt hℓ hJ hKs hKt (hw.of_le (by exact_mod_cast hℓ)) h
+  refine ⟨fun z ↦ w z + continuousValue p hρ x z, hu, huF, fun z ↦ ?_⟩
   rw [add_sub_cancel_left]
   exact ((continuousValue p hρ x).norm_coe_le_norm z).trans
     (((continuousValue p hρ).le_opNorm x).trans (by gcongr))

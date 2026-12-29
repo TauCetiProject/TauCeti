@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BilinForm
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.Algebra.Algebra.RestrictScalars
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -53,6 +54,8 @@ orthonormal.
   orthogonal basis of `⋀[R]^n M`, with diagonal entries the products of those of `B`.
 * `LinearMap.eq_sesqExteriorPower_iff`: uniqueness by values on pure wedges.
 * `LinearMap.sesqExteriorPower_map_map`: naturality under `R`-linear maps preserving the form.
+* `LinearMap.sesqExteriorPower_map_map_eq_zero`: linear maps with orthogonal ranges induce maps
+  with orthogonal ranges on exterior powers of positive degree.
 * `LinearMap.sesqExteriorPower_smul`, `LinearMap.sesqExteriorPower_map_map_of_similitude`:
   scaling the form by `ν` scales the degree-`n` Gram form by `ν ^ n`, so a similitude with
   multiplier `ν` induces one with multiplier `ν ^ n` on `⋀[R]^n M`. The multiplier may come from
@@ -163,6 +166,13 @@ theorem sesqExteriorPower_degree_zero_apply (B : M →ₛₗ[σ] M →ₗ[R] R) 
     sesqExteriorPower_ιMulti_ιMulti, det_isEmpty, smul_eq_mul, mul_one, RingHom.id_apply]
   exact mul_comm _ _
 
+/-- In degree one, `B.sesqExteriorPower 1` is `B` itself, read through `⋀[R]^1 M ≃ M`. -/
+@[simp]
+theorem sesqExteriorPower_degree_one_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (x y : ⋀[R]^1 M) :
+    B.sesqExteriorPower 1 x y = B (oneEquiv R M x) (oneEquiv R M y) := by
+  conv_lhs => rw [← (oneEquiv R M).symm_apply_apply x, ← (oneEquiv R M).symm_apply_apply y]
+  simp only [oneEquiv_symm_apply, sesqExteriorPower_ιMulti_ιMulti, det_unique, of_apply]
+
 /-- In positive degree, the exterior Gram form of the zero form is zero. (In degree zero it sends
 `1, 1` to the empty determinant `1`.) -/
 @[simp]
@@ -173,6 +183,18 @@ theorem sesqExteriorPower_zero (n : ℕ) [NeZero n] :
   intro v w
   simp only [LinearMap.zero_apply]
   exact (Matrix.det_eq_zero_of_row_eq_zero (0 : Fin n) (by simp)).symm
+
+/-- **Orthogonal ranges stay orthogonal on exterior powers**: if the ranges of `f` and `g` are
+orthogonal for `B`, then in positive degree `n` the exterior Gram form of `B` pairs the images of
+`⋀[R]^n P` and `⋀[R]^n Q` to zero. (In degree zero it pairs the empty wedges to `1`.) -/
+theorem sesqExteriorPower_map_map_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+    [AddCommGroup Q] [Module R Q] {B : M →ₛₗ[σ] M →ₗ[R] R} {f : P →ₗ[R] M} {g : Q →ₗ[R] M}
+    (h : ∀ p q, B (f p) (g q) = 0) (n : ℕ) [NeZero n] (x : ⋀[R]^n P) (y : ⋀[R]^n Q) :
+    B.sesqExteriorPower n (exteriorPower.map n f x) (exteriorPower.map n g y) = 0 :=
+  apply_eq_zero_of_span_eq_top _ _ _ (ιMulti_span R n P) (ιMulti_span R n Q) (by
+    rintro _ ⟨v, rfl⟩ _ ⟨w, rfl⟩
+    rw [map_apply_ιMulti, map_apply_ιMulti, sesqExteriorPower_ιMulti_ιMulti]
+    exact Matrix.det_eq_zero_of_row_eq_zero (0 : Fin n) fun j ↦ h (v 0) (w j)) x y
 
 section Scaling
 

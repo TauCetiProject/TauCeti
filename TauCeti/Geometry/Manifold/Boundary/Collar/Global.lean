@@ -12,6 +12,7 @@ import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.NormNum
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Topology.Homeomorph.IsEmbedding
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Global collar data
@@ -28,7 +29,8 @@ above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_f
 the injectivity and zero-slice consequences, and the density of the complement of the boundary
 (`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
-subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
+subset, as for the boundary fundamental class; `TauCeti.IsCollared.subtypeVal_compl_range` says the
+same of the complement of the interior, and `TauCeti.IsCollared.of_homeomorph` transports
 the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
 pulls a collar of a subset of a model back along a chart, as a local collar in Brown's sense.
 
@@ -291,6 +293,13 @@ theorem subtypeVal_range (h : IsCollared f) : IsCollared (Subtype.val : range f 
     funext fun y ↦ congrArg Subtype.val (h.isEmbedding.toHomeomorph.apply_symm_apply y)
   exact hf ▸ h.comp_homeomorph h.isEmbedding.toHomeomorph.symm
 
+/-- If the range of `ι` is the complement of the range of a collared map, then the inclusion of
+the complement of the range of `ι` is collared. -/
+theorem subtypeVal_compl_range {X : Type*} {ι : X → M} (h : IsCollared f)
+    (hι : range ι = (range f)ᶜ) : IsCollared (Subtype.val : ↥((range ι)ᶜ : Set M) → M) := by
+  rw [hι, compl_compl]
+  exact h.subtypeVal_range
+
 /-- **A collar of a subset transports along a homeomorphism.** If `Ψ : P ≃ₜ M` carries a subset
 `A` of `P` onto a subset `B` of `M` and the inclusion of `B` is collared, so is the inclusion of
 `A`. -/
@@ -334,6 +343,11 @@ theorem isLocallyCollared_iff : IsLocallyCollared f ↔
       IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0 :=
   Iff.rfl
 
+/-- A locally collared map is locally collared at every point. -/
+theorem IsLocallyCollared.isLocallyCollaredAt (h : IsLocallyCollared f) (x : N) :
+    IsLocallyCollaredAt f x :=
+  h x
+
 /-- A collared map is locally collared: the global collar serves as a local collar everywhere. -/
 theorem IsCollared.isLocallyCollared (h : IsCollared f) : IsLocallyCollared f := by
   obtain ⟨c, hc⟩ := h
@@ -354,16 +368,12 @@ theorem _root_.IsOpen.exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O
   obtain ⟨c', hc'⟩ := IsCollared.of_homeomorph (A := {ρ : O | (ρ : M) ∈ B}) χ hB ⟨c, hc⟩
   -- The points of `B` in `O`, read as a subset of `O` rather than of `B`.
   let e : (Subtype.val ⁻¹' O : Set B) ≃ₜ {ρ : O | (ρ : M) ∈ B} :=
-    { toFun u := ⟨⟨u, u.property⟩, u.val.property⟩
-      invFun ρ := ⟨⟨ρ, ρ.property⟩, ρ.val.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+    Homeomorph.Set.preimageValComm B O
   have hcol := (hc'.isOpenEmbedding_comp hO.isOpenEmbedding_subtypeVal).comp_homeomorph e
   -- `e` only repackages subtype proofs, so both inclusions of `B ∩ O` into `M` agree.
   have hincl : (Subtype.val ∘ Subtype.val) ∘ e =
-      (Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) := funext fun _ ↦ rfl
+      (Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) :=
+    funext fun u ↦ congrArg (fun ρ ↦ (ρ.val : M)) (Homeomorph.Set.preimageValComm_apply B O u)
   refine ⟨_, hincl ▸ hcol, fun q ⟨b, hb⟩ ↦
     (hc'.apply_mem_range_iff (p := Prod.map e id q)).1 ⟨⟨_, ?_⟩, rfl⟩⟩
   -- A point of the collar on `B` lies in `B` inside `O`, so it has depth `0`.

@@ -21,7 +21,7 @@ Let `θ` be a Cartan involution of a real Lie algebra `𝔤₀`, `𝔞` a maxima
 of `𝔞*` is realized by an automorphism of `𝔤₀`. For nonzero `E ∈ 𝔤_λ`, the operators `ad E` and
 `ad F` of the `𝔰𝔩₂` triple `(H'_λ, E, F)` of `λ`
 (`LieEquiv.IsCartanInvolution.isSl2Triple_restrictedCoroot`) are nilpotent
-(`LieEquiv.IsCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`), and its Weyl
+(`LieEquiv.IsReductiveCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`), and its Weyl
 automorphism `exp(ad E) exp(-ad F) exp(ad E)` (`TauCeti.weylAut`) carries `𝔤_ν` into `𝔤_{s_λ ν}`.
 Consequently `s_λ` permutes the restricted roots and preserves their multiplicities
 `m_ν = dim 𝔤_ν`. This is the reflection step of the restricted root system (Knapp, Ch. VI,
@@ -64,10 +64,12 @@ theorem exists_lieEquiv_forall_mem_restrictedRootSpace {μ : Dual ℝ 𝔞}
   obtain ⟨E, hE, hE0⟩ := (Submodule.ne_bot_iff _).mp hsp
   obtain ⟨F, hF, t⟩ := hθ.exists_isSl2Triple_restrictedCoroot h𝔞 hμ0 hE hE0
   have hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0 := fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
+  have := hθ.finiteDimensional
+  have hθ' := hθ.isReductiveCartanInvolution
   refine ⟨TauCeti.weylAut t
-    (hθ.isNilpotent_ad_of_mem_restrictedRootSpace h𝔞.le_cartanP hab hμ0
+    (hθ'.isNilpotent_ad_of_mem_restrictedRootSpace h𝔞.le_cartanP hab hμ0
       hE).exists_pow_apply_eq_zero
-    (hθ.isNilpotent_ad_of_mem_restrictedRootSpace h𝔞.le_cartanP hab (neg_ne_zero.mpr hμ0)
+    (hθ'.isNilpotent_ad_of_mem_restrictedRootSpace h𝔞.le_cartanP hab (neg_ne_zero.mpr hμ0)
       hF).exists_pow_apply_eq_zero,
     fun ν z hz ↦ Submodule.mem_restrictedRootSpace.mpr fun H ↦ ?_⟩
   have hye := Submodule.mem_restrictedRootSpace.mp hE H

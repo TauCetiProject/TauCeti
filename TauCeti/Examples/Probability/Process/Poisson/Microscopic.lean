@@ -94,6 +94,24 @@ theorem not_forall_hasLaw_two_mul_poissonMeasure
   have h2 := (tendsto_small_time_of_hasLaw_poissonMeasure r' h).2
   exact hr (by exact_mod_cast tendsto_nhds_unique h1 h2)
 
+/-- A count with Poisson marginals of rate `r` starts at zero. -/
+theorem ae_eval_zero_eq_zero (hmarg : ∀ t, HasLaw (N t) (poissonMeasure (r * t)) P) :
+    ∀ᵐ ω ∂P, N 0 ω = 0 := by
+  have h := hmarg 0
+  rw [mul_zero, poissonMeasure_zero] at h
+  exact h.ae_eq_of_dirac
+
+/-- The doubled process of a count with Poisson marginals of rate `r ≠ 0` does not have Poisson
+increments of any rate `r'`. -/
+theorem not_forall_hasLaw_two_mul_sub_poissonMeasure
+    (hmarg : ∀ t, HasLaw (N t) (poissonMeasure (r * t)) P) (hr : r ≠ 0) (r' : ℝ≥0) :
+    ¬ ∀ s t, s ≤ t →
+      HasLaw (fun ω ↦ 2 * N t ω - 2 * N s ω) (poissonMeasure (r' * (t - s))) P := by
+  refine fun h ↦ not_forall_hasLaw_two_mul_poissonMeasure hmarg hr r' fun t ↦ ?_
+  refine (tsub_zero t ▸ h 0 t zero_le).congr ?_
+  filter_upwards [ae_eval_zero_eq_zero hmarg] with ω hω
+  simp [hω]
+
 -- The doubled process has independent increments.
 example (hN : HasIndepIncrements N P) : HasIndepIncrements (fun t ω ↦ 2 * N t ω) P :=
   hN.const_mul 2
@@ -103,8 +121,8 @@ example (h0 : ∀ᵐ ω ∂P, N 0 ω = 0) (hmono : ∀ s t, s ≤ t → ∀ᵐ �
     (∀ᵐ ω ∂P, 2 * N 0 ω = 0) ∧ ∀ s t, s ≤ t → ∀ᵐ ω ∂P, 2 * N s ω ≤ 2 * N t ω :=
   ⟨h0.mono fun ω hω ↦ by rw [hω], fun s t hst ↦ (hmono s t hst).mono fun ω hω ↦ by omega⟩
 
--- Its increments are stationary.
-example (h0 : ∀ᵐ ω ∂P, N 0 ω = 0)
+/-- The increments of the doubled process are stationary. -/
+theorem identDistrib_two_mul_sub (h0 : ∀ᵐ ω ∂P, N 0 ω = 0)
     (hlaw : ∀ s t, s ≤ t → HasLaw (fun ω ↦ N t ω - N s ω) (poissonMeasure (r * (t - s))) P)
     (s t : ℝ≥0) :
     IdentDistrib (fun ω ↦ 2 * N (s + t) ω - 2 * N s ω) (fun ω ↦ 2 * N t ω) P P := by
@@ -156,12 +174,9 @@ example (hN : HasIndepIncrements N P) (hmono : ∀ s t, s ≤ t → ∀ᵐ ω �
     (hmarg : ∀ t, HasLaw (N t) (poissonMeasure (r * t)) P) (hr : r ≠ 0) (r' : ℝ≥0) :
     ¬ ∀ s t, s ≤ t →
       HasLaw (fun ω ↦ 2 * N t ω - 2 * N s ω) (poissonMeasure (r' * (t - s))) P := by
-  have h0 : ∀ᵐ ω ∂P, N 0 ω = 0 := by
-    have h := hmarg 0
-    rw [mul_zero, poissonMeasure_zero] at h
-    exact h.ae_eq_of_dirac
   rw [(hN.const_mul 2).hasLaw_sub_poissonMeasure_iff_stationary_small_time
-    (h0.mono fun ω hω ↦ by rw [hω]) (fun s t hst ↦ (hmono s t hst).mono fun ω hω ↦ by omega) r']
+    ((ae_eval_zero_eq_zero hmarg).mono fun ω hω ↦ by rw [hω])
+    (fun s t hst ↦ (hmono s t hst).mono fun ω hω ↦ by omega) r']
   rintro ⟨-, -, h2⟩
   have h1 := tendsto_measureReal_two_le_two_mul_div hmarg
   exact hr (by exact_mod_cast tendsto_nhds_unique h1 h2)

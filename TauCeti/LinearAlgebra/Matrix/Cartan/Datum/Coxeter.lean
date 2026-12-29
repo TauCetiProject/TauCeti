@@ -125,6 +125,12 @@ theorem isLiftable_coreflection : ArtinGroup.IsLiftable D.coxeterMatrix D.corefl
   (ArtinGroup.isLiftable_iff _ _).mpr
     (D.coxeterMatrix.isLiftable_iff.mp D.coreflection_mul_coreflection_pow_coxeterMatrix).2
 
+/-- **The braid relations on `X`**: the alternating products of length `mᵢⱼ` in the
+simple reflections of `X` agree. -/
+theorem isLiftable_reflection : ArtinGroup.IsLiftable D.coxeterMatrix D.reflection :=
+  (ArtinGroup.isLiftable_iff _ _).mpr
+    (D.coxeterMatrix.isLiftable_iff.mp D.reflection_mul_reflection_pow_coxeterMatrix).2
+
 /-! ### The actions of the Coxeter group -/
 
 /-- The action of the Coxeter group of `TauCeti.CartanDatum.coxeterMatrix` on the coweight lattice
@@ -326,6 +332,13 @@ theorem coe_weylCoxeterSystem_simple (i : ι) :
     (D.weylCoxeterSystem.simple i : Y ≃ₗ[ℤ] Y) = D.coreflection i := by
   rw [weylCoxeterSystem_simple]
 
+/-- A Weyl group word acts on the coweight lattice by the corresponding product of simple
+reflections. -/
+theorem coe_wordProd_eq_prod_coreflection (w : List ι) :
+    (D.weylCoxeterSystem.wordProd w : Y ≃ₗ[ℤ] Y) = (w.map D.coreflection).prod := by
+  simp only [CoxeterSystem.wordProd, Subgroup.val_list_prod, List.map_map, Function.comp_def,
+    D.coe_weylCoxeterSystem_simple]
+
 /-- The isomorphism from the Coxeter group to the Weyl group matches the simple generators. -/
 @[simp]
 theorem weylCoxeterEquiv_simple (i : ι) :
@@ -360,6 +373,18 @@ theorem weightAction_weylCoxeterSystem_simple (i : ι) :
     D.weightAction (D.weylCoxeterSystem.simple i) = D.reflection i := by
   rw [weylCoxeterSystem, CoxeterSystem.map_simple, weightAction_weylCoxeterEquiv,
     CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
+
+/-- Taking the linear combination of simple roots carries a word of root lattice reflections
+to the weight action of that Weyl group word. -/
+theorem linearCombination_root_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.root ((w.map D.rootLatticeReflection).prod c) =
+      D.weightAction (D.weylCoxeterSystem.wordProd w) (Finsupp.linearCombination ℤ D.root c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, CoxeterSystem.wordProd_cons,
+      map_mul, D.weightAction_weylCoxeterSystem_simple]
+    rw [← ih, D.reflection_linearCombination_root, D.rootLatticeReflection_apply]
 
 @[simp]
 theorem weightAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGroup) :

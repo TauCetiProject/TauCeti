@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.LinearAlgebra.Matrix.Swap
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
 # Permutation matrices: multiplication, commutant, basis action, nonnegative sums, and an indicator
@@ -17,7 +19,8 @@ Multiplying a matrix on the left by `Matrix.permMatrixHom σ` permutes its rows 
 multiplying on the right permutes its columns by `σ`. In the standard basis
 `Finsupp.basisSingleOne`, `Matrix.permMatrixHom σ` is the matrix of the permutation endomorphism
 `Finsupp.lmapDomain R R σ`. Over a nontrivial coefficient ring, the permutation matrix determines
-the permutation.
+the permutation. For `n` indices it is a product of at most `n - 1` transposition matrices
+(`Equiv.Perm.exists_list_swap_prod_eq_permMatrix`).
 
 A square matrix commutes with the permutation matrix of `σ` exactly when relabelling its rows and
 columns by `σ` fixes it, that is, when it intertwines the reindexing `x ↦ x ∘ σ` of vectors. Since
@@ -44,12 +47,18 @@ of Valiant's class `VNP` that sum over permutations.
 * `Equiv.Perm.permMatrix_nonneg`: every entry of a permutation matrix is nonnegative.
 * `Equiv.Perm.permMatrix_injective`, `Equiv.Perm.permMatrix_inj`: over a nontrivial coefficient
   ring, a permutation is determined by its permutation matrix.
+* `Matrix.eq_smul_permMatrix_of_apply_eq_zero`: a matrix with row sums `r` that vanishes off the
+  diagonal of `σ` is `r` times the permutation matrix of `σ`.
 * `Matrix.permMatrixHom_mul`, `Matrix.permMatrixHom_mul_apply`: multiplying on the left by
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
   `permMatrixHom σ` permutes columns by `σ`.
 * `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
   its diagonal entries.
+* `Matrix.isConj_diagonal_comp_perm`: over a semiring, permuting the entries of a diagonal matrix
+  gives a conjugate matrix.
+* `Matrix.permMatrix_prodComm_mulVec_single_sub_single`: the flip `(i, j) ↦ (j, i)` of the index
+  pairs negates `e_(i,j) - e_(j,i)`, an eigenvector with eigenvalue `-1` for `i ≠ j`.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
 * `Matrix.commute_permMatrix_iff`: a matrix commutes with the permutation matrix of `σ` exactly
@@ -105,6 +114,44 @@ theorem permMatrix_inj {n R : Type*} [DecidableEq n] [MulZeroOneClass R] [Nontri
     {σ τ : Equiv.Perm n} : σ.permMatrix R = τ.permMatrix R ↔ σ = τ :=
   permMatrix_injective.eq_iff
 
+/-- A square matrix whose row sums are all equal to `r` and whose entries off the diagonal of the
+permutation `σ` are zero is `r` times the permutation matrix of `σ`. -/
+theorem _root_.Matrix.eq_smul_permMatrix_of_apply_eq_zero {n R : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] {A : Matrix n n R} {r : R} {σ : Equiv.Perm n} (hA : ∀ i, ∑ j, A i j = r)
+    (h : ∀ i j, σ i ≠ j → A i j = 0) : A = r • σ.permMatrix R := by
+  refine Matrix.ext fun i j => ?_
+  have hr : A i (σ i) = r := by
+    rw [← hA i, Fintype.sum_eq_single (σ i) fun j hj => h i j hj.symm]
+  obtain rfl | hj := eq_or_ne (σ i) j
+  · simp [hr]
+  · simp [h i j hj, hj]
+
+/-- The matrix of a permutation of a finite type with `n` elements is a product of at most `n - 1`
+transposition matrices. -/
+theorem exists_list_swap_prod_eq_permMatrix {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+    (σ : Equiv.Perm n) :
+    ∃ L : List (Matrix n n R), L.length ≤ Fintype.card n - 1 ∧
+      (∀ A ∈ L, ∃ i j, i ≠ j ∧ A = Matrix.swap R i j) ∧ L.prod = σ.permMatrix R := by
+  obtain ⟨l, hl, rfl, hlen⟩ := σ.exists_isSwap_list_prod_eq_and_orbitCount_add_length_eq_card
+  -- `permMatrix` reverses products.
+  refine ⟨(l.map (·.permMatrix R)).reverse, ?_, ?_, ?_⟩
+  · rw [Nat.card_eq_fintype_card] at hlen
+    rw [List.length_reverse, List.length_map]
+    rcases isEmpty_or_nonempty n with _ | _
+    · have := Fintype.card_eq_zero (α := n)
+      omega
+    · have := l.prod.orbitCount_pos
+      omega
+  · simp only [List.mem_reverse, List.mem_map, forall_exists_index, and_imp,
+      forall_apply_eq_imp_iff₂]
+    intro g hg
+    obtain ⟨i, j, hij, rfl⟩ := hl g hg
+    exact ⟨i, j, hij, rfl⟩
+  · clear hl hlen
+    induction l with
+    | nil => simp
+    | cons g l ih => simp [ih, Matrix.permMatrix_mul]
+
 end Equiv.Perm
 
 namespace Matrix
@@ -148,6 +195,24 @@ theorem diagonal_mul_permMatrix {m R : Type*} [Fintype m] [DecidableEq m] [NonAs
   · subst h
     simp
   · simp
+
+/-- Permuting the entries of a diagonal matrix over a semiring gives a conjugate matrix. -/
+theorem isConj_diagonal_comp_perm {m R : Type*} [Fintype m] [DecidableEq m] [Semiring R]
+    (d : m → R) (σ : Equiv.Perm m) : IsConj (diagonal d) (diagonal (d ∘ σ)) := by
+  refine ⟨Units.map permMatrixHom (toUnits σ⁻¹), ?_⟩
+  have h := (diagonal_mul_permMatrix σ (d ∘ σ)).symm
+  rw [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at h
+  rwa [Units.coe_map, val_toUnits_apply, permMatrixHom_apply, inv_inv, SemiconjBy]
+
+/-- The flip sends `e_(i,j) - e_(j,i)` to its negative: for `i ≠ j` this vector is an eigenvector
+with eigenvalue `-1`. -/
+theorem permMatrix_prodComm_mulVec_single_sub_single {n R : Type*} [Fintype n] [DecidableEq n]
+    [Ring R] (i j : n) :
+    Equiv.Perm.permMatrix R (Equiv.prodComm n n) *ᵥ (Pi.single (i, j) 1 - Pi.single (j, i) 1) =
+      -(Pi.single (i, j) 1 - Pi.single (j, i) 1) := by
+  funext p
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mulVec, Pi.single_apply,
+    Prod.swap_eq_iff_eq_swap]
 
 section Commutant
 
