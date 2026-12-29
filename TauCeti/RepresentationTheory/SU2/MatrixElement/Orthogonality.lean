@@ -33,6 +33,8 @@ conjugate; Plancherel in the form above is Parseval for `conj f`, whose `L²` no
 * `TauCeti.SU2.integral_matrixElement_mul_conj`: Schur orthogonality of the matrix elements.
 * `TauCeti.SU2.integral_normSq_apply_zero_zero_pow`: the Haar moments `∫ |g₀₀|^{2n} = (n + 1)⁻¹`.
 * `TauCeti.SU2.hasSum_plancherel`: the Plancherel formula on `SU(2)` in matrix elements.
+* `TauCeti.SU2.eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero`: a continuous function
+  orthogonal to every matrix element vanishes.
 
 ## References
 
@@ -154,6 +156,23 @@ theorem hasSum_plancherel (f : SU2 → ℂ) (hf : MemLp f 2 (haarProb SU2)) :
     funext ⟨d, i, k⟩
     rfl
   · simp
+
+/-- **Completeness of the matrix elements.** A continuous function on `SU(2)` whose integrals
+against every conjugate matrix element `conj D^j_{m'm}` vanish is identically zero. -/
+theorem eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero {f : SU2 → ℂ}
+    (hf : Continuous f)
+    (h : ∀ (d : ℕ) (i k : Fin (d + 1)),
+      ∫ g, f g * conj (matrixElement d i k g) ∂haarProb SU2 = 0) :
+    f = 0 := by
+  have hL : MemLp f 2 (haarProb SU2) := hf.memLp_of_hasCompactSupport (.of_compactSpace f)
+  have h0 : ∫ g, ‖f g‖ ^ 2 ∂haarProb SU2 = 0 :=
+    (hasSum_plancherel f hL).unique (by simp [h])
+  have hc : Continuous fun g ↦ ‖f g‖ ^ 2 := by fun_prop
+  rw [integral_eq_zero_iff_of_nonneg (fun g ↦ by positivity)
+    (hc.integrable_of_hasCompactSupport (.of_compactSpace _))] at h0
+  funext g
+  have hg := congrFun ((Continuous.ae_eq_iff_eq _ hc continuous_zero).1 h0) g
+  simpa using hg
 
 end SU2
 
