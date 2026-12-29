@@ -138,12 +138,8 @@ theorem IntermediateField.isAbelianGalois_adjoin_nth_roots (K : Type*) {M : Type
   have heq : adjoin K {b : M | b ^ m = 1} = K⟮((ζ : Mˣ) : M)⟯ := by
     refine le_antisymm (adjoin_le_iff.mpr fun b hb ↦ ?_)
       (adjoin_simple_le_iff.mpr (subset_adjoin K _ hζm))
-    -- Every `m`-th root of unity is a unit, hence a power of the generator `ζ`.
-    have hb0 : b ≠ 0 := by
-      rintro rfl
-      exact zero_ne_one ((zero_pow (NeZero.ne m)).symm.trans hb)
-    obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp
-      (hζ ⟨Units.mk0 b hb0, (mem_rootsOfUnity' m _).2 hb⟩)
+    -- Every `m`-th root of unity is a power of the generator `ζ`.
+    obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp (hζ (rootsOfUnity.mkOfPowEq b hb))
     have hbi : ((ζ : Mˣ) : M) ^ i = b := by
       simpa using congrArg (fun x : rootsOfUnity m M ↦ ((x : Mˣ) : M)) hi
     exact hbi ▸ zpow_mem (mem_adjoin_simple_self K _) i

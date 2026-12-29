@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.Matrix.Spanning
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Solvable
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Span
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
@@ -41,23 +44,29 @@ Condition (1) is stated for `G_F`, and not for the Galois group of an arbitrary 
 through which `ρbar` factors, because such an `L` need not contain the `p`-th roots of unity. The
 three conditions are not interchangeable, and this file records how they are related. In rank two, a
 nonsolvable image gives cyclotomic absolute irreducibility, because `F(ζ_p) / F` is abelian
-(`MonoidHom.isCyclotomicAbsIrred_of_not_isSolvable_range`). For `p ≥ 5`, `SL₂(𝔽_p)` is not solvable,
-so a big image is nonsolvable (`MonoidHom.HasBigImage.not_isSolvable_range`), and hence satisfies
-all three conditions (`MonoidHom.HasBigImage.isCyclotomicAbsIrred`). For `p = 2` the field `F(ζ_2)`
-is `F`, and condition (1) is plain absolute irreducibility
+(`MonoidHom.isCyclotomicAbsIrred_of_not_isSolvable_range`). For a prime `p ≥ 5`, `SL_n(𝔽_p)` is
+perfect, so in every rank `n ≥ 2` a big image is nonsolvable
+(`MonoidHom.HasBigImage.not_isSolvable_range`), and big image survives restriction to a subgroup
+containing the commutator subgroup (`MonoidHom.HasBigImage.comp_subtype`). Hence in every positive
+rank a big image gives cyclotomic absolute irreducibility
+(`MonoidHom.HasBigImage.isCyclotomicAbsIrred`), and in rank two it satisfies all three conditions.
+For `p = 2` the field `F(ζ_2)` is `F`, and condition (1) is plain absolute irreducibility
 (`MonoidHom.isCyclotomicAbsIrred_two_iff`). Condition (1) is inherited by the subgroups between
 `G_{F(ζ_p)}` and `G_F`
 (`MonoidHom.IsCyclotomicAbsIrred.isAbsolutelyIrreducible_comp_fixingSubgroup`): so a representation
 induced from the Galois group of a quadratic subfield of `F(ζ_p)`, which is reducible there, fails
-it although it may be absolutely irreducible.
+it although it may be absolutely irreducible. Condition (1) is unchanged by extending the field of
+coefficients and by conjugation (`MonoidHom.isCyclotomicAbsIrred_map_iff`,
+`MonoidHom.isCyclotomicAbsIrred_conj_iff`).
 
 The big image condition is independent of `F`, so it is stated for a representation of an
 arbitrary group, over any commutative ring of characteristic `p`. Containing `SL_n(𝔽_p)` is a
 condition on the matrices, not on their conjugacy class: the prime field `𝔽_p` is embedded in `k`
-canonically, but `SL_n(𝔽_p)` is not normal in `GL_n(k)` when `k ≠ 𝔽_p`. A big image gives
-absolute irreducibility in every positive rank and every characteristic
+canonically, but for `n ≥ 2` the group `SL_n(𝔽_p)` is not normal in `GL_n(k)` when `k ≠ 𝔽_p`.
+A big image gives absolute irreducibility in every positive rank and every characteristic
 (`MonoidHom.HasBigImage.isAbsolutelyIrreducible`), and its order is a multiple of the order of
-`SL_n(𝔽_p)` (`MonoidHom.HasBigImage.natCard_dvd`).
+`SL_n(𝔽_p)` (`MonoidHom.HasBigImage.natCard_dvd`). Big image is kept by a change of coefficients
+(`MonoidHom.HasBigImage.map`) and passes from `ρ.comp f` to `ρ` (`MonoidHom.HasBigImage.of_comp`).
 
 ## Main definitions
 
@@ -74,15 +83,21 @@ absolute irreducibility in every positive rank and every characteristic
   `MonoidHom.IsCyclotomicAbsIrred.isAbsolutelyIrreducible`: it gives absolute irreducibility on
   every intermediate subgroup, in particular of `ρbar` itself.
 * `MonoidHom.isCyclotomicAbsIrred_two_iff`: for `p = 2` it is absolute irreducibility.
+* `MonoidHom.isCyclotomicAbsIrred_map_iff` and `MonoidHom.isCyclotomicAbsIrred_conj_iff`: it is
+  invariant under extension of coefficients and conjugation.
 * `MonoidHom.isCyclotomicAbsIrred_of_not_isSolvable_range`: in rank two, nonsolvable image gives
   cyclotomic absolute irreducibility.
-* `MonoidHom.hasBigImage_iff`: a big image consists of matrices realising every element of
-  `SL_n(𝔽_p)`.
+* `MonoidHom.hasBigImage_iff`: `ρ` has big image exactly when every matrix of `SL_n(𝔽_p)`, read
+  in `M_n(R)`, is a value of `ρ`.
+* `MonoidHom.HasBigImage.map` and `MonoidHom.HasBigImage.of_comp`: change of coefficients and of
+  the group.
 * `MonoidHom.HasBigImage.isAbsolutelyIrreducible`: a big image is absolutely irreducible.
 * `MonoidHom.HasBigImage.natCard_dvd`: `#SL_n(𝔽_p)` divides the order of a big image.
-* `MonoidHom.HasBigImage.not_isSolvable_range` and `MonoidHom.HasBigImage.isCyclotomicAbsIrred`:
-  in rank two and for a prime `p ≥ 5`, a big image is nonsolvable and, over a field,
-  cyclotomically absolutely irreducible.
+* `MonoidHom.HasBigImage.not_isSolvable_range`: for a prime `p ≥ 5` and `n ≥ 2`, a big image is
+  nonsolvable.
+* `MonoidHom.HasBigImage.comp_subtype` and `MonoidHom.HasBigImage.isCyclotomicAbsIrred`: for a
+  prime `p ≥ 5`, big image passes to subgroups containing the commutator subgroup and, over a
+  field, gives cyclotomic absolute irreducibility.
 
 ## References
 
@@ -106,19 +121,19 @@ section BigImage
 variable {G : Type*} [Group G] {R : Type*} [CommRing R]
 
 /-- A matrix representation `ρ : G →* GL_n(R)` over a commutative ring of characteristic `p` **has
-big image** if its image contains `SL_n(𝔽_p)`, embedded in `GL_n(R)` through the prime ring
-`𝔽_p = ZMod p` of `R`. For a field `R`, `n = 2` and `p ≥ 5` this is the image hypothesis of Gee's
-modularity lifting theorem. -/
+big image** if its image contains `SL_n(𝔽_p)`, embedded in `GL_n(R)` by `SpecialLinearGroup.mapGL`
+through the prime ring `𝔽_p = ZMod p` of `R`. For a field `R`, `n = 2` and `p ≥ 5` this is the
+image hypothesis of Gee's modularity lifting theorem. -/
 def HasBigImage (ρ : G →* GL n R) (p : ℕ) [CharP R p] : Prop :=
-  (SpecialLinearGroup.toGL.comp (SpecialLinearGroup.map (ZMod.castHom (dvd_refl p) R))).range ≤
-    ρ.range
+  letI := ZMod.algebra R p
+  (SpecialLinearGroup.mapGL R : SpecialLinearGroup n (ZMod p) →* GL n R).range ≤ ρ.range
 
 variable {ρ : G →* GL n R} {p : ℕ} [CharP R p]
 
 /-- `ρ` has big image exactly when its image contains the image of `SL_n(𝔽_p)` in `GL_n(R)`. -/
 theorem hasBigImage_def : ρ.HasBigImage p ↔
-    (SpecialLinearGroup.toGL.comp (SpecialLinearGroup.map (ZMod.castHom (dvd_refl p) R))).range ≤
-      ρ.range :=
+    letI := ZMod.algebra R p
+    (SpecialLinearGroup.mapGL R : SpecialLinearGroup n (ZMod p) →* GL n R).range ≤ ρ.range :=
   Iff.rfl
 
 /-- **The matrix form of big image.** `ρ` has big image exactly when every matrix of
@@ -126,44 +141,80 @@ theorem hasBigImage_def : ρ.HasBigImage p ↔
 theorem hasBigImage_iff :
     ρ.HasBigImage p ↔ ∀ A : SpecialLinearGroup n (ZMod p),
       ∃ g, (ρ g : Matrix n n R) = (A : Matrix n n (ZMod p)).map (ZMod.castHom (dvd_refl p) R) := by
+  let _ : Algebra (ZMod p) R := ZMod.algebra R p
+  -- Under `ZMod.algebra R p`, the structure map `𝔽_p → R` is `ZMod.castHom`.
+  have hmap (A : SpecialLinearGroup n (ZMod p)) : (SpecialLinearGroup.mapGL R A : Matrix n n R) =
+      (A : Matrix n n (ZMod p)).map (ZMod.castHom (dvd_refl p) R) :=
+    (SpecialLinearGroup.mapGL_coe_matrix A).trans (congrArg
+      (fun f : ZMod p →+* R ↦ (A : Matrix n n (ZMod p)).map f) (Subsingleton.elim _ _))
   refine ⟨fun h A ↦ ?_, fun h _ ⟨A, hA⟩ ↦ ?_⟩
   · obtain ⟨g, hg⟩ := h ⟨A, rfl⟩
-    exact ⟨g, by simp [hg]⟩
+    exact ⟨g, by rw [hg, hmap]⟩
   · obtain ⟨g, hg⟩ := h A
-    exact ⟨g, hA ▸ Units.ext (by simp [hg])⟩
+    exact ⟨g, hA ▸ Units.ext (by rw [hg, hmap])⟩
 
-/-- The embedding of `SL_n(𝔽_p)` in `GL_n(R)` is injective. -/
-private theorem injective_toGL_comp_map :
-    Function.Injective (SpecialLinearGroup.toGL.comp
-      (SpecialLinearGroup.map (n := n) (ZMod.castHom (dvd_refl p) R))) := by
-  intro A B h
-  refine Subtype.ext (Matrix.map_injective (ZMod.castHom_injective (n := p) R) ?_)
-  simpa using congrArg (fun M : GL n R ↦ (M : Matrix n n R)) h
+/-- **Big image passes up from a restriction.** If `ρ.comp f` has big image, then so does `ρ`. -/
+theorem HasBigImage.of_comp {H : Type*} [Group H] {f : H →* G} (h : (ρ.comp f).HasBigImage p) :
+    ρ.HasBigImage p :=
+  h.trans ((MonoidHom.range_comp ρ f).trans_le (Subgroup.map_le_range ρ _))
+
+/-- **Big image is kept by a change of coefficients** to another ring of characteristic `p`. -/
+theorem HasBigImage.map {S : Type*} [CommRing S] [CharP S p] (f : R →+* S)
+    (h : ρ.HasBigImage p) : ((GeneralLinearGroup.map f).comp ρ).HasBigImage p := by
+  refine hasBigImage_iff.2 fun A ↦ ?_
+  obtain ⟨g, hg⟩ := hasBigImage_iff.1 h A
+  refine ⟨g, ?_⟩
+  rw [MonoidHom.comp_apply, GeneralLinearGroup.val_map_apply, hg, Matrix.map_map]
+  exact congrArg (fun φ : ZMod p →+* S ↦ (A : Matrix n n (ZMod p)).map φ)
+    (Subsingleton.elim (f.comp (ZMod.castHom (dvd_refl p) R)) _)
 
 /-- **A big image has order divisible by `#SL_n(𝔽_p)`.** When the image of `ρ` is infinite both
 sides of the divisibility are read with `Nat.card`, and the statement is trivial. -/
 theorem HasBigImage.natCard_dvd (h : ρ.HasBigImage p) :
     Nat.card (SpecialLinearGroup n (ZMod p)) ∣ Nat.card ρ.range := by
-  rw [Nat.card_congr
-    (MonoidHom.ofInjective (injective_toGL_comp_map (n := n) (p := p) (R := R))).toEquiv]
+  let _ : Algebra (ZMod p) R := ZMod.algebra R p
+  have : FaithfulSMul (ZMod p) R :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 (ZMod.castHom_injective R)
+  rw [Nat.card_congr (MonoidHom.ofInjective
+    (SpecialLinearGroup.mapGL_injective (n := n) (R := ZMod p) (S := R))).toEquiv]
   exact Subgroup.card_dvd_of_le h
 
-/-- **For a prime `p ≥ 5` a big image in rank two is not solvable**, because `SL₂(𝔽_p)` is not. -/
-theorem HasBigImage.not_isSolvable_range [Fact p.Prime] (hn : Fintype.card n = 2) (hp : 5 ≤ p)
+/-- **For a prime `p ≥ 5` a big image of rank at least two is not solvable**, because
+`SL_n(𝔽_p)` is then perfect and nontrivial. -/
+theorem HasBigImage.not_isSolvable_range [Fact p.Prime] [Nontrivial n] (hp : 5 ≤ p)
     (h : ρ.HasBigImage p) : ¬ Group.IsSolvable ρ.range := by
+  let _ : Algebra (ZMod p) R := ZMod.algebra R p
+  have : FaithfulSMul (ZMod p) R :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 (ZMod.castHom_injective R)
+  have : Group.IsPerfect (SpecialLinearGroup n (ZMod p)) :=
+    ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard (by rw [Nat.card_zmod]; omega)⟩
+  -- A transvection is a nontrivial element of `SL_n(𝔽_p)`.
+  have : Nontrivial (SpecialLinearGroup n (ZMod p)) := by
+    obtain ⟨i, j, hij⟩ := exists_pair_ne n
+    refine ⟨⟨⟨transvection i j 1, det_transvection_of_ne i j hij 1⟩, 1, fun he ↦ ?_⟩⟩
+    have := congrArg (fun A : SpecialLinearGroup n (ZMod p) ↦ (A : Matrix n n (ZMod p)) i j) he
+    simp [transvection, hij] at this
   intro hs
-  -- `SL₂(𝔽_p)` embeds in the image of `ρ`, so it would be solvable.
-  let φ := SpecialLinearGroup.toGL.comp
-    (SpecialLinearGroup.map (n := n) (ZMod.castHom (dvd_refl p) R))
-  have : Group.IsSolvable (SpecialLinearGroup n (ZMod p)) :=
-    Group.isSolvable_of_isSolvable_injective (f := (Subgroup.inclusion h).comp φ.rangeRestrict)
+  -- `SL_n(𝔽_p)` embeds in the image of `ρ`, so it would be solvable.
+  exact Group.IsPerfect.not_isSolvable (SpecialLinearGroup n (ZMod p))
+    (Group.isSolvable_of_isSolvable_injective
+      (f := (Subgroup.inclusion h).comp (SpecialLinearGroup.mapGL R).rangeRestrict)
       ((Subgroup.inclusion_injective h).comp
-        (MonoidHom.rangeRestrict_injective_iff.2 injective_toGL_comp_map))
-  have : Group.IsSolvable (SpecialLinearGroup (Fin 2) (ZMod p)) :=
-    (SpecialLinearGroup.reindex (ZMod p) (Fintype.equivFinOfCardEq hn)).isSolvable_congr.mp this
-  have hcard := ((TauCeti.Matrix.SpecialLinearGroup.isSolvable_fin_two_iff (ZMod p)).mp this).2
-  rw [Nat.card_zmod] at hcard
-  omega
+        (MonoidHom.rangeRestrict_injective_iff.2 SpecialLinearGroup.mapGL_injective)))
+
+/-- **Big image passes to subgroups containing the commutator subgroup** for a prime `p ≥ 5`:
+the perfect group `SL_n(𝔽_p)` lies in the image of the commutator subgroup. For example, the
+subgroup of a Galois group fixing an abelian extension contains the commutator subgroup. -/
+theorem HasBigImage.comp_subtype [Fact p.Prime] (hp : 5 ≤ p) {N : Subgroup G}
+    (hN : commutator G ≤ N) (h : ρ.HasBigImage p) : (ρ.comp N.subtype).HasBigImage p := by
+  let _ : Algebra (ZMod p) R := ZMod.algebra R p
+  have : Group.IsPerfect (SpecialLinearGroup n (ZMod p)) :=
+    ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard (by rw [Nat.card_zmod]; omega)⟩
+  have : Group.IsPerfect
+      (SpecialLinearGroup.mapGL R : SpecialLinearGroup n (ZMod p) →* GL n R).range :=
+    Group.IsPerfect.range _
+  rw [hasBigImage_def, ← MonoidHom.map_range, N.range_subtype]
+  exact (Group.IsPerfect.le_map_commutator h).trans (Subgroup.map_mono hN)
 
 /-- **A big image is absolutely irreducible**, in every positive rank and every characteristic:
 the matrices of `SL_n(𝔽_p)` span `M_n(𝔽_p)`, hence their images span `M_n(k)`. -/
@@ -215,7 +266,7 @@ theorem isCyclotomicAbsIrred_iff_span :
       Submodule.span k ((fun σ ↦ (ρbar σ : Matrix n n k)) ''
         (adjoin F {x : AlgebraicClosure F | x ^ p = 1}).fixingSubgroup) = ⊤ := by
   rw [IsCyclotomicAbsIrred, Representation.isAbsolutelyIrreducible_ofGL_iff, Set.image_eq_range]
-  rfl
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, SetLike.coe_sort_coe]
 
 /-- **Restriction to an intermediate subgroup.** If `ρbar` is cyclotomically absolutely irreducible
 at `p`, then its restriction to `G_K` is absolutely irreducible for every intermediate field `K`
@@ -226,7 +277,7 @@ theorem IsCyclotomicAbsIrred.isAbsolutelyIrreducible_comp_fixingSubgroup
     (Representation.ofGL (ρbar.comp K.fixingSubgroup.subtype)).IsAbsolutelyIrreducible := by
   refine Representation.IsAbsolutelyIrreducible.of_comp
     (f := Subgroup.inclusion (fixingSubgroup_antitone hK)) ?_
-  rw [← Representation.ofGL_comp]
+  rw [← Representation.ofGL_comp, MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
   exact h
 
 /-- A cyclotomically absolutely irreducible representation is absolutely irreducible. -/
@@ -237,8 +288,29 @@ theorem IsCyclotomicAbsIrred.isAbsolutelyIrreducible (h : ρbar.IsCyclotomicAbsI
   rw [← Representation.ofGL_comp]
   exact h
 
+/-- **Cyclotomic absolute irreducibility is invariant under extension of coefficients.** For a field
+extension `K / k`, the extension of scalars of `ρbar` to `K` is cyclotomically absolutely
+irreducible at `p` exactly when `ρbar` is. -/
+@[simp]
+theorem isCyclotomicAbsIrred_map_iff {K : Type*} [Field K] [Algebra k K] :
+    ((GeneralLinearGroup.map (algebraMap k K)).comp ρbar).IsCyclotomicAbsIrred p ↔
+      ρbar.IsCyclotomicAbsIrred p := by
+  rw [isCyclotomicAbsIrred_def, isCyclotomicAbsIrred_def, MonoidHom.comp_assoc,
+    Representation.isAbsolutelyIrreducible_ofGL_map_iff]
+
+/-- **Cyclotomic absolute irreducibility is invariant under conjugation.** For `P ∈ GL_n(k)`, the
+representation `σ ↦ P ρbar(σ) P⁻¹` is cyclotomically absolutely irreducible at `p` exactly when
+`ρbar` is. -/
+@[simp]
+theorem isCyclotomicAbsIrred_conj_iff (P : GL n k) :
+    ((MulAut.conj P : GL n k →* GL n k).comp ρbar).IsCyclotomicAbsIrred p ↔
+      ρbar.IsCyclotomicAbsIrred p := by
+  rw [isCyclotomicAbsIrred_def, isCyclotomicAbsIrred_def, MonoidHom.comp_assoc,
+    Representation.isAbsolutelyIrreducible_ofGL_conj_iff]
+
 /-- **Cyclotomic absolute irreducibility at `2`.** The square roots of unity `±1` lie in `F`, so at
 `p = 2` cyclotomic absolute irreducibility is absolute irreducibility. -/
+@[simp]
 theorem isCyclotomicAbsIrred_two_iff :
     ρbar.IsCyclotomicAbsIrred 2 ↔ (Representation.ofGL ρbar).IsAbsolutelyIrreducible := by
   have hsurj : Function.Surjective (⊤ : Subgroup Gal(AlgebraicClosure F/F)).subtype :=
@@ -258,13 +330,21 @@ theorem isCyclotomicAbsIrred_of_not_isSolvable_range [NeZero p] (hn : Fintype.ca
   exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_not_isSolvable_range_asGroupHom hV _
     ((isSolvable_range_asGroupHom_ofGL_iff ρbar).not.mpr h)
 
-/-- **Big image gives cyclotomic absolute irreducibility in rank two for `p ≥ 5`.** This is the
-passage from the image hypothesis of Gee's argument to that of Khare–Wintenberger's. -/
-theorem HasBigImage.isCyclotomicAbsIrred [CharP k p] (hn : Fintype.card n = 2) (hp : 5 ≤ p)
-    (h : ρbar.HasBigImage p) : ρbar.IsCyclotomicAbsIrred p :=
+/-- **Big image gives cyclotomic absolute irreducibility for `p ≥ 5`**, in every positive rank.
+The field generated by the `p`-th roots of unity is abelian over `F`, so the subgroup fixing it
+contains the commutator subgroup and still has big image. This is the passage from the image
+hypothesis of Gee's argument to that of Khare–Wintenberger's. -/
+theorem HasBigImage.isCyclotomicAbsIrred [CharP k p] [Nonempty n] (hp : 5 ≤ p)
+    (h : ρbar.HasBigImage p) : ρbar.IsCyclotomicAbsIrred p := by
   have : NeZero p := ⟨by omega⟩
   have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right (by omega)⟩
-  isCyclotomicAbsIrred_of_not_isSolvable_range hn (h.not_isSolvable_range hn hp)
+  have := isAbelianGalois_adjoin_nth_roots F (M := AlgebraicClosure F) p
+  -- The subgroup fixing the abelian extension `F(ζ_p)` is the kernel of restriction to it.
+  have hN : commutator Gal(AlgebraicClosure F/F) ≤
+      (adjoin F {x : AlgebraicClosure F | x ^ p = 1}).fixingSubgroup :=
+    restrictNormalHom_ker (adjoin F {x : AlgebraicClosure F | x ^ p = 1}) ▸
+      Group.Abelianization.commutator_le_ker (AlgEquiv.restrictNormalHom _)
+  exact (h.comp_subtype hp hN).isAbsolutelyIrreducible
 
 end Cyclotomic
 

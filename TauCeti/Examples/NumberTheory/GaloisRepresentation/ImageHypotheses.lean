@@ -22,9 +22,9 @@ These examples test the image hypotheses `MonoidHom.HasBigImage` and
 * A representation onto `GL₂(𝔽₄)` has nonsolvable image: `SL₂(𝔽₄) ≅ A₅` is not solvable.
 * The natural representations of `GL₂(𝔽₅)` and of `SL₂(𝔽₅)`, of order `120`, have big image at
   `5`, and a subgroup of `GL₂(𝔽₅)` with big image at `5` has index dividing `4`.
-* A representation by upper triangular matrices never has big image: the lower unipotent matrix
-  `(1 0; 1 1)` of `SL₂(𝔽_p)` is not upper triangular. In particular a rank-two representation with
-  a stable line, such as one with Borel image, fails the hypothesis.
+* A representation by upper triangular matrices, that is with image in the standard Borel
+  subgroup, never has big image: the lower unipotent matrix `(1 0; 1 1)` of `SL₂(𝔽_p)` is not
+  upper triangular.
 * A rank-two representation with image of order `6`, such as the standard representation of
   `S₃` over `𝔽₅`, does not have big image at `5`: `120` does not divide `6`.
 * A representation of `G_F` that has a stable line on `G_K` for an intermediate field `K` of
