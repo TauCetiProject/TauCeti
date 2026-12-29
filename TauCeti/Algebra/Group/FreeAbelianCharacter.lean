@@ -51,8 +51,9 @@ subgroup.
 
 * `TauCeti.closure_range_ofAdd_single`, `TauCeti.induction_on_ofAdd_single`: the standard
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
-* `TauCeti.eq_one_of_forall_monoidHom_finsupp_eq_one_iff`: homomorphisms to `M` detect the trivial
-  element of `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or `M` has exponent zero.
+* `TauCeti.eq_one_of_forall_monoidHom_finsupp_eq_one_iff`: homomorphisms to a group `G` detect
+  the trivial element of `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or `G` has exponent
+  zero.
 * `TauCeti.finrank_additive_multiplicative_finsupp`: for finite `σ` the free abelian group
   `Multiplicative (σ →₀ ℤ)` has rank the cardinality of `σ`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
@@ -173,25 +174,25 @@ theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
     freeAbelianCharEquiv (ψ.comp χ) i = ψ (freeAbelianCharEquiv χ i) :=
   (rfl)
 
-/-- Homomorphisms to a commutative group `M` detect the trivial element of the free abelian group
-`Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or no positive power kills all of `M`. -/
-theorem eq_one_of_forall_monoidHom_finsupp_eq_one_iff :
-    (∀ x : Multiplicative (σ →₀ ℤ), (∀ χ : Multiplicative (σ →₀ ℤ) →* M, χ x = 1) → x = 1) ↔
-      IsEmpty σ ∨ Monoid.exponent M = 0 := by
+/-- Homomorphisms to a group `G`, not necessarily commutative, detect the trivial element of the
+free abelian group `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or no positive power kills
+all of `G`. -/
+theorem eq_one_of_forall_monoidHom_finsupp_eq_one_iff {G : Type*} [Group G] :
+    (∀ x : Multiplicative (σ →₀ ℤ), (∀ χ : Multiplicative (σ →₀ ℤ) →* G, χ x = 1) → x = 1) ↔
+      IsEmpty σ ∨ Monoid.exponent G = 0 := by
   constructor
   · refine fun h ↦ or_iff_not_imp_left.mpr fun hσ ↦ ?_
     obtain ⟨i⟩ := not_isEmpty_iff.mp hσ
-    have hx := h (.ofAdd (Finsupp.single i (Monoid.exponent M : ℤ))) fun χ ↦ by
+    have hx := h (.ofAdd (Finsupp.single i (Monoid.exponent G : ℤ))) fun χ ↦ by
       rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, zpow_natCast,
         Monoid.pow_exponent_eq_one]
     simpa using hx
   · rintro (_ | hM) x hx
     · exact Subsingleton.elim _ _
     refine Multiplicative.toAdd.injective (Finsupp.ext fun i ↦ ?_)
-    have h (u : M) : u ^ x.toAdd i = 1 := by
-      have hu := hx (MonoidHom.updateFinsuppGenerator 1 i u)
-      rwa [← ofAdd_toAdd x, MonoidHom.updateFinsuppGenerator_apply, one_apply,
-        one_mul] at hu
+    have h (u : G) : u ^ x.toAdd i = 1 := by
+      simpa [zpowersHom_apply, FunLike.evalAddMonoidHom] using
+        hx ((zpowersHom G u).comp (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative)
     simpa [hM] using Group.exponent_dvd_iff_forall_zpow_eq_one.mpr h
 
 /-! ### Generation by the standard generators -/

@@ -22,7 +22,8 @@ space, with a split maximal torus `T` and a system of root groups `x_i : 𝔾ₐ
 infinite field over `R` such that `G_E` is connected. Then the subgroup of `G(E)` that `T(E)` and
 all `x_i(E)` generate is Zariski dense in `G_E`. In particular `G(E)` is Zariski dense in `G_E`, and
 a homomorphism from `G_E` to an affine group over `E` is determined by its values on `T(E)` and
-`x_i(E)`.
+`x_i(E)`. As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, Zariski dense means that only the
+zero function vanishes on the subgroup.
 
 Split reductive group schemes have root groups by [SGA 3, Exposé XXII, Théorème 1.1], which is not
 proved here. The results below do not assume that `G` is reductive. Of the axioms in

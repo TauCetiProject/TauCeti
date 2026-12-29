@@ -14,7 +14,10 @@ import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 The rational points of the diagonalizable group `D(X) = Spec k[X]` over a field `k` are the
 homomorphisms `X → kˣ`. They are Zariski dense in `D(X)` exactly when they detect the trivial
-element of `X`.
+element of `X`. As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, Zariski dense means that only
+the zero function vanishes at all of them. If `D(X)` is not reduced, this is stronger than density
+in the underlying topological space: the rational points of `μ_p` in characteristic `p` are not
+dense in this sense, although `μ_p` has only one point.
 
 For instance, the only rational point of `μ₃` over `ℝ` is the trivial one, so the rational points of
 `μ₃` are not dense although `ℝ` is infinite. For split tori see
@@ -34,7 +37,8 @@ namespace TauCeti.DiagonalizableGroup
 variable {k X : Type*} [Field k] [CommGroup X]
 
 /-- **The rational points of the diagonalizable group `D(X)` are Zariski dense exactly when the
-characters `X → kˣ` detect the trivial element of `X`.** -/
+characters `X → kˣ` detect the trivial element of `X`.** Here dense means that only the zero
+function vanishes at all rational points. -/
 theorem vanishingIdeal_top_eq_bot_iff :
     vanishingIdeal (⊤ : Subgroup (WithConv (MonoidAlgebra k X →ₐ[k] k))) = ⊥ ↔
       ∀ x : X, (∀ χ : X →* kˣ, χ x = 1) → x = 1 := by

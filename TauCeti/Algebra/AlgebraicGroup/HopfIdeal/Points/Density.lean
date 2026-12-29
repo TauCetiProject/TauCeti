@@ -35,8 +35,9 @@ algebra is the whole group.
 There is also a version for groups over a commutative ring `R` with projective cotangent space, and
 points with values in a field `E` over `R`. Here the span condition is only needed over `R`.
 
-As in `TauCeti.HopfIdeal.vanishingIdeal`, a subgroup `S` of `G(k)` is Zariski dense if
-`vanishingIdeal S = ⊥`.
+As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, a subgroup `S` of `G(k)` is Zariski dense if
+`vanishingIdeal S = ⊥`. If `G` is not reduced, this is stronger than density in the underlying
+topological space.
 
 ## Main results
 
