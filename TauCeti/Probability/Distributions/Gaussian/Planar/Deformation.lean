@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import Mathlib.Order.Monotone.Extension
 import TauCeti.Analysis.Calculus.Monotone.Basic
@@ -215,14 +216,19 @@ theorem continuous_stripRadius (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
     (continuous_stripLevel w hf).continuousAt
 
 /-- The equal-mass radius is absolutely continuous all the way to the outer endpoint,
-even if the profile is only measurable. -/
-theorem absolutelyContinuousOnInterval_stripRadius {w b : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+even if the profile is only almost everywhere measurable between `b` and `w`. -/
+theorem absolutelyContinuousOnInterval_stripRadius {w b : ℝ} {f : ℝ → ℝ}
+    (hf : AEMeasurable f (volume.restrict (uIoc b w))) :
     AbsolutelyContinuousOnInterval (stripRadius w f) b w := by
   have hΦ : AbsolutelyContinuousOnInterval (cdf (gaussianReal 0 1)) b w :=
     (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).lipschitzOnWith.absolutelyContinuousOnInterval
   have hL : AbsolutelyContinuousOnInterval (stripLevel w f) b w := by
     rw [stripLevel_def]
-    have hi := (integrable_cdf_comp_mul_gaussianPDFReal hf).intervalIntegrable (a := b) (b := w)
+    have : IsFiniteMeasure (volume.restrict (uIoc b w)) := ⟨by simp [uIoc]⟩
+    have hi : IntervalIntegrable
+        (fun t ↦ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t) volume b w :=
+      intervalIntegrable_iff.2 ((integrable_gaussianPDFReal 0 1).integrableOn.mul_of_top_right
+        ((gaussianReal 0 1).memLp_cdf_comp hf ⊤))
     exact hΦ.add (hi.absolutelyContinuousOnInterval_intervalIntegral_left right_mem_uIcc)
   rw [stripRadius_def]
   exact hL.comp_of_contDiffAt (φ := (gaussianReal 0 1).quantile) fun _ ⟨x, _, hx⟩ ↦
@@ -410,6 +416,31 @@ theorem continuousOn_boundaryIntegral {w b : ℝ} {f : ℝ → ℝ}
     ContinuousOn (boundaryIntegral w f) (uIcc b w) := by
   rw [boundaryIntegral_def]
   exact intervalIntegral.continuousOn_primitive_interval_left ((intervalIntegrable_iff').mp hi)
+
+/-- If the profile is absolutely continuous between `a` and `b`, then so is the boundary comparison.
+Here `b` lies between `a` and `w` and may equal `w`, the profile is almost everywhere measurable
+between `a` and `w`, and its Gaussian arc-length density is integrable there. -/
+theorem absolutelyContinuousOnInterval_perimeterGap {w a b : ℝ} {f : ℝ → ℝ}
+    (hf : AEMeasurable f (volume.restrict (uIoc a w)))
+    (hac : AbsolutelyContinuousOnInterval f a b)
+    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) volume a w) (hb : b ∈ uIcc a w) :
+    AbsolutelyContinuousOnInterval (perimeterGap w f) a b := by
+  have hB : AbsolutelyContinuousOnInterval (boundaryIntegral w f) a b := by
+    rw [boundaryIntegral_def]
+    exact (hi.absolutelyContinuousOnInterval_intervalIntegral_left right_mem_uIcc).mono
+      (uIcc_subset_uIcc_left hb)
+  have ha := (absolutelyContinuousOnInterval_stripRadius hf).mono (uIcc_subset_uIcc_left hb)
+  have hφ : ContDiff ℝ 1 (gaussianPDFReal 0 1) := contDiff_gaussianPDFReal _ _
+  have hx : AbsolutelyContinuousOnInterval (fun x ↦ x) a b :=
+    contDiffOn_id.absolutelyContinuousOnInterval
+  have h1 : AbsolutelyContinuousOnInterval (fun _ ↦ (1 : ℝ)) a b :=
+    contDiffOn_const.absolutelyContinuousOnInterval
+  have hΦ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).comp_absolutelyContinuousOnInterval hac
+  rw [perimeterGap_def]
+  exact ((hB.const_mul w).add ((hx.mul (h1.sub hΦ)).mul
+    hφ.contDiffOn.absolutelyContinuousOnInterval)).sub
+      (ha.mul (ha.comp_of_contDiffAt fun _ _ ↦ hφ.contDiffAt))
 
 /-- The remaining boundary integral tends to zero at the outer endpoint whenever its
 Gaussian arc-length density is integrable up to that endpoint. -/
