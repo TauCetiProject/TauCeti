@@ -763,6 +763,33 @@ namespace AlgEquiv
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 
+section FixedFieldCongr
+
+variable {L : Type*} [Field L] [Algebra K L] (e : L ≃ₐ[K] M)
+  {σ : L ≃ₐ[K] L} {τ : M ≃ₐ[K] M} (h : Function.Semiconj e σ τ)
+
+/-- An equivalence intertwining two automorphisms restricts to their fixed fields. -/
+noncomputable def fixedFieldZpowersCongr :
+    fixedField (Subgroup.zpowers σ) ≃ₐ[K] fixedField (Subgroup.zpowers τ) :=
+  (intermediateFieldMap e _).trans (equivOfEq (by
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    refine (map_mem_map _ e.toAlgHom).trans ?_
+    rw [mem_fixedField_zpowers_iff, mem_fixedField_zpowers_iff, ← h x, e.injective.eq_iff]))
+
+@[simp]
+theorem coe_fixedFieldZpowersCongr_apply (x : fixedField (Subgroup.zpowers σ)) :
+    (e.fixedFieldZpowersCongr h x : M) = e x := by
+  simp [fixedFieldZpowersCongr, intermediateFieldMap_apply_coe, equivOfEq_apply]
+
+@[simp]
+theorem coe_fixedFieldZpowersCongr_symm_apply (y : fixedField (Subgroup.zpowers τ)) :
+    ((e.fixedFieldZpowersCongr h).symm y : L) = e.symm y := by
+  rw [fixedFieldZpowersCongr, symm_trans_apply, intermediateFieldMap_symm_apply_coe,
+    equivOfEq_symm, equivOfEq_apply]
+
+end FixedFieldCongr
+
 /-- **The automorphism of `M` over `M ^ ⟨σ⟩` given by `σ`.** Acting through `⟨σ⟩` fixes
 `M ^ ⟨σ⟩` pointwise, so `σ` is an automorphism over that field; this is that automorphism, and
 nothing more. It is `σ` rebundled over a smaller base, so the name says only that.
