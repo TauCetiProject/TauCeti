@@ -39,7 +39,6 @@ the family is a basis.
 
 ## Main results
 
-* `RootPairing.symmetricAlgebra_weylGroupRootRep_dual_prod_posRootsFinset`: `w Δ = (-1)^ℓ(w) Δ`.
 * `RootPairing.Base.exists_dividedDifference_longestElement_prod_posRootsFinset_eq_algebraMap`:
   `∂_{w₀} Δ` is a nonzero constant.
 * `RootPairing.Base.dividedDifference_prod_posRootsFinset_mem_homogeneousSubmodule`: `∂_w Δ` is
@@ -70,59 +69,6 @@ namespace RootPairing
 
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
   {P : RootPairing ι K M N}
-
-/-! ### The product of the positive coroots -/
-
-section Product
-
-variable [CharZero K] [Finite ι] (b : P.Base)
-
-/-- The product of the coroots of the positive roots is homogeneous of degree the number of
-positive roots. -/
-theorem prod_posRootsFinset_ι_coroot'_mem_homogeneousSubmodule :
-    ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α) ∈
-      homogeneousSubmodule K (Dual K M) (posRoots P b).ncard := by
-  have h := SetLike.prod_mem_graded (homogeneousSubmodule K (Dual K M)) (fun _ ↦ 1)
-    (fun α ↦ SymmetricAlgebra.ι K (Dual K M) (P.coroot' α)) (F := posRootsFinset P b)
-    (fun α _ ↦ ι_mem_homogeneousSubmodule K (Dual K M) (P.coroot' α))
-  rwa [Finset.sum_const, smul_eq_mul, mul_one, card_posRootsFinset] at h
-
-/-- The product of the coroots of the positive roots is nonzero. -/
-theorem prod_posRootsFinset_ι_coroot'_ne_zero :
-    ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α) ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun α _ ↦ by
-    rw [ne_eq, map_eq_zero_iff _ (SymmetricAlgebra.ι_injective K _)]
-    exact P.coroot'_ne_zero α
-
-variable [P.IsCrystallographic] [P.IsReduced]
-
-/-- **The product of the positive coroots is alternating**: a Weyl group element `w` multiplies
-`∏_{α > 0} α^∨` by `(-1)^ℓ(w)`, `ℓ` the length for the simple reflections of `b`. -/
-theorem symmetricAlgebra_weylGroupRootRep_dual_prod_posRootsFinset (w : P.weylGroup) :
-    P.weylGroupRootRep.dual.symmetricAlgebra w
-        (∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α)) =
-      (-1) ^ (weylCoxeterSystem P b).length w *
-        ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Dual K M) (P.coroot' α) := by
-  classical
-  let := P.indexNeg
-  set g : ι → SymmetricAlgebra K (Dual K M) := fun α ↦ SymmetricAlgebra.ι K (Dual K M)
-    (P.coroot' α)
-  have hneg (α : ι) : g (P.weylGroupToPerm w α) = -g (-P.weylGroupToPerm w α) := by
-    simp [g]
-  have hsplit (v : P.weylGroup) (f : ι → SymmetricAlgebra K (Dual K M)) :
-      ∏ α ∈ posRootsFinset P b, f α =
-        (∏ α ∈ posRootsFinset P b \ inversionsFinset P b v, f α) *
-          ∏ α ∈ inversionsFinset P b v, f α :=
-    (Finset.prod_sdiff (inversionsFinset_subset_posRootsFinset P b v)).symm
-  rw [Representation.symmetricAlgebra_apply, map_prod]
-  simp only [SymmetricAlgebra.map_apply_ι, weylGroupRootRep_dual_coroot']
-  rw [hsplit w (fun α ↦ g (P.weylGroupToPerm w α)), hsplit w⁻¹ g,
-    prod_posRootsFinset_sdiff_inversionsFinset_comp_weylGroupToPerm P b w g]
-  simp only [hneg, Finset.prod_neg, prod_inversionsFinset_comp_neg_weylGroupToPerm P b w g,
-    card_inversionsFinset, length_weylCoxeterSystem_eq]
-  ring
-
-end Product
 
 /-! ### Expansion of the divided-difference operators in the fraction field -/
 
@@ -201,6 +147,7 @@ private lemma HasExpansion.mul_dividedDifference
     ring
   rw [mul_apply_eq_comp, hT]
   simp only [P.algebraMap_symmetricAlgebraAut_dividedDifference]
+  -- Only refolds the abbreviations `c` and `X` and beta-reduces the expansion on the right.
   change ∑ v, a v * ((X v - X (v * weylGroup.ofIdx P k)) / c v) = ∑ u, (a u + _) / c u * X u
   have hre : ∑ v, a v * X (v * weylGroup.ofIdx P k) / c v =
       ∑ u, a (u * weylGroup.ofIdx P k) * X u / c (u * weylGroup.ofIdx P k) := by
