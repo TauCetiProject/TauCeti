@@ -49,8 +49,6 @@ boundary in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Bounda
 * `TauCeti.IsCollar.isOpenEmbedding_productChart`: the product chart is an open embedding.
 * `TauCeti.IsCollar.exists_isOpenEmbedding_sigmoidDepth`: the part of positive depth of any collar
   is an open embedding into the complement of the collared set.
-* `TauCeti.IsCollared.subtypeVal_compl_range`: the complement of the interior of a space with
-  collared boundary is collared.
 -/
 
 public section
@@ -189,13 +187,6 @@ theorem IsCollar.exists_isOpenEmbedding_sigmoidDepth [TopologicalSpace M]
     (funext hl : ι ∘ l = fun w ↦ c (w.2, sigmoidDepth w.1)) ▸
       isOpenEmbedding_apply_sigmoidDepth hc
   exact ⟨⟨l, hlo.continuous⟩, hlo, fun t z ↦ hl (t, z)⟩
-
-/-- If the range of `ι` is the complement of the range of a collared map, then the inclusion of
-the complement of the range of `ι` is collared. -/
-theorem IsCollared.subtypeVal_compl_range (hf : IsCollared f) (hιf : range ι = (range f)ᶜ) :
-    IsCollared (Subtype.val : ↥((range ι)ᶜ : Set X) → X) := by
-  rw [hιf, compl_compl]
-  exact hf.subtypeVal_range
 
 end Interior
 

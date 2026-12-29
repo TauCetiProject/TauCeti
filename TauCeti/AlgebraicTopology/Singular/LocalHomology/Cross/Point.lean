@@ -35,7 +35,7 @@ Graded commutativity is known for the cross product of absolute classes
 (`TopCat.singularHomologyMap_prodSwap_singularHomologyCrossBilinear`). A coordinate ball embeds
 openly in a space in which every local class at the centre, in the degree of the dimension, is the
 image of an absolute class
-(`TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top`), and by excision the
+(`TauCeti.exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ`), and by excision the
 identity may be checked there.
 
 ## Main definitions
@@ -262,13 +262,9 @@ private lemma localHomologyMap_singularHomologyπ_uliftIntHomologyIso_inv (f : C
           (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom f)) (ModuleCat.of ℤ ℤ) d c)) := by
   have hu := homologyMap_comp_uliftIntHomologyIso_hom (TopCat.ofHom f) d
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hu
-  rw [← ConcreteCategory.comp_apply (SSet.homologyMap _ _ _), ← hu, localHomologyMap_def]
-  have hπ := TopPair.singularHomologyπ_naturality
-    (TopPair.ofSubsetMap (B := ({x}ᶜ : Set (TopCat.of M))) (B' := ({y}ᶜ : Set (TopCat.of N)))
-      (TopCat.ofHom f) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hf)))
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) d
-  rw [TopPair.ofSubsetMap_fst] at hπ
-  exact (ConcreteCategory.congr_hom hπ ((uliftIntHomologyIso (TopCat.of M) d).inv c)).symm
+  rw [← ConcreteCategory.comp_apply (SSet.homologyMap _ _ _), ← hu]
+  exact (ConcreteCategory.congr_hom (homologyMap_comp_singularHomologyπ_ofSubset
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf d) ((uliftIntHomologyIso (TopCat.of M) d).inv c)).symm
 
 /-- Graded commutativity for the images of absolute classes. -/
 private lemma localHomologyMap_prodSwap_singularHomologyπ (h : p + q = d) (h' : q + p = d)
@@ -299,23 +295,6 @@ private lemma localHomologyMap_prodSwap_singularHomologyπ (h : p + q = d) (h' :
 
 variable {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-
-/-- A normed space embeds openly in a Hausdorff space so that every local class at the origin, in
-the degree of the dimension, becomes the image of an absolute class. -/
-private lemma exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ (hE : finrank ℝ E = p) :
-    ∃ (Y : Type) (_ : TopologicalSpace Y) (_ : T2Space Y) (χ : C(E, Y)), IsOpenEmbedding χ ∧
-      ∃ hχ : χ ⁻¹' {χ 0} ⊆ {0}, ∀ w : localHomology (A := ModuleCat.{0} ℤ)
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set E) p,
-        ∃ b, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) χ hχ p w =
-          (TopPair.ofSubset ({χ 0}ᶜ : Set (TopCat.of Y))).singularHomologyπ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) p b := by
-  obtain ⟨Y, _, _, χ, hχ, μ, hμ⟩ := exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top E
-  subst hE
-  refine ⟨Y, inferInstance, inferInstance, χ, hχ, fun v hv ↦ hχ.injective hv, fun w ↦ ?_⟩
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hμ.ge (Submodule.mem_top
-    (x := localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) χ
-      (T := {χ 0}) (S := {0}) (fun v hv ↦ hχ.injective hv) _ w)))
-  exact ⟨c • μ, ((map_zsmul _ c μ).trans ((int_smul_eq_zsmul _ c _).symm.trans hc)).symm⟩
 
 /-- Graded commutativity passes along maps of the two factors. -/
 private lemma localHomologyMap_prodSwap_prodMap {M' N' : Type} [TopologicalSpace M']
