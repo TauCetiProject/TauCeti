@@ -107,14 +107,14 @@ private theorem sphereForm_kernel
 private theorem harmonicRep_kernel
     (hY : ∀ i j, sphereForm (Fin n) l (Y i) (Y j) = if i = j then 1 else 0)
     (hcard : Fintype.card ι = Module.finrank ℝ ℋ) (e : 𝔼 ≃ₗᵢ[ℝ] 𝔼) (y : 𝕊) :
-    ρ (Matrix.UnitaryGroup.toLinearIsometryEquiv.symm e) (kernel Y y) =
+    ρ (Matrix.UnitaryGroup.ofLinearIsometryEquiv e) (kernel Y y) =
       kernel Y ⟨e y, by simp⟩ := by
   have : Nonempty (Fin n) := by
     by_contra! h
     exact ne_zero_of_mem_unit_sphere y (Subsingleton.elim _ _)
   refine sphereForm_nondegenerate.2.flip_injective (LinearMap.ext fun p ↦ ?_)
-  set g := Matrix.UnitaryGroup.toLinearIsometryEquiv.symm e
-  have hg : g⁻¹ = Matrix.UnitaryGroup.toLinearIsometryEquiv.symm e⁻¹ := (map_inv _ e).symm
+  set g := Matrix.UnitaryGroup.ofLinearIsometryEquiv e
+  have hg : g⁻¹ = Matrix.UnitaryGroup.ofLinearIsometryEquiv e⁻¹ := (map_inv _ e).symm
   have hB : Representation.IsInvariantForm ρ (sphereForm (Fin n) l) :=
     Representation.isInvariantForm_iff.mpr sphereForm_harmonicRep
   calc sphereForm (Fin n) l p (ρ g (kernel Y y))
@@ -123,7 +123,8 @@ private theorem harmonicRep_kernel
     _ = sphereForm (Fin n) l p (kernel Y ⟨e y, by simp⟩) := by
       rw [sphereForm_kernel hY hcard, sphereEval_apply, sphereEval_apply, hg]
       simp only [Algebra.algebraMap_self, RingHom.id_apply]
-      rw [eval_harmonicRep_symm, ← LinearIsometryEquiv.coe_inv, inv_inv]
+      rw [eval_harmonicRep_ofLinearIsometryEquiv, ← LinearIsometryEquiv.coe_inv,
+        inv_inv]
 
 /-- The diagonal value `K_y(y)` of the kernel does not depend on `y`. -/
 private theorem sphereEval_kernel_self_eq
@@ -132,7 +133,7 @@ private theorem sphereEval_kernel_self_eq
     sphereEval (kernel Y y : MvPolynomial (Fin n) ℝ) y =
       sphereEval (kernel Y y' : MvPolynomial (Fin n) ℝ) y' := by
   obtain ⟨e, he⟩ := MulAction.exists_smul_eq (𝔼 ≃ₗᵢ[ℝ] 𝔼) y y'
-  have hk : kernel Y y' = ρ (Matrix.UnitaryGroup.toLinearIsometryEquiv.symm e)
+  have hk : kernel Y y' = ρ (Matrix.UnitaryGroup.ofLinearIsometryEquiv e)
       (kernel Y y) := by
     rw [harmonicRep_kernel hY hcard, ← he]
     exact congrArg _ (Subtype.ext (LinearIsometryEquiv.coe_smul_unitSphere e y))
@@ -171,11 +172,11 @@ private theorem kernel_eq_smul_zonalHarmonic (hn : 2 ≤ n)
     fun x x' hinner hnorm ↦ ?_
   obtain ⟨e, hey, hex⟩ := exists_linearIsometryEquiv_apply_eq_self_and_apply_eq
     (𝕜 := ℝ) (y : 𝔼) x' x hnorm.symm hinner.symm
-  have hk : ρ (Matrix.UnitaryGroup.toLinearIsometryEquiv.symm e) (kernel Y y) = kernel Y y := by
+  have hk : ρ (Matrix.UnitaryGroup.ofLinearIsometryEquiv e) (kernel Y y) = kernel Y y := by
     rw [harmonicRep_kernel hY hcard]
     exact congrArg _ (Subtype.ext hey)
   conv_lhs => rw [← hk]
-  rw [eval_harmonicRep_symm, e.symm_apply_eq.mpr hex.symm]
+  rw [eval_harmonicRep_ofLinearIsometryEquiv, e.symm_apply_eq.mpr hex.symm]
 
 /-- The values of the kernel: `K_y(x) = dim H_l · ω_{n,l}(⟪x, y⟫)` on the sphere. -/
 private theorem sphereEval_kernel (hn : 2 ≤ n)
