@@ -20,7 +20,7 @@ taken once. To repeat a construction that depends on an order of the vertices, s
 refinement of a triangulation, on a triangulation containing canonical cells, one needs a single
 order of all its vertices that is compatible with the staircases of all these cells.
 
-For a simplicial complex `K` whose vertices are among the points `w 0, …, w (n - 1)`, take the
+For a simplicial complex `K` whose vertices are among distinct points `w 0, …, w (n - 1)`, take the
 function on the dilate `N • |K|` that is linear in the barycentric weights and has the value `i` in
 the direction of `w i`. It strictly decreases along every staircase, so sorting by its values gives
 such an order.
@@ -28,7 +28,8 @@ such an order.
 ## Main statements
 
 * `Geometry.SimplicialComplex.exists_range_eq_forall_kuhnVertex_lt`: a list of a finite set of
-  points in which the vertices of every canonical cell appear in the reverse order of the staircase.
+  points in which, for every canonical cell, the vertices that lie in the given finite set appear in
+  the reverse order of the staircase.
 
 ## References
 
@@ -47,13 +48,13 @@ variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
   [Module 𝕜 E]
 
 /-- **Listing the vertices of a refinement along the canonical cells.** Let `w 0, …, w (n - 1)` be
-distinct points, and let `A` be a finite set of points, for instance the vertices of a refinement of
-the dilate `N • K`. There is a list `u` of the points of `A`, without repetition, with the following
-property. Let `w (e 0), …, w (e k)`, for increasing `e`, be points of a face of `K`. In every
-canonical cell of the `N`-th dilate of their convex hull, the vertices that lie in `A` appear in `u`
-in the reverse order of the staircase. -/
+points such that those that are vertices of `K` are distinct, and let `A` be a finite set of points,
+for instance the vertices of a refinement of the dilate `N • K`. There is a list `u` of the points
+of `A`, without repetition, with the following property. Let `w (e 0), …, w (e k)`, for increasing
+`e`, be points of a face of `K`. In every canonical cell of the `N`-th dilate of their convex hull,
+the vertices that lie in `A` appear in `u` in the reverse order of the staircase. -/
 theorem exists_range_eq_forall_kuhnVertex_lt (K : SimplicialComplex 𝕜 E) {n : ℕ} {w : Fin n → E}
-    (hw : w.Injective) (N : ℕ) {A : Set E} (hA : A.Finite) :
+    (hw : Set.InjOn w (w ⁻¹' K.vertices)) (N : ℕ) {A : Set E} (hA : A.Finite) :
     ∃ (m : ℕ) (u : Fin m → E), u.Injective ∧ Set.range u = A ∧
       ∀ s ∈ K.faces, ∀ (k : ℕ) (e : Fin (k + 1) → Fin n), StrictMono e → (∀ j, w (e j) ∈ s) →
         ∀ c ∈ kuhnCells k N, ∀ t t' : Fin (k + 1), t < t' → ∀ a b : Fin m,
