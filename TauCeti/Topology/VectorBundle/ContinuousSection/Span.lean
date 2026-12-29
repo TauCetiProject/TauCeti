@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.Extension
+import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Analysis.Normed.Algebra.RealField
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Splitting
 import TauCeti.Topology.VectorBundle.TrivialEmbedding
@@ -35,10 +35,11 @@ of an equivariant bundle this gives a finite-dimensional subrepresentation of th
 sections whose values fill every fibre
 (`TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`).
 
-Over a compact normal base there are moreover finitely many continuous sections `sᵢ` of a bundle `E`
-of finite rank and continuous sections `φᵢ` of its dual with `∑ i, φᵢ(x)(v) • sᵢ(x) = v` for every
-vector `v` of every fibre (`TauCeti.ContinuousSection.exists_dualBasis`). They are read off from an
-embedding of `E` in a trivial bundle `B × 𝕜ᴺ` and a continuous retraction of it.
+Over a compact normal base there are moreover finitely many continuous sections `sᵢ` of a real or
+complex bundle `E` of finite rank and continuous sections `φᵢ` of its dual with
+`∑ i, φᵢ(x)(v) • sᵢ(x) = v` for every vector `v` of every fibre
+(`TauCeti.ContinuousSection.exists_sum_smul_apply_eq`). They are read off from an embedding of `E`
+in a trivial bundle `B × 𝕜ᴺ` and a continuous retraction of it.
 
 ## Main results
 
@@ -47,8 +48,8 @@ embedding of `E` in a trivial bundle `B × 𝕜ᴺ` and a continuous retraction 
   in a given dense submodule.
 * `TauCeti.ContinuousSection.exists_finite_span_apply_eq_top`: finitely many sections of a
   submodule whose values fill every fibre span every fibre.
-* `TauCeti.ContinuousSection.exists_dualBasis`: finitely many sections of the bundle and of its dual
-  which expand every vector of every fibre.
+* `TauCeti.ContinuousSection.exists_sum_smul_apply_eq`: finitely many sections of the bundle and of
+  its dual which expand every vector of every fibre.
 
 ## References
 
@@ -176,7 +177,7 @@ theorem exists_finite_span_apply_eq_top [CompactSpace B] (hS : ∀ x (v : E x), 
 
 end Spanning
 
-section DualBasis
+section Expansion
 
 variable (𝕜 : Type*) {B : Type*} (F : Type*) [NontriviallyNormedField 𝕜]
   [NormedAlgebra ℝ 𝕜] [TopologicalSpace B] [CompactSpace B] [NormalSpace B]
@@ -184,10 +185,11 @@ variable (𝕜 : Type*) {B : Type*} (F : Type*) [NontriviallyNormedField 𝕜]
   (E : B → Type*) [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
 
-/-- **A finite dual basis of sections.** Over a compact normal base, a vector bundle `E` of finite
-rank has finitely many continuous sections `s i`, and its dual bundle as many continuous sections
-`φ i`, such that every vector `v` of every fibre `E x` is `∑ i, φ i x v • s i x`. -/
-theorem exists_dualBasis : ∃ (N : ℕ) (s : Fin N → ContinuousSection 𝕜 F E)
+/-- **Finitely many sections expand every vector.** Over a compact normal base, a real or complex
+vector bundle `E` of finite rank has finitely many continuous sections `s i`, and its dual bundle as
+many continuous sections `φ i`, such that every vector `v` of every fibre `E x` is
+`∑ i, φ i x v • s i x`. The sections `s i` need not be linearly independent in the fibres. -/
+theorem exists_sum_smul_apply_eq : ∃ (N : ℕ) (s : Fin N → ContinuousSection 𝕜 F E)
     (φ : Fin N → ContinuousSection 𝕜 (StrongDual 𝕜 F) fun x ↦ StrongDual 𝕜 (E x)),
     ∀ x (v : E x), ∑ i, φ i x v • s i x = v := by
   have := NormedAlgebra.Real.completeSpace 𝕜
@@ -218,7 +220,7 @@ theorem exists_dualBasis : ∃ (N : ℕ) (s : Fin N → ContinuousSection 𝕜 F
   · calc _ = t x (∑ i, j x v i • Pi.single i 1) := by simp [map_sum, map_smul]
       _ = v := by rw [← pi_eq_sum_univ' (j x v)]; exact congr($(htj x) v)
 
-end DualBasis
+end Expansion
 
 end ContinuousSection
 

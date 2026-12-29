@@ -33,7 +33,7 @@ the space `C(B, F)` with its sup norm (`TauCeti.ContinuousSection.trivialEquiv`)
 A bundle map `A y : E (ψ y) →L[𝕜] E' y` covering a map of bases `ψ : N → M` which carries
 continuous sections to continuous sections transports them,
 `(A^* s)(y) = A y (s (ψ y))` (`TauCeti.ContinuousSection.compBundleMap`). When `ψ` is the identity
-this is linear over `C(B, 𝕜)` (`TauCeti.ContinuousSection.compBundleMapₗ`). For normed fibres its
+this is linear over `C(B, 𝕜)` (`TauCeti.ContinuousSection.fiberwiseMap`). For normed fibres its
 norm is at most any bound `C` of the fibre maps, and when the fibre maps are isometries and `ψ` is
 surjective, for instance for the action of a group element on an equivariant bundle with invariant
 metric, it is an isometry (`TauCeti.ContinuousSection.compBundleMapₗᵢ`).
@@ -60,7 +60,7 @@ each orbit is continuous since the base is compact.
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
   `TauCeti.ContinuousSection.compBundleMap_comp` and `TauCeti.ContinuousSection.compBundleMap_id`.
-* `TauCeti.ContinuousSection.compBundleMapₗ`: transport along a bundle map over the identity, as a
+* `TauCeti.ContinuousSection.fiberwiseMap`: transport along a bundle map over the identity, as a
   map of `C(B, 𝕜)`-modules.
 * `TauCeti.ContinuousSection.compBundleMapₗᵢ`: transport along an isometric bundle map covering a
   surjective map, as a linear isometry.
@@ -458,31 +458,41 @@ variable {F₂ F₃ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {
 
 /-- **Transport along a bundle map over the identity**, as a map of modules over `C(B, 𝕜)`: a
 bundle map `A x : E x →L[𝕜] E₂ x` which carries continuous sections to continuous sections induces
-`s ↦ (x ↦ A x (s x))`. Over `𝕜` this is `TauCeti.ContinuousSection.compBundleMap`. -/
-def compBundleMapₗ (A : ∀ x, E x →L[𝕜] E₂ x)
+`s ↦ (x ↦ A x (s x))`. Over `𝕜` this is `TauCeti.ContinuousSection.compBundleMap`
+(`TauCeti.ContinuousSection.restrictScalars_fiberwiseMap`). -/
+def fiberwiseMap (A : ∀ x, E x →L[𝕜] E₂ x)
     (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x))) :
     ContinuousSection 𝕜 F E →ₗ[C(B, 𝕜)] ContinuousSection 𝕜 F₂ E₂ where
   __ := compBundleMap (ψ := id) A hA
   map_smul' f s := ext fun x ↦ by simp
 
+/-- Over `𝕜`, transport along a bundle map over the identity as a map of `C(B, 𝕜)`-modules is
+`TauCeti.ContinuousSection.compBundleMap`. -/
 @[simp]
-theorem compBundleMapₗ_apply (A : ∀ x, E x →L[𝕜] E₂ x)
+theorem restrictScalars_fiberwiseMap (A : ∀ x, E x →L[𝕜] E₂ x)
+    (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
+      Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x))) :
+    (fiberwiseMap A hA).restrictScalars 𝕜 = compBundleMap (ψ := id) A hA :=
+  (rfl)
+
+@[simp]
+theorem fiberwiseMap_apply (A : ∀ x, E x →L[𝕜] E₂ x)
     (hA : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun x ↦ TotalSpace.mk' F₂ x (A x (s x)))
-    (s : ContinuousSection 𝕜 F E) (x : B) : compBundleMapₗ A hA s x = A x (s x) :=
+    (s : ContinuousSection 𝕜 F E) (x : B) : fiberwiseMap A hA s x = A x (s x) :=
   (rfl)
 
 variable (𝕜 F E) in
 /-- Transport along the identity bundle map is the identity of the `C(B, 𝕜)`-module of sections. -/
-theorem compBundleMapₗ_id :
-    compBundleMapₗ (fun x ↦ ContinuousLinearMap.id 𝕜 (E x)) (fun _ hs ↦ hs) =
+theorem fiberwiseMap_id :
+    fiberwiseMap (fun x ↦ ContinuousLinearMap.id 𝕜 (E x)) (fun _ hs ↦ hs) =
       LinearMap.id (R := C(B, 𝕜)) (M := ContinuousSection 𝕜 F E) :=
   LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
 
 /-- Transport along `A` followed by transport along `A'` is transport along the fibrewise
 composite, as maps of `C(B, 𝕜)`-modules. -/
-theorem compBundleMapₗ_comp [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] {E₃ : B → Type*}
+theorem fiberwiseMap_comp [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] {E₃ : B → Type*}
     [TopologicalSpace (TotalSpace F₃ E₃)] [∀ x, AddCommGroup (E₃ x)] [∀ x, Module 𝕜 (E₃ x)]
     [∀ x, TopologicalSpace (E₃ x)] [FiberBundle F₃ E₃] [VectorBundle 𝕜 F₃ E₃]
     {A : ∀ x, E x →L[𝕜] E₂ x}
@@ -491,8 +501,8 @@ theorem compBundleMapₗ_comp [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] 
     {A' : ∀ x, E₂ x →L[𝕜] E₃ x}
     (hA' : ∀ s : ∀ x, E₂ x, Continuous (fun x ↦ TotalSpace.mk' F₂ x (s x)) →
       Continuous fun x ↦ TotalSpace.mk' F₃ x (A' x (s x))) :
-    (compBundleMapₗ A' hA').comp (compBundleMapₗ A hA) =
-      compBundleMapₗ (fun x ↦ (A' x).comp (A x)) fun s hs ↦ hA' _ (hA s hs) :=
+    (fiberwiseMap A' hA').comp (fiberwiseMap A hA) =
+      fiberwiseMap (fun x ↦ (A' x).comp (A x)) fun s hs ↦ hA' _ (hA s hs) :=
   LinearMap.ext fun _ ↦ ext fun _ ↦ rfl
 
 end Linear

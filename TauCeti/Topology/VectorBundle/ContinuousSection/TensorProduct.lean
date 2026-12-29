@@ -26,12 +26,13 @@ an isomorphism (`TauCeti.ContinuousSection.tensorEquiv`): the passage from vecto
 of sections turns the tensor product of bundles into the tensor product of modules. It is natural in
 both bundles and compatible with the symmetry and associativity isomorphisms on the two sides.
 
-The inverse is explicit. Suppose that `E₁` has a finite dual basis, that is sections `sᵢ` and
-sections `φᵢ` of the dual bundle with `∑ i, φᵢ(x)(v) • sᵢ(x) = v` for all `v` in `E₁ x`. Contracting
-the first factor with `φᵢ` is a bundle map `cᵢ : E₁ ⊗ E₂ → E₂`, and the inverse sends a section `t`
-to `∑ i, sᵢ ⊗ₜ cᵢ(t)`. This step holds over any base and any complete scalar field
-(`TauCeti.ContinuousSection.tensorProductMap_bijective_of_dualBasis`); compactness and normality
-enter only through the existence of a dual basis (`TauCeti.ContinuousSection.exists_dualBasis`).
+The inverse is explicit. Suppose that there are finitely many sections `sᵢ` of `E₁` and `φᵢ` of its
+dual bundle with `∑ i, φᵢ(x)(v) • sᵢ(x) = v` for all `v` in `E₁ x`. Contracting the first factor
+with `φᵢ` is a bundle map `cᵢ : E₁ ⊗ E₂ → E₂`, and the inverse sends a section `t` to
+`∑ i, sᵢ ⊗ₜ cᵢ(t)`. This step holds over any base and any complete scalar field
+(`TauCeti.ContinuousSection.tensorProductMap_bijective_of_sum_smul_apply_eq`); compactness,
+normality and real or complex scalars enter only through the existence of such sections
+(`TauCeti.ContinuousSection.exists_sum_smul_apply_eq`).
 
 ## Main definitions
 
@@ -39,14 +40,14 @@ enter only through the existence of a dual basis (`TauCeti.ContinuousSection.exi
 * `TauCeti.ContinuousSection.tensorProductMap`: the comparison map
   `Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)`.
 * `TauCeti.ContinuousSection.tensorEquiv`: the comparison map as a linear equivalence, over a
-  compact normal base.
+  compact normal base and over `ℝ` or `ℂ`.
 
 ## Main results
 
-* `TauCeti.ContinuousSection.tensorProductMap_bijective_of_dualBasis` and
+* `TauCeti.ContinuousSection.tensorProductMap_bijective_of_sum_smul_apply_eq` and
   `TauCeti.ContinuousSection.tensorProductMap_bijective`: bijectivity of the comparison map.
-* `TauCeti.ContinuousSection.span_range_tmul`: the fibrewise tensor products of sections generate
-  the module of sections of `E₁ ⊗ E₂`.
+* `TauCeti.ContinuousSection.span_range_tmul_eq_top`: the fibrewise tensor products of sections
+  generate the module of sections of `E₁ ⊗ E₂`, over a compact normal base and over `ℝ` or `ℂ`.
 * `TauCeti.ContinuousSection.tensorProductMap_comp_map`,
   `TauCeti.ContinuousSection.tensorProductMap_comp_comm` and
   `TauCeti.ContinuousSection.tensorProductMap_comp_assoc`: naturality, and compatibility with the
@@ -146,17 +147,18 @@ private theorem continuous_contractLeft
 
 end Contraction
 
-/-- **Bijectivity from a dual basis.** If finitely many sections `s i` of `E₁` and `φ i` of its dual
-satisfy `∑ i, φ i x v • s i x = v` for every vector `v` of every fibre, then the comparison map
-`Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)` is bijective. The base is arbitrary. -/
-theorem tensorProductMap_bijective_of_dualBasis {ι : Type*} [Fintype ι]
+/-- **Bijectivity from an expansion of the vectors of `E₁`.** If finitely many sections `s i` of
+`E₁` and `φ i` of its dual satisfy `∑ i, φ i x v • s i x = v` for every vector `v` of every fibre,
+then the comparison map `Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)` is bijective. The base is
+arbitrary. -/
+theorem tensorProductMap_bijective_of_sum_smul_apply_eq {ι : Type*} [Fintype ι]
     (s : ι → ContinuousSection 𝕜 F₁ E₁)
     (φ : ι → ContinuousSection 𝕜 (StrongDual 𝕜 F₁) fun x ↦ StrongDual 𝕜 (E₁ x))
     (h : ∀ x (v : E₁ x), ∑ i, φ i x v • s i x = v) :
     Function.Bijective (tensorProductMap 𝕜 F₁ F₂ E₁ E₂) := by
   have := VectorBundle.isTopologicalAddGroup 𝕜 F₂ E₂
   have := VectorBundle.continuousSMul 𝕜 F₂ E₂
-  let c (i : ι) := compBundleMapₗ (contractLeft (E₂ := E₂) (φ i)) fun t ht ↦
+  let c (i : ι) := fiberwiseMap (contractLeft (E₂ := E₂) (φ i)) fun t ht ↦
     (continuous_contractLeft (F₂ := F₂) (φ i)).clm_bundle_apply ht
   -- The inverse `t ↦ ∑ i, s i ⊗ₜ c i t`.
   let L : (ContinuousSection 𝕜 (ProjectiveTensor 𝕜 F₁ F₂) fun x ↦ E₁ x ⊗[𝕜] E₂ x) →ₗ[C(B, 𝕜)]
@@ -186,15 +188,16 @@ variable [NormedAlgebra ℝ 𝕜] [CompactSpace B] [NormalSpace B]
 
 variable (𝕜 F₁ F₂ E₁ E₂)
 
-/-- Over a compact normal base the comparison map `Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)` is
-bijective. -/
+/-- For real or complex vector bundles over a compact normal base, the comparison map
+`Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)` is bijective. -/
 theorem tensorProductMap_bijective : Function.Bijective (tensorProductMap 𝕜 F₁ F₂ E₁ E₂) :=
-  let ⟨_, s, φ, h⟩ := exists_dualBasis 𝕜 F₁ E₁
-  tensorProductMap_bijective_of_dualBasis s φ h
+  let ⟨_, s, φ, h⟩ := exists_sum_smul_apply_eq 𝕜 F₁ E₁
+  tensorProductMap_bijective_of_sum_smul_apply_eq s φ h
 
-/-- **Sections of a tensor product.** Over a compact normal base, the module of continuous sections
-of `E₁ ⊗ E₂` is the tensor product over `C(B, 𝕜)` of the modules of continuous sections of `E₁` and
-`E₂`, by the comparison map `TauCeti.ContinuousSection.tensorProductMap`. -/
+/-- **Sections of a tensor product.** For real or complex vector bundles over a compact normal
+base, the module of continuous sections of `E₁ ⊗ E₂` is the tensor product over `C(B, 𝕜)` of the
+modules of continuous sections of `E₁` and `E₂`, by the comparison map
+`TauCeti.ContinuousSection.tensorProductMap`. -/
 def tensorEquiv : ContinuousSection 𝕜 F₁ E₁ ⊗[C(B, 𝕜)] ContinuousSection 𝕜 F₂ E₂ ≃ₗ[C(B, 𝕜)]
     ContinuousSection 𝕜 (ProjectiveTensor 𝕜 F₁ F₂) fun x ↦ E₁ x ⊗[𝕜] E₂ x :=
   LinearEquiv.ofBijective _ (tensorProductMap_bijective 𝕜 F₁ F₂ E₁ E₂)
@@ -204,10 +207,11 @@ theorem coe_tensorEquiv : (tensorEquiv 𝕜 F₁ F₂ E₁ E₂ : _ →ₗ[C(B, 
     tensorProductMap 𝕜 F₁ F₂ E₁ E₂ :=
   LinearMap.ext fun _ ↦ by simp [tensorEquiv]
 
-/-- Over a compact normal base, the fibrewise tensor products of continuous sections generate the
-module of continuous sections of the tensor-product bundle. -/
-theorem span_range_tmul : Submodule.span C(B, 𝕜) (Set.range fun p : ContinuousSection 𝕜 F₁ E₁ ×
-    ContinuousSection 𝕜 F₂ E₂ ↦ tmul p.1 p.2) = ⊤ := by
+/-- For real or complex vector bundles over a compact normal base, the fibrewise tensor products of
+continuous sections generate the module of continuous sections of the tensor-product bundle. -/
+theorem span_range_tmul_eq_top :
+    Submodule.span C(B, 𝕜) (Set.range fun p : ContinuousSection 𝕜 F₁ E₁ ×
+      ContinuousSection 𝕜 F₂ E₂ ↦ tmul p.1 p.2) = ⊤ := by
   rw [← LinearMap.range_eq_top.2 (tensorProductMap_bijective 𝕜 F₁ F₂ E₁ E₂).2, ← Submodule.map_top,
     ← TensorProduct.span_tmul_eq_top, Submodule.map_span]
   congr 1
@@ -254,9 +258,9 @@ theorem tensorProductMap_comp_map {f : ∀ x, E₁ x →L[𝕜] E₁' x} {g : �
     (hg : Continuous fun x ↦ TotalSpace.mk' (F₂ →L[𝕜] F₂') (E := fun x ↦ E₂ x →L[𝕜] E₂' x) x
       (g x)) :
     (tensorProductMap 𝕜 F₁' F₂' E₁' E₂').comp
-        (TensorProduct.map (compBundleMapₗ f fun _ hs ↦ hf.clm_bundle_apply hs)
-          (compBundleMapₗ g fun _ hs ↦ hg.clm_bundle_apply hs)) =
-      (compBundleMapₗ (bundleTensorMap f g) fun _ hs ↦
+        (TensorProduct.map (fiberwiseMap f fun _ hs ↦ hf.clm_bundle_apply hs)
+          (fiberwiseMap g fun _ hs ↦ hg.clm_bundle_apply hs)) =
+      (fiberwiseMap (bundleTensorMap f g) fun _ hs ↦
         (continuous_bundleTensorMap hf hg).clm_bundle_apply hs).comp
         (tensorProductMap 𝕜 F₁ F₂ E₁ E₂) :=
   TensorProduct.ext' fun _ _ ↦ ext fun _ ↦ by simp
@@ -272,7 +276,7 @@ variable (𝕜 F₁ F₂ E₁ E₂) in
 symmetry `E₁ ⊗ E₂ → E₂ ⊗ E₁` of the tensor product of bundles. -/
 theorem tensorProductMap_comp_comm :
     (tensorProductMap 𝕜 F₂ F₁ E₂ E₁).comp (TensorProduct.comm C(B, 𝕜) _ _).toLinearMap =
-      (compBundleMapₗ (fun x ↦ (bundleTensorCommEquiv x).toContinuousLinearMap) fun _ hs ↦
+      (fiberwiseMap (fun x ↦ (bundleTensorCommEquiv x).toContinuousLinearMap) fun _ hs ↦
         continuous_bundleTensorCommEquiv.clm_bundle_apply hs).comp
         (tensorProductMap 𝕜 F₁ F₂ E₁ E₂) :=
   TensorProduct.ext' fun _ _ ↦ ext fun _ ↦ by simp
@@ -298,7 +302,7 @@ theorem tensorProductMap_comp_assoc :
     ((tensorProductMap 𝕜 F₁ (ProjectiveTensor 𝕜 F₂ F₃) E₁ fun x ↦ E₂ x ⊗[𝕜] E₃ x).comp
         ((tensorProductMap 𝕜 F₂ F₃ E₂ E₃).lTensor _)).comp
         (TensorProduct.assoc C(B, 𝕜) _ _ _).toLinearMap =
-      ((compBundleMapₗ (fun x ↦ (bundleTensorAssocEquiv x).toContinuousLinearMap) fun _ hs ↦
+      ((fiberwiseMap (fun x ↦ (bundleTensorAssocEquiv x).toContinuousLinearMap) fun _ hs ↦
         continuous_bundleTensorAssocEquiv.clm_bundle_apply hs).comp
         (tensorProductMap 𝕜 (ProjectiveTensor 𝕜 F₁ F₂) F₃ (fun x ↦ E₁ x ⊗[𝕜] E₂ x) E₃)).comp
         ((tensorProductMap 𝕜 F₁ F₂ E₁ E₂).rTensor _) :=
