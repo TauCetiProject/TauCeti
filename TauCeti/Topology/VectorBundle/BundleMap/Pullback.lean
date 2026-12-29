@@ -66,6 +66,9 @@ theorem isContinuousBundleMap_pullback (f : C(N, M)) :
   rw [preimage_id, preimage_inter] at h
   rw [Trivialization.pullback_baseSet]
   refine h.congr fun y _ ↦ ?_
+  rw [LinearIsometry.coe_toContinuousLinearMap, Pullback.fiberₗᵢ_apply]
+  -- The right side is the value at `f y` of the chart expression of the identity of `E`. The fibre
+  -- of the pullback bundle at `y` is `E (f y)` only after unfolding, so `rw` cannot be used here.
   exact DFunLike.congr_fun (e₁.continuousLinearMapAt_pullback (𝕜 := 𝕜) f y) (e.symmL 𝕜 (f y) v)
 
 end TauCeti

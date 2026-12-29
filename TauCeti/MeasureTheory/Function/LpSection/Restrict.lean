@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import TauCeti.MeasureTheory.Function.LpSection.LpSMul
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Topology.FiberBundle.Countable
-import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -88,17 +89,6 @@ section Section
 
 variable {s : ∀ x, E x} [DecidablePred (· ∈ U)]
 
-omit [TopologicalSpace B] [MeasurableSpace B] [OpensMeasurableSpace B]
-  [SecondCountableTopology B] in
-/-- The fibre norm of the extension by zero of a section off `U` is the extension by zero of its
-fibre norm. -/
-theorem norm_piecewise_zero (s : ∀ x, E x) :
-    (fun x ↦ ‖U.piecewise s 0 x‖) = U.indicator fun x ↦ ‖s x‖ := by
-  funext x
-  by_cases hx : x ∈ U
-  · rw [piecewise_eq_of_mem _ _ _ hx, indicator_of_mem hx]
-  · rw [piecewise_eq_of_notMem _ _ _ hx, indicator_of_notMem hx, Pi.zero_apply, norm_zero]
-
 omit [SecondCountableTopology B] [ContinuousFiberNorm F E] in
 /-- The extension by zero of a section off a null-measurable set `U` is a.e.-strongly measurable
 for `μ` exactly when the section is so for `μ` restricted to `U`. -/
@@ -107,13 +97,6 @@ theorem aestronglyMeasurableSection_piecewise_zero_iff (hU : NullMeasurableSet U
       AEStronglyMeasurableSection 𝕜 F (μ.restrict U) s :=
   (aestronglyMeasurableSection_piecewise_iff hU).trans
     (and_iff_left (AEStronglyMeasurableSection.zero 𝕜 F E _))
-
-omit [TopologicalSpace B] [OpensMeasurableSpace B] [SecondCountableTopology B] in
-/-- The fibre norm of the extension by zero of a section off a null-measurable set `U` is
-`p`-integrable for `μ` exactly when that of the section is so for `μ` restricted to `U`. -/
-theorem memLp_norm_piecewise_zero_iff (hU : NullMeasurableSet U μ) :
-    MemLp (fun x ↦ ‖U.piecewise s 0 x‖) p μ ↔ MemLp (fun x ↦ ‖s x‖) p (μ.restrict U) := by
-  rw [norm_piecewise_zero, memLp_indicator_iff_restrict hU]
 
 end Section
 
@@ -210,8 +193,7 @@ theorem restrictL_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F �
 theorem norm_restrictL_apply_le (f : LpSection 𝕜 F E p μ) :
     ‖restrictL 𝕜 F E p μ U f‖ ≤ ‖f‖ := by
   have h := norm_restrictₗ_le (U := U) f
-  rw [one_mul] at h
-  exact h
+  rwa [one_mul, restrictₗ_apply, ← restrictL_apply] at h
 
 /-- Restriction to a set has norm at most `1`. -/
 theorem norm_restrictL_le : ‖restrictL 𝕜 F E p μ U‖ ≤ 1 :=
@@ -395,6 +377,14 @@ theorem norm_lpSMulL_linftyIndicator_le (hU : MeasurableSet U) :
   (ContinuousLinearMap.opNorm_lsmul_apply_le _).trans
     ((norm_linftyIndicator_le hU).trans_eq norm_one)
 
+/-- Multiplication by the indicator function of `U` is zero when `Lᵖ(E, μ|_U)` is. -/
+theorem lpSMulL_linftyIndicator_eq_zero (hU : MeasurableSet U)
+    [Subsingleton (LpSection 𝕜 F E p (μ.restrict U))] :
+    lpSMulL 𝕜 F E p μ (linftyIndicator μ 𝕜 U hU) = 0 := by
+  refine ContinuousLinearMap.ext fun f ↦ ?_
+  rw [ContinuousLinearMap.lsmul_apply, ← extendByZeroₗᵢ_restrictL,
+    Subsingleton.elim (restrictL 𝕜 F E p μ U f) 0, map_zero, _root_.zero_apply]
+
 /-- Multiplication by the indicator function of `U` has norm `1` exactly when `Lᵖ(E, μ|_U)` is
 nonzero. This holds for an arbitrary measure. -/
 theorem norm_lpSMulL_linftyIndicator_eq_one_iff (hU : MeasurableSet U) :
@@ -403,11 +393,7 @@ theorem norm_lpSMulL_linftyIndicator_eq_one_iff (hU : MeasurableSet U) :
   refine ⟨fun h ↦ ?_, fun _ ↦ le_antisymm (norm_lpSMulL_linftyIndicator_le hU) ?_⟩
   · by_contra hn
     rw [not_nontrivial_iff_subsingleton] at hn
-    have h₀ : lpSMulL 𝕜 F E p μ (linftyIndicator μ 𝕜 U hU) = 0 := by
-      refine ContinuousLinearMap.ext fun f ↦ ?_
-      rw [ContinuousLinearMap.lsmul_apply, ← extendByZeroₗᵢ_restrictL,
-        Subsingleton.elim (restrictL 𝕜 F E p μ U f) 0, map_zero, _root_.zero_apply]
-    rw [h₀, norm_zero] at h
+    rw [lpSMulL_linftyIndicator_eq_zero, norm_zero] at h
     exact zero_ne_one h
   · obtain ⟨g, hg⟩ := exists_ne (0 : LpSection 𝕜 F E p (μ.restrict U))
     -- The operator fixes the extension by zero `f` of a nonzero section `g` over `U`.
@@ -430,10 +416,7 @@ theorem norm_lpSMulL_linftyIndicator_eq_zero_iff (hU : MeasurableSet U) :
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
   · rw [← not_nontrivial_iff_subsingleton, ← norm_lpSMulL_linftyIndicator_eq_one_iff hU, h]
     exact zero_ne_one
-  · rw [norm_eq_zero]
-    refine ContinuousLinearMap.ext fun f ↦ ?_
-    rw [ContinuousLinearMap.lsmul_apply, ← extendByZeroₗᵢ_restrictL,
-      Subsingleton.elim (restrictL 𝕜 F E p μ U f) 0, map_zero, _root_.zero_apply]
+  · rw [lpSMulL_linftyIndicator_eq_zero, norm_zero]
 
 /-- `Lᵖ(E, μ)` is nonzero for a bundle with nonzero model fibre and a nonzero σ-finite measure.
 The rank may be infinite and the fibre norms need not come from inner products. -/

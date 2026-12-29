@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Pullback
 public import TauCeti.Topology.VectorBundle.BundleMap.Pullback
 
 /-!
@@ -54,58 +55,10 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- Every section of the pullback of a family of nonempty types along an injective map is the
-pullback of a section. -/
-private theorem exists_section_comp_eq {M N : Type*} {E : M → Type*} [∀ x, Nonempty (E x)]
-    {f : N → M} (hf : Function.Injective f) (t : ∀ y, E (f y)) :
-    ∃ s : ∀ x, E x, ∀ y, s (f y) = t y := by
-  have h (x : M) : ∃ v : E x, ∀ (y : N) (hy : f y = x), v = (hy ▸ t y : E x) := by
-    by_cases hx : ∃ y, f y = x
-    · obtain ⟨y, rfl⟩ := hx
-      refine ⟨t y, fun y' hy' ↦ ?_⟩
-      obtain rfl := hf hy'
-      rfl
-    · exact ⟨Classical.arbitrary _, fun y hy ↦ (hx ⟨y, hy⟩).elim⟩
-  choose s hs using h
-  exact ⟨s, fun y ↦ hs (f y) y rfl⟩
-
 variable {𝕜 M N F : Type*} [RCLike 𝕜] [TopologicalSpace M] [TopologicalSpace N]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
-
-/-! ### Measurability of pulled-back sections -/
-
-section Measurable
-
-variable [MeasurableSpace M] [MeasurableSpace N] [OpensMeasurableSpace M]
-  {μ : Measure M} {ν : Measure N}
-
-/-- The pullback `y ↦ s (f y)` of a section `s` along a continuous measure-preserving measurable
-embedding is a.e.-strongly measurable exactly when `s` is. -/
-theorem aestronglyMeasurableSection_pullback_iff (f : C(N, M)) (hf : MeasurableEmbedding f)
-    (hψ : MeasurePreserving f ν μ) {s : ∀ x, E x} :
-    AEStronglyMeasurableSection 𝕜 F (E := (f : N → M) *ᵖ E) ν (fun y ↦ s (f y)) ↔
-      AEStronglyMeasurableSection 𝕜 F μ s := by
-  -- The atlas charts of the pullback bundle are the pullbacks of the atlas charts `e` of `E`, and
-  -- the coordinates of the pulled-back section in the pullback of `e` are the coordinates of `s`
-  -- in `e`, composed with `f`.
-  have key (e : Trivialization F (π F E)) [MemTrivializationAtlas e] :
-      AEStronglyMeasurable (fun y ↦ (e.pullback f).continuousLinearMapAt 𝕜 y (s (f y)))
-          (ν.restrict (e.pullback f).baseSet) ↔
-        AEStronglyMeasurable (fun x ↦ e.continuousLinearMapAt 𝕜 x (s x))
-          (μ.restrict e.baseSet) := by
-    rw [Trivialization.pullback_baseSet,
-      ← (hψ.restrict_preimage e.open_baseSet.measurableSet).aestronglyMeasurable_comp_iff hf]
-    exact aestronglyMeasurable_congr (.of_forall fun y ↦
-      DFunLike.congr_fun (e.continuousLinearMapAt_pullback (𝕜 := 𝕜) f y) (s (f y)))
-  refine ⟨fun h ↦ .mk fun e _ ↦
-    (key e).1 (h.aestronglyMeasurable_continuousLinearMapAt (e.pullback f)), fun h ↦ .mk ?_⟩
-  intro e' he'
-  obtain ⟨e, he, rfl⟩ := he'.out
-  exact (key e).2 (h.aestronglyMeasurable_continuousLinearMapAt e)
-
-end Measurable
 
 /-! ### Pullback of `Lᵖ` sections -/
 
@@ -122,20 +75,37 @@ variable (𝕜 F E p) in
 def pullbackₗᵢ (f : C(N, M)) (hψ : MeasurePreserving f ν μ) :
     LpSection 𝕜 F E p μ →ₗᵢ[𝕜] LpSection 𝕜 F ((f : N → M) *ᵖ E) p ν :=
   compBundleMapₗᵢ p hψ (fun y ↦ Pullback.fiberₗᵢ (E := E) 𝕜 f y)
-    (isContinuousBundleMap_pullback 𝕜 F E f)
+    ((isContinuousBundleMap_pullback 𝕜 F E f).aestronglyMeasurableBundleMap hψ.aemeasurable)
 
 /-- The pullback of `g` along `f` agrees almost everywhere with `y ↦ g (f y)`. -/
 theorem coeFn_pullbackₗᵢ (f : C(N, M)) (hψ : MeasurePreserving f ν μ)
     (g : LpSection 𝕜 F E p μ) : ∀ᵐ y ∂ν, pullbackₗᵢ 𝕜 F E p f hψ g y = g (f y) :=
-  (coeFn_compBundleMapₗᵢ hψ (isContinuousBundleMap_pullback 𝕜 F E f) g).mono fun y hy ↦
-    hy.trans (Pullback.fiberₗᵢ_apply 𝕜 f y _)
+  (coeFn_compBundleMapₗᵢ hψ ((isContinuousBundleMap_pullback 𝕜 F E f).aestronglyMeasurableBundleMap
+    hψ.aemeasurable) g).mono fun y hy ↦ hy.trans (Pullback.fiberₗᵢ_apply 𝕜 f y _)
+
+/-- The pullback of the class of a section `s` along `f` is the class of `y ↦ s (f y)`. -/
+@[simp]
+theorem pullbackₗᵢ_mk (f : C(N, M)) (hψ : MeasurePreserving f ν μ) {s : ∀ x, E x}
+    (hs : AEStronglyMeasurableSection 𝕜 F μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
+    pullbackₗᵢ 𝕜 F E p f hψ (mk s hs hsp) =
+      mk (E := (f : N → M) *ᵖ E) (fun y ↦ s (f y)) (hs.pullback f hψ.quasiMeasurePreserving)
+        (hsp.comp_measurePreserving hψ) := by
+  refine ext _ _ ?_
+  filter_upwards [coeFn_pullbackₗᵢ f hψ (mk s hs hsp),
+    hψ.quasiMeasurePreserving.ae (coeFn_mk hs hsp),
+    coeFn_mk (E := (f : N → M) *ᵖ E) (hs.pullback f hψ.quasiMeasurePreserving)
+      (hsp.comp_measurePreserving hψ)] with y h₁ h₂ h₃
+  -- `h₂` is an equality in `E (f y)`, which is the fibre of the pullback bundle at `y` only after
+  -- unfolding, so `rw` cannot be used here.
+  exact h₁.trans (h₂.trans h₃.symm)
 
 /-- Pullback along a continuous measure-preserving measurable embedding is surjective on `Lᵖ`
 sections. -/
 theorem pullbackₗᵢ_surjective (f : C(N, M)) (hf : MeasurableEmbedding f)
     (hψ : MeasurePreserving f ν μ) : Function.Surjective (pullbackₗᵢ 𝕜 F E p f hψ) := by
   intro t
-  obtain ⟨s, hs⟩ := exists_section_comp_eq (E := E) hf.injective fun y ↦ t y
+  obtain ⟨s, hst⟩ := sectionPullback_surjective (E := E) hf.injective t
+  have hs (y : N) : s (f y) = t y := (sectionPullback_apply f s y).symm.trans (congrFun hst y)
   have hsm : AEStronglyMeasurableSection 𝕜 F μ s :=
     (aestronglyMeasurableSection_pullback_iff f hf hψ).1
       (t.aestronglyMeasurableSection.congr (.of_forall fun y ↦ (hs y).symm))
@@ -146,6 +116,7 @@ theorem pullbackₗᵢ_surjective (f : C(N, M)) (hf : MeasurableEmbedding f)
   refine ⟨mk s hsm hsp, ext _ _ ?_⟩
   filter_upwards [coeFn_pullbackₗᵢ f hψ (mk s hsm hsp),
     hψ.quasiMeasurePreserving.ae (coeFn_mk hsm hsp)] with y h₁ h₂
+  -- As in `pullbackₗᵢ_mk`, the fibres agree only after unfolding.
   exact h₁.trans (h₂.trans (hs y))
 
 variable (𝕜 F E p) in
@@ -204,6 +175,23 @@ theorem coeFn_subtypeEquiv_symm (hU : MeasurableSet U) (g : LpSection 𝕜 F E p
   rw [subtypeEquiv, LinearIsometryEquiv.symm_symm, coe_pullbackEquiv]
   exact coeFn_pullbackₗᵢ (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))
     (measurePreserving_subtypeVal hU) g
+
+/-- The section of `E|_U` corresponding to the class of a section `s` over `M` for the measure
+`μ.restrict U` is the class of the restriction of `s` to the points of `U`.
+
+This is not a `simp` lemma, because `simp` unfolds the coercion of the bundled inclusion `C(U, M)`
+in the type of the left-hand side. -/
+theorem subtypeEquiv_symm_mk (hU : MeasurableSet U) {s : ∀ x, E x}
+    (hs : AEStronglyMeasurableSection 𝕜 F (μ.restrict U) s)
+    (hsp : MemLp (fun x ↦ ‖s x‖) p (μ.restrict U)) :
+    (subtypeEquiv 𝕜 F E p μ hU).symm (mk s hs hsp) =
+      mk (E := (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ E) (fun x ↦ s x)
+        (hs.pullback ⟨Subtype.val, continuous_subtypeVal⟩
+          (measurePreserving_subtypeVal hU).quasiMeasurePreserving)
+        (hsp.comp_measurePreserving (measurePreserving_subtypeVal hU)) := by
+  rw [subtypeEquiv, LinearIsometryEquiv.symm_symm, coe_pullbackEquiv]
+  exact pullbackₗᵢ_mk (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))
+    (measurePreserving_subtypeVal hU) hs hsp
 
 end LpSection
 
