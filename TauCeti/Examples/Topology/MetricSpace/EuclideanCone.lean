@@ -17,6 +17,7 @@ import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Examples of Euclidean cones
@@ -25,14 +26,14 @@ import TauCeti.Analysis.Normed.Module.Ball
 * The cone over two points at distance at least `π` is the line. Without the truncation of the
   distance at `π`, two points at distance `4` would put `[1, a]` and `[1, b]` at a distance less
   than `2`.
-* Over the unit sphere with its chordal metric, the points `[1, u]` and `[1, -u]` of the cone are at
-  distance `2 sin 1 < 2`, so `[r, u] ↦ r • u` is not an isometry: the angle metric of
-  `TauCeti.AngleSphere` is needed in `TauCeti.AngleSphere.euclideanConeIsometryEquiv`.
+* If the unit sphere with its chordal metric contains a point `u`, the points `[1, u]` and
+  `[1, -u]` of the cone are at distance `2 sin 1 < 2`. Thus `[r, u] ↦ r • u` fails to be an
+  isometry from this cone.
 * The unit sphere of `ℝ` is the two-point space of diameter `π` for the angle metric, while no path
   joins its two points: the dimension hypothesis of `TauCeti.AngleSphere.intrinsicEDist_val_val`
   is necessary.
-* The cone over the circle of length `2π / k` is the quotient of the plane by the group of
-  rotations by multiples of `2π / k`.
+* For a positive integer `k`, the cone over the circle of length `2π / k` is the quotient of the
+  plane by the group of rotations by multiples of `2π / k`.
 -/
 
 public section
@@ -140,21 +141,22 @@ end Chordal
 
 /-! ### The zero-dimensional sphere -/
 
-private theorem eq_neg_of_ne {u v : sphere (0 : ℝ) 1} (h : u ≠ v) : v = -u := by
-  have hu : |(u : ℝ)| = 1 := norm_eq_of_mem_sphere u
-  have hv : |(v : ℝ)| = 1 := norm_eq_of_mem_sphere v
-  rcases abs_eq_abs.1 (hu.trans hv.symm) with h' | h'
-  · exact absurd (Subtype.ext h') h
-  · exact Subtype.ext (by rw [coe_neg_sphere, h', neg_neg])
-
 /-- The two unit vectors of the line are at angle `π`. -/
 theorem dist_angleSphere_real {u v : AngleSphere ℝ} (h : u ≠ v) : dist u v = π := by
-  rw [AngleSphere.dist_def, eq_neg_of_ne fun h' ↦ h (AngleSphere.ext h'), coe_neg_sphere,
+  have huv := eq_or_eq_neg_of_norm_eq_of_finrank_eq_one (Module.finrank_self ℝ)
+    ((norm_eq_of_mem_sphere v.val).trans (norm_eq_of_mem_sphere u.val).symm)
+  have hv : (v.val : ℝ) = -(u.val : ℝ) :=
+    huv.resolve_left fun heq ↦ h (AngleSphere.ext (Subtype.ext heq.symm))
+  rw [AngleSphere.dist_def, hv,
     InnerProductGeometry.angle_self_neg_of_ne_zero (ne_zero_of_mem_unit_sphere u.val)]
 
 /-- No path joins the two unit vectors of the line, so their intrinsic distance is infinite. -/
 theorem intrinsicEDist_sphere_real {u v : sphere (0 : ℝ) 1} (h : u ≠ v) :
     intrinsicEDist u v = ⊤ := by
+  have huv := eq_or_eq_neg_of_norm_eq_of_finrank_eq_one (Module.finrank_self ℝ)
+    ((norm_eq_of_mem_sphere v).trans (norm_eq_of_mem_sphere u).symm)
+  have hv : (v : ℝ) = -(u : ℝ) :=
+    huv.resolve_left fun heq ↦ h (Subtype.ext heq.symm)
   rw [intrinsicEDist_def, iInf_eq_top]
   intro γ
   -- A path from `u` to `-u` would pass through `0`.
@@ -162,7 +164,7 @@ theorem intrinsicEDist_sphere_real {u v : sphere (0 : ℝ) 1} (h : u ≠ v) :
   have hu : (u : ℝ) * u = 1 := by
     rw [← abs_mul_abs_self, ← Real.norm_eq_abs, norm_eq_of_mem_sphere, one_mul]
   obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge hγ (c := 0)
-    ⟨1, by simp [eq_neg_of_ne h, hu]⟩ ⟨0, by simp [hu]⟩
+    ⟨1, by simp [hv, hu]⟩ ⟨0, by simp [hu]⟩
   exact absurd ht (mul_ne_zero (ne_zero_of_mem_unit_sphere u) (ne_zero_of_mem_unit_sphere (γ t)))
 
 /-! ### The cone over a short circle -/
@@ -229,9 +231,9 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
     gcongr
     exact cos_le_cos_norm_addCircle _ k
 
-/-- **The cone over the circle of length `2π / k` is the quotient of the plane by the group
-of rotations by multiples of `2π / k`**, with the distance between orbits. The point `[r, θ]`
-corresponds to the orbit of `r e^{iθ}`. -/
+/-- For a positive integer `k`, the cone over the circle of length `2π / k` is the quotient of
+the plane by rotations by multiples of `2π / k`, with the distance between orbits. The point
+`[r, θ]` corresponds to the orbit of `r e^{iθ}`. -/
 theorem exists_isometryEquiv_orbitRel_quotient :
     ∃ e : EuclideanCone (AddCircle (2 * π / k)) ≃ᵢ MulAction.orbitRel.Quotient (rotations k) ℂ,
       e vertex = ⟦0⟧ ∧ ∀ r θ : ℝ, 0 ≤ r → e (mk r θ) = ⟦circleMap 0 r θ⟧ := by

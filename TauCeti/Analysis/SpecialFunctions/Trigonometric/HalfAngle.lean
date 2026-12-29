@@ -20,7 +20,8 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 
 * `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`: the half-angle identities
   `cos² (θ/2) = (1 + cos θ)/2` and `sin² (θ/2) = (1 - cos θ)/2`.
-* `TauCeti.sqrt_two_sub_two_mul_cos`: the chord `√(2 - 2 cos θ) = 2 sin (θ/2)` of the unit circle.
+* `TauCeti.sqrt_two_sub_two_mul_cos`: for `θ ∈ [0, 2π]`, the unit circle chord has length
+  `√(2 - 2 cos θ) = 2 sin (θ/2)`.
 * `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`: positivity of `1 ∓ cos θ`.
 * `TauCeti.injOn_one_sub_cos_div_one_add_cos`: `θ ↦ (1 - cos θ)/(1 + cos θ)` is injective on
   `[0, π)`.

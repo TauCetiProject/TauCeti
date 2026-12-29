@@ -14,9 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 /-!
 # The Euclidean cone over a metric space
 
-The Euclidean cone `C(Z)` over a metric space `Z` is `[0, ∞) × Z` with `{0} × Z` collapsed to a
-point, the vertex `o`. Writing `[r, z]` for its points, its distance is given by the law of cosines
-for the angle `min π (dist z w)`:
+The Euclidean cone `C(Z)` over a metric space `Z` consists of a vertex `o` and points `[r, z]`
+with `r > 0` and `z ∈ Z`. For nonempty `Z` this collapses `{0} × Z` in `[0, ∞) × Z` to `o`.
+The cone distance is given by the law of cosines for the angle `min π (dist z w)`:
 `d([r, z], [s, w])² = r² + s² - 2 r s cos (min π (dist z w))`.
 Metric cones of this form are the local models of singular spaces such as polyhedra; the cone over
 the unit sphere of a Euclidean space, with its angle metric, is the space itself.
@@ -36,8 +36,8 @@ the unit sphere of a Euclidean space, with its angle metric, is the space itself
 * `TauCeti.EuclideanCone.dist_mk_mk`, `TauCeti.EuclideanCone.dist_mk_mk_sq`: the law of cosines.
 * `TauCeti.EuclideanCone.dist_vertex_left`: the radius is the distance to the vertex.
 * `TauCeti.EuclideanCone.dist_smul_smul`: the action of `c` multiplies distances by `c`.
-* `TauCeti.EuclideanCone.dist_mk_mk_of_pi_le`: over points at distance at least `π`, the shortest
-  way leads through the vertex.
+* `TauCeti.EuclideanCone.dist_mk_mk_of_pi_le`: over points at distance at least `π`, the cone
+  distance is the sum of the radii.
 
 ## References
 
