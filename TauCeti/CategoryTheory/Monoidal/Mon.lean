@@ -31,6 +31,8 @@ commutativity.
   functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
   multiplication of `M` with its composite with the braiding.
 * `TauCeti.monObj_eq_of_mono`: a monomorphism admits at most one compatible monoid structure.
+* `TauCeti.isMonHom_of_comp_mono`: a morphism whose composite with a monomorphic homomorphism is a
+  homomorphism is itself a homomorphism.
 * `CategoryTheory.MonObj.isMonHom_one`: the unit of a monoid object is a monoid homomorphism
   from the trivial monoid on the tensor unit.
 * `CategoryTheory.MonObj.isMonHom_mul`: the multiplication of a commutative monoid object is a
@@ -99,6 +101,16 @@ theorem monObj_eq_of_mono
   apply MonObj.ext
   apply (cancel_mono i).1
   exact ha.mul_hom.trans hb.mul_hom.symm
+
+/-- A morphism of monoid objects whose composite with a monomorphic homomorphism is a homomorphism
+is itself a homomorphism. -/
+theorem isMonHom_of_comp_mono {C : Type u} [Category.{v} C] [MonoidalCategory C]
+    {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P) [Mono g] [IsMonHom g]
+    [IsMonHom (f ≫ g)] : IsMonHom f where
+  one_hom := (cancel_mono g).1 (by rw [Category.assoc, IsMonHom.one_hom, IsMonHom.one_hom])
+  mul_hom := (cancel_mono g).1 (by
+    rw [Category.assoc, IsMonHom.mul_hom (f ≫ g), Category.assoc, IsMonHom.mul_hom,
+      ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom])
 
 /-- Commutativity of a group object is preserved under isomorphism. -/
 theorem isCommMonObj_of_grp_iso

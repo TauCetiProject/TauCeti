@@ -10,22 +10,29 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 public import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
-# The identity component of the closure of a divisible subgroup of points
+# The identity component of the closure of a subgroup of points
 
 Let `G` be a group scheme locally of finite type over a perfect field and let `H` be a subgroup of
-rational points of `G` in which every point is an `n`-th power of a point of `H` for every `n > 0`
-(`Subgroup.IsRootable`). If the reduced Zariski closure of `H` has finitely many connected
-components, then every point of `H` factors through the identity component of that closure, since
-a divisible group has no proper subgroup of finite index. Hence the Zariski closure of `H` is
-connected: it is the image of the identity component of the closure. This is the argument of
-Milne, *Abelian Varieties* (2022), §12, in the lemma on torsion density.
+rational points of `G` whose reduced Zariski closure has finitely many connected components. The
+rational points of the identity component of that closure have finite index in those of the closure,
+so for some `n > 0` the `n`-th power of every point of `H` factors through the identity component.
+
+If moreover every point of `H` is an `n`-th power of a point of `H` for every `n > 0`
+(`Subgroup.IsRootable`), then every point of `H` factors through the identity component. Hence the
+Zariski closure of `H` is connected: it is the image of the identity component of the closure. This
+is the argument of Milne, *Abelian Varieties* (2022), §12, in the lemma on torsion density.
 
 ## Main results
 
+* `ClosedSubgroupScheme.exists_pos_forall_exists_comp_identityComponentι_ofPointSubgroup_eq_pow`:
+  for some `n > 0`, the `n`-th power of every point of `H` factors through the identity component of
+  its closure.
+* `ClosedSubgroupScheme.comp_identityComponentι_ofPointSubgroup_mem`: if `H` contains the rational
+  points of its closure, it contains those of the identity component.
 * `ClosedSubgroupScheme.exists_comp_identityComponentι_ofPointSubgroup_of_isRootable`:
-  every point of `H` factors through the identity component of its closure.
+  if `H` is rootable, every point of `H` factors through the identity component of its closure.
 * `ClosedSubgroupScheme.image_range_identityComponentι_ofPointSubgroup_of_isRootable`:
-  the closure of `H` is the image of the identity component of the closure.
+  if `H` is rootable, the closure of `H` is the image of the identity component of the closure.
 -/
 
 public section
@@ -43,6 +50,35 @@ variable {K : Type u} [Field K] [PerfectField K] {G : Grp (Over (Spec (.of K)))}
   [LocallyOfFiniteType G.X.hom] {H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)}
   [Finite (ConnectedComponents ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.left)]
 
+omit [Finite (ConnectedComponents ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.left)] in
+/-- If `H` contains every rational point of its closure, then every rational point of the identity
+component of the reduced closure of `H` lies in `H`. -/
+theorem comp_identityComponentι_ofPointSubgroup_mem
+    (hH : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ G.X,
+      Over.pointValue x ∈ closure (Over.pointValue '' (H : Set (𝟙_ _ ⟶ G.X))) → x ∈ H)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶
+      ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).identityComponent.X) :
+    q ≫ ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).identityComponentι.hom.hom ≫
+      (ofPointSubgroup H).val.arrow.hom.hom ∈ H :=
+  hH _ ((exists_comp_ofPointSubgroup_arrow_iff H).1 ⟨q ≫ _, Category.assoc _ _ _⟩)
+
+variable (H) in
+/-- If the reduced closure of `H` has finitely many connected components, then there is `n > 0` such
+that the `n`-th power of every point of `H` factors through the identity component of that
+closure. -/
+theorem exists_pos_forall_exists_comp_identityComponentι_ofPointSubgroup_eq_pow :
+    ∃ n : ℕ, 0 < n ∧ ∀ x ∈ H,
+      ∃ q, q ≫ ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).identityComponentι.hom.hom ≫
+        (ofPointSubgroup H).val.arrow.hom.hom = x ^ n := by
+  let P : Grp (Over (Spec (.of K))) := (ofPointSubgroup H).val
+  -- The rational points of the identity component have finite index in those of the closure.
+  refine ⟨P.identityComponentPoints.index,
+    Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, fun x hx ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := (exists_comp_ofPointSubgroup_arrow_iff H).2 (subset_closure ⟨x, hx, rfl⟩)
+  obtain ⟨r, hr⟩ := (Grp.mem_identityComponentPoints_iff _).1
+    (P.identityComponentPoints.pow_index_mem q)
+  exact ⟨r, by rw [reassoc_of% hr, MonObj.pow_comp]⟩
+
 /-- Let `H` be a rootable subgroup of rational points of `G`. If the reduced closure of `H` has
 finitely many connected components, then every point of `H` factors through the identity component
 of that closure. -/
@@ -51,21 +87,9 @@ theorem exists_comp_identityComponentι_ofPointSubgroup_of_isRootable
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ G.X} (hx : x ∈ H) :
     ∃ q, q ≫ ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).identityComponentι.hom.hom ≫
       (ofPointSubgroup H).val.arrow.hom.hom = x := by
-  let i := (ofPointSubgroup H).val.arrow.hom.hom
-  have : Mono i := Over.mono_of_mono_left i
-  -- Every point of `H` lifts to a rational point of the closure.
-  have hlift (y) (hy : y ∈ H) : ∃ q, q ≫ i = y :=
-    (exists_comp_ofPointSubgroup_arrow_iff H).2 (subset_closure ⟨y, hy, rfl⟩)
-  obtain ⟨q, rfl⟩ := hlift x hx
-  -- The lift of `x` is divisible among the rational points of the closure.
-  have hq : q ∈ ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).identityComponentPoints := by
-    refine Grp.mem_identityComponentPoints_of_forall_exists_pow_eq _ fun n hn ↦ ?_
-    obtain ⟨y, hy, hyx⟩ := Subgroup.isRootable_def.1 hH n hn.ne' _ hx
-    obtain ⟨r, rfl⟩ := hlift y hy
-    refine ⟨r, (cancel_mono i).1 ?_⟩
-    simpa only [IsMonHom.monoidHom_apply] using (map_pow (IsMonHom.monoidHom i _) r n).trans hyx
-  obtain ⟨r, rfl⟩ := (Grp.mem_identityComponentPoints_iff _).1 hq
-  exact ⟨r, (Category.assoc _ _ _).symm⟩
+  obtain ⟨n, hn, h⟩ := exists_pos_forall_exists_comp_identityComponentι_ofPointSubgroup_eq_pow H
+  obtain ⟨y, hy, rfl⟩ := Subgroup.isRootable_def.1 hH n hn.ne' _ hx
+  exact h y hy
 
 /-- Let `H` be a rootable subgroup of rational points of `G`. If the reduced closure of `H` has
 finitely many connected components, then the Zariski closure of `H` is connected: it is the image of

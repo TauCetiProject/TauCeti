@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Lie.Current.Congruence.Action
 public import TauCeti.CategoryTheory.Monoidal.Action.Congruence
 public import TauCeti.Algebra.Lie.Current.Congruence.Adjoint
 import TauCeti.Algebra.Lie.Current.DepthFiltration
+import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Finitely generated smooth modules are congruence invariant
@@ -54,6 +56,8 @@ at finitely many vectors matter, and there it is a finite sum
 * `TauCeti.CurrentAlgebra.congruenceInvariant_of_smoothModules_of_finite`,
   `TauCeti.CurrentAlgebra.congruenceInvariant_of_discreteModules_of_finite`: finitely generated
   smooth `U`-modules and finitely generated discrete `Û`-modules are congruence invariant.
+* `TauCeti.CurrentAlgebra.congruenceInvariant_congr_of_discreteModules_of_finite`: the case of
+  discrete `Û`-modules for a Lie algebra identified with `𝔤` by an isomorphism.
 * `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_of_le_smoothModules`,
   `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules`: objectwise
   congruence invariance of the categories of finitely generated modules.
@@ -271,11 +275,9 @@ theorem isObjectwiseCongruenceInvariant_isFG_of_le_smoothModules
         ((ModuleCat.isFG.{v} U).inverseImage P.ι).FullSubcategory := by
   let := (αL).restrictScalarsMonoidalLeftAction.{v}
   intro _
-  rw [isObjectwiseCongruenceInvariant_fullSubcategory_iff]
-  intro M hM
-  have : Module.Finite U M.obj := hM
-  exact (congruenceInvariant_fullSubcategory_iff _ _ _).2
-    (congruenceInvariant_of_smoothModules_of_finite (hP _ M.property))
+  refine (isObjectwiseCongruenceInvariant_fullSubcategory_inverseImage_iff _ _ _).2 fun M hM ↦ ?_
+  have : Module.Finite U M := hM.2
+  exact congruenceInvariant_of_smoothModules_of_finite (hP _ hM.1)
 
 /-- **Finitely generated discrete modules over the completion are congruence invariant.** For a
 finitely generated discrete `Û`-module `M` there is an `N ≥ 1` such that the twist of `M` by every
@@ -313,6 +315,48 @@ theorem congruenceInvariant_of_discreteModules_of_finite {M : ModuleCat.{v} Û}
     (congruenceInvariant (loopCongruenceSubgroup R H Φ)).prop_of_iso (e.counitIso.app M')
       (congruenceInvariant_map e.functor h)
 
+/-- **Congruence invariance along an isomorphism of Lie algebras.** Let `e : 𝔤 ≃ L'` be an
+isomorphism of Lie algebras which carries `Φ` to a form `Ψ` on `L'`, and let the loops act on the
+completed enveloping algebra of `Ψ` by transport along `e`. For a finitely generated discrete module
+`M` over that algebra there is an `N ≥ 1` such that the twist of `M` by every loop in `K_N(R)` is
+isomorphic to `M`. -/
+theorem congruenceInvariant_congr_of_discreteModules_of_finite {L' : Type*} [LieRing L']
+    [LieAlgebra R L'] {Ψ : LinearMap.BilinForm R L'} {hΨ : Ψ.lieInvariant L'} {hΨs : Ψ.IsSymm}
+    (e : 𝔤 ≃ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L') = Φ)
+    {M : ModuleCat.{v} (CompletedEnveloping Ψ hΨ hΨs a)} (hM : discreteModules _ M)
+    [Module.Finite (CompletedEnveloping Ψ hΨ hΨs a) M] :
+    letI := (MonoidHom.comp (MulSemiringAction.toRingEquiv
+      (CompletedEnveloping Ψ hΨ hΨs a ≃ₐ[R] CompletedEnveloping Ψ hΨ hΨs a)
+      (CompletedEnveloping Ψ hΨ hΨs a)) (((ρL).congr e h).completedEnvelopingAut
+        hΨ hΨs a)).restrictScalarsMonoidalLeftAction.{v}
+    congruenceInvariant (loopCongruenceSubgroup R H Φ) M := by
+  subst h
+  have hΦ : LinearMap.BilinForm.lieInvariant 𝔤
+    (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L')) := hΨ.compl₁₂ e.toLieHom
+  have hΦs : LinearMap.BilinForm.IsSymm
+    (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L')) :=
+    LinearMap.BilinForm.IsSymm.compl₁₂ hΨs (e : 𝔤 →ₗ[R] L')
+  let T := completedEnvelopingCongr hΦ hΦs hΨ hΨs a e rfl
+  let f : CompletedEnveloping _ hΦ hΦs a →+* CompletedEnveloping Ψ hΨ hΨs a := T
+  let ρ := loopMaurerCartanAction R H (Ψ.compl₁₂ (e : 𝔤 →ₗ[R] L') (e : 𝔤 →ₗ[R] L'))
+  let α := (MulSemiringAction.toRingEquiv (CompletedEnveloping _ hΦ hΦs a ≃ₐ[R]
+    CompletedEnveloping _ hΦ hΦs a) (CompletedEnveloping _ hΦ hΦs a)).comp
+      (ρ.completedEnvelopingAut hΦ hΦs a)
+  let β := (MulSemiringAction.toRingEquiv (CompletedEnveloping Ψ hΨ hΨs a ≃ₐ[R]
+    CompletedEnveloping Ψ hΨ hΨs a) (CompletedEnveloping Ψ hΨ hΨs a)).comp
+      ((ρ.congr e rfl).completedEnvelopingAut hΨ hΨs a)
+  let := α.restrictScalarsMonoidalLeftAction.{v}
+  let := β.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalars.{v} (a := α) (b := β)
+    (ρ.completedEnvelopingCongr_completedEnvelopingAut hΦ hΦs a hΨ hΨs e rfl)
+  have : (ModuleCat.restrictScalars.{v} f).Full := f.full_restrictScalars T.surjective
+  have : Module.Finite (CompletedEnveloping _ hΦ hΦs a)
+      ((ModuleCat.restrictScalars.{v} f).obj M) :=
+    (f.finite_restrictScalars_iff T.surjective M).2 inferInstance
+  exact congruenceInvariant_of_map (ModuleCat.restrictScalars.{v} f)
+    (congruenceInvariant_of_discreteModules_of_finite (discreteModules_restrictScalars
+      (continuous_completedEnvelopingCongr hΦ hΦs hΨ hΨs a e rfl) hM))
+
 /-- For every property of discrete `Û`-modules which is stable under twisting by loops, for instance
 discreteness itself, the category of its finitely generated modules is objectwise congruence
 invariant. -/
@@ -324,11 +368,9 @@ theorem isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules
         ((ModuleCat.isFG.{v} Û).inverseImage P.ι).FullSubcategory := by
   let := (βL).restrictScalarsMonoidalLeftAction.{v}
   intro _
-  rw [isObjectwiseCongruenceInvariant_fullSubcategory_iff]
-  intro M hM
-  have : Module.Finite Û M.obj := hM
-  exact (congruenceInvariant_fullSubcategory_iff _ _ _).2
-    (congruenceInvariant_of_discreteModules_of_finite (hP _ M.property))
+  refine (isObjectwiseCongruenceInvariant_fullSubcategory_inverseImage_iff _ _ _).2 fun M hM ↦ ?_
+  have : Module.Finite Û M := hM.2
+  exact congruenceInvariant_of_discreteModules_of_finite (hP _ hM.1)
 
 /-- **Congruence invariance at a central character.** Let `χ` be a character of the centre of `Û`
 preserved by the loops. The category of finitely generated discrete `Û`-modules on which the centre
