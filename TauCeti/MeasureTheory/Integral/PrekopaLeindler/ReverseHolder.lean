@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Borell
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 
 /-!
 # Reverse Hölder inequalities for seminorms
@@ -29,8 +30,10 @@ absolute value of a linear functional `ℓ`; at `p = 2` it gives the moment grow
 The proof integrates the exponential tail of `N` at a rate proportional to `p`
 (`Seminorm.measure_setOf_mul_eLpNorm_lt_le_exp_mul`, from Borell's lemma): by the layer-cake
 formula (`Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le`) it gives an exponential
-moment `∫ exp (λ N) dμ ≤ e^{1 + p/2}` at `λ = p / (4 e² ‖N‖_{L^p(μ)})`, and the pointwise bound
-`u ^ q ≤ (q / λ) ^ q exp (λ u)` turns it into the bound on the `q`-th moment.
+moment `∫ exp (λ N) dμ ≤ e^{1 + p/2}` at `λ = p / (4 e² ‖N‖_{L^p(μ)})`, and the bound
+`∫ N ^ q dμ ≤ (q / λ) ^ q ∫ exp (λ N) dμ`
+(`TauCeti.lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp`) turns it into the bound on
+the `q`-th moment.
 
 ## Main results
 
@@ -103,19 +106,6 @@ theorem lintegral_exp_div_eLpNorm_le [IsProbabilityMeasure μ] (N : Seminorm ℝ
   have h2 : 2 ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
   nlinarith
 
-/-- `u ^ q ≤ (q / l) ^ q * exp (l * u)` for `u ≥ 0` and `q, l > 0`, the numerical step behind
-`Seminorm.eLpNorm_le_ofReal_mul_eLpNorm`: it is `y ^ q ≤ exp y ^ q` at `y = l * u / q`. -/
-private theorem rpow_le_div_rpow_mul_exp {u q l : ℝ} (hu : 0 ≤ u) (hq : 0 < q) (hl : 0 < l) :
-    u ^ q ≤ (q / l) ^ q * Real.exp (l * u) := by
-  calc u ^ q = (q / l) ^ q * (l * u / q) ^ q := by
-        rw [← Real.mul_rpow (by positivity) (by positivity)]
-        congr 1
-        field_simp
-    _ ≤ (q / l) ^ q * Real.exp (l * u / q) ^ q := by
-        gcongr
-        linarith [Real.add_one_le_exp (l * u / q)]
-    _ = (q / l) ^ q * Real.exp (l * u) := by rw [← Real.exp_mul, div_mul_cancel₀ _ hq.ne']
-
 /-- **Reverse Hölder inequality for seminorms.** Let `μ` be a probability measure with the
 Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
 measure, and let `N` be a seminorm. For `1 ≤ p ≤ q < ∞`,
@@ -141,21 +131,16 @@ theorem eLpNorm_le_ofReal_mul_eLpNorm [IsProbabilityMeasure μ] (N : Seminorm �
   · rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff hp0).1 hσ0), hσ0]
     simp
   have hσr : 0 < σ.toReal := ENNReal.toReal_pos hσ0 hσ
-  -- Integrate the pointwise bound `u ^ s ≤ (s / l) ^ s * exp (l * u)` against the exponential
-  -- moment of `N` at the rate `l`.
+  -- Bound the `s`-th moment of `N` by `(s / l) ^ s` times its exponential moment at the rate `l`.
   set l := r / (4 * Real.exp 2 * σ.toReal)
   have hl : 0 < l := by positivity
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq (aestronglyMeasurable_of_eLpNorm_ne_top hσ),
     one_div, ENNReal.rpow_inv_le_iff hs]
+  have hN (x : E) : ‖N x‖ = N x := Real.norm_of_nonneg (apply_nonneg N x)
   calc ∫⁻ x, ‖N x‖ₑ ^ s ∂μ
-      ≤ ∫⁻ x, ENNReal.ofReal ((s / l) ^ s) * ENNReal.ofReal (Real.exp (l * N x)) ∂μ := by
-        refine lintegral_mono fun x ↦ ?_
-        rw [Real.eNorm_eq_ofReal (apply_nonneg N x),
-          ENNReal.ofReal_rpow_of_nonneg (apply_nonneg N x) hs.le,
-          ← ENNReal.ofReal_mul (by positivity)]
-        exact ENNReal.ofReal_le_ofReal (rpow_le_div_rpow_mul_exp (apply_nonneg N x) hs hl)
-    _ = ENNReal.ofReal ((s / l) ^ s) * ∫⁻ x, ENNReal.ofReal (Real.exp (l * N x)) ∂μ :=
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      ≤ ENNReal.ofReal ((s / l) ^ s) * ∫⁻ x, ENNReal.ofReal (Real.exp (l * N x)) ∂μ := by
+        simpa only [hN] using
+          TauCeti.lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp (μ := μ) (⇑N) hs.le hl
     _ ≤ ENNReal.ofReal ((s / l) ^ s) * ENNReal.ofReal (Real.exp (1 + r / 2)) := by
         gcongr
         exact N.lintegral_exp_div_eLpNorm_le hμ hp hp'
