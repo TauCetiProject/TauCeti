@@ -222,10 +222,12 @@ instance `F` can forget a topology on the sections. -/
 noncomputable def isColimitCoforkMapPresheaf :
     IsColimit (Cofork.ofπ (f := F.mapPresheaf.map f) (g := F.mapPresheaf.map g)
       (F.mapPresheaf.map q) (by rw [← Functor.map_comp, w, Functor.map_comp])) :=
+  -- `F.mapPresheaf` does not change the maps on points, by definition (`mapPresheaf_map_f`)
   isColimitCoforkOfIsLimitSectionsFork (isColimitCoforkMapOfIsColimit (forget C) w hq) fun U ↦ by
     refine IsLimit.equivOfNatIsoOfIso (parallelPair.eqOfHomEq
       (F.mapPresheaf_map_appLE f _).symm (F.mapPresheaf_map_appLE g _).symm) _ _ ?_
       (isLimitForkMapOfIsLimit F _ (isLimitSectionsForkOfIsColimitCofork hq U))
+    -- on sections `F.mapPresheaf.map q` is by definition `F.map` of `q` (`mapPresheaf_map_c`)
     exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 end Coequalizer

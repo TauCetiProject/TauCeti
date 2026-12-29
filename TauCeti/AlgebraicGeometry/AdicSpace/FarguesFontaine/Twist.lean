@@ -272,10 +272,12 @@ theorem bijective_twistRestrict (n : ℤ)
       (quotientRingSheafedSpaceHom P hI h).hom.base '' V) :
     Function.Bijective (twistRestrict P hI h n hVU) :=
   bijective_eigensheafRestrict (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
-    (isColimitQuotientRingSheafedSpaceCofork P hI h)
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
+      (isColimitQuotientRingSheafedSpaceCofork P hI h))
     -- on points, `spaYFrobeniusRingSheafedSpaceIso` is `spaYFrobenius` by definition
     ((spaYFrobenius_base P hI).symm ▸
       (frobeniusHomeomorph hI).isWanderingOpen_iff_forall_disjoint_preimage_zpow.mpr
-        ⟨V.isOpen, hV⟩) hVU hU ((Units.isUnit _).map (CommRingCat.Hom.hom _))
+        ⟨V.isOpen, hV⟩) hVU hU
+    (((Units.isUnit _).map (CommRingCat.Hom.hom _)).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

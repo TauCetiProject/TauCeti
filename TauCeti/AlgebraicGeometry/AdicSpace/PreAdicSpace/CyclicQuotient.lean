@@ -250,6 +250,9 @@ forgetting the topology on sections it is still the coequalizer of the identity 
 automorphism in presheafed spaces of rings. -/
 def isColimitToCyclicQuotientRingSheafedSpaceHomCofork :
     IsColimit (Cofork.ofπ _ (comp_toCyclicQuotientRingSheafedSpaceHom_hom hq hX hφ)) :=
+  -- on morphisms `forgetToRingSheafedSpace` is by definition the functor `mapPresheaf` that forgets
+  -- the topology on sections, and this functor sends `𝟙 X` to `𝟙 _` by definition, as the forgetful
+  -- functor on rings does
   (PresheafedSpace.isColimitCoforkMapPresheaf hq (TopCommRingCat.isCompleteSeparated.ι ⋙
     forget₂ TopCommRingCat CommRingCat)).ofIsoColimit (Cofork.ext (Iso.refl _)
       ((Category.comp_id _).trans

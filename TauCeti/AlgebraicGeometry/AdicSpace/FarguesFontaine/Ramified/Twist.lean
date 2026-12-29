@@ -300,10 +300,11 @@ theorem bijective_ramifiedTwistRestrict (n : ℤ)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base '' V) :
     Function.Bijective (ramifiedTwistRestrict P hI hπ hR h n hVU) :=
   bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
-    (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
+      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
     -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
     -- definition
     ((ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR).symm ▸ hV) hVU hU
-    ((Units.isUnit _).map (CommRingCat.Hom.hom _))
+    (((Units.isUnit _).map (CommRingCat.Hom.hom _)).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

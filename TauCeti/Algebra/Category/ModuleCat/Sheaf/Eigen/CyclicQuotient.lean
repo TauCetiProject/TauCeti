@@ -32,8 +32,9 @@ If moreover every point of `X` lies in a wandering open, there are local eigenun
 of a wandering open `V` there is an invertible function `u` with `φ u = c * u`, equal to `c⁻ᵏ` on
 `φ⁻ᵏ V`. So under this hypothesis the eigensheaf is invertible, the descent to `Z` of the free
 module of rank one on `X` with the semilinear automorphism `c⁻¹ φ`, and over the image of `V` its
-sections are the functions on `V`, by restriction. For the local eigenunits alone it suffices that
-`φ` is a homeomorphism on points, that `q ∘ φ = q` and that `q` is the quotient on points.
+sections are the functions on `V`, by restriction. For the statement on restriction and for the
+local eigenunits, `q` with `q ∘ φ = q` need only be the quotient on points, and for the local
+eigenunits `φ` need only be a homeomorphism on points.
 
 As in `TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is
 a hypothesis, so the results apply to every construction of the quotient.
@@ -209,28 +210,40 @@ theorem map_eigensheafRestrict {U' : Opens Z} {V' : Opens X}
   exact ((eigensheafRestrict_apply hVU' _).trans <|
     congrArg (pushforwardSheafRestrict q hVU') (eigensheaf.coe_map.{v} _ s)).symm
 
-/-- **Eigensheaves are trivial on wandering opens**: if `q` is the quotient by the automorphism `φ`
-and `U = q(V)` is the image of a wandering open `V` of `X`, restriction from the eigensections over
-`U` to the functions on `V` is bijective, for every eigenvalue `c` that is invertible on `U`. -/
-theorem bijective_eigensheafRestrict [IsIso φ] (hq : IsColimit (Cofork.ofπ q.hom w))
+/-- **Eigensheaves are trivial on wandering opens**, where `φ` is an automorphism and `q` need only
+be the quotient by `φ` on points. If `U = q(V)` is the image of a wandering open `V` of `X`,
+restriction from the eigensections over `U` to the functions on `V` is bijective, for every
+eigenvalue `c` whose pullback to `q⁻¹ U` is invertible. -/
+theorem bijective_eigensheafRestrict [IsIso φ]
+    (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
+      (congrArg PresheafedSpace.Hom.base w)))
     (hV : IsWanderingOpen φ.hom.base V)
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (hU : (U : Set Z) ⊆ q.hom.base '' V)
-    (hc : IsUnit (Z.sheaf.obj.map (isTerminalTop.from U).op c)) :
+    (hc : IsUnit ((pushforwardSheafι q).hom.app (op U)
+      (Z.sheaf.obj.map (isTerminalTop.from U).op c))) :
     Function.Bijective (eigensheafRestrict w c hVU) := by
-  -- the eigensections over `U` are the multiples of `u`, and `u` restricts to `1`
-  obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w
-    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) hV hVU hU
-    (hc.map ((pushforwardSheafι q).hom.app _).hom)
-  refine (Function.Bijective.of_comp_iff _ (bijective_smul_eigensheaf_mk.{v}
-    (hφ := pushforwardSheafι_comp_pushforwardSheafEnd w)
-    (isFixedSubsheaf_pushforwardSheafι hq) hu hφ)).mp ?_
-  have hcomp : ⇑(eigensheafRestrict w c hVU) ∘ (fun r ↦ r • eigensheaf.mk.{v} u hφ) =
-      q.hom.appLE U V hVU := funext fun r ↦ by
-    rw [Function.comp_apply, map_smulₛₗ, eigensheafRestrict_apply, eigensheaf.coe_mk.{v}, hu1,
-      smul_eq_mul, mul_one]
-  refine (congrArg Function.Bijective hcomp).mpr ?_
-  have := PresheafedSpace.isIso_appLE_of_isWanderingOpen hq X.IsSheaf (e := homeo φ) rfl hV hVU hU
-  exact ConcreteCategory.bijective_of_isIso (q.hom.appLE U V hVU)
+  -- the eigensections over `U` are the products of `u` with the invariant functions on `q⁻¹ U`, and
+  -- `u` restricts to `1`
+  obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w hq hV hVU hU hc
+  have hinv (r : X.presheaf.obj (op V)) :
+      ∃! s : (pushforwardSheaf q).obj.obj (op U),
+        IsEigensection (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop 1 s ∧
+          pushforwardSheafRestrict q hVU s = r := by
+    simp only [isEigensection_one_iff, pushforwardSheafEnd_hom_app, pushforwardSheafRestrict_apply]
+    exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen X.IsSheaf
+      (e := homeo φ) rfl hV (TopCat.preimage_eq_iUnion_preimage_zpow hq rfl hVU hU) hVU _ r
+  have hmul (s) : pushforwardSheafRestrict q hVU (u * s) = pushforwardSheafRestrict q hVU s := by
+    rw [map_mul, hu1, one_mul]
+  refine ⟨fun s s' h ↦ eigensheaf.ext.{v} ?_, fun r ↦ ?_⟩
+  · obtain ⟨t, ht, hs⟩ := hφ.exists_mul_eq (b := 1) hu
+      (by rw [mul_one]; exact eigensheaf.isEigensection_coe.{v} s)
+    obtain ⟨t', ht', hs'⟩ := hφ.exists_mul_eq (b := 1) hu
+      (by rw [mul_one]; exact eigensheaf.isEigensection_coe.{v} s')
+    rw [eigensheafRestrict_apply, eigensheafRestrict_apply, ← hs, ← hs', hmul, hmul] at h
+    rw [← hs, ← hs', (hinv _).unique ⟨ht, h⟩ ⟨ht', rfl⟩]
+  · obtain ⟨t, ⟨ht, rfl⟩, -⟩ := hinv r
+    refine ⟨eigensheaf.mk.{v} (u * t) (by simpa only [mul_one] using hφ.mul ht), ?_⟩
+    rw [eigensheafRestrict_apply, eigensheaf.coe_mk.{v}, hmul]
 
 end SheafOfModules
 

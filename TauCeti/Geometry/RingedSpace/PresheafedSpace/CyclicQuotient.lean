@@ -35,6 +35,7 @@ integer powers of `φ`, and `q` is an open quotient map.
   `q⁻¹ (q V)` if there is a quotient. Then every `φ`-invariant invertible function `a` on `W`, for
   instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function `u` on
   `W` with `φ u = a * u`. This needs no quotient, and `φ` need only be a homeomorphism on points.
+  If `φ` is an automorphism, every function on `V` extends uniquely to a `φ`-invariant one on `W`.
 
 The homeomorphism underlying `φ` is an argument `e : X ≃ₜ X` with `⇑φ.base = e`, so that the integer
 powers can be taken in the form in which they are known in an application.
@@ -52,6 +53,8 @@ powers can be taken in the form in which they are known in an application.
   opens are charts of the quotient.
 * `AlgebraicGeometry.PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen`: eigenunits over
   the union of the translates of a wandering open.
+* `AlgebraicGeometry.PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen`: functions
+  on a wandering open extend uniquely to invariant functions on the union of its translates.
 
 ## References
 
@@ -351,5 +354,39 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 
 end Eigenunits
+
+/-! ### Invariant functions on the translates of a wandering open -/
+
+/-- **Invariant functions on the translates of a wandering open.** Let `φ` be an automorphism of a
+ringed space `X`, let `V` be a wandering open and let `W` be the union of its translates by the
+integer powers of `φ`. Then every function on `V` extends uniquely to a function `s` on `W` with
+`φ s = s`. -/
+theorem existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
+    {X : PresheafedSpace.{v, v + 1, v} CommRingCat.{v}} {φ : X ⟶ X} [IsIso φ] {e : X ≃ₜ X}
+    {V W : Opens X} (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) (hV : IsWanderingOpen e V)
+    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
+    (hφW : W ≤ (Opens.map φ.base).obj W) (r : X.presheaf.obj (op V)) :
+    ∃! s, φ.appLE W W hφW s = s ∧ X.presheaf.map (homOfLE hVW).op s = r := by
+  -- the invariant functions on `W` are the functions on the image `U` of `V` in the quotient by `φ`
+  let q := coequalizer.π (𝟙 X) φ
+  have w : 𝟙 X ≫ q = φ ≫ q := coequalizer.condition _ _
+  have hq : IsColimit (Cofork.ofπ q w) := coequalizerIsCoequalizer _ _
+  have hb := isColimitCoforkMapOfIsColimit (forget _) w hq
+  let U : Opens ↥(coequalizer (𝟙 X) φ) := ⟨q.base '' V,
+    (TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he).isOpenMap _ V.isOpen⟩
+  have hVU : V ≤ (Opens.map q.base).obj U := fun x hx ↦ ⟨x, hx, rfl⟩
+  obtain rfl : (Opens.map q.base).obj U = W :=
+    Opens.ext ((TopCat.preimage_eq_iUnion_preimage_zpow hb he hVU subset_rfl).trans hW.symm)
+  have := isIso_appLE_of_isWanderingOpen hq hX he hV hVU subset_rfl
+  have hbij := ConcreteCategory.bijective_of_isIso (q.appLE U V hVU)
+  have hres (t) : X.presheaf.map (homOfLE hVW).op (q.c.app (op U) t) = q.appLE U V hVU t :=
+    congr($(Hom.appLE_def q U V hVU) t).symm
+  obtain ⟨t, ht⟩ := hbij.surjective r
+  refine ⟨q.c.app (op U) t, ⟨congr($(c_app_comp_appLE_of_comp_eq w U) t), (hres t).trans ht⟩, ?_⟩
+  rintro s ⟨hs, hsr⟩
+  -- the forgetful functor to types sends a ring homomorphism to its underlying function
+  obtain ⟨t', rfl⟩ := (Types.unique_of_type_equalizer _ _ (isLimitForkMapOfIsLimit
+    (CategoryTheory.forget CommRingCat.{v}) _ (isLimitInvariantSectionsFork hq U)) s hs.symm).exists
+  exact congrArg _ (hbij.injective (((hres t').symm.trans hsr).trans ht.symm))
 
 end AlgebraicGeometry.PresheafedSpace
