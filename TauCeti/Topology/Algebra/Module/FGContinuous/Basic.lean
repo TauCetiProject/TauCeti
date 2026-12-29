@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Algebra.Algebra.Bilinear
@@ -64,6 +65,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
 
 * `TauCeti.FGContinuous.of_continuous`: a linear map applied to a continuous function into a
   finitely generated module with its module topology is FG-continuous.
+* `TauCeti.FGContinuous.of_isScalarTower`: an FG-continuous function over `R` is FG-continuous over
+  every topological `R`-algebra `A` that acts on the module.
 * `Topology.IsQuotientMap.fgContinuous_iff`, `TauCeti.fgContinuous_sigma_iff`,
   `TauCeti.FGContinuous.of_forall_comp`: FG-continuity can be tested along quotient maps, on finite
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
@@ -296,6 +299,23 @@ theorem of_isLocallyConstant [CompactSpace S] (hf : IsLocallyConstant f) :
     FGContinuous R f :=
   hf.fgContinuous_apply (F := fun m _ ↦ m) .const
 
+/-- **Extension of the ring of scalars.** Let `M` be a module over a topological ring `A` on which
+`R` acts continuously, compatibly with the actions on `M`. A function to `M` that is FG-continuous
+over `R` is FG-continuous over `A`. -/
+theorem of_isScalarTower {A : Type*} [Semiring A] [TopologicalSpace A] [Module R A]
+    [ContinuousSMul R A] [Module A M] [IsScalarTower R A M] (hf : FGContinuous R f) :
+    FGContinuous A f := by
+  obtain ⟨_, h, ⟨t, rfl⟩, hf⟩ := hf
+  let _ : TopologicalSpace (Submodule.span R (t : Set M)) := moduleTopology R _
+  let _ : TopologicalSpace (Submodule.span A (t : Set M)) := moduleTopology A _
+  have := ModuleTopology.continuousAdd A (Submodule.span A (t : Set M))
+  have := ModuleTopology.continuousSMul A (Submodule.span A (t : Set M))
+  have : ContinuousSMul R (Submodule.span A (t : Set M)) := IsScalarTower.continuousSMul A
+  let φ : Submodule.span R (t : Set M) →ₗ[R] Submodule.span A (t : Set M) :=
+    Submodule.inclusion (Submodule.span_le_restrictScalars R A (t : Set M))
+  exact ⟨_, fun s ↦ (φ ⟨f s, h s⟩).property, ⟨t, rfl⟩,
+    (IsModuleTopology.continuous_of_linearMap φ).comp hf⟩
+
 /-- An FG-continuous function to a topological module is continuous. -/
 protected theorem continuous [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M]
     (hf : FGContinuous R f) : Continuous f := by
@@ -445,6 +465,13 @@ theorem prod {A ι : Type*} [CommRing A] [Algebra R A] {t : Finset ι} {f : ι �
     (hf : ∀ i ∈ t, FGContinuous R (f i)) : FGContinuous R fun s ↦ ∏ i ∈ t, f i s := by
   simpa only [Finset.prod_fn] using
     Finset.prod_induction f (FGContinuous R) (fun _ _ ↦ .mul) (.const 1) hf
+
+/-- The values of a polynomial at an FG-continuous function to an algebra are FG-continuous. -/
+@[fun_prop]
+theorem polynomial_eval {A : Type*} [Ring A] [Algebra R A] {f : S → A} (hf : FGContinuous R f)
+    (p : Polynomial A) : FGContinuous R fun s ↦ p.eval (f s) := by
+  simp only [Polynomial.eval_eq_sum_range]
+  fun_prop
 
 end CommRing
 

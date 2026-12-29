@@ -46,7 +46,7 @@ for all data that are vacua above `A`, that is, with `P^A f = f` for the vacuum 
   exactly when its descents vanish for the data `v_P ⊗ (Ψ·vac)`, with `v_P` the Fock vector of a
   polynomial `P` and `Ψ` a Schwartz–Bruhat function above `A`. For a definite space `T` every
   automorphic function has rapid decay
-  (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_definite`).
+  (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_forall_eq`).
 
 ## Attribution
 
