@@ -243,7 +243,7 @@ private theorem exploresAfter_iff {y : LabelledTree n} {z : Fin (h + 1) → Σ m
         getElem_ancestralWalk, hh]
     · refine List.ext_getElem? fun s ↦ ?_
       rcases lt_or_ge s (∑ j, (2 * (z j).1 + 1)) with hs | hs
-      · obtain ⟨j, t, ht', rfl⟩ :=
+      · obtain ⟨j, t, _, ht', rfl⟩ :=
           exists_eq_sum_Ioi_add (fun j ↦ 2 * (z j).1 + 1) (Nat.zero_le s) hs
         have ht := Nat.lt_succ_iff.mp ht'
         rw [hstate j ht, hvisit (by omega), ← add_assoc, hy.visit_eq j t ht]
@@ -300,7 +300,7 @@ theorem forall_visit_iff (hy : y.ExploresAfter k z) (P : ℤ → Prop) :
       rw [sum_insert (by simp)] at this
       omega)
     rwa [hy.visit_eq j t ht] at this
-  · obtain ⟨j, t, ht', hj⟩ :=
+  · obtain ⟨j, t, _, ht', hj⟩ :=
       exists_eq_sum_Ioi_add (fun j ↦ 2 * (z j).1 + 1) (Nat.zero_le (s - k)) (by omega)
     have ht := Nat.lt_succ_iff.mp ht'
     obtain rfl : s = k + ∑ l ∈ Ioi j, (2 * (z l).1 + 1) + t := by omega

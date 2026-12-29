@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 `TauCeti.exists_eq_sum_Ioi_add` is the descending-order counterpart of
 `TauCeti.exists_sum_Iio_le_and_lt_sum_Iic`. It writes a nonnegative level below the total sum as a
-descending partial sum plus an offset smaller than the next summand.
+descending partial sum at most that level plus an offset smaller than the next summand.
 -/
 
 public section
@@ -24,11 +24,12 @@ namespace TauCeti
 open Finset
 
 /-- A nonnegative level strictly below the total sum is the sum over a strict upper interval
-plus an offset smaller than the summand at the endpoint. -/
+plus an offset smaller than the summand at the endpoint. The strict upper-interval sum is at most
+the level. -/
 theorem exists_eq_sum_Ioi_add {ι M : Type*} [LinearOrder ι] [Fintype ι]
     [LocallyFiniteOrderTop ι] [AddCommMonoid M] [LinearOrder M] [ExistsAddOfLE M]
     [AddLeftReflectLT M] (w : ι → M) {s : M} (hs₀ : 0 ≤ s) (hs : s < ∑ i, w i) :
-    ∃ j t, t < w j ∧ s = (∑ i ∈ Ioi j, w i) + t := by
+    ∃ j t, (∑ i ∈ Ioi j, w i) ≤ s ∧ t < w j ∧ s = (∑ i ∈ Ioi j, w i) + t := by
   have htotal : (∑ i : ιᵒᵈ, w (OrderDual.ofDual i)) = ∑ i, w i :=
     Fintype.sum_equiv OrderDual.ofDual _ _ fun _ ↦ rfl
   obtain ⟨j, hle, hlt⟩ :=
@@ -38,6 +39,6 @@ theorem exists_eq_sum_Ioi_add {ι M : Type*} [LinearOrder ι] [Fintype ι]
     Equiv.toEmbedding_apply, OrderDual.ofDual_toDual] at hle hlt
   rw [← sum_Ioi_add_eq_sum_Ici] at hlt
   obtain ⟨t, rfl⟩ := exists_add_of_le hle
-  exact ⟨OrderDual.ofDual j, t, lt_of_add_lt_add_left hlt, rfl⟩
+  exact ⟨OrderDual.ofDual j, t, hle, lt_of_add_lt_add_left hlt, rfl⟩
 
 end TauCeti
