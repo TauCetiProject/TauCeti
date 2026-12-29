@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.BlockSucc
+import TauCeti.Algebra.Group.Fin.Tuple
 import TauCeti.Analysis.Matrix.Ultra.Intertwining
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.PadicComponents
 import TauCeti.RepresentationTheory.Coinduced.Precomp
@@ -29,11 +30,11 @@ When `br` has integer entries:
   corresponding bound on the conjugated squared Gram norms of `c • branchingRestriction ψ`
   (`TauCeti.CMType.re_star_dotProduct_prodGramMatrix_smul_branchingRestriction_le`);
 * at every prime `p` and embedding `j : ℂ →+* F` into a normed field over `ℚ_[p]`, intertwining
-  with a shift `d` by a scalar `a : F` yields a bound at every finite adelic point `g` on the Weyl
-  gauge of `(c • branchingRestriction ψ) g` relative to the Weyl gauge at `blockSuccHom E n g * d`
-  of `ψ (blockSuccHom E n g)`
-  (`TauCeti.CMType.weylGauge_smul_branchingRestriction_le_of_mul_eq_smul`), so forms integral at
-  `d` restrict to forms integral at `1`
+  with a shift `d` by a scalar `a : F` yields, for any `c : ℂ` with `‖j c‖ ≤ ‖a‖`, a bound at
+  every finite adelic point `g` on the Weyl gauge of `(c • branchingRestriction ψ) g` relative to
+  the Weyl gauge at `blockSuccHom E n g * d` of `ψ (blockSuccHom E n g)`
+  (`TauCeti.CMType.weylGauge_smul_branchingRestriction_le_of_mul_eq_smul`), so
+  `c • branchingRestriction` carries forms integral at `d` to forms integral at `1`
   (`TauCeti.CMType.smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul`). Specializing
   to a diagonal shift `d` or to `d = 1` gives the diagonal-shift and base-point-`1` corollaries.
 
@@ -114,13 +115,14 @@ def branchingRestriction
   let f : Representation.IntertwiningMap (((X₁).coefficientRep ρ₁).comp α)
       ((X₀).coefficientRep ρ₀) :=
     { toLinearMap :=
-        (WeylCoord.toCoords (fun _ ↦ n) κ₀).symm.toLinearMap.comp
-          (br.mulVecLin.comp (WeylCoord.toCoords (fun _ ↦ n + 1) ν).toLinearMap)
+        (WeylCoord.toCoords (fun _ ↦ n + 1) ν).symm.arrowCongr
+          (WeylCoord.toCoords (fun _ ↦ n) κ₀).symm (Matrix.toLin' br)
       isIntertwining' γ := LinearMap.ext fun x ↦ WeylCoord.ext <| by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WeylCoord.toCoords_apply,
-          WeylCoord.toCoords_symm_apply, Matrix.mulVecLin_apply, MonoidHom.comp_apply]
-        rw [Φ.coords_coefficientRep_schurWeightRep_standard ν e (α γ),
-          Φ.coords_coefficientRep_schurWeightRep_standard κ₀ e γ, mulVec_mulVec]
+        simp only [LinearMap.comp_apply, MonoidHom.comp_apply]
+        rw [WeylCoord.coords_arrowCongr_toLin',
+          Φ.coords_coefficientRep_schurWeightRep_standard ν e (α γ),
+          Φ.coords_coefficientRep_schurWeightRep_standard κ₀ e γ,
+          WeylCoord.coords_arrowCongr_toLin', mulVec_mulVec]
         have hmap : (fun τ ↦ GeneralLinearGroup.map (ComplexEmbedding.conjugate (Φ.embedding τ))
               (α γ : GL (Fin (n + 1)) E)) =
             fun τ ↦ glBlockSucc ℂ n (GeneralLinearGroup.map
@@ -333,8 +335,8 @@ theorem weylGauge_smul_branchingRestriction_le_of_mul_eq_smul
     (hbrF (padicComponents p σp g⁻¹)) hc
 
 /-- **Integrality preservation under an arbitrary shift.** Under the hypotheses of
-`weylGauge_smul_branchingRestriction_le_of_mul_eq_smul`, a form integral at `d` restricts to a
-form integral at `1`. -/
+`weylGauge_smul_branchingRestriction_le_of_mul_eq_smul`, if `ψ` is integral at `d`, then
+`c • branchingRestriction ψ` is integral at `1`. -/
 theorem smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul [IsUltrametricDist F]
     {br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℤ}
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
@@ -395,14 +397,11 @@ theorem weylGauge_smul_branchingRestriction_le_of_diag
   refine weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j (fun g' ↦ ?_) hc ψ g
   convert hbrF g' (fun τ ↦ (s τ)⁻¹) using 4
   funext τ
-  rw [hd τ, ← map_inv GeneralLinearGroup.diagonal]
-  congr 2
-  ext i
-  induction i using Fin.lastCases <;> simp
+  rw [hd τ, ← map_inv GeneralLinearGroup.diagonal, Fin.inv_snoc, inv_one]
 
 /-- **Integrality preservation under diagonal shift.** Under the hypotheses of
-`weylGauge_smul_branchingRestriction_le_of_diag`, a form integral at `d` restricts to a form
-integral at `1`. -/
+`weylGauge_smul_branchingRestriction_le_of_diag`, if `ψ` is integral at `d`, then
+`c • branchingRestriction ψ` is integral at `1`. -/
 theorem smul_branchingRestriction_mem_integralFormsAt_one_of_diag [IsUltrametricDist F]
     {br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℤ}
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
@@ -426,14 +425,11 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_diag [IsUltrametric
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j d) :
     c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
       Φ.integralFormsAt κ₀ e p j 1 := by
-  refine smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j
-    (fun g' ↦ ?_) hc hψ
-  convert hbrF g' (fun τ ↦ (s τ)⁻¹) using 4
-  funext τ
-  rw [hd τ, ← map_inv GeneralLinearGroup.diagonal]
-  congr 2
-  ext i
-  induction i using Fin.lastCases <;> simp
+  rw [mem_integralFormsAt] at hψ ⊢
+  intro g
+  rw [mul_one]
+  exact (weylGauge_smul_branchingRestriction_le_of_diag p j hbrF hd hc ψ g).trans
+    (hψ (blockSuccHom E n g))
 
 /-- **`p`-adic gauge bound at base point `1`.** If `br` is an integer branching matrix intertwining
 `glBlockSucc` over `F` and `‖j c‖ ≤ 1`, then the Weyl gauge at `g` of the value of
@@ -484,10 +480,12 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one [IsUltrametricDist F]
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j 1) :
     c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 :=
-  smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j (d := 1) (a := (1 : F))
-    (fun g' ↦ by simpa only [map_one, Pi.one_apply, inv_one, one_mul, one_smul] using hbrF g')
-    (by simpa only [norm_one] using hc) hψ
+      Φ.integralFormsAt κ₀ e p j 1 := by
+  rw [mem_integralFormsAt] at hψ ⊢
+  intro g
+  rw [mul_one]
+  exact (weylGauge_smul_branchingRestriction_le p j hbrF hc ψ g).trans
+    (by simpa only [mul_one] using hψ (blockSuccHom E n g))
 
 end PadicGauge
 
