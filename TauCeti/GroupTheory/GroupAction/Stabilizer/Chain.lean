@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Stabilizer chains
@@ -45,6 +46,9 @@ membership in it to computations of orbits of explicit permutations.
   subgroup is determined by its values at the base points.
 * `Subgroup.prod_ncard_orbit_mul_card_stabilizerChain`: the stabilizer-chain order formula.
 * `Subgroup.prod_ncard_orbit_stabilizerChain_eq_card`: the order formula along a base.
+* `Subgroup.ncard_orbit_stabilizerChain_eq_of_natCard_le`,
+  `Subgroup.stabilizerChain_eq_bot_of_natCard_le`: lower bounds for the basic orbits whose product
+  bounds the order are their lengths, and the points form a base.
 * `Subgroup.mem_iff_inv_mul_mem_stabilizerChain`: any sift decides membership.
 * `Subgroup.mem_iff_exists_inv_mul_mem_stabilizerChain`: the membership criterion.
 * `Subgroup.mem_iff_exists_prod_eq`: the membership criterion along a base.
@@ -160,6 +164,40 @@ orbits. -/
 theorem prod_ncard_orbit_stabilizerChain_eq_card {k : ℕ} (hk : H.stabilizerChain b k = ⊥) :
     ∏ i ∈ Finset.range k, (orbit (H.stabilizerChain b i) (b i)).ncard = Nat.card H := by
   simpa [hk] using H.prod_ncard_orbit_mul_card_stabilizerChain b k
+
+private theorem ncard_orbit_stabilizerChain_eq_and_eq_bot [Finite H] {k : ℕ} {l : ℕ → ℕ}
+    (hl : ∀ i < k, l i ≤ (orbit (H.stabilizerChain b i) (b i)).ncard)
+    (h : Nat.card H ≤ ∏ i ∈ Finset.range k, l i) :
+    (∀ i < k, (orbit (H.stabilizerChain b i) (b i)).ncard = l i) ∧ H.stabilizerChain b k = ⊥ := by
+  have hle := Finset.prod_le_prod fun i hi ↦ hl i (Finset.mem_range.1 hi)
+  have hcard : 1 ≤ Nat.card (H.stabilizerChain b k) := Nat.card_pos
+  have hmul := (H.prod_ncard_orbit_mul_card_stabilizerChain b k).trans_le h
+  have hprod := hle.antisymm ((Nat.le_mul_of_pos_right _ hcard).trans hmul)
+  have hpos : 0 < ∏ i ∈ Finset.range k, l i := Nat.card_pos.trans_le h
+  rw [← hprod] at hmul
+  refine ⟨fun i hi ↦ ?_, card_eq_one.1 <| le_antisymm
+    (Nat.le_of_mul_le_mul_left (hmul.trans_eq (mul_one _).symm) hpos) hcard⟩
+  by_contra hne
+  refine hprod.not_lt (Finset.prod_lt_prod₀ (fun j hj ↦ ?_)
+    (fun j hj ↦ hl j (Finset.mem_range.1 hj)) ⟨i, Finset.mem_range.2 hi, (hl i hi).lt_of_ne' hne⟩)
+  exact Nat.pos_of_ne_zero fun h0 ↦ hpos.ne' (Finset.prod_eq_zero hj h0)
+
+/-- **Lower bounds for the basic orbits are the lengths when their product bounds the order.** If
+the `i`-th basic orbit has at least `l i` points for every `i < k`, and the order of `H` is at most
+the product of these numbers, then the `i`-th basic orbit has `l i` points. The upper bound for the
+order may come from another base. -/
+theorem ncard_orbit_stabilizerChain_eq_of_natCard_le [Finite H] {k : ℕ} {l : ℕ → ℕ}
+    (hl : ∀ i < k, l i ≤ (orbit (H.stabilizerChain b i) (b i)).ncard)
+    (h : Nat.card H ≤ ∏ i ∈ Finset.range k, l i) {i : ℕ} (hi : i < k) :
+    (orbit (H.stabilizerChain b i) (b i)).ncard = l i :=
+  (ncard_orbit_stabilizerChain_eq_and_eq_bot H b hl h).1 i hi
+
+/-- If the `i`-th basic orbit has at least `l i` points for every `i < k`, and the order of `H` is
+at most the product of these numbers, then `b 0, …, b (k - 1)` form a base. -/
+theorem stabilizerChain_eq_bot_of_natCard_le [Finite H] {k : ℕ} {l : ℕ → ℕ}
+    (hl : ∀ i < k, l i ≤ (orbit (H.stabilizerChain b i) (b i)).ncard)
+    (h : Nat.card H ≤ ∏ i ∈ Finset.range k, l i) : H.stabilizerChain b k = ⊥ :=
+  (ncard_orbit_stabilizerChain_eq_and_eq_bot H b hl h).2
 
 /-! ### Membership by sifting -/
 
