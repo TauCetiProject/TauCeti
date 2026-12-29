@@ -62,6 +62,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
   by extension and contraction along a localization at denominators outside the ideal.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
+* `Ideal.quotientEquivGradedPiece_mul_of_isUnit`: if a nonzerodivisor `t` generates `I` and
+  `u` is a unit, replacing `t` by `u * t` scales the degree-`n` input by `(u mod I) ^ n`.
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
 * `Ideal.AssociatedGraded.map_injective_iff`: `gr_I R → gr_J S` is injective exactly when
   `Iⁿ ∩ f⁻¹(Jⁿ⁺¹) ⊆ Iⁿ⁺¹` for every `n`.
@@ -72,6 +74,10 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 
 ## References
 
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Proposition VI.1.10, p. 194, for the graded pieces defining Breuil–Kisin twists.
+* For the analogous change of uniformizer in different quotient coordinates, see
+  `TauCeti.residueFieldEquivMaximalIdealGradedOfUniformizer_change`.
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * H. Matsumura, *Commutative Ring Theory*, §14.
 * The Stacks project, Lemma 00NO.
@@ -622,6 +628,21 @@ theorem quotientEquivGradedPiece_symm_mk (ht : t ∈ R⁰) (hI : I = span {t}) (
     (quotientEquivGradedPiece ht hI n).symm (Submodule.Quotient.mk ⟨t ^ n * b, hb⟩) =
       Ideal.Quotient.mk I b :=
   (LinearEquiv.symm_apply_eq _).2 (quotientEquivGradedPiece_mk ht hI n b).symm
+
+/-- If a nonzerodivisor `t` generates `I` and `u` is a unit, the trivialization for `u * t`
+in degree `n` multiplies the input by the `n`th power of the class of `u` before applying
+the trivialization for `t`. -/
+-- This compares two choices of generator, neither of which is a preferred simp normal form.
+theorem quotientEquivGradedPiece_mul_of_isUnit (ht : t ∈ R⁰) (hI : I = span {t})
+    {u : R} (hu : IsUnit u) (n : ℕ) (q : R ⧸ I) :
+    quotientEquivGradedPiece (mul_mem hu.mem_nonZeroDivisors ht)
+      (hI.trans (span_singleton_mul_left_unit hu t).symm) n q =
+        quotientEquivGradedPiece ht hI n (Ideal.Quotient.mk I u ^ n * q) := by
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [← map_pow, ← map_mul, quotientEquivGradedPiece_mk, quotientEquivGradedPiece_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  dsimp only
+  rw [mul_pow, mul_comm (u ^ n), mul_assoc]
 
 end RegularPrincipal
 
