@@ -55,8 +55,9 @@ Frobenius equations on each side are the daggers of one another, so the class
 * `Bimod.balancedProjector_comp_balancedProjector`, `Bimod.dagger_balancedProjector`: the projector
   is idempotent, and self-adjoint for dagger Frobenius bimodules.
 * `Bimod.actRight_comp_dagger_actRight_eq_balancedProjector`,
-  `Bimod.actLeft_comp_dagger_actLeft_eq_balancedProjector`: for a regular bimodule of `Q` on one
-  side, the projector is `ρ_X†ρ_X`, respectively `λ_Y†λ_Y`.
+  `Bimod.actLeft_comp_dagger_actLeft_eq_balancedProjector`: for a dagger Frobenius bimodule `X`
+  (respectively `Y`) and the regular bimodule of `Q` on the other side, the projector is
+  `ρ_X†ρ_X`, respectively `λ_Y†λ_Y`.
 * `Bimod.whiskerRight_hom_comp_balancedProjector`, `Bimod.whiskerLeft_hom_comp_balancedProjector`:
   the projector is natural in both bimodules.
 * `Bimod.isSplitCoequalizerOfBalancedProjector`: a splitting of the projector is a split
@@ -338,16 +339,18 @@ theorem balancedProjector_eq_dagger_actRight_whiskerRight [DaggerFrobeniusBimod 
   rw [associator_inv_naturality_right_assoc, whisker_exchange]
   monoidal
 
-/-- For the regular bimodule of `Q` on the right, the balanced projector on `X ⊗ Q` is `ρ_X†ρ_X`.
-When `Q` is a Q-system this is the range projection of the isometry `ρ_X†`. -/
+/-- For a dagger Frobenius `P`-`Q`-bimodule `X` and the regular bimodule of `Q` on the right, the
+balanced projector on `X ⊗ Q` is `ρ_X†ρ_X`. When `Q` is a Q-system this is the range
+projection of the isometry `ρ_X†`. -/
 theorem actRight_comp_dagger_actRight_eq_balancedProjector [DaggerMonoidalCategory C]
     [DaggerFrobeniusBimod M] :
     M.actRight ≫ dagger M.actRight = balancedProjector M (regular Q) :=
   (DaggerFrobeniusBimod.actRight_comp_dagger_actRight' M).trans
     (balancedProjector_eq_dagger_actRight_whiskerRight M (regular Q)).symm
 
-/-- For the regular bimodule of `Q` on the left, the balanced projector on `Q ⊗ Y` is `λ_Y†λ_Y`.
-When `Q` is a Q-system this is the range projection of the isometry `λ_Y†`. -/
+/-- For a dagger Frobenius `Q`-`R`-bimodule `Y` and the regular bimodule of `Q` on the left, the
+balanced projector on `Q ⊗ Y` is `λ_Y†λ_Y`. When `Q` is a Q-system this is the range
+projection of the isometry `λ_Y†`. -/
 theorem actLeft_comp_dagger_actLeft_eq_balancedProjector [DaggerMonoidalCategory C]
     [DaggerFrobeniusBimod N] :
     N.actLeft ≫ dagger N.actLeft = balancedProjector (regular Q) N :=

@@ -27,7 +27,8 @@ bimodules between Q-systems.
 * `Bimod.ofSplitting B e r s hsr hrs`: the bimodule structure on a splitting of a bimodule
   endomorphism `e`.
 * `Bimod.ofSplittingπ`, `Bimod.ofSplittingι`: the retraction `r` and the section `s` as morphisms of
-  bimodules.
+  bimodules. They are a split epimorphism and a split monomorphism, so the isomorphisms below are
+  determined by their composites with `Bimod.ofSplittingπ`.
 * `Bimod.ofSplittingIsoOfHom`, `Bimod.ofSplittingIsoOfSection`: the isomorphism from the bimodule on
   a splitting of `e : B ⟶ B` to a bimodule `M`, given a morphism of bimodules `f : B ⟶ M` which
   corresponds to `r` under an isomorphism of underlying objects, or which itself splits `e`.
@@ -158,6 +159,27 @@ theorem ofSplittingι_comp_ofSplittingπ : ofSplittingι hsr hrs ≫ ofSplitting
 @[reassoc (attr := simp)]
 theorem ofSplittingπ_comp_ofSplittingι : ofSplittingπ hsr hrs ≫ ofSplittingι hsr hrs = e :=
   Bimod.hom_ext _ _ hrs
+
+/-- The retraction of a splitting of `e` absorbs `e`. -/
+@[reassoc (attr := simp)]
+theorem comp_ofSplittingπ : e ≫ ofSplittingπ hsr hrs = ofSplittingπ hsr hrs :=
+  Bimod.hom_ext _ _ (hom_comp_of_splitting hsr hrs)
+
+/-- The section of a splitting of `e` is fixed by `e`. -/
+@[reassoc (attr := simp)]
+theorem ofSplittingι_comp : ofSplittingι hsr hrs ≫ e = ofSplittingι hsr hrs :=
+  Bimod.hom_ext _ _ (comp_hom_of_splitting hsr hrs)
+
+/-- The retraction onto the bimodule on a splitting is a split epimorphism of bimodules, with
+section `Bimod.ofSplittingι`. So morphisms out of the bimodule on a splitting are determined by
+their composites with it. -/
+instance : IsSplitEpi (ofSplittingπ hsr hrs) :=
+  IsSplitEpi.mk' ⟨ofSplittingι hsr hrs, ofSplittingι_comp_ofSplittingπ hsr hrs⟩
+
+/-- The section of the bimodule on a splitting is a split monomorphism of bimodules, with
+retraction `Bimod.ofSplittingπ`. -/
+instance : IsSplitMono (ofSplittingι hsr hrs) :=
+  IsSplitMono.mk' ⟨ofSplittingπ hsr hrs, ofSplittingι_comp_ofSplittingπ hsr hrs⟩
 
 section Iso
 

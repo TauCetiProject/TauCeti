@@ -34,10 +34,12 @@ the unitors of the relative tensor product, and they are carried to Mathlib's un
 * `TauCeti.DaggerFrobeniusBimod.outerTensor`: the outer tensor product of dagger Frobenius
   bimodules is a dagger Frobenius bimodule.
 * `Bimod.balancedProjectorHom`: the balanced projector as an endomorphism of the bimodule
-  `X ⊗ Y`.
+  `X ⊗ Y`, idempotent when `Q` is a Q-system
+  (`Bimod.balancedProjectorHom_comp_balancedProjectorHom`).
 * `Bimod.tensorBimodOfBalancedProjector`: the relative tensor product `X ⊗_Q Y` on a splitting of
   the balanced projector, with the retraction `Bimod.toTensorBimodOfBalancedProjector` from `X ⊗ Y`
-  and the section `Bimod.fromTensorBimodOfBalancedProjector` into it.
+  and the section `Bimod.fromTensorBimodOfBalancedProjector` into it, a split epimorphism and a
+  split monomorphism of bimodules.
 * `Bimod.tensorBimodOfBalancedProjectorIso`: two splittings of the balanced projector give
   isomorphic relative tensor products.
 * `Bimod.daggerFrobeniusBimod_tensorBimodOfBalancedProjector`: on a splitting by an isometry, the
@@ -114,6 +116,13 @@ def balancedProjectorHom : M.outerTensor N ⟶ M.outerTensor N where
 @[simp]
 theorem balancedProjectorHom_hom : (balancedProjectorHom M N).hom = balancedProjector M N := (rfl)
 
+/-- The balanced projector over a Q-system is idempotent as an endomorphism of the bimodule
+`X ⊗ Y`. -/
+@[reassoc (attr := simp)]
+theorem balancedProjectorHom_comp_balancedProjectorHom [DaggerMonoidalCategory C] [IsQSystem Q.X] :
+    balancedProjectorHom M N ≫ balancedProjectorHom M N = balancedProjectorHom M N :=
+  Bimod.hom_ext _ _ (balancedProjector_comp_balancedProjector M N)
+
 variable {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
   (hrs : r ≫ s = balancedProjector M N)
 
@@ -165,6 +174,31 @@ theorem toTensorBimodOfBalancedProjector_comp_fromTensorBimodOfBalancedProjector
     toTensorBimodOfBalancedProjector M N r s hsr hrs ≫
       fromTensorBimodOfBalancedProjector M N r s hsr hrs = balancedProjectorHom M N :=
   ofSplittingπ_comp_ofSplittingι _ _
+
+/-- The retraction onto the relative tensor product absorbs the balanced projector. -/
+@[reassoc (attr := simp)]
+theorem balancedProjectorHom_comp_toTensorBimodOfBalancedProjector :
+    balancedProjectorHom M N ≫ toTensorBimodOfBalancedProjector M N r s hsr hrs =
+      toTensorBimodOfBalancedProjector M N r s hsr hrs :=
+  comp_ofSplittingπ _ _
+
+/-- The section of the relative tensor product is fixed by the balanced projector. -/
+@[reassoc (attr := simp)]
+theorem fromTensorBimodOfBalancedProjector_comp_balancedProjectorHom :
+    fromTensorBimodOfBalancedProjector M N r s hsr hrs ≫ balancedProjectorHom M N =
+      fromTensorBimodOfBalancedProjector M N r s hsr hrs :=
+  ofSplittingι_comp _ _
+
+/-- The retraction onto the relative tensor product is a split epimorphism of bimodules. So
+morphisms out of the relative tensor product are determined by their composites with it. -/
+instance : IsSplitEpi (toTensorBimodOfBalancedProjector M N r s hsr hrs) :=
+  IsSplitEpi.mk' ⟨fromTensorBimodOfBalancedProjector M N r s hsr hrs,
+    fromTensorBimodOfBalancedProjector_comp_toTensorBimodOfBalancedProjector M N r s hsr hrs⟩
+
+/-- The section of the relative tensor product is a split monomorphism of bimodules. -/
+instance : IsSplitMono (fromTensorBimodOfBalancedProjector M N r s hsr hrs) :=
+  IsSplitMono.mk' ⟨toTensorBimodOfBalancedProjector M N r s hsr hrs,
+    fromTensorBimodOfBalancedProjector_comp_toTensorBimodOfBalancedProjector M N r s hsr hrs⟩
 
 section Iso
 
@@ -280,9 +314,10 @@ section Right
 variable [DaggerFrobeniusBimod M] (r : M.X ⊗ (regular Q).X ⟶ W) (s : W ⟶ M.X ⊗ (regular Q).X)
   (hsr : s ≫ r = 𝟙 W) (hrs : r ≫ s = balancedProjector M (regular Q))
 
-/-- The right unitor `X ⊗_Q Q ≅ X` of the relative tensor product on a splitting `r ≫ s = p`,
-`s ≫ r = 1` of the balanced projector `p` on `X ⊗ Q`: the right action `ρ_X` of `Q` also splits `p`,
-with section `ρ_X†`, so `s ≫ ρ_X` is an isomorphism with inverse `ρ_X† ≫ r`. -/
+/-- For a dagger Frobenius `P`-`Q`-bimodule `X` with `Q` a Q-system, the right unitor `X ⊗_Q Q ≅ X`
+of the relative tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p`
+on `X ⊗ Q`: the right action `ρ_X` of `Q` also splits `p`, with section `ρ_X†`, so `s ≫ ρ_X` is an
+isomorphism with inverse `ρ_X† ≫ r`. -/
 def rightUnitorOfBalancedProjector :
     tensorBimodOfBalancedProjector M (regular Q) r s hsr hrs ≅ M :=
   ofSplittingIsoOfSection hsr _ M.actRightHom (dagger M.actRight)
@@ -330,9 +365,10 @@ section Left
 variable [DaggerFrobeniusBimod N] (r : (regular Q).X ⊗ N.X ⟶ W) (s : W ⟶ (regular Q).X ⊗ N.X)
   (hsr : s ≫ r = 𝟙 W) (hrs : r ≫ s = balancedProjector (regular Q) N)
 
-/-- The left unitor `Q ⊗_Q Y ≅ Y` of the relative tensor product on a splitting `r ≫ s = p`,
-`s ≫ r = 1` of the balanced projector `p` on `Q ⊗ Y`: the left action `λ_Y` of `Q` also splits `p`,
-with section `λ_Y†`, so `s ≫ λ_Y` is an isomorphism with inverse `λ_Y† ≫ r`. -/
+/-- For a dagger Frobenius `Q`-`R`-bimodule `Y` with `Q` a Q-system, the left unitor `Q ⊗_Q Y ≅ Y`
+of the relative tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p`
+on `Q ⊗ Y`: the left action `λ_Y` of `Q` also splits `p`, with section `λ_Y†`, so `s ≫ λ_Y` is an
+isomorphism with inverse `λ_Y† ≫ r`. -/
 def leftUnitorOfBalancedProjector :
     tensorBimodOfBalancedProjector (regular Q) N r s hsr hrs ≅ N :=
   ofSplittingIsoOfSection hsr _ N.actLeftHom (dagger N.actLeft)
