@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
+
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
+import Mathlib.RingTheory.Valuation.Algebraic
 
 /-!
 # The rational order at a place of a fixed closure
@@ -17,7 +21,9 @@ power `x ^ n`, `n > 0`, has the valuation of an element `y` of `K`, then
 `A.ordRat v x = ord_v(y) / n`, where `ord_v(y) = -log (v y)` is the `v`-adic order of `y`. This is
 well defined, as the valuation of `A` restricted to `K` is equivalent to the `v`-adic valuation.
 On `K` the rational order is the `v`-adic order, and it is invariant under translating `A` and `x`
-by automorphisms of `Ω` fixing `K`.
+by automorphisms of `Ω` fixing `K`. In a tower of number fields `K ⊆ L`, if `A` lies over a
+prime `w` of `L`, its order normalized by `w` is the order normalized by the prime below `w`
+multiplied by the ramification index.
 
 ## Main definitions
 
@@ -34,6 +40,10 @@ by automorphisms of `Ω` fixing `K`.
   the definition, for any `A`.
 * `ValuationSubring.ordRat_pointwise_smul_smul`: `(g • A).ordRat v (g • x) = A.ordRat v x` for
   every `g` acting on `Ω` by ring automorphisms fixing `K`.
+* `ValuationSubring.LiesOver.ordRat_eq_ramificationIdx_mul`: when `A` lies over `w` in an extension,
+  changing the base prime to `w` multiplies the rational order by the ramification index.
+* `ValuationSubring.LiesOver.ordRat_eq_of_ramificationIdx_eq_one`: when `A` lies over `w` and the
+  ramification index is one, the rational orders at `w` and at the prime below agree.
 
 ## Implementation notes
 
@@ -60,7 +70,8 @@ The order and its statements follow `New.ordRat`, `New.IsPlaceOver.ordRat_ofBase
 Apache 2.0, Copyright 2026 Anthropic, PBC). **Adapted, not copied**: there the order is chosen
 on the henselian local field fixed by the decomposition group of `A`, through its uniformisers;
 here it is defined from the valuation of `A` and the `v`-adic valuation directly, so it needs no
-local field theory, and the invariance holds for any `A`.
+local field theory, and the invariance holds for any `A`. The comparison when the ramification
+index is one also appears in `New.IsPlaceOver.ramification_in_tower` in the latter source.
 -/
 
 public section
@@ -199,5 +210,50 @@ theorem ordRat_pointwise_smul_smul {G : Type*} [Group G] [MulSemiringAction G Ω
         A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) := by
     rw [← smul_pow', ← valuation_pointwise_smul_smul_eq_iff A g, smul_algebraMap]
   exact ordRat_eq_ordRat_of_iff key
+
+section Tower
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L] [Algebra L Ω]
+  [IsScalarTower K L Ω] {w : HeightOneSpectrum (𝓞 L)}
+
+/-- In a tower of number fields `K ⊆ L` below `Ω`, suppose `A` lies over a prime `w` of `L`. The
+rational order normalized by `w` is `e(w/v)` times the order normalized by the prime `v` below
+`w`. -/
+theorem LiesOver.ordRat_eq_ramificationIdx_mul (h : A.LiesOver w) (x : Ω) :
+    A.ordRat w x = (w.asIdeal.ramificationIdx (𝓞 K) : ℚ) * A.ordRat (w.under (𝓞 K)) x := by
+  by_cases hx : ∃ n : ℕ, 0 < n ∧ ∃ y : K,
+      A.valuation (x ^ n) = A.valuation (algebraMap K Ω y)
+  · obtain ⟨n, hn, y, hy⟩ := hx
+    have hyL : A.valuation (x ^ n) = A.valuation (algebraMap L Ω (algebraMap K L y)) := by
+      simpa only [← IsScalarTower.algebraMap_apply] using hy
+    rw [h.ordRat_eq hn hyL, (h.under (K := K)).ordRat_eq hn hy]
+    have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := by
+      rw [HeightOneSpectrum.under_asIdeal]
+      infer_instance
+    have hlog := congrArg WithZero.log ((w.under (𝓞 K)).valuation_liesOver L w y)
+    rw [WithZero.log_pow, nsmul_eq_mul] at hlog
+    have hlog' : ((w.valuation L (algebraMap K L y)).log : ℚ) =
+        (w.asIdeal.ramificationIdx (𝓞 K) : ℚ) * ((w.under (𝓞 K)).valuation K y).log := by
+      exact_mod_cast hlog.symm
+    rw [hlog', ← mul_neg, mul_div_assoc]
+  · have hL : ¬ ∃ n : ℕ, 0 < n ∧ ∃ z : L,
+        A.valuation (x ^ n) = A.valuation (algebraMap L Ω z) := by
+      rintro ⟨n, hn, z, hz⟩
+      -- Any power witness over `L` gives one over `K`, since `L` is algebraic over `K`.
+      have hz_alg : IsAlgebraic K (algebraMap L Ω z) :=
+        (Algebra.IsAlgebraic.isAlgebraic (R := K) z).algebraMap
+      obtain ⟨m, y, hm, -, hy⟩ :=
+        A.valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic hz_alg
+      exact hx ⟨n * m, Nat.mul_pos hn hm, y, by rw [pow_mul, map_pow, hz, hy]⟩
+    rw [ordRat_of_not_exists hL, ordRat_of_not_exists hx, mul_zero]
+
+/-- If `A` lies over a prime `w` of ramification index one, the rational orders normalized by `w`
+and by the prime below `w` agree. -/
+theorem LiesOver.ordRat_eq_of_ramificationIdx_eq_one (h : A.LiesOver w)
+    (he : w.asIdeal.ramificationIdx (𝓞 K) = 1) (x : Ω) :
+    A.ordRat w x = A.ordRat (w.under (𝓞 K)) x := by
+  simpa only [he, Nat.cast_one, one_mul] using h.ordRat_eq_ramificationIdx_mul (K := K) x
+
+end Tower
 
 end ValuationSubring
