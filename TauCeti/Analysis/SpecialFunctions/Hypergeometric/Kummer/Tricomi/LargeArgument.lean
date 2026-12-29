@@ -11,13 +11,13 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Algebra.Group.BackwardDiff
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -39,9 +39,10 @@ positive axis. So a solution that is `o(e^x x^{Re (a − b)})` there is a multip
 `U` is the recessive solution at `+∞`.
 
 For `Re a > 0`, `U(a, b, e^w)` is a Laplace integral along a ray `arg t = θ`, `|θ| < π`, and
-Watson's lemma gives the expansion in `|Im w + θ| ≤ π/2 − δ`; three rays cover the strip. The
-contiguous relation DLMF 13.3.10, `U(a − 1, b, z) = z U(a, b + 1, z) − (b − a) U(a, b, z)`,
-carries the expansion to every `a`.
+Watson's lemma gives the expansion in `|Im w + θ| ≤ π/2 − η` for every `η > 0`. With the smaller
+margin `η = min(δ, π)/4`, three rays cover the strip `|Im w| ≤ 3π/2 − δ`. The contiguous relation
+DLMF 13.3.10, `U(a − 1, b, z) = z U(a, b + 1, z) − (b − a) U(a, b, z)`, carries the expansion to
+every `a`.
 
 ## Main results
 
@@ -77,18 +78,6 @@ namespace Complex
 
 /-! ### The expansion -/
 
-/-- The coefficients of the Laplace integral are those of DLMF 13.7.3. -/
-private theorem Gamma_mul_choose_eq {a : ℂ} (ha : 0 < a.re) (b : ℂ) (s : ℕ) :
-    (Gamma a)⁻¹ * (Gamma (a + s) * Ring.choose (b - a - 1) s) =
-      (ascPochhammer ℂ s).eval a * (ascPochhammer ℂ s).eval (a - b + 1) / s ! * (-1) ^ s := by
-  have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
-  have h := TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow (b - a - 1) s
-  have h1 : ((-1 : ℂ) ^ s) * (-1) ^ s = 1 := by rw [← mul_pow]; norm_num
-  rw [show -(b - a - 1) = a - b + 1 by ring] at h
-  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul (ne_neg_natCast_of_re_pos ha), ← h]
-  field_simp [Gamma_ne_zero_of_re_pos ha]
-  linear_combination -((ascPochhammer ℂ s).eval a * Ring.choose (b - a - 1) s) * h1
-
 /-- The expansion for `Re a > 0`, from one ray. -/
 private theorem hasAsymptoticExpansion_kummerULog_ray {a : ℂ} (ha : 0 < a.re) (b : ℂ) {θ δ : ℝ}
     (hθ : |θ| < π) (hδ : 0 < δ) :
@@ -97,30 +86,12 @@ private theorem hasAsymptoticExpansion_kummerULog_ray {a : ℂ} (ha : 0 < a.re) 
       (fun s => (ascPochhammer ℂ s).eval a * (ascPochhammer ℂ s).eval (a - b + 1) / s ! * (-1) ^ s)
       (kummerULog a b) := by
   refine (((hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow ha (b - a - 1) hθ
-    hδ).const_smul (Gamma a)⁻¹).congr_coeff (Gamma_mul_choose_eq ha b)).congr' ?_
-  filter_upwards [mem_inf_of_right (mem_principal_self _)] with w hw
-  exact (kummerULog_eq_rayLaplace ha b hθ (hw.trans_lt (by linarith))).symm
-
-/-- The coefficients of DLMF 13.7.3 satisfy the contiguous relation DLMF 13.3.10. -/
-private theorem coeff_sub_one (a b : ℂ) (s : ℕ) :
-    (ascPochhammer ℂ (s + 1)).eval (a - 1) * (ascPochhammer ℂ (s + 1)).eval (a - 1 - b + 1) /
-        (s + 1)! * (-1) ^ (s + 1) =
-      (ascPochhammer ℂ (s + 1)).eval a * (ascPochhammer ℂ (s + 1)).eval (a - (b + 1) + 1) /
-          (s + 1)! * (-1) ^ (s + 1) -
-        (b - a) * ((ascPochhammer ℂ s).eval a * (ascPochhammer ℂ s).eval (a - b + 1) / s ! *
-          (-1) ^ s) := by
-  have h := congrFun (TauCeti.bwdDiff_ascPochhammer_succ_eval (R := ℂ) s) a
-  rw [TauCeti.bwdDiff_apply] at h
-  have h₂ : (ascPochhammer ℂ (s + 1)).eval (a - b) =
-      (a - b) * (ascPochhammer ℂ s).eval (a - b + 1) := by
-    rw [TauCeti.ascPochhammer_succ_eval_left]
-  have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
-  have hs' : (s + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero s
-  rw [show a - 1 - b + 1 = a - b by ring, show a - (b + 1) + 1 = a - b by ring, h₂,
-    Nat.factorial_succ]
-  push_cast at h ⊢
-  field_simp
-  linear_combination (-1) ^ s * (a - b) * (ascPochhammer ℂ s).eval (a - b + 1) * h
+    hδ).const_smul (Gamma a)⁻¹).congr_coeff fun s => ?_).congr' ?_
+  · rw [Pi.smul_apply, smul_eq_mul,
+      inv_Gamma_mul_Gamma_add_natCast_mul_choose (ne_neg_natCast_of_re_pos ha),
+      show -(b - a - 1) = a - b + 1 by ring]
+  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with w hw
+    exact (kummerULog_eq_rayLaplace ha b hθ (hw.trans_lt (by linarith))).symm
 
 /-- The step `a → a − 1`: the expansions of `U(a, b + 1, z)` and `U(a, b, z)` give that of
 `U(a − 1, b, z)`. -/
@@ -151,7 +122,14 @@ private theorem hasAsymptoticExpansion_kummerULog_sub_one {a b : ℂ} {l : Filte
   refine ((h₁.sub (h₂.const_smul (b - a))).congr_coeff fun s => ?_).congr' (.of_forall fun w => ?_)
   · cases s with
     | zero => simp
-    | succ s => exact (coeff_sub_one a b s).symm
+    | succ s =>
+      -- the coefficients satisfy the contiguous relation: a backward difference in `a`
+      have h := congrFun
+        (TauCeti.bwdDiff_ascPochhammer_mul_ascPochhammer_div_factorial (a - b) s) a
+      rw [TauCeti.bwdDiff_apply] at h
+      rw [show a - 1 - b + 1 = a - b by ring, show a - (b + 1) + 1 = a - b by ring]
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      linear_combination (-1) ^ (s + 1) * h
   · have := kummerULog_contiguous_upper_sub_one_lower_add_one a b w
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination -this
@@ -234,11 +212,7 @@ theorem tendsto_exp_mul_kummerULog (a b : ℂ) {δ : ℝ} (hδ : 0 < δ) :
       dsimp only
       rw [← exp_natCast_mul, ← exp_add]
       ring_nf
-  have hexp : Tendsto (fun w : ℂ => cexp (-w)) (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - δ})
-      (𝓝 0) :=
-    (tendsto_exp_comap_re_atBot.comp (tendsto_comap_iff.2
-      (tendsto_neg_atTop_atBot.comp tendsto_comap))).mono_left inf_le_left
-  simpa using h.tendsto_coeff_zero_of_pow hexp
+  simpa using h.tendsto_coeff_zero_of_pow (tendsto_exp_neg_comap_re_atTop.mono_left inf_le_left)
 
 /-- **The leading behaviour of the principal branch of Tricomi's function** (DLMF 13.2.6):
 `z^a U(a, b, z) → 1` as `z → ∞`. -/
@@ -335,15 +309,9 @@ theorem _root_.IsOpen.eqOn_const_mul_kummerU_of_tendsto {a b : ℂ} {U : Set ℂ
     (h : Tendsto (fun x : ℝ => (x : ℂ) ^ a * w x) atTop (𝓝 c)) :
     EqOn w (fun z => c * kummerU a b z) U := by
   have hO : (fun x : ℝ => w x) =o[atTop] fun x => Real.exp x * x ^ (a - b).re := by
-    have h₁ : (fun x : ℝ => w x) =O[atTop] fun x : ℝ => x ^ (-a.re) := by
-      have hpow : (fun x : ℝ => (x : ℂ) ^ (-a)) =O[atTop] fun x : ℝ => x ^ (-a.re) :=
-        IsBigO.of_norm_eventuallyLE <| by
-          filter_upwards [eventually_gt_atTop 0] with x hx
-          rw [norm_cpow_eq_rpow_re_of_pos hx, neg_re]
-      refine (hpow.mul (h.isBigO_one ℝ)).congr' ?_ (.of_forall fun x => mul_one _)
-      filter_upwards [eventually_gt_atTop 0] with x hx
-      have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-      rw [← mul_assoc, ← cpow_add _ _ hx0, neg_add_cancel, cpow_zero, one_mul]
+    have h₁ : (fun x : ℝ => w x) =O[atTop] fun x : ℝ => x ^ (-a.re) :=
+      Tendsto.isBigO_rpow_re (ν := -a) (by simpa only [neg_neg, smul_eq_mul] using h)
+        (eventually_gt_atTop 0)
     exact h₁.trans_isLittleO (Real.isLittleO_rpow_exp_mul_rpow _ _)
   obtain ⟨d, hd⟩ := (hU.exists_eqOn_const_mul_kummerU_iff_isLittleO hUc hUs hUx hw hwe).2 hO
   have hlim : Tendsto (fun x : ℝ => (x : ℂ) ^ a * w x) atTop (𝓝 (d * 1)) := by

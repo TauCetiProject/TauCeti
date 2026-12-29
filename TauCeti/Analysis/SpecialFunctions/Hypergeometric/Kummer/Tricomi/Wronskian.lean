@@ -30,7 +30,7 @@ for all complex `a` and `b`, the integers included,
   `𝒲{z^{1-b} 𝐌(a - b + 1, 2 - b, z), U(a, b, z)} = -z^{-b} e^z / Γ(a - b + 1)`;
 
 and, for both signs, with the solution `V(z) = e^z U(b - a, b, e^{±πi} z)`, which is recessive as
-`z → ∞` in the quadrant `Re z < 0`, `±Im z < 0` of the left half-plane,
+`z → ∞` along each ray in the open quadrant `Re z < 0`, `±Im z < 0` of the left half-plane,
 
 * the Wronskian (DLMF 13.2.35) `𝒲{𝐌(a, b, z), V(z)} = e^{∓bπi} z^{-b} e^z / Γ(b - a)`;
 * the Wronskian (DLMF 13.2.37)
@@ -47,7 +47,7 @@ The Wronskian 13.2.34 vanishes exactly when `a ∈ {0, -1, -2, …}`. For every 
 holomorphic solution is `c₁ 𝐌(a, b, z) + c₂ U(a, b, z)`, for every `b`. At `a = 0` it is not,
 since `𝐌(0, b, z) = 1 / Γ(b)` and `U(0, b, z) = 1` are both constant. By 13.2.38 the pair
 `U(a, b, ·)`, `V` has nonvanishing Wronskian for all `a` and `b`, so it spans the solutions for all
-parameters.
+parameters; that `V` is a solution is `Complex.exp_mul_kummerULog_log_add_kummer_equation`.
 
 ## Main results
 
@@ -58,7 +58,6 @@ parameters.
 * `IsOpen.exists_eq_mul_add_mul_kummerU_of_kummerEquation`: the pair `𝐌`, `U` spans the
   solutions for `a ∉ {0, -1, -2, …}`;
 * `Complex.wronskian_kummerU_exp_mul_kummerULog`: DLMF 13.2.38, both signs;
-* `Complex.exp_mul_kummerULog_log_add_kummer_equation`: `V` solves Kummer's equation;
 * `IsOpen.exists_eq_mul_kummerU_add_mul_of_kummerEquation`: the pair `U(a, b, ·)`, `V` spans the
   solutions for all `a` and `b`;
 * `Complex.wronskian_regularizedHGFun_singleton_exp_mul_kummerULog`: DLMF 13.2.35, both signs;
@@ -212,43 +211,6 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_kummerU_of_kummerEquation {a : ℂ}
     ((wronskian_regularizedHGFun_singleton_kummerU_ne_zero_iff b (hUs hz₀)).2 ha)
 
 /-! ### The second solution `e^z U(b - a, b, e^{±πi} z)` -/
-
-/-- For `e^c = -1`, the derivative of `z ↦ U(a, b, e^c z)`. -/
-private theorem hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (a b : ℂ) {c : ℂ}
-    (hc : exp c = -1) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun t => kummerULog a b (log t + c))
-      (a * kummerULog (a + 1) (b + 1) (log z + c)) z :=
-  (hasDerivAt_kummerULog_log_add a b c hz).congr_deriv (by rw [hc]; ring)
-
-/-- **The second solution of Kummer's equation at infinity** (DLMF 13.2.24 for `c = -πi` and
-13.2.25 for `c = πi`): for every `c` with `e^c = -1`, the function `V(z) = e^z U(b - a, b, e^c z)`
-solves `z V'' + (b - z) V' - a V = 0` on the slit plane. Here `U(b - a, b, e^c z)` is Tricomi's
-function on the logarithmic plane at `log z + c`. -/
-theorem exp_mul_kummerULog_log_add_kummer_equation (a b : ℂ) {c : ℂ} (hc : exp c = -1) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    z * deriv^[2] (fun t => exp t * kummerULog (b - a) b (log t + c)) z +
-        (b - z) * deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) z -
-      a * (exp z * kummerULog (b - a) b (log z + c)) = 0 := by
-  have hD {t : ℂ} (ht : t ∈ slitPlane) := (hasDerivAt_exp t).fun_mul
-    (hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a) b hc ht)
-  have hD₂ := (hD hz).fun_add ((hasDerivAt_exp z).fun_mul
-    ((hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a + 1) (b + 1) hc hz).const_mul (b - a)))
-  have hev : deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) =ᶠ[𝓝 z] fun t =>
-      exp t * kummerULog (b - a) b (log t + c) +
-        exp t * ((b - a) * kummerULog (b - a + 1) (b + 1) (log t + c)) := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with t ht
-    exact (hD ht).deriv
-  have hw : exp (log z + c) = -z := by
-    rw [exp_add, exp_log (slitPlane_ne_zero hz), hc, mul_neg_one]
-  -- three contiguous relations express `U(b - a, b)` through `U(b - a + 1, b + 1)` and
-  -- `U(b - a + 2, b + 2)`
-  have h₁ := kummerULog_contiguous_upper_sub_one_lower_add_one (b - a + 1) (b + 1) (log z + c)
-  have h₂ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a + 1) (b + 1 + 1) (log z + c)
-  have h₃ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a) (b + 1) (log z + c)
-  rw [hw, add_sub_cancel_right] at h₁
-  rw [add_sub_cancel_right] at h₂ h₃
-  rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hev.eq_of_nhds, hD₂.deriv]
-  linear_combination exp z * (b - a) * (h₁ - z * h₂ - h₃)
 
 /-- The derivative of the solution `z ↦ e^z U(b - a, b, e^{±πi} z)` of Kummer's equation. -/
 private theorem hasDerivAt_exp_mul_kummerULog_log_add (a b : ℂ) (s : ℤˣ) {z : ℂ}

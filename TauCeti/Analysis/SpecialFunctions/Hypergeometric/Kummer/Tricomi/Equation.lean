@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -25,13 +26,17 @@ every pair of parameters. Off integer `b`, this follows from its expression in t
 regularized Frobenius solutions. At integer `b`, it follows by continuity in the parameter:
 joint holomorphy of `U` also gives joint holomorphy of its argument derivatives.
 
+For every `c` with `e^c = -1`, the function `e^z U(b - a, b, e^c z)` is a second solution of the
+same equation on the slit plane (DLMF 13.2.24 and 13.2.25). This follows from its derivative and
+the contiguous relations.
+
 On the logarithmic plane, `u(w) = U(a, b, exp w)` satisfies the transported equation
 `u'' - (1 - b + exp w) u' - a exp w u = 0` at every `w`, on every sheet: it holds on the strip
 of the principal logarithm by the chain rule, and everywhere by the identity theorem, since
 `u` is entire.
 
-Reference: NIST Digital Library of Mathematical Functions, 13.2.1 and 13.2.42,
-<https://dlmf.nist.gov/13.2>.
+Reference: NIST Digital Library of Mathematical Functions, 13.2.1, 13.2.24, 13.2.25 and
+13.2.42, <https://dlmf.nist.gov/13.2>.
 -/
 
 public section
@@ -132,6 +137,36 @@ theorem kummerU_kummer_equation (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     simp only [iteratedDeriv_eq_iterate, Function.iterate_one]
     exact kummerU_kummer_equation_of_not_int a (fun n hn => hc ⟨n, hn.symm⟩) hz
   simpa only [iteratedDeriv_eq_iterate, Function.iterate_one] using congrFun heq b
+
+/-- **The second solution of Kummer's equation at infinity** (DLMF 13.2.24 for `c = -πi` and
+13.2.25 for `c = πi`): for every `c` with `e^c = -1`, the function `V(z) = e^z U(b - a, b, e^c z)`
+solves `z V'' + (b - z) V' - a V = 0` on the slit plane. Here `U(b - a, b, e^c z)` is Tricomi's
+function on the logarithmic plane at `log z + c`. -/
+theorem exp_mul_kummerULog_log_add_kummer_equation (a b : ℂ) {c : ℂ} (hc : exp c = -1) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    z * deriv^[2] (fun t => exp t * kummerULog (b - a) b (log t + c)) z +
+        (b - z) * deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) z -
+      a * (exp z * kummerULog (b - a) b (log z + c)) = 0 := by
+  have hD {t : ℂ} (ht : t ∈ slitPlane) := (hasDerivAt_exp t).fun_mul
+    (hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a) b hc ht)
+  have hD₂ := (hD hz).fun_add ((hasDerivAt_exp z).fun_mul
+    ((hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a + 1) (b + 1) hc hz).const_mul (b - a)))
+  have hev : deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) =ᶠ[𝓝 z] fun t =>
+      exp t * kummerULog (b - a) b (log t + c) +
+        exp t * ((b - a) * kummerULog (b - a + 1) (b + 1) (log t + c)) := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with t ht
+    exact (hD ht).deriv
+  have hw : exp (log z + c) = -z := by
+    rw [exp_add, exp_log (slitPlane_ne_zero hz), hc, mul_neg_one]
+  -- three contiguous relations express `U(b - a, b)` through `U(b - a + 1, b + 1)` and
+  -- `U(b - a + 2, b + 2)`
+  have h₁ := kummerULog_contiguous_upper_sub_one_lower_add_one (b - a + 1) (b + 1) (log z + c)
+  have h₂ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a + 1) (b + 1 + 1) (log z + c)
+  have h₃ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a) (b + 1) (log z + c)
+  rw [hw, add_sub_cancel_right] at h₁
+  rw [add_sub_cancel_right] at h₂ h₃
+  rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hev.eq_of_nhds, hD₂.deriv]
+  linear_combination exp z * (b - a) * (h₁ - z * h₂ - h₃)
 
 /-- Tricomi's logarithmic-plane function `u(w) = U(a, b, exp w)` satisfies Kummer's equation
 transported to `z = exp w`, `u'' - (1 - b + exp w) u' - a exp w u = 0`, at every `w` and for

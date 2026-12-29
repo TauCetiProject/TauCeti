@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LargeArgument
 
 /-!
@@ -75,14 +76,11 @@ theorem hasAsymptoticExpansion_whittakerW (κ μ : ℂ) :
       (fun s => (ascPochhammer ℂ s).eval (1 / 2 + μ - κ) *
         (ascPochhammer ℂ s).eval (1 / 2 - μ - κ) / s ! * (-1) ^ s)
       (whittakerW κ μ) := by
-  refine ((((hasAsymptoticExpansion_kummerU (1 / 2 + μ - κ) (1 + 2 * μ)).smul_left
-    fun z => cexp (-z / 2) * z ^ (1 / 2 + μ)).congr_scale fun s => ?_).congr_coeff
-      fun s => ?_).congr' (.of_forall fun z => ?_)
-  · filter_upwards [eventually_ne_cobounded 0] with z hz
-    rw [mul_assoc, ← cpow_add _ _ hz]
-    ring_nf
-  · rw [show 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ by ring]
-  · simp only [smul_eq_mul, whittakerW_def]
+  refine (((hasAsymptoticExpansion_whittakerWLog κ μ (half_pos Real.pi_pos)).comp_tendsto
+    (tendsto_log_cobounded_strip (by linarith))).congr_scale fun s => ?_).congr' ?_
+  all_goals filter_upwards [eventually_ne_cobounded 0] with z hz
+  · rw [exp_log hz, cpow_def_of_ne_zero hz, mul_comm (log z)]
+  · exact whittakerWLog_log κ μ hz
 
 /-- **The leading behaviour of Whittaker's `W` at infinity** (DLMF 13.14.21):
 `e^{z/2} z^{−κ} W_{κ,μ}(z) → 1` as `z → ∞` in `|ph z| ≤ 3π/2 − δ`, on the logarithmic plane
@@ -98,14 +96,10 @@ theorem tendsto_exp_mul_exp_mul_whittakerWLog (κ μ : ℂ) {δ : ℝ} (hδ : 0 
 `e^{z/2} z^{−κ} W_{κ,μ}(z) → 1` as `z → ∞`. -/
 theorem tendsto_exp_mul_cpow_mul_whittakerW_cobounded (κ μ : ℂ) :
     Tendsto (fun z => cexp (z / 2) * z ^ (-κ) * whittakerW κ μ z) (cobounded ℂ) (𝓝 1) := by
-  refine (tendsto_cpow_mul_kummerU_cobounded (1 / 2 + μ - κ) (1 + 2 * μ)).congr' ?_
+  refine ((tendsto_exp_mul_exp_mul_whittakerWLog κ μ (half_pos Real.pi_pos)).comp
+    (tendsto_log_cobounded_strip (by linarith))).congr' ?_
   filter_upwards [eventually_ne_cobounded 0] with z hz
-  have h₁ : cexp (z / 2) * cexp (-z / 2) = 1 := by
-    rw [← exp_add, neg_div, add_neg_cancel, exp_zero]
-  have h₂ : z ^ (-κ) * z ^ (1 / 2 + μ) = z ^ (1 / 2 + μ - κ) := by
-    rw [← cpow_add _ _ hz]
-    ring_nf
-  rw [whittakerW_def, ← h₂]
-  linear_combination -(z ^ (-κ) * z ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z) * h₁
+  rw [Function.comp_apply, exp_log hz, whittakerWLog_log κ μ hz, cpow_def_of_ne_zero hz,
+    mul_neg, mul_comm (log z)]
 
 end Complex

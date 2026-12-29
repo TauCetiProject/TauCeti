@@ -45,7 +45,8 @@ step, the derivative 13.3.22 rewritten by one of the contiguous relations.
 
 * `Complex.hasDerivAt_kummerULog`: `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`.
 * `Complex.hasDerivAt_kummerULog_log_add`: the derivative of `z ↦ L(a, b, log z + w)`, which is
-  DLMF 13.3.22 on every branch of `U`.
+  DLMF 13.3.22 on every branch of `U`, and
+  `Complex.hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one`: its form for `e^w = -1`.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
@@ -239,6 +240,15 @@ theorem hasDerivAt_kummerULog_log_add (a b w : ℂ) {z : ℂ} (hz : z ∈ slitPl
   refine ((hasDerivAt_kummerULog a b _).comp z ((hasDerivAt_log hz).add_const w)).congr_deriv ?_
   rw [exp_add, exp_log hz₀]
   field_simp
+
+/-- For `e^c = -1`, the derivative of `z ↦ U(a, b, e^c z)` on the slit plane is
+`a U(a + 1, b + 1, e^c z)`. Here `U(a, b, e^c z)` is Tricomi's function on the logarithmic plane at
+`log z + c`. -/
+theorem hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (a b : ℂ) {c : ℂ}
+    (hc : exp c = -1) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => kummerULog a b (log t + c))
+      (a * kummerULog (a + 1) (b + 1) (log z + c)) z :=
+  (hasDerivAt_kummerULog_log_add a b c hz).congr_deriv (by rw [hc]; ring)
 
 /-! ### The principal branch -/
 
