@@ -25,9 +25,9 @@ class of representations of `G i` which contains enough free comodules
 comodule over the tensor product of the `D i` is an exterior product of finite free comodules over
 the `D i`. The sums are needed for the empty family, where the only exterior product is the unit.
 
-So over every `R`-algebra `A`, in the universe of `R`, every representation of the product on a
-finite projective module has a left resolution by extensions of scalars to `A` of finite sums of
-exterior products over `R`, in which only finitely many weights occur. This is
+So over every `R`-algebra `A`, every representation of the product on a finite projective module has
+a left resolution by extensions of scalars to `A` of finite sums of exterior products over `R`, in
+which only finitely many weights occur. This is
 `CategoryTheory.ObjectProperty.ContainsEnoughFree.exists_isLeftResolution_baseChange`.
 
 If the objects of `𝒰 i` are retracts of finite sums of tensor powers of a representation `U i`, then

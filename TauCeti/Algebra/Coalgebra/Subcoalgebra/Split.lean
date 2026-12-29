@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Saturation
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
@@ -111,15 +112,13 @@ theorem _root_.IsIdempotentElem.exists_coalgHom_comp_eq {R : Type u} {B : Type v
       (LinearMap.range P).range_subtype.ge
     refine TensorProduct.range_map_mono h h ⟨Coalgebra.comul x, ?_⟩
     rw [← hP', hl, hr, ← LinearMap.comp_apply (P.rTensor B), LinearMap.rTensor_comp_lTensor]
-  have hrs : P.rangeRestrict ∘ₗ D.toSubmodule.subtype = .id := by
-    ext ⟨-, x, rfl⟩
-    exact hP' x
-  have : Module.Projective R D.toSubmodule := .of_split _ _ hrs
+  have : Module.Projective R D.toSubmodule := LinearMap.IsIdempotentElem.projective_range hP
+  have hr' := LinearMap.IsIdempotentElem.isProj_range P hP
   let := D.coalgebra
   exact ⟨D.toSubmodule, inferInstance, inferInstance, D.coalgebra, D.subtypeCoalgHom,
-    P.rangeRestrict, Module.Finite.iff_fg.mpr hfg, inferInstance,
-    fun x ↦ (congrArg _ (D.subtypeCoalgHom_apply x)).trans (LinearMap.congr_fun hrs x),
-    LinearMap.ext fun x ↦ D.subtypeCoalgHom_apply (P.rangeRestrict x)⟩
+    hr'.codRestrict, Module.Finite.iff_fg.mpr hfg, inferInstance,
+    fun x ↦ (congrArg _ (D.subtypeCoalgHom_apply x)).trans (hr'.codRestrict_apply_cod x),
+    LinearMap.ext fun x ↦ (D.subtypeCoalgHom_apply _).trans (hr'.codRestrict_apply x)⟩
 
 section Free
 

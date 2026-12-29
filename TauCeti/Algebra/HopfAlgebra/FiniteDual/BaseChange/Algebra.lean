@@ -167,7 +167,7 @@ private theorem baseChangeLinearEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
 
 omit [Coalgebra k H] in
 /-- On pure tensors, the linear equivalence is the scalar-extended evaluation pairing. -/
-@[simp]
+@[simp, grind =]
 theorem baseChangeLinearEquiv_tmul_apply_tmul
     (a b : K) (φ : ConvolutionDual k H) (x : H) :
     (baseChangeLinearEquiv k K H (a ⊗ₜ[k] φ)).ofConv
@@ -190,17 +190,24 @@ noncomputable def baseChangeAlgEquiv (k : Type u) (K : Type v) (H : Type w)
       rw [baseChangeLinearEquiv_apply]
       exact baseChangeLinearMap_one)
 
-/-- As a linear equivalence, `baseChangeAlgEquiv` is `baseChangeLinearEquiv`. -/
-theorem baseChangeAlgEquiv_eq_baseChangeLinearEquiv (z : K ⊗[k] ConvolutionDual k H) :
-    baseChangeAlgEquiv k K H z = baseChangeLinearEquiv k K H z := by
-  rw [baseChangeAlgEquiv, Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
+/-- The linear equivalence underlying `baseChangeAlgEquiv` is `baseChangeLinearEquiv`. -/
+@[simp]
+theorem baseChangeAlgEquiv_toLinearEquiv :
+    AlgEquiv.toLinearEquiv (A₁ := K ⊗[k] ConvolutionDual k H)
+      (A₂ := ConvolutionDual K (K ⊗[k] H)) (baseChangeAlgEquiv k K H) =
+        baseChangeLinearEquiv k K H :=
+  LinearEquiv.ext fun z ↦ by
+    rw [AlgEquiv.toLinearEquiv_apply, baseChangeAlgEquiv,
+      Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
 
 /-- The equivalence for a finite projective coalgebra acts by scalar extension of
 functionals. -/
 @[simp]
 theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
     baseChangeAlgEquiv k K H z = baseChangeAlgHom k K H z := by
-  rw [baseChangeAlgEquiv_eq_baseChangeLinearEquiv, baseChangeLinearEquiv_apply, baseChangeAlgHom,
+  rw [← AlgEquiv.toLinearEquiv_apply (A₁ := K ⊗[k] ConvolutionDual k H)
+    (A₂ := ConvolutionDual K (K ⊗[k] H)), baseChangeAlgEquiv_toLinearEquiv,
+    baseChangeLinearEquiv_apply, baseChangeAlgHom,
     Algebra.TensorProduct.algHomOfLinearMapTensorProduct_apply]
 
 /-- The morphism of algebras underlying `baseChangeAlgEquiv` is scalar extension of

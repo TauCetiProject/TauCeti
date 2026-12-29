@@ -61,10 +61,8 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
         Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ (corestrict f).obj (freeOne R D)) := by
   have : Module.Projective R V := (isProjective_iff V).mp hV
   obtain ⟨W, ⟨e⟩⟩ := f.exists_corestrict_iso_of_injective hf V h
-  -- Corestriction keeps the underlying module (`corestrict_obj_coe`), so `e` gives a linear
-  -- equivalence between `W` and `V`.
-  have hW : isProjective R D W := (isProjective_iff W).mpr
-    (.of_equiv (M := V) (ComoduleCat.isoToLinearEquiv R _ (incl.mapIso e)).symm)
+  have hW : isProjective R D W :=
+    (f.isProjective_corestrict_obj_iff W).mp ((isProjective R C).prop_of_iso e.symm hV)
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤
     (fun W ↦ ∃ (ι : Type) (_ : Finite ι), Nonempty (W ≅ ⨁ fun _ : ι ↦ freeOne R D))
     (fun _ _ _ _ _ ↦ trivial)

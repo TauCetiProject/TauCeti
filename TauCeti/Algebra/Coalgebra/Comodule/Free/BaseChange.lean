@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of free comodules
@@ -87,10 +88,8 @@ theorem freeBaseChangeHom_toLinearMap :
   suffices h : (freeBaseChangeHom R C M A).toLinearMap ∘ₗ
       (freeBaseChangeEquiv R C M A).toLinearMap = .id by
     exact (LinearEquiv.eq_comp_toLinearMap_symm _ _).mpr h
-  refine TensorProduct.AlgebraTensorModule.ext fun a z ↦ ?_
-  induction z with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul φ m => simp [freeBaseChangeHom, TensorProduct.smul_tmul']
+  refine LinearMap.ext_one_tmul_tmul fun φ m ↦ ?_
+  simp [freeBaseChangeHom, TensorProduct.smul_tmul']
 
 /-- The morphism `freeBaseChangeHom` is an isomorphism. -/
 theorem freeBaseChangeHom_bijective :

@@ -72,7 +72,7 @@ open scoped TensorProduct
 
 namespace CategoryTheory.ObjectProperty
 
-universe u v
+universe u v x
 
 section CommSemiring
 
@@ -209,10 +209,11 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R 
 /-- **Extension of scalars.** If `𝒲` contains enough free comodules, then so does every class of
 `A ⊗[R] C`-comodules which is closed under isomorphisms and contains the extensions of scalars of
 the objects of `𝒲`. -/
-theorem ContainsEnoughFree.baseChange (h : 𝒲.ContainsEnoughFree) {A : Type u} [CommSemiring A]
-    [Algebra R A] {𝒲' : ObjectProperty (FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C))}
+theorem ContainsEnoughFree.baseChange (h : 𝒲.ContainsEnoughFree) {A : Type (max u x)}
+    [CommSemiring A] [Algebra R A]
+    {𝒲' : ObjectProperty (FGComoduleCat.{max u x, max u v x, max u v x} A (A ⊗[R] C))}
     [𝒲'.IsClosedUnderIsomorphisms]
-    (h' : ∀ M, 𝒲 M → 𝒲' ((FGComoduleCat.baseChange.{u, v, max u v, u} R C A).obj M)) :
+    (h' : ∀ M, 𝒲 M → 𝒲' ((FGComoduleCat.baseChange.{u, v, max u v, max u x} R C A).obj M)) :
     𝒲'.ContainsEnoughFree := fun N hN ↦ by
   obtain ⟨M, hM, hNM⟩ := hN.exists_fg_forall_le_range_baseChange
   obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h M hM

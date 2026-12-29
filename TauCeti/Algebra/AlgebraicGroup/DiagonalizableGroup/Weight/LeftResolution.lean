@@ -39,7 +39,7 @@ open scoped TensorProduct
 
 namespace CategoryTheory.ObjectProperty.ContainsEnoughFree
 
-universe u v
+universe u v x
 
 /-- **Resolutions with finitely many weights.** If `𝒲` contains enough free comodules, then every
 comodule `V` on a finite projective module has a left resolution by objects of `𝒲` on finite
@@ -61,20 +61,21 @@ theorem exists_isLeftResolution_weightSpace_eq_bot {R : Type u} [CommRing R] {C 
   exact hS _ (hKE n)
 
 /-- **Resolutions over all `R`-algebras.** Suppose that the class `𝒲` of finite comodules over the
-`R`-coalgebra `C` contains enough free comodules. Then for every commutative ring `A` in the
-universe of `R` which is an `R`-algebra, every `A ⊗[R] C`-comodule `V` on a finite projective module
-has a left resolution whose terms are finite projective modules and extensions of scalars
-`A ⊗[R] W` of objects `W` of `𝒲`. For every coalgebra map from `A ⊗[R] C` to a monoid algebra, for
-instance the restriction of functions to a diagonalizable group over `A`, only finitely many weights
-occur in the resolution. -/
+`R`-coalgebra `C` contains enough free comodules. Then for every commutative ring `A` which is an
+`R`-algebra, every `A ⊗[R] C`-comodule `V` on a finite projective module has a left resolution whose
+terms are finite projective modules and extensions of scalars `A ⊗[R] W` of objects `W` of `𝒲`. For
+every coalgebra map from `A ⊗[R] C` to a monoid algebra, for instance the restriction of functions
+to a diagonalizable group over `A`, only finitely many weights occur in the resolution. -/
 theorem exists_isLeftResolution_baseChange {R : Type u} [CommSemiring R] {C : Type v}
     [AddCommMonoid C] [Module R C] [Coalgebra R C]
     {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
-    (h : 𝒲.ContainsEnoughFree) (A : Type u) [CommRing A] [Algebra R A]
-    (V : FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C)) (hV : FGComoduleCat.isProjective A _ V) :
-    ∃ (K : ChainComplex (FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C)) ℕ) (ε : K.X 0 ⟶ V),
+    (h : 𝒲.ContainsEnoughFree) (A : Type (max u x)) [CommRing A] [Algebra R A]
+    (V : FGComoduleCat.{max u x, max u v x, max u v x} A (A ⊗[R] C))
+    (hV : FGComoduleCat.isProjective A _ V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{max u x, max u v x, max u v x} A (A ⊗[R] C)) ℕ)
+      (ε : K.X 0 ⟶ V),
       IsLeftResolution ε ∧
-        (∀ n, 𝒲.map (FGComoduleCat.baseChange.{u, v, max u v, u} R C A) (K.X n) ∧
+        (∀ n, 𝒲.map (FGComoduleCat.baseChange.{u, v, max u v, max u x} R C A) (K.X n) ∧
           FGComoduleCat.isProjective A _ (K.X n)) ∧
         ∀ {X : Type*} (f : A ⊗[R] C →ₗc[A] MonoidAlgebra A X),
           ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ :=

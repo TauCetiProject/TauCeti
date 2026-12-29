@@ -55,7 +55,7 @@ open scoped TensorProduct
 
 namespace TauCeti.FGComoduleCat
 
-universe u v w
+universe u v w x
 
 attribute [local instance] Comodule.free Comodule.externalTensor
 
@@ -255,13 +255,13 @@ section BaseChange
 variable (R : Type u) [CommSemiring R] (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [Module.Finite R C] [Module.Projective R C]
   (K : Type w) [AddCommMonoid K] [Module R K] [Module.Finite R K]
-  (A : Type u) [CommSemiring A] [Algebra R A]
+  (A : Type (max u x)) [CommSemiring A] [Algebra R A]
 
 /-- The scalar extension of the free comodule on `K` is the free comodule on `A ⊗[R] K`. -/
 def baseChangeFreeIso :
-    (baseChange.{u, v, max u v w, u} R C A).obj (free R C K) ≅ free A (A ⊗[R] C) (A ⊗[R] K) :=
+    (baseChange.{u, v, max u v w, max u x} R C A).obj (free R C K) ≅ free A (A ⊗[R] C) (A ⊗[R] K) :=
   (isoOfLinearEquiv (M := free A (A ⊗[R] C) (A ⊗[R] K))
-    (N := (baseChange.{u, v, max u v w, u} R C A).obj (free R C K))
+    (N := (baseChange.{u, v, max u v w, max u x} R C A).obj (free R C K))
     (Comodule.freeBaseChangeEquiv R C K A).symm <| by
       let := Comodule.baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] K) A
       rw [← Comodule.freeBaseChangeHom_toLinearMap]
