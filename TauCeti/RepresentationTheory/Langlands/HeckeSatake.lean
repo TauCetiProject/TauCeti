@@ -7,13 +7,15 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
+import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Existence
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 
 /-!
 # Recovery of Hecke character blocks by global reciprocity
 
 For the degree-one constituents in Mok, §2.3, (2.3.6), evaluate each Hecke character
 at the prime idele class and multiply by the weights of its twist string. When all the
-characters factor through the Artin map of one finite abelian extension, the resulting
+characters have finite order, the resulting
 spectra at almost all places recover the parameter, with multiplicities.
 
 A pair `(μ, n)` denotes the block of dimension `n + 1` with unitary character `μ`.
@@ -124,7 +126,7 @@ theorem eq_of_eventually_heckeSatake_map_ofArtin_eq
 /-- Strong multiplicity one for sums of degree-one blocks factoring through a common
 finite abelian extension. It suffices that each constituent individually comes from
 reciprocity. Neither a choice of lifts nor a matching of the two sums is required. -/
-theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ)}
+theorem eq_of_eventually_heckeSatake_eq_of_mem_range {s t : Multiset (HeckeCharacter K × ℕ)}
     (hs : ∀ p ∈ s, p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := L)))
     (ht : ∀ p ∈ t, p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := L)))
     (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, heckeSatake v s = heckeSatake v t) :
@@ -139,6 +141,35 @@ theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ
   obtain ⟨b, rfl⟩ := (Multiset.canLift (Prod.map f id) P).prf t ht
   exact congrArg (Multiset.map (Prod.map f id))
     (eq_of_eventually_heckeSatake_map_ofArtin_eq h)
+
+/-- Strong multiplicity one for finite-order Hecke blocks. Global existence
+supplies a common abelian extension from the kernels of the constituents. -/
+theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ)}
+    (hs : ∀ p ∈ s, p.1.IsFiniteOrder) (ht : ∀ p ∈ t, p.1.IsFiniteOrder)
+    (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, heckeSatake v s = heckeSatake v t) :
+    s = t := by
+  classical
+  let u := (s + t).toFinset
+  let N := fun p : ↥u ↦ (p.val.1 : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker
+  let U := iInf N
+  have hopen : IsOpen (U : Set (IdeleClassGroup (𝓞 K) K)) := by
+    dsimp only [U]
+    rw [Subgroup.coe_iInf]
+    apply isOpen_iInter_of_finite
+    intro p
+    apply HeckeCharacter.isOpen_ker_of_isFiniteOrder (χ := p.val.1)
+    exact (mem_add.mp (mem_toFinset.mp p.property)).elim (hs _) (ht _)
+  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen U hopen
+  obtain ⟨V, hV, hnorm⟩ := globalAbelianExistence (isOpen_raySubgroup 𝔪)
+  let _ : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.mpr hV
+  have hlift (p : HeckeCharacter K × ℕ) (hp : p ∈ s + t) :
+      p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := classField K V)) := by
+    rw [HeckeCharacter.mem_range_ofArtin_iff, ker_ideleClassArtinMap,
+      ← globalNormSubgroup_eq_range_classField, hnorm]
+    exact h𝔪.trans (iInf_le N ⟨p, mem_toFinset.mpr hp⟩)
+  exact eq_of_eventually_heckeSatake_eq_of_mem_range
+    (fun p hp ↦ hlift p (mem_add.mpr (.inl hp)))
+    (fun p hp ↦ hlift p (mem_add.mpr (.inr hp))) h
 
 end Langlands
 
