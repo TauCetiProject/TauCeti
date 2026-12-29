@@ -17,14 +17,14 @@ import TauCeti.Topology.VectorBundle.Dual
 /-!
 # Conjugates of a pseudodifferential operator by a compact group depend continuously on the group
 
-Let `M` be a compact manifold of positive dimension, `E` and `F` smooth complex vector bundles of
-finite rank over `M`, and let a compact Lie group `G` act smoothly on `M`, `E` and `F`. An element
-`g ∈ G` moves a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` to its
+Let `M` be a `σ`-compact manifold of positive dimension, `E` and `F` smooth complex vector bundles
+of finite rank over `M`, and let a compact Lie group `G` act smoothly on `M`, `E` and `F`. An
+element `g ∈ G` moves a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` to its
 conjugate `g ∘ P ∘ g⁻¹`, which is a classical pseudodifferential operator of order `m`. This file
 proves that `g ↦ g ∘ P ∘ g⁻¹` is continuous for the topology of the classical pseudodifferential
 operators of order `m`, in which the symbols of all matrix entries in all charts converge in every
-coefficient and remainder seminorm. In particular the principal symbols and all lower-order terms
-of the conjugates depend continuously on `g`, in the `C^∞` topology.
+coefficient and remainder seminorm. In particular the principal symbols and all lower-order terms of
+the conjugates depend continuously on `g`, in the `C^∞` topology.
 
 As in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical`, the action
 is given by diffeomorphisms `ρ g` of `M` and by fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
@@ -49,6 +49,9 @@ closed graph theorem and the Montel property of the classical symbols turn these
 continuity in every seminorm
 (`continuous_of_forall_exists_apply_eq_integral`, in the namespace
 `TauCeti.sectionClassicalPseudodifferentialOperators`).
+
+Continuity jointly in `g` and `P`, with uniform seminorm bounds, is deduced from this in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity`.
 
 ## References
 
@@ -120,7 +123,7 @@ private theorem contMDiff_totalSpaceMk_moved_section (s : Cₛ^∞⟮𝓘(ℝ, C
   simp only [Function.comp_apply, ← hσ]
   exact congrArg (fun y ↦ TotalSpace.mk' V y (σ z.1 s y)) ((ρ z.1).symm_apply_apply z.2).symm
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [SigmaCompactSpace M]
 
 include hρ hΦ hΨ hσ in
 /-- The values of the conjugates of a pseudodifferential operator depend continuously on the group
@@ -145,7 +148,7 @@ private theorem continuous_conjugate_apply
 variable [NeZero n] [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [CompactSpace G]
 
 include hρ hΦ hΨ hσ in
-/-- **Conjugation continuity.** Let `M` be a compact manifold of positive dimension, `E` and `F`
+/-- **Conjugation continuity.** Let `M` be a `σ`-compact manifold of positive dimension, `E` and `F`
 smooth complex vector bundles of finite rank over `M`, and let a compact Lie group `G` act on `M` by
 diffeomorphisms `ρ g`, with fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}`, all smooth jointly in `g` and the point. Let `σ g s` be the section
@@ -186,7 +189,7 @@ end FibreMaps
 
 section IsometricAction
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [SigmaCompactSpace M] [NeZero n]
   [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [CompactSpace G]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E] [VectorBundle ℝ V E]
@@ -198,10 +201,10 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpa
   {Φ : IsometricBundleAction ℂ V E G} {Ψ : IsometricBundleAction ℂ W F G}
 
 /-- **Conjugation continuity for a smooth isometric action.** Let a compact Lie group `G` act
-smoothly on a compact manifold `M` of positive dimension, and by smooth isometric actions `Φ` on `E`
-and `Ψ` on `F`. For a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, there is
-a continuous map `Q` from `G` to the classical pseudodifferential operators of order `m` such that
-`Q g = g ∘ P ∘ g⁻¹`: if `v = g · u` for smooth sections `u`, `v` of `E`, then
+smoothly on a `σ`-compact manifold `M` of positive dimension, and by smooth isometric actions `Φ` on
+`E` and `Ψ` on `F`. For a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`,
+there is a continuous map `Q` from `G` to the classical pseudodifferential operators of order `m`
+such that `Q g = g ∘ P ∘ g⁻¹`: if `v = g · u` for smooth sections `u`, `v` of `E`, then
 `(Q g) v = g · P u`. -/
 theorem exists_continuousMap_sectionClassicalPseudodifferentialOperators_of_isContMDiff
     (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)

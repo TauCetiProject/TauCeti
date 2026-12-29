@@ -15,7 +15,9 @@ Semilinear maps bounded with respect to families of seminorms are closed under c
 This supplies composite bounds without requiring topologies on the modules or directedness of
 the seminorm families. On a compact set, finitely many continuous seminorms weighted by
 continuous functions are dominated by one continuous seminorm
-(`Seminorm.exists_continuous_sum_mul_le`).
+(`Seminorm.exists_continuous_sum_mul_le`). A family of semilinear maps depending continuously on a
+parameter, jointly with the vector, satisfies uniform seminorm bounds over compact sets of
+parameters (`Seminorm.exists_continuous_forall_comp_le`).
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
 continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
@@ -85,6 +87,41 @@ theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜]
   rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
   exact mul_le_mul_of_nonneg_right
     ((le_abs_self _).trans ((hB i x hx).trans (Real.le_coe_toNNReal _))) (apply_nonneg (p i) a)
+
+/-- **Uniform seminorm bounds over a compact parameter set.** Let `T x : E → F` be semilinear maps
+such that `(x, v) ↦ T x v` is continuous for `x` in a compact set `K`. For every continuous seminorm
+`p` on `F` there is a continuous seminorm `q` on `E` with `p (T x v) ≤ q v` for all `x ∈ K` and all
+`v`: the supremum of the seminorms `v ↦ p (T x v)` over `x ∈ K`. -/
+theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜₂] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [TopologicalSpace X] {K : Set X}
+    (hK : IsCompact K) {T : X → E →ₛₗ[σ₁₂] F}
+    (hT : ContinuousOn (fun z : X × E ↦ T z.1 z.2) (K ×ˢ Set.univ)) {p : Seminorm 𝕜₂ F}
+    (hp : Continuous p) :
+    ∃ q : Seminorm 𝕜 E, Continuous q ∧ ∀ x ∈ K, ∀ v, p (T x v) ≤ q v := by
+  have hc : ContinuousOn (fun z : X × E ↦ p (T z.1 z.2)) (K ×ˢ Set.univ) := hp.comp_continuousOn hT
+  have hb : BddAbove (Set.range fun x : K ↦ p.comp (T x)) :=
+    Seminorm.bddAbove_range_iff.2 fun v ↦ by
+      have := (hK.image_of_continuousOn (f := fun x ↦ p (T x v))
+        (hc.comp (Continuous.prodMk_left v).continuousOn fun x hx ↦ ⟨hx, trivial⟩)).bddAbove
+      rwa [Set.image_eq_range] at this
+  refine ⟨⨆ x : K, p.comp (T x), Seminorm.continuous (r := 1) ?_, fun x hx v ↦ ?_⟩
+  · -- By compactness of `K`, all `T x` map one neighbourhood of `0` into the ball of
+    -- radius `1 / 2`.
+    have h0 : ∀ᶠ v in 𝓝 (0 : E), ∀ x ∈ K, p (T x v) < 1 / 2 := by
+      have h := hK.eventually_forall_of_forall_eventually (x₀ := (0 : E))
+        (P := fun v x ↦ x ∈ K → p (T x v) < 1 / 2) fun x hx ↦ ?_
+      · exact h.mono fun v hv x hx ↦ hv x hx hx
+      have h := (hc (x, 0) ⟨hx, trivial⟩).eventually_lt_const (u := 1 / 2) (by simp)
+      rw [eventually_nhdsWithin_iff] at h
+      exact (continuous_swap.tendsto ((0 : E), x)).eventually h |>.mono
+        fun z hz hzK ↦ hz ⟨hzK, trivial⟩
+    filter_upwards [h0] with v hv
+    rw [Seminorm.mem_ball_zero, Seminorm.iSup_apply hb]
+    exact (Real.iSup_le (fun x : K ↦ (hv x x.property).le) (by norm_num)).trans_lt (by norm_num)
+  · rw [Seminorm.iSup_apply hb]
+    exact le_ciSup (f := fun x : K ↦ p.comp (T x) v) (Seminorm.bddAbove_range_iff.1 hb v) ⟨x, hx⟩
 
 end Seminorm
 
