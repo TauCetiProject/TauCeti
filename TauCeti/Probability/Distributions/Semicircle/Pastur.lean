@@ -64,6 +64,10 @@ arguments follow those for Silverstein's equation of sample covariance matrices 
 * `TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto_sub`: points of the closed upper
   half-plane that solve the equations of weakly convergent probability measures up to a vanishing
   error converge to the solution of the limiting equation.
+* `TauCeti.Probability.IsPasturSolution.tendsto`: the solution depends continuously on `t` and `z`.
+* `TauCeti.Probability.IsPasturSolution.hasDerivAt`,
+  `TauCeti.Probability.IsPasturSolution.hasDerivWithinAt_variance`: with `w = z + t m`, the solution
+  has the derivatives `m_ν'(w) / (1 - t m_ν'(w))` in `z` and `m m_ν'(w) / (1 - t m_ν'(w))` in `t`.
 * `TauCeti.Probability.isPasturSolution_zero_variance_iff`: for `t = 0` the solution is `m_ν(z)`.
 * `TauCeti.Probability.isPasturSolution_dirac_iff`: for `ν = δ_a` the equation is
   `t m² + (z - a) m + 1 = 0`.
@@ -121,6 +125,13 @@ namespace IsPasturSolution
 at least as high as `z`. -/
 theorem im_le_im_add_mul (h : IsPasturSolution ν t z m) : z.im ≤ (z + t * m).im :=
   im_le_im_add_mul_of_nonneg h.im_pos.le
+
+/-- The Pastur equation of the zero measure has no solution. -/
+theorem ne_zero (h : IsPasturSolution ν t z m) : ν ≠ 0 := by
+  rintro rfl
+  have h₀ := h.eq_resolventTransform
+  rw [resolventTransform_zero_measure, Pi.zero_apply] at h₀
+  simpa [h₀] using h.im_pos
 
 /-- The Pastur equation in integral form: `m = ∫ (x - z - t m)⁻¹ dν(x)`. -/
 theorem eq_integral_inv_sub (h : IsPasturSolution ν t z m) :
@@ -314,12 +325,7 @@ the solution of the Pastur equation. -/
 theorem IsPasturSolution.tendsto_iterate (h : IsPasturSolution ν t z m) (hz : 0 < z.im)
     {m₀ : ℂ} (hm₀ : 0 ≤ m₀.im) :
     Tendsto (fun n ↦ (fun w ↦ resolventTransform ν (z + t * w))^[n] m₀) atTop (𝓝 m) := by
-  have hν : ν ≠ 0 := by
-    rintro rfl
-    have h₀ := h.eq_resolventTransform
-    rw [resolventTransform_zero_measure, Pi.zero_apply] at h₀
-    simpa [h₀] using h.im_pos
-  obtain ⟨m', hm', hlim⟩ := exists_tendsto_iterate (t := t) hν hz hm₀
+  obtain ⟨m', hm', hlim⟩ := exists_tendsto_iterate (t := t) h.ne_zero hz hm₀
   rwa [hm'.unique h hz] at hlim
 
 end Existence
@@ -372,6 +378,131 @@ theorem IsPasturSolution.tendsto_of_tendsto_sub {ι : Type*} {l : Filter ι}
   refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
   rw [hceq]
   exact im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) hc₀
+
+/-! ### Dependence on the variance and the spectral parameter -/
+
+/-- The point `z + t m` at which `m_ν` is evaluated depends continuously on `z`, `t` and `m`. -/
+private lemma tendsto_add_mul {ι : Type*} {l : Filter ι} {ts : ι → ℝ≥0} {zs ms : ι → ℂ}
+    (hts : Tendsto ts l (𝓝 t)) (hzs : Tendsto zs l (𝓝 z)) (hms : Tendsto ms l (𝓝 m)) :
+    Tendsto (fun i ↦ zs i + (ts i : ℂ) * ms i) l (𝓝 (z + t * m)) :=
+  hzs.add ((((continuous_ofReal.comp NNReal.continuous_coe).tendsto t).comp hts).mul hms)
+
+namespace IsPasturSolution
+
+variable [IsFiniteMeasure ν]
+
+/-- *Continuity of the Pastur solution in the variance and the spectral parameter*: if `ts i → t`
+and `zs i → z` with `Im z > 0`, then the solutions of the Pastur equation of `ν` at `ts i` and
+`zs i` tend to the solution at `t` and `z`. -/
+theorem tendsto {ι : Type*} {l : Filter ι} {ts : ι → ℝ≥0} {zs ms : ι → ℂ}
+    (h : IsPasturSolution ν t z m) (hz : 0 < z.im)
+    (hms : ∀ᶠ i in l, IsPasturSolution ν (ts i) (zs i) (ms i)) (hts : Tendsto ts l (𝓝 t))
+    (hzs : Tendsto zs l (𝓝 z)) : Tendsto ms l (𝓝 m) := by
+  have hz2 : ∀ᶠ i in l, z.im / 2 < (zs i).im :=
+    ((continuous_im.tendsto z).comp hzs).eventually_const_lt (half_lt_self hz)
+  have hK : IsCompact (Metric.closedBall (0 : ℂ) (ν.real Set.univ / (z.im / 2)) ∩ {w | 0 ≤ w.im}) :=
+    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_im)
+  refine hK.tendsto_nhds_of_unique_mapClusterPt ?_ fun c hc hcl ↦ ?_
+  · filter_upwards [hms, hz2] with i hi hzi
+    refine ⟨mem_closedBall_zero_iff.2 ((hi.norm_le ((half_pos hz).trans hzi)).trans ?_),
+      hi.im_pos.le⟩
+    gcongr
+  -- A cluster point `c` solves the equation at `t` and `z`, by continuity along an ultrafilter.
+  obtain ⟨U, hU, hUc⟩ := mapClusterPt_iff_ultrafilter.1 hcl
+  have hc₀ := im_add_mul_pos (t := t) hz hc.2
+  have hw := tendsto_add_mul (hts.mono_left hU) (hzs.mono_left hU) hUc
+  have hceq : c = resolventTransform ν (z + t * c) :=
+    tendsto_nhds_unique hUc (((hasDerivAt_resolventTransform_of_im_ne_zero
+      hc₀.ne').continuousAt.tendsto.comp hw).congr' ((hms.filter_mono hU).mono
+        fun i hi ↦ hi.eq_resolventTransform.symm))
+  refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
+  rw [hceq]
+  exact im_resolventTransform_pos h.ne_zero hc₀
+
+/-- At a solution with `Im z > 0`, `|t m_ν'(z + t m)| < 1`. -/
+theorem norm_mul_deriv_lt_one (h : IsPasturSolution ν t z m) (hz : 0 < z.im) :
+    ‖(t : ℂ) * deriv (resolventTransform ν) (z + t * m)‖ < 1 := by
+  have hw := im_add_mul_pos (t := t) hz h.im_pos.le
+  rw [(hasDerivAt_resolventTransform_of_im_ne_zero hw.ne').deriv, norm_mul,
+    Complex.norm_of_nonneg t.coe_nonneg]
+  refine lt_of_le_of_lt ?_ (h.mul_integral_sq_norm_resolvent_lt_one hz)
+  gcongr
+  exact (norm_integral_le_integral_norm _).trans_eq (by simp only [norm_pow])
+
+/-- At a solution with `Im z > 0`, the equation can be solved for the solution to first order:
+`1 - t m_ν'(z + t m) ≠ 0`. -/
+theorem one_sub_mul_deriv_ne_zero (h : IsPasturSolution ν t z m) (hz : 0 < z.im) :
+    1 - (t : ℂ) * deriv (resolventTransform ν) (z + t * m) ≠ 0 := fun h₀ ↦ by
+  have := h.norm_mul_deriv_lt_one hz
+  rw [← sub_eq_zero.1 h₀, norm_one] at this
+  exact this.false
+
+/-- The increment of the Pastur solution: if `ts i → t` and `zs i → z`, the solutions `ms i`
+satisfy `ms i - m = E i ((zs i - z) + (ts i - t) ms i)`, where `E i` tends to
+`m_ν'(w) / (1 - t m_ν'(w))` with `w = z + t m`. -/
+private theorem exists_tendsto_sub_eq_mul {ι : Type*} {l : Filter ι} {ts : ι → ℝ≥0}
+    {zs ms : ι → ℂ} (h : IsPasturSolution ν t z m) (hz : 0 < z.im)
+    (hms : ∀ᶠ i in l, IsPasturSolution ν (ts i) (zs i) (ms i)) (hts : Tendsto ts l (𝓝 t))
+    (hzs : Tendsto zs l (𝓝 z)) :
+    ∃ E : ι → ℂ, Tendsto E l (𝓝 (deriv (resolventTransform ν) (z + t * m) /
+        (1 - t * deriv (resolventTransform ν) (z + t * m)))) ∧
+      ∀ᶠ i in l, ms i - m = E i * ((zs i - z) + (ts i - t) * ms i) := by
+  have hw := im_add_mul_pos (t := t) hz h.im_pos.le
+  have hne := h.one_sub_mul_deriv_ne_zero hz
+  -- `D i` is the difference quotient of `m_ν` between `w` and `zs i + ts i * ms i`.
+  set D : ι → ℂ := fun i ↦ dslope (resolventTransform ν) (z + t * m) (zs i + ts i * ms i)
+  have hD : Tendsto D l (𝓝 (deriv (resolventTransform ν) (z + t * m))) := by
+    rw [← dslope_same]
+    exact (continuousAt_dslope_same.2 (hasDerivAt_resolventTransform_of_im_ne_zero
+      hw.ne').differentiableAt).tendsto.comp
+        (tendsto_add_mul hts hzs (h.tendsto hz hms hts hzs))
+  have hden : Tendsto (fun i ↦ 1 - (t : ℂ) * D i) l
+      (𝓝 (1 - t * deriv (resolventTransform ν) (z + t * m))) := (hD.const_mul _).const_sub 1
+  refine ⟨fun i ↦ D i / (1 - t * D i), hD.div hden hne, ?_⟩
+  filter_upwards [hms, hden.eventually_ne hne] with i hi hDi
+  have hsub := sub_smul_dslope (resolventTransform ν) (z + t * m) (zs i + ts i * ms i)
+  rw [← hi.eq_resolventTransform, ← h.eq_resolventTransform, smul_eq_mul] at hsub
+  rw [div_mul_eq_mul_div, eq_div_iff hDi]
+  linear_combination -hsub
+
+/-- **The derivative of the Pastur solution in the spectral parameter.** If `f z'` solves the Pastur
+equation of `ν` and `t` at every `z'` near `z`, with `Im z > 0`, then
+`f'(z) = m_ν'(w) / (1 - t m_ν'(w))` with `w = z + t f(z)`. -/
+theorem hasDerivAt {f : ℂ → ℂ} (hz : 0 < z.im)
+    (hf : ∀ᶠ z' in 𝓝 z, IsPasturSolution ν t z' (f z')) :
+    HasDerivAt f (deriv (resolventTransform ν) (z + t * f z) /
+      (1 - t * deriv (resolventTransform ν) (z + t * f z))) z := by
+  obtain ⟨E, hE, hEeq⟩ := hf.self_of_nhds.exists_tendsto_sub_eq_mul hz
+    (hf.filter_mono nhdsWithin_le_nhds) (tendsto_const_nhds (x := t))
+    (tendsto_id.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ)))
+  refine hasDerivAt_iff_tendsto_slope.2 (hE.congr' ?_)
+  filter_upwards [hEeq, self_mem_nhdsWithin] with z' h' hne
+  rw [slope_def_field, h', sub_self, zero_mul, add_zero,
+    mul_div_cancel_right₀ _ (sub_ne_zero.2 hne)]
+
+/-- **The derivative of the Pastur solution in the variance.** If `g s` solves the Pastur equation
+of `ν` at `z` for every variance `s ≥ 0` near `t`, with `Im z > 0`, then `g` has derivative
+`g(t) m_ν'(w) / (1 - t m_ν'(w))` at `t`, with `w = z + t g(t)`; at `t = 0` it is the right
+derivative. -/
+theorem hasDerivWithinAt_variance {g : ℝ≥0 → ℂ} (hz : 0 < z.im)
+    (hg : ∀ᶠ s in 𝓝 t, IsPasturSolution ν s z (g s)) :
+    HasDerivWithinAt (fun s : ℝ ↦ g s.toNNReal) (g t * (deriv (resolventTransform ν) (z + t * g t) /
+      (1 - t * deriv (resolventTransform ν) (z + t * g t)))) (Set.Ici 0) t := by
+  have hts : Tendsto Real.toNNReal (𝓝[Set.Ici 0 \ {(t : ℝ)}] t) (𝓝 t) := by
+    simpa using (continuous_real_toNNReal.tendsto (t : ℝ)).mono_left nhdsWithin_le_nhds
+  obtain ⟨E, hE, hEeq⟩ := hg.self_of_nhds.exists_tendsto_sub_eq_mul hz (hts.eventually hg) hts
+    (tendsto_const_nhds (x := z))
+  have hgt := hg.self_of_nhds.tendsto hz (hts.eventually hg) hts (tendsto_const_nhds (x := z))
+  refine hasDerivWithinAt_iff_tendsto_slope.2 ((hgt.mul hE).congr' ?_)
+  filter_upwards [hEeq, self_mem_nhdsWithin] with s h' hs
+  have hst : ((s : ℂ) - (t : ℝ)) ≠ 0 := by
+    rw [← ofReal_sub, ofReal_ne_zero]
+    exact sub_ne_zero.2 hs.2
+  rw [slope_def_module, Real.toNNReal_coe, h', Real.coe_toNNReal s hs.1, sub_self, zero_add,
+    Complex.real_smul, ofReal_inv, ofReal_sub]
+  field_simp
+
+end IsPasturSolution
 
 /-! ### Special cases -/
 
