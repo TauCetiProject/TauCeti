@@ -52,7 +52,9 @@ hypothesis (`TauCeti.im_conj_one_mul_I_ne_zero`).
 
 public section
 
-namespace Complex
+namespace Real
+
+open Complex
 
 /-- A natural translation of a vertical line shifts its real coordinate. -/
 theorem ofReal_add_mul_I_add_natCast (c y : ℝ) (n : ℕ) :
@@ -64,6 +66,10 @@ theorem ofReal_add_mul_I_add_natCast (c y : ℝ) (n : ℕ) :
 theorem ofReal_sub_mul_I_eq_add_neg (x h : ℝ) :
     (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by
   rw [ofReal_neg, neg_mul, sub_eq_add_neg]
+
+end Real
+
+namespace Complex
 
 /-- The real continuous linear equivalence interchanging real and imaginary coordinates. -/
 noncomputable def coordinateSwapCLE : ℂ ≃L[ℝ] ℂ :=

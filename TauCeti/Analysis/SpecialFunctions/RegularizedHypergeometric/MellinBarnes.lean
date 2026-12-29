@@ -226,7 +226,7 @@ private theorem loop_add_natCast (hw : w ≠ 0) {c h : ℝ} (hc : -1 < c) (hc0 :
     (hd.continuousOn.mono fun s hs ↦ ⟨hs.1.1, hs.2⟩)
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.1.le, hs.1.1.2.le⟩, hs.2⟩)
   rw [sum_poles hw] at hrect
-  simp only [loop_def, ofReal_add_mul_I_add_natCast, ofReal_sub_mul_I_eq_add_neg]
+  simp only [loop_def, Real.ofReal_add_mul_I_add_natCast, Real.ofReal_sub_mul_I_eq_add_neg]
   linear_combination hrect
 
 /-- On either horizontal ray, reflection gives a Gamma product with net slope `-2`. -/
@@ -288,7 +288,7 @@ theorem tendsto_mellinBarnes_loop_one_pair (a b : ℂ) (hw : w ≠ 0) {c h : ℝ
     (I * ∫ y in -h..h, barnesIntegrand a b w (c + y * I))
   have hshift : Tendsto (fun n : ℕ ↦ c + n) atTop atTop :=
     tendsto_atTop_add_const_left _ c tendsto_natCast_atTop_atTop
-  simp only [loop_def, ofReal_sub_mul_I_eq_add_neg] at hnat ⊢
+  simp only [loop_def, Real.ofReal_sub_mul_I_eq_add_neg] at hnat ⊢
   rwa [tendsto_nhds_unique hnat (hlim.comp hshift)]
 
 /-! ### The vertical line -/
@@ -364,7 +364,8 @@ private theorem exists_norm_barnesIntegrand_vertical_le (a b : ℂ) {c : ℝ}
   apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_right 1 C) (by positivity))
   simpa using hC (c + y * I) (by simp)
 
-/-- After weighting by the real Gamma factors, integer shifts decrease the norm at base one. -/
+/-- At base one, shifting right by a natural number does not increase the norm weighted by
+the real Gamma factors. -/
 private theorem norm_barnesIntegrand_mul_Gamma_le {s : ℂ} (ha : 0 < (a + s).re)
     (hb : 0 < (b + s).re) (k : ℕ) :
     ‖barnesIntegrand a b 1 (s + k)‖ *
@@ -385,10 +386,10 @@ private theorem norm_barnesIntegrand_mul_Gamma_le {s : ℂ} (ha : 0 < (a + s).re
 
 /-- **Uniform right-line bound.** For any nonintegral offset `c` and real exponent `r`, on all
 sufficiently far right lines `Re s = c + n` the integrand is bounded by a constant times
-`(1 + |Im s|) ^ r * x ^ (Re s) / (Γ(Re (a + s)) Γ(Re (b + s)))`, uniformly in `n` and `x > 0`. -/
+`(1 + |Im s|) ^ r * x ^ (Re s) / (Γ(Re (a + s)) Γ(Re (b + s)))`, uniformly in `n` and `x ≥ 0`. -/
 theorem exists_norm_mellinBarnes_one_pair_right_le (a b : ℂ) {c : ℝ} (hc : ∀ k : ℤ, c ≠ k)
     (r : ℝ) :
-    ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ (x : ℝ), 0 < x → ∀ s : ℂ, s.re = c + n →
+    ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ (x : ℝ), 0 ≤ x → ∀ s : ℂ, s.re = c + n →
       ‖π / sin (π * s) * (Gamma (a + s) * Gamma (b + s))⁻¹ * (x : ℂ) ^ s‖ ≤
         C * (1 + |s.im|) ^ r * x ^ s.re /
           (Real.Gamma (a.re + s.re) * Real.Gamma (b.re + s.re)) := by
@@ -424,9 +425,14 @@ theorem exists_norm_mellinBarnes_one_pair_right_le (a b : ℂ) {c : ℝ} (hc : �
   have hmn : (m : ℝ) ≤ n := by exact_mod_cast hn
   apply (le_div_iff₀ (mul_pos (Real.Gamma_pos_of_pos (by linarith))
     (Real.Gamma_pos_of_pos (by linarith)))).mpr
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hx]
+  have hs0 : s.re ≠ 0 := by
+    intro hzero
+    apply hc (-(n : ℤ))
+    push_cast
+    linarith
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_nonneg hx hs0]
   rw [barnesIntegrand_def, one_cpow, mul_one] at H'
-  convert mul_le_mul_of_nonneg_right H' (Real.rpow_nonneg hx.le s.re) using 1 <;> ring
+  convert mul_le_mul_of_nonneg_right H' (Real.rpow_nonneg hx s.re) using 1 <;> ring
 
 /-- **Absolute convergence of the Mellin–Barnes integral for the regularized `₁F₂(1; a, b; ·)`.**
 Let `x ≥ 0`, let `c` be real and not an integer, and let `2 < Re a + Re b + 2 c`. Then
@@ -447,7 +453,7 @@ theorem integrable_mellinBarnes_one_pair {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k 
 private theorem integrable_barnesIntegrand_add_natCast {x c : ℝ} (hx : 0 ≤ x)
     (hc : ∀ k : ℤ, c ≠ k) (n : ℕ) (habc : 2 < a.re + b.re + 2 * (c + n)) :
     Integrable fun y : ℝ ↦ barnesIntegrand a b x (c + y * I + n) := by
-  simp only [ofReal_add_mul_I_add_natCast]
+  simp only [Real.ofReal_add_mul_I_add_natCast]
   refine integrable_mellinBarnes_one_pair hx ?_ habc
   simpa only [one_mul, Int.cast_natCast] using
     TauCeti.add_mul_intCast_ne (p := 1) (c := c) (by simpa using hc) n
@@ -498,13 +504,13 @@ private theorem integral_line_sub {x c : ℝ} (hx : 0 < x) (hc : -1 < c) (hc0 : 
     (barnesIntegrand a b x) (d := c) (c := c + n) (by simp) (poles n)
     (fun p hp ↦ (im_eq_zero_and_re_mem_Ioo_of_mem_image_range hc hc0 hp).2) hd.continuousOn
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.le, hs.1.2.le⟩, hs.2⟩)
-    (by simpa only [ofReal_add_mul_I_add_natCast] using hi n) (by simpa using hi 0) hB (by
+    (by simpa only [Real.ofReal_add_mul_I_add_natCast] using hi n) (by simpa using hi 0) hB (by
       filter_upwards [eventually_ge_atTop 1] with T hT t ht
       have hT' : 1 ≤ |T| := hT.trans (le_abs_self T)
       exact ⟨by simpa using hC (t + T * I) (by simpa using ht) (by simpa using hT'),
         by simpa using hC (t - T * I) (by simpa using ht) (by simpa using hT')⟩)
   rw [sum_poles hx0] at h
-  simpa only [ofReal_add_mul_I_add_natCast] using h
+  simpa only [Real.ofReal_add_mul_I_add_natCast] using h
 
 /-- **Mellin–Barnes integral for the regularized `₁F₂(1; a, b; ·)`.** Let `x > 0`, `-1 < c < 0` and
 `2 < Re a + Re b + 2 c`. Then
