@@ -93,7 +93,7 @@ namespace IsLubinTateSeries
 where `aᵢ ∈ O` and `φ(w) = v w`, has a unique solution. -/
 private theorem existsUnique_isSemilinearLubinTateInterpolant_map
     [IsAdicComplete (maximalIdeal A) A] (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
-    (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g)
+    (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hϖ : Irreducible ϖ)
     (hϖA : Irreducible (algebraMap O A ϖ))
     (hφ : ∀ x, residue A (φ x) = residue A x ^ Nat.card (ResidueField O)) {v : Oˣ}
     (hv : ϖ = v * π) {w : A} (hw : φ w = algebraMap O A v * w) {σ : Type*} (a : σ → O) :
@@ -104,15 +104,6 @@ private theorem existsUnique_isSemilinearLubinTateInterpolant_map
   have := Fintype.ofFinite (ResidueField O)
   obtain ⟨p, _, n, hp, hq⟩ := FiniteField.card' (ResidueField O)
   rw [← Nat.card_eq_fintype_card] at hq
-  -- `ϖ` is a unit times a power of a uniformizer, and the exponent is one since `ϖ` is irreducible
-  -- in `A`
-  have hϖ : Irreducible ϖ := by
-    obtain ⟨ρ, hρ⟩ := IsDiscreteValuationRing.exists_irreducible O
-    have hϖ₀ : ϖ ≠ 0 := fun h ↦ hϖA.ne_zero (by rw [h, map_zero])
-    obtain ⟨k, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hϖ₀ hρ
-    rw [hu, map_mul, map_pow, irreducible_isUnit_mul (u.isUnit.map _)] at hϖA
-    obtain rfl : k = 1 := by_contra fun hk ↦ not_irreducible_pow hk hϖA
-    rwa [hu, pow_one, irreducible_units_mul]
   have : IsLocalHom (algebraMap O A) :=
     TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map _ hϖ hϖA.not_isUnit
   have : CharP (ResidueField A) p :=
@@ -209,9 +200,9 @@ theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A)
         (f.map (algebraMap O A)) (fun i ↦ algebraMap O A (a i) * w) H)
       (hG : IsSemilinearLubinTateInterpolant (φ : A →+* A) (g.map (algebraMap O A))
         (f.map (algebraMap O A)) (fun i ↦ algebraMap O A (a i) * w) G) : H = G :=
-    (hf.existsUnique_isSemilinearLubinTateInterpolant_map hg hϖA hφ hv hw a).unique hH hG
+    (hf.existsUnique_isSemilinearLubinTateInterpolant_map hg hϖ hϖA hφ hv hw a).unique hH hG
   obtain ⟨θ, hθ, -⟩ :=
-    hf.existsUnique_isSemilinearLubinTateInterpolant_map hg hϖA hφ hv hw fun _ : Unit ↦ 1
+    hf.existsUnique_isSemilinearLubinTateInterpolant_map hg hϖ hϖA hφ hv hw fun _ : Unit ↦ 1
   obtain ⟨hθ₀, hθ₁, -⟩ := isSemilinearLubinTateInterpolant_unit_iff.mp hθ
   rw [map_one, one_mul] at hθ₁
   -- `θ` is a homomorphism of formal group laws
