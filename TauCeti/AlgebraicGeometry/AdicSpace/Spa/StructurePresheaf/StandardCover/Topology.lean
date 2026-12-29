@@ -208,6 +208,14 @@ theorem isInducing_presentationLimitPresheafMap_standardSieve
   have hu : ∀ t ∈ T, IsUnit (toCompletionLoc P U s _ hden t) := fun t ht ↦
     (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hAplus U s _ hden t).2
       fun v hv ↦ hTW t ht ⟨v, rationalSubset_subset_spa Aplus U s hv⟩ (mem_spaBasicOpen.mpr hv)
+  -- so the image of `T` generates the unit ideal of `B`, which is open
+  have hTB : IsOpen (Ideal.span (T.image (toCompletionLoc P U s _ hden) :
+      Set (UniformSpace.Completion (Localization.Away s))) :
+      Set (UniformSpace.Completion (Localization.Away s))) := by
+    obtain ⟨t, ht⟩ := hT
+    rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_image_of_mem _ ht)) (hu t ht),
+      Submodule.top_coe]
+    exact isOpen_univ
   -- Apply the unit-generated case over `B` and reindex its generators by `T`.
   have hB := isInducing_presentationLimitPresheafMap_standardSieve_of_isUnit
     (completionLocalization P U s _ hden) hC hCB
@@ -222,8 +230,8 @@ theorem isInducing_presentationLimitPresheafMap_standardSieve
     (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι) _ _).mpr
     ((isInducing_restrictionMap_iff_isInducing_presentationLimitMap P (fun t : T ↦ inf_le_left)).mpr
       (isInducing_presentationLimitMap_pieces_of_completion P U s _ hden hAplus hU
-        (fun t ↦ inf_spaBasicOpen_mem_spaRationalOpens_of_isUnit_toCompletionLoc P U s _ hden hP hU
-          t (hu t t.property))
+        (fun t : T ↦
+          inf_spaBasicOpen_mem_spaRationalOpens_of_isOpen_span_image P U s _ hden hP hU t hTB)
         ((TopCommRingCat.isInducing_restrictionMap_ofArrows_iff
           (presentationLimitPresheaf (completionLocalization P U s _ hden)
             (completedPlusSubring P Aplus U s _ hden) ⋙ TopCommRingCat.isCompleteSeparated.ι)

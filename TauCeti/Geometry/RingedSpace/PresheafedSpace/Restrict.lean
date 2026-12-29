@@ -181,8 +181,9 @@ theorem ofRestrict_appLE_eq_map {W : TopCat} {f : W ⟶ (X : TopCat)}
     (e : V ≤ (Opens.map (X.ofRestrict h).base).obj U) :
     (X.ofRestrict h).appLE U V e = X.presheaf.map (homOfLE (by
       rintro _ ⟨x, hx, rfl⟩
-      exact e hx : h.functor.obj V ≤ U)).op :=
-  (Hom.appLE_def _ _ _ _).trans (X.presheaf.map_comp _ _).symm
+      exact e hx : h.functor.obj V ≤ U)).op := by
+  rw [Hom.appLE_def, ofRestrict_c_app, restrict_presheaf_map]
+  exact Functor.map_comp_map_eq X.presheaf _ _ _
 
 /-- Restricting a section over `W` along `X|_V ⟶ X` (for `V ≤ W`) and then to `⊤` on `X|_V`
 is the presheaf restriction `Γ(X, W) ⟶ Γ(X, V)` followed by `restrictTopSectionsIso`. -/

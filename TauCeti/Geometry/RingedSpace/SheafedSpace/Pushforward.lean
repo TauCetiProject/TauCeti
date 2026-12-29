@@ -126,6 +126,8 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
     (i : U' ⟶ U) (j : V' ⟶ V) (s : (pushforwardSheaf q).obj.obj (op U)) :
     X.presheaf.map j.op (pushforwardSheafRestrict q hVU s) =
       pushforwardSheafRestrict q hVU' ((pushforwardSheaf q).obj.map i.op s) :=
+  -- `pushforwardSheafRestrict` and the restriction maps of `q_* 𝒪_X` are by definition restriction
+  -- maps of `X`
   _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op j.op
     ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
 

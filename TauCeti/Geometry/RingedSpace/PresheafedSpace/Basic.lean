@@ -253,6 +253,8 @@ theorem mapPresheaf_map_appLE {C : Type u} [Category.{v} C] {D : Type*} [Categor
     {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) {U : Opens Y} {V : Opens X}
     (e : V ≤ (Opens.map f.base).obj U) :
     (F.mapPresheaf.map f).appLE U V e = F.map (f.appLE U V e) :=
+  -- `U` and `V` are opens of `F.mapPresheaf.obj Y` and `F.mapPresheaf.obj X` only by
+  -- `mapPresheaf_obj_X`, which holds by definition, so `rw` cannot use `mapPresheaf_map_c` here
   (PresheafedSpace.Hom.appLE_def _ _ _ _).trans <| (F.map_comp _ _).symm.trans <|
     congrArg F.map (PresheafedSpace.Hom.appLE_def _ _ _ _).symm
 
