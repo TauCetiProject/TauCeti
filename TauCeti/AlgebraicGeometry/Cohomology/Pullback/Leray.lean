@@ -37,6 +37,10 @@ of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`): p
 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyMap_homEquiv_symm_cohomologyPullback`: pullback on
   cohomology followed by a transpose `α♭` is the Leray edge map after `α`.
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge_apply`: the Leray edge map is pullback followed by the
+  counit `g^* g_* N ⟶ N`. In degree zero it is the identity of `Γ(Y, N)`
+  (`AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_lerayEdge`), and it is semilinear over global
+  functions (`AlgebraicGeometry.Scheme.Hom.lerayEdge_smul`).
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_one_injective`: if `M ≅ g_* N`, pullback is
   injective on `H¹(X, M)`.
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`: if `𝒪_X ≅ g_* 𝒪_Y`,
@@ -97,6 +101,37 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
   rw [← key', CategoryTheory.Sheaf.H.map_comp_apply] at h
   rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq, lerayEdge_eq]
   exact h
+
+/-- The Leray edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is pullback along `g` followed by the map induced
+by the counit `g^* g_* N ⟶ N`. -/
+lemma lerayEdge_apply (N : Y.Modules) (n : ℕ)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdge N n x =
+      cohomologyMap ((Scheme.Modules.pullbackPushforwardAdjunction g).counit.app N) n
+        (g.cohomologyPullback ((Scheme.Modules.pushforward g).obj N) n x) := by
+  have h := g.cohomologyMap_homEquiv_symm_cohomologyPullback
+    (𝟙 ((Scheme.Modules.pushforward g).obj N)) n x
+  rw [Adjunction.homEquiv_symm_id] at h
+  exact (h.trans (congrArg (g.lerayEdge N n) (DFunLike.congr_fun (cohomologyMap_id _ n) x))).symm
+
+/-- In degree zero, under the identifications of `H⁰` with global sections, the Leray edge map
+`H⁰(X, g_* N) ⟶ H⁰(Y, N)` is the identity of `Γ(Y, N)`. -/
+@[simp]
+theorem cohomologyZeroEquiv_lerayEdge (N : Y.Modules)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) 0) :
+    cohomologyZeroEquiv N (g.lerayEdge N 0 x) =
+      cohomologyZeroEquiv ((Scheme.Modules.pushforward g).obj N) x := by
+  rw [lerayEdge_apply, cohomologyZeroEquiv_cohomologyMap]
+  exact (congrArg _ (g.cohomologyZeroEquiv_cohomologyPullback _ x)).trans
+    (g.pullbackPushforwardAdjunction_counit_app_app_pullbackSections N ⊤ _)
+
+/-- The Leray edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is semilinear over global functions along
+`g^♯`. -/
+lemma lerayEdge_smul (N : Y.Modules) (n : ℕ) (r : Γ(X, ⊤))
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdge N n (r • x) = g.appTop r • g.lerayEdge N n x := by
+  rw [lerayEdge_apply, lerayEdge_apply, cohomologyPullback_smul, ← coe_cohomologyMapLinear,
+    _root_.map_smul]
 
 /-- **Pullback on first cohomology is injective when `M ≅ g_* N`.** If some `α : M ⟶ g_* N` is an
 isomorphism, pullback `H¹(X, M) ⟶ H¹(Y, g^* M)` along `g` is injective: followed by the transpose

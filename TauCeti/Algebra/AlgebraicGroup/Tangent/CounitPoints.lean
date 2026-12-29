@@ -45,6 +45,7 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
   in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
+* `Derivation.dualNumberPoint_eq_one_iff`: the point `1 + ε x` is the identity exactly when `x = 0`.
 * `Derivation.toConv_toLinearMap_mapValue_dualNumberPoint`: a homomorphism `χ : B[ε] →ₐ[R] C`
   carries `1 + ε x` to `1 + (χ ε) x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
@@ -285,6 +286,20 @@ theorem dualNumberPoint_injective :
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
   have := congrArg (fun g : WithConv (H →ₐ[R] B[ε]) => (g.ofConv a).snd) h
   simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
+
+/-- The point `1 + ε x` is the identity exactly when `x = 0`. -/
+@[simp]
+theorem dualNumberPoint_eq_one_iff {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    x.dualNumberPoint = 1 ↔ x = 0 :=
+  dualNumberPoint_injective.eq_iff' dualNumberPoint_zero
+
+/-- The dual-number point of a sum over a list is the product of the dual-number points. -/
+theorem _root_.List.dualNumberPoint_sum
+    (l : List (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    l.sum.dualNumberPoint = (l.map dualNumberPoint).prod := by
+  induction l with
+  | nil => simp
+  | cons x l ih => simp [ih]
 
 /-- The classical part of `1 + ε x` is the identity point. -/
 theorem mapValue_fstHom_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :

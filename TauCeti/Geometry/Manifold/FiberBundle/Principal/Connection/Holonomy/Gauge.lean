@@ -21,7 +21,9 @@ Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 forms by `u • A = (Φ_{u⁻¹})^* A`. This file proves that the holonomy representation
 `hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on based homotopy classes of loops
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`), is gauge covariant, and descends
-it to the moduli spaces of flat connections.
+it to the moduli spaces of flat connections. We use the holonomy representation when the
+projection from the total space with its horizontal leaf topology is a quotient covering map
+for the right action of `G`.
 
 **The leaf topologies.** A gauge transformation `Φ_u` sends the horizontal local sections of `A`
 to those of `u • A` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.gaugeMap_comp`). Hence it is a
@@ -42,7 +44,7 @@ gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_ga
 holonomy of horizontal lifts; here it holds for all based homotopy classes of continuous loops.
 
 For the moduli maps and their injectivity we assume finite-dimensional boundaryless base and
-group models.
+group models, so flatness gives this covering.
 
 **The moduli spaces.** Fix a point `x₀` over `b`. The holonomy of flat connection forms at `x₀`
 (`TauCeti.PrincipalBundle.flatHolonomy`) is invariant under the based gauge group of the gauge
@@ -78,14 +80,13 @@ reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or 
 representations give equal or conjugate holonomies on differentiable loops.
 
 **Stabilizers.** Assume the leaf projection is a quotient covering for the right action of `G`,
-the group model is complete and the base is connected with a finite-dimensional boundaryless
-model. The holonomies along `C²` loops and the holonomy representation have the same
+the group model is complete and the base is a connected Banach manifold without boundary.
+The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
 an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
 `A`, and the representation is gauge covariant. So evaluation at `x₀` identifies the stabilizer of
-a flat connection in the gauge group with the centralizer of the image of its holonomy
-representation
+`A` in the gauge group with the centralizer of the image of its holonomy representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
 of the two sides, including those of the reducible connections. If the flat bundle of a
@@ -256,7 +257,8 @@ theorem gaugeHomeomorph_smul (u : gaugeGroup G P IB IG) (g : Gᵐᵒᵖ)
 
 /-- **The holonomy of a gauge transform, at the transformed point.** The holonomy representation of
 `u • A` based at `Φ_u(x₀) = x₀ · u(x₀)` is the holonomy representation of `A` based at `x₀`:
-the gauge homeomorphism carries lifts of loops for `A` to lifts of loops for `u • A`. -/
+the gauge homeomorphism carries lifts of loops for `A` to lifts of loops for `u • A`. Both leaf
+projections are assumed to be quotient covering maps for the right action of `G`. -/
 theorem holonomy_gaugeMap
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     (u : gaugeGroup G P IB IG)
@@ -283,7 +285,8 @@ theorem holonomy_gaugeMap
 
 /-- **Gauge covariance of the holonomy representation.** For a gauge function `u`, the holonomy
 representation of the gauge transform `u • A` based at `x₀` is the conjugate of that of `A` by
-`u(x₀)`: `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`. -/
+`u(x₀)`: `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`. Both leaf projections are assumed
+to be quotient covering maps for the right action of `G`. -/
 theorem holonomy_smul
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     (u : gaugeGroup G P IB IG)
@@ -517,13 +520,15 @@ end Moduli
 namespace IsConnectionForm
 
 variable [CompleteSpace EG] [PreconnectedSpace B]
-  [FiniteDimensional ℝ EB] [IB.Boundaryless]
+  [BoundarylessManifold IB B] [CompleteSpace EB]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
-Over a connected finite-dimensional base without boundary, an element of `G` commutes with every
-holonomy of a flat connection form `A` along a `C²` loop based at `x₀` exactly when it commutes with
-every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
+Let `B` be a connected Banach manifold without boundary and let the group model be complete.
+Suppose the projection with the horizontal leaf topology of `A` is a quotient covering map for
+the right action of `G`. Then an element of `G` commutes with the holonomy of `A` along every `C²`
+loop at `b`, computed from `x₀`, exactly when it commutes with every value of the holonomy
+representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
@@ -543,10 +548,11 @@ theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnection
   rw [evalGaugeStabilizer_apply]
   exact eq_mul_inv_iff_mul_eq.1 h
 
-/-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
-Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge
-transformations fixing a flat connection form `A` are exactly the elements of `G` commuting with
-the image of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
+/-- **The stabilizer evaluates onto the centralizer of the holonomy representation.**
+Let `B` be a connected Banach manifold without boundary and let the group model be complete.
+Suppose the projection with the horizontal leaf topology of `A` is a quotient covering map for the
+right action of `G`. Then the values at `x₀` of gauge transformations fixing `A` are exactly the
+elements of `G` commuting with the image of the holonomy representation `π₁(B, b) →* G` at `x₀`. -/
 theorem range_evalGaugeStabilizer_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
@@ -556,9 +562,10 @@ theorem range_evalGaugeStabilizer_eq_centralizer_range_holonomy (hA : IsConnecti
   rw [hA.range_evalGaugeStabilizer x₀,
     hA.centralizer_holonomySet_eq_centralizer_range_holonomy hp hx₀]
 
-/-- **Evaluation identifies the stabilizer of a flat connection with the centralizer of its
-holonomy representation**: the isomorphism `gaugeStabilizer A ≃* Z_G(hol_(x₀)(π₁(B, b)))` given by
-evaluation at `x₀`. -/
+/-- **Evaluation at `x₀` identifies the stabilizer of `A` with the centralizer of its holonomy
+representation.** The base is a connected Banach manifold without boundary, the group model is
+complete and the projection with the horizontal leaf topology of `A` is a quotient covering map for
+the right action of `G`. -/
 def gaugeStabilizerEquivCentralizerRangeHolonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)

@@ -66,6 +66,10 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
   `g ∈ Γ₀(N)`.
 * `exists_mem_cuspFormCharSpace_coe_eq_pow`: for `n ≠ 0`, the `n`-th power of a cusp form in
   `S_k(Γ₁(N), χ)` is a cusp form in `S_{n k}(Γ₁(N), χ ^ n)`.
+* `pow_mem_modFormCharSpace`, `mul_mem_modFormCharSpace`,
+  `mulModularForm_mem_cuspFormCharSpace`: nebentypus is multiplicative,
+  `g ^ n ∈ M_{n l}(Γ₁(N), ψ ^ n)`, `f g ∈ M_{k + l}(Γ₁(N), χ ψ)` for modular forms `f`, and
+  `f g ∈ S_{k + l}(Γ₁(N), χ ψ)` for a cusp form `f`.
 * `coe_mem_functionCharSpace_iff`, `coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace`: a
   modular or cusp form has nebentypus `χ` exactly when its underlying function lies in
   `functionCharSpace k χ`.
@@ -498,6 +502,39 @@ theorem exists_mem_cuspFormCharSpace_coe_eq_pow {k : ℤ} {χ : (ZMod N)ˣ →* 
   rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
   intro γ
   rw [hg, ModularForm.pow_slash, hf γ, smul_pow]
+  simp
+
+/-- **Powers of modular forms with nebentypus.** The `n`-th power of a modular form
+`g ∈ M_l(Γ₁(N), ψ)` lies in `M_{n l}(Γ₁(N), ψ ^ n)`. -/
+theorem pow_mem_modFormCharSpace {l : ℤ} {ψ : (ZMod N)ˣ →* ℂˣ}
+    {g : ModularForm ((Gamma1 N).map (mapGL ℝ)) l} (hg : g ∈ modFormCharSpace l ψ) (n : ℕ) :
+    g.pow n ∈ modFormCharSpace (n * l) (ψ ^ n) := by
+  rw [mem_modFormCharSpace_iff_nebentypus] at hg ⊢
+  intro γ
+  rw [ModularForm.coe_pow, ModularForm.pow_slash, hg γ, smul_pow]
+  simp
+
+/-- **The nebentypus of a product of modular forms.** For `f ∈ M_k(Γ₁(N), χ)` and
+`g ∈ M_l(Γ₁(N), ψ)`, the product `f g` lies in `M_{k + l}(Γ₁(N), χ ψ)`. -/
+theorem mul_mem_modFormCharSpace {k l : ℤ} {χ ψ : (ZMod N)ˣ →* ℂˣ}
+    {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ)
+    {g : ModularForm ((Gamma1 N).map (mapGL ℝ)) l} (hg : g ∈ modFormCharSpace l ψ) :
+    f.mul g ∈ modFormCharSpace (k + l) (χ * ψ) := by
+  rw [mem_modFormCharSpace_iff_nebentypus] at hf hg ⊢
+  intro γ
+  rw [ModularForm.coe_mul, ModularForm.mul_slash, hf γ, hg γ, smul_mul_smul_comm]
+  simp
+
+/-- **The nebentypus of a product.** For `f ∈ S_k(Γ₁(N), χ)` and `g ∈ M_l(Γ₁(N), ψ)`, the product
+`f g` lies in `S_{k + l}(Γ₁(N), χ ψ)`. -/
+theorem mulModularForm_mem_cuspFormCharSpace {k l : ℤ} {χ ψ : (ZMod N)ˣ →* ℂˣ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ)
+    {g : ModularForm ((Gamma1 N).map (mapGL ℝ)) l} (hg : g ∈ modFormCharSpace l ψ) :
+    f.mulModularForm g ∈ cuspFormCharSpace (k + l) (χ * ψ) := by
+  rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
+  rw [mem_modFormCharSpace_iff_nebentypus] at hg
+  intro γ
+  rw [CuspForm.coe_mulModularForm, ModularForm.mul_slash, hf γ, hg γ, smul_mul_smul_comm]
   simp
 
 /-- **The `χ`-invariant functions for `Γ₀(N)`**: those `f : ℍ → ℂ` with
