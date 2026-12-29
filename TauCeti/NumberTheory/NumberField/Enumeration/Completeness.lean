@@ -17,7 +17,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.Algebra.Polynomial.Irreducible
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.NumberTheory.NumberField.Enumeration.Hunter
+import TauCeti.NumberTheory.NumberField.Enumeration.Hunter.Basic
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
 
 /-!

@@ -25,6 +25,8 @@ is an integer, and about descent of integral elements along field extensions.
   exactly when its image in `K` is zero.
 * `NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range`: an algebraic integer that is
   rational is an integer.
+* `NumberField.RingOfIntegers.coe_algebraMap`: the map `𝓞 K → 𝓞 L` is the restriction of
+  `K → L`.
 * `NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range`: an integer of a field
   extension descends to a base integer precisely when its field value descends.
 * `NumberField.RingOfIntegers.charZero_of_heightOneSpectrum`: a field whose ring of integers has a
@@ -65,6 +67,12 @@ theorem exists_intCast_eq_of_coe_mem_range [CharZero K] {y : 𝓞 K}
     (hy : (y : K) ∈ Set.range (algebraMap ℚ K)) : ∃ m : ℤ, (m : 𝓞 K) = y := by
   obtain ⟨m, hm⟩ := (IsIntegralClosure.mem_range_algebraMap ℤ (B := ℚ) (isIntegral_coe y)).mp hy
   exact ⟨m, ext (by simpa using hm)⟩
+
+/-- The value in `L` of the image of `x : 𝓞 K` in `𝓞 L` is the image in `L` of the value of `x`. -/
+@[simp]
+theorem coe_algebraMap {L : Type*} [Field L] [Algebra K L] (x : 𝓞 K) :
+    ((algebraMap (𝓞 K) (𝓞 L) x : 𝓞 L) : L) = algebraMap K L x :=
+  (rfl)
 
 /-- An integer of a field extension is the image of a base integer if and only if its
 value in the extension field is the image of a base field element. -/
