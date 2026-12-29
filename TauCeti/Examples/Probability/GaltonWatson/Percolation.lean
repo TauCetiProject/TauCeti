@@ -19,7 +19,8 @@ Examples for `TauCeti.Probability.GaltonWatson.Percolation`.
 * For `ν = δ₁` the tree is the ray, `m = 1` and `θ_T(1) = 1`, so the hypothesis `ν ≠ δ₁` cannot be
   dropped from the theorem that there is no percolation when `p m ≤ 1`.
 * For `ν = δ₀` the tree has one vertex and `θ_T(p) = 0` for every `p`.
-* For an offspring law of infinite mean, almost surely `θ_T(p) = 0` only for `p = 0`.
+* For an offspring law of infinite mean and fixed `p`, the assertion that `θ_T(p) = 0` almost surely
+  holds if and only if `p = 0`.
 -/
 
 public section
@@ -36,9 +37,8 @@ section Supercritical
 points `56 / 81` and `1`, so the mean of `θ_T(p)` is `25 / 81`. -/
 example {p : I} (hp : (p : ℝ) = 9 / 10) :
     ∫ T, T.percolationProb p ∂bgwLaw offspringLaw = 25 / 81 := by
-  have h1 : thinLaw p offspringLaw {1} ≠ 1 := fun h ↦ by
-    have hp1 := ((thinLaw_singleton_one_eq_one_iff p offspringLaw).1 h).1
-    norm_num [hp1] at hp
+  have hp1 : p ≠ 1 := fun h ↦ by norm_num [h] at hp
+  have h1 : thinLaw p offspringLaw {1} ≠ 1 := by simp [hp1]
   have hq := eq_extinctionProb_of_pgf_eq_self h1 (s := 56 / 81) (by norm_num) (by norm_num) (by
     rw [pgf_thinLaw _ _ (by norm_num [abs_le]), pgf_offspringLaw, hp]
     norm_num)
@@ -55,8 +55,7 @@ example {p : I} (hp : (p : ℝ) = 4 / 5) :
     rw [pgf_thinLaw _ _ (abs_le.2 ⟨by linarith, extinctionProb_le_one⟩), pgf_offspringLaw, hp] at h
     refine sub_eq_zero.1 (sq_eq_zero_iff.1 ?_)
     linear_combination 25 / 8 * h
-  rwa [ae_percolationProb_eq_zero_iff, ← offspringMean_thinLaw,
-    ← thinLaw_singleton_one_eq_one_iff, ← ne_eq, ← extinctionProb_eq_one_iff]
+  exact (ae_percolationProb_eq_zero_iff_extinctionProb_thinLaw_eq_one offspringLaw p).2 hq
 
 end Supercritical
 
@@ -77,7 +76,8 @@ example : ∀ᵐ T ∂bgwLaw (dirac 0), ∀ p : I, T.percolationProb p = 0 := by
   filter_upwards [ae_forall_percolationProb_eq_zero (dirac 0) (by simp)] with T hT p
   exact hT p (by simp)
 
-/-- For an offspring law of infinite mean, almost surely `θ_T(p) = 0` only for `p = 0`. -/
+/-- For an offspring law of infinite mean and fixed `p`, the assertion that `θ_T(p) = 0` almost
+surely holds if and only if `p = 0`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] (hν : ν.offspringMean = ∞) (p : I) :
     (∀ᵐ T ∂bgwLaw ν, T.percolationProb p = 0) ↔ p = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩

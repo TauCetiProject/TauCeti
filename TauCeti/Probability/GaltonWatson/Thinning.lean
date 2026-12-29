@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Distributions.Binomial.LIntegral
+import TauCeti.Probability.Distributions.Binomial.Support
 
 /-!
 # The binomial thinning of an offspring law
@@ -122,6 +123,7 @@ theorem thinLaw_zero : thinLaw 0 ν = ν Set.univ • Measure.dirac 0 := by
 /-- For an offspring law `ν`, the thinned law is the point mass at `1` exactly when every individual
 is kept and `ν` is the point mass at `1`: for `p < 1`, all of the offspring are lost with positive
 probability. -/
+@[simp]
 theorem thinLaw_singleton_one_eq_one_iff [IsProbabilityMeasure ν] :
     thinLaw p ν {1} = 1 ↔ p = 1 ∧ ν {1} = 1 := by
   refine ⟨fun h ↦ ?_, fun ⟨hp, hν⟩ ↦ by rwa [hp, thinLaw_one]⟩
@@ -134,9 +136,7 @@ theorem thinLaw_singleton_one_eq_one_iff [IsProbabilityMeasure ν] :
   rw [thinLaw_apply, tsum_eq_zero_iff] at h0
   have hν (k : ℕ) : ν {k} = 0 := by
     refine (mul_eq_zero.1 (h0 k)).resolve_right ?_
-    have hlt : (p : ℝ) < 1 := p.property.2.lt_of_ne fun h ↦ hp (Subtype.ext h)
-    rw [binomial_singleton]
-    simpa using pow_pos (sub_pos.2 hlt) k
+    exact ((binomial_singleton_pos_iff k 0 p).2 ⟨k.zero_le, .inr rfl, .inl hp⟩).ne'
   exact IsProbabilityMeasure.ne_zero ν (Measure.ext_of_singleton fun k ↦ by simp [hν k])
 
 /-- The mean of the binomial law `Bin(n, p)` is `n p`, in `[0, ∞]`. -/
