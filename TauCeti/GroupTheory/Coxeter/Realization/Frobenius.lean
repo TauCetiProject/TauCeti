@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Basic
 public import TauCeti.Algebra.Algebra.Frobenius.Precomp
 public import TauCeti.GroupTheory.Coxeter.Realization.Demazure
-public import TauCeti.RingTheory.TensorProduct.Free
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
 
@@ -39,7 +40,7 @@ and `{1 ⊗ 1, δ ⊗ 1}` for the right action.
 * `CoxeterMatrix.Realization.isPerfPair_demazureTrace`,
   `CoxeterMatrix.Realization.DemazureSurjective.isPerfPair_demazureTrace`: the pairing
   `(f, g) ↦ ∂_s(f g)` is perfect.
-* `CoxeterMatrix.Realization.traceDualBasis_invariantsBasis`: the basis dual to `{1, δ}` is
+* `CoxeterMatrix.Realization.coe_traceDualBasis_invariantsBasis`: the basis dual to `{1, δ}` is
   `{α_s - δ, 1}`.
 * `CoxeterMatrix.Realization.mem_homogeneousSubmodule_iff_demazureOperator_mul_mem`: `f` has
   degree `n` exactly when `g ↦ ∂_s(f g)` raises degrees by `n - 1`.
@@ -120,7 +121,8 @@ theorem DemazureSurjective.isPerfPair_demazureTrace (h : P.DemazureSurjective) (
 of `R = Sym_k(X)` over `R^s` has the dual basis `{α_s - δ, 1}` for the pairing
 `(f, g) ↦ ∂_s(f g)`. When `2` is a unit and `δ = α_s / 2`, the two bases agree up to order
 (Elias–Williamson, Remark 3.10, arXiv v1 numbering). -/
-theorem traceDualBasis_invariantsBasis (hδ : P.coroot s δ = 1) :
+@[simp]
+theorem coe_traceDualBasis_invariantsBasis (hδ : P.coroot s δ = 1) :
     haveI := isPerfPair_demazureTrace (hs := hs) hδ
     ⇑((P.demazureTrace s hs).traceDualBasis (P.invariantsBasis hs hδ)) =
       ![ι k X (P.root s - δ), 1] := by
@@ -225,17 +227,24 @@ theorem finrank_tensorProduct_left [Nontrivial k] (hs : IsLeftRegular (ι k X (P
 
 variable (P) in
 /-- For a root `α_s` that is a nonzerodivisor and `δ ∈ X` with `α_s^∨(δ) = 1`, `R ⊗_{R^s} R` is
-free as a right module over `R = Sym_k(X)`. A basis is `{1 ⊗ 1, δ ⊗ 1}`, namely
-`Algebra.TensorProduct.basisRight R (P.invariantsBasis hs hδ)`. -/
+free as a right module over `R = Sym_k(X)`. A basis is `{1 ⊗ 1, δ ⊗ 1}`, the base change
+`IsBaseChange.basis` of `P.invariantsBasis hs hδ` along the left inclusion. -/
 theorem free_tensorProduct_right (hs : IsLeftRegular (ι k X (P.root s)))
     (hδ : P.coroot s δ = 1) :
     letI : Module (SymmetricAlgebra k X)
         (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
       Algebra.TensorProduct.rightAlgebra.toModule
     Module.Free (SymmetricAlgebra k X)
-      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := by
   have := P.free_invariants hs hδ
-  Algebra.TensorProduct.free_right
+  -- Both actions of `R` on `R ⊗ R` are candidate instances, so fix the ones of the pushout square.
+  let : Module (P.invariants s)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := Algebra.toModule
+  let : Module (SymmetricAlgebra k X)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
+    Algebra.TensorProduct.rightAlgebra.toModule
+  exact (TensorProduct.isPushout' (R := P.invariants s) (S := SymmetricAlgebra k X)
+    (T := SymmetricAlgebra k X)).out.free
 
 variable (P) in
 /-- For a root `α_s` that is a nonzerodivisor and `δ ∈ X` with `α_s^∨(δ) = 1`, `R ⊗_{R^s} R` has
@@ -248,7 +257,14 @@ theorem finrank_tensorProduct_right [Nontrivial k] (hs : IsLeftRegular (ι k X (
     finrank (SymmetricAlgebra k X)
       (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) = 2 := by
   have := P.free_invariants hs hδ
-  exact Algebra.TensorProduct.finrank_right.trans (P.finrank_invariants hs hδ)
+  -- Both actions of `R` on `R ⊗ R` are candidate instances, so fix the ones of the pushout square.
+  let : Module (P.invariants s)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) := Algebra.toModule
+  let : Module (SymmetricAlgebra k X)
+      (SymmetricAlgebra k X ⊗[P.invariants s] SymmetricAlgebra k X) :=
+    Algebra.TensorProduct.rightAlgebra.toModule
+  exact (TensorProduct.isPushout' (R := P.invariants s) (S := SymmetricAlgebra k X)
+    (T := SymmetricAlgebra k X)).out.finrank_eq_of_free.trans (P.finrank_invariants hs hδ)
 
 /-- Under Demazure surjectivity, `R ⊗_{R^s} R` is free as a left module over `R = Sym_k(X)`. -/
 theorem DemazureSurjective.free_tensorProduct_left (h : P.DemazureSurjective) (s : B) :
