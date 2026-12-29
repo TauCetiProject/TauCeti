@@ -89,6 +89,16 @@ theorem Localization.compLeft_awayNatCastMap_smul {R S : Type*} [CommSemiring R]
   simpa only [coe_compLeftSemilinear_awayNatCastSemilinearMap] using
     map_smulₛₗ ((awayNatCastSemilinearMap n f).compLeftSemilinear ι) r v
 
+/-- For the algebra structure on `S[1/n]` defined by `Localization.awayNatCastMap n f`, the
+coordinatewise map of `Algebra.linearMap` is that of `Localization.awayNatCastMap n f`. -/
+theorem Localization.coe_compLeft_linearMap_awayNatCastMap {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) (ι : Type*) :
+    letI := (awayNatCastMap n f).toAlgebra
+    ⇑((Algebra.linearMap (Localization.Away (n : R)) (Localization.Away (n : S))).compLeft ι) =
+      (awayNatCastMap n f).compLeft ι := by
+  funext v i
+  simp [RingHom.algebraMap_toAlgebra]
+
 /-- The coordinatewise map of `Localization.awayNatCastMap n (RingHom.id R)` is the identity. -/
 theorem Localization.coe_compLeft_awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ)
     (ι : Type*) : ⇑((awayNatCastMap n (RingHom.id R)).compLeft ι) = id := by
@@ -159,13 +169,8 @@ theorem toSubmodule_awayNatCastBaseChange
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  -- Under these algebra structures, the coordinatewise `Algebra.linearMap` that
-  -- `awayNatCastBaseChange` is built from is the coordinatewise map of `awayNatCastMap n f`.
-  have h : ⇑((Algebra.linearMap (Localization.Away (n : B)) (Localization.Away (n : B'))).compLeft
-      ι) = (Localization.awayNatCastMap n f).compLeft ι := by
-    funext v i
-    simp [RingHom.algebraMap_toAlgebra]
-  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange, h]
+  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange,
+    Localization.coe_compLeft_linearMap_awayNatCastMap]
 
 /-- The coordinatewise image of a vector of a lattice lies in the base change of the lattice. -/
 theorem compLeft_mem_awayNatCastBaseChange

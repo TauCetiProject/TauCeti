@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Projective
 
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.Order.Fin.Clamp
 
@@ -202,8 +203,8 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
     -- `X ^ N` carries `X ^ (-N) A⟦X⟧ⁿ` onto `A⟦X⟧ⁿ`.
     have := (scalar_smul_le_iff N (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)).2
       (h₀ ▸ hT (.inl ()))
-    rwa [windowLattice, diagonal_const, smul_smul, ← map_mul, ← zpow_add, add_neg_cancel,
-      zpow_zero, map_one, one_smul] at this
+    simpa only [L, transitionTarget, Sum.elim_inl, windowLattice, diagonal_const, zpow_neg, map_inv,
+      smul_inv_smul] using this
   have hstd : L 0 = standard A⟦X⟧ A⸨X⸩ (Fin n) := by
     refine (rankAtStalk_relQuotient_eq_zero_iff hle).1 (funext fun 𝔭 ↦ ?_)
     have := congrFun (rankAtStalk_relQuotient_eq_add (hwindow _) hle) 𝔭
@@ -468,14 +469,13 @@ theorem demazureSchemeEquiv_comp_demazureSchemeToLatticeChart {A : Type u} [Comm
 /-- The morphism from the Demazure resolution to the chart of lattices is proper. -/
 instance isProper_demazureSchemeToLatticeChart_left :
     IsProper (demazureSchemeToLatticeChart R n μ).left := by
-  have h := Over.w (demazureSchemeToLatticeChart R n μ)
-  have : IsProper
-      ((demazureSchemeToLatticeChart R n μ).left ≫ latticeChartToSpec R n (univ.sup μ)) :=
-    h ▸ Scheme.IsProjectiveOver.isProper R (X := (demazureScheme R n μ).left)
-  have : IsProper (latticeChartToSpec R n (univ.sup μ)) := by
+  have : IsProper (demazureScheme R n μ).hom :=
+    Scheme.IsProjectiveOver.isProper R (X := (demazureScheme R n μ).left)
+  have h : IsProper (latticeChartToSpec R n (univ.sup μ)) := by
     rw [latticeChartToSpec, ← over_schemeStableLocusCoproduct]
     exact Scheme.IsProjectiveOver.isProper R
-  exact IsProper.of_comp _ (latticeChartToSpec R n (univ.sup μ))
+  have : IsProper (Over.mk (latticeChartToSpec R n (univ.sup μ))).hom := by simpa using h
+  exact (demazureSchemeToLatticeChart R n μ).isProper_left
 
 /-- **The bounded piece is the image of the Demazure resolution.** Over a field `k`, a lattice of
 pole order at most the largest part of `μ` lies in `Gr_{≤μ}` exactly when its point in the chart is

@@ -38,10 +38,13 @@ this shape whose graded pieces are finite projective over `B ⧸ I` of ranks `#{
 module `V`, whereas the filtrations of `Λ₀ ⧸ Λ` for different `Λ` live on different modules, so
 equalities are best checked on the chain.
 
-For `I = (ϖ)`, a `B`-algebra `B'` in which the image of `ϖ` is a nonzerodivisor induces a base
-change (`TauCeti.ProjectiveLattice.DemazureSublattice.baseChange`), which replaces each `L i` by the
-`B'`-span of its image. Flatness of `B'` over `B` is not needed. For lattices in `B[1/n]^ι` and
-`ϖ = n`, this defines a base change along ring maps `f : B → B'`
+Let `K` be the localization of `B` at a submonoid `S`, and let `B'` be a `B`-algebra that embeds in
+its localization `K'` at the image of `S`. If `B' ⊗[B] I → B'` is injective, there is a base change
+to lattices over `B'` in `K' ⊗[K] V` with a Demazure filtration for `I B'`
+(`TauCeti.ProjectiveLattice.DemazureSublattice.baseChange`), which replaces each `L i` by the
+`B'`-span of its image. The hypothesis on `I` holds if `B'` is flat over `B`, and also if `I = (ϖ)`
+and the image of `ϖ` is a nonzerodivisor of `B'`. For lattices in `B[1/n]^ι` and `I = (n)`, this
+defines a base change along ring maps `f : B → B'` for which `n` is a nonzerodivisor of `B'`
 (`TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange`), which is functorial in `f`.
 
 ## Main definitions
@@ -78,6 +81,8 @@ change (`TauCeti.ProjectiveLattice.DemazureSublattice.baseChange`), which replac
   `I = (n)`, the steps of the filtration embed after base change to a `B`-algebra in which `n` is a
   nonzerodivisor.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.step_baseChange`: the chain of a base change.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_eq_baseChange`: base change
+  along a ring map as `TauCeti.ProjectiveLattice.DemazureSublattice.baseChange`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.step_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_comp`: the chain of a base
@@ -484,6 +489,20 @@ theorem existsUnique_lattice_eq (h : Λ ≤ Λ₀) (F : I.DemazureFiltration μ 
 
 end Fiber
 
+private theorem natCast_mem_nonZeroDivisors {B' : Type*} [CommRing B'] {n : ℕ}
+    [FaithfulSMul B' (Localization.Away (n : B'))] : (n : B') ∈ nonZeroDivisors B' :=
+  (isSMulRegular_iff_mem_nonZeroDivisors _).1
+    (IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B')))
+
+/-- If `n` is a nonzerodivisor of `B'`, stated as faithfulness of `B'[1/n]`, then
+`B' ⊗[B] (n) → B' ⊗[B] B` is injective. -/
+private theorem span_natCast_subtype_lTensor_injective {B' : Type*} [CommRing B'] [Algebra B B']
+    {n : ℕ} [FaithfulSMul B' (Localization.Away (n : B'))] :
+    Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B') :=
+  Ideal.span_singleton_subtype_lTensor_injective <| by
+    rw [map_natCast]
+    exact natCast_mem_nonZeroDivisors
+
 /-- **The steps embed after base change.** Let `B'` be a `B`-algebra in which `n` is a
 nonzerodivisor, stated as faithfulness of `B'[1/n]`. For a lattice `Λ` with a Demazure filtration
 `N` of `Λ₀ ⧸ Λ` for `(n)`, the map `B' ⊗[B] N i → B' ⊗[B] (Λ₀ ⧸ Λ)` is injective. -/
@@ -491,10 +510,7 @@ theorem lTensor_subtype_filtration_N_injective {B' : Type*} [CommRing B'] [Algeb
     [FaithfulSMul B' (Localization.Away (n : B'))]
     (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) (i : ℕ) :
     Function.Injective ((x.filtration.N i).subtype.lTensor B') :=
-  x.filtration.lTensor_subtype_N_injective
-    (Ideal.span_singleton_subtype_lTensor_injective <| by
-      rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
-      exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
+  x.filtration.lTensor_subtype_N_injective span_natCast_subtype_lTensor_injective i
 
 section BaseChange
 
@@ -505,32 +521,35 @@ variable {K' V' : Type*} {B' : Type*} [CommRing B'] [CommRing K'] [Algebra B' K'
   [IsScalarTower B B' V']
   (S : Submonoid B) [IsLocalization S K] [IsLocalization (Algebra.algebraMapSubmonoid B' S) K']
   [FaithfulSMul B' K']
-  {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {ϖ : B} {ϖ' : B'} (hϖ : algebraMap B B' ϖ = ϖ')
-  (hreg : ϖ' ∈ nonZeroDivisors B') {Λ₀' : ProjectiveLattice B' K' V'}
+  {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {I' : Ideal B'} (hI : I.map (algebraMap B B') = I')
+  (hinj : Function.Injective (I.subtype.lTensor B')) {Λ₀' : ProjectiveLattice B' K' V'}
   (h : Λ₀.baseChange B' S hf = Λ₀')
 
-/-- **Base change of lattices with a Demazure filtration.** Let `B'` be a `B`-algebra in which the
-image `ϖ'` of `ϖ` is a nonzerodivisor, and let `Λ₀'` be the base change of `Λ₀` to `B'`. A lattice
-`Λ ⊆ Λ₀` with a Demazure filtration of `Λ₀ ⧸ Λ` for `(ϖ)` goes to its base change, with the base
-change of the filtration to `B' ⊗[B] (Λ₀ ⧸ Λ)`, which is the quotient of `Λ₀'` by the base change of
-`Λ`. The chain of the base change consists of the `B'`-spans of the images of the members of the
-chain (`TauCeti.ProjectiveLattice.DemazureSublattice.step_baseChange`). -/
-noncomputable def baseChange (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) :
-    DemazureSublattice (Ideal.span {ϖ'}) μ Λ₀' where
+/-- **Base change of lattices with a Demazure filtration.** Let `K` be the localization of `B` at
+`S`, let `B'` be a `B`-algebra that embeds in its localization `K'` at the image of `S`, and let
+`V'` be the base change of `V` to `K'`. Suppose that `B' ⊗[B] I → B' ⊗[B] B` is injective, for
+instance that `B'` is flat over `B`, or that `I = (ϖ)` and the image of `ϖ` is a nonzerodivisor of
+`B'` (`Ideal.span_singleton_subtype_lTensor_injective`).
+
+Let `Λ₀'` be the base change of `Λ₀` to `B'`, and `I' = I B'`. A lattice `Λ ⊆ Λ₀` with a Demazure
+filtration of `Λ₀ ⧸ Λ` for `I` goes to its base change, with the base change of the filtration to
+`B' ⊗[B] (Λ₀ ⧸ Λ)`, which is the quotient of `Λ₀'` by the base change of `Λ`. The chain of the base
+change consists of the `B'`-spans of the images of the members of the chain
+(`TauCeti.ProjectiveLattice.DemazureSublattice.step_baseChange`). -/
+noncomputable def baseChange (x : DemazureSublattice I μ Λ₀) : DemazureSublattice I' μ Λ₀' where
   lattice := x.lattice.baseChange B' S hf
   lattice_le := h ▸ baseChange_mono S hf x.lattice_le
   filtration := h ▸
-    Ideal.DemazureFiltration.congr (by rw [Ideal.map_span, Set.image_singleton, hϖ])
-      (relQuotientBaseChangeEquiv S hf x.lattice_le)
-      (x.filtration.baseChange B' (Ideal.span_singleton_subtype_lTensor_injective (hϖ ▸ hreg)))
+    Ideal.DemazureFiltration.congr hI (relQuotientBaseChangeEquiv S hf x.lattice_le)
+      (x.filtration.baseChange B' hinj)
 
-variable (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀)
-  {x' : DemazureSublattice (Ideal.span {ϖ'}) μ Λ₀'} (hx : x.baseChange S hf hϖ hreg h = x')
+variable (x : DemazureSublattice I μ Λ₀) {x' : DemazureSublattice I' μ Λ₀'}
+  (hx : x.baseChange S hf hI hinj h = x')
 
 /-- The lattice of a base change is the base change of the lattice. -/
 @[simp]
 theorem lattice_baseChange :
-    (x.baseChange S hf hϖ hreg h).lattice = x.lattice.baseChange B' S hf :=
+    (x.baseChange S hf hI hinj h).lattice = x.lattice.baseChange B' S hf :=
   (rfl)
 
 /-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
@@ -542,7 +561,7 @@ noncomputable def quotientBaseChangeEquiv :
 /-- The comparison sends `b ⊗ [v]` to the class of `b` times the image of `v`. -/
 @[simp]
 theorem quotientBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodule) :
-    x.quotientBaseChangeEquiv S hf hϖ hreg h hx (b ⊗ₜ Submodule.Quotient.mk v) =
+    x.quotientBaseChangeEquiv S hf hI hinj h hx (b ⊗ₜ Submodule.Quotient.mk v) =
       Submodule.Quotient.mk
         ⟨b • f v, h ▸ Submodule.smul_mem _ b (apply_mem_baseChange S hf v.property)⟩ := by
   subst h hx
@@ -551,7 +570,7 @@ theorem quotientBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodule) :
 /-- The steps of the filtration of a base change are the base changes of the steps. -/
 theorem map_quotientBaseChangeEquiv_baseChange_N (i : ℕ) :
     ((x.filtration.N i).baseChange B').map
-        (x.quotientBaseChangeEquiv S hf hϖ hreg h hx).toLinearMap = x'.filtration.N i := by
+        (x.quotientBaseChangeEquiv S hf hI hinj h hx).toLinearMap = x'.filtration.N i := by
   subst h hx
   -- The casts along `rfl` in both definitions reduce, so the filtration is by definition the
   -- transport of the base change of `x.filtration`.
@@ -562,14 +581,14 @@ theorem map_quotientBaseChangeEquiv_baseChange_N (i : ℕ) :
 chain. -/
 @[simp]
 theorem step_baseChange (i : ℕ) :
-    (x.baseChange S hf hϖ hreg h).step i = Submodule.span B' (f '' x.step i) := by
+    (x.baseChange S hf hI hinj h).step i = Submodule.span B' (f '' x.step i) := by
   subst h
   -- The class of the image of a vector `v` of `Λ₀` comes from `1 ⊗ [v]`.
-  have hmk (v : Λ₀.toSubmodule) : x.quotientBaseChangeEquiv S hf hϖ hreg rfl rfl
+  have hmk (v : Λ₀.toSubmodule) : x.quotientBaseChangeEquiv S hf hI hinj rfl rfl
       (1 ⊗ₜ Submodule.Quotient.mk v) =
         Submodule.Quotient.mk ⟨f v, apply_mem_baseChange S hf v.property⟩ := by
     simp
-  have hN := (x.map_quotientBaseChangeEquiv_baseChange_N S hf hϖ hreg rfl rfl i).symm
+  have hN := (x.map_quotientBaseChangeEquiv_baseChange_N S hf hI hinj rfl rfl i).symm
   set P := Submodule.span B' (f '' x.step i)
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · -- The span `P` contains the base change of `Λ`, so it is enough to compare images in the
@@ -601,14 +620,16 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
-private theorem natCast_mem_nonZeroDivisors : (n : B') ∈ nonZeroDivisors B' :=
-  (isSMulRegular_iff_mem_nonZeroDivisors _).1
-    (IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B')))
+omit [FaithfulSMul B' (Localization.Away (n : B'))] in
+private theorem map_span_natCast [Algebra B B'] :
+    (Ideal.span {(n : B)}).map (algebraMap B B') = Ideal.span {(n : B')} := by
+  rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
 /-- **Base change of lattices in `B[1/n]^κ` with a Demazure filtration.** Let `f : B →+* B'` be a
 ring map such that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along
-`f`. This is `TauCeti.ProjectiveLattice.DemazureSublattice.baseChange` for `ϖ = n` and the algebra
-structures defined by `f`. -/
+`f`. This is `TauCeti.ProjectiveLattice.DemazureSublattice.baseChange` for `I = (n)` and the algebra
+structures defined by `f`
+(`TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_eq_baseChange`). -/
 noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
     (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) :
     DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀' :=
@@ -616,17 +637,39 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
   letI := (Localization.awayNatCastMap n f).toAlgebra
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _)) (map_natCast _ n)
-    natCast_mem_nonZeroDivisors ((awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
+  x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _)) map_span_natCast
+    span_natCast_subtype_lTensor_injective
+    ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
   {x' : DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀'} (hx : x.awayNatCastBaseChange f h = x')
 
+/-- Base change along `f` is `TauCeti.ProjectiveLattice.DemazureSublattice.baseChange` for the
+algebra structures defined by `f` and by `Localization.awayNatCastMap n f`. -/
+theorem awayNatCastBaseChange_eq_baseChange :
+    letI := f.toAlgebra
+    letI := (Localization.awayNatCastMap n f).toAlgebra
+    haveI := Localization.isScalarTower_awayNatCastMap n f
+    haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+    ∀ (hI : (Ideal.span {(n : B)}).map (algebraMap B B') = Ideal.span {(n : B')})
+      (hinj : Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B'))
+      (h' : Λ₀.baseChange B' (Submonoid.powers (n : B)) (.finitePow κ
+        (.linearMap (Localization.Away (n : B)) (Localization.Away (n : B')))) = Λ₀'),
+      x.awayNatCastBaseChange f h =
+        x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _)) hI hinj h' :=
+  fun _ _ _ ↦ (rfl)
+
 @[simp]
 theorem lattice_awayNatCastBaseChange :
-    (x.awayNatCastBaseChange f h).lattice = x.lattice.awayNatCastBaseChange f :=
-  (awayNatCastBaseChange_eq_baseChange f x.lattice).symm
+    (x.awayNatCastBaseChange f h).lattice = x.lattice.awayNatCastBaseChange f := by
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap n f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  rw [ProjectiveLattice.awayNatCastBaseChange_eq_baseChange, x.awayNatCastBaseChange_eq_baseChange f
+    h map_span_natCast span_natCast_subtype_lTensor_injective
+    ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h), lattice_baseChange]
 
 /-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
 quotient `Λ₀' ⧸ Λ'` is the base change `B' ⊗[B] (Λ₀ ⧸ Λ)`. -/
@@ -638,8 +681,9 @@ noncomputable def quotientAwayNatCastBaseChangeEquiv :
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   x.quotientBaseChangeEquiv (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
-    (map_natCast _ n) natCast_mem_nonZeroDivisors
-    ((awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h) hx
+    map_span_natCast span_natCast_subtype_lTensor_injective
+    ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
+    ((x.awayNatCastBaseChange_eq_baseChange f h _ _ _).symm.trans hx)
 
 /-- The comparison sends `b ⊗ [v]` to the class of `b` times the coordinatewise image of `v`. -/
 @[simp]
@@ -652,9 +696,9 @@ theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodu
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  exact x.quotientBaseChangeEquiv_tmul_mk (Submonoid.powers (n : B))
-    (.finitePow κ (.linearMap _ _)) (map_natCast _ n) natCast_mem_nonZeroDivisors
-    ((awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h) hx b v
+  rw [quotientAwayNatCastBaseChangeEquiv, quotientBaseChangeEquiv_tmul_mk]
+  exact congrArg _ (Subtype.ext (congrArg (b • ·)
+    (congrFun (Localization.coe_compLeft_linearMap_awayNatCastMap n f κ) v)))
 
 /-- The steps of the filtration of a base change are the base changes of the steps. -/
 theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
@@ -665,9 +709,7 @@ theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  exact x.map_quotientBaseChangeEquiv_baseChange_N (Submonoid.powers (n : B))
-    (.finitePow κ (.linearMap _ _)) (map_natCast _ n) natCast_mem_nonZeroDivisors
-    ((awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h) hx i
+  rw [quotientAwayNatCastBaseChangeEquiv, map_quotientBaseChangeEquiv_baseChange_N]
 
 /-- The members of the chain of a base change are the `B'`-spans of the images of the members of the
 chain. -/
@@ -678,9 +720,10 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  exact x.step_baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
-    (map_natCast _ n) natCast_mem_nonZeroDivisors
-    ((awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h) i
+  rw [x.awayNatCastBaseChange_eq_baseChange f h map_span_natCast
+      span_natCast_subtype_lTensor_injective
+      ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h),
+    step_baseChange, Localization.coe_compLeft_linearMap_awayNatCastMap]
 
 /-- Base change along the identity is the identity. -/
 @[simp]

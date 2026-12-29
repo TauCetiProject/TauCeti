@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded
-public import TauCeti.RingTheory.PowerSeries.Ideal
+public import TauCeti.RingTheory.PowerSeries.Dvd
 
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
-import TauCeti.RingTheory.Spectrum.Prime.Rank.BaseChange
 
 /-!
 # Demazure chains of Laurent-series lattices
@@ -49,33 +48,12 @@ both directions of this description.
 public section
 
 open Finset Module
-open scoped LaurentSeries PowerSeries TensorProduct
+open scoped LaurentSeries PowerSeries
 
 namespace TauCeti.ProjectiveLattice.DemazureSublattice
 
 variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι] {κ : Type*} [Fintype κ] {μ : κ → ℕ}
   {Λ₀ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
-
-omit [Finite ι] in
-/-- For submodules `P` and `Q` with `X P ⊆ Q`, the conditions on `P ⧸ (Q ∩ P)` as a graded piece of
-a Demazure filtration for `(X)` are conditions over the coefficient ring `R`. -/
-private theorem finite_projective_rankAtStalk_iff {P Q : Submodule R⟦X⟧ (ι → R⸨X⸩)}
-    (h : ∀ v ∈ P, (PowerSeries.X : R⟦X⟧) • v ∈ Q) {r : ℕ} :
-    (Module.Finite (R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)})
-          ((R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)}) ⊗[R⟦X⟧] (P ⧸ Q.comap P.subtype)) ∧
-        Module.Projective (R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)})
-          ((R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)}) ⊗[R⟦X⟧] (P ⧸ Q.comap P.subtype)) ∧
-        ∀ 𝔭, rankAtStalk (R := R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)})
-          ((R⟦X⟧ ⧸ Ideal.span {(PowerSeries.X : R⟦X⟧)}) ⊗[R⟦X⟧] (P ⧸ Q.comap P.subtype)) 𝔭 = r) ↔
-      Module.Finite R (P ⧸ Q.comap P.subtype) ∧ Module.Projective R (P ⧸ Q.comap P.subtype) ∧
-        ∀ 𝔭, rankAtStalk (R := R) (P ⧸ Q.comap P.subtype) 𝔭 = r := by
-  refine TauCeti.Module.finite_projective_rankAtStalk_tensorProduct_quotient_iff ?_ ?_
-  · convert (PowerSeries.quotientSpanXAlgEquiv R R).symm.bijective using 1
-    exact funext fun r ↦ ((PowerSeries.quotientSpanXAlgEquiv R R).symm.commutes r).symm
-  · rw [Submodule.ideal_span_singleton_smul, eq_bot_iff]
-    rintro _ ⟨q, -, rfl⟩
-    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    exact (Submodule.Quotient.mk_eq_zero _).2 (h v v.property)
 
 /-- **The colength of the members of a chain.** For a point of type `μ` for the ideal `(X)`, the
 quotient of `Λ₀` by the `i`-th member of the chain, a finite projective `R`-module
@@ -97,8 +75,8 @@ theorem rankAtStalk_relQuotient_stepLattice
       toSubmodule_le_toSubmodule.1 ((toSubmodule_stepLattice _ x i).trans_le (x.step_le i))
     have hsucc : x.stepLattice hX (i + 1) ≤ x.stepLattice hX i :=
       toSubmodule_le_toSubmodule.1 (by simpa using x.step_antitone i.le_succ)
-    have hgr := (finite_projective_rankAtStalk_iff fun v hv ↦ x.smul_step_le i
-      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) hv)).1
+    have hgr := (PowerSeries.finite_projective_rankAtStalk_subquotient_iff fun v hv ↦
+      x.smul_step_le i (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) hv)).1
         (x.finite_projective_rankAtStalk_stepQuotient i)
     rw [← toSubmodule_stepLattice hX x,
       ← toSubmodule_stepLattice hX x] at hgr
@@ -137,7 +115,7 @@ quotients `L i ⧸ L (i + 1)` need not be assumed projective, and the chain is a
 from the largest part of `μ` on. -/
 noncomputable def ofLattices :
     DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ Λ₀ :=
-  have hgr i := (finite_projective_rankAtStalk_iff (hX i)).2
+  have hgr i := (PowerSeries.finite_projective_rankAtStalk_subquotient_iff (hX i)).2
     ⟨(finite_projective_relQuotient R (hL i)).1, (finite_projective_relQuotient R (hL i)).2,
       rankAtStalk_relQuotient_succ L h₀ hL hrank i⟩
   ofSteps (fun i ↦ (L i).toSubmodule) (L (univ.sup μ)) (congrArg toSubmodule h₀)
@@ -148,6 +126,13 @@ noncomputable def ofLattices :
       exact hX i v hv)
     (fun _ hi ↦ congrArg toSubmodule (eq_of_rankAtStalk L h₀ hL hrank hi))
     (fun i ↦ (hgr i).1) (fun i ↦ (hgr i).2.1) (fun i ↦ (hgr i).2.2)
+
+/-- The lattice of the point defined by a chain of lattices is the member of the chain whose index
+is the largest part of `μ`. -/
+@[simp]
+theorem lattice_ofLattices :
+    (ofLattices L h₀ hL hX hrank).lattice = L (univ.sup μ) :=
+  lattice_ofSteps ..
 
 /-- The chain of the point defined by a chain of lattices is the given one. -/
 @[simp]

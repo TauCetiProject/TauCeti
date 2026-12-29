@@ -12,8 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.Quotient.Exact
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
 /-!
@@ -435,19 +434,24 @@ noncomputable def quotientJetEquiv
       piLattice R ι (-N : ℤ) ⧸
         Λ.comap (piLattice R ι (-N : ℤ)).subtype :=
   (Submodule.Quotient.restrictScalarsEquiv R _).trans
-    ((Submodule.quotientQuotientEquivQuotient
-      ((piLattice R ι (N : ℤ)).comap
-        (piLattice R ι (-N : ℤ)).subtype)
-      (Λ.comap (piLattice R ι (-N : ℤ)).subtype)
-      fun _ hw ↦ h₀ hw).restrictScalars R)
+    (((Submodule.quotEquivOfEq _ _ (jetSubmodule_eq N Λ)).trans
+      (Submodule.quotientQuotientEquivQuotient
+        ((piLattice R ι (N : ℤ)).comap
+          (piLattice R ι (-N : ℤ)).subtype)
+        (Λ.comap (piLattice R ι (-N : ℤ)).subtype)
+        fun _ hw ↦ h₀ hw)).restrictScalars R)
 
 omit [Finite ι] in
 /-- The comparison sends the class of the jet of `v` to the class of `v`. -/
 @[simp]
 theorem quotientJetEquiv_mk_mk (h₀ : piLattice R ι (N : ℤ) ≤ Λ) (v : piLattice R ι (-N : ℤ)) :
     quotientJetEquiv h₀ (Submodule.Quotient.mk (Submodule.Quotient.mk v)) =
-      Submodule.Quotient.mk v :=
-  (rfl)
+      Submodule.Quotient.mk v := by
+  rw [quotientJetEquiv, LinearEquiv.trans_apply, Submodule.Quotient.restrictScalarsEquiv_mk,
+    LinearEquiv.restrictScalars_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  -- Mathlib defines `quotientQuotientEquivQuotient` with underlying map
+  -- `quotientQuotientEquivQuotientAux`, and states the value on representatives for the latter.
+  exact Submodule.quotientQuotientEquivQuotientAux_mk_mk ..
 
 /-- **Finite projectivity of a bounded lattice.** Let `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`. Then
 `Λ` is finitely generated and projective over `R⟦X⟧` exactly when the quotient of `M_N` by the
@@ -691,18 +695,6 @@ theorem IsBounded.finite_projective_quotient (hΛ : Λ.IsBounded N) :
   have := (fg_and_projective_iff_projective_quotient hΛ.1 hΛ.2).mp ⟨Λ.fg, Λ.projective⟩
   exact ⟨.equiv (quotientJetEquiv hΛ.1), .of_equiv (quotientJetEquiv hΛ.1)⟩
 
-omit [Finite ι] in
-/-- For submodules `S ≤ Q ≤ P`, the exact sequence `0 → Q ⧸ S → P ⧸ S → P ⧸ Q → 0` over `R`. -/
-private theorem exists_exact_subquotient {P Q S : Submodule R⟦X⟧ (ι → R⸨X⸩)} (h : Q ≤ P)
-    (h' : S ≤ Q) :
-    ∃ (f : Q.Subquotient S →ₗ[R] P.Subquotient S) (g : P.Subquotient S →ₗ[R] P.Subquotient Q),
-      Function.Exact f g ∧ Function.Injective f ∧ Function.Surjective g :=
-  ⟨(Submodule.Subquotient.map .id h le_rfl).restrictScalars R,
-    (Submodule.Subquotient.map .id le_rfl h').restrictScalars R,
-    Submodule.Subquotient.exact_map_id_map_id h h',
-    (Submodule.Subquotient.map_injective_iff .id h le_rfl).2 (by simp),
-    (Submodule.Subquotient.map_surjective_iff .id le_rfl h').2 (by simp)⟩
-
 variable (R) in
 /-- **Quotients of lattices are finite projective over the coefficients.** For lattices `Λ' ≤ Λ` in
 `R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` is a finite projective `R`-module. -/
@@ -712,8 +704,8 @@ theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
   obtain ⟨N', hN'⟩ := Λ'.exists_isBounded
   obtain ⟨_, _⟩ := (hN.mono (le_max_left N N')).finite_projective_quotient
   obtain ⟨_, _⟩ := (hN'.mono (le_max_right N N')).finite_projective_quotient
-  obtain ⟨f, g, hfg, hf, hg⟩ :=
-    exists_exact_subquotient (hN.mono (le_max_left N N')).2 (toSubmodule_le_toSubmodule.mpr h)
+  obtain ⟨hfg, hf, hg⟩ := Submodule.Subquotient.shortExact_map_id_map_id R
+    (hN.mono (le_max_left N N')).2 (toSubmodule_le_toSubmodule.mpr h)
   -- The sequence `0 → Λ ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ → 0` splits.
   obtain ⟨e, -, -⟩ := hfg.exists_linearEquiv_prod_of_projective hf hg
   exact ⟨.of_surjective (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
@@ -728,8 +720,8 @@ theorem rankAtStalk_relQuotient_eq_add (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ') :
       Module.rankAtStalk (RelQuotient Λ' Λ'') + Module.rankAtStalk (RelQuotient Λ Λ') := by
   obtain ⟨_, _⟩ := finite_projective_relQuotient R (h'.trans h)
   obtain ⟨_, _⟩ := finite_projective_relQuotient R h
-  obtain ⟨f, g, hfg, hf, hg⟩ := exists_exact_subquotient (toSubmodule_le_toSubmodule.mpr h)
-    (toSubmodule_le_toSubmodule.mpr h')
+  obtain ⟨hfg, hf, hg⟩ := Submodule.Subquotient.shortExact_map_id_map_id R
+    (toSubmodule_le_toSubmodule.mpr h) (toSubmodule_le_toSubmodule.mpr h')
   exact hfg.rankAtStalk_eq_add hf hg
 
 /-- For lattices `Λ' ≤ Λ` in `R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` has rank zero over `R` exactly when
@@ -741,8 +733,8 @@ theorem rankAtStalk_relQuotient_eq_zero_iff (h : Λ' ≤ Λ) :
   exact ⟨fun h' ↦ le_antisymm h' h, fun h' ↦ h'.le⟩
 
 omit [Finite ι] in
-/-- The quotient of `X ^ a R⟦X⟧^ι` by `X ^ b R⟦X⟧^ι` has rank `(b - a) · #ι` over `R`, which is zero
-if `b ≤ a`. -/
+/-- The quotient of `X ^ a R⟦X⟧^ι` by its intersection with `X ^ b R⟦X⟧^ι` has rank
+`max (b - a) 0 · #ι` over `R`. -/
 theorem rankAtStalk_relQuotient_diagonal_const [Fintype ι] [DecidableEq ι] (a b : ℤ)
     (𝔭 : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) (RelQuotient
