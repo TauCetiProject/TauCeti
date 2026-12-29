@@ -13,10 +13,11 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
@@ -41,9 +42,10 @@ the integral by which `U` is usually introduced as the solution of Kummer's equa
 * `Complex.integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi`: the integrand is integrable
   on `(0, ∞)` for `0 < Re a` and `0 < Re z`;
 * `Complex.kummerU_eq_integral`: the Laplace integral DLMF 13.4.4.
+* `Complex.kummerULog_eq_inv_Gamma_mul_rayLaplace`: the same integral along the ray `arg t = θ`,
+  `|θ| < π`, for the continuation `U(a, b, e^w)` on the strip `|Im w + θ| < π/2`. Together the rays
+  cover `|Im w| < 3π/2`.
 * `Complex.kummerU_eq_cpow_mul_integral` gives the rescaled integral on the slit plane.
-* `Complex.kummerULog_eq_rayLaplace`: the integral along the ray `arg t = θ`, `|θ| < π`, which
-  represents `U` on the logarithmic plane for `|ph z + θ| < π/2`, and so for `|ph z| < 3π/2`.
 
 ## Implementation notes
 
@@ -530,6 +532,48 @@ theorem kummerU_eq_integral {a b z : ℂ} (ha : 0 < a.re) (hz : 0 < z.re) :
   unfold laplaceU at h
   rw [h, ← mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos ha), one_mul]
 
+/-- **The Laplace integral of Tricomi's function along a rotated ray.** For `Re a > 0`, `|θ| < π`
+and `|Im w + θ| < π/2`, `U(a, b, e^w) = Γ(a)⁻¹ ∫ e^{−e^w t} t^{a−1} (1 + t)^{b−a−1} dt`, where the
+integral is taken along the ray from `0` to `∞ e^{iθ}` and the left side is the continuation of
+`U(a, b, ·)` to the logarithmic plane. For `θ = 0` this is DLMF 13.4.4. -/
+theorem kummerULog_eq_inv_Gamma_mul_rayLaplace {a b w : ℂ} (ha : 0 < a.re) {θ : ℝ} (hθ : |θ| < π)
+    (hw : |w.im + θ| < π / 2) :
+    kummerULog a b w = (Gamma a)⁻¹ *
+      TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ w := by
+  set S : Set ℂ := {u | |u.im + θ| < π / 2} with hS
+  have hSo : IsOpen S := by
+    simpa [preimage, hS] using
+      (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).preimage
+        (continuous_id.add (continuous_const (y := (θ * I : ℂ))))
+  have hSc : IsPreconnected S := by
+    simpa [preimage, hS] using
+      ((TauCeti.convex_setOf_abs_im_lt (π / 2)).translate_preimage_left (θ * I)).isPreconnected
+  -- both sides are holomorphic on the strip, and they agree where it meets `|Im u| < π/2`
+  have hL : AnalyticOnNhd ℂ (kummerULog a b) S :=
+    DifferentiableOn.analyticOnNhd (by fun_prop) hSo
+  have hR : AnalyticOnNhd ℂ (fun u => (Gamma a)⁻¹ *
+      TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ u) S :=
+    ((differentiableOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) θ).const_mul _).analyticOnNhd
+      hSo
+  have hθ2 : |θ / 2| < π / 2 := by
+    rw [abs_div, abs_two]
+    linarith
+  have hu₀ : (-(θ / 2 : ℝ) * I : ℂ) ∈ S := by
+    simp only [hS, mem_ofPred_eq]
+    convert hθ2 using 2
+    simp
+    ring
+  refine hL.eqOn_of_preconnected_of_eventuallyEq hR hSc hu₀ ?_ hw
+  have h0 : ∀ᶠ u in 𝓝 (-(θ / 2 : ℝ) * I : ℂ), |u.im| < π / 2 :=
+    (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).mem_nhds (by simpa [abs_div] using hθ2)
+  filter_upwards [h0, hSo.mem_nhds hu₀] with u hu huS
+  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
+  rw [eqOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) hθ (θ' := 0) (by simp [Real.pi_pos])
+      ⟨huS, by simpa using hu⟩, TauCeti.rayLaplace_zero_angle,
+    ← kummerU_exp a b (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]),
+    kummerU_eq_integral ha (re_exp_pos_of_abs_im_lt hu)]
+  simp only [smul_eq_mul, mul_assoc]
+
 /-- For `Re a > 0` and `z` in the slit plane, Tricomi's function satisfies
 `U(a, b, z) = z^{1−b} / Γ(a) ∫₀^∞ t^{a−1} e^{−t} (t + z)^{b−a−1} dt`. -/
 theorem kummerU_eq_cpow_mul_integral {a b z : ℂ} (ha : 0 < a.re) (hz : z ∈ slitPlane) :
@@ -553,40 +597,5 @@ theorem kummerU_eq_cpow_mul_integral {a b z : ℂ} (ha : 0 < a.re) (hz : z ∈ s
   rw [kummerU_eq_integral ha (by simpa using hx), ← h]
   have hx' : (x : ℂ) ^ (1 - b) ≠ 0 := cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr hx.ne'))
   field_simp
-
-/-- **The Laplace integral of Tricomi's function along a rotated ray.** For `Re a > 0`,
-`|θ| < π` and `|Im w + θ| < π/2`,
-`U(a, b, e^w) = Γ(a)⁻¹ ∫₀^{∞ e^{iθ}} e^{−e^w t} t^{a−1} (1 + t)^{b−a−1} dt`, where the left side is
-Tricomi's function on the logarithmic plane. The case `θ = 0` is DLMF 13.4.4; as `θ` varies, the
-integrals cover the strip `|Im w| < 3π/2`. -/
-theorem kummerULog_eq_rayLaplace {a : ℂ} (ha : 0 < a.re) (b : ℂ) {w : ℂ} {θ : ℝ} (hθ : |θ| < π)
-    (hw : |w.im + θ| < π / 2) :
-    kummerULog a b w =
-      (Gamma a)⁻¹ * TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ w := by
-  have hπ := Real.pi_pos
-  have hstrip : {u : ℂ | |u.im + θ| < π / 2} = im ⁻¹' Ioo (-(π / 2) - θ) (π / 2 - θ) := by
-    ext u
-    simp only [mem_ofPred_eq, mem_preimage, mem_Ioo, abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  have hopen : IsOpen {u : ℂ | |u.im + θ| < π / 2} := hstrip ▸ isOpen_Ioo.preimage continuous_im
-  have hconn : IsPreconnected {u : ℂ | |u.im + θ| < π / 2} :=
-    hstrip ▸ ((convex_Ioo _ _).linear_preimage imLm).isPreconnected
-  -- the strips of the rays `0` and `θ` both contain `-iθ/2`
-  have hmem : |(-(θ / 2) * I : ℂ).im + θ| < π / 2 := by
-    rw [show (-(θ / 2) * I : ℂ).im + θ = θ / 2 by simp; ring, abs_div, abs_two]
-    linarith
-  have hmem₀ : ∀ᶠ u : ℂ in 𝓝 (-(θ / 2) * I : ℂ), |u.im| < π / 2 := by
-    refine (continuous_im.abs.tendsto _).eventually_lt_const ?_
-    rw [show (-(θ / 2) * I : ℂ).im = -(θ / 2) by simp, abs_neg, abs_div, abs_two]
-    linarith
-  refine (((by fun_prop : Differentiable ℂ (kummerULog a b)).differentiableOn).analyticOnNhd
-    hopen).eqOn_of_preconnected_of_eventuallyEq
-      (((differentiableOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) θ).const_mul
-        (Gamma a)⁻¹).analyticOnNhd hopen) hconn hmem ?_ hw
-  filter_upwards [hmem₀, hopen.mem_nhds hmem] with u hu₀ huθ
-  rw [← eqOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) (θ := 0) (by simpa using hπ) hθ
-      ⟨by simpa using hu₀, huθ⟩, TauCeti.rayLaplace_zero_angle,
-    ← kummerU_exp a b (by linarith [abs_lt.1 hu₀]) (by linarith [abs_lt.1 hu₀]),
-    kummerU_eq_integral ha (re_exp_pos_of_abs_im_lt hu₀)]
-  simp only [smul_eq_mul, mul_assoc]
 
 end Complex

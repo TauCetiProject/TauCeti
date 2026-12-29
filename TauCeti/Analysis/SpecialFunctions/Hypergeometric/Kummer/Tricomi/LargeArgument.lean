@@ -91,7 +91,7 @@ private theorem hasAsymptoticExpansion_kummerULog_ray {a : ℂ} (ha : 0 < a.re) 
       inv_Gamma_mul_Gamma_add_natCast_mul_choose (ne_neg_natCast_of_re_pos ha),
       show -(b - a - 1) = a - b + 1 by ring]
   · filter_upwards [mem_inf_of_right (mem_principal_self _)] with w hw
-    exact (kummerULog_eq_rayLaplace ha b hθ (hw.trans_lt (by linarith))).symm
+    exact (kummerULog_eq_inv_Gamma_mul_rayLaplace ha hθ (hw.trans_lt (by linarith))).symm
 
 /-- The step `a → a − 1`: the expansions of `U(a, b + 1, z)` and `U(a, b, z)` give that of
 `U(a − 1, b, z)`. -/
