@@ -103,7 +103,7 @@ private theorem sumsOfListTensor_le_of_perm
 `⊠ i, M i` with `M i` in `𝒰 i`. The exterior product is the tensor product of the inflations of the
 `M i` along the projections to the `G i`, in the order of a list which contains each `i` exactly
 once. The list may depend on the representation, but every such list gives the same class
-(`sumsOfExteriorProducts_iff_of_nodup`). -/
+(`List.Nodup.sumsOfExteriorProducts_iff`). -/
 def sumsOfExteriorProducts (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))) :
     ObjectProperty (FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)) := fun X ↦
   ∃ l : List ι, l.Nodup ∧ (∀ i, i ∈ l) ∧ sumsOfListTensor 𝒰 l X
@@ -120,8 +120,8 @@ theorem sumsOfExteriorProducts_iff {X : FGComoduleCat.{u, u, u} R (iteratedTenso
 
 /-- The finite sums of exterior products can be described with one fixed list `l` which contains
 each `i` exactly once, since the tensor product of representations is symmetric. -/
-theorem sumsOfExteriorProducts_iff_of_nodup {l : List ι} (hl : l.Nodup) (hl' : ∀ i, i ∈ l)
-    {X : FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)} :
+theorem _root_.List.Nodup.sumsOfExteriorProducts_iff {l : List ι} (hl : l.Nodup)
+    (hl' : ∀ i, i ∈ l) {X : FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)} :
     sumsOfExteriorProducts 𝒰 X ↔
       ∃ (κ : Type) (_ : Finite κ) (M : κ → ∀ i, FGComoduleCat.{u, u, u} R (H i)),
         (∀ k i, 𝒰 i (M k i)) ∧ Nonempty (X ≅ ⨁ fun k ↦
@@ -141,8 +141,8 @@ instance : (sumsOfExteriorProducts 𝒰).IsClosedUnderFiniteProducts :=
     have := Fintype.ofFinite ι
     have hl := Finset.nodup_toList (Finset.univ : Finset ι)
     have hl' (i : ι) : i ∈ (Finset.univ : Finset ι).toList := by simp
-    choose κ _ M hM e using fun j ↦ (sumsOfExteriorProducts_iff_of_nodup hl hl').mp (hX j)
-    exact (sumsOfExteriorProducts_iff_of_nodup hl hl').mpr ⟨Σ j, κ j, inferInstance,
+    choose κ _ M hM e using fun j ↦ (hl.sumsOfExteriorProducts_iff hl').mp (hX j)
+    exact (hl.sumsOfExteriorProducts_iff hl').mpr ⟨Σ j, κ j, inferInstance,
       fun k ↦ M k.1 k.2, fun k ↦ hM k.1 k.2,
       ⟨biproduct.mapIso (fun j ↦ (e j).some) ≪≫ biproductBiproductIso _ fun j k ↦ listTensor
         (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M j k i)) _⟩⟩

@@ -161,8 +161,8 @@ noncomputable def pairFusion :
 @[simp]
 theorem pairFusion_hom_toLinearMap :
     (f.pairFusion g M N).hom.hom.toLinearMap = LinearMap.id := by
-  rw [pairFusion, Iso.trans_hom, Iso.trans_hom, toLinearMap_comp, toLinearMap_comp, Iso.app_hom,
-    corestrictCompIso_hom_app_toLinearMap, Functor.mapIso_hom, corestrict_map_toLinearMap,
+  simp only [pairFusion, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, toLinearMap_comp,
+    corestrictCompIso_hom_app_toLinearMap, corestrict_map_toLinearMap,
     corestrictExternalTensorIso_hom_toLinearMap, diagonalFusion_hom_toLinearMap]
   -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
   rfl
@@ -171,8 +171,8 @@ theorem pairFusion_hom_toLinearMap :
 @[simp]
 theorem pairFusion_inv_toLinearMap :
     (f.pairFusion g M N).inv.hom.toLinearMap = LinearMap.id := by
-  rw [pairFusion, Iso.trans_inv, Iso.trans_inv, toLinearMap_comp, toLinearMap_comp, Iso.app_inv,
-    corestrictCompIso_inv_app_toLinearMap, Functor.mapIso_inv, corestrict_map_toLinearMap,
+  simp only [pairFusion, Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv, toLinearMap_comp,
+    corestrictCompIso_inv_app_toLinearMap, corestrict_map_toLinearMap,
     corestrictExternalTensorIso_inv_toLinearMap, diagonalFusion_inv_toLinearMap]
   -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
   rfl
