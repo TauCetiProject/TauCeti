@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Algebra.Field.Rat
 public import TauCeti.Algebra.Ring.PythagorasNumber.Basic
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.Data.Int.SumSquares
 import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
 # The Pythagoras number of the rationals
+
+A rational number is a sum of squares exactly when it is nonnegative (`Rat.isSumSq_iff_nonneg`).
 
 The Pythagoras number of `ℚ` is `4` (`TauCeti.pythagorasNumber_rat`). Four squares suffice by
 Lagrange's theorem. After clearing denominators, `Int.eq_zero_of_mul_sq_eq_sum_three_sq`
@@ -22,6 +25,14 @@ rules out a representation of `7` by three rational squares.
 public section
 
 namespace TauCeti
+
+/-- A rational number is a sum of squares exactly when it is nonnegative. -/
+theorem _root_.Rat.isSumSq_iff_nonneg {x : ℚ} : IsSumSq x ↔ 0 ≤ x := by
+  have h : {y : ℚ | IsSquare y} = Set.range fun y ↦ y * y := by
+    ext y
+    simp only [IsSquare, Set.mem_ofPred_eq, Set.mem_range, eq_comm]
+  rw [← AddSubmonoid.mem_sumSq, ← AddSubmonoid.closure_isSquare, h,
+    Rat.addSubmonoid_closure_range_mul_self, AddSubmonoid.mem_nonneg]
 
 /-- The Pythagoras number of `ℚ` is `4`: every sum of squares is a sum of four squares by Lagrange's
 theorem, and `7` is not a sum of three squares. -/
