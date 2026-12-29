@@ -29,6 +29,14 @@ of quasi-coherent modules, `qcohPseudofunctor`.
 * `TauCeti.AlgebraicGeometry.Descent.isMonoidal_modulesPseudofunctor` and
   `TauCeti.AlgebraicGeometry.Descent.isMonoidal_qcohPseudofunctor`: the two pseudofunctors are
   monoidal.
+* `TauCeti.AlgebraicGeometry.Descent.monoidalCompQcohPseudofunctorMap`: a strong monoidal functor to
+  quasi-coherent modules, followed by pullback, is strong monoidal. The instances
+  `laxMonoidalCompQcohPseudofunctorMap` and `oplaxMonoidalCompQcohPseudofunctorMap` are for lax and
+  oplax monoidal functors.
+* `TauCeti.AlgebraicGeometry.Descent.comp_qcohPseudofunctor_map_ε` and
+  `TauCeti.AlgebraicGeometry.Descent.comp_qcohPseudofunctor_map_μ` for lax monoidal functors, and
+  `comp_qcohPseudofunctor_map_η` and `comp_qcohPseudofunctor_map_δ` for oplax monoidal functors: the
+  comparison maps of this composite.
 -/
 
 public section
@@ -211,5 +219,73 @@ lemma qcohPseudofunctor_map_δ_hom {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f 
       δ (Scheme.Modules.pullback f.as.unop) M.obj N.obj :=
   -- `qcohPseudofunctor` is this full sub-pseudofunctor by definition.
   isQuasicoherent.fullsubcategory_map_δ_hom f M N
+
+section Composite
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] {X Y : Scheme.{u}}
+  (A : C ⥤ QuasicoherentSheaf Y) (f : X ⟶ Y)
+
+-- Instance search for composites doesn't identify the categories `QuasicoherentSheaf Y` and
+-- `qcohPseudofunctor.obj (.mk (op Y))`, which agree by definition. For a morphism of
+-- `LocallyDiscrete Schemeᵒᵖ` in place of `f`, it doesn't find the next three instances either.
+
+/-- The composite of a lax monoidal functor to `QuasicoherentSheaf Y` with pullback along
+`f : X ⟶ Y` is lax monoidal. -/
+instance laxMonoidalCompQcohPseudofunctorMap [A.LaxMonoidal] :
+    (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor).LaxMonoidal :=
+  @Functor.LaxMonoidal.comp _ _ _ _ _ _ _ _ _ A (qcohPseudofunctor.map f.op.toLoc).toFunctor _
+    (monoidalQcohPseudofunctorMap f.op.toLoc).toLaxMonoidal
+
+/-- The composite of an oplax monoidal functor to `QuasicoherentSheaf Y` with pullback along
+`f : X ⟶ Y` is oplax monoidal. -/
+instance oplaxMonoidalCompQcohPseudofunctorMap [A.OplaxMonoidal] :
+    (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor).OplaxMonoidal :=
+  @Functor.OplaxMonoidal.comp _ _ _ _ _ _ _ _ _ A (qcohPseudofunctor.map f.op.toLoc).toFunctor _
+    (monoidalQcohPseudofunctorMap f.op.toLoc).toOplaxMonoidal
+
+/-- The composite of a strong monoidal functor to `QuasicoherentSheaf Y` with pullback along
+`f : X ⟶ Y` is strong monoidal. -/
+instance monoidalCompQcohPseudofunctorMap [A.Monoidal] :
+    (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor).Monoidal :=
+  @Functor.Monoidal.instComp _ _ _ _ _ _ _ _ _ A (qcohPseudofunctor.map f.op.toLoc).toFunctor _
+    (monoidalQcohPseudofunctorMap f.op.toLoc)
+
+-- `rw` and `simp` don't apply `Functor.LaxMonoidal.comp_ε` and its analogues to these composites,
+-- since the two names of the middle category agree only by definition.
+-- After this identification the four statements are those lemmas, which hold by definition.
+
+/-- The unit comparison of a composite with pullback along `f`. -/
+@[simp]
+lemma comp_qcohPseudofunctor_map_ε [A.LaxMonoidal] :
+    ε (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor) =
+      ε (qcohPseudofunctor.map f.op.toLoc).toFunctor ≫
+        (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (ε A) :=
+  (rfl)
+
+/-- The tensor comparison of a composite with pullback along `f`. -/
+@[simp]
+lemma comp_qcohPseudofunctor_map_μ [A.LaxMonoidal] (V W : C) :
+    μ (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor) V W =
+      μ (qcohPseudofunctor.map f.op.toLoc).toFunctor (A.obj V) (A.obj W) ≫
+        (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (μ A V W) :=
+  (rfl)
+
+/-- The oplax unit comparison of a composite with pullback along `f`. -/
+@[simp]
+lemma comp_qcohPseudofunctor_map_η [A.OplaxMonoidal] :
+    η (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor) =
+      (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (η A) ≫
+        η (qcohPseudofunctor.map f.op.toLoc).toFunctor :=
+  (rfl)
+
+/-- The oplax tensor comparison of a composite with pullback along `f`. -/
+@[simp]
+lemma comp_qcohPseudofunctor_map_δ [A.OplaxMonoidal] (V W : C) :
+    δ (A ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor) V W =
+      (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (δ A V W) ≫
+        δ (qcohPseudofunctor.map f.op.toLoc).toFunctor (A.obj V) (A.obj W) :=
+  (rfl)
+
+end Composite
 
 end TauCeti.AlgebraicGeometry.Descent
