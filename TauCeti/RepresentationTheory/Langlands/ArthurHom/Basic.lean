@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
 
 /-!
 # Arthur homomorphisms with values in an affine group
@@ -49,12 +52,18 @@ field of definition and no boundedness of the image of `W` is imposed.
   homomorphisms trivial on `SL₂`, respectively on `W`.
 * `TauCeti.Langlands.ArthurHom.cocharacter`: the restriction to the diagonal torus of `SL₂`.
 * `TauCeti.Langlands.ArthurHom.langlandsHom`: the associated Langlands homomorphism.
+* `TauCeti.Langlands.ArthurHom.centralTwist`: the product of the restriction to `W` with a
+  homomorphism to the centre of `G`.
 
 ## Main results
 
 * `TauCeti.Langlands.ArthurHom.langlandsHom_smul_apply`,
   `TauCeti.Langlands.ArthurHom.langlandsHom_map`, `TauCeti.Langlands.ArthurHom.langlandsHom_comp`:
   its naturality.
+* `TauCeti.Langlands.ArthurHom.isConj_langlandsHom_inv`: replacing `χ` by `χ⁻¹` replaces its values
+  by conjugates.
+* `TauCeti.Langlands.ArthurHom.langlandsHom_centralTwist_apply`: a central twist multiplies the
+  Langlands homomorphism by the same central character.
 * `TauCeti.Langlands.ArthurHom.isSemisimplePoint_langlandsHom_iff`: its value at `w` is semisimple
   exactly when `ψ(w)` is.
 * `TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil`: in characteristic zero its value at
@@ -62,6 +71,8 @@ field of definition and no boundedness of the image of `W` is imposed.
   that both lie over the same element of the Galois group. In characteristic `p` this holds for
   quotients of order prime to `p`
   (`TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero`).
+* `TauCeti.Langlands.ArthurHom.characterValue_langlandsHom`: it has the same image as `ψ(w)` under
+  every character of `G`.
 
 ## References
 
@@ -499,6 +510,18 @@ theorem langlandsHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W
     (w : W) : (g • ψ).langlandsHom χ w = g * ψ.langlandsHom χ w * g⁻¹ := by
   rw [langlandsHom_apply_eq_toMonoidHom, toMonoidHom_smul_apply, langlandsHom_apply_eq_toMonoidHom]
 
+/-- Replacing `χ` by its inverse replaces the value at `w` of the Langlands homomorphism by a
+conjugate: the Weyl element of `SL₂` exchanges `diag(u, u⁻¹)` and `diag(u⁻¹, u)`. -/
+theorem isConj_langlandsHom_inv (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
+    IsConj (ψ.langlandsHom χ w) (ψ.langlandsHom χ⁻¹ w) := by
+  refine isConj_iff.mpr
+    ⟨ψ.sl2Points (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1), ?_⟩
+  have hc := ψ.commute_weil_sl2Points w
+    (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1)
+  simp only [langlandsHom_apply, pointsHom_cocharacter, inv_apply]
+  rw [← Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv zero_ne_one 1 (χ w)]
+  simp only [map_mul, map_inv, ← mul_assoc, hc.eq]
+
 /-- The Langlands homomorphism is natural in the affine group. -/
 @[simp]
 theorem langlandsHom_map (f : H' ⟶ H) (ψ : ArthurHom W H) (χ : W →* kˣ) :
@@ -530,6 +553,104 @@ theorem langlandsHom_ofSl2_apply (s : H ⟶ SpecialLinear.coordinateHopfAlgebra 
   rw [langlandsHom_apply, pointsHom_cocharacter, sl2Points_ofSl2_apply, weil_ofSl2, one_apply,
     one_mul]
 
+/-! ### Central twists -/
+
+section CentralTwist
+
+open scoped IsMulCommutative
+
+/-- The **central twist** of an Arthur homomorphism `ψ` by a homomorphism `z` from `W` to the
+centre of `G`: its restriction to `W` is `w ↦ z(w) ψ(w)`, and its restriction to `SL₂` is that of
+`ψ`. The centre is that of the group scheme: its points stay central after every change of
+coefficients (`TauCeti.HopfAlgebra.center`). -/
+noncomputable def centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    ArthurHom W H where
+  weil := HopfAlgebra.centralTwist z ψ.weil
+  sl2 := ψ.sl2
+  weil_smul_sl2 w := by
+    rw [HopfAlgebra.centralTwist_apply, mul_smul, ψ.weil_smul_sl2, CommHopfAlgCat.smul_hom_def,
+      (H.innerConjugationIso_eq_refl_iff _).2 (HopfAlgebra.mem_center.1 (z w).property),
+      Iso.refl_hom, Category.id_comp]
+
+variable (ψ : ArthurHom W H) (z z' : W →* HopfAlgebra.center k H k)
+
+/-- The restriction of a central twist to `W`. -/
+@[simp]
+theorem weil_centralTwist_apply (w : W) : (ψ.centralTwist z).weil w = z w * ψ.weil w :=
+  HopfAlgebra.centralTwist_apply z ψ.weil w
+
+/-- A central twist does not change the restriction to `SL₂`. -/
+@[simp]
+theorem sl2_centralTwist : (ψ.centralTwist z).sl2 = ψ.sl2 :=
+  (rfl)
+
+/-- A central twist does not change the values at points of `SL₂`. -/
+@[simp]
+theorem sl2Points_centralTwist : (ψ.centralTwist z).sl2Points = ψ.sl2Points := by
+  rw [sl2Points, sl2Points, sl2_centralTwist]
+
+/-- The values on `W × SL₂(k)` of a central twist. -/
+@[simp]
+theorem toMonoidHom_centralTwist_apply (x : W × SL(2, k)) :
+    (ψ.centralTwist z).toMonoidHom x = z x.1 * ψ.toMonoidHom x := by
+  rw [toMonoidHom_apply, toMonoidHom_apply, weil_centralTwist_apply, sl2Points_centralTwist,
+    mul_assoc]
+
+/-- A central twist does not change the cocharacter. -/
+@[simp]
+theorem cocharacter_centralTwist : (ψ.centralTwist z).cocharacter = ψ.cocharacter := by
+  rw [cocharacter_def, cocharacter_def, sl2_centralTwist]
+
+/-- The Langlands homomorphism of a central twist is the central twist of the Langlands
+homomorphism. -/
+@[simp]
+theorem langlandsHom_centralTwist_apply (χ : W →* kˣ) (w : W) :
+    (ψ.centralTwist z).langlandsHom χ w = z w * ψ.langlandsHom χ w := by
+  rw [langlandsHom_apply, langlandsHom_apply, weil_centralTwist_apply, cocharacter_centralTwist,
+    mul_assoc]
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one : ψ.centralTwist 1 = ψ := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp
+  · exact sl2_centralTwist ψ 1
+
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+@[simp]
+theorem centralTwist_centralTwist :
+    (ψ.centralTwist z).centralTwist z' = ψ.centralTwist (z' * z) := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp [mul_assoc]
+  · simp only [sl2_centralTwist]
+
+/-- Central twists commute with conjugation. -/
+@[simp]
+theorem smul_centralTwist (g : WithConv (H →ₐ[k] k)) :
+    g • ψ.centralTwist z = (g • ψ).centralTwist z := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by
+      simp only [weil_smul_apply, weil_centralTwist_apply, ← mul_assoc,
+        ((HopfAlgebra.mem_center.1 (z w).property).commute g).eq]
+  · simp only [sl2_smul, sl2_centralTwist]
+
+/-- Restriction along `W' → W` commutes with central twists. -/
+@[simp]
+theorem centralTwist_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
+    (ψ.centralTwist z).comp f = (ψ.comp f).centralTwist (z.comp f) := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp
+  · simp only [sl2_comp, sl2_centralTwist]
+
+/-- The central twist of the Arthur homomorphism of `φ` is the Arthur homomorphism of the central
+twist of `φ`. -/
+@[simp]
+theorem centralTwist_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
+    (ofWeil φ).centralTwist z = ofWeil (HopfAlgebra.centralTwist z φ) :=
+  ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+
+end CentralTwist
+
 section Field
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
@@ -555,6 +676,21 @@ theorem map_langlandsHom_eq_map_weil [CharZero k] {Γ : Type*} [Monoid Γ] [Fini
     p (ψ.langlandsHom χ w) = p (ψ.weil w) :=
   map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne') p ψ χ w
+
+/-- Characters of `G` are trivial on the image of `SL₂`. -/
+@[simp]
+theorem characterValue_sl2Points (ψ : ArthurHom W H) (η : GroupLike k H) (s : SL(2, k)) :
+    η.characterValue k (ψ.sl2Points s) = 1 := by
+  rw [sl2Points_apply, GroupLike.characterValue_mapDomain,
+    SpecialLinear.groupLike_eq_one k 2 (ψ.sl2.hom.mapGroupLike η),
+    GroupLike.characterValue_one]
+
+/-- A character of `G` takes the same value at `ψ(w)` and at the value of the Langlands homomorphism
+at `w`. -/
+@[simp]
+theorem characterValue_langlandsHom (ψ : ArthurHom W H) (η : GroupLike k H) (χ : W →* kˣ) (w : W) :
+    η.characterValue k (ψ.langlandsHom χ w) = η.characterValue k (ψ.weil w) := by
+  rw [langlandsHom_apply, pointsHom_cocharacter, map_mul, characterValue_sl2Points, mul_one]
 
 /-- The value of the Langlands homomorphism at `w` is semisimple exactly when `ψ(w)` is. -/
 @[simp]

@@ -44,6 +44,12 @@ open Probability
 theorem measurable_forestWalk : Measurable forestWalk :=
   measurable_pi_iff.mpr fun n ↦ (dependsOn_forestWalk le_rfl).measurable (finite_Iio n)
 
+/-- The event that the walk stays at or above the level `a` before time `n` is measurable. -/
+theorem measurableSet_setOf_forall_lt_le_forestWalk {n : ℕ} {a : ℤ} :
+    MeasurableSet {x : ℕ → ℕ | ∀ j < n, a ≤ forestWalk x j} := by
+  have (j : ℕ) : Measurable fun x ↦ forestWalk x j := by fun_prop
+  measurability
+
 /-- The history of the Łukasiewicz walk, including its value at the current vertex. -/
 noncomputable def forestWalkFiltration : Filtration ℕ (MeasurableSpace.pi (X := fun _ : ℕ ↦ ℕ)) :=
   Filtration.natural (fun n x ↦ forestWalk x n)

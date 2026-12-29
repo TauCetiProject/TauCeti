@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -40,7 +40,8 @@ the operator theorems built on them are in
   (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`), which turns
   closeness read in the end lift into closeness on the plane.
 * **The cylinder piece.** The rotated coefficient field of `D_v` is essentially bounded
-  (`TauCeti.Floer.PSSPlane.memLp_endRotation_and_floerJetCoeff`).
+  (`TauCeti.Floer.PSSPlane.memLp_endRotation_and_floerJetCoeff`), with an explicit pointwise bound
+  (`TauCeti.Floer.PSSPlane.norm_endRotation_comp_floerJetCoeff_le`).
 * **The neck.** On the neck `R - 1 ≤ s ≤ R + 1` the map `w_R` stays near `x` and does not solve the
   Floer equation, but its Floer operator is exponentially small
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEndChart_comp_le_of_eqOn`),
@@ -456,6 +457,19 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ ×
     (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
     (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
+/-- The coefficient field of `D_v` on jets, rotated by the end lift
+(`TauCeti.Floer.PSSPlane.endRotation`), is bounded by `(1 + B_v) B_v` when that of `D_v` is bounded
+by `B_v`. -/
+theorem norm_endRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    {Je : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V} {Bv : ℝ} {ζ : ℝ × ℝ}
+    (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
+    ‖(endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v ζ)‖ ≤ (1 + Bv) * Bv := by
+  simpa only [endRotation_def] using
+    ω.norm_rotation_comp_floerJetCoeff_le (Real.cos_sq_add_sin_sq _) hvB
+
 /-- **Closeness on the plane from closeness in the end lift.** Let `R > 1` and `ε ≥ 0`, let
 `(K'_s, K'_t)` be data agreeing with `(K_s, K_t)` below the height `R` of the end lift, and suppose
 that at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field on
@@ -851,8 +865,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have hx1 : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le one_le_two) hx
   -- The end structures have period one, as the end lift has.
-  have hJep : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
+  have hJep : Periodic Je 1 := periodic_endStructure_of_eq hJeq
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp
     (positive.periodic_comp_realChart_cylindricalEndLift u) hvp hκ hux' hdux' hvx' hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
@@ -882,12 +895,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
     with R hRn hRbig
   refine memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart ω hJ (hKs' R) (hKt' R)
     (fun z hz ↦ hK' R z (by linarith)) hx1 hxp hu hv hvp (by linarith)
-    (N := fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        Hv v ζ))
-    (fun ζ ↦ by simpa only [endRotation_def] using
-      ω.norm_rotation_comp_floerJetCoeff_le (Real.cos_sq_add_sin_sq _) (hvB ζ))
-    hMae hδ fun ζ hζ ht ↦ ?_
+    (fun ζ ↦ norm_endRotation_comp_floerJetCoeff_le ω (hvB ζ)) hMae hδ fun ζ hζ ht ↦ ?_
   -- On the neck the glued data are the perturbation of `H`, and the cylinder datum is the end
   -- datum; beyond it the glued data read as the translated cylinder datum along the translate of
   -- `v`.

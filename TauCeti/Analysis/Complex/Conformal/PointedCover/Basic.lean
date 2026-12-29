@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.UnitDisc.Basic
 public import Mathlib.Topology.Homotopy.Lifting
-import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
@@ -44,10 +44,15 @@ and lifts through a cover on their source set `U`.
   based lift of a holomorphic disc map.
 * `TauCeti.PointedCover.eqOn_of_comp_eqOn`: two continuous lifts of the same map on a
   preconnected set `U` that agree at one point agree on `U`.
+* `TauCeti.PointedCover.apply_eq_apply_of_differentiable`: an entire function with values in a set
+  that has a pointed cover is constant.
 * `TauCeti.PointedCover.rotate`: precomposing a pointed cover with a rotation of the disc gives a
   pointed cover.
 * `TauCeti.PointedCover.existsUnique_eqOn_comp_const_mul`: two pointed covers of `Ω` at `a`
   differ by a unique rotation of the source disc.
+* `TauCeti.PointedCover.norm_deriv_zero_le_norm_deriv_toFun_zero`: a holomorphic map `f` of the
+  disc into `Ω` with `f 0 = a` satisfies `‖f' 0‖ ≤ ‖F' 0‖` for every pointed cover `F` of `Ω` at
+  `a`.
 * `TauCeti.PointedCover.norm_deriv_toFun_zero_eq`: consequently all pointed covers of `Ω` at `a`
   have the same derivative norm at the origin, so this norm is an invariant of `(Ω, a)`.
 * `TauCeti.PointedCover.ofBall`: for `0 < r`, the affine map `z ↦ c + r * z` is a pointed cover
@@ -232,6 +237,20 @@ theorem exists_differentiableOn_lift_ball {f : ℂ → ℂ} (hf : Differentiable
   F.exists_differentiableOn_lift isOpen_ball ((convex_ball 0 1).isSimplyConnected ⟨0, h₀⟩) hf
     hfΩ h₀ h₀ (F.map_zero.trans hf₀.symm)
 
+/-- **Liouville's theorem for covered sets.** If `Ω` has a pointed cover by the unit disc, then
+every entire function with values in `Ω` is constant, since it lifts to an entire function with
+values in the unit disc. -/
+theorem apply_eq_apply_of_differentiable (F : PointedCover Ω a) {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hfΩ : ∀ z, f z ∈ Ω) (z w : ℂ) : f z = f w := by
+  obtain ⟨z₀, hz₀, hFz₀⟩ := F.surjOn (hfΩ 0)
+  obtain ⟨l, hl, hlm, -, he⟩ := F.exists_differentiableOn_lift isOpen_univ
+    (convex_univ.isSimplyConnected univ_nonempty) hf.differentiableOn (fun z _ ↦ hfΩ z)
+    (mem_univ 0) hz₀ hFz₀
+  have hbdd : Bornology.IsBounded (range l) :=
+    isBounded_ball.subset (range_subset_iff.2 fun z ↦ hlm (mem_univ z))
+  rw [← he (mem_univ z), ← he (mem_univ w), Function.comp_apply, Function.comp_apply,
+    (differentiableOn_univ.1 hl).apply_eq_apply_of_bounded hbdd z w]
+
 /-- Precomposing a pointed cover with the rotation `z ↦ u * z` of the unit disc, for `u` on the
 unit circle, gives a pointed cover. -/
 def rotate (u : Circle) : PointedCover Ω a where
@@ -284,15 +303,28 @@ theorem existsUnique_eqOn_comp_const_mul (G : PointedCover Ω a) :
   have hhalf : (2⁻¹ : ℂ) ∈ ball (0 : ℂ) 1 := by norm_num [mem_ball_zero_iff]
   simpa using hζc hhalf
 
+/-- **Extremality of pointed covers.** Among the holomorphic maps `f` of the unit disc into `Ω` with
+`f 0 = a`, a pointed cover of `Ω` at `a` has the largest derivative norm at the origin. This is
+Schwarz's lemma for the based lift of `f`. -/
+theorem norm_deriv_zero_le_norm_deriv_toFun_zero {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball 0 1))
+    (hfΩ : MapsTo f (ball 0 1) Ω) (hf₀ : f 0 = a) : ‖deriv f 0‖ ≤ ‖deriv F.toFun 0‖ := by
+  obtain ⟨l, hl, hlm, hl₀, he⟩ := F.exists_differentiableOn_lift_ball hf hfΩ hf₀
+  have hmem : ball (0 : ℂ) 1 ∈ 𝓝 0 := ball_mem_nhds 0 one_pos
+  have hd : deriv f 0 = deriv F.toFun 0 * deriv l 0 := by
+    rw [← (eventuallyEq_of_mem hmem he).deriv_eq,
+      deriv_comp 0 (by rw [hl₀]; exact F.differentiableOn.differentiableAt hmem)
+        (hl.differentiableAt hmem), hl₀]
+  rw [hd, norm_mul]
+  refine mul_le_of_le_one_right (norm_nonneg _)
+    (norm_deriv_le_one_of_mapsTo_ball hl ?_ one_pos)
+  rw [hl₀]
+  exact hlm.mono_right ball_subset_closedBall
+
 /-- All pointed covers of `Ω` at `a` have the same derivative norm at the origin. -/
 theorem norm_deriv_toFun_zero_eq (G : PointedCover Ω a) :
-    ‖deriv G.toFun 0‖ = ‖deriv F.toFun 0‖ := by
-  -- The two covers differ by a rotation of the source disc.
-  obtain ⟨ζ, ⟨hζ, hG⟩, -⟩ := F.existsUnique_eqOn_comp_const_mul G
-  have hev : G.toFun =ᶠ[𝓝 0] fun z ↦ F.toFun (ζ * z) :=
-    Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds (mem_ball_self one_pos)) hG
-  rw [hev.deriv_eq, deriv_comp_mul_left]
-  simp [hζ]
+    ‖deriv G.toFun 0‖ = ‖deriv F.toFun 0‖ :=
+  (F.norm_deriv_zero_le_norm_deriv_toFun_zero G.differentiableOn G.mapsTo G.map_zero).antisymm
+    (G.norm_deriv_zero_le_norm_deriv_toFun_zero F.differentiableOn F.mapsTo F.map_zero)
 
 /-- For `0 < r`, the affine map `z ↦ c + r * z` on the unit disc is a pointed cover of the disc
 `ball c r` at its centre. -/

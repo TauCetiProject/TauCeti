@@ -7,6 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SkewCMLine
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.CMType.PowerSum
+import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
@@ -42,11 +45,13 @@ one that need not be prime.
 * `IsCyclotomicExtension.Rat.exists_isSkewCMLine_one`: `𝓞 K` carries a skew CM line.
 * `IsCyclotomicExtension.Rat.exists_isSkewCMLine_pair_mul_eq`: for odd `p`, two skew CM lines of
   any prescribed CM type with ideal product `L (conj L)⁻¹`.
+* `IsCyclotomicExtension.Rat.exists_isSkewCMLine_isUnit_cyclotomicPowerSum`: for odd `p`,
+  a skew CM line with unit coefficient in the Hodge character formula for a given odd power.
 
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*,
-  Invent. Math. 230 (2022), Proposition 4.7 and its proof.
+  Invent. Math. 230 (2022), Proposition 4.7 and §5.1.
 -/
 
 public section
@@ -142,3 +147,20 @@ theorem IsCyclotomicExtension.Rat.exists_isSkewCMLine_pair_mul_eq (p k : ℕ) [F
     hΦ t hpos ▸ h₁.mul ht hX,
     hΦ t⁻¹ (fun τ ↦ (hpos' τ).trans (hpos τ)) ▸ h₂.mul (by rw [map_inv₀, ht]) hXinv, ?_⟩
   rw [one_mul, one_mul, mul_comm, mul_assoc, inv_mul_cancel₀ hX0, mul_one]
+
+/-- At odd prime-power level some perfect skew CM line has a unit coefficient in each
+given odd degree. The type may depend on the degree. -/
+theorem IsCyclotomicExtension.Rat.exists_isSkewCMLine_isUnit_cyclotomicPowerSum
+    {p k : ℕ} [Fact p.Prime]
+    [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] (hp : p ≠ 2)
+    {ζ : K} {ξ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1)))
+    (hξ : IsPrimitiveRoot ξ (p ^ (k + 1)))
+    {i : ℕ} (hi : Odd i) :
+    ∃ (Φ : TauCeti.CMType K) (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K),
+      IsSkewCMLine (Φ : Set (K →+* ℂ)) B δ ∧ IsUnit (Φ.cyclotomicPowerSum hζ hξ i) := by
+  have hspan := hζ.span_range_cyclotomicPowerSum hξ
+    ((Fact.out : p.Prime).odd_of_ne_two hp).pow hi
+  obtain ⟨Φ, hΦ⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
+    (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr hspan)
+  obtain ⟨B, _, δ, _, hB, _⟩ := exists_isSkewCMLine_pair_mul_eq p k hp Φ (L := 1) one_ne_zero
+  exact ⟨Φ, B, δ, hB, hΦ⟩

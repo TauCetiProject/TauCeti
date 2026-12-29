@@ -22,6 +22,11 @@ field and every open bounded valuation subring `K⁺`. It applies to arbitrary a
 * `IsFieldPairPartiallyProper.isMultiplicative` gives identities and composition.
 * `IsFieldPairPartiallyProper.isStableUnderBaseChange` gives stability for any pullback square.
 
+* `isFieldPairPartiallyProper_comapOfPair_of_isIntegral` gives the test for maps of complete
+  Hausdorff sheafy pairs with integral extension of plus rings.
+* `not_isFieldPairPartiallyProper_fieldPairRestriction` rules out restriction to a strictly
+  smaller valuation subring.
+
 ## References
 
 * A. Caraiani and P. Scholze, *On the generic part of the cohomology of compact unitary
@@ -89,6 +94,66 @@ theorem isFieldPairPartiallyProper_iff (f : X ⟶ Y) :
     obtain ⟨c, hc, hu⟩ := h T S hS p.val.1 p.val.2 p.property
     exact ⟨c, Subtype.ext (Prod.ext hc.1 hc.2), fun d hd ↦
       hu d (Prod.ext_iff.mp (congrArg Subtype.val hd))⟩
+
+/-- For complete Hausdorff sheafy Huber pairs, the map of affinoids satisfies the field-pair
+test if every element of the target plus ring is integral over the image of the source
+plus ring. -/
+theorem isFieldPairPartiallyProper_comapOfPair_of_isIntegral
+    {A B : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+    [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+    [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
+    [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
+    {S : Pair A} {T : Pair B}
+    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
+    (φ : Pair.Hom S T) (hint : ∀ x ∈ T.plus, IsIntegral (S.plus.map φ.toRingHom) x) :
+    IsFieldPairPartiallyProper (comapOfPair hS hT φ) := by
+  refine (isFieldPairPartiallyProper_iff _).mpr ?_
+  intro L _ _ _ R _ a b hab
+  let hR := isSheafyForEveryPresentation_of_isStronglyNoetherian R.isRingOfIntegralElements
+  let hL := isSheafyForEveryPresentation_of_isStronglyNoetherian
+    (Pair.powerBounded L).isRingOfIntegralElements
+  let α := ofPairHomEquiv hT hL a
+  let β := ofPairHomEquiv hS hR b
+  have h : α.toRingHom.comp φ.toRingHom = β.toRingHom := by
+    simpa only [ofPairHomEquiv_comp, ofPairHomEquiv_comapOfPair, Pair.Hom.toRingHom_comp,
+      fieldPairRestriction_toRingHom, RingHom.id_comp] using
+      congrArg (fun f ↦ (ofPairHomEquiv hS hL f).toRingHom) hab
+  let ψ : Pair.Hom T R :=
+    { toRingHom := α.toRingHom
+      continuous_toRingHom := α.continuous_toRingHom
+      map_mem_plus := fun x hx ↦ β.map_mem_plus_of_isIntegral α.toRingHom h (hint x hx) }
+  have inj : Function.Injective (ofPairHomEquiv hR hL (fieldPairRestriction R)).toRingHom := by
+    rw [fieldPairRestriction_toRingHom]
+    exact Function.injective_id
+  have ha : fieldPairRestriction R ≫ comapOfPair hT hR ψ = a := by
+    apply (ofPairHomEquiv hT hL).injective
+    apply Pair.Hom.ext
+    rw [ofPairHomEquiv_comp, ofPairHomEquiv_comapOfPair, Pair.Hom.toRingHom_comp,
+      fieldPairRestriction_toRingHom, RingHom.id_comp]
+  refine ⟨comapOfPair hT hR ψ, ⟨ha, ?_⟩, fun c hc ↦ ?_⟩
+  · apply (ofPair_comp_right_inj _ inj).mp
+    rw [← Category.assoc, ha, hab]
+  · exact (ofPair_comp_right_inj _ inj).mp (hc.1.trans ha.symm)
+
+/-- Restriction to a strictly smaller valuation subring fails the field-pair test. -/
+theorem not_isFieldPairPartiallyProper_fieldPairRestriction (S : Pair K)
+    (hS : ∀ x, x ∈ S.plus ∨ x⁻¹ ∈ S.plus) (hne : S.plus ≠ (Pair.powerBounded K).plus) :
+    ¬ IsFieldPairPartiallyProper (fieldPairRestriction S) := by
+  intro h
+  obtain ⟨c, hc, _⟩ := (isFieldPairPartiallyProper_iff _).mp h K S hS (𝟙 _) (𝟙 _)
+    (by rw [Category.id_comp, Category.comp_id])
+  let hK := isSheafyForEveryPresentation_of_isStronglyNoetherian
+    (Pair.powerBounded K).isRingOfIntegralElements
+  have he : (ofPairHomEquiv hK _ c).toRingHom = RingHom.id K := by
+    simpa only [ofPairHomEquiv_comp, ofPairHomEquiv_id, Pair.Hom.toRingHom_comp,
+      fieldPairRestriction_toRingHom, RingHom.id_comp, Pair.Hom.toRingHom_id] using
+      congrArg (fun f ↦ (ofPairHomEquiv hK hK f).toRingHom) hc.1
+  apply hne
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rw [Pair.powerBounded_plus]
+    exact S.isRingOfIntegralElements.le_powerBoundedSubring
+  · simpa only [← Pair.Hom.coe_toRingHom, he, RingHom.id_apply] using
+      (ofPairHomEquiv hK _ c).map_mem_plus x hx
 
 /-- Identities and composites of field-pair partially proper morphisms satisfy the test. -/
 instance IsFieldPairPartiallyProper.isMultiplicative :

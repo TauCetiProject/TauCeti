@@ -261,6 +261,15 @@ noncomputable def cornerFactorSet :
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R) :=
   GroupExtension.factorSet cornerSection cornerSection_one inducesAction_cornerExtension
 
+/-- The cocycle identity in additive coordinates, with the trivial action removed. -/
+theorem toAdd_cornerFactorSet_cocycle
+    (x y z : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
+    (cornerFactorSet (x * y, z)).toAdd + (cornerFactorSet (x, y)).toAdd =
+      (cornerFactorSet (y, z)).toAdd + (cornerFactorSet (x, y * z)).toAdd := by
+  simpa only [toAdd_mul, trivialMulDistribMulAction_smul] using
+    congrArg Multiplicative.toAdd ((cornerFactorSet (R := R) (n := n)).isMulCocycle₂ x y z)
+
 /-- The corner transvection of a value of the factor set is the failure of the section to be
 multiplicative. -/
 theorem cornerHom_cornerFactorSet

@@ -34,10 +34,10 @@ on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`,
 off through `φ` as long as the trajectories stay in the target of `φ`
 (`TauCeti.flowOf_eq_symm_smul_of_axis`).
 
-For a `C¹` field whose trajectory from `p` exists up to time `T₀` without returning in `(0, T₀)`,
-the open axis segment `(0, σ) • u` has a neighbourhood whose image under the inverse chart avoids
-the trajectory from `σ` through `T₀`. The shift and dilation constructions use
-`OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff` for this separation.
+On a Hausdorff manifold, suppose the trajectory does not return to its initial point in `(0, T₀)`
+and the field is `C¹` at the points of the trajectory in the open axis segment `(0, σ) • u`. This
+segment has a neighbourhood whose image under the inverse chart avoids the trajectory from `σ`
+through `T₀`. Both shift and dilation use this separation. It works in any topological chart.
 
 ## Main results
 
