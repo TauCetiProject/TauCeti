@@ -8,13 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Manifold
-import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # The Banach bundle of `Lᵖ` vector fields along Sobolev paths
@@ -45,7 +41,6 @@ from the tangent bundle, with fibre `W^{1,p}(ℝ, E)`, to the bundle of `Lᵖ` v
 
 ## Main definitions
 
-* `TauCeti.pathTubeTangentCoord`: the coordinates of tangent vectors of `N` in a tube.
 * `TauCeti.SobolevPathSpace.lpBundleCore`: the bundle of `Lᵖ` vector fields along Sobolev paths. Its
   fibres are `(TauCeti.SobolevPathSpace.lpBundleCore J hp x y).Fiber`.
 * `TauCeti.SobolevPathSpace.lpField`: the vector field along `β` given by an element of the fibre.
@@ -83,80 +78,6 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
-/-! ### Coordinates of tangent vectors in a tube -/
-
-/-- The coordinates in a tube `Θ`, at time `s`, of the tangent vectors at `n`: the derivative at `n`
-of the fibre component of `Θ⁻¹ (s, ·)`. -/
-def pathTubeTangentCoord (J : ModelWithCorners ℝ E H)
-    (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (s : ℝ) (n : N) : TangentSpace J n →L[ℝ] E :=
-  mvfderiv J (fun m ↦ (Θ.symm (s, m)).2) n
-
-/-- The coordinates of tangent vectors in a tube, as a derivative. -/
-theorem pathTubeTangentCoord_def (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (s : ℝ) (n : N) :
-    pathTubeTangentCoord J Θ s n = mvfderiv J (fun m ↦ (Θ.symm (s, m)).2) n :=
-  (rfl)
-
-namespace IsPathTube
-
-variable {Θ Θ' : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
-
-/-- The inverse of a tube at a fixed time, as a partial diffeomorphism from `N` to `E`. -/
-private def symmSlice (h : IsPathTube J x y Θ) (s : ℝ) : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞ where
-  toFun m := (Θ.symm (s, m)).2
-  invFun v := (Θ (s, v)).2
-  source := {m | (s, m) ∈ Θ.target}
-  target := {v | (s, v) ∈ Θ.source}
-  map_source' m hm := by
-    rw [mem_ofPred_eq, ← h.symm_apply_mk hm]
-    exact Θ.map_target hm
-  map_target' v hv := by
-    rw [mem_ofPred_eq, ← h.apply_mk hv]
-    exact Θ.map_source hv
-  left_inv' m hm := by rw [← h.symm_apply_mk hm, Θ.right_inv hm]
-  right_inv' v hv := by rw [← h.apply_mk hv, Θ.left_inv hv]
-  open_source := Θ.open_target.preimage (Continuous.prodMk_right s)
-  open_target := Θ.open_source.preimage (Continuous.prodMk_right s)
-  contMDiffOn_toFun := contMDiff_snd.comp_contMDiffOn (h.contMDiffOn_symm.comp
-    (contMDiff_const.prodMk contMDiff_id).contMDiffOn fun _ hm ↦ hm)
-  contMDiffOn_invFun := contMDiff_snd.comp_contMDiffOn (h.contMDiffOn.comp
-    (contMDiff_const.prodMk contMDiff_id).contMDiffOn fun _ hv ↦ hv)
-
-/-- The fibre component of the inverse of a tube is differentiable at every time. -/
-theorem mdifferentiableAt_symm_mk (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
-    (hn : (s, n) ∈ Θ.target) : MDifferentiableAt J 𝓘(ℝ, E) (fun m ↦ (Θ.symm (s, m)).2) n :=
-  (h.symmSlice s).mdifferentiableAt (by simp) hn
-
-/-- The coordinates of tangent vectors in a tube are an isomorphism. -/
-theorem isInvertible_pathTubeTangentCoord (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
-    (hn : (s, n) ∈ Θ.target) : (pathTubeTangentCoord J Θ s n).IsInvertible :=
-  ContinuousLinearMap.isInvertible_equiv.comp
-    (((h.symmSlice s).isLocalDiffeomorphAt J 𝓘(ℝ, E) ∞ hn).isInvertible_mfderiv (by simp))
-
-/-- The derivative in the fibre of the change of coordinates between two tubes changes the
-coordinates of tangent vectors. -/
-theorem fderiv_pathTubeTransition_apply (h : IsPathTube J x y Θ)
-    (h' : IsPathTube J x y Θ') {s : ℝ} {n : N} (hn : (s, n) ∈ Θ.target)
-    (hn' : (s, n) ∈ Θ'.target) (v : TangentSpace J n) :
-    fderiv ℝ (pathTubeTransition Θ Θ') (s, (Θ.symm (s, n)).2)
-      (0, pathTubeTangentCoord J Θ s n v) = pathTubeTangentCoord J Θ' s n v := by
-  have hmem : (s, (Θ.symm (s, n)).2) ∈ (Θ.trans Θ'.symm).source := by
-    rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
-    exact ⟨Θ.map_target hn, by rwa [mem_preimage, Θ.right_inv hn]⟩
-  have hd := hasFDerivAt_timeSlice (((h.contDiffOn_pathTubeTransition h').contDiffAt
-    ((Θ.trans Θ'.symm).open_source.mem_nhds hmem)).differentiableAt (by simp))
-  have heq : (fun m ↦ (Θ'.symm (s, m)).2) =ᶠ[𝓝 n]
-      (fun w ↦ pathTubeTransition Θ Θ' (s, w)) ∘ fun m ↦ (Θ.symm (s, m)).2 := by
-    filter_upwards [(Continuous.prodMk_right s).continuousAt.preimage_mem_nhds
-      (Θ.open_target.mem_nhds hn)] with m hm
-    rw [Function.comp_apply, pathTubeTransition_apply, ← h.symm_apply_mk hm, Θ.right_inv hm]
-  rw [pathTubeTangentCoord_def Θ', heq.mvfderiv_eq,
-    mvfderiv_comp_apply n hd.differentiableAt.mdifferentiableAt (h.mdifferentiableAt_symm_mk hn),
-    mvfderiv_eq_fderiv, hd.fderiv, ContinuousLinearMap.comp_apply, spatialFDeriv_apply]
-  -- What is left is `fromTangentSpace` applied to `mfderiv`, which is how `mvfderiv` is defined.
-  rfl
-
-end IsPathTube
-
 namespace SobolevPathSpace
 
 variable [ProperSpace E]
@@ -175,11 +96,8 @@ private theorem exists_isStationaryAtEnds_spatialFDeriv (i j : {Θ // IsPathTube
     ∃ a b : ℝ, IsStationaryAtEnds a b (i.val.trans j.val.symm).source
       fun z ↦ spatialFDeriv (𝕜 := ℝ) (pathTubeTransition i.val j.val) z.2 z.1 := by
   obtain ⟨a, b, hs, -⟩ := i.property.exists_isStationaryAtEnds_pathTubeTransition j.property
-  refine ⟨a, b, ?_⟩
-  simpa only [spatialFDeriv_def] using
-    (hs.fderiv (i.val.trans j.val.symm).open_source
-      ((i.property.contDiffOn_pathTubeTransition j.property).differentiableOn (by simp))).comp_left
-        fun A ↦ A.comp (.inr ℝ ℝ E)
+  exact ⟨a, b, hs.spatialFDeriv (i.val.trans j.val.symm).open_source
+    ((i.property.contDiffOn_pathTubeTransition j.property).differentiableOn (by simp))⟩
 
 omit [ProperSpace E] in
 private theorem contDiffOn_spatialFDeriv (i j : {Θ // IsPathTube J x y Θ}) :
@@ -251,10 +169,7 @@ preferred trivialization at a path is that of its preferred tube
 def lpBundleCore : VectorBundleCore ℝ (SobolevPathSpace J hp x y)
     (Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) {Θ // IsPathTube J x y Θ} where
   baseSet i := (i.property.sobolevChart hp).source
-  isOpen_baseSet i := by
-    obtain ⟨e, -, he⟩ := i.property.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
-    rw [← he]
-    exact e.open_source
+  isOpen_baseSet i := i.property.isOpen_sobolevChart_source
   indexAt β := ⟨β.pathTubeAt, β.isPathTube_pathTubeAt⟩
   mem_baseSet_at := mem_sobolevChart_pathTubeAt_source
   coordChange := lpCoordChange
@@ -369,45 +284,18 @@ theorem exists_lpField_ae_eq_iff {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × 
 theorem lpField_add_ae (v w : (lpBundleCore J hp x y).Fiber β) :
     ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
       lpField (v + w) s = lpField v s + lpField w s := by
+  -- The fibre `(lpBundleCore J hp x y).Fiber β` is by definition `Lp E p μ₀`.
   filter_upwards [Lp.coeFn_add (show Lp E p μ₀ from v) (show Lp E p μ₀ from w)] with s hs
   exact (congrArg _ hs).trans (map_add _ _ _)
 
 /-- The vector field of a multiple is the multiple of the vector field. -/
 theorem lpField_smul_ae (c : ℝ) (v : (lpBundleCore J hp x y).Fiber β) :
     ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ), lpField (c • v) s = c • lpField v s := by
+  -- The fibre `(lpBundleCore J hp x y).Fiber β` is by definition `Lp E p μ₀`.
   filter_upwards [Lp.coeFn_smul c (show Lp E p μ₀ from v)] with s hs
   exact (congrArg _ hs).trans (map_smul _ _ _)
 
 /-! ### The tangent bundle of the path space -/
-
-/-- The derivative of the chart of a tube reads a tangent vector of the path space in the
-coordinates of the tube: its value at `s` consists of the coordinates of the image of the tangent
-vector under the derivative of the evaluation at `s`. -/
-theorem _root_.TauCeti.IsPathTube.toZeroAtInfty_mvfderiv_sobolevChart_apply
-    {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ)
-    (hβ : β ∈ (h.sobolevChart hp).source) (v : TangentSpace 𝓘(ℝ, SobolevPath p E) β) (s : ℝ) :
-    toZeroAtInfty hp (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.sobolevChart hp) β v) s =
-      pathTubeTangentCoord J Θ s (β s)
-        (mfderiv 𝓘(ℝ, SobolevPath p E) J (fun γ : SobolevPathSpace J hp x y ↦ γ s) β v) := by
-  have hnhds : (h.sobolevChart hp).source ∈ 𝓝 β :=
-    ((lpBundleCore J hp x y).isOpen_baseSet ⟨Θ, h⟩).mem_nhds hβ
-  have hchart := ((h.contMDiffOn_sobolevChart (hp := hp)).contMDiffAt hnhds).mdifferentiableAt
-    (by simp)
-  have hev := (contMDiff_eval (J := J) (hp := hp) (x := x) (y := y) s β).mdifferentiableAt
-    (by simp)
-  set A : SobolevPath p E →L[ℝ] E := (ZeroAtInftyContinuousMap.evalCLM ℝ s).comp (toZeroAtInfty hp)
-  have hA' (ξ : SobolevPath p E) : A ξ = toZeroAtInfty hp ξ s :=
-    ZeroAtInftyContinuousMap.evalCLM_apply ℝ s _
-  have heq : A ∘ h.sobolevChart hp =ᶠ[𝓝 β]
-      (fun m ↦ (Θ.symm (s, m)).2) ∘ fun γ : SobolevPathSpace J hp x y ↦ γ s := by
-    filter_upwards [hnhds] with γ hγ
-    rw [Function.comp_apply, hA', h.toZeroAtInfty_sobolevChart_apply hγ, Function.comp_apply]
-  have key := DFunLike.congr_fun (heq.mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))) v
-  rw [mvfderiv_comp_apply β A.differentiableAt.mdifferentiableAt hchart, mvfderiv_eq_fderiv,
-    A.fderiv, mvfderiv_comp_apply β
-      (h.mdifferentiableAt_symm_mk (h.mem_sobolevChart_source.1 hβ s)) hev] at key
-  rw [← hA', pathTubeTangentCoord_def]
-  exact key
 
 /-- **The inclusion of the tangent space of the path space** at `β` into the `Lᵖ` vector fields
 along `β`: the derivative at `β` of the chart of the preferred tube, followed by the inclusion of
@@ -446,20 +334,6 @@ theorem localTriv_tangentToLp {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
       (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.sobolevChart hp) β v))] with s h₁ h₂
   rw [← h₁, prevL_apply, h₂, h.toZeroAtInfty_mvfderiv_sobolevChart_apply hβ]
 
-/-- The preferred trivialization of the tangent bundle at `β₀` is the derivative of the chart of the
-preferred tube at `β₀`. -/
-private theorem trivializationAt_tangentSpace_apply {β₀ : SobolevPathSpace J hp x y}
-    (hβ : β ∈ (β₀.isPathTube_pathTubeAt.sobolevChart hp).source)
-    (v : TangentSpace 𝓘(ℝ, SobolevPath p E) β) :
-    (trivializationAt (SobolevPath p E) (TangentSpace 𝓘(ℝ, SobolevPath p E)) β₀ ⟨β, v⟩).2 =
-      mvfderiv 𝓘(ℝ, SobolevPath p E) (β₀.isPathTube_pathTubeAt.sobolevChart hp) β v := by
-  rw [← toPartialEquiv_chartAt] at hβ ⊢
-  rw [OpenPartialHomeomorph.coe_toPartialEquiv, mvfderiv, mfderiv_chartAt_eq_tangentCoordChange hβ,
-    TangentBundle.trivializationAt_apply]
-  -- Both sides are now the derivative of the change of charts, by the definition of
-  -- `tangentCoordChange`; `fromTangentSpace` is the identity.
-  rfl
-
 /-- A tangent vector of the path space is determined by its `Lᵖ` vector field. -/
 theorem tangentToLp_injective (β : SobolevPathSpace J hp x y) :
     Function.Injective (tangentToLp β) := by
@@ -479,7 +353,9 @@ theorem contMDiff_tangentToLp :
   refine contMDiff_bundleMap_of_constant_coordinates (E₁ := TangentSpace 𝓘(ℝ, SobolevPath p E))
     (E₂ := (lpBundleCore J hp x y).Fiber) (fun β v ↦ tangentToLp β v) (prevL _) fun β₀ β hβ v ↦ ?_
   have hβ₀ : β ∈ (β₀.isPathTube_pathTubeAt.sobolevChart hp).source := hβ.2
-  rw [trivializationAt_tangentSpace_apply hβ₀]
+  rw [trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt
+      (by rwa [← toPartialEquiv_chartAt] at hβ₀),
+    ← OpenPartialHomeomorph.coe_toPartialEquiv (chartAt _ β₀), toPartialEquiv_chartAt]
   exact localTriv_tangentToLp β₀.isPathTube_pathTubeAt hβ₀ v
 
 end SobolevPathSpace

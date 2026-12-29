@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.TangentCone.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Calculus in the charts of a manifold modelled on its own model space
@@ -72,6 +74,8 @@ open set.
   `y` if and only if the Fréchet derivative of `h` vanishes at `e y`.
 * `TauCeti.isOpen_setOf_mfderiv_ne_zero`: the points where the differential of a `C^1` map is
   nonzero form an open set.
+* `TauCeti.trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt`: the preferred trivialization
+  of the tangent bundle reads tangent vectors through the derivative of the preferred chart.
 * `TauCeti.toDual_symm_comp_inverse_mvfderiv`: on a manifold modelled on a real Hilbert space, the
   frequency in a chart `e₂` of the covector `⟪η, ·⟫ ∘ de₁_x` read in a chart `e₁` is the image of
   `η` under the inverse adjoint of the derivative of the transition `e₂ ∘ e₁⁻¹`, the
@@ -506,6 +510,21 @@ theorem isOpen_setOf_mfderiv_ne_zero (hf : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, F)
     (hca.comp (c.continuousAt hmem)).eventually_ne h0
   filter_upwards [hev, c.open_source.mem_nhds hmem] with y hy hys
   exact fun h ↦ hy ((hiff y hys).1 h)
+
+/-- The preferred trivialization at `x₀` of the tangent bundle of a manifold modelled on its own
+model space reads a tangent vector at a point `x` of the source of the preferred chart at `x₀`
+through the derivative of that chart. -/
+theorem trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt {x₀ x : M}
+    (hx : x ∈ (chartAt E x₀).source) (v : TangentSpace 𝓘(𝕜, E) x) :
+    (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀ ⟨x, v⟩).2 =
+      mvfderiv 𝓘(𝕜, E) (chartAt E x₀) x v := by
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx),
+    TangentBundle.continuousLinearMapAt_trivializationAt hx, extChartAt_coe,
+    modelWithCornersSelf_coe, Function.id_comp]
+  -- The two sides now differ only in the points at which the tangent spaces `TangentSpace 𝓘(𝕜, E)`
+  -- typing the derivative are taken, which are all `E`.
+  rfl
 
 end Preferred
 
