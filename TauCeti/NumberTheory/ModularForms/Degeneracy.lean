@@ -671,11 +671,8 @@ lemma map_gamma1Conj_le [NeZero q] :
 lemma mem_gamma1Conj_of_mem_Gamma1 [NeZero q] {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N)
     (hq : (q : ℤ) ∣ γ 0 1) : γ ∈ gamma1Conj q N := by
   obtain ⟨b, hb⟩ := hq
-  obtain ⟨h10, h11⟩ := mem_Gamma1_iff_dvd_lowerRow.mp hγ
-  have hc := conjInvScale_apply_one_zero q γ b hb
-  have hδN : conjInvScale q γ b hb ∈ Gamma1 N :=
-    mem_Gamma1_of_dvd_lowerRow (by rw [hc]; exact h10.mul_left _) (by simpa using h11)
-  exact conjScale_conjInvScale q γ b hb ▸ conjScale_mem_gamma1Conj hδN hc
+  exact conjScale_conjInvScale q γ b hb ▸
+    conjScale_mem_gamma1Conj (conjInvScale_mem_Gamma1 hγ q b hb) _
 
 /-- For `q * M ∣ N`, the conjugate `gamma1Conj q N` lies in `Γ₁(M)`. -/
 lemma gamma1Conj_le_Gamma1 [NeZero q] (hqM : q * M ∣ N) : gamma1Conj q N ≤ Gamma1 M := by

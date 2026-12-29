@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Data.Nat.Factorization.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
-import TauCeti.RingTheory.StableRange.Commutative
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 
 /-!
 # Principal congruence quotients, index formulas, and order obstructions
@@ -31,9 +29,9 @@ by Lean/Mathlib's infinite-cardinality convention):
   `Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`, via the canonical surjective
   reduction `CongruenceSubgroup.slZModToQuotientNormalCore` (finite-order divisibility for
   `N ≠ 0`, and trivial `ℕ`-divisibility `∣ 0` at `N = 0`).
-* `CongruenceSubgroup.eq_top_of_forall_dvd_apply_zero_one`: if `Γ(N) ≤ Γ` and the prime `p` does
-  not divide `N`, a normal subgroup of `Γ` containing the matrices of `Γ` whose upper right entry
-  is divisible by `p` is all of `Γ`.
+* `CongruenceSubgroup.eq_top_of_forall_dvd_apply_zero_one`: if `Γ(N) ≤ Γ` and `p` is prime to
+  `N`, a normal subgroup of `Γ` containing the matrices of `Γ` whose upper right entry is divisible
+  by `p` is all of `Γ`.
 
 ## References
 
@@ -232,44 +230,22 @@ theorem eq_top_of_forall_dvd_apply_zero_one {N p : ℕ} (hpN : p.Coprime N)
       rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
       simp [Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two, hw₀₀, h])
     simpa [mul_assoc] using ‹K.Normal›.conj_mem _ hconj ⟨w, hΓ hw⟩⁻¹
-  -- translations by multiples of `N` lie in `K`, and clear the upper right entry modulo `p` if the
-  -- upper left entry is prime to `p`
-  have hT (k : ℤ) : ModularGroup.T ^ (N * k) ∈ Γ :=
-    hΓ (by rw [_root_.zpow_mul, zpow_natCast]; exact zpow_mem (T_pow_mem_Gamma N) k)
-  have hTK (k : ℤ) : (⟨_, hT k⟩ : Γ) ∈ K := hK' _ (by simp [ModularGroup.coe_T_zpow])
-  have hl (g : SL(2, ℤ)) (n : ℤ) : (ModularGroup.T ^ n * g) 0 0 = g 0 0 + n * g 1 0 := by
-    simp [ModularGroup.coe_T_zpow, Matrix.mul_apply, Fin.sum_univ_two]
-  obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.2 hpN.symm
-  have key (γ : Γ) (h : IsCoprime ((γ : SL(2, ℤ)) 0 0) p) : γ ∈ K := by
-    obtain ⟨x, y, hxy⟩ := h.mul_left ⟨u, v, huv⟩
-    refine (mul_mem_cancel_right (hTK (-(γ : SL(2, ℤ)) 0 1 * x))).1
-      (hK _ ⟨(γ : SL(2, ℤ)) 0 1 * y, ?_⟩)
-    rw [Subgroup.coe_mul, TauCeti.ModularGroup.mul_T_zpow_apply_apply_one]
-    linear_combination -(γ : SL(2, ℤ)) 0 1 * hxy
-  rcases eq_or_ne p 0 with rfl | hp
-  · -- then `N = 1`, and `K` contains `T` and `T * S`, which generate `SL(2, ℤ)`
-    obtain rfl : N = 1 := by simpa using hpN
-    obtain rfl : Γ = ⊤ := top_le_iff.1 (Gamma_one_top ▸ hΓ)
-    have hTm : (⟨ModularGroup.T, Subgroup.mem_top _⟩ : (⊤ : Subgroup SL(2, ℤ))) ∈ K := by
-      simpa using hTK 1
-    have hSm : (⟨ModularGroup.S, Subgroup.mem_top _⟩ : (⊤ : Subgroup SL(2, ℤ))) ∈ K :=
-      (mul_mem_cancel_left hTm).1 (key _ (by
-        simp [ModularGroup.coe_T, ModularGroup.coe_S, isCoprime_one_left]))
-    have hle : Subgroup.closure {ModularGroup.S, ModularGroup.T} ≤ K.map (Subgroup.subtype ⊤) := by
-      rw [Subgroup.closure_le]
-      rintro _ (rfl | rfl)
-      exacts [⟨_, hSm, rfl⟩, ⟨_, hTm, rfl⟩]
-    rw [SpecialLinearGroup.SL2Z_generators] at hle
-    refine (Subgroup.eq_top_iff' K).2 fun γ ↦ ?_
-    obtain ⟨γ', hγ', h⟩ := hle (Subgroup.mem_top (γ : SL(2, ℤ)))
-    exact Subtype.ext h ▸ hγ'
-  -- a translation by a multiple of `N` makes the upper left entry prime to `p`
-  refine (Subgroup.eq_top_iff' K).2 fun γ ↦ ?_
-  obtain ⟨k, hk⟩ := ((γ : SL(2, ℤ)).isCoprime_col 0).exists_isCoprime_add_mul
-    (Int.natCast_ne_zero.2 hp)
-  refine (mul_mem_cancel_left (hTK (u * k))).1 (key _ ?_)
-  rw [Subgroup.coe_mul, hl]
-  convert hk.add_mul_left_left (-(v * k * (γ : SL(2, ℤ)) 1 0)) using 1
-  linear_combination k * (γ : SL(2, ℤ)) 1 0 * huv
+  -- the kernel of reduction modulo `p` lies in `K`, so it suffices that the image of `K` contains
+  -- the transvections, which generate the image of `SL₂(ℤ)`
+  let r := SpecialLinearGroup.map (n := Fin 2) (Int.castRingHom (ZMod p))
+  have hker : (r.comp Γ.subtype).ker ≤ K := fun γ hγ ↦
+    hK γ (mem_Gamma_iff_dvd.1 (Gamma_mem'.2 hγ)).2.1
+  have htop : ⊤ ≤ (K.map (r.comp Γ.subtype)).comap r := by
+    rw [← elementary_int_eq_top, elementary_le_iff]
+    intro i j hij c
+    obtain ⟨δ, hδ, hδr⟩ := exists_mem_Gamma_map_intCast_zmod_eq hpN (r (transvection hij c))
+    have hji : (p : ℤ) ∣ δ j i := by
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+      simpa [r, transvection_coe, hij.symm] using congr_fun₂ (congrArg Subtype.val hδr) j i
+    refine ⟨⟨δ, hΓ hδ⟩, ?_, hδr⟩
+    fin_cases i <;> fin_cases j
+    exacts [absurd rfl hij, hK' _ hji, hK _ hji, absurd rfl hij]
+  rw [← Subgroup.comap_map_eq_self hker]
+  exact (Subgroup.eq_top_iff' _).2 fun γ ↦ htop (Subgroup.mem_top (γ : SL(2, ℤ)))
 
 end CongruenceSubgroup

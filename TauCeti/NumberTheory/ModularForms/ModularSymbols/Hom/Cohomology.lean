@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
@@ -274,8 +276,7 @@ theorem exists_mem_cuspStabilizer_iff {γ : Γ} :
       have : mapGL ℚ δ • (∞ : OnePoint ℚ) = ∞ := by
         simpa [mul_smul] using hc
       simpa [smul_infty_eq_self_iff] using this
-    have hdet := δ.fin_two_mul_sub_mul_eq_one
-    rw [hδ, mul_zero, sub_zero] at hdet
+    have hdet := apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hδ
     rw [trace_mul_mul_inv, Matrix.trace_fin_two]
     rcases Int.mul_eq_one_iff_eq_one_or_neg_one.1 hdet with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
       simp [h₀, h₁]
@@ -287,15 +288,8 @@ theorem exists_mem_cuspStabilizer_iff {γ : Γ} :
     · suffices hd : (mapGL ℚ γ).val.discr = 0 from
         ⟨_, Matrix.GeneralLinearGroup.IsParabolic.smul_eq_self_iff ⟨hs, hd⟩ |>.2 rfl⟩
       have h4 : γ.val.trace ^ 2 = 4 := by rw [← sq_abs, h]; norm_num
-      have h4' : ((γ 0 0 : ℚ) + γ 1 1) ^ 2 = 4 := by
-        rw [Matrix.trace_fin_two] at h4
-        exact_mod_cast h4
-      have hdet : (γ 0 0 : ℚ) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
-        exact_mod_cast γ.fin_two_mul_sub_mul_eq_one
-      rw [Matrix.discr_fin_two, Matrix.trace_fin_two, Matrix.det_fin_two]
-      simp only [mapGL_coe_matrix, map_apply_coe, Matrix.map_apply,
-        algebraMap_int_eq, Int.coe_castRingHom]
-      linear_combination h4' - 4 * hdet
+      rw [mapGL_coe_matrix, map_apply_coe, Matrix.discr_map, Matrix.discr_fin_two, γ.det_coe, h4]
+      norm_num
 
 variable {ρ : Representation R Γ V}
 
