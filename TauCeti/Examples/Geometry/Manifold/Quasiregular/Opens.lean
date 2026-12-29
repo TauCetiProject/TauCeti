@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Quasiregular.Opens
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Examples
 import TauCeti.Analysis.Quasiregular.Beltrami
-import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.LinearDistortion
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -79,6 +78,11 @@ private def shearDeriv (p : 𝔼²) : 𝔼² →L[ℝ] 𝔼² :=
   (Matrix.toLin swappedBasis.toBasis swappedBasis.toBasis
     !![1, p 0 ^ 2; 0, 1]).toContinuousLinearMap
 
+private theorem shearDeriv_toLinearMap (p : 𝔼²) :
+    (shearDeriv p).toLinearMap =
+      Matrix.toLin swappedBasis.toBasis swappedBasis.toBasis !![1, p 0 ^ 2; 0, 1] :=
+  LinearMap.coe_toContinuousLinearMap _
+
 private theorem shearDeriv_apply (p v : 𝔼²) : shearDeriv p v = !₂[v 0, p 0 ^ 2 * v 0 + v 1] := by
   ext i
   fin_cases i <;>
@@ -132,7 +136,8 @@ theorem outerDistortion_mfderiv_shear (p : 𝔼²) :
   have hD : mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) shear p = shearDeriv p :=
     (hasFDerivAt_shear p).hasMFDerivAt.mfderiv
   rw [hD, shearOuterDistortion_eq,
-    ← LinearDistortionExamples.outerDistortion_shear o swappedBasis (p 0 ^ 2)]
+    ← LinearDistortionExamples.outerDistortion_shear o swappedBasis (p 0 ^ 2),
+    ← shearDeriv_toLinearMap]
   exact Manifold.Orientation.outerDistortion_orientationAt_model o o hn hn p (shear p) _
 
 /-- The outer distortion of the shear on an open set is the least bound, at least one, of its
@@ -284,7 +289,7 @@ theorem outerDistortion_ne_iSup_of_isEmpty [IsEmpty M] (U : Empty → Opens M) :
     iSup U = ⊤ ∧ oM.outerDistortion oN f ≠
       ⨆ i, (oM.restrict (U i)).outerDistortion oN (f ∘ ((↑) : U i → M)) := by
   refine ⟨Subsingleton.elim _ _, ?_⟩
-  rw [Manifold.Orientation.outerDistortion_of_isEmpty, iSup_of_empty]
+  rw [Manifold.Orientation.outerDistortion_of_isEmpty, iSup_of_empty, bot_eq_zero]
   exact one_ne_zero
 
 end Empty

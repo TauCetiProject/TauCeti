@@ -299,14 +299,9 @@ theorem _root_.ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).outerDistortion (oN.orientationAt (f x))
         (mfderiv I J f x).toLinearMap ≤ C := by
-  have hfU : ContMDiff I J 1 (f ∘ ((↑) : U → M)) :=
-    hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
-  have key (x : U) :=
-    outerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x)
-  simp only [← mfderiv_comp_subtype_val] at key
-  rw [hfU.outerDistortion_le_iff]
-  exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
-    fun h x ↦ (key x).le.trans (h x x.property)⟩
+  rw [(hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property).outerDistortion_le_iff]
+  simp only [mfderiv_comp_subtype_val, Function.comp_apply,
+    outerDistortion_comp_mfderiv_subtypeVal, Subtype.forall]
 
 /-- For a map `f` that is `C¹` on an open set `U` and quasiregular there, the inner distortion of
 `f|_U` is at most `C` exactly when `1 ≤ C` and the pointwise inner distortion of `df_x` is at most
@@ -321,14 +316,9 @@ theorem _root_.ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff
       letI := oN.fact_finrank_tangentSpace (f x)
       ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
         (mfderiv I J f x).toLinearMap) ≤ C := by
-  have hfU : ContMDiff I J 1 (f ∘ ((↑) : U → M)) :=
-    hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
-  have key (x : U) := congrArg ENNReal.ofReal
-    (innerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x))
-  simp only [← mfderiv_comp_subtype_val] at key
-  rw [hfU.innerDistortion_le_iff hfK]
-  exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
-    fun h x ↦ (key x).le.trans (h x x.property)⟩
+  rw [(hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property).innerDistortion_le_iff hfK]
+  simp only [mfderiv_comp_subtype_val, Function.comp_apply,
+    innerDistortion_comp_mfderiv_subtypeVal, Subtype.forall]
 
 /-! ### Locality -/
 
