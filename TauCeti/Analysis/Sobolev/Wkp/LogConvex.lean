@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.OneStep
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Mollification
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Interpolation and product estimates in `W^{k,∞}(E)`
@@ -35,9 +33,10 @@ estimates which the Gagliardo–Nirenberg inequality gives for finite exponents.
 ## The argument
 
 For a smooth function the first inequality is Landau's inequality `‖DU‖² ≤ 4 ‖U‖ ‖D²U‖` for
-`U = D^j u`. Elements of `W^{k,∞}(E)` are not limits of smooth functions in the norm. Mollification
-does not increase the seminorms, however, and the mollifications of a bounded field converge to it
-almost everywhere, so a bound which holds for all mollifications passes to the limit.
+`U = D^j u` (`ContDiff.norm_fderiv_le_sqrt_four_mul`). Elements of `W^{k,∞}(E)` are not limits of
+smooth functions in the norm. Mollification does not increase the seminorms, however, and the
+mollifications of a bounded field converge to it almost everywhere, so a bound which holds for all
+mollifications passes to the limit (`TauCeti.Wkp.norm_le_of_forall_norm_smoothField_le`).
 
 ## References
 
@@ -56,69 +55,11 @@ namespace TauCeti
 
 namespace Wkp
 
-open Filter MeasureTheory Metric Module TopologicalSpace
-open scoped ENNReal Topology
+open MeasureTheory Module TopologicalSpace
+open scoped ENNReal
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
-
-/-- **Landau's inequality.** If a `C²` map `U` satisfies `‖U‖ ≤ A` and `‖D²U‖ ≤ B` everywhere,
-then `‖DU‖ ^ 2 ≤ 4 A B`. -/
-private theorem norm_fderiv_le_sqrt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {U : E → F} (hU : ContDiff ℝ 2 U) {A B : ℝ} (hA : ∀ x, ‖U x‖ ≤ A)
-    (hB : ∀ x, ‖iteratedFDeriv ℝ 2 U x‖ ≤ B) (x : E) : ‖fderiv ℝ U x‖ ≤ √(4 * A * B) := by
-  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA x)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x)
-  have hUA : eLpNorm U ∞ volume ≤ ENNReal.ofReal A := by
-    rw [eLpNorm_exponent_top hU.continuous.aestronglyMeasurable]
-    exact eLpNormEssSup_le_of_ae_bound (.of_forall hA)
-  have hUB : eLpNorm (iteratedFDeriv ℝ 2 U) ∞ volume ≤ ENNReal.ofReal B := by
-    rw [eLpNorm_exponent_top (hU.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable]
-    exact eLpNormEssSup_le_of_ae_bound (.of_forall hB)
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  have hc : Continuous fun y ↦ fderiv ℝ U y v :=
-    (hU.continuous_fderiv two_ne_zero).clm_apply continuous_const
-  have h : ‖fderiv ℝ U x v‖ₑ ^ 2 ≤ ENNReal.ofReal (4 * A * B * ‖v‖ ^ 2) := by
-    calc ‖fderiv ℝ U x v‖ₑ ^ 2
-        ≤ eLpNorm (fun y ↦ fderiv ℝ U y v) ∞ volume ^ 2 := by
-          gcongr
-          exact hc.continuousAt.eNorm_le_eLpNorm_top
-      _ ≤ 4 * eLpNorm U ∞ volume * (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ volume) :=
-          hU.eLpNorm_fderiv_apply_sq_le_four_mul le_top (hUA.trans_lt ENNReal.ofReal_lt_top).ne v
-      _ ≤ 4 * ENNReal.ofReal A * (‖v‖ₑ ^ 2 * ENNReal.ofReal B) := by gcongr
-      _ = ENNReal.ofReal (4 * A * B * ‖v‖ ^ 2) := by
-        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg v),
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat 4,
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        ring
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-  rw [← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul (by positivity)]
-  exact Real.le_sqrt_of_sq_le h
-
-/-- A bound for all mollifications of a field in `L^∞(E)` bounds its norm, since the mollifications
-converge to the field almost everywhere. -/
-private theorem norm_le_of_forall_norm_smoothField_le {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [CompleteSpace F] (f : Lp F ∞ (mu.restrict (⊤ : Opens E))) {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ (phi : ContDiffBump (0 : E)) (x : E), ‖smoothField phi f x‖ ≤ C) :
-    ‖f‖ ≤ C := by
-  let phi (n : ℕ) : ContDiffBump (0 : E) :=
-    ⟨((n : ℝ) + 1)⁻¹, 2 * ((n : ℝ) + 1)⁻¹, by positivity, by
-      have : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
-      linarith⟩
-  have hphi : Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) := by
-    simpa [phi, one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2
-  have hf : LocallyIntegrable (((⊤ : Opens E) : Set E).indicator (f : E → F)) mu := by
-    have hmu : mu ≤ mu.restrict (⊤ : Opens E) := by rw [Opens.coe_top, Measure.restrict_univ]
-    have hf' : MemLp (f : E → F) ∞ mu := (Lp.memLp f).mono_measure hmu
-    simpa only [Opens.coe_top, Set.indicator_univ] using hf'.locallyIntegrable le_top
-  refine Lp.norm_le_of_ae_bound_top hC (ae_restrict_of_ae ?_)
-  filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (K := 2) hphi
-    (.of_forall fun n ↦ le_rfl) hf] with x hx
-  have hx' : Tendsto (fun n ↦ smoothField (phi n) f x) atTop (𝓝 (f x)) := by
-    simpa only [smoothField_def, Opens.coe_top, Set.indicator_univ] using hx
-  exact le_of_tendsto' hx'.norm fun n ↦ h (phi n) x
 
 /-- Mollifying `u ∈ W^{k,∞}(E)` does not increase its seminorms. -/
 private theorem norm_iteratedFDeriv_smoothField_value_le {j k : ℕ} (h : j ≤ k)
@@ -141,11 +82,11 @@ private theorem seminorm_le_of_forall_norm_iteratedFDeriv_smoothField_value_le {
   cases j with
   | zero =>
     rw [seminorm_zero_apply]
-    exact norm_le_of_forall_norm_smoothField_le _ hC fun phi x ↦ by
+    exact norm_le_of_forall_norm_smoothField_le _ hC fun phi x _ ↦ by
       simpa only [norm_iteratedFDeriv_zero] using hb phi x
   | succ j =>
     rw [seminorm_succ_apply]
-    refine norm_le_of_forall_norm_smoothField_le _ hC fun phi x ↦ ?_
+    refine norm_le_of_forall_norm_smoothField_le _ hC fun phi x _ ↦ ?_
     rw [← iteratedGradientChain_smoothField_value j _ phi x (Set.subset_univ _),
       norm_iteratedGradientChain, value_toOrderL]
     exact hb phi x
@@ -166,8 +107,8 @@ theorem seminorm_succ_sq_le_four_mul {j k : ℕ} (h : j + 2 ≤ k) (u : Wkp mu �
     fun phi x ↦ ?_
   have hf := contDiff_smoothField phi (value k u)
   rw [← norm_fderiv_iteratedFDeriv]
-  refine norm_fderiv_le_sqrt (hf.iteratedFDeriv_right (m := 2) (i := j)
-    (WithTop.coe_le_coe.2 (le_top : ((2 + j : ℕ) : ℕ∞) ≤ ⊤)))
+  refine (hf.iteratedFDeriv_right (m := 2) (i := j)
+    (WithTop.coe_le_coe.2 (le_top : ((2 + j : ℕ) : ℕ∞) ≤ ⊤))).norm_fderiv_le_sqrt_four_mul
     (norm_iteratedFDeriv_smoothField_value_le _ u phi) (fun y ↦ ?_) x
   rw [norm_iteratedFDeriv_iteratedFDeriv, add_comm 2 j]
   exact norm_iteratedFDeriv_smoothField_value_le h u phi y
@@ -234,8 +175,10 @@ private theorem seminorm_mul_seminorm_le {i j k : ℕ} (hij : i ≤ j) (hj : j �
         ((2 ^ ((j - i) * i)) ^ j * ‖value k u‖ ^ i * seminorm k j hj u ^ (j - i)) := by gcongr
     _ = (4 ^ (i * (j - i))) ^ j * ((‖value k u‖ * seminorm k j hj w) ^ i *
         (seminorm k j hj u * ‖value k w‖) ^ (j - i)) := by
-        rw [show (4 : ℝ) = 2 * 2 by norm_num, mul_pow 2 2, mul_pow (2 ^ _), mul_comm (j - i) i,
-          mul_pow, mul_pow]
+        have h4 : (4 : ℝ) ^ (i * (j - i)) = 2 ^ (i * (j - i)) * 2 ^ ((j - i) * i) := by
+          rw [mul_comm (j - i) i, ← mul_pow]
+          norm_num
+        rw [h4]
         ring
     _ ≤ (4 ^ (j * j)) ^ j * (S ^ i * S ^ (j - i)) := by
         gcongr
