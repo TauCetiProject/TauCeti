@@ -13,8 +13,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Energ
 
 Let `p` be a PSS plane with end sign `ε = ±1`, and let `u` be a Floer plane
 (`TauCeti.SmoothTwoForm.IsFloerPlane`) in a closed symplectic manifold `(M, σ)` of dimension `2n`,
-whose asymptotic loop is a contractible one-periodic orbit `x` of the Hamiltonian of the end. Its
-**index** is
+whose asymptotic loop is a contractible one-periodic orbit `x` of the Hamiltonian of the end. The
+asymptotic loop of every Floer plane is such an orbit
+(`TauCeti.SmoothTwoForm.IsFloerPlane.mem_contractiblePeriodicSolutions`). The **index** of `u` is
 
 `ind(u) = n + ε μ(x, κ_u)`,
 
@@ -36,7 +37,10 @@ depends only on the orbit.
 
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
 
-* `cast_index_eq`: the index read at any cap class of the orbit.
+* `index_positive`, `index_negative`: the index is `n + μ(x, κ_u)` on the positive plane and
+  `n - μ(x, κ_u)` on the negative plane; `cast_index` states both at once in the real numbers.
+* `index_positive_eq_add_grading_add_chern`, `index_negative_eq_sub_grading_add_chern`,
+  `cast_index_eq_endSign_mul_grading_add_chern`: the index read at any cap class of the orbit.
 * `even_index_sub`: the parity of the index.
 * `exists_unitary_frame_isFredholm_and_index_eq_index`: the index is the Fredholm index of the
   linearized Floer operator, on `W^{1,2}` and on `W^{1,q}` for `2 ≤ q < ∞`.
@@ -87,37 +91,83 @@ def index : ℤ :=
   (Module.finrank ℝ E / 2 : ℕ) + (match p with | .positive => 1 | .negative => -1) *
     CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩
 
-/-- The defining equation of `TauCeti.SmoothTwoForm.IsFloerPlane.index`, in the real numbers, where
-the end sign takes its values. -/
+/-- The index of a Floer plane on the positive plane is `n + μ(x, κ_u)`. -/
+theorem index_positive (hu : IsFloerPlane σ .positive K J x.val u) :
+    hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) +
+      CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ := by
+  simp only [index, one_mul]
+
+/-- The index of a Floer plane on the negative plane is `n - μ(x, κ_u)`. -/
+theorem index_negative (hu : IsFloerPlane σ .negative K J x.val u) :
+    hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) -
+      CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ := by
+  simp only [index, neg_one_mul, sub_eq_add_neg]
+
+/-- The formula `n + ε μ(x, κ_u)` for the index of a Floer plane, in the real numbers, where the end
+sign takes its values. In the integers it is
+`TauCeti.SmoothTwoForm.IsFloerPlane.index_positive` and
+`TauCeti.SmoothTwoForm.IsFloerPlane.index_negative`. -/
 theorem cast_index :
     (hu.index a hσ hc hHs : ℝ) = (Module.finrank ℝ E / 2 : ℕ) +
       p.endSign * CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ := by
-  cases p <;> rw [index, Int.cast_add, Int.cast_natCast, Int.cast_mul] <;> simp
+  cases p
+  · rw [index_positive, Int.cast_add, Int.cast_natCast, endSign_positive, one_mul]
+  · rw [index_negative, Int.cast_sub, Int.cast_natCast, endSign_negative, neg_one_mul,
+      sub_eq_add_neg]
 
 variable {a}
 
-/-- **The index of a Floer plane at any cap class** `κ` of its orbit `x` is
-`n + ε (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane. -/
-theorem cast_index_eq (κ : OrbitCapClass a c x) :
-    (hu.index a hσ hc hHs : ℝ) = (Module.finrank ℝ E / 2 : ℕ) +
-      p.endSign * (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
-        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
+/-- The grading of the cap class swept by a Floer plane, read at any cap class of its orbit. -/
+private theorem hamiltonianGrading_capClass (κ : OrbitCapClass a c x) :
+    CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ =
+      CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
+        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ) := by
   have h : CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ -
       CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ = _ :=
     CappedOrbit.grading_sub_grading _ _ _ _ _ _ _ _
   rw [PeriodGroup.degree_apply] at h
-  rw [cast_index, eq_add_of_sub_eq' h]
+  exact eq_add_of_sub_eq' h
+
+/-- **The index on the positive plane at any cap class** `κ` of the orbit `x` is
+`n + (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane. -/
+theorem index_positive_eq_add_grading_add_chern (hu : IsFloerPlane σ .positive K J x.val u)
+    (κ : OrbitCapClass a c x) :
+    hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) +
+      (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
+        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
+  rw [index_positive, hamiltonianGrading_capClass]
+
+/-- **The index on the negative plane at any cap class** `κ` of the orbit `x` is
+`n - (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane. -/
+theorem index_negative_eq_sub_grading_add_chern (hu : IsFloerPlane σ .negative K J x.val u)
+    (κ : OrbitCapClass a c x) :
+    hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) -
+      (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
+        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
+  rw [index_negative, hamiltonianGrading_capClass]
+
+/-- **The index of a Floer plane at any cap class** `κ` of its orbit `x` is
+`n + ε (μ(x, κ) + 2 c₁(κ_u - κ))`, where `κ_u` is the cap class swept by the plane, in the real
+numbers, where the end sign takes its values. -/
+theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
+    (hu.index a hσ hc hHs : ℝ) = (Module.finrank ℝ E / 2 : ℕ) +
+      p.endSign * (CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩ +
+        2 * PeriodGroup.chern _ _ (hu.capClass a c -ᵥ κ)) := by
+  rw [cast_index, hamiltonianGrading_capClass (κ := κ)]
   push_cast
-  ring
+  rfl
 
 /-- **The parity of the index** of a Floer plane is that of `n + μ(x, κ)`, for any cap class `κ` of
 its orbit. -/
 theorem even_index_sub (κ : OrbitCapClass a c x) :
     Even (hu.index a hσ hc hHs - ((Module.finrank ℝ E / 2 : ℕ) +
       CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, κ⟩)) := by
-  have h := CappedOrbit.even_hamiltonianGrading_sub hσ hc hHs (hu.capClass a c) κ
-  rw [Int.even_iff] at *
-  cases p <;> simp only [index] <;> lia
+  rw [Int.even_iff]
+  cases p
+  · rw [index_positive_eq_add_grading_add_chern (κ := κ)]
+    lia
+  · rw [index_negative_eq_sub_grading_add_chern (κ := κ)]
+    lia
 
 section Fredholm
 

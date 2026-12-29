@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Topology.Homotopy.AddCircle
 
 /-!
 # Floer planes in a closed manifold
@@ -30,7 +31,8 @@ the unit of the pair-of-pants product counts those of the negative plane.
 
 Floer planes are smooth, and at the end they converge to `x` with their derivatives, so that `x` is
 a one-periodic orbit of `H`. Nothing about the derivatives of `u` is part of the definition. The
-orbits need not be nondegenerate nor contractible, and there is no condition on the class of `ω`.
+orbit is always contractible, since the plane caps it. It need not be nondegenerate, and there is no
+condition on the class of `ω`.
 The end of the plane `p` is read through `TauCeti.Floer.PSSPlane.endLoopMap`, for which `x` is an
 orbit of `H` itself, run forwards, on both planes. The proof reads it instead as the end of the
 positive plane for the Hamiltonian `ε H(ε t)`, where it is a Floer half-cylinder, and applies the
@@ -50,6 +52,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
 
 * `contMDiff`: Floer planes are smooth.
 * `mem_periodicSolutions`: the asymptotic loop is a one-periodic orbit.
+* `mem_contractiblePeriodicSolutions`: this orbit is contractible.
 * `tendsto_tangentBundle_mfderiv` and `hasLoopLimit`: the convergence at the end holds in `C¹`.
 * `tendsto_curveVelocity_fst`: `∂ₛu → 0` along the end, which is the condition on the end in the
   Fredholm theory of the linearized Floer operator along `u`.
@@ -268,11 +271,9 @@ private theorem asymptotics_aux (hu : IsFloerPlane ω p K J x u) :
       fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
     funext fun t ↦ (apply_realChart_positive hJe (ζ := (T₀, t)) le_rfl).symm
   have hJₑs (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α fun t ↦ Jₑ (p.endSign * t))
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [hJₑ]
-    exact contDiffOn_almostComplexInChartAt_comp ((hJ α).of_le (by simp))
-      ((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-        (contDiff_const.prodMk contDiff_id)) fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_end ((hJ α).of_le (by simp)) fun s t y hs ↦
+      congrFun (apply_realChart_positive hJe (ζ := (s, t)) hs) y
   have hJₑt (t : ℝ) (y : M) : (hω.symplecticFormAt y).Tames (Jₑ (p.endSign * t) y) := by
     rw [congrFun hJₑ t]
     exact hJt _ _
@@ -298,6 +299,19 @@ theorem mem_periodicSolutions (hu : IsFloerPlane ω p K J x u) :
   have h := p.mem_periodicSolutions_comp_endSign_mul
     (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe).1
   simpa only [← mul_assoc, endSign_mul_endSign, one_mul] using h
+
+/-- **The asymptotic orbit of a Floer plane is contractible**, since the plane caps it. So the
+restriction to contractible orbits in the energy and index formulas excludes no Floer plane. -/
+theorem mem_contractiblePeriodicSolutions (hu : IsFloerPlane ω p K J x u) :
+    x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  have h := hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe
+  have hper := periodic_of_mem_periodicSolutions h
+  have hcont := continuous_of_mem_periodicSolutions h
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  refine TauCeti.mem_contractiblePeriodicSolutions.2
+    ⟨h, (hper.exists_nullhomotopic_iff_loop_homotopic_refl hcont 0).2 ?_⟩
+  exact RawCap.nonempty_iff.1 ⟨p.rawCap hu.contMDiff_one.continuous fun t ↦ by
+    simpa using hu.tendsto t⟩
 
 /-- **Floer planes converge to their orbits in `C¹`.** Along the end of a Floer plane `u` in a
 closed manifold, the derivatives of the end loops `v(s, t) = u(φ(ε s, t))` converge in the tangent
@@ -325,19 +339,17 @@ theorem tendsto_tangentBundle_mfderiv (hu : IsFloerPlane ω p K J x u) (t : ℝ)
         (x (p.endSign * (p.endSign * t))) =
       w.2 • ω.hamiltonianVectorField (H (p.endSign * (p.endSign * t)))
         (x (p.endSign * (p.endSign * t))) := by
-    have e := ω.hamiltonianVectorField_const_smul (f := H (p.endSign * (p.endSign * t)))
-      p.endSign (x (p.endSign * (p.endSign * t)))
-    rw [show (fun y ↦ p.endSign * H (p.endSign * (p.endSign * t)) y) =
-      p.endSign • H (p.endSign * (p.endSign * t)) from rfl, e, smul_smul, hS]
-    congr 1
-    rw [mul_right_comm, endSign_mul_endSign, one_mul]
+    have hmul (f : M → ℝ) (y : M) : ω.hamiltonianVectorField (fun y ↦ p.endSign * f y) y =
+        p.endSign • ω.hamiltonianVectorField f y := by
+      simpa only [Pi.smul_def, smul_eq_mul] using ω.hamiltonianVectorField_const_smul p.endSign y
+    rw [hmul, smul_smul, hS, mul_right_comm, endSign_mul_endSign, one_mul]
   rw [hlim, ← mul_assoc, endSign_mul_endSign, one_mul] at h
   refine h.congr fun z ↦ ?_
   rw [hv]
   refine congrArg (Bundle.TotalSpace.mk' E _) ?_
   rw [mfderiv_comp z ((hd _).mdifferentiableAt one_ne_zero) S.mdifferentiableAt,
     ContinuousLinearMap.mfderiv_eq]
-  rfl
+  exact (ContinuousLinearMap.comp_apply _ _ _).symm
 
 /-- The end loops of a Floer plane converge in `C¹` to its asymptotic orbit. -/
 theorem hasLoopLimit (hu : IsFloerPlane ω p K J x u) : HasLoopLimit I (p.endLoopMap u) x :=

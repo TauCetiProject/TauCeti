@@ -17,7 +17,9 @@ every spherical class is `τ` times its first Chern number, and *positively* mon
 `K` and `J` be smooth Floer data on the PSS plane `p` with end sign `ε = ±1`, equal to `H(t) dt` and
 `J_e(t)` far out on the end, with `J` tamed by `σ`. Let `2n` be the dimension of `M`. For Floer
 planes `u` (`TauCeti.SmoothTwoForm.IsFloerPlane`) with contractible asymptotic orbits this file
-proves the following.
+proves the following. The asymptotic loop of every Floer plane is a contractible orbit
+(`TauCeti.SmoothTwoForm.IsFloerPlane.mem_contractiblePeriodicSolutions`), so this covers all Floer
+planes.
 
 * **The index determines the energy up to the curvature term.** If `x` is the orbit of `u` and
   `ind(u) = n + ε μ(x, κ_u)` is its index (`TauCeti.SmoothTwoForm.IsFloerPlane.index`), then
@@ -151,7 +153,7 @@ theorem exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le :
   -- With finitely many orbits the augmented actions are bounded.
   obtain ⟨A, hA⟩ := (finite_range fun x ↦ |augmentedAction τ hσ ha hc hHs x|).bddAbove
   obtain ⟨B, -, hB⟩ := hσ.isNondegenerate
-    |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_plane_endAngularForm
+    |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm
       (fun v ↦ (hK v).of_le (by simp)) hKH hH (hHs.of_le (by simp)) isCompact_univ
   refine ⟨|τ / 2 * (Module.finrank ℝ E / 2 : ℕ)| + A + B, fun T₁ J Jₑ hJ hJt hJe x u hu ↦ ?_⟩
   rw [hu.integral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub hσ ha hc hmon hK

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
@@ -45,11 +44,11 @@ classes have bounded areas for all closed two-forms
 The perturbation in the second statement is that of a PSS plane plus a perturbation supported in the
 pole disc, as used to make the moduli spaces of planes regular; the energy bound is the cutoff
 `exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add` in
-`TauCeti.SmoothTwoForm.IsNondegenerate`. The planes are assumed to converge along their end in `C¹`,
-in charts which may depend on the plane; for nondegenerate orbits this is a consequence of finite
-energy
-(`IsNondegenerate.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap` in
-the namespace `TauCeti.SmoothTwoForm`).
+`TauCeti.SmoothTwoForm.IsNondegenerate`. The end loops of the planes are assumed to converge in `C¹`
+(`TauCeti.Floer.HasLoopLimit`); the orbit need not lie in a chart. For smooth data on a closed
+manifold this is a consequence of finite energy and `C⁰`-convergence
+(`TauCeti.SmoothTwoForm.IsFloerPlane.hasLoopLimit`). Neither the energy density nor the area density
+of the planes is assumed to be integrable in the second statement.
 
 These are the plane counterparts of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.Finite`.
@@ -78,11 +77,10 @@ open Floer Floer.PSSPlane
 namespace SmoothTwoForm.IsNondegenerate
 
 -- De Rham's theorem is available for model spaces in `Type`.
-variable {E HM : Type} {V ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E HM : Type} {ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -100,7 +98,7 @@ the PSS plane `p` given by a `C³` Hamiltonian `H` of period one with isolated o
 and the structure is `J_∞(t)`: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`,
 where `ℓ` is the end lift of the positive plane in real coordinates. Let `v_i` be smooth solutions
 of the Floer equation `(dv - X_K)^{0,1} = 0` of energy at most `E₀`, whose end loops converge to a
-loop `γ`, in `C¹` through charts of `M`. Then the planes `v_i` have only finitely many cap
+loop `γ`, in `C¹` (`TauCeti.Floer.HasLoopLimit`). Then the planes `v_i` have only finitely many cap
 classes.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
@@ -127,20 +125,14 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
       ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (v i) z) ≤ ENNReal.ofReal E₀)
     (hγ : ∀ i, ∀ t : unitInterval,
       Tendsto (p.endLoopMap (v i)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hend : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, p.endLoopMap (v i) (s, t) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (p.endLoopMap (v i) (s, t)) - ξ t‖ +
-          ‖fderiv ℝ (Φ ∘ p.endLoopMap (v i)) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
+    (hend : ∀ i, ∃ g, HasLoopLimit I (p.endLoopMap (v i)) g) :
     (range fun i ↦ p.capClass a c (hv i).continuous (hγ i)).Finite := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
   · rw [range_eq_empty]
     exact finite_empty
   -- The loop `γ` is smooth and capped by the planes.
-  obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i₀
-  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) hξ hξp hξΦ
-    (fun t ↦ hsrc.mono fun _ hs ↦ hs t) (tendsto_of_forall_eventually_norm_sub_add_norm_le hconv)
+  obtain ⟨g, hg⟩ := hend i₀
+  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) hg
   -- Every closed two-form has bounded integrals over the discs of the solutions.
   have hsm (φ : closedForms I M 2) : IsSmoothForm I 1 (φ.val : RoughForm I M ℝ 2) :=
     φ.val.isSmoothForm.of_le (by simp)
@@ -152,10 +144,9 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
   -- So the raw caps of the solutions have bounded areas for all closed two-forms.
   refine (SphericalCapClass.finite_setOf_mk_of_forall_abs_area_le h C).subset ?_
   rintro _ ⟨i, rfl⟩
-  obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i
+  obtain ⟨g, hg⟩ := hend i
   exact ⟨_, (p.capClass_def a c (hv i).continuous (hγ i)).symm, fun φ ↦ p.abs_area_rawCap_le (hsm φ)
-    (hcl φ) (hv i) (hγ i) (.of_partialDiffeomorph (a := 0)
-      ((p.contMDiff_endLoopMap (hv i)).of_le (by simp)).contMDiffOn hξ hξp hξΦ hsrc hconv) h
+    (hcl φ) (hv i) (hγ i) hg h
     (.of_forall (hC φ ((hv i).of_le (by simp)) (hfloer i) (hE i)))⟩
 
 /-- **Finitely many classes of Floer PSS planes below every area level.** Let `ω` be a closed
@@ -167,8 +158,8 @@ contained in an open set `U` of the pole disc `‖w‖ ≤ exp (2π)`. Let `J(z,
 structures tamed by `ω`, `C²` in the charts of `M`, and equal to `J_∞(t)` beyond the height `T₀` of
 the end: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where `ℓ` is the end lift
 of the positive plane in real coordinates. Let `v_i` be smooth solutions of the Floer equation
-`(dv - X_{K + δ})^{0,1} = 0` with integrable area densities, whose end loops converge to
-`γ` in `C¹` through charts of `M`, and let `κ` be a cap class of `γ`. Then for every `L` only
+`(dv - X_{K + δ})^{0,1} = 0`, whose end loops converge to `γ` in `C¹`
+(`TauCeti.Floer.HasLoopLimit`), and let `κ` be a cap class of `γ`. Then for every `L` only
 finitely many classes `A` in the spherical period group with `ε a(A) < L`, where `ε` is the sign of
 the end of `p`, are represented by a solution, that is, of the form `A = κ -ᵥ u_i` for the cap class
 `u_i` of `v_i`.
@@ -196,25 +187,17 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
         (v i) z).toLinearMap)
-    (hA : ∀ i, Integrable fun z ↦ ω.val (v i z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (v i) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (v i) z (0, 1)])
     (hγ : ∀ i, ∀ t : unitInterval,
       Tendsto (p.endLoopMap (v i)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hend : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, p.endLoopMap (v i) (s, t) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (p.endLoopMap (v i) (s, t)) - ξ t‖ +
-          ‖fderiv ℝ (Φ ∘ p.endLoopMap (v i)) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend : ∀ i, ∃ g, HasLoopLimit I (p.endLoopMap (v i)) g)
     (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
     (κ : SphericalCapClass a c γ) (L : ℝ) :
     {A : SphericalPeriodGroup a c | (∃ i, κ -ᵥ p.capClass a c (hv i).continuous (hγ i) = A) ∧
       p.endSign * PeriodGroup.area _ _ A < L}.Finite := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
   · exact finite_empty.subset fun _ ⟨⟨i, _⟩, _⟩ ↦ isEmptyElim i
-  obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i₀
-  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) hξ hξp hξΦ
-    (fun t ↦ hsrc.mono fun _ hs ↦ hs t) (tendsto_of_forall_eventually_norm_sub_add_norm_le hconv)
+  obtain ⟨g, hg⟩ := hend i₀
+  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) hg
   have hHs₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
   -- A solution whose class has `ε a(A) < L` has energy at most a constant.
@@ -233,15 +216,16 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
         (v i) z) ≤
       ENNReal.ofReal (p.endSign * SphericalCapClass.action hσ hdσ ha H h κ + L + (B + C)) := by
     obtain ⟨i, hi⟩ := i
-    obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i
+    obtain ⟨g, hg⟩ := hend i
+    -- The areas over the discs converge, so they are bounded, and the energy density is integrable.
     have hE := hω.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer hH hHs₁ hB hδs
-      hδt hD hU hDU hcore hs ht (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i) (hA i)
+      hδt hD hU hDU hcore hs ht (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i)
+      ((p.tendsto_setIntegral_closedBall_area_capClass (c := c) (hv i) (hγ i) hg ha
+        h).eventually_le_const (lt_add_one _))
     rw [← ofReal_integral_eq_lintegral_ofReal hE (.of_forall fun z ↦
       floerEnergyDensity_nonneg hω (hJt z _) (hfloer i z))]
-    refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) _
-      (.of_partialDiffeomorph (a := 0) ((p.contMDiff_endLoopMap (hv i)).of_le (by simp)).contMDiffOn
-        hξ hξp hξΦ hsrc hconv) ha h hE κ).trans
-          (by rw [mul_add]; gcongr))
+    refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) g hg ha h hE κ).trans
+      (by rw [mul_add]; gcongr))
   -- Off the pole disc the datum is that of the plane.
   have hoff {δ : ℝ × ℝ → M → ℝ} (hδ : ∀ z ∉ D, δ z = 0) (w : ℂ) (z : ℝ × ℝ)
       (hz : Real.exp (2 * π * max T₀ 1) < ‖Complex.equivRealProdCLM.symm z‖) :
@@ -252,7 +236,7 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
     simp [hδ z hzD]
   -- So the solutions whose class has `ε a(A) < L` have finitely many cap classes.
   refine Set.Finite.setOf_exists_eq_and (F := (κ -ᵥ ·)) ?_
-  exact hω.finite_range_capClass_of_floer (V := V) (T₀ := max T₀ 1) (a := a) (c := c)
+  exact hω.finite_range_capClass_of_floer (T₀ := max T₀ 1) (a := a) (c := c)
     (v := fun i : {i // p.endSign * PeriodGroup.area _ _ (A i) < L} ↦ v i)
     (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
     (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) p

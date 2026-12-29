@@ -109,7 +109,8 @@ discs into the energy of a whole PSS plane.
 * `TauCeti.SmoothTwoForm.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le`: hence so is
   the absolute value of the integral of the curvature.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt`: the
-  curvature vanishes beyond the collar.
+  curvature vanishes beyond the collar. The complement of a disc `D_R` with `R ≥ 2` lies there
+  (`TauCeti.Floer.PSSPlane.two_lt_endSign_mul_re_endCoord_of_notMem`).
 * `TauCeti.SmoothTwoForm.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall`: for
   `R ≥ 2` the integral of the curvature over the disc `D_R` is its integral over the plane.
 * `TauCeti.SmoothTwoForm.integrable_hamiltonianCurvature_pssPlanePerturbation`: along a continuous
@@ -1024,7 +1025,8 @@ theorem hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt (ω : Smooth
 
 /-- Outside the disc `‖w‖ ≤ exp (2πR)` with `R ≥ 2`, a point lies on the part `ε s > 2` of the
 end. -/
-private theorem two_lt_endSign_mul_re_endCoord_of_notMem {R : ℝ} (hR : 2 ≤ R) {z : ℝ × ℝ}
+theorem _root_.TauCeti.Floer.PSSPlane.two_lt_endSign_mul_re_endCoord_of_notMem {R : ℝ}
+    (hR : 2 ≤ R) {z : ℝ × ℝ}
     (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :
     2 < p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   simp only [mem_preimage, Metric.mem_closedBall, dist_zero_right, not_le] at hz

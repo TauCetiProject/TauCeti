@@ -26,12 +26,12 @@ Floer equation in terms of their asymptotic orbits.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `hamiltonianCurvature_eq_zero_of_eq_smul_plane_endAngularForm`: the curvature vanishes far out on
-  the end.
-* `IsNondegenerate.integrable_hamiltonianCurvature_of_eq_smul_plane_endAngularForm`: the curvature
+* `hamiltonianCurvature_eq_zero_of_eq_smul_pssPlaneEndAngularForm`: the curvature vanishes far out
+  on the end.
+* `IsNondegenerate.integrable_hamiltonianCurvature_of_eq_smul_pssPlaneEndAngularForm`: the curvature
   is integrable over the plane along a continuous map.
-* `IsNondegenerate.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_plane_endAngularForm`: the
-  uniform bound on the integrated curvature, over the maps with values in a compact set.
+* `IsNondegenerate.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm`:
+  the uniform bound on the integrated curvature, over the maps with values in a compact set.
 
 The corresponding results on the pair of pants are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical`.
@@ -58,7 +58,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- **The curvature vanishes on the cylindrical part of the end.** The curvature of a perturbation
 which is `H(t) dt` beyond the height `T₀` of the end of a PSS plane vanishes off the disc
 `‖w‖ ≤ exp (2π max T₀ 2)`. -/
-theorem hamiltonianCurvature_eq_zero_of_eq_smul_plane_endAngularForm (ω : SmoothTwoForm I M)
+theorem hamiltonianCurvature_eq_zero_of_eq_smul_pssPlaneEndAngularForm (ω : SmoothTwoForm I M)
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       K w x = H (p.endCoord w).im x • p.endAngularForm w)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {z : ℝ × ℝ}
@@ -66,20 +66,16 @@ theorem hamiltonianCurvature_eq_zero_of_eq_smul_plane_endAngularForm (ω : Smoot
     (x : M) :
     ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
-  simp only [mem_preimage, mem_closedBall_zero_iff, not_le] at hz
+  have hz' : exp (2 * π * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖ := by simpa using hz
   have hev : ∀ᶠ w in 𝓝 z, K (Complex.equivRealProdCLM.symm w) =
       p.perturbation H (Complex.equivRealProdCLM.symm w) := by
     filter_upwards [(isOpen_lt continuous_const
-      (Complex.equivRealProdCLM.symm.continuous.norm)).mem_nhds hz] with w hw
+      (Complex.equivRealProdCLM.symm.continuous.norm)).mem_nhds hz'] with w hw
     exact p.eq_perturbation_of_exp_le_norm hKH le_rfl (le_of_lt hw)
   rw [ω.hamiltonianCurvature_congr_of_eventuallyEq
     (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw]) (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw])]
-  refine ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs ?_ x
-  rw [p.endSign_mul_re_endCoord, lt_div_iff₀ two_pi_pos, lt_log_iff_exp_lt ((exp_pos _).trans hz)]
-  refine (exp_le_exp.2 ?_).trans_lt hz
-  rw [mul_comm]
-  gcongr
-  exact le_max_right _ _
+  exact ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
+    (PSSPlane.two_lt_endSign_mul_re_endCoord_of_notMem (le_max_right _ _) hz) x
 
 namespace IsNondegenerate
 
@@ -87,7 +83,7 @@ variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 
 /-- **The curvature is integrable over the plane**, along a continuous map, for a `C¹` perturbation
 which is `H(t) dt` beyond some height of the end. -/
-theorem integrable_hamiltonianCurvature_of_eq_smul_plane_endAngularForm (hω : ω.IsNondegenerate)
+theorem integrable_hamiltonianCurvature_of_eq_smul_pssPlaneEndAngularForm (hω : ω.IsNondegenerate)
     (hK : ∀ v, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v))
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
@@ -102,14 +98,14 @@ theorem integrable_hamiltonianCurvature_of_eq_smul_plane_endAngularForm (hω : �
       (subset_univ _)).integrableOn_compact
         (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
           (isCompact_closedBall 0 (exp (2 * π * max T₀ 2))))).integrable_of_forall_notMem_eq_zero
-    fun z hz ↦ ω.hamiltonianCurvature_eq_zero_of_eq_smul_plane_endAngularForm hKH hH hHs hz (u z)
+    fun z hz ↦ ω.hamiltonianCurvature_eq_zero_of_eq_smul_pssPlaneEndAngularForm hKH hH hHs hz (u z)
 
 /-- **The integrated curvature is uniformly bounded.** Let `K` be a `C¹` perturbation, with values
 in the functions on a manifold `M`, which is `H(t) dt` beyond some height of the end of a PSS plane,
 and let `Q` be a compact subset of `M`. The integral over the plane of its curvature along a map
 `u : ℂ → M` with values in `Q` is bounded by a constant which does not depend on `u`. If `M` is
 compact, `Q` can be all of `M`. -/
-theorem exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_plane_endAngularForm
+theorem exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm
     (hω : ω.IsNondegenerate)
     (hK : ∀ v, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v))
@@ -136,7 +132,7 @@ theorem exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_plane_endAngularF
       (hK' 1) (hK' Complex.I)).continuous.continuousOn
   refine ⟨max B 0 * volume.real D, by positivity, fun u hu ↦ ?_⟩
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := D) fun z hz ↦
-    ω.hamiltonianCurvature_eq_zero_of_eq_smul_plane_endAngularForm hKH hH hHs hz (u z)]
+    ω.hamiltonianCurvature_eq_zero_of_eq_smul_pssPlaneEndAngularForm hKH hH hHs hz (u z)]
   exact norm_setIntegral_le_of_norm_le_const hD.measure_lt_top fun z hz ↦
     (hB ((0, z), u z) ⟨⟨rfl, hz⟩, hu z⟩).trans (le_max_left _ _)
 

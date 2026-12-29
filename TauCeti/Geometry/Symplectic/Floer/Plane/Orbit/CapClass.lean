@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Path.Extend.Basic
@@ -44,7 +45,10 @@ computes the area of `u` and writes the energy identity of a PSS plane in these 
   (`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`), where `A_H(γ, κ)` is the capped action
   `TauCeti.Floer.SphericalCapClass.action`. For `κ = u` the area term vanishes, leaving
-  `ε A_H(γ, u) - ∫ R_K(v)`.
+  `ε A_H(γ, u) - ∫ R_K(v)`. The same holds for every `C¹` perturbation which agrees with `K` off a
+  compact set (`integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn`, in the same
+  namespace), such as those used to achieve transversality: by Stokes' theorem the energy plus the
+  integrated curvature is the same for both.
 * **Energy cutoff and action bound.** With `|H| ≤ B` the integrated curvature is at most `B` in
   absolute value, so the energy is at most `ε (A_H(γ, κ) + ω(κ -ᵥ u)) + B`
   (`integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add`), and for
@@ -64,8 +68,8 @@ loop subtracts the integral of `σ` over the half-cylinder from its area
 (`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`). Up to the height
 `T ≥ 1` the end loops of the deformed plane are a radial reparametrization of the end disc of `v`
 at `T`, so their integral is `ε ∫_{D_T} v^* σ` (`TauCeti.rectangleIntegral_comp_endDisc`). The
-energy identity is the limit as `R → ∞` of the energy identity over the discs `D_R`
-(`integral_floerEnergyDensity_pssPlanePerturbation_closedBall`, in the namespace
+energy identity is the one for planes whose areas over the discs `D_R` converge
+(`integral_floerEnergyDensity_pssPlanePerturbation_of_tendsto`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 ## Main results
@@ -78,6 +82,8 @@ energy identity is the limit as `R → ∞` of the energy identity over the disc
 * `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`: the energy identity of a PSS plane at cap classes of its
   asymptotic loop.
+* `integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn` in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: the same for a perturbation changed over a compact set.
 * `integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add` and
   `neg_le_endSign_mul_action_add_area_pssPlanePerturbation` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`: the energy cutoff and the capped action bound.
@@ -425,37 +431,64 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_a
       γ.tendsto_apply_extend_fract (fun s ↦ p.periodic_endLoopMap v s) hγ tendsto_id t
   obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn
     (hHs.continuous.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ (univ : Set M)))
-  have hloop : Tendsto (fun R ↦ ∫ t in 0..1, H t (v (Complex.equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop
-      (𝓝 (∫ t in 0..1, H t (γ.extend (Int.fract t)))) :=
-    tendsto_intervalIntegral_comp_of_tendsto_of_norm_le (Φ := uncurry H) hHs.continuous
-      (.of_forall fun R ↦ (hv.continuous.comp (Complex.equivRealProdCLM.continuous.comp
-        ((p.contDiff_cylindricalEndLift (n := 0)).continuous.comp (by fun_prop)))).continuousOn)
-      (.of_forall fun R t ht ↦ hB (t, _)
-        ⟨Ioc_subset_Icc_self (by rwa [uIoc_of_le zero_le_one] at ht), mem_univ _⟩)
-      fun t _ ↦ hx t
-  -- On the disc `D_R`, `R ≥ 2`, the energy is the area of the disc plus the Hamiltonian term of its
-  -- boundary loop minus the curvature. As `R → ∞` the areas converge to `-ε` times the area of the
-  -- cap class of the plane.
+  -- The areas of the discs `D_R` converge to `-ε` times the area of the cap class of the plane.
   have harea := p.tendsto_setIntegral_closedBall_area_capClass (c := c) hv hγ hL ha h
-  have hlim := ((harea.add (hloop.const_mul p.endSign)).sub_const (∫ z, ω.hamiltonianCurvature
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z))).congr'
-    (f₂ := fun R ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall 0 (Real.exp (2 * π * R)), ω.floerEnergyDensity
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v z) <| by
-      filter_upwards [eventually_ge_atTop 2] with R hR
-      rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs
-          (hv.of_le (by simp)) (by linarith), smoothTransition.one_of_one_le (by linarith), mul_one,
-        ω.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs v hR]
-      simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-  rw [tendsto_nhds_unique ((aecover_preimage_closedBall (μ := volume) (x₀ := (0 : ℂ))
-      Complex.equivRealProdCLM.symm.continuous (Real.tendsto_exp_atTop.comp
-        (tendsto_id.const_mul_atTop Real.two_pi_pos))).integral_tendsto_of_countably_generated hE)
-      hlim, SphericalCapClass.action_eq_neg_area_add, ← SphericalCapClass.area_sub_area ha h,
+  simp only [← eval₂_mfderiv_stdComplexLine ω] at harea
+  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_of_tendsto hH hHs (hv.of_le (by simp))
+      tendsto_id hx (.of_forall fun R t ht ↦ hB (t, _) ⟨ht, mem_univ _⟩) hE harea,
+    SphericalCapClass.action_eq_neg_area_add, ← SphericalCapClass.area_sub_area ha h,
     γ.intervalIntegral_extend_fract]
   ring
+
+/-- **The energy identity at cap classes for a perturbation changed over a compact set.** Let `ω`,
+`a`, `H`, `v` and `γ` be as in
+`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`, and let
+`K = K_s ds + K_t dt` be a `C¹` perturbation on the plane which agrees, off a compact set `D`, with
+the perturbation of the PSS plane `p` given by `H`. If the energy density of `v` for `K` is
+integrable, then for every cap class `κ` of `γ`
+
+`∫ E_K(v) = ε (A_H(γ, κ) + a(κ -ᵥ u)) - ∫ R_K(v)`,
+
+where `ε` is the sign of the end of `p` and `u` is the cap class of the plane. The topological
+energy does not see the change of the perturbation, by Stokes' theorem. -/
+theorem integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {D : Set (ℝ × ℝ)}
+    (hD : IsCompact D)
+    (hs : EqOn Ks (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1) Dᶜ)
+    (ht : EqOn Kt (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) Dᶜ)
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hL : HasLoopLimit I (p.endLoopMap v) g)
+    (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
+    (h : ∃ u, IsSmoothBasedCap I γ u) (hE : Integrable (ω.floerEnergyDensity Ks Kt v))
+    (κ : SphericalCapClass a c γ) :
+    ∫ z, ω.floerEnergyDensity Ks Kt v z =
+      p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
+        PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) -
+      ∫ z, ω.hamiltonianCurvature Ks Kt z (v z) := by
+  have hv₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v univ := (hv.of_le (by simp)).contMDiffOn
+  have hP (w : ℂ) := (p.contMDiff_uncurry_perturbation (n := 1) hH hHs w).contMDiffOn
+    (s := univ ×ˢ univ)
+  -- The curvature of `K` is continuous on `D`, and off `D` it is the one for `H`.
+  have hRP := ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hv.continuous
+  have hRK : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (v z) := by
+    rw [← integrableOn_univ, ← union_compl_self D]
+    refine .union (((hω.continuousOn_hamiltonianCurvature_comp isOpen_univ
+      (fun z _ x ↦ hKs (z, x)) (fun z _ x ↦ hKt (z, x)) hv.continuous.continuousOn).mono
+        (subset_univ _)).integrableOn_compact hD)
+      (hRP.integrableOn.congr_fun (fun z hz ↦ ?_) hD.measurableSet.compl)
+    have hDz := hD.isClosed.isOpen_compl.mem_nhds hz
+    exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq (eventually_of_mem hDz hs)
+      (eventually_of_mem hDz ht)).symm (v z)
+  -- So the energy plus the integrated curvature is the same for `K` as for `H`.
+  linarith [hω.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn isOpen_univ hv₁
+      hKs.contMDiffOn hKt.contMDiffOn (hP 1) (hP Complex.I) hD (subset_univ D) hs ht hE hRK hRP,
+    hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs hv
+      hγ hL ha h (hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hv₁ (hP 1) (hP Complex.I) hD
+        (subset_univ D) hs ht hE hRP.integrableOn) κ]
 
 /-- **The energy cutoff of a PSS plane at cap classes of its asymptotic loop.** Under the
 hypotheses of `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`,

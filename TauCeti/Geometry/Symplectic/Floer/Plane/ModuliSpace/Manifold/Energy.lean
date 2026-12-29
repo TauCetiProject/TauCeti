@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Basic
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 
 /-!
@@ -29,13 +27,14 @@ where `A` is the capped action (`TauCeti.Floer.CappedOrbit.action`) and `R_K` is
 The perturbation `K` need not be the one given by `H`
 (`TauCeti.Floer.PSSPlane.perturbation`): it can be changed over a compact part of the plane, as is
 done to achieve transversality. The form `σ` need not be weakly exact, and the orbit need not be
-nondegenerate. Finite energy and `C⁰`-convergence of the loops of `u` suffice, because the loops
-then converge in `C¹` (`TauCeti.SmoothTwoForm.IsFloerPlane.hasLoopLimit`).
+nondegenerate. That `x` is contractible is no restriction, since the plane caps its asymptotic loop
+(`TauCeti.SmoothTwoForm.IsFloerPlane.mem_contractiblePeriodicSolutions`). Finite energy and
+`C⁰`-convergence of the loops of `u` suffice, because the loops then converge in `C¹`
+(`TauCeti.SmoothTwoForm.IsFloerPlane.hasLoopLimit`).
 
-**Proof.** For the perturbation of `H` this is
-`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`. Two perturbations which agree off a compact set have the
-same energy plus integrated curvature along any map, by Stokes' theorem.
+**Proof.** Off a disc, `K` is the perturbation of `H`, and for such a perturbation this is
+`integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 ## Main definitions
 
@@ -96,59 +95,6 @@ variable {a} [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpac
   {H : ℝ → M → ℝ} {T₀ : ℝ} {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
 
-omit [T2Space M] [I.Boundaryless] [CompactSpace M] in
-/-- The energy plus the integrated curvature of a Floer plane is the same for its perturbation `K`
-and for the perturbation of the Hamiltonian `H` of its end; for the latter too the energy is
-finite. -/
-private theorem integrable_and_integral_floerEnergyDensity_perturbation {x : ℝ → M}
-    (hu : IsFloerPlane σ p K J x u) (hσ : σ.IsNondegenerate)
-    (hK : ∀ v : ℂ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) :
-    let L := p.perturbation H
-    Integrable (σ.floerEnergyDensity (fun z x ↦ L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ L (equivRealProdCLM.symm z) x Complex.I) u) ∧
-    (∫ z, σ.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) +
-      ∫ z, σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) =
-    (∫ z, σ.floerEnergyDensity (fun z x ↦ L (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ L (equivRealProdCLM.symm z) x Complex.I) u z) +
-      ∫ z, σ.hamiltonianCurvature (fun z x ↦ L (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ L (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  intro L
-  set D : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹'
-    Metric.closedBall 0 (Real.exp (2 * Real.pi * max T₀ 2))
-  have hD : IsCompact D :=
-    equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
-  have hL (v : ℂ) : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ L (equivRealProdCLM.symm z) x v) :=
-    p.contMDiff_uncurry_perturbation (n := 1) hH hHs v
-  -- Off the disc `D` the two perturbations agree.
-  have hKL (v : ℂ) : EqOn (fun z x ↦ K (equivRealProdCLM.symm z) x v)
-      (fun z x ↦ L (equivRealProdCLM.symm z) x v) Dᶜ := fun z hz ↦ by
-    have hz' : Real.exp (2 * Real.pi * max T₀ 2) < ‖equivRealProdCLM.symm z‖ := by
-      simpa [D] using hz
-    simp only [L, p.eq_perturbation_of_exp_le_norm hKH le_rfl hz'.le]
-  have hRK := hσ.integrable_hamiltonianCurvature_of_eq_smul_plane_endAngularForm hK hKH hH hHs
-    hu.contMDiff_one.continuous
-  have hRL := σ.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs
-    hu.contMDiff_one.continuous
-  have hEL : Integrable (σ.floerEnergyDensity (fun z x ↦ L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ L (equivRealProdCLM.symm z) x Complex.I) u) := by
-    rw [← integrableOn_univ, ← union_compl_self D]
-    exact .union (hσ.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiff_one.contMDiffOn
-        (hL 1).contMDiffOn (hL Complex.I).contMDiffOn hD (subset_univ _) hRL.integrableOn)
-      (hu.integrable.integrableOn.congr_fun (fun z hz ↦
-        σ.floerEnergyDensity_congr_perturbation u (hKL 1 hz) (hKL Complex.I hz))
-        hD.measurableSet.compl)
-  exact ⟨hEL, hσ.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn isOpen_univ
-    hu.contMDiff_one.contMDiffOn (hK 1).contMDiffOn (hK Complex.I).contMDiffOn
-    (hL 1).contMDiffOn (hL Complex.I).contMDiffOn hD (subset_univ _) (hKL 1) (hKL Complex.I)
-    hu.integrable hRK hEL hRL⟩
-
 section Energy
 
 variable (hu : IsFloerPlane σ p K J x.val u) (hσ : σ.IsNondegenerate)
@@ -182,17 +128,24 @@ theorem integral_floerEnergyDensity_eq_endSign_mul_action_add_area (κ : OrbitCa
           hdσ ha H ⟨x, κ⟩ + PeriodGroup.area _ _ (hu.capClass a c -ᵥ κ)) -
         ∫ z, σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  obtain ⟨hE, h⟩ := hu.integrable_and_integral_floerEnergyDensity_perturbation hσ
-    (fun v ↦ (hK v).of_le (by simp)) hKH hH (hHs.of_le (by simp))
-  have hcap := hσ.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area
-    (γ := orbitLoop x) hH (hHs.of_le (by simp)) (hu.contMDiff hσ hK hJ)
+  -- Off a disc `K` is the perturbation given by `H`.
+  have hKH' (v : ℂ) : EqOn (fun z x ↦ K (equivRealProdCLM.symm z) x v)
+      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x v)
+      (equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * max T₀ 2)))ᶜ :=
+    fun z hz ↦ by
+      have hz' : Real.exp (2 * Real.pi * max T₀ 2) < ‖equivRealProdCLM.symm z‖ := by simpa using hz
+      simp only [p.eq_perturbation_of_exp_le_norm hKH le_rfl hz'.le]
+  have hcap := hσ.integral_floerEnergyDensity_eq_endSign_mul_action_add_area_of_eqOn
+    (γ := orbitLoop x) hH (hHs.of_le (by simp)) ((hK 1).of_le (by simp))
+    ((hK Complex.I).of_le (by simp)) (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+      (isCompact_closedBall _ _)) (hKH' 1) (hKH' Complex.I) (hu.contMDiff hσ hK hJ)
     (fun t ↦ by simpa using hu.tendsto t) (hu.hasLoopLimit hσ hK hKH hH hHs hJ hJt hJe) (ha _)
     (exists_isSmoothBasedCap_orbitLoop
-      (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) x) hE
+      (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) x) hu.integrable
     (OrbitCapClass.toSphericalCapClass κ)
   rw [CappedOrbit.action_def, OrbitCapClass.vsub_def, capClass_def,
     toSphericalCapClass_orbitCapClass, SphericalCapClass.neg_vsub_eq_vsub_rev]
-  linarith
+  exact hcap
 
 /-- **The energy of a Floer plane is the action at its own cap class, up to the curvature term.** In
 the setting of `integral_floerEnergyDensity_eq_endSign_mul_action_add_area`, the energy of `u` is

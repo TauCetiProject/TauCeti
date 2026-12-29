@@ -39,8 +39,9 @@ perturbed plane differs from its topological energy.
   the namespace `TauCeti.SmoothTwoForm`). On a compact target the window is the whole target, so
   the bound holds along every map.
 
-For a `C¹` solution of the Floer equation for `K + δ` with integrable area density, these terms also
-bound the energy over the discs of the plane, so that the energy density is integrable
+For a `C¹` solution of the Floer equation for `K + δ` whose areas over the discs
+`‖w‖ ≤ exp (2πR)` are bounded above for large `R`, these terms also bound the energy over the discs,
+so that the energy density is integrable
 (`IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer`, in the namespace
 `TauCeti.SmoothTwoForm`).
 
@@ -92,11 +93,12 @@ theorem lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_add_le (ω : S
   exact add_le_add_left
     (ω.lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_le hH hHs hB u) _
 
-/-- **Floer PSS planes of integrable area have integrable energy.** Let `K` be the perturbation of
+/-- **Floer PSS planes of bounded area have integrable energy.** Let `K` be the perturbation of
 a PSS plane given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and `δ` a `C¹` perturbation
 vanishing off a compact set `D` contained in an open set `U` of the pole disc. If a `C¹` map `u`
-solves the Floer equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is
-integrable, then so is its energy density. -/
+solves the Floer equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its areas over the
+discs `‖w‖ ≤ exp (2πR)` are bounded above for large `R`, then its energy density is integrable. The
+area density need not be integrable. -/
 theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)
@@ -111,9 +113,10 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_o
       (ω.perturbedMFDeriv
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
-        u z).toLinearMap)
-    (hA : Integrable fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) :
+        u z).toLinearMap) {A : ℝ}
+    (hA : ∀ᶠ R in atTop, ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
+        Metric.closedBall 0 (Real.exp (2 * π * R)),
+      ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] ≤ A) :
     Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u) := by
@@ -134,13 +137,12 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_o
     (r := fun R ↦ Real.exp (2 * π * R)) Complex.equivRealProdCLM.symm.continuous
     (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos))
     ).integrable_of_integral_bounded_of_nonneg_ae
-    ((∫ z, |ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]|) +
-      B + (∫ z, |ω.hamiltonianCurvature
+    (A + B + (∫ z, |ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)|) +
       |∫ z, ω.hamiltonianCurvature δs δt z (u z)|) hE
     (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJ z) (hfloer z)) ?_
-  filter_upwards [eventually_ge_atTop 1] with R hR
+  filter_upwards [eventually_ge_atTop 1, hA] with R hR hAR
   -- The disc `D_R` contains `D`, so the energy for `K + δ` is the one for `K` minus `∫ R_δ`. The
   -- energy for `K` is the area, plus a boundary term of `H` bounded by `B`, minus `∫ R_K`.
   have hDS : D ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) :=
@@ -150,11 +152,9 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_o
     (hK Complex.I) hs ht hu.contMDiffOn hDS (hEK R)
   have hK := hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall (p := p) hH hHs hu hR
   simp only [eval₂_mfderiv_stdComplexLine ω] at hK
-  have habs {f : ℝ × ℝ → ℝ} (hf : Integrable f) :
-      |∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)), f z| ≤
-        ∫ z, |f z| :=
-    abs_integral_le_integral_abs.trans
-      (setIntegral_le_integral hf.abs (.of_forall fun _ ↦ abs_nonneg _))
+  have hRK' := (abs_integral_le_integral_abs (μ := volume.restrict
+    (Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))))).trans
+      (setIntegral_le_integral hRK.abs (.of_forall fun _ ↦ abs_nonneg _))
   -- The boundary term is at most `B`.
   have h₄ (g : ℝ → M) : p.endSign * smoothTransition (R - 1) * (∫ t in 0..1, H t (g t)) ≤ B := by
     have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := B)
@@ -163,7 +163,7 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_o
     refine (le_abs_self _).trans ?_
     rw [abs_mul, abs_mul, abs_endSign, one_mul, abs_of_nonneg (smoothTransition.nonneg _)]
     exact (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans hI
-  linarith [(abs_le.1 (habs hA)).2, (abs_le.1 (habs hRK)).1,
+  linarith [hAR, (abs_le.1 hRK').1,
     neg_abs_le (∫ z, ω.hamiltonianCurvature δs δt z (u z)),
     h₄ fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))]

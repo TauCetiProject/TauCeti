@@ -61,8 +61,10 @@ symplectic vector spaces.
   changing the perturbation data inside a compact region `D` does not change the energy plus the
   integrated curvature over `D`; the vector-space case is
   `SymplecticForm.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`.
-  Over the whole plane, when the energy densities and curvatures are integrable, the same holds
-  for the energy plus the integrated curvature over the plane
+  Over the whole plane, when the curvatures and one of the energy densities are integrable, the
+  other energy density is integrable
+  (`IsNondegenerate.integrable_floerEnergyDensity_of_eqOn`), and the same holds for the energy plus
+  the integrated curvature over the plane
   (`IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
 * `SmoothTwoForm.integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero`: where the
   perturbation data vanish the energy is the area, so energy minus area plus integrated curvature
@@ -491,16 +493,38 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
     integral_add (f := fun z ↦ ω.floerEnergyDensity Ks' Kt' u z +
       ω.hamiltonianCurvature Ks' Kt' z (u z)) (hE'.add hR') hdi.integrableOn, hdD, add_zero]
 
+/-- **Changing the perturbation inside a compact region preserves finite energy.** Let `u` and the
+perturbation data `K' = K'_s ds + K'_t dt` be `C¹` over an open set `U` of the domain, for a
+nondegenerate two-form on a finite-dimensional manifold, and let `D ⊆ U` be compact. If `K'` agrees
+with `K` at every point outside `D`, the energy density of `u` for `K` is integrable over the plane,
+and the curvature of `K'` along `u` is integrable over `D`, then the energy density of `u` for `K'`
+is integrable over the plane. -/
+theorem IsNondegenerate.integrable_floerEnergyDensity_of_eqOn
+    [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {Ks' Kt' : ℝ × ℝ → M → ℝ}
+    {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hKs' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks') (U ×ˢ univ))
+    (hKt' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt') (U ×ˢ univ))
+    (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
+    (hE : Integrable (ω.floerEnergyDensity Ks Kt u))
+    (hR' : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) D) :
+    Integrable (ω.floerEnergyDensity Ks' Kt' u) := by
+  rw [← integrableOn_univ, ← union_compl_self D]
+  exact .union (hω.integrableOn_floerEnergyDensity hU hu hKs' hKt' hD hDU hR')
+    (hE.integrableOn.congr_fun (fun z hz ↦
+      ω.floerEnergyDensity_congr_perturbation u (hs hz) (ht hz)) hD.measurableSet.compl)
+
 /-- **Changing the perturbation inside a compact region, over the whole plane, for a manifold
 target.** Let `u` and two perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be
 `C¹` over an open set `U` of the domain, for a nondegenerate two-form on a finite-dimensional
 manifold, and let `D ⊆ U` be compact. If `K` and `K'` agree at every point outside `D`, and the
-energy densities and the curvatures along `u` are integrable, then the energy plus the integrated
-curvature over the plane is the same for both data:
+energy density for `K` and the curvatures of both along `u` are integrable, then the energy plus the
+integrated curvature over the plane is the same for both data:
 
 `∫ E_K(u) + ∫ R_K(u) = ∫ E_{K'}(u) + ∫ R_{K'}(u)`.
 
-Off `D` both densities agree pointwise, and over `D` this is
+The energy density for `K'` is then integrable as well
+(`IsNondegenerate.integrable_floerEnergyDensity_of_eqOn`). Off `D` both densities agree pointwise,
+and over `D` this is
 `IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {Ks' Kt' : ℝ × ℝ → M → ℝ}
@@ -512,11 +536,12 @@ theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_
     (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
     (hE : Integrable (ω.floerEnergyDensity Ks Kt u))
     (hR : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z))
-    (hE' : Integrable (ω.floerEnergyDensity Ks' Kt' u))
     (hR' : Integrable fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) :
     (∫ z, ω.floerEnergyDensity Ks Kt u z) + ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) =
       (∫ z, ω.floerEnergyDensity Ks' Kt' u z) + ∫ z, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
   have hDc : IsOpen Dᶜ := hD.isClosed.isOpen_compl
+  have hE' := hω.integrable_floerEnergyDensity_of_eqOn hU hu hKs' hKt' hD hDU hs ht hE
+    hR'.integrableOn
   -- Off `D` the data agree near every point, so the energy densities and the curvatures agree.
   have hEc : ∫ z in Dᶜ, ω.floerEnergyDensity Ks Kt u z =
       ∫ z in Dᶜ, ω.floerEnergyDensity Ks' Kt' u z :=
