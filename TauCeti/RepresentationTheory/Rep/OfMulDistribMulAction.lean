@@ -80,6 +80,7 @@ theorem mapOfMulDistribMulAction_hom_apply (x : Additive M) :
   (rfl)
 
 /-- The identity of `M`, equivariant along the identity of `G`, gives the identity morphism. -/
+@[simp]
 theorem mapOfMulDistribMulAction_id :
     mapOfMulDistribMulAction (MonoidHom.id G) (MonoidHom.id M) (fun _ _ ↦ rfl) =
       𝟙 (Rep.ofMulDistribMulAction G M) :=
@@ -88,6 +89,7 @@ theorem mapOfMulDistribMulAction_id :
 
 /-- The morphism given by a composite `ψ ∘ φ`, equivariant along `f ∘ f'`, is the composite of the
 morphism of `φ`, restricted along `f'`, and the morphism of `ψ`. -/
+@[simp]
 theorem mapOfMulDistribMulAction_comp {G'' : Type*} {P : Type u} [Monoid G''] [CommGroup P]
     [MulDistribMulAction G'' P] (f' : G'' →* G') (ψ : N →* P)
     (hψ : ∀ (g : G'') (n : N), ψ (f' g • n) = g • ψ n) :
