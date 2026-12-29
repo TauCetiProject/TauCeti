@@ -363,7 +363,7 @@ theorem isLocalRiemannianIsometry_mk :
     IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (mk : (ℝ^n) → FlatTorus n) := by
   -- FlatTorus inherits the orbit-space charts and the named descended bundle.
   rw [mk]
-  exact EuclideanAddOrbitSpace.isLocalRiemannianIsometry_quotientMk (lattice n)
+  exact EuclideanAddOrbitSpace.isLocalRiemannianIsometry_addQuotientMk (lattice n)
 
 /-- The standard flat torus is Riemannian isometric to the general flat lattice quotient. -/
 def riemannianIsometryFlatQuotient (n : ℕ) :

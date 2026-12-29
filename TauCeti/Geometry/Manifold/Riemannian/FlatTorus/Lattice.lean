@@ -43,7 +43,7 @@ abbrev orbitRelQuotientRiemannianBundle : RiemannianBundle (fun x : Q ↦ Tangen
 
 /-- The quotient by a discrete subgroup equipped with its descended Euclidean metric. The projection
 from `E` is `TauCeti.EuclideanAddOrbitSpace.mk L E`. -/
-abbrev FlatQuotient := WithMetric (EuclideanAddOrbitSpace.metric L E)
+abbrev FlatQuotient := EuclideanAddOrbitSpace L E
 
 /-- The differential of the flat quotient projection is the identity in quotient charts. -/
 theorem hasMFDerivAt_flatQuotient_mk (x : E) :

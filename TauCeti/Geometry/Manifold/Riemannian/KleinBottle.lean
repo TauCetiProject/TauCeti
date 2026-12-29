@@ -238,7 +238,7 @@ end FlatKleinBottle
 glide reflection `z ↦ conj z + 1` and the translation `z ↦ z + i`, with the flat metric descended
 from `ℂ`. It is a compact smooth surface modelled on `ℂ`. -/
 abbrev FlatKleinBottle : Type :=
-  WithMetric (EuclideanOrbitSpace.metric FlatKleinBottle.DeckGroup ℂ)
+  EuclideanOrbitSpace FlatKleinBottle.DeckGroup ℂ
 
 namespace FlatKleinBottle
 

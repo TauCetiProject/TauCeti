@@ -151,7 +151,7 @@ private theorem isOrientationReversingAt_smul (x : 𝔼²) :
 the glide reflection `(x, y) ↦ (x + 1, -y)` of the plane is not orientable. -/
 theorem isEmpty_orientation :
     IsEmpty (Manifold.Orientation 𝓘(ℝ, 𝔼²)
-      (WithMetric (EuclideanOrbitSpace.metric (Multiplicative ℤ) 𝔼²)) (Fin 2)) := by
+      (EuclideanOrbitSpace (Multiplicative ℤ) 𝔼²) (Fin 2)) := by
   rw [← not_nonempty_iff, EuclideanOrbitSpace.nonempty_orientation_iff (euclideanSpace 2)]
   exact fun h ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt _ _ _ _
     ⟨h (Multiplicative.ofAdd 1) 0, isOrientationReversingAt_smul 0⟩

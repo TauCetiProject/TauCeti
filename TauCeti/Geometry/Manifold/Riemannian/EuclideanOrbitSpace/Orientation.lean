@@ -40,9 +40,9 @@ variable {Γ E ι : Type*} [Group Γ] [NormedAddCommGroup E] [InnerProductSpace 
 
 /-- If every element of `Γ` preserves the orientation `o` of `E`, the orbit projection preserves
 orientations from `o` to the descended orientation of `E ⧸ Γ`. -/
-@[to_additive (attr := simp) EuclideanAddOrbitSpace.isOrientationPreservingAt_mk /-- If every
-element of the additive group `Γ` preserves the orientation `o` of `E`, the orbit projection
-preserves orientations from `o` to the descended orientation of the orbit space. -/]
+@[to_additive (attr := simp) /-- If every element of the additive group `Γ` preserves the
+orientation `o` of `E`, the orbit projection preserves orientations from `o` to the descended
+orientation of the orbit space. -/]
 theorem isOrientationPreservingAt_mk
     (h : ∀ (γ : Γ) x, IsOrientationPreservingAt o o (γ • ·) x) (x : E) :
     IsOrientationPreservingAt o ((o.quotient h).withMetric (metric Γ E)) (mk Γ E) x := by
@@ -52,11 +52,11 @@ theorem isOrientationPreservingAt_mk
 
 /-- The orbit space `E ⧸ Γ` of a free, properly discontinuous action by isometries carries an
 orientation exactly when every element of `Γ` preserves the orientation `o` of `E`. -/
-@[to_additive EuclideanAddOrbitSpace.nonempty_orientation_iff /-- The orbit space of a free,
-properly discontinuous additive action by isometries carries an orientation exactly when every
-element of the group preserves the orientation `o` of `E`. -/]
+@[to_additive /-- The orbit space of a free, properly discontinuous additive action by isometries
+carries an orientation exactly when every element of the group preserves the orientation `o` of `E`.
+-/]
 theorem nonempty_orientation_iff :
-    Nonempty (Manifold.Orientation 𝓘(ℝ, E) (WithMetric (metric Γ E)) ι) ↔
+    Nonempty (Manifold.Orientation 𝓘(ℝ, E) (EuclideanOrbitSpace Γ E) ι) ↔
       ∀ (γ : Γ) x, IsOrientationPreservingAt o o (γ • ·) x := by
   rw [nonempty_orientation_withMetric_iff, nonempty_orientation_quotient_iff o]
 
