@@ -308,22 +308,6 @@ theorem enorm_phasePropagator_apply (t : ℝ) (f : Lp F 2 (volume : Measure E)) 
     ‖phasePropagator F ω t f‖ₑ = ‖f‖ₑ := by
   rw [← ofReal_norm, ← ofReal_norm, norm_phasePropagator_apply]
 
-/-- The distance to a free orbit is exactly the distance from the profile to the
-initial state of that orbit. -/
-theorem norm_phasePropagator_neg_sub (t : ℝ) (g f : Lp F 2 (volume : Measure E)) :
-    ‖phasePropagator F ω (-t) g - f‖ = ‖g - phasePropagator F ω t f‖ := by
-  rw [← norm_phasePropagator_apply ω t (phasePropagator F ω (-t) g - f),
-    map_sub, phasePropagator_apply_phasePropagator_neg_apply]
-
-/-- Scattering in `L²` to a state `f` is equivalent to approaching the free orbit of `f`.
-The filter can in particular be `atTop` or `atBot`. -/
-theorem tendsto_phasePropagator_neg_iff_tendsto_sub
-    {l : Filter ℝ} {u : ℝ → Lp F 2 (volume : Measure E)} {f : Lp F 2 (volume : Measure E)} :
-    Tendsto (fun t ↦ phasePropagator F ω (-t) (u t)) l (𝓝 f) ↔
-      Tendsto (fun t ↦ u t - phasePropagator F ω t f) l (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero, tendsto_iff_norm_sub_tendsto_zero]
-  simp_rw [norm_phasePropagator_neg_sub]
-
 /-- Fourier characterization of `L²` scattering. The phase multiplying `𝓕 (u t)` here
 is `exp(-itω(ξ))`, which for the Schrödinger group is `exp(4π²it‖ξ‖²)`. -/
 theorem tendsto_phasePropagator_neg_iff_tendsto_lintegral
@@ -341,9 +325,10 @@ theorem tendsto_phasePropagator_neg_iff_tendsto_lintegral
     rw [hsub, Pi.sub_apply, hphase]
   simp_rw [heq]
   let e := (ENNReal.powOrderIso 2 two_ne_zero).toHomeomorph
-  have h0 : e 0 = 0 := zero_pow two_ne_zero
-  rw [tendsto_iff_eNorm_sub_tendsto_zero, e.isEmbedding.tendsto_nhds_iff, h0]
-  rfl
+  -- `powOrderIso` is defined with the power function as its coercion.
+  have he (x : ℝ≥0∞) : e x = x ^ 2 := rfl
+  rw [tendsto_iff_eNorm_sub_tendsto_zero, e.isEmbedding.tendsto_nhds_iff]
+  simp only [Function.comp_def, he, zero_pow two_ne_zero]
 
 /-- The adjoint of `exp(itω(D))` is `exp(i(-t)ω(D))`. -/
 theorem adjoint_phasePropagator (t : ℝ) :
@@ -443,6 +428,22 @@ theorem phaseGroup_apply (t : ℝ) (f : Lp F 2 (volume : Measure E)) :
 theorem isUnitary_phaseGroup : (phaseGroup E F ω).IsUnitary :=
   Semigroups.StronglyContinuousGroup.IsUnitary.intro fun t f g ↦
     inner_phasePropagator_apply ω t f g
+
+/-- The distance to a free orbit is exactly the distance from the profile to the
+initial state of that orbit. -/
+theorem norm_phasePropagator_neg_sub (t : ℝ) (g f : Lp F 2 (volume : Measure E)) :
+    ‖phasePropagator F ω (-t) g - f‖ = ‖g - phasePropagator F ω t f‖ := by
+  rw [← phaseGroup_apply, ← phaseGroup_apply]
+  exact (isUnitary_phaseGroup ω).norm_map_neg_sub t g f
+
+/-- Scattering in `L²` to a state `f` is equivalent to approaching the free orbit of `f`.
+The filter can in particular be `atTop` or `atBot`. -/
+theorem tendsto_phasePropagator_neg_iff_tendsto_sub
+    {l : Filter ℝ} {u : ℝ → Lp F 2 (volume : Measure E)} {f : Lp F 2 (volume : Measure E)} :
+    Tendsto (fun t ↦ phasePropagator F ω (-t) (u t)) l (𝓝 f) ↔
+      Tendsto (fun t ↦ u t - phasePropagator F ω t f) l (𝓝 0) := by
+  simp_rw [← phaseGroup_apply]
+  exact (isUnitary_phaseGroup ω).tendsto_map_neg_iff_tendsto_sub
 
 /-- **Joint strong continuity**: `(t, f) ↦ exp(itω(D)) f` is continuous on `ℝ × L²`. -/
 theorem continuous_phasePropagator_uncurry :

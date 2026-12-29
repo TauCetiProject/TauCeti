@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The Schrödinger equation with forcing in a dual Strichartz space
@@ -167,14 +168,13 @@ private theorem retardedBCF_smul [NullSingletonClass μ] (hH : Integrable H μ) 
 
 /-- On a measurable set of times `I`, the retarded integral against `volume` restricted to `I` is
 the retarded integral of the forcing cut off to `I`. -/
-theorem setIntegral_Iio_restrict_eq_indicator {I : Set ℝ} (hI : MeasurableSet I)
+private theorem setIntegral_Iio_restrict_eq_indicator {I : Set ℝ} (hI : MeasurableSet I)
     (F : ℝ → Lp ℂ 2 (volume : Measure E)) (t : ℝ) :
     ∫ s in Iio t, schrodingerPropagator ℂ (t - s) (F s) ∂volume.restrict I =
       ∫ s in Iio t, schrodingerPropagator ℂ (t - s) (I.indicator F s) := by
-  have hind (s : ℝ) : schrodingerPropagator ℂ (t - s) (I.indicator F s) =
-      I.indicator (fun s ↦ schrodingerPropagator ℂ (t - s) (F s)) s := by
-    by_cases hs : s ∈ I <;> simp [hs]
-  simp_rw [Measure.restrict_restrict measurableSet_Iio, hind, setIntegral_indicator hI]
+  rw [Measure.restrict_comm measurableSet_Iio]
+  exact (integral_eq_setIntegral_of_ae_eq_indicator hI.nullMeasurableSet
+    (fun s v ↦ schrodingerPropagator ℂ (t - s) v) (fun _ ↦ map_zero _) .rfl).symm
 
 end Integrable
 

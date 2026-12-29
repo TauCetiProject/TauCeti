@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.DualForcing
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Scattering for the forced Schrödinger equation
@@ -58,7 +59,9 @@ private theorem profile_retarded_eq_setIntegral {Φ : Forcing}
     schrodingerPropagator ℂ (-t) (schrodingerRetardedL p r' I Φ t) =
       ∫ s in Iio t, schrodingerPropagator ℂ (-s) (G s) ∂volume.restrict I := by
   rw [schrodingerRetardedL_apply_of_ae_eq hE hq hn hqr hI hG hΦ,
-    ← setIntegral_Iio_restrict_eq_indicator hI]
+    integral_eq_setIntegral_of_ae_eq_indicator (f := G) hI.nullMeasurableSet
+      (fun s v ↦ schrodingerPropagator ℂ (t - s) v) (fun _ ↦ map_zero _) .rfl,
+    Measure.restrict_comm hI]
   have hint := integrable_phasePropagator_apply laplacianSymbol
     continuous_neg.aestronglyMeasurable hG
   simp_rw [schrodingerPropagator_def, sub_eq_add_neg, phasePropagator_add_apply]
@@ -159,9 +162,9 @@ theorem schrodingerPropagator_neg_schrodingerRetardedL (Φ : Forcing) (t : ℝ) 
       exact (Lp.coeFn_zero ℂ r' volume).trans (Lp.coeFn_zero ℂ 2 volume).symm
   rw [profile_retarded_eq_setIntegral hE hq hn hqr hI hG hΨG,
     schrodingerProfileIntegralL_apply_of_ae_eq hE hq hn hqr hI
-      (hG.indicator measurableSet_Iio) hcut, ← integral_indicator measurableSet_Iio]
-  exact integral_congr_ae (.of_forall fun s ↦ by
-    by_cases hs : s ∈ Iio t <;> simp [hs])
+      (hG.indicator measurableSet_Iio) hcut]
+  exact (integral_eq_setIntegral_of_ae_eq_indicator measurableSet_Iio.nullMeasurableSet
+    (fun s v ↦ schrodingerPropagator ℂ (-s) v) (fun _ ↦ map_zero _) .rfl).symm
 
 include hE hq hn hqr hI in
 /-- The same uniform energy estimate that bounds the retarded integral bounds the full

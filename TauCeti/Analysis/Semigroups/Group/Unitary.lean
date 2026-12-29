@@ -127,6 +127,17 @@ theorem norm_map (hU : U.IsUnitary) (t : ℝ) (x : H) : ‖U t x‖ = ‖x‖ :=
   rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
   exact_mod_cast h
 
+/-- The distance from a profile to `f` equals the distance from the state to the orbit of `f`. -/
+theorem norm_map_neg_sub (hU : U.IsUnitary) (t : ℝ) (g f : H) :
+    ‖U (-t) g - f‖ = ‖g - U t f‖ := by
+  rw [← hU.norm_map t (U (-t) g - f), map_sub, U.map_apply_map_neg_apply]
+
+/-- A profile converges to `f` exactly when the state approaches the orbit of `f`. -/
+theorem tendsto_map_neg_iff_tendsto_sub (hU : U.IsUnitary) {l : Filter ℝ} {u : ℝ → H} {f : H} :
+    Tendsto (fun t ↦ U (-t) (u t)) l (𝓝 f) ↔ Tendsto (fun t ↦ u t - U t f) l (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero, tendsto_iff_norm_sub_tendsto_zero]
+  simp_rw [hU.norm_map_neg_sub]
+
 /-- Every operator of a unitary strongly continuous group is an isometry. -/
 theorem isometry (hU : U.IsUnitary) (t : ℝ) : Isometry (U t) :=
   AddMonoidHomClass.isometry_of_norm _ (hU.norm_map t)
