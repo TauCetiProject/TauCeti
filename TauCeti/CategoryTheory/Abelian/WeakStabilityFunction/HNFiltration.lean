@@ -87,7 +87,7 @@ theorem factors_chain_one_of_slope_eq_top (F : W.HNFiltration X) {A : C} (hA : W
     exact Subobject.factors_zero
   -- The slope `⊤` of `A` is larger than that of every later factor of `F`.
   exact F.factors_chain_of_phase_lt (isSemistable_of_im_eq_zero hA₀ (W.slope_eq_top_iff.1 hA)) f
-    fun j hj hjn ↦ hA ▸ lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)
+    fun j hj hjn ↦ (lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)).trans_eq hA.symm
 
 /-- The upper extreme slope `μ⁺(X)` is the supremum of the slopes of semistable objects
 admitting a nonzero morphism to `X`. -/

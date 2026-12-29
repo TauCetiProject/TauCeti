@@ -276,9 +276,9 @@ theorem n_eq_zero_iff [P.NotIsZero] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZe
   · have := Subobject.subsingleton_of_isZero hE
     exact (F.chain_lt_chain_succ hn).ne (Subsingleton.elim _ _)
 
-/-- Under hom-vanishing, a morphism to `E` from an object of `P` factors through the `l`-th step of a
-Harder–Narasimhan filtration of `E` if every factor from the `l`-th on has smaller phase than the
-object. -/
+/-- Under hom-vanishing, a morphism to `E` from an object `A` of `P` factors through the `l`-th
+step of a Harder–Narasimhan filtration of `E` if every factor from the `l`-th on has smaller phase
+than `A`. -/
 theorem factors_chain_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P φ E) {A : C} (hA : P A)
     (f : A ⟶ E) {l : ℕ} (h : ∀ j, l ≤ j → j < F.n → φ (F.factor j) < φ A) :
     (F.chain l).Factors f := by
