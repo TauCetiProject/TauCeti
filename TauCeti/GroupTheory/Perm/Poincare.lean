@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Poincare
 public import Mathlib.Algebra.BigOperators.Intervals
@@ -15,7 +16,9 @@ public import Mathlib.Algebra.BigOperators.Intervals
 The length generating function of permutations on `n` letters is the product of the
 geometric sums `1 + x + ⋯ + x^(d-1)` for `1 ≤ d ≤ n`. The formula holds over any
 commutative semiring, including at parameters where a factor vanishes. In particular,
-at `x = q²` it gives the quantum factorial used to normalize Hecke symmetrizers.
+at `x = q²` it gives the quantum factorial used to normalize Hecke symmetrizers. Since the length
+of a permutation is its number of inversions, the same product, the `q`-factorial
+`TauCeti.qFactorial`, counts the permutations by inversions (`TauCeti.sum_pow_card_inversions`).
 
 The combinatorial step uses the inversion and Coxeter-length insertion formulas for
 Mathlib's `Equiv.Perm.decomposeFin'`: inserting the value `i` at the first position creates
@@ -50,6 +53,13 @@ theorem sum_pow_permCoxeterSystem_length {R : Type*} [CommSemiring R] (x : R) (n
       pow_add, ← mul_sum, ← sum_mul, ih, Fin.sum_univ_eq_sum_range]
     conv_rhs => rw [prod_Icc_succ_top (by omega)]
     exact mul_comm _ _
+
+/-- **The generating function of the number of inversions** over the permutations of `Fin n` is the
+`q`-factorial `[n]_q!`. -/
+theorem sum_pow_card_inversions {R : Type*} [CommSemiring R] (q : R) (n : ℕ) :
+    ∑ σ : Equiv.Perm (Fin n), q ^ #(univ.inversions σ) = qFactorial q n := by
+  simp only [inversions_univ, ← permCoxeterSystem_length_eq_card_inversion, qFactorial_eq_prod_Icc,
+    sum_pow_permCoxeterSystem_length]
 
 /-- The Poincaré polynomial of `Sₙ` is the product of its geometric-sum factors. -/
 theorem poincarePolynomial_permCoxeterSystem (n : ℕ) :

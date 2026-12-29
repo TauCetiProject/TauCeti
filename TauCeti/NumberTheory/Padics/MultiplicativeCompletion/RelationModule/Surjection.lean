@@ -65,7 +65,6 @@ theorem exists_relationModule_surjective_of_card_le (p : ℕ) [Fact p.Prime]
   let _ := algebraicExtensionValuativeRel ℚ_[p] L
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
   have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
-  have := algebraicExtension_valuativeExtension ℚ_[p] L
   let j : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨φ, hφ, hcomp⟩ := exists_surjective_presentation_of_card_le p K L hg hι j
   obtain ⟨β, hβ, -⟩ :=
@@ -81,8 +80,6 @@ section Presentation
 variable (p : ℕ) [Fact p.Prime] (K L : Type) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [Normal K L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [CharZero L]
-  [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
   {ι : Type} [Fintype ι] [DecidableEq ι] {g : ι → L ≃ₐ[K] L}
   (hg : Subgroup.closure (Set.range g) = ⊤) (j : L →ₐ[K] SeparableClosure K)
   (φ : freeProfiniteGroup ι →ₜ* AbsoluteGaloisGroup K)
@@ -188,8 +185,11 @@ private theorem explicitCoeff2_contCohomologyClass_of_presentation
       ψ.toMonoidHom ψ.continuous hinl hright
   exact hc
 
+variable [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
+  [Module.Finite ℚ_[p] L]
+
 omit hg hφ [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [CharZero L] [ValuativeExtension ℚ_[p] L] in
+  [CharZero L] in
 private theorem zmultiples_galoisClassModuleExtension_contCohomologyClass_eq_top :
     letI := galoisClassModuleAction p K L j
     letI := continuousSMul_galoisClassModuleAction p K L j
@@ -304,7 +304,6 @@ theorem exists_relationModule_surjective (p : ℕ) [Fact p.Prime]
   let _ := algebraicExtensionValuativeRel ℚ_[p] L
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
   have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
-  have := algebraicExtension_valuativeExtension ℚ_[p] L
   let j : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨φ, hφ, hcomp⟩ := exists_surjective_presentation_of_card_le p K L hg
     (hι ▸ le_rfl) j

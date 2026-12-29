@@ -70,12 +70,18 @@ For a principal `U(1)`-bundle `P`, the identity character gives back the line of
 For the identity character of a principal `U(1)`-bundle `Q` this is the naturality of the first
 Chern class of its line, `c₁(f^* Q) = f^* c₁(Q)`
 (`TauCeti.PrincipalBundle.lineFirstChernClass_pullback`).
-A continuous fibrewise map `φ : P → Q` to a principal `H`-bundle over the same base with
-`φ (p · g) = φ p · ρ g`, for a continuous homomorphism `ρ : G → H`, identifies `P ×_ρ H` with `Q`.
-So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
+More generally, let `φ : P → Q` be a continuous map to a principal `H`-bundle covering `f`, with
+`φ (p · g) = φ p · θ g`. If `ψ (θ g) = χ g` for characters `χ` of `G` and `ψ` of `H`, then
+`f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`
+(`TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_of_equivariant`).
+In particular, when `Q` has the same base as `P` and `θ = ρ` is a continuous homomorphism, the
+line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
 (`TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`). When `Q` is a principal
 `U(1)`-bundle, the line of `ρ` on `P` has the class of the line `Q ×_{U(1)} ℂ`
 (`TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`).
+For a map `φ : P → Q` covering `f` as above, but with `ψ (θ g) = (χ g)⁻¹` instead, the class
+changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
+(`TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`).
 
 ## Main definitions
 
@@ -103,9 +109,16 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
   is natural under pullback.
 * `TauCeti.PrincipalBundle.lineFirstChernClass_pullback`: the first Chern class of the line of a
   principal `U(1)`-bundle is natural under pullback.
+* `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_of_equivariant`: a map of
+  principal bundles covering `f` and compatible with two characters pulls the class of the line of
+  one back along `f` to that of the other.
+* `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`: a map of
+  principal bundles covering `f` that inverts the character pulls the class back to its negative.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_extend`: the line of `ψ` on the extension
+  `P ×_ρ H` has the class of the line of `ψ ∘ ρ` on `P`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant`: an
   equivariant map of principal bundles covering `f` pulls the class of the line of a character back
   along `f`.
@@ -393,24 +406,6 @@ end Circle
 
 section Naturality
 
-/-- **Lines of characters along an equivariant map.** Let `ρ : G → H` be a continuous homomorphism
-of topological groups, let `Q` be a principal `H`-bundle over the same base as `P`, and let
-`φ : P → Q` be a continuous fibrewise map with `φ (p · g) = φ p · ρ g`. Then for every character
-`ψ` of `H`, the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same first Chern class,
-`c₁(P ×_{ψ ∘ ρ} ℂ) = c₁(Q ×_ψ ℂ)`: the map `φ` identifies `P ×_ρ H` with `Q`. -/
-theorem characterFirstChernClass_comp_of_equivariant {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] (Q : B → Type) [TopologicalSpace (TotalSpace H Q)]
-    [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
-    [PrincipalBundle H Q] (ρ : G →ₜ* H) (ψ : H →ₜ* Circle) (φ : ∀ b, P b → Q b)
-    (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
-    (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H x.proj (φ x.proj x.snd)) :
-    characterFirstChernClass P (ψ.comp ρ) = characterFirstChernClass Q ψ := by
-  rw [characterFirstChernClass_eq_extend, characterFirstChernClass_eq_extend]
-  exact ((Extend.compPrincipalEquiv (P := P) (ρ : G →* H) (map_continuous ρ) (ψ : H →* Circle)
-    (map_continuous ψ)).symm.trans ((Extend.principalEquivOfEquivariant (ρ : G →* H)
-      (map_continuous ρ) φ hφ hφc).extend (ψ : H →* Circle)
-        (map_continuous ψ))).lineFirstChernClass_eq
-
 /-- **The line of a character along an equivariant map to a circle bundle.** If `φ : P → Q` is a
 continuous fibrewise map to a principal `U(1)`-bundle `Q` with `φ (p · g) = φ p · ρ g` for a
 continuous character `ρ` of `G`, then the line of `ρ` on `P` has the first Chern class of the line
@@ -447,33 +442,6 @@ theorem characterFirstChernClass_pullback [∀ b, Nonempty (P b)] {B' : Type} [T
   exact (Pullback.lift_mk (F := CharacterLine χ) _ _ _).trans (congrArg (TotalSpace.mk _)
     (AssociatedBundle.pullbackContinuousLinearEquiv_apply f v.proj v.snd).symm)
 
-/-- **The line of a character along an equivariant map covering a map of bases.** Let `P → B` and
-`Q → B'` be principal `G`-bundles and `Φ` a continuous equivariant map between their total spaces
-covering `f : B → B'`. Then `c₁(P ×_χ ℂ) = f^* c₁(Q ×_χ ℂ)` for every character `χ` of `G`: the map
-`Φ` identifies `P` with the pullback of `Q`. -/
-theorem characterFirstChernClass_eq_singularCohomologyMap_of_equivariant [IsTopologicalGroup G]
-    {B' : Type} [TopologicalSpace B'] (Q : B' → Type) [TopologicalSpace (TotalSpace G Q)]
-    [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
-    [PrincipalBundle G Q] (χ : G →ₜ* Circle) (f : C(B, B'))
-    {Φ : TotalSpace G P → TotalSpace G Q} (hΦ : Continuous Φ)
-    (hΦG : ∀ (g : G) x, Φ (op g • x) = op g • Φ x) (hΦf : ∀ x, (Φ x).proj = f x.proj) :
-    characterFirstChernClass P χ =
-      TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q χ) := by
-  have (b : B') : Nonempty (Q b) := nonempty_fiber_of_nonempty G Q b
-  -- Read `Φ` as a family of maps `P b → Q (f b)` of the fibres.
-  have h (b : B) (p : P b) : ∃ q : Q (f b), Φ ⟨b, p⟩ = ⟨f b, q⟩ := by
-    have hb := hΦf ⟨b, p⟩
-    generalize Φ ⟨b, p⟩ = y at hb ⊢
-    obtain ⟨c, q⟩ := y
-    obtain rfl : c = f b := hb
-    exact ⟨q, rfl⟩
-  choose φ hφ using h
-  rw [← characterFirstChernClass_pullback]
-  refine characterFirstChernClass_comp_of_equivariant P ((f : B → B') *ᵖ Q)
-    (ContinuousMonoidHom.id G) χ φ (fun b p g ↦ TotalSpace.mk_injective (F := G) (f b) ?_)
-    (Pullback.continuous_iff.2 ⟨FiberBundle.continuous_proj G P, hΦ.congr fun x ↦ hφ _ _⟩)
-  exact (hφ b _).symm.trans ((hΦG g ⟨b, p⟩).trans (congrArg (op g • ·) (hφ b p)))
-
 /-- **Naturality of the first Chern class of a circle bundle**: for a continuous map `f : B' → B`
 and a principal `U(1)`-bundle `Q` over `B`, the line of the pullback `f *ᵖ Q` has first Chern class
 `c₁(f^* Q) = f^* c₁(Q)`. The fibre bundle structure of `f *ᵖ Q` uses the nonemptiness of the
@@ -488,6 +456,103 @@ theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSp
   let (b : B) := nonempty_fiber_of_nonempty Circle Q b
   rw [← characterFirstChernClass_id, ← characterFirstChernClass_id,
     characterFirstChernClass_pullback]
+
+/-- **The line of a character along a map of principal bundles.** Let `P → B` be a principal
+`G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a continuous map covering
+`f : B → B'` with `φ (p · g) = φ p · θ g`. If characters `χ` of `G` and `ψ` of `H` satisfy
+`ψ (θ g) = χ g`, then `f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`. The map `θ : G → H` need be neither
+continuous nor a homomorphism: `φ` induces an equivariant map from `P` to the pullback of
+`Q ×_ψ U(1)`. -/
+theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type} [Group H]
+    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
+    [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
+    [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] {χ : G →ₜ* Circle} {ψ : H →ₜ* Circle}
+    {f : C(B, B')} {φ : ∀ b, P b → Q (f b)} {θ : G → H}
+    (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (θ g) • φ b p)
+    (hθ : ∀ g, ψ (θ g) = χ g)
+    (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H (f x.proj) (φ x.proj x.snd)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q ψ) =
+      characterFirstChernClass P χ := by
+  let (b : B') :=
+    nonempty_fiber_of_nonempty Circle (Extend Q (ψ : H →* Circle) (map_continuous ψ)) b
+  rw [characterFirstChernClass_eq_extend Q, ← lineFirstChernClass_pullback]
+  refine (characterFirstChernClass_eq_of_equivariant P
+    ((f : B → B') *ᵖ (Extend Q (ψ : H →* Circle) (map_continuous ψ))) χ
+    (fun b p ↦ Extend.inl (ψ : H →* Circle) (map_continuous ψ) (φ b p)) (fun b p g ↦ ?_)
+    (Pullback.continuous_iff.2 ⟨FiberBundle.continuous_proj G P,
+      (Extend.continuous_inl Q (ψ : H →* Circle) (map_continuous ψ)).comp hφc⟩)).symm
+  rw [hφ, Extend.inl_smul, MonoidHom.coe_ofClass, hθ]
+  -- The fibre of the pullback over `b` is the fibre over `f b`, with the same action of `U(1)`.
+  rfl
+
+/-- **The line of a character along a map of principal bundles that inverts it.** Let `P → B` be a
+principal `G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a continuous map covering
+`f : B → B'` with `φ (p · g) = φ p · θ g`. If characters `χ` of `G` and `ψ` of `H` satisfy
+`ψ (θ g) = (χ g)⁻¹`, then `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`. For charge conjugation in
+Seiberg–Witten theory, with `χ` and `ψ` the evaluations of gauge transformations at a point and
+`θ g = g⁻¹`, this says that the point class pulls back to its negative. -/
+theorem singularCohomologyMap_characterFirstChernClass_eq_neg {H : Type} [Group H]
+    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
+    [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
+    [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] {χ : G →ₜ* Circle} {ψ : H →ₜ* Circle}
+    {f : C(B, B')} {φ : ∀ b, P b → Q (f b)} {θ : G → H}
+    (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (θ g) • φ b p)
+    (hθ : ∀ g, ψ (θ g) = (χ g)⁻¹)
+    (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H (f x.proj) (φ x.proj x.snd)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q ψ) =
+      -characterFirstChernClass P χ := by
+  rw [singularCohomologyMap_characterFirstChernClass_of_equivariant P Q (χ := χ⁻¹) hφ hθ hφc,
+    characterFirstChernClass_inv]
+
+/-- **Lines of characters along an equivariant map.** Let `ρ : G → H` be a continuous homomorphism,
+let `Q` be a principal `H`-bundle over the same base as `P`, and let `φ : P → Q` be a continuous
+fibrewise map with `φ (p · g) = φ p · ρ g`. Then for every character `ψ` of `H`, the line of
+`ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same first Chern class,
+`c₁(P ×_{ψ ∘ ρ} ℂ) = c₁(Q ×_ψ ℂ)`. -/
+theorem characterFirstChernClass_comp_of_equivariant {H : Type} [Group H] [TopologicalSpace H]
+    (Q : B → Type) [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] (ρ : G →ₜ* H)
+    (ψ : H →ₜ* Circle) (φ : ∀ b, P b → Q b)
+    (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
+    (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H x.proj (φ x.proj x.snd)) :
+    characterFirstChernClass P (ψ.comp ρ) = characterFirstChernClass Q ψ := by
+  have h := singularCohomologyMap_characterFirstChernClass_of_equivariant P Q
+    (f := ContinuousMap.id B) (χ := ψ.comp ρ) hφ (fun _ ↦ rfl) hφc
+  rw [← h, TopCat.ofHom_id, TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
+
+/-- **Lines of characters of an extension.** For a continuous homomorphism `ρ : G → H` and a
+character `ψ` of `H`, the line of `ψ` on the extension `P ×_ρ H` has the first Chern class of the
+line of `ψ ∘ ρ` on `P`. -/
+theorem characterFirstChernClass_extend {H : Type} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (ρ : G →* H) (hρ : Continuous ρ) (ψ : H →ₜ* Circle) :
+    characterFirstChernClass (Extend P ρ hρ) ψ = characterFirstChernClass P (ψ.comp ⟨ρ, hρ⟩) :=
+  (characterFirstChernClass_comp_of_equivariant P (Extend P ρ hρ) ⟨ρ, hρ⟩ ψ
+    (fun _ ↦ Extend.inl ρ hρ) (fun _ ↦ Extend.inl_smul ρ hρ) (Extend.continuous_inl P ρ hρ)).symm
+
+/-- **The line of a character along an equivariant map covering a map of bases.** Let `P → B` and
+`Q → B'` be principal `G`-bundles and `Φ` a continuous equivariant map between their total spaces
+covering `f : B → B'`. Then `c₁(P ×_χ ℂ) = f^* c₁(Q ×_χ ℂ)` for every character `χ` of `G`: the map
+`Φ` identifies `P` with the pullback of `Q`. -/
+theorem characterFirstChernClass_eq_singularCohomologyMap_of_equivariant
+    {B' : Type} [TopologicalSpace B'] (Q : B' → Type) [TopologicalSpace (TotalSpace G Q)]
+    [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
+    [PrincipalBundle G Q] (χ : G →ₜ* Circle) (f : C(B, B'))
+    {Φ : TotalSpace G P → TotalSpace G Q} (hΦ : Continuous Φ)
+    (hΦG : ∀ (g : G) x, Φ (op g • x) = op g • Φ x) (hΦf : ∀ x, (Φ x).proj = f x.proj) :
+    characterFirstChernClass P χ =
+      TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q χ) := by
+  -- Read `Φ` as a family of maps `P b → Q (f b)` of the fibres.
+  have h (b : B) (p : P b) : ∃ q : Q (f b), Φ ⟨b, p⟩ = ⟨f b, q⟩ := by
+    have hb := hΦf ⟨b, p⟩
+    generalize Φ ⟨b, p⟩ = y at hb ⊢
+    obtain ⟨c, q⟩ := y
+    obtain rfl : c = f b := hb
+    exact ⟨q, rfl⟩
+  choose φ hφ using h
+  refine (singularCohomologyMap_characterFirstChernClass_of_equivariant P Q (θ := id)
+    (fun b p g ↦ TotalSpace.mk_injective (F := G) (f b) ?_) (fun _ ↦ rfl)
+    (hΦ.congr fun x ↦ hφ _ _)).symm
+  exact (hφ b _).symm.trans ((hΦG g ⟨b, p⟩).trans (congrArg (op g • ·) (hφ b p)))
 
 end Naturality
 

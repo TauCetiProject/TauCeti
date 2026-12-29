@@ -49,6 +49,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.isStarProjection_fin_two_of_one_zero_zero_zero`: the matrix `diag(1, 0)` is a star
+  projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
   every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
@@ -133,6 +135,12 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- The matrix `diag(1, 0)` is a star projection. -/
+theorem isStarProjection_fin_two_of_one_zero_zero_zero [NonAssocSemiring R] [StarRing R] :
+    IsStarProjection (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) R) := by
+  rw [← diagonal_vec2, isStarProjection_diagonal_iff, Fin.forall_fin_two]
+  exact ⟨.one R, .zero R⟩
 
 /-- Over a field, a square matrix algebra has a star projection of every rank `r ≤ card m`: a
 coordinate projector onto `r` of the coordinates. -/

@@ -121,6 +121,23 @@ theorem natCast_residueField_basicOpen_natCast_ne_zero (x : X.basicOpen (n : Γ(
   (X.basicOpen (n : Γ(X, ⊤))).ι.natCast_residueField_ne_zero_iff.mpr
     (mem_basicOpen_natCast_iff.mp x.property)
 
+/-- For coprime `m` and `n`, the open subschemes on which `m` and `n` are invertible cover `X`. -/
+theorem basicOpen_natCast_sup_basicOpen_natCast_eq_top {m n : ℕ} (h : m.Coprime n) :
+    X.basicOpen (m : Γ(X, ⊤)) ⊔ X.basicOpen (n : Γ(X, ⊤)) = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  by_contra hx
+  rw [TopologicalSpace.Opens.mem_sup, not_or, mem_basicOpen_natCast_iff,
+    mem_basicOpen_natCast_iff, not_not, not_not] at hx
+  exact h.cast.ne_zero_or_ne_zero.elim (· hx.1) (· hx.2)
+
+/-- The inverse image of the open subscheme on which `n` is invertible is the open subscheme on
+which `n` is invertible. -/
+-- high priority: the simp lemma `Scheme.preimage_basicOpen` also applies, and leaves `f.app ⊤ n`
+@[simp high]
+theorem Hom.preimage_basicOpen_natCast {X Y : Scheme.{u}} (f : Y ⟶ X) (n : ℕ) :
+    f ⁻¹ᵁ X.basicOpen (n : Γ(X, ⊤)) = Y.basicOpen (n : Γ(Y, ⊤)) := by
+  rw [Scheme.preimage_basicOpen_top, map_natCast]
+
 /-- An integer is a unit in the global sections exactly when it is nonzero in every residue
 field. -/
 theorem isUnit_intCast_top_iff_forall_residueField_ne_zero (m : ℤ) :

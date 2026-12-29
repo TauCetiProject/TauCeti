@@ -52,6 +52,8 @@ together with its exact domain of summability and truncated power-series remaind
   `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
+* `Real.isBigO_sum_add_log_one_sub`: the Taylor expansion of `log (1 - r)` with remainder
+  `O(r ^ (n + 1))`, along a function `r` that tends to `0`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
 * `TauCeti.abs_log_norm_one_add_le`: `|log ‖1 + w‖| ≤ -log (1 - ‖w‖)` for `‖w‖ < 1` in a normed
@@ -309,6 +311,20 @@ theorem abs_neg_log_one_sub_sub_sum_Icc_le {x : ℝ} (hx : |x| ≤ 1 / 2) (n : �
   rw [div_le_iff₀ (by linarith)]
   calc |x| ^ (n + 1) = 2 * |x| ^ (n + 1) * (1 / 2) := by ring
     _ ≤ 2 * |x| ^ (n + 1) * (((n : ℝ) + 1) * (1 - |x|)) := by gcongr
+
+open Asymptotics Filter Topology in
+/-- The Taylor expansion of `log (1 - ·)` at `0`, along a function that tends to `0`. -/
+theorem isBigO_sum_add_log_one_sub {α : Type*} {l : Filter α} {r : α → ℝ}
+    (hr : Tendsto r l (𝓝 0)) (n : ℕ) :
+    (fun a ↦ ∑ i ∈ Finset.range n, r a ^ (i + 1) / (i + 1) + log (1 - r a))
+      =O[l] fun a ↦ r a ^ (n + 1) := by
+  refine IsBigO.of_bound 2 ?_
+  have h : ∀ᶠ a in l, |r a| < 1 / 2 := by
+    simpa using hr.abs.eventually_lt_const (show |(0 : ℝ)| < 1 / 2 by norm_num)
+  filter_upwards [h] with a ha
+  refine (abs_log_sub_add_sum_range_le (by linarith) n).trans ?_
+  rw [norm_pow, norm_eq_abs, div_le_iff₀ (by linarith)]
+  nlinarith [pow_nonneg (abs_nonneg (r a)) (n + 1)]
 
 /-- For `1 < x`, the truncated harmonic power-series remainder
 `-log (1 - x⁻¹) - ∑_{1 ≤ k ≤ n} 1 / (k x ^ k)` is nonnegative. -/

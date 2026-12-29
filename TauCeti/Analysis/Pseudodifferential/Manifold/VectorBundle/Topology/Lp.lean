@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
 import TauCeti.MeasureTheory.Function.LpSection.ContinuousSection
 import TauCeti.Topology.Algebra.Module.RealAdditive
 
@@ -30,10 +31,10 @@ index on `L²` of an elliptic operator of order `0` is locally constant along co
 
 The operators of order `m` form a Fréchet space, so the closed graph theorem applies twice. For a
 smooth section `u` of `E`, the values `(P u)(x)` depend continuously on `P`
-(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_coe_apply`) and determine `P u`, so
-`P ↦ P u` is continuous for the sup norm, hence for the `Lᵖ` norm. The classes of smooth sections
-are dense in `Lᵖ(E, μ)`, so a bounded operator `S` on `Lᵖ(E, μ)` is determined by its values on
-them, and the graph of `P ↦ sectionLpExtension p μ P` is closed too.
+(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_coe_apply_of_isCompact_tsupport`)
+and determine `P u`, so `P ↦ P u` is continuous for the sup norm, hence for the `Lᵖ` norm. The
+classes of smooth sections are dense in `Lᵖ(E, μ)`, so a bounded operator `S` on `Lᵖ(E, μ)` is
+determined by its values on them, and the graph of `P ↦ sectionLpExtension p μ P` is closed too.
 
 ## Main results
 
@@ -97,7 +98,8 @@ theorem continuous_continuousSection_mk_apply (u : Cₛ^∞⟮𝓘(ℝ, Coordina
   exact e.continuous_of_injective_comp g
     (continuous_pi fun x ↦ (ContinuousSection.evalCLM ℂ x).continuous.congr fun s ↦ by simp [g])
     DFunLike.coe_injective
-    (continuous_pi fun x ↦ (continuous_coe_apply u x).congr fun P ↦ by simp [e, g])
+    (continuous_pi fun x ↦ (continuous_coe_apply_of_isCompact_tsupport
+      u.isClosed_tsupport.isCompact x).congr fun P ↦ by simp [e, g])
 
 end SupNorm
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy

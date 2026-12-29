@@ -38,6 +38,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
   unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
   `g ≫ f₂ = f₁`. For a morphism `f : Y ⟶ X` they make every pullback `f^* M` equivariant for the
   automorphisms of `Y` over `X`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_eqToHom`: the inverse of
+  `Scheme.Modules.pullbackCongr` cancels against the `eqToHom` between the same pullbacks.
 -/
 
 public section
@@ -163,6 +165,15 @@ lemma pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq {A B Y : Scheme.{u
         (pullbackCongr (by rw [hⱼ, hᵢ, v] : a ≫ fⱼ = fᵢ)).hom.app M ≫
         (pullbackCongr hᵢ).hom.app M ≫ ρᵢ := by
   subst hⱼ hᵢ h
+  simp [pullbackCongr]
+
+/-- The inverse of `pullbackCongr` followed by the `eqToHom` between the same pullbacks is the
+identity. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_eqToHom {X Y : Scheme.{u}} {f f' : X ⟶ Y} (p : f = f')
+    (M : Y.Modules) (h : (pullback f).obj M = (pullback f').obj M) :
+    (pullbackCongr p).inv.app M ≫ eqToHom h = 𝟙 _ := by
+  subst p
   simp [pullbackCongr]
 
 section CompEq

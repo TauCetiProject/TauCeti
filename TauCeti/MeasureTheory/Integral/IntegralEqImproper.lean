@@ -46,7 +46,9 @@ The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 (`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 `∫ x in Ioi a, f' x = -f a`
-(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
+(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`). If `f` only has a limit `l` from the
+right at `a`, and a limit `m` at `∞`, the integral of `f'` is `m - l`
+(`MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
 ray from `w` in a nonzero direction recovers `-u w`
@@ -388,6 +390,23 @@ theorem integral_Ioi_of_hasDerivAt_of_integrableOn {E : Type*} [NormedAddCommGro
     ∫ x in Ioi a, f' x = -f a := by
   rw [integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv f'int
     (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi hderiv f'int fint), zero_sub]
+
+/-- **Fundamental theorem of calculus on a half-line, with one-sided limits.** If `f` has
+derivative `f'` on `(a, ∞)`, `f'` is integrable there, and `f` tends to `l` at `a` from the right
+and to `m` at `∞`, then `∫ x in Ioi a, f' x = m - l`. Unlike Mathlib's
+`integral_Ioi_of_hasDerivAt_of_tendsto`, the value `f a` plays no role. -/
+theorem integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f f' : ℝ → E} {a : ℝ} {l m : E}
+    (hderiv : ∀ x ∈ Ioi a, HasDerivAt f (f' x) x) (f'int : IntegrableOn f' (Ioi a))
+    (ha : Tendsto f (𝓝[>] a) (𝓝 l)) (htop : Tendsto f atTop (𝓝 m)) :
+    ∫ x in Ioi a, f' x = m - l := by
+  rw [← Ici_sdiff_left] at ha
+  have hderiv' (x : ℝ) (hx : x ∈ Ioi a) : HasDerivAt (Function.update f a l) (f' x) x :=
+    (hderiv x hx).congr_of_eventuallyEq <| (eventually_ne_nhds (ne_of_gt hx)).mono fun _ hy ↦
+      Function.update_of_ne hy l f
+  simpa using integral_Ioi_of_hasDerivAt_of_tendsto (continuousWithinAt_update_same.2 ha) hderiv'
+    f'int (htop.congr' <| (eventually_ne_atTop a).mono fun _ hx ↦
+      (Function.update_of_ne hx l f).symm)
 
 end MeasureTheory
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Dual
@@ -60,6 +61,9 @@ function.
 * `TauCeti.mem_positiveNilradical_of_mem_rootSpace` and
   `TauCeti.mem_negativeNilradical_of_mem_rootSpace` say the nilradicals contain the root spaces
   they are built from.
+* `TauCeti.positiveNilradical_map_neg` and `TauCeti.negativeNilradical_map_neg`: passing to the
+  opposite base, the image of `b` under the automorphism `-1` of the root system, exchanges the two
+  nilradicals.
 * `TauCeti.lie_mem_rootSpaceSpan`: the span of a set `S` of roots is stable under the bracket with
   the span of the weight spaces at a set `T` of weights when the root spaces at the sums of
   members of `T` and of `S` lie in the span of `S`.
@@ -504,6 +508,24 @@ theorem mem_positiveNilradical (x : L) :
 theorem mem_negativeNilradical (x : L) :
     x ∈ negativeNilradical H b ↔ x ∈ rootSpaceSpan H (negRoots (IsKilling.rootSystem H) b) :=
   Iff.rfl
+
+/-- The positive nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the negative nilradical of `b`. -/
+@[simp]
+theorem positiveNilradical_map_neg :
+    positiveNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      negativeNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_posRoots]
+
+/-- The negative nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the positive nilradical of `b`. -/
+@[simp]
+theorem negativeNilradical_map_neg :
+    negativeNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      positiveNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_negRoots]
 
 /-- The positive nilradical contains the root space of every positive root. -/
 theorem mem_positiveNilradical_of_mem_rootSpace {α : H.root}

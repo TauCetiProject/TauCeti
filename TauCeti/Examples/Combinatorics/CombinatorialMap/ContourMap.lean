@@ -14,7 +14,7 @@ The plane tree with one edge has the single edge as contour map, while the loop,
 one edge, has two faces and is not a tree. With two edges there are two plane trees, the path from
 the root and the root with two children, and two trees whose darts are numbered along the face. The
 third way to pair four darts numbered along one face gives a map with one vertex, which is not a
-tree: one face is not enough.
+tree: one face is not enough. The root with three leaf children is an example with three edges.
 -/
 
 public section
@@ -87,6 +87,34 @@ theorem isContourMap_cherry : (node () [leaf (), leaf ()]).IsContourMap cherry w
   facePerm_eq := by rw [cherry, facePerm_ofFacePerm]
   contourAddr_α i := by
     rw [cherry, ofFacePerm_α]
+    fin_cases i <;> simp [contourAddr_def, swap_apply_def]
+
+/-- The root with three leaf children in contour order: the even darts leave the root, and the odd
+darts leave the leaves. -/
+def threeLeaves : CombinatorialMap (Fin (2 * 3)) :=
+  ofFacePerm (finRotate (2 * 3)) (swap 0 1 * swap 2 3 * swap 4 5)
+    (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
+
+/-- The edges of the root with three leaf children are `{0, 1}`, `{2, 3}` and `{4, 5}`. -/
+@[simp]
+theorem threeLeaves_α : threeLeaves.α = swap 0 1 * swap 2 3 * swap 4 5 := by
+  rw [threeLeaves, ofFacePerm_α]
+
+/-- The darts `0`, `2` and `4` of the root with three leaf children start at the root, in this
+order, and the darts `1`, `3` and `5` start at the leaves. -/
+@[simp]
+theorem threeLeaves_σ : threeLeaves.σ = swap 0 2 * swap 2 4 := by
+  rw [threeLeaves, ofFacePerm_σ]
+  decide
+
+/-- The root with three leaf children is the contour map of the plane tree in which the root has
+three children. -/
+theorem isContourMap_threeLeaves :
+    (node () [leaf (), leaf (), leaf ()]).IsContourMap threeLeaves where
+  size_eq := by simp
+  facePerm_eq := by rw [threeLeaves, facePerm_ofFacePerm]
+  contourAddr_α i := by
+    rw [threeLeaves, ofFacePerm_α]
     fin_cases i <;> simp [contourAddr_def, swap_apply_def]
 
 /-- The root of the cherry has degree two, and the root of the path has degree one. -/

@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
 # Laurent expansions of rational functions
@@ -36,7 +37,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   expansion agrees with the finite-support inclusion and coefficient extension.
 * `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
 * `RatFunc.coe_eq_coe_iff_denom_mul_eq_num`: a power series `f` is the expansion of a rational
-  function `p` exactly when `denom p * f = num p`.
+  function `p` exactly when `denom p * f = num p`. In that case `denom p` does not vanish at `0`
+  (`TauCeti.RatFunc.coeff_zero_denom_ne_zero_of_coe_eq`).
 * `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
   and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
@@ -62,6 +64,8 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   `TauCeti.LaurentSeries.expand_comp_algebraMap_ratFunc`: evaluating `r(X ^ N)` in `K⸨X⸩` agrees
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
+* `RatFunc.derivative_algebraMap_ratFunc`: the quotient rule for the Laurent expansion of a
+  rational function.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
 * `TauCeti.RatFunc.exists_rescale_mul_eq_mul_iff_mem_zpowers` characterizes
   rational gauge equivalence of constant rank-one systems `c` and `c'` by `c' c⁻¹ ∈ q^ℤ`.
@@ -316,6 +320,20 @@ variable {K : Type*} [Field K]
 
 open TauCeti.RatFunc
 
+/-- The formal derivative of the Laurent expansion of a rational function `p / q` is the expansion
+of `(p' q - p q') / q²`. -/
+theorem derivative_algebraMap_ratFunc (r : K⟮X⟯) :
+    LaurentSeries.derivative K (algebraMap K⟮X⟯ K⸨X⸩ r) =
+      algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯
+        (Polynomial.derivative r.num * r.denom - r.num * Polynomial.derivative r.denom) /
+          algebraMap K[X] K⟮X⟯ r.denom ^ 2) := by
+  have h (p : K[X]) : LaurentSeries.derivative K (algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯ p)) =
+      algebraMap K⟮X⟯ K⸨X⸩ (algebraMap K[X] K⟮X⟯ (Polynomial.derivative p)) := by
+    simp only [← RatFunc.coePolynomial_eq_algebraMap, ← RatFunc.coe_coe,
+      ← PowerSeries.coe_derivative, PowerSeries.derivative_coe]
+  conv_lhs => rw [← r.num_div_denom, map_div₀, LaurentSeries.derivative_div, h, h]
+  simp only [map_div₀, map_sub, map_mul, map_pow]
+
 /-- The initial coefficient at zero of `f(qX)` is `q ^ ord₀ f` times that of `f`. -/
 @[simp] theorem leadingCoeffAtZero_rescale (q : Kˣ) (f : RatFunc K) :
     leadingCoeffAtZero (rescale q f) =
@@ -345,6 +363,18 @@ end RatFunc
 namespace TauCeti.RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- If the Laurent expansion at `0` of a rational function `p` is a power series, then the
+denominator of `p` does not vanish at `0`. -/
+theorem coeff_zero_denom_ne_zero_of_coe_eq {f : PowerSeries K} {p : RatFunc K}
+    (h : (f : K⸨X⸩) = p) : p.denom.coeff 0 ≠ 0 := by
+  rw [Polynomial.coeff_zero_eq_eval_zero]
+  intro h0
+  have h1 : 0 = p.num.eval 0 := by
+    simpa [Polynomial.coeff_zero_eq_eval_zero, h0] using
+      congrArg PowerSeries.constantCoeff (RatFunc.coe_eq_coe_iff_denom_mul_eq_num.1 h)
+  simpa [Polynomial.coe_aeval_eq_eval, h0, ← h1] using
+    Polynomial.aeval_ne_zero_of_isCoprime p.isCoprime_num_denom (0 : K)
 
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/

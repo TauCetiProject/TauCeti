@@ -59,6 +59,8 @@ In the namespace `TauCeti.WeakDerivStep`:
 * `surjective_familyDomainTrajectoryOperator_sub_smul`: for `c₊ ≤ c₋`, it is onto.
 * `finrank_ker_familyDomainTrajectoryOperator_sub_smul_eq_finsum`: for `c₊ ≤ c₋`, the dimension of
   its kernel is the number of eigenvalues of the pencil in `(c₊, c₋)`.
+* `isInvertible_familyDomainTrajectoryOperator_sub_smul`: if no eigenvalue of the pencil lies
+  between `c₋` and `c₊`, in either order, it is invertible.
 
 ## References
 
@@ -282,5 +284,39 @@ theorem finrank_ker_familyDomainTrajectoryOperator_sub_smul_eq_finsum (hι : IsC
   have := Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hsurj)
   rwa [Ioo_eq_empty_of_le hle, finsum_mem_empty, sub_zero, index_eq_finrank_sub,
     finrank_zero_of_subsingleton (M := Lp H 2 μ₀ ⧸ _), Nat.cast_zero, sub_zero] at h
+
+/-- **No eigenvalue between the limits.** Let `ι : D → H` be a compact operator from a Banach space
+into a real Hilbert space and `B : D → H` an operator symmetric through `ι`. Let `λ` be a
+continuous real function with limits `c₋` at `-∞` and `c₊` at `∞`, in either order, such that
+`B - c • ι` is invertible for every `c` between them. Then `u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` is
+invertible. The values of `λ` may leave the interval between its limits. -/
+theorem isInvertible_familyDomainTrajectoryOperator_sub_smul (hι : IsCompactOperator ι)
+    (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (hlam : Continuous lam)
+    (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
+    (hB : ∀ c ∈ uIcc cbot ctop, (B - c • ι).IsInvertible) (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).IsInvertible := by
+  have hBbot := hB cbot left_mem_uIcc
+  have hBtop := hB ctop right_mem_uIcc
+  have hF := isFredholm_familyDomainTrajectoryOperator_sub_smul hι hSymm hlam hbot htop hBbot
+    hBtop hAL
+  have hsum {a b : ℝ} (hab : Ioo a b ⊆ uIcc cbot ctop) :
+      ∑ᶠ c ∈ Ioo a b, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+    finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ by
+      rw [LinearMap.ker_eq_bot.2 (hB c (hab hc)).injective, finrank_bot, Nat.cast_zero]
+  rcases le_total cbot ctop with hle | hle
+  · have h := index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot
+      htop hBbot hBtop AL hAL
+    rw [Ioo_eq_empty_of_le hle, finsum_mem_empty,
+      hsum (Ioo_subset_Icc_self.trans Icc_subset_uIcc), sub_zero] at h
+    exact hF.isInvertible_of_injective_of_index_eq_zero (LinearMap.ker_eq_bot.1
+      (ker_familyDomainTrajectoryOperator_sub_smul_eq_bot hι hSymm hlam hbot htop hBtop hle hAL)) h
+  · have hsurj := surjective_familyDomainTrajectoryOperator_sub_smul hι hSymm hlam hbot htop hBbot
+      hBtop hle hAL
+    have h := finrank_ker_familyDomainTrajectoryOperator_sub_smul_eq_finsum hι hSymm hlam hbot htop
+      hBbot hBtop hle hAL
+    rw [hsum (Ioo_subset_Icc_self.trans Icc_subset_uIcc'), Nat.cast_eq_zero] at h
+    have := hF.finite_ker
+    exact ContinuousLinearMap.isInvertible_iff_isFredholm_and_bijective.2
+      ⟨hF, LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 h), hsurj⟩
 
 end TauCeti.WeakDerivStep

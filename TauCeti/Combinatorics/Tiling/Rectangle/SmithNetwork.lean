@@ -24,6 +24,8 @@ Each wire has conductance equal to the tile's width divided by its height.
 `TauCeti.RectTiling.smithNetwork` adds the conductances of parallel wires, so the bound in
 `TauCeti.RectTiling.div_le_smithNetwork_cond` can be strict. For example, two unit squares
 side by side give conductance two between their common top and bottom segments.
+`TauCeti.RectTiling.edgeCond_smithNetwork` writes the conductance between two segments as a sum over
+all tiles between them.
 `TauCeti.RectTiling.smithNetwork_adj_topOf_bottomOf` shows that every tile gives an edge.
 In a perfect squared rectangle no two wires are parallel, so every edge has conductance one
 (`TauCeti.RectTiling.smithNetwork_cond_eq_one_of_adj`).
@@ -111,6 +113,17 @@ theorem div_le_smithNetwork_cond (i : ι) :
   refine le_add_of_le_of_nonneg ?_ (D.downwardCond_nonneg _ _)
   rw [downwardCond_def]
   exact Finset.single_le_sum (fun j _ => (D.aspectRatio_pos j).le) (by simp)
+
+/-- The conductance of an unordered pair of segments is the total aspect ratio of the tiles between
+them. -/
+theorem edgeCond_smithNetwork (e : Sym2 D.SmithVertex) :
+    D.smithNetwork.edgeCond e = ∑ i with s(D.topOf i, D.bottomOf i) = e, D.aspectRatio i := by
+  classical
+  induction e with | _ p q
+  simp_rw [ElectricalNetwork.edgeCond_mk, smithNetwork_cond, smithCond_def, downwardCond_def,
+    Sym2.eq_iff]
+  rw [Finset.filter_or, Finset.sum_union]
+  exact Finset.disjoint_filter.2 fun i _ h h' => D.topOf_ne_bottomOf i (h.1.trans h'.2.symm)
 
 /-- Every tile gives an edge of the Smith network. Both orientations take priority
 over `ElectricalNetwork.graph_adj` so that `simp` settles adjacency before expanding it. -/

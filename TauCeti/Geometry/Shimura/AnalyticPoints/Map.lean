@@ -57,6 +57,18 @@ theorem mapFiniteAdelicPoints_smul (f : D ⟶ E) (q : D.RationalPoints)
     f.mapFiniteAdelicPoints (q • a) = f.mapRationalPoints q • f.mapFiniteAdelicPoints a := by
   simp only [AdelicPoints.rational_smul_def, map_mul, mapFiniteAdelicPoints_finiteDiagonal]
 
+/-- The map on rational points carries the arithmetic group `Γ_a = G(ℚ) ∩ a K a⁻¹` into the
+arithmetic group of the images of `a` and `K`. -/
+theorem mapRationalPoints_mem_levelArithmetic (f : D ⟶ E) {K : Subgroup D.FiniteAdelicPoints}
+    {a : D.FiniteAdelicPoints} {γ : D.RationalPoints}
+    (hγ : γ ∈ AdelicPoints.levelArithmetic a K) :
+    f.mapRationalPoints γ ∈ AdelicPoints.levelArithmetic (f.mapFiniteAdelicPoints a)
+      (K.map (f.mapFiniteAdelicPoints : D.FiniteAdelicPoints →* E.FiniteAdelicPoints)) := by
+  have h : (f.mapFiniteAdelicPoints : D.FiniteAdelicPoints →* E.FiniteAdelicPoints) =
+      BialgHom.mapDomain f.comap.hom := MonoidHom.ext f.mapFiniteAdelicPoints_apply
+  rw [mapRationalPoints_apply, mapFiniteAdelicPoints_apply, h]
+  exact AdelicPoints.mapDomain_mem_levelArithmetic f.comap.hom hγ
+
 end PureDatum.Hom
 
 namespace AnalyticPoints

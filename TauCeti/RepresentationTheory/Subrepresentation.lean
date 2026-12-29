@@ -107,6 +107,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Representation.IntertwiningMap.ker_res`
 * `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
@@ -120,6 +121,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Representation.mem_cyclicSubrepresentation_self`
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
+* `Representation.fg_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
 * `Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
@@ -751,6 +753,21 @@ end IntertwiningMap
 
 end Retract
 
+section Res
+
+variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
+  {V W : Type*} [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+  {ρ : Representation k K V} {σ : Representation k K W}
+
+/-- The kernel of the restriction of an intertwining map `f` along a monoid homomorphism `φ` is
+the restriction along `φ` of the kernel of `f`. -/
+@[simp]
+theorem IntertwiningMap.ker_res (f : IntertwiningMap ρ σ) (φ : H →* K) :
+    (f.res φ).ker = f.ker.res φ :=
+  SetLike.ext fun _ ↦ by rw [mem_ker, Subrepresentation.mem_res, mem_ker, coe_res]
+
+end Res
+
 section Invariant
 
 variable {A G U W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid U] [Module A U]
@@ -840,6 +857,12 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
     ⟨Submodule.span A (Set.range fun g ↦ ρ g v), fun g _ hw ↦ ρ.apply_mem_span_range_apply v g hw⟩
   exact cyclicSubrepresentation_le_iff (σ := σ).2 <|
     Submodule.subset_span ⟨1, by simp⟩
+
+/-- A finite orbit generates a subrepresentation finite over the ground semiring. -/
+theorem fg_cyclicSubrepresentation {v : W} (hv : (Set.range fun g ↦ ρ g v).Finite) :
+    (ρ.cyclicSubrepresentation v).toSubmodule.FG := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact Submodule.fg_span hv
 
 /-- A vector lies in `A[G] · v` exactly when it is an `A`-linear combination of translates of `v`.
 -/

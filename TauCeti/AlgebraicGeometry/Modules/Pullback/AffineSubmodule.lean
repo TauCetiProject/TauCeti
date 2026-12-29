@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis

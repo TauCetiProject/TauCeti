@@ -62,22 +62,6 @@ open scoped Matrix
 
 /-! ### The vertices of level `1` -/
 
-/-- The midpoint `qᵢ` of the side opposite the corner `pᵢ`. -/
-abbrev sideMidpoint (i : Fin 3) : Plane := midpoint ℝ (corner (i + 1)) (corner (i + 2))
-
-/-- The midpoints of the sides are vertices of level `1`. -/
-theorem sideMidpoint_mem_vertices (i : Fin 3) : sideMidpoint i ∈ vertices 1 := by
-  simpa using wordMap_midpoint_mem_vertices_succ (m := 0) Fin.elim0 i
-
-/-- The midpoints of the sides are not corners. -/
-theorem sideMidpoint_notMem_vertices_zero (i : Fin 3) : sideMidpoint i ∉ vertices 0 := by
-  simpa using wordMap_midpoint_notMem_vertices (m := 0) Fin.elim0 i
-
-/-- The midpoints of the three sides are different. -/
-theorem sideMidpoint_injective : Function.Injective sideMidpoint := fun i j hij ↦
-  congrArg Prod.snd (wordMap_midpoint_injective 0 (a₁ := (Fin.elim0, i)) (a₂ := (Fin.elim0, j))
-    (by simpa using hij))
-
 /-- The corner `Fₐ(pⱼ)` of a cell of level `1` is `pₐ` for `j = a`, and otherwise the midpoint of
 the side opposite the third corner, whose index is `2 * (a + j)` in `Fin 3`. -/
 theorem cellMap_corner_eq (a j : Fin 3) :

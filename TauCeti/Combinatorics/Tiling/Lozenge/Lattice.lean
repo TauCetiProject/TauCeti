@@ -258,6 +258,10 @@ theorem existsUnique_mem_edges_iff (f : TriFace) (M : Set TriEdge) :
   cases c <;> rw [Finset.card_eq_three] <;>
     exact ⟨_, _, _, by simp, by simp, by simp, rfl⟩
 
+/-- The base vertex of a face is one of its vertices. -/
+@[simp] theorem v_mem_vertices (f : TriFace) : f.v ∈ f.vertices := by
+  obtain ⟨v, _ | _⟩ := f <;> simp
+
 /-- Two faces sharing an edge and differing are of opposite colours. -/
 theorem isWhite_ne_of_mem_edges {f g : TriFace} {e : TriEdge} (hfg : f ≠ g) (hf : e ∈ f.edges)
     (hg : e ∈ g.edges) : f.isWhite ≠ g.isWhite := by

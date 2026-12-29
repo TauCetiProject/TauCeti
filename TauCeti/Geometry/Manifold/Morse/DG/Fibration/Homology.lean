@@ -71,6 +71,8 @@ itself, on which the loops act through `Φ`. So the latter is the homology of `Z
   cocycle of a representing chain system is the cocycle of a Brown model.
 * `exists_dgMorseFibrationHomologyIso_naturality`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the fibration theorem.
+* `TauCeti.IsMorse.exists_isMorseSmale_representsFundamentalClasses`: over a closed connected
+  manifold, every Morse function has the data the fibration theorem needs.
 * `TauCeti.IsMorse.exists_dgMorseFibrationHomologyIso_naturality`: the fibration theorem over a
   closed connected manifold.
 
@@ -276,6 +278,34 @@ end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 
+/-- **Morse data on a closed connected manifold.** Let `f` be a Morse function on a closed connected
+manifold `M` and `m₀` a point of `M`. Then `f` has a Morse–Smale adapted pseudo-gradient `X`, levels
+`c` on which to record its trajectories, a map `θ : M → M` homotopic to the identity which sends
+every critical point to `m₀`, and a chain system `S` representing the fundamental classes of the
+trajectory spaces, over any commutative ring whose only unit is `1`, such as `ZMod 2`. These are the
+data from which the DG Morse complex of `f` and its comparison with fibrations are built. -/
+theorem IsMorse.exists_isMorseSmale_representsFundamentalClasses
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] [ConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f) (m₀ : M)
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ] :
+    ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
+      (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+      (_ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+      (θ : C(M, M)) (_ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = m₀)
+      (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k),
+      hX.IsMorseSmale ∧ (ContinuousMap.id M).Homotopic θ ∧
+      hX.RepresentsFundamentalClasses hc S := by
+  have := ChartedSpace.locallyPathConnectedSpace E M
+  have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
+  obtain ⟨X, hX, h⟩ := hf.exists_isMorseSmale
+  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
+  obtain ⟨θ, hθ, hθm⟩ := hf.finite_criticalPoints.exists_homotopic_forall_eq E
+    (ContinuousMap.id M) (y := fun _ ↦ m₀) fun x _ ↦ PathConnectedSpace.joined x m₀
+  obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense k
+  exact ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS⟩
+
 /-- **The fibration theorem over a closed connected manifold**
 (Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, with coefficients in a commutative ring whose only
 unit is `1`, such as `ZMod 2`). Let `f` be a Morse function on a closed connected manifold `M` and
@@ -309,12 +339,9 @@ theorem IsMorse.exists_dgMorseFibrationHomologyIso_naturality
               homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n := by
   have := ChartedSpace.locallyPathConnectedSpace E M
   have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
-  obtain ⟨X, hX, h⟩ := hf.exists_isMorseSmale
-  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨θ, hθ, hθm⟩ := hf.finite_criticalPoints.exists_homotopic_forall_eq E
-    (ContinuousMap.id M) (y := fun _ ↦ m₀) fun x _ ↦ PathConnectedSpace.joined x m₀
-  obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS,
+  obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS⟩ :=
+    hf.exists_isMorseSmale_representsFundamentalClasses m₀ k
+  exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS,
     h.exists_dgMorseFibrationHomologyIso_naturality hf hdense _ hc hS
       (.of_homotopic .id hθ)⟩
 

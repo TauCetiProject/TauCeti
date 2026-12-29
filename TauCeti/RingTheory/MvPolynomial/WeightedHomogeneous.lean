@@ -107,7 +107,7 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   weighted grading exactly when it contains the weighted homogeneous components of its elements.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_mem`, `MvPolynomial.IsWeightedHomogeneous.aeval_mem`:
   evaluation at elements of graded pieces of the weights of the variables preserves weighted
-  homogeneity.
+  homogeneity, and `MvPolynomial.IsHomogeneous.aeval_mem` is the case of degree one variables.
 * `MvPolynomial.IsWeightedHomogeneous.aeval`: substituting polynomials that are weighted
   homogeneous of the weights of the variables preserves weighted homogeneity.
 * `MvPolynomial.IsWeightedHomogeneous.polynomial_aeval`: a one-variable polynomial in an element of
@@ -255,6 +255,15 @@ theorem IsWeightedHomogeneous.aeval_mem {M A S : Type*} [AddCommMonoid M] [CommS
   refine hφ.eval₂_mem (fun r ↦ ?_) hg
   rw [Algebra.algebraMap_eq_smul_one]
   exact SMulMemClass.smul_mem r SetLike.GradedOne.one_mem
+
+/-- Evaluating a homogeneous polynomial of degree `m` at elements `g i` of the graded piece `𝒜 1`
+of an `ℕ`-graded algebra gives an element of `𝒜 m`. -/
+theorem IsHomogeneous.aeval_mem {A S : Type*} [CommSemiring A] [Algebra R A] [SetLike S A]
+    [AddSubmonoidClass S A] [SMulMemClass S R A] {𝒜 : ℕ → S} [SetLike.GradedMonoid 𝒜]
+    {φ : MvPolynomial σ R} {m : ℕ} (hφ : φ.IsHomogeneous m) {g : σ → A} (hg : ∀ i, g i ∈ 𝒜 1) :
+    MvPolynomial.aeval g φ ∈ 𝒜 m :=
+  -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
+  IsWeightedHomogeneous.aeval_mem (w := 1) hφ hg
 
 /-- Substituting, for each variable `i`, a polynomial that is weighted homogeneous of weight
 `w i` for the weights `v` into a polynomial that is weighted homogeneous of weight `m` for the

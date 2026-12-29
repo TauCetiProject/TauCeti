@@ -65,6 +65,9 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   underlying square in `D` is.
 * `CategoryTheory.Over.postHomMk`: for `F` full, a morphism `F.obj a ⟶ B.left` regarded as a
   morphism of `Over (F.obj X)` out of the image under `Over.post F` of an object over `X`.
+* `CategoryTheory.Over.baseChangeSliceFunctor`: for `p : S' ⟶ S` admitting pullbacks and
+  `U` over `S`, a map to the pullback of `U` along `p` goes to its composite with the
+  projection to `U`.
 -/
 
 public section
@@ -270,5 +273,15 @@ noncomputable abbrev Over.postHomMk {B : Over (F.obj X)} {a : C} (g : F.obj a �
   Over.homMk g (by simp)
 
 end OverPost
+
+variable {C : Type u} [Category.{v} C] {S S' : C} (p : S' ⟶ S)
+  [HasPullbacksAlong p] (U : Over S)
+
+/-- The functor from the slice of `Over S'` over the base change `U ×_S S'` to the slice of
+`Over S` over `U`: a morphism `V ⟶ U ×_S S'` goes to its composite with the projection to `U`,
+with `V` regarded over `S` through `S'`. It is left adjoint to `Over.post (Over.pullback p)`
+(`Over.postAdjunctionRight`). -/
+noncomputable abbrev Over.baseChangeSliceFunctor : Over ((Over.pullback p).obj U) ⥤ Over U :=
+  Over.post (Over.map p) ⋙ Over.map ((Over.mapPullbackAdj p).counit.app U)
 
 end CategoryTheory
