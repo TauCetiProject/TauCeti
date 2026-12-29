@@ -88,10 +88,7 @@ private theorem exists_ne_of_not_dvd_characterDegree [Invertible (Nat.card G : �
     ∃ i, i ≠ i₀ ∧ irreducibleCharacter ℂ i g ≠ 0 ∧ ¬ p ∣ characterDegree ℂ i := by
   classical
   let : Fintype G := Fintype.ofFinite G
-  have hd₀ : characterDegree ℂ i₀ = 1 := by
-    have h1 : ((characterDegree ℂ i₀ : ℕ) : ℂ) = 1 := by
-      rw [← irreducibleCharacter_one (k := ℂ) i₀, hi₀]
-    exact_mod_cast h1
+  have hd₀ := characterDegree_eq_one_of_irreducibleCharacter_eq_one hi₀
   have hsum : ∑ i, irreducibleCharacter ℂ i g * (characterDegree ℂ i : ℂ) = 0 := by
     simpa [hg1] using sum_characterTable_mul_characterTable_inv (k := ℂ) (G := G) g 1
   by_contra hcon
