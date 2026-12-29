@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.RationalSubspace
-public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
+public import TauCeti.Algebra.MvPolynomial.AffineMap
+public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
@@ -173,21 +174,12 @@ private theorem exists_intPoints_family (V : Submodule K (Fin (n + 1) → K))
   by_cases hcu : c ∈ span K (range fun k i ↦ (μ k i : K))
   · exact exists_intPoints_family_of_mem_span hc hμ hφ₀ hu hcu
   -- `c` is outside the span of the lattice: append the zero vector.
-  let φ : (Fin (n + 1) → ℤ) →ₗ[ℤ] Fin (r + 1) → ℤ :=
-    { toFun s := Fin.snoc (φ₀ s) 0
-      map_add' s t := by
-        rw [map_add]
-        ext k
-        induction k using Fin.lastCases <;> simp
-      map_smul' a s := by
-        rw [map_smul]
-        ext k
-        induction k using Fin.lastCases <;> simp }
-  refine ⟨r, Fin.snoc μ 0, φ, fun k ↦ ?_, fun s hs ↦ ?_, by simpa using hu, by simpa using hcu, ?_⟩
+  refine ⟨r, Fin.snoc μ 0, Function.ExtendByZero.linearMap ℤ ℤ Fin.castSucc ∘ₗ φ₀, fun k ↦ ?_,
+    fun s hs ↦ ?_, by simpa using hu, by simpa using hcu, ?_⟩
   · induction k using Fin.lastCases with
     | last => simp
     | cast k => simp [hμ]
-  · simpa [Fin.sum_univ_castSucc, φ] using hφ₀ s hs
+  · simpa [Fin.sum_univ_castSucc, (Fin.castSucc_injective r).extend_apply] using hφ₀ s hs
   · convert Submodule.zero_mem _ using 1
     ext i
     simp
@@ -240,11 +232,7 @@ private theorem span_sup_le_comap_span_finCons {r : ℕ} (u : Fin r → Fin (n +
   refine sup_le (span_le.2 ?_) ((span_singleton_le_iff_mem _ _).2 ?_)
   · rintro _ ⟨k, rfl⟩
     exact subset_span ⟨k.succ, by simp⟩
-  · have he₀ : Pi.single 0 1 ∈ span K (range (Fin.cons (Pi.single 0 1) fun k ↦
-        waldschmidtPointMap b (u k) : Fin (r + 1) → Fin (n + 1) → K)) :=
-      subset_span ⟨0, by simp⟩
-    exact Submodule.comap_mono ((span_singleton_le_iff_mem _ _).2 he₀)
-      ((comap_waldschmidtPointMap_span_single b).ge (mem_span_singleton_self _))
+  · exact snoc_mem_comap_waldschmidtPointMap b (subset_span ⟨0, by simp⟩)
 
 /-- **Coordinates on `W = V · y + K e₀`.** For a subspace `V ⊆ Kᵐ`, a coefficient vector
 `b = (β₀, …, β_{m-1})` and `α ∈ (Kˣ)ᵐ`, there are `d = n' + 1`, an injective linear map

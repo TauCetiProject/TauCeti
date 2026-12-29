@@ -221,11 +221,8 @@ theorem false_of_ncard_mul_waldschmidtMultidegree_le_of_forall_lt {b : Fin (n + 
   · -- For `U = Kᵐ` the ideal `p` lies in the coset ideal of `G` through `x`, which is zero.
     have hp := p.le_waldschmidtCosetIdeal_stabilizer hx ha
     rw [hU, hN, Submodule.waldschmidtCosetIdeal_top_zero, le_bot_iff] at hp
-    have h0 : (0 : Fin (n + 1) → ℤ) ∈ (r + 1) • A :=
-      Set.nsmul_subset_nsmul_right h0 (Nat.zero_le _)
-        (by rw [zero_nsmul]; exact Set.mem_zero.mpr rfl)
     have hFp := hnext (waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b
-      F h0 (Nat.zero_le _))
+      F (Set.zero_mem_nsmul h0) (Nat.zero_le _))
     rw [hp, Function.iterate_zero_apply, waldschmidtTranslate_zero, AlgHom.id_apply,
       Ideal.mem_bot] at hFp
     exact hF0 hFp
@@ -268,10 +265,7 @@ theorem false_of_ncard_mul_waldschmidtMultidegree_le (b : Fin (n + 1) → K)
     False := by
   obtain ⟨hSfin, ⟨s₀, hs₀⟩, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   -- For `V = Kᵐ` the group `W × 𝔾ₘ` is `G`, and the grid `(S - S) ∩ V` is `S - S`.
-  have hW : (⊤ : Submodule K (Fin (n + 1) → K)).map (waldschmidtPointMap b) ⊔
-      K ∙ Pi.single 0 1 = ⊤ :=
-    Submodule.eq_top_of_finrank_eq ((finrank_map_waldschmidtPointMap_sup b hV.mem).trans
-      (finrank_top K _))
+  have hW := map_top_waldschmidtPointMap_sup b
   have hSS : (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ (⊤ : Submodule K (Fin (n + 1) → K))} = S - S :=
     by simp
   refine false_of_ncard_mul_waldschmidtMultidegree_le_of_forall_lt

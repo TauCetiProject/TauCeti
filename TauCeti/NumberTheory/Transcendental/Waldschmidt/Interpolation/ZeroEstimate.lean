@@ -438,9 +438,7 @@ private theorem exists_linearMap_waldschmidtPoint_eq_of_isWaldschmidtResidual
       rw [SetLike.mem_coe, Submodule.mem_comap, waldschmidtPointMap_intCast,
         ← (hφ s (Submodule.mem_intPoints.2 hs.2)).1]
       exact LinearMap.mem_range_self _ _
-    · exact Submodule.comap_mono
-        ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range.2 ⟨_, hψ0⟩))
-        ((comap_waldschmidtPointMap_span_single b).ge (Submodule.mem_span_singleton_self _))
+    · exact snoc_mem_comap_waldschmidtPointMap b (LinearMap.mem_range.2 ⟨_, hψ0⟩)
   have hrange := le_antisymm hψW hWψ
   refine ⟨n', ψ, b', α', φ, hψ, hψ0, hrange, ?_, hφ⟩
   have := congrArg (fun U : Submodule K (Fin (n + 1) → K) ↦ finrank K U) hrange
@@ -501,6 +499,7 @@ private theorem waldschmidtMultidegree_lt_of_range_eq (b : Fin (n + 1) → K)
     {n' : ℕ} {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K} (hψ : Function.Injective ψ)
     (hψ0 : ψ (Pi.single 0 1) = Pi.single 0 1)
     (hψW : LinearMap.range ψ = V.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1)
+    (hdim : n' + 1 = finrank K V)
     {b' : Fin (n' + 1) → K} {α' : Fin (n' + 1) → Kˣ} {φ : (Fin (n + 1) → ℤ) →+ Fin (n' + 1) → ℤ}
     (hφ : ∀ s ∈ (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V},
       ψ (waldschmidtPoint b' (φ s)) = waldschmidtPoint b s ∧ ∏ j, α' j ^ φ s j = ∏ j, α j ^ s j) :
@@ -522,10 +521,7 @@ private theorem waldschmidtMultidegree_lt_of_range_eq (b : Fin (n + 1) → K)
   obtain ⟨hSfin, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   have hcount := ncard_image_image_waldschmidtPoint hψ hφ
   refine ⟨?_, fun U N ↦ ?_, fun U he₀ hU ↦ ?_⟩
-  · have hdim := congrArg (fun U : Submodule K (Fin (n + 1) → K) ↦ finrank K U) hψW
-    simp only [LinearMap.finrank_range_of_inj hψ, finrank_fin_fun,
-      finrank_map_waldschmidtPointMap_sup b hV.mem] at hdim
-    rw [Submodule.waldschmidtMultidegree_top_zero, Submodule.waldschmidtMultidegree_zero,
+  · rw [Submodule.waldschmidtMultidegree_top_zero, Submodule.waldschmidtMultidegree_zero,
       finrank_map_waldschmidtPointMap_sup b hV.mem, ← hdim]
   · rw [hcount, ← U.waldschmidtMultidegree_map hψ]
     exact waldschmidtMultidegree_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
@@ -598,7 +594,7 @@ theorem eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero (b : F
   -- Philippon's inequalities on `K^(n'+1) × 𝔾ₘ` are bounded by the degree of `W × 𝔾ₘ`, which
   -- every subgroup `ψ U × μ_N` of `W × 𝔾ₘ` violates.
   obtain ⟨htop, hlt₁, hlt₀⟩ := waldschmidtMultidegree_lt_of_range_eq b α hα hS hT₁ hS₀ hcard hb hV
-    hψ hψ0 hψW fun s hs ↦ hφ s (hAΛ 1 (by rwa [one_nsmul]))
+    hψ hψ0 hψW hdim fun s hs ↦ hφ s (hAΛ 1 (by rwa [one_nsmul]))
   exact one_ne_zero (apply_none_eq_zero_of_forall_lt ((finite_sub_inter hSfin V).image φ)
     ⟨0, h0A, map_zero φ⟩ hT₀ hT₁ htop hlt₁ hlt₀ hF0
     (ψ.toAffineMap.optionCompMvPolynomial_mem_multiWeightFiltration hF) hx₀)
@@ -629,16 +625,11 @@ theorem eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero (b : Fin (n
         (waldschmidtDerivation^[k] F) = 0) :
     F = 0 := by
   -- For `V = Kᵐ` the group `W × 𝔾ₘ` is `G`, and the grid `(S - S) ∩ V` is `S - S`.
-  have hW : (⊤ : Submodule K (Fin (n + 1) → K)).map (waldschmidtPointMap b) ⊔
-      K ∙ Pi.single 0 1 = ⊤ :=
-    Submodule.eq_top_of_finrank_eq ((finrank_map_waldschmidtPointMap_sup b hV.mem).trans
-      (finrank_top K _))
-  have hSS : (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ (⊤ : Submodule K (Fin (n + 1) → K))} = S - S :=
-    by simp
   refine MvPolynomial.funext fun x ↦ ?_
   rw [map_zero]
   exact eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero b α hα hS hT₁ hS₀ hcard
-    hb hV hF (by rwa [hSS]) (by rw [hW]; exact Submodule.mem_top)
+    hb hV hF (by simpa using hvan)
+    (by rw [map_top_waldschmidtPointMap_sup]; exact Submodule.mem_top)
 
 end Residual
 

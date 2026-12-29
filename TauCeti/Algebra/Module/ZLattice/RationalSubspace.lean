@@ -57,7 +57,7 @@ integral form.
 * `Submodule.gcd_intPointsEquivIntLattice_symm_eq_one`: a primitive vector of `V.intLattice`
   corresponds to an integral point of `V` with coprime coordinates.
 * `Submodule.linearIndependent_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of a
-  submodule of `K^ι` is linearly independent over every field of characteristic zero.
+  submodule of `K^ι` is linearly independent over every commutative domain of characteristic zero.
 * `Submodule.exists_intPoints_basis`: for finite `ι` and a field `K` of characteristic zero, the
   integral points have a `ℤ`-basis, independent over `K`, with coordinates defined on all of `ℤ^ι`.
 * `Submodule.span_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of `V ⊆ ℚ^ι` spans
@@ -154,9 +154,9 @@ theorem gcd_eq_one_of_mem_intPoints [Fintype ι] [Field K] [CharZero K] {V : Sub
     (normalize_eq_one.2 (hprim y (mem_intPoints_of_smul_mem hg (hgy ▸ hz)) g hgy))
 
 /-- A basis of the integral points of a submodule `V` of `K^ι` is linearly independent over every
-field of characteristic zero. -/
+commutative domain of characteristic zero. -/
 theorem linearIndependent_intCast_basis_intPoints [Finite ι] [Ring K] {V : Submodule K (ι → K)}
-    {κ : Type*} (b : Basis κ ℤ V.intPoints) (S : Type*) [Field S] [CharZero S] :
+    {κ : Type*} (b : Basis κ ℤ V.intPoints) (S : Type*) [CommRing S] [IsDomain S] [CharZero S] :
     LinearIndependent S fun i j ↦ ((b i : ι → ℤ) j : S) := by
   have h : LinearIndependent ℤ fun i ↦ (b i : ι → ℤ) :=
     b.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
@@ -181,9 +181,7 @@ theorem exists_intPoints_basis [Finite ι] [Field K] [CharZero K] (V : Submodule
       fun s hs ↦ ?_, linearIndependent_intCast_basis_intPoints e K⟩
   have h := congrArg Subtype.val (e.sum_repr ⟨s, hs⟩)
   simp only [Submodule.coe_sum, Submodule.coe_smul] at h
-  have hP : Submodule.projectionOnto V.intPoints q hq s = ⟨s, hs⟩ :=
-    Submodule.projectionOnto_apply_left hq ⟨s, hs⟩
-  simpa [hP] using h
+  simpa [Submodule.projectionOnto_apply_of_mem_left hq hs] using h
 
 /-- The coordinatewise inclusion of `ℚ^ι` in the Euclidean space `ℝ^ι`. -/
 private def ratCastEuclidean (ι : Type*) : (ι → ℚ) →ₗ[ℚ] EuclideanSpace ℝ ι :=
