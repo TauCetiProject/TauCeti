@@ -12,6 +12,7 @@ import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.OpenMapping.Factorization
 
 /-!
 # The open mapping and closed graph theorems for F-spaces
@@ -44,9 +45,10 @@ generated neighbourhoods of zero is completely pseudometrizable and hence a Bair
 (`TauCeti.baireSpace_of_complete_isUniformAddGroup`), so for F-spaces that hypothesis is automatic.
 Mathlib's own theorems do not cover F-spaces: `ContinuousLinearMap.isOpenMap` is for Banach spaces,
 and `MonoidHom.isOpenMap_of_sigmaCompact` needs a σ-compact source, which an infinite-dimensional
-F-space is not. The closed graph theorem follows by applying the bounded inverse theorem to the
-first projection of the graph, which is itself an F-space. The bounded-inverse, range-equivalence,
-unit and closed-graph packaging follows Mathlib's Banach-space versions
+F-space is not. The closed graph theorem is the case of the identity in Grothendieck's theorem
+`LinearMap.continuous_of_isSeqClosed_graph_of_range_subset`, whose proof applies the open mapping
+theorem to the first projection of the graph, which is itself an F-space. The bounded-inverse,
+range-equivalence, unit and closed-graph packaging follows Mathlib's Banach-space versions
 `LinearEquiv.continuous_symm`, `LinearEquiv.toContinuousLinearEquivOfContinuous`,
 `ContinuousLinearEquiv.ofBijective`, `ContinuousLinearMap.equivRange`,
 `ContinuousLinearMap.isUnit_iff_bijective`, `LinearMap.continuous_of_isClosed_graph`,
@@ -284,20 +286,8 @@ with countably generated neighbourhoods of zero, with a `T₀` source, whose gra
 continuous, when the scalar ring has a sequence of units tending to zero.
 See Rudin, *Functional Analysis*, Theorem 2.15. -/
 theorem LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (f : E →ₗ[R] F)
-    (hg : IsClosed (f.graph : Set (E × F))) : Continuous f := by
-  -- The graph is a closed subspace of `E × F`, hence again complete and first countable, and
-  -- `x ↦ (x, f x)` is a linear equivalence `φ` from `E` onto it whose inverse is the continuous
-  -- first projection. The bounded inverse theorem makes `φ` continuous, and `f` is `φ` followed
-  -- by `Prod.snd`.
-  have : CompleteSpace f.graph := hg.completeSpace_coe
-  have : (𝓝 (0 : f.graph)).IsCountablyGenerated := by
-    rw [nhds_induced, ZeroMemClass.coe_zero, Prod.zero_eq_mk, nhds_prod_eq]
-    infer_instance
-  let φ : E ≃ₗ[R] f.graph :=
-    (LinearEquiv.ofLeftInverse (fun _ ↦ rfl : LeftInverse Prod.fst (LinearMap.id.prod f))).trans
-      (LinearEquiv.ofEq _ _ f.graph_eq_range_prod.symm)
-  exact (continuous_subtypeVal.comp
-    (φ.symm.continuous_symm_of_hasZeroSequenceOfUnits continuous_subtypeVal.fst)).snd
+    (hg : IsClosed (f.graph : Set (E × F))) : Continuous f :=
+  f.continuous_of_isSeqClosed_graph_of_range_subset hg.isSeqClosed (.id R F) (by simp)
 
 /-- **Sequential closed graph theorem for F-spaces.** A linear map between complete uniform
 additive groups with countably generated neighbourhoods of zero, with a `T₀` source, whose graph
