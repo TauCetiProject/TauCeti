@@ -6,23 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Specialization
-public import TauCeti.Topology.Spectral.WLocal.Basic
+public import TauCeti.Topology.LocalSpace
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 
 /-! # Locality of the adic spectrum of a Huber field
 
 For a Huber field with nontrivial topology and a valuation ring of integral elements,
 `isLocalSpace_spa_of_forall_mem_or_inv_mem` gives a common specialization of all points.
-Under the same hypotheses, `existsUnique_isClosed_singleton_spa_of_forall_mem_or_inv_mem`
-gives the unique closed point. The theorem
-`isClosed_singleton_spa_iff_specialization_eq_closedPoint` identifies this point by its
-specialization even for a valuation subring of a field with separately continuous addition.
-For a local subring of power-bounded elements in a ring with separately continuous addition
-and multiplication and nontrivial topology, `closedPoint_mem_reductionSpectrum` gives the
-required membership and `isLocalSpace_reductionSpectrum` gives locality.
-Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`,
-`connectedSpace_spa_of_forall_mem_or_inv_mem` gives connectedness and
-`openCoversSplit_spa_of_forall_mem_or_inv_mem` gives splitting.
+For a local subring of power-bounded elements in a commutative ring with separately
+continuous addition and multiplication and nontrivial topology,
+`isLocalSpace_reductionSpectrum` gives locality of the reduction spectrum.
 
 ## References
 
@@ -35,16 +28,6 @@ public section
 open Topology IsLocalRing
 
 namespace TauCeti.ValuationSpectrum
-
-/-- The closed point of a local subring of power-bounded elements lies in its reduction spectrum. -/
-theorem closedPoint_mem_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
-    [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
-    {Aplus : Subring A}
-    (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
-    closedPoint Aplus ∈ reductionSpectrum Aplus := by
-  refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
-  simp only [IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  exact Aplus.not_isUnit_of_isTopologicallyNilpotent h ha
 
 /-- A local subring of power-bounded elements gives a local reduction spectrum. -/
 theorem isLocalSpace_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
@@ -78,43 +61,5 @@ theorem isLocalSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
   refine (isLocalSpace_iff _).mpr ⟨z, fun y ↦ ?_⟩
   obtain ⟨w, hy, hw⟩ := hlift (hp (specialization y))
   exact (specialization_injective_of_forall_mem_or_inv_mem hK (hw.trans hz.symm)) ▸ hy
-
-/-- A point is closed exactly when its specialization is the closed point of the valuation ring. -/
-theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
-    {K : Type*} [Field K] [TopologicalSpace K] [SeparatelyContinuousAdd K]
-    {Kplus : Subring K} (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (x : spa Kplus) :
-    letI : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
-    IsClosed ({x} : Set (spa Kplus)) ↔ (specialization x).val = closedPoint Kplus := by
-  let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
-  have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
-  have hcl := (specializingMap_iff_closure_singleton (continuous_specialization Kplus)).mp
-    (specializingMap_specialization Kplus) x
-  rw [← closure_eq_iff_isClosed, ← hinj.image_injective.eq_iff, hcl, Set.image_singleton,
-    closure_eq_iff_isClosed]
-  rw [(isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
-    Set.image_singleton, PrimeSpectrum.isClosed_singleton_iff_isMaximal, IsLocalRing.isMaximal_iff,
-    PrimeSpectrum.ext_iff]
-  rfl
-
-/-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, the adic spectrum has
-a unique closed point. -/
-theorem existsUnique_isClosed_singleton_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
-    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) :
-    ∃! x : spa P.plus, IsClosed ({x} : Set (spa P.plus)) :=
-  (isLocalSpace_iff_existsUnique_isClosed_singleton _).mp
-    (isLocalSpace_spa_of_forall_mem_or_inv_mem P hK)
-
-/-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, the adic spectrum
-is connected. -/
-theorem connectedSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
-    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : ConnectedSpace (spa P.plus) := by
-  have := isLocalSpace_spa_of_forall_mem_or_inv_mem P hK
-  exact IsLocalSpace.connectedSpace
-
-/-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, every open cover splits. -/
-theorem openCoversSplit_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
-    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : OpenCoversSplit (spa P.plus) := by
-  have := isLocalSpace_spa_of_forall_mem_or_inv_mem P hK
-  exact IsLocalSpace.openCoversSplit
 
 end TauCeti.ValuationSpectrum

@@ -84,6 +84,9 @@ ring maps preserving power-bounded elements.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.closedPoint_mem_reductionSpectrum`: the closed point of a local
+  subring of power-bounded elements belongs to the reduction spectrum when addition and
+  multiplication are separately continuous and the topology is nontrivial.
 * `TauCeti.ValuationSpectrum.mem_specialization_asIdeal_iff`: `a ∈ sp(x)` exactly when
   `|a(x)| < 1`.
 * `TauCeti.ValuationSpectrum.specialization_preimage_basicOpen`: the preimage of `D(a)` is the
@@ -98,6 +101,9 @@ ring maps preserving power-bounded elements.
   and closed.
 * `TauCeti.ValuationSpectrum.specialization_injective_of_forall_mem_or_inv_mem`: over a field
   whose plus ring contains each element or its inverse, it is injective.
+* `TauCeti.ValuationSpectrum.isClosed_singleton_spa_iff_specialization_eq_closedPoint`: over a
+  field with separately continuous addition and a valuation subring, a point is closed exactly
+  when it specializes to the closed point of the subring under the specialization map.
 * `TauCeti.ValuationSpectrum.specialization_spaComap`: naturality in the pair `(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.mk_mem_canonicalSpecialization_asIdeal_iff`: `ā ∈ sp(x)` exactly
   when `|a(x)| < 1`.
@@ -146,6 +152,17 @@ theorem mem_reductionSpectrum_iff {Aplus : Subring A} {𝔭 : PrimeSpectrum Aplu
       ∀ a : Aplus, IsTopologicallyNilpotent (a : A) → a ∈ 𝔭.asIdeal := by
   rw [reductionSpectrum, PrimeSpectrum.mem_zeroLocus]
   exact ⟨fun h a ha ↦ h ha, fun h a ha ↦ h a ha⟩
+
+open IsLocalRing in
+/-- The closed point of a local subring of power-bounded elements lies in its reduction spectrum. -/
+theorem closedPoint_mem_reductionSpectrum
+    [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
+    {Aplus : Subring A}
+    (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
+    closedPoint Aplus ∈ reductionSpectrum Aplus := by
+  refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
+  simp only [IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  exact Aplus.not_isUnit_of_isTopologicallyNilpotent h ha
 
 /-- The reduction spectrum is closed in `Spec A⁺`. -/
 theorem isClosed_reductionSpectrum (Aplus : Subring A) : IsClosed (reductionSpectrum Aplus) :=
@@ -323,6 +340,29 @@ theorem specialization_injective_of_forall_mem_or_inv_mem {Kplus : Subring K}
   rw [← ofValuation_valuationSubring_valuation x.val,
     ← ofValuation_valuationSubring_valuation y.val]
   exact congrArg (fun S : ValuationSubring K ↦ ofValuation S.valuation) hS
+
+open IsLocalRing in
+/-- A point is closed exactly when its specialization is the closed point of the valuation ring. -/
+theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
+    [SeparatelyContinuousAdd K]
+    {Kplus : Subring K} (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (x : spa Kplus) :
+    letI : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+    IsClosed ({x} : Set (spa Kplus)) ↔ (specialization x).val = closedPoint Kplus := by
+  let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+  have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
+  have hcl := (specializingMap_iff_closure_singleton (continuous_specialization Kplus)).mp
+    (specializingMap_specialization Kplus) x
+  rw [← closure_eq_iff_isClosed, ← hinj.image_injective.eq_iff, hcl, Set.image_singleton,
+    closure_eq_iff_isClosed]
+  rw [(isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
+    Set.image_singleton]
+  constructor
+  · intro hc
+    exact (Set.mem_singleton_iff.mp
+      ((specializes_closedPoint (specialization x).val).mem_closed hc (Set.mem_singleton _))).symm
+  · intro h
+    rw [h]
+    exact isClosed_singleton_closedPoint Kplus
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
 

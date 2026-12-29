@@ -76,6 +76,8 @@ compact set.
   points at which the flow is defined form an open set, and
   `TauCeti.isOpen_setOf_mem_flowDomain_and_flowOf_mem` the times and points whose trajectory is
   defined and in a given open set.
+* `ContMDiff.eventually_mem_nhds_flowOf`: a neighbourhood of a point is a neighbourhood of its
+  images under the flow for all small times.
 * `TauCeti.exists_nullhomotopic_flowOf_comp`: flowing a nullhomotopic map, for times at which the
   flow stays in a set `W`, gives a map nullhomotopic in `W`.
 * `TauCeti.mfderiv_flowOf_zero_apply`: the derivative of the flow at time zero.
@@ -659,6 +661,15 @@ theorem isOpen_setOf_mem_flowDomain_and_flowOf_mem
     {U : Set M} (hU : IsOpen U) :
     IsOpen {q : ℝ × M | q ∈ flowDomain v ∧ flowOf v q.1 q.2 ∈ U} :=
   (contMDiffOn_flowOf le_rfl hv).continuousOn.isOpen_inter_preimage (isOpen_flowDomain hv) hU
+
+/-- A neighbourhood of `p` is a neighbourhood of the points `Φ_t(p)` for all small times `t`. -/
+theorem _root_.ContMDiff.eventually_mem_nhds_flowOf
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {p : M} {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∀ᶠ t in 𝓝 0, N ∈ 𝓝 (flowOf v t p) := by
+  have h : ContinuousAt (fun t ↦ flowOf v t p) 0 :=
+    (contMDiffAt_flowOf_comp (n := 1) le_rfl hv contMDiffAt_id contMDiffAt_const
+      (mem_flowDomain_zero (hv p))).continuousAt
+  exact h.eventually (eventually_mem_nhds_iff.2 (by simpa only [flowOf_zero] using hN))
 
 /-- **Flowing a nullhomotopic map.** On a complete normed model space, let `g : X → W` be
 nullhomotopic in `W`, and let the maximal flow of a `C¹` field `v` be defined at time `t` and stay

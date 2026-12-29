@@ -41,6 +41,7 @@ The weighted variant bounds `‖c • g a - g b‖` for a real scalar `|c| ≤ H
   property for a continuous map on a compact space.
 * `TauCeti.modulusOfContinuity_natCast_mul_le`, `TauCeti.modulusOfContinuity_mul_le`: the bounds
   `ω(f, m δ) ≤ m ω(f, δ)` and `ω(f, l δ) ≤ (1 + l) ω(f, δ)` on a compact convex domain.
+* `TauCeti.tendsto_modulusOfContinuity`: `ω(f, δ) → 0` as `δ → 0` on a compact space.
 * `TauCeti.norm_sub_le_add_mul_min_dist_div`: the oscillation bound from a uniform-continuity
   pair `δ`, `η`.
 * `TauCeti.norm_smul_sub_le_add_mul_min_dist_div`: its weighted variant.
@@ -51,6 +52,8 @@ The weighted variant bounds `‖c • g a - g b‖` for a real scalar `|c| ≤ H
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -151,6 +154,18 @@ theorem modulusOfContinuity_mono [CompactSpace X] (f : C(X, Y)) :
     Monotone (modulusOfContinuity f) := fun _ _ h ↦
   modulusOfContinuity_le (modulusOfContinuity_nonneg _ _) fun _ _ hxy ↦
     dist_le_modulusOfContinuity f (hxy.trans h)
+
+/-- A continuous map on a compact space is uniformly continuous: `ω(f, δ) → 0` as `δ → 0`. -/
+theorem tendsto_modulusOfContinuity [CompactSpace X] (f : C(X, Y)) :
+    Tendsto (modulusOfContinuity f) (𝓝 0) (𝓝 0) := by
+  refine Metric.tendsto_nhds_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨η, hη, h⟩ := Metric.uniformContinuous_iff.1
+    (CompactSpace.uniformContinuous_of_continuous f.continuous) (ε / 2) (half_pos hε)
+  refine ⟨η, hη, fun δ hδ ↦ ?_⟩
+  rw [Real.dist_eq, sub_zero] at hδ ⊢
+  rw [abs_of_nonneg (modulusOfContinuity_nonneg _ _)]
+  exact (modulusOfContinuity_le (half_pos hε).le fun x y hxy ↦
+    (h (hxy.trans_lt ((le_abs_self δ).trans_lt hδ))).le).trans_lt (half_lt_self hε)
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E}
 
