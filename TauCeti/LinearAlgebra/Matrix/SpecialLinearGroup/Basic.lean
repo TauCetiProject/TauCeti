@@ -1046,6 +1046,22 @@ theorem coe_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [Com
     (kerMap f h g : SpecialLinearGroup ι B) = map f (g : SpecialLinearGroup ι A) :=
   (rfl)
 
+/-- The identity ring homomorphism induces the identity of a principal congruence subgroup. -/
+@[simp]
+theorem kerMap_id {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A} :
+    kerMap (RingHom.id A) (Ideal.comap_id I).ge =
+      MonoidHom.id (map (n := ι) (Ideal.Quotient.mk I)).ker :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by simp
+
+/-- The homomorphisms between principal congruence subgroups compose according to the ring
+homomorphisms. -/
+@[simp]
+theorem kerMap_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B C : Type*} [CommRing A]
+    [CommRing B] [CommRing C] {I : Ideal A} {J : Ideal B} {K : Ideal C} (g : B →+* C) (f : A →+* B)
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) (x : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    kerMap g hg (kerMap f hf x) = kerMap (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
+  Subtype.ext <| by simp [← map_comp_map]
+
 section Congruence
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]

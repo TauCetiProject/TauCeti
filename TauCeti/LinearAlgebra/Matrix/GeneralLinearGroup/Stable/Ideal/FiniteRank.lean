@@ -34,19 +34,20 @@ group.
 
 ## Main definitions
 
-* `TauCeti.unstableSpecialK1`: the group `SLₙ(A, I) ⧸ Eₙ(A, I)`.
-* `TauCeti.unstableSpecialK1.mk`: the class of a matrix of `SLₙ(A, I)`.
-* `TauCeti.unstableSpecialK1.lift`: the universal property.
-* `TauCeti.unstableSpecialK1.map`: functoriality in the pair `(A, I)`.
-* `TauCeti.unstableSpecialK1.stabilize`: the stabilization maps.
-* `TauCeti.unstableSpecialK1.toStable`: the homomorphism to the stable group `SK₁(A, I)`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1`: the group `SLₙ(A, I) ⧸ Eₙ(A, I)`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.mk`: the class of a matrix of `SLₙ(A, I)`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.lift`: the universal property.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.map`: functoriality in the pair `(A, I)`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.stabilize`: the stabilization maps.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.toStable`: the homomorphism to the stable group
+  `SK₁(A, I)`.
 
 ## Main results
 
-* `TauCeti.unstableSpecialK1.mk_eq_one_iff`: the class of a matrix is trivial exactly when the
-  matrix lies in `Eₙ(A, I)`.
-* `TauCeti.unstableSpecialK1.toStable_surjective`: the homomorphism to `SK₁(A, I)` is surjective
-  when `A` has Bass stable range at most `n`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.mk_eq_one_iff`: the class of a matrix is trivial exactly
+  when the matrix lies in `Eₙ(A, I)`.
+* `TauCeti.unstableSpecialIdealAlgebraicK1.toStable_surjective`: the homomorphism to `SK₁(A, I)` is
+  surjective when `A` has Bass stable range at most `n`.
 
 ## References
 
@@ -69,12 +70,12 @@ variable {A B D : Type*} [CommRing A] [CommRing B] [CommRing D]
 /-- **The relative group `SK₁` in rank `n`**, `SK₁,ₙ(A, I) = SLₙ(A, I) ⧸ Eₙ(A, I)`: the principal
 congruence subgroup of level `I` in `SLₙ(A)` modulo the relative elementary subgroup. It is a group
 for `n ≥ 3`. -/
-abbrev unstableSpecialK1 (n : ℕ) (I : Ideal A) : Type _ :=
+abbrev unstableSpecialIdealAlgebraicK1 (n : ℕ) (I : Ideal A) : Type _ :=
   (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ⧸
     ((relativeElementarySubgroupGL (Fin n) I.toTwoSided).comap
       SpecialLinearGroup.toGL).subgroupOf (SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker
 
-namespace unstableSpecialK1
+namespace unstableSpecialIdealAlgebraicK1
 
 variable {l m n : ℕ} [Fact (3 ≤ l)] [Fact (3 ≤ m)] [Fact (3 ≤ n)] {I : Ideal A} {J : Ideal B}
   {K : Ideal D}
@@ -84,13 +85,13 @@ variable {l m n : ℕ} [Fact (3 ≤ l)] [Fact (3 ≤ m)] [Fact (3 ≤ n)] {I : I
 variable (n I) in
 /-- The class in `SK₁,ₙ(A, I)` of a matrix of `SLₙ(A, I)`. -/
 def mk : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →*
-    unstableSpecialK1 n I :=
+    unstableSpecialIdealAlgebraicK1 n I :=
   QuotientGroup.mk' _
 
 /-- The coercion of `SLₙ(A, I)` into the quotient `SK₁,ₙ(A, I)` is the class map `mk`. -/
 @[simp]
 theorem coe_eq_mk (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    (g : unstableSpecialK1 n I) = mk n I g :=
+    (g : unstableSpecialIdealAlgebraicK1 n I) = mk n I g :=
   (rfl)
 
 /-- Every element of `SK₁,ₙ(A, I)` is the class of a matrix of `SLₙ(A, I)`. -/
@@ -133,14 +134,14 @@ theorem mk_transvectionKer {i j : Fin n} (hij : i ≠ j) {t : A} (ht : t ∈ I) 
   exact transvectionUnit_mem_relativeElementarySubgroupGL hij (Ideal.mem_toTwoSided.2 ht)
 
 /-- At the zero ideal the group `SK₁,ₙ(A, 0)` is trivial. -/
-instance subsingleton_bot : Subsingleton (unstableSpecialK1 n (⊥ : Ideal A)) :=
+instance subsingleton_bot : Subsingleton (unstableSpecialIdealAlgebraicK1 n (⊥ : Ideal A)) :=
   have : Subsingleton (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk (⊥ : Ideal A))).ker :=
     SpecialLinearGroup.ker_map_quotientMk_bot (n := Fin n) (R := A) ▸ inferInstance
   mk_surjective.subsingleton
 
 /-- Homomorphisms on `SK₁,ₙ(A, I)` are equal when they agree on the classes of matrices. -/
 @[ext]
-theorem hom_ext {C : Type*} [Monoid C] {φ ψ : unstableSpecialK1 n I →* C}
+theorem hom_ext {C : Type*} [Monoid C] {φ ψ : unstableSpecialIdealAlgebraicK1 n I →* C}
     (h : φ.comp (mk n I) = ψ.comp (mk n I)) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ h
 
@@ -156,7 +157,7 @@ variable {C : Type*} [Group C]
 
 /-- **The universal property of `SK₁,ₙ(A, I)`**: a homomorphism on `SLₙ(A, I)` that is invariant
 under conjugation by elementary matrices induces a homomorphism on `SK₁,ₙ(A, I)`. -/
-def lift : unstableSpecialK1 n I →* C :=
+def lift : unstableSpecialIdealAlgebraicK1 n I →* C :=
   QuotientGroup.lift _ κ <| by
     rw [← commutator_comap_toGL_elementarySubgroup_ker_map_quotientMk
       (by simpa using Fact.out (p := 3 ≤ n)), Subgroup.subgroupOf,
@@ -176,7 +177,8 @@ end Lift
 /-- The homomorphism `SK₁,ₙ(A, I) →* SK₁,ₙ(B, J)` induced by a ring homomorphism `f : A →+* B`
 carrying `I` into `J`. For `f = RingHom.id A` and `I ≤ J` it is the transition map between two
 levels. -/
-def map (f : A →+* B) (h : I ≤ J.comap f) : unstableSpecialK1 n I →* unstableSpecialK1 n J :=
+def map (f : A →+* B) (h : I ≤ J.comap f) :
+    unstableSpecialIdealAlgebraicK1 n I →* unstableSpecialIdealAlgebraicK1 n J :=
   QuotientGroup.map _ _ (SpecialLinearGroup.kerMap f h) fun g hg ↦ by
     simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, SpecialLinearGroup.coe_kerMap,
       SpecialLinearGroup.toGL_map] at hg ⊢
@@ -192,25 +194,25 @@ theorem map_mk (f : A →+* B) (h : I ≤ J.comap f)
 
 /-- The identity ring homomorphism induces the identity of `SK₁,ₙ(A, I)`. -/
 @[simp]
-theorem map_id : map (RingHom.id A) (Ideal.comap_id I).ge = MonoidHom.id (unstableSpecialK1 n I) :=
+theorem map_id :
+    map (RingHom.id A) (Ideal.comap_id I).ge = MonoidHom.id (unstableSpecialIdealAlgebraicK1 n I) :=
   hom_ext <| MonoidHom.ext fun g ↦ by
-    simp only [MonoidHom.comp_apply, map_mk, MonoidHom.id_apply]
-    exact congrArg _ (Subtype.ext (by ext; simp))
+    simp only [MonoidHom.comp_apply, map_mk, SpecialLinearGroup.kerMap_id, MonoidHom.id_apply]
 
 /-- The induced homomorphisms compose according to the ring homomorphisms. -/
 @[simp]
 theorem map_map (g : B →+* D) (f : A →+* B) (hg : J ≤ K.comap g) (hf : I ≤ J.comap f)
-    (x : unstableSpecialK1 n I) :
+    (x : unstableSpecialIdealAlgebraicK1 n I) :
     map g hg (map f hf x) = map (g.comp f) (hf.trans (Ideal.comap_mono hg)) x := by
   obtain ⟨x, rfl⟩ := mk_surjective x
-  simp only [map_mk]
-  exact congrArg _ (Subtype.ext (by ext; simp))
+  simp only [map_mk, SpecialLinearGroup.kerMap_kerMap]
 
 /-! ### Stabilization -/
 
 /-- **Stabilization** `SK₁,ₘ(A, I) →* SK₁,ₙ(A, I)` for `m ≤ n`: extension of matrices by the
 identity. -/
-def stabilize (hmn : m ≤ n) : unstableSpecialK1 m I →* unstableSpecialK1 n I :=
+def stabilize (hmn : m ≤ n) :
+    unstableSpecialIdealAlgebraicK1 m I →* unstableSpecialIdealAlgebraicK1 n I :=
   QuotientGroup.map _ _ ((Fin.castLEEmb hmn).extendSLKer (Ideal.Quotient.mk I)) fun g hg ↦ by
     simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Function.Embedding.coe_extendSLKer,
       Function.Embedding.toGL_extendSL] at hg ⊢
@@ -227,15 +229,15 @@ theorem stabilize_mk (hmn : m ≤ n)
 
 /-- Stabilization from a rank to itself is the identity. -/
 @[simp]
-theorem stabilize_refl : stabilize le_rfl = MonoidHom.id (unstableSpecialK1 n I) :=
+theorem stabilize_refl : stabilize le_rfl = MonoidHom.id (unstableSpecialIdealAlgebraicK1 n I) :=
   hom_ext <| MonoidHom.ext fun g ↦ by
-    simp only [MonoidHom.comp_apply, stabilize_mk, MonoidHom.id_apply]
     have he : Fin.castLEEmb (le_refl n) = .refl (Fin n) := by ext; simp
-    exact congrArg _ (Subtype.ext (by simp [he]))
+    simp only [MonoidHom.comp_apply, stabilize_mk, he, Function.Embedding.extendSLKer_refl,
+      MonoidHom.id_apply]
 
 /-- Successive stabilizations compose. -/
 @[simp]
-theorem stabilize_stabilize (hlm : l ≤ m) (hmn : m ≤ n) (x : unstableSpecialK1 l I) :
+theorem stabilize_stabilize (hlm : l ≤ m) (hmn : m ≤ n) (x : unstableSpecialIdealAlgebraicK1 l I) :
     stabilize hmn (stabilize hlm x) = stabilize (hlm.trans hmn) x := by
   obtain ⟨g, rfl⟩ := mk_surjective x
   have he : (Fin.castLEEmb hlm).trans (Fin.castLEEmb hmn) = Fin.castLEEmb (hlm.trans hmn) := by
@@ -243,18 +245,18 @@ theorem stabilize_stabilize (hlm : l ≤ m) (hmn : m ≤ n) (x : unstableSpecial
   simp only [stabilize_mk, Function.Embedding.extendSLKer_extendSLKer, he]
 
 /-- Stabilization is natural in the pair `(A, I)`. -/
+@[simp]
 theorem map_stabilize (hmn : m ≤ n) (f : A →+* B) (h : I ≤ J.comap f)
-    (x : unstableSpecialK1 m I) :
+    (x : unstableSpecialIdealAlgebraicK1 m I) :
     map f h (stabilize hmn x) = stabilize hmn (map f h x) := by
   obtain ⟨g, rfl⟩ := mk_surjective x
-  simp only [stabilize_mk, map_mk]
-  exact congrArg _ (Subtype.ext (by simp [Function.Embedding.map_extendSL]))
+  simp only [stabilize_mk, map_mk, Function.Embedding.kerMap_extendSLKer]
 
 /-! ### The stable group -/
 
 variable (n I) in
 /-- The homomorphism `SK₁,ₙ(A, I) →* SK₁(A, I)` to the stable relative group. -/
-def toStable : unstableSpecialK1 n I →* specialIdealAlgebraicK1 I.toTwoSided :=
+def toStable : unstableSpecialIdealAlgebraicK1 n I →* specialIdealAlgebraicK1 I.toTwoSided :=
   QuotientGroup.lift _ (specialIdealAlgebraicK1.mkSL n I) fun _ hg ↦
     specialIdealAlgebraicK1.mkSL_eq_one_iff.2 <|
       StableGeneralLinearGroup.of_mem_relativeElementarySubgroup (Subgroup.mem_subgroupOf.1 hg)
@@ -267,14 +269,14 @@ theorem toStable_mk (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk
 
 /-- The homomorphisms to `SK₁(A, I)` are compatible with stabilization. -/
 @[simp]
-theorem toStable_stabilize (hmn : m ≤ n) (x : unstableSpecialK1 m I) :
+theorem toStable_stabilize (hmn : m ≤ n) (x : unstableSpecialIdealAlgebraicK1 m I) :
     toStable n I (stabilize hmn x) = toStable m I x := by
   obtain ⟨g, rfl⟩ := mk_surjective x
   simp only [stabilize_mk, toStable_mk, specialIdealAlgebraicK1.mkSL_extendSLKer_castLEEmb]
 
 /-- The homomorphism to `SK₁(A, I)` is natural in the pair `(A, I)`. -/
 @[simp]
-theorem toStable_map (f : A →+* B) (h : I ≤ J.comap f) (x : unstableSpecialK1 n I) :
+theorem toStable_map (f : A →+* B) (h : I ≤ J.comap f) (x : unstableSpecialIdealAlgebraicK1 n I) :
     toStable n J (map f h x) = specialIdealAlgebraicK1.map f
       (Ideal.toTwoSided_le_comap_toTwoSided_iff.2 h) (toStable n I x) := by
   obtain ⟨g, rfl⟩ := mk_surjective x
@@ -289,6 +291,6 @@ theorem toStable_surjective {s : ℕ} (hA : HasStableRangeLE A s) (hs : s ≤ n)
   have ⟨g, hg⟩ := specialIdealAlgebraicK1.mkSL_surjective hA hs x
   ⟨mk n I g, by rw [toStable_mk, hg]⟩
 
-end unstableSpecialK1
+end unstableSpecialIdealAlgebraicK1
 
 end TauCeti
