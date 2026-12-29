@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Sites.MorphismProperty
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.RingTheory.Smooth.Basic
+public import Mathlib.RingTheory.RingHom.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 import TauCeti.CategoryTheory.Comma.Over.Pullback
