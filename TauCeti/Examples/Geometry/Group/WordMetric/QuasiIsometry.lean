@@ -72,25 +72,13 @@ example (L C : ℝ) :
 
 /-! ### The family of all elements -/
 
-/-- For the family of all elements of a group, all word lengths are at most one. -/
-theorem wordLength_ofSet_univ_le_one {G : Type*} [Group G] (g : G) :
-    (Generators.ofSet (Subgroup.closure_univ (G := G))).wordLength g ≤ 1 := by
-  simpa only [Generators.ofSet_val] using
-    (Generators.ofSet Subgroup.closure_univ).wordLength_val_le_one ⟨g, Set.mem_univ g⟩
-
-/-- For an infinite group, the word metric of the family of all elements is not quasi-isometric to
-that of a finite generating family. -/
-theorem _root_.Group.Generators.not_quasiIsometric_ofSet_univ {G ι : Type*} [Group G] [Infinite G]
-    [Finite ι] (P : Generators G ι) :
-    ¬ Metric.QuasiIsometric (Generators.ofSet (Subgroup.closure_univ (G := G))).WithWordMetric
-      P.WithWordMetric := by
-  intro h
-  have : BoundedSpace (Generators.ofSet (Subgroup.closure_univ (G := G))).WithWordMetric :=
-    boundedSpace_iff.2 ⟨1, fun x y ↦ by
-      rw [Generators.dist_eq_wordLength]
-      exact_mod_cast wordLength_ofSet_univ_le_one _⟩
-  exact not_finite_iff_infinite.2 ‹_›
-    (P.boundedSpace_withWordMetric_iff.1 (h.boundedSpace_iff.1 this))
+/-- The word metric of the family of all integers is not quasi-isometric to that of a single
+generator. -/
+example (P : AddGroup.Generators ℤ Unit) :
+    ¬ Metric.QuasiIsometric
+      (AddGroup.Generators.ofSet (AddSubgroup.closure_univ (G := ℤ))).WithWordMetric
+      P.WithWordMetric :=
+  P.not_quasiIsometric_ofSet_univ
 
 /-! ### Finite groups and the trivial group -/
 

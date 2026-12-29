@@ -29,6 +29,8 @@ Finiteness of the kernel alone is not enough. If conjugation by an element `t` r
 
 * `Group.Generators.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric`: change of
   finite generating families is a quasi-isometry, with explicit constants.
+* `Group.Generators.not_quasiIsometric_ofSet_univ`: for an infinite group, the family of all
+  elements gives a word metric not quasi-isometric to that of a finite family.
 * `Group.Generators.wordLength_le_mul_wordLength_map_add_one`: if the image of a homomorphism is
   quasiconvex and only short elements have short images, then the length of an element is bounded by
   an affine function of the length of its image.
@@ -75,6 +77,21 @@ quasi-isometric. -/]
 theorem quasiIsometric_withWordMetric [Finite ι] [Finite κ] (Q : Generators G κ) :
     Metric.QuasiIsometric P.WithWordMetric Q.WithWordMetric :=
   (P.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric Q).quasiIsometric
+
+/-- For an infinite group, the word metric of the family of all elements is not quasi-isometric to
+that of a finite generating family. -/
+@[to_additive /-- For an infinite additive group, the word metric of the family of all elements is
+not quasi-isometric to that of a finite generating family. -/]
+theorem not_quasiIsometric_ofSet_univ [Infinite G] [Finite ι] :
+    ¬ Metric.QuasiIsometric (ofSet (Subgroup.closure_univ (G := G))).WithWordMetric
+      P.WithWordMetric := by
+  intro h
+  have : BoundedSpace (ofSet (Subgroup.closure_univ (G := G))).WithWordMetric :=
+    boundedSpace_iff.2 ⟨1, fun x y ↦ by
+      rw [dist_eq_wordLength]
+      exact_mod_cast wordLength_ofSet_univ_le_one _⟩
+  exact not_finite_iff_infinite.2 ‹_›
+    (P.boundedSpace_withWordMetric_iff.1 (h.boundedSpace_iff.1 this))
 
 /-- **Lower bound for the lengths of images.** Suppose that the image of `f` is `K`-quasiconvex, and
 that the elements whose images have length at most `2 * K + 1` have length at most `M`. Then
