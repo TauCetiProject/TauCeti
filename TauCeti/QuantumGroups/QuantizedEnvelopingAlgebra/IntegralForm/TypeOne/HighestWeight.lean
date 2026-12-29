@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import Mathlib.Algebra.Order.Group.Cone
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Spanning
 import TauCeti.RingTheory.Jacobson.Module.Largest
 import TauCeti.RingTheory.SimpleModule.Prod
@@ -198,19 +199,16 @@ theorem IsHighestWeightVector.exists_forall_dividedE_smul_eq_zero
       rw [smul_add, hB r (le_of_max_le_left hr), hC r (le_of_max_le_right hr), add_zero]⟩
   | mem μ x hx =>
     -- Only finitely many of the weights `μ + rαᵢ` are in `λ - Q⁺`.
-    have hcl {y : X} (hy : y ∈ AddSubmonoid.closure (Set.range D.root)) :
-        ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = y := by
-      rwa [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid,
-        ← Finsupp.range_linearCombination] at hy
     have hinj : Function.Injective fun r : ℕ => μ + r • D.root i := fun r s hrs =>
       (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (add_left_cancel hrs)
     obtain ⟨B, hB⟩ := ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam μ).preimage
       hinj.injOn).bddAbove
     refine ⟨B + 1, fun r hr => by_contra fun hne => ?_⟩
     have hmem := h.dividedE_smul_mem hx i r
-    obtain ⟨γ, hγ⟩ := hcl (hm.sub_mem_closure h hgen ((Submodule.ne_bot_iff _).mpr ⟨_, hmem, hne⟩))
-    obtain ⟨δ, hδ⟩ := hcl (D.nsmul_root_mem_closure i r)
-    exact absurd (hB (show r ∈ _ from ⟨⟨γ, by simp [hγ]⟩, δ, by simp [hδ]⟩)) (by omega)
+    obtain ⟨γ, hγ⟩ := D.mem_closure_range_root_iff.mp
+      (hm.sub_mem_closure h hgen ((Submodule.ne_bot_iff _).mpr ⟨_, hmem, hne⟩))
+    rw [D.degreeWeight_def] at hγ
+    exact absurd (hB (show r ∈ _ from ⟨⟨γ, by simp [hγ]⟩, Finsupp.single i r, by simp⟩)) (by omega)
 
 variable {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
   [IsScalarTower k (IntegralFormBaseChange D k) M'] {G' : InternalGrading k M' X} {m' : M'}

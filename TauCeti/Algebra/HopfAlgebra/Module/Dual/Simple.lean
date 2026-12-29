@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.LeftDual
+import TauCeti.Algebra.Module.Submodule.Dual
 
 /-!
 # The dual of a simple module over a Hopf algebra
@@ -128,33 +129,6 @@ theorem isSimpleModule_dual [IsSimpleModule H M]
   refine { eq_bot_or_eq_top := fun N => ?_ }
   rw [← dualCoannihilator_eq_top_iff (hS := hS), ← dualCoannihilator_eq_bot_iff (hS := hS)]
   exact (eq_bot_or_eq_top _).symm
-
-omit [FiniteDimensional k M] in
-/-- The common part of the proofs for the two contragredients: `M` is simple if its linear dual is
-identified with a simple `H`-module on which every element of `H` acts by the transpose of the
-action of some element of `H` on `M`. -/
-private theorem isSimpleModule_of_linearEquiv_dual {E : Type*} [AddCommGroup E] [Module k E]
-    [Module H E] [IsSimpleModule H E] (e : E ≃ₗ[k] Module.Dual k M)
-    (he : ∀ h : H, ∃ h' : H, ∀ (φ : E) (m : M), e (h • φ) m = e φ (h' • m)) :
-    IsSimpleModule H M := by
-  have := IsSimpleModule.nontrivial H E
-  have := (Module.nontrivial_dual_iff k).mp e.symm.toEquiv.nontrivial
-  refine { eq_bot_or_eq_top := fun P => ?_ }
-  let N : Submodule H E :=
-    { ((P.restrictScalars k).dualAnnihilator.comap e.toLinearMap).toAddSubmonoid with
-      smul_mem' := fun h φ hφ => by
-        obtain ⟨h', hh'⟩ := he h
-        exact (Submodule.mem_dualAnnihilator _).mpr fun p hp =>
-          (hh' φ p).trans ((Submodule.mem_dualAnnihilator _).mp hφ _ (P.smul_mem h' hp)) }
-  have hN (f : Module.Dual k M) :
-      e.symm f ∈ N ↔ f ∈ (P.restrictScalars k).dualAnnihilator := by
-    change e (e.symm f) ∈ (P.restrictScalars k).dualAnnihilator ↔ _
-    rw [e.apply_symm_apply]
-  rcases eq_bot_or_eq_top N with h | h
-  · rw [← Submodule.restrictScalars_eq_top_iff k, ← Submodule.dualAnnihilator_eq_bot_iff]
-    exact .inr ((Submodule.eq_bot_iff _).mpr fun f hf => by simpa [h] using (hN f).mpr hf)
-  · rw [← Submodule.restrictScalars_eq_bot_iff k, ← Submodule.dualAnnihilator_eq_top_iff]
-    exact .inl (Submodule.eq_top_iff'.mpr fun f => (hN f).mp (h ▸ Submodule.mem_top))
 
 omit [FiniteDimensional k M] in
 variable (k H M) in

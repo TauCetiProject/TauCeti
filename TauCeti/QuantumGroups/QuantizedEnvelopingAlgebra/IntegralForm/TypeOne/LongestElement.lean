@@ -12,7 +12,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Type
 import TauCeti.Algebra.HopfAlgebra.Module.Dual.Simple
 import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.TwoRho
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Classification
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Invariance
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Pivotal
 
