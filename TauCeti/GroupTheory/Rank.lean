@@ -203,20 +203,15 @@ theorem rank_pi_zmod {ι : Type*} [Finite ι] (n : ι → ℕ) {m : ℕ}
   rw [Nat.card_eq_fintype_card]
   apply le_antisymm
   · -- `ℤ^ι` maps onto the product
-    let f : (ι → ℤ) →+ ∀ i, ZMod (n i) :=
-      AddMonoidHom.pi fun i ↦ (Int.castAddHom (ZMod (n i))).comp (Pi.evalAddMonoidHom _ i)
-    refine (AddGroup.rank_le_of_surjective f
+    refine (AddGroup.rank_le_of_surjective (AddMonoidHom.piMap fun i ↦ Int.castAddHom (ZMod (n i)))
       (Function.Surjective.piMap fun i ↦ ZMod.intCast_surjective)).trans_eq ?_
     rw [rank_eq_finrank, Module.finrank_fintype_fun_eq_card]
   · -- reduction modulo `m` maps the product onto `(ZMod m)^ι`
-    let f : (∀ i, ZMod (n i)) →+ (ι → ZMod m) :=
-      AddMonoidHom.pi fun i ↦ (ZMod.castHom (hn i) (ZMod m)).toAddMonoidHom.comp
-        (Pi.evalAddMonoidHom (fun i ↦ ZMod (n i)) i)
-    have hf : Function.Surjective f :=
-      Function.Surjective.piMap fun i ↦ ZMod.castHom_surjective (hn i)
     calc Fintype.card ι = AddGroup.rank (ι → ZMod m) := by
           rw [rank_eq_finrank_zmod (n := m) (ι → ZMod m), Module.finrank_fintype_fun_eq_card]
-      _ ≤ AddGroup.rank (∀ i, ZMod (n i)) := AddGroup.rank_le_of_surjective f hf
+      _ ≤ AddGroup.rank (∀ i, ZMod (n i)) := AddGroup.rank_le_of_surjective
+          (AddMonoidHom.piMap fun i ↦ (ZMod.castHom (hn i) (ZMod m)).toAddMonoidHom)
+          (Function.Surjective.piMap fun i ↦ ZMod.castHom_surjective (hn i))
 
 end AddGroup
 
@@ -233,14 +228,7 @@ theorem eq_top_of_map_mkQ_eq_top {p : ℕ} {G : Type*} [AddCommGroup G] [AddGrou
     obtain ⟨h, hh, hgh⟩ := hmap.ge (AddSubgroup.mem_top (ModN.mkQ p g))
     obtain ⟨g', hg'⟩ := ModN.mkQ_eq_zero_iff (x := g - h).mp (by rw [map_sub, hgh, sub_self])
     exact ⟨h, hh, g', by rw [hg', add_sub_cancel]⟩
-  obtain ⟨S, hS⟩ := AddGroup.exists_of_isAddFG G
-  choose k hk using fun s : G ↦ hG s
-  have hkill (g : G) : p ^ S.sup k • g = 0 := by
-    have hle : AddSubgroup.closure (S : Set G) ≤ (nsmulAddMonoidHom (p ^ S.sup k)).ker :=
-      (AddSubgroup.closure_le _).mpr fun s hs ↦ by
-        obtain ⟨m, hm⟩ := pow_dvd_pow p (Finset.le_sup (f := k) hs)
-        simp [hm, mul_nsmul, hk s]
-    exact hle (hS ▸ AddSubgroup.mem_top g)
+  obtain ⟨_, hkill⟩ := hG.exists_forall_pow_nsmul_eq_zero
   exact AddSubgroup.toAddSubmonoid_injective <|
     (H.toAddSubmonoid.eq_top_of_forall_exists_add_nsmul hstep hkill).trans
       AddSubgroup.top_toAddSubmonoid.symm
@@ -272,8 +260,6 @@ theorem rank_prod {p : ℕ} (hp : p.Prime) {G H : Type*} [AddCommGroup G] [AddCo
     [AddGroup.FG G] [AddGroup.FG H] (hG : IsAddPGroup p G) (hH : IsAddPGroup p H) :
     AddGroup.rank (G × H) = AddGroup.rank G + AddGroup.rank H := by
   have : Fact p.Prime := ⟨hp⟩
-  have : Module.Finite (ZMod p) (ModN G p) := Module.Finite.of_restrictScalars_finite ℤ _ _
-  have : Module.Finite (ZMod p) (ModN H p) := Module.Finite.of_restrictScalars_finite ℤ _ _
   rw [(IsAddPGroup.prod hG hH).rank_eq_finrank_modN hp, hG.rank_eq_finrank_modN hp,
     hH.rank_eq_finrank_modN hp, (ModN.prodLinearEquiv G H p).finrank_eq, Module.finrank_prod]
 
@@ -283,8 +269,6 @@ theorem rank_pi {p : ℕ} (hp : p.Prime) {ι : Type*} [Fintype ι] {G : ι → T
     [∀ i, AddCommGroup (G i)] [∀ i, AddGroup.FG (G i)] (hG : ∀ i, IsAddPGroup p (G i)) :
     AddGroup.rank (∀ i, G i) = ∑ i, AddGroup.rank (G i) := by
   have : Fact p.Prime := ⟨hp⟩
-  have : ∀ i, Module.Finite (ZMod p) (ModN (G i) p) :=
-    fun _ ↦ Module.Finite.of_restrictScalars_finite ℤ _ _
   rw [(IsAddPGroup.pi hG).rank_eq_finrank_modN hp, (ModN.piLinearEquiv G p).finrank_eq,
     Module.finrank_pi_fintype]
   exact Finset.sum_congr rfl fun i _ ↦ ((hG i).rank_eq_finrank_modN hp).symm
