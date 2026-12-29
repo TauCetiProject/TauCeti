@@ -331,22 +331,28 @@ theorem exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds (ω : Sym
       hD
   have hJ0 (z : ℝ × ℝ) (y : V) (hy : y ∉ D) : Jc z y = Jc z 0 := by
     simp only [Jc, image_eq_zero_of_notMem_tsupport (hoff hy), zero_smul, smul_zero]
-  have hJb (z : ℝ × ℝ) := norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet
-    (f := Jc z) (hJc.comp (contDiff_const.prodMk contDiff_id)) hD.isClosed
-    (hD₂.mono fun y hy ↦ (hy z).1.symm) (hJ0 z) (hC₁ z) (hC₂ z)
-  have hGb (z : ℝ × ℝ) := norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet
-    (f := ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z)
-    (g := ω.floerConformalZerothOrder cylindricalWeight J₂ Ks₂ Kt₂ z)
-    (hG.comp (contDiff_const.prodMk contDiff_id)) hD.isClosed
-    (hD₂.eventually_nhdsSet.mono fun y hy ↦ by
+  have hJD (z : ℝ × ℝ) : Jc z =ᶠ[𝓝ˢ D] J₂ z := hD₂.mono fun y hy ↦ (hy z).1.symm
+  have hGD (z : ℝ × ℝ) : ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z
+      =ᶠ[𝓝ˢ D] ω.floerConformalZerothOrder cylindricalWeight J₂ Ks₂ Kt₂ z :=
+    hD₂.eventually_nhdsSet.mono fun y hy ↦ by
       simp only [floerConformalZerothOrder_def, floerZerothOrder_def, (hy.self_of_nhds z).1,
         ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.1),
-        ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.2), Kv]) (c := 0)
-    (fun y hy ↦ ω.floerConformalZerothOrder_perturbation_mul_eq_zero Jc z (hoff hy)) (hC₃ z)
-    (hC₄ z)
+        ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.2), Kv]
+  have hG0 (z : ℝ × ℝ) (y : V) (hy : y ∉ D) :
+      ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z y = 0 :=
+    ω.floerConformalZerothOrder_perturbation_mul_eq_zero Jc z (hoff hy)
+  have hJz (z : ℝ × ℝ) : ContDiff ℝ 2 (Jc z) := hJc.comp (contDiff_const.prodMk contDiff_id)
+  have hGz (z : ℝ × ℝ) : ContDiff ℝ 2
+      (ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z) :=
+    hG.comp (contDiff_const.prodMk contDiff_id)
   refine ⟨fun z y ↦ J z (χ y • y), fun t y ↦ Je t (χ y • y), H', hJc, hH's, hH',
     fun ζ hζ ↦ by simp only [hJeq ζ hζ], (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦ ?_,
-    C, fun z y ↦ ?_, fun z ↦ (hJb z).1, fun z ↦ (hJb z).2, fun z ↦ (hGb z).1, fun z ↦ (hGb z).2⟩
+    C, fun z y ↦ ?_, fun z ↦ norm_fderiv_le_of_eventuallyEq_nhdsSet (f := Jc z) hD.isClosed (hJD z)
+      (hJ0 z) (hC₁ z), fun z ↦ lipschitzWith_fderiv_of_eventuallyEq_nhdsSet (hJz z) hD.isClosed
+      (hJD z) (hJ0 z) (hC₂ z), fun z ↦ norm_fderiv_le_of_eventuallyEq_nhdsSet
+      (f := ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z) hD.isClosed
+      (hGD z) (hG0 z) (hC₃ z), fun z ↦ lipschitzWith_fderiv_of_eventuallyEq_nhdsSet (hGz z)
+      hD.isClosed (hGD z) (hG0 z) (hC₄ z)⟩
   · simp [H', hy]
   · have h (y : V) (hy : y ∈ D) : ‖Jc z y‖ ≤ C := (hD₂.self_of_nhdsSet y hy z).1 ▸ hC z y
     by_cases hy : y ∈ D

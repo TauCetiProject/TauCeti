@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory
@@ -476,9 +477,8 @@ theorem exists_isConnectingTrajectory_of_lintegral_ne_top {V : Type*} [NormedAdd
 
 /-- **The ends of a connecting trajectory are orbits.** Let `H` be a `C¹` Hamiltonian and `J_t(x)` a
 continuous family of almost complex structures, both of period one in `t`, with `J` tamed by `ω` on
-the compact set `K`. Then the ends of a connecting trajectory in `K` are one-periodic orbits of `H`:
-along a sequence of loops converging to an orbit, by finiteness of the energy, they converge to the
-end. -/
+the compact set `K`. Then the ends of a connecting trajectory in `K` are one-periodic orbits of `H`.
+Neither the nondegeneracy of the orbits nor a Lipschitz bound is assumed. -/
 theorem IsConnectingTrajectory.hasDerivAt_ends {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
     {J : ℝ → V → AlmostComplexStructure V} {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
@@ -488,27 +488,27 @@ theorem IsConnectingTrajectory.hasDerivAt_ends {V : Type*} [NormedAddCommGroup V
     (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
     (∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t) ∧
       ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t := by
-  obtain ⟨c, hc, M, hcM⟩ :=
-    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuousOn hJper hJt
   have hE {S : Set ℝ} : ∫⁻ z in S ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤ :=
-    ne_top_of_le_ne_top h.lintegral_floerEnergyDensity_ne_top
-      (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl))
-  have hu1 : ContDiff ℝ 1 u := h.contDiff_nat 1
-  -- Along sequences tending to `±∞`, the loops converge to orbits, which are the ends.
-  obtain ⟨y₁, -, hy₁, φ₁, -, hφ₁, hlim₁⟩ := ω.exists_periodic_hasDerivAt_tendstoUniformly_of_floer
-    (a := 0) (J := fun z ↦ J z.2 (u z)) hH hHper hu1.contDiffOn (fun s _ ↦ h.periodic s) hK
-    (fun _ _ _ ↦ h.mem _) hc (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).2) (fun z _ ↦ h.isComplexLinearMap z) hE
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
+        ENNReal.ofReal (∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)).toReal := by
+    rw [ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top]
+    exact lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)
+  -- The part `s > 0` of the trajectory is a half-cylinder asymptotic to `x₁`.
+  have hc : ω.IsFloerHalfCylinder H J K _ 0 x₁ u :=
+    ⟨h.contDiff.contDiffOn, fun s _ ↦ h.periodic s, fun _ _ _ ↦ h.mem _,
+      fun z _ ↦ h.isComplexLinearMap z, hE, h.tendstoUniformly_atTop⟩
+  -- Along a sequence tending to `-∞`, the loops converge to an orbit, which is the end `x₀`.
+  obtain ⟨c, hc', M, hcM⟩ :=
+    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuousOn hJper hJt
   obtain ⟨y₀, -, hy₀, φ₀, -, hφ₀, hlim₀⟩ :=
     ω.exists_periodic_hasDerivAt_tendstoUniformly_of_floer_Iio
-    (a := 0) (J := fun z ↦ J z.2 (u z)) hH hHper hu1.contDiffOn (fun s _ ↦ h.periodic s) hK
-    (fun _ _ _ ↦ h.mem _) hc (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).2) (fun z _ ↦ h.isComplexLinearMap z) hE
+    (a := 0) (J := fun z ↦ J z.2 (u z)) hH hHper (h.contDiff_nat 1).contDiffOn
+    (fun s _ ↦ h.periodic s) hK (fun _ _ _ ↦ h.mem _) hc' (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).1)
+    (fun z _ v ↦ (hcM z.2 _ (h.mem z) v).2) (fun z _ ↦ h.isComplexLinearMap z)
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hE)
   obtain rfl : x₀ = y₀ := funext fun t ↦ tendsto_nhds_unique
     ((h.tendstoUniformly_atBot.tendsto_at t).comp hφ₀) (hlim₀.tendsto_at t)
-  obtain rfl : x₁ = y₁ := funext fun t ↦ tendsto_nhds_unique
-    ((h.tendstoUniformly_atTop.tendsto_at t).comp hφ₁) (hlim₁.tendsto_at t)
-  exact ⟨hy₀, hy₁⟩
+  exact ⟨hy₀, hc.end_hasDerivAt hH hHper hJ hK hJt hJper⟩
 
 end TauCeti.SymplecticForm

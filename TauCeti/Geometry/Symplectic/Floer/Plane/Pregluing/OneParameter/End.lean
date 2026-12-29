@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Normed.Operator.BallBound
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Family
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -57,7 +56,9 @@ equation on the plane is not invariant under translations along the end, so unli
 trajectories (`TauCeti.Geometry.Symplectic.Floer.Gluing.End`) no quotient is taken.
 
 The planes are considered in a compact neighbourhood `B` of a compact set `B₀` containing `u` and
-`v`, since the glued planes lie near `u` and `v`, not necessarily in `B₀`.
+`v`, since the glued planes lie near `u` and `v`, not necessarily in `B₀`. The theorem assumes that
+the data are smooth, that `ω` tames `J` on `B`, that every one-periodic orbit in `B` is
+nondegenerate, and that the suspended Hamiltonian vector field of `H` is globally Lipschitz.
 
 ## References
 
@@ -338,13 +339,10 @@ private theorem exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue (hp 
     (IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add hKH hH hB hJt hJeq' (hK 1)
       (hK Complex.I) hJ hL hnd (.of_forall hw) (hR.const_mul_atTop two_pos)
       fun z ↦ hwv.tendsto_at z)
-  -- Read off the neighbourhoods and the threshold from a basis of the filter.
-  obtain ⟨⟨⟨U, W⟩, ρ⟩, ⟨⟨hU, hW⟩, -⟩, hρ⟩ := ((((𝓝 u).basis_sets.comap _).inf
-    ((𝓝 v).basis_sets.comap _)).inf (atTop_basis.comap Prod.snd)).eventually_iff.1
-      (h.and (Metric.tendsto_nhds.1 hR' 1 one_pos))
-  refine ⟨U, hU, W, hW, ρ, fun w R hRρ hwU hwW ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := hρ (mem_inter (x := (w, R)) (mem_inter hwU hwW) hRρ)
-  exact ⟨R' (w, R), by simpa [Real.dist_eq] using h₂.le, h₁⟩
+  obtain ⟨U, hU, W, hW, ρ, hρ⟩ := Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one
+    (P := fun q R'' ↦ ∀ z, q.1.val z = preglueEnd x u v R'' z +
+      continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R'') z) h hR'
+  exact ⟨U, hU, W, hW, ρ, fun w R hRρ ↦ hρ w R hRρ⟩
 
 /-- **The end of the moduli space from the glued family.** The topological part of
 `TauCeti.SymplecticForm.exists_isOpenEmbedding_floerPlaneSpace`: a continuous family of different

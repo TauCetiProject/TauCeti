@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Constraint
+import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
@@ -306,31 +307,24 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V univ cylindricalWeight p, ‖ξ‖ ≤ r → ∀ z,
       preglueEnd x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
-  obtain ⟨W, hW, hKW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
-  obtain ⟨δ, hδ, hδW⟩ := hK.exists_thickening_subset_open hW hKW
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_pos_forall_add_mem_of_mem_nhdsSet hU
   set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
   -- The pre-glued plane is `u`, or the pre-glued cylinder of `u ∘ φ` and `v`, near `K`.
   obtain ⟨r₀, hr₀, h⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK
     (fun z ↦ huK _) hvK hux hvx (Metric.isOpen_thickening.mem_nhdsSet.2
-      (Metric.self_subset_thickening (half_pos hδ) K)) p
-  refine ⟨δ / 2 / (‖T‖ + 1), by positivity, ?_⟩
+      (Metric.self_subset_thickening hδ K)) p
+  refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
   filter_upwards [h, eventually_ge_atTop 1] with R hR hR₁ ξ hξ z
-  have hpre : preglueEnd x u v R z ∈ Metric.thickening (δ / 2) K := by
+  have hpre : preglueEnd x u v R z ∈ Metric.thickening δ K := by
     rcases le_or_gt (positive.endCoord (Complex.equivRealProdCLM.symm z)).re (R - 1) with hz | hz
     · rw [preglueEnd_of_le hz]
-      exact Metric.self_subset_thickening (half_pos hδ) K (huK z)
+      exact Metric.self_subset_thickening hδ K (huK z)
     · have h₀ := hR 0 (by simpa using hr₀.le)
         ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
           (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
       rw [map_zero, FunLike.coe_zero, Pi.zero_apply, add_zero] at h₀
       rwa [preglueEnd_def, ite_eq_left (by linarith)]
-  have hval : ‖T ξ z‖ ≤ δ / 2 :=
-    ((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ)
-  obtain ⟨y, hy, hyz⟩ := Metric.mem_thickening_iff.1 hpre
-  refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
-  rw [dist_eq_norm] at hyz ⊢
-  rw [add_sub_right_comm]
-  linarith [norm_add_le (preglueEnd x u v R z - y) (T ξ z)]
+  exact hδU _ hpre _ (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
 
 end Limit
 

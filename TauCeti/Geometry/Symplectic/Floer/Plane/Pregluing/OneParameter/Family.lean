@@ -22,7 +22,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTran
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, let `u` be a Floer plane for the
 perturbation of the positive PSS plane given by a Hamiltonian `H`, asymptotic to a one-periodic
-orbit `x`, and let `v` be a connecting trajectory from `x` to another orbit `x₊`. The solutions of
+orbit `x`, and let `v` be a connecting trajectory from `x` to an orbit `x₁`. The solutions of
 the Floer equation near the pre-glued planes `w_R = TauCeti.Floer.PSSPlane.preglueEnd x u v R`,
 normalized by the end constraint `TauCeti.Floer.PSSPlane.endConstraint`, exist, are unique for each
 large `R` and depend continuously on `R`, under uniform bounds on the data and hypotheses on the
@@ -32,7 +32,8 @@ hypotheses from geometric ones, in which the uniform bounds on the data required
 theorem are replaced by conditions near a compact set.
 
 * **Decay.** The loops of `u` and of `v` converge to their asymptotic orbits exponentially in `C¹`,
-  at a common rate, if these orbits are nondegenerate
+  at a common rate, if `u` and `v` lie in a compact set `B` on which `ω` tames `J` and all
+  one-periodic orbits in `B` are nondegenerate
   (`TauCeti.SymplecticForm.IsFloerPlane.`
   `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp`).
 * **The glued family.** If `u` and `v` lie in a compact set `B` on which `ω` tames `J`, all
@@ -254,21 +255,6 @@ private theorem floerOperator_and_floerConformalW1pOperator_congr (p : ℝ≥0�
   · filter_upwards [eventually_nhdsSet_iff_forall.1 hK _ (hu z)] with y hy
     exact ⟨by rw [(hy z).1], ((hy z).2 _ 1).eq_of_nhds, ((hy z).2 _ Complex.I).eq_of_nhds⟩
 
-/-- Data that agree near `B` have the same coefficients of the linearized operator along cylinders
-in `B`. -/
-private theorem floerJetCoeff_congr_of_eventually_nhdsSet
-    (h : ∀ᶠ y in 𝓝ˢ B, ∀ t, (Je' t y).toLinearMap.toContinuousLinearMap =
-      (Je t y).toLinearMap.toContinuousLinearMap ∧ H' t y = H t y)
-    (hv : ∀ z, v z ∈ B) (z : ℝ × ℝ) :
-    ω.floerJetCoeff (fun p y ↦ (Je' p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H' p.2) v z =
-      ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v z := by
-  have hz := eventually_nhdsSet_iff_forall.1 h _ (hv z)
-  exact ω.floerJetCoeff_congr_data_of_eventuallyEq (Kt := fun p ↦ H' p.2)
-    (J' := fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (Kt' := fun p ↦ H p.2) v
-    (hz.mono fun _ hy ↦ (hy z.2).1) .rfl (hz.mono fun _ hy ↦ (hy z.2).2)
-
 /-- The family glued from a broken PSS plane, given data that agree with `J`, `J_e` and `H` near `B`
 and satisfy the bounds of the Newton iteration, the decay of the broken plane, and right inverses
 of the linearized operators along `u` and `v`. -/
@@ -290,7 +276,7 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
     (hvc : ∀ z, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H p.2) v z‖ ≤ M)
     (hj : MemLp (StripSobolev.jet fun z ↦ fderiv ℝ v z (1, 0)) p StripSobolev.stripMeasure)
-    (hDu : Bijective (ω.floerConformalW1pOperator univ cylindricalWeight p
+    (hDu : Injective (ω.floerConformalW1pOperator univ cylindricalWeight p
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u))
@@ -349,7 +335,7 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
     (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ z)) hJ's
     (contDiff_uncurry_perturbation (p := positive) hH' hH's 1)
     (contDiff_uncurry_perturbation (p := positive) hH' hH's Complex.I)
-  have hkeru := LinearMap.ker_eq_bot.2 hDu.injective
+  have hkeru := LinearMap.ker_eq_bot.2 hDu
   rcases hQu, hQv with ⟨⟨Qu, hQu⟩, Qv, hQv⟩
   simp only [← hxX] at hux hvx
   obtain ⟨C', r₁, ξ, hr₁, ⟨R₁, hξc⟩, hξ⟩ :=
@@ -364,7 +350,8 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
       huM hvM (fun z ↦ (congrArg norm
-        (floerJetCoeff_congr_of_eventually_nhdsSet hBc hv.mem z)).trans_le (hvc z)) hp hpt hJ's hJ'A
+        (ω.floerJetCoeff_congr_data_of_eventually_nhdsSet hBc hv.mem z)).trans_le (hvc z)) hp hpt
+      hJ's hJ'A
       (fun z y ↦ ((hJ's.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
         y).hasFDerivAt) hdJ' hdJ'L
       (fun z y ↦ ((hG.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
@@ -466,7 +453,7 @@ theorem exists_continuousOn_endConstraint_eq_zero_ae_floerConformal {p : ℝ≥0
       hJeq' (hJ.of_le (hle (n := 2))) hB
   exact exists_continuousOn_endConstraint_eq_zero_of_truncation hp hpt hB hu hv
     ((hu.contDiff_of_contDiff ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) hJ).of_le
-      (hle (n := 2))) hx hκ hux hvx huM hvM hvc hj hDu
+      (hle (n := 2))) hx hκ hux hvx huM hvM hvc hj hDu.injective
     (.of_surjective_of_finiteDimensional_ker hDu.surjective)
     (.of_surjective_of_finiteDimensional_ker hDv) hkv hl (le_max_right _ _) hJ's hH's hH' hJ'eq h
     hJ'A hdJ' hdJ'L hdG' hdG'L

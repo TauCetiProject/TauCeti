@@ -218,13 +218,10 @@ private theorem exists_nhds_forall_exists_comp_add_eq (hq : 2 < q) (hqt : q ≠ 
     (.of_forall fun p ↦
       (isConnectingTrajectory_val p.1).tendsto_hamiltonianAction_atTop hH2 hHper hJ hK hJt hx₁)
     hwu hdwu hwv hdwv hq hqt hlu hlv hr hξ
-  -- Read off the neighbourhoods and the threshold from a basis of the filter.
-  obtain ⟨⟨⟨U, W⟩, ρ⟩, ⟨⟨hU, hW⟩, -⟩, hρ⟩ := ((((𝓝 u).basis_sets.comap _).inf
-    ((𝓝 v).basis_sets.comap _)).inf (atTop_basis.comap Prod.snd)).eventually_iff.1
-      (h.and (Metric.tendsto_nhds.1 hR' 1 one_pos))
-  refine ⟨U, hU, W, hW, ρ, fun w R hRρ hwU hwW ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := hρ (mem_inter (x := (w, R)) (mem_inter hwU hwW) hRρ)
-  exact ⟨R' (w, R), by simpa [Real.dist_eq] using h₂.le, a (w, R), h₁⟩
+  obtain ⟨U, hU, W, hW, ρ, hρ⟩ := Filter.Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one
+    (P := fun p R'' ↦ ∃ c : ℝ, ∀ z, p.1.val (z + (c, 0)) = preglue x u v R'' z +
+      continuousValue q (ξ R'') z) (h.mono fun p hp ↦ ⟨a p, hp⟩) hR'
+  exact ⟨U, hU, W, hW, ρ, fun w R hRρ ↦ hρ w R hRρ⟩
 
 /-- **The end of the moduli space from the glued family.** The topological part of
 `TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`: a continuous family of glued

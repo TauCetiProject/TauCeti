@@ -19,6 +19,12 @@ compact intervals are neighbourhoods, and `G` is an open embedding of a shorter 
 conditions `P R`, so that the same conditions also show that every point satisfying `P R` for large
 `R` is `G R'` with `R'` as large as required.
 
+The conditions `P R` are usually read off from a convergence: if parameters `R'` of solutions
+`w` are found, with `R' - R → 0`, as `f (w, R) → x`, `g (w, R) → y` and `R → ∞`, then there are
+neighbourhoods `U` of `x` and `W` of `y` such that for every large `R` every `w` with
+`f (w, R) ∈ U` and `g (w, R) ∈ W` has a parameter `R'` with `|R' - R| ≤ 1`
+(`Filter.Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one`).
+
 This is the topological part of the statement that a family glued from a broken solution of the
 Floer equation is one end of a moduli space, for broken connecting trajectories
 (`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`) and for broken PSS planes
@@ -28,6 +34,27 @@ Floer equation is one end of a moduli space, for broken connecting trajectories
 public section
 
 open Filter Function Set Topology
+
+/-- **Neighbourhoods from a convergence of pairs and parameters.** Let `f` and `g` be maps of pairs
+`q = (w, R)` into topological spaces, and let `R' q` be parameters with `R' q - R → 0` and
+`P q (R' q)` as `f q → x`, `g q → y` and `R → ∞`. Then there are neighbourhoods `U` of `x` and `W`
+of `y` and a threshold `ρ` such that for `R ≥ ρ`, `f (w, R) ∈ U` and `g (w, R) ∈ W`, some `R''`
+with `|R'' - R| ≤ 1` satisfies `P (w, R) R''`. -/
+theorem Filter.Eventually.exists_mem_nhds_forall_exists_abs_sub_le_one {α X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : α × ℝ → X} {g : α × ℝ → Y} {x : X} {y : Y}
+    {P : α × ℝ → ℝ → Prop} {R' : α × ℝ → ℝ}
+    (hP : ∀ᶠ q in Filter.comap f (𝓝 x) ⊓ Filter.comap g (𝓝 y) ⊓ Filter.comap Prod.snd atTop,
+      P q (R' q))
+    (hR' : Tendsto (fun q ↦ R' q - q.2)
+      (Filter.comap f (𝓝 x) ⊓ Filter.comap g (𝓝 y) ⊓ Filter.comap Prod.snd atTop) (𝓝 0)) :
+    ∃ U ∈ 𝓝 x, ∃ W ∈ 𝓝 y, ∃ ρ : ℝ, ∀ w R, ρ ≤ R → f (w, R) ∈ U → g (w, R) ∈ W →
+      ∃ R'' : ℝ, |R'' - R| ≤ 1 ∧ P (w, R) R'' := by
+  obtain ⟨⟨⟨U, W⟩, ρ⟩, ⟨⟨hU, hW⟩, -⟩, hρ⟩ := ((((𝓝 x).basis_sets.comap _).inf
+    ((𝓝 y).basis_sets.comap _)).inf (atTop_basis.comap Prod.snd)).eventually_iff.1
+      (hP.and (Metric.tendsto_nhds.1 hR' 1 one_pos))
+  refine ⟨U, hU, W, hW, ρ, fun w R hRρ hwU hwW ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := hρ (mem_inter (x := (w, R)) (mem_inter hwU hwW) hRρ)
+  exact ⟨R' (w, R), by simpa [Real.dist_eq] using h₂.le, h₁⟩
 
 /-- **A ray that exhausts the neighbourhoods of its points is an open embedding far out.** Let `G`
 be a continuous injective map of the ray `(a, ∞)` into a Hausdorff space `Z`, and `P R` conditions

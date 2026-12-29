@@ -21,9 +21,10 @@ only depends on `f` near `x`. In particular, a map vanishing near `x` is at the 
 cylinder along an end of a punctured surface, use these on the parts where the cutoff is `1` or
 `0`.
 
-In the same way, bounds on the derivative of a map `g` and on the Lipschitz constant of that
-derivative pass to a `C²` map that agrees with `g` near a closed set and is constant off it
-(`norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet`), as for a truncation of `g`.
+In the same way, a bound on the derivative of a map `g` passes to a map that agrees with `g` near a
+closed set and is constant off it (`norm_fderiv_le_of_eventuallyEq_nhdsSet`), as for a truncation
+of `g`, and so does a Lipschitz bound on that derivative if the map is `C²`
+(`lipschitzWith_fderiv_of_eventuallyEq_nhdsSet`).
 
 ## Main results
 
@@ -31,8 +32,9 @@ derivative pass to a `C²` map that agrees with `g` near a closed set and is con
   same `C¹` distance at `x` from `y` and `A`.
 * `Filter.EventuallyEq.norm_sub_add_norm_fderiv_sub_eq_norm_add_norm`: a map vanishing near `x` is
   at the `C¹` distance `‖y‖ + ‖A‖` at `x` from `y` and `A`.
-* `norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet`: bounds on the derivative and its
-  Lipschitz constant pass to a map that agrees with `g` near a closed set and is constant off it.
+* `norm_fderiv_le_of_eventuallyEq_nhdsSet` and `lipschitzWith_fderiv_of_eventuallyEq_nhdsSet`:
+  bounds on the derivative and its Lipschitz constant pass to a map that agrees with `g` near a
+  closed set and is constant off it.
 -/
 
 public section
@@ -60,26 +62,35 @@ theorem norm_sub_add_norm_fderiv_sub_eq_norm_add_norm (h : f =ᶠ[𝓝 x] 0) (y 
 end Filter.EventuallyEq
 
 open Filter Set in
-/-- **Derivative bounds of a truncation.** The bounds of the derivative of a map `g` and of the
-Lipschitz constant of that derivative pass to a `C²` map `f` that agrees with `g` near a closed set
-`D` and is constant off `D`. -/
-theorem norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet {E F : Type*}
+/-- **Derivative bounds of a truncation.** A bound on the derivative of a map `g` passes to a map
+`f` that agrees with `g` near a closed set `D` and is constant off `D`. -/
+theorem norm_fderiv_le_of_eventuallyEq_nhdsSet {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f g : E → F} {D : Set E} (hD : IsClosed D) (hfg : f =ᶠ[𝓝ˢ D] g) {c : F}
+    (hc : ∀ y ∉ D, f y = c) {C : ℝ} (hg : ∀ y, ‖fderiv 𝕜 g y‖ ≤ C) (y : E) :
+    ‖fderiv 𝕜 f y‖ ≤ C := by
+  by_cases hy : y ∈ D
+  · exact (EventuallyEq.fderiv (𝕜 := 𝕜)
+      (eventually_nhdsSet_iff_forall.1 hfg y hy)).self_of_nhds ▸ hg y
+  · rw [(EventuallyEq.fderiv_eq (𝕜 := 𝕜) (f := fun _ ↦ c)
+      (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)), fderiv_const_apply, norm_zero]
+    exact (norm_nonneg _).trans (hg y)
+
+open Filter Set in
+/-- **The Lipschitz constant of the derivative of a truncation.** A Lipschitz bound on the
+derivative of a map `g` passes to a `C²` map `f` that agrees with `g` near a closed set `D` and is
+constant off `D`. -/
+theorem lipschitzWith_fderiv_of_eventuallyEq_nhdsSet {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f g : E → F} (hf : ContDiff ℝ 2 f) {D : Set E} (hD : IsClosed D) (hfg : f =ᶠ[𝓝ˢ D] g)
-    {c : F} (hc : ∀ y ∉ D, f y = c) {C : NNReal} (hg : ∀ y, ‖fderiv ℝ g y‖ ≤ C)
-    (hgL : LipschitzWith C (fderiv ℝ g)) :
-    (∀ y, ‖fderiv ℝ f y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ f) := by
-  have hin {y : E} (hy : y ∈ D) : fderiv ℝ f =ᶠ[𝓝 y] fderiv ℝ g :=
-    EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy)
-  have hout {y : E} (hy : y ∉ D) : fderiv ℝ f =ᶠ[𝓝 y] fun _ ↦ 0 := by
-    simpa using EventuallyEq.fderiv (𝕜 := ℝ) (f₁ := f) (f := fun _ ↦ c)
-      (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)
-  refine ⟨fun y ↦ ?_, lipschitzWith_of_nnNorm_fderiv_le
-    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun y ↦ ?_⟩
-  · by_cases hy : y ∈ D
-    · exact (hin hy).self_of_nhds ▸ hg y
-    · simp [(hout hy).self_of_nhds]
-  · by_cases hy : y ∈ D
-    · rw [(hin hy).fderiv_eq]
-      exact norm_fderiv_le_of_lipschitz ℝ hgL
-    · simp [(hout hy).fderiv_eq]
+    {c : F} (hc : ∀ y ∉ D, f y = c) {C : NNReal} (hgL : LipschitzWith C (fderiv ℝ g)) :
+    LipschitzWith C (fderiv ℝ f) := by
+  refine lipschitzWith_of_nnNorm_fderiv_le
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun y ↦ ?_
+  by_cases hy : y ∈ D
+  · rw [(EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy)).fderiv_eq]
+    exact norm_fderiv_le_of_lipschitz ℝ hgL
+  · have hout : fderiv ℝ f =ᶠ[𝓝 y] fun _ ↦ 0 := by
+      simpa using EventuallyEq.fderiv (𝕜 := ℝ) (f₁ := f) (f := fun _ ↦ c)
+        (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)
+    simp [hout.fderiv_eq]

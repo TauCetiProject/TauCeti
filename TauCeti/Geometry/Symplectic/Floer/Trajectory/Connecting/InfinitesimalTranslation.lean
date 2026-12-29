@@ -211,20 +211,13 @@ theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K
   obtain ⟨C, hC⟩ := ω.exists_forall_norm_floerJetCoeff_le hH (hJ.of_le one_le_two) u Cu (M + CX)
   refine ⟨C, fun ζ ↦ ?_⟩
   -- By periodicity it suffices to bound the coefficients over the strip.
-  have hper : ω.floerJetCoeff (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ = ω.floerJetCoeff
-        (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
-          (ζ.1, Int.fract ζ.2) := by
-    have h' := ω.floerJetCoeff_comp_add_right
+  have hper : Periodic (fun t ↦ ω.floerJetCoeff
       (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
-      (0, (⌊ζ.2⌋ : ℝ)) (ζ.1, Int.fract ζ.2)
-    have hJz (t : ℝ) : J (t + ⌊ζ.2⌋) = J t := by simpa using hJper.int_mul ⌊ζ.2⌋ t
-    have hHz (t : ℝ) : H (t + ⌊ζ.2⌋) = H t := by simpa using hHper.int_mul ⌊ζ.2⌋ t
-    have huz (w : ℝ × ℝ) : u (w + (0, (⌊ζ.2⌋ : ℝ))) = u w := by
-      rw [show w + (0, (⌊ζ.2⌋ : ℝ)) = (w.1, w.2 + ⌊ζ.2⌋) from Prod.ext (add_zero _) rfl]
-      simpa using (h.periodic w.1).int_mul ⌊ζ.2⌋ w.2
-    simpa [hJz, hHz, huz] using h'.symm
-  rw [hper]
+        (ζ.1, t)) 1 :=
+    floerJetCoeff_add_one ω (fun t y ↦ congrFun (hJper t) y) hHper (fun s t ↦ h.periodic s t) ζ.1
+  have hζ := hper.sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
+  rw [mul_one, Int.self_sub_floor] at hζ
+  refine (congrArg norm hζ).symm.trans_le ?_
   have ht : Int.fract ζ.2 ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
   refine hC _ ht (hCu _ (h.mem _)) ?_
   rw [sliceDefect_def]
