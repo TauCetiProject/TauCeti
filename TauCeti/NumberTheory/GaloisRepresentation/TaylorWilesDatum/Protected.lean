@@ -200,7 +200,7 @@ theorem TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot {F k M : Typ
     {ζ : F} (hζ : IsPrimitiveRoot ζ p) {T P : Set (HeightOneSpectrum (𝓞 F))} (hT : T.Finite)
     (hP : P.Finite) {v : HeightOneSpectrum (𝓞 F)} (hvP : v ∈ P) (hvp : (p : 𝓞 F) ∉ v.asIdeal)
     {j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)}
-    (hprot : (localRestriction v j ρbar).IsProtectedAt (inertiaSubgroup (v.adicCompletion F)))
+    (hprot : (v.localRestriction j ρbar).IsProtectedAt (inertiaSubgroup (v.adicCompletion F)))
     (N : ℕ) (B : Finset (HeightOneSpectrum (𝓞 F))) {r : ℕ}
     (hr : Module.finrank k (unipotentInertiaDualSelmerH1 hψ hζ T P ∅) ≤ r) :
     ∃ D : TaylorWilesDatum ρbar (T ∪ P) p N, D.places.card = r ∧ Disjoint D.places B ∧

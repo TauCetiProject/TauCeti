@@ -38,6 +38,10 @@ decomposition map and moves `Q`.
 ## Main definitions
 
 * `IsDedekindDomain.HeightOneSpectrum.decompositionMap`: the map `G_{K_v} → G_K` along `τ`.
+* `IsDedekindDomain.HeightOneSpectrum.localRestriction`: the restriction of a homomorphism from
+  `G_K` to `G_{K_v}` along `τ`.
+* `IsDedekindDomain.HeightOneSpectrum.localAction`: the action of `G_{K_v}` on a `G_K`-module along
+  `τ`.
 
 ## Main results
 
@@ -92,6 +96,70 @@ theorem decompositionMap_comp (g : Field.absoluteGaloisGroup K)
     v.decompositionMap (τ.comp (absoluteGaloisGroupRestrictEquiv K g :
       SeparableClosure K →ₐ[K] SeparableClosure K)) σ = g⁻¹ * v.decompositionMap τ σ * g :=
   (absoluteGaloisGroupRestrictEquiv K).injective <| by simp [absoluteGaloisGroupMap_comp]
+
+section LocalRestriction
+
+variable {H : Type*} [Monoid H]
+
+/-- **The restriction to a decomposition group.** The restriction of a homomorphism `ρ` from `G_K`
+to the absolute Galois group of `K_v`, along the decomposition map attached to
+`τ : Kˢ →ₐ[K] K_vˢ`. -/
+def localRestriction (ρ : Field.absoluteGaloisGroup K →* H) :
+    Field.absoluteGaloisGroup (v.adicCompletion K) →* H :=
+  ρ.comp ((v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+    Field.absoluteGaloisGroup K).comp (absoluteGaloisGroupRestrictEquiv _).toMonoidHom)
+
+@[simp]
+theorem localRestriction_apply (ρ : Field.absoluteGaloisGroup K →* H)
+    (σ : Field.absoluteGaloisGroup (v.adicCompletion K)) :
+    v.localRestriction τ ρ σ =
+      ρ (v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv (v.adicCompletion K) σ)) :=
+  (rfl)
+
+/-- The restriction to `G_{K_v}` of a locally constant homomorphism is locally constant. -/
+theorem isLocallyConstant_localRestriction {ρ : Field.absoluteGaloisGroup K →* H}
+    (hρ : IsLocallyConstant ρ) : IsLocallyConstant (v.localRestriction τ ρ) := by
+  rw [localRestriction, MonoidHom.coe_comp]
+  exact hρ.comp_continuous ((v.decompositionMap τ).continuous.comp
+    (absoluteGaloisGroupRestrictEquiv (v.adicCompletion K)).continuous)
+
+end LocalRestriction
+
+section LocalAction
+
+variable (M : Type*) [AddMonoid M] [DistribMulAction (Field.absoluteGaloisGroup K) M]
+
+/-- The action of `G_{K_v}` on a `G_K`-module through the decomposition map along `τ`. -/
+@[instance_reducible]
+def localAction : DistribMulAction (AbsoluteGaloisGroup (v.adicCompletion K)) M :=
+  DistribMulAction.compHom M (v.decompositionMap τ :
+    AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K)
+
+variable {M} in
+/-- An element of `G_{K_v}` acts through its image under the decomposition map. -/
+@[simp]
+theorem localAction_smul_def (σ : AbsoluteGaloisGroup (v.adicCompletion K)) (m : M) :
+    letI := v.localAction τ M
+    σ • m = v.decompositionMap τ σ • m :=
+  (rfl)
+
+/-- The action `localAction` is continuous. -/
+theorem continuousSMul_localAction [TopologicalSpace M]
+    [ContinuousSMul (Field.absoluteGaloisGroup K) M] :
+    letI := v.localAction τ M
+    ContinuousSMul (AbsoluteGaloisGroup (v.adicCompletion K)) M :=
+  MulAction.continuousSMul_compHom (v.decompositionMap τ).continuous
+
+/-- Scalars that commute with the action of `G_K` commute with the action `localAction`. -/
+theorem smulCommClass_localAction (k : Type*) [SMul k M]
+    [SMulCommClass (Field.absoluteGaloisGroup K) k M] :
+    letI := v.localAction τ M
+    SMulCommClass k (AbsoluteGaloisGroup (v.adicCompletion K)) M :=
+  letI := v.localAction τ M
+  ⟨fun a σ m ↦ by
+    rw [localAction_smul_def, localAction_smul_def, smul_comm (v.decompositionMap τ σ)]⟩
+
+end LocalAction
 
 end DecompositionMap
 
