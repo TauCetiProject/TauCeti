@@ -18,8 +18,9 @@ public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
 * Over `ℚ`, twice the height `h_ℚ` on the projective line represents the Weil height of `𝒪(2)`, and
   its value at `[1 : 2]` is `2 log 2`.
 * On points of projective space with coordinates in `K`, the height is the height of `K`.
-* Scaling the sections of a line bundle by `2` adds `log |2|_w` to the logarithm of the largest
-  value at an absolute value `w`, and does not change the height of a point.
+* Over a field in which `2 ≠ 0`, scaling the sections of a line bundle by `2` does not change the
+  height of a point, and for sections without common zero it adds `log |2|_w` to the logarithm of
+  the largest value at an absolute value `w`.
 * The line bundle `𝒪(-1)` on projective space has a presentation as a quotient of globally generated
   line bundles, and its Weil height is minus the class of the height.
 * The structure sheaf has Weil height zero, and on `Spec K` every line bundle has.
@@ -111,9 +112,10 @@ section ScaleSections
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) {ι : Type*} [Finite ι] {s : ι → Γ(L.obj, ⊤)}
 
-/-- **Check.** Scaling the sections `s i` of a line bundle by `2` adds `log |2|_w` to the logarithm
-of the largest value at an absolute value `w`. The values `a i` of the `s i` and `b i` of the
-`2 • s i` at the point are taken in one trivialization. -/
+/-- **Check.** Let the sections `s i` of a line bundle have no common zero. At a point with values
+in a field in which `2 ≠ 0`, scaling the `s i` by `2` adds `log |2|_w` to the logarithm of the
+largest value at an absolute value `w`. The values `a i` of the `s i` and `b i` of the `2 • s i` at
+the point are taken in one trivialization. -/
 example {F : Type u} [Field F] (h2 : (2 : F) ≠ 0) (w : AbsoluteValue F ℝ) {x : Spec (.of F) ⟶ X}
     (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {a b : ι → Γ(Spec (.of F), ⊤)}
     (h : x.IsHomogeneousCoordinates L.obj (Sum.elim s fun i ↦ (2 : Γ(X, ⊤)) • s i)
@@ -134,7 +136,7 @@ example {F : Type u} [Field F] (h2 : (2 : F) ≠ 0) (w : AbsoluteValue F ℝ) {x
   rw [← Real.mul_iSup_of_nonneg (w.nonneg 2), Real.log_mul (w.ne_zero h2) ha]
 
 /-- **Check.** Scaling the sections `s i` of a line bundle by `2` does not change the height of a
-point. -/
+point with values in a field in which `2 ≠ 0`. -/
 example (K : Type*) [Field K] [GeneralizedGlobalField K] {Ω : Type u} [Field Ω] [Algebra K Ω]
     [Algebra.IsAlgebraic K Ω] (h2 : (2 : Ω) ≠ 0) (x : Spec (.of Ω) ⟶ X) :
     L.sectionsHeight K (fun i ↦ (2 : Γ(X, ⊤)) • s i) x = L.sectionsHeight K s x := by

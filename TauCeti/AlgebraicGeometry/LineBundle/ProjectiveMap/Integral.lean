@@ -24,8 +24,9 @@ So for any further section `t` of `L` the ratio `t / s i` is a root of a monic p
 coefficients are polynomials in the ratios `s l / s i`. Evaluated in homogeneous coordinates this is
 one equation for all points of the chart, with values in any ring
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_monic_eval₂_eq_zero`).
-It bounds the coordinates for `t` by the coordinates for the `s i` uniformly over all points and all
-absolute values, and so compares the heights of two generating families of sections.
+At each absolute value it bounds the coordinate for `t` by the coordinates for the `s i`, up to a
+constant that does not depend on the point, and so it compares the heights for two finite families
+of sections without common zero.
 
 ## References
 
