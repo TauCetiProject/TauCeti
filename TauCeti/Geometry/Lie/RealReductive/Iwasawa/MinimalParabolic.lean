@@ -18,6 +18,7 @@ import TauCeti.Geometry.Lie.Adjoint.Exponential.RestrictedRoot
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
+import TauCeti.Geometry.Lie.RealReductive.Centralizer
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Decomposition
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.RealReductive.Quotient
@@ -159,46 +160,20 @@ theorem isClosed_M : IsClosed (D.M : Set G) := (D.cartan.isCompact_centralizerK 
 /-- **`M ∩ A = 1`.** -/
 theorem disjoint_M_A : Disjoint D.M D.A := D.disjoint_K_A.mono_left D.M_le_K
 
-/-- The Cartan involution preserves the centralizer of `𝔞`. -/
-theorem θ_mem_L {g : G} (hg : g ∈ D.L) :
-    D.cartan.θ g ∈ D.L := by
-  rw [mem_adjointCentralizer] at hg ⊢
-  intro X hX
-  have h := D.cartan.θ.lieEquiv_Ad (I := I) (I' := I) g X
-  rw [hg X hX, LieEquiv.mem_cartanP.1 (D.isMaximalAbelianInP.le_cartanP hX), map_neg,
-    neg_inj] at h
-  exact h.symm
-
-/-- If `X ∈ 𝔭` and `exp X` centralizes `𝔞`, then `X ∈ 𝔞`. -/
-theorem mem_𝔞_of_lieExp_mem_L {X : LeftInvariantDerivation I G}
-    (hX : X ∈ D.cartan.differential.cartanP)
-    (h : lieExp X ∈ D.L) : X ∈ D.𝔞 := by
-  refine D.isMaximalAbelianInP.restrictedRootSpace_zero_inf_cartanP.le ⟨?_, hX⟩
-  exact Submodule.mem_restrictedRootSpace_zero.2 fun Y ↦
-    D.cartan.lie_eq_zero_of_commute_lieExp (D.isMaximalAbelianInP.le_cartanP Y.property) hX
-      (D.commute_of_mem_L h (D.lieExp_mem_A Y.property)).symm
-
 /-- An element of the centralizer of `𝔞` is a product `m a` with `m ∈ M` and `a ∈ A`. -/
 theorem exists_mem_M_mul_mem_A_eq {g : G} (hg : g ∈ D.L) :
     ∃ m ∈ D.M, ∃ a ∈ D.A, m * a = g := by
   obtain ⟨⟨k, X⟩, rfl⟩ := D.cartan.cartanHomeomorph.surjective g
-  have hX := X.property
-  -- `(θ g)⁻¹ g = exp (2 X)` centralizes `𝔞`.
-  have h2 := mul_mem (inv_mem (D.θ_mem_L hg)) hg
-  rw [D.cartan.θ_cartanHomeomorph, D.cartan.cartanHomeomorph_apply,
-    show ((k : G) * (lieExp (X : LeftInvariantDerivation I G))⁻¹)⁻¹ *
-        ((k : G) * lieExp (X : LeftInvariantDerivation I G)) =
-      lieExp (X : LeftInvariantDerivation I G) * lieExp (X : LeftInvariantDerivation I G) by group,
-    ← lieExp_add_of_lie_eq_zero (lie_self _)] at h2
-  have hX𝔞 : (X : LeftInvariantDerivation I G) ∈ D.𝔞 := by
-    have h := D.𝔞.smul_mem (2⁻¹ : ℝ) (D.mem_𝔞_of_lieExp_mem_L (add_mem hX hX) h2)
-    rwa [← two_smul ℝ (X : LeftInvariantDerivation I G), smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul] at h
-  have hA := D.lieExp_mem_A hX𝔞
   rw [D.cartan.cartanHomeomorph_apply] at hg ⊢
-  refine ⟨k, ?_, _, hA, rfl⟩
-  exact CartanInvolution.mem_centralizerK.2 ⟨k.property, mem_adjointCentralizer.1
-    ((Subgroup.mul_mem_cancel_right _ (D.A_le_L hA)).1 hg)⟩
+  obtain ⟨hk, hX⟩ := (D.cartan.mul_lieExp_mem_adjointCentralizer_iff
+    (fun _ hY ↦ D.isMaximalAbelianInP.le_cartanP hY) k.property X.property).1 hg
+  -- `X ∈ 𝔭` commutes with `𝔞`, so it lies in `𝔞` by maximality.
+  have hX𝔞 : (X : LeftInvariantDerivation I G) ∈ D.𝔞 :=
+    D.isMaximalAbelianInP.restrictedRootSpace_zero_inf_cartanP.le
+      ⟨Submodule.mem_restrictedRootSpace_zero.2 fun Y ↦ by
+        rw [← lie_skew, hX Y Y.property, neg_zero], X.property⟩
+  exact ⟨k, CartanInvolution.mem_centralizerK.2 ⟨k.property, mem_adjointCentralizer.1 hk⟩, _,
+    D.lieExp_mem_A hX𝔞, rfl⟩
 
 /-- **`Z_G(𝔞) = M A`.** -/
 theorem L_eq_sup : D.L = D.M ⊔ D.A := by
@@ -581,7 +556,9 @@ theorem minimalParabolic_inf_map_θ :
   rw [← L_eq_sup]
   refine le_antisymm (fun g hg ↦ ?_) (fun g hg ↦ Subgroup.mem_inf.2
     ⟨D.L_le_minimalParabolic hg, Subgroup.mem_map.2 ⟨D.cartan.θ g,
-      D.L_le_minimalParabolic (D.θ_mem_L hg), by rw [MonoidHom.coe_ofClass, D.cartan.θ_θ]⟩⟩)
+      D.L_le_minimalParabolic ((D.cartan.θ_mem_adjointCentralizer_iff
+        fun _ hY ↦ D.isMaximalAbelianInP.le_cartanP hY).2 hg),
+      by rw [MonoidHom.coe_ofClass, D.cartan.θ_θ]⟩⟩)
   obtain ⟨hgP, hgθ⟩ := Subgroup.mem_inf.1 hg
   obtain ⟨x, hx, hxg⟩ := Subgroup.mem_map.1 hgθ
   rw [MonoidHom.coe_ofClass] at hxg
