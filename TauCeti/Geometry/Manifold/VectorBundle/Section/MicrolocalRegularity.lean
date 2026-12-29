@@ -89,6 +89,9 @@ covectors read in two charts.
   the covectors (`TauCeti.BundleTest.isMicrolocallyAt_conj_postcomp_iff`).
 * `TauCeti.BundleTest.isMicrolocallyAt_algebraMap_postcomp_iff`: it is the same condition for a real
   functional and for that functional read as a complex one.
+* `TauCeti.BundleTest.algebraMap_postcomp_re_postcomp`,
+  `TauCeti.BundleTest.im_postcomp_eq_re_postcomp_neg_I_smul`: `Re T = (T + conj T) / 2` and
+  `Im T = Re (-i T)` for a complex functional `T` on bundle tests.
 * `TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff`: the real and imaginary parts of a complex
   functional `T` satisfy `P` at `ξ` exactly when `T` and `conj T` do, since
   `Re T = (T + conj T) / 2`, `Im T = i (conj T - T) / 2`, `T = Re T + i Im T` and
@@ -227,6 +230,40 @@ end Bundle.Trivialization
 namespace TauCeti.BundleTest
 
 open Bundle Bundle.Trivialization InnerProductSpace
+
+section ReIm
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
+
+/-- **The real part as a complex functional**: the real part of a complex functional `T` on bundle
+tests, read as a complex functional, is `(T + conj T) / 2`. -/
+theorem algebraMap_postcomp_re_postcomp (T : BundleTest I F V →L_c[ℝ] ℂ) :
+    ((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (reCLM.postcompCompactConvergenceCLM _ T) =
+      (2⁻¹ : ℂ) • (T + conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) := by
+  ext s
+  simp only [postcompCompactConvergenceCLM_apply_apply, coe_restrictScalars', algebraMapCLM_apply,
+    Complex.coe_algebraMap, reCLM_apply, _root_.smul_apply, _root_.add_apply,
+    ContinuousLinearEquiv.coe_coe, conjCLE_apply, smul_eq_mul]
+  rw [re_eq_add_conj, div_eq_inv_mul]
+
+/-- **The imaginary part as a real part**: the imaginary part of a complex functional `T` on
+bundle tests is the real part of `-i T`. -/
+theorem im_postcomp_eq_re_postcomp_neg_I_smul (T : BundleTest I F V →L_c[ℝ] ℂ) :
+    imCLM.postcompCompactConvergenceCLM _ T =
+      reCLM.postcompCompactConvergenceCLM _ (-Complex.I • T) := by
+  ext s
+  rw [postcompCompactConvergenceCLM_apply_apply, postcompCompactConvergenceCLM_apply_apply,
+    imCLM_apply, reCLM_apply, _root_.smul_apply, smul_eq_mul]
+  simp
+
+end ReIm
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -474,9 +511,7 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
     rw [hT', hT]
     exact ⟨h.add hP (h'.smul hP _), h.add hP (h'.smul hP _)⟩
   · rintro ⟨h, h'⟩
-    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) := by
-      ext s
-      simp [hRs, hTs, re_eq_add_conj, div_eq_inv_mul, mul_add]
+    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) := algebraMap_postcomp_re_postcomp T
     have hJ' : J = (-Complex.I / 2) • (T + (-1 : ℂ) • Tc) := by
       ext s
       simp only [hJs, hTs, im_eq_sub_conj, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
