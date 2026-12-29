@@ -201,14 +201,4 @@ theorem lubinTateReciprocityEquiv_symm_apply (hπ : Irreducible π) (x : Kˣ) :
   -- the inverse function is by definition `x ↦ localWeilArtinEquiv K x⁻¹`
   localWeilArtinEquiv_apply K x⁻¹
 
-/-- The reciprocity map attached to a uniformizer is bijective. -/
-theorem bijective_lubinTateReciprocity (hπ : Irreducible π) :
-    Function.Bijective (lubinTateReciprocity hπ) :=
-  (lubinTateReciprocityEquiv hπ).bijective
-
-/-- The reciprocity map attached to a uniformizer is open. -/
-theorem isOpenMap_lubinTateReciprocity (hπ : Irreducible π) :
-    IsOpenMap (lubinTateReciprocity hπ) :=
-  (lubinTateReciprocityEquiv hπ).toHomeomorph.isOpenMap
-
 end TauCeti.ClassFieldTheory

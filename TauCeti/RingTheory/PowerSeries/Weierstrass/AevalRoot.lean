@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
 
 /-!
@@ -112,10 +113,8 @@ theorem dvd_aevalRoot {φ : A⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0) :
 multiple of `s`. -/
 theorem associated_aevalRoot {φ : A⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0)
     (hφ₁ : IsUnit (PowerSeries.coeff 1 φ)) : Associated s (H.aevalRoot hs φ) := by
-  obtain ⟨ψ, rfl⟩ := PowerSeries.X_dvd_iff.mpr hφ
-  have hψ : IsUnit ψ := PowerSeries.isUnit_iff_constantCoeff.mpr <| by
-    simpa [PowerSeries.coeff_succ_X_mul] using hφ₁
-  exact ⟨(hψ.map (H.aevalRoot hs)).unit, by simp⟩
+  simpa only [aevalRoot_X] using
+    (PowerSeries.associated_X_iff.mpr ⟨hφ, hφ₁⟩).map (H.aevalRoot hs)
 
 /-- At the root `0`, a power series without constant term evaluates to `0`. -/
 theorem aevalRoot_eq_zero (h0 : s = 0) {φ : A⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0) :

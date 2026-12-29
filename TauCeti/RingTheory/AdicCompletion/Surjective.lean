@@ -12,6 +12,7 @@ import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -186,28 +187,12 @@ theorem AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top {R M : Type*} [CommRin
     [AddCommGroup M] [Module R M] {I : Ideal R} [IsAdicComplete I M] (T : M →+ M)
     (hT : ∀ n, ∀ x ∈ (I ^ n • ⊤ : Submodule R M), T x ∈ (I ^ (n + 1) • ⊤ : Submodule R M)) :
     Function.Bijective fun x ↦ x - T x := by
-  have h₀ {x : M} (h : ∀ n, x ∈ (I ^ n • ⊤ : Submodule R M)) : x = 0 :=
-    IsHausdorff.haus ‹IsAdicComplete I M›.toIsHausdorff x fun n ↦ SModEq.zero.2 (h n)
-  constructor
-  · refine (injective_iff_map_eq_zero (AddMonoidHom.id M - T)).2 fun x hx ↦ h₀ fun n ↦ ?_
-    rw [sub_apply, AddMonoidHom.id_apply, sub_eq_zero] at hx
-    induction n with
-    | zero => simp
-    | succ n ih => exact hx ▸ hT n x ih
-  · have h := (AddMonoidHom.id M - T).surjOn_of_forall_exists_neg_add_mem
-      (F := fun n ↦ (I ^ n • ⊤ : Submodule R M))
-      (G := fun n ↦ (I ^ n • ⊤ : Submodule R M).toAddSubgroup)
-      (fun n x hx ↦ sub_mem hx
-        (Submodule.smul_mono_left (Ideal.pow_le_pow_right n.le_succ) (hT n x hx)))
-      (fun n y hy ↦ ⟨y, hy, by simpa using hT n y hy⟩)
-      (fun x hx ↦ by
-        obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem (I := I) (u := x)
-          fun n ↦ by simpa [sub_eq_neg_add] using hx n
-        exact ⟨l, fun n ↦ by simpa [sub_eq_neg_add] using neg_mem (hl n)⟩)
-      fun y hy ↦ h₀ hy
-    intro y
-    obtain ⟨x, -, hx⟩ := h (by simp : y ∈ _)
-    exact ⟨x, by simpa using hx⟩
+  -- `T` is only additive, so regard the `I`-adic filtration as one by `ℤ`-submodules
+  have h := ((TauCeti.isCompleteFiltration_pow_smul_top (M := M) I).restrictScalars ℤ).bijOn_one_sub
+    (T := T.toIntLinearMap) fun n ↦
+      Submodule.map_le_iff_le_comap.mpr fun x hx ↦ by simpa using hT n x (by simpa using hx)
+  have hT' : (fun x ↦ x - T x) = ⇑(1 - T.toIntLinearMap) := by ext; simp
+  simpa [hT', Set.bijOn_univ] using h
 
 /-- **Semilinear equations over a complete ring.** Let `R` be `I`-adically complete, let `φ` be an
 endomorphism of `R` with `φ(I) ⊆ I`, and let `b ∈ I`. Then the equation `x - b φ(x) = y` has a
