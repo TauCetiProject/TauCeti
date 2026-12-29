@@ -98,6 +98,18 @@ theorem converges_jumpApproximation (Z : Set ℕ) :
         ⟨d.output, Code.evaln_sound hd (by simp)⟩))
     simp [jumpApproximation, hn, he]
 
+/-- Every value of a program relative to `Z'` is eventually produced by a single bounded run
+against `Z.jumpApproximation s` with fuel `t s`, for any clock `t` tending to infinity. -/
+theorem exists_eventually_evaln_jumpApproximation_eq_some_of_mem_eval (Z : Set ℕ) {c : Code}
+    {n y : ℕ} {t : ℕ → ℕ} (ht : Tendsto t atTop atTop) (hy : y ∈ Code.eval Z.jump.oracle c n) :
+    ∃ d : Code.Halt, d.output = y ∧
+      ∀ᶠ s in atTop, Code.evaln (fun z => some (Z.jumpApproximation s z)) (t s) c n = some d := by
+  have hσ : Converges (fun s z => some (Z.jumpApproximation s z)) (Code.setAnswers Z.jump) :=
+    converges_iff_eventually.2 fun z =>
+      (converges_iff_eventually.1 Z.converges_jumpApproximation z).mono
+        fun _ hs => by simp [Code.setAnswers_apply, hs]
+  exact Code.exists_eventually_evaln_eq_some_of_mem_eval (by simp) hσ ht hy
+
 end Set
 
 namespace TauCeti.Approximation
@@ -120,12 +132,9 @@ private theorem exists_computableIn_converges_of_computableIn_jump_nat {Z : Set 
   · apply converges_iff_eventually.2
     intro x
     have hx : g x ∈ Code.eval Z.jump.oracle c x := by rw [hc]; simp
-    have hσ : Converges (fun s z => some (Z.jumpApproximation s z))
-        (Code.setAnswers Z.jump) := converges_iff_eventually.2 fun z =>
-          (converges_iff_eventually.1 Z.converges_jumpApproximation z).mono
-            fun _ hs => by simp [Code.setAnswers_apply, hs]
-    obtain ⟨d, hd, he⟩ := Code.exists_eventually_evaln_eq_some_of_mem_eval
-      (t := fun s => s) (by simp) hσ tendsto_id hx
+    obtain ⟨d, hd, he⟩ :=
+      Z.exists_eventually_evaln_jumpApproximation_eq_some_of_mem_eval
+        (t := fun s => s) tendsto_id hx
     exact he.mono fun s hs => by simp [f, hs, hd]
 
 /-- **Limit Lemma, approximating a computation in the jump.** Every total function between

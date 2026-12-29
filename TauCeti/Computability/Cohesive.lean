@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Nat.Nth
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Data.Set.Finite
 
 /-!
 # Cohesive sets
@@ -29,6 +30,8 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 
 * `Set.exists_isCohesive`: every sequence of sets of naturals has a cohesive set.
 * `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
+* `Set.IsCohesive.not_finite_sdiff_iff`: for a cohesive set, `G \ R i` is infinite iff all
+  sufficiently large elements of `G` lie outside `R i`.
 
 ## References
 
@@ -57,6 +60,18 @@ theorem IsCohesive.infinite {G : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive 
 theorem IsCohesive.finite_inter_or_finite_diff {G : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R)
     (i : ℕ) : (G ∩ R i).Finite ∨ (G \ R i).Finite :=
   h.2 i
+
+/-- For a set `G` cohesive for `R`, `G \ R i` is infinite if and only if all sufficiently large
+elements of `G` lie outside `R i`. -/
+theorem IsCohesive.not_finite_sdiff_iff {G : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R)
+    (i : ℕ) : ¬(G \ R i).Finite ↔ ∃ b, ∀ s, b ≤ s → s ∈ G → s ∉ R i := by
+  have hfin_inter : (G ∩ R i).Finite ↔ (G \ (R i)ᶜ).Finite := by
+    simp
+  refine ⟨fun hinf => ?_, fun ⟨b, hb⟩ hfin => ?_⟩
+  · exact finite_sdiff_iff_exists_forall_ge.1
+      (hfin_inter.1 ((h.finite_inter_or_finite_diff i).resolve_right hinf))
+  · exact h.infinite.inter_of_finite_sdiff hfin
+      (hfin_inter.2 (finite_sdiff_iff_exists_forall_ge.2 ⟨b, hb⟩))
 
 /-- An infinite subset of a cohesive set is cohesive. -/
 theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R) (hHG : H ⊆ G)

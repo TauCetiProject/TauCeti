@@ -241,8 +241,8 @@ theorem nat_rec {f : α → ℕ} {g : α → β} {h : α → ℕ × β → β}
     | zero => rfl
     | succ k ih => simp [ih]
 
-/-- Iterating a binary state update `step : β → γ → β` whose auxiliary argument `f (s, j)` is
-computable in `O` yields an `O`-computable sequence `ℕ → β`. -/
+/-- Iterating an `O`-computable binary state update `step : β → γ → β` with an `O`-computable
+auxiliary argument `f : β × ℕ → γ` yields an `O`-computable sequence `ℕ → β`. -/
 theorem iterate_param (init : β) {step : β → γ → β} (hstep : ComputableIn₂ O step)
     {f : β × ℕ → γ} (hf : ComputableIn O f) :
     ComputableIn O fun n =>
