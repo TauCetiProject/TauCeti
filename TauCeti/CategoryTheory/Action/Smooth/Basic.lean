@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Action.Basic
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 
 /-!
 # Smooth `G`-sets
@@ -24,6 +25,8 @@ orbit of a smooth `G`-set is finite.
 * `Action.SmoothSet.forgetToType G`: the underlying set of a smooth `G`-set.
 * `Action.isSmooth G` is closed under isomorphisms.
 * `OpenSubgroup.isSmooth_ofMulAction_quotient`: the cosets of an open subgroup form a smooth set.
+* `Action.isSmooth.orbit`: each orbit in a smooth set is smooth.
+* `Action.SmoothSet.smoothOrbit` and `Action.SmoothSet.orbitι`: an orbit and its inclusion.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
 
@@ -77,6 +80,56 @@ instance : (isSmooth G).IsClosedUnderIsomorphisms where
       ((Action.forget (Type u) G).mapIso e).symm.toEquiv.injective (by simpa using h)
     rw [← TauCeti.MulAction.stabilizer_eq_of_injective _ hinj fun g ↦ map_smul _ g y]
     exact (isSmooth_iff X).1 hX _
+
+/-- The orbit of a point in a smooth set inherits open stabilizers. -/
+theorem isSmooth.orbit {X : Action (Type u) G} (hX : isSmooth G X) (z : X.V) :
+    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
+  -- ofMulAction bundles the subtype action on the orbit, so its stabilizers are unchanged.
+  have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
+    rw [TauCeti.stabilizer_orbit_coe]
+    exact (isSmooth_iff X).mp hX w.val
+  exact (isSmooth_iff _).2 h
+
+namespace SmoothSet
+
+variable (Z : SmoothSet G)
+
+/-- The orbit of a point with its induced smooth action. -/
+noncomputable def smoothOrbit (z : Z.obj.V) : SmoothSet G :=
+  ⟨ofMulAction G (MulAction.orbit G z), isSmooth.orbit Z.property z⟩
+
+/-- The equivariant inclusion of an orbit into its ambient smooth set. -/
+noncomputable def orbitι (z : Z.obj.V) : smoothOrbit Z z ⟶ Z :=
+  ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
+
+/-- Identify the carrier of a bundled smooth orbit with the orbit subtype. -/
+noncomputable def smoothOrbitEquiv (z : Z.obj.V) :
+    (smoothOrbit Z z).obj.V ≃ MulAction.orbit G z :=
+  -- Bundling the smooth action keeps the orbit subtype as its carrier.
+  Equiv.refl (MulAction.orbit G z)
+
+/-- The orbit inclusion acts by coercion on the underlying set. -/
+@[simp]
+theorem orbitι_apply (z : Z.obj.V) (w : (smoothOrbit Z z).obj.V) :
+    (orbitι Z z).hom.hom w = (smoothOrbitEquiv Z z w).val := by
+  -- smoothOrbitEquiv is the identity on the underlying orbit subtype.
+  exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
+    (TauCeti.MulAction.orbitInclusion_apply G z w)
+
+/-- The orbit inclusion has image exactly the orbit of the chosen point. -/
+@[simp]
+theorem range_orbitι (z : Z.obj.V) :
+    Set.range (orbitι Z z).hom.toMulActionHom = MulAction.orbit G z := by
+  ext x
+  constructor
+  · rintro ⟨w, rfl⟩
+    rw [Action.Hom.toMulActionHom_apply, orbitι_apply]
+    exact (smoothOrbitEquiv Z z w).property
+  · intro hx
+    refine ⟨(smoothOrbitEquiv Z z).symm ⟨x, hx⟩, ?_⟩
+    rw [Action.Hom.toMulActionHom_apply, orbitι_apply, Equiv.apply_symm_apply]
+
+end SmoothSet
 
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
 theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]

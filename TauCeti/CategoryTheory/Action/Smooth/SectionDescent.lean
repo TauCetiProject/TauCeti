@@ -7,8 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Action.Smooth.Site
 public import Mathlib.CategoryTheory.Sites.SheafOfTypes
-import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 
 /-!
 # Descent along maps of smooth orbits
@@ -53,45 +51,6 @@ theorem smoothSet_map_op_injective_of_surjective
   apply Presieve.isSeparatedFor_iff_generate.mpr
   apply hF (Sieve.generate (Presieve.singleton f))
   exact ⟨_, singleton_mem_jointlySurjectivePretopology_iff.mpr hf, Sieve.le_generate _⟩
-
-section OrbitCover
-
-variable (Z : SmoothSet G)
-
-/-- The orbit of a point in a smooth set inherits open stabilizers. -/
-private theorem isSmooth_orbit (z : Z.obj.V) :
-    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
-  -- ofMulAction bundles the subtype action on the orbit, so its stabilizers are unchanged.
-  have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
-    rw [TauCeti.stabilizer_orbit_coe]
-    exact (isSmooth_iff Z.obj).mp Z.property w.val
-  exact (isSmooth_iff _).2 h
-
-private noncomputable def smoothOrbit (z : Z.obj.V) : SmoothSet G :=
-  ⟨ofMulAction G (MulAction.orbit G z), isSmooth_orbit Z z⟩
-
-private noncomputable def orbitι (z : Z.obj.V) : smoothOrbit Z z ⟶ Z :=
-  ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
-
-/-- The orbit inclusion acts by coercion on the underlying set. -/
-private theorem orbitι_apply (z : Z.obj.V) (w : (smoothOrbit Z z).obj.V) :
-    (orbitι Z z).hom.toMulActionHom w = (w : MulAction.orbit G z).val := by
-  -- The carrier of ofMulAction is the orbit subtype itself.
-  rw [Action.Hom.toMulActionHom_apply]
-  exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
-    (TauCeti.MulAction.orbitInclusion_apply G z w)
-
-/-- The orbit inclusions cover a smooth set. -/
-private theorem orbitCover :
-    Presieve.ofArrows (smoothOrbit Z) (orbitι Z) ∈ jointlySurjectivePretopology G Z := by
-  apply ofArrows_mem_jointlySurjectivePretopology_iff.mpr
-  -- forgetToType sends Z to its action carrier Z.obj.V. Each point lies in its own orbit.
-  intro z
-  change Z.obj.V at z
-  refine ⟨z, (⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), ?_⟩
-  exact (forgetToType_map_apply (orbitι Z z) _).trans (orbitι_apply Z z _)
-
-end OrbitCover
 
 variable (hF : Presieve.IsSheaf (jointlySurjectivePretopology G).toGrothendieck F)
   (f : X ⟶ Y)
@@ -150,8 +109,8 @@ theorem smoothSet_mem_range_map_op_iff_of_transitive
         (orbitι Z z ≫ p) (orbitι Z z ≫ q) ?_
       intro w
       have hw : (orbitι Z z).hom.toMulActionHom w ∈ MulAction.orbit G z := by
-        rw [orbitι_apply]
-        exact (w : MulAction.orbit G z).property
+        rw [← range_orbitι Z z]
+        exact Set.mem_range_self w
       obtain ⟨c, hc⟩ := MulAction.mem_orbit_iff.mp hw
       simp only [ObjectProperty.FullSubcategory.comp_hom, Action.Hom.toMulActionHom_comp_apply]
       exact ⟨c * a, by rw [← hc, _root_.map_smul, mul_smul, ha],
