@@ -93,13 +93,12 @@ theorem raisingOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k)
 
 /-- **The lowering operator preserves the level and the character**, and lowers the weight by
 `2`. -/
-theorem loweringOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k)
-    (hs : IsSmoothOnUpperHalfPlane f) : loweringOperator f ∈ levelFunctions J η (k - 2) := by
+theorem loweringOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k) :
+    loweringOperator f ∈ levelFunctions J η (k - 2) := by
   rw [mem_levelFunctions_iff]
   intro γ hγ h
-  rw [← loweringOperator_const_smul, ← mem_levelFunctions_iff.mp hf γ hγ h]
-  exact funext fun z ↦ (loweringOperator_unitarySlash k (det_map_pos hγ)
-    (hs.differentiableAt _)).symm
+  rw [← loweringOperator_const_smul, ← mem_levelFunctions_iff.mp hf γ hγ h,
+    loweringOperator_unitarySlash k (det_map_pos hγ)]
 
 /-! ### The derived action of real matrices -/
 
@@ -202,7 +201,7 @@ private theorem compactCartanY_lie_apply (h : IsAdelicLift J η k f fun x ↦ Φ
     (⁅compactCartanY, Φ⁆ : smoothFunctions).val (glEquiv (ofRat γ * ofReal g * ofFinite u)) =
       η u * unitarySlash (k - 2) g ((-2 * I) • loweringOperator f) UpperHalfPlane.I := by
   rw [unitarySlash_smul _ hg, Pi.smul_apply, smul_eq_mul,
-    ← loweringOperator_unitarySlash k hg (hs.differentiableAt _), loweringOperator_apply_I,
+    ← loweringOperator_unitarySlash k hg, loweringOperator_apply_I,
     compactCartanY_eq_map, smul_lie, add_lie, smul_lie, smul_add_smul_val,
     h.map_ofReal_lie_apply hs _ γ hg u, h.map_ofReal_lie_apply hs _ γ hg u]
   simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -305,11 +304,11 @@ theorem compactCartanX_lie_smoothAdelize :
 weight `k - 2`. -/
 theorem compactCartanY_lie_smoothAdelize :
     ⁅compactCartanY, smoothAdelize hJ hdet hη hf hs⁆ =
-      (-2 * I) • smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf hs)
+      (-2 * I) • smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf)
         hs.loweringOperator :=
   smoothFunctions_eq_of_isAdelicLift hJ hdet
     ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).compactCartanY_lie hJ hdet hs)
-    ((isAdelicLift_smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf hs)
+    ((isAdelicLift_smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf)
       hs.loweringOperator).smul (-2 * I))
 
 end SmoothAdelize

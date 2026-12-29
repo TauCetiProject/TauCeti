@@ -38,6 +38,8 @@ As for the weight-`k` Laplacian (`TauCeti.UpperHalfPlane.weightLaplacian`), deri
 
 * `TauCeti.raisingOperator_unitarySlash`, `TauCeti.loweringOperator_unitarySlash`: covariance under
   the unitary slash.
+* `TauCeti.differentiableAt_unitarySlash_comp_ofComplex_iff`: the unitary slash preserves
+  real-differentiability at a point.
 * `TauCeti.loweringOperator_eq_zero_iff`: a smooth `f` is holomorphic exactly when `λ f = 0`.
 * `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.unitarySlash`,
   `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.raisingOperator`,
@@ -232,6 +234,27 @@ private theorem hasDerivAt_coe_smul_ofComplex (hg : 0 < g.det.val) (z : ℍ) :
   have h := (hasStrictDerivAt_smul hg' z).hasDerivAt
   rwa [← GeneralLinearGroup.val_det_apply] at h
 
+/-- For `g` of positive determinant, `f |ᵤ g` is real-differentiable at `z` exactly when `f` is
+real-differentiable at `g • z`. -/
+theorem differentiableAt_unitarySlash_comp_ofComplex_iff (k : ℤ) (hg : 0 < g.det.val) :
+    DifferentiableAt ℝ (unitarySlash k g f ∘ ofComplex) (z : ℂ) ↔
+      DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ) := by
+  have key {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) {f : ℍ → ℂ} {z : ℍ}
+      (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
+      DifferentiableAt ℝ (unitarySlash k g f ∘ ofComplex) (z : ℂ) := by
+    refine DifferentiableAt.congr_of_eventuallyEq (DifferentiableAt.mul
+      (((hasDerivAt_denom_zpow g (-k) z).const_mul _).differentiableAt.restrictScalars ℝ)
+      (DifferentiableAt.comp (z : ℂ) ?_
+        ((hasDerivAt_coe_smul_ofComplex hg z).differentiableAt.restrictScalars ℝ)))
+      (unitarySlash_comp_ofComplex_eventuallyEq k hg f z)
+    rwa [ofComplex_apply]
+  refine ⟨fun h ↦ ?_, key hg⟩
+  have hg' : 0 < (g⁻¹).det.val := by
+    rw [map_inv, Units.val_inv_eq_inv_val]
+    exact inv_pos.mpr hg
+  have h' := key hg' (f := unitarySlash k g f) (z := g • z) (by rwa [inv_smul_smul])
+  rwa [← unitarySlash_mul, mul_inv_cancel, unitarySlash_one] at h'
+
 /-- `\bar∂ (f |ᵤ g) = (det g)^{k/2} j^{-k} conj (det g / j²) (\bar∂ f)(g • z)`. -/
 private theorem conjWirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
     (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
@@ -286,10 +309,17 @@ private theorem wirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
   simp only [smul_apply, smul_eq_mul, J]
 
 /-- **The lowering operator lowers the weight by `2`**: `λ (f |ᵤ[k] g) = (λ f) |ᵤ[k-2] g` for `g` of
-positive determinant, at every point `z` such that `f` is real-differentiable at `g • z`. -/
-theorem loweringOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
-    (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
-    loweringOperator (unitarySlash k g f) z = unitarySlash (k - 2) g (loweringOperator f) z := by
+positive determinant. If `f` is not real-differentiable at `g • z`, both sides vanish at `z`. -/
+theorem loweringOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val) (f : ℍ → ℂ) :
+    loweringOperator (unitarySlash k g f) = unitarySlash (k - 2) g (loweringOperator f) := by
+  funext z
+  by_cases hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)
+  swap
+  · have hf' := (differentiableAt_unitarySlash_comp_ofComplex_iff k hg).not.mpr hf
+    rw [unitarySlash_apply_of_det_pos (k - 2) hg, loweringOperator_apply, loweringOperator_apply,
+      conjWirtingerDeriv_apply, conjWirtingerDeriv_apply, fderiv_zero_of_not_differentiableAt hf,
+      fderiv_zero_of_not_differentiableAt hf']
+    simp
   have hD : denom g z ≠ 0 := denom_ne_zero g z
   have hDc : conj (denom g z) ≠ 0 := (map_ne_zero _).2 hD
   have hpow := ofReal_rpow_add_two (k - 2) hg
