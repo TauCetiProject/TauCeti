@@ -99,20 +99,10 @@ theorem Scheme.Hom.exists_isPullback_over_noetherian_of_isProper_of_smooth
     rw [← H₀.isoPullback_inv_snd]
     infer_instance
   obtain ⟨k, t, _⟩ := hc.exists_smooth_pullback_snd f₀
-  let f₁ := pullback.snd f₀ (D.map t)
-  obtain ⟨a₁, H₁⟩ : ∃ a₁, IsPullback a₁ f f₁ (τ.app k) :=
-    ⟨_, (show IsPullback a₀ f f₀ (τ.app k ≫ D.map t) by rwa [(Cone.mk _ τ).w t]).of_right'
-      (IsPullback.of_hasPullback f₀ (D.map t))⟩
+  obtain ⟨a₁, H₁, -⟩ := (Cone.mk _ τ).exists_isPullback_pullback_snd t H₀
   -- The section descends to a still later stage.
-  obtain ⟨j, g, b, hb, hbf⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation f₁
-    (s ≫ a₁) (by rw [Category.assoc, H₁.w, reassoc_of% hs])
-  have H₂ := (show IsPullback a₁ f f₁ (τ.app j ≫ D.map g) by rwa [(Cone.mk _ τ).w g]).of_right'
-    (IsPullback.of_hasPullback f₁ (D.map g))
-  refine ⟨D.obj j, inferInstance, inferInstance, _, pullback.snd f₁ (D.map g), inferInstance,
-    inferInstance, pullback.lift b (𝟙 _) (by simp [f₁, hbf]), _, τ.app j, pullback.lift_snd .., H₂,
-    ?_⟩
-  apply pullback.hom_ext
-  · simpa using hb.symm
-  · simp [H₂.w, reassoc_of% hs]
+  obtain ⟨j, g, a₂, σ, H₂, -, hσ, hsσ⟩ := hc.exists_section_pullback_snd_of_isPullback H₁ hs
+  exact ⟨D.obj j, inferInstance, inferInstance, _, _, inferInstance, inferInstance, σ, a₂, τ.app j,
+    hσ, H₂, hsσ⟩
 
 end AlgebraicGeometry

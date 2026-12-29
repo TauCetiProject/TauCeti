@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Presentation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SpreadingOut
@@ -55,11 +57,11 @@ point and spread the models out to open neighbourhoods
 
 ## Provenance
 
-The reduction to a Noetherian local ring generalises the proof for abelian schemes of relative
-dimension one in `TauCeti.AlgebraicGeometry.AbelianScheme.DimensionOne`, which follows SmwYin's
-drafts in [#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
+The reduction to a Noetherian local ring generalises SmwYin's arguments for subgroup quotients in
+[#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
 [#72081](https://github.com/TauCetiProject/TauCeti/pull/72081); here the model is a curve with a
-section rather than an abelian scheme. The spreading out from the local rings is the theorem of
+section rather than an abelian scheme. The passage from equations over the stalks to a pointed
+atlas follows an unpublished draft by SmwYin and uses the spreading-out theorem of
 [#71262](https://github.com/TauCetiProject/TauCeti/pull/71262).
 
 ## References
@@ -80,19 +82,6 @@ open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- The base change along `Spec ρ` of a scheme isomorphic over `Spec T` to the projective model of
-an elliptic Weierstrass equation `W` is the projective model of `W.map ρ`. -/
-private theorem exists_iso_projModel_of_isPullback {R : Type u} [CommRing R] {T : CommRingCat.{u}}
-    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} {fY : Y ⟶ Spec T} {a : X ⟶ Y} {ρ : T ⟶ .of R}
-    (H : IsPullback a π fY (Spec.map ρ)) {W : WeierstrassCurve T} [W.IsElliptic]
-    (e : Y ≅ W.projModel) (he : e.hom ≫ W.projModelOver = fY) :
-    ∃ (W' : WeierstrassCurve R) (_ : W'.IsElliptic) (e' : X ≅ W'.projModel),
-      e'.hom ≫ W'.projModelOver = π := by
-  have HW : IsPullback (a ≫ e.hom) π W.projModelOver (Spec.map (CommRingCat.ofHom ρ.hom)) :=
-    H.of_iso (.refl _) e (.refl _) (.refl _) (by simp) (by simp) (by simp [he]) (by simp)
-  exact ⟨W.map ρ.hom, inferInstance, HW.isoIsPullback _ _ (W.isPullback_projModelBaseChange ρ.hom),
-    HW.isoIsPullback_hom_snd _ _ _⟩
 
 section LocalRing
 
@@ -145,12 +134,9 @@ theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
     exact (smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq π).mp ‹_› o
   have hgY : fiberCohomologyFinrank (InvertibleSheaf.trivial Y).obj fY 1
       (IsLocalRing.closedPoint T) = 1 := by
-    rw [← fiberCohomologyFinrank_congr (InvertibleSheaf.pullbackTrivialObjIso (pullback.fst f v))]
-    refine (HY.fiberCohomologyFinrank_baseChange _ 1 _).trans ?_
+    refine (HY.fiberCohomologyFinrank_trivial_baseChange 1 _).trans ?_
     rw [hv]
-    refine (H.fiberCohomologyFinrank_baseChange _ 1 o).symm.trans ?_
-    rw [fiberCohomologyFinrank_congr (InvertibleSheaf.pullbackTrivialObjIso a)]
-    exact hg
+    exact (H.fiberCohomologyFinrank_trivial_baseChange 1 o).symm.trans hg
   -- The fibre dimension is locally constant, and every point of `Spec 𝒪_{D,q}` specializes to
   -- the closed point, so `Y` has relative dimension one.
   have : SmoothOfRelativeDimension 1 fY :=
@@ -166,7 +152,9 @@ theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
   let ρ := Scheme.stalkClosedPointTo φ
   have HX : IsPullback a π f (Spec.map ρ ≫ v) := by
     rwa [Scheme.Spec_stalkClosedPointTo_fromSpecStalk φ]
-  exact exists_iso_projModel_of_isPullback (HX.of_right' HY) e he
+  obtain ⟨e', he', -⟩ :=
+    WeierstrassCurve.exists_iso_projModel_map_of_isPullback (f := ρ.hom) (HX.of_right' HY) e he
+  exact ⟨_, inferInstance, e', he'⟩
 
 /-- A smooth proper curve over a local ring with geometrically connected fibres, genus one on the
 closed fibre and a section `s` admits a pointed Weierstrass atlas with origin `s`. -/
@@ -195,10 +183,8 @@ theorem nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one {X S : Scheme.{u
   -- The closed fibre of the base change is a base change of the fibre over `p`.
   have hgp : fiberCohomologyFinrank (InvertibleSheaf.trivial (pullback π t)).obj
       (pullback.snd π t) 1 (IsLocalRing.closedPoint (S.presheaf.stalk p)) = 1 := by
-    rw [← fiberCohomologyFinrank_congr (InvertibleSheaf.pullbackTrivialObjIso (pullback.fst π t))]
-    refine (H.fiberCohomologyFinrank_baseChange _ 1 _).trans ?_
-    rw [Scheme.fromSpecStalk_closedPoint]
-    exact hg p
+    refine (H.fiberCohomologyFinrank_trivial_baseChange 1 _).trans ?_
+    rw [Scheme.fromSpecStalk_closedPoint, hg p]
   obtain ⟨W, _, e, he⟩ :=
     @exists_iso_projModel_of_isLocalRing_of_genus_eq_one (S.presheaf.stalk p) _ hR _ _
       (MorphismProperty.of_isPullback H ‹_›) (MorphismProperty.of_isPullback H ‹_›)

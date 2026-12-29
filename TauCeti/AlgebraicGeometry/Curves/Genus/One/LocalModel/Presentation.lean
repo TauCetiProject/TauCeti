@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Cubic.Fiber
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LocalModelReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass

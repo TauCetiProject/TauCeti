@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 
 For a quasi-compact quasi-separated morphism over an affine base, the structure sheaf
 cohomology of a residue fibre computes the fibre dimensions. Over a local ring this applies
-in particular to the closed point. For a family obtained by base change from a field, these
-dimensions agree with those on the original scheme.
+in particular to the closed point. These fibre dimensions are invariant under base change; for a
+family obtained by base change from a field, they agree with those on the original scheme.
 -/
 
 public section
@@ -41,6 +41,15 @@ theorem finrank_cohomology_trivial_eq_fiberCohomologyFinrank_closedPoint
   refine (finrank_cohomology_congr _ (InvertibleSheaf.pullbackTrivialObjIso g) n).symm.trans ?_
   rw [H.finrank_cohomology_pullback_eq_fiberCohomologyFinrank _ n default, he]
 
+/-- The fibre dimensions of structure sheaf cohomology are invariant under base change. -/
+theorem fiberCohomologyFinrank_trivial_baseChange {X X' S S' : Scheme.{u}} {f : X ⟶ S}
+    {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X} (H : IsPullback g' f' f g) (n : ℕ) (s' : S')
+    [CompactSpace (f.fiber (g s'))] [QuasiSeparatedSpace (f.fiber (g s'))] :
+    fiberCohomologyFinrank (InvertibleSheaf.trivial X').obj f' n s' =
+      fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj f n (g s') := by
+  rw [← fiberCohomologyFinrank_congr (InvertibleSheaf.pullbackTrivialObjIso g'),
+    H.fiberCohomologyFinrank_baseChange]
+
 /-- In a family obtained by base change from a quasi-compact quasi-separated scheme
 over a field, the fibre dimensions of structure sheaf cohomology are constant. -/
 theorem fiberCohomologyFinrank_trivial_eq_finrank_cohomology
@@ -52,8 +61,7 @@ theorem fiberCohomologyFinrank_trivial_eq_finrank_cohomology
       Module.finrank k (Cohomology (InvertibleSheaf.trivial C).obj n) := by
   have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
   have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
-  rw [← fiberCohomologyFinrank_congr (InvertibleSheaf.pullbackTrivialObjIso g),
-    H.fiberCohomologyFinrank_baseChange, fiberCohomologyFinrank_eq_finrank_cohomology]
+  rw [H.fiberCohomologyFinrank_trivial_baseChange, fiberCohomologyFinrank_eq_finrank_cohomology]
 
 end CategoryTheory.IsPullback
 

@@ -32,9 +32,6 @@ of the subgroup is not invertible on the base.
 The fibre arguments generalise SmwYin's proofs for subgroup quotients in
 [#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
 [#72081](https://github.com/TauCetiProject/TauCeti/pull/72081).
-The construction of a pointed atlas from equations over the stalks follows an unpublished
-draft by SmwYin; it is now carried out for all genus-one curves with a section in
-`TauCeti.AlgebraicGeometry.Curves.Genus.One.Presentation`.
 
 ## References
 
