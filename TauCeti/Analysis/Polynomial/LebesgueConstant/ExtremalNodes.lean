@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # The Lebesgue function of the Chebyshev extremal points outside `[-1, 1]`
@@ -47,13 +48,13 @@ theorem lebesgueFunction_range_node_of_one_le (n : ℕ) {x : ℝ} (hx : 1 ≤ x)
   have hdeg : (Chebyshev.T ℝ n).degree < #(range (n + 1)) := by
     rw [Chebyshev.degree_T, Int.natAbs_natCast, card_range]
     exact_mod_cast n.lt_succ_self
-  conv_rhs => rw [Lagrange.eq_interpolate (Chebyshev.strictAntiOn_node n).injOn hdeg,
-    Lagrange.interpolate_apply, eval_finsetSum]
-  rw [lebesgueFunction_def]
+  have hsum := Lagrange.sum_aeval_basis_mul_algebraMap_eval
+    (Chebyshev.strictAntiOn_node n).injOn hdeg x
+  simp only [coe_aeval_eq_eval, Algebra.algebraMap_self_apply] at hsum
+  rw [lebesgueFunction_def, ← hsum]
   refine sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ n := mem_range_succ_iff.1 hi
-  rw [eval_mul, eval_C, Chebyshev.eval_T_real_node (mem_Iic.2 hi), mul_comm,
-    abs_eval_basis_range_node hi hx]
+  rw [Chebyshev.eval_T_real_node (mem_Iic.2 hi), abs_eval_basis_range_node hi hx]
 
 /-- For `0 ≤ α < β`, the Lebesgue function of the Chebyshev extremal points
 `((β + α) - (β - α) cos(jπ/n))/2`, `j ≤ n`, of the interval `[α, β]` is `T_n((β + α)/(β - α))`

@@ -178,11 +178,13 @@ theorem norm_eval_sq_le_lebesgueFunction_mul_sum {𝕜 : Type*} [RCLike 𝕜] (h
       ∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖ ^ 2 := by
   have hv' : InjOn (fun i ↦ (v i : 𝕜)) s := fun i hi j hj h ↦ hv hi hj (RCLike.ofReal_injective h)
   have hle : ‖p.eval (x : 𝕜)‖ ≤ ∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖ := by
-    conv_lhs => rw [Lagrange.eq_interpolate hv' hp, Lagrange.interpolate_apply, eval_finsetSum]
+    have hsum := Lagrange.sum_aeval_basis_mul_algebraMap_eval hv' hp (x : 𝕜)
+    simp only [coe_aeval_eq_eval, Algebra.algebraMap_self_apply] at hsum
+    rw [← hsum]
     refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
     have h := Lagrange.eval_map_basis (algebraMap ℝ 𝕜) s v i x
     simp only [RCLike.algebraMap_eq_ofReal] at h
-    rw [eval_mul, eval_C, h, norm_mul, RCLike.norm_ofReal, mul_comm]
+    rw [h, norm_mul, RCLike.norm_ofReal]
   calc ‖p.eval (x : 𝕜)‖ ^ 2
       ≤ (∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hle 2

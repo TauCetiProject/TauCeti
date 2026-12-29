@@ -29,7 +29,7 @@ and `TauCeti.chebyshevInterp_node` proves agreement with the data there. At degr
 the alias leaves indices unchanged, while all node values equal the sole interpolation
 point `1`, represented by index `0`.
 
-At every `x ≥ 1` the signs of the Lagrange basis polynomials of these nodes alternate with the index
+The Lagrange basis polynomials `ℓ_i` of these nodes satisfy `(-1)^i ℓ_i(x) ≥ 0` at every `x ≥ 1`
 (`TauCeti.abs_eval_basis_range_node`).
 
 ## References

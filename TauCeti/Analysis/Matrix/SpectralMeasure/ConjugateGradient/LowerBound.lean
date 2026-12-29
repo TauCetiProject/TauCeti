@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # A lower bound for Krylov methods, and the sharpness of the Chebyshev bound
@@ -155,12 +156,11 @@ theorem IsCGIterate.energyNorm_sub_eq_inv_lebesgueFunction_mul (hA : A.PosDef)
     natDegree_le_iff_degree_le.2 <| Order.le_of_lt_succ <| by rw [hk] at hp; exact_mod_cast hp
   refine hx.energyNorm_sub_le_of_forall_mem_support hA hdeg hp0 fun u hu ↦ ?_
   -- the spectral measure is carried by the points `t_l`, where `|p| ≤ V`
-  have hclosed : IsClosed {u | |p.eval u| ≤ (lebesgueFunction s t 0)⁻¹} :=
-    isClosed_le p.continuous.abs continuous_const
-  refine Measure.support_subset_of_isClosed hclosed ?_ hu
-  rw [hμ, ← Filter.eventually_mem_set, ae_finsetSum_measure_iff]
-  exact fun l hl ↦ Measure.ae_smul_measure
-    ((ae_dirac_iff hclosed.measurableSet).2 (hpt l hl)) _
+  rw [hμ, ← Finset.sum_coe_sort, ← Measure.sum_fintype] at hu
+  have hu' := Measure.support_sum_smul_dirac_subset _ _ hu
+  rw [(Set.finite_range _).isClosed.closure_eq] at hu'
+  obtain ⟨⟨l, hl⟩, rfl⟩ := hu'
+  exact hpt l hl
 
 end General
 

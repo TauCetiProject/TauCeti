@@ -25,9 +25,9 @@ counts the steps conjugate gradients take exactly:
   and only if `k < g` (`Matrix.IsCGIterate.energyNorm_sub_inv_mulVec_lt_iff`).
 
 So the method improves at every step until it reaches the solution, at step `g` and not
-before. For the first statement, the error of the `k`-th iterate is `p(A) e₀` with `p(0) = 1`
-and `deg p ≤ k`; if it vanishes, `p` annihilates `r₀ = −A e₀`, so it vanishes on the support of
-`μ` and has at least `g` roots. For the second, an iterate whose error does not decrease is also
+before. For the first statement, the residual of the `k`-th iterate is `p(A) r₀` with `p(0) = 1`
+and `deg p ≤ k`; if it vanishes, `p` annihilates `r₀`, so it vanishes on the support of `μ` and
+has at least `g` roots. For the second, an iterate whose error does not decrease is also
 the next iterate, so its residual lies in, and is orthogonal to, the next Krylov space; it is
 therefore `0`.
 
@@ -103,15 +103,11 @@ the scalar spectral measure of `A` at the initial residual `b − A x₀`. -/
 theorem eq_inv_mulVec_iff (hA : A.PosDef) (hx : IsCGIterate A b x₀ k x) :
     x = A⁻¹ *ᵥ b ↔ (hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x₀)).support.ncard ≤ k := by
   refine ⟨fun h ↦ ?_, fun h ↦ hx.eq_of_finrank_le hA (by rwa [hA.isHermitian.finrank_krylov_card])⟩
-  obtain ⟨p, hpk, hp0, hpx⟩ := exists_sub_inv_mulVec_eq_aeval_mulVec hA.isUnit hx.sub_mem_krylov
-  rw [h, sub_self] at hpx
-  -- `p(A) e₀ = 0`, so `p(A) r₀ = −A p(A) e₀ = 0`
-  have hcomm : Commute A (aeval A p) := by simpa using (commute_X p).map (aeval A)
-  have hpr : aeval A p *ᵥ (b - A *ᵥ x₀) = 0 := by
-    rw [← neg_neg (b - A *ᵥ x₀), ← mulVec_sub_nonsing_inv_mulVec hA.isUnit x₀ b, mulVec_neg,
-      mulVec_mulVec, ← hcomm.eq, ← mulVec_mulVec, ← hpx, mulVec_zero, neg_zero]
+  obtain ⟨p, hpk, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx.sub_mem_krylov
+  -- the residual of the solution vanishes, so `p(A) r₀ = 0`
+  rw [h, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit), sub_self] at hpx
   exact (hA.isHermitian.ncard_support_vectorSpectralMeasure_le_natDegree _
-    (fun h0 ↦ by simp [h0] at hp0) hpr).trans hpk
+    (fun h0 ↦ by simp [h0] at hp0) hpx.symm).trans hpk
 
 /-- **Strict decrease of the error.** For positive definite `A`, the energy norm of the error of
 the `(k + 1)`-th conjugate gradient iterate is strictly smaller than that of the `k`-th if and
