@@ -219,6 +219,7 @@ private theorem isOpen_preimage_coefficientFlatLocus (A : Subalgebra R B) [IsNoe
       coefficientFlatLocus (M := M) A) :=
   (isOpen_coefficientFlatLocus A).preimage (PrimeSpectrum.continuous_comap _)
 
+omit [Module R M] [IsScalarTower R S M] in
 private theorem flatLocus_mono {A C : Subalgebra R B} (hAC : A ≤ C)
     (q : PrimeSpectrum (B ⊗[R] S))
     (hq : PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S A.val).toRingHom q ∈
@@ -260,6 +261,7 @@ private theorem exists_fg_cover_flatLocus [IsNoetherianRing R] [Algebra.FiniteTy
     (fun A C ↦ ⟨⟨A.val ⊔ C.val, A.property.sup C.property⟩, hmono le_sup_left, hmono le_sup_right⟩)
   exact ⟨A, hA, fun q ↦ h (Set.mem_univ q)⟩
 
+omit [Module R M] [IsScalarTower R S M] in
 private theorem flat_of_map_nonflat_eq_top {A C : Subalgebra R B} (hAC : A ≤ C)
     (J : Ideal (A ⊗[R] S))
     (hZ : PrimeSpectrum.zeroLocus (J : Set (A ⊗[R] S)) =
@@ -271,7 +273,7 @@ private theorem flat_of_map_nonflat_eq_top {A C : Subalgebra R B} (hAC : A ≤ C
   refine Module.flat_of_isLocalized_maximal T P
     (fun p _ ↦ LocalizedModule p.primeCompl P)
     (fun p _ ↦ LocalizedModule.mkLinearMap p.primeCompl P) fun p hp ↦ ?_
-  refine baseChange_localizedModule_of_flat_comap (Subalgebra.inclusion hAC) p ?_
+  refine baseChange_localizedModule_of_flat_comap (Subalgebra.inclusion hAC) p.primeCompl ?_
   by_contra hn
   let g := Algebra.TensorProduct.map (Subalgebra.inclusion hAC) (AlgHom.id R S)
   have hle : J ≤ p.comap g.toRingHom := by
