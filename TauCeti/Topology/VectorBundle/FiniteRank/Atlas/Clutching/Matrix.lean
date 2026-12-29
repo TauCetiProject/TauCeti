@@ -41,9 +41,13 @@ clutched by a matrix, by means of frames.
 
 * `TauCeti.FiniteRankAtlas.matrixClutchingData`: the clutching datum of an invertible matrix.
 * `TauCeti.FiniteRankAtlas.matrixClutching`: the bundle clutched by an invertible matrix.
+* `TauCeti.FiniteRankAtlas.matrixClutchingPullbackInlIso` and
+  `TauCeti.FiniteRankAtlas.matrixClutchingPullbackInrIso`: its trivializations over the two sides.
 
 ## Main results
 
+* `TauCeti.FiniteRankAtlas.pullbackMap_matrixClutchingPullbackInlIso_hom_comp`: the two
+  trivializations differ over `S` by the matrix.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_iso_matrixClutching_iff`: when two matrices
   clutch isomorphic bundles.
 * `TauCeti.FiniteRankAtlas.exists_nonempty_matrixClutching_iso`: bundles that are trivial on the two
@@ -150,17 +154,34 @@ noncomputable def matrixClutching (u : GL (Fin n) C(S, 𝕜)) : FiniteRankAtlas 
 theorem matrixClutching_def (u : GL (Fin n) C(S, 𝕜)) : matrixClutching sq hm u =
     (clutchingEquivalence 𝕜 sq hm).inverse.obj (matrixClutchingData m g u) := (rfl)
 
+/-- The trivialization over `A` of the bundle clutched by an invertible matrix. -/
+noncomputable def matrixClutchingPullbackInlIso (u : GL (Fin n) C(S, 𝕜)) :
+    (matrixClutching sq hm u).pullback i.hom ≅ trivial 𝕜 A (.const A n) :=
+  -- By definition the trivial bundle is the first bundle of the datum (`matrixClutchingData_fst`).
+  (clutchingInverseCompPullbackInlIso 𝕜 sq hm).app (matrixClutchingData m g u)
+
+/-- The trivialization over `B` of the bundle clutched by an invertible matrix. -/
+noncomputable def matrixClutchingPullbackInrIso (u : GL (Fin n) C(S, 𝕜)) :
+    (matrixClutching sq hm u).pullback j.hom ≅ trivial 𝕜 B (.const B n) :=
+  -- By definition the trivial bundle is the second bundle of the datum (`matrixClutchingData_snd`).
+  (clutchingInverseCompPullbackInrIso 𝕜 sq hm).app (matrixClutchingData m g u)
+
+/-- Over `S`, the matrix `u` carries the trivialization over `A` of the bundle clutched by `u` to
+the trivialization over `B`. -/
+theorem pullbackMap_matrixClutchingPullbackInlIso_hom_comp (u : GL (Fin n) C(S, 𝕜)) :
+    pullbackMap m.hom (matrixClutchingPullbackInlIso sq hm u).hom ≫ trivialMatrixHom u.val =
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app
+          (matrixClutching sq hm u) ≫
+        pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).hom :=
+  (congrArg (pullbackMap m.hom (matrixClutchingPullbackInlIso sq hm u).hom ≫ ·)
+    (matrixClutchingData_iso_hom u).symm).trans
+      (pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp sq hm (matrixClutchingData m g u))
+
 /-- A bundle clutched by a matrix of size `n` has rank `n`. -/
 @[simp] theorem rank_matrixClutching (u : GL (Fin n) C(S, 𝕜)) :
     (matrixClutching sq hm u).rank = .const X n := by
-  -- The pullbacks to the two sides are isomorphic to the trivial bundles that, by definition of
-  -- `matrixClutchingData`, form the clutching datum.
-  have hi : ((matrixClutching sq hm u).pullback i.hom).rank = (trivial 𝕜 A (.const A n)).rank :=
-    ((clutchingInverseCompPullbackInlIso 𝕜 sq hm).app
-      (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
-  have hj : ((matrixClutching sq hm u).pullback j.hom).rank = (trivial 𝕜 B (.const B n)).rank :=
-    ((clutchingInverseCompPullbackInrIso 𝕜 sq hm).app
-      (matrixClutchingData m g u)).finiteRankAtlas_rank_eq
+  have hi := (matrixClutchingPullbackInlIso sq hm u).finiteRankAtlas_rank_eq
+  have hj := (matrixClutchingPullbackInrIso sq hm u).finiteRankAtlas_rank_eq
   rw [rank_pullback, rank_trivial] at hi hj
   ext x
   obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := (TopCat.range_union_range_of_isPushout sq).ge (Set.mem_univ x)
@@ -293,13 +314,14 @@ theorem nonempty_matrixClutching_blockSumGL_iso (u : GL (Fin k) C(S, 𝕜)) (v :
   have : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
   exact ⟨G.mapIso (biprod.uniqueUpToIso _ _ hb) ≪≫ G.mapBiprod _ _ ≪≫ biprodIsoWhitneySum _ _⟩
 
-/-- **The rotation isomorphism** `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`. The Whitney sum of the bundles clutched
-by `u` and by `v` is the Whitney sum of the bundle clutched by `uv` and a trivial bundle. By
-Whitehead's lemma `diag(u, v)` and `diag(uv, 1)` differ by a product of elementary matrices, which
-extends to an invertible matrix over `A`. -/
+/-- **The rotation isomorphism** `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`. For invertible matrices `u` and `v` of
+size `n`, the Whitney sum of the bundles clutched by `u` and by `v` is isomorphic to the Whitney sum
+of the bundle clutched by `uv` and the trivial bundle of rank `n`. -/
 theorem nonempty_whitneySum_matrixClutching_iso (u v : GL (Fin n) C(S, 𝕜)) :
     Nonempty (whitneySum (matrixClutching sq hm u) (matrixClutching sq hm v) ≅
       whitneySum (matrixClutching sq hm (u * v)) (trivial 𝕜 X (.const X n))) := by
+  -- By Whitehead's lemma `diag(u, v)` and `diag(uv, 1)` differ by a product of elementary matrices,
+  -- which extends to an invertible matrix over `A`.
   obtain ⟨w, -, hw⟩ := RingHom.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv
     (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom
     (ContinuousMap.surjective_compRightAlgHom_of_isClosedEmbedding 𝕜 hm) v⁻¹

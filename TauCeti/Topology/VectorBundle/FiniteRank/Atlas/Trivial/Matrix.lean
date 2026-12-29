@@ -57,6 +57,9 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X Y : Type*} [Topologic
 
 /-- Matrices with entries in `C(X, 𝕜)` are the bundle morphisms between trivial atlases of constant
 ranks: the matrix `M` acts on the fibre over `x` by the matrix `M(x)` of its values at `x`. -/
+-- The fibre of `trivial 𝕜 X (.const X n)` over `x` is `Fin n → 𝕜` only after unfolding `trivial`, and
+-- the fibre of a pullback only after unfolding `pullback`. So here and in the lemmas below, the
+-- statements on matrices are applied to bundle maps by unification and not by rewriting.
 def trivialMatrixHom : Matrix (Fin n) (Fin m) C(X, 𝕜) ≃+
     (trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) where
   toFun M :=
@@ -97,6 +100,7 @@ the standard basis vectors. -/
     trivialMatrixHom (1 : Matrix (Fin n) (Fin n) C(X, 𝕜)) = 𝟙 _ :=
   hom_ext fun x ↦ by
     rw [fiberMap_trivialMatrixHom, fiberMap_id, Matrix.map_one _ (by simp) (by simp)]
+    -- By unification of the fibres, see `trivialMatrixHom`.
     exact Matrix.mulVecLin_one
 
 /-- The morphism of a product of matrices is the composite of their morphisms. -/
@@ -108,12 +112,14 @@ theorem trivialMatrixHom_mul (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
       ext i j
       simp [Matrix.mul_apply]
     rw [fiberMap_comp, fiberMap_trivialMatrixHom, h]
+    -- By unification of the fibres, see `trivialMatrixHom`.
     exact Matrix.mulVecLin_mul _ _
 
 /-- The pullback along `f` of the morphism of a matrix of functions is the morphism of the matrix
 of their composites with `f`. -/
 @[simp] theorem pullbackMap_trivialMatrixHom (f : C(X, Y)) (M : Matrix (Fin n) (Fin m) C(Y, 𝕜)) :
     pullbackMap f (trivialMatrixHom M) = trivialMatrixHom (M.map (·.comp f)) :=
+  -- By unification of the fibres of the pullback, see `trivialMatrixHom`.
   hom_ext fun x ↦ (fiberMap_pullbackMap f _ x).trans <|
     (fiberMap_trivialMatrixHom M (f x)).trans (fiberMap_trivialMatrixHom (M.map (·.comp f)) x).symm
 
@@ -133,6 +139,10 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
     (Hom.fiberCLM_apply _ x w).symm.trans
       (DFunLike.congr_fun (fiberCLM_tensorTrivialIso_hom r s x) w)
   refine hom_ext fun x ↦ LinearMap.ext fun v ↦ ?_
+  have hMN : reindex finProdFinEquiv finProdFinEquiv (M.map (· x) ⊗ₖ N.map (· x)) =
+      (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) := by
+    ext
+    simp
   refine (LinearMap.congr_fun (fiberMap_comp _ _ x) v).trans <|
     (hT _ _ x _).trans <| Eq.trans ?_ (LinearMap.congr_fun (fiberMap_comp _ _ x) v).symm
   refine ((Hom.fiberCLM_apply _ x v).symm.trans
@@ -142,7 +152,8 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
         (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
           (LinearMap.congr_fun (fiberMap_trivialMatrixHom M x) w))
         (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
-          (LinearMap.congr_fun (fiberMap_trivialMatrixHom N x) w)) v).trans ?_
+          (LinearMap.congr_fun (fiberMap_trivialMatrixHom N x) w)) v).trans <|
+        (congrArg (· *ᵥ v) hMN).trans ?_
   exact congrArg ((reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ ·)
     (hT _ _ x v).symm
 
@@ -192,8 +203,13 @@ theorem finiteRankAtlasHomotopic_trivialGLIso [LocallyCompactSpace X] {u v : GL 
   have hW (x : X) (t : unitInterval) : W.val.map (· (x, t)) = (γ t).val.map (· x) := by
     ext i j
     simpa using congr(($(hW x t)).val i j)
+  -- By unification of the fibres, see `trivialMatrixHom`.
   refine ⟨trivialGLIso W, fun x ↦ ⟨?_, ?_⟩⟩
-  · exact congrArg Matrix.mulVecLin ((hW x 0).trans (by rw [γ.source]))
-  · exact congrArg Matrix.mulVecLin ((hW x 1).trans (by rw [γ.target]))
+  · exact (fiberMap_trivialMatrixHom _ _).trans <|
+      (congrArg Matrix.mulVecLin ((hW x 0).trans (by rw [γ.source]))).trans
+        (fiberMap_trivialMatrixHom _ _).symm
+  · exact (fiberMap_trivialMatrixHom _ _).trans <|
+      (congrArg Matrix.mulVecLin ((hW x 1).trans (by rw [γ.target]))).trans
+        (fiberMap_trivialMatrixHom _ _).symm
 
 end TauCeti.FiniteRankAtlas

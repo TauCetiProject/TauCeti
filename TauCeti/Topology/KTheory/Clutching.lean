@@ -212,7 +212,7 @@ theorem clutchingHom_injective [CompactSpace X] [Subsingleton (StableComponentGr
   obtain ⟨n, u, rfl⟩ := x.exists_mk
   obtain ⟨N, a, b, h⟩ := (clutchingHom_mk_eq_one_iff sq hm u).1 hx
   have h' := congrArg (StableComponentGroup.mk C(S, 𝕜) (n + N)) h
-  simpa only [StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul,
+  simpa only [GeneralLinearGroup.map, StableComponentGroup.mk_blockSumGL, map_one, mul_one, map_mul,
     StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hg,
     StableComponentGroup.mk_map_compRightAlgHom_eq_one_of_nullhomotopic hm'] using h'
 

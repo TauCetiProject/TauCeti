@@ -38,6 +38,7 @@ for `K⁰(X × S²)`; the input is the computation of `K₁(C(S¹, ℂ))`.
 
 ## Main results
 
+* `TauCeti.nonempty_whitneySum_sphereLine_iso`: `L ⊕ L ≅ L² ⊕ 1`.
 * `TauCeti.TopologicalKZero.sphereClutchingHom_unitalEquiv`: the clutching homomorphism sends a
   class of winding number `k` to `k β`.
 * `TauCeti.TopologicalKZero.sphereBottClass_mul_self`: `β² = 0`.
@@ -70,6 +71,30 @@ noncomputable def sphereLine : FiniteRankAtlas ℂ (OnePoint ℂ) :=
 theorem sphereLine_def : sphereLine =
     matrixClutching isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one)
       (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit) := (rfl)
+
+/-- The bundle `L` has rank one. -/
+@[simp] theorem rank_sphereLine : sphereLine.rank = .const (OnePoint ℂ) 1 := by
+  rw [sphereLine_def]
+  exact rank_matrixClutching ..
+
+/-- **The rotation isomorphism on the two-sphere** `L ⊕ L ≅ L² ⊕ 1`. -/
+theorem nonempty_whitneySum_sphereLine_iso :
+    Nonempty (whitneySum sphereLine sphereLine ≅
+      whitneySum (tensor sphereLine sphereLine) (trivial ℂ (OnePoint ℂ) (.const _ 1))) := by
+  let z := GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit
+  -- The Kronecker product of two matrices of size one is their product.
+  have hz : finProdFinEquiv.reindexGL _ (GeneralLinearGroup.kroneckerHom (R := C(Circle, ℂ))
+      (m := Fin 1) (n := Fin 1) (z, z)) = z * z := by
+    ext i j
+    rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
+    simp [z, Matrix.mul_apply]
+  obtain ⟨e⟩ := nonempty_whitneySum_matrixClutching_iso isPushout_disc
+    (isClosedEmbedding_circleToClosedBall zero_lt_one) z z
+  obtain ⟨t⟩ := nonempty_matrixClutching_kroneckerHom_iso isPushout_disc
+    (isClosedEmbedding_circleToClosedBall zero_lt_one) z z
+  rw [hz] at t
+  rw [sphereLine_def]
+  exact ⟨e ≪≫ whitneyMapIso t (.refl _)⟩
 
 namespace TopologicalKZero
 
@@ -171,7 +196,7 @@ noncomputable def sphereEquiv : ℤ[ε] ≃+* TopologicalKZero ℂ (OnePoint ℂ
     · rw [dualNumberToSphere_apply, intCast_add_zsmul_sphereBottClass_eq_zero_iff] at h
       exact TrivSqZeroExt.ext h.1 h.2
     · obtain ⟨n, k, rfl⟩ := exists_eq_intCast_add_zsmul_sphereBottClass y
-      exact ⟨(n, k), dualNumberToSphere_apply _⟩
+      exact ⟨.inl n + .inr k, by simp [dualNumberToSphere_apply]⟩
 
 /-- The isomorphism `ℤ[β] / (β²) ≃+* K⁰(S²)` sends `n + k ε` to `n + k β`. -/
 theorem sphereEquiv_apply (a : ℤ[ε]) : sphereEquiv a = a.fst + a.snd • sphereBottClass :=
