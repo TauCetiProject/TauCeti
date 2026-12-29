@@ -71,8 +71,8 @@ variable {ι E : Type*} [Preorder ι] [PseudoEMetricSpace E] {f g : ι → E} {t
 
 /-- The **extended jump size** of `f` at `t`: the upper limit of `edist (f s) (f t)` as `s`
 increases to `t` through the times strictly before `t`. It is the distance from the left limit of
-`f` at `t` to `f t` when `t` is approached from the left, the distance from `f s` to `f t` when `t`
-covers `s`, and `0` when there is no time before `t`. -/
+`f` at `t` to `f t` when `f` has a left limit at a time `t` approached from the left, the distance
+from `f s` to `f t` when `t` covers `s`, and `0` when there is no time before `t`. -/
 noncomputable def eJumpSize (f : ι → E) (t : ι) : ℝ≥0∞ :=
   limsup (fun s : Iio t ↦ edist (f s) (f t)) atTop
 
@@ -153,8 +153,8 @@ theorem eJumpSize_eq_zero_iff :
 
 variable [TopologicalSpace ι] [OrderTopology ι]
 
-/-- At a time that covers no point, the jump size is the distance from the left limit to the
-value. -/
+/-- At a time that covers no point and at which the path has a left limit, the jump size is the
+distance from the left limit to the value. -/
 theorem eJumpSize_eq_edist_leftLim (ht : ∀ s, ¬ s ⋖ t) (h : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) :
     eJumpSize f t = edist (f.leftLim t) (f t) := by
   by_cases hmin : IsMin t

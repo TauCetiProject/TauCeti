@@ -43,8 +43,8 @@ surely no jump at every predictable time.
 ## Main statements
 
 * `TauCeti.jumpSet_singleJump`: the jump set of a process with a single jump is part of a graph.
-* `TauCeti.eJumpSize_eq_edist_leftLimProcess`: the jump size is the distance from the left-limit
-  process to the process.
+* `TauCeti.eJumpSize_eq_edist_leftLimProcess`: at a time where the path has a left limit, the jump
+  size is the distance from the left-limit process to the process.
 * `MeasureTheory.IsStronglyProgressive.measurable_progressive_eJumpSize`,
   `MeasureTheory.StronglyAdapted.measurable_progressive_eJumpSize`,
   `MeasureTheory.IsStronglyPredictable.measurable_predictable_eJumpSize`: measurability of the jump
