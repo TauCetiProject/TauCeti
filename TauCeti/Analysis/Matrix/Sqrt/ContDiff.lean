@@ -5,30 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.Bounds
 public import TauCeti.Analysis.Matrix.Exponential.Log
 public import TauCeti.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
-# Bounded derivatives of the square root of a matrix-valued function
+# Smoothness of the square root of a matrix-valued function
 
-Let `A : X → Matrix n n ℝ` be a family of symmetric matrices with
-`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ)` for some `0 < c`, whose entries are `C^m` with bounded derivatives
-of order `≤ m`. Then the entries of `x ↦ CFC.sqrt (A x)` and of `x ↦ (CFC.sqrt (A x))⁻¹` have
-bounded derivatives of order `≤ m` (`TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`,
-`TauCeti.exists_bound_iteratedFDeriv_inv_sqrt_comp`). Matrices are differentiated and bounded
-entrywise, as functions into `n → n → ℝ` through `Matrix.of.symm`. No upper bound on the quadratic
-form is assumed: the bound on the derivative of order zero already bounds the values of `A`.
+Let `A : X → Matrix n n ℝ` be a family of positive definite matrices whose entries are `C^k`. Then
+the entries of `x ↦ CFC.sqrt (A x)` and of `x ↦ (CFC.sqrt (A x))⁻¹` are `C^k`. Matrices are
+differentiated entrywise, as functions into `n → n → ℝ` through `Matrix.of.symm`.
 
 The positive definite matrices are not open in the space of all matrices, so the square root is
 read through the symmetric part, `p ↦ CFC.sqrt (TauCeti.PDE.coefficientSymmetricPart (of p))`,
 which is smooth on the open set `TauCeti.strictlyAccretiveEntries n` of arrays with positive
 definite quadratic form (`Matrix.contDiffOn_sqrt`), since the symmetric part of such an array is
 positive definite (`TauCeti.posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries`).
-The values of `A` lie in a compact subset of this open set, on which the derivatives of the square
-root are bounded, and `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gives the result.
+
+Bounds on the derivatives of order at most `m` of the square root and of its inverse, uniform over
+all `C^m` families with a given positive lower bound and a given bound on the values and the
+derivatives of order at most `m`, are `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`.
 
 ## Main results
 
@@ -40,9 +37,6 @@ root are bounded, and `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gi
 * `TauCeti.contDiff_sqrt_comp`, `TauCeti.contDiff_inv_sqrt_comp`: the square root and the inverse
   square root of a `C^k` family of positive definite matrices are `C^k`, entrywise, with the
   single-entry forms `TauCeti.contDiff_sqrt_comp_apply` and `TauCeti.contDiff_inv_sqrt_comp_apply`.
-* `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`,
-  `TauCeti.exists_bound_iteratedFDeriv_inv_sqrt_comp`: bounded derivatives of the square root and
-  of the inverse square root of a uniformly positive definite family with bounded derivatives.
 -/
 
 public section
@@ -169,59 +163,5 @@ theorem contDiff_inv_sqrt_comp_apply [DecidableEq n] {A : X → Matrix n n ℝ} 
     contDiff_pi.1 (contDiff_pi.1 (contDiff_inv_sqrt_comp hA hpos) i) j
 
 end Smooth
-
-section Bound
-
-open scoped MatrixOrder
-
-/-- If `F y = g (of.symm (A y))` with `g` smooth on the arrays with positive definite quadratic
-form and `A` a uniformly positive family with bounded derivatives, then `F` has bounded
-derivatives. -/
-private theorem exists_bound_iteratedFDeriv_of_eq_comp {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] {A : X → Matrix n n ℝ} {m : ℕ}
-    {g : (n → n → ℝ) → (n → n → ℝ)} {F : X → n → n → ℝ}
-    (hg : ContDiffOn ℝ m g (strictlyAccretiveEntries n)) (hF : ∀ y, F y = g (of.symm (A y)))
-    (hA : ContDiff ℝ m fun x ↦ of.symm (A x)) {c C : ℝ}
-    (hc : 0 < c) (hpos : ∀ x (ξ : n → ℝ), c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ))
-    (hC : ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (A y)) x‖ ≤ C) :
-    ∃ C', ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i F x‖ ≤ C' := by
-  rw [show F = g ∘ fun y ↦ of.symm (A y) from funext hF]
-  refine exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_strictlyAccretiveEntries
-    (isCompact_setOf_le_dotProduct_inter_closedBall c C)
-    (fun p hp ↦ mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ ?_) hg hA (fun x ↦ ⟨hpos x, ?_⟩)
-    fun i _ hi ↦ hC i hi
-  · exact (mul_pos hc (by simpa using dotProduct_star_self_pos_iff.2 hξ)).trans_le (hp.1 ξ)
-  · simpa [norm_iteratedFDeriv_zero] using hC 0 (Nat.zero_le _) x
-
-open scoped Classical in
-/-- **Derivative bounds for the square root.** Let `A x` be symmetric with
-`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ)`, `0 < c`, and let the entries of `A` be `C^m` with derivatives of
-order `≤ m` bounded by `C`. Then the derivatives of order `≤ m` of the entries of
-`x ↦ CFC.sqrt (A x)` are bounded. -/
-theorem exists_bound_iteratedFDeriv_sqrt_comp {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {A : X → Matrix n n ℝ} {m : ℕ}
-    (hA : ContDiff ℝ m fun x ↦ of.symm (A x)) (hsymm : ∀ x, (A x).IsSymm) {c C : ℝ} (hc : 0 < c)
-    (hpos : ∀ x (ξ : n → ℝ), c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ))
-    (hC : ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (A y)) x‖ ≤ C) :
-    ∃ C' : ℝ, ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (CFC.sqrt (A y))) x‖ ≤ C' := by
-  refine exists_bound_iteratedFDeriv_of_eq_comp contDiffOn_sqrt_coefficientSymmetricPart
-    (fun y ↦ ?_) hA hc hpos hC
-  rw [Equiv.apply_symm_apply, coefficientSymmetricPart_eq_self_of_isSymm (hsymm y)]
-
-/-- **Derivative bounds for the inverse square root.** Let `A x` be symmetric with
-`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ)`, `0 < c`, and let the entries of `A` be `C^m` with derivatives of
-order `≤ m` bounded by `C`. Then the derivatives of order `≤ m` of the entries of
-`x ↦ (CFC.sqrt (A x))⁻¹` are bounded. -/
-theorem exists_bound_iteratedFDeriv_inv_sqrt_comp [DecidableEq n] {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] {A : X → Matrix n n ℝ} {m : ℕ}
-    (hA : ContDiff ℝ m fun x ↦ of.symm (A x)) (hsymm : ∀ x, (A x).IsSymm) {c C : ℝ} (hc : 0 < c)
-    (hpos : ∀ x (ξ : n → ℝ), c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ))
-    (hC : ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (A y)) x‖ ≤ C) :
-    ∃ C' : ℝ, ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (CFC.sqrt (A y))⁻¹) x‖ ≤ C' := by
-  refine exists_bound_iteratedFDeriv_of_eq_comp contDiffOn_inv_sqrt_coefficientSymmetricPart
-    (fun y ↦ ?_) hA hc hpos hC
-  rw [Equiv.apply_symm_apply, coefficientSymmetricPart_eq_self_of_isSymm (hsymm y)]
-
-end Bound
 
 end TauCeti
