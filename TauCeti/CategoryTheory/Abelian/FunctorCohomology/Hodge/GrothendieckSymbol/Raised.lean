@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol.Ideal
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Raised
-import TauCeti.Algebra.Homology.Ext.Map.Universe
 
 /-!
 # Grothendieck's symbol with raised coefficients
@@ -28,8 +27,8 @@ along the map `Spec R ⟶ 𝔸^d` given by `g`.
 
 * `TauCeti.CommAlgCat.HodgePair.raiseHodgeCohomology_symbolClass`: the raised symbol does not
   depend on the universe in which the symbol is formed.
-* `TauCeti.CommAlgCat.HodgePair.tupleSymbol_eq_of_span_eq`: the symbol of a tuple only depends on
-  the ideal it generates.
+* `TauCeti.CommAlgCat.HodgePair.tupleSymbol_eq_of_span_eq`: two tuples that generate the same
+  ideal of an algebra with formally étale coordinates have the same symbol.
 * `TauCeti.CommAlgCat.HodgePair.raisedHodgeCohomologyPullback_tupleSymbol`: symbols of tuples pull
   back to symbols of tuples.
 
@@ -67,11 +66,11 @@ lemma raiseHodgeCohomology_symbolClass [HasExt.{t} (HodgePair.{u} k ⥤ AddCommG
       raisedSymbolClass.{t'} d := by
   let := HasExt.standard (HodgePair.{u} k ⥤ AddCommGrpCat.{u})
   apply (ExtWithAction.toExt _).injective
-  rw [raisedSymbolClass, Functor.toExt_raiseHodgeCohomology, Functor.toExt_raiseHodgeCohomology,
-    toExt_symbolClass, toExt_symbolClass, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀,
-    ← Witnessed.mapExactFunctor_id_cocycleClass.{t, u + 1},
-    Ext.mapExactFunctor_mapExactFunctor_id]
+  simp only [raisedSymbolClass, Functor.toExt_raiseHodgeCohomology, toExt_symbolClass,
+    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+  rw [← Witnessed.mapExactFunctor_id_cocycleClass.{t, u + 1}]
+  exact congrArg (fun y ↦ (Ext.mk₀ _).comp y (zero_add d))
+    (Ext.comp_mapExactFunctor.{t, u + 1, t'} _ (𝟭 _) (Functor.uliftCoeff.{u + 1, u} _))
 
 variable {R : _root_.CommAlgCat.{u} k} {d : ℕ}
 
@@ -111,9 +110,7 @@ lemma raisedHodgeCohomologyPullback_id_tupleSymbol (g : Fin d → R)
     NatTrans.raisedHodgeCohomologyPullback (W.relativeFreeMap V (𝟙 _) hW) d
         (tupleSymbol.{t'} g hV) =
       tupleSymbol.{t'} g (hW.trans (V.preimage_id.le.trans hV)) := by
-  rw [tupleSymbol, tupleSymbol, ← NatTrans.raisedHodgeCohomologyPullback_comp_apply,
-    Subfunctor.relativeFreeMap_comp]
-  simp only [Category.id_comp]
+  simp [tupleSymbol]
 
 /-- The symbol of `g` pulls back along `φ : R ⟶ S` to the symbol of the image of `g` in `S`. -/
 lemma raisedHodgeCohomologyPullback_tupleSymbol {S : _root_.CommAlgCat.{u} k} (φ : R ⟶ S)
@@ -128,8 +125,6 @@ lemma raisedHodgeCohomologyPullback_tupleSymbol {S : _root_.CommAlgCat.{u} k} (�
   have h : uliftCoyoneda.{0}.map φ.op ≫ (uliftCoyonedaEquiv.{0} (X := op R)
       (F := opOp _ ⋙ affineSpaceFunctor k (Fin d))).symm g = uliftCoyonedaEquiv.symm (φ.hom ∘ g) :=
     (uliftCoyonedaEquiv_symm_map (F := opOp _ ⋙ affineSpaceFunctor k (Fin d)) φ g).symm
-  rw [tupleSymbol, tupleSymbol, ← NatTrans.raisedHodgeCohomologyPullback_comp_apply,
-    Subfunctor.relativeFreeMap_comp]
-  simp only [h]
+  simp [tupleSymbol, h]
 
 end TauCeti.CommAlgCat.HodgePair

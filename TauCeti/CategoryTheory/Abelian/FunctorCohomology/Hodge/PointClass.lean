@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.RationalPoint
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol.Raised
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.MayerVietoris
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.OpenSubfunctor
 
 /-!
 # The classes of rational points in Hodge cohomology
@@ -43,7 +44,7 @@ Excision needs coefficients in the universe of Hodge pairs, so all classes here 
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.EtaleChart.bijective_restrict`: excision to a chart containing `s`.
+* `TauCeti.FunctorOfPoints.EtaleChart.restrict_bijective`: excision to a chart containing `s`.
 * `TauCeti.FunctorOfPoints.EtaleChart.existsUnique_restrict_eq_tupleSymbol`: for functions `g`
   cutting out `z` on a chart, exactly one class with support at `z` restricts to `[dg/g]`.
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_hasMultiplicity_one`: every rational point in the locus
@@ -91,15 +92,21 @@ variable (c : EtaleChart X d) {s : Set (X.obj (op (op (of k k))))} {z : X.obj (o
 
 /-- The restriction of Hodge classes of `X` with support in `s` to the chart `c`, as classes of the
 chart relative to its part off `s`. -/
-noncomputable abbrev restrict (s : Set (X.obj (op (op (of k k))))) (q : ℕ) :
+noncomputable def restrict (s : Set (X.obj (op (op (of k k))))) (q : ℕ) :
     (supportedChains s).RaisedHodgeCohomology.{t} q →ₗ[k]
       (cokernel (Functor.whiskerRight (((offPoints s).whiskerLeft (opOp _)).preimage c.pointMap).ι
         AddCommGrpCat.free)).RaisedHodgeCohomology.{t} q :=
   raisedHodgeCohomologyPullback.{t} (Subfunctor.relativeFreeMap _ _ c.pointMap le_rfl) q
 
+/-- `restrict` is the pull-back along the map of pairs given by the map of the chart. -/
+lemma restrict_def (s : Set (X.obj (op (op (of k k))))) (q : ℕ) :
+    c.restrict.{t} s q =
+      raisedHodgeCohomologyPullback.{t} (Subfunctor.relativeFreeMap _ _ c.pointMap le_rfl) q :=
+  (rfl)
+
 /-- **Excision to a chart.** For `X` separated and `s` a finite set of rational points in the locus
 of the chart `c`, the classes of `X` with support in `s` are those of the chart. -/
-theorem bijective_restrict
+theorem restrict_bijective
     (hX : (opOp (CommAlgCat.{u} k) ⋙ X).IsSeparated (forget₂ (CommAlgCat.{u} k) CommRingCat))
     (hs : s.Finite) (hsc : ∀ z ∈ s, z ∈ c.locus.obj (op (op (of k k)))) (q : ℕ) :
     Function.Bijective (c.restrict.{t} s q) :=
@@ -117,18 +124,17 @@ lemma restrict_eq_smul_tupleSymbol_of_map {c c' : EtaleChart X d} (β : c.R ⟶ 
     (hβ : X.map β.op.op c.pt = c'.pt) {ξ : (supportedChains s).RaisedHodgeCohomology.{t} d}
     {a : k} {g : Fin d → c.R} (hz : z ∈ s)
     (hg : (opOp _ ⋙ X).CutsOutLocus (ComesFromPoints {z}) c.pt g)
-    (hg' : (opOp _ ⋙ X).CutsOutLocus (ComesFromPoints {z}) c'.pt (β.hom ∘ g))
     (h : c.restrict.{t} s d ξ = a • tupleSymbol.{t} g (c.preimage_offPoints_le hz hg)) :
-    c'.restrict.{t} s d ξ = a • tupleSymbol.{t} (β.hom ∘ g) (c'.preimage_offPoints_le hz hg') := by
+    c'.restrict.{t} s d ξ = a • tupleSymbol.{t} (β.hom ∘ g)
+      (c'.preimage_offPoints_le hz (hβ ▸ hg.map β)) := by
   have hW : ((offPoints s).whiskerLeft (opOp _)).preimage c'.pointMap ≤
       (((offPoints s).whiskerLeft (opOp _)).preimage c.pointMap).preimage
         (uliftCoyoneda.{0}.map β.op) := by
     rw [← Subfunctor.preimage_comp, map_comp_pointMap β hβ]
   have h' := congrArg (raisedHodgeCohomologyPullback.{t} (Subfunctor.relativeFreeMap _ _ _ hW) d) h
-  rw [map_smul,
-    raisedHodgeCohomologyPullback_tupleSymbol β g _ hW (c'.preimage_offPoints_le hz hg'),
-    ← raisedHodgeCohomologyPullback_comp_apply, Subfunctor.relativeFreeMap_comp] at h'
-  simpa only [map_comp_pointMap β hβ] using h'
+  rw [map_smul, raisedHodgeCohomologyPullback_tupleSymbol β g _ hW
+    (c'.preimage_offPoints_le hz (hβ ▸ hg.map β))] at h'
+  simpa [restrict_def, map_comp_pointMap β hβ] using h'
 
 end EtaleChart
 
@@ -174,9 +180,7 @@ lemma extendSupport_refl (s : Set (X.obj (op (op (of k k))))) (q : ℕ) :
 lemma extendSupport_extendSupport {s'' : Set (X.obj (op (op (of k k))))} (h : s' ⊆ s)
     (h' : s'' ⊆ s') (q : ℕ) (ξ : (supportedChains s'').RaisedHodgeCohomology.{t} q) :
     extendSupport.{t} h q (extendSupport.{t} h' q ξ) = extendSupport.{t} (h'.trans h) q ξ := by
-  rw [extendSupport, extendSupport, extendSupport, ← raisedHodgeCohomologyPullback_comp_apply,
-    Subfunctor.relativeFreeMap_comp]
-  simp only [Category.id_comp]
+  simp [extendSupport]
 
 /-- The image of a class in the cohomology of `X` does not depend on the support it is given. -/
 @[simp]
@@ -195,8 +199,7 @@ lemma forgetSupport_empty (q : ℕ) :
     have hr : Subfunctor.range (𝟙 (opOp (_root_.CommAlgCat.{u} k) ⋙ X)) ≤
         (offPoints ∅).whiskerLeft (opOp _) := fun A x _ ↦
       (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (by simp)
-    rw [← Category.id_comp (cokernel.π _), ← Functor.whiskerRight_id', ← Subfunctor.lift_ι _ hr,
-      Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+    simpa using Subfunctor.whiskerRight_comp_cokernel_π_eq_zero_of_range_le _ _ hr
   rw [forgetSupport, h, raisedHodgeCohomologyPullback_zero]
 
 /-- A Hodge class `ξ` of `X` in degree `d` with support in a set `s` of rational points has
@@ -236,9 +239,8 @@ lemma exists_chart [IsLocalRing k] {ξ : (supportedChains s).RaisedHodgeCohomolo
     obtain ⟨r, hzr, hr⟩ := c.exists_away_locus_le hV hzc hzV
     exact ⟨c.away r _ (c.etale_aeval_away r), principalLocalizationMap c.R r,
       (c.away_pt r _ _).symm, hzr, hr⟩
-  have hg' : (opOp _ ⋙ X).CutsOutLocus (ComesFromPoints {z}) c'.pt (β.hom ∘ g) := hβ ▸ hg.map β
-  exact ⟨hz, c', _, hg', hzc', hc',
-    EtaleChart.restrict_eq_smul_tupleSymbol_of_map.{t} β hβ hz hg hg' h⟩
+  exact ⟨hz, c', _, hβ ▸ hg.map β, hzc', hc',
+    EtaleChart.restrict_eq_smul_tupleSymbol_of_map.{t} β hβ hz hg h⟩
 
 /-- A class with support at `z` is determined by its multiplicity: if `ξ` has multiplicity `a` and
 `η` has multiplicity `1`, then `ξ = a • η`. -/
@@ -250,9 +252,9 @@ theorem eq_smul [IsLocalRing k]
   obtain ⟨_, c, g, hg, hzc, hle, h⟩ := hξ.exists_chart c'.isOpenSubfunctor_locus hzc'
   obtain ⟨β, hβ⟩ := c'.mem_locus_obj_iff.1 (hle _ c.pt_mem_locus)
   have hg'' : (opOp _ ⋙ X).CutsOutLocus (ComesFromPoints {z}) c.pt (β.hom ∘ g') := hβ ▸ hg'.map β
-  refine (c.bijective_restrict.{t} hX (Set.finite_singleton z)
+  refine (c.restrict_bijective.{t} hX (Set.finite_singleton z)
     (by simpa using hzc) d).1 ?_
-  rw [h, map_smul, EtaleChart.restrict_eq_smul_tupleSymbol_of_map.{t} β hβ hz hg' hg'' h', one_smul,
+  rw [h, map_smul, EtaleChart.restrict_eq_smul_tupleSymbol_of_map.{t} β hβ hz hg' h', one_smul,
     tupleSymbol_eq_of_span_eq.{t} c.etale_aeval.formallyEtale (hg.span_range_eq hg'')]
 
 /-- Let `ξ₁` have support in `s₁` and `ξ₂` have support in `s₂`, and let `z ∈ s₁` lie off `s₂`. The
@@ -277,14 +279,9 @@ lemma of_extendSupport_add [IsLocalRing k] {s₁ s₂ : Set (X.obj (op (op (of k
     ext A x
     exact and_iff_left (hr A ⟨x, rfl⟩)
   refine (raisedHodgeCohomologyPullback_relativeFreeMap_id_bijective.{t} heq d).1 ?_
-  rw [map_smul, raisedHodgeCohomologyPullback_id_tupleSymbol, ← h, map_add, extendSupport,
-    extendSupport, ← raisedHodgeCohomologyPullback_comp_apply,
-    ← raisedHodgeCohomologyPullback_comp_apply, ← raisedHodgeCohomologyPullback_comp_apply,
-    Subfunctor.relativeFreeMap_comp, Subfunctor.relativeFreeMap_comp,
-    Subfunctor.relativeFreeMap_comp]
-  simp only [Category.id_comp, Category.comp_id]
-  rw [Subfunctor.relativeFreeMap_eq_zero_of_range_le _ _ _ _ hr, raisedHodgeCohomologyPullback_zero,
-    LinearMap.zero_apply, add_zero]
+  rw [map_smul, raisedHodgeCohomologyPullback_id_tupleSymbol, ← h]
+  simp [EtaleChart.restrict_def, extendSupport,
+    Subfunctor.relativeFreeMap_eq_zero_of_range_le _ _ _ _ hr]
 
 end HasMultiplicity
 
@@ -298,7 +295,7 @@ theorem EtaleChart.existsUnique_restrict_eq_tupleSymbol
     ∃! ξ : (supportedChains {z}).RaisedHodgeCohomology.{t} d,
       c.restrict.{t} {z} d ξ =
         tupleSymbol.{t} g (c.preimage_offPoints_le (Set.mem_singleton z) hg) :=
-  (c.bijective_restrict.{t} hX (Set.finite_singleton z)
+  (c.restrict_bijective.{t} hX (Set.finite_singleton z)
     (by simpa using hz) d).existsUnique _
 
 /-- For every rational point `z` in the locus of an étale chart of dimension `d`, some Hodge class
@@ -309,7 +306,7 @@ theorem EtaleChart.exists_hasMultiplicity_one
     ∃ ξ : (supportedChains {z}).RaisedHodgeCohomology.{t} d, HasMultiplicity.{t} ξ z 1 := by
   obtain ⟨c', -, hz', a, hg⟩ := c.exists_cutsOutLocus_comesFromPoints hz
   obtain ⟨ξ, hξ, -⟩ := c'.existsUnique_restrict_eq_tupleSymbol.{t} hX hz' hg
-  exact ⟨ξ, rfl, c', _, hg, hz', hξ.trans (one_smul k _).symm⟩
+  exact ⟨ξ, Set.mem_singleton z, c', _, hg, hz', hξ.trans (one_smul k _).symm⟩
 
 open Classical in
 /-- The *class* `cl(z) ∈ H^d_Hdg(X)` *of the rational point `z`*: the image of a class with support
@@ -392,7 +389,8 @@ theorem forgetSupport_eq_sum_smul_pointClass
       have h := hξ z (Finset.mem_insert_self z s)
       rw [add_comm] at h
       exact h.of_extendSupport_add (Set.union_comm _ _)
-        (isOpenSubfunctor_offPoints hX s.finite_toSet) rfl ((mem_offPoints_self_iff hX hk).2 hz)
+        (isOpenSubfunctor_offPoints hX s.finite_toSet) (Set.mem_singleton z)
+        ((mem_offPoints_self_iff hX hk).2 hz)
     rw [map_add, forgetSupport_extendSupport, forgetSupport_extendSupport, ih _ rfl ξ₁ h₁,
       h₂.forgetSupport_eq_smul_pointClass hX, Finset.sum_insert hz, add_comm]
 

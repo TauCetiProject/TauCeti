@@ -197,14 +197,6 @@ lemma mem_offPoints_self_iff (hk : IsField k) {s : Set (F.obj (op (op (of k k)))
   rw [mem_offPoints_iff_of_isField hF hk]
   simp [comesFromPoints_iff]
 
-/-- Over a field `k` and for a separated `F`, distinct rational points give distinct constant points
-with values in every nonzero `k`-algebra. -/
-lemma constPt_injective (hk : IsField k) (A : CommAlgCat.{u} k) [Nontrivial A] :
-    Function.Injective fun z : F.obj (op (op (of k k))) ↦ constPt z A := by
-  let := hk.toField
-  simp only [constPt_def]
-  exact hF.map_injective_of_injective (ofHom (Algebra.ofId k A)) (algebraMap k A).injective
-
 /-- Over a field `k` and for a separated `F`, the complements of two disjoint finite sets of
 rational points cover `F` Zariski-locally. -/
 theorem isZariskiLocallyTop_offPoints_sup_offPoints (hk : IsField k)
@@ -217,11 +209,11 @@ theorem isZariskiLocallyTop_offPoints_sup_offPoints (hk : IsField k)
     fun K hK x ↦ ?_
   by_cases hx : x ∈ (offPoints s).obj (op (op K))
   · exact ⟨true, hx⟩
-  refine ⟨false, (mem_offPoints_iff_of_isField hF hK).2 fun hxt ↦ ?_⟩
   rw [mem_offPoints_iff_of_isField hF hK, not_not] at hx
   obtain ⟨z, hz, rfl⟩ := hx
-  obtain ⟨w, hw, hwz⟩ := hxt
-  have := hK.nontrivial
-  exact Set.disjoint_left.1 hst hz (constPt_injective hF hk K hwz ▸ hw)
+  refine ⟨false, ?_⟩
+  rw [constPt_def]
+  exact (offPoints t).map (ofHom (Algebra.ofId k K)).op.op
+    ((mem_offPoints_self_iff hF hk).2 (Set.disjoint_left.1 hst hz))
 
 end TauCeti.FunctorOfPoints

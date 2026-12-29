@@ -221,6 +221,19 @@ lemma exact_raisedHodgeCohomologyPullback
     ((hS.map_of_exact ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj
       HodgePair.sqZeroExt)).map_of_exact (Functor.uliftCoeff.{u + 1, u} _)) q
 
+/-- Pulling relative classes back along two maps of pairs is pulling back along the composite. -/
+@[simp]
+lemma raisedHodgeCohomologyPullback_relativeFreeMap_relativeFreeMap
+    {Y'' Y' Y : _root_.CommAlgCat.{u} k ⥤ Type u} {U'' : Subfunctor Y''} {U' : Subfunctor Y'}
+    {U : Subfunctor Y} (v : Y'' ⟶ Y') (u : Y' ⟶ Y) (h₁ : U'' ≤ U'.preimage v)
+    (h₂ : U' ≤ U.preimage u) (q : ℕ)
+    (x : (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).RaisedHodgeCohomology.{t'} q) :
+    raisedHodgeCohomologyPullback.{t'} (U''.relativeFreeMap U' v h₁) q
+        (raisedHodgeCohomologyPullback.{t'} (U'.relativeFreeMap U u h₂) q x) =
+      raisedHodgeCohomologyPullback.{t'} (U''.relativeFreeMap U (v ≫ u)
+        (by simpa only [Subfunctor.preimage_comp] using h₁.trans (U'.preimage_mono h₂ v))) q x := by
+  rw [← raisedHodgeCohomologyPullback_comp_apply, Subfunctor.relativeFreeMap_comp]
+
 /-- Replacing a subfunctor by an equal one does not change relative classes. -/
 lemma raisedHodgeCohomologyPullback_relativeFreeMap_id_bijective
     {Y : _root_.CommAlgCat.{u} k ⥤ Type u} {U V : Subfunctor Y} (h : U = V) (q : ℕ) :

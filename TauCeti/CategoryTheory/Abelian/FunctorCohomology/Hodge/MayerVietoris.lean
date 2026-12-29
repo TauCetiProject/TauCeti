@@ -55,18 +55,14 @@ theorem exists_eq_add_of_isZariskiLocallyTop {U V W : Subfunctor Y} (hW : W = U 
   have h0 : raisedHodgeCohomologyPullback.{t}
       (((U ⊓ V).preimage V.ι).relativeFreeMap _ V.ι le_rfl) q (x - raisedHodgeCohomologyPullback.{t}
         ((U ⊓ V).relativeFreeMap U (𝟙 Y) (inf_le_left.trans U.preimage_id.ge)) q a) = 0 := by
-    rw [map_sub, ← ha, Function.comp_apply, ← raisedHodgeCohomologyPullback_comp_apply,
-      ← raisedHodgeCohomologyPullback_comp_apply, Subfunctor.relativeFreeMap_comp,
-      Subfunctor.relativeFreeMap_comp]
-    simp only [Category.id_comp, Category.comp_id, sub_self]
+    simp only [map_sub, ← ha, Function.comp_apply, Category.id_comp, Category.comp_id, sub_self,
+      raisedHodgeCohomologyPullback_relativeFreeMap_relativeFreeMap]
   obtain ⟨b, hb⟩ := (exact_raisedHodgeCohomologyPullback.{t}
     ((U ⊓ V).shortExact_relativeFreeMap V.ι fun c ↦ (injective_of_mono (V.ι.app c)).injOn) q _).1 h0
   have hr : V = Subfunctor.range V.ι ⊔ U ⊓ V := by simp
   obtain ⟨b, rfl⟩ := (raisedHodgeCohomologyPullback_relativeFreeMap_id_bijective.{t} hr.symm q).2 b
   refine ⟨a, b, ?_⟩
   rw [← sub_eq_iff_eq_add', ← hb]
-  dsimp only
-  rw [← raisedHodgeCohomologyPullback_comp_apply, Subfunctor.relativeFreeMap_comp]
-  simp only [Category.comp_id]
+  simp
 
 end TauCeti.CommAlgCat.HodgePair

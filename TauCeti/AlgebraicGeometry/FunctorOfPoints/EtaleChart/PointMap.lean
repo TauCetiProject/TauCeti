@@ -38,7 +38,9 @@ lemma pointMap_def :
     c.pointMap = (uliftCoyonedaEquiv.{0} (X := op c.R) (F := opOp _ ⋙ X)).symm c.pt :=
   (rfl)
 
-/-- The map of a chart sends `φ : R ⟶ A` to the image of the point of the chart under `φ`. -/
+/-- The map of a chart sends `φ : R ⟶ A` to the image of the point of the chart under `φ`. Not a
+`simp` lemma: `simp` first rewrites the functors in the type of the left-hand side, and the simpNF
+linter rejects it. -/
 lemma pointMap_app_up {A : _root_.CommAlgCat.{u} k} (φ : c.R ⟶ A) :
     c.pointMap.app A ⟨φ⟩ = X.map φ.op.op c.pt :=
   (rfl)

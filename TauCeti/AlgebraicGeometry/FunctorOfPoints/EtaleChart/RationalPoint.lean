@@ -10,18 +10,15 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Prod
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.OffPoints
 
 /-!
-# Étale charts near a point
+# Étale charts near a rational point
 
 Let `F` be a presheaf on the affine site of a commutative ring `k`, and let `c` be an étale chart
-of `F`. This file restricts `c` to basic opens of its algebra around a given point: into a given
-open subfunctor, and so far that the coordinates, shifted by constants, cut out a given rational
-point. These are the charts on which the class of a rational point is computed.
+of `F`. This file restricts `c` to a basic open of its algebra on which the coordinates, shifted by
+constants, cut out a given rational point. These are the charts on which the class of a rational
+point is computed.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.EtaleChart.exists_away_locus_le`: a point of the locus of `c` with
-  values in a local ring that lies in an open subfunctor `V` lies in the locus of a restriction of
-  `c` to a basic open contained in `V`.
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_cutsOutLocus_comesFromPoints`: a rational point `z` of
   the locus of `c` has a chart `c'` inside `c` with coordinates `xᵢ` and constants `aᵢ ∈ k` such
   that the functions `xᵢ - aᵢ` cut out `z` on `c'`.
@@ -41,34 +38,6 @@ open _root_.CommAlgCat
 
 variable {k : Type u} [CommRing k] {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
   (c : EtaleChart F d)
-
-/-- The locus of the restriction of a chart to a basic open is contained in that of the chart. -/
-lemma locus_away_le (r : c.R) (z : Fin d → Localization.Away r)
-    (hz : (MvPolynomial.aeval (R := k) z).toRingHom.Etale) :
-    (c.away r z hz).locus ≤ c.locus := by
-  rintro ⟨⟨A⟩⟩ x hx
-  obtain ⟨φ, -, hφ⟩ := (c.mem_locus_away_obj_iff r z hz).1 hx
-  exact c.mem_locus_obj_iff.2 ⟨φ, hφ⟩
-
-/-- Let a point `x` with values in a local ring lie in the locus of the chart `c` and in an open
-subfunctor `V`. Then `x` lies in the locus of the restriction of `c` to a basic open whose locus is
-contained in `V`. -/
-theorem exists_away_locus_le {V : Subfunctor F} (hV : IsOpenSubfunctor V) {A : CommAlgCat.{u} k}
-    [IsLocalRing A] {x : F.obj (op (op A))} (hx : x ∈ c.locus.obj (op (op A)))
-    (hxV : x ∈ V.obj (op (op A))) :
-    ∃ r : c.R, x ∈ (c.away r _ (c.etale_aeval_away r)).locus.obj (op (op A)) ∧
-      (c.away r _ (c.etale_aeval_away r)).locus ≤ V := by
-  obtain ⟨ζ, rfl⟩ := c.mem_locus_obj_iff.1 hx
-  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 hV c.R c.pt
-  -- the ideal of `V` on the chart generates the unit ideal of `A`, so contains a unit of `A`
-  obtain ⟨r, hr, hu⟩ : ∃ r ∈ I, IsUnit (ζ r) := by
-    by_contra! h
-    exact IsLocalRing.maximalIdeal.isMaximal A |>.ne_top <| top_unique <| ((hI A ζ).1 hxV).ge.trans
-      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ (IsLocalRing.mem_maximalIdeal _).2 (h r hr))
-  refine ⟨r, (c.mem_locus_away_obj_iff r _ _).2 ⟨ζ, hu, rfl⟩, ?_⟩
-  rintro ⟨⟨B⟩⟩ y hy
-  obtain ⟨φ, hφ, rfl⟩ := (c.mem_locus_away_obj_iff r _ _).1 hy
-  exact (hI B φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hr) hφ)
 
 /-- Near a rational point `z` of its locus, a chart `c` restricts to a chart `c'` through `z` on
 which `z` is cut out by the coordinates shifted by constants. -/
