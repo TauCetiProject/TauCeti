@@ -25,7 +25,8 @@ parameter order `L ≥ 1` remains of finite type:
   `TauCeti.SymmetrizableDatum.isFiniteType_modifiedDatum_iff`);
 * the diagram of any finite-type Cartan matrix is acyclic and hence bipartite, so the odd-cycle
   clause of `TauCeti.SymmetrizableDatum.LusztigConditions` holds automatically in finite type
-  (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`);
+  (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`), and the conditions hold at
+  `L = 0` (`TauCeti.SymmetrizableDatum.lusztigConditions_zero_of_isFiniteType`);
 * in finite type, Lusztig's conditions hold whenever `L` is greater than every `dᵢ`
   (`TauCeti.SymmetrizableDatum.lusztigConditions_of_symmetrizer_lt`). For an indecomposable datum
   of finite type and `L > 0`, with reduced order `L'` and normalized symmetrizer `d'`, they hold
@@ -50,8 +51,8 @@ orders.
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 * S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
   Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorems 5.4 and 6.1.
 -/
@@ -151,6 +152,13 @@ theorem lusztigConditions_iff_of_isFiniteType (h : IsFiniteType A.cartan) (L : �
   rw [lusztigConditions_def]
   exact and_iff_right h.isAcyclic_diagramGraph.isBipartite
 
+/-- In finite type, Lusztig's conditions hold at `L = 0`, where every `ℓᵢ` is zero. -/
+theorem lusztigConditions_zero_of_isFiniteType (h : IsFiniteType A.cartan) :
+    A.LusztigConditions 0 := by
+  rw [A.lusztigConditions_iff_of_isFiniteType h]
+  intro i j _ hj
+  simp at hj
+
 /-! ### Lusztig's conditions and the exceptional orders -/
 
 /-- In finite type, Lusztig's conditions hold at every order `L` greater than all `dᵢ`. For the
@@ -203,8 +211,8 @@ theorem lusztigConditions_iff_reducedOrder [Fintype I] (hft : IsFiniteType A.car
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr hp
     have hjr : D.symmetrizer j = r := (hp j).resolve_left (by omega)
     -- An edge from a long index `k` to a short index `l`.
-    obtain ⟨k, hkr, l, hl, hadj⟩ :=
-      (D.connected_diagramGraph_iff.mpr ⟨this, hA'⟩).preconnected.exists_adj_of_mem_of_notMem
+    have hconn := D.isGeneralizedCartan.connected_diagramGraph_iff.mpr ⟨this, hA'⟩
+    obtain ⟨k, hkr, l, hl, hadj⟩ := hconn.preconnected.exists_adj_of_mem_of_notMem
         (s := {k | D.symmetrizer k = r}) (a := j) (b := i) hjr
         (by rw [Set.mem_ofPred_eq]; omega)
     rw [Set.mem_ofPred_eq] at hkr hl
@@ -257,14 +265,11 @@ theorem not_nondivisible_and_not_lusztigConditions_iff [Fintype I]
       A.reducedOrder L ≠ 1 ∧
         ∃ i, A.normalizeSymmetrizer.symmetrizer i = A.reducedOrder L := by
   rcases L.eq_zero_or_pos with rfl | hL
-  · -- At `L = 0` every `ℓᵢ` is zero, and Lusztig's conditions hold.
-    refine iff_of_false (fun h ↦ h.2 ?_) fun ⟨_, i, hi⟩ ↦ ?_
-    · rw [A.lusztigConditions_iff_of_isFiniteType hft]
-      intro i j _ hj
-      simp [frobeniusOrder_def] at hj
-    · have := A.normalizeSymmetrizer.symmetrizer_pos i
-      rw [A.reducedOrder_def, Nat.zero_div] at hi
-      omega
+  · refine iff_of_false (fun h ↦ h.2 (A.lusztigConditions_zero_of_isFiniteType hft))
+      fun ⟨_, i, hi⟩ ↦ ?_
+    have := A.normalizeSymmetrizer.symmetrizer_pos i
+    rw [A.reducedOrder_def, Nat.zero_div] at hi
+    omega
   have hL' := A.reducedOrder_pos hL
   rw [A.lusztigConditions_iff_reducedOrder hft hA hL, nondivisible_def]
   push Not

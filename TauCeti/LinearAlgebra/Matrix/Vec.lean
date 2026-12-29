@@ -39,6 +39,8 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
   the affine subspace through `vec M` with direction the range of `toLpLin a b (V ⊗ₖ U)`.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
   determined by its sesquilinear form on column-stacked matrices.
+* `Matrix.star_vec_one`, `Matrix.star_vec_one_dotProduct_vec_one`: the vector
+  `vec 1 = ∑ i, e_i ⊗ e_i` is fixed by the involution, and its squared norm is `n`.
 -/
 
 public section
@@ -187,5 +189,21 @@ theorem eq_of_star_vec_dotProduct_mulVec_vec [NonAssocSemiring R] [InvolutiveSta
 end Forms
 
 end Kronecker
+
+section One
+
+variable {n R : Type*} [DecidableEq n] [NonAssocSemiring R] [StarRing R]
+
+/-- The vector `vec 1 = ∑ i, e_i ⊗ e_i` is fixed by the involution. -/
+@[simp]
+theorem star_vec_one : star (1 : Matrix n n R).vec = (1 : Matrix n n R).vec := by
+  rw [star_vec, Matrix.map_one _ (star_zero R) (star_one R)]
+
+/-- The sesquilinear square `star (vec 1) ⬝ᵥ vec 1` of `vec 1 = ∑ i, e_i ⊗ e_i` is `n`. -/
+theorem star_vec_one_dotProduct_vec_one [Fintype n] :
+    star (1 : Matrix n n R).vec ⬝ᵥ (1 : Matrix n n R).vec = Fintype.card n := by
+  rw [star_vec_dotProduct_vec, conjTranspose_one, Matrix.mul_one, trace_one]
+
+end One
 
 end Matrix

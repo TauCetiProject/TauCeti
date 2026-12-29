@@ -229,7 +229,7 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le (a : ℂ) {δ 
         (ascPochhammer ℂ (k + 1)).eval (a - μ : ℂ))‖ ≤
       2 * ‖x‖ / ‖μ‖ ^ 2 * ((2 * ‖x‖ / δ) ^ k / k !) := by
     have hP := (mul_le_mul_of_nonneg_right hac (by positivity)).trans
-      (mul_pow_mul_factorial_le_norm_ascPochhammer_pair hδ.le hle k (fun j _ _ => hμ j))
+      (TauCeti.mul_pow_mul_factorial_le_norm_ascPochhammer_pair hδ.le hle k (fun j _ _ => hμ j))
     rw [norm_div, norm_pow]
     calc _ ≤ ‖x‖ ^ (k + 1) / (‖μ‖ ^ 2 / 2 * ((δ / 2) ^ k * k !)) :=
           div_le_div_of_nonneg_left (by positivity) (by positivity) hP

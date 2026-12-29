@@ -47,7 +47,8 @@ countably `k`-rectifiable set `Γ`, that is, the weight of a rectifiable `k`-var
   under the limit measure.
 * `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_measure_closedBall_div` and
   `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_measure_ball_div`: the multiplicity is the
-  density, `μ (B_r(x)) / (ω_k r ^ k) → θ`, for closed and for open balls.
+  density, `μ (B_r(x)) / (ω_k r ^ k) → θ`, for closed and for open balls, and
+  `MeasureTheory.Measure.HasApproxTangentSpace.hasDensity`, the same statement as `Θ^k(μ, x) = θ`.
 * `MeasureTheory.Measure.HasApproxTangentSpace.unique`: the approximate tangent space and its
   multiplicity are unique.
 * `MeasureTheory.Measure.hasApproxTangentSpace_congr_restrict`: locality, approximate tangent
@@ -371,6 +372,15 @@ theorem tendsto_measure_ball_div (h : μ.HasApproxTangentSpace x T θ) :
       rw [addHaar_ball_of_pos volume 0 hr, finrank_euclideanSpace_fin]
   filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
   rw [blowUp_apply_ball hr, mul_one]
+
+/-- **The multiplicity is the density.** If `μ` has approximate tangent space `T` with
+multiplicity `θ` at `x`, then the density `Θ^k(μ, x)` exists and equals `θ`, where `k` is the
+dimension of `T`. -/
+theorem hasDensity (h : μ.HasApproxTangentSpace x T θ) : μ.HasDensity (finrank ℝ T) x θ := by
+  refine hasDensity_iff.2 (h.tendsto_measure_ball_div.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
+  rw [densityRatio_eq_measure_ball_div, TauCeti.volume_ball_eq_unitBallVolume_mul 0 hr,
+    finrank_euclideanSpace_fin]
 
 /-- An approximate tangent space at `x` has at most the dimension of any other one: blowing up in
 a higher dimension would multiply the masses of the unit ball by a factor tending to infinity. -/

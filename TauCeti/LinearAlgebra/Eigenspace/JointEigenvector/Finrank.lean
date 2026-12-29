@@ -50,8 +50,7 @@ theorem finrank_eq_finsum_finrank_inf_eigenspace {g : End K V} (hg : ⨆ c, g.ei
     simp only [iInf_const, hg, inf_top_eq, hE] at h
     rw [Submodule.map_iSup, Submodule.map_subtype_top, ← h]
   have hind := g'.eigenspaces_iSupIndep
-  rw [← finrank_top K p, ← htop, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-    (Submodule.finite_ne_bot_of_iSupIndep hind)]
+  rw [← finrank_top K p, ← htop, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
   exact finsum_congr fun c ↦ by rw [hE, Submodule.finrank_map_subtype_eq]
 
 /-- **The eigenspaces of a sum of commuting endomorphisms.** If `f` and `g` commute and the

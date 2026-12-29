@@ -41,14 +41,19 @@ namespace Walk
 
 variable {u v x : V} {p : G.Walk u v}
 
-/-- A vertex of a path other than its two ends has two distinct neighbours along the path. -/
-theorem IsPath.exists_ne_toSubgraph_adj (hp : p.IsPath) (hx : x ∈ p.support) (hxu : x ≠ u)
-    (hxv : x ≠ v) : ∃ a b, a ≠ b ∧ p.toSubgraph.Adj x a ∧ p.toSubgraph.Adj x b := by
+/-- A vertex of a path other than its two ends has exactly two neighbours along the path. -/
+theorem IsPath.ncard_neighborSet_toSubgraph_eq_two_of_mem_support (hp : p.IsPath)
+    (hx : x ∈ p.support) (hxu : x ≠ u) (hxv : x ≠ v) : (p.toSubgraph.neighborSet x).ncard = 2 := by
   obtain ⟨i, rfl, hi⟩ := mem_support_iff_exists_getVert.mp hx
   have hi0 : i ≠ 0 := by rintro rfl; simp at hxu
   have hil : i < p.length := lt_of_le_of_ne hi (by rintro rfl; simp at hxv)
+  exact hp.ncard_neighborSet_toSubgraph_internal_eq_two hi0 hil
+
+/-- A vertex of a path other than its two ends has two distinct neighbours along the path. -/
+theorem IsPath.exists_ne_toSubgraph_adj (hp : p.IsPath) (hx : x ∈ p.support) (hxu : x ≠ u)
+    (hxv : x ≠ v) : ∃ a b, a ≠ b ∧ p.toSubgraph.Adj x a ∧ p.toSubgraph.Adj x b := by
   obtain ⟨a, b, hab, hn⟩ :=
-    Set.ncard_eq_two.mp (hp.ncard_neighborSet_toSubgraph_internal_eq_two hi0 hil)
+    Set.ncard_eq_two.mp (hp.ncard_neighborSet_toSubgraph_eq_two_of_mem_support hx hxu hxv)
   refine ⟨a, b, hab, ?_, ?_⟩
   · simpa using hn.symm.subset (mem_insert a {b})
   · simpa using hn.symm.subset (mem_insert_of_mem a rfl)

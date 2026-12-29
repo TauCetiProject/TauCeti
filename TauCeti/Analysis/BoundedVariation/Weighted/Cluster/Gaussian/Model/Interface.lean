@@ -112,8 +112,9 @@ theorem isClosed_modelInterface (q : ℕ) (i j : Fin q) : IsClosed (modelInterfa
   rw [modelInterface_eq_closure_inter]
   exact isClosed_closure.inter isClosed_closure
 
-/-- Distinct cells share a point of the closed face where no third coordinate is maximal. -/
-theorem exists_simpleTie_modelInterface {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
+/-- The closed face contains a point where no third coordinate is maximal. For distinct labels it is
+shared by the closures of the two cells; for `i = j` it lies in the open cell `i`. -/
+theorem exists_simpleTie_modelInterface {q : ℕ} (i j : Fin q) :
     ∃ z ∈ modelInterface q i j, ∀ k, k ≠ i → k ≠ j → z.val k < z.val i := by
   let z := modelCellRay i + modelCellRay j
   have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
@@ -122,18 +123,18 @@ theorem exists_simpleTie_modelInterface {q : ℕ} {i j : Fin q} (hij : i ≠ j) 
         ((if k = j then (q : ℝ) else 0) - 1) := by
     dsimp only [z]
     simp only [Submodule.coe_add, PiLp.add_apply, modelCellRay_apply]
-  have hi : z.val i = (q : ℝ) - 2 := by rw [hcoord]; simp [hij]; ring
-  have hj : z.val j = (q : ℝ) - 2 := by rw [hcoord]; simp [hij.symm]; ring
+  have hij : z.val i = z.val j := by
+    rw [hcoord, hcoord, ite_eq_left rfl, ite_eq_left rfl, add_comm]
+    simp only [eq_comm]
   have hk (k : Fin q) (hki : k ≠ i) (hkj : k ≠ j) : z.val k < z.val i := by
-    rw [hcoord, hi]
-    simp only [hki, hkj, ite_false]
-    linarith
-  refine ⟨z, mem_modelInterface.mpr ⟨hi.trans hj.symm, ?_⟩, hk⟩
+    rw [hcoord, hcoord, ite_eq_right hki, ite_eq_right hkj, ite_eq_left rfl]
+    split_ifs <;> linarith
+  refine ⟨z, mem_modelInterface.mpr ⟨hij, ?_⟩, hk⟩
   intro k
   by_cases hki : k = i
   · rw [hki]
   by_cases hkj : k = j
-  · rw [hkj, hj, hi]
+  · rw [hkj, hij]
   exact (hk k hki hkj).le
 
 /-- The translated closed face is the intersection of the closures of the two translated cells. -/

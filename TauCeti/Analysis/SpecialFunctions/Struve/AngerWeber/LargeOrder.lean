@@ -13,6 +13,7 @@ import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -162,46 +163,29 @@ private theorem isBigO_sq_exp {g : ℂ → ℂ} (hg : ∀ w, ‖g w‖ ≤ Real.
     _ = Real.exp (π * |ν.im|) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 /-- The reflection formula in the form used for `S₁`: `sin(πν/2) Γ(1 + ν/2) Γ(1 - ν/2) = πν/2`
-when the two Gamma values are nonzero. -/
-private theorem sin_mul_Gamma_mul_Gamma {ν : ℂ} (h₁ : Gamma (1 + ν / 2) ≠ 0)
-    (h₂ : Gamma (1 - ν / 2) ≠ 0) :
+when `sin(πν/2) ≠ 0`. -/
+private theorem sin_mul_Gamma_mul_Gamma {ν : ℂ} (hs : sin (π * ν / 2) ≠ 0) :
     sin (π * ν / 2) * (Gamma (1 + ν / 2) * Gamma (1 - ν / 2)) = π * ν / 2 := by
   have h := mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub (ν / 2)
   rw [← mul_div_assoc, eq_comm, div_eq_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
-  have hg : (Gamma (1 + ν / 2))⁻¹ * (Gamma (1 - ν / 2))⁻¹ *
-      (Gamma (1 + ν / 2) * Gamma (1 - ν / 2)) = 1 := by
-    rw [mul_mul_mul_comm, inv_mul_cancel₀ h₁, inv_mul_cancel₀ h₂, one_mul]
-  rw [h]
-  linear_combination (ν / 2 * π) * hg
+  rw [← mul_inv, mul_right_comm] at h
+  rw [mul_eq_of_eq_mul_inv₀ hs h]
+  ring
 
 /-- The reflection formula in the form used for `S₂`:
-`cos(πν/2) Γ(3/2 + ν/2) Γ(3/2 - ν/2) = π (1 - ν²)/4` when the two Gamma values are nonzero. -/
-private theorem cos_mul_Gamma_mul_Gamma {ν : ℂ} (h₁ : Gamma (3 / 2 + ν / 2) ≠ 0)
-    (h₂ : Gamma (3 / 2 - ν / 2) ≠ 0) :
+`cos(πν/2) Γ(3/2 + ν/2) Γ(3/2 - ν/2) = π (1 - ν²)/4` when `cos(πν/2) ≠ 0`. -/
+private theorem cos_mul_Gamma_mul_Gamma {ν : ℂ} (hc : cos (π * ν / 2) ≠ 0) :
     cos (π * ν / 2) * (Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2)) = π * (1 - ν ^ 2) / 4 := by
   have h := mul_inv_Gamma_three_div_two_add_mul_inv_Gamma_three_div_two_sub (ν / 2)
   rw [← mul_div_assoc, eq_comm, div_eq_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
-  have hg : (Gamma (3 / 2 + ν / 2))⁻¹ * (Gamma (3 / 2 - ν / 2))⁻¹ *
-      (Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2)) = 1 := by
-    rw [mul_mul_mul_comm, inv_mul_cancel₀ h₁, inv_mul_cancel₀ h₂, one_mul]
-  rw [h]
-  linear_combination ((1 / 4 - (ν / 2) ^ 2) * π) * hg
+  rw [← mul_inv, mul_right_comm] at h
+  rw [mul_eq_of_eq_mul_inv₀ hc h]
+  ring
 
-/-- At a point at distance at least `ε > 0` from every integer, the four Gamma values of the
-two series are nonzero. -/
-private theorem Gamma_ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 < ε) {ν : ℂ}
-    (hν : ∀ n : ℤ, ε ≤ ‖ν - n‖) :
-    (Gamma (1 + ν / 2) ≠ 0 ∧ Gamma (1 - ν / 2) ≠ 0) ∧
-      Gamma (3 / 2 + ν / 2) ≠ 0 ∧ Gamma (3 / 2 - ν / 2) ≠ 0 := by
-  have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
-  have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm ((2 : ℕ) / 2 : ℂ) (half_pos hε)
-    (fun j => half_separation (forall_le_norm_of_forall_le_norm_sub_intCast 2 hν j))
-  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm ((3 : ℕ) / 2 : ℂ) (half_pos hε)
-    (fun j => half_separation (forall_le_norm_of_forall_le_norm_sub_intCast 3 hν j))
-  rw [e₂] at h₁ h₂
-  rw [e₃] at h₃ h₄
-  exact ⟨⟨Gamma_ne_zero h₁, Gamma_ne_zero h₂⟩, Gamma_ne_zero h₃, Gamma_ne_zero h₄⟩
+private theorem sin_pi_mul_eq_two_mul (ν : ℂ) :
+    sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
+  rw [← sin_two_mul]
+  ring_nf
 
 /-- At a point at distance at least `ε > 0` from every integer, `sin(πν/2)`, `cos(πν/2)` and
 `ν² - 1` are nonzero. -/
@@ -214,10 +198,7 @@ private theorem ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 < ε) 
     linarith
   have hx := mem_integerComplement_of_forall_ne_intCast hne
   have hsin := sin_pi_mul_ne_zero hx
-  have h₂ : sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
-    rw [← sin_two_mul]
-    ring_nf
-  rw [h₂] at hsin
+  rw [sin_pi_mul_eq_two_mul] at hsin
   refine ⟨fun h => hsin (by rw [h]; ring), fun h => hsin (by rw [h]; ring), ?_⟩
   simpa using sub_ne_zero.mpr (integerComplement_pow_two_ne_pow_two hx 1)
 
@@ -235,14 +216,10 @@ private theorem angerJ_weberE_remainders (z : ℂ) {ε : ℝ} (hε : 0 < ε) {ν
     sin (π * ν / 2) ^ 2 * A + r * cos (π * ν / 2) ^ 2 * B =
       π * ν / 2 * weberE ν z - sin (π * ν / 2) ^ 2 - r * cos (π * ν / 2) ^ 2 := by
   dsimp only
-  obtain ⟨⟨g₁, g₂⟩, g₃, g₄⟩ := Gamma_ne_zero_of_forall_le_norm_sub_intCast hε hν
-  have hs := sin_mul_Gamma_mul_Gamma g₁ g₂
-  have hc := cos_mul_Gamma_mul_Gamma g₃ g₄
   obtain ⟨hs₀, hc₀, hν₁⟩ := ne_zero_of_forall_le_norm_sub_intCast hε hν
-  have hsin : sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
-    rw [← sin_two_mul]
-    ring_nf
-  rw [angerJ_eq_regularizedHGFun, weberE_eq_regularizedHGFun, hsin]
+  have hs := sin_mul_Gamma_mul_Gamma hs₀
+  have hc := cos_mul_Gamma_mul_Gamma hc₀
+  rw [angerJ_eq_regularizedHGFun, weberE_eq_regularizedHGFun, sin_pi_mul_eq_two_mul]
   generalize Gamma (1 + ν / 2) * Gamma (1 - ν / 2) = G₁ at hs ⊢
   generalize Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) = G₃ at hc ⊢
   generalize regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) = R₁
@@ -302,12 +279,13 @@ private theorem norm_le_of_forall_le_norm_sub_intCast {f : ℂ → ℂ} {C R : �
     rw [sub_im] at this
     linarith [abs_sub_abs_le_abs_sub ν'.im ν.im]
   have hb := hR ν' (by linarith [le_abs_self R, abs_nonneg R]) hS
-  have hν₀ : 0 < ‖ν‖ := by linarith [abs_nonneg R]
+  have hd' : ‖ν' - ν‖ ≤ ‖ν‖ / 2 := by linarith [abs_nonneg R]
   calc ‖f ν'‖ ≤ |C| * (Real.exp (π * |ν'.im|) / ‖ν'‖ ^ 2) :=
         hb.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
-    _ ≤ |C| * (Real.exp (π * (|ν.im| + 1)) / (‖ν‖ / 2) ^ 2) := by
+    _ ≤ |C| * (Real.exp (π * (|ν.im| + 1)) * (4 * (‖ν‖ ^ 2)⁻¹)) := by
+        rw [div_eq_mul_inv]
         gcongr
-        linarith [abs_nonneg R]
+        exact TauCeti.inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hd'
     _ = _ := by
         rw [mul_add, mul_one, Real.exp_add]
         ring
@@ -385,7 +363,6 @@ tending to one. The leading factor may vanish. -/
 private theorem isEquivalent_of_odd_add (b : ℕ) (a : ℤ) (ha : Odd ((b : ℤ) + a))
     (z β : ℂ) (hβ : (b : ℂ) / 2 = β) {f g : ℤ → ℂ}
     (heq : ∀ n : ℤ, let ν : ℂ := 2 * n + a
-      Gamma (β + ν / 2) ≠ 0 → Gamma (β - ν / 2) ≠ 0 →
       f n = Gamma (β + ν / 2) * Gamma (β - ν / 2) *
         regularizedHGFun {1} {β + ν / 2, β - ν / 2} (-z ^ 2 / 4) * g n) :
     f ~[cofinite] g := by
@@ -408,11 +385,7 @@ private theorem isEquivalent_of_odd_add (b : ℕ) (a : ℤ) (ha : Odd ((b : ℤ)
     (half_pos one_pos) (-z ^ 2 / 4) hh
     (Eventually.of_forall fun n j => half_separation (hmem n j))
   rw [hβ] at hT
-  refine isEquivalent_iff_exists_eq_mul.mpr ⟨_, hT, Eventually.of_forall fun n => ?_⟩
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm ((b : ℂ) / 2) (half_pos one_pos)
-    (fun j => half_separation (hmem n j))
-  rw [hβ] at h₁ h₂
-  exact heq n (Gamma_ne_zero h₁) (Gamma_ne_zero h₂)
+  exact isEquivalent_iff_exists_eq_mul.mpr ⟨_, hT, Eventually.of_forall heq⟩
 
 /-- **DLMF 11.11.7, even orders.** For fixed `z`, `𝐄_{2n}(z) ∼ 2z/((4n² - 1)π)` as the integer
 `n → ±∞`. -/
@@ -420,13 +393,13 @@ theorem isEquivalent_weberE_two_mul_intCast (z : ℂ) :
     (fun n : ℤ => weberE (2 * n) z) ~[cofinite] fun n => 2 * z / ((4 * n ^ 2 - 1) * π) := by
   refine isEquivalent_of_odd_add 3 0 ⟨1, by decide⟩ z (3 / 2) (by norm_num) ?_
   simp only [Int.cast_zero, add_zero]
-  intro n h₃ h₄
-  have hc := cos_mul_Gamma_mul_Gamma h₃ h₄
+  intro n
   have hs : sin (π * (2 * n) / 2) = 0 := by
     rw [show (π : ℂ) * (2 * n) / 2 = n * π by ring]
     exact sin_int_mul_pi n
   have hc₂ : cos (π * (2 * n) / 2) ^ 2 = 1 := by
-    linear_combination sin_sq_add_cos_sq (π * (2 * n) / 2 : ℂ) - (sin (π * (2 * n) / 2)) * hs
+    simp [Complex.cos_sq', hs]
+  have hc := cos_mul_Gamma_mul_Gamma (ν := 2 * n) (fun h => by simp [h] at hc₂)
   have hD : (4 * n ^ 2 - 1 : ℂ) ≠ 0 := fun h0 => by
     have h' : ((2 * n - 1) * (2 * n + 1) : ℤ) = 0 := by
       exact_mod_cast (show ((2 * n - 1) * (2 * n + 1) : ℂ) = 0 by linear_combination h0)
@@ -446,14 +419,13 @@ theorem isEquivalent_weberE_two_mul_intCast_add_one (z : ℂ) :
     (fun n : ℤ => weberE (2 * n + 1) z) ~[cofinite] fun n => 2 / ((2 * n + 1) * π) := by
   refine isEquivalent_of_odd_add 2 1 ⟨1, by decide⟩ z 1 (by norm_num) ?_
   simp only [Int.cast_one]
-  intro n h₁ h₂
-  have hs := sin_mul_Gamma_mul_Gamma h₁ h₂
+  intro n
   have hc : cos (π * (2 * n + 1) / 2) = 0 := by
     rw [show (π : ℂ) * (2 * n + 1) / 2 = n * π + π / 2 by ring, cos_add_pi_div_two,
       sin_int_mul_pi, neg_zero]
   have hs₂ : sin (π * (2 * n + 1) / 2) ^ 2 = 1 := by
-    linear_combination sin_sq_add_cos_sq (π * (2 * n + 1) / 2 : ℂ) -
-      (cos (π * (2 * n + 1) / 2)) * hc
+    simp [Complex.sin_sq, hc]
+  have hs := sin_mul_Gamma_mul_Gamma (ν := 2 * n + 1) (fun h => by simp [h] at hs₂)
   have hD : (2 * n + 1 : ℂ) ≠ 0 := fun h0 => by
     have h' : (2 * n + 1 : ℤ) = 0 := by exact_mod_cast h0
     omega

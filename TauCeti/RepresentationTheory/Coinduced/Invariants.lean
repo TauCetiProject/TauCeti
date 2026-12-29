@@ -66,6 +66,8 @@ This is what identifies the compactly supported ones when `G` is a topological g
   the isomorphism is evaluation at the representatives, and its inverse sends a family `w` to the
   function `h * c q * k ↦ σ h (w q)`; in particular its value at `c q` is `w q`
   (`Representation.invariantsCoindEquiv_symm_apply_rep`).
+* `Representation.coindV_eq_of_forall_val_eq`: two `K`-invariant coinduced functions that agree at
+  the representatives are equal.
 * `Representation.finrank_invariants_coind`: if `σ` is trivial on the groups `H ∩ x K x⁻¹`, the
   dimension of the `K`-invariants is the number of double cosets times the dimension of `σ`.
 * `Representation.exists_mem_invariants_coind_forall_apply_eq`: for `K' ≤ K` normal in `K`, a
@@ -197,6 +199,17 @@ theorem coe_invariantsCoindEquiv_apply (hc : ∀ q, DoubleCoset.mk H K (c q) = q
     (f : invariants ((σ.coind H.subtype).comp K.subtype)) (q : DoubleCoset.Quotient (H : Set G) K) :
     (σ.invariantsCoindEquiv K hc f q : V) = f.val.val (c q) :=
   (rfl)
+
+/-- Two `K`-invariant coinduced functions that agree at representatives `c q` of the double cosets
+`q ∈ H \ G / K` are equal. -/
+theorem coindV_eq_of_forall_val_eq (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
+    {f f' : σ.coindV H.subtype} (hf : f ∈ invariants ((σ.coind H.subtype).comp K.subtype))
+    (hf' : f' ∈ invariants ((σ.coind H.subtype).comp K.subtype))
+    (h : ∀ q, f.val (c q) = f'.val (c q)) : f = f' :=
+  congrArg Subtype.val <| (σ.invariantsCoindEquiv K hc).injective (a₁ := ⟨f, hf⟩) (a₂ := ⟨f', hf'⟩)
+    (funext fun q ↦ Subtype.ext <| by
+      rw [coe_invariantsCoindEquiv_apply, coe_invariantsCoindEquiv_apply]
+      exact h q)
 
 /-- The inverse of `invariantsCoindEquiv` sends a family `w` to the function with value
 `σ h (w q)` at every point `g` of the coset `h * c q * K`. -/

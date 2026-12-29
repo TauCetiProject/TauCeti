@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.NNReal
+public import TauCeti.Probability.InfinitelyDivisible.Poisson
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-import Mathlib.Order.SuccPred.Fin
-import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.IdentDistrib.Basic
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
+import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -55,11 +58,16 @@ Since every Lévy measure gives finite mass to `{r | 1 < |r|}`
 * `TauCeti.Probability.IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod` and
   `TauCeti.Probability.IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub`:
   independent and stationary increments.
+* `TauCeti.Probability.IsPoissonRandomMeasure.hasIndepIncrements_real_Ioc_prod`: the numbers of
+  points with marks in finitely many sets have jointly independent increments.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod`: continuity
   in probability.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod`: the sum of `f`
   over the marks in `B` is a Lévy process.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_largeJumpSum`: `L` is a Lévy process.
+* `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod` and
+  `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_largeJumpSum`: the laws of these
+  processes at time `t` are compound Poisson, with their Lévy–Khintchine triplets.
 
 ## References
 
@@ -127,20 +135,17 @@ theorem IsPoissonRandomMeasure.ae_isCadlag_setIntegral_Ioc_prod
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   exact isCadlag_setIntegral_Ioc_prod hB hω
 
-/-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` has
-independent increments, when `ν B < ∞`. -/
-theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
-    (hν : ν B < ∞) :
+/-- The sum of a vector-valued function `f` over the marks in `B` of a Poisson random measure of
+intensity `ds ⊗ ν` has independent increments, when `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {f : M → E} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hf : Measurable f) (hB : MeasurableSet B) (hν : ν B < ∞) :
     HasIndepIncrements (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P := by
   intro n t ht
   -- The increments are almost surely integrals against `N` restricted to disjoint strips.
-  have hd : Pairwise (Disjoint on fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ) ×ˢ B) := by
-    intro i j hij
-    have h := (Monotone.pairwise_disjoint_on_Ioc_succ ht).comp_of_injective
-      (Fin.castSucc_injective n) hij
-    simp only [onFun, Fin.orderSucc_castSucc] at h
-    exact h.set_prod_left _ _
+  have hd : Pairwise (Disjoint on fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ) ×ˢ B) :=
+    fun _ _ hij ↦ (ht.pairwise_disjoint_on_Ioc_castSucc_succ hij).set_prod_left _ _
   have hind := (hN.iIndepFun_restrict (fun i ↦ measurableSet_Ioc.prod hB) hd).comp
     (fun _ μ ↦ ∫ p, f p.2 ∂μ) fun _ ↦
       (hf.comp measurable_snd).stronglyMeasurable.integral_measure.measurable
@@ -148,6 +153,31 @@ theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   exact (setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB (ht (Fin.castSucc_le_succ i))
     (hω _)).symm
+
+/-- The number of points in `(0, t] × B` of a Poisson random measure of intensity `ds ⊗ ν` has
+independent increments, jointly for finitely many sets `B` of marks with `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.hasIndepIncrements_real_Ioc_prod {ι : Type*} [Finite ι]
+    {B : ι → Set M} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hB : ∀ i, MeasurableSet (B i)) (hν : ∀ i, ν (B i) < ∞) :
+    HasIndepIncrements (fun t ω i ↦ (N ω).real (Ioc 0 t ×ˢ B i)) P := by
+  cases nonempty_fintype ι
+  have hU : MeasurableSet (⋃ i, B i) := .iUnion hB
+  have hνU : ν (⋃ i, B i) < ∞ :=
+    (measure_iUnion_fintype_le _ _).trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦ hν i)
+  have hf : Measurable fun (r : M) i ↦ (B i).indicator (1 : M → ℝ) r :=
+    Measurable.of_eval fun i ↦ measurable_one.indicator (hB i)
+  -- The counts are the integrals of the vector of the indicators of the sets `B i`.
+  refine (hN.hasIndepIncrements_setIntegral_Ioc_prod hf hU hνU).congr fun t ↦ ?_
+  filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hU hνU] with ω hω
+  funext i
+  have hi (p : ℝ≥0 × M) : (B i).indicator (1 : M → ℝ) p.2 =
+      (univ ×ˢ B i).indicator (1 : ℝ≥0 × M → ℝ) p := by
+    by_cases hp : p.2 ∈ B i <;> simp [indicator, hp]
+  rw [eval_integral fun j ↦ (hω t).eval j]
+  simp only [hi]
+  rw [integral_indicator_one (MeasurableSet.univ.prod (hB i)),
+    measureReal_restrict_apply (MeasurableSet.univ.prod (hB i)), prod_inter_prod, univ_inter,
+    inter_eq_left.2 (subset_iUnion B i)]
 
 /-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` has
 stationary increments, when `ν B < ∞`: its increment over `(s, s + t]` has the law of its value
@@ -167,20 +197,14 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
   have hid := (hNs.identDistrib hN).comp
     ((hf.comp measurable_snd).stronglyMeasurable.integral_measure.measurable.comp
       (Measure.measurable_restrict hS))
-  have hm (u : ℝ≥0) : Measurable fun ω ↦ ∫ p in Ioc 0 u ×ˢ B, f p.2 ∂N ω :=
-    ((hf.comp measurable_snd).stronglyMeasurable.setIntegral_measure hN.measurable
-      (measurableSet_Ioc.prod hB)).measurable
-  refine (IdentDistrib.of_ae_eq ((hm _).sub (hm _)).aemeasurable ?_).trans hid
+  refine hid.congr (EventuallyEq.symm ?_) .rfl
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
-  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) ∩ Ici s ×ˢ univ = Ioc s (s + t) ×ˢ B := by
-    ext ⟨u, r⟩
-    simp only [mem_inter_iff, mem_preimage, Prod.map_fst, Prod.map_snd, mem_prod, mem_Ioc,
-      mem_Ici, mem_univ, and_true, id_eq, tsub_pos_iff_lt, tsub_le_iff_left]
-    exact ⟨fun h ↦ ⟨h.1.1, h.1.2⟩, fun h ↦ ⟨h, h.1.1.le⟩⟩
-  rw [Pi.sub_apply, setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
-    comp_apply, setIntegral_map hS (hf.comp measurable_snd).aestronglyMeasurable hσ.aemeasurable,
-    Measure.restrict_restrict (hσ hS), hpre]
-  simp only [comp_apply, Prod.map_snd, id_eq]
+  rw [setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
+    comp_apply, setIntegral_Ioc_prod_map_sub hB s t (hf.comp measurable_snd).aestronglyMeasurable,
+    Measure.restrict_restrict (measurableSet_Ioc.prod hB),
+    inter_eq_left.2 (Set.prod_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+      (subset_univ B))]
+  simp only [comp_apply]
 
 /-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` is
 continuous in probability, when `ν B < ∞`. -/
@@ -226,6 +250,26 @@ theorem IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod
   tendstoInMeasure := hN.tendstoInMeasure_setIntegral_Ioc_prod hf hB hν
   ae_isCadlag := hN.ae_isCadlag_setIntegral_Ioc_prod hf hB hν
 
+/-- **The law of the sum of a function of the marks is compound Poisson.** For a Poisson random
+measure `N` on `ℝ≥0 × M` of intensity `ds ⊗ ν`, a measurable set `B` with `ν B < ∞` and a
+measurable `f : M → ℝ`, the law of `∫_{(0,t] × B} f(z) N(ds, dz)` has `t` times the compound Poisson
+triplet whose jump measure is the image of `ν|_B` under `f`. -/
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod
+    [IsFiniteMeasure (ν.restrict B)] (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hf : Measurable f) (hB : MeasurableSet B) (t : ℝ≥0) :
+    HasLevyTriplet (P.map fun ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω)
+      (t • LevyTriplet.compoundPoisson ((ν.restrict B).map f)) := hasLevyTriplet_iff.2 fun u ↦ by
+  have hν : nnvolume.prod ν (Ioc 0 t ×ˢ B) < ∞ := by
+    rw [Measure.nnvolume_prod_Ioc]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (isFiniteMeasure_restrict.1 ‹_›).lt_top
+  rw [hN.charFun_map_setIntegral (f := fun p ↦ f p.2)
+      (hf.comp measurable_snd).aestronglyMeasurable (measurableSet_Ioc.prod hB) hν,
+    LevyTriplet.exponent_smul, LevyTriplet.exponent_compoundPoisson,
+    integral_map hf.aemeasurable (by fun_prop), Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν
+    (fun z ↦ Complex.exp ((u * f z : ℝ) * Complex.I) - 1), tsub_zero, Complex.real_smul]
+  push_cast
+  rfl
+
 end Marks
 
 /-- **The large-jump sum is a Lévy process.** For a Poisson random measure `N` on `ℝ≥0 × ℝ` of
@@ -236,5 +280,16 @@ theorem IsPoissonRandomMeasure.isLevyProcess_largeJumpSum {N : Ω → Measure (�
     (hν : ν {r : ℝ | 1 < |r|} < ∞) :
     IsLevyProcess (largeJumpSum N) P :=
   hN.isLevyProcess_setIntegral_Ioc_prod measurable_id measurableSet_one_lt_abs hν
+
+/-- **The law of the large-jump sum is compound Poisson.** For a Poisson random measure `N` on
+`ℝ≥0 × ℝ` of intensity `ds ⊗ ν` with `ν {r | 1 < |r|} < ∞`, the law of `L_t` has `t` times the
+compound Poisson triplet with jump measure the restriction of `ν` to `{r | 1 < |r|}`. -/
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_largeJumpSum {N : Ω → Measure (ℝ≥0 × ℝ)}
+    {ν : Measure ℝ} [SFinite ν] [IsFiniteMeasure (ν.restrict {r : ℝ | 1 < |r|})]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (t : ℝ≥0) :
+    HasLevyTriplet (P.map (largeJumpSum N t))
+      (t • LevyTriplet.compoundPoisson (ν.restrict {r : ℝ | 1 < |r|})) := by
+  simpa only [Measure.map_id, id_eq, ← largeJumpSum_def] using
+    hN.hasLevyTriplet_map_setIntegral_Ioc_prod measurable_id measurableSet_one_lt_abs t
 
 end TauCeti.Probability

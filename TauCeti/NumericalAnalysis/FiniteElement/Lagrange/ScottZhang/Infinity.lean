@@ -91,7 +91,7 @@ private theorem exists_abs_ofExponentLEL_le_of_isScottZhangNodeFunctional (hp : 
     have h := Wkp.restrictL_ofExponentLEL (M.cellOpen_le_domainOpens i) (le_top : p ≤ ⊤) 1 u
     simp only [Wkp.ofExponentLEL_one, Wkp.restrictL_one] at h
     exact h
-  have h := hi hσ (W1p.ofExponentLEL le_top u)
+  have h := hi i ha (.inl rfl) hσ (W1p.ofExponentLEL le_top u)
   rw [hv] at h
   have hh : 0 < K.cellDiam := K.cellDiam_pos
   have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
@@ -189,8 +189,7 @@ private theorem exists_abs_apply_sub_le (hp : p ≠ ⊤) (hs : s ≤ k) (σ : �
           |L (W1p.ofExponentLEL le_top (Wkp.firstOrder s u)) - f a| ≤
             C * (M.cell i).cellDiam ^ (s + 1) * B := by
   obtain ⟨C, hC, hcell⟩ := exists_abs_apply_sub_le_cell (n := n) (k := k) hp hs σ
-  set κ : ℝ := max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1
-  have hκ : 1 ≤ κ := le_max_right _ _
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1) σ
   refine ⟨C * κ ^ (s + 1), by positivity, fun M hσ hM a L hL u f hf hu i ha B hB ↦ ?_⟩
   have hB₀ : 0 ≤ B := (apply_nonneg _ _).trans (hB i ⟨a, ha, ha⟩)
   have hh := (M.cell i).cellDiam_nonneg
@@ -215,9 +214,8 @@ private theorem exists_abs_apply_sub_le (hp : p ≠ ⊤) (hs : s ≤ k) (σ : �
         rw [Simplex.closedInterior_eq_interior_union] at ha
         exact ha.resolve_right fun h => (mem_iUnion.1 h).elim (hface i)
       obtain rfl := eq_of_mem_interior_of_mem_closedInterior hai haj
-      exact hmain (le_mul_of_one_le_left hh hκ)
-  · exact hmain ((M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM
-      ⟨a, haj, ha⟩).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hh))
+      exact hmain (hcmp M hσ hM (.inl rfl) ⟨a, ha, ha⟩)
+  · exact hmain (hcmp M hσ hM (.inr (by omega)) ⟨a, haj, ha⟩)
 
 /-! ### Local approximation and stability -/
 

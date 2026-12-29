@@ -45,6 +45,9 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   exactly when `a ∈ zeroLocus K I` and the quotient defining it is finite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff`: when `A` is finite-dimensional, the multiplicity of
   `a` is positive exactly when `a ∈ zeroLocus K I`.
+* `MvPolynomial.pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical`: if every polynomial
+  vanishing at `a` has a power in `I`, then, unless `I = ⊤`, `A` is local at `a`, and the
+  multiplicity of `a` is the dimension of `A`, over any field.
 * `MvPolynomial.finsum_mem_pointMultiplicity_eq_finrank`: when `K` is algebraically closed and
   `A` is finite-dimensional, the multiplicities of the points of `I` add up to the dimension of
   `A`.
@@ -165,6 +168,49 @@ theorem pointMultiplicity_pos_iff {I : Ideal (MvPolynomial σ K)}
     [Module.Finite K (MvPolynomial σ K ⧸ I)] {a : σ → K} :
     0 < pointMultiplicity I a ↔ a ∈ zeroLocus K I :=
   ⟨fun h ↦ (pointMultiplicity_pos_iff_mem_and_finite.mp h).1, pointMultiplicity_pos_of_mem⟩
+
+/-- **The multiplicity of a point supporting the whole quotient.** If every polynomial vanishing
+at `a` has a power in `I`, the multiplicity of `a` is the dimension of `MvPolynomial σ K ⧸ I`
+(both are `0` when that quotient is infinite-dimensional). Unless `I = ⊤`, the quotient is then a
+local ring whose maximal ideal is that of `a`, so it is its own localization at `a`. This applies
+to every ideal `I` containing a power of the ideal of `a`, such as `(x ^ 2, y ^ 2)` at the
+origin. -/
+theorem pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical {I : Ideal (MvPolynomial σ K)}
+    {a : σ → K} (h : vanishingIdeal K {a} ≤ I.radical) :
+    pointMultiplicity I a = Module.finrank K (MvPolynomial σ K ⧸ I) := by
+  by_cases ha : a ∈ zeroLocus K I
+  · let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha) :
+      MvPolynomial σ K ⧸ I →+* K)
+    have : P.IsPrime := RingHom.ker_isPrime _
+    have hP := comap_ker_liftₐ_aeval ha
+    -- Outside `P`, the class of `f` is the unit `f(a)` plus a nilpotent element.
+    have hunit : P.primeCompl ≤ IsUnit.submonoid (MvPolynomial σ K ⧸ I) := by
+      intro x hx
+      obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+      have hfa : eval a f ≠ 0 := by
+        simpa [P, Ideal.mem_primeCompl_iff, Ideal.Quotient.liftₐ_apply, aeval_eq_eval] using hx
+      have hmem : f - C (eval a f) ∈ vanishingIdeal K {a} := by simp
+      obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp (h hmem)
+      have hnil : IsNilpotent (Ideal.Quotient.mk I f - algebraMap K _ (eval a f)) :=
+        ⟨n, by rwa [← Ideal.Quotient.mk_algebraMap, ← map_sub, ← map_pow,
+          Ideal.Quotient.eq_zero_iff_mem, algebraMap_eq]⟩
+      have := hnil.isUnit_add_left_of_commute
+        ((isUnit_iff_ne_zero.mpr hfa).map (algebraMap K _)) (Commute.all _ _)
+      rw [add_sub_cancel] at this
+      exact this
+    rw [pointMultiplicity_eq_finrank_localization P hP]
+    let e : (MvPolynomial σ K ⧸ I) ≃ₗ[MvPolynomial σ K ⧸ I] Localization.AtPrime P :=
+      (IsLocalization.atUnits _ P.primeCompl hunit).toLinearEquiv
+    exact (e.restrictScalars K).finrank_eq.symm
+  · -- The ideal of `a` is maximal, so `I.radical` is `⊤`, or it is that ideal and contains `I`.
+    have hI : I = ⊤ := by
+      by_contra hI
+      have hrad : vanishingIdeal K {a} = I.radical :=
+        Ideal.IsMaximal.eq_of_le inferInstance (mt Ideal.radical_eq_top.mp hI) h
+      exact ha <| Set.singleton_subset_iff.mp <|
+        le_zeroLocus_iff_le_vanishingIdeal.mpr (hrad ▸ Ideal.le_radical)
+    subst hI
+    rw [pointMultiplicity_eq_zero_of_notMem ha, Module.finrank_zero_of_subsingleton]
 
 /-- Over an algebraically closed field `K`, when `MvPolynomial σ K ⧸ I` is finite-dimensional, the
 multiplicities of the points of `I` add up to its dimension. -/

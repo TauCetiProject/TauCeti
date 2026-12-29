@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Completion
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.HomEquiv
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
@@ -25,7 +25,7 @@ computes it:
 * on global sections it is the identity of `A`;
 * on the stalks at an open prime `𝔭` it is the canonical map `A_𝔭 → 𝒪_{Spf A, 𝔭}`
   (`TauCeti.FormalScheme.Spf.localizationToStalk`), which is bijective modulo every power of `I`,
-  and flat for noetherian `A`. So `i` is then a flat morphism of ringed spaces.
+  and flat for noetherian `A`. So `i` is then a flat morphism of formal schemes.
 
 The inverse image along `i` turns quasi-coherent modules on `Spec A` into modules on `Spf A`.
 
@@ -38,7 +38,7 @@ The inverse image along `i` turns quasi-coherent modules on `Spec A` into module
 * `TauCeti.FormalScheme.ofSpfToSpec_c_app_top`: its effect on global sections.
 * `TauCeti.FormalScheme.ofSpfMap_comp_ofSpfToSpec`: it is natural in `A`.
 * `TauCeti.FormalScheme.stalkMap_ofSpfToSpec_toStalk`,
-  `TauCeti.FormalScheme.flat_stalkMap_ofSpfToSpec`,
+  `TauCeti.FormalScheme.flat_ofSpfToSpec`,
   `TauCeti.FormalScheme.quotientMap_stalkMap_ofSpfToSpec_bijective`: its stalk maps.
 
 ## References
@@ -187,13 +187,14 @@ private theorem exists_stalkMap_ofSpfToSpec_eq :
   exact (stalkMap_ofSpfToSpec_toStalk p a).trans
     (congrArg (Spf.localizationToStalk p) (e.commutes a).symm)
 
+variable (A) in
 /-- For a noetherian adic ring `A`, the morphism `Spf A ⟶ Spec A` is flat: its stalk maps are the
 flat maps `A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
-theorem flat_stalkMap_ofSpfToSpec [IsNoetherianRing A] :
-    ((ofSpfToSpec A).hom.stalkMap p).hom.Flat := by
-  obtain ⟨e, -, h⟩ := exists_stalkMap_ofSpfToSpec_eq p
-  rw [h]
-  exact (RingHom.Flat.of_bijective e.bijective).comp (Spf.flat_localizationToStalk p)
+instance flat_ofSpfToSpec [IsNoetherianRing A] : Flat (ofSpfToSpec A) where
+  flat_stalkMap p := by
+    obtain ⟨e, -, h⟩ := exists_stalkMap_ofSpfToSpec_eq p
+    rw [h]
+    exact (RingHom.Flat.of_bijective e.bijective).comp (Spf.flat_localizationToStalk p)
 
 /-- The stalk maps of `Spf A ⟶ Spec A` are bijective modulo every ideal `K` of the stalk of `Spec A`
 containing a power of the ideal of definition `I`. -/

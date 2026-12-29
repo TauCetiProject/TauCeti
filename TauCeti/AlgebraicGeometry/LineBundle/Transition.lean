@@ -17,11 +17,11 @@ import TauCeti.Topology.Sheaves.Presheaf
 /-!
 # Invertible sheaves from transition functions
 
-Coordinate coefficients determine a unit cocycle on the overlaps of an open cover. Its
-twist of the trivial descent datum gives the line bundle. Full faithfulness of descent
-glues the local coefficient maps from the structure sheaf into global coordinate sections.
-If the coefficients cut out the overlaps, each coordinate section has nonvanishing locus
-equal to its chart.
+Coordinate coefficients `a i j` that obey the overlap multiplication law and satisfy `a i i = 1`
+determine a unit cocycle on the overlaps of an open cover. Its twist of the trivial descent datum
+gives the line bundle. Full faithfulness of descent glues the local coefficient maps from the
+structure sheaf into global coordinate sections. If the coefficients cut out the overlaps, each
+coordinate section has nonvanishing locus equal to its chart.
 
 ## References
 

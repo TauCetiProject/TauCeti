@@ -369,29 +369,19 @@ theorem smul_top_le_N_one : I • ⊤ ≤ F.N 1 := by
 `M ⧸ N 1` of `M ⧸ I • M`, which is finite locally free of rank `#{j | 0 < μ j}` over `A ⧸ I`. -/
 noncomputable def toGrassmannian :
     Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j} :=
-  have e := (Submodule.subquotientEquivOfEqTop (F.N 1) F.N_zero).baseChange A (A ⧸ I) ≪≫ₗ
-    quotTensorQuotEquivQuotQuot F.smul_top_le_N_one
-      ((Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
-        ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)) (by
-      rw [← Submodule.orderIsoOfAlgebraMapSurjective_apply Ideal.Quotient.mk_surjective]
-      exact OrderIso.apply_symm_apply _ _)
-  { toSubmodule := (Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
-      ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)
-    finite_quotient := Module.Finite.equiv e
-    projective_quotient := Module.Projective.of_equiv' e
-    rankAtStalk_eq 𝔭 := by rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr] }
+  have e := (Submodule.subquotientEquivOfEqTop (F.N 1) F.N_zero).baseChange A (A ⧸ I)
+  Grassmannian.ofSMulTopLE (F.N 1) F.smul_top_le_N_one (.equiv e) (.of_equiv' e) fun 𝔭 ↦
+    (congrFun (rankAtStalk_eq_of_equiv e.symm) 𝔭).trans (F.rankAtStalk_gr 0 𝔭)
+
+@[simp]
+theorem comapMkQ_toGrassmannian : F.toGrassmannian.comapMkQ = F.N 1 :=
+  Grassmannian.comapMkQ_ofSMulTopLE _ _ _ _ _
 
 /-- The underlying `A`-submodule of the first step `F.toGrassmannian` is the image of `N 1` in
 `M ⧸ I • M`. -/
 theorem restrictScalars_toGrassmannian :
     F.toGrassmannian.toSubmodule.restrictScalars A = (F.N 1).map (I • ⊤ : Submodule A M).mkQ := by
-  rw [← Submodule.orderIsoOfAlgebraMapSurjective_apply Ideal.Quotient.mk_surjective]
-  exact OrderIso.apply_symm_apply _ _
-
-@[simp]
-theorem comapMkQ_toGrassmannian : F.toGrassmannian.comapMkQ = F.N 1 := by
-  rw [Grassmannian.comapMkQ_def, restrictScalars_toGrassmannian, Submodule.comap_map_mkQ,
-    sup_eq_right.2 F.smul_top_le_N_one]
+  rw [← comapMkQ_toGrassmannian, Grassmannian.map_mkQ_comapMkQ]
 
 /-- The first step of `F` is the Grassmannian point `x` exactly when `N 1 = x.comapMkQ`. -/
 theorem toGrassmannian_eq_iff
@@ -469,8 +459,7 @@ private theorem gr_cons (i : ℕ) :
       rw [consN, G.N_zero, Submodule.map_subtype_top]
     exact gr_of_linearEquiv x.rankAtStalk_eq
       ((Submodule.subquotientEquivOfEqTop (consN x G 1) rfl ≪≫ₗ
-        Submodule.quotEquivOfEq _ _ h).baseChange A (A ⧸ I) ≪≫ₗ
-      quotTensorQuotEquivQuotQuot x.smul_top_le_comapMkQ x.toSubmodule x.map_mkQ_comapMkQ.symm)
+        Submodule.quotEquivOfEq _ _ h).baseChange A (A ⧸ I) ≪≫ₗ x.quotientComapMkQEquiv)
   · exact gr_of_linearEquiv (fun 𝔭 ↦ (G.rankAtStalk_gr i 𝔭).trans (card_filter_lt_sub_one i))
       ((x.comapMkQ.subtype.mapSubquotientEquivOfInjective x.comapMkQ.injective_subtype
         (G.N (i + 1)) (G.N i)).baseChange A (A ⧸ I))
@@ -618,6 +607,13 @@ theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M)
     (congr h e F).N i = (F.N i).map e.toLinearMap :=
   (rfl)
 
+/-- An element lies in a step of a filtration exactly when its image lies in the corresponding step
+of the transported filtration. -/
+theorem apply_mem_congr_N_iff {h : I = J} {e : M ≃ₗ[A] M'} {F : I.DemazureFiltration μ M} {i : ℕ}
+    {x : M} : e x ∈ (congr h e F).N i ↔ x ∈ F.N i := by
+  rw [congr_N]
+  exact e.injective.mem_set_image
+
 /-- The inverse of transport is transport along the inverse. -/
 @[simp]
 theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
@@ -628,6 +624,11 @@ theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
 @[simp]
 theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
   Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along an automorphism that fixes every element does nothing. -/
+theorem congr_eq_self {e : M ≃ₗ[A] M} (he : ∀ x, e x = x) (F : I.DemazureFiltration μ M) :
+    congr rfl e F = F := by
+  rw [show e = .refl A M from LinearEquiv.ext he, congr_refl, Equiv.refl_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :

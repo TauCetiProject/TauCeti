@@ -181,6 +181,17 @@ theorem isWanderingOpen_iff_pairwise_disjoint_zpow (e : X ≃ₜ X) :
       coe_pow, (h.disjoint_image_iterate k (by lia)).inter_eq, image_empty]
   · simpa only [Function.onFun, zpow_natCast, coe_pow] using h.2 (Nat.cast_injective.ne hmn)
 
+/-- For a homeomorphism, an open set is wandering iff its preimages under all nonzero integer powers
+are disjoint from it. -/
+theorem isWanderingOpen_iff_forall_disjoint_preimage_zpow (e : X ≃ₜ X) :
+    IsWanderingOpen e U ↔ IsOpen U ∧ ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' U) U := by
+  refine ⟨fun h ↦ ⟨h.isOpen, fun k hk ↦ ?_⟩, fun h ↦
+    isWanderingOpen_iff_forall_iterate_notMem.2 ⟨h.1, fun n hn x hx hx' ↦ ?_⟩⟩
+  · have := (e.isWanderingOpen_iff_pairwise_disjoint_zpow.1 h).2 (neg_ne_zero.2 hk)
+    simpa [Function.onFun, zpow_neg, ← inv_def, image_symm] using this
+  · refine disjoint_left.1 (h.2 n (by exact_mod_cast hn.ne')) ?_ hx
+    rwa [mem_preimage, zpow_natCast, coe_pow]
+
 /-- **Quotient by a homeomorphism without non-wandering points.** If every point of `X` lies in a
 wandering open set of a homeomorphism `e`, then the quotient map of `X` by the action of the powers
 of `e` is a covering map whose deck action is the action of these powers. -/

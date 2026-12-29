@@ -40,6 +40,8 @@ simplicial spaces have the same bisimplicial set of singular simplices: that of 
 * `TopCat.Hom.simplexLiftsEquivFiberwiseSimplices_constLift`: the exchange of variables sends the
   singular `0`-simplex `TopCat.Hom.constLift σ` of the space of lifts to the simplex of constant
   maps.
+* `TopCat.Hom.simplexLifts_map_app_constLift`: naturality of `TopCat.Hom.constLift` in the
+  simplicial direction.
 
 ## References
 
@@ -205,5 +207,17 @@ lemma simplexLiftsEquivFiberwiseSimplices_constLift {s : SimplexCategoryᵒᵖ}
   -- only by unfolding `SimplicialObject.const`, so `rw [coe_fiberwiseConst_apply]` finds no
   -- type-correct motive and the lemma is applied as a term
   exact DFunLike.congr_fun (p.coe_fiberwiseConst_apply _ (TopCat.simplexMap σ y)).symm x
+
+/-- The simplicial structure maps of the space of lifts send the constant lift given by a singular
+simplex `σ` of `E` to the one given by the reindexed simplex. -/
+lemma simplexLifts_map_app_constLift {s s' : SimplexCategoryᵒᵖ} (α : s ⟶ s')
+    (σ : (TopCat.toSSet.obj E).obj s) :
+    (TopCat.toSSet.map (p.simplexLifts.map α)).app (op ⦋0⦌) (p.constLift σ) =
+      p.constLift ((TopCat.toSSet.obj E).map α σ) := by
+  apply (p.simplexLiftsEquivFiberwiseSimplices s' (op ⦋0⦌)).injective
+  rw [simplexLiftsEquivFiberwiseSimplices_app_map, simplexLiftsEquivFiberwiseSimplices_constLift,
+    simplexLiftsEquivFiberwiseSimplices_constLift]
+  exact (NatTrans.naturality_apply
+    (TopCat.toSSet.map (p.constFiberwiseSimplices.app (op ⦋0⦌))) α σ).symm
 
 end TopCat.Hom

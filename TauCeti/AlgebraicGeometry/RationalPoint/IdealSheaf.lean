@@ -190,10 +190,7 @@ theorem eulerDegree_ker_of_smooth :
   have := AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
   have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
-  have hcodim : coheight (s (IsLocalRing.closedPoint k)) = 1 :=
-    coheight_eq_of_isClosed_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
-      (isClosed_singleton_of_section hs)
-  exact eulerDegree_ker s (x := ⟨_, hcodim⟩) rfl
+  exact eulerDegree_ker s (Scheme.IsCurveOver.coe_codimensionOnePointOfSection k hs)
     (fun y ↦ by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hdim.le)
     hs (isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs).isEffectiveCartier
 

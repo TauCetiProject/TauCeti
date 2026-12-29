@@ -18,9 +18,9 @@ whose hat differential squares to zero. Its generators fall into `ε`-classes
 (`TauCeti.HeegaardRegionSystem.EpsilonClass`), which on an actual diagram are the spin^c structures
 represented by generators, and the hat differential preserves the chains supported on each class
 (`TauCeti.HeegaardRegionSystem.hatDifferential_mem_epsilonSummand`). Ozsváth, Stipsicz and Szabó
-attach to a nice diagram the stable class of its hat complex with its number of basepoints, one
-spin^c structure at a time. This file does this at the level of complexes: it attaches to each
-`ε`-class `c` a complex with a point count, and shows that the stable equivalences of
+attach to a nice diagram the stable class of its hat complex with its number of basepoints. This
+file does this one `ε`-class at a time, at the level of complexes: it attaches to each `ε`-class
+`c` a complex with a point count, and shows that the stable equivalences of
 `TauCeti.LowDimTopology.Heegaard.StableInvariant.Equiv` respect the splitting into classes.
 
 * **The summand complex.** The hat differential restricts to the chains supported on `c`

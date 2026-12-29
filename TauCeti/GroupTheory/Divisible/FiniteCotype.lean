@@ -9,11 +9,13 @@ public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Group.PowMonoidHom
-import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Module.Torsion.Powers
+import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.GroupTheory.Divisible.Classification
 import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.PGroup.TorsionBy
 import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PruferQuotient
 
@@ -29,9 +31,18 @@ sum of copies of `ℚ_p/ℤ_p` and a finite group.
   subgroup of `A`.
 * `IsAddPGroup.finite_quotient_maxDivisible`: the quotient of `A` by its maximal divisible
   subgroup is finite.
+* `IsAddPGroup.nonempty_addEquiv_pi_padicQuotient`: a divisible `p`-group with finite
+  `p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`.
 * `IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient`: `A` is isomorphic to
   `(ℚ_p/ℤ_p) ^ r` times this finite quotient, where `r` is the dimension over `ZMod p` of the
   `p`-torsion of the maximal divisible subgroup.
+* `IsAddPGroup.nonempty_addEquiv_padicQuotient_or_isAddCyclic`: if `A[p]` has `p` elements, then
+  `A` is `ℚ_p/ℤ_p` or a nonzero finite cyclic group.
+
+## References
+
+* J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed. (2006), Chapter I, §6, where the
+  decomposition is applied to the `p`-primary Tate–Shafarevich group.
 -/
 
 public section
@@ -115,6 +126,17 @@ theorem _root_.IsAddPGroup.finite_quotient_maxDivisible [NeZero p] (hA : IsAddPG
   exact Finite.of_injective (fun q ↦ (⟨_, hmem q⟩ : A[(p ^ M : ℕ)]))
     fun q q' h ↦ (Prod.ext_iff.mp (e.symm.injective (congrArg Subtype.val h))).2
 
+/-- **Divisible groups of finite cotype.** A divisible `p`-primary abelian group `A` with finite
+`p`-torsion is `(ℚ_p/ℤ_p) ^ r`, where `r` is the dimension of `A[p]` over `ZMod p`. The
+`ZMod p`-module structure on the `p`-torsion is unique; `AddSubgroup.torsionBy.zmodModule`
+supplies it. -/
+theorem _root_.IsAddPGroup.nonempty_addEquiv_pi_padicQuotient [Fact p.Prime] [IsDivisibleBy A ℕ]
+    (hA : IsAddPGroup p A) [Finite A[p]] [Module (ZMod p) A[p]] :
+    Nonempty (A ≃+ (Fin (Module.finrank (ZMod p) A[p]) → ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))) := by
+  obtain ⟨e, -⟩ := hA.exists_addEquiv_ratCirclePrimarySum (Module.finBasis (ZMod p) A[p])
+  exact ⟨e.trans <| (Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient p)).trans
+    Finsupp.addEquivFunOnFinite⟩
+
 /-- **Groups of finite cotype.** An abelian `p`-group with finite `p`-torsion is isomorphic to
 `(ℚ_p/ℤ_p) ^ r × A ⧸ maxDivisible A`, where `r` is the dimension over `ZMod p` of the `p`-torsion
 of `maxDivisible A`. The second component of the isomorphism is the quotient map. So its first
@@ -128,18 +150,65 @@ theorem _root_.IsAddPGroup.exists_addEquiv_pi_padicQuotient_prod_quotient [Fact 
   have hD : (maxDivisible A).IsDivisible := isDivisible_maxDivisible A
   obtain ⟨e, he, -⟩ := hD.exists_addEquiv_prod_quotient
   have := AddSubgroup.isDivisible_iff_isDivisibleBy.mp hD
-  have : Finite (maxDivisible A)[p] := by
-    have : Finite (Submodule.torsionBy ℤ A p) :=
-      Finite.of_equiv A[p] (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _)
-    have : Finite (Submodule.torsionBy ℤ (maxDivisible A) p) :=
-      Finite.of_injective _ (injective_torsionByMap (r := (p : ℤ))
-        (f := (maxDivisible A).subtype.toIntLinearMap) (maxDivisible A).subtype_injective)
-    exact Finite.of_equiv _
-      (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _).symm
-  obtain ⟨e₁, -⟩ := (hA.to_addSubgroup (maxDivisible A)).exists_addEquiv_ratCirclePrimarySum
-    (Module.finBasis (ZMod p) (maxDivisible A)[p])
-  let f := e₁.trans <| Finsupp.addEquivFunOnFinite.trans <|
-    AddEquiv.piCongrRight fun _ ↦ ratCirclePrimaryEquivPadicQuotient p
+  have : Finite (maxDivisible A)[p] :=
+    (maxDivisible A).subtype.finite_torsionBy_of_injective Subtype.val_injective
+  obtain ⟨f⟩ := (hA.to_addSubgroup (maxDivisible A)).nonempty_addEquiv_pi_padicQuotient
   exact ⟨e.trans (AddEquiv.prodCongr f (AddEquiv.refl _)), he⟩
+
+/-- A divisible `p`-group whose `p`-torsion has `p` elements is `ℚ_p/ℤ_p`. -/
+theorem _root_.IsAddPGroup.nonempty_addEquiv_padicQuotient [Fact p.Prime] [IsDivisibleBy A ℕ]
+    (hA : IsAddPGroup p A) (h : Nat.card A[p] = p) :
+    Nonempty (A ≃+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) := by
+  have hp : p.Prime := Fact.out
+  let := AddSubgroup.torsionBy.zmodModule (A := A) (n := p)
+  have : Finite A[p] := Nat.finite_of_card_ne_zero (by rw [h]; exact hp.ne_zero)
+  have : Fintype A[p] := Fintype.ofFinite _
+  have hfr : Module.finrank (ZMod p) A[p] = 1 := by
+    have hc := Module.card_eq_pow_finrank (K := ZMod p) (V := A[p])
+    rw [← Nat.card_eq_fintype_card, h, ZMod.card] at hc
+    exact Nat.pow_right_injective hp.two_le (hc.symm.trans (pow_one p).symm)
+  obtain ⟨e⟩ := hA.nonempty_addEquiv_pi_padicQuotient
+  exact ⟨e.trans ((AddEquiv.arrowCongr (finCongr hfr) (AddEquiv.refl _)).trans
+    (AddEquiv.funUnique (Fin 1) _))⟩
+
+/-- **Primary groups with `p`-torsion of order `p`.** A `p`-primary abelian group whose
+`p`-torsion has `p` elements is either `ℚ_p/ℤ_p` or a nonzero finite cyclic group. For the
+`p^∞`-Selmer group of an elliptic curve with `Sel_{p^∞}[p]` of order `p`, this is the alternative
+between a divisible line and a finite cyclic group. -/
+theorem _root_.IsAddPGroup.nonempty_addEquiv_padicQuotient_or_isAddCyclic [Fact p.Prime]
+    (hA : IsAddPGroup p A) (h : Nat.card A[p] = p) :
+    Nonempty (A ≃+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ∨
+      (Finite A ∧ IsAddCyclic A ∧ Nontrivial A) := by
+  have hp : p.Prime := Fact.out
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : Finite A[p] := Nat.finite_of_card_ne_zero (by rw [h]; exact hp.ne_zero)
+  have : Fact (Nat.card A[p]).Prime := ⟨by rw [h]; exact hp⟩
+  have hnt : Nontrivial A[p] := Finite.one_lt_card_iff_nontrivial.1 (by rw [h]; exact hp.one_lt)
+  obtain ⟨C, hC⟩ := (isDivisible_maxDivisible A).exists_isCompl
+  -- In the group `A[p]` of prime order, `Div(A)` and `C` cannot both meet it nontrivially.
+  have hdisj : Disjoint (maxDivisible A) A[p] ∨ Disjoint C A[p] := by
+    rcases ((maxDivisible A).addSubgroupOf A[p]).eq_bot_or_eq_top_of_prime_card with hD | hD
+    · exact .inl (AddSubgroup.addSubgroupOf_eq_bot.1 hD)
+    rcases (C.addSubgroupOf A[p]).eq_bot_or_eq_top_of_prime_card with hC' | hC'
+    · exact .inr (AddSubgroup.addSubgroupOf_eq_bot.1 hC')
+    have hx (z : A[p]) : (z : A) = 0 := AddSubgroup.mem_bot.1 <| hC.disjoint.le_bot
+      ⟨(AddSubgroup.addSubgroupOf_eq_top.1 hD) z.property,
+        (AddSubgroup.addSubgroupOf_eq_top.1 hC') z.property⟩
+    have : Subsingleton A[p] := ⟨fun x y ↦ Subtype.ext ((hx x).trans (hx y).symm)⟩
+    exact (false_of_nontrivial_of_subsingleton A[p]).elim
+  rcases hdisj with hD | hCp
+  · -- `Div(A) = 0`, so `A` is finite.
+    have hD0 := hA.eq_bot_of_disjoint_torsionBy hD
+    have := hA.finite_quotient_maxDivisible
+    rw [hD0] at this
+    have : Finite A := Finite.of_equiv _ QuotientAddGroup.quotientBot.toEquiv
+    exact .inr ⟨‹_›, hA.isAddCyclic_of_natCard_torsionBy_le h.le,
+      (Subtype.val_injective (p := (· ∈ A[p]))).nontrivial⟩
+  · -- The complement is zero, so `A` is divisible.
+    have hdiv : maxDivisible A = ⊤ := by
+      simpa [hA.eq_bot_of_disjoint_torsionBy hCp] using hC.sup_eq_top
+    have : IsDivisibleBy A ℕ :=
+      (isDivisibleBy_iff_smul_surjective A ℕ).2 fun hn ↦ maxDivisible_eq_top_iff.1 hdiv _ hn
+    exact .inl (hA.nonempty_addEquiv_padicQuotient h)
 
 end TauCeti

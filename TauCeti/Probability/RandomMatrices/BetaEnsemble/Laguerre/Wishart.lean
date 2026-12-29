@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import TauCeti.Probability.Distributions.Wishart.Congruence
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -29,7 +30,8 @@ against Lebesgue measure on symmetric matrices is proportional to
 `p! Z⁻¹ ∏ᵢ xᵢ ^ ((ν - p - 1) / 2) e^{-xᵢ / 2} ∏_{i<j} |xᵢ - xⱼ|`
 
 on the positive strictly decreasing chamber, where
-`Z = TauCeti.Probability.laguerreBetaPartition 1 ((ν - p - 1) / 2) p`. Moreover the matrix is
+`Z = TauCeti.Probability.laguerreBetaPartition 1 ((ν - p - 1) / 2) p` is the explicit Gamma product
+`2 ^ (ν p / 2) ∏_{j<p} Γ((ν - j) / 2) Γ(1 + (j + 1) / 2) / Γ(3 / 2)`. Moreover the matrix is
 `U diag(λ) Uᵀ` for a decreasing eigenvalue vector `λ` with this law and an independent orthogonal
 frame `U` with Haar probability law. For a natural degree `ν ≥ p` the Wishart law is the law of
 the Gram matrix `X Xᵀ` of a real `p × ν` matrix `X` with independent standard Gaussian entries,
@@ -64,6 +66,8 @@ coordinates, gives the decreasing chamber mass `1 / p!`.
   the law of `U diag(λ) Uᵀ` with independent ordered eigenvalues `λ` and Haar frame `U`.
 * `TauCeti.Probability.map_orderedEigenvalues_nonsingularWishartMeasure_one`: the ordered
   eigenvalue law is `p!` times the Laguerre ensemble at `β = 1` on the decreasing chamber.
+* `TauCeti.Probability.map_orderedEigenvalues_nonsingularWishartMeasure_one_eq_withDensity`: the
+  ordered eigenvalue density with the explicit normalization.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_nonsingularWishartMeasure_one`: symmetric
   statistics of the eigenvalues have the law of the same statistic of the Laguerre ensemble.
 * `TauCeti.Probability.map_orderedEigenvalues_wishartGramMeasure_one` and
@@ -173,6 +177,24 @@ theorem map_orderedEigenvalues_nonsingularWishartMeasure_one {ν : ℝ} (hν : (
     map_orderedEigenvalues_map_selfAdjointConj_diagonal]
   exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
     fun _ hd ↦ hd.antitone
+
+/-- **Ordered eigenvalue density of a Wishart matrix** with the explicit Gamma-product
+normalization. For `ν > p - 1`, the decreasing eigenvalue vector of the Wishart law of degree `ν`
+and scale `1` has the density `p! Z⁻¹ ∏ᵢ xᵢ ^ ((ν - p - 1) / 2) e^{-xᵢ / 2} ∏_{i<j} |xᵢ - xⱼ|` on
+the strictly decreasing tuples with positive entries and zero elsewhere, where
+`Z = 2 ^ (ν p / 2) ∏_{j<p} Γ((ν - j) / 2) Γ(1 + (j + 1) / 2) / Γ(3 / 2)`. -/
+theorem map_orderedEigenvalues_nonsingularWishartMeasure_one_eq_withDensity {ν : ℝ}
+    (hν : (p : ℝ) - 1 < ν) :
+    (nonsingularWishartMeasure ν (1 : Matrix (Fin p) (Fin p) ℝ)).map orderedEigenvalues =
+      volume.withDensity ({x : Fin p → ℝ | StrictAnti x ∧ ∀ i, 0 < x i}.indicator fun x ↦
+        ENNReal.ofReal (p ! / (2 ^ (ν * p / 2) * ∏ j ∈ Finset.range p,
+            Real.Gamma ((ν - j) / 2) * Real.Gamma (1 + (j + 1) / 2) / Real.Gamma (3 / 2)) *
+          (∏ i, x i ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * x i)) *
+            ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j|)) := by
+  rw [map_orderedEigenvalues_nonsingularWishartMeasure_one hν,
+    smul_restrict_setOf_strictAnti_laguerreBetaEnsemble_eq_withDensity,
+    laguerreBetaPartition_beta_one_eq_prod_Gamma hν]
+  simp only [rpow_one]
 
 /-- **Symmetric statistics of the eigenvalues of a Wishart matrix**. For `ν > p - 1`, a statistic
 of the eigenvalues that does not depend on their order has, under the Wishart law of degree `ν`

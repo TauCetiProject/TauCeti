@@ -100,6 +100,20 @@ theorem isClopen_setOf_pullback_fiberι_eq_one (H : IsPullback i π f g) (c : Li
   rw [hset]
   exact π.isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq c 1
 
+/-- Let `π : X ⟶ S` be quasi-compact and quasi-separated, with a section `e`, and suppose every
+`π.app V` is surjective. A line-bundle class on `X` that is trivial along `e` and over
+`X ×_S Spec 𝒪_{S,s}` for every `s` is trivial. No connectedness of `S` is assumed. -/
+theorem eq_one_of_forall_pullback_fromSpecStalk_eq_one [QuasiCompact π] [QuasiSeparated π]
+    {e : S ⟶ X}
+    (he : e ≫ π = 𝟙 S) (hπ : ∀ V, Function.Surjective (π.app V)) (c : LineBundleClass X)
+    (hloc : ∀ s, pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1)
+    (hec : pullback e c = 1) : c = 1 := by
+  choose U _ hsU hU using fun s ↦ π.exists_isAffineOpen_lineBundleClass_pullback_ι_eq s
+    (a := c) (b := 1) (by rw [hloc s, pullback_one])
+  refine eq_one_of_pullback_ι_eq_one he hπ c U
+    (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsU s⟩) (fun s ↦ ?_) hec
+  rw [hU s, pullback_one]
+
 variable [PreconnectedSpace S]
 
 /-- **Triviality on one fibre over a connected base.** Let `π`, over a connected scheme `S`, be a
@@ -117,12 +131,7 @@ theorem eq_one_of_pullback_fiberι_eq_one (H : IsPullback i π f g) {e : S ⟶ X
   -- The fibrewise trivial locus is open, closed and nonempty, hence everything.
   have hall : ∀ s, pullback (π.fiberι s) c = 1 := Set.eq_univ_iff_forall.mp
     ((isClopen_setOf_pullback_fiberι_eq_one H c hloc).eq_univ ⟨s₀, hs₀⟩)
-  -- Each point has an affine open neighbourhood over whose preimage `c` is trivial.
-  choose U _ hsU hU using fun s ↦ π.exists_isAffineOpen_lineBundleClass_pullback_ι_eq s
-    (a := c) (b := 1) (by rw [hloc s (hall s), pullback_one])
-  refine eq_one_of_pullback_ι_eq_one he hπ c U
-    (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsU s⟩) (fun s ↦ ?_) hec
-  rw [hU s, pullback_one]
+  exact eq_one_of_forall_pullback_fromSpecStalk_eq_one he hπ c (fun s ↦ hloc s (hall s)) hec
 
 /-- **The seesaw principle over a connected base.** Let `π`, over a connected scheme `S`, be a base
 change of a proper flat morphism with geometrically integral fibres over a locally Noetherian
