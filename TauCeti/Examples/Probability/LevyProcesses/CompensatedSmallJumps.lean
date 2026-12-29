@@ -64,6 +64,10 @@ example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (0 : Measure ℝ))) :
 noncomputable def harmonicMarks : Measure (ℝ≥0 × ℝ) :=
   Measure.sum fun k : ℕ ↦ Measure.dirac (1, ((k : ℝ) + 1)⁻¹)
 
+/-- `harmonicMarks` is the sum of the point masses at `(1, 1 / k)`, `k ≥ 1`. -/
+theorem harmonicMarks_def :
+    harmonicMarks = Measure.sum fun k : ℕ ↦ Measure.dirac (1, ((k : ℝ) + 1)⁻¹) := (rfl)
+
 /-- The random measure on `Bool` which is `0` at `true` and `harmonicMarks` at `false`. -/
 noncomputable def harmonicRandomMeasure (b : Bool) : Measure (ℝ≥0 × ℝ) :=
   if b then 0 else harmonicMarks
@@ -100,16 +104,14 @@ theorem harmonicMarks_restrict_Ioc_prod_smallJumpShell (n : ℕ) :
     have hcast : (k : ℝ) + 1 < (n : ℝ) + 1 ↔ k < n := by rw [add_lt_add_iff_right, Nat.cast_lt]
     exact ⟨fun h ↦ hcast.1 h.1, fun h ↦ ⟨hcast.2 h, by simp⟩⟩
   classical
+  rw [harmonicMarks_def, Measure.restrict_sum _ hs]
+  simp_rw [restrict_dirac' hs, hmem]
   ext A hA
-  rw [Measure.restrict_apply hA, harmonicMarks, Measure.sum_apply _ (hA.inter hs),
-    tsum_eq_sum (s := Finset.range n)]
-  · simp only [sum_apply]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    simp only [Measure.dirac_apply' _ (hA.inter hs), Measure.dirac_apply' _ hA, indicator_apply,
-      mem_inter_iff, (hmem k).2 (Finset.mem_range.1 hk), and_true]
+  rw [Measure.sum_apply _ hA, tsum_eq_sum (s := Finset.range n)]
+  · rw [sum_apply]
+    exact Finset.sum_congr rfl fun k hk ↦ by simp [Finset.mem_range.1 hk]
   · intro k hk
-    rw [Measure.dirac_apply' _ (hA.inter hs), indicator_of_notMem]
-    exact fun h ↦ hk (Finset.mem_range.2 ((hmem k).1 h.2))
+    simp [Finset.mem_range.not.1 hk]
 
 /-- At `false`, the shell sum `M^n_1` is the harmonic number `∑_{k < n} 1 / (k + 1)`. -/
 theorem compensatedShellSum_harmonicRandomMeasure_false (n : ℕ) :
@@ -195,7 +197,7 @@ theorem ae_forall_compensatedShellSum_smul_dirac_eq
 
 /-- **Marks of one size at most `1`.** For a Poisson random measure `N` of intensity `Leb ⊗ r δ_a`
 with `|a| ≤ 1`, almost surely, for all `t`, the compensated sum of the small marks is
-`M_t = a (N((0, t] × ℝ) - r t)`. Almost surely, from some `n` on, `M^n = M` at all times. -/
+`M_t = a (N((0, t] × ℝ) - r t)`. -/
 theorem ae_forall_compensatedSmallJumps_smul_dirac_eq (ha : |a| ≤ 1)
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) :
     ∀ᵐ ω ∂P, ∀ t, compensatedSmallJumps N (r • Measure.dirac a) t ω =
