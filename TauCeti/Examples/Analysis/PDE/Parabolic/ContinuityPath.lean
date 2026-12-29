@@ -68,12 +68,14 @@ theorem exists_forall_euclideanInitialDataCLE_symm_apply_eq_and_norm_le (hα₀ 
       (∀ p : slab (E := EuclideanSpace ℝ ι) 0 T,
         (euclideanInitialDataCLE hα₀ hα₁ hT
             (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
-            (exists_pos_forall_mul_norm_sq_le_smul_one (one_pos.trans_le hθ.1))).symm (0, g) p =
+            ⟨θ, one_pos.trans_le hθ.1,
+              mul_norm_sq_le_toQuadraticForm'_const_smul_one θ⟩).symm (0, g) p =
           exp (-(θ * ‖ξ‖ ^ 2) * (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time) *
             cos ⟪ξ, (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space⟫) ∧
       ‖(euclideanInitialDataCLE hα₀ hα₁ hT
           (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
-          (exists_pos_forall_mul_norm_sq_le_smul_one (one_pos.trans_le hθ.1))).symm (0, g)‖ ≤
+          ⟨θ, one_pos.trans_le hθ.1,
+            mul_norm_sq_le_toQuadraticForm'_const_smul_one θ⟩).symm (0, g)‖ ≤
         C := by
   refine ⟨122472 * max 1 (2 * ‖ξ‖ ^ 2) ^ 2 * ‖g‖, fun θ hθ ↦ ?_⟩
   -- The plane wave is an eigenfunction: `θ Δg = -(θ ‖ξ‖²) g`.
