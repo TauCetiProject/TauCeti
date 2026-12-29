@@ -18,10 +18,11 @@ of the period `[-1/2, 1/2)` centered at the origin, and extracts coefficients fr
 the finite average
 `g ↦ J⁻¹ ∑ⱼ exp(-2πi(n + r)xⱼ) g(xⱼ)`.
 
-The nodes start at `-1/2` rather than at `0`, so the average of a mode over the nodes is not an
-indicator but carries the sign `(-1)^(m - n)`. The shift `r` cancels. As long as the sampled
-frequencies are pairwise incongruent modulo `J`, for instance when they lie in a half-open interval
-of length at most `J`, the average recovers each coefficient exactly.
+The nodes start at `-1/2` rather than at `0`, so this average of the mode of index `m` is not the
+indicator of `J ∣ m - n` but that indicator times the sign `(-1)^(m - n)`. The shift `r` cancels.
+As long as the indices `m` of a finite sum of modes are pairwise incongruent modulo `J`, for
+instance when they lie in a half-open interval of length at most `J`, the average for an index `n`
+of the sum recovers the coefficient of its mode exactly.
 
 The discrete Fourier value `TauCeti.sampleDFT` is the analogous average over the nodes `2πj/J` of
 `[0, 2π)`, without a shift.
@@ -35,8 +36,10 @@ The discrete Fourier value `TauCeti.sampleDFT` is the analogous average over the
 
 * `ZMod.inv_mul_sum_cexp_centeredNode`: the average of `exp(2πidx)` over the nodes is `(-1)^d` if
   `J ∣ d`, and `0` otherwise.
-* `TauCeti.shiftedSampleCoeff_sum_mul_cexp`: exact recovery of the coefficients of a finite shifted
-  exponential sum along a horizontal line.
+* `TauCeti.shiftedSampleCoeff_sum_mul_cexp`: on the horizontal line of height `y`, the sampled
+  coefficient of index `n` of a finite sum `∑ₘ aₘ exp(2πi(m + r)(x + iy))` is
+  `aₙ exp(-2π(n + r)y)`, if `n` is an index of the sum and no other index is congruent to it
+  modulo `J`.
 * `TauCeti.norm_shiftedSampleCoeff_le`: a bound for the samples bounds the average.
 -/
 
@@ -140,8 +143,8 @@ theorem shiftedSampleCoeff_cexp (r : ℝ) (n m : ℤ) :
   push_cast
   ring
 
-/-- **Exact coefficient recovery.** Let the frequencies in the finite set `s` be such that `n` is
-the only one congruent to `n` modulo `J`. Then the sampled coefficient of index `n` of the finite
+/-- **Exact coefficient recovery.** Let `n` be an element of the finite set `s` of indices, and the
+only one congruent to `n` modulo `J`. Then the sampled coefficient of index `n` of the finite
 shifted exponential sum `∑ₘ aₘ exp(2πi(m + r)(x + iy))` is `aₙ exp(-2π(n + r)y)`. -/
 theorem shiftedSampleCoeff_sum_mul_cexp {s : Finset ℤ} {n : ℤ} (hn : n ∈ s)
     (hs : ∀ m ∈ s, (J : ℤ) ∣ m - n → m = n) (a : ℤ → ℂ) (r y : ℝ) :

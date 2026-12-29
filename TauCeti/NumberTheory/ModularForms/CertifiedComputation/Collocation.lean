@@ -20,19 +20,25 @@ horocycle, keeping only the coefficients with `n₀ i ≤ n < N i`. In terms of 
 coefficients `u (i, n) = a i n exp(-2π(n + r i)y)` this gives a square linear system
 `(1 - V) u = 0`, which the coefficients of an actual modular function satisfy only up to an error.
 
-This file defines the collocation matrix `V` and computes and bounds that error. The two
-truncated series, at `τⱼ` and at `-1/τⱼ`, each contribute a discarded tail, and
-`(1 - V) u` is exactly the sampled difference of those tails. If `M₀` is the supremum of `‖F‖` on a
-lower horocycle segment `x + iy₀`, `|x| ≤ 1/2`, then
+This file defines the collocation matrix `V` and computes and bounds that error. Assume that every
+component retains at most `J` indices, `N i - n₀ i ≤ J`, so that sampling at the `J` points does not
+alias retained coefficients. The two truncated series, at `τⱼ` and at `-1/τⱼ`, each contribute a
+discarded tail, and `(1 - V) u` is exactly the sampled difference of those tails.
+
+For the bound, assume moreover that `N i + r i ≥ 0` for every `i`, and let `y₀` be a height with
+`0 < y₀ < min y (y / (1/4 + y²))`. If `M₀` is the supremum of `‖F‖` on the lower horocycle segment
+`x + iy₀`, `|x| ≤ 1/2`, then
 `‖(1 - V) u‖ ≤ (δ(y) + y⁻ᵏ s δ(y / (1/4 + y²))) M₀`,
-where `s` bounds `ρ(S)⁻¹` in the sup norm and `δ(h)` is the geometric tail factor at height `h`.
-The bound is uniform over all functions with the given expansions and transformation law, so it
-turns a bound for the inverse of a finite submatrix into a statement about modular functions.
+where `‖ρ(S)⁻¹ v‖ ≤ s ‖v‖` in the sup norm and `δ(h)` bounds the geometric tail factors
+`exp(-2π(N i + r i)(h - y₀)) / (1 - exp(-2π(h - y₀)))` of all components at the height `h`.
+Apart from `M₀`, the right-hand side does not depend on `F`. The bound can therefore be combined
+with a bound for the inverse of a finite submatrix of `1 - V` to control the coefficients of all
+functions with the given expansions and transformation law.
 
 ## Main definitions
 
 * `TauCeti.CollocationIndex n₀ N`: the retained indices `(i, n)`, `n₀ i ≤ n < N i`.
-* `TauCeti.rescaledCoeff a r y`: the retained coefficients rescaled to the height `y`.
+* `TauCeti.rescaledCoeff n₀ N a r y`: the retained coefficients rescaled to the height `y`.
 * `TauCeti.retainedPart r y u`: the finite shifted exponential sum with rescaled coefficients `u`.
 * `TauCeti.collocationMatrix n₀ N J k Sinv r y`: the matrix `V`.
 
@@ -40,11 +46,14 @@ turns a bound for the inverse of a finite submatrix into a statement about modul
 
 * `TauCeti.collocationMatrix_mulVec_apply`: `V u` samples `τ⁻ᵏ ρ(S)⁻¹ Fᴵ(-1/τ)`, where `Fᴵ` is the
   retained part with rescaled coefficients `u`.
-* `TauCeti.shiftedSampleCoeff_retainedPart`: sampling the retained part recovers `u`.
-* `TauCeti.one_sub_collocationMatrix_mulVec_rescaledCoeff_apply`: the exact residual.
-* `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le`: a bound for each row.
-* `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le`: the uniform bound in terms of
-  the horocycle supremum.
+* `TauCeti.shiftedSampleCoeff_retainedPart`: if `N i - n₀ i ≤ J` for every `i`, sampling the
+  retained part at the height `y` recovers `u`.
+* `TauCeti.one_sub_collocationMatrix_mulVec_rescaledCoeff_apply`: the exact residual, if
+  `N i - n₀ i ≤ J` for every `i` and the transformation law holds at the points `τⱼ`.
+* `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le`: a bound for each row of
+  the residual, from a bound for the discarded coefficients.
+* `TauCeti.norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le`: the uniform bound above, in
+  terms of the horocycle supremum `M₀`.
 
 ## References
 
@@ -207,12 +216,13 @@ theorem one_sub_collocationMatrix_mulVec_rescaledCoeff_apply (hJ : ∀ i, N i - 
 /-- **Rowwise collocation residual bound.** Let `F : ℂ → (ι → ℂ)` have the shifted expansions
 `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the upper half-plane, with coefficients vanishing below
 `n₀ i`, cutoffs with `N i + r i ≥ 0`, and at most `J` retained indices in every component. Suppose
-that `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points `τⱼ = xⱼ + iy` over the `J` centered nodes, for a
-matrix with `‖Sinv *ᵥ v‖ ≤ s ‖v‖`, and that the discarded coefficients satisfy
-`‖a i n‖ ≤ M exp(2π(n + r i)y₀)` for a height `y₀` below both `y` and `y / (1/4 + y²)`.
+that `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points `τⱼ = xⱼ + iy`, `y > 0`, over the `J` centered nodes,
+for a matrix with `‖Sinv *ᵥ v‖ ≤ s ‖v‖`, and that the discarded coefficients satisfy
+`‖a i n‖ ≤ M exp(2π(n + r i)y₀)`, `n ≥ N i`, for a height `y₀` below both `y` and `y / (1/4 + y²)`.
 If `δ₁` bounds the tail factor `exp(-2π(N i + r i)(h - y₀)) / (1 - exp(-2π(h - y₀)))` of the
 component `i` at `h = y`, and `δ₂` that of every component at `h = y / (1/4 + y²)`, then the
-entries of the residual `(1 - V) u` in the component `i` are at most `(δ₁ + y⁻ᵏ s δ₂) M`. -/
+entries of the residual `(1 - V) u` in the component `i` have modulus at most
+`(δ₁ + y⁻ᵏ s δ₂) M`. -/
 theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M δ₁ δ₂ : ℝ}
     (hy : 0 < y) (hy₀ : y₀ < y) (hy₀' : y₀ < y / (1 / 4 + y ^ 2)) (hJ : ∀ i, N i - n₀ i ≤ J)
     (hF : ∀ i τ, 0 < τ.im →
