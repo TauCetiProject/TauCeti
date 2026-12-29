@@ -75,7 +75,7 @@ variable {n : ℕ}
 
 /-- The permutation character on the partitions of `2 n` points into pairs is `∑_λ χ^{2λ}`. Its
 Frobenius characteristic is `h_n[h_2]`, which Littlewood's identity expands in Schur functions. -/
-private theorem ofCharacter_partCardSubMulAction_two (n : ℕ) :
+private theorem ofCharacter_ofMulAction_partCardSubMulAction_two_eq_sum_spechtModuleℂ (n : ℕ) :
     ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin (2 * n)))
         (Finpartition.partCardSubMulAction (Fin (2 * n)) 2)) =
       ∑ l : n.Partition, ClassFunction.ofCharacter (spechtModuleℂ (l.scale 2)).ρ := by
@@ -98,10 +98,12 @@ theorem _root_.Equiv.Perm.natCard_perfectMatching_congr_eq_self_eq_sum_spechtCha
     (σ : Perm (Fin (2 * n))) :
     (Nat.card {E : PerfectMatching (Fin (2 * n)) // congr σ E = E} : ℤ) =
       ∑ l : n.Partition, spechtChar (l.scale 2) σ := by
-  have h := congr($(ofCharacter_partCardSubMulAction_two n).val σ)
+  have h := congr(
+    $(ofCharacter_ofMulAction_partCardSubMulAction_two_eq_sum_spechtModuleℂ n).val σ)
   simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply,
     ClassFunction.ofCharacter_apply] at h
-  rw [char_ofMulAction, natCard_smul_eq_self_partCardSubMulAction_two] at h
+  rw [char_ofMulAction,
+    σ.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching] at h
   refine Int.cast_injective (α := ℂ) ?_
   push_cast
   exact h.trans (sum_congr rfl fun l _ ↦ character_spechtModuleℂ_intCast (l.scale 2) σ)

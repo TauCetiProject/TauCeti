@@ -22,7 +22,7 @@ its inverse sends a point to the unique other point of its block.
 pulls back along the inverse of a relabelling equivalence. For a permutation `σ` this is the
 action of `σ` on partitions (`TauCeti.PerfectMatching.toFinpartition_congr_perm`), so `σ` fixes as
 many partitions into pairs as perfect matchings
-(`TauCeti.PerfectMatching.natCard_smul_eq_self_partCardSubMulAction_two`).
+(`Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching`).
 
 The conversion and its characteristic block formulas require no order on the underlying
 finite type. Noncrossing compatibility is developed in
@@ -184,7 +184,8 @@ theorem pairingEquiv_symm_apply (P : {P : Finpartition (univ : Finset α) // P.I
     pairingEquiv.symm P = P.property.toPerfectMatching := (rfl)
 
 /-- A permutation fixes as many partitions into pairs as perfect matchings. -/
-theorem natCard_smul_eq_self_partCardSubMulAction_two (σ : Equiv.Perm α) :
+theorem _root_.Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching
+    (σ : Equiv.Perm α) :
     Nat.card {P : Finpartition.partCardSubMulAction α 2 // σ • P = P} =
       Nat.card {D : PerfectMatching α // congr σ D = D} := by
   let e : PerfectMatching α ≃ Finpartition.partCardSubMulAction α 2 :=
