@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroup.TwoCellAttachment
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Group
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
-import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # Attached 2-cells as relative homotopy classes

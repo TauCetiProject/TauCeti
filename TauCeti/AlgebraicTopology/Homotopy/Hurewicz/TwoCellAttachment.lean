@@ -94,6 +94,8 @@ classes `R ⟶ H₂(Y, X; R)` of the attached cells induce an isomorphism `∐�
 theorem isIso_sigmaDesc_hurewicz_cellRelGenLoop [T2Space X]
     [HasExactColimitsOfShape (Discrete ι) A] :
     IsIso (Sigma.desc fun i ↦ RelGenLoop.hurewicz R (cellRelGenLoop γ i)) := by
+  -- By definition, the pair of `basedPair γ` is the pair of the cell attachment. So the general
+  -- theorem applies to `cellPairMap γ`, and at the end its conclusion is supplied as a term.
   have := (attachCells γ).isIso_sigmaDesc_singularHomologyMap
     isClosedEmbedding_incl.isEmbedding R (attachCellsEquiv γ).symm (cellPairMap γ)
     fun i ↦ (cellPairMap_fst γ i).trans (attachCells_cell γ i).symm

@@ -9,15 +9,18 @@ public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Data.Set.Card
 
 /-!
-# The number of elements of a subgroup outside a smaller one
+# The elements of a subgroup outside a smaller one
 
 For subgroups `H ≤ K` the set `K \ H` has `Nat.card K - Nat.card H` elements, also when the
 subgroups are infinite and the cardinalities have the value `0`: if `H` is infinite and `K \ H` is
-not empty, it contains a coset of `H` and is infinite too.
+not empty, it contains a coset of `H` and is infinite too. The trivial subgroup has no elements
+other than `1`.
 
 ## Main results
 
 * `Subgroup.ncard_coe_sdiff_coe`, `AddSubgroup.ncard_coe_sdiff_coe`: the count of `K \ H`.
+* `Subgroup.isEmpty_ne_one_of_mem_bot`, `AddSubgroup.isEmpty_ne_zero_of_mem_bot`: the trivial
+  subgroup has no nontrivial elements.
 -/
 
 public section
@@ -43,5 +46,10 @@ theorem ncard_coe_sdiff_coe {H K : Subgroup G} (h : H ≤ K) :
       refine ((hH.image (mul_right_injective x).injOn).mono ?_).ncard
       rintro _ ⟨y, hy, rfl⟩
       exact ⟨K.mul_mem hxK (h hy), fun hxy ↦ hxH ((H.mul_mem_cancel_right hy).1 hxy)⟩
+
+/-- The trivial subgroup has no nontrivial elements. -/
+@[to_additive /-- The trivial additive subgroup has no nonzero elements. -/]
+instance isEmpty_ne_one_of_mem_bot : IsEmpty {g : G // g ∈ (⊥ : Subgroup G) ∧ g ≠ 1} :=
+  ⟨fun g ↦ g.property.2 (mem_bot.1 g.property.1)⟩
 
 end Subgroup

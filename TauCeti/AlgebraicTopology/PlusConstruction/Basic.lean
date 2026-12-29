@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Sdiff
 public import TauCeti.AlgebraicTopology.Homotopy.CellAttachment
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.TwoCellAttachment
 public import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
@@ -257,7 +258,7 @@ lemma threeCellPairMap_snd (i : ι) : TopPair.Hom.snd (threeCellPairMap γ i) = 
 /-- The plus construction of a space of CW type has CW type. -/
 instance instCWType [CWType X] : CWType (PlusConstruction γ) :=
   have : CWType (TopCat.of (TwoCellAttachment γ)) := TwoCellAttachment.instCWType γ
-  cwType_cellAttachment (attachingMap γ)
+  inferInstanceAs (CWType (cellAttachment (attachingMap γ)))
 
 section IsEmpty
 
@@ -363,15 +364,11 @@ omit [Group.IsPerfect (TwoCellAttachment.loopNormalClosure γ)]
 
 variable (P : Subgroup (FundamentalGroup X x))
 
-/-- Loops representing the nontrivial elements of a subgroup `P` of `π₁(X, x)`. -/
+/-- Loops representing the nontrivial elements of a subgroup `P` of `π₁(X, x)`. For the trivial
+subgroup there are none (`Subgroup.isEmpty_ne_one_of_mem_bot`), so that `inclHomeomorphOfIsEmpty`
+applies. -/
 def subgroupLoops (g : {g : FundamentalGroup X x // g ∈ P ∧ g ≠ 1}) : Path x x :=
   Quotient.out (FundamentalGroup.toPath g.val)
-
-/-- The trivial subgroup has no nontrivial elements, so the plus construction relative to it
-attaches no cells and `inclHomeomorphOfIsEmpty` applies. -/
-instance isEmpty_ne_one_of_mem_bot :
-    IsEmpty {g : FundamentalGroup X x // g ∈ (⊥ : Subgroup (FundamentalGroup X x)) ∧ g ≠ 1} :=
-  ⟨fun g ↦ g.property.2 (Subgroup.mem_bot.1 g.property.1)⟩
 
 /-- The loop `subgroupLoops P g` represents `g`. -/
 @[simp]

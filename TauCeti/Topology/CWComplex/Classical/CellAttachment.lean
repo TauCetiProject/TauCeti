@@ -40,7 +40,7 @@ namespace TauCeti
 
 /-- **Attaching cells preserves CW type.** If `Z` is homotopy equivalent to a CW complex, then so is
 the space obtained from `Z` by attaching `n`-disks along any family of maps `∂Dⁿ → Z`. -/
-theorem cwType_cellAttachment {Z : TopCat.{u}} [h : CWType Z] {ι : Type u} {n : ℕ}
+instance cwType_cellAttachment {Z : TopCat.{u}} [h : CWType Z] {ι : Type u} {n : ℕ}
     (φ : ι → (TopCat.diskBoundary n ⟶ Z)) : CWType (cellAttachment φ) := by
   obtain ⟨W, _, _, C, _, ⟨e⟩⟩ := h.exists_homotopyEquiv
   let := cwComplexUniv C

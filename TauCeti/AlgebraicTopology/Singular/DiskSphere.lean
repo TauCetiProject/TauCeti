@@ -189,6 +189,8 @@ instance isIso_singularHomologyδ_diskBoundaryPair (m : ℕ) :
     infer_instance
   rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (m + 2)).inv,
     singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
+  -- The factors meet in the reduced homology of `TopCat.sphere (m + 1)` and of
+  -- `TopCat.diskBoundary (m + 2)`, equal only up to unfolding, so the instances are given by hand.
   exact IsIso.comp_isIso' inferInstance this
 
 /-- In dimension zero, the identification `H₀(D⁰, ∅) ≅ R` is the inverse of the quotient map from
