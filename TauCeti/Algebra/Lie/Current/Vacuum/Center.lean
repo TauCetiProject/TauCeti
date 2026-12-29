@@ -19,6 +19,7 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 * Center membership is equivalent to annihilation by every nonnegative current mode.
 * The center is the common kernel of the nonnegative formal-current actions.
 * Vacuum values of completed-enveloping central elements are vertex-central.
+* The action of the center on the vacuum module commutes with the enveloping algebra.
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
 The vacuum
@@ -29,7 +30,7 @@ public section
 noncomputable section
 
 open scoped TensorProduct LaurentSeries VertexOperator
-open LieAlgebra VertexOperator
+open LieAlgebra VertexOperator TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement)
 attribute [local instance 1100] HahnSeries.instAlgebra
 
@@ -146,5 +147,37 @@ theorem centerToModuleEnd_vacuum_mem_center
   apply mem_center_vacuumFormalVertexAxioms_of_forall_envelopingι_smul_eq_zero
   intro u hu
   rw [← map_smul, envelopingι_smul_vacuum hu, map_zero]
+
+variable {Φ hΦ hΦs a}
+
+/-- The action of a central state `z` sends the vacuum to `z`. -/
+theorem centerToEnd_vacuum (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
+    (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (vacuum Φ hΦ hΦs a) = z := by
+  rw [← vacuumFormalVertexAxioms_vacuum, FormalVertexAxioms.centerToEnd_apply_vacuum]
+
+/-- **The action of the center is linear over the enveloping algebra**: for a central state `z`, the
+operator `v ↦ z₍₋₁₎ v` commutes with the action of `U = U(ĝ) / (ι K - a)`. -/
+theorem centerToEnd_smul (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center)
+    (u : CentralQuotient R (centralElement c) a) (v : VacuumModule Φ hΦ hΦs a) :
+    (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (u • v) =
+      u • (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z v := by
+  -- the operator agrees with the `U`-linear map sending the vacuum to `z`
+  let F := vacuumLift (z : VacuumModule Φ hΦ hΦs a)
+    ((mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a z).1
+      z.property)
+  suffices h : LinearMap.eqLocus ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z)
+      (F.restrictScalars R) = ⊤ by
+    rw [LinearMap.eqLocus_eq_top.1 h, LinearMap.restrictScalars_apply,
+      LinearMap.restrictScalars_apply, map_smul]
+  refine eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem ?_ fun x n w hw ↦ ?_
+  · rw [LinearMap.mem_eqLocus, centerToEnd_vacuum, LinearMap.restrictScalars_apply,
+      vacuumLift_vacuum]
+  · have h := LinearMap.congr_fun
+      ((vacuumFormalVertexAxioms Φ hΦ hΦs a).commute_ncoeff_field_centerToEnd
+        (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) n z).eq w
+    rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, mul_apply_eq_comp,
+      mul_apply_eq_comp] at h
+    rw [LinearMap.mem_eqLocus, LinearMap.restrictScalars_apply] at hw ⊢
+    rw [← h, hw, ncoeff_currentField, envelopingAction_apply, envelopingAction_apply, map_smul]
 
 end TauCeti.CurrentAlgebra

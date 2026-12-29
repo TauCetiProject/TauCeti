@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Derivation.Basic
 # The center of a formal vertex algebra
 
 The center consists of states killed by all nonnegative products. Its multiplication is the
-negative-one product and translation is a derivation. The finite-sum proofs follow the
+negative-one product and translation is a derivation. It acts faithfully on all states by the
+negative-one product, and this action commutes with all modes
+(`TauCeti.FormalVertexAxioms.centerToEnd`). The finite-sum proofs follow the
 commutative vertex algebra arguments in Fedor K. Popov and Leonardo Rastelli's Lean_VOA,
 `VOA/Core/Commutativity.lean`, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The native statements retain the arbitrary commutative scalar ring and use unique divisibility
@@ -144,6 +146,41 @@ instance : Algebra R A.center :=
 theorem coe_algebraMap_center (r : R) :
     ((algebraMap R A.center r : A.center) : V) = r • A.vacuum := by
   simp only [Algebra.algebraMap_eq_smul_one, Submodule.coe_smul, coe_center_one]
+
+/-- **The center acts on the states**: the homomorphism from the commutative algebra of central
+states to the endomorphisms of `V` which sends `u` to the operator `v ↦ u₍₋₁₎ v`. -/
+def centerToEnd : A.center →ₐ[R] Module.End R V :=
+  AlgHom.ofLinearMap
+    { toFun u := (A.field u)[[-1]]
+      map_add' u v := by simp
+      map_smul' r u := by simp }
+    (by simp) fun u v ↦ LinearMap.ext fun w ↦ by
+      have huv := A.ncoeff_neg_one_field_apply_comm (v := w) (u * v).property
+      have hv := A.ncoeff_neg_one_field_apply_comm (v := w) v.property
+      have hc := LinearMap.congr_fun (sub_eq_zero.1 <| (Ring.lie_def _ _).symm.trans <|
+        A.lie_ncoeff_field_eq_zero_of_mem_center u.property w (-1) (-1)) v
+      rw [coe_center_mul] at huv
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, coe_center_mul, mul_apply_eq_comp] at hc ⊢
+      rw [huv, hc, hv]
+
+/-- A central state `u` acts by `v ↦ u₍₋₁₎ v`. -/
+@[simp]
+theorem centerToEnd_apply (u : A.center) : A.centerToEnd u = (A.field u)[[-1]] :=
+  (rfl)
+
+/-- A central state is recovered from its action on the vacuum. -/
+theorem centerToEnd_apply_vacuum (u : A.center) : A.centerToEnd u A.vacuum = u := by
+  rw [centerToEnd_apply, A.ncoeff_neg_one_field_apply_vacuum]
+
+/-- The center acts faithfully. -/
+theorem centerToEnd_injective : Function.Injective A.centerToEnd := fun u v h ↦ Subtype.ext <| by
+  rw [← A.centerToEnd_apply_vacuum u, h, A.centerToEnd_apply_vacuum]
+
+/-- The action of a central state commutes with every mode. -/
+theorem commute_ncoeff_field_centerToEnd (a : V) (n : ℤ) (u : A.center) :
+    Commute ((A.field a)[[n]]) (A.centerToEnd u) := by
+  rw [centerToEnd_apply, commute_iff_lie_eq]
+  exact A.lie_ncoeff_field_eq_zero_of_mem_center u.property a n (-1)
 
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where

@@ -24,32 +24,43 @@ Poincaré--Birkhoff--Witt filtration is the symmetric algebra `Sym (L / B)`: an 
 filtration degree `d` lies in `J` up to lower degree exactly when the image of its symbol in
 `Sym (L / B)` is zero.
 
-The symbol then detects algebraic independence. Let `f : U(L) → A` be an algebra homomorphism and
-`I` a left ideal of `A` whose preimage lies in `J`. If central elements `z i` of `A` agree modulo
-`I` with elements of `U(L)` whose symbols are algebraically independent in `Sym (L / B)`, then no
-nonzero polynomial in the `z i` lies in `I`. The degrees of the symbols are arbitrary and may
-differ. The case in which `A` is a completion of a quotient of `U(L)` applies to central elements of
-a completed enveloping algebra: they are algebraically independent if they have representatives
-whose symbols are.
+The symbol then detects algebraic independence. Let `M` be a `U(L)`-module with a vector `m` whose
+annihilator lies in `J`, and let a commutative algebra `C` act on `M` by endomorphisms commuting
+with `U(L)`. A vector `w m` *has the symbol* of `w` (`LieSubalgebra.HasSymbol`), and symbols
+multiply along the action of `C`. If elements `z i` of `C` are such that the vectors `z i m` have
+algebraically independent symbols in `Sym (L / B)`, then no nonzero polynomial in the `z i` kills
+`m`. The degrees of the symbols are arbitrary and may differ.
 
-Symbols also bound the central elements from above. The symbol of a central element is annihilated
-by the derivations extending `ad x`, for every `x` such that right multiplication by `f (ι x)`
-preserves `I`. If the symbols obtained in this way are polynomials in the symbols of some central
-elements `z i`, then by induction on the filtration degree every central element that agrees modulo
-`I` with the image of an element of `U(L)` agrees modulo `I` with a polynomial in the `z i`.
+Symbols also bound the algebra `C` from above, if `J` annihilates `m`. If the symbols of the vectors
+`c m`, for `c : C`, are polynomials in the symbols of the `z i m`, then by induction on the
+filtration degree every vector `c m` in `U(L) m` is a polynomial in the `z i` applied to `m`. The
+symbols of such vectors are restricted by invariance: they are annihilated by the derivations
+extending `ad x`, for every `x` which acts on `m` and on the vector by one endomorphism commuting
+with `U(L)`.
+
+The case `M = A / I`, for a homomorphism `f : U(L) → A` and a left ideal `I` of `A`, with the action
+of the center of `A`, applies to central elements of a completed enveloping algebra. Another case is
+the action of the center of an affine vertex algebra on the vacuum module.
+
+## Main definitions
+
+* `LieSubalgebra.HasSymbol`: a vector of a cyclic module has a given symbol in `Sym (L / B)`.
 
 ## Main results
 
 * `LieAlgebra.LieCharacter.map_mkQ_pbwSymbol_eq_zero_iff`: the kernel of the symbol with values in
   `Sym (L / B)`.
-* `LieAlgebra.LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent`: polynomials in central
-  elements with algebraically independent symbols do not lie in the left ideal.
-* `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero`: symbols of central
-  elements are invariant.
-* `LieAlgebra.LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin`: if the symbols of the
-  central elements `z i` generate the possible symbols, every central element that agrees modulo the
-  left ideal with the image of an element of `U(L)` agrees modulo it with a polynomial in the
-  `z i`.
+* `LieSubalgebra.HasSymbol.apply`: symbols multiply along endomorphisms of the module.
+* `LieAlgebra.LieCharacter.hasSymbol_unique`: uniqueness of the symbol.
+* `LieAlgebra.LieCharacter.aeval_apply_eq_zero_iff_of_algebraicIndependent`: independence from
+  symbols; `LieAlgebra.LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent` is the form for
+  central elements modulo a left ideal.
+* `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute`: invariance of
+  symbols; `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero` is the form for
+  central elements.
+* `LieAlgebra.LieCharacter.exists_apply_eq_aeval_apply_of_forall_mem_adjoin`: generation from
+  symbols; `LieAlgebra.LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin` is the form for
+  central elements modulo a left ideal.
 
 ## References
 
@@ -62,6 +73,150 @@ elements `z i`, then by induction on the filtration degree every central element
 public section
 
 open TauCeti.UniversalEnvelopingAlgebra TauCeti.SymmetricAlgebra
+
+/-! ### Symbols of vectors in a cyclic module -/
+
+namespace LieSubalgebra
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] (B : LieSubalgebra K L)
+  {M : Type*} [AddCommGroup M] [Module K M]
+
+/-- **Symbols of vectors.** Let `m` be a vector of a `U(L)`-module `M`, given by the action `ρ`. The
+vector `v` of `M` *has the symbol* `s` in degree `n` if `v = w m` for an element `w` of `U(L)` of
+filtration degree `n` whose symbol has the image `s` in `Sym (L / B)`.
+
+If the annihilator of `m` lies in the left ideal generated by the `ι x - χ x` for `x : B`, for some
+character `χ` of `B`, then `v` has at most one symbol in degree `n`
+(`LieAlgebra.LieCharacter.hasSymbol_unique`). -/
+def HasSymbol (ρ : UniversalEnvelopingAlgebra K L →ₐ[K] Module.End K M) (m : M) (n : ℕ) (v : M)
+    (s : SymmetricAlgebra K (L ⧸ B.toSubmodule)) : Prop :=
+  ∃ w : pbwFiltration K L n, ρ w m = v ∧
+    SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n w) = s
+
+variable {B} {ρ : UniversalEnvelopingAlgebra K L →ₐ[K] Module.End K M} {m : M}
+
+/-- The defining property of symbols of vectors. -/
+theorem hasSymbol_iff {n : ℕ} {v : M} {s : SymmetricAlgebra K (L ⧸ B.toSubmodule)} :
+    B.HasSymbol ρ m n v s ↔ ∃ w : pbwFiltration K L n, ρ w m = v ∧
+      SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n w) = s :=
+  Iff.rfl
+
+namespace HasSymbol
+
+variable {n : ℕ} {v v' : M} {s s' : SymmetricAlgebra K (L ⧸ B.toSubmodule)}
+
+variable (B ρ m) in
+/-- The generating vector has the symbol `1`. -/
+theorem one : B.HasSymbol ρ m 0 m 1 :=
+  ⟨⟨1, one_mem_pbwFiltration K L 0⟩, by simp, by simp⟩
+
+variable (B ρ m n) in
+/-- The zero vector has the symbol `0` in every degree. -/
+theorem zero : B.HasSymbol ρ m n 0 0 := ⟨0, by simp, by simp⟩
+
+/-- Symbols in a fixed degree add. -/
+theorem add (h : B.HasSymbol ρ m n v s) (h' : B.HasSymbol ρ m n v' s') :
+    B.HasSymbol ρ m n (v + v') (s + s') := by
+  obtain ⟨w, rfl, rfl⟩ := h
+  obtain ⟨w', rfl, rfl⟩ := h'
+  exact ⟨w + w', by simp, by simp⟩
+
+/-- Symbols in a fixed degree are compatible with scalars. -/
+theorem smul (c : K) (h : B.HasSymbol ρ m n v s) : B.HasSymbol ρ m n (c • v) (c • s) := by
+  obtain ⟨w, rfl, rfl⟩ := h
+  exact ⟨c • w, by simp, by simp⟩
+
+/-- Raising the filtration degree kills the symbol. -/
+theorem of_lt {k : ℕ} (h : B.HasSymbol ρ m k v s) (hk : k < n) : B.HasSymbol ρ m n v 0 := by
+  obtain ⟨w, hw, -⟩ := h
+  refine ⟨⟨w, pbwFiltration_mono K L hk.le w.property⟩, hw, ?_⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hk)
+  rw [(pbwSymbol_eq_zero_iff _).2, map_zero]
+  rw [pbwFiltrationPrevious_succ]
+  exact pbwFiltration_mono K L (Nat.le_of_lt_succ hk) w.property
+
+/-- **Symbols multiply along endomorphisms of the module.** If `φ` is an endomorphism of `M`
+commuting with the action of `U(L)`, then the symbol of `φ v` is the product of the symbols of `v`
+and `φ m`. -/
+theorem apply {k : ℕ} {φ : Module.End K M} (hφ : ∀ u, Commute (ρ u) φ)
+    (h : B.HasSymbol ρ m n v s) (h' : B.HasSymbol ρ m k (φ m) s') :
+    B.HasSymbol ρ m (n + k) (φ v) (s * s') := by
+  obtain ⟨w, rfl, rfl⟩ := h
+  obtain ⟨w', hw', rfl⟩ := h'
+  refine ⟨⟨w * w', mul_mem_pbwFiltration K L w.property w'.property⟩, ?_,
+    by rw [pbwSymbol_mul, map_mul]⟩
+  rw [map_mul, mul_apply_eq_comp, hw']
+  exact LinearMap.congr_fun (hφ w) m
+
+section Commutative
+
+variable {C : Type*} [CommRing C] [Algebra K C] {γ : C →ₐ[K] Module.End K M} {σ : Type*}
+  {z : σ → C} {d : σ → ℕ} {s : σ → SymmetricAlgebra K (L ⧸ B.toSubmodule)}
+
+private theorem aeval_monomial (hγ : ∀ u c, Commute (ρ u) (γ c))
+    (hz : ∀ i, B.HasSymbol ρ m (d i) (γ (z i) m) (s i)) (α : σ →₀ ℕ) (c : K) :
+    B.HasSymbol ρ m (Finsupp.weight d α)
+      (γ (MvPolynomial.aeval z (MvPolynomial.monomial α c)) m)
+      (MvPolynomial.aeval s (MvPolynomial.monomial α c)) := by
+  classical
+  suffices h : B.HasSymbol ρ m (Finsupp.weight d α)
+      (γ (MvPolynomial.aeval z (MvPolynomial.monomial α (1 : K))) m)
+      (MvPolynomial.aeval s (MvPolynomial.monomial α (1 : K))) by
+    have hc : MvPolynomial.monomial α c = c • MvPolynomial.monomial α (1 : K) := by
+      rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
+    rw [hc, map_smul, map_smul, map_smul]
+    exact h.smul c
+  induction α using Finsupp.induction_linear with
+  | zero => simpa using one B ρ m
+  | add α β hα hβ =>
+    rw [← mul_one (1 : K), ← MvPolynomial.monomial_mul_monomial, map_mul,
+      mul_comm (MvPolynomial.aeval z _), map_mul, mul_apply_eq_comp, map_mul, map_add]
+    exact hα.apply (fun u ↦ hγ u _) hβ
+  | single i n =>
+    induction n with
+    | zero => simpa using one B ρ m
+    | succ n ih =>
+      rw [Finsupp.single_add, ← mul_one (1 : K), ← MvPolynomial.monomial_mul_monomial, map_mul,
+        mul_comm (MvPolynomial.aeval z _), map_mul, mul_apply_eq_comp, map_mul, map_add]
+      refine ih.apply (fun u ↦ hγ u _) ?_
+      simpa [Finsupp.weight_single, MvPolynomial.aeval_monomial] using hz i
+
+/-- **Symbols of polynomials.** Let a commutative algebra `C` act on `M` by endomorphisms commuting
+with the action of `U(L)`, and let `z i` be elements of `C` such that `z i m` has the symbol `s i`
+in degree `d i`. For a polynomial `p` of weight at most `n`, the vector `p(z) m` has as symbol in
+degree `n` the value at the `s i` of the component of `p` of weight `n`. -/
+theorem aeval (hγ : ∀ u c, Commute (ρ u) (γ c))
+    (hz : ∀ i, B.HasSymbol ρ m (d i) (γ (z i) m) (s i)) {n : ℕ} (p : MvPolynomial σ K)
+    (hp : ∀ α ∈ p.support, Finsupp.weight d α ≤ n) :
+    B.HasSymbol ρ m n (γ (MvPolynomial.aeval z p) m)
+      (MvPolynomial.aeval s (MvPolynomial.weightedHomogeneousComponent d n p)) := by
+  classical
+  have h : ∀ t ⊆ p.support, B.HasSymbol ρ m n
+      (γ (MvPolynomial.aeval z (∑ α ∈ t, MvPolynomial.monomial α (p.coeff α))) m)
+      (MvPolynomial.aeval s (∑ α ∈ t with Finsupp.weight d α = n,
+        MvPolynomial.monomial α (p.coeff α))) := fun t ↦ by
+    induction t using Finset.induction_on with
+    | empty => exact fun _ ↦ by simpa using zero B ρ m n
+    | insert α t hα ih =>
+      intro ht
+      have hmon := aeval_monomial hγ hz α (p.coeff α)
+      have hrest := ih ((Finset.subset_insert _ _).trans ht)
+      rw [Finset.sum_insert hα, map_add, map_add, LinearMap.add_apply, Finset.filter_insert]
+      split_ifs with hw
+      · rw [Finset.sum_insert (by simp [hα]), map_add]
+        exact (hw ▸ hmon).add hrest
+      · have := (hmon.of_lt ((hp α (ht (Finset.mem_insert_self _ _))).lt_of_ne hw)).add hrest
+        rwa [zero_add] at this
+  rw [MvPolynomial.weightedHomogeneousComponent_apply]
+  simpa only [← p.as_sum] using h _ subset_rfl
+
+end Commutative
+
+end HasSymbol
+
+end LieSubalgebra
+
+/-! ### Modules induced from a character -/
 
 namespace LieAlgebra.LieCharacter
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {B : LieSubalgebra K L}
@@ -197,109 +352,158 @@ theorem map_mkQ_pbwSymbol_eq_zero_iff {d : ℕ} (u : pbwFiltration K L d) :
       rw [Submodule.coe_smul, map_smul, (hw β (hdeg _ hβ)).1]
   exact (map_eq_zero_iff e e.injective).1 hp0
 
-section Independence
+section Module
 
-variable {A : Type*} [Ring A] [Algebra K A] {f : UniversalEnvelopingAlgebra K L →ₐ[K] A}
-  {I : Submodule A A}
+variable {M : Type*} [AddCommGroup M] [Module K M] {m : M}
+  {ρ : UniversalEnvelopingAlgebra K L →ₐ[K] Module.End K M}
 
-/-- The element `a` of `A` agrees modulo `I` with an element of `U(L)` of filtration degree `n`
-whose symbol in `Sym (L / B)` is `s`. -/
-private def HasSymbol (f : U →ₐ[K] A) (B : LieSubalgebra K L) (I : Submodule A A)
-    (n : ℕ) (a : A) (s : SymmetricAlgebra K (L ⧸ B.toSubmodule)) : Prop :=
-  ∃ w : pbwFiltration K L n, a - f w ∈ I ∧
-    SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n w) = s
+/-- **Uniqueness of symbols.** If the annihilator of `m` lies in the left ideal generated by the
+`ι x - χ x` for `x : B`, then a vector has at most one symbol in each degree. -/
+theorem hasSymbol_unique (hJ : ∀ u, ρ u m = 0 → u ∈ J) {n : ℕ} {v : M}
+    {s s' : SymmetricAlgebra K (L ⧸ B.toSubmodule)} (h : B.HasSymbol ρ m n v s)
+    (h' : B.HasSymbol ρ m n v s') : s = s' := by
+  obtain ⟨w, hw, rfl⟩ := LieSubalgebra.hasSymbol_iff.1 h
+  obtain ⟨w', hw', rfl⟩ := LieSubalgebra.hasSymbol_iff.1 h'
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, map_mkQ_pbwSymbol_eq_zero_iff χ]
+  exact Submodule.mem_sup_left (hJ _ (by simp [hw, hw']))
 
-private theorem HasSymbol.one : HasSymbol f B I 0 1 1 :=
-  ⟨⟨1, one_mem_pbwFiltration K L 0⟩, by simp, by simp⟩
+/-- **Symbols of invariant vectors are invariant.** Suppose that the annihilator of `m` lies in the
+left ideal generated by the `ι x - χ x` for `x : B`. Let `x : L`, and let `φ` be an endomorphism of
+`M` which commutes with the action of `U(L)` and agrees with the action of `x` at `m` and at `w m`,
+for an element `w` of filtration degree `n`. Then the derivation of `Sym L` extending `ad x` sends
+the symbol of `w` to an element with image zero in `Sym (L / B)`.
 
-private theorem HasSymbol.zero (n : ℕ) : HasSymbol f B I n 0 0 := ⟨0, by simp, by simp⟩
+For `x : B` and a vector `m` on which `B` acts by `χ`, one can take for `φ` the scalar `χ x`: the
+hypothesis is then that `x` acts on `w m` by `χ x`. -/
+theorem map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
+    (hJ : ∀ u, ρ u m = 0 → u ∈ J) {x : L} {φ : Module.End K M} (hφ : ∀ u, Commute (ρ u) φ)
+    (hm : φ m = ρ (UniversalEnvelopingAlgebra.ι K x) m) {n : ℕ} (w : pbwFiltration K L n)
+    (hw : φ (ρ w m) = ρ (UniversalEnvelopingAlgebra.ι K x) (ρ w m)) :
+    SymmetricAlgebra.map K B.toSubmodule.mkQ
+      (lieModuleDerivation K L L x (pbwSymbol K L n w)) = 0 := by
+  have hmem := lie_ι_mem_pbwFiltrationPrevious K L x (k := n + 1) (u := w) (by simp)
+  rw [pbwFiltrationPrevious_succ] at hmem
+  rw [← pbwSymbol_lie_ι x w hmem, map_mkQ_pbwSymbol_eq_zero_iff χ]
+  refine Submodule.mem_sup_left (hJ _ ?_)
+  have hc : ρ w (φ m) = φ (ρ w m) := LinearMap.congr_fun (hφ w) m
+  rw [Subtype.coe_mk, LieRing.of_associative_ring_bracket, map_sub, map_mul, map_mul,
+    LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, ← hm, hc, hw, sub_self]
 
-private theorem HasSymbol.add {n : ℕ} {a b : A} {s t} (ha : HasSymbol f B I n a s)
-    (hb : HasSymbol f B I n b t) : HasSymbol f B I n (a + b) (s + t) := by
-  obtain ⟨v, hv, rfl⟩ := ha
-  obtain ⟨w, hw, rfl⟩ := hb
-  exact ⟨v + w, by simpa [add_sub_add_comm] using add_mem hv hw, by simp⟩
+variable {C : Type*} [CommRing C] [Algebra K C] {γ : C →ₐ[K] Module.End K M} {σ : Type*}
+  {d : σ → ℕ} {s : σ → SymmetricAlgebra K (L ⧸ B.toSubmodule)}
 
-private theorem HasSymbol.smul {n : ℕ} {a : A} {s} (c : K) (ha : HasSymbol f B I n a s) :
-    HasSymbol f B I n (c • a) (c • s) := by
-  obtain ⟨v, hv, rfl⟩ := ha
-  exact ⟨c • v, by simpa [smul_sub] using I.smul_of_tower_mem c hv, by simp⟩
+/-- **Independence from symbols.** Let a commutative algebra `C` act on the `U(L)`-module `M` by
+endomorphisms, and let `m` be a vector whose annihilator in `U(L)` lies in the left ideal generated
+by the `ι x - χ x` for `x : B`. Let `z i` be elements of `C` such that the vectors `z i m` have
+algebraically independent symbols `s i` in `Sym (L / B)`. Then a polynomial in the `z i` kills `m`
+only if it is zero. -/
+theorem aeval_apply_eq_zero_iff_of_algebraicIndependent
+    (hJ : ∀ u, ρ u m = 0 → u ∈ J) (hγ : ∀ u c, Commute (ρ u) (γ c)) {z : σ → C}
+    (hz : ∀ i, B.HasSymbol ρ m (d i) (γ (z i) m) (s i)) (hs : AlgebraicIndependent K s)
+    {p : MvPolynomial σ K} : γ (MvPolynomial.aeval z p) m = 0 ↔ p = 0 := by
+  refine ⟨fun hp ↦ ?_, by rintro rfl; simp⟩
+  -- compare the components of largest weight
+  have h := LieSubalgebra.HasSymbol.aeval hγ hz p fun _ ↦ MvPolynomial.le_weightedTotalDegree d
+  rw [hp] at h
+  have h0 := χ.hasSymbol_unique hJ h (.zero B ρ m _)
+  rw [← map_zero (MvPolynomial.aeval (R := K) s)] at h0
+  exact (MvPolynomial.weightInitialForm_eq_zero_iff d p).1
+    ((MvPolynomial.weightInitialForm_def d p).trans (hs h0))
 
-/-- Raising the filtration degree kills the symbol. -/
-private theorem HasSymbol.of_lt {m n : ℕ} (hmn : m < n) {a : A} {s} (ha : HasSymbol f B I m a s) :
-    HasSymbol f B I n a 0 := by
-  obtain ⟨v, hv, -⟩ := ha
-  refine ⟨⟨v, pbwFiltration_mono K L hmn.le v.property⟩, hv, ?_⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hmn)
-  rw [(pbwSymbol_eq_zero_iff _).2, map_zero]
-  rw [pbwFiltrationPrevious_succ]
-  exact pbwFiltration_mono K L (Nat.le_of_lt_succ hmn) v.property
-
-/-- Symbols multiply when the right factor is central. -/
-private theorem HasSymbol.mul {m n : ℕ} {a b : A} {s t} (ha : HasSymbol f B I m a s)
-    (hb : HasSymbol f B I n b t) (hbc : ∀ x, x * b = b * x) :
-    HasSymbol f B I (m + n) (a * b) (s * t) := by
-  obtain ⟨v, hv, rfl⟩ := ha
-  obtain ⟨w, hw, rfl⟩ := hb
-  refine ⟨⟨v * w, mul_mem_pbwFiltration K L v.property w.property⟩, ?_,
-    by rw [pbwSymbol_mul, map_mul]⟩
-  have := add_mem (I.smul_mem b hv) (I.smul_mem (f v) hw)
-  simpa [mul_sub, hbc] using this
-
-variable {σ : Type*} {z : σ → Subalgebra.center K A} {d : σ → ℕ}
-  {s : σ → SymmetricAlgebra K (L ⧸ B.toSubmodule)}
-
-private theorem HasSymbol.aeval_monomial (hz : ∀ i, HasSymbol f B I (d i) (z i : A) (s i))
-    (α : σ →₀ ℕ) (c : K) : HasSymbol f B I (Finsupp.weight d α)
-      (MvPolynomial.aeval z (MvPolynomial.monomial α c) : Subalgebra.center K A)
-      (MvPolynomial.aeval s (MvPolynomial.monomial α c)) := by
+/-- The inductive step of `exists_apply_eq_aeval_apply_of_forall_mem_adjoin`: if the symbol of `c m`
+in degree `n` is a polynomial in the `s i`, a polynomial in the `z i` accounts for `c m` up to a
+vector of lower degree. -/
+private theorem exists_apply_sub_aeval_eq (hJ : ∀ u ∈ J, ρ u m = 0)
+    (hγ : ∀ u c, Commute (ρ u) (γ c)) {z : σ → C}
+    (hz : ∀ i, B.HasSymbol ρ m (d i) (γ (z i) m) (s i)) {n : ℕ} (c : C)
+    (v : pbwFiltration K L n) (hv : ρ v m = γ c m)
+    (hw : SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) ∈
+      Algebra.adjoin K (Set.range s)) :
+    ∃ p : MvPolynomial σ K, ∃ v' ∈ pbwFiltrationPrevious K L n,
+      ρ v' m = γ (c - MvPolynomial.aeval z p) m := by
   classical
-  suffices h : HasSymbol f B I (Finsupp.weight d α)
-      (MvPolynomial.aeval z (MvPolynomial.monomial α (1 : K)) : Subalgebra.center K A)
-      (MvPolynomial.aeval s (MvPolynomial.monomial α (1 : K))) by
-    have hc : MvPolynomial.monomial α c = c • MvPolynomial.monomial α (1 : K) := by
-      rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-    rw [hc, map_smul, map_smul]
-    exact h.smul c
-  induction α using Finsupp.induction_linear with
-  | zero => simpa using HasSymbol.one
-  | add α β hα hβ =>
-    rw [← mul_one (1 : K), ← MvPolynomial.monomial_mul_monomial, map_mul, map_mul, map_add]
-    exact hα.mul hβ fun x ↦ Subalgebra.mem_center_iff.1 (Subtype.property _) x
-  | single i n =>
-    induction n with
-    | zero => simpa using HasSymbol.one
-    | succ n ih =>
-      rw [Finsupp.single_add, ← mul_one (1 : K), ← MvPolynomial.monomial_mul_monomial, map_mul,
-        map_mul, map_add]
-      refine ih.mul ?_ fun x ↦ Subalgebra.mem_center_iff.1 (Subtype.property _) x
-      simpa [Finsupp.weight_single, MvPolynomial.aeval_monomial] using hz i
+  obtain ⟨p, hp⟩ : ∃ p, MvPolynomial.aeval s p =
+      SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) :=
+    (Algebra.adjoin_range_eq_range_aeval K s).le hw
+  -- only the component of weight `n` of `p` contributes, since symbols are homogeneous
+  have hmap {n : ℕ} (v : pbwFiltration K L n) :
+      SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) ∈
+        homogeneousSubmodule K (L ⧸ B.toSubmodule) n :=
+    map_mem_homogeneousSubmodule _ (pbwSymbol_mem_homogeneousSubmodule v)
+  have hhom (i) : s i ∈ homogeneousSubmodule K (L ⧸ B.toSubmodule) (d i) := by
+    obtain ⟨w, -, hw⟩ := hz i
+    exact hw ▸ hmap w
+  set q := MvPolynomial.weightedHomogeneousComponent d n p
+  have hq : q.IsWeightedHomogeneous d n :=
+    MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous n p
+  obtain ⟨v₁, hv₁, hs⟩ := LieSubalgebra.HasSymbol.aeval hγ hz q
+    fun α hα ↦ (hq (MvPolynomial.mem_support_iff.1 hα)).le
+  rw [MvPolynomial.weightedHomogeneousComponent_eq_self hq,
+    MvPolynomial.aeval_weightedHomogeneousComponent (homogeneousSubmodule K (L ⧸ B.toSubmodule))
+      hhom, hp, DirectSum.decompose_of_mem_same _ (hmap v)] at hs
+  -- so `v` and the representative `v₁` of `q(z) m` agree up to `J` and lower degree
+  have hsub : SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n (v - v₁)) = 0 := by
+    rw [map_sub, map_sub, hs, sub_self]
+  obtain ⟨j, hj, v', hv', hjv⟩ :=
+    Submodule.mem_sup.1 ((map_mkQ_pbwSymbol_eq_zero_iff χ _).1 hsub)
+  refine ⟨q, v', hv', ?_⟩
+  have h := congrArg (fun u ↦ ρ u m) hjv
+  simpa [hJ j hj, hv, hv₁] using h
 
-/-- A polynomial of weight at most `n` in central elements with symbols `s i` has as symbol in
-degree `n` the value of its component of weight `n` at the `s i`. -/
-private theorem HasSymbol.aeval (hz : ∀ i, HasSymbol f B I (d i) (z i : A) (s i)) {n : ℕ}
-    (p : MvPolynomial σ K) (hp : ∀ α ∈ p.support, Finsupp.weight d α ≤ n) :
-    HasSymbol f B I n (MvPolynomial.aeval z p : Subalgebra.center K A)
-      (MvPolynomial.aeval s (MvPolynomial.weightedHomogeneousComponent d n p)) := by
-  classical
-  have h : ∀ t ⊆ p.support, HasSymbol f B I n
-      (MvPolynomial.aeval z (∑ α ∈ t, MvPolynomial.monomial α (p.coeff α)) : Subalgebra.center K A)
-      (MvPolynomial.aeval s (∑ α ∈ t with Finsupp.weight d α = n,
-        MvPolynomial.monomial α (p.coeff α))) := fun t ↦ by
-    induction t using Finset.induction_on with
-    | empty => exact fun _ ↦ by simpa using HasSymbol.zero n
-    | insert α t hα ih =>
-      intro ht
-      have hmon := HasSymbol.aeval_monomial hz α (p.coeff α)
-      have hrest := ih ((Finset.subset_insert _ _).trans ht)
-      rw [Finset.sum_insert hα, map_add, Finset.filter_insert]
-      split_ifs with hw
-      · rw [Finset.sum_insert (by simp [hα]), map_add]
-        exact (hw ▸ hmon).add hrest
-      · have := (hmon.of_lt ((hp α (ht (Finset.mem_insert_self _ _))).lt_of_ne hw)).add hrest
-        rwa [zero_add] at this
-  rw [MvPolynomial.weightedHomogeneousComponent_apply]
-  simpa only [← p.as_sum] using h _ subset_rfl
+/-- **Generation from symbols.** Let a commutative algebra `C` act on the `U(L)`-module `M` by
+endomorphisms, and let `m` be a vector killed by the left ideal generated by the `ι x - χ x` for
+`x : B`. Let `z i` be elements of `C` such that the vectors `z i m` have symbols `s i`, and suppose
+that the symbols of all vectors `c m`, for `c : C`, are polynomials in the `s i`. Then every vector
+`c m` in `U(L) m` is of the form `p(z) m` for a polynomial `p`. -/
+theorem exists_apply_eq_aeval_apply_of_forall_mem_adjoin (hJ : ∀ u ∈ J, ρ u m = 0)
+    (hγ : ∀ u c, Commute (ρ u) (γ c)) {z : σ → C}
+    (hz : ∀ i, B.HasSymbol ρ m (d i) (γ (z i) m) (s i))
+    (hs : ∀ (n : ℕ) (c : C) (t : SymmetricAlgebra K (L ⧸ B.toSubmodule)),
+      B.HasSymbol ρ m n (γ c m) t → t ∈ Algebra.adjoin K (Set.range s))
+    (c : C) {u : U} (hu : ρ u m = γ c m) :
+    ∃ p : MvPolynomial σ K, γ c m = γ (MvPolynomial.aeval z p) m := by
+  obtain ⟨n, hn⟩ := exists_mem_pbwFiltration K L u
+  induction n generalizing c u with
+  | zero =>
+    obtain ⟨p, v', hv', hp⟩ :=
+      exists_apply_sub_aeval_eq χ hJ hγ hz c ⟨u, hn⟩ hu (hs _ c _ ⟨⟨u, hn⟩, hu, rfl⟩)
+    obtain rfl : v' = 0 := by simpa using hv'
+    exact ⟨p, by simpa [eq_comm (a := (0 : M)), sub_eq_zero] using hp⟩
+  | succ n ih =>
+    obtain ⟨p, v', hv', hp⟩ :=
+      exists_apply_sub_aeval_eq χ hJ hγ hz c ⟨u, hn⟩ hu (hs _ c _ ⟨⟨u, hn⟩, hu, rfl⟩)
+    obtain ⟨q, hq⟩ := ih _ hp (by simpa using hv')
+    exact ⟨q + p, by rw [map_add, map_add, LinearMap.add_apply, ← hq]; simp⟩
+
+end Module
+
+/-! ### Central elements modulo a left ideal -/
+
+section Center
+
+variable {A : Type*} [Ring A] [Algebra K A] {I : Submodule A A}
+  {f : UniversalEnvelopingAlgebra K L →ₐ[K] A}
+
+variable (I) in
+/-- The action of `A` on `A ⧸ I`, as a homomorphism of `K`-algebras. -/
+private abbrev quotientAction : A →ₐ[K] Module.End K (A ⧸ I) := Algebra.lsmul K K (A ⧸ I)
+
+private theorem quotientAction_mk_one (a : A) :
+    quotientAction (K := K) I a (Submodule.Quotient.mk 1) = Submodule.Quotient.mk a := by
+  simp [← Submodule.Quotient.mk_smul]
+
+private theorem quotientAction_mk_one_eq_iff {a b : A} :
+    quotientAction (K := K) I a (Submodule.Quotient.mk 1) = quotientAction (K := K) I b
+      (Submodule.Quotient.mk 1) ↔ a - b ∈ I := by
+  rw [quotientAction_mk_one, quotientAction_mk_one, Submodule.Quotient.eq]
+
+private theorem commute_quotientAction (u : U) (z : Subalgebra.center K A) :
+    Commute (((quotientAction (K := K) I).comp f) u)
+      (((quotientAction (K := K) I).comp (Subalgebra.center K A).val) z) :=
+  (show Commute (f u) (z : A) from Subalgebra.mem_center_iff.1 z.property _).map
+    (quotientAction (K := K) I)
+
+variable {σ : Type*}
 
 /-- **Independence of central elements from their symbols.** Let `f : U(L) → A` be an algebra
 homomorphism and `I` a left ideal of `A` whose preimage lies in the left ideal generated by the
@@ -313,15 +517,13 @@ theorem aeval_mem_iff_eq_zero_of_algebraicIndependent
       SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L (d i) (w i)))
     {p : MvPolynomial σ K} :
     ((MvPolynomial.aeval z p : Subalgebra.center K A) : A) ∈ I ↔ p = 0 := by
-  refine ⟨fun hp ↦ ?_, by rintro rfl; simp⟩
-  -- compare the components of largest weight
-  obtain ⟨v, hv, hsymb⟩ := HasSymbol.aeval (fun i ↦ ⟨w i, hz i, rfl⟩) p
-    fun _ ↦ MvPolynomial.le_weightedTotalDegree d
-  have hvJ := hI v (by simpa using sub_mem hp hv)
-  rw [(map_mkQ_pbwSymbol_eq_zero_iff χ v).2 (Submodule.mem_sup_left hvJ), eq_comm,
-    ← map_zero (MvPolynomial.aeval (R := K) _)] at hsymb
-  exact (MvPolynomial.weightInitialForm_eq_zero_iff d p).1
-    ((MvPolynomial.weightInitialForm_def d p).trans (hw hsymb))
+  rw [← χ.aeval_apply_eq_zero_iff_of_algebraicIndependent
+    (ρ := (quotientAction I).comp f) (γ := (quotientAction I).comp (Subalgebra.center K A).val)
+    (m := Submodule.Quotient.mk 1) (z := z) (d := d) (fun u hu ↦ hI u ?_) commute_quotientAction
+    (fun i ↦ ⟨w i, (quotientAction_mk_one_eq_iff.2 (hz i)).symm, rfl⟩) hw]
+  · rw [AlgHom.comp_apply, quotientAction_mk_one, Submodule.Quotient.mk_eq_zero,
+      Subalgebra.val_apply]
+  · rwa [AlgHom.comp_apply, quotientAction_mk_one, Submodule.Quotient.mk_eq_zero] at hu
 
 /-- **Symbols of central elements are invariant.** Let `f : U(L) → A` be an algebra homomorphism
 and `I` a left ideal of `A` whose preimage lies in the left ideal generated by the `ι x - χ x` for
@@ -335,54 +537,23 @@ theorem map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (hI : ∀ u, f u ∈ I →
     (hw : a - f w ∈ I) :
     SymmetricAlgebra.map K B.toSubmodule.mkQ
       (lieModuleDerivation K L L x (pbwSymbol K L n w)) = 0 := by
-  have hmem := lie_ι_mem_pbwFiltrationPrevious K L x (k := n + 1) (u := w) (by simp)
-  rw [pbwFiltrationPrevious_succ] at hmem
-  rw [← pbwSymbol_lie_ι x w hmem, map_mkQ_pbwSymbol_eq_zero_iff χ]
-  refine Submodule.mem_sup_left (hI _ ?_)
-  -- modulo `I` the commutator of `ι x` with `w` is that of `f (ι x)` with `a`
-  have := sub_mem (hx _ hw) (I.smul_mem (f (UniversalEnvelopingAlgebra.ι K x)) hw)
-  rw [Subtype.coe_mk, LieRing.of_associative_ring_bracket, map_sub, map_mul, map_mul]
-  rwa [sub_mul, smul_eq_mul, mul_sub, ha.eq, sub_sub_sub_cancel_left] at this
-
-/-- The inductive step of `exists_sub_aeval_mem_of_forall_mem_adjoin`: if the symbol of `v` in
-degree `n` is a polynomial in the symbols of the `w i`, a polynomial in the `z i` accounts for `a`
-up to an element of lower degree. -/
-private theorem exists_sub_aeval_sub_mem (hI : ∀ u ∈ J, f u ∈ I) (z : σ → Subalgebra.center K A)
-    (d : σ → ℕ) (w : ∀ i, pbwFiltration K L (d i)) (hz : ∀ i, (z i : A) - f (w i) ∈ I)
-    {n : ℕ} (a : Subalgebra.center K A) (v : pbwFiltration K L n) (hv : (a : A) - f v ∈ I)
-    (hw : SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) ∈
-      Algebra.adjoin K (Set.range fun i ↦
-        SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L (d i) (w i)))) :
-    ∃ p : MvPolynomial σ K, ∃ v' ∈ pbwFiltrationPrevious K L n,
-      ((a - MvPolynomial.aeval z p : Subalgebra.center K A) : A) - f v' ∈ I := by
-  classical
-  let s i := SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L (d i) (w i))
-  obtain ⟨p, hp⟩ : ∃ p, MvPolynomial.aeval s p =
-      SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) :=
-    (Algebra.adjoin_range_eq_range_aeval K s).le hw
-  -- only the component of weight `n` of `p` contributes, since symbols are homogeneous
-  have hmap {n : ℕ} (v : pbwFiltration K L n) :
-      SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) ∈
-        homogeneousSubmodule K (L ⧸ B.toSubmodule) n :=
-    map_mem_homogeneousSubmodule _ (pbwSymbol_mem_homogeneousSubmodule v)
-  set q := MvPolynomial.weightedHomogeneousComponent d n p
-  have hq : q.IsWeightedHomogeneous d n :=
-    MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous n p
-  obtain ⟨v₁, hv₁, hs⟩ := HasSymbol.aeval (f := f) (B := B) (I := I) (s := s)
-    (fun i ↦ ⟨w i, hz i, rfl⟩) q fun α hα ↦ (hq (MvPolynomial.mem_support_iff.1 hα)).le
-  rw [MvPolynomial.weightedHomogeneousComponent_eq_self hq,
-    MvPolynomial.aeval_weightedHomogeneousComponent (homogeneousSubmodule K (L ⧸ B.toSubmodule))
-      fun i ↦ hmap (w i), hp, DirectSum.decompose_of_mem_same _ (hmap v)] at hs
-  -- so `v` and the representative `v₁` of `aeval z q` agree up to `J` and lower degree
-  have hsub : SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n (v - v₁)) = 0 := by
-    rw [map_sub, map_sub, hs, sub_self]
-  obtain ⟨j, hj, v', hv', hjv⟩ :=
-    Submodule.mem_sup.1 ((map_mkQ_pbwSymbol_eq_zero_iff χ _).1 hsub)
-  refine ⟨q, v', hv', ?_⟩
-  have hf : f v - f v₁ = f j + f v' := by rw [← map_add, hjv, ← map_sub, Submodule.coe_sub]
-  convert add_mem (sub_mem hv hv₁) (hI j hj) using 1
-  rw [AddSubgroupClass.coe_sub, ← sub_eq_iff_eq_add'.2 hf]
-  abel
+  -- right multiplication by `f (ι x)` on `A ⧸ I`
+  let φ : Module.End K (A ⧸ I) :=
+    (I.mapQ I (LinearMap.toSpanSingleton A A (f (UniversalEnvelopingAlgebra.ι K x)))
+      hx).restrictScalars K
+  have hφ (y : A) : φ (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (y * f (UniversalEnvelopingAlgebra.ι K x)) := rfl
+  refine χ.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
+    (ρ := (quotientAction I).comp f) (m := Submodule.Quotient.mk 1) (φ := φ)
+    (fun u hu ↦ hI u ?_) (fun u ↦ ?_) ?_ w ?_
+  · rwa [AlgHom.comp_apply, quotientAction_mk_one, Submodule.Quotient.mk_eq_zero] at hu
+  · refine LinearMap.ext fun y ↦ ?_
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective I y
+    simp [hφ, ← Submodule.Quotient.mk_smul, mul_assoc]
+  · rw [AlgHom.comp_apply, quotientAction_mk_one, hφ, one_mul]
+  · rw [AlgHom.comp_apply, ← quotientAction_mk_one_eq_iff.2 hw, quotientAction_mk_one, hφ, ha.eq,
+      AlgHom.comp_apply]
+    simp [← Submodule.Quotient.mk_smul]
 
 /-- **Generation of central elements from their symbols.** Let `f : U(L) → A` be an algebra
 homomorphism and `I` a left ideal of `A` whose preimage contains the left ideal generated by the
@@ -401,19 +572,19 @@ theorem exists_sub_aeval_mem_of_forall_mem_adjoin
           SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L (d i) (w i))))
     (a : Subalgebra.center K A) {u : U} (ha : (a : A) - f u ∈ I) :
     ∃ p : MvPolynomial σ K, ((a - MvPolynomial.aeval z p : Subalgebra.center K A) : A) ∈ I := by
-  obtain ⟨n, hn⟩ := exists_mem_pbwFiltration K L u
-  induction n generalizing a u with
-  | zero =>
-    obtain ⟨p, v', hv', hp⟩ :=
-      exists_sub_aeval_sub_mem χ hI z d w hz a ⟨u, hn⟩ ha (hw _ a ⟨u, hn⟩ ha)
-    obtain rfl : v' = 0 := by simpa using hv'
-    exact ⟨p, by simpa using hp⟩
-  | succ n ih =>
-    obtain ⟨p, v', hv', hp⟩ :=
-      exists_sub_aeval_sub_mem χ hI z d w hz a ⟨u, hn⟩ ha (hw _ a ⟨u, hn⟩ ha)
-    obtain ⟨q, hq⟩ := ih _ hp (by simpa using hv')
-    exact ⟨p + q, by rwa [map_add, ← sub_sub]⟩
+  obtain ⟨p, hp⟩ := χ.exists_apply_eq_aeval_apply_of_forall_mem_adjoin
+    (ρ := (quotientAction I).comp f) (γ := (quotientAction I).comp (Subalgebra.center K A).val)
+    (m := Submodule.Quotient.mk 1) (z := z) (d := d)
+    (fun u hu ↦ by
+      rw [AlgHom.comp_apply, quotientAction_mk_one, Submodule.Quotient.mk_eq_zero]
+      exact hI u hu)
+    commute_quotientAction (fun i ↦ ⟨w i, (quotientAction_mk_one_eq_iff.2 (hz i)).symm, rfl⟩)
+    (by
+      rintro n a _ ⟨v, hv, rfl⟩
+      exact hw n a v (quotientAction_mk_one_eq_iff.1 hv.symm))
+    a (quotientAction_mk_one_eq_iff.2 ha).symm
+  exact ⟨p, quotientAction_mk_one_eq_iff.1 hp⟩
 
-end Independence
+end Center
 
 end LieAlgebra.LieCharacter

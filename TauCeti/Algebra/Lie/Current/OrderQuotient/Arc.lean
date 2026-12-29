@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Positive
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
-public import TauCeti.RingTheory.JetAlgebra.Derivation
+public import TauCeti.RingTheory.JetAlgebra.Differential
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
@@ -27,7 +28,9 @@ multiplication by `tᴺ`.
 
 The currents `x tⁿ` with `n ≥ 0` preserve the currents of order at least `N`, and act on the arc
 algebra of `S(L)` by the vector fields `uⁿ ad x`. The isomorphism intertwines the two actions
-(`TauCeti.CurrentAlgebra.orderQuotientArcEquiv_lieModuleDerivation`).
+(`TauCeti.CurrentAlgebra.orderQuotientArcEquiv_lieModuleDerivation`). For `N = 0` it also
+intertwines the vector field `-d/dt` with the canonical derivation of the arc algebra
+(`TauCeti.CurrentAlgebra.orderQuotientArcEquiv_vectorFieldDerivation`).
 
 For the residue central extension `ĝ` of an invariant symmetric form, the quotient of `ĝ` by the
 central line and the currents of order at least `N` is the same module, and its symmetric algebra
@@ -45,6 +48,9 @@ elements of `U / I_N` are compared with functions on arcs.
 
 * `TauCeti.CurrentAlgebra.orderQuotientArcEquiv_lieModuleDerivation`: equivariance for the currents
   `x tⁿ` with `n ≥ 0`.
+* `TauCeti.CurrentAlgebra.orderQuotientArcEquiv_vectorFieldDerivation`,
+  `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_vectorFieldExtensionDerivation`: compatibility
+  with translation.
 * `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_mem_currentInvariants_iff`: the elements of the
   symmetric algebra corresponding to invariants on arcs.
 
@@ -137,6 +143,40 @@ theorem orderQuotientArcEquiv_symm_jetCoord (N : ℤ) (x : L) (k : ℕ) :
         ((orderSubmodule R L N).mkQ (HahnSeries.single (N - 1 - k) (1 : R) ⊗ₜ[R] x)) := by
   simp [-Submodule.mkQ_apply, orderQuotientArcEquiv]
 
+/-- An endomorphism `f` of the currents which preserves those of order at least `N` acts on the
+symmetric algebra by a derivation. It corresponds to the derivation `D` of the arc algebra if the
+two agree on the classes of the modes `x tᵐ` with `m < N`. -/
+private theorem orderQuotientArcEquiv_derivationOfEnd {N : ℤ}
+    {f : Module.End R (currentAlgebra R L)}
+    (hf : orderSubmodule R L N ≤ (orderSubmodule R L N).comap f)
+    {D : Derivation R (ArcAlgebra R (SymmetricAlgebra R L)) (ArcAlgebra R (SymmetricAlgebra R L))}
+    (hD : ∀ m < N, ∀ x : L, orderQuotientArcEquiv R L N (SymmetricAlgebra.ι R _
+      ((orderSubmodule R L N).mkQ (f (HahnSeries.single m (1 : R) ⊗ₜ[R] x)))) =
+        D (jetCoord R ⊤ (SymmetricAlgebra.ι R L x) (N - 1 - m).toNat))
+    (s : SymmetricAlgebra R (currentAlgebra R L)) :
+    orderQuotientArcEquiv R L N (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ
+        (SymmetricAlgebra.derivationOfEnd R _ f s)) =
+      D (orderQuotientArcEquiv R L N (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ s)) := by
+  let g := (orderSubmodule R L N).mapQ _ f hf
+  rw [SymmetricAlgebra.map_apply_derivationOfEnd R _ (g := g) (Submodule.mapQ_mkQ _ _ f).symm]
+  generalize SymmetricAlgebra.map R (orderSubmodule R L N).mkQ s = s
+  -- both sides satisfy the Leibniz rule, so generators suffice, and there modes
+  have key : (orderQuotientArcEquiv R L N).toLinearMap ∘ₗ
+      (SymmetricAlgebra.derivationOfEnd R _ g).toLinearMap =
+        D.toLinearMap ∘ₗ (orderQuotientArcEquiv R L N).toLinearMap := by
+    refine eq_of_twistedLeibniz_of_adjoin_eq_top (orderQuotientArcEquiv R L N).toAlgHom
+      (orderQuotientArcEquiv R L N).toAlgHom (by simp [mul_comm]) (by simp [mul_comm])
+      (SymmetricAlgebra.adjoin_range_ι _ _) (Set.forall_mem_range.2 fun u ↦ ?_)
+    have h := LinearMap.congr_fun (f := ((orderQuotientArcEquiv R L N).toLinearMap ∘ₗ
+      SymmetricAlgebra.ι R _) ∘ₗ g) (g := D.toLinearMap ∘ₗ
+        (orderQuotientArcEquiv R L N).toLinearMap ∘ₗ SymmetricAlgebra.ι R _)
+      (quotient_orderSubmodule_hom_ext fun m hm x ↦ ?_) u
+    · simpa using h
+    · have h := hD m hm x
+      rw [← orderQuotientArcEquiv_ι hm] at h
+      simpa [g] using h
+  exact LinearMap.congr_fun key s
+
 /-- **Equivariance of the comparison with arcs.** The action of the current `x tⁿ`, for `n ≥ 0`, on
 the symmetric algebra of the currents corresponds to the derivation `uⁿ ad x` of the arc algebra. -/
 theorem orderQuotientArcEquiv_lieModuleDerivation (N : ℤ) (x : L) (n : ℕ)
@@ -146,52 +186,44 @@ theorem orderQuotientArcEquiv_lieModuleDerivation (N : ℤ) (x : L) (n : ℕ)
           (HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x) s)) =
       ArcAlgebra.derivation (X ^ n) (SymmetricAlgebra.lieModuleDerivation R L L x)
         (orderQuotientArcEquiv R L N (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ s)) := by
-  let F := (orderQuotientArcEquiv R L N).toAlgHom.comp
-    (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ)
-  -- both sides satisfy the Leibniz rule over `F`, so generators suffice
-  suffices h : F.toLinearMap ∘ₗ (SymmetricAlgebra.lieModuleDerivation R (currentAlgebra R L)
-      (currentAlgebra R L) (HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x)).toLinearMap =
-      (ArcAlgebra.derivation (X ^ n)
-        (SymmetricAlgebra.lieModuleDerivation R L L x)).toLinearMap ∘ₗ F.toLinearMap by
-    simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Derivation.coeFn_coe, F,
-      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using LinearMap.congr_fun h s
-  refine eq_of_twistedLeibniz_of_adjoin_eq_top F F (by simp [mul_comm]) (by simp [mul_comm])
-    (SymmetricAlgebra.adjoin_range_ι _ _) (Set.forall_mem_range.2 fun u ↦ ?_)
-  suffices h : ∀ u : currentAlgebra R L, orderQuotientArcEquiv R L N (SymmetricAlgebra.ι R _
-      ((orderSubmodule R L N).mkQ ⁅HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x, u⁆)) =
-        ArcAlgebra.derivation (X ^ n) (SymmetricAlgebra.lieModuleDerivation R L L x)
-          (orderQuotientArcEquiv R L N (SymmetricAlgebra.ι R _ ((orderSubmodule R L N).mkQ u))) by
-    simpa [F, -Submodule.mkQ_apply] using h u
-  let _ : LieRing (Module.End R (currentAlgebra R L)) := LieRing.ofAssociativeRing
-  let ad := LieModule.toEnd R (currentAlgebra R L) (currentAlgebra R L)
-    (HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x)
-  have had : orderSubmodule R L N ≤ (orderSubmodule R L N).comap ad := fun u hu ↦
-    orderSubmodule_antitone R L (by omega) (lie_mem_orderSubmodule R L
-      (single_tmul_mem_orderSubmodule R L le_rfl 1 x) hu)
-  -- both sides are linear in the class of `u`, so modes suffice
-  have key : ((orderQuotientArcEquiv R L N).toLinearMap ∘ₗ SymmetricAlgebra.ι R _) ∘ₗ
-      (orderSubmodule R L N).mapQ _ ad had =
-      (ArcAlgebra.derivation (X ^ n) (SymmetricAlgebra.lieModuleDerivation R L L x)).toLinearMap ∘ₗ
-        (orderQuotientArcEquiv R L N).toLinearMap ∘ₗ SymmetricAlgebra.ι R _ := by
-    refine quotient_orderSubmodule_hom_ext fun m hm y ↦ ?_
-    have hbr : ad (HahnSeries.single m (1 : R) ⊗ₜ[R] y) =
-        HahnSeries.single (n + m) (1 : R) ⊗ₜ[R] ⁅x, y⁆ := by
-      simp [ad, LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
-    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe]
-    rw [Submodule.mkQ_apply, Submodule.mapQ_apply, hbr, ← Submodule.mkQ_apply,
-      ← Submodule.mkQ_apply, orderQuotientArcEquiv_ι hm,
-      ArcAlgebra.derivation_X_pow_jetCoord]
-    split_ifs with hn
-    · rw [orderQuotientArcEquiv_ι (by omega), SymmetricAlgebra.lieModuleDerivation_ι]
-      congr 1
-      omega
-    · rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2
-        (single_tmul_mem_orderSubmodule R L (by omega) 1 _), map_zero, map_zero]
-  intro u
-  have h := LinearMap.congr_fun key ((orderSubmodule R L N).mkQ u)
-  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at h
-  rwa [Submodule.mkQ_apply, Submodule.mapQ_apply, LieModule.toEnd_apply_apply,
-    ← Submodule.mkQ_apply, ← Submodule.mkQ_apply] at h
+  rw [SymmetricAlgebra.lieModuleDerivation_apply]
+  refine orderQuotientArcEquiv_derivationOfEnd (fun u hu ↦ orderSubmodule_antitone R L (by omega)
+    (lie_mem_orderSubmodule R L (single_tmul_mem_orderSubmodule R L le_rfl 1 x) hu))
+    (fun m hm y ↦ ?_) s
+  rw [LieModule.toEnd_apply_apply, LieAlgebra.ExtendScalars.bracket_tmul,
+    HahnSeries.single_mul_single, one_mul, ArcAlgebra.derivation_X_pow_jetCoord]
+  split_ifs with hn
+  · rw [orderQuotientArcEquiv_ι (by omega), SymmetricAlgebra.lieModuleDerivation_ι]
+    congr 1
+    omega
+  · rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2
+      (single_tmul_mem_orderSubmodule R L (by omega) 1 _), map_zero, map_zero]
+
+/-- **Translation of arcs.** The action of the vector field `-d/dt` on the symmetric algebra of the
+currents corresponds, on the currents modulo those of nonnegative order, to the canonical derivation
+`∂` of the arc algebra, with `∂ x⁽ᵏ⁾ = (k + 1) x⁽ᵏ⁺¹⁾`. -/
+theorem orderQuotientArcEquiv_vectorFieldDerivation (s : SymmetricAlgebra R (currentAlgebra R L)) :
+    orderQuotientArcEquiv R L 0 (SymmetricAlgebra.map R (orderSubmodule R L 0).mkQ
+        (SymmetricAlgebra.derivationOfEnd R _ (vectorFieldDerivation R L (-1)).toLinearMap s)) =
+      ArcAlgebra.differential R (SymmetricAlgebra R L)
+        (orderQuotientArcEquiv R L 0 (SymmetricAlgebra.map R (orderSubmodule R L 0).mkQ s)) := by
+  refine orderQuotientArcEquiv_derivationOfEnd (fun u hu ↦
+    vectorFieldDerivation_mem_orderSubmodule_zero
+      (by rw [HahnSeries.orderTop_neg]; exact HahnSeries.zero_le_orderTop_one) hu)
+    (fun m hm x ↦ ?_) s
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -1 - k := ⟨(-1 - m).toNat, by omega⟩
+  have hk : vectorFieldDerivation R L (-1) (HahnSeries.single (-1 - k : ℤ) (1 : R) ⊗ₜ[R] x) =
+      (k + 1) • (HahnSeries.single (-1 - k - 1 : ℤ) (1 : R) ⊗ₜ[R] x) := by
+    rw [vectorFieldDerivation_neg, LieDerivation.neg_apply, vectorFieldDerivation_one_single_tmul,
+      ← neg_zsmul, ← natCast_zsmul]
+    congr 1
+    push_cast
+    ring
+  rw [LieDerivation.coeFn_coe, hk, map_nsmul, map_nsmul, map_nsmul,
+    orderQuotientArcEquiv_ι (by omega), show (0 - 1 - (-1 - k) : ℤ).toNat = k by omega,
+    ArcAlgebra.differential_jetCoord]
+  congr 3
+  omega
 
 end Current
 
@@ -255,6 +287,21 @@ theorem orderExtensionArcEquiv_mem_currentInvariants_iff {N : ℕ} {s : Symmetri
     orderExtensionArcEquiv_map_mkQ, orderExtensionArcEquiv_map_mkQ,
     LieHom.map_apply_lieModuleDerivation, ← orderQuotientArcEquiv_lieModuleDerivation]
   simp
+
+/-- **Translation of arcs**, for the extension: the vector field `-d/dt` on the residue central
+extension corresponds, modulo the central line and the currents of nonnegative order, to the
+canonical derivation `∂` of the arc algebra. -/
+theorem orderExtensionArcEquiv_vectorFieldExtensionDerivation (s : SymmetricAlgebra R E) :
+    orderExtensionArcEquiv Φ hΦ hΦs 0 (SymmetricAlgebra.map R (B 0).toSubmodule.mkQ
+        (SymmetricAlgebra.derivationOfEnd R E
+          (vectorFieldExtensionDerivation Φ hΦ hΦs (-1)).toLinearMap s)) =
+      ArcAlgebra.differential R (SymmetricAlgebra R L) (orderExtensionArcEquiv Φ hΦ hΦs 0
+        (SymmetricAlgebra.map R (B 0).toSubmodule.mkQ s)) := by
+  rw [orderExtensionArcEquiv_map_mkQ, orderExtensionArcEquiv_map_mkQ, Nat.cast_zero,
+    SymmetricAlgebra.map_apply_derivationOfEnd R _
+      (g := (vectorFieldDerivation R L (-1)).toLinearMap)
+      (LinearMap.ext (proj_vectorFieldExtensionDerivation Φ hΦ hΦs (-1))),
+    orderQuotientArcEquiv_vectorFieldDerivation]
 
 end Extension
 
