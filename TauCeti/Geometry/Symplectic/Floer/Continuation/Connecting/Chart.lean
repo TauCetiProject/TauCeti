@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate.Cylinder
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
+import TauCeti.Topology.OpenPartialHomeomorph.SubspaceGerm
 
 /-!
 # Regular moduli spaces of continuation cylinders are manifolds
@@ -31,11 +32,13 @@ are nondegenerate. Let the suspended Hamiltonian vector fields of `H₋` and `H�
 Lipschitz, so that the time-one flows are defined, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
 Fix `2 < q < ∞`. A Floer cylinder `w` from `x₋` to `x₊` is *regular* if its linearized operator
 `D_w : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` is Fredholm and onto. This file shows that near a
-regular cylinder `w` in the interior of `B` the moduli space of the Floer cylinders in `B` from `x₋`
-to `x₊` is homeomorphic to an open subset of `ℝ^d`, where `d` is the index of `D_w`
-(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingCylinderSpace`). If
-all cylinders from `x₋` to `x₊` are regular of index `d` and stay in the interior of `B`, the moduli
-space, which is Hausdorff and second countable, is a topological manifold of dimension `d`
+regular cylinder `w` with values in a compact set of which `B` is a neighbourhood, the moduli space
+of the Floer cylinders in `B` from `x₋` to `x₊` is homeomorphic to an open subset of `ℝ^d`, where
+`d` is the index of `D_w`
+(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingCylinderSpace`). If all cylinders in
+`B` from `x₋` to `x₊` are regular of index `d` and each has values in a compact set of which `B` is
+a neighbourhood, the moduli space, which is Hausdorff and second countable, is a topological
+manifold of dimension `d`
 (`TauCeti.SymplecticForm.nonempty_chartedSpace_connectingCylinderSpace`).
 
 The case `d = 0` concerns the cylinders counted by the continuation map of Floer homology, and the
@@ -101,7 +104,7 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
     ω.connectingCylinderSet J Ks Kt B xm xp}
   let G (ξ : X) : ω.connectingCylinderSpace J Ks Kt B xm xp :=
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap, mem_connectingCylinderSpace.2 ξ.property⟩
-  have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := rfl
+  have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
   have hG : Continuous G := by
     refine Continuous.subtype_mk (continuous_const.add ?_) _
     exact ContinuousMap.continuous_of_continuous_uncurry _

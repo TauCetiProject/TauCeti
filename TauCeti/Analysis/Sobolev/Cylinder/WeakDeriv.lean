@@ -283,18 +283,6 @@ theorem exists_hasWeakFDerivOn_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x
   · filter_upwards [hgsx', hgtx'] with z hs ht
     simp [hs, ht]
 
-/-- **The loops of an element of `W^{1,p}` decay uniformly at the ends.** For `2 < p < ∞`, the loops
-`t ↦ x(s, t)` of the continuous representative of `x ∈ W^{1,p}(ℝ × S¹, V)` tend to zero uniformly
-as `s → ∞` and as `s → -∞`. -/
-theorem tendstoUniformly_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p) {l : Filter ℝ}
-    (hl : l ≤ cocompact ℝ) :
-    TendstoUniformly (fun s t ↦ continuousValue p x (s, t)) (0 : ℝ → V) l := by
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  have h := Metric.tendsto_nhds.1 (tendsto_continuousValue_comap_fst_cocompact hp hpt x) ε hε
-  filter_upwards [hl (eventually_comap.1 h)] with s hs t
-  rw [dist_comm]
-  exact hs (s, t) rfl
-
 /-- **An element with a `C¹` representative is its jet.** For `2 < p < ∞`, if the continuous
 representative of `x ∈ W^{1,p}(ℝ × S¹, V)` is of class `C¹`, then `x` agrees almost everywhere on
 the strip with the jet of the representative. -/

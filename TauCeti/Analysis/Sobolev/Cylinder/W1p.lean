@@ -53,7 +53,8 @@ distance (`ContinuousLinearMap.norm_apply_sub_apply_le`, in
 continuous representative is a section of the cylinder, of period one in `t`
 (`TauCeti.CylinderSobolev.continuousValue_add_one`), it commutes with translation
 (`TauCeti.CylinderSobolev.continuousValue_translate`), and it tends to zero along both ends,
-uniformly in `t` (`TauCeti.CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact`). In
+uniformly in `t` (`TauCeti.CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact`; for the
+loops at each height, `TauCeti.CylinderSobolev.tendstoUniformly_continuousValue`). In
 particular a nonzero constant section, although bounded with vanishing derivative, is the
 continuous representative of no element of `W^{1,p}`. Since `continuousValue p` is continuous,
 convergence in `W^{1,p}` implies uniform convergence of the continuous representatives: the values
@@ -312,6 +313,18 @@ theorem tendsto_continuousValue_comap_fst_cocompact (hp : 2 < p) (hpt : p ≠ �
   -- The value of a test section is the first component of its jet, which decays.
   simpa [Function.comp_def, jet_apply] using
     (continuous_fst.tendsto 0).comp (tendsto_jet_comap_fst_cocompact ξ.property)
+
+/-- **The loops of an element of `W^{1,p}` decay uniformly at the ends.** For `2 < p < ∞`, the loops
+`t ↦ x(s, t)` of the continuous representative of `x ∈ W^{1,p}(ℝ × S¹, V)` tend to zero uniformly
+as `s → ∞` and as `s → -∞`. -/
+theorem tendstoUniformly_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p) {l : Filter ℝ}
+    (hl : l ≤ cocompact ℝ) :
+    TendstoUniformly (fun s t ↦ continuousValue p x (s, t)) (0 : ℝ → V) l := by
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  have h := Metric.tendsto_nhds.1 (tendsto_continuousValue_comap_fst_cocompact hp hpt x) ε hε
+  filter_upwards [hl (eventually_comap.1 h)] with s hs t
+  rw [dist_comm]
+  exact hs (s, t) rfl
 
 /-- **The Sobolev embedding commutes with translation**: the continuous representative of the
 translate of an element of `W1p V p` is the translate of its continuous representative. -/

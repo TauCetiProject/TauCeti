@@ -106,14 +106,14 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly
         obtain ⟨S, hS, h⟩ := ω.exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
           hu2 hu0 (hHm.of_le (by norm_num)) hum hAm hδ
         obtain ⟨T, hT⟩ := mem_atBot_sets.1 (inter_mem (Iio_mem_atBot (-R)) hS)
-        rw [← neg_neg T, ← zero_add (-T)] at hT
-        exact ⟨-T, .of_forall fun _ a ↦ ⟨fun s hs ↦ (hT s hs.2).1, h _ _ fun s hs ↦ (hT s hs.2).2⟩⟩)
+        exact ⟨-T, .of_forall fun _ a ↦ ⟨fun s hs ↦ (hT s (by simpa using hs.2)).1,
+          h _ _ fun s hs ↦ (hT s (by simpa using hs.2)).2⟩⟩)
       (fun δ hδ ↦ by
         obtain ⟨S, hS, h⟩ := ω.exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le
           hu2 hu0 (hHp.of_le (by norm_num)) hup hAp hδ
         obtain ⟨T, hT⟩ := mem_atTop_sets.1 (inter_mem (Ioi_mem_atTop R) hS)
-        rw [← zero_add T] at hT
-        exact ⟨T, .of_forall fun _ b ↦ ⟨fun s hs ↦ (hT s hs.1).1, h _ _ fun s hs ↦ (hT s hs.1).2⟩⟩)
+        exact ⟨T, .of_forall fun _ b ↦ ⟨fun s hs ↦ (hT s (by simpa using hs.1)).1,
+          h _ _ fun s hs ↦ (hT s (by simpa using hs.1)).2⟩⟩)
   refine ⟨κ, hκ, C, ρ, fun s t ht ↦ ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
   · refine (eventually_pure.1 hm s (by simpa using hs) t ht).trans_eq ?_
     rw [abs_of_nonpos (by linarith [hρ]), add_zero, mul_neg, neg_neg]

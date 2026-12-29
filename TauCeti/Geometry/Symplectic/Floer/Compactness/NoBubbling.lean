@@ -177,9 +177,8 @@ theorem exists_forall_norm_fderiv_le_of_lintegral_ball_floerEnergyDensity_comp_a
     ((hu.comp (contDiff_id.add contDiff_const)).contDiffOn)
     (fun w _ ↦ huK _)
     (fun w hw ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right s₀ w (hfl _ (by
-      have := (Prod.dist_eq.trans_lt hw).trans_le' (le_max_left _ _)
-      rw [Real.dist_eq, abs_lt] at this
-      constructor <;> simp only [Prod.fst_add] <;> linarith [this.1, this.2]))) hE
+      rw [← ball_prod_same, mem_prod, Real.ball_eq_Ioo] at hw
+      constructor <;> simp only [Prod.fst_add] <;> linarith [hw.1.1, hw.1.2]))) hE
     ((0 : ℝ), t) (by
       simp only [mem_closedBall, Prod.dist_eq, Real.dist_eq, sub_self, abs_zero, max_le_iff,
         abs_le]

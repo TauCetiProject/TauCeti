@@ -355,7 +355,7 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
   let G (ξ : X) : ω.connectingTrajectorySpace H J K x₀ x₁ :=
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap,
       mem_connectingTrajectorySpace.2 ξ.property.2.1⟩
-  have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := rfl
+  have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
   have hG : Continuous G := by
     refine Continuous.subtype_mk (continuous_const.add ?_) _
     exact ContinuousMap.continuous_of_continuous_uncurry _

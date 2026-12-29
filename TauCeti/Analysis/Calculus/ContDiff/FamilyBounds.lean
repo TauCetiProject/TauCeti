@@ -11,6 +11,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Uniform `C²` bounds for families of maps of compact support
@@ -25,24 +26,11 @@ that are periodic in one variable and constant near the ends in the other.
 
 public section
 
-open Function Set
+open Filter Function Set
 open scoped NNReal
 
 variable {𝕜 P E F : Type*} [RCLike 𝕜] [NormedAddCommGroup P] [NormedSpace 𝕜 P]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- A continuous family of maps `g_p` that vanishes off a compact set, and all of whose maps occur
-for `p` in a compact set, is bounded. -/
-private theorem exists_forall_norm_le_of_isCompact {P E F : Type*} [TopologicalSpace P]
-    [TopologicalSpace E] [NormedAddCommGroup F] {g : P → E → F} (hg : Continuous (uncurry g))
-    {Q : Set P} (hQ : IsCompact Q) (hgQ : ∀ p, ∃ p' ∈ Q, g p' = g p) {S : Set E}
-    (hS : IsCompact S) (h0 : ∀ p, ∀ y ∉ S, g p y = 0) : ∃ C : ℝ≥0, ∀ p y, ‖g p y‖ ≤ C := by
-  obtain ⟨C, hC⟩ := (hQ.prod hS).exists_bound_of_continuousOn hg.continuousOn
-  refine ⟨C.toNNReal, fun p y ↦ ?_⟩
-  by_cases hy : y ∈ S
-  · obtain ⟨p', hp', h⟩ := hgQ p
-    exact h ▸ (hC (p', y) ⟨hp', hy⟩).trans (Real.le_coe_toNNReal C)
-  · simp [h0 p y hy]
 
 /-- **Uniform `C²` bounds for families of compact support.** Let `f_p` be a family of maps `E → F`
 that is `C²` jointly in `(p, y)` and zero off a compact set `S` independent of `p`, and suppose that
@@ -57,24 +45,31 @@ theorem ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv {f : P → E →
   have hf' : ContDiff 𝕜 1 (uncurry fun p ↦ fderiv 𝕜 (f p)) :=
     ContDiff.fderiv (f := fun q : P × E ↦ f q.1) (m := 2) (n := 1)
       (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)
-  have hfQ' (p : P) : ∃ p' ∈ Q, fderiv 𝕜 (f p') = fderiv 𝕜 (f p) :=
-    (hfQ p).imp fun p' h ↦ ⟨h.1, by rw [h.2]⟩
   -- The derivatives vanish off `S` too, as `S` is closed.
   have h0' (p : P) (y : E) (hy : y ∉ S) : fderiv 𝕜 (f p) y = 0 :=
     fderiv_of_notMem_tsupport 𝕜 fun h ↦
       hy (closure_minimal (support_subset_iff'.2 (h0 p)) hS.isClosed h)
-  obtain ⟨C₀, hC₀⟩ := exists_forall_norm_le_of_isCompact hf.continuous hQ hfQ hS h0
-  obtain ⟨C₁, hC₁⟩ := exists_forall_norm_le_of_isCompact hf'.continuous hQ hfQ' hS h0'
+  have h0'' (p : P) (y : E) (hy : y ∉ S) : fderiv 𝕜 (fderiv 𝕜 (f p)) y = 0 :=
+    fderiv_of_notMem_tsupport 𝕜 fun h ↦
+      hy (closure_minimal (support_subset_iff'.2 (h0' p)) hS.isClosed h)
+  have hSc : ∀ᶠ z : P × E in comap Prod.snd (cocompact E), z.2 ∉ S :=
+    preimage_mem_comap hS.compl_mem_cocompact
+  obtain ⟨C₀, hC₀⟩ := hQ.exists_forall_norm_le_of_eventually_eq_zero hf.continuous.continuousOn
+    (hSc.mono fun z ↦ h0 z.1 z.2)
+  obtain ⟨C₁, hC₁⟩ := hQ.exists_forall_norm_le_of_eventually_eq_zero hf'.continuous.continuousOn
+    (hSc.mono fun z ↦ h0' z.1 z.2)
   have hf'' : Continuous (uncurry fun p ↦ fderiv 𝕜 (fderiv 𝕜 (f p))) :=
     TauCeti.continuous_fderiv_slice_right (f := fun p ↦ fderiv 𝕜 (f p)) hf'
-  obtain ⟨C₂, hC₂⟩ := exists_forall_norm_le_of_isCompact (F := E →L[𝕜] E →L[𝕜] F) hf'' hQ
-    (fun p ↦ (hfQ' p).imp fun p' h ↦ ⟨h.1, by rw [h.2]⟩) hS
-    fun p y hy ↦ fderiv_of_notMem_tsupport 𝕜 fun h ↦
-      hy (closure_minimal (support_subset_iff'.2 (h0' p)) hS.isClosed h)
-  have hL (p : P) : LipschitzWith C₂ (fderiv 𝕜 (f p)) :=
+  obtain ⟨C₂, hC₂⟩ := hQ.exists_forall_norm_le_of_eventually_eq_zero
+    (H := E →L[𝕜] E →L[𝕜] F) hf''.continuousOn (hSc.mono fun z ↦ h0'' z.1 z.2)
+  have hle {a : ℝ} (ha : a ≤ max C₀ (max C₁ C₂)) : a ≤ (max C₀ (max C₁ C₂)).toNNReal :=
+    ha.trans (Real.le_coe_toNNReal _)
+  refine ⟨(max C₀ (max C₁ C₂)).toNNReal, fun p ↦ ?_⟩
+  -- Every map of the family occurs for a parameter in `Q`.
+  obtain ⟨p', hp', h⟩ := hfQ p
+  rw [← h]
+  exact ⟨fun y ↦ hle ((hC₀ p' hp' y).trans (by simp)),
+    fun y ↦ hle ((hC₁ p' hp' y).trans (by simp)),
     lipschitzWith_of_nnNorm_fderiv_le (𝕜 := 𝕜)
-      ((hf'.comp (contDiff_prodMk_right p)).differentiable one_ne_zero)
-      fun y ↦ NNReal.coe_le_coe.1 (hC₂ p y)
-  exact ⟨C₀ ⊔ (C₁ ⊔ C₂), fun p ↦ ⟨fun y ↦ (hC₀ p y).trans (NNReal.coe_le_coe.2 le_sup_left),
-    fun y ↦ (hC₁ p y).trans (NNReal.coe_le_coe.2 (le_sup_left.trans le_sup_right)),
-    (hL p).weaken (le_sup_right.trans le_sup_right)⟩⟩
+      ((hf'.comp (contDiff_prodMk_right p')).differentiable one_ne_zero)
+      fun y ↦ NNReal.coe_le_coe.1 (hle ((hC₂ p' hp' y).trans (by simp)))⟩

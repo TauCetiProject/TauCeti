@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Sobolev.Strip.Jet
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Sobolev
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Trajectory
 
 /-!
 # Connecting trajectories from Sobolev perturbations
@@ -29,10 +29,10 @@ of period one in `t` and of a function in `L^q` for some `2 ≤ q < ∞`
 `∂_s w` and has the right ends and `ξ ∈ W^{1,q}(ℝ × S¹, V)`
 (`TauCeti.SymplecticForm.isConnectingTrajectory_add_continuousValue`).
 
-As `∂_s u` is locally bounded in `L^q`, the derivative of `u` is bounded
-(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_memLp_fderiv_sub`). The actions of the
-loops of `u` then converge to the actions of the orbits at the ends, and their difference is the
-energy.
+The finiteness of the energy is the case of data independent of `s` of the corresponding statement
+for continuation cylinders (`TauCeti.SymplecticForm.mem_connectingCylinderSet_of_memLp_fderiv_sub`):
+the derivative of `u` is bounded, so the actions of the loops of `u` converge to the actions of the
+orbits at the ends, and their difference is the energy.
 
 ## References
 
@@ -74,20 +74,13 @@ theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ �
     (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop)
     {g : ℝ × ℝ → V} (hg : Continuous g) (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
     (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
-    ω.IsConnectingTrajectory H J K x₀ x₁ u where
-  contDiff := hu
-  periodic := huper
-  mem := huK
-  isComplexLinearMap := hufl
-  lintegral_floerEnergyDensity_ne_top := by
-    obtain ⟨B, hB⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt hH hJ hJper hK hJt
-      hu huper huK (S := univ) (fun z _ ↦ hufl z) hg hgper hgM hug
-    exact (ω.lintegral_floerEnergyDensity_eq_of_tendstoUniformly (J := fun z ↦ J z.2 (u z))
-      (hH.of_le one_le_two) (hu.of_le (by simp)) (fun s ↦ by simpa using huper s 0)
-      (fun z ↦ hB z (subset_univ _)) (fun z ↦ hJt _ _ (huK z)) hufl hx₀ hx₁ hu₀
-      hu₁).trans_ne ENNReal.ofReal_ne_top
-  tendstoUniformly_atBot := hu₀
-  tendstoUniformly_atTop := hu₁
+    ω.IsConnectingTrajectory H J K x₀ x₁ u :=
+  mem_connectingCylinderSet_comp_snd_iff.1 <|
+    mem_connectingCylinderSet_of_memLp_fderiv_sub
+      (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) hH (R := 0) u)
+      (hH.comp (contDiff_fst.snd.prodMk contDiff_snd))
+      (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) hK (fun z ↦ hJt z.2)
+      hx₀ hx₁ hq hqt hu huper huK hufl hu₀ hu₁ hg hgper hgM hug
 
 /-- **Weak solutions near a map with the right ends are connecting trajectories.** Let `w` be a
 smooth map of period one in `t` with bounded `∂_s w`, whose loops converge uniformly to orbits `x₀`

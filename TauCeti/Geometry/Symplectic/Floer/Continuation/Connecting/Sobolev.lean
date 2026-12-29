@@ -63,9 +63,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 section
 
 variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
-  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-  (hJ : ContDiff ℝ (⊤ : ℕ∞)
-    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hH : ContDiff ℝ 2 (uncurry H))
+  (hJ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
   (hJper : ∀ s t, J (s, t + 1) = J (s, t))
   (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
 include hcyl hH hJ hJper hB hJt
@@ -83,12 +82,12 @@ private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 �
   obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
   obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos hJ hH
   obtain ⟨Cm, hCm⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt
-    (hHm.of_le (by simp)) (hJm.of_le (by simp)) (hcyl.periodic_almostComplex_neg hJper) hB
+    hHm hJm (hcyl.periodic_almostComplex_neg hJper) hB
     (hcyl.tames_almostComplex_neg hJt) hu huper huB (S := Iic (-R))
     (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg u hz).2 (hufl z))
     hg hgper hgM hug
   obtain ⟨Cp, hCp⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt
-    (hHp.of_le (by simp)) (hJp.of_le (by simp)) (hcyl.periodic_almostComplex_pos hJper) hB
+    hHp hJp (hcyl.periodic_almostComplex_pos hJper) hB
     (hcyl.tames_almostComplex_pos hJt) hu huper huB (S := Ici R)
     (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le u hz).2 (hufl z))
     hg hgper hgM hug
@@ -106,7 +105,7 @@ private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 �
     obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ one_pos t
     exact heq ▸ (hC (s, t') ⟨⟨hs, hs'⟩, Ico_subset_Icc_self ht'⟩).trans (le_max_left _ _)
 
-variable (hHper : ∀ s t, H (s, t + 1) = H (s, t)) {xm xp : ℝ → V}
+variable {xm xp : ℝ → V}
   (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
   (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
 include hxm hxp
@@ -132,23 +131,23 @@ theorem mem_connectingCylinderSet_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q �
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by simp)
   have hu0 (s : ℝ) : u (s, 1) = u (s, 0) := by simpa using huper s 0
   -- The actions of the loops converge at an end, where the homotopy is constant.
-  have hA {He : ℝ → V → ℝ} (hHe : ContDiff ℝ (⊤ : ℕ∞) (uncurry He)) {x : ℝ → V}
+  have hA {He : ℝ → V → ℝ} (hHe : ContDiff ℝ 2 (uncurry He)) {x : ℝ → V}
       (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t) {l : Filter ℝ} [l.NeBot]
       [l.IsCountablyGenerated] (hl : ∀ᶠ s in l, ∀ t, H (s, t) = He t)
       (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x l) :
       Tendsto (fun s ↦ ω.hamiltonianAction (fun t ↦ H (s, t)) (fun t ↦ u (s, t))) l
         (𝓝 (ω.hamiltonianAction He x)) := by
     refine (ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hHe.continuous hu1 hu0 hC
-      (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) (hHe.of_le (by simp)) hx)
+      (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) (hHe.of_le (by norm_num)) hx)
       (tendsto_nhds_unique ((hlim.tendsto_at 1).congr hu0) (hlim.tendsto_at 0)) hlim).congr'
         (hl.mono fun s hs ↦ ?_)
     simp only [hs]
   have hE := ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
-    (J := fun z ↦ J z (u z)) (fun z _ ↦ hJt z _ (huB z)) (hH.of_le (by simp)) isOpen_univ
+    (J := fun z ↦ J z (u z)) (fun z _ ↦ hJt z _ (huB z)) (hH.of_le one_le_two) isOpen_univ
     (hu.of_le (by simp)).contDiffOn (subset_univ _) hu0
     (fun z _ ↦ by simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hufl z))
     (integrableOn_univ_prod_fderiv (a := -R) (b := R)
-      (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff) hu1.contMDiff
+      (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le one_le_two).contMDiff) hu1.contMDiff
       (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
       (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs))
     (hA (hcyl.contDiff_endData_neg hJ hH).2 hxm
@@ -158,7 +157,20 @@ theorem mem_connectingCylinderSet_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q �
   exact mem_connectingCylinderSet.2 ⟨⟨_, mem_floerCylinderSet.2 ⟨hu, huper, huB, hufl, hE.le⟩⟩,
     hum, hup⟩
 
-include hHper
+end
+
+section
+
+variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+  (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+  (hHper : ∀ s t, H (s, t + 1) = H (s, t)) {xm xp : ℝ → V}
+  (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+  (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+include hcyl hH hJ hJper hB hJt hHper hxm hxp
 
 /-- **Continuation cylinders near a cylinder are weak solutions.** Let `H` be a smooth homotopy and
 `J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the
@@ -201,8 +213,9 @@ theorem add_continuousValue_mem_connectingCylinderSet_iff_ae_floer [Fact (1 ≤ 
         le_top hH hHper hJ hJper hws hwper hξ
     have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
       CylinderSobolev.tendstoUniformly_continuousValue hq hqt ξ hl
-    exact mem_connectingCylinderSet_of_memLp_fderiv_sub hcyl hH hJ hJper hB hJt hxm hxp hq.le hqt
-      hsm (fun s t ↦ by simp only [hwper s t, continuousValue_add_one hq hqt]) hmem hfl
+    exact mem_connectingCylinderSet_of_memLp_fderiv_sub hcyl (hH.of_le (by simp))
+      (hJ.of_le (by simp)) hJper hB hJt hxm hxp hq.le hqt hsm
+      (fun s t ↦ by simp only [hwper s t, continuousValue_add_one hq hqt]) hmem hfl
       (by simpa only [add_zero, Pi.add_def] using hwm.add (hdecay atBot_le_cocompact))
       (by simpa only [add_zero, Pi.add_def] using hwp.add (hdecay atTop_le_cocompact))
       ((hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const)

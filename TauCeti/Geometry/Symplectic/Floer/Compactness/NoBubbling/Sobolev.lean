@@ -119,9 +119,8 @@ theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q
   refine (le_of_eq htr).trans ?_
   calc _ ≤ ∫⁻ y in ball ((s₀, 1 / 2) : ℝ × ℝ) 1, c * ‖fderiv ℝ u y (1, 0)‖ₑ ^ 2 :=
         setLIntegral_mono' measurableSet_ball fun y hy ↦ hdens y <| hufl y <| hs₀ <| by
-          have hy' := (Prod.dist_eq.trans_lt hy).trans_le' (le_max_left _ _)
-          rw [Real.dist_eq, abs_lt] at hy'
-          constructor <;> linarith [hy'.1, hy'.2]
+          rw [← ball_prod_same, mem_prod, Real.ball_eq_Ioo] at hy
+          exact hy.1
     _ ≤ c * E := by
         rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
         gcongr
