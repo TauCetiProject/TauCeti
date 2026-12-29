@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Jordan.Basic
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.IsFormallyReal
-public import Mathlib.RingTheory.NonUnitalSubsemiring.Defs
+public import TauCeti.Algebra.Group.Subsemigroup.Defs
 public import TauCeti.Algebra.Regular.SMul
 import TauCeti.Algebra.Ring.IsFormallyReal
 
@@ -26,27 +26,30 @@ The commutation and annihilation laws at an idempotent,
 euclidean-jordan (https://github.com/ehrlich-b/euclidean-jordan),
 `EuclideanJordan/PeirceMul.lean` at a83407e4.
 
-The multiplication of a non-unital subsemiring of a commutative Jordan semiring is again
-commutative Jordan (`NonUnitalSubsemiringClass.instIsCommJordan`). The subsemiring need not
-contain the unit of the ambient semiring, if there is one.
+The Jordan identity on a commutative magma restricts to any multiplicatively closed subset
+(`MulMemClass.instIsCommJordan`). In particular, a subsemiring inherits the identity even
+when it does not contain the ambient unit.
+
+Pointwise multiplication makes any dependent product of commutative Jordan magmas a
+commutative Jordan magma (`Pi.instIsCommJordan`). The same holds for the binary product
+of two such magmas (`Prod.instIsCommJordan`).
 
 In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is idempotent
 (`isIdempotentElem_of_mul_mul_self_eq_mul_self`): by the Jordan identity `(x² - x)²` vanishes.
 
 ## References
 
-* Faraut and Korányi, *Analysis on Symmetric Cones*, Proposition IV.1.1.
+* Faraut and Korányi, *Analysis on Symmetric Cones*, Chapters I–II and Proposition IV.1.1.
 * McCrimmon, *A Taste of Jordan Algebras*, §II.8.
 -/
 
 public section
 
-/-- The multiplication of a non-unital subsemiring of a commutative Jordan semiring is again
-commutative Jordan (satisfies `IsCommJordan`). -/
-instance NonUnitalSubsemiringClass.instIsCommJordan {S J : Type*}
-    [NonUnitalNonAssocCommSemiring J] [IsCommJordan J] [SetLike S J]
-    [NonUnitalSubsemiringClass S J] (s : S) : IsCommJordan s where
-  lmul_comm_rmul_rmul a b := Subtype.ext (IsCommJordan.lmul_comm_rmul_rmul (a : J) b)
+/-- The commutative Jordan identity restricts to every multiplicatively closed subset. -/
+instance MulMemClass.instIsCommJordan {S A : Type*} [CommMagma A]
+    [IsCommJordan A] [SetLike S A] [MulMemClass S A] (s : S) : IsCommJordan s where
+  lmul_comm_rmul_rmul x y := Subtype.ext (by
+    simp only [MulMemClass.coe_mul, IsCommJordan.lmul_comm_rmul_rmul])
 
 namespace TauCeti.Jordan
 
@@ -103,3 +106,15 @@ theorem isIdempotentElem_of_mul_mul_self_eq_mul_self {J : Type*} [NonUnitalNonAs
   rw [sub_mul, mul_sub, mul_sub, h₂, mul_comm (x * x) x, h, sub_self]
 
 end TauCeti.Jordan
+
+/-- A dependent product of commutative Jordan magmas is Jordan. -/
+instance Pi.instIsCommJordan {ι : Type*} {A : ι → Type*}
+    [∀ i, CommMagma (A i)] [∀ i, IsCommJordan (A i)] : IsCommJordan (∀ i, A i) where
+  lmul_comm_rmul_rmul x y := funext fun i ↦ IsCommJordan.lmul_comm_rmul_rmul (x i) (y i)
+
+/-- A binary product of commutative Jordan magmas is Jordan. -/
+instance Prod.instIsCommJordan {A B : Type*} [CommMagma A] [CommMagma B]
+    [IsCommJordan A] [IsCommJordan B] : IsCommJordan (A × B) where
+  lmul_comm_rmul_rmul x y :=
+    Prod.ext (IsCommJordan.lmul_comm_rmul_rmul x.1 y.1)
+      (IsCommJordan.lmul_comm_rmul_rmul x.2 y.2)
