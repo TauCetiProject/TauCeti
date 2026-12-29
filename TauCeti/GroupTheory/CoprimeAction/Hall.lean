@@ -104,14 +104,14 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
   cases subsingleton_or_nontrivial G with
   | inl _ => exact ⟨1, one_mem _, fun x _ => by rw [Subsingleton.elim x 1]; exact one_mem _⟩
   | inr _ =>
-    -- A minimal normal subgroup is a `p`-group, so the `p`-core `N` is not trivial.
-    obtain ⟨M, hM, -⟩ := Subgroup.exists_isMinimalNormal_le (M := (⊤ : Subgroup G)) top_ne_bot
-    have := hM.normal
-    have hMp : IsPiGroup {Monoid.exponent M} M := (isPiGroup_singleton_iff hM.prime_exponent).2
-      (IsPGroup.of_exponent_dvd_pow (n := 1) (by rw [pow_one]))
-    let N : Subgroup G := piCore {Monoid.exponent M} G
-    have hN : IsPiGroup {Monoid.exponent M} N := isPiGroup_piCore _ G
-    have hNbot : N ≠ ⊥ := ne_bot_of_le_ne_bot hM.ne_bot (le_piCore hMp)
+    -- There is a nontrivial normal `p`-subgroup `Q`, so the `p`-core `N` is not trivial.
+    obtain ⟨p, hp, Q, hQp, hQ, -, hQn⟩ :=
+      Subgroup.exists_isPGroup_le_le_normalizer (H := (⊤ : Subgroup G)) top_ne_bot
+    have : Q.Normal := Subgroup.normalizer_eq_top_iff.1 (top_le_iff.1 hQn)
+    let N : Subgroup G := piCore {p} G
+    have hN : IsPiGroup {p} N := isPiGroup_piCore _ G
+    have hNbot : N ≠ ⊥ :=
+      ne_bot_of_le_ne_bot hQ (le_piCore ((isPiGroup_singleton_iff hp).2 hQp))
     have hNA (a : A) : a • N = N := by
       ext x
       simpa [Subgroup.mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.1
@@ -133,13 +133,13 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
       map_conj_eq_conj_smul] at hmap
     rw [← hmap, Subgroup.map_le_map_iff, QuotientGroup.ker_mk'] at hle
     have hHc : IsHallFor π (MulAut.conj c • H) := hH.smul (MulAut.conj c)
-    by_cases hp : Monoid.exponent M ∈ π
+    by_cases hpπ : p ∈ π
     · -- `N` is a `π`-group, so it lies in the conjugate of `H`.
-      have hNπ := hN.mono (Set.singleton_subset_iff.2 hp)
+      have hNπ := hN.mono (Set.singleton_subset_iff.2 hpπ)
       exact ⟨c, hc, hle.trans (hHc.eq_of_le (hHc.isPiGroup.to_sup_of_normal_right hNπ)
         le_sup_left).ge⟩
     · obtain ⟨d, hd, hdU⟩ := hHc.isPiGroup.exists_mem_fixedPoints_subgroup_le_conj_smul_of_le_sup
-        hcop hU (hN.mono (Set.singleton_subset_iff.2 hp))
+        hcop hU (hN.mono (Set.singleton_subset_iff.2 hpπ))
         (Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup hHA hc) hUA hNA hle
       exact ⟨d * c, mul_mem hd hc, by rwa [map_mul, mul_smul]⟩
 
