@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
-import TauCeti.Data.Finset.Range
 import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.LocalLimit.UniformBound
-import TauCeti.Probability.Moments.FukNagaev
 import TauCeti.Probability.Renewal.StableLimit
 
 /-!
@@ -45,9 +41,6 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
   bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
-* `ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_mem_Icc_le_rpow`: for independent gaps
-  `X i` of law `F`, the bound `C (1 + h) (n G(x)) ^ (1 / (2 γ)) / a n` for the probability that
-  `S n` lies in `[x, x + h]` and no gap exceeds `γ x`.
 
 ## Proof
 
@@ -72,21 +65,17 @@ which converge in distribution after division by `a n` to a positive stable law
 Finally `G(y) ≤ K G(x)` by regular variation, and the norming constants at `n - 1`, `m` and
 `n - m` are at least a fixed multiple of `a n`, since `a` is regularly varying with index `1 / α`.
 
-If all gaps are at most `γ x`, one of the two halves of the sum is at least `x / 2`, and the
-Fuk–Nagaev inequality in place of Markov's bounds the probability of this by a constant multiple of
-`(n G(x)) ^ (1 / (2 γ))`. The other half has to fall into a window of length `h`.
-
 ## References
 
 * F. Caravenna and R. Doney, *Local large deviations and the strong renewal theorem*, Electron. J.
-  Probab. 24 (2019), paper no. 72, Theorem 1.1, (1.6), and §3, Steps 1–3.
+  Probab. 24 (2019), paper no. 72, Theorem 1.1, (1.6), and §3, Steps 1–3, at `γ = 1`.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Filter Set Topology ProbabilityTheory TauCeti TauCeti.Probability
+open Filter Set Topology ProbabilityTheory TauCeti TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
@@ -314,165 +303,3 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
         ring
 
 end MeasureTheory.Measure
-
-namespace TauCeti.Probability
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ≥0} {α : ℝ} {a : ℕ → ℝ}
-
-/-! ### Sums without a large gap -/
-
-/-- The uniform window bound for the sum over a block `t`, in terms of the norming constant at any
-`n` with `|t| ≤ n ≤ 2 |t| + 1`. -/
-private theorem exists_measureReal_sum_mem_Icc_le (hindep : iIndepFun X P)
-    (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α ∈ Ioo 0 1)
-    (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) (ha : ∀ n, 0 < a n)
-    (han : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (X 0)) (a n)) atTop (𝓝 1)) :
-    ∃ C ≥ 0, ∀ (n : ℕ) (t : Finset ℕ), t.card ≤ n → n ≤ 2 * t.card + 1 → ∀ x h : ℝ, 0 ≤ h →
-      P.real {ω | ∑ i ∈ t, (X i ω : ℝ) ∈ Icc x (x + h)} ≤ C * (1 + h) / a n := by
-  have := hindep.isProbabilityMeasure
-  have := (Measure.isProbabilityMeasure_map_iff (hid 0).aemeasurable_fst).2 ‹IsProbabilityMeasure P›
-  obtain ⟨C, hC⟩ := (P.map (X 0)).exists_mul_measureReal_convolutionPower_Icc_le hα hF han
-  have hC0 : 0 ≤ C := by
-    simpa using (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC 0 0 0)
-  obtain ⟨c, hc, hca⟩ := Measure.exists_pos_mul_le_of_le_two_mul_add_one
-    (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn _) (neg_lt_zero.2 hα.1)
-      one_ne_zero han) ha
-  refine ⟨C / c, by positivity, fun n t htn hnt x h hh ↦ ?_⟩
-  lift h to ℝ≥0 using hh
-  -- As the sum is nonnegative, the window may be moved to `[0, ∞)`.
-  have hsub : {ω | ∑ i ∈ t, (X i ω : ℝ) ∈ Icc x (x + h)} ⊆
-      {ω | ∑ i ∈ t, X i ω ∈ Icc x.toNNReal (x.toNNReal + h)} := fun ω ⟨h1, h2⟩ ↦ by
-    refine ⟨Real.toNNReal_le_iff_le_coe.2 (by simpa using h1), ?_⟩
-    rw [← NNReal.coe_le_coe]
-    push_cast
-    exact h2.trans (by gcongr; exact Real.le_coe_toNNReal x)
-  have hlaw := (hindep.hasLaw_finset_sum_convolutionPower
-    (fun i ↦ ⟨(hid i).aemeasurable_fst, (hid i).map_eq⟩) t).measureReal_eq
-      (p := (· ∈ Icc x.toNNReal (x.toNNReal + h))) measurableSet_Icc
-  have hcn : 0 < c * a n := mul_pos hc (ha n)
-  calc _ ≤ ((P.map (X 0)).convolutionPower t.card).real (Icc x.toNNReal (x.toNNReal + h)) :=
-        (measureReal_mono hsub).trans_eq
-          (by simpa only [Finset.sum_apply, ofPred_mem_eq] using hlaw)
-    _ ≤ C * (1 + h) / a t.card := (le_div_iff₀' (ha _)).2 (hC _ _ h)
-    _ ≤ C * (1 + h) / (c * a n) := by gcongr; exact hca n _ htn hnt
-    _ = _ := by field_simp
-
-/-- The Fuk–Nagaev bound at half the level, for a block of at most `n` variables. -/
-private theorem exists_measureReal_half_le_sum_le (hindep : iIndepFun X P)
-    (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α < 1)
-    (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) {γ : ℝ} (hγ : 0 < γ) :
-    ∃ K ≥ 0, ∀ (s : Finset ℕ) (n : ℕ), s.card ≤ n → ∀ x : ℝ, 0 < x →
-      P.real {ω | x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} ≤
-        K * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹ := by
-  have := hindep.isProbabilityMeasure
-  obtain ⟨K, hK0, hK⟩ := hindep.exists_measureReal_sum_ge_le_tailFn hid hα hF (2 * γ)
-  obtain ⟨K', hK'0, hK'⟩ := exists_tailFn_mul_le_mul_tailFn (P.map (X 0)) hF one_half_pos
-  refine ⟨Real.exp (2 * γ)⁻¹ * (K * K') ^ (2 * γ)⁻¹, by positivity, fun s n hn x hx ↦ ?_⟩
-  have h := hK s (x / 2) (by positivity)
-  rw [show 2 * γ * (x / 2) = γ * x by ring] at h
-  refine h.trans ?_
-  have hF0 := tailFn_nonneg (P.map (X 0))
-  rw [mul_assoc (Real.exp _), ← Real.mul_rpow (by positivity) (mul_nonneg n.cast_nonneg (hF0 x))]
-  gcongr Real.exp _ * ?_ ^ _
-  · have := hF0 (x / 2)
-    positivity
-  calc K * s.card * tailFn (P.map (X 0)) (x / 2)
-      ≤ K * n * (K' * tailFn (P.map (X 0)) x) := by
-        have := hF0 (x / 2)
-        gcongr
-        exact (congrArg _ (by ring)).trans_le (hK' x)
-    _ = _ := by ring
-
-/-- The contribution of the event that a block `s` of the indices carries half of the sum. -/
-private theorem exists_measureReal_sum_mem_Icc_and_half_le_sum_le (hindep : iIndepFun X P)
-    (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α ∈ Ioo 0 1)
-    (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) (ha : ∀ n, 0 < a n)
-    (han : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (X 0)) (a n)) atTop (𝓝 1)) {γ : ℝ}
-    (hγ : 0 < γ) :
-    ∃ C, ∀ (n : ℕ) (s t : Finset ℕ), Disjoint s t → s ∪ t = Finset.range n →
-      n ≤ 2 * t.card + 1 → ∀ x h : ℝ, 0 < x → 0 ≤ h →
-      P.real {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) ∈ Icc x (x + h) ∧
-        x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} ≤
-        C * (1 + h) * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹ / a n := by
-  have := hindep.isProbabilityMeasure
-  obtain ⟨C, hC0, hC⟩ := exists_measureReal_sum_mem_Icc_le hindep hid hα hF ha han
-  obtain ⟨K, _, hK⟩ := exists_measureReal_half_le_sum_le hindep hid hα.2 hF hγ
-  refine ⟨C * K, fun n s t hst hn hnt x h hx hh ↦ ?_⟩
-  have hcard : s.card + t.card = n := by
-    rw [← Finset.card_union_of_disjoint hst, hn, Finset.card_range]
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hid i).aemeasurable_fst
-  -- The event `E` of the block `s`, and the event `S` that the two blocks sum to `[x, x + h]`.
-  let E : Set (s → ℝ≥0) := {w | x / 2 ≤ ∑ i, (w i : ℝ) ∧ ∀ i, (w i : ℝ) ≤ γ * x}
-  let S : Set ((s → ℝ≥0) × (t → ℝ≥0)) :=
-    {p | ∑ i, (p.1 i : ℝ) + ∑ i, (p.2 i : ℝ) ∈ Icc x (x + h)}
-  have hE : MeasurableSet E := by
-    simp only [E, ofPred_and, ofPred_forall]
-    exact (measurableSet_le (by fun_prop) (by fun_prop)).inter
-      (.iInter fun i ↦ measurableSet_le (by fun_prop) (by fun_prop))
-  have hS : MeasurableSet S := measurableSet_preimage (by fun_prop) measurableSet_Icc
-  have key := (hindep.indepFun_finset₀ s t hst hX).measureReal_preimage_inter_preimage_le
-    (aemeasurable_pi_iff.2 fun i ↦ hX i) (aemeasurable_pi_iff.2 fun i ↦ hX i) hE hS
-    (b := C * (1 + h) / a n) fun w _ ↦
-      le_of_eq_of_le ?_ (hC n t (by omega) hnt (x - ∑ i, (w i : ℝ)) h hh)
-  · have hEs : (fun ω (i : s) ↦ X i ω) ⁻¹' E =
-        {ω | x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} := by
-      ext ω
-      simp only [E, mem_preimage, mem_ofPred_eq, Finset.sum_coe_sort s fun i ↦ (X i ω : ℝ),
-        Subtype.forall]
-    have := ha n
-    calc _ = _ := by
-          congr 1 with ω
-          simp only [hEs, S, ← hn, Finset.sum_union hst, mem_ofPred_eq, mem_inter_iff, mem_preimage,
-            Finset.sum_coe_sort s fun i ↦ (X i ω : ℝ), Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ),
-            and_comm]
-      _ ≤ _ := key
-      _ ≤ C * (1 + h) / a n * (K * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹) := by
-          rw [hEs]
-          gcongr
-          exact hK s n (by omega) x hx
-      _ = _ := by ring
-  · congr 1 with ω
-    simp only [S, mem_preimage, mem_ofPred_eq, mem_Icc, Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ)]
-    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
-/-- **The local bound for sums without a large gap.** Let `X 0, X 1, …` be independent identically
-distributed nonnegative random variables whose tail `G(x) = P(X 0 > x)` is regularly varying with
-index `-α`, `0 < α < 1`, let `a` be a quantile norming, `a n > 0` with `n G(a n) → 1`, and let `γ`
-be real. There is `C` such that, for all `n`, all `x > 0` and all `h ≥ 0`, the probability that
-`X 0 + ⋯ + X (n - 1)` lies in `[x, x + h]` while `X i ≤ γ x` for every `i < n` is at most
-`C (1 + h) (n G(x)) ^ (1 / (2 γ)) / a n`.
-
-The bound has content for `γ > 0`; for `γ ≤ 0` the event is null. -/
-theorem _root_.ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_mem_Icc_le_rpow
-    (hindep : iIndepFun X P) (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α ∈ Ioo 0 1)
-    (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) (ha : ∀ n, 0 < a n)
-    (han : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (X 0)) (a n)) atTop (𝓝 1)) (γ : ℝ) :
-    ∃ C, ∀ (n : ℕ) (x h : ℝ), 0 < x → 0 ≤ h →
-      P.real {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) ∈ Icc x (x + h) ∧
-        ∀ i < n, (X i ω : ℝ) ≤ γ * x} ≤
-        C * (1 + h) * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹ / a n := by
-  have := hindep.isProbabilityMeasure
-  rcases le_or_gt γ 0 with hγ | hγ
-  · refine ⟨0, fun n x h hx _ ↦ ?_⟩
-    rw [zero_mul, zero_mul, zero_div]
-    refine (measureReal_mono fun ω hω ↦ ?_).trans_eq
-      (iIndepFun.measureReal_sum_ge_eq_zero_of_nonpos (X := X) (Finset.range n) hx
-        (mul_nonpos_of_nonpos_of_nonneg hγ hx.le))
-    exact ⟨hω.1.1, fun i hi ↦ hω.2 i (Finset.mem_range.1 hi)⟩
-  obtain ⟨C, hC⟩ := exists_measureReal_sum_mem_Icc_and_half_le_sum_le hindep hid hα hF ha han hγ
-  refine ⟨2 * C, fun n x h hx hh ↦ ?_⟩
-  -- One of the two halves of the indices carries at least half of the sum.
-  obtain ⟨s, t, hst, hun, -, hs, ht⟩ := Finset.exists_disjoint_union_eq_range n
-  have h1 := hC n s t hst hun ht x h hx hh
-  have h2 := hC n t s hst.symm (Finset.union_comm s t ▸ hun) hs x h hx hh
-  refine ((measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)).trans
-    ((add_le_add h1 h2).trans_eq (by ring))
-  obtain ⟨hS, hmax⟩ := hω
-  have hx' := hS.1
-  rw [← hun, Finset.sum_union hst] at hx'
-  have hlt (i : ℕ) (hi : i ∈ s ∪ t) : i < n := Finset.mem_range.1 (hun ▸ hi)
-  by_cases hsx : x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ)
-  · exact .inl ⟨hS, hsx, fun i hi ↦ hmax i (hlt i (Finset.mem_union_left t hi))⟩
-  · exact .inr ⟨hS, by linarith, fun i hi ↦ hmax i (hlt i (Finset.mem_union_right s hi))⟩
-
-end TauCeti.Probability

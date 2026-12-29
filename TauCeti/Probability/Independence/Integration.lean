@@ -29,10 +29,7 @@ A finite product of independent integrable variables is integrable
 (`ProbabilityTheory.iIndepFun.integrable_fun_prod`), and a finite product of independent variables
 in `Lᵖ` is in `Lᵖ` (`ProbabilityTheory.iIndepFun.memLp_finsetProd`). Products of functions of
 members of an independent family that read disjoint sets of members are independent
-(`ProbabilityTheory.iIndepFun.indepFun_fun_prod_comp_of_disjoint`; for the products, or sums, of
-the members themselves over two disjoint finite sets of indices,
-`ProbabilityTheory.iIndepFun.indepFun_finsetProd_finsetProd` and
-`ProbabilityTheory.iIndepFun.indepFun_finsetSum_finsetSum`), so such a product has
+(`ProbabilityTheory.iIndepFun.indepFun_fun_prod_comp_of_disjoint`), so such a product has
 expectation zero as soon as one member is read exactly once, through a factor of mean zero
 (`ProbabilityTheory.iIndepFun.integral_fun_prod_comp_eq_zero`). This is the vanishing of
 singleton edges in the moment method for random matrices.
@@ -72,9 +69,7 @@ to this event multiplies the integral of a nonnegative function of the first var
 The probability of an event of two independent variables is the mean, over the first variable, of
 the probability of its section (`ProbabilityTheory.IndepFun.measureReal_preimage_eq_integral`).
 Independent sections also transfer probability bounds to an independent random parameter
-(`ProbabilityTheory.IndepFun.measureReal_preimage_le`). If the sections of `s` at the points of `t`
-have probability at most `b`, then `P (X ∈ t, (X, Y) ∈ s) ≤ b * P (X ∈ t)`
-(`ProbabilityTheory.IndepFun.measureReal_preimage_inter_preimage_le`).
+(`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
 For an independent family `Y`, the expectation of a finite product of functions of members of
 `Y`, several factors possibly reading the same member, is the product over the members of the
@@ -177,9 +172,6 @@ theorem integrable_fun_prod {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
 /-- Let `Y` be an independent family. Two finite products of measurable functions of members of
 `Y`, the first reading the members `e₁ s` and the second the members `e₂ t`, are independent when
 no member is read by both. A member may be read several times within one product. -/
-@[to_additive /-- Let `Y` be an independent family. Two finite sums of measurable functions of
-members of `Y`, the first reading the members `e₁ s` and the second the members `e₂ t`, are
-independent when no member is read by both. A member may be read several times within one sum. -/]
 theorem indepFun_fun_prod_comp_of_disjoint {Ω κ ι₁ ι₂ β M : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [MeasurableSpace β] [CommMonoid M] [MeasurableSpace M] [MeasurableMul₂ M]
     [Fintype ι₁] [Fintype ι₂] {Y : κ → Ω → β} (hY : iIndepFun Y μ)
@@ -201,21 +193,6 @@ theorem indepFun_fun_prod_comp_of_disjoint {Ω κ ι₁ ι₂ β M : Type*} [Mea
   have hφ₂ : Measurable φ₂ :=
     Finset.measurable_prod _ fun t _ ↦ (hg₂ t).comp (measurable_pi_apply _)
   exact (hY.indepFun_finset₀ S₁ S₂ hS hYm).comp hφ₁ hφ₂
-
-/-- The products of an independent family over two disjoint finite sets of indices are
-independent. -/
-@[to_additive /-- The sums of an independent family over two disjoint finite sets of indices are
-independent. -/]
-theorem indepFun_finsetProd_finsetProd {Ω κ M : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [CommMonoid M] [MeasurableSpace M] [MeasurableMul₂ M] {Y : κ → Ω → M} (hY : iIndepFun Y μ)
-    (hYm : ∀ a, AEMeasurable (Y a) μ) {s t : Finset κ} (hst : Disjoint s t) :
-    IndepFun (fun ω ↦ ∏ a ∈ s, Y a ω) (fun ω ↦ ∏ a ∈ t, Y a ω) μ := by
-  have hprod (u : Finset κ) (ω : Ω) : ∏ a : u, Y a ω = ∏ a ∈ u, Y a ω :=
-    Finset.prod_coe_sort u (Y · ω)
-  simpa only [hprod] using
-    hY.indepFun_fun_prod_comp_of_disjoint hYm (e₁ := ((↑) : s → κ)) (e₂ := ((↑) : t → κ))
-      (fun a b ↦ Finset.disjoint_iff_ne.1 hst a a.property b b.property) (g₁ := fun _ y ↦ y)
-      (g₂ := fun _ y ↦ y) (fun _ ↦ measurable_id) fun _ ↦ measurable_id
 
 /-- **Singleton reads vanish.** Let `Y` be an independent family. If, in a finite product of
 measurable functions of members of `Y`, the member read by the factor `t` is read by no other
@@ -561,45 +538,6 @@ theorem mul_measureReal_preimage_le {Ω α β : Type*}
     exact lintegral_mono hsub
   simpa [measureReal_def, ENNReal.toReal_mul, hb] using
     ENNReal.toReal_mono (measure_ne_top _ _) hbound
-
-/-- Let `X` and `Y` be independent. If every section of `s` at a point of `t` has probability at
-most `b` under the law of `Y`, then the probability that `X ∈ t` and `(X, Y) ∈ s` is at most `b`
-times the probability that `X ∈ t`. -/
-theorem measureReal_preimage_inter_preimage_le {Ω α β : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [MeasurableSpace β] {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α}
-    {Y : Ω → β} (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P) {t : Set α}
-    (ht : MeasurableSet t) {s : Set (α × β)} (hs : MeasurableSet s) {b : ℝ}
-    (h : ∀ x ∈ t, P.real (Y ⁻¹' (Prod.mk x ⁻¹' s)) ≤ b) :
-    P.real (X ⁻¹' t ∩ (fun ω ↦ (X ω, Y ω)) ⁻¹' s) ≤ b * P.real (X ⁻¹' t) := by
-  rcases t.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · simp
-  have hb : 0 ≤ b := measureReal_nonneg.trans (h x₀ hx₀)
-  have hst : MeasurableSet (Prod.fst ⁻¹' t ∩ s) := (measurable_fst ht).inter hs
-  have key := hXY.setLIntegral_comp_le_mul_lintegral hX hY hst (f := t.indicator 1)
-    (measurable_one.indicator ht) (b := ENNReal.ofReal b) (.of_forall fun x ↦ ?_)
-  · have hXt : NullMeasurableSet (X ⁻¹' t) P := hX.nullMeasurable ht
-    have hind (ω : Ω) : t.indicator (1 : α → ℝ≥0∞) (X ω) = (X ⁻¹' t).indicator 1 ω :=
-      (Set.indicator_comp_right X (g := (1 : α → ℝ≥0∞))).symm
-    have hXt' := hXt.mono_ac (Measure.absolutelyContinuous_of_le
-      (Measure.restrict_le_self (μ := P) (s := (fun ω ↦ (X ω, Y ω)) ⁻¹' (Prod.fst ⁻¹' t ∩ s))))
-    simp only [hind] at key
-    rw [lintegral_indicator_one₀ hXt, lintegral_indicator_one₀ hXt',
-      Measure.restrict_apply₀ hXt'] at key
-    have hset : X ⁻¹' t ∩ (fun ω ↦ (X ω, Y ω)) ⁻¹' (Prod.fst ⁻¹' t ∩ s) =
-        X ⁻¹' t ∩ (fun ω ↦ (X ω, Y ω)) ⁻¹' s := by
-      ext ω
-      simp only [Set.mem_inter_iff, Set.mem_preimage, and_self_left]
-    rw [hset] at key
-    simpa [measureReal_def, ENNReal.toReal_mul, hb] using ENNReal.toReal_mono (by finiteness) key
-  · rw [Measure.map_apply_of_aemeasurable hY (measurable_prodMk_left hst)]
-    by_cases hx : x ∈ t
-    · refine (ENNReal.le_ofReal_iff_toReal_le (by finiteness) hb).2
-        ((measureReal_mono fun ω hω ↦ ?_).trans (h x hx))
-      exact hω.2
-    · have : Y ⁻¹' (Prod.mk x ⁻¹' (Prod.fst ⁻¹' t ∩ s)) = ∅ :=
-        Set.eq_empty_of_forall_notMem fun ω hω ↦ hx hω.1
-      rw [this, measure_empty]
-      exact bot_le
 
 /-- For independent random variables, a uniform bound on the probabilities of the sections
 of a measurable set in the product space bounds the measure of that set by the bound times
