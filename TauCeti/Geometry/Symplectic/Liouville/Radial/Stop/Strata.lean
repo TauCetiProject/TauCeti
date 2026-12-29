@@ -60,12 +60,32 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
     rw [prodDirection_def]
     exact (mem_relativeSkeleton.mp hm).resolve_left hn
 
-/-- The mixed directions with stopped inputs are exactly the points of the product stop
-where neither component vanishes. -/
-theorem image_prodDirection_eq_setOf (s : Set E) (t : Set F) :
-    prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ) =
-      {p | p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} := by
+/-- The mixed stratum of a radial product stop, where neither component vanishes. -/
+def mixedStratum (s : Set E) (t : Set F) : Set (E × F) :=
+  {p | p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}
+
+/-- Membership in the mixed stratum excludes both axes from the product stop. -/
+@[simp, grind =] theorem mem_mixedStratum {p : E × F} {s : Set E} {t : Set F} :
+    p ∈ mixedStratum s t ↔ p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0 := Iff.rfl
+
+/-- Exchanging the factors exchanges the stops of the mixed stratum. -/
+@[simp] theorem preimage_swap_mixedStratum (s : Set E) (t : Set F) :
+    Prod.swap ⁻¹' mixedStratum t s = mixedStratum s t := by
   ext p
+  rw [mem_preimage, mem_mixedStratum, mem_mixedStratum, ← preimage_swap_productStop s t,
+    mem_preimage, Prod.fst_swap, Prod.snd_swap, and_comm (a := p.2 ≠ 0)]
+
+/-- The mixed stratum is monotone in each factor. -/
+@[gcongr] theorem mixedStratum_mono {s s' : Set E} {t t' : Set F} (hs : s ⊆ s') (ht : t ⊆ t') :
+    mixedStratum s t ⊆ mixedStratum s' t' :=
+  fun _ hp ↦ mem_mixedStratum.mpr ((mem_mixedStratum.mp hp).imp_left (productStop_mono hs ht @·))
+
+/-- The mixed directions with stopped inputs are exactly the points of the mixed stratum. -/
+theorem image_prodDirection_eq_mixedStratum (s : Set E) (t : Set F) :
+    prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ) =
+      mixedStratum s t := by
+  ext p
+  rw [mem_mixedStratum]
   constructor
   · rintro ⟨⟨x, y, r⟩, h, rfl⟩
     refine ⟨productStop_eq_union s t ▸ .inr ⟨_, h, rfl⟩, ?_, ?_⟩
@@ -77,21 +97,20 @@ theorem image_prodDirection_eq_setOf (s : Set E) (t : Set F) :
     rw [productStop_eq_union] at h
     exact h.resolve_left (by rintro (h | h); exacts [hy h.2, hx h.1])
 
-/-- The mixed stratum of a radial product stop, where neither component vanishes, is
-homeomorphic to the product of the two sets of stopped unit directions and the real line. -/
+/-- The mixed stratum of a radial product stop is homeomorphic to the product of the two sets
+of stopped unit directions and the real line. -/
 noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
-    ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ ≃ₜ
-      {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} where
+    ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ ≃ₜ ↥(mixedStratum s t) where
   toFun q := ⟨prodDirection (q.1, q.2.1, q.2.2),
-    (image_prodDirection_eq_setOf s t).subset
+    (image_prodDirection_eq_mixedStratum s t).subset
       ⟨_, ⟨q.1.property, q.2.1.property, trivial⟩, rfl⟩⟩
   invFun p :=
-    (⟨normalize p.val.1, by simp [norm_normalize p.property.2.1],
-        (mem_relativeSkeleton.mp (mem_productStop.mp p.property.1).2.1).resolve_left
-          p.property.2.1⟩,
-      ⟨normalize p.val.2, by simp [norm_normalize p.property.2.2],
-        (mem_relativeSkeleton.mp (mem_productStop.mp p.property.1).2.2).resolve_left
-          p.property.2.2⟩,
+    have hp := mem_mixedStratum.mp p.property
+    have hs := mem_productStop.mp hp.1
+    (⟨normalize p.val.1, by simp [norm_normalize hp.2.1],
+        (mem_relativeSkeleton.mp hs.2.1).resolve_left hp.2.1⟩,
+      ⟨normalize p.val.2, by simp [norm_normalize hp.2.2],
+        (mem_relativeSkeleton.mp hs.2.2).resolve_left hp.2.2⟩,
       log (‖p.val.2‖ / ‖p.val.1‖))
   left_inv q := by
     have hx : ‖(q.1 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp q.1.property.1
@@ -102,21 +121,21 @@ noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
     · simp [norm_ne_zero_iff.mp (hx.trans_ne one_ne_zero),
         norm_ne_zero_iff.mp (hy.trans_ne one_ne_zero), hx, hy]
   right_inv p := Subtype.ext <| (prodDirection_normalize _ _).trans
-    (normalize_eq_self_of_norm_eq_one (mem_productStop.mp p.property.1).1)
+    (normalize_eq_self_of_norm_eq_one (mem_productStop.mp (mem_mixedStratum.mp p.property).1).1)
   continuous_toFun := by
     refine .subtype_mk (continuous_iff_continuousAt.mpr fun q ↦ ?_) _
     simp only [prodDirection_def]
     exact Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) q) fun e ↦
       ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)
   continuous_invFun := by
+    have hp (p : ↥(mixedStratum s t)) := (mem_mixedStratum.mp p.property).2
     refine .prodMk (.subtype_mk ?_ _) (.prodMk (.subtype_mk ?_ _) ?_)
     · exact continuous_iff_continuousAt.mpr fun p ↦
-        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) p.property.2.1
+        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) (hp p).1
     · exact continuous_iff_continuousAt.mpr fun p ↦
-        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) p.property.2.2
-    · exact .log (.div (by fun_prop) (by fun_prop) fun p ↦ norm_ne_zero_iff.mpr p.property.2.1)
-        fun p ↦ div_ne_zero (norm_ne_zero_iff.mpr p.property.2.2)
-          (norm_ne_zero_iff.mpr p.property.2.1)
+        Filter.Tendsto.normalize (Continuous.tendsto (by fun_prop) p) (hp p).2
+    · exact .log (.div (by fun_prop) (by fun_prop) fun p ↦ norm_ne_zero_iff.mpr (hp p).1)
+        fun p ↦ div_ne_zero (norm_ne_zero_iff.mpr (hp p).2) (norm_ne_zero_iff.mpr (hp p).1)
 
 variable {s : Set E} {t : Set F}
 
@@ -126,18 +145,15 @@ variable {s : Set E} {t : Set F}
     (mixedStratumHomeomorph s t q : E × F) = prodDirection (↑q.1, ↑q.2.1, q.2.2) := (rfl)
 
 /-- The first coordinate of a mixed direction is the direction of its first component. -/
-@[simp] theorem coe_mixedStratumHomeomorph_symm_apply_fst
-    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+@[simp] theorem coe_mixedStratumHomeomorph_symm_apply_fst (p : ↥(mixedStratum s t)) :
     (((mixedStratumHomeomorph s t).symm p).1 : E) = normalize p.val.1 := (rfl)
 
 /-- The second coordinate of a mixed direction is the direction of its second component. -/
-@[simp] theorem coe_mixedStratumHomeomorph_symm_apply_snd_fst
-    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+@[simp] theorem coe_mixedStratumHomeomorph_symm_apply_snd_fst (p : ↥(mixedStratum s t)) :
     (((mixedStratumHomeomorph s t).symm p).2.1 : F) = normalize p.val.2 := (rfl)
 
 /-- The real coordinate of a mixed direction is the log ratio of the radii. -/
-@[simp] theorem mixedStratumHomeomorph_symm_apply_snd_snd
-    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+@[simp] theorem mixedStratumHomeomorph_symm_apply_snd_snd (p : ↥(mixedStratum s t)) :
     ((mixedStratumHomeomorph s t).symm p).2.2 = log (‖p.val.2‖ / ‖p.val.1‖) := (rfl)
 
 end TauCeti.Radial

@@ -29,11 +29,10 @@ namespace Radial
 
 /-- The mixed stratum and the product stop have equal closures precisely when the two sets of
 unit directions are either both nonempty or both empty. -/
-theorem closure_image_prodDirection_eq_iff (s : Set E) (t : Set F) :
-    closure (prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ)) =
-      closure (productStop s t) ↔
+theorem closure_mixedStratum_eq_iff (s : Set E) (t : Set F) :
+    closure (mixedStratum s t) = closure (productStop s t) ↔
       ((Metric.sphere 0 1 ∩ s).Nonempty ↔ (Metric.sphere 0 1 ∩ t).Nonempty) := by
-  rw [productStop_eq_union]
+  rw [← image_prodDirection_eq_mixedStratum, productStop_eq_union]
   constructor
   · intro h
     have hn := iff_of_eq (congrArg Set.Nonempty h)
