@@ -281,6 +281,13 @@ theorem isIdempotentElem_lastColorTensorProjection (i j : I) :
   simp only [lastColorTensorProjection_tmul, mul_assoc a, ← mul_assoc (p i),
     (isIdempotentElem_mkAlgHom_lastColor i).eq, (isIdempotentElem_mkAlgHom_lastColor j).eq]
 
+/-- Applying the last-colour projection twice gives the same tensor as applying it once. -/
+@[simp↓]
+theorem lastColorTensorProjection_apply_apply (i j : I) (x : initialBlockTensor P Λ n) :
+    lastColorTensorProjection P Λ n i j (lastColorTensorProjection P Λ n i j x) =
+      lastColorTensorProjection P Λ n i j x :=
+  LinearMap.congr_fun (isIdempotentElem_lastColorTensorProjection i j).eq x
+
 /-- The last-crossing map factors through the two last-colour cuts on the source tensor.
 This expresses that the crossing exchanges the two strand colours. -/
 @[simp]
