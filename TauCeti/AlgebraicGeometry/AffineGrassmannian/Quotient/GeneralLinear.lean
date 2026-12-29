@@ -84,10 +84,8 @@ private theorem isLocallySurjective_loopToLattice :
     (congrArg ULift.up (hg.trans (latticeMap_eq_baseChange n (f i) Λ).symm))⟩
 
 private noncomputable def latticeSheaf : Sheaf (CommAlgCat.fpqcTopology R) (Type (u + 1)) :=
-  ⟨latticePresheaf R n, by
-    rw [isSheaf_iff_isSheaf_of_type, Presieve.isSheaf_comp_uliftFunctor_iff]
-    exact (isSheaf_iff_isSheaf_of_type _ _).mp
-      (isIndProjectiveIndScheme_latticeFunctor R n).isSheaf⟩
+  (sheafCompose (CommAlgCat.fpqcTopology R) uliftFunctor.{u + 1, u}).obj
+    ⟨_, (isIndProjectiveIndScheme_latticeFunctor R n).isSheaf⟩
 
 private noncomputable def loopToLatticeInvariant :
     {f : ((unopUnop (CommAlgCat.{u} R) ⋙ loopGroup R (coordinateHopfAlgebra R n)) ⋙
@@ -136,16 +134,6 @@ theorem loopGrassmannianIsoLatticeFunctor_hom_app_projection
     (latticeSheaf R n) (loopToLatticeInvariant R n)
   exact (congrArg (fun η ↦ η.app (op (op A)) (ULift.up g)) h).trans
     (loopToLattice_app R n (op (op A)) g)
-
-/-- The inverse comparison sends a translate of the standard lattice to the class of the
-translating loop. -/
-@[simp]
-theorem loopGrassmannianIsoLatticeFunctor_inv_app_smul_standard
-    (A : CommAlgCat.{u} R) (g : (loopGroup R (coordinateHopfAlgebra R n)).obj A) :
-    dsimp% (loopGrassmannianIsoLatticeFunctor R n).inv.app (op (op A))
-      (ULift.up (pointsMulEquiv n g • ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n))) =
-      (loopGrassmannianProjection R (coordinateHopfAlgebra R n)).app (op (op A)) (ULift.up g) := by
-  rw [← loopGrassmannianIsoLatticeFunctor_hom_app_projection, Iso.hom_inv_id_app_apply]
 
 /-- The comparison sends the base point of the loop Grassmannian to the standard lattice. -/
 @[simp]
