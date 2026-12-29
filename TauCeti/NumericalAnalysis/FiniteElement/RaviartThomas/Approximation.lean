@@ -33,10 +33,10 @@ The scaled moment estimate then applies to the volume and trace errors of that p
 
 public section
 
-open Affine MeasureTheory MvPolynomial TauCeti
+open Affine Affine.Simplex MeasureTheory MvPolynomial
 open scoped ENNReal RealInnerProductSpace
 
-namespace Affine.Simplex
+namespace TauCeti
 
 variable {d : ℕ} [NeZero d]
 
@@ -110,8 +110,17 @@ private theorem exists_integral_norm_sub_sq_le (σ : ℝ) (k : ℕ) :
     memLp_piLp_iff.mpr fun l ↦ S.memLp_euclideanHausdorffMeasure_polynomialEvalₗ (w l) 2
   have hm' := hm K
   simp only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at hm'
-  have ht := hd K hK (v - p) (sub_mem hv hp) (f - V(p)) (fun i ↦ g i - V(p)) B
-    (hf.sub (hm' p)) hb (fun i ↦ (hg i).sub (hm _ p)) hc
+  have hdiff (i) := (hg i).sub (hm _ p)
+  have hn (i) := (hdiff i).inner_const (𝕜 := ℝ) (K.facetNormal i)
+  have ht := hd K hK (v - p) (sub_mem hv hp) (f - V(p))
+    (fun i x ↦ ⟪(g i - V(p)) x, K.facetNormal i⟫) B (hf.sub (hm' p)) hb hn (by
+      intro i
+      refine le_trans (mul_le_mul_of_nonneg_left (integral_mono
+        ((hn i).norm.integrable_sq) ((hdiff i).norm.integrable_sq) ?_) K.cellDiam_nonneg) (hc i)
+      intro x
+      refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+      simpa only [norm_facetNormal, mul_one] using
+        norm_inner_le_norm (𝕜 := ℝ) ((g i - V(p)) x) (K.facetNormal i))
     (fun i q hq ↦ facet_moment_sub i (hg i) p q (hF i q hq))
     (fun w hw ↦ cell_moment_sub hf p w (hV w hw))
   have he : V(v - p) = V(v) - V(p) := by
@@ -119,11 +128,8 @@ private theorem exists_integral_norm_sub_sq_le (σ : ℝ) (k : ℕ) :
     simp
   rw [he] at ht
   have hB := (integral_nonneg fun _ ↦ sq_nonneg _).trans hb
-  have htri := lpNorm_sub_le (hf.sub (hm' p)) (g := V(v) - V(p)) one_le_two
-  rw [sub_sub_sub_cancel_right,
-    lpNorm_two_eq_sqrt_integral_norm_sq (hf.sub (hm' v)).aestronglyMeasurable,
-    lpNorm_two_eq_sqrt_integral_norm_sq (hf.sub (hm' p)).aestronglyMeasurable,
-    lpNorm_two_eq_sqrt_integral_norm_sq ((hm' v).sub (hm' p)).aestronglyMeasurable] at htri
+  have htri := (hf.sub (hm' p)).sqrt_integral_norm_add_sq_le ((hm' v).sub (hm' p)).neg
+  simp only [← sub_eq_add_neg, sub_sub_sub_cancel_right, Pi.neg_apply, norm_neg] at htri
   refine (Real.sqrt_le_sqrt_iff (by positivity)).mp (htri.trans ?_)
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity), add_mul, one_mul,
     ← Real.sqrt_mul hD]
@@ -192,4 +198,4 @@ theorem exists_raviartThomas_approximation_le (σ : ℝ) (k m : ℕ) (hm : m ≤
     exact Finset.sum_le_sum fun l _ ↦ hc l i
   · simp only [B, mul_pow, ← Finset.mul_sum, mul_assoc]
 
-end Affine.Simplex
+end TauCeti

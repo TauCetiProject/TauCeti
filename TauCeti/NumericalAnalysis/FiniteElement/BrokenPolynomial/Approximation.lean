@@ -106,23 +106,6 @@ private theorem facetTrace_normal_error_le {K : Cell} {D A : ℝ} (hD : 0 ≤ D)
   exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left
     (add_le_add (h₀.trans hg) ((mul_le_mul_of_nonneg_left h₁ hh).trans hhess)) hD) 2
 
-private theorem exists_sq_facetTrace_le (σ : ℝ) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1),
-      K.cellDiam ≤ σ * K.cellInball → ∀ (a : Fin (n + 2)) (v : W1p volume K.cellOpen 2),
-        K.cellDiam * ‖tr₂(K) a v‖ ^ 2 ≤
-          (D * (‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖)) ^ 2 := by
-  obtain ⟨D, hD, htrace⟩ := exists_norm_facetTrace_le (n := n) (p := 2)
-    ENNReal.ofNat_ne_top σ
-  refine ⟨D, hD, fun K hK a v ↦ ?_⟩
-  have hh := K.cellDiam_pos
-  have h := htrace K hK a v
-  simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
-    Real.rpow_neg hh.le, ← Real.sqrt_eq_rpow] at h
-  rw [← div_eq_mul_inv, div_mul_eq_mul_div] at h
-  conv_lhs => rw [← Real.sq_sqrt hh.le, ← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) ((mul_comm _ _).trans_le
-    ((le_div_iff₀ (Real.sqrt_pos.2 hh)).1 h)) 2
-
 private theorem exists_approximation_facetTrace_le (σ : ℝ) (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Cell, K.cellDiam ≤ σ * K.cellInball →
       ∀ u : Wkp volume K.cellOpen 2 (m + 2),
@@ -166,20 +149,6 @@ private theorem exists_approximation_facetTrace_le (σ : ℝ) (m : ℕ) :
       push_cast
       dsimp [A]
       ring
-
-private theorem integral_facetTrace_sub_sq {K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1)}
-    (a : Fin (n + 2))
-    {u v : W1p volume K.cellOpen 2} {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : Continuous f)
-    (hv : W1p.value v =ᵐ[volume.restrict (K.cellOpen : Set _)] f) :
-    (∫ x in (K.faceOpposite a).closedInterior, (tr₂(K) a u x - f x) ^ 2 ∂μHE[n]) =
-      ‖tr₂(K) a (u - v)‖ ^ 2 := by
-  rw [map_sub]
-  symm
-  apply L2.norm_sq_eq_integral_sq_of_ae_eq
-  filter_upwards [Lp.coeFn_sub (tr₂(K) a u) (tr₂(K) a v),
-    K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a
-      hf.continuousOn hv] with x h₁ h₂
-  exact h₁.trans (congrArg (tr₂(K) a u x - ·) h₂)
 
 /-- On shape-regular simplices of dimension at least two, a single polynomial of degree
 at most `m + 1` approximates an `H^{m+2}` function to order `m + 1` in the augmented energy
@@ -225,13 +194,15 @@ theorem exists_polynomial_sipg_approximation (σ : ℝ) (m : ℕ) :
       filter_upwards [hn] with x hx
       rw [hx, q.fderiv_polynomialEvalₗ_apply, normalComp_def]
       simp only [polyGradient_apply, mul_comm]
-    rw [K.normalDerivTrace_apply, integral_facetTrace_sub_sq a hc.continuous hv,
-      integral_facetTrace_sub_sq a (continuous_normalComp _ _) hn']
+    rw [K.normalDerivTrace_apply,
+      K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a hc.continuous.continuousOn hv,
+      K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a
+        (continuous_normalComp _ _).continuousOn hn']
     rw [← Wkp.firstOrder_sub, sub_sub_cancel, ← Wkp.firstOrder_sub, ← map_sub, sub_sub_cancel]
 
-/-- On a shape-regular simplex of positive dimension a single degree-`m` polynomial
-approximates an `H^{m+1}` function to order `m + 1` in L² and to order `m + 1/2` in L² on
-each facet. The same estimates apply to the components of a flux field. -/
+/-- On a shape-regular simplex of positive dimension, a single polynomial of degree
+at most `m` approximates an `H^{m+1}` function to order `m + 1` in L² and to order `m + 1/2`
+in L² on each facet. The same estimates apply to the components of a flux field. -/
 theorem exists_polynomial_approximation_facetTrace (σ : ℝ) (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1),
       K.cellDiam ≤ σ * K.cellInball → ∀ u : Wkp volume K.cellOpen 2 (m + 1),
@@ -262,7 +233,8 @@ theorem exists_polynomial_approximation_facetTrace (σ : ℝ) (m : ℕ) :
     rw [Wkp.value_firstOrder]
     filter_upwards [Wkp.value_sub_ae _ u w, hw] with x hx he
     rw [hx, Pi.sub_apply, he, sub_sub_cancel]
-  rw [integral_facetTrace_sub_sq a (q.contDiff_polynomialEvalₗ (n := 0)).continuous hp,
+  rw [K.integral_facetTrace_sub_sq finrank_euclideanSpace_fin a
+      (q.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn hp,
     Wkp.firstOrder_sub, sub_sub_cancel]
   have hg := hsem 1 (Nat.succ_pos m)
   rw [Wkp.seminorm_one_apply, Nat.add_sub_cancel] at hg

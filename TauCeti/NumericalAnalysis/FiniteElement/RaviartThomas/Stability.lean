@@ -113,8 +113,9 @@ private theorem exists_bound_dual_interpolant (φ : Dual ℝ (raviartThomas ι �
     simpa only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, W, PiLp.toLp_apply] using h
 
 include hK in
-/-- Independent integrable cell and normal data with L¹ norms at most `B` determine
-a Raviart–Thomas field bounded by `C * B` on the closed simplex. -/
+/-- Any Raviart–Thomas field matching integrable cell and normal data with L¹ norms
+at most `B` is bounded by `C * B` on the closed simplex. For existence and uniqueness,
+see `existsUnique_raviartThomas_of_moments`. -/
 theorem exists_norm_le_of_raviartThomas_moments :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (v : raviartThomas ι ℝ k) (u : E → E)
       (g : Fin (d + 1) → E → ℝ) (B : ℝ), IntegrableOn u K.closedInterior μ →

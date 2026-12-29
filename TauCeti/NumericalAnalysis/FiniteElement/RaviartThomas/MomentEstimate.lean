@@ -9,16 +9,14 @@ public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Stability
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Affine
 import TauCeti.Analysis.MvPolynomial.RaviartThomas.Affine
-import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Uniform control of Raviart–Thomas fields by their moment data
 
 For a shape-regular simplex of diameter `h`, the squared L² norm of a Raviart–Thomas
 field is controlled by the squared L² norm of the cell data and `h` times the squared
-L² norms of the facet data. These data can be prescribed independently. In particular
+L² norms of the normal fluxes. These data can be prescribed independently. In particular
 one can estimate the difference from a polynomial approximant using the volume error
 and its Sobolev traces, even when pointwise restriction to a facet is unavailable.
 
@@ -35,67 +33,18 @@ We use contravariant transport of the moments and the fixed-simplex bound of
 
 public section
 
-open Affine MeasureTheory MvPolynomial TauCeti
+open Affine Affine.Simplex MeasureTheory MvPolynomial
 open scoped ENNReal RealInnerProductSpace
 
-namespace Affine.Simplex
+namespace TauCeti
 
-variable {d m : ℕ} [NeZero d]
+variable {d : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ (Fin d)
 local notation "Cell" => Simplex ℝ E d
 local notation "K̂" => refSimplex d
 local notation "P" => MvPolynomial (Fin d) ℝ
 local notation "I" => Fin (d + 1)
-
--- The fixed-cell moment bound uses L¹ on the reference cell and its facets.
--- For both, the power of the diameter is the dimension of the integration simplex.
-private theorem exists_integral_norm_pullback_le (S : Simplex ℝ E m) (σ : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Cell, K.cellDiam ≤ σ * K.cellInball →
-      ∀ (f : E → E) (B : ℝ), 0 ≤ B →
-      MemLp f 2 (μHE[m].restrict (K.cellMap '' S.closedInterior)) →
-      (∫ x in K.cellMap '' S.closedInterior, ‖f x‖ ^ 2 ∂μHE[m]) ≤ K.cellDiam ^ m * B ^ 2 →
-      IntegrableOn (fun x ↦ K.cellJacobian.symm (f (K.cellMap x))) S.closedInterior μHE[m] ∧
-      (∫ x in S.closedInterior, ‖K.cellJacobian.symm (f (K.cellMap x))‖ ∂μHE[m]) ≤
-        ‖K.cellJacobian.symm.toContinuousLinearMap‖ * (C * B) := by
-  let A := 4 * Metric.diam (fullSimplex d) * |σ|
-  refine ⟨√(μHE[m].real S.closedInterior) * √(A ^ m), by positivity, fun K hK f B hB hf hb ↦ ?_⟩
-  let J := K.cellJacobian.symm.toContinuousLinearMap
-  have h := (K.antilipschitzWith_cellMap.domRestrict S.closedInterior)
-    |>.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le (g := f) m
-      K.cellMap.continuous_of_finiteDimensional.aemeasurable 2
-  have ht := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (y := (1 / 2 : ℝ≥0∞).toReal)
-    ENNReal.toReal_nonneg
-    (ENNReal.rpow_ne_top_of_nonneg m.cast_nonneg (ENNReal.coe_ne_top (r := ‖J‖₊))))
-    hf.eLpNorm_ne_top
-  have hm : MemLp (f ∘ K.cellMap) 2 (μHE[m].restrict S.closedInterior) :=
-    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (h.trans_lt ht.lt_top)
-  have hfin := Measure.euclideanHausdorffMeasure_lt_top_iff.2
-    (S.hausdorffMeasure_closedInterior_lt_top le_rfl)
-  let := isFiniteMeasure_restrict.mpr hfin.ne
-  have hi := hm.integrable (by norm_num)
-  have hj := J.integrable_comp hi
-  refine ⟨hj, (integral_mono hj.norm (hi.norm.const_mul ‖J‖) (fun x ↦ J.le_opNorm _)).trans ?_⟩
-  rw [integral_const_mul, mul_assoc _ _ B]
-  refine mul_le_mul_of_nonneg_left ((setIntegral_norm_le_sqrt_mul_sqrt hfin.ne
-    (Set.Subset.refl _) ((memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).mp hm)).trans
-      (mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _))) (norm_nonneg _)
-  have hh := K.cellDiam_pos
-  have hJ : ‖J‖ * K.cellDiam ≤ A := by
-    refine ((le_div_iff₀ hh).1 (K.norm_cellJacobian_symm_le_of_cellDiam_le hK)).trans ?_
-    exact mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)
-  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hm.aestronglyMeasurable,
-    Real.sqrt_sq ENNReal.toReal_nonneg]
-  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable] at hb
-  have hr := ENNReal.toReal_mono ht h
-  simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal, coe_nnNorm,
-    Real.rpow_natCast, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
-    ← Real.sqrt_eq_rpow] at hr
-  refine hr.trans ((sq_le_sq₀ (by positivity) (by positivity)).mp ?_)
-  rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-  exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans (by
-    rw [← mul_assoc, ← mul_pow]
-    gcongr)
 
 variable {k : ℕ} {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d}
   {v : Fin d → MvPolynomial (Fin d) ℝ}
@@ -134,13 +83,18 @@ private theorem exists_pullback_of_moments :
   have hinj : Function.Injective e.toAffineMap := by
     rw [AffineEquiv.coe_toAffineMap]
     exact e.injective
-  have he : K̂.map e.toAffineMap hinj = K := K.refSimplex_map_cellMap
-  -- The linear part of this equivalence is the cell Jacobian by construction.
+  have hmap : e.toAffineMap = K.cellMap := by
+    ext x
+    simp [e]
+  have he : K̂.map e.toAffineMap hinj = K := by
+    simp only [hmap, refSimplex_map_cellMap]
   have hj (z : E) : e.linear.symm z = K.cellJacobian.symm z := by
     apply K.cellJacobian.injective
-    rw [ContinuousLinearEquiv.apply_symm_apply, K.cellJacobian_apply]
-    exact e.linear.apply_symm_apply z
-  have he' (x : E) : e x = K.cellMap x := rfl
+    rw [ContinuousLinearEquiv.apply_symm_apply, K.cellJacobian_apply, ← hmap,
+      AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
+  have he' (x : E) : e x = K.cellMap x := by
+    rw [← AffineEquiv.coe_toAffineMap, hmap]
   obtain ⟨w, hw, hw'⟩ := e.exists_raviartThomas_pullback hv
   simp only [hj, he'] at hw'
   refine ⟨⟨w, hw⟩, hw', ?_, ?_⟩
@@ -212,13 +166,13 @@ private theorem exists_norm_le_of_pullback_bounds (σ : ℝ) (k : ℕ) :
     norm_inner_le_norm (𝕜 := ℝ) (t i y) (K̂.facetNormal i)
 
 /-- Uniform L² stability for independent Raviart–Thomas moment data on shape-regular
-cells. If the cell data and the vector data on each facet have squared L² norms bounded
-by `B` and `B / h` respectively, the squared L² norm of the reconstructed field is at
-most `C * B`. Only the normal components enter the facet moments. -/
+cells. If the cell data and the scalar normal flux on each facet have squared L² norms
+bounded by `B` and `B / h` respectively, any field matching these moments has squared
+L² norm at most `C * B`. -/
 theorem exists_integral_norm_sq_le_of_raviartThomas_moments (σ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Cell, K.cellDiam ≤ σ * K.cellInball →
       ∀ (v : Fin d → P), v ∈ raviartThomas (Fin d) ℝ k →
-      ∀ (f : E → E) (g : I → E → E) (B : ℝ),
+      ∀ (f : E → E) (g : I → E → ℝ) (B : ℝ),
       MemLp f 2 (volume.restrict K.closedInterior) →
       (∫ x in K.closedInterior, ‖f x‖ ^ 2) ≤ B →
       (∀ i, MemLp (g i) 2 (μHE[d - 1].restrict (K.faceOpposite i).closedInterior)) →
@@ -228,7 +182,7 @@ theorem exists_integral_norm_sq_le_of_raviartThomas_moments (σ : ℝ) (k : ℕ)
         (∫ x in (K.faceOpposite i).closedInterior,
           normalComp v (K.facetNormal i) x * polynomialEvalₗ _ q x ∂μHE[d - 1]) =
         ∫ x in (K.faceOpposite i).closedInterior,
-          ⟪g i x, K.facetNormal i⟫ * polynomialEvalₗ _ q x ∂μHE[d - 1]) →
+          g i x * polynomialEvalₗ _ q x ∂μHE[d - 1]) →
       (∀ w : Fin d → P, (∀ l, (w l).totalDegree < k) →
         (∫ x in K.closedInterior, ∑ l, polynomialEvalₗ _ (v l) x * polynomialEvalₗ _ (w l) x) =
         ∫ x in K.closedInterior, ∑ l, f x l * polynomialEvalₗ _ (w l) x) →
@@ -244,10 +198,16 @@ theorem exists_integral_norm_sq_le_of_raviartThomas_moments (σ : ℝ) (k : ℕ)
   let b := √(B / K.cellDiam ^ d)
   have he : K.cellDiam ^ d * b ^ 2 = B := by
     rw [Real.sq_sqrt (by positivity : 0 ≤ B / K.cellDiam ^ d), mul_div_cancel₀ _ (by positivity)]
-  obtain ⟨w, hw, hf, he'⟩ := exists_pullback_of_moments hv hF hV
-  have ht := hd K hK f g b (Real.sqrt_nonneg _) hi (hb.trans_eq he.symm) hj
-    (fun i ↦ (mul_le_mul_iff_right₀ hh).mp ((hc i).trans_eq (by
-      rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel (NeZero.pos d), he]))) w hf he'
+  -- Lift the scalar flux along the unit normal for contravariant transport.
+  let G (i : I) (x : E) := g i x • K.facetNormal i
+  obtain ⟨w, hw, hf, he'⟩ := exists_pullback_of_moments (g := G) hv (by
+    simpa only [G, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_facetNormal,
+      one_pow, mul_one] using hF) hV
+  have ht := hd K hK f G b (Real.sqrt_nonneg _) hi (hb.trans_eq he.symm)
+    (fun i ↦ ((ContinuousLinearMap.id ℝ ℝ).smulRight (K.facetNormal i)).comp_memLp' (hj i))
+    (fun i ↦ (mul_le_mul_iff_right₀ hh).mp (by
+      rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel (NeZero.pos d), he]
+      simpa only [G, norm_smul, norm_facetNormal, mul_one] using hc i)) w hf he'
   have hcond : ‖K.cellJacobian.toContinuousLinearMap‖ *
       ‖K.cellJacobian.symm.toContinuousLinearMap‖ ≤ d * A := by
     refine (mul_le_mul K.norm_cellJacobian_le (K.norm_cellJacobian_symm_le_of_cellDiam_le hK)
@@ -272,4 +232,4 @@ theorem exists_integral_norm_sq_le_of_raviartThomas_moments (σ : ℝ) (k : ℕ)
   rw [mul_pow, mul_pow, ← he]
   ring
 
-end Affine.Simplex
+end TauCeti
