@@ -194,8 +194,9 @@ end TopologicalModules
 
 section Norm
 
-variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G]
+  [NormedSpace 𝕜 G]
   {T : E →L[𝕜] F} {S : F →L[𝕜] E} {r : ℝ}
 
 /-- If `S ∘ T - 1` is compact and `T ∘ A` is within `r` of a compact operator, then `A` is within

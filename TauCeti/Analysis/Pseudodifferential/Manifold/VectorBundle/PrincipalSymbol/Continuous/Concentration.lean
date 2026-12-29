@@ -95,7 +95,7 @@ theorem eventually_forall_norm_chartFrameReading_lt_of_geometric
       hQt).norm)
     (fun z _ k l hkl ↦ by
       obtain ⟨q, hq, h⟩ := hread z
-      change ‖_‖ ≤ ‖_‖
+      dsimp only
       rw [h k, h l]
       gcongr ?_ * _
       exact pow_le_pow_of_le_one hq.1 hq.2.le hkl)

@@ -201,7 +201,7 @@ private theorem exists_isCompactOperator_norm_sub_le_of_geometric
       (IsManifold.chart_mem_maximalAtlas (x i)) (trivializationAt V E (x i))
       (trivializationAt W F (x i)) ((θ i).hasCompactSupport.isCompact.prod (isCompact_sphere 0 1))
       (tsupport_prod_sphere_subset_chartFrameDomain (hθT i)) hr).exists
-  obtain ⟨K, hK, hKT⟩ := hC (T k) _ hr fun i y hy u hu ↦
+  obtain ⟨K, hK, hKT⟩ := hC (T k) _ hr.le fun i y hy u hu ↦
     (hk i (y, u) ⟨hy, by simpa using hu⟩).le
   refine ⟨k, K, hK, hKT.trans ?_⟩
   rw [mul_div_assoc', div_le_iff₀ (by positivity)]
@@ -227,7 +227,10 @@ private theorem eq_zero_of_forall_exists_isCompactOperator_norm_sub_le
       hφ hχφ m s hq (S j)).val x ξ = L := by
     rw [map_sub, (sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator hψ hρψ hφ hχφ
       m s hq (T := ⟨K j, _⟩)).2 (hK j), sub_zero, hL]
-  have hS : Tendsto S atTop (𝓝 0) := squeeze_zero_norm hKT <| by
+  have hSK (j : ℕ) : ‖S j‖ ≤ C * (1 / ((j : ℝ) + 1)) := by
+    rw [← Submodule.norm_coe, Submodule.coe_sub, Submodule.coe_mk]
+    exact hKT j
+  have hS : Tendsto S atTop (𝓝 0) := squeeze_zero_norm hSK <| by
     simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C
   refine (Module.forall_dual_apply_eq_zero_iff ℂ L).1 fun ℓ ↦ ?_
   have h := ((continuous_apply_sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b'
@@ -237,25 +240,25 @@ private theorem eq_zero_of_forall_exists_isCompactOperator_norm_sub_le
 
 /-- Operators of order `0` in the closure with symbols concentrating on the ray of `ξ`. -/
 private theorem exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
-    (hs : s = s - 0) (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (L : E x →ₗ[ℂ] E x) :
     ∃ A : ℕ → sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he ψ t ρ hρ b hψ hρψ
-        0 s hs,
+        0 s (sub_zero s).symm,
       (∀ k (r : ℝ), 0 < r → (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he ψ t ρ hρ b hψ
-        hρψ hψ hρψ 0 s hs (A k)).val x (r • ξ) = L) ∧
+        hρψ hψ hρψ 0 s (sub_zero s).symm (A k)).val x (r • ξ) = L) ∧
       ∀ y ζ, (∃ r : ℝ, 0 < r ∧
           (⟨y, ζ⟩ : Σ x : M, TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) = ⟨x, r • ξ⟩) ∨
         ∃ a ∈ Ico (0 : ℝ) 1, ∀ k,
-          (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he ψ t ρ hρ b hψ hρψ hψ hρψ 0 s hs
-            (A k)).val y ζ = ((a ^ k : ℝ) : ℂ) •
-          (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he ψ t ρ hρ b hψ hρψ hψ hρψ 0 s hs
-            (A 0)).val y ζ := by
+          (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he ψ t ρ hρ b hψ hρψ hψ hρψ 0 s
+            (sub_zero s).symm (A k)).val y ζ = ((a ^ k : ℝ) : ℂ) •
+          (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he ψ t ρ hρ b hψ hρψ hψ hρψ 0 s
+            (sub_zero s).symm (A 0)).val y ζ := by
   obtain ⟨a, ha, haL, hageo⟩ :=
     exists_concentrating_mem_sectionHomogeneousCotangentSymbols (V := V) (W := V) x hξ L
   choose A hA using fun k ↦ sectionClassicalClosurePrincipalSymbol_surjective (he := he) (ψ := ψ)
     (t := t) (hρ := hρ) (b := b) (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hψ hρψ hψ hρψ 0
-    s hs ⟨a k, sectionHomogeneousCotangentSymbols_le_continuousSectionHomogeneousCotangentSymbols
-      (ha k)⟩
+    s (sub_zero s).symm
+    ⟨a k, sectionHomogeneousCotangentSymbols_le_continuousSectionHomogeneousCotangentSymbols (ha k)⟩
   refine ⟨A, ?_⟩
   simp only [hA]
   exact ⟨haL, hageo⟩
@@ -271,7 +274,7 @@ private theorem eq_zero_of_symbol_comp_eq_zero
   have hs : s = s - 0 := (sub_zero s).symm
   have hq' : q = s - (m + 0) := by linarith
   obtain ⟨A, hAL, hAgeo⟩ := exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
-    (he := he) (t := t) (hρ := hρ) (b := b) hψ hρψ hs x hξ L
+    (he := he) (t := t) (hρ := hρ) (b := b) hψ hρψ x hξ L
   have hσ := (mem_continuousSectionHomogeneousCotangentSymbols_iff.1
     (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
       T).property).2.1
@@ -301,7 +304,7 @@ private theorem eq_zero_of_comp_symbol_eq_zero
   have hs : q = q - 0 := (sub_zero q).symm
   have hq' : q = s - (0 + m) := by linarith
   obtain ⟨A, hAL, hAgeo⟩ := exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
-    (he := he') (t := t') (hρ := hχ) (b := b') hφ hχφ hs x hξ L
+    (he := he') (t := t') (hρ := hχ) (b := b') hφ hχφ x hξ L
   have hσ := (mem_continuousSectionHomogeneousCotangentSymbols_iff.1
     (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
       T).property).2.1
