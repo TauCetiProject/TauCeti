@@ -22,8 +22,8 @@ the structure sheaf is the structure sheaf. Pullback along a flat surjective mor
 (`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence. The comparisons are compatible with the identifications of the
-pullbacks of a free sheaf with free sheaves
-(`pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom`,
+pullbacks of a free sheaf with free sheaves (`pullbackIsoIdOfEq_hom_app_free`,
+`pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom`,
 `pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom`), so that pulling back a
 morphism to a free sheaf is functorial
 (`pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom`).
@@ -607,6 +607,17 @@ theorem pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq
   simp only [Functor.comp_map] at h
   have h' := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' E
   simp only [Functor.map_comp, Category.assoc, h, reassoc_of% h']
+
+/-- For a morphism `g = 𝟙 X`, the identification of the pullback of a free sheaf with a free sheaf
+is the comparison of pullback along `g` with the identity functor. -/
+theorem pullbackIsoIdOfEq_hom_app_free {g : X ⟶ X} (hg : g = 𝟙 X) (J : Type u) [Finite J] :
+    (pullbackIsoIdOfEq hg).hom.app (free X J) = (pullbackFreeIso g J).hom := by
+  subst hg
+  refine ObjectProperty.hom_ext _ ?_
+  rw [pullbackIsoIdOfEq_rfl, pullbackId_app_hom_hom, pullbackFreeIso_hom_hom,
+    Scheme.Modules.pullbackObjFreeIso_id]
+  -- The module underlying `free X J` is Mathlib's free module by definition.
+  rfl
 
 /-- The identifications of the pullbacks of a free sheaf with free sheaves are compatible with
 composition of pullbacks. -/

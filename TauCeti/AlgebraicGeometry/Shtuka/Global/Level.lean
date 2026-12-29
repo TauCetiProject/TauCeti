@@ -41,8 +41,9 @@ structure is a torsor under the finite group `GL_n(Γ(N, 𝒪_N))`.
   trivializations and back;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange`: restriction to a smaller level
-  and base change in `S`, which are functorial and commute with each other (`restrict_restrict`,
-  `baseChange_baseChange`, `restrict_baseChange`);
+  and base change in `S`, which are functorial (`restrict_id`, `restrict_restrict`,
+  `baseChange_id`, `baseChange_baseChange`), commute with each other (`restrict_baseChange`) and are
+  natural in the shtuka (`restrict_mapIso_trans`, `baseChange_mapIso_trans`);
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.existsUnique_smul_eq`: the action of
   `GL_n(Γ(N, 𝒪_N))` is simply transitive, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict_smul`: it is compatible with
@@ -332,6 +333,12 @@ theorem ext_of_trivialization {φ ψ : LevelStructure h E} (j : Fin (m + 1))
     (fun _ ↦ inferInstance) j <|
       (trivialization_hom φ j).symm.trans <| congr(($hj).hom).trans (trivialization_hom ψ j)
 
+/-- A level structure is recovered from its trivializations. -/
+@[simp] theorem ofTrivialization_trivialization (φ : LevelStructure h E) :
+    ofTrivialization (trivialization φ) (modification_hom_comp_trivialization φ)
+      (frobeniusIso_hom_comp_trivialization φ) = φ :=
+  ext_of_trivialization 0 (trivialization_ofTrivialization _ _ _ 0)
+
 /-- The trivializations of the level structure of `E` obtained from a level structure `φ` of `F` and
 an isomorphism `e : E ≅ F` are the restrictions of `e` to `S × N` followed by the trivializations of
 `φ`. -/
@@ -428,6 +435,35 @@ trivializations. -/
         pullbackFreeIso _ _)
     (trivialization_baseChange_hom φ ψ hx h' j))).trans (by simp)
 
+/-- Restriction to `N'` commutes with transporting a level structure along an isomorphism of
+shtukas. -/
+theorem restrict_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : LevelStructure h F)
+    (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') :
+    restrict (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) u hu h' =
+      (restrictLevel i' h').mapIso e ≪≫ φ.restrict u hu h' := by
+  have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp (S := S) hu)).inv.naturality
+    (e.hom.hom.hom.app 0)
+  simp only [Functor.comp_map] at hn
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_restrict_hom, trivialization_mapIso_trans_hom, Functor.map_comp,
+    Category.assoc, reassoc_of% hn]
+
+/-- Base change commutes with transporting a level structure along an isomorphism of shtukas. -/
+theorem baseChange_mapIso_trans {F : GlobalShtuka ha c n x} (e : E ≅ F) (φ : LevelStructure h F)
+    (ψ : S' ⟶ S) (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) :
+    baseChange (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) ψ hx h' =
+      (restrictLevel i h').mapIso ((GlobalShtuka.baseChange ψ hx).mapIso e) ≪≫
+        φ.baseChange ψ hx h' := by
+  have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
+    ⟨levelMap_comp_baseChangeMap i ψ⟩).hom.naturality (e.hom.hom.hom.app 0)
+  simp only [Functor.comp_map] at hn
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_baseChange_hom, trivialization_mapIso_trans_hom, Functor.map_comp,
+    Category.assoc, Functor.mapIso_hom, baseChange_map_hom_hom, ModificationChain.pullback_map_app]
+  -- The bundles of a base change are pulled-back bundles by definition.
+  exact (reassoc_of% hn.symm) _
+
 /-- Restricting a level structure to `N'` and then to `N''` is restricting it to `N''`. -/
 theorem restrict_restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
     (hu : u ≫ i = i') (h' : LegsAvoid c x i') {N'' : Over (Spec (.of k))} (v : N'' ⟶ N')
@@ -469,6 +505,35 @@ theorem restrict_baseChange (φ : LevelStructure h E) (ψ : S' ⟶ S)
   simp only [trivialization_restrict_hom, trivialization_baseChange_hom]
   -- The bundles of a base change are pulled-back bundles by definition.
   exact h₀
+
+/-- The base change of a level structure along the identity of `S`, with the same legs, is the given
+level structure, transported along the isomorphism `baseChangeId` of the underlying shtukas. -/
+@[simp] theorem baseChange_id (φ : LevelStructure h E)
+    (hx : ∀ j, legsCompl c x j ≤ baseChangeMap f (𝟙 S) ⁻¹ᵁ legsCompl c x j) :
+    φ.baseChange (𝟙 S) hx h =
+      (restrictLevel i h).mapIso
+        ((baseChangeId fun _ ↦ le_rfl).app E ≪≫ restrictRefl.app E) ≪≫ φ := by
+  have hn := (FiniteLocallyFreeSheaf.pullbackIsoIdOfEq (baseChangeMap_id N.hom S)).hom.naturality
+    (trivialization φ 0).hom
+  have hsq := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_of_eq_id
+    (baseChangeMap_id N.hom S) (baseChangeMap_id f S) ⟨levelMap_comp_baseChangeMap i (𝟙 S)⟩
+    (E.chain.bundle 0).obj
+  -- Components of a composite of morphisms of shtukas are composites of components, by definition.
+  have hc : ((baseChangeId (c' := c) (y := x) fun _ ↦ le_rfl).app E ≪≫
+        restrictRefl.app E).hom.hom.hom.app 0 =
+      (FiniteLocallyFreeSheaf.pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app
+        (E.chain.bundle 0).obj :=
+    (congrArg₂ (· ≫ ·)
+      ((congrArg (ModificationChain.Hom.app · 0) (baseChangeId_hom_app_hom_hom _ E)).trans
+        (ModificationChain.pullbackIsoRestrictOfEq_hom_app_app _ _ E.chain 0))
+      ((congrArg (ModificationChain.Hom.app · 0) (restrictRefl_hom_app_hom_hom E)).trans
+        (ModificationChain.restrictRefl_hom_app_app E.chain 0))).trans (Category.comp_id _)
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_baseChange_hom, trivialization_mapIso_trans_hom, hc]
+  rw [← FiniteLocallyFreeSheaf.pullbackIsoIdOfEq_hom_app_free (baseChangeMap_id N.hom S), hn,
+    reassoc_of% hsq]
+  -- The two sides differ by applications of the identity functor.
+  rfl
 
 /-- The base change of a level structure along `ψ` and then along `ψ'` is its base change along
 `ψ' ≫ ψ`, transported along the isomorphism `baseChangeComp` of the underlying shtukas. -/
