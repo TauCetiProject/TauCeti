@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 public import TauCeti.CategoryTheory.Sites.VTopology
-public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
 public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Algebra.CharP.Lemmas
@@ -24,17 +23,19 @@ For a prime `p`, use the opposite of the full subcategory of perfect complete Ha
 pairs in characteristic `p` defined by `isPerfectTate` as the affinoid test category.
 These are the affinoid perfectoid tests in characteristic `p` (Scholze, Proposition 3.5).
 The zero ring gives the empty test.
-The functor `spaToTopCat` assigns the adic spectrum to every Huber pair. Its restriction
-`perfectTateSpa` equips the test category with the v-topology of adic spectra.
+`perfectTateSpa` restricts `spaToTopCat` to the test category. Its v-topology defines
+the closed sieves considered here.
 
 * `isPerfectTate_completedTensor`: the completed tensor product of two such pairs over a
   topological ring with surjective `p`-th power along adic maps is again a test object.
 * `exists_vCover_of_range_perfectTateSpa_map_subset`: image inclusion for two affinoid tests
   gives a factorization after a singleton v-cover.
-* `range_perfectTateSpa_map_of_mem`: for an arrow in a v-closed sieve, its image is
-  pro-constructible and stable under generalization. Every test mapping into this image
-  belongs to the sieve. This gives the image step in Scholze, Proposition 10.5, before
-  representing the image by a subspace of a totally disconnected space.
+* `isProConstructible_range_perfectTateSpa_map` and
+  `stableUnderGeneralization_range_perfectTateSpa_map`: every test has a pro-constructible
+  image stable under generalization.
+* `mem_of_range_perfectTateSpa_map_subset`: if a v-closed sieve contains a test, it contains
+  every test with image inside that of the first. Together these results give the image step
+  in Scholze, Proposition 10.5.
 
 ## References
 
@@ -52,29 +53,6 @@ universe u
 namespace TauCeti.HuberPairCat
 
 open Huber ValuationSpectrum
-
-/-- Taking the adic spectrum is contravariant on all Huber pairs. -/
--- Expose the object to type the dependent formula for the map of spectra.
-@[expose]
-def spaToTopCat : HuberPairCat.{u}ᵒᵖ ⥤ TopCat.{u} where
-  obj X := TopCat.of (spa X.unop.pair.plus)
-  map f := TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩
-  map_id X := by
-    ext x : 1
-    exact congrFun (Pair.Hom.spaComap_id X.unop.pair) x
-  map_comp f g := by
-    ext x : 1
-    exact congrFun (Pair.Hom.spaComap_comp f.unop.hom g.unop.hom) x
-
-/-- The space attached to a Huber pair is its adic spectrum. -/
-@[simp]
-theorem spaToTopCat_obj (X : HuberPairCat.{u}ᵒᵖ) :
-    spaToTopCat.obj X = TopCat.of (spa X.unop.pair.plus) := rfl
-
-/-- The map of spectra of a morphism of Huber pairs is pullback of valuations. -/
-@[simp]
-theorem spaToTopCat_map {X Y : HuberPairCat.{u}ᵒᵖ} (f : Y ⟶ X) :
-    spaToTopCat.map f = TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩ := rfl
 
 /-- Perfect complete Hausdorff Tate pairs in characteristic `p`, including the zero pair.
 The zero ring is allowed separately since it does not have prime characteristic in Lean. -/
@@ -101,6 +79,19 @@ theorem perfectTateSpa_obj (p : ℕ) (X : (isPerfectTate.{u} p).FullSubcategory�
 theorem perfectTateSpa_map (f : Y ⟶ X) :
     (perfectTateSpa p).map f =
       TopCat.ofHom ⟨f.unop.hom.hom.spaComap, f.unop.hom.hom.continuous_spaComap⟩ := rfl
+
+/-- The image of an affinoid test is pro-constructible. -/
+theorem isProConstructible_range_perfectTateSpa_map (f : Y ⟶ X) :
+    IsProConstructible (Set.range ((perfectTateSpa p).map f)) := by
+  have := X.unop.property.2.1
+  simpa only [Set.image_univ] using!
+    isProConstructible_univ.image f.unop.hom.hom.isSpectralMap_spaComap_of_isTateRing
+
+/-- The image of an affinoid test is stable under generalization. -/
+theorem stableUnderGeneralization_range_perfectTateSpa_map (f : Y ⟶ X) :
+    StableUnderGeneralization (Set.range ((perfectTateSpa p).map f)) := by
+  have := X.unop.property.2.1
+  exact f.unop.hom.hom.generalizingMap_spaComap_of_isTateRing.stableUnderGeneralization_range
 
 variable [Fact p.Prime]
 
@@ -171,26 +162,19 @@ theorem exists_vCover_of_range_perfectTateSpa_map_subset (f : Y ⟶ X) (g : Z �
     obtain ⟨w, _, hw⟩ := exists_spaPoint_of_isCompletedPushout sq ha hb y z hy
     exact ⟨w, hw⟩
 
-/-- The image of an affinoid test in a v-closed sieve is pro-constructible and generalizing.
-All tests with image inside it belong to the sieve (Scholze, Proposition 10.5). -/
-theorem range_perfectTateSpa_map_of_mem {S : Sieve X}
-    (hS : (perfectTateSpa p).vTopology.IsClosed S) {f : Y ⟶ X} (hf : S f) :
-    IsProConstructible (Set.range ((perfectTateSpa p).map f)) ∧
-      StableUnderGeneralization (Set.range ((perfectTateSpa p).map f)) ∧
-      ∀ {T : (isPerfectTate.{u} p).FullSubcategoryᵒᵖ} (g : T ⟶ X),
-        Set.range ((perfectTateSpa p).map g) ⊆ Set.range ((perfectTateSpa p).map f) → S g := by
-  have := X.unop.property.2.1
-  refine ⟨?_, f.unop.hom.hom.generalizingMap_spaComap_of_isTateRing.stableUnderGeneralization_range,
-    fun g hg ↦ ?_⟩
-  · simpa only [Set.image_univ] using!
-      isProConstructible_univ.image f.unop.hom.hom.isSpectralMap_spaComap_of_isTateRing
-  · obtain ⟨W, i, j, heq, hj⟩ := exists_vCover_of_range_perfectTateSpa_map_subset f g hg
-    apply hS g
-    rw [GrothendieckTopology.covers_iff]
-    refine GrothendieckTopology.superset_covering _ ?_ (Precoverage.generate_mem_toGrothendieck hj)
-    rw [Sieve.generate_le_iff, Presieve.singleton_le_iff]
-    rw [Sieve.pullback_apply, ← heq]
-    exact S.downward_closed hf i
+/-- If a v-closed sieve contains a test, it contains every test whose image is contained
+in the image of that test (Scholze, Proposition 10.5). -/
+theorem mem_of_range_perfectTateSpa_map_subset {S : Sieve X}
+    (hS : (perfectTateSpa p).vTopology.IsClosed S) {f : Y ⟶ X} (hf : S f) (g : Z ⟶ X)
+    (hg : Set.range ((perfectTateSpa p).map g) ⊆ Set.range ((perfectTateSpa p).map f)) :
+    S g := by
+  obtain ⟨W, i, j, heq, hj⟩ := exists_vCover_of_range_perfectTateSpa_map_subset f g hg
+  apply hS g
+  rw [GrothendieckTopology.covers_iff]
+  refine GrothendieckTopology.superset_covering _ ?_ (Precoverage.generate_mem_toGrothendieck hj)
+  rw [Sieve.generate_le_iff, Presieve.singleton_le_iff]
+  rw [Sieve.pullback_apply, ← heq]
+  exact S.downward_closed hf i
 
 end TauCeti.HuberPairCat
 

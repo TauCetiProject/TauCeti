@@ -61,6 +61,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
 * `Matrix.forall_dvd_apply_iff_of_mul_eq_mul`: if `W * B = A * W`, then an element coprime to
   `det W` divides every entry of `A` exactly when it divides every entry of `B` — `A` and `B`
   are conjugate after inverting `det W`.
+* `Matrix.exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime`: if `P * M = N * Q` with `det P`
+  and `det Q` coprime, then `Q` is a right divisor of `M`, with `M = W * Q` and `N = P * W`.
 * `Matrix.exists_diagonal_mul_eq_mul_diagonal_iff`: `diagonal a * W = v * diagonal a` for some
   matrix `W` exactly when `a i ∣ v i j * a j` for all `i` and `j` (over a domain with every `a i`
   nonzero, this says `diagonal a⁻¹ * v * diagonal a`, computed in the fraction field, is
@@ -174,6 +176,32 @@ theorem forall_dvd_apply_iff_of_mul_eq_mul {R : Type*} [CommRing R] [Fintype n] 
     have hij := dvd_mul_mul_apply hB W W.adjugate i j
     rw [h, mul_assoc, mul_adjugate, Matrix.mul_smul, mul_one, Matrix.smul_apply, smul_eq_mul] at hij
     exact he.dvd_of_dvd_mul_left hij
+
+/-- **A right divisor passes through a left factor of coprime determinant.** If `P * M = N * Q`,
+where `det P` and `det Q` are coprime, then `Q` is a right divisor of `M`: `M = W * Q` and
+`N = P * W` for some `W`. -/
+theorem exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime {R : Type*} [CommRing R] [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] {P : Matrix m m R} {Q : Matrix n n R}
+    {M N : Matrix m n R} (h : P * M = N * Q) (hcop : IsCoprime P.det Q.det) :
+    ∃ W, M = W * Q ∧ N = P * W := by
+  -- The Bézout cofactor: if `a * det P + b * det Q = 1`, take
+  -- `W = a • (adj P * N) + b • (M * adj Q)`.
+  obtain ⟨a, b, hab⟩ := hcop
+  refine ⟨a • (P.adjugate * N) + b • (M * Q.adjugate), ?_, ?_⟩
+  · calc M = (a * P.det + b * Q.det) • M := by rw [hab, one_smul]
+      _ = a • (P.adjugate * (P * M)) + b • (M * (Q.adjugate * Q)) := by
+          rw [← Matrix.mul_assoc, adjugate_mul, adjugate_mul, add_smul, Matrix.smul_mul,
+            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul]
+      _ = (a • (P.adjugate * N) + b • (M * Q.adjugate)) * Q := by
+          rw [h, Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_assoc,
+            Matrix.mul_assoc]
+  · calc N = (a * P.det + b * Q.det) • N := by rw [hab, one_smul]
+      _ = a • ((P * P.adjugate) * N) + b • (N * Q * Q.adjugate) := by
+          rw [mul_adjugate, Matrix.mul_assoc, mul_adjugate, add_smul, Matrix.smul_mul,
+            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul]
+      _ = P * (a • (P.adjugate * N) + b • (M * Q.adjugate)) := by
+          rw [← h, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_assoc,
+            Matrix.mul_assoc]
 
 /-- **Divisibility criterion for `diagonal a * W = v * diagonal a`.** Such a matrix `W` exists
 exactly when `a i ∣ v i j * a j` for all `i` and `j`, with `W i j` a witness of the divisibility.

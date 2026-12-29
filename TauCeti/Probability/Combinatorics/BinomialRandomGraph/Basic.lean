@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -64,6 +65,8 @@ disjoint prescribed set are not.
   pullbacks reading pairwise disjoint sets of pairs are independent;
 * `SimpleGraph.binomialRandom_setOf_induce_mem_and_forall_not_adj` — the law of an induced subgraph
   on the event that no edge joins it to a disjoint vertex set;
+* `SimpleGraph.binomialRandom_real_eq_sum_powerset` — on a finite vertex type, the probability of
+  an event as a sum over the possible edge sets;
 * `SimpleGraph.binomialRandom_setOf_le_ncard_edgeSet_le` — the union bound for at least `m` edges;
 * `SimpleGraph.binomialRandom_map_compl` — the complement of `G(V, p)` is `G(V, 1 - p)`.
 -/
@@ -466,6 +469,27 @@ theorem binomialRandom_real_setOf_induce_mem_and_forall_not_adj [Countable V] {A
     G(V, p).real {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p).real T * (1 - p : ℝ) ^ (#A * #B) := by
   simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB T]
+
+/-- On a finite vertex type, the probability of an event under `G(V, p)` is the sum of
+`p ^ #A * (1 - p) ^ (C(|V|, 2) - #A)` over the sets `A` of pairs of distinct vertices for which the
+graph with edge set `A` lies in the event. -/
+theorem binomialRandom_real_eq_sum_powerset [Fintype V] [DecidableEq V]
+    (S : Set (SimpleGraph V)) [DecidablePred (· ∈ S)] :
+    G(V, p).real S = ∑ A ∈ {A ∈ (⊤ : SimpleGraph V).edgeFinset.powerset |
+        fromEdgeSet (SetLike.coe A) ∈ S},
+        (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) := by
+  classical
+  have h := sum_filter_le_le_eq_sum_Icc_edgeFinset (⊥ : SimpleGraph V) ⊤ fun A ↦
+    if fromEdgeSet (SetLike.coe A) ∈ S then
+      (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) else 0
+  simp only [bot_le, le_top, and_self, Finset.filter_true, coe_edgeFinset, fromEdgeSet_edgeSet] at h
+  rw [Finset.sum_filter]
+  refine Eq.trans ?_ (h.trans (Finset.sum_congr (by ext; simp [← Finset.coe_subset]) fun _ _ ↦ rfl))
+  have hS : G(V, p).real S = ∑ G ∈ S.toFinset, G(V, p).real {G} := by
+    rw [sum_measureReal_singleton, Set.coe_toFinset]
+  rw [← Finset.sum_filter, hS]
+  refine Finset.sum_congr (by ext; simp) fun G _ ↦ ?_
+  simp [measureReal_def, ← Set.ncard_coe_finset, Nat.card_eq_fintype_card]
 
 /-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
 `C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/

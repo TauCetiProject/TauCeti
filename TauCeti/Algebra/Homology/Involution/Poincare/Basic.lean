@@ -51,6 +51,9 @@ structures on `C` are the case `K = DC`.
 * `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_quasiIso_of_projective`: for
   bounded complexes of finitely generated projective modules, with projective coefficient module
   `M`, the duality map need only be a quasi-isomorphism.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X`: for
+  complexes concentrated in degree zero, a class of pairings of degree zero is nonsingular if and
+  only if its component `K₀ → D(L₀)` is bijective.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyMap_iff`: homotopy invariance.
 * `TauCeti.ModuleWithInvolution.isPoincare_orthogonalSum_iff`: an orthogonal sum is Poincaré if and
   only if both summands are.
@@ -194,6 +197,29 @@ theorem isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero (hK : ∀ i j
     exact h'
   exact key' (neg_neg p) (by omega) _ (h (-p))
 
+/-- For complexes concentrated in degree zero, a cycle of degree zero has nonsingular class if and
+only if its component `K₀ → D(L₀)` is bijective. -/
+theorem isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
+    (hL : ∀ i, i ≠ 0 → IsZero (L.X i)) (z : (J.pairingComplex K L).cycles 0) :
+    IsNonsingularPairing (((J.pairingComplex K L).homologyπ 0).hom z) ↔
+      Function.Bijective (((J.pairingComplex K L).iCycles 0).hom z 0 0 ⟨by simp⟩) := by
+  have hd {N : ChainComplex (ModuleCat.{v} R) ℤ} (hN : ∀ i, i ≠ 0 → IsZero (N.X i)) (i j : ℤ) :
+      N.d i j = 0 := by
+    rcases eq_or_ne i 0 with rfl | hi
+    · rcases eq_or_ne j 0 with rfl | hj
+      · exact N.shape _ _ (by simp)
+      · exact (hN j hj).eq_of_tgt _ _
+    · exact (hN i hi).eq_of_src _ _
+  rw [isNonsingularPairing_homologyπ_iff_bijective_of_d_eq_zero (hd hK) (hd hL)]
+  refine ⟨fun h ↦ h 0 0 _, fun h p q hpq ↦ ?_⟩
+  rcases eq_or_ne p 0 with rfl | hp
+  · obtain rfl : q = 0 := by omega
+    exact h
+  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
+    have := ModuleCat.subsingleton_of_isZero (hL q (by omega))
+    have : Subsingleton (J.FormDual (L.X q)) := .of_zeroHomClass
+    exact Function.bijective_of_subsingleton' _
+
 /-- **The Poincaré condition may be tested on homology.** If `K` and `L` consist of projective
 modules, `K` is bounded below, `L` is bounded above with finitely generated terms and the
 coefficient module is projective, then the class of a cycle is nonsingular if and only if its
@@ -300,21 +326,9 @@ theorem isPoincare_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 →
         ((((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K)).f 0).hom
             (((J.symmetricPairingComplex K).iCycles 0).hom z) 0 0 ⟨by simp⟩) := by
-  have hd (i j : ℤ) : K.d i j = 0 := by
-    rcases eq_or_ne i 0 with rfl | hi
-    · rcases eq_or_ne j 0 with rfl | hj
-      · exact K.shape _ _ (by simp)
-      · exact (hK j hj).eq_of_tgt _ _
-    · exact (hK i hi).eq_of_src _ _
-  rw [isPoincare_homologyπ_iff_bijective_of_d_eq_zero hd]
-  refine ⟨fun h ↦ h 0 0 _, fun h p q hpq ↦ ?_⟩
-  rcases eq_or_ne p 0 with rfl | hp
-  · obtain rfl : q = 0 := by omega
-    exact h
-  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
-    have := ModuleCat.subsingleton_of_isZero (hK q (by omega))
-    have : Subsingleton (J.FormDual (K.X q)) := .of_zeroHomClass
-    exact Function.bijective_of_subsingleton' _
+  rw [isPoincare_iff, symmetricPairingHomologyForget_homologyπ,
+    isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X hK hK,
+    addCommGrpCat_iCycles_cyclesMap_apply]
 
 /-! ### Symmetric Poincaré complexes -/
 
