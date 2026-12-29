@@ -21,8 +21,8 @@ import TauCeti.GroupTheory.Torsion.Basic
 # Pontryagin duality for p-adic integers
 
 The characters of the finite cyclic subgroups of the Prüfer group are parametrized by residues.
-`padicQuotientLevelDualEquiv_restrict` identifies restriction along inclusions of torsion
-subgroups with reduction of these residues.
+`padicQuotientLevelDualEquiv_map_subgroupInclusion` identifies restriction along inclusions of
+torsion subgroups with reduction of these residues.
 
 `padicQuotientDualEquiv` identifies the dual of the discrete Prüfer group with the p-adic
 integers. The formula `apply_padicQuotientLevelMap_eq_zmodPairing` evaluates a character
@@ -93,7 +93,7 @@ theorem padicQuotientLevelDualEquiv_apply_apply (n : ℕ)
 /-- Restricting a character from level `n` to level `m ≤ n` reduces its parameter modulo
 `p ^ m`. This is the cyclic restriction law `ZMod.pontryaginDualEquiv_map_mulCastHom`
 transported to the torsion subgroups of the Prüfer group. -/
-theorem padicQuotientLevelDualEquiv_restrict {m n : ℕ} (h : m ≤ n)
+theorem padicQuotientLevelDualEquiv_map_subgroupInclusion {m n : ℕ} (h : m ≤ n)
     (a : Multiplicative (ZMod (p ^ n))) :
     PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_padicQuotientLevel p h))
       (padicQuotientLevelDualEquiv p n a) =
@@ -138,7 +138,7 @@ private theorem levelResidue_compatible (χ : PontryaginDual (Multiplicative D))
     ZMod.cast (levelResidue p n χ).toAdd = (levelResidue p m χ).toAdd := by
   apply ofAdd.injective
   apply (padicQuotientLevelDualEquiv p m).injective
-  rw [← padicQuotientLevelDualEquiv_restrict p h]
+  rw [← padicQuotientLevelDualEquiv_map_subgroupInclusion p h]
   simp only [levelResidue_apply, ofAdd_toAdd, ContinuousMulEquiv.apply_symm_apply,
     PontryaginDual.restrictPi_apply, ← ContinuousMonoidHom.comp_toFun]
   rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupSubtype_comp_subgroupInclusion]
@@ -192,7 +192,7 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
             (monotone_padicQuotientLevel p hj))
             (ψ (max m n)) = ψ j := by
         dsimp only [ψ]
-        rw [padicQuotientLevelDualEquiv_restrict p hj, toAdd_ofAdd,
+        rw [padicQuotientLevelDualEquiv_map_subgroupInclusion p hj, toAdd_ofAdd,
           PadicInt.mem_inverseLimit_iff.mp a.toAdd.property hj]
       rw [← compat n hnn, ← compat m hmn, ← ContinuousMonoidHom.comp_toFun,
         ← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupInclusion_comp_subgroupInclusion]

@@ -202,8 +202,8 @@ theorem monotone_torsionBy_pow (R M : Type*) [CommSemiring R] [AddCommMonoid M] 
     (a : R) : Monotone fun n ↦ _root_.Submodule.torsionBy R M (a ^ n) :=
   fun _ _ h ↦ Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow _ h)
 
-/-- A finitely supported family is killed by a scalar `a` exactly when each coordinate is
-killed by `a`. -/
+/-- The linear equivalence between finitely supported families in the `a`-torsion submodule
+of `M` and the `a`-torsion submodule of `ι →₀ M`, given by coordinatewise inclusion. -/
 noncomputable def torsionByFinsuppEquiv (ι R M : Type*) [CommSemiring R] [AddCommMonoid M]
     [Module R M] (a : R) :
     (ι →₀ _root_.Submodule.torsionBy R M a) ≃ₗ[R]

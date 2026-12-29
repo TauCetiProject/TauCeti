@@ -61,11 +61,6 @@ theorem _root_.ZMod.pontryaginDualEquiv_map_mulCastHom {m n : ℕ} [NeZero n]
   intro hm
   apply PontryaginDual.ext
   intro b
-  rw [PontryaginDual.map_apply, ZMod.pontryaginDualEquiv_apply_apply,
-    ZMod.pontryaginDualEquiv_apply_apply]
-  have he := zmodPairing_natCast_div_mul h a.toAdd b.toAdd
-  rw [← ZMod.val_mulCastHom _ (Nat.mul_div_cancel' h), ZMod.natCast_zmod_val,
-    ofAdd_toAdd, ofAdd_toAdd] at he
-  exact he
+  simpa using zmodPairing_mulCastHom h a.toAdd b.toAdd
 
 end TauCeti

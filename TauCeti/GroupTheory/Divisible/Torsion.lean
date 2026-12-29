@@ -59,8 +59,6 @@ theorem isRootableBy_iff_surjective_pow {G : Type*} [Group G] {p : ℕ}
 
 end IsPGroup
 
-attribute [to_additive existing] CommGroup.primaryComponent.isPGroup
-
 namespace TauCeti.CommGroup
 
 /-- The `p`-primary component is rootable if raising to the power of every prime divisor of `p`

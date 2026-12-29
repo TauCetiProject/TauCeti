@@ -23,8 +23,8 @@ Rational inclusion identifies the Prüfer group `ratCirclePrimaryComponent p` wi
 
 ## Main results
 
-* `TauCeti.ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent`: the image of the
-  canonical cyclic element.
+* `TauCeti.ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent`: for `m ∣ p ^ n`,
+  the residue `a` modulo `m` maps to the class of `a.val / m`.
 
 * `TauCeti.ratCirclePrimaryEquivPadicQuotient_apply_coe`: the forward equivalence agrees with
   `ratCircleToPadicQuotient` on the `p`-primary component.
@@ -133,9 +133,8 @@ theorem ratCirclePrimaryEquivPadicQuotient_symm_mk (q : ℚ)
   apply (ratCirclePrimaryEquivPadicQuotient p).injective
   rw [AddEquiv.apply_symm_apply, ratCirclePrimaryEquivPadicQuotient_apply]
 
-/-- The cyclic subgroup of order `p ^ n` in the p-adic quotient, parametrized by residue
-classes modulo `p ^ n`, obtained by transporting `ZMod.toRatAddCircle` through
-`ratCirclePrimaryEquivPadicQuotient`. -/
+/-- The homomorphism from `ZMod (p ^ n)` to `ℚ_p/ℤ_p` sending the residue of `k` to
+the class of `k / p ^ n`. Its image is the subgroup killed by `p ^ n`. -/
 noncomputable def padicQuotientLevelMap (n : ℕ) :
     ZMod (p ^ n) →+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]) :=
   (ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp
@@ -161,8 +160,8 @@ theorem padicQuotientLevelMap_injective (n : ℕ) :
   (ratCirclePrimaryEquivPadicQuotient p).injective.comp
     (ZMod.toRatCirclePrimaryComponent_injective p (dvd_refl (p ^ n)))
 
-/-- Inclusion of cyclic levels multiplies the residue by the ratio of the moduli, by
-`ZMod.toRatAddCircle_natCast_div_mul`. -/
+/-- For `m ≤ n`, the level-`n` map sends the residue of `p ^ n / p ^ m * k` to
+the same p-adic class as the level-`m` map sends the residue of `k`. -/
 theorem padicQuotientLevelMap_natCast_div_mul {m n : ℕ} (h : m ≤ n) (k : ℕ) :
     padicQuotientLevelMap p n ((p ^ n / p ^ m * k : ℕ) : ZMod (p ^ n)) =
       padicQuotientLevelMap p m (k : ZMod (p ^ m)) := by

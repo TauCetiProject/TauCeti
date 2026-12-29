@@ -71,6 +71,18 @@ private noncomputable def ratCirclePrimarySumTorsionByAddEquiv (ι : Type*)
         (ZMod.range_toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero))))).trans
     (AddSubgroup.torsionByFinsuppEquiv ι (ratCirclePrimaryComponent p) (p : ℤ))
 
+@[simp]
+private theorem ratCirclePrimarySumTorsionByAddEquiv_apply_coe
+    (ι : Type*) (p : ℕ) [NeZero p] (a : ι →₀ ZMod p) :
+    (ratCirclePrimarySumTorsionByAddEquiv ι p a : ι →₀ ratCirclePrimaryComponent p) =
+      Finsupp.mapRange (ZMod.toRatCirclePrimaryComponent p
+        (dvd_pow_self p one_ne_zero)) (map_zero _) a := by
+  ext i
+  simp only [ratCirclePrimarySumTorsionByAddEquiv, AddEquiv.trans_apply,
+    AddSubgroup.torsionByFinsuppEquiv_apply_coe, Finsupp.mapRange.addEquiv_apply,
+    Finsupp.mapRange_apply, AddEquiv.addSubgroupCongr_apply,
+    AddMonoidHom.ofInjective_apply]
+
 section Primary
 
 variable {A ι : Type*} [AddCommGroup A] {p : ℕ}
@@ -120,13 +132,8 @@ theorem _root_.Module.Basis.exists_injective_addMonoidHom_ratCirclePrimarySum [N
       ⟨x, torsionBy.nsmul_iff.mpr hx⟩
     have he : Finsupp.mapRange
         (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero)) (map_zero _) a = x := by
-      apply Finsupp.ext
-      intro i
-      simpa only [ratCirclePrimarySumTorsionByAddEquiv, AddEquiv.trans_apply,
-        AddSubgroup.torsionByFinsuppEquiv_apply_coe, Finsupp.mapRange.addEquiv_apply,
-        Finsupp.mapRange_apply, AddEquiv.addSubgroupCongr_apply,
-        AddMonoidHom.ofInjective_apply] using
-        congrArg (fun y ↦ y.val i) ha
+      simpa only [ratCirclePrimarySumTorsionByAddEquiv_apply_coe] using
+        congrArg Subtype.val ha
     subst x
     have ha : b.repr.symm a = 0 := Subtype.ext <|
       (DFunLike.congr_fun hcomp a).symm.trans hfx
