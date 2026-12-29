@@ -717,6 +717,16 @@ theorem map_stageEval_genericTuple {R : Type*} [CommRing R] [Algebra k R]
   rw [HahnSeries.map_coeff, coeff_genericTuple, ← eval_coord (k := k) ⟨N, hN⟩,
     eval_eq_comp _ hN, AlgHom.comp_apply]
 
+variable (ι k) in
+/-- **Evaluation at the generic tuple** over the stage `N` is the projection to this stage. -/
+@[simp]
+theorem eval_genericTuple (N : ℕ) :
+    eval (k := k) (genericTuple ι k N) ⟨N, isPoleBound_genericTuple ι k N⟩ = proj N := by
+  have h : stageEval (k := k) (genericTuple ι k N) N = AlgHom.id k (Stage ι k N) :=
+    algHom_ext fun p ↦ by
+      rw [stageEval_X, coeff_genericTuple, proj_coord_of_le _ p.property, AlgHom.id_apply]
+  rw [eval_eq_comp _ (isPoleBound_genericTuple ι k N), h, AlgHom.id_comp]
+
 end GenericTuple
 
 /-! ### The inverse-limit topology -/

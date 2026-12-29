@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import TauCeti.Topology.Perfect
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalDegree
+public import TauCeti.Topology.ConnectedComponents
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -75,6 +76,7 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   pointwise nonconstancy hypothesis.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap`: the bundled finite holomorphic maps, with
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable`,
+  `TauCeti.RiemannSurface.FiniteHolomorphicMap.restrictComponent`,
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.compactSpace_codomain` and
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.comp`, and the degree API on them with no side
   hypotheses: `TauCeti.RiemannSurface.localMultiplicity_pos`,
@@ -529,6 +531,25 @@ def FiniteHolomorphicMap.ofMDifferentiable [CompactSpace X] [PreconnectedSpace X
 theorem FiniteHolomorphicMap.coe_ofMDifferentiable [CompactSpace X] [PreconnectedSpace X]
     {f : X → Y} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
     ⇑(FiniteHolomorphicMap.ofMDifferentiable hf hne) = f :=
+  (rfl)
+
+/-- The restriction to a connected component of a holomorphic map from a compact Riemann surface
+which is constant near no point, as a finite holomorphic map. -/
+def FiniteHolomorphicMap.restrictComponent [CompactSpace X] [LocallyConnectedSpace X] {f : X → Y}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+    (c : ConnectedComponents X) : FiniteHolomorphicMap c.opens Y :=
+  .ofMDifferentiable (f := fun x : c.opens ↦ f x)
+    (hf.comp ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)) (by
+      by_contra! hc
+      obtain ⟨x⟩ := (inferInstance : Nonempty c.opens)
+      refine hne x ((EventuallyConst.const (f x)).congr ?_)
+      filter_upwards [c.opens.isOpen.mem_nhds x.property] with y hy using hc x ⟨y, hy⟩)
+
+@[simp]
+theorem FiniteHolomorphicMap.coe_restrictComponent [CompactSpace X] [LocallyConnectedSpace X]
+    {f : X → Y} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+    (c : ConnectedComponents X) :
+    ⇑(FiniteHolomorphicMap.restrictComponent hf hne c) = fun x : c.opens ↦ f x :=
   (rfl)
 
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in

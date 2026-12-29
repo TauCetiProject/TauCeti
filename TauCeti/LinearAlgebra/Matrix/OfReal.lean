@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.DetDescent
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Analysis.Matrix.ToComplex
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -58,6 +59,10 @@ some real `s`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
+* `Matrix.GeneralLinearGroup.coe_map_ofRealHom`: the image of `k ∈ GL(n, ℝ)` in `GL(n, ℂ)` has the
+  entrywise coercion of `k` as its matrix.
+* `Matrix.commute_map_ofReal_iff`: a complex matrix commutes with a real one exactly when its real
+  and imaginary parts do.
 * `Matrix.map_ofReal_mulVec_map_ofReal_mulVec`: acting on a complex vector by two complexified
   real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
@@ -85,8 +90,8 @@ some real `s`.
   definite.
 * `Matrix.dotProduct_map_ofReal_mulVec`: the complex quadratic form of a real symmetric matrix at
   `a + i b` is `aᵀ Y a + bᵀ Y b`.
-* `Matrix.PosDef.map_ofReal`: a real positive definite matrix is positive definite as a complex
-  matrix.
+* `Matrix.PosDef.map_ofReal`: a real positive definite matrix, over any index type, is positive
+  definite as a complex matrix.
 * `TauCeti.Matrix.posDef_map_ofReal_iff`: positive definiteness over `ℝ` and over `ℂ` agree,
   for any index type.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
@@ -119,6 +124,22 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 @[simp] theorem map_ofReal_pow [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) (k : ℕ) :
     (M ^ k).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ k :=
   map_pow Complex.ofRealHom.mapMatrix M k
+
+/-- The matrix of the image of `k ∈ GL(n, ℝ)` in `GL(n, ℂ)` is the entrywise coercion of the matrix
+of `k`. -/
+theorem GeneralLinearGroup.coe_map_ofRealHom [Fintype n] [DecidableEq n] (k : GL n ℝ) :
+    ((GeneralLinearGroup.map Complex.ofRealHom k : GL n ℂ) : Matrix n n ℂ) =
+      (k : Matrix n n ℝ).map ((↑) : ℝ → ℂ) := by
+  rw [GeneralLinearGroup.val_map_apply, funext Complex.ofRealHom_eq_coe]
+
+/-- A complex matrix commutes with a real one if and only if its entrywise real and imaginary parts
+do. -/
+theorem commute_map_ofReal_iff [Fintype n] {Z : Matrix n n ℂ} {A : Matrix n n ℝ} :
+    Commute Z (A.map ((↑) : ℝ → ℂ)) ↔
+      Commute (Z.map Complex.re) A ∧ Commute (Z.map Complex.im) A := by
+  simp only [commute_iff_eq, ← Matrix.ext_iff, Matrix.mul_apply, map_apply, Complex.ext_iff,
+    Complex.re_sum, Complex.im_sum, Complex.re_mul_ofReal, Complex.im_mul_ofReal,
+    Complex.re_ofReal_mul, Complex.im_ofReal_mul, forall_and]
 
 /-- The complex spectrum of a real diagonal matrix is the set of its diagonal entries. -/
 theorem spectrum_map_algebraMap_diagonal [Fintype n] [DecidableEq n] (d : n → ℝ) :
@@ -423,23 +444,10 @@ theorem dotProduct_map_ofReal_mulVec [Fintype n] {Y : Matrix n n ℝ} (hY : Y.Is
       ring
     rw [this, hcross, Complex.ofReal_im]
 
-/-- A real positive definite matrix is positive definite as a complex matrix: for `x = a + i b`,
-`x* Y x = aᵀ Y a + bᵀ Y b`. -/
-theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
-    (Y.map ((↑) : ℝ → ℂ)).PosDef := by
-  classical
-  have := Fintype.ofFinite n
-  refine PosDef.of_dotProduct_mulVec_pos hY.isHermitian.map_ofReal fun x hx ↦ ?_
-  have hab : (fun i ↦ (x i).re) ≠ 0 ∨ (fun i ↦ (x i).im) ≠ 0 := by
-    by_contra! h
-    exact hx (funext fun i ↦ Complex.ext (by simpa using congrFun h.1 i)
-      (by simpa using congrFun h.2 i))
-  rw [dotProduct_map_ofReal_mulVec hY.isHermitian, Complex.zero_lt_real]
-  rcases hab with ha | hb
-  · exact add_pos_of_pos_of_nonneg (by simpa using hY.dotProduct_mulVec_pos ha)
-      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
-  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
-      (by simpa using hY.dotProduct_mulVec_pos hb)
+/-- A real positive definite matrix, over any index type, is positive definite as a complex
+matrix. This is `Matrix.PosDef.toComplex` for `𝕜 = ℝ`. -/
+theorem PosDef.map_ofReal {Y : Matrix n n ℝ} (hY : Y.PosDef) : (Y.map ((↑) : ℝ → ℂ)).PosDef := by
+  simpa using hY.toComplex
 
 /-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
 Wendland, *Scattered Data Approximation*, Theorem 6.3. -/

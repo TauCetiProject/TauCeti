@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
@@ -41,6 +42,8 @@ powers in the groups of points.
   free commutative group scheme of constant rank `n` is killed by `n`.
 * `TauCeti.GroupScheme.pow_eq_one_of_finrank_of_mono`: a finite locally free subgroup of constant
   rank `n` in a commutative group scheme is killed by `n` after its inclusion.
+* `TauCeti.GroupScheme.pow_eq_one_of_finrank_of_le_ker`: every point of a commutative group scheme
+  lying on a finite locally free closed subgroup of constant rank `n` is killed by `n`.
 
 ## References
 
@@ -162,5 +165,24 @@ theorem pow_eq_one_of_finrank_of_mono {S X Y : Scheme.{u}} {p : X ⟶ S} {q : Y 
       locallyOfFinitePresentation := p.locallyOfFinitePresentation_of_finrank_eq hn }
   have hid : (𝟙 K.toOver) ^ n = 1 := K.pow_eq_one_of_finrank hn _
   rw [← Category.id_comp i, ← MonObj.pow_comp, hid, MonObj.one_comp]
+
+/-- **A point of a finite locally free closed subgroup scheme of rank `n` is killed by `n`.** Let
+`G` be a commutative group scheme over `S`, and `I` an ideal sheaf on `G` whose closed subscheme is
+a subgroup scheme, finite and flat of constant rank `n` over `S`. Then `x ^ n = 1` for every point
+`x` of `G`, with values in any `Z` over `S`, that lies on this subscheme. -/
+theorem pow_eq_one_of_finrank_of_le_ker {S Y : Scheme.{u}} {q : Y ⟶ S}
+    [GrpObj (Over.mk q)] [IsCommMonObj (Over.mk q)] {I : Y.IdealSheafData} {n : ℕ}
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ q)),
+      IsMonHom (Over.homMk I.subschemeι : Over.mk (I.subschemeι ≫ q) ⟶ Over.mk q))
+    (hfinite : IsFinite (I.subschemeι ≫ q)) (hflat : Flat (I.subschemeι ≫ q))
+    (hn : ∀ s, (I.subschemeι ≫ q).finrank s = n)
+    {Z : Over S} {x : Z ⟶ Over.mk q} (hx : I ≤ x.left.ker) : x ^ n = 1 := by
+  obtain ⟨_, _⟩ := hI
+  let i : Over.mk (I.subschemeι ≫ q) ⟶ Over.mk q := Over.homMk I.subschemeι
+  have : IsClosedImmersion i.left := inferInstanceAs (IsClosedImmersion I.subschemeι)
+  have : Mono i := Over.mono_of_mono_left i
+  have hi : i.left.ker = I := Scheme.IdealSheafData.ker_subschemeι _
+  rw [← closedImmersionOverLift_comp i x (hi.trans_le hx), ← MonObj.comp_pow,
+    pow_eq_one_of_finrank_of_mono i hfinite hflat hn, MonObj.comp_one]
 
 end TauCeti.GroupScheme

@@ -289,6 +289,22 @@ smoothing that cuts off the loop of the kink, and the same number of circles oth
     orbitCount_sumCongr_mul_kinkPerm _ isPerfectMatching_oppositeCrossingSlot]
   simp only [oppositeCrossingSlot_ne_slotSmoothing, ite_false, add_zero]
 
+/-- The component permutation on old half-edges takes three steps across the inserted kink
+and one step elsewhere. -/
+theorem componentPerm_iterate_reidemeisterOne (x : Fin (4 * n)) :
+    ((D.reidemeisterOne h b).componentPerm ^[
+        if x = h ∨ x = D.edgePair.val h then 3 else 1])
+        (halfEdgeSuccEquiv n (.inl x)) =
+      halfEdgeSuccEquiv n (.inl (D.componentPerm x)) := by
+  have hturn := crossingTurn_eq_permCongr_sumCongr (D.reidemeisterOne_halfEdge h b)
+  rcases eq_or_ne x h with rfl | hx
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val h) with rfl | hx'
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  · simp [hx, hx', PDCode.reidemeisterOne_edgePair_inl_of_ne, hturn, Equiv.permCongr_apply]
+
 /-- **The Kauffman bracket under the first Reidemeister move.** Adding a kink with over-pair
 indicator `b` multiplies the bracket by `-a ^ 3` if `b = true` and by `-a⁻¹ ^ 3` if `b = false`. -/
 @[simp] theorem kauffmanBracket_reidemeisterOne {R : Type*} [CommRing R] (a : Rˣ) :

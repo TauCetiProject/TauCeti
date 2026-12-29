@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.TruncatedWittBundle
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Prestack
 public import TauCeti.AlgebraicGeometry.Sites.Perfect.V
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 
 /-!
 # v-descent of morphisms of Witt vector bundles
@@ -32,6 +33,7 @@ not treated here; for the coarser fpqc topology and truncated Witt vectors it is
   test category.
 * `TauCeti.truncatedWittBundle p n`, `TauCeti.wittBundle p`: the pseudofunctors of truncated Witt
   vector bundles of length `n` and of Witt vector bundles on perfect affine schemes.
+* `TauCeti.wittBundleTruncate p n`: reduction to length `n` as a strong transformation.
 * `TauCeti.isPrestack_truncatedWittBundle`, `TauCeti.isPrestack_wittBundle`: they are prestacks for
   the v-topology.
 * `TauCeti.isPrestack_comp_perfectTruncatedWittVector`,
@@ -174,5 +176,38 @@ noncomputable def fullyFaithfulToDescentDataWittBundle :
   (wittBundle p).fullyFaithfulToDescentData _ (ofArrows_mem_perfectVTopology hf)
 
 end Descent
+
+open scoped Pseudofunctor.StrongTrans
+
+/-- Reduction of Witt vector bundles to length `n` on perfect affine schemes. Its naturality
+isomorphisms compare reduction before and after extension of scalars. -/
+noncomputable def wittBundleTruncate : wittBundle.{u} p ⟶ truncatedWittBundle p n :=
+  let α : perfectWittVector.{u} p ⟶ perfectTruncatedWittVector p n :=
+    Functor.whiskerLeft (isPerfectFpAlgebra p).ι
+      (Functor.whiskerRight (CommRingCat.wittVectorTruncate p n)
+        CommAlgCat.intEquivalence.inverse)
+  (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans
+    (NatTrans.op (NatTrans.op α))
+
+/-- Rewrite reduction in terms of the transformation induced by Witt truncation. -/
+theorem wittBundleTruncate_def :
+    wittBundleTruncate.{u} p n =
+      let α : perfectWittVector.{u} p ⟶ perfectTruncatedWittVector p n :=
+        Functor.whiskerLeft (isPerfectFpAlgebra p).ι
+          (Functor.whiskerRight (CommRingCat.wittVectorTruncate p n)
+            CommAlgCat.intEquivalence.inverse)
+      (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans
+        (NatTrans.op (NatTrans.op α)) :=
+  (rfl)
+
+/-- On each fibre reduction is extension of scalars along Witt truncation. -/
+@[simp]
+theorem wittBundleTruncate_app
+    (X : LocallyDiscrete (isPerfectFpAlgebra.{u} p).FullSubcategoryᵒᵖᵒᵖ) :
+    (wittBundleTruncate p n).app X =
+      (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.map
+        (CommAlgCat.intEquivalence.inverse.map
+          ((CommRingCat.wittVectorTruncate p n).app X.as.unop.unop.obj)).op.op.toLoc :=
+  (rfl)
 
 end TauCeti
