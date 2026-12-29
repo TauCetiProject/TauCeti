@@ -33,7 +33,9 @@ of period one in `t`, whose loops `u(s, ·)` converge uniformly to one-periodic 
 `s → -∞` and `x₁` as `s → ∞`. The predicate `TauCeti.SymplecticForm.IsConnectingTrajectory` bundles
 the conditions on `u`, together with its confinement to a set `K`, for arbitrary maps
 `x₀, x₁ : ℝ → V`. That `x₀` and `x₁` are orbits of `H` is not part of the predicate, but a separate
-hypothesis of the results that need it. This file records the facts that follow at once.
+hypothesis of the results that need it. This file records the facts that follow at once. The
+stationary cylinder over a one-periodic orbit is a connecting trajectory from the orbit to itself
+(`TauCeti.SymplecticForm.isConnectingTrajectory_comp_snd`).
 
 The data do not depend on `s`, so the translates `(s, t) ↦ u(s + c, t)` of a connecting trajectory
 are connecting trajectories with the same ends
@@ -256,6 +258,24 @@ theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J 
 
 end IsConnectingTrajectory
 
+/-- **The stationary connecting trajectory.** The stationary cylinder `(s, t) ↦ x t` over a
+one-periodic orbit `x` in `K` of a smooth Hamiltonian `H` is a connecting trajectory from `x` to
+itself. -/
+theorem isConnectingTrajectory_comp_snd {ω : SymplecticForm V} {H : ℝ → V → ℝ}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (J : ℝ → V → AlmostComplexStructure V) {K : Set V}
+    {x : ℝ → V} (hxper : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxK : ∀ t, x t ∈ K) :
+    ω.IsConnectingTrajectory H J K x x fun z ↦ x z.2 where
+  contDiff := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) hH hx).comp contDiff_snd
+  periodic _ := hxper
+  mem _ := hxK _
+  isComplexLinearMap z :=
+    (isComplexLinearMap_perturbedFDeriv_comp_snd_iff (hx z.2).differentiableAt).2 (hx z.2).deriv
+  lintegral_floerEnergyDensity_ne_top := by
+    simp [floerEnergyDensity_comp_snd (hx _).differentiableAt]
+  tendstoUniformly_atBot := fun _ hU ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hU
+  tendstoUniformly_atTop := fun _ hU ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hU
+
 /-- `ω.IsActionIncreasingConnection H J K y₀ y₁` says that `y₀` and `y₁` are orbits of `H`, that
 the action of `y₁` is larger than that of `y₀`, and that a connecting trajectory in `K` runs from
 `y₀` to `y₁`. Chains of these, `Relation.ReflTransGen`, are what breaks off a sequence of solutions
@@ -396,13 +416,10 @@ theorem hamiltonianAction_lt (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
     ω.hamiltonianAction H x₀ < ω.hamiltonianAction H x₁ := by
-  by_contra! hle
-  -- Otherwise the energy vanishes, which a nonstationary trajectory does not allow.
-  exact ω.lintegral_floerEnergyDensity_ne_zero (J := fun z ↦ J z.2 (u z)) (hH.of_le one_le_two)
-    isOpen_univ (h.contDiff_nat 1).contDiffOn (subset_univ _) (fun z _ ↦ hJt _ _ (h.mem z))
-    (fun z _ ↦ h.isComplexLinearMap z) h.periodic hns
-    ((h.lintegral_floerEnergyDensity_eq hH hHper hJ hK hJt hx₀ hx₁).trans
-      (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)))
+  obtain ⟨B, hB⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  exact hamiltonianAction_lt_of_tendstoUniformly (J := fun z ↦ J z.2 (u z)) (hH.of_le one_le_two)
+    (h.contDiff_nat 2) h.periodic hB (fun z ↦ hJt _ _ (h.mem z)) h.isComplexLinearMap hx₀ hx₁
+    h.tendstoUniformly_atBot h.tendstoUniformly_atTop hns
 
 end IsConnectingTrajectory
 

@@ -11,9 +11,10 @@ public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.OrbitClosure
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AffineQuotient
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GeometricallyReductive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimplification
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Coaction
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
 /-!
@@ -75,7 +76,7 @@ theorem _root_.AlgHom.exists_tupleEval_eq [Infinite k] {K : Type*} [Field K]
       (hS : ComoduleAlgebra.coinvariants k (coordinateHopfAlgebra k n) _ = S) (χ : S →ₐ[k] K) :
       ∃ ψ : (⨂[k] _ : ι, coordinateHopfAlgebra k n) →ₐ[k] K, ψ.comp S.val = χ := by
     subst hS
-    exact surjective_comp_val_coinvariants χ
+    exact isGeometricallyReductive_coordinateHopfAlgebra.surjective_comp_val_coinvariants χ
   obtain ⟨ψ, rfl⟩ := key _ (coinvariants_tupleConjugationAction k _ ι) χ
   refine ⟨fun i ↦ pointsMulEquiv n (toConv (ψ.comp
     (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : ι ↦ coordinateHopfAlgebra k n) i))),

@@ -70,7 +70,7 @@ theorem finite_and_natCard_doubleCosetQuotient_le_mul_absNorm_pow_of_principalUn
   have : (principalUnitaryLevel E ι N).IsFiniteRelIndex (integralAdelicUnitaryGroup E ι) :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (isOpen_principalUnitaryLevel hN)
       (isCompact_integralAdelicUnitaryGroup E ι)
-  have := TauCeti.finite_doubleCosetQuotient_of_isFiniteRelIndex Γ (principalUnitaryLevel E ι N)
+  have := Γ.finite_doubleCosetQuotient_of_isFiniteRelIndex (principalUnitaryLevel E ι N)
     (integralAdelicUnitaryGroup E ι)
   -- every class at the principal level maps onto a class at the larger level `K`
   have hsurj := DoubleCoset.quotientMapOfLERight_surjective Γ hprincipal

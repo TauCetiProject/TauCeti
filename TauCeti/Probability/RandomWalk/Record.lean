@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Ladder
 public import TauCeti.Probability.Renewal.Measure
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.ProductMeasure
 
@@ -45,8 +46,14 @@ it has no separate definition.
 
 * `TauCeti.Probability.RandomWalk.record`: the event that `n` is a descending record time.
 * `TauCeti.Probability.RandomWalk.reversePrefix_mem_record_iff`: the reversal identity for paths.
+* `TauCeti.Probability.RandomWalk.shift_mem_record_iff`: the records of the walk after its first
+  step.
 * `TauCeti.Probability.RandomWalk.mem_record_iff_exists_ladderTime_eq`: the record times are the
   finite ladder epochs.
+* `TauCeti.Probability.RandomWalk.position_nonpos_of_mem_record`,
+  `TauCeti.Probability.RandomWalk.record_inter_preimage_position_zero_left_allowed_eq_empty`: at a
+  record time the walk is at or below zero, and at a positive record time it is outside the
+  allowed half-line.
 * `MeasureTheory.Measure.map_restrict_record_eq_killedWalk`: the depth at a record time has the
   law of the reflected killed walk.
 * `MeasureTheory.Measure.recordMeasure`: the record measure, and
@@ -77,7 +84,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability.RandomWalk
 
-variable {weak : Bool} {k n : ℕ} {w : ℕ → ℝ}
+variable {weak : Bool} {k n : ℕ} {x : ℝ} {w : ℕ → ℝ}
 
 /-! ### Records -/
 
@@ -96,6 +103,20 @@ theorem mem_record : w ∈ record weak n ↔ ∀ j < n, position 0 n w - positio
 theorem record_zero (weak : Bool) : record weak 0 = univ := by
   ext w
   simp
+
+/-- Time zero is a record, at which the walk is at its start. -/
+theorem record_zero_inter_preimage_position_allowed_eq_univ (hx : x ∈ allowed weak) :
+    record weak 0 ∩ position x 0 ⁻¹' allowed weak = univ := by
+  ext w
+  simp [hx]
+
+/-- At a positive record time the walk started at zero is outside the allowed half-line. -/
+theorem record_inter_preimage_position_zero_left_allowed_eq_empty (hn : 0 < n) :
+    record weak n ∩ position 0 n ⁻¹' allowed weak = ∅ := by
+  ext w
+  simp only [mem_inter_iff, mem_preimage, mem_empty_iff_false, iff_false, not_and]
+  intro hw
+  simpa using mem_record.1 hw 0 hn
 
 theorem measurableSet_record (weak : Bool) (n : ℕ) : MeasurableSet (record weak n) := by
   simp only [record, ofPred_forall]
@@ -119,6 +140,17 @@ theorem reversePrefix_mem_record_iff :
   · intro h j hj
     rw [key j hj.le]
     exact h (n - j) ⟨by omega, Nat.sub_le n j⟩
+
+/-- Time `n` is a record of the walk after the first step exactly when the displacements of the
+original walk to time `n + 1` from the times `1, …, n` are not allowed. -/
+theorem shift_mem_record_iff : (fun i ↦ w (i + 1)) ∈ record weak n ↔
+    ∀ j ∈ Icc 1 n, position 0 (n + 1) w - position 0 j w ∉ allowed weak := by
+  have hpos (j : ℕ) : position 0 (j + 1) w = w 0 + position 0 j (fun i ↦ w (i + 1)) := by
+    rw [← position_succ', zero_add, position_eq_add_position_zero_left]
+  have hIcc : Icc 1 n = (· + 1) '' Ico 0 n := by
+    rw [image_add_const_Ico, zero_add, Ico_add_one_right_eq_Icc]
+  rw [hIcc, forall_mem_image]
+  simp [hpos]
 
 /-- A finite ladder epoch is a record time. -/
 theorem mem_record_of_ladderTime_eq (h : ladderTime weak k w = n) : w ∈ record weak n := by
@@ -162,6 +194,10 @@ theorem mem_record_iff_exists_ladderTime_eq :
     exact absurd (ladderTime_succ_le_natCast_iff.2 ⟨m, hm, n, ⟨hlt, le_rfl⟩, hrec m hlt⟩)
       (not_le.2 hnext)
   · exact hm
+
+/-- The walk started at zero is at or below zero at each record time. -/
+theorem position_nonpos_of_mem_record (hw : w ∈ record weak n) : position 0 n w ≤ 0 :=
+  (mem_record_iff_exists_ladderTime_eq.1 hw).elim fun _ hk ↦ position_nonpos_of_ladderTime_eq hk
 
 end TauCeti.Probability.RandomWalk
 

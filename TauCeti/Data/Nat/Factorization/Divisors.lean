@@ -20,7 +20,8 @@ ordered by divisibility, with the product of chains `Fin (m.factorization p + 1)
 `Nat.divisorsFactorizationRelIso` bundles this identification as a relation isomorphism:
 the relation on divisors is divisibility, rather than the numerical order inherited from `ℕ`.
 Thus no alternative order instance on a subtype of `ℕ` is needed. The isomorphism preserves
-rank: the number of prime factors with multiplicity is the sum of the coordinates. This
+rank: the number of prime factors with multiplicity is the sum of the coordinates. In particular
+the divisors with `k` prime factors are as many as the points of coordinate sum `k`. This
 allows chain and antichain statements for products of chains to be transferred to divisors.
 
 The construction uses Mathlib's `Nat.factorization_le_iff_dvd` to compare exponents and
@@ -124,5 +125,33 @@ theorem cardFactors_eq_sum_divisorsFactorizationRelIso (m : ℕ) (hm : m ≠ 0)
   apply Finsupp.sum_of_support_subset
   · exact primeFactors_mono (dvd_of_mem_divisors d.property) hm
   · simp
+
+/-- A divisor of `m` has at most as many prime factors, counted with multiplicity, as `m`. -/
+theorem cardFactors_le_of_mem_divisors {d m : ℕ} (hd : d ∈ m.divisors) : Ω d ≤ Ω m := by
+  simpa only [ArithmeticFunction.cardFactors_apply] using
+    (primeFactorsList_sublist_of_dvd (dvd_of_mem_divisors hd)
+      (ne_zero_of_mem_divisors hd)).length_le
+
+/-- The divisors of `m` with `k` prime factors, counted with multiplicity, are as many as the points
+of coordinate sum `k` in the product of the chains of possible exponents. -/
+theorem card_filter_cardFactors_eq_card_piFin (m : ℕ) (hm : m ≠ 0) (k : ℕ) :
+    #{d ∈ m.divisors | Ω d = k} =
+      #{f : (p : m.primeFactors) → Fin (m.factorization p + 1) | ∑ p, (f p : ℕ) = k} := by
+  let e := divisorsFactorizationRelIso m hm
+  refine (card_bij (fun f _ ↦ (e.symm f).val) (fun f hf ↦ ?_)
+    (fun f _ g _ h ↦ e.symm.injective (Subtype.ext h)) (fun d hd ↦ ?_)).symm
+  · refine mem_filter.mpr ⟨(e.symm f).property, ?_⟩
+    rw [cardFactors_eq_sum_divisorsFactorizationRelIso m hm]
+    simpa only [e, RelIso.apply_symm_apply] using (mem_filter.mp hf).2
+  · obtain ⟨hd, hgrade⟩ := mem_filter.mp hd
+    refine ⟨e ⟨d, hd⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+    · exact (cardFactors_eq_sum_divisorsFactorizationRelIso m hm ⟨d, hd⟩).symm.trans hgrade
+    · exact congrArg Subtype.val (e.symm_apply_apply ⟨d, hd⟩)
+
+/-- The exponents of `m` add up to its number of prime factors, counted with multiplicity. -/
+theorem sum_primeFactors_factorization (m : ℕ) :
+    ∑ p : m.primeFactors, m.factorization p = Ω m := by
+  rw [ArithmeticFunction.cardFactors_eq_sum_factorization, Finsupp.sum, support_factorization,
+    sum_coe_sort m.primeFactors m.factorization]
 
 end Nat

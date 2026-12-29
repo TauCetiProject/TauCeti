@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Curry
 public import TauCeti.Geometry.Contact.Basic
 public import TauCeti.Geometry.Contact.Standard
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-public import TauCeti.Geometry.Symplectic.Liouville.Linear
+public import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const

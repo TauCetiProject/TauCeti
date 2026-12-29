@@ -73,6 +73,12 @@ theorem map_neg_twistString (n : ℕ) : (twistString n).map Neg.neg = twistStrin
   rw [twistString_eq_doubledBlock_val, ← Finset.image_val_of_injOn neg_injective.injOn,
     DiscreteSeries.image_neg_doubledBlock]
 
+/-- The doubled exponents of a complete isobaric string balance. -/
+@[simp] theorem sum_twistString (n : ℕ) : (twistString n).sum = 0 := by
+  have h := congrArg Multiset.sum (map_neg_twistString n)
+  rw [sum_map_neg'] at h
+  omega
+
 /-- At weight `k`, the multiplicity splits into blocks starting there and blocks
 already counted two units higher. Block dimensions are recorded minus one. -/
 theorem count_bind_twistString (s : Multiset ℕ) (k : ℕ) :

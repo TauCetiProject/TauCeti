@@ -126,22 +126,17 @@ theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
     exact Finite.of_surjective (cosetToOrbitRelMapFiber h x)
       (cosetToOrbitRelMapFiber_surjective h x)
 
-/-- A finite-index subgroup of a subgroup with finitely many orbits has finitely many orbits:
-the fibres of the map between the orbit spaces are finite. -/
-theorem finite_orbitRelQuotient_of_le {H K : Subgroup G} (h : H ≤ K) [H.IsFiniteRelIndex K]
-    [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient H X) :=
-  have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) h
-  Finite.of_equiv _ (Equiv.sigmaFiberEquiv
-    (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
-
 /-- `J` has finitely many orbits when it has finite relative index in `K` and `K` has finitely
 many orbits. The inclusion `J ≤ K` is not needed. -/
-theorem finite_orbitRelQuotient_of_isFiniteRelIndex (J K : Subgroup G) [J.IsFiniteRelIndex K]
-    [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient J X) := by
+theorem _root_.Subgroup.finite_orbitRelQuotient_of_isFiniteRelIndex (J K : Subgroup G)
+    [J.IsFiniteRelIndex K] [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient J X) := by
   have : (J ⊓ K).IsFiniteRelIndex K :=
-    ⟨by rw [Subgroup.inf_relIndex_right]; exact Subgroup.relIndex_ne_zero⟩
+    Subgroup.IsFiniteRelIndex.inf inferInstance inferInstance
   have : Finite (orbitRel.Quotient (J ⊓ K : Subgroup G) X) :=
-    finite_orbitRelQuotient_of_le (X := X) (inf_le_right : J ⊓ K ≤ K)
+    let h : J ⊓ K ≤ K := inf_le_right
+    have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) h
+    Finite.of_equiv _ (Equiv.sigmaFiberEquiv
+      (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
   exact .of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) (inf_le_left : J ⊓ K ≤ J)))
 
@@ -177,12 +172,12 @@ theorem natCard_orbitRelQuotient_le_mul_relIndex {J K : Subgroup G} (hJK : J ≤
 /-- The orbit count of `J` is at most the orbit count of `K` times the relative index of `J` in `K`,
 when `J` has finite relative index in `K` and `K` has finitely many orbits. The inclusion `J ≤ K`
 is not needed. -/
-theorem natCard_orbitRelQuotient_le_mul_relIndex_of_finite (J K : Subgroup G)
+theorem _root_.Subgroup.natCard_orbitRelQuotient_le_mul_relIndex_of_finite (J K : Subgroup G)
     [J.IsFiniteRelIndex K] [Finite (orbitRel.Quotient K X)] :
     Nat.card (orbitRel.Quotient J X) ≤ Nat.card (orbitRel.Quotient K X) * J.relIndex K := by
   have : (J ⊓ K).IsFiniteRelIndex K :=
-    ⟨by rw [Subgroup.inf_relIndex_right]; exact Subgroup.relIndex_ne_zero⟩
-  have := finite_orbitRelQuotient_of_isFiniteRelIndex (X := X) (J ⊓ K) K
+    Subgroup.IsFiniteRelIndex.inf inferInstance inferInstance
+  have := (J ⊓ K).finite_orbitRelQuotient_of_isFiniteRelIndex (X := X) K
   refine (Nat.card_le_card_of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X)
       (inf_le_left : J ⊓ K ≤ J)))).trans ?_

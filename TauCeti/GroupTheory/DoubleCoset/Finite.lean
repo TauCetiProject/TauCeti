@@ -13,9 +13,10 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.GroupTheory.DoubleCoset.Fiber
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.QuotientGroup.Index
 
 /-!
 # Finiteness of the double-coset quotient
@@ -44,23 +45,26 @@ suffices, up to a conjugation for each orbit.
 ## Main statements
 
 * `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
-* `TauCeti.finite_doubleCosetQuotient_of_isFiniteRelIndex`: if `J` has finite relative index in
+* `TauCeti.finite_doubleCosetQuotient_of_finiteIndex_left`: the same when `H` has finite index.
+* `Subgroup.finite_doubleCosetQuotient_of_finiteIndex_sup`: for normal `H`, it suffices that `H ⊔ K`
+  has finite index.
+* `Subgroup.finite_doubleCosetQuotient_of_isFiniteRelIndex`: if `J` has finite relative index in
   `K`, then `Γ \ G / J` is finite when `Γ \ G / K` is. The inclusion `J ≤ K` is not needed.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: if `J ≤ K` and `J.IsFiniteRelIndex K`,
   the count of `Γ \ G / J` is at most the count of `Γ \ G / K` times `J.relIndex K`.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex_of_finite`: the same bound assumes
   `J.IsFiniteRelIndex K` and finite `Γ \ G / K`, without requiring `J ≤ K`.
-* `TauCeti.finite_orbitRelQuotient_orbit` and
-  `TauCeti.natCard_orbitRelQuotient_orbit_le_mul_relIndex`: if `Γ \ G / K` is finite and
+* `Subgroup.finite_orbitRelQuotient_orbit` and
+  `Subgroup.natCard_orbitRelQuotient_orbit_le_mul_relIndex`: if `Γ \ G / K` is finite and
   `(stabilizer G x).IsFiniteRelIndex K`, the `Γ`-orbits in `orbit G x` are finite in number.
   Their count is at most the double-coset count times `(stabilizer G x).relIndex K`.
-  `TauCeti.finite_orbitRelQuotient_orbit_of_conj` and
-  `TauCeti.natCard_orbitRelQuotient_orbit_le_mul_relIndex_conj` use the stabilizer's finite
+  `Subgroup.finite_orbitRelQuotient_orbit_of_conj` and
+  `Subgroup.natCard_orbitRelQuotient_orbit_le_mul_relIndex_conj` use the stabilizer's finite
   relative index in `a⁻¹Ka` instead, with the same finite double-coset quotient.
-* `TauCeti.finite_orbitRelQuotient_of_forall_isFiniteRelIndex`: if `Γ \ G / K` and the set of
+* `Subgroup.finite_orbitRelQuotient_of_forall_isFiniteRelIndex`: if `Γ \ G / K` and the set of
   `G`-orbits are finite, there are finitely many `Γ`-orbits provided each `G`-orbit contains
   a point whose stabilizer has finite relative index in some conjugate of `K`.
-* `TauCeti.natCard_orbitRelQuotient_le_natCard_mul_of_forall_relIndex_le`: if `Γ \ G / K` is
+* `Subgroup.natCard_orbitRelQuotient_le_natCard_mul_of_forall_relIndex_le`: if `Γ \ G / K` is
   finite and each `G`-orbit admits such a point and conjugate with relative index at most
   a common `C`, the `Nat.card` of the `Γ`-orbits is at most the product of the `Nat.card`
   of the `G`-orbits, the double-coset count and `C`.
@@ -103,6 +107,13 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
+
+/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: inversion
+(`DoubleCoset.quotientInvEquiv`) identifies them with `K \ G / H`, which is finite by
+`TauCeti.finite_doubleCosetQuotient`. -/
+instance finite_doubleCosetQuotient_of_finiteIndex_left (H K : Subgroup G) [H.FiniteIndex] :
+    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
+  Finite.of_equiv _ (DoubleCoset.quotientInvEquiv K H)
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
@@ -178,24 +189,14 @@ theorem card_doubleCoset_eq_card_mul_relIndex (s : G) (H K : Subgroup G) :
     · have : Infinite K := not_finite_iff_infinite.1 hK
       rw [Nat.card_eq_zero_of_infinite (α := K), zero_mul]
 
-/-- For `J ⊂ K` of finite index, if `Γ \ G / K` is finite, so is `Γ \ G / J`. -/
-theorem finite_doubleCoset_of_le {Γ J K : Subgroup G} (hJK : J ≤ K) [J.IsFiniteRelIndex K]
-    [Finite (DoubleCoset.Quotient (Γ : Set G) K)] :
-    Finite (DoubleCoset.Quotient (Γ : Set G) J) := by
-  -- pass to the orbits of `J` and `K` on `G ⧸ Γ`
-  have : Finite (orbitRel.Quotient K (G ⧸ Γ)) :=
-    .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ K)
-  have := finite_orbitRelQuotient_of_le (X := G ⧸ Γ) hJK
-  exact .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm
-
 /-- `Γ \ G / J` is finite when `J` has finite relative index in `K` and `Γ \ G / K` is finite. The
 inclusion `J ≤ K` is not needed. -/
-theorem finite_doubleCosetQuotient_of_isFiniteRelIndex (Γ J K : Subgroup G)
+theorem _root_.Subgroup.finite_doubleCosetQuotient_of_isFiniteRelIndex (Γ J K : Subgroup G)
     [J.IsFiniteRelIndex K] [Finite (DoubleCoset.Quotient (Γ : Set G) K)] :
     Finite (DoubleCoset.Quotient (Γ : Set G) J) := by
   have : Finite (orbitRel.Quotient K (G ⧸ Γ)) :=
     .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ K)
-  have := finite_orbitRelQuotient_of_isFiniteRelIndex (X := G ⧸ Γ) J K
+  have := J.finite_orbitRelQuotient_of_isFiniteRelIndex (X := G ⧸ Γ) K
   exact .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm
 
 end TauCeti
@@ -203,6 +204,16 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G]
+
+/-- If `H` is normal, for example if `G` is commutative, then the double cosets `H \ G / K` are the
+cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/
+theorem finite_doubleCosetQuotient_of_finiteIndex_sup (H K : Subgroup G) [H.Normal]
+    [(H ⊔ K).FiniteIndex] : Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) := by
+  -- The projection `G → G ⧸ H` embeds `H \ G / K` into `⊥ \ (G ⧸ H) / K'`, `K'` the image of `K`.
+  have : (K.map (QuotientGroup.mk' H)).FiniteIndex :=
+    ⟨by rw [index_map_mk'_eq_index_sup, sup_comm]; exact FiniteIndex.index_ne_zero⟩
+  exact .of_injective _ <| DoubleCoset.quotientMap_injective (φ := QuotientGroup.mk' H) (H' := ⊥)
+    (by rw [MonoidHom.comap_bot, QuotientGroup.ker_mk']) rfl
 
 /-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
 theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)
@@ -224,7 +235,7 @@ theorem natCard_doubleCosetQuotient_le_mul_relIndex_of_finite (Γ J K : Subgroup
     .of_equiv _ (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)
   rw [Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ J),
     Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)]
-  exact TauCeti.natCard_orbitRelQuotient_le_mul_relIndex_of_finite (X := G ⧸ Γ) J K
+  exact Subgroup.natCard_orbitRelQuotient_le_mul_relIndex_of_finite (X := G ⧸ Γ) J K
 
 /-- **The double cosets partition the group**: the sizes of the double cosets `HgK` add up to the
 order of `G`. If `H` or `K` is infinite, every double coset is infinite and `G` is infinite, so
@@ -351,7 +362,7 @@ theorem sum_sum_mul_eq_natCard_inf_nsmul_sum [Fintype G] (H K : Subgroup G) [Fin
 
 end Subgroup
 
-namespace TauCeti
+namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
@@ -373,8 +384,8 @@ theorem natCard_orbitRelQuotient_orbit_le_mul_relIndex (Γ K : Subgroup G) (x : 
   rw [← Nat.card_congr (doubleCosetStabilizerEquivOrbitRelQuotient Γ x)]
   exact Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex_of_finite Γ (stabilizer G x) K
 
-/-- The form of `TauCeti.finite_orbitRelQuotient_orbit` for a conjugate level: `Γ` has finitely many
-orbits on the `G`-orbit of `x` when `Γ \ G / K` is finite and the stabiliser of `x` has finite
+/-- The form of `Subgroup.finite_orbitRelQuotient_orbit` for a conjugate level: `Γ` has finitely
+many orbits on the `G`-orbit of `x` when `Γ \ G / K` is finite and the stabiliser of `x` has finite
 relative index in `a⁻¹Ka`. -/
 theorem finite_orbitRelQuotient_orbit_of_conj (Γ K : Subgroup G) (x : X) (a : G)
     [(stabilizer G x).IsFiniteRelIndex (K.map ((MulAut.conj a).symm : G →* G))]
@@ -383,7 +394,7 @@ theorem finite_orbitRelQuotient_orbit_of_conj (Γ K : Subgroup G) (x : X) (a : G
   have := Finite.of_equiv _ (DoubleCoset.quotientConjRight Γ K a)
   finite_orbitRelQuotient_orbit Γ (K.map ((MulAut.conj a).symm : G →* G)) x
 
-/-- The form of `TauCeti.natCard_orbitRelQuotient_orbit_le_mul_relIndex` for a conjugate level: the
+/-- The form of `Subgroup.natCard_orbitRelQuotient_orbit_le_mul_relIndex` for a conjugate level: the
 number of orbits of `Γ` on the `G`-orbit of `x` is at most the number of double cosets `Γ \ G / K`
 times the relative index of the stabiliser of `x` in `a⁻¹Ka`, when both are finite. -/
 theorem natCard_orbitRelQuotient_orbit_le_mul_relIndex_conj (Γ K : Subgroup G) (x : X) (a : G)
@@ -414,7 +425,7 @@ theorem finite_orbitRelQuotient_of_forall_isFiniteRelIndex (Γ K : Subgroup G)
 relative index at most `C` in some conjugate `a⁻¹Ka`, then the number of `Γ`-orbits on `X` is at
 most the number of `G`-orbits times `#(Γ \ G / K) * C`. When `X` has infinitely many `G`-orbits,
 both sides are zero; finiteness is
-`TauCeti.finite_orbitRelQuotient_of_forall_isFiniteRelIndex`. -/
+`Subgroup.finite_orbitRelQuotient_of_forall_isFiniteRelIndex`. -/
 theorem natCard_orbitRelQuotient_le_natCard_mul_of_forall_relIndex_le (Γ K : Subgroup G)
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (C : ℕ)
     (h : ∀ ω : orbitRel.Quotient G X, ∃ x ∈ ω.orbit, ∃ a : G,
@@ -441,4 +452,4 @@ theorem natCard_orbitRelQuotient_le_natCard_mul_of_forall_relIndex_le (Γ K : Su
   exact (Finset.sum_le_card_nsmul _ _ _ fun ω _ ↦ (key ω).2).trans_eq
     (by simp [Nat.card_eq_fintype_card])
 
-end TauCeti
+end Subgroup

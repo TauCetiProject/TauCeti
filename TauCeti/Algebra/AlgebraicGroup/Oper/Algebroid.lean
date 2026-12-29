@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Oper.FormallySmooth
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
+import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
 
 /-!
 # The algebroid fibre of an oper and its anchor
@@ -28,14 +29,16 @@ algebra `B`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Its adjoint conn
 ```
 
 Let `ψ` be the symbol of `A`. The cokernel of the first map classifies the first-order deformations
-of `A` with the constant symbol `ψ`, up to the gauge action of `N`. The kernel of the second, here
-called the **algebroid fibre** at `D + A`, classifies the first-order gauge transformations from the
-constant deformation of `A` to a connection with the constant symbol `ψ`, up to composition with
-points of `N`. These interpretations are proved in
-`TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`, together with a comparison, for `ψ = 1`, with the
-arrows of the isomonodromy groupoid of normalized opers; this file studies the two modules. The
-kernel and the cokernel are related by the **anchor** `x ↦ -∇_ad x = [x, A] - x′`, which is minus
-the connecting map of the snake lemma. It is part of an exact sequence
+of `A` with the constant symbol `ψ`, modulo infinitesimal gauge transformations by `N`: the points
+of `N(B[ε])` that reduce to the identity modulo `ε`. Points of `N(B)` that fix `D + A` are not
+divided out. The kernel of the second, here called the **algebroid fibre** at `D + A`, classifies
+the first-order gauge transformations, also reducing to the identity, from the constant deformation
+of `A` to a connection with the constant symbol `ψ`, up to composition with the same points of
+`N(B[ε])`. These interpretations are proved in `TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`,
+together with a comparison, for `ψ = 1`, with the arrows of the isomonodromy groupoid of normalized
+opers; this file studies the two modules. The kernel and the cokernel are related by the **anchor**
+`x ↦ -∇_ad x = [x, A] - x′`, which is minus the connecting map of the snake lemma. It is part of an
+exact sequence
 
 ```text
 ker ∇_ad → ker (𝔤/𝔫 → 𝔤/𝔟) → coker (𝔫 → 𝔟) → coker ∇_ad
@@ -59,6 +62,8 @@ The computations rest on the description of opers over the dual numbers `B[ε]`:
 * `Derivation.HasOperSymbol.operAnchor`: the anchor.
 * `Derivation.HasOperSymbol.isotropyMap`, `Derivation.HasOperSymbol.cokerForget`: the outer maps of
   the exact sequence.
+* `Derivation.HasOperSymbol.algebroidMap`, `Derivation.HasOperSymbol.deformationMap`: base change of
+  the source and of the target of the anchor.
 
 ## Main results
 
@@ -67,6 +72,16 @@ The computations rest on the description of opers over the dual numbers `B[ε]`:
 * `Derivation.HasOperSymbol.adConnection_mem_of_mem_unipotent`: `∇_ad` maps `𝔫 ⊗ B` into `𝔟 ⊗ B`.
 * `Derivation.HasOperSymbol.exact_isotropyMap_operAnchor`,
   `Derivation.HasOperSymbol.exact_operAnchor_cokerForget`: exactness on both sides of the anchor.
+* `Derivation.HasOperSymbol.operAnchor_surjective_iff`: the anchor is surjective exactly when
+  `𝔟 ⊗ B` lies in the image of `∇_ad` on `𝔤 ⊗ B`.
+* `Derivation.HasOperSymbol.algebroidMap_isotropyMap`,
+  `Derivation.HasOperSymbol.operAnchor_algebroidMap`,
+  `Derivation.HasOperSymbol.cokerForget_deformationMap`: the maps of the exact sequence commute with
+  base change.
+* `Derivation.HasOperSymbol.mem_range_algebroidMap_iff`: let `B → C` be an injective map of
+  differential algebras. When the solutions `x` of `∇_ad x = y` over `C`, for `y ∈ 𝔟 ⊗ C` coming
+  from `B`, come from `B`, so does every element of the algebroid fibre whose anchor comes from
+  `B`.
 * `IsSl2Triple.sup_range_adConnection_eq_top`, `IsSl2Triple.cokerForget_surjective`: opers are
   transversal to the gauge orbits.
 * `IsSl2Triple.disjoint_ker_adConnection`, `IsSl2Triple.isotropyMap_injective`: opers have no
@@ -204,8 +219,9 @@ theorem HasOperSymbol.adConnection_mem_of_mem_unipotent (h : HasOperSymbol e A �
       ((BialgHom.dualNumberPoint_mem_unipotent_iff _).mpr hx))
 
 /-- The adjoint connection `∇_ad` of a connection with an oper symbol, as a map `𝔫 ⊗ B → 𝔟 ⊗ B`. Its
-cokernel classifies the first-order deformations of `A` with constant symbol, modulo `N`; for the
-symbol `1` these are the deformations of a normalized oper. -/
+cokernel classifies the first-order deformations of `A` with constant symbol, modulo infinitesimal
+gauge transformations by `N`; for the symbol `1` these are the deformations of a normalized
+oper. -/
 noncomputable def HasOperSymbol.unipotentAdConnection (h : HasOperSymbol e A ψ) : 𝔫 →ₗ[R] 𝔟 :=
   (D.adConnection A).restrict fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
 
@@ -215,10 +231,17 @@ theorem HasOperSymbol.coe_unipotentAdConnection_apply (h : HasOperSymbol e A ψ)
     (h.unipotentAdConnection D hodd x : 𝔤) = D.adConnection A x :=
   (rfl)
 
+/-- The map `𝔫 ⊗ B → 𝔟 ⊗ B` depends only on `A`. -/
+theorem HasOperSymbol.unipotentAdConnection_congr (h : HasOperSymbol e A ψ) {A' : 𝔤}
+    {ψ' : b.support → B} (h' : HasOperSymbol e A' ψ') (hA : A = A') :
+    h.unipotentAdConnection D hodd = h'.unipotentAdConnection D hodd :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_unipotentAdConnection_apply, coe_unipotentAdConnection_apply, hA]
+
 /-- The map `(𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` induced by the adjoint connection `∇_ad` of a connection with an
 oper symbol. Its kernel is the algebroid fibre at `A`: it classifies the first-order gauge
 transformations from the constant deformation of `A` to connections with the same constant symbol,
-modulo `N`. -/
+modulo infinitesimal ones by `N`. -/
 noncomputable def HasOperSymbol.quotientAdConnection (h : HasOperSymbol e A ψ) :
     𝔤 ⧸ 𝔫 →ₗ[R] 𝔤 ⧸ 𝔟 :=
   (𝔫).mapQ 𝔟 (D.adConnection A) fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
@@ -300,7 +323,236 @@ theorem HasOperSymbol.exact_operAnchor_cokerForget (h : HasOperSymbol e A ψ) :
   refine LinearMap.exact_iff.mpr (.trans ?_ (LinearMap.range_neg _).symm)
   exact (Submodule.exact_mapQConnecting_mapQ_subtype _).linearMap_ker_eq
 
+/-- **The anchor is surjective exactly when `𝔟 ⊗ B` lies in the image of the adjoint connection**
+on `𝔤 ⊗ B`. In that case the deformations of the oper with constant symbol, modulo infinitesimal
+gauge transformations by `N`, do not deform the connection. -/
+theorem HasOperSymbol.operAnchor_surjective_iff (h : HasOperSymbol e A ψ) :
+    Function.Surjective (h.operAnchor D hodd) ↔ 𝔟 ≤ LinearMap.range (D.adConnection A) := by
+  rw [← Submodule.mapQConnecting_surjective_iff fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd,
+    ← LinearMap.range_eq_top, ← LinearMap.range_eq_top]
+  exact (LinearMap.range_neg _).congr_left
+
 end Fibre
+
+section BaseChange
+
+variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
+  [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
+  [Finite ι] {P : RootDatum ι M N} {b : P.Base}
+  {e : ∀ i : b.support,
+    R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
+  {B : Type*} [CommRing B] [Algebra R B] (D : Derivation R B B)
+  {C : Type*} [CommRing C] [Algebra R C] {D' : Derivation R C C}
+  {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} {ψ : b.support → B}
+  (hodd : ∀ χ : Multiplicative M,
+    DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
+      Derivation.adjointWeightSpace π χ = ⊥)
+  (φ : B →ₐ[R] C) (hφ : ∀ x, D' (φ x) = φ (D x))
+
+/-- The Lie algebra `𝔟 ⊗ E`, as an `R`-module, for a commutative `R`-algebra `E`. -/
+local notation "𝔟[" E "]" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
+  (HopfIdeal.lieSubalgebra (B := E) (Cocharacter.parabolicDefiningHopfIdeal
+    (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
+
+/-- The Lie algebra `𝔫 ⊗ E`, as an `R`-module, for a commutative `R`-algebra `E`. -/
+local notation "𝔫[" E "]" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
+  (HopfIdeal.lieSubalgebra (B := E) (BialgHom.unipotentDefiningHopfIdeal
+    (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
+
+/-! As above, the constructions and proofs below that quote the general statements about maps of
+pairs from `TauCeti.LinearAlgebra.LinearMap.RegularRestriction` and
+`TauCeti.Algebra.Module.SnakeLemma` unfold the definitions of this file: those statements are about
+the induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name.
+The square is always `mapValue φ ∘ ∇_ad = ∇_ad ∘ mapValue φ`. -/
+
+/-- **Base change of algebroid fibres** along an algebra map `φ : B → C` intertwining the
+derivations: the class of `x` goes to the class of `φ ∘ x`. -/
+noncomputable def HasOperSymbol.algebroidMap (h : HasOperSymbol e A ψ) :
+    LinearMap.ker (h.quotientAdConnection D hodd) →ₗ[R]
+      LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd) :=
+  ((𝔫[B]).mapQ 𝔫[C] (Derivation.mapValue φ) fun _ ↦
+    HopfIdeal.mapValue_mem_lieSubalgebra _ φ).restrict fun _ ↦
+      Submodule.mapQ_mem_ker_mapQ_of_comp_eq _ _ _
+        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
+
+/-- Base change sends the class of `x` to the class of `φ ∘ x`. -/
+@[simp]
+theorem HasOperSymbol.coe_algebroidMap_mk (h : HasOperSymbol e A ψ)
+    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : Submodule.Quotient.mk x ∈ LinearMap.ker (h.quotientAdConnection D hodd)) :
+    (h.algebroidMap D hodd φ hφ ⟨Submodule.Quotient.mk x, hx⟩ :
+        Derivation R H (Bialgebra.CounitAlgebra R H C) ⧸ 𝔫[C]) =
+      Submodule.Quotient.mk (Derivation.mapValue φ x) :=
+  (rfl)
+
+/-- Base change sends the class of `x` to the class of `φ ∘ x`, as elements of the algebroid
+fibres. -/
+theorem HasOperSymbol.algebroidMap_mk (h : HasOperSymbol e A ψ)
+    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : Submodule.Quotient.mk x ∈ LinearMap.ker (h.quotientAdConnection D hodd)) :
+    h.algebroidMap D hodd φ hφ ⟨Submodule.Quotient.mk x, hx⟩ =
+      ⟨Submodule.Quotient.mk (Derivation.mapValue φ x),
+        h.coe_algebroidMap_mk D hodd φ hφ hx ▸ Subtype.property _⟩ :=
+  Subtype.ext (h.coe_algebroidMap_mk D hodd φ hφ hx)
+
+/-- Base change along the identity does not change the class of an element of the algebroid
+fibre. -/
+@[simp]
+theorem HasOperSymbol.coe_algebroidMap_id (h : HasOperSymbol e A ψ)
+    (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
+    (h.algebroidMap D (D' := D) hodd (AlgHom.id R B) (fun _ ↦ by simp) y :
+        Derivation R H (Bialgebra.CounitAlgebra R H B) ⧸ 𝔫[B]) = y := by
+  obtain ⟨y, hy⟩ := y
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [coe_algebroidMap_mk, Derivation.mapValue_id, LinearMap.id_apply]
+
+/-- Base change of algebroid fibres along a composite is the composite of the base changes. -/
+theorem HasOperSymbol.coe_algebroidMap_comp (h : HasOperSymbol e A ψ)
+    {E : Type*} [CommRing E] [Algebra R E] {D'' : Derivation R E E} (φ' : C →ₐ[R] E)
+    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x))
+    (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
+    (h.algebroidMap D (D' := D'') hodd (φ'.comp φ)
+        (fun x ↦ by rw [AlgHom.comp_apply, hφ', hφ, AlgHom.comp_apply]) y :
+        Derivation R H (Bialgebra.CounitAlgebra R H E) ⧸ 𝔫[E]) =
+      (h.mapValue φ).algebroidMap D' hodd φ' hφ' (h.algebroidMap D hodd φ hφ y) := by
+  obtain ⟨y, hy⟩ := y
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [coe_algebroidMap_mk, algebroidMap_mk, coe_algebroidMap_mk, Derivation.mapValue_mapValue]
+
+/-- **The projection from horizontal sections commutes with base change**: the infinitesimal
+automorphisms of the connection over `B` go to those over `C`. -/
+@[simp]
+theorem HasOperSymbol.algebroidMap_isotropyMap (h : HasOperSymbol e A ψ)
+    (x : LinearMap.ker (D.adConnection A)) :
+    h.algebroidMap D hodd φ hφ (h.isotropyMap D hodd x) =
+      (h.mapValue φ).isotropyMap D' hodd ⟨Derivation.mapValue φ x.val, by
+        rw [LinearMap.mem_ker, ← D.mapValue_adConnection φ D' hφ, LinearMap.mem_ker.mp x.property,
+          map_zero]⟩ :=
+  -- Both sides are computed by unfolding `isotropyMap`, whose value at `x` is by definition the
+  -- class of `x.val` with its proof of membership in the algebroid fibre.
+  Subtype.ext <| h.coe_algebroidMap_mk D hodd φ hφ (h.isotropyMap D hodd x).property
+
+/-- **Base change of first-order deformations** with constant symbol, modulo infinitesimal gauge
+transformations by `N`, along an algebra map `φ : B → C` intertwining the derivations: the class of
+`C₁ ∈ 𝔟 ⊗ B` goes to that of `φ ∘ C₁`. -/
+noncomputable def HasOperSymbol.deformationMap (h : HasOperSymbol e A ψ) :
+    (𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) →ₗ[R]
+      𝔟[C] ⧸ LinearMap.range ((h.mapValue φ).unipotentAdConnection D' hodd) :=
+  Submodule.mapQ _ _
+    ((Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
+      fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
+        (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) <|
+      LinearMap.range_restrict_le_comap_range_restrict_of_comp_eq _ _
+        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
+        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
+
+/-- Base change sends the class of `v ∈ 𝔟 ⊗ B` to the class of `φ ∘ v`. -/
+@[simp]
+theorem HasOperSymbol.deformationMap_mk (h : HasOperSymbol e A ψ) (v : 𝔟[B]) :
+    h.deformationMap D hodd φ hφ (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk
+        ⟨Derivation.mapValue φ v, HopfIdeal.mapValue_mem_lieSubalgebra _ φ v.property⟩ :=
+  (rfl)
+
+/-- Base change of deformations along the identity is the identity, up to the equality of the
+cokernels for `A` and for its base change along the identity. -/
+theorem HasOperSymbol.deformationMap_id (h : HasOperSymbol e A ψ)
+    (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
+    h.deformationMap D (D' := D) hodd (AlgHom.id R B) (fun _ ↦ by simp) y =
+      Submodule.quotEquivOfEq _ _
+        (congrArg LinearMap.range <| h.unipotentAdConnection_congr D hodd _ <| by
+          rw [Derivation.mapValue_id, LinearMap.id_apply]) y := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [deformationMap_mk, Submodule.quotEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (LinearMap.congr_fun Derivation.mapValue_id v.val))
+
+/-- Base change of deformations along a composite is the composite of the base changes, up to the
+equality of the cokernels for the two ways to write the base change of `A`. -/
+theorem HasOperSymbol.deformationMap_comp (h : HasOperSymbol e A ψ)
+    {E : Type*} [CommRing E] [Algebra R E] {D'' : Derivation R E E} (φ' : C →ₐ[R] E)
+    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x))
+    (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
+    h.deformationMap D (D' := D'') hodd (φ'.comp φ)
+        (fun x ↦ by rw [AlgHom.comp_apply, hφ', hφ, AlgHom.comp_apply]) y =
+      Submodule.quotEquivOfEq _ _
+        (congrArg LinearMap.range <| ((h.mapValue φ).mapValue φ').unipotentAdConnection_congr D''
+          hodd _ (Derivation.mapValue_mapValue φ' φ A))
+        ((h.mapValue φ).deformationMap D' hodd φ' hφ' (h.deformationMap D hodd φ hφ y)) := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [deformationMap_mk, deformationMap_mk, deformationMap_mk, Submodule.quotEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (Derivation.mapValue_mapValue φ' φ v.val).symm)
+
+/-- **Forgetting the oper structure commutes with base change** of first-order deformations. -/
+@[simp]
+theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)
+    (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
+    (h.mapValue φ).cokerForget D' hodd (h.deformationMap D hodd φ hφ y) =
+      Submodule.mapQ (LinearMap.range (D.adConnection A)) _ (Derivation.mapValue φ)
+        (LinearMap.range_le_comap_range_of_comp_eq <|
+          LinearMap.ext (D.mapValue_adConnection φ D' hφ A)) (h.cokerForget D hodd y) := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [deformationMap_mk, cokerForget_mk, cokerForget_mk, Submodule.mapQ_apply]
+
+/-- **The anchor commutes with base change.** -/
+@[simp]
+theorem HasOperSymbol.operAnchor_algebroidMap (h : HasOperSymbol e A ψ)
+    (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
+    (h.mapValue φ).operAnchor D' hodd (h.algebroidMap D hodd φ hφ y) =
+      h.deformationMap D hodd φ hφ (h.operAnchor D hodd y) := by
+  refine .trans ?_ (map_neg (h.deformationMap D hodd φ hφ) _).symm
+  exact congrArg Neg.neg <| LinearMap.congr_fun (Submodule.mapQConnecting_comp_restrict_mapQ _ _ _ _
+    (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))) y
+
+variable {φ}
+
+/-- Base change of algebroid fibres along an injective algebra map is injective. -/
+theorem HasOperSymbol.algebroidMap_injective (h : HasOperSymbol e A ψ)
+    (hinj : Function.Injective φ) : Function.Injective (h.algebroidMap D hodd φ hφ) :=
+  LinearMap.injective_restrict ((Submodule.mapQ_injective_iff _ _ _ _).mpr fun _ ↦
+    (HopfIdeal.mapValue_mem_lieSubalgebra_iff _ hinj).mp) _
+
+/-- **Injectivity on deformations.** Let `φ : B → C` be injective, and suppose that `x ∈ 𝔫 ⊗ C`
+comes from `B` whenever `∇_ad x` does. Then base change along `φ` of first-order deformations of the
+oper, with constant symbol and modulo infinitesimal gauge transformations by `N`, is injective. -/
+theorem HasOperSymbol.deformationMap_injective (h : HasOperSymbol e A ψ)
+    (hinj : Function.Injective φ)
+    (hreg : ∀ x ∈ 𝔫[C],
+      D'.adConnection (Derivation.mapValue φ A) x ∈ LinearMap.range (Derivation.mapValue φ) →
+        x ∈ LinearMap.range (Derivation.mapValue φ)) :
+    Function.Injective (h.deformationMap D hodd φ hφ) := by
+  refine LinearMap.injective_mapQ_of_regular (LinearMap.restrict_comp_restrict_of_comp_eq _ _
+      (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
+      (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)))
+    (LinearMap.injective_restrict (mapValue_injective hinj) _) ?_
+  rintro ⟨n, hn⟩ ⟨v, hv⟩
+  rw [Subtype.ext_iff, LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply] at hv
+  obtain ⟨m, rfl⟩ := hreg n hn ⟨v, hv⟩
+  exact ⟨⟨m, (HopfIdeal.mapValue_mem_lieSubalgebra_iff _ hinj).mp hn⟩,
+    Subtype.ext (LinearMap.coe_restrict_apply _ _)⟩
+
+/-- **The algebroid fibre over `B` is a fibre product.** Let `φ : B → C` be injective, and suppose
+that a tangent vector `x` over `C` with `∇_ad x ∈ 𝔟 ⊗ C` comes from `B` whenever `∇_ad x` does. Then
+an element of the algebroid fibre over `C` at the base change of an oper comes from `B` exactly when
+its anchor does. -/
+theorem HasOperSymbol.mem_range_algebroidMap_iff (h : HasOperSymbol e A ψ)
+    (hinj : Function.Injective φ)
+    (hreg : ∀ x, D'.adConnection (Derivation.mapValue φ A) x ∈ 𝔟[C] →
+      D'.adConnection (Derivation.mapValue φ A) x ∈ LinearMap.range (Derivation.mapValue φ) →
+        x ∈ LinearMap.range (Derivation.mapValue φ))
+    {y : LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd)} :
+    y ∈ LinearMap.range (h.algebroidMap D hodd φ hφ) ↔
+      (h.mapValue φ).operAnchor D' hodd y ∈ LinearMap.range (h.deformationMap D hodd φ hφ) := by
+  refine (Submodule.mem_range_restrict_mapQ_iff _ _ _ _
+    (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)) (mapValue_injective hinj) ?_).trans
+      neg_mem_iff.symm
+  rintro x ⟨v, hv, hvx⟩
+  exact hreg x (hvx ▸ HopfIdeal.mapValue_mem_lieSubalgebra _ φ hv) ⟨v, hvx⟩
+
+end BaseChange
 
 section Principal
 

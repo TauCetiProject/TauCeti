@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
+public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.Hom
 
@@ -148,6 +149,49 @@ theorem isoOfHomeo_hom_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (x : 
 theorem isoOfHomeo_inv_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (y : Y) :
     (isoOfHomeo e).inv y = e.symm y :=
   (rfl)
+
+/-- Forget that a spectral space is spectral and that its morphisms preserve compact opens
+under inverse image. -/
+-- Expose the object and map so that topological limits use the original carriers.
+@[expose, simps]
+def toTopCat : SpectralSpaceCat.{u} ⥤ TopCat.{u} where
+  obj X := TopCat.of X
+  map f := TopCat.ofHom f.hom.toContinuousMap
+
+/-- Forgetting to topological spaces does not change the underlying function. -/
+theorem coe_toTopCat_map {X Y : SpectralSpaceCat.{u}} (f : X ⟶ Y) :
+    ⇑(toTopCat.map f) = f := (rfl)
+
+/-- A spectral map is determined by the underlying continuous map. -/
+instance : toTopCat.{u}.Faithful where
+  map_injective {X Y} f g h := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    exact ConcreteCategory.congr_hom h x
+
+/-- The underlying topological space of a spectral space is spectral. -/
+instance (X : SpectralSpaceCat.{u}) : SpectralSpace (toTopCat.obj X) :=
+  inferInstanceAs (SpectralSpace X)
+
+/-- The underlying continuous map of a spectral map is spectral. -/
+theorem isSpectralMap_toTopCat_map {X Y : SpectralSpaceCat.{u}} (f : X ⟶ Y) :
+    IsSpectralMap (toTopCat.map f) := by
+  rw [coe_toTopCat_map]
+  exact f.hom.spectral'
+
+section
+
+variable {J : Type*} [Category* J] (F : J ⥤ SpectralSpaceCat.{u})
+
+/-- The diagram underlying a diagram of spectral spaces consists of spectral spaces. -/
+instance (i : J) : SpectralSpace ((F ⋙ toTopCat).obj i) :=
+  inferInstanceAs (SpectralSpace (toTopCat.obj (F.obj i)))
+
+/-- The underlying diagram has spectral transition maps. -/
+theorem isSpectralMap_comp_toTopCat_map {i j : J} (a : i ⟶ j) :
+    IsSpectralMap ((F ⋙ toTopCat).map a) :=
+  isSpectralMap_toTopCat_map (F.map a)
+
+end
 
 end SpectralSpaceCat
 
