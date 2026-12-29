@@ -88,7 +88,7 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.coe_center`: the center of `SU(2)` as a set is `{1, torusHom (-1)}`.
 * `TauCeti.SU2.natCard_center`: the center of `SU(2)` has two elements.
 * `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
-* `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
+* `TauCeti.SU2.center_ne_top`, `TauCeti.SU2.exists_not_commute`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
   the axis `(0, 0, 1)`.
 * `TauCeti.SU2.toSO3_mulVec_eq_self_iff`: the rotation `toSO3 g` fixes `x` exactly when `g`
@@ -500,6 +500,12 @@ theorem torusExp_pi_div_two_notMem_center : torusExp (Real.pi / 2) ∉ Subgroup.
 `diag (i, -i)` is not central. -/
 theorem center_ne_top : Subgroup.center SU2 ≠ ⊤ := fun h ↦
   torusExp_pi_div_two_notMem_center (h ▸ Subgroup.mem_top _)
+
+/-- `SU(2)` has a noncommuting pair. -/
+theorem exists_not_commute : ∃ a b : SU2, ¬Commute a b := by
+  by_contra! h
+  exact center_ne_top ((Subgroup.eq_top_iff' _).2 fun a ↦
+    Subgroup.mem_center_iff.2 fun b ↦ h b a)
 
 /-- The fixed rotation of coordinates `x ↦ (x₁, -x₂, -x₀)` carrying the Pauli coordinates to the
 coordinates of `TauCeti.realCliffordThreeZeroPureQuaternionEquiv`. -/

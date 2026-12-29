@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.RepresentationTheory.SU2.Commutator
-import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
 import TauCeti.Topology.Algebra.Group.CommutatorProduct
 import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Connected.Basic
@@ -28,8 +28,10 @@ holonomies with `w₂ ≠ 0`, is therefore connected as well
 simultaneous conjugation are preconnected.
 
 **Proof.** The proof is by induction on `g`. For `g = 1` the relation set is a single conjugation
-orbit of the connected group `SU(2)`. For the inductive step, write `F` for the commutator product
-of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of `F(x) ⁅a, b⁆ = -1`.
+orbit of the connected group `SU(2)`
+(`TauCeti.GaugeModuli.isPreconnected_relationSet_genus_one`). For the inductive step, write `F` for
+the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of
+`F(x) ⁅a, b⁆ = -1`.
 
 * The commutator product is open at every tuple with a noncommuting pair: the trace-free centralizer
   of such a tuple of `SU(2)` vanishes, so the commutator product is a submersion there
@@ -229,22 +231,7 @@ theorem isPreconnected_relationSet_two_neg_one (g : ℕ) :
   · rw [relationSet_zero_eq_empty two_ne_zero (by norm_num)]
     exact isPreconnected_empty
   induction g, hg using Nat.le_induction with
-  | base =>
-    have hζ : IsPrimitiveRoot (-1 : ℂ) 2 := IsPrimitiveRoot.neg_one 0 (by norm_num)
-    have := isPretransitive_conjAct_relationSet_genus_one hζ
-    obtain ⟨x⟩ := nonempty_relationSet_genus_one 2 (-1) hζ
-    convert isPreconnected_range (f := fun u : SU2 ↦
-      ConjAct.toConjAct u • (x : Fin 1 → SU2 × SU2)) ?_ using 1
-    · ext y
-      constructor
-      · intro hy
-        obtain ⟨u, hu⟩ := MulAction.exists_smul_eq (ConjAct SU2) x ⟨y, hy⟩
-        exact ⟨ConjAct.ofConjAct u, congrArg Subtype.val hu⟩
-      · rintro ⟨u, rfl⟩
-        exact conjAct_smul_mem_relationSet _ x.property
-    · refine continuous_pi fun j ↦ ?_
-      simp only [Pi.smul_apply, Prod.smul_def, ConjAct.smul_def, ConjAct.ofConjAct_toConjAct]
-      fun_prop
+  | base => exact isPreconnected_relationSet_genus_one (IsPrimitiveRoot.neg_one 0 (by norm_num))
   | succ g hg ih => exact isPreconnected_relationSet_succ hg ih
 
 /-- In positive genus, the twisted relation set of class `-1` in `SU(2)` is connected. -/

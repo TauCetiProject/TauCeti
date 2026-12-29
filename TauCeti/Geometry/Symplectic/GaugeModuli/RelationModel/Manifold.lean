@@ -20,7 +20,6 @@ import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Submersion
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
-import TauCeti.Topology.Algebra.Group.CommutatorProduct
 
 /-!
 # The coprime twisted relation set is a smooth manifold
@@ -246,11 +245,7 @@ theorem map_nhds_commutatorProduct
     (I := specialUnitaryGroup.model (Fin r) ℂ) (n := ∞) g).contMDiffOn
       |>.isSubmersionAt_iff_surjective_mfderiv isOpen_univ (mem_univ x) (by simp)).2
     (isRegularPoint_iff.1 (isRegularPoint_commutatorProduct hcent))
-  obtain ⟨V, hV, hxV, himage⟩ := hsm.exists_isOpen_forall_isOpen_image
-  refine le_antisymm (continuous_commutatorProduct g).continuousAt fun s hs ↦ ?_
-  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (mem_map.1 hs)
-  exact mem_of_superset ((himage _ inter_subset_right (ht.inter hV)).mem_nhds
-    ⟨x, ⟨hxt, hxV⟩, rfl⟩) (image_subset_iff.2 fun y hy ↦ hts hy.1)
+  exact hsm.map_nhds_eq
 
 /-- **The commutator product is a submersion along the coprime relation set.** For a primitive
 `r`-th root of unity `ζ`, the manifold derivative of the ordered commutator product

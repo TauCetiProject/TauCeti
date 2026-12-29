@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
-import TauCeti.RepresentationTheory.SU2.Adjoint
 
 /-!
 # Commutators in `SU(2)`
@@ -15,17 +14,15 @@ import TauCeti.RepresentationTheory.SU2.Adjoint
 This file collects facts about commutators `⁅a, b⁆ = a b a⁻¹ b⁻¹` in `SU(2)` and the central element
 `-1 = diag (e^{iπ}, e^{-iπ})` (`TauCeti.SU2.negOne`).
 
-`SU(2)` is not commutative (`TauCeti.SU2.exists_not_commute`). If `⁅a, b⁆ = -1`, then `a` is
-conjugate to `-a`, so `a` has trace `0`
-(`TauCeti.SU2.trace_eq_zero_of_commutatorElement_eq_negOne`).
-Consequently the pairs `(a, b)` with `⁅a, b⁆ ≠ -1` form a preconnected set
+If `⁅a, b⁆ = -1`, then `a` is conjugate to `-a`, so `a` has trace `0`
+(`TauCeti.SU2.trace_eq_zero_of_commutatorElement_eq_negOne`). Consequently the pairs `(a, b)` with
+`⁅a, b⁆ ≠ -1` form a preconnected set
 (`TauCeti.SU2.isPreconnected_setOf_commutatorElement_ne_negOne`): the conjugacy angle of `a` can be
 moved to `0` or `π` through elements of nonzero trace, after which `a = ±1` is central and both
 entries can be moved to `1`.
 
 ## Main results
 
-* `TauCeti.SU2.exists_not_commute`: `SU(2)` has a noncommuting pair.
 * `TauCeti.SU2.trace_eq_zero_of_commutatorElement_eq_negOne`: if `⁅a, b⁆ = -1`, then `a` has
   trace `0`.
 * `TauCeti.SU2.isPreconnected_setOf_commutatorElement_ne_negOne`: the pairs `(a, b)` in `SU(2)`
@@ -40,26 +37,6 @@ open scoped commutatorElement
 namespace TauCeti
 
 namespace SU2
-
-/-- The central element `-1 = diag (e^{iπ}, e^{-iπ})` of `SU(2)`. -/
-noncomputable abbrev negOne : SU2 := torusExp Real.pi
-
-/-- The element `-1` of `SU(2)` is not the identity. -/
-theorem negOne_ne_one : negOne ≠ 1 := fun h ↦ by
-  have := congrArg (fun u : SU2 ↦ (u : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
-  rw [coe_torusExp_pi] at this
-  norm_num at this
-
-/-- The element `-1` of `SU(2)` commutes with every element. -/
-theorem commute_negOne (u : SU2) : Commute negOne u :=
-  Subtype.ext (by
-    rw [Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp_pi, neg_one_mul, mul_neg_one])
-
-/-- `SU(2)` has a noncommuting pair. -/
-theorem exists_not_commute : ∃ a b : SU2, ¬Commute a b := by
-  by_contra! h
-  exact center_ne_top ((Subgroup.eq_top_iff' _).2 fun a ↦
-    Subgroup.mem_center_iff.2 fun b ↦ h b a)
 
 /-- If `⁅a, b⁆ = -1` in `SU(2)`, then `a` has trace `0`. -/
 theorem trace_eq_zero_of_commutatorElement_eq_negOne {a b : SU2} (h : ⁅a, b⁆ = negOne) :

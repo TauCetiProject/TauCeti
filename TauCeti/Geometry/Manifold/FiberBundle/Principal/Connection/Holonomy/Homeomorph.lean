@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 import TauCeti.AlgebraicTopology.UniversalCover.FiniteGeneration
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Pi
+import TauCeti.Geometry.Manifold.Diffeomorph.Equivariant
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
@@ -469,32 +470,6 @@ theorem isOpen_representationLocus : IsOpen (representationLocus G P IB IG b₀)
 
 section Deform
 
-section Iso
-
-variable {E H X K M₁ M₂ M₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace M₃]
-  [ChartedSpace H M₁] [ChartedSpace H M₂] [ChartedSpace H M₃] [SMul Kᵐᵒᵖ M₁] [SMul Kᵐᵒᵖ M₂]
-  [SMul Kᵐᵒᵖ M₃] {p₁ : M₁ → X} {p₂ : M₂ → X} {p₃ : M₃ → X}
-
-/-- The inverse of a diffeomorphism over the identity of `X` commuting with the right actions of
-`K` is again one. -/
-private theorem diffeomorph_symm_aux {Φ : M₁ ≃ₘ⟮I, I⟯ M₂}
-    (hΦ : ∀ y, p₂ (Φ y) = p₁ y) (hΦg : ∀ (h : K) y, Φ (op h • y) = op h • Φ y) :
-    (∀ y, p₁ (Φ.symm y) = p₂ y) ∧ ∀ (h : K) y, Φ.symm (op h • y) = op h • Φ.symm y :=
-  ⟨fun y ↦ by rw [← hΦ, Φ.apply_symm_apply], fun h y ↦ Φ.symm_apply_eq.2
-    ((hΦg h _).trans (congrArg _ (Φ.apply_symm_apply y))).symm⟩
-
-/-- The composite of two diffeomorphisms over the identity of `X` commuting with the right actions
-of `K` is again one. -/
-private theorem diffeomorph_trans_aux {Φ : M₁ ≃ₘ⟮I, I⟯ M₂} {Ψ : M₂ ≃ₘ⟮I, I⟯ M₃}
-    (hΦ : ∀ y, p₂ (Φ y) = p₁ y) (hΦg : ∀ (h : K) y, Φ (op h • y) = op h • Φ y)
-    (hΨ : ∀ y, p₃ (Ψ y) = p₂ y) (hΨg : ∀ (h : K) y, Ψ (op h • y) = op h • Ψ y) :
-    (∀ y, p₃ (Φ.trans Ψ y) = p₁ y) ∧ ∀ (h : K) y, Φ.trans Ψ (op h • y) = op h • Φ.trans Ψ y :=
-  ⟨fun y ↦ by rw [Diffeomorph.coe_trans, comp_apply, hΨ, hΦ],
-    fun h y ↦ by rw [Diffeomorph.coe_trans, comp_apply, comp_apply, hΦg, hΨg]⟩
-
-end Iso
-
 variable (IB IG) in
 /-- The flat bundles of `ρ` and `σ` are isomorphic: there is a diffeomorphism between their total
 spaces over the identity of `B` and commuting with the right actions. -/
@@ -520,8 +495,11 @@ theorem _root_.IsPreconnected.exists_diffeomorph_flatBundleCore
       (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G _ y) ∧
       ∀ (h : G) y, Φ (op h • y) = op h • Φ y := by
   refine hs.induction₂ (FlatBundleIso IB IG) (fun ρ _ ↦ ?_)
-    (fun _ _ _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ⟨Ψ, hΨ, hΨg⟩ ↦ ⟨Φ.trans Ψ, diffeomorph_trans_aux hΦ hΦg hΨ hΨg⟩)
-    (fun _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ↦ ⟨Φ.symm, diffeomorph_symm_aux hΦ hΦg⟩) hρ hσ
+    (fun _ _ _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ⟨Ψ, hΨ, hΨg⟩ ↦
+      ⟨Φ.trans Ψ, fun y ↦ (hΨ (Φ y)).trans (hΦ y), fun h ↦ Φ.trans_apply_smul Ψ
+        (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (op h)⟩)
+    (fun _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ↦ ⟨Φ.symm, fun y ↦ by rw [← hΦ, Φ.apply_symm_apply],
+      fun h ↦ Φ.symm_apply_smul (fun h ↦ hΦg h.unop) (op h)⟩) hρ hσ
   -- The representations with flat bundle isomorphic to that of `ρ` form a neighbourhood of `ρ`.
   simp_rw [FlatBundleIso, ← MonoidHom.conjugacyClass_mem_representationLocus_iff]
   refine nhdsWithin_le_nhds (PointwiseTopology.continuous_conjugacyClass.continuousAt
@@ -541,7 +519,8 @@ theorem _root_.IsPreconnected.conjugacyClass_mem_representationLocus
   rw [MonoidHom.conjugacyClass_mem_representationLocus_iff] at h ⊢
   obtain ⟨Φ, hΦ, hΦg⟩ := h
   obtain ⟨Ψ, hΨ, hΨg⟩ := hs.exists_diffeomorph_flatBundleCore (IB := IB) (IG := IG) hρ hσ
-  exact ⟨Φ.trans Ψ, diffeomorph_trans_aux hΦ hΦg hΨ hΨg⟩
+  exact ⟨Φ.trans Ψ, fun y ↦ (hΨ (Φ y)).trans (hΦ y), fun h ↦ Φ.trans_apply_smul Ψ
+    (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (op h)⟩
 
 end Deform
 
