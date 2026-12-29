@@ -106,7 +106,8 @@ theorem toUnits_injective :
       (toUnits : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ) :=
   Subtype.val_injective.comp (rootsOfUnityEquiv k L n).injective
 
-/-- The discrete source gives continuity for any topology on the units. -/
+/-- The inclusion of the points of `μ_n` in `L` into `Lˣ` as a continuous monoid homomorphism
+for any topology on `Lˣ`. -/
 noncomputable def toUnitsContinuous [TopologicalSpace Lˣ] :
     GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →ₜ* Lˣ :=
   ⟨toUnits, continuous_of_discreteTopology⟩
