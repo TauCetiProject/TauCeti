@@ -10,10 +10,13 @@ public import TauCeti.Analysis.Distribution.TensorProduct
 public import TauCeti.Analysis.Distribution.Gluing
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
@@ -45,10 +48,13 @@ Since the defining identity determines `f_♯ φ`, fibre integration only depend
 `f_♯ ((g ∘ f) φ) = g f_♯ φ` for `g` smooth on `Ω'`
 (`TestFunction.fiberIntegralCLM_smulLeftCLMOfContDiffOn`), and it is multiplicative on products:
 the fibre integral of `φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ`
-(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along a projection, it integrates over the
-other factor: `fst_♯ φ (x) = ∫ φ (x, y) dy` (`TestFunction.fiberIntegralCLM_fst_apply`, and
+(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along a linear map `A` it intertwines the
+derivative `∂_v` with `∂_{A v}` (`TestFunction.fiberIntegralCLM_lineDerivOp`). Along a projection,
+it integrates over the other factor: `fst_♯ φ (x) = ∫ φ (x, y) dy`
+(`TestFunction.fiberIntegralCLM_fst_apply`, and
 `TestFunction.fiberIntegralCLM_apply_eq_integral_of_measurePreserving` after an identification
-with a product).
+with a product); along `(x, y) ↦ x - y` it is `v ↦ ∫ φ (v + y, y) dy`
+(`TestFunction.fiberIntegralCLM_sub_apply`).
 
 ## Construction
 
@@ -431,6 +437,51 @@ theorem fiberIntegralCLM_smulLeftCLMOfContDiffOn {g : E' → ℝ} (hg : ContDiff
   simp only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Pi.mul_apply, Function.comp_apply] at h ⊢
   convert h using 3 <;> ring
 
+section LineDeriv
+
+open LineDeriv
+
+variable {A : E →L[ℝ] E'} (hA : ContDiffOn ℝ ∞ A Ω) (hAΩ : MapsTo A Ω Ω')
+  (hAsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ A x))
+
+/-- **Fibre integration along a linear map commutes with derivatives**: the fibre integral along `A`
+of the derivative of `φ` in the direction `v` is the derivative in the direction `A v` of the fibre
+integral of `φ`. -/
+theorem fiberIntegralCLM_lineDerivOp (φ : 𝓓(Ω, ℝ)) (v : E) :
+    fiberIntegralCLM μ ν A hA hAΩ hAsurj (∂_{v} φ) =
+      ∂_{A v} (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ) := by
+  -- Integrate by parts against a smooth function `g` on `E'` and against `g ∘ A` on `E`.
+  refine ((eq_fiberIntegralCLM_iff μ ν hA hAΩ hAsurj).2 fun g hg _ _ ↦ ?_).symm
+  have hgA : ContDiff ℝ ∞ fun x ↦ g (A x) := hg.comp A.contDiff
+  have hg' : Continuous fun y ↦ fderiv ℝ g y (A v) :=
+    (hg.continuous_fderiv (by simp)).clm_apply continuous_const
+  have hibp' := (((hg.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv (Ω := Ω')
+    (μ := ν)).hasWeakLineDerivOn (A v)).integral_lineDeriv_smul_eq_neg_integral_smul
+      (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ)
+  have hibp := (((hgA.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv (Ω := Ω)
+    (μ := μ)).hasWeakLineDerivOn v).integral_lineDeriv_smul_eq_neg_integral_smul φ
+  simp only [lineDerivOp_apply]
+  rw [hibp', hibp, integral_fiberIntegralCLM_smul μ ν hA hAΩ hAsurj φ hg'.continuousOn]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  have h : HasFDerivAt (fun x ↦ g (A x)) ((fderiv ℝ g (A x)).comp A) x :=
+    ((hg.differentiable (by simp)) (A x)).hasFDerivAt.comp x A.hasFDerivAt
+  simp [h.fderiv]
+
+/-- Fibre integration along a linear map `A` commutes with iterated derivatives: directions `m i` on
+the source become directions `A (m i)` on the target. -/
+theorem fiberIntegralCLM_iteratedLineDerivOp (φ : 𝓓(Ω, ℝ)) {j : ℕ} (m : Fin j → E) :
+    fiberIntegralCLM μ ν A hA hAΩ hAsurj (∂^{m} φ) =
+      ∂^{fun i ↦ A (m i)} (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [iteratedLineDerivOp_succ_left, iteratedLineDerivOp_succ_left,
+      fiberIntegralCLM_lineDerivOp, ih]
+    simp only [Fin.tail_def]
+
+end LineDeriv
+
 /-- A real test function times a function continuous on its domain is integrable. -/
 private theorem integrable_ofReal_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {U : Opens X} (m : Measure X)
@@ -755,5 +806,23 @@ theorem TestFunction.fiberIntegralCLM_snd_apply {V : Opens (E × D)} {O : Opens 
   simpa [Homeomorph.prodComm_symm, Homeomorph.coe_prodComm] using
     fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ ν μ hf hfO hsurj
       (Homeomorph.prodComm E D) he (fun _ _ ↦ by simp [Homeomorph.coe_prodComm]) φ y
+
+/-- **Fibre integrals along `(x, y) ↦ x - y`.** The fibre integral of a test function `φ` on
+`V ⊆ E × E` along `(x, y) ↦ x - y`, for the product measure `μ.prod μ`, is
+`v ↦ ∫ y, φ (v + y, y) ∂μ`. -/
+theorem TestFunction.fiberIntegralCLM_sub_apply {V : Opens (E × E)} {Ω : Opens E}
+    (μ : Measure E) [μ.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ (fun p : E × E ↦ p.1 - p.2) V}
+    {hfΩ : MapsTo (fun p : E × E ↦ p.1 - p.2) V Ω}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (fun p : E × E ↦ p.1 - p.2) p)} (φ : 𝓓(V, ℝ)) (v : E) :
+    fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ v =
+      ∫ y, φ (v + y, y) ∂μ := by
+  -- The shear `(x, y) ↦ (x - y, y)` is the inverse of `(v, y) ↦ (y + v, y)`.
+  set e := (ContinuousLinearMap.id ℝ E).prodSliceCoords.symm
+  have he : MeasurePreserving e.toHomeomorph (μ.prod μ) (μ.prod μ) := by
+    convert measurePreserving_sub_prod μ μ using 1
+    ext <;> simp [e]
+  simpa [e, add_comm] using fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ μ μ hf hfΩ
+    hsurj e.toHomeomorph he (fun _ _ ↦ by simp [e]) φ v
 
 end Projection

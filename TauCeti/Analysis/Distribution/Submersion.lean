@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.ChangeOfVariables
 public import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
 # Pullback of distributions along submersions
@@ -64,8 +63,8 @@ constant along parallel hyperplanes, and coordinate charts followed by projectio
   restriction to it.
 * `Distribution.complexPairing_compCLMOfSubmersion`: the pairing of `f^* T` with a complex test
   function `φ` is that of `T` with the fibre integral of `φ`.
-* `TestFunction.fiberIntegralCLM_lineDerivOp`, `Distribution.lineDerivOp_compCLMOfSubmersion`: along
-  a linear map `A`, fibre integration and pullback intertwine `∂_v` with `∂_{A v}`.
+* `Distribution.lineDerivOp_compCLMOfSubmersion`: along a linear map `A`, the pullback intertwines
+  `∂_v` with `∂_{A v}`, as fibre integration does (`TestFunction.fiberIntegralCLM_lineDerivOp`).
 * `Distribution.lineDerivOp_compCLMOfSubmersion_eq_zero`: the pullback along a linear map `A` has
   vanishing derivatives along `ker A`.
 * `Distribution.compCLMOfSubmersion_prodMap_tensorProduct`: the tensor product commutes with
@@ -213,51 +212,6 @@ section Linear
 variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   [ContinuousSMul ℝ F] {A : E →L[ℝ] E'} (hf : ContDiffOn ℝ ∞ A Ω) (hAΩ : MapsTo A Ω Ω')
   (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ A x))
-
-/-- Integration by parts of a test function against a `C¹` function. -/
-private theorem integral_lineDerivOp_smul_eq_neg {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
-    (μ : Measure E) [μ.IsAddHaarMeasure] (φ : 𝓓(Ω, ℝ)) {g : E → ℝ} (hg : ContDiff ℝ 1 g) (v : E) :
-    ∫ x, (∂_{v} φ : 𝓓(Ω, ℝ)) x • g x ∂μ = -∫ x, φ x • fderiv ℝ g x v ∂μ := by
-  obtain ⟨C, hC⟩ := (φ.contDiff.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport
-    φ.hasCompactSupport one_ne_zero
-  have h := TauCeti.integral_lineDeriv_mul_eq_neg_of_contDiffOn (μ := μ) isOpen_univ hg.contDiffOn
-    hC φ.hasCompactSupport (subset_univ _) v
-  have hφ (x : E) : (∂_{v} φ : 𝓓(Ω, ℝ)) x = lineDeriv ℝ φ x v := lineDerivCLM_apply_of_le (by simp)
-  simpa only [hφ, smul_eq_mul] using h
-
-/-- **Fibre integration along a linear map commutes with derivatives**: the fibre integral along `A`
-of the derivative of `φ` in the direction `v` is the derivative in the direction `A v` of the fibre
-integral of `φ`. -/
-theorem _root_.TestFunction.fiberIntegralCLM_lineDerivOp (φ : 𝓓(Ω, ℝ)) (v : E) :
-    fiberIntegralCLM μ ν A hf hAΩ hsurj (∂_{v} φ) =
-      ∂_{A v} (fiberIntegralCLM μ ν A hf hAΩ hsurj φ) := by
-  -- Integrate by parts against a smooth function `g` on `E'` and against `g ∘ A` on `E`.
-  refine ((eq_fiberIntegralCLM_iff μ ν hf hAΩ hsurj).2 fun g hg _ _ ↦ ?_).symm
-  have hgA : ContDiff ℝ ∞ fun x ↦ g (A x) := hg.comp A.contDiff
-  have hg' : Continuous fun y ↦ fderiv ℝ g y (A v) :=
-    (hg.continuous_fderiv (by simp)).clm_apply continuous_const
-  rw [integral_lineDerivOp_smul_eq_neg ν _ (hg.of_le (by simp)),
-    integral_lineDerivOp_smul_eq_neg μ φ (hgA.of_le (by simp)),
-    integral_fiberIntegralCLM_smul μ ν hf hAΩ hsurj φ hg'.continuousOn]
-  congr 1
-  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  have h : HasFDerivAt (fun x ↦ g (A x)) ((fderiv ℝ g (A x)).comp A) x :=
-    ((hg.differentiable (by simp)) (A x)).hasFDerivAt.comp x A.hasFDerivAt
-  simp [h.fderiv]
-
-/-- Fibre integration along a linear map `A` commutes with iterated derivatives: directions `m i` on
-the source become directions `A (m i)` on the target. -/
-theorem _root_.TestFunction.fiberIntegralCLM_iteratedLineDerivOp (φ : 𝓓(Ω, ℝ)) {j : ℕ}
-    (m : Fin j → E) :
-    fiberIntegralCLM μ ν A hf hAΩ hsurj (∂^{m} φ) =
-      ∂^{fun i ↦ A (m i)} (fiberIntegralCLM μ ν A hf hAΩ hsurj φ) := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [LineDeriv.iteratedLineDerivOp_succ_left, LineDeriv.iteratedLineDerivOp_succ_left,
-      fiberIntegralCLM_lineDerivOp, ih]
-    simp only [Fin.tail_def]
 
 /-- **The chain rule for the pullback along a linear map**: the derivative of `A^* T` in the
 direction `v` is the pullback of the derivative of `T` in the direction `A v`. -/

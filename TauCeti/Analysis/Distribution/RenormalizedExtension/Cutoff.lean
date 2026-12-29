@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
-import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.ContinuousRadius
 
 /-!
 # Cutoffs for Taylor subtraction along a set
@@ -39,7 +39,7 @@ in a compact subset of `Ω` for every test function `φ` on `Ω`.
 public section
 
 open Filter Metric Set TopologicalSpace
-open scoped Distributions Topology ENNReal
+open scoped Distributions Topology
 
 namespace Distribution
 
@@ -91,39 +91,18 @@ theorem IsRenormalizationCutoff.exists_pos_forall_norm_sub_lt (hw : IsRenormaliz
   by_contra h
   exact (hδA x ⟨hx, fun hx' ↦ h (interior_subset hx')⟩).not_gt (hxδ.trans_le (min_le_left _ _))
 
-/-- There is a continuous function `ρ` with values in `[0, 1]`, positive on `Ω`, such that the
-closed ball of radius `ρ y` about every `y ∈ Ω` is contained in `Ω`. -/
-private theorem exists_continuous_radius (Ω : Opens E) :
-    ∃ ρ : E → ℝ, Continuous ρ ∧ (∀ x, 0 ≤ ρ x) ∧ (∀ x, ρ x ≤ 1) ∧ (∀ x ∈ Ω, 0 < ρ x) ∧
-      ∀ y ∈ Ω, ∀ x, ‖x - y‖ ≤ ρ y → x ∈ Ω := by
-  -- Half the distance to the complement of `Ω`, cut off at one.
-  set ρ : E → ℝ := fun x ↦ (min 1 (infEDist x (Ω : Set E)ᶜ)).toReal / 2
-  have hle (x : E) : min 1 (infEDist x (Ω : Set E)ᶜ) ≤ 1 := min_le_left _ _
-  have hfin (x : E) : min 1 (infEDist x (Ω : Set E)ᶜ) ≠ ∞ :=
-    ne_top_of_le_ne_top ENNReal.one_ne_top (hle x)
-  have hpos (x : E) (hx : x ∈ Ω) : 0 < ρ x := by
-    refine half_pos (ENNReal.toReal_pos (lt_min one_pos ?_).ne' (hfin x))
-    exact infEDist_pos_iff_notMem_closure.2 (by simpa [Ω.isOpen.isClosed_compl.closure_eq] using hx)
-  refine ⟨ρ, (ENNReal.continuousOn_toReal.comp_continuous
-    (continuous_const.min continuous_infEDist) hfin).div_const 2, fun x ↦ by positivity,
-    fun x ↦ ?_, hpos, fun y hy x hxy ↦ ?_⟩
-  · have := ENNReal.toReal_mono ENNReal.one_ne_top (hle x)
-    simp only [ENNReal.toReal_one] at this
-    simp only [ρ]
-    linarith
-  · by_contra hx
-    have h : ENNReal.ofReal (2 * ρ y) ≤ ENNReal.ofReal ‖x - y‖ := by
-      rw [mul_div_cancel₀ _ two_ne_zero, ENNReal.ofReal_toReal (hfin y), ← dist_eq_norm,
-        ← edist_dist, edist_comm]
-      exact (min_le_right _ _).trans (infEDist_le_edist_of_mem hx)
-    have := (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h
-    linarith [hpos y hy]
-
 /-- **Cutoffs exist**, for every open set `Ω` and every map `r` continuous on `Ω`. -/
 theorem exists_isRenormalizationCutoff [ProperSpace E] (hr : ContinuousOn r Ω) :
     ∃ w, IsRenormalizationCutoff Ω r w := by
   classical
-  obtain ⟨ρ, hρ, hρ0, hρ1, hρpos, hmem⟩ := exists_continuous_radius Ω
+  -- A continuous radius `ρ ≤ 1`, positive on `Ω`, with closed balls about `y ∈ Ω` inside `Ω`.
+  obtain ⟨ε, hε, hε0, hεpos, hεΩ⟩ := Ω.isOpen.exists_continuous_forall_dist_lt continuous_id
+  set ρ : E → ℝ := fun x ↦ min (ε x / 2) 1
+  have hρ : Continuous ρ := by fun_prop
+  have hρ0 (x : E) : 0 ≤ ρ x := le_min (by linarith [hε0 x]) zero_le_one
+  have hρpos (x : E) (hx : x ∈ Ω) : 0 < ρ x := lt_min (by linarith [hεpos x hx]) one_pos
+  have hmem (y : E) (hy : y ∈ Ω) (x : E) (hxy : ‖x - y‖ ≤ ρ y) : x ∈ Ω :=
+    hεΩ y x (by rw [id, dist_eq_norm]; linarith [hεpos y hy, (min_le_left _ _ : ρ y ≤ ε y / 2)])
   -- `t x` vanishes at the fixed points of `r`, and `t x < 1/2` only if `‖x - r x‖ < ρ (r x)`.
   set t : E → ℝ := fun x ↦ ‖x - r x‖ / (ρ (r x) + ‖x - r x‖)
   have hden {x : E} (hx : x ∈ Ω) : 0 < ρ (r x) + ‖x - r x‖ := by
@@ -148,7 +127,7 @@ theorem exists_isRenormalizationCutoff [ProperSpace E] (hr : ContinuousOn r Ω) 
     have hP : IsCompact P := (hK.prod (isCompact_closedBall (0 : E) 1)).of_isClosed_subset
       ((hK.isClosed.preimage continuous_fst).inter
         (isClosed_le continuous_snd.norm (hρ.comp continuous_fst)))
-      fun p hp ↦ ⟨hp.1, by simpa using hp.2.trans (hρ1 _)⟩
+      fun p hp ↦ ⟨hp.1, by simpa using hp.2.trans (min_le_right _ _)⟩
     refine ⟨(fun p : E × E ↦ p.1 + p.2) '' P, hP.image (by fun_prop), ?_, fun x hxK hwx ↦ ?_⟩
     · rintro _ ⟨p, hp, rfl⟩
       exact hmem _ (hKΩ hp.1) _ (by simpa using hp.2)

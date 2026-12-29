@@ -32,11 +32,12 @@ Examples of `r` are the constant map `a`, for `S = {a}`; a linear projection, fo
 the map `(x, y) ↦ (y, y)`, for the diagonal (`RenormalizedExtension/Diagonal.lean`); and the
 retraction of a tubular neighbourhood `Ω` of a submanifold.
 
-The extension depends on the choice of `w`. Changing `w` changes `R_w` by a distribution supported
-in `S`, which depends only on the derivatives of the test function of order at most `k` at the
-points of `S`, and every extension of `f` differs from `R_w` by a distribution supported in `S`. For
-a point `a`, these are the combinations of derivatives of the point mass at `a`, with coefficients
-in the space of values. So `R_w` is a choice of extension, not a value determined by `f`. In quantum
+The extension depends on the choice of `w`. Changing `w` changes `R_w` by a distribution that
+depends only on the derivatives of the test function of order at most `k` at the points `r x`. If
+`r` is a retraction onto `S` (at the points where `w ≠ 0`), this distribution is supported in `S`,
+and every extension of `f` differs from `R_w` by a distribution supported in `S`. For a point `a`,
+these are the combinations of derivatives of the point mass at `a`, with coefficients in the space
+of values. So `R_w` is a choice of extension, not a value determined by `f`. In quantum
 field theory this choice is the renormalization of a product of distributions at coinciding points,
 in the approach of Epstein and Glaser.
 
@@ -51,15 +52,17 @@ in the approach of Epstein and Glaser.
   `Distribution.renormalizedExtension_smul`, `Distribution.mapCLM_renormalizedExtension`: it depends
   only on the class of `f` almost everywhere, and linearly on `f`.
 * `Distribution.renormalizedExtension_apply_of_iteratedFDeriv_eq_zero`: on test functions whose
-  derivatives of order at most `k` vanish along `S`, it is integration against `f`.
+  derivatives of order at most `k` vanish at the points `r x` with `w x ≠ 0` (for instance along
+  `S`, when `r` is a retraction), it is integration against `f`.
 * `Distribution.restrictCLM_renormalizedExtension`: it extends `f`; and
   `Distribution.exists_forall_restrictCLM_eq_ofFun`: so extensions exist, for every continuous
   retraction `r`.
 * `Distribution.renormalizedExtension_sub_renormalizedExtension_apply`,
   `Distribution.renormalizedExtension_zero_sub_renormalizedExtension_zero`: the effect of changing
   the cutoff `w`; for a point `a` and `k = 0`, `R_w - R_{w'} = (∫ (w' - w) f) δ_a`.
-* `Distribution.restrictCLM_eq_ofFun_iff_dsupport_sub_renormalizedExtension_subset`: the extensions
-  of `f` are the distributions differing from `R_w` by a distribution supported in `S`.
+* `Distribution.restrictCLM_eq_ofFun_iff_dsupport_sub_renormalizedExtension_subset`: if `r` is a
+  retraction, the extensions of `f` are the distributions differing from `R_w` by a distribution
+  supported in `S`.
 * `Distribution.restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span`: for a point `a`, they
   differ from `R_w` by a finite linear combination of derivatives of `δ_a`.
 * `Distribution.renormalizedExtension_apply_of_locallyIntegrableOn`: the comparison with the regular
@@ -87,16 +90,6 @@ open TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
   {f : E → F} {μ : Measure E} {r : E → E} {a : E} {k : ℕ} {w w' : E → ℝ}
-
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- There are nonzero test functions only on a finite-dimensional space. -/
-private theorem finiteDimensional_or_subsingleton (Ω : Opens E) (n : ℕ∞) :
-    FiniteDimensional ℝ E ∨ Subsingleton 𝓓^{n}(Ω, ℝ) := by
-  by_cases h : ∃ (φ : 𝓓^{n}(Ω, ℝ)) (x : E), φ x ≠ 0
-  · obtain ⟨φ, x, hx⟩ := h
-    exact .inl (TestFunction.finiteDimensional_of_apply_ne_zero hx)
-  · push Not at h
-    exact .inr ⟨fun φ ψ ↦ DFunLike.ext _ _ fun x ↦ (h φ x).trans (h ψ x).symm⟩
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- The functions `φ` supported in a compact set `K ⊆ Ω`, and their subtracted Taylor polynomials
@@ -423,7 +416,7 @@ theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
     (hΩ' : Ω' ≤ Ω) (hrΩ' : ∀ x ∈ Ω', r x ≠ x) :
     (restrictCLM (renormalizedExtension Ω f μ r k w n) : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n := by
   ext φ
-  obtain _ | _ := finiteDimensional_or_subsingleton Ω' n
+  obtain _ | _ := TestFunction.finiteDimensional_or_subsingleton Ω' ℝ n
   swap
   · simp [Subsingleton.elim φ 0]
   have hφ : tsupport (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) ⊆ Ω' := by
@@ -486,7 +479,7 @@ theorem renormalizedExtension_apply_of_locallyIntegrableOn (hk : k + 1 ≤ n)
     (hf : LocallyIntegrableOn f Ω μ) (hw : IsRenormalizationCutoff Ω r w) (φ : 𝓓^{n}(Ω, ℝ)) :
     renormalizedExtension Ω f μ r k w n φ =
       ofFun Ω f μ n φ - ∫ x, (w x * taylorPolynomial k φ (r x) x) • f x ∂μ := by
-  obtain _ | _ := finiteDimensional_or_subsingleton Ω n
+  obtain _ | _ := TestFunction.finiteDimensional_or_subsingleton Ω ℝ n
   swap
   · simp [Subsingleton.elim φ 0]
   have hf' : LocallyIntegrableOn (fun x ↦ ‖x - r x‖ ^ (k + 1) • f x) Ω μ :=
@@ -528,7 +521,7 @@ theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {T : 𝓓'(�
       T - renormalizedExtension Ω f μ (fun _ ↦ a) k w ⊤ ∈
         Submodule.span ℝ (⋃ m : ℕ, range fun p : (Fin m → E) × F ↦
           mapCLM (ContinuousLinearMap.toSpanSingleton ℝ p.2) (∂^{p.1} (delta a : 𝓓'(Ω, ℝ)))) := by
-  obtain _ | _ := finiteDimensional_or_subsingleton Ω ⊤
+  obtain _ | _ := TestFunction.finiteDimensional_or_subsingleton Ω ℝ ⊤
   swap
   · -- All distributions on `Ω` are zero.
     have hT : T = renormalizedExtension Ω f μ (fun _ ↦ a) k w ⊤ := by
