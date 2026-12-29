@@ -46,12 +46,12 @@ theorem gradientCLM_apply (φ : 𝓓(Ω, ℝ)) :
   funext x
   simp [gradientCLM, gradient]
 
-/-- A test function and its gradient are bounded on `Ω` by a common constant. -/
+/-- A test function and its gradient are bounded by a common constant. -/
 theorem exists_abs_le_and_norm_gradient_le (φ : 𝓓(Ω, ℝ)) :
-    ∃ M : ℝ, (∀ x ∈ Ω, |φ x| ≤ M) ∧ ∀ x ∈ Ω, ‖∇ (φ : E → ℝ) x‖ ≤ M := by
+    ∃ M : ℝ, (∀ x, |φ x| ≤ M) ∧ ∀ x, ‖∇ (φ : E → ℝ) x‖ ≤ M := by
   obtain ⟨M, -, hφ, hgrad⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  exact ⟨M, fun x _ => hφ x, fun x _ => hgrad x⟩
+  exact ⟨M, hφ, hgrad⟩
 
 /-- The derivative of the gradient of a test function, in terms of iterated directional
 derivatives: `⟪D(∇φ) v, w⟫ = ∂_v ∂_w φ`. -/

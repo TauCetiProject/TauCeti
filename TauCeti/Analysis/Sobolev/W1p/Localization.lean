@@ -150,7 +150,7 @@ theorem W1p.norm_localizeL_le (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
   rw [W1p.norm_localizeL]
   exact W1p.norm_contDiffSMul_le hψ hψM hgM u
 
-/-- The localization operator has norm at most `2 M`. -/
+/-- The localization operator has norm at most `2 M` when `0 ≤ M`. -/
 theorem W1p.opNorm_localizeL_le (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) :

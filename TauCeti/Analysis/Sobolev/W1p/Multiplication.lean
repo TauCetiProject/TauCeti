@@ -429,7 +429,7 @@ theorem W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule (hpsi : ContDiff �
     (fun x _ => hgradM x) hu⟩, (W1p.value_contDiffSMul_ae hpsi (fun x _ => hpsiM x)
       (fun x _ => hgradM x) u).mono fun x hx => by rw [hx, smul_eq_mul]⟩
 
-/-- The operator norm of multiplication by `ψ` is at most `2 M`. -/
+/-- The operator norm of multiplication by `ψ` is at most `2 M` when `0 ≤ M`. -/
 theorem W1p.norm_contDiffSMulL_le (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M)
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) :
     ‖W1p.contDiffSMulL (mu := mu) (Omega := Omega) (p := p)
@@ -456,8 +456,8 @@ makes the constant part `G(0) φ` a Sobolev function. The product is formed as
 def W1p.testFunctionSMulComp (hp : p ≠ (∞ : ℝ≥0∞)) (phi : 𝓓(Omega, ℝ)) (hG : ContDiff ℝ 1 G)
     (hN : ∀ t, ‖deriv G t‖₊ ≤ N) (u : W1p mu Omega p) : W1p mu Omega p :=
   W1p.contDiffSMul phi phi.contDiff
-      (phi.exists_abs_le_and_norm_gradient_le).choose_spec.1
-      (phi.exists_abs_le_and_norm_gradient_le).choose_spec.2
+      (fun x _ => (phi.exists_abs_le_and_norm_gradient_le).choose_spec.1 x)
+      (fun x _ => (phi.exists_abs_le_and_norm_gradient_le).choose_spec.2 x)
       (W1p.contDiffComp hp (hG.sub contDiff_const)
         (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u) +
     G 0 • W1p.ofTestFunctionₗ mu Omega p phi
@@ -472,12 +472,14 @@ theorem W1p.value_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (phi :
     (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u
   set h := phi.exists_abs_le_and_norm_gradient_le
   set Φ := W1p.ofTestFunctionₗ mu Omega p phi
-  set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2 w
+  set Ψ := W1p.contDiffSMul phi phi.contDiff (fun x _ => h.choose_spec.1 x)
+    (fun x _ => h.choose_spec.2 x) w
   have hlin : W1p.value (Ψ + G 0 • Φ) = W1p.value Ψ + G 0 • W1p.value Φ := by
     simp only [map_add, map_smul]
   filter_upwards [Lp.coeFn_add (W1p.value Ψ) (G 0 • W1p.value Φ),
     Lp.coeFn_smul (G 0) (W1p.value Φ),
-    W1p.value_contDiffSMul_ae phi.contDiff h.choose_spec.1 h.choose_spec.2 w,
+    W1p.value_contDiffSMul_ae phi.contDiff (fun x _ => h.choose_spec.1 x)
+      (fun x _ => h.choose_spec.2 x) w,
     W1p.value_contDiffComp_ae hp (hG.sub contDiff_const)
       (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u,
     testFunctionLp_apply_ae (mu := mu) p phi] with x h₁ h₂ h₃ h₄ h₅
@@ -498,12 +500,14 @@ theorem W1p.gradient_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (ph
     (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u
   set h := phi.exists_abs_le_and_norm_gradient_le
   set Φ := W1p.ofTestFunctionₗ mu Omega p phi
-  set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2 w
+  set Ψ := W1p.contDiffSMul phi phi.contDiff (fun x _ => h.choose_spec.1 x)
+    (fun x _ => h.choose_spec.2 x) w
   have hlin : W1p.gradient (Ψ + G 0 • Φ) = W1p.gradient Ψ + G 0 • W1p.gradient Φ := by
     simp only [map_add, map_smul]
   filter_upwards [Lp.coeFn_add (W1p.gradient Ψ) (G 0 • W1p.gradient Φ),
     Lp.coeFn_smul (G 0) (W1p.gradient Φ),
-    W1p.gradient_contDiffSMul_ae phi.contDiff h.choose_spec.1 h.choose_spec.2 w,
+    W1p.gradient_contDiffSMul_ae phi.contDiff (fun x _ => h.choose_spec.1 x)
+      (fun x _ => h.choose_spec.2 x) w,
     W1p.value_contDiffComp_ae hp (hG.sub contDiff_const)
       (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u,
     W1p.gradient_contDiffComp_ae hp (hG.sub contDiff_const)

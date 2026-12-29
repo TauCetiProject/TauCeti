@@ -216,7 +216,8 @@ theorem W1p.norm_lipschitzChartCoverExtensionL_le
     ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ =>
       W1p.norm_lipschitzChartExtensionL_le (h i) (hψ i) (hψM i) (hgM i) (hs i) u)))
 
-/-- The extension of a chart cover has operator norm at most `2 M₀ + ∑ i, 4 M i (1 + K i)²`. -/
+/-- The extension of a chart cover has operator norm at most `2 M₀ + ∑ i, 4 M i (1 + K i)²` when
+`0 ≤ M₀`. -/
 theorem W1p.opNorm_lipschitzChartCoverExtensionL_le
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)

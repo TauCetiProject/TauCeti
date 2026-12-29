@@ -12,13 +12,14 @@ import TauCeti.Analysis.Calculus.BumpFunction.AEEq
 /-!
 # Operators on `W^{1,p}(Ω)` commuting with smooth multiplication
 
-Let `T` be a bounded linear operator from `W^{1,p}(Ω)` to `L^q(σ)`, such as a boundary trace. This
-file proves two generic facts about such operators, which need nothing about the shape of `Ω`.
+Let `T` be a map from `W^{1,p}(Ω)` to `L^q(σ)`, such as a boundary trace. This file proves two
+generic facts about such maps, which need nothing about the shape of `Ω`. The first needs `T` to be
+continuous; the second needs neither continuity nor linearity.
 
 * If `T` sends every function continuous on `closure Ω` to itself, and restrictions of test
   functions are dense in `W^{1,p}(Ω)`, then `T (ψ u) = ψ T u` for every smooth `ψ` bounded together
   with its gradient on `Ω` (`TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`).
-* If `T (ψ u) = ψ T u` for all such `ψ`, then `T` is **local**, even without linearity: `T u` on
+* If `T (ψ u) = ψ T u` for all such `ψ`, then `T` is **local**: `T u` on
   an open set `U` depends only on `u` on `Ω ∩ U` (`TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`),
   and if `T` moreover sends functions continuous on `closure Ω` to themselves, then `T u = f` on `U`
   as soon as `u = f` on `Ω ∩ U` for some `f` continuous on `closure Ω ∩ U`
@@ -32,7 +33,7 @@ Countably many such neighbourhoods cover `U`
 
 ## Main declarations
 
-* `TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`: a bounded operator with the classical values
+* `TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`: a continuous map with the classical values
   on functions continuous up to the boundary commutes with smooth bounded multiplication.
 * `TauCeti.W1p.value_contDiffSMul_ae_of_value_ae_eq_inter`: the product with a cutoff supported in
   `U` depends only on the function on `Ω ∩ U`.
