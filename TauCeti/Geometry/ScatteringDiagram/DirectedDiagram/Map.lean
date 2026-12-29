@@ -8,7 +8,6 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Truncation
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
 -- restriction along the surviving indices has exactly the mapped support family.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
@@ -295,25 +294,12 @@ theorem IsOutgoingCompletion.truncate {E : DirectedDiagram (d := d) h H (ι ⊕ 
   rw [truncate_def, truncate_def]
   exact hE.map _ _
 
-/-- Truncating the coefficients preserves transport equivalence at each cutoff. -/
-theorem LevelTransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ} {l : ℕ}
-    (hDE : D.LevelTransportEquiv E l) (k : ℕ) :
-    (D.truncate k).LevelTransportEquiv (E.truncate k) l := by
-  rw [truncate_def, truncate_def]
-  exact hDE.map _ _
-
-/-- Truncating the coefficients preserves all-order transport equivalence. -/
-theorem TransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ}
-    (hDE : D.TransportEquiv E) (k : ℕ) :
-    (D.truncate k).TransportEquiv (E.truncate k) := by
-  rw [truncate_def, truncate_def]
-  exact hDE.map _ _
-
 /-- The truncated diagrams agree at all orders exactly when the original diagrams agree at
 the retained order. -/
 theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
-    (hD : D.IsConsistent) (hE : E.IsConsistent) (k : ℕ) :
+    (k : ℕ) (hD : (D.truncate k).IsConsistent) (hE : (E.truncate k).IsConsistent) :
     (D.truncate k).TransportEquiv (E.truncate k) ↔ D.LevelTransportEquiv E k := by
+  rw [truncate_def] at hD hE
   rw [truncate_def, truncate_def, transportEquiv_iff]
   set f := GradedLieHom.truncation d ℒ k
   set hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ (H.truncated d k).wall n m :=
@@ -336,8 +322,7 @@ theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
       WallComplement.restrictPrefunctor (E.levelSupport a)
       (Set.inclusion (E.active_mono hla))
     refine levelTransportEquiv_of_mapPath (PD ⋙q D.mapLevelPath f hf l)
-      (PE ⋙q E.mapLevelPath f hf l) ((isConsistent_iff _).mp (hD.map f hf) l)
-      ((isConsistent_iff _).mp (hE.map f hf) l)
+      (PE ⋙q E.mapLevelPath f hf l) ((isConsistent_iff _).mp hD l) ((isConsistent_iff _).mp hE l)
       (D.exists_mapTransportShift f hf _ _ (fun _ => rfl) (fun _ => rfl)) ?_
     intro _ _ _ _ p q hx hy
     simp only [Prefunctor.mapPath_comp_apply]
