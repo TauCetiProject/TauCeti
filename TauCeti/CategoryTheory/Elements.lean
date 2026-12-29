@@ -30,6 +30,11 @@ instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
 morphisms attached to the elements are compatible with the arrows of `F.Elements`
 (`CategoryTheory.Functor.Elements.homEquiv_symm_val_comp_hom`).
 
+A functor `F : C ⥤ D` with a transformation `W ⟶ F ⋙ V` induces a functor on the categories of
+elements (`CategoryTheory.Functor.Elements.mapElementsAlong`). If `F` is fully faithful and the
+transformation is an isomorphism, it is an equivalence onto the elements over the essential image of
+`F` (`CategoryTheory.Functor.Elements.mapElementsAlongEquivalence`).
+
 ## References
 
 * I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Section 5.3.
@@ -204,6 +209,9 @@ variable {W : C ⥤ Type w} {V : D ⥤ Type w}
 
 /-- A natural transformation to a weight restricted along `F` induces a functor
 on the categories of elements over `F`. -/
+-- The body is exposed because the statement of `Functor.actionCategoryToElements_map_hom` needs the
+-- values on objects by definition.
+@[expose]
 def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
   α.mapElements ⋙ Functor.Elements.precomp F V
 
@@ -250,6 +258,47 @@ theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
       eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) := by
   unfold mapElementsAlongProjectionIso
   rfl
+
+variable (F : C ⥤ D) (α : W ⟶ F ⋙ V)
+
+/-- The induced functor of elements is faithful if the base functor is faithful. -/
+instance faithful_mapElementsAlong [F.Faithful] : (mapElementsAlong F α).Faithful where
+  map_injective h := hom_ext (F.map_injective (congrArg (fun f ↦ f.hom) h))
+
+/-- The induced functor of elements is full if the base functor is full and the weight
+transformation is injective. -/
+instance full_mapElementsAlong [F.Full] [∀ X, Mono (α.app X)] : (mapElementsAlong F α).Full where
+  map_surjective {a b} f := by
+    obtain ⟨g, hg⟩ := F.map_surjective f.hom
+    refine ⟨homMk g (injective_of_mono (α.app b.obj) ?_), hom_ext hg⟩
+    rw [NatTrans.naturality_apply, Functor.comp_map, hg]
+    exact f.map_val
+
+/-- If the weight transformation is surjective, the essential image of the induced functor of
+elements consists of the elements over the essential image of the base functor. -/
+@[simp]
+theorem essImage_mapElementsAlong [∀ X, Epi (α.app X)] :
+    (mapElementsAlong F α).essImage = F.essImage.inverseImage (π V) := by
+  ext e
+  refine ⟨fun ⟨a, ⟨i⟩⟩ ↦ ⟨a.obj, ⟨(π V).mapIso i⟩⟩, fun ⟨X, ⟨i⟩⟩ ↦ ?_⟩
+  obtain ⟨x, hx⟩ := surjective_of_epi (α.app X) (V.map i.inv e.val)
+  exact ⟨W.elementsMk X x, ⟨isoMk i ((congrArg (V.map i.hom) hx).trans
+    (V.map_inv_hom'_apply i e.val))⟩⟩
+
+/-- For a fully faithful functor `F` and an isomorphism `W ≅ F ⋙ V`, the elements of `W` are
+equivalent to the elements of `V` over the essential image of `F`. -/
+noncomputable def mapElementsAlongEquivalence [F.Full] [F.Faithful] [IsIso α] :
+    W.Elements ≌ (F.essImage.inverseImage (π V)).FullSubcategory :=
+  (mapElementsAlong F α).toEssImage.asEquivalence.trans
+    (ObjectProperty.fullSubcategoryCongr (essImage_mapElementsAlong F α))
+
+/-- The functor of `mapElementsAlongEquivalence` is `mapElementsAlong`. -/
+@[simp]
+theorem mapElementsAlongEquivalence_functor [F.Full] [F.Faithful] [IsIso α] :
+    (mapElementsAlongEquivalence F α).functor =
+      (F.essImage.inverseImage (π V)).lift (mapElementsAlong F α)
+        (fun a ↦ F.obj_mem_essImage a.obj) :=
+  (rfl)
 
 end BaseChange
 

@@ -29,6 +29,11 @@ behaviour of `B` at infinity. This bounds the codimension of the closure of the 
 continuous extension of the operator to completions of the test functions
 (`TauCeti.DegenerateEndWeight.finrank_quotient_closure_range_le_of_apply_toWeightedSobolev`).
 
+The same identity `(Ψ x)' = Ψ η` describes every solution `x` of `x' + B x = η`, compactly
+supported or not, for a continuous, compactly supported `η`: near `-∞` and near `+∞` it is a
+solution `Φ c₋` and `Φ c₊` of the homogeneous equation, where `Φ = Ψ⁻¹` is the propagator, and
+`c₊ - c₋ = ∫ Ψ η`. For a test function `η` the end at `-∞` can be prescribed.
+
 ## Main results
 
 * `TauCeti.integral_deriv_smul_dysonSeries_eq_neg`: `∫ ψ' Ψ ξ = -∫ ψ Ψ (ξ' + B ξ)` for a `C¹`
@@ -36,13 +41,17 @@ continuous extension of the operator to completions of the test functions
 * `TauCeti.integral_dysonSeries_lineDerivOp_add_eq_zero`: `∫ Ψ (ξ' + B ξ) = 0`.
 * `TauCeti.exists_lineDerivOp_add_bilinLeftCLM_eq_iff`: the criterion for a compactly supported
   solution.
+* `TauCeti.exists_eventuallyEq_dysonSeriesLeft`: the two ends of any solution, and the jump
+  `c₊ - c₋ = ∫ Ψ η` between them.
+* `TauCeti.exists_contDiff_hasDerivAt_eventuallyEq_dysonSeriesLeft_atBot`: a smooth solution with a
+  prescribed end at `-∞`.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace Distributions LineDeriv Set
+open Filter MeasureTheory TopologicalSpace Distributions LineDeriv Set
 open scoped ContDiff
 
 namespace TauCeti
@@ -115,5 +124,74 @@ theorem exists_lineDerivOp_add_bilinLeftCLM_eq_iff (hB : ContDiff ℝ ∞ B)
       ((hg'.differentiable (by simp)) s).hasDerivAt
   rw [lineDerivOp_add_bilinLeftCLM_apply, hξ.deriv, hgd, neg_add_cancel_comm]
   simpa using DFunLike.congr_fun (hinv s) (η s)
+
+/-- **The two ends of a solution of `x' + B x = η`.** For a continuous family `B` and a
+continuous, compactly supported `η`, a solution `x` is a solution `Φ c₋` of the homogeneous equation
+near `-∞` and `Φ c₊` near `+∞`, and `c₊ - c₋ = ∫ Ψ η`, where `Φ` is the propagator and `Ψ = Φ⁻¹` the
+Dyson series of `B`. -/
+theorem exists_eventuallyEq_dysonSeriesLeft (hB : Continuous B) {η : ℝ → E} (hη : Continuous η)
+    (hηc : HasCompactSupport η) {x : ℝ → E} (hx : ∀ s, HasDerivAt x (-B s (x s) + η s) s) :
+    ∃ c c' : E, x =ᶠ[atBot] (fun s ↦ dysonSeriesLeft (-B) s c) ∧
+      x =ᶠ[atTop] (fun s ↦ dysonSeriesLeft (-B) s c') ∧
+      c' - c = ∫ s, dysonSeries B s (η s) := by
+  have hΨη : Continuous fun s ↦ dysonSeries B s (η s) :=
+    (continuous_dysonSeries hB).clm_apply hη
+  have hd (s : ℝ) : HasDerivAt (fun s ↦ dysonSeries B s (x s)) (dysonSeries B s (η s)) s := by
+    simpa using hasDerivAt_dysonSeries_apply hB (hx s)
+  have hΦΨ (s : ℝ) : x s = dysonSeriesLeft (-B) s (dysonSeries B s (x s)) := by
+    simpa using (dysonSeriesLeft_apply_dysonSeries_neg_apply hB.neg s (x s)).symm
+  have hsupp : HasCompactSupport fun s ↦ dysonSeries B s (η s) :=
+    hηc.mono fun s hs h0 ↦ hs (by simp [h0])
+  obtain ⟨R, hR⟩ := hsupp.isCompact.isBounded.subset_ball 0
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hR
+  have h0 (s : ℝ) (hs : s ∉ Ioo (-R) R) : dysonSeries B s (η s) = 0 :=
+    image_eq_zero_of_notMem_tsupport (f := fun s ↦ dysonSeries B s (η s)) fun h ↦ hs (hR h)
+  have hint (a b : ℝ) : ∫ s in a..b, dysonSeries B s (η s) =
+      dysonSeries B b (x b) - dysonSeries B a (x a) :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s) (hΨη.intervalIntegrable _ _)
+  have hconst {a b : ℝ} (h : ∀ s ∈ uIcc a b, s ∉ Ioo (-R) R) :
+      dysonSeries B b (x b) = dysonSeries B a (x a) := by
+    rw [← sub_eq_zero, ← hint, intervalIntegral.integral_congr (g := fun _ ↦ 0)
+      fun s hs ↦ h0 s (h s hs), intervalIntegral.integral_zero]
+  refine ⟨dysonSeries B (-|R|) (x (-|R|)), dysonSeries B |R| (x |R|), ?_, ?_, ?_⟩
+  · filter_upwards [eventually_le_atBot (-|R|)] with s hs
+    rw [hconst (a := s) fun r hr hr' ↦ ?_, ← hΦΨ]
+    rw [uIcc_of_le hs] at hr
+    linarith [hr.2, hr'.1, le_abs_self R]
+  · filter_upwards [eventually_ge_atTop |R|] with s hs
+    rw [← hconst (b := s) fun r hr hr' ↦ ?_, ← hΦΨ]
+    rw [uIcc_of_le hs] at hr
+    linarith [hr.1, hr'.2, le_abs_self R]
+  · rw [← hint]
+    refine intervalIntegral.integral_eq_integral_of_support_subset fun s hs ↦ ?_
+    have := hR (subset_tsupport _ hs)
+    exact ⟨by linarith [this.1, le_abs_self R], by linarith [this.2, le_abs_self R]⟩
+
+/-- **Solving `x' + B x = η` with a prescribed end.** For a smooth family `B`, a test function `η`
+and a vector `c`, the equation has a smooth solution that is `Φ c` near `-∞`, where `Φ` is the
+propagator of `x' + B x = 0`. -/
+theorem exists_contDiff_hasDerivAt_eventuallyEq_dysonSeriesLeft_atBot (hB : ContDiff ℝ ∞ B)
+    (η : 𝓓((⊤ : Opens ℝ), E)) (c : E) :
+    ∃ x : ℝ → E, ContDiff ℝ ∞ x ∧ (∀ s, HasDerivAt x (-B s (x s) + η s) s) ∧
+      x =ᶠ[atBot] fun s ↦ dysonSeriesLeft (-B) s c := by
+  have hΨ : ContDiff ℝ ∞ (dysonSeries B) := by simpa using contDiff_dysonSeries (n := ⊤) hB
+  have hΦ : ContDiff ℝ ∞ (dysonSeriesLeft (-B)) := by
+    simpa using contDiff_dysonSeriesLeft (n := ⊤) (p := -B) hB.neg
+  -- any solution, corrected by a homogeneous one
+  set g : ℝ → E := fun s ↦ ∫ r in (0 : ℝ)..s, dysonSeries B r (η r)
+  have hΨη : ContDiff ℝ ∞ fun s ↦ dysonSeries B s (η s) := hΨ.clm_apply η.contDiff
+  have hgd (s : ℝ) : HasDerivAt g (dysonSeries B s (η s)) s :=
+    (hΨη.continuous.integral_hasStrictDerivAt 0 s).hasDerivAt
+  have hg : ContDiff ℝ ∞ g := contDiff_infty_iff_deriv.2
+    ⟨fun s ↦ (hgd s).differentiableAt, by rwa [funext fun s ↦ (hgd s).deriv]⟩
+  have hsol (y : E) (s : ℝ) : HasDerivAt (fun s ↦ dysonSeriesLeft (-B) s (y + g s))
+      (-B s (dysonSeriesLeft (-B) s (y + g s)) + η s) s := by
+    simpa [g] using
+      hasDerivAt_dysonSeriesLeft_apply_add_integral hB.continuous.neg η.continuous y s
+  obtain ⟨c₀, -, h₀, -, -⟩ := exists_eventuallyEq_dysonSeriesLeft hB.continuous η.continuous
+    η.hasCompactSupport (hsol 0)
+  refine ⟨_, hΦ.clm_apply (contDiff_const.add hg), hsol (c - c₀), h₀.mono fun s hs ↦ ?_⟩
+  simp only [zero_add] at hs
+  simp [hs]
 
 end TauCeti

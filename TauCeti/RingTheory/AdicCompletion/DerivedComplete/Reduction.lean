@@ -46,7 +46,7 @@ reduction is a module, but `p` acts on it by zero; its derived reduction has coh
 
 ## References
 
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782, Theorem 2.9 and its
   proof, where such objects lift étale algebras.
 -/

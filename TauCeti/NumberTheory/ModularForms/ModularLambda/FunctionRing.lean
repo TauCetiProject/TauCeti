@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
-import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
+import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
@@ -240,7 +240,7 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
     have hbounded : IsBoundedAtImInfty ((Λ₁₆)⁻¹ ∣[(0 : ℤ)] g) := by
       rw [SL_slash_zero]
       exact hbounded'
-    exact (hbdd g hg).sub (hbounded.aeval P)
+    exact (hbdd g hg).sub (Filter.BoundedAtFilter.aeval hbounded P)
 
 /-- **Clearing the poles.** For every weak form `f` of weight `0` on `Γ(2)` there is `m` such that
 the only pole of `f (y (y - 16)) ^ m`, with `y = 16 / λ`, is at `∞`: the function `y (y - 16)`

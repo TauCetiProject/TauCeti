@@ -40,15 +40,8 @@ subfunctor `V` that contains the image of the point of `c` in `R[1/r]`. -/
 @[expose] noncomputable def EtaleChart.restrictOpen (c : EtaleChart X d) {V : Subfunctor X}
     (r : c.R) (hr : X.map (_root_.CommAlgCat.principalLocalizationMap c.R r).op.op c.pt ∈
       V.obj (op (op (_root_.CommAlgCat.of k (Localization.Away r))))) :
-    EtaleChart V.toFunctor d where
-  R := _root_.CommAlgCat.of k (Localization.Away r)
-  coord i := algebraMap c.R _ (c.coord i)
-  etale_aeval := c.etale_aeval_away r
-  pt := ⟨_, hr⟩
-  isOpenImmersion := by
-    refine IsOpenImmersion.of_comp (p := V.ι) ?_
-    rw [yonedaEquiv_symm_naturality_right]
-    exact (c.away r _ (c.etale_aeval_away r)).isOpenImmersion
+    EtaleChart V.toFunctor d :=
+  (c.away r _ (c.etale_aeval_away r)).codRestrict V hr
 
 /-- The algebra of the restriction of `c` to `D(r)` is `R[1/r]`. -/
 @[simp]
@@ -83,11 +76,9 @@ theorem EtaleChart.mem_locus_restrictOpen_obj_iff {c : EtaleChart X d} {V : Subf
       V.obj (op (op (_root_.CommAlgCat.of k (Localization.Away r)))))
     {A : _root_.CommAlgCat.{u} k} {x : V.toFunctor.obj (op (op A))} :
     x ∈ (c.restrictOpen r hr).locus.obj (op (op A)) ↔
-      ∃ φ : c.R ⟶ A, IsUnit (φ r) ∧ X.map φ.op.op c.pt = x.val := by
-  rw [← c.mem_locus_away_obj_iff r _ (c.etale_aeval_away r), EtaleChart.mem_locus_obj_iff,
-    EtaleChart.mem_locus_obj_iff]
-  -- the restricted chart and `c.away r` have the same algebra, and the same point in `X`
-  exact ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ, congrArg Subtype.val hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ, Subtype.ext hψ⟩⟩
+      ∃ φ : c.R ⟶ A, IsUnit (φ r) ∧ X.map φ.op.op c.pt = x.val :=
+  (EtaleChart.mem_locus_codRestrict_obj_iff _ V hr).trans
+    (c.mem_locus_away_obj_iff r _ (c.etale_aeval_away r))
 
 /-- **An atlas restricts to open subfunctors.** If `X` has an atlas of dimension `d` over a
 Noetherian ring `k` and `V` is an open subfunctor of `X`, then `V` has an atlas of dimension `d`. -/

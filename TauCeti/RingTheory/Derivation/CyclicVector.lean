@@ -10,7 +10,10 @@ public import Mathlib.RingTheory.Derivation.DifferentialRing
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Perturbation
+import TauCeti.RingTheory.Derivation.Leibniz
+import TauCeti.RingTheory.Derivation.Lie
 
 /-!
 # The cyclic-vector theorem for differential modules
@@ -58,6 +61,9 @@ many `λ` the first `k` iterates of `e + λ c f` together with `y` are independe
   differential operator of order at most one.
 * `TauCeti.IsDifferentialModuleMap.smulCommutator_pow_toIntLinearMap_pow_apply`: the `k`-fold
   commutator of `Dᵏ` with multiplication by `a` is multiplication by `k! (a′)ᵏ`.
+* `TauCeti.IsDifferentialModuleMap.iterate_smul_eq_sum`,
+  `TauCeti.IsDifferentialModuleMap.iterate_deriv_smul_eq_sum`: the general Leibniz rule for
+  `Dⁿ (a • v)` and its inverse, expressing `a⁽ˢ⁾ • v` through the iterates of `D`.
 * `TauCeti.IsDifferentialModuleMap.exists_iterate_smul_sub_sum_notMem`: a monic operator
   `Dᵏ - ∑_{i < k} aᵢ Dⁱ` does not map the line through a vector `v ∉ W` into `W`.
 * `TauCeti.exists_cyclicVector`: the cyclic-vector theorem.
@@ -127,6 +133,43 @@ theorem smulCommutator_pow_toIntLinearMap_pow_apply (a : R) (k : ℕ) (v : V) :
     congr 1
     push_cast
     ring
+
+open Finset in
+/-- **The general Leibniz rule** for a differential module:
+`Dⁿ (a • v) = ∑_{i + j = n} (n choose i) • a⁽ⁱ⁾ • Dʲ v`. -/
+theorem iterate_smul_eq_sum (n : ℕ) (a : R) (v : V) :
+    D^[n] (a • v) = ∑ ij ∈ antidiagonal n,
+      n.choose ij.1 • ((⇑(Differential.deriv : Derivation ℤ R R))^[ij.1] a • D^[ij.2] v) := by
+  have := Module.End.pow_apply_of_leibniz (f := D.toIntLinearMap)
+    (g := ((Differential.deriv : Derivation ℤ R R) : R →ₗ[ℤ] R)) (h := D.toIntLinearMap)
+    (B := fun (a : R) (v : V) ↦ a • v) (fun a v ↦ by simp [hD.leibniz]) n a v
+  simpa [pow_apply_eq_iterate] using this
+
+open Finset in
+/-- **The inverse Leibniz rule** for a differential module: the derivatives of a scalar act
+through the iterates of `D` by `a⁽ˢ⁾ • v = ∑_{i + j = s} (-1)ʲ (s choose i) • Dⁱ (a • Dʲ v)`.
+Equivalently, multiplication by `a⁽ˢ⁾` is the `s`-fold commutator of `D` with multiplication by
+`a`, expanded by the binomial theorem. -/
+theorem iterate_deriv_smul_eq_sum (s : ℕ) (a : R) (v : V) :
+    (⇑(Differential.deriv : Derivation ℤ R R))^[s] a • v =
+      ∑ ij ∈ antidiagonal s, ((-1 : ℤ) ^ ij.2 * s.choose ij.1) • D^[ij.1] (a • D^[ij.2] v) := by
+  -- `D` is a Leibniz operator, so its `s`-fold commutator with multiplication by `a` is
+  -- multiplication by `a⁽ˢ⁾`; expand that commutator by the binomial theorem.
+  set X : Module.End ℤ V := D.toIntLinearMap
+  have h := LinearMap.congr_fun ((Derivation.ad_pow_apply_smul_one_of_leibniz
+    (Differential.deriv : Derivation ℤ R R) (X := X)
+    (fun c m ↦ by simp [X, hD.leibniz, add_comm]) s a).symm.trans
+    (TauCeti.LieAlgebra.ad_pow_apply X _ s)) v
+  rw [LinearMap.smul_apply, one_apply_eq_self, LinearMap.sum_apply] at h
+  rw [h, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun m _ ↦ ?_
+  -- The `m`-th summand: with `(-X) ^ k = (-1) ^ k • X ^ k`, both sides are
+  -- `(s choose m) • (-1) ^ (s - m) • Dᵐ (a • Dˢ⁻ᵐ v)`, with the two scalars in either order.
+  rw [← neg_one_zsmul X, smul_pow]
+  simp only [LinearMap.smul_apply, mul_apply_eq_comp, one_apply_eq_self, map_zsmul,
+    pow_apply_eq_iterate, mul_smul]
+  rw [natCast_zsmul]
+  exact smul_comm _ _ _
 
 end IsDifferentialModuleMap
 

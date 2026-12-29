@@ -31,7 +31,10 @@ for some scalars `aₖ`, `bₖ`. Consequently `f_*⁻¹ Z(I') = Z(I)` and `f_* B
 induces a map `Î → Î'` of reduced homology that commutes with the point maps `u`, and that is
 injective or surjective in every degree where `f_*` is. Since continuation maps are
 quasi-isomorphisms, this is the independence of `Z(I)`, `B(I)`, `Î` and `u` from the choices
-made to define them. Of the individual iterates, only `δ₀` and `δ'₀` are preserved exactly.
+made to define them. The iterates `δ₀` and `δ'₀` are preserved exactly
+(`TauCeti.Instanton.ReducibleMaps.Hom.homologyδ_zero_homologyMap`,
+`TauCeti.Instanton.ReducibleMaps.Hom.homologyMap_homologyδ'_zero`); for the higher iterates this
+file proves only the triangular formulas.
 
 The corrections and the homotopy are recorded as families over all degrees that vanish off their
 degree, like the reducible maps themselves, so that a morphism is determined by its data in the

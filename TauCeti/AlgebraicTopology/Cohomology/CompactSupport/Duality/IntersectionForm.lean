@@ -67,6 +67,8 @@ Seiberg–Witten theory on a symplectic four-manifold are compared with classes 
   classes pair to zero.
 * `TauCeti.HomologicalOrientation.intersectionForm_secondPoincareDualEquiv_left`:
   `PD_M(e) · y = ⟨e, y⟩` on a four-manifold.
+* `TauCeti.HomologicalOrientation.intersectionForm_map_of_homeomorph`: a homeomorphism carrying the
+  fundamental class to the fundamental class preserves intersection numbers.
 
 ## References
 
@@ -286,6 +288,54 @@ theorem intersectionForm_eq_zero_of_isOfFinAddOrder_left {x y : secondHomology M
     (hx : IsOfFinAddOrder x) : o.intersectionForm hn h x y = 0 :=
   o.intersectionPairing_eq_zero_of_isOfFinAddOrder_left hn h
     ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom.toAddMonoidHom.isOfFinAddOrder hx)
+
+/-- **The intersection form is natural under homeomorphisms.** Let `e : M ≃ₜ N` be a homeomorphism
+of closed oriented four-manifolds which carries the fundamental class of `M` to that of `N`. Then
+`e_* x · e_* y = x · y` for all classes `x, y ∈ H₂(M; ℤ)`. -/
+theorem intersectionForm_map_of_homeomorph {N F : Type} [TopologicalSpace N] [T2Space N]
+    [CompactSpace N] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [ChartedSpace F N] (o' : HomologicalOrientation N F n) (hn' : finrank ℝ F = n) (e : M ≃ₜ N)
+    (he : o.mapFundamentalClass hn e.toContinuousMap = o'.fundamentalClass hn')
+    (x y : secondHomology M) :
+    o'.intersectionForm hn' h
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+          (TopCat.ofHom e.toContinuousMap)).hom x)
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+          (TopCat.ofHom e.toContinuousMap)).hom y) =
+      o.intersectionForm hn h x y := by
+  set f : TopCat.of M ⟶ TopCat.of N := TopCat.ofHom e.toContinuousMap
+  have hint : (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+      f).hom (o.intFundamentalClass hn) = o'.intFundamentalClass hn' := by
+    rw [intFundamentalClass_def o', ← he]
+    exact (o.map_uliftIntIso_mapFundamentalClass hn e.toContinuousMap).symm
+  -- `e_* PD_M(e^* α) = PD_N(α)`, by the projection formula.
+  have hPD (α) : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).map f).hom
+        (o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α)) =
+      o'.secondPoincareDualEquiv hn' h α := by
+    refine (uliftIntHomologyIso (TopCat.of N) 2).toLinearEquiv.injective ?_
+    -- `homologyMap_comp_uliftIntHomologyIso_hom` and the descriptions of `PD` through
+    -- `uliftIntHomologyIso` are stated on `SSet.homology` and `SSet.homologyMap`, which are
+    -- `secondHomology` and `singularHomologyFunctor.map` only up to unfolding, so these steps are
+    -- composed as terms rather than rewritten.
+    refine (congr(($(homologyMap_comp_uliftIntHomologyIso_hom f 2)).hom
+      (o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α)))).trans ?_
+    refine Eq.trans ?_ (o'.uliftIntHomologyIso_hom_secondPoincareDualEquiv hn' h α).symm
+    refine (congrArg _ (o.uliftIntHomologyIso_hom_secondPoincareDualEquiv hn h _)).trans ?_
+    rw [poincareDualEquiv_apply, poincareDualEquiv_apply, ← hint]
+    exact TopCat.singularCapLinearMap_naturality ℤ f h _ α
+  -- Every class of `M` is the dual of a class pulled back along `e`.
+  have hsurj (x : secondHomology M) : ∃ α,
+      o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α) = x := by
+    obtain ⟨β, rfl⟩ := (o.secondPoincareDualEquiv hn h).surjective x
+    have hid : f ≫ TopCat.ofHom e.symm.toContinuousMap = 𝟙 _ :=
+      (TopCat.isoOfHomeo (X := .of M) (Y := .of N) e).hom_inv_id
+    refine ⟨(TopCat.singularCohomologyMap (TopCat.ofHom e.symm.toContinuousMap) 2).hom β, ?_⟩
+    rw [TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id hid]
+  obtain ⟨α, rfl⟩ := hsurj x
+  obtain ⟨β, rfl⟩ := hsurj y
+  rw [hPD, hPD, intersectionForm_secondPoincareDualEquiv, intersectionForm_secondPoincareDualEquiv,
+    TopCat.singularCupPairing_naturality, hint]
 
 end FourManifold
 

@@ -20,6 +20,8 @@ over an arbitrary commutative ring for smoothness and over a field for geometric
 
 * `TauCeti.GeneralLinear.UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra`:
   the upper-triangular coordinate Hopf algebra is smooth.
+* `TauCeti.GeneralLinear.UpperTriangular.instSmoothCoordinateHopfAlgebra`: the same statement as
+  an instance on the quotient of the coordinate ring of `GL_n`.
 * `TauCeti.GeneralLinear.UpperTriangular.
     geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra`:
   the upper-triangular coordinate Hopf algebra is geometrically connected.
@@ -48,6 +50,13 @@ theorem smoothCommHopfAlgProperty_coordinateHopfAlgebra
     smoothCommHopfAlgProperty R (coordinateHopfAlgebra R n) :=
   smoothCommHopfAlgProperty_weightParabolicCoordinateHopfAlgebra
     R (weights n)
+
+/-- The coordinate ring of the upper triangular subgroup, as a quotient of the coordinate ring of
+`GL_n`, is smooth over the base ring. -/
+instance instSmoothCoordinateHopfAlgebra (R : Type u) [CommRing R] :
+    Algebra.Smooth R
+      (GeneralLinear.coordinateHopfAlgebra R n ⧸ (definingHopfIdeal R n).toIdeal) :=
+  (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_coordinateHopfAlgebra n R)
 
 /-- **The standard upper-triangular subgroup of `GL_n` is geometrically connected over every
 field.** -/

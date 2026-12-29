@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.EightPeriodicity
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.CentralSimple.Quaternion
 import TauCeti.Algebra.CentralSimple.Splitting
+import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Four
 import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
@@ -103,15 +104,6 @@ private local instance subsingleton_realCliffordForm_zero_zero_carrier :
     Subsingleton (Fin (0 + 0) → ℝ) :=
   inferInstanceAs (Subsingleton (Fin 0 → ℝ))
 
-private def matrixTensorAlgebraEquiv (R A B : Type*) [CommSemiring R]
-    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] (m : ℕ) :
-    Matrix (Fin m) (Fin m) A ⊗[R] B ≃ₐ[R]
-      Matrix (Fin m) (Fin m) (A ⊗[R] B) :=
-  (Algebra.TensorProduct.congr (AlgEquiv.refl : Matrix (Fin m) (Fin m) A ≃ₐ[R] _)
-    (Matrix.finOneAlgEquiv R B)).trans <|
-  (Matrix.kroneckerTMulFinAlgEquiv m 1 R A B).trans <|
-  Matrix.reindexAlgEquiv R _ (finCongr (Nat.mul_one m))
-
 private def flattenMatrixEquiv (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
     {m n k : ℕ} (h : m * n = k) :
     Matrix (Fin m) (Fin m) (Matrix (Fin n) (Fin n) A) ≃ₐ[R] Matrix (Fin k) (Fin k) A :=
@@ -122,7 +114,7 @@ private def matrixTensorByCoefficientEquiv {R A B D : Type*} [CommSemiring R]
     [Semiring A] [Semiring B] [Semiring D] [Algebra R A] [Algebra R B] [Algebra R D]
     {n k : ℕ} (m : ℕ) (coeff : A ⊗[R] B ≃ₐ[R] Matrix (Fin n) (Fin n) D) (h : m * n = k) :
     Matrix (Fin m) (Fin m) A ⊗[R] B ≃ₐ[R] Matrix (Fin k) (Fin k) D :=
-  (matrixTensorAlgebraEquiv R A B m).trans <|
+  (TauCeti.Algebra.matrixCoeffTensorAlgEquiv R (Fin m) A B).trans <|
     coeff.mapMatrix.trans <| flattenMatrixEquiv R D h
 
 private def matrixModelTensorEquiv {R S T A B D : Type*} [CommSemiring R]

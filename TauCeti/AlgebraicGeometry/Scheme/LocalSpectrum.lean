@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
@@ -30,7 +31,8 @@ change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromS
 of `X` with values in a local ring whose closed point specialises to `x` factors through
 `Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). It also
 factors through every open immersion whose image contains the image of its closed point
-(`Scheme.range_subset_range_of_closedPoint_mem`).
+(`Scheme.range_subset_range_of_closedPoint_mem`), hence through one of any two open immersions which
+cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -50,6 +52,12 @@ that point isomorphic to the original scheme. This uses the localization compari
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of every
 stalk of its target is an isomorphism.
+
+If the set of generizations of `x` is open, `Spec 𝒪_{X,x} ⟶ X` is an open immersion
+(`Scheme.isOpenImmersion_fromSpecStalk`). In particular a scheme with the discrete topology is the
+disjoint union of the spectra of its local rings
+(`Scheme.nonempty_isColimit_cofanMk_fromSpecStalk`). These have Krull dimension zero, as do the
+local rings of every scheme all of whose points are closed (`Scheme.krullDimLE_zero_stalk`).
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
 (`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
@@ -105,6 +113,30 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
 
+/-- If the generizations of `x` form an open set, then `Spec 𝒪_{X,x} ⟶ X` is an open immersion,
+with image that set (`Scheme.range_fromSpecStalk`). -/
+theorem isOpenImmersion_fromSpecStalk {X : Scheme.{u}} {x : X} (hx : IsOpen {y | y ⤳ x}) :
+    IsOpenImmersion (X.fromSpecStalk x) :=
+  .of_isIso_stalkMap _ ⟨(X.fromSpecStalk x).isEmbedding, by rwa [range_fromSpecStalk]⟩
+
+/-- A scheme with the discrete topology is the disjoint union of the spectra of its local rings. -/
+theorem nonempty_isColimit_cofanMk_fromSpecStalk (X : Scheme.{u}) [DiscreteTopology X] :
+    Nonempty (IsColimit (Cofan.mk X X.fromSpecStalk)) := by
+  have (x : X) : IsOpenImmersion (X.fromSpecStalk x) :=
+    isOpenImmersion_fromSpecStalk (isOpen_discrete _)
+  have hr (x : X) : ((X.fromSpecStalk x).opensRange : Set X) = {x} := by
+    simp [range_fromSpecStalk]
+  refine nonempty_isColimit_cofanMk_of _ (eq_top_iff.2 fun x _ ↦ ?_) fun x y hxy ↦ ?_
+  · exact Opens.mem_iSup.2 ⟨x, by simp [← SetLike.mem_coe, hr]⟩
+  · simpa [Function.onFun, ← Opens.coe_disjoint, hr] using hxy
+
+/-- The local rings of a scheme all of whose points are closed, for instance of a scheme with the
+discrete topology, have Krull dimension zero. -/
+instance krullDimLE_zero_stalk (X : Scheme.{u}) [T1Space X] (x : X) :
+    Ring.KrullDimLE 0 (X.presheaf.stalk x) :=
+  krullDimLE_of_coheight_le
+    (Order.coheight_eq_zero.2 fun _ hy ↦ (le_iff_specializes.1 hy).eq.le).le
+
 /-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
 corresponding prime. -/
 theorem coheight_fromSpecStalk (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x)) :
@@ -150,6 +182,19 @@ theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCa
   rw [← i.coe_opensRange] at h ⊢
   rintro _ ⟨s, rfl⟩
   exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
+
+/-- If two open immersions `i` and `j` cover `S`, then every point `f` of `S` with values in a local
+ring, for instance in a field, factors through `i` or through `j`. -/
+theorem exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top {S U V : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) (j : V ⟶ S)
+    [IsOpenImmersion i] [IsOpenImmersion j] (h : i.opensRange ⊔ j.opensRange = ⊤) :
+    (∃ f' : Spec R ⟶ U, f' ≫ i = f) ∨ ∃ f' : Spec R ⟶ V, f' ≫ j = f := by
+  have hf : f (IsLocalRing.closedPoint R) ∈ i.opensRange ⊔ j.opensRange := h ▸ Opens.mem_top _
+  exact hf.imp
+    (fun hi ↦ ⟨IsOpenImmersion.lift i f (range_subset_range_of_closedPoint_mem f i hi),
+      IsOpenImmersion.lift_fac _ _ _⟩)
+    fun hj ↦ ⟨IsOpenImmersion.lift j f (range_subset_range_of_closedPoint_mem f j hj),
+      IsOpenImmersion.lift_fac _ _ _⟩
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
@@ -238,6 +283,15 @@ instance isDominant_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) 
     IsDominant (X.fromSpecStalk x) :=
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure X)).mono
     (Set.singleton_subset_iff.mpr (by rw [range_fromSpecStalk]; exact genericPoint_specializes x))⟩
+
+/-- On an irreducible scheme, the spectrum of the stalk at a point maps dominantly
+to every open neighbourhood of that point. -/
+instance Opens.isDominant_fromSpecStalkOfMem {X : Scheme.{u}} [IrreducibleSpace X]
+    (U : X.Opens) (x : X) (hx : x ∈ U) : IsDominant (U.fromSpecStalkOfMem x hx) := by
+  have : IsDominant (U.fromSpecStalkOfMem x hx ≫ U.ι) := by
+    rw [Opens.fromSpecStalkOfMem_ι]
+    infer_instance
+  exact IsDominant.of_comp_of_isOpenImmersion _ U.ι
 
 /-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` induces an isomorphism
 on generic stalks (function fields when `X` is integral). -/

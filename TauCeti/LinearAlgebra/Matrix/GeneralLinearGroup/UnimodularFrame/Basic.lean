@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.LinearAlgebra.Unimodular.List.Basic
-import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -40,8 +40,10 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 * `TauCeti.fromCols_submatrix_one_mem_unimodularFrames_iff`: a matrix completes a standard frame to
   a frame exactly when it has a left inverse vanishing on the columns of that standard frame.
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
-* `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
-  more columns than rows.
+* `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a ring satisfying the rank condition,
+  for instance a nontrivial commutative ring, no frame has more columns than rows.
+* `TauCeti.mem_unimodularFrames_iff_isUnit`: over a stably finite ring, for instance a commutative
+  ring, the square frames are the invertible matrices.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
@@ -133,7 +135,21 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
   exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
     simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
 
+/-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, there are
+no unimodular frames with more columns than rows: a left inverse `B * A = 1` of an `n × k` matrix
+makes `v ↦ v ᵥ* A` a surjection from `Rⁿ` onto `Rᵏ`, which forces `card k ≤ card n`. -/
+theorem isEmpty_unimodularFrames_of_card_lt [RankCondition R] [Fintype k]
+    (h : Fintype.card n < Fintype.card k) : IsEmpty (unimodularFrames R n k) :=
+  ⟨fun ⟨A, hA⟩ ↦ h.not_ge <| card_le_of_surjective R A.vecMulLinear <|
+    vecMul_surjective_iff_exists_left_inverse.2 (mem_unimodularFrames_iff.1 hA)⟩
+
 variable [DecidableEq n]
+
+/-- A square matrix is a unimodular frame exactly when it is invertible, over every ring for which
+one-sided inverses of square matrices are two-sided, for instance a commutative ring. -/
+theorem mem_unimodularFrames_iff_isUnit [IsStablyFiniteRing R] {A : Matrix n n R} :
+    A ∈ unimodularFrames R n n ↔ IsUnit A :=
+  mem_unimodularFrames_iff.trans isUnit_iff_exists_inv'.symm
 
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
 matrix, is a unimodular frame. -/
@@ -259,16 +275,6 @@ theorem mem_unimodularFrames_iff_injective_mulVecLin
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]
-
-omit [DecidableEq n] in
-/-- Over a nontrivial commutative ring there are no unimodular frames with more columns than rows:
-a left inverse `B * A = 1` of an `n × k` matrix forces `card k ≤ card n`. -/
-theorem isEmpty_unimodularFrames_of_card_lt [Nontrivial R] [Fintype k]
-    (h : Fintype.card n < Fintype.card k) : IsEmpty (unimodularFrames R n k) :=
-  ⟨fun ⟨A, B, hB⟩ ↦ by
-    have hrank := B.rank_mul_le_left A
-    rw [hB, rank_one] at hrank
-    exact h.not_ge (hrank.trans B.rank_le_card_width)⟩
 
 /-- Frames are stable under the action of the general linear group. -/
 theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

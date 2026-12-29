@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.MeasurableSpace.Option
 import TauCeti.Probability.ProductMeasure
+-- Non-public: measurability of countable sums of measures is used inside proofs only.
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The presampled field of a branching random walk
@@ -44,6 +46,8 @@ local finiteness: a generation may contain infinitely many particles in a bounde
 * `TauCeti.BranchingRandomWalk.path n ω u`: the positions of the ancestors of `u`, root included.
 * `TauCeti.BranchingRandomWalk.pathMeasure n ω`, `TauCeti.BranchingRandomWalk.population n ω`:
   one Dirac mass per particle of generation `n`, at its path and at its position.
+* `TauCeti.BranchingRandomWalk.childMeasure f`: one Dirac mass at the displacement of each child of
+  the family `f`.
 
 ## Main statements
 
@@ -52,17 +56,31 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   at `u`.
 * `TauCeti.BranchingRandomWalk.present_congr`, `TauCeti.BranchingRandomWalk.position_congr`:
   presence and position of `u` only read the families at strict prefixes of `u`.
+* `TauCeti.BranchingRandomWalk.present_iff_forall`, `TauCeti.BranchingRandomWalk.position_eq_sum`:
+  the explicit forms of presence and of positions, letter by letter along the address.
 * `TauCeti.BranchingRandomWalk.generation_congr`, `TauCeti.BranchingRandomWalk.pathMeasure_congr`:
   generation `n` and its path measure only read the families at addresses of length less
   than `n`.
+* `TauCeti.BranchingRandomWalk.generation_succ`: a member of generation `n + 1` is a child of the
+  root followed by a member of generation `n` of the field rooted at that child; in particular
+  generation `n + 1` is empty exactly when generation `n` of every child field is
+  (`TauCeti.BranchingRandomWalk.generation_succ_eq_empty_iff`).
+* `TauCeti.BranchingRandomWalk.mem_generation_add`,
+  `TauCeti.BranchingRandomWalk.tsum_indicator_generation_add`: generation `m + n` consists of the
+  generations `n` of the fields rooted at the members of generation `m`, and sums over it split
+  accordingly.
 * `TauCeti.BranchingRandomWalk.measurePreserving_subtree`: the field rooted at a fixed address
-  has the field law.
+  has the field law; hence an almost sure property of the field holds almost surely in all the
+  fields `subtree ω u` at once (`TauCeti.BranchingRandomWalk.ae_forall_subtree`).
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: both measure-valued maps are measurable.
 * `TauCeti.BranchingRandomWalk.lintegral_pathMeasure`,
   `TauCeti.BranchingRandomWalk.lintegral_population`: integrals against them are sums over
-  the generation, and `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure` computes their
-  expectations as sums over addresses.
+  the generation, and `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure`,
+  `TauCeti.BranchingRandomWalk.lintegral_lintegral_population` compute their expectations as sums
+  over addresses, as cases of `TauCeti.BranchingRandomWalk.lintegral_tsum_indicator_generation`.
+* `TauCeti.BranchingRandomWalk.fieldLaw_map_population_one`: the first population has the law of
+  the point measure `childMeasure` of one family.
 * `TauCeti.BranchingRandomWalk.lintegral_pathMeasure_succ`: integrals against the path measure of
   generation `n + 1` are sums over the children of the members of generation `n`.
 
@@ -116,6 +134,11 @@ theorem measurable_numChildren : Measurable numChildren :=
   measurable_encard.comp <| measurable_set_iff.2 fun i ↦ measurableSet_setOfPred.1
     (measurableSet_slot i)
 
+/-- The event that a family has finitely many children is measurable. -/
+theorem measurableSet_numChildren_ne_top :
+    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
+  (measurable_numChildren (measurableSet_singleton ⊤)).compl
+
 /-! ### The field law and subtrees -/
 
 /-- The field law: for a probability measure `L`, independent families of law `L` at all
@@ -166,6 +189,12 @@ theorem measurePreserving_subtree (L : Measure Family) (u : Address) :
   · rw [fieldLaw_eq_zero hL]
     exact ⟨measurable_subtree u, Measure.map_zero _⟩
 
+/-- A property that holds for almost every field holds, almost surely, for the fields rooted at all
+addresses, used or not. -/
+theorem ae_forall_subtree {L : Measure Family} {p : Environment → Prop}
+    (h : ∀ᵐ ω ∂fieldLaw L, p ω) : ∀ᵐ ω ∂fieldLaw L, ∀ u, p (subtree ω u) :=
+  ae_all_iff.2 fun u ↦ (measurePreserving_subtree L u).quasiMeasurePreserving.ae h
+
 /-! ### Presence -/
 
 /-- The address `u` is present in `ω`: following `u` from the root, each letter `i` is positive
@@ -204,6 +233,19 @@ theorem Present.of_prefix {ω : Environment} {u v : Address} (h : Present ω v) 
     Present ω u := by
   obtain ⟨w, rfl⟩ := huv
   exact ((present_append ω u w).1 h).1
+
+/-- The explicit form of presence: every letter `u[k]` of `u` is positive, and slot `u[k] - 1` of
+the family at the prefix of length `k` is occupied. -/
+theorem present_iff_forall {ω : Environment} {u : Address} :
+    Present ω u ↔ ∀ k : Fin u.length, 0 < u[k] ∧ ω (u.take k) (u[k] - 1) ≠ none := by
+  induction u generalizing ω with
+  | nil => simp
+  | cons i v ih =>
+    have hsplit (p : Fin (i :: v).length → Prop) :
+        (∀ k, p k) ↔ p 0 ∧ ∀ k : Fin v.length, p k.succ :=
+      Fin.forall_fin_succ
+    rw [present_cons, ih, hsplit]
+    simp [and_assoc]
 
 /-- If two fields agree at the strict prefixes of `i :: u`, they agree at the root and their
 subtrees rooted at `[i]` agree at the strict prefixes of `u`. -/
@@ -283,6 +325,81 @@ theorem generation_congr {n : ℕ} {ω ω' : Environment}
   rw [List.length_take]
   omega
 
+/-- A member of generation `n + 1` is a child `i + 1` of the root, at an occupied slot `i`,
+followed by a member of generation `n` of the field rooted at that child. -/
+theorem generation_succ (n : ℕ) (ω : Environment) :
+    generation (n + 1) ω =
+      ⋃ (i : ℕ) (_ : ω [] i ≠ none), List.cons (i + 1) '' generation n (subtree ω [i + 1]) := by
+  ext u
+  simp only [mem_generation, mem_iUnion, mem_image, exists_prop]
+  constructor
+  · rintro ⟨hl, hp⟩
+    cases u with
+    | nil => simp at hl
+    | cons j v =>
+      obtain ⟨hj, hocc, hv⟩ := (present_cons ω j v).1 hp
+      refine ⟨j - 1, hocc, v, ⟨by simpa using hl, ?_⟩, ?_⟩ <;> rw [Nat.sub_add_cancel hj]
+      exact hv
+  · rintro ⟨i, hi, v, ⟨hl, hv⟩, rfl⟩
+    exact ⟨by simp [hl], by simpa [present_cons] using ⟨hi, hv⟩⟩
+
+/-- Generation `n + 1` is empty exactly when generation `n` of the field rooted at every child of
+the root is empty. -/
+theorem generation_succ_eq_empty_iff {n : ℕ} {ω : Environment} :
+    generation (n + 1) ω = ∅ ↔ ∀ i, ω [] i ≠ none → generation n (subtree ω [i + 1]) = ∅ := by
+  simp [generation_succ]
+
+/-- A member of generation `m + n` is a member of generation `m` followed by a member of
+generation `n` of the field rooted there. -/
+theorem mem_generation_add {m n : ℕ} {ω : Environment} {w : Address} :
+    w ∈ generation (m + n) ω ↔
+      w.take m ∈ generation m ω ∧ w.drop m ∈ generation n (subtree ω (w.take m)) := by
+  have hp := present_append ω (w.take m) (w.drop m)
+  rw [List.take_append_drop] at hp
+  simp only [mem_generation, hp, List.length_take, List.length_drop]
+  grind
+
+/-- **Splitting a generation.** A sum over generation `m + n` is a sum over the members `u` of
+generation `m` of the sums over generation `n` of the fields rooted at the `u`. -/
+theorem tsum_indicator_generation_add (m n : ℕ) (ω : Environment) (g : Address → ENNReal) :
+    ∑' w, (generation (m + n) ω).indicator g w =
+      ∑' u, (generation m ω).indicator
+        (fun u ↦ ∑' v, (generation n (subtree ω u)).indicator (fun v ↦ g (u ++ v)) v) u := by
+  have hinj : Function.Injective fun w : Address ↦ (w.take m, w.drop m) := fun w w' h ↦ by
+    simp only [Prod.mk.injEq] at h
+    rw [← List.take_append_drop m w, h.1, h.2, List.take_append_drop]
+  -- The summand at a pair `(u, v)`; it vanishes unless `u` has length `m`.
+  let F : Address × Address → ENNReal := fun p ↦ (generation m ω).indicator
+    (fun u ↦ (generation n (subtree ω u)).indicator (fun v ↦ g (u ++ v)) p.2) p.1
+  calc ∑' w, (generation (m + n) ω).indicator g w
+      = ∑' w : Address, F (w.take m, w.drop m) := by
+        refine tsum_congr fun w ↦ ?_
+        by_cases h₁ : w.take m ∈ generation m ω <;>
+          by_cases h₂ : w.drop m ∈ generation n (subtree ω (w.take m)) <;>
+          simp [F, indicator, -mem_generation, mem_generation_add, h₁, h₂]
+    _ = ∑' p, F p := hinj.tsum_eq fun p hp ↦ by
+        obtain ⟨hl, -⟩ := mem_of_indicator_ne_zero hp
+        exact ⟨p.1 ++ p.2, by simp [← hl]⟩
+    _ = _ := by
+        rw [tsum_prod']
+        refine tsum_congr fun u ↦ ?_
+        by_cases hu : u ∈ generation m ω <;> simp [F, -mem_generation, hu]
+
+/-- Once a generation is empty, so are all later ones. -/
+theorem generation_eq_empty_of_le {m n : ℕ} {ω : Environment} (h : generation m ω = ∅)
+    (hmn : m ≤ n) : generation n ω = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun u hu ↦ ?_
+  have hm : u.take m ∈ generation m ω :=
+    mem_generation.2 ⟨by simp [(mem_generation.1 hu).1, hmn],
+      (mem_generation.1 hu).2.of_prefix (List.take_prefix m u)⟩
+  simp [h] at hm
+
+/-- The event that generation `n` is empty is measurable. -/
+theorem measurableSet_generation_eq_empty (n : ℕ) :
+    MeasurableSet {ω : Environment | generation n ω = ∅} := by
+  simp_rw [Set.eq_empty_iff_forall_notMem, Set.ofPred_forall]
+  exact MeasurableSet.iInter fun u ↦ (measurableSet_mem_generation n u).compl
+
 /-! ### Positions and ancestral paths -/
 
 /-- The position of `u`, relative to a root at zero: the sum of the displacements stored along
@@ -314,6 +431,18 @@ theorem position_append (ω : Environment) (u v : Address) :
 theorem position_singleton (ω : Environment) (i : ℕ) :
     position ω [i] = (ω [] (i - 1)).getD 0 := by
   simp
+
+/-- The explicit form of the position: the sum of the displacements stored, for each letter
+`u[k]` of `u`, in slot `u[k] - 1` of the family at the prefix of length `k`. -/
+theorem position_eq_sum (ω : Environment) (u : Address) :
+    position ω u = ∑ k : Fin u.length, (ω (u.take k) (u[k] - 1)).getD 0 := by
+  induction u generalizing ω with
+  | nil => simp
+  | cons i v ih =>
+    have hsplit (g : Fin (i :: v).length → ℝ) : ∑ k, g k = g 0 + ∑ k : Fin v.length, g k.succ :=
+      Fin.sum_univ_succ g
+    rw [position_cons, ih, hsplit]
+    simp
 
 /-- The position of `u` only reads the families at the strict prefixes of `u`. -/
 theorem position_congr {ω ω' : Environment} {u : Address}
@@ -471,6 +600,22 @@ theorem lintegral_population (n : ℕ) (ω : Environment) (g : ℝ → ENNReal) 
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
 
+/-- The population measure of a set, measurable or not, counts the particles of the generation
+located in it. -/
+theorem population_apply (n : ℕ) (ω : Environment) (s : Set ℝ) :
+    population n ω s = {u | u ∈ generation n ω ∧ position ω u ∈ s}.encard := by
+  rw [population_eq_sum, Measure.sum_apply_of_countable, ← ENNReal.tsum_set_one,
+    tsum_subtype _ fun _ ↦ (1 : ENNReal)]
+  congr 1 with u
+  by_cases hu : u ∈ generation n ω <;> by_cases hs : position ω u ∈ s <;>
+    simp [-mem_generation, hu, hs]
+
+/-- The total mass of the population measure is the size of the generation. -/
+theorem population_univ (n : ℕ) (ω : Environment) :
+    population n ω univ = (generation n ω).encard := by
+  rw [population_def, Measure.map_apply (measurable_pi_apply _) MeasurableSet.univ, preimage_univ,
+    pathMeasure_univ]
+
 /-- Integration against the population measure is integration of a function of the last position
 against the path measure. No measurability of the integrand is needed. -/
 theorem lintegral_population_eq_lintegral_pathMeasure (n : ℕ) (ω : Environment)
@@ -539,18 +684,46 @@ theorem measurable_pathMeasure (n : ℕ) : Measurable (pathMeasure n) := by
 theorem measurable_population (n : ℕ) : Measurable (population n) :=
   (Measure.measurable_map _ (measurable_pi_apply _)).comp (measurable_pathMeasure n)
 
+/-- Restricting to generation `n` at a fixed address is restricting to the event that this address
+belongs to generation `n`. -/
+private theorem indicator_generation_apply {β : Type*} [Zero β] (n : ℕ) (u : Address)
+    (F : Environment → Address → β) (ω : Environment) :
+    (generation n ω).indicator (F ω) u = {ω | u ∈ generation n ω}.indicator (fun ω ↦ F ω u) ω := by
+  by_cases hu : u ∈ generation n ω <;> simp [-mem_generation, hu]
+
+/-- The expectation of a sum over generation `n` of observables, each almost everywhere measurable
+on the event that its address belongs to the generation, is the sum over addresses of their
+expectations on these events. No finiteness of the generation is needed. -/
+theorem lintegral_tsum_indicator_generation (n : ℕ) (μ : Measure Environment)
+    {F : Environment → Address → ENNReal}
+    (hF : ∀ u, AEMeasurable (fun ω ↦ F ω u) (μ.restrict {ω | u ∈ generation n ω})) :
+    ∫⁻ ω, ∑' u, (generation n ω).indicator (F ω) u ∂μ =
+      ∑' u, ∫⁻ ω in {ω | u ∈ generation n ω}, F ω u ∂μ := by
+  simp_rw [indicator_generation_apply n _ F]
+  rw [lintegral_tsum fun u ↦
+    (aemeasurable_indicator_iff (measurableSet_mem_generation n u)).2 (hF u)]
+  congr 1 with u
+  exact lintegral_indicator (measurableSet_mem_generation n u) _
+
 /-- Expected integrals against the path measure are sums over addresses of integrals restricted to
 the presence of each address. -/
 theorem lintegral_lintegral_pathMeasure (n : ℕ) (μ : Measure Environment)
     {F : (Fin (n + 1) → ℝ) → ENNReal} (hF : Measurable F) :
     ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure n ω ∂μ =
       ∑' u : Address, ∫⁻ ω in {ω | u ∈ generation n ω}, F (path n ω u) ∂μ := by
-  classical
   simp_rw [lintegral_pathMeasure]
-  rw [lintegral_tsum fun u ↦ (measurable_indicator_generation hF u).aemeasurable]
-  congr 1 with u
-  rw [← lintegral_indicator (measurableSet_mem_generation n u)]
-  simp only [Set.indicator_apply, mem_ofPred_eq]
+  exact lintegral_tsum_indicator_generation n μ fun u ↦
+    (hF.comp (measurable_path n u)).aemeasurable
+
+/-- Expected integrals against the population measure are sums over addresses of integrals
+restricted to the presence of each address. -/
+theorem lintegral_lintegral_population (n : ℕ) (μ : Measure Environment)
+    {g : ℝ → ENNReal} (hg : Measurable g) :
+    ∫⁻ ω, ∫⁻ x, g x ∂population n ω ∂μ =
+      ∑' u : Address, ∫⁻ ω in {ω | u ∈ generation n ω}, g (position ω u) ∂μ := by
+  simp_rw [lintegral_population]
+  exact lintegral_tsum_indicator_generation n μ fun u ↦
+    (hg.comp (measurable_position u)).aemeasurable
 
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by
@@ -578,27 +751,73 @@ theorem generation_one (ω : Environment) :
   · rintro ⟨i, h, rfl⟩
     exact ⟨⟨i, rfl⟩, h⟩
 
+/-- A sum over the first generation is a sum over the occupied slots of the root family: slot `i`
+holds the child `[i + 1]`. -/
+theorem tsum_indicator_generation_one (ω : Environment) (g : Address → ENNReal) :
+    ∑' u, (generation 1 ω).indicator g u = ∑' i, (ω [] i).elim 0 fun _ ↦ g [i + 1] := by
+  refine (Function.Injective.tsum_eq (g := fun i : ℕ ↦ [i + 1]) (fun i j h ↦ by simpa using h)
+    fun u hu ↦ ?_).symm.trans (tsum_congr fun i ↦ ?_)
+  · obtain ⟨hl, hp⟩ := mem_of_indicator_ne_zero hu
+    obtain ⟨j, rfl⟩ := List.length_eq_one_iff.1 hl
+    exact ⟨j - 1, by simp [Nat.sub_add_cancel ((present_singleton ω j).1 hp).1]⟩
+  · cases h : ω [] i <;> simp [indicator, h]
+
 /-- The first generation has as many particles as the root family has children. -/
 theorem encard_generation_one (ω : Environment) :
     (generation 1 ω).encard = numChildren (ω []) := by
   rw [generation_one, List.singleton_injective.encard_image]
   simpa using encard_setOf_present_append_singleton (present_nil ω)
 
-/-- The first population puts a unit mass at each displacement of the root family. -/
-theorem population_one (ω : Environment) :
-    population 1 ω = Measure.sum fun i : ℕ ↦ (ω [] i).elim 0 Measure.dirac := by
-  ext s hs
-  rw [population_eq_sum, Measure.sum_apply _ hs, Measure.sum_apply _ hs]
-  refine (Function.Injective.tsum_eq (g := fun i : ℕ ↦ [i + 1]) (fun i j h ↦ by simpa using h)
-    fun u hu ↦ ?_).symm.trans (tsum_congr fun i ↦ ?_)
-  · by_contra hr
-    refine hu ?_
-    have hg : u ∉ generation 1 ω := by
-      rintro ⟨hl, hp⟩
-      obtain ⟨j, rfl⟩ := List.length_eq_one_iff.1 hl
-      exact hr ⟨j - 1, by simp [Nat.sub_add_cancel ((present_singleton ω j).1 hp).1]⟩
-    simp [hg]
-  · cases h : ω [] i <;> simp [h]
+/-! ### The first generation and the point measure of a family -/
+
+/-- The point measure of a family: a unit mass at the displacement of each child, counted with
+multiplicity. -/
+noncomputable def childMeasure (f : Family) : Measure ℝ :=
+  Measure.sum fun i ↦ (f i).elim 0 Measure.dirac
+
+theorem childMeasure_def (f : Family) :
+    childMeasure f = Measure.sum fun i ↦ (f i).elim 0 Measure.dirac := (rfl)
+
+/-- The point measure of a family is a measurable function of the family. -/
+@[fun_prop]
+theorem measurable_childMeasure : Measurable childMeasure :=
+  Measure.measurable_sum.comp <| Measurable.of_eval fun i ↦
+    (Option.measurable_elim 0 Measure.measurable_dirac).comp (measurable_pi_apply i)
+
+/-- Integration against the point measure of a family is the sum over its occupied slots. -/
+theorem lintegral_childMeasure (f : Family) (g : ℝ → ENNReal) :
+    ∫⁻ x, g x ∂childMeasure f = ∑' i, (f i).elim 0 g := by
+  rw [childMeasure, lintegral_sum_measure]
+  congr 1 with i
+  cases f i <;> simp [lintegral_dirac]
+
+/-- The point measure of a family gives a set, measurable or not, the number of children whose
+displacement lies in it. -/
+theorem childMeasure_apply (f : Family) (s : Set ℝ) :
+    childMeasure f s = {i | ∃ x ∈ s, f i = some x}.encard := by
+  rw [childMeasure, Measure.sum_apply_of_countable, ← ENNReal.tsum_set_one,
+    tsum_subtype _ fun _ ↦ (1 : ENNReal)]
+  congr 1 with i
+  cases h : f i with
+  | none => simp [h]
+  | some x => by_cases hx : x ∈ s <;> simp [h, hx]
+
+/-- The total mass of the point measure of a family is its number of children. -/
+@[simp]
+theorem childMeasure_univ (f : Family) : childMeasure f univ = numChildren f := by
+  simp [childMeasure_apply, numChildren_def, Option.ne_none_iff_exists']
+
+/-- The first population is the point measure of the root family. -/
+theorem population_one (ω : Environment) : population 1 ω = childMeasure (ω []) := by
+  refine Measure.ext_of_lintegral _ fun g _ ↦ ?_
+  rw [lintegral_population, tsum_indicator_generation_one, lintegral_childMeasure]
+  refine tsum_congr fun i ↦ ?_
+  cases h : ω [] i <;> simp [h]
+
+/-- The first population has the law of the point measure of a family of law `L`. -/
+theorem fieldLaw_map_population_one (L : Measure Family) [IsProbabilityMeasure L] :
+    (fieldLaw L).map (population 1) = L.map childMeasure := by
+  have h : population 1 = childMeasure ∘ fun ω : Environment ↦ ω [] := funext population_one
+  rw [h, ← Measure.map_map measurable_childMeasure (measurable_pi_apply _), fieldLaw_map_eval]
 
 end TauCeti.BranchingRandomWalk
-

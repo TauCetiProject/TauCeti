@@ -6,7 +6,10 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Topology.UnitInterval
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Partitions and clipped subdivisions of intervals
@@ -33,6 +36,8 @@ conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
 `unitInterval.natCast_mul_mem_Ico_floor` places `n s` in `[k, k + 1)` for `k = ⌊n s⌋₊`, without
 this exception at `1`.
+The image of an arc under an `L`-Lipschitz map has diameter at most `L / r`
+(`LipschitzWith.dist_arcPoint_le`).
 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
@@ -196,10 +201,34 @@ theorem coe_arcPoint {r i : ℕ} (hi : i < r) (a : I) : (arcPoint r i a : ℝ) =
   rw [arcPoint, projIcc_of_mem]
   exact ⟨by have := a.property.1; positivity, (div_le_one hr).2 (by linarith [a.property.2])⟩
 
+section Lipschitz
+
+open scoped NNReal
+
+/-- An `L`-Lipschitz map sends any two points of one of `n` equal arcs of the unit interval to
+points at distance at most `L / n`: the image of the arc has diameter at most `L / n`. -/
+theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f) (n j : ℕ) (a b : unitInterval) :
+    dist (f (arcPoint n j a)) (f (arcPoint n j b)) ≤ (L : ℝ) / n := by
+  have harc : dist (arcPoint n j a) (arcPoint n j b) ≤ 1 / n := by
+    refine ((LipschitzWith.projIcc zero_le_one).dist_le_mul _ _).trans ?_
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, ← sub_div, add_sub_add_left_eq_sub, abs_div,
+      Nat.abs_cast, ← Real.dist_eq]
+    exact div_le_div_of_nonneg_right (Real.dist_le_of_mem_Icc_01 a.property b.property)
+      n.cast_nonneg
+  exact ((hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left harc L.coe_nonneg)).trans_eq
+    (mul_one_div _ _)
+
+end Lipschitz
+
 @[fun_prop]
 theorem continuous_arcPoint (r i : ℕ) : Continuous (arcPoint r i) := by
   unfold arcPoint
   fun_prop
+
+/-- Points at the same parameter of successive arcs are in increasing order. -/
+theorem monotone_arcPoint (r : ℕ) (a : I) : Monotone fun i ↦ arcPoint r i a := fun i j hij ↦
+  monotone_projIcc zero_le_one (by gcongr : ((i : ℝ) + a) / r ≤ (j + a) / r)
 
 /-- With no arcs, every arc point is `0`. -/
 @[simp]

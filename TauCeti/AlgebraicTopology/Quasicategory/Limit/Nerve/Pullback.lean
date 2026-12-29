@@ -15,7 +15,9 @@ A square in the nerve of a category `C` is a pullback square in the sense of qua
 (`SSet.IsPullbackSquare`) exactly when the square of its edges is a pullback square in `C`
 (`CategoryTheory.nerve.isPullbackSquare_iff`). A cone over a cospan `p : Λ[2, 2] ⟶ nerve C` is a
 limit cone exactly when its legs at the two sources of the cospan form a pullback square with the
-two edges of `p` (`CategoryTheory.nerve.isLimit_horn₂₂_iff`).
+two edges of `p` (`CategoryTheory.nerve.isLimit_horn₂₂_iff`). If the two edges of `p` have a
+pullback in `C`, then `p` is the cospan of a pullback square
+(`CategoryTheory.nerve.exists_isPullbackSquare_of_hasPullback`).
 
 ## References
 
@@ -74,12 +76,7 @@ lemma exists_cone_horn₂₂ {w : (nerve C) _⦋0⦌} (a : (nerve C).Edge w
   let d : (slice p) _⦋0⦌ :=
     slice.objEquiv.symm ⟨square.coneIso.hom ≫ τ, by rw [← square.cospan_def, hp]⟩
   have hd : (slice.objEquiv d).val = square.coneIso.hom ≫ τ := by rw [Equiv.apply_symm_apply]
-  refine ⟨d, ?_, ?_⟩
-  -- A term, because `rw` would also abstract the vertex in the types of `a` and `b`.
-  · exact (congrArg (fun x ↦ (leg d x).edge) horn₂₂.δ_one_yonedaEquiv_ι₀₂).trans
-      ((square.leg_horn_const_zero_edge hd).trans h₁)
-  · exact (congrArg (fun x ↦ (leg d x).edge) horn₂₂.δ_one_yonedaEquiv_ι₁₂).trans
-      ((square.leg_horn_const_one_edge hd).trans h₃)
+  exact ⟨d, (square.leg_edge_eq_edgeFst hd).trans h₁, (square.leg_edge_eq_edgeSnd hd).trans h₃⟩
 
 /-- The legs of a cone over a cospan in a nerve form a commutative square. -/
 lemma leg_horn₂₂_comm (d : (slice p) _⦋0⦌) :
@@ -146,14 +143,30 @@ theorem isPullbackSquare_iff (σ : (Δ[1] ⊗ Δ[1] : SSet.{max u v}) ⟶ nerve 
       (homEquiv (square.edgeSnd σ 1)) (homEquiv (square.edgeFst σ 1)) := by
   have hc : (slice.objEquiv (square.cone σ)).val = square.coneIso.hom ≫ σ := square.objEquiv_cone σ
   rw [SSet.isPullbackSquare_iff, isLimit_horn₂₂_iff]
-  refine isPullback_homEquiv_congr ?_ ?_ ?_ ?_
-  · rw [horn₂₂.δ_one_yonedaEquiv_ι₀₂]
-    exact square.leg_horn_const_zero_edge hc
-  · rw [horn₂₂.δ_one_yonedaEquiv_ι₁₂]
-    exact square.leg_horn_const_one_edge hc
-  · rw [Edge.map_edge, horn₂₂.edge₀₂_edge, ← SSet.yonedaEquiv_comp, square.ι_one_comp_cospan,
-      square.edgeSnd_edge]
-  · rw [Edge.map_edge, horn₂₂.edge₁₂_edge, ← SSet.yonedaEquiv_comp, square.ι_zero_comp_cospan,
-      square.edgeFst_edge]
+  exact isPullback_homEquiv_congr (square.leg_edge_eq_edgeFst hc) (square.leg_edge_eq_edgeSnd hc)
+    (square.edge₀₂_map_cospan_edge σ) (square.edge₁₂_map_cospan_edge σ)
+
+/-- A cospan in a nerve whose two edges have a pullback in the category is the cospan of a pullback
+square. -/
+theorem exists_isPullbackSquare_of_hasPullback
+    [HasPullback (homEquiv (horn₂₂.edge₀₂.map p)) (homEquiv (horn₂₂.edge₁₂.map p))] :
+    ∃ σ : Δ[1] ⊗ Δ[1] ⟶ nerve C, square.cospan σ = p ∧ IsPullbackSquare σ := by
+  have sq := IsPullback.of_hasPullback (homEquiv (horn₂₂.edge₀₂.map p))
+    (homEquiv (horn₂₂.edge₁₂.map p))
+  obtain ⟨w, hw⟩ := nerveEquiv.surjective (pullback (homEquiv (horn₂₂.edge₀₂.map p))
+    (homEquiv (horn₂₂.edge₁₂.map p)))
+  have sq' := sq.of_iso (eqToIso hw.symm) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (fst' := eqToHom hw ≫ pullback.fst _ _) (snd' := eqToHom hw ≫ pullback.snd _ _)
+    (f' := homEquiv (horn₂₂.edge₀₂.map p)) (g' := homEquiv (horn₂₂.edge₁₂.map p))
+    (by simp) (by simp) (by simp) (by simp)
+  obtain ⟨d, h₀, h₁⟩ := exists_cone_horn₂₂ (p := p)
+    (homEquiv.symm (eqToHom hw ≫ pullback.fst _ _))
+    (homEquiv.symm (eqToHom hw ≫ pullback.snd _ _)) (by
+      simp only [Equiv.apply_symm_apply]
+      exact sq'.w)
+  refine exists_isPullbackSquare_of_isLimit ((isLimit_horn₂₂_iff d).2
+    ((isPullback_homEquiv_congr h₀ h₁ rfl rfl).2 ?_))
+  simp only [Equiv.apply_symm_apply]
+  exact sq'
 
 end CategoryTheory.nerve

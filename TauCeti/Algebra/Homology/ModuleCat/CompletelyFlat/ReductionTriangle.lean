@@ -17,6 +17,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 import TauCeti.Algebra.Homology.ModuleCat.QuotSMulTop
+import TauCeti.Algebra.Homology.ModuleCat.Single
 
 /-!
 # Derived reduction modulo a nonzerodivisor
@@ -56,7 +57,7 @@ zero. Conversely injectivity of `f` on `N` is detected by `H⁻¹(N ⊗^L_A A/f)
 
 ## References
 
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), for the
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N), for the
   derived reductions of an object of `D(A)` modulo powers of an element.
 -/
 
@@ -119,13 +120,8 @@ theorem isIso_derivedExtendScalarsCounit_app_single (hf : f ∈ A⁰) {N : Modul
     (hN : IsSMulRegular N f) :
     IsIso ((derivedExtendScalarsCounit.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).app
       ((HomologicalComplex.single _ (.up ℤ) 0).obj N)) := by
-  refine isIso_derivedExtendScalarsCounit_app hf fun n ↦ ?_
-  by_cases hn : n = 0
-  · subst hn
-    exact ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 N).toLinearEquiv.isSMulRegular_congr f).2 hN
-  · have := ModuleCat.subsingleton_of_isZero
-      (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 N n hn)
-    exact Function.injective_of_subsingleton _
+  exact isIso_derivedExtendScalarsCounit_app hf fun n ↦
+    HomologicalComplex.isSMulRegular_single_obj_X _ hN 0 n
 
 /-! ### The reduction triangle -/
 

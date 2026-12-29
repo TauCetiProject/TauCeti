@@ -17,7 +17,6 @@ import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
 import TauCeti.Order.Filter.Cofinite.Basic
-import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Order.Monotone.JointContinuity
@@ -42,6 +41,9 @@ nowhere dense set.
 * `TauCeti.OMinimalStructure.exists_isCellDecomposition_continuousOn`: the decomposition can be
   chosen so that a given definable map is continuous on the cells in its domain.
 * `TauCeti.OMinimalStructure.exists_ncard_le`: uniform finiteness.
+* `TauCeti.OMinimalStructure.Definable.isNowhereDense_setOf_infinite`: if the slices of a definable
+  subset of `Rⁿ⁺¹` at all heights are nowhere dense, its fibres over `Rⁿ` are finite off a nowhere
+  dense set.
 * `TauCeti.OMinimalStructure.Definable.isNowhereDense_iff`,
   `TauCeti.OMinimalStructure.Definable.isNowhereDense_frontier`,
   `TauCeti.OMinimalStructure.DefinableFunOn.isNowhereDense_setOf_not_continuousAt`: a definable set
@@ -53,11 +55,12 @@ nowhere dense set.
 The statements are proved together by induction on `n`, as in van den Dries. The arguments at a
 generic point of `Rⁿ` are organised here around nowhere dense sets. Assume decompositions exist in
 `Rⁿ` and definable functions on `Rⁿ` are piecewise continuous. Then definable subsets of `Rⁿ` with
-empty interior are nowhere dense. The main tool is an exchange of quantifiers
-(`isNowhereDense_setOf_infinite`): if `W ⊆ Rⁿ⁺¹` is definable and `{x | (t, x) ∈ W}` is nowhere
-dense for each `t`, then `{t | (t, x) ∈ W}` is finite for all `x` off a nowhere dense set. So for
-generic `x` and all but finitely many `t`, a definable condition on `(t, x)` does not change when
-`x` varies a little. This gives in turn:
+empty interior are nowhere dense. The main tool is an exchange of quantifiers, proved here from
+these assumptions (it holds unconditionally once the induction is complete, which is
+`Definable.isNowhereDense_setOf_infinite`): if `W ⊆ Rⁿ⁺¹` is definable and `{x | (t, x) ∈ W}` is
+nowhere dense for each `t`, then `{t | (t, x) ∈ W}` is finite for all `x` off a nowhere dense set.
+So for generic `x` and all but finitely many `t`, a definable condition on `(t, x)` does not change
+when `x` varies a little. This gives in turn:
 
 * for a definable `Y ⊆ Rⁿ⁺¹` with finite fibres, the number of points in the fibre is locally
   constant off a nowhere dense set, hence constant on the open cells of a decomposition that
@@ -250,9 +253,9 @@ private theorem Definable.exists_eventually_mem_iff_of_isLowerSet (hI : S.HasDec
   · filter_upwards [ha₁, ha₀, hag.eventually_lt_const h] with x hx₁ hx₀ hxt using iff_of_false
       (fun h => ((hcut (mt hx₁.1 h₁) (hx₀.2 h₀)).2 t h).not_gt hxt) fun h' => (hgt t h').not_gt h
 
-/-- **Exchange of quantifiers.** If `{x | (t, x) ∈ W}` is nowhere dense for each `t`, then
-`{t | (t, x) ∈ W}` is finite for all `x` off a nowhere dense set. -/
-private theorem Definable.isNowhereDense_setOf_infinite (hI : S.HasDecompositions n)
+/-- **Exchange of quantifiers**, from the induction hypotheses: if `{x | (t, x) ∈ W}` is nowhere
+dense for each `t`, then `{t | (t, x) ∈ W}` is finite for all `x` off a nowhere dense set. -/
+private theorem HasDecompositions.isNowhereDense_setOf_infinite (hI : S.HasDecompositions n)
     (hII : S.HasContinuousCovers n) {W : Set (Fin (n + 1) → R)} (hW : S.Definable (n + 1) W)
     (h : ∀ t, IsNowhereDense {x | t ∈ fiber W x}) :
     IsNowhereDense {x | (fiber W x).Infinite} := by
@@ -307,7 +310,7 @@ private theorem Definable.exists_forall_finite_frontier (hI : S.HasDecomposition
     simpa only [Fin.tail_def, Function.comp_def] using
       Definable.setOf_mem_frontier (P := fun z x => z 0 ∈ fiber V x)
         (hV.setOf_cons_comp_mem (Fin.castAdd n 0) (Fin.natAdd (n + 1))) Fin.succ
-  refine ⟨_, hW.setOf_infinite, hW.isNowhereDense_setOf_infinite hI hII fun t => ?_,
+  refine ⟨_, hW.setOf_infinite, hI.isNowhereDense_setOf_infinite hII hW fun t => ?_,
     fun a ha => by simpa using ha⟩
   simpa using hI.isNowhereDense_frontier (hV.setOf_cons_const t)
 
@@ -326,7 +329,7 @@ private theorem Definable.exists_forall_finite_infinite_frontier (hI : S.HasDeco
     simpa only [Fin.tail_def, Function.comp_def] using Definable.setOf_mem_frontier
       (P := fun z x => z 0 ∈ fiber V (Fin.cons (z 1) x)) h fun j => j.succ.succ
   refine ⟨_, hW.setOf_infinite.setOf_infinite,
-    hW.setOf_infinite.isNowhereDense_setOf_infinite hI hII fun t => ?_,
+    hI.isNowhereDense_setOf_infinite hII hW.setOf_infinite fun t => ?_,
     fun a ha => by simpa using ha⟩
   have hVt : S.Definable (n + 1) {z | z 0 ∈ fiber V (Fin.cons t (Fin.tail z))} := by
     have h : S.Definable (n + 1 + 1)
@@ -541,12 +544,8 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
       obtain ⟨hx, hz⟩ := mem_image_cylinder.1 ht
       exact disjoint_left.1 (disjoint_sectionSet_sectorSet _ i j)
         (mem_sectionSet.2 (by simpa using hi)) hz
-    have hclopen := isClopen_preimage_val_of_disjoint_frontier
+    exact Definable.subset_or_disjoint_of_disjoint_frontier (hA.setOf_cons_mem x) hord
       (disjoint_right.2 fun _ => hdisj)
-    exact ((hA.setOf_cons_mem x).subset_or_subset_of_ordConnected hord hclopen.isOpen
-      (V := (fiber A x)ᶜ) (by simpa only [preimage_compl] using hclopen.compl.isOpen) (by simp)
-        (disjoint_compl_right.mono inter_subset_right inter_subset_right)).imp_right
-          fun h => disjoint_left.2 h
 
 omit [Nonempty R] [NoMinOrder R] [NoMaxOrder R] in
 /-- If a stack over `C` passes through the frontiers of the fibres of a definable set `A` over the
@@ -655,7 +654,7 @@ private theorem DefinableFunOn.exists_forall_finite_not_continuousAt_cons
     simpa only [Fin.tail_def, Function.comp_def] using
       (DefinableFunOn.definable_setOf_continuousAt_comp
         (f := fun z x => f (Fin.cons (z 0) x)) h Fin.succ).compl
-  refine ⟨_, hW.isNowhereDense_setOf_infinite hI hII fun t => ?_, fun a ha => by
+  refine ⟨_, hI.isNowhereDense_setOf_infinite hII hW fun t => ?_, fun a ha => by
     simpa [fiber] using ha⟩
   have hcons : S.DefinableMapOn (fun x : Fin n → R => (Fin.cons t x : Fin (n + 1) → R)) univ :=
     (definableFunOn_const (S.definable_univ n) t).definableMapOn_finCons
@@ -846,6 +845,19 @@ theorem DefinableFunOn.isNowhereDense_setOf_not_continuousAt {A : Set (Fin n →
       (hI.isNowhereDense_setOf_not_continuousAt hII hg)).mono fun x ⟨hxA, hx⟩ => ?_
     refine or_iff_not_imp_left.2 fun hxF h => hx (h.congr ?_)
     filter_upwards [notMem_frontier_iff_eventually.1 hxF] with y hy using hgf (hy.2 hxA)
+
+omit [Nonempty R] in
+/-- **Exchange of quantifiers**: if the slices `{x | Fin.cons t x ∈ W}` of a definable subset `W` of
+`Rⁿ⁺¹` are nowhere dense for all `t`, then the fibre `{t | Fin.cons t x ∈ W}` is finite for all `x`
+off a nowhere dense set. -/
+theorem Definable.isNowhereDense_setOf_infinite {W : Set (Fin (n + 1) → R)}
+    (hW : S.Definable (n + 1) W)
+    (h : ∀ t : R, IsNowhereDense {x : Fin n → R | (Fin.cons t x : Fin (n + 1) → R) ∈ W}) :
+    IsNowhereDense {x : Fin n → R | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ W}.Infinite} := by
+  cases isEmpty_or_nonempty R
+  · simp [Set.eq_empty_of_isEmpty]
+  · obtain ⟨hI, hII⟩ := S.hasDecompositions_and_hasContinuousCovers n
+    exact hI.isNowhereDense_setOf_infinite hII hW h
 
 omit [Nonempty R] [TopologicalSpace R] [OrderTopology R] in
 /-- **Uniform finiteness**: the finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded

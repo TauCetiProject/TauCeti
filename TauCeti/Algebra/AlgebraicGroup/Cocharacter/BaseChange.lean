@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex, Richard Eager
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 
@@ -16,7 +17,8 @@ A cocharacter `𝔾ₘ → G` of an affine group `G = Spec H` over `R` is given 
 `l : H →ₐc[R] LaurentPolynomial R`. For a commutative `R`-algebra `S`, its base change
 `BialgHom.baseChangeCocharacter` is the cocharacter of `Spec (S ⊗[R] H)` obtained by extending
 scalars and identifying `S ⊗[R] R[T;T⁻¹]` with `S[T;T⁻¹]`. It is compatible with composition with a
-homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`).
+homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), and the base change of the trivial
+cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`).
 
 When Laurent polynomials are read as the group algebra of `Multiplicative ℤ`, the coefficients of
 the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` at `h`
@@ -75,6 +77,15 @@ theorem baseChangeCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
       (l.baseChangeCocharacter S).comp
         (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f) :=
   coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s h ↦ by simp)
+
+variable (R H) in
+/-- The base change of the trivial cocharacter is trivial. -/
+@[simp]
+theorem baseChangeCocharacter_trivialCocharacter :
+    (TauCeti.trivialCocharacter R H).baseChangeCocharacter S =
+      TauCeti.trivialCocharacter S (S ⊗[R] H) := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  simp [Algebra.smul_def]
 
 /-- After relabelling the exponents by `Multiplicative ℤ`, the coefficients of the base-changed
 cocharacter at `1 ⊗ h` are the images in `S` of the coefficients of the cocharacter at `h`. -/

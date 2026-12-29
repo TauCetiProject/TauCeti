@@ -67,9 +67,9 @@ path, the extended frames form a frame of the cylinder extending the corrected r
 `χ₀ ∘ B`. So the grading through the cylinder from `χ₀ ∘ B` is the index in twisted vertical frames
 (`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex`); in
 particular it does not depend on the cylinder. From any other periodic reference frame the grading
-through cylinders is this index shifted by twice the Maslov index of the change of frame, a
+through cylinders is this index minus twice the Maslov index of the change of frame, a
 constant on the free homotopy class
-(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_add`). This is
+(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_sub`). This is
 the counterpart, on the loops reversing orientations, of
 `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`.
 
@@ -89,7 +89,7 @@ the counterpart, on the loops reversing orientations, of
 * `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex`: the grading
   through cylinders from a corrected twisted vertical reference frame is the index in twisted
   vertical frames.
-* `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_add`: the
+* `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_sub`: the
   grading through cylinders from any periodic reference frame.
 
 ## References
@@ -547,10 +547,10 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalCon
 Under the hypotheses of
 `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex`, the
 Conley–Zehnder index of `Φ` through the cylinder `u` from any periodic reference frame `φ₀'` along
-`γ₀` is the index of `Φ` in twisted vertical frames along `γ`, shifted by twice the Maslov index of
+`γ₀` is the index of `Φ` in twisted vertical frames along `γ`, minus twice the Maslov index of
 the change of frame from the corrected twisted vertical frame `t ↦ χ₀(t) ∘ stdRotation a (π t)` to
 `φ₀'`. The shift depends on the reference loop and its frames only, not on `γ` or `u`. -/
-theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_add
+theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex_sub
     (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u) (ha : ‖a‖ = 1)
     (hχ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm
       (fun t : unitInterval ↦ γ₀ t) χ₀)
@@ -573,7 +573,7 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalCon
       (symplecticForm I M).eval₂ (γ 0) v w) :
     hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate hφ₀' hφ₀₁' hΦ hΦσ =
       twistedVerticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hι hγ hγ₀₁
-          (hu.orientationCharacter_ne_one_of_twisted ha hχ₀ hχ₀T hχ₀L hι hγ hγ₀₁) hΦ hΦσ +
+          (hu.orientationCharacter_ne_one_of_twisted ha hχ₀ hχ₀T hχ₀L hι hγ hγ₀₁) hΦ hΦσ -
         2 * (stdSymplecticForm (V := F)).maslovIndex
           (SmoothTwoForm.transitionLoop (χ := fun t ↦ (stdRotation ha (Real.pi * t)).trans (χ₀ t))
             (hχ₀.trans_of_continuous (continuous_stdRotation_pi_mul ha)
@@ -588,7 +588,7 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalCon
             (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one (γ := fun t : unitInterval ↦ γ₀ t)
               (χ := fun t ↦ (stdRotation ha (Real.pi * t)).trans (χ₀ t))
               (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hφ₀₁')) := by
-  rw [hu.conleyZehnderIndex_eq_add_maslovIndex _
+  rw [hu.conleyZehnderIndex_eq_sub_maslovIndex _
       (hχ₀.trans_of_continuous (continuous_stdRotation_pi_mul ha)
         fun _ ↦ stdSymplecticForm_stdRotation ha _)
       (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hφ₀' hφ₀₁' hΦ hΦσ,

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.ResidualTorus
 

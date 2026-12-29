@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Algebra.Hom.Pi
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -370,9 +371,8 @@ theorem ker_jetConstantCoeff (n : ℕ) :
 /-- Evaluation at zero is a nilpotent thickening on truncated polynomial rings. -/
 theorem isNilpotent_ker_jetConstantCoeff (n : ℕ) :
     IsNilpotent (RingHom.ker (jetConstantCoeff R n)) := by
-  refine ⟨n + 1, ?_⟩
-  rw [ker_jetConstantCoeff, Ideal.span_singleton_pow, Ideal.zero_eq_bot,
-    Ideal.span_singleton_eq_bot, ← mk_X, ← map_pow, mk_self]
+  rw [ker_jetConstantCoeff, Ideal.isNilpotent_span_singleton]
+  exact ⟨n + 1, by rw [← mk_X, ← map_pow, mk_self]⟩
 
 /-- A truncated polynomial is a unit exactly when its constant term is a unit.
 Use `isUnit_map_iff` with this instance. -/
