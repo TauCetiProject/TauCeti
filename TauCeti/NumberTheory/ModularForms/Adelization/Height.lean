@@ -34,6 +34,7 @@ the decomposition. In the other direction the height of the section `z ↦ toSL2
 
 * `TauCeti.AdelicGL2.one_le_height`, `TauCeti.AdelicGL2.height_inv`,
   `TauCeti.AdelicGL2.height_mul_le`: the basic properties of the height.
+* `TauCeti.AdelicGL2.height_mul_ofFinite`: the height is right invariant under `GL₂(Ô)`.
 * `TauCeti.AdelicGL2.height_ofReal`: the height of a real matrix.
 * `TauCeti.AdelicGL2.im_smul_I_le_height_sq`: the bound `Im (g • i) ≤ H(γ g u)²`.
 * `TauCeti.AdelicGL2.height_ofReal_toSL2R_sq_le`: the bound on vertical strips.
@@ -182,6 +183,21 @@ private theorem supLocalHeight_map_of_mem_range_integralGL {u : GL (Fin 2) (Fini
   · rw [entriesAndInv_map, Function.comp_apply, entriesAndInv_inr]
     exact h (h2 _ _)
 
+/-- **The height is right invariant under `GL₂(Ô)`.** -/
+theorem height_mul_ofFinite (x : GL (Fin 2) (AdeleRing ℤ ℚ))
+    {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
+    height (x * ofFinite u) = height x := by
+  have hle (b : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) {w : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+      (hw : w ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) (v : HeightOneSpectrum (𝓞 ℚ)) :
+      supLocalHeight (GeneralLinearGroup.map (finiteComponent v) (b * w)).entriesAndInv ≤
+        supLocalHeight (GeneralLinearGroup.map (finiteComponent v) b).entriesAndInv := by
+    rw [map_mul]
+    exact (supLocalHeight_entriesAndInv_mul_le _ _).trans_eq
+      (by rw [supLocalHeight_map_of_mem_range_integralGL hw, mul_one])
+  rw [height_eq, height_eq, map_mul, glEquiv_ofFinite, Prod.fst_mul, Prod.snd_mul, mul_one]
+  refine congrArg _ (finprod_congr fun v ↦ (hle _ hu v).antisymm ?_)
+  simpa only [mul_inv_cancel_right] using hle ((glEquiv x).2 * u) (inv_mem hu) v
+
 /-- **The height of a real matrix** is the local height of its entries and those of its inverse. -/
 theorem height_ofReal (g : GL (Fin 2) ℝ) :
     height (ofReal g) = euclideanLocalHeight g.entriesAndInv := by
@@ -208,6 +224,19 @@ private theorem one_le_abs_mul_finprod {c : ℚ} (hc : c ≠ 0) {b : HeightOneSp
     fun v ↦ (hv v).trans_le (h v)) (abs_nonneg _)
   exact (FinitePlace.hasFiniteMulSupport hc).comp_of_injective
     FinitePlace.equivHeightOneSpectrum.symm.injective
+
+/-- A nonzero entry of `γ` or `γ⁻¹`, for `γ ∈ GL₂(ℚ)`, is at least the inverse of the product of the
+local heights of `γ` at the finite places. -/
+private theorem one_le_abs_entriesAndInv_mul_finprod {γ : GL (Fin 2) ℚ}
+    {s : (Fin 2 × Fin 2) ⊕ (Fin 2 × Fin 2)} (hs : γ.entriesAndInv s ≠ 0) :
+    1 ≤ |((γ.entriesAndInv s : ℚ) : ℝ)| * ∏ᶠ v : HeightOneSpectrum (𝓞 ℚ), supLocalHeight
+      (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv := by
+  have hγ := hasFiniteMulSupport_supLocalHeight_map
+    (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ)
+  simp only [map_finiteComponent_map_algebraMap] at hγ
+  refine one_le_abs_mul_finprod hs hγ fun v ↦ ?_
+  simpa only [entriesAndInv_map, Function.comp_apply] using norm_apply_le_supLocalHeight
+    (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv s
 
 private theorem sq_add_sq_le_euclideanLocalHeight_sq {ι : Type*} [Fintype ι] (x : ι → ℝ) {s t : ι}
     (hst : s ≠ t) : x s ^ 2 + x t ^ 2 ≤ euclideanLocalHeight x ^ 2 := by
@@ -274,36 +303,15 @@ bounded. -/
 theorem im_smul_I_le_height_sq (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     (g • UpperHalfPlane.I).im ≤ height (ofRat γ * ofReal g * ofFinite u) ^ 2 := by
-  set x := ofRat γ * ofReal g * ofFinite u with hx
+  rw [height_mul_ofFinite _ hu]
   set M : GL (Fin 2) ℝ := GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g with hM
-  have hx1 : (glEquiv x).1 = M := by simp [hx, hM]
-  have hx2 : (glEquiv x).2 =
-      GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u := by simp [hx]
-  set P := ∏ᶠ v : HeightOneSpectrum (𝓞 ℚ),
-    supLocalHeight (GeneralLinearGroup.map (finiteComponent v) (glEquiv x).2).entriesAndInv
-  have hH : height x = euclideanLocalHeight M.entriesAndInv * P := by rw [height_eq, hx1]
-  -- A nonzero entry of `γ` or `γ⁻¹` is at least `1 / P` in absolute value.
+  set P := ∏ᶠ v : HeightOneSpectrum (𝓞 ℚ), supLocalHeight
+    (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv
+  have hH : height (ofRat γ * ofReal g) = euclideanLocalHeight M.entriesAndInv * P := by
+    rw [height_eq, map_mul, glEquiv_ofRat, glEquiv_ofReal, Prod.mk_mul_mk, mul_one]
+    simp only [map_finiteComponent_map_algebraMap, P, hM]
   have hentry {s : (Fin 2 × Fin 2) ⊕ (Fin 2 × Fin 2)} (hs : γ.entriesAndInv s ≠ 0) :
-      1 ≤ |((γ.entriesAndInv s : ℚ) : ℝ)| * P := by
-    refine one_le_abs_mul_finprod hs (hasFiniteMulSupport_supLocalHeight_map _) fun v ↦ ?_
-    have hγ : GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ =
-        GeneralLinearGroup.map (finiteComponent v) (glEquiv x).2 *
-          (GeneralLinearGroup.map (finiteComponent v) u)⁻¹ := by
-      rw [hx2, map_mul, mul_inv_cancel_right, map_finiteComponent_map_algebraMap]
-    calc ‖algebraMap ℚ (v.adicCompletion ℚ) (γ.entriesAndInv s)‖
-        = ‖(GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv s‖ := by
-          rw [entriesAndInv_map, Function.comp_apply]
-      _ ≤ supLocalHeight
-          (GeneralLinearGroup.map (algebraMap ℚ (v.adicCompletion ℚ)) γ).entriesAndInv :=
-        norm_apply_le_supLocalHeight _ s
-      _ ≤ supLocalHeight
-            (GeneralLinearGroup.map (finiteComponent v) (glEquiv x).2).entriesAndInv *
-          supLocalHeight (GeneralLinearGroup.map (finiteComponent v) u)⁻¹.entriesAndInv := by
-        rw [hγ]
-        exact supLocalHeight_entriesAndInv_mul_le _ _
-      _ = _ := by
-        rw [supLocalHeight_entriesAndInv_inv, supLocalHeight_map_of_mem_range_integralGL hu,
-          mul_one]
+      1 ≤ |((γ.entriesAndInv s : ℚ) : ℝ)| * P := one_le_abs_entriesAndInv_mul_finprod hs
   have hγmul (i : Fin 2) : (γ⁻¹ : GL (Fin 2) ℚ) i 0 * γ 0 i + (γ⁻¹ : GL (Fin 2) ℚ) i 1 * γ 1 i =
       1 := by
     have h := congrArg (fun A : Matrix (Fin 2) (Fin 2) ℚ ↦ A i i) (Units.inv_mul γ)

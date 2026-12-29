@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.ProperlyDiscontinuous
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Integral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -47,6 +48,8 @@ of finite index, and every element of `SL₂(ℤ)` has determinant `1 > 0`.
   `TauCeti.AdelicExamples.GL2.properlyDiscontinuousSMul_componentGroupReal`,
   `TauCeti.AdelicExamples.GL2.t2Space_quotient_componentGroupReal`: it is discrete, acts properly
   discontinuously on `ℍ`, and has Hausdorff orbit space.
+* `TauCeti.AdelicExamples.GL2.isCusp_componentGroupReal_iff`: for open `U`, compact or not, its
+  cusps are those of `SL₂(ℤ)`.
 
 ## References
 
@@ -198,6 +201,25 @@ theorem t2Space_quotient_componentGroupReal
     T2Space (Quotient (MulAction.orbitRel (componentGroupReal U g) ℍ)) :=
   have := properlyDiscontinuousSMul_componentGroupReal (g := g) hU hU'
   inferInstance
+
+/-- **The cusps of `Γ_{g,U}` are those of `SL₂(ℤ)`**, for open `U`. Compactness of `U` is not
+needed: a parabolic matrix with rational entries fixes a rational point. -/
+theorem isCusp_componentGroupReal_iff
+    (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) {c : OnePoint ℝ} :
+    IsCusp c (componentGroupReal U g) ↔ IsCusp c 𝒮ℒ := by
+  constructor
+  · rintro ⟨x, hx, hxp, hxc⟩
+    obtain ⟨γ, -, rfl⟩ := mem_componentGroupReal_iff.mp hx
+    rw [isCusp_SL2Z_iff, hxp.smul_eq_self_iff.mp hxc]
+    exact ⟨γ.parabolicFixedPoint, by simp [GeneralLinearGroup.parabolicFixedPoint, apply_ite]⟩
+  · intro hc
+    have : (componentGroupReal U g).IsFiniteRelIndex 𝒮ℒ := by
+      refine ⟨?_⟩
+      rw [← SpecialLinearGroup.map_comp_mapGL_int (algebraMap ℚ ℝ), ← MonoidHom.map_range,
+        componentGroupReal, Subgroup.relIndex_map_map_of_injective _ _
+          (GeneralLinearGroup.map_injective (algebraMap ℚ ℝ).injective)]
+      exact relIndex_componentGroup_range_mapGL_ne_zero hU
+    exact hc.of_isFiniteRelIndex
 
 end AdelicExamples.GL2
 

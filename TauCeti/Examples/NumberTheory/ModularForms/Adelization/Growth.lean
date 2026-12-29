@@ -7,15 +7,15 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 public import TauCeti.NumberTheory.ModularForms.Adelization.Growth
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 
 /-!
 # Check: the adelization of an Eisenstein series
 
 Let `E_k` be the Eisenstein series of level one and even weight `k ≥ 3`, normalized to have constant
-Fourier coefficient `1`. Its adelic lift of level `GL₂(Ô)` has moderate growth, but it is not
-bounded: `φ(toSL2R z) = y^{k/2} E_k(z)` tends to infinity as `y → ∞`. So the growth condition on
-adelic lifts cannot be replaced by boundedness of `y^{k/2} |f(z)|`.
+Fourier coefficient `1` (`EisensteinSeries.E_qExpansion_coeff_zero`). Its adelic lift of level
+`GL₂(Ô)` has moderate growth, but it is not bounded: `φ(toSL2R z) = y^{k/2} E_k(z)` tends to
+infinity as `y → ∞`. So the growth condition on adelic lifts cannot be replaced by boundedness of
+`y^{k/2} |f(z)|`.
 -/
 
 public section
@@ -34,9 +34,7 @@ include hk
 theorem hasModerateGrowth_eisenstein
     (h : IsAdelicLift (integralGL ℚ (Fin 2) (R := ℤ)).range 1 k (E hk) φ) :
     HasModerateGrowth height φ := by
-  have hc := isCompact_principalLevel ℚ (Fin 2) (⊤ : Ideal ℤ)
-  rw [principalLevel_top] at hc
-  refine h.hasModerateGrowth hc (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
+  refine h.hasModerateGrowth (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
     (map_det_range_integralGL ℚ (Fin 2)).ge (by simp [MonoidHom.ker_one])
     (ModularFormClass.continuous (E hk)) fun δ ↦ ?_
   rw [SlashInvariantForm.slash_action_eqn (E hk) _ (by simp)]
@@ -56,10 +54,5 @@ theorem not_exists_forall_norm_le_eisenstein (hk2 : Even k)
     simpa using (EisensteinSeries.tendsto_E_atImInfty hk hk2).norm
   obtain ⟨z, hz⟩ := ((him.atTop_mul_pos one_pos hE).eventually_gt_atTop C).exists
   exact absurd (hC _) (not_le.mpr ((hval z).symm ▸ hz))
-
-/-- The constant Fourier coefficient of `E_k` is `1`, for even `k`. -/
-theorem qExpansion_coeff_zero_eisenstein (hk2 : Even k) :
-    (qExpansion 1 (E hk)).coeff 0 = 1 :=
-  EisensteinSeries.E_qExpansion_coeff_zero hk hk2
 
 end TauCeti.Examples.Adelization
