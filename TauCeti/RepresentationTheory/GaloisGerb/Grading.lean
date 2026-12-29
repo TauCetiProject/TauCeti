@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Module.GradedModule.Coarsen
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Recovering gerb weights from the band action
@@ -52,16 +52,22 @@ include hsep in
 /-- Separation recovers a piece without assuming that the extension transports weights. -/
 theorem mem_piece_iff_forall_inl_smul (x : X) (v : M) :
     v ∈ G.piece x ↔ ∀ d, S.inl d • v = (d (.ofAdd x) : K) • v := by
-  refine ⟨fun hv d ↦ hG x d v hv, fun hv ↦ ?_⟩
-  apply (mem_iff_forall_ne_decompose_eq_zero G.piece).mpr
-  intro y hy
-  by_contra hn
-  apply Ne.symm hy
-  apply hsep
-  funext d
-  have hd := decompose_inl_smul M G hG d v y
-  rw [hv, decompose_smul, DFinsupp.smul_apply] at hd
-  exact smul_left_injective K (fun h ↦ hn (congrArg Subtype.val h)) hd
+  let _ := MulSemiringAction.compHom K S.rightHom
+  let f : (Multiplicative X →* Kˣ) → Module.End K M := fun d ↦
+    { toFun := fun w ↦ S.inl d • w
+      map_add' := smul_add (S.inl d)
+      map_smul' := fun a w ↦ by
+        rw [smul_distrib_smul]
+        change S.rightHom (S.inl d) a • (S.inl d • w) = a • (S.inl d • w)
+        rw [S.rightHom_inl]
+        rfl }
+  have he := iInf_eigenspace_eq_of_iSup_eq_top f (W := G.piece)
+    (g := fun y d ↦ (d (.ofAdd y) : K))
+    (fun y w hw ↦ (Submodule.mem_iInf _).mpr fun d ↦
+      Module.End.mem_eigenspace_iff.mpr (hG y d w hw))
+    G.isInternal.submodule_iSup_eq_top hsep x
+  rw [← he, Submodule.mem_iInf]
+  exact forall_congr' fun d ↦ Module.End.mem_eigenspace_iff
 
 include hsep in
 /-- A band-equivariant map between graded modules preserves each weight. -/
