@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Flow
 import TauCeti.Analysis.Complex.Circle.Line
-import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
 import TauCeti.Topology.Neighborhoods
@@ -90,8 +89,7 @@ private theorem vadd_mk_of_mem_halfDisc (hε : ε ≠ 0)
     exact (hball.mem_carrier_iff hy).1 hmem
   refine PhaseSpace.vadd_mk_of_forall_mem_interior hz (fun u hu => ?_) hmem
   have hb : (x : ℂ) + u * (v : ℂ) ∈ ball a r :=
-    (convex_ball a r).segment_subset (by simpa using hx) hy
-      (add_smul_mem_segment (t₀ := (0 : ℝ)) (uIoo_subset_uIcc_self hu))
+    (convex_ball a r).add_ofReal_mul_mem hx hy (uIoo_subset_uIcc_self hu)
   rw [uIoo_of_le ht] at hu
   rw [hball.mem_interior_iff hb, hα]
   by_contra! hle
@@ -136,8 +134,7 @@ private theorem vadd_mk_of_mem_sideInterior (ha : a ∈ T.side s)
   have hint (u : ℝ) (hu0 : 0 < u) (hut : u ≤ t) :
       (y : ℂ) + u * (w : ℂ) ∈ interior T.carrier := by
     have hb : (y : ℂ) + u * (v : ℂ) ∈ ball a r :=
-      (convex_ball a r).segment_subset (by simpa using hy) hyt
-        (add_smul_mem_segment (t₀ := (0 : ℝ)) (by rw [uIcc_of_le ht.le]; exact ⟨hu0.le, hut⟩))
+      (convex_ball a r).add_ofReal_mul_mem hy hyt (Icc_subset_uIcc ⟨hu0.le, hut⟩)
     rw [hR, hball.mem_interior_iff ((sideLineReflection_mem_ball_iff ha).2 hb),
       sideHeight_sideLineReflection ha, sideHeight_add_mul]
     linarith [mul_neg_of_pos_of_neg hu0 hv]
@@ -179,8 +176,7 @@ private theorem vadd_mk_of_notMem_halfDisc (hε : ε ≠ 0) (ha : a ∈ T.side s
     by_contra! h
     linarith [mul_le_mul_of_nonpos_right h hβ.le]
   have hh : (x : ℂ) + τ * (v : ℂ) ∈ ball a r :=
-    (convex_ball a r).segment_subset (by simpa using hx) hy
-      (add_smul_mem_segment (t₀ := (0 : ℝ)) (by rw [uIcc_of_le ht]; exact ⟨hτ0, hτt.le⟩))
+    (convex_ball a r).add_ofReal_mul_mem hx hy (Icc_subset_uIcc ⟨hτ0, hτt.le⟩)
   have hhs : (x : ℂ) + τ * (v : ℂ) ∈ T.sideInterior s :=
     hball.mem_sideInterior hh ((hα τ).trans hτ)
   have hhT := T.sideInterior_subset_carrier s hhs
@@ -267,8 +263,8 @@ private theorem exists_local_unfolding {a : ℂ} (ha : a ∈ T.carrier) (hav : a
     refine ⟨r, hr, id, id, continuous_id, continuous_id,
       fun y _ hyb hyi => (hyi (hsub hyb)).elim, fun x v t hz hx hy => ⟨fun h => ?_, fun h => ?_⟩⟩
     · exact PhaseSpace.vadd_mk_of_forall_mem_interior hz
-        (fun u hu => hsub ((convex_ball a r).segment_subset (by simpa using hx) hy
-          (add_smul_mem_segment (t₀ := (0 : ℝ)) (uIoo_subset_uIcc_self hu)))) h
+        (fun u hu => hsub
+          ((convex_ball a r).add_ofReal_mul_mem hx hy (uIoo_subset_uIcc_self hu))) h
     · exact (h (interior_subset (hsub hy))).elim
   obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior ⟨subset_closure ha, hai⟩ hav
   exact exists_local_unfolding_of_mem_sideInterior hs
