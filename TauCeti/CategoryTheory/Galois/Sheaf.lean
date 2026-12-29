@@ -83,13 +83,14 @@ variable {G}
 /-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
 def homPresheafObjEquiv (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
     ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
-  Functor.homPresheafObjEquiv (toAction G) X S
+  Action.homEquivMulActionHom (X := (toAction G).obj S) (Y := X)
 
 /-- On finite continuous sets, the section equivalence is the one for `toAction G`. -/
 -- Use this comparison explicitly so simp can apply the finite-site restriction
 -- and postcomposition laws before passing to the generic equivalence.
 theorem homPresheafObjEquiv_def (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G) :
-    homPresheafObjEquiv X S = Functor.homPresheafObjEquiv (toAction G) X S :=
+    homPresheafObjEquiv X S =
+      Action.homEquivMulActionHom (X := (toAction G).obj S) (Y := X) :=
   (rfl)
 
 /-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
@@ -98,23 +99,32 @@ theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
     (S : ContAction FintypeCat.{u} G) (φ : ((homPresheaf G).obj X).obj (op S))
     (s : S.obj.V) :
     homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
-      f.hom (homPresheafObjEquiv X S φ s) :=
-  Functor.homPresheafObjEquiv_map_app (toAction G) f S φ s
+      f.hom (homPresheafObjEquiv X S φ s) := by
+  rw [homPresheafObjEquiv_def, homPresheafObjEquiv_def]
+  have h (g : (toAction G).obj S ⟶ X) (a : ((toAction G).obj S).V) :
+      Action.homEquivMulActionHom (g ≫ f) a = f.hom (Action.homEquivMulActionHom g a) := by
+    simp
+  exact h φ s
 
 /-- Restriction of `G`-maps is precomposition. -/
 @[simp]
 theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : ContAction FintypeCat.{u} G}
     (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
     homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
-      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) :=
-  (Functor.homPresheafObjEquiv_map (toAction G) X f φ t).trans
+      homPresheafObjEquiv X S φ ((fiberFunctor G).map f t) := by
+  rw [homPresheafObjEquiv_def, homPresheafObjEquiv_def]
+  have h (g : (toAction G).obj S ⟶ X) (a : ((toAction G).obj T).V) :
+      Action.homEquivMulActionHom ((toAction G).map f ≫ g) a =
+        Action.homEquivMulActionHom g (((toAction G).map f).hom a) := by
+    simp
+  exact (h φ t).trans
     (congrArg (homPresheafObjEquiv X S φ) (toAction_map_hom_apply f t))
 
 /-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
 theorem homPresheafObj_ext {X : Action (Type u) G} {S : ContAction FintypeCat.{u} G}
     {φ ψ : ((homPresheaf G).obj X).obj (op S)}
     (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
-  Functor.homPresheafObj_ext (toAction G) h
+  (homPresheafObjEquiv X S).injective (MulActionHom.ext h)
 
 end
 
@@ -238,7 +248,7 @@ theorem isSmooth_stalk (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) :
 /-- `G`-maps into a fixed `G`-set form a sheaf for the jointly surjective topology. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) :=
-  Functor.isSheaf_homPresheaf (toAction G)
+  Functor.isSheaf_restrictedYoneda_obj (toAction G)
     (fun h s ↦ by
       obtain ⟨T, f, hf, t, ht⟩ := mem_jointlySurjectiveTopology_iff.1 h s
       exact ⟨T, f, hf, t, (toAction_map_hom_apply f t).trans ht⟩)
@@ -311,17 +321,6 @@ theorem germHom_apply (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u)
 
 variable (G)
 
-variable {G}
-
-omit [IsTopologicalGroup G] in
-/-- Evaluating the section corresponding to an equivariant map returns its value. -/
-private theorem homPresheafObjEquiv_symm_apply (X : Action (Type u) G)
-    (S : ContAction FintypeCat.{u} G) (ψ : S.obj.V →[G] X.V) (s : S.obj.V) :
-    homPresheafObjEquiv X S ((homPresheafObjEquiv X S).symm ψ) s = ψ s :=
-  DFunLike.congr_fun ((homPresheafObjEquiv X S).apply_symm_apply ψ) s
-
-variable (G)
-
 /-- A presheaf maps to the presheaf of `G`-maps into its stalk, by taking germs. -/
 noncomputable def germNatTrans :
     𝟭 ((ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) ⟶ stalk G ⋙ homPresheaf G where
@@ -331,19 +330,20 @@ noncomputable def germNatTrans :
         ext z
         refine homPresheafObj_ext fun s ↦ ?_
         let X := (stalk G).obj P
-        refine (homPresheafObjEquiv_symm_apply X T.unop _ s).trans ?_
+        refine (DFunLike.congr_fun ((homPresheafObjEquiv X T.unop).apply_symm_apply _) s).trans ?_
         refine Eq.trans ?_ (homPresheafObjEquiv_map X f.unop
           ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
-        rw [homPresheafObjEquiv_symm_apply]
+        rw [Equiv.apply_symm_apply]
         exact germ_map P f.unop s z }
   naturality P Q f := by
     ext S z
     refine homPresheafObj_ext fun s ↦ ?_
     let X := (stalk G).obj P
-    refine (homPresheafObjEquiv_symm_apply ((stalk G).obj Q) S.unop _ s).trans ?_
+    refine (DFunLike.congr_fun
+      ((homPresheafObjEquiv ((stalk G).obj Q) S.unop).apply_symm_apply _) s).trans ?_
     refine Eq.trans ?_ (homPresheafObjEquiv_map_app ((stalk G).map f) S.unop
       ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
-    rw [homPresheafObjEquiv_symm_apply]
+    rw [Equiv.apply_symm_apply]
     exact ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm
 
 variable {G}

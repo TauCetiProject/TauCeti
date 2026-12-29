@@ -151,7 +151,7 @@ theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : ContAction FintypeC
       ((Functor.modulePresheafCompForgetIso (toAction G) ρ).hom.app (op S) φ) s =
       (modulePresheafObjEquiv ρ S φ).val s := by
   rw [homPresheafObjEquiv_def]
-  exact Functor.homPresheafObjEquiv_modulePresheafCompForgetIso (toAction G) ρ S φ s
+  exact Functor.homEquivMulActionHom_modulePresheafCompForgetIso (toAction G) ρ S φ s
 
 /-- **`G`-maps into a representation form a sheaf of modules.** For a representation `ρ` of `G`
 on a `Λ`-module, the `G`-equivariant maps into it form a sheaf of `Λ`-modules on finite

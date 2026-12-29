@@ -21,8 +21,7 @@ compatible maps glue uniquely. Equivariance of the glued map can be checked on t
 
 ## Main declarations
 
-* `Functor.homPresheafObjEquiv` identifies sections of restricted Yoneda with equivariant maps.
-* `Functor.isSheaf_homPresheaf` gives descent under the two conditions above.
+* `Functor.isSheaf_restrictedYoneda_obj` gives descent under the two conditions above.
 -/
 
 public section
@@ -35,45 +34,9 @@ namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {G : Type*} [Monoid G] (F : C ⥤ Action (Type u) G)
 
-/-- A section of restricted Yoneda over `S` is a `G`-map from `F.obj S` to `X`. -/
--- Use the normal form of `Presheaf.restrictedYoneda_obj_obj` for the composition laws.
-def homPresheafObjEquiv (X : Action (Type u) G) (S : C) :
-    (F.obj S ⟶ X) ≃ ((F.obj S).V →[G] X.V) :=
-  Action.homEquivMulActionHom
-
-/-- A section evaluates by applying the underlying map of the action morphism. -/
--- Both restricted Yoneda maps simplify to composition. Evaluation gives a common normal form.
-@[simp]
-theorem homPresheafObjEquiv_apply (X : Action (Type u) G) (S : C)
-    (φ : F.obj S ⟶ X) (s : (F.obj S).V) :
-    homPresheafObjEquiv F X S φ s = φ.hom s :=
-  (congrArg (fun ψ : (F.obj S).V →[G] X.V ↦ ψ s) (Action.homEquivMulActionHom_apply φ)).trans
-    (Action.Hom.toMulActionHom_apply φ s)
-
-/-- Restriction of `G`-maps is precomposition. -/
-theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : C}
-    (f : T ⟶ S) (φ : ((Presheaf.restrictedYoneda F).obj X).obj (op S)) (t : (F.obj T).V) :
-    homPresheafObjEquiv F X T (((Presheaf.restrictedYoneda F).obj X).map f.op φ) t =
-      homPresheafObjEquiv F X S φ ((F.map f).hom t) := by
-  simp
-
-/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
-theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
-    (S : C) (φ : ((Presheaf.restrictedYoneda F).obj X).obj (op S))
-    (s : (F.obj S).V) :
-    homPresheafObjEquiv F Y S (((Presheaf.restrictedYoneda F).map f).app (op S) φ) s =
-      f.hom (homPresheafObjEquiv F X S φ s) := by
-  simp
-
-/-- Sections of `(Presheaf.restrictedYoneda F).obj X` are determined by their values. -/
-theorem homPresheafObj_ext {X : Action (Type u) G} {S : C}
-    {φ ψ : ((Presheaf.restrictedYoneda F).obj X).obj (op S)}
-    (h : ∀ s, homPresheafObjEquiv F X S φ s = homPresheafObjEquiv F X S ψ s) : φ = ψ :=
-  (homPresheafObjEquiv F X S).injective (MulActionHom.ext h)
-
 /-- Equivariant maps glue on sieves jointly surjective on points if pairs of points
 with equal images lift to pullbacks. -/
-theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
+theorem isSheaf_restrictedYoneda_obj [HasPullbacks C] {J : GrothendieckTopology C}
     (cover : ∀ {S : C} {R : Sieve S}, R ∈ J S →
       ∀ s : (F.obj S).V, ∃ (T : C) (f : T ⟶ S), R f ∧ s ∈ Set.range (F.map f).hom)
     (lift : ∀ {S T U : C} (f : T ⟶ S) (k : U ⟶ S) (t : (F.obj T).V) (v : (F.obj U).V),
@@ -88,31 +51,30 @@ theorem isSheaf_homPresheaf [HasPullbacks C] {J : GrothendieckTopology C}
   obtain ⟨y, hy, unique⟩ := Types.existsUnique_gluing_of_jointlySurjective
     (F := F ⋙ Action.forget (Type u) G) (R := R.arrows) (M := X.V) (cover hR)
     (fun f k _ _ t v h ↦ lift f k t v h)
-    (fun f hf t ↦ homPresheafObjEquiv F X _ (x f hf) t) (by
+    (fun f hf t ↦ Action.homEquivMulActionHom (Y := X) (x f hf) t) (by
       intro T U f k hf hk p
-      have := congr(homPresheafObjEquiv F X _
+      have := congr(Action.homEquivMulActionHom (X := F.obj (pullback f k)) (Y := X)
         $(hx (pullback.fst f k) (pullback.snd f k) hf hk pullback.condition) p)
-      rw [homPresheafObjEquiv_map, homPresheafObjEquiv_map] at this
-      exact this)
-  refine ⟨(homPresheafObjEquiv F X S).symm ⟨y, fun g s ↦ ?_⟩, fun T f hf ↦ ?_, fun b hb ↦ ?_⟩
+      simpa using this)
+  let e := Action.homEquivMulActionHom (X := F.obj S) (Y := X)
+  refine ⟨e.symm ⟨y, fun g s ↦ ?_⟩, fun T f hf ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨T, f, hf, t, ht⟩ := cover hR s
     have value (a : (F.obj T).V) :
-        y ((F.map f).hom a) = homPresheafObjEquiv F X T (x f hf) a :=
+        y ((F.map f).hom a) = Action.homEquivMulActionHom (Y := X) (x f hf) a :=
       hy T f hf a
     have eq := map_smul (F.map f).toMulActionHom g t
     rw [Action.Hom.toMulActionHom_apply, Action.Hom.toMulActionHom_apply] at eq
     rw [← ht, value t, ← eq, value (g • t)]
-    exact (homPresheafObjEquiv F X T (x f hf)).map_smul g t
-  · refine homPresheafObj_ext F fun t ↦ ?_
-    rw [homPresheafObjEquiv_map, Equiv.apply_symm_apply]
-    exact hy T f hf t
-  · have eq : (fun s ↦ homPresheafObjEquiv F X S b s) = y := by
+    exact (Action.homEquivMulActionHom (Y := X) (x f hf)).map_smul g t
+  · apply (Action.homEquivMulActionHom (X := F.obj T) (Y := X)).injective
+    refine MulActionHom.ext fun t ↦ ?_
+    simpa [e] using! hy T f hf t
+  · have eq : (fun s ↦ e b s) = y := by
       apply unique
       intro T f hf t
-      have := congr(homPresheafObjEquiv F X T $(hb f hf) t)
-      rw [homPresheafObjEquiv_map] at this
-      exact this
-    apply (homPresheafObjEquiv F X S).injective
+      have := congr(Action.homEquivMulActionHom (X := F.obj T) (Y := X) $(hb f hf) t)
+      simpa [e] using this
+    apply e.injective
     rw [Equiv.apply_symm_apply]
     exact MulActionHom.ext fun s ↦ congrFun eq s
 

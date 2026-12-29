@@ -104,11 +104,12 @@ noncomputable def modulePresheafCompForgetIso :
 /-- Under `modulePresheafCompForgetIso`, a section keeps its values. -/
 -- Use this evaluation explicitly: simp first rewrites the source of the composite
 -- forgetful functor by Functor.comp_obj and ModuleCat.forget₂_obj.
-theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : C)
+theorem homEquivMulActionHom_modulePresheafCompForgetIso (S : C)
     (φ : (modulePresheaf F ρ).obj (op S)) (s : (F.obj S).V) :
-    homPresheafObjEquiv F ρ.toAction S ((modulePresheafCompForgetIso F ρ).hom.app (op S) φ) s =
+    Action.homEquivMulActionHom (X := F.obj S) (Y := ρ.toAction)
+        ((modulePresheafCompForgetIso F ρ).hom.app (op S) φ) s =
       (modulePresheafObjEquiv F ρ S φ).val s := by
-  rw [homPresheafObjEquiv_apply]
+  rw [Action.homEquivMulActionHom_apply, Action.Hom.toMulActionHom_apply]
   -- The comparison uses ofMulActionHom on the same underlying function.
   exact Action.Hom.ofMulActionHom_hom_apply _ s
 

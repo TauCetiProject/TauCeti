@@ -36,18 +36,18 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 theorem isSheaf_modulePresheaf :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
       (Functor.modulePresheaf (Action.isSmooth G).ι ρ) :=
-  Functor.isSheaf_modulePresheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+  Functor.isSheaf_modulePresheaf (Action.isSmooth G).ι ρ (isSheaf_restrictedYoneda_obj ρ.toAction)
 
 /-- The sheaf of equivariant functions with values in a representation. -/
 noncomputable def moduleSheaf :
     Sheaf (jointlySurjectivePretopology G).toGrothendieck (ModuleCat.{u} Λ) :=
-  Functor.moduleSheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+  Functor.moduleSheaf (Action.isSmooth G).ι ρ (isSheaf_restrictedYoneda_obj ρ.toAction)
 
 /-- The underlying presheaf of equivariant functions on smooth sets. -/
 @[simp]
 theorem moduleSheaf_obj :
     (moduleSheaf ρ).obj = Functor.modulePresheaf (Action.isSmooth G).ι ρ :=
-  Functor.moduleSheaf_obj (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
+  Functor.moduleSheaf_obj (Action.isSmooth G).ι ρ (isSheaf_restrictedYoneda_obj ρ.toAction)
 
 end Action.SmoothSet
 
@@ -63,7 +63,8 @@ noncomputable def moduleSheafFunctor :
     SmoothRep.{u} Λ G ⥤
       Sheaf (jointlySurjectivePretopology G).toGrothendieck (ModuleCat.{u} Λ) :=
   (isSmoothProperty Λ G).ι ⋙
-    Functor.moduleSheafFunctor (Action.isSmooth G).ι Λ (fun V ↦ isSheaf_homPresheaf V.ρ.toAction)
+    Functor.moduleSheafFunctor (Action.isSmooth G).ι Λ
+      (fun V ↦ isSheaf_restrictedYoneda_obj V.ρ.toAction)
 
 variable {Λ G}
 
