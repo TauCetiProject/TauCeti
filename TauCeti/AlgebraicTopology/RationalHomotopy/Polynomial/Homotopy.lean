@@ -44,7 +44,8 @@ ends, so homotopic maps induce the same map on cohomology.
 * `TauCeti.DGAlgHom.Homotopic`: two morphisms `M → A` are homotopic when they are the two ends of
   a morphism `M → A ⊗ Λ(t, dt)`.
 * `TauCeti.DGAlgHom.HomotopyClass`: the homotopy classes `[M, A]` of morphisms `M → A`, with the
-  map `TauCeti.DGAlgHom.HomotopyClass.postcomp : [M, A] → [M, B]` induced by a morphism `A → B`.
+  maps `TauCeti.DGAlgHom.HomotopyClass.postcomp : [M, A] → [M, B]` induced by a morphism `A → B`
+  and `TauCeti.DGAlgHom.HomotopyClass.precomp : [M, A] → [N, A]` induced by a morphism `N → M`.
 
 ## Main results
 
@@ -404,6 +405,40 @@ theorem postcomp_comp {C : Type*} [Ring C] [Algebra K C] {𝒞 : ℤ → Submodu
   funext fun c ↦ by
     obtain ⟨f, rfl⟩ := mk_surjective c
     rw [Function.comp_apply, postcomp_mk, postcomp_mk, postcomp_mk, DGAlgHom.comp_assoc]
+
+variable {N : Type*} [Ring N] [Algebra K N] {𝒩 : ℤ → Submodule K N} [GradedAlgebra 𝒩]
+  {dN : N →ₗ[K] N} {hN : IsDGAlgebra 𝒩 dN}
+
+/-- The map `- ∘ φ : [M, A] → [N, A]` on homotopy classes induced by a morphism `φ : N → M`. -/
+def precomp (φ : DGAlgHom hN hM) : HomotopyClass hM hA → HomotopyClass hN hA :=
+  Quot.map (fun f ↦ f.comp φ) fun _ _ h ↦ h.comp_right φ
+
+/-- The class of `f` is sent to the class of `f ∘ φ`. -/
+@[simp]
+theorem precomp_mk (φ : DGAlgHom hN hM) (f : DGAlgHom hM hA) :
+    precomp φ (mk f) = mk (f.comp φ) :=
+  (rfl)
+
+@[simp]
+theorem precomp_id : precomp (hA := hA) (DGAlgHom.id hM) = id :=
+  funext fun c ↦ by
+    obtain ⟨f, rfl⟩ := mk_surjective c
+    rw [precomp_mk, DGAlgHom.comp_id, id]
+
+theorem precomp_comp {L : Type*} [Ring L] [Algebra K L] {ℒ : ℤ → Submodule K L}
+    [GradedAlgebra ℒ] {dL : L →ₗ[K] L} {hL : IsDGAlgebra ℒ dL} (φ : DGAlgHom hN hM)
+    (φ' : DGAlgHom hL hN) :
+    precomp (hA := hA) (φ.comp φ') = precomp φ' ∘ precomp φ :=
+  funext fun c ↦ by
+    obtain ⟨f, rfl⟩ := mk_surjective c
+    rw [Function.comp_apply, precomp_mk, precomp_mk, precomp_mk, DGAlgHom.comp_assoc]
+
+/-- Composition on the left commutes with composition on the right: `ψ ∘ (c ∘ φ) = (ψ ∘ c) ∘ φ`
+for every homotopy class `c`. -/
+theorem postcomp_precomp (ψ : DGAlgHom hA hB) (φ : DGAlgHom hN hM) (c : HomotopyClass hM hA) :
+    postcomp ψ (precomp φ c) = precomp φ (postcomp ψ c) := by
+  obtain ⟨f, rfl⟩ := mk_surjective c
+  rw [precomp_mk, postcomp_mk, postcomp_mk, precomp_mk, DGAlgHom.comp_assoc]
 
 end HomotopyClass
 
