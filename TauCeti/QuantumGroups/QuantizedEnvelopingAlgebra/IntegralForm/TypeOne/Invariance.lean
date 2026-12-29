@@ -40,8 +40,8 @@ their existence is stated: that they do not depend on the word is not proved her
 * `SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter`: `u (ch M) = ch M` for `u ∈ W` and
   finite-dimensional `M`.
 * `IsHighestWeightVector.sub_weightAction_mem_closure`: if a highest-weight vector of weight `λ`
-  generates `M` and the divided powers act locally nilpotently, then `λ - uμ` is a sum of simple
-  roots for every weight `μ` of `M` and every `u ∈ W`. By
+  generates `M` and the `Fᵢ^(r)` act locally nilpotently, then `λ - uμ` is a sum of simple roots
+  for every weight `μ` of `M` and every `u ∈ W`. By
   `IsHighestWeightVector.sub_weightAction_mem_closure_of_finite` this applies if `M` has only
   finitely many weights.
 
@@ -111,16 +111,17 @@ theorem SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter [FiniteDimens
     h.finrank_piece_weightAction G.finite_piece_ne_bot]
 
 /-- If a highest-weight vector of weight `λ` generates a type-1 module on which the divided powers
-of all `Eᵢ` and `Fᵢ` act locally nilpotently, then `λ - uμ` is a sum of simple roots for every
-weight `μ` of the module and every `u` in the Weyl group. -/
+of all `Fᵢ` act locally nilpotently, then `λ - uμ` is a sum of simple roots for every weight `μ` of
+the module and every `u` in the Weyl group. The divided powers of the `Eᵢ` act locally nilpotently
+on every such module (`IsHighestWeightVector.exists_forall_dividedE_smul_eq_zero`). -/
 theorem IsHighestWeightVector.sub_weightAction_mem_closure {lam : X} {m : M}
     (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
-    (hE : ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0)
     (hF : ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0)
     {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
     lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) := by
-  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction hE hF u μ
+  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction
+    (hm.exists_forall_dividedE_smul_eq_zero h hgen) hF u μ
   refine hm.sub_mem_closure h hgen ?_
   rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
   exact e.toEquiv.nontrivial
@@ -133,8 +134,8 @@ theorem IsHighestWeightVector.sub_weightAction_mem_closure_of_finite {lam : X} {
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
     (hfin : {μ | G.piece μ ≠ ⊥}.Finite) {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
     lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) :=
-  have ⟨hE, hF⟩ := h.exists_forall_divided_smul_eq_zero_of_finite hfin
-  hm.sub_weightAction_mem_closure h hgen hE hF hμ u
+  hm.sub_weightAction_mem_closure h hgen
+    (h.exists_forall_divided_smul_eq_zero_of_finite hfin).2 hμ u
 
 end QuantizedEnvelopingAlgebra
 
