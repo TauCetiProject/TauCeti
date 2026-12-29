@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Analysis.Normed.Module.RingEquiv
+import TauCeti.Analysis.RCLike.Basic
+
+/-!
+# Unit laws over a general scalar field are signs or phases
+
+An `RCLike` field is isomorphic to `ℝ` or to `ℂ`, and an isomorphism preserving real parts carries
+unit laws to unit laws (`MeasureTheory.Measure.IsUnitLaw.map_ringEquiv`). By uniqueness of the
+unit probability law the image is the Rademacher law or the uniform phase law. Hence each
+seminormed space over the field is a real or a complex space with the same norm, in which the
+random norms for a unit probability law are those for signs or for phases
+(`MeasureTheory.Measure.IsUnitLaw.exists_normedSpace_forall_lawNorm_eq`). This transfers estimates
+known for both of these laws to unit probability laws over every `RCLike` field.
+-/
+
+public section
+
+open TauCeti TauCeti.Probability
+open scoped ENNReal
+
+namespace MeasureTheory.Measure
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
+
+/-- **Reduction to signs and phases.** For a unit probability law `ν` over an `RCLike` field, each
+seminormed space over the field carries a real normed space structure in which the `ν`-random
+norms of finite tuples are those for the Rademacher law, or a complex one in which they are those
+for the uniform phase law. The norm of the space and the moment exponents are unchanged. -/
+theorem IsUnitLaw.exists_normedSpace_forall_lawNorm_eq [IsProbabilityMeasure ν]
+    (hν : IsUnitLaw ν) (E : Type*) [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    (∃ _ : NormedSpace ℝ E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
+      lawNorm ν s x = lawNorm rademacherMeasure s x) ∨
+    ∃ _ : NormedSpace ℂ E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
+      lawNorm ν s x = lawNorm phaseLaw s x := by
+  have key {𝕜' : Type} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜'] (e : 𝕜 ≃+* 𝕜')
+      (hre : ∀ z, RCLike.re (e z) = RCLike.re z) {μ : Measure 𝕜'} [IsProbabilityMeasure μ]
+      (hμ : IsUnitLaw μ) : ∃ _ : NormedSpace 𝕜' E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
+        lawNorm ν s x = lawNorm μ s x := by
+    have hn (z : 𝕜) : ‖e z‖ = ‖z‖ := e.toRingHom.norm_map_of_re hre z
+    have he : Measurable e := (AddMonoidHomClass.isometry_of_norm e hn).continuous.measurable
+    have : IsProbabilityMeasure (ν.map e) :=
+      (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance
+    obtain ⟨_, hsmul⟩ := e.exists_normedSpace_forall_smul_eq hn E
+    refine ⟨‹_›, fun n s x ↦ ?_⟩
+    have hp : MeasurePreserving e ν μ := ⟨he, (hν.map_ringEquiv e hre).unique hμ⟩
+    exact (hp.lawNorm_eq_of_smul hsmul s x).symm
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
+  · exact .inl (key (RCLike.realRingEquiv hI) (by simp) isUnitLaw_rademacherMeasure)
+  · exact .inr (key (RCLike.complexRingEquiv hI) (by simp) isUnitLaw_phaseLaw)
+
+end MeasureTheory.Measure

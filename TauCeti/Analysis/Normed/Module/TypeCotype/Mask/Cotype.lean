@@ -59,7 +59,7 @@ theorem exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top [NormedSpa
   by_contra hc
   exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable
     isUnitLaw_rademacherMeasure.ae_norm_eq_one hs fun _ ↦
-      finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top hc)
+      finitelyRepresentable_of_not_exists_cot_lt_top isUnitLaw_rademacherMeasure hc)
 
 /-- A finite triangular constant for independent phases at any nonzero moment forces finite
 phase cotype on a complex normed space. -/
@@ -70,6 +70,6 @@ theorem exists_cot_phaseLaw_lt_top_of_maskConst_lower_lt_top [NormedSpace ℂ E]
   by_contra hc
   exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable
     isUnitLaw_phaseLaw.ae_norm_eq_one hs fun _ ↦
-      finitelyRepresentable_of_not_exists_cot_phaseLaw_lt_top hc)
+      finitelyRepresentable_of_not_exists_cot_lt_top isUnitLaw_phaseLaw hc)
 
 end TauCeti.TypeCotype

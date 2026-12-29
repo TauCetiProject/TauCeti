@@ -10,13 +10,18 @@ public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
 /-!
-# Hahn–Banach extension along linear isometries and seminorm norming functionals
+# Hahn–Banach extension along embeddings and seminorm norming functionals
 
-A continuous functional extends along a linear isometric embedding without changing its norm.
+A continuous functional factors through a linear map which is antilipschitz with constant `K`, at
+the cost of a factor `K` in norm (`AntilipschitzWith.exists_strongDual_apply_eq`). The same holds
+for operators into a finite scalar supremum space
+(`AntilipschitzWith.exists_continuousLinearMap_pi_apply_eq`). In particular a functional extends
+along a linear isometric embedding without changing its norm
+(`LinearIsometry.exists_extension_norm_eq`).
 This form of Hahn–Banach allows the embedded space to be given by a map rather than a submodule,
 for example when comparing injective tensor norms in different ambient spaces.
 
-The construction applies Mathlib's `exists_extension_norm_eq` to the range of the embedding.
+The construction applies Mathlib's `exists_extension_norm_eq` to the range of the map.
 Applying the scalar extension theorem coordinatewise also extends operators into scalar-valued
 `ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`, equipping the space with the
 induced seminormed structure yields a linear functional attaining `p a` and dominated by `p`
@@ -59,6 +64,52 @@ theorem exists_extension_lpInfty (M : Submodule 𝕜 X)
 
 end Submodule
 
+namespace AntilipschitzWith
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {K : ℝ≥0} {T : E →ₗ[𝕜] F}
+
+/-- **Hahn–Banach along an antilipschitz map.** If a linear map `T` is antilipschitz with
+constant `K`, every continuous linear functional `f` on its domain factors through `T` as `g ∘ T`
+with `‖g‖ ≤ K * ‖f‖`. The map `T` need not be continuous. -/
+theorem exists_strongDual_apply_eq (hT : AntilipschitzWith K T) (f : StrongDual 𝕜 E) :
+    ∃ g : StrongDual 𝕜 F, (∀ x, g (T x) = f x) ∧ ‖g‖ ≤ K * ‖f‖ := by
+  have hf (x : E) : ‖f x‖ ≤ K * ‖f‖ * ‖T x‖ := calc
+    ‖f x‖ ≤ ‖f‖ * ‖x‖ := f.le_opNorm x
+    _ ≤ ‖f‖ * (K * ‖T x‖) := by gcongr; exact ZeroHomClass.bound_of_antilipschitz T hT x
+    _ = K * ‖f‖ * ‖T x‖ := by ring
+  -- The functional vanishes on the kernel, so it descends to the range of `T`.
+  have hker : T.ker ≤ f.toLinearMap.ker := fun x hx ↦ by
+    have hx0 : T x = 0 := hx
+    simpa [hx0] using hf x
+  let φ : T.range →ₗ[𝕜] 𝕜 := T.ker.liftQ f.toLinearMap hker ∘ₗ T.quotKerEquivRange.symm
+  have hφ (x : E) : φ ⟨T x, x, rfl⟩ = f x :=
+    (congrArg (T.ker.liftQ f.toLinearMap hker)
+      (T.quotKerEquivRange_symm_apply_image x ⟨x, rfl⟩)).trans (T.ker.liftQ_apply _ x)
+  obtain ⟨g, hg, hnorm⟩ := _root_.exists_extension_norm_eq T.range
+    (φ.mkContinuous (K * ‖f‖) (by rintro ⟨_, x, rfl⟩; rw [hφ]; exact hf x))
+  exact ⟨g, fun x ↦ (hg ⟨T x, x, rfl⟩).trans (hφ x),
+    hnorm.trans_le (φ.mkContinuous_norm_le (by positivity) _)⟩
+
+/-- If a linear map `T` is antilipschitz with constant `K`, every bounded operator `f` from its
+domain into a finite scalar supremum space factors through `T` as `g ∘ T` with `‖g‖ ≤ K * ‖f‖`. -/
+theorem exists_continuousLinearMap_pi_apply_eq {ι : Type*} [Fintype ι]
+    (hT : AntilipschitzWith K T) (f : E →L[𝕜] (ι → 𝕜)) :
+    ∃ g : F →L[𝕜] (ι → 𝕜), (∀ x, g (T x) = f x) ∧ ‖g‖ ≤ K * ‖f‖ := by
+  choose g hg hnorm using fun i ↦
+    hT.exists_strongDual_apply_eq (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i ∘L f)
+  refine ⟨ContinuousLinearMap.pi g, fun x ↦ funext fun i ↦ hg i x,
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦
+      (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ((g i).le_opNorm y).trans ?_⟩
+  gcongr
+  refine (hnorm i).trans ?_
+  gcongr
+  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun x ↦
+    (norm_le_pi_norm (f x) i).trans (f.le_opNorm x)
+
+end AntilipschitzWith
+
 namespace LinearIsometry
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
@@ -69,35 +120,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 
 operator norm. No completeness or closed-range hypothesis is required. -/
 theorem exists_extension_norm_eq (i : E →ₗᵢ[𝕜] F) (f : StrongDual 𝕜 E) :
     ∃ g : StrongDual 𝕜 F, g.comp i.toContinuousLinearMap = f ∧ ‖g‖ = ‖f‖ := by
-  let e := i.equivRange
-  let f' : StrongDual 𝕜 i.toLinearMap.range :=
-    f.comp e.symm.toLinearIsometry.toContinuousLinearMap
-  -- The range is only seminormed, so Mathlib's normed-domain composition lemma does not apply.
-  have hnorm' : ‖f'‖ = ‖f‖ := by
-    apply le_antisymm
-    · apply f'.opNorm_le_bound (norm_nonneg f)
-      intro x
-      calc
-        ‖f' x‖ = ‖f (e.symm x)‖ := rfl
-        _ ≤ ‖f‖ * ‖e.symm x‖ := f.le_opNorm _
-        _ = ‖f‖ * ‖x‖ := by rw [e.symm.norm_map]
-    · apply f.opNorm_le_bound (norm_nonneg f')
-      intro x
-      calc
-        ‖f x‖ = ‖f' (e x)‖ := by
-          -- Expose the composed functional to cancel the range equivalence without unfolding it.
-          change ‖f x‖ = ‖f (e.symm (e x))‖
-          rw [e.symm_apply_apply]
-        _ ≤ ‖f'‖ * ‖e x‖ := f'.le_opNorm _
-        _ = ‖f'‖ * ‖x‖ := by rw [e.norm_map]
-  obtain ⟨g, hg, hnorm⟩ := _root_.exists_extension_norm_eq i.toLinearMap.range f'
-  refine ⟨g, ?_, hnorm.trans hnorm'⟩
-  ext x
-  -- Expose composition and the range subtype at this point, without unfolding the equivalence.
-  change g (i x) = f x
-  have hx := hg (e x)
-  change g (i x) = f (e.symm (e x)) at hx
-  simpa only [e.symm_apply_apply] using hx
+  obtain ⟨g, hg, hnorm⟩ := AntilipschitzWith.exists_strongDual_apply_eq (T := i.toLinearMap)
+    i.antilipschitzWith f
+  refine ⟨g, ContinuousLinearMap.ext hg, le_antisymm (by simpa using hnorm) ?_⟩
+  refine f.opNorm_le_bound (norm_nonneg g) fun x ↦ ?_
+  calc
+    ‖f x‖ = ‖g (i x)‖ := congrArg norm (hg x).symm
+    _ ≤ ‖g‖ * ‖i x‖ := g.le_opNorm _
+    _ = ‖g‖ * ‖x‖ := by rw [i.norm_map]
 
 end LinearIsometry
 
