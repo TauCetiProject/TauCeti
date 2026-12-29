@@ -65,7 +65,7 @@ theorem _root_.CoalgHom.hasWeightsIn_corestrict_iff {R C X : Type*} [CommSemirin
     exact h.sum_weightProj v
   · rw [← weightSpace_eq_comoduleWeightSpace] at hv
     exact (h v).symm.trans <|
-      (π.convolutionAction_weightSum_of_mem T hv).trans (ite_eq_right hg)
+      (π.convolutionAction_weightSum_of_mem_weightSpace T hv).trans (ite_eq_right hg)
 
 /-- The weights of a finitely generated comodule `V` along `π` lie in the finite set `T` if and only
 if `π.weightSum T` acts on `V` as the identity. -/

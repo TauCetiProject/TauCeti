@@ -23,7 +23,7 @@ the sum of the weight submodules for the weights in `T`.
 ## Main results
 
 * `CoalgHom.isIdempotentElem_weightSum`: it is idempotent for convolution.
-* `CoalgHom.convolutionAction_weightSum_of_mem`: its action on a weight vector.
+* `CoalgHom.convolutionAction_weightSum_of_mem_weightSpace`: its action on a weight vector.
 * `CoalgHom.range_convolutionAction_weightSum`: its image on a comodule is the sum of the weight
   submodules for the weights in `T`.
 * `CoalgHom.exists_finset_le_range_convolutionAction_weightSum`: a finitely generated submodule of a
@@ -77,7 +77,7 @@ variable {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
 
 /-- The functional `π.weightSum T` acts on vectors of weight `x` as the identity if `x ∈ T`, and as
 zero otherwise. -/
-theorem convolutionAction_weightSum_of_mem [DecidableEq X] {x : X} {v : V}
+theorem convolutionAction_weightSum_of_mem_weightSpace [DecidableEq X] {x : X} {v : V}
     (hv : v ∈ weightSpace V π x) :
     convolutionAction (π.weightSum T) v = if x ∈ T then v else 0 := by
   rw [weightSum_def, convolutionAction_convPrecomp_of_mem_weightSpace hv]
@@ -94,7 +94,7 @@ theorem range_convolutionAction_weightSum :
     rw [weightSum_eq_sum, map_sum, LinearMap.sum_apply]
     exact Submodule.sum_mem _ fun x hx ↦ Submodule.mem_iSup_of_mem x <|
       Submodule.mem_iSup_of_mem hx (convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x v)
-  · rw [π.convolutionAction_weightSum_of_mem T hv, ite_eq_left hx]
+  · rw [π.convolutionAction_weightSum_of_mem_weightSpace T hv, ite_eq_left hx]
 
 /-- Let a finite monoid `Γ` act on the set of weights. Every finitely generated submodule of a
 comodule lies in the image of `π.weightSum T` for some finite set `T` which is stable under `Γ`. -/
