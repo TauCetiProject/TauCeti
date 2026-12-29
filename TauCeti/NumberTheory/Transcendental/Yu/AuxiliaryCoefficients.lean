@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.Height.Arakelov.PolynomialValues
 public import TauCeti.NumberTheory.Transcendental.Baker.Delta
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Data.ZMod.Count
@@ -78,18 +79,13 @@ private theorem one_le_exp_one_mul_two_add_div (S L₁ : ℕ) :
     (by have : (0 : ℝ) ≤ S / (L₁ + 1) := by positivity
         linarith)
 
-/-- Real values of a rational polynomial at rational points are the casts of its rational
-values. -/
-private theorem ratCast_eval (P : ℚ[X]) (x : ℚ) : ((P.eval x : ℚ) : ℝ) = aeval (x : ℝ) P := by
-  rw [← eq_ratCast (algebraMap ℚ ℝ) x, aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast]
-
 /-- Yu's bound for the first factor `Δ(s + λ₋₁; L₋₁ + 1, λ₀ + 1, τ₀)` of `Λ₀(s, τ)`. -/
 private theorem abs_eval_hasseDeriv_le {L₁ L₀ l₁ l₀ s S : ℕ} (hl₁ : l₁ ≤ L₁) (hl₀ : l₀ ≤ L₀)
     (hs : s ≤ S) (m : ℕ) :
     |(((hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ (l₀ + 1))).eval
       ((s + l₁ : ℕ) : ℚ) : ℚ) : ℝ)| ≤
         (Real.exp 1 * (2 + S / (L₁ + 1))) ^ ((L₁ + 1) * (L₀ + 1)) := by
-  rw [ratCast_eval, Rat.cast_natCast, ← Real.norm_eq_abs]
+  rw [← aeval_ratCast_eq_ratCast_eval, Rat.cast_natCast, ← Real.norm_eq_abs]
   refine (norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le _ _ _ _).trans
     ((pow_le_pow_left₀ (by positivity) ?_ _).trans
       (pow_le_pow_right₀ (one_le_exp_one_mul_two_add_div S L₁)
@@ -121,7 +117,7 @@ private theorem mul_prod_abs_le (b : Option ι → ℤ) {L l : Option ι → ℕ
     refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
       rw [abs_mul, Nat.abs_cast] <;> gcongr <;> exact_mod_cast hl _
   have hprod := prod_norm_aeval_multichoose_X_add_one_le _ (fun j ↦ τ (some j)) hz hT
-  simp only [← ratCast_eval, Real.norm_eq_abs] at hprod
+  simp only [aeval_ratCast_eq_ratCast_eval, Real.norm_eq_abs] at hprod
   have hΘ : Real.exp (T - τ none : ℕ) ≤ Θ ^ (T - τ none) := by
     rw [← Real.exp_one_pow]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le hΘe _
