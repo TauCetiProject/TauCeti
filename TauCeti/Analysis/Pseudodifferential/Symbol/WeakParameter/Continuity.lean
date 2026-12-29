@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 
 /-!
 # Continuity of weakly parameter-dependent symbols in the parameter
@@ -19,7 +20,10 @@ every segment in `R`, with a Lipschitz constant that costs `d` frequency orders:
 `‖∂ₓ^α ∂_ξ^β a(x, ξ, r) - ∂ₓ^α ∂_ξ^β a(x, ξ, r₀)‖ ≤ C ⟨ξ⟩ ^ (m + d - |β|) ‖r - r₀‖`
 
 for `x` in a compact set (`TauCeti.WeakParameterSymbol.exists_norm_mixedDeriv_eval_sub_le`).
-Two consequences are recorded here.
+Applied to `∂_r a`, this bounds the error of the first-order Taylor polynomial of `a` in `r` by
+`C ⟨ξ⟩ ^ (m + 2 d - |β|) ‖r - r₀‖ ^ 2`
+(`TauCeti.WeakParameterSymbol.exists_norm_mixedDeriv_eval_sub_sub_le`).
+Two consequences of the Lipschitz estimate are recorded here.
 
 * `TauCeti.WeakParameterSymbol.continuousOn_coefficient`: the coefficient is jointly continuous in
   `(x, ξ)` and `r ∈ R`, although no joint regularity is part of the definition of the class.
@@ -107,6 +111,33 @@ theorem continuousOn_coefficient (a : WeakParameterSymbol n R V W d m) :
   simp only [sub_add_cancel, zero_add] at h
   exact h
 
+/-- The values of `a` agree with their first-order Taylor polynomials in the parameter along
+segments in `R`, up to `C ⟨ξ⟩ ^ (m + 2 d)` times the square of the increment, on a compact set of
+positions. -/
+private theorem exists_norm_coefficient_sub_sub_le (a : WeakParameterSymbol n R V W d m)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (ξ : CoordinateSpace n) (r₀ r : ℂ), segment ℝ r₀ r ⊆ R →
+      ‖a.coefficient (x, ξ) r - a.coefficient (x, ξ) r₀ -
+          (r - r₀) • iteratedDeriv 1 (a.coefficient (x, ξ)) r₀‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d) / 2) * ‖r - r₀‖ ^ 2 := by
+  -- The quadratic mean value inequality, from the Lipschitz estimate for `∂_r a`.
+  obtain ⟨C, hC0, hC⟩ := (parameterDeriv a).exists_norm_coefficient_sub_le hK
+  refine ⟨C / 2, by positivity, fun x hx ξ r₀ r hseg ↦ ?_⟩
+  set f := a.coefficient (x, ξ)
+  have hr₀ := left_mem_segment ℝ r₀ r
+  have h := (convex_segment r₀ r).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (f := f) (f' := fun z ↦ .toSpanSingleton ℂ (deriv f z)) (φ := .toSpanSingleton ℂ (deriv f r₀))
+    (z := r₀) (L := C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d) / 2))
+    (fun z hz ↦ ((a.differentiableOn_coefficient (x, ξ) z (hseg hz)).differentiableAt
+      (R.isOpen.mem_nhds (hseg hz))).hasDerivAt.hasFDerivAt.hasFDerivWithinAt)
+    (fun z hz ↦ ?_) hr₀ (right_mem_segment ℝ r₀ r)
+  · rw [iteratedDeriv_one]
+    exact h.trans_eq (by rw [sub_self, norm_zero]; ring)
+  · have h := hC x hx ξ r₀ z (((convex_segment r₀ r).segment_subset hr₀ hz).trans hseg)
+    rw [coefficient_parameterDeriv _ _ (hseg hz), coefficient_parameterDeriv _ _ (hseg hr₀)] at h
+    rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton]
+    exact h.trans_eq (by ring_nf)
+
 variable [CompleteSpace W]
 
 /-- **Lipschitz estimates.** On a compact set `K` of positions, the derivatives
@@ -135,6 +166,40 @@ theorem exists_norm_mixedDeriv_eval_sub_le (a : WeakParameterSymbol n R V W d m)
     refine ⟨C, hC0, fun x hx ξ r₀ r hseg ↦ ?_⟩
     simp only [← Symbol.mixedDeriv_spatialDeriv, ← eval_spatialDeriv]
     exact hC x hx ξ r₀ r hseg
+
+/-- **Taylor estimates.** On a compact set `K` of positions, the derivatives
+`∂ₓ^α ∂_ξ^β a(x, ξ, r)` agree with their first-order Taylor polynomials in the parameter along every
+segment in `R`, up to `C ⟨ξ⟩ ^ (m + 2 d - |β|)` times the square of the increment. -/
+theorem exists_norm_mixedDeriv_eval_sub_sub_le (a : WeakParameterSymbol n R V W d m)
+    (α β : List (Fin n)) {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (ξ : CoordinateSpace n) (r₀ r : ℂ) (hr₀ : r₀ ∈ R),
+      segment ℝ r₀ r ⊆ R →
+        ‖mixedDeriv α β (a.eval r).coefficient x ξ - mixedDeriv α β (a.eval r₀).coefficient x ξ -
+            (r - r₀) • mixedDeriv α β (a.iteratedDerivSymbol 1 hr₀).coefficient x ξ‖ ≤
+          C * (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d - β.length) / 2) * ‖r - r₀‖ ^ 2 := by
+  induction α using List.reverseRecOn generalizing a with
+  | nil =>
+    induction β using List.reverseRecOn generalizing m a with
+    | nil =>
+      obtain ⟨C, hC0, hC⟩ := a.exists_norm_coefficient_sub_sub_le hK
+      exact ⟨C, hC0, fun x hx ξ r₀ r _ hseg ↦ by
+        simpa [mixedDeriv_nil_nil] using hC x hx ξ r₀ r hseg⟩
+    | append_singleton β j ih =>
+      -- One more frequency derivative is a frequency derivative of order `m - 1`.
+      obtain ⟨C, hC0, hC⟩ := ih (frequencyDeriv j a)
+      refine ⟨C, hC0, fun x hx ξ r₀ r hr₀ hseg ↦ ?_⟩
+      have h := hC x hx ξ r₀ r hr₀ hseg
+      rw [iteratedDerivSymbol_frequencyDeriv, Symbol.coefficient_inclusion] at h
+      simp only [eval_frequencyDeriv, Symbol.mixedDeriv_frequencyDeriv] at h
+      refine h.trans_eq ?_
+      simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
+      ring_nf
+  | append_singleton α j ih =>
+    -- One more position derivative is a position derivative of the same order.
+    obtain ⟨C, hC0, hC⟩ := ih (spatialDeriv j a)
+    refine ⟨C, hC0, fun x hx ξ r₀ r hr₀ hseg ↦ ?_⟩
+    simpa only [iteratedDerivSymbol_spatialDeriv, eval_spatialDeriv,
+      Symbol.mixedDeriv_spatialDeriv] using hC x hx ξ r₀ r hr₀ hseg
 
 /-- **Bounded frequencies.** Near a parameter `r₀ ∈ R`, the derivatives `∂ₓ^α ∂_ξ^β a(x, ξ, r)` and
 `∂ₓ^α ∂_ξ^β a(x, ξ, r₀)` differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` at the positions of a compact set

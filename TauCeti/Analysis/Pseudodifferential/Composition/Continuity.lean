@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Composition.FrameChange
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Continuity
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 
@@ -38,10 +39,11 @@ Consequently the composition of two continuous families of symbols, the right fa
 outside one compact set, is a continuous family (`Continuous.symbol_sharp`), and so are the
 remainders of the expansion (`Continuous.symbol_sharpRemainder`). For a fixed right factor,
 `a ↦ a # b` and `a ↦ R_N(a, b)` are continuous linear maps (`TauCeti.Symbol.sharpRightCLM`,
-`TauCeti.Symbol.sharpRemainderRightCLM`). Continuous families of symbols arise as homotopies of
-symbols and as parameter-dependent symbols; this file lets them pass through the composition of
-pseudodifferential operators together with its expansion: every truncation of the expansion has
-a remainder of the claimed order depending continuously on the two factors.
+`TauCeti.Symbol.sharpRemainderRightCLM`), and so is the change of frame `a ↦ Φ (a # Ψ)` by fixed
+transition maps (`TauCeti.Symbol.frameChangeCLM`). Continuous families of symbols arise as
+homotopies of symbols and as parameter-dependent symbols; this file lets them pass through the
+composition of pseudodifferential operators together with its expansion: every truncation of the
+expansion has a remainder of the claimed order depending continuously on the two factors.
 
 For classical symbols the same holds in the topology of the classical symbols
 (`TauCeti.ClassicalSymbol.instTopologicalSpace`), which also controls the homogeneous terms and the
@@ -84,7 +86,7 @@ noncomputable section
 
 open Filter MeasureTheory Real Topology FourierTransform
 open TopologicalSpace (Compacts)
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
@@ -251,6 +253,28 @@ def sharpRightCLM (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport) :
 @[simp]
 theorem sharpRightCLM_apply (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport)
     (a : Symbol n W U m') : sharpRightCLM b hb a = a.sharp b hb := (rfl)
+
+section FrameChange
+
+variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
+  [NormedSpace ℂ W'] {Φ : CoordinateSpace n → W →L[ℂ] W'} {Ψ : CoordinateSpace n → V' →L[ℂ] V}
+
+/-- The frame change `a ↦ Φ (a # Ψ)` by fixed transition maps (`TauCeti.Symbol.frameChange`), as a
+continuous linear map on the symbols of order `m`. -/
+def frameChangeCLM (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ) (hΨc : HasCompactSupport Ψ) :
+    Symbol n V W m →L[ℂ] Symbol n V' W' m :=
+  (inclusionCLM (by simp)).comp <| (compLeftCLM (ofSpatial Φ hΦ)).comp <|
+    sharpRightCLM (ofSpatial Ψ hΨ) ((hasCompactSpatialSupport_ofSpatial_iff hΨ).2 hΨc)
+
+@[simp]
+theorem frameChangeCLM_apply (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ)
+    (hΨc : HasCompactSupport Ψ) (a : Symbol n V W m) :
+    frameChangeCLM hΦ hΨ hΨc a = a.frameChange Φ Ψ hΦ hΨ hΨc := by
+  ext1
+  funext p
+  simp [frameChangeCLM]
+
+end FrameChange
 
 variable [CompleteSpace W] [CompleteSpace U]
 

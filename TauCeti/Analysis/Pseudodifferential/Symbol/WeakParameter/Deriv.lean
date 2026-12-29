@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
-# Position and frequency derivatives of weakly parameter-dependent symbols
+# Derivatives of weakly parameter-dependent symbols
 
 A weakly parameter-dependent symbol `a(x, ξ, r)` (`TauCeti.WeakParameterSymbol`) is holomorphic
 in the reciprocal spectral parameter `r ∈ R` for every fixed `(x, ξ)`, and smooth in `(x, ξ)` for
@@ -22,10 +22,15 @@ derivatives of those of `a`:
 `∂_r^j ∂_{x_l} a = ∂_{x_l} ∂_r^j a`, `∂_r^j ∂_{ξ_l} a = ∂_{ξ_l} ∂_r^j a`.
 
 These are the operations from which the terms `∂_ξ^α b ∂_x^α a` of the composition expansion of
-two weakly parameter-dependent symbols are built.
+two weakly parameter-dependent symbols are built. The parameter derivative `∂_r a` is weakly
+parameter-dependent as well, of frequency order `m + d`; here nothing has to be proved about the
+interplay of the variables.
 
 ## Main definitions and results
 
+* `TauCeti.WeakParameterSymbol.parameterDeriv`: the parameter derivative `∂_r a`, of frequency
+  order `m + d`, whose `j`-th parameter derivative is `∂_r^(j + 1) a`
+  (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_parameterDeriv`).
 * `TauCeti.WeakParameterSymbol.frequencyDeriv`: the frequency derivative `∂_{ξ_l} a`, of
   frequency order `m - 1`, with parameter derivatives `∂_{ξ_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_frequencyDeriv`) and values
@@ -37,7 +42,7 @@ two weakly parameter-dependent symbols are built.
   `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`,
   `TauCeti.WeakParameterSymbol.eval_spatialDeriv`).
 
-Both derivatives are bundled as `ℂ`-linear maps, like `TauCeti.Symbol.frequencyDeriv` and
+The derivatives are bundled as `ℂ`-linear maps, like `TauCeti.Symbol.frequencyDeriv` and
 `TauCeti.Symbol.spatialDeriv`. On compact sets of points, the derivatives of every order in the
 point of `∂_r^j a(·, r)` are bounded uniformly in `r ∈ R`
 (`TauCeti.WeakParameterSymbol.exists_norm_iteratedFDeriv_iteratedDeriv_coefficient_le`).
@@ -72,6 +77,50 @@ namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddCommGroup V]
   [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d m : ℝ}
+
+/-! ### The parameter derivative -/
+
+/-- The parameter derivative `∂_r a` of a weakly parameter-dependent symbol of frequency order `m`,
+a weakly parameter-dependent symbol of frequency order `m + d`: one derivative in the parameter
+costs `d` frequency orders. Its `j`-th parameter derivative is the `(j + 1)`-st one of `a`
+(`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_parameterDeriv`). -/
+def parameterDeriv :
+    WeakParameterSymbol n R V W d m →ₗ[ℂ] WeakParameterSymbol n R V W d (m + d) where
+  toFun a := ofIteratedDerivSymbolOn (fun p ↦ deriv (a.coefficient p))
+    (fun p ↦ ((contDiffOn_infty_iff_deriv_of_isOpen R.isOpen).1 (a.contDiffOn_coefficient p)).2)
+    (fun j r hr ↦ Symbol.inclusion (le_of_eq (by push_cast; ring))
+      (a.iteratedDerivSymbol (j + 1) hr))
+    (fun j r hr p ↦ by simp [iteratedDeriv_succ'])
+    (fun j K α β ↦ (a.bddAbove_seminorm_iteratedDerivSymbol (j + 1) K α β).imp
+      fun C hC r hr ↦ (Symbol.seminorm_inclusion_le _ K α β _).trans (hC ⟨⟨r, hr⟩, rfl⟩))
+  map_add' a b := ext_of_mem fun p r hr ↦ by
+    simpa [hr] using deriv_add
+      ((a.contDiffAt_coefficient p hr (N := 1)).differentiableAt (by simp))
+      ((b.contDiffAt_coefficient p hr (N := 1)).differentiableAt (by simp))
+  map_smul' c a := ext_of_mem fun p r hr ↦ by
+    simpa [hr] using deriv_const_smul c
+      ((a.contDiffAt_coefficient p hr (N := 1)).differentiableAt (by simp))
+
+@[simp]
+theorem coefficient_parameterDeriv (a : WeakParameterSymbol n R V W d m)
+    (p : CoordinateSpace n × CoordinateSpace n) {r : ℂ} (hr : r ∈ R) :
+    (parameterDeriv a).coefficient p r = deriv (a.coefficient p) r :=
+  coefficient_ofIteratedDerivSymbolOn _ _ _ _ _ p hr
+
+/-- The `j`-th parameter derivative of `∂_r a` is the `(j + 1)`-st parameter derivative of `a`. -/
+@[simp]
+theorem iteratedDerivSymbol_parameterDeriv (a : WeakParameterSymbol n R V W d m) (j : ℕ) {r : ℂ}
+    (hr : r ∈ R) :
+    (parameterDeriv a).iteratedDerivSymbol j hr =
+      Symbol.inclusion (le_of_eq (by push_cast; ring)) (a.iteratedDerivSymbol (j + 1) hr) :=
+  iteratedDerivSymbol_ofIteratedDerivSymbolOn ..
+
+/-- The value of `∂_r a` at a parameter is the first parameter derivative of `a` there. -/
+@[simp]
+theorem toSymbol_parameterDeriv (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R) :
+    (parameterDeriv a).toSymbol hr =
+      Symbol.inclusion (le_of_eq (by simp)) (a.iteratedDerivSymbol 1 hr) :=
+  Symbol.ext (funext fun p ↦ by simp [hr, iteratedDeriv_one])
 
 /-! ### Derivatives in the point along a direction -/
 
