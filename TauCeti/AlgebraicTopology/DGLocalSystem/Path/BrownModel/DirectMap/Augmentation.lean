@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Functoriality
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor
 public import TauCeti.Algebra.Homology.Linear
@@ -412,16 +413,6 @@ theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq
   rw [hε x hx, augmentation_linearCombination_smul_ν,
     augmentation_comparison_eq_of_ν_eq_refl M ν' hν' x]
 
-/-- The augmentation of the image of a vector under the comparison of a Brown model, in terms of the
-augmentations of its coefficients and of the images of the generators. -/
-private theorem augmentation_linearCombination (N : BrownModel B b H R P ind)
-    (f : P →₀ loopChainAlgebra B b R) :
-    cubicalChainModuleAugmentation (MoorePathFrom B b) H R
-        (linearCombination (loopChainAlgebra B b R) N.comparison f) =
-      f.sum fun x a ↦ loopChainAugmentation B b R a *
-        cubicalChainModuleAugmentation (MoorePathFrom B b) H R (N.comparison x) := by
-  simp only [linearCombination_apply, map_finsuppSum, pathFromChainAugmentation_smul]
-
 /-- Weighting the augmented coefficients of a vector of `K_{m_M}` by the augmentations of the images
 of the generators under a continuation cocycle and the comparison of `N` gives a functional which
 vanishes on boundaries: it is a chain map to `R`, on which the loop chains act through their
@@ -483,15 +474,8 @@ theorem existsUnique_augmentation_eq_mul (M : BrownModel B b H R P ind)
       cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
           (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) =
         r * cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) := by
-  -- A cycle of augmentation one, over the point chain of the constant path.
-  obtain ⟨u₀, w₀, hu₀, hw₀⟩ := M.exists_differential_eq_and_linearCombination_add_eq 0
-    (cubicalChainModulePoint (MoorePathFrom B b) H R (MoorePathFrom.refl B b)) (map_zero _)
-    (by rw [map_zero, cubicalChainModuleDifferential_cubicalChainModulePoint])
-  have hε₀ : cubicalChainModuleAugmentation (MoorePathFrom B b) H R
-      (linearCombination (loopChainAlgebra B b R) M.comparison u₀) = 1 := by
-    have h := congrArg (cubicalChainModuleAugmentation (MoorePathFrom B b) H R) hw₀
-    rwa [map_add, cubicalChainModuleAugmentation_differential, add_zero,
-      cubicalChainModuleAugmentation_cubicalChainModulePoint] at h
+  -- A cycle of augmentation one.
+  obtain ⟨u₀, hu₀, hε₀⟩ := M.exists_differential_eq_zero_and_augmentation_eq_one
   let e : P → R := fun x ↦ cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
     (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
   have he (x : P) (hx : ind x ≠ 0) : e x = 0 :=
@@ -524,7 +508,7 @@ theorem existsUnique_augmentation_eq_mul (M : BrownModel B b H R P ind)
     refine h.trans ?_
     rw [mul_comm, Finsupp.mul_sum]
     exact Finsupp.sum_congr fun y _ ↦ by rw [map_smul, smul_eq_mul, mul_assoc]
-  · rw [augmentation_linearCombination] at hε₀
+  · rw [cubicalChainModuleAugmentation_linearCombination_comparison] at hε₀
     rw [← mul_one r, ← hε₀, Finsupp.mul_sum]
     refine Finsupp.sum_congr fun x _ ↦ ?_
     by_cases hx : ind x = 0
