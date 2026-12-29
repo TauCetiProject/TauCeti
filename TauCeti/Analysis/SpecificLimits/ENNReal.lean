@@ -18,8 +18,8 @@ import TauCeti.Topology.Instances.ENNReal
   `ℝ≥0∞` of Mathlib's `tendsto_natCast_div_add_atTop`, which is about division semirings.
 * `ENNReal.exists_eventually_one_sub_le_div_of_liminf_pow_pos`: if `p nⁿ` has a positive lower
   limit, then `1 - p n = O(1 / n)`.
-* `ENNReal.tendsto_zero_of_mul_le_sq_add`: if `f (b α) ≤ f(α) ^ 2 + g(α)` for large `α`, where
-  `b > 1`, `f` is at most `1 / 2` on one period `[a, b a]`, `g ≤ 1 / 4` and `g → 0`, then `f → 0`.
+* `ENNReal.tendsto_zero_of_mul_le_sq_add`: if `a > 0`, `b > 1`, `f ≤ 1 / 2` on `[a, b a]`, both
+  `f (b α) ≤ f(α) ^ 2 + g(α)` and `g(α) ≤ 1 / 4` for all `α ≥ a`, and `g → 0`, then `f → 0`.
 
 ## References
 

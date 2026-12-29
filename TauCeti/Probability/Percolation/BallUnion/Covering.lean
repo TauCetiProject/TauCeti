@@ -68,7 +68,7 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
-  {ν : Measure ℝ} [SigmaFinite ν] {N : Ω → Measure (E × ℝ)}
+  {ν : Measure ℝ} [SFinite ν] {N : Ω → Measure (E × ℝ)}
 
 /-! ### One ball containing a given ball -/
 
@@ -136,7 +136,7 @@ theorem IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_
 
 /-! ### The covering dichotomy -/
 
-omit [SigmaFinite ν] in
+omit [SFinite ν] in
 /-- **Covering when the moment is infinite.** If `ν` is finite, `γ ≠ 0` and `∫ ρ ^ d ν(dρ) = ∞`,
 where `d` is the dimension, then the balls of the Poisson Boolean model cover the space almost
 surely. Under these assumptions `d ≥ 1`. -/
