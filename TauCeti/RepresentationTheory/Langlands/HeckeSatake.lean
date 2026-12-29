@@ -53,8 +53,45 @@ theorem heckeSatake_def (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCha
       (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
   rw [heckeSatake]
 
+/-- The empty sum has empty spectrum. -/
+@[simp]
+theorem heckeSatake_zero (v : HeightOneSpectrum (𝓞 K)) :
+    heckeSatake v 0 = 0 :=
+  evalIsobaricTwists_zero (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ)
+
+/-- A sum of parameters adds their spectra with multiplicities. -/
+@[simp]
+theorem heckeSatake_add (v : HeightOneSpectrum (𝓞 K))
+    (s t : Multiset (HeckeCharacter K × ℕ)) :
+    heckeSatake v (s + t) = heckeSatake v s + heckeSatake v t :=
+  evalIsobaricTwists_add (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) s t
+
+/-- A single block contributes its character value times each weight. -/
+@[simp]
+theorem heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K))
+    (p : HeckeCharacter K × ℕ) :
+    heckeSatake v {p} =
+      (twistString p.2).map fun k => (p.1 (primeIdeleClass K v) : ℂ) *
+        (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k :=
+  evalIsobaricTwists_singleton (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) p
+
+/-- Inserting a block adds its weighted character values to the spectrum. -/
+@[simp]
+theorem heckeSatake_cons (v : HeightOneSpectrum (𝓞 K))
+    (p : HeckeCharacter K × ℕ) (s : Multiset (HeckeCharacter K × ℕ)) :
+    heckeSatake v (p ::ₘ s) =
+      ((twistString p.2).map fun k => (p.1 (primeIdeleClass K v) : ℂ) *
+        (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k) +
+        heckeSatake v s :=
+  evalIsobaricTwists_cons (fun χ : HeckeCharacter K => (χ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) p s
+
 /-- For a single degree-one parameter the sole eigenvalue is the Hecke character
 evaluated at the prime idele class. -/
+@[simp]
 theorem heckeSatake_degree_one (v : HeightOneSpectrum (𝓞 K)) (χ : HeckeCharacter K) :
     heckeSatake v {(χ, 0)} = {(χ (primeIdeleClass K v) : ℂ)} := by
   simp [heckeSatake_def, twistString_def, range_succ]

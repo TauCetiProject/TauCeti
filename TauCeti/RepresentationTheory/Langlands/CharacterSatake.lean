@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.RepresentationTheory.Langlands.IsobaricTwists
+public import TauCeti.RepresentationTheory.Langlands.EvalIsobaricTwists
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Multiset
@@ -31,61 +31,6 @@ namespace TauCeti.Langlands
 
 open Multiset
 
-section Evaluation
-
-variable {α : Type*}
-
-/-- Evaluate the labels of all blocks by `e` and their doubled exponents at scale `r`. -/
-noncomputable def evalIsobaricTwists (e : α → ℂ) (r : ℂ) (s : Multiset (α × ℕ)) :
-    Multiset ℂ :=
-  (isobaricTwists s).map fun p => e p.1 * r ^ p.2
-
-/-- Each labelled twist contributes one scaled eigenvalue. -/
-theorem evalIsobaricTwists_def (e : α → ℂ) (r : ℂ) (s : Multiset (α × ℕ)) :
-    evalIsobaricTwists e r s = (isobaricTwists s).map fun p => e p.1 * r ^ p.2 := by
-  rw [evalIsobaricTwists]
-
-/-- Each eigenvalue comes from one of the twists of a constituent. -/
-@[simp]
-theorem mem_evalIsobaricTwists {e : α → ℂ} {r z : ℂ} {s : Multiset (α × ℕ)} :
-    z ∈ evalIsobaricTwists e r s ↔ ∃ x k, (∃ n, (x, n) ∈ s ∧ k ∈ twistString n) ∧
-      e x * r ^ k = z := by
-  simp only [evalIsobaricTwists_def, mem_map, Prod.exists, mem_isobaricTwists]
-
-/-- The empty parameter has no eigenvalues. -/
-@[simp]
-theorem evalIsobaricTwists_zero (e : α → ℂ) (r : ℂ) : evalIsobaricTwists e r 0 = 0 := by
-  simp [evalIsobaricTwists_def]
-
-/-- A single block scales its twist string by the label value. -/
-@[simp]
-theorem evalIsobaricTwists_singleton (e : α → ℂ) (r : ℂ) (p : α × ℕ) :
-    evalIsobaricTwists e r {p} = (twistString p.2).map fun k => e p.1 * r ^ k := by
-  simp [evalIsobaricTwists_def, map_map]
-
-/-- Direct sums concatenate spectra with multiplicities. -/
-@[simp]
-theorem evalIsobaricTwists_add (e : α → ℂ) (r : ℂ) (s t : Multiset (α × ℕ)) :
-    evalIsobaricTwists e r (s + t) = evalIsobaricTwists e r s + evalIsobaricTwists e r t := by
-  simp [evalIsobaricTwists_def]
-
-/-- Inserting a block adds its eigenvalues to the spectrum. -/
-@[simp]
-theorem evalIsobaricTwists_cons (e : α → ℂ) (r : ℂ) (p : α × ℕ)
-    (s : Multiset (α × ℕ)) :
-    evalIsobaricTwists e r (p ::ₘ s) =
-      ((twistString p.2).map fun k => e p.1 * r ^ k) + evalIsobaricTwists e r s := by
-  rw [← singleton_add, evalIsobaricTwists_add, evalIsobaricTwists_singleton]
-
-/-- Relabelling the blocks amounts to precomposing their evaluation. -/
-theorem evalIsobaricTwists_map {β : Type*} (f : α → β) (e : β → ℂ) (r : ℂ)
-    (s : Multiset (α × ℕ)) :
-    evalIsobaricTwists e r (s.map (Prod.map f id)) = evalIsobaricTwists (e ∘ f) r s := by
-  simp only [evalIsobaricTwists_def, isobaricTwists_def, map_bind, bind_map, map_map,
-    Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
-
-end Evaluation
-
 variable {G : Type*} [MulOneClass G]
 
 /-- Eigenvalues of the isobaric sum at Frobenius image `g`, with `r` the square root of
@@ -98,6 +43,39 @@ noncomputable def characterSatake (g : G) (r : ℂ) (s : Multiset ((G →* Circl
 theorem characterSatake_def (g : G) (r : ℂ) (s : Multiset ((G →* Circle) × ℕ)) :
     characterSatake g r s = evalIsobaricTwists (fun χ => (χ g : ℂ)) r s := by
   rw [characterSatake]
+
+/-- The empty sum has empty spectrum. -/
+@[simp]
+theorem characterSatake_zero (g : G) (r : ℂ) :
+    characterSatake g r 0 = 0 :=
+  evalIsobaricTwists_zero (fun χ : (G →* Circle) => (χ g : ℂ)) r
+
+/-- A sum of parameters adds their spectra with multiplicities. -/
+@[simp]
+theorem characterSatake_add (g : G) (r : ℂ)
+    (s t : Multiset ((G →* Circle) × ℕ)) :
+    characterSatake g r (s + t) = characterSatake g r s + characterSatake g r t :=
+  evalIsobaricTwists_add (fun χ : (G →* Circle) => (χ g : ℂ))
+    r s t
+
+/-- A single block contributes its character value times each weight. -/
+@[simp]
+theorem characterSatake_singleton (g : G) (r : ℂ)
+    (p : (G →* Circle) × ℕ) :
+    characterSatake g r {p} =
+      (twistString p.2).map fun k => (p.1 g : ℂ) * r ^ k :=
+  evalIsobaricTwists_singleton (fun χ : (G →* Circle) => (χ g : ℂ))
+    r p
+
+/-- Inserting a block adds its weighted character values to the spectrum. -/
+@[simp]
+theorem characterSatake_cons (g : G) (r : ℂ)
+    (p : (G →* Circle) × ℕ) (s : Multiset ((G →* Circle) × ℕ)) :
+    characterSatake g r (p ::ₘ s) =
+      ((twistString p.2).map fun k => (p.1 g : ℂ) * r ^ k) +
+        characterSatake g r s :=
+  evalIsobaricTwists_cons (fun χ : (G →* Circle) => (χ g : ℂ))
+    r p s
 
 /-- The spectrum depends only on the conjugacy class of the Frobenius representative. -/
 theorem characterSatake_eq_of_isConj {M : Type*} [Monoid M] {g h : M} (hc : IsConj g h)

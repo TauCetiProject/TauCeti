@@ -36,19 +36,22 @@ variable {L : Type*} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K 
 
 /-- Pull a circle-valued character back along global Artin reciprocity. The kernel
 contains the open norm subgroup, so the result is a continuous Hecke character. -/
-def GlobalNumberFields.HeckeCharacter.ofArtin (χ : Gal(L/K) →* Circle) : HeckeCharacter K :=
-  ⟨(Circle.toUnits.comp χ).comp (ideleClassArtinMap K L),
-    MonoidHom.continuous_of_isOpen_ker _
-      (MonoidHom.isOpen_ker_comp_left (isOpen_ker_ideleClassArtinMap K L)
-        (Circle.toUnits.comp χ))⟩
+def GlobalNumberFields.HeckeCharacter.ofArtin :
+    (Gal(L/K) →* Circle) →* HeckeCharacter K where
+  toFun χ :=
+    ⟨(Circle.toUnits.comp χ).comp (ideleClassArtinMap K L),
+      MonoidHom.continuous_of_isOpen_ker _
+        (MonoidHom.isOpen_ker_comp_left (isOpen_ker_ideleClassArtinMap K L)
+          (Circle.toUnits.comp χ))⟩
+  map_one' := ContinuousMonoidHom.ext fun _ ↦ map_one Circle.toUnits
+  map_mul' χ ψ := ContinuousMonoidHom.ext fun c ↦
+    map_mul Circle.toUnits (χ (ideleClassArtinMap K L c)) (ψ (ideleClassArtinMap K L c))
 
 /-- Evaluation of the Hecke character attached to a Galois character. -/
 @[simp]
 theorem GlobalNumberFields.HeckeCharacter.ofArtin_apply (χ : Gal(L/K) →* Circle)
     (c : IdeleClassGroup (𝓞 K) K) :
-    (HeckeCharacter.ofArtin χ c : ℂ) = χ (ideleClassArtinMap K L c) := by
-  rw [HeckeCharacter.ofArtin, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
+    (HeckeCharacter.ofArtin χ c : ℂ) = χ (ideleClassArtinMap K L c) := (rfl)
 
 /-- The degree of the extension is a common exponent for the Artin pullbacks. -/
 theorem GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofArtin (χ : Gal(L/K) →* Circle) :
@@ -65,6 +68,12 @@ theorem GlobalNumberFields.HeckeCharacter.ofArtin_injective :
   refine MonoidHom.ext fun σ ↦ Circle.ext ?_
   obtain ⟨c, rfl⟩ := ideleClassArtinMap_surjective K L σ
   rw [← HeckeCharacter.ofArtin_apply, ← HeckeCharacter.ofArtin_apply, h]
+
+/-- An Artin pullback is trivial exactly when the Galois character is trivial. -/
+@[simp]
+theorem GlobalNumberFields.HeckeCharacter.ofArtin_eq_one_iff {χ : Gal(L/K) →* Circle} :
+    HeckeCharacter.ofArtin χ = 1 ↔ χ = 1 :=
+  HeckeCharacter.ofArtin_injective.eq_iff' (map_one _)
 
 /-- A Hecke character comes from the extension precisely when it kills the Artin kernel.
 The descended character is automatically unitary because the Galois group is finite. -/
