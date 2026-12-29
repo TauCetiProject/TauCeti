@@ -27,8 +27,8 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   `TauCeti.mem_outerLimit_iff_liminf_infEDist_eq_zero`).
   The upper limit of `infEDist x (C i)` is at most the distance from `x` to the inner limit
   (`TauCeti.limsup_infEDist_le_infEDist_innerLimit`).
-* A compact subset of the inner limit eventually lies in any given thickening of the sets `C i`
-  (`TauCeti.eventually_subset_thickening_of_subset_innerLimit`).
+* A totally bounded subset of the inner limit eventually lies in any given thickening of the sets
+  `C i` (`TotallyBounded.eventually_subset_thickening_of_subset_innerLimit`).
 * **Distance functions.** In a proper metric space, the sets `C i` converge to a closed set `D`
   exactly when `infEDist x (C i)` tends to `infEDist x D` for every `x`
   (`TauCeti.isKuratowskiLimit_iff_tendsto_infEDist`). The converse half holds in every extended
@@ -93,21 +93,23 @@ theorem limsup_infEDist_le_infEDist_innerLimit (x : X) :
   filter_upwards [hy'.eventually (gt_mem_nhds hr)] with i hi
   exact infEDist_le_infEDist_add_edist.trans_lt hi
 
-/-- **Compact subsets of the inner limit are approached uniformly.** For every `ε > 0`, a compact
-subset of the inner limit of `C` eventually lies in the open `ε`-neighbourhood of `C i`. -/
-theorem eventually_subset_thickening_of_subset_innerLimit {K : Set X} (hK : IsCompact K)
-    (hKC : K ⊆ innerLimit l C) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ i in l, K ⊆ thickening ε (C i) := by
+/-- **Totally bounded subsets of the inner limit are approached uniformly.** For every `ε > 0`, a
+totally bounded subset of the inner limit of `C` eventually lies in the open `ε`-neighbourhood of
+`C i`. -/
+theorem _root_.TotallyBounded.eventually_subset_thickening_of_subset_innerLimit {K : Set X}
+    (hK : TotallyBounded K) (hKC : K ⊆ innerLimit l C) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, K ⊆ thickening ε (C i) := by
   have hε2 : 0 < ENNReal.ofReal ε / 2 := ENNReal.half_pos (ENNReal.ofReal_pos.2 hε).ne'
-  refine hK.induction_on (p := fun s => ∀ᶠ i in l, s ⊆ thickening ε (C i))
-    (.of_forall fun _ => empty_subset _) (fun s t hst ht => ht.mono fun _ => hst.trans)
-    (fun s t hs ht => by filter_upwards [hs, ht] with i using union_subset) fun x hx => ?_
-  -- Once `C i` meets the ball of radius `ε / 2` about `x`, that ball lies in the thickening.
-  refine ⟨_, mem_nhdsWithin_of_mem_nhds (eball_mem_nhds x hε2), ?_⟩
-  filter_upwards [mem_innerLimit_iff.1 (hKC hx) _ (eball_mem_nhds x hε2)]
-    with i ⟨y, hy, hyx⟩ z hz
+  obtain ⟨t, htK, ht, hKt⟩ := EMetric.totallyBounded_iff'.1 hK _ hε2
+  -- Once `C i` meets the balls of radius `ε / 2` about the points of the finite net `t`, these
+  -- balls lie in the thickening.
+  filter_upwards [(eventually_all_finite ht).2 fun x hx =>
+    mem_innerLimit_iff.1 (hKC (htK hx)) _ (eball_mem_nhds x hε2)] with i hi z hz
+  obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hKt hz)
+  obtain ⟨y, hy, hyx⟩ := hi x hx
   refine mem_thickening_iff_infEDist_lt.2 ((infEDist_le_edist_of_mem hy).trans_lt ?_)
   exact (edist_triangle_right z y x).trans_lt
-    ((ENNReal.add_lt_add hz hyx).trans_eq (ENNReal.add_halves _))
+    ((ENNReal.add_lt_add hzx hyx).trans_eq (ENNReal.add_halves _))
 
 /-- **Converging distance functions give a Kuratowski limit.** If `D` is closed and, for every
 `x`, the distance from `x` to `C i` tends to the distance from `x` to `D`, then `C i` converges to
@@ -170,8 +172,9 @@ theorem IsKuratowskiLimit.tendsto_hausdorffEDist (h : IsKuratowskiLimit l C D) {
   refine ENNReal.nhds_zero_basis.tendsto_right_iff.2 fun ε hε => ?_
   obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
   -- The compact set `D` eventually lies in the `δ`-thickening of `C i`.
-  have hDC := eventually_subset_thickening_of_subset_innerLimit
-    (hK.closure.of_isClosed_subset h.isClosed hDK) h.innerLimit_eq.ge (ENNReal.ofReal_pos.1 hδ)
+  have hDC := (hK.closure.of_isClosed_subset h.isClosed hDK).totallyBounded
+    |>.eventually_subset_thickening_of_subset_innerLimit h.innerLimit_eq.ge
+      (ENNReal.ofReal_pos.1 hδ)
   -- The points of `closure K` at distance at least `δ` from `D` form a compact set
   -- disjoint from `D`, which `C i` eventually misses.
   obtain ⟨U, hU, hCU⟩ := h.exists_mem_nhdsSet_eventually_disjoint

@@ -53,10 +53,10 @@ subsolution.
 The corresponding solutions `F k` have a common lower bound `g - φ`, where `φ` is a multiple of the
 power `1 / n` of the distance to the complement: `F k` lies above the sum of `g` and of the
 zero-boundary solution, which Aleksandrov's maximum principle bounds below
-(`TauCeti.exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le`). A subsequence
-converges locally uniformly in `Ω`. Its limit, extended by `g`, is convex on the closure, and the
-lower bound makes it lower semicontinuous at the frontier, so it is continuous on the closure
-(`ConvexOn.continuousOn_of_continuousOn_frontier`). Finally,
+(`MeasureTheory.Measure.exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le`). A
+subsequence converges locally uniformly in `Ω`. Its limit, extended by `g`, is convex on the
+closure, and the lower bound makes it lower semicontinuous at the frontier, so it is continuous on
+the closure (`ConvexOn.continuousOn_of_continuousOn_frontier`). Finally,
 `TauCeti.mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn` identifies the measure of the limit.
 
 *Strictly convex closure.* Continuous data `g` on the frontier are the frontier values of the
@@ -348,7 +348,7 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
         ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤)
           (thickening (1 / ((k : ℝ) + 1)) s) := by
   have hg' := hg.closure_of_continuousOn hgc
-  obtain ⟨C, hC⟩ := exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le μ (diam Ω)
+  obtain ⟨C, hC⟩ := μ.exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le (diam Ω)
     (measure_ne_top ν univ)
   set φ : E → ℝ := fun x => C * infDist x Ωᶜ ^ (finrank ℝ E : ℝ)⁻¹
   refine ⟨φ, ?_⟩

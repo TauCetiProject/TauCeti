@@ -28,14 +28,14 @@ a nontrivial index filter.
 
 In a finite-dimensional real normed space, convex sets fill the interior of their inner limit
 locally uniformly: a compact subset of that interior eventually lies in the interior of the sets of
-the family (`TauCeti.eventually_subset_interior_of_subset_interior_innerLimit`). In particular,
+the family (`IsCompact.eventually_subset_interior_of_subset_interior_innerLimit`). In particular,
 convex sets that converge in the Hausdorff distance eventually contain each compact subset of the
 interior of their limit. Finite dimension is needed, since the inner limit of an increasing sequence
 of finite-dimensional subspaces with dense union is the whole space.
 
-Consequently, if functions convex on such sets converge pointwise on an open convex subset of the
-inner limit, then the limit function is convex there
-(`TauCeti.convexOn_of_tendsto_of_subset_innerLimit`).
+Consequently, if functions convex on such sets converge pointwise on a convex subset of the interior
+of the inner limit, then the limit function is convex there
+(`Convex.convexOn_of_tendsto_of_subset_interior_innerLimit`).
 
 ## References
 
@@ -71,15 +71,16 @@ theorem IsKuratowskiLimit.convex [l.NeBot] (h : IsKuratowskiLimit l C D)
 /-- **Convex sets fill the interior of their inner limit.** In a finite-dimensional real normed
 space, a compact subset of the interior of the inner limit of an eventually convex family of sets
 eventually lies in the interior of the sets of the family. -/
-theorem eventually_subset_interior_of_subset_interior_innerLimit {E : Type*}
+theorem _root_.IsCompact.eventually_subset_interior_of_subset_interior_innerLimit {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {C : ι → Set E} {K : Set E}
-    (hC : ∀ᶠ i in l, Convex ℝ (C i)) (hK : IsCompact K) (hKC : K ⊆ interior (innerLimit l C)) :
+    (hK : IsCompact K) (hC : ∀ᶠ i in l, Convex ℝ (C i)) (hKC : K ⊆ interior (innerLimit l C)) :
     ∀ᶠ i in l, K ⊆ interior (C i) := by
   -- If `C i` comes within `δ / 2` of every point of the `δ`-neighbourhood of `K`, its closure
   -- contains every ball of radius `δ / 2` about a point of `K`.
   obtain ⟨δ, hδ, hδC⟩ := hK.exists_cthickening_subset_open isOpen_interior hKC
-  filter_upwards [hC, eventually_subset_thickening_of_subset_innerLimit hK.cthickening
-    (hδC.trans interior_subset) (half_pos hδ)] with i hi hiδ x hx
+  have hKδ := hK.cthickening.totallyBounded.eventually_subset_thickening_of_subset_innerLimit
+    (hδC.trans interior_subset) (half_pos hδ)
+  filter_upwards [hC, hKδ] with i hi hiδ x hx
   rw [← hi.interior_closure]
   refine mem_interior.2 ⟨ball x (δ / 2), fun y hy ↦ ?_, isOpen_ball, mem_ball_self (half_pos hδ)⟩
   refine hi.mem_closure_of_ball_subset_cthickening (half_pos hδ) fun z hz ↦
@@ -87,20 +88,22 @@ theorem eventually_subset_interior_of_subset_interior_innerLimit {E : Type*}
   linarith [dist_triangle z y x, mem_ball.1 hy, mem_ball.1 hz]
 
 /-- **A pointwise limit of convex functions on converging domains is convex.** In a
-finite-dimensional real normed space, let `s` be an open convex set contained in the inner limit of
-the sets `C i`. If the functions `F i` are eventually convex on `C i` and converge to `f` at every
-point of `s`, then `f` is convex on `s`.
+finite-dimensional real normed space, let `s` be a convex set contained in the interior of the inner
+limit of the sets `C i`. If the functions `F i` are eventually convex on `C i` and converge to `f`
+at every point of `s`, then `f` is convex on `s`.
 
-Openness is needed: the points of `s` that belong to no `C i` could carry arbitrary values. -/
-theorem convexOn_of_tendsto_of_subset_innerLimit [l.NeBot] {E β : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [AddCommMonoid β] [PartialOrder β] [SMul ℝ β]
-    [TopologicalSpace β] [OrderClosedTopology β] [ContinuousAdd β] [ContinuousConstSMul ℝ β]
-    {C : ι → Set E} {F : ι → E → β} {f : E → β} {s : Set E} (hs : IsOpen s) (hsc : Convex ℝ s)
-    (hsC : s ⊆ innerLimit l C) (hF : ∀ᶠ i in l, ConvexOn ℝ (C i) (F i))
+The inner limit itself is not enough: the points of `s` that belong to no `C i` could carry
+arbitrary values. -/
+theorem _root_.Convex.convexOn_of_tendsto_of_subset_interior_innerLimit [l.NeBot] {E β : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [AddCommMonoid β]
+    [PartialOrder β] [SMul ℝ β] [TopologicalSpace β] [OrderClosedTopology β] [ContinuousAdd β]
+    [ContinuousConstSMul ℝ β] {C : ι → Set E} {F : ι → E → β} {f : E → β} {s : Set E}
+    (hs : Convex ℝ s) (hsC : s ⊆ interior (innerLimit l C))
+    (hF : ∀ᶠ i in l, ConvexOn ℝ (C i) (F i))
     (hf : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : ConvexOn ℝ s f :=
-  convexOn_of_tendsto_of_forall_eventually_mem hsc (fun _ hx =>
-    (eventually_subset_interior_of_subset_interior_innerLimit (hF.mono fun _ h => h.1)
-      isCompact_singleton (singleton_subset_iff.2 (hs.subset_interior_iff.2 hsC hx))).mono
+  hs.convexOn_of_tendsto_of_forall_eventually_mem (fun _ hx =>
+    (isCompact_singleton.eventually_subset_interior_of_subset_interior_innerLimit
+      (hF.mono fun _ h => h.1) (singleton_subset_iff.2 (hsC hx))).mono
         fun _ h => interior_subset (h rfl)) hF hf
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -65,7 +66,8 @@ theorem Convex.mem_closure_of_ball_subset_cthickening {E : Type*} [SeminormedAdd
   have hδ : 0 < infDist x s := (infDist_pos_iff_notMem_closure hne).1 hx
   set δ := infDist x s
   -- Let `y ∈ s` be almost nearest to `x`, at distance `d`, and move from `x` away from `y` by `ε`.
-  -- By convexity the distance to `s` grows at rate at least `δ / d`, so it exceeds `ε`.
+  -- The distance to `s` grows at least linearly along this ray, at rate at least `δ / d`, so it
+  -- exceeds `ε`.
   obtain ⟨y, hy, hxy⟩ :=
     (infDist_lt_iff hne).1 (lt_add_of_pos_right δ (by positivity : 0 < δ ^ 2 / ε))
   have hδd : δ ≤ dist x y := infDist_le_dist_of_mem hy
@@ -74,15 +76,13 @@ theorem Convex.mem_closure_of_ball_subset_cthickening {E : Type*} [SeminormedAdd
   have hz : x + (ε / d) • (x - y) ∈ closedBall x ε := by
     rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, ← dist_eq_norm, ← hd,
       Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hd0.ne']
-  have key := hs.convexOn_infDist.2 (mem_univ (x + (ε / d) • (x - y))) (mem_univ y)
-    (by positivity : 0 ≤ d / (d + ε)) (by positivity : 0 ≤ ε / (d + ε)) (by field_simp)
-  have hx' : (d / (d + ε)) • (x + (ε / d) • (x - y)) + (ε / (d + ε)) • y = x := by
-    match_scalars <;> field_simp
-    ring
-  simp only [hx', infDist_zero_of_mem hy, smul_eq_mul, mul_zero, add_zero] at key
+  have key := (hs.starConvex hy).mul_infDist_le_infDist_add_smul_sub (x := x)
+    (le_add_of_nonneg_right (by positivity : 0 ≤ ε / d))
+  rw [add_smul, one_smul, ← add_assoc, add_sub_cancel] at key
   have h1 : δ * (d + ε) ≤ d * ε := by
-    rw [← le_div_iff₀ (by positivity), mul_div_right_comm]
-    exact key.trans (by gcongr; exact hle hz)
+    have := mul_le_mul_of_nonneg_left (key.trans (hle hz)) hd0.le
+    field_simp at this
+    linarith
   have h2 : d * ε < δ * ε + δ ^ 2 := by
     have := (mul_lt_mul_iff_left₀ hε).2 hxy
     rwa [add_mul, div_mul_cancel₀ _ hε.ne'] at this

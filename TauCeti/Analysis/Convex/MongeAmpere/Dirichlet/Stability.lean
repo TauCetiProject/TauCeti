@@ -27,22 +27,23 @@ and `u` solve the Monge–Ampère Dirichlet problem with zero boundary values in
 they are convex, continuous on the closure and zero on the frontier. If the Monge–Ampère masses are
 bounded and the measures `MA_{F k}` converge to `MA_u` vaguely in the interior of `Ω`, then
 `F k → u` uniformly, for the extensions by zero
-(`TauCeti.tendstoUniformly_indicator_of_tendsto_integral_mongeAmpereMeasure`).
+(`MeasureTheory.Measure.tendstoUniformly_indicator_of_tendsto_integral_mongeAmpereMeasure`).
 
 Uniqueness of `u` is `TauCeti.eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier`, and for an open set
 `Ω` existence is `TauCeti.exists_mongeAmpereMeasure_eq_of_convexOn`. In the other direction, locally
 uniform convergence implies vague convergence of the measures
-(`TauCeti.tendsto_integral_mongeAmpereMeasure`).
+(`MeasureTheory.Measure.tendsto_integral_mongeAmpereMeasure`).
 
 ## Outline of the proof
 
-The extensions by zero of the `F k` share a Hölder constant
-(`TauCeti.exists_forall_holderWith_indicator_of_mongeAmpereMeasure_le`) and vanish off a common
-compact set, so along every ultrafilter finer than the given filter they converge uniformly to a
-continuous function `w` (`TauCeti.exists_tendstoUniformlyOn_of_uniformEquicontinuousOn`). The limit
-is convex in the interior of `Ω` and vanishes elsewhere, and its Monge–Ampère measure there is the
-vague limit of the `MA_{F k}`, which is `MA_u`. Uniqueness for the Dirichlet problem gives `w = u`.
-The limit does not depend on the ultrafilter, so the extensions converge along the original filter.
+Eventually along the filter, the extensions by zero of the `F k` share a Hölder constant
+(`MeasureTheory.Measure.exists_forall_holderWith_indicator_of_mongeAmpereMeasure_le`) and vanish off
+a common compact set. So along every ultrafilter finer than the given filter they converge uniformly
+to a continuous function `w` (`TauCeti.exists_tendstoUniformlyOn_of_uniformEquicontinuousOn`). The
+limit is convex in the interior of `Ω` and vanishes elsewhere, and its Monge–Ampère measure there is
+the vague limit of the `MA_{F k}`, which is `MA_u`. Uniqueness for the Dirichlet problem gives
+`w = u`. The limit does not depend on the ultrafilter, so the extensions converge along the original
+filter.
 
 ## References
 
@@ -57,7 +58,9 @@ public section
 open Filter MeasureTheory Metric Module Set
 open scoped CompactlySupported ENNReal NNReal Topology
 
-namespace TauCeti
+namespace MeasureTheory.Measure
+
+open TauCeti
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [Nontrivial E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -81,18 +84,18 @@ private theorem eq_indicator_of_tendstoUniformly [l.NeBot] (hb : Bornology.IsBou
   have hK : IsKuratowskiLimit l Ωs (closure Ω) :=
     isKuratowskiLimit_of_tendsto_hausdorffEDist isClosed_closure
       (by simpa only [hausdorffEDist_closure_right] using hlim)
-  have hin : interior Ω ⊆ innerLimit l Ωs := (interior_subset.trans subset_closure).trans
-    (isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.1 hK).2
+  have hin : interior Ω ⊆ interior (innerLimit l Ωs) :=
+    interior_mono (subset_closure.trans hK.innerLimit_eq.ge)
   have hsub {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ interior Ω) : ∀ᶠ k in l, K ⊆ Ωs k :=
-    (eventually_subset_interior_of_subset_interior_innerLimit (hF.mono fun _ h => h.1) hK
-      (hKΩ.trans (isOpen_interior.subset_interior_iff.2 hin))).mono
+    (hK.eventually_subset_interior_of_subset_interior_innerLimit (hF.mono fun _ h => h.1)
+      (hKΩ.trans hin)).mono
         fun _ h => h.trans interior_subset
   have hFw : TendstoLocallyUniformlyOn F w l (interior Ω) :=
     (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_interior).2 fun K hKΩ hK =>
       hw.tendstoUniformlyOn.congr
         ((hsub hK hKΩ).mono fun k hk x hx => indicator_of_mem (hk hx) _)
-  have hwu : ConvexOn ℝ (interior Ω) w := convexOn_of_tendsto_of_subset_innerLimit isOpen_interior
-    hu.1.interior hin hF fun x hx => hFw.tendsto_at hx
+  have hwu : ConvexOn ℝ (interior Ω) w := hu.1.interior
+    |>.convexOn_of_tendsto_of_subset_interior_innerLimit hin hF fun x hx => hFw.tendsto_at hx
   have hui : ConvexOn ℝ (interior Ω) u := hu.subset interior_subset hu.1.interior
   -- `w` vanishes off the closure of `Ω`, hence off its interior by continuity.
   have hw0 : ∀ x ∉ interior Ω, w x = 0 := by
@@ -104,12 +107,12 @@ private theorem eq_indicator_of_tendstoUniformly [l.NeBot] (hb : Bornology.IsBou
     intro x hx
     refine h0.closure hwc (continuous_zero : Continuous (0 : E → ℝ)) ?_
     rwa [closure_compl, hu.1.interior_closure]
-  have hMA := mongeAmpereMeasure_ite_eq_of_forall_integral_eq μ (Ω := interior Ω) (u := w) (v := u)
+  have hMA := μ.mongeAmpereMeasure_ite_eq_of_forall_integral_eq (Ω := interior Ω) (u := w) (v := u)
     fun f hf => by
       rw [interior_interior] at hf
-      exact tendsto_nhds_unique (tendsto_integral_mongeAmpereMeasure μ isOpen_interior
-        hu.1.interior hin hF hFw f hf)
-        (by simpa only [mongeAmpereMeasure_ite_interior μ hu] using hFu f hf)
+      exact tendsto_nhds_unique (μ.tendsto_integral_mongeAmpereMeasure isOpen_interior
+        hu.1.interior (hin.trans interior_subset) hF hFw f hf)
+        (by simpa only [μ.mongeAmpereMeasure_ite_interior hu] using hFu f hf)
   have heq : EqOn w u (interior Ω) := eqOn_of_mongeAmpereMeasure_eq_of_eqOn_frontier μ
     isOpen_interior (hb.subset interior_subset) hwu hui hwc.continuousOn
     (huc.mono (closure_mono interior_subset)) hMA fun x hx => by
@@ -149,7 +152,7 @@ theorem tendstoUniformly_indicator_of_tendsto_integral_mongeAmpereMeasure
     filter_upwards [hlim.eventually (gt_mem_nhds one_pos)] with k hk x hx
     exact mem_cthickening_iff.2 <|
       (infEDist_le_hausdorffEDist_of_mem hx).trans (by simpa using hk.le)
-  obtain ⟨C, hC⟩ := exists_forall_holderWith_indicator_of_mongeAmpereMeasure_le μ (diam K) hm
+  obtain ⟨C, hC⟩ := μ.exists_forall_holderWith_indicator_of_mongeAmpereMeasure_le (diam K) hm
   set r : ℝ≥0 := (finrank ℝ E : ℝ≥0)⁻¹
   have hr : 0 < r := inv_pos.2 (Nat.cast_pos.2 finrank_pos)
   have hCs : ∀ᶠ k in l, HolderWith C r ((Ωs k).indicator (F k)) := by
@@ -180,4 +183,4 @@ theorem tendstoUniformly_indicator_of_tendsto_integral_mongeAmpereMeasure
   exact eq_indicator_of_tendstoUniformly μ hb (hlim.mono_left hg) (hF.filter_mono hg) hwc hwu hu
     huc hu0 (fun f hf => (hFu f hf).mono_left hg) ▸ hwu
 
-end TauCeti
+end MeasureTheory.Measure

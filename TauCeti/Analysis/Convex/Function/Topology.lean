@@ -25,7 +25,7 @@ import TauCeti.Analysis.Convex.Function.Basic
 A pointwise limit, on a set `s`, of functions that are eventually convex on `s` is convex on `s`
 (`TauCeti.convexOn_of_tendsto`). More generally, on a convex set `s`, the functions may be convex on
 sets that vary, provided each point of `s` eventually belongs to them
-(`TauCeti.convexOn_of_tendsto_of_forall_eventually_mem`). In particular, a pointwise summable series
+(`Convex.convexOn_of_tendsto_of_forall_eventually_mem`). In particular, a pointwise summable series
 of convex functions is convex (`TauCeti.convexOn_tsum`).
 
 The pointwise maximum of a compact, upper semicontinuous family of convex functions is convex
@@ -109,9 +109,9 @@ variable {𝕜 α β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [PartialOrd
 /-- **A pointwise limit of convex functions on varying domains is convex.** Let each point of a
 convex set `s` eventually belong to `S i`. If the functions `F i` are eventually convex on `S i` and
 converge to `f` at every point of `s`, then `f` is convex on `s`. -/
-theorem convexOn_of_tendsto_of_forall_eventually_mem {l : Filter ι} [l.NeBot] {F : ι → α → β}
-    {f : α → β} {S : ι → Set α} {s : Set α} (hs : Convex 𝕜 s) (hS : ∀ x ∈ s, ∀ᶠ i in l, x ∈ S i)
-    (hF : ∀ᶠ i in l, ConvexOn 𝕜 (S i) (F i))
+theorem _root_.Convex.convexOn_of_tendsto_of_forall_eventually_mem {l : Filter ι} [l.NeBot]
+    {F : ι → α → β} {f : α → β} {S : ι → Set α} {s : Set α} (hs : Convex 𝕜 s)
+    (hS : ∀ x ∈ s, ∀ᶠ i in l, x ∈ S i) (hF : ∀ᶠ i in l, ConvexOn 𝕜 (S i) (F i))
     (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f := by
   refine ⟨hs, fun x hx y hy a b ha hb hab => le_of_tendsto_of_tendsto (hf _ (hs hx hy ha hb hab))
     (((hf x hx).const_smul a).add ((hf y hy).const_smul b)) ?_⟩
@@ -122,7 +122,7 @@ convex on `s` and converge to `f` at every point of `s`, then `f` is convex on `
 theorem convexOn_of_tendsto {l : Filter ι} [l.NeBot] {F : ι → α → β} {f : α → β} {s : Set α}
     (hF : ∀ᶠ i in l, ConvexOn 𝕜 s (F i))
     (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f :=
-  convexOn_of_tendsto_of_forall_eventually_mem hF.exists.choose_spec.1
+  hF.exists.choose_spec.1.convexOn_of_tendsto_of_forall_eventually_mem
     (fun _ hx => .of_forall fun _ => hx) hF hf
 
 section Tsum
