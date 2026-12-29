@@ -43,8 +43,8 @@ subring `V ⊇ S`, so that every `a / x` with `a ∈ I` would be a nonunit of `V
 hypothesis. Hence `p(x⁻¹) = 1` for some such `p`, and the reverse of `1 - p` is an equation of `x`
 over `I`. The general case follows by testing membership modulo the minimal primes.
 
-The valuation subring `V` can be any one centred at `Q`. Over a Noetherian ring `R` it can be taken
-Noetherian, which gives the criterion of
+The valuation subring `V` can be any one centred at `Q`. If `R` is Noetherian and `K` is finitely
+generated as a field over `R`, it can be taken Noetherian, which gives the criterion of
 `TauCeti/RingTheory/Ideal/IntegralClosure/DiscreteValuation.lean`.
 
 ## Main results
