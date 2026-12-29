@@ -55,7 +55,10 @@ translation-and-scaling formula for preimages of balls under linear maps.
 
 A linear map into a finite-dimensional real normed space that is not surjective has almost every
 fibre empty for every additive Haar measure on the codomain
-(`LinearMap.ae_preimage_singleton_eq_empty`), since its range is a strict subspace.
+(`LinearMap.ae_preimage_singleton_eq_empty`), since its range is a strict subspace. Likewise an
+affine map sends a set whose vector span has dimension less than that of the codomain into a proper
+affine subspace, so to a null set
+(`MeasureTheory.Measure.addHaar_image_eq_zero_of_finrank_vectorSpan_lt`).
 
 For an invertible real square matrix `A` and nonnegative bounds `a i`, the region
 `{x | ∀ i, |(A *ᵥ x) i| ≤ a i}` cut out by the linear forms of `A` has volume
@@ -81,9 +84,11 @@ and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` 
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
 (`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`), in the form taken by the results on
-measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. In
-particular the closure of a set has additive Haar measure at most the measure of the unit ball
-times the dimension power of its diameter
+measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. For
+`r > 0` it is also stated with `r ^ n` inside `ENNReal.ofReal`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_ofReal_rpow`), the growth hypothesis of the
+estimates for standard kernels. In particular the closure of a set has additive Haar measure at
+most the measure of the unit ball times the dimension power of its diameter
 (`MeasureTheory.Measure.addHaar_closure_le_mul_ediam_pow`).
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
@@ -336,6 +341,21 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
   rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
     addHaar_preimage_add_smul μ x hr]
 
+/-- Under an affine map `f : E → W` of finite-dimensional real vector spaces, a set whose vector
+span has dimension less than that of `W` has an image of measure zero for every additive Haar
+measure on `W`: the image lies in a proper affine subspace. -/
+theorem addHaar_image_eq_zero_of_finrank_vectorSpan_lt {E W : Type*} [AddCommGroup E]
+    [Module ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [MeasurableSpace W] [BorelSpace W] [FiniteDimensional ℝ W] (μ : Measure W)
+    [μ.IsAddHaarMeasure] (f : E →ᵃ[ℝ] W) {S : Set E}
+    (hS : Module.finrank ℝ (vectorSpan ℝ S) < Module.finrank ℝ W) : μ (f '' S) = 0 := by
+  refine measure_mono_null (subset_affineSpan ℝ _) (addHaar_affineSubspace μ _ fun htop ↦ ?_)
+  have hle : Module.finrank ℝ (vectorSpan ℝ (f '' S)) ≤ Module.finrank ℝ (vectorSpan ℝ S) := by
+    rw [← AffineMap.map_vectorSpan]
+    exact Submodule.finrank_map_le _ _
+  rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ W W htop, finrank_top] at hle
+  exact (hle.trans_lt hS).false
+
 end Affine
 
 section Diameter
@@ -354,6 +374,17 @@ theorem addHaar_closedBall_le_mul_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x
   · simp [Metric.closedBall_eq_empty.2 hr]
   rw [addHaar_closedBall μ x hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
     NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
+
+/-- An additive Haar measure `μ` on a real normed space of finite dimension `n` satisfies
+`μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` for every centre `x` and every `r > 0`, with `n` as a
+real exponent and the power inside `ENNReal.ofReal`. See
+`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow` for the form with `ENNReal.ofReal r ^ n`,
+for all real `r`. -/
+theorem addHaar_closedBall_le_mul_ofReal_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) (r : ℝ)
+    (hr : 0 < r) : μ (Metric.closedBall x r) ≤
+      (μ (Metric.ball 0 1)).toNNReal * ENNReal.ofReal (r ^ (Module.finrank ℝ E : ℝ)) := by
+  refine (μ.addHaar_closedBall_le_mul_rpow x r).trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_pos hr, NNReal.coe_natCast]
 
 /-- The closure of a set of diameter `d` in an `n`-dimensional real normed space has additive
 Haar measure at most `μ (ball 0 1) * d ^ n`, since it lies in a closed ball of radius `d`.

@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import Mathlib.Topology.UnitInterval
 
 /-!
 # Continuous extension from a closed interval
 
 A closed interval `[a, b]` with `a ≤ b` is a retract of the whole space: clamp each point to it
-with `Set.projIcc`.
+with `Set.projIcc`. On the real line, `TauCeti.clipUnit` is the continuous, `1`-Lipschitz
+projection onto `[-1, 1]`.
 
-A function continuous on a closed interval `[a, b]` of a linear order with the order
-topology agrees on `[a, b]` with a continuous function on the whole space: extend it by its
-endpoint values with `Set.IccExtend`. This extension also preserves right continuity within
-the interval, without requiring continuity beyond the right endpoint. Likewise a function on a
-product continuous on `univ ×ˢ [a, b]` agrees there with a continuous function: clamp the second
-coordinate to `[a, b]` with `Set.projIcc`.
+A function continuous on a closed interval `[a, b]` of a linear order, with a topology in which
+the order relation is closed, agrees on `[a, b]` with a continuous function on the whole space:
+compose it with such a retraction (when `a > b`, any continuous function agrees with it on the
+empty set, and a constant one is taken). Extension by the endpoint values with `Set.IccExtend` also
+preserves right continuity within the interval, without requiring continuity beyond the right
+endpoint. Likewise a function on a product continuous on `univ ×ˢ [a, b]` agrees there with a
+continuous function: compose the second coordinate with the retraction onto `[a, b]`.
 
 The interval may vary: projections to intervals `[a i, b i]` with convergent ends converge, and if
 the constant extensions of functions `x i` on `[a i, b i]` converge locally uniformly to a function
@@ -101,38 +105,77 @@ theorem _root_.TendstoLocallyUniformly.tendsto_apply_of_projIcc {ι Y : Type*} [
   refine (h.tendsto_comp hf hus).congr' (hu.mono fun i hi ↦ ?_)
   simp only [projIcc_of_mem (hab i) hi]
 
+/-! ### Clipping to `[-1, 1]` -/
+
+/-- **Clipping** to `[-1, 1]`: `clipUnit t = max (-1) (min 1 t)`. -/
+noncomputable def clipUnit (t : ℝ) : ℝ := max (-1) (min 1 t)
+
+/-- The defining formula of `clipUnit`. -/
+theorem clipUnit_def (t : ℝ) : clipUnit t = max (-1) (min 1 t) := (rfl)
+
+/-- Clipping is the projection `Set.projIcc` to `[-1, 1]`, followed by the inclusion. -/
+theorem clipUnit_eq_projIcc (t : ℝ) : clipUnit t = projIcc (-1 : ℝ) 1 (by norm_num) t := by
+  rw [clipUnit_def, coe_projIcc]
+
+/-- Clipping takes values in `[-1, 1]`. -/
+theorem clipUnit_mem_Icc (t : ℝ) : clipUnit t ∈ Icc (-1 : ℝ) 1 := by
+  rw [clipUnit_eq_projIcc]
+  exact Subtype.coe_prop _
+
+/-- Clipping fixes the points of `[-1, 1]`. -/
+@[simp]
+theorem clipUnit_of_mem {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) : clipUnit t = t := by
+  rw [clipUnit_eq_projIcc, projIcc_of_mem _ ht]
+
+/-- Clipping is continuous. -/
+@[fun_prop]
+theorem continuous_clipUnit : Continuous clipUnit := by
+  simp only [funext clipUnit_eq_projIcc]
+  fun_prop
+
+/-- Clipping is `1`-Lipschitz: `|clipUnit s - clipUnit t| ≤ |s - t|`. -/
+theorem abs_clipUnit_sub_clipUnit_le (s t : ℝ) : |clipUnit s - clipUnit t| ≤ |s - t| := by
+  simpa only [clipUnit_eq_projIcc] using abs_projIcc_sub_projIcc (by norm_num : (-1 : ℝ) ≤ 1)
+
 end TauCeti
 
-variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
   [TopologicalSpace β] {a b : α} {f : α → β}
 
-/-- A function continuous on a closed interval `[a, b]` agrees there with a continuous
-function, namely its extension `Set.IccExtend` by the endpoint values (a constant when the
-interval is empty). -/
+/-- In a linear order with a topology in which the order relation is closed, a function continuous
+on a closed interval `[a, b]` agrees there with a function continuous on the whole space. The
+interval may be empty. -/
 theorem ContinuousOn.exists_continuous_eqOn_Icc (hf : ContinuousOn f (Icc a b)) :
     ∃ g : α → β, Continuous g ∧ EqOn g f (Icc a b) := by
   by_cases hab : a ≤ b
-  · exact ⟨IccExtend hab ((Icc a b).domRestrict f), hf.domRestrict.Icc_extend',
-      fun _ hx ↦ IccExtend_of_mem _ _ hx⟩
+  · obtain ⟨r, hr, hmem, hfix⟩ := TauCeti.exists_continuous_retraction_Icc hab
+    exact ⟨fun x ↦ f (r x), hf.comp_continuous hr hmem, fun _ hx ↦ by simp only [hfix hx]⟩
   · exact ⟨fun _ ↦ f a, continuous_const, by simp [Icc_eq_empty hab]⟩
 
-/-- A function on a product continuous on `univ ×ˢ [a, b]` agrees there with a continuous
-function, obtained by clamping the second coordinate to `[a, b]` with `Set.projIcc`. -/
+/-- A function on a product continuous on `univ ×ˢ [a, b]`, where `[a, b]` is an interval in a
+linear order with a topology in which the order relation is closed, agrees there with a function
+continuous on the whole product. The interval may be empty. -/
 theorem ContinuousOn.exists_continuous_eqOn_univ_prod_Icc {γ : Type*} [TopologicalSpace γ]
-    {f : γ × α → β} (hab : a ≤ b) (hf : ContinuousOn f (univ ×ˢ Icc a b)) :
-    ∃ g : γ × α → β, Continuous g ∧ EqOn g f (univ ×ˢ Icc a b) :=
-  ⟨fun p ↦ f (p.1, projIcc a b hab p.2),
-    hf.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp
-      (continuous_projIcc.comp continuous_snd))) fun _ ↦ ⟨mem_univ _, Subtype.coe_prop _⟩,
-    fun _ hp ↦ by simp [projIcc_of_mem _ hp.2]⟩
+    {f : γ × α → β} (hf : ContinuousOn f (univ ×ˢ Icc a b)) :
+    ∃ g : γ × α → β, Continuous g ∧ EqOn g f (univ ×ˢ Icc a b) := by
+  by_cases hab : a ≤ b
+  · obtain ⟨r, hr, hmem, hfix⟩ := TauCeti.exists_continuous_retraction_Icc hab
+    exact ⟨fun p ↦ f (p.1, r p.2),
+      hf.comp_continuous (by fun_prop) fun _ ↦ ⟨mem_univ _, hmem _⟩,
+      fun _ hp ↦ by simp only [hfix hp.2, Prod.mk.eta]⟩
+  · rcases isEmpty_or_nonempty (γ × α) with _ | ⟨⟨p⟩⟩
+    · exact ⟨f, continuous_of_const fun q ↦ isEmptyElim q, eqOn_refl _ _⟩
+    · exact ⟨fun _ ↦ f p, continuous_const, by simp [Icc_eq_empty hab]⟩
 
-/-- A function continuous on a closed interval `[a, b]` with `a ≤ b`, composed with the
-projection `projIcc a b` onto it, is continuous on the whole space. -/
+/-- In a linear order with a topology in which the order relation is closed, a function continuous
+on a closed interval `[a, b]` with `a ≤ b`, composed with the projection `projIcc a b` onto it, is
+continuous on the whole space. -/
 theorem ContinuousOn.comp_projIcc (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) :
     Continuous fun x => f (projIcc a b hab x) :=
-  hf.comp_continuous continuous_projIcc.subtypeVal fun x => (projIcc a b hab x).property
+  hf.comp_continuous (by simp only [coe_projIcc]; fun_prop) fun x => (projIcc a b hab x).property
 
-/-- Constant extension is right-continuous wherever the original function is right-continuous
+/-- For `a ≤ b` in a linear order with a topology in which the order relation is closed, constant
+extension from `[a,b]` is right-continuous wherever the original function is right-continuous
 within the interval. Outside `[a,b)` no continuity assumption is needed. -/
 theorem TauCeti.continuousWithinAt_IccExtend_Ici (hab : a ≤ b) {x : α}
     (hfr : x ∈ Ico a b → ContinuousWithinAt f (Icc x b) x) :
@@ -151,8 +194,8 @@ theorem TauCeti.continuousWithinAt_IccExtend_Ici (hab : a ≤ b) {x : α}
     · have hax : a ≤ x := le_of_not_gt hxa
       have hproj : (projIcc a b hab x : α) = x := by
         simp [projIcc_of_mem hab ⟨hax, hxb.le⟩]
-      have hc : Continuous (fun y : α ↦ (projIcc a b hab y : α)) :=
-        continuous_subtypeVal.comp continuous_projIcc
+      have hc : Continuous (fun y : α ↦ (projIcc a b hab y : α)) := by
+        simp only [coe_projIcc]; fun_prop
       exact (hfr ⟨hax, hxb⟩).comp_of_eq hc.continuousAt.continuousWithinAt
         (fun y hy ↦ ⟨by simpa only [coe_projIcc] using
           (le_max_of_le_right (le_min hxb.le hy) : x ≤ max a (min b y)),

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
@@ -71,6 +72,10 @@ integrable modules behind Lusztig's braid operators on them.
   contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently, then `sᵢλ` is a weight.
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_reflection_ne_bot` is the version
   for integrable modules.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_sub_root_ne_bot` and
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_sub_root_ne_bot`: if
+  `⟨λ, hᵢ⟩ > 0` and `M_λ` contains a nonzero vector on which `Eᵢ` acts nilpotently, then `λ - αᵢ`
+  is a weight, and the version for integrable modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
   `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
@@ -78,6 +83,8 @@ integrable modules behind Lusztig's braid operators on them.
   `IsStringDecomposition.unique_normalizedF`: existence and uniqueness.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.eq_zero_of_e_pow_smul_eq_zero`: only
   the terms with `n < N` occur when `Eᵢᴺ u = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.isStringSum`: a string decomposition
+  writes a vector as a sum of members of strings in the sense of `TauCeti.IsStringSum`.
 
 ## References
 
@@ -636,6 +643,22 @@ theorem IsStringDecomposition.map {N : Type*} [AddCommGroup N] [Module K N]
   · rw [Finsupp.sum_mapRange_index fun _ => smul_zero _, h.eq_sum, map_finsuppSum]
     exact Finsupp.sum_congr fun _ _ => g.map_smul _ _
 
+/-- A vector with a string decomposition `Σ x^(n) uₙ` is a sum of members of strings in the class
+`C`, if for each `uₙ ≠ 0` the sequence `k ↦ x^(k) uₙ` is in `C` with a length `N ≥ n`. -/
+theorem IsStringDecomposition.isStringSum
+    (h : IsStringDecomposition D q i x lam u us) {C : (ℕ → M) → ℕ → Prop}
+    (hC : ∀ n, us n ≠ 0 →
+      ∃ N, C (fun k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n) N ∧ n ≤ N) :
+    IsStringSum C u := by
+  choose! N hN using hC
+  refine isStringSum_iff.mpr ⟨us.support.sup id + 1,
+    fun n k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n, N, fun n => ?_, ?_⟩
+  · by_cases h0 : us n = 0
+    · exact .inl (funext fun k => by simp [h0])
+    · exact .inr (hN n h0)
+  · rw [h.eq_sum]
+    exact Finsupp.sum_of_support_subset _ us.support.subset_range_sup_succ _ (by simp)
+
 end API
 
 /-! ### Existence and uniqueness for `Fᵢ` -/
@@ -712,7 +735,7 @@ theorem IsStringDecomposition.unique_f {i : ι}
   rw [sub_self] at h
   exact sub_eq_zero.mp (h.eq_zero_of_f hgen)
 
-/-! ### The weight spaces of weights `λ` and `sᵢλ` -/
+/-! ### The weight spaces of weights `λ`, `sᵢλ` and `λ - αᵢ` -/
 
 /-- For generic `qᵢ`, if `M_λ` contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently,
 then `M_(sᵢλ) ≠ 0`. -/
@@ -742,6 +765,31 @@ theorem IsIntegrable.weightSpace_reflection_ne_bot (hM : IsIntegrable D q M)
   let ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
   QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot i hgen hu hu0
     (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+
+/-- For generic `qᵢ` and `⟨λ, hᵢ⟩ > 0`, if `M_λ` contains a nonzero vector on which `Eᵢ` acts
+nilpotently, then `M_(λ-αᵢ) ≠ 0`. -/
+theorem weightSpace_sub_root_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hlam : 0 < D.pairing lam (D.coroot i)) {u : M} (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0)
+    (hE : ∃ N : ℕ, e D q i ^ N • u = 0) :
+    weightSpace D q M (lam - D.root i) ≠ ⊥ := by
+  -- Let `v = Eᵢᵏ u` be the last nonzero vector. It is a highest vector, and `Fᵢᵏ⁺¹ v ≠ 0`.
+  obtain ⟨k, hv0, hev⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero hu0 hE
+  have hv := e_pow_smul_mem_weightSpace hu i k
+  have hp := D.pairing_add_nsmul_root_coroot_self lam i k
+  have hmem := f_pow_smul_mem_weightSpace hv i (k + 1)
+  rw [succ_nsmul, ← sub_sub, add_sub_cancel_right] at hmem
+  exact (Submodule.ne_bot_iff _).mpr
+    ⟨_, hmem, f_pow_smul_ne_zero i hgen hv hev hv0 (by omega)⟩
+
+/-- For generic `qᵢ`, if `λ` is a weight of an integrable module and `⟨λ, hᵢ⟩ > 0`, then `λ - αᵢ` is
+a weight. -/
+theorem IsIntegrable.weightSpace_sub_root_ne_bot (hM : IsIntegrable D q M)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hlam : 0 < D.pairing lam (D.coroot i)) (h : weightSpace D q M lam ≠ ⊥) :
+    weightSpace D q M (lam - D.root i) ≠ ⊥ :=
+  let ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  QuantizedEnvelopingAlgebra.weightSpace_sub_root_ne_bot i hgen hlam hu hu0
+    (hM.exists_pow_e_smul_eq_zero i u)
 
 /-! ### Passing between `Fᵢ` and `fᵢ = FᵢKᵢ` -/
 

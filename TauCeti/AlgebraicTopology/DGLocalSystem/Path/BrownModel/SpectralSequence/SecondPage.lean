@@ -29,7 +29,7 @@ When the fibre of `L` at `b` is identified with `H^k(ℳ)` as a representation o
 group, by an equivalence `e`, the two agree degreewise
 (`TauCeti.cellFinsuppIsoTwistedCellularChainGroup`): a value `v` at the `n`-cell `j` goes to
 `e⁻¹ v`, transported to the centre of `j` along `τ` (`TauCeti.cellCenterTransport`), and multiplied
-by the sign `(-1) ^ (n k + n (n - 1) / 2)`.
+by the sign `(-1) ^ (n k)`.
 
 The entries of Brown's cocycle are the incidence coefficients of the cellular chains with local
 coefficients (`TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`), and the
@@ -106,6 +106,8 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MulOpposite
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
@@ -128,11 +130,11 @@ end Cells
 
 section Brown
 
-variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
+variable {X : TopCat.{u}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween X b (map n j 0))
-  {R : Type} [CommRing R] {L : LocalCoefficientSystem.{0, 0, 0} R X} (H : Type*)
+  {R : Type u} [CommRing R] {L : LocalCoefficientSystem.{u, u, u} R X} (H : Type*)
   (hC : pathComponent b ⊆ C)
-  {M : Type} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra X b R)ᵐᵒᵖ M]
+  {M : Type u} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra X b R)ᵐᵒᵖ M]
   [IsScalarTower R (loopChainAlgebra X b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
   [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul
@@ -140,19 +142,16 @@ variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
   {dM : M →ₗ[R] M} (hM : IsDGRightModule (loopChain_isDGAlgebra X b R) ℳ dM) {k : ℤ}
   (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k))
 
-/-- The sign `(-1) ^ (n k + n (n - 1) / 2)` by which
-`TauCeti.cellFinsuppIsoTwistedCellularChainGroup` scales the degree `n`; it reconciles the sign
-`(-1) ^ k` of the classical differential on `H^k(ℳ)` with the sign `(-1) ^ n` of the cellular
-differential into the `n`-cells. -/
+/-- The sign `(-1) ^ (n k)` by which `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` scales the
+degree `n`; it absorbs the sign `(-1) ^ k` of the classical differential on `H^k(ℳ)`. -/
 private abbrev chainsSign (n : ℕ) (k : ℤ) : R :=
-  negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ))
+  negOnePowCast R ((n : ℤ) * k)
 
 private theorem chainsSign_succ (n : ℕ) (k : ℤ) :
-    chainsSign (R := R) n k * negOnePowCast R k = (-1 : R) ^ n * chainsSign (n + 1) k := by
-  rw [← Int.cast_negOnePow_natCast, ← negOnePowCast_eq_intCast, mul_comm (negOnePowCast R n),
-    chainsSign, chainsSign, ← negOnePowCast_add, ← negOnePowCast_add]
-  exact negOnePowCast_eq_of_even_sub ⟨-n, by
-    rw [Nat.choose_succ_succ', Nat.choose_one_right]; push_cast; ring⟩
+    chainsSign (R := R) n k * negOnePowCast R k = chainsSign (n + 1) k := by
+  rw [chainsSign, chainsSign, ← negOnePowCast_add]
+  push_cast
+  rw [add_one_mul]
 
 /-- On the summand of an `n`-cell `j`: a value `v ∈ H^k(ℳ)` goes to the sign of the degree times
 `e⁻¹ v ∈ L_b`, transported from `b` to the centre of `j`. -/
@@ -180,7 +179,7 @@ copy to the fibre over the centre of its cell by `summandIso`, and the coproduct
 to the cellular chain group. -/
 private def chainsEquiv (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
     ({x : Σ n, cell C n // (x.1 : ℤ) = q} →₀ hM.cohomologyGrading k) ≃ₗ[R]
-      twistedCellularChainGroup.{0, 0, 0} C
+      twistedCellularChainGroup.{u, u, u} C
         ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L)
         n :=
   (Finsupp.domLCongr (cellEquivIndex n q h).symm).trans
@@ -199,7 +198,7 @@ the restriction of `L` to `C`. On the family supported at a cell it is
 `TauCeti.cellFinsuppIsoTwistedCellularChainGroup_hom_single`. -/
 def cellFinsuppIsoTwistedCellularChainGroup (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
     ModuleCat.of R ({x : Σ n, cell C n // (x.1 : ℤ) = q} →₀ hM.cohomologyGrading k) ≅
-      twistedCellularChainGroup.{0, 0, 0} C
+      twistedCellularChainGroup.{u, u, u} C
         ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L)
         n :=
   (chainsEquiv τ hM e n q h).toModuleIso
@@ -211,7 +210,7 @@ private theorem cellFinsuppIsoTwistedCellularChainGroup_hom_apply (n : ℕ) (q :
   (rfl)
 
 /-- **The degreewise isomorphism on a family supported at one cell**: the value `v ∈ H^k(ℳ)` at the
-`n`-cell `j` goes to the coefficient `(-1) ^ (n k + n (n - 1) / 2) e⁻¹ v`, transported to the
+`n`-cell `j` goes to the coefficient `(-1) ^ (n k) e⁻¹ v`, transported to the
 centre of `j` along `TauCeti.cellCenterTransport`, in the summand of `j` of the cellular chains. -/
 @[simp]
 theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (h : (n : ℤ) = q)
@@ -221,16 +220,14 @@ theorem cellFinsuppIsoTwistedCellularChainGroup_hom_single (n : ℕ) (q : ℤ) (
       (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
           (ContinuousMap.subtypeVal C)).obj L) n).inv
         (Sigma.ι (fun j : cell C n ↦ L.obj (FundamentalGroupoid.mk (map n j 0 : X))) j
-          (L.map (cellCenterTransport τ n j)
-            (negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v))) := by
+          (L.map (cellCenterTransport τ n j) (negOnePowCast R ((n : ℤ) * k) • e.symm v))) := by
   have hs : (Finsupp.domLCongr (R := R) (M := hM.cohomologyGrading k)
       (cellEquivIndex n q h).symm) (Finsupp.single ⟨⟨n, j⟩, h⟩ v) = Finsupp.single j v := by
     rw [Finsupp.domLCongr_single, ← cellEquivIndex_apply n q h j, Equiv.symm_apply_apply]
   have key : (Sigma.mapIso (summandIso τ hM e n)).hom
       (Sigma.ι (fun _ : cell C n ↦ ModuleCat.of R (hM.cohomologyGrading k)) j v) =
         Sigma.ι (fun j : cell C n ↦ L.obj (FundamentalGroupoid.mk (map n j 0 : X))) j
-          (L.map (cellCenterTransport τ n j)
-            (negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v)) := by
+          (L.map (cellCenterTransport τ n j) (negOnePowCast R ((n : ℤ) * k) • e.symm v)) := by
     rw [← ModuleCat.comp_apply, Sigma.ι_mapIso_hom, ModuleCat.comp_apply, summandIso_hom_apply]
   -- The last step of `chainsEquiv` identifies the fibres of the restriction of `L` to `C` with
   -- those of `L`, which agree only up to unfolding the pullback, so it is applied with `exact`
@@ -271,18 +268,14 @@ theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom 
     ModuleCat.hom_ofHom, cellEquivIndex_apply, cellFinsuppIsoTwistedCellularChainGroup_hom_single,
     twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (H := H) τ hC m x,
     RowFiniteTwistingCocycle.indexCohomologyD_single_eq_sum hM _ k q _ T hT, map_sum,
-    Finset.sum_map, Finset.smul_sum]
+    Finset.sum_map]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [Equiv.coe_toEmbedding, cellEquivIndex_apply,
     cellFinsuppIsoTwistedCellularChainGroup_hom_single,
     RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply hM _ e,
     negOnePow_smul_eq_negOnePowCast_smul (R := R) k, op_smul_eq_classicalAction]
   simp only [map_smul, smul_smul]
-  rw [chainsSign_succ, ← smul_smul]
-  -- The fibres of the restriction of `L` to `C` are those of `L` only up to unfolding the pullback,
-  -- so the linearity of the last map is applied with `exact` rather than rewritten.
-  exact map_smul (twistedCellularChainGroupIso C ((LocalCoefficientSystem.pullback
-    (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L) m).inv.hom _ _
+  rw [chainsSign_succ]
 
 /-- `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` between the terms of the two complexes. -/
 private def chainsIsoX (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
@@ -408,8 +401,8 @@ theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (n : ℕ)
 
 section Naturality
 
-variable {K : LocalCoefficientSystem.{0, 0, 0} R X}
-  {N : Type} [AddCommGroup N] [Module R N] [Module (loopChainAlgebra X b R)ᵐᵒᵖ N]
+variable {K : LocalCoefficientSystem.{u, u, u} R X}
+  {N : Type u} [AddCommGroup N] [Module R N] [Module (loopChainAlgebra X b R)ᵐᵒᵖ N]
   [IsScalarTower R (loopChainAlgebra X b R)ᵐᵒᵖ N] {𝒩 : ℤ → Submodule R N}
   [DirectSum.Decomposition 𝒩]
   [SetLike.GradedSMul
@@ -440,11 +433,11 @@ theorem cellFinsuppIsoTwistedCellularChainGroup_hom_naturality
   obtain ⟨⟨n', j⟩, hx⟩ := x
   dsimp only at hx
   obtain rfl : n = n' := by omega
-  set w := negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) • e.symm v
+  set w := negOnePowCast R ((n : ℤ) * k) • e.symm v
   -- On the summand of the cell `j`, move `η` from the base point to the centre of `j` along the
   -- transport, then into the decomposition of the cellular chain group into fibres.
-  have hw : negOnePowCast R ((n : ℤ) * k + (n.choose 2 : ℕ)) •
-      e'.symm (f.cohomologyGradingMap k v) = η.app (FundamentalGroupoid.mk b) w := by
+  have hw : negOnePowCast R ((n : ℤ) * k) • e'.symm (f.cohomologyGradingMap k v) =
+      η.app (FundamentalGroupoid.mk b) w := by
     rw [map_smul, hη]
   have hnat : K.map (cellCenterTransport τ n j) (η.app (FundamentalGroupoid.mk b) w) =
       η.app _ (L.map (cellCenterTransport τ n j) w) := by
@@ -527,10 +520,10 @@ end Brown
 
 section Serre
 
-variable {E : Type} [TopologicalSpace E] {B : Type} [TopologicalSpace B] [T2Space B] {b : B}
+variable {E : Type u} [TopologicalSpace E] {B : Type u} [TopologicalSpace B] [T2Space B] {b : B}
   {C : Set B} [CWComplex C] (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0))
-  {R : Type} [CommRing R] (hC : pathComponent b ⊆ C) (p : C(E, B))
-  {L : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of B)}
+  {R : Type u} [CommRing R] (hC : pathComponent b ⊆ C) (p : C(E, B))
+  {L : LocalCoefficientSystem.{u, u, u} R (TopCat.of B)}
 
 /-- **The second page of the Serre spectral sequence is homology with local coefficients.** Let
 `C ⊆ B` be a CW complex containing the path component of `b` and `p : E → B` a map, and let `L` be

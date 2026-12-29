@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor
 import Mathlib.LinearAlgebra.TensorProduct.Prod
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 import TauCeti.Topology.FiberBundle.Prod
 
 /-!
@@ -21,7 +22,7 @@ algebra of the twist is that of `s` on the first factor: the Clifford map
 `C_x : ⋀² (E x) → End_ℂ (W⁺_x)` (`TauCeti.SpinCStructure.cliffordRestriction`) and the Clifford
 projection `P_x(ω)` act on `φ ⊗ ε` through `φ`, and the quadratic two-form satisfies
 `q_x(φ ⊗ ε) = |ε|² q_x(φ)`. The key input is that the frame `[(p, q), 1]` of the twist has the
-vector frame of `p` (`TauCeti.SpinCStructure.vectorFrame_twist_inl`), since the central circle
+vector frame of `p` (`TauCeti.SpinCStructure.vectorFrame_twist_twistInl`), since the central circle
 acts trivially on vectors.
 
 For the canonical `Spinᶜ` structure `s_ω` of a rank-four bundle with an orthogonal complex
@@ -103,6 +104,11 @@ and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The
   vanishes.
 * `TauCeti.OrthonormalFrameBundle.norm_cliffordProjection_twist_kahlerForm_apply`:
   `‖P_α ψ‖ = ‖α‖` for the twist.
+* `TauCeti.OrthonormalFrameBundle.exists_cliffordProjection_twist_kahlerForm_apply_eq`,
+  `TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_canonicalSpinor_tmul`: the
+  component `α` of `P_α ψ = u₀ ⊗ α` is the contraction of `ψ` with `u₀`, and `P_α` fixes `u₀ ⊗ E`.
+* `norm_halfSpinorBundleTwistEquiv_symm_sum_cliffordMul_canonicalSpinor_tmul_smul`: the norm of
+  the Dirac symbol on `u₀ ⊗ E`.
 * `norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq`,
   `TauCeti.OrthonormalFrameBundle.inner_quadraticTwoForm_twist_kahlerForm`,
   `starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul`: the norm, the `ω`-component of `q`
@@ -168,8 +174,8 @@ theorem cliffordRestriction_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : Spin
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk ε
   have h := cliffordRestriction_mk (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (s.twist L)
-    (Extend.inl μ hμ (FiberProd.mk p q)) α (a • φ)
-  rw [vectorFrame_twist_inl, map_smul, map_smul, map_smul] at h
+    (s.twistInl L x (FiberProd.mk p q)) α (a • φ)
+  rw [vectorFrame_twist_twistInl, map_smul, map_smul, map_smul] at h
   exact (congrArg _ (halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q φ a)).trans
     (h.trans ((halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q _ a).symm.trans
       (congrArg (fun z ↦ (τ s x).symm (z ⊗ₜ[ℂ] _)) (cliffordRestriction_mk s p α φ).symm)))
@@ -209,8 +215,8 @@ theorem quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCSt
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk ε
   have h := quadraticTwoForm_mk (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (x := x)
-    (s.twist L) (Extend.inl μ hμ (FiberProd.mk p q)) (a • φ)
-  rw [vectorFrame_twist_inl, LinearIsometryEquiv.map_smul, SeibergWitten.quadraticTwoForm_smul,
+    (s.twist L) (s.twistInl L x (FiberProd.mk p q)) (a • φ)
+  rw [vectorFrame_twist_twistInl, LinearIsometryEquiv.map_smul, SeibergWitten.quadraticTwoForm_smul,
     Submodule.coe_smul, map_smul] at h
   exact (congrArg _ (halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q φ a)).trans
     (h.trans (by rw [AssociatedBundle.norm_mk, quadraticTwoForm_mk]))
@@ -673,5 +679,115 @@ theorem quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_t
     quadraticTwoForm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hωV
       (by rwa [positiveHalfSpinors_eq_eigenspace]) x hJx,
     smul_smul, mul_div_assoc]
+
+end TauCeti.OrthonormalFrameBundle
+
+/-! ### The canonical spinor factor of the twist -/
+
+namespace TauCeti.OrthonormalFrameBundle
+
+open Orientation.HalfSpinModel SeibergWitten
+open scoped InnerProductSpace
+
+section CanonicalSpinorFactor
+
+attribute [local instance] finiteDimensionalTwistModel
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {J : ∀ x, E x ≃ₗᵢ[ℝ] E x} [ContinuousFiberNorm F E]
+  {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
+  (hJ₂ : ∀ x v, J x (J x v) = -v)
+  (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (hF : finrank ℝ F = 4) (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
+  (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+  {Q : QuadraticForm ℝ V} (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  (b : OrthonormalBasis (Fin 4) ℝ V)
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
+  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+  (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
+  [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
+
+/-- The canonical `Spinᶜ` structure, abbreviated in this section. -/
+local notation "𝔠" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+
+/-- The canonical spinor, abbreviated in this section. -/
+local notation "𝔲₀" => canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ
+
+variable {JV : AlmostComplexStructure V}
+  (hJV : ∀ w, JV (b.repr.symm w) =
+    b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
+  {u : o.HalfSpinModel hQ b ρ hρ 1}
+  (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
+    toPositiveHalfSpinors o hQ b ρ hρ u)
+
+include hJV hu in
+/-- **The norm of the Dirac symbol on `u₀ ⊗ E`.** Let `l : E x → ℂ` be real linear with
+complex-antilinear part `D v = (l v + i l (J v)) / 2`, and let `z` be a vector of the fibre at `x`
+of the Hermitian line `L ×_{U(1)} ℂ`. In every orthonormal basis `f` of `E x`,
+`‖∑ᵢ c(fᵢ) u₀ ⊗ l(fᵢ) z‖ = 2 ‖D‖ ‖u‖ ‖z‖`. -/
+theorem norm_halfSpinorBundleTwistEquiv_symm_sum_cliffordMul_canonicalSpinor_tmul_smul {x : X}
+    {κ : Type*} [Fintype κ] (f : OrthonormalBasis κ ℝ (E x)) (l : E x →L[ℝ] ℂ) {D : E x →L[ℝ] ℂ}
+    (hD : ∀ v, D v = (l v + Complex.I * l (J x v)) / 2) (z : AssociatedBundle Circle L ℂ x) :
+    ‖((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ (-1) x).symm
+      (∑ i, (𝔠).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x (f i) (𝔲₀ u x) ⊗ₜ[ℂ] (l (f i) • z))‖ =
+      2 * ‖D‖ * ‖u‖ * ‖z‖ := by
+  rw [Finset.sum_congr rfl fun i _ ↦ (TensorProduct.smul_tmul (l (f i)) _ z).symm,
+    ← TensorProduct.sum_tmul, SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul,
+    norm_sum_smul_cliffordMul_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu f l hD]
+
+variable (hu₁ : ‖u‖ = 1) {x : X} [FiniteDimensional ℝ (E x)] {Jx : AlmostComplexStructure (E x)}
+  (hJx : ∀ v, Jx v = J x v)
+  (hωV : o.hodgeStar (Eq.symm (Fact.out : finrank ℝ V = 4) : 2 + 2 = finrank ℝ V) JV.kahlerForm =
+    JV.kahlerForm)
+  (hrank : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+
+include hJV hu hu₁ hJx hωV hrank in
+/-- **The component of a positive spinor of `s_ω ⊗ L_ℂ` along the canonical spinor.** For
+`ψ ∈ W⁺(s_ω ⊗ L_ℂ)_x` there is `α ∈ (L_ℂ)_x` with `P_α ψ = u₀ ⊗ α`, and it is the contraction of `ψ`
+with `u₀`: `⟪z, α⟫ = ⟪u₀ ⊗ z, ψ⟫` for all `z ∈ (L_ℂ)_x`. -/
+theorem exists_cliffordProjection_twist_kahlerForm_apply_eq
+    (ψ : ((𝔠).twist L).halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ∃ α : AssociatedBundle Circle L ℂ x,
+      ((𝔠).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ =
+        ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] α) ∧
+      ∀ z, ⟪z, α⟫_ℂ =
+        ⟪((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z), ψ⟫_ℂ := by
+  obtain ⟨t, rfl⟩ := ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm.surjective ψ
+  induction t using TensorProduct.inductionOn with
+  | tmul φ ζ =>
+    refine ⟨⟪𝔲₀ u x, φ⟫_ℂ • ζ, ?_, fun z ↦ ?_⟩
+    · rw [SpinCStructure.cliffordProjection_twist_halfSpinorBundleTwistEquiv_symm_tmul,
+        cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank
+          hJx, TensorProduct.smul_tmul]
+    · rw [SpinCStructure.inner_halfSpinorBundleTwistEquiv_symm_tmul]
+      exact inner_smul_right (𝕜 := ℂ) z ζ _
+  | add t₁ t₂ h₁ h₂ =>
+    obtain ⟨α₁, hα₁, h₁⟩ := h₁
+    obtain ⟨α₂, hα₂, h₂⟩ := h₂
+    exact ⟨α₁ + α₂, by rw [map_add, map_add, hα₁, hα₂, TensorProduct.tmul_add, map_add],
+      fun z ↦ ((inner_add_right z α₁ α₂).trans (congrArg₂ (· + ·) (h₁ z) (h₂ z))).trans
+        (by rw [map_add]; exact (inner_add_right _ _ _).symm)⟩
+
+include hJV hu hu₁ hJx hωV hrank in
+/-- **`P_α` of the twist fixes the summand `u₀ ⊗ E`**: `P_α (u₀(x) ⊗ z) = u₀(x) ⊗ z` for a unit
+model spinor. -/
+theorem cliffordProjection_twist_kahlerForm_canonicalSpinor_tmul
+    (z : AssociatedBundle Circle L ℂ x) :
+    ((𝔠).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm
+      (((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z)) =
+        ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z) := by
+  rw [SpinCStructure.cliffordProjection_twist_halfSpinorBundleTwistEquiv_symm_tmul,
+    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank hJx,
+    inner_self_eq_one_of_norm_eq_one
+      ((norm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ x).trans hu₁), one_smul]
+
+end CanonicalSpinorFactor
 
 end TauCeti.OrthonormalFrameBundle

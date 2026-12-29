@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.Algebra.Ring.Subgroup
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.Pair
@@ -40,11 +39,14 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
+* `Ideal.mul_eq_zero_of_mul_eq_bot`: if `I * J = ⊥`, then `x * y = 0` for `x ∈ I` and `y ∈ J`.
 * `Ideal.le_of_sup_eq_top_of_mul_le`: if `L ⊔ B = ⊤` with `L` two-sided and `B * C ≤ L`, then
   `C ≤ L`.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
+* `Ideal.range_linearMap_mul'`: for a left ideal `I` of an `R`-algebra, the image of the
+  multiplication map `I ⊗[R] I → I` consists of the elements of `I * I`.
 * `Ideal.smul_top_eq_map_mkQ`: the action of a two-sided ideal `J` on `R ⧸ I` is the image of
   `J`.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
@@ -66,6 +68,10 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
   module over `R`.
+* `Ideal.smul_top_ne_top_of_le_annihilator`: if `I` annihilates a nontrivial `R`-module `M`,
+  then `I • M ≠ M`.
+* `Ideal.smul_top_ne_top_of_le_ker_algebraMap`: if `I` lies in the kernel of `R → S` with `S` a
+  nontrivial `R`-algebra, then `I • S ≠ S`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
   are coprime.
 * `Ideal.mem_span_pair_sq`: the elements of `(u, v)²` are the binary quadratic forms in `u, v`.
@@ -136,6 +142,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Submodule.span_smul_le_iff`, `Submodule.span_mul_span_mul_smul_le`: bounding the action of
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.sup_pow_add_smul_le_sup`: `(I ⊔ J) ^ (m + n) • N` lies in `I ^ m • N ⊔ J ^ n • N`.
+* `Submodule.pow_smul_le_pow_smul_of_smul_le`: if `I N ≤ J N`, then `I ^ n N ≤ J ^ n N` for
+  every `n`.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
 * `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
@@ -185,6 +193,13 @@ theorem eq_one_of_mul_eq_one [I.IsTwoSided] (h : I * J = 1) : I = 1 := by
   rw [one_eq_top] at h ⊢
   exact eq_top_mono mul_le_left h
 
+/-- **If the product of two ideals is zero, so is the product of an element of the first and an
+element of the second.** -/
+theorem mul_eq_zero_of_mul_eq_bot (hIJ : I * J = ⊥) {x y : R} (hx : x ∈ I) (hy : y ∈ J) :
+    x * y = 0 := by
+  rw [← mem_bot, ← hIJ]
+  exact mul_mem_mul hx hy
+
 /-- Any left multiple of the `n`-th power of an element of an ideal lies in the `n`-th power of
 the ideal. -/
 theorem mul_pow_mem_pow {ϖ : R} (hϖ : ϖ ∈ I) (n : ℕ) (c : R) : c * ϖ ^ n ∈ I ^ n :=
@@ -228,6 +243,11 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
     (hBC : B * C ≤ L) : C ≤ L := by
   rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
   exact sup_eq_left.mpr hBC
+
+/-- If an ideal `I` of `R` annihilates a nontrivial `R`-module `M`, then `I • M ≠ M`. -/
+theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module R M]
+    [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ :=
+  (Submodule.le_annihilator_iff.mp (h.trans Submodule.annihilator_top.ge)).trans_ne bot_ne_top
 
 end Mul
 
@@ -316,6 +336,13 @@ theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x 
   ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
     fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
 
+/-- If an ideal `I` of `R` lies in the kernel of the structure map of a nontrivial `R`-algebra `S`,
+then `I • S ≠ S`. -/
+theorem smul_top_ne_top_of_le_ker_algebraMap {S : Type*} [Semiring S] [Algebra R S] [Nontrivial S]
+    {I : Ideal R} (h : I ≤ RingHom.ker (algebraMap R S)) : I • (⊤ : Submodule R S) ≠ ⊤ :=
+  smul_top_ne_top_of_le_annihilator fun r hr ↦ Module.mem_annihilator.mpr fun x ↦ by
+    rw [Algebra.smul_def, RingHom.mem_ker.mp (h hr), zero_mul]
+
 end CommSemiring
 
 section CommRing
@@ -334,9 +361,7 @@ theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (
 unit: `2 (x - 1) = (x ^ 2 - 1) - (x - 1) ^ 2` vanishes. -/
 theorem eq_one_of_sq_eq_one_of_sub_one_mem {I : Ideal R} (hI : I ^ 2 = ⊥)
     (h2 : IsUnit (2 : R)) {x : R} (hx : x - 1 ∈ I) (hx2 : x ^ 2 = 1) : x = 1 := by
-  have hsq : (x - 1) ^ 2 = 0 := by
-    rw [← mem_bot, ← hI, pow_two, pow_two]
-    exact mul_mem_mul hx hx
+  have hsq : (x - 1) * (x - 1) = 0 := mul_eq_zero_of_mul_eq_bot (pow_two I ▸ hI) hx hx
   apply sub_eq_zero.mp
   apply h2.mul_left_cancel
   linear_combination hx2 - hsq
@@ -528,6 +553,18 @@ of `Ideal.sup_pow_add_le_pow_sup_pow` for the action on submodules. -/
 theorem sup_pow_add_smul_le_sup (I J : Ideal R) (m n : ℕ) (N : Submodule R M) :
     (I ⊔ J) ^ (m + n) • N ≤ I ^ m • N ⊔ J ^ n • N :=
   (smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow).trans (sup_smul _ _ _).le
+
+/-- If `I N ≤ J N` for a submodule `N`, then `I ^ n N ≤ J ^ n N` for every `n`. -/
+theorem pow_smul_le_pow_smul_of_smul_le {I J : Ideal R} {N : Submodule R M} (h : I • N ≤ J • N)
+    (n : ℕ) : I ^ n • N ≤ J ^ n • N := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc I ^ (n + 1) • N = I ^ n • I • N := by rw [pow_succ, Submodule.mul_smul]
+      _ ≤ I ^ n • J • N := smul_mono_right _ h
+      _ = J • I ^ n • N := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
+      _ ≤ J • J ^ n • N := smul_mono_right _ ih
+      _ = J ^ (n + 1) • N := by rw [pow_succ', Submodule.mul_smul]
 
 /-- The ideal spanned by `s` multiplies `p` into `q` exactly when every element of `s` does. -/
 theorem span_smul_le_iff {s : Set R} {p q : Submodule R M} :
@@ -1059,3 +1096,36 @@ theorem AddMonoidHom.map_eq_zero_of_mem_ideal_smul_span_range {R A P Q : Type*}
   obtain ⟨s, hc, rfl⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum I u x).mp hx
   rw [Finsupp.sum, map_sum]
   exact Finset.sum_eq_zero fun a _ ↦ hφ _ (hc a) a
+
+namespace Ideal
+
+section Mul'
+
+/-- Let `R` act on a semiring `A` with `(r • a) * b = r • (a * b)`. Then the action of `R` on a left
+ideal `I` of `A` satisfies `(r • x) * y = r • (x * y)`, for the multiplication of `I` as a
+non-unital semiring. Needed for `LinearMap.mul' R I`. -/
+instance isScalarTower_self {R A : Type*} [Semiring A] [SMul R A] [IsScalarTower R A A]
+    (I : Ideal A) : IsScalarTower R I I :=
+  ⟨fun r x y ↦ Subtype.ext (smul_assoc r (x : A) (y : A))⟩
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (I : Ideal A)
+
+/-- The image of the multiplication map `I ⊗[R] I → I` of a left ideal `I` of an `R`-algebra
+consists of the elements of `I` which lie in the product ideal `I * I`. -/
+theorem range_linearMap_mul' :
+    LinearMap.range (LinearMap.mul' R I) =
+      ((I * I).restrictScalars R).comap (I.subtype.restrictScalars R) := by
+  have := SMulMemClass.ofIsScalarTower (Ideal A) R A A
+  -- `I` and `I.restrictScalars R` have by definition the same elements; `Submodule.mulMap` is
+  -- stated for the second.
+  have h : I.subtype.restrictScalars R ∘ₗ LinearMap.mul' R I =
+      Submodule.mulMap (I.restrictScalars R) (I.restrictScalars R) := by
+    rw [Submodule.mulMap_eq_mul'_comp_mapIncl]
+    exact NonUnitalAlgHom.comp_mul' (NonUnitalSubalgebraClass.subtype (R := R) I)
+  rw [Ideal.restrictScalars_mul, ← Submodule.mulMap_range, ← h]
+  exact LinearMap.range_codRestrict (I.restrictScalars R)
+    (I.subtype.restrictScalars R ∘ₗ LinearMap.mul' R I) fun x ↦ (LinearMap.mul' R I x).property
+
+end Mul'
+
+end Ideal

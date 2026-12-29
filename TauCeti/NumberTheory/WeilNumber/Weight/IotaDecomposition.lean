@@ -12,11 +12,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
-public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Spectrum
 
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Decomposition of a Frobenius module by real `ι`-weights
@@ -68,6 +70,14 @@ that of `G`. No semisimplicity is assumed.
 * `TauCeti.le_iotaWeightPart`: the `ι`-weight-`β` part contains every `F`-stable subspace on
   which the characteristic polynomial of `F` splits and all its eigenvalues are `ι`-pure of
   weight `β`.
+* `TauCeti.mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹`
+  has `ι`-weight `-2`.
+* `TauCeti.exists_isIotaPure_of_hasEigenvalue`: if the parts at given `ι`-weights span the space,
+  every eigenvalue has one of these `ι`-weights.
+* `TauCeti.isIotaPure_of_mem_iotaWeightPart`: the eigenvalue of a nonzero eigenvector in the
+  `ι`-weight-`β` part is `ι`-pure of weight `β`.
+* `TauCeti.weightPart_le_iotaWeightPart`: if the characteristic polynomial of `F` splits, the
+  weight-`n` part in the sense of Weil numbers lies in the `ι`-weight-`n` part, for every `ι`.
 
 ## References
 
@@ -157,6 +167,47 @@ theorem iotaWeightPart_eq_iSup_maxGenEigenspace :
     iotaWeightPart ι q β F = ⨆ (α : Ω) (_ : IsIotaPure ι q β α), F.maxGenEigenspace α := by
   classical exact Module.End.ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace
 
+/-- An eigenvector of `F` whose eigenvalue is `ι`-pure of weight `β` lies in the `ι`-weight-`β` part
+of `F`. -/
+theorem mem_iotaWeightPart_of_apply_eq_smul {α : Ω} (hα : IsIotaPure ι q β α) {x : V}
+    (hx : F x = α • x) : x ∈ iotaWeightPart ι q β F := by
+  rw [iotaWeightPart_eq_iSup_maxGenEigenspace]
+  exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem hα
+    (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 hx)))
+
+/-- Let `q ≠ 1` be a natural number. A vector on which an injective `F` acts by `q⁻¹` lies in the
+`ι`-weight-`-2` part of `F`. The weight is written as an integer, as in a grading by integral
+`ι`-weights. -/
+theorem mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : q ≠ 1)
+    (hF : Function.Injective F) {x : V} (hx : F x = (q : Ω)⁻¹ • x) :
+    x ∈ iotaWeightPart ι q (-2 : ℤ) F := by
+  rcases q.eq_zero_or_pos with rfl | hq₀
+  · -- For `q = 0` the vector `x` is zero.
+    rw [Nat.cast_zero, inv_zero, zero_smul, map_eq_zero_iff _ hF] at hx
+    exact hx ▸ zero_mem _
+  refine mem_iotaWeightPart_of_apply_eq_smul ?_ hx
+  simpa using isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq₀)
+    (by exact_mod_cast hq) (-1)
+
+/-- If the `ι`-weight parts of `F` at the weights `b k` span the space, then every eigenvalue of `F`
+is `ι`-pure of weight `b k` for some `k`. -/
+theorem exists_isIotaPure_of_hasEigenvalue {κ : Type*} {b : κ → ℝ}
+    (h : ⨆ k, iotaWeightPart ι q (b k) F = ⊤) {α : Ω} (hα : F.HasEigenvalue α) :
+    ∃ k, IsIotaPure ι q (b k) α := by
+  refine F.mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top
+    (S := {α | ∃ k, IsIotaPure ι q (b k) α}) (top_le_iff.1 (h.ge.trans (iSup_le fun k ↦ ?_))) hα
+  exact iotaWeightPart_eq_iSup_maxGenEigenspace.trans_le (biSup_mono fun _ hμ ↦ ⟨k, hμ⟩)
+
+/-- An eigenvalue of `F` with a nonzero eigenvector in the `ι`-weight-`β` part of `F` is `ι`-pure of
+weight `β`. -/
+theorem isIotaPure_of_mem_iotaWeightPart {α : Ω} {x : V} (hx : x ∈ iotaWeightPart ι q β F)
+    (hx0 : x ≠ 0) (hα : F x = α • x) : IsIotaPure ι q β α := by
+  refine isIotaPure_of_mem_roots_charpoly_restrict_iotaWeightPart (F := F) ?_
+  rw [mem_roots (LinearMap.charpoly_monic _).ne_zero,
+    ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+  exact Module.End.hasEigenvalue_of_hasEigenvector (x := ⟨x, hx⟩)
+    ⟨Module.End.mem_eigenspace_iff.2 (Subtype.ext hα), fun h ↦ hx0 congr(($h).val)⟩
+
 /-- The `ι`-weight parts of an endomorphism are independent. -/
 theorem iSupIndep_iotaWeightPart : iSupIndep fun β ↦ iotaWeightPart ι q β F := by
   classical
@@ -181,9 +232,10 @@ theorem prod_rootsFactor_isIotaPure {p : Ω[X]} (hp : p.Monic) (hs : p.Splits)
 of `F` is the product of the characteristic polynomials of the restrictions of `F` to its
 `ι`-weight parts, over the `ι`-weights of its eigenvalues. -/
 theorem prod_charpoly_restrict_iotaWeightPart (hF : IsUnit F) (hs : F.charpoly.Splits) :
-    ∏ β ∈ (F.charpoly.roots.map (iotaWeight ι q)).toFinset,
+    ∏ β ∈ ι.iotaWeights q F,
       (F.restrict (iotaWeightPart_le_comap (ι := ι) (q := q) (β := β))).charpoly = F.charpoly := by
   classical
+  rw [iotaWeights_def, aroots_def, Algebra.algebraMap_self, Polynomial.map_id]
   simp only [charpoly_restrict_iotaWeightPart]
   exact prod_rootsFactor_isIotaPure F.charpoly_monic hs
     (by simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω)
@@ -222,6 +274,18 @@ theorem le_iotaWeightPart {U : Submodule Ω V} (hU : U ≤ U.comap F)
     (h : ∀ α ∈ (F.restrict hU).charpoly.roots, IsIotaPure ι q β α) :
     U ≤ iotaWeightPart ι q β F := by
   classical exact Module.End.le_ker_aeval_rootsFactor hU hs h
+
+/-- If the characteristic polynomial of `F` splits, the weight-`n` part of `F`, on which the
+eigenvalues are Weil `q`-numbers of weight `n`, lies in the `ι`-weight-`n` part of `F`, for every
+`ι`. -/
+theorem weightPart_le_iotaWeightPart [Algebra ℚ Ω] (hs : F.charpoly.Splits) (n : ℤ) :
+    weightPart q n F ≤ iotaWeightPart ι q n F := by
+  refine le_iotaWeightPart weightPart_le_comap ?_ fun α hα ↦ ?_
+  · rw [charpoly_restrict_weightPart]
+    exact hs.of_dvd F.charpoly_monic.ne_zero weightFactor_dvd
+  have h : IsWeilNumber q n α :=
+    (isPure_restrict_weightPart (F := F)).isWeilNumber_of_mem_aroots (by simpa using hα)
+  exact h.isIotaPure ι
 
 end IotaWeightPart
 

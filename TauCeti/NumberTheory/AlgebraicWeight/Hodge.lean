@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
+import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Fin.Rev
 
 /-!
@@ -54,6 +55,8 @@ irreducibility results for the Galois representations attached to such weights.
 
 * `TauCeti.DominantWeight.nodup_hodgeMultiset`, `TauCeti.DominantWeight.card_hodgeMultiset`:
   the Hodge–Tate multiset consists of `n` distinct integers.
+* `TauCeti.DominantWeight.hodgeMultiset_injective`,
+  `Multiset.exists_hodgeMultiset_eq_iff`: recovery from unordered numbers.
 * `TauCeti.DominantWeight.sum_hodgeMultiset`: its sum is `∑ λᵢ + n(n - 1)/2`.
 * `TauCeti.DominantWeight.hodgeMultiset_shift`, `TauCeti.DominantWeight.hodgeMultiset_dual`:
   the effect of a determinant twist and of the contragredient.
@@ -135,6 +138,45 @@ theorem hodgeMultiset_eq_map_rev (l : DominantWeight n) :
     l.hodgeMultiset = (univ : Finset (Fin n)).val.map (fun i => l.hodgeShift i.rev) := by
   conv_lhs => rw [hodgeMultiset, ← Multiset.map_univ_val_equiv Fin.revPerm, Multiset.map_map]
   simp only [Function.comp_def, Fin.revPerm_apply]
+
+/-- The unordered Hodge–Tate numbers determine the dominant weight, even if its entries
+repeat. Strict decrease after the shift recovers their order. -/
+theorem hodgeMultiset_injective : Function.Injective (hodgeMultiset (n := n)) := by
+  intro a b h
+  have hr : Set.range a.hodgeShift = Set.range b.hodgeShift := by
+    ext x
+    rw [Set.mem_range, Set.mem_range, ← mem_hodgeMultiset, ← mem_hodgeMultiset, h]
+  have he := (a.hodgeShift_strictAnti.range_inj_of_wellFoundedGT
+    b.hodgeShift_strictAnti).mp hr
+  ext i
+  have hi := congrFun he i
+  simp only [hodgeShift_apply] at hi
+  exact add_right_cancel hi
+
+@[simp]
+theorem hodgeMultiset_inj {a b : DominantWeight n} :
+    a.hodgeMultiset = b.hodgeMultiset ↔ a = b :=
+  hodgeMultiset_injective.eq_iff
+
+/-- Precisely the multisets of `n` distinct integers occur as the Hodge–Tate numbers of
+dominant weights of rank `n`. -/
+theorem _root_.Multiset.exists_hodgeMultiset_eq_iff (s : Multiset ℤ) :
+    (∃ a : DominantWeight n, a.hodgeMultiset = s) ↔ s.Nodup ∧ s.card = n := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨a.nodup_hodgeMultiset, a.card_hodgeMultiset⟩
+  rintro ⟨hd, hc⟩
+  let t : Finset ℤ := ⟨s, hd⟩
+  let e := t.orderEmbOfFin hc
+  let a := (ofRhoShift (e ∘ Fin.rev)
+    (e.strictMono.comp_strictAnti Fin.rev_strictAnti)).shift (1 - (n : ℤ))
+  have ha (i : Fin n) : a.hodgeShift i.rev = e i := by
+    simp only [a, hodgeShift_apply, shift_apply, ofRhoShift_val,
+      Function.comp_apply, Fin.rev_rev]
+    omega
+  refine ⟨a, ?_⟩
+  rw [hodgeMultiset_eq_map_rev, funext ha]
+  exact congrArg Finset.val (t.map_orderEmbOfFin_univ hc)
 
 /-- The sum of the Hodge–Tate numbers is `∑ λᵢ + n(n - 1)/2`, the Hodge–Tate number of the
 determinant.  It does not determine the multiset. -/

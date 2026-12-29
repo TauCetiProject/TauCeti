@@ -71,7 +71,7 @@ complex structure on `M`, which would have to be invariant under `φ`.
   by `dφ⁻¹`; they agree along `γ₀` and differ by `k` along `γ`. So `2π c₁(V)[w]` is minus the
   winding of `det k` (`TauCeti.torusClutchingNumber_mul_two_pi_eq_of_rectangleTrans`).
 * **Reference frames.** Changing the reference frame shifts the indices through `u` and `u'` by
-  the same amount (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex`).
+  the same amount (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_maslovIndex`).
 
 ## Main results
 
@@ -443,8 +443,8 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_two_mul_verticalTorusCh
     (((φ₀ 0).toLinearEquiv.finrank_eq).trans (ψ₀ 0).toLinearEquiv.finrank_eq.symm)
   have he' : ∀ v w, imInnerSymplecticForm G₀ (e.toContinuousLinearEquiv v)
       (e.toContinuousLinearEquiv w) = ω₀ v w := he.apply
-  rw [hu'.conleyZehnderIndex_eq_add_maslovIndex h hD hDσ (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀
-      hφ₀₁ hΦ hΦσ, hu.conleyZehnderIndex_eq_add_maslovIndex h hD hDσ (hψ₀.trans _ he')
+  rw [hu'.conleyZehnderIndex_eq_sub_maslovIndex h hD hDσ (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀
+      hφ₀₁ hΦ hΦσ, hu.conleyZehnderIndex_eq_sub_maslovIndex h hD hDσ (hψ₀.trans _ he')
       (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁ hΦ hΦσ, hu'.conleyZehnderIndex_trans h hD hDσ hψ₀ hψ₀₁ _ he',
     hu.conleyZehnderIndex_trans h hD hDσ hψ₀ hψ₀₁ _ he', hlaw]
   ring

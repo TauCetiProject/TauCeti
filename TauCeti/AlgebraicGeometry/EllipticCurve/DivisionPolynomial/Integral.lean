@@ -12,11 +12,15 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 /-!
 # An integral-root criterion for the division polynomials `Φₙ` and `ΨSqₙ`
 
-This file is pure polynomial algebra about Mathlib's division polynomials. Its content is that
+This file is pure polynomial algebra about Mathlib's division polynomials. Its first result is that
 `Φₙ − C c * ΨSqₙ` is **monic**, for every `n` and `c` — `Φₙ` is monic of degree `n²` while `ΨSqₙ`
 has degree at most `n² - 1` — together with the integral-root consequence: a solution of
 `c * ΨSqₙ(x) = Φₙ(x)` is a root of that monic polynomial, so it is integral over `R`, and lies in
 `R` when `R` is integrally closed in the ambient algebra.
+
+The second result concerns the roots of `ΨSqₙ` itself, when `n` is a unit of `R`. The coefficient of
+`ΨSqₙ` in degree `n² - 1` is `n²`, so scaling `ΨSqₙ` by the inverse of the unit `n²` gives a monic
+polynomial of degree `n² - 1`. Hence the roots of `ΨSqₙ` are integral over `R` as well.
 
 No point of a curve occurs here. The `x`-coordinates of `P` and `n • P` satisfy exactly the
 identity `x' * ΨSqₙ(x) = Φₙ(x)`; combining the two is the descent step of Nagell–Lutz,
@@ -29,12 +33,14 @@ identity `x' * ΨSqₙ(x) = Φₙ(x)`; combining the two is the descent step of 
   when it satisfies the coordinate identity `c * ΨSqₙ(x) = Φₙ(x)`.
 * `WeierstrassCurve.isInteger_of_mul_eval_ΨSq_eq_eval_Φ`: in any `R`-algebra in which `R`
   is integrally closed, if `x' * ΨSqₙ(x) = Φₙ(x)` with `x'` coming from `R`, then so does `x`.
+* `WeierstrassCurve.isInteger_of_eval_ΨSq_eq_zero`: in any such algebra, the roots of `ΨSqₙ` come
+  from `R` when `n` is a unit of `R`.
 
-The last needs only `IsIntegrallyClosedIn R A` — no fraction field, no domain, no unique
-factorization: it is an integral-root statement, not a rational-root one. Nor is any condition on
-`n` or on the characteristic required: monicity holds for every `n : ℤ`, including when the
-characteristic divides `n` and when `n = 0`, because Mathlib's degree bound `natDegree_ΨSq_le` is
-itself unconditional.
+The last two need only `IsIntegrallyClosedIn R A` — no fraction field, no domain, no unique
+factorization: they are integral-root statements, not rational-root ones. For the first of them
+no condition on `n` or on the characteristic is required: monicity holds for every `n : ℤ`,
+including when the characteristic divides `n` and when `n = 0`, because Mathlib's degree bound
+`natDegree_ΨSq_le` is itself unconditional.
 
 ## Provenance
 
@@ -84,6 +90,19 @@ theorem isInteger_of_mul_eval_ΨSq_eq_eval_Φ [IsIntegrallyClosedIn R A] (n : �
   obtain ⟨c, rfl⟩ := RingHom.mem_rangeS.mp hx'
   exact RingHom.mem_rangeS.mpr <| IsIntegrallyClosedIn.isIntegral_iff.mp
     ⟨_, W.monic_Φ_sub_C_mul_ΨSq n c, W.aeval_Φ_sub_C_mul_ΨSq_eq_zero_iff.mpr hid⟩
+
+/-- **An integral-root criterion for `ΨSqₙ`.** If `n` is a unit of `R`, then a root of `ΨSqₙ` in an
+`R`-algebra in which `R` is integrally closed comes from `R`: the coefficient of `ΨSqₙ` in its top
+degree `n² - 1` is the unit `n²`. -/
+theorem isInteger_of_eval_ΨSq_eq_zero [IsIntegrallyClosedIn R A] {n : ℤ} (hn : IsUnit (n : R))
+    {x : A} (hx : ((W.baseChange A).ΨSq n).eval x = 0) : IsLocalization.IsInteger R x := by
+  obtain ⟨u, hu⟩ := hn.pow 2
+  refine RingHom.mem_rangeS.mpr <| IsIntegrallyClosedIn.isIntegral_iff.mp
+    ⟨C (↑u⁻¹ : R) * W.ΨSq n, monic_of_natDegree_le_of_coeff_eq_one (n.natAbs ^ 2 - 1)
+      ((natDegree_C_mul_le _ _).trans (W.natDegree_ΨSq_le n)) ?_, ?_⟩
+  · rw [coeff_C_mul, coeff_ΨSq, ← hu, Units.inv_mul]
+  · rw [baseChange, map_ΨSq, eval_map] at hx
+    rw [eval₂_mul, hx, mul_zero]
 
 end Root
 

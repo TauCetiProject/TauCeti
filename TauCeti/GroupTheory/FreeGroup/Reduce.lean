@@ -32,6 +32,8 @@ renaming (`FreeGroup.map_prodMap_invRev`), and factorisations splitting no occur
 either join, and of words `u⁻¹ v` for reduced `u` and `v` with different first letters
 (`FreeGroup.isReduced_invRev_append`). The reduced word of a
 product `of a * of b` of two generators is `[(a, true), (b, true)]` (`FreeGroup.toWord_of_mul_of`).
+Multiplication by a letter on the right appends the letter to the reduced word or removes its
+inverse from the end (`FreeGroup.toWord_mul_mk_eq_append_or_eq_append`).
 A word without repeated generators is reduced, a reduced word representing the identity is
 empty, a word is not reduced exactly when it contains a letter immediately followed by its inverse
 (`TauCeti.FreeGroup.not_isReduced_iff_exists_eq_append_cons_cons`), and inserting a letter followed
@@ -509,12 +511,28 @@ theorem mk_append_cons_cons_of_ne {X Y : List (α × Bool)} {x : α} {b c : Bool
   obtain rfl := Bool.eq_not_of_ne hbc.symm
   exact Red.Step.not.mk_eq
 
+/-- Multiplying an element by a letter on the right appends that letter to the reduced word or
+removes the inverse letter from its end. -/
+theorem toWord_mul_mk_eq_append_or_eq_append [DecidableEq α] (a : α) (b : Bool) (x : FreeGroup α) :
+    (x * mk [(a, b)]).toWord = x.toWord ++ [(a, b)] ∨
+      x.toWord = (x * mk [(a, b)]).toWord ++ [(a, !b)] := by
+  rw [toWord_mul_mk_eq]
+  split_ifs with h
+  · exact .inr (List.dropLast_append_getLast? _ h).symm
+  · exact .inl List.concat_eq_append
+
+/-- Two letters are not inverse to each other exactly when they satisfy the condition on consecutive
+letters in Mathlib's `FreeGroup.IsReduced`. -/
+theorem ne_inv_letter_iff {a b : α × Bool} : b ≠ (a.1, !a.2) ↔ (a.1 = b.1 → a.2 = b.2) := by
+  rw [Ne, Prod.ext_iff, not_and, eq_comm]
+  refine imp_congr_right fun _ ↦ ?_
+  cases a.2 <;> cases b.2 <;> simp
+
 /-- In a reduced word, the second letter is not the inverse of the first: a letter is never
 immediately followed by its inverse. -/
 theorem ne_inv_of_isReduced_cons_cons {a b : α × Bool} {l : List (α × Bool)}
-    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) := by
-  rintro rfl
-  simpa using (isReduced_cons_cons.1 h).1 rfl
+    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) :=
+  ne_inv_letter_iff.2 (isReduced_cons_cons.1 h).1
 
 section Prefix
 

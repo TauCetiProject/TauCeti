@@ -159,20 +159,12 @@ theorem mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm :
           (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
     exact (congrArg _ (s.connectionForm_eq_liftForm hs A A')).trans
       (FiberProd.mapCoeff_fst_comp_liftForm hf _ A A')
-  have h₂ : SmoothForm.mpullback _ hs A =
-      SmoothForm.mpullback _ hf
-        (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst A) := by
-    rw [SmoothForm.mpullback_mpullback]
-    refine SmoothForm.mpullback_congr _ _ ?_ _
-    rw [← ManifoldTotalSpace.fiberwiseMap_comp]
-    exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
-      (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
   -- `dπ` is the first component of `e` (`rw [h₁]` fails: the coefficient map `pr₁ ∘ e` lands in
   -- `o(n)` read as a factor of the Lie algebra of `O(n) × U(1)`, which is the model space only up
   -- to unfolding).
-  exact h₂.trans (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L
-    (s.connectionForm hs A A')) (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp
-      n hQ).symm))
+  exact (s.mpullback_fiberwiseMap_frameFiber_eq_mpullback_mpullback hs A).trans
+    (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L (s.connectionForm hs A A'))
+      (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp n hQ).symm))
 
 section Representation
 
@@ -191,14 +183,14 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimension
 /-- **The `Spinᶜ` connection induces the frame connection.** Let `W` be a representation of `O(n)`
 on which `Spinᶜ(n)` acts through its rotation part `π`. The frame map `f` of `s` identifies
 `P ×_{Spinᶜ(n)} W` with `Fr(E) ×_{O(n)} W`, `[p, w] ↦ [f p, w]`
-(`TauCeti.AssociatedBundle.equivOfEquivariant`). For connection forms `A` on `Fr(E)` and `A'` on
-the determinant circle bundle, with `Spinᶜ` connection form `ω`, and a section `σ` of
+(`TauCeti.AssociatedBundle.equivOfEquivariant`). For a connection form `A` on `Fr(E)` and a
+one-form `A'` on the determinant circle bundle, with `Spinᶜ` form `ω`, and a section `σ` of
 `P ×_{Spinᶜ(n)} W` differentiable at `x`,
 
 `∇^A_X (f_* σ) = f_* (∇^ω_X σ)`. -/
 theorem covariantDerivative_equivOfEquivariant_connectionForm
     (hW : ∀ (g : spinCGroup (realCliffordForm n 0) hQ) (w : W), g • w = rot(n) g • w)
-    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hA : IsConnectionForm A)
     {σ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) s.P W y} {x : B}
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, W)) (fun y ↦ TotalSpace.mk' W y (σ y)) x)
     (X : TangentSpace IB x) :
@@ -210,8 +202,7 @@ theorem covariantDerivative_equivOfEquivariant_connectionForm
   AssociatedBundle.covariantDerivative_equivOfEquivariant rot(n)
     ((contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange
       n hQ).mdifferentiableAt (by simp)) s.frameFiber s.frameFiber_op_smul hs hW
-    (s.isConnectionForm_connectionForm hs A A' hA hA') hA
-    (s.mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm hs A A') hσ X
+    hA (s.mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm hs A A') hσ X
 
 end Representation
 
@@ -303,14 +294,14 @@ variable (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovari
 
 /-- **The `Spinᶜ` connection induces the metric connection on vectors.** Let `∇` be a metric
 connection on `E` with connection form `A` on `Fr(E)`, such as the Levi-Civita connection of a
-Riemannian manifold with `E = TB`, and let `ω` be the `Spinᶜ` connection form of `A` and of a
-connection form `A'` on the determinant circle bundle. Let `Ψ_y : E y ≃ P ×_{Spinᶜ(n)} ℝⁿ`
+Riemannian manifold with `E = TB`, and let `ω` be the `Spinᶜ` form of `A` and of a one-form `A'`,
+such as a connection form, on the determinant circle bundle. Let `Ψ_y : E y ≃ P ×_{Spinᶜ(n)} ℝⁿ`
 identify `E` with `Fr(E) ×_{O(n)} ℝⁿ`, `φ v ↤ [φ, v]`, and then with `P ×_{Spinᶜ(n)} ℝⁿ` through the
 frame map. For a section `Y` of `E` differentiable at `x`,
 
 `∇^ω_X (Ψ Y) = Ψ (∇_X Y)`. -/
 theorem covariantDerivative_connectionForm_orthonormalFrameConnectionForm
-    (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') {Y : ∀ y, E y} {x : B}
+    (hcov : cov.IsMetricCompatible) {Y : ∀ y, E y} {x : B}
     (hY : MDiffAt (T% Y) x) (X : TangentSpace IB x) :
     AssociatedBundle.covariantDerivative
         (s.connectionForm hs
@@ -321,7 +312,7 @@ theorem covariantDerivative_connectionForm_orthonormalFrameConnectionForm
       (AssociatedBundle.equivOfEquivariant rot(n) s.frameFiber s.frameFiber_op_smul hV x).symm
         ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin n)) x).symm (cov Y x X)) := by
   rw [Equiv.eq_symm_apply, ← covariantDerivative_equivOfEquivariant_connectionForm s hs _ A' hV
-    (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
+    (cov.isConnectionForm_orthonormalFrameConnectionForm hcov)
     (mdifferentiableAt_equivOfEquivariant_symm s hs hV hY) X]
   simp only [Equiv.apply_symm_apply]
   exact cov.covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm _
@@ -347,19 +338,19 @@ variable {S₁ S₂ : Type*}
   [ContMDiffSMul IC(n) 𝓘(ℝ, S₂) 1 (spinCGroup (realCliffordForm n 0)
     (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) S₂]
 
-/-- **The `Spinᶜ` connection is compatible with Clifford multiplication.** Let
-`β : ℝⁿ × S₁ → S₂` be a continuous bilinear map, equivariant for `Spinᶜ(n)`, such as Clifford
-multiplication of vectors on spinors, and let `c(Y) ψ = β(Ψ Y, ψ)` be the multiplication it
-induces from sections `Y` of `E` and `ψ` of `P ×_{Spinᶜ(n)} S₁` to sections of
-`P ×_{Spinᶜ(n)} S₂`, where `Ψ` identifies `E` with `P ×_{Spinᶜ(n)} ℝⁿ`. For a metric connection
-`∇` on `E` with connection form `A`, such as the Levi-Civita connection, and the `Spinᶜ` connection
-form `ω` of `A` and `A'`, the Leibniz rule
+/-- **The `Spinᶜ` connection is compatible with Clifford multiplication.** Let `β : ℝⁿ × S₁ → S₂` be
+a continuous bilinear map, equivariant for `Spinᶜ(n)`, such as Clifford multiplication of vectors on
+spinors, and let `c(Y) ψ = β(Ψ Y, ψ)` be the multiplication it induces from sections `Y` of `E` and
+`ψ` of `P ×_{Spinᶜ(n)} S₁` to sections of `P ×_{Spinᶜ(n)} S₂`, where `Ψ` identifies `E` with
+`P ×_{Spinᶜ(n)} ℝⁿ`. For a metric connection `∇` on `E` with connection form `A`, such as the
+Levi-Civita connection, and the `Spinᶜ` form `ω` of `A` and of a one-form `A'` on the determinant
+circle bundle, such as a connection form, the Leibniz rule
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`
 
 holds for sections `Y` and `ψ` differentiable at `x`. -/
 theorem covariantDerivative_bilinearMap_connectionForm (hcov : cov.IsMetricCompatible)
-    (hA' : IsConnectionForm A') (β : EuclideanSpace ℝ (Fin n) →L[ℝ] S₁ →L[ℝ] S₂)
+    (β : EuclideanSpace ℝ (Fin n) →L[ℝ] S₁ →L[ℝ] S₂)
     (hβ : ∀ (g : spinCGroup (realCliffordForm n 0) hQ) v w, β (g • v) (g • w) = g • β v w)
     {Y : ∀ y, E y} {ψ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) s.P S₁ y}
     {x : B} (hY : MDiffAt (T% Y) x)
@@ -384,7 +375,7 @@ theorem covariantDerivative_bilinearMap_connectionForm (hcov : cov.IsMetricCompa
               hcov) A') ψ x X) := by
   rw [AssociatedBundle.covariantDerivative_bilinearMap _ β hβ
     (mdifferentiableAt_equivOfEquivariant_symm s hs hV hY) hψ X,
-    covariantDerivative_connectionForm_orthonormalFrameConnectionForm s hs A' hV cov hcov hA' hY X]
+    covariantDerivative_connectionForm_orthonormalFrameConnectionForm s hs A' hV cov hcov hY X]
 
 end Vector
 

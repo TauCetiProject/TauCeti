@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocallyRepresented
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
@@ -19,8 +20,13 @@ at `x`. For every point `y` of a space `N` the local cross product with `o`
 (`TauCeti.localHomologyCrossLeft`). It is additive in `o` (`TauCeti.localHomologyCrossLeft_add`),
 commutes with the restriction of local homology
 (`TauCeti.localHomologyCrossLeft_localHomologyRestriction`), is natural in both factors
-(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`), and is bijective when `o` is a local
-orientation and `y` has a chart (`TauCeti.bijective_localHomologyCrossLeft`).
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`, and
+`TauCeti.localHomologyCrossLeft_comp_localHomologyMap_prodMap_id` for the second factor alone),
+commutes with the isomorphisms of open partial homeomorphisms of `N`
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), carries locally represented families
+of classes to locally represented families (`TauCeti.IsLocallyRepresentedAt.crossLeft`), and is
+bijective when `o` is a local orientation and `y` has a chart
+(`TauCeti.bijective_localHomologyCrossLeft`).
 
 ## References
 
@@ -111,6 +117,28 @@ lemma localHomologyCrossLeft_localHomologyRestriction
   rw [localHomologyCrossLeft_apply, ← h, ← ConcreteCategory.comp_apply,
     localHomologyRestriction_comp]
 
+/-- **The local cross product with a fixed class preserves locally represented families.** If a
+family `α` of local homology classes of `N` along `p` is locally represented at `y₀`, so is the
+family `o × α` along `y ↦ (x, p y)`. -/
+theorem IsLocallyRepresentedAt.crossLeft [T2Space M] [T2Space N] {Y : Type*} [TopologicalSpace Y]
+    {p : Y → N} {k : ℕ} {α : ∀ y, (localHomology (A := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) {p y} k : ModuleCat.{0} ℤ)} {y₀ : Y}
+    (h : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) p k α y₀)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m) :
+    IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) (fun y ↦ (x, p y)) (m + k)
+      (fun y ↦ localHomologyCrossLeft x o k (p y) (α y)) y₀ := by
+  obtain ⟨U, hU, β, hβ⟩ := isLocallyRepresentedAt_def.1 h
+  -- The class `o × β` lives along `{x} × U`; it extends to a neighbourhood of this set.
+  obtain ⟨V, hV, γ, hγ⟩ := exists_mem_nhdsSet_localHomologyRestriction_eq _ (m + k)
+    (localHomologyCross {x} U m k (o ⊗ₜ β))
+  refine isLocallyRepresentedAt_def.2 ⟨V, mem_nhdsSet_iff_forall.1 hV _
+    (mk_mem_prod (mem_singleton x) (mem_of_mem_nhds hU)), γ, hβ.mono fun y ⟨hyU, hy⟩ ↦ ?_⟩
+  have hxy : ({(x, p y)} : Set (M × N)) ⊆ {x} ×ˢ U :=
+    singleton_subset_iff.2 (mk_mem_prod (mem_singleton x) hyU)
+  refine ⟨subset_of_mem_nhdsSet hV (singleton_subset_iff.1 hxy), ?_⟩
+  rw [← hy, localHomologyCrossLeft_localHomologyRestriction x o k hyU, ← hγ,
+    localHomologyRestriction_comp_apply]
+
 /-- **Naturality of the local cross product with a fixed class.** For `f : M → M'` with
 `f⁻¹(x') ⊆ {x}` and `g : N → N'` with `g⁻¹(y') ⊆ {y}`, the cross product with `o` followed by the
 map of local homology induced by `f × g` is the map induced by `g` followed by the cross product
@@ -131,6 +159,60 @@ theorem localHomologyCrossLeft_comp_localHomologyMap {M' N' : Type} [Topological
   simp only [ConcreteCategory.comp_apply, localHomologyCrossLeft_apply]
   exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul f g hf hg
     singleton_prod_singleton.ge hfg o a).symm
+
+/-- **Naturality of the local cross product in the second factor.** For `g : N → N'` with
+`g⁻¹(y') ⊆ {y}`, the cross product with `o` at `y` followed by the map induced by `id × g` is the
+map induced by `g` followed by the cross product with `o` at `y'`. -/
+@[reassoc]
+theorem localHomologyCrossLeft_comp_localHomologyMap_prodMap_id {N' : Type} [TopologicalSpace N']
+    (g : C(N, N')) {y : N} {y' : N'} (hg : g ⁻¹' {y'} ⊆ {y})
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) (hfg : (ContinuousMap.id M).prodMap g ⁻¹' {(x, y')} ⊆ {(x, y)} :=
+      fun w hw ↦ by
+        simp only [mem_preimage, ContinuousMap.prodMap_apply, ContinuousMap.id_apply, Prod.map,
+          mem_singleton_iff, Prod.ext_iff] at hw ⊢
+        exact ⟨hw.1, mem_singleton_iff.1 (hg hw.2)⟩) :
+    localHomologyCrossLeft x o k y ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hfg
+          (m + k) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg k ≫ localHomologyCrossLeft x o k y' := by
+  have hid : ContinuousMap.id M ⁻¹' {x} ⊆ {x} := subset_rfl
+  rw [localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) g hid hg o k hfg,
+    localHomologyMap_eq_id _ rfl hid, ConcreteCategory.id_apply]
+
+/-- **The local cross product with a fixed class commutes with the isomorphisms of open partial
+homeomorphisms.** For an open partial homeomorphism `Φ : N ⇀ N'` with `Φ y = y'`, the cross product
+with `o` at `y` followed by the isomorphism of `id × Φ` is the isomorphism of `Φ` followed by the
+cross product with `o` at `y'`. -/
+@[reassoc]
+theorem localHomologyCrossLeft_comp_localHomologyIso_hom [T1Space M] [T1Space N] {N' : Type}
+    [TopologicalSpace N'] [T1Space N'] (Φ : OpenPartialHomeomorph N N') {y : N} {y' : N'}
+    (hy : y ∈ Φ.source) (hy' : Φ y = y')
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) (hxy : (x, y) ∈ ((OpenPartialHomeomorph.refl M).prod Φ).source :=
+      (OpenPartialHomeomorph.prod_source (OpenPartialHomeomorph.refl M) Φ).symm ▸
+        mk_mem_prod ((OpenPartialHomeomorph.refl_source (X := M)).symm ▸ mem_univ x) hy)
+    (hxy' : (OpenPartialHomeomorph.refl M).prod Φ (x, y) = (x, y') :=
+      (congrFun (OpenPartialHomeomorph.prod_apply (OpenPartialHomeomorph.refl M) Φ) (x, y)).trans
+        (congrArg (Prod.mk x) hy')) :
+    localHomologyCrossLeft x o k y ≫
+        (((OpenPartialHomeomorph.refl M).prod Φ).localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+          hxy hxy' (m + k)).hom =
+      (Φ.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hy hy' k).hom ≫
+        localHomologyCrossLeft x o k y' := by
+  -- By excision, it suffices to compare the two maps on the source of `Φ`.
+  subst hy'
+  refine localHomology_hom_ext_of_isOpen _ Φ.open_source hy fun hι ↦ ?_
+  have hφ : Φ.sourceRestrict ⁻¹' {Φ y} ⊆ {⟨y, hy⟩} := fun w hw ↦
+    Subtype.ext (Φ.sourceRestrict_preimage hy hw)
+  rw [← localHomologyCrossLeft_comp_localHomologyMap_prodMap_id_assoc x
+      (ContinuousMap.subtypeVal Φ.source) hι o k,
+    Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy rfl
+      (j := Φ.sourceRestrict) (fun w ↦ w.property) (fun w ↦ (Φ.sourceRestrict_apply w).symm) hι hφ,
+    ← localHomologyCrossLeft_comp_localHomologyMap_prodMap_id x Φ.sourceRestrict hφ o k]
+  congr 1
+  exact ((OpenPartialHomeomorph.refl M).prod Φ).localHomologyMap_comp_localHomologyIso_hom _ hxy
+    hxy' (fun w ↦ by simp) (fun w ↦ by simp [Prod.map]) _ _ (m + k)
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F]

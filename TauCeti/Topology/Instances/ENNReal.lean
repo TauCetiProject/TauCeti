@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Topology.Algebra.Order.Field
 
 /-!
 # Limits of `ℝ≥0∞`-valued functions
@@ -44,6 +46,8 @@ finitely many `ℝ≥0∞`-valued families.
   a filter on which `m i → m₀ > 0` and `s i → a`, for finite `M`.
 * `ENNReal.sum_liminf_le_liminf_sum`: the sum of the lower limits of finitely many `ℝ≥0∞`-valued
   families is at most the lower limit of their sum, extending Mathlib's `ENNReal.le_liminf_add`.
+* `ENNReal.limsup_div_pow_le_of_eventually_le_comp_add`: a fixed argument shift does not affect
+  comparison of upper limits after normalization by a power.
 * `ENNReal.le_add_of_forall_one_lt_le_add_mul`: if `a ≤ b + t c` for every `t > 1`, then
   `a ≤ b + c`.
 * `ENNReal.tendsto_inv_natCast_add_nhds_zero`: `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`.
@@ -75,6 +79,40 @@ public section
 namespace TauCeti
 
 open scoped ENNReal NNReal Topology
+
+open Filter in
+/-- An eventual bound by a fixed translate gives a bound on upper limits after division by
+the same power of the argument. -/
+theorem _root_.ENNReal.limsup_div_pow_le_of_eventually_le_comp_add {u v : ℝ → ℝ≥0∞} {c : ℝ}
+    (n : ℕ) (h : ∀ᶠ r in atTop, u r ≤ v (r + c)) :
+    limsup (fun r ↦ u r / ENNReal.ofReal r ^ n) atTop ≤
+      limsup (fun r ↦ v r / ENNReal.ofReal r ^ n) atTop := by
+  let f (r : ℝ) := v r / ENNReal.ofReal r ^ n
+  let w (r : ℝ) := ENNReal.ofReal ((1 + c / r) ^ n)
+  have hw : Tendsto w atTop (𝓝 1) := by
+    have hd := (tendsto_id : Tendsto (fun r : ℝ ↦ r) atTop atTop).const_div_atTop c
+    simpa only [w, id_eq, add_zero, one_pow, ENNReal.ofReal_one] using
+      ENNReal.tendsto_ofReal ((hd.const_add 1).pow n)
+  have hs : limsup (f ∘ (· + c)) atTop = limsup f atTop := by
+    rw [limsup_comp, map_add_atTop_eq]
+  have hle : ∀ᶠ r : ℝ in atTop, u r / ENNReal.ofReal r ^ n ≤ f (r + c) * w r := by
+    filter_upwards [h, eventually_gt_atTop (0 : ℝ), eventually_gt_atTop (-c)] with r hr hr0 hrc
+    have hp : 0 < r + c := by linarith
+    have hden : ENNReal.ofReal (r + c) ^ n ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.mpr hp).ne'
+    calc
+      _ ≤ v (r + c) / ENNReal.ofReal r ^ n := by gcongr
+      _ = f (r + c) * w r := by
+        dsimp only [f, w]
+        rw [one_add_div hr0.ne', div_pow, ENNReal.ofReal_div_of_pos (pow_pos hr0 _),
+          ENNReal.ofReal_pow hp.le, ENNReal.ofReal_pow hr0.le,
+          ENNReal.div_mul_div_cancel hden (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)]
+  refine (limsup_le_limsup hle).trans ?_
+  have hb : limsup (fun r ↦ (f ∘ (· + c)) r * w r) atTop ≤ _ :=
+    ENNReal.limsup_mul_le' (u := f ∘ (· + c)) (v := w) (f := atTop)
+      (Or.inr (hw.limsup_eq.trans_ne ENNReal.one_ne_top))
+      (Or.inr (hw.limsup_eq.trans_ne one_ne_zero))
+  rw [hw.limsup_eq, mul_one, hs] at hb
+  simpa only [f, Function.comp_def] using hb
 
 variable {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
 

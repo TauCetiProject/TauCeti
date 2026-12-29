@@ -26,6 +26,10 @@ formalization, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`, as used in
 `TauCeti/Geometry/Manifold/Riemannian/EDistComparison.lean`.
 
 Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`).
+Two vectors on different rays are both nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay`).
+If a point `(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes, then
+`v` and `-w` lie on the same ray (`TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero`): this is
+how a zero of a straight-line homotopy is excluded.
 
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
@@ -68,6 +72,10 @@ variable {R M : Type*} [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R]
 theorem SameRay.trans_of_ne_zero (hxy : SameRay R x y) (hyz : SameRay R y z) (hy : y ≠ 0) :
     SameRay R x z :=
   hxy.trans hyz fun h ↦ absurd h hy
+
+/-- If `x` and `y` lie on different rays, then both `x` and `y` are nonzero. -/
+theorem TauCeti.ne_zero_and_ne_zero_of_not_sameRay (h : ¬ SameRay R x y) : x ≠ 0 ∧ y ≠ 0 :=
+  ⟨fun hx ↦ h (hx ▸ .zero_left _), fun hy ↦ h (hy ▸ .zero_right _)⟩
 
 /-- Transporting a ray along a linear equivalence commutes with scaling it by a unit. -/
 @[simp]
@@ -202,6 +210,20 @@ theorem Module.Ray.ite_neg_one_pow_smul_eq_self [IsDomain R] [IsTorsionFree R M]
     (x : Module.Ray R M) (n : ℕ) :
     (if (-1 : Rˣ) ^ n • x = x then (1 : ℤ) else -1) = (-1) ^ n := by
   simpa using ite_neg_one_pow_smul_eq x n 0
+
+/-- A vector `v` and the negative of a vector `w` lie on the same ray if the point
+`(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes. -/
+theorem TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero {v w : M} {t : R}
+    (ht : t ∈ Set.Icc 0 1) (h : (1 - t) • v + t • w = 0) : SameRay R v (-w) := by
+  -- Both `-v` and `w` are nonnegative multiples of `w - v`, as in Mathlib's
+  -- `sameRay_of_mem_segment`.
+  have hv : t • (w - v) = -v := by
+    rw [smul_sub, ← add_eq_zero_iff_eq_neg, ← h, sub_smul, one_smul]; abel
+  have hw : (1 - t) • (w - v) = w := by rw [sub_smul, one_smul, hv, sub_neg_eq_add, sub_add_cancel]
+  have := (SameRay.sameRay_nonneg_smul_left (R := R) (w - v) ht.1).nonneg_smul_right
+    (sub_nonneg.2 ht.2)
+  rw [hv, hw] at this
+  exact sameRay_neg_swap.1 this
 
 end Neg
 

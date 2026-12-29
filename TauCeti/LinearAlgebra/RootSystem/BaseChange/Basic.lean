@@ -63,6 +63,8 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
   the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
   `R`-algebra `S` and any coweight space.
+* `RootPairing.root'_baseChange_reflectionPerm_self`: reflecting a root in itself negates its root
+  functional on the extension.
 * `RootPairing.isValuedIn_baseChange` and `RootPairing.baseChange_pairingIn`: the extension of a
   pairing valued in `T` is valued in `T`, with the same values; in particular extension of scalars
   preserves being crystallographic.
@@ -188,6 +190,13 @@ theorem mem_closure_coroot_baseChange_iff {s : Set ι} {y : N} :
 @[simp]
 theorem baseChange_reflectionPerm : (P.baseChange S).reflectionPerm = P.reflectionPerm :=
   (rfl)
+
+/-- Reflecting a root of `P` in itself negates its root functional on the extended coweight
+space. -/
+@[simp]
+theorem root'_baseChange_reflectionPerm_self (i : ι) :
+    (P.baseChange S).root' (P.reflectionPerm i i) = -(P.baseChange S).root' i := by
+  rw [root', ← P.baseChange_reflectionPerm S, root_reflectionPerm, reflection_apply_self, map_neg]
 
 @[simp]
 theorem baseChange_pairing (i j : ι) :

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import TauCeti.Combinatorics.Tree.Plane.Address
-public import TauCeti.Data.List.AddressDist
+public import TauCeti.Combinatorics.Tree.Plane.Graph.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -37,6 +36,8 @@ quotient: for `a ≠ 0` it is the set of vertices, and for `a = 0` it is a point
   between them.
 * `TauCeti.ScaledTree.vertex_eq_vertex_iff`: two vertices give the same point exactly when they are
   equal or `a = 0`.
+* `TauCeti.ScaledTree.iSup_dist_root`, `TauCeti.ScaledTree.diam_univ`: the largest distance to the
+  root is `|a|` times the height of `t`, and the diameter is `|a|` times that of the graph of `t`.
 
 ## References
 
@@ -129,6 +130,18 @@ theorem dist_vertex_root (t : PlaneTree α) (a : ℝ) (u : TreeVertex t) :
     dist (vertex t a u) (root t a) = |a| * u.val.length := by
   rw [dist_comm, dist_root_vertex]
 
+/-- A vertex other than the root is at distance `|a|` from its parent. -/
+theorem dist_parent_vertex {t : PlaneTree α} (a : ℝ) {u : TreeVertex t} (hu : u ≠ default) :
+    dist (vertex t a (t.parent u)) (vertex t a u) = |a| := by
+  simp [hu]
+
+/-- A vertex is at distance at most `|a|` from its parent. The root is its own parent. -/
+theorem dist_parent_vertex_le {t : PlaneTree α} (a : ℝ) (u : TreeVertex t) :
+    dist (vertex t a (t.parent u)) (vertex t a u) ≤ |a| := by
+  rcases eq_or_ne u default with rfl | hu
+  · simp
+  · exact (dist_parent_vertex a hu).le
+
 /-- Two vertices give the same point exactly when the edges have length `0` or the vertices are
 equal. -/
 theorem vertex_eq_vertex_iff {t : PlaneTree α} {a : ℝ} {u v : TreeVertex t} :
@@ -173,6 +186,34 @@ theorem lift_unique (t : PlaneTree α) (a : ℝ) {β : Type*} (f : TreeVertex t 
 
 instance (t : PlaneTree α) (a : ℝ) : Finite (ScaledTree t a) :=
   Finite.of_surjective _ (surjective_vertex t a)
+
+/-- The largest distance of a vertex to the root is `|a|` times the height of the tree. -/
+@[simp]
+theorem iSup_dist_root (t : PlaneTree α) (a : ℝ) : ⨆ x, dist (root t a) x = |a| * t.height := by
+  obtain ⟨u, hu, h⟩ := t.exists_mem_vertices_length_eq_height
+  have hmax : IsGreatest (Set.range (dist (root t a))) (|a| * t.height) := by
+    refine ⟨⟨vertex t a ⟨u, hu⟩, by simp [h]⟩, Set.forall_mem_range.2 ?_⟩
+    refine (surjective_vertex t a).forall.2 fun v ↦ ?_
+    rw [dist_root_vertex]
+    gcongr
+    exact PlaneTree.length_le_height v.property
+  exact hmax.isLUB.iSup_eq
+
+/-- The diameter of the plane tree `t` with edges of length `|a|` is `|a|` times the diameter of its
+graph. -/
+@[simp]
+theorem diam_univ (t : PlaneTree α) (a : ℝ) :
+    Metric.diam (Set.univ : Set (ScaledTree t a)) = |a| * t.graph.diam := by
+  apply le_antisymm
+  · refine Metric.diam_le_of_forall_dist_le (by positivity) fun x _ y _ ↦ ?_
+    obtain ⟨u, rfl⟩ := surjective_vertex t a x
+    obtain ⟨v, rfl⟩ := surjective_vertex t a y
+    rw [dist_vertex, ← PlaneTree.dist_graph]
+    gcongr
+    exact SimpleGraph.dist_le_diam t.ediam_graph_ne_top
+  · obtain ⟨u, v, h⟩ := t.graph.exists_dist_eq_diam
+    rw [← h, PlaneTree.dist_graph, ← dist_vertex]
+    exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (Set.mem_univ _) (Set.mem_univ _)
 
 instance (t : PlaneTree α) (a : ℝ) : MeasurableSpace (ScaledTree t a) :=
   borel _

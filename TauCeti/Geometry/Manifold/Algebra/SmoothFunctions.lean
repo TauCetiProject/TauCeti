@@ -53,6 +53,8 @@ on a neighbourhood of a given set.
   positive integers inherit this property.
 * `Diffeomorph.compRightAlgEquiv`: precomposition with a diffeomorphism, as an algebra
   isomorphism.
+* `TauCeti.realNormedAlgebraContMDiffRing`: a normed field which is a normed algebra over `ℝ`,
+  such as `ℂ`, is a smooth ring over `ℝ`.
 * `TauCeti.sub_algebraMap_eq_sum_mul_sub_algebraMap`: the bundled form of a pointwise
   factorization of `g - g x` in the algebra of smooth functions.
 -/
@@ -397,6 +399,15 @@ theorem compRightAlgEquiv_symm_apply (φ : N ≃ₘ^n⟮J, I⟯ M) (f : C^n⟮J,
 end Diffeomorph
 
 namespace TauCeti
+
+/-- Multiplication and addition in a normed field which is a normed algebra over the real numbers,
+such as `ℂ`, are smooth over the real numbers. -/
+instance (priority := 100) realNormedAlgebraContMDiffRing {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] {n : ℕ∞ω} : ContMDiffRing 𝓘(ℝ, 𝕜) n 𝕜 where
+  toContMDiffAdd := instContMDiffAddSelf
+  contMDiff_mul := by
+    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
+    exact contDiff_mul.contMDiff
 
 /-- **Hadamard's identity in the algebra of smooth functions.** A pointwise factorization of
 `g - g x` through the functions `c i`, with coefficients `a i`, is an identity between the bundled

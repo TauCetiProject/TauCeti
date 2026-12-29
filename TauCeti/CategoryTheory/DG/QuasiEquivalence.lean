@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.CategoryTheory.DG.FullSubcategory
 public import TauCeti.CategoryTheory.DG.Opposite.Functor
 
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+
 /-!
 # Quasi-equivalences of differential graded categories
 
@@ -41,6 +43,8 @@ On homotopy categories, a quasi-fully faithful DG functor `F` induces a fully fa
 * `TauCeti.DGFullSubcategory.mapDGHomotopyCategory_inclusion_map_homOf`: on homotopy categories,
   the inclusion of a full DG subcategory sends the class of a closed morphism to its class in the
   ambient DG category.
+* `TauCeti.DGFullSubcategory.homotopyCategoryEquivalence`: taking a full DG subcategory commutes
+  with passing to its homotopy category, and the comparison is natural for restricted DG functors.
 
 ## References
 
@@ -288,6 +292,96 @@ theorem isQuasiEquivalence_inclusion_iff :
     intro Y
     obtain ⟨X, hX, e⟩ := h Y
     exact ⟨⟨X, hX⟩, by simpa only [inclusion_obj] using e⟩
+
+noncomputable section
+
+variable {Q : ObjectProperty (DGHomotopyCategory R C)}
+  (h : ∀ X, Q (DGHomotopyCategory.of R X) ↔ P X)
+
+/-- Passing to degree-zero cohomology commutes with taking a full DG subcategory. The
+resulting equivalence identifies its homotopy category with the ordinary full subcategory
+on the same objects. -/
+def homotopyCategoryEquivalence :
+    DGHomotopyCategory R (DGFullSubcategory P) ≌ Q.FullSubcategory := by
+  let I := (inclusion (R := R) (P := P)).mapDGHomotopyCategory
+  let F := Q.lift I fun X ↦ by
+    dsimp only [I, EnrichedFunctor.mapDGHomotopyCategory]
+    rw [inclusion_obj]
+    exact (h _).2 (DGHomotopyCategory.underlying R X).property
+  have : I.Full := isQuasiFullyFaithful_inclusion.full_mapDGHomotopyCategory
+  have : I.Faithful := isQuasiFullyFaithful_inclusion.faithful_mapDGHomotopyCategory
+  have : F.EssSurj := (Q.essSurj_lift_iff I _).mpr (by
+    intro X
+    obtain ⟨Y, rfl⟩ := DGHomotopyCategory.of_surjective R X
+    intro hY
+    refine ⟨DGHomotopyCategory.of R ⟨Y, (h Y).1 hY⟩, ⟨eqToIso ?_⟩⟩
+    simp only [I, EnrichedFunctor.mapDGHomotopyCategory_obj_of, inclusion_obj])
+  letI : F.IsEquivalence :=
+    { full := by dsimp only [F]; infer_instance
+      faithful := by dsimp only [F]; infer_instance }
+  exact F.asEquivalence
+
+/-- The comparison sends an object to the homotopy object on its ambient DG object. -/
+@[simp]
+theorem homotopyCategoryEquivalence_functor_obj_obj
+    (X : DGHomotopyCategory R (DGFullSubcategory P)) :
+    ((homotopyCategoryEquivalence h).functor.obj X).obj =
+      DGHomotopyCategory.of R (DGHomotopyCategory.underlying R X).obj := by
+  unfold homotopyCategoryEquivalence
+  rw [Functor.asEquivalence_functor]
+  exact congrArg (DGHomotopyCategory.of R)
+    (inclusion_obj R (DGHomotopyCategory.underlying R X))
+
+/-- The comparison sends the class of a closed degree-zero morphism to its ambient class. -/
+@[simp]
+theorem homotopyCategoryEquivalence_functor_map_homOf_hom {X Y : DGFullSubcategory P}
+    (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y) :
+    ((homotopyCategoryEquivalence h).functor.map (DGHomotopyCategory.homOf R f hf)).hom =
+      eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+        DGHomotopyCategory.underlying_of]) ≫
+        DGHomotopyCategory.homOf R (X := X.obj) (Y := Y.obj) f (mem_dgCycles_iff.1 hf) ≫
+          eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+            DGHomotopyCategory.underlying_of]) := by
+  exact mapDGHomotopyCategory_inclusion_map_homOf f hf
+
+/-- The homotopy-category comparison commutes with inclusion into the ambient homotopy
+category. -/
+def homotopyCategoryEquivalenceCompInclusionIso :
+    (homotopyCategoryEquivalence h).functor ⋙ Q.ι ≅
+      (inclusion (R := R) (P := P)).mapDGHomotopyCategory := by
+  unfold homotopyCategoryEquivalence
+  exact Q.liftCompιIso _ _
+
+/-- Passing to homotopy categories after DG restriction agrees with restricting the
+induced homotopy functor via the full-subcategory comparisons. -/
+def homotopyCategoryEquivalenceNaturalityIso
+    {P' : D → Prop} {Q' : ObjectProperty (DGHomotopyCategory R D)}
+    (h' : ∀ Y, Q' (DGHomotopyCategory.of R Y) ↔ P' Y)
+    (F : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D)
+    (hF : ∀ X, P X → P' (F.obj X)) :
+    (restrict R F hF).mapDGHomotopyCategory ⋙ (homotopyCategoryEquivalence h').functor ≅
+      (homotopyCategoryEquivalence h).functor ⋙
+        Q'.lift (Q.ι ⋙ F.mapDGHomotopyCategory) (fun X ↦
+          (h' _).2 (hF _ ((h _).1
+            ((DGHomotopyCategory.of_underlying R X.obj).symm ▸ X.property)))) := by
+  let G := restrict R F hF
+  let I := inclusion (R := R) (P := P)
+  let J := Q'.ι
+  let H := F.mapDGHomotopyCategory
+  -- Compare both composites in the ambient homotopy category, then lift the isomorphism.
+  apply Functor.fullyFaithfulCancelRight J
+  exact Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft G.mapDGHomotopyCategory
+      (homotopyCategoryEquivalenceCompInclusionIso h') ≪≫
+    (G.mapDGHomotopyCategoryCompIso _).symm ≪≫
+    eqToIso (congrArg (fun F ↦ F.mapDGHomotopyCategory) (restrict_comp_inclusion R F hF)) ≪≫
+    I.mapDGHomotopyCategoryCompIso F ≪≫
+    Functor.isoWhiskerRight (homotopyCategoryEquivalenceCompInclusionIso h).symm H ≪≫
+    Functor.associator _ Q.ι H ≪≫
+    Functor.isoWhiskerLeft _ (Q'.liftCompιIso _ _).symm ≪≫
+    (Functor.associator _ _ J).symm
+
+end
 
 end DGFullSubcategory
 

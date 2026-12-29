@@ -33,6 +33,9 @@ are monotone with respect to such a set.
   under all scalars has rank `0` if and only if it is contained in `{0}`.
 * `TauCeti.exists_finrank_eq_of_subspaceRank_eq`: a finite rank of a set containing `0` is
   attained by a submodule.
+* `TauCeti.subspaceRank_le_rank_quotient`, `TauCeti.subspaceRank_eq_rank_of_isCompl`: a set
+  that meets a submodule `H` only at `0` has rank at most the rank of the quotient by `H`, and a
+  set that also contains a complement `W` of `H` has the rank of `W`.
 * `TauCeti.subspaceRank_eq_finrank_iff`: over a division ring, in finite dimension, a set
   containing `0` has rank `finrank K M` if and only if it is the whole space.
 * `TauCeti.lift_subspaceRank_image_of_injective`: the rank is invariant under injective linear
@@ -175,6 +178,30 @@ theorem _root_.LinearEquiv.subspaceRank_image {R : Type u} {M M₁ : Type v} [Se
     [AddCommMonoid M] [Module R M] [AddCommMonoid M₁] [Module R M₁] (e : M ≃ₗ[R] M₁)
     (s : Set M) : subspaceRank R (e '' s) = subspaceRank R s :=
   subspaceRank_image_of_injective (f := (e : M →ₗ[R] M₁)) e.injective s
+
+section IsCompl
+
+variable {R : Type u} {M : Type v} [Ring R] [AddCommGroup M] [Module R M] {s : Set M}
+
+/-- If a set meets a submodule `H` only at `0`, its rank is at most the rank of `M ⧸ H`: every
+submodule inside the set embeds in `M ⧸ H`. -/
+theorem subspaceRank_le_rank_quotient {H : Submodule R M} (hH : (H : Set M) ∩ s ⊆ {0}) :
+    subspaceRank R s ≤ Module.rank R (M ⧸ H) := by
+  refine subspaceRank_le_iff.2 fun V hV ↦ ?_
+  refine LinearMap.rank_le_of_injective (H.mkQ.domRestrict V) <|
+    LinearMap.injective_domRestrict_iff.2 ?_
+  rw [ker_mkQ]
+  exact disjoint_def.2 fun _ hvV hvH ↦ hH ⟨hvH, hV hvV⟩
+
+/-- A set that contains a submodule `W` and meets a complement of `W` only at `0` has the rank of
+`W`. -/
+theorem subspaceRank_eq_rank_of_isCompl {W H : Submodule R M} (hWH : IsCompl W H)
+    (hW : (W : Set M) ⊆ s) (hH : (H : Set M) ∩ s ⊆ {0}) :
+    subspaceRank R s = Module.rank R W :=
+  ((subspaceRank_le_rank_quotient hH).trans_eq
+    (quotientEquivOfIsCompl H W hWH.symm).rank_eq).antisymm (rank_le_subspaceRank hW)
+
+end IsCompl
 
 section Ring
 

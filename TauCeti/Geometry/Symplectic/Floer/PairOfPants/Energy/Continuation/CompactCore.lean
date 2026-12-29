@@ -77,9 +77,9 @@ variable {E F V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {I : ModelWithCorners ℝ E F} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {ω : SmoothTwoForm I M} {G H : Puncture → ℝ → M → ℝ} {B D L : Puncture → ℝ}
   {δs δt : ℝ × ℝ → M → ℝ} {Y U : Set (ℝ × ℝ)} {C : ℝ}
   {u : ℝ × ℝ → M} {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
@@ -182,8 +182,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_l
           -ᵥ κ) + (∑ q, (B q + D q) + C) := by
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsContinuationPerturbation G H L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w x with hKdef
   have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) = fun z x ↦
       pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
     funext z x

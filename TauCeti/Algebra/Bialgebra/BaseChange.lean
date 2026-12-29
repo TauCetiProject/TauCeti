@@ -215,6 +215,12 @@ noncomputable def baseChange (e : H ≃ₐc[R] G) : A ⊗[R] H ≃ₐc[A] A ⊗[
     rw [coe_tensorProduct_map]
     exact (e.toLinearEquiv.baseChange R A H G).bijective
 
+/-- On bialgebra morphisms, scalar extension tensors the given map with the identity. -/
+@[simp]
+theorem toBialgHom_baseChange (e : H ≃ₐc[R] G) :
+    (e.baseChange A).toBialgHom = Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom :=
+  (rfl)
+
 /-- The base change of a bialgebra equivalence on pure tensors. -/
 @[simp]
 theorem baseChange_tmul (e : H ≃ₐc[R] G) (a : A) (h : H) :

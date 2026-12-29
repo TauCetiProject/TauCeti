@@ -44,6 +44,9 @@ at `f x`.
 
 * `IsLocalDiffeomorphAt.finrank_eq`: a local diffeomorphism of nonzero regularity has source
   and target model spaces of equal dimension.
+* `IsLocalDiffeomorphAt.finiteDimensional_iff`, `IsLocalDiffeomorphAt.completeSpace_iff`: the
+  source and target model spaces of a local diffeomorphism of nonzero regularity are
+  finite-dimensional at the same time, and complete at the same time.
 * `IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_symm_mfderiv_apply`,
   `IsLocalDiffeomorphAt.mfderiv_mfderivToContinuousLinearEquiv_symm_apply`: the inverse of the
   differential of a local diffeomorphism, `(df_x)⁻¹`, undoes `df_x` on either side.
@@ -66,6 +69,8 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
+  diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 * `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
   of positive order into a boundaryless manifold consists of interior points.
 * `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
@@ -136,6 +141,23 @@ theorem IsLocalDiffeomorphAt.finrank_eq {f : M → N} {x : M}
     Module.finrank 𝕜 E = Module.finrank 𝕜 F := by
   simpa only [TauCeti.finrank_tangentSpace] using
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are finite-dimensional at the same time. -/
+theorem IsLocalDiffeomorphAt.finiteDimensional_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) :
+    FiniteDimensional 𝕜 E ↔ FiniteDimensional 𝕜 F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  Module.Finite.equiv_iff A.toLinearEquiv
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are complete at the same time. -/
+theorem IsLocalDiffeomorphAt.completeSpace_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) : CompleteSpace E ↔ CompleteSpace F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  completeSpace_congr (e := A.toEquiv) A.isUniformEmbedding
 
 /-- A local diffeomorphism of nonzero regularity forces linear coordinates on the two
 model spaces to have the same number of components. -/
@@ -349,6 +371,18 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
     mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x v) = v :=
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
+
+/-- If a partial diffeomorphism of positive order carries `X` to `Y` on its source, its inverse
+carries `Y` to `X` on its target. -/
+theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq (Φ : PartialDiffeomorph I J M N n)
+    (hn : n ≠ 0) {X : (x : M) → TangentSpace I x} {Y : (y : N) → TangentSpace J y}
+    (hXY : ∀ x ∈ Φ.source, mfderiv I J Φ x (X x) = Y (Φ x))
+    {y : N} (hy : y ∈ Φ.target) :
+    mfderiv J I Φ.symm y (Y y) = X (Φ.symm y) := by
+  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Φ.source, Φ x = y := ⟨_, Φ.map_target hy, Φ.right_inv hy⟩
+  rw [← hXY x hx, Φ.mfderiv_symm_apply_mfderiv_apply hn hx]
+  -- The tangent spaces at `x` and at `Φ⁻¹ (Φ x) = x` are both the model space `E`.
+  exact congrArg (fun z ↦ (X z : E)) (Φ.left_inv hx).symm
 
 /-- A partial diffeomorphism of positive order into a boundaryless manifold has only
 interior points in its source. -/

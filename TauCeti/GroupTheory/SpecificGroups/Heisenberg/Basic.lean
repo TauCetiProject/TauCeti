@@ -296,6 +296,13 @@ theorem ker_projXY : (projXY : HeisenbergGroup R →* _).ker = zAxis := by
   ext a
   simp [MonoidHom.mem_ker, Prod.ext_iff]
 
+/-- The projection of the Heisenberg group to its first two coordinates is not injective, unless the
+ring is trivial. -/
+theorem not_injective_projXY [Nontrivial R] :
+    ¬ Function.Injective (projXY : HeisenbergGroup R →* Multiplicative (R × R)) := fun h ↦ by
+  have h1 : (⟨0, 0, 1⟩ : HeisenbergGroup R) = 1 := h (by simp)
+  exact one_ne_zero (congrArg z h1)
+
 /-- **The Heisenberg group is nilpotent**: the kernel of the projection onto the abelian group
 `R × R` is the central `z`-axis. -/
 instance : Group.IsNilpotent (HeisenbergGroup R) :=

@@ -30,9 +30,9 @@ for `γ < 2` when `d ≥ 2`. Its gradient `∇w(x) = -‖x‖ ^ (-γ) x / (d - �
 `‖x‖ ^ (1 - γ) / (d - γ)`. These solutions show that the interior Schauder estimate for
 divergence-form equations with a scalar datum,
 `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp`,
-is sharp in its datum: for `f ∈ Lᵠ` with `q > d` and `q ≥ 2` (automatic from `q > d` when `d ≥ 2`),
-it makes `∇u` Hölder continuous with every exponent `β < 1` with `β ≤ 1 - d / q` (and `β ≤ α`, the
-coefficient exponent, which for the Laplacian is arbitrary).
+is sharp in its datum: for `f ∈ Lᵠ` with `q > d`, it makes `∇u` Hölder continuous with every
+exponent `β < 1` with `β ≤ 1 - d / q` (and `β ≤ α`, the coefficient exponent, which for the
+Laplacian is arbitrary).
 
 * **The exponent `1 - d / q` cannot be raised.** The datum `‖x‖ ^ (-γ)` lies in `Lᵠ(Ω)` when
   `γ q < d`, while `∇w` vanishes at the origin and has length `t ^ (1 - γ) / (d - γ)` at distance
@@ -264,7 +264,7 @@ Then there are a datum `f ∈ Lᵠ(Ω)` and a weak solution `u ∈ H¹(Ω)` of P
 `-Δu = f`, that is `∫_Ω ∇φ · ∇u = ∫_Ω f φ` for every test function `φ`, such that no
 representative of `∇u` is `β`-Hölder on any ball about the origin contained in `Ω`.
 
-For `q > d` with `q ≥ 2`, the Schauder estimate
+For `q > d`, the Schauder estimate
 `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp`
 gives a `β`-Hölder representative of `∇u` for every `β < 1` with `β ≤ 1 - d / q` (the coefficient
 `a = 1` being `α`-Hölder for every `α`); this theorem shows that `1 - d / q` cannot be replaced by

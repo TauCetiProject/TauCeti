@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.IntegralDegree
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.RepresentationTheory.SU11.MatrixElement
+import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 
 /-!
 # The finite-dimensional subrepresentation of the principal series at degree `N/2`

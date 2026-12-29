@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.RingTheory.Nakayama
 
 /-!
 # Reductions of ideals
@@ -57,6 +59,11 @@ of a Noetherian local ring.
 * `Ideal.IsReductionOf.exists_pow_add_eq`: if `J` is a reduction of `I`, then
   `I ^ (n + k) = J ^ k * I ^ n` for some `n` and all `k`.
 * `Ideal.IsReductionOf.trans`: reductions compose.
+* `Ideal.IsReductionOf.exists_fg_le`: every reduction of a finitely generated ideal contains a
+  finitely generated one.
+* `Ideal.IsReductionOf.of_le_sup_mul`: for finitely generated `I` and an ideal `𝔞` in the Jacobson
+  radical (such as the maximal ideal of a local ring), whether an ideal contained in `I` is a
+  reduction of `I` only depends on it modulo `𝔞 * I`.
 * `Ideal.isReductionOf_sup_span_singleton_iff`: `J` is a reduction of `J ⊔ span {r}` if and only
   if `r` is integral over `J`.
 * `Ideal.isReductionOf_sup_span`: if `s` is a finite set contained in `J‾`, then `J` is a
@@ -66,17 +73,20 @@ of a Noetherian local ring.
 * `Ideal.IsReductionOf.integralClosure_eq`: a reduction of a finitely generated ideal has the
   same integral closure.
 * `Ideal.IsReductionOf.map`, `Ideal.isReductionOf_map_iff_of_comap_map_eq`: reductions are
-  preserved by ring homomorphisms and descend along maps along which every ideal is contracted
-  from its extension; `Ideal.isReductionOf_map_iff_of_faithfullyFlat` is the faithfully flat case.
+  preserved by ring homomorphisms and descend along maps along which enough ideals are contracted
+  from their extensions; `Ideal.isReductionOf_map_iff_of_faithfullyFlat` is the faithfully flat
+  case.
 * `Ideal.comap_integralClosure_map_of_comap_map_eq`,
   `Ideal.comap_integralClosure_map_of_faithfullyFlat`: integral closure contracts along such maps,
   in particular from a faithfully flat algebra.
+* `Ideal.integralClosure_map_of_comap_map_eq`: if moreover `R` maps onto `S ⧸ I S`, then
+  `(I S)‾ = I‾ S`.
 
 ## References
 
 * I. Swanson and C. Huneke, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge Univ. Press, 2006: Definition 1.2.1, Proposition 1.1.7,
-  Proposition 1.2.4, Corollary 1.2.5 and Proposition 1.6.2.
+  Proposition 1.2.4, Corollary 1.2.5, Proposition 1.6.2 and Lemma 8.1.8.
 
 ## Related formalizations
 
@@ -156,23 +166,29 @@ theorem IsReductionOf.of_le (h : J.IsReductionOf I) (hJK : J ≤ K) (hKI : K ≤
     K.IsReductionOf I :=
   ⟨hKI, h.2.imp fun _ hn ↦ hn.trans (mul_mono_left hJK)⟩
 
+/-- Every reduction of a finitely generated ideal contains a finitely generated one. -/
+theorem IsReductionOf.exists_fg_le (h : J.IsReductionOf I) (hI : I.FG) :
+    ∃ K ≤ J, K.FG ∧ K.IsReductionOf I := by
+  obtain ⟨n, hn⟩ := h.2
+  rw [mul_comm] at hn
+  obtain ⟨K, hK, hKJ, hle⟩ := Submodule.FG.exists_fg_le_smul (Ideal.FG.pow hI) hn
+  exact ⟨K, hKJ, hK, hKJ.trans h.le, n, by rwa [mul_comm]⟩
+
 /-- Reductions are preserved by ring homomorphisms. -/
 theorem IsReductionOf.map {S : Type*} [CommSemiring S] (f : R →+* S) (h : J.IsReductionOf I) :
     (J.map f).IsReductionOf (I.map f) :=
   ⟨map_mono h.le, h.2.imp fun _ hn ↦ by
     simpa only [← Ideal.map_pow, ← Ideal.map_mul] using map_mono hn⟩
 
-/-- Reductions descend along any ring homomorphism `f` along which every ideal is contracted from
-its extension, e.g. a faithfully flat (or, more generally, cyclically pure) map: `J.map f` is a
-reduction of `I.map f` exactly when `J` is a reduction of `I`. -/
+/-- Reductions descend along any ring homomorphism `f` along which `I` and the ideals `J * I ^ n`
+are contracted from their extensions, e.g. a faithfully flat (or, more generally, cyclically pure)
+map: `J.map f` is a reduction of `I.map f` exactly when `J` is a reduction of `I`. -/
 theorem isReductionOf_map_iff_of_comap_map_eq {S : Type*} [CommSemiring S] (f : R →+* S)
-    (hf : ∀ K : Ideal R, (K.map f).comap f = K) :
+    (hI : (I.map f).comap f = I) (hJ : ∀ n, ((J * I ^ n).map f).comap f = J * I ^ n) :
     (J.map f).IsReductionOf (I.map f) ↔ J.IsReductionOf I := by
   refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
-  -- Extension of ideals along `f` reflects inclusions.
-  have hle {K L : Ideal R} (hKL : K.map f ≤ L.map f) : K ≤ L :=
-    (le_comap_of_map_le hKL).trans (hf L).le
-  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
+  exact ⟨(le_comap_of_map_le h.le).trans hI.le, h.2.imp fun n hn ↦
+    (le_comap_of_map_le (by simpa only [Ideal.map_pow, Ideal.map_mul])).trans (hJ n).le⟩
 
 end CommSemiring
 
@@ -322,16 +338,44 @@ theorem isReductionOf_integralClosure (hI : I.integralClosure.FG) :
     I.IsReductionOf I.integralClosure :=
   isReductionOf_of_le_integralClosure hI (le_integralClosure I) le_rfl
 
-/-- Integral closure contracts along any ring homomorphism `f` along which every ideal is
-contracted from its extension: `(I.map f)‾ ∩ R = I‾` (Huneke–Swanson, Proposition 1.6.2). -/
+/-- Integral closure contracts along any ring homomorphism `f` along which every ideal containing a
+power of `I` is contracted from its extension: `(I.map f)‾ ∩ R = I‾` (Huneke–Swanson,
+Proposition 1.6.2). -/
 theorem comap_integralClosure_map_of_comap_map_eq {S : Type*} [CommRing S] (f : R →+* S)
-    (hf : ∀ K : Ideal R, (K.map f).comap f = K) (I : Ideal R) :
+    (hf : ∀ (K : Ideal R) (n : ℕ), I ^ n ≤ K → (K.map f).comap f = K) :
     (I.map f).integralClosure.comap f = I.integralClosure := by
   refine le_antisymm (fun r hr ↦ ?_) (map_le_iff_le_comap.mp (map_integralClosure_le _ I))
   rw [mem_comap, mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff] at hr
   rw [mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff,
-    ← isReductionOf_map_iff_of_comap_map_eq f hf]
-  simpa [Ideal.map_sup, Ideal.map_span] using hr
+    ← isReductionOf_map_iff_of_comap_map_eq f (hf _ 1 (by simp)) fun n ↦ hf _ (n + 1) ?_]
+  · simpa [Ideal.map_sup, Ideal.map_span] using hr
+  · exact pow_succ' I n ▸ mul_mono_right (pow_right_mono le_sup_left n)
+
+/-- Let `f : R →+* S` be a ring homomorphism along which every ideal containing a power of `I` is
+contracted from its extension, and suppose that `R` maps onto `S ⧸ I S`. For instance, `S` is an
+adic completion of `R` along a finitely generated ideal some power of which lies in `I`. Then
+integral closure commutes with extension: `(I S)‾ = I‾ S`. -/
+theorem integralClosure_map_of_comap_map_eq {S : Type*} [CommRing S] (f : R →+* S)
+    (hf : ∀ (K : Ideal R) (n : ℕ), I ^ n ≤ K → (K.map f).comap f = K)
+    (hS : ∀ s, ∃ r, s - f r ∈ I.map f) :
+    (I.map f).integralClosure = I.integralClosure.map f := by
+  refine le_antisymm (fun s hs ↦ ?_) (map_integralClosure_le f I)
+  obtain ⟨r, hr⟩ := hS s
+  -- `f r` is congruent to `s` modulo `I S`, so it is integral over `I S` too
+  have hfr : f r ∈ (I.map f).integralClosure := by
+    simpa using sub_mem hs (le_integralClosure _ hr)
+  rw [← mem_comap, comap_integralClosure_map_of_comap_map_eq f hf] at hfr
+  simpa using add_mem (map_mono (le_integralClosure I) hr) (mem_map_of_mem f hfr)
+
+/-- Whether an ideal reduces a finitely generated ideal `I` only depends on it modulo `𝔞 * I`, for
+an ideal `𝔞` contained in the Jacobson radical: if `J` is a reduction of `I`, then so is every
+`K ≤ I` with `J ≤ K ⊔ 𝔞 * I` (Huneke–Swanson, Lemma 8.1.8). -/
+theorem IsReductionOf.of_le_sup_mul {K 𝔞 : Ideal R} (h : J.IsReductionOf I) (hI : I.FG)
+    (h𝔞 : 𝔞 ≤ Ring.jacobson R) (hKI : K ≤ I) (hJK : J ≤ K ⊔ 𝔞 * I) : K.IsReductionOf I := by
+  obtain ⟨n, hn⟩ := h.2
+  refine ⟨hKI, n, Submodule.le_of_le_smul_of_le_jacobson (Ideal.FG.pow hI) h𝔞 ?_⟩
+  calc I ^ (n + 1) ≤ (K ⊔ 𝔞 * I) * I ^ n := hn.trans (mul_mono_left hJK)
+    _ = K * I ^ n ⊔ 𝔞 • I ^ (n + 1) := by rw [sup_mul, mul_assoc, ← pow_succ', smul_eq_mul]
 
 section FaithfullyFlat
 
@@ -342,7 +386,8 @@ exactly when `J` is a reduction of `I`, where `f = algebraMap R S`. -/
 @[simp]
 theorem isReductionOf_map_iff_of_faithfullyFlat :
     (J.map (algebraMap R S)).IsReductionOf (I.map (algebraMap R S)) ↔ J.IsReductionOf I :=
-  isReductionOf_map_iff_of_comap_map_eq _ fun K ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)
+  isReductionOf_map_iff_of_comap_map_eq _ (I.comap_map_eq_self_of_faithfullyFlat (B := S))
+    fun n ↦ (J * I ^ n).comap_map_eq_self_of_faithfullyFlat (B := S)
 
 /-- Integral closure contracts from a faithfully flat algebra: `(I S)‾ ∩ R = I‾`
 (Huneke–Swanson, Proposition 1.6.2). -/
@@ -350,7 +395,16 @@ theorem isReductionOf_map_iff_of_faithfullyFlat :
 theorem comap_integralClosure_map_of_faithfullyFlat (I : Ideal R) :
     (I.map (algebraMap R S)).integralClosure.comap (algebraMap R S) = I.integralClosure :=
   comap_integralClosure_map_of_comap_map_eq _
-    (fun K ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)) I
+    fun K _ _ ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)
+
+/-- An inclusion of an integral closure in an ideal descends along a faithfully flat algebra: if
+`(I S)‾ ≤ K S`, then `I‾ ≤ K`. -/
+theorem integralClosure_le_of_faithfullyFlat {K : Ideal R}
+    (h : (I.map (algebraMap R S)).integralClosure ≤ K.map (algebraMap R S)) :
+    I.integralClosure ≤ K := by
+  rw [← comap_integralClosure_map_of_faithfullyFlat S I,
+    ← K.comap_map_eq_self_of_faithfullyFlat (B := S)]
+  exact comap_mono h
 
 end FaithfullyFlat
 

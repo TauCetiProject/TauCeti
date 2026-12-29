@@ -30,6 +30,8 @@ construction of the twisted groups of Lie type, where `e` is a symmetry of a Dyn
   the standard parabolic subgroup of `e '' J`.
 * `CoxeterSystem.isMinimalCosetRep_diagramAut_iff`, `CoxeterSystem.minimalCosetRep_diagramAut`:
   the automorphism carries the minimal coset representatives for `J` to those for `e '' J`.
+* `CoxeterSystem.exists_eq_diagramAut_of_forall_length_eq`: conversely, every automorphism of `W`
+  that preserves lengths is induced by a diagram automorphism.
 -/
 
 public section
@@ -45,6 +47,23 @@ local prefix:100 "ℓ " => cs.length
 @[simp]
 theorem length_diagramAut (w : W) : ℓ (cs.diagramAut e he w) = ℓ w := by
   rw [diagramAut_apply, length_parabolicHom]
+
+omit e he in
+/-- **An automorphism of a Coxeter group that preserves lengths is induced by a diagram
+automorphism.** -/
+theorem exists_eq_diagramAut_of_forall_length_eq (ψ : W ≃* W) (hψ : ∀ w, ℓ (ψ w) = ℓ w) :
+    ∃ (e : B ≃ B) (he : ∀ i i', M (e i) (e i') = M i i'), ψ = cs.diagramAut e he := by
+  have hψ' (w : W) : ℓ (ψ.symm w) = ℓ w := by rw [← hψ, ψ.apply_symm_apply]
+  -- The simple reflections are the elements of length one, so `ψ` and its inverse permute them.
+  choose e he using fun i ↦ cs.length_eq_one_iff.mp ((hψ (cs.simple i)).trans (cs.length_simple i))
+  choose e' he' using fun i ↦
+    cs.length_eq_one_iff.mp ((hψ' (cs.simple i)).trans (cs.length_simple i))
+  have heM (i i') : M (e i) (e i') = M i i' := by
+    simpa only [map_mul, he, cs.orderOf_simple_mul_simple] using
+      MulEquiv.orderOf_eq ψ (cs.simple i * cs.simple i')
+  exact ⟨⟨e, e', fun i ↦ cs.simple_injective (by rw [← he', ← he, ψ.symm_apply_apply]),
+    fun i ↦ cs.simple_injective (by rw [← he, ← he', ψ.apply_symm_apply])⟩, heM,
+    MulEquiv.toMonoidHom_injective (cs.eq_diagramAut_of_forall_apply_simple_eq _ heM ψ he)⟩
 
 /-- The index `e i` is a right descent of the image of `w` under the automorphism induced by a
 diagram automorphism `e` exactly when `i` is a right descent of `w`. -/
@@ -64,20 +83,17 @@ theorem isLeftDescent_diagramAut_iff :
 subgroup of `J` onto the standard parabolic subgroup of `e '' J`.** -/
 theorem map_parabolic_diagramAut (J : Set B) :
     (cs.parabolic J).map (cs.diagramAut e he : W →* W) = cs.parabolic (e '' J) := by
-  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr (cs.parabolic_le_iff.mpr fun i hi ↦ ?_))
-    (cs.parabolic_le_iff.mpr ?_)
-  · rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, diagramAut_simple]
-    exact cs.simple_mem_parabolic (Set.mem_image_of_mem e hi)
-  · rintro _ ⟨i, hi, rfl⟩
-    exact ⟨cs.simple i, cs.simple_mem_parabolic hi, cs.diagramAut_simple e he i⟩
+  rw [← cs.map_parabolic_parabolicHom fun i i' ↦ (he i i').symm]
+  congr 1
+  ext w
+  rw [MonoidHom.coe_ofClass, diagramAut_apply]
 
 /-- The image of `w` under the automorphism induced by a diagram automorphism `e` lies in the
 standard parabolic subgroup of `e '' J` exactly when `w` lies in that of `J`. -/
 @[simp]
 theorem diagramAut_mem_parabolic_image_iff :
     cs.diagramAut e he w ∈ cs.parabolic (e '' J) ↔ w ∈ cs.parabolic J := by
-  rw [← cs.map_parabolic_diagramAut e he]
-  exact Subgroup.mem_map_iff_mem (cs.diagramAut e he).injective
+  rw [diagramAut_apply, parabolicHom_mem_parabolic_image_iff]
 
 /-- The image of `w` under the automorphism induced by a diagram automorphism `e` is a minimal
 coset representative for `e '' J` exactly when `w` is one for `J`. -/

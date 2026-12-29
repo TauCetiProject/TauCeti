@@ -93,6 +93,8 @@ two shorter closed walks, one of them of odd length.
   all its cycles have even length.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
+* `SimpleGraph.isBipartite_of_forall_adj_pos_iff_neg`: a graph carrying a nowhere-zero function
+  with opposite signs at the two ends of every edge is bipartite.
 * `SimpleGraph.Reachable.eq_zero_of_forall_adj_add_eq_zero`,
   `SimpleGraph.ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero` and
   `SimpleGraph.exists_ne_zero_forall_adj_add_eq_zero_iff`: over a nontrivial linearly ordered
@@ -103,6 +105,11 @@ two shorter closed walks, one of them of odd length.
   different distances from every vertex of their component, and
   `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
   exactly `1`.
+* `SimpleGraph.Coloring.eq_not_of_adj`: in a graph coloured by `Bool`, adjacent vertices have
+  opposite colours. Hence `SimpleGraph.Coloring.natCard_adj_eq_degree` and
+  `SimpleGraph.Coloring.natCard_adj_adj_eq_ncard_commonNeighbors`: counting the neighbours of a
+  vertex, or its common neighbours with another vertex, within the opposite colour class counts
+  all of them.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.agreementEquiv`: the `Bool`-colourings of a graph with a `Bool`-colouring
@@ -113,6 +120,7 @@ two shorter closed walks, one of them of odd length.
 * `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
   graph on `2k` vertices is isomorphic to the complete bipartite graph `K_{k,k}`, which is
   `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
+* `SimpleGraph.connected_completeBipartiteGraph`: `K_{a,b}` is connected for `a, b ≥ 1`.
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
 * `SimpleGraph.colorable_induce_compl_singleton_cycleGraph`: deleting a vertex from a cycle graph
@@ -439,6 +447,15 @@ theorem Reachable.eq_zero_of_forall_adj_add_eq_zero {R : Type*} [AddZeroClass R]
   | nil => exact hx
   | cons hadj _ ih => exact ih (by simpa [hx] using hu hadj)
 
+/-- If a nowhere-zero function with values in a linear order takes opposite signs at the two ends of
+every edge, then the graph is bipartite: the sign of the function is a proper `2`-colouring. -/
+theorem isBipartite_of_forall_adj_pos_iff_neg {R : Type*} [Zero R] [LinearOrder R]
+    {G : SimpleGraph V} {u : V → R} (hne : ∀ v, u v ≠ 0)
+    (hu : ∀ ⦃v w⦄, G.Adj v w → (0 < u v ↔ u w < 0)) : G.IsBipartite :=
+  IsBipartiteWith.isBipartite (s := {v | 0 < u v}) (t := {v | u v < 0})
+    ⟨Set.disjoint_left.2 fun _ h h' ↦ lt_asymm h h', fun v _ h ↦ (hne v).lt_or_gt.elim
+      (fun hv ↦ .inr ⟨hv, (hu h.symm).2 hv⟩) fun hv ↦ .inl ⟨hv, (hu h).1 hv⟩⟩
+
 /-- If a function with values in a linearly ordered additive monoid adds to zero
 along every edge and does not vanish at some vertex of a connected component, then that
 component is bipartite: the sign of the function is a proper `2`-colouring of it. -/
@@ -448,16 +465,13 @@ theorem ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero {R 
     (hx : x ∈ c.supp) (hux : u x ≠ 0) : (G.induce c.supp).IsBipartite := by
   have hne (y : c.supp) : u y ≠ 0 := fun hy ↦ hux <|
     (ConnectedComponent.eq.mp (y.property.trans hx.symm)).eq_zero_of_forall_adj_add_eq_zero hu hy
-  refine ⟨Coloring.mk (fun y ↦ if 0 < u y then 0 else 1) fun {a b} hab ↦ ?_⟩
+  refine isBipartite_of_forall_adj_pos_iff_neg hne fun a b hab ↦ ?_
   have hab' : u a + u b = 0 := hu (induce_adj.mp hab)
   -- Two values of the same strict sign cannot add to zero.
-  rcases (hne a).lt_or_gt with ha | ha
-  · have hb : 0 < u (b : V) := (hne b).lt_or_gt.resolve_left fun hb ↦
-      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'
-    simp [ha.not_gt, hb]
-  · have hb : ¬0 < u (b : V) := fun hb ↦
-      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab'
-    simp [ha, hb]
+  exact ⟨fun ha ↦ (hne b).lt_or_gt.resolve_right fun hb ↦
+      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab',
+    fun hb ↦ (hne a).lt_or_gt.resolve_left fun ha ↦
+      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'⟩
 
 /-- **Bipartite components and sign-alternating functions.** Over a nontrivial linearly ordered
 additive group, a graph carries a nonzero function whose values add to zero along every edge
@@ -550,6 +564,18 @@ theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.
   rintro (a | b) <;> simp [h]
 
 end CompleteBipartite
+
+/-- A complete bipartite graph with both sides nonempty is connected. -/
+theorem connected_completeBipartiteGraph (α β : Type*) [Nonempty α] [Nonempty β] :
+    (completeBipartiteGraph α β).Connected := by
+  obtain ⟨a₀⟩ := ‹Nonempty α›
+  obtain ⟨b₀⟩ := ‹Nonempty β›
+  have hr (b : β) : (completeBipartiteGraph α β).Reachable (.inl a₀) (.inr b) :=
+    Adj.reachable (by simp)
+  refine (connected_iff_exists_forall_reachable _).2 ⟨.inl a₀, ?_⟩
+  rintro (a | b)
+  · exact (hr b₀).trans (Adj.reachable (by simp))
+  · exact hr b
 
 /-- **A `k`-regular bipartite graph on `2k` vertices is `K_{k,k}`**: each colour class has `k`
 vertices, and each vertex is adjacent to all `k` vertices of the other class. -/
@@ -657,6 +683,29 @@ end SimpleGraph
 namespace SimpleGraph.Coloring
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- In a graph coloured by `Bool`, adjacent vertices have opposite colours. -/
+theorem eq_not_of_adj (c : G.Coloring Bool) {x y : V} (h : G.Adj x y) : c y = !c x :=
+  Bool.eq_not.2 (c.valid h).symm
+
+/-- In a graph coloured by `Bool`, the number of neighbours of `x` in the colour class not
+containing `x` is the degree of `x`. -/
+theorem natCard_adj_eq_degree (c : G.Coloring Bool) {b : Bool} {x : V} [Fintype (G.neighborSet x)]
+    (hx : c x ≠ b) : Nat.card {y : {y // c y = b} // G.Adj x y} = G.degree x := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype fun h ↦
+      (c.eq_not_of_adj h).trans (Bool.eq_not.2 hx.symm).symm),
+    ← G.ncard_neighborSet x, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ (G.mem_neighborSet x y).symm)
+
+/-- In a graph coloured by `Bool`, the number of common neighbours of `x` and `y` in the colour
+class not containing `x` is the number of all common neighbours of `x` and `y`. -/
+theorem natCard_adj_adj_eq_ncard_commonNeighbors (c : G.Coloring Bool) {b : Bool} {x : V}
+    (hx : c x ≠ b) (y : V) :
+    Nat.card {z : {z // c z = b} // G.Adj x z ∧ G.Adj y z} = (G.commonNeighbors x y).ncard := by
+  have hb {z : V} (h : G.Adj x z ∧ G.Adj y z) : c z = b :=
+    (c.eq_not_of_adj h.1).trans (Bool.eq_not.2 hx.symm).symm
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ G.mem_commonNeighbors.symm)
 
 /-- **A preconnected graph has at most two colourings by `Bool`**: any two of them agree, or are
 exchanged by `not`. -/

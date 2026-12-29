@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
 # Multiplication by a global section of a twisting sheaf
@@ -17,6 +17,8 @@ a section over an open `U` by the restriction of `s` to `U`
 (`AlgebraicGeometry.Proj.twistingSheaf.mulSection`). It is additive in `s`, and multiplying `s` by
 a global function `a` composes it with multiplication by `a`. Taking `s = r / 1` for a homogeneous
 element `r` of degree `j` gives multiplication maps on the cohomology of the twisting sheaves.
+When the standard opens of degree-one elements cover `Proj A`, multiplication by `s` is tensoring
+with `s` followed by the isomorphism `𝒪(m) ⊗ 𝒪(j) ≅ 𝒪(m + j)`.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ element `r` of degree `j` gives multiplication maps on the cohomology of the twi
 * `AlgebraicGeometry.Proj.twistingSheaf.mulSection_add`: `mulSection` is additive in the section.
 * `AlgebraicGeometry.Proj.twistingSheaf.mulSection_smul`: multiplication by `a • s` is
   multiplication by `s` followed by multiplication by the global function `a`.
+* `AlgebraicGeometry.Proj.twistingSheaf.tensorWithSection_comp_tensorObjIso_hom`: `mulSection` in
+  terms of the tensor product.
 -/
 
 public section
@@ -61,6 +65,17 @@ theorem mulSection_app (m : ℤ) {j : ℤ} (s : Γ(twistingSheaf 𝒜 j, ⊤)) (
     (mulSection m s).app U t =
       mul 𝒜 U m j t ((twistingSheaf 𝒜 j).presheaf.map U.leTop.op s) :=
   (rfl)
+
+/-- Tensoring with a global section `s` of `𝒪(j)`, followed by the multiplication isomorphism
+`𝒪(m) ⊗ 𝒪(j) ≅ 𝒪(m + j)`, is multiplication by `s`. -/
+@[reassoc (attr := simp)]
+theorem tensorWithSection_comp_tensorObjIso_hom {ι : Type*} (f : ι → A) (hf : ∀ i, f i ∈ 𝒜 1)
+    (hcover : ⨆ i, basicOpen 𝒜 (f i) = ⊤) (m : ℤ) {j : ℤ} (s : Γ(twistingSheaf 𝒜 j, ⊤)) :
+    Scheme.Modules.tensorWithSection (twistingSheaf 𝒜 m) s ≫ (tensorObjIso f hf hcover m j).hom =
+      mulSection m s := by
+  ext U t
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Scheme.Modules.tensorWithSection_app_apply, tensorObjIso_hom_app_tmulRight, mulSection_app]
 
 /-- Multiplication by a sum of global sections is the sum of the multiplications. -/
 theorem mulSection_add (m : ℤ) {j : ℤ} (s s' : Γ(twistingSheaf 𝒜 j, ⊤)) :

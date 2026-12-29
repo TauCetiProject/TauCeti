@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
-public import TauCeti.CategoryTheory.Functor.Derived.RightDerived
+public import TauCeti.CategoryTheory.Functor.Derived.RightDerived.Basic
 
 /-!
 # Unbounded right derived functors
@@ -252,6 +252,14 @@ variable (C) in
 /-- The right derived functor of the identity functor is the identity functor. -/
 def rightDerivedFunctorIdIso : (𝟭 C).rightDerivedFunctor ≅ 𝟭 (DerivedCategory C) :=
   (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory ≪≫ mapDerivedCategoryIdIso C
+
+variable (C) in
+/-- The identification of the right derived functor of the identity with the identity is the
+comparison with `(𝟭 C).mapDerivedCategory`, followed by Mathlib's `mapDerivedCategoryIdIso`. -/
+lemma rightDerivedFunctorIdIso_hom :
+    (rightDerivedFunctorIdIso C).hom =
+      (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory.hom ≫ (mapDerivedCategoryIdIso C).hom :=
+  (rfl)
 
 end CategoryTheory.Functor
 

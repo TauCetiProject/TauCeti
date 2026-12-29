@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Contour.Dixon.Def
 import TauCeti.Analysis.Calculus.DSlope.Continuous
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Holomorphy of Dixon's `h₁` on the region
@@ -70,65 +70,28 @@ private theorem factor_mul_deriv_aestronglyMeasurable {g : ℝ → ℂ} (hg : Co
   ((hg.mono Set.uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc).mul
     (stronglyMeasurable_deriv γ).aestronglyMeasurable
 
-/-- A sequence of nonzero complex shifts of `w₀`, staying in `U` and tending to `0`; used to
-realise `deriv (dslope f c) w₀` as an a.e.-limit of difference quotients. -/
-private theorem exists_seq_ne_add_mem_tendsto (hU : IsOpen U) (hw₀ : w₀ ∈ U) :
-    ∃ s : ℕ → ℂ, (∀ n, s n ≠ 0) ∧ (∀ n, w₀ + s n ∈ U) ∧
-      Filter.Tendsto s Filter.atTop (𝓝 0) := by
-  obtain ⟨ρ, hρ_pos, hρ_sub⟩ := Metric.isOpen_iff.mp hU w₀ hw₀
-  refine ⟨fun n ↦ ((ρ / 2 / ((n : ℝ) + 1) : ℝ) : ℂ), fun n ↦ ?_, fun n ↦ ?_, ?_⟩
-  · simp only [ne_eq, Complex.ofReal_eq_zero]; positivity
-  · refine hρ_sub ?_
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (by positivity)]
-    linarith [div_le_self (a := ρ / 2) (by linarith)
-      (by linarith [Nat.cast_nonneg (α := ℝ) n] : (1 : ℝ) ≤ (n : ℝ) + 1)]
-  · have h_real : Filter.Tendsto (fun n : ℕ ↦ ρ / 2 / ((n : ℝ) + 1)) Filter.atTop (𝓝 0) := by
-      simpa [div_eq_mul_inv] using
-        ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).inv_tendsto_atTop).const_mul
-          (ρ / 2)
-    have h := (Complex.continuous_ofReal.tendsto (0 : ℝ)).comp h_real
-    rwa [Complex.ofReal_zero] at h
-
-/-- Each difference quotient `t ↦ (dslope f (γ t) (w₀ + s) − dslope f (γ t) w₀) / s · deriv γ t`
-is a.e. strongly measurable, being a continuous factor times `deriv γ`. -/
-private theorem dslope_diffquot_aestronglyMeasurable (hU : IsOpen U) (hf : DifferentiableOn ℂ f U)
-    (hγ_cont : ContinuousOn γ (uIcc a b)) (hγU : ∀ t ∈ uIcc a b, γ t ∈ U) (hw₀ : w₀ ∈ U) {s : ℂ}
-    (hs : w₀ + s ∈ U) :
-    AEStronglyMeasurable
-      (fun t ↦ (dslope f (γ t) (w₀ + s) - dslope f (γ t) w₀) / s * deriv γ t)
-      (volume.restrict (Ι a b)) := by
-  refine factor_mul_deriv_aestronglyMeasurable (ContinuousOn.div_const (ContinuousOn.sub ?_ ?_) _)
-  · exact (continuousOn_dslope_first_arg hf.continuousOn
-      (hf.differentiableAt (hU.mem_nhds hs))).comp hγ_cont hγU
-  · exact (continuousOn_dslope_first_arg hf.continuousOn
-      (hf.differentiableAt (hU.mem_nhds hw₀))).comp hγ_cont hγU
-
-/-- The `F'`-integrand `t ↦ deriv (dslope f (γ t)) w₀ · deriv γ t` is a.e. strongly measurable:
-`deriv (dslope f (γ t)) w₀` is the a.e.-limit of the measurable difference quotients above, since
-`dslope f (γ t)` is differentiable at `w₀ ∈ U`. -/
+/-- The `F'`-integrand `t ↦ deriv (dslope f (γ t)) w₀ · deriv γ t` is a.e. strongly measurable: its
+first factor is the derivative in a parameter of the functions `t ↦ dslope f (γ t) w`, which are
+continuous for `w ∈ U`. -/
 private theorem dslope_deriv_mul_deriv_aestronglyMeasurable (hU : IsOpen U)
     (hf : DifferentiableOn ℂ f U) (hγ_cont : ContinuousOn γ (uIcc a b))
     (hγU : ∀ t ∈ uIcc a b, γ t ∈ U) (hw₀ : w₀ ∈ U) :
     AEStronglyMeasurable (fun t ↦ deriv (dslope f (γ t)) w₀ * deriv γ t)
       (volume.restrict (Ι a b)) := by
-  obtain ⟨s, hs_ne, hs_mem, hs_tendsto⟩ := exists_seq_ne_add_mem_tendsto hU hw₀
-  refine aestronglyMeasurable_of_tendsto_ae Filter.atTop
-    (fun n ↦ dslope_diffquot_aestronglyMeasurable hU hf hγ_cont hγU hw₀ (hs_mem n)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
-  have ht_uIcc : t ∈ uIcc a b := Set.uIoc_subset_uIcc ht
-  have h_diff : DifferentiableAt ℂ (dslope f (γ t)) w₀ :=
-    ((Complex.differentiableOn_dslope (hU.mem_nhds (hγU t ht_uIcc))).mpr hf w₀ hw₀).differentiableAt
-      (hU.mem_nhds hw₀)
-  have hy : Filter.Tendsto (fun n ↦ w₀ + s n) Filter.atTop (𝓝[≠] w₀) :=
-    tendsto_nhdsWithin_iff.mpr ⟨by simpa using hs_tendsto.const_add w₀,
-      Filter.Eventually.of_forall fun n h ↦ hs_ne n (add_left_cancel (h.trans (add_zero w₀).symm))⟩
-  have h_q_eq : ∀ n, (dslope f (γ t) (w₀ + s n) - dslope f (γ t) w₀) / s n * deriv γ t =
-      slope (dslope f (γ t)) w₀ (w₀ + s n) * deriv γ t := fun n ↦ by
-    have hsub : w₀ + s n - w₀ = s n := by ring
-    rw [slope_def_field, hsub]
-  simp_rw [h_q_eq]
-  exact (h_diff.hasDerivAt.tendsto_slope.comp hy).mul_const _
+  have hmeas : ∀ᶠ w in 𝓝 w₀,
+      AEStronglyMeasurable (fun t ↦ dslope f (γ t) w) (volume.restrict (Ι a b)) := by
+    filter_upwards [hU.mem_nhds hw₀] with w hw
+    exact (((continuousOn_dslope_first_arg hf.continuousOn
+      (hf.differentiableAt (hU.mem_nhds hw))).comp hγ_cont hγU).mono
+        uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc
+  have hdiff : ∀ᵐ t ∂volume.restrict (Ι a b), DifferentiableAt ℂ (dslope f (γ t)) w₀ := by
+    filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    exact ((Complex.differentiableOn_dslope
+      (hU.mem_nhds (hγU t (uIoc_subset_uIcc ht)))).mpr hf w₀ hw₀).differentiableAt
+        (hU.mem_nhds hw₀)
+  exact (aestronglyMeasurable_deriv_of_ae_differentiableAt
+    (hmeas.filter_mono nhdsWithin_le_nhds).frequently hdiff).mul
+      (stronglyMeasurable_deriv γ).aestronglyMeasurable
 
 /-- Near `w₀`, the derivative integrand is dominated by `C · ‖deriv γ t‖`, where `C` bounds
 `deriv (dslope f c)` (Cauchy's estimate) uniformly for `c` on the curve. -/

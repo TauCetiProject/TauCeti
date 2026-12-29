@@ -33,14 +33,14 @@ parametrized by the height
 (`TauCeti.IsAdaptedPseudoGradient.sweep_toMoorePathFrom_comp_morseLoopEvaluation_apply`), which
 sends the ends of the interval to `b` (`TauCeti.MoorePathFrom.sweep_apply_zero`,
 `TauCeti.MoorePathFrom.sweep_toMoorePathFrom_comp_apply_one`). The homology suspension of the
-based path fibration computes the coefficient on the attaching cycle as minus the coordinate of the
+based path fibration computes the coefficient on the attaching cycle as the coordinate of the
 sweep (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`), and
 the sweep of the entry is the push-forward along this map of the cross product `[I] × s` of the
 identity cube of the interval with `s`
 (`TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`). So:
 
 * the swept cross product `θ_*(sweep)_*([I] × s)` is a relative cycle of `(Sⁿ, {b})`
-  representing `-a [χ]`, where `[χ]` is the class of the characteristic cube of the top cell
+  representing `a [χ]`, where `[χ]` is the class of the characteristic cube of the top cell
   (`TauCeti.IsAdaptedPseudoGradient.isCubicalRepresentative_sweepChain_sphereHeight`);
 * hence `a` is a unit exactly when the class of the swept cross product generates
   `Hₙ(Sⁿ, {b}; k)`, which is free of rank one
@@ -59,7 +59,7 @@ of the swept class with local homology is not made here.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isCubicalRepresentative_sweepChain_sphereHeight`: the swept cross product of the chain of the
-  trajectory space represents minus the coefficient times the class of the characteristic cube.
+  trajectory space represents the coefficient times the class of the characteristic cube.
 * `isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain`: the coefficient is a unit
   exactly when the swept class generates `Hₙ(Sⁿ, {b}; k)`.
 
@@ -116,7 +116,7 @@ local notation "Kₛ" =>
   Functor.obj (normalizedCubicalChainComplex k)
     (TopPair.snd (X := MoorePathFrom.loopPair Sph (spherePolePoint h)))
 
-/-- **The swept trajectories represent minus the coefficient on the attaching cycle.** For the
+/-- **The swept trajectories represent the coefficient on the attaching cycle.** For the
 height function on `Sⁿ`, `n = m + 2`, and critical points `p` and `q` (the north and the south pole
 in the case of interest), suppose that the entry of the Barraud–Cornea cocycle of `S` at `(p, q)`
 is `a x + d y`, where `x` is the attaching cycle of the top cell (`TauCeti.sphereAttachingChain`);
@@ -124,7 +124,7 @@ for the poles some scalar `a` always works
 (`TauCeti.IsAdaptedPseudoGradient.exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m`).
 Then the push-forward along the sweep `I × L(p, q) → Sⁿ`, `(t, w) ↦ θ (w (t · length w))`, of the
 cross product `[I] × s` of the identity cube of the interval with the component `s` of dimension
-`n - 1` of the chain of `S` on `L(p, q)` is a relative cycle of `(Sⁿ, {b})` representing `-a [χ]`,
+`n - 1` of the chain of `S` on `L(p, q)` is a relative cycle of `(Sⁿ, {b})` representing `a [χ]`,
 where `[χ]` is the class of the characteristic cube of the top cell (`TauCeti.sphereCubeCycle`). -/
 theorem isCubicalRepresentative_sweepChain_sphereHeight {a : k}
     {y : loopChainAlgebra Sph (spherePolePoint h) k}
@@ -136,8 +136,8 @@ theorem isCubicalRepresentative_sweepChain_sphereHeight {a : k}
         ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ p q).comp
           (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))) (m + 1)
         (S.chain p q (m + 1)))
-      (-(a • (((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).cubicalChainComplex
-        k).homologyπ (m + 2)).hom (sphereCubeCycle h k))) := by
+      (a • (((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).cubicalChainComplex
+        k).homologyπ (m + 2)).hom (sphereCubeCycle h k)) := by
   set g := (hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ p q).comp
     (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))
   set x : NormalizedCubicalChain (MooreLoopSpace Sph (spherePolePoint h)) k (m + 1) :=
@@ -164,7 +164,7 @@ theorem isCubicalRepresentative_sweepChain_sphereHeight {a : k}
   have hw : (homologyπ Kₛ (m + 1)).hom w =
       a • (homologyπ Kₛ (m + 1)).hom (sphereAttachingCycle h k) := by
     rw [map_add, map_smul, h0, add_zero]
-  have hrep := MoorePathFrom.isCubicalRepresentative_sweepChain_neg_cubicalHomologySuspension k g
+  have hrep := MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension k g
     (S.chain p q (m + 1)) w hiw
   rwa [(homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff h k w a).1 hw] at hrep
 
@@ -191,15 +191,15 @@ theorem isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain {a : k}
     IsUnit a ↔ (k ∙ μ) = ⊤ := by
   set χ := (((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).cubicalChainComplex
     k).homologyπ (m + 2)).hom (sphereCubeCycle h k)
-  have hμa : μ = -(a • χ) :=
+  have hμa : μ = a • χ :=
     hμ.unique (isCubicalRepresentative_sweepChain_sphereHeight h hX hc hdense hθ S hS)
   -- Coordinates on the rank-one module `Hₙ(Sⁿ, {b}; k)` with basis `[χ]`.
   have he : (LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _ χ)
-      (bijective_smul_homologyπ_sphereCubeCycle h k)).symm (-(a • χ)) = -a := by
-    rw [LinearEquiv.symm_apply_eq, map_neg]
-    exact congrArg Neg.neg ((LinearEquiv.ofBijective_apply (LinearMap.toSpanSingleton k _ χ)
+      (bijective_smul_homologyπ_sphereCubeCycle h k)).symm (a • χ) = a := by
+    rw [LinearEquiv.symm_apply_eq]
+    exact ((LinearEquiv.ofBijective_apply (LinearMap.toSpanSingleton k _ χ)
       (x := a)).trans (LinearMap.toSpanSingleton_apply k _ χ a)).symm
-  rw [hμa, LinearEquiv.span_singleton_eq_top_iff_isUnit _, he, IsUnit.neg_iff]
+  rw [hμa, LinearEquiv.span_singleton_eq_top_iff_isUnit _, he]
 
 end Sphere
 

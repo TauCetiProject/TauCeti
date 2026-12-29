@@ -147,7 +147,7 @@ theorem exists_ringOfIntegers_equiv_integralPowerBasis (e : ℕ) [NeZero e] :
   have : IsCyclotomicExtension {e} ℚ (CyclotomicField e ℚ) :=
     CyclotomicField.isCyclotomicExtension e ℚ
   intro hζ
-  obtain ⟨ι, hι, -⟩ := hζ.existsUnique_algHom_apply_eq
+  obtain ⟨ι, hι, -⟩ := hζ.existsUnique_algHom_apply_eq ℚ
     (cyclotomic.irreducible_rat (NeZero.pos e)) (isPrimitiveRoot_complexRoot (e := e))
   exact ⟨hζ.cyclotomicEquivRingOfIntegers, ι, hι,
     by rw [hζ.cyclotomicEquivRingOfIntegers_zeta]; exact RingOfIntegers.map_mk _ _,

@@ -102,7 +102,7 @@ theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_xPowSubCDiviso
       (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings
         (Spec.algebraMap (RatFunc (ZMod p)) (Polynomial (RatFunc (ZMod p)))) :=
   ⟨isStrictNormalCrossings_xPowSubCDivisor Fact.out
-     (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
+     (RatFunc.pow_ne_X (Fact.out : p.Prime).one_lt),
    not_isRelativeNormalCrossings_xPowSubCDivisor Fact.out,
    isRelativeStrictNormalCrossings_origin⟩
 

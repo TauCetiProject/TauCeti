@@ -40,6 +40,8 @@ bump-localized coordinate functions.
 ## Main results
 
 * `TauCeti.commute_lineDerivation`: directional derivatives of smooth functions commute.
+* `TauCeti.vectorFieldDerivation_injective`: on a finite-dimensional Hausdorff manifold, possibly
+  with boundary, a smooth vector field is determined by its derivation.
 * `Module.Basis.lineDerivation_smoothCoord`: the partial derivatives along a basis are dual to
   its coordinate functions.
 * `Derivation.mvfderiv_vectorField`: the inverse evaluation equation `δ f x = df_x (X x)`.
@@ -157,6 +159,25 @@ theorem tsupport_vectorFieldDerivation_apply_subset
   tsupport_mvfderiv_apply_subset f (X ·)
 
 end VectorFieldDerivation
+
+section Injective
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-- On a finite-dimensional Hausdorff real manifold, a smooth vector field is determined by its
+derivatives of smooth functions: every nonzero tangent vector is detected by a smooth function. -/
+theorem vectorFieldDerivation_injective :
+    Function.Injective (vectorFieldDerivation :
+      Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ →ₗ[ℝ] Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) := by
+  refine fun X Y h ↦ ContMDiffSection.ext fun x ↦ tangentToPointDerivation_injective (I := I) x
+    (Derivation.ext fun (f : C^∞⟮I, M; ℝ⟯) ↦ ?_)
+  rw [tangentToPointDerivation_apply, tangentToPointDerivation_apply,
+    ← ContMDiffSection.vectorFieldDerivation_apply_apply,
+    ← ContMDiffSection.vectorFieldDerivation_apply_apply, h]
+
+end Injective
 
 section LineDerivation
 

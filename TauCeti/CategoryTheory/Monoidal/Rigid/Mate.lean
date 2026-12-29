@@ -1037,6 +1037,17 @@ theorem Iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv {X Y : C} [HasR
   rw [tensorHom_def', coevaluation_comp_rightAdjointMate_assoc, ← comp_whiskerRight,
     a.inv_hom_id, id_whiskerRight, Category.comp_id]
 
+/-- Transporting a self-duality by an isomorphism transports both legs of its cup. -/
+@[reassoc]
+theorem Iso.coevaluation_comp_whiskerLeft_selfDuality_inv {X Y : C} [HasRightDual X]
+    [HasRightDual Y] (r : X ≅ Xᘁ) (e : X ≅ Y) :
+    η_ Y Yᘁ ≫ Y ◁ (e.symm ≪≫ r ≪≫ e.symm.rightAdjointMate).inv =
+      (η_ X Xᘁ ≫ X ◁ r.inv) ≫ (e.hom ⊗ₘ e.hom) := by
+  simp only [Iso.trans_inv, Iso.rightAdjointMate_inv, Iso.symm_inv,
+    MonoidalCategory.whiskerLeft_comp,
+    coevaluation_comp_rightAdjointMate_assoc, tensorHom_def, Category.assoc,
+    whisker_exchange_assoc]
+
 /-- An isomorphism `X ≅ Y` induces an isomorphism `ᘁY ≅ ᘁX` of left duals, whose components are
 the left adjoint mates of those of `X ≅ Y`. -/
 def Iso.leftAdjointMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (e : X ≅ Y) :

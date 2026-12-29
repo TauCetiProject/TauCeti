@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # The Cartan condition for a Deligne torus homomorphism
@@ -25,6 +25,10 @@ this is the conjugacy invariance of the Shimura axiom SV2.
 For a homomorphism to a product of two groups the condition holds exactly when it holds for both
 components (`TauCeti.DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff`), and likewise for the
 real extension of a product of rational groups.
+
+The centralizer in `H(ℝ)` of a homomorphism `h` satisfying the condition is compact
+(`TauCeti.DeligneTorus.IsCartanInvolutionAtI.isCompact_stabilizer`), because its elements commute
+with `h(i)`.
 
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 -/
@@ -81,12 +85,32 @@ theorem IsCartanInvolutionAtI.innerConjugationIso_iff
     IsCartanInvolutionAtI ((H.innerConjugationIso g).hom ≫ h) ↔ IsCartanInvolutionAtI h :=
   IsCartanInvolutionAtI.iso_hom_comp_iff
 
+/-- **The centralizer of `h` is compact** when conjugation by `h(i)` is a Cartan involution: a real
+point commuting with the image of `h` commutes with `h(i)`, so the Cartan involution fixes it. -/
+theorem IsCartanInvolutionAtI.isCompact_stabilizer {h : H ⟶ CommHopfAlgCat.of ℝ S}
+    (hh : IsCartanInvolutionAtI h) :
+    IsCompact (MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h : Set (WithConv (H →ₐ[ℝ] ℝ))) := by
+  rw [IsCartanInvolutionAtI.iff_innerConjugationIso] at hh
+  refine (PointTopology.isHomeomorph_ofConv.isClosedEmbedding.isCompact_preimage
+    hh.isCompact_setOf_comp_eq).of_isClosed_subset h.isClosed_stabilizer fun g hg ↦ ?_
+  have hc : Commute g (BialgHom.mapDomain h.hom imaginaryUnitPoint) := by
+    have := (h.mem_stabilizer_iff g).1 hg (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint
+    rwa [HopfAlgebra.extendPoint_apply, ← AlgHom.mapValue_apply, Algebra.ofId_self,
+      AlgHom.mapValue_id, MonoidHom.id_apply] at this
+  have hp : h.mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint =
+      BialgHom.mapDomain h.hom imaginaryUnitPoint :=
+    (h.mapPointsFunctor_app_apply _ _).trans (BialgHom.mapDomain_apply _ _).symm
+  rw [Set.mem_preimage, Set.mem_ofPred_eq, hp]
+  exact (congrArg g.ofConv.comp (H.innerConjugationIso_hom_toAlgHom _)).trans <|
+    WithConv.toConv_injective <| (HopfAlgebra.comp_pointConjugationAlgHom_self _ g).trans <| by
+      rw [← hc.eq, mul_inv_cancel_right, WithConv.toConv_ofConv]
+
 /-- Every Deligne torus homomorphism to a trivial real group satisfies the Cartan condition. -/
 theorem IsCartanInvolutionAtI.of_augmentation_eq_bot
     {h : H ⟶ CommHopfAlgCat.of ℝ S} (hH : HopfIdeal.augmentation ℝ H = ⊥) :
     IsCartanInvolutionAtI h := by
   have hp (p : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) : p = 1 :=
-    WithConv.ofConv_injective (AlgHom.ext_of_augmentation_eq_bot _ _ hH)
+    (AlgHom.subsingleton_withConv_of_augmentation_eq_bot hH).elim p 1
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso,
     hp (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint),
     CommHopfAlgCat.innerConjugationIso_one, isCartanInvolution_iff_isCompact]

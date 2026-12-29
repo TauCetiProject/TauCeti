@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Convergence of prescribed forward gradient trajectories
@@ -64,7 +65,7 @@ theorem IsMIntegralCurveOn.exists_tendsto_neg_mgradient
     (hfin : (criticalPoints I f ∩ K).Finite) :
     ∃ p ∈ criticalPoints I f ∩ K, Tendsto γ atTop (𝓝 p) := by
   have hγ' := hγ.mono Ioi_subset_Ici_self
-  have hmaps := hγ'.mapsTo_maximalIntegralCurve_of_Ioi
+  have hmaps := hγ'.mapsTo_maximalIntegralCurve_Ici_zero
     (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos
     (hmem.mono_left (Ici_subset_Ici.mpr zero_le_one))
   obtain ⟨p, hp, hlim⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient hK
@@ -77,15 +78,10 @@ compact trap is required as an input: the forward image together with its limit 
 theorem IsMIntegralCurveOn.mem_criticalPoints_of_tendsto_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hconv : Tendsto γ atTop (𝓝 p)) : p ∈ criticalPoints I f := by
-  let : Inhabited (Ici (0 : ℝ)) := ⟨0, le_rfl⟩
-  have hlim : Tendsto (fun t : Ici (0 : ℝ) ↦ γ t) (cocompact (Ici (0 : ℝ))) (𝓝 p) := by
-    rw [cocompact_eq_atTop]
-    exact tendsto_comp_val_Ici_atTop.mpr hconv
-  have hK : IsCompact (insert p (γ '' Ici 0)) := by
-    simpa only [image_eq_range] using
-      hlim.isCompact_insert_range_of_cocompact hγ.continuousOn.domRestrict
+  have hK : IsCompact (insert p (γ '' Ici 0)) :=
+    hγ.continuousOn.isCompact_insert_image_Ici hconv
   have hγ' := hγ.mono Ioi_subset_Ici_self
-  have hmaps := hγ'.mapsTo_maximalIntegralCurve_of_Ioi
+  have hmaps := hγ'.mapsTo_maximalIntegralCurve_Ici_zero
     (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos (fun t ht ↦
       mem_insert_of_mem p (mem_image_of_mem γ (mem_Ici.mpr (zero_le_one.trans ht))))
   exact mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient hK

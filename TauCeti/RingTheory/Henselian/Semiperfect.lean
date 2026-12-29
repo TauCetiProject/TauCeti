@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Henselian.Integral
 public import TauCeti.RingTheory.Jacobson.Semiperfect
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import Mathlib.RingTheory.Jacobson.Semiprimary
 
 /-!
