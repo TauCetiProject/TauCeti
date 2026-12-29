@@ -194,9 +194,9 @@ theorem isPreresolving_of_le_isProjective [P.ContainsZero] [P.IsClosedUnderBinar
   prop_X₁ {S} hS h₂ h₃ :=
     let s := E.splittingOfProjective hS (hP _ h₃)
     P.prop_of_retract ⟨S.f, s.r, s.f_r⟩ h₂
-  -- A deflation onto a projective object has a section.
-  exists_isDeflation_comp {X Q p} hp hQ :=
-    ⟨Q, (hP _ hQ).factorThru hp (𝟙 Q), hQ, by simpa using E.isDeflation_id Q⟩
+  exists_isDeflation_comp hp hQ :=
+    have ⟨_, Q', _, f, _, _, hQ', hf⟩ := exists_conflation_comp_of_le_isProjective hP hp hQ
+    ⟨Q', f, hQ', E.isDeflation_g hf⟩
 
 /-- If every object admits a finite resolution by relative projectives, then the relative
 projectives form a resolving subcategory. -/

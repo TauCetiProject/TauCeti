@@ -23,8 +23,8 @@ So the objects with a finite `P`-resolution are closed under extensions.
 
 The refinement hypothesis holds if `P` consists of relative projectives, as deflations onto them
 have sections, and if `P` is preresolving. The two cases are
-`TauCeti.ExactStructure.exists_finiteResolution_length_le_of_conflation` and
-`TauCeti.ExactStructure.IsPreresolving.exists_finiteResolution_X₂_length_le`.
+`TauCeti.ExactStructure.exists_conflation_comp_of_le_isProjective` and
+`TauCeti.ExactStructure.IsPreresolving.exists_conflation_comp`.
 
 ## Main results
 

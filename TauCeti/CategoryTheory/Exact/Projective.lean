@@ -84,6 +84,9 @@ by the projectives themselves.
   and is closed under binary biproducts.
 * `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolution`: under those same hypotheses
   on `P`, admitting a finite `P`-resolution is closed under extensions.
+* `TauCeti.ExactStructure.exists_conflation_comp_of_le_isProjective`: deflations onto objects of a
+  class of projectives satisfy the refinement hypothesis of
+  `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`.
 * `TauCeti.ExactStructure.isExtensionClosed_of_le_isProjective` and
   `TauCeti.ExactStructure.fullSubcategory_eq_split`: a property consisting of projectives is
   itself extension closed, and the exact structure it inherits is the split one.
@@ -610,14 +613,18 @@ theorem fullSubcategory_eq_split (hP : P ≤ E.isProjective) :
     id := ObjectProperty.hom_ext _ hs.id }⟩
 
 omit [P.IsClosedUnderBinaryProducts] in
-/-- A deflation onto an object of a class `P` of projectives has a section, so it is refined by the
-identity of that object, whose kernel is zero. -/
-private theorem exists_conflation_comp_of_le_isProjective [P.IsClosedUnderIsomorphisms]
-    (hP : P ≤ E.isProjective) {X Q : C} {p : X ⟶ Q} (hp : E.IsDeflation p) (hQ : P Q) :
+/-- A deflation onto an object of a class `P` of relative projectives containing a zero object is
+refined by a deflation from an object of `P` with kernel in `P`. This is the refinement hypothesis
+of the results of `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`, such as
+`TauCeti.ExactStructure.exists_finiteResolution_X₃_length_le_succ_of_refinement`. -/
+theorem exists_conflation_comp_of_le_isProjective (hP : P ≤ E.isProjective) {X Q : C} {p : X ⟶ Q}
+    (hp : E.IsDeflation p) (hQ : P Q) :
     ∃ (K Q' : C) (i : K ⟶ Q') (f : Q' ⟶ X) (w : i ≫ f ≫ p = 0), P K ∧ P Q' ∧
-      E.Conflation (ShortComplex.mk i (f ≫ p) w) :=
-  ⟨0, Q, 0, (hP _ hQ).factorThru hp (𝟙 Q), by simp, P.prop_zero, hQ,
-    by simpa using E.conflation_zero_id Q⟩
+      E.Conflation (ShortComplex.mk i (f ≫ p) w) := by
+  -- The deflation has a section, so it is refined by the identity of `Q`, whose kernel is zero.
+  obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+  exact ⟨Z, Q, 0, (hP _ hQ).factorThru hp (𝟙 Q), by simp, hPZ, hQ,
+    E.conflation_of_splitting { r := 0, s := 𝟙 Q, f_r := hZ.eq_of_src _ _ }⟩
 
 /-- **Finite resolutions by projectives lift along a conflation.** If `P` consists of
 `E`-projectives, contains a zero object and is closed under binary biproducts, and both outer
