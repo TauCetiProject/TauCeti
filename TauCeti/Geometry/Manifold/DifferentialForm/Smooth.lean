@@ -1005,6 +1005,31 @@ theorem bilinFormAt_apply (φ : SmoothForm I M ℝ 2) (x : M) (v w : TangentSpac
     φ.bilinFormAt x v w = φ.eval₂ x v w :=
   by simp [bilinFormAt, SmoothBundleForm.eval₂]
 
+/-- The bilinear form represented by a sum of degree-two forms is the sum of the bilinear forms. -/
+@[simp]
+theorem bilinFormAt_add (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ + ψ).bilinFormAt x = φ.bilinFormAt x + ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_add, LinearMap.add_apply]
+
+/-- The bilinear form represented by a difference of degree-two forms is the difference of the
+bilinear forms. -/
+@[simp]
+theorem bilinFormAt_sub (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ - ψ).bilinFormAt x = φ.bilinFormAt x - ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_sub, LinearMap.sub_apply]
+
+/-- The bilinear form represented by a real multiple of a degree-two form is the multiple of the
+bilinear form. -/
+@[simp]
+theorem bilinFormAt_smul (c : ℝ) (φ : SmoothForm I M ℝ 2) (x : M) :
+    (c • φ).bilinFormAt x = c • φ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, LinearMap.smul_apply]
+  -- Real multiples of forms are evaluated pointwise, as in `SmoothBundleForm.eval₂_add`.
+  rfl
+
 /-- The bilinear form represented by a degree-two smooth form is alternating. -/
 theorem isAlt_bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :
     (φ.bilinFormAt x).IsAlt := by
