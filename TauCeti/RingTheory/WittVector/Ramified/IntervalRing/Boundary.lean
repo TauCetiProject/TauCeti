@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
@@ -193,41 +194,24 @@ theorem exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {δ : ℝ} (hδ
   · rwa [boundaryRestrict_apply]
   · rwa [map_neg, norm_neg, boundaryFrobenius_apply, norm_intervalRingFrobenius]
 
-/-- The estimate for the second case of `exists_norm_teichmullerMonomial_sub_le`. -/
-private theorem pow_mul_le_mul_pow_of_lt {c κ s : ℝ} {n m : ℕ} (hc : 0 < c) (hc1 : c ≤ 1)
-    (hκ : 0 < κ) (hs : 0 < s) (hn : 1 < n) (hm : m ≠ 0) (hcκ : c ≤ κ ^ (n + 1))
-    (h : κ * c ^ m < (s ^ n) ^ (n - 1)) : c ^ m * s ≤ κ * s ^ n := by
-  by_contra! hlt
-  have h1 : κ * s ^ (n - 1) < c ^ m := by
-    refine lt_of_mul_lt_mul_right ?_ hs.le
-    rwa [mul_assoc, pow_sub_one_mul (by omega)]
-  have h2 : κ ^ (n + 1) * c ^ m < c ^ (m * (n - 1)) * c ^ m := by
-    calc κ ^ (n + 1) * c ^ m = κ ^ n * (κ * c ^ m) := by ring
-      _ < κ ^ n * (s ^ n) ^ (n - 1) := by gcongr
-      _ = (κ * s ^ (n - 1)) ^ n := by rw [mul_pow, pow_right_comm]
-      _ < (c ^ m) ^ n := by gcongr
-      _ = c ^ (m * (n - 1)) * c ^ m := by rw [← pow_mul, ← pow_add, ← Nat.mul_succ]; congr; omega
-  refine (hcκ.trans_lt (lt_of_mul_lt_mul_right h2 (by positivity))).not_ge ?_
-  exact pow_le_of_le_one hc.le hc1 (Nat.mul_ne_zero hm (by omega))
-
 /-- The splitting `exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt` for a monomial `πⁱ [a]`
-with `i ≤ 0`. If `πᵉ φ (πⁱ [a])` is small, then take `v = πⁱ [a]`. Otherwise `e < 0`, and one can
-take `v = -πⁱ⁻ᵉ [b]` for a root `b` of `a`, so that `πᵉ φ v = -πⁱ [a]` and `ρ v` is small. -/
-private theorem exists_norm_teichmullerMonomial_sub_le
-    (hA : Function.Surjective fun a : A ↦ a ^ q) {κ : ℝ} (hκ0 : 0 < κ) (hκ : κ < 1)
-    (hcκ : c ≤ κ ^ (q + 1)) (e : ℤ) {i : ℤ} (hi : i ≤ 0) {a : A}
-    (ha : ‖teichmullerMonomial hpow hπ hc hr hr i a‖ ≤ κ) :
-    ∃ v : B₁, ‖boundaryRestrict hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i a‖ ∧
-      ‖boundaryFrobenius hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i a‖ ∧
+with `i ≤ 0` and `a = b ^ q`. If `πᵉ φ (πⁱ [a])` is small, then take `v = πⁱ [a]`. Otherwise
+`e < 0`, and one can take `v = -πⁱ⁻ᵉ [b]`, so that `πᵉ φ v = -πⁱ [a]` and `ρ v` is small. -/
+private theorem exists_norm_teichmullerMonomial_sub_le {κ : ℝ} (hκ : κ < 1)
+    (hcκ : c ≤ κ ^ (q + 1)) (e : ℤ) {i : ℤ} (hi : i ≤ 0) {b : A}
+    (ha : ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q)‖ ≤ κ) :
+    ∃ v : B₁,
+      ‖boundaryRestrict hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q)‖ ∧
+      ‖boundaryFrobenius hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q)‖ ∧
       ‖((intervalRingUniformizer hpow hπ hc hr hr ^ e : B₀ˣ) : B₀) *
-        boundaryFrobenius hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i a‖ ∧
-      ‖teichmullerMonomial hpow hπ hc hr hr i a - (boundaryRestrict hpow hπ hc hr v -
+        boundaryFrobenius hpow hπ hc hr v‖ ≤ ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q)‖ ∧
+      ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q) - (boundaryRestrict hpow hπ hc hr v -
         ((intervalRingUniformizer hpow hπ hc hr hr ^ e : B₀ˣ) : B₀) *
           boundaryFrobenius hpow hπ hc hr v)‖ ≤
-        κ * ‖teichmullerMonomial hpow hπ hc hr hr i a‖ := by
-  obtain ⟨b, rfl⟩ := hA a
+        κ * ‖teichmullerMonomial hpow hπ hc hr hr i (b ^ q)‖ := by
   have hq : 1 < q := Finite.one_lt_card
   have hc0 := hc.1
+  have hκ0 : 0 ≤ κ := (norm_nonneg _).trans ha
   have hnorm (j : ℤ) (x : A) : ‖teichmullerMonomial hpow hπ hc hr hr j x‖ = c ^ j * f x ^ r := by
     rw [norm_teichmullerMonomial, max_self]
   have hpowq (x : A) : f (x ^ q) ^ r = (f x ^ r) ^ q := by
@@ -259,13 +243,11 @@ private theorem exists_norm_teichmullerMonomial_sub_le
     obtain ⟨m, rfl⟩ : ∃ m : ℕ, e = -m := ⟨e.natAbs, by omega⟩
     have hρ : ‖teichmullerMonomial hpow hπ hc hr hr (i + m) b‖ ≤ κ * N := by
       rw [not_le, zpow_neg, zpow_natCast, inv_mul_eq_div, lt_div_iff₀ (pow_pos hc0 m),
-        hpowq] at h
-      have hs : 0 < f b ^ r := (hf0 b).lt_of_ne' fun h0 ↦ by
-        rw [h0, zero_pow (by omega), zero_pow (by omega)] at h
-        exact h.not_ge (by positivity)
+        hpowq, ← pow_mul] at h
       rw [hnorm, hNeq, hpowq, zpow_add₀ hc0.ne', zpow_natCast, mul_assoc, mul_left_comm κ]
       exact mul_le_mul_of_nonneg_left
-        (pow_mul_le_mul_pow_of_lt hc0 hc.2.le hκ0 hs hq (by omega) hcκ h) (zpow_nonneg hc0.le i)
+        (pow_mul_le_mul_pow_of_mul_pow_le hc0.le hc.2.le hκ0 (hf0 b) (by omega) (by omega) hcκ
+          h.le) (zpow_nonneg hc0.le i)
     refine ⟨-teichmullerMonomial hpow hπ hc _ _ (i + m) b, ?_⟩
     simp only [map_neg, boundaryRestrict_teichmullerMonomial, norm_neg, mul_neg,
       boundaryFrobenius_teichmullerMonomial, intervalRingUniformizer_zpow_mul_teichmullerMonomial,
@@ -293,16 +275,18 @@ private theorem exists_norm_sub_algebraMap_add_boundaryRestrict_sub_le
   have hN := norm_pos_iff.2 hy0
   have hκ0 : 0 < κ := hN.trans_le hy
   obtain ⟨S, d, -, hd⟩ := exists_norm_sub_sum_teichmullerMonomial_lt hA y (mul_pos hκ0 hN)
+  obtain ⟨d, rfl⟩ := hA.comp_left d
+  simp only [Function.comp_apply] at hd
   -- All terms of the approximation are at most as large as `y`.
-  have hterm {i : ℤ} (hi : i ∈ S) : ‖teichmullerMonomial hpow hπ hc hr hr i (d i)‖ ≤ ‖y‖ :=
-    (norm_teichmullerMonomial_le_norm_sum d hi).trans
+  have hterm {i : ℤ} (hi : i ∈ S) : ‖teichmullerMonomial hpow hπ hc hr hr i (d i ^ q)‖ ≤ ‖y‖ :=
+    (norm_teichmullerMonomial_le_norm_sum (fun i ↦ d i ^ q) hi).trans
       (IsUltrametricDist.norm_eq_of_norm_sub_lt_left
         (hd.trans (mul_lt_of_lt_one_left hN hκ))).ge
   -- The terms with positive exponent of `π` give `w`, and the others give `v`.
   obtain ⟨w, hw⟩ : ∃ w : Wᵇ, algebraMap O B₀ π * algebraMap Wᵇ B₀ w =
-      ∑ i ∈ S with 0 < i, teichmullerMonomial hpow hπ hc hr hr i (d i) := by
+      ∑ i ∈ S with 0 < i, teichmullerMonomial hpow hπ hc hr hr i (d i ^ q) := by
     refine ⟨∑ i ∈ S with 0 < i, (boundedVerschiebung _ _ hπ ^ (i - 1).toNat)
-      (boundedTeichmuller _ _ hπ (d i ^ q ^ (i - 1).toNat)), ?_⟩
+      (boundedTeichmuller _ _ hπ ((d i ^ q) ^ q ^ (i - 1).toNat)), ?_⟩
     rw [map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have := (Finset.mem_filter.1 hi).2
@@ -310,7 +294,7 @@ private theorem exists_norm_sub_algebraMap_add_boundaryRestrict_sub_le
     congr 1
     omega
   have hsplit (i : ℤ) (hi : i ∈ S.filter fun i ↦ ¬0 < i) :=
-    exists_norm_teichmullerMonomial_sub_le hA hκ0 hκ hcκ e (not_lt.1 (Finset.mem_filter.1 hi).2)
+    exists_norm_teichmullerMonomial_sub_le hκ hcκ e (not_lt.1 (Finset.mem_filter.1 hi).2)
       ((hterm (Finset.mem_filter.1 hi).1).trans hy)
   choose! v hρ hφ hφ' herr using hsplit
   have hsum {g : ℤ → B₀} {C : ℝ} (hC : 0 ≤ C)
@@ -328,10 +312,12 @@ private theorem exists_norm_sub_algebraMap_add_boundaryRestrict_sub_le
   · rw [map_sum, Finset.mul_sum]
     exact hsum hN.le fun i hi ↦ (hφ' i hi).trans (hle i hi)
   · refine IsUltrametricDist.norm_le_of_norm_sub_le hd.le ?_
-    rw [hw, ← Finset.sum_filter_add_sum_filter_not S (0 < ·), sub_sub_sub_cancel_left,
-      add_sub_add_left_eq_sub, map_sum, map_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_sub_distrib]
-    exact hsum (by positivity) fun i hi ↦ (herr i hi).trans (by gcongr; exact hle i hi)
+    -- The remaining difference is the sum of the errors for the terms with `i ≤ 0`.
+    refine le_of_eq_of_le (congrArg norm ?_) (hsum (by positivity) fun i hi ↦
+      (herr i hi).trans (by gcongr; exact hle i hi))
+    rw [hw, ← Finset.sum_filter_add_sum_filter_not S (0 < ·)]
+    simp only [map_sum, Finset.mul_sum, Finset.sum_sub_distrib]
+    abel
 
 /-- **Splitting off the integral part of a function on the boundary circle.** Let the `q`-th power
 map of `A` be surjective, and let `e` be an integer. Up to an arbitrarily small error, every

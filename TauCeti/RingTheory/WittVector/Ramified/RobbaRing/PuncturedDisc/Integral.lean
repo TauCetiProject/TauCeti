@@ -18,10 +18,10 @@ are the functions that extend across the locus `π = 0` with all Gauss norms fin
 studies the closure of their image in `B_(0,r]`, the subring of *integral* functions, which is
 written `(⊥ : Subalgebra Wᵇ (D r)).topologicalClosure`. In it, `π` is not inverted.
 
-For a Laurent series without negative powers of the variable, the norm on a circle decreases with
-the radius. Here the terms are `πⁱ [a]` with `i ≥ 0`, and the norm on the circle with exponent
-`s ≤ r` is at most the power `s / r` of the norm on the circle with exponent `r`. So the outer
-circle controls an integral function on the whole punctured disc. Consequently the integral
+For a Laurent series without negative powers of the variable, the norm on a circle does not increase
+when the radius decreases. Here the terms are `πⁱ [a]` with `i ≥ 0`, and the norm on the circle with
+exponent `s ≤ r` is at most the power `s / r` of the norm on the circle with exponent `r`. So the
+outer circle controls an integral function on the whole punctured disc. Consequently the integral
 functions on the outer circle, that is, the elements of the closure of the bounded vectors in
 `B_[r,r]`, extend to integral functions on the punctured disc.
 
@@ -98,14 +98,13 @@ theorem map_puncturedDiscToInterval_topologicalClosure_bot (hr : 0 < r) :
   obtain rfl := funext hw
   -- The bounded vectors `w n` form a Cauchy sequence on the punctured disc.
   have hcauchy : CauchySeq fun n ↦ algebraMap Wᵇ (D r) (w n) := by
-    rw [cauchySeq_iff_tendsto, uniformity_eq_comap_nhds_zero, tendsto_comap_iff,
-      (hasBasis_nhds_zero_puncturedPeriodDiscRing hr).tendsto_right_iff]
+    rw [cauchySeq_iff_tendsto,
+      (hasBasis_nhds_zero_puncturedPeriodDiscRing hr).uniformity_of_nhds_zero.tendsto_right_iff]
     rintro ⟨⟨s, hs, hsr⟩, ε⟩ hε
     have h0 : Tendsto (fun p : ℕ × ℕ ↦
         ‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) (w p.2 - w p.1)‖) atTop (𝓝 0) := by
-      have := cauchySeq_iff_tendsto.1 hzy.cauchySeq
-      rw [uniformity_eq_comap_nhds_zero, tendsto_comap_iff] at this
-      simpa [Function.comp_def] using this.norm
+      simpa only [dist_eq_norm_sub', map_sub] using
+        cauchySeq_iff_tendsto_dist_atTop_0.1 hzy.cauchySeq
     have h1 : Tendsto (fun p : ℕ × ℕ ↦
         max (‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) (w p.2 - w p.1)‖ ^ (s / r))
           ‖algebraMap Wᵇ (IntervalRing hpow hπ hc hr hr) (w p.2 - w p.1)‖) atTop (𝓝 0) := by

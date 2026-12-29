@@ -16,7 +16,7 @@ import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Integral
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
-# Approximating a basis over the fundamental annulus by one over a punctured disc
+# Extending a Frobenius matrix to a punctured disc after a change of basis over an annulus
 
 Let `B_[r,s]` be the ring of functions on the relative period annulus with exponents in `[r, s]`,
 and `B_(0,r]` the one for the punctured disc. A module with Frobenius over the fundamental annulus
@@ -25,16 +25,19 @@ the boundary circle. A change of basis `U` replaces `G` by `ρ(U)⁻¹ G φ(U)`,
 the restriction to the inner circle and the Frobenius from the outer to the inner circle
 (`TauCeti.RamifiedWittVector.boundaryRestrict`, `TauCeti.RamifiedWittVector.boundaryFrobenius`).
 
-This file proves that if `G` is close to the diagonal matrix with entries `π ^ (-d i)`, then a
-change of basis near the identity makes the Frobenius matrix extend to the punctured disc, with the
-form `(1 + π Y) D⁻¹`, where `D` is the diagonal matrix of the `π ^ d i` and `Y` has integral
-entries.
-This is a step in the construction of pure models of Frobenius modules by Kedlaya and Liu.
+Let the `q`-th power map of the coefficient algebra be surjective, and let `D` be the diagonal
+matrix of the powers `π ^ d i`. This file proves that if `‖G D - 1‖ < 1`, then a change of basis
+over the fundamental annulus makes the Frobenius matrix extend to an invertible matrix over the
+punctured disc, of the form `(1 + π Y) D⁻¹`, where `Y` has integral entries. Only the matrix is
+extended. That the new basis comes from a basis of a module over the punctured disc is a different
+statement, which is not proved here. The result is a step in the construction of pure models of
+Frobenius modules by Kedlaya and Liu.
 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul`: the
-  approximation, if `‖G D - 1‖ < 1`.
+  change of basis and the extended matrix, if the `q`-th power map is surjective and
+  `‖G D - 1‖ < 1`.
 
 ## Implementation notes
 
@@ -118,9 +121,9 @@ private theorem isClosed_piIntegral : IsClosed (piIntegral hpow hπ hc hr : Set 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem isClosed_matrix_piIntegral :
     IsClosed ((piIntegral hpow hπ hc hr).matrix (m := ι) (n := ι) : Set (Matrix ι ι B₀)) := by
-  simp only [AddSubgroup.coe_matrix, Set.matrix, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
-    isClosed_piIntegral.preimage (by fun_prop)
+  rw [AddSubgroup.coe_matrix, Set.matrix_eq_pi]
+  exact (isClosed_set_pi fun _ _ ↦ isClosed_set_pi fun _ _ ↦ isClosed_piIntegral).preimage
+    continuous_id
 
 private theorem algebraMap_self_mul_mem_piIntegral (w : Wᵇ) :
     algebraMap O B₀ π * algebraMap Wᵇ B₀ w ∈ piIntegral hpow hπ hc hr := by
@@ -169,11 +172,9 @@ private theorem exists_GL_map_eq_one_add {X : Matrix ι ι B₀}
       exact max_lt (Real.rpow_lt_one (norm_nonneg _) hXij (div_pos hs hr)) hXij
     simpa [hZ, Matrix.map_add] using isUnit_one_sub_of_norm_lt_one hZ1
   refine ⟨hunit.unit, of Y, fun i j ↦ hY i j, rfl, ?_⟩
-  ext i j
-  simp only [IsUnit.unit_spec, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, of_apply,
-    smul_eq_mul, map_add, hres]
-  congr 1
-  simp [Matrix.one_apply, apply_ite res]
+  rw [IsUnit.unit_spec, Matrix.map_add _ (map_add res),
+    Matrix.map_one _ (map_zero res) (map_one res)]
+  exact congrArg (1 + ·) (Matrix.ext hres)
 
 /-- Conjugation by the diagonal matrix of the `π ^ d i` multiplies the entry with index `(i, j)` by
 `π ^ (d j - d i)`. -/
@@ -192,8 +193,7 @@ private theorem map_diagonal_inv_puncturedDiscUniformizer (d : ι → ℤ) :
     GeneralLinearGroup.coe_diagonal_apply, diagonal_map (map_zero _)]
   congr 1
   ext i
-  have h := map_puncturedDiscUniformizer hpow hπ hc hr le_rfl le_rfl
-  simp only [Pi.inv_apply, ← h, ← map_zpow, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
+  exact puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hr le_rfl le_rfl (d i)
 
 variable (hpow hπ hc hr) in
 /-- The ring homomorphism `V ↦ D⁻¹ φ(V) D`, for the diagonal matrix `D` of the `π ^ d i`. -/
@@ -217,16 +217,19 @@ private theorem continuous_conjFrobenius (d : ι → ℤ) :
 /-- The splitting of functions on the boundary circle, for matrices. The entry of `ψ(V)` with index
 `(i, j)` is `π ^ (d j - d i) φ (V i j)`, so each entry is split with its own exponent. -/
 private theorem exists_matrix_split (hA : Function.Surjective fun a : A ↦ a ^ q) (d : ι → ℤ)
-    {ε κ : ℝ} (hε : 0 < ε) (hε1 : ε < 1) (hκ : 0 < κ) (Y : Matrix ι ι B₀) (hY : ‖Y‖ ≤ ε) :
+    {ε : ℝ} (hε1 : ε < 1) (Y : Matrix ι ι B₀) (hY : ‖Y‖ ≤ ε) :
     ∃ X ∈ (piIntegral hpow hπ hc hr).matrix, ∃ V : Matrix ι ι B₁, ‖X‖ ≤ ε ∧ ‖V‖ ≤ ε ∧
       ‖(boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix V‖ ≤ ε ∧
       ‖conjFrobenius hpow hπ hc hr d V‖ ≤ ε ∧
       ‖Y - (X + ((boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix V -
-        conjFrobenius hpow hπ hc hr d V))‖ ≤ κ * ε := by
+        conjFrobenius hpow hπ hc hr d V))‖ ≤ 1 / 2 * ε := by
+  rcases ((norm_nonneg Y).trans hY).eq_or_lt with rfl | hε
+  · obtain rfl := norm_le_zero_iff.1 hY
+    exact ⟨0, zero_mem _, 0, by simp⟩
   have hYij (i j) : ‖Y i j‖ ≤ ε := (norm_apply_le_norm Y).trans hY
   choose w v hw hρ hφ hφ' herr using fun i j ↦
     exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt (hr := hr) hA (d j - d i)
-      ((hYij i j).trans_lt hε1) (mul_pos hκ hε)
+      ((hYij i j).trans_lt hε1) (mul_pos one_half_pos hε)
   have hψ (i j) : conjFrobenius hpow hπ hc hr d (of v) i j =
       ((intervalRingUniformizer hpow hπ hc hr hr ^ (d j - d i) : B₀ˣ) : B₀) *
         boundaryFrobenius hpow hπ hc hr (v i j) := by
@@ -271,7 +274,7 @@ theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
     (f := (boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix)
     (g := conjFrobenius hpow hπ hc hr d) (continuous_id.matrix_map continuous_boundaryRestrict)
     (continuous_conjFrobenius d) isClosed_matrix_piIntegral hG one_half_lt_one
-    fun ε hε hεG Y hY ↦ exists_matrix_split hA d hε (hεG.trans_lt hG) one_half_pos Y hY
+    fun ε _ hεG Y hY ↦ exists_matrix_split hA d (hεG.trans_lt hG) Y hY
   obtain ⟨M, Y, hY, hMY, hMX⟩ := exists_GL_map_eq_one_add hXJ (hX.trans_lt hG)
   rw [conjFrobenius_apply] at hUX hφU
   refine ⟨U, M * (Δ d)⁻¹, Y, hY, ?_, ?_, hU, hφU⟩

@@ -52,6 +52,9 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
+* `TauCeti.pow_mul_le_mul_pow_of_mul_pow_le`: if `κ * c ^ m ≤ s ^ (n * (n - 1))` and
+  `c ≤ κ ^ (n + 1)`, for `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and `m, n ≠ 0`, then
+  `c ^ m * s ≤ κ * s ^ n`.
 * `TauCeti.pow_mul_pow_sub_two_mul_le`: for `0 ≤ c ≤ b ^ 2` and `0 ≤ b`, the product
   `c ^ s * b ^ (L - 2 * s)` does not increase with `s` while `2 * s ≤ L`.
 * `TauCeti.mul_pow_lt_mul_pow_of_le`: `c * a ^ k < d * b ^ k` implies `c * a ^ m < d * b ^ m`
@@ -181,6 +184,32 @@ theorem le_one_sup_of_pow_le_pow_mul {M₀ : Type*} [MonoidWithZero M₀] [Linea
     calc x ^ n * x = x ^ (n + 1) := (pow_succ x n).symm
       _ ≤ x ^ m := pow_le_pow_right₀ hx.le hnm
       _ ≤ x ^ n * K := h
+
+/-- In a linearly ordered commutative monoid with zero, let `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and let
+`m` and `n` be nonzero. If `s ^ (n * (n - 1))` is at least `κ * c ^ m`, and `c ≤ κ ^ (n + 1)`, then
+`c ^ m * s ≤ κ * s ^ n`. -/
+theorem pow_mul_le_mul_pow_of_mul_pow_le {M₀ : Type*} [CommMonoidWithZero M₀] [LinearOrder M₀]
+    [PosMulStrictMono M₀] {c κ s : M₀} {m n : ℕ} (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (hκ : 0 ≤ κ) (hs : 0 ≤ s) (hm : m ≠ 0) (hn : n ≠ 0) (hcκ : c ≤ κ ^ (n + 1))
+    (h : κ * c ^ m ≤ s ^ (n * (n - 1))) : c ^ m * s ≤ κ * s ^ n := by
+  have := PosMulStrictMono.toMulPosStrictMono (α := M₀)
+  have : ZeroLEOneClass M₀ := ⟨hc.trans hc1⟩
+  by_contra! hlt
+  have h1 : κ * s ^ (n - 1) < c ^ m := by
+    refine lt_of_mul_lt_mul_right ?_ hs
+    rwa [mul_assoc, pow_sub_one_mul hn]
+  obtain rfl | hn1 := eq_or_ne n 1
+  · have hκc : κ < c ^ m := by simpa using h1
+    refine (hκc.trans_le (pow_le_of_le_one hc hc1 hm)).not_ge (hcκ.trans ?_)
+    exact pow_le_of_le_one hκ (hκc.le.trans (pow_le_one₀ hc hc1)) (by omega)
+  have h2 : κ ^ (n + 1) * c ^ m < c ^ (m * (n - 1)) * c ^ m := by
+    calc κ ^ (n + 1) * c ^ m = κ ^ n * (κ * c ^ m) := by rw [pow_succ, mul_assoc]
+      _ ≤ κ ^ n * s ^ (n * (n - 1)) := mul_le_mul_of_nonneg_left h (pow_nonneg hκ n)
+      _ = (κ * s ^ (n - 1)) ^ n := by rw [mul_pow, ← pow_mul, mul_comm n]
+      _ < (c ^ m) ^ n := pow_lt_pow_left₀ h1 (mul_nonneg hκ (pow_nonneg hs _)) hn
+      _ = c ^ (m * (n - 1)) * c ^ m := by rw [← pow_mul, ← pow_add, ← Nat.mul_succ]; congr; omega
+  refine (hcκ.trans_lt (lt_of_mul_lt_mul_right h2 (pow_nonneg hc m))).not_ge ?_
+  exact pow_le_of_le_one hc hc1 (Nat.mul_ne_zero hm (by omega))
 
 /-- Trading one factor `c` for two factors `b`: in an ordered monoid with zero, if
 `0 ≤ c ≤ b ^ 2` and `0 ≤ b`, then `c ^ s * b ^ (L - 2 * s) ≤ c ^ r * b ^ (L - 2 * r)` for

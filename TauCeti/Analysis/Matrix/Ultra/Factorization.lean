@@ -86,17 +86,17 @@ theorem exists_map_eq_mul_map {A B : Type*} [NormedCommRing A] [IsUltrametricDis
 
 /-- **Matrices near the identity up to a closed subgroup of matrices.** Let `f` and `g` be
 continuous homomorphisms from the ring of square matrices over `A` to the one over `B`, for
-ultrametric normed commutative rings `A` and `B`, with `A` complete. Let `J` be a closed additive
-subgroup of the matrices over `B`, let `‖F - 1‖ < 1` and `κ < 1`. Suppose that for every
-`ε ∈ (0, ‖F - 1‖]`, every matrix `Y` with `‖Y‖ ≤ ε` is a sum `X + (f V - g V)` up to an error of
-norm at most `κ * ε`, where `X ∈ J` and where `X`, `V`, `f V` and `g V` have norm at most `ε`. Then
-`F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X ∈ J`, where `U - 1`,
-`f U - 1`, `g U - 1` and `X` have norm at most `‖F - 1‖`.
+ultrametric normed rings `A` and `B`, not necessarily commutative, with `A` complete. Let `J` be a
+closed additive subgroup of the matrices over `B`, let `‖F - 1‖ < 1` and `κ < 1`. Suppose that for
+every `ε ∈ (0, ‖F - 1‖]`, every matrix `Y` with `‖Y‖ ≤ ε` is a sum `X + (f V - g V)` up to an error
+of norm at most `κ * ε`, where `X ∈ J` and where `X`, `V`, `f V` and `g V` have norm at most `ε`.
+Then `F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X ∈ J`, where
+`U - 1`, `f U - 1`, `g U - 1` and `X` have norm at most `‖F - 1‖`.
 
 The homomorphisms need not be given by maps on entries: in the application to Frobenius modules, `g`
 is such a map followed by conjugation with a diagonal matrix. -/
-theorem exists_mul_eq_mul_one_add {A B : Type*} [NormedCommRing A] [IsUltrametricDist A]
-    [CompleteSpace A] [NormedCommRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
+theorem exists_mul_eq_mul_one_add {A B : Type*} [NormedRing A] [IsUltrametricDist A]
+    [CompleteSpace A] [NormedRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
     (hf : Continuous f) (hg : Continuous g) {J : AddSubgroup (Matrix n n B)}
     (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} (hF : ‖F - 1‖ < 1) {κ : ℝ}
     (hκ : κ < 1)

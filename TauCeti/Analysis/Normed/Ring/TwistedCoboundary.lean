@@ -174,73 +174,55 @@ theorem exists_units_map_eq_mul_map [CompleteSpace A] {f g : A →+* B} {M C : �
   simp only [Function.comp_apply, add_sub_cancel, ← mul_assoc, ← map_mul, Units.mul_inv, map_one,
     one_mul]
 
-/-- Multiplication by an element at distance less than one from `1` preserves norms. -/
-private theorem norm_mul_of_norm_sub_one_lt_one {a : A} (ha : ‖a - 1‖ < 1) (z : A) :
-    ‖a * z‖ = ‖z‖ := by
-  simpa using TauCeti.norm_one_add_mul_of_norm_lt_one ha z
-
+omit [IsUltrametricDist A] in
 /-- One step of the approximation for `exists_units_mul_map_eq_map_mul_one_add`. If the error
-`b * g u - f u * (1 + x)` has norm at most `ε ≤ δ`, then it can be made smaller by the factor
-`max κ δ` when `u` and `x` move by at most `ε`. -/
-private theorem exists_norm_mul_map_sub_map_mul_le [HasSummableGeomSeries A] {f g : A →+* B}
-    {J : AddSubgroup B} {b : B} {δ κ ε : ℝ} (hδ : δ < 1) (hεδ : ε ≤ δ)
+`b * g u - f u * (1 + x)` has norm at most `ε`, then it can be made smaller by the factor
+`max κ (max δ ε)` when `u` and `x` move by at most `ε`. -/
+private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSubgroup B} {b : B}
+    {δ κ ε : ℝ}
     (hfg : ∀ y, ‖y‖ ≤ ε → ∃ x ∈ J, ∃ w, ‖x‖ ≤ ε ∧ ‖w‖ ≤ ε ∧ ‖f w‖ ≤ ε ∧ ‖g w‖ ≤ ε ∧
       ‖y - (x + (f w - g w))‖ ≤ κ * ε)
-    {u : A} {x : B} (hu : ‖u - 1‖ ≤ δ) (hfu : ‖f u - 1‖ ≤ δ) (hgu : ‖g u - 1‖ ≤ δ) (hx : ‖x‖ ≤ δ)
-    (hb : ‖b * g u - f u * (1 + x)‖ ≤ ε) :
+    (hb : ‖b - 1‖ ≤ δ) {u : A} {x : B} (hfu : ‖f u - 1‖ ≤ δ) (hx : ‖x‖ ≤ δ)
+    (he : ‖b * g u - f u * (1 + x)‖ ≤ ε) :
     ∃ (u' : A) (x' : B), ‖u' - u‖ ≤ ε ∧ ‖f u' - f u‖ ≤ ε ∧ ‖g u' - g u‖ ≤ ε ∧ x' - x ∈ J ∧
-      ‖x' - x‖ ≤ ε ∧ ‖b * g u' - f u' * (1 + x')‖ ≤ max κ δ * ε := by
-  have hε : 0 ≤ ε := (norm_nonneg _).trans hb
-  obtain ⟨v, rfl⟩ : IsUnit u := by
-    simpa using IsUnit.one_sub_of_norm_lt_one (x := 1 - u) (by rw [norm_sub_rev]; linarith)
-  replace hfu := hfu.trans_lt hδ
-  -- Write the error as `f u * e` and split `e`.
-  have hfe : f v * (f ↑v⁻¹ * (b * g v - f v * (1 + x))) = b * g v - f v * (1 + x) := by
-    rw [← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
-  have he : ‖f ↑v⁻¹ * (b * g v - f v * (1 + x))‖ ≤ ε := by
-    rwa [← norm_mul_of_norm_sub_one_lt_one hfu, hfe]
-  generalize f ↑v⁻¹ * (b * g v - f v * (1 + x)) = e at hfe he
-  obtain ⟨y, hyJ, w, hy, hw, hfw, hgw, hr⟩ := hfg e he
-  refine ⟨v * (1 + w), x + y, ?_, ?_, ?_, by simpa, by simpa, ?_⟩
-  · rwa [mul_add, mul_one, add_sub_cancel_left,
-      norm_mul_of_norm_sub_one_lt_one (hu.trans_lt hδ)]
-  · rwa [map_mul, map_add, map_one, mul_add, mul_one, add_sub_cancel_left,
-      norm_mul_of_norm_sub_one_lt_one hfu]
-  · rwa [map_mul, map_add, map_one, mul_add, mul_one, add_sub_cancel_left,
-      norm_mul_of_norm_sub_one_lt_one (hgu.trans_lt hδ)]
-  · have hbv : b * g v = f v * (1 + x + e) := by rw [mul_add, hfe]; abel
-    have herr : b * g (v * (1 + w)) - f (v * (1 + w)) * (1 + (x + y)) =
-        f v * (e - (y + (f w - g w)) + ((x + e) * g w - f w * (x + y))) := by
-      rw [map_mul g, ← mul_assoc, hbv]
-      simp only [map_mul, map_add, map_one]
-      noncomm_ring
-    have hxe : ‖x + e‖ ≤ δ :=
-      (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx (he.trans hεδ))
-    have hxy : ‖x + y‖ ≤ δ :=
-      (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx (hy.trans hεδ))
-    rw [herr, norm_mul_of_norm_sub_one_lt_one hfu, max_mul_of_nonneg _ _ hε]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max hr
-      ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le (norm_mul_le_of_le hxe hgw) ?_)))
-    rw [mul_comm δ]
+      ‖x' - x‖ ≤ ε ∧ ‖b * g u' - f u' * (1 + x')‖ ≤ max κ (max δ ε) * ε := by
+  have hε : 0 ≤ ε := (norm_nonneg _).trans he
+  -- Split the error and add the two parts to `u` and `x`. The new error is quadratically small.
+  obtain ⟨y, hyJ, w, hy, hw, hfw, hgw, hr⟩ := hfg _ he
+  refine ⟨u + w, x + y, by simpa, by simpa, by simpa, by simpa, by simpa, ?_⟩
+  have herr : b * g (u + w) - f (u + w) * (1 + (x + y)) =
+      b * g u - f u * (1 + x) - (y + (f w - g w)) +
+        ((b - 1) * g w - (f u - 1) * y - f w * (x + y)) := by
+    simp only [map_add]
+    noncomm_ring
+  have hxy : ‖x + y‖ ≤ max δ ε := (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max hx hy)
+  rw [herr, max_mul_of_nonneg _ _ hε]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max hr
+    ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le
+      ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)) ?_)))
+  · exact norm_mul_le_of_le (hb.trans (le_max_left _ _)) hgw
+  · exact norm_mul_le_of_le (hfu.trans (le_max_left _ _)) hy
+  · rw [mul_comm (max δ ε)]
     exact norm_mul_le_of_le hfw hxy
 
-omit [IsUltrametricDist A] [IsUltrametricDist B] in
-/-- If `u k` tends to a unit `v` and the errors `b * g (u k) - f (u k) * (1 + x k)` tend to zero for
-a bounded sequence `x`, then `x` converges. No completeness is needed. -/
-private theorem tendsto_of_tendsto_mul_map_sub_map_mul {f g : A →+* B} {b : B} {δ : ℝ} {v : Aˣ}
+omit [IsUltrametricDist A] in
+/-- If `u k` tends to a unit `v` and the errors `b * g (u k) - f (u k) * (1 + x k)` tend to zero,
+then `x` converges. No completeness is needed. -/
+private theorem tendsto_of_tendsto_mul_map_sub_map_mul {f g : A →+* B} {b : B} {v : Aˣ}
     {u : ℕ → A} {x : ℕ → B} (hf : Tendsto (fun k ↦ f (u k)) atTop (𝓝 (f v)))
-    (hg : Tendsto (fun k ↦ g (u k)) atTop (𝓝 (g v))) (hx : ∀ k, ‖x k‖ ≤ δ)
+    (hg : Tendsto (fun k ↦ g (u k)) atTop (𝓝 (g v)))
     (h : Tendsto (fun k ↦ b * g (u k) - f (u k) * (1 + x k)) atTop (𝓝 0)) :
     Tendsto x atTop (𝓝 (f ↑v⁻¹ * (b * g v) - 1)) := by
-  have h1 : Tendsto (fun k ↦ (f v - f (u k)) * (1 + x k)) atTop (𝓝 0) := by
-    refine Tendsto.zero_mul_isBoundedUnder_le (by simpa using hf.const_sub (f v))
-      (isBoundedUnder_of ⟨‖(1 : B)‖ + δ, fun k ↦ ?_⟩)
-    exact (norm_add_le _ _).trans (by gcongr; exact hx k)
-  have h2 := ((((hg.const_mul b).sub h).add h1).const_mul (f ↑v⁻¹)).sub_const 1
-  rw [sub_zero, add_zero] at h2
-  refine h2.congr fun k ↦ ?_
-  rw [sub_sub_cancel, ← add_mul, add_sub_cancel, ← mul_assoc, ← map_mul, Units.inv_mul, map_one,
-    one_mul, add_sub_cancel_left]
+  have ha : Tendsto (fun k ↦ f ↑v⁻¹ * f (u k)) atTop (𝓝 1) := by
+    simpa [← map_mul] using hf.const_mul (f ↑v⁻¹)
+  -- The factors `f v⁻¹ * f (u k)` tend to `1`, so they do not change norms for large `k`.
+  have hd : Tendsto (fun k ↦ f ↑v⁻¹ * f (u k) * (x k - (f ↑v⁻¹ * (b * g v) - 1))) atTop (𝓝 0) := by
+    have := (((hg.const_mul b).sub h).const_mul (f ↑v⁻¹)).sub (ha.mul_const (f ↑v⁻¹ * (b * g v)))
+    rw [sub_zero, one_mul, sub_self] at this
+    exact this.congr fun k ↦ by noncomm_ring
+  refine tendsto_iff_norm_sub_tendsto_zero.2 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).congr' ?_)
+  filter_upwards [(tendsto_iff_norm_sub_tendsto_zero.1 ha).eventually_lt_const one_pos] with k hk
+  simpa using TauCeti.norm_one_add_mul_of_norm_lt_one hk (x k - (f ↑v⁻¹ * (b * g v) - 1))
 
 /-- **Elements near one as twisted coboundaries up to a closed subgroup.** Let `f, g : A →+* B` be
 continuous homomorphisms of ultrametric normed rings, with `A` complete, let `J` be a closed
@@ -273,15 +255,15 @@ theorem exists_units_mul_map_eq_map_mul_one_add [CompleteSpace A] {f g : A →+*
   have hstep (k : ℕ) (p : {p // P (t ^ k * δ) p}) :
       ∃ p' : {p // P (t ^ (k + 1) * δ) p}, ‖p.val.1 - p'.val.1‖ ≤ δ * t ^ k := by
     obtain ⟨⟨u, x⟩, hu, hfu, hgu, hxJ, hx, he⟩ := p
-    obtain ⟨u', x', hu', hfu', hgu', hxJ', hx', he'⟩ := exists_norm_mul_map_sub_map_mul_le hδ
-      (hle k) (hfg _ (by positivity) (hle k)) hu hfu hgu hx he
+    obtain ⟨u', x', hu', hfu', hgu', hxJ', hx', he'⟩ := exists_norm_mul_map_sub_map_mul_le
+      (hfg _ (by positivity) (hle k)) hb hfu hx he
     refine ⟨⟨(u', x'),
       IsUltrametricDist.norm_le_of_norm_sub_le hu (by simpa using hu'.trans (hle k)),
       IsUltrametricDist.norm_le_of_norm_sub_le hfu (by simpa using hfu'.trans (hle k)),
       IsUltrametricDist.norm_le_of_norm_sub_le hgu (by simpa using hgu'.trans (hle k)),
       by simpa using J.add_mem hxJ' hxJ,
       IsUltrametricDist.norm_le_of_norm_sub_le hx (hx'.trans (hle k)),
-      he'.trans_eq (by ring)⟩, ?_⟩
+      he'.trans_eq (by rw [max_eq_left (hle k)]; ring)⟩, ?_⟩
     rwa [norm_sub_rev, mul_comm δ]
   choose next hnext using hstep
   let p (k : ℕ) : {p // P (t ^ k * δ) p} :=
@@ -296,13 +278,14 @@ theorem exists_units_mul_map_eq_map_mul_one_add [CompleteSpace A] {f g : A →+*
   have hgu := (hg.tendsto v).comp hu
   -- The second components converge as well, because the error tends to zero.
   have hx : Tendsto (fun k ↦ (p k).val.2) atTop (𝓝 (f ↑v⁻¹ * (b * g v) - 1)) := by
-    refine tendsto_of_tendsto_mul_map_sub_map_mul hfu hgu (fun k ↦ (p k).property.2.2.2.2.1)
+    refine tendsto_of_tendsto_mul_map_sub_map_mul hfu hgu
       (squeeze_zero_norm (fun k ↦ (p k).property.2.2.2.2.2) ?_)
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one ht0.le ht1).mul_const δ
   refine ⟨v, _, hJ.mem_of_tendsto hx (.of_forall fun k ↦ (p k).property.2.2.2.1), ?_, hu1,
     le_of_tendsto' (hfu.sub_const 1).norm fun k ↦ (p k).property.2.1,
     le_of_tendsto' (hgu.sub_const 1).norm fun k ↦ (p k).property.2.2.1,
     le_of_tendsto' hx.norm fun k ↦ (p k).property.2.2.2.2.1⟩
-  rw [add_sub_cancel, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
+  rw [add_sub_cancel]
+  simpa using ((v.map (f : A →* B)).mul_inv_cancel_left (b * g v)).symm
 
 end RingHom

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -326,18 +327,16 @@ restrictions to the annuli with exponents in `[s, r]` are. -/
 theorem isUnit_puncturedPeriodDiscRing_iff {x : D r} : IsUnit x ↔
     ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r), IsUnit (puncturedDiscToInterval hs hsr le_rfl x) := by
   refine ⟨fun h s hs hsr ↦ h.map _, fun h ↦ ?_⟩
-  choose v hv using h
-  -- The inverses on the annuli are compatible because inverses are unique.
+  -- The inverses on the annuli are compatible because restriction preserves inverses.
   obtain ⟨y, hy, -⟩ := existsUnique_puncturedDiscToInterval_eq (hpow := hpow) (hπ := hπ) (hc := hc)
     (u := fun s : Ioc (0 : ℝ) r ↦ s.val) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
     (fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩)
-    (fun s ↦ ↑(v s.val s.property.1 s.property.2)⁻¹) fun s t hst ↦ by
-      refine Units.eq_inv_of_mul_eq_one_right ?_
-      rw [hv, ← intervalRingRestrict_puncturedDiscToInterval
-        s.property.1 s.property.2 le_rfl hst t.property.2 le_rfl, ← map_mul, ← hv,
-        Units.inv_mul, map_one]
+    (fun s ↦ Ring.inverse (puncturedDiscToInterval s.property.1 s.property.2 le_rfl x))
+    fun s t hst ↦ by
+      rw [(h s.val s.property.1 s.property.2).map_ringInverse,
+        intervalRingRestrict_puncturedDiscToInterval]
   refine .of_mul_eq_one y (PuncturedPeriodDiscRing.ext fun s hs hsr ↦ ?_)
-  rw [map_mul, hy ⟨s, hs, hsr⟩, ← hv, Units.mul_inv, map_one]
+  rw [map_mul, hy ⟨s, hs, hsr⟩, Ring.mul_inverse_cancel _ (h s hs hsr), map_one]
 
 /-- A map to `B_(0,r]` is continuous if its composites with the restrictions to the annuli with
 exponents in `[s, r]` are. -/
@@ -468,6 +467,39 @@ theorem map_puncturedDiscUniformizer {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (h
         intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) :=
   Units.ext <| by simp [IsScalarTower.algebraMap_apply O Wᵇ (D r),
     IsScalarTower.algebraMap_apply O Wᵇ (IntervalRing hpow hπ hc hs _)]
+
+/-- Restriction to an annulus preserves the integer powers of `π`. -/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) (n : ℤ) :
+    puncturedDiscToInterval hs hst htr
+        ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) ^ n :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  Units.map_val_zpow congr(($(map_puncturedDiscUniformizer hpow hπ hc hs hst htr)).val) n
+
+/-- Restriction to an annulus preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `puncturedDiscToInterval_puncturedDiscUniformizer_zpow` for negated exponents.
+-/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv {s t : ℝ} (hs : 0 < s)
+    (hst : s ≤ t) (htr : t ≤ r) (n : ℤ) :
+    puncturedDiscToInterval hs hst htr
+        (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) ^ n)⁻¹ :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
+  simpa only [zpow_neg] using puncturedDiscToInterval_puncturedDiscUniformizer_zpow hs hst htr (-n)
+
+/-- Restriction to an annulus preserves the inverse of `π`. -/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_inv {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) :
+    puncturedDiscToInterval hs hst htr
+        (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst))⁻¹ :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
+  simpa only [zpow_one] using
+    puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hs hst htr 1
 
 /-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
 determined by their values on bounded vectors. -/
