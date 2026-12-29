@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 
 /-!
 # Derivatives of products with a power
@@ -33,8 +34,6 @@ product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jac
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
-* `Complex.hasDerivAt_ofReal_cpow_const_of_ne_zero`: derivative of `y ↦ (y : ℂ) ^ r` for any
-  `r : ℂ`, including `r = 0`, and `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
 * `Real.hasDerivAt_rpow_mul_exp_mul_sq`, `Complex.hasDerivAt_ofReal_cpow_mul_cexp_mul_sq`:
@@ -81,14 +80,6 @@ end Real
 
 namespace Complex
 
-/-- For any complex exponent `r` and nonzero `x : ℝ`, the derivative of `y ↦ (y : ℂ) ^ r` at `x` is
-`r * (x : ℂ) ^ (r - 1)`. Unlike `hasDerivAt_ofReal_cpow_const`, this includes `r = 0`. -/
-theorem hasDerivAt_ofReal_cpow_const_of_ne_zero {x : ℝ} (hx : x ≠ 0) (r : ℂ) :
-    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ r) (r * (x : ℂ) ^ (r - 1)) x := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · simpa only [cpow_zero, zero_mul] using hasDerivAt_const x (1 : ℂ)
-  · exact hasDerivAt_ofReal_cpow_const hx hr
-
 /-- For any complex exponent `r` and nonzero `x : ℝ`, the derivative of
 `y ↦ (y : ℂ) ^ r * log y` at `x` is `(r * log x + 1) * (x : ℂ) ^ (r - 1)`. -/
 theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
@@ -96,16 +87,13 @@ theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
       ((r * Real.log x + 1) * (x : ℂ) ^ (r - 1)) x := by
   have hlog : HasDerivAt (fun y : ℝ ↦ (Real.log y : ℂ)) ((x⁻¹ : ℝ) : ℂ) x :=
     (Real.hasDerivAt_log hx).ofReal_comp
-  rcases eq_or_ne r 0 with rfl | hr
-  · simpa [Complex.cpow_neg_one] using hlog
-  · have hpow := hasDerivAt_ofReal_cpow_const hx hr
-    refine (hpow.mul hlog).congr_deriv ?_
-    have hxC : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx
-    have hinv : (x : ℂ) ^ r * ((x⁻¹ : ℝ) : ℂ) = (x : ℂ) ^ (r - 1) := by
-      rw [Complex.ofReal_inv, ← Complex.cpow_neg_one, ← Complex.cpow_add _ _ hxC,
-        ← sub_eq_add_neg]
-    rw [hinv]
-    ring
+  refine ((hasDerivAt_ofReal_cpow_const_of_ne_zero hx r).mul hlog).congr_deriv ?_
+  have hxC : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx
+  have hinv : (x : ℂ) ^ r * ((x⁻¹ : ℝ) : ℂ) = (x : ℂ) ^ (r - 1) := by
+    rw [Complex.ofReal_inv, ← Complex.cpow_neg_one, ← Complex.cpow_add _ _ hxC,
+      ← sub_eq_add_neg]
+  rw [hinv]
+  ring
 
 /-- For complex `s` and `b` and nonzero `x : ℝ`, the derivative of
 `y ↦ (y : ℂ) ^ s * exp (b * y ^ 2)` at `x` is
@@ -128,15 +116,13 @@ theorem hasDerivAt_const_sub_ofReal_cpow_const {a : ℂ} {t : ℝ} (h : a ≠ t)
   by_cases hs : a - t ∈ slitPlane
   · simpa using ((hasDerivAt_id (t : ℂ)).const_sub a |>.cpow_const (c := s) hs).comp_ofReal
   -- Otherwise `a` is real and `a < t`.
-  rcases eq_or_ne s 0 with rfl | hs0
-  · simpa using hasDerivAt_const t (1 : ℂ)
   have him : a.im = 0 := by
     by_contra him
     exact hs (mem_slitPlane_iff.mpr (.inr (by simpa using him)))
   obtain ⟨b, rfl⟩ : ∃ b : ℝ, a = b := ⟨a.re, Complex.ext (by simp) (by simpa using him)⟩
   have hbt : b - t ≠ 0 := sub_ne_zero.mpr fun hbt ↦ h (congrArg _ hbt)
   simpa [Function.comp_def] using
-    (hasDerivAt_ofReal_cpow_const hbt hs0).scomp t ((hasDerivAt_id t).const_sub b)
+    (hasDerivAt_ofReal_cpow_const_of_ne_zero hbt s).scomp t ((hasDerivAt_id t).const_sub b)
 
 /-- For a complex `a` and a real `t ≠ a`, the function `x ↦ (a - x) ^ s` of the real variable `x`
 is continuous at `t`, also where `a - t` is on the branch cut of the power. -/
@@ -153,10 +139,7 @@ theorem hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow {b c : ℂ}
     HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ * (b - x) ^ δ * (c - x) ^ ε)
       ((t : ℂ) ^ (γ - 1) * (b - t) ^ (δ - 1) * (c - t) ^ (ε - 1) *
         (γ * (t - b) * (t - c) + δ * t * (t - c) + ε * t * (t - b))) t := by
-  have hγ : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ) (γ * (t : ℂ) ^ (γ - 1)) t := by
-    rcases eq_or_ne γ 0 with rfl | hγ
-    · simpa using hasDerivAt_const t (1 : ℂ)
-    · exact hasDerivAt_ofReal_cpow_const h0 hγ
+  have hγ := hasDerivAt_ofReal_cpow_const_of_ne_zero h0 γ
   refine ((hγ.fun_mul (hasDerivAt_const_sub_ofReal_cpow_const hb δ)).fun_mul
     (hasDerivAt_const_sub_ofReal_cpow_const hc ε)).congr_deriv ?_
   rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr h0) γ,

@@ -19,6 +19,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 
 /-!
 # Principal complex powers: scaling, sector inversion, and estimates
@@ -441,12 +442,7 @@ theorem deriv_deriv_one_sub_mul_cpow {κ μ z : ℂ} (hz : 1 - κ * z ∈ slitPl
 theorem hasDerivAt_factorial_mul_choose_mul_cpow (α : ℂ) (i : ℕ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun y : ℝ => (i.factorial : ℂ) * Ring.choose α i * (y : ℂ) ^ (α - i))
       (((i + 1).factorial : ℂ) * Ring.choose α (i + 1) * (x : ℂ) ^ (α - (i + 1 : ℕ))) x := by
-  have hpow : HasDerivAt (fun y : ℝ => (y : ℂ) ^ (α - i))
-      ((α - i) * (x : ℂ) ^ (α - i - 1)) x := by
-    by_cases hzero : α - i = 0
-    · simp only [hzero, cpow_zero, zero_mul]
-      exact hasDerivAt_const x (1 : ℂ)
-    · exact hasDerivAt_ofReal_cpow_const hx hzero
+  have hpow := hasDerivAt_ofReal_cpow_const_of_ne_zero hx (α - i)
   have h := hpow.const_mul ((i.factorial : ℂ) * Ring.choose α i)
   convert h using 1
   have hrec := _root_.Ring.choose_smul_choose α (n := i + 1) (k := i) (Nat.le_succ i)
