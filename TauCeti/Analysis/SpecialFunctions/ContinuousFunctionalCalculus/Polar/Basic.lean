@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Algebra.Algebra.StrictPositivity
 
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The polar decomposition of an invertible element
@@ -64,6 +64,9 @@ abstract algebra, where invertibility makes the factor an element of the unitary
 
 ## References
 
+* The inverse square root congruence identity comes from the proof of
+  `TauCeti.opMean_star_left_conjugate` in `OperatorMean.lean`, adapted from
+  AxiomMath/AreaLaw2D's `geomMean_star_conj` (see that file for credits).
 * Brian C. Hall, *Lie Groups, Lie Algebras, and Representations*, second edition, Graduate Texts
   in Mathematics 222, Springer, 2015, Section 2.5 (the polar decomposition of `GL(n, ℝ)` and
   `GL(n, ℂ)`).
@@ -221,6 +224,27 @@ theorem _root_.IsUnit.exists_unitary_mul_sqrt_star_left_conjugate {b x : A} (hx 
       ← mul_assoc (CFC.sqrt b), CFC.sqrt_mul_sqrt_self _ hb.nonneg, mul_assoc]
   rw [← hy', ← hy]
   exact ⟨y.polarUnitary, y.polarUnitary_mul_sqrt_star_mul⟩
+
+open CFC in
+/-- Normalizing by the inverse square root after an invertible congruence amounts to
+conjugating the normalized element by the right polar factor of `√a * x`. The same factor
+works for every `b`, without a self-adjointness assumption. -/
+theorem _root_.IsUnit.ringInverse_sqrt_mul_star_left_conjugate_mul_ringInverse_sqrt
+    {a x u : A} (hx : IsUnit x) (ha : IsStrictlyPositive a)
+    (hu : u * sqrt (star x * a * x) = sqrt a * x) (b : A) :
+    (sqrt (star x * a * x))⁻¹ʳ * (star x * b * x) * (sqrt (star x * a * x))⁻¹ʳ =
+      star u * ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) * u := by
+  set S := sqrt a
+  set T := sqrt (star x * a * x)
+  have hT : IsUnit T := (hx.isStrictlyPositive_star_left_conjugate_iff.2 ha).sqrt.isUnit
+  have hxu : x * T⁻¹ʳ = S⁻¹ʳ * u := by
+    rw [← inverse_mul_cancel_left S x ha.sqrt.isUnit, mul_assoc S⁻¹ʳ, ← hu,
+      mul_inverse_cancel_right _ _ hT]
+  have hxuStar : T⁻¹ʳ * star x = star u * S⁻¹ʳ := by
+    simpa only [S, T, star_mul, ← inverse_star, star_sqrt] using congrArg star hxu
+  calc
+    _ = (T⁻¹ʳ * star x) * b * (x * T⁻¹ʳ) := by simp only [mul_assoc]
+    _ = _ := by simp only [hxu, hxuStar, mul_assoc]
 
 /-- **Uniqueness of the right positive factor.** If `a = v q` with `v` unitary and `q ≥ 0`, then
 `q` is `√(a⋆ a)`. -/
