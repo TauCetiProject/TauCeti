@@ -296,6 +296,13 @@ theorem le_re_endCoord_positive_of_le_norm {c : ℝ} {w : ℂ} (h : Real.exp (2 
     Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h), mul_comm c]
   exact h
 
+/-- On both planes, a point with `exp (2π c) < ‖w‖` lies on the part `ε s > c` of the end. -/
+theorem lt_endSign_mul_re_endCoord_of_exp_lt_norm (p : PSSPlane) {c : ℝ} {w : ℂ}
+    (h : Real.exp (2 * π * c) < ‖w‖) : c < p.endSign * (p.endCoord w).re := by
+  rw [endSign_mul_re_endCoord, lt_div_iff₀ Real.two_pi_pos,
+    Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans h), mul_comm c]
+  exact h
+
 /-- **The signed angular coordinate is the argument.** On both planes `ε t = arg w / (2π)`. -/
 @[simp]
 theorem endSign_mul_im_endCoord (p : PSSPlane) (w : ℂ) :
