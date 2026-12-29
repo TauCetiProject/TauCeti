@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
@@ -46,6 +47,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   `A → K` is injective.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalleyInvolution D K`: the Chevalley involution
   of `U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormReverse D K`: the anti-involution `reverse` of
+  `U_A`, as an isomorphism from `U_A` to the opposite algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormSubmodule`: a generator-stable `A`-lattice as a
   `U_A`-submodule.
 
@@ -611,6 +614,41 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The image of `U_A` under `reverse`, as a subalgebra of the opposite algebra, is the opposite of
+`U_A`. -/
+private theorem map_reverseOpEquiv_integralForm : (integralForm D K).map
+    ((reverseOpEquiv D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom =
+      (integralForm D K).op := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact Subalgebra.mem_op.2 (by simpa [reverse_apply] using reverse_mem_integralForm hy)
+  · exact fun hx => ⟨reverse D (laurentParameter K) x.unop, reverse_mem_integralForm hx, by
+      simp [reverse_apply]⟩
+
+variable (D K) in
+/-- The anti-involution `reverse` of `U_A`, the restriction of the one of `U_v`, as an isomorphism
+from `U_A` to the opposite algebra. -/
+noncomputable def integralFormReverse :
+    integralForm D K ≃ₐ[ℤ[T;T⁻¹]] (integralForm D K)ᵐᵒᵖ :=
+  ((((reverseOpEquiv D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).subalgebraMap
+    (integralForm D K)).trans (Subalgebra.equivOfEq _ _ map_reverseOpEquiv_integralForm)).trans
+      (integralForm D K).mopAlgEquivOp.symm
+
+/-- The anti-involution of `U_A` is `reverse` on underlying elements. -/
+@[simp]
+theorem coe_unop_integralFormReverse (x : integralForm D K) :
+    ((integralFormReverse D K x).unop : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      reverse D (laurentParameter K) x := by
+  rw [reverse_apply]
+  rfl
+
+/-- Applying the anti-involution `reverse` of `U_A` twice gives the identity. -/
+@[simp]
+theorem integralFormReverse_unop_integralFormReverse (x : integralForm D K) :
+    integralFormReverse D K (integralFormReverse D K x).unop = MulOpposite.op x :=
+  MulOpposite.unop_injective (Subtype.ext (by simp))
 
 /-- The anti-involution `reverse` maps `U_A^+` into itself. -/
 theorem reverse_mem_integralFormPositive
