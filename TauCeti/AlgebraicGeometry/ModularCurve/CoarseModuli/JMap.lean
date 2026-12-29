@@ -92,18 +92,20 @@ theorem ofRepresentableBy_toJLine {V : EllObj (Spec (.of R))} (r : P.Representab
   exact (Category.id_comp _).symm.trans h
 
 /-- **The `j`-map commutes with change of the base ring.** Let `φ : R →+* R'` be a ring homomorphism
-such that a coarse moduli scheme `C'` for the restriction of `P` to `Ell/R'` is the base change of
-`C`, compatibly with the classifying morphisms. Then the `j`-map of `C'` is the base change of the
-`j`-map of `C` along `Spec R'[X] ⟶ Spec R[X]`. -/
+and let `C'` be a coarse moduli scheme for a problem `P'` over `Ell/R'` with a morphism `ψ` to the
+restriction of `P`. Suppose that `C'` is the base change of `C`, compatibly with the classifying
+morphisms. Then the `j`-map of `C'` is the base change of the `j`-map of `C` along `Spec R'[X] ⟶
+Spec R[X]`. -/
 theorem isPullback_toJLine {R' : Type u} [CommRing R'] (φ : R →+* R')
-    (C' : CoarseModuliData (P.restrict (Spec.map (CommRingCat.ofHom φ)))) {ι : C'.M ⟶ C.M}
+    {P' : ModuliProblem (Spec (.of R'))} (C' : CoarseModuliData P')
+    (ψ : P' ⟶ P.restrict (Spec.map (CommRingCat.ofHom φ))) {ι : C'.M ⟶ C.M}
     (h : IsPullback ι C'.structureMap C.structureMap (Spec.map (CommRingCat.ofHom φ)))
-    (hι : ∀ X α, C'.classify X α ≫ ι = C.classify ((EllObj.map _).obj X) α) :
+    (hι : ∀ X α, C'.classify X α ≫ ι = C.classify ((EllObj.map _).obj X) (ψ.app _ α)) :
     IsPullback ι C'.toJLine C.toJLine (Spec.map (CommRingCat.ofHom (mapRingHom φ))) := by
   algebraize [φ]
   refine .of_bot (by simpa using h) (C'.hom_ext fun X α ↦ ?_) (isPullback_SpecMap_polynomial R R')
   rw [reassoc_of% hι]
-  refine (C.classify_toJLine ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj X) α).trans ?_
+  refine (C.classify_toJLine ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj X) _).trans ?_
   rw [classify_toJLine_assoc, EllipticCurveGeom.toJLine_comp_SpecMap_mapRingHom]
   -- `(EllObj.map p).obj X` is by definition `X` with its structure morphism composed with `p`
   rfl

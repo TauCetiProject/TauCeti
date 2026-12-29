@@ -39,7 +39,7 @@ over all of `M([Γ(N)]/H)`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.CoarseModuliData.flat_toJLine_gammaNaiveQuotient`: over a regular
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.flat_toJLine_gammaNaiveQuotient`: over every
   ring, the coarse moduli scheme of `[Γ(N)]/H` is flat over the `j`-line.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_gammaNaiveQuotient`: the
   formation of the coarse moduli scheme of `[Γ(N)]/H` commutes with base change.
@@ -96,9 +96,8 @@ private theorem flat_projection_yFullAction [IsRegularRing R] :
 variable {H}
 
 include h3 in
-/-- **The coarse moduli scheme of `[Γ(N)]/H` is flat over the `j`-line**, for `N ≥ 3` and a
-subgroup `H` of `GL₂(ℤ/Nℤ)`, over every regular ring `R`. -/
-theorem flat_toJLine_gammaNaiveQuotient [IsRegularRing R]
+/-- Over a regular ring, the coarse moduli scheme of `[Γ(N)]/H` is flat over the `j`-line. -/
+private theorem flat_toJLine_gammaNaiveQuotient_of_isRegularRing [IsRegularRing R]
     (D : CoarseModuliData (gammaNaiveQuotient (Spec (.of R)) H)) : Flat D.toJLine := by
   let C := yFullData R h3
   let K := gammaNaiveKatzMazurQuotientData (B := Spec (.of R)) H
@@ -156,7 +155,7 @@ private theorem isCategoricalQuotient_of_isPullback_yFull [IsRegularRing R] {R' 
     ((gammaNaiveKatzMazurQuotientData H).projection_comp_coarseQuotientIso_hom C D hcov).trans
       congr(C.map D $(katzMazurQuotientDataOfFree_q _ _))
   have := flat_projection_yFullAction R h3 H
-  have := flat_toJLine_gammaNaiveQuotient h3 D
+  have := flat_toJLine_gammaNaiveQuotient_of_isRegularRing h3 D
   let c := (Scheme.ΓSpecIso (.of R[X])).inv (X * (X - 1728) : R[X])
   refine InvariantQuotient.existsUnique_comp_eq_of_isPullback_projection_of_forall_mem_inertia hcov
     (s := (κ.hom ≫ D.toJLine).appTop c) (i := i ≫ κ.inv) (fun x hx g hg ↦ ?_) (fun W ↦ ?_)
@@ -257,5 +256,19 @@ theorem isPullback_baseChangeMap_gammaNaiveQuotient (h3 : 3 ≤ N) (C' : CoarseM
   have h₂ := isPullback_baseChangeMap_gammaNaiveQuotient_int h3 (p ≫ t) C' C₀ e₂
   refine .of_right ?_ (C'.baseChangeMap_structureMap C e.hom) h₁
   rwa [C.baseChangeMap_comp_baseChangeMap C₀ e₁.hom rfl C' e.hom]
+
+/-- **The coarse moduli scheme of `[Γ(N)]/H` is flat over the `j`-line**, for `N ≥ 3` and a
+subgroup `H` of `GL₂(ℤ/Nℤ)`, over every ring `R`. -/
+theorem flat_toJLine_gammaNaiveQuotient {R : Type u} [CommRing R] (h3 : 3 ≤ N)
+    (C : CoarseModuliData (gammaNaiveQuotient (Spec (.of R)) H)) : Flat C.toJLine := by
+  let φ : ULift.{u} ℤ →+* R := (Int.castRingHom R).comp ULift.ringEquiv.toRingHom
+  have : IsRegularRing (ULift.{u} ℤ) := .of_ringEquiv ULift.ringEquiv.symm
+  obtain ⟨C₀, _⟩ := ModuliProblem.exists_coarseModuliData
+    (gammaNaiveQuotientRelRepData (B := Spec (.of (ULift.{u} ℤ))) H)
+    (hasProperty_isAffineHom_freeQuotientRelRepData _ _)
+  let e := (gammaNaiveQuotientRestrictIso H (Spec.map (CommRingCat.ofHom φ))).symm
+  exact MorphismProperty.of_isPullback (C₀.isPullback_toJLine φ C e.hom
+    (isPullback_baseChangeMap_gammaNaiveQuotient h3 C C₀ e) (C.classify_baseChangeMap C₀ e.hom))
+    (flat_toJLine_gammaNaiveQuotient_of_isRegularRing h3 C₀)
 
 end TauCeti.AlgebraicGeometry.CoarseModuliData
