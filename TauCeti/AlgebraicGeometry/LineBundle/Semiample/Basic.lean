@@ -274,10 +274,8 @@ theorem pullback_mem_semiampleClassesAt {f : X ⟶ Y} {a : LineBundleClass Y} {x
 /-- A semiample class is semiample at every point. -/
 theorem IsSemiample.mem_semiampleClassesAt {a : LineBundleClass X} (h : a.IsSemiample) (x : X) :
     a ∈ semiampleClassesAt x := by
-  obtain ⟨n, hn, h⟩ := isSemiample_iff.mp h
-  obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp h
-  obtain ⟨s, hs⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen x
-  exact ⟨n, hn, L, hL, s, hs⟩
+  obtain ⟨t, ht, h⟩ := isSemiample_iff_exists_finset_forall_exists_nonvanishingLocus.mp h
+  exact (h x).imp fun n hn ↦ ⟨ht n hn.1, hn.2⟩
 
 variable (X) in
 /-- On a quasi-compact scheme a class is semiample exactly when it is semiample at every point. -/

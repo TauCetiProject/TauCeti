@@ -131,11 +131,15 @@ theorem exists_forall_isRelativelyAmple_pullback_pow_mul_prod {T : Scheme.{u}} [
         simp only [v]
         rw [show C ^ (m - i) * (c * w (m + 1)) = c * C ^ (m - i) * w (m + 1) by ring]
         omega
+    have hprod : weightedClass F b a (m + 1) w =
+        (a m * pullback (F.map (homOfLE m.le_succ).op)
+          (weightedClass F b a m fun i ↦ C ^ (m - i)) ^ c) ^ w (m + 1) *
+            pullback (F.map (homOfLE m.le_succ).op) (weightedClass F b a m v) := by
+      rw [weightedClass_succ, hwv, pullback_mul, pullback_pow, mul_pow, ← pow_mul,
+        mul_comm _ (a m ^ _), mul_assoc]
     have key := (hc.pow hw).mul_pullback hv
     rw [← Category.assoc, ← F.map_comp, ← op_comp, homOfLE_comp] at key
-    convert key using 1
-    rw [← weightedClass, weightedClass_succ, hwv, pullback_mul, pullback_pow, mul_pow, ← pow_mul,
-      mul_assoc, mul_comm (a m ^ _), mul_right_comm, mul_assoc]
+    rwa [← weightedClass, hprod]
 
 /-- **Weighted products of relatively ample classes on a tower, absolute version.** Let
 `⋯ ⟶ F 1 ⟶ F 0` be a tower of schemes, let `b` be an ample line-bundle class on `F 0` and, for
