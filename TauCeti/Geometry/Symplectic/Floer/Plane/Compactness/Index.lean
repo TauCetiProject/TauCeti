@@ -174,8 +174,8 @@ theorem exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le
   obtain ⟨hHs₃, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   refine ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv,
-    eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper hB
-      hJec hL hnd hregEnd hx hy
+    eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper
+      hB.isClosed hJec hL hnd hregEnd hx hy
       (reflTransGen_isActionIncreasingConnection_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs
         hKt hJ (fun n ↦ hw (φ n)) hv hconv hdconv (fun n ↦ hwx (φ n)) hvy), ?_⟩
   -- The limit is regular, so its index is nonnegative.
@@ -282,7 +282,7 @@ theorem exists_subseq_tendsto_floerPlanes_or_broken
       (fun n ↦ hwx (φ n)) hvy hyx
   have hns := hg.exists_apply_ne_apply_zero fun h ↦ hA.ne (by rw [h])
   obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
-    hHs₃ hH hJe hJeper hB hJec hL hnd hregEnd hx hy hy₁ hchain hCZ.ge
+    hHs₃ hH hJe hJeper hB.isClosed hJec hL hnd hregEnd hx hy hy₁ hchain hCZ.ge
   -- The limit is regular of index zero.
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH hH hHs hB
