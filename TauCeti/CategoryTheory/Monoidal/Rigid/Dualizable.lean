@@ -148,7 +148,9 @@ lemma IsLeftDualizable.of_exactPairing_left (X Y : C) [ExactPairing X Y] : IsLef
   isLeftDualizable_iff_nonempty_hasRightDual.2 ⟨⟨Y⟩⟩
 
 /-- **The dualizable objects of a braided category form a rigid category.** The right duals are
-chosen among the right duals in `C`, and the left duals come from them by the braiding. -/
+chosen among the right duals in `C`, and the left duals come from them by the braiding. To pass to
+the exact pairings of the underlying objects in `C`, use `CategoryTheory.Functor.mapExactPairing`
+for the inclusion functor. -/
 noncomputable instance IsLeftDualizable.rigidCategory :
     RigidCategory (IsLeftDualizable (C := C)).FullSubcategory :=
   letI := ObjectProperty.rightRigidCategoryOfExists (P := IsLeftDualizable (C := C)) fun X hX ↦ by

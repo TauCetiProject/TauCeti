@@ -119,7 +119,9 @@ on underlying morphisms. -/
 
 /-- If every object with the monoidal property `P` has a right dual with the property, then the full
 subcategory of these objects is right rigid. The ambient category need not be rigid. The duals are
-chosen, so this is not an instance. -/
+chosen, so this is not an instance. The pairing of `X` with its chosen dual gives an exact pairing
+of the underlying objects, with the same evaluation and coevaluation, by
+`CategoryTheory.Functor.mapExactPairing` for the inclusion `P.ι`. -/
 @[implicit_reducible]
 def rightRigidCategoryOfExists (h : ∀ X, P X → ∃ Y, P Y ∧ Nonempty (ExactPairing X Y)) :
     RightRigidCategory P.FullSubcategory where
