@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Component
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer.Dimension
-import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.Nullstellensatz
 
 /-!
@@ -38,7 +38,7 @@ saturation `L` with respect to `Y`. Two bounds on the Hilbert–Samuel polynomia
 * from below, the first `S₀ + 1` derivatives along `D` of every member of `L` vanish on the cosets
   `γ(s) · G*`, `s ∈ A`, since `p` contains the translates by `γ(s)` of the first `S₀ + 1`
   derivatives of `Iᵣ` and `G*` stabilizes `Z(p) ∩ G`
-  (`TauCeti.prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem`), so
+  (`TauCeti.prolongation_le_iInf_waldschmidtCosetIdeal_of_le_saturation`), so
   Wüstholz's bound gives `binom(S₀ + ℓ, ℓ) · c · 𝓗(G*; T₀, 2T₁) ≤ e! g_e`, where `c` is the number
   of classes `(π_U(s · y), (α^s)^N)`, `s ∈ A`, and `ℓ = 1` if `D` is transverse to `p`, `ℓ = 0` in
   general.
@@ -67,7 +67,7 @@ proved here.
 
 ## Main results
 
-* `TauCeti.prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem`: the members
+* `TauCeti.prolongation_le_iInf_waldschmidtCosetIdeal_of_le_saturation`: the members
   of the saturation of `J` vanish to order `S₀ + 1` along `D` on the cosets `γ(s) · G*`.
 * `TauCeti.mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTranslateSup`,
   `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTranslateSup`:
@@ -130,37 +130,30 @@ private theorem prolongation_waldschmidtTranslateSup_le_iInf_waldschmidtCosetIde
 
 /-- **Multiplicities on the stabilizer cosets for the saturated ideal of translates.** Let `p`
 contain `I((r + 1) A, (r + 1) S₀)`, write its stabilizer as `G* = U × μ_N`, and let
-`J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`. If every member `f` of an ideal `L` has `Y^k f ∈ J` for
-some `k`, as for the saturation of `J` with respect to `Y`, then the first `S₀ + 1` derivatives
+`J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`. If an ideal `L` lies in the saturation `J : Y^∞` of `J`
+with respect to `Y`, then the first `S₀ + 1` derivatives
 along `D = ∂/∂z₀ + Y ∂/∂Y` of the members of `L` vanish on the cosets `γ(s) · G*`, `s ∈ A`. -/
-theorem prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem
+theorem prolongation_le_iInf_waldschmidtCosetIdeal_of_le_saturation
     (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p)
     {L : Ideal 𝔸}
-    (hL : ∀ f ∈ L, ∃ k, X none ^ k * f ∈
-      (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
-        (zeroLocus K p ∩ {v | v none ≠ 0})) :
+    (hL : L ≤ Submodule.saturation (Submonoid.powers (X none))
+      ((waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
+        (zeroLocus K p ∩ {v | v none ≠ 0}))) :
     waldschmidtDerivation.prolongation L S₀ ≤
       ⨅ s : A, p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
         (Nat.card p.waldschmidtTorusStabilizer) (waldschmidtPoint b s) ↑(∏ j, α j ^ s.val j) := by
   rw [Derivation.prolongation_le_iff]
-  -- The coset ideals through points of the torus are saturated with respect to `Y`, hence with
-  -- respect to its powers.
-  have hsat (j : ℕ) (g : 𝔸) (hg : X none ^ j * g ∈ ⨅ s : A,
-      p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
-        (Nat.card p.waldschmidtTorusStabilizer) (waldschmidtPoint b s) ↑(∏ j, α j ^ s.val j)) :
-      g ∈ ⨅ s : A, p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
-        (Nat.card p.waldschmidtTorusStabilizer) (waldschmidtPoint b s) ↑(∏ j, α j ^ s.val j) := by
-    induction j generalizing g with
-    | zero => simpa using hg
-    | succ j ih =>
-      refine Ideal.mem_iInf.mpr fun s ↦ Submodule.mem_waldschmidtCosetIdeal_of_X_none_mul_mem
-        (Units.ne_zero _) (Ideal.mem_iInf.mp (ih _ ?_) s)
-      rwa [pow_succ, mul_assoc] at hg
   intro f hf
-  obtain ⟨j, hj⟩ := hL f hf
-  exact waldschmidtDerivation.iterate_mem_of_forall_iterate_mul_mem (hsat j) fun k hk ↦
+  rw [Submonoid.powers_eq_closure] at hL
+  refine Submodule.saturation_induction (fun g hg k hk ↦
     prolongation_waldschmidtTranslateSup_le_iInf_waldschmidtCosetIdeal α b F r S₀ p hnext
-      (waldschmidtDerivation.iterate_mem_prolongation hj hk)
+      (waldschmidtDerivation.iterate_mem_prolongation hg hk)) (fun y hy g ih ↦ ?_) (hL hf)
+  -- The coset ideals through points of the torus are saturated with respect to `Y`.
+  rw [Set.mem_singleton_iff] at hy
+  subst hy
+  exact waldschmidtDerivation.iterate_mem_of_forall_iterate_mul_mem
+    (fun g hg ↦ Ideal.mem_iInf.mpr fun s ↦ Submodule.mem_waldschmidtCosetIdeal_of_X_none_mul_mem
+      (Units.ne_zero _) (Ideal.mem_iInf.mp hg s)) ih
 
 omit [CharZero K] [IsAlgClosed K] in
 /-- The cosets `γ(s) · G*`, `s ∈ A`, are as many as the classes `(π_U(s · y), (α^s)^N)`. -/
@@ -174,8 +167,8 @@ private theorem ncard_range_waldschmidtCosetIdeal_waldschmidtPoint
 /-- **Wüstholz's lower bound for the saturated ideal of translates, transverse case** (W00,
 Theorem 8.18, in Philippon's Lemma 5.1). Let `A` be finite, and let `p` contain
 `I((r + 1) A, (r + 1) S₀)` and be transverse to the invariant direction; write its stabilizer as
-`U × μ_N`. Let `J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`, let `L` be an ideal each of whose members
-`f` has `Y^k f ∈ J` for some `k`, let `c` be the number of classes `(π_U(s · y), (α^s)^N)`,
+`U × μ_N`. Let `J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`, let `L` be an ideal contained in the
+saturation `J : Y^∞`, let `c` be the number of classes `(π_U(s · y), (α^s)^N)`,
 `s ∈ A`, and `e = dim U + 1` if `N = 0`, `e = dim U` otherwise. For a bidegree `T` with positive
 entries, if the Hilbert–Samuel polynomial `g` of `L` along `t • T` has degree at most `e`, then
 `(S₀ + 1) c 𝓗(U × μ_N; T) ≤ e! g_e`. -/
@@ -183,9 +176,9 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTranslat
     (hA : A.Finite) (hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p)
     (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p)
     {L : Ideal 𝔸}
-    (hL : ∀ f ∈ L, ∃ k, X none ^ k * f ∈
-      (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
-        (zeroLocus K p ∩ {v | v none ≠ 0}))
+    (hL : L ≤ Submodule.saturation (Submonoid.powers (X none))
+      ((waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
+        (zeroLocus K p ∩ {v | v none ≠ 0})))
     {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0)
     (hdeg : (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) L
         T).natDegree ≤
@@ -204,14 +197,14 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTranslat
   have h := add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le
     (u := fun s : A ↦ waldschmidtPoint b s) (a := fun s : A ↦ ↑(∏ j, α j ^ s.val j))
     (fun s ↦ Units.ne_zero _) (single_notMem_waldschmidtStabilizerDirections_or_natCard_ne_zero hD)
-    (prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem α b F r S₀ p hnext
+    (prolongation_le_iInf_waldschmidtCosetIdeal_of_le_saturation α b F r S₀ p hnext
       hL) hT hdeg
   rwa [ncard_range_waldschmidtCosetIdeal_waldschmidtPoint] at h
 
 /-- **Wüstholz's lower bound for the saturated ideal of translates, general case.** Let `A` be
 finite, and let `p` contain `I((r + 1) A, (r + 1) S₀)`; write its stabilizer as `U × μ_N`. Let
-`J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`, let `L` be an ideal each of whose members `f` has
-`Y^k f ∈ J` for some `k`, let `c` be the number of classes `(π_U(s · y), (α^s)^N)`, `s ∈ A`, and
+`J = (τ_v I(r A, r S₀) : v ∈ Z(p) ∩ G)`, let `L` be an ideal contained in the saturation
+`J : Y^∞`, let `c` be the number of classes `(π_U(s · y), (α^s)^N)`, `s ∈ A`, and
 `e = dim U + 1` if `N = 0`, `e = dim U` otherwise. For a bidegree `T` with positive entries, if the
 Hilbert–Samuel polynomial `g` of `L` along `t • T` has degree at most `e`, then
 `c 𝓗(U × μ_N; T) ≤ e! g_e`. This is the case `ℓ = 0` of the zero estimate, used when the invariant
@@ -220,9 +213,9 @@ theorem ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTr
     (hA : A.Finite)
     (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p)
     {L : Ideal 𝔸}
-    (hL : ∀ f ∈ L, ∃ k, X none ^ k * f ∈
-      (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
-        (zeroLocus K p ∩ {v | v none ≠ 0}))
+    (hL : L ≤ Submodule.saturation (Submonoid.powers (X none))
+      ((waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
+        (zeroLocus K p ∩ {v | v none ≠ 0})))
     {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0)
     (hdeg : (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) L
         T).natDegree ≤
@@ -240,7 +233,7 @@ theorem ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTr
   have := hA.to_subtype
   have h := ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le
     ((waldschmidtDerivation.le_prolongation L S₀).trans
-      (prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem α b F r S₀ p hnext
+      (prolongation_le_iInf_waldschmidtCosetIdeal_of_le_saturation α b F r S₀ p hnext
         hL)) hT hdeg
   rwa [ncard_range_waldschmidtCosetIdeal_waldschmidtPoint] at h
 
@@ -253,8 +246,8 @@ private theorem exists_saturation_waldschmidtTranslateSup [p.IsPrime] (hY : X no
     {T₀ T₁ : ℕ}
     (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1)))
       ![T₀, 2 * T₁]) :
-    ∃ L : Ideal 𝔸, (∀ f ∈ L, ∃ k, X none ^ k * f ∈
-        (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
+    ∃ L : Ideal 𝔸, L ≤ Submodule.saturation (Submonoid.powers (X none))
+        ((waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
           (zeroLocus K p ∩ {v | v none ≠ 0})) ∧
       (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) L
           ![T₀, 2 * T₁]).natDegree ≤
@@ -270,16 +263,13 @@ private theorem exists_saturation_waldschmidtTranslateSup [p.IsPrime] (hY : X no
     (zeroLocus K p ∩ {v | v none ≠ 0})
   -- The saturation `L = J : Y^∞`.
   set L : Ideal 𝔸 := Submodule.saturation (Submonoid.powers (X none)) J
-  have hmem (f : 𝔸) : f ∈ L ↔ ∃ k, X none ^ k * f ∈ J := by
-    simp only [L, Submodule.mem_saturation_iff, Submonoid.mem_powers_iff, smul_eq_mul,
-      exists_exists_eq_and]
   have hJL : J ≤ L := (Submodule.saturation _).le_closure J
   have hLsat (f : 𝔸) (hf : X none * f ∈ L) : f ∈ L :=
     Submodule.mem_saturation_of_smul_mem dvd_rfl (Submonoid.mem_powers _) hf
   -- the primes over `J` meeting `G` have dimension at most that of the stabilizer
   have he := fun (q : Ideal 𝔸) (hq : q.IsPrime) (hYq : X none ∉ q) hJq ↦
     Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le (q := q) hY hmax hYq hJq
-  exact ⟨L, fun f hf ↦ (hmem f).mp hf,
+  exact ⟨L, le_rfl,
     natDegree_multiWeightHilbertPolynomial_le_of_waldschmidtTranslateSup_le α b hF _ _ _ hJL hLsat
       he,
     factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_waldschmidtTranslateSup_le α b hF _ _ _

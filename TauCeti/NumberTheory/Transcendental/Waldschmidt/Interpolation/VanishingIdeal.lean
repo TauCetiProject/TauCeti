@@ -185,7 +185,7 @@ theorem mem_waldschmidtCosetIdeal_of_X_none_mul_mem (ha : a ≠ 0)
     simpa using this
   · -- For `N ≥ 1`, `a^N f = Y^(N-1) (Y f) - (Y^N - a^N) f`.
     have hXN : X none ^ (N - 1) * (X none * f) = X none ^ N * f := by
-      rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hN)]
+      rw [← mul_assoc, pow_sub_one_mul hN]
     have key : f = C (a ^ N)⁻¹ *
         (X none ^ (N - 1) * (X none * f) - (X none ^ N - C (a ^ N)) * f) := by
       have hC : C (a ^ N)⁻¹ * C (a ^ N) = (1 : MvPolynomial (Option (Fin (n + 1))) K) := by

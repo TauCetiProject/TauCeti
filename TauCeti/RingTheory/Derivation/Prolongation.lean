@@ -134,21 +134,14 @@ theorem prolongation_succ (D : Derivation R A A) (I : Ideal A) (N : ℕ) :
 /-- Prolongation commutes with suprema of ideals. -/
 theorem prolongation_iSup (D : Derivation R A A) {ι : Sort*} (I : ι → Ideal A) (N : ℕ) :
     D.prolongation (⨆ i, I i) N = ⨆ i, D.prolongation (I i) N := by
-  refine le_antisymm ?_ (iSup_le fun i ↦ D.prolongation_mono (le_iSup I i) le_rfl)
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [D.prolongation_succ]
-    refine sup_le (ih.trans (iSup_mono fun i ↦ D.prolongation_mono le_rfl N.le_succ))
-      (Ideal.span_le.mpr ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    have hx' := ih hx
-    rw [Submodule.iSup_eq_span, Ideal.submodule_span_eq] at hx'
-    refine D.apply_mem_of_mem_span (Ideal.span_le.mpr fun y hy ↦ ?_) (fun y hy ↦ ?_) hx'
-    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hy
-      exact Ideal.mem_iSup_of_mem i (D.prolongation_mono le_rfl N.le_succ hi)
-    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hy
-      exact Ideal.mem_iSup_of_mem i (D.apply_mem_prolongation_succ hi)
+  refine le_antisymm ((D.prolongation_le_iff _ _ N).mpr fun x hx ↦ ?_)
+    (iSup_le fun i ↦ D.prolongation_mono (le_iSup I i) le_rfl)
+  refine Submodule.iSup_induction _
+    (motive := fun x ↦ ∀ k ≤ N, D^[k] x ∈ ⨆ i, D.prolongation (I i) N) hx
+    (fun i x hx k hk ↦ Ideal.mem_iSup_of_mem i (D.iterate_mem_prolongation hx hk))
+    (fun k _ ↦ by rw [iterate_map_zero]; exact zero_mem _) fun x y hx hy k hk ↦ ?_
+  rw [iterate_map_add]
+  exact add_mem (hx k hk) (hy k hk)
 
 section Map
 

@@ -265,24 +265,12 @@ theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
     (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b s) =
       U.waldschmidtCosetIdeal N (u - waldschmidtPoint b s) (↑(∏ j, α j ^ s j)⁻¹ * a) := by
-  have hinv (s : Fin (n + 1) → ℤ) : Function.LeftInverse
-      (waldschmidtTranslate α b (-s)) (waldschmidtTranslate α b s) := by
-    intro F
-    rw [← AlgHom.comp_apply, ← waldschmidtTranslate_add]
-    simp
-  -- the image under `γ(s)` is the preimage under `-γ(s)`
-  have heq : (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b (-s)) =
-      (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b s :
-        MvPolynomial (Option (Fin (n + 1))) R →+* MvPolynomial (Option (Fin (n + 1))) R) := by
-    apply le_antisymm
-    · apply Ideal.comap_le_map_of_inverse
-      simpa using hinv (-s)
-    · exact Ideal.map_le_comap_of_inverse _ _ _ (hinv s)
-  have hneg : waldschmidtPoint b (-s) = -waldschmidtPoint b s := by
-    apply eq_neg_of_add_eq_zero_left
-    rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
-  rw [← heq, comap_waldschmidtTranslate_waldschmidtCosetIdeal]
-  simp [hneg, sub_eq_add_neg, zpow_neg, ← Finset.prod_inv_distrib]
+  -- the coset is the forward translate by `γ(s)` of the claimed one, and translations are onto
+  have h := comap_waldschmidtTranslate_waldschmidtCosetIdeal (U := U) (N := N)
+    (u := u - waldschmidtPoint b s) (a := ↑(∏ j, α j ^ s j)⁻¹ * a) α b s
+  rw [sub_add_cancel, Units.mul_inv_cancel_left] at h
+  rw [← h, waldschmidtTranslate_eq_waldschmidtGroupTranslate]
+  exact Ideal.map_comap_of_surjective _ (waldschmidtGroupTranslate_surjective _ _) _
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/
