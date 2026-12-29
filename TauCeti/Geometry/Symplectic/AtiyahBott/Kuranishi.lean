@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi
+public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 public import TauCeti.Geometry.Symplectic.AtiyahBott.StabilizerMoment
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
-import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality
 
 /-!
 # Kuranishi's thickening and the moment map of the stabilizer
@@ -31,9 +31,10 @@ stabilizer (`TauCeti.PrincipalBundle.stabilizerMoment`) to the thickening.
 * The zero level of `m` in the thickening consists of the connections in Coulomb gauge with the
   curvature of `Θ`. Indeed `m(η) = 0` means that `F_{Θ + η} - F_Θ` is exact, `d_Θ b`, and an exact
   form killed by `d_Θ^*` is zero.
-* The restriction of `Ω` to the tangent space `ℋ¹_Θ` is symplectic, and the isomorphism
-  `ℋ¹_Θ ≃ H¹_Θ` of Hodge theory identifies it with the pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on
-  `H¹_Θ(Σ; ad P)` given by the cup product, `κ` and integration.
+* The restriction of `Ω` to the tangent space `ℋ¹_Θ` is symplectic
+  (`TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`, for any
+  connection form), and the isomorphism `ℋ¹_Θ ≃ H¹_Θ` of Hodge theory identifies it with the pairing
+  `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ(Σ; ad P)` given by the cup product, `κ` and integration.
 
 ## Main results
 
@@ -41,8 +42,6 @@ stabilizer (`TauCeti.PrincipalBundle.stabilizerMoment`) to the thickening.
   `TauCeti.AssociatedBundle`: the zero level of the moment map in the thickening.
 * `TauCeti.AssociatedBundle.atiyahBottForm_adHarmonicOneFormsEquiv`: the form on `ℋ¹_Θ` is the
   pairing on `H¹_Θ`.
-* `TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`: it is
-  nondegenerate.
 
 ## References
 
@@ -167,26 +166,6 @@ theorem atiyahBottForm_adHarmonicOneFormsEquiv
       atiyahBottForm hκ o (η : adTensorialForms G P I₀ IG 1) η' := by
   rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply,
     adCohomologyOne.atiyahBottForm_mk_mk]
-
-include hβ hΘ hκs in
-/-- **The harmonic one-forms are a symplectic vector space**, the tangent space at `η = 0` of
-Kuranishi's thickening
-(`TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`). For a
-connection form `Θ` with central curvature on a principal bundle over a closed oriented surface, and
-a symmetric nondegenerate `κ`, the restriction of the Atiyah–Bott form to the space `ℋ¹_Θ` of
-harmonic one-forms is nondegenerate. -/
-theorem nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
-    ((atiyahBottForm (P := P) hκ o).restrict
-      (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M))).Nondegenerate := by
-  have h := (adCohomologyOne.atiyahBottForm_nondegenerate hκ o hβ hκs hκ' hΘ hF).congr
-    (adHarmonicOneFormsEquiv hβ hΘ hF).symm
-  convert h using 1
-  refine LinearMap.ext₂ fun η η' ↦ ?_
-  rw [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm,
-    atiyahBottForm_adHarmonicOneFormsEquiv, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply]
 
 end TangentSpace
 

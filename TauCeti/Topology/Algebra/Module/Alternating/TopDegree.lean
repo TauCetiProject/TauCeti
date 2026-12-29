@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 # Top-degree continuous alternating forms
 
 Top-degree scalar-valued continuous alternating forms over a commutative ring are determined
-by their basis coefficient, which vanishes only for the zero form. Pullback by a continuous
+by their basis coefficient, which vanishes only for the zero form. On a finite free module of
+rank the degree, every top-degree form is a multiple of any form `ω` with `ω b = 1`
+(`ContinuousAlternatingMap.eq_smul_of_apply_eq_one`). Pullback by a continuous
 linear endomorphism multiplies that coefficient, and so the form itself, by its determinant.
 Pullback along a continuous linear map `A : E → F` multiplies the coefficient by the determinant
 of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the target coefficient being taken
@@ -111,6 +113,20 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
+
+omit [DecidableEq ι] in
+/-- **A top-degree form is a multiple of any form taking the value `1`**: on a finite free module
+of rank the number of variables, `φ = φ b • ω` whenever `ω b = 1`. -/
+theorem eq_smul_of_apply_eq_one [StrongRankCondition R] [Module.Free R E] [Module.Finite R E]
+    [ContinuousConstSMul R R] (h : Module.finrank R E = Fintype.card ι) (φ ω : E [⋀^ι]→L[R] R)
+    {b : ι → E} (hb : ω b = 1) : φ = φ b • ω := by
+  classical
+  let e := (Module.finBasisOfFinrankEq R E h).reindex (Fintype.equivFin ι).symm
+  ext v
+  rw [ω.apply_eq_det_mul e] at hb
+  rw [smul_apply, smul_eq_mul, φ.apply_eq_det_mul e v, φ.apply_eq_det_mul e b,
+    ω.apply_eq_det_mul e v]
+  linear_combination (-(e.det v * φ e)) * hb
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/

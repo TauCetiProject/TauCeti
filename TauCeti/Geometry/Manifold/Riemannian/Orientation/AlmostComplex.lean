@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Rotation
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 
 /-!
 # The almost complex structure of an oriented Riemannian surface
 
 The positive right-angle rotation in each tangent plane defines a smooth almost complex
-structure. This construction needs only smoothness of the metric and orientation.
+structure. This construction needs only smoothness of the metric and orientation. In terms of
+it, the area form of the surface is `vol (u, v) = ⟪J u, v⟫`
+(`TauCeti.Manifold.Orientation.riemannianVolumeForm_eq_inner`).
 
 Ported from Riccardo Brasca's `ForTauCeti` formalization.
 -/
@@ -95,5 +99,14 @@ theorem inner_rightAngleAlmostComplexStructure_swap' (o : Manifold.Orientation I
   let := o.fact_finrank_tangentSpace x
   rw [o.rightAngleAlmostComplexStructure_apply, o.rightAngleAlmostComplexStructure_apply]
   exact (o.orientationAt x).inner_rightAngleRotation_swap' a b
+
+/-- **The area form of an oriented surface** is `vol (u, v) = ⟪J u, v⟫`, where `J` is the positive
+rotation by a right angle. -/
+theorem riemannianVolumeForm_eq_inner (o : Manifold.Orientation I M (Fin 2)) (x : M)
+    (u v : TangentSpace I x) :
+    riemannianVolumeForm o x ![u, v] = ⟪o.rightAngleAlmostComplexStructure x u, v⟫ := by
+  let := o.fact_finrank_tangentSpace x
+  rw [o.riemannianVolumeForm_eq_areaForm, o.rightAngleAlmostComplexStructure_apply,
+    Orientation.inner_rightAngleRotation_left]
 
 end TauCeti.Manifold.Orientation
