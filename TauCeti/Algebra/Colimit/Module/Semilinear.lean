@@ -69,6 +69,8 @@ public theorem mk_succ_apply (n : ℕ) (x : M) : mk F (n + 1) (F x) = mk F n x :
 @[simp]
 public theorem mk_add_iterate_apply (n k : ℕ) (x : M) :
     mk F (n + k) (F^[k] x) = mk F n x := by
+  -- Perfection unfolds to the iterate colimit, and the underlying ℕ-linear map
+  -- acts by F, so its function iterates agree definitionally with those of F.
   simpa only [pow_apply_eq_iterate, mk] using!
     (Module.End.IterateColimit.mk_add_pow_apply (T := F.toAddMonoidHom.toNatLinearMap) n k x)
 
@@ -83,9 +85,8 @@ public theorem mk_eq_mk_iff {n : ℕ} {x y : M} :
 /-- A representative vanishes exactly when some iterate kills it. -/
 public theorem mk_eq_zero_iff {n : ℕ} {x : M} :
     mk F n x = 0 ↔ ∃ k : ℕ, F^[k] x = 0 := by
-  simpa only [pow_apply_eq_iterate, mk] using!
-    (Module.End.IterateColimit.mk_eq_zero_iff (T := F.toAddMonoidHom.toNatLinearMap)
-      (n := n) (x := x))
+  rw [← map_zero (mk F n), mk_eq_mk_iff]
+  simp only [iterate_map_zero]
 
 /-- Additive maps out of the perfection are determined by their restrictions to all stages. -/
 @[ext]
