@@ -64,6 +64,32 @@ lemma cohomologyPushforwardIsoOfIsAffineHom_hom_smul (M : X.Modules) [M.IsQuasic
   f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage_hom_smul M
     (f.isZero_higherDirectImage_succ_of_isAffineHom M) n r x
 
+/-- The inverse of the affine cohomology comparison is natural in the quasi-coherent coefficient
+module. -/
+theorem cohomologyPushforwardIsoOfIsAffineHom_inv_cohomologyMap {M N : X.Modules}
+    [M.IsQuasicoherent] [N.IsQuasicoherent] (φ : M ⟶ N) (n : ℕ) (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsAffineHom f N n).inv (cohomologyMap φ n x) =
+      cohomologyMap ((pushforward f).map φ) n
+        ((cohomologyPushforwardIsoOfIsAffineHom f M n).inv x) := by
+  have h := ConcreteCategory.congr_hom
+    (CommSq.mk (cohomologyPushforwardIsoOfIsAffineHom_naturality f φ n).symm).horiz_inv.w x
+  -- The composites are formed in `AddCommGrpCat` over objects of `SheafOfModules`, which
+  -- `rw` does not identify with `X.Modules`, so the evaluation lemma is applied with `erw`.
+  erw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at h
+  rw [cohomologyFunctor_map, cohomologyFunctor_map] at h
+  exact h.symm
+
+/-- The inverse of the affine cohomology comparison is semilinear along
+`f^♯ : Γ(Y, 𝒪_Y) ⟶ Γ(X, 𝒪_X)`. -/
+lemma cohomologyPushforwardIsoOfIsAffineHom_inv_smul (M : X.Modules) [M.IsQuasicoherent] (n : ℕ)
+    (r : Γ(Y, ⊤)) (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsAffineHom f M n).inv (f.appTop r • x) =
+      r • (cohomologyPushforwardIsoOfIsAffineHom f M n).inv x := by
+  obtain ⟨y, rfl⟩ : ∃ y, (cohomologyPushforwardIsoOfIsAffineHom f M n).hom y = x :=
+    ⟨_, Iso.inv_hom_id_apply (cohomologyPushforwardIsoOfIsAffineHom f M n) x⟩
+  rw [← cohomologyPushforwardIsoOfIsAffineHom_hom_smul, Iso.hom_inv_id_apply,
+    Iso.hom_inv_id_apply]
+
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   [f.IsOver (Spec (.of R))]
 

@@ -172,10 +172,13 @@ theorem pushforwardPullbackTrace_app_smul_pullbackSections (M : Y.Modules) [M.Is
       = (ρ_ M).hom.app V ((whiskerLeft M (Y₁ := (Scheme.Modules.pushforward π).obj (𝟙_ X.Modules))
           (Y₂ := 𝟙_ Y.Modules) π.trace).app V
             (tmulRight M (L := (Scheme.Modules.pushforward π).obj (𝟙_ X.Modules)) b m)) := by
-        -- After cancelling the projection formula, both sides are the same composite of
-        -- components of `pushforwardPullbackTrace`.
-        rw [← h']
-        rfl
+        -- After cancelling the projection formula, both sides evaluate the composite
+        -- `pushforwardPullbackTrace` factor by factor. The section `b • π^* m` is typed over
+        -- `π ⁻¹ᵁ V`, not as a section of `π_* π^* M` over `V`, so the evaluation lemma is
+        -- applied by unification rather than by `rw`.
+        rw [← h', pushforwardPullbackTrace_def]
+        exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans <|
+          (Scheme.Modules.Hom.comp_app_apply _ _ _).trans (Scheme.Modules.Hom.comp_app_apply _ _ _)
     _ = (ρ_ M).hom.app V (tmulRight M (L := 𝟙_ Y.Modules) (π.trace.app V b) m) :=
         congrArg _ (whiskerLeft_app_tmulRight M π.trace b m)
     _ = Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) b • m :=

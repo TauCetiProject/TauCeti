@@ -80,7 +80,7 @@ private theorem exists_addEquiv_tensor_pullbackSections (M : Y.Modules) [M.IsQua
   let := Module.compHom Γ((pullback f).obj M, f ⁻¹ᵁ V) (f.app V).hom
   let := IsScalarTower.of_compHom Γ(Y, V) Γ(X, f ⁻¹ᵁ V) Γ((pullback f).obj M, f ⁻¹ᵁ V)
   have hbc := f.isBaseChange_pullbackSectionsLE M hV hV' le_rfl
-    (fun r ↦ by rw [appLE_eq_app]; rfl)
+    (fun r ↦ by rw [appLE_eq_app, RingHom.algebraMap_toAlgebra])
     ((f.pullbackSections M V).toLinearMapOfCompHom fun _ _ ↦ rfl)
     (fun s ↦ by rw [LinearMap.coe_toLinearMapOfCompHom, pullbackSectionsLE_self])
   let := Module.compHom Γ(N, f ⁻¹ᵁ V) (f.app V).hom
@@ -89,7 +89,7 @@ private theorem exists_addEquiv_tensor_pullbackSections (M : Y.Modules) [M.IsQua
   let e := hbc.cancelBaseChange Γ(X, f ⁻¹ᵁ V) Γ(N, f ⁻¹ᵁ V)
   -- The sections of `f_* N` over `V` are those of `N` over `f⁻¹ V`.
   let ι : Γ((pushforward f).obj N, V) ≃ₗ[Γ(Y, V)] Γ(N, f ⁻¹ᵁ V) :=
-    { AddEquiv.refl _ with map_smul' := fun _ _ ↦ rfl }
+    { AddEquiv.refl _ with map_smul' := TauCeti.AlgebraicGeometry.pushforward_obj_smul f N }
   refine ⟨((LinearEquiv.lTensor Γ(M, V) ι ≪≫ₗ TensorProduct.comm _ _ _).toAddEquiv.trans
     e.symm.toAddEquiv).trans (TensorProduct.comm _ _ _).toAddEquiv, fun m n ↦ ?_⟩
   -- The equivalence unfolds to this composite; `lTensor ι` is the identity on `m ⊗ n` as `ι` is.

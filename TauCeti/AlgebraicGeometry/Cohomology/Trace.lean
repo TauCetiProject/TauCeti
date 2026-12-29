@@ -58,33 +58,6 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- The inverse of the affine comparison `Hⁿ(Y, f_* M) ≅ Hⁿ(X, M)` is natural in `M`. -/
-private theorem cohomologyPushforwardIsoOfIsAffineHom_inv_cohomologyMap {X Y : Scheme.{u}}
-    (f : X ⟶ Y) [IsAffineHom f] {M N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent]
-    (φ : M ⟶ N) (n : ℕ) (x : Cohomology M n) :
-    (f.cohomologyPushforwardIsoOfIsAffineHom N n).inv (cohomologyMap φ n x) =
-      cohomologyMap ((Scheme.Modules.pushforward f).map φ) n
-        ((f.cohomologyPushforwardIsoOfIsAffineHom M n).inv x) := by
-  have h := ConcreteCategory.congr_hom
-    (CommSq.mk (f.cohomologyPushforwardIsoOfIsAffineHom_naturality φ n).symm).horiz_inv.w x
-  -- The composites are formed in `AddCommGrpCat` over objects of `SheafOfModules`, which
-  -- `rw` does not identify with `X.Modules`, so the evaluation lemma is applied with `erw`.
-  erw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at h
-  rw [cohomologyFunctor_map, cohomologyFunctor_map] at h
-  exact h.symm
-
-/-- The inverse of the affine comparison `Hⁿ(Y, f_* M) ≅ Hⁿ(X, M)` is semilinear along
-`f^♯ : Γ(Y, 𝒪_Y) ⟶ Γ(X, 𝒪_X)`. -/
-private theorem cohomologyPushforwardIsoOfIsAffineHom_inv_smul {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [IsAffineHom f] (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) (r : Γ(Y, ⊤))
-    (x : Cohomology M n) :
-    (f.cohomologyPushforwardIsoOfIsAffineHom M n).inv (f.appTop r • x) =
-      r • (f.cohomologyPushforwardIsoOfIsAffineHom M n).inv x := by
-  obtain ⟨y, rfl⟩ : ∃ y, (f.cohomologyPushforwardIsoOfIsAffineHom M n).hom y = x :=
-    ⟨_, Iso.inv_hom_id_apply (f.cohomologyPushforwardIsoOfIsAffineHom M n) x⟩
-  rw [← f.cohomologyPushforwardIsoOfIsAffineHom_hom_smul, Iso.hom_inv_id_apply,
-    Iso.hom_inv_id_apply]
-
 variable {X Y : Scheme.{u}} (π : X ⟶ Y) [IsFinite π] [Flat π] [LocallyOfFinitePresentation π]
 
 /-- **The trace `Hⁿ(X, π^* M) →+ Hⁿ(Y, M)` along a finite locally free morphism `π`**, for a
