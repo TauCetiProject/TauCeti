@@ -156,7 +156,7 @@ theorem integrableOn_posDef_det_rpow_mul_exp_neg_trace (ha : ((p : ℝ) - 1) / 2
         exp (-(A : Matrix (Fin p) (Fin p) ℝ).trace)‖ₑ ∂symmetricLebesgue p =
       ENNReal.ofReal (multivariateGamma p a) := by
     rw [← lintegral_posDef_multivariateGamma ha]
-    refine setLIntegral_congr_fun (measurableSet_posDefMatrix p) fun A hA => ?_
+    refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun A hA => ?_
     exact Real.eNorm_eq_ofReal
       (mul_nonneg (Real.rpow_nonneg hA.det_pos.le _) (Real.exp_nonneg _))
   rw [hasFiniteIntegral_iff_eNorm, henorm]
@@ -286,7 +286,7 @@ theorem lintegral_det_rpow_mul_exp_neg_trace_inv_mul (hT : T.PosDef) (a : ℝ) :
   have key := Matrix.GeneralLinearGroup.lintegral_posDef_symmetricCongruence C
     (fun A => ENNReal.ofReal ((A : Matrix (Fin p) (Fin p) ℝ).det ^ (a - ((p : ℝ) + 1) / 2) *
       exp (-(T⁻¹ * (A : Matrix (Fin p) (Fin p) ℝ)).trace)))
-  rw [setLIntegral_congr_fun (measurableSet_posDefMatrix p) fun A hA => by
+  rw [setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun A hA => by
       rw [integrand_symmetricCongruence hC hT a hA,
         ENNReal.ofReal_mul (Real.rpow_nonneg hT.det_pos.le _)],
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at key
@@ -312,7 +312,7 @@ theorem integral_det_rpow_mul_exp_neg_trace_inv_mul (hT : T.PosDef) (a : ℝ) :
   have key := Matrix.GeneralLinearGroup.integral_posDef_symmetricCongruence C
     (fun A => (A : Matrix (Fin p) (Fin p) ℝ).det ^ (a - ((p : ℝ) + 1) / 2) *
       exp (-(T⁻¹ * (A : Matrix (Fin p) (Fin p) ℝ)).trace))
-  rw [setIntegral_congr_fun (measurableSet_posDefMatrix p)
+  rw [setIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint
       fun A hA => integrand_symmetricCongruence hC hT a hA,
     integral_const_mul, smul_eq_mul] at key
   symm
@@ -337,7 +337,7 @@ theorem lintegral_det_rpow_mul_exp_neg_trace_inv_mul_div_two (hS : S.PosDef) (a 
   rw [Matrix.det_smul, Fintype.card_fin, Real.mul_rpow (by positivity) hS.det_pos.le,
     ← Real.rpow_natCast (2 : ℝ) p, ← Real.rpow_mul (by norm_num)] at h
   rw [← h]
-  exact setLIntegral_congr_fun (measurableSet_posDefMatrix p)
+  exact setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint
     fun A _ => by rw [integrand_two_smul hS a A]
 
 /-- The Bochner form of
@@ -357,7 +357,7 @@ theorem integral_det_rpow_mul_exp_neg_trace_inv_mul_div_two (hS : S.PosDef) (a :
   rw [Matrix.det_smul, Fintype.card_fin, Real.mul_rpow (by positivity) hS.det_pos.le,
     ← Real.rpow_natCast (2 : ℝ) p, ← Real.rpow_mul (by norm_num)] at h
   rw [← h]
-  exact setIntegral_congr_fun (measurableSet_posDefMatrix p)
+  exact setIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint
     fun A _ => by rw [integrand_two_smul hS a A]
 
 /-- With a positive-definite weight `B` in the exponential term, the cone integrand is still
@@ -382,7 +382,7 @@ theorem integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul (hB : B.PosDef)
         exp (-(B * (A : Matrix (Fin p) (Fin p) ℝ)).trace)‖ₑ ∂symmetricLebesgue p =
       ENNReal.ofReal ((B⁻¹).det ^ a) * ENNReal.ofReal (multivariateGamma p a) := by
     rw [← hscale]
-    refine setLIntegral_congr_fun (measurableSet_posDefMatrix p) fun A hA => ?_
+    refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun A hA => ?_
     exact Real.eNorm_eq_ofReal
       (mul_nonneg (Real.rpow_nonneg hA.det_pos.le _) (Real.exp_nonneg _))
   rw [hasFiniteIntegral_iff_eNorm, henorm]
