@@ -21,9 +21,11 @@ sequence of finite grids `r = u k 0 ≤ u k 1 ≤ ⋯ ≤ u k (N k)` which appro
 from the right (`IsLeast.exists_seq_monotone_grid`). The order may have gaps and a greatest element.
 
 A grid of `[⊥, t]` can also be given as a finite set `D` of times, whose cells are the intervals
-from `D.leftStep d` to `d` for `d ∈ D`. Sums over the cells of finer and finer finite sets are sums
-over the cells of monotone grids which approach every point of `[⊥, t]` from the right
-(`TauCeti.exists_monotone_grid_sum_leftStep_eq`).
+from `D.leftStep d` to `d` for `d ∈ D`. If finer and finer finite sets eventually contain `t`, then
+the sums over their cells of a function `φ` of the two endpoints with `φ ⊥ ⊥ = 0` are sums over the
+cells of monotone grids which approach every point of `[⊥, t]` from the right
+(`TauCeti.exists_monotone_grid_sum_leftStep_eq`). The finite sets need not contain points close to
+`⊥`, since the grids start at `⊥`.
 
 A family of sets `S k` in a linear order becomes fine on `[a, b]` along a filter `l` if every
 `[c, d)` with `a ≤ c < d ≤ b` eventually contains a point of `S k`. On the real line, the grids
@@ -75,15 +77,15 @@ theorem IsLeast.exists_seq_monotone_grid {ι : Type*} [LinearOrder ι] [Topologi
 namespace TauCeti
 
 /-- **Finite sets of times as grids.** Let `D k` be finite sets of times in `[⊥, t]` which
-eventually contain `t` and a point of `[s, b)`, for all `s < t` and `b > s`. Such sets exist in a
-second countable order by `TauCeti.exists_grids`. There are monotone grids in `[⊥, t]` which
+eventually contain `t` and a point of `[s, b)`, for all `s ∈ (⊥, t)` and `b > s`. Such sets exist in
+a second countable order by `TauCeti.exists_grids`. There are monotone grids in `[⊥, t]` which
 approach every point of `[⊥, t]` from the right, such that the sum over `d ∈ D k` of any function of
 `(D k).leftStep d` and `d` which vanishes at `(⊥, ⊥)` is its sum over the consecutive points of the
 grid. -/
 theorem exists_monotone_grid_sum_leftStep_eq {ι κ M : Type*} [LinearOrder ι] [OrderBot ι]
     [TopologicalSpace ι] [OrderTopology ι] [AddCommMonoid M] {l : Filter κ} {D : κ → Finset ι}
     {t : ι} (hDt : ∀ k, ∀ d ∈ D k, d ≤ t) (ht : ∀ᶠ k in l, t ∈ D k)
-    (hfine : ∀ s < t, ∀ b, s < b → ∀ᶠ k in l, ∃ d ∈ D k, d ∈ Ico s b) :
+    (hfine : ∀ s ∈ Ioo ⊥ t, ∀ b, s < b → ∀ᶠ k in l, ∃ d ∈ D k, d ∈ Ico s b) :
     ∃ (N : κ → ℕ) (u : κ → ℕ → ι), (∀ k, Monotone (u k)) ∧ (∀ k i, u k i ∈ Icc ⊥ t) ∧
       (∀ s ∈ Icc ⊥ t, ∀ U ∈ 𝓝[Icc ⊥ t ∩ Ici s] s,
         ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) ∧
@@ -97,15 +99,18 @@ theorem exists_monotone_grid_sum_leftStep_eq {ι κ M : Type*} [LinearOrder ι] 
       ((huN k).trans (Finset.coe_insert _ _)) hφ⟩
   · obtain h | h := Finset.mem_insert.1 (huD k i)
     exacts [h ▸ bot_le, hDt k _ h]
-  · have hD : ∀ᶠ k in l, ∃ d ∈ D k, s ≤ d ∧ d ∈ U := by
+  · have hD : ∀ᶠ k in l, ∃ d ∈ insert ⊥ (D k), s ≤ d ∧ d ∈ U := by
+      have hsU : s ∈ U := mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
+      obtain rfl | hs0 := hs.1.eq_or_lt
+      · exact .of_forall fun k ↦ ⟨⊥, Finset.mem_insert_self _ _, le_rfl, hsU⟩
       obtain rfl | hst := hs.2.eq_or_lt
-      · have hsU : s ∈ U := mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
-        exact ht.mono fun k hk ↦ ⟨s, hk, le_rfl, hsU⟩
+      · exact ht.mono fun k hk ↦ ⟨s, Finset.mem_insert_of_mem hk, le_rfl, hsU⟩
       rw [Icc_bot, inter_comm, Ici_inter_Iic, nhdsWithin_Icc_eq_nhdsGE hst] at hU
       obtain ⟨b, hb, hbU⟩ := (mem_nhdsGE_iff_exists_Ico_subset' hst).1 hU
-      exact (hfine s hst b hb).mono fun k ⟨d, hd, hdb⟩ ↦ ⟨d, hd, hdb.1, hbU hdb⟩
+      exact (hfine s ⟨hs0, hst⟩ b hb).mono fun k ⟨d, hd, hdb⟩ ↦
+        ⟨d, Finset.mem_insert_of_mem hd, hdb.1, hbU hdb⟩
     filter_upwards [hD] with k ⟨d, hd, hsd, hdU⟩
-    obtain ⟨i, hi, rfl⟩ := (huN k).ge (Finset.mem_coe.2 (Finset.mem_insert_of_mem hd))
+    obtain ⟨i, hi, rfl⟩ := (huN k).ge (Finset.mem_coe.2 hd)
     exact ⟨i, hi, hsd, hdU⟩
 
 /-- In a second countable order, a family of sets which becomes fine on `[a, b]` along a filter `l`

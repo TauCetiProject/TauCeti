@@ -47,8 +47,8 @@ set bounded away from `0` split off independently of the rest of the process.
 * `IsCadlag.tendsto_sum_apply_sub_of_boundedVariationOn`: convergence for a general time set and a
   bilinear map, along grids which become fine.
 * `IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn`: the same convergence on
-  `[⊥, t]`, along finite sets of times which become fine. Each increment is taken from the previous
-  point of the finite set.
+  `[⊥, t]`, along finite sets of times which become fine and eventually contain `t`. Each increment
+  is taken from the previous point of the finite set, or from `⊥` for its first point.
 * `BoundedVariationOn.summable_abs_sub_leftLim_mul_sub_leftLim`: the products of the jumps of real
   paths on `ℝ≥0` are absolutely summable.
 * `BoundedVariationOn.tendsto_sum_sub_mul_sub_of_isCadlag`: convergence for real paths on `ℝ≥0`,
@@ -115,9 +115,9 @@ theorem IsCadlag.tendsto_sum_apply_sub_of_boundedVariationOn {κ X 𝕜 E F G : 
 /-- **Covariation along finite sets of times.** Let `f` and `g` be càdlàg paths with left values
 `f'` and `g'`, with `g` of bounded variation on `[⊥, t]`, and let `B` be a continuous bilinear map.
 Let `D k` be finite sets of times in `[⊥, t]` which eventually contain `t` and a point of `[s, b)`,
-for all `s < t` and `b > s`, such as those of `TauCeti.exists_grids`. The sums over `d ∈ D k` of `B`
-at the increments of `f` and `g` from the previous point `(D k).leftStep d` to `d` converge to the
-sum of `B` over the jumps of `f` and `g` in `(⊥, t]`. -/
+for all `s ∈ (⊥, t)` and `b > s`, such as those of `TauCeti.exists_grids`. The sums over `d ∈ D k`
+of `B` at the increments of `f` and `g` from the previous point `(D k).leftStep d` to `d` converge
+to the sum of `B` over the jumps of `f` and `g` in `(⊥, t]`. -/
 theorem IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn {κ X 𝕜 E F G : Type*}
     [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X] [OrderTopology X]
     [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -127,7 +127,7 @@ theorem IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn {κ X 𝕜
     (hg' : ∀ s ∈ Ioc ⊥ t, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s)))
     (hgv : BoundedVariationOn g (Icc ⊥ t)) {l : Filter κ} {D : κ → Finset X}
     (hDt : ∀ k, ∀ d ∈ D k, d ≤ t) (ht : ∀ᶠ k in l, t ∈ D k)
-    (hfine : ∀ s < t, ∀ b, s < b → ∀ᶠ k in l, ∃ d ∈ D k, d ∈ Ico s b)
+    (hfine : ∀ s ∈ Ioo ⊥ t, ∀ b, s < b → ∀ᶠ k in l, ∃ d ∈ D k, d ∈ Ico s b)
     (B : E →L[𝕜] F →L[𝕜] G) :
     Tendsto (fun k ↦ ∑ d ∈ D k,
       B (f d - f ((D k).leftStep d)) (g d - g ((D k).leftStep d))) l
