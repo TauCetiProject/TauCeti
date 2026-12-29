@@ -69,11 +69,12 @@ for every algebraic extension `K` of `ℚ`.
 * `TauCeti.HasArchObstruction.mono`: the obstruction at rates `(α, γ)` gives it at all larger rates.
 * `TauCeti.heightInequality_iff`: the height inequality, unfolded.
 * `TauCeti.HeightInequality.mono`: a height inequality with a bound `c` gives every smaller bound.
-* `TauCeti.HeightInequality.pad`: the height inequality passes to a tensor padded with sites of
-  dimension `1`.
-* `TauCeti.IsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec`: the height
-  inequality passes from a tensor `U` to a tensor `T` contracting to it by integral matrices, when
-  `U` is no cheaper than `T` and has at most the archimedean size of `T`.
+* `TauCeti.HeightInequality.pad`: for `H` invariant under padding, the height inequality passes to
+  a tensor padded with sites of dimension `1`.
+* `TauCeti.IsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec`: for a
+  flexible price for the trivial absolute value of a number field, the height inequality passes
+  from a tensor `U` to a tensor `T` contracting to it by integral matrices, when `U` is no cheaper
+  than `T` and has at most the archimedean size of `T`.
 * `TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`: at an
   integral tensor of price `0`, no power `T^⊗k` with `k ≥ 1` is `E + Z` with `E` small at every
   infinite place and `Z` cheaper.
@@ -212,11 +213,10 @@ theorem HeightInequality.mono {H : (S : Finset X) → CoordTensor K S → WithBo
     HeightInequality H S T c' :=
   heightInequality_iff.mpr fun s β δ hδ hk => hc.trans (heightInequality_iff.mp h s β δ hδ hk)
 
-/-- **The height inequality passes to a padded tensor.** Padding a tensor with sites of dimension
-`1` changes neither the powers, read through `TauCeti.CoordTensor.npowRecPadEquiv`, nor the
-archimedean size, so the height inequality at `T` on `S` gives the height inequality at `pad h T`
-on `S' ⊇ S`. The only property of `H` used is its invariance under padding from `S` to `S'`, which
-is one of the laws of a flexible price (`TauCeti.IsFlexiblePrice.map_pad`). -/
+/-- **The height inequality passes to a padded tensor.** Let `S ⊆ S'`, and suppose that `H` is
+invariant under padding from `S` to `S'`, which is one of the laws of a flexible price
+(`TauCeti.IsFlexiblePrice.map_pad`). Then the height inequality with the bound `c` at a tensor `T`
+on `S` gives it at the padded tensor `pad h T` on `S'`. -/
 theorem HeightInequality.pad {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
     {S S' : Finset X} (h : S ⊆ S')
     (hpad : ∀ T : CoordTensor K S, H S' (CoordTensor.pad h T) = H S T)
@@ -298,12 +298,10 @@ section HeightInequality
 variable [NumberField K]
 
 /-- **The height inequality passes along a restriction by matrices with integral entries.** Let
-`U = (⊗_s A_s) · T` with matrices `A_s` whose entries are algebraic integers, and suppose that `U`
-is no cheaper than `T` and that the archimedean size of `U` is at most that of `T`. Then the
-height inequality with the bound `c` at `U` gives it at `T`: the powers of the
-restriction send a cheap approximation `Z` of `T^⊗k` to one of `U^⊗k`, no dearer because `H` does
-not increase under restrictions, and no further at a finite place because the entries of the
-matrices are integral and `|·|_v` is nonarchimedean. -/
+`H` be a flexible price for the trivial absolute value of a number field `K`, and let
+`U = (⊗_s A_s) · T` with matrices `A_s` over `K` whose entries are algebraic integers. Suppose that
+`U` is no cheaper than `T`, that is `H(T) ≤ H(U)`, and that the archimedean size of `U` is at most
+that of `T`. Then the height inequality with the bound `c` at `U` gives it at `T`. -/
 theorem heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec
     (hH : IsFlexiblePrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) H) {U : CoordTensor K S}
     {A : ∀ p, Matrix (Fin (U.dim p)) (Fin (T.dim p)) K} (hA : ∀ p i j, IsIntegral ℤ (A p i j))

@@ -40,8 +40,9 @@ allowed to grow by a constant factor.
 
 ## Main results
 
-* `TauCeti.IsLocalPrice.heightInequality_diagonal`: the height inequality at a diagonal tensor
-  whose width is carried by two of its sites, with the bound `(1/2) log₂ r`.
+* `TauCeti.IsLocalPrice.heightInequality_diagonal`: for a local price for the trivial absolute
+  value of a number field, the height inequality at a nonzero integral diagonal tensor whose width
+  is carried by two of its sites, with the bound `(1/2) log₂ r`.
 -/
 
 public section

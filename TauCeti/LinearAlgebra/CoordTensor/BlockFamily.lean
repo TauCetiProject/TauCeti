@@ -284,7 +284,8 @@ theorem exists_injective_coeff_pad_diagonal_eq_comp {X : Type*} [DecidableEq X] 
   have : Nonempty S := hS.to_subtype
   -- A map `σ` choosing a site of `S` for each site of `S'`, and hitting every site of `S`.
   obtain ⟨σ, hσ⟩ : ∃ σ : S' → S, Function.Surjective σ :=
-    ⟨_, Function.invFun_surjective (Set.inclusion_injective h)⟩
+    ⟨_, Function.invFun_surjective
+      (Subtype.impEmbedding (· ∈ S) (· ∈ S') fun _ hs => h hs).injective⟩
   refine ⟨fun x s => Fin.cast (by simp only [dim_diagonal]) (padEquiv h _ x (σ s)),
     fun x y hxy => (padEquiv h _).injective (funext fun s => ?_), funext fun x => ?_⟩
   · obtain ⟨t, rfl⟩ := hσ s
