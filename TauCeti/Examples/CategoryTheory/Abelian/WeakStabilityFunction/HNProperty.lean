@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
