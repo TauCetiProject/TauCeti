@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
 
 /-!
 # `C¹` convergence of Floer solutions along an end read through an affine map
@@ -116,22 +117,17 @@ theorem mem_periodicSolutions_and_hasLoopLimit_realChart_add_mul_endChart
   have hH' := contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (m := 3) (by simp))
   have hHp := periodic_positiveEndHamiltonian hH
   have hJ' (α : M) := (hJqs α).of_le (m := 2) (by simp)
-  have hyo : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
-    simpa only [endSign_mul_endSign_mul] using mem_periodicSolutions_comp_endSign_mul
-      (hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ' hJqt hJqp hw hwp hwf hwE hlim)
+  have hx := hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ' hJqt hJqp hw hwp hwf
+    hwE hlim
   -- In the end chart the end is `w` with the time `±t` of the end.
   have hwR : (fun z : ℝ × ℝ ↦ u (A (endChart q (q.endSign * z.1, z.2)))) =
       fun z ↦ w (z.1, q.endSign * z.2) :=
     funext fun z ↦ by simp only [w, comp_apply, endChart_eq_positiveEndChart]
   rw [hwR]
-  refine ⟨hyo, .comp_mul_of_mem_periodicSolutions
-    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hyo
-    ((hw.of_le (by simp)).mono fun z hz ↦ ⟨hz, mem_univ _⟩) fun t ↦ ?_⟩
-  have h := hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ' hJqt hJqp hw hwp hwf hwE
-    hlim (q.endSign * t) (0, q.endSign)
-  simp only [hamiltonianVectorField_positiveEndHamiltonian_endSign_mul, smul_smul, endSign_mul_self,
-    one_smul] at h
-  exact congrArg (fun r ↦ (⟨y r, ω.hamiltonianVectorField (H q t) (y r)⟩ :
-    TangentBundle I M)) (endSign_mul_endSign_mul q t) ▸ h
+  constructor
+  · simpa only [endSign_mul_endSign_mul] using mem_periodicSolutions_comp_endSign_mul hx
+  · simpa only [endSign_mul_endSign_mul] using hω.hasLoopLimit_endSign_mul hHs hx
+      (hw.of_le (by simp)) fun t ↦ hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ' hJqt
+        hJqp hw hwp hwf hwE hlim t (0, q.endSign)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
