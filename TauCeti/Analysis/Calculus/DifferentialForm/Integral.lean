@@ -36,7 +36,7 @@ depending only on the evaluation vectors times `sup ‖η‖ ∫_K ‖ω‖`
 So when the mass `∫_K ‖ω_i‖` of a family of forms on a compact set `K` tends to `0`, their pairings
 with a fixed form vanishing off `K` tend to `0` (`TauCeti.tendsto_integral_wedge_apply_nhds_zero`).
 Such pairings of continuous forms, one of them compactly supported, are integrable
-(`TauCeti.integrable_wedge_apply`).
+(`TauCeti.integrable_pairedWedge_apply`, `TauCeti.integrable_wedge_apply`).
 -/
 
 public section
@@ -181,16 +181,30 @@ theorem _root_.Module.Basis.exists_abs_integral_wedge_le {E : Type*} [NormedAddC
   ⟨(k + l).choose k * ∏ i, ‖b i‖, by positivity, fun _ _ _ _ _ hK hη0 hG hωG hηA ↦
     abs_integral_wedge_apply_le b hK hη0 hG hωG hηA⟩
 
-open ContinuousAlternatingMap in
-/-- The top-degree coefficient `(ω ∧ η)(v)` of the wedge of continuous forms is integrable when
-`η` has compact support. -/
-theorem integrable_wedge_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {k l : ℕ} {μ : Measure E}
-    [IsFiniteMeasureOnCompacts μ] {ω : E → E [⋀^Fin k]→L[ℝ] ℝ} {η : E → E [⋀^Fin l]→L[ℝ] ℝ}
-    (v : Fin (k + l) → E) (hω : Continuous ω) (hη : Continuous η) (hηc : HasCompactSupport η) :
-    Integrable (fun x ↦ wedge (ω x) (η x) v) μ :=
-  ((contDiff_zero.2 hω).wedge (contDiff_zero.2 hη)).continuous.eval_const _
+/-- The coefficient `(ω ∧ η)(v)` of the paired wedge of continuous families of alternating forms is
+integrable when `η` has compact support. -/
+theorem integrable_pairedWedge_apply {X E F₁ F₂ F₃ : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {k l : ℕ} {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
+    {η : X → E [⋀^Fin l]→L[ℝ] F₂} (v : Fin (k + l) → E) (hω : Continuous ω) (hη : Continuous η)
+    (hηc : HasCompactSupport η) :
+    Integrable (fun x ↦ ContinuousAlternatingMap.pairedWedge B B.continuous₂ (ω x) (η x) v) μ :=
+  ((contDiff_const.pairedWedge contDiff_fst contDiff_snd).continuous (𝕜 := ℝ) (n := 0)
+    |>.comp (hω.prodMk hη)).eval_const _
     |>.integrable_of_hasCompactSupport (hηc.mono fun x hx h ↦ hx (by simp [h]))
+
+open ContinuousAlternatingMap in
+/-- The coefficient `(ω ∧ η)(v)` of the wedge of continuous families of real-valued alternating
+forms is integrable when `η` has compact support. -/
+theorem integrable_wedge_apply {X E : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] {k l : ℕ} {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {ω : X → E [⋀^Fin k]→L[ℝ] ℝ} {η : X → E [⋀^Fin l]→L[ℝ] ℝ}
+    (v : Fin (k + l) → E) (hω : Continuous ω) (hη : Continuous η) (hηc : HasCompactSupport η) :
+    Integrable (fun x ↦ wedge (ω x) (η x) v) μ := by
+  simpa only [wedge_def] using
+    integrable_pairedWedge_apply (ContinuousLinearMap.mul ℝ ℝ) v hω hη hηc
 
 open ContinuousAlternatingMap Filter Topology in
 /-- If the mass `∫_S ‖ω_i‖` of forms `ω_i` on a compact set `S` tends to `0`, then their pairings
