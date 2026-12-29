@@ -34,8 +34,6 @@ are the statements about cellular chain groups
 
 ## Main results
 
-* `HomotopicalAlgebra.AttachCells.cellAttachingMap_comp_skeletonPairIso_hom_snd`: under this
-  isomorphism, the attaching maps of the classical structure are those of the attachment.
 * `HomotopicalAlgebra.AttachCells.isZero_singularHomology_topPairOf_of_ne`:
   `Hₖ(Y, X; R) = 0` for `k ≠ n`.
 * `HomotopicalAlgebra.AttachCells.isIso_sigmaDesc_singularHomologyMap`: the characteristic maps
@@ -122,21 +120,6 @@ lemma skeletonPairIso_inv_snd_apply :
   intro x
   exact (c.map_skeletonPairIso_hom_snd_apply hf _).symm.trans <| congrArg f <|
     ConcreteCategory.congr_hom (congrArg TopPair.Hom.snd (c.skeletonPairIso hf).inv_hom_id) x
-
-/-- The attaching map of a cell of the classical relative CW structure, read in `X` through
-`skeletonPairIso`, is the attaching map `φ` of the corresponding cell of `c`, that is, the map whose
-composite with `f` is the restriction of the cell to its boundary sphere. -/
-lemma cellAttachingMap_comp_skeletonPairIso_hom_snd :
-    letI := c.toRelativeCWComplex.toRelCWComplex
-    ∀ (j : RelCWComplex.cell (univ : Set Y) n) {φ : TopCat.diskBoundary.{w} n ⟶ X},
-      φ ≫ f = TopCat.diskBoundaryInclusion n ≫ c.cell (c.cellToRelCWComplexEquiv j) →
-        cellAttachingMap j ≫ TopPair.Hom.snd (c.skeletonPairIso hf).hom = φ := by
-  let := c.toRelativeCWComplex.toRelCWComplex
-  intro j φ hφ
-  ext z
-  refine hf.injective ?_
-  exact (c.map_skeletonPairIso_hom_snd_apply hf _).trans <|
-    (c.coe_cellAttachingMap_toRelCWComplex_apply j z).trans (ConcreteCategory.congr_hom hφ z).symm
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 

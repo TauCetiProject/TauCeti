@@ -210,6 +210,7 @@ end Lift
 variable {γ} in
 /-- Two maps out of the plus construction are equal if they agree on the space `Y` with the 2-cells
 attached and on the 3-cells. -/
+@[ext]
 theorem hom_ext {Z : TopCat.{u}} {f g : TopCat.of (PlusConstruction γ) ⟶ Z}
     (h : TopCat.ofHom (twoCellIncl γ) ≫ f = TopCat.ofHom (twoCellIncl γ) ≫ g)
     (hcell : ∀ i, threeCell γ i ≫ f = threeCell γ i ≫ g) : f = g :=
