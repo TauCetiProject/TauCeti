@@ -131,8 +131,8 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
   let : Ring H := Algebra.semiringToRing k
   let := Subalgebra.gradedAlgebra (isHomogeneous_coinvariants h𝒜)
   -- It suffices that the irrelevant ideal of the invariants is finitely generated.
-  refine TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot ((coinvariants k H A).grading 𝒜)
-    (fun x hx ↦ ?_) ?_
+  refine TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot
+    ((coinvariants k H A).grading 𝒜) (fun x hx ↦ ?_) ?_
   · obtain ⟨c, hc⟩ := Algebra.mem_bot.1 (h0 x ((Subalgebra.mem_grading_iff _ 𝒜).1 hx))
     exact Algebra.mem_bot.2 ⟨c, Subtype.ext hc⟩
   by_cases h : ∃ f ∈ coinvariants k H A, f ≠ 0 ∧ ∃ n > 0, f ∈ 𝒜 n

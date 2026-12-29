@@ -45,9 +45,9 @@ element of degree `n > 0` is a combination of products of generators, none of th
 * `TauCeti.GradedAlgebra.adjoin_eq_top_of_irrelevant_le_of_mem_bot`: when the degree-zero part
   consists of scalars, such generators generate the graded algebra as an `R`-algebra.
 * `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant` and
-  `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot`: if the irrelevant ideal is finitely
-  generated, the graded semiring is of finite type over its degree-zero part, and so over `R` when
-  the degree-zero part consists of scalars.
+  `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot`: if the irrelevant ideal is
+  finitely generated, the graded semiring is of finite type over its degree-zero part, and so over
+  `R` when the degree-zero part consists of scalars.
 * `TauCeti.GradedAlgebra.surjective_aeval_of_irrelevant_le`: when the degree-zero part consists
   of scalars, evaluation of polynomials at such a family of generators is surjective.
 * `TauCeti.GradedAlgebra.irrelevant_le_span_range`: the irrelevant ideal is contained in the ideal

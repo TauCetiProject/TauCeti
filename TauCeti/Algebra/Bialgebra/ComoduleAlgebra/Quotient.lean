@@ -202,7 +202,7 @@ theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A
   have hfin' : (coinvariantsMap q hq).toRingHom.Finite := hfin
   algebraize [(coinvariantsMap q hq).toRingHom]
   have halg (r : coinvariants R H A) :
-      ((algebraMap (coinvariants R H A) (coinvariants R H C) r : coinvariants R H C) : C) = q r := by
+      (algebraMap (coinvariants R H A) (coinvariants R H C) r : C) = q r := by
     rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       coe_coinvariantsMap]
   obtain ⟨s, hs'⟩ := Module.Finite.fg_top (R := coinvariants R H A) (M := coinvariants R H C)
