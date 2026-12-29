@@ -35,6 +35,8 @@ those of pairs of tableaux.
   semistandard tableaux of a common shape and the plane partitions.
 * `TauCeti.BoundedReverseSSYT.mergeEquiv`: its restriction to tableaux with bounded entries and
   plane partitions with bounded numbers of rows and columns.
+* `TauCeti.BoundedReverseSSYT.mergeEquivOfTrace`: its restriction to the shapes of the partitions
+  of `k` and the plane partitions of trace `k`.
 
 ## Main results
 
@@ -391,6 +393,58 @@ theorem merge_mergeEquiv_symm {r c : ℕ}
     (π : {π : PlanePartition // π.numRows ≤ r ∧ π.numCols ≤ c}) :
     ((mergeEquiv r c).symm π).2.1.val.merge ((mergeEquiv r c).symm π).2.2.val = π.val := by
   rw [← val_mergeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **Plane partitions of trace `k` with at most `r` rows and at most `c` columns** are the pairs of
+reverse semistandard tableaux whose common shape is the diagram of a partition of `k`, the first
+with entries smaller than `c` and the second with entries smaller than `r`, through the merge. -/
+noncomputable def mergeEquivOfTrace (r c k : ℕ) :
+    (Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
+      BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) ≃
+      {π : PlanePartition // (π.numRows ≤ r ∧ π.numCols ≤ c) ∧ π.trace = k} :=
+  let β (ν : YoungDiagram) := BoundedReverseSSYT c ν × BoundedReverseSSYT r ν
+  (YoungDiagram.equivPartition.symm.sigmaCongrLeft (β := fun ν => β ν.val)).trans <|
+    (Equiv.subtypeSigmaEquiv β (YoungDiagram.card · = k)).symm.trans <|
+      ((mergeEquiv r c).subtypeEquiv fun x => by
+        rw [val_mergeEquiv_apply, ReverseSSYT.trace_merge]).trans <|
+        Equiv.subtypeSubtypeEquivSubtypeInter _ (PlanePartition.trace · = k)
+
+/-- The underlying plane partition of the equivalence at trace `k` is the merge of the two bounded
+tableaux. -/
+@[simp]
+theorem val_mergeEquivOfTrace_apply {r c k : ℕ}
+    (x : Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
+      BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) :
+    (mergeEquivOfTrace r c k x).val = x.2.1.val.merge x.2.2.val :=
+  -- The other equivalences only repackage the shape and the bounds, so the underlying plane
+  -- partition is by definition the one of `mergeEquiv`.
+  val_mergeEquiv_apply ⟨YoungDiagram.ofPartition x.1, x.2⟩
+
+/-- The equivalence recovers the partition of `k` and the two bounded tableaux from their merge. -/
+@[simp]
+theorem mergeEquivOfTrace_symm_merge {r c k : ℕ} {μ : k.Partition}
+    (P : BoundedReverseSSYT c (YoungDiagram.ofPartition μ))
+    (Q : BoundedReverseSSYT r (YoungDiagram.ofPartition μ))
+    (h : ((P.val.merge Q.val).numRows ≤ r ∧ (P.val.merge Q.val).numCols ≤ c) ∧
+      (P.val.merge Q.val).trace = k) :
+    (mergeEquivOfTrace r c k).symm ⟨P.val.merge Q.val, h⟩ = ⟨μ, P, Q⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (val_mergeEquivOfTrace_apply ⟨μ, P, Q⟩).symm)
+
+/-- The two bounded tableaux of a plane partition of trace `k` with bounded numbers of rows and
+columns merge to it. -/
+@[simp]
+theorem merge_mergeEquivOfTrace_symm {r c k : ℕ}
+    (π : {π : PlanePartition // (π.numRows ≤ r ∧ π.numCols ≤ c) ∧ π.trace = k}) :
+    ((mergeEquivOfTrace r c k).symm π).2.1.val.merge
+      ((mergeEquivOfTrace r c k).symm π).2.2.val = π.val := by
+  rw [← val_mergeEquivOfTrace_apply, Equiv.apply_symm_apply]
+
+/-- The size of the plane partition of trace `k` obtained from two bounded tableaux is `k` plus the
+sizes of the tableaux. -/
+theorem size_mergeEquivOfTrace {r c k : ℕ}
+    (x : Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
+      BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) :
+    (mergeEquivOfTrace r c k x).val.size = x.2.1.val.size + x.2.2.val.size + k := by
+  rw [val_mergeEquivOfTrace_apply, ReverseSSYT.size_merge, YoungDiagram.card_ofPartition]
 
 end BoundedReverseSSYT
 

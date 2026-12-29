@@ -100,7 +100,7 @@ noncomputable def traceSizeSeries : R[X]⟦X⟧ :=
     (Nat.card {π : PlanePartition // p π ∧ π.trace = a ∧ π.size = n} : R[X]) * Polynomial.X ^ a
 
 /-- The coefficient of `x^n` in the generating function by trace and size is the polynomial in `q`
-that counts the plane partitions of size `n` by trace. -/
+that counts the plane partitions of size `n` satisfying `p` by trace. -/
 theorem coeff_traceSizeSeries (n : ℕ) :
     PowerSeries.coeff n (traceSizeSeries R p) = ∑ a ∈ range (n + 1),
       (Nat.card {π : PlanePartition // p π ∧ π.trace = a ∧ π.size = n} : R[X]) *
@@ -108,7 +108,7 @@ theorem coeff_traceSizeSeries (n : ℕ) :
   PowerSeries.coeff_mk _ _
 
 /-- The coefficient of `q^a x^n` in the generating function by trace and size is the number of plane
-partitions of trace `a` and size `n`. -/
+partitions of trace `a` and size `n` satisfying `p`. -/
 @[simp]
 theorem coeff_coeff_traceSizeSeries (n a : ℕ) :
     (PowerSeries.coeff n (traceSizeSeries R p)).coeff a =
@@ -155,26 +155,6 @@ theorem map_evalRingHom_one_traceSizeSeries (p : PlanePartition → Prop) :
 
 variable (r c : ℕ)
 
-/-- The pairs of bounded reverse semistandard tableaux whose common shape is the diagram of a
-partition of `k` are the plane partitions with bounded numbers of rows and columns and trace `k`. -/
-private noncomputable def mergeEquivOfTrace (k : ℕ) :
-    (Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
-      BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) ≃
-    {π : {π : PlanePartition // π.numRows ≤ r ∧ π.numCols ≤ c} // π.val.trace = k} :=
-  let β (ν : YoungDiagram) := BoundedReverseSSYT c ν × BoundedReverseSSYT r ν
-  (YoungDiagram.equivPartition.symm.sigmaCongrLeft (β := fun ν => β ν.val)).trans <|
-    (Equiv.subtypeSigmaEquiv β (YoungDiagram.card · = k)).symm.trans <|
-      (BoundedReverseSSYT.mergeEquiv r c).subtypeEquiv fun x => by
-        rw [BoundedReverseSSYT.val_mergeEquiv_apply, ReverseSSYT.trace_merge]
-
-private theorem size_mergeEquivOfTrace (k : ℕ) (x) :
-    (mergeEquivOfTrace r c k x).val.val.size = x.2.1.val.size + x.2.2.val.size + k := by
-  -- The first two equivalences only repackage the shape, so the underlying plane partition is by
-  -- definition the one of `BoundedReverseSSYT.mergeEquiv`.
-  have h : (mergeEquivOfTrace r c k x).val.val = x.2.1.val.merge x.2.2.val :=
-    BoundedReverseSSYT.val_mergeEquiv_apply ⟨YoungDiagram.ofPartition x.1, x.2⟩
-  rw [h, ReverseSSYT.size_merge, YoungDiagram.card_ofPartition]
-
 /-- The plane partitions of trace `k` with at most `r` rows and at most `c` columns have the
 generating function `∑_(μ ⊢ k) s_μ(1, x, …, x^(r-1)) s_μ(x, x², …, x^c)` by size. -/
 private theorem mk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
@@ -202,18 +182,17 @@ private theorem mk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
       MvPolynomial.IsHomogeneous.aeval_smul_of_algebra (isHomogeneous_schurPoly (R := R) μ)
         (fun j : Fin c => (PowerSeries.X : R⟦X⟧) ^ (j : ℕ)) (PowerSeries.X : R⟦X⟧)
   calc
-    _ = ∑ x, PowerSeries.X ^ (mergeEquivOfTrace r c k x).val.val.size := by
+    _ = ∑ x, PowerSeries.X ^ (BoundedReverseSSYT.mergeEquivOfTrace r c k x).val.size := by
       ext n
       simp only [PowerSeries.coeff_mk, map_sum, PowerSeries.coeff_X_pow, sum_boole]
       rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
       refine congrArg _ (Nat.card_congr ?_)
-      exact (Equiv.subtypeSubtypeEquivSubtypeInter _
-        fun π : PlanePartition => π.trace = k ∧ π.size = n).symm.trans
-        ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
-          ((mergeEquivOfTrace r c k).subtypeEquiv fun _ => eq_comm).symm)
+      exact (Equiv.subtypeEquivRight fun _ => and_assoc.symm).trans <|
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ fun π : PlanePartition => π.size = n).symm.trans
+          ((BoundedReverseSSYT.mergeEquivOfTrace r c k).subtypeEquiv fun _ => eq_comm).symm
     _ = _ := by
-      simp only [size_mergeEquivOfTrace, Fintype.sum_sigma, Fintype.sum_prod_type, hr, hc,
-        mul_sum, sum_mul]
+      simp only [BoundedReverseSSYT.size_mergeEquivOfTrace, Fintype.sum_sigma,
+        Fintype.sum_prod_type, hr, hc, mul_sum, sum_mul]
       exact sum_congr rfl fun μ _ => sum_congr rfl fun P _ => sum_congr rfl fun Q _ => by ring
 
 end CommSemiring
@@ -259,16 +238,6 @@ theorem mk_natCard_numRows_le_numCols_le_mul_prod (r c : ℕ) :
   simpa [map_evalRingHom_one_traceSizeSeries, and_assoc] using
     congrArg (PowerSeries.map (Polynomial.evalRingHom 1)) (traceSizeSeries_mul_prod R r c)
 
-/-- Up to degree `N`, a series whose coefficient of `x^n` is the number of plane partitions with a
-property `p n` depends only on the properties `p n` with `n ≤ N`. -/
-private theorem trunc_mk_natCard_congr {N : ℕ} {p q : ℕ → PlanePartition → Prop}
-    (h : ∀ n ≤ N, ∀ π, p n π ↔ q n π) :
-    PowerSeries.trunc (N + 1) (PowerSeries.mk fun n => (Nat.card {π // p n π} : R)) =
-      PowerSeries.trunc (N + 1) (PowerSeries.mk fun n => (Nat.card {π // q n π} : R)) :=
-  PowerSeries.trunc_eq_trunc_iff.2 fun n hn => by
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-      Nat.card_congr (Equiv.subtypeEquivRight (h n (Nat.lt_succ_iff.1 hn)))]
-
 /-- **The generating function of plane partitions with at most `r` rows**,
 `∑_π x^|π| = ∏_(k ≥ 1) (1 - x^k)^(-min(k, r))`, up to degree `N`: only the factors with `k ≤ N`
 matter, and the product of the series with their inverses is `1` up to degree `N`. -/
@@ -278,7 +247,7 @@ theorem trunc_mk_natCard_numRows_le_mul_prod (r N : ℕ) :
           π.numRows ≤ r ∧ π.size = n} : R)) *
         ∏ i ∈ range N, (1 - PowerSeries.X ^ (i + 1)) ^ min (i + 1) r) = 1 := by
   -- A plane partition of size at most `N` has at most `N` columns.
-  have hcols := trunc_mk_natCard_congr R (N := N)
+  have hcols := PowerSeries.trunc_mk_natCard_congr (R := R) (α := PlanePartition) (m := N + 1)
     (p := fun n π => π.numRows ≤ r ∧ π.size = n)
     (q := fun n π => π.numRows ≤ r ∧ π.numCols ≤ N ∧ π.size = n) fun n hn π => by
       have := π.numCols_le_size
@@ -302,7 +271,8 @@ theorem trunc_mk_natCard_size_mul_prod (N : ℕ) :
       (PowerSeries.mk (fun n => (Nat.card {π : PlanePartition // π.size = n} : R)) *
         ∏ i ∈ range N, (1 - PowerSeries.X ^ (i + 1)) ^ (i + 1)) = 1 := by
   -- A plane partition of size at most `N` has at most `N` rows.
-  have hrows := trunc_mk_natCard_congr R (N := N) (p := fun n π => π.size = n)
+  have hrows := PowerSeries.trunc_mk_natCard_congr (R := R) (α := PlanePartition) (m := N + 1)
+    (p := fun n π => π.size = n)
     (q := fun n π => π.numRows ≤ N ∧ π.size = n) fun n hn π => by
       have := π.numRows_le_size
       omega
