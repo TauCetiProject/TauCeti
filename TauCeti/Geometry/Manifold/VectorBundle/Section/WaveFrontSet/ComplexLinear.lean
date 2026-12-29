@@ -159,11 +159,9 @@ theorem comp_mfderiv_ne_zero_extendComplexCLM_iff {D A X : Type*} [NormedAddComm
     (∀ p ∈ waveFrontSet I (extendComplexCLM u), ∀ x, f x = p.proj →
         p.snd ∘L mfderiv J I f x ≠ 0) ↔
       ∀ p ∈ waveFrontSet I u, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := by
-  rw [waveFrontSet_eq_waveFrontSet_extendComplexCLM_union]
-  refine ⟨fun h p hp x hx h0 ↦ ?_, fun h p hp ↦ h p (Or.inl hp)⟩
-  obtain hp | hp := hp
-  · exact h p hp x hx h0
-  · exact h _ hp x hx ((ContinuousLinearMap.neg_comp _ _).trans (neg_eq_zero.2 h0))
+  refine ⟨fun h ↦ ?_, fun h p hp ↦
+    h p ((waveFrontSet_eq_waveFrontSet_extendComplexCLM_union u).superset (Or.inl hp))⟩
+  simpa only [re_postcomp_extendComplexCLM] using BundleTest.comp_mfderiv_ne_zero_re_postcomp h
 
 section
 

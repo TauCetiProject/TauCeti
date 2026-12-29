@@ -514,16 +514,28 @@ theorem bundlePullback_re_postcomp {T : BundleDistribution J Y F V ℂ}
   -- `Re T`, read as a complex-valued functional, is `(T + conj T) / 2`.
   have key : ((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
       (Complex.reCLM.postcompCompactConvergenceCLM _ T) =
-        (2⁻¹ : ℂ) • (T + Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) :=
-    ContinuousLinearMap.ext fun τ ↦ (Complex.re_eq_add_conj (T τ)).trans (div_eq_inv_mul _ _)
+        (2⁻¹ : ℂ) •
+          (T + Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) := by
+    ext τ
+    simp only [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+      ContinuousLinearMap.coe_restrictScalars', algebraMapCLM_apply, Complex.coe_algebraMap,
+      Complex.reCLM_apply, _root_.smul_apply, _root_.add_apply, ContinuousLinearEquiv.coe_coe,
+      Complex.conjCLE_apply, smul_eq_mul]
+    rw [Complex.re_eq_add_conj, div_eq_inv_mul]
   have h := bundlePullback_algebraMap_postcomp f hR
   simp only [key] at h
   rw [bundlePullback_smul f _ fun p hp ↦
       (BundleTest.waveFrontSet_add_subset T _ hp).elim (hT p) (hc p),
     bundlePullback_add f hT hc, bundlePullback_conj_postcomp f hT] at h
   ext τ
-  exact Complex.ofReal_injective <| (DFunLike.congr_fun h τ).symm.trans <|
-    ((Complex.re_eq_add_conj (T.bundlePullback f hT τ)).trans (div_eq_inv_mul _ _)).symm
+  have hτ := DFunLike.congr_fun h τ
+  simp only [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+    ContinuousLinearMap.coe_restrictScalars', algebraMapCLM_apply, Complex.coe_algebraMap,
+    _root_.smul_apply, _root_.add_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
+    smul_eq_mul] at hτ
+  rw [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, Complex.reCLM_apply]
+  apply Complex.ofReal_injective
+  rw [← hτ, Complex.re_eq_add_conj, div_eq_inv_mul]
 
 /-- **The pullback commutes with imaginary parts**: `Im f^* T = f^* Im T` for a complex-valued
 distributional section `T`. -/
@@ -532,14 +544,20 @@ theorem bundlePullback_im_postcomp {T : BundleDistribution J Y F V ℂ}
     bundlePullback f (Complex.imCLM.postcompCompactConvergenceCLM _ T)
         (BundleTest.comp_mfderiv_ne_zero_im_postcomp hT) =
       Complex.imCLM.postcompCompactConvergenceCLM _ (T.bundlePullback f hT) := by
-  have key (z : ℂ) : z.im = (-Complex.I • z).re := by simp
+  have key (z : ℂ) : z.im = (-Complex.I * z).re := by simp
   have h : Complex.imCLM.postcompCompactConvergenceCLM _ T =
-      Complex.reCLM.postcompCompactConvergenceCLM _ (-Complex.I • T) :=
-    ContinuousLinearMap.ext fun τ ↦ key (T τ)
+      Complex.reCLM.postcompCompactConvergenceCLM _ (-Complex.I • T) := by
+    ext τ
+    rw [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+      ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, Complex.imCLM_apply,
+      Complex.reCLM_apply, _root_.smul_apply, smul_eq_mul, key]
   simp only [h]
   rw [bundlePullback_re_postcomp f fun p hp ↦ hT p (BundleTest.waveFrontSet_smul_subset _ _ hp),
     bundlePullback_smul f _ hT]
-  exact ContinuousLinearMap.ext fun τ ↦ (key (T.bundlePullback f hT τ)).symm
+  ext τ
+  rw [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+    ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, Complex.imCLM_apply,
+    Complex.reCLM_apply, _root_.smul_apply, smul_eq_mul, key]
 
 /-! ### Naturality -/
 

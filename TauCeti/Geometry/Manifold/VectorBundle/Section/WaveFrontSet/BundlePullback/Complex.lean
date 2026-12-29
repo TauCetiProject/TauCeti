@@ -27,8 +27,9 @@ the complex structure and deduces the bound for complex wave front sets.
   complex-linear functionals, `(f^* u)_ℂ = f^* (u_ℂ)`
   (`TauCeti.BundleDistribution.extendComplexCLM_bundlePullback`).
 * Hence `WF((f^* u)_ℂ) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(u_ℂ)}`
-  (`TauCeti.BundleDistribution.waveFrontSet_extendComplexCLM_bundlePullback_subset`). The covectors
-  `-η ∘ D f(x)`, which the bound for `WF(f^* u)` allows, do not appear.
+  (`TauCeti.BundleDistribution.waveFrontSet_extendComplexCLM_bundlePullback_subset`). A covector
+  `-η ∘ D f(x)`, which the bound for `WF(f^* u)` always allows, is excluded unless it is itself the
+  pullback of a covector of `WF(u_ℂ)` at `f x`.
 
 The proof of `(f^* u)_ℂ = f^* (u_ℂ)` is that `u_ℂ` is characterized by `u_ℂ (i τ) = i u_ℂ τ` and
 `Re u_ℂ = u`, and that the pullback commutes with bundle maps, with multiplication by constants and
@@ -110,16 +111,17 @@ theorem extendComplexCLM_bundlePullback
   have hu := comp_mfderiv_ne_zero_extendComplexCLM_iff.2 h
   have hi := contMDiff_fiberSMulCLM (I := J) F V Complex.I (n := ∞)
   -- `u_ℂ` is an eigenvector of multiplication by `i`, and hence so is its pullback.
-  have hI : mapCLM hi (extendComplexCLM u) = Complex.I • extendComplexCLM u :=
-    ContinuousLinearMap.ext fun τ ↦
-      (mapCLM_apply _ _ τ).trans (extendComplexCLM_precompCLM_I u τ)
+  have hI : mapCLM hi (extendComplexCLM u) = Complex.I • extendComplexCLM u := by
+    ext τ
+    rw [mapCLM_apply, extendComplexCLM_precompCLM_I, _root_.smul_apply, smul_eq_mul]
   have hpull := bundlePullback_mapCLM (𝕜 := ℂ) f hi hu
   simp only [hI] at hpull
-  rw [bundlePullback_smul (𝕜 := ℂ) f _ hu] at hpull
+  rw [bundlePullback_smul (𝕜 := ℂ) f _ hu, mapCLM_bundlePullback_fiberSMulCLM f Complex.I] at hpull
   -- So the pullback of `u_ℂ` is determined by its real part, which is the pullback of `u`.
   refine Eq.symm ((eq_extendComplexCLM (V := (ContinuousMap.ofClass f) *ᵖ V) fun τ ↦ ?_).trans ?_)
-  · exact ((DFunLike.congr_fun (hpull.trans (mapCLM_bundlePullback_fiberSMulCLM f Complex.I _))
-      τ).trans (mapCLM_apply _ _ τ)).symm
+  · have hτ := DFunLike.congr_fun hpull τ
+    rw [_root_.smul_apply, smul_eq_mul, mapCLM_apply] at hτ
+    exact hτ.symm
   · rw [← bundlePullback_re_postcomp f hu]
     simp only [re_postcomp_extendComplexCLM]
 
