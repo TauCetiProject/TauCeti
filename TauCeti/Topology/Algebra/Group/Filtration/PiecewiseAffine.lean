@@ -11,8 +11,9 @@ public import TauCeti.Topology.PL.Map
 /-!
 # Piecewise affineness of subgroup Herbrand functions
 
-In a bounded interval the monotone index integrand of a Herbrand function takes only finitely
-many values. Each fiber is an interval on whose closure the Herbrand function is affine.
+The subgroup Herbrand function `ψ_H` is piecewise affine on `(-∞, b]` when `G(b)·H` has finite
+index, and piecewise linear on `ℝ` when `G(t)·H` has finite index for every `t`. This applies to
+infinite separable arithmetically profinite extensions, where `H` itself has infinite index.
 -/
 
 public section
@@ -23,9 +24,7 @@ namespace TauCeti.GroupFiltration
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (F : GroupFiltration G) (H : Subgroup G)
 
-/-- The subgroup Herbrand function is piecewise affine on every bounded nonnegative interval.
-It suffices that the join at the upper endpoint has finite index. -/
-theorem isPiecewiseAffineOn_herbrandPsi_Icc (b : ℝ) [(F b ⊔ H).FiniteIndex] :
+private theorem isPiecewiseAffineOn_herbrandPsi_Icc (b : ℝ) [(F b ⊔ H).FiniteIndex] :
     IsPiecewiseAffineOn (F.herbrandPsi H) (Icc 0 b) := by
   classical
   -- The larger subgroup has finite index and the same Herbrand function on this interval.
@@ -52,17 +51,8 @@ theorem isPiecewiseAffineOn_herbrandPsi_Icc (b : ℝ) [(F b ⊔ H).FiniteIndex] 
   · have hsubset : fiber n ⊆ Icc 0 b := fun _ hx ↦ hx.1
     have hcompact := (isCompact_Icc (a := 0) (b := b)).of_isClosed_subset isClosed_closure
       (closure_minimal hsubset isClosed_Icc)
-    obtain ⟨a, ha⟩ := hcompact.exists_isLeast ((hnonempty n).mono subset_closure)
-    obtain ⟨c, hc⟩ := hcompact.exists_isGreatest ((hnonempty n).mono subset_closure)
-    rw [show closure (fiber n) = Icc a c from
-      subset_antisymm (fun _ hx ↦ ⟨ha.2 hx, hc.2 hx⟩)
-        ((hconn n).convex.closure.ordConnected.out ha.1 hc.1)]
-    convert (isConvexPolyhedron_setOf_le
-      (ContinuousAffineMap.const ℝ ℝ a - ContinuousAffineMap.id ℝ ℝ)).inter
-      (isConvexPolyhedron_setOf_le
-        (ContinuousAffineMap.id ℝ ℝ - ContinuousAffineMap.const ℝ ℝ c)) using 1
-    ext x
-    simp [ContinuousAffineMap.sub_apply]
+    exact isConvexPolyhedron_of_isConnected_of_isCompact
+      (IsConnected.closure ⟨hnonempty n, (hconn n).isPreconnected⟩) hcompact
   · have hp : point n ∈ fiber n := (hnonempty n).some_mem
     have increment {x y : ℝ} (hx : x ∈ fiber n) (hy : y ∈ fiber n) (hxy : x ≤ y) :
         F.herbrandPsi (F b ⊔ H) y - F.herbrandPsi (F b ⊔ H) x = (y - x) * slope n :=
@@ -78,21 +68,22 @@ theorem isPiecewiseAffineOn_herbrandPsi_Icc (b : ℝ) [(F b ⊔ H).FiniteIndex] 
       · linear_combination -increment hx hp hxp
     exact (heq.closure continuous_herbrandPsi (piece n).continuous).mono inter_subset_right
 
+/-- The subgroup Herbrand function is piecewise affine up to any index `b` where `G(b)·H` has
+finite index. -/
+theorem isPiecewiseAffineOn_herbrandPsi_Iic (b : ℝ) [(F b ⊔ H).FiniteIndex] :
+    IsPiecewiseAffineOn (F.herbrandPsi H) (Iic b) := by
+  refine isPiecewiseAffineOn_of_inter_of_inter (isConvexPolyhedron_Iic 0)
+    (isConvexPolyhedron_Ici 0) (fun y _ ↦ le_total y 0) ?_ ?_
+  · refine (isPiecewiseAffineOn_continuousAffineMap (ContinuousAffineMap.id ℝ ℝ) _).congr ?_
+    exact fun _ hy ↦ herbrandPsi_of_nonpos hy.2
+  · exact (isPiecewiseAffineOn_herbrandPsi_Icc F H b).mono fun _ hy ↦ ⟨hy.2, hy.1⟩
+
 /-- The subgroup Herbrand function is piecewise linear on the real line. -/
 theorem isPLOn_herbrandPsi [∀ t, (F t ⊔ H).FiniteIndex] : IsPLOn (F.herbrandPsi H) univ := by
-  have hneg : IsConvexPolyhedron (Iic (0 : ℝ)) := by
-    simpa [Iic_def] using isConvexPolyhedron_setOf_le (ContinuousAffineMap.id ℝ ℝ)
-  have hpos : IsConvexPolyhedron (Ici (0 : ℝ)) := by
-    simpa [Ici_def] using isConvexPolyhedron_setOf_le (-ContinuousAffineMap.id ℝ ℝ)
   apply isPLOn_of_locally
   intro x _
   let b := x + 1
   refine ⟨Iio b, isOpen_Iio, lt_add_one x, ?_⟩
-  have hbounded : IsPiecewiseAffineOn (F.herbrandPsi H) (Iic b) := by
-    refine isPiecewiseAffineOn_of_inter_of_inter hneg hpos (fun y _ ↦ le_total y 0) ?_ ?_
-    · refine (isPiecewiseAffineOn_continuousAffineMap (ContinuousAffineMap.id ℝ ℝ) _).congr ?_
-      exact fun _ hy ↦ herbrandPsi_of_nonpos hy.2
-    · exact (isPiecewiseAffineOn_herbrandPsi_Icc F H b).mono fun _ hy ↦ ⟨hy.2, hy.1⟩
-  exact hbounded.isPLOn.mono fun _ hy ↦ hy.2.le
+  exact (F.isPiecewiseAffineOn_herbrandPsi_Iic H b).isPLOn.mono fun _ hy ↦ hy.2.le
 
 end TauCeti.GroupFiltration

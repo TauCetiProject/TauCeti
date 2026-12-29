@@ -127,6 +127,26 @@ theorem IsConvexPolyhedron.inter (hs : IsConvexPolyhedron s) (ht : IsConvexPolyh
   obtain ⟨m, h, rfl⟩ := ht
   simpa [Sum.forall, ofPred_and] using isConvexPolyhedron_setOf_forall (Sum.elim g h)
 
+/-- A closed lower half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Iic (a : ℝ) : IsConvexPolyhedron (Iic a) := by
+  simpa [Iic_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.id ℝ ℝ) (.const ℝ ℝ a)
+
+/-- A closed upper half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Ici (a : ℝ) : IsConvexPolyhedron (Ici a) := by
+  simpa [Ici_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.const ℝ ℝ a) (.id ℝ ℝ)
+
+/-- A closed bounded interval in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Icc (a b : ℝ) : IsConvexPolyhedron (Icc a b) :=
+  (isConvexPolyhedron_Ici a).inter (isConvexPolyhedron_Iic b)
+
+/-- A connected compact subset of `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_of_isConnected_of_isCompact {s : Set ℝ}
+    (hconn : IsConnected s) (hcompact : IsCompact s) : IsConvexPolyhedron s := by
+  rw [eq_Icc_of_connected_compact hconn hcompact]
+  exact isConvexPolyhedron_Icc _ _
+
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/
 theorem IsConvexPolyhedron.preimage {u : Set F} (hu : IsConvexPolyhedron u) (A : E →ᴬ[ℝ] F) :
