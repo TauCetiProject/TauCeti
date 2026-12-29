@@ -88,6 +88,14 @@ def trivialMatrixHom : Matrix (Fin n) (Fin m) C(X, 𝕜) ≃+
     (trivialMatrixHom M).fiberMap x = (M.map (· x)).mulVecLin :=
   (fiberMap_trivialConstHomAddEquiv_symm _ x).trans (Matrix.toLinearMap_mulVecCLM _)
 
+/-- The continuous linear map on the fibre over `x` given by the morphism of a matrix of functions is
+multiplication by the matrix of values at `x`. -/
+theorem fiberCLM_trivialMatrixHom_apply (M : Matrix (Fin n) (Fin m) C(X, 𝕜)) (x : X)
+    (w : Fin m → 𝕜) : (trivialMatrixHom M).fiberCLM x w = M.map (· x) *ᵥ w :=
+  -- By unification of the fibres, see `trivialMatrixHom`.
+  (Hom.fiberCLM_apply (trivialMatrixHom M) x w).trans
+    (LinearMap.congr_fun (fiberMap_trivialMatrixHom M x) w)
+
 /-- The entries of the matrix of a morphism of trivial bundles are the coordinates of the images of
 the standard basis vectors. -/
 @[simp] theorem trivialMatrixHom_symm_apply
@@ -104,7 +112,7 @@ the standard basis vectors. -/
     exact Matrix.mulVecLin_one
 
 /-- The morphism of a product of matrices is the composite of their morphisms. -/
-theorem trivialMatrixHom_mul (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
+@[simp] theorem trivialMatrixHom_mul (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
     (N : Matrix (Fin m) (Fin l) C(X, 𝕜)) :
     trivialMatrixHom (M * N) = trivialMatrixHom N ≫ trivialMatrixHom M :=
   hom_ext fun x ↦ by
@@ -143,19 +151,22 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
       (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) :=
     congrArg (reindex finProdFinEquiv finProdFinEquiv)
       (map_kronecker M N (FunLike.evalRingHom C(X, 𝕜) x)).symm
+  -- Both sides multiply `v` by the matrix of values at `x` of the Kronecker product.
+  have hl : (tensorHom (trivialMatrixHom M) (trivialMatrixHom N)).fiberMap x v =
+      (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ v :=
+    ((Hom.fiberCLM_apply _ x v).symm.trans
+      (DFunLike.congr_fun (fiberCLM_tensorHom _ _ x) v)).trans <|
+        (ContinuousLinearMap.kronecker_apply_eq_mulVec (fiberCLM_trivialMatrixHom_apply M x)
+          (fiberCLM_trivialMatrixHom_apply N x) v).trans (congrArg (· *ᵥ v) hMN)
+  have hr : (trivialMatrixHom (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N))).fiberMap x v =
+      (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ v :=
+    LinearMap.congr_fun (fiberMap_trivialMatrixHom _ x) v
+  -- The identifications before and after these maps do nothing, by `hT`.
   refine (LinearMap.congr_fun (fiberMap_comp _ _ x) v).trans <|
     (hT _ _ x _).trans <| Eq.trans ?_ (LinearMap.congr_fun (fiberMap_comp _ _ x) v).symm
-  refine ((Hom.fiberCLM_apply _ x v).symm.trans
-    (DFunLike.congr_fun (fiberCLM_tensorHom _ _ x) v)).trans <|
-      (ContinuousLinearMap.kronecker_apply_eq_mulVec (f := (trivialMatrixHom M).fiberCLM x)
-        (g := (trivialMatrixHom N).fiberCLM x) (M := M.map (· x)) (N := N.map (· x))
-        (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
-          (LinearMap.congr_fun (fiberMap_trivialMatrixHom M x) w))
-        (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
-          (LinearMap.congr_fun (fiberMap_trivialMatrixHom N x) w)) v).trans <|
-        (congrArg (· *ᵥ v) hMN).trans ?_
-  exact (congrArg ((reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ ·)
-    (hT _ _ x v).symm).trans (LinearMap.congr_fun (fiberMap_trivialMatrixHom _ x) _).symm
+  exact hl.trans <| hr.symm.trans <|
+    congrArg ((trivialMatrixHom (reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N))).fiberMap x)
+      (hT _ _ x v).symm
 
 /-- The automorphism of the trivial bundle of rank `n` given by an invertible matrix of continuous
 functions. -/
@@ -176,17 +187,17 @@ def trivialGLIso (u : GL (Fin n) C(X, 𝕜)) :
   Iso.ext (by simp)
 
 /-- The automorphism of a product of matrices is the composite of their automorphisms. -/
-theorem trivialGLIso_mul (u v : GL (Fin n) C(X, 𝕜)) :
+@[simp] theorem trivialGLIso_mul (u v : GL (Fin n) C(X, 𝕜)) :
     trivialGLIso (u * v) = trivialGLIso v ≪≫ trivialGLIso u :=
-  Iso.ext (by simp [trivialMatrixHom_mul])
+  Iso.ext (by simp)
 
 /-- Every automorphism of a trivial bundle of constant rank is given by an invertible matrix of
 continuous functions. -/
 theorem trivialGLIso_surjective :
     Function.Surjective (trivialGLIso (𝕜 := 𝕜) (X := X) (n := n)) := fun e ↦
   ⟨⟨trivialMatrixHom.symm e.hom, trivialMatrixHom.symm e.inv,
-    trivialMatrixHom.injective (by simp [trivialMatrixHom_mul]),
-    trivialMatrixHom.injective (by simp [trivialMatrixHom_mul])⟩, Iso.ext (by simp)⟩
+    trivialMatrixHom.injective (by simp),
+    trivialMatrixHom.injective (by simp)⟩, Iso.ext (by simp)⟩
 
 /-- An invertible matrix of continuous functions is determined by its automorphism. -/
 theorem trivialGLIso_injective :

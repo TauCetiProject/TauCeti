@@ -153,7 +153,7 @@ minus its rank. -/
 
 /-- **Products of clutched classes vanish**: `([E] - k) ([F] - n) = 0` for the bundles `E` and `F`
 clutched by invertible matrices of sizes `k` and `n`. -/
-theorem toAdd_clutchingHom_mul_toAdd_clutchingHom (x y : StableComponentGroup C(S, 𝕜)) :
+@[simp] theorem toAdd_clutchingHom_mul_toAdd_clutchingHom (x y : StableComponentGroup C(S, 𝕜)) :
     (clutchingHom sq hm x).toAdd * (clutchingHom sq hm y).toAdd = 0 := by
   obtain ⟨k, u, rfl⟩ := x.exists_mk
   obtain ⟨n, v, rfl⟩ := y.exists_mk

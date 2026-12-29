@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Homotopy
-public import TauCeti.Analysis.Complex.Circle.Basic
-public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
+public import TauCeti.Analysis.Complex.Circle.CoordinateUnit
 public import TauCeti.Analysis.Fourier.Winding.Units
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
 public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
@@ -16,6 +15,7 @@ public import TauCeti.Topology.ContinuousMap.Star
 import TauCeti.Analysis.CStarAlgebra.Cone.Circle
 import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Exact
+import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Circle
 
 /-!

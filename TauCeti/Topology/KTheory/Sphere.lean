@@ -171,6 +171,22 @@ generator. -/
 @[simp] theorem sphereEquiv_symm_sphereBottClass : sphereEquiv.symm sphereBottClass = ε := by
   rw [RingEquiv.symm_apply_eq, sphereEquiv_eps]
 
+/-- The integer part of the class of a dual number under `ℤ[β] / (β²) ≃+* K⁰(S²)` is its rank. -/
+@[simp] theorem augmentation_sphereEquiv (x₀ : OnePoint ℂ) (a : ℤ[ε]) :
+    augmentation ℂ x₀ (sphereEquiv a) = a.fst := by
+  simp [sphereEquiv_apply]
+
+/-- The integer part of a class of `K⁰(S²)` is its rank. -/
+@[simp] theorem fst_sphereEquiv_symm (x₀ : OnePoint ℂ) (y : TopologicalKZero ℂ (OnePoint ℂ)) :
+    (sphereEquiv.symm y).fst = augmentation ℂ x₀ y := by
+  rw [← augmentation_sphereEquiv x₀, RingEquiv.apply_symm_apply]
+
+/-- Every class of `K⁰(S²)` is its rank plus a multiple of the Bott class. -/
+theorem eq_augmentation_add_snd_sphereEquiv_symm_smul (x₀ : OnePoint ℂ)
+    (y : TopologicalKZero ℂ (OnePoint ℂ)) :
+    y = augmentation ℂ x₀ y + (sphereEquiv.symm y).snd • sphereBottClass := by
+  rw [← fst_sphereEquiv_symm, ← sphereEquiv_apply, RingEquiv.apply_symm_apply]
+
 /-- The reduced part of `K⁰(S²)` consists of the multiples of the Bott class. -/
 theorem mem_reduced_sphere_iff {x₀ : OnePoint ℂ} {y : TopologicalKZero ℂ (OnePoint ℂ)} :
     y ∈ reduced ℂ x₀ ↔ ∃ k : ℤ, y = k • sphereBottClass := by

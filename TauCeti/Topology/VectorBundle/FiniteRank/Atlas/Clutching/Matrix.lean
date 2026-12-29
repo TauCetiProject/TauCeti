@@ -174,6 +174,9 @@ theorem pullbackMap_matrixClutchingPullbackInlIso_hom_comp (u : GL (Fin n) C(S, 
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app
           (matrixClutching sq hm u) ≫
         pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).hom :=
+  -- By definition the trivializations are the components at the datum of `u` of the isomorphisms
+  -- `clutchingInverseCompPullbackInlIso` and `clutchingInverseCompPullbackInrIso`. Rewriting is not
+  -- available, since their targets are trivial bundles only after unfolding `matrixClutchingData`.
   (congrArg (pullbackMap m.hom (matrixClutchingPullbackInlIso sq hm u).hom ≫ ·)
     (matrixClutchingData_iso_hom u).symm).trans
       (pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp sq hm
@@ -289,15 +292,20 @@ theorem nonempty_matrixClutching_blockSumGL_iso (u : GL (Fin k) C(S, 𝕜)) (v :
       trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id c) ≫
         trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r id) = 0 := by
     rw [comp, h, map_zero]
-  have total {Y : TopCat.{u}} (I : Matrix (Fin (k + n)) (Fin (k + n)) C(Y, 𝕜)) (hI : I = 1) :
-      trivialMatrixHom (I.submatrix (Fin.castAdd n) id) ≫
-            trivialMatrixHom (I.submatrix id (Fin.castAdd n)) +
-          trivialMatrixHom (I.submatrix (Fin.natAdd k) id) ≫
-            trivialMatrixHom (I.submatrix id (Fin.natAdd k)) = 𝟙 _ := by
+  have total {Y : TopCat.{u}} :
+      trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix (Fin.castAdd n) id) ≫
+            trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id (Fin.castAdd n)) +
+          trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix (Fin.natAdd k) id) ≫
+            trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix id (Fin.natAdd k)) =
+        𝟙 _ := by
     rw [← trivialMatrixHom_mul, ← trivialMatrixHom_mul, ← map_add,
-      submatrix_castAdd_mul_add_submatrix_natAdd_mul, hI, one_mul, trivialMatrixHom_one]
+      submatrix_castAdd_mul_add_submatrix_natAdd_mul, one_mul, trivialMatrixHom_one]
   have hl := Fin.castAdd_injective k n
   have hr := Fin.natAdd_injective n k
+  -- The components of `matrixClutchingDataHom` are by definition the bundle maps of the constant
+  -- matrices, and composites, identities and zero morphisms are formed componentwise. The identities
+  -- above are applied by unification and not by rewriting, since the bundles in the clutching data
+  -- agree with the trivial bundles only after unfolding `matrixClutchingData`.
   let b : BinaryBicone (matrixClutchingData m g u) (matrixClutchingData m g v) :=
     { pt := matrixClutchingData m g (blockSumGL _ (u, v))
       fst := matrixClutchingDataHom _ _ (one_submatrix_castAdd_mul_blockSumGL (u, v)).symm
@@ -311,8 +319,8 @@ theorem nonempty_matrixClutching_blockSumGL_iso (u : GL (Fin k) C(S, 𝕜)) (v :
         (zero one_submatrix_castAdd_natAdd)
       inr_snd := CategoricalPullback.hom_ext (one hr) (one hr) }
   have hb : b.IsBilimit := isBinaryBilimitOfTotal b <| CategoricalPullback.hom_ext
-    ((CategoricalPullback.add_fst _ _).trans (total _ rfl))
-    ((CategoricalPullback.add_snd _ _).trans (total _ rfl))
+    ((CategoricalPullback.add_fst _ _).trans total)
+    ((CategoricalPullback.add_snd _ _).trans total)
   let G := (clutchingEquivalence 𝕜 sq hm).inverse
   have : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
   exact ⟨G.mapIso (biprod.uniqueUpToIso _ _ hb) ≪≫ G.mapBiprod _ _ ≪≫ biprodIsoWhitneySum _ _⟩

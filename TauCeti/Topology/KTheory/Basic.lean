@@ -106,12 +106,12 @@ theorem of_eq_of_iff_exists_trivial {𝕜 : Type v} [RCLike 𝕜] [CompactSpace 
       ∃ N : ℕ, Nonempty (whitneySum A (trivial 𝕜 X (.const X N)) ≅
         whitneySum D (trivial 𝕜 X (.const X N))) := by
   refine ⟨fun h ↦ ?_, fun ⟨N, h⟩ ↦ of_eq_of_iff.2 ⟨_, h⟩⟩
-  obtain ⟨G, ⟨e⟩⟩ := SplitK0.of_eq_of_iff.1 h
-  obtain ⟨N, G', ⟨f⟩⟩ := G.exists_biprod_iso_trivial
-  -- Add a complement `G'` of `G` to both sides.
-  let a (E : FiniteRankAtlas 𝕜 X) : (E ⊞ G) ⊞ G' ≅ whitneySum E (trivial 𝕜 X (.const X N)) :=
-    biprod.associator E G G' ≪≫ biprod.mapIso (Iso.refl E) f ≪≫ biprodIsoWhitneySum _ _
-  exact ⟨N, ⟨(a A).symm ≪≫ biprod.mapIso e (Iso.refl G') ≪≫ a D⟩⟩
+  -- Every bundle has a complement in a trivial bundle.
+  obtain ⟨G, ⟨N, ⟨f⟩⟩, ⟨e⟩⟩ := (SplitK0.of_eq_of_iff_of_forall_exists_biprod
+    (fun B ↦ ∃ N : ℕ, Nonempty (B ≅ trivial 𝕜 X (.const X N)))
+    fun W ↦ let ⟨N, G', f⟩ := W.exists_biprod_iso_trivial; ⟨G', N, f⟩).1 h
+  exact ⟨N, ⟨whitneyMapIso (.refl A) f.symm ≪≫ (biprodIsoWhitneySum A G).symm ≪≫ e ≪≫
+    biprodIsoWhitneySum D G ≪≫ whitneyMapIso (.refl D) f⟩⟩
 
 /-- The pair relation: two formal differences of bundles agree in `K⁰`,
 `[E] - [F] = [E'] - [F']`, exactly when `E ⊕ F' ⊕ G ≅ E' ⊕ F ⊕ G` for some bundle `G`. -/

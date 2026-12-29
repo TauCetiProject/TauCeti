@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Circle.CoordinateUnit
 public import TauCeti.Analysis.Convex.Contractible
-public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Product
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Tensor
