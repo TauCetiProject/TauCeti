@@ -220,6 +220,29 @@ private theorem halfSpinorDiracSection_eq_iff {ε : ℂ} (hε : ε = -1) (θ : S
 
 variable [MeasurableSpace X] [BorelSpace X]
 
+omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- If the `L²` pairings of the one-forms `θ j` with each harmonic one-form are bounded, the
+pairings with a basis of the harmonic one-forms are a continuous linear map on `H¹` that is
+injective on the harmonic one-forms and bounded on the `θ j`. -/
+private theorem exists_clm_harmonicForms_of_bounded {J : Type*} {θ : J → SmoothForm I₀ X ℝ 1}
+    (hθh : ∀ α ∈ harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl), ∃ C, ∀ j,
+      |∫ x, alternatingFormInner (TangentSpace I₀ x) 1 ((θ j).val x) (α.val x)
+        ∂riemannianVolume I₀ X| ≤ C) :
+    ∃ (d : ℕ) (T : P₁.sobolevSpace 1 →L[ℝ] (Fin d → ℝ)),
+      (∀ β ∈ harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl),
+        T (P₁.ofContMDiffSection 1 (SmoothBundleForm.toContMDiffSection β)) = 0 → β = 0) ∧
+      ∃ C, ∀ j,
+        ‖T (P₁.ofContMDiffSection 1 (SmoothBundleForm.toContMDiffSection (θ j)))‖ ≤ C := by
+  have := finiteDimensional_harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl)
+  let α := Module.finBasis ℝ (harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl))
+  choose C hC using fun i ↦ hθh (α i).val (α i).property
+  refine ⟨_, P₁.harmonicPairing 1 α,
+    fun β hβ h ↦ P₁.eq_zero_of_harmonicPairing_eq_zero α.span_eq hβ h,
+    ∑ i, |C i|, fun j ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_⟩
+  rw [P₁.harmonicPairing_ofContMDiffSection_apply, Real.norm_eq_abs]
+  exact ((hC i j).trans (le_abs_self _)).trans
+    (Finset.single_le_sum (f := fun i ↦ |C i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
+
 include hom hA' in
 /-- **The elliptic bootstrap for the Seiberg–Witten equations.** Let `(A' + i θ j, ψ j)` be smooth
 solutions of `F_A⁺ = q(ψ) + η j`, `D_A ψ = 0` on a closed oriented Riemannian four-manifold, for a
@@ -264,16 +287,7 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_eq_zero {ε : �
     rw [map_sub]
     exact (norm_sub_le _ _).trans (by gcongr; exact hC j)
   -- The harmonic parts of the `θ j` are bounded.
-  have := finiteDimensional_harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl)
-  let α := Module.finBasis ℝ (harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl))
-  let T := P₁.harmonicPairing 1 α
-  choose C hC using fun i ↦ hθh (α i).val (α i).property
-  have hu : ∃ C, ∀ j,
-      ‖T (P₁.ofContMDiffSection 1 (SmoothBundleForm.toContMDiffSection (θ j)))‖ ≤ C := by
-    refine ⟨∑ i, |C i|, fun j ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_⟩
-    rw [P₁.harmonicPairing_ofContMDiffSection_apply, Real.norm_eq_abs]
-    exact ((hC i j).trans (le_abs_self _)).trans
-      (Finset.single_le_sum (f := fun i ↦ |C i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
+  obtain ⟨d, T, hT₀, hu⟩ := exists_clm_harmonicForms_of_bounded P₁ hθh
   exact (isSectionElliptic_coulombSelfDualDerivSection hs hom
     ).exists_forall_norm_ofContMDiffSection_le_of_semilinear_of_ker P₁ P₂ B₁
       (quadraticSection o hQ b ρ hρ s) (-s.halfCliffordOneFormSection o hQ b ρ hρ hs hε)
@@ -284,8 +298,7 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_eq_zero {ε : �
       (fun j x ↦ (halfSpinorDiracSection_eq_iff hs cov hcov hA' hε (θ j) (ψ j) x).2
         ((hsol' j).2 x))
       hK hψ T (fun w hw hT ↦ by
-        have := P₁.eq_zero_of_harmonicPairing_eq_zero (s := 1) α.span_eq
-          ((coulombSelfDualDerivSection_eq_zero_iff hs hom).1 hw) (by simpa using hT)
+        have := hT₀ _ ((coulombSelfDualDerivSection_eq_zero_iff hs hom).1 hw) (by simpa using hT)
         simpa using congrArg SmoothBundleForm.toContMDiffSection this) hu hf
 
 omit [MeasurableSpace X] [BorelSpace X] in

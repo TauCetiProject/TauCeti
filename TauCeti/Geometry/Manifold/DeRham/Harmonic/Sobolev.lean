@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 
 /-!
 # Pairings of Sobolev forms with harmonic forms
@@ -26,6 +26,9 @@ operator `D` whose kernel consists of harmonic forms.
 
 ## Main results
 
+* `TauCeti.SquareChartPartition.harmonicPairing_apply`,
+  `TauCeti.SquareChartPartition.harmonicPairing_inclusion`: the pairings are values of the `L²`
+  pairing of `H^s` with `H^(-s)`, and do not depend on the order `s`.
 * `TauCeti.SquareChartPartition.harmonicPairing_ofContMDiffSection_apply`: on smooth forms the
   pairings are the integrals `∫ ⟨θ, α i⟩ dV`.
 * `TauCeti.SquareChartPartition.eq_zero_of_harmonicPairing_eq_zero`: a harmonic form that pairs to
@@ -46,26 +49,25 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SquareChartPartition
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [MeasurableSpace M] [BorelSpace M]
-  {m k l : ℕ} {o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m)} {hkl : k + l = m}
+  {m k l : ℕ} {o : Manifold.Orientation 𝓘(ℝ, E) M (Fin m)} {hkl : k + l = m}
   {κ ι : Type*} [Fintype κ]
-  (P : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
-    ((CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
-    fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →L[ℝ]
-      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+  (P : SquareChartPartition κ 𝓘(ℝ, E) ((E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x)
 
-local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+local notation "I₀" => 𝓘(ℝ, E)
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 local notation "gram" =>
-  alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (fun x : M ↦ TangentSpace I₀ x) ∞ k
+  alternatingFormRiemannianMetric E I₀ (fun x : M ↦ TangentSpace I₀ x) ∞ k
 
 /-- **The `L²` pairings with harmonic forms**, `u ↦ (∫ ⟨u, α i⟩ dV)ᵢ` for a family `α` of harmonic
 `k`-forms, as a continuous linear map on the Sobolev space `H^s` of `k`-forms, for any real order
@@ -74,6 +76,23 @@ def harmonicPairing (s : ℝ) (α : ι → harmonicForms o hkl) : P.sobolevSpace
   ContinuousLinearMap.pi fun i ↦ (P.sobolevMetricPairing P gram (add_neg_cancel s).ge).flip
     (P.ofContMDiffSection (-s) (SmoothBundleForm.toContMDiffSection (α i).val))
 
+/-- The pairing with the harmonic form `α i` is the `L²` pairing of `H^s` with `H^(-s)`, applied to
+the class of `α i` in `H^(-s)`. -/
+theorem harmonicPairing_apply (s : ℝ) (α : ι → harmonicForms o hkl) (u : P.sobolevSpace s)
+    (i : ι) :
+    P.harmonicPairing s α u i = P.sobolevMetricPairing P gram (add_neg_cancel s).ge u
+      (P.ofContMDiffSection (-s) (SmoothBundleForm.toContMDiffSection (α i).val)) :=
+  (rfl)
+
+/-- Lowering the Sobolev order does not change the pairings with harmonic forms. -/
+@[simp]
+theorem harmonicPairing_inclusion {r s : ℝ} (h : r ≤ s) (α : ι → harmonicForms o hkl)
+    (u : P.sobolevSpace s) :
+    P.harmonicPairing r α (P.inclusion h u) = P.harmonicPairing s α u := by
+  ext i
+  rw [harmonicPairing_apply, harmonicPairing_apply, sobolevMetricPairing_inclusion_left,
+    ← P.inclusion_ofContMDiffSection (neg_le_neg h), sobolevMetricPairing_inclusion_right]
+
 /-- On smooth forms the pairings with harmonic forms are the integrals `∫ ⟨θ, α i⟩ dV`. -/
 @[simp]
 theorem harmonicPairing_ofContMDiffSection_apply (s : ℝ) (α : ι → harmonicForms o hkl)
@@ -81,7 +100,7 @@ theorem harmonicPairing_ofContMDiffSection_apply (s : ℝ) (α : ι → harmonic
     P.harmonicPairing s α (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ)) i =
       ∫ x, alternatingFormInner (TangentSpace I₀ x) k (θ.val x) ((α i).val.val x)
         ∂riemannianVolume I₀ M := by
-  simp [harmonicPairing]
+  simp [harmonicPairing_apply]
 
 /-- **The pairings with harmonic forms are injective on the harmonic forms.** If the `α i` span the
 harmonic `k`-forms, a harmonic form whose `L²` pairings with all `α i` vanish is zero. -/
