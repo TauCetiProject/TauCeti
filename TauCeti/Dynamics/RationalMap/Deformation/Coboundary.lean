@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
-public import TauCeti.Dynamics.RationalMap.Deformation.VectorFieldsAlong.Basic
+public import TauCeti.Dynamics.RationalMap.Deformation.VectorFieldsAlong.Coboundary
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -17,7 +17,6 @@ import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.FieldTheory.RatFunc.NumDenom
-import TauCeti.RingTheory.Polynomial.Wronskian
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
@@ -36,11 +35,12 @@ family of changes of coordinates `φ_t(z) = z + t v(z) + o(t)`, then `δ_f v` is
 variation of the conjugates `g_t = φ_t ∘ f ∘ φ_t⁻¹` of `f`
 (`TauCeti.hasDerivAt_coboundary_of_semiconj`). For a rational map `f = P / Q` and a polynomial
 vector field `a` of degree at most `2`, a holomorphic vector field on the Riemann sphere, the
-coboundary `δ_f a` is a holomorphic vector field along `f`: the restriction of an element of
-`RatFunc.vectorFieldsAlong` (`RatFunc.exists_mem_vectorFieldsAlong_coboundary_eq`). The
-coboundary is how the infinitesimal deformations of a rational map that come from Möbius
-conjugation are recognized among all of them, and how an invariant Beltrami coefficient is turned
-into an infinitesimal deformation.
+coboundary `δ_f a` is a holomorphic vector field along `f`: the restriction of the element
+`RatFunc.coboundary f a` of `RatFunc.vectorFieldsAlong f` (`RatFunc.eval_coboundary_div`). When `𝕜`
+has characteristic zero and `f`, in lowest terms, has degree at least `2`, `δ_f a = 0` only for
+`a = 0` (`TauCeti.eq_zero_of_coboundary_eq_zero`). The coboundary is how the infinitesimal
+deformations of a rational map that come from Möbius conjugation are recognized among all of them,
+and how an invariant Beltrami coefficient is turned into an infinitesimal deformation.
 
 At points where `f` and `g` are differentiable, the coboundary obeys the cocycle rule
 `δ_{g ∘ f} v = (δ_g v) ∘ f + (g' ∘ f) · δ_f v` (`TauCeti.coboundary_comp`), so, when `f` is
@@ -79,8 +79,11 @@ coefficient `μ`.
   the orbit of a periodic point whose multiplier is not `1` vanishes there.
 * `TauCeti.hasDerivAt_coboundary_of_semiconj`: `δ_f v` is the derivative at `t = 0` of a family
   `g_t` with `g_t ∘ φ_t = φ_t ∘ f`, when `φ_t = id + t v + o(t)`.
-* `RatFunc.exists_mem_vectorFieldsAlong_coboundary_eq`: for `f = P / Q` and a polynomial `a` of
-  degree at most `2`, `δ_f a` is the restriction of an element of `T_f`.
+* `RatFunc.eval_coboundary_div`: for `f = P / Q` and a polynomial `a` of degree at most `2`, `δ_f a`
+  is the restriction of the element `RatFunc.coboundary f a` of `T_f`.
+* `TauCeti.eq_zero_of_coboundary_eq_zero`: in characteristic zero, for `f = P / Q` in lowest
+  terms of degree at least `2` and a polynomial `a` of degree at most `2`, `δ_f a = 0` implies
+  `a = 0`.
 * `TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE`, `TauCeti.tendsto_coboundary_cobounded`,
   `TauCeti.tendsto_neg_coboundary_div_sq_cobounded`: for `v` continuous on the sphere, `δ_f v`
   read in the charts at `∞` has a limit at each pole of `f` and at `z = ∞`, provided that `f`
@@ -475,66 +478,32 @@ namespace RatFunc
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- The coboundary of a polynomial vector field of degree at most `2` along `f = num / denom`
-is, off the poles of `f`, the restriction of the element `N / denom²` of `T_f`, where
-`N = a₀ denom² + a₁ num denom + a₂ num² - a W(denom, num)`. -/
-private theorem exists_mem_vectorFieldsAlong_coboundary_num_div_denom_eq (f : RatFunc 𝕜)
-    {a : 𝕜[X]} (ha : a.natDegree ≤ 2) :
-    ∃ W ∈ f.vectorFieldsAlong, ∀ z, f.denom.eval z ≠ 0 →
-      TauCeti.coboundary (fun z ↦ f.num.eval z / f.denom.eval z) (fun z ↦ a.eval z) z =
-        W.eval (RingHom.id 𝕜) z := by
-  set P := f.num
-  set Q := f.denom
-  set d := max P.natDegree Q.natDegree
-  set N : 𝕜[X] := Polynomial.C (a.coeff 0) * Q ^ 2 + Polynomial.C (a.coeff 1) * (P * Q) +
-    Polynomial.C (a.coeff 2) * P ^ 2 - a * wronskian Q P
-  -- The numerator has degree at most `2 d`; the Wronskian has degree at most `2 d - 2`, and it
-  -- vanishes when `d = 0`.
-  have hW : (a * wronskian Q P).natDegree ≤ 2 * d := by
-    rcases Nat.eq_zero_or_pos d with hd | hd
-    · have hP0 : P.natDegree = 0 := by omega
-      have hQ0 : Q.natDegree = 0 := by omega
-      simp [wronskian, derivative_of_natDegree_zero hP0, derivative_of_natDegree_zero hQ0]
-    · have := natDegree_wronskian_le (le_max_right P.natDegree Q.natDegree)
-        (le_max_left P.natDegree Q.natDegree)
-      exact natDegree_mul_le.trans (by omega)
-  have hN : N.natDegree ≤ 2 * d := by
-    have h₀ : (Polynomial.C (a.coeff 0) * Q ^ 2).natDegree ≤ 2 * d :=
-      natDegree_C_mul_le _ _ |>.trans <| natDegree_pow_le.trans <| by
-        have := le_max_right P.natDegree Q.natDegree; omega
-    have h₁ : (Polynomial.C (a.coeff 1) * (P * Q)).natDegree ≤ 2 * d :=
-      natDegree_C_mul_le _ _ |>.trans <| natDegree_mul_le.trans <| by
-        have := le_max_left P.natDegree Q.natDegree
-        have := le_max_right P.natDegree Q.natDegree
-        omega
-    have h₂ : (Polynomial.C (a.coeff 2) * P ^ 2).natDegree ≤ 2 * d :=
-      natDegree_C_mul_le _ _ |>.trans <| natDegree_pow_le.trans <| by
-        have := le_max_left P.natDegree Q.natDegree; omega
-    exact (natDegree_sub_le _ _).trans <| max_le
-      ((natDegree_add_le _ _).trans <| max_le ((natDegree_add_le _ _).trans <| max_le h₀ h₁) h₂)
-      hW
-  refine ⟨algebraMap 𝕜[X] (RatFunc 𝕜) N / algebraMap 𝕜[X] (RatFunc 𝕜) (Q ^ 2),
-    mem_vectorFieldsAlong_iff.2 ⟨N, hN, rfl⟩, fun z hz ↦ ?_⟩
-  rw [RingHom.eval_algebraMap_div_algebraMap _ (by simpa [eval₂_id] using hz),
+/-- The value of `RatFunc.coboundary` off the poles of `f = num / denom` is the coboundary of the
+functions `z ↦ num(z) / denom(z)` and `z ↦ a(z)`. -/
+private theorem eval_coboundary_num_div_denom (f : RatFunc 𝕜) (a : degreeLE 𝕜 2) {z : 𝕜}
+    (hz : f.denom.eval z ≠ 0) :
+    (f.coboundary a : RatFunc 𝕜).eval (RingHom.id 𝕜) z =
+      TauCeti.coboundary (fun z ↦ f.num.eval z / f.denom.eval z) (fun z ↦ (a : 𝕜[X]).eval z) z := by
+  have ha : (a : 𝕜[X]).natDegree ≤ 2 :=
+    natDegree_le_iff_degree_le.2 (mem_degreeLE.1 a.property)
+  rw [coe_coboundary_eq_div,
+    RingHom.eval_algebraMap_div_algebraMap _ (by simpa [eval₂_id] using hz),
     TauCeti.coboundary_apply, (hasDerivAt_eval_div_eval hz).deriv,
     eval_eq_sum_range' (n := 3) (by omega)]
-  simp only [eval₂_id, N, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
+  simp only [eval₂_id, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
     Polynomial.eval_C, Polynomial.eval_pow, Finset.sum_range_succ, Finset.sum_range_zero]
   field_simp
   ring
 
 /-- **Coboundaries of holomorphic vector fields on the sphere.** Let `f = P / Q` and let `a` be a
 polynomial of degree at most `2`, a holomorphic vector field `a(z) ∂/∂z` on the Riemann sphere.
-Then the coboundary `δ_f a = a ∘ f - f' a` is, off the zeros of `Q`, the restriction of an element
-of `T_f`. -/
-theorem exists_mem_vectorFieldsAlong_coboundary_eq {P Q a : 𝕜[X]} (ha : a.natDegree ≤ 2) :
-    ∃ W ∈ (algebraMap 𝕜[X] (RatFunc 𝕜) P / algebraMap 𝕜[X] (RatFunc 𝕜) Q).vectorFieldsAlong,
-      ∀ z, Q.eval z ≠ 0 →
-        TauCeti.coboundary (fun z ↦ P.eval z / Q.eval z) (fun z ↦ a.eval z) z =
-          W.eval (RingHom.id 𝕜) z := by
+Off the zeros of `Q`, the coboundary `δ_f a = a ∘ f - f' a` of the function `a` along the function
+`f` is the restriction of the element `RatFunc.coboundary f a` of `T_f`. -/
+theorem eval_coboundary_div (P Q : 𝕜[X]) (a : degreeLE 𝕜 2) {z : 𝕜} (hz : Q.eval z ≠ 0) :
+    ((algebraMap 𝕜[X] (RatFunc 𝕜) P / algebraMap 𝕜[X] (RatFunc 𝕜) Q).coboundary a :
+        RatFunc 𝕜).eval (RingHom.id 𝕜) z =
+      TauCeti.coboundary (fun z ↦ P.eval z / Q.eval z) (fun z ↦ (a : 𝕜[X]).eval z) z := by
   set f := algebraMap 𝕜[X] (RatFunc 𝕜) P / algebraMap 𝕜[X] (RatFunc 𝕜) Q
-  obtain ⟨W, hW, hcob⟩ := exists_mem_vectorFieldsAlong_coboundary_num_div_denom_eq f ha
-  refine ⟨W, hW, fun z hz ↦ ?_⟩
   have hQ : Q ≠ 0 := by
     rintro rfl
     simp at hz
@@ -549,6 +518,38 @@ theorem exists_mem_vectorFieldsAlong_coboundary_eq {P Q a : 𝕜[X]} (ha : a.nat
     obtain ⟨c, -, hQc⟩ := TauCeti.RatFunc.exists_eq_mul_num_and_eq_mul_denom hQ rfl (z := f)
     rw [hQc, Polynomial.eval_mul] at hz
     exact right_ne_zero_of_mul hz
-  rw [← hcob z hdz, hev.coboundary_eq]
+  rw [eval_coboundary_num_div_denom f a hdz, hev.coboundary_eq]
 
 end RatFunc
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- **No nonzero holomorphic vector field on the sphere is invariant.** Let `f = P / Q` in lowest
+terms have degree at least `2`, in characteristic zero. If `a` is a polynomial of degree at most
+`2`, a holomorphic vector field on the Riemann sphere, and `δ_f a = 0` off the poles of `f`, then
+`a = 0`. -/
+theorem eq_zero_of_coboundary_eq_zero [CharZero 𝕜] {P Q a : 𝕜[X]} (hPQ : IsCoprime P Q)
+    (hd : 2 ≤ max P.natDegree Q.natDegree) (ha : a.natDegree ≤ 2)
+    (h : ∀ z, Q.eval z ≠ 0 →
+      coboundary (fun z ↦ P.eval z / Q.eval z) (fun z ↦ a.eval z) z = 0) : a = 0 := by
+  let b : degreeLE 𝕜 2 := ⟨a, mem_degreeLE.2 (natDegree_le_iff_degree_le.1 ha)⟩
+  set f := algebraMap 𝕜[X] (RatFunc 𝕜) P / algebraMap 𝕜[X] (RatFunc 𝕜) Q
+  have hQ : Q ≠ 0 := by
+    rintro rfl
+    simp [natDegree_eq_zero_of_isUnit (isCoprime_zero_right.1 hPQ)] at hd
+  refine congrArg Subtype.val (RatFunc.coboundary_injective (f := f)
+    (hd.trans_eq (RatFunc.mapDegree_div_of_isCoprime hPQ).symm) (a₁ := b) (a₂ := 0) ?_)
+  -- The numerator of the rational function `δ_f a` vanishes off the zeros of `Q` and of the
+  -- denominator, so it is zero.
+  rw [map_zero, ← ZeroMemClass.coe_eq_zero, ← RatFunc.num_eq_zero_iff]
+  refine (mul_eq_zero.1 (Polynomial.funext fun z ↦ ?_ :
+    (f.coboundary b : RatFunc 𝕜).num * (Q * (f.coboundary b : RatFunc 𝕜).denom) = 0)
+      ).resolve_right (mul_ne_zero hQ (RatFunc.denom_ne_zero _))
+  have hz := fun hz ↦ (RatFunc.eval_coboundary_div P Q b hz).trans (h z hz)
+  rw [RatFunc.eval_id_eq_div, div_eq_zero_iff] at hz
+  simp only [Polynomial.eval_mul, Polynomial.eval_zero, mul_eq_zero]
+  tauto
+
+end TauCeti
