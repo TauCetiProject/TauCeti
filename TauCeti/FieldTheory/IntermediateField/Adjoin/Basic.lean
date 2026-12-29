@@ -51,6 +51,13 @@ polynomials with `s(x) ≠ 0`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Kisin/KummerChartDeRham.lean`
 (`New.Lift.KummerChart.valueField_eq_adjoin_union`), generalized to arbitrary intermediate fields.
+
+The two degree bounds for an `n`-th root follow Luke Sernau et al., *abc-lean*, commit
+`6b1a33c1a32933e35fb9584b09ac00f74f4eea16`, `src/Lib/NumberField/Ideal/Kummer.lean`:
+`TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq` is
+`IntermediateField.finrank_adjoin_le_of_pow_eq` there, and
+`TauCeti.IntermediateField.finrank_adjoin_simple_le_mul_finrank_of_pow_eq` generalizes the degree
+bound over `ℚ` in `NumberField.IsUnramifiedOutside.adjoin_of_pow_eq` to an arbitrary base field.
 -/
 
 public section

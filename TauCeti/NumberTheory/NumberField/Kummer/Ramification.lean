@@ -73,10 +73,9 @@ fields with restricted ramification.
 * J. S. Milne, *Class Field Theory*, v4.03, Chapter VII, Appendix, Proposition A.5.
 * J. Neukirch, *Algebraic Number Theory*, Chapter III, §2.
 * L. Sernau et al., *abc-lean*, commit `6b1a33c1a32933e35fb9584b09ac00f74f4eea16`,
-  `src/Lib/NumberField/Ideal/Kummer.lean` (`IntermediateField.finrank_adjoin_le_of_pow_eq` and
-  `NumberField.IsUnramifiedOutside.adjoin_of_pow_eq`): the statements for radicands whose order is
-  divisible by `n`, and their form over `ℚ`. The proof here instead rescales the radicand to a
-  `v`-unit.
+  `src/Lib/NumberField/Ideal/Kummer.lean` (`NumberField.IsUnramifiedOutside.adjoin_of_pow_eq`): the
+  statement over `ℚ` for radicands whose order is divisible by `l`. The proof here instead rescales
+  the radicand to a `v`-unit.
 -/
 
 public section
