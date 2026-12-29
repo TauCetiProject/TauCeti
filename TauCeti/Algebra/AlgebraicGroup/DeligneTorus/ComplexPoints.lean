@@ -11,15 +11,21 @@ import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
-# Density of the complex points of the Deligne torus
+# Density of the real and complex points of the Deligne torus
 
-The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
-complex point is zero, because the characters `(z₁, z₂) ↦ z₁ ^ p * z₂ ^ q` of `S(ℂ)` are linearly
-independent. So a homomorphism from `S` to the real form of an affine group over `ℚ` is determined
-by the values of the rational coordinate functions at the complex points of `S`.
+The real points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
+real point is zero, because the restrictions `z ↦ z ^ p * conj z ^ q` to `S(ℝ) = ℂˣ` of the
+characters of `S(ℂ)` are linearly independent. So a homomorphism from `S` to a real affine group is
+determined by its effect on real points. In particular the complex points of `S` are Zariski dense,
+and a homomorphism from `S` to the real form of an affine group over `ℚ` is determined by the values
+of the rational coordinate functions at the complex points of `S`.
 
 ## Main results
 
+* `TauCeti.DeligneTorus.eq_zero_of_forall_realPoint_eq_zero`,
+  `TauCeti.DeligneTorus.ext_realPoint`: elements of `O(S)` are determined by their values at the
+  real points.
+* `TauCeti.DeligneTorus.hom_ext_realPoint`: so are homomorphisms from `S` to a real affine group.
 * `TauCeti.DeligneTorus.eq_zero_of_forall_complexPoint_eq_zero`,
   `TauCeti.DeligneTorus.ext_complexPoint`: elements of `O(S)` are determined by their values at the
   complex points.
@@ -37,26 +43,52 @@ namespace TauCeti
 
 namespace DeligneTorus
 
-/-- **The complex points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
-complex point is zero. -/
-theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
-    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
-  -- The characters of `S(ℂ)` are pairwise distinct, and they evaluate `O(S_ℂ) = ℂ[ℤ × ℤ]`.
-  let P : Multiplicative (ℤ × ℤ) →* WithConv (S →ₐ[ℝ] ℂ) →* ℂ :=
-    (MonoidHom.compHom (Units.coeHom ℂ)).comp (characterGroup ℂ)
+/-- **The real points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
+real point is zero. -/
+theorem eq_zero_of_forall_realPoint_eq_zero {x : S}
+    (h : ∀ g : WithConv (S →ₐ[ℝ] ℝ), g.ofConv x = 0) : x = 0 := by
+  -- The characters of `S(ℂ)` are pairwise distinct on `S(ℝ)`, and they evaluate
+  -- `O(S_ℂ) = ℂ[ℤ × ℤ]`.
+  let P : Multiplicative (ℤ × ℤ) →* WithConv (S →ₐ[ℝ] ℝ) →* ℂ :=
+    (MonoidHom.compHom (Units.coeHom ℂ)).comp
+      ((MonoidHom.compHom' (AlgHom.mapValue (H := S) (Algebra.ofId ℝ ℂ))).comp (characterGroup ℂ))
   have hP : Function.Injective P := fun pq pq' heq ↦
-    characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
-  have hlift (g : WithConv (S →ₐ[ℝ] ℂ)) : MonoidAlgebra.lift ℂ ℂ _ (P.flip g) =
-      (AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv).comp splittingBialgEquiv.symm :=
+    characterGroup_comp_mapValue_injective
+      (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
+  have hlift (g : WithConv (S →ₐ[ℝ] ℝ)) : MonoidAlgebra.lift ℂ ℂ _ (P.flip g) =
+      (AlgHom.liftEquiv ℝ ℂ S ℂ ((Algebra.ofId ℝ ℂ).comp g.ofConv)).comp
+        splittingBialgEquiv.symm :=
     MonoidAlgebra.algHom_ext (fun pq ↦ by
       simpa [P, -splittingBialgEquiv_symm_single] using
-        (liftEquiv_splittingBialgEquiv_symm_single g pq).symm) (by ext)
+        (liftEquiv_splittingBialgEquiv_symm_single
+          (AlgHom.mapValue (H := S) (Algebra.ofId ℝ ℂ) g) pq).symm) (by ext)
   refine splittingPoint_injective ?_
   rw [map_zero, ← splittingBialgEquiv_one_tmul]
   refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
     fun g ↦ ?_
   rw [one_mul, hlift, map_zero]
-  simpa [-splittingBialgEquiv_one_tmul] using h g
+  simp [-splittingBialgEquiv_one_tmul, h g]
+
+/-- Two elements of `O(S)` with the same value at every real point are equal. -/
+theorem ext_realPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℝ), g.ofConv x = g.ofConv y) :
+    x = y :=
+  sub_eq_zero.mp (eq_zero_of_forall_realPoint_eq_zero fun g ↦ by rw [map_sub, h, sub_self])
+
+/-- **A homomorphism from the Deligne torus to a real affine group is determined by its effect on
+real points.** -/
+theorem hom_ext_realPoint {H : _root_.CommHopfAlgCat.{0} ℝ}
+    {h h' : H ⟶ _root_.CommHopfAlgCat.of ℝ S}
+    (hh : ∀ s : WithConv (S →ₐ[ℝ] ℝ), BialgHom.mapDomain h.hom s = BialgHom.mapDomain h'.hom s) :
+    h = h' :=
+  _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ext_realPoint fun s ↦ by
+    simpa using congrArg (fun p ↦ p.ofConv x) (hh s)
+
+/-- **The complex points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
+complex point is zero. -/
+theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
+    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 :=
+  eq_zero_of_forall_realPoint_eq_zero fun g ↦ Complex.ofReal_eq_zero.1 <| by
+    simpa using h (AlgHom.mapValue (H := S) (Algebra.ofId ℝ ℂ) g)
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :

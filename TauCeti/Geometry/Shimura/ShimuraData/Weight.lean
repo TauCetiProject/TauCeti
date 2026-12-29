@@ -22,7 +22,8 @@ members of the conjugacy class, even across different connected components.
 
 `TauCeti.Shimura.PureDatum.weightCocharacter` is this common cocharacter.
 Its descent to the rational group is a separate condition, `HasRationalWeight`.
-Morphisms preserve the weight. A product has rational weight exactly when both factors
+Morphisms preserve the weight, and the rationality of the weight can be tested after a closed
+immersion of data. A product has rational weight exactly when both factors
 do, and a datum with trivial center (in particular the adjoint datum) has trivial weight.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, §§4–5.
@@ -122,6 +123,14 @@ theorem HasRationalWeight.map (h : D.HasRationalWeight) (f : D ⟶ E) : E.HasRat
   refine ⟨w.comp f.comap.hom, ?_⟩
   rw [BialgHom.baseChangeCocharacter_comp, hw, ← f.map_weightCocharacter,
     CommHopfAlgCat.hom_comp, hom_baseChangeMap]
+
+/-- **Rationality of the weight can be tested after a closed immersion of data.** -/
+theorem hasRationalWeight_iff_of_surjective_comap (f : D ⟶ E)
+    (hf : Function.Surjective f.comap.hom) : D.HasRationalWeight ↔ E.HasRationalWeight := by
+  refine ⟨fun h ↦ h.map f, fun ⟨w, hw⟩ ↦ ?_⟩
+  refine BialgHom.exists_baseChangeCocharacter_eq_of_surjective
+    (algebraMap ℚ ℝ).injective hf _ w ?_
+  rw [hw, ← f.map_weightCocharacter, CommHopfAlgCat.hom_comp, hom_baseChangeMap]
 
 /-- A product has rational weight exactly when both factors have rational weight. -/
 @[simp]
