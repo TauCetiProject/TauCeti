@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Limit
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Smooth
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.BaseChange
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
+import TauCeti.AlgebraicGeometry.Frobenius.Perfection.LineBundle
 import TauCeti.AlgebraicGeometry.Frobenius.Perfection.VectorBundle
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Basic
+import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.Ample
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Projective
 import TauCeti.AlgebraicGeometry.Morphisms.Projective.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Smooth projective models of perfected Grassmannian bundles
@@ -38,6 +44,14 @@ The Demazure resolutions of Schubert varieties in the Witt vector affine Grassma
 bundles of perfected Grassmannians. This is the step of Bhatt and Scholze which gives them smooth
 projective models.
 
+On such a tower the determinants of the universal quotients of the Grassmannian bundles, one for
+each stage, pull back to line bundles on the top stage. Each of them is relatively ample for its own
+stage, so their product is ample if the exponents of the lower stages are large enough compared to
+those of the higher ones. The smooth projective model then has an ample line bundle which pulls back
+to this product from some stage of the Frobenius tower. Here `S` can be any scheme: an ample
+class on `F 0` forces the image of `X` in `S`, which is open and closed, to be quasi-compact and
+quasi-separated.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isIso_perfection_pullbackGrassmannianHom`: the perfected relative
@@ -49,16 +63,19 @@ projective models.
 * `AlgebraicGeometry.Scheme.exists_smooth_isProjective_perfection_iso_of_tower`: all stages of a
   finite tower of perfected Grassmannian bundles over a scheme with a smooth projective model have
   smooth projective models.
+* `AlgebraicGeometry.Scheme.exists_smooth_isProjective_isAmple_det_of_tower`: weighted products of
+  the determinants of the universal quotients on such a tower come from ample classes on a smooth
+  projective model.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
-  209 (2017), 8.6.
+  209 (2017), 8.6 for the models and Lemma 8.9 for the weighted determinants.
 -/
 
 public section
 
-open CategoryTheory Limits TauCeti.AlgebraicGeometry
+open CategoryTheory Limits Opposite TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -168,5 +185,95 @@ theorem exists_smooth_isProjective_perfection_iso_of_tower {n : ℕ} (P : Fin (n
       exists_smooth_isProjective_perfection_grassmannian_iso y φ (E m) (k m) (hE m)
     refine ⟨Z, z, hz, hz', hZ, e m ≪≫ ψ, ?_⟩
     rw [Iso.trans_hom, Category.assoc, hψ, hφ, he]
+
+/-! ### Determinants of the universal quotients -/
+
+section Determinant
+
+/-- A smooth projective morphism `x : X ⟶ S` from a quasi-compact quasi-separated scheme factors
+through an open and closed subscheme of `S` that is quasi-compact and quasi-separated, namely
+through its image. -/
+private theorem exists_smooth_isProjective_comp_eq {S X : Scheme.{u}} [CompactSpace X]
+    [QuasiSeparatedSpace X] (x : X ⟶ S) [Smooth x] [IsProjective x] :
+    ∃ (U : Scheme.{u}) (_ : CompactSpace U) (_ : QuasiSeparatedSpace U) (i : U ⟶ S)
+      (_ : IsOpenImmersion i) (_ : IsClosedImmersion i) (x' : X ⟶ U) (_ : Smooth x')
+      (_ : IsProjective x'), x' ≫ i = x := by
+  let U : S.Opens := ⟨Set.range x, x.isOpenMap.isOpen_range⟩
+  have hU : Set.range U.ι = Set.range x := U.range_ι
+  let x' : X ⟶ U := IsOpenImmersion.lift U.ι x hU.ge
+  have hx' : x' ≫ U.ι = x := IsOpenImmersion.lift_fac _ _ _
+  have : IsClosedImmersion U.ι := .of_isPreimmersion _ (hU ▸ x.isClosedMap.isClosed_range)
+  -- `x'` is the base change of `x` along the monomorphism `U ⟶ S`.
+  have hP : IsPullback (𝟙 X) x' x U.ι := by
+    refine ⟨⟨by simp [hx']⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ s.fst) (by simp) (fun s ↦ ?_)
+      (fun s m h _ ↦ by simpa using h)⟩⟩
+    rw [← cancel_mono U.ι, Category.assoc, hx', s.condition]
+  have : Surjective x' := ⟨fun u ↦ by
+    obtain ⟨y, hy⟩ : U.ι u ∈ Set.range x := hU ▸ ⟨u, rfl⟩
+    exact ⟨y, U.ι.isOpenEmbedding.injective (by rw [← hy, ← hx', Scheme.Hom.comp_apply])⟩⟩
+  have h₁ : Smooth x' := MorphismProperty.of_isPullback hP ‹_›
+  have h₂ : IsProjective x' := MorphismProperty.of_isPullback hP ‹_›
+  exact ⟨U, x'.surjective.compactSpace x'.continuous, quasiSeparatedSpace_of_surjective x', U.ι,
+    inferInstance, ‹_›, x', h₁, h₂, hx'⟩
+
+variable {S X : Scheme.{u}} (x : X ⟶ S) [Smooth x] [IsProjective x] {hX : (p : Γ(X, ⊤)) = 0}
+  (F : ℕᵒᵖ ⥤ Scheme.{u}) (E : ∀ i : ℕ, FiniteLocallyFreeSheaf (F.obj (op i))) (k : ℕ → ℕ)
+  (hE : ∀ i, (p : Γ(grassmannian (E i).obj (k i), ⊤)) = 0)
+  (e : ∀ i, F.obj (op (i + 1)) ≅ (grassmannian (E i).obj (k i)).perfection p (hE i))
+  (he : ∀ i, (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
+    grassmannianToBase (E i).obj (k i) = F.map (homOfLE i.le_succ).op)
+
+include he
+
+/-- **An iterated perfected Grassmannian bundle has a smooth projective model with ample weighted
+determinants.** Let `S` be a scheme and let `⋯ ⟶ F 1 ⟶ F 0` be a tower of schemes such that `F 0` is
+the perfection of a smooth projective `S`-scheme `X` and `F (i + 1)` is the perfection of the
+Grassmannian of rank-`k i` quotients of a vector bundle `E i` on `F i`. Let `b` be an ample class on
+`F 0`. Then `F m` is isomorphic over `S` to the perfection of a smooth projective `S`-scheme `Y`
+with the following property. There is a constant `C` such that, for all exponents with `w m > 0` and
+`C * w (i + 1) ≤ w i` for `i < m`, the product of the pullbacks to `F m` of `b ^ w 0` and of the
+`w (i + 1)`-st powers of the determinants of the universal quotients of rank `k i` is the pullback
+of an ample class on `Y` from some stage of the Frobenius tower. -/
+theorem exists_smooth_isProjective_isAmple_det_of_tower (e₀ : F.obj (op 0) ≅ X.perfection p hX)
+    {b : LineBundleClass (F.obj (op 0))} (hb : b.IsAmple) (m : ℕ) :
+    ∃ (Y : Scheme.{u}) (y : Y ⟶ S) (_ : Smooth y) (_ : IsProjective y) (hY : (p : Γ(Y, ⊤)) = 0)
+      (φ : F.obj (op m) ≅ Y.perfection p hY),
+      φ.hom ≫ Y.fromPerfection p hY ≫ y =
+        F.map (homOfLE m.zero_le).op ≫ e₀.hom ≫ X.fromPerfection p hX ≫ x ∧
+      ∃ C : ℕ, ∀ w : ℕ → ℕ, 0 < w m → (∀ i < m, C * w (i + 1) ≤ w i) →
+        ∃ (n : ℕ) (c : LineBundleClass Y), c.IsAmple ∧
+          LineBundleClass.pullback (φ.hom ≫ Y.fromPerfectionStage p hY n) c =
+            LineBundleClass.pullback (F.map (homOfLE m.zero_le).op) b ^ w 0 *
+              ∏ i : Fin m, LineBundleClass.pullback (F.map (homOfLE i.is_lt).op)
+                (LineBundleClass.pullback
+                  ((e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i))
+                  (.mk (grassmannianUniversalQuotient (E i).obj (k i)).det)) ^ w (i + 1) := by
+  -- As `b` is ample, `X` is quasi-compact and quasi-separated. Replace `S` by the image of `X`.
+  obtain ⟨-, a, ha, -⟩ := exists_isAmple_pullback_fromPerfectionStage_eq (hb.pullback e₀.inv)
+  have := ha.compactSpace
+  have := ha.quasiSeparatedSpace
+  obtain ⟨U, _, _, i, _, _, x, _, _, rfl⟩ := exists_smooth_isProjective_comp_eq x
+  let s (i : ℕ) : F.obj (op i) ⟶ U :=
+    F.map (homOfLE i.zero_le).op ≫ e₀.hom ≫ X.fromPerfection p hX ≫ x
+  have hs₀ : e₀.hom ≫ X.fromPerfection p hX ≫ x = s 0 := by simp [s]
+  have hs (i : ℕ) : (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
+      grassmannianToBase (E i).obj (k i) ≫ s i = s (i + 1) := by
+    rw [reassoc_of% he, ← F.map_comp_assoc, ← op_comp, homOfLE_comp]
+  obtain ⟨Y, y, hy, hy', hY, φ, hφ⟩ := exists_smooth_isProjective_perfection_iso_of_tower x
+    (fun i : Fin (m + 1) ↦ F.obj (op i)) (fun i ↦ s i) e₀ hs₀ (fun i ↦ E i) (fun i ↦ k i)
+    (fun i ↦ hE i) (fun i ↦ e i) (fun i ↦ hs i) (Fin.last m)
+  -- The composites `F (i + 1) ≅ G(k i, E i)^perf ⟶ G(k i, E i)` are affine.
+  obtain ⟨C, hC⟩ := exists_forall_isAmple_det_of_tower F (fun i ↦ (E i).obj) k
+    (fun i ↦ (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i))
+    (fun i ↦ (Category.assoc _ _ _).trans (he i)) hb m
+  refine ⟨Y, y ≫ i, inferInstance, .comp_right_of_isClosedImmersion y i, hY, φ, by
+    simpa [s] using congr($hφ ≫ i), C, fun w hw hwC ↦ ?_⟩
+  obtain ⟨n, c, hc, h⟩ := exists_isAmple_pullback_fromPerfectionStage_eq
+    ((hC w hw hwC).pullback φ.inv)
+  refine ⟨n, c, hc, ?_⟩
+  rw [← LineBundleClass.pullback_comp, h, LineBundleClass.pullback_comp, Iso.hom_inv_id,
+    LineBundleClass.pullback_id]
+
+end Determinant
 
 end AlgebraicGeometry.Scheme

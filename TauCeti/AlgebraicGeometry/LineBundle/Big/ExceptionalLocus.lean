@@ -53,6 +53,9 @@ property has as closure the set of its specializations
 * `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus`,
   `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul`: bounds by the
   zeros of a section.
+* `LineBundleClass.notMem_exceptionalLocus_prod_pow`: if some product of powers of the classes `d i`
+  is ample, then the exceptional locus of a product of positive powers of them contains no point at
+  which all the `d i` have nonvanishing sections.
 * `LineBundleClass.image_exceptionalLocus_pullback_subset`: restriction to a closed subscheme.
 * `LineBundleClass.exceptionalLocus_pow`: positive powers have the same exceptional locus.
 
@@ -177,6 +180,24 @@ theorem exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul {c : Line
       mul_pow, mul_right_comm, mul_comm (c ^ k) a]
   · exact ((i ⁻¹ᵁ M.obj.nonvanishingLocus s).isOpen.dense ⟨z, hz⟩).mono
       (ht ▸ Scheme.Hom.nonvanishingLocus_pullbackSections i t).ge
+
+/-- Let `aⁿ = c * b` with `c` ample. Then the exceptional locus of `a` contains no point at which
+`b` is semiample. -/
+theorem notMem_exceptionalLocus_of_isAmple_mul {b c : LineBundleClass X} (hc : c.IsAmple) {n : ℕ}
+    (h : a ^ n = c * b) {x : X} (hb : b ∈ semiampleClassesAt x) : x ∉ a.exceptionalLocus := by
+  obtain ⟨m, hm, M, hM, s, hs⟩ := mem_semiampleClassesAt.mp hb
+  exact fun hx ↦ exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul (hc.pow hm)
+    (n := n * m) (by rw [pow_mul, h, mul_pow, hM]) s hx hs
+
+/-- **The exceptional locus of an unweighted product.** Let `d i` be finitely many classes such that
+one product of powers of the `d i` is ample. Then the exceptional locus of a product of positive
+powers of the `d i` contains no point at which all the `d i` are semiample, for instance because
+each has a global section that does not vanish there. -/
+theorem notMem_exceptionalLocus_prod_pow {ι : Type*} {s : Finset ι} {d : ι → LineBundleClass X}
+    {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) (hw : (∏ i ∈ s, d i ^ w i).IsAmple) {x : X}
+    (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) : x ∉ (∏ i ∈ s, d i ^ v i).exceptionalLocus := by
+  obtain ⟨n, -, b, hb, h⟩ := exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul w hv hx
+  exact notMem_exceptionalLocus_of_isAmple_mul hw h hb
 
 /-- The exceptional locus of an ample class is empty. -/
 theorem IsAmple.exceptionalLocus_eq_bot (h : a.IsAmple) : a.exceptionalLocus = ⊥ :=

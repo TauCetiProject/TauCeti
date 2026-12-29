@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Power
+import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
@@ -60,6 +61,9 @@ must be positive.
 
 * `LineBundleClass.IsSemiample a`: some positive power of `a` is globally generated.
 * `LineBundleClass.semiampleClasses X`: the submonoid of semiample classes.
+* `LineBundleClass.semiampleClassesAt x`: the submonoid of classes which have a positive power with
+  a global section not vanishing at `x`. On a quasi-compact scheme a class is semiample exactly
+  when it lies in all of them (`LineBundleClass.semiampleClasses_eq_iInf`).
 * `LineBundleClass.IsSemiample.pullback`: semiampleness is preserved by pullback.
 * `LineBundleClass.isSemiample_pullback_iff_of_isPullback`: semiampleness is tested after a
   faithfully flat base change, for instance an extension of the ground field.
@@ -224,6 +228,79 @@ def semiampleClasses : Submonoid (LineBundleClass X) where
 theorem mem_semiampleClasses {a : LineBundleClass X} :
     a ∈ semiampleClasses X ↔ a.IsSemiample :=
   Iff.rfl
+
+/-- The classes **semiample at a point** `x` of `X`: the submonoid of the Picard group of the
+classes `a` such that a line bundle of class `aⁿ`, for some `n > 0`, has a global section that does
+not vanish at `x`. In other words `x` does not lie in the stable base locus of `a`. -/
+def semiampleClassesAt (x : X) : Submonoid (LineBundleClass X) where
+  carrier := {a | ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf X) (_ : mk L = a ^ n) (s : Γ(L.obj, ⊤)),
+    x ∈ L.obj.nonvanishingLocus s}
+  one_mem' := by
+    obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp (isGloballyGenerated_one (X := X))
+    obtain ⟨s, hs⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen x
+    exact ⟨1, Nat.one_pos, L, by rw [hL, pow_one], s, hs⟩
+  mul_mem' := by
+    rintro a b ⟨n, hn, L, hL, s, hs⟩ ⟨m, hm, M, hM, t, ht⟩
+    obtain ⟨K, hK, u, hu⟩ :=
+      InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow hn hm hL hM s t
+    exact ⟨n * m, Nat.mul_pos hn hm, K, hK, u, hu ▸ ⟨hs, ht⟩⟩
+
+/-- A class is semiample at `x` when a line bundle representing one of its positive powers has a
+global section that does not vanish at `x`. -/
+theorem mem_semiampleClassesAt {a : LineBundleClass X} {x : X} :
+    a ∈ semiampleClassesAt x ↔ ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf X) (_ : mk L = a ^ n)
+      (s : Γ(L.obj, ⊤)), x ∈ L.obj.nonvanishingLocus s :=
+  Iff.rfl
+
+/-- A section of a line bundle `L` that does not vanish at `x` shows that `L` is semiample
+at `x`. -/
+theorem mk_mem_semiampleClassesAt {L : InvertibleSheaf X} {s : Γ(L.obj, ⊤)} {x : X}
+    (hs : x ∈ L.obj.nonvanishingLocus s) : mk L ∈ semiampleClassesAt x :=
+  ⟨1, Nat.one_pos, L, (pow_one _).symm, s, hs⟩
+
+/-- A positive power `aⁿ` is semiample at `x` exactly when `a` is. -/
+@[simp]
+theorem pow_mem_semiampleClassesAt_iff {a : LineBundleClass X} {x : X} {n : ℕ} (hn : 0 < n) :
+    a ^ n ∈ semiampleClassesAt x ↔ a ∈ semiampleClassesAt x :=
+  ⟨fun ⟨m, hm, L, hL, h⟩ ↦ ⟨n * m, Nat.mul_pos hn hm, L, by rwa [pow_mul], h⟩, fun h ↦ pow_mem h n⟩
+
+/-- If `a` is semiample at `f x`, then its pullback along `f` is semiample at `x`. -/
+theorem pullback_mem_semiampleClassesAt {f : X ⟶ Y} {a : LineBundleClass Y} {x : X}
+    (h : a ∈ semiampleClassesAt (f x)) : LineBundleClass.pullback f a ∈ semiampleClassesAt x := by
+  obtain ⟨n, hn, L, hL, s, hs⟩ := h
+  exact ⟨n, hn, (InvertibleSheaf.pullback f).obj L, by rw [← pullback_mk, hL, pullback_pow],
+    f.pullbackSections L.obj ⊤ s, (Scheme.Hom.nonvanishingLocus_pullbackSections f s).ge hs⟩
+
+/-- A semiample class is semiample at every point. -/
+theorem IsSemiample.mem_semiampleClassesAt {a : LineBundleClass X} (h : a.IsSemiample) (x : X) :
+    a ∈ semiampleClassesAt x := by
+  obtain ⟨n, hn, h⟩ := isSemiample_iff.mp h
+  obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp h
+  obtain ⟨s, hs⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen x
+  exact ⟨n, hn, L, hL, s, hs⟩
+
+variable (X) in
+/-- On a quasi-compact scheme a class is semiample exactly when it is semiample at every point. -/
+theorem semiampleClasses_eq_iInf [CompactSpace X] :
+    semiampleClasses X = ⨅ x : X, semiampleClassesAt x := by
+  ext a
+  simp only [mem_semiampleClasses, Submonoid.mem_iInf, mem_semiampleClassesAt,
+    isSemiample_iff_forall_exists_nonvanishingLocus]
+
+/-- Let the classes `a i`, for `i` in a finite set `s`, be semiample at `x`. Then some positive
+power of a product `∏ aᵢ ^ vᵢ` with positive exponents is the product of any other `∏ aᵢ ^ wᵢ` and a
+class semiample at `x`. -/
+theorem exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul {ι : Type*} {s : Finset ι}
+    {a : ι → LineBundleClass X} {v : ι → ℕ} (w : ι → ℕ) (hv : ∀ i ∈ s, 0 < v i) {x : X}
+    (ha : ∀ i ∈ s, a i ∈ semiampleClassesAt x) :
+    ∃ n : ℕ, 0 < n ∧ ∃ b ∈ semiampleClassesAt x,
+      (∏ i ∈ s, a i ^ v i) ^ n = (∏ i ∈ s, a i ^ w i) * b := by
+  refine ⟨s.sup w + 1, Nat.succ_pos _, ∏ i ∈ s, a i ^ (v i * (s.sup w + 1) - w i),
+    prod_mem fun i hi ↦ pow_mem (ha i hi) _, ?_⟩
+  rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_mul, ← pow_add, Nat.add_sub_cancel']
+  exact ((Finset.le_sup hi).trans (Nat.le_succ _)).trans (Nat.le_mul_of_pos_left _ (hv i hi))
 
 variable (X) in
 /-- Globally generated classes are semiample. -/

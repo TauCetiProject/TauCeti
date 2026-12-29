@@ -48,6 +48,9 @@ curve is semiample but not big.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsBig`: big line-bundle classes.
 * `LineBundleClass.IsAmple.isBig`, `LineBundleClass.IsBig.mul`,
   `LineBundleClass.IsBig.mul_of_isSemiample`, `LineBundleClass.isBig_pow_iff`: closure properties.
+* `LineBundleClass.isBig_prod_pow`: on an irreducible scheme, a product of positive powers of
+  classes with sections not vanishing at a common point is big if some product of powers of the same
+  classes is ample.
 * `LineBundleClass.IsBig.exists_nonvanishingLocus_le`: Kodaira's lemma.
 * `LineBundleClass.IsAmple.isBig_iff`: bigness tested with an ample class.
 
@@ -132,13 +135,27 @@ theorem IsBig.pow (h : a.IsBig) {n : ℕ} (hn : 0 < n) : (a ^ n).IsBig := by
 theorem isBig_pow_iff {n : ℕ} (hn : 0 < n) : (a ^ n).IsBig ↔ a.IsBig :=
   ⟨.of_pow hn, fun h ↦ h.pow hn⟩
 
+/-- On an irreducible scheme, the product of a big class and a class that is semiample at some point
+is big. -/
+theorem IsBig.mul_of_mem_semiampleClassesAt [IrreducibleSpace X] (ha : a.IsBig) {x : X}
+    (hb : b ∈ semiampleClassesAt x) : (a * b).IsBig := by
+  obtain ⟨m, hm, N, hN, t, ht⟩ := mem_semiampleClassesAt.mp hb
+  exact ha.mul_of_mk_eq_pow hm hN ((N.obj.nonvanishingLocus t).isOpen.dense ⟨_, ht⟩)
+
 /-- On an irreducible scheme, the product of a big class and a semiample class is big. -/
 theorem IsBig.mul_of_isSemiample [IrreducibleSpace X] (ha : a.IsBig) (hb : b.IsSemiample) :
-    (a * b).IsBig := by
-  obtain ⟨m, hm, hgen⟩ := isSemiample_iff.mp hb
-  obtain ⟨N, hN, hgen⟩ := isGloballyGenerated_iff.mp hgen
-  obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen (genericPoint X)
-  exact ha.mul_of_mk_eq_pow hm hN ((N.obj.nonvanishingLocus t).isOpen.dense ⟨_, ht⟩)
+    (a * b).IsBig :=
+  ha.mul_of_mem_semiampleClassesAt (hb.mem_semiampleClassesAt (genericPoint X))
+
+/-- **Bigness of an unweighted product.** Let `d i` be finitely many classes on an irreducible
+scheme that are semiample at a common point, for instance because each has a global section that
+does not vanish there. If one product of powers of the `d i` is ample, then every product of
+positive powers of the `d i` is big. -/
+theorem isBig_prod_pow [IrreducibleSpace X] {ι : Type*} {s : Finset ι} {d : ι → LineBundleClass X}
+    {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i) (hw : (∏ i ∈ s, d i ^ w i).IsAmple) {x : X}
+    (hx : ∀ i ∈ s, d i ∈ semiampleClassesAt x) : (∏ i ∈ s, d i ^ v i).IsBig := by
+  obtain ⟨n, hn, b, hb, h⟩ := exists_mem_semiampleClassesAt_prod_pow_pow_eq_mul w hv hx
+  exact .of_pow hn (h ▸ hw.isBig.mul_of_mem_semiampleClassesAt hb)
 
 /-- Let `s` be a section of a line bundle of class `aⁿ`, with `n > 0`. If the preimage of its
 nonvanishing locus under a morphism `f` is dense and affine, then the pullback of `a` along `f` is

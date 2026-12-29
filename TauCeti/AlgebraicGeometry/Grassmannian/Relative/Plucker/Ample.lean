@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.ProjectiveBundle
+public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
+import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.Tower
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
+
+/-!
+# The determinant of the universal quotient is relatively ample
+
+Let `E` be a quasi-coherent module on a scheme `X` and `k` a natural number. The Plücker embedding
+`G(k, E) ⟶ P(⋀ᵏ E)` pulls `𝒪(1)` back to the determinant of the universal quotient of rank `k`.
+Hence this determinant is relatively ample over `X` if `G(k, E)` is quasi-compact over `X`, for
+instance if `E` is of finite type. More generally, let `q : g^* E ⟶ Q` be a quotient of rank `k` on
+a scheme `g : T ⟶ X` quasi-compact over `X`. If the morphism `T ⟶ G(k, E)` defined by `q` is affine,
+then `det Q` is relatively ample over `X`. This applies for instance to closed subschemes of
+Grassmannians and to their perfections.
+
+Consider now a tower `⋯ ⟶ F 1 ⟶ F 0` in which `F (i + 1)` is affine over a relative Grassmannian
+`G(k i, E i)` over `F i`, for example an iterated bundle of Grassmannians, of closed subschemes of
+Grassmannians, or of their perfections. A product of powers of the determinants of the universal
+quotients is ample on `F m` if the exponents of the lower stages are large enough compared to those
+of the higher ones, and the factor from `F 0` is ample.
+
+## Main results
+
+All are in the namespace `AlgebraicGeometry.Scheme.Modules`.
+
+* `Hom.pullback_pluckerEmbedding_mk_twistingSheaf`: the Plücker embedding pulls `𝒪(1)` back to the
+  class of the determinant of the quotient.
+* `Hom.isRelativelyAmple_det`: the determinant of a quotient defining an affine morphism to the
+  Grassmannian is relatively ample.
+* `isRelativelyAmple_det_grassmannianUniversalQuotient`: the determinant of the universal quotient
+  is relatively ample.
+* `exists_forall_isRelativelyAmple_det_of_tower` and `exists_forall_isAmple_det_of_tower`: weighted
+  products of determinants on a tower are relatively ample, respectively ample.
+
+## References
+
+* A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971), 9.7, for
+  the Plücker embedding.
+* B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
+  209 (2017), Lemma 8.9, for its use on iterated Grassmannian bundles.
+-/
+
+public section
+
+open CategoryTheory Opposite AlgebraicGeometry TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.ProjectiveBundles
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+section Quotient
+
+variable {X T : Scheme.{u}} {E : X.Modules} [E.IsQuasicoherent] {k : ℕ} {g : T ⟶ X}
+  {Q : FiniteLocallyFreeSheaf T} (q : (pullback g).obj E ⟶ Q.obj) [Epi q] (hk : ∀ x, Q.rank x = k)
+
+/-- **The Plücker embedding pulls `𝒪(1)` back to the determinant, on classes.** The point of
+`P(⋀ᵏ E)` defined by a quotient `q : g^* E ⟶ Q` of rank `k` pulls the class of `𝒪(1)` back to the
+class of `det Q`. -/
+theorem Hom.pullback_pluckerEmbedding_mk_twistingSheaf :
+    LineBundleClass.pullback (q.grassmannianClassifyingHom hk ≫ pluckerEmbedding E k)
+        (.mk (projectiveBundle.twistingSheaf X ((exteriorPower k).obj E) 1)) = .mk Q.det := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫ q.pluckerEmbeddingTwistIso hk ≪≫
+    eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj k Q) ≪≫
+      (_root_.TauCeti.AlgebraicGeometry.locallyConstantExteriorPowerIso Q.rank hk).symm.app Q.obj ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.det_obj Q).symm⟩
+
+/-- Let `q : g^* E ⟶ Q` be a quotient of rank `k` on a scheme `g : T ⟶ X` quasi-compact over `X`. If
+the morphism `T ⟶ G(k, E)` defined by `q` is affine, then `det Q` is relatively ample over `X`. -/
+theorem Hom.isRelativelyAmple_det [QuasiCompact g] [IsAffineHom (q.grassmannianClassifyingHom hk)] :
+    (LineBundleClass.mk Q.det).IsRelativelyAmple g := by
+  have hg := q.grassmannianClassifyingHom_pluckerEmbedding_projection hk
+  have : QuasiCompact ((q.grassmannianClassifyingHom hk ≫ pluckerEmbedding E k) ≫
+    projectiveBundle.projection X ((exteriorPower k).obj E)) := by rwa [hg]
+  rw [← q.pullback_pluckerEmbedding_mk_twistingSheaf hk]
+  simpa only [hg] using isRelativelyAmple_pullback_twistingSheaf _ _
+    (q.grassmannianClassifyingHom hk ≫ pluckerEmbedding E k) one_pos
+
+end Quotient
+
+/-- **The determinant of the universal quotient of a relative Grassmannian is relatively ample.**
+The Grassmannian `G(k, E)` has to be quasi-compact over the base, which holds if `E` is of finite
+type. -/
+theorem isRelativelyAmple_det_grassmannianUniversalQuotient {X : Scheme.{u}} (E : X.Modules)
+    [E.IsQuasicoherent] (k : ℕ) [QuasiCompact (grassmannianToBase E k)] :
+    (LineBundleClass.mk (grassmannianUniversalQuotient E k).det).IsRelativelyAmple
+      (grassmannianToBase E k) := by
+  have : IsAffineHom ((grassmannianUniversalQuotientπ E k).grassmannianClassifyingHom
+      (rank_grassmannianUniversalQuotient E k)) := by
+    rw [grassmannianClassifyingHom_grassmannianUniversalQuotientπ]
+    infer_instance
+  exact (grassmannianUniversalQuotientπ E k).isRelativelyAmple_det
+    (rank_grassmannianUniversalQuotient E k)
+
+section Tower
+
+variable (F : ℕᵒᵖ ⥤ Scheme.{u}) (E : ∀ i : ℕ, (F.obj (op i)).Modules) [∀ i, (E i).IsQuasicoherent]
+  (k : ℕ → ℕ) [∀ i, QuasiCompact (grassmannianToBase (E i) (k i))]
+  (c : ∀ i, F.obj (op (i + 1)) ⟶ grassmannian (E i) (k i)) [∀ i, IsAffineHom (c i)]
+  (hc : ∀ i, c i ≫ grassmannianToBase (E i) (k i) = F.map (homOfLE i.le_succ).op)
+  {b : LineBundleClass (F.obj (op 0))}
+
+include hc
+
+/-- The determinant of the quotient that defines a stage of the tower is relatively ample over the
+stage below. -/
+private theorem isRelativelyAmple_pullback_det (i : ℕ) :
+    (LineBundleClass.pullback (c i)
+      (.mk (grassmannianUniversalQuotient (E i) (k i)).det)).IsRelativelyAmple
+        (F.map (homOfLE i.le_succ).op) :=
+  hc i ▸ (isRelativelyAmple_det_grassmannianUniversalQuotient (E i) (k i)).pullback (c i)
+
+/-- **Weighted determinants on a tower over Grassmannians are relatively ample.** Let
+`⋯ ⟶ F 1 ⟶ F 0 ⟶ T` be a tower of schemes over a quasi-compact scheme `T` with affine morphisms
+`F (i + 1) ⟶ G(k i, E i)` over `F i` to the Grassmannian of rank-`k i` quotients of a quasi-coherent
+module `E i` on `F i`. Let `b` be a class on `F 0` relatively ample over `T`, and let `m` be a
+natural number. Then there is a constant `C` such that the product of the pullbacks to `F m` of
+`b ^ w 0` and of the `w (i + 1)`-st powers of the determinants of the universal quotients of rank
+`k i`, for `i < m`, is relatively ample over `T` whenever `w m > 0` and `C * w (i + 1) ≤ w i` for
+all `i < m`. If `F 0` is affine over `T`, one can take `b = 1`. -/
+theorem exists_forall_isRelativelyAmple_det_of_tower {T : Scheme.{u}} [CompactSpace T]
+    (g : F.obj (op 0) ⟶ T) (hb : b.IsRelativelyAmple g) (m : ℕ) :
+    ∃ C : ℕ, ∀ w : ℕ → ℕ, 0 < w m → (∀ i < m, C * w (i + 1) ≤ w i) →
+      (LineBundleClass.pullback (F.map (homOfLE m.zero_le).op) b ^ w 0 *
+        ∏ i : Fin m, LineBundleClass.pullback (F.map (homOfLE i.is_lt).op)
+          (LineBundleClass.pullback (c i)
+            (.mk (grassmannianUniversalQuotient (E i) (k i)).det)) ^ w (i + 1)).IsRelativelyAmple
+              (F.map (homOfLE m.zero_le).op ≫ g) :=
+  LineBundleClass.exists_forall_isRelativelyAmple_pullback_pow_mul_prod F g hb m fun i _ ↦
+    isRelativelyAmple_pullback_det F E k c hc i
+
+/-- **Weighted determinants on a tower over Grassmannians are ample.** Let `⋯ ⟶ F 1 ⟶ F 0` be a
+tower of schemes with affine morphisms `F (i + 1) ⟶ G(k i, E i)` over `F i` to the Grassmannian of
+rank-`k i` quotients of a quasi-coherent module `E i` on `F i`. Let `b` be an ample class on `F 0`,
+and let `m` be a natural number. Then there is a constant `C` such that the product of the pullbacks
+to `F m` of `b ^ w 0` and of the `w (i + 1)`-st powers of the determinants of the universal
+quotients of rank `k i`, for `i < m`, is ample whenever `w m > 0` and `C * w (i + 1) ≤ w i` for all
+`i < m`. If `F 0` is quasi-affine, one can take `b = 1`. -/
+theorem exists_forall_isAmple_det_of_tower (hb : b.IsAmple) (m : ℕ) :
+    ∃ C : ℕ, ∀ w : ℕ → ℕ, 0 < w m → (∀ i < m, C * w (i + 1) ≤ w i) →
+      (LineBundleClass.pullback (F.map (homOfLE m.zero_le).op) b ^ w 0 *
+        ∏ i : Fin m, LineBundleClass.pullback (F.map (homOfLE i.is_lt).op)
+          (LineBundleClass.pullback (c i)
+            (.mk (grassmannianUniversalQuotient (E i) (k i)).det)) ^ w (i + 1)).IsAmple :=
+  LineBundleClass.exists_forall_isAmple_pullback_pow_mul_prod F hb m fun i _ ↦
+    isRelativelyAmple_pullback_det F E k c hc i
+
+end Tower
+
+end AlgebraicGeometry.Scheme.Modules

@@ -53,6 +53,9 @@ All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
 * `isSemiample_iff_pullback_exceptionalLocus`: Keel's criterion.
 * `isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le`: the same for any closed subscheme
   containing the exceptional locus.
+* `isSemiample_prod_pow_iff_pullback_subschemeι`: the criterion for a product of positive powers of
+  classes `d i`, some product of powers of which is ample, and a closed subscheme outside of which
+  the `d i` have nonvanishing sections.
 
 ## References
 
@@ -176,5 +179,24 @@ theorem isSemiample_iff_pullback_exceptionalLocus :
     b.IsSemiample ↔
       (pullback (vanishingIdeal b.exceptionalLocus).subschemeι b).IsSemiample :=
   isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le hX f hc (support_vanishingIdeal _).ge
+
+omit hc in
+/-- **Keel's criterion for an unweighted product.** Let `X` be a scheme of characteristic `p`,
+proper over a Noetherian ring, and let `d i` be finitely many classes on `X` such that one product
+of powers of the `d i` is ample. Let `J` define a closed subscheme such that all the `d i` are
+semiample at every point outside of it, for instance because each has a global section that does not
+vanish there. Then a product of positive powers of the `d i` is semiample exactly when its
+restriction to this closed subscheme is.
+
+For the determinants of the graded pieces of the universal filtration on a resolution of a Schubert
+variety, the closed subscheme is the boundary, where the type of the lattice drops. -/
+theorem isSemiample_prod_pow_iff_pullback_subschemeι {ι : Type*} {s : Finset ι}
+    {d : ι → LineBundleClass X} {v w : ι → ℕ} (hv : ∀ i ∈ s, 0 < v i)
+    (hw : (∏ i ∈ s, d i ^ w i).IsAmple) {J : X.IdealSheafData}
+    (hJ : ∀ x ∉ J.support, ∀ i ∈ s, d i ∈ semiampleClassesAt x) :
+    (∏ i ∈ s, d i ^ v i).IsSemiample ↔
+      (pullback J.subschemeι (∏ i ∈ s, d i ^ v i)).IsSemiample :=
+  isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le hX f hw fun x hx ↦
+    by_contra fun hxJ ↦ notMem_exceptionalLocus_prod_pow hv hw (hJ x hxJ) hx
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

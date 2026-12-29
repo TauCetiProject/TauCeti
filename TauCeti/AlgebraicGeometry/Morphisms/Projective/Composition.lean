@@ -7,6 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
 public import TauCeti.CategoryTheory.Limits.MorphismProperty
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
+import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 
 /-!
 # Composites and finite products of projective morphisms
@@ -18,6 +22,11 @@ ample line bundle (`IsProjective.exists_isRelativelyAmple_comp`), so it is proje
 `S` is projective over `S` (`TauCeti.AlgebraicGeometry.IsProjective.pi_hom`), by
 `CategoryTheory.Over.isClosedUnderFiniteProducts_of_comp`, as projective morphisms are stable under
 base change and identities are projective.
+
+A projective morphism followed by a closed immersion is projective over an arbitrary base
+(`TauCeti.AlgebraicGeometry.IsProjective.comp_right_of_isClosedImmersion`): for a closed immersion
+`i : Y ⟶ S` and a finite-type quasi-coherent module `F` on `Y`, the projective bundle `P(F)` is a
+closed subscheme of `P(i_* F)`.
 
 ## References
 
@@ -40,7 +49,27 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {X Y S : Scheme.{u}} [CompactSpace S] [QuasiSeparatedSpace S]
+variable {X Y S : Scheme.{u}}
+
+open ProjectiveBundles projectiveBundle in
+/-- **A projective morphism followed by a closed immersion is projective.** Unlike for composites of
+arbitrary projective morphisms, there is no condition on the base. -/
+theorem IsProjective.comp_right_of_isClosedImmersion (f : X ⟶ Y) (i : Y ⟶ S) [IsProjective f]
+    [IsClosedImmersion i] : IsProjective (f ≫ i) := by
+  obtain ⟨F, _, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := f)
+  have : F.obj.IsQuasicoherent := F.property
+  let G : QuasicoherentSheaf S := ⟨(Scheme.Modules.pushforward i).obj F.obj,
+    Scheme.Modules.isQuasicoherent_pushforward F.obj i⟩
+  have : G.obj.IsFiniteType := Scheme.Modules.isFiniteType_pushforward_of_isFinite i F.obj
+  -- `P(F) ≅ P(i^* i_* F)` is the base change of `P(i_* F)` along `i`.
+  let q : ((QuasicoherentSheaf.pullback i).obj G).obj ≅ F.obj :=
+    eqToIso (QuasicoherentSheaf.pullback_obj_obj i G) ≪≫
+      @asIso _ _ _ _ _ (Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app i F.obj)
+  have : IsClosedImmersion (pullbackHom i G) :=
+    MorphismProperty.of_isPullback (isPullback i G) ‹IsClosedImmersion i›
+  exact ⟨⟨G, inferInstance, j ≫ mapOfEpi q.hom ≫ pullbackHom i G, inferInstance, by simp⟩⟩
+
+variable [CompactSpace S] [QuasiSeparatedSpace S]
 
 /-- **A composite of projective morphisms over a quasi-compact quasi-separated base is
 projective.** -/
