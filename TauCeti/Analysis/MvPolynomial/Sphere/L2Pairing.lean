@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
-import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.OrthonormalBasis
 
 /-!
 # The `L²` pairing of spherical harmonics
@@ -127,15 +127,10 @@ theorem exists_orthonormal_sphereEval (ι : Type*) [Fintype ι] [Nonempty ι] (d
     ∃ Y : Fin (Module.finrank ℝ (harmonicSubmodule ι ℝ d)) → harmonicSubmodule ι ℝ d,
       ∀ i j, ∫ x, sphereEval (Y i : MvPolynomial ι ℝ) x * sphereEval (Y j : MvPolynomial ι ℝ) x
         ∂uniformSphereMeasure (EuclideanSpace ℝ ι) = if i = j then 1 else 0 := by
-  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_orthogonal_basis
-    (LinearMap.BilinForm.isSymm_iff.mp (sphereForm_isSymm (ι := ι) (d := d)))
-  have hpos (i) : 0 < sphereForm ι d (v i) (v i) := sphereForm_self_pos_iff.mpr (v.ne_zero i)
-  refine ⟨fun i ↦ (√(sphereForm ι d (v i) (v i)))⁻¹ • v i, fun i j ↦ ?_⟩
+  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one
+    (sphereForm_isSymm (ι := ι) (d := d)) (fun _ hp ↦ sphereForm_self_pos_iff.mpr hp)
+  refine ⟨v, fun i j ↦ ?_⟩
   rw [← sphereForm_apply]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  split_ifs with h
-  · subst h
-    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hpos i).le, inv_mul_cancel₀ (hpos i).ne']
-  · rw [hv h, mul_zero, mul_zero]
+  exact LinearMap.BilinForm.apply_basis_basis_of_toMatrix₂_eq_one hv i j
 
 end TauCeti

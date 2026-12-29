@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.Sphere
-public import TauCeti.Analysis.SpecialFunctions.Zonal.Orthogonality
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Uniqueness
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
 import TauCeti.Analysis.Matrix.EuclideanLin

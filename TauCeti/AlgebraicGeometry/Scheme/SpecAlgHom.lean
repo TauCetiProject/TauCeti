@@ -49,6 +49,8 @@ A map to an affine scheme is determined by the induced map to global sections.
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
 * `AlgebraicGeometry.Spec.algebraMap_comp_algebraMap`: for a scalar tower `R → S → T`, the
   structure morphisms compose, `Spec T ⟶ Spec S ⟶ Spec R` is `Spec T ⟶ Spec R`.
+* `AlgebraicGeometry.Spec.map_comp_algebraMap_eq`: a ring homomorphism `A → B` over `R → S` gives a
+  commutative square of spectra.
 * `AlgebraicGeometry.Spec.comp_hom_eq_algebraMap_of_comp_eq`: over an `A`-algebra `B` with a
   compatible `R`-algebra structure, a lift of an `A`-point through a morphism over `Spec R` lies
   over `Spec R` through `Spec.algebraMap R B`.
@@ -141,6 +143,17 @@ theorem algebraMap_comp_algebraMap (R S T : Type u) [CommRing R] [CommRing S] [C
     [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] :
     Spec.algebraMap S T ≫ Spec.algebraMap R S = Spec.algebraMap R T := by
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- A ring homomorphism `f : A → B` over a ring homomorphism `R → S` gives a commutative square of
+spectra: `Spec B ⟶ Spec A ⟶ Spec R` is `Spec B ⟶ Spec S ⟶ Spec R`. -/
+@[reassoc]
+theorem map_comp_algebraMap_eq {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A]
+    [CommRing B] [Algebra R S] [Algebra R A] [Algebra S B] (f : A →+* B)
+    (hf : f.comp (algebraMap R A) = (algebraMap S B).comp (algebraMap R S)) :
+    Spec.map (CommRingCat.ofHom f) ≫ Spec.algebraMap R A =
+      Spec.algebraMap S B ≫ Spec.algebraMap R S := by
+  rw [Spec.algebraMap, Spec.algebraMap, Spec.algebraMap, ← Spec.map_comp, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, hf]
 
 /-- Let `f : X ⟶ Y` be a morphism over `Spec R`, `y` an `A`-point of `Y` over `Spec R`, and `B`
 an `A`-algebra whose `R`-algebra structure is compatible with `R → A → B`. A lift `b` of `y`
