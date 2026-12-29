@@ -17,8 +17,8 @@ public import TauCeti.Topology.Algebra.Lie.Bracket
 Let `S` be a compact matrix structure group with Lie algebra `𝔤`, and let `E` be a Euclidean space
 of dimension four. The homogeneous Sobolev space `\dot H^1(E; W) = {u ∈ L⁴ : ∇u ∈ L²}`, with norm
 `‖u‖_{L⁴} + ‖∇u‖_{L²}`, is `TauCeti.VectorD1p μ ⊤ W 4 2`. For a connection
-`A ∈ \dot H^1(E; E →L[ℝ] 𝔤)` this file specialises `TauCeti.covariantDerivL` and
-`TauCeti.covariantLaplacian` to the Lie bracket, with `D_j B = ∂_j B + [A_j, B]` and
+`A ∈ \dot H^1(E; E →L[ℝ] 𝔤)` this file specialises `ContinuousLinearMap.covariantDerivL` and
+`ContinuousLinearMap.covariantLaplacian` to the Lie bracket, with `D_j B = ∂_j B + [A_j, B]` and
 `Δ_A = D^ℓ D_ℓ`, and proves:
 
 * `D_A` is bounded from `\dot H^1(E; 𝔤)` to `L²`;
@@ -77,7 +77,7 @@ variable [IsFiniteMeasureOnCompacts μ]
 `D_j B = ∂_j B + [A_j, B]`. -/
 def covariantDerivL (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2) :
     VectorD1p μ ⊤ S.NormedLieAlgebra 4 2 →L[ℝ] Lp (E →L[ℝ] S.NormedLieAlgebra) 2 μ :=
-  TauCeti.covariantDerivL (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
+  ContinuousLinearMap.covariantDerivL (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
     (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A)
 
 /-- The **covariant Laplacian** `Δ_A = D^ℓ D_ℓ` of a connection `A ∈ {A ∈ L⁴ : ∇A ∈ L²}`, as a
@@ -85,21 +85,24 @@ bounded map from `{B ∈ L⁴ : ∇B ∈ L²}` to its dual. -/
 def covariantLaplacian (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2) :
     VectorD1p μ ⊤ S.NormedLieAlgebra 4 2 →L[ℝ]
       StrongDual ℝ (VectorD1p μ ⊤ S.NormedLieAlgebra 4 2) :=
-  TauCeti.covariantLaplacian (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
+  ContinuousLinearMap.covariantLaplacian (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
     (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A)
 
 variable (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2)
   (B B' : VectorD1p μ ⊤ S.NormedLieAlgebra 4 2)
 
-/-- The covariant derivative of a connection is `TauCeti.covariantDerivL` for the Lie bracket. -/
+/-- The covariant derivative of a connection is `ContinuousLinearMap.covariantDerivL` for the Lie
+bracket. -/
 theorem covariantDerivL_def :
-    S.covariantDerivL A = TauCeti.covariantDerivL (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
-      (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) := (rfl)
+    S.covariantDerivL A =
+      ContinuousLinearMap.covariantDerivL (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
+        (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) := (rfl)
 
-/-- The covariant Laplacian of a connection is `TauCeti.covariantLaplacian` for the Lie bracket. -/
+/-- The covariant Laplacian of a connection is `ContinuousLinearMap.covariantLaplacian` for the Lie
+bracket. -/
 theorem covariantLaplacian_def :
     S.covariantLaplacian A =
-      TauCeti.covariantLaplacian (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
+      ContinuousLinearMap.covariantLaplacian (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
         (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) := (rfl)
 
 /-- **The formula for the covariant derivative**: at almost every `x`,
@@ -110,7 +113,7 @@ theorem ae_covariantDerivL_apply :
         ⁅VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A x e,
           VectorD1p.valueTopL μ S.NormedLieAlgebra 4 2 B x⁆ := by
   rw [covariantDerivL_def]
-  filter_upwards [TauCeti.ae_covariantDerivL_apply
+  filter_upwards [ContinuousLinearMap.ae_covariantDerivL_apply
     (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
     (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) B] with x hx e
   rw [hx e, lieL_apply]
@@ -121,7 +124,7 @@ theorem norm_covariantDerivL_apply_le :
     ‖S.covariantDerivL A B‖ ≤
       (1 + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * ‖A‖) * ‖B‖ := by
   rw [covariantDerivL_def]
-  refine (TauCeti.norm_covariantDerivL_apply_le _ _ B).trans ?_
+  refine (ContinuousLinearMap.norm_covariantDerivL_apply_le _ _ B).trans ?_
   gcongr
   rw [VectorD1p.norm_valueTopL]
   exact VectorD1p.norm_valueL_le A
@@ -131,7 +134,7 @@ theorem covariantLaplacian_apply_apply :
     S.covariantLaplacian A B B' =
       -∫ x, (S.covariantDerivL A B x).hilbertSchmidtInner (S.covariantDerivL A B' x) ∂μ := by
   rw [covariantLaplacian_def, covariantDerivL_def]
-  exact TauCeti.covariantLaplacian_apply_apply _ _ B B'
+  exact ContinuousLinearMap.covariantLaplacian_apply_apply _ _ B B'
 
 /-- **Covariance under constant gauge transformations**:
 `D_{Ad(g) A} (Ad(g) B) = Ad(g) (D_A B)`. -/
@@ -143,7 +146,7 @@ theorem covariantDerivL_Ad (g : S.group) :
       (compL ℝ E S.NormedLieAlgebra S.NormedLieAlgebra
         (S.Ad g).toLinearIsometry.toContinuousLinearMap).compLp (S.covariantDerivL A B) := by
   rw [covariantDerivL_def, covariantDerivL_def, valueTopL_compVectorD1pL]
-  exact TauCeti.covariantDerivL_compVectorD1pL _ _ B fun X Y ↦ by
+  exact ContinuousLinearMap.covariantDerivL_compVectorD1pL _ _ B fun X Y ↦ by
     rw [lieL_apply, lieL_apply, LinearIsometry.coe_toContinuousLinearMap,
       LinearIsometryEquiv.coe_toLinearIsometry, S.Ad_lie]
 
@@ -157,7 +160,8 @@ theorem covariantLaplacian_Ad (g : S.group) :
         ((S.Ad g).toLinearIsometry.toContinuousLinearMap.compVectorD1pL μ ⊤ 4 2 B') =
       S.covariantLaplacian A B B' := by
   rw [covariantLaplacian_def, covariantLaplacian_def, valueTopL_compVectorD1pL]
-  exact TauCeti.covariantLaplacian_compVectorD1pL _ _ B B' (S.Ad g).toLinearIsometry fun X Y ↦ by
+  exact ContinuousLinearMap.covariantLaplacian_compVectorD1pL _ _ B B'
+    (S.Ad g).toLinearIsometry fun X Y ↦ by
     rw [lieL_apply, lieL_apply, LinearIsometry.coe_toContinuousLinearMap,
       LinearIsometryEquiv.coe_toLinearIsometry, S.Ad_lie]
 
@@ -168,7 +172,7 @@ variable [μ.IsAddHaarMeasure]
 /-- **The covariant diamagnetic inequality** `|∇|B|| ≤ |D_A B|` for `B ∈ \dot H^1(E; 𝔤)`: the
 function `|B|` is an element `w` of `\dot H^1(E; ℝ)`, and `‖∇w(x)‖ ≤ ‖(D_A B)(x)‖` at almost
 every `x`. -/
-theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le
+theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL
     (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2)
     (B : VectorD1p μ ⊤ S.NormedLieAlgebra 4 2) :
     ∃ w : VectorD1p μ ⊤ ℝ 4 2,
@@ -176,7 +180,8 @@ theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le
         ‖VectorD1p.valueTopL μ S.NormedLieAlgebra 4 2 B x‖) ∧
         ∀ᵐ x ∂μ, ‖VectorD1p.weakFDerivTopL μ ℝ 4 2 w x‖ ≤ ‖S.covariantDerivL A B x‖ := by
   rw [covariantDerivL_def]
-  exact TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le S.inner_lieL_self _ B
+  exact TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL
+    S.inner_lieL_self _ B
 
 /-- **For `A = 0` the covariant Laplacian is the Laplacian**: `Δ_0 B` is the distribution
 `φ ↦ ∫ ⟪B, Δφ⟫` on test functions. -/
@@ -187,7 +192,7 @@ theorem covariantLaplacian_zero_apply_ofTestFunctionₗ (B : VectorD1p μ ⊤ S.
       ∫ x, ⟪VectorD1p.valueTopL μ S.NormedLieAlgebra 4 2 B x,
         LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), S.NormedLieAlgebra) φ x⟫_ℝ ∂μ := by
   rw [covariantLaplacian_def, map_zero]
-  exact TauCeti.covariantLaplacian_zero_apply_ofTestFunctionₗ _ B φ
+  exact ContinuousLinearMap.covariantLaplacian_zero_apply_ofTestFunctionₗ _ B φ
 
 /-! ### Dimension four -/
 
@@ -274,6 +279,6 @@ theorem isMinOn_covariantEnergy_iff (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedL
     IsMinOn (fun B ↦ (∫ x, (S.covariantDerivL A B x).hilbertSchmidtNorm ^ 2 ∂μ) / 2 + F B)
       Set.univ B ↔ S.covariantLaplacian A B = F := by
   rw [covariantDerivL_def, covariantLaplacian_def]
-  exact TauCeti.isMinOn_covariantEnergy_iff _ _ F B
+  exact ContinuousLinearMap.isMinOn_covariantEnergy_iff _ _ F B
 
 end TauCeti.CompactMatrixStructureGroup

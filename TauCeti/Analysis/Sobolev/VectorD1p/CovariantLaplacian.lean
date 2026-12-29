@@ -18,10 +18,10 @@ import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 /-!
 # The covariant Laplacian on the homogeneous Sobolev space
 
-Let `D_A B = ∇B + ρ(A, B)` be the covariant derivative (`TauCeti.covariantDerivL`) for a potential
-`A ∈ Lʳ` and a bounded bilinear map `ρ : U → V → V`. On `X = {B ∈ L^q : ∇B ∈ L²}`, where
-`1/r + 1/q = 1/2`, this file defines the **covariant Laplacian** `Δ_A = D^ℓ D_ℓ` as the bounded map
-from `X` to its dual
+Let `D_A B = ∇B + ρ(A, B)` be the covariant derivative (`ContinuousLinearMap.covariantDerivL`)
+for a potential `A ∈ Lʳ` and a bounded bilinear map `ρ : U → V → V`. On
+`X = {B ∈ L^q : ∇B ∈ L²}`, where `1/r + 1/q = 1/2`, this file defines the **covariant Laplacian**
+`Δ_A = D^ℓ D_ℓ` as the bounded map from `X` to its dual
 
 `(Δ_A B)(B') = -∫ ⟪D_A B, D_A B'⟫`,
 
@@ -38,16 +38,19 @@ form for a coercive form on a Banach space (`TauCeti.CoerciveHermitianForm.dualF
 
 ## Main declarations
 
-* `TauCeti.covariantEnergyForm`: the symmetric form `(B, B') ↦ ∫ ⟪D_A B, D_A B'⟫`, coercive by
-  `TauCeti.isCoercive_covariantEnergyForm`.
-* `TauCeti.covariantLaplacian`: the covariant Laplacian `Δ_A`, with
-  `TauCeti.covariantLaplacian_apply_apply` and its symmetry `TauCeti.covariantLaplacian_comm`.
-* `TauCeti.covariantLaplacian_compVectorD1pL`: covariance under constant linear isometries.
-* `TauCeti.covariantLaplacian_zero_apply_ofTestFunctionₗ`: `Δ_0 B` is the distribution
+* `ContinuousLinearMap.covariantEnergyForm`: the symmetric form `(B, B') ↦ ∫ ⟪D_A B, D_A B'⟫`,
+  coercive by `TauCeti.isCoercive_covariantEnergyForm`.
+* `ContinuousLinearMap.covariantLaplacian`: the covariant Laplacian `Δ_A`, with
+  `ContinuousLinearMap.covariantLaplacian_apply_apply` and its symmetry
+  `ContinuousLinearMap.covariantLaplacian_comm`.
+* `ContinuousLinearMap.covariantLaplacian_compVectorD1pL`: covariance under constant linear
+  isometries.
+* `ContinuousLinearMap.covariantLaplacian_zero_apply_ofTestFunctionₗ`: `Δ_0 B` is the distribution
   `φ ↦ ∫ ⟪B, Δφ⟫`.
 * `TauCeti.covariantLaplacianEquiv`: **`Δ_A` is an isomorphism**, with the bound
   `TauCeti.norm_le_mul_norm_covariantLaplacian`.
-* `TauCeti.isMinOn_covariantEnergy_iff`: the variational characterisation of the solution.
+* `ContinuousLinearMap.isMinOn_covariantEnergy_iff`: the variational characterisation of the
+  solution.
 * `TauCeti.covariantLaplacian_eq_iff_forall_testFunction`: the equation `Δ_A B = F` may be tested
   on `C_c^∞(E; V)`.
 
@@ -80,70 +83,74 @@ variable [IsFiniteMeasureOnCompacts μ]
 
 /-- The **energy form** `(B, B') ↦ ∫ ⟪D_A B, D_A B'⟫` of the covariant derivative on
 `{B ∈ L^q : ∇B ∈ L²}`, where linear maps are paired by the Hilbert–Schmidt inner product. -/
-def covariantEnergyForm (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
+def _root_.ContinuousLinearMap.covariantEnergyForm (ρ : U →L[ℝ] V →L[ℝ] V)
+    (A : Lp (E →L[ℝ] U) r μ) :
     VectorD1p μ ⊤ V q 2 →L[ℝ] VectorD1p μ ⊤ V q 2 →L[ℝ] ℝ :=
   ((hilbertSchmidtInnerSL (W := E) (V := V)).lpPairing μ 2 2).bilinearComp
     (covariantDerivL ρ A) (covariantDerivL ρ A)
 
 /-- The **covariant Laplacian** `Δ_A = D^ℓ D_ℓ`, as a map from `{B ∈ L^q : ∇B ∈ L²}` to its dual:
 `(Δ_A B)(B') = -∫ ⟪D_A B, D_A B'⟫`. -/
-def covariantLaplacian (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
+def _root_.ContinuousLinearMap.covariantLaplacian (ρ : U →L[ℝ] V →L[ℝ] V)
+    (A : Lp (E →L[ℝ] U) r μ) :
     VectorD1p μ ⊤ V q 2 →L[ℝ] StrongDual ℝ (VectorD1p μ ⊤ V q 2) :=
   -covariantEnergyForm ρ A
 
 variable (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) (B B' : VectorD1p μ ⊤ V q 2)
 
 /-- The energy form is `∫ ⟪D_A B, D_A B'⟫`. -/
-theorem covariantEnergyForm_apply_apply :
+theorem _root_.ContinuousLinearMap.covariantEnergyForm_apply_apply :
     covariantEnergyForm ρ A B B' =
       ∫ x, (covariantDerivL ρ A B x).hilbertSchmidtInner (covariantDerivL ρ A B' x) ∂μ := by
   simp only [covariantEnergyForm, bilinearComp_apply, lpPairing_eq_integral,
     hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply]
 
 /-- On the diagonal, the energy form is `∫ |D_A B|²`, with pointwise Hilbert–Schmidt norms. -/
-theorem covariantEnergyForm_apply_self :
+theorem _root_.ContinuousLinearMap.covariantEnergyForm_apply_self :
     covariantEnergyForm ρ A B B = ∫ x, (covariantDerivL ρ A B x).hilbertSchmidtNorm ^ 2 ∂μ := by
   simp only [covariantEnergyForm_apply_apply, hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
 
 /-- The energy form is symmetric. -/
-theorem covariantEnergyForm_comm :
+theorem _root_.ContinuousLinearMap.covariantEnergyForm_comm :
     covariantEnergyForm ρ A B B' = covariantEnergyForm ρ A B' B := by
   rw [covariantEnergyForm_apply_apply, covariantEnergyForm_apply_apply]
   exact integral_congr_ae (.of_forall fun x ↦ hilbertSchmidtInner_comm _ _)
 
 /-- The energy form is nonnegative on the diagonal. -/
-theorem covariantEnergyForm_self_nonneg : 0 ≤ covariantEnergyForm ρ A B B := by
+theorem _root_.ContinuousLinearMap.covariantEnergyForm_self_nonneg :
+    0 ≤ covariantEnergyForm ρ A B B := by
   rw [covariantEnergyForm_apply_self]
   positivity
 
 /-- The energy bounds the `L²` norm of the covariant derivative, taken with the operator norm at
 each point: `‖D_A B‖² ≤ ∫ |D_A B|²`. -/
-theorem norm_covariantDerivL_sq_le_covariantEnergyForm :
+theorem _root_.ContinuousLinearMap.norm_covariantDerivL_sq_le_covariantEnergyForm :
     ‖covariantDerivL ρ A B‖ ^ 2 ≤ covariantEnergyForm ρ A B B := by
   rw [covariantEnergyForm_apply_self]
   exact Lp.norm_sq_le_integral_sq_hilbertSchmidtNorm _
 
 /-- The covariant Laplacian is minus the energy form. -/
-theorem covariantLaplacian_apply_eq_neg :
+theorem _root_.ContinuousLinearMap.covariantLaplacian_apply_eq_neg :
     covariantLaplacian ρ A B B' = -covariantEnergyForm ρ A B B' := by
   rw [covariantLaplacian, neg_apply, neg_apply]
 
 /-- **The covariant Laplacian in weak form**: `(Δ_A B)(B') = -∫ ⟪D_A B, D_A B'⟫`. -/
-theorem covariantLaplacian_apply_apply :
+theorem _root_.ContinuousLinearMap.covariantLaplacian_apply_apply :
     covariantLaplacian ρ A B B' =
       -∫ x, (covariantDerivL ρ A B x).hilbertSchmidtInner (covariantDerivL ρ A B' x) ∂μ := by
   rw [covariantLaplacian_apply_eq_neg, covariantEnergyForm_apply_apply]
 
 /-- The covariant Laplacian is symmetric. -/
-theorem covariantLaplacian_comm :
+theorem _root_.ContinuousLinearMap.covariantLaplacian_comm :
     covariantLaplacian ρ A B B' = covariantLaplacian ρ A B' B := by
   rw [covariantLaplacian_apply_eq_neg, covariantLaplacian_apply_eq_neg, covariantEnergyForm_comm]
 
 /-- **Covariance of the covariant Laplacian under constant linear isometries.** If
 `L (ρ u v) = ρ' (M u) (L v)` for a linear isometry `L`, then
 `(Δ_{M A} (L B))(L B') = (Δ_A B)(B')`. -/
-theorem covariantLaplacian_compVectorD1pL {U' V' : Type*} [NormedAddCommGroup U']
-    [NormedSpace ℝ U'] [NormedAddCommGroup V'] [InnerProductSpace ℝ V'] [CompleteSpace V']
+theorem _root_.ContinuousLinearMap.covariantLaplacian_compVectorD1pL {U' V' : Type*}
+    [NormedAddCommGroup U'] [NormedSpace ℝ U'] [NormedAddCommGroup V']
+    [InnerProductSpace ℝ V'] [CompleteSpace V']
     {ρ' : U' →L[ℝ] V' →L[ℝ] V'} {M : U →L[ℝ] U'} (L : V →ₗᵢ[ℝ] V')
     (hL : ∀ u v, L (ρ u v) = ρ' (M u) (L v)) :
     covariantLaplacian ρ' ((compL ℝ E U U' M).compLp A)
@@ -170,8 +177,9 @@ variable [μ.IsAddHaarMeasure]
 
 /-- **For `A = 0` the covariant Laplacian is the Laplacian**: `Δ_0 B` is the distribution
 `φ ↦ ∫ ⟪B, Δφ⟫` on test functions. -/
-theorem covariantLaplacian_zero_apply_ofTestFunctionₗ [FiniteDimensional ℝ V]
-    (ρ : U →L[ℝ] V →L[ℝ] V) (B : VectorD1p μ ⊤ V q 2) (φ : 𝓓((⊤ : Opens E), V)) :
+theorem _root_.ContinuousLinearMap.covariantLaplacian_zero_apply_ofTestFunctionₗ
+    [FiniteDimensional ℝ V] (ρ : U →L[ℝ] V →L[ℝ] V) (B : VectorD1p μ ⊤ V q 2)
+    (φ : 𝓓((⊤ : Opens E), V)) :
     covariantLaplacian ρ (0 : Lp (E →L[ℝ] U) r μ) B (VectorD1p.ofTestFunctionₗ μ ⊤ V q 2 φ) =
       ∫ x, ⟪VectorD1p.valueTopL μ V q 2 B x,
         LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), V) φ x⟫_ℝ ∂μ := by
@@ -205,19 +213,22 @@ variable {ρ : U →L[ℝ] V →L[ℝ] V}
 /-- The constant `K = C + 1 + ‖ρ‖ ‖A‖_r C` in the bound `‖B‖ ≤ K ‖D_A B‖_{L²}`
 (`TauCeti.norm_le_mul_norm_covariantDerivL`), where `C` is the constant of the Sobolev inequality
 for real functions on `E` with gradient in `L²`. -/
-def covariantSobolevConst (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) : ℝ :=
+def _root_.ContinuousLinearMap.covariantSobolevConst (ρ : U →L[ℝ] V →L[ℝ] V)
+    (A : Lp (E →L[ℝ] U) r μ) : ℝ :=
   SNormLESNormFDerivOfEqConst ℝ μ (2 : ℝ≥0∞).toReal + 1 +
     ‖ρ‖ * ‖A‖ * SNormLESNormFDerivOfEqConst ℝ μ (2 : ℝ≥0∞).toReal
 
 omit [CompleteSpace V] [Fact (1 ≤ r)] in
-/-- The value of `TauCeti.covariantSobolevConst`. -/
-theorem covariantSobolevConst_def (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
+/-- The value of `ContinuousLinearMap.covariantSobolevConst`. -/
+theorem _root_.ContinuousLinearMap.covariantSobolevConst_def (ρ : U →L[ℝ] V →L[ℝ] V)
+    (A : Lp (E →L[ℝ] U) r μ) :
     covariantSobolevConst ρ A = SNormLESNormFDerivOfEqConst ℝ μ (2 : ℝ≥0∞).toReal + 1 +
       ‖ρ‖ * ‖A‖ * SNormLESNormFDerivOfEqConst ℝ μ (2 : ℝ≥0∞).toReal := (rfl)
 
 omit [CompleteSpace V] [Fact (1 ≤ r)] in
-/-- The constant `TauCeti.covariantSobolevConst` is positive. -/
-theorem covariantSobolevConst_pos (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
+/-- The constant `ContinuousLinearMap.covariantSobolevConst` is positive. -/
+theorem _root_.ContinuousLinearMap.covariantSobolevConst_pos (ρ : U →L[ℝ] V →L[ℝ] V)
+    (A : Lp (E →L[ℝ] U) r μ) :
     0 < covariantSobolevConst ρ A := by
   rw [covariantSobolevConst_def]
   -- `r` may be less than `1` here, so `Lp` need not be a normed group.
@@ -264,7 +275,7 @@ private theorem covariantLaplacian_eq_iff_eq_dualForcing {A : Lp (E →L[ℝ] U)
 
 /-- **The bound for the covariant Laplace equation**: `‖B‖ ≤ K² ‖Δ_A B‖`, where the norm of `Δ_A B`
 is that of the dual of `{B ∈ L^q : ∇B ∈ L²}` and `K` is linear in `‖A‖_r`
-(`TauCeti.covariantSobolevConst_def`). -/
+(`ContinuousLinearMap.covariantSobolevConst_def`). -/
 theorem norm_le_mul_norm_covariantLaplacian (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ)
     (B : VectorD1p μ ⊤ V q 2) :
@@ -327,8 +338,9 @@ end Haar
 
 /-- **The variational characterisation of the covariant Laplace equation**: `B` minimises
 `∫ ½ |D_A B|² + F(B)` exactly when `Δ_A B = F`. The sign is that of `Δ_A = D^ℓ D_ℓ`. -/
-theorem isMinOn_covariantEnergy_iff [IsFiniteMeasureOnCompacts μ] (ρ : U →L[ℝ] V →L[ℝ] V)
-    (A : Lp (E →L[ℝ] U) r μ) (F : StrongDual ℝ (VectorD1p μ ⊤ V q 2))
+theorem _root_.ContinuousLinearMap.isMinOn_covariantEnergy_iff [IsFiniteMeasureOnCompacts μ]
+    (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ)
+    (F : StrongDual ℝ (VectorD1p μ ⊤ V q 2))
     (B : VectorD1p μ ⊤ V q 2) :
     IsMinOn (fun B ↦ (∫ x, (covariantDerivL ρ A B x).hilbertSchmidtNorm ^ 2 ∂μ) / 2 + F B)
       Set.univ B ↔ covariantLaplacian ρ A B = F := by

@@ -34,14 +34,15 @@ function `|B|` it bounds `B` by `D_A B` alone, for potentials of any size:
 
 ## Main declarations
 
-* `TauCeti.covariantDerivL`: the covariant derivative as a bounded map `D^{1,p}(E; V) → Lᵖ`, with
-  its pointwise formula `TauCeti.ae_covariantDerivL_apply` and the bound
-  `TauCeti.norm_covariantDerivL_apply_le`.
-* `TauCeti.covariantDerivL_compVectorD1pL`: covariance under constant linear maps.
-* `TauCeti.hasWeakFDerivOn_norm_valueTopL`: the weak derivative of `|B|` is
+* `ContinuousLinearMap.covariantDerivL`: the covariant derivative as a bounded map
+  `D^{1,p}(E; V) → Lᵖ`, with its pointwise formula
+  `ContinuousLinearMap.ae_covariantDerivL_apply` and the bound
+  `ContinuousLinearMap.norm_covariantDerivL_apply_le`.
+* `ContinuousLinearMap.covariantDerivL_compVectorD1pL`: covariance under constant linear maps.
+* `TauCeti.hasWeakFDerivOn_norm_valueTopL_covariantDerivL`: the weak derivative of `|B|` is
   `⟪B, D_A B⟫ / |B|`.
-* `TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le`: the covariant diamagnetic
-  inequality.
+* `TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL`: the
+  covariant diamagnetic inequality.
 * `TauCeti.norm_valueTopL_le_mul_norm_covariantDerivL`,
   `TauCeti.norm_weakFDerivTopL_le_mul_norm_covariantDerivL` and
   `TauCeti.norm_le_mul_norm_covariantDerivL`: the bounds of `B` by `D_A B`.
@@ -74,7 +75,7 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ
 /-- The **covariant derivative** `D_A B = ∇B + ρ(A, B)` of `B ∈ D^{1,p}(E; V)` for a potential
 `A ∈ Lʳ(E; E →L[ℝ] U)` acting through the bilinear map `ρ`, where `1/r + 1/q = 1/p`. In coordinates
 it is `D_j B = ∂_j B + ρ(A_j, B)`. -/
-def covariantDerivL (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
+def _root_.ContinuousLinearMap.covariantDerivL (ρ : U →L[ℝ] V →L[ℝ] V) (A : Lp (E →L[ℝ] U) r μ) :
     VectorD1p μ ⊤ V q p →L[ℝ] Lp (E →L[ℝ] V) p μ :=
   VectorD1p.weakFDerivTopL μ V q p +
     ((precompL E ρ).holderL μ r q p A).comp (VectorD1p.valueTopL μ V q p)
@@ -83,13 +84,13 @@ variable (ρ : U →L[ℝ] V →L[ℝ] V) (A A' : Lp (E →L[ℝ] U) r μ) (B : 
 
 /-- The covariant derivative is the sum of the weak derivative and the class of
 `x ↦ ρ(A x ·, B x)`. -/
-theorem covariantDerivL_apply :
+theorem _root_.ContinuousLinearMap.covariantDerivL_apply :
     covariantDerivL ρ A B = VectorD1p.weakFDerivTopL μ V q p B +
       (precompL E ρ).holder p A (VectorD1p.valueTopL μ V q p B) := by
   rw [covariantDerivL, add_apply, comp_apply, holderL_apply_apply]
 
 /-- The covariant derivative at almost every point, as a linear map. -/
-theorem ae_covariantDerivL :
+theorem _root_.ContinuousLinearMap.ae_covariantDerivL :
     ∀ᵐ x ∂μ, covariantDerivL ρ A B x = VectorD1p.weakFDerivTopL μ V q p B x +
       precompL E ρ (A x) (VectorD1p.valueTopL μ V q p B x) := by
   rw [covariantDerivL_apply]
@@ -100,7 +101,7 @@ theorem ae_covariantDerivL :
 
 /-- **The formula for the covariant derivative**: at almost every `x`,
 `(D_A B)(x) e = (∇B)(x) e + ρ (A x e) (B x)` for every direction `e`. -/
-theorem ae_covariantDerivL_apply :
+theorem _root_.ContinuousLinearMap.ae_covariantDerivL_apply :
     ∀ᵐ x ∂μ, ∀ e, covariantDerivL ρ A B x e = VectorD1p.weakFDerivTopL μ V q p B x e +
       ρ (A x e) (VectorD1p.valueTopL μ V q p B x) := by
   filter_upwards [ae_covariantDerivL ρ A B] with x hx e
@@ -108,19 +109,19 @@ theorem ae_covariantDerivL_apply :
 
 /-- For the zero potential the covariant derivative is the weak derivative. -/
 @[simp]
-theorem covariantDerivL_zero :
+theorem _root_.ContinuousLinearMap.covariantDerivL_zero :
     covariantDerivL ρ (0 : Lp (E →L[ℝ] U) r μ) = VectorD1p.weakFDerivTopL μ V q p := by
   rw [covariantDerivL, map_zero, zero_comp, add_zero]
 
 /-- Changing the potential by `A'` changes `D_A B` by `ρ(A', B)`. -/
-theorem covariantDerivL_add_left_apply :
+theorem _root_.ContinuousLinearMap.covariantDerivL_add_left_apply :
     covariantDerivL ρ (A + A') B = covariantDerivL ρ A B +
       (precompL E ρ).holder p A' (VectorD1p.valueTopL μ V q p B) := by
   rw [covariantDerivL_apply, covariantDerivL_apply, holder_add_left, add_assoc]
 
 /-- **The covariant derivative is bounded** from `D^{1,p}(E; V)` to `Lᵖ`:
 `‖D_A B‖_p ≤ (1 + ‖ρ‖ ‖A‖_r) ‖B‖`. -/
-theorem norm_covariantDerivL_apply_le :
+theorem _root_.ContinuousLinearMap.norm_covariantDerivL_apply_le :
     ‖covariantDerivL ρ A B‖ ≤ (1 + ‖ρ‖ * ‖A‖) * ‖B‖ := by
   rw [covariantDerivL_apply, add_mul, one_mul]
   refine (norm_add_le _ _).trans (add_le_add ?_ ((ρ.norm_holder_precompL_le A _).trans ?_))
@@ -131,14 +132,14 @@ theorem norm_covariantDerivL_apply_le :
     exact VectorD1p.norm_valueL_le B
 
 /-- The operator norm of the covariant derivative is at most `1 + ‖ρ‖ ‖A‖_r`. -/
-theorem norm_covariantDerivL_le :
+theorem _root_.ContinuousLinearMap.norm_covariantDerivL_le :
     ‖(covariantDerivL ρ A : VectorD1p μ ⊤ V q p →L[ℝ] Lp (E →L[ℝ] V) p μ)‖ ≤
       1 + ‖ρ‖ * ‖A‖ :=
   opNorm_le_bound _ (by positivity) (norm_covariantDerivL_apply_le ρ A)
 
 /-- The weak derivative is bounded by the covariant derivative and the zeroth-order term:
 `‖∇B‖_p ≤ ‖D_A B‖_p + ‖ρ‖ ‖A‖_r ‖B‖_q`. -/
-theorem norm_weakFDerivTopL_le_norm_covariantDerivL_add :
+theorem _root_.ContinuousLinearMap.norm_weakFDerivTopL_le_norm_covariantDerivL_add :
     ‖VectorD1p.weakFDerivTopL μ V q p B‖ ≤
       ‖covariantDerivL ρ A B‖ + ‖ρ‖ * ‖A‖ * ‖VectorD1p.valueTopL μ V q p B‖ := by
   have h : VectorD1p.weakFDerivTopL μ V q p B = covariantDerivL ρ A B -
@@ -150,8 +151,9 @@ theorem norm_weakFDerivTopL_le_norm_covariantDerivL_add :
 /-- **Covariance under constant linear maps.** If `L (ρ u v) = ρ' (M u) (L v)`, then
 `D_{M A} (L B) = L (D_A B)`. For `ρ = ρ'` the bracket of a Lie algebra and `M = L = Ad(g)`, this is
 covariance under a constant gauge transformation. -/
-theorem covariantDerivL_compVectorD1pL {U' V' : Type*} [NormedAddCommGroup U'] [NormedSpace ℝ U']
-    [NormedAddCommGroup V'] [NormedSpace ℝ V'] [CompleteSpace V'] {ρ' : U' →L[ℝ] V' →L[ℝ] V'}
+theorem _root_.ContinuousLinearMap.covariantDerivL_compVectorD1pL {U' V' : Type*}
+    [NormedAddCommGroup U'] [NormedSpace ℝ U'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [CompleteSpace V'] {ρ' : U' →L[ℝ] V' →L[ℝ] V'}
     {M : U →L[ℝ] U'} {L : V →L[ℝ] V'} (hL : ∀ u v, L (ρ u v) = ρ' (M u) (L v)) :
     covariantDerivL ρ' ((compL ℝ E U U' M).compLp A) (L.compVectorD1pL μ ⊤ q p B) =
       (compL ℝ E V V' L).compLp (covariantDerivL ρ A B) := by
@@ -178,7 +180,7 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ
   {r q p : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ q)] [Fact (1 ≤ p)] [ENNReal.HolderTriple r q p]
 
 /-- On a test function `φ` the covariant derivative is `x ↦ ∇φ(x) + ρ(A x ·, φ x)`. -/
-theorem ae_covariantDerivL_ofTestFunctionₗ (ρ : U →L[ℝ] V →L[ℝ] V)
+theorem _root_.ContinuousLinearMap.ae_covariantDerivL_ofTestFunctionₗ (ρ : U →L[ℝ] V →L[ℝ] V)
     (A : Lp (E →L[ℝ] U) r μ) (φ : 𝓓((⊤ : Opens E), V)) :
     ∀ᵐ x ∂μ, ∀ e, covariantDerivL ρ A (VectorD1p.ofTestFunctionₗ μ ⊤ V q p φ) x e =
       fderiv ℝ (φ : E → V) x e + ρ (A x e) (φ x) := by
@@ -219,7 +221,7 @@ variable [μ.IsAddHaarMeasure]
 /-- **The derivative of `|B|` through the covariant derivative.** If every `ρ u` is skew, then `|B|`
 has the weak derivative `⟪B, D_A B⟫ / |B|`, read as `0` where `B = 0`. In coordinates,
 `∂_j |B| = ⟪B, D_j B⟫ / |B|`. -/
-theorem hasWeakFDerivOn_norm_valueTopL (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
+theorem hasWeakFDerivOn_norm_valueTopL_covariantDerivL (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
     (A : Lp (E →L[ℝ] U) r μ) (B : VectorD1p μ ⊤ V q p) :
     HasWeakFDerivOn μ ⊤ (fun x ↦ ‖VectorD1p.valueTopL μ V q p B x‖) fun x ↦
       (‖VectorD1p.valueTopL μ V q p B x‖⁻¹ • innerSL ℝ (VectorD1p.valueTopL μ V q p B x)).comp
@@ -231,12 +233,12 @@ theorem hasWeakFDerivOn_norm_valueTopL (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
 /-- **The covariant diamagnetic inequality** `|∇|B|| ≤ |D_A B|`. If every `ρ u` is skew and
 `B ∈ D^{1,p}(E; V)`, then `|B|` is an element `w` of `D^{1,p}(E; ℝ)`, and
 `‖∇w(x)‖ ≤ ‖(D_A B)(x)‖` at almost every `x`. -/
-theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
-    (A : Lp (E →L[ℝ] U) r μ) (B : VectorD1p μ ⊤ V q p) :
+theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL
+    (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (A : Lp (E →L[ℝ] U) r μ) (B : VectorD1p μ ⊤ V q p) :
     ∃ w : VectorD1p μ ⊤ ℝ q p,
       (∀ᵐ x ∂μ, VectorD1p.valueTopL μ ℝ q p w x = ‖VectorD1p.valueTopL μ V q p B x‖) ∧
         ∀ᵐ x ∂μ, ‖VectorD1p.weakFDerivTopL μ ℝ q p w x‖ ≤ ‖covariantDerivL ρ A B x‖ := by
-  have h := hasWeakFDerivOn_norm_valueTopL hρ A B
+  have h := hasWeakFDerivOn_norm_valueTopL_covariantDerivL hρ A B
   -- The derivative of `|B|` is in `Lᵖ`, being dominated by `D_A B`.
   have hmeas := h.locallyIntegrableOn_deriv.aestronglyMeasurable
   rw [Measure.restrict_coe_opens_top] at hmeas
@@ -276,7 +278,8 @@ theorem norm_valueTopL_le_mul_norm_covariantDerivL (hρ : ∀ u v, ⟪ρ u v, v�
     (B : VectorD1p μ ⊤ V q p) :
     ‖VectorD1p.valueTopL μ V q p B‖ ≤
       SNormLESNormFDerivOfEqConst ℝ μ p.toReal * ‖covariantDerivL ρ A B‖ := by
-  obtain ⟨w, hw, hDw⟩ := exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le hρ A B
+  obtain ⟨w, hw, hDw⟩ :=
+    exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL hρ A B
   calc ‖VectorD1p.valueTopL μ V q p B‖ = ‖VectorD1p.valueTopL μ ℝ q p w‖ :=
         Lp.norm_eq_norm_of_ae_eq (hw.mono fun x hx ↦ by rw [hx, norm_norm])
     _ ≤ SNormLESNormFDerivOfEqConst ℝ μ p.toReal * ‖VectorD1p.weakFDerivTopL μ ℝ q p w‖ :=
