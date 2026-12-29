@@ -120,7 +120,7 @@ theorem IsPreBrownianReal.exists_mul_edist_rpow_neg_le_lintegral_edist_graph
     TauCeti.Probability.exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal V
   refine ⟨c, hc, fun α s t hst ↦ ?_⟩
   rw [hB.lintegral_edist_graph_rpow, ← NNReal.isometry_coe.edist_eq, eDist_nnDist]
-  exact h α _ hst
+  exact h α _ ((NNReal.isometry_coe.nnDist_eq s t).trans_le hst)
 
 /-- **Expected energy of a measure on the graph of Brownian motion.** Let `1 < α`, and let `B` be a
 pre-Brownian motion that is jointly measurable in time and chance. The image on the random graph of
@@ -161,6 +161,12 @@ theorem IsPreBrownianReal.exists_mul_energy_le_lintegral_energy_map_graph
         exact lintegral_mono_ae <| hμ.mono fun t ht ↦ lintegral_mono_ae <|
           ht.mono fun s hs ↦ hkernel α t s hs
 
+/-- Two times in `[a, b]` are at distance at most `nnDist a b`. -/
+private theorem nnDist_le_nnDist_of_mem_Icc {a b s t : ℝ≥0} (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) : nnDist s t ≤ nnDist a b := by
+  rw [← NNReal.coe_le_coe, coe_nnDist, coe_nnDist]
+  exact NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc hs) (Icc_subset_uIcc ht)
+
 /-- For `3 / 2 ≤ α` and `a < b`, the image of Lebesgue measure on `[a, b]` on the graph of a
 jointly measurable pre-Brownian motion has infinite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
@@ -171,7 +177,7 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
   have h := hle α (nnvolume.restrict (Icc a b)) <|
     ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦
       ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦
-        NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
+        nnDist_le_nnDist_of_mem_Icc ht hs
   rwa [energy_nnvolume_restrict, NNReal.image_coe_Icc,
     energy_volume_restrict_Icc_eq_top (by linarith) (NNReal.coe_lt_coe.2 hab),
     ENNReal.mul_top hc, top_le_iff] at h
@@ -189,7 +195,7 @@ private theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le_of_no
     by finiteness, fun s t hst ↦ ?_⟩
   rw [hB.lintegral_edist_graph_rpow]
   set v := nnDist (s : ℝ) t
-  have hv : v ≤ V := hst
+  have hv : v ≤ V := (NNReal.isometry_coe.nnDist_eq s t).trans_le hst
   have hint : Integrable (fun x : ℝ ↦ |x| ^ q) (gaussianReal 0 v) := by
     simpa [ENNReal.toReal_ofReal hq] using
       (memLp_id_gaussianReal' (μ := 0) (v := v) (ENNReal.ofReal q) (by simp)).integrable_norm_rpow'
@@ -234,7 +240,7 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_lt_top
     calc _ ≤ ∫⁻ _, ∫⁻ _, C ∂μ ∂μ :=
           setLIntegral_mono' measurableSet_Icc fun t ht ↦
             setLIntegral_mono' measurableSet_Icc fun s hs ↦ hle t s <|
-              NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
+              nnDist_le_nnDist_of_mem_Icc ht hs
       _ < ∞ := by simp only [lintegral_const]; finiteness
   -- compare with an exponent `β ∈ (1, 3 / 2)`
   obtain ⟨β, hβ, hβ'⟩ := exists_between (max_lt hα (by norm_num : (1 : ℝ) < 3 / 2))
