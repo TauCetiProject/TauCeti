@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DG.ClosedCategory
 public import TauCeti.CategoryTheory.DG.FullSubcategory
-public import TauCeti.CategoryTheory.DG.HomotopyCategory
 
 /-!
 # Composition with closed morphisms of a DG category
