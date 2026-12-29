@@ -24,7 +24,8 @@ adjoint bundle, read on tensorial forms.
 
 * `TauCeti.PrincipalBundle.adCovariantExtDeriv_adOneFormHodgeStar_eq_zero_iff`: `d_Θ (★ b) = 0` if
   and only if `d_Θ^* b = 0`.
-* `TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_adOneFormHodgeStar`: `★ d_Θ^* ζ` is exact.
+* `exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential`,
+  in the namespace `TauCeti.PrincipalBundle`: `★ d_Θ^* ζ` is exact.
 
 ## References
 
@@ -79,7 +80,8 @@ theorem adCovariantExtDeriv_adOneFormHodgeStar_eq_zero_iff {b : adTensorialForms
 omit [IB.Boundaryless] in
 /-- **The Hodge star of a coexact one-form is exact**: `★ d_Θ^* ζ = d_Θ ξ` for some section `ξ` of
 the adjoint bundle. -/
-theorem exists_adCovariantDeriv_eq_adOneFormHodgeStar {r : adTensorialForms G P IB IG 1}
+theorem exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential
+    {r : adTensorialForms G P IB IG 1}
     {ζ : Cₛ^∞⟮IB; EB [⋀^Fin 2]→L[ℝ] AdjointModule IG G,
       fun x : M ↦ TangentSpace IB x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x⟯}
     (hr : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤

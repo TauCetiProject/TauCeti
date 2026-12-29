@@ -178,7 +178,10 @@ theorem innerSL_adjointContinuousLinearMap_adjointContinuousLinearMap
   have hu := smul_of (I := I) g u
   have hv := smul_of (I := I) g v
   rw [hu, hv] at h
-  exact (inner_of (I := I) (G := G) _ _).symm.trans (h.trans (inner_of u v))
+  -- `adjointContinuousLinearMap g` acts on the type synonym `GroupLieAlgebra I G` of `E`, so
+  -- `innerSL_apply_apply` does not rewrite in the goal; it is used as the outer links instead.
+  exact (innerSL_apply_apply ℝ _ _).trans <| (inner_of (I := I) (G := G) _ _).symm.trans
+    (h.trans ((inner_of u v).trans (innerSL_apply_apply ℝ u v).symm))
 
 /-- The adjoint module is the model space of `G`, as a normed space. -/
 private def modelEquiv : E ≃L[ℝ] AdjointModule I G :=

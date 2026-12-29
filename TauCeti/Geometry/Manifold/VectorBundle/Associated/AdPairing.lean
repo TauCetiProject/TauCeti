@@ -28,7 +28,7 @@ pairing `κ(a ∧ b)` of two tensorial one-forms on the total space
 
 * `TauCeti.AssociatedBundle.adPairingSection_innerSL`: for an `Ad`-invariant inner product on `𝔤`,
   the induced fibre pairing is the fibre inner product.
-* `TauCeti.AssociatedBundle.adPairing_apply_one_one`: the value
+* `TauCeti.PrincipalBundle.adPairing_apply_one_one`: the value
   `κ(a ∧ b) (u, v) = κ (α u, β v) - κ (α v, β u)`, where `α` and `β` are the `ad(P)`-valued forms of
   `a` and `b`.
 
@@ -72,7 +72,10 @@ private def adjointModuleForm : AdjointModule IG G →L[ℝ] AdjointModule IG G 
 private theorem adjointModuleForm_of_of (u v : EG) :
     adjointModuleForm G IG κ (AdjointModule.of (I := IG) (G := G) u)
       (AdjointModule.of (I := IG) (G := G) v) = κ u v :=
-  congrArg₂ (κ · ·) (AdjointModule.of.symm_apply_apply u) (AdjointModule.of.symm_apply_apply v)
+  -- `AdjointModule.of.symm` lands in the type synonym `GroupLieAlgebra IG G` of `EG`, so
+  -- `bilinearComp_apply` does not rewrite in the goal; it is used as the first link instead.
+  (ContinuousLinearMap.bilinearComp_apply ..).trans <| congrArg₂ (κ · ·)
+    (AdjointModule.of.symm_apply_apply u) (AdjointModule.of.symm_apply_apply v)
 
 include hκ in
 /-- On the adjoint module `κ` is invariant under the action of `G`. -/
@@ -113,9 +116,11 @@ theorem adPairingSection_innerSL {EG : Type*} [NormedAddCommGroup EG] [InnerProd
   obtain ⟨v, rfl⟩ := AdjointModule.of.surjective v
   obtain ⟨w, rfl⟩ := AdjointModule.of.surjective w
   rw [inner_mk]
+  -- The pairing of `innerSL ℝ` is stated on `EG` while the inner product lives on the type synonym
+  -- `AdjointModule IG G`, so the steps are chained by `.trans` rather than rewritten.
   exact (adPairingSection_mk_mk (IB := IB) (IG := IG)
     (AdjointModule.innerSL_adjointContinuousLinearMap_adjointContinuousLinearMap G IG) p v w).trans
-      (AdjointModule.inner_of (E := EG) v w).symm
+      ((innerSL_apply_apply ℝ (E := EG) v w).trans (AdjointModule.inner_of (E := EG) v w).symm)
 
 variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [IB.Boundaryless] [IG.Boundaryless]
   (a b : adTensorialForms G P IB IG 1)
@@ -123,7 +128,7 @@ variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [IB.Boundary
 /-- **The invariant pairing of tensorial one-forms on the base**:
 `κ(a ∧ b) (u, v) = κ (α u, β v) - κ (α v, β u)`, where `α` and `β` are the `ad(P)`-valued one-forms
 of `a` and `b`. -/
-theorem adPairing_apply_one_one (x : B) (u v : TangentSpace IB x) :
+theorem _root_.TauCeti.PrincipalBundle.adPairing_apply_one_one (x : B) (u v : TangentSpace IB x) :
     (adPairing κ hκ a b).val x ![u, v] =
       adPairingSection IB P κ hκ x (adTensorialOneFormsEquivSection a x u)
           (adTensorialOneFormsEquivSection b x v) -

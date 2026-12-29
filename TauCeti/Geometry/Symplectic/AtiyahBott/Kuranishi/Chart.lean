@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi
 public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Symplectic.AtiyahBott.CoulombSlice
 
 /-!
@@ -28,13 +26,15 @@ read off from its restriction to `ℋ`, which is the cup product pairing on `H¹
 (`TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`).
 
 The reason is that `φ` moves the points of `𝓜` by coexact one-forms `d_Θ^* ζ`, and these are
-`Ω`-orthogonal to the coclosed one-forms
-(`TauCeti.PrincipalBundle.atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential`).
+`Ω`-orthogonal to the coclosed one-forms and to each other
+(`TauCeti.PrincipalBundle.atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential`). So the
+identity holds for any map which moves the points of `𝓜` by coexact forms.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential`:
-  `Ω(a + r, b + r') = Ω(a, b)` for coclosed `a`, `b` and coexact `r`, `r'`.
+* `TauCeti.PrincipalBundle.atiyahBottForm_eq_of_apply_eq_add_smoothExteriorCodifferential`:
+  `Ω(a, b) = Ω(φ a, φ b)` for `a` and `b` in `𝓜` and any map `φ` moving the points of `𝓜` by
+  coexact forms.
 * `TauCeti.PrincipalBundle.exists_openPartialHomeomorph_atiyahBottForm_eq`: there is a Kuranishi
   chart `φ` at `Θ` with `Ω(a, b) = Ω(φ a, φ b)` for `a` and `b` in `𝓜` and every `κ`.
 
@@ -91,37 +91,59 @@ local notation "∇₀" => covariantDerivative (F := AdjointModule IG G) Θ
 /- The quadratic term `(a, b) ↦ ½ [a ∧ b]` of the curvature, on `ad(P)`-valued one-forms. -/
 local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P I₀)
 
-include hβ hΘ in
-/-- **Moving coclosed one-forms by coexact ones does not change the Atiyah–Bott form**:
-`Ω(a + r, b + r') = Ω(a, b)` if `d_Θ^* a = d_Θ^* b = 0` and `r = d_Θ^* ζ`, `r' = d_Θ^* ζ'`, for a
-connection form `Θ` with central curvature over a closed oriented Riemannian surface. -/
-theorem atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential
-    [CovariantDerivative.ContMDiffCovariantDerivative
-      (covariantDerivative (F := AdjointModule IG G) (P := P) Θ) ∞] {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+include hβ in
+/-- **The Atiyah–Bott form along a map moving the thickening by coexact forms.** Let `Θ` be a
+connection form with central curvature on a principal `G`-bundle `P` over a closed oriented
+Riemannian surface, with an `Ad`-invariant inner product on the Lie algebra, and let
+`φ : H^s → H^s` be any map which moves each point `α` of the thickening `𝓜` by a coexact form,
+`φ α = α + d_Θ^* ζ`, such as the chart of
+`TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`. Then
+`Ω(a, b) = Ω(η, η')` for every symmetric invariant bilinear form `κ` on the Lie algebra and all
+points `a` and `b` of `𝓜`, where `η` and `η'` are one-forms with `φ a = η` and `φ b = η'`. -/
+theorem atiyahBottForm_eq_of_apply_eq_add_smoothExteriorCodifferential {ι : Type*} [Fintype ι]
+    (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
+    (B : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {s : ℝ} {φ : B.sobolevSpace s → B.sobolevSpace s}
+    (hφ : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      ∀ α ∈ (∇₀).kuranishiThickening Q₀ (leviCivitaConnection I₀ M),
+        ∃ ζ, φ (B.ofContMDiffSection s α) = B.ofContMDiffSection s
+          (α + (∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ))
+    {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
     (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
       (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
-    (hκs : ∀ u v, κ u v = κ v u) (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
-    {a b r r' : adTensorialForms G P I₀ IG 1}
-    (ha : (∇₀).smoothFormalAdjoint (leviCivitaConnection I₀ M)
-      (adTensorialOneFormsEquivSection a) = 0)
-    (hb : (∇₀).smoothFormalAdjoint (leviCivitaConnection I₀ M)
-      (adTensorialOneFormsEquivSection b) = 0)
-    {ζ ζ'} (hr : adTensorialOneFormsEquivSection r =
-        (∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ)
-    (hr' : adTensorialOneFormsEquivSection r' =
-        (∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ') :
-    atiyahBottForm hκ o (a + r) (b + r') = atiyahBottForm hκ o a b := by
-  have hbr : (∇₀).smoothFormalAdjoint (leviCivitaConnection I₀ M)
-      (adTensorialOneFormsEquivSection (b + r')) = 0 := by
-    rw [LinearEquiv.map_add, LinearMap.map_add, hb, hr']
-    exact (zero_add _).trans <| LinearMap.congr_fun ((isMetricCompatible_covariantDerivative
-      hΘ).smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero
-        (curvatureTensor_covariantDerivative_adjointModule_eq_zero hβ hΘ hcentral)) ζ'
-  rw [LinearMap.map_add₂,
-    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr hbr,
-    add_zero, map_add, atiyahBottForm_swap hκ o hκs r' a,
-    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr' ha,
-    neg_zero, add_zero]
+    (hκs : ∀ u v, κ u v = κ v u) {a b η η' : adTensorialForms G P I₀ IG 1}
+    (ha : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      adTensorialOneFormsEquivSection a ∈ (∇₀).kuranishiThickening Q₀ (leviCivitaConnection I₀ M))
+    (hb : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      adTensorialOneFormsEquivSection b ∈ (∇₀).kuranishiThickening Q₀ (leviCivitaConnection I₀ M))
+    (hη : φ (B.ofContMDiffSection s (adTensorialOneFormsEquivSection a)) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+    (hη' : φ (B.ofContMDiffSection s (adTensorialOneFormsEquivSection b)) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η')) :
+    atiyahBottForm hκ o a b = atiyahBottForm hκ o η η' := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  -- On the thickening `φ` adds a coexact one-form.
+  have key {c θ : adTensorialForms G P I₀ IG 1} (hc : adTensorialOneFormsEquivSection c ∈
+        (∇₀).kuranishiThickening Q₀ (leviCivitaConnection I₀ M))
+      (hθ : φ (B.ofContMDiffSection s (adTensorialOneFormsEquivSection c)) =
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection θ)) :
+      ∃ r ζ, adTensorialOneFormsEquivSection r =
+        (∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ ∧ θ = c + r := by
+    obtain ⟨ζ, hζ⟩ := hφ _ hc
+    obtain ⟨r, hr⟩ := (adTensorialOneFormsEquivSection (P := P)).surjective
+      ((∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ)
+    refine ⟨r, ζ, hr, (adTensorialOneFormsEquivSection (P := P)).injective ?_⟩
+    rw [LinearEquiv.map_add, hr]
+    exact B.ofContMDiffSection_injective s (hθ.symm.trans hζ)
+  obtain ⟨r, ζ, hr, rfl⟩ := key ha hη
+  obtain ⟨r', ζ', hr', rfl⟩ := key hb hη'
+  exact (atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hβ hcentral
+    (CovariantDerivative.mem_kuranishiThickening.1 ha).1
+    (CovariantDerivative.mem_kuranishiThickening.1 hb).1 hr hr').symm
 
 include hβ in
 /-- **The Atiyah–Bott form in Kuranishi's chart.** Let `Θ` be a connection form with central
@@ -161,27 +183,10 @@ theorem exists_openPartialHomeomorph_atiyahBottForm_eq {ι : Type*} [Fintype ι]
           φ (B.ofContMDiffSection s (adTensorialOneFormsEquivSection b)) =
             B.ofContMDiffSection s (adTensorialOneFormsEquivSection η') →
           atiyahBottForm hκ o a b = atiyahBottForm hκ o η η' := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, hpre, hcoex⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hcentral B hs
-  refine ⟨φ, h0, hφ0, hφ', hφ, hφs, hpre, hcoex, fun κ hκ hκs a b η η' ha hb hη hη' ↦ ?_⟩
-  -- On the thickening the chart adds a coexact one-form.
-  have key {c θ : adTensorialForms G P I₀ IG 1} (hc : adTensorialOneFormsEquivSection c ∈
-        (∇₀).kuranishiThickening Q₀ (leviCivitaConnection I₀ M))
-      (hθ : φ (B.ofContMDiffSection s (adTensorialOneFormsEquivSection c)) =
-        B.ofContMDiffSection s (adTensorialOneFormsEquivSection θ)) :
-      ∃ r ζ, adTensorialOneFormsEquivSection r =
-        (∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ ∧ θ = c + r := by
-    obtain ⟨ζ, hζ⟩ := hcoex _ hc
-    obtain ⟨r, hr⟩ := (adTensorialOneFormsEquivSection (P := P)).surjective
-      ((∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ)
-    refine ⟨r, ζ, hr, (adTensorialOneFormsEquivSection (P := P)).injective ?_⟩
-    rw [LinearEquiv.map_add, hr]
-    exact B.ofContMDiffSection_injective s (hθ.symm.trans hζ)
-  obtain ⟨r, ζ, hr, rfl⟩ := key ha hη
-  obtain ⟨r', ζ', hr', rfl⟩ := key hb hη'
-  exact (atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential o hβ hΘ hκ hκs hcentral
-    (CovariantDerivative.mem_kuranishiThickening.1 ha).1
-    (CovariantDerivative.mem_kuranishiThickening.1 hb).1 hr hr').symm
+  exact ⟨φ, h0, hφ0, hφ', hφ, hφs, hpre, hcoex, fun κ hκ hκs a b η η' ha hb hη hη' ↦
+    atiyahBottForm_eq_of_apply_eq_add_smoothExteriorCodifferential o hβ hΘ hcentral B hcoex hκ hκs
+      ha hb hη hη'⟩
 
 end TauCeti.PrincipalBundle

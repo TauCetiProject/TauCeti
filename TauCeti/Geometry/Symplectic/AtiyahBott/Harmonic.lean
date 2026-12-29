@@ -23,12 +23,16 @@ Indeed, by the Hodge decomposition every one-form is the sum of a harmonic, an e
 one, and a harmonic form is `Ω`-orthogonal to the last two
 (`TauCeti.PrincipalBundle.atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker`,
 `TauCeti.PrincipalBundle.atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential`). No assumption
-on the curvature of `Θ` is needed.
+on the curvature of `Θ` is needed. If the curvature of `Θ` is central, the isomorphism
+`ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` of Hodge theory identifies `Ω` on harmonic one-forms with the pairing
+`([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ` given by the cup product, `κ` and integration.
 
 ## Main results
 
 * `TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`: `Ω` is
   nondegenerate on the harmonic one-forms, if `κ` is so.
+* `TauCeti.AssociatedBundle.atiyahBottForm_adHarmonicOneFormsEquiv`: the form on `ℋ¹_Θ` is the
+  pairing on `H¹_Θ`.
 
 ## References
 
@@ -120,5 +124,18 @@ theorem AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForm
     atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr ha₁,
     atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ
       (LinearMap.mem_ker.2 ha₂) ξ, neg_zero, add_zero]
+
+/-- **The Atiyah–Bott form on harmonic one-forms is the pairing on `H¹_Θ`.** Under the isomorphism
+`ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` of Hodge theory, the pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ` is the
+restriction to `ℋ¹_Θ` of the Atiyah–Bott form. -/
+theorem AssociatedBundle.atiyahBottForm_adHarmonicOneFormsEquiv {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
+    (η η' : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
+    adCohomologyOne.atiyahBottForm hκ o hβ hκs hΘ (adHarmonicOneFormsEquiv hβ hΘ hF η)
+        (adHarmonicOneFormsEquiv hβ hΘ hF η') =
+      atiyahBottForm hκ o (η : adTensorialForms G P I₀ IG 1) η' := by
+  rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply,
+    adCohomologyOne.atiyahBottForm_mk_mk]
 
 end TauCeti

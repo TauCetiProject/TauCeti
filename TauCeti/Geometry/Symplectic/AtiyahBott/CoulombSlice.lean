@@ -23,9 +23,12 @@ tensorial one-forms (`TauCeti.PrincipalBundle.adOneFormHodgeStar`), which satisf
 The star exchanges the Coulomb condition `d_Θ^* b = 0` with the condition `d_Θ (★ b) = 0`
 (`TauCeti.PrincipalBundle.adCovariantExtDeriv_adOneFormHodgeStar_eq_zero_iff`), and it sends a
 coexact one-form `d_Θ^* ζ` to an exact one `d_Θ ξ`
-(`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_adOneFormHodgeStar`). As exact one-forms are
-`Ω`-orthogonal to the closed ones, by Stokes' theorem, it follows that coexact one-forms are
-`Ω`-orthogonal to the Coulomb slice, for every connection `Θ` and every symmetric invariant `κ`.
+(`exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential`,
+in the namespace `TauCeti.PrincipalBundle`).
+As exact one-forms are `Ω`-orthogonal to the closed ones, by Stokes' theorem, it follows that
+coexact one-forms are `Ω`-orthogonal to the Coulomb slice, for every connection `Θ` and every
+symmetric invariant `κ`. If the curvature of `Θ` is central, exact one-forms are closed, so the
+coexact one-forms are also `Ω`-orthogonal to each other.
 
 ## Main results
 
@@ -35,6 +38,9 @@ coexact one-form `d_Θ^* ζ` to an exact one `d_Θ ξ`
   product of `a` and `b`, if `κ` is an inner product on the Lie algebra.
 * `TauCeti.PrincipalBundle.atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential`:
   `Ω(d_Θ^* ζ, b) = 0` whenever `d_Θ^* b = 0`.
+* `TauCeti.PrincipalBundle.atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential`:
+  `Ω(a + r, b + r') = Ω(a, b)` for coclosed `a`, `b` and coexact `r`, `r'`, if the curvature of `Θ`
+  is central.
 
 ## References
 
@@ -90,8 +96,10 @@ private theorem adPairing_val_eq_smul_riemannianVolumeForm {x : M} {u v : Tangen
           (adTensorialOneFormsEquivSection b x v) -
         adPairingSection IB P κ hκ x (adTensorialOneFormsEquivSection a x v)
           (adTensorialOneFormsEquivSection b x u)) • riemannianVolumeForm o x :=
-  (eq_smul_riemannianVolumeForm_of_apply_eq_one o _ huv).trans
-    (congrArg (· • riemannianVolumeForm o x) (adPairing_apply_one_one hκ a b x u v))
+  ContinuousAlternatingMap.ext fun w ↦ by
+    rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o _ huv w,
+      adPairing_apply_one_one hκ a b x u v, smul_apply, smul_eq_mul,
+      smul_eq_mul, mul_comm]
 
 end Pairing
 
@@ -168,9 +176,52 @@ theorem atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential
         (leviCivitaConnection IB M) (adTensorialOneFormsEquivSection b) = 0) :
     atiyahBottForm hκ o r b = 0 := by
   have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  obtain ⟨ξ, hξ⟩ := exists_adCovariantDeriv_eq_adOneFormHodgeStar o hβ hΘ hr
+  obtain ⟨ξ, hξ⟩ :=
+    exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential o hβ hΘ hr
   rw [← atiyahBottForm_adOneFormHodgeStar_adOneFormHodgeStar o hκ, ← hξ]
   exact atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ
     ((adCovariantExtDeriv_adOneFormHodgeStar_eq_zero_iff o hβ hΘ).2 hb) ξ
+
+/-- **Moving coclosed one-forms by coexact ones does not change the Atiyah–Bott form**:
+`Ω(a + r, b + r') = Ω(a, b)` if `d_Θ^* a = d_Θ^* b = 0` and `r = d_Θ^* ζ`, `r' = d_Θ^* ζ'`, for a
+connection form `Θ` with central curvature over a closed oriented Riemannian surface and any
+symmetric invariant bilinear form `κ` on the Lie algebra. -/
+theorem atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
+    (hκs : ∀ u v, κ u v = κ v u) {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
+    {a b r r' : adTensorialForms G P IB IG 1}
+    {ζ ζ' : Cₛ^∞⟮IB; EB [⋀^Fin 2]→L[ℝ] AdjointModule IG G,
+      fun x : M ↦ TangentSpace IB x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x⟯}
+    (ha : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+        (leviCivitaConnection IB M) (adTensorialOneFormsEquivSection a) = 0)
+    (hb : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+        (leviCivitaConnection IB M) (adTensorialOneFormsEquivSection b) = 0)
+    (hr : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      adTensorialOneFormsEquivSection r = (covariantDerivative (F := AdjointModule IG G)
+        Θ).smoothExteriorCodifferential (leviCivitaConnection IB M) ζ)
+    (hr' : haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      adTensorialOneFormsEquivSection r' = (covariantDerivative (F := AdjointModule IG G)
+        Θ).smoothExteriorCodifferential (leviCivitaConnection IB M) ζ') :
+    atiyahBottForm hκ o (a + r) (b + r') = atiyahBottForm hκ o a b := by
+  -- `Ω(r, r') = Ω(★ r, ★ r') = Ω(d_Θ ξ, d_Θ ξ')`, and `d_Θ ξ'` is closed as the curvature is
+  -- central.
+  obtain ⟨ξ, hξ⟩ :=
+    exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential o hβ hΘ hr
+  obtain ⟨ξ', hξ'⟩ :=
+    exists_adCovariantDeriv_eq_adOneFormHodgeStar_of_eq_smoothExteriorCodifferential o hβ hΘ hr'
+  have hrr' : atiyahBottForm hκ o r r' = 0 := by
+    rw [← atiyahBottForm_adOneFormHodgeStar_adOneFormHodgeStar o hκ, ← hξ, ← hξ']
+    exact atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ
+      (adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hΘ hcentral ξ') ξ
+  rw [LinearMap.map_add₂, map_add, map_add, hrr',
+    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr hb,
+    atiyahBottForm_swap hκ o hκs r' a,
+    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr' ha,
+    neg_zero, add_zero, add_zero, add_zero]
 
 end TauCeti.PrincipalBundle

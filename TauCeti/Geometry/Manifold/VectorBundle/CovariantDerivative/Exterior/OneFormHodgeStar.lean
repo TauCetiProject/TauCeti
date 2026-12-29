@@ -29,6 +29,8 @@ Both are pointwise identities. The connection `∇` need not be flat or preserve
 
 * `CovariantDerivative.hom_oneFormHodgeStar_apply`: `∇_w (★ α) = -(∇_w α) ∘ J`, that is, `★` is
   parallel.
+* `CovariantDerivative.hom_hom_toBilinearSection_apply`: `∇_w (ξ vol) = (∇_w ξ) vol`.
+* `CovariantDerivative.smoothExteriorCovDeriv_oneFormHodgeStar_apply`: `d_∇ (★ α) = -(∇* α) vol`.
 * `CovariantDerivative.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis`: the value of
   `d_∇ (★ α)` on a positive orthonormal basis is `-∇* α`.
 * `CovariantDerivative.smoothExteriorCovDeriv_oneFormHodgeStar_eq_zero_iff`: `d_∇ (★ α) = 0` if and
@@ -66,14 +68,6 @@ namespace CovariantDerivative
 
 variable (cov : _root_.CovariantDerivative I F V)
 
-/-- The rotation by a right angle is parallel for a metric connection on the tangent bundle. -/
-private theorem hom_rightAngle_eq_zero
-    {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
-    (hT : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) covT) (x : M) :
-    covT.hom covT (fun y ↦ o.rightAngleAlmostComplexStructure.toEndomorphism y) x = 0 :=
-  hT.hom_almostComplexStructure_eq_zero_of_finrank_le_two _ o.card_eq.symm.le
-    o.inner_rightAngleAlmostComplexStructure x
-
 omit [ContMDiffVectorBundle ∞ F V I] in
 /-- **The Hodge star commutes with covariant differentiation**: `∇_w (★ α) = -(∇_w α) ∘ J`, for any
 metric connection on the tangent bundle in the definition of `∇ α`. -/
@@ -91,11 +85,12 @@ theorem hom_oneFormHodgeStar_apply
   rw [h, hom_neg, neg_apply, neg_apply,
     hom_comp covT covT cov (o.rightAngleAlmostComplexStructure.toEndomorphism.contMDiff
       |>.mdifferentiableAt (by simp)) (α.contMDiff.mdifferentiableAt (by simp)),
-    hom_rightAngle_eq_zero o hT]
+    hT.hom_rightAngleAlmostComplexStructure_eq_zero o]
   simp
 
-/-- The covariant derivative of `ξ vol`, as a section of bilinear maps, is `∇ξ ⊗ vol`. -/
-private theorem hom_hom_toBilinearSection_apply
+/-- The covariant derivative of `ξ vol`, as a section of bilinear maps, is `∇ξ ⊗ vol`:
+`∇_w (ξ vol) (u, v) = ⟪J u, v⟫ ∇_w ξ`, for any metric connection on the tangent bundle. -/
+theorem hom_hom_toBilinearSection_apply
     {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
     (hT : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) covT)
     {ζ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯}
@@ -117,7 +112,8 @@ private theorem hom_hom_toBilinearSection_apply
   have hξ := ξ.contMDiff.mdifferentiableAt (x := x) (by simp)
   -- As `J` is parallel, `w ⟪J X, Y⟫ = ⟪J (∇_w X), Y⟫ + ⟪J X, ∇_w Y⟫`.
   have hcovJ : covT (fun y ↦ J y (X y)) x w = J x (covT X x w) :=
-    covT.covariantDerivative_clm_apply_of_hom_eq_zero covT hJ hX' (hom_rightAngle_eq_zero o hT x) w
+    covT.covariantDerivative_clm_apply_of_hom_eq_zero covT hJ hX' 
+      (hT.hom_rightAngleAlmostComplexStructure_eq_zero o x) w
   have hd : mvfderiv I (fun y ↦ ⟪J y (X y), Y y⟫) x w =
       ⟪J x (covT X x w), Y x⟫ + ⟪J x (X x), covT Y x w⟫ := by
     classical
@@ -152,20 +148,28 @@ theorem smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis
     formalAdjoint_eq_sum _ _ _ _ b, Fin.sum_univ_two, map_neg]
   abel
 
+/-- **The exterior derivative of the Hodge star is the formal adjoint**: `d_∇ (★ α) = -(∇* α) vol`,
+for any connection `∇` on a bundle over an oriented Riemannian surface. -/
+theorem smoothExteriorCovDeriv_oneFormHodgeStar_apply
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) (x : M)
+    (u v : TangentSpace I x) :
+    cov.smoothExteriorCovDeriv (o.oneFormHodgeStar α) x ![u, v] =
+      riemannianVolumeForm o x ![u, v] •
+        -cov.smoothFormalAdjoint (leviCivitaConnection I M) α x := by
+  obtain ⟨b, hb, hJ⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
+  have hvol : riemannianVolumeForm o x ![b 0, b 1] = 1 := by
+    rw [o.riemannianVolumeForm_eq_inner, hJ, real_inner_self_eq_norm_sq, b.orthonormal.1 1,
+      one_pow]
+  rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o _ hvol,
+    cov.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis o α
+      (hb.trans (o.toVectorBundleOrientation_apply x))]
+
 /-- **The Hodge star exchanges closed and coclosed one-forms**: `d_∇ (★ α) = 0` if and only if
 `∇* α = 0`, for any connection `∇` on a bundle over an oriented Riemannian surface. -/
 theorem smoothExteriorCovDeriv_oneFormHodgeStar_eq_zero_iff
     {α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯} :
     cov.smoothExteriorCovDeriv (o.oneFormHodgeStar α) = 0 ↔
       cov.smoothFormalAdjoint (leviCivitaConnection I M) α = 0 := by
-  obtain ⟨ξ, hξ⟩ := o.exists_eq_riemannianVolumeForm_smul
-    (cov.smoothExteriorCovDeriv (o.oneFormHodgeStar α))
-  -- The coefficient of `d_∇ (★ α)` against the area form is `-∇* α`.
-  have key (x : M) : ξ x = -cov.smoothFormalAdjoint (leviCivitaConnection I M) α x := by
-    obtain ⟨b, hb, hJ⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
-    rw [← cov.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis o α
-      (hb.trans (o.toVectorBundleOrientation_apply x)), hξ, o.riemannianVolumeForm_eq_inner, hJ]
-    simp
   refine ⟨fun h ↦ ContMDiffSection.ext fun x ↦ ?_, fun h ↦ ContMDiffSection.ext fun x ↦ ?_⟩
   · obtain ⟨b, hb, -⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
     have hx := cov.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis o α
@@ -174,7 +178,7 @@ theorem smoothExteriorCovDeriv_oneFormHodgeStar_eq_zero_iff
     simpa using hx.symm
   · ext w
     obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] := ⟨w 0, w 1, by ext i; fin_cases i <;> rfl⟩
-    rw [hξ, key, h]
+    rw [smoothExteriorCovDeriv_oneFormHodgeStar_apply, h]
     simp
 
 /-- **The Hodge star of a coexact one-form is exact**: `★ d_∇* (ξ vol) = ∇ ξ` for a section `ξ` of

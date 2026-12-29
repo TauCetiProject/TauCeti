@@ -132,23 +132,17 @@ theorem exists_eq_riemannianVolumeForm_smul
   have hB (u v : TangentSpace I x) : B x u v = ζ x ![u, v] := by simp [B]
   have hswap (u v : TangentSpace I x) : B x u v = -B x v u := by
     rw [hB, hB, (ζ x).apply_vecCons_swap]
-  have hself (u : TangentSpace I x) : B x u u = 0 := by
-    rw [hB]
-    exact (ζ x).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by simp)
   have hξ : ξ x = (-2 : ℝ) • B x (b 0) (b 1) := by
     have h : ξ x = ∑ i, B x (o.rightAngleAlmostComplexStructure x (b i)) (b i) := by
       refine (LinearMap.BilinMap.metricTrace_eq_sum _ b).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
       simp [C]
     rw [h, Fin.sum_univ_two, hJ, hJ', map_neg, neg_apply, hswap (b 1)]
     module
-  rw [ContMDiffSection.coe_smul, Pi.smul_apply, hξ, riemannianVolumeForm_eq_inner, ← hB,
-    ← b.sum_repr' u, ← b.sum_repr' v]
-  simp only [Fin.sum_univ_two, map_add, map_smul, add_apply, smul_apply, hself, hJ, hJ',
-    hswap (b 1) (b 0), inner_add_left, inner_add_right, real_inner_smul_left,
-    real_inner_smul_right, inner_neg_left, b.inner_eq_ite]
-  simp only [smul_zero, smul_neg, zero_add, add_zero, one_ne_zero, ↓reduceIte, mul_zero, mul_neg,
-    mul_one, zero_ne_one, neg_zero, neg_smul, OfNat.ofNat_ne_zero, ne_eq, not_false_eq_true,
-    inv_smul_smul₀, neg_neg]
+  have hvol : riemannianVolumeForm o x ![b 0, b 1] = 1 := by
+    rw [riemannianVolumeForm_eq_inner, hJ, real_inner_self_eq_norm_sq, b.orthonormal.1 1, one_pow]
+  -- A two-form on the plane is its value on the unit square `(b 0, b 1)` times the area form.
+  rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o (ζ x) hvol, ContMDiffSection.coe_smul,
+    Pi.smul_apply, hξ, hB]
   module
 
 end VolumeForm
