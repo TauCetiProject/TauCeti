@@ -239,22 +239,25 @@ theorem exists_dgPoly_eq_dgPolyDeriv (c : Fin q → E) :
     rw [dgPoly_apply, dgPolyDeriv_apply, Fin.sum_univ_castSucc, Fin.sum_univ_succ]
     simp [smul_smul, mul_comm]
 
+/-- The scalar polynomial of degree less than `q` with coefficients `c` evaluates to `dgPoly c`. -/
+private theorem eval_degreeLTEquiv_symm (c : Fin q → ℝ) (t : ℝ) :
+    ((degreeLTEquiv ℝ q).symm c : ℝ[X]).eval t = dgPoly c t := by
+  rw [eval_eq_sum_degreeLTEquiv ((degreeLTEquiv ℝ q).symm c).property, dgPoly_apply]
+  simp only [Subtype.coe_eta, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_comm]
+
 /-- The monomial moments on `[0, 1]` determine a scalar polynomial of degree less than `q`. -/
 private theorem eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero {q : ℕ} {c : Fin q → ℝ}
     (h : ∀ j : Fin q, ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t = 0) : c = 0 := by
   let p : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm c
-  have hp (t : ℝ) : (p : ℝ[X]).eval t = dgPoly c t := by
-    rw [eval_eq_sum_degreeLTEquiv p.property, dgPoly_apply]
-    simp only [p, Subtype.coe_eta, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_comm]
+  have hp (t : ℝ) : (p : ℝ[X]).eval t = dgPoly c t := eval_degreeLTEquiv_symm c t
   have hself : ∫ t in (0 : ℝ)..1, dgPoly c t * (p : ℝ[X]).eval t = 0 :=
     integral_mul_eval_eq_zero_of_moments (m := q)
       ((continuous_dgPoly c).intervalIntegrable 0 1)
       (fun i hi ↦ by simpa only [mul_comm] using h ⟨i, hi⟩) p.property
   have hp0 : (p : ℝ[X]) = 0 := by
     by_contra hne
-    have hpos := integral_eval_pos (p := (p : ℝ[X]) ^ 2) (pow_ne_zero 2 hne) zero_lt_one
-      fun t _ ↦ by simpa using sq_nonneg _
-    simp only [hp, sq, eval_mul] at hpos hself
+    have hpos := integral_eval_mul_self_pos hne zero_lt_one
+    simp only [hp] at hpos hself
     exact hpos.ne' hself
   exact (LinearEquiv.map_eq_zero_iff _).1 (Subtype.ext hp0 : p = 0)
 
@@ -264,20 +267,16 @@ theorem exists_norm_coeff_le_mul_integral_norm_dgPoly (q : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (c : Fin q → E)
       (i : Fin q), ‖c i‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
   -- The moment map is injective on a finite-dimensional space, so it is bounded below.
-  let T : (Fin q → ℝ) →ₗ[ℝ] (Fin q → ℝ) :=
-    { toFun := fun c j ↦ ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t
-      map_add' := fun c d ↦ by
-        ext j
-        simp only [dgPoly_add, mul_add, Pi.add_apply]
-        exact intervalIntegral.integral_add
-          (by apply Continuous.intervalIntegrable; fun_prop)
-          (by apply Continuous.intervalIntegrable; fun_prop)
-      map_smul' := fun r c ↦ by
-        ext j
-        simp only [dgPoly_smul, smul_eq_mul, mul_left_comm, Pi.smul_apply, RingHom.id_apply,
-          intervalIntegral.integral_const_mul] }
+  let T : (Fin q → ℝ) →ₗ[ℝ] (Fin q → ℝ) := LinearMap.pi fun j ↦
+    intervalIntegralMulEval ((continuous_pow (j : ℕ)).intervalIntegrable (μ := volume) 0 1) ∘ₗ
+      (degreeLT ℝ q).subtype ∘ₗ (degreeLTEquiv ℝ q).symm.toLinearMap
+  have hTapply (c : Fin q → ℝ) (j : Fin q) :
+      T c j = ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t := by
+    simp only [T, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+      LinearEquiv.coe_toLinearMap, intervalIntegralMulEval_apply, eval_degreeLTEquiv_symm]
   have hker : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun c hc ↦
-    eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero fun j ↦ congrFun hc j
+    eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero fun j ↦
+      (hTapply c j).symm.trans (congrFun hc j)
   obtain ⟨K, -, hK⟩ := T.exists_antilipschitzWith hker
   refine ⟨K, K.coe_nonneg, fun E _ _ c i ↦ ?_⟩
   obtain ⟨φ, hφ, hφi⟩ := exists_dual_vector'' ℝ (c i)
@@ -288,6 +287,7 @@ theorem exists_norm_coeff_le_mul_integral_norm_dgPoly (q : ℕ) :
     intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
   have hT : ‖T fun i ↦ φ (c i)‖ ≤ ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
     refine (pi_norm_le_iff_of_nonneg hnonneg).2 fun j ↦ ?_
+    rw [hTapply]
     refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
       (.of_forall fun t ht ↦ ?_) (by apply Continuous.intervalIntegrable; fun_prop)
     rw [norm_mul, norm_pow, Real.norm_of_nonneg ht.1.le]
@@ -590,9 +590,8 @@ theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g U₀ c) {ψ : S} {lam : �
     simpa only [Fin.val_mk, pow_zero, mul_one, real_inner_comm ψ] using hg ⟨0, hq⟩ ψ
   let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
   have hEval (t : ℝ) : (P : ℝ[X]).eval t = ⟪ψ, dgPoly c t⟫_ℝ := by
-    rw [eval_eq_sum_degreeLTEquiv P.property, Subtype.eta]
-    simp only [P, LinearEquiv.apply_symm_apply, dgPoly_apply, inner_sum, real_inner_smul_right]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+    simpa only [innerSL_apply_apply] using
+      (eval_degreeLTEquiv_symm _ t).trans (map_dgPoly (innerSL ℝ ψ) c t).symm
   have hDeriv (t : ℝ) : (P : ℝ[X]).derivative.eval t = ⟪ψ, dgPolyDeriv c t⟫_ℝ := by
     have hd := (P : ℝ[X]).hasDerivAt t
     rw [funext hEval] at hd
