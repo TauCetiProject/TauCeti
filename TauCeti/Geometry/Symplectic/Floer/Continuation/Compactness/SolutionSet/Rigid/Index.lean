@@ -215,8 +215,10 @@ theorem eq_and_eq_and_injective_coprod_of_reflTransGen
   rcases hm with rfl | hm <;> rcases hp with rfl | hp
   · refine ⟨rfl, rfl, (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _
       (ContinuousLinearMap.finiteDimensional_ker_coprod _ S) hsurj ?_).injective⟩
-    rw [ContinuousLinearMap.index_coprod]
-    exact_mod_cast hidx ▸ hindex
+    rw [ContinuousLinearMap.index_coprod, ← Int.cast_inj (α := ℝ)]
+    push_cast
+    rw [hidx]
+    exact_mod_cast hindex
   all_goals linarith
 
 /-- **Finiteness of the continuation cylinders of index zero.** Let `ω = Im ⟪·, ·⟫`, and let the

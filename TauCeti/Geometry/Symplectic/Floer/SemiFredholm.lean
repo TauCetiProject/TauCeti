@@ -176,9 +176,9 @@ theorem IsCylindricalNearEnds.eq_projIcc (hcyl : IsCylindricalNearEnds J Ks Kt J
     exact ⟨rfl, rfl, rfl⟩
 
 /-- **Cylindrical data factor through a compact set.** Floer data of period one in `t` that are
-cylindrical near the ends take at every point of the plane the values they take at some point of a
-fixed compact rectangle `[-|R|, |R|] × [0, 1]`. This makes estimates with constants for a compact
-set of parameters uniform over the cylinder. -/
+cylindrical near the ends factor through some compact set `Q` of the plane: there is a map `φ` into
+`Q` such that the data at every point `z` are their values at `φ z`. Estimates with constants that
+are uniform over `Q` are thus uniform over the cylinder. -/
 theorem IsCylindricalNearEnds.exists_isCompact_forall_mem_and_comp_eq
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
     (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))

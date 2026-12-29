@@ -72,6 +72,8 @@ The finiteness for a single datum, in
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `coeFn_floerCylinderExtendedOperator`: the extended operator pointwise, as the sum of the
+  linearized operator and the parameter derivative.
 * `eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator`: a cylinder whose extended
   operator is injective with closed range is isolated among the pairs of a parameter and a cylinder
   with the same ends.
@@ -152,6 +154,28 @@ theorem floerCylinderExtendedOperator_const (ω : SymplecticForm V)
         (ContinuousLinearMap.fst ℝ (H1 V) P) := by
   rw [floerCylinderExtendedOperator_def, coprod_floerParameterOperator_const]
 
+/-- **The extended operator pointwise.** When the coefficients of `D_{p,u}` are essentially
+bounded and the parameter derivative `S` of the family along `u` is square integrable, the extended
+operator sends `(ξ, μ)` to the function `z ↦ D_{p,u} ξ (z) + S μ (z)`, almost everywhere on the
+cylinder. -/
+theorem coeFn_floerCylinderExtendedOperator {p : P} {u : ℝ × ℝ → V}
+    (hM : MemLp (ω.floerJetCoeff (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) (Ks p)
+      (Kt p) u) ∞ stripMeasure)
+    (hS : MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+      Ks Kt u p) 2 stripMeasure) (ξ : H1 V) (μ : P) :
+    ω.floerCylinderExtendedOperator J Ks Kt p u (ξ, μ) =ᵐ[stripMeasure] fun z ↦
+      ω.floerJetCoeff (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) (Ks p) (Kt p) u z
+          ((ξ : Lp (V × V × V) 2 stripMeasure) z) +
+        ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+          p z μ := by
+  rw [floerCylinderExtendedOperator_apply]
+  filter_upwards [Lp.coeFn_add (ω.floerSobolevOperator 2
+      (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) (Ks p) (Kt p) u ξ)
+    (ω.floerParameterOperator (univ ×ˢ Icc 0 1)
+      (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p μ),
+    ω.coeFn_floerSobolevOperator hM ξ, ω.coeFn_floerParameterOperator hS μ] with z h₁ h₂ h₃
+  rw [h₁, Pi.add_apply, h₂, h₃]
+
 /-- On the ends the parameter derivative of the family vanishes, since there the data do not depend
 on the parameter. -/
 private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
@@ -195,7 +219,7 @@ variable (hO : IsOpen O)
 include hO hcyl hKs hKt hJ hp₀ hv
 
 /-- The parameter derivative of the family along a cylinder is square integrable. -/
-private theorem memLp_floerParameterDeriv_of_mem_floerCylinderSet :
+theorem memLp_floerParameterDeriv_of_mem_floerCylinderSet :
     MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
       p₀) 2 stripMeasure :=
   ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
@@ -409,7 +433,6 @@ theorem eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator [Complet
     memLp_and_exists_hasSemiFredholmEstimate_floerJetCoeff_of_mem_floerCylinderSet (hcyl p₀ hp₀)
       (hKs.contDiff_slice hp₀) (hKt.contDiff_slice hp₀) (hJ.contDiff_slice hp₀) (hKsper p₀ hp₀)
       (hKtper p₀ hp₀) hB (hJc p₀ hp₀) hLm hLp hxm hxp hndm hndp hv hvm hvp
-  have hS := memLp_floerParameterDeriv_of_mem_floerCylinderSet hO hcyl hKs hKt hJ hp₀ hv
   obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_memLp_jet_sub hcyl hKs hKt hJ hKsper hKtper hJper hB hJt
     hp₀ hv hM hest
   have hL : IsCompact (Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
@@ -436,14 +459,10 @@ theorem eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator [Complet
       jet (w k - v) := hj.coeFn_toLp
   -- The extended operator is bounded below, so the pointwise bound makes `(ξ, p - p₀)` vanish.
   obtain ⟨hx, hpk⟩ := hker x (p k - p₀) (by
-    rw [floerCylinderExtendedOperator_apply]
-    filter_upwards [Lp.coeFn_add (ω.floerSobolevOperator 2
-        (fun z y ↦ (J p₀ z y).toLinearMap.toContinuousLinearMap) (Ks p₀) (Kt p₀) v x)
-      (ω.floerParameterOperator (univ ×ˢ Icc 0 1)
-        (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v p₀ (p k - p₀)),
-      ω.coeFn_floerSobolevOperator hM x, ω.coeFn_floerParameterOperator hS (p k - p₀), hxz,
-      ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ h₃ h₄ hz
-    rw [h₁, Pi.add_apply, h₂, h₃, h₄, floerJetCoeff_jet]
+    filter_upwards [coeFn_floerCylinderExtendedOperator hM
+        (memLp_floerParameterDeriv_of_mem_floerCylinderSet hO hcyl hKs hKt hJ hp₀ hv) x (p k - p₀),
+      hxz, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ hz
+    rw [h₁, h₂, floerJetCoeff_jet]
     exact hk z hz)
   refine ⟨sub_eq_zero.1 hpk, sub_eq_zero.1 (eq_zero_of_ae_eq_zero hξ.continuous hper ?_)⟩
   rw [hx] at hxz
