@@ -122,7 +122,8 @@ theorem IsIrreducible.finrank_eq_one [IsLieAbelian 𝔤] [IsMulCommutative K] [A
       { toLinearMap := M.ρ a
         map_lie' {x v} := by simp [M.map_lie, isTrivial_apply]
         map_ρ b v := by
-          simpa using LinearMap.congr_fun (((commute_iff_eq a b).mpr (mul_comm' a b)).map M.ρ).eq v }
+          have hab : Commute a b := (commute_iff_eq a b).mpr (mul_comm' a b)
+          simpa using LinearMap.congr_fun (hab.map M.ρ).eq v }
       ⟨fun g v ↦ by simp [A.map_ρ]⟩
   have hG' (g : G) : ∃ c : k, ∀ v : V, A.ρ g v = c • v :=
     hA.exists_forall_ρ_apply_eq_smul hadm hG A fun h ↦

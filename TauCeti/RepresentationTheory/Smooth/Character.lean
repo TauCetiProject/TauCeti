@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.ScalarAction
 
 /-!
 # Smooth characters and twists of smooth representations
@@ -26,6 +27,8 @@ as an object of the smooth category.
 
 * `Representation.isOpen_ker_ofLinearCharacter`: if the kernel of `χ` is open, so is that of `A(χ)`.
 * `TauCeti.isSmooth_ofLinearCharacter_iff`: `A(χ)` is smooth exactly when `χ` is.
+* `Representation.isSmoothCharacter_of_forall_apply_eq_smul`: a character through which a group acts
+  smoothly on a nonzero torsion-free module is smooth.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
   character is smooth exactly when the representation is.
@@ -47,6 +50,16 @@ theorem Representation.isOpen_ker_ofLinearCharacter {A G : Type*} [CommSemiring 
     IsOpen ((ofLinearCharacter χ.val).ker : Set G) := by
   rw [ker_ofLinearCharacter]
   exact TauCeti.mem_openKerHom.mp χ.property
+
+/-- If a topological group acts smoothly on a nonzero torsion-free module through a character, then
+the character is smooth. -/
+theorem Representation.isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k] [IsCancelMulZero k]
+    [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
+    [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
+    (hω : ∀ g v, ρ g v = ω g • v) : TauCeti.IsSmoothCharacter ω := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  rw [TauCeti.isSmoothCharacter_iff, ker_eq_stabilizer_of_forall_apply_eq_smul hω hv]
+  exact IsSmooth.isOpen_stabilizer v
 
 namespace TauCeti
 

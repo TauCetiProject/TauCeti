@@ -569,6 +569,35 @@ theorem commute_centerInfKerAction {M : GKModule Ad V} [Monoid G] (A : Commuting
     Commute ((centerInfKerAction M).ρ a) (A.ρ g) :=
   (commute_iff_eq _ _).mpr (LinearMap.ext fun v ↦ by simp [A.map_ρ])
 
+/-- Every `(𝔤, K)`-submodule is stable under the central elements of `K` that act trivially on
+`𝔤`. -/
+theorem isStable_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
+    (centerInfKerAction M).IsStable U :=
+  fun a _ hv ↦ by simpa using U.apply_mem a hv
+
+/-- The action of `centerInfKerAction` on a `(𝔤, K)`-submodule is that of the submodule itself. -/
+theorem submodule_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
+    (centerInfKerAction M).submodule U (isStable_centerInfKerAction U) =
+      centerInfKerAction (M.submodule U) :=
+  ext (MonoidHom.ext fun a ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
+
+/-- Every morphism of `(𝔤, K)`-modules commutes with the central elements of `K` that act trivially
+on `𝔤`. -/
+theorem isIntertwiningMap_centerInfKerAction {M : GKModule Ad V} {N : GKModule Ad W}
+    (f : M.Hom N) : (centerInfKerAction M).ρ.IsIntertwiningMap (centerInfKerAction N).ρ
+      f.toLieModuleHom.toLinearMap :=
+  ⟨fun a v ↦ by simp⟩
+
+/-- A joint subquotient is also a subquotient for the central elements of `K` that act trivially on
+`𝔤`. -/
+theorem IsSubquotientOf.centerInfKerAction {M : GKModule Ad V} {N : GKModule Ad W} [Monoid G]
+    {A : CommutingAction M G} {B : CommutingAction N G} (h : B.IsSubquotientOf A) :
+    (centerInfKerAction N).IsSubquotientOf (centerInfKerAction M) := by
+  obtain ⟨U, -, f, -, hs⟩ := h
+  refine ⟨U, isStable_centerInfKerAction U, f, ?_, hs⟩
+  rw [submodule_centerInfKerAction]
+  exact isIntertwiningMap_centerInfKerAction f
+
 end CenterInfKer
 
 end CommutingAction

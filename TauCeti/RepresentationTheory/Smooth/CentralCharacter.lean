@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -28,8 +29,6 @@ admissibility is assumed.
 
 ## Main results
 
-* `Representation.isSmoothCharacter_of_forall_apply_eq_smul`: a character through which a group acts
-  smoothly on a nonzero torsion-free module is smooth.
 * `Representation.isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap`: the central character
   of a smooth representation with scalar endomorphisms is smooth.
 * `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: a group
@@ -55,16 +54,6 @@ public section
 open TauCeti
 
 namespace Representation
-
-/-- If a topological group acts smoothly on a nonzero torsion-free module through a character, then
-the character is smooth. -/
-theorem isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k] [IsCancelMulZero k]
-    [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
-    [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
-    (hω : ∀ g v, ρ g v = ω g • v) : IsSmoothCharacter ω := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [isSmoothCharacter_iff, ker_eq_stabilizer_of_forall_apply_eq_smul hω hv]
-  exact IsSmooth.isOpen_stabilizer v
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} [TopologicalSpace G] [ρ.IsSmooth]

@@ -9,7 +9,8 @@ public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Schur
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.RepresentationTheory.Smooth.CentralCharacter
+import TauCeti.RepresentationTheory.ScalarAction
+import TauCeti.RepresentationTheory.Smooth.Character
 
 /-!
 # The central character of an irreducible admissible module for the joint action
@@ -187,7 +188,8 @@ theorem centralCharacter_eq_of_exists_ne_zero {A : CommutingAction M G} {B : Com
 admissible, and let `Z` act on `B` as on a subquotient of an ambient module on which `Z` acts
 through a character `χ`. Then `χ` is the central character of `B`. If `Z` maps to the centre of `G`
 and `B` is a subquotient of `A` for `G`, use
-`TauCeti.GKModule.CommutingAction.IsSubquotientOf.comp`. -/
+`TauCeti.GKModule.CommutingAction.IsSubquotientOf.comp`. For the central elements of `K` acting
+trivially on `𝔤`, use `TauCeti.GKModule.CommutingAction.IsSubquotientOf.centerInfKerAction`. -/
 theorem IsSubquotientOf.centralCharacter_eq {C : CommutingAction M Z} {D : CommutingAction N Z}
     (h : D.IsSubquotientOf C) {B : CommutingAction N G} (hB : B.IsIrreducible)
     (hadm : B.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G))
