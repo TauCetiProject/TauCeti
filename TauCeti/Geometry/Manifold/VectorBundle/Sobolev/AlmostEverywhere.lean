@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Measure
 
 /-!
 # Sections representing the same Sobolev section agree almost everywhere
@@ -27,8 +27,6 @@ atlas or to a measure.
   is zero exactly when its representative vanishes almost everywhere.
 * `TauCeti.SobolevSection.Represents.of_tendsto`: along a nontrivial countably generated filter,
   the pointwise limit of sections representing a convergent family of elements represents the limit.
-* `TauCeti.FiniteBundleAtlas.ae_iff_forall_ae_restrict_image`: a property holds almost everywhere
-  on the manifold exactly when it holds almost everywhere in every chart of the atlas.
 -/
 
 public section
@@ -37,32 +35,6 @@ open Bundle Filter MeasureTheory Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology
 
 namespace TauCeti
-
-/-- A property of the points of a closed manifold holds almost everywhere exactly when, in every
-chart of a finite bundle atlas, it holds at almost every point of the chart image. -/
-theorem FiniteBundleAtlas.ae_iff_forall_ae_restrict_image {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-    [IsManifold 𝓘(ℝ, E) 1 M] {F : Type*} [TopologicalSpace F] {V : M → Type*}
-    [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
-    (A : FiniteBundleAtlas E M F V) {P : M → Prop} :
-    (∀ᶠ x in Manifold.ae 𝓘(ℝ, E) M, P x) ↔
-      ∀ i, ∀ᵐ y ∂μ.restrict (A.image i), P ((A.chart i).symm y) := by
-  rw [Manifold.ae_iff_of_iUnion_source_eq_univ (e := fun i ↦ (A.chart i).restr (A.dom i))
-    (fun i ↦ restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas _) (A.isOpen_dom i))
-    (by simp [(A.isOpen_dom _).interior_eq, inter_eq_right.2 (A.dom_subset_chart_source _),
-      A.iUnion_dom]) μ]
-  refine forall_congr' fun i ↦ ?_
-  rw [ae_restrict_iff' (A.image i).isOpen.measurableSet]
-  have htarget (y : E) : y ∈ (((A.chart i).restr (A.dom i)).extend 𝓘(ℝ, E)).target ↔
-      y ∈ A.image i := by
-    refine Iff.trans ?_ (A.mem_image.trans (Set.ext_iff.1
-      ((A.chart i).image_eq_target_inter_inv_preimage (A.dom_subset_chart_source i)) y)).symm
-    simp only [mfld_simps, (A.isOpen_dom i).interior_eq]
-  refine Filter.eventually_congr (.of_forall fun y ↦ ?_)
-  rw [htarget]
-  simp only [mfld_simps]
-  exact Iff.rfl
 
 namespace SobolevSection.Represents
 

@@ -24,18 +24,20 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization
 Let `S` be a closed Riemann surface, `(N, J)` an almost complex manifold and `u : S → N` a
 pseudoholomorphic curve. The curve is *regular* if its linearized operator
 `D_u : W^{1,p}(S, u^*TN) → L^p(S, Λ^{0,1} ⊗ u^*TN)`, `2 < p < ∞`, is surjective. This file proves
-that the pseudoholomorphic curves near a regular curve form a manifold modelled on `ker D_u`: in a
-chart of the Banach space `W^{1,p}(S, u^*TN)` around `0` which is smooth together with its inverse,
-the set of the sections `ξ` for which `x ↦ exp_{u x} (ξ x)` is a pseudoholomorphic curve is the
-linear subspace `ker D_u`. If `S` is connected, the dimension of `ker D_u` is
-`m χ(S) + 2 ⟨c₁(TN, J), u_*[S]⟩`, where `m` is the complex dimension of `N`
+that the smooth pseudoholomorphic curves near a regular curve form a manifold modelled on
+`ker D_u`: a chart of the Banach space `W^{1,p}(S, u^*TN)` around `0`, smooth together with its
+inverse, flattens the set of the sections `ξ` for which `x ↦ exp_{u x} (ξ x)` is a smooth
+pseudoholomorphic curve onto the linear subspace `ker D_u`, that is, it carries the part of this set
+in its source onto the part of `ker D_u` in its target (`TauCeti.IsSliceChart`). If `S` is
+connected, the dimension of `ker D_u` is `m χ(S) + 2 ⟨c₁(TN, J), u_*[S]⟩`, where `m` is the complex
+dimension of `N`
 (`TauCeti.finrank_ker_sobolevL_linearizedCauchyRiemannOperator_of_surjective`).
 
 The Cauchy–Riemann section with values in the `(0,1)`-forms along `u`
-(`TauCeti.SobolevSection.cauchyRiemannZeroOneMapChart`) is smooth, its zeros near `0` are the
-pseudoholomorphic curves near `u` by elliptic regularity, and its derivative at `0` is `D_u`, which
-is a Fredholm operator. The kernel of `D_u` is therefore finite-dimensional, hence complemented, and
-the implicit function theorem applies.
+(`TauCeti.SobolevSection.cauchyRiemannZeroOneMapChart`) is smooth near `0`, its zeros near `0`
+are the sections giving smooth pseudoholomorphic curves by elliptic regularity, and its derivative
+at `0` is `D_u`, which is a Fredholm operator. The kernel of `D_u` is therefore finite-dimensional,
+hence complemented, and the implicit function theorem applies.
 
 The chart is a neighbourhood in the `W^{1,p}` topology. The metric on `N` only serves to
 parametrize the maps near `u` and need not be compatible with `J`. The first theorem is stated for
@@ -57,7 +59,7 @@ and `dφ_x(0) = id`; the exponential map along `u` is the main example.
 * `TauCeti.SmoothAlmostComplexStructure.fiberwiseDeriv_pullbackExpGraphTube_zero`: its fibre
   derivative along the zero section is the identity.
 * `TauCeti.SobolevSection.exists_isSliceChart_isPseudoholomorphic_mapChart`: near a regular curve,
-  the pseudoholomorphic curves are flattened onto `ker D_u`, for a general fibrewise chart.
+  the smooth pseudoholomorphic curves are flattened onto `ker D_u`, for a general fibrewise chart.
 * `TauCeti.SobolevSection.exists_isSliceChart_isPseudoholomorphic_riemannianExp`: the same for the
   exponential map along `u`.
 
