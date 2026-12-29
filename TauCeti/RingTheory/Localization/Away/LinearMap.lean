@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.Torsion.IsomorphismCriterion
+import TauCeti.RingTheory.Localization.Module
 
 /-!
 # Linear maps and localization away from an element
@@ -73,22 +74,12 @@ theorem exists_addMonoidHom_awayMap_mul {A B : Type*} [CommSemiring A] [CommSemi
     ∃ G : S' →+ S, (∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) ∧
       ∀ x y, G (IsLocalization.Away.map S S' f s x * y) = x * G y := by
   let _ : Algebra A B := f.toAlgebra
-  let _ : Algebra A S' := ((algebraMap B S').comp f).toAlgebra
-  let _ : Algebra S S' := (IsLocalization.Away.map S S' f s).toAlgebra
-  have : IsScalarTower A B S' := .of_algebraMap_eq fun a ↦ by
-    simp [RingHom.algebraMap_toAlgebra]
-  have : IsScalarTower A S S' := .of_algebraMap_eq fun a ↦ by
-    simp [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map]
   have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
     rwa [Algebra.algebraMapSubmonoid_powers, RingHom.algebraMap_toAlgebra]
   let g : B →ₗ[A] A :=
     { σ with map_smul' := fun a b ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hσ] }
-  let G : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars (.powers s)
-    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S g
-  refine ⟨G, fun b ↦ ?_, fun x y ↦ ?_⟩
-  · simpa [G, g] using IsLocalizedModule.map_apply (.powers s)
-      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) g b
-  · simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra] using G.map_smul x y
+  obtain ⟨G, hG, hGf⟩ := LinearMap.exists_localized_map_mul_eq (.powers s) S S' g
+  exact ⟨G, hG, hGf⟩
 
 end RingHom
 

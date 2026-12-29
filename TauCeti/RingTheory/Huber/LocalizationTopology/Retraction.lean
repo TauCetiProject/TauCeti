@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 import TauCeti.RingTheory.Huber.LocalizationTopology.UniversalProperty
 import TauCeti.RingTheory.Localization.Away.LinearMap
 
@@ -64,17 +65,18 @@ private theorem continuous_of_map_mul_eq [SeparatelyContinuousMul A] [Separately
   obtain ⟨n, -, hn⟩ := (P.hasBasis_nhds_zero_locTopology T s S hden).mem_iff.mp W.mem_nhds_zero
   obtain ⟨m, -, hm⟩ := (P'.hasBasis_nhds_zero.tendsto_iff P.hasBasis_nhds_zero).mp
     (hσc.tendsto' 0 0 (map_zero σ)) n trivial
-  have hmono : Submonoid.closure (Set.range fun t : (T' : Set B) ↦ (divBy (t : B) (f s) : S')) ≤
-      (P.locSubring T s S).toSubmonoid.map (IsLocalization.Away.map S S' f s : S →* S') := by
-    rw [Submonoid.closure_le]
-    rintro _ ⟨⟨t, ht⟩, rfl⟩
-    obtain ⟨a, ha, rfl⟩ := hT t ht
-    exact ⟨divBy a s, P.divBy_mem_locSubring T s S ha, f.awayMap_divBy s a⟩
-  refine ⟨m, fun x hx b hb ↦ hn (P'.map_mul_algebraMap_mem_of_mem_locSubring T' (f s) S' G
-    (P.locIdealImage T s S n) (fun μ hμ b hb ↦ ?_) hx b hb)⟩
-  obtain ⟨e, he, rfl⟩ := hmono hμ
+  let _ : Algebra A B := f.toAlgebra
+  refine ⟨m, fun x hx b hb ↦ hn ?_⟩
+  -- `x` lies in the span of the image of the ring of definition of `A[1/s]`.
+  have hx' := P.locSubring_subset_span_image P' (T : Set A) (T' : Set B) hT s S S' hx
+  rw [mul_comm, ← Algebra.smul_def, ← Subring.smul_def b]
+  refine G.map_smul_mem_of_mem_span (P.locIdealImage T s S n).toAddSubmonoid
+    (P'.idealOfDefinition ^ m) ?_ hx' b hb
+  rintro _ ⟨e, he, rfl⟩ b hb
   obtain ⟨a, ha, hab⟩ := (P.mem_idealImage n).mp (hm b ((P'.mem_idealImage m).mpr ⟨b, hb, rfl⟩))
-  rw [MonoidHom.coe_ofClass, hGf, hG, ← hab, mul_comm]
+  rw [Subring.smul_def, Algebra.smul_def, mul_comm]
+  refine (hGf e _).symm ▸ ?_
+  rw [hG, ← hab, mul_comm]
   exact P.locIdealImage_mul_locSubring_subset T s S n
     (Set.mul_mem_mul (P.algebraMap_mem_locIdealImage T s S ha) he)
 
