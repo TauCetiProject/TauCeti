@@ -47,8 +47,8 @@ section MapCoeff
 variable (A B : Type*) [CommSemiring A] [Semiring B] [Algebra A B]
   (W : Type*) [AddMonoid W] (X : Type*) [TopologicalSpace X]
 
-/-- The map `Hom_ℤ(W, C(X, A)) → Hom_ℤ(W, C(X, B))` induced by the structure map of an `A`-algebra
-`B`, as an `A`-linear map. -/
+/-- Postcomposition with the structure map of `B` sends additive monoid homomorphisms from
+`W` to `LocallyConstant X A` to those from `W` to `LocallyConstant X B`, linearly over `A`. -/
 def locallyConstantHomMapCoeff :
     (W →+ LocallyConstant X A) →ₗ[A] (W →+ LocallyConstant X B) where
   toFun μ := (LocallyConstant.mapₗ A (Algebra.linearMap A B)).toAddMonoidHom.comp μ

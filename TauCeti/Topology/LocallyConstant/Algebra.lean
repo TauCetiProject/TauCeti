@@ -86,8 +86,8 @@ theorem closure_range_map_natCast :
 theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
   (rfl)
 
-/-- Changing coefficients by a ring homomorphism preserves the integer-valued Dirac
-measure, given by the coefficient map from locally constant integer-valued functions. -/
+/-- Changing coefficients along `f : A →+* B` sends the `A`-valued Dirac measure to the
+`B`-valued Dirac measure on locally constant integer-valued test functions. -/
 @[simp]
 theorem _root_.RingHom.mapAddMonoidHom_comp_intCast [NonAssocRing A] [NonAssocRing B]
     (f : A →+* B) :

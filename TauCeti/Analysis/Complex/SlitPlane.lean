@@ -41,7 +41,8 @@ The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z
 `‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
 Translating a point of the slit plane by a nonnegative real number keeps it in the slit plane,
-and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane. A positive
+and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane.
+Moving a point of the slit plane vertically away from the real axis also keeps it there. A positive
 real number divided by a point of the slit plane lies in the slit plane, so `c + t / w` does too
 for `c > 0` and `t ≥ 0`.
 The module also records a locally uniform lower bound for the distance from a point of the slit
@@ -154,6 +155,7 @@ star-convex about every negative real, hence connected.
 * `TauCeti.ofReal_add_mem_slitPlane`, `TauCeti.add_ofReal_mem_slitPlane`,
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
   `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
+* `TauCeti.add_ofReal_mul_I_mem_slitPlane`: `z + s I` for `z ∈ slitPlane` and `0 ≤ s Im z`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
 * `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
@@ -402,6 +404,15 @@ slit plane. -/
 theorem add_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) :
     z + (t : ℂ) ∈ slitPlane := by
   simpa only [add_comm] using ofReal_add_mem_slitPlane hz ht
+
+/-- Moving a point of the slit plane vertically away from the real axis, by `s * I` with
+`0 ≤ s * z.im`, keeps it in the slit plane. For real `z` the shift may go either way. -/
+theorem add_ofReal_mul_I_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {s : ℝ}
+    (hs : 0 ≤ s * z.im) : z + (s : ℂ) * I ∈ slitPlane := by
+  refine (mem_slitPlane_iff.mp hz).imp (fun h ↦ by simpa using h) fun h h0 ↦ ?_
+  have h1 : z.im + s = 0 := by simpa using h0
+  rw [eq_neg_of_add_eq_zero_right h1] at hs
+  linarith [mul_self_pos.2 h]
 
 /-- Every nonnegative-integer shift `n + z` lies in the slit plane if and only if `z` itself lies
 in the slit plane. -/
