@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.GlobalSections
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -69,6 +70,22 @@ theorem isPullback_infinitesimalFiberToSpec (n : ℕ) :
     (by simp) (by
       rw [Iso.refl_hom, Category.comp_id]
       exact (Iso.eq_inv_comp e.symm).2 he)
+
+/-- Pullback from the base to the `n`-th infinitesimal fibre kills the `(n + 1)`-st
+power of the defining ideal. -/
+theorem appTop_baseRingToGlobalSections_eq_zero_on_infinitesimalFiber (n : ℕ) {r : R}
+    (hr : r ∈ J ^ (n + 1)) :
+    (toScheme X K n).appTop (f.appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 := by
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  let : ((𝔛).X n).Over (Spec (.of (R ⧸ J ^ (n + 1)))) :=
+    ⟨(f.infinitesimalFiberToSpec J).app n⟩
+  have h := (f.isPullback_infinitesimalFiberToSpec J n).w
+  rw [AdicThickeningSystem.spfToSpec_app] at h
+  have hn := appTop_baseRingToGlobalSections_of_comp_eq
+    (Y := (𝔛).X n) (φ := Ideal.Quotient.mk (J ^ (n + 1))) h r
+  rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr, map_zero] at hn
+  rw [Modules.baseRingToGlobalSections_apply] at hn
+  exact hn
 
 private noncomputable def quotientToInfinitesimalFiberSections :
     J.quotientPowSuccDiagram ⟶ (𝔛).globalSectionsDiagram :=

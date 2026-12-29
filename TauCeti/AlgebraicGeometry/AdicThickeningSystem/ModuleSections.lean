@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.Algebra.Category.ModuleCat.Tower.AddCommGroup
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 public import TauCeti.RingTheory.TowerLimit
+import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Formal sections of a sheaf of modules
@@ -49,7 +55,7 @@ is assumed.
 
 public section
 
-open CategoryTheory MonoidalCategory TauCeti.CompactCoefficients
+open CategoryTheory MonoidalCategory TopologicalSpace TauCeti.CompactCoefficients
 
 universe u
 
@@ -189,5 +195,80 @@ theorem bijective_toFormalSections_unit_iff :
         (ht n g).symm.trans ((congrFun (congrArg Subtype.val hg) n).trans (ha n).symm)⟩
 
 end
+
+/-! ### Vanishing on thickenings -/
+
+/-- If every point of a locally Noetherian scheme specializes into the support of an ideal
+sheaf, restriction to the thickenings of that support detects global sections of any
+quasi-coherent module of finite type. -/
+theorem toFormalSections_injective {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType] (I : X.IdealSheafData)
+    (hI : ∀ x : X, ∃ y ∈ I.support, x ⤳ y) :
+    Function.Injective (M.toFormalSections I) := by
+  apply (injective_iff_map_eq_zero (M.toFormalSections I)).mpr
+  intro s hs
+  have hgerm (y : X) (hy : y ∈ I.support) : M.presheaf.germ ⊤ y (Opens.mem_top y) s = 0 := by
+    have hproper := (I.mem_support_iff_stalkIdeal_ne_top y).mp hy
+    rw [← Submodule.mem_bot (R := X.presheaf.stalk y),
+      ← (I.stalkIdeal y).iInf_pow_smul_eq_bot_of_isLocalRing hproper,
+      Submodule.mem_iInf]
+    intro n
+    cases n with
+    | zero => simp
+    | succ n =>
+      let i := formalCompletion.toScheme X I n
+      have hres : i.pullbackSections M ⊤ s = 0 := by
+        have h := congrArg (fun t : M.formalSections I ↦ t.val n) hs
+        have hzero : (0 : M.formalSections I).val n = 0 := rfl
+        rw [coe_toFormalSections_apply, hzero] at h
+        exact (i.pullbackSectionsLE_top M s).symm.trans h
+      let η := (pullbackPushforwardAdjunction i).unit.app M
+      have hker := i.ker_stalkₗ_unit_app_of_isClosedImmersion M y
+      rw [formalCompletion.ker_toScheme, IdealSheafData.stalkIdeal_pow] at hker
+      rw [← hker, LinearMap.mem_ker]
+      have hη : η.app ⊤ s = 0 := (i.pullbackSections_apply M ⊤ s).symm.trans hres
+      exact (Hom.stalkₗ_germ (M := M) η ⊤ y (Opens.mem_top y) s).trans
+        ((congrArg _ hη).trans (map_zero _))
+  refine TopCat.Presheaf.section_ext (F := (SheafOfModules.toSheaf _).obj M) ⊤ s 0 fun x hx ↦ ?_
+  obtain ⟨y, hy, hxy⟩ := hI x
+  -- Use the underlying presheaf to transport the vanishing germ along specialization.
+  change M.presheaf.germ ⊤ x hx s = M.presheaf.germ ⊤ x hx 0
+  rw [← M.presheaf.germ_stalkSpecializes (Opens.mem_top y) hxy]
+  simp only [ConcreteCategory.comp_apply, map_zero, hgerm y hy]
+
+open IdealSheafData in
+/-- For a closed map from a locally Noetherian scheme to an affine base, restriction to the
+infinitesimal fibres of an ideal in the Jacobson radical detects global sections of a
+quasi-coherent module of finite type. -/
+theorem toFormalSections_injective_of_isClosedMap {R : Type u} [CommRing R]
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+    (f : X ⟶ Spec (.of R)) (hf : IsClosedMap f)
+    (J : Ideal R) (hJ : J ≤ Ring.jacobson R) :
+    Function.Injective (M.toFormalSections ((ofIdealSpec J).comap f)) := by
+  apply M.toFormalSections_injective
+  intro x
+  obtain ⟨y, hxy, hy⟩ := hf.exists_specializes_le_asIdeal hJ x
+  refine ⟨y, ?_, hxy⟩
+  rw [support_comap]
+  exact (mem_support_ofIdealSpec_iff (R := .of R) J (f y)).mpr hy
+
+/-- Pullback along a morphism of formal completions preserves vanishing of global sections
+on each infinitesimal neighbourhood. -/
+theorem pullbackSections_zero_on_thickening {X Y : Scheme.{u}} (M : X.Modules)
+    (a : Y ⟶ X) (I : X.IdealSheafData) (L : Y.IdealSheafData) (hL : I.comap a ≤ L)
+    (n : ℕ) (s : Γ(M, ⊤))
+    (hs : (formalCompletion.toScheme X I n).pullbackSections M ⊤ s = 0) :
+    (formalCompletion.toScheme Y L n).pullbackSections
+      ((pullback a).obj M) ⊤ (a.pullbackSections M ⊤ s) = 0 := by
+  let iX := formalCompletion.toScheme X I n
+  let iY := formalCompletion.toScheme Y L n
+  let m := (formalCompletion.map a hL).app n
+  have sq : CommSq m iY iX a := ⟨formalCompletion.map_app_toScheme a hL n⟩
+  have h := pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M
+    ⊤ ⊤ iX.preimage_top.ge ⊤ a.preimage_top.ge ⊤ m.preimage_top.ge iY.preimage_top.ge s
+  have hs' : iX.pullbackSectionsLE M ⊤ ⊤ iX.preimage_top.ge s = 0 :=
+    (iX.pullbackSectionsLE_top M s).trans hs
+  rw [hs', map_zero, map_zero, Hom.pullbackSectionsLE_top, Hom.pullbackSectionsLE_top] at h
+  exact h.symm
 
 end AlgebraicGeometry.Scheme.Modules
