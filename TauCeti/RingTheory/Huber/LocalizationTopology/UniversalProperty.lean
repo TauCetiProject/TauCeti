@@ -231,7 +231,7 @@ private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
 into any prescribed open subgroup for `x ∈ D` and `b` in a high enough power of `I`, then `f` is
 continuous for the localisation topology: the basic neighbourhoods are spanned by such products. -/
 theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
-    [AddGroup B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [IsTopologicalRing A]
+    [AddGroup B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) (f : S →+ B)

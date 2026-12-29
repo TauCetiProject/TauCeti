@@ -231,9 +231,10 @@ theorem isPowMul_norm_intervalRingRationalPowers (hA : Function.Surjective fun a
   exact .of_forall_map_pow (μ := normRingSeminorm D) (Nat.Prime.one_lt Fact.out)
     (norm_pow_prime hpow hπ hc hr hs p hA)
 
-private theorem norm_power_lt_one (h1 : ‖(1 : B)‖ ≤ 1) {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
+private theorem norm_power_lt_one {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
   rw [RationalPowersCompletion.norm_power]
-  exact (mul_le_of_le_one_right (Real.rpow_nonneg hc.1.le _) h1).trans_lt
+  exact (mul_le_of_le_one_right (Real.rpow_nonneg hc.1.le _)
+    (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one).trans_lt
     (Real.rpow_lt_one hc.1.le hc.2 (by exact_mod_cast hj))
 
 /-- The extension is a Tate ring with pseudouniformizer `π`. -/
@@ -283,9 +284,7 @@ theorem isPerfectoidTateRing_intervalRingRationalPowers
   have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
   have : Fact p.Prime := ⟨hp⟩
   have hpm := isPowMul_norm_intervalRingRationalPowers hpow hπ hc hr hs hA
-  have hϖ1 := norm_power_lt_one hpow hπ hc hr hs
-    (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one
-    (j := 1 / p) (by simpa using hp.pos)
+  have hϖ1 := norm_power_lt_one hpow hπ hc hr hs (j := 1 / p) (by simpa using hp.pos)
   have hϖ : IsPseudoUniformizer (ϖ (1 / p)) :=
     .of_norm_lt_one (RationalPowersCompletion.isUnit_power _ _ _) hϖ1
   have hpb {x : D} : IsPowerBounded x ↔ ‖x‖ ≤ 1 := hϖ.isPowerBounded_iff_norm_le_one hpm
