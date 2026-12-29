@@ -45,12 +45,13 @@ lemma pow_app_shift (z : CatCenter C) [NatTrans.CommShift z.asHom A] (X : C) (a 
 instance : NatTrans.CommShift (1 : CatCenter C).asHom A :=
   inferInstanceAs (NatTrans.CommShift (𝟙 (𝟭 C)) A)
 
-/-- Natural multiples of a central element commuting with additive shifts commute with them. -/
-instance [Preadditive C] [∀ a : A, (shiftFunctor C a).Additive] (n : ℕ) (z : CatCenter C)
-    [NatTrans.CommShift z.asHom A] : NatTrans.CommShift (n • z).asHom A where
+/-- Scalar multiples of a central element commuting with linear shifts commute with them. -/
+instance [Preadditive C] {R : Type*} [Semiring R] [Linear R C]
+    [∀ a : A, (shiftFunctor C a).Linear R] (r : R) (z : CatCenter C)
+    [NatTrans.CommShift z.asHom A] : NatTrans.CommShift (r • z).asHom A where
   shift_comm a := by
     ext X
-    simpa [CatCenter.app] using (show (shiftFunctor C a).map ((n • z).app X) = (n • z).app (X⟦a⟧) by
-      rw [app_smul, Functor.map_nsmul, app_smul, app_shift])
+    simpa [CatCenter.app] using (show (shiftFunctor C a).map ((r • z).app X) = (r • z).app (X⟦a⟧) by
+      rw [app_smul, Functor.map_smul, app_smul, app_shift])
 
 end CategoryTheory.CatCenter

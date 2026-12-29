@@ -36,8 +36,8 @@ theorem _root_.Nat.Coprime.isZero_tensor_of_distTriang {X Y Z W : C}
     (hmn : m.Coprime n) (ht : Triangle.mk (m • 𝟙 X) g h ∈ distTriang C)
     (hu : Triangle.mk (n • 𝟙 Y) i j ∈ distTriang C) : IsZero (Z ⊗ W) :=
   isZero_tensor_of_coprime ((hmn.pow_left 2).pow_right 2)
-    (sq_nsmul_id_eq_zero_of_distTriang ht)
-    (sq_nsmul_id_eq_zero_of_distTriang hu)
+    (sq_smul_id_eq_zero_of_distTriang ht)
+    (sq_smul_id_eq_zero_of_distTriang hu)
 
 /-- In the absence of tensor zero-divisors, one of any two coprime natural numbers
 acts invertibly on every object. -/
