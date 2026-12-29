@@ -20,11 +20,14 @@ consumed by `omega`.
 A closed interval also carries the order embedding from the finite type of its consecutive
 indices. The strict-endpoint form records its first and last indices separately.
 
+A sequence that is monotone on `Set.Iic n` restricts to a monotone family on `Fin (n + 1)`.
+
 ## Main results
 
 * `Fin.mem_uIoo_iff_val`: a point of `Fin n` lies strictly between `a` and `b` exactly when its
   value lies strictly between theirs.
 * `Fin.intervalOrderEmb` and `Fin.intervalOrderEmbOfLt`: order embeddings onto closed intervals.
+* `MonotoneOn.comp_fin_val`: a sequence monotone on `Set.Iic n` is monotone on `Fin (n + 1)`.
 -/
 
 public section
@@ -108,3 +111,9 @@ theorem range_intervalOrderEmbOfLt {m : ℕ} (i j : Fin m) (hij : i < j) :
   simpa only [intervalOrderEmbOfLt_apply_zero, intervalOrderEmbOfLt_apply_last] using hrange
 
 end Fin
+
+/-- The terms `x 0, …, x n` of a sequence that is monotone on `Set.Iic n` form a monotone family
+indexed by `Fin (n + 1)`. -/
+theorem MonotoneOn.comp_fin_val {α : Type*} [Preorder α] {x : ℕ → α} {n : ℕ}
+    (hx : MonotoneOn x (Set.Iic n)) : Monotone fun i : Fin (n + 1) ↦ x i :=
+  fun i j hij ↦ hx (Set.mem_Iic.2 i.is_le) (Set.mem_Iic.2 j.is_le) hij

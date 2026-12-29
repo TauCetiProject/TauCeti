@@ -78,6 +78,8 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
 * `ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight`,
   `ContinuousMonoidHom.exists_apply_mulInvariantExp_eq_circleExp`: the same identity for the
   exponential of `T₁G`, with the weight read in the model space.
+* `ContinuousMonoidHom.exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one`: weights read
+  in the model space take integer values at periods.
 * `ContinuousMonoidHom.lieWeight_mul`, `ContinuousMonoidHom.lieWeight_comp`: weights are additive
   in the character and natural in the group.
 * `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
@@ -400,6 +402,20 @@ theorem exists_apply_mulInvariantExp_eq_circleExp (χ : G →ₜ* Circle) :
   ⟨LinearMap.toContinuousLinearMap (lieWeight χ ∘ₗ (leftInvariantDerivationEquivGroupLieAlgebra
     (I := I) (G := G) BoundarylessManifold.isInteriorPoint).symm.toLinearMap),
     apply_mulInvariantExp_eq_circleExp_lieWeight χ⟩
+
+/-- **Real weights are integral on periods.** Let `α ∈ E*` be the real weight of a character
+`χ : G → S¹`, that is `χ (exp ξ) = Circle.exp (α ξ)`. If `exp (2π ξ) = 1`, then `α ξ` is an
+integer. -/
+theorem exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one {χ : G →ₜ* Circle}
+    {α : StrongDual ℝ E}
+    (hα : ∀ ξ : GroupLieAlgebra I G, χ (mulInvariantExp (I := I) ξ) = Circle.exp (α ξ))
+    {ξ : GroupLieAlgebra I G} (hξ : mulInvariantExp (I := I) ((2 * π) • ξ) = 1) :
+    ∃ m : ℤ, α ξ = m := by
+  obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 (by rw [← hα, hξ, map_one])
+  -- `α` is linear on the model space `E`, to which `GroupLieAlgebra I G` unfolds.
+  have h2π : α ((2 * π) • ξ) = 2 * π * α ξ := α.map_smul (2 * π) ξ
+  rw [h2π, mul_comm] at hm
+  exact ⟨m, mul_right_cancel₀ (by positivity) hm⟩
 
 omit [T2Space G] [BoundarylessManifold I G] in
 /-- The weight of a circle character is invariant under the group adjoint action. -/

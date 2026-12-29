@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # Graded rings commutative up to a sign function
@@ -107,13 +108,10 @@ instance isMulCommutative_zero [IsEpsilonCommutative 𝒜 ε] : IsMulCommutative
 /-- In an `ε`-commutative ring, every homogeneous left ideal is two-sided. The analogue for the
 Koszul sign is `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`. -/
 instance isTwoSided_toIdeal [IsEpsilonCommutative 𝒜 ε] (I : HomogeneousIdeal 𝒜) :
-    I.toIdeal.IsTwoSided where
-  mul_mem_of_left {r} s hr := by
-    classical
-    rw [← sum_support_decompose 𝒜 r, ← sum_support_decompose 𝒜 s, Finset.sum_mul_sum]
-    refine sum_mem fun m _ ↦ sum_mem fun n _ ↦ ?_
-    rw [mul_eq_sign_mul (𝒜 := 𝒜) (ε := ε) (SetLike.coe_mem _) (SetLike.coe_mem _)]
-    exact I.toIdeal.mul_mem_left _ (I.toIdeal.mul_mem_left _ (I.isHomogeneous m hr))
+    I.toIdeal.IsTwoSided :=
+  I.isHomogeneous.isTwoSided_of_forall_homogeneous fun _ _ ⟨_, hr⟩ ⟨_, hs⟩ hrI ↦ by
+    rw [mul_eq_sign_mul (𝒜 := 𝒜) (ε := ε) hr hs]
+    exact I.toIdeal.mul_mem_left _ (I.toIdeal.mul_mem_left _ hrI)
 
 end IsEpsilonCommutative
 

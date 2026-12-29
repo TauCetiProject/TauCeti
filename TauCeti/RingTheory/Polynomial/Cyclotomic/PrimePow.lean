@@ -56,6 +56,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
 
 * `Polynomial.nextCoeff_cyclotomic_prime_pow`: the coefficient below the leading one of
   `Φ_{p ^ (m + 1)}` is `1` for `m = 0` and `0` otherwise.
+* `Polynomial.exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul`: the coefficient below the
+  leading one of `Φ_{p ^ i}` plus its degree is `p * y` with `y * (p - 1) ≤ deg Φ_{p ^ i}`.
 * `Polynomial.prod_range_cyclotomic_prime_pow_comp_X_add_one`: `ω_n = ∏_{m ≤ n} ξ_m`.
 * `Polynomial.cyclotomic_prime_pow_comp_X_add_one_eq_X_pow`: in characteristic `p`,
   `ξ_n = X ^ φ(p ^ n)`.
@@ -70,6 +72,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
   `ξ_{n+1}(t) ≡ p` modulo `p ^ 2` for `n > deg F * e`.
 * `Polynomial.exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow`:
   `Φ_{p ^ (n + 1)} = p u + (X - 1) ^ φ(p ^ (n + 1))` with `u(1) = 1`, over any ring.
+* `Polynomial.exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul`: `p` is a
+  combination of `(t - 1) ^ φ(p ^ (n + 1))` and `Φ_{p ^ (n + 1)}(t)`.
 * `Polynomial.cyclotomic_prime_decomposition`: `[p]_q = p u + (q - 1) ^ (p - 1)` in `ℤ[q]` with
   `u(1) = 1`.
 * `Polynomial.span_natCast_eval_cyclotomic_prime_pow_eq_span_natCast_sub_one_pow`,
@@ -88,6 +92,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
   `q`-de Rham prism `(ℤ_p⟦q - 1⟧, ([p]_q))`.
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A: the
   decomposition of `[p]_q` in the denominator estimates for `q`-divided powers.
+* S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
+  proof of Lemma 3.16, for `p` as a combination of a power of `q - 1` and `Φ_{p ^ n}(q)`.
 -/
 
 public section
@@ -224,6 +230,38 @@ theorem nextCoeff_cyclotomic_prime_pow (m : ℕ) :
 
 end CommRing
 
+/-- For a prime `p`, the coefficient below the leading one of `Φ_{p ^ i}` plus its degree is
+`p * y` for some natural number `y` with `y * (p - 1) ≤ deg Φ_{p ^ i}`. -/
+theorem exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul (R : Type*) [Ring R] {p : ℕ}
+    (hp : p.Prime) (i : ℕ) :
+    ∃ y : ℕ, y * (p - 1) ≤ (cyclotomic (p ^ i) R).natDegree ∧
+      (cyclotomic (p ^ i) R).nextCoeff + (cyclotomic (p ^ i) R).natDegree = p * y := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨0, by simp, Subsingleton.elim _ _⟩
+  have hnext (m : ℕ) :
+      (cyclotomic (p ^ (m + 1)) R).nextCoeff = if m = 0 then 1 else 0 := by
+    have : Fact p.Prime := ⟨hp⟩
+    rw [← map_cyclotomic_int, nextCoeff_map_eq_of_isUnit_leadingCoeff _
+      (by simp [(cyclotomic.monic _ ℤ).leadingCoeff]), nextCoeff_cyclotomic_prime_pow,
+      apply_ite (Int.castRingHom R), map_one, map_zero]
+  have hp1 : ((p - 1 : ℕ) : R) = p - 1 := by rw [Nat.cast_sub hp.one_le, Nat.cast_one]
+  rcases i with _ | _ | j
+  · refine ⟨0, by simp, ?_⟩
+    rw [pow_zero, cyclotomic_one, ← C_1, nextCoeff_X_sub_C, natDegree_X_sub_C]
+    simp
+  · refine ⟨1, by simp [natDegree_cyclotomic, Nat.totient_prime hp], ?_⟩
+    rw [hnext, natDegree_cyclotomic, zero_add, pow_one,
+      Nat.totient_prime hp, hp1]
+    simp
+  · have hdeg : (cyclotomic (p ^ (j + 1 + 1)) R).natDegree = p * (p ^ j * (p - 1)) := by
+      rw [natDegree_cyclotomic, Nat.totient_prime_pow_succ hp]
+      ring
+    refine ⟨p ^ j * (p - 1), ?_, ?_⟩
+    · rw [hdeg, mul_comm p]
+      exact Nat.mul_le_mul_left _ (Nat.sub_le p 1)
+    · rw [hnext, hdeg]
+      simp
+
 open scoped IsMulCommutative in
 /-- **`ξ_{n+1}(t) ≡ p` modulo `p ^ 2` once `t ^ p ^ k` is divisible by `p` and `n > k`.**
 
@@ -310,6 +348,19 @@ theorem exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow (t : S) 
   refine ⟨v.eval t, ?_⟩
   rw [hu, eq_add_of_sub_eq' hv]
   simp
+
+/-- For every `t` in a commutative ring, `p = (t - 1) ^ φ(p ^ (n + 1)) a + Φ_{p ^ (n + 1)}(t) b` for
+some `a` and `b`. For `p = 2`, `n = 0` one can take `a = -1` and `b = 1`. -/
+theorem exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul (t : S) (n : ℕ) :
+    ∃ a b : S, (p : S) = (t - 1) ^ (p ^ (n + 1)).totient * a +
+      (cyclotomic (p ^ (n + 1)) S).eval t * b := by
+  obtain ⟨w, hw⟩ := exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p t n
+  -- `1 + (t - 1) w` is a unit modulo every power of `t - 1`.
+  obtain ⟨a, b, hab⟩ : IsCoprime ((t - 1) ^ (p ^ (n + 1)).totient) (1 + (t - 1) * w) :=
+    IsCoprime.pow_left ⟨-w, 1, by ring⟩
+  refine ⟨p * a - b, b, ?_⟩
+  rw [hw]
+  linear_combination -(p : S) * hab
 
 /-- The ideals `(p, Φ_{p ^ (n + 1)}(t))` and `(p, (t - 1) ^ φ(p ^ (n + 1)))` coincide. For
 `t = q` and `n = 0` these are `(p, [p]_q)` and `(p, (q - 1) ^ (p - 1))`. -/

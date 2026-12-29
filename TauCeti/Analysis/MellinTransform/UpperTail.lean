@@ -12,6 +12,10 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Upper Mellin tails
 
+For a kernel valued in a complex normed space with decay `O(t ^ (-r))`, the upper Mellin integral
+with weight `t ^ (z - 1)` is holomorphic on `Re z < r` for any cutoff `a > 0`. It converges
+absolutely there if the kernel is locally integrable on `[a, ∞)`.
+
 Integrating a kernel against `t ^ (-(s + 1))` over `(a, ∞)`, `a > 0`, gives a holomorphic function
 on `r < re s` when the kernel is `O(t ^ r)` at infinity. This holds even without local
 integrability: in that case all the totalized integrals vanish. Absolute convergence and
@@ -34,12 +38,19 @@ The bounded-kernel estimate is extracted from the native partial-sum norm estima
 
 ## Main results
 
+* `TauCeti.differentiableOn_integral_Ioi_cpow_smul_of_isBigO`,
+  `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: holomorphy of vector-valued tails.
+* `TauCeti.integrableOn_Ioi_cpow_smul_of_isBigO`,
+  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: absolute convergence of the weighted kernel
+  and of the Mellin transform of its truncation.
 * `TauCeti.differentiableOn_integral_mul_cpow_of_isBigO`: holomorphy from an upper power bound.
 * `TauCeti.integrableOn_mul_cpow_of_isBigO` and
   `TauCeti.integrableOn_mul_log_mul_cpow_of_isBigO`: absolute convergence of the upper tail and its
   `log t`-weighted companion with local integrability.
 * `TauCeti.hasDerivAt_integral_mul_cpow_of_isBigO`: complex derivative of the upper tail on
   `r < Re s` with local integrability.
+* `TauCeti.integrableOn_Ioi_cpow_smul_of_re_le`: integrability of `t ^ s g(t)` on `(a, ∞)` passes to
+  every power `t ^ w` with `Re w ≤ Re s`.
 * `TauCeti.integrableOn_mul_cpow_of_bound`: absolute convergence for a bounded kernel.
 * `TauCeti.norm_integral_mul_cpow_le_of_bound`: the explicit bound for a bounded kernel.
 * `TauCeti.integrableOn_ramp_mul_cpow` and `TauCeti.integral_ramp_mul_cpow`: integrability and
@@ -120,7 +131,7 @@ theorem differentiableOn_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a :
 
 /-- Local integrability up to the positive cutoff and decay `O(t ^ (-r))` give absolute
 convergence of the upper Mellin integral for `Re z < r`. -/
-theorem integrableOn_Ioi_cpow_smul_of_isBigO_of_locallyIntegrableOn_Ici
+theorem integrableOn_Ioi_cpow_smul_of_isBigO
     {g : ℝ → E} {r a : ℝ} (ha : 0 < a) (hg : LocallyIntegrableOn g (Set.Ici a))
     (hO : g =O[atTop] fun t ↦ t ^ (-r)) {z : ℂ} (hz : z.re < r) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Set.Ioi a) := by
@@ -129,6 +140,22 @@ theorem integrableOn_Ioi_cpow_smul_of_isBigO_of_locallyIntegrableOn_Ici
   refine (hconv.mono_set (Set.Ioi_subset_Ioi ha.le)).congr_fun (fun t ht ↦ ?_)
     measurableSet_Ioi
   exact congrArg (_ • ·) (Set.indicator_of_mem (Set.mem_Ici.mpr (Set.mem_Ioi.mp ht).le) g)
+
+/-- The upper Mellin integral is complex differentiable at every point with `Re z < r`
+when the kernel is `O(t ^ (-r))` at infinity and the cutoff is positive. -/
+theorem differentiableAt_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a : ℝ} (ha : 0 < a)
+    (hO : g =O[atTop] fun t ↦ t ^ (-r)) {z : ℂ} (hz : z.re < r) :
+    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t in Ioi a, (t : ℂ) ^ (w - 1) • g t) z :=
+  (differentiableOn_integral_Ioi_cpow_smul_of_isBigO ha hO).differentiableAt
+    ((isOpen_lt continuous_re continuous_const).mem_nhds hz)
+
+/-- **DLMF Table 2.5.1, second row.** For a positive cutoff `a`, local integrability on
+`[a, ∞)` and decay `O(t ^ (-r))` give Mellin convergence of the truncation on `Re z < r`. -/
+theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} {r a : ℝ} (ha : 0 < a)
+    (hf : LocallyIntegrableOn f (Ici a)) (hf1 : f =O[atTop] (· ^ (-r))) {z : ℂ} (hz : z.re < r) :
+    MellinConvergent ((Ioi a).indicator f) z :=
+  (mellinConvergent_indicator_Ioi_iff ha.le).mpr
+    (integrableOn_Ioi_cpow_smul_of_isBigO ha hf hf1 hz)
 
 /-- **Holomorphy of an integral against `t ^ (-(s + 1))`.** If `a > 0` and `g` is `O(t ^ r)` at
 infinity, then `s ↦ ∫ t in Set.Ioi a, g t * t ^ (-(s + 1))` is complex-differentiable on `r < Re s`.
@@ -144,6 +171,20 @@ theorem differentiableOn_integral_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : �
   simpa only [Function.comp_def, Pi.neg_apply, id_eq, smul_eq_mul, neg_add', mul_comm] using
     hd.comp differentiableOn_id.neg hm
 
+/-- On `(a, ∞)`, `a > 0`, integrability of `t ^ s g(t)` gives that of `t ^ w g(t)` for
+`Re w ≤ Re s`: the factor `t ^ (w - s)` is bounded there by `a ^ (Re w - Re s)`. -/
+theorem integrableOn_Ioi_cpow_smul_of_re_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {g : ℝ → E} {a : ℝ} (ha : 0 < a) {s w : ℂ} (hws : w.re ≤ s.re)
+    (hg : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • g t) (Ioi a)) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ w • g t) (Ioi a) := by
+  refine IntegrableOn.congr_fun (f := fun t : ℝ ↦ (t : ℂ) ^ (w - s) • ((t : ℂ) ^ s • g t)) ?_
+    (fun t (ht : a < t) ↦ ?_) measurableSet_Ioi
+  · refine hg.bdd_smul (a ^ (w - s).re) (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : a < t)
+    rw [norm_cpow_eq_rpow_re_of_pos (ha.trans ht)]
+    exact Real.rpow_le_rpow_of_nonpos ha ht.le (by simpa using hws)
+  · simp only [smul_smul, ← cpow_add _ _ (ofReal_ne_zero.2 (ha.trans ht).ne'), sub_add_cancel]
+
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
 `t ↦ g t * t ^ (-(s + 1))` is integrable on `(a, ∞)` for `r < Re s`. -/
 theorem integrableOn_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < a)
@@ -151,7 +192,7 @@ theorem integrableOn_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < 
     (hs : r < s.re) :
     IntegrableOn (fun t : ℝ ↦ g t * (t : ℂ) ^ (-(s + 1))) (Set.Ioi a) := by
   simpa only [smul_eq_mul, mul_comm, neg_add'] using
-    integrableOn_Ioi_cpow_smul_of_isBigO_of_locallyIntegrableOn_Ici ha hg (r := -r)
+    integrableOn_Ioi_cpow_smul_of_isBigO ha hg (r := -r)
       (by simpa using hO) (z := -s) (by simpa using hs)
 
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Basic
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Basic
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
@@ -32,6 +33,23 @@ semisimplifications after adjoining finite sums and images of idempotents.
 public section
 
 open CategoryTheory CategoryTheory.Idempotents MonoidalCategory
+
+namespace TauCeti.MorphismIdeal
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- **The extension of a morphism ideal to the envelope, on formal summands of objects of `C`**: the
+image in `Karoubi (Mat_ C)` of a morphism of `Karoubi C` is in the extension of `I` exactly when its
+underlying morphism is in `I`. -/
+theorem toEnvelope_map_mem_iff (I : MorphismIdeal C) {P Q : Karoubi C} {f : P ⟶ Q} :
+    (Karoubi.toEnvelope C).map f ∈ I.mat.karoubi.hom ((Karoubi.toEnvelope C).obj P)
+      ((Karoubi.toEnvelope C).obj Q) ↔ f.f ∈ I.hom P.X Q.X := by
+  rw [mem_karoubi_hom]
+  -- The underlying morphism of the image of `f` is the image of `f.f` under `Mat_.embedding C`.
+  refine (mem_comap_hom I.mat (Mat_.embedding C)).symm.trans ?_
+  rw [mat_comap_embedding]
+
+end TauCeti.MorphismIdeal
 
 namespace TauCeti.MonoidalIdeal
 
@@ -74,6 +92,15 @@ def karoubi (I : MonoidalIdeal C) : MonoidalIdeal (Karoubi C) where
 @[simp]
 theorem karoubi_toMorphismIdeal (I : MonoidalIdeal C) :
     I.karoubi.toMorphismIdeal = I.toMorphismIdeal.karoubi := (rfl)
+
+/-- **The extension of a tensor ideal to the envelope, on formal summands of objects of `C`**: the
+image in `Karoubi (Mat_ C)` of a morphism of `Karoubi C` is in the extension of `I` exactly when its
+underlying morphism is in `I`. -/
+theorem toEnvelope_map_mem_iff [MonoidalPreadditive C] (I : MonoidalIdeal C) {P Q : Karoubi C}
+    {f : P ⟶ Q} :
+    (Karoubi.toEnvelope C).map f ∈ I.mat.karoubi.hom ((Karoubi.toEnvelope C).obj P)
+      ((Karoubi.toEnvelope C).obj Q) ↔ f.f ∈ I.hom P.X Q.X := by
+  rw [karoubi_toMorphismIdeal, mat_toMorphismIdeal, MorphismIdeal.toEnvelope_map_mem_iff]
 
 -- The membership lemmas compose with the existing quotient zero-detection API.
 example [MonoidalPreadditive C] (I : MonoidalIdeal C)

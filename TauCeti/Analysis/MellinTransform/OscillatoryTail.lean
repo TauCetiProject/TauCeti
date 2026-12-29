@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
-import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Basic.Real.Sign
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.MellinTransform.UpperTail
@@ -295,16 +295,16 @@ theorem differentiableAt_mellinContOscTop {f : ℝ → E} {κ p : ℝ} {b : ℕ 
       ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-a))
     {z : ℂ} (hz : z.re < a) :
     DifferentiableAt ℂ (mellinContOscTop f κ p b β n) z := by
-  have hint := (differentiableOn_integral_Ioi_cpow_smul_of_isBigO one_pos hexp).differentiableAt
-    ((isOpen_lt continuous_re continuous_const).mem_nhds hz)
+  have hint := differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos hexp hz
   refine hint.add (DifferentiableAt.const_smul (DifferentiableAt.fun_sum fun k _ =>
     (((differentiable_oscTail κ) _).comp z
       ((differentiableAt_id.sub_const _).div_const _)).smul_const _) _)
 
 variable [CompleteSpace E]
 
-/-- A weighted integrable remainder suffices for absolute convergence and agreement with
-the tail transform wherever each nonzero model term converges absolutely. -/
+/-- For `κ ≠ 0` and `p > 0`, suppose the weighted remainder is integrable on `(1, ∞)` and
+`Re z < Re β_k` for every `k < n` with `b k ≠ 0`. Then the tail transform converges absolutely
+at `z` and equals `mellinContOscTop f κ p b β n z`. -/
 theorem mellinContOscTop_eq_integral_of_integrableOn {f : ℝ → E} {κ p : ℝ} {b : ℕ → E}
     {β : ℕ → ℂ} (hκ : κ ≠ 0) (hp : 0 < p) {n : ℕ} {z : ℂ}
     (hr : IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) •
@@ -349,7 +349,7 @@ theorem mellinContOscTop_eq_integral {f : ℝ → E} {κ p : ℝ} {b : ℕ → E
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) • f t) (Ioi 1) ∧
       mellinContOscTop f κ p b β n z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
   exact mellinContOscTop_eq_integral_of_integrableOn hκ hp
-    (integrableOn_Ioi_cpow_smul_of_isBigO_of_locallyIntegrableOn_Ici one_pos
+    (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
       (hf.sub ((continuousOn_oscModel κ p b β n).locallyIntegrableOn measurableSet_Ici)) hexp hz) hb
 
 /-- For locally integrable `f` on `[1, ∞)`, `κ ≠ 0` and `p > 0`, two truncations agree on the
@@ -363,31 +363,31 @@ theorem mellinContOscTop_eq_of_lt {f : ℝ → E} {κ p : ℝ} {b : ℕ → E} {
     {z : ℂ} (hn : z.re < a) (hm : z.re < d) :
     mellinContOscTop f κ p b β n z = mellinContOscTop f κ p b β m z := by
   set A := mellinContOscTop f κ p b β
-  set U : Set ℂ := {z | z.re < min a d}
-  have hopen : IsOpen U := isOpen_lt continuous_re continuous_const
-  have han (k : ℕ) {r : ℝ} (hexp : (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
-      ∑ j ∈ range k, (t : ℂ) ^ (-β j) • b j) =O[atTop] fun t => t ^ (-r))
-      (hk : ∀ v ∈ U, v.re < r) : AnalyticOnNhd ℂ (A k) U :=
-    (show DifferentiableOn ℂ (A k) U from fun v hv =>
-      (differentiableAt_mellinContOscTop hexp (hk v hv)).differentiableWithinAt).analyticOnNhd hopen
   obtain ⟨c, hc⟩ := ((range (max n m)).image fun k => (β k).re).bddBelow
   have hwk (v : ℂ) (hv : v.re < c) (N : ℕ) (hN : N ≤ max n m) : ∀ k < N, v.re < (β k).re :=
     fun k hk => hv.trans_le (hc (mem_image_of_mem _ (mem_range.2 (by omega))))
-  set w : ℂ := ((min c (min a d) - 1 : ℝ) : ℂ)
-  have hw0 : w.re < min c (min a d) := sub_one_lt _
-  have he : A n =ᶠ[𝓝 w] A m := by
-    filter_upwards [(isOpen_lt continuous_re continuous_const).mem_nhds hw0] with v hv
+  have he : EqOn (fun s => A n (-s)) (fun s => A m (-s)) {s : ℂ | -min a d < s.re} := by
+    refine DifferentiableOn.eqOn_of_eqOn_re_gt (b := -min c (min a d)) ?_ ?_ ?_
+    · intro s hs
+      have h : (-s).re < min a d := by
+        simpa using neg_lt_neg (show -min a d < s.re from hs)
+      exact ((differentiableAt_mellinContOscTop hexpn (lt_min_iff.mp h).1).comp s
+        differentiableAt_id.neg).differentiableWithinAt
+    · intro s hs
+      have h : (-s).re < min a d := by
+        simpa using neg_lt_neg (show -min a d < s.re from hs)
+      exact ((differentiableAt_mellinContOscTop hexpm (lt_min_iff.mp h).2).comp s
+        differentiableAt_id.neg).differentiableWithinAt
+    intro s hs
+    have hv : (-s).re < min c (min a d) := by
+      simpa using neg_lt_neg (show -min c (min a d) < s.re from hs)
     obtain ⟨hc, ha, hd⟩ := lt_min_iff.mp hv |>.imp_right lt_min_iff.mp
     exact (mellinContOscTop_eq_integral hκ hp hf hexpn ha
-        (fun k hk _ => hwk v hc n (le_max_left _ _) k hk)).2.trans
+        (fun k hk _ => hwk (-s) hc n (le_max_left _ _) k hk)).2.trans
       (mellinContOscTop_eq_integral hκ hp hf hexpm hd
-        (fun k hk _ => hwk v hc m (le_max_right _ _) k hk)).2.symm
-  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
-    (han n hexpn fun v hv => hv.trans_le (min_le_left _ _))
-    (han m hexpm fun v hv => hv.trans_le (min_le_right _ _))
-    (convex_halfSpace_re_lt _).isPreconnected
-    (lt_min_iff.mp hw0).2
-    he (lt_min hn hm)
+        (fun k hk _ => hwk (-s) hc m (le_max_right _ _) k hk)).2.symm
+  simpa only [neg_neg] using he
+    (show -min a d < (-z).re by simpa using neg_lt_neg (lt_min hn hm))
 
 /-- **Entire continuation of an oscillatory tail transform** (DLMF §2.5(ii), 2.5.18 with
 `κ ≠ 0`). If `f` is locally integrable on `[1, ∞)` and

@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.VonMangoldt
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.EulerKronecker
 public import TauCeti.NumberTheory.LFunctions.Hecke.Conjugate
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.VonMangoldtCoeff
 
 /-!
@@ -174,8 +174,8 @@ theorem integrableOn_rieszRemainder_mul_cpow (ψ : PrimitiveRayClassCharacter K)
     filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with y hy
     simpa only [neg_neg, Real.norm_eq_abs,
       abs_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hy) _)] using hC y hy
-  have hint := integrableOn_Ioi_cpow_smul_of_isBigO
-    (ψ.continuous_rieszRemainder.continuousOn.locallyIntegrableOn measurableSet_Ioi) hg
+  have hint := integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+    (ψ.continuous_rieszRemainder.continuousOn.locallyIntegrableOn measurableSet_Ici) hg
     (z := -s) (by simpa only [neg_re, neg_lt_neg_iff] using hσs)
   simpa only [smul_eq_mul, mul_comm] using hint
 

@@ -539,6 +539,14 @@ lemma restrictionMap_snd (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
     restrictionMap i p σ ≫ Limits.pullback.snd _ _ = map (𝟙 K) p (by simp) :=
   Limits.pullback.lift_snd _ _ _
 
+/-- Restriction along an isomorphism of indexing simplicial sets is an isomorphism. -/
+instance isIso_restrictionMap_of_isIso_left (i : L ⟶ K) [IsIso i] (p : X ⟶ S) (σ : K ⟶ X) :
+    IsIso (restrictionMap i p σ) := by
+  have : IsIso (restrictionMap i p σ ≫ Limits.pullback.fst _ _) := by
+    rw [restrictionMap_fst]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ (Limits.pullback.fst _ _)
+
 /-- For an isomorphism `p`, the map `SSet.slice.restrictionMap i p σ` is an isomorphism. -/
 instance isIso_restrictionMap (i : L ⟶ K) (p : X ⟶ S) [IsIso p] (σ : K ⟶ X) :
     IsIso (restrictionMap i p σ) := by

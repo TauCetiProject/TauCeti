@@ -35,7 +35,9 @@ compact, connected, orientable surface in `D⁴`, of the same genus, whose bound
 parallel copies `{c} × S¹` of `K` in the `0`-framed solid torus neighbourhood of `K`, and the class
 of `F` is the sum of these copies with the signs of their boundary orientations. Conversely, such
 a surface in `D⁴` whose signed boundary sums to `±[K]` is capped off by the cores of the handle to
-a generating surface. So the shake genus is the least genus of the following surfaces.
+a generating surface. This suggests taking the shake genus to be the least genus of the following
+surfaces, which is the definition used here. The comparison with closed surfaces in `X₀(K)` is only
+explained above: neither the trace nor the equality of the two genera is formalized.
 
 A **`0`-shake surface** for `K` (`TauCeti.ZeroShakeSurface K`) bundles
 
@@ -156,8 +158,9 @@ of the open disc, such that
   of `∂S` to the core circle. Equivalently, the parallel copies, with their boundary orientations,
   sum to a generator of the homology of the solid torus.
 
-Capping the copies by parallel cores of a `2`-handle attached along `K` with framing `0` turns `S`
-into a closed surface of the same genus generating the second homology of the `0`-trace of `K`. -/
+The motivation is that capping the copies by parallel cores of a `2`-handle attached along `K` with
+framing `0` turns `S` into a closed surface of the same genus generating the second homology of the
+`0`-trace of `K`. The trace is not constructed here and this is not proved. -/
 structure ZeroShakeSurface (K : SmoothCircleEmbedding (𝓡 3) (sphere (0 : E) 1)) where
   /-- The underlying surface. -/
   carrier : Type
@@ -420,9 +423,12 @@ theorem genus_mapLinearIsometryEquiv (S : ZeroShakeSurface K) (e : E ≃ₗᵢ[�
 end ZeroShakeSurface
 
 /-- The **`0`-shake genus** `g_sh⁰(K)` of a knot `K : S¹ → S³`: the least genus of a `0`-shake
-surface for `K`, or `⊤` if there is none. It is the least genus of a closed, connected, orientable
-surface smoothly embedded in the `0`-trace of `K` and representing a generator of its second
-homology. -/
+surface for `K`, or `⊤` if there is none.
+
+In the literature the `0`-shake genus is the least genus of a closed, connected, orientable surface
+smoothly embedded in the `0`-trace of `K` and representing a generator of its second homology. The
+trace is not constructed here, and the equality of that number with this one is not proved; the
+argument is sketched in the module docstring. -/
 def zeroShakeGenus (K : SmoothCircleEmbedding (𝓡 3) (sphere (0 : E) 1)) : ℕ∞ :=
   ⨅ S : ZeroShakeSurface K, (S.genus : ℕ∞)
 

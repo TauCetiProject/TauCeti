@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
@@ -202,6 +203,20 @@ theorem toBDeRhamPlus_algebraMap (a : WittVector p (PreTilt A p)) :
   rw [bDeRhamPlusEquiv_toBDeRhamPlus, toBDeRhamPlus_eq_of, bDeRhamPlusEquiv_of]
   exact congrArg (AdicCompletion.of _ _) ((ofInvertP p ε).commutes a).symm
 
+/-- The map `B⁺_max → B_dR⁺` is the structure map on `ℚ_p`. -/
+@[simp]
+theorem toBDeRhamPlus_algebraMap_padic [Algebra ℤ_[p] (WittVector p (PreTilt A p))] (r : ℚ_[p]) :
+    toBDeRhamPlus p hξ hker (algebraMap ℚ_[p] (BMaxPlus p ε) r) =
+      algebraMap ℚ_[p] (BDeRhamPlus A p) r := by
+  have hpadic : algebraMap ℤ_[p] (WittVector p (PreTilt A p)) =
+      TauCeti.WittVector.padicIntHom p (PreTilt A p) :=
+    PadicInt.ringHom_eq_of_isHausdorff _ _
+  refine RingHom.congr_fun (f := (toBDeRhamPlus p hξ hker).comp (algebraMap ℚ_[p] _))
+    (IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) (RingHom.ext fun a ↦ ?_)) r
+  rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
+  simp [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
+    PadicInt.algebraMap_apply, algebraMap_bDeRhamPlus_padicInt, hpadic]
+
 /-- An element of `B⁺_max` is divisible by `ξ ^ n` if and only if its image in `B_dR⁺` is. -/
 theorem toBDeRhamPlus_xi_pow_dvd_iff {n : ℕ} {y : BMaxPlus p ε} :
     TauCeti.toBDeRhamPlus A p (xi p ε) ^ n ∣ toBDeRhamPlus p hξ hker y ↔
@@ -245,18 +260,11 @@ theorem exists_xi_pow_dvd_sub_toBDeRhamPlus (n : ℕ) (b : BDeRhamPlus A p) :
     ker_fontaineThetaBDeRhamPlus_pow_eq_map A p hfg]
   exact hx
 
-include hker in
-/-- `B_dR⁺` is separated for the kernel of `θ`. -/
-private theorem isHausdorff_bDeRhamPlus :
-    IsHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus A p)) (BDeRhamPlus A p) :=
-  (isAdicComplete_bDeRhamPlus_of_fg A p
-    (fg_ker_fontaineThetaInvertP A p (hker ▸ Submodule.fg_span_singleton _))).toIsHausdorff
-
 /-- The map `B⁺_max → B_dR⁺` is the only ring homomorphism extending `W(A♭) → B_dR⁺`. -/
 theorem eq_toBDeRhamPlus {g : BMaxPlus p ε →+* BDeRhamPlus A p}
     (hg : ∀ a, g (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
       TauCeti.toBDeRhamPlus A p a) : g = toBDeRhamPlus p hξ hker := by
-  have := isHausdorff_bDeRhamPlus p hker
+  have := TauCeti.isHausdorff_bDeRhamPlus A p hker
   exact ringHom_ext_of_isHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus A p))
     (by simp [hg, PreTilt.fontaineTheta_xi_eq_zero_of_ker hker]) fun a ↦ by
       rw [hg, toBDeRhamPlus_algebraMap]
@@ -281,7 +289,7 @@ theorem bDeRhamPlusMap_toBDeRhamPlus {A' : Type*} [CommRing A'] [Fact ¬IsUnit (
       span {(p : WittVector p (PreTilt A' p)), xi p ε'}) (y : BMaxPlus p ε) :
     bDeRhamPlusMap p σ (toBDeRhamPlus p hξ hker y) =
       toBDeRhamPlus p hξ' hker' (map (WittVector.map (PreTilt.map p σ)) hσ y) := by
-  have := isHausdorff_bDeRhamPlus p hker'
+  have := TauCeti.isHausdorff_bDeRhamPlus A' p hker'
   exact RingHom.congr_fun (ringHom_ext_of_isHausdorff
     (RingHom.ker (fontaineThetaBDeRhamPlus A' p))
     (g₁ := (bDeRhamPlusMap p σ).comp (toBDeRhamPlus p hξ hker))

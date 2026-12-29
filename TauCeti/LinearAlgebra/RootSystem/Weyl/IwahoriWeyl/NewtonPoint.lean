@@ -7,8 +7,10 @@ module
 
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -52,6 +54,17 @@ fixed by that element.
 ## Main results
 
 * `RootPairing.exists_isNormTranslation`: some twisted norm of a periodic element is a translation.
+* `RootPairing.newtonPoint_map_eq_baseChange_coweightEquiv_symm`: the Newton point of `σ w`, for
+  conjugation `σ` by an automorphism of `P`.
+* `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
+  the roots on the Newton point, and their invariance under `w δ`, the automorphism `δ` followed by
+  the finite part of `w`, if `σ` is conjugation by `δ`.
+* `RootPairing.root'_newtonPoint_nonneg_iff`: the sign of a root on the Newton point can be read off
+  from a twisted norm which is a translation.
+* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: let `σ` be conjugation by an
+  automorphism `δ` of `P` which preserves the base. If the twisted norm of `w` for an admissible
+  exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
+  of `w`.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
   elements.
@@ -101,6 +114,106 @@ theorem exists_isNormTranslation [Finite P.weylGroup]
   have := Finite.Set.subset _ hle
   exact MonoidHom.exists_isNormTranslation hw
 
+/-! ### Roots on the Newton point -/
+
+section Root
+
+variable {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+  {w : P.extendedAffineWeylGroup} {n : ℕ} {x : N}
+
+/-- A twisted norm which acts by the translation by `x` is the translation by `x`. -/
+theorem twistedNorm_eq_cocharacterTranslation
+    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
+    σ.twistedNorm n w = P.cocharacterTranslation (.ofAdd x) :=
+  Subtype.ext (by simpa using h.map_twistedNorm_eq)
+
+/-- **The linear part of an element with dominant norm.** Let `σ` be conjugation by the based
+automorphism `δ`. Let `n` be an admissible exponent for `w`, that is, `n ≠ 0` and `σⁿ w = w`, and
+the `n`-th twisted norm of `w` is a translation. If this translation is by a dominant cocharacter
+`y`, then `δ` fixes `y`, and so does the linear part of `w`. -/
+theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq [Finite ι]
+    {b : P.Base} {δ : P.Aut} {y : N}
+    (hδ : δ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y)
+    (hy : y ∈ dominantChamber P.flip b.flip) :
+    δ.coweightEquiv.symm y = y ∧ w.val.linear y = y := by
+  -- The norm of `σ w` is the translation by `δ y`, and `w` carries it to the norm of `w`.
+  have hσw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (σ w) n
+      (δ.coweightEquiv.symm y) := by
+    refine (MonoidHom.isNormTranslation_map_iff ?_ (fun _ ↦ rfl) fun g z ↦ ?_).mpr h
+    · rw [funext hσ]
+      exact MulEquiv.injective _
+    · rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
+        conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+  have hlin : w.val.linear (δ.coweightEquiv.symm y) = y := by
+    have hw := (MonoidHom.isNormTranslation_apply_iff h.isPeriodicPt).mp hσw
+    simpa using congr($(hw.map_twistedNorm_eq.symm.trans h.map_twistedNorm_eq) 0)
+  have hδy : δ.coweightEquiv.symm y ∈ dominantChamber P.flip b.flip := by
+    rwa [← Base.coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
+  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp w.property).1
+  have := b.isReduced
+  have := b.flip.isReduced
+  have heq : y = δ.coweightEquiv.symm y :=
+    TauCeti.eq_of_mem_orbit_of_mem_dominantChamber P.flip b.flip ⟨v, (hv _).trans hlin⟩ hδy hy
+  exact ⟨heq.symm, by rw [← heq] at hlin; exact hlin⟩
+
+variable (w) in
+/-- If `σ` is conjugation by the automorphism `δ`, the Newton point of `σ w` is the image under `δ`
+of that of `w`. -/
+theorem newtonPoint_map_eq_baseChange_coweightEquiv_symm {δ : P.Aut}
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) :
+    P.extendedAffineWeylGroup.subtype.newtonPoint σ (σ w) =
+      (δ.coweightEquiv.symm : N →ₗ[ℤ] N).baseChange ℚ
+        (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) := by
+  have hinj : Injective σ := by
+    rw [funext hσ]
+    exact MulEquiv.injective _
+  refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
+  rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
+    conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+
+variable [Module.Free ℤ N] [Module.Finite ℤ N]
+
+/-- If the `n`-th twisted norm of `w` is the translation by `x`, the root `αⱼ` takes the value
+`αⱼ(x) / n` on the Newton point of `w`. -/
+theorem root'_newtonPoint (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)
+    (j : ι) :
+    (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) =
+      P.root' j x / n := by
+  rw [h.newtonPoint_eq, baseChange_root'_tmul, eq_intCast, div_eq_inv_mul]
+
+/-- If a twisted norm of `w` is the translation by `x`, the root `αⱼ` is nonnegative on the Newton
+point of `w` exactly when it is nonnegative on `x`. -/
+theorem root'_newtonPoint_nonneg_iff
+    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) {j : ι} :
+    0 ≤ (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) ↔
+      0 ≤ P.root' j x := by
+  have hn : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h.ne_zero)
+  rw [root'_newtonPoint h, le_div_iff₀ hn, zero_mul, Int.cast_nonneg_iff]
+
+/-- **The root functionals `αⱼ` and `(w δ)⁻¹ αⱼ` agree on the Newton point of `w`**, if `σ` is
+conjugation by the automorphism `δ` and `w` acts on the roots through its finite part. So `w δ`
+permutes the roots which vanish on the Newton point, and those which are positive on it. -/
+theorem root'_indexEquiv_symm_newtonPoint {δ : P.Aut}
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) (j : ι) :
+    (P.baseChange ℚ).root' ((P.extendedAffineWeylGroupToWeylGroup w * δ : P.Aut).indexEquiv.symm j)
+        (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) =
+      (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) := by
+  by_cases hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x
+  · obtain ⟨n, x, h⟩ := hw
+    -- The Newton point of `σ w` is the image under `δ` of that of `w`, and `w` carries it back.
+    have hw := MonoidHom.baseChange_linear_newtonPoint_map P.extendedAffineWeylGroup.subtype
+      h.mem_periodicPts
+    rw [newtonPoint_map_eq_baseChange_coweightEquiv_symm w hσ, Subgroup.subtype_apply,
+      ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup] at hw
+    conv_rhs => rw [← hw, Equiv.root'_baseChange_coweightEquiv_symm_apply,
+      Equiv.root'_baseChange_coweightEquiv_symm_apply]
+    simp
+  · rw [MonoidHom.newtonPoint_of_not_exists hw, map_zero, map_zero]
+
+end Root
+
 /-! ### The dominant Newton point -/
 
 namespace Base
@@ -141,6 +254,22 @@ theorem dominantNewtonPoint_eq_tmul {n : ℕ} {x : N}
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
     b.dominantNewtonPoint σ w = (n : ℚ)⁻¹ ⊗ₜ P.flip.dominantRepresentative b.flip x :=
   b.dominantNewtonPoint_eq_tmul_of_newtonPoint_eq (by simp) h.newtonPoint_eq
+
+/-- Let `n` be an admissible exponent for both `v` and `w`: `n ≠ 0`, `σⁿ` fixes `v` and `w`, and
+their `n`-th twisted norms are the translations by some `x` and `y`. The dominant Newton points of
+`v` and `w` agree exactly when the Weyl orbits of `x` and `y` have the same dominant element. -/
+theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeylGroup} {n : ℕ}
+    {x y : N} (hv : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ v n x)
+    (hw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y) :
+    b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w ↔
+      P.flip.dominantRepresentative b.flip x = P.flip.dominantRepresentative b.flip y := by
+  rw [b.dominantNewtonPoint_eq_tmul hv, b.dominantNewtonPoint_eq_tmul hw]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hv.ne_zero
+  have h1 (z : N) : (1 : ℚ) ⊗ₜ[ℤ] z = (n : ℚ) • (n : ℚ)⁻¹ ⊗ₜ z := by
+    rw [smul_tmul', smul_eq_mul, mul_inv_cancel₀ hn]
+  refine P.flip.tensorProduct_mk_injective ℚ ?_
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, h1, h, ← h1]
 
 /-- An element without admissible exponent has dominant Newton point `0`. -/
 theorem dominantNewtonPoint_of_not_exists
@@ -246,11 +375,27 @@ theorem extendedAffineWeylGroupToCoinvariants_conj (γ : Γ) (f : P.extendedAffi
     P.extendedAffineWeylGroupToCoinvariants μ (P.conjExtendedAffineWeylGroup (μ γ) f) =
       P.extendedAffineWeylGroupToCoinvariants μ f := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, conjExtendedAffineWeylGroup_apply_zero,
-    ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply,
-    hodgeSharp_dualGaloisRepresentation, extendedAffineWeylGroupToCoinvariants_apply]
+    ← dualGaloisRepresentation_apply_eq_coweightEquiv_symm, hodgeSharp_dualGaloisRepresentation,
+    extendedAffineWeylGroupToCoinvariants_apply]
 
 variable {μ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
-  (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+
+/-- The Kottwitz homomorphism is invariant under every endomorphism `σ` which acts on the
+translation parts modulo the coroot lattice as an element `γ` of `Γ`, such as the action of
+Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem extendedAffineWeylGroupToCoinvariants_map_of_sub_mem {γ : Γ} {f : P.extendedAffineWeylGroup}
+    (hσ : (σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f := by
+  have h : P.hodgeSharp μ ((σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0)) = 0 := by
+    rw [← LinearMap.mem_ker, ker_hodgeSharp]
+    exact Submodule.mem_sup_left hσ
+  rw [← extendedAffineWeylGroupToCoinvariants_conj μ γ f,
+    extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    conjExtendedAffineWeylGroup_apply_zero, sub_eq_zero.mp ((map_sub _ _ _).symm.trans h)]
+
+variable (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
     P.extendedAffineWeylGroupToCoinvariants μ f)
 
 /-- **The Kottwitz class of a `σ`-conjugacy class** of the Iwahori–Weyl group, for an endomorphism
@@ -343,8 +488,7 @@ theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoin
         (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
     toAdd_ofAdd, toAdd_ofAdd, fundamentalGroupCoinvariantsRepresentation_hodgeSharp,
-    conjExtendedAffineWeylGroup_apply_zero, ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply,
-    ← dualGaloisRepresentation_apply]
+    conjExtendedAffineWeylGroup_apply_zero, dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
 
 end KottwitzNormal
 
@@ -362,15 +506,9 @@ theorem newtonPoint_map_of_eq_conjExtendedAffineWeylGroup
     P.extendedAffineWeylGroup.subtype.newtonPoint σ (σ w) =
       (P.dualGaloisRepresentation μ γ).baseChange ℚ
         (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) := by
-  have hinj : Injective σ := by
-    rw [funext hσ]
-    exact MulEquiv.injective _
   have he : (μ γ).coweightEquiv.symm.toLinearMap = P.dualGaloisRepresentation μ γ :=
-    LinearMap.ext fun x ↦ by simp
-  rw [← he]
-  refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
-  rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
-    conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+    LinearMap.ext fun x ↦ (P.dualGaloisRepresentation_apply_eq_coweightEquiv_symm μ γ x).symm
+  rw [newtonPoint_map_eq_baseChange_coweightEquiv_symm w hσ, he]
 
 /-- **The dominant Newton point is fixed by Frobenius.** Let `σ` be the action on `N ⋊ W` of
 `γ : Γ`, which preserves the base `b`. The dominant Newton point of each `w : N ⋊ W` is fixed

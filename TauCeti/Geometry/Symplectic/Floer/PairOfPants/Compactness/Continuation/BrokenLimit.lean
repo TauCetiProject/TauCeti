@@ -26,7 +26,7 @@ energy at most `A`, has a subsequence which converges to a broken configuration.
 
 * **The limit on `S`.** The parameters converge to some `p₀ ∈ C`, and the solutions converge off a
   finite set `Z ⊆ S` of bubbling points, at each of which energy at least `δ` concentrates, to a
-  `C¹` solution `v` of the Floer equation of `K_{L(p₀)}` and `J_{p₀}` on `S \ Z`.
+  `C³` solution `v` of the Floer equation of `K_{L(p₀)}` and `J_{p₀}` on all of `S`.
 * **The chains of levels.** Along each end `q`, read in its positive end chart `φ'_q`, a chain of
   Floer cylinders `w i` of the end data `H'_q(t) dt` and `J_q(t)` of the outer Hamiltonian breaks
   off at heights escaping along the end and drifting apart: the window of length `ℓ_q` starting at
@@ -64,11 +64,11 @@ along one subsequence of its own, the same configuration with a bubble tree at e
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinuation`, in the same
 namespace): every `z ∈ Z` carries a mass `m z ≥ δ`, the energy lost there, and a bubble tree of
 that mass (`TauCeti.SmoothTwoForm.IsBubbleTree`) for the structure `J_{p₀}(z, ·)` frozen at the
-limit parameter, and every bubbling point of a level `w i` carries a mass of at least `κ_q` and a
-bubble tree of that mass for the end structure `J_q(t)` frozen there. The energy of `v` over
-`S \ Z` and the masses of `Z` together, and the energy of each level and the masses of its
-bubbling points together, are at most `A + ∑ q, (B_q + Δ_q)`. This is the theorem on families of
-data cylindrical on the ends with bubble trees,
+limit parameter, and every bubbling point of a level `w q i` carries a mass of at least `κ_q` and a
+bubble tree of that mass for the end structure `J_q(t)` frozen there. The energies of `v` over `S`
+and of all the levels, and the masses at all the bubbling points, are together at most
+`A + ∑ q, (B_q + Δ_q)`. This is the theorem on families of data cylindrical on the ends with bubble
+trees,
 `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindrical_parametric` in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit`, for the data `K_{L(p)}`.
 Its rescalings at a bubbling point of `S` read the data at parameters near the limit parameter,
@@ -77,7 +77,7 @@ possibly outside `C`, so there the structures are assumed tamed on the whole ope
 `exists_pos_forall_exists_isBubbleTree_off_finset_pantsContinuation` in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble.Tree`.
 
-The energy carried by the necks between `v` and the first levels is not treated here. The window
+That no energy is lost on the necks between `v` and the levels is not treated here. The window
 `C` is compact, so the neck positions stay bounded; the breaking along the necks as the neck
 positions go to infinity is a different limit.
 
@@ -188,17 +188,18 @@ and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, x_q t) d
 subsequence `φ`:
 
 * the parameters converge to some `p₀ ∈ C`, and the solutions converge, locally uniformly after
-  applying `e` and pointwise in `M`, to a `C¹` solution `v` of the Floer equation of `K_{L(p₀)}`
-  and `J_{p₀}` on `S \ Z`, of integrable energy density, for a finite set `Z ⊆ S` with
-  `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, every disc about a point of `Z` eventually carrying energy at
-  least `δ`;
+  applying `e` and pointwise in `M`, off a finite set `Z ⊆ S` with
+  `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, to a map `v` which is a `C³` solution of the Floer equation of
+  `K_{L(p₀)}` and `J_{p₀}` on all of `S`, of integrable energy density, every disc about a point of
+  `Z` eventually carrying energy at least `δ`;
 * along every end `q` there are heights `σ i n`, `i < m`, above `max T 2 + 1`, escaping along the
   end and drifting apart, at which the energy of `u_(φ n) ∘ φ'_q` concentrates: every window
   `(σ i n, σ i n + ℓ_q)` carries energy at least `δ'_q` for the datum `H'_q(t) dt`, and far out
   along the end every window of length `ℓ_q` away from all heights carries less;
-* there are levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(t)` of energy at most
-  `A + ∑ q, (B_q + Δ_q)` off finite sets `Z i` with `#(Z i) * κ_q ≤ A + ∑ q, (B_q + Δ_q)`, to
-  which the ends translated by the heights converge locally uniformly after applying `e`;
+* there are levels `w i`, `C³` Floer cylinders of `H'_q(t) dt` and `J_q(t)` on the whole plane, of
+  energy at most `A + ∑ q, (B_q + Δ_q)`, to which the ends translated by the heights converge,
+  locally uniformly after applying `e`, off finite sets `Z i` with
+  `#(Z i) * κ_q ≤ A + ∑ q, (B_q + Δ_q)`;
 * the levels run between orbits `γ 0, …, γ m` of `H'_q`, the chain ends at the orbit
   `γ m = (t ↦ x_q(±t))` of the solutions read in `φ'_q`, and it starts at the end orbit of the
   limit: the loops `t ↦ v(φ'_q(s, t))` converge to `γ 0` as `s → ∞`, pointwise in `M` and
@@ -266,11 +267,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
               (equivRealProdCLM.symm z) x Complex.I)
             (u (φ n)) y) ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 v thricePuncturedSphereReal ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           (thricePuncturedSphereReal \ ↑Z) ∧
         (∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
-        (∀ y ∈ thricePuncturedSphereReal \ ↑Z,
+        (∀ y ∈ thricePuncturedSphereReal,
           IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
             (ω.perturbedMFDeriv
               (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z)
@@ -281,8 +282,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
         IntegrableOn (ω.floerEnergyDensity
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x
-            Complex.I) v)
-          (thricePuncturedSphereReal \ ↑Z) ∧
+            Complex.I) v) thricePuncturedSphereReal ∧
         ∀ q, ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
           (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
           (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T 2 + 1 < σ i n) ∧
@@ -300,12 +300,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
             (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
               (Zq i).card * κ q ≤ A + ∑ q, (B q + Δ q) ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧
               (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
               TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ w i)
                 atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
+              (∀ y,
                 IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                     (w i) y).toLinearMap) ∧
@@ -372,19 +372,22 @@ tame with respect to `e` over the compact subsets of `W` lying over `S`, and let
 frozen structure `J_p(z, ·)`, `p ∈ C`, `z ∈ S`, be a smooth almost complex structure. Then there
 are a height `T ≥ T₀` and constants `δ > 0`, and `δ'_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the ends,
 such that the solutions `uₖ` of that theorem have, along one subsequence `φ`, the limit `v` on
-`S \ Z`, the chains of levels `w i` along the ends and the matching of that theorem, and moreover:
+`S`, the chains of levels `w q i` along the ends and the matching of that theorem, and moreover:
 
 * every `z ∈ Z` carries a mass `m z ≥ δ`: for small `ε > 0` the energies of `u_(φ n)` over
-  `B_ε(z)` converge to `m z` plus the energy of `v` over the punctured disc, and
-  `∫_{S \ Z} ρ(v) + ∑ m z ≤ A + ∑ q, (B_q + Δ_q)`;
+  `B_ε(z)` converge to `m z` plus the energy of `v` over the disc, and
+  `∫_S ρ(v) + ∑ m z ≤ A + ∑ q, (B_q + Δ_q)`;
 * every `z ∈ Z` carries a bubble tree of mass `m z` (`TauCeti.SmoothTwoForm.IsBubbleTree`) along
   `u ∘ φ`, for the energies of the data at the parameters `p_(φ n)` and the smooth structure
   `J_{p₀}(z, ·)` frozen at the limit parameter and at `z`, with a mass gap `η > 0`;
-* every bubbling point `z ∈ Z i` of a level carries a mass `μ i z ≥ κ_q`, the limit of the energies
-  of the translated ends over small discs about `z` minus that of `w i`, with
-  `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μ i z ≤ A + ∑ q, (B_q + Δ_q)`, and a bubble tree of mass `μ i z`
+* every bubbling point `z ∈ Zq q i` of a level `w q i` carries a mass `μ q i z ≥ κ_q`, the limit of
+  the energies of the translated ends over small discs about `z` minus that of `w q i`, with
+  `∫_{ℝ × [0, 1)} ρ(w q i) + ∑ μ q i z ≤ A + ∑ q, (B_q + Δ_q)`, and a bubble tree of mass `μ q i z`
   along the translated ends, for the smooth structure `J_q(t)` frozen at `z = (s, t)`, with a mass
-  gap `η > 0`.
+  gap `η > 0`;
+* all the pieces together carry no more energy than that:
+  `∫_S ρ(v) + ∑_Z m z + ∑_q ∑_i (∫_{ℝ × [0, 1)} ρ(w q i) + ∑_{Zq q i} μ q i z)` is at most
+  `A + ∑ q, (B_q + Δ_q)`.
 
 The rescalings at a bubbling point of `S` read the data at parameters near `p₀`, possibly outside
 `C`, which is why taming is assumed on `W`. -/
@@ -448,11 +451,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
               (equivRealProdCLM.symm z) x Complex.I)
             (u (φ n)) y) ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 v thricePuncturedSphereReal ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           (thricePuncturedSphereReal \ ↑Z) ∧
         (∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
-        (∀ y ∈ thricePuncturedSphereReal \ ↑Z,
+        (∀ y ∈ thricePuncturedSphereReal,
           IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
             (ω.perturbedMFDeriv
               (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z)
@@ -463,8 +466,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         IntegrableOn (ω.floerEnergyDensity
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x
-            Complex.I) v)
-          (thricePuncturedSphereReal \ ↑Z) ∧
+            Complex.I) v) thricePuncturedSphereReal ∧
         (∀ z ∈ Z, δ ≤ m z) ∧
         (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
@@ -472,13 +474,13 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
               (equivRealProdCLM.symm z) x Complex.I)
             (u (φ n)) y) atTop
-          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+          (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z)
               x 1)
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z)
               x Complex.I)
             v y))) ∧
-        (∫ y in thricePuncturedSphereReal \ ↑Z, ω.floerEnergyDensity
+        (∫ y in thricePuncturedSphereReal, ω.floerEnergyDensity
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x
             Complex.I)
@@ -490,55 +492,63 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
             (fun n z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
               (equivRealProdCLM.symm z) x Complex.I)
             J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z)) ∧
-        ∀ q, ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
-          (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
-          (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T 2 + 1 < σ i n) ∧
-          (∀ i n, ENNReal.ofReal (δ' q) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ q) ×ˢ Icc 0 1,
+        ∃ (k : Puncture → ℕ) (σ : ∀ q, Fin (k q) → ℕ → ℝ) (γ : ∀ q, Fin (k q + 1) → ℝ → M)
+          (Zq : ∀ q, Fin (k q) → Finset (ℝ × ℝ)) (w : ∀ q, Fin (k q) → ℝ × ℝ → M)
+          (μ : ∀ q, Fin (k q) → ℝ × ℝ → ℝ),
+          (∫ y in thricePuncturedSphereReal, ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z) x
+              Complex.I)
+            v y) + ∑ z ∈ Z, m z +
+            ∑ q, ∑ i, ((∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (w q i) y) + ∑ z ∈ Zq q i, μ q i z) ≤
+            A + ∑ q, (B q + Δ q) ∧
+          ∀ q, (∀ i j, i < j → Tendsto (fun n ↦ σ q j n - σ q i n) atTop atTop) ∧
+          (∀ i, Tendsto (σ q i) atTop atTop) ∧ (∀ i n, max T 2 + 1 < σ q i n) ∧
+          (∀ i n, ENNReal.ofReal (δ' q) ≤ ∫⁻ z in Ioo (σ q i n) (σ q i n + ℓ q) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z)) ∧
-          (∃ D : ℝ, ∀ n s, max T 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+          (∃ D : ℝ, ∀ n s, max T 2 + 1 + D ≤ s → (∀ i, D < |s - σ q i n|) →
             ∫⁻ z in Ioo s (s + ℓ q) ×ˢ Icc 0 1,
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z) <
               ENNReal.ofReal (δ' q)) ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
-            (μ : Fin m → ℝ × ℝ → ℝ),
-            γ (Fin.last m) = (fun t ↦ x q (q.endSign * t)) ∧
-            (∀ j, γ j ∈ periodicSolutions
-              (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
-            (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
-              (Zq i).card * κ q ≤ A + ∑ q, (B q + Δ q) ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
-              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
-              TendstoLocallyUniformlyOn
-                (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ w i)
-                atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w i y))
-                  (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-                    (w i) y).toLinearMap) ∧
-              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
-                (fun w ↦ positiveEndHamiltonian H q w.2) (w i)) (univ ×ˢ Ico 0 1) ∧
-              (∀ z ∈ Zq i, κ q ≤ μ i z) ∧
-              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
-                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-                    (fun w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0)))) y) atTop
-                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
-                  (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y))) ∧
-              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-                (fun w ↦ positiveEndHamiltonian H q w.2) (w i) y) + ∑ z ∈ Zq i, μ i z ≤
-                  A + ∑ q, (B q + Δ q) ∧
-              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
-                (∀ x v, Jq q z.2 x v = J₀ x v) ∧
-                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian H q w.2)
-                  J₀ e η (fun n w ↦ u (φ n) (positiveEndChart q (w + (σ i n, 0))))
-                  (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
-              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
-              (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
-              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
-              ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
-            TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ 0) atTop ∧
-            ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ 0 t)) := by
+          γ q (Fin.last (k q)) = (fun t ↦ x q (q.endSign * t)) ∧
+          (∀ j, γ q j ∈ periodicSolutions
+            (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
+          (∀ i, (Zq q i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+            (Zq q i).card * κ q ≤ A + ∑ q, (B q + Δ q) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w q i) ∧
+            (∀ s t, w q i (s, t + 1) = w q i (s, t)) ∧
+            TendstoLocallyUniformlyOn
+              (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ q i n, 0)))) (e ∘ w q i)
+              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq q i} ∧
+            (∀ y,
+              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w q i y))
+                (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                  (w q i) y).toLinearMap) ∧
+            IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (w q i)) (univ ×ˢ Ico 0 1) ∧
+            (∀ z ∈ Zq q i, κ q ≤ μ q i z) ∧
+            (∀ z ∈ Zq q i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+                  (fun w ↦ u (φ n) (positiveEndChart q (w + (σ q i n, 0)))) y) atTop
+              (𝓝 (μ q i z + ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian H q w.2) (w q i) y))) ∧
+            (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian H q w.2) (w q i) y) + ∑ z ∈ Zq q i, μ q i z ≤
+                A + ∑ q, (B q + Δ q) ∧
+            (∀ z ∈ Zq q i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+              (∀ x v, Jq q z.2 x v = J₀ x v) ∧
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian H q w.2)
+                J₀ e η (fun n w ↦ u (φ n) (positiveEndChart q (w + (σ q i n, 0))))
+                (fun _ ↦ 0) (fun _ ↦ 1) z (μ q i z)) ∧
+            TendstoUniformly (fun s t ↦ e (w q i (s, t))) (e ∘ γ q i.castSucc) atBot ∧
+            (∀ t, Tendsto (fun s ↦ w q i (s, t)) atBot (𝓝 (γ q i.castSucc t))) ∧
+            TendstoUniformly (fun s t ↦ e (w q i (s, t))) (e ∘ γ q i.succ) atTop ∧
+            ∀ t, Tendsto (fun s ↦ w q i (s, t)) atTop (𝓝 (γ q i.succ t))) ∧
+          TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ q 0) atTop ∧
+          ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ q 0 t)) := by
   -- Over the compact window the necks stay below a height `T₁`, beyond which every datum of the
   -- family is the cylindrical datum `H_q(t) dt` of the outer Hamiltonians.
   obtain ⟨T₁, hKH⟩ :=

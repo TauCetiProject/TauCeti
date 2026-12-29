@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.MellinTransform.Continued
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -171,18 +171,20 @@ private theorem integral_mul_eq_sum_partialMellin {f g F H : ℝ → ℂ} {u v z
         (hgc.locallyIntegrableOn measurableSet_Ioi) hg₀ (hz₀ j hj))
     (fun k hk ↦ by simpa only [smul_eq_mul] using
       integrableOn_Ioc_cpow_smul_of_isBigO hFl hF₀ (hw₀ k hk))
-    (fun k hk ↦ by simpa only [smul_eq_mul] using
-      integrableOn_Ioi_cpow_smul_of_isBigO hfl hf₁ (hw₁ k hk))
+    (fun k hk ↦ by
+      simpa only [smul_eq_mul] using integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+        (hfl.mono_set (Ici_subset_Ioi.mpr one_pos)) hf₁ (hw₁ k hk))
     (fun j hj ↦ by
-      simpa only [smul_eq_mul] using integrableOn_Ioi_cpow_smul_of_isBigO
-        (hHc.locallyIntegrableOn measurableSet_Ioi) hH₁ (hz₁ j hj)) ?_ ?_
+      simpa only [smul_eq_mul] using integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+        ((hHc.locallyIntegrableOn measurableSet_Ioi).mono_set (Ici_subset_Ioi.mpr one_pos))
+        hH₁ (hz₁ j hj)) ?_ ?_
   · have := integrableOn_Ioc_cpow_smul_of_isBigO
       (hFl.mul_continuousOn hgc isOpen_Ioi.isLocallyClosed)
       (hF₀.mul_nhdsGT_zero_rpow_of_isBigO_rpow hg₀ (c := -(b + c)) (by linarith))
       (z := 1) (by simpa using hbc)
     simpa using this
-  · have := integrableOn_Ioi_cpow_smul_of_isBigO
-      (hfl.mul_continuousOn hHc isOpen_Ioi.isLocallyClosed)
+  · have := integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+      ((hfl.mul_continuousOn hHc isOpen_Ioi.isLocallyClosed).mono_set (Ici_subset_Ioi.mpr one_pos))
       (hf₁.mul_atTop_rpow_of_isBigO_rpow _ _ (-(ρ + r)) hH₁ (by linarith)) (z := 1)
       (by simpa using hρr)
     simpa using this
@@ -219,8 +221,9 @@ private theorem integral_Ioc_add_integral_Ioi_comp_mul_left (hh : ContinuousOn h
   have hsc := mellinContAtTop_comp_mul_left (f := h) (b := b) (β := fun k : ℕ ↦ (k : ℂ) + β)
     (hh.locallyIntegrableOn measurableSet_Ioi)
     (integrableOn_Ioc_cpow_smul_of_isBigO (hh.locallyIntegrableOn measurableSet_Ioi) hh0 hcz)
-    (integrableOn_Ioi_cpow_smul_of_isBigO
-      ((hh.sub (continuousOn_sum_cpow_smul _ b n)).locallyIntegrableOn measurableSet_Ioi)
+    (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+      (((hh.sub (continuousOn_sum_cpow_smul _ b n)).locallyIntegrableOn measurableSet_Ioi)
+        |>.mono_set (Ici_subset_Ioi.mpr one_pos))
       (hhn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0)
         (by simp only [neg_re, add_re, natCast_re, ofReal_re])) hzn) hz hx
   rw [mellinContAtTop_def] at hsc
@@ -514,14 +517,16 @@ private theorem integrableOn_rpow_mul_norm_sub_sum (hf : LocallyIntegrableOn f (
   -- on `(1, ∞)`, both `f` and each term of the subtracted sum have convergent Mellin integrals
   have h₁ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Ioi 1) := by
     simp only [hF, smul_sub, Finset.smul_sum]
-    refine (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 (by
-      simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]
-      linarith [n.cast_nonneg (α := ℝ)])).sub
+    refine (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+      (hf.mono_set (Ici_subset_Ioi.mpr one_pos)) hf1 (by
+        simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]
+        linarith [n.cast_nonneg (α := ℝ)])).sub
       (integrable_finsetSum _ fun j hj ↦ ?_)
     have hj : (j : ℝ) + 1 ≤ n := by exact_mod_cast Finset.mem_range.mp hj
-    refine integrableOn_Ioi_cpow_smul_of_isBigO (a := 1 - (j + α))
+    refine integrableOn_Ioi_cpow_smul_of_isBigO one_pos (r := 1 - (j + α))
       (g := fun t : ℝ ↦ (t : ℂ) ^ ((j : ℂ) + α - 1) • a j)
-      (locallyIntegrableOn_cpow_smul (locallyIntegrableOn_const (a j)) _)
+      ((locallyIntegrableOn_cpow_smul (locallyIntegrableOn_const (a j)) _)
+        |>.mono_set (Ici_subset_Ioi.mpr one_pos))
       (by simpa only [sub_re, add_re, natCast_re, ofReal_re, one_re, neg_sub] using
         (isBigO_smul_const_self (fun u : ℝ ↦ (u : ℂ) ^ ((j : ℂ) + α - 1)) (a j)
           fun r ↦ norm_smul_le r (a j)).trans

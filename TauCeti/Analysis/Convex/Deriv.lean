@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
 
@@ -20,8 +23,9 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
-A function concave on a right neighborhood has a finite right derivative at its endpoint
-when a right-differentiable majorant touches it there.
+At an interior contact with a differentiable minorant, a concave function has the same
+derivative as the minorant. A function concave on a right neighborhood has a finite right
+derivative at its endpoint when a right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -48,6 +52,10 @@ positive derivative at the second.
   where `l ≤ a < b`, then `f` is largest on `[l, b]` at `a`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg`: convexity of `‖f‖²` for a curve `f` in a
+  real inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
+* `ConcaveOn.hasDerivAt_of_isLocalMin_sub`: a differentiable lower support determines both
+  one-sided derivatives at an interior point.
 * `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
   majorant ensures a finite right derivative where the concavity domain contains a right
   neighborhood.
@@ -58,12 +66,14 @@ positive derivative at the second.
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5 (the contact argument in `ConcaveOn.hasDerivAt_of_isLocalMin_sub`).
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped InnerProductSpace Topology
 
 namespace ConvexOn
 
@@ -148,6 +158,25 @@ theorem exists_mul_sub_le_max_zero {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ (Ici 0
 end ConvexOn
 
 namespace ConcaveOn
+
+/-- At an interior point where `w - f` has a local minimum, a concave function `w` inherits
+the derivative of `f`. In particular this applies wherever a differentiable minorant touches
+`w`, without any differentiability assumption on `w`. -/
+theorem hasDerivAt_of_isLocalMin_sub {w f : ℝ → ℝ} {s : Set ℝ} {a D : ℝ}
+    (hw : ConcaveOn ℝ s w) (ha : a ∈ interior s) (hmin : IsLocalMin (w - f) a)
+    (hf : HasDerivAt f D a) : HasDerivAt w D a := by
+  have hl := (hw.neg.hasDerivWithinAt_leftDeriv_of_mem_interior ha).neg
+  have hr := (hw.neg.hasDerivWithinAt_rightDeriv_of_mem_interior ha).neg
+  simp only [neg_neg] at hl hr
+  -- Contact orders the one-sided derivatives in the opposite direction to concavity.
+  have hleft := (hmin.isLocalMinOn _).hasDerivWithinAt_Iic_nonpos
+    (hl.Iic_of_Iio.sub hf.hasDerivWithinAt)
+  have hright := (hmin.isLocalMinOn _).hasDerivWithinAt_Ici_nonneg
+    (hr.Ici_of_Ioi.sub hf.hasDerivWithinAt)
+  have hord := hw.neg.leftDeriv_le_rightDeriv_of_mem_interior ha
+  have hl' : HasDerivWithinAt w D (Iic a) a := hl.Iic_of_Iio.congr_deriv (by linarith)
+  have hr' : HasDerivWithinAt w D (Ici a) a := hr.Ici_of_Ioi.congr_deriv (by linarith)
+  simpa only [Iic_union_Ici, hasDerivWithinAt_univ] using hl'.union hr'
 
 /-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
 `(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
@@ -246,6 +275,23 @@ theorem StrictConvexOn.exists_setOf_eq_zero_eq_pair {φ : ℝ → ℝ} {l u x : 
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
   · have h := hφ.slope_lt_of_hasDerivAt hpI hqI hpq (hd q hqI).hasDerivAt
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
+
+/-- **Convexity of the squared norm of a curve.** Let `f` be a curve in a real inner product space,
+continuous on a convex set `D` of parameters and twice differentiable in its interior. If
+`‖f'‖² + ⟪f, f''⟫ ≥ 0` there, for instance if `f'' = q • f` with `q ≥ 0`, then `‖f‖²` is convex
+on `D`. -/
+theorem Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {D : Set ℝ} (hD : Convex ℝ D) {f f' f'' : ℝ → F}
+    (hf : ContinuousOn f D)
+    (hf' : ∀ x ∈ interior D, HasDerivWithinAt f (f' x) (interior D) x)
+    (hf'' : ∀ x ∈ interior D, HasDerivWithinAt f' (f'' x) (interior D) x)
+    (h : ∀ x ∈ interior D, 0 ≤ ‖f' x‖ ^ 2 + ⟪f x, f'' x⟫_ℝ) :
+    ConvexOn ℝ D fun x ↦ ‖f x‖ ^ 2 := by
+  refine convexOn_of_hasDerivWithinAt2_nonneg hD (hf.norm.pow 2)
+    (fun x hx ↦ (hf' x hx).norm_sq)
+    (fun x hx ↦ ((hf' x hx).inner ℝ (hf'' x hx)).const_mul 2) fun x hx ↦ ?_
+  rw [real_inner_self_eq_norm_sq]
+  linarith [h x hx]
 
 namespace TauCeti
 

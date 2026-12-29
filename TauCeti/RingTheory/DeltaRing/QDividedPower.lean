@@ -38,14 +38,20 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
   (`TauCeti.QCrys.sub_one_mem_frobeniusPreimageIdeal`, `TauCeti.QCrys.gamma_sub_one`), where
   `δ (q - 1) ≡ q - 1` modulo `(q - 1) ^ 2` (`TauCeti.QCrys.delta_sub_one_sub_mem`), so that the
   ideal `(q - 1)` satisfies the conditions of a `q`-PD ideal
-  (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); more precisely `δ` preserves the ideals
+  (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); more precisely `φ` and `δ` preserve the ideals
   `((q - 1) ^ n)`, and `γ` maps `((q - 1) ^ n)` into `((q - 1) ^ (n + 1))` for `n ≥ 1`
-  (`TauCeti.QCrys.delta_mem_span_sub_one_pow`, `TauCeti.QCrys.gamma_mem_span_sub_one_pow`); and the
+  (`TauCeti.QCrys.sub_one_pow_dvd_frobenius_of_delta_eq_zero`,
+  `TauCeti.QCrys.delta_mem_span_sub_one_pow`, `TauCeti.QCrys.gamma_mem_span_sub_one_pow`); and the
   congruence `δ [p]_q ≡ 1` modulo `[p]_q` (`TauCeti.QCrys.delta_pAnalog_sub_one_mem`), which makes
   `[p]_q` distinguished once it lies in the Jacobson radical
   (`TauCeti.QCrys.isDistinguished_qInteger_of_delta_eq_zero`);
 * for `x ∈ N(D)`, the power `x ^ p` is `p γ x` up to multiples of `p (q - 1)` and
   `(q - 1) ^ (p - 1)` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_gamma_add`);
+* if `x ^ n ∈ N(D)`, then `[p]_q` divides `(φ x - [p]_q b) ^ n` for every `b`
+  (`TauCeti.QCrys.qInteger_dvd_frobenius_sub_pow`); for a suitable multiple `b` of `δ x` the element
+  `φ x - [p]_q b` is congruent to `x ^ p` modulo `(q - 1) ^ (p - 1)`
+  (`TauCeti.DeltaRing.frobenius_sub_mul_delta_eq`, with
+  `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`);
 * for an ideal `I` with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`, the power `x ^ p` of `x ∈ I + (q - 1)`
   lies in `p (I + (q - 1)) + (q - 1) ^ (p - 1) D` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
@@ -61,9 +67,12 @@ is needed.
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §16, Notation 16.1, Definition 16.2, Remark 16.6 and Corollary 16.8.
+  arXiv:1905.08229v4, §16, Notation 16.1, Definition 16.2, Remark 16.6, Corollary 16.8
+  and Example 16.9(2).
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A, Lemma A.5,
   for the behaviour of `δ` and `γ` on the powers of `q - 1`.
+* S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
+  proof of Lemma 3.16, for the elements `φ x - [p]_q b δ x`.
 -/
 
 public section
@@ -185,6 +194,13 @@ theorem exists_pow_eq_natCast_mul_add {I : Ideal D} (hI : I ≤ frobeniusPreimag
   rw [mul_pow, hpow] at hab
   linear_combination hw + hab
 
+/-- If `x ^ n ∈ N(D)`, then `[p]_q` divides `(φ x - [p]_q b) ^ n` for every `b`. -/
+theorem qInteger_dvd_frobenius_sub_pow {n : ℕ} {x : D} (hx : x ^ n ∈ frobeniusPreimageIdeal p q)
+    (b : D) : qInteger q p ∣ (frobenius p D x - qInteger q p * b) ^ n := by
+  rw [mem_frobeniusPreimageIdeal, map_pow] at hx
+  refine (dvd_iff_dvd_of_dvd_sub ((dvd_mul_right (qInteger q p) b).trans ?_)).1 hx
+  simpa using sub_dvd_pow_sub_pow (frobenius p D x) (frobenius p D x - qInteger q p * b) n
+
 section DeltaZero
 
 variable (hq : delta p q = 0)
@@ -194,6 +210,13 @@ include hq
 theorem frobenius_sub_one_of_delta_eq_zero :
     frobenius p D (q - 1) = qInteger q p * (q - 1) := by
   rw [map_sub, map_one, frobenius_apply_of_delta_eq_zero hq, qInteger_mul_sub_one]
+
+/-- If `δ q = 0`, the Frobenius preserves the ideals `((q - 1) ^ n)`. -/
+theorem sub_one_pow_dvd_frobenius_of_delta_eq_zero {n : ℕ} {x : D} (hx : (q - 1) ^ n ∣ x) :
+    (q - 1) ^ n ∣ frobenius p D x := by
+  obtain ⟨c, rfl⟩ := hx
+  rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
+  exact (dvd_mul_left _ _).mul_right _
 
 /-- If `δ q = 0`, then `q - 1 ∈ N(D)`. -/
 theorem sub_one_mem_frobeniusPreimageIdeal : q - 1 ∈ frobeniusPreimageIdeal p q :=
@@ -272,9 +295,8 @@ theorem gamma_mem_span_sub_one_pow (hreg : IsRegular (qInteger q p)) {n : ℕ} (
   have hδ := Ideal.mem_span_singleton.1
     (delta_mem_span_sub_one_pow hq (Ideal.mem_span_singleton.2 (dvd_mul_right ((q - 1) ^ m) c)))
   have hγ := Ideal.mem_span_singleton.1 (gamma_sub_one_mem hq hreg)
-  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) := by
-    rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
-    exact (dvd_mul_left _ _).mul_right _
+  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) :=
+    sub_one_pow_dvd_frobenius_of_delta_eq_zero hq (dvd_mul_right _ _)
   have hx : (q - 1) ^ (m + 1) * c = (q - 1) ^ m * c * (q - 1) := by ring
   have hpow : (q - 1) ^ (m + 1 + 1) = (q - 1) ^ m * (q - 1) ^ 2 := by ring
   rw [Ideal.mem_span_singleton, hx, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq), hpow]
@@ -327,9 +349,10 @@ private theorem qInteger_X_dvd_addCorrection_sum_sub_one :
   rw [smul_modByMonic] at hdvd
   exact (smul_eq_zero.mp hdvd).resolve_left hp
 
-/-- If `δ q = 0`, then `δ [p]_q ≡ 1` modulo `[p]_q`, where `[p]_q = qInteger q p`
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 16.6). This holds in every
-`δ`-ring, with no condition on `p`-torsion. -/
+/-- If `δ q = 0`, then `δ [p]_q ≡ 1` modulo `[p]_q`, where `[p]_q = qInteger q p`.
+This holds in every `δ`-ring, with no condition on `p`-torsion. Compare Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Example 16.9(2), which proves `δ(ξ) ≡ 1` modulo `ξ` for
+`ξ = φ⁻¹([p]_q)` in the completed perfection. -/
 theorem delta_pAnalog_sub_one_mem (hq : delta p q = 0) :
     delta p (qInteger q p) - 1 ∈ Ideal.span {qInteger q p} := by
   rw [Ideal.mem_span_singleton, delta_qInteger_of_delta_eq_zero hq]

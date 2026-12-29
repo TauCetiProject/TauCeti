@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Mul
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -44,10 +45,14 @@ as `x → 0+`.
   `Complex.upperIncompleteGamma_ofReal_re_pos`,
   `Complex.upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg`: for real `a`, `Γ(a, x)` is
   positive and strictly decreasing in `x > 0`, and `Γ(a, x) ≤ x^{a−1} e^{−x}` for `a ≤ 1`
-  (DLMF 8.10.1);
+  (DLMF 8.10.1); `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one` is the
+  normalized form `x^{1−a} e^x Γ(a, x) ≤ 1`;
 * `Complex.hasDerivAt_upperIncompleteGamma`, `Complex.deriv_upperIncompleteGamma`,
   `Complex.analyticOnNhd_upperIncompleteGamma`: `∂Γ(a, z)/∂z = −z^{a−1} e^{−z}` on the slit
   plane (DLMF 8.8.13), so `Γ(a, ·)` is holomorphic there;
+  `Real.hasDerivAt_upperIncompleteGamma_ofReal_re` is the real form for real `a` and `x > 0`;
+* `Complex.norm_upperIncompleteGamma_le_of_im_ne_zero`: a bound in terms of the distance
+  to the real axis for nonreal `z` and `Re a ≤ 1`.
 * `Complex.upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral`: `Γ(a, z) − Γ(a, z + w)`
   is the integral of `t^{a−1} e^{−t}` along the segment from `z` to `z + w`, when that segment
   lies in the slit plane;
@@ -56,6 +61,9 @@ as `x → 0+`.
 * `Complex.continuousOn_upperIncompleteGamma_ofReal`,
   `Complex.tendsto_upperIncompleteGamma_ofReal_nhdsGT_zero`: for `0 < Re a`, `x ↦ Γ(a, x)` is
   continuous on `[0, ∞)` and `Γ(a, x) → Γ(a)` as `x → 0+`;
+* `Complex.tendsto_upperIncompleteGamma_ofReal_atTop`,
+  `Real.tendsto_upperIncompleteGamma_ofReal_re_atTop`: `Γ(a, x) → 0` as `x → ∞`, for complex
+  `a` and in real form;
 * `Complex.upperIncompleteGamma_ode`: DLMF 8.2.12 for `Γ(a, ·)`;
 * `Complex.deriv_exp_mul_cpow_one_sub_mul_upperIncompleteGamma`,
   `Complex.exp_mul_cpow_one_sub_mul_upperIncompleteGamma_ode`: the derivative of
@@ -232,6 +240,15 @@ theorem upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg {a x : ℝ} (ha : a �
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hx ht.le (by linarith))
     (Real.exp_pos _).le
 
+/-- **DLMF 8.10.1** for the normalized function: for `a ≤ 1` and `0 < x`,
+`x^{1−a} e^x Γ(a, x) ≤ 1`. -/
+theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one {a x : ℝ} (ha : a ≤ 1)
+    (hx : 0 < x) : x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re ≤ 1 := by
+  calc _ ≤ x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) := by
+        gcongr
+        exact upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg ha hx
+    _ = 1 := Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx
+
 /-- At shape one the ray integral is an exponential, even on the branch cut. -/
 @[simp]
 theorem upperIncompleteGamma_one_left (z : ℂ) :
@@ -315,6 +332,17 @@ theorem hasDerivAt_upperIncompleteGamma {z : ℂ} (hz : z ∈ slitPlane) (a : �
 theorem deriv_upperIncompleteGamma {z : ℂ} (hz : z ∈ slitPlane) (a : ℂ) :
     deriv (upperIncompleteGamma a) z = -(z ^ (a - 1) * cexp (-z)) :=
   (hasDerivAt_upperIncompleteGamma hz a).deriv
+
+/-- For real `a` and `0 < x`, the derivative of `Γ(a, ·)` at `x` is `−x^{a−1} e^{−x}`, in real
+form (DLMF 8.8.13). -/
+theorem _root_.Real.hasDerivAt_upperIncompleteGamma_ofReal_re (a : ℝ) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun y : ℝ => (upperIncompleteGamma a y).re) (-(x ^ (a - 1) * Real.exp (-x))) x := by
+  have h : -((x : ℂ) ^ ((a : ℂ) - 1) * cexp (-(x : ℂ))) =
+      ((-(x ^ (a - 1) * Real.exp (-x)) : ℝ) : ℂ) := by
+    push_cast [ofReal_cpow hx.le]
+    rfl
+  have hd := (hasDerivAt_upperIncompleteGamma (ofReal_mem_slitPlane.2 hx) a).real_of_complex
+  rwa [h, ofReal_re] at hd
 
 /-- **DLMF 8.2.2** along a segment: if the segment from `z` to `z + w` lies in the slit plane,
 then `Γ(a, z) − Γ(a, z + w) = ∫₀¹ w (z + t w)^{a−1} e^{−(z + t w)} dt`, the integral of
@@ -419,6 +447,21 @@ theorem tendsto_upperIncompleteGamma_ofReal_nhdsGT_zero (a : ℂ) (ha : 0 < a.re
   have h := continuousOn_upperIncompleteGamma_ofReal a ha 0 (mem_Ici.mpr le_rfl)
   rw [ContinuousWithinAt, ofReal_zero, upperIncompleteGamma_zero_right ha] at h
   exact h.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)
+
+/-! ### The limit at infinity along the positive axis -/
+
+/-- `Γ(a, x) → 0` as `x → +∞` along the real axis, for every complex `a`. -/
+theorem tendsto_upperIncompleteGamma_ofReal_atTop (a : ℂ) :
+    Tendsto (fun x : ℝ => upperIncompleteGamma a x) atTop (𝓝 0) := by
+  simpa only [upperIncompleteGamma_ofReal, id] using
+    tendsto_integral_Ioi_zero (μ := volume)
+      (f := fun t : ℝ => (t : ℂ) ^ (a - 1) * cexp (-(t : ℂ))) tendsto_id
+
+/-- For real `a`, `Γ(a, x) → 0` as `x → +∞`, in real form. -/
+theorem _root_.Real.tendsto_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) :
+    Tendsto (fun x : ℝ => (upperIncompleteGamma a x).re) atTop (𝓝 0) := by
+  simpa [Function.comp_def] using
+    (continuous_re.tendsto 0).comp (tendsto_upperIncompleteGamma_ofReal_atTop a)
 
 /-! ### Differential equations -/
 

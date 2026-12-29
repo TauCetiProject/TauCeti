@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.Normed.Field.PartialFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -66,6 +66,10 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
   agree with `mellin f` wherever it converges absolutely.
+* `TauCeti.hasMellin_sub_sum_mellinContAtZero`, `TauCeti.hasMellin_sub_sum_mellinContAtTop`: to the
+  left of the candidate poles `-α_k`, `k < n`, respectively to the right of the candidate poles
+  `β_k`, `k < n`, the continuation is the Mellin transform of the remainder
+  `f(t) - ∑_{k<n} a_k t^{α_k}`, respectively `f(t) - ∑_{k<n} b_k t^{-β_k}`.
 * `TauCeti.mellinContAtZero_eq_of_le`, `TauCeti.mellinContAtTop_eq_of_le`: independence of the
   number of terms where the domains overlap. `TauCeti.mellinContAtTop_eq_of_le_of_isBigO`: the
   same at `+∞` from remainder bounds at the intermediate orders only.
@@ -184,6 +188,33 @@ theorem mellinContAtZero_succ [CompleteSpace E]
     integral_Ioc_cpow_smul_cpow_smul hn, Finset.sum_range_succ]
   abel
 
+/-- To the left of all the candidate poles `-α_k`, `k < n`, the continued transform is the Mellin
+transform of the remainder `f(t) - ∑_{k<n} a_k t^{α_k}` over the whole half-line. -/
+theorem hasMellin_sub_sum_mellinContAtZero [CompleteSpace E]
+    (h0 : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioc 0 1))
+    (h1 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • f t) (Ioi 1))
+    (hz : ∀ k < n, (z + α k).re < 0) :
+    HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) z
+      (mellinContAtZero f a α n z) := by
+  have hterm (k : ℕ) (hk : k ∈ Finset.range n) :
+      IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k)) (Ioi 1) :=
+    integrableOn_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _
+  have h1' : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioi 1) := by
+    simp_rw [smul_sub, Finset.smul_sum]
+    exact h1.sub (integrable_finsetSum _ hterm)
+  refine ⟨by simpa only [MellinConvergent, Ioc_union_Ioi_eq_Ioi zero_le_one] using h0.union h1', ?_⟩
+  rw [mellin, ← Ioc_union_Ioi_eq_Ioi zero_le_one,
+    setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi h0 h1', mellinContAtZero_def,
+    add_assoc]
+  congr 1
+  simp_rw [smul_sub, Finset.smul_sum]
+  rw [integral_sub h1 (integrable_finsetSum _ hterm), integral_finsetSum _ hterm,
+    Finset.sum_congr rfl fun k hk ↦
+      integral_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _,
+    Finset.sum_neg_distrib, sub_neg_eq_add, add_comm]
+
 /-- The continued transforms through `n ≤ m` terms agree on the domain `-Re α_n < Re z` of the
 first, for an expansion at `0+` with `Re α_k` increasing. -/
 theorem mellinContAtZero_eq_of_le [CompleteSpace E] (hf : LocallyIntegrableOn f (Ioi 0))
@@ -214,7 +245,7 @@ theorem differentiableOn_mellinContAtZero_sub_sum (hf : LocallyIntegrableOn f (I
   have hn' := hn.trans_ofReal_cpow_rpow eventually_mem_nhdsWithin (neg_neg (α n).re).symm
   have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO
     (hf.sub (locallyIntegrableOn_sum_cpow_smul α a n)) hn' hz.1).add
-    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO hf hb hz.2)
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos hb hz.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
   simp only [mellinContAtZero_def, Pi.add_apply, Pi.sub_apply]
   abel
@@ -504,6 +535,27 @@ theorem mellinContAtTop_succ [CompleteSpace E]
   exact hint.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
     measurableSet_Ioi
 
+/-- To the right of all the candidate poles `β_k`, `k < n`, the continuation at `+∞` is the Mellin
+transform of the remainder `f(t) - ∑_{k<n} b_k t^{-β_k}` over the whole half-line. -/
+theorem hasMellin_sub_sum_mellinContAtTop [CompleteSpace E]
+    (h0 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • f t) (Ioc 0 1))
+    (h1 : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) (Ioi 1))
+    (hz : ∀ k < n, (β k).re < z.re) :
+    HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) z
+      (mellinContAtTop f b β n z) := by
+  have hinv : HasMellin (fun t : ℝ ↦ f t⁻¹ - ∑ k ∈ Finset.range n, (t : ℂ) ^ β k • b k) (-z)
+      (mellinContAtTop f b β n z) := by
+    rw [mellinContAtTop_eq_mellinContAtZero]
+    refine hasMellin_sub_sum_mellinContAtZero ?_
+      ((integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv f z).mp h0)
+      fun k hk ↦ by rw [add_re, neg_re]; linarith [hz k hk]
+    rw [integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv, neg_neg]
+    exact h1.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
+      measurableSet_Ioi
+  exact (hasMellin_congr fun t ht ↦ sub_sum_comp_inv ht n).mp
+    ⟨(mellinConvergent_comp_inv_iff _ z).mpr hinv.1, (mellin_comp_inv _ z).trans hinv.2⟩
+
 /-- The continuations at `+∞` through `n ≤ m` terms agree at `z` when, for every intermediate
 order `n ≤ k < m`, the remainder after `k` terms is `O(t^{-Re β_k})` at `+∞` and
 `Re z < Re β_k`. -/
@@ -518,8 +570,9 @@ theorem mellinContAtTop_eq_of_le_of_isBigO [CompleteSpace E] (hf : LocallyIntegr
   | base => rfl
   | succ m hnm ih =>
     have hzm : z.re < (β m).re := hz m hnm (Nat.lt_succ_self m)
-    rw [mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_of_isBigO
-      (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b m))
+    rw [mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+      ((hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b m))
+        |>.mono_set (Ici_subset_Ioi.mpr one_pos))
       ((hrem m hnm (Nat.lt_succ_self m)).trans_ofReal_cpow_rpow (eventually_gt_atTop 0)
         (neg_re (β m))) hzm)
       (Or.inr hzm), ih (fun k hk hkm ↦ hrem k hk (hkm.trans (Nat.lt_succ_self m)))
@@ -548,11 +601,10 @@ theorem differentiableOn_mellinContAtTop_add_sum (hf : LocallyIntegrableOn f (Io
   intro z hz
   have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO hf
     (by simpa only [neg_neg] using hc) hz.1).add
-    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO
-      (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b n))
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos
       (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re (β n))) hz.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
-  simp only [mellinContAtTop_def, Pi.add_apply, Pi.sub_apply]
+  simp only [mellinContAtTop_def, Pi.add_apply]
   abel
 
 /-- The continuation at `+∞` is holomorphic on the strip `-c < Re z < Re β_n` away from the poles
@@ -573,28 +625,33 @@ theorem differentiableAt_mellinContAtTop (hf : LocallyIntegrableOn f (Ioi 0))
         (sub_ne_zero.mpr (hpole k (Finset.mem_range.mp hk)))).smul_const (b k)
   simpa only [add_sub_cancel_right] using h₁.fun_sub h₂
 
-/-- **The finite part from the right** (DLMF 2.6.29). Let `f` be locally integrable on `(0, ∞)`
-with `f(t) - ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → +∞`, and let `t ^ (σ - 1) f(t)` be
+/-- **The finite part from the right** (DLMF 2.6.29). Assume
+`f(t) - ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → +∞`, and let `t ^ (σ - 1) f(t)` be
 integrable on `(0, 1]`, which makes the integral over `(0, 1]` converge on the closed half-plane
 `σ ≤ Re z` but possibly nowhere to its left. Let `β_j`, `j < n`, satisfy
-`σ ≤ Re β_j < Re β_n`, and let no other `β_k`, `k < n`, equal it. Then removing the principal part
+`Re β_j < Re β_n`, and let no other `β_k`, `k < n`, equal it. Then removing the principal part
 `-b_j/(z - β_j)` from the continuation at `+∞` leaves a function that tends to
-`mellinContAtTop f b β n β_j` as `z → β_j` within `σ ≤ Re z`. The integrals in `mellinContAtTop`
+`mellinContAtTop f b β n β_j` as `z → β_j` within `σ ≤ Re z`. This limit is vacuous
+when `Re β_j < σ`. The integrals in `mellinContAtTop`
 are Bochner integrals, which are `0` when `E` is not complete; for complete `E` this limit is the
 finite part of the continued Mellin transform. -/
-theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegrableOn f (Ioi 0))
+theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
     {σ : ℝ} (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • f t) (Ioc 0 1)) {j : ℕ}
-    (hj : j < n) (hσj : σ ≤ (β j).re) (hjn : (β j).re < (β n).re)
+    (hj : j < n) (hjn : (β j).re < (β n).re)
     (hβ : ∀ k < n, k ≠ j → β k ≠ β j) :
     Tendsto (fun z ↦ mellinContAtTop f b β n z + (z - β j)⁻¹ • b j) (𝓝[{z | σ ≤ z.re}] (β j))
       (𝓝 (mellinContAtTop f b β n (β j))) := by
+  by_cases hσj : σ ≤ (β j).re
+  case neg =>
+    have hc : IsClosed {z : ℂ | σ ≤ z.re} := isClosed_le continuous_const continuous_re
+    rw [notMem_closure_iff_nhdsWithin_eq_bot.mp (by rwa [hc.closure_eq])]
+    exact tendsto_bot
   -- on `σ ≤ Re z` the integral over `(0, 1]` is continuous
   have h₀ := continuousOn_integral_Ioc_cpow_smul hσ _ hσj
   -- the remainder integral over `(1, ∞)` is holomorphic at `β j`
-  have h₁ := (differentiableAt_integral_Ioi_cpow_smul_of_isBigO
-    (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b n))
+  have h₁ := (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos
     (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re (β n))) hjn).continuousAt
   have hsplit (z : ℂ) : mellinContAtTop f b β n z + (z - β j)⁻¹ • b j =
       (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • f t) +
@@ -638,7 +695,7 @@ theorem tendsto_mellinContAtTop_add_inv_smul (hf : LocallyIntegrableOn f (Ioi 0)
     mem_of_superset ((isOpen_lt continuous_const continuous_re).mem_nhds hσj)
       fun z hz ↦ le_of_lt hz
   simpa only [nhdsWithin_eq_nhds.mpr hmem] using
-    tendsto_mellinContAtTop_add_inv_smul_of_integrableOn hf hn hσ hj hσj.le hjn hβ
+    tendsto_mellinContAtTop_add_inv_smul_of_integrableOn hn hσ hj hjn hβ
 
 /-- A nonzero coefficient `b_k` of an expansion of `f` at `+∞` with strictly increasing `Re β_k`
 bounds the strip of absolute convergence of the Mellin transform of `f`: if it converges at `z`,
@@ -776,8 +833,9 @@ theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) 
     {w : ℂ} (hw : w.re < j + α) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (w - 1) •
       (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioi 1) := by
-  refine integrableOn_Ioi_cpow_smul_of_isBigO
-    (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a j)) (a := j + α) ?_ hw
+  refine integrableOn_Ioi_cpow_smul_of_isBigO one_pos
+    ((hf.sub (locallyIntegrableOn_sum_cpow_smul _ a j)).mono_set (Ici_subset_Ioi.mpr one_pos))
+    (r := j + α) ?_ hw
   have hre : (-((j : ℂ) + α)).re = -((j : ℝ) + α) := by simp
   have h := hj.trans (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α))).isBigO
   rwa [hre] at h
@@ -935,8 +993,8 @@ theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegr
     Tendsto (fun w ↦ mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n w + (w - ((s : ℂ) + 1))⁻¹ • a s)
       (𝓝[{w | 1 ≤ w.re}] ((s : ℂ) + 1))
       (𝓝 (mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n ((s : ℂ) + 1))) := by
-  refine tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf.mono_set Ioi_subset_Ici_self) hn
-    (σ := 1) ?_ hs (by simp only [add_re, natCast_re, one_re]; linarith [s.cast_nonneg (α := ℝ)])
+  refine tendsto_mellinContAtTop_add_inv_smul_of_integrableOn hn
+    (σ := 1) ?_ hs
     (by simp only [add_re, natCast_re, one_re]; exact_mod_cast Nat.add_lt_add_right hs 1)
     fun k _ hk h ↦ hk (by exact_mod_cast add_right_cancel h)
   simpa only [ofReal_one, sub_self, cpow_zero, one_smul] using

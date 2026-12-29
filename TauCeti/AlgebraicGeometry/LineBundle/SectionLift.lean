@@ -46,6 +46,9 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_id`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.comp`: the identity map is a lift of the identity
   morphism, and lifts compose.
+* `AlgebraicGeometry.Scheme.Hom.linearMap_isSectionLift_of_iso_pullbackId`,
+  `AlgebraicGeometry.Scheme.Hom.linearMap_isSectionLift_of_iso_comp`: the same for the linear maps
+  given by chosen isomorphisms `f^* M ≅ M'`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.of_eq`: a lift of a morphism is a lift of every
   morphism equal to it.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`: a lift of a composite
@@ -160,10 +163,10 @@ the structure sheaf. -/
 theorem isSectionLift_appTop (f : X' ⟶ X) :
     f.IsSectionLift (𝟙_ X.Modules) (𝟙_ X'.Modules) f.appTop := by
   refine isSectionLift_iff.2 ⟨Scheme.Modules.pullbackObjUnitIso f, fun r ↦ ?_⟩
-  have h := pullbackObjUnitIso_hom_app_pullbackSections_ε f ⊤ r
-  simp only [Scheme.Modules.sectionsFunctor_ε] at h
   rw [pullbackSectionsLE_top]
-  exact h.symm
+  -- by definition the sections of `𝟙_ X.Modules` are the functions, `f.appTop` is `f.app ⊤`, and
+  -- `f ⁻¹ᵁ ⊤` is `⊤`
+  exact (f.pullbackObjUnitIso_hom_app_pullbackSections ⊤ r).symm
 
 namespace IsSectionLift
 
@@ -346,12 +349,11 @@ unit global function of the source: the two isomorphisms `f^* M ≅ M'` differ b
 theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
     {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
     ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
-  -- the automorphism `e` of `M'` with `e ∘ Φ = Ψ` is multiplication by the unit attached to it
   obtain ⟨e, he⟩ := hΦ.exists_iso hΨ
-  have h := Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M' (.of e)
-  exact ⟨(Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of e), fun s ↦
-    ((he s).symm.trans congr($(h.symm).app ⊤ (Φ s))).trans
-      (M'.globalSectionsSmul_app_top_apply _ _)⟩
+  obtain ⟨u, h, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq M' (Iso.refl M') e
+  rw [Iso.refl_hom, Category.id_comp] at h
+  refine ⟨u, fun s ↦ ?_⟩
+  rw [← he, ← h, Scheme.Modules.globalSectionsSmul_app_top_apply]
 
 /-- Given a lift `Φ` of a morphism to an invertible sheaf, the lifts of the morphism are the
 multiples of `Φ` by the unit global functions of the source. -/
@@ -483,6 +485,38 @@ theorem coe_linearMap (hΦ : f.IsSectionLift M M' Φ) : ⇑(hΦ.linearMap R) = �
 end Base
 
 end IsSectionLift
+
+section LinearMapOfIso
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+  [X''.Over (Spec (.of R))]
+
+/-- Pull-back of sections along the identity, followed by the canonical isomorphism
+`(𝟙 X)^* M ≅ M`, is the identity. -/
+theorem linearMap_isSectionLift_of_iso_pullbackId (M : X.Modules) :
+    (isSectionLift_of_iso (𝟙 X) ((Scheme.Modules.pullbackId X).app M)).linearMap R =
+      LinearMap.id := by
+  ext s
+  rw [IsSectionLift.coe_linearMap, pullbackSectionsLE_top, Iso.app_hom, LinearMap.id_apply,
+    pullbackSections_id]
+
+/-- **Pull-back of sections along isomorphisms is functorial.** For `e : g^* M ≅ M'` and
+`e' : f^* M' ≅ M''`, pull-back along `f ≫ g`, with the composite isomorphism
+`(f ≫ g)^* M ≅ f^* g^* M ≅ f^* M' ≅ M''`, is pull-back along `g` and then along `f`. -/
+theorem linearMap_isSectionLift_of_iso_comp (f : X'' ⟶ X') (g : X' ⟶ X)
+    [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] {M : X.Modules} {M' : X'.Modules}
+    {M'' : X''.Modules} (e : (Scheme.Modules.pullback g).obj M ≅ M')
+    (e' : (Scheme.Modules.pullback f).obj M' ≅ M'') :
+    ((f ≫ g).isSectionLift_of_iso (((Scheme.Modules.pullbackComp f g).app M).symm ≪≫
+        (Scheme.Modules.pullback f).mapIso e ≪≫ e')).linearMap R =
+      (f.isSectionLift_of_iso e').linearMap R ∘ₗ (g.isSectionLift_of_iso e).linearMap R := by
+  ext s
+  simp only [LinearMap.comp_apply, IsSectionLift.coe_linearMap, Iso.trans_hom, Iso.symm_hom,
+    Iso.app_inv, Functor.mapIso_hom]
+  exact Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE f g e.hom e'.hom
+    ⊤ ⊤ g.preimage_top.ge ⊤ f.preimage_top.ge s
+
+end LinearMapOfIso
 
 end AlgebraicGeometry.Scheme.Hom
 

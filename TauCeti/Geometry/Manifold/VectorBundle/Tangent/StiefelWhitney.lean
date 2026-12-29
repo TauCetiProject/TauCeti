@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Projectivization.Isomorphism
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!
 # Stiefel–Whitney classes of the tangent bundle
@@ -49,6 +50,8 @@ records:
 * `TauCeti.tangentStiefelWhitneyClass_eq_zero_of_finrank_lt`: `wᵢ(TM) = 0` for `i > dim M`.
 * `TauCeti.tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`: `wᵢ(TM) = 0` for `i > 0`
   when `TM` has a continuous orthonormal frame.
+* `TauCeti.singularCohomologyMap_tangentStiefelWhitneyClass_of_isLocalDiffeomorph`:
+  `f^* wᵢ(TM) = wᵢ(TN)` for a local diffeomorphism `f : N → M`.
 
 ## References
 
@@ -115,5 +118,19 @@ theorem tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv {F : Type}
     (hΦ : Continuous fun v : TotalSpace E (WithFiberMetric g) ↦ Φ v.proj v.snd)
     {i : ℕ} (hi : i ≠ 0) : tangentStiefelWhitneyClass g i = 0 :=
   stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv Φ hΦ hi
+
+/-- **Naturality of the Stiefel–Whitney classes of tangent bundles under local diffeomorphisms**:
+if `f : N → M` is a `C¹` local diffeomorphism of compact manifolds, for instance the inclusion of a
+union of components or a finite covering, then `f^* wᵢ(TM) = wᵢ(TN)`. -/
+theorem singularCohomologyMap_tangentStiefelWhitneyClass_of_isLocalDiffeomorph
+    {N H' : Type} [TopologicalSpace N] [CompactSpace N] [TopologicalSpace H'] [ChartedSpace H' N]
+    {J : ModelWithCorners ℝ E H'} [IsManifold J 1 N]
+    (h : ContinuousRiemannianMetric E (TangentSpace J : N → Type)) {f : C(N, M)}
+    (hf : IsLocalDiffeomorph J I 1 f) (i : ℕ) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) i (tangentStiefelWhitneyClass g i) =
+      tangentStiefelWhitneyClass h i :=
+  singularCohomologyMap_stiefelWhitneyClass_withFiberMetric_of_continuousLinearEquiv h g
+    (Φ := fun x ↦ (hf x).mfderivToContinuousLinearEquiv one_ne_zero)
+    (ContMDiff.continuous_tangentMap hf.contMDiff le_rfl) i
 
 end TauCeti

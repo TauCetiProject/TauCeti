@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -72,6 +73,10 @@ at most `|x - Re e| ^ s`.
   `‖x‖ ^ -r` has finite lower Haar integral outside a ball of positive radius.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
+* `TauCeti.integrable_norm_rpow_mul_min_one_mul_norm` and
+  `TauCeti.integral_norm_rpow_mul_min_one_mul_norm`: for `-(d + 1) < s < -d` and `r ≥ 0`, the
+  kernel `‖x‖ ^ s * min 1 (r ‖x‖)` is integrable, and its integral is homogeneous of degree
+  `-(d + s)` in `r`.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
 * `TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball`,
@@ -92,8 +97,13 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
   from a power bound near zero and continuity away from zero.
+* `ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul`: a function continuous away from zero
+  and homogeneous of degree `s > -d` is locally integrable, and
+  `ContinuousOn.locallyIntegrable_norm_pow_smul_of_smul_eq_rpow_smul`: so is `‖x‖ ^ m f` for `f`
+  homogeneous of degree `s` with `s + m > -d`.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
-  continuous compactly supported `ψ`.
+  continuous compactly supported `ψ`; `TauCeti.integrable_div_norm_pow`: so is `g(x) / ‖x‖ ^ m`
+  for a natural number `m < d` and a continuous compactly supported real `g`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
@@ -320,6 +330,62 @@ theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
           (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
             (by nlinarith)).setLIntegral_lt_top)
 
+/-- For `-(d + 1) < s < -d`, where `d = dim E`, and `0 ≤ r`, the function
+`‖x‖ ^ s * min 1 (r * ‖x‖)` is integrable: the factor `min 1 (r * ‖x‖)` gains one power of `‖x‖`
+at the origin and is bounded at infinity. -/
+theorem integrable_norm_rpow_mul_min_one_mul_norm {s r : ℝ}
+    (hs0 : -(Module.finrank ℝ E + 1 : ℝ) < s) (hs1 : s < -(Module.finrank ℝ E : ℝ))
+    (hr : 0 ≤ r) : Integrable (fun x : E => ‖x‖ ^ s * min 1 (r * ‖x‖)) mu := by
+  have hmeas : Measurable fun x : E => ‖x‖ ^ s * min 1 (r * ‖x‖) := by fun_prop
+  refine ⟨hmeas.aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun x => by positivity)]
+  refine (lintegral_mono fun x => le_of_eq ?_).trans_lt (lintegral_min_rpow_div_lt_top (mu := mu)
+    (s := -(Module.finrank ℝ E + s)) (by linarith) (by linarith) one_pos r.toNNReal 1)
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hexp : (Module.finrank ℝ E : ℝ) + -(Module.finrank ℝ E + s) * 1 = -s := by ring
+  have hpow : ENNReal.ofReal (‖x‖ ^ s) = ‖x‖ₑ ^ s := by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx)]
+  have hmin : ENNReal.ofReal (min 1 (r * ‖x‖)) = min (ENNReal.ofReal r * ‖x‖ₑ) 1 := by
+    rw [min_comm 1 (r * ‖x‖), ENNReal.ofReal_min, ENNReal.ofReal_mul hr, ofReal_norm,
+      ENNReal.ofReal_one]
+  calc ENNReal.ofReal (‖x‖ ^ s * min 1 (r * ‖x‖))
+      = ‖x‖ₑ ^ s * min (ENNReal.ofReal r * ‖x‖ₑ) 1 := by
+        rw [ENNReal.ofReal_mul (by positivity), hpow, hmin]
+    _ = min (ENNReal.ofReal r * ‖x‖ₑ) 1 / ‖x‖ₑ ^ (-s) := by
+        rw [ENNReal.rpow_neg, div_eq_mul_inv, inv_inv, mul_comm (‖x‖ₑ ^ s)]
+    _ = _ := by
+        rw [hexp, ENNReal.rpow_one, ENNReal.ofNNReal_toNNReal, ENNReal.coe_one]
+
+/-- The integral `∫ ‖x‖ ^ s * min 1 (r * ‖x‖)` is homogeneous of degree `-(d + s)` in `r ≥ 0`,
+where `d = dim E`. No integrability is assumed: both sides are `0`
+if `‖x‖ ^ s * min 1 ‖x‖` is not integrable. -/
+theorem integral_norm_rpow_mul_min_one_mul_norm {s r : ℝ} (hr : 0 ≤ r) :
+    ∫ x : E, ‖x‖ ^ s * min 1 (r * ‖x‖) ∂mu =
+      r ^ (-(Module.finrank ℝ E + s)) * ∫ x : E, ‖x‖ ^ s * min 1 ‖x‖ ∂mu := by
+  rcases hr.eq_or_lt with rfl | hr
+  · -- At `r = 0` the left side is `0`; so is the right side, where for `s = -d` the integral
+    -- vanishes because the integrand is not integrable at infinity.
+    rcases eq_or_ne (-(Module.finrank ℝ E + s)) 0 with h0 | h0
+    · have hJ : ∫ x : E, ‖x‖ ^ s * min 1 ‖x‖ ∂mu = 0 := by
+        rcases subsingleton_or_nontrivial E with hE | hE
+        · simp [norm_of_subsingleton]
+        refine integral_undef fun hint => ?_
+        have h1 : IntegrableOn (fun x : E => ‖x‖ ^ s) (closedBall 0 1)ᶜ mu :=
+          hint.integrableOn.congr_fun (fun x hx => by
+            rw [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hx
+            simp [min_eq_left hx.le]) isClosed_closedBall.measurableSet.compl
+        linarith [(integrableOn_norm_rpow_compl_closedBall_iff one_pos).1 h1]
+      simp [hJ]
+    · rw [Real.zero_rpow h0]
+      simp
+  have h := Measure.integral_comp_smul_of_nonneg mu
+    (fun x : E => ‖x‖ ^ s * min 1 ‖x‖) r (hR := hr.le)
+  simp only [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg _), mul_assoc,
+    integral_const_mul, smul_eq_mul] at h
+  rw [neg_add_rev, Real.rpow_add hr, Real.rpow_neg hr.le, Real.rpow_neg hr.le, Real.rpow_natCast,
+    mul_assoc, ← h, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos hr s).ne']
+
 /-- On a nontrivial space, the translated kernel `x ↦ ‖x₀ - x‖ ^ s` is integrable outside a
 positive-radius closed ball centred at `x₀` exactly when the exponent is below the negative
 dimension. -/
@@ -352,12 +418,23 @@ theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finr
     exact integrableOn_empty.mono_set fun x hx => hx (by simp [Subsingleton.elim x 0])
   · exact (integrableOn_norm_rpow_compl_closedBall_iff one_pos).2 hs
 
-/-- For a finite nonzero exponent `p`, a norm power lies in `Lᵖ` outside a positive-radius closed
-ball exactly when `s p < -dim E`. -/
+/-- For a finite exponent `p`, a norm power lies in `Lᵖ` outside a positive-radius closed ball
+exactly when `s p < -dim E`. At `p = 0` both sides are false: the function has no zero there and
+the region has infinite measure. -/
 theorem memLp_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (hR : 0 < R)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun x : E => ‖x‖ ^ s) p (mu.restrict (closedBall 0 R)ᶜ) ↔
       s * p.toReal < -(Module.finrank ℝ E : ℝ) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · have := NormedSpace.noncompactSpace ℝ E
+    refine iff_of_false (fun h ↦ (memLp_zero_iff.1 h).2.ne (top_unique ?_)) (by simp)
+    calc ∞ = mu.restrict (closedBall 0 R)ᶜ (closedBall 0 R)ᶜ := by
+          rw [Measure.restrict_apply_self,
+            Measure.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant _
+              isBounded_closedBall.isCompact_closure]
+      _ ≤ _ := measure_mono fun x hx ↦ by
+          have hx0 : x ≠ 0 := fun h ↦ hx (by simp [h, hR.le])
+          exact eNorm_ne_zero.2 (Real.rpow_pos_of_pos (norm_pos_iff.2 hx0) s).ne'
   rw [← integrable_norm_rpow_iff
     (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable hp0 hp, ← IntegrableOn,
     ← integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hR]
@@ -532,6 +609,39 @@ theorem _root_.ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_no
     · simpa only [nhdsWithin_eq_nhds.mpr (isOpen_compl_singleton.mem_nhds hx)] using
         hf.locallyIntegrableOn (μ := μ) (measurableSet_singleton 0).compl x hx
 
+open Filter in
+/-- **Local integrability of homogeneous functions.** A function continuous away from the origin of
+a space of dimension `d` and homogeneous of degree `s > -d` is locally integrable. -/
+theorem _root_.ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
+    {s : ℝ} (hfc : ContinuousOn f {0}ᶜ) (hs : -(Module.finrank ℝ E : ℝ) < s)
+    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ s • f x) : LocallyIntegrable f μ := by
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : E) 1).exists_bound_of_continuousOn
+    (hfc.mono fun x hx ↦ ne_zero_of_mem_unit_sphere ⟨x, hx⟩)
+  refine hfc.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm (s := -s) (by linarith)
+    ⟨C, eventually_map.2 ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
+  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have h := hf ‖x‖ hx' _ (smul_ne_zero (inv_ne_zero hx'.ne') hx)
+  rw [smul_inv_smul₀ hx'.ne'] at h
+  rw [h, norm_smul, Real.norm_of_nonneg (by positivity), ← mul_assoc, ← Real.rpow_add hx',
+    neg_add_cancel, Real.rpow_zero, one_mul]
+  exact hC (‖x‖⁻¹ • x) (by simp [norm_smul, hx'.ne'])
+
+/-- If `f` is continuous away from the origin of a space of dimension `d` and homogeneous of degree
+`s`, then `‖x‖ ^ m f` is locally integrable as soon as `s + m > -d`. -/
+theorem _root_.ContinuousOn.locallyIntegrable_norm_pow_smul_of_smul_eq_rpow_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
+    {s : ℝ} {m : ℕ} (hfc : ContinuousOn f {0}ᶜ) (hs : -(Module.finrank ℝ E : ℝ) < s + m)
+    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ s • f x) :
+    LocallyIntegrable (fun x ↦ ‖x‖ ^ m • f x) μ := by
+  refine ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul (s := s + m)
+    (ContinuousOn.smul (by fun_prop) hfc) hs fun r hr x hx ↦ ?_
+  rw [hf r hr x hx, norm_smul, Real.norm_of_nonneg hr.le, smul_smul, smul_smul,
+    Real.rpow_add_natCast hr.ne', mul_pow]
+  congr 1
+  ring
+
 /-- For `s > -dim E` and a continuous compactly supported `ψ`, the cut-off power
 `x ↦ ‖x‖ ^ s ψ(x)` is integrable. -/
 theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
@@ -540,6 +650,15 @@ theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpac
   have := locallyIntegrable_norm_sub_rpow (mu := mu) hs 0
   simp only [zero_sub, norm_neg] at this
   exact this.integrable_smul_right_of_hasCompactSupport hψ hψc
+
+/-- A continuous compactly supported real function divided by `‖x‖ ^ m` is integrable when the
+natural number `m` is less than the dimension. -/
+theorem integrable_div_norm_pow {m : ℕ} (hm : m < Module.finrank ℝ E) {g : E → ℝ}
+    (hg : Continuous g) (hgc : HasCompactSupport g) :
+    Integrable (fun x : E ↦ g x / ‖x‖ ^ m) mu := by
+  refine (integrable_norm_rpow_smul (mu := mu) (s := -(m : ℝ))
+    (neg_lt_neg (by exact_mod_cast hm)) hg hgc).congr (.of_forall fun x ↦ ?_)
+  simp [Real.rpow_neg, div_eq_inv_mul]
 
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every bounded set. -/
 theorem integrableOn_norm_sub_rpow_of_isBounded {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)
@@ -1101,10 +1220,10 @@ namespace TauCeti
 open MeasureTheory Metric Set
 open scoped ENNReal
 
-/-- A nonzero multiple of an inverse power has a finite positive `Lp` tail precisely when
+/-- A nonzero multiple of an inverse power has its tail in `Lp`, `p ≠ ∞`, precisely when
 its decay order times the exponent exceeds the real dimension two. -/
 theorem memLp_div_pow_compl_closedBall_iff {a : ℂ} (ha : a ≠ 0) {R : ℝ} (hR : 0 < R)
-    (m : ℕ) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    (m : ℕ) {p : ℝ≥0∞} (hp_top : p ≠ ∞) :
     MemLp (fun z : ℂ => a/z^m) p (volume.restrict (closedBall 0 R)ᶜ) ↔
       2 < (m : ℝ)*p.toReal := by
   have hscale : MemLp (fun z : ℂ => a/z^m) p (volume.restrict (closedBall 0 R)ᶜ) ↔
@@ -1119,12 +1238,12 @@ theorem memLp_div_pow_compl_closedBall_iff {a : ℂ} (ha : a ≠ 0) {R : ℝ} (h
     funext z
     rw [norm_inv, norm_pow, Real.rpow_neg (norm_nonneg z), Real.rpow_natCast]
   rw [hscale, ← memLp_norm_iff (by fun_prop), heq,
-    memLp_norm_rpow_compl_closedBall_iff hR hp0 hp_top, Complex.finrank_real_complex,
+    memLp_norm_rpow_compl_closedBall_iff hR hp_top, Complex.finrank_real_complex,
     Nat.cast_ofNat, neg_mul, neg_lt_neg_iff]
 
 /-- The translate of `memLp_div_pow_compl_closedBall_iff` to an arbitrary centre `c`. -/
 theorem memLp_div_sub_pow_compl_closedBall_iff {a : ℂ} (ha : a ≠ 0) (c : ℂ) {R : ℝ}
-    (hR : 0 < R) (m : ℕ) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    (hR : 0 < R) (m : ℕ) {p : ℝ≥0∞} (hp_top : p ≠ ∞) :
     MemLp (fun z : ℂ => a/(z - c)^m) p (volume.restrict (closedBall c R)ᶜ) ↔
       2 < (m : ℝ)*p.toReal := by
   have hpres := (measurePreserving_add_right (volume : Measure ℂ) c).restrict_preimage
@@ -1134,7 +1253,7 @@ theorem memLp_div_sub_pow_compl_closedBall_iff {a : ℂ} (ha : a ≠ 0) (c : ℂ
     simp [mem_closedBall, dist_eq_norm]
   rw [hpre] at hpres
   rw [← hpres.map_eq, (measurableEmbedding_addRight c).memLp_map_measure_iff]
-  simpa [Function.comp_def] using memLp_div_pow_compl_closedBall_iff ha hR m hp0 hp_top
+  simpa [Function.comp_def] using memLp_div_pow_compl_closedBall_iff ha hR m hp_top
 
 end TauCeti
 

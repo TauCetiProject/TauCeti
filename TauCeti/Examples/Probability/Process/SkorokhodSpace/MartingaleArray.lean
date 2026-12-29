@@ -5,39 +5,48 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.Probability.Martingale.Difference.Array
+public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
-public import TauCeti.Topology.Order.Cadlag.Modulus
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Probability.CentralLimitTheorem.McLeish
 import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
 import TauCeti.Probability.Process.SkorokhodSpace.MartingaleArray
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Checks: step paths of martingale difference arrays
 
-These examples check the hypotheses of `TauCeti.Probability.Process.SkorokhodSpace.MartingaleArray`
-on arrays built from a sequence `ξ 0, ξ 1, …` of independent real random variables, with the
-filtration `σ(ξ 0, …, ξ j)` and the speeds `c n = n`.
+The first example states the functional martingale central limit theorem
+(`TauCeti.Cadlag.tendstoInDistribution_stepPath_of_sum_sq`) at the speeds `c n = n`, for the
+coordinate process of a law on `C(ℝ≥0, ℝ)` under which it is a Brownian motion.
+
+The other examples check the hypotheses of
+`TauCeti.Probability.Process.SkorokhodSpace.MartingaleArray` on arrays built from a sequence
+`ξ 0, ξ 1, …` of independent real random variables, with the filtration `σ(ξ 0, …, ξ j)` and the
+speeds `c n = n`.
 
 * **Independent identically distributed entries.** If the `ξ j` are identically distributed,
   centred and of finite variance `σ²`, the array `n^{-1/2} ξ (j + 1)` satisfies all hypotheses, the
   convergence of the sums of squares being the strong law of large numbers for the `(ξ j) ^ 2`. So
   the finite-dimensional laws of the normalized random walk converge to those of `σ B`, and its
-  paths have uniformly small modulus: these are the ingredients of Donsker's theorem.
+  paths have uniformly small modulus. The convergence in law of the paths is Donsker's theorem,
+  `ProbabilityTheory.iIndepFun.tendstoInDistribution_stepPath_brownian`, whose proof applies the
+  functional martingale central limit theorem to the array `n^{-1/2} ξ j`.
 * **The limit of the sums of squares must be deterministic.** Suppose instead that `ξ 0` takes both
   values `1` and `2` with positive probability, and that the other `ξ j` are identically
   distributed centred signs. The array `ξ 0 * (n^{-1/2} ξ (j + 1))` is a martingale difference array
   with row maxima bounded in `L²`, and its sums of squares up to `⌊n t⌋` converge to `(ξ 0) ^ 2 t`,
   which is not constant. The values at time `1` of its step paths do not converge in law to any
-  centred Gaussian law, so the finite-dimensional laws do not converge to those of `σ B` for any
-  `σ`.
+  centred Gaussian law, so neither the finite-dimensional laws nor the paths converge in law to
+  those of `σ B`, for any `σ`.
 -/
 
 public section
@@ -50,6 +59,26 @@ open scoped ENNReal NNReal
 namespace TauCeti.Examples.SkorokhodMartingaleArray
 
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ℕ → Ω → ℝ}
+
+/-! ### Convergence to a Brownian motion with continuous paths -/
+
+/-- The functional martingale central limit theorem at the speeds `c n = n`, for an array whose
+entries `X n j` are martingale differences for all `j`. The limit is `σ ω`, for a path
+`ω ∈ C(ℝ≥0, ℝ)` which is Brownian under `W`. -/
+example [IsProbabilityMeasure μ] {ℱ : ℕ → Filtration ℕ m₀} {X : ℕ → ℕ → Ω → ℝ}
+    (hX : ∀ K : ℕ, IsMartingaleDiffArray μ ℱ (fun _ ↦ K) X)
+    (hmax : ∀ T : ℝ≥0, ∃ C : ℝ≥0, ∀ n : ℕ,
+      ∫⁻ ω, (((range ⌊(n : ℝ≥0) * T⌋₊).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (σ2 : ℝ≥0)
+    (hsq : ∀ t : ℝ≥0, TendstoInMeasure μ
+      (fun (n : ℕ) ω ↦ ∑ j ∈ range ⌊(n : ℝ≥0) * t⌋₊, X n j ω ^ 2) atTop fun _ ↦ (σ2 : ℝ) * t)
+    {W : Measure C(ℝ≥0, ℝ)} [IsProbabilityMeasure W]
+    (hW : IsBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) W) :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ Cadlag.stepPath n fun i ↦ ∑ j ∈ range i, X n j ω) atTop
+      (fun ω : C(ℝ≥0, ℝ) ↦ Cadlag.ofContinuous (√σ2 • ω)) (fun _ ↦ μ) W :=
+  Cadlag.tendstoInDistribution_stepPath_of_sum_sq (c := fun n ↦ n)
+    (fun _ ↦ .of_forall_const hX _) hmax σ2 hsq hW.toIsPreBrownianReal
+    fun _ ↦ .of_forall fun _ ↦ by simp
 
 /-! ### Independent identically distributed entries -/
 
@@ -76,19 +105,12 @@ theorem tendstoInMeasure_sum_sq_of_identDistrib (hind : iIndepFun ξ μ) (t : �
     TendstoInMeasure μ
       (fun (n : ℕ) ω ↦ ∑ j ∈ range ⌊(n : ℝ≥0) * t⌋₊, ((√n)⁻¹ * ξ (j + 1) ω) ^ 2) atTop
       fun _ ↦ (σ2 : ℝ) * t := by
-  have := hind.isProbabilityMeasure
-  have hsq : Measurable fun x : ℝ ↦ x ^ 2 := measurable_id.pow_const 2
-  have hslln := strong_law_ae_real (fun j ω ↦ ξ (j + 1) ω ^ 2)
-    ((hid (0 + 1)).symm.memLp_snd hL2).integrable_sq
-    (fun i j hij ↦ (hind.indepFun (by simpa using hij)).comp hsq hsq)
-    fun j ↦ ((hid (j + 1)).trans (hid (0 + 1)).symm).comp hsq
-  have hint : ∫ ω, ξ (0 + 1) ω ^ 2 ∂μ = σ2 := ((hid (0 + 1)).comp hsq).integral_eq.trans hvar
-  simp only [hint, div_eq_inv_mul] at hslln
-  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ ?_) ?_
-  · exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-      (((hid (j + 1)).aemeasurable_fst.const_mul _).pow_const 2).aestronglyMeasurable
-  · filter_upwards [hslln] with ω hω
-    exact Tendsto.sum_range_floor_mul_inv_sqrt_mul_sq (x := fun j ↦ ξ (j + 1) ω) hω t
+  have hint : ∫ ω, ξ (0 + 1) ω ^ 2 ∂μ = σ2 :=
+    ((hid (0 + 1)).comp (measurable_id.pow_const 2)).integral_eq.trans hvar
+  simpa only [hint] using ((hid (0 + 1)).symm.memLp_snd
+    hL2).tendstoInMeasure_sum_range_floor_inv_sqrt_mul_sq (X := fun j ↦ ξ (j + 1))
+    (fun i j hij ↦ hind.indepFun (by simpa using hij))
+    (fun j ↦ (hid (j + 1)).trans (hid (0 + 1)).symm) t
 
 variable (hm : ∀ j, StronglyMeasurable (ξ j)) (hind : iIndepFun ξ μ)
   (hmean : ∫ ω, ξ 0 ω ∂μ = 0)
@@ -267,6 +289,26 @@ example [IsProbabilityMeasure μ] (h1 : μ {ω | ξ 0 ω = 1} ≠ 0) (h2 : μ {�
     field_simp
   · refine not_tendstoInDistribution_mul_inv_sqrt_mul_sum hm hind h0 hsign hid hmean h1 h2 σ2 ?_
     simpa [mul_sum] using h
+
+include hm hind h0 hsign hid hmean in
+/-- The step paths of the array `ξ 0 * (n^{-1/2} ξ (j + 1))` do not converge in law to `σ B`, for
+any `σ`. By the previous example, only the limit of the sums of squares violates the hypotheses of
+the functional martingale central limit theorem: it is not deterministic. -/
+example [IsProbabilityMeasure μ] (h1 : μ {ω | ξ 0 ω = 1} ≠ 0) (h2 : μ {ω | ξ 0 ω = 2} ≠ 0)
+    {W : Measure C(ℝ≥0, ℝ)} [IsProbabilityMeasure W]
+    (hW : IsBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) W) (σ2 : ℝ≥0) :
+    ¬ TendstoInDistribution (fun (n : ℕ) ω ↦ Cadlag.stepPath n
+      fun i ↦ ∑ j ∈ range i, ξ 0 ω * ((√n)⁻¹ * ξ (j + 1) ω)) atTop
+      (fun ω : C(ℝ≥0, ℝ) ↦ Cadlag.ofContinuous (√σ2 • ω)) (fun _ ↦ μ) W := by
+  intro h
+  have hlaw : HasLaw (fun ω : C(ℝ≥0, ℝ) ↦ √σ2 * ω 1) (gaussianReal 0 σ2) W := by
+    simpa using gaussianReal_const_mul (hW.hasLaw_eval 1) √σ2
+  have h' := h.cadlag_eval_apply (t := 1) (.of_forall fun ω ↦
+    (Cadlag.mem_range_ofContinuous.1 (Set.mem_range_self _)).continuousAt)
+  have hmeas (j : ℕ) := (hm j).measurable
+  refine not_tendstoInDistribution_mul_inv_sqrt_mul_sum hm hind h0 hsign hid hmean h1 h2 σ2
+    ⟨fun n ↦ by fun_prop, aemeasurable_id, ?_⟩
+  simpa [Function.comp_def, mul_sum, hlaw.map_eq] using h'.tendsto
 
 end Mixture
 

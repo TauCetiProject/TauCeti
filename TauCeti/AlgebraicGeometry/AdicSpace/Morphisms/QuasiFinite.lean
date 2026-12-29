@@ -29,6 +29,10 @@ locally pro-constructible subset of a quasi-compact subset of a locally spectral
 a disjoint union of infinitely many copies of an adic space, mapped to it, has discrete infinite
 fibres, and is locally quasi-finite but not quasi-compact.
 
+Composites of locally quasi-finite morphisms are locally quasi-finite, and composites of
+quasi-finite morphisms are quasi-finite: a fibre of a composite is the preimage of a discrete
+fibre under a locally quasi-finite morphism.
+
 Open immersions, in particular identities and isomorphisms, are locally quasi-finite, since their
 fibres have at most one point; open immersions with quasi-compact source into quasi-separated
 spaces, and morphisms out of the empty adic space, are quasi-finite.
@@ -42,6 +46,8 @@ spaces, and morphisms out of the empty adic space, are quasi-finite.
 
 * `TauCeti.AdicSpace.LocallyQuasiFinite.isDiscrete_preimage`: the preimage of a discrete subset
   under a locally quasi-finite morphism is discrete.
+* `TauCeti.AdicSpace.LocallyQuasiFinite.comp`, `TauCeti.AdicSpace.QuasiFinite.comp`: both
+  classes are stable under composition.
 * `TauCeti.AdicSpace.LocallyQuasiFinite.of_isOpenImmersion`,
   `TauCeti.AdicSpace.LocallyQuasiFinite.containsIdentities`,
   `TauCeti.AdicSpace.LocallyQuasiFinite.respectsIso`: open immersions and identities are locally
@@ -80,7 +86,7 @@ adic spaces is *locally quasi-finite* when it is locally of weakly finite type a
 def LocallyQuasiFinite : MorphismProperty AdicSpace.{u} := fun _ Y f ↦
   LocallyOfWeaklyFiniteType f ∧ ∀ y : Y.obj, IsDiscrete (f.hom.base ⁻¹' {y})
 
-variable {X Y : AdicSpace.{u}}
+variable {X Y Z : AdicSpace.{u}}
 
 /-- Unfolding lemma for `TauCeti.AdicSpace.LocallyQuasiFinite`. -/
 theorem locallyQuasiFinite_iff (f : X ⟶ Y) :
@@ -107,6 +113,13 @@ theorem LocallyQuasiFinite.isDiscrete_preimage {f : X ⟶ Y} (hf : LocallyQuasiF
 theorem LocallyQuasiFinite.isAdic {f : X ⟶ Y} (hf : LocallyQuasiFinite f) : IsAdic f :=
   hf.locallyOfWeaklyFiniteType.isAdic
 
+/-- **Composites of locally quasi-finite morphisms are locally quasi-finite.** -/
+theorem LocallyQuasiFinite.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : LocallyQuasiFinite f)
+    (hg : LocallyQuasiFinite g) : LocallyQuasiFinite (f ≫ g) :=
+  ⟨hf.locallyOfWeaklyFiniteType.comp hg.locallyOfWeaklyFiniteType, fun z ↦ by
+    rw [comp_hom_base, Set.preimage_comp]
+    exact hf.isDiscrete_preimage (hg.isDiscrete_preimage_singleton z)⟩
+
 /-- **Open immersions are locally quasi-finite**: they are locally of weakly finite type, and
 their fibres have at most one point. -/
 theorem LocallyQuasiFinite.of_isOpenImmersion (f : X ⟶ Y)
@@ -119,22 +132,22 @@ instance LocallyQuasiFinite.containsIdentities :
     LocallyQuasiFinite.{u}.ContainsIdentities where
   id_mem X := of_isOpenImmersion (𝟙 X)
 
+/-- Being locally quasi-finite is stable under composition. -/
+instance LocallyQuasiFinite.isStableUnderComposition :
+    LocallyQuasiFinite.{u}.IsStableUnderComposition where
+  comp_mem _ _ hf hg := hf.comp hg
+
+/-- Local quasi-finiteness is multiplicative: it contains identities and is stable under
+composition. -/
+instance LocallyQuasiFinite.isMultiplicative : LocallyQuasiFinite.{u}.IsMultiplicative where
+
 /-- **Being locally quasi-finite is invariant under isomorphisms** of the source and of the
-target: an isomorphism carries fibres homeomorphically onto fibres. -/
-instance LocallyQuasiFinite.respectsIso : LocallyQuasiFinite.{u}.RespectsIso := by
-  refine .mk _ (fun e f hf ↦ ⟨?_, fun y ↦ ?_⟩) fun e f hf ↦ ⟨?_, fun z ↦ ?_⟩
-  · exact MorphismProperty.RespectsIso.precomp _ e.hom f hf.locallyOfWeaklyFiniteType
-  · -- the fibre of `e ≫ f` over `y` is the preimage under `e` of the fibre of `f`
-    have h := (hf.isDiscrete_preimage_singleton y).preimage
-      e.hom.hom.base.hom.continuous.continuousOn
-      (isHomeomorph_hom_base_of_isIso e.hom).injective
-    rwa [← Set.preimage_comp, ← comp_hom_base] at h
-  · exact MorphismProperty.RespectsIso.postcomp _ e.hom f hf.locallyOfWeaklyFiniteType
-  · -- the fibre of `f ≫ e` over `z` is the preimage under `f` of a subsingleton
-    have h := hf.isDiscrete_preimage
-      ((Set.subsingleton_singleton (a := z)).preimage
-        (isHomeomorph_hom_base_of_isIso e.hom).injective).isDiscrete
-    rwa [← Set.preimage_comp, ← comp_hom_base] at h
+target: isomorphisms are open immersions, hence locally quasi-finite, and the property is stable
+under composition. -/
+instance LocallyQuasiFinite.respectsIso : LocallyQuasiFinite.{u}.RespectsIso :=
+  MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦
+    have : IsIso f.hom := (ObjectProperty.ι _).map_isIso f
+    of_isOpenImmersion f
 
 /-! ### Quasi-finite morphisms -/
 
@@ -163,10 +176,25 @@ theorem _root_.TauCeti.AdicSpace.QuasiFinite.isWeaklyFiniteType {f : X ⟶ Y} (h
     IsWeaklyFiniteType f :=
   (isWeaklyFiniteType_iff f).mpr ⟨hf.locallyQuasiFinite.locallyOfWeaklyFiniteType, hf.quasiCompact⟩
 
+/-- **Composites of quasi-finite morphisms are quasi-finite.** -/
+theorem _root_.TauCeti.AdicSpace.QuasiFinite.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : QuasiFinite f)
+    (hg : QuasiFinite g) : QuasiFinite (f ≫ g) :=
+  ⟨hf.locallyQuasiFinite.comp hg.locallyQuasiFinite,
+    MorphismProperty.comp_mem _ _ _ hf.quasiCompact hg.quasiCompact⟩
+
+/-- Being quasi-finite is stable under composition. -/
+instance QuasiFinite.isStableUnderComposition :
+    QuasiFinite.{u}.IsStableUnderComposition where
+  comp_mem _ _ hf hg := hf.comp hg
+
 /-- **Identities are quasi-finite**, including the identity of an adic space that is not
 quasi-compact. -/
 instance QuasiFinite.containsIdentities : QuasiFinite.{u}.ContainsIdentities where
   id_mem X := ⟨LocallyQuasiFinite.of_isOpenImmersion (𝟙 X), QuasiCompact.id_mem X⟩
+
+/-- Quasi-finiteness is multiplicative: it contains identities and is stable under
+composition. -/
+instance QuasiFinite.isMultiplicative : QuasiFinite.{u}.IsMultiplicative where
 
 /-- **Being quasi-finite is invariant under isomorphisms** of the source and of the target. -/
 instance QuasiFinite.respectsIso : QuasiFinite.{u}.RespectsIso :=
