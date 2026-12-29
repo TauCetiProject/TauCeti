@@ -455,12 +455,10 @@ def prodCongr : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ ≃ₗ[C^n⟮I, B; 
   ((prodLinearEquiv 𝕜 I F₁ F₂ n E₁ E₂).toAddEquiv.trans
     ((e₁.prodCongr e₂).toAddEquiv.trans
       (prodLinearEquiv 𝕜 I G₁ G₂ n Z₁ Z₂).symm.toAddEquiv)).toLinearEquiv fun f s ↦ by
-    have h₁ : fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s := by
-      ext x
-      simp
-    have h₂ : sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s := by
-      ext x
-      simp
+    have h₁ : fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s :=
+      TauCeti.mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
+    have h₂ : sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s :=
+      TauCeti.mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
     ext x <;> simp [h₁, h₂]
 
 /-- The value of a direct sum of isomorphisms of sections at a point. -/

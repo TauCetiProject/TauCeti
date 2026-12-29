@@ -26,7 +26,10 @@ resolution `P` of `X` to its class in `Extⁿ(X, Y)`, and
 `CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff` characterizes coboundaries in every
 positive degree `n = p + 1`. In degree zero there are no coboundaries, so the class of a
 degree-zero cocycle vanishes only when the cocycle itself does
-(`CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff_eq_zero`).
+(`CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff_eq_zero`), and the class of the augmentation
+`P₀ ⟶ X` is the identity of `X` (`CategoryTheory.ProjectiveResolution.extMk_π_f_zero`), so that of
+the augmentation followed by a morphism `g : X ⟶ Y` is the class of `g`
+(`CategoryTheory.ProjectiveResolution.extMk_π_f_zero_comp`).
 
 Together these identify `Extⁿ(X, Y)` linearly with the cohomology of the complex `Hom(P, Y)` in
 every degree (`CategoryTheory.ProjectiveResolution.homologyLinearYonedaEquiv`), naturally in
@@ -72,6 +75,41 @@ lemma extMk_eq_zero_iff_eq_zero (f : R.complex.X 0 ⟶ Y) (m : ℕ) (hm : 0 + 1 
   obtain rfl : g = 0 := (R.cochainComplex.isZero_of_isStrictlyLE 0 1).eq_of_src _ _
   rw [comp_zero] at hg
   exact (cancel_epi (R.cochainComplexXIso 0 0 rfl).hom).1 (hg.symm.trans comp_zero.symm)
+
+omit [HasExt.{w} C] in
+/-- The augmentation of a projective resolution, as a map of cochain complexes into the single
+complex in degree `0`, is given in cocycles by its component in degree `0`. -/
+private lemma equivHomShift_mk₀_π' (h) :
+    Cocycle.equivHomShift (ShiftedHom.mk₀ ((0 : ℕ) : ℤ) rfl R.π') =
+      Cocycle.toSingleMk (X := X) ((R.cochainComplexXIso (-(0 : ℕ)) 0 rfl).hom ≫ R.π.f 0)
+        (by simp) (-((1 : ℕ) : ℤ)) (by lia) h := by
+  ext : 1
+  apply (Cochain.toSingleEquiv (p := 0) (by simp)).injective
+  -- `ShiftedHom.mk₀` has no lemma for its components, so it is unfolded to the inverse of the
+  -- shift by zero, whose components are given by `CochainComplex.shiftFunctorZero_inv_app_f`.
+  simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, Cochain.toSingleEquiv_apply, R.π'_f_zero,
+    Cochain.rightUnshift_v _ _ _ 0 0 _ 0 (add_zero 0), shiftFunctorZero'_eq_shiftFunctorZero,
+    CochainComplex.shiftFunctorZero_inv_app_f]
+
+/-- The class of the augmentation `P₀ ⟶ X` of a projective resolution `P` of `X`, a cocycle of
+degree zero, is the identity of `X` in `Ext⁰(X, X)`. -/
+@[simp]
+lemma extMk_π_f_zero :
+    R.extMk (R.π.f 0) 1 rfl R.complex_d_comp_π_f_zero = Ext.mk₀ (𝟙 X) := by
+  have := HasDerivedCategory.standard C
+  ext
+  rw [extMk_hom, ← equivHomShift_mk₀_π', AddEquiv.symm_apply_apply, ShiftedHom.map_mk₀,
+    ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀, Ext.mk₀_hom]
+  simp
+
+/-- The class of a degree-zero cocycle that factors as the augmentation `P₀ ⟶ X` followed by
+`g : X ⟶ Y` is the class of `g` in `Ext⁰(X, Y)`, with no sign. -/
+@[simp]
+lemma extMk_π_f_zero_comp (g : X ⟶ Y) (m : ℕ) (hm : 0 + 1 = m)
+    (hf : R.complex.d m 0 ≫ R.π.f 0 ≫ g = 0) :
+    R.extMk (R.π.f 0 ≫ g) m hm hf = Ext.mk₀ g := by
+  subst hm
+  rw [← Ext.mk₀_id_comp (Ext.mk₀ g), ← extMk_π_f_zero, extMk_comp_mk₀]
 
 /-- The complex obtained by applying the linear contravariant Hom functor to the opposite of a
 projective resolution. -/

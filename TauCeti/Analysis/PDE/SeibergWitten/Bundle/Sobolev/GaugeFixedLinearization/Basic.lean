@@ -209,7 +209,7 @@ theorem finrank_ker_sobolevAbelianDeformationL (h : t + (1 : ℕ) ≤ r) :
     finrank ℝ (s.sobolevAbelianDeformationL hs P₁ P₃ h).ker =
       finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 1) :=
   ((s.isSectionElliptic_abelianDeformationSection hs).finrank_ker_sobolevDifferentialOperatorCLM
-    P₁ P₃ h).trans (s.finrank_ker_abelianDeformationSection hs om hom)
+    P₁ P₃ h).trans (finrank_ker_abelianDeformationSection hs hom)
 
 include hom in
 /-- The cokernel of `T : H^(t + 1)(Λ¹) → H^t(ℝ ⊕ Λ⁺)` has dimension `b₀ + b₂⁺`. -/
@@ -220,7 +220,7 @@ theorem finrank_quotient_range_sobolevAbelianDeformationL (h : t + (1 : ℕ) = r
           (SmoothForm.selfDualForms om).subtype) :=
   ((s.isSectionElliptic_abelianDeformationSection hs
     ).finrank_quotient_range_sobolevDifferentialOperatorCLM P₁ P₃ h).trans
-      (s.finrank_quotient_range_abelianDeformationSection hs om hom)
+      (finrank_quotient_range_abelianDeformationSection hs hom)
 
 include hom in
 /-- On a connected manifold the cokernel of `T : H^(t + 1)(Λ¹) → H^t(ℝ ⊕ Λ⁺)` has dimension
