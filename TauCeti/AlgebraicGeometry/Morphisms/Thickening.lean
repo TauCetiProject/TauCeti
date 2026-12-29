@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
@@ -14,8 +15,13 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.RingHom.Surjective
 
 /-!
 # Thickenings of schemes
@@ -85,7 +91,18 @@ module of homomorphisms into `I`.
   first-order thickening is nilpotent.
 * For any thickening into an affine scheme the map on global sections is surjective on units.
 
+* `IsThickening.isProper_iff_pullback_snd`, `IsThickening.isFinite_iff_pullback_snd` and
+  `IsThickening.isClosedImmersion_iff_pullback_snd`: these three properties are invariant under
+  base change along a thickening for a morphism locally of finite type.
+* `CategoryTheory.IsPullback.isClosedImmersion_of_isThickening`: if `g` is locally of finite type
+  and its pullback along a thickening is a closed immersion, so is `g`. Commutativity alone does not
+  suffice. The projection from the dual numbers over a field to the point is not a closed
+  immersion, although its reduction is an isomorphism.
+
 ## References
+
+* [Stacks Project, Lemma 37.3.4](https://stacks.math.columbia.edu/tag/0BPG), invariance
+  under thickenings.
 
 * [Stacks Project, Definition 37.2.1](https://stacks.math.columbia.edu/tag/04EX).
 * [Stacks Project, Lemma 37.2.3](https://stacks.math.columbia.edu/tag/04EZ), base change of
@@ -145,11 +162,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.units_map_appTop_surjective_of_isThi
     (i : X ⟶ Y) [IsAffine Y] [IsThickening i] :
     Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := by
   have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
-  have hker : RingHom.ker i.appTop.hom ≤ _root_.nilradical Γ(Y, ⊤) := by
-    let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
-    have h := Scheme.IdealSheafData.ideal_mono ((isThickening_iff_ker_le_nilradical i).mp ‹_›) U
-    rw [i.ker_appTop_eq_ideal_ker]
-    simpa only [Scheme.nilradical_ideal U] using h
+  have hker := i.ker_app_le_nilradical_of_isDominant (U := ⊤) isCompact_univ
   have hlocal : IsLocalHom i.appTop.hom :=
     RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj fun x hx ↦
       mem_nilradical.mp (hker (RingHom.mem_ker.2 hx))
@@ -462,6 +475,81 @@ theorem factor_firstOrder (i : Z ⟶ X) [IsClosedImmersion i] {n : ℕ} (h : i.k
   refine ⟨⟨?_⟩, isThickening_of_isNilpotent_ker _ ⟨n + 1, hker⟩, hker⟩
   rw [Scheme.IdealSheafData.ker_subschemeι, ← pow_add, ← le_bot_iff, ← h]
   exact i.ker.pow_le_pow_right (by omega)
+
+section Invariance
+
+variable {X Y X' Y' : Scheme.{u}} {p : X ⟶ X'} {i : Y ⟶ Y'} {f : X ⟶ Y} {g : X' ⟶ Y'}
+
+/-- A morphism locally of finite type is proper if and only if its base change along
+a thickening is proper. -/
+theorem isProper_iff_pullback_snd [IsThickening i] [LocallyOfFiniteType g] :
+    IsProper g ↔ IsProper (pullback.snd g i) :=
+  IsProper.iff_of_commSq (pullback.condition (f := g) (g := i))
+
+/-- A morphism locally of finite type is finite if and only if its base change along
+a thickening is finite. -/
+theorem isFinite_iff_pullback_snd [IsThickening i] [LocallyOfFiniteType g] :
+    IsFinite g ↔ IsFinite (pullback.snd g i) :=
+  IsFinite.iff_of_commSq (pullback.condition (f := g) (g := i))
+
+/-- A finite morphism to an affine scheme is a closed immersion if its pullback along
+a thickening is a closed immersion. -/
+private lemma isClosedImmersion_of_isPullback_of_isAffine
+    [IsAffine Y'] [IsThickening i] [IsFinite g]
+    (h : IsPullback p f g i) [IsClosedImmersion f] : IsClosedImmersion g := by
+  have : IsAffine X' := isAffine_of_isAffineHom g
+  have : IsClosedImmersion p :=
+    MorphismProperty.of_isPullback (P := @IsClosedImmersion) h.flip inferInstance
+  have hker : RingHom.ker p.appTop.hom =
+      (RingHom.ker i.appTop.hom).map g.appTop.hom := by
+    rw [p.ker_appTop_eq_ideal_ker, Scheme.IdealSheafData.ker_eq_comap_of_isPullback i h,
+      Scheme.ker_of_isAffine i, Scheme.IdealSheafData.comap_ofIdealTop,
+      ← Scheme.IdealSheafData.equivOfIsAffine_symm_apply,
+      ← Scheme.IdealSheafData.equivOfIsAffine_apply, OrderRingIso.apply_symm_apply]
+  have hs : Function.Surjective (p.appTop.hom.comp g.appTop.hom) := by
+    rw [← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop, h.w]
+    exact (f ≫ i).app_surjective ⊤ (isAffineOpen_top Y')
+  -- Apply Nakayama after lifting sections modulo the extended nil ideal.
+  refine IsClosedImmersion.of_surjective_of_isAffine g
+    (g.finite_appTop.surjective_of_forall_exists_sub_mem_map fun m hm s ↦ ?_)
+  obtain ⟨r, hr⟩ := hs (p.appTop.hom s)
+  refine ⟨r, ?_⟩
+  have he : RingHom.ker p.appTop.hom ≤ m.map g.appTop.hom := by
+    rw [hker]
+    exact Ideal.map_mono ((i.ker_app_le_nilradical_of_isDominant (U := ⊤) isCompact_univ).trans
+      (nilradical_le_prime m))
+  apply he
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+  exact hr.symm
+
+/-- If `g` is locally of finite type and its pullback `f` along a thickening is a closed
+immersion, then `g` is a closed immersion. -/
+theorem _root_.CategoryTheory.IsPullback.isClosedImmersion_of_isThickening
+    [IsThickening i] [LocallyOfFiniteType g]
+    (h : IsPullback p f g i) [IsClosedImmersion f] : IsClosedImmersion g := by
+  have : IsThickening p := MorphismProperty.of_isPullback (P := @IsThickening) h.flip inferInstance
+  have : IsFinite g := (IsFinite.iff_of_commSq h.w).mpr inferInstance
+  apply IsZariskiLocalAtTarget.of_iSup_eq_top (P := @IsClosedImmersion)
+    (fun U : Y'.affineOpens ↦ U.val) (iSup_affineOpens_eq_top Y')
+  intro U
+  have : IsAffine U.val := U.property
+  have : IsThickening (i ∣_ U.val) :=
+    MorphismProperty.of_isPullback (P := @IsThickening)
+      (isPullback_morphismRestrict i U.val).flip inferInstance
+  have e := h.toCommSq.preimage_le_preimage_of_le (U := U.val) (le_refl (i ⁻¹ᵁ U.val))
+  have H := Scheme.Hom.isPullback_resLE h (US := U.val) (UT := i ⁻¹ᵁ U.val)
+    (UX := g ⁻¹ᵁ U.val) le_rfl le_rfl (inf_eq_right.mpr e).symm
+  simp only [Scheme.Hom.resLE_eq_morphismRestrict] at H
+  exact isClosedImmersion_of_isPullback_of_isAffine H
+
+/-- A morphism locally of finite type is a closed immersion if and only if its base change
+along a thickening is a closed immersion. -/
+theorem isClosedImmersion_iff_pullback_snd [IsThickening i] [LocallyOfFiniteType g] :
+    IsClosedImmersion g ↔ IsClosedImmersion (pullback.snd g i) :=
+  ⟨fun _ ↦ inferInstance, fun _ ↦
+    (IsPullback.of_hasPullback g i).isClosedImmersion_of_isThickening⟩
+
+end Invariance
 
 end IsThickening
 

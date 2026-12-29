@@ -6,11 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
+public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.GaltonWatson.Duality
+import TauCeti.Probability.GaltonWatson.PoissonExtinction
+import TauCeti.Probability.GaltonWatson.ProgenyTail
+import TauCeti.Probability.RandomWalk.SubcriticalExploration
 
 /-!
 # Exponential bounds for Borel's law
@@ -51,6 +57,11 @@ and `J` is close to the rate `I_l` when `p` and `m p ^ 2` are small.
   lower bound on the tail `P(T ≥ k)`;
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_ne_top_le_of_poissonMeasure`:
   the upper bound on the finite part `P(k ≤ T < ∞)` of the tail;
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_lt_totalProgeny_le_of_poissonMeasure`: the
+  bound `P(T > t) ≤ 1 - q + q e^{-t I_c}` for every `c`, with `q` the extinction probability. It
+  uses the duality principle instead of Stirling's formula;
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_of_binomial`: the tail
+  `P(T ≥ k)` for binomial offspring, as a finite sum;
 * `MeasureTheory.Measure.IsGaltonWatson.pow_le_measureReal_totalProgeny_eq_of_binomial`,
   `MeasureTheory.Measure.IsGaltonWatson.le_measureReal_totalProgeny_eq_of_binomial`: the lower
   bounds on `P(T = k)` for binomial offspring.
@@ -205,9 +216,62 @@ theorem IsGaltonWatson.measureReal_le_totalProgeny_ne_top_le_of_poissonMeasure
   refine (ENNReal.toReal_le_of_le_ofReal (by positivity) hmeas).trans_eq ?_
   rw [div_mul_eq_div_div_swap, div_eq_mul_inv]
 
+/-- **The tail of Borel's law and the survival probability.** For a Galton–Watson process with
+Poisson offspring of mean `c` and extinction probability `q`, the total progeny exceeds `t` with
+probability at most `1 - q + q e^{-t I_c}`, where `I_c = c - 1 - log c`: the process survives, with
+probability `1 - q`, or it dies out and is then a Poisson process with the same rate `I_c` and mean
+`c q ≤ 1`, which is strictly below `1` unless `c = 1`. -/
+theorem IsGaltonWatson.measureReal_lt_totalProgeny_le_of_poissonMeasure
+    (h : IsGaltonWatson (poissonMeasure c) Z μ) (t : ℕ) :
+    μ.real {ω | (t : ℕ∞) < totalProgeny (fun n => Z n ω)} ≤
+      1 - (poissonMeasure c).extinctionProb +
+        (poissonMeasure c).extinctionProb * exp (-(t * (c - 1 - log c))) := by
+  have := h.isProbabilityMeasure
+  set A := {ω | (t : ℕ∞) < totalProgeny (fun n => Z n ω)}
+  set E := {ω | ∃ n, Z n ω = 0}
+  have hE : μ.real E = (poissonMeasure c).extinctionProb := h.measureReal_exists_eq_zero
+  have hq0 := extinctionProb_poissonMeasure_pos c
+  have hcq : c * (poissonMeasure c).extinctionProb ≤ 1 := by
+    rcases eq_or_ne c 1 with rfl | hc
+    · simpa using extinctionProb_le_one (ν := poissonMeasure 1)
+    · exact ((mul_extinctionProb_poissonMeasure_lt_one_iff c).2 hc).le
+  have hEmeas : NullMeasurableSet E μ := by
+    simp only [E, Set.ofPred_exists]
+    exact .iUnion fun n =>
+      (h.hasLaw n).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
+  -- Conditioned on extinction, the offspring law is Poisson of mean `c q ≤ 1`.
+  have hdual : μ[|E].real A ≤ exp (-(t * (c - 1 - log c))) := by
+    have hd := h.cond_extinct_poissonMeasure
+    rw [← mul_extinctionProb_poissonMeasure_sub_one_sub_log c]
+    exact (ENNReal.toReal_mono (measure_ne_top _ _)
+      (hd.measure_lt_totalProgeny_le_convolutionPower t)).trans
+      (poissonMeasure_convolutionPower_real_Ici_le_exp_neg hcq
+        (by simp [hq0.le]) t)
+  have hinter : μ.real (E ∩ A) = (poissonMeasure c).extinctionProb * μ[|E].real A := by
+    rw [cond_real_apply hEmeas, hE, mul_div_cancel₀ _ hq0.ne']
+  calc μ.real A ≤ μ.real (Eᶜ ∪ E ∩ A) := measureReal_mono fun ω hω => by
+        by_cases hωE : ω ∈ E
+        · exact .inr ⟨hωE, hω⟩
+        · exact .inl hωE
+    _ ≤ μ.real Eᶜ + μ.real (E ∩ A) := measureReal_union_le _ _
+    _ ≤ _ := by
+        rw [probReal_compl_eq_one_sub₀ hEmeas, hE, hinter]
+        gcongr
+
 /-! ### Binomial offspring -/
 
 variable {m k : ℕ} {p : unitInterval}
+
+/-- **The tail of the total progeny for binomial offspring.** For a Galton–Watson process with
+offspring law `Bin(m, p)`, the total progeny is at least `k` with probability
+`1 - ∑_{1 ≤ j < k} C(j m, j - 1) p^{j-1} (1 - p)^{j m - (j - 1)} / j`. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_of_binomial
+    (h : IsGaltonWatson (binomial m p) Z μ) (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω)} =
+      1 - ∑ j ∈ Finset.Ico 1 k, ((j * m).choose (j - 1) : ℝ) * (p : ℝ) ^ (j - 1) *
+        (1 - p : ℝ) ^ (j * m - (j - 1)) / j := by
+  simpa [binomial_convolutionPower, binomial_real_singleton] using
+    h.measureReal_le_totalProgeny_eq_one_sub_sum k
 
 /-- **A Borel-type lower bound for binomial offspring.** For a Galton–Watson process with offspring
 law `Bin(m + 1, p)` and `k ≥ 1`, the total progeny equals `k` with probability at least

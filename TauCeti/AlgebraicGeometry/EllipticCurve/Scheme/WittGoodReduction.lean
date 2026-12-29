@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.GoodReduction.Witt
 
 /-!

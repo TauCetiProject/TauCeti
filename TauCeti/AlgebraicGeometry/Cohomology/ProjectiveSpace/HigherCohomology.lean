@@ -28,8 +28,8 @@ top cohomology `Hⁿ(ℙⁿ_R, 𝒪(m))` is isomorphic to the free `R`-module on
 of degree `m` all of whose exponents are negative. Together with the computation of `H⁰`
 (`TauCeti.SymmetricAlgebra.free_cohomology_zero_twistingSheaf`) and the vanishing above degree `n`
 (`Module.Basis.subsingleton_cohomology_proj_of_card_le`), this computes the groups
-`Hᵠ(ℙⁿ_R, 𝒪(m))` in every degree, and shows that for `n ≥ 1` they are finitely generated
-`R`-modules. The duality pairing of Hartshorne, Theorem III.5.1(d), is not treated here.
+`Hᵠ(ℙⁿ_R, 𝒪(m))` in every degree, and shows that they are finitely generated free `R`-modules.
+The duality pairing of Hartshorne, Theorem III.5.1(d), is not treated here.
 
 The proof computes Čech cohomology for the standard affine cover by the charts `D₊(xᵢ)`, following
 the Stacks Project. On the chart `D₊(x_S)` of a nonempty set `S` of coordinates, with
@@ -60,10 +60,10 @@ charts is affine. The comparison respects scalar multiplication on chart section
   finitely generated `R`-module.
 * `Module.Basis.finrank_cohomology_top_twistingSheaf`: for `n ≥ 1` and `[Nontrivial R]`,
   `Hⁿ(ℙⁿ_R, 𝒪(m))` has rank `Nat.card (negativeExponents κ m)`.
-* `Module.Basis.free_cohomology_twistingSheaf`: for `n ≥ 1`, `Hᵠ(ℙⁿ_R, 𝒪(m))` is a free
+* `Module.Basis.free_cohomology_twistingSheaf`: `Hᵠ(ℙⁿ_R, 𝒪(m))` is a free `R`-module for every
+  `q` and `m`.
+* `Module.Basis.finite_cohomology_twistingSheaf`: `Hᵠ(ℙⁿ_R, 𝒪(m))` is a finitely generated
   `R`-module for every `q` and `m`.
-* `Module.Basis.finite_cohomology_twistingSheaf`: for `n ≥ 1`, `Hᵠ(ℙⁿ_R, 𝒪(m))` is a finitely
-  generated `R`-module for every `q` and `m`.
 
 ## References
 
@@ -819,10 +819,9 @@ theorem finrank_cohomology_top_twistingSheaf [Nontrivial R] {κ : Type*} [Fintyp
   obtain ⟨φ⟩ := b.nonempty_linearEquiv_cohomology_top_twistingSheaf m hn
   rw [φ.finrank_eq, Module.finrank_finsupp_self, Nat.card_eq_fintype_card]
 
-/-- The cohomology of every twisting sheaf on positive-dimensional projective space
-`Proj (Sym M)` is free in every degree over any commutative base ring `R`, when `M` has a finite
-basis of at least two elements. -/
-theorem free_cohomology_twistingSheaf {κ : Type*} [Finite κ] [Nontrivial κ]
+/-- The cohomology of every twisting sheaf on projective space `Proj (Sym M)` is free in every
+degree over any commutative base ring `R`, when `M` has a finite basis. -/
+theorem free_cohomology_twistingSheaf {κ : Type*} [Finite κ]
     (b : Module.Basis κ R M) (m : ℤ) (q : ℕ) :
     Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 m) q) := by
   have := Fintype.ofFinite κ
@@ -836,10 +835,9 @@ theorem free_cohomology_twistingSheaf {κ : Type*} [Finite κ] [Nontrivial κ]
     exact Module.Free.of_subsingleton _ _
 
 /-- **The cohomology of the twisting sheaves on projective space is finitely generated.** Let `M`
-be a free `R`-module with a finite basis of at least two elements, so that `Proj (Sym M)` is
-projective space of positive dimension over `R`. Then `Hᵠ(Proj (Sym M), 𝒪(m))` is a finitely
-generated `R`-module for every `q` and every `m : ℤ`, over any commutative ring `R`. -/
-theorem finite_cohomology_twistingSheaf {κ : Type*} [Finite κ] [Nontrivial κ]
+be a free `R`-module with a finite basis. Then `Hᵠ(Proj (Sym M), 𝒪(m))` is a finitely generated
+`R`-module for every `q` and every `m : ℤ`, over any commutative ring `R`. -/
+theorem finite_cohomology_twistingSheaf {κ : Type*} [Finite κ]
     (b : Module.Basis κ R M) (m : ℤ) (q : ℕ) :
     Module.Finite R (Cohomology (Proj.twistingSheaf 𝒜 m) q) := by
   have := Fintype.ofFinite κ

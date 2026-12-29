@@ -915,6 +915,18 @@ theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomai
   rw [← hn]
   exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
 
+/-- A finite set `T` in a domain containing a nonzero element has a nonvanishing power sum
+`∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+file `POLY/Composition/BurnsidePrime.lean`. -/
+theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
+    {u : R} (hu : u ∈ T) (hu0 : u ≠ 0) :
+    ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (s := T) (θ := id) (w := id) Function.injective_id.injOn ⟨u, hu, hu0⟩
+  exact ⟨k + 1, Nat.succ_pos _, hk, by simpa [pow_succ'] using h⟩
+
 end Finset
 
 namespace Matrix
@@ -931,6 +943,20 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
   exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
+
+/-- A matrix over a domain vanishes if all its mixed power moments vanish for distinct
+row nodes and distinct column nodes, up to the respective Vandermonde degrees. -/
+theorem eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero [IsDomain R] {m : ℕ}
+    (M : Matrix (Fin m) (Fin n) R) {x : Fin m → R} {y : Fin n → R}
+    (hx : Function.Injective x) (hy : Function.Injective y)
+    (hmom : ∀ (k : Fin m) (l : Fin n),
+      ∑ i, (∑ j, M i j * y j ^ (l : ℕ)) * x i ^ (k : ℕ) = 0) :
+    M = 0 := by
+  ext i j
+  have hrow (l : Fin n) : (fun i ↦ ∑ j, M i j * y j ^ (l : ℕ)) = 0 :=
+    eq_zero_of_forall_pow_sum_mul_pow_eq_zero hx (hmom · l)
+  have := eq_zero_of_forall_pow_sum_mul_pow_eq_zero hy (v := M i) fun l ↦ congr_fun (hrow l) i
+  exact congr_fun this j
 
 /-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
 the polynomial `∑ j, ξ j X ^ j` at the points. -/

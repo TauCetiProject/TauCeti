@@ -25,8 +25,7 @@ injections.
 A basis of a free right module `M` identifies `M ⊗_A N` with the finitely supported families in
 `N`, naturally in `N`. This gives the free case, and a projective module is a retract of a free
 one. The modules may lie in any universes. For a flat left module `N`, the functor `- ⊗_A N`
-preserves injections by `TauCeti.Module.BalancedFlat.injective_rTensor`, which asks that all modules
-lie in the universe of `A`.
+preserves injections by `TauCeti.Module.BalancedFlat.injective_rTensor`.
 
 ## Main results
 

@@ -38,6 +38,7 @@ by right-continuity, the infimum over `[s, t]` is the infimum over the rational 
 * `TauCeti.Cadlag.pathInf_le`, `TauCeti.Cadlag.le_pathInf_iff`, `TauCeti.Cadlag.pathInf_lt_iff`:
   its order characterization, and `TauCeti.Cadlag.pathInf_le_leftLim`: it is also at most the left
   limits of the path inside the interval.
+* `TauCeti.Cadlag.pathInf_restart`: the infimum of the path restarted at a time.
 * `TauCeti.Cadlag.pathInf_mul_of_forall_apply_eq`: its behaviour under the rescaling
   `y r = a x (r / c)`.
 * `TauCeti.Cadlag.measurable_pathInf₂`, `TauCeti.Cadlag.measurable_pathInf`: measurability.
@@ -109,6 +110,16 @@ theorem min_pathInf_eq_pathInf (hst : s ≤ t) (htt' : t ≤ t') :
   rcases le_total r t with hrt | htr
   · exact (min_le_left _ _).trans (x.pathInf_le hsr hrt)
   · exact (min_le_right _ _).trans (x.pathInf_le htr hrt')
+
+/-- For `s ≤ t`, the infimum over `[s, t]` of the path restarted at `τ` is the infimum of the path
+over `[τ + s, τ + t]`, seen from its value at `τ`. -/
+theorem pathInf_restart (τ : ℝ≥0) (hst : s ≤ t) :
+    (restart τ x).pathInf s t = x.pathInf (τ + s) (τ + t) - x τ := by
+  refine eq_of_forall_le_iff fun a ↦ ?_
+  simp only [le_sub_iff_add_le, le_pathInf_iff _ hst, le_pathInf_iff _ (add_le_add_right hst τ),
+    restart_apply]
+  simpa only [image_const_add_Icc, mem_Icc, and_imp] using
+    (forall_mem_image (f := (τ + ·)) (s := Icc s t) (p := fun r ↦ a + x τ ≤ x r)).symm
 
 /-- The infimum over `[s, t]` is at most the left limit of the path at any time `r ∈ (s, t]`,
 since `x (r-)` is a limit of values of `x` on `[s, r)`. -/

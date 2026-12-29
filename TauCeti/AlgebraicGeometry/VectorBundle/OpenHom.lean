@@ -106,6 +106,18 @@ instance (h : V ≤ U)
     restrictOpenHom h ((pullback (ι U)).map f) = (pullback (ι V)).map f := by
   let c := restrictOpenIso h
   exact NatIso.naturality_2 c f
+
+/-- Restriction to a smaller open preserves the commutative squares whose vertical sides are
+restrictions of morphisms on `X`. -/
+lemma _root_.CategoryTheory.CommSq.restrictOpenHom (h : V ≤ U) {E' F' : FiniteLocallyFreeSheaf X}
+    {m : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F}
+    {m' : (pullback (ι U)).obj E' ⟶ (pullback (ι U)).obj F'} {u : E ⟶ E'} {v : F ⟶ F'}
+    (sq : CommSq m ((pullback (ι U)).map u) ((pullback (ι U)).map v) m') :
+    CommSq (restrictOpenHom h m) ((pullback (ι V)).map u) ((pullback (ι V)).map v)
+      (restrictOpenHom h m') :=
+  ⟨by simpa only [restrictOpenHom_comp, restrictOpenHom_map] using
+    congrArg (FiniteLocallyFreeSheaf.restrictOpenHom h) sq.w⟩
+
 /-- Restriction is injective when pullback along the inclusion is faithful. -/
 theorem restrictOpenHom_injective (h : V ≤ U) [(pullback (X.homOfLE h)).Faithful] :
     Function.Injective (restrictOpenHom (E := E) (F := F) h) := by
@@ -183,6 +195,39 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
+
+/-- Pulling back along equal morphisms gives the same morphism on `V`, up to the identification of
+the two pullback functors. -/
+@[reassoc]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackOpenHom_congr {g g' : X' ⟶ X} (hg : g = g')
+    (hle : V ≤ g ⁻¹ᵁ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom g hle f ≫ (pullback (ι V)).map
+        ((eqToIso (congrArg (fun g ↦ pullback g) hg)).hom.app F) =
+      (pullback (ι V)).map ((eqToIso (congrArg (fun g ↦ pullback g) hg)).hom.app E) ≫
+        pullbackOpenHom g' (hle.trans (by rw [hg])) f := by
+  subst hg
+  simp
+
+/-- Pullback along `g` preserves the commutative squares whose vertical sides are restrictions of
+morphisms on `X`. -/
+lemma _root_.CategoryTheory.CommSq.pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
+    {E' F' : FiniteLocallyFreeSheaf X}
+    {m : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F}
+    {m' : (pullback (ι U)).obj E' ⟶ (pullback (ι U)).obj F'} {u : E ⟶ E'} {v : F ⟶ F'}
+    (sq : CommSq m ((pullback (ι U)).map u) ((pullback (ι U)).map v) m') :
+    CommSq (pullbackOpenHom g hle m) ((pullback (ι V)).map ((pullback g).map u))
+      ((pullback (ι V)).map ((pullback g).map v)) (pullbackOpenHom g hle m') :=
+  ⟨by simpa only [pullbackOpenHom_comp, pullbackOpenHom_map] using
+    congrArg (Scheme.Hom.pullbackOpenHom g hle) sq.w⟩
+
+/-- If the restriction of `f : E ⟶ F` to `U` is an isomorphism, then the inverse of the pullback of
+its inverse is the restriction to `V` of the pullback of `f`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.inv_pullbackOpenHom_inv_map (hle : V ≤ g ⁻¹ᵁ U)
+    (f : E ⟶ F) [IsIso ((pullback (ι U)).map f)] :
+    inv (pullbackOpenHom g hle (inv ((pullback (ι U)).map f))) =
+      (pullback (ι V)).map ((pullback g).map f) := by
+  simp
+
 -- Push the transports from the finite locally free pullback through a second comparison.
 private lemma conjugate_toModuleHom_pullbackOpenHom {Z : Scheme.{u}} (k : Z ⟶ (V : Scheme.{u}))
     {G : X'.Modules ⥤ Z.Modules} (c : Scheme.Modules.pullback (ι V) ⋙

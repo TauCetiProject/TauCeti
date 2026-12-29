@@ -36,6 +36,8 @@ the Möbius function `μ(0̂, 1̂)` of the lattice of noncrossing partitions.
 * `Nat.catalan_le_four_pow` — the exponential bound `Cₙ ≤ 4ⁿ`.
 * `Nat.catalan_mul_factorial_mul_factorial` — the factorial form `Cₙ (n + 1)! n! = (2n)!`.
 * `Nat.add_two_mul_catalan_succ` — the first-order recurrence `(n + 2) Cₙ₊₁ = 2 (2n + 1) Cₙ`.
+* `Nat.add_two_mul_centralBinom_add_two` — the central binomial coefficient two steps up:
+  `(n + 2) * centralBinom (n + 2) = 4 (2n + 1) (2n + 3) Cₙ`.
 * `Nat.catalan_pos`, `Nat.catalan_lt_catalan_succ`, `Nat.catalan_succ_lt_four_mul`,
   `Nat.monotone_catalan`, `Nat.self_le_catalan` — growth of the Catalan numbers read off from
   the first-order recurrence: `0 < Cₙ`, `Cₙ < Cₙ₊₁ < 4 Cₙ` for `0 < n`, and `n ≤ Cₙ`.
@@ -77,6 +79,14 @@ theorem add_two_mul_catalan_succ (n : ℕ) :
     _ = (n + 1) * (2 * (2 * n + 1) * catalan n) := by
       rw [← succ_mul_catalan_eq_centralBinom]
       ring
+
+/-- The central binomial coefficient at `n + 2` in terms of the Catalan number `Cₙ`:
+`(n + 2) * centralBinom (n + 2) = 4 (2n + 1) (2n + 3) Cₙ`. -/
+theorem add_two_mul_centralBinom_add_two (n : ℕ) :
+    (n + 2) * centralBinom (n + 2) = 4 * ((2 * n + 1) * (2 * n + 3) * catalan n) := by
+  rw [succ_mul_centralBinom_succ, ← succ_mul_catalan_eq_centralBinom, add_assoc,
+    one_add_one_eq_two, add_two_mul_catalan_succ]
+  ring
 
 /-- The fourth Catalan number: `C₄ = 14`. -/
 theorem catalan_four : catalan 4 = 14 := by

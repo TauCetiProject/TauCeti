@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
-public import Mathlib.FieldTheory.Galois.Basic
+public import TauCeti.FieldTheory.Galois.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
@@ -17,9 +17,9 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 
 Mathlib classifies real algebra homomorphisms of `ℂ` as the identity or conjugation. Here that
 classification is expressed as the generator condition used by cyclic group cohomology, and
-conjugation is a nontrivial automorphism (`conjAe_ne_one`) with fixed points the real numbers
-(`setOf_conjAe_apply_eq_self`). The quadratic-extension instance makes the Galois structure of
-`ℂ/ℝ` available to that API.
+conjugation is a nontrivial automorphism (`conjAe_ne_one`), is its own inverse (`conjAe_inv`), and
+has fixed points the real numbers (`setOf_conjAe_apply_eq_self`). The quadratic-extension instance
+makes the Galois structure of `ℂ/ℝ` available to that API.
 
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
 order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`).
@@ -37,6 +37,11 @@ instance instIsQuadraticExtensionRealComplex : Algebra.IsQuadraticExtension ℝ 
 theorem conjAe_ne_one : (Complex.conjAe : Gal(ℂ/ℝ)) ≠ 1 := fun h ↦ by
   have := congrArg (· Complex.I) h
   norm_num [Complex.ext_iff] at this
+
+/-- Complex conjugation is its own inverse. -/
+@[simp]
+theorem conjAe_inv : Complex.conjAe⁻¹ = Complex.conjAe :=
+  inv_eq_of_mul_eq_one_left (Algebra.IsQuadraticExtension.algEquiv_mul_self ℝ ℂ Complex.conjAe)
 
 /-- The complex numbers fixed by the conjugation are the real numbers. -/
 theorem setOf_conjAe_apply_eq_self :
