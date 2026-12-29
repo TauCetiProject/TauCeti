@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
-public import Mathlib.ModelTheory.Satisfiability
+public import TauCeti.ModelTheory.Satisfiability
+import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Data.Set.Finite.Range
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.ModelTheory.Semantics
@@ -88,13 +89,14 @@ instance [Countable L.Symbols] : Countable L.oneSorted.Symbols := by
 
 end FirstOrder.Language
 
-namespace TauCeti.SecondOrder
-
 open FirstOrder.Language Structure
 open scoped FirstOrder
 
 variable {L : FirstOrder.Language.{u, v}} {α : Type a} {β : Type b} {γ : Type c}
-  {n s k : ℕ}
+  {n s k : ℕ} {N : Type w} [L.Structure N] {M : TauCeti.SecondOrder.Model N}
+  {A : Type w'} [L.oneSorted.Structure A]
+
+namespace TauCeti.SecondOrder
 
 /-- Translate a bounded formula into a first-order context. The maps `f`, `g` place free
 number and set variables in `γ`, while `i`, `j` locate the two kinds of bound variables among
@@ -157,6 +159,52 @@ variable (f : α → γ) (g : β → γ) (i : Fin n → Fin k) (j : Fin s → Fi
       .all (.imp (Relations.boundedFormula₁ (L := L.oneSorted) .set &(Fin.last k))
         (φ.toFirstOrder f g (Fin.castSucc ∘ i) (Fin.snoc (Fin.castSucc ∘ j) (Fin.last k)))) := (rfl)
 
+@[simp] theorem toFirstOrder_bot :
+    toFirstOrder f g i j (⊥ : BoundedFormula L α β n s) = ⊥ := by
+  rw [bot_def, toFirstOrder_falsum]
+
+@[simp] theorem toFirstOrder_top :
+    toFirstOrder f g i j (⊤ : BoundedFormula L α β n s) = ⊤ := by
+  rw [top_def, not_def, toFirstOrder_imp, toFirstOrder_bot]
+  rfl
+
+@[simp] theorem toFirstOrder_not (φ : BoundedFormula L α β n s) :
+    φ.not.toFirstOrder f g i j = (φ.toFirstOrder f g i j).not := (rfl)
+
+@[simp] theorem toFirstOrder_inf (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊓ ψ).toFirstOrder f g i j = φ.toFirstOrder f g i j ⊓ ψ.toFirstOrder f g i j := by
+  rw [inf_def, toFirstOrder_not, toFirstOrder_imp, toFirstOrder_not]
+  rfl
+
+@[simp] theorem toFirstOrder_sup (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊔ ψ).toFirstOrder f g i j = φ.toFirstOrder f g i j ⊔ ψ.toFirstOrder f g i j := by
+  rw [sup_def, toFirstOrder_imp, toFirstOrder_not]
+  rfl
+
+@[simp] theorem toFirstOrder_iff (φ ψ : BoundedFormula L α β n s) :
+    (φ.iff ψ).toFirstOrder f g i j = (φ.toFirstOrder f g i j).iff (ψ.toFirstOrder f g i j) := by
+  rw [iff_def, toFirstOrder_inf, toFirstOrder_imp, toFirstOrder_imp]
+  rfl
+
+@[simp] theorem toFirstOrder_bdMem (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
+    toFirstOrder f g i j (bdMem t X) =
+      Relations.boundedFormula₂ (L := L.oneSorted) .mem
+        (L.toOneSorted.onTerm (t.relabel (Sum.map f i))) &(j X) := by
+  rw [bdMem_def, toFirstOrder_mem]
+  rfl
+
+@[simp] theorem toFirstOrder_exN (φ : BoundedFormula L α β (n + 1) s) :
+    φ.exN.toFirstOrder f g i j =
+      .not (.all (.imp (Relations.boundedFormula₁ (L := L.oneSorted) .num &(Fin.last k))
+        (.not (φ.toFirstOrder f g (Fin.snoc (Fin.castSucc ∘ i) (Fin.last k))
+          (Fin.castSucc ∘ j))))) := (rfl)
+
+@[simp] theorem toFirstOrder_exS (φ : BoundedFormula L α β n (s + 1)) :
+    φ.exS.toFirstOrder f g i j =
+      .not (.all (.imp (Relations.boundedFormula₁ (L := L.oneSorted) .set &(Fin.last k))
+        (.not (φ.toFirstOrder f g (Fin.castSucc ∘ i)
+          (Fin.snoc (Fin.castSucc ∘ j) (Fin.last k)))))) := (rfl)
+
 end BoundedFormula
 
 /-- Relativize each quantifier of a sentence to its sort. -/
@@ -165,9 +213,6 @@ def Sentence.toFirstOrder (φ : Sentence L) : L.oneSorted.Sentence :=
 
 theorem Sentence.toFirstOrder_def (φ : Sentence L) :
     φ.toFirstOrder = BoundedFormula.toFirstOrder id id id id φ := (rfl)
-
-variable {N : Type w} [L.Structure N] {M : SecondOrder.Model N}
-  {A : Type w'} [L.oneSorted.Structure A]
 
 /-- A presentation identifies the two domains of `M` with the two sorts of `A`, preserving the
 original language on numbers and membership between the sorts. -/
@@ -258,41 +303,45 @@ theorem realize_sentence (φ : Sentence L) :
 
 end Presentation
 
-namespace OneSorted
+end TauCeti.SecondOrder
+
+namespace FirstOrder.Language
 
 variable (L)
 
 /-- The number predicate of the one-sorted language, interpreted in `A`. -/
-abbrev IsNum (x : A) : Prop := RelMap (L := L.oneSorted) .num ![x]
+abbrev IsOneSortedNum (x : A) : Prop := RelMap (L := L.oneSorted) .num ![x]
 
 /-- The set predicate of the one-sorted language, interpreted in `A`. -/
-abbrev IsSet (x : A) : Prop := RelMap (L := L.oneSorted) .set ![x]
+abbrev IsOneSortedSet (x : A) : Prop := RelMap (L := L.oneSorted) .set ![x]
 
 /-- Membership in the one-sorted language, meaningful on number-set pairs. -/
-abbrev Mem (x X : A) : Prop := RelMap (L := L.oneSorted) .mem ![x, X]
+abbrev OneSortedMem (x X : A) : Prop := RelMap (L := L.oneSorted) .mem ![x, X]
 
-private noncomputable def closureSentence (f : Σ n, L.Functions n) : L.oneSorted.Sentence :=
+/-- The closure axiom for one function symbol, including the nullary case. -/
+noncomputable def oneSortedClosureSentence (f : Σ n, L.Functions n) : L.oneSorted.Sentence :=
   ((FirstOrder.Language.BoundedFormula.iInf fun i : Fin f.1 =>
     Relations.boundedFormula₁ (L := L.oneSorted) .num &i).imp
       (Relations.boundedFormula₁ (L := L.oneSorted) .num (.func f.2 fun i => &i))).alls
 
-private theorem realize_closureSentence (f : Σ n, L.Functions n) :
-    (closureSentence L f).Realize A ↔ ∀ xs : Fin f.1 → A, (∀ i, IsNum L (xs i)) →
-      IsNum L (funMap (L := L.oneSorted) f.2 xs) := by
-  simp [closureSentence, IsNum]
+@[simp] theorem realize_oneSortedClosureSentence (f : Σ n, L.Functions n) :
+    (L.oneSortedClosureSentence f).Realize A ↔ ∀ xs : Fin f.1 → A, (∀ i, L.IsOneSortedNum (xs i)) →
+      L.IsOneSortedNum (funMap (L := L.oneSorted) f.2 xs) := by
+  simp [oneSortedClosureSentence, IsOneSortedNum]
 
-private def extSentence : L.oneSorted.Sentence :=
+/-- Sets agreeing on every number are equal. -/
+def oneSortedExtSentence : L.oneSorted.Sentence :=
   let num := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 3) .num
   let st := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 2) .set
   let mem := Relations.boundedFormula₂ (L := L.oneSorted) (α := Empty) (n := 3) .mem
   .all (.all (.imp (st &0) (.imp (st &1)
     (.imp (.all (.imp (num &2) (.iff (mem &2 &0) (mem &2 &1)))) ((&0).bdEqual &1)))))
 
-private theorem realize_extSentence :
-    (extSentence L).Realize A ↔ ∀ X Y : A, IsSet L X → IsSet L Y →
-      (∀ x, IsNum L x → (Mem L x X ↔ Mem L x Y)) → X = Y := by
-  simp [extSentence, FirstOrder.Language.Sentence.Realize, FirstOrder.Language.Formula.Realize,
-    Fin.snoc, IsNum, IsSet, Mem]
+@[simp] theorem realize_oneSortedExtSentence :
+    L.oneSortedExtSentence.Realize A ↔ ∀ X Y : A, L.IsOneSortedSet X → L.IsOneSortedSet Y →
+      (∀ x, L.IsOneSortedNum x → (L.OneSortedMem x X ↔ L.OneSortedMem x Y)) → X = Y := by
+  simp [oneSortedExtSentence, Sentence.Realize, Formula.Realize,
+    Fin.snoc, IsOneSortedNum, IsOneSortedSet, OneSortedMem]
 
 /-- The two nonempty sorts partition the domain, sets are extensional on numbers, and every
 original function (including each constant) sends number tuples to numbers. -/
@@ -300,28 +349,37 @@ noncomputable def sortTheory : L.oneSorted.Theory :=
   let num := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 1) .num &0
   let st := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 1) .set &0
   insert (num.iff st.not).all (insert num.ex (insert st.ex
-    (insert (extSentence L) (Set.range (closureSentence L)))))
+    (insert L.oneSortedExtSentence (Set.range L.oneSortedClosureSentence))))
+
+/-- The sort axioms consist of partition, two nonemptiness axioms, extensionality and
+one closure axiom per function symbol. -/
+theorem mem_sortTheory_iff (σ : L.oneSorted.Sentence) :
+    σ ∈ L.sortTheory ↔
+      let num := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 1) .num &0
+      let st := Relations.boundedFormula₁ (L := L.oneSorted) (α := Empty) (n := 1) .set &0
+      σ = (num.iff st.not).all ∨ σ = num.ex ∨ σ = st.ex ∨
+        σ = L.oneSortedExtSentence ∨ ∃ f, L.oneSortedClosureSentence f = σ := by
+  simp only [sortTheory, Set.mem_insert_iff, Set.mem_range]
 
 /-- The semantic content of the sort axioms. In particular, no condition is imposed on the
 values of functions at tuples containing a set. -/
 theorem model_sortTheory_iff :
-    A ⊨ sortTheory L ↔
-      (∀ x : A, IsNum L x ↔ ¬ IsSet L x) ∧
-      (∃ x : A, IsNum L x) ∧ (∃ X : A, IsSet L X) ∧
-      (∀ X Y : A, IsSet L X → IsSet L Y →
-        (∀ x, IsNum L x → (Mem L x X ↔ Mem L x Y)) → X = Y) ∧
-      ∀ {n} (f : L.Functions n) (xs : Fin n → A), (∀ i, IsNum L (xs i)) →
-        IsNum L (funMap (L := L.oneSorted) f xs) := by
+    A ⊨ L.sortTheory ↔
+      (∀ x : A, L.IsOneSortedNum x ↔ ¬ L.IsOneSortedSet x) ∧
+      (∃ x : A, L.IsOneSortedNum x) ∧ (∃ X : A, L.IsOneSortedSet X) ∧
+      (∀ X Y : A, L.IsOneSortedSet X → L.IsOneSortedSet Y →
+        (∀ x, L.IsOneSortedNum x → (L.OneSortedMem x X ↔ L.OneSortedMem x Y)) → X = Y) ∧
+      ∀ {n} (f : L.Functions n) (xs : Fin n → A), (∀ i, L.IsOneSortedNum (xs i)) →
+        L.IsOneSortedNum (funMap (L := L.oneSorted) f xs) := by
   simp only [sortTheory, FirstOrder.Language.Theory.model_iff, Set.forall_mem_insert,
-    Set.forall_mem_range, realize_extSentence, realize_closureSentence, Sigma.forall]
+    Set.forall_mem_range, realize_oneSortedExtSentence, realize_oneSortedClosureSentence,
+    Sigma.forall]
   simp [FirstOrder.Language.Sentence.Realize, FirstOrder.Language.Formula.Realize, Fin.snoc,
-    IsNum, IsSet]
+    IsOneSortedNum, IsOneSortedSet]
 
-end OneSorted
+end FirstOrder.Language
 
-open OneSorted
-
-namespace Model
+namespace TauCeti.SecondOrder.Model
 
 variable (L) (M)
 
@@ -343,11 +401,10 @@ noncomputable def presentation :
     Presentation L M (N ⊕ CodedSet M) :=
   letI := L.toOneSorted.reduct (N ⊕ CodedSet M)
   { num := {
-      toFun := Sum.inl
-      inj' := Sum.inl_injective
+      toEmbedding := Function.Embedding.inl
       map_fun' := by intros; rfl
       map_rel' := by intros; rfl }
-    sets := ⟨Sum.inr, Sum.inr_injective⟩
+    sets := Function.Embedding.inr
     isNum_iff := fun _ => Iff.rfl
     isSet_iff := fun _ => Iff.rfl
     mem_iff := fun _ _ => Iff.rfl }
@@ -360,69 +417,76 @@ noncomputable def presentation :
 
 /-- The canonical presentation satisfies all the sort axioms. -/
 theorem model_sortTheory :
-    (N ⊕ CodedSet M) ⊨ sortTheory L := by
+    (N ⊕ CodedSet M) ⊨ L.sortTheory := by
   have hN := M.nonempty_carrier
   rw [model_sortTheory_iff]
   refine ⟨?_, ⟨.inl (Classical.choice hN), ?_⟩, ⟨.inr (Classical.arbitrary _), ?_⟩, ?_, ?_⟩
   · rintro (x | X) <;>
-      simp [IsNum, IsSet, (M.presentation L).isNum_iff, (M.presentation L).isSet_iff,
-        Set.mem_range]
+      simp [IsOneSortedNum, IsOneSortedSet, (M.presentation L).isNum_iff,
+        (M.presentation L).isSet_iff, Set.mem_range]
   · exact ⟨_, rfl⟩
   · exact ⟨_, rfl⟩
   · rintro _ _ ⟨X, rfl⟩ ⟨Y, rfl⟩ h
     exact congrArg Sum.inr (CodedSet.ext fun x => h (.inl x) ⟨x, rfl⟩)
   · exact fun _ _ _ => ⟨_, rfl⟩
 
-end Model
+end TauCeti.SecondOrder.Model
 
-namespace OneSorted
+namespace FirstOrder.Language
 
-variable (L) (A) [h : A ⊨ sortTheory L]
+open TauCeti.SecondOrder
+
+variable (L) (A) [h : A ⊨ L.sortTheory]
 
 /-- The numbers form a substructure of the reduct to `L`. -/
-def numbers : @Substructure L A (L.toOneSorted.reduct A) :=
+def oneSortedNumbers : @Substructure L A (L.toOneSorted.reduct A) :=
   letI := L.toOneSorted.reduct A
-  { carrier := {x | IsNum L x}
-    fun_mem := fun f => ((model_sortTheory_iff L).mp h).2.2.2.2 f }
+  { carrier := {x | L.IsOneSortedNum x}
+    fun_mem := fun f => (L.model_sortTheory_iff.mp h).2.2.2.2 f }
 
-@[simp] theorem mem_numbers (x : A) : x ∈ numbers L A ↔ IsNum L x := (Iff.rfl)
+@[simp] theorem mem_oneSortedNumbers (x : A) :
+    x ∈ L.oneSortedNumbers A ↔ L.IsOneSortedNum x := (Iff.rfl)
 
 /-- Extract the second-order model whose sets are the membership fibers of the set sort. -/
-def model : Model (numbers L A) where
-  sets := Set.range fun X : {X : A // IsSet L X} => {x : numbers L A | Mem L x.val X.val}
+def oneSortedModel : Model (L.oneSortedNumbers A) where
+  sets := Set.range fun X : {X : A // L.IsOneSortedSet X} =>
+    {x : L.oneSortedNumbers A | L.OneSortedMem x.val X.val}
   nonempty_carrier := by
-    obtain ⟨x, hx⟩ := ((model_sortTheory_iff L).mp h).2.1
+    obtain ⟨x, hx⟩ := (L.model_sortTheory_iff.mp h).2.1
     exact ⟨⟨x, hx⟩⟩
   nonempty_sets := by
-    obtain ⟨X, hX⟩ := ((model_sortTheory_iff L).mp h).2.2.1
+    obtain ⟨X, hX⟩ := (L.model_sortTheory_iff.mp h).2.2.1
     exact ⟨_, ⟨X, hX⟩, rfl⟩
 
 /-- The internal sets of the extracted model are exactly those cut out by set elements. -/
-theorem mem_model_sets_iff (S : Set (numbers L A)) :
-    S ∈ (model L A).sets ↔ ∃ X : A, IsSet L X ∧ ∀ x : numbers L A, x ∈ S ↔ Mem L x.val X := by
-  simp [model, Set.mem_range, Set.ext_iff, iff_comm]
+theorem mem_oneSortedModel_sets_iff (S : Set (L.oneSortedNumbers A)) :
+    S ∈ (L.oneSortedModel A).sets ↔
+      ∃ X : A, L.IsOneSortedSet X ∧ ∀ x : L.oneSortedNumbers A, x ∈ S ↔ L.OneSortedMem x.val X := by
+  simp [oneSortedModel, Set.mem_range, Set.ext_iff, iff_comm]
 
 /-- Extensionality identifies the set sort bijectively with the internal sets. -/
-noncomputable def setEquiv : {X : A // IsSet L X} ≃ CodedSet (model L A) :=
-  Equiv.ofBijective (fun X => ⟨{x | Mem L x.val X.val}, ⟨X, rfl⟩⟩) <| by
+noncomputable def oneSortedSetEquiv :
+    {X : A // L.IsOneSortedSet X} ≃ CodedSet (L.oneSortedModel A) :=
+  Equiv.ofBijective (fun X => ⟨{x | L.OneSortedMem x.val X.val}, ⟨X, rfl⟩⟩) <| by
     constructor
     · intro X Y e
-      refine Subtype.ext (((model_sortTheory_iff L).mp h).2.2.2.1 _ _ X.property Y.property ?_)
+      refine Subtype.ext ((L.model_sortTheory_iff.mp h).2.2.2.1 _ _ X.property Y.property ?_)
       intro x hx
-      exact SetLike.ext_iff.mp e (⟨x, hx⟩ : numbers L A)
+      exact SetLike.ext_iff.mp e (⟨x, hx⟩ : L.oneSortedNumbers A)
     · rintro ⟨S, X, rfl⟩
       exact ⟨X, rfl⟩
 
-@[simp] theorem mem_setEquiv (X : {X : A // IsSet L X}) (x : numbers L A) :
-    x ∈ setEquiv L A X ↔ Mem L x.val X.val := (Iff.rfl)
+@[simp] theorem mem_oneSortedSetEquiv (X : {X : A // L.IsOneSortedSet X})
+    (x : L.oneSortedNumbers A) :
+    x ∈ L.oneSortedSetEquiv A X ↔ L.OneSortedMem x.val X.val := (Iff.rfl)
 
 /-- The original structure presents the extracted model, with number embedding given by
 subtype inclusion and set embedding inverse to taking membership fibers. -/
-noncomputable def presentation : Presentation L (model L A) A := by
+noncomputable def oneSortedPresentation : Presentation L (L.oneSortedModel A) A := by
   let := L.toOneSorted.reduct A
   refine {
-    num := (numbers L A).subtype
-    sets := (setEquiv L A).symm.toEmbedding.trans (Function.Embedding.subtype _)
+    num := (L.oneSortedNumbers A).subtype
+    sets := (L.oneSortedSetEquiv A).symm.asEmbedding
     isNum_iff := ?_
     isSet_iff := ?_
     mem_iff := ?_ }
@@ -431,16 +495,18 @@ noncomputable def presentation : Presentation L (model L A) A := by
   · intro X
     simp
   · intro x X
-    obtain ⟨Y, rfl⟩ := (setEquiv L A).surjective X
+    obtain ⟨Y, rfl⟩ := (L.oneSortedSetEquiv A).surjective X
     simp
 
-@[simp] theorem presentation_num (x : numbers L A) :
-    (presentation L A).num x = x.val := (rfl)
+@[simp] theorem oneSortedPresentation_num (x : L.oneSortedNumbers A) :
+    (L.oneSortedPresentation A).num x = x.val := (rfl)
 
-@[simp] theorem presentation_sets (X : CodedSet (model L A)) :
-    (presentation L A).sets X = ((setEquiv L A).symm X).val := (rfl)
+@[simp] theorem oneSortedPresentation_sets (X : CodedSet (L.oneSortedModel A)) :
+    (L.oneSortedPresentation A).sets X = ((L.oneSortedSetEquiv A).symm X).val := (rfl)
 
-end OneSorted
+end FirstOrder.Language
+
+namespace TauCeti.SecondOrder
 
 open scoped Model
 
@@ -450,20 +516,35 @@ variable {T : Theory L} {φ : Sentence L}
 
 /-- The first-order theory of presentations of models of `T`. -/
 noncomputable def toFirstOrder (T : Theory L) : L.oneSorted.Theory :=
-  sortTheory L ∪ Sentence.toFirstOrder '' T
+  L.sortTheory ∪ Sentence.toFirstOrder '' T
+
+@[simp] theorem toFirstOrder_empty : toFirstOrder (∅ : Theory L) = L.sortTheory := by
+  rw [toFirstOrder, Set.image_empty, Set.union_empty]
+
+@[simp] theorem toFirstOrder_singleton (φ : Sentence L) :
+    toFirstOrder {φ} = insert φ.toFirstOrder L.sortTheory := by
+  rw [toFirstOrder, Set.image_singleton, Set.union_singleton]
+
+@[simp] theorem toFirstOrder_insert (φ : Sentence L) (T : Theory L) :
+    toFirstOrder (insert φ T) = insert φ.toFirstOrder T.toFirstOrder := by
+  rw [toFirstOrder, Set.image_insert_eq, Set.union_insert, toFirstOrder]
+
+@[simp] theorem toFirstOrder_union (T U : Theory L) :
+    toFirstOrder (T ∪ U) = T.toFirstOrder ∪ U.toFirstOrder := by
+  rw [toFirstOrder, Set.image_union, Set.union_union_distrib_left, toFirstOrder, toFirstOrder]
 
 @[simp] theorem mem_toFirstOrder {σ : L.oneSorted.Sentence} :
-    σ ∈ T.toFirstOrder ↔ σ ∈ sortTheory L ∨ ∃ φ ∈ T, Sentence.toFirstOrder φ = σ :=
+    σ ∈ T.toFirstOrder ↔ σ ∈ L.sortTheory ∨ ∃ φ ∈ T, Sentence.toFirstOrder φ = σ :=
   (Iff.rfl)
 
 /-- The sort axioms are present even when the input theory is empty. -/
-theorem sortTheory_subset_toFirstOrder : sortTheory L ⊆ T.toFirstOrder :=
+theorem sortTheory_subset_toFirstOrder : L.sortTheory ⊆ T.toFirstOrder :=
   fun _ h => mem_toFirstOrder.mpr (.inl h)
 
 /-- Satisfaction of the translation requires the sort axioms and exactly the original
 sentences in the presented model. -/
 theorem model_toFirstOrder_iff (P : Presentation L M A) :
-    A ⊨ T.toFirstOrder ↔ A ⊨ sortTheory L ∧ M ⊨ T := by
+    A ⊨ T.toFirstOrder ↔ A ⊨ L.sortTheory ∧ M ⊨ T := by
   rw [toFirstOrder, FirstOrder.Language.Theory.model_union_iff, model_iff]
   simp only [FirstOrder.Language.Theory.model_iff, Set.forall_mem_image, P.realize_sentence]
 
@@ -474,10 +555,10 @@ theorem model_toFirstOrder_iff (P : Presentation L M A) :
 
 /-- A model of the translated theory yields an extensional model on its number sort. -/
 theorem model_of_model_toFirstOrder (h : A ⊨ T.toFirstOrder) :
-    letI : A ⊨ sortTheory L := h.mono sortTheory_subset_toFirstOrder
-    OneSorted.model L A ⊨ T := by
-  let : A ⊨ sortTheory L := h.mono sortTheory_subset_toFirstOrder
-  exact ((model_toFirstOrder_iff (OneSorted.presentation L A)).mp h).2
+    letI : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
+    L.oneSortedModel A ⊨ T := by
+  let : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
+  exact ((model_toFirstOrder_iff (L.oneSortedPresentation A)).mp h).2
 
 /-- A second-order model of any size gives a satisfiable first-order theory. -/
 theorem Model.isSatisfiable_toFirstOrder (h : M ⊨ T) :
@@ -491,9 +572,9 @@ theorem Model.isSatisfiable_toFirstOrder (h : M ⊨ T) :
   constructor
   · rintro ⟨A⟩
     have h := A.is_model
-    let : A ⊨ sortTheory L := h.mono sortTheory_subset_toFirstOrder
+    let : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
     exact isSatisfiable_def.mpr
-      ⟨numbers L A, inferInstance, OneSorted.model L A, model_of_model_toFirstOrder h⟩
+      ⟨L.oneSortedNumbers A, inferInstance, L.oneSortedModel A, model_of_model_toFirstOrder h⟩
   · rw [isSatisfiable_def]
     rintro ⟨N, _, M, h⟩
     exact h.isSatisfiable_toFirstOrder
@@ -508,22 +589,14 @@ theorem Entails.realize (h : T.Entails φ) [hM : M ⊨ T] : M ⊨ φ := by
   exact (entails_iff_not_isSatisfiable T φ).mp h
     ((model_insert_iff M _ T).mpr ⟨Sentence.realize_not.mpr hn, hM⟩).isSatisfiable
 
-/-- Finite satisfiability for second-order theories with Henkin semantics. -/
-def IsFinitelySatisfiable (T : Theory L) : Prop :=
-  ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L)
-
-theorem isFinitelySatisfiable_def :
-    T.IsFinitelySatisfiable ↔
-      ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L) :=
-  (Iff.rfl)
-
 /-- **Compactness** for monadic second-order logic under Henkin semantics. -/
 theorem isSatisfiable_iff_isFinitelySatisfiable :
     T.IsSatisfiable ↔ T.IsFinitelySatisfiable := by
+  rw [isFinitelySatisfiable_def]
   refine ⟨fun h _ hs => h.mono hs, fun h => isSatisfiable_toFirstOrder_iff.mp ?_⟩
   refine FirstOrder.Language.Theory.isSatisfiable_iff_isFinitelySatisfiable.mpr fun S hS => ?_
   -- Pull back only the finitely many translated sentences outside the fixed sort axioms.
-  have hsub : (S : L.oneSorted.Theory) \ sortTheory L ⊆ Sentence.toFirstOrder '' T :=
+  have hsub : (S : L.oneSorted.Theory) \ L.sortTheory ⊆ Sentence.toFirstOrder '' T :=
     Set.sdiff_subset_iff.mpr (by rwa [toFirstOrder] at hS)
   obtain ⟨U, hU, hfin, heq⟩ :=
     Set.Finite.exists_subset_finite_image_eq S.finite_toSet.sdiff hsub
@@ -547,10 +620,7 @@ theorem Presentation.exists_elementaryEmbedding {N' B : Type*} [L.Structure N']
         φ.Realize M' (i ∘ v) (i ∘ xs) (j ∘ V) (j ∘ Xs) ↔ φ.Realize M v xs V Xs := by
   let := L.toOneSorted.reduct A
   let := L.toOneSorted.reduct B
-  have hv (x : A) : e ∘ ![x] = ![e x] := by
-    funext i
-    rw [Subsingleton.elim i 0]
-    rfl
+  have hv (x : A) : e ∘ ![x] = ![e x] := (FinVec.map_eq e ![x]).symm
   have hn (x : N) : e (P.num x) ∈ Set.range Q.num := by
     rw [← Q.isNum_iff, ← hv]
     exact (e.map_rel .num ![P.num x]).mpr ((P.isNum_iff _).mpr (Set.mem_range_self x))
@@ -571,8 +641,6 @@ theorem Presentation.exists_elementaryEmbedding {N' B : Type*} [L.Structure N']
     apply Q.realize_toFirstOrder <;> funext x <;> simp [u, ys, ← hi, ← hj] <;> rfl
   · apply P.realize_toFirstOrder <;> funext x <;> simp [u, ys]
 
-open Cardinal
-
 /-- **Downward Löwenheim–Skolem** for Henkin models in countable signatures, in particular
 the finite language of arithmetic. Both domains of the smaller model are countable, and the
 two inclusions together are elementary. The smaller model can be taken in any universe. -/
@@ -584,26 +652,12 @@ theorem Model.exists_countable_elementaryEmbedding (L : FirstOrder.Language.{u, 
       ∀ {α : Type a} {β : Type b} {n s} (φ : BoundedFormula L α β n s)
         (v : α → N') (xs : Fin n → N') (V : β → CodedSet M') (Xs : Fin s → CodedSet M'),
         φ.Realize M (i ∘ v) (i ∘ xs) (j ∘ V) (j ∘ Xs) ↔ φ.Realize M' v xs V Xs := by
-  have h : ∃ (A : Type w') (_ : L.oneSorted.Structure A),
-      Countable A ∧ Nonempty (A ↪ₑ[L.oneSorted] (N ⊕ CodedSet M)) := by
-    cases finite_or_infinite (N ⊕ CodedSet M) with
-    | inl hfin =>
-      let e := equivShrink.{w'} (N ⊕ CodedSet M)
-      let : L.oneSorted.Structure (Shrink.{w'} (N ⊕ CodedSet M)) := e.inducedStructure
-      exact ⟨_, inferInstance, e.symm.injective.countable,
-        ⟨(e.inducedStructureEquiv (L := L.oneSorted)).symm.toElementaryEmbedding⟩⟩
-    | inr hinf =>
-      obtain ⟨A, e, ha⟩ := exists_elementaryEmbedding_card_eq_of_le L.oneSorted
-        (N ⊕ CodedSet M) (ℵ₀ : Cardinal.{w'}) le_rfl
-        (by simpa [FirstOrder.Language.card] using
-          lift_le.{w'}.mpr (mk_le_aleph0_iff.mpr (inferInstance : Countable L.oneSorted.Symbols)))
-        (by rw [lift_aleph0, aleph0_le_lift]; exact aleph0_le_mk _)
-      exact ⟨A, inferInstance, mk_le_aleph0_iff.mp ha.le, e⟩
-  obtain ⟨A, _, _, ⟨e⟩⟩ := h
-  have : A ⊨ sortTheory L := (e.theory_model_iff _).mpr (M.model_sortTheory L)
-  let P := OneSorted.presentation L A
+  obtain ⟨A, _, _, ⟨e⟩⟩ :=
+    L.oneSorted.exists_countable_elementaryEmbedding.{u, v, w, w'} (N ⊕ CodedSet M)
+  have : A ⊨ L.sortTheory := (e.theory_model_iff _).mpr (M.model_sortTheory L)
+  let P := L.oneSortedPresentation A
   obtain ⟨i, j, -, -, hij⟩ := P.exists_elementaryEmbedding (M.presentation L) e
-  exact ⟨numbers L A, inferInstance, OneSorted.model L A, i, j, inferInstance,
+  exact ⟨L.oneSortedNumbers A, inferInstance, L.oneSortedModel A, i, j, inferInstance,
     P.sets.injective.countable, hij⟩
 
 /-- A satisfiable theory over a countable signature has a model with both sorts countable. -/
