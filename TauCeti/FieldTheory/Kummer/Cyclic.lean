@@ -407,9 +407,7 @@ private theorem pow_ne_of_apply_eq_pow_mul {p : ℕ} [Fact p.Prime] (hζ : IsPri
   have hp : p.Prime := Fact.out
   have : FiniteDimensional K L := finite_of_finrank_pos (h ▸ pow_pos hp.pos n)
   have he0 : e ≠ 0 := ne_zero_pow hp.ne_zero hc0
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    exact hζ.ne_zero hp.ne_zero (by rw [← hb, Algebra.norm_zero])
+  have hb0 : b ≠ 0 := Algebra.norm_ne_zero_iff.1 (hb ▸ hζ.ne_zero hp.ne_zero)
   -- `σ e` is a power of `ζ` times `b * e`. Compare the norms.
   obtain ⟨i, -, hi⟩ := (hζ.map_of_injective (algebraMap K L).injective).eq_pow_of_pow_eq_one
     (ξ := σ e / (b * e)) (by
@@ -441,9 +439,7 @@ theorem exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq {p : ℕ} [Fact p
       exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos n) hM
     exact exists_norm_eq_of_isCyclic (L := L) (M := M) (hLM ▸ hζ.pow_eq_one)
   obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(L/K))
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    exact hζ.ne_zero hp.ne_zero (by rw [← hb, Algebra.norm_zero])
+  have hb0 : b ≠ 0 := Algebra.norm_ne_zero_iff.1 (hb ▸ hζ.ne_zero hp.ne_zero)
   -- `b ^ p` has norm one, so it is `σ c / c` for some `c ≠ 0`.
   obtain ⟨c, hc⟩ := (exists_smul_div_eq_iff_norm_eq_one hσ (x := Units.mk0 b hb0 ^ p)).2 (by
     rw [Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hb, hζ.pow_eq_one])

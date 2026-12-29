@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.FieldTheory.Galois.Cyclic
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
@@ -189,15 +190,11 @@ theorem pow_finrank_apply_of_apply_eq_mul (hσ : orderOf σ = Module.finrank K L
     (hτ : Function.Semiconj (algebraMap L E) σ τ) {y : E} {b : L}
     (hy : τ y = algebraMap L E b * y) :
     (τ ^ Module.finrank K L) y = algebraMap K E (Algebra.norm K b) * y := by
-  have key (n : ℕ) : (τ ^ n) y = algebraMap L E (∏ i ∈ Finset.range n, (σ ^ i) b) * y := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply, ih, map_mul, hy, ← hτ, ← mul_assoc, ← map_mul, map_prod,
-        Finset.prod_range_succ']
-      simp only [pow_succ', mul_apply, pow_zero, one_apply]
-  rw [key, ← algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank σ hσ,
-    ← IsScalarTower.algebraMap_apply]
+  rw [coe_pow, MonoidHom.iterate_apply_eq_twistedNorm_smul ((σ : L →+* L) : L →* L) (φ := τ)
+      (fun a v ↦ by simp [Algebra.smul_def, hτ a]) (hy.trans (Algebra.smul_def b y).symm),
+    MonoidHom.twistedNorm_eq_prod_iterate, Algebra.smul_def, IsScalarTower.algebraMap_apply K L E,
+    algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank σ hσ]
+  simp [coe_pow]
 
 end Tower
 

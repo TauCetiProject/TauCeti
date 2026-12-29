@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -240,22 +241,15 @@ theorem AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one {F L E : Type*} [Field F] [Fi
   have : FiniteDimensional F L := finite_of_finrank_pos (hL ▸ pow_pos hp.pos n)
   have : FiniteDimensional L E := finite_of_finrank_pos (hE ▸ hp.pos)
   -- The restriction of `τ ^ p ^ n` to `L` is trivial, so `τ ^ p ^ n` is an automorphism of `E / L`.
-  have hres : restrictNormalHom L (τ ^ p ^ n) = 1 := by
-    rw [map_pow]
+  have hres : τ ^ p ^ n ∈ (restrictNormalHom (F := F) (K₁ := E) L).ker := by
+    rw [MonoidHom.mem_ker, map_pow]
     exact orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard _).trans <|
       hL ▸ TauCeti.natCard_algEquiv_dvd_finrank F L
-  have hfix (x : L) : (τ ^ p ^ n) (algebraMap L E x) = algebraMap L E x := by
-    rw [← restrictNormal_commutes]
-    exact congrArg (algebraMap L E) (AlgEquiv.congr_fun hres x)
-  let ρ : Gal(E/L) := ofCommutes (τ ^ p ^ n).toRingEquiv hfix
-  have hρτ : ⇑ρ = ⇑(τ ^ p ^ n) := funext (ofCommutes_apply _ hfix)
+  rw [← range_restrictScalarsHom_eq_ker_restrictNormalHom] at hres
+  obtain ⟨ρ, hρτ⟩ := hres
   have hρ : ρ ^ p = 1 := orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard _).trans <|
     hE ▸ TauCeti.natCard_algEquiv_dvd_finrank L E
-  refine orderOf_eq_prime_pow hτ ?_
-  rw [pow_succ, pow_mul]
-  ext x
-  have := AlgEquiv.congr_fun hρ x
-  rwa [coe_pow, hρτ, ← coe_pow] at this
+  exact orderOf_eq_prime_pow hτ (by rw [pow_succ, pow_mul, ← hρτ, ← map_pow, hρ, map_one])
 
 /-- **A criterion for a tower to be cyclic.** Let `L / F` be normal of degree `p ^ n` and let
 `E / L` have degree `p`, for a prime `p`. If `E / F` has an automorphism whose `p ^ n`-th power is
