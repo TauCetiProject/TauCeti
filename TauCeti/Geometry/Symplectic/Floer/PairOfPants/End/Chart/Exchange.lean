@@ -21,7 +21,8 @@ rotated by half a period.
 ## Main results
 
 * `TauCeti.Floer.recenteredEndChart`: the positive end charts with the output end centred at `c`,
-  which are `φ'_0`, `φ'_1` and `c + φ'_∞`.
+  which are `φ'_0`, `φ'_1` and `c + φ'_∞`; centred at `0` they are the positive end charts
+  (`TauCeti.Floer.recenteredEndChart_zero`).
 * `TauCeti.Floer.const_sub_positiveEndChart_zero`, `TauCeti.Floer.const_sub_positiveEndChart_one`:
   the exchange permutes the end charts of the inputs.
 * `TauCeti.Floer.const_sub_recenteredEndChart_one_inf`: the exchange carries the output end chart
@@ -43,12 +44,12 @@ def recenteredEndChart (c : ℝ) : Puncture → ℝ × ℝ → ℝ × ℝ
   | q => positiveEndChart q
 
 /-- At the output the recentred end chart is `c + φ'_∞`. -/
-theorem recenteredEndChart_inf (c : ℝ) :
+theorem recenteredEndChart_apply_inf (c : ℝ) :
     recenteredEndChart c inf = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
   (rfl)
 
 /-- At the inputs the recentred end charts are the positive end charts. -/
-theorem recenteredEndChart_of_ne_inf {q : Puncture} (hq : q ≠ inf) (c : ℝ) :
+theorem recenteredEndChart_apply_of_ne_inf {q : Puncture} (hq : q ≠ inf) (c : ℝ) :
     recenteredEndChart c q = positiveEndChart q := by
   cases q
   · rfl
@@ -63,7 +64,7 @@ theorem recenteredEndChart_zero : recenteredEndChart 0 = positiveEndChart := by
   · rfl
   · rfl
   · funext ζ
-    simp [recenteredEndChart_inf]
+    simp [recenteredEndChart_apply_inf]
 
 /-- The exchange `w ↦ 1 - w` carries the positive end chart at `0` to the one at `1`. -/
 theorem const_sub_positiveEndChart_zero (ζ : ℝ × ℝ) :
@@ -90,6 +91,6 @@ theorem const_sub_recenteredEndChart_one_inf (s t : ℝ) :
       apply Complex.ext <;> simp
     rw [map_neg, positiveEndChart_inf, positiveEndChart_inf, equivRealProdCLM_symm_endChart,
       equivRealProdCLM_symm_endChart, hz, cylindricalEndLift_inf_add_I_div_two, neg_neg]
-  rw [recenteredEndChart_inf, h, sub_add_cancel_right]
+  rw [recenteredEndChart_apply_inf, h, sub_add_cancel_right]
 
 end TauCeti.Floer

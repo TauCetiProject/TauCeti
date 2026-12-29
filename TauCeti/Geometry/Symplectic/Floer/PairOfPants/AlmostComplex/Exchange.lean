@@ -374,7 +374,8 @@ theorem isComplexLinearMap_perturbedFDeriv_exchange_one (h₀ : ω.Compatible J�
     apply Complex.ext <;> simp [e]
   -- The structure at `z` is the exchanged pair-of-pants structure at `σ(z)`.
   rw [exchangeAlmostComplex_one h₀ hJp hJ', ← hσ]
-  exact (ω.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff (exchangePerturbation_one hH) u z
+  -- At `c = 1` the reflection is `σ`: `Complex.equivRealProdCLM 1` is `(1, 0)` by definition.
+  exact (ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff (exchangePerturbation_one hH) u z
     _).2 h
 
 end Solutions

@@ -23,7 +23,7 @@ This file identifies the mod-two Floer complexes of the two sets of data:
 
 * The bijection `x ↦ x(· + a)` from the one-periodic orbits of `H` in a set `K` to those of `H_a`
   (`TauCeti.SymplecticForm.periodicOrbitsIn.rotate`) preserves the degree
-  (`TauCeti.SymplecticForm.floerDegree_rotate`).
+  (`TauCeti.SymplecticForm.floerDegree_rotate`, in `TauCeti.Geometry.Symplectic.Floer.OrbitDegree`).
 * The rotation `u ↦ u(·, · + a)` of the cylinder turns the connecting trajectories of `(H, J)` into
   those of `(H_a, J_a)` (`TauCeti.SymplecticForm.isConnectingTrajectory_comp_rotate_iff`), and
   commutes with the translations in `s`. So the moduli spaces have the same number of elements
@@ -53,15 +53,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
-
-/-- **The degree of an orbit does not depend on the time origin**, for `H` of period one in time. -/
-theorem floerDegree_rotate {hH : ContDiff ℝ 2 (uncurry H)} (hHp : Periodic H 1) (a : ℝ)
-    (x : ω.periodicOrbitsIn H K) :
-    floerDegree (hH.uncurry_comp_add_right a) (periodicOrbitsIn.rotate a x) = floerDegree hH x := by
-  rw [floerDegree_def, floerDegree_def]
-  exact congrArg _ ((ω.orbitConleyZehnderIndex_congr _ _ _ _ rfl
-    (periodicOrbitsIn.coe_rotate a x)).trans (ω.orbitConleyZehnderIndex_comp_add_right hH hHp
-      (periodicOrbitsIn.continuous x) (periodicOrbitsIn.periodic x) a))
 
 /-- **The rotation of a connecting trajectory.** If `u` is a connecting trajectory of `(H, J)` from
 `x₀` to `x₁`, for `H` of period one in time, then `(s, t) ↦ u (s, t + a)` is a connecting

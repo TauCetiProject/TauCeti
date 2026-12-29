@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Action
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Reflection
 
 /-!
 # The two ends of the input-exchange family are the product and the exchanged product
@@ -26,22 +24,21 @@ period.
 So the comparison runs through a family of data whose output end is centred at a real number `c`,
 the input-exchange family `TauCeti.Floer.exchangePerturbation H c`, `0 ≤ c ≤ 1`.
 
-This file defines the mod-two operation of a datum on `S` with values in a symplectic vector space
-`(V, ω)` whose output end is centred at `c`, and computes it at `c = 0` and at `c = 1`.
+The mod-two operation of a datum on `S` with values in a symplectic vector space `(V, ω)` whose
+output end is centred at `c` counts the solutions with the ends read in the charts
+`TauCeti.Floer.recenteredEndChart c`, which are `φ'_0`, `φ'_1` and `c + φ'_∞`: its solutions, counts
+and matrix are `TauCeti.SymplecticForm.floerPairsOfPantsWithEnds`,
+`TauCeti.SymplecticForm.pairOfPantsCount` and `TauCeti.SymplecticForm.pairOfPantsMatrix` for these
+charts. This file computes it at `c = 0` and at `c = 1`.
 
-* **Solutions.** `TauCeti.SymplecticForm.recenteredFloerPairsOfPants` is the set of finite-energy
-  solutions of `(K, J)` in `B ⊆ V` which converge to given orbits, the output end being read in the
-  chart `c + φ'_∞`. `TauCeti.SymplecticForm.recenteredPairOfPantsCount` and
-  `TauCeti.SymplecticForm.recenteredPairOfPantsMatrix` count them.
-* **The end `c = 0`.** These are the solutions, the counts and the matrix of the pair-of-pants
-  product (`TauCeti.SymplecticForm.recenteredFloerPairsOfPants_zero`,
-  `TauCeti.SymplecticForm.recenteredPairOfPantsMatrix_zero`).
+* **The end `c = 0`.** Centred at `0` the charts are the positive end charts
+  (`TauCeti.Floer.recenteredEndChart_zero`), so the operation is the pair-of-pants product.
 * **The end `c = 1`.** `u ↦ u ∘ σ` is a bijection from the pairs of pants of `(K, J)`, for the end
   Hamiltonians `H_1`, `H_0` and `H_∞(t + 1/2)`, to the solutions of `(K^σ, J^σ)` with output end
   centred at `1`, for the end Hamiltonians `H_0`, `H_1` and `H_∞`
-  (`TauCeti.SymplecticForm.comp_one_sub_mem_recenteredFloerPairsOfPants_one_iff`). So the operation
-  of `(K^σ, J^σ)` sends `a ⊗ b` to the product of `b` and `a` for `(K, J)`, up to the rotation of
-  the output orbits by half a period
+  (`TauCeti.SymplecticForm.comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff`).
+  So the operation of `(K^σ, J^σ)` sends `a ⊗ b` to the product of `b` and `a` for `(K, J)`, up to
+  the rotation of the output orbits by half a period
   (`TauCeti.SymplecticForm.pairOfPantsProduct_exchangeEndData_apply`). For the input-exchange family
   this is
   `TauCeti.SymplecticForm.pairOfPantsProduct_pairOfPantsPerturbation_exchangeEndData_apply`.
@@ -76,124 +73,7 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K K' : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
-  {J J' : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V} {c : ℝ}
-
-/-! ### Solutions and counts -/
-
-section Defs
-
-variable (ω K J c) in
-/-- **Floer pairs of pants with the output end centred at `c`.** For one-periodic orbits `x_r` in
-`B` of the end Hamiltonians `H_r`, this is the set of finite-energy solutions `u` of class `C¹` on
-`S = ℂ ∖ {0, 1}` of the Floer equation `(du - X_K)^{0,1} = 0`, with values in `B`, which converge to
-`x_r` along every end `r`, uniformly and in action. The ends are read in the positive end charts
-`φ'_0` and `φ'_1` at the inputs and `c + φ'_∞` at the output
-(`TauCeti.Floer.recenteredEndChart`). For `c = 0` these are the Floer pairs of pants
-`TauCeti.SymplecticForm.floerPairsOfPantsWithEnds`. -/
-def recenteredFloerPairsOfPants (x : ∀ r, ω.periodicOrbitsIn (H r) B) : Set (ℝ × ℝ → V) :=
-  {u | ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
-    (∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤ ∧
-    ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
-        (fun t ↦ (u ∘ recenteredEndChart c r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t))) ∧
-      TendstoUniformly (fun s t ↦ (u ∘ recenteredEndChart c r) (s, t))
-        (fun t ↦ (x r).val (r.endSign * t)) atTop}
-
-/-- Membership in the set of Floer pairs of pants with the output end centred at `c`. -/
-theorem mem_recenteredFloerPairsOfPants {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V} :
-    u ∈ ω.recenteredFloerPairsOfPants K J c x ↔
-      ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
-      (∀ z ∈ thricePuncturedSphereReal,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-          (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤ ∧
-      ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
-          (fun t ↦ (u ∘ recenteredEndChart c r) (s, t))) atTop
-          (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦
-            (x r).val (r.endSign * t))) ∧
-        TendstoUniformly (fun s t ↦ (u ∘ recenteredEndChart c r) (s, t))
-          (fun t ↦ (x r).val (r.endSign * t)) atTop :=
-  Iff.rfl
-
-/-- **The end `c = 0`.** With the output end centred at `0`, the solutions are the Floer pairs of
-pants with the same ends. -/
-@[simp]
-theorem recenteredFloerPairsOfPants_zero (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
-    ω.recenteredFloerPairsOfPants K J 0 x = ω.floerPairsOfPantsWithEnds K J x := by
-  ext u
-  simp only [mem_recenteredFloerPairsOfPants, mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPants,
-    recenteredEndChart_zero, forall_and]
-  constructor
-  · rintro ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩
-    exact ⟨⟨_, h₁, h₂, h₃, (ENNReal.ofReal_toReal h₄).ge, h₅⟩, h₆⟩
-  · rintro ⟨⟨E, h₁, h₂, h₃, h₄, h₅⟩, h₆⟩
-    exact ⟨h₁, h₂, h₃, ne_top_of_le_ne_top ENNReal.ofReal_ne_top h₄, h₅, h₆⟩
-
-variable (ω K J c) in
-/-- **The number of Floer pairs of pants with the output end centred at `c`**, in `B`, with inputs
-`x` and `y` at the punctures `0` and `1` and output `z` at `∞`. They are counted as maps on
-`S = ℂ ∖ {0, 1}`. The number is `Set.ncard`, which is zero for an infinite set. -/
-def recenteredPairOfPantsCount (x : ω.periodicOrbitsIn (H zero) B)
-    (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
-  (thricePuncturedSphereReal.domRestrict '' ω.recenteredFloerPairsOfPants K J c
-    (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B)).ncard
-
-variable {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
-  {z : ω.periodicOrbitsIn (H inf) B}
-
-/-- The number of Floer pairs of pants with the output end centred at `c`, as a cardinality. -/
-theorem recenteredPairOfPantsCount_def : ω.recenteredPairOfPantsCount K J c x y z =
-    (thricePuncturedSphereReal.domRestrict '' ω.recenteredFloerPairsOfPants K J c
-      (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B)).ncard :=
-  (rfl)
-
-/-- With the output end centred at `0` one counts the Floer pairs of pants. -/
-@[simp]
-theorem recenteredPairOfPantsCount_zero :
-    ω.recenteredPairOfPantsCount K J 0 x y z = ω.pairOfPantsCount K J x y z := by
-  rw [recenteredPairOfPantsCount_def, recenteredFloerPairsOfPants_zero, pairOfPantsCount_def]
-
-variable (ω K J c) in
-/-- **The matrix of the mod-two operation of a datum with the output end centred at `c`.** The entry
-at `(z, (x, y))` is the number modulo two of solutions with inputs `x` and `y` and output `z` if
-`deg x + deg y = deg z + n`, for `2n` the dimension of `V`, and zero otherwise. As for
-`TauCeti.SymplecticForm.pairOfPantsMatrix`, solutions which leave `B` are not counted. -/
-def recenteredPairOfPantsMatrix (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) :
-    Matrix (ω.periodicOrbitsIn (H inf) B)
-      (ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B) (ZMod 2) :=
-  Matrix.of fun z p ↦ if floerDegree (hH zero) p.1 + floerDegree (hH one) p.2 =
-      floerDegree (hH inf) z + (Module.finrank ℝ V / 2 : ℕ) then
-    (ω.recenteredPairOfPantsCount K J c p.1 p.2 z : ZMod 2) else 0
-
-variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
-
-/-- The entry of the matrix at `(z, (x, y))`, for orbits of any degrees. -/
-theorem recenteredPairOfPantsMatrix_apply
-    {p : ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B} :
-    ω.recenteredPairOfPantsMatrix K J c hH z p =
-      if floerDegree (hH zero) p.1 + floerDegree (hH one) p.2 =
-        floerDegree (hH inf) z + (Module.finrank ℝ V / 2 : ℕ) then
-      (ω.recenteredPairOfPantsCount K J c p.1 p.2 z : ZMod 2) else 0 :=
-  (rfl)
-
-/-- **The end `c = 0` is the product.** With the output end centred at `0`, the matrix is that of
-the pair-of-pants product. -/
-@[simp]
-theorem recenteredPairOfPantsMatrix_zero :
-    ω.recenteredPairOfPantsMatrix (B := B) K J 0 hH = ω.pairOfPantsMatrix K J hH := by
-  ext z p
-  rw [recenteredPairOfPantsMatrix_apply, pairOfPantsMatrix_apply, recenteredPairOfPantsCount_zero]
-
-end Defs
+  {J J' : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
 /-! ### The orbits of the exchanged end data -/
 
@@ -299,36 +179,6 @@ section Exchange
 
 variable (hK : ∀ w x, K' w x = -K (1 - w) x) (hJ : ∀ z, J' z = J ((1, 0) - z))
 
-include hK in
-/-- The exchange preserves the energy. -/
-private theorem setLIntegral_floerEnergyDensity_comp_one_sub (u : ℝ × ℝ → V) :
-    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (fun w ↦ u ((1, 0) - w)) z) =
-      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) := by
-  have hpre : (fun w : ℝ × ℝ ↦ -w) ⁻¹' ((· + ((1, 0) : ℝ × ℝ)) ⁻¹' thricePuncturedSphereReal) =
-      thricePuncturedSphereReal := by
-    ext z
-    simp only [mem_preimage, ← sub_eq_neg_add, const_sub_mem_thricePuncturedSphereReal_iff]
-  have h₁ := ω.constSmooth.lintegral_floerEnergyDensity_comp_neg
-    (Ks' := fun z ↦ -fun x ↦ K (Complex.equivRealProdCLM.symm (-z + (1, 0))) x 1)
-    (Kt' := fun z ↦ -fun x ↦ K (Complex.equivRealProdCLM.symm (-z + (1, 0))) x Complex.I)
-    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm (z + (1, 0))) x 1)
-    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm (z + (1, 0))) x Complex.I)
-    (fun w ↦ u (w + (1, 0)))
-    ((· + ((1, 0) : ℝ × ℝ)) ⁻¹' thricePuncturedSphereReal)
-    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
-  have h₂ := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right
-    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u (1, 0) thricePuncturedSphereReal
-  rw [hpre] at h₁
-  simp only [floerEnergyDensity_constSmooth] at h₁ h₂
-  simp only [component_eq_neg_comp_one_sub hK, sub_eq_neg_add ((1, 0) : ℝ × ℝ)]
-  exact h₁.trans h₂
-
 omit [FiniteDimensional ℝ V] in
 /-- At the inputs the exchange matches the convergence conditions of the two problems. -/
 private theorem tendsto_input_iff {G G' : Puncture → ℝ → V → ℝ} {q r : Puncture}
@@ -410,37 +260,44 @@ since `dσ = -1`, and `J'(z) = J(σ(z))`. Then `u ∘ σ` is a solution for `(K'
 and `y` and output `z`, the output end being centred at `1`, exactly when `u` is a Floer pair of
 pants for `(K, J)` with inputs `y` and `x` and output `z(· + 1/2)`, for the exchanged end
 Hamiltonians `H_1`, `H_0` and `H_∞(t + 1/2)`. -/
-theorem comp_one_sub_mem_recenteredFloerPairsOfPants_one_iff (hHp : Periodic (H inf) 1)
-    {u : ℝ × ℝ → V} :
-    (fun w ↦ u ((1, 0) - w)) ∈ ω.recenteredFloerPairsOfPants K' J' 1
+theorem comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff
+    (hHp : Periodic (H inf) 1) {u : ℝ × ℝ → V} :
+    (fun w ↦ u ((1, 0) - w)) ∈ ω.floerPairsOfPantsWithEnds K' J' (recenteredEndChart 1)
         (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) ↔
-      u ∈ ω.floerPairsOfPantsWithEnds K J
+      u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart
         (Puncture.rec (ω.exchangeOrbitZero H B y) (ω.exchangeOrbitOne H B x)
           (ω.exchangeOrbitInf H B z) : ∀ r, ω.periodicOrbitsIn (exchangeEndData H r) B) := by
   have hσ : MapsTo (fun w : ℝ × ℝ ↦ (1, 0) - w) thricePuncturedSphereReal
       thricePuncturedSphereReal := fun w ↦ (const_sub_mem_thricePuncturedSphereReal_iff w).2
   have hσd : ContDiff ℝ 1 fun w : ℝ × ℝ ↦ (1, 0) - w := contDiff_const.sub contDiff_id
-  rw [← recenteredFloerPairsOfPants_zero, mem_recenteredFloerPairsOfPants,
-    mem_recenteredFloerPairsOfPants, setLIntegral_floerEnergyDensity_comp_one_sub hK]
+  -- The reflection at `1` is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
+  have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
+  have hE := ω.setLIntegral_floerEnergyDensity_comp_const_sub hK u
+    (U := thricePuncturedSphereReal) (by
+      ext w
+      rw [hc, mem_preimage, const_sub_mem_thricePuncturedSphereReal_iff])
+  have hiff (z : ℝ × ℝ) (J₀ : AlmostComplexStructure V) :=
+    ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff hK u z J₀
+  simp only [hc] at hE hiff
+  rw [mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPantsWithEnds, hE]
   refine and_congr ⟨fun h ↦ ?_, fun h ↦ h.comp hσd.contDiffOn hσ⟩ (and_congr
     ⟨fun h w hw ↦ ?_, fun h ↦ h.comp hσ⟩ (and_congr ⟨fun h w hw ↦ ?_, fun h w hw ↦ ?_⟩
       (and_congr_right fun _ ↦ ?_)))
   · simpa [comp_def] using h.comp hσd.contDiffOn hσ
   · simpa using h (hσ hw)
-  · simpa [ω.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff hK, hJ] using h _ (hσ hw)
-  · rw [ω.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff hK, hJ]
+  · simpa [hiff, hJ] using h _ (hσ hw)
+  · rw [hiff, hJ]
     exact h _ (hσ hw)
   · have hφ₀ (ζ : ℝ × ℝ) : (1, 0) - recenteredEndChart 1 zero ζ = positiveEndChart one ζ := by
-      rw [recenteredEndChart_of_ne_inf (by decide), const_sub_positiveEndChart_zero]
+      rw [recenteredEndChart_apply_of_ne_inf (by decide), const_sub_positiveEndChart_zero]
     have hφ₁ (ζ : ℝ × ℝ) : (1, 0) - recenteredEndChart 1 one ζ = positiveEndChart zero ζ := by
-      rw [recenteredEndChart_of_ne_inf (by decide), const_sub_positiveEndChart_one]
+      rw [recenteredEndChart_apply_of_ne_inf (by decide), const_sub_positiveEndChart_one]
     have h₀ := tendsto_input_iff (ω := ω) (G' := H) (G := exchangeEndData H) endSign_zero
       endSign_one (exchangeEndData_one H).symm hφ₀ u x.val
     have h₁ := tendsto_input_iff (ω := ω) (G' := H) (G := exchangeEndData H) endSign_one
       endSign_zero (exchangeEndData_zero H).symm hφ₁ u y.val
     have h₂ := tendsto_output_iff (ω := ω) hHp u (periodicOrbitsIn.periodic z)
       (coe_exchangeOrbitInf z)
-    rw [recenteredEndChart_zero]
     constructor
     · intro h r
       cases r
@@ -457,11 +314,11 @@ theorem comp_one_sub_mem_recenteredFloerPairsOfPants_one_iff (hHp : Periodic (H 
 time, the number of solutions for the pulled-back datum `(K', J')`, with inputs `x` and `y`, output
 `z` and output end centred at `1`, is the number of Floer pairs of pants for `(K, J)` with inputs
 `y` and `x` and output `z(· + 1/2)`. -/
-theorem recenteredPairOfPantsCount_one_eq (hHp : Periodic (H inf) 1) :
-    ω.recenteredPairOfPantsCount K' J' 1 x y z =
-      ω.pairOfPantsCount K J (ω.exchangeOrbitZero H B y) (ω.exchangeOrbitOne H B x)
+theorem pairOfPantsCount_recenteredEndChart_one (hHp : Periodic (H inf) 1) :
+    ω.pairOfPantsCount K' J' (recenteredEndChart 1) x y z =
+      ω.pairOfPantsCount K J positiveEndChart (ω.exchangeOrbitZero H B y) (ω.exchangeOrbitOne H B x)
         (ω.exchangeOrbitInf H B z) := by
-  rw [recenteredPairOfPantsCount_def, pairOfPantsCount_def]
+  rw [pairOfPantsCount_def, pairOfPantsCount_def]
   -- The exchange acts on the maps on `S`.
   let σ : thricePuncturedSphereReal ≃ thricePuncturedSphereReal :=
     (Equiv.subLeft ((1, 0) : ℝ × ℝ)).subtypeEquiv fun w ↦
@@ -478,11 +335,12 @@ theorem recenteredPairOfPantsCount_one_eq (hHp : Periodic (H inf) 1) :
   constructor
   · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
     refine ⟨fun w ↦ u ((1, 0) - w), ?_, (hσ u).symm⟩
-    rw [← comp_one_sub_mem_recenteredFloerPairsOfPants_one_iff hK hJ hHp]
+    rw [← comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff hK hJ hHp]
     simpa using hu
   · rintro ⟨u, hu, rfl⟩
     refine ⟨_, ⟨fun w ↦ u ((1, 0) - w),
-      (comp_one_sub_mem_recenteredFloerPairsOfPants_one_iff hK hJ hHp).2 hu, rfl⟩, ?_⟩
+      (comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff hK hJ hHp).2 hu,
+      rfl⟩, ?_⟩
     simp only [hσ, sub_sub_cancel]
 
 variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
@@ -491,12 +349,12 @@ variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
 time, the entry at `(z, (x, y))` of the matrix of the pulled-back datum `(K', J')`, with output end
 centred at `1`, is the entry at `(z(· + 1/2), (y, x))` of the matrix of the pair-of-pants product of
 `(K, J)`. -/
-theorem recenteredPairOfPantsMatrix_one_apply (hHp : Periodic (H inf) 1) :
-    ω.recenteredPairOfPantsMatrix K' J' 1 hH z (x, y) =
-      ω.pairOfPantsMatrix K J (contDiff_uncurry_exchangeEndData hH) (ω.exchangeOrbitInf H B z)
-        (ω.exchangeOrbitZero H B y, ω.exchangeOrbitOne H B x) := by
-  rw [recenteredPairOfPantsMatrix_apply, pairOfPantsMatrix_apply,
-    recenteredPairOfPantsCount_one_eq hK hJ hHp, floerDegree_exchangeOrbitZero (hH := hH),
+theorem pairOfPantsMatrix_recenteredEndChart_one_apply (hHp : Periodic (H inf) 1) :
+    ω.pairOfPantsMatrix K' J' (recenteredEndChart 1) hH z (x, y) =
+      ω.pairOfPantsMatrix K J positiveEndChart (contDiff_uncurry_exchangeEndData hH)
+        (ω.exchangeOrbitInf H B z) (ω.exchangeOrbitZero H B y, ω.exchangeOrbitOne H B x) := by
+  rw [pairOfPantsMatrix_apply, pairOfPantsMatrix_apply,
+    pairOfPantsCount_recenteredEndChart_one hK hJ hHp, floerDegree_exchangeOrbitZero (hH := hH),
     floerDegree_exchangeOrbitOne (hH := hH), floerDegree_exchangeOrbitInf (hH := hH) hHp,
     add_comm (floerDegree (hH one) y)]
 
@@ -514,11 +372,11 @@ theorem pairOfPantsProduct_exchangeEndData_apply (hHp : Periodic (H inf) 1)
     ω.pairOfPantsProduct K J B (contDiff_uncurry_exchangeEndData hH)
         (b ∘ (ω.exchangeOrbitZero H B).symm) (a ∘ (ω.exchangeOrbitOne H B).symm)
         (ω.exchangeOrbitInf H B z) =
-      (ω.recenteredPairOfPantsMatrix K' J' 1 hH *ᵥ fun p ↦ a p.1 * b p.2) z := by
+      (ω.pairOfPantsMatrix K' J' (recenteredEndChart 1) hH *ᵥ fun p ↦ a p.1 * b p.2) z := by
   rw [pairOfPantsProduct_apply, mulVec, mulVec, dotProduct, dotProduct]
   refine (Fintype.sum_equiv ((Equiv.prodComm _ _).trans
     ((ω.exchangeOrbitZero H B).prodCongr (ω.exchangeOrbitOne H B))) _ _ fun ⟨x, y⟩ ↦ ?_).symm
-  rw [recenteredPairOfPantsMatrix_one_apply hK hJ hHp]
+  rw [pairOfPantsMatrix_recenteredEndChart_one_apply hK hJ hHp]
   simp [mul_comm (a x)]
 
 omit hK in
@@ -536,7 +394,7 @@ theorem pairOfPantsProduct_pairOfPantsPerturbation_exchangeEndData_apply (hHp : 
         (contDiff_uncurry_exchangeEndData hH)
         (b ∘ (ω.exchangeOrbitZero H B).symm) (a ∘ (ω.exchangeOrbitOne H B).symm)
         (ω.exchangeOrbitInf H B z) =
-      (ω.recenteredPairOfPantsMatrix (exchangePerturbation H 1) J' 1 hH *ᵥ
+      (ω.pairOfPantsMatrix (exchangePerturbation H 1) J' (recenteredEndChart 1) hH *ᵥ
         fun p ↦ a p.1 * b p.2) z :=
   pairOfPantsProduct_exchangeEndData_apply (exchangePerturbation_one hHp) hJ hHp a b
 
