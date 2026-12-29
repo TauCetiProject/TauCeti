@@ -326,12 +326,14 @@ theorem coe_actGL_toGL_equiv (b : Basis (Fin n) ℤ (stdLattice A)) :
     (actGL ((stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _))) A).val =
       Matrix.gram ℝ fun i ↦ (b i : FormSpace A) := by
   set U := (stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _)) with hU
-  have hb (i : Fin n) : actGLIsometry A U (stdBasis (actGL U A) i) = b i := by
-    refine (toCoords A).injective (funext fun k ↦ ?_)
-    rw [toCoords_actGLIsometry, toCoords_stdBasis, mulVec_single_one, col_apply, map_apply, hU,
-      Basis.coe_toGL, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
-      Equiv.refl_apply, ← stdBasis_repr_apply]
+  -- The columns of `U` are the coordinate vectors of `b`.
+  have hcol (k i : Fin n) : ((U : Matrix (Fin n) (Fin n) ℤ) k i : ℝ) = toCoords A (b i) k := by
+    have hUki : (U : Matrix (Fin n) (Fin n) ℤ) k i = (stdLatticeBasis A).repr (b i) k := by
+      simp [hU, LinearMap.toMatrix_apply]
+    rw [hUki, ← stdBasis_repr_apply]
     exact (stdBasis A).restrictScalars_repr_apply ℤ (b i) k
+  have hb (i : Fin n) : actGLIsometry A U (stdBasis (actGL U A) i) = b i :=
+    (toCoords A).injective (funext fun k ↦ by simp [toCoords_actGLIsometry, hcol])
   ext i j
   rw [← inner_stdBasis, ← (actGLIsometry A U).inner_map_map, hb, hb, gram_apply]
 

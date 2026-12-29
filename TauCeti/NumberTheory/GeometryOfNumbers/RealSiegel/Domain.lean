@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Antitranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
-import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Reduced
+import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.LLL
 
 /-!
 # Standard Siegel domains in `GLₙ(ℝ)`
@@ -151,8 +151,14 @@ theorem exists_map_mul_mem_standardDomain (g : GL (Fin n) ℝ) :
     rw [← Real.sqrt_div (hd _).le, ← Real.sqrt_inv]
     refine Real.sqrt_le_sqrt ((le_div_iff₀ (hd _)).2 ?_)
     linarith [hdb _ _ hrev]
-  · have := congrArg antitranspose hk
-    simpa [antitranspose_mul, hG, hV, antitranspose_map, Matrix.mul_assoc] using this
+  · have hγ : (GeneralLinearGroup.map (Int.castRingHom ℝ) (GeneralLinearGroup.mk'' _ hdet) :
+        Matrix (Fin n) (Fin n) ℝ) = V.antitranspose := by
+      rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'',
+        Int.coe_castRingHom, hV, antitranspose_map]
+    have hGV : (G * V).antitranspose = V.antitranspose * g := by
+      rw [antitranspose_mul, hG, antitranspose_antitranspose]
+    rw [Units.val_mul, hγ, ← hGV, hk, antitranspose_mul, antitranspose_mul,
+      antitranspose_diagonal]
 
 /-- **Reduction theory for `GLₙ(ℝ)`**: `GLₙ(ℝ) = GLₙ(ℤ) · Σₙ(u, t)` for `1 / 2 ≤ u` and
 `t ≤ 1 / √2`. -/

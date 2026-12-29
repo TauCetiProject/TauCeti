@@ -7,9 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
+import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Existence
-import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.FormSpace
+import TauCeti.LinearAlgebra.Matrix.Triangular.DiagonalCongruence
+import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.LLL
 
 /-!
 # Reduced positive definite forms
@@ -28,10 +29,10 @@ depend on the form.
 
 **Reduction** says that one constant suffices for all forms of a given size, up to integral change
 of variables: there is `C`, depending only on `n`, such that every positive definite form in `n`
-variables is `GLₙ(ℤ)`-equivalent to a `C`-reduced one. The proof takes a Lenstra–Lenstra–Lovász
-reduced basis of the lattice `ℤⁿ` with the inner product given by the form. Its Gram–Schmidt
-coefficients are at most `1 / 2` and its squared residuals drop by at most a factor `2`, which are
-bounds on the Cholesky coordinates.
+variables is `GLₙ(ℤ)`-equivalent to a `C`-reduced one. By Lenstra–Lenstra–Lovász reduction
+(`TauCeti.PosDefForm.exists_actGL_eq_transpose_mul_diagonal_mul`), an integral change of variables
+makes the entries of `N` above the diagonal at most `1 / 2` in absolute value and lets the `dᵢ` drop
+by at most a factor `2` from one index to the next.
 
 ## Main declarations
 
@@ -40,8 +41,6 @@ bounds on the Cholesky coordinates.
 * `TauCeti.RealSiegel.exists_bound_of_isReduced`: the Cholesky coordinates of `C`-reduced forms are
   uniformly bounded.
 * `TauCeti.RealSiegel.exists_isReduced_of_bound`: bounded Cholesky coordinates give reduced forms.
-* `TauCeti.PosDefForm.exists_actGL_eq_transpose_mul_diagonal_mul`: every form is integrally
-  equivalent to one with Cholesky coordinates bounded by `1 / 2` and `2`.
 * `TauCeti.RealSiegel.exists_isReduced_actGL`: **reduction theory for positive definite forms**.
 
 ## References
@@ -50,8 +49,6 @@ bounds on the Cholesky coordinates.
   Hodge loci*, J. Amer. Math. Soc. 33 (2020), Section 4.5, Definition 4.11 (reduced forms).
 * V. Platonov, A. Rapinchuk, I. Rapinchuk, *Algebraic Groups and Number Theory*, volume 1, second
   edition, Cambridge University Press, 2023, Section 4.2 (reduction in `GLₙ(ℝ)`).
-* A. K. Lenstra, H. W. Lenstra, Jr., L. Lovász, *Factoring polynomials with rational coefficients*,
-  Math. Ann. 261 (1982), 515–534.
 -/
 
 public section
@@ -134,40 +131,25 @@ section Cholesky
 
 variable {N : Matrix (Fin n) (Fin n) ℝ} {d : Fin n → ℝ}
 
-private theorem cholesky_apply (N : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ) (i j : Fin n) :
-    (Nᵀ * diagonal d * N) i j = ∑ k, N k i * d k * N k j := by
-  simp only [Matrix.mul_apply (M := Nᵀ * diagonal d), mul_diagonal, transpose_apply]
-
-private theorem le_cholesky_diag (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i) (i : Fin n) :
-    d i ≤ (Nᵀ * diagonal d * N) i i := by
-  rw [cholesky_apply]
-  refine le_of_eq_of_le (by simp [hN.apply_diag])
-    (single_le_sum (f := fun k ↦ N k i * d k * N k i) (fun k _ ↦ ?_) (mem_univ i))
-  have := mul_nonneg (hd k).le (mul_self_nonneg (N k i))
-  linarith
-
-private theorem det_cholesky (hN : N.IsUpperUnitriangular) (d : Fin n → ℝ) :
-    (Nᵀ * diagonal d * N).det = ∏ i, d i := by
-  simp [hN.det_eq_one]
-
 /-- In a reduced form, each diagonal entry is comparable to the Cholesky coordinate `dᵢ`. -/
 private theorem IsReduced.cholesky_diag_lt (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i)
     (h : IsReduced C (Nᵀ * diagonal d * N)) (i : Fin n) :
     (Nᵀ * diagonal d * N) i i < C * d i := by
+  have hle (k : Fin n) : d k ≤ (Nᵀ * diagonal d * N) k k :=
+    hN.le_transpose_mul_diagonal_mul_apply_self fun l _ ↦ (hd l).le
   have hprod := h.prod_diag_lt
-  rw [det_cholesky hN, ← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ d (mem_univ i),
-    ← mul_assoc] at hprod
+  rw [hN.det_transpose_mul_diagonal_mul, ← mul_prod_erase _ _ (mem_univ i),
+    ← mul_prod_erase _ d (mem_univ i), ← mul_assoc] at hprod
   refine lt_of_mul_lt_mul_right (lt_of_le_of_lt ?_ hprod)
     (prod_pos fun k (_ : k ∈ univ.erase i) ↦ hd k).le
   exact mul_le_mul_of_nonneg_left
-    (prod_le_prod₀ (fun k _ ↦ (hd k).le) fun k _ ↦ le_cholesky_diag hN hd k)
-    ((hd i).le.trans (le_cholesky_diag hN hd i))
+    (prod_le_prod₀ (fun k _ ↦ (hd k).le) fun k _ ↦ hle k) ((hd i).le.trans (hle i))
 
 /-- The Cholesky coordinates `dᵢ` of a reduced form decrease by less than a factor `C²`. -/
 private theorem IsReduced.cholesky_lt (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i)
     (h : IsReduced C (Nᵀ * diagonal d * N)) (hC : 0 < C) {i j : Fin n} (hij : i < j) :
     d i < C ^ 2 * d j :=
-  calc d i ≤ _ := le_cholesky_diag hN hd i
+  calc d i ≤ _ := hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le
     _ < C * _ := h.diag_lt hij
     _ < C * (C * d j) := mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd j) hC
     _ = C ^ 2 * d j := by ring
@@ -202,7 +184,8 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
   have hentry : |(Nᵀ * diagonal d * N) i j| ≤ C ^ 2 * d i :=
     ((h.abs_apply_lt i j).trans
       (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) hC)).le.trans_eq (by ring)
-  rw [cholesky_apply, ← add_sum_erase _ _ (mem_univ i), hN.apply_diag, one_mul] at hentry
+  rw [transpose_mul_diagonal_mul_apply, ← add_sum_erase _ _ (mem_univ i), hN.apply_diag,
+    one_mul] at hentry
   refine le_of_mul_le_mul_left ?_ (hd i)
   calc d i * |N i j| = |d i * N i j| := by rw [abs_mul, abs_of_pos (hd i)]
     _ ≤ |d i * N i j + ∑ k ∈ univ.erase i, N k i * d k * N k j| +
@@ -222,9 +205,10 @@ theorem exists_bound_of_isReduced (n : ℕ) (C : ℝ) :
   obtain hC | hC := le_or_gt C 0
   · -- For `C ≤ 0` there are no reduced forms: the product of the diagonal is positive.
     refine ⟨1, one_pos, fun N d hN hd h ↦ absurd h.prod_diag_lt (not_lt.2 ?_)⟩
-    rw [det_cholesky hN]
+    rw [hN.det_transpose_mul_diagonal_mul]
     exact (mul_nonpos_of_nonpos_of_nonneg hC (prod_nonneg fun i _ ↦ (hd i).le)).trans
-      (prod_nonneg fun i _ ↦ (hd i).le.trans (le_cholesky_diag hN hd i))
+      (prod_nonneg fun i _ ↦ (hd i).le.trans
+        (hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le))
   have key (m : ℕ) : ∃ M, ∀ (N : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ),
       N.IsUpperUnitriangular → (∀ i, 0 < d i) → IsReduced C (Nᵀ * diagonal d * N) →
         ∀ i j : Fin n, i.val < m → i < j → |N i j| ≤ M := by
@@ -243,28 +227,6 @@ theorem exists_bound_of_isReduced (n : ℕ) (C : ℝ) :
   exact (h.cholesky_lt hN hd hC hij).le.trans
     (mul_le_mul_of_nonneg_right (le_max_right _ _) (hd j).le)
 
-/-- If successive terms decrease by at most a factor `R ≥ 1`, then any two terms decrease by at
-most a factor `R ^ n`. -/
-private theorem le_pow_mul_of_covBy {R : ℝ} (hR : 1 ≤ R) (hd : ∀ i, 0 < d i)
-    (h : ∀ i j, i ⋖ j → d i ≤ R * d j) {i j : Fin n} (hij : i ≤ j) : d i ≤ R ^ n * d j := by
-  have key (m : ℕ) : ∀ j : Fin n, j.val = i.val + m → d i ≤ R ^ m * d j := by
-    induction m with
-    | zero => exact fun j hj ↦ by simp [Fin.ext (a := j) (b := i) (by simpa using hj)]
-    | succ m ih =>
-      intro j hj
-      have hm : i.val + m < n := by omega
-      have hcov : (⟨i.val + m, hm⟩ : Fin n) ⋖ j := by
-        rw [Fin.covBy_iff, Nat.covBy_iff_add_one_eq]
-        simp only
-        omega
-      calc d i ≤ R ^ m * d ⟨i.val + m, hm⟩ := ih _ rfl
-        _ ≤ R ^ m * (R * d j) := by gcongr; exact h _ _ hcov
-        _ = R ^ (m + 1) * d j := by ring
-  refine (key (j.val - i.val) j (by omega)).trans ?_
-  have := (hd j).le
-  gcongr
-  omega
-
 /-- Bounds on the entries of `N` and on the ratios of the `dₖ` bound the entries of the form. -/
 private theorem abs_cholesky_apply_le_of_bound {R Q : ℝ} (hR : 1 ≤ R) (hQ : 0 ≤ Q)
     (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i) (hNR : ∀ i j, i < j → |N i j| ≤ R)
@@ -275,7 +237,7 @@ private theorem abs_cholesky_apply_le_of_bound {R Q : ℝ} (hR : 1 ≤ R) (hQ : 
     · exact hNR k l hkl
     · simpa [hN.apply_diag] using hR
     · simpa [hN.isUpperTriangular hkl] using zero_le_one.trans hR
-  rw [cholesky_apply]
+  rw [transpose_mul_diagonal_mul_apply]
   refine (abs_sum_le_sum_abs _ _).trans
     ((sum_le_card_nsmul _ _ (R ^ 2 * Q * d i) fun k _ ↦ ?_).trans_eq ?_)
   · have := hd i
@@ -305,13 +267,16 @@ theorem exists_isReduced_of_bound (n : ℕ) (R : ℝ) :
   have hKn : 0 ≤ K ^ n := by positivity
   refine ⟨K + K * S ^ n + K ^ n + 2, by linarith, fun N d hN hd hNR hdR ↦ ?_⟩
   set b := Nᵀ * diagonal d * N with hb
-  have hchain (i j : Fin n) : i ≤ j → d i ≤ S ^ n * d j :=
-    le_pow_mul_of_covBy hS hd fun i j hij ↦ (hdR i j hij).trans <|
-      mul_le_mul_of_nonneg_right (le_max_left _ _) (hd j).le
+  have hstep (i j : Fin n) (hij : i ⋖ j) : d i ≤ S * d j :=
+    (hdR i j hij).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hd j).le)
+  have hchain (i j : Fin n) (hij : i ≤ j) : d i ≤ S ^ n * d j :=
+    (le_pow_sub_mul_of_forall_covBy (zero_le_one.trans hS) hstep hij).trans <|
+      mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hS (by omega)) (hd j).le
   have hentry (i j : Fin n) : |b i j| ≤ K * d i :=
     abs_cholesky_apply_le_of_bound hS (by positivity) hN hd
       (fun i j hij ↦ (hNR i j hij).trans (le_max_left _ _)) hchain i j
-  have hdiag (i : Fin n) : d i ≤ b i i := le_cholesky_diag hN hd i
+  have hdiag (i : Fin n) : d i ≤ b i i :=
+    hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le
   have hpos (i : Fin n) : 0 < b i i := (hd i).trans_le (hdiag i)
   have hb_le (i : Fin n) : b i i ≤ K * d i := (le_abs_self _).trans (hentry i i)
   refine ⟨fun i j ↦ ?_, fun {i j} hij ↦ ?_, ?_⟩
@@ -322,10 +287,10 @@ theorem exists_isReduced_of_bound (n : ℕ) (R : ℝ) :
       _ = K * S ^ n * b j j := by ring
       _ < _ := mul_lt_mul_of_pos_right (by linarith) (hpos j)
   · have hdet : 0 < b.det := by
-      rw [hb, det_cholesky hN]
+      rw [hb, hN.det_transpose_mul_diagonal_mul]
       exact prod_pos fun i _ ↦ hd i
     calc ∏ i, b i i ≤ ∏ i, K * d i := prod_le_prod₀ (fun i _ ↦ (hpos i).le) fun i _ ↦ hb_le i
-      _ = K ^ n * b.det := by simp [prod_mul_distrib, hb, det_cholesky hN]
+      _ = K ^ n * b.det := by simp [prod_mul_distrib, hb, hN.det_transpose_mul_diagonal_mul]
       _ < _ := mul_lt_mul_of_pos_right (by linarith) hdet
 
 end Cholesky
@@ -333,31 +298,6 @@ end Cholesky
 end RealSiegel
 
 /-! ### Reduction -/
-
-open InnerProductSpace Module in
-/-- **Every positive definite form is integrally equivalent to one with bounded Cholesky
-coordinates**: `UᵀAU = Nᵀ * diagonal d * N` with `U` in `GLₙ(ℤ)`, `N` upper unitriangular with
-entries at most `1 / 2` above the diagonal, and `d` positive with `dᵢ ≤ 2 dᵢ₊₁`. The columns of `U`
-are a Lenstra–Lenstra–Lovász reduced basis of `ℤⁿ` for the inner product given by `A`. -/
-theorem PosDefForm.exists_actGL_eq_transpose_mul_diagonal_mul (A : PosDefForm n) :
-    ∃ (U : GL (Fin n) ℤ) (N : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ),
-      N.IsUpperUnitriangular ∧ (∀ i, 0 < d i) ∧ (∀ i j, i < j → |N i j| ≤ 1 / 2) ∧
-        (∀ i j, i ⋖ j → d i ≤ 2 * d j) ∧ (actGL U A).val = Nᵀ * diagonal d * N := by
-  obtain ⟨v, hspan, hv⟩ := (stdBasis A).linearIndependent.exists_isLLLReduced
-  have hvℤ : LinearIndependent ℤ v := hv.linearIndependent.restrict_scalars' ℤ
-  let b : Basis (Fin n) ℤ (stdLattice A) := (Basis.span hvℤ).map
-    (LinearEquiv.ofEq _ _ (hspan.trans (stdLattice_eq_span A).symm))
-  have hb (i : Fin n) : (b i : FormSpace A) = v i := by simp [b, Basis.span_apply]
-  refine ⟨(stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _)),
-    gramSchmidtCoeffs (𝕜 := ℝ) v, fun i ↦ ‖gramSchmidt ℝ v i‖ ^ 2,
-    isUpperUnitriangular_gramSchmidtCoeffs hv.linearIndependent,
-    norm_gramSchmidt_sq_pos hv.linearIndependent, fun i j hij ↦ ?_, fun i j hij ↦ ?_, ?_⟩
-  · rw [← lllCoefficient_eq_gramSchmidtCoeffs]
-    exact hv.abs_lllCoefficient_le hij
-  · exact hv.norm_gramSchmidt_sq_le_two_mul
-      (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 hij))
-  · simp only [coe_actGL_toGL_equiv, hb, gram_eq_conjTranspose_gramSchmidtCoeffs_mul,
-      conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, id]
 
 /-- **Reduction theory for positive definite forms.** There is a constant `C`, depending only on
 `n`, such that every positive definite form in `n` variables is `GLₙ(ℤ)`-equivalent to a

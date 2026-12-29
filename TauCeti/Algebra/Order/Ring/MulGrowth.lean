@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Sequences with multiplicative growth
@@ -15,6 +17,10 @@ A sequence `h` in an ordered semiring with `L ≤ h 0` for some `L > 0`, and
 `M h k ≤ h (k + 1)` for some `M ≥ 1`, is positive and monotone
 (`TauCeti.forall_pos_and_monotone_of_mul_le`). This is how a sequence of heights growing by a
 fixed factor is seen to be positive and monotone.
+
+A finite sequence `f` indexed by `Fin n` with `f i ≤ r * f j` for successive `i` and `j`, where
+`0 ≤ r`, satisfies `f i ≤ r ^ (j - i) * f j` for all `i ≤ j`
+(`TauCeti.le_pow_sub_mul_of_forall_covBy`).
 -/
 
 public section
@@ -33,5 +39,22 @@ theorem forall_pos_and_monotone_of_mul_le {h : ℕ → R} {M L : R} (hM : 1 ≤ 
     | zero => exact hL.trans_le h₀
     | succ k ih => exact ih.trans_le ((le_mul_of_one_le_left ih.le hM).trans (hh k))
   exact ⟨hpos, monotone_nat_of_le_succ fun k ↦ (le_mul_of_one_le_left (hpos k).le hM).trans (hh k)⟩
+
+/-- If each term of a finite sequence is at most `r ≥ 0` times the next one, then `f i` is at most
+`r ^ (j - i)` times `f j` for all `i ≤ j`. -/
+theorem le_pow_sub_mul_of_forall_covBy {α : Type*} [MonoidWithZero α] [Preorder α] [PosMulMono α]
+    {n : ℕ} {f : Fin n → α} {r : α} (hr : 0 ≤ r) (h : ∀ i j, i ⋖ j → f i ≤ r * f j)
+    {i j : Fin n} (hij : i ≤ j) : f i ≤ r ^ (j.val - i.val) * f j := by
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Fin.le_def.1 hij)
+  rw [hm, Nat.add_sub_cancel_left]
+  induction m generalizing i with
+  | zero => simp [Fin.ext (hm.trans (Nat.add_zero _))]
+  | succ m ih =>
+    let k : Fin n := ⟨i.val + 1, by omega⟩
+    have hik : i ⋖ k := Fin.covBy_iff.2 (Nat.covBy_iff_add_one_eq.2 rfl)
+    calc f i ≤ r * f k := h i k hik
+      _ ≤ r * (r ^ m * f j) := mul_le_mul_of_nonneg_left
+          (ih (Fin.le_def.2 (by simp only [k]; omega)) (by simp only [k]; omega)) hr
+      _ = r ^ (m + 1) * f j := by rw [pow_succ', mul_assoc]
 
 end TauCeti
