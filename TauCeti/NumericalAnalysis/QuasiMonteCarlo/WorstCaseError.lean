@@ -202,28 +202,8 @@ theorem worstCaseError_sq_eq_of_integrable (H : Type*) [NormedAddCommGroup H]
     worstCaseError H P ^ 2 = ENNReal.ofReal ((∫ x, ∫ y, RKHS.kernel H x y 1) -
         2 / n * ∑ i, (∫ y, RKHS.kernel H (P i) y 1) +
         1 / (n : ℝ) ^ 2 * ∑ i, ∑ l, RKHS.kernel H (P i) (P l) 1) := by
-  set a : H := ∫ x, RKHS.kerFun H x 1
-  set b : Fin n → H := fun i ↦ RKHS.kerFun H (P i) 1
-  set g : H := a - (n : ℝ)⁻¹ • ∑ i, b i with hg
-  have hba (i : Fin n) : ⟪b i, a⟫_ℝ = ∫ y, RKHS.kernel H (P i) y 1 := by
-    simp [b, a, RKHS.integral_kerFun_apply hint]
-  have hab (i : Fin n) : ⟪a, b i⟫_ℝ = ∫ y, RKHS.kernel H (P i) y 1 := by
-    rw [real_inner_comm, hba]
-  have haa : ⟪a, a⟫_ℝ = ∫ x, ∫ y, RKHS.kernel H x y 1 := by
-    simp_rw [a, RKHS.inner_integral_kerFun hint, RKHS.integral_kerFun_apply hint]
-  have hbb (i l : Fin n) : ⟪b i, b l⟫_ℝ = RKHS.kernel H (P i) (P l) 1 := by
-    simp only [b, RKHS.kerFun_inner, RKHS.kerFun_apply, RCLike.inner_apply, map_one,
-      mul_one]
-  have hnorm : ‖g‖ ^ 2 = (∫ x, ∫ y, RKHS.kernel H x y 1) -
-      2 / n * ∑ i, (∫ y, RKHS.kernel H (P i) y 1) +
-      1 / (n : ℝ) ^ 2 * ∑ i, ∑ l, RKHS.kernel H (P i) (P l) 1 := by
-    rw [← real_inner_self_eq_norm_sq, hg]
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      sum_inner, inner_sum, haa, hab, hba, hbb, ← Finset.mul_sum]
-    rw [Finset.sum_comm]
-    ring
   rw [worstCaseError_eq_enorm_integral_kerFun_sub H hint P, ← ofReal_norm,
-    ← ENNReal.ofReal_pow (norm_nonneg _), hnorm]
+    ← ENNReal.ofReal_pow (norm_nonneg _), RKHS.norm_integral_kerFun_sub_sq hint P]
 
 /-- **The squared worst-case and initial errors** for a jointly continuous scalar kernel `k`: in a
 reproducing kernel Hilbert space of real functions on the unit cube with kernel `k`,
@@ -237,16 +217,8 @@ theorem worstCaseError_sq_eq (H : Type*) [NormedAddCommGroup H] [InnerProductSpa
       initialIntegrationError H ^ 2 = ENNReal.ofReal (∫ x, ∫ y, k x y) := by
   have hKk (x y : Cube s) : RKHS.kernel H x y 1 = k x y := by
     simp [hK]
-  have hcont : Continuous fun p : Cube s × Cube s ↦ RKHS.kernel H p.1 p.2 := by
-    have h (p : Cube s × Cube s) :
-        RKHS.kernel H p.1 p.2 = ContinuousLinearMap.mul ℝ ℝ (k p.1 p.2) := by
-      ext
-      simp [hK]
-    simp_rw [h]
-    exact (ContinuousLinearMap.mul ℝ ℝ).continuous.comp hk
   have hint : Integrable fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ) :=
-    (((RKHS.continuous_kernel_iff_continuous_kerFun H).1 hcont).clm_apply
-      continuous_const).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    RKHS.integrable_kerFun_of_compactSpace (by simpa only [hKk] using hk)
   refine ⟨?_, ?_⟩
   · simpa only [hKk] using worstCaseError_sq_eq_of_integrable H hint P
   · rw [← worstCaseError_fin_zero H (Fin.elim0 : Fin 0 → Cube s),

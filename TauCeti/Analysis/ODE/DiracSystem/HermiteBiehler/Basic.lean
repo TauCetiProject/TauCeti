@@ -108,16 +108,40 @@ theorem diracHermiteBiehlerDirichlet_zero (q : ℝ → ℂ) (z : ℂ) :
 
 variable {q : ℝ → ℂ} {t T₀ : ℝ}
 
+/-- Cutting off the potential on a set containing the time interval preserves `E(t, ·)`. -/
+theorem diracHermiteBiehler_indicator_of_uIoc_subset {S : Set ℝ} (hS : uIoc 0 t ⊆ S) :
+    diracHermiteBiehler (S.indicator q) t = diracHermiteBiehler q t := by
+  ext z
+  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator_of_uIoc_subset hS]
+
+/-- Cutting off the potential on a set containing the time interval preserves `E~(t, ·)`. -/
+theorem diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset {S : Set ℝ} (hS : uIoc 0 t ⊆ S) :
+    diracHermiteBiehlerDirichlet (S.indicator q) t = diracHermiteBiehlerDirichlet q t := by
+  ext z
+  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator_of_uIoc_subset hS]
+
+/-- Truncating the potential to `[0, T]` preserves `E(t, ·)` for `0 ≤ t ≤ T`. -/
+theorem diracHermiteBiehler_indicator_Icc_of_le {T : ℝ} (ht : 0 ≤ t) (htT : t ≤ T) :
+    diracHermiteBiehler ((Icc 0 T).indicator q) t = diracHermiteBiehler q t :=
+  diracHermiteBiehler_indicator_of_uIoc_subset
+    (uIoc_of_le ht ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right htT))
+
+/-- Truncating the potential to `[0, T]` preserves `E~(t, ·)` for `0 ≤ t ≤ T`. -/
+theorem diracHermiteBiehlerDirichlet_indicator_Icc_of_le {T : ℝ} (ht : 0 ≤ t) (htT : t ≤ T) :
+    diracHermiteBiehlerDirichlet ((Icc 0 T).indicator q) t = diracHermiteBiehlerDirichlet q t :=
+  diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset
+    (uIoc_of_le ht ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right htT))
+
 /-- Truncating the potential to `[0, t]` preserves `E(t, ·)`. -/
 theorem diracHermiteBiehler_indicator (ht : 0 ≤ t) (z : ℂ) :
-    diracHermiteBiehler ((Icc 0 t).indicator q) t z = diracHermiteBiehler q t z := by
-  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator ht]
+    diracHermiteBiehler ((Icc 0 t).indicator q) t z = diracHermiteBiehler q t z :=
+  congrFun (diracHermiteBiehler_indicator_Icc_of_le ht le_rfl) z
 
 /-- Truncating the potential to `[0, t]` preserves `E~(t, ·)`. -/
 theorem diracHermiteBiehlerDirichlet_indicator (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) t z =
-      diracHermiteBiehlerDirichlet q t z := by
-  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator ht]
+      diracHermiteBiehlerDirichlet q t z :=
+  congrFun (diracHermiteBiehlerDirichlet_indicator_Icc_of_le ht le_rfl) z
 
 /-- `E(t, ·)` is entire when `q` is integrable between `0` and `t`. -/
 theorem differentiable_diracHermiteBiehler (hq : IntegrableOn q (uIcc 0 t)) :
