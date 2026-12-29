@@ -56,10 +56,10 @@ def inclConeIso :
     quotient.obj (reducedMappingCone (incl f)) ≅ quotient.obj (reducedSuspension.obj X) where
   hom := quotient.map (inclConeCollapse f)
   inv := quotient.map (suspensionToInclCone f)
-  hom_inv_id := quotient_map_comp_eq_id _ _ <| by
+  hom_inv_id := (quotient_map_comp_eq_id_iff _ _).2 <| by
     simpa only [Hom.toContinuousMap_comp] using
       homotopicRel_suspensionToInclCone_comp_inclConeCollapse f
-  inv_hom_id := quotient_map_comp_eq_id _ _ <| by
+  inv_hom_id := (quotient_map_comp_eq_id_iff _ _).2 <| by
     simpa only [Hom.toContinuousMap_comp] using
       homotopicRel_inclConeCollapse_comp_suspensionToInclCone f
 
