@@ -17,7 +17,7 @@ Let `K` be an extension of a field `k`. By flat base change `Hⱼ(X; K) ≅ K �
 (`TopCat.singularHomologyBaseChangeEquiv`), so the Betti numbers of a space over `K` are those over
 `k` (`TauCeti.bettiNumber_eq_of_algebra`), and one homology is finite-dimensional when the other
 is; the latter holds for finite generation over any faithfully flat extension of commutative rings
-(`TauCeti.finite_singularHomology_iff_of_algebra`). So the Betti numbers over a field of
+(`TauCeti.finite_singularHomology_iff_of_faithfullyFlat`). So the Betti numbers over a field of
 characteristic zero are the rational ones.
 
 Homology and Betti numbers are formed with the space and the field in one universe. This file also
@@ -75,8 +75,8 @@ include e
 those of `X` over `R`. -/
 theorem bettiNumber_uLift_eq_of_homeomorph :
     bettiNumber (ULift.{u} R) Y j = bettiNumber R X j := by
-  rw [← finrank_singularHomology_uLift_eq_bettiNumber_uLift, bettiNumber_def]
-  exact (e.singularHomologyEquivULift.{v, u} R (.of R R) j).finrank_eq.symm
+  rw [← finrank_singularHomology_uLift_eq_bettiNumber_uLift, bettiNumber_def,
+    (e.singularHomologyEquivULift.{v, u} R (.of R R) j).finrank_eq, ModuleCat.uliftFunctor_obj]
 
 end Universe
 
@@ -103,7 +103,7 @@ theorem finite_singularHomology_iff_rat_of_homeomorph :
       Module.Finite ℚ (((singularHomologyFunctor (ModuleCat.{0} ℚ) j).obj (ModuleCat.of ℚ ℚ)).obj
         (TopCat.of X)) :=
   let _ : Algebra (ULift.{u} ℚ) K := ULift.algebra' ℚ K
-  (finite_singularHomology_iff_of_algebra (ULift.{u} ℚ) K Y j).trans
+  (finite_singularHomology_iff_of_faithfullyFlat (ULift.{u} ℚ) K Y j).trans
     (e.finite_singularHomology_uLift_iff.{0, u} ℚ j)
 
 end CharZero

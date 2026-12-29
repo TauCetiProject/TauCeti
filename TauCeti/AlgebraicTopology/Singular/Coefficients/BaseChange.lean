@@ -54,8 +54,8 @@ self-maps on integral and on real homology when the integral homology is torsion
   `det (𝟙 - f_*)` over `S` is the image of `det (𝟙 - f_*)` over `R`.
 * `TopCat.singularHomologyMap_eq_iff_of_flat`: for `R → S` injective and `Hₙ(Y; R)` flat, two
   maps into `Y` agree on `Hₙ(-; S)` exactly when they agree on `Hₙ(-; R)`.
-* `TauCeti.finite_singularHomology_iff_of_algebra`: for a faithfully flat extension `K` of `k`,
-  `Hₙ(X; K)` is finitely generated exactly when `Hₙ(X; k)` is.
+* `TauCeti.finite_singularHomology_iff_of_faithfullyFlat`: for a faithfully flat extension `K` of
+  `k`, `Hₙ(X; K)` is finitely generated exactly when `Hₙ(X; k)` is.
 
 ## References
 
@@ -187,7 +187,7 @@ namespace TauCeti
 
 /-- For a faithfully flat extension `K` of the commutative ring `k`, such as an extension of fields,
 the homology `Hⱼ(X; K)` is finitely generated exactly when `Hⱼ(X; k)` is. -/
-theorem finite_singularHomology_iff_of_algebra (k K : Type w) [CommRing k] [CommRing K]
+theorem finite_singularHomology_iff_of_faithfullyFlat (k K : Type w) [CommRing k] [CommRing K]
     [Algebra k K] [Module.FaithfullyFlat k K] (X : Type w) [TopologicalSpace X] (j : ℕ) :
     Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) j).obj (ModuleCat.of K K)).obj
         (TopCat.of X)) ↔

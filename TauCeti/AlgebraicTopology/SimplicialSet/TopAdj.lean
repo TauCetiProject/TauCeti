@@ -536,8 +536,10 @@ homeomorphism `e : X ≃ₜ Y` is `e ∘ x`. -/
 theorem toSSetObjEquiv_toSSetObjEquiv (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ)
     (x : (toSSet.obj (.of X)).obj n) :
     (TopCat.of Y).toSSetObjEquiv n (e.toSSetObjEquiv n x) =
-      (ContinuousMap.mk e e.continuous).comp ((TopCat.of X).toSSetObjEquiv n x) :=
-  ((TopCat.of Y).toSSetObjEquiv n).apply_symm_apply _
+      (ContinuousMap.mk e e.continuous).comp ((TopCat.of X).toSSetObjEquiv n x) := by
+  rw [toSSetObjEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    Homeomorph.continuousMapCongr_apply]
+  exact ContinuousMap.ext fun _ ↦ by simp
 
 /-- The singular simplex of `X` that corresponds to a singular simplex `y` of `Y` under a
 homeomorphism `e : X ≃ₜ Y` is `e⁻¹ ∘ y`. -/

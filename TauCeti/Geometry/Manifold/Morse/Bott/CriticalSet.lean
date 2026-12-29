@@ -20,10 +20,12 @@ those of the pieces,
 
 `bⱼ(crit f; K) = ∑ₐ bⱼ(S a; K)`
 
-(`TauCeti.IsMorseBottFamily.bettiNumber_criticalPoints_eq_sum`). This rewrites statements on the
-pieces, such as the Morse–Bott inequalities, in terms of the space `crit f` alone, which can be
-known by other means: for a compact Lie group acting on a symplectic manifold with a moment map, the
-critical set of a component of the moment map is the fixed locus of a torus.
+(`TauCeti.IsMorseBottFamily.bettiNumber_criticalPoints_eq_sum`). This expresses the unshifted sums
+`∑ₐ bⱼ(S a; K)`, and so the total Betti number of the pieces, in terms of the space `crit f` alone,
+which can be known by other means: for a compact Lie group acting on a symplectic manifold with a
+moment map, the critical set of a component of the moment map is the fixed locus of a torus. The
+Morse–Bott inequalities themselves shift the degree on each piece by its index, so they are not
+statements on the space `crit f`; only their consequence for total Betti numbers is.
 
 ## References
 
