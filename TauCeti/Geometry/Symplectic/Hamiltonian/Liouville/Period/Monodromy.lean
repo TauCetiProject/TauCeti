@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Fibration
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Covering
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame

@@ -58,7 +58,8 @@ covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
   `TauCeti.CotangentBundle.TorusBundle.periodLattice_eq`: the period lattice of `T*B/Λ → B` at `b`
   is `Λ_b`.
 * `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`: the torus bundles of two closed
-  lattice families are symplectomorphic over `B` exactly when the families are equal.
+  lattice families are symplectomorphic over `B` exactly when the families are equal. Their local
+  frames may have different index types.
 
 ## References
 
@@ -169,13 +170,14 @@ theorem periodLattice_eq (b : B) :
         (isSymplectic_symplecticForm hΛ hc).isClosed b = Λ b :=
   AddSubgroup.ext fun _ ↦ mem_periodLattice_iff hc b
 
-variable [Finite ι] {Λ' : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
-  (hc' : IsClosedLatticeFamily ι Λ')
+variable [Finite ι] {κ : Type*} [Finite κ]
+  {Λ' : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
+  (hc' : IsClosedLatticeFamily κ Λ')
 
 /-- **Torus bundles classify closed lattice families.** The torus bundles `T*B/Λ` and `T*B/Λ'` of
 two closed lattice families are symplectomorphic over `B` exactly when `Λ = Λ'`: a fibrewise
 symplectomorphism preserves period lattices, and the period lattice of a torus bundle recovers its
-lattice family. -/
+lattice family. The two families need not use the same index type for their local frames. -/
 theorem exists_diffeomorph_iff_eq :
     let hΛ := hc.isSmoothLatticeFamily
     let hΛ' := hc'.isSmoothLatticeFamily
@@ -191,7 +193,7 @@ theorem exists_diffeomorph_iff_eq :
       Ψ hΨσ (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') b).symm.trans
         (periodLattice_eq hc' b)), ?_⟩
   rintro rfl
-  exact ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩
+  exact exists_diffeomorph_of_same_lattice hc hc'
 
 end TorusBundle
 

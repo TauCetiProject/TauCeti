@@ -103,6 +103,8 @@ In general there is no such group action, and the quotient is built here from lo
   `TauCeti.CotangentBundle.TorusBundle.eq_symplecticForm_iff`,
   `TauCeti.CotangentBundle.TorusBundle.isSymplectic_symplecticForm`: the descended form is the
   unique two-form pulling back to `ω`, and it is symplectic.
+* `TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_of_same_lattice`: the quotient and its
+  symplectic form are independent of the index type used for local lattice frames.
 * `TauCeti.CotangentBundle.TorusBundle.isLagrangian_ker_mfderiv_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isLagrangianTorusFibration_proj`: the fibres are Lagrangian,
   and `T*B/Λ → B` is a regular Lagrangian torus fibration.
@@ -667,6 +669,18 @@ theorem isSymplectic_symplecticForm (hc : IsClosedLatticeFamily ι Λ) :
   rw [← (isLocalDiffeomorph_mk hΛ).isSymplectic_mpullback_iff (mk_surjective hΛ),
     mpullback_mk_symplecticForm]
   exact CotangentBundle.isSymplectic_symplecticForm
+
+/-- The identity on the quotient gives a fibrewise symplectomorphism between the two torus
+bundles of a single closed lattice family, even for different frame index types. The quotient,
+charts and descended form depend only on the family. -/
+theorem exists_diffeomorph_of_same_lattice {κ : Type*} [Finite κ]
+    (hc : IsClosedLatticeFamily ι Λ) (hc' : IsClosedLatticeFamily κ Λ) :
+    let hΛ := hc.isSmoothLatticeFamily
+    let hΛ' := hc'.isSmoothLatticeFamily
+    ∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ TorusBundle Λ hΛ',
+      (∀ y, proj hΛ' (Ψ y) = proj hΛ y) ∧
+        SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc :=
+  ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩
 
 end Manifold
 
