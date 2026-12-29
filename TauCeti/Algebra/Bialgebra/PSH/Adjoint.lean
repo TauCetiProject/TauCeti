@@ -286,6 +286,11 @@ theorem isPrimitiveElem_basis (ρ : P.primitives) :
     Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
   ρ.property
 
+/-- If `ρ` is the only primitive basis element, then `ρ` is primitive. -/
+theorem isPrimitiveElem_basis_of_primitives_eq {ρ : Ω} (h : P.primitives = {ρ}) :
+    Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  P.mem_primitives.1 (h ▸ Set.mem_singleton ρ)
+
 /-- Primitive basis elements have positive degree. -/
 theorem deg_primitives_pos (ρ : P.primitives) : 0 < P.deg ρ :=
   (P.isPrimitiveElem_basis_iff.1 ρ.property).1
