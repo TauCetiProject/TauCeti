@@ -47,9 +47,10 @@ theorem card_le_of_forall_mem_uIcc_divisors {m k : ℕ} {s : Finset ℕ}
   · simpa using card_le_card hsm
   let e := Nat.divisorsFactorizationRelIso m hm
   let t := s.subtype (· ∈ m.divisors)
-  have ht : IsAntichain (fun d f : m.divisors ↦ d.val ∣ f.val) (t : Set m.divisors) := by
-    exact (hs.preimage (f := fun d : m.divisors ↦ d.val) Subtype.val_injective
-      (fun {_ _} h ↦ h)).subset (fun _ h ↦ mem_subtype.mp h)
+  have ht : IsAntichain (fun d f : m.divisors ↦ d.val ∣ f.val) (t : Set m.divisors) :=
+    (hs.preimage (f := fun d : m.divisors ↦ d.val) Subtype.val_injective
+      (fun {_ _} h ↦ h)).subset fun _ h ↦ by
+        simpa only [t, mem_coe, mem_subtype, Set.mem_preimage] using h
   have hbound := TauCeti.card_le_of_isAntichain_piFin_of_forall_mem_uIcc (k := k)
     (s := t.map e.toEquiv.toEmbedding) (by
       simpa only [coe_map, RelIso.coe_toEmbedding] using ht.image_relIso e) (by

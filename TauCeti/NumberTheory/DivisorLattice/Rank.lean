@@ -70,13 +70,14 @@ theorem divisorRank_eq_zero_of_lt {n k : ℕ} (h : Ω n < k) : n.divisorRank k =
 
 /-- **Symmetry of the rank numbers**: `n` has as many divisors with `Ω n - k` prime factors as with
 `k` prime factors. -/
+@[simp]
 theorem divisorRank_cardFactors_sub {n k : ℕ} (hk : k ≤ Ω n) :
     n.divisorRank (Ω n - k) = n.divisorRank k := by
   obtain rfl | hn := eq_or_ne n 0
   · simp
-  rw [divisorRank_def, divisorRank_def, card_filter_cardFactors_eq_card_piFin n hn,
-    card_filter_cardFactors_eq_card_piFin n hn, ← sum_primeFactors_factorization]
-  exact TauCeti.card_filter_sum_eq_sub_piFin (sum_primeFactors_factorization n ▸ hk)
+  simp only [divisorRank_def, card_filter_cardFactors_eq_card_piFin n hn]
+  rw [← sum_primeFactors_factorization] at hk ⊢
+  exact TauCeti.card_filter_sum_eq_sub_piFin hk
 
 /-- Only `1` has no prime factors. -/
 @[simp]
@@ -95,7 +96,8 @@ theorem divisorRank_zero_right {n : ℕ} (hn : n ≠ 0) : n.divisorRank 0 = 1 :=
 /-- Only `n` itself has as many prime factors as `n`. -/
 @[simp]
 theorem divisorRank_cardFactors {n : ℕ} (hn : n ≠ 0) : n.divisorRank (Ω n) = 1 := by
-  rw [← divisorRank_zero_right hn, ← divisorRank_cardFactors_sub (Nat.zero_le _), Nat.sub_zero]
+  simpa only [Nat.sub_zero, divisorRank_zero_right hn] using
+    divisorRank_cardFactors_sub (Nat.zero_le (Ω n))
 
 /-- The generating function of `Ω` over the divisors of `n` is the product over the primes `p ∣ n`
 of the geometric sums `1 + x + ⋯ + x ^ n.factorization p`. -/
@@ -168,8 +170,8 @@ theorem divisorRank_half_mul_two_pow_le (n : ℕ) :
   · simp
   have h := TauCeti.card_filter_sum_eq_half_mul_two_pow_le_piFin fun p : n.primeFactors ↦
     n.factorization p
-  rwa [sum_primeFactors_factorization, ← card_filter_cardFactors_eq_card_piFin n hn,
+  simpa only [sum_primeFactors_factorization, ← card_filter_cardFactors_eq_card_piFin n hn,
     ← divisorRank_def, prod_coe_sort n.primeFactors fun p ↦ n.factorization p + 1,
-    ← card_divisors hn] at h
+    ← card_divisors hn] using h
 
 end Nat

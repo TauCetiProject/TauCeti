@@ -81,7 +81,9 @@ private theorem coeff_chainsPoly_eq_zero {s : Multiset ℕ} {k : ℕ} (h : s.sum
   rw [← s.map_univ_coe, sum_map_val] at h
   rw [← s.map_univ_coe, coeff_chainsPoly_map, card_eq_zero, filter_eq_empty_iff]
   intro x _ hx
-  exact not_le.2 h (hx ▸ grade_piFin x ▸ grade_piFin_le x)
+  have hle := grade_piFin_le x
+  rw [grade_piFin, hx] at hle
+  exact hle.not_gt h
 
 /-- The coefficients of `chainsPoly s` are symmetric about `s.sum / 2` and decrease away from it. -/
 private theorem coeff_chainsPoly_le {s : Multiset ℕ} {i j : ℕ}
@@ -105,7 +107,7 @@ private theorem coeff_chainsPoly_le {s : Multiset ℕ} {i j : ℕ}
   rw [← key i hi, ← key j hj.2]
   have hle (k : ℕ) : min k (s.sum - k) ≤ s.sum / 2 := by omega
   simpa only [hcoeff] using monotoneOn_card_filter_sum_eq_piFin (t := fun a : s ↦ (a : ℕ))
-    (hs ▸ hle i) (hs ▸ hle j) hj.1
+    (by simpa only [Set.mem_Iic, hs] using hle i) (by simpa only [Set.mem_Iic, hs] using hle j) hj.1
 
 /-- Among the levels `m, m - 1, …, m - (a + 1)` of a product of chains, with `m` the middle level
 after multiplying by a chain of rank `a + 1`, the two outer ones are together at most twice as large

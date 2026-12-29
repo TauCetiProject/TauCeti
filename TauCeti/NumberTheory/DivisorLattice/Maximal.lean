@@ -58,6 +58,13 @@ no other divisor of `n` that is at most `x`. -/
 noncomputable def maximalDivisors (n : ℕ) (x : ℝ) : Finset ℕ :=
   {d ∈ n.divisors | (d : ℝ) ≤ x ∧ ∀ e ∈ n.divisors, d ∣ e → (e : ℝ) ≤ x → e = d}
 
+open scoped Classical in
+/-- The maximal divisors of `n` below `x` as a filter of the set of divisors of `n`. -/
+theorem maximalDivisors_def (n : ℕ) (x : ℝ) :
+    n.maximalDivisors x =
+      ({d ∈ n.divisors | (d : ℝ) ≤ x ∧ ∀ e ∈ n.divisors, d ∣ e → (e : ℝ) ≤ x → e = d} : Finset ℕ) :=
+  (rfl)
+
 variable {n d e : ℕ} {x : ℝ}
 
 /-- Membership in the set of maximal divisors. -/
@@ -65,7 +72,7 @@ variable {n d e : ℕ} {x : ℝ}
 theorem mem_maximalDivisors :
     d ∈ n.maximalDivisors x ↔
       d ∈ n.divisors ∧ (d : ℝ) ≤ x ∧ ∀ e ∈ n.divisors, d ∣ e → (e : ℝ) ≤ x → e = d := by
-  simp [maximalDivisors]
+  rw [maximalDivisors_def, mem_filter]
 
 /-- Maximal divisors are divisors. -/
 theorem maximalDivisors_subset_divisors (n : ℕ) (x : ℝ) : n.maximalDivisors x ⊆ n.divisors :=
@@ -77,23 +84,25 @@ theorem le_of_mem_maximalDivisors (hd : d ∈ n.maximalDivisors x) : (d : ℝ) �
 
 /-- Distinct maximal divisors do not divide each other. -/
 theorem isAntichain_maximalDivisors (n : ℕ) (x : ℝ) :
-    IsAntichain (· ∣ ·) (n.maximalDivisors x : Set ℕ) := fun _ hd _ he hne hde ↦
-  hne ((mem_maximalDivisors.1 hd).2.2 _ (maximalDivisors_subset_divisors n x he) hde
-    (le_of_mem_maximalDivisors he)).symm
+    IsAntichain (· ∣ ·) (n.maximalDivisors x : Set ℕ) := by
+  intro d hd e he hne hde
+  rw [mem_coe, mem_maximalDivisors] at hd he
+  exact hne (hd.2.2 e he.1 hde he.2.1).symm
 
 /-- Every divisor of `n` that is at most `x` divides a maximal one. -/
 theorem exists_dvd_mem_maximalDivisors (hd : d ∈ n.divisors) (hdx : (d : ℝ) ≤ x) :
     ∃ e ∈ n.maximalDivisors x, d ∣ e := by
   classical
   -- The numerically largest multiple of `d` among the divisors that are at most `x` is maximal.
-  obtain ⟨e, he, hmax⟩ := exists_max_image {e ∈ n.divisors | d ∣ e ∧ (e : ℝ) ≤ x} id
+  obtain ⟨e, he⟩ := exists_maximal (s := {e ∈ n.divisors | d ∣ e ∧ (e : ℝ) ≤ x})
     ⟨d, mem_filter.2 ⟨hd, dvd_rfl, hdx⟩⟩
-  obtain ⟨hen, hde, hex⟩ := mem_filter.1 he
+  obtain ⟨hen, hde, hex⟩ := mem_filter.1 he.prop
   refine ⟨e, mem_maximalDivisors.2 ⟨hen, hex, fun f hf hef hfx ↦ ?_⟩, hde⟩
-  exact (hmax f (mem_filter.2 ⟨hf, hde.trans hef, hfx⟩)).antisymm
-    (le_of_dvd (pos_of_mem_divisors hf) hef)
+  exact (he.eq_of_le (mem_filter.2 ⟨hf, hde.trans hef, hfx⟩)
+    (le_of_dvd (pos_of_mem_divisors hf) hef)).symm
 
 /-- There are maximal divisors of `n ≠ 0` below `x` exactly when `1 ≤ x`. -/
+@[simp]
 theorem maximalDivisors_nonempty_iff :
     (n.maximalDivisors x).Nonempty ↔ n ≠ 0 ∧ 1 ≤ x := by
   constructor
@@ -105,21 +114,26 @@ theorem maximalDivisors_nonempty_iff :
     obtain ⟨e, he, -⟩ := exists_dvd_mem_maximalDivisors (one_mem_divisors.2 hn) (by simpa using hx)
     exact ⟨e, he⟩
 
+/-- There are no maximal divisors of `n` below `x` exactly when `n = 0` or `x < 1`. -/
+@[simp]
+theorem maximalDivisors_eq_empty_iff : n.maximalDivisors x = ∅ ↔ n = 0 ∨ x < 1 := by
+  rw [← not_nonempty_iff_eq_empty, maximalDivisors_nonempty_iff, not_and_or, not_not, not_le]
+
 @[simp]
 theorem maximalDivisors_zero_left (x : ℝ) : maximalDivisors 0 x = ∅ :=
-  subset_empty.1 (maximalDivisors_subset_divisors 0 x)
+  maximalDivisors_eq_empty_iff.2 (.inl rfl)
 
 /-- There are no maximal divisors below a number less than `1`. -/
 theorem maximalDivisors_of_lt_one (n : ℕ) (hx : x < 1) : n.maximalDivisors x = ∅ :=
-  not_nonempty_iff_eq_empty.1 fun h ↦ hx.not_ge (maximalDivisors_nonempty_iff.1 h).2
+  maximalDivisors_eq_empty_iff.2 (.inr hx)
 
 /-- If `n ≤ x`, then `n` is its only maximal divisor below `x`. -/
 theorem maximalDivisors_of_le (hn : n ≠ 0) (hx : (n : ℝ) ≤ x) : n.maximalDivisors x = {n} := by
   have hmem : n ∈ n.maximalDivisors x := mem_maximalDivisors.2
     ⟨mem_divisors_self n hn, hx, fun _ he hne _ ↦ (dvd_of_mem_divisors he).antisymm hne⟩
   refine eq_singleton_iff_unique_mem.2 ⟨hmem, fun d hd ↦ ?_⟩
-  exact (isAntichain_maximalDivisors n x).eq hd hmem
-    (dvd_of_mem_divisors (maximalDivisors_subset_divisors n x hd))
+  obtain ⟨hdn, -, hmax⟩ := mem_maximalDivisors.1 hd
+  exact (hmax n (mem_divisors_self n hn) (dvd_of_mem_divisors hdn) hx).symm
 
 /-- **The interval-rank bound for maximal divisors.** Suppose that the number of prime factors of
 every maximal divisor of `n` below `x` lies in `[r, s]`, and that `k` is at least as close to
@@ -140,9 +154,9 @@ theorem card_maximalDivisors_le_divisorRank_of_mem_Icc {r s k : ℕ}
 /-- **The middle-rank bound for maximal divisors.** For every real `x`, the number `n` has at most
 as many maximal divisors below `x` as divisors with `Ω n / 2` prime factors. -/
 theorem card_maximalDivisors_le_divisorRank_half (n : ℕ) (x : ℝ) :
-    #(n.maximalDivisors x) ≤ n.divisorRank (Ω n / 2) :=
-  divisorRank_def n _ ▸
-    (isAntichain_maximalDivisors n x).sperner_divisors (maximalDivisors_subset_divisors n x)
+    #(n.maximalDivisors x) ≤ n.divisorRank (Ω n / 2) := by
+  rw [divisorRank_def]
+  exact (isAntichain_maximalDivisors n x).sperner_divisors (maximalDivisors_subset_divisors n x)
 
 /-- For every real `x`, the proportion of maximal divisors below `x` among all divisors of `n` is at
 most `(Ω n).choose (Ω n / 2) / 2 ^ Ω n`; the statement is free of denominators. -/
