@@ -76,9 +76,7 @@ theorem exists_basis_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [
     ((relativePBWBasis B hA bA bB).map e)
     (fun α ↦ .of f (pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·))))
     fun α β ↦ by simp [e, f, relativePBWBasis_apply]
-  refine ⟨_, b, 0, ?_⟩
-  change b 0 = BalancedExtension.Scalars.of f 1
-  simp [b, pbwMonomial_nil]
+  exact ⟨_, b, 0, by simp [b, f, pbwMonomial_nil]⟩
 
 /-- Let `B` be a Lie subalgebra of `L` with a complement `A`. If `A` and `B` are free over the
 commutative ring `R`, then `U(L)` is a free right `U(B)`-module. -/
