@@ -52,6 +52,7 @@ agrees with it almost surely at every time in `(0, T]` and every point of `D` gi
   `TauCeti.IsWalshMildSolution.const_smul`: superposition, and multiplication by a nonnegative
   factor that is known at the initial time.
 * `TauCeti.isWalshMildSolution_translateTime_iff`: translation in time.
+* `TauCeti.isWalshMildSolution_smul_noise_iff`: a factor of the noise is a factor of the coupling.
 * `TauCeti.IsWalshMildSolution.integral_eq`: the mean of a solution is the mean of the flow of its
   initial datum, if the integrand has finite mean energy.
 * `TauCeti.isWalshMildSolution_zero_coupling_iff`: the solutions for `β = 0`, for a measurable
@@ -248,6 +249,18 @@ theorem ae_eq_of_isWalshIntegral [SFinite ν] (hZ : IsWalshMildSolution K D β �
   filter_upwards [hZJ, hJ.ae_eq hI hW] with ω h₁ h₂
   rw [h₁, h₂]
 
+/-- **Multiples of the noise.** A solution with the coupling `β c` driven by the noise `W` is a
+solution with the coupling `β` driven by the noise `c W`. For `c ≠ 0` the converse holds, see
+`TauCeti.isWalshMildSolution_smul_noise_iff`. -/
+theorem smul_noise {c : ℝ} (hZ : IsWalshMildSolution K D (β * c) ℱ t₀ W P T Z₀ Z) :
+    IsWalshMildSolution K D β ℱ t₀ (c • W) P T Z₀ Z where
+  isPredictableField := hZ.isPredictableField
+  measurable_initial := hZ.measurable_initial
+  ae_integrable_initial := hZ.ae_integrable_initial
+  exists_isWalshIntegral r hr x hx := by
+    obtain ⟨I, hI, hZI⟩ := hZ.exists_isWalshIntegral r hr x hx
+    exact ⟨c • I, hI.smul_noise c, by simpa [mul_assoc] using hZI⟩
+
 /-- **Modifications.** Suppose that `(t, y) ↦ K_t(x, y)` is measurable for every `x ∈ D` and that
 the noise lives on `D`. Then a predictable field that agrees with a solution almost surely at every
 time in `(0, T]` and every point of `D` is a solution. -/
@@ -349,6 +362,16 @@ theorem integral_eq [SigmaFinite ν] (hZ : IsWalshMildSolution K D β ℱ t₀ W
   exact integral_add_of_integral_eq_zero hIint hI₀
 
 end IsWalshMildSolution
+
+/-- **Multiples of the noise.** For `c ≠ 0` the solutions with the coupling `β` driven by the noise
+`c W` are the solutions with the coupling `β c` driven by the noise `W`. -/
+theorem isWalshMildSolution_smul_noise_iff {c : ℝ} (hc : c ≠ 0) :
+    IsWalshMildSolution K D β ℱ t₀ (c • W) P T Z₀ Z ↔
+      IsWalshMildSolution K D (β * c) ℱ t₀ W P T Z₀ Z := by
+  refine ⟨fun h ↦ ?_, .smul_noise⟩
+  have h' : IsWalshMildSolution K D (β * c * c⁻¹) ℱ t₀ (c • W) P T Z₀ Z := by
+    rwa [mul_inv_cancel_right₀ hc]
+  simpa [smul_smul, inv_mul_cancel₀ hc] using h'.smul_noise
 
 /-- **Zero coupling.** Let `(t, y) ↦ K_t(x, y)` be measurable for every `x ∈ D`. For `β = 0` a field
 is a solution exactly when it is predictable, the initial datum is known at the initial time, and at
