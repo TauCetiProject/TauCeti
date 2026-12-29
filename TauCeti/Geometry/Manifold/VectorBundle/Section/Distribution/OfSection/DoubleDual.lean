@@ -41,7 +41,9 @@ The same holds for smooth sections `σ` of `Hom(V, |Λ|)` without compact suppor
 (`TauCeti.eqOn_of_forall_integralDensity_apply_eq`), and so all of them determine `σ`
 (`TauCeti.eq_of_forall_integralDensity_apply_eq`). Indeed, the pairing of a cutoff `g σ` with `u`
 is that of `σ` with `g u` (`TauCeti.BundleTest.integralDensity_cutoff_apply`), and `g σ` is a
-dual-density test.
+dual-density test. Conversely, a functional on the bundle tests that is represented by a smooth
+section on the tests supported in each compact set is represented by one smooth section
+(`TauCeti.exists_forall_integralDensity_apply_eq`).
 -/
 
 public section
@@ -151,11 +153,9 @@ theorem BundleTest.ofSectionPairingCLM_injective :
 
 /-! ### Smooth sections of `Hom(V, |Λ|)` determined by their pairings -/
 
-section Pairing
+section Cutoff
 
-open Set
-
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -174,6 +174,20 @@ theorem BundleTest.integralDensity_cutoff_apply {g : C^∞⟮I, M; 𝓘(ℝ, ℝ
   congr 1
   funext x
   simp
+
+end Cutoff
+
+section Pairing
+
+open Set
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
 
 variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
 
@@ -216,6 +230,40 @@ theorem eq_of_forall_integralDensity_apply_eq
       integralDensity (fun x ↦ σ x (u x)) = integralDensity fun x ↦ τ x (u x)) : σ = τ :=
   ContMDiffSection.ext fun x ↦
     eqOn_of_forall_integralDensity_apply_eq isOpen_univ (fun u _ ↦ h u) x (mem_univ x)
+
+/-- **Functionals on the tests represented locally by smooth sections are represented globally.**
+Let `ℓ` be a function on the bundle tests of `V` such that for each compact set `L` some smooth
+section `σ` of `Hom(V, |Λ|)` has `∫ σ (u) = ℓ u` for the tests `u` supported in `L`. These
+sections agree where their compact sets overlap
+(`TauCeti.eqOn_of_forall_integralDensity_apply_eq`), so they glue to one smooth section `σ` with
+`∫ σ (u) = ℓ u` for every test `u`. -/
+theorem exists_forall_integralDensity_apply_eq (ℓ : BundleTest I F V → ℝ)
+    (h : ∀ L : Set M, IsCompact L →
+      ∃ σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯,
+        ∀ u : BundleTest I F V, closure {x | u x ≠ 0} ⊆ L →
+          integralDensity (fun x ↦ σ x (u x)) = ℓ u) :
+    ∃ σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯,
+      ∀ u : BundleTest I F V, integralDensity (fun x ↦ σ x (u x)) = ℓ u := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  choose σ hσ using h
+  choose L hL hxL using fun x : M ↦ exists_compact_mem_nhds x
+  -- Two of the given sections agree on the interior of the intersection of their compact sets.
+  have key {K K' : Set M} (hK : IsCompact K) (hK' : IsCompact K') {x : M}
+      (hx : x ∈ interior K) (hx' : x ∈ interior K') : σ K hK x = σ K' hK' x :=
+    eqOn_of_forall_integralDensity_apply_eq (isOpen_interior.inter isOpen_interior)
+      (fun u hu ↦ (hσ K hK u (hu.trans (inter_subset_left.trans interior_subset))).trans
+        (hσ K' hK' u (hu.trans (inter_subset_right.trans interior_subset))).symm) x ⟨hx, hx'⟩
+  have hx (x : M) : x ∈ interior (L x) := mem_interior_iff_mem_nhds.2 (hxL x)
+  refine ⟨⟨fun x ↦ σ (L x) (hL x) x, fun x ↦ ?_⟩, fun u ↦ ?_⟩
+  · refine ((σ (L x) (hL x)).contMDiff x).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_interior.mem_nhds (hx x)] with z hz
+    rw [key (hL z) (hL x) (hx z) hz]
+  · obtain ⟨K, hK, huK⟩ := exists_compact_superset u.isCompact_tsupport
+    rw [← hσ K hK u (huK.trans interior_subset)]
+    refine congrArg integralDensity (funext fun x ↦ ?_)
+    by_cases hux : u x = 0
+    · rw [hux, map_zero, map_zero]
+    · exact DFunLike.congr_fun (key (hL x) hK (hx x) (huK (subset_closure hux))) (u x)
 
 end Pairing
 

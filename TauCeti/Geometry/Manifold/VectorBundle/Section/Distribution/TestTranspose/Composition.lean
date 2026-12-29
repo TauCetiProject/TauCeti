@@ -170,8 +170,8 @@ theorem extendCompactlySupportedBundleDistribution_comp_right
   refine eqOn_of_forall_integralDensity_apply_eq (τ := ((BundleTest.ofCompactlySupported K _ _).symm
     (P.densityTranspose (A.cutoffTestDensityTranspose g hg φ))).val) isOpen_interior
     (fun t ht ↦ ?_) z hzY
-  exact (isTestDensityTranspose_iff.1 (exists_isTestDensityTranspose_comp_right hA hP
-      hPs).choose_spec.isTestDensityTranspose_testDensityTranspose φ t).trans
+  exact (integralDensity_testDensityTranspose_apply (exists_isTestDensityTranspose_comp_right hA hP
+      hPs) φ t).trans
     (integralDensity_densityTranspose_cutoffTestDensityTranspose_apply hA hP hg φ t fun y hy ↦
       hg1.self_of_nhdsSet y (.inl (hPY t (ht.trans interior_subset) hy))).symm
 

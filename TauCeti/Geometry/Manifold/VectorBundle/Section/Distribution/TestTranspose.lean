@@ -43,11 +43,13 @@ a cutoff: for each `g` as above the map `φ ↦ g Aᵗ φ` between the dual-dens
 ## Main declarations
 
 * `LinearMap.IsTestDensityTranspose`, `LinearMap.testDensityTranspose`: density transposes of a
-  linear map from bundle tests to smooth sections, and the chosen one, `0` if there is none. It is
-  unique (`LinearMap.IsTestDensityTranspose.unique`), since a smooth section of `Hom(W, |Λ|_N)` is
+  linear map from bundle tests to smooth sections, and the chosen one, `0` if there is none, with
+  its defining identity (`LinearMap.integralDensity_testDensityTranspose_apply`). It is unique
+  (`LinearMap.IsTestDensityTranspose.unique`), since a smooth section of `Hom(W, |Λ|_N)` is
   determined by its pairings with the tests (`TauCeti.eq_of_forall_integralDensity_apply_eq`).
 * `LinearMap.exists_isTestDensityTranspose`: density transposes exist as soon as they exist on the
-  tests supported in each compact set.
+  tests supported in each compact set, since the local transposes glue
+  (`TauCeti.exists_forall_integralDensity_apply_eq`).
 * `LinearMap.cutoffTestDensityTranspose`: the continuous linear map `φ ↦ g Aᵗ φ`.
 * `LinearMap.extendCompactlySupportedBundleDistribution`: the action of `A` on compactly supported
   distributional sections, computed by any cutoff
@@ -138,6 +140,14 @@ theorem IsTestDensityTranspose.isTestDensityTranspose_testDensityTranspose
   simp only [testDensityTranspose, h', ↓reduceDIte]
   exact h'.choose_spec
 
+/-- **The defining identity of the density transpose**: if `A` has a density transpose, then
+`∫ (Aᵗ φ) (t) = ∫ φ (A t)` for every dual-density test `φ` of `V` and every test `t` of `W`. -/
+theorem integralDensity_testDensityTranspose_apply (hA : ∃ B, A.IsTestDensityTranspose B)
+    (φ : DualDensityTest I M F V) (t : BundleTest J F' W) :
+    integralDensity (fun y ↦ A.testDensityTranspose φ y (t y)) =
+      integralDensity fun x ↦ φ x (A t x) :=
+  hA.choose_spec.isTestDensityTranspose_testDensityTranspose φ t
+
 /-- If the values of `A : Γ_c(W) → Γ(V)` are those of a continuous linear map `R : Γ_c(W) → Γ_c(V)`
 between bundle tests which has a density transpose, then `A` has the same density transpose, with
 values regarded as smooth sections. -/
@@ -200,6 +210,27 @@ private theorem integralDensityPairing_apply (t : BundleTest J F' W)
     integralDensityPairing t σ = integralDensity fun y ↦ σ y (t y) :=
   rfl
 
+private theorem integrableDensity_dualDensityTest_apply (φ : DualDensityTest I M F V)
+    (s : Cₛ^∞⟮I; F, V⟯) : IntegrableDensity fun x ↦ φ x (s x) := by
+  simpa only [BundleTest.toSection_apply] using s.integrableDensity_apply_apply
+    (BundleTest.toSection ℝ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) φ)
+    (.inr (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ φ)))
+
+/-- Pairing the dual-density tests with a fixed smooth section, as a linear map. -/
+private def dualDensityTestPairing (s : Cₛ^∞⟮I; F, V⟯) : DualDensityTest I M F V →ₗ[ℝ] ℝ where
+  toFun φ := integralDensity fun x ↦ φ x (s x)
+  map_add' φ ψ := by
+    rw [← integralDensity_add (integrableDensity_dualDensityTest_apply φ s)
+      (integrableDensity_dualDensityTest_apply ψ s)]
+    exact congrArg integralDensity (funext fun x ↦ by simp)
+  map_smul' c φ := by
+    rw [RingHom.id_apply, smul_eq_mul, ← integralDensity_smul]
+    exact congrArg integralDensity (funext fun x ↦ by simp)
+
+private theorem dualDensityTestPairing_apply (s : Cₛ^∞⟮I; F, V⟯) (φ : DualDensityTest I M F V) :
+    dualDensityTestPairing s φ = integralDensity fun x ↦ φ x (s x) :=
+  rfl
+
 /-- A real multiple `c • B` of a density transpose `B` of `A` is a density transpose of `c • A`. -/
 theorem IsTestDensityTranspose.smul (h : A.IsTestDensityTranspose B) (c : ℝ) :
     (c • A).IsTestDensityTranspose (c • B) := fun φ t ↦ by
@@ -216,10 +247,7 @@ theorem IsTestDensityTranspose.add {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞�
       Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯}
     (h : A.IsTestDensityTranspose B) (h' : A'.IsTestDensityTranspose B') :
     (A + A').IsTestDensityTranspose (B + B') := fun φ t ↦ by
-  have hφ (s : Cₛ^∞⟮I; F, V⟯) : IntegrableDensity fun x ↦ φ x (s x) := by
-    simpa only [BundleTest.toSection_apply] using s.integrableDensity_apply_apply
-      (BundleTest.toSection ℝ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) φ)
-      (.inr (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ φ)))
+  have hφ := integrableDensity_dualDensityTest_apply φ
   have hr : (fun x ↦ φ x ((A + A') t x)) = (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
     ext1 x; simp
   rw [← integralDensityPairing_apply, LinearMap.add_apply, map_add, integralDensityPairing_apply,
@@ -280,39 +308,6 @@ theorem IsTestDensityTranspose.testDensityTranspose_eq (h : A.IsTestDensityTrans
 
 /-! ### Existence -/
 
-/-- Smooth sections `σ L` of `Hom(W, |Λ|)`, one for each compact set `L`, which represent the same
-functional on the tests supported in `L`, glue to one smooth section representing it on all
-tests. -/
-private theorem exists_forall_integralDensity_apply_eq (ℓ : BundleTest J F' W → ℝ)
-    (h : ∀ L : Set N, IsCompact L →
-      ∃ σ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯,
-        ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ L →
-          integralDensity (fun y ↦ σ y (t y)) = ℓ t) :
-    ∃ σ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯,
-      ∀ t : BundleTest J F' W, integralDensity (fun y ↦ σ y (t y)) = ℓ t := by
-  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
-  choose σ hσ using h
-  choose L hL hyL using fun y : N ↦ exists_compact_mem_nhds y
-  -- Two of the given sections agree on the interior of the intersection of their compact sets.
-  have key {K K' : Set N} (hK : IsCompact K) (hK' : IsCompact K') {y : N}
-      (hy : y ∈ interior K) (hy' : y ∈ interior K') : σ K hK y = σ K' hK' y :=
-    eqOn_of_forall_integralDensity_apply_eq (isOpen_interior.inter isOpen_interior)
-      (fun t ht ↦ (hσ K hK t (ht.trans (inter_subset_left.trans interior_subset))).trans
-        (hσ K' hK' t (ht.trans (inter_subset_right.trans interior_subset))).symm) y ⟨hy, hy'⟩
-  have hy (y : N) : y ∈ interior (L y) := mem_interior_iff_mem_nhds.2 (hyL y)
-  refine ⟨⟨fun y ↦ σ (L y) (hL y) y, fun y ↦ ?_⟩, fun t ↦ ?_⟩
-  · refine ((σ (L y) (hL y)).contMDiff y).congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_interior.mem_nhds (hy y)] with z hz
-    rw [key (hL z) (hL y) (hy z) hz]
-  · obtain ⟨K, hK, htK⟩ := exists_compact_superset t.isCompact_tsupport
-    rw [← hσ K hK t (htK.trans interior_subset)]
-    refine congrArg integralDensity (funext fun y ↦ ?_)
-    by_cases hty : t y = 0
-    · rw [hty, map_zero, map_zero]
-    · exact DFunLike.congr_fun (key (hL y) hK (hy y) (htK (subset_closure hty))) (t y)
-
-variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [ContMDiffVectorBundle ∞ F V I]
-
 /-- **Density transposes exist as soon as they exist locally.** Let `A : Γ_c(W) → Γ(V)` be a linear
 map such that for every dual-density test `φ` of `V` and every compact set `L` there is a smooth
 section `σ` of `Hom(W, |Λ|)` with `∫ σ (t) = ∫ φ (A t)` for the tests `t` supported in `L`. Then `A`
@@ -323,19 +318,19 @@ theorem exists_isTestDensityTranspose
         ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ L →
           integralDensity (fun y ↦ σ y (t y)) = integralDensity fun x ↦ φ x (A t x)) :
     ∃ B, A.IsTestDensityTranspose B := by
-  borelize E
   choose B hB using fun φ ↦ exists_forall_integralDensity_apply_eq
     (fun t ↦ integralDensity fun x ↦ φ x (A t x)) (h φ)
-  -- Linearity in `φ` follows from uniqueness, since both the pairing with a test `t` and the
-  -- distributional section of `A t` are linear.
+  -- Linearity in `φ` follows from uniqueness, since the pairings with a test `t` and with the
+  -- section `A t` are both linear.
   have key (φ : DualDensityTest I M F V) (t : BundleTest J F' W) :
-      integralDensityPairing t (B φ) = BundleDistribution.ofSection I F (⇑(A t)) φ := by
-    rw [integralDensityPairing_apply, hB, BundleDistribution.ofSection_apply
-      ((A t).contMDiff.continuous.locallyIntegrableSection I)]
+      integralDensityPairing t (B φ) = dualDensityTestPairing (A t) φ := by
+    rw [integralDensityPairing_apply, hB, dualDensityTestPairing_apply]
   refine ⟨⟨⟨B, fun φ ψ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩,
     fun c φ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩, hB⟩
   · simp only [← integralDensityPairing_apply, key, map_add]
   · simp only [← integralDensityPairing_apply, key, map_smul, RingHom.id_apply]
+
+variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [ContMDiffVectorBundle ∞ F V I]
 
 /-! ### Continuity of the cut off transpose -/
 
@@ -362,7 +357,7 @@ private theorem continuous_cutoffAux (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) 
           ((BundleTest.ofSectionPairingCLM_apply _ t).trans (BundleDistribution.ofSection_apply
             (t.contMDiff.continuous.locallyIntegrableSection J) _)).symm)
       rw [cutoffAux_apply, BundleTest.integralDensity_cutoff_apply]
-      exact (h.choose_spec.isTestDensityTranspose_testDensityTranspose φ _).symm
+      exact (integralDensity_testDensityTranspose_apply h φ _).symm
   · have h0 : Continuous fun _ : DualDensityTest I M F V ↦ (0 : DualDensityTest J N F' W) :=
       continuous_const
     refine h0.congr fun φ ↦ BundleTest.ext fun y ↦ ?_
@@ -400,7 +395,7 @@ theorem integralDensity_cutoffTestDensityTranspose_apply (hA : ∃ B, A.IsTestDe
     integralDensity (fun y ↦ A.cutoffTestDensityTranspose g hg φ y (t y)) =
       integralDensity fun x ↦ φ x (A (BundleTest.smulLeftCLM g t) x) := by
   rw [cutoffTestDensityTranspose_eq_cutoff, BundleTest.integralDensity_cutoff_apply]
-  exact hA.choose_spec.isTestDensityTranspose_testDensityTranspose φ _
+  exact integralDensity_testDensityTranspose_apply hA φ _
 
 /-! ### The action on compactly supported distributional sections -/
 
