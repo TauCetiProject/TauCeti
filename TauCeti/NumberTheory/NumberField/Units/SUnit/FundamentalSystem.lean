@@ -7,6 +7,7 @@ module
 
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.GroupTheory.Torsion.Basic
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 
 /-!
@@ -112,6 +113,17 @@ theorem exist_unique_eq_mul_prod (x : S.unit K) :
     simp only [ζ, e, ← fun_eq_repr S h_tors' hf, Prod.mk.injEq, Subtype.mk.injEq, and_true]
     nth_rewrite 1 [hf]
     rw [_root_.mul_inv_cancel_right]
+
+/-- On any finite index type of the S-unit rank there is a family giving a unique
+torsion factor and exponent vector for every S-unit. -/
+theorem exists_fundSystem_of_card_eq {ι : Type*} [Fintype ι]
+    (h : Fintype.card ι = NumberField.Units.rank K + Nat.card S) :
+    ∃ ε : ι → S.unit K, ∀ x : S.unit K,
+      ∃! ζa : CommGroup.torsion (S.unit K) × (ι → ℤ),
+        x = ζa.1 * ∏ i, ε i ^ ζa.2 i := by
+  let e := Fintype.equivFinOfCardEq h
+  exact ⟨fundSystem S ∘ e, fun x ↦
+    e.existsUnique_eq_torsion_mul_prod_zpow (exist_unique_eq_mul_prod S x)⟩
 
 /-- The fundamental system and the torsion subgroup generate the full group of S-units. -/
 theorem closure_fundSystem_sup_torsion_eq_top :

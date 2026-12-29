@@ -23,7 +23,7 @@ import TauCeti.RingTheory.Idempotents.Nakayama
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
@@ -45,8 +45,8 @@ This file proves that finitely generated projective `A`-modules and their reduct
 
 When moreover `A` is an algebra over a Noetherian ring `O`, finite as an `O`-module, `O` is
 complete with respect to a principal ideal `(ϖ)` and `ker π = ϖ A`, then `ϖ A` lies in the Jacobson
-radical of `A` (`TauCeti.span_algebraMap_le_jacobson` in `TauCeti/RingTheory/Jacobson/Finite.lean`),
-and:
+radical of `A` (`TauCeti.span_algebraMap_le_jacobson` in
+`TauCeti/RingTheory/Jacobson/Integral.lean`), and:
 
 * every finitely generated projective `B`-module is the reduction of a finitely generated
   projective `A`-module (`TauCeti.exists_projective_reduction_of_projective`);
@@ -282,7 +282,7 @@ theorem exists_projective_reduction_of_projective
   have := LinearMap.CompatibleSMul.of_compHom hY hB
   let s' := s.restrictScalars A
   let t' := t.restrictScalars A
-  obtain ⟨X, hXp, ⟨g⟩⟩ := exists_projective_quotient_smul_top_linearEquiv ϖ
+  obtain ⟨X, -, hXp, g, -⟩ := exists_projective_quotient_smul_top_linearEquiv ϖ
     (E.symm.toLinearMap ∘ₗ t') (s' ∘ₗ E.toLinearMap)
     (LinearMap.ext fun y ↦ by
       simpa [s', t'] using LinearMap.congr_fun hst y)

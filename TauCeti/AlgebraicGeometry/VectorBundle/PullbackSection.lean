@@ -77,9 +77,7 @@ lemma pullback_map_app_pullbackSections (g : Y ⟶ X) {E F : FiniteLocallyFreeSh
   have h : eqToHom (pullback_obj_obj g E).symm ≫ ((pullback g).map φ).hom =
       (Scheme.Modules.pullback g).map φ.hom ≫ eqToHom (pullback_obj_obj g F).symm := by simp
   rw [pullbackSections_def, pullbackSections_def]
-  refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
-  rw [h]
-  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans
+  exact (Scheme.Modules.Hom.app_app_eq_of_comp_eq h _).trans
     (congrArg _ (g.pullbackSections_naturality E.obj ⊤ φ.hom s))
 
 /-- The comparison `𝟙^* E ≅ E` carries the pullback of a section along the identity to that

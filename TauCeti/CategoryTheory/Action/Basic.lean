@@ -68,6 +68,8 @@ theorem Action.Hom.toMulActionHom_apply {X Y : Action (Type u) G} (f : X ⟶ Y) 
   (rfl)
 
 /-- A `G`-map of underlying sets as a map of `G`-sets. -/
+-- PointDescent uses this conversion on underlying functions by reduction.
+@[expose]
 def Action.Hom.ofMulActionHom {X Y : Action (Type u) G} (φ : X.V →[G] Y.V) : X ⟶ Y where
   hom := TypeCat.ofHom fun x ↦ φ x
   comm g := ConcreteCategory.hom_ext _ _ fun x ↦ φ.map_smul' g x

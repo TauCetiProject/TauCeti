@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.CongruenceClasses.Ihara
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.CongruenceClasses.Principal
 
 /-!
@@ -14,7 +15,9 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.CongruenceCl
 Multiplication by `6 · 3 = 18` is injective on `𝔽₅`, so every congruence class of `Γ(3)` with
 values in `𝔽₅` is zero, both as a character and as a class in `H¹(Γ(3), 𝔽₅)` for the trivial
 action. Ordinary `H¹(Γ(3), 𝔽₅)` is not zero, since `Γ(3)` is free of rank three; so at level `3`
-with `𝔽₅` coefficients a kernel consisting of congruence classes is zero.
+with `𝔽₅` coefficients a kernel consisting of congruence classes is zero. In particular the
+difference of the two degeneracy pullbacks from `Γ(3)` to `Γ(3) ∩ Γ₀(2)` is injective on characters
+with values in `𝔽₅`.
 -/
 
 public section
@@ -37,5 +40,11 @@ theorem congruenceClasses_Gamma_three_zmod_five :
 theorem congruenceClassesH1_Gamma_three_zmod_five :
     congruenceClassesH1 (Gamma 3) (Rep.trivial (ZMod 5) (Gamma 3) (ZMod 5)) = ⊥ :=
   congruenceClassesH1_Gamma_eq_bot _ isSMulRegular_zmod_five
+
+/-- For `N = 3` and `p = 2`, the difference of the two degeneracy pullbacks is injective on
+characters with values in `𝔽₅`. -/
+theorem gammaAwayDegeneracyDiff_three_two_zmod_five_injective :
+    Function.Injective (gammaAwayDegeneracyDiff (ZMod 5) (ZMod 5) (by decide : Nat.Coprime 2 3)) :=
+  gammaAwayDegeneracyDiff_injective _ isSMulRegular_zmod_five
 
 end TauCeti.Examples.CongruenceClasses

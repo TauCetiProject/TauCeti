@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Bas
 /-!
 # The ordered triangulation and the cubical–simplicial comparison
 
-The sign-corrected ordered triangulation of raw cubical chains,
+The ordered triangulation of raw cubical chains,
 `CubicalChain.orderedTriangulationChainMap`, and the normalization followed by the acyclic-models
 comparison `TauCeti.cubicalToSingular` are two natural chain maps from the raw cubical chains
 `TauCeti.rawCubicalChainComplex k` to the singular chains, agreeing on points. The raw cubical
@@ -19,7 +19,7 @@ chains are free on the cubes (`TauCeti.rawCubicalModelPresentation`), so the met
 models makes the two maps naturally homotopic (`TauCeti.orderedTriangulationHomotopy`), and they
 agree on homology. By naturality the homotopy carries cubes of a subspace to chains of the subspace,
 so for a pair `P` and a cube `c` sending the boundary of the cube into the subspace, the relative
-triangulation cycle `TopPair.orderedCycleOfCube k c hc` represents `(-1) ^ (m + 1)` times the image
+triangulation cycle `TopPair.orderedCycleOfCube k c hc` represents the image
 of the cubical class of `c` (`TopPair.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube`).
 
 ## Main definitions
@@ -56,7 +56,7 @@ namespace TauCeti
 
 variable (k : Type u) [Ring k]
 
-/-- The sign-corrected ordered triangulation `CubicalChain.orderedTriangulationChainMap`, as a
+/-- The ordered triangulation `CubicalChain.orderedTriangulationChainMap`, as a
 natural chain map from the raw cubical chains to the simplicial singular chains. -/
 def orderedTriangulationNatTrans : rawCubicalChainComplex k ⟶ singularChains k where
   app X := CubicalChain.orderedTriangulationChainMap X (ModuleCat.of k k)
@@ -66,26 +66,23 @@ def orderedTriangulationNatTrans : rawCubicalChainComplex k ⟶ singularChains k
         (CubicalChain.orderedTriangulationChainMap_f Y (ModuleCat.of k k) n)
           (((rawCubicalChainComplex k).map f).f n x)).trans
       ((LinearMap.congr_fun
-        (CubicalChain.nativeOrderedTriangulation_naturality (ModuleCat.of k k) f n) x).symm.trans
+        (CubicalChain.orderedTriangulation_naturality (ModuleCat.of k k) f n) x).symm.trans
       (congrArg (((singularChains k).map f).f n).hom (ConcreteCategory.congr_hom
         (CubicalChain.orderedTriangulationChainMap_f X (ModuleCat.of k k) n) x).symm))
 
 variable {k}
 
-/-- The triangulation sends the raw chain of an `n`-cube to `(-1) ^ n` times its positive ordered
-triangulation. -/
+/-- The triangulation sends the raw chain of an `n`-cube to its positive ordered triangulation,
+without a sign. -/
 @[simp]
 theorem orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube {X : TopCat.{u}} {n : ℕ}
     (c : SingularCube X n) :
     ((orderedTriangulationNatTrans k).app X).f n (rawCubicalChainOfCube c) =
-      (-1 : k) ^ n • (SingularCube.orderedChain c (ModuleCat.of k k)).hom 1 := by
+      (SingularCube.orderedChain c (ModuleCat.of k k)).hom 1 := by
   rw [rawCubicalChainOfCube_def]
   refine (ConcreteCategory.congr_hom
     (CubicalChain.orderedTriangulationChainMap_f X (ModuleCat.of k k) n) (single c (1 : k))).trans
-      ((CubicalChain.nativeOrderedTriangulation_apply (ModuleCat.of k k) n
-        (single c (1 : k))).trans ?_)
-  rw [CubicalChain.orderedTriangulation_single, ← Int.cast_smul_eq_zsmul k, Int.cast_pow,
-    Int.cast_neg, Int.cast_one]
+      (CubicalChain.orderedTriangulation_single (ModuleCat.of k k) c (1 : k))
 
 variable (k)
 
@@ -99,7 +96,7 @@ theorem singularAugment_orderedTriangulationNatTrans (X : TopCat.{u})
         (((rawCubicalChainComplexπ k ≫ cubicalToSingular k).app X).f 0 x) := by
   refine (congrArg (singularAugment k X) (ConcreteCategory.congr_hom
     (CubicalChain.orderedTriangulationChainMap_f X (ModuleCat.of k k) 0) x)).trans
-      ((LinearMap.congr_fun (singularAugment_nativeOrderedTriangulation (R := k) (X := X))
+      ((LinearMap.congr_fun (singularAugment_orderedTriangulation (R := k) (X := X))
         x).trans ?_)
   rw [NatTrans.comp_app, HomologicalComplex.comp_f, ModuleCat.comp_apply,
     singularAugment_cubicalToSingular]
@@ -240,16 +237,15 @@ private theorem singularRelπ_orderedTriangulationHomotopy_eq_zero {m : ℕ}
 
 /-- **The relative triangulation cycle represents the cubical class**: for a cube `c` of the
 ambient space of `P` sending the boundary of `Iᵐ⁺¹` into the subspace, the class of `c` in relative
-cubical homology, read in relative singular homology, is `(-1) ^ (m + 1)` times the class of its
+cubical homology, read in relative singular homology, is the class of its
 positive ordered triangulation. -/
 theorem singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube {m : ℕ}
     (c : SingularCube P.fst (m + 1))
     (hc : MapsTo c (Cube.boundary (Fin (m + 1))) (range P.map)) :
     (singularCubicalHomologyIso k P (m + 1)).inv
         ((P.cubicalChainComplex k).homologyπ (m + 1) (cubicalCycleOfCube k c hc)) =
-      (-1 : k) ^ (m + 1) •
-        (P.singularChainComplex (ModuleCat.of k k)).homologyπ (m + 1)
-          (orderedCycleOfCube k c hc) := by
+      (P.singularChainComplex (ModuleCat.of k k)).homologyπ (m + 1)
+        (orderedCycleOfCube k c hc) := by
   set H := orderedTriangulationHomotopy k P.fst
   set x := rawCubicalChainOfCube (k := k) c
   set π := singularRelπ k P
@@ -271,16 +267,16 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube {m : ℕ}
     simp only [x, rawCubicalChainComplex_d_rawCubicalChainOfCube, map_sum, map_smul, map_sub]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [singularRelπ_orderedTriangulationHomotopy_eq_zero
-        (range_subset_iff.2 (face_mem_range_map hc i (.inl rfl))),
-      singularRelπ_orderedTriangulationHomotopy_eq_zero
         (range_subset_iff.2 (face_mem_range_map hc i (.inr rfl))),
+      singularRelπ_orderedTriangulationHomotopy_eq_zero
+        (range_subset_iff.2 (face_mem_range_map hc i (.inl rfl))),
       sub_zero, smul_zero]
   rw [hface, zero_add] at hx
-  -- `(-1) ^ (m + 1)` times the triangulation is `T x`, and the cubical class is `G x`.
-  have hT : (-1 : k) ^ (m + 1) • orderedChainOfCube k c =
+  -- The triangulation is `T x`, and the cubical class is `G x`.
+  have hT : orderedChainOfCube k c =
       π.f (m + 1) (((orderedTriangulationNatTrans k).app P.fst).f (m + 1) x) := by
     rw [orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube]
-    exact (map_smul (π.f (m + 1)).hom _ _).symm
+    exact orderedChainOfCube_def k c
   have hG : (cubicalToSingularRel k P).f (m + 1) (cubicalChainOfCube k c) =
       π.f (m + 1) (((rawCubicalChainComplexπ k ≫ cubicalToSingular k).app P.fst).f (m + 1) x) := by
     rw [NatTrans.comp_app, HomologicalComplex.comp_f, ModuleCat.comp_apply,
@@ -288,10 +284,10 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube {m : ℕ}
       ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, π_cubicalToSingularRel,
       HomologicalComplex.comp_f, ModuleCat.comp_apply]
   rw [singularCubicalHomologyIso_inv, ← ModuleCat.comp_apply,
-    HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply, ← map_smul]
+    HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply]
   refine HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d _
     (-π.f (m + 2) (H.hom (m + 1) (m + 2) x)) ?_
-  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, iCycles_cubicalCycleOfCube, map_smul,
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, iCycles_cubicalCycleOfCube,
     iCycles_orderedCycleOfCube, map_neg, hG, hT, hx]
   abel
 

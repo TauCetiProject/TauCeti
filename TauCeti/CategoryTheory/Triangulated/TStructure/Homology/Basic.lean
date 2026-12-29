@@ -348,27 +348,23 @@ lemma homologyZeroHomEquivOfIsGE_symm_apply_hom_fromHomologyZero {A : t.heart.Fu
     ((t.homologyZeroHomEquivOfIsGE A Y).symm f).hom ≫ t.fromHomologyZero Y = f :=
   (t.homologyZeroHomEquivOfIsGE A Y).apply_symm_apply f
 
-/-- **A morphism `X ⟶ Y` with `X ≤ 0` and `Y ≥ 0` is determined by `H⁰`**: it is the composite of
-`X ⟶ H⁰ X`, its image `H⁰ X ⟶ H⁰ Y` under `H⁰`, and `H⁰ Y ⟶ Y`. -/
+/-- A map from a nonpositive object to a nonnegative one factors through its map on
+zeroth cohomology. Use this explicitly since simp expands `homologyZero_map_hom` first. -/
 @[reassoc]
-lemma toHomologyZero_homologyZero_map_hom_fromHomologyZero {X Y : C} (f : X ⟶ Y) [t.IsLE X 0]
-    [t.IsGE Y 0] :
+lemma toHomologyZero_map_fromHomologyZero {X Y : C} (f : X ⟶ Y)
+    [t.IsLE X 0] [t.IsGE Y 0] :
     t.toHomologyZero X ≫ (t.homologyZero.map f).hom ≫ t.fromHomologyZero Y = f := by
-  -- `f` factors through `τ_{≤0} Y`, which lies in the heart.
-  obtain ⟨Z, g, i, _, _, rfl⟩ :
-      ∃ (Z : C) (g : X ⟶ Z) (i : Z ⟶ Y), t.IsLE Z 0 ∧ t.IsGE Z 0 ∧ g ≫ i = f :=
-    ⟨_, t.liftTruncLE f 0, (t.truncLEι 0).app Y, inferInstance, inferInstance,
-      t.liftTruncLE_ι f 0⟩
-  simp [-homologyZero_map_hom, t.fromHomologyZero_naturality i,
-    ← t.toHomologyZero_naturality_assoc g]
+  have hg : t.liftTruncLE f 0 ≫ (t.truncLEι 0).app Y = f := t.liftTruncLE_ι f 0
+  rw [← hg, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+    t.fromHomologyZero_naturality, ← t.toHomologyZero_naturality_assoc,
+    t.toHomologyZero_fromHomologyZero_assoc]
 
 /-- For `X ≤ 0` and `Y ≥ 0`, the functor `H⁰` is a bijection from the morphisms `X ⟶ Y` to the
 morphisms `H⁰ X ⟶ H⁰ Y`. -/
 lemma homologyZero_map_bijective (X Y : C) [t.IsLE X 0] [t.IsGE Y 0] :
     Function.Bijective (t.homologyZero.map : (X ⟶ Y) → _) := by
   refine ⟨fun f g h ↦ ?_, fun g ↦ ⟨t.toHomologyZero X ≫ g.hom ≫ t.fromHomologyZero Y, ?_⟩⟩
-  · rw [← t.toHomologyZero_homologyZero_map_hom_fromHomologyZero f, h,
-      t.toHomologyZero_homologyZero_map_hom_fromHomologyZero]
+  · rw [← t.toHomologyZero_map_fromHomologyZero f, h, t.toHomologyZero_map_fromHomologyZero]
   · -- `H⁰` sends `X ⟶ H⁰ X` to the canonical morphism `H⁰ X ⟶ H⁰ (H⁰ X)`.
     have h : t.homologyZero.map (t.toHomologyZero X) =
         ObjectProperty.homMk (t.toHomologyZero (t.homologyZero.obj X).obj) :=
@@ -376,7 +372,7 @@ lemma homologyZero_map_bijective (X Y : C) [t.IsLE X 0] [t.IsGE Y 0] :
         (by simpa [-homologyZero_map_hom] using (t.toHomologyZero_naturality _).symm)
     refine (t.homologyZeroHomEquivOfIsGE _ Y).injective ?_
     simp [-homologyZero_map_hom, h, t.fromHomologyZero_naturality,
-      t.toHomologyZero_homologyZero_map_hom_fromHomologyZero_assoc]
+      t.toHomologyZero_map_fromHomologyZero_assoc]
 
 end IsGE
 

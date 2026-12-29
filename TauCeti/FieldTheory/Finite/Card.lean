@@ -25,8 +25,12 @@ characteristic: multiplication by `q` is injective on such torsion.
 
 * `TauCeti.FiniteField.natCard_coprime_of_natCast_ne_zero`: if `(n : K) ≠ 0`, then `Nat.card K`
   and `n` are coprime.
+* `TauCeti.FiniteField.natCast_natCard_ne_zero`: the order of a finite field is nonzero in every
+  nonzero ring whose characteristic is prime to that of the field.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
+* `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
+  semiring exactly when its characteristic is.
 * `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
   has characteristic `p`.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
@@ -71,6 +75,13 @@ theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
   obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
 
+/-- The order of a finite field is invertible in a semiring exactly when its characteristic is. -/
+theorem isUnit_natCast_natCard_iff {K R : Type*} [Field K] [Finite K] [Semiring R] :
+    IsUnit (Nat.card K : R) ↔ IsUnit (ringChar K : R) := by
+  have h : Nat.log (ringChar K) (Nat.card K) ≠ 0 := fun h ↦ by
+    simpa [h, Finite.one_lt_card.ne'] using natCard_eq_ringChar_pow_log K
+  rw [natCard_eq_ringChar_pow_log, Nat.cast_pow, isUnit_pow_iff h]
+
 /-- **The order of a finite field is prime to every integer nonzero in it.** If `(n : K) ≠ 0` in a
 finite field `K`, then `Nat.card K = p ^ k` and `n` are coprime, `p` being the characteristic. -/
 theorem natCard_coprime_of_natCast_ne_zero {K : Type*} [Field K] [Finite K] {n : ℕ}
@@ -79,6 +90,16 @@ theorem natCard_coprime_of_natCast_ne_zero {K : Type*} [Field K] [Finite K] {n :
   obtain ⟨k, hp, hcard⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, hcard]
   exact Nat.Coprime.pow_left _ (hp.coprime_iff_not_dvd.2 fun h ↦ hn ((ringChar.spec K n).2 h))
+
+/-- The order of a finite field `K` is nonzero in every ring with `1 ≠ 0` whose characteristic is
+prime to that of `K`. -/
+theorem natCast_natCard_ne_zero {K : Type*} [Field K] [Finite K] {p : ℕ}
+    (hp : p.Coprime (ringChar K)) (R : Type*) [AddMonoidWithOne R] [NeZero (1 : R)] [CharP R p] :
+    (Nat.card K : R) ≠ 0 := by
+  rw [Ne, CharP.cast_eq_zero_iff R p, natCard_eq_ringChar_pow_log K]
+  intro h
+  obtain rfl : p = 1 := (hp.pow_right _).eq_one_of_dvd h
+  exact one_ne_zero (α := R) (Nat.cast_one.symm.trans (CharP.cast_eq_zero R 1))
 
 /-- A commutative domain with `p ^ f` elements, `p` prime, has characteristic `p`. This is the
 `Nat.card` form of Mathlib's `charP_of_card_eq_prime_pow`; the cardinality equation already makes

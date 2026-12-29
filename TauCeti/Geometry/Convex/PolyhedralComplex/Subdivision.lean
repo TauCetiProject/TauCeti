@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+import TauCeti.Analysis.Convex.Intrinsic.Closure
 import TauCeti.Analysis.Normed.Affine.Generic
 
 /-!
@@ -64,11 +65,8 @@ theorem exists_mem_cells_subset_affineSpan_eq_of_cover (C : FinitePolyhedralComp
       ((C.nonempty Q.val Q.val.property).mono (subset_affineSpan ℝ (Q.val : Set V))) hle)
   -- The union is closed, so coverage extends from the relative interior to the boundary.
   have hne : P.Nonempty := ⟨x, hx⟩
-  obtain ⟨z, hz⟩ := hne.intrinsicInterior hconv
-  have hseg := (hconv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
-    hz (subset_intrinsicClosure hx)).trans hri
-  have hxU := closure_minimal hseg hU
-    (segment_subset_closure_openSegment (right_mem_segment ℝ z x))
+  have hxU := closure_minimal hri hU
+    (hconv.subset_closure_intrinsicInterior (hne.intrinsicInterior hconv) hx)
   obtain ⟨Q, hxQ⟩ := mem_iUnion.mp hxU
   exact ⟨Q.val, Q.val.property, Q.property.1, hxQ, Q.property.2⟩
 

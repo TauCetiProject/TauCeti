@@ -28,6 +28,10 @@ vanishing in degrees above `n` characterizes the aisle `t.le n`; the dual statem
 objects bounded below. In particular, cohomology detects zero objects among bounded objects.
 No nondegeneracy assumption on the t-structure is required.
 
+With the octahedral axiom, the long exact sequence of the truncation triangle
+`τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …` shows that `X ⟶ τ_{≥n} X` induces an isomorphism on cohomology in
+degrees `m ≥ n` and `τ_{<n} X ⟶ X` one in degrees `m < n`.
+
 ## Main results
 
 * `CategoryTheory.Triangulated.TStructure.isZero_homologyZero_shift_obj_of_isLE` and
@@ -192,5 +196,43 @@ lemma exists_finset_isZero_homologyZero_shift_obj (X : C) (hX : t.bounded X) :
   rcases hn with hn | hn
   · exact t.isZero_homologyZero_shift_obj_of_isGE X a n hn
   · exact t.isZero_homologyZero_shift_obj_of_isLE X b n hn
+
+section
+
+variable [IsTriangulated C]
+
+/-- For `n ≤ m`, the truncation morphism `X ⟶ τ_{≥n} X` induces an isomorphism on cohomology in
+degree `m`. -/
+lemma isIso_homologyZero_shift_map_truncGEπ_app (X : C) (n m : ℤ) (h : n ≤ m) :
+    IsIso ((t.homologyZero.shift m).map ((t.truncGEπ n).app X)) := by
+  -- In the long exact sequence of `τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …`, the cohomology of `τ_{<n} X`
+  -- vanishes in the degrees `m` and `m + 1` adjacent to `X ⟶ τ_{≥n} X`.
+  let T := (t.triangleLTGE n).obj X
+  have hT : T ∈ distTriang C := t.triangleLTGE_distinguished n X
+  have : Mono ((t.homologyZero.shift m).map T.mor₂) :=
+    (t.homologyZero.homologySequence_mono_shift_map_mor₂_iff T hT m).2
+      ((t.isZero_homologyZero_shift_obj_of_isLE T.obj₁ (n - 1) m (by omega)).eq_of_src _ _)
+  have : Epi ((t.homologyZero.shift m).map T.mor₂) :=
+    (t.homologyZero.homologySequence_epi_shift_map_mor₂_iff T hT m (m + 1) rfl).2
+      ((t.isZero_homologyZero_shift_obj_of_isLE T.obj₁ (n - 1) (m + 1) (by omega)).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi ((t.homologyZero.shift m).map T.mor₂)
+
+/-- For `m < n`, the truncation morphism `τ_{<n} X ⟶ X` induces an isomorphism on cohomology in
+degree `m`. -/
+lemma isIso_homologyZero_shift_map_truncLTι_app (X : C) (n m : ℤ) (h : m < n) :
+    IsIso ((t.homologyZero.shift m).map ((t.truncLTι n).app X)) := by
+  -- In the long exact sequence of `τ_{<n} X ⟶ X ⟶ τ_{≥n} X ⟶ …`, the cohomology of `τ_{≥n} X`
+  -- vanishes in the degrees `m - 1` and `m` adjacent to `τ_{<n} X ⟶ X`.
+  let T := (t.triangleLTGE n).obj X
+  have hT : T ∈ distTriang C := t.triangleLTGE_distinguished n X
+  have : Mono ((t.homologyZero.shift m).map T.mor₁) :=
+    (t.homologyZero.homologySequence_mono_shift_map_mor₁_iff T hT (m - 1) m (by omega)).2
+      ((t.isZero_homologyZero_shift_obj_of_isGE T.obj₃ n (m - 1) (by omega)).eq_of_src _ _)
+  have : Epi ((t.homologyZero.shift m).map T.mor₁) :=
+    (t.homologyZero.homologySequence_epi_shift_map_mor₁_iff T hT m).2
+      ((t.isZero_homologyZero_shift_obj_of_isGE T.obj₃ n m h).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi ((t.homologyZero.shift m).map T.mor₁)
+
+end
 
 end CategoryTheory.Triangulated.TStructure

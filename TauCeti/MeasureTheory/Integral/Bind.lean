@@ -28,6 +28,12 @@ moments; the latter supports covariance calculations for mixtures. The real mass
 set is the integral of its component real masses when those component masses are finite almost
 everywhere.
 
+For a mixture `μ.bind fun a ↦ (ν a).map (T a)` of images of measures `ν a` under maps `T a`, the
+integral is the iterated integral `∫ a, ∫ c, f (T a c) ∂ν a ∂μ`
+(`MeasureTheory.Measure.lintegral_bind_map`, `MeasureTheory.Measure.integral_bind_map`). Almost
+everywhere properties and integrability pass to `f ∘ T a` for almost every `a`, and the inner
+integral is integrable.
+
 These results use Mathlib's integration theory for kernel composition, with the mixing measure
 viewed as a constant kernel. The component family need only be almost everywhere measurable: it
 agrees almost everywhere with a measurable modification, which is a kernel and has the same
@@ -285,5 +291,69 @@ theorem memLp_integral_bind [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) 
   exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').mpr <|
     (eLpNorm_integral_bind_le hp hK hmass).trans_lt
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hexp ENNReal.coe_ne_top) hf.eLpNorm_lt_top)
+
+/-! ### Mixtures of images of measures
+
+Integrals against `μ.bind fun a ↦ (ν a).map (T a)`, pulled back along the maps `T a`. -/
+
+section Map
+
+variable {γ : Type*} [MeasurableSpace γ] {ν : α → Measure γ} {T : α → γ → β}
+
+/-- A property that holds almost everywhere for the mixture of the images of `ν a` under `T a`
+holds at `T a c` for almost every `a` and `ν a`-almost every `c`. -/
+theorem ae_ae_comp_of_ae_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a)) {p : β → Prop}
+    (hp : ∀ᵐ x ∂μ.bind fun a ↦ (ν a).map (T a), p x) :
+    ∀ᵐ a ∂μ, ∀ᵐ c ∂ν a, p (T a c) := by
+  filter_upwards [ae_ae_of_ae_bind hK hp, hT] with a ha hTa
+  exact ae_of_ae_map hTa ha
+
+/-- The lower integral of `f` against the mixture of the images of `ν a` under `T a` is the iterated
+lower integral of `f (T a c)`. -/
+theorem lintegral_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a)) {f : β → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    ∫⁻ x, f x ∂(μ.bind fun a ↦ (ν a).map (T a)) = ∫⁻ a, ∫⁻ c, f (T a c) ∂ν a ∂μ := by
+  rw [lintegral_bind hK hf]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_ae_of_ae_bind hK hf.ae_eq_mk, hT] with a ha hTa
+  exact lintegral_map' ⟨hf.mk f, hf.measurable_mk, ha⟩ hTa
+
+/-- If `f` is integrable for the mixture of the images of `ν a` under `T a`, then `f ∘ T a` is
+integrable for `ν a`, for almost every `a`. -/
+theorem ae_integrable_comp_of_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a))
+    (hf : Integrable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    ∀ᵐ a ∂μ, Integrable (fun c ↦ f (T a c)) (ν a) := by
+  filter_upwards [((integrable_bind_iff hK hf.aestronglyMeasurable).1 hf).1, hT] with a ha hTa
+  exact ha.comp_aemeasurable hTa
+
+variable [NormedSpace ℝ E]
+
+private theorem ae_integral_map_eq_of_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a))
+    (hf : Integrable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    ∀ᵐ a ∂μ, ∫ x, f x ∂(ν a).map (T a) = ∫ c, f (T a c) ∂ν a := by
+  filter_upwards [ae_aestronglyMeasurable_bind hK hf.aestronglyMeasurable, hT] with a ha hTa
+  exact integral_map hTa ha
+
+/-- If `f` is integrable for the mixture of the images of `ν a` under `T a`, then the integral of
+`f ∘ T a` for `ν a` is an integrable function of `a`. -/
+theorem integrable_integral_comp_of_bind_map
+    (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ) (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a))
+    (hf : Integrable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    Integrable (fun a ↦ ∫ c, f (T a c) ∂ν a) μ :=
+  (integrable_congr (ae_integral_map_eq_of_bind_map hK hT hf)).1 (integrable_integral_bind hK hf)
+
+/-- The integral of an integrable `f` against the mixture of the images of `ν a` under `T a` is the
+iterated integral of `f (T a c)`. -/
+theorem integral_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a))
+    (hf : Integrable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    ∫ x, f x ∂(μ.bind fun a ↦ (ν a).map (T a)) = ∫ a, ∫ c, f (T a c) ∂ν a ∂μ :=
+  (integral_bind hK hf).trans (integral_congr_ae (ae_integral_map_eq_of_bind_map hK hT hf))
+
+end Map
 
 end MeasureTheory.Measure

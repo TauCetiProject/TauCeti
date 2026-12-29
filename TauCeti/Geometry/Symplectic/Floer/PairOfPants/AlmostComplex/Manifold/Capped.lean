@@ -289,8 +289,8 @@ theorem contMDiff_cappedAlmostComplex (hJp : ∀ q, Function.Periodic (J q) 1)
   -- angular coordinates, with weights that are smooth there.
   have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (not_or.mp hS) q
   simp only [cappedAlmostComplex]
-  exact contMDiffAt_endWeightedAlmostComplex h₀ J hJ
-    (c := fun y => Floer.cappedWeight (r y) (L y)) (hb y₀)
+  exact contMDiffAt_endWeightedAlmostComplex h₀ (fun _ => J) (fun _ => hJ)
+    (c := fun y => Floer.cappedWeight (r y) (L y))
     (fun q => Floer.contMDiffAt_cappedWeight (hr y₀) (hL y₀) (hf y₀) q (hq q))
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord (hJp q) (hJs q) (hf y₀) (hb y₀) (hq q)
 
