@@ -123,6 +123,41 @@ noncomputable def symplecticPartAlgHom :
       (CommAlgCat.of R (coordinateHopfAlgebra R m))).symm
     ⟨_, fst_mul_siegelCocharacter_inv_mem (universalPoint R m)⟩).ofConv
 
+variable {R m} in
+/-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`**, for value
+algebras in any universe. -/
+theorem coe_pointsMulEquiv_comp_symplecticPartAlgHom {A : Type*} [CommRing A] [Algebra R A]
+    (f : coordinateHopfAlgebra R m →ₐ[R] A) :
+    (Symplectic.pointsMulEquiv R m (A := A) (toConv (f.comp (symplecticPartAlgHom R m))) :
+        GL (Fin (m + m)) A) =
+      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
+        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
+  -- Both sides are the images under `f` of their values at the universal point.
+  have h : (Symplectic.pointsMulEquiv R m (A := coordinateHopfAlgebra R m)
+      (toConv (symplecticPartAlgHom R m)) : GL (Fin (m + m)) (coordinateHopfAlgebra R m)) =
+        (universalPoint R m).val.1 * siegelCocharacterFin m (universalPoint R m).val.2⁻¹ := by
+    rw [← Symplectic.pointsMulEquiv_coe, ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+      symplecticPartAlgHom, toConv_ofConv, MulEquiv.apply_symm_apply]
+  have hs := congrArg Subtype.val
+    (Symplectic.pointsMulEquiv_mapValue (R := R) (m := m) (A := coordinateHopfAlgebra R m) (B := A)
+      f (toConv (symplecticPartAlgHom R m)))
+  have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
+  rw [AlgHom.comp_id] at hf
+  rw [AlgHom.mapValue_apply, ofConv_toConv] at hs
+  rw [hs, GLSymplecticFin.coe_map, h, hf]
+  simp [map_siegelCocharacterFin]
+
+/-- `coe_pointsMulEquiv_comp_symplecticPartAlgHom`, for the matrix of a point of the closed subgroup
+`Sp₂ₘ` of `GL₂ₘ`. -/
+private theorem hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom {A : Type*} [CommRing A]
+    [Algebra R A] (f : coordinateHopfAlgebra R m →ₐ[R] A) :
+    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
+        (CommAlgCat.of R A) (toConv (f.comp (symplecticPartAlgHom R m))) : GL (Fin (m + m)) A) =
+      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
+        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
+  rw [← coe_pointsMulEquiv_comp_symplecticPartAlgHom, ← Symplectic.pointsMulEquiv_coe,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+
 /-- The universal unit of `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ)`, the image of `T`. -/
 private noncomputable abbrev tensorUnit :
     (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m)ˣ :=
@@ -144,19 +179,6 @@ private noncomputable def toTensor :
   Algebra.TensorProduct.productMap
     (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom
     (symplecticPartAlgHom R m)
-
-/-- On points, `symplecticPartAlgHom` is `(h, r) ↦ h μ(r)⁻¹`. -/
-private theorem hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom {A : Type u} [CommRing A]
-    [Algebra R A] (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R A) (toConv (f.comp (symplecticPartAlgHom R m))) : GL (Fin (m + m)) A) =
-      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
-        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
-  rw [AlgHom.comp_id] at hf
-  rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp, symplecticPartAlgHom, toConv_ofConv,
-    MulEquiv.apply_symm_apply, hf]
-  simp [map_siegelCocharacterFin]
 
 /-- On points, `fromTensor` is `(r, g) ↦ (g μ(r), r)`. -/
 private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebra R A]
@@ -242,17 +264,6 @@ theorem tensorCoordinateAlgEquiv_comp_includeRight :
       symplecticPartAlgHom R m := by
   rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, toTensor,
     Algebra.TensorProduct.productMap_right]
-
-variable {R m} in
-/-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`.** -/
-theorem coe_pointsMulEquiv_comp_symplecticPartAlgHom {A : Type u} [CommRing A] [Algebra R A]
-    (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (Symplectic.pointsMulEquiv R m (A := A) (toConv (f.comp (symplecticPartAlgHom R m))) :
-        GL (Fin (m + m)) A) =
-      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
-        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  rw [← hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom,
-    ← Symplectic.pointsMulEquiv_coe, GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
 
 /-- **On points, the inverse of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(r, g) ↦ (g μ(r), r)`**, for `r` the unit
 given by the Laurent factor and `g` the symplectic matrix given by the `Sp₂ₘ` factor. -/

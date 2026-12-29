@@ -608,8 +608,8 @@ theorem coe_siegelCocharacterFin_eq_diagonal (c : Rˣ) :
 
 /-- Multiplying a matrix by the Siegel cocharacter on the right does not change which entries
 vanish. -/
-theorem mul_siegelCocharacterFin_apply_eq_zero_iff (M : Matrix (Fin (m + m)) (Fin (m + m)) R)
-    (c : Rˣ) (i j : Fin (m + m)) :
+theorem mul_siegelCocharacterFin_apply_eq_zero_iff {ι : Type*} (M : Matrix ι (Fin (m + m)) R)
+    (c : Rˣ) (i : ι) (j : Fin (m + m)) :
     (M * (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R)) i j = 0 ↔
       M i j = 0 := by
   rw [coe_siegelCocharacterFin_eq_diagonal, mul_diagonal]

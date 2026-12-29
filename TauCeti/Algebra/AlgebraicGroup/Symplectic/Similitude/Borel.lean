@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
-import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Borel
 import TauCeti.Algebra.Polynomial.Laurent.Smooth
 
@@ -121,10 +121,8 @@ theorem siegelCocharacterPoints_mem_quotientPointsSubgroup_borelHopfIdeal (r : A
       CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R m) (borelHopfIdeal R m)
         (CommAlgCat.of R A) := by
   rw [mem_quotientPointsSubgroup_borelHopfIdeal_iff, MulEquiv.apply_symm_apply,
-    coe_siegelCocharacterPoints]
-  intro i j hij
-  rw [GSp.coe_siegelCocharacterFin_eq_diagonal, diagonal_apply_ne]
-  exact fun h ↦ hij.ne (congrArg _ h.symm)
+    coe_siegelCocharacterPoints, GSp.coe_siegelCocharacterFin_eq_diagonal]
+  exact fun _ _ hij ↦ blockTriangular_diagonal (b := flagOrder m) _ hij
 
 variable (R m) in
 /-- **`B ∩ Sp₂ₘ` is the Borel subgroup of `Sp₂ₘ`**: the restriction of the Hopf ideal of the Borel
@@ -153,10 +151,8 @@ theorem diagonalTorusCoordinateMap_apply_eq_zero_of_mem_borelHopfIdeal
   have h : diagonalTorusPoints t ∈ CommHopfAlgCat.quotientPointsSubgroup
       (coordinateHopfAlgebra R m) (borelHopfIdeal R m) (CommAlgCat.of R T) := by
     rw [mem_quotientPointsSubgroup_borelHopfIdeal_iff, pointsMulEquiv_diagonalTorusPoints,
-      coe_diagonalSimilitude]
-    intro i j hij
-    rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply_ne]
-    exact fun h ↦ hij.ne (congrArg _ h.symm)
+      coe_diagonalSimilitude, GeneralLinearGroup.coe_diagonal_apply]
+    exact fun _ _ hij ↦ blockTriangular_diagonal (b := flagOrder m) _ hij
   rw [← mapPointsFunctor_diagonalTorusCoordinateMap_app] at h
   have h' := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp h x hx
   rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at h'
@@ -196,7 +192,7 @@ end Definition
 
 section Retraction
 
-variable {R : Type u} [CommRing R] {m : ℕ} {A : Type u} [CommRing A] [Algebra R A]
+variable {R : Type u} [CommRing R] {m : ℕ} {A : Type w} [CommRing A] [Algebra R A]
 
 /-- A similitude `(h, r)` lies in the Borel subgroup of `GSp₂ₘ` exactly when `h μ(r)⁻¹` lies in that
 of `Sp₂ₘ`. -/
@@ -272,31 +268,36 @@ private theorem ker_toBorelTensor :
   · -- The quotient map of `B` kills the kernel of `toBorelTensor`, which the ideal of `B ∩ Sp₂ₘ`
     -- generates, because the symplectic part of a point of `B` lies in `B ∩ Sp₂ₘ`.
     let q := Ideal.Quotient.mkₐ R (borelHopfIdeal R m).toIdeal
-    have hq := (comp_symplecticPartAlgHom_mem_iff q).mpr
-      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
-        Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx))
+    have hq := (comp_symplecticPartAlgHom_mem_iff q).mpr <| by
+      simpa only [AlgHom.id_comp] using CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup
+        (coordinateHopfAlgebra R m) (borelHopfIdeal R m) (CommAlgCat.of R _) (AlgHom.id R _)
     have hle : Ideal.rightTensorIdeal R R[T;T⁻¹]
         (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal ≤
           RingHom.ker (q.comp (tensorCoordinateAlgEquiv R m).toAlgHom).toRingHom := by
       refine (Ideal.rightTensorIdeal_le_iff _ _).mpr fun b hb ↦ ?_
       have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq b
         (HopfIdeal.mem_toIdeal.mp hb)
-      rw [ofConv_toConv, ← tensorCoordinateAlgEquiv_comp_includeRight, ← AlgHom.comp_assoc] at h
-      exact h
+      rw [ofConv_toConv, ← tensorCoordinateAlgEquiv_comp_includeRight, ← AlgHom.comp_assoc,
+        AlgHom.comp_apply] at h
+      rw [Ideal.mem_comap, RingHom.mem_ker]
+      simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using h
     intro x hx
     obtain ⟨y, rfl⟩ := (tensorCoordinateAlgEquiv R m).surjective x
     rw [RingHom.mem_ker, RingHom.coe_coe, toBorelTensor_tensorCoordinateAlgEquiv] at hx
-    exact Ideal.Quotient.eq_zero_iff_mem.mp
-      (hle ((Ideal.ker_tensorProduct_map_id_quotient _).le hx))
+    have hy := RingHom.mem_ker.mp (hle ((Ideal.ker_tensorProduct_map_id_quotient _).le hx))
+    rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hy
   · -- The point `toBorelTensor` lies in `B`, because its symplectic part lies in `B ∩ Sp₂ₘ`.
-    have h := (comp_symplecticPartAlgHom_mem_iff (toBorelTensor R m)).mp
-      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ by
-        have hx' : Ideal.Quotient.mk (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal x =
-            0 := Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)
-        rw [ofConv_toConv, ← tensorCoordinateAlgEquiv_comp_includeRight, AlgHom.comp_apply,
-          AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-          toBorelTensor_tensorCoordinateAlgEquiv, Algebra.TensorProduct.includeRight_apply,
-          Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk, hx', tmul_zero])
+    have hs : (toBorelTensor R m).comp (symplecticPartAlgHom R m) =
+        Algebra.TensorProduct.includeRight.comp
+          (Ideal.Quotient.mkₐ R (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal) := by
+      ext x
+      rw [← tensorCoordinateAlgEquiv_comp_includeRight, AlgHom.comp_apply, AlgHom.comp_apply,
+        AlgEquiv.toAlgHom_apply, toBorelTensor_tensorCoordinateAlgEquiv,
+        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul, map_one,
+        AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply]
+    have h := (comp_symplecticPartAlgHom_mem_iff (toBorelTensor R m)).mp <| hs ▸
+      CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup _ _ _ _
     exact fun x hx ↦ (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp h x
       (HopfIdeal.mem_toIdeal.mp hx)
 
@@ -322,7 +323,8 @@ noncomputable def borelTensorAlgEquiv :
 
 /-- `borelTensorAlgEquiv` is the restriction to the Borel subgroup of the isomorphism
 `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` of schemes. -/
--- Not `@[simp]`: `simp` unfolds `CommHopfAlgCat.mkQuotient` to `Ideal.Quotient.mk`.
+-- Simplify before `CommHopfAlgCat.mkQuotient` is unfolded to `Ideal.Quotient.mk`.
+@[simp↓]
 theorem borelTensorAlgEquiv_mk_tensorCoordinateAlgEquiv
     (x : R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m) :
     borelTensorAlgEquiv R m
@@ -374,9 +376,9 @@ theorem isBorelCandidate_borelHopfIdeal :
 
 variable {k m}
 
-/-- If a closed subgroup `H` of `GSp₂ₘ` over an algebraically closed field contains the Borel
-subgroup and is smooth, connected and solvable, then so is `H ∩ Sp₂ₘ`. -/
-private theorem isBorelCandidate_map [IsAlgClosed k]
+/-- If a closed subgroup `H` of `GSp₂ₘ` over a field contains the Borel subgroup and is smooth,
+geometrically connected and geometrically solvable, then so is `H ∩ Sp₂ₘ`. -/
+private theorem isBorelCandidate_map
     {J : HopfIdeal k (coordinateHopfAlgebra k m)} (hJB : J ≤ borelHopfIdeal k m)
     (hJ : HopfIdeal.IsBorelCandidate k
       (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)) J) :
@@ -389,9 +391,9 @@ private theorem isBorelCandidate_map [IsAlgClosed k]
   -- The retraction of `H` onto `H ∩ Sp₂ₘ`.
   have hq (x) (hx : x ∈ I.toIdeal) : q.comp (symplecticPartAlgHom k m) x = 0 :=
     (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp
-      (comp_symplecticPartAlgHom_mem_map hJB (f := q)
-        ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
-          Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)))
+      (comp_symplecticPartAlgHom_mem_map hJB (f := q) <| by
+        simpa only [AlgHom.id_comp] using CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup
+          (coordinateHopfAlgebra k m) J (CommAlgCat.of k _) (AlgHom.id k _))
       x (HopfIdeal.mem_toIdeal.mp hx)
   let σ : CommHopfAlgCat.quotient (Symplectic.coordinateHopfAlgebra k m) I →ₐ[k]
       CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) J :=
@@ -405,12 +407,10 @@ private theorem isBorelCandidate_map [IsAlgClosed k]
     have h : ι.hom (symplecticPartAlgHom k m x) = x :=
       DFunLike.congr_fun (kernelInclusionCoordinateMap_comp_symplecticPartAlgHom k m) x
     rw [hx, Ideal.Quotient.mkₐ_eq_mk, CommHopfAlgCat.quotientMap_mk, h, Ideal.Quotient.mkₐ_eq_mk]
-  have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) J) :=
-    isReduced_of_smoothCommHopfAlgProperty hJ.smooth
-  have : IsReduced (CommHopfAlgCat.quotient (Symplectic.coordinateHopfAlgebra k m) I) :=
-    isReduced_of_injective σ hσ.injective
+  have : Algebra.Smooth k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) J) :=
+    (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
   exact HopfIdeal.IsBorelCandidate.mk
-    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
+    (σ.smoothCommHopfAlgProperty_of_injective hσ.injective)
     (.of_injective σ hσ.injective hJ.geometricallyConnected)
     (geometricallySolvablePointsCommHopfAlgProperty_of_surjective k τ hσ.surjective
       hJ.geometricallySolvable)
