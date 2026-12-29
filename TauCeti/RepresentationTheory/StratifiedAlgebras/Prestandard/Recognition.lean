@@ -42,7 +42,9 @@ section
 variable [Preorder I] (D : LabelledCovers.{u, v} R I)
   (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)]
 
-private theorem ker_eq_standardKernel_of_triangular
+/-- The kernel in any triangular family of lower-supported presentations is
+the trace kernel, so the quotients can be identified label by label. -/
+theorem ker_eq_standardKernel_of_triangular
     (hs : ∀ i, D.supportedOn (Set.Iic i) (V i))
     (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker (q i).hom))) (i : I) :
