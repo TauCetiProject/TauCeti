@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Ext.Torsion
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Dual.FractionRing
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Integral and rational Kronecker duality
@@ -59,10 +60,9 @@ variable [HasExt.{w} (ModuleCat.{u} R)]
 noncomputable def extEquivTorsionDualHomology :
     Ext.{w} (C.homology (i + 1)) (ModuleCat.of R R) 1 ≃ₗ[R]
       Submodule.torsion R (C.dual.homology i) :=
-  (LinearEquiv.ofInjective _ (C.extToDualHomology_injective.{w} i)).trans
-    (LinearEquiv.ofEq _ _ (by
-      rw [← (C.exact_extToDualHomology_dualKronecker.{w} i).linearMap_ker_eq,
-        C.ker_dualKronecker_eq_torsion]))
+  ((C.exact_extToDualHomology_dualKronecker.{w} i).linearEquivOfInjective
+    (C.extToDualHomology_injective i)).trans
+      (LinearEquiv.ofEq _ _ (C.ker_dualKronecker_eq_torsion i))
 
 /-- The inclusion into dual homology is the universal coefficient map. -/
 @[simp]
