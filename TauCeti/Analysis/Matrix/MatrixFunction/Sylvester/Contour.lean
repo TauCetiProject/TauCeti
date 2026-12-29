@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-public import TauCeti.Analysis.Matrix.MatrixFunction.Sylvester.Cycle
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
-import TauCeti.Analysis.Contour.Cycle.Circle
+import TauCeti.Analysis.Matrix.MatrixFunction.Sylvester.Cycle
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
 import TauCeti.LinearAlgebra.Matrix.Resolvent
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.Topology.Instances.Matrix

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Resolvent
+public import TauCeti.Analysis.Contour.Cycle.Basic
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
+import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Resolvent
 import TauCeti.Topology.Instances.Matrix
 
 /-!

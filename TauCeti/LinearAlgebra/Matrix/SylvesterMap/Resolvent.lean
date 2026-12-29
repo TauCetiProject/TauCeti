@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Resolvent
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
+import TauCeti.Algebra.Algebra.Resolvent
 
 /-!
 # The Sylvester map on products of resolvents
 
 Over a commutative ring, for `z` in both resolvent sets, the Sylvester map `X ↦ A X - X B`
 sends `(z I - A)⁻¹ C (z I - B)⁻¹` to `(z I - A)⁻¹ C - C (z I - B)⁻¹`
-(`Matrix.sylvesterMap_resolvent_mul_mul_resolvent`). Integrating this identity gives the
-contour solution of `A X - X B = C`.
+(`Matrix.sylvesterMap_resolvent_mul_mul_resolvent`). This is the pointwise step in
+`Matrix.sylvesterMap_cycleIntegral`. Over `ℂ`, the integral of the product scaled by `(2πi)⁻¹`
+solves `A X - X B = C` when the cycle avoids both spectra and winds once around each eigenvalue
+of `A` and zero times around each eigenvalue of `B`.
 -/
 
 public section
