@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Lidskii
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
 # Contraction of the trace norm under positive maps
@@ -26,6 +27,7 @@ The map need not be completely positive: the transpose is positive and trace-pre
 
 ## Main results
 
+* `Matrix.IsHermitian.re_trace_cfc_abs_sub_le`: `‖A - B‖₁ ≤ ‖A‖₁ + ‖B‖₁` for Hermitian matrices.
 * `Matrix.PosSemidef.re_trace_cfc_abs_sub_le`: `‖A - B‖₁ ≤ Tr A + Tr B` for positive
   semidefinite `A` and `B`.
 * `TauCeti.re_trace_cfc_abs_map_le`: `‖Φ X‖₁ ≤ ‖X‖₁` for Hermitian `X` and every additive map
@@ -46,22 +48,28 @@ namespace Matrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
+/-- The trace-norm triangle inequality for the difference of two Hermitian matrices. -/
+theorem IsHermitian.re_trace_cfc_abs_sub_le {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) :
+    RCLike.re (cfc (fun x : ℝ ↦ |x|) (A - B)).trace ≤
+      RCLike.re (cfc (fun x : ℝ ↦ |x|) A).trace + RCLike.re (cfc (fun x : ℝ ↦ |x|) B).trace := by
+  refine (hA.re_trace_cfc_abs_sub_le_sum_abs_eigenvalues₀_sub_rev hB).trans ?_
+  calc
+    _ ≤ ∑ i, (|hA.eigenvalues₀ i| + |hB.eigenvalues₀ (Fin.revPerm i)|) :=
+      Finset.sum_le_sum fun i _ ↦ abs_sub _ _
+    _ = _ := by
+      rw [Finset.sum_add_distrib, Equiv.sum_comp Fin.revPerm (fun i ↦ |hB.eigenvalues₀ i|),
+        hA.re_trace_cfc_abs, hB.re_trace_cfc_abs]
+
 /-- The trace norm of a difference of positive semidefinite matrices is at most the sum of their
 traces: `Tr |A - B| ≤ Tr A + Tr B`. -/
 theorem PosSemidef.re_trace_cfc_abs_sub_le {A B : Matrix n n 𝕜} (hA : A.PosSemidef)
     (hB : B.PosSemidef) :
     RCLike.re (cfc (fun x : ℝ ↦ |x|) (A - B)).trace ≤ RCLike.re A.trace + RCLike.re B.trace := by
-  refine (hA.isHermitian.re_trace_cfc_abs_sub_le_sum_abs_eigenvalues₀_sub_rev
-    hB.isHermitian).trans ?_
-  calc
-    _ ≤ ∑ i, (hA.isHermitian.eigenvalues₀ i + hB.isHermitian.eigenvalues₀ (Fin.revPerm i)) := by
-      refine Finset.sum_le_sum fun i _ ↦ ?_
-      simpa only [Fin.revPerm_apply, abs_of_nonneg (hA.eigenvalues₀_nonneg i),
-        abs_of_nonneg (hB.eigenvalues₀_nonneg i.rev)] using
-        abs_sub (hA.isHermitian.eigenvalues₀ i) (hB.isHermitian.eigenvalues₀ i.rev)
-    _ = _ := by
-      rw [Finset.sum_add_distrib, Equiv.sum_comp Fin.revPerm,
-        hA.isHermitian.sum_eigenvalues₀_eq_re_trace, hB.isHermitian.sum_eigenvalues₀_eq_re_trace]
+  simpa only [hA.isHermitian.re_trace_cfc_abs, hB.isHermitian.re_trace_cfc_abs,
+    abs_of_nonneg (hA.eigenvalues₀_nonneg _), abs_of_nonneg (hB.eigenvalues₀_nonneg _),
+    hA.isHermitian.sum_eigenvalues₀_eq_re_trace, hB.isHermitian.sum_eigenvalues₀_eq_re_trace]
+    using hA.isHermitian.re_trace_cfc_abs_sub_le hB.isHermitian
 
 end Matrix
 
