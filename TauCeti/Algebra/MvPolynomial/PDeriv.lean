@@ -77,6 +77,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
 * `MvPolynomial.pderiv_rename_of_fiber`: renaming commutes with differentiation when the
   differentiated variable has a singleton fiber.
+* `MvPolynomial.killCompl_pderiv`: setting the variables outside the range of an injection to zero
+  commutes with differentiation in the remaining variables.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
 * `Derivation.map_aeval_eq_sum_of_vars_subset`: the same chain rule in arbitrarily many variables,
@@ -982,6 +984,14 @@ theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
     simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
   simpa only [rename_eq_aeval] using
     Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+/-- Setting the variables outside the range of an injection `f` to zero commutes with partial
+differentiation in the variables `X (f i)`. -/
+theorem killCompl_pderiv {f : σ → τ} (hf : Function.Injective f) (i : σ) (p : MvPolynomial τ R) :
+    killCompl hf (pderiv (f i) p) = pderiv i (killCompl hf p) := by
+  ext d
+  rw [coeff_killCompl, coeff_pderiv, coeff_pderiv, coeff_killCompl, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_single, Finsupp.mapDomain_apply_of_injective hf]
 
 /-- Partial derivatives on a multivariate polynomial ring commute in the Lie algebra of
 derivations. -/

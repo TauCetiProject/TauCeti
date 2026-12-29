@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.Expand
+public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.SumsOfSquares
@@ -49,6 +50,8 @@ discarding `X a` and renaming back.
 * `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
+* `MvPolynomial.rename_killCompl_of_vars_subset_range`: a polynomial whose variables lie in the
+  range of an injective renaming is recovered by renaming back after `killCompl`.
 * `MvPolynomial.eval_comp_killCompl`: at a point whose coordinates outside the range of an
   injective renaming vanish, `killCompl` does not change the value.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
@@ -163,6 +166,13 @@ theorem killCompl_X_of_notMem_range (ha : a ∉ Set.range f) :
   rw [X]
   exact killCompl_monomial_eq_zero_of_notMem_range hf (s := Finsupp.single a 1) 1
     (a := a) (by simp) ha
+
+/-- Discarding the variables outside the range of an injective renaming, and renaming back, does not
+change a polynomial whose variables all lie in that range. -/
+theorem rename_killCompl_of_vars_subset_range {p : MvPolynomial τ R}
+    (hp : ↑p.vars ⊆ Set.range f) : rename f (killCompl hf p) = p := by
+  obtain ⟨q, rfl⟩ := exists_rename_eq_of_vars_subset_range p f hf hp
+  rw [killCompl_rename_app]
 
 /-- At a point `x` whose coordinates outside the range of an injective renaming `f` vanish,
 discarding the variables outside the range does not change the value: `p` and `killCompl hf p` have
