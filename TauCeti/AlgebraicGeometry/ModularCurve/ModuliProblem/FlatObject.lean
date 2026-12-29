@@ -71,12 +71,8 @@ theorem IsFlat.prod {V V' : EllObj B} (hV : V.IsFlat) (hV' : V'.IsFlat) [HasBina
   have := hV'.hasBinaryProduct (X ⨯ V)
   have := hV.flat_fst_base X
   have := hV'.flat_fst_base (X ⨯ V)
-  refine ⟨(X ⨯ V) ⨯ V', prod.fst ≫ prod.fst, prod.lift (prod.fst ≫ prod.snd) prod.snd,
-    ⟨BinaryFan.isLimitMk
-      (fun s ↦ prod.lift (prod.lift s.fst (s.snd ≫ prod.fst)) (s.snd ≫ prod.snd))
-      (fun s ↦ by simp) (fun s ↦ by ext <;> simp)
-      fun s m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂]⟩, ?_⟩
-  rw [comp_base]
+  refine ⟨_, _, _, ⟨(prodIsProd X V).assoc (prodIsProd V V') (prodIsProd (X ⨯ V) V')⟩, ?_⟩
+  rw [BinaryFan.mk_fst, BinaryFan.mk_fst, comp_base]
   infer_instance
 
 end EllObj
