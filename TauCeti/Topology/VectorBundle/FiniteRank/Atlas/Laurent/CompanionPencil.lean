@@ -128,18 +128,6 @@ theorem isIso_companionPencilHom_iff {p : (End E)[X]} (hp : p.natDegree ≤ d) :
   rw [companionPencilHom_eq_endRingEquivMatrix_symm, ← isUnit_iff_isIso, ← isUnit_iff_isIso,
     isUnit_map_iff, isUnit_companionPencil_iff (natDegree_map_le.trans hp), polynomialEnd_eq_eval]
 
-/-- An automorphism of a sum of copies of `E` with unipotent matrix is homotopic to the identity. -/
-private theorem exists_refl_finiteRankAtlasHomotopic {Y : Type*} [TopologicalSpace Y]
-    {A : FiniteRankAtlas ℂ Y} {n : Type*} [Fintype n] [DecidableEq n] {c : Bicone fun _ : n ↦ A}
-    (hc : c.IsBilimit) {M : Matrix n n (End A)} (hM : IsNilpotent (M - 1)) :
-    ∃ σ : c.pt ≅ c.pt, σ.hom = (hc.endRingEquivMatrix.symm M).asHom ∧
-      (Iso.refl c.pt).FiniteRankAtlasHomotopic σ := by
-  have hN : IsNilpotent (hc.endRingEquivMatrix.symm M - 1) := by
-    simpa using hM.map hc.endRingEquivMatrix.symm
-  have := (isUnit_iff_isIso _).1 (sub_add_cancel (hc.endRingEquivMatrix.symm M) 1 ▸
-    hN.isUnit_add_one)
-  exact ⟨asIso (hc.endRingEquivMatrix.symm M).asHom, rfl, .refl_of_isNilpotent_sub_one hN⟩
-
 /-- **Linearization of polynomial clutching functions.** If `p` has degree at most `d` and `p(z)` is
 an automorphism `φ`, then its companion pencil with `d + 1` blocks is an automorphism, and it is
 homotopic through automorphisms to `diag(1, …, 1, φ)`. -/
@@ -158,9 +146,9 @@ theorem exists_companionPencilHom_finiteRankAtlasHomotopic {p : (End E)[X]}
   let q := p.map (pullbackEnd E (ContinuousMap.fst : C(X × Circle, X)))
   let z := End.of (circlePow X 1 • 𝟙 (E.pullback (ContinuousMap.fst : C(X × Circle, X))))
   -- The pencil is `L D U` with `L` and `U` unipotent.
-  obtain ⟨L, hL, hL'⟩ := exists_refl_finiteRankAtlasHomotopic hP
+  obtain ⟨L, hL, hL'⟩ := Iso.FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one hP
     (isNilpotent_lastRowTransvection_sub_one fun k : Fin d ↦ (divX^[d - k] q).eval z)
-  obtain ⟨U, hU, hU'⟩ := exists_refl_finiteRankAtlasHomotopic hP
+  obtain ⟨U, hU, hU'⟩ := Iso.FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one hP
     (isUpperUnitriangular_one_sub_smul_superdiagonalShift (d + 1) z).isNilpotent_sub_one
   have hD : D.hom = (hP.endRingEquivMatrix.symm
       (.diagonal (Fin.snoc (α := fun _ ↦ End _) 1 (q.eval z)))).asHom := by

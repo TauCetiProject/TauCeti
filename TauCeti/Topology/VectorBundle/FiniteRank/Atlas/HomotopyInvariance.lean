@@ -44,7 +44,9 @@ The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `
 (`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres
 (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`). This applies to the
 identity and a unipotent automorphism
-(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one`).
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one`), for instance one with
+unipotent matrix on a sum of copies of a bundle
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one`).
 
 If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
@@ -233,6 +235,19 @@ theorem FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one [NormedAlgebra ℝ 
     (A := End (A.pullback (ContinuousMap.fst : C(X × unitInterval, X))))
   convert (isUnit_iff_isIso _).1 (hN.smul c).isUnit_one_add using 1
   simp [FiniteRankAtlas.lineMapHom, AffineMap.lineMap_apply_module', add_comm, N, c]
+
+/-- A unipotent matrix `M` of endomorphisms of a bundle `A` gives an automorphism of a sum of copies
+of `A` that is homotopic to the identity through automorphisms. -/
+theorem FiniteRankAtlasHomotopic.exists_refl_of_isNilpotent_matrix_sub_one [NormedAlgebra ℝ 𝕜]
+    {J : Type*} [Fintype J] [DecidableEq J] {b : Limits.Bicone fun _ : J ↦ A} (hb : b.IsBilimit)
+    {M : Matrix J J (End A)} (hM : IsNilpotent (M - 1)) :
+    ∃ σ : b.pt ≅ b.pt, σ.hom = (hb.endRingEquivMatrix.symm M).asHom ∧
+      (Iso.refl b.pt).FiniteRankAtlasHomotopic σ := by
+  have hN : IsNilpotent (hb.endRingEquivMatrix.symm M - 1) := by
+    simpa using hM.map hb.endRingEquivMatrix.symm
+  have := (isUnit_iff_isIso _).1 (sub_add_cancel (hb.endRingEquivMatrix.symm M) 1 ▸
+    hN.isUnit_add_one)
+  exact ⟨asIso (hb.endRingEquivMatrix.symm M).asHom, rfl, .refl_of_isNilpotent_sub_one hN⟩
 
 end CategoryTheory.Iso
 
