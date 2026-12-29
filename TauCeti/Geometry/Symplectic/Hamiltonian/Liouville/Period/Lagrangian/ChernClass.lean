@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Connecting
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.ShortExact
+import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -122,7 +123,7 @@ section LatticeSheaf
 
 variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B]
-  [ChartedSpace H B] [IsManifold J ∞ B] {ι : Type*} [Finite ι]
+  [ChartedSpace H B] [IsManifold J ∞ B] {ι : Type*}
   {Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
 
 /-- **The sheaf `Λ` of a closed lattice family does not see closedness.** For a closed lattice
@@ -327,17 +328,6 @@ theorem toHomology_smoothTorsorCocycle_eq {s' : ι → B → M}
   rw [Topology.CechOne.toHomology_eq_iff]
   exact h.exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain hσc hsm hs hs'm hs'
 
-include h hσc in
-/-- **Smooth local sections over an open cover.** The base of a regular Lagrangian torus fibration
-`π` has an open cover `(U b)`, indexed by its points, together with smooth sections `s b` of `π`
-over the `U b`. -/
-theorem exists_isOpenCover_contMDiffOn_section :
-    ∃ (U : B → Opens (TopCat.of B)) (s : B → B → M), IsOpenCover U ∧
-      (∀ i, ContMDiffOn J I ∞ (s i) (U i)) ∧ ∀ i, ∀ b ∈ U i, π (s i b) = b := by
-  obtain ⟨U, s, hU, hsm, hs, -⟩ :=
-    h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  exact ⟨U, s, hU, hsm, hs⟩
-
 /-- Two open covers with smooth local sections give the same class in `H¹(B; Ω¹/Λ)`: both restrict
 to the cover by the pairwise intersections, where the restricted torsor cocycles have the same
 class. -/
@@ -364,7 +354,7 @@ sections give this class
 def torusBundleClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj
       (formModPresheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)) :=
-  have hc := h.exists_isOpenCover_contMDiffOn_section hσc
+  have hc := h.isSubmersion.exists_isOpenCover_contMDiffOn_section h.surjective
   (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 _ hc.choose_spec.choose_spec.1).app _
     (Topology.CechOne.toHomology _ _ (h.smoothTorsorCocycle hσc hc.choose_spec.choose_spec.2.1
       hc.choose_spec.choose_spec.2.2))
@@ -414,7 +404,8 @@ a coboundary `t = δβ` of the smooth torsor cochain glues the points at differe
 local sections `s i`. No compactness of `B` is needed. -/
 theorem exists_section_iff_torusBundleClass_eq_zero :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.torusBundleClass hσc = 0 := by
-  obtain ⟨U, s, hU, hsm, hs⟩ := h.exists_isOpenCover_contMDiffOn_section hσc
+  obtain ⟨U, s, hU, hsm, hs⟩ :=
+    h.isSubmersion.exists_isOpenCover_contMDiffOn_section h.surjective
   rw [h.torusBundleClass_eq_zero_iff hσc hsm hs hU, Topology.CechOne.toHomology_eq_zero_iff,
     coe_smoothTorsorCocycle]
   exact h.exists_section_iff_exists_d₀₁_eq_smoothTorsorCochain hσc hsm hs hU.exists_mem

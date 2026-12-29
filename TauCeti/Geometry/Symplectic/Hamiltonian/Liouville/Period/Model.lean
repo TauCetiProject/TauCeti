@@ -27,11 +27,10 @@ comparison diffeomorphism of that torus bundle with `T*B/Λ`
 (`TauCeti.CotangentBundle.LatticeQuotient.diffeomorphTorusBundle`) gives a diffeomorphism
 `T*B/Λ ≃ M` over `B` (`IsLagrangianTorusFibration.sectionDiffeomorph`).
 
-The translations of `T*B` by the forms `α_i` preserve `Φ_s`, hence the pullback
-`Φ_s^* σ = ω + π^* (s^* σ)`, and so they preserve the canonical form `ω = -dλ`. A translation by a
-one-form preserves `ω` exactly when the form is closed, so **the frame `α` is closed**
-(`IsLagrangianTorusFibration.isClosed_of_periodLattice_eq`), and `T*B/Λ` carries the symplectic
-form descended from `ω` (`TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`). The
+Every smooth one-form taking values in the period lattice is closed
+(`IsLagrangianTorusFibration.isClosed_of_mem_periodLattice`), so **the frame `α` is closed**
+even when the fibration has no section. Thus `T*B/Λ` carries the symplectic form descended from
+the canonical form `ω = -dλ` (`TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`). The
 diffeomorphism pulls `σ` back to that form plus `π^* (s^* σ)`
 (`IsLagrangianTorusFibration.mpullback_sectionDiffeomorph`). Hence:
 
@@ -65,8 +64,8 @@ diffeomorphism pulls `σ` back to that form plus `π^* (s^* σ)`
 * `IsLagrangianTorusFibration.sectionDiffeomorph_mk`,
   `IsLagrangianTorusFibration.proj_sectionDiffeomorph`: the diffeomorphism lifts the section map
   and lies over `B`.
-* `IsLagrangianTorusFibration.isClosed_of_periodLattice_eq`: a frame spanning the period lattice
-  of a fibration with a smooth section consists of closed one-forms.
+* `IsLagrangianTorusFibration.isClosed_of_periodLattice_eq`: a family spanning the period lattice
+  consists of closed one-forms, even in the absence of a smooth section.
 * `IsLagrangianTorusFibration.mpullback_sectionDiffeomorph`,
   `IsLagrangianTorusFibration.mpullback_sectionDiffeomorph_eq_symplecticForm`: the
   diffeomorphism pulls `σ` back to the model form plus `π^* (s^* σ)`, and to the model form for a
@@ -108,7 +107,7 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  {ι : Type*} [Fintype ι] {α : ι → SmoothForm J B ℝ 1}
+  {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
 
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
@@ -116,15 +115,23 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B �
   (hΛ : ∀ b, h.periodLattice hσc b =
     AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
 
-/-! ### The diffeomorphism `T*B/Λ ≃ M` of a section -/
+/-! ### A family spanning the period lattice consists of closed forms -/
 
-omit [Fintype ι] in
 include hΛ in
-/-- Each covector `α i b` of the frame is a period. -/
+/-- Each covector `α i b` of a generating family is a period. -/
 theorem degreeOneEquiv_mem_periodLattice (i : ι) (b : B) :
     (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
   rw [hΛ]
   exact AddSubgroup.subset_closure ⟨i, rfl⟩
+
+include hΛ in
+/-- **Forms spanning the period lattice are closed.** The family need not be a frame. -/
+theorem isClosed_of_periodLattice_eq (i : ι) : (α i).IsClosed :=
+  h.isClosed_of_mem_periodLattice hσc (h.degreeOneEquiv_mem_periodLattice hσc hΛ i)
+
+/-! ### The diffeomorphism `T*B/Λ ≃ M` of a section -/
+
+variable [Fintype ι]
 
 include hΛ in
 /-- **The diffeomorphism `T*B/Λ ≃ M` defined by a smooth section** `s` of a regular Lagrangian
@@ -152,43 +159,20 @@ theorem proj_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) (z : LatticeQuotient
     π (h.sectionDiffeomorph hσc hs hα hΛ hsm z) = LatticeQuotient.proj hα z := by
   simp [sectionDiffeomorph, h.proj_torusBundleSectionMap hσc]
 
-/-! ### The frame is closed, and the pullback of the symplectic form -/
-
-omit [Fintype ι] in
-include hs hΛ in
-/-- **A frame spanning the period lattice is closed.** If the period lattice of a regular
-Lagrangian torus fibration with a smooth section is spanned at every point by the frame `α`, then
-every `α i` is a closed one-form. Translation of `T*B` by `α i` preserves the section map, which
-pulls `σ` back to `ω + π^* (s^* σ)`; it preserves `π^* (s^* σ)` as it lies over `B`, so it preserves
-the canonical form `ω`, which happens exactly when `α i` is closed. -/
-theorem isClosed_of_periodLattice_eq (hsm : ContMDiff J I ∞ s) (i : ι) : (α i).IsClosed := by
-  set T := vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (α i))
-    (SmoothForm.degreeOneEquiv (α i)).contMDiff
-  have hT : h.sectionMap hσc hs ∘ T = h.sectionMap hσc hs := by
-    funext ⟨b, ξ⟩
-    rw [comp_apply, vectorBundleTranslateDiffeomorph_apply]
-    exact h.sectionMap_mk_add_of_mem hσc hs b ξ _ (h.degreeOneEquiv_mem_periodLattice hσc hΛ i b)
-  have hproj : (TotalSpace.proj : CotangentBundle J B → B) ∘ T = TotalSpace.proj :=
-    funext fun _ ↦ by rw [comp_apply, vectorBundleTranslateDiffeomorph_apply]
-  have hpull := congrArg (SmoothForm.mpullback T T.contMDiff)
-    (h.mpullback_sectionMap hσc hs hsm)
-  rw [SmoothForm.mpullback_mpullback, map_add, SmoothForm.mpullback_mpullback] at hpull
-  simp only [hT, hproj, h.mpullback_sectionMap hσc hs hsm, add_left_inj] at hpull
-  exact (mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff (α i)).1 hpull.symm
+/-! ### The pullback of the symplectic form -/
 
 /-- **The pullback of the symplectic form along the diffeomorphism of a smooth section** is the
 symplectic form of `T*B/Λ` plus the pullback of `s^* σ` along the projection `T*B/Λ → B`. -/
 theorem mpullback_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
     SmoothForm.mpullback (h.sectionDiffeomorph hσc hs hα hΛ hsm)
         (h.sectionDiffeomorph hσc hs hα hΛ hsm).contMDiff σ =
-      LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hs hΛ hsm) +
+      LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) +
         SmoothForm.mpullback (LatticeQuotient.proj hα) (LatticeQuotient.contMDiff_proj hα)
           (SmoothForm.mpullback s hsm σ) := by
-  have hclosed := h.isClosed_of_periodLattice_eq hσc hs hΛ hsm
   rw [sectionDiffeomorph, SmoothForm.mpullback_trans,
-    h.mpullback_torusBundleSectionDiffeomorph hσc (isSmoothLatticeFamily_closure_range hα) _ hs
-      (isClosedLatticeFamily_closure_range hα hclosed),
-    map_add, mpullback_diffeomorphTorusBundle_symplecticForm _ hclosed,
+    h.mpullback_torusBundleSectionDiffeomorph hσc (isSmoothLatticeFamily_closure_range hα) _ hs,
+    map_add, mpullback_diffeomorphTorusBundle_symplecticForm _
+      (h.isClosed_of_periodLattice_eq hσc hΛ),
     SmoothForm.mpullback_mpullback]
   congr 1
   exact SmoothForm.mpullback_congr _ _ (funext fun z ↦ by simp) _
@@ -200,24 +184,23 @@ theorem mpullback_sectionDiffeomorph_eq_symplecticForm (hsm : ContMDiff J I ∞ 
     (hsσ : SmoothForm.mpullback s hsm σ = 0) :
     SmoothForm.mpullback (h.sectionDiffeomorph hσc hs hα hΛ hsm)
         (h.sectionDiffeomorph hσc hs hα hΛ hsm).contMDiff σ =
-      LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hs hΛ hsm) := by
+      LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) := by
   rw [mpullback_sectionDiffeomorph, hsσ, map_zero, add_zero]
 
-include hΛ in
 /-- **Lagrangian sections and the model `T*B/Λ`.** For a regular Lagrangian torus fibration whose
-period lattice is spanned at every point by a closed frame `α`, the projection `π` has a smooth
+period lattice is spanned at every point by a frame `α`, the projection `π` has a smooth
 Lagrangian section exactly when there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to
-the symplectic form of `T*B/Λ`. Closedness of `α` is automatic as soon as `π` has a smooth section
+the symplectic form of `T*B/Λ`. Closedness of `α` is automatic
 (`isClosed_of_periodLattice_eq`). -/
-theorem exists_lagrangian_section_iff (hclosed : ∀ i, (α i).IsClosed) :
+theorem exists_lagrangian_section_iff :
     (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
         SmoothForm.mpullback s hsm σ = 0) ↔
       ∃ Ψ : LatticeQuotient α hα ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ z, π (Ψ z) = LatticeQuotient.proj hα z) ∧
-          SmoothForm.mpullback Ψ Ψ.contMDiff σ = LatticeQuotient.symplecticForm hα hclosed := by
-  have hc := isClosedLatticeFamily_closure_range hα hclosed
+          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+            LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) := by
   rw [h.exists_lagrangian_section_iff_torusBundle hσc (isSmoothLatticeFamily_closure_range hα)
-    (fun b ↦ Eq.symm (hΛ b)) hc]
+    (fun b ↦ Eq.symm (hΛ b))]
   -- Transport along the comparison diffeomorphism with the torus bundle of the lattices.
   constructor
   · rintro ⟨Ψ, hΨπ, hΨσ⟩
@@ -229,7 +212,8 @@ theorem exists_lagrangian_section_iff (hclosed : ∀ i, (α i).IsClosed) :
     · simp [hΨπ]
     · rw [SmoothForm.mpullback_trans, hΨσ]
       exact SmoothForm.mpullback_symm_eq_of_mpullback_eq
-        (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)
+        (mpullback_diffeomorphTorusBundle_symplecticForm hα
+          (h.isClosed_of_periodLattice_eq hσc hΛ))
 
 /-! ### Global action–angle coordinates -/
 

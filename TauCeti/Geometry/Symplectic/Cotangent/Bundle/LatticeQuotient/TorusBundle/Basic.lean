@@ -91,7 +91,8 @@ In general there is no such group action, and the quotient is built here from lo
   `TauCeti.CotangentBundle.TorusBundle.contMDiff_lift_iff`).
 * `TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`: a one-form with
   values in a closed lattice family is closed, being locally an integer combination of a lattice
-  frame of closed one-forms.
+  frame of closed one-forms. Thus every smooth subfamily is closed
+  (`TauCeti.CotangentBundle.IsClosedLatticeFamily.of_le`).
 * `TauCeti.CotangentBundle.TorusBundle.isSubmersionOfComplement_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isProperMap_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isCompact_proj_preimage_singleton`,
@@ -781,6 +782,8 @@ end Manifold
 
 end TorusBundle
 
+end Finite
+
 /-! ### One-forms with values in a closed lattice family -/
 
 section Closed
@@ -795,8 +798,8 @@ theorem IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero (hΛ : IsClosedLat
     {γ : SmoothForm I B ℝ 1} {b : B}
     (hγ : ∀ᶠ y in 𝓝 b, SmoothForm.degreeOneEquiv γ y ∈ Λ y) :
     ∀ᶠ y in 𝓝 b, (mextDerivₗ I 1 γ).val y = 0 := by
-  have := Fintype.ofFinite ι
   obtain ⟨U, hU, hbU, α, hα, hαc⟩ := hΛ b
+  let := hα.isLocalFrameOn.fintypeOfFiniteDimensional hbU
   -- The coordinates of `γ` in the frame `α` are continuous near `b`.
   set c : B → ι → ℝ := fun y ↦ coord hα.isLocalFrameOn ⟨y, SmoothForm.degreeOneEquiv γ y⟩
   have hcont : ContinuousAt c b :=
@@ -835,9 +838,22 @@ theorem IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero (hΛ : IsClosedLat
   rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hval]
   simpa [hz'] using congrArg (fun β : SmoothForm I B ℝ 2 ↦ β.val y) (mextDerivₗ_latticeForm α k₀)
 
-end Closed
+/-- **A smooth subfamily of a closed lattice family is closed.** Its local frame forms take
+values in the larger lattice, hence are closed on the open set where they form a lattice frame.
+The two families may use different index types. -/
+theorem IsClosedLatticeFamily.of_le (hΛ : IsClosedLatticeFamily ι Λ) {κ : Type*}
+    {Λ' : ∀ b : B, AddSubgroup (TangentSpace I b →L[ℝ] ℝ)} (hΛ' : IsSmoothLatticeFamily κ Λ')
+    (hle : Λ' ≤ Λ) : IsClosedLatticeFamily κ Λ' := by
+  refine isClosedLatticeFamily_iff.2 fun b ↦ ?_
+  obtain ⟨U, hU, hb, α, hα⟩ := isSmoothLatticeFamily_iff.1 hΛ' b
+  refine ⟨U, hU, hb, α, hα, fun i y hy ↦ ?_⟩
+  refine (hΛ.eventually_mextDerivₗ_eq_zero (γ := α i) (b := y) ?_).self_of_nhds
+  filter_upwards [hU.mem_nhds hy] with z hz
+  apply hle z
+  rw [hα.eq_closure hz]
+  exact AddSubgroup.subset_closure ⟨i, rfl⟩
 
-end Finite
+end Closed
 
 /-! ### Comparison with the quotient by a global frame -/
 

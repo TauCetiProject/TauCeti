@@ -100,9 +100,9 @@ theorem exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zer
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ ?_, fun ⟨hΛπ, s, hsm, hs, hL⟩ ↦ ?_⟩
   · have hΛπ := h.eq_periodLatticeFamily_of_torusBundle hσc hΛ hc hΨπ hΨσ
     obtain ⟨s, hsm, hs, hsσ⟩ :=
-      (h.exists_lagrangian_section_iff_torusBundle hσc hΛ hΛπ hc).2 ⟨Ψ, hΨπ, hΨσ⟩
+      (h.exists_lagrangian_section_iff_torusBundle hσc hΛ hΛπ).2 ⟨Ψ, hΨπ, hΨσ⟩
     exact ⟨hΛπ, s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hsσ⟩
-  · exact (h.exists_lagrangian_section_iff_torusBundle hσc hΛ hΛπ hc).1
+  · exact (h.exists_lagrangian_section_iff_torusBundle hσc hΛ hΛπ).1
       ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

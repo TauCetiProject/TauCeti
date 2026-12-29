@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.Topology.Sets.OpenCover
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -76,6 +77,8 @@ constant on the fibres factors through a unique `C^m` map
   `Manifold.IsSubmersionAt.exists_contMDiffOn_section`,
   `Manifold.IsSubmersion.exists_contMDiffOn_section`, and
   `Manifold.IsSubmersion.exists_contMDiffOn_section_of_surjective`: local sections of a submersion.
+* `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section`: an open cover of the target of a
+  surjective submersion with a local section on each member.
 * `Manifold.IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section`,
   `Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`: local sections through every
   nearby point of the source, depending smoothly on that point.
@@ -634,6 +637,17 @@ theorem IsSubmersion.exists_contMDiffOn_section_of_surjective [I.Boundaryless]
   obtain ⟨x, rfl⟩ := hsurj y
   obtain ⟨U, hU, hxU, s, _, hs, hfs⟩ := h.exists_contMDiffOn_section x
   exact ⟨U, hU, hxU, s, hs, hfs⟩
+
+open TopologicalSpace in
+/-- **Local sections over an open cover.** A surjective `C^n` submersion with boundaryless source
+model has an open cover of its target indexed by the target points, with a `C^n` section on each
+member of the cover. -/
+theorem IsSubmersion.exists_isOpenCover_contMDiffOn_section [I.Boundaryless]
+    (h : IsSubmersion I J n f) (hsurj : Surjective f) :
+    ∃ (U : N → Opens N) (s : N → N → M), IsOpenCover U ∧
+      (∀ i, ContMDiffOn J I n (s i) (U i)) ∧ ∀ i, ∀ y ∈ U i, f (s i y) = y := by
+  choose U hU hyU s hs hfs using h.exists_contMDiffOn_section_of_surjective hsurj
+  exact ⟨fun y ↦ ⟨U y, hU y⟩, s, IsOpenCover.of_forall_exists_mem fun y ↦ ⟨y, hyU y⟩, hs, hfs⟩
 
 omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
 /-- **A submersion from a boundaryless manifold is an open map.** Every point has a continuous

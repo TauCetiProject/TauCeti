@@ -68,6 +68,8 @@ for the spherical pendulum.
 
 * `IsLagrangianTorusFibration.isClosedLatticeFamily_periodLatticeFamily`: the period lattice is
   locally spanned by closed one-forms on `B`.
+* `IsLagrangianTorusFibration.isClosed_of_mem_periodLattice`: every smooth one-form taking values
+  in the period lattice is closed.
 * `IsLagrangianTorusFibration.isSmoothLatticeFamily_periodLatticeFamily`: in particular it is a
   smooth lattice family.
 * `IsLagrangianTorusFibration.bijective_torusBundleSectionMap`,
@@ -166,6 +168,16 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
     fun {b} hb ↦ (hΛ b (hUsub hb).2).trans (by rw [hα b hb])⟩, fun i b _ ↦ ?_⟩
   rw [(SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 (isClosed_developingForm _ G i)]
   simp
+
+/-- **A smooth one-form taking values in the period lattice is closed.** Locally it is an
+integer combination of a frame of closed period forms. This needs neither a global frame nor a
+section of the fibration. -/
+theorem isClosed_of_mem_periodLattice {γ : SmoothForm J B ℝ 1}
+    (hγ : ∀ b, (SmoothForm.degreeOneEquiv γ b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b) :
+    γ.IsClosed := by
+  refine (SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero _).2 fun b ↦ ?_
+  simpa using ((h.isClosedLatticeFamily_periodLatticeFamily hσc).eventually_mextDerivₗ_eq_zero
+    (γ := γ) (b := b) (Eventually.of_forall hγ)).self_of_nhds
 
 /-- The period lattice is a smooth lattice family: it is locally spanned by smooth frames of
 one-forms. -/
@@ -285,11 +297,12 @@ theorem proj_torusBundleSectionDiffeomorph (hsm : ContMDiff J I ∞ s) (y : Toru
 
 /-- **The pullback of the symplectic form along the diffeomorphism of a smooth section** is the
 symplectic form of `T*B/Λ` plus the pullback of `s^* σ` along the projection `T*B/Λ → B`. -/
-theorem mpullback_torusBundleSectionDiffeomorph (hc : IsClosedLatticeFamily ι Λ)
+theorem mpullback_torusBundleSectionDiffeomorph
     (hsm : ContMDiff J I ∞ s) :
     SmoothForm.mpullback (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm)
         (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm).contMDiff σ =
-      TorusBundle.symplecticForm hΛ hc +
+      TorusBundle.symplecticForm hΛ
+          ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ (fun b ↦ (hΛπ b).le)) +
         SmoothForm.mpullback (TorusBundle.proj _) (TorusBundle.contMDiff_proj _)
           (SmoothForm.mpullback s hsm σ) := by
   refine SmoothForm.mpullback_injective_of_surjective (TorusBundle.contMDiff_mk _)
@@ -304,29 +317,32 @@ theorem mpullback_torusBundleSectionDiffeomorph (hc : IsClosedLatticeFamily ι �
 /-- **A Lagrangian section identifies the fibration with `T*B/Λ`.** If `s` is a smooth Lagrangian
 section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines over `B` pulls `σ` back to the
 symplectic form of `T*B/Λ` descended from the canonical form `ω = -dλ`. -/
-theorem mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm (hc : IsClosedLatticeFamily ι Λ)
+theorem mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm
     (hsm : ContMDiff J I ∞ s) (hsσ : SmoothForm.mpullback s hsm σ = 0) :
     SmoothForm.mpullback (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm)
         (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm).contMDiff σ =
-      TorusBundle.symplecticForm hΛ hc := by
-  rw [mpullback_torusBundleSectionDiffeomorph _ _ _ _ _ hc, hsσ, map_zero, add_zero]
+      TorusBundle.symplecticForm hΛ
+        ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ (fun b ↦ (hΛπ b).le)) := by
+  rw [mpullback_torusBundleSectionDiffeomorph, hsσ, map_zero, add_zero]
 
-include hΛπ in
-/-- **Lagrangian sections and `T*B/Λ`.** For a closed lattice family `Λ` equal to the period
+/-- **Lagrangian sections and `T*B/Λ`.** For a smooth lattice family `Λ` equal to the period
 lattice of a regular Lagrangian torus fibration `π : M → B`, `π` has a smooth Lagrangian section
 exactly when there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to the symplectic form
 of `T*B/Λ`. -/
-theorem exists_lagrangian_section_iff_torusBundle (hc : IsClosedLatticeFamily ι Λ) :
+theorem exists_lagrangian_section_iff_torusBundle :
     (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
         SmoothForm.mpullback s hsm σ = 0) ↔
       ∃ Ψ : TorusBundle Λ hΛ ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = TorusBundle.proj _ y) ∧
-          SmoothForm.mpullback Ψ Ψ.contMDiff σ = TorusBundle.symplecticForm hΛ hc := by
+          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+            TorusBundle.symplecticForm hΛ
+              ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ
+                (fun b ↦ (hΛπ b).le)) := by
   constructor
   · rintro ⟨s, hsm, hs, hsσ⟩
     exact ⟨h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm,
       h.proj_torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm,
-      h.mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm hσc hΛ hΛπ hs hc hsm hsσ⟩
+      h.mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm hσc hΛ hΛπ hs hsm hsσ⟩
   · rintro ⟨Ψ, hΨπ, hΨσ⟩
     -- The image under `Ψ` of the zero section of `T*B/Λ` is a Lagrangian section of `π`.
     set z₀ : B → TorusBundle Λ hΛ := fun x ↦
@@ -351,7 +367,7 @@ theorem exists_lagrangian_section_iff_periodTorusBundle :
         (∀ y, π (Ψ y) = TorusBundle.proj _ y) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
             TorusBundle.symplecticForm _ (h.isClosedLatticeFamily_periodLatticeFamily hσc) :=
-  h.exists_lagrangian_section_iff_torusBundle hσc _ (fun _ ↦ rfl) _
+  h.exists_lagrangian_section_iff_torusBundle hσc _ (fun _ ↦ rfl)
 
 /-- **Lagrangian maps and the period torus bundle.** A regular Lagrangian torus fibration
 `π : M → B` has a smooth section which is a Lagrangian map exactly when there is a diffeomorphism
