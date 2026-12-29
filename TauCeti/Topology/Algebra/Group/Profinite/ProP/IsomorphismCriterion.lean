@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiveTerm
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.FiveTerm
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Character
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Inflation
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.InvariantDual
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCentralSeries
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Surjective
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Transgression
 
@@ -50,8 +49,6 @@ the transgression injective, the second makes it zero.
 
 * `TauCeti.IsProP.surjective_iff_injective_cohomFpMap_one`: a continuous homomorphism from a
   compact group to a pro-`p` group is surjective exactly when it is injective on `H¹(-, 𝔽_p)`.
-* `TauCeti.IsProP.subsingleton_H1ConjInvariants_iff_eq_bot`: a closed normal subgroup `N` of a
-  pro-`p` group `G` is trivial exactly when `H¹(N, 𝔽_p)^G` is.
 * `TauCeti.IsProP.bijective_iff_bijective_cohomFpMap_one_and_injective_cohomFpMap_two`: the
   isomorphism criterion.
 
@@ -101,49 +98,6 @@ theorem IsProP.surjective_iff_injective_cohomFpMap_one (hH : IsProP p H) (φ : G
 
 end Surjective
 
-/-! ### Detecting the trivial subgroup on `H¹` -/
-
-section Kernel
-
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TotallyDisconnectedSpace G] {N : Subgroup G} [N.Normal]
-  [DistribMulAction G (ZMod p)] [ContinuousSMul G (ZMod p)]
-
-/-- **A closed normal subgroup of a pro-`p` group is trivial exactly when it has no nonzero
-invariant `𝔽_p`-characters.** For a closed normal subgroup `N` of a profinite pro-`p` group `G`,
-the `G`-invariant part `H¹(N, 𝔽_p)^G` of `H¹(N, 𝔽_p)` vanishes exactly when `N = 1`. -/
-theorem IsProP.subsingleton_H1ConjInvariants_iff_eq_bot (hG : IsProP p G)
-    (hN : IsClosed (N : Set G)) :
-    Subsingleton (H1ConjInvariants G (ZMod p) N) ↔ N = ⊥ := by
-  have hpM : ∀ m : ZMod p, p • m = 0 := fun m ↦ by
-    rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
-  -- `H¹(N, 𝔽_p)^G` is the continuous `𝔽_p`-dual of `Q = N ⧸ Nᵖ[N, G]`.
-  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) hG.smul_zmod_eq_self p hpM
-  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
-  have hQ : IsProP p (N ⧸ (pLowerCentralStep p N).subgroupOf N) :=
-    (isPGroup_quotient_pLowerCentralStep_subgroupOf N).isProP
-  constructor
-  · intro hsub
-    -- The dual of `Q` vanishes, so the trivial endomorphism of `Q` is surjective and `Q = 1`;
-    -- that is, `N ≤ Nᵖ[N, G]`, and Nakayama's lemma gives `N = 1`.
-    have hs : Function.Surjective (1 : (N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ*
-        (N ⧸ (pLowerCentralStep p N).subgroupOf N)) :=
-      (hQ.surjective_iff_injective_continuousZModDualMap 1).2 fun x y _ ↦
-        e.symm.injective (Subsingleton.elim _ _)
-    refine hG.eq_bot_of_le_pLowerCentralStep Fact.out fun n hn ↦ ?_
-    obtain ⟨q, hq⟩ := hs (⟨n, hn⟩ : N)
-    rw [FunLike.coe_one, Pi.one_apply, eq_comm, QuotientGroup.eq_one_iff,
-      Subgroup.mem_subgroupOf] at hq
-    exact hq
-  · rintro rfl
-    -- The quotient of the trivial subgroup has no nontrivial characters.
-    refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
-    obtain ⟨⟨n, hn⟩, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain rfl : n = 1 := Subgroup.mem_bot.1 hn
-    exact (map_one _).trans (map_one _).symm
-
-end Kernel
-
 /-! ### The isomorphism criterion -/
 
 section Criterion
@@ -176,13 +130,16 @@ private theorem injective_explicitInfl2_ker [DistribMulAction G (ZMod p)]
   let e := φ.quotientKerEquivOfSurjective hs
   have hφ : φ = (ContinuousMonoidHom.ofClass e).comp (QuotientTopGroup.mk _) :=
     ContinuousMonoidHom.ext fun g ↦ (φ.quotientKerEquivOfSurjective_apply_mk hs g).symm
-  refine (injective_cohomFpMap_quotientMk_two_iff p G _ htriv).1 fun a b hab ↦ ?_
-  rw [← (cohomFpLinearEquiv p e 2).symm_apply_apply a,
-    ← (cohomFpLinearEquiv p e 2).symm_apply_apply b, cohomFpLinearEquiv_symm_apply,
-    cohomFpLinearEquiv_symm_apply] at hab ⊢
-  refine congrArg _ (h2 ?_)
-  rw [congrArg (fun ψ : G →ₜ* H ↦ cohomFpMap p ψ 2) hφ, cohomFpMap_comp,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hab]
+  -- So `H²(φ)` is the bijection induced by `e` followed by the canonical inflation map.
+  have hcomp : ⇑(cohomFpMap p φ 2) =
+      ⇑(cohomFpMap p (QuotientTopGroup.mk (φ : G →* H).ker) 2) ∘
+        ⇑(cohomFpLinearEquiv p e 2).symm := by
+    funext x
+    rw [Function.comp_apply, cohomFpLinearEquiv_symm_apply, ← ConcreteCategory.comp_apply,
+      ← cohomFpMap_comp, ← hφ]
+  rw [hcomp] at h2
+  exact (injective_cohomFpMap_quotientMk_two_iff p G _ htriv).1
+    (h2.of_comp_right (cohomFpLinearEquiv p e 2).symm.surjective)
 
 /-- **The isomorphism criterion for pro-`p` groups.** A continuous homomorphism `φ : G → H` of
 profinite pro-`p` groups is bijective, hence a topological isomorphism, exactly when
@@ -195,12 +152,9 @@ theorem IsProP.bijective_iff_bijective_cohomFpMap_one_and_injective_cohomFpMap_t
   refine ⟨fun hφ ↦ ?_, fun ⟨h1, h2⟩ ↦ ?_⟩
   · -- A continuous bijection from a compact group to a Hausdorff group is a topological
     -- isomorphism, which induces bijections on cohomology.
-    let e : G ≃ₜ* H :=
-      { MulEquiv.ofBijective φ hφ with
-        continuous_toFun := φ.continuous
-        continuous_invFun :=
-          (φ.continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective φ hφ)).symm.continuous }
-    have he : ContinuousMonoidHom.ofClass e = φ := ContinuousMonoidHom.ext fun _ ↦ rfl
+    let e : G ≃ₜ* H := .ofBijectiveOfCompact φ φ.continuous hφ
+    have he : ContinuousMonoidHom.ofClass e = φ := ContinuousMonoidHom.ext fun g ↦
+      congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact φ φ.continuous hφ) g
     have hmap (n : ℕ) : ⇑(cohomFpMap p φ n) = ⇑(cohomFpLinearEquiv p e n).symm :=
       funext fun x ↦ he ▸ (cohomFpLinearEquiv_symm_apply p e n x).symm
     rw [hmap, hmap]

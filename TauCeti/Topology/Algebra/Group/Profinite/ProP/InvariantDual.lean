@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ConjInvari
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCentralSeries
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Surjective
 
 /-!
 # The invariant part of `H¹(N, 𝔽_p)` and the rank of `N ⧸ Nᵖ[N, G]`
@@ -35,6 +38,8 @@ makes the dimension of `H²(G, 𝔽_p)` the relation rank of `G`.
   `N ⧸ Nᵖ[N, G]` is topologically finitely generated.
 * `TauCeti.natCard_H1ConjInvariants`: in that case `H¹(N, 𝔽_p)^G` has `p ^ d(N ⧸ Nᵖ[N, G])`
   elements.
+* `TauCeti.IsProP.subsingleton_H1ConjInvariants_iff_eq_bot`: a closed normal subgroup `N` of a
+  pro-`p` group `G` is trivial exactly when `H¹(N, 𝔽_p)^G` is.
 
 ## References
 
@@ -168,5 +173,38 @@ theorem natCard_H1ConjInvariants
     rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]).toEquiv,
     Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod,
     hQ.finrank_continuousZModDual_eq_topologicalGeneratorRankNat h]
+
+omit hN htriv in
+/-- **A closed normal subgroup of a pro-`p` group is trivial exactly when it has no nonzero
+invariant `𝔽_p`-characters.** For a closed normal subgroup `N` of a profinite pro-`p` group `G`,
+the `G`-invariant part `H¹(N, 𝔽_p)^G` of `H¹(N, 𝔽_p)` vanishes exactly when `N = 1`. -/
+theorem IsProP.subsingleton_H1ConjInvariants_iff_eq_bot (hG : IsProP p G)
+    (hN : IsClosed (N : Set G)) :
+    Subsingleton (H1ConjInvariants G (ZMod p) N) ↔ N = ⊥ := by
+  have hpM : ∀ m : ZMod p, p • m = 0 := fun m ↦ by
+    rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
+  -- `H¹(N, 𝔽_p)^G` is the continuous `𝔽_p`-dual of `Q = N ⧸ Nᵖ[N, G]`.
+  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) hG.smul_zmod_eq_self p hpM
+  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
+  have hQ : IsProP p (N ⧸ (pLowerCentralStep p N).subgroupOf N) :=
+    (isPGroup_quotient_pLowerCentralStep_subgroupOf N).isProP
+  constructor
+  · intro hsub
+    -- The dual of `Q` vanishes, so the trivial endomorphism of `Q` is surjective and `Q = 1`;
+    -- that is, `N ≤ Nᵖ[N, G]`, and Nakayama's lemma gives `N = 1`.
+    have hs : Function.Surjective (1 : (N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ*
+        (N ⧸ (pLowerCentralStep p N).subgroupOf N)) :=
+      (hQ.surjective_iff_injective_continuousZModDualMap 1).2 fun x y _ ↦
+        e.symm.injective (Subsingleton.elim _ _)
+    refine hG.eq_bot_of_le_pLowerCentralStep Fact.out fun n hn ↦ ?_
+    obtain ⟨q, hq⟩ := hs (⟨n, hn⟩ : N)
+    rw [FunLike.coe_one, Pi.one_apply, eq_comm, QuotientGroup.eq_one_iff,
+      Subgroup.mem_subgroupOf] at hq
+    exact hq
+  · rintro rfl
+    -- The quotient of the trivial subgroup has no nontrivial characters.
+    refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
+    obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [Subsingleton.elim n 1, QuotientGroup.mk_one, map_one, map_one]
 
 end TauCeti
