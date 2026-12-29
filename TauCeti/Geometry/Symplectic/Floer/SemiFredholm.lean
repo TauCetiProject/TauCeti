@@ -197,6 +197,20 @@ theorem IsCylindricalNearEnds.exists_mem_Icc_prod_Icc_eq
   · exact Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2
   · exact Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2
 
+/-- Two choices of Floer data that are cylindrical near the ends with the same end data and radius
+`R` agree at the points `(s, t)` with `s ∉ (-R, R)`. -/
+theorem IsCylindricalNearEnds.eq_of_notMem_Ioo
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {u' : ℝ × ℝ → V}
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hcyl' : IsCylindricalNearEnds J' Ks' Kt' Jm Jp Hm Hp R u') {z : ℝ × ℝ}
+    (hz : z.1 ∉ Ioo (-R) R) : J z = J' z ∧ Ks z = Ks' z ∧ Kt z = Kt' z := by
+  refine ⟨?_, (hcyl.hamiltonianS_eq_zero z hz).trans (hcyl'.hamiltonianS_eq_zero z hz).symm, ?_⟩ <;>
+    rw [mem_Ioo, not_and_or, not_lt, not_lt] at hz <;> rcases hz with h | h
+  · rw [hcyl.almostComplex_eq_of_le_neg z h, hcyl'.almostComplex_eq_of_le_neg z h]
+  · rw [hcyl.almostComplex_eq_of_le z h, hcyl'.almostComplex_eq_of_le z h]
+  · rw [hcyl.hamiltonianT_eq_of_le_neg z h, hcyl'.hamiltonianT_eq_of_le_neg z h]
+  · rw [hcyl.hamiltonianT_eq_of_le z h, hcyl'.hamiltonianT_eq_of_le z h]
+
 /-- Floer data cylindrical near the ends with radius `R` are cylindrical near the ends with every
 larger radius. -/
 theorem IsCylindricalNearEnds.mono (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)

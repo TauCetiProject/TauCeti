@@ -84,6 +84,8 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
+* `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm`: the
+  elliptic estimate with an error term that only has to be injective on the kernel.
 * `TauCeti.IsSectionElliptic.injective_sobolevDifferentialOperatorCLM_iff`,
   `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorCLM_iff`,
   `TauCeti.IsSectionElliptic.bijective_sobolevDifferentialOperatorCLM_iff`: an elliptic operator is
@@ -285,6 +287,25 @@ theorem isClosed_range_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic �
   obtain ⟨C', K, hK, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
     (A.isCompactOperator_inclusion (sub_one_lt s)) hC
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate _ hK hbound
+
+/-- **The elliptic estimate transverse to the kernel.** Let `D` be an elliptic operator of order at
+most `m` and let `j` be a continuous linear map on `H^s`, `s = t + m`, which is injective on the
+smooth solutions of `D v = 0`, for instance the pairings with a basis of them. Then
+`‖u‖_{H^s} ≤ C (‖D u‖_{H^t} + ‖j u‖)`. -/
+theorem exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace ℝ Z] (j : A.sobolevSpace s →L[ℝ] Z)
+    (hj : ∀ v, D v = 0 → j (A.ofContMDiffSection s v) = 0 → v = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : A.sobolevSpace s,
+      ‖u‖ ≤ C * (‖A.sobolevDifferentialOperatorCLM B hD h.le u‖ + ‖j u‖) := by
+  obtain ⟨C, hC⟩ :=
+    hDe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A B h (sub_one_lt s).le
+  obtain ⟨C', K, hK, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
+    (A.isCompactOperator_inclusion (sub_one_lt s)) hC
+  refine ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_compact_estimate _ hK hbound ?_
+  rw [hDe.ker_sobolevDifferentialOperatorCLM A B h.le, Submodule.disjoint_def]
+  rintro _ ⟨v, hv, rfl⟩ hjv
+  rw [hj v hv hjv, map_zero]
 
 /-- **Injectivity does not depend on the Sobolev order.** An elliptic operator `D` is injective on
 `H^s` exactly when it is injective on smooth sections. -/

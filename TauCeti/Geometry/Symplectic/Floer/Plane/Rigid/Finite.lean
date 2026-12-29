@@ -405,7 +405,7 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
   · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
+    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
   · -- Reversing time negates the action.
     have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
     simp only [neg_neg] at h
