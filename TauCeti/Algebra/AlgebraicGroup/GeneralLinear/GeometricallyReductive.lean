@@ -32,7 +32,7 @@ kernel of the graded map `Sym V → Sym k` that `φ` induces. The ideal is homog
 to the homogeneous component of the invariant.
 
 For the actions of `GL_n` on affine schemes, the consequences are in
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`.
 
 ## Main results
 

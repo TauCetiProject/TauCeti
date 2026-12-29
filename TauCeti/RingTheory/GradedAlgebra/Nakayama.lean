@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Adjoin.Basic
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
 import TauCeti.RingTheory.GradedAlgebra.Generators
 
@@ -42,6 +43,8 @@ element of degree `n > 0` is a combination of products of generators, none of th
   subalgebra containing the degree-zero part and such generators is everything.
 * `TauCeti.GradedAlgebra.adjoin_eq_top_of_irrelevant_le_of_mem_bot`: when the degree-zero part
   consists of scalars, such generators generate the graded algebra as an `R`-algebra.
+* `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant`: in that case, the graded algebra is finitely
+  generated if its irrelevant ideal is.
 * `TauCeti.GradedAlgebra.surjective_aeval_of_irrelevant_le`: in that case, evaluation of
   polynomials at such a family of generators is surjective.
 * `TauCeti.GradedAlgebra.irrelevant_le_span_range`: the irrelevant ideal is contained in the ideal
@@ -171,6 +174,18 @@ theorem adjoin_eq_top_of_irrelevant_le_of_mem_bot (h𝒜 : ∀ x ∈ 𝒜 0, x �
     Algebra.adjoin R s = ⊤ :=
   subalgebra_eq_top_of_irrelevant_le 𝒜 _ (fun x hx ↦ bot_le (a := Algebra.adjoin R s) (h𝒜 x hx))
     Algebra.subset_adjoin hs h
+
+/-- If the degree-zero part of `A` consists of scalars and the irrelevant ideal of `A` is finitely
+generated, then `A` is a finitely generated `R`-algebra. -/
+theorem finiteType_of_fg_irrelevant (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
+    (h : (irrelevant 𝒜).toIdeal.FG) : Algebra.FiniteType R A := by
+  rw [irrelevant_eq_span] at h
+  -- Finitely many homogeneous elements of positive degree generate the irrelevant ideal.
+  obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 h
+  refine ⟨⟨t, adjoin_eq_top_of_irrelevant_le_of_mem_bot 𝒜 h𝒜 (fun x hx ↦ ?_) ?_⟩⟩
+  · simpa using ht hx
+  · rw [irrelevant_eq_span]
+    exact le_sup_of_le_left hspan.le
 
 /-- If the degree-zero part of `A` consists of scalars, evaluation of polynomials at a family of
 homogeneous elements of positive degree which generate the irrelevant ideal modulo its square is
