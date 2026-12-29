@@ -55,7 +55,7 @@ variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [Meas
   {β : Type*} [MeasurableSpace β] {𝓕 : Filtration ι mΩ}
 
 /-- A deterministic measurable function of time and mark is a predictable integrand. -/
-theorem isPredictableIntegrand_of_measurable [OrderTopology ι]
+theorem _root_.Measurable.isPredictableIntegrand_deterministic [OrderTopology ι]
     [SecondCountableTopology ι] [BorelSpace ι] {g : ι × E → β} (hg : Measurable g) :
     IsPredictableIntegrand 𝓕 fun q : ι × Ω × E ↦ g (q.1, q.2.2) :=
   hg.comp ((𝓕.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd)
@@ -74,7 +74,8 @@ variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [DenselyOrdered ι] [Topolo
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
 
 /-- The strict past of an adapted random measure is predictable. -/
-theorem measurable_restrict_Iio_predictable {𝓕 : Filtration ι mΩ} {N : Ω → Measure (ι × E)}
+theorem _root_.MeasureTheory.Adapted.measurable_restrict_Iio_predictable
+    {𝓕 : Filtration ι mΩ} {N : Ω → Measure (ι × E)}
     (hN : Adapted 𝓕 fun t ω ↦ (N ω).restrict (Iic t ×ˢ univ)) :
     Measurable[𝓕.predictable] fun p : ι × Ω ↦
       (N p.2).restrict (Iio p.1 ×ˢ univ) := by
@@ -94,13 +95,14 @@ theorem measurable_restrict_Iio_predictable {𝓕 : Filtration ι mΩ} {N : Ω �
     Measure.isLeftContinuous_setLIntegral_Iio ((N ω).restrict S).fst (fun _ ↦ 1)
 
 /-- A measurable function of time, strict past and mark is predictable. -/
-theorem isPredictableIntegrand_of_measurable_restrict_Iio {β : Type*} [MeasurableSpace β]
+theorem _root_.MeasureTheory.Adapted.isPredictableIntegrand_comp_restrict_Iio
+    {β : Type*} [MeasurableSpace β]
     {𝓕 : Filtration ι mΩ} {N : Ω → Measure (ι × E)}
     (hN : Adapted 𝓕 fun t ω ↦ (N ω).restrict (Iic t ×ˢ univ))
     {K : (ι × Measure (ι × E)) × E → β} (hK : Measurable K) :
     IsPredictableIntegrand 𝓕 fun q : ι × Ω × E ↦
       K ((q.1, (N q.2.1).restrict (Iio q.1 ×ˢ univ)), q.2.2) :=
   hK.comp (((𝓕.measurable_fst_predictable.prodMk
-    (measurable_restrict_Iio_predictable hN)).comp measurable_fst).prodMk measurable_snd)
+    hN.measurable_restrict_Iio_predictable).comp measurable_fst).prodMk measurable_snd)
 
 end TauCeti

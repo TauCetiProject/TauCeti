@@ -113,7 +113,7 @@ theorem hasStochasticIntensity_of_isPoissonRandomMeasure [SigmaFinite Q]
     HasStochasticIntensity P₀ 𝓕 id Q fun q ↦ g (q.1, q.2.2) := by
   have hN := hP₀
   simp_rw [← TemporalPointMeasure.toMeasure_toMarkedPointMeasure] at hN
-  refine hasStochasticIntensity_iff.2 ⟨inferInstance, isPredictableIntegrand_of_measurable hg,
+  refine hasStochasticIntensity_iff.2 ⟨inferInstance, hg.isPredictableIntegrand_deterministic,
     fun _ ↦ MarkedLocallyFiniteMeasure.mk' _ hN.measure_prod_univ_lt_top,
     isCompensator_of_isPoissonRandomMeasure (by rwa [MarkedLocallyFiniteMeasure.toMeasure_mk']) h𝓕,
     ae_of_all _ fun _ ↦ ?_⟩
