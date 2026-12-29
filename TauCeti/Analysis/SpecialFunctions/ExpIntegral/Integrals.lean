@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
@@ -44,7 +45,8 @@ which gives the integral of `E_p E_q`.
 
 ## Main results
 
-* `TauCeti.integral_expIntegralE_sub_one_add_ofReal`: DLMF 8.19.23, `∫_z^∞ E_{p−1}(t) dt = E_p(z)`.
+* `TauCeti.integral_expIntegralE_sub_one_add_ofReal`: DLMF 8.19.23, `∫_z^∞ E_{p−1}(t) dt = E_p(z)`
+  for `z ∈ slitPlane`, along the horizontal ray `z + t`, `t > 0`.
 * `TauCeti.integral_cpow_mul_exp_neg_mul_mul_expIntegralE`: DLMF 8.19.25 for `Re a > −1`, with the
   principal branch of the Gauss function, and
   `TauCeti.integral_cpow_mul_exp_neg_mul_mul_expIntegralE_eq_ordinaryHypergeometric`, its form with
@@ -171,26 +173,20 @@ theorem integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE_iff (hp : 1 < p.re) (
       0 < b.re := by
   refine ⟨fun h ↦ ?_, fun hb ↦ integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE ha hb
     (by rw [add_re]; linarith)⟩
-  -- near `0` the factor `e^{−at} E_p(t)` is bounded below by `r = ‖(p − 1)⁻¹‖/2 > 0`
+  -- near `0` the integrand is `Θ(t^{b−1})`, as `e^{−at} E_p(t)` has the nonzero limit `1/(p − 1)`
   have hp1 : (p - 1)⁻¹ ≠ 0 := inv_ne_zero (sub_ne_zero.2 (by rintro rfl; simp at hp))
-  set r : ℝ := ‖(p - 1)⁻¹‖ / 2
-  have hr : 0 < r := half_pos (norm_pos_iff.2 hp1)
   have hlim : Tendsto (fun t : ℝ ↦ cexp (-(a * t)) * expIntegralE p t) (𝓝[>] 0)
       (𝓝 (p - 1)⁻¹) := by
     have he : Tendsto (fun t : ℝ ↦ cexp (-(a * t))) (𝓝[>] 0) (𝓝 1) :=
       (Continuous.tendsto' (by fun_prop) 0 1 (by simp)).mono_left nhdsWithin_le_nhds
     simpa using he.mul (tendsto_expIntegralE_ofReal_nhdsGT_zero hp)
-  obtain ⟨δ, hδ, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    (hlim.norm.eventually_const_lt (half_lt_self (norm_pos_iff.2 hp1)))
-  have hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (b - 1)) (Ioo 0 δ) := by
-    refine ((h.mono_set Ioo_subset_Ioi_self).norm.const_mul r⁻¹).mono'
-      (measurable_ofReal.pow_const _).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    have ht' : r < ‖cexp (-(a * t)) * expIntegralE p t‖ := hsub ht
-    rw [mul_assoc, norm_mul _ (cexp _ * _), mul_left_comm]
-    exact le_mul_of_one_le_right (norm_nonneg _) (by
-      rw [← div_eq_inv_mul, one_le_div hr]; exact ht'.le)
-  simpa using (intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 hint
+  have hO := (hlim.isTheta_smul (f := fun t : ℝ ↦ (t : ℂ) ^ (b - 1)) hp1).2
+  simp only [smul_eq_mul, ← mul_assoc] at hO
+  obtain ⟨s, hs, hint⟩ := hO.integrableAtFilter
+    (measurable_ofReal.pow_const _).aestronglyMeasurable.stronglyMeasurableAtFilter
+    ⟨Ioi 0, self_mem_nhdsWithin, h⟩
+  obtain ⟨δ, hδ, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hs
+  simpa using (intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 (hint.mono_set hsub)
 
 /-! ### The Laplace transform -/
 
