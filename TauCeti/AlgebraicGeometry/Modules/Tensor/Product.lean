@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
@@ -166,9 +167,8 @@ variable {X} in
 of sheaves of modules into presheaves of modules with the braided evaluation at the open. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.sectionsFunctorLaxBraided (U : X.Opens) :
     (Scheme.Modules.sectionsFunctor U).LaxBraided :=
-  letI F : X.Modules ⥤ PresheafOfModulesOfCommRing.{v} X.presheaf := _root_.SheafOfModules.forget _
-  letI : F.LaxBraided := SheafOfModules.forgetLaxBraided X.sheaf
-  inferInstanceAs (F ⋙ PresheafOfModulesOfCommRing.evaluation (Opposite.op U)).LaxBraided
+  -- both functors are by definition the evaluation at `U` of the underlying presheaf of modules
+  inferInstanceAs (_root_.SheafOfModules.openSectionsFunctor X.sheaf U).LaxBraided
 
 variable {X} in
 /-- The image of an `𝒪ₓ`-module under the sections functor is its module of sections over `U`. -/
@@ -212,17 +212,10 @@ variable {X} in
 lemma _root_.AlgebraicGeometry.Scheme.Modules.sectionsFunctor_ε
     (U : X.Opens) :
     Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) =
-      𝟙 (ModuleCat.of Γ(X, U) Γ(X, U)) := by
-  let F : X.Modules ⥤ PresheafOfModulesOfCommRing.{v} X.presheaf :=
-    _root_.SheafOfModules.forget _
-  let _ : F.LaxMonoidal := SheafOfModules.forgetLaxMonoidal X.sheaf
-  -- Retype the forgetful functor over the commutative structure presheaf so that its
-  -- monoidal structure is visible to instance search.
-  change Functor.LaxMonoidal.ε
-    (F ⋙ PresheafOfModulesOfCommRing.evaluation (Opposite.op U)) = _
-  have hε : Functor.LaxMonoidal.ε F = 𝟙 _ := SheafOfModules.forget_ε X.sheaf
-  rw [Functor.LaxMonoidal.comp_ε, hε]
-  rfl
+      𝟙 (ModuleCat.of Γ(X, U) Γ(X, U)) :=
+  -- `sectionsFunctor U` is by definition `openSectionsFunctor X.sheaf U`, as a lax monoidal functor
+  ModuleCat.hom_ext (LinearMap.ext fun r ↦
+    _root_.SheafOfModules.openSectionsFunctor_ε_apply (R := X.sheaf) (U := U) r)
 
 end
 
