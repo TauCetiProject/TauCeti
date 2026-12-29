@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Hypersurface
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.RingTheory.MvPolynomial.Ideal
@@ -82,64 +82,10 @@ local notation "𝒮" => homogeneousSubmodule k V
 local notation "ℙ" => Proj (homogeneousSubmodule k V)
 local notation "ιₖ" => _root_.SymmetricAlgebra.ι k V
 
-/-- Multiplication by a linear form, on the sections over an open. -/
-private def linearFormMulLinear (v : V) (U : (ℙ).Opens) :
-    Γ(twistingSheaf 𝒮 (-1), U) →ₗ[Γ(ℙ, U)] Γ(ℙ, U) :=
-  (sectionsLinearEquivTwistingSheafZero 𝒮 U).symm.toLinearMap ∘ₗ
-    twistingSheaf.mul 𝒮 U 1 (-1)
-      (toTwistingSheaf 𝒮 rfl U ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩)
-
-/-- Multiplication by a linear form commutes with restriction of sections. -/
-private theorem linearFormMulLinear_res (v : V) {U W : (ℙ).Opens} (i : W ⟶ U)
-    (t : Γ(twistingSheaf 𝒮 (-1), U)) :
-    linearFormMulLinear v W ((twistingSheaf 𝒮 (-1)).presheaf.map i.op t) =
-      (ℙ).presheaf.map i.op (linearFormMulLinear v U t) := by
-  apply (sectionsLinearEquivTwistingSheafZero 𝒮 W).injective
-  simp only [linearFormMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, sectionsLinearEquivTwistingSheafZero_res]
-  rw [← res_toTwistingSheaf (n := 1) rfl i, ← twistingSheaf.res_mul]
-  -- The two sides differ only in the degree index `1 + -1`, which reduces to `0`.
-  rfl
-
-/-- Multiplication by a linear form `v`, as a morphism `𝒪(-1) ⟶ 𝒪` on `ℙ(V)`. -/
-private def linearFormMul (v : V) : twistingSheaf 𝒮 (-1) ⟶ 𝟙_ (ℙ).Modules where
-  val :=
-    { app := fun U ↦ by
-        -- Elaborating the morphism first fixes the module structures on both sides.
-        let φ := ModuleCat.ofHom (linearFormMulLinear (k := k) v U.unop)
-        exact φ
-      naturality := by
-        rintro ⟨U⟩ ⟨W⟩ ⟨f⟩
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext
-        intro t
-        -- The unit module is the structure sheaf, so its map is the restriction of `(ℙ).presheaf`.
-        exact linearFormMulLinear_res v f t }
-
 variable (k) in
-/-- The ideal sheaf of the hyperplane `V₊(v)` of a linear form `v` in `ℙ(V) = Proj (Sym V)`: the
-image of multiplication by `v` from `𝒪(-1)` to the structure sheaf. -/
+/-- The ideal sheaf of the hyperplane `V₊(v)`, the degree-one hypersurface defined by `ι v`. -/
 def hyperplaneIdeal (v : V) : (ℙ).IdealSheafData :=
-  (linearFormMul (k := k) v).imageIdealSheaf
-
-private theorem linearFormMul_app (v : V) (U : (ℙ).Opens) (s : Γ(twistingSheaf 𝒮 (-1), U)) :
-    (linearFormMul (k := k) v).app U s = linearFormMulLinear v U s :=
-  (rfl)
-
-/-- On the chart `D₊(w)`, multiplication by `v` sends the standard generator `w⁻¹` of `𝒪(-1)` to
-the function `v / w`. -/
-private theorem linearFormMul_app_chartGenerator (v w : V) :
-    (linearFormMul (k := k) v).app (basicOpen 𝒮 (ιₖ w))
-        (twistingSheaf.chartGenerator (-1) _ (ι_mem_homogeneousSubmodule k V w) _ le_rfl) =
-      awayToSection 𝒮 (ιₖ w) (awayLinearMap k w v) := by
-  apply (sectionsLinearEquivTwistingSheafZero 𝒮 _).injective
-  simp only [linearFormMul_app, linearFormMulLinear, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  refine twistingSheaf.ext fun x ↦ ?_
-  rw [twistingSheaf.mul_apply, sectionsLinearEquivTwistingSheafZero_apply_apply,
-    awayLinearMap_apply, val_awayToSection_mk_apply]
-  -- Both sides are the fraction `v / w`, up to the factors `w ^ 0 = 1` and `1`.
-  norm_num [twistingSheaf.chartGenerator_apply, toTwistingSheaf_apply_apply, Localization.mk_mul]
+  hypersurfaceIdeal k ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩
 
 variable (k) in
 /-- **The local equation of a hyperplane.** On the standard chart `D₊(w)` of a linear form `w`, the
@@ -148,21 +94,8 @@ theorem hyperplaneIdeal_ideal_basicOpen (v w : V) :
     (hyperplaneIdeal k v).ideal ⟨basicOpen 𝒮 (ιₖ w),
       isAffineOpen_basicOpen 𝒮 _ (ι_mem_homogeneousSubmodule k V w) one_pos⟩ =
       Ideal.span {awayToSection 𝒮 (ιₖ w) (awayLinearMap k w v)} := by
-  rw [hyperplaneIdeal, Scheme.Modules.Hom.imageIdealSheaf_ideal]
-  ext r
-  rw [Scheme.Modules.Hom.mem_imageIdeal, Ideal.mem_span_singleton']
-  let e := twistingSheaf.chartSectionsLinearEquiv (-1) _ (ι_mem_homogeneousSubmodule k V w)
-    (basicOpen 𝒮 (ιₖ w)) le_rfl
-  have he (a : Γ(ℙ, basicOpen 𝒮 (ιₖ w))) : (linearFormMul (k := k) v).app _ (e a) =
-      a * awayToSection 𝒮 (ιₖ w) (awayLinearMap k w v) := by
-    rw [twistingSheaf.chartSectionsLinearEquiv_apply, linearFormMul_app, map_smul,
-      ← linearFormMul_app, linearFormMul_app_chartGenerator, smul_eq_mul]
-  constructor
-  · rintro ⟨s, rfl⟩
-    obtain ⟨a, rfl⟩ := e.surjective s
-    exact ⟨a, (he a).symm⟩
-  · rintro ⟨a, rfl⟩
-    exact ⟨e a, he a⟩
+  simpa only [hyperplaneIdeal, awayLinearMap_apply] using
+    hypersurfaceIdeal_ideal_basicOpen k ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩ w
 
 variable (k) in
 /-- **The hyperplane is the complement of its chart.** The support of the hyperplane ideal of a
@@ -170,65 +103,29 @@ linear form `v` is the complement of the standard open `D₊(v)`. -/
 @[simp]
 theorem coe_support_hyperplaneIdeal (v : V) :
     ((hyperplaneIdeal k v).support : Set ℙ) = (basicOpen 𝒮 (ιₖ v) : Set ℙ)ᶜ := by
-  ext x
-  have hx : x ∈ (⊤ : (ℙ).Opens) := trivial
-  rw [← iSup_basicOpen_ι_eq_top k V id (by simp)] at hx
-  obtain ⟨w, hw⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-  have hU := isAffineOpen_basicOpen 𝒮 (ιₖ w) (ι_mem_homogeneousSubmodule k V w) one_pos
-  rw [SetLike.mem_coe, Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨_, hU⟩) hw]
-  simp only [hyperplaneIdeal_ideal_basicOpen, Scheme.zeroLocus_span, Scheme.zeroLocus_singleton]
-  rw [awayLinearMap_apply, basicOpen_awayToSection_mk, basicOpen_mul]
-  simp only [Set.mem_compl_iff, SetLike.mem_coe, TopologicalSpace.Opens.mem_inf]
-  exact not_congr (and_iff_right hw)
-
-/-- The ring of functions on the standard chart of a nonzero linear form is nontrivial. -/
-private theorem nontrivial_sections_basicOpen {v : V} (hv : v ≠ 0) :
-    Nontrivial Γ(ℙ, basicOpen 𝒮 (ιₖ v)) := by
-  have hι : ιₖ v ≠ 0 := (map_ne_zero_iff _ (_root_.SymmetricAlgebra.ι_injective k V)).mpr hv
-  have : IsDomain (Localization.Away (ιₖ v)) :=
-    IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors hι)
-  have : Nontrivial (Away 𝒮 (ιₖ v)) :=
-    ⟨0, 1, fun h ↦ zero_ne_one (α := Localization.Away (ιₖ v))
-      (by simpa using congrArg HomogeneousLocalization.val h)⟩
-  exact (basicOpenIsoAway 𝒮 (ιₖ v) (ι_mem_homogeneousSubmodule k V v)
-    one_pos).commRingCatIsoToRingEquiv.injective.nontrivial
-
-private theorem linearFormMul_ne_zero {v : V} (hv : v ≠ 0) : linearFormMul (k := k) v ≠ 0 := by
-  intro h
-  have := nontrivial_sections_basicOpen (k := k) hv
-  have he := linearFormMul_app_chartGenerator (k := k) v v
-  have hz : (linearFormMul (k := k) v).app (basicOpen 𝒮 (ιₖ v))
-      (twistingSheaf.chartGenerator (-1) _ (ι_mem_homogeneousSubmodule k V v) _ le_rfl) = 0 :=
-    congrArg (fun f : twistingSheaf 𝒮 (-1) ⟶ 𝟙_ (ℙ).Modules ↦ f.app (basicOpen 𝒮 (ιₖ v))
-      (twistingSheaf.chartGenerator (-1) _ (ι_mem_homogeneousSubmodule k V v) _ le_rfl)) h
-  have hone : awayToSection 𝒮 (ιₖ v) (awayLinearMap k v v) = (1 : Γ(ℙ, basicOpen 𝒮 (ιₖ v))) := by
-    rw [awayLinearMap_self, map_one]
-  -- The sections of the unit module sheaf are the functions on `ℙ(V)`.
-  have h0 : (0 : Γ(ℙ, basicOpen 𝒮 (ιₖ v))) = awayToSection 𝒮 (ιₖ v) (awayLinearMap k v v) :=
-    hz.symm.trans he
-  exact zero_ne_one (h0.trans hone)
-
-private theorem mono_linearFormMul {v : V} (hv : v ≠ 0) : Mono (linearFormMul (k := k) v) := by
-  have : Nontrivial V := ⟨⟨v, 0, hv⟩⟩
-  exact InvertibleSheaf.mono_of_ne_zero_to_unit ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ _
-    (linearFormMul_ne_zero hv)
+  exact coe_support_hypersurfaceIdeal k ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩
 
 variable (k) in
 /-- **Hyperplanes are effective Cartier divisors.** The hyperplane of a nonzero linear form `v` is
 an effective Cartier divisor on `ℙ(V)`. -/
 theorem isEffectiveCartier_hyperplaneIdeal {v : V} (hv : v ≠ 0) :
-    (hyperplaneIdeal k v).IsEffectiveCartier :=
-  have := mono_linearFormMul (k := k) hv
-  InvertibleSheaf.isEffectiveCartier_imageIdealSheaf ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ _
+    (hyperplaneIdeal k v).IsEffectiveCartier := by
+  have : Nontrivial V := ⟨⟨v, 0, hv⟩⟩
+  apply isEffectiveCartier_hypersurfaceIdeal k
+  exact fun h ↦ hv ((_root_.SymmetricAlgebra.ι_injective k V)
+    (by simpa using congrArg Subtype.val h))
 
 /-- **The ideal sheaf of a hyperplane is `𝒪(-1)`.** The class in the Picard group of the ideal
 sheaf of the hyperplane of a nonzero linear form is the class of `𝒪(-1)`. -/
 @[simp]
 theorem mk_toInvertibleSheaf_hyperplaneIdeal {v : V} (hv : v ≠ 0) :
     LineBundleClass.mk (isEffectiveCartier_hyperplaneIdeal k hv).toInvertibleSheaf =
-      LineBundleClass.mk ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ :=
-  have := mono_linearFormMul (k := k) hv
-  InvertibleSheaf.mk_toInvertibleSheaf_imageIdealSheaf ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ _
+      LineBundleClass.mk ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ := by
+  have : Nontrivial V := ⟨⟨v, 0, hv⟩⟩
+  exact mk_toInvertibleSheaf_hypersurfaceIdeal
+    (F := ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩)
+    (fun h ↦ hv ((_root_.SymmetricAlgebra.ι_injective k V)
+      (by simpa using congrArg Subtype.val h)))
 
 /-- The inverse of the class in the Picard group of the ideal sheaf of the hyperplane of a nonzero
 linear form is the class `[𝒪(1)]` of the hyperplane divisor. -/

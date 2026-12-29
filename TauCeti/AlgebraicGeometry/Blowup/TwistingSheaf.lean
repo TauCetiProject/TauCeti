@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.ImageIdeal
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 
 /-!
@@ -343,14 +344,11 @@ private theorem ideal_exceptional_chartOpen (a : I) :
 private theorem imageIdeal_twistingSheafToStructureSheaf (a : I) :
     (twistingSheafToStructureSheaf I).imageIdeal (chartOpen a) =
       Ideal.span {coefficientSection (chartOpen a) (a : R)} := by
-  ext r
-  rw [Scheme.Modules.Hom.mem_imageIdeal, Ideal.mem_span_singleton']
-  let e := twistingSheaf.chartSectionsLinearEquiv 1 (monomialDegreeOne a.property)
-    (monomialDegreeOne_mem_grade a.property) (chartOpen a) le_rfl
-  refine e.surjective.exists.trans ?_
-  exact exists_congr fun c ↦
-    Iff.of_eq (congrArg (· = r)
-      (twistingSheafToStructureSheaf_app_chartSectionsLinearEquiv a _ le_rfl c))
+  rw [twistingSheaf.imageIdeal_eq_span_chartGenerator 1 _ _
+    (monomialDegreeOne_mem_grade a.property) _ le_rfl,
+    twistingSheafToStructureSheaf_app_chartGenerator]
+  -- `chartOpen` abbreviates the standard open appearing in the chart-generator formula.
+  rfl
 
 variable (I) in
 private theorem imageIdealSheaf_twistingSheafToStructureSheaf :

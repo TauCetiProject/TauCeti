@@ -44,10 +44,6 @@ namespace WeierstrassCurve
 
 variable {k : Type u} [Field k] (W : WeierstrassCurve k)
 
-/-- The Weierstrass polynomial does not vanish: it takes the value `-1` at `[1 : 0 : 0]`. -/
-private theorem polynomial_ne_zero : W.toProjective.polynomial ≠ 0 := fun h ↦ by
-  simpa [Projective.eval_polynomial] using congrArg (MvPolynomial.eval ![1, 0, 0]) h
-
 /-- **The arithmetic genus of a Weierstrass curve is one.** The projective model of a Weierstrass
 curve over a field, smooth or singular, has `dim_k H¹(𝒪) = 1`, as for every plane cubic. -/
 theorem genus_projModel : W.projModel.genus k = 1 := by
@@ -58,7 +54,7 @@ theorem genus_projModel : W.projModel.genus k = 1 := by
     ((HomogeneousIdeal.over_proj_quotientGrading _).trans W.projModelOver_eq_toSpecCoeff.symm)⟩
   have h := W.toProjective.homogeneousIdeal.two_mul_genus_proj_quotientGrading
     W.toProjective.toIdeal_homogeneousIdeal W.toProjective.isHomogeneous_polynomial
-    W.polynomial_ne_zero three_pos
+    W.toProjective.polynomial_ne_zero three_pos
   rw [genus_eq_of_isIso k f]
   push_cast at h
   omega
