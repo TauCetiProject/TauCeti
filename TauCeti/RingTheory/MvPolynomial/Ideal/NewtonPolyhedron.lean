@@ -85,6 +85,7 @@ theorem newtonPolyhedron_subset_iff {C : Set (σ → ℝ)} (hC : Convex ℝ C) :
   simp [newtonPolyhedron_def, hC.convexHull_subset_iff, Set.subset_def]
 
 /-- A larger ideal has a larger Newton polyhedron. -/
+@[gcongr]
 theorem newtonPolyhedron_mono (h : I ≤ J) : I.newtonPolyhedron ⊆ J.newtonPolyhedron :=
   (newtonPolyhedron_subset_iff J.convex_newtonPolyhedron).2 fun _ hs ↦
     exponentVector_mem_newtonPolyhedron (h hs)
