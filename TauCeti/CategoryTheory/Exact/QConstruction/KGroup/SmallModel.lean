@@ -147,6 +147,15 @@ theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact 
   simp only [map_def]
   exact ExactEquiv.kGroupMap_eq_of_iso _ _ hF hG α n
 
+/-- Replacing the exact structures by equal ones does not change whether a functor induces
+bijections of K-groups. An equality of exact structures cannot be rewritten in `map hF n`, because
+the type of `hF` depends on them. -/
+theorem map_bijective_congr {E₁ : ExactStructure C} {E₁' : ExactStructure D} (h : E = E₁)
+    (h' : E' = E₁') (hF : E.IsConflationExact E' F) (hF₁ : E₁.IsConflationExact E₁' F) (n : ℕ) :
+    Function.Bijective (map.{w} hF n) ↔ Function.Bijective (map.{w} hF₁ n) := by
+  subst h h'
+  rfl
+
 /-- **A functor whose values are zero objects induces the trivial maps of K-groups.** -/
 theorem map_eq_one_of_isZero (hF : E.IsConflationExact E' F) (h : ∀ X, IsZero (F.obj X)) (n : ℕ) :
     map.{w} hF n = 1 := by

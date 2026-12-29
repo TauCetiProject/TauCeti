@@ -16,17 +16,18 @@ import TauCeti.Geometry.Manifold.BumpFunction
 Let `M` and `N` be σ-compact manifolds without boundary modelled on finite-dimensional real inner
 product spaces `E` and `E'`, with `M × N` given the Euclidean product model `I.prodWithLp J`, let
 `V` over `M` and `W` over `N` be smooth real vector bundles of finite rank, and let `Γ₁` and `Γ₂` be
-cones of nonzero covectors of `M` and `N`, closed in the complements of the zero sections. Any
-`S ∈ 𝓓'_{Γ₁}(M; V)` and `T ∈ 𝓓'_{Γ₂}(N; W)` have an external tensor product `S ⊠ T`
-(`TauCeti.BundleDistribution.externalTensorProduct`), a distributional section of `V ⊠ W` whose
-wave front set lies in the fixed cone `Γ₁ ⊠ Γ₂` (`TauCeti.BundleDistribution.tensorCone`,
-`TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`). This file
-proves that the external tensor product is separately continuous for the normal topologies of
-Hörmander's spaces of distributional sections: for fixed `T`, and for fixed `S`,
+cones of nonzero covectors of `M` and `N`, closed in the complements of the zero sections. Any `S ∈
+𝓓'_{Γ₁}(M; V)` and `T ∈ 𝓓'_{Γ₂}(N; W)` with values in a field `𝕜` between `ℝ` and `ℂ` have an
+external tensor product `S ⊠ T` (`TauCeti.BundleDistribution.externalTensorProduct`), a
+distributional section of `V ⊠ W` whose wave front set lies in the fixed cone `Γ₁ ⊠ Γ₂`
+(`TauCeti.BundleDistribution.tensorCone`,
+`TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`). This file proves
+that the external tensor product is separately continuous for the normal topologies of Hörmander's
+spaces of distributional sections: for fixed `T`, and for fixed `S`,
 
-`· ⊠ T : 𝓓'_{Γ₁}(M; V) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`
+`· ⊠ T : 𝓓'_{Γ₁}(M; V) →L[𝕜] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.externalTensorProductRightCLM`),
-`S ⊠ · : 𝓓'_{Γ₂}(N; W) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`
+`S ⊠ · : 𝓓'_{Γ₂}(N; W) →L[𝕜] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.externalTensorProductLeftCLM`),
 
 and that it is **hypocontinuous**: the maps `T ↦ (S ↦ S ⊠ T)`
@@ -108,6 +109,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W J]
   [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   {Γ₁ : Set (CotangentBundle I M)} {Γ₂ : Set (CotangentBundle J N)}
 
 omit [I.Boundaryless] [J.Boundaryless] [SigmaCompactSpace M] [SigmaCompactSpace N]
@@ -133,9 +135,9 @@ namespace BundleWaveFrontSpace
 
 /-- The external tensor product of an element of `𝓓'_{Γ₁}(M; V)` and an element of
 `𝓓'_{Γ₂}(N; W)`, as an element of `𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`. -/
-private def externalTensorProductMk (u : BundleWaveFrontSpace F V Γ₁)
-    (v : BundleWaveFrontSpace F' W Γ₂) :
-    BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (tensorCone Γ₁ Γ₂) :=
+private def externalTensorProductMk (u : BundleWaveFrontSpace F V 𝕜 Γ₁)
+    (v : BundleWaveFrontSpace F' W 𝕜 Γ₂) :
+    BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) 𝕜 (tensorCone Γ₁ Γ₂) :=
   mk (u.toBundleDistribution.externalTensorProduct v.toBundleDistribution)
     (waveFrontSet_externalTensorProduct_subset_tensorCone
       u.waveFrontSet_toBundleDistribution_subset v.waveFrontSet_toBundleDistribution_subset)
@@ -162,7 +164,7 @@ private theorem exists_smulLeftCLM_contractCLM_externalTensorProduct
     (p₀ : M × N) :
     ∃ (d : FrameCutoff I F V × FrameCutoff J F' W) (ρ : C^∞⟮I.prodWithLp J, M × N; ℝ⟯),
       ρ =ᶠ[𝓝 p₀] 1 ∧
-      ∀ (u : BundleWaveFrontSpace F V Γ₁) (v : BundleWaveFrontSpace F' W Γ₂),
+      ∀ (u : BundleWaveFrontSpace F V 𝕜 Γ₁) (v : BundleWaveFrontSpace F' W 𝕜 Γ₂),
         ScalarWaveFrontSpace.smulLeftCLM ρ (contractCLM hγ (externalTensorProductMk u v)) =
           ∑ i, ∑ j, ScalarWaveFrontSpace.smulLeftCLM
             (ρ * contractSection hγ (FrameCutoff.externalTensorFrame d i j))
@@ -187,9 +189,10 @@ complements of the zero sections. For a fixed `v ∈ 𝓓'_{Γ₂}(N; W)`, the e
 (`TauCeti.BundleDistribution.tensorCone`) consists of the nonzero covectors `ζ` at points `(x, y)`
 with `ζ ∘ ι₁` either `0` or a covector of `Γ₁` at `x`, and `ζ ∘ ι₂` either `0` or a covector of
 `Γ₂` at `y`. -/
-def externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
-    BundleWaveFrontSpace F V Γ₁ →L[ℝ]
-      BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (tensorCone Γ₁ Γ₂) where
+def externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W 𝕜 Γ₂) :
+    BundleWaveFrontSpace F V 𝕜 Γ₁ →L[𝕜]
+      BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) 𝕜
+        (tensorCone Γ₁ Γ₂) where
   toFun u := externalTensorProductMk u v
   map_add' u u' := ext (by
     simp only [externalTensorProductMk, toBundleDistribution_mk, map_add]
@@ -200,7 +203,7 @@ def externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
   cont := continuous_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun p₀ ↦ by
       obtain ⟨d, ρ, hρ1, hρ⟩ := exists_smulLeftCLM_contractCLM_externalTensorProduct
-        hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
+        (𝕜 := 𝕜) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
       refine ⟨ρ, hρ1, (continuous_finsetSum Finset.univ fun i _ ↦
         continuous_finsetSum Finset.univ fun j _ ↦
         (ScalarWaveFrontSpace.smulLeftCLM
@@ -212,8 +215,8 @@ def externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
-theorem toBundleDistribution_externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂)
-    (u : BundleWaveFrontSpace F V Γ₁) :
+theorem toBundleDistribution_externalTensorProductRightCLM (v : BundleWaveFrontSpace F' W 𝕜 Γ₂)
+    (u : BundleWaveFrontSpace F V 𝕜 Γ₁) :
     (externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u).toBundleDistribution =
       u.toBundleDistribution.externalTensorProduct v.toBundleDistribution :=
   toBundleDistribution_mk _ _
@@ -225,9 +228,10 @@ factor.** Under the hypotheses of
 `u ∈ 𝓓'_{Γ₁}(M; V)` the external tensor product `v ↦ u ⊠ v`
 (`TauCeti.BundleDistribution.externalTensorProduct`) is a continuous linear map from
 `𝓓'_{Γ₂}(N; W)` to `𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)`. -/
-def externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
-    BundleWaveFrontSpace F' W Γ₂ →L[ℝ]
-      BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (tensorCone Γ₁ Γ₂) where
+def externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V 𝕜 Γ₁) :
+    BundleWaveFrontSpace F' W 𝕜 Γ₂ →L[𝕜]
+      BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) 𝕜
+        (tensorCone Γ₁ Γ₂) where
   toFun v := externalTensorProductMk u v
   map_add' v v' := ext (by
     simp only [externalTensorProductMk, toBundleDistribution_mk, map_add]
@@ -238,7 +242,7 @@ def externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
   cont := continuous_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun p₀ ↦ by
       obtain ⟨d, ρ, hρ1, hρ⟩ := exists_smulLeftCLM_contractCLM_externalTensorProduct
-        hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
+        (𝕜 := 𝕜) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
       refine ⟨ρ, hρ1, (continuous_finsetSum Finset.univ fun i _ ↦
         continuous_finsetSum Finset.univ fun j _ ↦
         (ScalarWaveFrontSpace.smulLeftCLM
@@ -252,8 +256,8 @@ def externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
-theorem toBundleDistribution_externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁)
-    (v : BundleWaveFrontSpace F' W Γ₂) :
+theorem toBundleDistribution_externalTensorProductLeftCLM (u : BundleWaveFrontSpace F V 𝕜 Γ₁)
+    (v : BundleWaveFrontSpace F' W 𝕜 Γ₂) :
     (externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).toBundleDistribution =
       u.toBundleDistribution.externalTensorProduct v.toBundleDistribution :=
   toBundleDistribution_mk _ _
@@ -261,8 +265,8 @@ theorem toBundleDistribution_externalTensorProductLeftCLM (u : BundleWaveFrontSp
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 /-- The two partial maps of the external tensor product agree:
 `externalTensorProductLeftCLM u v = externalTensorProductRightCLM v u`, both being `u ⊠ v`. -/
-theorem externalTensorProductLeftCLM_apply (u : BundleWaveFrontSpace F V Γ₁)
-    (v : BundleWaveFrontSpace F' W Γ₂) :
+theorem externalTensorProductLeftCLM_apply (u : BundleWaveFrontSpace F V 𝕜 Γ₁)
+    (v : BundleWaveFrontSpace F' W 𝕜 Γ₂) :
     externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
       externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u :=
   (rfl)
@@ -274,30 +278,37 @@ include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 Under the hypotheses of
 `TauCeti.BundleDistribution.BundleWaveFrontSpace.externalTensorProductRightCLM`, the map
 `v ↦ (u ↦ u ⊠ v)` is continuous from `𝓓'_{Γ₂}(N; W)` to the continuous linear maps
-`𝓓'_{Γ₁}(M; V) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)` with the topology of uniform convergence on
+`𝓓'_{Γ₁}(M; V) →L[𝕜] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)` with the topology of uniform convergence on
 bounded sets: as `v` tends to `0`, `u ⊠ v` tends to `0` uniformly for `u` in a bounded set of
 `𝓓'_{Γ₁}(M; V)`. -/
 theorem continuous_externalTensorProductRightCLM :
-    Continuous (externalTensorProductRightCLM (F := F) (V := V) (F' := F') (W := W)
+    Continuous (externalTensorProductRightCLM (F := F) (V := V) (F' := F') (W := W) (𝕜 := 𝕜)
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) := by
   refine continuous_clm_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_clm_of_forall_continuous_smulLeftCLM fun p₀ ↦ ?_
   obtain ⟨d, ρ, hρ1, hρ⟩ := exists_smulLeftCLM_contractCLM_externalTensorProduct
-    hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
+    (𝕜 := 𝕜) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
   refine ⟨ρ, hρ1, ?_⟩
   -- Instance search for this instance on the scalar space over `M × N` times out, so it is given
   -- directly.
-  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂)) :=
-    BundleTest.ChartWaveFrontSpace.instContinuousSMul.continuousConstSMul
+  have : ContinuousConstSMul 𝕜 (ScalarWaveFrontSpace 𝕜 (tensorCone Γ₁ Γ₂)) :=
+    BundleTest.ChartWaveFrontSpace.instContinuousSMulValues.continuousConstSMul
   -- In the frames, `v ↦ ρ ⟨(· ⊠ v), γ⟩` is a finite sum of scalar tensor products with the
   -- contractions of `v`, which depend continuously on `v` by hypocontinuity of the scalar tensor
   -- product.
-  refine (continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
-    ((ContinuousLinearMap.precomp _ (contractCLM (d.1.contMDiff_dualFrame i))).continuous.comp
-      ((ContinuousLinearMap.postcomp _ (ScalarWaveFrontSpace.smulLeftCLM
-        (ρ * contractSection hγ (FrameCutoff.externalTensorFrame d i j)))).continuous.comp
-        ((ScalarWaveFrontSpace.continuous_tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂
-          hΓ₂0).comp (contractCLM (d.2.contMDiff_dualFrame j)).continuous)))).congr fun v ↦ ?_
+  have hterm i j : Continuous fun v : BundleWaveFrontSpace F' W 𝕜 Γ₂ ↦
+      ScalarWaveFrontSpace.smulLeftCLM
+          (ρ * contractSection hγ (FrameCutoff.externalTensorFrame d i j)) ∘L
+        ScalarWaveFrontSpace.tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
+          (contractCLM (d.2.contMDiff_dualFrame j) v) ∘L
+        contractCLM (d.1.contMDiff_dualFrame i) :=
+    (ContinuousLinearMap.postcomp _ _).continuous.comp
+      ((ContinuousLinearMap.precomp _ _).continuous.comp
+        ((ScalarWaveFrontSpace.continuous_tensorProductRightCLM
+          hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0).comp
+          (contractCLM (d.2.contMDiff_dualFrame j)).continuous))
+  refine (continuous_finsetSum Finset.univ fun i _ ↦
+    continuous_finsetSum Finset.univ fun j _ ↦ hterm i j).congr fun v ↦ ?_
   ext1 u
   simp only [_root_.sum_apply, ContinuousLinearMap.coe_comp, Function.comp_apply]
   exact (hρ u v).symm
@@ -308,33 +319,40 @@ Under the hypotheses of
 `TauCeti.BundleDistribution.BundleWaveFrontSpace.externalTensorProductRightCLM`, the map
 `u ↦ (v ↦ u ⊠ v)` (`TauCeti.BundleDistribution.BundleWaveFrontSpace.externalTensorProductLeftCLM`)
 is continuous from `𝓓'_{Γ₁}(M; V)` to the continuous linear maps
-`𝓓'_{Γ₂}(N; W) →L[ℝ] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)` with the topology of uniform convergence on
+`𝓓'_{Γ₂}(N; W) →L[𝕜] 𝓓'_{Γ₁ ⊠ Γ₂}(M × N; V ⊠ W)` with the topology of uniform convergence on
 bounded sets: as `u` tends to `0`, `u ⊠ v` tends to `0` uniformly for `v` in a bounded set of
 `𝓓'_{Γ₂}(N; W)`. Together with
 `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_externalTensorProductRightCLM`, the
 external tensor product is hypocontinuous (Brouder, Dang and Hélein, Theorem 4.6, for
 distributional sections of vector bundles). -/
 theorem continuous_externalTensorProductLeftCLM :
-    Continuous (externalTensorProductLeftCLM (F := F) (V := V) (F' := F') (W := W)
+    Continuous (externalTensorProductLeftCLM (F := F) (V := V) (F' := F') (W := W) (𝕜 := 𝕜)
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) := by
   refine continuous_clm_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_clm_of_forall_continuous_smulLeftCLM fun p₀ ↦ ?_
   obtain ⟨d, ρ, hρ1, hρ⟩ := exists_smulLeftCLM_contractCLM_externalTensorProduct
-    hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
+    (𝕜 := 𝕜) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hγ p₀
   refine ⟨ρ, hρ1, ?_⟩
   -- Instance search for this instance on the scalar space over `M × N` times out, so it is given
   -- directly.
-  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂)) :=
-    BundleTest.ChartWaveFrontSpace.instContinuousSMul.continuousConstSMul
+  have : ContinuousConstSMul 𝕜 (ScalarWaveFrontSpace 𝕜 (tensorCone Γ₁ Γ₂)) :=
+    BundleTest.ChartWaveFrontSpace.instContinuousSMulValues.continuousConstSMul
   -- In the frames, `u ↦ ρ ⟨(u ⊠ ·), γ⟩` is a finite sum of scalar tensor products with the
   -- contractions of `u`, which depend continuously on `u` by hypocontinuity of the scalar tensor
   -- product.
-  refine (continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
-    ((ContinuousLinearMap.precomp _ (contractCLM (d.2.contMDiff_dualFrame j))).continuous.comp
-      ((ContinuousLinearMap.postcomp _ (ScalarWaveFrontSpace.smulLeftCLM
-        (ρ * contractSection hγ (FrameCutoff.externalTensorFrame d i j)))).continuous.comp
-        ((ScalarWaveFrontSpace.continuous_tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂
-          hΓ₂0).comp (contractCLM (d.1.contMDiff_dualFrame i)).continuous)))).congr fun u ↦ ?_
+  have hterm i j : Continuous fun u : BundleWaveFrontSpace F V 𝕜 Γ₁ ↦
+      ScalarWaveFrontSpace.smulLeftCLM
+          (ρ * contractSection hγ (FrameCutoff.externalTensorFrame d i j)) ∘L
+        ScalarWaveFrontSpace.tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
+          (contractCLM (d.1.contMDiff_dualFrame i) u) ∘L
+        contractCLM (d.2.contMDiff_dualFrame j) :=
+    (ContinuousLinearMap.postcomp _ _).continuous.comp
+      ((ContinuousLinearMap.precomp _ _).continuous.comp
+        ((ScalarWaveFrontSpace.continuous_tensorProductLeftCLM
+          hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0).comp
+          (contractCLM (d.1.contMDiff_dualFrame i)).continuous))
+  refine (continuous_finsetSum Finset.univ fun i _ ↦
+    continuous_finsetSum Finset.univ fun j _ ↦ hterm i j).congr fun u ↦ ?_
   ext1 v
   simp only [_root_.sum_apply]
   refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans (hρ u v).symm

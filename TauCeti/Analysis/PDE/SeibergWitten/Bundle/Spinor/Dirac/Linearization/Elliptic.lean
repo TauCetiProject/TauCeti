@@ -35,7 +35,9 @@ abelian deformation operator `T θ = (2 div θ♯, d⁺θ)` and the Dirac operat
 (`TauCeti.SpinCStructure.gaugeFixedPotentialSection`), which has order zero. The diagonal part is
 elliptic since `T` and `D_A⁺` are, and terms of order zero do not change the principal symbol. For
 the same reason, and since the Dirac operators of two connections differ in order zero, the
-linearizations at two configurations `(A, ψ)` differ by an operator of order zero.
+linearizations at two configurations `(A, ψ)` differ by an operator of order zero. At `ψ = 0` the
+zeroth-order part vanishes, so `ℒ` is the diagonal operator `T ⊕ D_A⁺`
+(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`).
 
 The sections of `Λ⁺_s` are compared with two-vectors on `B` by
 `TauCeti.SpinCStructure.selfDualTwoVector`; through it, the operator on sections is the pointwise
@@ -54,6 +56,7 @@ expression `gaugeFixedLinearization`
   order one.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero`:
   changing `A` and `ψ` changes `ℒ` in order zero.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`: at `ψ = 0`, `ℒ` is `T ⊕ D_A⁺`.
 * `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationSection`: `ℒ` is elliptic.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
@@ -238,6 +241,17 @@ theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)
       (s.polarSection ψ).restrictScalars_mem_differentialOperators_zero),
     (s.halfCliffordSection hs ψ).restrictScalars_mem_differentialOperators_zero, zero_mem _⟩
 
+/-- The zeroth-order part vanishes at the zero spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_zero : s.gaugeFixedPotentialSection hs (0 : Γ(W⁺)) = 0 := by
+  ext σ x : 2
+  -- With the generic `map_zero`, instance search for the fibrewise operator spaces times out, so
+  -- the maps vanishing at zero are named.
+  simp only [gaugeFixedPotentialSection_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
+    Pi.zero_apply, (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x).map_zero,
+    (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1).map_zero, zero_apply, neg_zero,
+    smul_zero, inner_zero_left, Complex.zero_re, Prod.mk_zero_zero]
+
 /-! ### The operator -/
 
 variable [SigmaCompactSpace B]
@@ -264,6 +278,18 @@ theorem gaugeFixedLinearizationSection_def (hA' : IsConnectionForm A') (ψ : Γ(
             (isMetricCompatible_leviCivitaConnection IB) hA') +
         s.gaugeFixedPotentialSection hs ψ :=
   (rfl)
+
+/-- **At the zero spinor the gauge-fixed linearization is the direct sum** of the abelian
+deformation operator and the Dirac operator. -/
+theorem gaugeFixedLinearizationSection_zero (hA' : IsConnectionForm A') :
+    s.gaugeFixedLinearizationSection hs hA' (0 : Γ(W⁺)) =
+      ContMDiffSection.blockLinearMap (s.abelianDeformationSection o hQ b hs) 0 0
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+          (isMetricCompatible_leviCivitaConnection IB) hA') := by
+  rw [gaugeFixedLinearizationSection_def, gaugeFixedPotentialSection_zero]
+  -- `rw [add_zero]` times out unifying the additive structure of the operator space with the
+  -- one in the goal, which `simp only` matches directly.
+  simp only [add_zero]
 
 /-- **The gauge-fixed linearization has order one.** -/
 theorem gaugeFixedLinearizationSection_mem_differentialOperators_one (hA' : IsConnectionForm A')

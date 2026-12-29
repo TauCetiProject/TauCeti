@@ -13,12 +13,12 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 /-!
 # Ordering the vertices of a refinement along the canonical cells
 
-The canonical triangulation of the dilate `N • conv {v 0, …, v k}` of an ordered simplex consists of
-the images of the staircase cells (`TauCeti.TopologicalCombinatorics.kuhnCells`) under
-`x ↦ ∑ j, x j • v j`. Consecutive vertices of a cell differ by the steps `v j - v (j + 1)`, each
-taken once. To repeat a construction that depends on an order of the vertices, such as the canonical
-refinement of a triangulation, on a triangulation containing canonical cells, one needs a single
-order of all its vertices that is compatible with the staircases of all these cells.
+For `0 < N`, the canonical triangulation of the dilate `N • conv {v 0, …, v k}` of an ordered
+simplex consists of the images of the staircase cells (`TauCeti.TopologicalCombinatorics.kuhnCells`)
+under `x ↦ ∑ j, x j • v j`. Consecutive vertices of a cell differ by the steps `v j - v (j + 1)`,
+each taken once. To repeat a construction that depends on an order of the vertices, such as the
+canonical refinement of a triangulation, on a triangulation containing canonical cells, one needs a
+single order of all its vertices that is compatible with the staircases of all these cells.
 
 For a simplicial complex `K` whose vertices are among distinct points `w 0, …, w (n - 1)`, take the
 function on the dilate `N • |K|` that is linear in the barycentric weights and has the value `i` in

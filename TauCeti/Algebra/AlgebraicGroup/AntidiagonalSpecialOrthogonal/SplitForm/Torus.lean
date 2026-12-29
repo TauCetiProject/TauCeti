@@ -142,6 +142,14 @@ theorem splitFormDiagonalTorusPoints_apply (A : Type w) [CommRing A] [Algebra R 
         (CommAlgCat.of R A) p :=
   (rfl)
 
+/-- Pre-composition with the coordinate morphism of the diagonal torus of `ker(det) ⊆ O(q_l)` is
+the homomorphism `splitFormDiagonalTorusPoints`. -/
+theorem mapDomain_splitFormDiagonalTorusCoordinateMap (A : Type w) [CommRing A] [Algebra R A] :
+    BialgHom.mapDomain (A := A) (splitFormDiagonalTorusCoordinateMap R l).hom =
+      splitFormDiagonalTorusPoints R l A :=
+  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
+  MonoidHom.ext fun p ↦ (splitFormDiagonalTorusPoints_apply R l A p).symm
+
 /-- **The diagonal torus of `ker(det) ⊆ O(q_l)` on points.** A point `t` of the split torus goes
 to the diagonal matrix whose `i`-th entry is the character of `diagonalTorusWeight l i`:
 `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)`. -/

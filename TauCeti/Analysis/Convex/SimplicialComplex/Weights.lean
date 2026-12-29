@@ -25,8 +25,10 @@ common faces.
 This file uses this for height functions, which subdivide the dilate. In the dilate of one face the
 lower faces of a set of points correspond to the lower faces of the set of their weights
 (`Geometry.SimplicialComplex.isLowerFace_image_inter_smul_convexHull_iff`), so a subdivision of a
-dilated simplex constructed in coordinates carries over to every simplex of `K`. Heights given on
-the stars of several faces, no two of which lie in a common face, combine to one height function
+dilated simplex constructed in coordinates carries over to every simplex of `K`. Next, take several
+faces, no two of which lie in a common face, and on the closed star of each a height correction that
+vanishes wherever the weight at some vertex of that face vanishes. Added to common heights, these
+corrections combine to one height function
 (`Geometry.SimplicialComplex.exists_heights_forall_eq_add`). In this way Haase, Paffenholz, Piechnik
 and Santos subdivide a dilated lattice triangulation through several box points at once.
 
@@ -45,8 +47,9 @@ and Santos subdivide a dilated lattice triangulation through several box points 
   of `K` and `0 ≤ c`, the points with weights of sum `c` are those of `c • |K|`.
 * `Geometry.SimplicialComplex.isLowerFace_image_inter_smul_convexHull_iff`: lower faces in the
   dilate of a face, in terms of weights.
-* `Geometry.SimplicialComplex.exists_heights_forall_eq_add`: heights on the stars of several faces
-  combine to one height function.
+* `Geometry.SimplicialComplex.exists_heights_forall_eq_add`: height corrections on the closed stars
+  of several faces, each vanishing where a weight at a vertex of its face vanishes, combine to one
+  height function.
 
 ## References
 
@@ -68,8 +71,9 @@ variable {𝕜 E ι : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [M
 
 /-- The barycentric weights of sum `c` for a simplicial complex `K` and a family of points `w`: the
 nonnegative vectors `x` with sum `c` whose support is mapped into a face of `K` by `w`. The point
-with weights `x` is `∑ i, x i • w i`. If the `w i` include the vertices of `K` and `0 ≤ c`, the
-points with such weights are exactly the points of the dilate `c • |K|`. -/
+with weights `x` is `∑ i, x i • w i`. Over a linearly ordered field, if the `w i` include the
+vertices of `K` and `0 ≤ c`, the points with such weights are exactly the points of the dilate
+`c • |K|` (`image_sum_smul_barycentricWeights`). -/
 def barycentricWeights (K : SimplicialComplex 𝕜 E) (w : ι → E) (c : 𝕜) : Set (ι → 𝕜) :=
   {x | 0 ≤ x ∧ ∑ i, x i = c ∧ ∃ s ∈ K.faces, ∀ i, x i ≠ 0 → w i ∈ s}
 
@@ -169,17 +173,19 @@ theorem isLowerFace_image_inter_smul_convexHull_iff [DecidableEq E]
 
 /-- **Gluing heights over stars.** Let `F k` be sets of indices such that no face of `K` contains
 the points `w i` of two of them. For each `k`, let `Φ k` be heights in terms of barycentric weights
-that vanish when some weight at an index in `F k` vanishes, and let `Ψ` be further heights. The
-points `w i` that are vertices of `K` must be distinct. There are heights `ω` with the following
-values at every point `∑ i, x i • w i` whose barycentric weights `x` of sum `c` are supported on a
-face `s`: `Φ k x + Ψ x` if `s` contains the points of `F k`, and `Ψ x` if `s` contains the points of
-no `F k`. If the `w i` include the vertices of `K` and `0 ≤ c`, these are all points of the dilate
-`c • conv s`. -/
+that vanish when some weight at an index in `F k` vanishes; this is required only on the closed star
+of `F k`, the weights supported on a face containing the points of `F k`. Let `Ψ` be further
+heights. The points `w i` that are vertices of `K` must be distinct. There are heights `ω` with the
+following values at every point `∑ i, x i • w i` whose barycentric weights `x` of sum `c` are
+supported on a face `s`: `Φ k x + Ψ x` if `s` contains the points of `F k`, and `Ψ x` if `s`
+contains the points of no `F k`. If the `w i` include the vertices of `K` and `0 ≤ c`, these are all
+points of the dilate `c • conv s`. -/
 theorem exists_heights_forall_eq_add {κ : Type*} (hw : Set.InjOn w (w ⁻¹' K.vertices))
     {F : κ → Finset ι}
     (hF : ∀ s ∈ K.faces, ∀ k l, (∀ i ∈ F k, w i ∈ s) → (∀ i ∈ F l, w i ∈ s) → k = l)
     {Φ : κ → (ι → 𝕜) → 𝕜}
-    (hΦ : ∀ k, ∀ x ∈ K.barycentricWeights w c, ∀ i ∈ F k, x i = 0 → Φ k x = 0)
+    (hΦ : ∀ k, ∀ s ∈ K.faces, (∀ i ∈ F k, w i ∈ s) → ∀ x ∈ K.barycentricWeights w c,
+      (∀ i, x i ≠ 0 → w i ∈ s) → ∀ i ∈ F k, x i = 0 → Φ k x = 0)
     (Ψ : (ι → 𝕜) → 𝕜) :
     ∃ ω : E → 𝕜, ∀ s ∈ K.faces, ∀ x ∈ K.barycentricWeights w c, (∀ i, x i ≠ 0 → w i ∈ s) →
       (∀ k, (∀ i ∈ F k, w i ∈ s) → ω (∑ i, x i • w i) = Φ k x + Ψ x) ∧
@@ -196,7 +202,7 @@ theorem exists_heights_forall_eq_add {κ : Type*} (hw : Set.InjOn w (w ⁻¹' K.
     · rw [hF s hs _ k (fun i hi ↦ hxs i (h.choose_spec i hi)) hk]
     · push Not at h
       obtain ⟨i, hi, hxi⟩ := h k
-      rw [hΦ k x hx i hi hxi]
+      rw [hΦ k s hs hk x hx hxs i hi hxi]
   · dsimp only [h] at hω
     rw [hω x hx, dite_eq_right, zero_add]
     rintro ⟨k, hk⟩

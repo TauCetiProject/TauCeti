@@ -42,6 +42,8 @@ describing the centralizer of a non-scalar matrix rather than its normal form.
   that is not an eigenvector; over a field such a vector is cyclic.
 * `TauCeti.exists_det_mulVec_ne_zero_fin_two`: a non-scalar `2 × 2` matrix `M` over a commutative
   ring has a vector `v` such that the determinant of `v` and `M *ᵥ v` is not zero.
+* `TauCeti.exists_trace_eq_det_eq_fin_two`: over a nontrivial commutative ring, every trace and
+  determinant are those of a matrix with such a vector.
 * `TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo`: **rational canonical form in size two**,
   a non-scalar `2 × 2` matrix over a commutative ring is intertwined, by a matrix of nonzero
   determinant, with the companion matrix of its characteristic polynomial; over a field it is
@@ -132,6 +134,15 @@ theorem exists_det_mulVec_ne_zero_fin_two (hM : M ∉ Set.range (Matrix.scalar (
   have h11 : M 1 0 + M 1 1 - (M 0 0 + M 0 1) = 0 := by
     simpa [mulVec, dotProduct] using h ![1, 1]
   exact hM (mem_range_scalar_fin_two_iff.2 ⟨h01, h10, by linear_combination h10 - h01 - h11⟩)
+
+/-- Every trace and determinant over a nontrivial commutative ring are those of a `2 × 2` matrix `A`
+with a vector `v` such that the determinant of `v` and `A *ᵥ v` is not zero, namely of the companion
+matrix. -/
+theorem exists_trace_eq_det_eq_fin_two [Nontrivial R] (t d : R) :
+    ∃ (A : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → R),
+      A.trace = t ∧ A.det = d ∧ (of ![v, A *ᵥ v]).det ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_det_mulVec_ne_zero_fin_two (companionFinTwo_notMem_range_scalar t d)
+  exact ⟨companionFinTwo t d, v, trace_companionFinTwo t d, det_companionFinTwo t d, hv⟩
 
 /-- **Rational canonical form in size two.** A non-scalar `2 × 2` matrix `M` over a commutative
 ring is intertwined, by a matrix of nonzero determinant, with the companion matrix of its

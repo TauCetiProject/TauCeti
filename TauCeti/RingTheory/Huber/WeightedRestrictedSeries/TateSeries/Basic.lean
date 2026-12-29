@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PDeriv
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Pair.Basic
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Rename
 
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.Data.Fin.Basic
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.NonUnit
@@ -55,6 +56,7 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 * `TauCeti.Huber.tateSeries.pderiv_mem_tateSeriesPlus` and
   `TauCeti.Huber.tateSeries.jacobian_mem_tateSeriesPlus`: `∂/∂Tⱼ` and formal Jacobians preserve
   `tateSeriesPlus`.
+* `TauCeti.Huber.tateSeries.continuous_jacobian`: the formal Jacobian determinant is continuous.
 * `TauCeti.Huber.tateSeries.continuous_pderiv`: formal partial derivatives are continuous.
 * `TauCeti.Huber.exists_pow_smul_mem_tateSeriesPlus`: rescaling into an open subring by `ϖ ^ m`.
 * `TauCeti.Huber.tateSeriesPlus_map_le_of_continuous`: preservation of `tateSeriesPlus` under
@@ -287,6 +289,14 @@ noncomputable def tateSeries.jacobian (F : Fin N → tateSeries N A) : tateSerie
 theorem tateSeries.jacobian_def (F : Fin N → tateSeries N A) :
     tateSeries.jacobian F = (tateSeries.jacobianMatrix F).det :=
   (rfl)
+
+/-- The formal Jacobian determinant depends continuously on the equations. -/
+theorem tateSeries.continuous_jacobian :
+    Continuous (tateSeries.jacobian (N := N) (A := A)) := by
+  rw [funext (tateSeries.jacobian_def (N := N) (A := A))]
+  refine Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)
+  simp only [tateSeries.jacobianMatrix_apply]
+  exact (tateSeries.continuous_pderiv j).comp (continuous_apply i)
 
 /-- Coercing `tateSeries.jacobian F` to `MvPowerSeries (Fin N) A` computes the determinant of the
 power-series Jacobian matrix `(MvPowerSeries.pderiv j (F i))`. -/

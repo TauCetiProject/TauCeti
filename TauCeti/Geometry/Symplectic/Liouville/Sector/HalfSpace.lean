@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Sector.Basic
+public import TauCeti.Geometry.Symplectic.Liouville.Sector.Inclusion
 import TauCeti.Geometry.Symplectic.Liouville.Ball
 import TauCeti.Geometry.Symplectic.Liouville.Sector.Completion
 
@@ -21,7 +22,8 @@ boundary `{x⁰ = 0}`, and the linear function `F(x) = ω(e₀, x)`, where `e₀
 vector, is a `½`-defining function
 (`TauCeti.SymplecticForm.isSectorDefiningFunction_halfSpace`): it is `½`-linear since it is
 linear, and its Hamiltonian vector field, `ω(X_F, ·) = dF`, is the constant vector field `e₀`,
-which points inwards.
+which points inwards. The inclusion of the half-space into `V` is an inclusion of Liouville sectors
+(`TauCeti.SymplecticForm.isLiouvilleSectorInclusion_halfSpace`).
 
 For the plane with coordinates `(x, y)` and `ω = dx ∧ dy` this is the half-plane `{0 ≤ x}`, with the
 defining function `F = y`
@@ -40,6 +42,8 @@ vector field is `-∂_x`, is not a defining function
 * `TauCeti.SymplecticForm.isSectorDefiningFunction_halfSpace`: `ω(e₀, x)` is a `½`-defining
   function.
 * `TauCeti.SymplecticForm.isLiouvilleSector_halfSpace`: the half-space is a Liouville sector.
+* `TauCeti.SymplecticForm.isLiouvilleSectorInclusion_halfSpace`: the inclusion of the half-space
+  into the vector space is an inclusion of Liouville sectors.
 * `TauCeti.SymplecticForm.isSectorDefiningFunction_halfPlane`: `y` is a `½`-defining function of
   the half-plane `{0 ≤ x}`.
 
@@ -47,7 +51,7 @@ vector field is `-∂_x`, is not a defining function
 
 * S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
   sectors*, Publ. Math. IHÉS 131 (2020), Definition 2.4 and the paragraph after it for defining
-  functions, Definition 2.26 for the value `½`, and Example 2.27 for the half-plane.
+  functions and inclusions, Definition 2.26 for the value `½`, and Example 2.27 for the half-plane.
 -/
 
 public section
@@ -184,6 +188,16 @@ theorem isLiouvilleSector_halfSpace :
   toIsLiouvilleManifoldWithBoundary := ω.isLiouvilleManifoldWithBoundary_halfSpace
   exists_isSectorDefiningFunction :=
     ⟨_, ω.interior_halfSpaceForm, 2⁻¹, by positivity, _, ω.isSectorDefiningFunction_halfSpace⟩
+
+/-- **The inclusion of a half-space into the symplectic vector space is an inclusion of Liouville
+sectors**, with primitive `0`. It is not a local diffeomorphism at the boundary points of the
+half-space, which are interior points of the vector space. -/
+theorem isLiouvilleSectorInclusion_halfSpace :
+    IsLiouvilleSectorInclusion ω.halfSpacePrimitive ω.radialPrimitive (𝓡∂ (n + 1)) 0 :=
+  have h := ω.isLiouvilleManifoldWithBoundary_halfSpace
+  isLiouvilleSectorInclusion_of_isNondegenerate h.isNondegenerate h.mextDeriv_eq rfl
+    (𝓡∂ (n + 1)).contMDiff (𝓡∂ (n + 1)).isClosedEmbedding contMDiff_const .zero
+    (by rw [mextDeriv_ofFunction_zero, add_zero, halfSpacePrimitive, SmoothForm.coe_mpullback])
 
 /-- **The coordinate `y` is a `½`-defining function of the half-plane `{0 ≤ x}`** in the plane with
 coordinates `(x, y)` and the symplectic form `dx ∧ dy`, the one with `ω(∂_x, ∂_y) = 1`. -/

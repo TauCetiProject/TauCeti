@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
-import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -171,15 +170,10 @@ theorem natCast_dvd_frobeniusSubst_sub_expand [hp : Fact p.Prime] (g : R⟦X⟧)
 Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
 theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
     (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  have hp := (Fact.out : p.Prime).ne_zero
-  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
-  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
-    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
-      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
-    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
-    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
-    exact h
-  simpa using dvd_sub h₁ (natCast_dvd_frobeniusSubst_sub_expand p g)
+  have h := natCast_dvd_pow_sub_subst_map p (σ := RingHom.id R)
+    (fun r ↦ by simpa [dvd_sub_comm] using hF r) (hasSubst_one_add_X_pow_sub_one p)
+    (by simpa using natCast_dvd_frobeniusSubst_sub_expand p (X : R⟦X⟧)) g
+  rwa [map_id, id_eq, ← frobeniusSubst_apply] at h
 
 /-! ### The Frobenius scalar algebra -/
 

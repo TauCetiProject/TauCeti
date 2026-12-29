@@ -36,6 +36,12 @@ by adding a geometric number of unary roots on top of a tree with law `Bₙ`:
 induction on the tree: the mass of a tree under the branching equation only depends on the masses of
 its children.
 
+In the leaf convention, adding a unary root multiplies the mass by `p n`, so the restriction of
+`T n` to the trees starting with at least `k` unary vertices is `p n ^ k` times the image of `T n`
+under adding `k` unary roots. The condition `p n < 1` cannot be dropped: no nonzero measure is
+unchanged by adding a unary root, so if the split is `(n)` almost surely, the branching equation at
+`n` has no probability solution.
+
 ## Main definitions
 
 * `TauCeti.ButcherTree.Valid b A q`: `q` is a valid splitting rule on the admissible sizes `A`.
@@ -52,6 +58,15 @@ its children.
   length of its initial stem of unary vertices.
 * `TauCeti.ButcherTree.IsFamily.apply_one_tall`: a tree of size one is a path whose number of
   edges is geometric.
+* `TauCeti.ButcherTree.IsFamily.apply_image_iterate_unary`,
+  `TauCeti.ButcherTree.IsFamily.restrict_range_iterate_unary`: in the leaf convention, adding `k`
+  unary roots multiplies the mass by `p n ^ k`.
+* `TauCeti.ButcherTree.IsFamily.apply_range_iterate_unary`: in the leaf convention, a tree with law
+  `T n` starts with at least `k` unary vertices with probability `p n ^ k`.
+* `TauCeti.ButcherTree.map_unary_eq_self_iff`: the only measure on finite rooted trees unchanged by
+  adding a unary root is zero.
+* `TauCeti.ButcherTree.eq_zero_of_singleton_eq_one_of_eq_bind`: if the split is `(n)` almost surely,
+  the branching equation at `n` only has the zero solution.
 
 ## References
 
@@ -136,6 +151,16 @@ private theorem rest_apply (q : ℕ → Measure (Multiset ℕ)) (T : ℕ → Mea
     rest q T n E = ∫⁻ s in {{n}}ᶜ, graftLaw T s.toList E ∂q n := by
   rw [rest_def, Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable]
 
+/-- The branching equation at `n` splits into the unary split `(n)`, which adds a unary root above a
+tree with law `T n`, and the other splits. -/
+private theorem bind_graftLaw_apply (q : ℕ → Measure (Multiset ℕ)) (T : ℕ → Measure ButcherTree)
+    (n : ℕ) (E : Set ButcherTree) :
+    ((q n).bind fun s ↦ graftLaw T s.toList) E = T n (unary ⁻¹' E) * q n {{n}} + rest q T n E := by
+  rw [Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable,
+    ← lintegral_add_compl _ (measurableSet_singleton {n}), lintegral_singleton,
+    Multiset.toList_singleton, graftLaw_singleton,
+    Measure.map_apply (measurable_of_countable _) .of_discrete, rest_apply]
+
 /-- The parts of an allowed split other than `(n)` are admissible sizes smaller than `n`. -/
 private theorem Valid.mem_and_lt (h : Valid b A q) {s : Multiset ℕ} (hs : Allowed b A n s)
     (hsn : s ≠ {n}) {i : ℕ} (hi : i ∈ s.toList) : i ∈ A ∧ i < n := by
@@ -166,13 +191,6 @@ private theorem eq_bind_of_eq_sum
     (h : T n = Measure.sum fun k : ℕ ↦ q n {{n}} ^ k • (rest q T n).map (unary^[k])) :
     T n = (q n).bind fun s ↦ graftLaw T s.toList := by
   refine Measure.ext fun E _ ↦ ?_
-  -- The branching equation splits into the unary split `(n)` and the other splits.
-  have hsplit : ((q n).bind fun s ↦ graftLaw T s.toList) E =
-      T n (unary ⁻¹' E) * q n {{n}} + rest q T n E := by
-    rw [Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable,
-      ← lintegral_add_compl _ (measurableSet_singleton {n}), lintegral_singleton,
-      Multiset.toList_singleton, graftLaw_singleton,
-      Measure.map_apply (measurable_of_countable _) .of_discrete, rest_apply]
   -- The term `k = 0` of the geometric sum is the mass of `E` under the other splits, and the terms
   -- `k ≥ 1` add up to `q n {(n)}` times the mass of `unary ⁻¹' E`.
   have hpeel : T n E = rest q T n E + T n (unary ⁻¹' E) * q n {{n}} := by
@@ -182,7 +200,7 @@ private theorem eq_bind_of_eq_sum
     congr 1
     refine tsum_congr fun k ↦ ?_
     rw [Function.iterate_succ', preimage_comp, pow_succ, mul_right_comm]
-  exact hpeel.trans <| (add_comm _ _).trans hsplit.symm
+  exact hpeel.trans <| (add_comm _ _).trans (bind_graftLaw_apply q T n E).symm
 
 /-! ### Construction -/
 
@@ -317,5 +335,94 @@ theorem IsFamily.apply_one_tall (h : IsFamily b A q T) (k : ℕ) :
   rw [h.eq_sum_map_iterate_unary h.one_mem, hrest, sum_map_iterate_unary_apply,
     tsum_eq_single k fun j hj ↦ by simp [hj]]
   simp
+
+/-! ### The initial stem in the leaf convention -/
+
+/-- In the leaf convention, the grafts along the allowed splits other than `(n)` have no unary
+root. -/
+private theorem rest_range_unary (h : Valid .leaves A q) (hn : n ∈ A)
+    (T : ℕ → Measure ButcherTree) : rest q T n (range unary) = 0 := by
+  rw [rest_apply]
+  refine (lintegral_congr_ae ?_).trans lintegral_zero
+  filter_upwards [ae_restrict_mem (measurableSet_singleton _).compl,
+    ae_restrict_of_ae (h.ae_allowed n hn)] with s hsn hs
+  refine graftLaw_range_unary fun h1 ↦ ?_
+  -- A split with a single part `m` is only allowed in the leaf convention when `m = n`.
+  obtain ⟨m, rfl⟩ := Multiset.card_eq_one.1 (by rwa [Multiset.length_toList] at h1)
+  rcases (allowed_leaves_iff.1 hs).2 with hsum | ⟨-, h0⟩
+  · rw [Multiset.sum_singleton] at hsum
+    exact hsn (by rw [hsum]; rfl)
+  · exact Multiset.singleton_ne_zero m h0
+
+/-- **Adding a unary root.** In the leaf convention, a tree with law `T n` is the unary root over a
+tree in `E` with probability `p * T n E`, where `p = q n {(n)}`. -/
+theorem IsFamily.apply_image_unary (h : IsFamily .leaves A q T) (hn : n ∈ A)
+    (E : Set ButcherTree) : T n (unary '' E) = q n {{n}} * T n E := by
+  conv_lhs => rw [h.branch n hn]
+  rw [bind_graftLaw_apply, unary_injective.preimage_image,
+    measure_mono_null (image_subset_range _ _) (rest_range_unary h.toValid hn T), add_zero,
+    mul_comm]
+
+/-- **Adding `k` unary roots.** In the leaf convention, a tree with law `T n` is obtained by adding
+`k` unary roots above a tree in `E` with probability `p ^ k * T n E`, where `p = q n {(n)}`. The
+trees whose root is not unary have total probability `1 - p` (by `k = 1` in
+`TauCeti.ButcherTree.IsFamily.apply_range_iterate_unary`), so taking for `E` a set of such trees
+shows that the length of the initial stem of unary vertices is geometric with parameter `p`, and
+independent of the tree left after removing it. -/
+theorem IsFamily.apply_image_iterate_unary (h : IsFamily .leaves A q T) (hn : n ∈ A) (k : ℕ)
+    (E : Set ButcherTree) : T n (unary^[k] '' E) = q n {{n}} ^ k * T n E := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ', image_comp, h.apply_image_unary hn, ih, pow_succ', mul_assoc]
+
+/-- **The initial stem of a Markov branching tree in the leaf convention.** The restriction of
+`T n` to the trees that start with at least `k` unary vertices is `p ^ k` times the image of `T n`
+under adding `k` unary roots, where `p = q n {(n)}`. -/
+theorem IsFamily.restrict_range_iterate_unary (h : IsFamily .leaves A q T) (hn : n ∈ A) (k : ℕ) :
+    (T n).restrict (range (unary^[k])) = q n {{n}} ^ k • (T n).map (unary^[k]) := by
+  refine Measure.ext fun E _ ↦ ?_
+  rw [Measure.restrict_apply .of_discrete, ← image_preimage_eq_inter_range,
+    h.apply_image_iterate_unary hn, smul_apply, smul_eq_mul,
+    Measure.map_apply (measurable_of_countable _) .of_discrete]
+
+/-- In the leaf convention, a tree with law `T n` starts with at least `k` unary vertices with
+probability `p ^ k`, where `p = q n {(n)}`. -/
+theorem IsFamily.apply_range_iterate_unary (h : IsFamily .leaves A q T) (hn : n ∈ A) (k : ℕ) :
+    T n (range (unary^[k])) = q n {{n}} ^ k := by
+  have := h.isProbabilityMeasure n hn
+  rw [← image_univ, h.apply_image_iterate_unary hn, measure_univ, mul_one]
+
+/-! ### No law is invariant under adding a unary root -/
+
+/-- **No law is invariant under adding a unary root.** The only measure on finite rooted trees that
+is unchanged by adding a unary root is zero. -/
+@[simp] theorem map_unary_eq_self_iff {μ : Measure ButcherTree} : μ.map unary = μ ↔ μ = 0 := by
+  refine ⟨fun h ↦ Measure.ext_of_singleton fun t ↦ ?_, fun h ↦ by rw [h, Measure.map_zero]⟩
+  have hk (k : ℕ) : μ.map (unary^[k]) = μ :=
+    ((MeasurePreserving.mk (measurable_of_countable _) h).iterate k).map_eq
+  -- A tree of order `m` is not obtained by adding `m` unary roots.
+  have hempty : unary^[t.order] ⁻¹' {t} = ∅ := by
+    refine eq_empty_of_forall_notMem fun u hu ↦ ?_
+    have := congrArg order (mem_singleton_iff.1 (mem_preimage.1 hu))
+    rw [order_iterate_unary] at this
+    have := one_le_order u
+    omega
+  rw [← hk t.order, Measure.map_apply (measurable_of_countable _) .of_discrete, hempty,
+    measure_empty, FunLike.coe_zero, Pi.zero_apply]
+
+/-- **A sure unary split admits no law.** If the root split at the size `n` is `(n)` almost surely,
+then the only solution of the branching equation at `n` is zero, whatever the laws at the other
+sizes: this equation says that `T n` is unchanged by adding a unary root. In particular it has no
+probability solution, which is why a valid splitting rule in the leaf convention gives the split
+`(n)` probability less than one. -/
+theorem eq_zero_of_singleton_eq_one_of_eq_bind [IsProbabilityMeasure (q n)] (hq : q n {{n}} = 1)
+    (hT : T n = (q n).bind fun s ↦ graftLaw T s.toList) : T n = 0 := by
+  have hc : q n {{n}}ᶜ = 0 := by
+    rw [prob_compl_eq_one_sub (measurableSet_singleton _), hq, tsub_self]
+  refine map_unary_eq_self_iff.1 <| Measure.ext fun E _ ↦ ?_
+  conv_rhs => rw [hT]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, bind_graftLaw_apply, hq, mul_one,
+    rest_apply, setLIntegral_measure_zero _ _ hc, add_zero]
 
 end TauCeti.ButcherTree

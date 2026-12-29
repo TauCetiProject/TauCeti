@@ -152,15 +152,18 @@ theorem _root_.AffineIndependent.exists_affineMap_apply_sum_smul_eq {s : Set V}
   classical
   -- An affine map `A` with `A (w i) = Pi.single i 1` recovers weights of total `1`. For total `c`,
   -- replace its constant term `A 0` by `c • A 0`.
-  obtain ⟨A, hA⟩ := (hs.comp_embedding ⟨s.restrictPreimage w,
-    (Set.mapsTo_preimage w s).restrict_inj.2 hw⟩).exists_affineMap_apply_eq
+  let e : w ⁻¹' s ↪ s := ⟨s.restrictPreimage w, (Set.mapsTo_preimage w s).restrict_inj.2 hw⟩
+  have he (i : w ⁻¹' s) : (e i : V) = w i := Set.restrictPreimage_coe s w i
+  obtain ⟨A, hA⟩ := (hs.comp_embedding e).exists_affineMap_apply_eq
     fun i ↦ (Pi.single (i : ι) 1 : ι → k)
+  have hAw (i : ι) (hi : w i ∈ s) : A (w i) = Pi.single i 1 := by
+    simpa only [Function.comp_apply, he] using hA ⟨i, hi⟩
   refine ⟨A.linear.toAffineMap + AffineMap.const k V (c • A 0), fun x hxc hxs ↦ ?_⟩
   have hterm (i : ι) : x i • A.linear (w i) + x i • A 0 = Pi.single i (x i) := by
     by_cases hi : x i = 0
     · simp [hi]
     · rw [← smul_add, ← Pi.add_apply (⇑A.linear) (fun _ ↦ A 0), ← A.decomp,
-        show A (w i) = Pi.single i 1 from hA ⟨i, hxs i hi⟩, ← Pi.single_smul', smul_eq_mul, mul_one]
+        hAw i (hxs i hi), ← Pi.single_smul', smul_eq_mul, mul_one]
   calc A.linear (∑ i, x i • w i) + c • A 0
       = ∑ i, (x i • A.linear (w i) + x i • A 0) := by
         simp [Finset.sum_add_distrib, ← Finset.sum_smul, hxc]

@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Breaking
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Gluing.End
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
+import TauCeti.Order.Filter.AtTopBot.Disjoint
 
 /-!
 # The ends of a one-dimensional moduli space of connecting trajectories
@@ -38,8 +40,18 @@ with one-dimensional kernels, the theorem applies
 Neither of these two regularity conditions is derived from the other here.
 Modulo two, the number of once-broken trajectories is the matrix entry at `(x₀, x₁)` of the square
 of the Floer differential, which counts trajectories modulo translation between orbits of index
-difference one. That this number is even is not proved here: it uses in addition that the moduli
-space is a one-manifold.
+difference one. This file does not show that this number is even. If, in addition, all the
+trajectories from `x₀` to `x₁` lie in the compact set `K₀` below and their linearized operators on
+`W^{1,q}` are onto with two-dimensional kernels, then the moduli space together with the once-broken
+trajectories is a compact one-manifold, whose boundary consists of the once-broken trajectories
+(`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
+Evenness is deduced from this in
+`TauCeti.SymplecticForm.even_natCard_brokenModuliSpace_of_floerDegree_eq`, under stronger
+assumptions: `V` is a complex inner product space with `ω = Im ⟪·, ·⟫`, `J` is compatible with `ω`,
+the linearized operators on `W^{1,2}` of all nonstationary trajectories in `K` are onto, and the
+trajectories in `K` between any two different orbits in `K`, the degree of the second exceeding that
+of the first by at most two, lie in `K₀` and have linearized operators on `W^{1,q}` which are onto,
+with kernels whose dimension is the difference of the degrees.
 
 As in the gluing theorem, the glued trajectories lie near the broken ones, but not necessarily in
 the same compact set. So the broken trajectories are assumed to lie in a compact set `K₀` of which
@@ -67,59 +79,6 @@ section Real
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
-
-/-- **Families converging to different broken trajectories are disjoint.** If two families of
-connecting trajectories from `x₀` to `x₁`, parametrized by rays, converge to different once-broken
-trajectories, then far out on the two rays their classes are different. -/
-private theorem exists_forall_mk_ne_mk_of_tendsto
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    {b b' : ω.BrokenModuliSpace H J K x₀ x₁} (hbb' : b ≠ b')
-    {u : ω.connectingTrajectorySpace H J K x₀ b.1} {v : ω.connectingTrajectorySpace H J K b.1 x₁}
-    {u' : ω.connectingTrajectorySpace H J K x₀ b'.1}
-    {v' : ω.connectingTrajectorySpace H J K b'.1 x₁}
-    (hu : Quotient.mk _ u = b.2.1) (hv : Quotient.mk _ v = b.2.2)
-    (hu' : Quotient.mk _ u' = b'.2.1) (hv' : Quotient.mk _ v' = b'.2.2) {r r' : ℝ}
-    {G : Ioi r → ω.connectingTrajectorySpace H J K x₀ x₁}
-    {G' : Ioi r' → ω.connectingTrajectorySpace H J K x₀ x₁}
-    (hGu : Tendsto (fun R : Ioi r ↦ translationFlow ((1, 0) : ℝ × ℝ) (-R) (G R).val) atTop
-      (𝓝 u.val))
-    (hGv : Tendsto (fun R : Ioi r ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G R).val) atTop
-      (𝓝 v.val))
-    (hGu' : Tendsto (fun R : Ioi r' ↦ translationFlow ((1, 0) : ℝ × ℝ) (-R) (G' R).val) atTop
-      (𝓝 u'.val))
-    (hGv' : Tendsto (fun R : Ioi r' ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G' R).val) atTop
-      (𝓝 v'.val)) :
-    ∃ M : ℝ, ∀ R : Ioi r, M < R → ∀ R' : Ioi r', M < R' →
-      (Quotient.mk _ (G R) : ω.ConnectingModuliSpace H J K x₀ x₁) ≠ Quotient.mk _ (G' R') := by
-  by_contra! hcon
-  choose R hR R' hR' heq using fun n : ℕ ↦ hcon n
-  have hRt : Tendsto R atTop atTop :=
-    tendsto_Ioi_atTop.2 (tendsto_atTop_mono (fun n ↦ (hR n).le) tendsto_natCast_atTop_atTop)
-  have hRt' : Tendsto R' atTop atTop :=
-    tendsto_Ioi_atTop.2 (tendsto_atTop_mono (fun n ↦ (hR' n).le) tendsto_natCast_atTop_atTop)
-  -- The trajectory `G' (R' n)` is the translate of `G (R n)` by `c n`.
-  choose c hc using fun n ↦ ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1 (heq n).symm
-  have hcn (n : ℕ) (a : ℝ) : translationFlow ((1, 0) : ℝ × ℝ) a (G' (R' n)).val =
-      translationFlow ((1, 0) : ℝ × ℝ) (a + c n) (G (R n)).val := by
-    rw [Flow.map_add, hc]
-  -- So the trajectories `G (R n)` converge to both broken trajectories.
-  have hu₂ := (hGu'.comp hRt').congr fun n ↦ hcn n _
-  have hv₂ := (hGv'.comp hRt').congr fun n ↦ hcn n _
-  obtain ⟨⟨x, hx, h₀, h₁⟩, p₀, p₁⟩ := b
-  obtain ⟨⟨y, hy, h₀', h₁'⟩, p₀', p₁'⟩ := b'
-  obtain ⟨rfl, ⟨e, he⟩, e', he'⟩ := exists_translationFlow_eq_and_of_tendsto hH hHper hJ hJper hK
-    hJt hx₀ hx hx₁ h₀ h₁ hy h₀' h₁' (isConnectingTrajectory_val u) (isConnectingTrajectory_val v)
-    (isConnectingTrajectory_val u') (isConnectingTrajectory_val v') (hGu.comp hRt) (hGv.comp hRt)
-    hu₂ hv₂
-  have h₂ : p₀' = p₀ :=
-    hu'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨e, he⟩).trans hu
-  have h₃ : p₁' = p₁ :=
-    hv'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨e', he'⟩).trans hv
-  exact hbb' (by rw [h₂, h₃])
 
 /-- **The ends of the moduli space are the broken trajectories.** Let `H` and `J` be smooth of
 period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a
@@ -198,19 +157,20 @@ theorem exists_isCompact_compl_iUnion_range_connectingModuliSpace (hq : 2 < q) (
       hK₀K hx₀ hx hx₁ { hub with mem := huK } { hvb with mem := hvK }
       (hub.exists_apply_ne_apply_zero h₀) (hvb.exists_apply_ne_apply_zero h₁) hsu hku hsv hkv
   choose r G hGc hGo hGu hGv hGco hGn using hend
-  -- Far out, the ends are disjoint.
-  have hdisj (b b' : ω.BrokenModuliSpace H J K x₀ x₁) : ∃ M : ℝ, b ≠ b' →
-      ∀ R : Ioi (r b), M < R → ∀ R' : Ioi (r b'), M < R' →
-        (Quotient.mk _ (G b R) : ω.ConnectingModuliSpace H J K x₀ x₁) ≠
-          Quotient.mk _ (G b' R') := by
-    rcases eq_or_ne b b' with rfl | h
-    · exact ⟨0, fun h ↦ (h rfl).elim⟩
-    · obtain ⟨M, hM⟩ := exists_forall_mk_ne_mk_of_tendsto hH2 hHper hJ2 hJper hK hJt hx₀ hx₁ h
-        (hu b) (hv b) (hu b') (hv b') (hGu b) (hGv b) (hGu b') (hGv b')
-      exact ⟨M, fun _ ↦ hM⟩
+  -- The ends converge to different broken trajectories, so far out they are disjoint.
+  have hlim (b) := tendsto_mk_breakingFilter (hu b) (hv b)
+    (tendsto_comp_val_Ioi_atTop.2 tendsto_id) (hGu b) (hGv b)
+  have hdisj (p : {p : ω.BrokenModuliSpace H J K x₀ x₁ × ω.BrokenModuliSpace H J K x₀ x₁ //
+      p.1 ≠ p.2}) : ∃ A : ℝ, ∀ R : Ioi (r p.val.1), A < R → ∀ R' : Ioi (r p.val.2), A < R' →
+        (Quotient.mk _ (G _ R) : ω.ConnectingModuliSpace H J K x₀ x₁) ≠ Quotient.mk _ (G _ R') := by
+    obtain ⟨a, a', h⟩ := disjoint_map_atTop_iff.1 <|
+      (disjoint_breakingFilter hH2 hHper hJ2 hJper hK hJt hx₀ hx₁ p.property).mono
+        (hlim p.val.1) (hlim p.val.2)
+    exact ⟨max a a', fun R hR R' hR' ↦ h R (Subtype.coe_le_coe.1 ((le_max_left _ _).trans hR.le))
+      R' (Subtype.coe_le_coe.1 ((le_max_right _ _).trans hR'.le))⟩
   choose M hM using hdisj
   obtain ⟨M₁, hM₁⟩ := Finite.exists_le r
-  obtain ⟨M₂, hM₂⟩ := Finite.exists_le fun p : _ × _ ↦ M p.1 p.2
+  obtain ⟨M₂, hM₂⟩ := Finite.exists_le M
   let R₀ := max M₁ M₂
   have hrR (b) : r b ≤ R₀ := (hM₁ b).trans (le_max_left _ _)
   let i (b) : Ioi R₀ → Ioi (r b) := inclusion (Ioi_subset_Ioi (hrR b))
@@ -222,9 +182,9 @@ theorem exists_isCompact_compl_iUnion_range_connectingModuliSpace (hq : 2 < q) (
     fun b ↦ ⟨⟨u b, v b, hu b, hv b, (hGu b).comp (hit b), (hGv b).comp (hit b)⟩,
       (hGco b).comp (hit b)⟩⟩
   · rw [onFun, disjoint_range_iff]
-    have hMb : M b b' ≤ R₀ := (hM₂ (b, b')).trans (le_max_right _ _)
+    have hMb : M ⟨(b, b'), hbb'⟩ ≤ R₀ := (hM₂ _).trans (le_max_right _ _)
     exact fun R R' ↦
-      hM b b' hbb' (i b R) (hMb.trans_lt R.property) (i b' R') (hMb.trans_lt R'.property)
+      hM ⟨(b, b'), hbb'⟩ (i b R) (hMb.trans_lt R.property) (i b' R') (hMb.trans_lt R'.property)
   · -- Trajectories close to a broken one lie in its end, so compactness applies to the complement.
     refine isCompact_of_isClosed_of_forall_brokenModuliSpace hH hHper hJ hJper hK hJt hL hnd hx₀ hx₁
       hne μ hμ hμx (isOpen_iUnion fun b ↦ (ho b).isOpen_range).isClosed_compl fun b ↦ ?_

@@ -30,9 +30,9 @@ are on the index type of a family, as needed for the tails of a sequence.
 * `Convex.sum_weights_smul_mem`: a convex set contains the convex combinations of its points.
 * `TauCeti.mem_convexHull_image_iff_exists_stdSimplex`: the convex hull of `x '' s` is the set of
   the combinations of `x` with weights supported in `s`.
-* `TauCeti.exists_sum_smul_eq_of_mem_smul_convexHull`: for a finite family, the points of the
-  dilate `c • convexHull R t`, where `t` consists of points of the family, are combinations with
-  nonnegative weights of total `c`.
+* `TauCeti.exists_sum_smul_eq_of_mem_smul_convexHull`: for a finite family and `0 ≤ c`, the points
+  of the dilate `c • convexHull R t`, where `t` consists of points of the family, are combinations
+  with nonnegative weights of total `c`.
 -/
 
 public section

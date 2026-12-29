@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Donsker
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Examples.Probability.Process.SkorokhodSpace.Unit.RandomWalk
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Examples: Donsker's theorem for polygonal paths
@@ -17,8 +17,8 @@ Worked instances of `ProbabilityTheory.iIndepFun.tendstoInDistribution_interpola
 walk with dependent steps to which it does not apply.
 
 * For independent Rademacher steps, the rescaled polygonal path of the walk converges in
-  distribution to Brownian motion.
-* For steps of variance `0`, the limit is the zero path.
+  distribution to Brownian motion. This is deduced here from the convergence of the step paths.
+* For steps of variance `0`, the limit of the centred and rescaled polygonal paths is the zero path.
 * **Independence is needed.** If all steps are equal to one Rademacher variable, the path at time
   `1` is `± √n`, and the polygonal paths do not converge in distribution.
 -/
@@ -26,6 +26,7 @@ walk with dependent steps to which it does not apply.
 public section
 
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
+open TauCeti.Examples.SkorokhodUnitRandomWalk
 open scoped Topology
 
 namespace TauCeti.Examples.PolygonalDonsker
@@ -37,18 +38,11 @@ Brownian motion. -/
 example (hB : IsBrownianOnUnit B P) :
     TendstoInDistribution (fun (n : ℕ) (x : ℕ → ℝ) ↦ interpolate n fun j ↦
         (√n)⁻¹ * ∑ i ∈ Finset.range j, x i) atTop B
-      (fun _ ↦ Measure.infinitePi fun _ ↦ rademacherMeasure) P := by
-  have h0 : HasLaw (fun x : ℕ → ℝ ↦ x 0) rademacherMeasure
-      (Measure.infinitePi fun _ ↦ rademacherMeasure) :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ rademacherMeasure) 0).hasLaw
-  have hmean := h0.integral_eq.trans integral_id_rademacherMeasure
-  have hvar := h0.variance_eq.trans variance_id_rademacherMeasure
-  simpa [hmean, hvar] using iIndepFun.tendstoInDistribution_interpolate_brownian
-    (iIndepFun_eval_infinitePi fun _ : ℕ ↦ rademacherMeasure)
-    (Measure.identDistrib_eval_infinitePi rademacherMeasure · 0) (h0.memLp_rademacherMeasure 2) hB
+      (fun _ ↦ Measure.infinitePi fun _ ↦ rademacherMeasure) P :=
+  (tendstoInDistribution_unitStepPath_rademacherMeasure hB).interpolate_of_unitStepPath
 
-/-- If the steps have variance `0`, the polygonal paths converge in distribution to the zero
-path. -/
+/-- If the steps have variance `0`, the centred and rescaled polygonal paths converge in
+distribution to the zero path. -/
 example {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
     {ξ : ℕ → Ω' → ℝ} (hξ : iIndepFun ξ P') (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P' P')
     (hL2 : MemLp (ξ 0) 2 P') (hvar : Var[ξ 0; P'] = 0) (hB : IsBrownianOnUnit B P) :

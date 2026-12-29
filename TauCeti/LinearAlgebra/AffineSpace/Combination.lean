@@ -10,7 +10,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.BigOperators
 
 /-!
-# Vectors in the span of the differences of a finite set
+# Linear combinations of a finite set with weights of prescribed sum
 
 In a module `V` over a ring `k`, the `vectorSpan` of a finite set `s` consists of the linear
 combinations `∑ x ∈ s, w x • x` whose weights sum to `0`. Mathlib's
@@ -19,10 +19,16 @@ an affine space, with weights on a finite subset of the index type; the form her
 weights as a function on `V` and sums over `s` itself, as needed to compare the weights of
 combinations over a finite set and over a subset of it.
 
+For a combination that lies in an additive subgroup containing `s`, given as a submodule over `ℤ`,
+the weights can be changed by integers so that their sum, if it is an integer, becomes any other
+integer.
+
 ## Main statements
 
 * `TauCeti.mem_vectorSpan_finset_iff`: a vector lies in `vectorSpan k s` exactly when it is
   `∑ x ∈ s, w x • x` for weights `w` with `∑ x ∈ s, w x = 0`.
+* `Submodule.exists_sum_eq_intCast`: the integer sum of the weights of a combination in
+  `L : Submodule ℤ V` can be changed to any other integer by adding integers to the weights.
 -/
 
 public section
@@ -64,3 +70,22 @@ theorem mem_vectorSpan_finset_iff {s : Finset V} {v : V} :
     exact sum_mem fun x hx ↦ Submodule.smul_mem _ _ (vsub_mem_vectorSpan k hx hp)
 
 end TauCeti
+
+namespace Submodule
+
+variable {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
+
+/-- A combination of the points of a nonempty set `s ⊆ L` that lies in `L` and has weights of
+integer sum `m` can be changed by integers to have weights of any given integer sum `m'`. -/
+theorem exists_sum_eq_intCast {L : Submodule ℤ V} {s : Finset V} {a : V → k} {m : ℤ}
+    (hs : (s : Set V) ⊆ L) (hne : s.Nonempty) (hsum : ∑ x ∈ s, a x = m)
+    (hL : ∑ x ∈ s, a x • x ∈ L) (m' : ℤ) :
+    ∃ b : V → k, ∑ x ∈ s, b x = m' ∧ ∑ x ∈ s, b x • x ∈ L ∧ ∀ x, ∃ n : ℤ, b x = a x + n := by
+  classical
+  obtain ⟨p, hp⟩ := hne
+  refine ⟨fun x ↦ a x + ((if x = p then m' - m else 0 : ℤ) : k), ?_, ?_, fun x ↦ ⟨_, rfl⟩⟩
+  · simp [Finset.sum_add_distrib, hsum, hp]
+  · simp only [add_smul, Finset.sum_add_distrib, Int.cast_smul_eq_zsmul]
+    exact L.add_mem hL (sum_mem fun x hx ↦ L.smul_mem _ (hs hx))
+
+end Submodule

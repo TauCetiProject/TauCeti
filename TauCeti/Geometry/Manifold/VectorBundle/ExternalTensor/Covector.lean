@@ -26,6 +26,7 @@ product of covector fields `TauCeti.bundleTensorCovector` of the pullbacks of `V
 ## Main declarations
 
 * `TauCeti.externalTensorCovector`: the covector field `α ⊠ β` of `V ⊠ W`.
+* `TauCeti.externalTensorCovector_comp_mapL`: `(α ⊠ β) ∘ (A ⊗ B) = (α ∘ A) ⊠ (β ∘ B)`.
 * `TauCeti.contMDiff_externalTensorCovector`: `α ⊠ β` is smooth when `α` and `β` are.
 -/
 
@@ -75,6 +76,21 @@ theorem externalTensorCovector_eq_liftMul (α : ∀ x, V x →L[ℝ] Trivial M �
         ExternalTensor.liftMul (A := ℝ) (α p.1) (β p.2) (v ⊗ₜ[ℝ] w) := by
     rw [externalTensorCovector_tmul, ExternalTensor.liftMul_tmul]
   exact ContinuousLinearMap.coe_injective <| TensorProduct.ext' key
+
+/-- Composing `α ⊠ β` with the tensor product `A x ⊗ B y` of maps between fibres
+(`TauCeti.ExternalTensor.mapL`) gives the external tensor product `(α ∘ A) ⊠ (β ∘ B)` of the
+composed covector fields. -/
+theorem externalTensorCovector_comp_mapL {V' : M → Type*} [∀ x, AddCommGroup (V' x)]
+    [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)] {W' : N → Type*}
+    [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, TopologicalSpace (W' y)]
+    (α : ∀ x, V' x →L[ℝ] Trivial M ℝ x) (β : ∀ y, W' y →L[ℝ] Trivial N ℝ y)
+    (A : ∀ x, V x →L[ℝ] V' x) (B : ∀ y, W y →L[ℝ] W' y) (p : M × N) :
+    externalTensorCovector α β p ∘L ExternalTensor.mapL (A p.1) (B p.2) =
+      externalTensorCovector (fun x ↦ α x ∘L A x) (fun y ↦ β y ∘L B y) p :=
+  ContinuousLinearMap.coe_injective <| ExternalTensor.linearMap_ext fun v w ↦ by
+    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      ExternalTensor.mapL_tmul, externalTensorCovector_tmul, externalTensorCovector_tmul,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
