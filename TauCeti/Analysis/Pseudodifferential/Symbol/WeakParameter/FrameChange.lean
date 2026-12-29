@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Composition.FrameChange
+public import TauCeti.Analysis.Pseudodifferential.Composition.Continuity
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
-public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.FormalComposition
-import TauCeti.Analysis.Pseudodifferential.Composition.Continuity
 
 /-!
 # Changes of frame of weakly parameter-dependent symbols
@@ -129,25 +127,49 @@ theorem IsAsymptoticSum.frameChange {m : ℕ → ℝ} {b : WeakParameterSymbol n
 
 section Expansion
 
-variable [CompleteSpace V]
-
 /-- **The terms of the frame change**: the weakly parameter-dependent symbol
 `((-i)^k / k!) ∑_{|w| = k} Φ ∘ ∂_ξ^w a ∘ ∂_x^w Ψ` of frequency order `m - k`
-(`TauCeti.WeakParameterSymbol.coefficient_frameChangeTerm`). -/
-def frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) :
-    WeakParameterSymbol n R V' W' d (m - k) :=
-  inclusion (by simp) le_rfl
-    ((ofSymbol (Symbol.ofSpatial Φ hΦ)).comp (a.sharpTerm (ofSymbol (Symbol.ofSpatial Ψ hΨ)) k))
+(`TauCeti.WeakParameterSymbol.coefficient_frameChangeTerm`), whose value at the parameter `r` is the
+term `TauCeti.Symbol.frameChangeTermCLM` for `a(r)`. -/
+def frameChangeTerm (k : ℕ) :
+    WeakParameterSymbol n R V W d m →ₗ[ℂ] WeakParameterSymbol n R V' W' d (m - k) :=
+  symbolMap (s := fun μ ↦ μ - k) (fun _ ↦ Symbol.frameChangeTermCLM hΦ hΨ k)
+    (fun _ _ h b ↦ funext fun p ↦ by
+      simp only [Symbol.coefficient_frameChangeTermCLM,
+        Symbol.coefficient_sharpTerm_congr (Symbol.coefficient_inclusion h b) rfl])
+    fun j ↦ by linarith
+
+@[simp]
+theorem eval_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (frameChangeTerm hΦ hΨ k a).eval r = Symbol.frameChangeTermCLM hΦ hΨ k (a.eval r) :=
+  eval_symbolMap ..
+
+@[simp]
+theorem toSymbol_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) :
+    (frameChangeTerm hΦ hΨ k a).toSymbol hr = Symbol.frameChangeTermCLM hΦ hΨ k (a.toSymbol hr) :=
+  toSymbol_symbolMap ..
+
+/-- The parameter derivatives of the terms of the frame change are the terms for the parameter
+derivatives. -/
+@[simp]
+theorem iteratedDerivSymbol_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) (j : ℕ)
+    {r : ℂ} (hr : r ∈ R) :
+    (frameChangeTerm hΦ hΨ k a).iteratedDerivSymbol j hr =
+      Symbol.inclusion (le_of_eq (by ring))
+        (Symbol.frameChangeTermCLM hΦ hΨ k (a.iteratedDerivSymbol j hr)) :=
+  iteratedDerivSymbol_symbolMap ..
 
 /-- The closed form of the terms of the frame change. -/
 theorem coefficient_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m)
-    (x ξ : CoordinateSpace n) {r : ℂ} (hr : r ∈ R) :
+    (x ξ : CoordinateSpace n) (r : ℂ) :
     (frameChangeTerm hΦ hΨ k a).coefficient (x, ξ) r = ((-Complex.I) ^ k / k.factorial : ℂ) •
       ∑ w : Fin k → Fin n, (Φ x).comp
         ((mixedDeriv [] (List.ofFn w) (a.eval r).coefficient x ξ).comp
           (coordinateDeriv (List.ofFn w) Ψ x)) := by
-  simp [frameChangeTerm, hr, coefficient_sharpTerm_ofSymbol, Symbol.coefficient_sharpTerm_ofSpatial,
-    eval_eq_toSymbol, ContinuousLinearMap.comp_finsetSum]
+  rw [← coefficient_eval, eval_frameChangeTerm, Symbol.coefficient_frameChangeTermCLM,
+    Symbol.coefficient_sharpTerm_ofSpatial, ContinuousLinearMap.comp_smul,
+    ContinuousLinearMap.comp_finsetSum]
 
 /-- The leading term of the frame change is `Φ(x) a(x, ξ, r) Ψ(x)`, the transformation law of a
 `Hom`-valued function on the cotangent bundle. -/
@@ -156,9 +178,10 @@ theorem coefficient_frameChangeTerm_zero (a : WeakParameterSymbol n R V W d m)
     (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
     (frameChangeTerm hΦ hΨ 0 a).coefficient p r =
       (Φ p.1).comp ((a.coefficient p r).comp (Ψ p.1)) := by
-  by_cases hr : r ∈ R
-  · simp [frameChangeTerm, hr]
-  · simp [coefficient_of_notMem _ p r hr]
+  rw [← coefficient_eval, eval_frameChangeTerm]
+  simp
+
+variable [CompleteSpace V]
 
 /-- **The frame transformation formula**: the frame change of a weakly parameter-dependent symbol
 `a` is an asymptotic sum of the terms `((-i)^k / k!) ∑_{|w| = k} Φ ∘ ∂_ξ^w a ∘ ∂_x^w Ψ` of
@@ -179,10 +202,7 @@ theorem isAsymptoticSum_frameChange (a : WeakParameterSymbol n R V W d m) :
         Symbol.coefficient_sharpRemainder_congr hΨs hΨs (Symbol.coefficient_inclusion h b) rfl])
     (fun j ↦ by linarith) a
   refine ⟨inclusion (by simp) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
-  by_cases hr : r ∈ R
-  · simp [c, frameChangeTerm, hr, coefficient_sharpTerm_ofSymbol, eval_eq_toSymbol,
-      ContinuousLinearMap.comp_finsetSum]
-  · simp [coefficient_of_notMem _ p r hr]
+  simp [c, ← coefficient_eval (frameChangeTerm hΦ hΨ _ a), ContinuousLinearMap.comp_finsetSum]
 
 end Expansion
 
@@ -208,12 +228,18 @@ theorem frameChange_frameChange {V'' W'' : Type*} [NormedAddCommGroup V''] [Norm
     [CompleteSpace V''] [NormedAddCommGroup W''] [NormedSpace ℂ W''] [CompleteSpace W'']
     {Φ' : CoordinateSpace n → W' →L[ℂ] W''} {Ψ' : CoordinateSpace n → V'' →L[ℂ] V'}
     (hΦ' : ContDiff ℝ ∞ Φ') (hΨ' : ContDiff ℝ ∞ Ψ') (hΨ'c : HasCompactSupport Ψ')
-    (hΦΦ' : ContDiff ℝ ∞ fun x ↦ (Φ' x).comp (Φ x)) (hΨΨ' : ContDiff ℝ ∞ fun x ↦ (Ψ x).comp (Ψ' x))
-    (hΨΨ'c : HasCompactSupport fun x ↦ (Ψ x).comp (Ψ' x)) (a : WeakParameterSymbol n R V W d m) :
-    frameChange hΦ' hΨ' hΨ'c (frameChange hΦ hΨ hΨc a) = frameChange hΦΦ' hΨΨ' hΨΨ'c a :=
+    (a : WeakParameterSymbol n R V W d m) :
+    frameChange hΦ' hΨ' hΨ'c (frameChange hΦ hΨ hΨc a) =
+      frameChange (Φ := fun x ↦ (Φ' x).comp (Φ x)) (Ψ := fun x ↦ (Ψ x).comp (Ψ' x))
+        ((((ContinuousLinearMap.compL ℂ W W' W'').bilinearRestrictScalars ℝ ℝ
+          ).isBoundedBilinearMap.contDiff (n := ∞)).comp (hΦ'.prodMk hΦ))
+        ((((ContinuousLinearMap.compL ℂ V'' V' V).bilinearRestrictScalars ℝ ℝ
+          ).isBoundedBilinearMap.contDiff (n := ∞)).comp (hΨ.prodMk hΨ'))
+        (hΨ'c.mono fun y hy h ↦ hy (by simp [h])) a :=
   WeakParameterSymbol.ext <| funext fun p ↦ funext fun r ↦ by
     rw [coefficient_frameChange, eval_frameChange,
-      Symbol.frameChange_frameChange hΦ hΨ hΨc hΦ' hΨ' hΨ'c, coefficient_frameChange]
+      Symbol.frameChange_frameChange hΦ hΨ hΨc hΦ' hΨ' hΨ'c]
+    exact (coefficient_frameChange ..).symm
 
 /-- **The transformation law of weakly parametric operators between sections of vector bundles.**
 Let `b` be obtained from `a` by the change of coordinates `κ`, cut off by `φ` and `ψ`, followed by
@@ -232,7 +258,8 @@ theorem quantizeSchwartzValue_frameChange_coordinateChange
       Φ x (φ x • quantizeSchwartzValue (a.eval r).coefficient v (κ x)) := by
   -- The product `Ψ u` as a Schwartz function.
   let w := SchwartzMap.bilinLeftCLM (ContinuousLinearMap.apply ℂ V) (hΨc.hasTemperateGrowth hΨ) u
-  have hw (y) : w y = Ψ y (u y) := rfl
+  have hw (y) : w y = Ψ y (u y) := by
+    simp only [w, SchwartzMap.bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
   rw [quantizeSchwartzValue_frameChange hΦ hΨ hΨc _ r u w hw,
     quantizeSchwartzValue_coordinateChange hκ hκ' φ ψ a r (u := w)
       (by simpa only [hw] using hv) hv0]

@@ -39,8 +39,10 @@ Consequently the composition of two continuous families of symbols, the right fa
 outside one compact set, is a continuous family (`Continuous.symbol_sharp`), and so are the
 remainders of the expansion (`Continuous.symbol_sharpRemainder`). For a fixed right factor,
 `a ↦ a # b` and `a ↦ R_N(a, b)` are continuous linear maps (`TauCeti.Symbol.sharpRightCLM`,
-`TauCeti.Symbol.sharpRemainderRightCLM`), and so is the change of frame `a ↦ Φ (a # Ψ)` by fixed
-transition maps (`TauCeti.Symbol.frameChangeCLM`). Continuous families of symbols arise as
+`TauCeti.Symbol.sharpRemainderRightCLM`), and so are the terms `a ↦ sharpTerm a b k`
+(`TauCeti.Symbol.sharpTermRightCLM`), the change of frame `a ↦ Φ (a # Ψ)` by fixed transition maps
+(`TauCeti.Symbol.frameChangeCLM`) and the terms of its expansion
+(`TauCeti.Symbol.frameChangeTermCLM`). Continuous families of symbols arise as
 homotopies of symbols and as parameter-dependent symbols; this file lets them pass through the
 composition of pseudodifferential operators together with its expansion: every truncation of the
 expansion has a remainder of the claimed order depending continuously on the two factors.
@@ -254,6 +256,41 @@ def sharpRightCLM (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport) :
 theorem sharpRightCLM_apply (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport)
     (a : Symbol n W U m') : sharpRightCLM b hb a = a.sharp b hb := (rfl)
 
+/-- **Continuity of the terms of the composition expansion.** If `t ↦ a t` and `t ↦ b t` are
+continuous families of symbols of orders `m'` and `m`, then so is each term
+`((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w (a t) ∘ ∂_x^w (b t)` of their composition expansion, of order
+`m' + m - k`. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.symbol_sharpTerm {X : Type*} [TopologicalSpace X]
+    {a : X → Symbol n W U m'} {b : X → Symbol n V W m} (ha : Continuous a) (hb : Continuous b)
+    (k : ℕ) :
+    Continuous fun t ↦ (a t).sharpTerm (b t) k := by
+  induction k generalizing m m' a b with
+  | zero =>
+    simp only [sharpTerm_zero]
+    exact (continuous_inclusion _).comp' (ha.symbol_comp hb)
+  | succ k ih =>
+    simp only [sharpTerm_succ]
+    have h : Continuous fun t ↦ ∑ j, (frequencyDeriv j (a t)).sharpTerm (spatialDeriv j (b t)) k :=
+      continuous_finsetSum _ fun j _ ↦
+        ih ((continuous_frequencyDeriv j).comp' ha) ((continuous_spatialDeriv j).comp' hb)
+    exact (continuous_inclusion _).comp' ((continuous_const_smul (-Complex.I / (k + 1))).comp' h)
+
+/-- The term of index `k` of the composition expansion with a fixed right factor `b`,
+`a ↦ sharpTerm a b k`, as a continuous linear map from the symbols of order `m'` to those of order
+`m' + m - k`. -/
+def sharpTermRightCLM (b : Symbol n V W m) (k : ℕ) :
+    Symbol n W U m' →L[ℂ] Symbol n V U (m' + m - k) where
+  toFun a := a.sharpTerm b k
+  map_add' a₁ a₂ := Symbol.ext <|
+    coefficient_sharpTerm_eq_add_left (coefficient_add a₁ a₂) b k
+  map_smul' c a := Symbol.ext <| coefficient_smul_sharpTerm c a b k
+  cont := continuous_id.symbol_sharpTerm continuous_const k
+
+@[simp]
+theorem sharpTermRightCLM_apply (b : Symbol n V W m) (k : ℕ) (a : Symbol n W U m') :
+    sharpTermRightCLM b k a = a.sharpTerm b k := (rfl)
+
 section FrameChange
 
 variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
@@ -273,6 +310,21 @@ theorem frameChangeCLM_apply (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞
   ext1
   funext p
   simp [frameChangeCLM]
+
+/-- The term `a ↦ ((-i)^k / k!) ∑_{|w| = k} Φ ∘ ∂_ξ^w a ∘ ∂_x^w Ψ` of index `k` of the frame
+transformation formula (`TauCeti.Symbol.exists_coefficient_frameChange_eq_sum`), as a continuous
+linear map from the symbols of order `m` to those of order `m - k`. -/
+def frameChangeTermCLM (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ) (k : ℕ) :
+    Symbol n V W m →L[ℂ] Symbol n V' W' (m - k) :=
+  (inclusionCLM (by simp)).comp <| (compLeftCLM (ofSpatial Φ hΦ)).comp <|
+    sharpTermRightCLM (ofSpatial Ψ hΨ) k
+
+@[simp]
+theorem coefficient_frameChangeTermCLM (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ) (k : ℕ)
+    (a : Symbol n V W m) (p : CoordinateSpace n × CoordinateSpace n) :
+    (frameChangeTermCLM hΦ hΨ k a).coefficient p =
+      (Φ p.1).comp ((a.sharpTerm (ofSpatial Ψ hΨ) k).coefficient p) := by
+  simp [frameChangeTermCLM]
 
 end FrameChange
 

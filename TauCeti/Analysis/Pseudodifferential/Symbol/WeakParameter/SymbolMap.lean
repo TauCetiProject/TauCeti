@@ -15,8 +15,10 @@ Many operations of the pseudodifferential calculus, such as changes of coordinat
 and compositions with a fixed symbol, are given by continuous linear maps `T : S^μ → S^{s(μ)}`
 between the Fréchet spaces of symbols, one for each order `μ`, which agree on symbols of lower
 order. This file applies such an operation to a weakly parameter-dependent symbol `a(x, ξ, r)`
-(`TauCeti.WeakParameterSymbol`) at each value of the reciprocal spectral parameter `r ∈ R`. The
-result `T(a(r))` is again weakly parameter-dependent, with the same anisotropy
+(`TauCeti.WeakParameterSymbol`) of frequency order `m` and anisotropy `d` at each value of the
+reciprocal spectral parameter `r ∈ R`. If `s(m + d j) ≤ s(m) + d j` for all `j`, that is, if `T`
+raises the orders of the parameter derivatives of `a` by no more than it raises `m`, the result
+`T(a(r))` is again weakly parameter-dependent, of frequency order `s(m)` and the same anisotropy
 (`TauCeti.WeakParameterSymbol.symbolMap`), and its parameter derivatives are the images of those
 of `a`:
 
@@ -31,18 +33,14 @@ The parameter derivatives of `a` are bounded families of symbols, of orders `m +
 bounded families to bounded families
 (`TauCeti.WeakParameterSymbol.exists_forall_seminorm_apply_iteratedDerivSymbol_le`). What has to be
 shown is that `T` commutes with `∂_r`. As a function of `r` with values in the symbols of order `m`,
-`a` need not be differentiable, since `∂_r a` has order `m + d`. In the symbols of the higher order
-`M = m + 2 |d|` it is: by the Taylor estimates
-`TauCeti.WeakParameterSymbol.exists_norm_mixedDeriv_eval_sub_sub_le` every seminorm of
-`a(r) - a(r₀) - (r - r₀) ∂_r a(r₀)` is `O(‖r - r₀‖²)`. The operation in order `M` agrees with the
-operations in the orders `m` and `m + d`, and is continuous, so the values of `T(a(r))` are
+`a` need not be differentiable if `d > 0`, since `∂_r a` only has order `m + d`. In the symbols of
+the higher order `M = m + 2 |d|` it is, under every continuous linear map to a normed space
+(`TauCeti.WeakParameterSymbol.hasDerivAt_clm_inclusion_eval`). The operation in order `M` agrees
+with the operations in the orders `m` and `m + d`, and is continuous, so the values of `T(a(r))` are
 differentiable in `r` with derivative the values of `T(∂_r a(r))`.
 
 ## Main definitions and results
 
-* `TauCeti.WeakParameterSymbol.hasDerivAt_clm_inclusion_eval`: in the symbols of order `m + 2 |d|`,
-  a weakly parameter-dependent symbol is differentiable in the parameter under every continuous
-  linear map to a normed space.
 * `TauCeti.WeakParameterSymbol.symbolMap`: the image of a weakly parameter-dependent symbol, as a
   `ℂ`-linear map.
 * `TauCeti.WeakParameterSymbol.eval_symbolMap`,
@@ -72,54 +70,6 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W V' W' : Type*} [NormedA
   [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W']
   {d d' m m' : ℝ}
 
-/-- In every seminorm of the symbols of an order `M ≥ m, m + d, m + 2 d`, the values `a(·, ·, r)`
-agree with their first-order Taylor polynomials at `r₀ ∈ R` up to a multiple of the square of the
-increment. -/
-private theorem exists_eventually_seminorm_eval_sub_sub_le (a : WeakParameterSymbol n R V W d m)
-    {M : ℝ} (h₀ : m ≤ M) (h₁ : m + d * (1 : ℕ) ≤ M) (h₂ : m + 2 * d ≤ M) {r₀ : ℂ} (hr₀ : r₀ ∈ R)
-    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
-    ∃ C : ℝ, ∀ᶠ r in 𝓝 r₀,
-      Symbol.seminorm K α β (Symbol.inclusion h₀ (a.eval r) - Symbol.inclusion h₀ (a.eval r₀) -
-        (r - r₀) • Symbol.inclusion h₁ (a.iteratedDerivSymbol 1 hr₀)) ≤ C * ‖r - r₀‖ ^ 2 := by
-  obtain ⟨C, hC0, hC⟩ := a.exists_norm_mixedDeriv_eval_sub_sub_le α β K.isCompact
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 R.isOpen r₀ hr₀
-  refine ⟨C, ?_⟩
-  filter_upwards [ball_mem_nhds r₀ hδ] with r hr
-  refine Symbol.seminorm_le_bound K α β _ (by positivity) fun x hx ξ ↦ ?_
-  have h := hC x hx ξ r₀ r hr₀
-    (((convex_ball r₀ δ).segment_subset (mem_ball_self hδ) hr).trans hball)
-  have hw : (1 + ‖ξ‖ ^ 2) ^ ((m + 2 * d - β.length) / 2) ≤
-      (1 + ‖ξ‖ ^ 2) ^ ((M - β.length) / 2) := rpow_weight_le_rpow_weight ξ (by linarith)
-  calc _ = _ := by
-        rw [← Symbol.mixedDerivCLM_apply, map_sub, map_sub, map_smul]
-        simp only [Symbol.mixedDerivCLM_apply, Symbol.coefficient_inclusion]
-    _ ≤ _ := h
-    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((M - β.length) / 2) * ‖r - r₀‖ ^ 2 := by gcongr
-    _ = _ := by ring
-
-/-- **Differentiability in the parameter.** Viewed as a symbol of an order `M ≥ m, m + d, m + 2 d`,
-the value `a(·, ·, r)` is complex differentiable in `r ∈ R` under every continuous linear map `Λ`
-to a normed space, and its derivative is the symbol `∂_r a(·, ·, r)`. The order `m` itself is not
-enough, since `∂_r a` has order `m + d`. -/
-theorem hasDerivAt_clm_inclusion_eval {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (a : WeakParameterSymbol n R V W d m) {M : ℝ} (h₀ : m ≤ M) (h₁ : m + d * (1 : ℕ) ≤ M)
-    (h₂ : m + 2 * d ≤ M) (Λ : Symbol n V W M →L[ℂ] E) {r₀ : ℂ} (hr₀ : r₀ ∈ R) :
-    HasDerivAt (fun r ↦ Λ (Symbol.inclusion h₀ (a.eval r)))
-      (Λ (Symbol.inclusion h₁ (a.iteratedDerivSymbol 1 hr₀))) r₀ := by
-  obtain ⟨s, C, hC, h⟩ := Symbol.exists_le_sum_seminorm_of_continuous
-    ((normSeminorm ℂ E).comp Λ.toLinearMap) (continuous_norm.comp Λ.continuous)
-  choose D hD using fun i : TopologicalSpace.Compacts (CoordinateSpace n) × List (Fin n) ×
-    List (Fin n) ↦ a.exists_eventually_seminorm_eval_sub_sub_le h₀ h₁ h₂ hr₀ i.1 i.2.1 i.2.2
-  rw [hasDerivAt_iff_isLittleO]
-  refine Asymptotics.IsBigO.trans_isLittleO (g := fun r ↦ ‖r - r₀‖ ^ 2)
-    (.of_bound (C * ∑ i ∈ s, D i) ?_) ?_
-  · filter_upwards [(eventually_all_finset s).2 fun i _ ↦ hD i] with r hr
-    rw [← map_sub, ← map_smul, ← map_sub, Real.norm_of_nonneg (by positivity), mul_assoc,
-      Finset.sum_mul]
-    exact (h _).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum hr) hC)
-  · exact Asymptotics.isLittleO_norm_left.1 (by
-      simpa using Asymptotics.isLittleO_pow_sub_sub r₀ (one_lt_two))
-
 variable {s : ℝ → ℝ} (T : ∀ μ, Symbol n V W μ →L[ℂ] Symbol n V' W' (s μ))
   (hT : ∀ ⦃μ μ' : ℝ⦄ (h : μ ≤ μ') (b : Symbol n V W μ),
     (T μ' (Symbol.inclusion h b)).coefficient = (T μ b).coefficient)
@@ -133,7 +83,7 @@ private theorem hasDerivAt_coefficient_apply_eval (a : WeakParameterSymbol n R V
       ((T (m + d) ((parameterDeriv a).eval r₀)).coefficient p) r₀ := by
   -- In the order `m + 2 |d|` the operation applies to both `a(r)` and `∂_r a(r₀)`.
   have h := a.hasDerivAt_clm_inclusion_eval (M := m + 2 * |d|) (by linarith [abs_nonneg d])
-    (by push_cast; linarith [abs_nonneg d, le_abs_self d]) (by linarith [le_abs_self d])
+    (by linarith [le_abs_self d])
     ((Symbol.mixedDerivCLM n V' W' _ [] [] p.1 p.2).comp (T _)) hr₀
   simpa [mixedDeriv_nil_nil, hT, eval_eq_toSymbol _ hr₀] using h
 

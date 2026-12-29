@@ -193,6 +193,23 @@ theorem coefficient_coordinateChangeTerm (k : ℕ) (a : WeakParameterSymbol n R 
       φ p.1 • kuranishiTerm κ ψ (a.eval r).coefficient k p :=
   (coefficient_symbolMap ..).trans (Symbol.coefficient_coordinateChangeTermCLM ..)
 
+@[simp]
+theorem toSymbol_coordinateChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) :
+    (coordinateChangeTerm hκ hκ' φ ψ k a).toSymbol hr =
+      Symbol.coordinateChangeTermCLM hκ hκ' φ ψ k (a.toSymbol hr) :=
+  toSymbol_symbolMap ..
+
+/-- The parameter derivatives of the terms of the change of coordinates are the terms for the
+parameter derivatives. -/
+@[simp]
+theorem iteratedDerivSymbol_coordinateChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m)
+    (j : ℕ) {r : ℂ} (hr : r ∈ R) :
+    (coordinateChangeTerm hκ hκ' φ ψ k a).iteratedDerivSymbol j hr =
+      Symbol.inclusion (le_of_eq (by ring))
+        (Symbol.coordinateChangeTermCLM hκ hκ' φ ψ k (a.iteratedDerivSymbol j hr)) :=
+  iteratedDerivSymbol_symbolMap ..
+
 /-- **The leading term of the change of coordinates** is the pullback by the cotangent map, cut off:
 `φ(x) ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ, r)`. -/
 theorem coefficient_coordinateChangeTerm_zero (a : WeakParameterSymbol n R V W d m)

@@ -30,7 +30,9 @@ interplay of the variables.
 
 * `TauCeti.WeakParameterSymbol.parameterDeriv`: the parameter derivative `∂_r a`, of frequency
   order `m + d`, whose `j`-th parameter derivative is `∂_r^(j + 1) a`
-  (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_parameterDeriv`).
+  (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_parameterDeriv`). It commutes with the
+  derivatives in the point (`TauCeti.WeakParameterSymbol.parameterDeriv_frequencyDeriv`,
+  `TauCeti.WeakParameterSymbol.parameterDeriv_spatialDeriv`).
 * `TauCeti.WeakParameterSymbol.frequencyDeriv`: the frequency derivative `∂_{ξ_l} a`, of
   frequency order `m - 1`, with parameter derivatives `∂_{ξ_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_frequencyDeriv`) and values
@@ -76,7 +78,7 @@ namespace TauCeti
 namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddCommGroup V]
-  [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d m : ℝ}
+  [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d d' m m' : ℝ}
 
 /-! ### The parameter derivative -/
 
@@ -121,6 +123,20 @@ theorem toSymbol_parameterDeriv (a : WeakParameterSymbol n R V W d m) {r : ℂ} 
     (parameterDeriv a).toSymbol hr =
       Symbol.inclusion (le_of_eq (by simp)) (a.iteratedDerivSymbol 1 hr) :=
   Symbol.ext (funext fun p ↦ by simp [hr, iteratedDeriv_one])
+
+/-- The parameter derivative commutes with the inclusions of orders and anisotropies. -/
+@[simp]
+theorem parameterDeriv_inclusion (hm : m ≤ m') (hd : d ≤ d') (a : WeakParameterSymbol n R V W d m) :
+    parameterDeriv (inclusion hm hd a) = inclusion (add_le_add hm hd) hd (parameterDeriv a) :=
+  ext_of_mem fun p r hr ↦ by simp [hr]
+
+/-- The parameter derivative of a parameter-independent symbol vanishes. -/
+@[simp]
+theorem parameterDeriv_ofSymbol (b : Symbol n V W m) :
+    parameterDeriv (ofSymbol b : WeakParameterSymbol n R V W d m) = 0 :=
+  ext_of_mem fun p r hr ↦ by
+    rw [← coefficient_toSymbol _ hr, toSymbol_parameterDeriv, iteratedDerivSymbol_ofSymbol_succ]
+    simp
 
 /-! ### Derivatives in the point along a direction -/
 
@@ -309,6 +325,15 @@ theorem eval_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r
   · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_frequencyDeriv]
   · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
 
+/-- The parameter derivative commutes with the frequency derivatives:
+`∂_r ∂_{ξ_l} a = ∂_{ξ_l} ∂_r a`. -/
+theorem parameterDeriv_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) :
+    parameterDeriv (frequencyDeriv l a) =
+      inclusion (le_of_eq (by ring)) le_rfl (frequencyDeriv l (parameterDeriv a)) :=
+  ext_of_mem fun p r hr ↦ by
+    rw [← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr]
+    simp
+
 /-! ### Position derivatives -/
 
 omit [CompleteSpace W] in
@@ -384,6 +409,14 @@ theorem eval_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r :
   by_cases hr : r ∈ R
   · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_spatialDeriv]
   · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
+
+/-- The parameter derivative commutes with the position derivatives:
+`∂_r ∂_{x_l} a = ∂_{x_l} ∂_r a`. -/
+theorem parameterDeriv_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) :
+    parameterDeriv (spatialDeriv l a) = spatialDeriv l (parameterDeriv a) :=
+  ext_of_mem fun p r hr ↦ by
+    rw [← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr]
+    simp
 
 end WeakParameterSymbol
 
