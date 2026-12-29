@@ -257,7 +257,7 @@ modified topological transcendence degree. This is
 theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom (f : L →ₐ[K] E)
     (hf : IsInducing f) : modifiedTopologicalTrdeg K L ≤ topologicalTrdeg K E := by
   let : Algebra L E := f.toRingHom.toAlgebra
-  have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have : IsScalarTower K L E := .of_algHom f
   exact modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing E hf
 
 end UpperBound

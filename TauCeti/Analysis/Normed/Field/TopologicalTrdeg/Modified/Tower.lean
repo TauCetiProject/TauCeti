@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Modified.Basic
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Field.Amalgamation
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
 
@@ -20,7 +21,7 @@ They bound the geometric transcendence dimension of composites and base changes 
 diamonds.
 
 The modified degree is an infimum over complete algebraically closed extensions, so the proofs
-start from such extensions `E₁` and `E₂` realizing the two degrees on the right. The amalgamation
+start from arbitrary such extensions `E₁` and `E₂` of the fields on the right. The amalgamation
 of nonarchimedean normed fields (`TauCeti.exists_isometry_isAlgClosed`) embeds both into one
 complete algebraically closed field `E`. Topological generators of `E₁` and `E₂` then generate a
 closed algebraically closed subfield `F` of `E`
@@ -70,7 +71,7 @@ private theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_add [IsUltrametricD
   -- Amalgamate `E₁` and `E₂` over `L` into a complete algebraically closed field `E`.
   obtain ⟨E, _, _, f, g, _, _, _, hf, hg⟩ := exists_isometry_isAlgClosed L E₁ E₂
   let : Algebra K E := Algebra.compHom E (algebraMap K L)
-  have : IsScalarTower K L E := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K L E := .of_compHom K L E
   -- The images of `s` and `t` generate a closed algebraically closed field `F` of small degree.
   obtain ⟨F, hF, hFc, hFa, hFtr, -⟩ :=
     exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (K := K) (g '' s ∪ f '' t)
@@ -104,20 +105,15 @@ with `L` nontrivially normed and `L → M` isometric,
 No field needs to be complete or algebraically closed, and `K` carries no norm. -/
 theorem modifiedTopologicalTrdeg_le_add :
     modifiedTopologicalTrdeg K M ≤ modifiedTopologicalTrdeg K L + modifiedTopologicalTrdeg L M := by
-  by_cases hL : IsUltrametricDist L
-  swap
-  · simp [modifiedTopologicalTrdeg_eq_top_of_not_isUltrametricDist hL]
-  rcases eq_or_ne (modifiedTopologicalTrdeg K L) ⊤ with h₁ | h₁
-  · simp [h₁]
-  rcases eq_or_ne (modifiedTopologicalTrdeg L M) ⊤ with h₂ | h₂
-  · simp [h₂]
-  obtain ⟨a, ha⟩ := ENat.ne_top_iff_exists.mp h₁
-  obtain ⟨b, hb⟩ := ENat.ne_top_iff_exists.mp h₂
-  rw [← ha, ← hb]
-  -- Extensions `E₂` of `L` and `E₁` of `M` realizing the two degrees.
-  obtain ⟨E₂, _, _, _, _, _, _, _, hE₂⟩ := modifiedTopologicalTrdeg_le_natCast_iff.mp ha.ge
-  obtain ⟨E₁, _, _, _, _, _, _, _, hE₁⟩ := modifiedTopologicalTrdeg_le_natCast_iff.mp hb.ge
-  exact (modifiedTopologicalTrdeg_le_topologicalTrdeg_add E₁ E₂).trans (add_le_add hE₂ hE₁)
+  -- Bound the left side by the degrees of every extension `E₂` of `L` and `E₁` of `M`.
+  rw [← tsub_le_iff_right]
+  refine le_modifiedTopologicalTrdeg fun E₂ ↦ ?_
+  intros
+  rw [tsub_le_iff_right, ← tsub_le_iff_left]
+  refine le_modifiedTopologicalTrdeg fun E₁ ↦ ?_
+  intros
+  have : IsUltrametricDist L := .of_normedAlgebra' E₂
+  exact tsub_le_iff_left.mpr (modifiedTopologicalTrdeg_le_topologicalTrdeg_add E₁ E₂)
 
 end Tower
 
@@ -135,27 +131,21 @@ No field needs to be complete or algebraically closed, and `K` and `L` carry no 
 theorem modifiedTopologicalTrdeg_le_of_dense_setOf_isAlgebraic
     (hd : Dense {y : L' | IsAlgebraic (adjoin L (Set.range (algebraMap K' L'))) y}) :
     modifiedTopologicalTrdeg L L' ≤ modifiedTopologicalTrdeg K K' := by
-  by_cases hK' : IsUltrametricDist K'
-  swap
-  · simp [modifiedTopologicalTrdeg_eq_top_of_not_isUltrametricDist hK']
-  rcases eq_or_ne (modifiedTopologicalTrdeg K K') ⊤ with h | h
-  · simp [h]
-  obtain ⟨a, ha⟩ := ENat.ne_top_iff_exists.mp h
-  rw [← ha]
-  -- An extension `E₁` of `K'` realizing its degree, with a topological generating set `s`.
-  obtain ⟨E₁, _, _, _, _, _, _, _, hE₁⟩ := modifiedTopologicalTrdeg_le_natCast_iff.mp ha.ge
-  obtain ⟨s, hs, hsd⟩ := topologicalTrdeg_le_iff_exists_encard_le.mp hE₁
+  -- Bound the left side by the degree of every extension `E₁` of `K'`.
+  refine le_modifiedTopologicalTrdeg fun E₁ ↦ ?_
+  intros
+  have : IsUltrametricDist K' := .of_normedAlgebra' E₁
+  -- A topological generating set `s` of `E₁` over `K`.
+  obtain ⟨s, hs, hsd⟩ := (topologicalTrdeg_le_iff_exists_encard_le (K := K) (L := E₁)).mp le_rfl
   -- Amalgamate `E₁` and `L'` over `K'` into a complete algebraically closed field `E`.
   obtain ⟨E, _, _, f, g, _, _, _, hf, hg⟩ := exists_isometry_isAlgClosed K' E₁ L'
   let : Algebra L' E := g.toRingHom.toAlgebra
   let : Algebra L E := Algebra.compHom E (algebraMap L L')
-  have : IsScalarTower L L' E := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower L L' E := .of_compHom L L' E
   let : Algebra K E := Algebra.compHom E (algebraMap K K')
-  have : IsScalarTower K K' E := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply K K' E, IsScalarTower.algebraMap_apply L L' E,
-      ← IsScalarTower.algebraMap_apply K L L', IsScalarTower.algebraMap_apply K K' L']
-    exact (g.commutes _).symm
+  have : IsScalarTower K K' E := .of_compHom K K' E
+  have : IsScalarTower K L' E := .of_algHom (g.restrictScalars K)
+  have : IsScalarTower K L E := .to₁₂₄ K L L' E
   -- The image of `s` generates a closed algebraically closed field `F` over `L` of small degree.
   obtain ⟨F, hF, hFc, hFa, hFtr, -⟩ :=
     exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (K := L) (f '' s)
@@ -180,7 +170,7 @@ theorem modifiedTopologicalTrdeg_le_of_dense_setOf_isAlgebraic
           ((IsScalarTower.toAlgHom L L' E).codRestrict F.toSubalgebra hgF : L' →ₐ[L] F)
           (hg.isUniformInducing.isInducing.codRestrict (s := (F : Set E)) hgF)
     _ ≤ (f '' s).encard := hFtr
-    _ ≤ a := (Set.encard_image_le _ _).trans hs
+    _ ≤ topologicalTrdeg K E₁ := (Set.encard_image_le _ _).trans hs
 
 end Compositum
 

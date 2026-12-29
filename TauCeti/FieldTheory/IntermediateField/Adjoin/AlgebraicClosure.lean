@@ -11,6 +11,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The relative algebraic closure of a generated field
@@ -112,7 +113,7 @@ theorem trdeg_algebraicClosureAdjoin_le (S : Set E) :
   -- by definition, `algebraicClosureAdjoin F S` is this algebraic closure with scalars restricted
   -- to `F`, so it has the same elements and the same `F`-algebra structure
   change Algebra.trdeg F (algebraicClosure (adjoin F S) E) ≤ Cardinal.mk S
-  rw [← trdeg_add_eq F (adjoin F S), trdeg_eq_zero (R := adjoin F S), add_zero]
+  rw [← TauCeti.trdeg_eq_of_isAlgebraic_top (S := adjoin F S)]
   exact TauCeti.trdeg_adjoin_le S
 
 /-- If `E` is algebraically closed, then so is the field of the elements algebraic over `F(S)`. -/
