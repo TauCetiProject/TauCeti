@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
+public import TauCeti.CategoryTheory.Triangulated.TStructure.PostnikovTower
 import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
@@ -19,7 +20,7 @@ In the derived category of an abelian category, suppose stage `n` lies in degree
 at `-n`. Then the cohomology tower in degree `m` is eventually constant at `(-m).toNat`.
 
 For a family of objects satisfying the Ext vanishing hypothesis of
-`DerivedCategory.isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound`,
+`DerivedCategory.isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound`,
 `TauCeti.DerivedCategory.truncationCohomologyBound` gives a uniform stage for two adjacent degrees.
 
 ## References
@@ -94,21 +95,21 @@ open CategoryTheory Limits TStructure TauCeti.DerivedCategory
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w'} A] [HasExt.{w} A]
 
 /-- Suppose Ext from each `Z i` to each `Hʲ(E)` vanishes in degrees `p > b (p + j)`.
-For every `n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the canonical
-truncation transition
+For every `n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the Postnikov tower
+transition from stage `n + 1` to stage `n`
 induces isomorphisms in degrees `m - 1` and `m` after applying coyoneda at `Z i`
 placed in degree zero. The same bound works for every `i`. -/
-theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
+theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
     {ι : Type*} (Z : ι → A) (E : DerivedCategory A) (b : ℤ → ℤ) (m : ℤ)
     (hvan : ∀ i (p : ℕ) (j : ℤ), b (p + j) < p →
       IsZero (AddCommGrpCat.of (Abelian.Ext.{w} (Z i) ((homologyFunctor A j).obj E) p)))
     (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) (i : ι) :
     let F := preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj (Z i)))
-    let f := (t.natTransTruncGEOfLE (-(n : ℤ) - 1) (-(n : ℤ) - 1 + 1) (by omega)).app E
+    let f := (t.postnikovTower.obj E).map (homOfLE (Order.le_succ n)).op
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
   intro F f
   rw [truncationCohomologyBound_le_iff] at hn
-  let q := -(n : ℤ) - 1
+  let q := -((n + 1 : ℕ) : ℤ)
   let H := (homologyFunctor _ q).obj E
   have hz (k : ℤ) (hk : m - 1 ≤ k) (ht : b k < (n : ℤ) + 1 + k) :
       IsZero ((F.shift k).obj ((singleFunctor _ q).obj H)) := by
@@ -125,7 +126,9 @@ theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
     exact (Abelian.Ext.homEquiv (X := Z i) (Y := H) (n := p)).subsingleton_congr.mp hv
   have step (k : ℤ) (h₀ : m - 1 ≤ k) (h₁ : b k < (n : ℤ) + 1 + k)
       (h₂ : b (k + 1) < (n : ℤ) + 1 + (k + 1)) : IsIso ((F.shift k).map f) := by
-    exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q k
+    dsimp only [f]
+    rw [t.postnikovTower_obj_map]
+    exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q (-(n : ℤ)) k (by omega)
       (hz k h₀ h₁) (hz (k + 1) (by omega) h₂)
   exact ⟨step (m - 1) le_rfl (by omega) (by rw [sub_add_cancel]; omega),
     step m (by omega) (by omega) (by omega)⟩
