@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 
 /-!
@@ -119,5 +120,36 @@ theorem lagrangeSubmoduleW1p0_zero [NeZero d] {Ω : Opens (EuclideanSpace ℝ (F
   refine Subtype.ext (W1p.ofExponentLEL_injective (Fact.out : 1 ≤ p) ?_)
   rw [W1p.ofExponentLEL_apply, ← W1p0.coe_ofExponentLEL, h₁]
   simp
+
+variable [NeZero d] in
+/-- With at most one simplex, all Lagrange functions of degree at most `d` with
+zero boundary values vanish. Every node of degree `d` lies on a boundary facet. -/
+theorem lagrangeSubmoduleW1p0_eq_bot_of_numCells_le_one (hM : M.numCells ≤ 1)
+    {k : ℕ} (hk : k ≤ d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    M.lagrangeSubmoduleW1p0 k M.domainOpens p = ⊥ := by
+  refine eq_bot_iff.mpr fun u hu ↦ ?_
+  have hu' := M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le (M.lagrangeSpace_mono hk) hu
+  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp
+    (M.mem_lagrangeSubmoduleW1p0_iff.mp hu')
+  have hb := M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) ⟨f, hf⟩
+    (by rw [(M.coe_lagrangeEquivW1p_eq_iff _ _).mpr he]; exact u.property)
+  have hd := NeZero.pos d
+  have hf0 : (⟨f, hf⟩ : M.lagrangeSpace d) = 0 := by
+    apply (M.lagrangeNodesEquiv d hd).injective
+    ext x
+    rw [map_zero, M.lagrangeNodesEquiv_apply]
+    obtain ⟨i, α, hx⟩ := (M.mem_globalNodes d).mp x.property
+    obtain ⟨a, -, ha⟩ := Finset.exists_lt_of_sum_lt (s := Finset.univ)
+      (f := α.val) (g := fun _ ↦ 1) (by simp [α.sum_eq])
+    have hface : M.IsBoundaryFacet i a :=
+      M.isBoundaryFacet_iff.mpr fun j hji ↦ (hji (Fin.ext (by omega))).elim
+    apply hb
+    rw [← hx]
+    exact hface.closedInterior_subset_frontier
+      (((M.cell i).node_mem_closedInterior_faceOpposite_iff hd α a).mpr (Nat.lt_one_iff.mp ha))
+  have hf' : f = 0 := congrArg Subtype.val hf0
+  rw [hf'] at he
+  rw [Submodule.mem_bot]
+  exact Subtype.ext (W1p.ext_value_ae (he.trans W1p.value_zero_ae.symm))
 
 end TauCeti.SimplicialMesh

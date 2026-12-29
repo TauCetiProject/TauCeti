@@ -33,6 +33,9 @@ for any splitting parameters `d, e > 0` with `d + e ≤ 1`:
   `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_lintegral_rpow`. Here `p₁` may lie
   on either side of `p₀`.
 
+As in the case of finite exponents, `T` need only be subadditive and satisfy the two endpoint
+bounds on a class `P` of functions that contains the truncations `v 1_S` of the given `v`.
+
 Together with the theorem for finite exponents,
 `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow`, these are the cases of the off-diagonal
 Marcinkiewicz theorem of Grafakos (Theorem 1.4.19) in which the two target exponents differ: if
@@ -84,8 +87,8 @@ open MeasureTheory Set
 open scoped ENNReal
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
-  {G : Type*} [MeasurableSpace G] [TopologicalSpace G] [OpensMeasurableSpace G]
-  [ESeminormedAddMonoid G] {T : (α → G) → β → ℝ≥0∞} {v : α → G}
+  {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {T : (α → G) → β → ℝ≥0∞}
+  {P : (α → G) → Prop} {v : α → G}
   {p p₀ p₁ q q₀ b c d e t γ : ℝ} {A₀ : ℝ≥0∞}
 
 /-- If an `L^∞`-type bound with constant `b ≤ 0` holds for `u`, then `u` vanishes almost
@@ -98,22 +101,22 @@ private theorem lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos {u : β →
   rw [ENNReal.ofReal_of_nonpos hb, zero_mul, nonpos_iff_eq_zero] at hy
   rw [hy, ENNReal.zero_rpow_of_pos hq]
 
-omit [OpensMeasurableSpace G] in
 /-- **The truncation argument with one weak-type endpoint.** Split `v` along a null-measurable set
-`S`, and suppose that `T` maps the part of `v` off `S` below the height `e t`. If `T` is
-subadditive and of weak type `(p₀, q₀)` with constant `A₀`, and `d + e ≤ 1`, then `T v > t` forces
-the image of the part of `v` on `S` above `d t`, so
+`S`, and suppose that `T` maps the part of `v` off `S` below the height `e t`. If, on a class `P` of
+functions containing the truncations of `v`, the operator `T` is subadditive and of weak type
+`(p₀, q₀)` with constant `A₀`, and `d + e ≤ 1`, then `T v > t` forces the image of the part of `v`
+on `S` above `d t`, so
 
 `ν {T v > t} ≤ A₀ d ^ (-q₀) t ^ (-q₀) (∫⁻ x in S, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀)`.
 
 This is the form of `TauCeti.meas_ofReal_lt_le_add_setLIntegral_rpow` when the second endpoint is
 an `L^∞` bound, which leaves no second term. -/
-theorem meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le (hv : AEMeasurable v μ) (ht : 0 < t)
-    (hp₀ : 0 < p₀) (hd : 0 < d) (he : 0 ≤ e) (hde : d + e ≤ 1) {S : Set α}
+theorem meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le (ht : 0 < t) (hp₀ : 0 < p₀)
+    (hd : 0 < d) (he : 0 ≤ e) (hde : d + e ≤ 1) {S : Set α}
     (hS : NullMeasurableSet S μ)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
     (hsmall : T (Sᶜ.indicator v) ≤ᵐ[ν] fun _ => ENNReal.ofReal (e * t)) :
     ν {y | ENNReal.ofReal t < T v y} ≤
@@ -121,7 +124,7 @@ theorem meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le (hv : AEMeasurable v μ) (h
         (∫⁻ x in S, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀) := by
   have hTv : T v ≤ᵐ[ν] T (S.indicator v) + T (Sᶜ.indicator v) := by
     simpa only [indicator_self_add_compl] using
-      hadd _ _ (hv.indicator₀ hS) (hv.indicator₀ hS.compl)
+      hadd _ _ (hP S hS) (hP _ hS.compl)
   have hnull : ν {y | ENNReal.ofReal (e * t) < T (Sᶜ.indicator v) y} = 0 := by
     rw [measure_eq_zero_iff_ae_notMem]
     filter_upwards [hsmall] with y hy using not_lt.2 hy
@@ -137,7 +140,7 @@ theorem meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le (hv : AEMeasurable v μ) (h
     _ ≤ ENNReal.ofReal ((d * t) ^ (-q₀)) *
           (A₀ * (∫⁻ x, ‖S.indicator v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀)) := by
         rw [add_zero]
-        exact meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ _ (hv.indicator₀ hS) _)
+        exact meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ _ (hP S hS) _)
     _ = _ := by
         rw [hS₀, Real.mul_rpow hd.le ht.le, ENNReal.ofReal_mul (Real.rpow_nonneg hd.le _)]
         ring
@@ -162,13 +165,13 @@ private theorem auxiliary_exponents (hp : 0 < p) (hpq : p ≤ q) (hγ : 1 ≤ γ
 
 /-- Interpolation from a weak-type bound on the part of `v` above the height `c t ^ γ` alone, when
 `T` maps the part below it under `e t`; this needs `p₀ < p` and `1 ≤ γ`. -/
-private theorem lintegral_rpow_le_of_ae_le_lower (hv : AEMeasurable v μ)
+private theorem lintegral_rpow_le_of_ae_le_lower (hv : AEMeasurable (‖v ·‖ₑ) μ)
     (hTv : AEMeasurable (T v) ν) (hp₀ : 0 < p₀) (hlt₀ : p₀ < p) (hpq₀ : p₀ ≤ q₀) (hpq : p ≤ q)
     (hγ : 1 ≤ γ) (hγ₀ : (q - q₀) / γ = q₀ * (p - p₀) / p₀) (hc : 0 < c) (hd : 0 < d)
     (he : 0 ≤ e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
     (hsmall : ∀ t : ℝ, 0 < t →
       T ({x | ‖v x‖ₑ ≤ ENNReal.ofReal (c * t ^ γ)}.indicator v) ≤ᵐ[ν]
@@ -179,28 +182,28 @@ private theorem lintegral_rpow_le_of_ae_le_lower (hv : AEMeasurable v μ)
   have hp : 0 < p := hp₀.trans hlt₀
   obtain ⟨hγ₁, hpq₁, hlt₁, -⟩ := auxiliary_exponents hp hpq (Or.inl hγ)
   have h := lintegral_rpow_le_of_meas_ofReal_lt_le_rpow
-    (A₀ := A₀ * ENNReal.ofReal (d ^ (-q₀))) (A₁ := 0) hv.eNorm hTv hp₀ hlt₀
+    (A₀ := A₀ * ENNReal.ofReal (d ^ (-q₀))) (A₁ := 0) hv hTv hp₀ hlt₀
     (hlt₁ hγ) hpq₀ hpq₁ hγ₀ hγ₁ hc fun t ht => by
       have hS : NullMeasurableSet {x | ENNReal.ofReal (c * t ^ γ) < ‖v x‖ₑ} μ :=
-        nullMeasurableSet_lt aemeasurable_const hv.eNorm
+        nullMeasurableSet_lt aemeasurable_const hv
       have hSc : {x | ENNReal.ofReal (c * t ^ γ) < ‖v x‖ₑ}ᶜ =
           {x | ‖v x‖ₑ ≤ ENNReal.ofReal (c * t ^ γ)} := by
         ext x
         simp
       rw [zero_mul, zero_mul, add_zero]
-      exact meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le hv ht hp₀ hd he hde hS hadd hweak₀
+      exact meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le ht hp₀ hd he hde hS hP hadd hweak₀
         (hSc ▸ hsmall t ht)
   simpa only [mul_zero, zero_mul, add_zero] using h
 
 /-- Interpolation from a weak-type bound on the part of `v` up to the height `c t ^ γ` alone, when
 `T` maps the part above it under `e t`; this needs `p < p₀` and `γ < 0`. -/
-private theorem lintegral_rpow_le_of_ae_le_upper (hv : AEMeasurable v μ)
+private theorem lintegral_rpow_le_of_ae_le_upper (hv : AEMeasurable (‖v ·‖ₑ) μ)
     (hTv : AEMeasurable (T v) ν) (hp : 0 < p) (hlt₀ : p < p₀) (hpq₀ : p₀ ≤ q₀) (hpq : p ≤ q)
     (hγ : γ < 0) (hγ₀ : (q - q₀) / γ = q₀ * (p - p₀) / p₀) (hc : 0 < c) (hd : 0 < d)
     (he : 0 ≤ e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
     (hsmall : ∀ t : ℝ, 0 < t →
       T ({x | ENNReal.ofReal (c * t ^ γ) < ‖v x‖ₑ}.indicator v) ≤ᵐ[ν]
@@ -212,25 +215,24 @@ private theorem lintegral_rpow_le_of_ae_le_upper (hv : AEMeasurable v μ)
   obtain ⟨hγ₁, hpq₁, -, hlt₁⟩ := auxiliary_exponents hp hpq (Or.inr hγ)
   obtain ⟨hp₁, hlt₁⟩ := hlt₁ hγ
   have h := lintegral_rpow_le_of_meas_ofReal_lt_le_rpow (A₀ := 0)
-    (A₁ := A₀ * ENNReal.ofReal (d ^ (-q₀))) hv.eNorm hTv hp₁ hlt₁
+    (A₁ := A₀ * ENNReal.ofReal (d ^ (-q₀))) hv hTv hp₁ hlt₁
     hlt₀ hpq₁ hpq₀ hγ₁ hγ₀ hc fun t ht => by
       have hS : NullMeasurableSet {x | ‖v x‖ₑ ≤ ENNReal.ofReal (c * t ^ γ)} μ :=
-        nullMeasurableSet_le hv.eNorm aemeasurable_const
+        nullMeasurableSet_le hv aemeasurable_const
       have hSc : {x | ‖v x‖ₑ ≤ ENNReal.ofReal (c * t ^ γ)}ᶜ =
           {x | ENNReal.ofReal (c * t ^ γ) < ‖v x‖ₑ} := by
         ext x
         simp
       rw [zero_mul, zero_mul, zero_add]
-      exact meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le hv ht hp₀ hd he hde hS hadd hweak₀
+      exact meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le ht hp₀ hd he hde hS hP hadd hweak₀
         (hSc ▸ hsmall t ht)
   simpa only [mul_zero, zero_mul, zero_add] using h
 
-omit [OpensMeasurableSpace G] in
 /-- If the weak-type bound of `T` at `v` vanishes, then `T v` vanishes almost everywhere, so every
 power of it has integral `0`. -/
-private theorem lintegral_rpow_eq_zero_of_mul_eq_zero (hv : AEMeasurable v μ)
+private theorem lintegral_rpow_eq_zero_of_mul_eq_zero (hv : P v)
     (hTv : AEMeasurable (T v) ν) (hq : 0 < q)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
     (h0 : A₀ * (∫⁻ x, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀) = 0) :
     ∫⁻ y, T v y ^ q ∂ν = 0 := by
@@ -257,10 +259,11 @@ private theorem exponents_top (hp₀ : 0 < p₀) (hpq₀ : p₀ ≤ q₀) {θ : 
   refine ⟨(lt_div_iff₀ hθ).2 (by nlinarith), (lt_div_iff₀ hθ).2 (by nlinarith),
     div_le_div_of_nonneg_right hpq₀ hθ.le, ?_, ?_, ?_⟩ <;> field_simp
 
-/-- **Off-diagonal Marcinkiewicz interpolation with an `L^∞` endpoint.** Let `T` be a subadditive
-operator of weak type `(p₀, q₀)` with constant `A₀`,
+/-- **Off-diagonal Marcinkiewicz interpolation with an `L^∞` endpoint.** Let `P` be a class of
+functions that contains the truncation `v 1_S` for every null-measurable set `S`, and let `T` be
+subadditive on `P`, of weak type `(p₀, q₀)` with constant `A₀`,
 
-`r ^ q₀ * ν {T g > r} ≤ A₀ * (∫⁻ ‖g‖ ^ p₀ ∂μ) ^ (q₀ / p₀)` for every `g` and every `r`,
+`r ^ q₀ * ν {T g > r} ≤ A₀ * (∫⁻ ‖g‖ ^ p₀ ∂μ) ^ (q₀ / p₀)` for every `g ∈ P` and every `r`,
 
 with `0 < p₀ ≤ q₀`, and bounded on `L^∞`, `T g ≤ b ‖g‖_∞`. For `0 < θ < 1` let
 `1 / p = (1 - θ) / p₀` and `1 / q = (1 - θ) / q₀`. Then `T` is of strong type `(p, q)`:
@@ -270,16 +273,16 @@ with `0 < p₀ ≤ q₀`, and bounded on `L^∞`, `T g ≤ b ‖g‖_∞`. For `
 for any splitting parameters `d, e > 0` with `d + e ≤ 1`. For `p₀ = q₀ = 1` this is the diagonal
 theorem `TauCeti.lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup` at its height parameter
 `c = e / b`, with the same constant. -/
-theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (hv : AEMeasurable v μ)
-    (hTv : AEMeasurable (T v) ν) (hp₀ : 0 < p₀) (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ)
-    (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀) (hq : q⁻¹ = (1 - θ) / q₀)
+theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup
+    (hv : AEMeasurable (‖v ·‖ₑ) μ) (hTv : AEMeasurable (T v) ν) (hp₀ : 0 < p₀)
+    (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀)
+    (hq : q⁻¹ = (1 - θ) / q₀)
     (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hinfty : ∀ (g : α → G), AEMeasurable g μ →
-      T g ≤ᵐ[ν] fun _ => ENNReal.ofReal b * eLpNormEssSup g μ) :
+    (hinfty : ∀ g : α → G, P g → T g ≤ᵐ[ν] fun _ => ENNReal.ofReal b * eLpNormEssSup g μ) :
     ∫⁻ y, T v y ^ q ∂ν ≤
       ENNReal.ofReal (q / (q - q₀)) * (A₀ * ENNReal.ofReal (d ^ (-q₀))) *
         ENNReal.ofReal ((b / e) ^ (q - q₀)) * (∫⁻ x, ‖v x‖ₑ ^ p ∂μ) ^ (q / p) := by
@@ -287,14 +290,15 @@ theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (hv : 
   have hq : 0 < q := (hp₀.trans hlt₀).trans_le hpq
   rcases le_or_gt b 0 with hb | hb
   · -- With `b ≤ 0` the operator vanishes almost everywhere.
-    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq hb (hinfty v hv)]
+    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq hb
+      (hinfty v (by simpa only [indicator_univ] using hP univ .univ))]
     exact zero_le
   -- Below the height `(e / b) t` the part of `v` is mapped under `e t`.
   refine (lintegral_rpow_le_of_ae_le_lower hv hTv hp₀ hlt₀ hpq₀ hpq le_rfl hγ₀ (div_pos he hb) hd
-    he.le hde hadd hweak₀ fun t ht => ?_).trans_eq ?_
+    he.le hde hP hadd hweak₀ fun t ht => ?_).trans_eq ?_
   · have hR : NullMeasurableSet {x | ‖v x‖ₑ ≤ ENNReal.ofReal (e / b * t ^ (1 : ℝ))} μ :=
-      nullMeasurableSet_le hv.eNorm aemeasurable_const
-    filter_upwards [hinfty _ (hv.indicator₀ hR)] with y hy
+      nullMeasurableSet_le hv aemeasurable_const
+    filter_upwards [hinfty _ (hP _ hR)] with y hy
     refine hy.trans ?_
     have hsup : eLpNormEssSup ({x | ‖v x‖ₑ ≤ ENNReal.ofReal (e / b * t ^ (1 : ℝ))}.indicator v) μ ≤
         ENNReal.ofReal (e / b * t ^ (1 : ℝ)) :=
@@ -348,19 +352,19 @@ private theorem exponents_finite (hp₀ : 0 < p₀) (hp₁ : 0 < p₁) (hpq₀ :
 /-- The strong-type bound maps the part of `v` on `R` under `e t`, if on `R` the `p₁`-th power of
 `‖v‖ₑ` is at most `a ^ (p₁ - p)` times its `p`-th power and `a ^ (p₁ - p) N = ((e / b) t) ^ p₁` for
 `N = ∫⁻ ‖v‖ₑ ^ p`. -/
-private theorem indicator_ae_le_ofReal_mul (hv : AEMeasurable v μ) (hb : 0 < b) (he : 0 < e)
+private theorem indicator_ae_le_ofReal_mul (hv : AEMeasurable (‖v ·‖ₑ) μ) (hb : 0 < b) (he : 0 < e)
     (ht : 0 < t) (hp₁ : 0 < p₁) {a : ℝ} (ha : 0 < a) (hNt : ∫⁻ x, ‖v x‖ₑ ^ p ∂μ ≠ ∞)
-    {R : Set α} (hR : NullMeasurableSet R μ)
-    (hstrong : ∀ (g : α → G), AEMeasurable g μ →
+    {R : Set α} (hR : P (R.indicator v))
+    (hstrong : ∀ g : α → G, P g →
       T g ≤ᵐ[ν] fun _ => ENNReal.ofReal b * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (1 / p₁))
     (hpt : ∀ x ∈ R, ‖v x‖ₑ ^ p₁ ≤ ENNReal.ofReal a ^ (p₁ - p) * ‖v x‖ₑ ^ p)
     (ha' : a ^ (p₁ - p) * (∫⁻ x, ‖v x‖ₑ ^ p ∂μ).toReal = (e / b * t) ^ p₁) :
     T (R.indicator v) ≤ᵐ[ν] fun _ => ENNReal.ofReal (e * t) := by
-  filter_upwards [hstrong _ (hv.indicator₀ hR)] with y hy
+  filter_upwards [hstrong _ hR] with y hy
   refine hy.trans ?_
   have hint : ∫⁻ x, ‖R.indicator v x‖ₑ ^ p₁ ∂μ ≤
       ENNReal.ofReal a ^ (p₁ - p) * ∫⁻ x, ‖v x‖ₑ ^ p ∂μ := by
-    rw [← lintegral_const_mul'' _ (hv.eNorm.pow_const p)]
+    rw [← lintegral_const_mul'' _ (hv.pow_const p)]
     refine lintegral_mono fun x => ?_
     by_cases hx : x ∈ R
     · rw [indicator_of_mem hx]
@@ -432,15 +436,15 @@ private theorem ofReal_mul_rpow_div_mul_rpow_eq_div_rpow (hp : 0 < p) (hp₀ : 0
 `∫⁻ ‖v‖ₑ ^ p` is finite and nonzero: `v` is split at the height `c t ^ γ` with `γ = p₁ / (p₁ - p)`
 and `c = (e / b) ^ γ N ^ ((1 - γ) / p)`, `N = ∫⁻ ‖v‖ₑ ^ p`. -/
 private theorem lintegral_rpow_le_of_le_lintegral_rpow_of_ne_zero_of_ne_top
-    (hv : AEMeasurable v μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀)
+    (hv : AEMeasurable (‖v ·‖ₑ) μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀)
     (hp₁ : 0 < p₁) (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
     (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁) (hq : q⁻¹ = (1 - θ) / q₀) (hb : 0 < b) (hd : 0 < d)
     (he : 0 < e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hstrong : ∀ (g : α → G), AEMeasurable g μ →
+    (hstrong : ∀ g : α → G, P g →
       T g ≤ᵐ[ν] fun _ => ENNReal.ofReal b * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (1 / p₁))
     (hN0 : ∫⁻ x, ‖v x‖ₑ ^ p ∂μ ≠ 0) (hNt : ∫⁻ x, ‖v x‖ₑ ^ p ∂μ ≠ ∞) :
     ∫⁻ y, T v y ^ q ∂ν ≤
@@ -465,18 +469,18 @@ private theorem lintegral_rpow_le_of_le_lintegral_rpow_of_ne_zero_of_ne_top
   · -- For `p₀ < p₁` the weak-type endpoint takes the part of `v` above the height.
     obtain ⟨hlt₀, hlt⟩ := hlo h
     refine (lintegral_rpow_le_of_ae_le_lower hv hTv hp₀ hlt₀
-      hpq₀ hpq ((le_div_iff₀ (sub_pos.2 hlt)).2 (by linarith)) hγ₀ hc hd he.le hde hadd hweak₀
-      fun t ht => indicator_ae_le_ofReal_mul hv hb he ht hp₁ (by positivity) hNt
-        (nullMeasurableSet_le hv.eNorm aemeasurable_const) hstrong (fun x hx => ?_)
+      hpq₀ hpq ((le_div_iff₀ (sub_pos.2 hlt)).2 (by linarith)) hγ₀ hc hd he.le hde hP hadd
+      hweak₀ fun t ht => indicator_ae_le_ofReal_mul hv hb he ht hp₁ (by positivity) hNt
+        (hP _ (nullMeasurableSet_le hv aemeasurable_const)) hstrong (fun x hx => ?_)
         (ha t ht)).trans_eq hconst
     exact ENNReal.rpow_le_rpow_sub_mul_rpow hp₁ (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx)
       (ENNReal.rpow_le_rpow hx (sub_nonneg.2 hlt.le))
   · -- For `p₁ < p₀` the weak-type endpoint takes the part of `v` up to the height.
     obtain ⟨hlt, hlt₀⟩ := hhi h
     refine (lintegral_rpow_le_of_ae_le_upper hv hTv hp0 hlt₀
-      hpq₀ hpq (div_neg_of_pos_of_neg hp₁ (sub_neg.2 hlt)) hγ₀ hc hd he.le hde hadd hweak₀
-      fun t ht => indicator_ae_le_ofReal_mul hv hb he ht hp₁ (by positivity) hNt
-        (nullMeasurableSet_lt aemeasurable_const hv.eNorm) hstrong (fun x hx => ?_)
+      hpq₀ hpq (div_neg_of_pos_of_neg hp₁ (sub_neg.2 hlt)) hγ₀ hc hd he.le hde hP hadd
+      hweak₀ fun t ht => indicator_ae_le_ofReal_mul hv hb he ht hp₁ (by positivity) hNt
+        (hP _ (nullMeasurableSet_lt aemeasurable_const hv)) hstrong (fun x hx => ?_)
         (ha t ht)).trans_eq hconst
     rcases eq_or_ne ‖v x‖ₑ ∞ with hxt | hxt
     · -- At an infinite value both sides are infinite.
@@ -486,10 +490,11 @@ private theorem lintegral_rpow_le_of_le_lintegral_rpow_of_ne_zero_of_ne_top
     · exact ENNReal.rpow_le_rpow_sub_mul_rpow hp₁ hxt
         (ENNReal.rpow_le_rpow_of_nonpos hx.le (sub_nonpos.2 hlt.le))
 
-/-- **Off-diagonal Marcinkiewicz interpolation with target exponent `q₁ = ∞`.** Let `T` be a
-subadditive operator of weak type `(p₀, q₀)` with constant `A₀`,
+/-- **Off-diagonal Marcinkiewicz interpolation with target exponent `q₁ = ∞`.** Let `P` be a class
+of functions that contains the truncation `v 1_S` for every null-measurable set `S`, and let `T` be
+subadditive on `P`, of weak type `(p₀, q₀)` with constant `A₀`,
 
-`r ^ q₀ * ν {T g > r} ≤ A₀ * (∫⁻ ‖g‖ ^ p₀ ∂μ) ^ (q₀ / p₀)` for every `g` and every `r`,
+`r ^ q₀ * ν {T g > r} ≤ A₀ * (∫⁻ ‖g‖ ^ p₀ ∂μ) ^ (q₀ / p₀)` for every `g ∈ P` and every `r`,
 
 with `0 < p₀ ≤ q₀`, and of strong type `(p₁, ∞)`, `T g ≤ b (∫⁻ ‖g‖ ^ p₁ ∂μ) ^ (1 / p₁)`, with
 `0 < p₁` and `p₁ ≠ p₀`. For `0 < θ < 1` let `1 / p = (1 - θ) / p₀ + θ / p₁` and
@@ -500,33 +505,34 @@ with `0 < p₀ ≤ q₀`, and of strong type `(p₁, ∞)`, `T g ≤ b (∫⁻ �
 for any splitting parameters `d, e > 0` with `d + e ≤ 1`. The case `p₁ = ∞` is
 `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup`. -/
 theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_lintegral_rpow
-    (hv : AEMeasurable v μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀)
+    (hv : AEMeasurable (‖v ·‖ₑ) μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀)
     (hp₁ : 0 < p₁) (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
     (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁) (hq : q⁻¹ = (1 - θ) / q₀) (hd : 0 < d)
     (he : 0 < e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hstrong : ∀ (g : α → G), AEMeasurable g μ →
+    (hstrong : ∀ g : α → G, P g →
       T g ≤ᵐ[ν] fun _ => ENNReal.ofReal b * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (1 / p₁)) :
     ∫⁻ y, T v y ^ q ∂ν ≤
       ENNReal.ofReal (q / (q - q₀)) * (A₀ * ENNReal.ofReal (d ^ (-q₀))) *
         ENNReal.ofReal ((b / e) ^ (q - q₀)) * (∫⁻ x, ‖v x‖ₑ ^ p ∂μ) ^ (q / p) := by
   obtain ⟨hp0, hqq, hpq, -, -, -⟩ := exponents_finite hp₀ hp₁ hpq₀ hθ₀ hθ₁ hp hq
   have hq0 : 0 < q := hp0.trans_le hpq
+  have hPv : P v := by simpa only [indicator_univ] using hP univ .univ
   rcases le_or_gt b 0 with hb | hb
   · -- With `b ≤ 0` the operator vanishes almost everywhere.
-    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq0 hb (hstrong v hv)]
+    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq0 hb (hstrong v hPv)]
     exact zero_le
   by_cases h0 : A₀ * (∫⁻ x, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀) = 0
-  · rw [lintegral_rpow_eq_zero_of_mul_eq_zero hv hTv hq0 hweak₀ h0]
+  · rw [lintegral_rpow_eq_zero_of_mul_eq_zero hPv hTv hq0 hweak₀ h0]
     exact zero_le
   have hN0 : ∫⁻ x, ‖v x‖ₑ ^ p ∂μ ≠ 0 := by
     -- If `∫⁻ ‖v‖ ^ p = 0`, then `v` vanishes almost everywhere, and so does the weak-type bound.
     refine fun hN0 => h0 ?_
     have hv0 : ∀ᵐ x ∂μ, ‖v x‖ₑ = 0 := by
-      filter_upwards [(lintegral_eq_zero_iff' (hv.eNorm.pow_const p)).1 hN0] with x hx
+      filter_upwards [(lintegral_eq_zero_iff' (hv.pow_const p)).1 hN0] with x hx
       simpa [ENNReal.rpow_eq_zero_iff, hp0, hp0.not_gt] using hx
     rw [lintegral_congr_ae (hv0.mono fun x hx => by rw [hx, ENNReal.zero_rpow_of_pos hp₀]),
       lintegral_zero, ENNReal.zero_rpow_of_pos (div_pos (hp₀.trans_le hpq₀) hp₀), mul_zero]
@@ -538,7 +544,7 @@ theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_lintegral_rpow
         (mul_ne_zero (left_ne_zero_of_mul h0) (ENNReal.ofReal_pos.2 (by positivity)).ne'))
         (ENNReal.ofReal_pos.2 (by positivity)).ne'
   exact lintegral_rpow_le_of_le_lintegral_rpow_of_ne_zero_of_ne_top hv hTv hpp hp₀ hp₁ hpq₀ hθ₀
-    hθ₁ hp hq hb hd he hde hadd hweak₀ hstrong hN0 hNt
+    hθ₁ hp hq hb hd he hde hP hadd hweak₀ hstrong hN0 hNt
 
 /-! ### The diagonal case `p₀ = q₀ = 1` -/
 
@@ -551,7 +557,8 @@ operator of weak type `(1, 1)` with constant `A`, `s * ν {T g > s} ≤ A * ∫�
 for any splitting parameters `c, d > 0` with `b c + d ≤ 1`. This is the case `p₀ = q₀ = 1` of
 `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup` with `e = b c`; its
 distributional form is `TauCeti.lintegral_rpow_le_of_mul_meas_ofReal_lt_le`. -/
-theorem lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup {A : ℝ≥0∞}
+theorem lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup [MeasurableSpace G]
+    [OpensMeasurableSpace G] {A : ℝ≥0∞}
     (hv : AEMeasurable v μ) (hTv : AEMeasurable (T v) ν) (hp : 1 < p)
     (hc : 0 < c) (hd : 0 < d) (hbcd : b * c + d ≤ 1)
     (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
@@ -570,9 +577,11 @@ theorem lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup {A : ℝ≥0∞}
     exact zero_le
   -- Interpolate at `θ = 1 - 1 / p` with the splitting parameter `e = b c`.
   have h := lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (p := p) (q := p)
-    (θ := 1 - p⁻¹) (e := b * c) hv hTv one_pos le_rfl (sub_pos.2 (inv_lt_one_of_one_lt₀ hp))
+    (θ := 1 - p⁻¹) (e := b * c) (P := fun g => AEMeasurable g μ) hv.eNorm hTv one_pos
+    le_rfl (sub_pos.2 (inv_lt_one_of_one_lt₀ hp))
     (sub_lt_self _ (inv_pos.2 hp0)) (by ring) (by ring) hd (mul_pos hb hc)
-    (by linarith) hadd (fun g hg r => by simpa only [ENNReal.rpow_one, div_one] using hweak g hg r)
+    (by linarith) (fun S hS => hv.indicator₀ hS) hadd
+    (fun g hg r => by simpa only [ENNReal.rpow_one, div_one] using hweak g hg r)
     hinfty
   have hbc : (b / (b * c)) ^ (p - 1) = c ^ (1 - p) := by
     rw [div_mul_cancel_left₀ hb.ne', Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, neg_sub]

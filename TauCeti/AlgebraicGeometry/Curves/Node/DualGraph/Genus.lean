@@ -43,7 +43,7 @@ This file proves:
 
 ## References
 
-* [The Stacks Project, Lemma 53.19.3](https://stacks.math.columbia.edu/tag/0CE4) and
+* [The Stacks Project, Lemma 53.18.4](https://stacks.math.columbia.edu/tag/0CE4) and
   [Lemma 33.41.1](https://stacks.math.columbia.edu/tag/0C45).
 * R. Hartshorne, *Algebraic Geometry*, Exercise IV.1.8.
 * J.-P. Serre, *Algebraic Groups and Class Fields*, Chapter IV, §1, Proposition 1.

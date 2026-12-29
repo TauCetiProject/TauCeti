@@ -49,14 +49,18 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 `TauCeti.SmoothTwoForm.mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff`). Since this
 reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`-periodic orbits
 of `H'_q` isolated at `t = 0`
-(`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
+(`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq` for the
+orbits in a set, and
+`TauCeti.SmoothTwoForm.eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq` for all
+orbits).
 On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegenerate when those of
 `H_q` at the input ends and of `H'_∞` are
 (`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`).
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
 those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`).
+`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`), and so is `J_q(±t)` as a
+section over `ℝ × M` (`TauCeti.Floer.contMDiff_toEndomorphism_endSign_mul`).
 
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
@@ -158,6 +162,21 @@ theorem forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq {q : P
     (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
     (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
   simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
+
+/-- **Isolated orbits in positive end charts, without a constraint on the orbits.** If every
+`1`-periodic orbit of `H_q` is isolated at `t = 0` among the `1`-periodic orbits of `H_q`, then so
+is every `1`-periodic orbit of the positive end Hamiltonian `H'_q(t) = ±H_q(±t)`. -/
+theorem eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq {q : Puncture}
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ p in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+        y' 0 = p → y' = y) {x : ℝ → M}
+    (hx : x ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) :
+    ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, x' 0 = p → x' = x :=
+  (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
+    (fun y hy _ ↦ (hiso y hy).mono fun _ hp y' hy' _ ↦ hp y' hy') x hx fun _ ↦ mem_univ _).mono
+      fun _ hp x' hx' ↦ hp x' hx' fun _ ↦ mem_univ _
 
 /-- A curve `x` is a `1`-periodic orbit of the positive end Hamiltonian `H'_q` if and only if
 `t ↦ x(±t)`, with the sign of the end, is a `1`-periodic orbit of `H_q`. -/
@@ -306,6 +325,21 @@ theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : 
       (univ ×ˢ (extChartAt I α).target) :=
   contDiffOn_almostComplexInChartAt_comp (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) hJ
     (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- Reading a `Cⁿ` family of smooth almost complex structures `J(t)` with the time `±t` of the end
+`q`, as in the positive end chart, keeps it `Cⁿ` on `ℝ × M`. -/
+theorem _root_.TauCeti.Floer.contMDiff_toEndomorphism_endSign_mul {n : WithTop ℕ∞}
+    {J : ℝ → SmoothAlmostComplexStructure I M} (q : Puncture)
+    (hJ : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J p.1).toEndomorphism p.2))) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J (q.endSign * p.1)).toEndomorphism p.2)) :=
+  hJ.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
 namespace IsNondegenerate
 

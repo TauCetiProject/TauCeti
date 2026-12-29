@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Positive-definite functions on groups and unitary representations

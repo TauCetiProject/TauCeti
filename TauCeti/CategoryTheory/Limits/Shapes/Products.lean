@@ -396,6 +396,24 @@ end Shift
 
 section FiniteSupport
 
+universe v
+
+/-- The nonzero summands of a coproduct are indexed by a type small in the morphism
+universe, since their coordinate idempotents are distinct endomorphisms of the coproduct. -/
+theorem small_setOf_not_isZero_of_hasCoproduct {C : Type*} [Category.{v} C]
+    [HasZeroMorphisms C] {J : Type*} (X : J → C)
+    [HasCoproduct X] : Small.{v} {j // ¬ IsZero (X j)} := by
+  classical
+  refine small_of_injective (f := fun j : {j // ¬ IsZero (X j)} ↦
+    Sigma.π X j.val ≫ Sigma.ι X j.val) ?_
+  intro i j hij
+  apply Subtype.ext
+  by_contra hne
+  apply i.property
+  apply (IsZero.iff_id_eq_zero _).2
+  have h := congrArg (fun f ↦ Sigma.ι X i.val ≫ f ≫ Sigma.π X i.val) hij
+  simpa [Sigma.ι_π_of_ne_assoc X hne] using h
+
 variable {C : Type*} [Category* C] [HasFiniteCoproducts C]
 
 /-- A family of objects which are zero outside a finite set of indices has a coproduct in a

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.ConvergenceRadius
 public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import Mathlib.Analysis.Normed.Algebra.UnitizationL1
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Gelfand radius: topological nilpotence, idempotents, nonunital elements, power series
@@ -60,6 +61,11 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
   its spectrum, is less than `r`.
 * `TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`: a square bound
   `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` gives `min c 1 * ‖x‖ ≤ gelfandRadius x`.
+* `TauCeti.isBoundedUnder_rpow_inv_of_le_mul_norm_pow`,
+  `TauCeti.limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow`: a nonnegative sequence with
+  `u s ≤ M * ‖a ^ s‖` has bounded `s`-th roots, with `limsup` at most `gelfandRadius a`.
+* `TauCeti.gelfandRadius_le_of_norm_pow_le_succ_mul`: a bound `‖a ^ n‖ ≤ (n + 1) * C * r ^ n`
+  gives `gelfandRadius a ≤ r`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -296,6 +302,60 @@ theorem min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le {A : Type*} [SeminormedR
         gcongr
         exact (mul_norm_pow_two_pow_le hc' h' x k).trans
           (mul_le_of_le_one_left (norm_nonneg _) (min_le_right c 1))
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖`, then `u s ^ (1 / s)` is eventually bounded by a sequence that
+tends to `gelfandRadius a`. -/
+private theorem exists_tendsto_gelfandRadius_of_le_mul_norm_pow {A : Type*} [SeminormedRing A]
+    {a : A} {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    ∃ v : ℕ → ℝ, Tendsto v atTop (𝓝 (gelfandRadius a)) ∧
+      ∀ s, u s ^ (s : ℝ)⁻¹ ≤ v s := by
+  have hM : 0 < max M 1 := by positivity
+  refine ⟨fun s ↦ max M 1 ^ (s : ℝ)⁻¹ * ‖a ^ s‖ ^ (s : ℝ)⁻¹, ?_, fun s ↦ ?_⟩
+  · simpa using (((Real.continuous_const_rpow hM.ne').tendsto' 0 1 (Real.rpow_zero _)).comp
+      tendsto_inv_atTop_nhds_zero_nat).mul (tendsto_gelfandRadius a)
+  · dsimp only
+    rw [← Real.mul_rpow hM.le (norm_nonneg _)]
+    gcongr
+    · exact hu0 s
+    · exact (hu s).trans (by gcongr; exact le_max_left _ _)
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖` for every `s`, then the `s`-th roots of `u s` are bounded above. -/
+theorem isBoundedUnder_rpow_inv_of_le_mul_norm_pow {A : Type*} [SeminormedRing A] {a : A}
+    {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) := by
+  obtain ⟨v, hv, hle⟩ := exists_tendsto_gelfandRadius_of_le_mul_norm_pow hu0 hu
+  exact hv.isBoundedUnder_le.mono_le (.of_forall hle)
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖` for every `s`, then the `limsup` of the `s`-th roots of `u s` is at
+most the Gelfand radius of `a`. -/
+theorem limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow {A : Type*} [SeminormedRing A]
+    {a : A} {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop ≤ gelfandRadius a := by
+  obtain ⟨v, hv, hle⟩ := exists_tendsto_gelfandRadius_of_le_mul_norm_pow hu0 hu
+  rw [← hv.limsup_eq]
+  exact limsup_le_limsup (.of_forall hle) (isCoboundedUnder_le_of_le atTop fun s ↦
+    Real.rpow_nonneg (hu0 s) _) hv.isBoundedUnder_le
+
+/-- **A linear factor does not change the Gelfand radius.** If `‖a ^ n‖ ≤ (n + 1) * C * r ^ n` for
+every `n`, then `gelfandRadius a ≤ r`, as in `gelfandRadius_le_of_bound` without the factor
+`n + 1`. -/
+theorem gelfandRadius_le_of_norm_pow_le_succ_mul {A : Type*} [SeminormedRing A] {a : A}
+    {C r : ℝ} (hr : 0 ≤ r) (h : ∀ n : ℕ, ‖a ^ n‖ ≤ (n + 1) * C * r ^ n) :
+    gelfandRadius a ≤ r := by
+  rcases hr.eq_or_lt with rfl | hr
+  · exact (gelfandRadius_le_norm a).trans (by simpa using h 1)
+  -- `(gelfandRadius a / r) ^ n ≤ max C 1 * (1 + n)`, so the ratio is at most one
+  refine (div_le_one hr).mp (Real.le_one_of_forall_pow_le_mul_rpow (C := max C 1) (s := 1)
+    fun n ↦ ?_)
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [div_pow, div_le_iff₀ (by positivity), Real.rpow_one]
+  calc gelfandRadius a ^ n ≤ ‖a ^ n‖ := gelfandRadius_pow_le_norm_pow a hn
+    _ ≤ (n + 1) * C * r ^ n := h n
+    _ ≤ max C 1 * (1 + n) * r ^ n := by
+      rw [mul_comm (n + 1 : ℝ), add_comm (n : ℝ)]
+      gcongr
+      exact le_max_left _ _
 
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]

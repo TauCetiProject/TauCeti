@@ -44,6 +44,8 @@ products.
 
 * `TauCeti.ModTwoSteenrodAlgebra.steenrodSq_mul_steenrodSq`: the Adem relations.
 * `TauCeti.ModTwoSteenrodAlgebra.adjoin_range_steenrodSq`: the squares generate the algebra.
+* `TauCeti.ModTwoSteenrodAlgebra.adjoin_image_steenrodSq_ne_zero`: the squares of positive degree
+  generate the algebra.
 
 ## References
 
@@ -159,6 +161,15 @@ theorem adjoin_range_steenrodSq : Algebra.adjoin (ZMod 2) (Set.range steenrodSq)
   rw [h, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
   exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective (ZMod 2) Rel)
 
+/-- The Steenrod squares of positive degree generate the mod 2 Steenrod algebra. -/
+theorem adjoin_image_steenrodSq_ne_zero :
+    Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
+  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
+  refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
+  obtain rfl | hi := eq_or_ne i 0
+  · simp
+  · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
+
 /-- The augmentation of the mod 2 Steenrod algebra, which sends `Sq^i` to `0` for `i > 0`. -/
 noncomputable def counit : ModTwoSteenrodAlgebra →ₐ[ZMod 2] ZMod 2 :=
   lift (fun i ↦ if i = 0 then 1 else 0) (by simp) (isAdemFamily_ite_mul_ite 2 (ZMod 2))
@@ -184,8 +195,8 @@ protected theorem two_nsmul_eq_zero (x : M) : 2 • x = 0 :=
 the parity of the integer. -/
 protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD 2]) (x : M) :
     m • x = n • x :=
-  zsmul_eq_zsmul_iff_modEq.2 (h.of_dvd (by
-    exact_mod_cast addOrderOf_dvd_of_nsmul_eq_zero (ModTwoSteenrodAlgebra.two_nsmul_eq_zero x)))
+  Module.zsmul_eq_zsmul_of_modEq (A := ModTwoSteenrodAlgebra) (p := 2)
+    (by simpa using ModTwoSteenrodAlgebra.two_nsmul_eq_zero (1 : ModTwoSteenrodAlgebra)) h x
 
 /-- The Adem relations for iterated Steenrod squares of an element of a module. -/
 theorem isAdemFamily_steenrodSq_smul (x : M) :

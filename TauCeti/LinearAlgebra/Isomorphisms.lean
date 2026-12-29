@@ -35,7 +35,9 @@ Such bounds compose: if `a` kills the kernel (or the cokernel) of `f : M → N` 
 (`LinearMap.mul_mem_annihilator_ker_comp`, `LinearMap.mul_mem_annihilator_range_comp`).
 
 A linear map with a linear map `g` such that both composites are multiplication by the same unit
-is bijective (`LinearMap.bijective_of_comp_eq_smul`).
+is bijective (`LinearMap.bijective_of_comp_eq_smul`). If only `g ∘ f` is multiplication by a
+scalar, and that scalar is regular on the source of `f`, then `f` is injective
+(`LinearMap.injective_of_comp_eq_smul`).
 
 The endomorphism of the range of `ι` induced through `LinearMap.quotKerEquivRange` by an
 endomorphism `f` preserving `ker ι` sends `ι x` to `ι (f x)`
@@ -119,6 +121,15 @@ theorem apply_scaledInverse_of_comp_eq {r : M →ₗ[A] P} {s : P →ₗ[A] N} (
   rw [scaledInverse_eq f hker _ hm, map_smul, hc, smul_smul, mul_comm]
 
 end ScaledInverse
+
+/-- A linear map `f : M → N` with a linear map `g` such that `g ∘ f = s •` for a scalar `s` that is
+regular on `M` is injective. Over `ℤ` this applies to every `s ≠ 0` when `M` is torsion-free. -/
+theorem injective_of_comp_eq_smul {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} {g : N →ₗ[R] M} {s : R}
+    (hs : IsSMulRegular M s) (hgf : g ∘ₗ f = s • LinearMap.id) : Function.Injective f := by
+  refine Function.Injective.of_comp (f := g) ?_
+  rw [← LinearMap.coe_comp, hgf]
+  exact hs
 
 /-- A linear map `f` with a linear map `g` such that `g ∘ f = s •` and `f ∘ g = s •` for a unit
 `s` is bijective: `s⁻¹ • g` is its inverse. -/

@@ -51,6 +51,7 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   have the same range exactly when they are equivalent over `X`.
 * `TauCeti.AlgebraicGeometry.Substack.comap`: the inverse image of a substack, which is open, closed
   or locally closed when the substack is.
+* `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
 
@@ -493,6 +494,16 @@ lemma ofOpenImmersion_prop_iff {U S : Scheme.{u}} (j : U ⟶ S)
   rw [ofOpenImmersion, StackInGroupoids.ofScheme.objEquiv_def]
   exact range_ofSheafMap_prop_iff (Scheme.fppfTopology.yoneda.map j) _ M
 
+/-- The open substack of the stack of `S` given by an open immersion `j` is the range of the
+morphism of stacks induced by `j`. -/
+lemma ofOpenImmersion_eq_range {U S : Scheme.{u}} (j : U ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion j] :
+    ofOpenImmersion j = range (X := StackInGroupoids.ofScheme S) (Y := StackInGroupoids.ofScheme U)
+      (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map j))
+      (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map
+        j).isImmersion.isFiberwiseFullyFaithful :=
+  (rfl)
+
 /-- The substack given by an open immersion `j` is open. -/
 lemma isOpen_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
     [_root_.AlgebraicGeometry.IsOpenImmersion j] : (ofOpenImmersion j).IsOpen :=
@@ -547,6 +558,66 @@ lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
   Substack.ext fun _ _ ↦ Iff.rfl
 
+/-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
+lift to `Y` after any change of base belongs to `W`. -/
+def kernMap (W : Substack Y) : Substack X where
+  prop S x := ∀ ⦃T⦄ (a : S ⟶ T) (y : Y.toSchPseudofunctor.obj T),
+    ((f.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y
+  isClosedUnderMapObj := ⟨fun {_ _ x} hx a _ b y e ↦
+    hx (a ≫ b) y (e ≪≫ ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b)).app x).symm)⟩
+  isClosedUnderIsomorphisms := ⟨fun _ ↦ ⟨fun e hx _ a y i ↦
+    hx a y (i ≪≫ (X.toSchPseudofunctor.map a).toFunctor.mapIso e.symm)⟩⟩
+  isLocal := by
+    constructor
+    intro S x R hR h T a y e
+    refine W.isLocal.prop_of_covering (Scheme.fppfTopology.pullback_stable a.as.unop hR)
+      fun V b hb ↦ ?_
+    -- Restrict the lift along the pulled-back sieve and use the composite arrow in R.
+    exact h (b ≫ a.as.unop) hb (𝟙 _) _
+      (f.restrictImageIso (f := a.as.unop) b
+        ((X.toSchPseudofunctor.map b.op.toLoc).toFunctor.mapIso e) ≪≫
+        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm)
+
+/-- Membership in `kernMap` tests lifts after arbitrary restriction. -/
+@[simp]
+theorem kernMap_prop_iff (W : Substack Y) {S : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (x : X.toSchPseudofunctor.obj S) :
+    (W.kernMap f).prop S x ↔ ∀ ⦃T⦄ (a : S ⟶ T) (y : Y.toSchPseudofunctor.obj T),
+      ((f.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y :=
+  Iff.rfl
+
+/-- Inverse image is left adjoint to universal quantification over lifts. -/
+theorem gc_comap_kernMap : GaloisConnection (comap f) (kernMap f) := by
+  intro Z W
+  rw [le_iff, le_iff]
+  constructor
+  · intro h T x hx
+    rw [kernMap_prop_iff]
+    intro S a y e
+    exact h (T := S.as.unop) y ((comap_prop_iff f Z y).2
+      ((Z.prop _).prop_of_iso e.symm (Z.map_obj hx a)))
+  · intro h T y hy
+    rw [comap_prop_iff] at hy
+    exact (kernMap_prop_iff f W _).1 (h _ hy) (𝟙 _) y
+      ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm
+
+/-- Universal quantification along the identity leaves a substack unchanged. -/
+@[simp]
+theorem kernMap_id : Z.kernMap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
+  (gc_comap_kernMap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor)).u_unique
+    GaloisConnection.id comap_id
+
+/-- Universal quantification preserves the largest substack. -/
+@[simp]
+theorem kernMap_top : (⊤ : Substack Y).kernMap f = ⊤ :=
+  (gc_comap_kernMap f).u_top
+
+/-- Quantifying over lifts along a composite amounts to quantifying in two stages. -/
+theorem kernMap_comp (g : Y'.Hom Y) (W : Substack Y') :
+    W.kernMap (Pseudofunctor.StrongTrans.vcomp g f) = (W.kernMap g).kernMap f :=
+  (gc_comap_kernMap (Pseudofunctor.StrongTrans.vcomp g f)).u_unique
+    ((gc_comap_kernMap f).compose (gc_comap_kernMap g)) (fun V ↦ comap_comp f V g)
+
 /-- The inverse image of `Z` under `f` is the range of the projection `Y ×_X Z ⟶ Y`. -/
 theorem range_twoFiberProduct_fst :
     range (Y := StackInGroupoids.twoFiberProduct f Z.ι) (Stack.twoFiberProduct.fst.{u + 1, u} f Z.ι)
@@ -557,6 +628,17 @@ theorem range_twoFiberProduct_fst :
     fun h ↦ ⟨⟨y, ⟨_, h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
 
 variable {Z}
+
+/-- A substack is open as soon as its inverse images in schemes are open subschemes. -/
+theorem isOpen_of_forall_comap_eq
+    (H : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).Hom X), ∃ V : T.Opens,
+      Z.comap y = ofOpenImmersion V.ι) : Z.IsOpen := by
+  refine Z.isOpen_iff.2 ((StackInGroupoids.Hom.isOpenImmersion_iff _).2 fun T y ↦ ?_)
+  obtain ⟨V, hV⟩ := H y
+  obtain ⟨e, he, ⟨i⟩⟩ := range_eq_range_iff.1 <|
+    (ofOpenImmersion_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
+  exact ⟨V.toScheme, V.ι, e, fun S ↦ (StackInGroupoids.Hom.isFiberwiseEquiv_iff e).1 he S.as.unop,
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete i, inferInstance⟩
 
 /-- The inverse image of an open substack is open. -/
 theorem IsOpen.comap (h : Z.IsOpen) : (Z.comap f).IsOpen := by

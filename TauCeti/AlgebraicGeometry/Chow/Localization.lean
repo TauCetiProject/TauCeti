@@ -89,7 +89,7 @@ private noncomputable def restrict : RatEquivFamily U n where
     have : Nonempty ↥(pullback (F.i a.val) j) := a.property
     have := isIntegral_pullback j F a.val
     rw [mem_pointsOfDimension, ← Scheme.Hom.height_apply_eq_height (pullback.snd (F.i a.val) j),
-      ← height_apply_of_isOpenImmersion k j, ← Scheme.Hom.comp_apply, ← pullback.condition,
+      ← height_apply_of_surjectiveOnStalks k j, ← Scheme.Hom.comp_apply, ← pullback.condition,
       Scheme.Hom.comp_apply, genericPoint_eq_of_isOpenImmersion, Scheme.Hom.height_apply_eq_height]
     exact mem_pointsOfDimension.mp (F.genericPoint_mem a.val)
   r a :=
@@ -219,7 +219,7 @@ theorem exact_pushforward_restrict {Z : Scheme.{u}} [IsLocallyNoetherian Z] (i :
     obtain ⟨G, hG⟩ := mem_ratEquiv_iff.mp h
     -- the closure in `X` of the rational equivalence `G` on `U`
     let G' : RatEquivFamily X n := G.closure j (d := 0)
-      (fun u ↦ by rw [height_apply_of_isOpenImmersion k j, Nat.cast_zero, add_zero]) (by simp)
+      (fun u ↦ by rw [height_apply_of_surjectiveOnStalks k j, Nat.cast_zero, add_zero]) (by simp)
     let γ : cyclesOfDimension X n := ⟨G'.cycle, G'.cycle_mem_cyclesOfDimension k⟩
     have hγ : γ ∈ RatEquiv X n := mem_ratEquiv_iff.mpr ⟨G', rfl⟩
     have hres : α - γ ∈ (cyclesRestrict k j (n := n)).ker := by

@@ -15,6 +15,7 @@ import TauCeti.Algebra.Star.Projection.Conjugate
 import TauCeti.Analysis.Matrix.Exponential.Compression
 import TauCeti.Analysis.Matrix.Frobenius.Commutator
 import TauCeti.Analysis.Matrix.Trace.Projection
+import TauCeti.Analysis.Matrix.Triangular.BlockStrictPart
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 import TauCeti.LinearAlgebra.Matrix.Minor.Compression
@@ -288,11 +289,11 @@ theorem exists_principalMinor_conjTranspose_mul_reducedExp_mul_eq_exp
   have hmask {C : Matrix ι ι ℂ} (h : ∀ i j, ‖C i j‖ ≤ ‖Z i j‖) : ‖C‖ ≤ δ ∧ ‖⁅P, C⁆‖ ≤ x :=
     ⟨(frobenius_norm_le_of_norm_le h).trans hZδ, frobenius_norm_lie_diagonal_le_of_norm_le _ h⟩
   obtain ⟨hA, hPA⟩ := hmask (C := A) fun i j ↦ by
-    simp only [hA_def, Matrix.neg_apply, norm_neg, blockStrictUpperPart_apply]
-    split_ifs <;> simp
+    rw [hA_def, Matrix.neg_apply, norm_neg]
+    exact norm_blockStrictUpperPart_apply_le Z ε o i j
   obtain ⟨hB, hPB⟩ := hmask (C := B) fun i j ↦ by
-    simp only [hB_def, Matrix.neg_apply, norm_neg, blockStrictUpperPart_apply]
-    split_ifs <;> simp
+    rw [hB_def, Matrix.neg_apply, norm_neg]
+    exact norm_blockStrictUpperPart_apply_le Z ε _ i j
   have hlieQ {X : Matrix ι ι ℂ} (hX : ‖X‖ ≤ δ) (hPX : ‖⁅P, X⁆‖ ≤ x) :
       ‖⁅Q, X⁆‖ ≤ x + 2 * δ * κ := by
     have h : ⁅Q, X⁆ = ⁅P, X⁆ + ⁅Q - P, X⁆ := by simp only [Ring.lie_def]; noncomm_ring

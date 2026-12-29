@@ -71,7 +71,7 @@ valuation ring are carried by the statements that use them, not by the definitio
 
 The base change theorems reduce to the base change of unramified, resp. tamely ramified,
 extensions of discrete valuation rings, `TauCeti.Algebra.IsUnramifiedWRT.baseChange` and
-`TauCeti.Algebra.IsTamelyRamifiedWRT.baseChange` (Stacks, Lemma 15.116.9 (0EXY)):
+`TauCeti.Algebra.IsTamelyRamifiedWRT.baseChange` (Stacks, Lemma 15.117.9 (0EXY)):
 for a point `y'` of the base change over `y ∈ Y`, the residue field `κ(y')` is a quotient of
 `κ(x') ⊗[κ(x)] κ(y)`, where `x` and `x'` are the images of `y` and `y'` in `X` and `X'`
 (`AlgebraicGeometry.Scheme.Pullback.closure_range_residueFieldMap_eq_top`). Because the

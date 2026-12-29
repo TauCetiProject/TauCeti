@@ -66,8 +66,8 @@ theorem exists_successive_generator (n : ℕ) (hn : padicUnitsDepth p ≤ n + 1)
     have hmem := (IsPrimitiveRoot.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
       (isPrimitiveRoot_compatibleCyclotomicRoot (n + k + 1)) _).mp h
     rw [hchar, ← hdepth] at hmem
-    exact pow_pow_notMem_unitsPrincipal (padicUnitsDepth_pos p) two_le_padicUnitsDepth
-      padicUnitsGenerator_mem_unitsPrincipal padicUnitsGenerator_notMem_unitsPrincipal_succ
-      (d + k) hmem
+    exact pow_pow_notMem_unitsPrincipal (fun h ↦
+      unitsPrincipal_antitone p (two_le_padicUnitsDepth h) padicUnitsGenerator_mem_unitsPrincipal)
+      padicUnitsGenerator_notMem_unitsPrincipal_succ (d + k) hmem
 
 end TauCeti.padicCyclotomicField

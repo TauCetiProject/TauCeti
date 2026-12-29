@@ -55,18 +55,18 @@ example {E : Type*} [PseudoEMetricSpace E] {S : Set (ProbabilityMeasure (Cadlag 
 
 /-- The path `(1_{[1, ∞)}, 1_{[1 + 1 / (n + 1), ∞)})` in `ℝ × ℝ`. -/
 def twoSteps (n : ℕ) : Cadlag (ℝ × ℝ) :=
-  ⟨fun t ↦ (unitStep 1 t, unitStep (1 + 1 / ((n : ℝ≥0) + 1)) t),
-    (unitStep 1).isCadlag.continuous_comp₂ (unitStep _).isCadlag continuous_id⟩
+  prodMk (unitStep 1) (unitStep (1 + 1 / ((n : ℝ≥0) + 1)))
 
 /-- The values of the path `(1_{[1, ∞)}, 1_{[1 + 1 / (n + 1), ∞)})`. -/
 theorem twoSteps_apply (n : ℕ) (t : ℝ≥0) :
-    twoSteps n t = (unitStep 1 t, unitStep (1 + 1 / ((n : ℝ≥0) + 1)) t) := by rfl
+    twoSteps n t = (unitStep 1 t, unitStep (1 + 1 / ((n : ℝ≥0) + 1)) t) :=
+  prodMk_apply _ _ _
 
 -- The laws of the first coordinates are tight.
 example : IsTightMeasureSet
     (range fun n ↦ (Measure.dirac (twoSteps n)).map (Cadlag.map Prod.fst)) := by
   have h (n : ℕ) : Cadlag.map Prod.fst (twoSteps n) = unitStep 1 :=
-    Cadlag.ext fun t ↦ by rw [map_apply _ continuous_fst, twoSteps_apply]
+    map_fst_prodMk _ _
   simp only [Measure.map_dirac' (continuous_fst (X := ℝ) (Y := ℝ)).cadlagMap.measurable, h]
   exact tendsto_const_nhds.isTightMeasureSet_range_dirac
 
@@ -74,7 +74,7 @@ example : IsTightMeasureSet
 example : IsTightMeasureSet
     (range fun n ↦ (Measure.dirac (twoSteps n)).map (Cadlag.map Prod.snd)) := by
   have h (n : ℕ) : Cadlag.map Prod.snd (twoSteps n) = unitStep (1 + 1 / ((n : ℝ≥0) + 1)) :=
-    Cadlag.ext fun t ↦ by rw [map_apply _ continuous_snd, twoSteps_apply]
+    map_snd_prodMk _ _
   simp only [Measure.map_dirac' (continuous_snd (X := ℝ) (Y := ℝ)).cadlagMap.measurable, h]
   exact (tendsto_unitStep one_pos).isTightMeasureSet_range_dirac
 

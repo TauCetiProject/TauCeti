@@ -20,16 +20,24 @@ Multiplication sums over concatenation factorizations of a word; it never permut
 The empty word indexes the constant coefficient. Coefficients may lie in a noncommutative
 semiring, and the alphabet need not be finite.
 
-The coefficient, monomial, constant-series and variable APIs describe the resulting semiring.
+The coefficient, monomial, constant-series and variable APIs describe the resulting semiring, and
+`TauCeti.WordSeries.map` changes the coefficients along a ring homomorphism.
 This is the algebra in which joint free cumulant series can retain the order of their inputs.
 No summability or analytic convergence is involved.
 
 The construction of the semiring follows Mathlib's `MvPowerSeries` construction, replacing
-commutative exponent addition by word concatenation and using the finite word antidiagonal.
+commutative exponent addition by word concatenation and using the finite word antidiagonal. The
+change of coefficients and its lemmas follow `MvPowerSeries.map`.
 
 ## References
 
 * A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lecture 16.
+* C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0). Only
+  `TauCeti.WordSeries.coeff_monomial_mul_of_not_dvd` is adapted from there, together with its
+  mirror image `TauCeti.WordSeries.coeff_mul_monomial_of_forall_ne`, from
+  `EnumerativeCombinatorics.NCPowerSeries.coeff_ofWord_mul_of_forall_ne` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`.
 -/
 
 public section
@@ -228,6 +236,17 @@ on the left. -/
     simp [this]
   · simp
 
+/-- After multiplying on the left by a monomial, the coefficients of the words that do not start
+with its word are zero. -/
+theorem coeff_monomial_mul_of_not_dvd {u w : FreeMonoid ι} (h : ¬ u ∣ w) (r : R)
+    (f : WordSeries ι R) : coeff w (monomial u r * f) = 0 := by
+  classical
+  rw [coeff_mul]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  have hu : p.1 ≠ u := fun hu =>
+    h ⟨p.2, by rw [← hu, Finset.HasMulAntidiagonal.mem_mulAntidiagonal.mp hp]⟩
+  simp [hu]
+
 /-- Multiplying on the right by a monomial appends its word and multiplies the coefficient
 on the right. -/
 @[simp] theorem coeff_mul_monomial (u v : FreeMonoid ι) (f : WordSeries ι R) (r : R) :
@@ -243,6 +262,17 @@ on the right. -/
       exact Prod.ext (by simpa [h] using hp) h
     simp [this]
   · simp
+
+/-- After multiplying on the right by a monomial, the coefficients of the words that do not end
+with its word are zero. -/
+theorem coeff_mul_monomial_of_forall_ne {v w : FreeMonoid ι} (h : ∀ u, u * v ≠ w)
+    (f : WordSeries ι R) (r : R) : coeff w (f * monomial v r) = 0 := by
+  classical
+  rw [coeff_mul]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  have hv : p.2 ≠ v := fun hv =>
+    h p.1 (by rw [← hv, Finset.HasMulAntidiagonal.mem_mulAntidiagonal.mp hp])
+  simp [hv]
 
 /-- Scalars acting on the left of the coefficients can be moved out of the left factor of a
 product. -/
@@ -291,6 +321,26 @@ open Classical in
 @[simp] theorem coeff_X (w : FreeMonoid ι) (i : ι) :
     coeff w (X i : WordSeries ι R) = if w = FreeMonoid.of i then 1 else 0 := coeff_monomial ..
 
+open Classical in
+/-- Multiplying on the left by a letter shifts the coefficients of the words that start with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_of_mul_X_mul (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (FreeMonoid.of i * w) (X j * f) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_monomial_mul_of_not_dvd (fun ⟨v, hv⟩ => h ?_) 1 f
+    simpa [FreeMonoid.ext_iff] using congrArg (·.toList.head?) hv
+
+open Classical in
+/-- Multiplying on the right by a letter shifts the coefficients of the words that end with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_mul_of_mul_X (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (w * FreeMonoid.of i) (f * X j) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_mul_monomial_of_forall_ne (fun v hv => h ?_) f 1
+    simpa [eq_comm] using congrArg (·.toList.getLast?) hv
+
 /-- A product of letter series is the monomial of the displayed word, in the same order. -/
 theorem list_prod_X (w : List ι) :
     (w.map (X (R := R))).prod = monomial (FreeMonoid.ofList w) 1 := by
@@ -324,6 +374,49 @@ theorem constantCoeff_apply (f : WordSeries ι R) : constantCoeff f = coeff 1 f 
   simp [constantCoeff_apply]
 
 end Semiring
+
+section Map
+
+variable {S T : Type*} [Semiring R] [Semiring S] [Semiring T] (f : R →+* S) (g : S →+* T)
+
+/-- The ring homomorphism between word series that applies a ring homomorphism to every
+coefficient. -/
+def map : WordSeries ι R →+* WordSeries ι S where
+  toFun φ := mk fun w => f (coeff w φ)
+  map_zero' := by ext; simp
+  map_one' := by classical ext; simp [apply_ite f]
+  map_add' _ _ := by ext; simp
+  map_mul' _ _ := by ext; simp [coeff_mul]
+
+@[simp] theorem coeff_map (w : FreeMonoid ι) (φ : WordSeries ι R) :
+    coeff w (map f φ) = f (coeff w φ) := (rfl)
+
+@[simp] theorem map_id : map (ι := ι) (RingHom.id R) = RingHom.id _ := by
+  ext
+  simp
+
+theorem map_comp : map (ι := ι) (g.comp f) = (map g).comp (map f) := by
+  ext
+  simp
+
+@[simp] theorem map_map (φ : WordSeries ι R) : map g (map f φ) = map (g.comp f) φ := by
+  simp [map_comp]
+
+@[simp] theorem constantCoeff_map (φ : WordSeries ι R) :
+    constantCoeff (map f φ) = f (constantCoeff φ) := coeff_map ..
+
+@[simp] theorem map_monomial (w : FreeMonoid ι) (r : R) :
+    map f (monomial w r) = monomial w (f r) := by
+  classical
+  ext
+  simp [apply_ite f]
+
+@[simp] theorem map_C (r : R) : map f (C r : WordSeries ι R) = C (f r) := map_monomial ..
+
+@[simp] theorem map_X (i : ι) : map f (X i : WordSeries ι R) = X i := by
+  simp [X_def]
+
+end Map
 
 instance [Ring R] : Ring (WordSeries ι R) :=
   { (inferInstance : AddCommGroup (WordSeries ι R)),

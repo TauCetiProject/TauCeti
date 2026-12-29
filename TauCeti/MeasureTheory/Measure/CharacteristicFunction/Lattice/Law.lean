@@ -35,6 +35,8 @@ lemma, the law is not a lattice law.
 ## Main results
 
 * `MeasureTheory.Measure.not_isLatticeLaw`: a nonzero measure without atoms is not a lattice law.
+* `MeasureTheory.Measure.not_isLatticeLaw_of_strictAntiOn_real_Ioi`: a measure whose upper tail is
+  strictly decreasing on some half-line is not a lattice law.
 * `MeasureTheory.Measure.norm_charFun_two_pi_div_eq_one_iff`: for `h ≠ 0`, the characteristic
   function has modulus one at `2π/h` iff `P` is carried by some `a + hℤ`.
 * `MeasureTheory.Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one`: a probability law on `ℝ` is
@@ -86,6 +88,29 @@ theorem not_isLatticeLaw {μ : Measure ℝ} [NullSingletonClass μ] (hμ : μ �
   refine hμ (measure_univ_eq_zero.1 ?_)
   rw [← union_compl_self (range fun k : ℤ ↦ a + h * k)]
   exact measure_union_null ((countable_range _).measure_zero μ) ha
+
+/-- A measure on `ℝ` whose upper tail is strictly decreasing on some half-line is not a lattice law:
+the tail of a law carried by `a + hℤ` is constant between two consecutive points of `a + hℤ`. -/
+theorem not_isLatticeLaw_of_strictAntiOn_real_Ioi {μ : Measure ℝ} {b : ℝ}
+    (hμ : StrictAntiOn (fun x ↦ μ.real (Ioi x)) (Ici b)) : ¬ μ.IsLatticeLaw := by
+  rintro ⟨a, h, hh, ha⟩
+  obtain ⟨k, hk⟩ := exists_int_gt ((b - a) / h)
+  have hb : b < a + h * k := by linarith [(div_lt_iff₀' hh).1 hk]
+  -- No point of `a + hℤ` lies in `(a + h k + h / 3, a + h k + h / 2]`.
+  refine (hμ (a := a + h * k + h / 3) (b := a + h * k + h / 2) (mem_Ici.2 (by linarith))
+    (mem_Ici.2 (by linarith)) (by linarith)).ne' (measureReal_congr ?_)
+  filter_upwards [mem_ae_iff.2 ha] with x hx
+  obtain ⟨j, rfl⟩ := hx
+  simp only [mem_Ioi]
+  refine ⟨fun hj ↦ ?_, fun hj ↦ by linarith⟩
+  have hkj : k < j := by
+    by_contra! hjk
+    have : h * j ≤ h * k := by gcongr
+    linarith
+  have : h * (k + 1) ≤ h * j := by
+    gcongr
+    exact_mod_cast hkj
+  linarith
 
 variable {P : Measure ℝ} [IsProbabilityMeasure P]
 

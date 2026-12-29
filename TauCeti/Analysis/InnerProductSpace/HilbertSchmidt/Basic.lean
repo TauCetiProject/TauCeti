@@ -49,6 +49,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
 
 ## Main results
 
+* `ContinuousLinearMap.hilbertSchmidtEnergy_le_sq_iff`: `E_b(T) ≤ r²` exactly when
+  `∑_{i ∈ s} ‖T bᵢ‖² ≤ r²` for every finite `s`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_eq_tsum_tsum`: the Parseval expansion
   `E_b(T) = ∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_adjoint`: `E_c(T†) = E_b(T)`.
@@ -113,8 +115,9 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional`: the
   triangle, one-sided ideal and self-adjoint part inequalities with no finiteness hypothesis, on a
   finite-dimensional source.
-* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm`: on a finite-dimensional
-  source, `‖T‖_HS² ≤ d ‖T‖²` with `d` the dimension of the source.
+* `ContinuousLinearMap.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm` and
+  `ContinuousLinearMap.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm`: on a finite-dimensional
+  source, `‖T‖_HS² ≤ d ‖T‖²`, that is `‖T‖_HS ≤ √d ‖T‖`, with `d` the dimension of the source.
 
 ## References
 
@@ -145,6 +148,15 @@ noncomputable def hilbertSchmidtEnergy (T : E →L[𝕜] F) (b : HilbertBasis ι
 theorem hilbertSchmidtEnergy_def (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     T.hilbertSchmidtEnergy b = ∑' i, ‖T (b i)‖ₑ ^ 2 :=
   (rfl)
+
+/-- The energy is at most `r²` exactly when every finite sum of squared column norms is. -/
+theorem hilbertSchmidtEnergy_le_sq_iff {T : E →L[𝕜] F} {b : HilbertBasis ι 𝕜 E} {r : NNReal} :
+    T.hilbertSchmidtEnergy b ≤ (r : ℝ≥0∞) ^ 2 ↔
+      ∀ s : Finset ι, ∑ i ∈ s, ‖T (b i)‖ ^ 2 ≤ (r : ℝ) ^ 2 := by
+  rw [hilbertSchmidtEnergy_def, tsum_eq_iSup_sum, iSup_le_iff]
+  refine forall_congr' fun s ↦ ?_
+  simp only [eNorm_eq_nnNorm, ← coe_nnNorm]
+  norm_cast
 
 /-- **Parseval expansion of the Hilbert–Schmidt energy.** Expanding each column `T bᵢ` in a
 Hilbert basis `(cⱼ)` of the target gives `E_b(T) = ∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`. -/
@@ -611,6 +623,13 @@ theorem sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm [FiniteDimensional 𝕜 E] 
   rw [T.comp_id, hilbertSchmidtNorm_id] at h
   refine (pow_le_pow_left₀ T.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
   rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
+
+/-- On a finite-dimensional source, `‖T‖_HS ≤ √d ‖T‖`, where `d` is the dimension of the
+source. -/
+theorem hilbertSchmidtNorm_le_sqrt_finrank_mul_norm [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
+    T.hilbertSchmidtNorm ≤ √(Module.finrank 𝕜 E) * ‖T‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg T), ← Real.sqrt_mul (Nat.cast_nonneg _)]
+  exact Real.le_sqrt_of_sq_le T.sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm
 
 section CompleteTarget
 

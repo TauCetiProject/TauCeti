@@ -519,11 +519,8 @@ theorem norm_le_mul_rpow_interp_of_isBigO_exp_rpow {f : ℂ → E} {a b C₁ C�
       C₁ ^ (1 - (z.re - a) / (b - a)) * C₂ ^ ((z.re - a) / (b - a)) *
       (d + |z.im|) ^ ((1 - (z.re - a) / (b - a)) * p + (z.re - a) / (b - a) * q) := by
   refine norm_le_mul_rpow_interp_of_isBigO_exp_exp hd_pos hd ?_ ha hb hz
-  rcases lt_or_ge a b with hab | hba
-  · obtain ⟨A, B, hg⟩ := hg
-    exact exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg
-  · have hab_eq : a = b := le_antisymm (hz.1.trans hz.2) hba
-    exact ⟨-1, by simp [hab_eq], 0, IsBigO.of_bound 0 (by simp [hab_eq])⟩
+  obtain ⟨A, B, hg⟩ := hg
+  exact exists_isBigO_exp_exp_of_isBigO_exp_rpow hg
 
 /-! ### Asymptotic vertical-line bounds along `cocompact ℝ` -/
 

@@ -36,7 +36,7 @@ exactly when it is proper and `C` and the special fibre are prestable curves.
 ## References
 
 * [The Stacks Project, Section 55.18, Semistable reduction](https://stacks.math.columbia.edu/tag/0CDL)
-* [The Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58)
+* [The Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59)
 -/
 
 public section
